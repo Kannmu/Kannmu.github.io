@@ -5,23 +5,26 @@ on:
     paths:
       - 'docs/**'
       - 'scripts/check-site.py'
+      - 'scripts/search-discovery.py'
       - 'scripts/tools/research/check.py'
       - '.github/workflows/site-discovery.yml'
   push:
     paths:
       - 'docs/**'
       - 'scripts/check-site.py'
+      - 'scripts/search-discovery.py'
       - 'scripts/tools/research/check.py'
       - '.github/workflows/site-discovery.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
+  pages: read
 
 jobs:
   discovery:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
       - name: Build with the GitHub Pages Jekyll image
@@ -33,3 +36,34 @@ jobs:
         run: python3 scripts/check-site.py _site
       - name: Check research snapshots and built pages
         run: python3 -B scripts/tools/research/check.py --site _site
+      - name: Verify deployed site and notify IndexNow about editorial changes
+        if: >-
+          github.event_name == 'push' && github.ref_name == github.event.repository.default_branch &&
+          github.run_attempt == 1 && github.event.before != '0000000000000000000000000000000000000000'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          # Branch-sourced Pages builds run separately from this validation job.
+          for attempt in {1..24}; do
+            build=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '.commit + " " + .status')
+            read -r sha status <<< "$build"
+            if [[ "$sha" == "$GITHUB_SHA" && "$status" == 'built' ]]; then break; fi
+            if [[ "$sha" == "$GITHUB_SHA" && "$status" == 'errored' ]]; then
+              echo '::error::GitHub Pages could not build this revision.'
+              exit 1
+            fi
+            latest=$(git ls-remote origin "refs/heads/${GITHUB_REF_NAME}" | cut -f1)
+            if [[ -n "$latest" && "$latest" != "$GITHUB_SHA" ]]; then
+              echo 'Superseded by a newer push; no notification sent.'
+              exit 0
+            fi
+            if [[ "$attempt" == 24 ]]; then
+              echo '::error::Timed out waiting for this revision on GitHub Pages.'
+              exit 1
+            fi
+            sleep 10
+          done
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          python3 -B scripts/search-discovery.py --site _site --since "$BASE_SHA" --submit

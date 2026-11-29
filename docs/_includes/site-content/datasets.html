@@ -1,0 +1,58 @@
+{%- assign zh = false -%}
+{%- assign directory = '/tools/' -%}
+{%- if page.lang == 'zh-CN' -%}
+  {%- assign zh = true -%}
+  {%- assign directory = '/zh/tools/' -%}
+{%- endif -%}
+{%- assign icons = '/tools/shared/icons.svg' | relative_url -%}
+{%- assign datasets = site.data.tools.tools | where_exp: 'entry', 'entry.machine.data != nil' -%}
+<div class="shell toolbox">
+  <header class="toolbox-heading" id="sp-tools-index">
+    <div>
+      <p class="toolbox-eyebrow"><svg aria-hidden="true"><use href="{{ icons }}#chart"></use></svg> Kannmu Tools</p>
+      <h1>{% if zh %}公开数据下载{% else %}Public Datasets{% endif %}</h1>
+    </div>
+    <dl class="toolbox-summary"><div><dt>{% if zh %}数据集{% else %}Datasets{% endif %}</dt><dd>{{ datasets.size }}</dd></div></dl>
+  </header>
+  <nav class="toolbox-bar" aria-label="{% if zh %}数据目录{% else %}Dataset navigation{% endif %}">
+    <div class="toolbox-filters">
+      <a class="toolbox-filter" href="{{ directory | relative_url }}"><svg aria-hidden="true"><use href="{{ icons }}#layout-grid"></use></svg>{% if zh %}全部工具{% else %}All tools{% endif %}</a>
+      <a class="toolbox-filter" href="{{ site.tool_catalog_path | relative_url }}"><svg aria-hidden="true"><use href="{{ icons }}#code"></use></svg>{% if zh %}机器可读目录{% else %}Catalog JSON{% endif %}</a>
+    </div>
+  </nav>
+
+  {% for group in site.data.tools.groups -%}
+    {%- assign entries = datasets | where: 'group', group.id -%}
+    {%- if entries.size == 0 -%}{%- continue -%}{%- endif -%}
+    <section class="toolbox-group" aria-labelledby="dataset-group-{{ group.id }}">
+      <header class="toolbox-group-head">
+        <svg aria-hidden="true"><use href="{{ icons }}#{{ group.icon }}"></use></svg>
+        <h2 id="dataset-group-{{ group.id }}">{% if zh %}{{ group.name | escape }}{% else %}{{ group.en | escape }}{% endif %}</h2>
+        <span>{{ entries.size }}</span>
+      </header>
+      <ul class="toolbox-grid" role="list">
+        {% for tool in entries -%}
+          {%- capture tool_url -%}{% include tool-path.html tool=tool lang=page.lang %}{%- endcapture -%}
+          {%- capture data_base -%}{% include tool-path.html tool=tool lang='en' %}{%- endcapture -%}
+          {%- assign copy = site.data.tool_editorial_en[tool.id] -%}
+          {%- if zh -%}
+            {%- assign name = copy.zh.name | default: tool.name -%}
+            {%- assign description = copy.zh.description | default: tool.description -%}
+          {%- else -%}
+            {%- assign name = copy.name | default: tool.name -%}
+            {%- assign description = tool.machine.summary -%}
+          {%- endif -%}
+          <li class="toolbox-card" id="dataset-{{ tool.id }}" data-dataset-id="{{ tool.id }}">
+            <h3><a class="toolbox-open" href="{{ tool_url | relative_url | escape }}">{{ name | escape }}<svg aria-hidden="true"><use href="{{ icons }}#arrow-up-right"></use></svg></a></h3>
+            <p>{{ description | escape }}</p>
+            <div class="toolbox-card-foot toolbox-downloads">
+              <a class="toolbox-note" href="{{ data_base | append: tool.machine.data | relative_url | escape }}" aria-label="{{ name | escape }} · JSON">JSON</a>
+              {% if tool.machine.csv %}<a class="toolbox-note" href="{{ data_base | append: tool.machine.csv | relative_url | escape }}" aria-label="{{ name | escape }} · CSV" download>CSV</a>{% endif %}
+              {% if tool.machine.context %}<a class="toolbox-note" href="{{ data_base | append: tool.machine.context | relative_url | escape }}" aria-label="{{ name | escape }} · {% if zh %}引用指南{% else %}Citation guide{% endif %}">{% if zh %}引用指南{% else %}Citation guide{% endif %}</a>{% endif %}
+            </div>
+          </li>
+        {% endfor -%}
+      </ul>
+    </section>
+  {% endfor -%}
+</div>

@@ -140,7 +140,7 @@ def fetch(api, base, site_url, mime=None, head=False):
 
 
 def inventory(api, base):
-    catalog = json.loads(fetch(api, base, ORIGIN + "/api/catalog.json", "application/json"))
+    catalog = json.loads(fetch(api, base, ORIGIN + "/tools/catalog.json", "application/json"))
     assert catalog["schema_version"] == 1 and catalog["default_language"] == "en"
     assert catalog["directories"] == DIRECTORIES, catalog["directories"]
     sitemap = ElementTree.fromstring(fetch(api, base, ORIGIN + "/sitemap.xml"))

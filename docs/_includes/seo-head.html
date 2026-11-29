@@ -19,4 +19,4 @@
 {% include site-entity.html %}
 {% endif %}
 {% if site.RSS %}<link rel="alternate" type="application/rss+xml" title="{{ site.title | escape }}" href="{{ '/feed.xml' | absolute_url }}">{% endif %}
-{% if page.translation_key == 'tools' %}<link rel="alternate" type="application/json" title="Kannmu Tools catalog" href="{{ '/api/catalog.json' | absolute_url }}">{% endif %}
+{% if page.translation_key == 'tools' or page.translation_key == 'tool-datasets' %}<link rel="alternate" type="application/json" title="Kannmu Tools catalog" href="{{ site.tool_catalog_path | absolute_url }}">{% endif %}

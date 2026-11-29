@@ -9,6 +9,7 @@
 {%- assign tool_back_url = '/tools/' -%}
 {%- assign tool_skip = 'Skip to content' -%}
 {%- assign tool_privacy = 'Privacy' -%}
+{%- assign tool_data_label = 'Data downloads' -%}
 {%- if tool_lang == 'zh-CN' -%}
   {%- assign tool_alt = tool_base -%}
   {%- assign tool_alt_lang = 'en' -%}
@@ -17,6 +18,7 @@
   {%- assign tool_back_url = '/zh/tools/' -%}
   {%- assign tool_skip = '跳到正文' -%}
   {%- assign tool_privacy = '隐私' -%}
+  {%- assign tool_data_label = '数据下载' -%}
 {%- endif %}
 <html lang="{{ tool_lang }}">
 <head>
@@ -51,7 +53,11 @@
     {% include ad-unit.html slot='footer' %}
   </main>
   <footer class="kt-footer">
-    <div class="kt-shell"><span>Kannmu Tools</span><a href="{{ '/privacy/' | relative_url }}">{{ tool_privacy }}</a></div>
+    <div class="kt-shell">
+      <span>Kannmu Tools</span>
+      {% if tool_meta.machine.data %}<a href="{{ tool_back_url | append: 'datasets/' | relative_url }}">{{ tool_data_label }}</a>{% endif %}
+      <a href="{{ '/privacy/' | relative_url }}">{{ tool_privacy }}</a>
+    </div>
   </footer>
   {% if page.tool_js %}<script type="module" src="{{ page.tool_js | relative_url }}"></script>{% endif %}
 </body>

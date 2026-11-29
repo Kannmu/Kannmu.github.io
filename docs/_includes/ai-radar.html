@@ -67,6 +67,10 @@
     </dl>
   {% endif %}
 
+  {% if page.worked_example %}
+    {% include {{ page.worked_example }} snapshot=radar_snapshot %}
+  {% endif %}
+
   <figure class="ai-radar__chart" aria-labelledby="radar-chart-title">
     <figcaption><h2 id="radar-chart-title"><svg aria-hidden="true"><use href="{{ radar_icons | escape }}#chart"></use></svg>{{ radar_copy.chart_title | escape }}</h2></figcaption>
     {% if radar_snapshot.chart.size > 0 %}

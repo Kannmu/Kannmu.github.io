@@ -140,6 +140,7 @@ function build(app, output, tool) {
     const adHead = managedAds ? `  {% include ads.html %}\n  {% if ads_page_on %}<link rel="stylesheet" href="{{ '/css/ads.css' | relative_url }}">{% endif %}\n` : '';
     const adFooter = managedAds ? "  {% include ad-unit.html slot='footer' %}\n" : '';
     page = `---\nlayout: null\npermalink: ${toolUrl(tool)}\nsitemap: true\n${managedAds ? 'ads: true\n' : ''}---\n` + page
+      .replace(/(\bhref\s*=\s*['"])\/api\/catalog\.json(?=['"])/g, '$1{{ site.tool_catalog_path | relative_url }}')
       .replace(/<\/head>/i, `  <meta name="robots" content="max-image-preview:large">\n  <link rel="stylesheet" href="../shared/editorial.css">\n${adHead}</head>`)
       .replace(/<\/body>/i, `  {% include ${notes} %}\n${adFooter}</body>`);
   }

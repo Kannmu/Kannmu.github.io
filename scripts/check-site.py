@@ -13,6 +13,9 @@ from urllib.parse import unquote, urljoin, urlsplit
 from xml.etree import ElementTree as ET
 
 ORIGIN = "https://kannmu.top"
+CATALOG_URL = ORIGIN + "/tools/catalog.json"
+SHARE_IMAGE = ORIGIN + "/img/share/toolbox.png"
+DATASET_HUBS = {"en": "/tools/datasets/", "zh-CN": "/zh/tools/datasets/"}
 ADSENSE_ACCOUNT = "ca-pub-7629675373716127"
 AI_RADAR_IDS = (
     "model-license-trail", "gguf-size-planner", "browser-onnx-payload", "ai-modality-map",
@@ -68,8 +71,8 @@ class Document(HTMLParser):
             self.in_title = True
         elif tag == "h1":
             self.has_h1 = True
-        elif tag == "meta" and "name" in attr:
-            self.meta[attr["name"].lower()] = attr.get("content", "")
+        elif tag == "meta" and (attr.get("name") or attr.get("property")):
+            self.meta[(attr.get("name") or attr["property"]).lower()] = attr.get("content", "")
         elif tag == "link" and attr.get("rel") == "canonical":
             self.canonicals.append(attr.get("href"))
         elif tag == "link" and attr.get("rel") == "alternate":
@@ -293,6 +296,41 @@ def check_home_and_catalog(catalog, locs):
                     f"Recent tools are missing, out of order, or not localized: {home_url}")
 
 
+def check_downloads(catalog, locs):
+    require(CATALOG_URL not in locs, "Machine catalog should not be in the page sitemap")
+    legacy = resource_text(ORIGIN + "/api/catalog.json")
+    require(bool(legacy) and json.loads(legacy) == catalog, "Legacy catalog differs from the shared output")
+    context = resource_text(ORIGIN + "/llms.txt")
+    require(f"]({CATALOG_URL})" in context and "/api/catalog.json" not in context, "Stale catalog in llms.txt")
+    require(output(SHARE_IMAGE).is_file(), "Share image missing from the build")
+    datasets = [tool for tool in catalog["tools"] if tool.get("resources", {}).get("data")]
+    for lang, path in DATASET_HUBS.items():
+        hub = ORIGIN + path
+        directory_url = catalog["directories"][lang]
+        directory, downloads = document(directory_url), document(hub)
+        require(hub in locs and f"]({hub})" in context, f"Dataset hub not discoverable: {hub}")
+        if not directory or not downloads:
+            continue
+        directory_links = {urljoin(directory_url, link) for link in directory.links}
+        hub_links = {urljoin(hub, link) for link in downloads.links}
+        require(hub in directory_links and {directory_url, CATALOG_URL} <= hub_links, f"Missing discovery links: {hub}")
+        require(downloads.lang == lang and downloads.has_h1, f"Invalid dataset page: {hub}")
+        for doc in (directory, downloads):
+            require(("application/json", CATALOG_URL) in doc.resources and doc.meta.get("og:image") == SHARE_IMAGE
+                    and doc.meta.get("twitter:card") == "summary_large_image", f"Invalid discovery/share metadata: {doc.canonicals}")
+        for tool in datasets:
+            resource_urls = set(tool["resources"].values())
+            page_url = tool["localized_urls"].get(lang, tool["url"])
+            require(resource_urls | {page_url} <= hub_links, f"Missing data or locale link for {tool['id']} in {hub}")
+            require(all(output(url).is_file() and url not in locs for url in resource_urls), f"Invalid dataset download: {tool['id']}")
+    for path in ("/tools/calcflow/", "/tools/pholo/"):
+        url = ORIGIN + path
+        doc = document(url)
+        if doc:
+            catalogs = {urljoin(url, target) for mime, target in doc.resources if mime == "application/json" and target}
+            require(CATALOG_URL in catalogs and ORIGIN + "/api/catalog.json" not in catalogs, f"Stale catalog meta: {url}")
+
+
 def main():
     ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     sitemap = ET.parse(ROOT / "sitemap.xml")
@@ -303,7 +341,7 @@ def main():
     require(f"Sitemap: {ORIGIN}/sitemap.xml" in (ROOT / "robots.txt").read_text(encoding="utf-8"), "robots.txt sitemap URL")
     require((ROOT / "llms.txt").is_file(), "Missing llms.txt")
     ET.parse(ROOT / "feed.xml")
-    catalog = json.loads((ROOT / "api/catalog.json").read_text(encoding="utf-8"))
+    catalog = json.loads(resource_text(CATALOG_URL))
     require(catalog["schema_version"] == 1 and catalog["default_language"] == "en", "Unexpected catalog contract")
     titles = {}
     for entry, url in zip(rows, urls):
@@ -392,6 +430,7 @@ def main():
         require(doc and doc.meta.get('google-adsense-account') == 'ca-pub-7629675373716127', f'Missing AdSense verification: {path}')
     check_home_and_catalog(catalog, locs)
     check_ai_radar(catalog, locs)
+    check_downloads(catalog, locs)
     print(f"Checked {len(urls)} sitemap URLs, {len(catalog['tools'])} tools and {len(AI_RADAR_IDS) * 4} AI radar routes")
     if ERRORS:
         print("\n".join(ERRORS), file=sys.stderr)

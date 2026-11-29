@@ -106,13 +106,15 @@ test('passes the isolated output path through an npm build, including spaces', (
 test('preserves verification without reintroducing the ad runtime and renders editorial notes through Jekyll', (t) => {
   const { root, app, web, run, metadata } = fixture(t);
   metadata('notes-tool');
-  put(join(app('notes-tool'), 'dist/index.html'), '<html><head><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-123"></script></head><body><div id="app"></div></body></html>');
+  put(join(app('notes-tool'), 'dist/index.html'), '<html><head><link rel="alternate" type="application/json" href="/api/catalog.json"><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-123"></script></head><body><div id="app"></div></body></html>');
   put(join(root, 'docs/_includes/static-tools/notes-tool.html'), '<section><h1>Worked example</h1></section>');
   run(['publish', 'notes-tool']);
   const page = read(join(web('notes-tool'), 'index.html'));
   assert.match(page, /^---\nlayout: null\npermalink: \/tools\/notes-tool\/\nsitemap: true/);
   assert.match(page, /<meta name="google-adsense-account" content="ca-pub-123">/);
   assert.doesNotMatch(page, /adsbygoogle\.js/);
+  assert.match(page, /href="\{\{ site\.tool_catalog_path \| relative_url \}\}"/);
+  assert.doesNotMatch(page, /\/api\/catalog\.json/);
   assert.match(page, /\{% include static-tools\/notes-tool\.html %\}/);
   assert.doesNotMatch(page, /ads: true|include ads\.html|include ad-unit\.html/);
 });

@@ -18,7 +18,8 @@ Use the linked pages for original text, dates, methodology and limitations. Engl
 
 ## Public interfaces
 
-- [Catalog JSON]({{ '/api/catalog.json' | absolute_url }}): Stable tool IDs, canonical URLs and bilingual summaries.
+- [Catalog JSON]({{ site.tool_catalog_path | absolute_url }}): Stable tool IDs, canonical URLs and bilingual summaries.
+- [Data downloads]({{ '/tools/datasets/' | absolute_url }}): Published data snapshots and their citation guides. [中文版]({{ '/zh/tools/datasets/' | absolute_url }}).
 {% for tool in site.data.tools.tools -%}
 {% if tool.machine -%}
 {% assign route = tool.id | prepend: '/tools/' | append: '/' -%}
@@ -28,6 +29,9 @@ Use the linked pages for original text, dates, methodology and limitations. Engl
 {% endif -%}
 {% if tool.machine.data -%}
 - [{{ tool.name }} JSON]({{ route | append: tool.machine.data | absolute_url }}): Current published data snapshot.
+{% endif -%}
+{% if tool.machine.csv -%}
+- [{{ tool.name }} CSV]({{ route | append: tool.machine.csv | absolute_url }}): Tabular download.
 {% endif -%}
 {% endif -%}
 {% endfor -%}

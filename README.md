@@ -5,6 +5,18 @@
 [![Website](https://img.shields.io/badge/Website-kannmu.top-blue?style=flat-square)](https://kannmu.top/)
 [![GitHub](https://img.shields.io/github/stars/Kannmu?style=flat-square&label=GitHub)](https://github.com/Kannmu)
 
+## Browser tools and data | 在线工具与数据
+
+[Browse tools](https://kannmu.top/tools/) · [Data downloads](https://kannmu.top/tools/datasets/) · [简体中文](https://kannmu.top/zh/tools/datasets/)
+
+| Question | Open the tool |
+| --- | --- |
+| How has AI-associated wording changed in Hacker News comments and arXiv abstracts since 2022? | [The Web Slop Index](https://kannmu.top/tools/web-slop-index/) · [weekly CSV](https://kannmu.top/tools/web-slop-index/history.csv) |
+| How much disk space does a complete quantized model download take? | [GGUF Size Planner](https://kannmu.top/tools/gguf-size-planner/) |
+| Which open-access journals do not charge article processing fees? | [Journal APC Compare](https://kannmu.top/tools/journal-apc-compare/) |
+
+Use the [catalog JSON](https://kannmu.top/tools/catalog.json) to find tool IDs, language URLs and data sources in code.
+
 ---
 
 ## 👨‍💻 关于我

@@ -2,6 +2,8 @@
 {%- assign icons = '/tools/shared/icons.svg' | relative_url -%}
 {%- assign zh = false -%}
 {%- if page.lang == 'zh-CN' -%}{% assign zh = true %}{%- endif -%}
+{%- assign datasets = '/tools/datasets/' -%}
+{%- if zh -%}{%- assign datasets = '/zh/tools/datasets/' -%}{%- endif -%}
 {%- capture search_label -%}{% if zh %}搜索工具{% else %}Search tools{% endif %}{%- endcapture -%}
 {%- capture clear_label -%}{% if zh %}清除搜索{% else %}Clear search{% endif %}{%- endcapture -%}
 <div class="shell toolbox" data-toolbox data-results-label="{% if zh %}{count} 项工具{% else %}Tools found: {count}{% endif %}">
@@ -10,6 +12,7 @@
       <p class="toolbox-eyebrow"><svg aria-hidden="true"><use href="{{ icons }}#layout-grid"></use></svg> Kannmu Tools</p>
       <h1>{% if zh %}在线工具箱{% else %}Browser Tools{% endif %}</h1>
       <p class="toolbox-intro">{% if zh %}在浏览器中计算、排照片、生成图片和对比数据。{% else %}Calculate, lay out photos, generate images and compare data in your browser.{% endif %}</p>
+      <a class="toolbox-datasets" href="{{ datasets | relative_url }}"><svg aria-hidden="true"><use href="{{ icons }}#download"></use></svg>{% if zh %}数据下载{% else %}Data downloads{% endif %}</a>
     </div>
     <dl class="toolbox-summary" aria-label="{% if zh %}目录规模{% else %}Catalog size{% endif %}">
       <div><dt>{% if zh %}工具{% else %}Tools{% endif %}</dt><dd>{{ catalog.tools.size }}</dd></div>

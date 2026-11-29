@@ -163,7 +163,7 @@
       "id": "web-slop-index", "name": "The Web Slop Index", "group": "data", "category": "语言趋势", "mark": "WS",
       "description": "查看 Hacker News 评论和 arXiv 摘要中的 AI 相关措辞自 2022 年以来的每周变化。",
       "tags": ["AI 含水量", "AI vocabulary", "arXiv", "Hacker News", "word frequency", "bigrams"], "access": "无需账号",
-      "machine": { "summary": "Weekly tracked-word frequency, a 2022-relative marker index, and unattested bigram readings for Hacker News comments and arXiv cs.CL abstracts.", "context": "llms.txt", "data": "data.json" }
+      "machine": { "summary": "Weekly tracked-word frequency, a 2022-relative marker index, and unattested bigram readings for Hacker News comments and arXiv cs.CL abstracts.", "context": "llms.txt", "data": "data.json", "csv": "history.csv" }
     },
     {
       "id": "rmb-trip-fx", "name": "China Trip Currency Converter", "group": "life", "category": "旅行预算换算", "mark": "RMB",
