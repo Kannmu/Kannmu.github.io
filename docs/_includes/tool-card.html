@@ -1,0 +1,17 @@
+{%- assign tool = include.tool -%}
+{%- assign tool_path = tool.id | prepend: '/tools/' | append: '/' -%}
+{%- assign url = tool.url | default: tool_path | relative_url -%}
+<li class="toolbox-card" id="tool-{{ tool.id }}" data-tool-card data-terms="{{ tool.tags | join: ' ' | escape }}"{% if tool.access contains '密钥' %} data-needs="external"{% endif %}>
+  <div class="toolbox-card-kicker">
+    <span class="toolbox-mark" aria-hidden="true">{{ tool.mark | escape }}</span>
+    <span>{{ tool.category | escape }}</span>
+  </div>
+  <h3>
+    <a class="toolbox-open" href="{{ url }}">{{ tool.name | escape }}<svg aria-hidden="true"><use href="{{ include.icons }}#arrow-up-right"></use></svg></a>
+  </h3>
+  <p>{{ tool.description | escape }}</p>
+  <div class="toolbox-card-foot">
+    <span class="toolbox-access">{{ tool.access | escape }}</span>
+    {% if tool.notes %}<a class="toolbox-note" title="{{ tool.notes | escape }}" href="{{ url }}#tool-notes">使用示例<span class="sr-only">：{{ tool.notes | escape }}</span></a>{% endif %}
+  </div>
+</li>

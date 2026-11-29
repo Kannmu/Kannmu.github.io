@@ -1,316 +1,68 @@
 ---
-layout: space
-title: "在线工具与交互实验"
+layout: default
+title: "工具箱"
 nav-title: "Tools"
-description: "涵无（Kannmu）开发的在线工具与交互实验合集，包含节点计算、无裁剪图片排版、AI 图像生成、程序化植物、API 用量监控和超声空中触觉演示。"
+description: "涵无（Kannmu）的浏览器工具目录：节点计算、图片排版、AI 图像生成、用量监控与交互实验。"
 permalink: /tools/
-sp_page: tools
-sp_mode: ambient
-no-catalog: true
+body-class: page-toolbox
+extra_css: /tools/shared/directory.css
 ---
 
-{%- assign all_tools = site.data.tools -%}
-{%- assign t_calc = all_tools | where: "name", "CalcFlow" | first -%}
-{%- assign t_pholo = all_tools | where: "name", "PhoLo" | first -%}
-{%- assign t_image = all_tools | where: "name", "Kannmu Image Studio" | first -%}
-{%- assign t_plant = all_tools | where: "name", "GenPlant" | first -%}
-{%- assign t_balance = all_tools | where: "name", "ZenMux Balance Monitor" | first -%}
-{%- assign t_lab = all_tools | where: "name", "UMH Lab" | first -%}
-{%- assign t_demo = all_tools | where: "name", "UMH Demo" | first -%}
-{%- assign t_sim = all_tools | where: "name", "T-Sim 做T训练场" | first -%}
-
-<!-- =====================================================================
-     01 · INDEX
-     ================================================================== -->
-<section class="sp-station" id="sp-tools-index" data-sp-station="tools-index"
-         data-sp-floor="01" data-sp-zh="索引" data-sp-en="Index" aria-label="工具索引">
-  <div class="sp-layer" data-sp-lay="stack">
-
-    <article class="sp-panel tl-mast">
-      <p class="sp-kicker">
-        <i aria-hidden="true"></i>
-        <span>Build · Test · Use</span>
-        <span>{{ all_tools.size }} TOOLS / 4 GROUPS</span>
-      </p>
-      <h1 class="tl-display">在线工具与<em>交互实验</em></h1>
-      <p class="sp-lede sp-lede--cjk">
-        收录的浏览器工具覆盖可视化计算、图片排版、图像生成、程序化生成与设备监控等场景，均为独立运行、无需注册的客户端应用。
-      </p>
-      <div class="sp-rule tl-rule"></div>
-      <p class="sp-meta tl-mast__meta">
-        <span><b>{{ all_tools.size }}</b> 个工具</span>
-        <span><b>4</b> 个类别组</span>
-        <span>无需登录</span>
-      </p>
-    </article>
-
-    <article class="sp-panel tl-grid" aria-label="工具目录">
-      <p class="sp-label tl-kicker">01 — 08 / 08 · Index<span>目录</span></p>
-      <div class="tl-grid__inner">
-        {%- for tool in all_tools -%}
-        <a class="sp-tool tl-tool" href="{{ tool.url | relative_url }}">
-          <span class="tl-tool__top">
-            <span class="sp-tool__mark">{{ tool.mark }}</span>
-            <span class="tl-tool__cat">{{ tool.category }}</span>
-          </span>
-          <span class="tl-tool__body">
-            <h3>{{ tool.name }}</h3>
-            <p>{{ tool.description }}</p>
-          </span>
-          <span class="tl-tool__foot">
-            <span class="sp-tool__tech">{{ tool.technology }}</span>
-            <span aria-hidden="true">↗</span>
-          </span>
-        </a>
-        {%- endfor -%}
-      </div>
-    </article>
-
-    <article class="sp-panel tl-stations" aria-label="类别索引">
-      <p class="sp-label tl-kicker">类别索引 · Chapters</p>
-      <div class="tl-stations__list">
-        <a class="tl-station" href="#sp-tools-visual"><span>02</span> 计算与排版</a>
-        <a class="tl-station" href="#sp-tools-generative"><span>03</span> 生成与程序化</a>
-        <a class="tl-station" href="#sp-tools-haptic"><span>04</span> 触觉与交互</a>
-        <a class="tl-station" href="#sp-tools-data"><span>05</span> 用量与训练</a>
-      </div>
-    </article>
-
-  </div>
-</section>
-
-<!-- =====================================================================
-     02 · 可视化计算 · 图片排版
-     ================================================================== -->
-<section class="sp-station" id="sp-tools-visual" data-sp-station="tools-visual"
-         data-sp-floor="02" data-sp-zh="计算与排版" data-sp-en="Compute & Layout" aria-label="可视化计算与图片排版">
-  <div class="sp-layer" data-sp-lay="stack">
-
-    <article class="sp-panel tl-head">
-      <p class="sp-kicker">
-        <i aria-hidden="true"></i>
-        <span>02 / 05</span>
-        <span>Compute &amp; Layout</span>
-      </p>
-      <h2 class="tl-h2">可视化计算 · 图片排版</h2>
-      <p class="sp-lede sp-lede--cjk">两个客户端工具：一个处理表达式与依赖关系，一个处理照片的版面分配。</p>
-      <div class="sp-rule tl-rule"></div>
-      <div class="tl-head__tech">
-        <span>Vue</span><span>math.js</span><span>KaTeX</span>
-        <span>Web Worker</span><span>Canvas</span>
-      </div>
-    </article>
-
-    <div class="tl-exhibits">
-      <article class="sp-panel tl-exhibit" aria-labelledby="tool-{{ t_calc.mark | downcase }}">
-        <p class="tl-ex__mark">{{ t_calc.mark }}</p>
-        <p class="tl-ex__cat">{{ t_calc.category }}</p>
-        <h3 class="sp-h3 tl-ex__name" id="tool-{{ t_calc.mark | downcase }}">{{ t_calc.name }}</h3>
-        <p class="tl-ex__desc">{{ t_calc.description }}</p>
-        <p class="tl-ex__tech">{{ t_calc.technology }}</p>
-        <a class="sp-btn tl-ex__btn" href="{{ t_calc.url | relative_url }}">
-          <span>打开工具 · Open</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </a>
-        <p class="sp-body-copy"><a href="{{ t_calc.url | relative_url }}#tool-notes">阅读：用节点算一次活动分摊</a></p>
-      </article>
-
-      <article class="sp-panel tl-exhibit" aria-labelledby="tool-{{ t_pholo.mark | downcase }}">
-        <p class="tl-ex__mark">{{ t_pholo.mark }}</p>
-        <p class="tl-ex__cat">{{ t_pholo.category }}</p>
-        <h3 class="sp-h3 tl-ex__name" id="tool-{{ t_pholo.mark | downcase }}">{{ t_pholo.name }}</h3>
-        <p class="tl-ex__desc">{{ t_pholo.description }}</p>
-        <p class="tl-ex__tech">{{ t_pholo.technology }}</p>
-        <a class="sp-btn tl-ex__btn" href="{{ t_pholo.url | relative_url }}">
-          <span>打开工具 · Open</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </a>
-        <p class="sp-body-copy"><a href="{{ t_pholo.url | relative_url }}#tool-notes">阅读：用同一组照片比较两种画幅</a></p>
-      </article>
+{%- assign catalog = site.data.tools -%}
+{%- assign icons = '/tools/shared/icons.svg' | relative_url -%}
+<div class="shell toolbox" data-toolbox lang="zh-CN">
+  <header class="toolbox-heading" id="sp-tools-index">
+    <div>
+      <p class="toolbox-eyebrow"><svg aria-hidden="true"><use href="{{ icons }}#layout-grid"></use></svg> Kannmu Tools</p>
+      <h1>工具箱</h1>
+      <p class="toolbox-intro">计算、创作、数据分析与交互实验。</p>
     </div>
+    <dl class="toolbox-summary" aria-label="目录规模">
+      <div><dt>工具</dt><dd>{{ catalog.tools.size }}</dd></div>
+      <div><dt>类别</dt><dd>{{ catalog.groups.size }}</dd></div>
+    </dl>
+  </header>
 
+  <div class="toolbox-bar">
+    <nav class="toolbox-filters" aria-label="工具分类">
+      <a class="toolbox-filter" href="#sp-tools-index" data-filter="all" aria-current="true">全部 <span>{{ catalog.tools.size }}</span></a>
+      {%- for group in catalog.groups -%}
+        {%- assign entries = catalog.tools | where: 'group', group.id -%}
+        <a class="toolbox-filter" href="#sp-tools-{{ group.id }}" data-filter="{{ group.id }}">
+          <svg aria-hidden="true"><use href="{{ icons }}#{{ group.icon }}"></use></svg>
+          {{ group.name | escape }} <span>{{ entries.size }}</span>
+        </a>
+      {%- endfor %}
+    </nav>
+    <form class="toolbox-search" role="search" aria-label="搜索工具" hidden>
+      <label class="sr-only" for="toolbox-query">搜索工具</label>
+      <svg aria-hidden="true"><use href="{{ icons }}#search"></use></svg>
+      <input id="toolbox-query" name="q" type="search" placeholder="搜索工具" maxlength="100" autocomplete="off">
+      <button type="button" title="清除搜索" aria-label="清除搜索" data-clear hidden><svg aria-hidden="true"><use href="{{ icons }}#x"></use></svg></button>
+    </form>
   </div>
-</section>
 
-<!-- =====================================================================
-     03 · 图像生成 · 程序化生成
-     ================================================================== -->
-<section class="sp-station" id="sp-tools-generative" data-sp-station="tools-generative"
-         data-sp-floor="03" data-sp-zh="生成" data-sp-en="Generative" aria-label="图像生成与程序化生成">
-  <div class="sp-layer" data-sp-lay="stack">
-
-    <article class="sp-panel tl-head">
-      <p class="sp-kicker">
-        <i aria-hidden="true"></i>
-        <span>03 / 05</span>
-        <span>Generative</span>
-      </p>
-      <h2 class="tl-h2">图像生成 · 程序化生成</h2>
-      <p class="sp-lede sp-lede--cjk">两个生成类工具：一个面向图像模型的提示与蒙版工作台，一个用确定性种子生成三维植物。</p>
-      <div class="sp-rule tl-rule"></div>
-      <div class="tl-head__tech">
-        <span>Gemini</span><span>ZenMux</span><span>Three.js</span><span>WebGL</span><span>Procedural</span>
-      </div>
-    </article>
-
-    <div class="tl-exhibits">
-      <article class="sp-panel tl-exhibit" aria-labelledby="tool-{{ t_image.mark | downcase }}">
-        <p class="tl-ex__mark">{{ t_image.mark }}</p>
-        <p class="tl-ex__cat">{{ t_image.category }}</p>
-        <h3 class="sp-h3 tl-ex__name" id="tool-{{ t_image.mark | downcase }}">{{ t_image.name }}</h3>
-        <p class="tl-ex__desc">{{ t_image.description }}</p>
-        <p class="tl-ex__tech">{{ t_image.technology }}</p>
-        <a class="sp-btn tl-ex__btn" href="{{ t_image.url | relative_url }}">
-          <span>打开工具 · Open</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </a>
-        <p class="tl-ex__url">{{ t_image.url }}</p>
-      </article>
-
-      <article class="sp-panel tl-exhibit" aria-labelledby="tool-{{ t_plant.mark | downcase }}">
-        <p class="tl-ex__mark">{{ t_plant.mark }}</p>
-        <p class="tl-ex__cat">{{ t_plant.category }}</p>
-        <h3 class="sp-h3 tl-ex__name" id="tool-{{ t_plant.mark | downcase }}">{{ t_plant.name }}</h3>
-        <p class="tl-ex__desc">{{ t_plant.description }}</p>
-        <p class="tl-ex__tech">{{ t_plant.technology }}</p>
-        <a class="sp-btn tl-ex__btn" href="{{ t_plant.url | relative_url }}">
-          <span>打开工具 · Open</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </a>
-        <p class="tl-ex__url">{{ t_plant.url }}</p>
-      </article>
-    </div>
-
+  <p class="toolbox-results" role="status" hidden></p>
+  <div class="toolbox-empty" hidden>
+    <svg aria-hidden="true"><use href="{{ icons }}#search"></use></svg>
+    <h2>没有找到工具</h2>
+    <button type="button" data-reset>查看全部工具</button>
   </div>
-</section>
 
-<!-- =====================================================================
-     04 · 交互实验 · 超声交互
-     ================================================================== -->
-<section class="sp-station" id="sp-tools-haptic" data-sp-station="tools-haptic"
-         data-sp-floor="04" data-sp-zh="触觉" data-sp-en="Haptics" aria-label="交互实验与超声交互">
-  <div class="sp-layer" data-sp-lay="stack">
-
-    <article class="sp-panel tl-head">
-      <p class="sp-kicker">
-        <i aria-hidden="true"></i>
-        <span>04 / 05</span>
-        <span>Haptics</span>
-      </p>
-      <h2 class="tl-h2">交互实验 · 超声交互</h2>
-      <p class="sp-lede sp-lede--cjk">同一套超声相控阵的两种入口：研究展示与模拟器，以及可直接驱动控制器的演示台。</p>
-      <div class="sp-rule tl-rule"></div>
-      <div class="tl-head__tech">
-        <span>Ultrasound</span><span>Haptics</span><span>Simulator</span><span>React</span><span>Vite</span><span>Web Serial</span>
-      </div>
-    </article>
-
-    <div class="tl-exhibits">
-      <article class="sp-panel tl-exhibit" aria-labelledby="tool-{{ t_lab.mark | downcase }}">
-        <p class="tl-ex__mark">{{ t_lab.mark }}</p>
-        <p class="tl-ex__cat">{{ t_lab.category }}</p>
-        <h3 class="sp-h3 tl-ex__name" id="tool-{{ t_lab.mark | downcase }}">{{ t_lab.name }}</h3>
-        <p class="tl-ex__desc">{{ t_lab.description }}</p>
-        <p class="tl-ex__tech">{{ t_lab.technology }}</p>
-        <a class="sp-btn tl-ex__btn" href="{{ t_lab.url | relative_url }}">
-          <span>打开工具 · Open</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </a>
-        <p class="tl-ex__url">{{ t_lab.url }}</p>
-      </article>
-
-      <article class="sp-panel tl-exhibit" aria-labelledby="tool-{{ t_demo.mark | downcase }}">
-        <p class="tl-ex__mark">{{ t_demo.mark }}</p>
-        <p class="tl-ex__cat">{{ t_demo.category }}</p>
-        <h3 class="sp-h3 tl-ex__name" id="tool-{{ t_demo.mark | downcase }}">{{ t_demo.name }}</h3>
-        <p class="tl-ex__desc">{{ t_demo.description }}</p>
-        <p class="tl-ex__tech">{{ t_demo.technology }}</p>
-        <a class="sp-btn tl-ex__btn" href="{{ t_demo.url | relative_url }}">
-          <span>打开工具 · Open</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </a>
-        <p class="tl-ex__url">{{ t_demo.url }}</p>
-      </article>
-    </div>
-
-  </div>
-</section>
-
-<!-- =====================================================================
-     05 · API 用量 · 交易训练
-     ================================================================== -->
-<section class="sp-station" id="sp-tools-data" data-sp-station="tools-data"
-         data-sp-floor="05" data-sp-zh="数据" data-sp-en="Data" aria-label="用量监控与交易训练">
-  <div class="sp-layer" data-sp-lay="stack">
-
-    <article class="sp-panel tl-head">
-      <p class="sp-kicker">
-        <i aria-hidden="true"></i>
-        <span>05 / 05</span>
-        <span>Data</span>
-      </p>
-      <h2 class="tl-h2">API 用量 · 交易训练</h2>
-      <p class="sp-lede sp-lede--cjk">两个以数据回放为主体的工具：一个集中查看接口额度与用量，一个用历史行情做逐根回放训练。</p>
-      <div class="sp-rule tl-rule"></div>
-      <div class="tl-head__tech">
-        <span>ZenMux API</span><span>Charts</span><span>Canvas</span><span>A股行情</span>
-      </div>
-    </article>
-
-    <div class="tl-exhibits">
-      <article class="sp-panel tl-exhibit" aria-labelledby="tool-{{ t_balance.mark | downcase }}">
-        <p class="tl-ex__mark">{{ t_balance.mark }}</p>
-        <p class="tl-ex__cat">{{ t_balance.category }}</p>
-        <h3 class="sp-h3 tl-ex__name" id="tool-{{ t_balance.mark | downcase }}">{{ t_balance.name }}</h3>
-        <p class="tl-ex__desc">{{ t_balance.description }}</p>
-        <p class="tl-ex__tech">{{ t_balance.technology }}</p>
-        <a class="sp-btn tl-ex__btn" href="{{ t_balance.url | relative_url }}">
-          <span>打开工具 · Open</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </a>
-        <p class="tl-ex__url">{{ t_balance.url }}</p>
-      </article>
-
-      <article class="sp-panel tl-exhibit" aria-labelledby="tool-{{ t_sim.mark | downcase }}">
-        <p class="tl-ex__mark">{{ t_sim.mark }}</p>
-        <p class="tl-ex__cat">{{ t_sim.category }}</p>
-        <h3 class="sp-h3 tl-ex__name" id="tool-{{ t_sim.mark | downcase }}">{{ t_sim.name }}</h3>
-        <p class="tl-ex__desc">{{ t_sim.description }}</p>
-        <p class="tl-ex__tech">{{ t_sim.technology }}</p>
-        <a class="sp-btn tl-ex__btn" href="{{ t_sim.url | relative_url }}">
-          <span>打开工具 · Open</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </a>
-        <p class="tl-ex__url">{{ t_sim.url }}</p>
-      </article>
-    </div>
-
-  </div>
-</section>
-
-<script type="module">
-  /* TOOLS — in-page chapter travel (also works as plain anchor jumps). */
-  (function () {
-    if (!document.body || document.body.dataset.spPage !== 'tools') return;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    document.querySelectorAll('a[href^="#sp-tools-"]').forEach((a) => {
-      a.addEventListener('click', (e) => {
-        const target = document.querySelector(a.getAttribute('href'));
-        if (!target) return;
-        e.preventDefault();
-        const top = target.getBoundingClientRect().top + window.scrollY - 84;
-        if (reduce) { window.scrollTo(0, top); return; }
-        const from = window.scrollY;
-        const dist = top - from;
-        const t0 = performance.now();
-        const dur = Math.min(1100, 420 + Math.abs(dist) * 0.45);
-        const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-        (function step(now) {
-          const t = Math.min(1, (now - t0) / dur);
-          window.scrollTo(0, from + dist * ease(t));
-          if (t < 1) requestAnimationFrame(step);
-        })(t0);
-      });
-    });
-  })();
-</script>
+  {%- for group in catalog.groups -%}
+    {%- assign entries = catalog.tools | where: 'group', group.id -%}
+    <section class="toolbox-group" id="sp-tools-{{ group.id }}" data-group="{{ group.id }}" aria-labelledby="group-{{ group.id }}">
+      <header class="toolbox-group-head">
+        <svg aria-hidden="true"><use href="{{ icons }}#{{ group.icon }}"></use></svg>
+        <h2 id="group-{{ group.id }}">{{ group.name | escape }}</h2>
+        <span lang="en">{{ group.en | escape }}</span>
+      </header>
+      <ul class="toolbox-grid" role="list">
+        {%- for tool in entries -%}
+          {% include tool-card.html tool=tool icons=icons %}
+        {%- endfor %}
+      </ul>
+    </section>
+  {%- endfor %}
+</div>
+<script type="module" src="{{ '/tools/shared/directory.js' | relative_url }}"></script>

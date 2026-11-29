@@ -234,7 +234,7 @@ Markup contract (written by home-content, consumed by viz):
   a translation of the Chinese word order.
 - Objective voice only. Date-stamped facts preferred (`2024`, `11 papers`, `80 citations`).
 - No sentence that begins with 我/我们/本网站. No "欢迎来到". No "follow me". No exclamation marks.
-- Claims must trace to `_data/profile.yml`, `_data/publications.yml`, `_data/tools.yml` or
+- Claims must trace to `_data/profile.yml`, `_data/publications.yml`, `_data/tools.json` or
   `_posts/`. If a number is not in the data, do not invent it.
 - Section labels are nouns: `简介 / PROFILE`, `研究 / RESEARCH`, `论文 / PUBLICATIONS`,
   `笔记 / NOTES`, `工具 / TOOLS`, `联系 / CONTACT`.

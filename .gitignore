@@ -23,3 +23,6 @@ documents/*
 
 # local tooling (playwright + review screenshots), not part of the site
 .tooling/
+
+# Standalone tools: keep sources, dependencies, secrets and staging local.
+/tool-workspace/

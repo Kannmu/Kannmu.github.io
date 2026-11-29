@@ -1,0 +1,70 @@
+{
+  "groups": [
+    { "id": "visual", "name": "计算与排版", "en": "Compute & Layout", "icon": "layout-grid" },
+    { "id": "generative", "name": "生成与创作", "en": "Generative", "icon": "sparkles" },
+    { "id": "haptic", "name": "交互实验", "en": "Interaction Lab", "icon": "activity" },
+    { "id": "data", "name": "数据与训练", "en": "Data & Training", "icon": "chart" }
+  ],
+  "tools": [
+    {
+      "id": "calcflow", "name": "CalcFlow", "group": "visual", "category": "节点计算", "mark": "CF",
+      "description": "将表达式拆成可复用的计算节点，实时更新结果和依赖关系，适合多步骤计算与参数推演。",
+      "tags": ["公式", "依赖图", "math.js", "KaTeX"], "access": "浏览器本地运行", "featured": true,
+      "notes": "用节点算一次活动分摊", "legacy": ["/CalcFlow/dist/"]
+    },
+    {
+      "id": "pholo", "name": "PhoLo", "group": "visual", "category": "图片排版", "mark": "PL",
+      "description": "把多张照片排进同一画布，保持原始比例，不裁剪、不拉伸，也不上传图片。",
+      "tags": ["无裁剪拼图", "照片布局", "Canvas"], "access": "浏览器本地运行", "featured": true,
+      "notes": "用同一组照片比较两种画幅", "legacy": ["/PhoLo/dist/"]
+    },
+    {
+      "id": "image-studio", "name": "Kannmu Image Studio", "group": "generative", "category": "AI 图像", "mark": "AI",
+      "description": "组合提示词、参考图和局部蒙版，用图像模型生成或编辑图片，查看最近一次生成结果。",
+      "tags": ["图像生成", "局部重绘", "Gemini", "ZenMux"], "access": "需要 API 密钥", "featured": true,
+      "legacy": ["/GenImage/dist/"]
+    },
+    {
+      "id": "genplant", "name": "GenPlant", "group": "generative", "category": "程序化生成", "mark": "GP",
+      "description": "用种子与形态参数生成可复现的三维植物，实时观察、调整和保存不同植株。",
+      "tags": ["植物建模", "Three.js", "WebGL"], "access": "浏览器本地运行", "featured": true,
+      "legacy": ["/GenPlant/dist/", "/GenPlant/GenPlant/"]
+    },
+    {
+      "id": "umh-lab", "name": "UMH Lab", "group": "haptic", "category": "研究展示", "mark": "UL",
+      "description": "了解超声空中触觉的阵列结构、聚焦原理和交互模式，并体验浏览器里的聚焦模拟。",
+      "tags": ["超声", "空中触觉", "模拟器"], "access": "无需硬件",
+      "legacy": ["/UMH/"]
+    },
+    {
+      "id": "umh-demo", "name": "UMH Demo", "group": "haptic", "category": "控制演示", "mark": "UD",
+      "description": "体验超声相控阵的聚焦触觉与定向音频演示，支持浏览器模拟或连接控制器。",
+      "tags": ["空中触觉", "定向音频", "Web Serial"], "access": "可选硬件",
+      "legacy": ["/UMH Demo/dist/"]
+    },
+    {
+      "id": "umh-display", "name": "UMH Display", "group": "haptic", "category": "可视化工作台", "mark": "UV",
+      "description": "预览阵列中的点、路径和文字等图案，可在仿真模式中试用，也支持连接硬件。",
+      "tags": ["路径预览", "可视化", "Web Serial"], "access": "可选硬件",
+      "legacy": ["/UMH Display/dist/"]
+    },
+    {
+      "id": "acoustic-field", "name": "声场实验台", "group": "haptic", "category": "声场模拟", "mark": "AF",
+      "description": "实时比较聚焦、波束偏转与驻波模式的声压分布，在浏览器中观察超声阵列的二维截面。",
+      "tags": ["声压分布", "相控阵", "Canvas"], "access": "无需硬件",
+      "url": "/lab/"
+    },
+    {
+      "id": "zenmux-balance", "name": "ZenMux Balance Monitor", "group": "data", "category": "用量监控", "mark": "ZM",
+      "description": "集中查看 ZenMux 的滚动额度、订阅余额、模型用量趋势与供应商分布。",
+      "tags": ["API 额度", "订阅", "趋势图"], "access": "需要 API 密钥",
+      "legacy": ["/ZenMuxBalanceMonitor/dist/"]
+    },
+    {
+      "id": "t-sim", "name": "T-Sim 做T训练场", "group": "data", "category": "行情训练", "mark": "TS",
+      "description": "逐根回放 A 股与 ETF 的分钟级历史行情，练习择时和仓位管理，收盘后逐笔复盘。",
+      "tags": ["历史行情", "交易回放", "复盘"], "access": "浏览器本地运行",
+      "legacy": ["/T-Sim Game/dist/"]
+    }
+  ]
+}

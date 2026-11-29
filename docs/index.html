@@ -76,8 +76,10 @@ multilingual: true
         </a>
       </div>
       <div class="tools-strip__links">
-        {%- for tool in site.data.tools limit:4 -%}
-        <a href="{{ tool.url | relative_url }}">
+        {%- assign featured_tools = site.data.tools.tools | where: 'featured', true -%}
+        {%- for tool in featured_tools limit:4 -%}
+        {%- assign tool_path = tool.id | prepend: '/tools/' | append: '/' -%}
+        <a href="{{ tool.url | default: tool_path | relative_url }}">
           <span>{{ tool.name | escape }}</span><span aria-hidden="true">{{ tool.mark | escape }}</span>
         </a>
         {%- endfor -%}

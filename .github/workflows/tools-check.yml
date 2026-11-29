@@ -1,0 +1,38 @@
+name: Check toolbox release
+
+on:
+  push:
+    paths:
+      - 'docs/**'
+      - 'scripts/tools/**'
+      - 'tool-workspace/**'
+      - '.gitignore'
+      - '.github/workflows/tools-check.yml'
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'scripts/tools/**'
+      - 'tool-workspace/**'
+      - '.gitignore'
+      - '.github/workflows/tools-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Ensure development files are not tracked
+        run: |
+          if [ -n "$(git ls-files -- tool-workspace/)" ]; then
+            echo 'tool-workspace/ must stay local.' >&2
+            exit 1
+          fi
+      - run: node --test scripts/tools/cli.test.mjs
+      - run: node scripts/tools/cli.mjs check

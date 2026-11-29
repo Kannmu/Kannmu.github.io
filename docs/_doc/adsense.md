@@ -12,7 +12,7 @@
 | `css/ads.css` | 广告位外壳：预留高度（避免 CLS）、标注「广告」、未填充时整块隐藏。 |
 | `_layouts/space.html`、`_layouts/default.html` | 每页一个页尾广告位。 |
 | `_layouts/post.html` | 长文（正文 > 3000 字符且有 ≥2 个 `##`）在第二个小标题之后插入一个文中广告位。 |
-| `UMH/index.html` | 手写页面，单独补了加载脚本。 |
+| [`tools/umh-lab/index.html`](../tools/umh-lab/index.html) | 独立工具，构建产物保留原有加载脚本。 |
 
 ### 让广告真正显示出来（目前还差这一步）
 
@@ -32,8 +32,8 @@
 
 ## 2. 页面分类
 
-- **投放广告**：首页、About、Portfolio、Archive、Tools、Lab、23 篇正文、`/UMH/`。
-- **不投放**：`404.html`、`offline.html`（无内容页）、`privacy`（法律文本）、3 篇 700–1700 字符的短文、`*/dist/` 纯应用页（只有界面、没有正文）。
+- **投放广告**：首页、About、Portfolio、Archive、Tools、Lab、23 篇正文、UMH Lab（`/tools/umh-lab/`）。
+- **不投放**：`404.html`、`offline.html`（无内容页）、`privacy`（法律文本）、3 篇 700–1700 字符的短文、无说明正文的纯应用页和旧链接跳转页。
 - 纯应用页如果以后要放广告，先像 CalcFlow／PhoLo 那样补一段 `#tool-notes` 正文再说。
 
 ## 3. 对照 AdSense 拒绝原因的自查

@@ -51,6 +51,7 @@
 
     <!-- Ad units (see _includes/ad-unit.html) -->
     <link rel="stylesheet" href="{{ "/css/ads.css" | prepend: site.baseurl }}">
+    {% if page.extra_css %}<link rel="stylesheet" href="{{ page.extra_css | relative_url }}">{% endif %}
 
     <!-- Theme + language bootstrap (runs before paint to avoid a flash) -->
     <script>

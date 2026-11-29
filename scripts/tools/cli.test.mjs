@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+
+const scripts = fileURLToPath(new URL('./', import.meta.url));
+const read = (path) => readFileSync(path, 'utf8');
+function put(path, contents) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, typeof contents === 'string' ? contents : JSON.stringify(contents));
+}
+
+function fixture(t) {
+  const root = mkdtempSync(join(tmpdir(), 'kannmu tools '));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const cli = join(root, 'scripts/tools/cli.mjs');
+  mkdirSync(dirname(cli), { recursive: true });
+  for (const item of ['cli.mjs', 'catalog.mjs', 'templates']) cpSync(join(scripts, item), join(dirname(cli), item), { recursive: true });
+  cpSync(join(scripts, '../../docs/tools/shared'), join(root, 'docs/tools/shared'), { recursive: true });
+  const catalog = join(root, 'docs/_data/tools.json');
+  put(catalog, { groups: [{ id: 'data', name: '数据', en: 'Data', icon: 'chart' }], tools: [] });
+  const app = (id) => join(root, 'tool-workspace/apps', id);
+  const web = (id) => join(root, 'docs/tools', id);
+  const run = (args, expected = 0) => {
+    const result = spawnSync(process.execPath, [cli, ...args], { cwd: root, encoding: 'utf8' });
+    assert.equal(result.status, expected, result.stderr || result.stdout);
+    return result;
+  };
+  const metadata = (id, extra = {}) => put(join(app(id), 'tool.json'), {
+    name: `${id} & <Example>`, group: 'data', category: 'Test', description: 'Example tool',
+    mark: id.slice(0, 2).toUpperCase(), tags: ['example'], access: 'Local', ...extra,
+  });
+  return { root, catalog, app, web, run, metadata };
+}
+
+test('scaffold and publish multiple native tools, keeping workspaces private', (t) => {
+  const { root, catalog, app, web, run, metadata } = fixture(t);
+  run(['new', 'text-count', 'json-format', '--group', 'data']);
+  run(['publish', '--all'], 1); // Incomplete drafts are not public.
+  assert.equal(existsSync(web('text-count')), false);
+  metadata('text-count', { legacy: ['/Old Text/dist/'] });
+  metadata('json-format');
+  put(join(app('text-count'), '.env.local'), 'PRIVATE_EXAMPLE=not-published');
+  run(['publish', '--all']);
+  for (const id of ['text-count', 'json-format']) {
+    assert.match(read(join(web(id), 'index.html')), /&amp; &lt;Example&gt;/);
+    assert.match(read(join(web(id), 'index.html')), /\.\.\/shared\/boot\.js/);
+    assert.ok(existsSync(join(web(id), 'app.js')));
+    assert.equal(existsSync(join(web(id), '.env.local')), false);
+    assert.equal(existsSync(join(web(id), 'tool.json')), false);
+  }
+  assert.equal(JSON.parse(read(catalog)).tools.length, 2);
+  const alias = join(root, 'docs/Old Text/dist/index.html');
+  assert.match(read(alias), /\.\.\/\.\.\/tools\/text-count\//);
+  put(alias, read(alias).replace(/\n/g, '\r\n'));
+  run(['check']);
+});
+
+test('an invalid staged build cannot overwrite a working release or publish drafts', (t) => {
+  const { catalog, app, web, run, metadata } = fixture(t);
+  run(['new', 'stable-tool', 'new-tool']);
+  metadata('stable-tool');
+  metadata('new-tool');
+  run(['publish', 'stable-tool']);
+  const original = read(join(web('stable-tool'), 'app.js'));
+  put(join(app('stable-tool'), 'main.js'), 'export const mount = () => {};');
+  put(join(app('new-tool'), 'assets', '.env'), 'EXAMPLE=private');
+  assert.match(run(['publish', 'stable-tool', 'new-tool'], 1).stderr, /Non-public path/);
+  assert.equal(read(join(web('stable-tool'), 'app.js')), original);
+  assert.equal(existsSync(web('new-tool')), false);
+  assert.equal(JSON.parse(read(catalog)).tools.length, 1);
+});
+
+test('protects unmanaged redirects and rejects traversal and duplicate routes', (t) => {
+  const { root, app, run, metadata } = fixture(t);
+  run(['new', '../escape'], 1);
+  run(['new', 'first-tool', 'second-tool']);
+  metadata('first-tool', { legacy: ['/OldTool/'] });
+  metadata('second-tool', { legacy: ['/oldtool/'] });
+  assert.match(run(['publish', '--all'], 1).stderr, /duplicate route/);
+  put(join(root, 'docs/OldTool/index.html'), 'Existing page');
+  assert.match(run(['publish', 'first-tool'], 1).stderr, /overwrite a page not managed/);
+  assert.equal(read(join(root, 'docs/OldTool/index.html')), 'Existing page');
+  assert.ok(existsSync(join(app('second-tool'), 'main.js')));
+});
+
+test('passes the isolated output path through an npm build, including spaces', (t) => {
+  const { app, web, run, metadata } = fixture(t);
+  metadata('npm-tool');
+  put(join(app('npm-tool'), 'package.json'), { scripts: { build: 'node build.cjs' } });
+  put(join(app('npm-tool'), 'build.cjs'), `
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const output = process.argv[process.argv.indexOf('--outDir') + 1];
+    if (!path.isAbsolute(output) || process.env.VITE_BASE_PATH !== './') throw Error('Expected isolated output');
+    fs.mkdirSync(output, { recursive: true });
+    fs.writeFileSync(path.join(output, 'index.html'), '<html><head></head><body>Example</body></html>');
+  `);
+  run(['publish', 'npm-tool']);
+  assert.match(read(join(web('npm-tool'), 'index.html')), /kannmu\.top\/tools\/npm-tool\//);
+});

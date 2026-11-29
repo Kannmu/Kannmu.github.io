@@ -68,22 +68,7 @@ exclude:
     "portfolio/src",
     "portfolio/package.json",
     "portfolio/vite.config.js",
-    # The same problem in the other bundled tools: each of these is the Vite dev
-    # entry that loads /src/…, which only exists while `npm run dev` is running.
-    # Publishing them produced a second, broken page next to the real build in
-    # <tool>/dist/ — duplicate content that also renders as an empty shell.
-    "CalcFlow/index.html",
-    "CalcFlow/src",
-    "PhoLo/index.html",
-    "PhoLo/src",
-    "GenImage/index.html",
-    "GenImage/src",
-    "GenPlant/GenPlant",
-    "T-Sim Game/index.html",
-    "T-Sim Game/src",
-    "UMH Display/web",
-    "ZenMuxBalanceMonitor/index.html",
-    "ZenMuxBalanceMonitor/src",
+    # Standalone tools are built outside docs/ and deposited in tools/.
     "_preview",
   ]
 
@@ -93,38 +78,6 @@ defaults:
       type: posts
     values:
       ads: true
-  - scope:
-      path: "CalcFlow/index.html"
-    values:
-      sitemap: false
-  - scope:
-      path: "GenImage/index.html"
-    values:
-      sitemap: false
-  - scope:
-      path: "GenPlant/dist/index.html"
-    values:
-      sitemap: false
-  - scope:
-      path: "UMH Display/dist/index.html"
-    values:
-      sitemap: false
-  - scope:
-      path: "UMH Demo/dist/index.html"
-    values:
-      sitemap: false
-  - scope:
-      path: "PhoLo/index.html"
-    values:
-      sitemap: false
-  - scope:
-      path: "ZenMuxBalanceMonitor/index.html"
-    values:
-      sitemap: false
-  - scope:
-      path: "T-Sim Game/dist/index.html"
-    values:
-      sitemap: false
 anchorjs: true # if you want to customize anchor. check out line:181 of `post.html`
 # If you have timezone issue (e.g. #68) in China, uncomment to use this:
 # timezone: CN

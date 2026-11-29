@@ -11,7 +11,7 @@
 // A namespace can prevent potential name conflicts and mis-deletion.
 const CACHE_NAMESPACE = 'main-'
 
-const CACHE = CACHE_NAMESPACE + 'precache-then-runtime-v2';
+const CACHE = CACHE_NAMESPACE + 'precache-then-runtime-v3';
 const PRECACHE_LIST = [
   "./",
   "./offline.html",
@@ -39,7 +39,7 @@ const HOSTNAME_WHITELIST = [
   "fonts.googleapis.com",
   "fonts.gstatic.com"
 ]
-const DEPRECATED_CACHES = ['precache-v1', 'runtime', 'main-precache-v1', 'main-runtime', 'main-precache-then-runtime']
+const DEPRECATED_CACHES = ['precache-v1', 'runtime', 'main-precache-v1', 'main-runtime', 'main-precache-then-runtime', 'main-precache-then-runtime-v2']
 
 
 // The Util Function to hack URLs of intercepted requests

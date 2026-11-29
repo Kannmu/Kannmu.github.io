@@ -286,7 +286,7 @@ built:
     detail:
       zh: 60 阵元六边形相控阵原型，用于验证高密度阵列布局与触觉聚焦策略，配套浏览器端可视化。
       en: A 60-element hexagonal phased-array prototype for dense layouts and tactile focusing strategies, with a browser-side visualiser.
-    href: /UMH/
+    href: /tools/umh-lab/
   - title:
       zh: ErgoUnity 实验框架
       en: ErgoUnity Experiment Framework
@@ -300,14 +300,14 @@ built:
     detail:
       zh: 把表达式拆成可复用计算节点的可视化工具，用于实验参数推演。
       en: A visual tool that decomposes expressions into reusable compute nodes, used for experiment parameter exploration.
-    href: /CalcFlow/dist/
+    href: /tools/calcflow/
   - title:
       zh: GenPlant
       en: GenPlant
     detail:
       zh: 基于确定性种子与形态基因的三维植物生成系统，在浏览器端实时运行。
       en: Browser-side procedural plant generation driven by deterministic seeds and morphological genes.
-    href: /GenPlant/dist/
+    href: /tools/genplant/
 
 beyond:
   zh: >-

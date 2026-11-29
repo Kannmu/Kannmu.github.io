@@ -43,8 +43,9 @@
   - `assets/space/`: 3D 空间引擎、场景、运行时与设计系统。
   - `assets/vendor/three/`: three.js r186。
   - `_doc/`: 设计契约与运行时契约。
-  - `CalcFlow/` & `GenPlant/`: 独立的子项目页面。
-- `README.md`: 你当前看到的文档。
+  - [`tools/`](docs/tools/): 各工具的静态发布产物和共用资源。
+- [`scripts/tools/`](scripts/tools/): 本地工具脚手架、批量构建与发布校验。
+- `tool-workspace/`: 本机工具开发区，不纳入站点 Git 仓库。
 
 ---
 
@@ -81,7 +82,7 @@
 | :--- | :--- |
 | `docs/_data/profile.yml` | 姓名、简介、研究方向、动态、教育/经历、荣誉、技能、联系方式 |
 | `docs/_data/publications.yml` | 论文列表（标题、作者、期刊、卷期页、DOI、引用数、摘要） |
-| `docs/_data/tools.yml` | 工具索引页的条目 |
+| [`docs/_data/tools.json`](docs/_data/tools.json) | 工具分类、目录、首页精选和旧入口配置 |
 
 页面结构：
 
@@ -89,7 +90,7 @@
 - `/about/` — 学术主页（研究主题、论文与引用数、筛选、摘要展开、BibTeX 复制、履历）
 - `/Portfolio/` — 作品集（原型、专利、摄影）
 - `/archive/` — 全部文章，按年份分组 + 主题标签筛选
-- `/tools/` — 工具索引（各工具本身仍是独立子应用）
+- [`/tools/`](https://kannmu.top/tools/) — 工具箱：分类、搜索、首页精选和各工具的独立入口。新增或更新独立工具请参阅[工具开发与发布](scripts/tools/README.md)。
 - `/lab/` — 声场实验台：84 阵元超声相控阵的 x–z 截面声压场实时计算（Canvas 2D）
 
 首页、学术主页、作品集与归档页支持中英切换（导航栏 `EN / 中文`）；
@@ -205,7 +206,7 @@ cd docs && JEKYLL_NO_BUNDLER_REQUIRE=true jekyll build   # Windows 上绕开 wdm
 ### AdSense 上线检查
 
 - 博客的两套布局共享广告标签。普通独立页面用 `ads: true` 接入；文章默认接入，图集、简讯等可以用 `ads: false` 关闭。归档、隐私、404 和离线页不投放。博客本地开发环境不加载广告标签。
-- PhoLo 和 CalcFlow 在 Vite 构建时把独立的自动广告标签写入发布入口。修改后在各工具目录运行 `npm run build`，随源码提交对应的 `dist/`。CalcFlow 是子模块，先发布子模块提交，再在本站仓库更新子模块引用。发布商 ID 必须与本站 `ads.txt` 一致；自动广告不需要 `data-ad-slot`。
+- PhoLo 和 CalcFlow 的 Vite 构建会保留各自的广告标签。更新后从仓库根目录运行 `node scripts/tools/cli.mjs publish pholo calcflow`，只提交新的公开产物。发布商 ID 必须与本站 `ads.txt` 一致；自动广告不需要 `data-ad-slot`。
 - Google 批准站点后，在 AdSense 的「广告 → 按网站 → kannmu.top」开启自动广告。只保留低广告量的页内横幅；关闭锚定、插页式和广告意向等格式，避免拦住阅读和操作。在两款工具的预览中把 `#app` 整个工作区及导航设为排除区域，检查广告不要插到按钮、导出链接和页首旁。预览桌面和移动端，若无法排除工作区，先将该网址添加为排除页面。自动广告的实际广告位不能从源代码固定。
 - 在「隐私权和消息」中为欧洲经济区、英国和瑞士配置 Google 认证的同意管理平台（CMP），核对广告隐私设置可用后再投放。隐私说明不是同意管理工具。申请复审前同时核对政策中心和流量来源；不买点击或展示、不互点广告，也不要点击自己的广告来测试。
 
