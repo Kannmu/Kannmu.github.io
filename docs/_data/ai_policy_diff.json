@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "cadenceHours": 6,
-  "snapshotAt": "2026-11-29T14:57:26Z",
+  "snapshotAt": "2026-11-29T23:20:21Z",
   "providers": [
     {
       "id": "openai",
@@ -34,8 +34,8 @@
         "zh": "隐私政策"
       },
       "url": "https://openai.com/policies/privacy-policy/",
-      "snapshotAt": "2026-11-29T14:46:26Z",
-      "sha256": "e6a7f347db343d99d2e51591316696e3a1ba017d11db556dc010c5c8be55fa9c"
+      "snapshotAt": "2026-11-29T23:20:20Z",
+      "sha256": "505e8075163a70c4c245fb24d812a5f87954f52a00cdbd10f9b79963cd6a6987"
     },
     {
       "id": "openai-terms",
@@ -58,8 +58,8 @@
         "zh": "API 弃用时间表"
       },
       "url": "https://developers.openai.com/api/docs/deprecations/",
-      "snapshotAt": null,
-      "sha256": null
+      "snapshotAt": "2026-11-29T23:20:20Z",
+      "sha256": "dd0c54c4e78a26585303d5a10a6c2f183e6f23647c17688a29d82d3309ef27b4"
     },
     {
       "id": "anthropic-privacy",
@@ -130,8 +130,8 @@
         "zh": "Gemini API 附加服务条款"
       },
       "url": "https://aistudio.google.com/docs/terms",
-      "snapshotAt": null,
-      "sha256": null
+      "snapshotAt": "2026-11-29T23:20:21Z",
+      "sha256": "fb230f1c1352f8ee4b81a18623c784239a7fe0bce60ee1e621b041aa7d5ec34e"
     },
     {
       "id": "gemini-api-deprecations",
@@ -195,6 +195,725 @@
     }
   ],
   "events": [
+    {
+      "id": "openai-privacy-2026-11-29-2995c4dd9173",
+      "documentId": "openai-privacy",
+      "providerId": "openai",
+      "category": "privacy",
+      "observedAt": "2026-11-29T23:20:20Z",
+      "kind": "observed",
+      "sourceUrl": "https://openai.com/policies/privacy-policy/",
+      "previousSourceUrl": null,
+      "beforeSha256": "e6a7f347db343d99d2e51591316696e3a1ba017d11db556dc010c5c8be55fa9c",
+      "afterSha256": "505e8075163a70c4c245fb24d812a5f87954f52a00cdbd10f9b79963cd6a6987",
+      "counts": {
+        "added": 56,
+        "removed": 14
+      },
+      "hunks": [
+        {
+          "oldStart": 1,
+          "newStart": 1,
+          "lines": [
+            {
+              "type": "context",
+              "text": "…",
+              "oldNumber": 1,
+              "newNumber": 1
+            },
+            {
+              "type": "remove",
+              "text": "Updated: July 30, 2026",
+              "oldNumber": 2,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "Privacy policy",
+              "oldNumber": 3,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Updated: September 10, 2026",
+              "oldNumber": null,
+              "newNumber": 2
+            },
+            {
+              "type": "add",
+              "text": "US privacy policy",
+              "oldNumber": null,
+              "newNumber": 3
+            },
+            {
+              "type": "add",
+              "text": "(Previous version)",
+              "oldNumber": null,
+              "newNumber": 4
+            },
+            {
+              "type": "context",
+              "text": "For individuals in the European Economic Area, United Kingdom, and Switzerland, you can read this version of our Privacy Policy.",
+              "oldNumber": 4,
+              "newNumber": 5
+            },
+            {
+              "type": "remove",
+              "text": "For individuals in the Republic of Korea, please refer to the Korea Addendum.",
+              "oldNumber": 5,
+              "newNumber": null
+            },
+            {
+              "type": "context",
+              "text": "At OpenAI, our mission is to ensure that artificial general intelligence benefits everyone. We build tools like ChatGPT to help people learn, create, and solve problems. We at OpenAI (together with our affiliates, “OpenAI”, “we”, “our” or “us”) are committed to respecting your privacy and are strongly committed to keeping secure any information we obtain from you or about you. This Privacy Policy describes our practices with respect to personal data that we collect from or about you, and how we use it when you use our website, applications, and services (collectively, “Services”).",
+              "oldNumber": 6,
+              "newNumber": 6
+            },
+            {
+              "type": "context",
+              "text": "This Privacy Policy does not apply to content that we process on behalf of customers of our business offerings, such as our API. Our use of that data is governed by our customer agreements covering access to and use of those offerings.",
+              "oldNumber": 7,
+              "newNumber": 7
+            }
+          ]
+        },
+        {
+          "oldStart": 17,
+          "newStart": 17,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Personal Data We Receive from Your Use of the Services: When you visit, use, or interact with the Services, we receive the following information about your visit, use, or interactions:",
+              "oldNumber": 17,
+              "newNumber": 17
+            },
+            {
+              "type": "context",
+              "text": "Log Data: We collect information that your browser or device automatically sends when you use our Services. Log data includes your Internet Protocol address, browser type and settings, the date and time of your request, and how you interact with our Services.",
+              "oldNumber": 18,
+              "newNumber": 18
+            },
+            {
+              "type": "remove",
+              "text": "Usage Data: We collect information about your use and activity across the Services, such as the types of content that you view or engage with, the features you use and the actions you take, when you submit feedback to a model response, the people with whom you interact, as well as your time zone, country, the dates and times of access, user agent and version, type of computer or mobile device, and your computer connection. For Free and Go users, we also may collect information about your ads history and interests, such as the type of ad content that you view or engage with. If you use the in-app browser we may also collect your browser data according to your controls and use of the service.",
+              "oldNumber": 19,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Usage Data: We collect information about your use and activity across the Services, such as the types of content that you view or engage with, the features you use and the actions you take, when you submit feedback to a model response, the people with whom you interact, as well as your time zone, country, the dates and times of access, user agent and version, type of computer or mobile device, and your computer connection. For Free and Go users, we also collect information about your ads history and interests, such as the types of ad content that you view or engage with. If you use the in-app browser we may also collect your browser data according to your controls and use of the service.",
+              "oldNumber": null,
+              "newNumber": 19
+            },
+            {
+              "type": "context",
+              "text": "Device Information: We collect information about the device you use to access the Services, such as the name of the device, operating system, device identifiers, and browser you are using. Information collected depends on the type of device you use and its settings.",
+              "oldNumber": 20,
+              "newNumber": 20
+            },
+            {
+              "type": "context",
+              "text": "Location Information: We determine the general area from which your device accesses our Services based on information like its IP address for security reasons and to make your product experience better, for example to protect your account by detecting unusual login activity or to provide more accurate responses. In addition, some of our Services allow you to choose to provide more precise location information from your device, such as location information from your device’s GPS.",
+              "oldNumber": 21,
+              "newNumber": 21
+            },
+            {
+              "type": "context",
+              "text": "Cookies and Similar Technologies: We use cookies and similar technologies to operate and administer our Services, and improve your experience. We store some of the information described in this Policy with cookies, for example to help maintain your preferences across sessions if you’re not logged in, or to assist with authentication and customer support. For details about our use of cookies, please read our Cookie Notice.",
+              "oldNumber": 22,
+              "newNumber": 22
+            },
+            {
+              "type": "context",
+              "text": "Information We Receive from Other Sources: We receive information from other sources, such as our trusted security and safety partners to protect safety and prevent fraud, abuse, and other threats to our Services, and from marketing vendors who provide us with information about potential customers of our business services.",
+              "oldNumber": 23,
+              "newNumber": 23
+            },
+            {
+              "type": "remove",
+              "text": "We may receive information from advertisers and other data partners, which we use for purposes including to help us measure and improve the effectiveness of our Services, including to help us show more relevant ads to Free and Go users on our Services. For example, we could receive information about purchases you make from these advertisers.",
+              "oldNumber": 24,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "We receive information from advertisers and other data partners, which we use for purposes described in this Policy including to help us measure and improve the effectiveness of our Services, including ads shown to Free and Go users on our Services. For example, we could receive information about purchases you make from these advertisers.",
+              "oldNumber": null,
+              "newNumber": 24
+            },
+            {
+              "type": "context",
+              "text": "We also collect information from other sources, like information that is publicly available on the internet, to develop the models that power our Services. For more information on the sources of information used to develop the models that power ChatGPT and other Services, please see this help center article.",
+              "oldNumber": 25,
+              "newNumber": 25
+            },
+            {
+              "type": "context",
+              "text": "2. How we use Personal Data",
+              "oldNumber": 26,
+              "newNumber": 26
+            }
+          ]
+        },
+        {
+          "oldStart": 29,
+          "newStart": 29,
+          "lines": [
+            {
+              "type": "context",
+              "text": "To improve and develop our Services and conduct research, for example to develop new features;",
+              "oldNumber": 29,
+              "newNumber": 29
+            },
+            {
+              "type": "context",
+              "text": "To personalize and customize your experience across our Services, for example to provide you with more relevant Content;",
+              "oldNumber": 30,
+              "newNumber": 30
+            },
+            {
+              "type": "remove",
+              "text": "For Free and Go users, to personalize the ads you see on our Services (subject to your choices and controls), and to measure the effectiveness of ads shown on our Services. Learn more about ads on our services;",
+              "oldNumber": 31,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "For Free and Go users, to personalize the ads you see on our Services (subject to your settings), and to measure the effectiveness of ads shown on our Services. Learn more about ads on our services;",
+              "oldNumber": null,
+              "newNumber": 31
+            },
+            {
+              "type": "context",
+              "text": "To communicate with you, including to respond to your questions, and send you information about our Services and events, for example about changes or improvements to the Services;",
+              "oldNumber": 32,
+              "newNumber": 32
+            },
+            {
+              "type": "context",
+              "text": "To promote our products and services to you through direct marketing and on third-party properties, and to assess the effectiveness of those efforts, subject to your choices and controls (learn more);",
+              "oldNumber": 33,
+              "newNumber": 33
+            }
+          ]
+        },
+        {
+          "oldStart": 45,
+          "newStart": 45,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Business Account Administrators: When you join a ChatGPT Enterprise or business account, the administrators of that account may access and control your OpenAI account, including being able to access your Content. In addition, if you create an account using an email address belonging to your employer or another organization, we may share the fact that you have an account and certain account information, such as your email address, with your employer or organization to, for example, enable you to be added to their business account.",
+              "oldNumber": 45,
+              "newNumber": 45
+            },
+            {
+              "type": "context",
+              "text": "Parent or Guardian of a Teen: Teen users and their parents or guardians can choose to link their accounts, allowing the parent or guardian to manage certain settings, and receive alerts if we detect a serious safety concern. These accounts can be unlinked at any time. Learn more about account linking.",
+              "oldNumber": 46,
+              "newNumber": 46
+            },
+            {
+              "type": "remove",
+              "text": "Other Users and Third Parties You Interact or Share Information With: Certain Services allow you to interact or share information with other users or third parties. For example, you can share content like ChatGPT conversations or share information with third-party search and shopping partners. Information you share with third-party partners is governed by their own terms and privacy policies, and you should make sure you understand those terms and policies before sharing information with them.",
+              "oldNumber": 47,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Other Users and Third Parties You Interact or Share Information With: Certain Services allow you to interact or share information with other users or third parties. For example, you can share content like ChatGPT conversations, or share information with third-party search and shopping partners. Information you share with third-party partners is governed by their own terms and privacy policies, and you should make sure you understand those terms and policies before sharing information with them.",
+              "oldNumber": null,
+              "newNumber": 47
+            },
+            {
+              "type": "context",
+              "text": "We also aggregate or de-identify Personal Data so that it no longer identifies you and share it with third parties for the purposes described above, such as to help improve our Services.",
+              "oldNumber": 48,
+              "newNumber": 48
+            },
+            {
+              "type": "context",
+              "text": "4. Retention",
+              "oldNumber": 49,
+              "newNumber": 49
+            }
+          ]
+        },
+        {
+          "oldStart": 52,
+          "newStart": 52,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Information we delete automatically: In some cases, Personal Data will be deleted automatically. For example, Temporary Chats will be automatically deleted within 30 days (unless we have to retain them for safety or legal reasons, as described further below).",
+              "oldNumber": 52,
+              "newNumber": 52
+            },
+            {
+              "type": "context",
+              "text": "Information we retain for longer for legitimate security, safety, or legal reasons: In some cases, we need to retain Personal Data for longer even after you delete it, for example because we are legally required to, to address fraud and abuse, for security reasons, or for financial record-keeping purposes. For instance:",
+              "oldNumber": 53,
+              "newNumber": 53
+            },
+            {
+              "type": "remove",
+              "text": "If specific Content, or your account, is banned because of violations of our usage policies, we may retain that data to protect our services from fraud, abuse, or other violations of our policies;",
+              "oldNumber": 54,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "If specific Content, or your account, is banned because of violations of our usage policies, we may retain that data for to protect our services from fraud, abuse, or other violations of our policies;",
+              "oldNumber": null,
+              "newNumber": 54
+            },
+            {
+              "type": "context",
+              "text": "If we are legally required to retain your data (for instance, we receive a lawful subpoena) then we may retain it for the duration of the relevant legal or regulatory obligation;",
+              "oldNumber": 55,
+              "newNumber": 55
+            },
+            {
+              "type": "context",
+              "text": "When we are a party to a financial transaction (for instance, when we process your payment for a ChatGPT Plus or Pro account, or facilitate a purchase on ChatGPT), we may retain payment and transaction related information to meet our accounting, dispute resolution, and regulatory compliance purposes;",
+              "oldNumber": 56,
+              "newNumber": 56
+            }
+          ]
+        },
+        {
+          "oldStart": 68,
+          "newStart": 68,
+          "lines": [
+            {
+              "type": "context",
+              "text": "You can delete or archive chats in ChatGPT, or delete your account entirely.",
+              "oldNumber": 68,
+              "newNumber": 68
+            },
+            {
+              "type": "context",
+              "text": "If you enable Temporary Chat in ChatGPT, those conversations with ChatGPT will not appear in your history or be used to improve OpenAI’s models.",
+              "oldNumber": 69,
+              "newNumber": 69
+            },
+            {
+              "type": "remove",
+              "text": "Depending on applicable law, you may be able to choose which cookies are used when you use our Services, and you can make choices about the use of your information for purposes of promoting our products and services to you on third-party properties (learn more).",
+              "oldNumber": 70,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "Free and Go users can use the advertising controls in your account settings to control what data we use to personalize the ads we show you on our Services.",
+              "oldNumber": 71,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Depending on applicable law, you may be able to choose which cookies are used when you use our Services.",
+              "oldNumber": null,
+              "newNumber": 70
+            },
+            {
+              "type": "add",
+              "text": "For Free and Go users, you can use the advertising controls in your account settings to control what data we use to personalize the ads we show you on our Services.",
+              "oldNumber": null,
+              "newNumber": 71
+            },
+            {
+              "type": "context",
+              "text": "You can unsubscribe from marketing communications you receive from us by using the choices provided in those communications.",
+              "oldNumber": 72,
+              "newNumber": 72
+            },
+            {
+              "type": "context",
+              "text": "You can find more information on data controls here and by visiting privacy.openai.com.",
+              "oldNumber": 73,
+              "newNumber": 73
+            }
+          ]
+        },
+        {
+          "oldStart": 89,
+          "newStart": 89,
+          "lines": [
+            {
+              "type": "context",
+              "text": "8. Security",
+              "oldNumber": 89,
+              "newNumber": 89
+            },
+            {
+              "type": "context",
+              "text": "We implement commercially reasonable technical, administrative, and organizational measures designed to protect Personal Data from loss, misuse, and unauthorized access, disclosure, alteration, or destruction. However, no Internet or email transmission is ever fully secure or error free. Therefore, you should take special care in deciding what information you provide to the Services. In addition, we are not responsible for circumvention of any privacy settings or security measures contained on the Service, or third-party websites.",
+              "oldNumber": 90,
+              "newNumber": 90
+            },
+            {
+              "type": "remove",
+              "text": "9. Changes to the privacy policy",
+              "oldNumber": 91,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "9. Additional U.S. state disclosures",
+              "oldNumber": null,
+              "newNumber": 91
+            },
+            {
+              "type": "add",
+              "text": "Some U.S. state privacy laws require specific disclosures. The following table provides additional information about the categories of Personal Data we collect and how we use and disclose that information. You can read more about the Personal Data we collect and where we collect it from in “Personal Data we collect” above, how we use Personal Data in “How we use Personal Data” above, when we disclose Personal Data in “Disclosure of Personal Data” above and how we retain Personal Data in “Retention” above. We don’t process sensitive data for the purpose of inferring characteristics about you.",
+              "oldNumber": null,
+              "newNumber": 92
+            },
+            {
+              "type": "add",
+              "text": "Category of Personal Data",
+              "oldNumber": null,
+              "newNumber": 93
+            },
+            {
+              "type": "add",
+              "text": "Use of Personal Data",
+              "oldNumber": null,
+              "newNumber": 94
+            },
+            {
+              "type": "add",
+              "text": "Disclosure of Personal Data",
+              "oldNumber": null,
+              "newNumber": 95
+            },
+            {
+              "type": "add",
+              "text": "We collect the following information, as described above:",
+              "oldNumber": null,
+              "newNumber": 96
+            },
+            {
+              "type": "add",
+              "text": "Identifiers, such as your name, contact details, IP address, and other device identifiers",
+              "oldNumber": null,
+              "newNumber": 97
+            },
+            {
+              "type": "add",
+              "text": "Commercial information, such as your transaction history",
+              "oldNumber": null,
+              "newNumber": 98
+            },
+            {
+              "type": "add",
+              "text": "Network activity information, such as how you interact with our Services, including Log Data, Usage Data, and information about the device you use to access the Services",
+              "oldNumber": null,
+              "newNumber": 99
+            },
+            {
+              "type": "add",
+              "text": "Content, including your prompts and content you upload to the Services and interactions and messages with other users",
+              "oldNumber": null,
+              "newNumber": 100
+            },
+            {
+              "type": "add",
+              "text": "Communication Information, such as your contact information when you send us email",
+              "oldNumber": null,
+              "newNumber": 101
+            },
+            {
+              "type": "add",
+              "text": "Contact Data if you choose to connect your device contacts",
+              "oldNumber": null,
+              "newNumber": 102
+            },
+            {
+              "type": "add",
+              "text": "Geolocation data, such as the general area from which your device accesses our Services based on information like its IP address, or precise location information you choose to provide",
+              "oldNumber": null,
+              "newNumber": 103
+            },
+            {
+              "type": "add",
+              "text": "Other Account Information, such as your account credentials, and payment information, date of birth, and profile picture",
+              "oldNumber": null,
+              "newNumber": 104
+            },
+            {
+              "type": "add",
+              "text": "Other Information You Provide, such as if you choose to participate in our events or surveys or when you provide us or a vendor operating on our behalf with information to establish your identity or age.",
+              "oldNumber": null,
+              "newNumber": 105
+            },
+            {
+              "type": "add",
+              "text": "We use this information for the following purposes, as described above:",
+              "oldNumber": null,
+              "newNumber": 106
+            },
+            {
+              "type": "add",
+              "text": "Provide, analyze, and maintain our Services",
+              "oldNumber": null,
+              "newNumber": 107
+            },
+            {
+              "type": "add",
+              "text": "Improve and develop our Services and conduct research, including using your Content to train our models (subject to your control)",
+              "oldNumber": null,
+              "newNumber": 108
+            },
+            {
+              "type": "add",
+              "text": "To personalize and customize your experience across our Services",
+              "oldNumber": null,
+              "newNumber": 109
+            },
+            {
+              "type": "add",
+              "text": "For Free and Go users, subject to your controls, to personalize the ads you see on our Services and measure the effectiveness of ads shown on our Services. Learn more.",
+              "oldNumber": null,
+              "newNumber": 110
+            },
+            {
+              "type": "add",
+              "text": "Communicate with you, including to respond to your questions, and send you information about our Services and events, for example about changes or improvements to the Services or offers or information that may interest you",
+              "oldNumber": null,
+              "newNumber": 111
+            },
+            {
+              "type": "add",
+              "text": "To identify your contacts who use our Services when you choose to connect your contacts and update you if they join our Services later.",
+              "oldNumber": null,
+              "newNumber": 112
+            },
+            {
+              "type": "add",
+              "text": "Prevent fraud, illegal activity, or misuses of our Services, and to protect the security of our systems and Services, including by monitoring any Content submitted or exchanged on our platforms (learn more here)",
+              "oldNumber": null,
+              "newNumber": 113
+            },
+            {
+              "type": "add",
+              "text": "Comply with legal obligations and protect the rights, privacy, safety, or property of our users, OpenAI, or third parties, for instance to prevent harm to you or others, and to estimate your age to give you an age-appropriate experience",
+              "oldNumber": null,
+              "newNumber": 114
+            },
+            {
+              "type": "add",
+              "text": "We may disclose this information in the following circumstances, as described above:",
+              "oldNumber": null,
+              "newNumber": 115
+            },
+            {
+              "type": "add",
+              "text": "Vendors, service providers, and affiliates to assist us in meeting business operations needs and to perform certain services and functions described above",
+              "oldNumber": null,
+              "newNumber": 116
+            },
+            {
+              "type": "add",
+              "text": "Government authorities or other third parties for the legal reasons described above",
+              "oldNumber": null,
+              "newNumber": 117
+            },
+            {
+              "type": "add",
+              "text": "Parties involved in Transactions",
+              "oldNumber": null,
+              "newNumber": 118
+            },
+            {
+              "type": "add",
+              "text": "Business account administrators for the reasons described above",
+              "oldNumber": null,
+              "newNumber": 119
+            },
+            {
+              "type": "add",
+              "text": "Parents or guardians of teen users for account linking purposes described above",
+              "oldNumber": null,
+              "newNumber": 120
+            },
+            {
+              "type": "add",
+              "text": "Other users and third parties you interact or share information with",
+              "oldNumber": null,
+              "newNumber": 121
+            },
+            {
+              "type": "add",
+              "text": "Your Opt-Out Rights. We don’t “sell” Personal Data. Depending upon your choices, we may share limited data with select marketing partners for purposes of promoting our products and services to you on third-party properties.",
+              "oldNumber": null,
+              "newNumber": 122
+            },
+            {
+              "type": "add",
+              "text": "This is known as “targeted advertising” or sharing for “cross-context behavioral advertising” under certain state privacy laws. You can opt out using the marketing privacy control in your account settings. If you’re not logged in, you can opt out within Settings > Data Controls on ChatGPT or using the Your Privacy Choices link on our website. You can also opt out using a legally recognized opt-out mechanism, like Global Privacy Control. You can learn more about the types of data we use and share for these purposes and controls we offer you here. We don’t engage in these activities for users we know to be under 18 years of age.",
+              "oldNumber": null,
+              "newNumber": 123
+            },
+            {
+              "type": "add",
+              "text": "Your Other Rights. Depending on where you live and subject to applicable exceptions, you may have the following privacy rights in relation to your Personal Data:",
+              "oldNumber": null,
+              "newNumber": 124
+            },
+            {
+              "type": "add",
+              "text": "The right to know information about our processing of your Personal Data, including the right to access your Personal Data, often in a portable format;",
+              "oldNumber": null,
+              "newNumber": 125
+            },
+            {
+              "type": "add",
+              "text": "The right to request deletion of your Personal Data;",
+              "oldNumber": null,
+              "newNumber": 126
+            },
+            {
+              "type": "add",
+              "text": "The right to correct your Personal Data; and",
+              "oldNumber": null,
+              "newNumber": 127
+            },
+            {
+              "type": "add",
+              "text": "The right to be free from retaliation relating to the exercise of any of your privacy rights. Review our California privacy rights reporting here.",
+              "oldNumber": null,
+              "newNumber": 128
+            },
+            {
+              "type": "add",
+              "text": "Verification. In order to protect your Personal Data from unauthorized access, change, or deletion, we may require you to verify your credentials before you can submit a request to know, correct, or delete Personal Data. If you do not have an account with us, or if we suspect fraudulent or malicious activity, we may ask you to provide additional Personal Data for verification. If we cannot verify your identity, we will not be able to honor your request.",
+              "oldNumber": null,
+              "newNumber": 129
+            },
+            {
+              "type": "add",
+              "text": "Authorized Agents. Depending upon where you reside, you may also submit a rights request through an authorized agent. If you do so, the agent must present authority to act on your behalf, such as signed written permission, and you may also be required to independently verify your identity with us. Authorized agent requests can be submitted to dsar@openai.com.",
+              "oldNumber": null,
+              "newNumber": 130
+            },
+            {
+              "type": "add",
+              "text": "Appeals. Depending on where you live, you may have the right to appeal a decision we make relating to requests to exercise your rights. To appeal a decision, please send your request to dsar@openai.com.",
+              "oldNumber": null,
+              "newNumber": 131
+            },
+            {
+              "type": "add",
+              "text": "10. Changes to the privacy policy",
+              "oldNumber": null,
+              "newNumber": 132
+            },
+            {
+              "type": "context",
+              "text": "We may update this policy from time to time. When we do, we will publish an updated version and effective date on this page, unless another type of notice is required by applicable law.",
+              "oldNumber": 92,
+              "newNumber": 133
+            },
+            {
+              "type": "remove",
+              "text": "10. Data controller",
+              "oldNumber": 93,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "11. Data controller",
+              "oldNumber": null,
+              "newNumber": 134
+            },
+            {
+              "type": "context",
+              "text": "If you live in the European Economic Area (EEA) or Switzerland, OpenAI Ireland Limited, with its registered office at 1st Floor, The Liffey Trust Centre, 117-126 Sheriff Street Upper, Dublin 1, D01 YC43, Ireland, is the controller and is responsible for the processing of your Personal Data as described in this policy.",
+              "oldNumber": 94,
+              "newNumber": 135
+            },
+            {
+              "type": "context",
+              "text": "If you live anywhere else, OpenAI OpCo, LLC, with its registered office at 1455 Third Street, San Francisco, California 94158, United States, is the controller and is responsible for the processing of your Personal Data as described in this policy.",
+              "oldNumber": 95,
+              "newNumber": 136
+            },
+            {
+              "type": "remove",
+              "text": "11. How to contact us",
+              "oldNumber": 96,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "12. How to contact us",
+              "oldNumber": null,
+              "newNumber": 137
+            },
+            {
+              "type": "context",
+              "text": "Please contact support if you have any questions or concerns not already addressed in this policy.",
+              "oldNumber": 97,
+              "newNumber": 138
+            },
+            {
+              "type": "remove",
+              "text": "12. Useful resources",
+              "oldNumber": 98,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "13. Useful resources",
+              "oldNumber": null,
+              "newNumber": 139
+            },
+            {
+              "type": "context",
+              "text": "How your data is used to improve model performance",
+              "oldNumber": 99,
+              "newNumber": 140
+            },
+            {
+              "type": "context",
+              "text": "Data Controls FAQ",
+              "oldNumber": 100,
+              "newNumber": 141
+            }
+          ]
+        },
+        {
+          "oldStart": 102,
+          "newStart": 143,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Memories FAQ",
+              "oldNumber": 102,
+              "newNumber": 143
+            },
+            {
+              "type": "context",
+              "text": "Voice Mode FAQ",
+              "oldNumber": 103,
+              "newNumber": 144
+            },
+            {
+              "type": "add",
+              "text": "Health Privacy Notice",
+              "oldNumber": null,
+              "newNumber": 145
+            }
+          ]
+        }
+      ],
+      "summary": {
+        "en": "Text about model training or service improvement and data retention or deletion changed.",
+        "zh": "更新了涉及模型训练或服务改进、数据保留或删除的文字。"
+      },
+      "summaryMethod": "diff"
+    },
     {
       "id": "anthropic-opus-45-prompt-2026-01-18",
       "documentId": "anthropic-opus-45-prompt",
