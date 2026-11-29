@@ -1,0 +1,90 @@
+{%- assign snapshot = site.data.met_chinese_art -%}
+{%- assign met_lang = 'en' -%}
+{%- if page.lang == 'zh-CN' -%}{%- assign met_lang = 'zh' -%}{%- endif -%}
+{%- assign copy = site.data.met_chinese_art_copy[met_lang] -%}
+{%- assign met_base = '/tools/met-chinese-art/' -%}
+{%- assign total = snapshot.objects.size | append: '' -%}
+<header class="kt-title met-header">
+  <p>{{ copy.museum | escape }}</p>
+  <h1>{{ copy.heading | escape }}</h1>
+  <p>{{ copy.intro | escape }}</p>
+</header>
+
+<div class="met-filters" data-met-filters hidden role="group" aria-label="{{ copy.filters | escape }}">
+  <div>
+    <label class="kt-label" for="met-material">{{ copy.material | escape }}</label>
+    <select class="kt-field" id="met-material" data-met-material>
+      <option value="">{{ copy.all_materials | escape }}</option>
+      {% for material in snapshot.materials -%}
+        {%- assign matches = snapshot.objects | where: 'material_id', material.id -%}
+        {%- if matches.size > 0 -%}
+        <option value="{{ material.id | escape }}">{{ material[met_lang] | escape }}</option>
+        {%- endif -%}
+      {%- endfor %}
+    </select>
+  </div>
+  <div>
+    <label class="kt-label" for="met-period">{{ copy.period | escape }}</label>
+    <select class="kt-field" id="met-period" data-met-period>
+      <option value="">{{ copy.all_periods | escape }}</option>
+      {% for period in snapshot.periods -%}
+        {%- assign matches = snapshot.objects | where: 'period_id', period.id -%}
+        {%- if matches.size > 0 -%}
+        <option value="{{ period.id | escape }}">{{ period[met_lang] | escape }}</option>
+        {%- endif -%}
+      {%- endfor %}
+    </select>
+  </div>
+  <button class="kt-button met-reset" type="button" data-met-reset>
+    {{ copy.reset | escape }}
+  </button>
+</div>
+
+<section aria-labelledby="met-gallery-heading">
+  <div class="met-gallery-head">
+    <h2 id="met-gallery-heading">{{ copy.gallery | escape }}</h2>
+    <p role="status" data-met-count data-template="{{ copy.count | escape }}">{{ copy.count | replace: '__shown__', total | replace: '__total__', total | escape }}</p>
+  </div>
+  <p class="met-empty" data-met-empty hidden>{{ copy.empty | escape }}</p>
+  <div class="met-grid" data-met-gallery>
+    {% for item in snapshot.objects -%}
+      {%- assign period = snapshot.periods | where: 'id', item.period_id | first -%}
+      {%- assign material = snapshot.materials | where: 'id', item.material_id | first -%}
+      {%- assign item_title = item.title -%}
+      {%- assign item_date = item.object_date -%}
+      {%- assign item_medium = item.medium -%}
+      {%- if met_lang == 'zh' -%}
+        {%- assign item_title = item.title_zh -%}
+        {%- assign item_date = item.object_date_zh -%}
+        {%- assign item_medium = item.medium_zh -%}
+      {%- endif %}
+    <article class="kt-panel met-card" id="met-object-{{ item.object_id }}" data-met-object="{{ item.object_id }}" data-material="{{ item.material_id | escape }}" data-period="{{ item.period_id | escape }}">
+      <div class="met-image">
+        <img src="{{ met_base | append: item.thumbnail.path | relative_url | escape }}"
+             width="{{ item.thumbnail.width }}" height="{{ item.thumbnail.height }}"
+             alt="{{ item_title | escape }}" decoding="async"{% if forloop.first %} fetchpriority="high"{% elsif forloop.index > 3 %} loading="lazy"{% endif %}>
+      </div>
+      <div class="met-record">
+        <p class="met-tags"><span>{{ period[met_lang] | escape }}</span><span>{{ material[met_lang] | escape }}</span></p>
+        <h3>{{ item_title | escape }}</h3>
+        <dl class="met-meta">
+          <div><dt>{{ copy.date | escape }}</dt><dd>{{ item_date | escape }}</dd></div>
+          <div><dt>{{ copy.material | escape }}</dt><dd>{{ item_medium | escape }}</dd></div>
+          <div><dt>{{ copy.accession | escape }}</dt><dd>{{ item.accession_number | escape }}</dd></div>
+          <div><dt>{{ copy.object_id | escape }}</dt><dd>{{ item.object_id }}</dd></div>
+        </dl>
+        <a class="met-detail" href="{{ item.object_url | escape }}" aria-label="{{ copy.detail | escape }}: {{ item_title | escape }}">{{ copy.detail | escape }} <span aria-hidden="true">↗</span></a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="met-method" aria-labelledby="met-method-heading">
+  <h2 id="met-method-heading">{{ copy.method | escape }}</h2>
+  <p>{{ copy.grouping | escape }}</p>
+  <p>{{ copy.coverage | escape }}</p>
+</section>
+{% include life-data/sources.html snapshot=snapshot %}
+{% include life-data/related.html %}
+{% include life-data/dataset.html snapshot=snapshot %}

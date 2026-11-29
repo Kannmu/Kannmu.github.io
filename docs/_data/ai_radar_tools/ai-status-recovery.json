@@ -1,0 +1,89 @@
+{
+  "id": "ai-status-recovery",
+  "accent": "#9D533F",
+  "chart_type": "timeline",
+  "columns": [
+    { "key": "incident", "type": "text" },
+    { "key": "provider", "type": "text" },
+    { "key": "impact", "type": "text" },
+    { "key": "components", "type": "text" },
+    { "key": "status", "type": "text" },
+    { "key": "created_at", "type": "date" },
+    { "key": "resolved_at", "type": "date" },
+    { "key": "recovery_minutes", "type": "number" }
+  ],
+  "filters": ["provider", "impact", { "key": "components", "separator": "|" }, "status"],
+  "related": ["ai-modality-map", "ai-sdk-release-gap", "ai-prices"],
+  "en": {
+    "title": "AI Incident Recovery",
+    "description": "Compare published incidents from OpenAI, Anthropic, Mistral AI, and Cerebras by severity, components, and time from incident creation to reported resolution.",
+    "eyebrow": "Service operations",
+    "table_title": "Published incidents",
+    "chart_title": "Incident reports by creation date (UTC)",
+    "method": "Latest public feed entries created in the past 30 UTC calendar dates, through refresh time. Measured time runs from incident creation to reported resolution.",
+    "columns": {
+      "incident": "Incident source",
+      "provider": "Provider",
+      "impact": "Reported severity",
+      "components": "Reported components",
+      "status": "Status",
+      "created_at": "Created (UTC)",
+      "resolved_at": "Reported resolution (UTC)",
+      "recovery_minutes": "Creation to resolution (min)"
+    },
+    "metrics": {
+      "window_utc": "Creation window (UTC)",
+      "incidents": "Published incidents in view",
+      "recovery_coverage": "With a measurable interval",
+      "component_coverage": "With reported components",
+      "median_recovery_minutes": "Median measured interval (min)"
+    },
+    "values": {
+      "none": "None",
+      "minor": "Minor",
+      "major": "Major",
+      "critical": "Critical",
+      "investigating": "Investigating",
+      "identified": "Identified",
+      "monitoring": "Monitoring",
+      "resolved": "Resolved",
+      "postmortem": "Postmortem"
+    }
+  },
+  "zh": {
+    "title": "AI 服务事件恢复",
+    "description": "比较 OpenAI、Anthropic、Mistral AI 和 Cerebras 的公开事件：查看严重程度、通报组件，以及从事件创建到通报恢复的用时。",
+    "eyebrow": "服务运营",
+    "table_title": "公开事件",
+    "chart_title": "按创建日期统计的事件（UTC）",
+    "method": "统计截至刷新时最近 30 个 UTC 日期内创建、出现在各公开列表中的事件。用时从事件创建算到通报恢复。",
+    "columns": {
+      "incident": "事件来源",
+      "provider": "供应商",
+      "impact": "通报严重度",
+      "components": "通报组件",
+      "status": "状态",
+      "created_at": "创建时间（UTC）",
+      "resolved_at": "通报恢复时间（UTC）",
+      "recovery_minutes": "创建到恢复（分钟）"
+    },
+    "metrics": {
+      "window_utc": "事件创建窗口（UTC）",
+      "incidents": "本期公开事件",
+      "recovery_coverage": "可计算用时的事件",
+      "component_coverage": "有组件记录的事件",
+      "median_recovery_minutes": "已测用时中位数（分钟）"
+    },
+    "values": {
+      "none": "无",
+      "minor": "轻微",
+      "major": "重大",
+      "critical": "严重",
+      "investigating": "调查中",
+      "identified": "已识别",
+      "monitoring": "观察中",
+      "resolved": "已恢复",
+      "postmortem": "事后复盘"
+    }
+  }
+}

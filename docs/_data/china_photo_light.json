@@ -1,0 +1,9425 @@
+{
+  "schema_version": 1,
+  "id": "china-photo-light",
+  "as_of": "2026-11-01",
+  "sources": [
+    {
+      "name": "SunCalc 1.9.0",
+      "url": "https://github.com/mourner/suncalc/tree/6bc2757074c1e5eaa2389aa2ab36806f04c6d2a0",
+      "license": "BSD-2-Clause",
+      "license_url": "https://github.com/mourner/suncalc/blob/6bc2757074c1e5eaa2389aa2ab36806f04c6d2a0/LICENSE"
+    },
+    {
+      "name": "GeoNames city points (cities5000)",
+      "url": "https://www.geonames.org/export/",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "name": "NOAA Solar Calculation Details",
+      "url": "https://gml.noaa.gov/grad/solcalc/calcdetails.html"
+    },
+    {
+      "name": "PhotoPills: Golden Hour and Blue Hour",
+      "url": "https://www.photopills.com/articles/mastering-golden-hour-blue-hour-magic-hours-and-twilights"
+    },
+    {
+      "name": "IANA Time Zone Database",
+      "url": "https://www.iana.org/time-zones"
+    }
+  ],
+  "coverage_start": "2026-11-01",
+  "coverage_end": "2027-10-01",
+  "timezone": "Asia/Shanghai",
+  "utc_offset": "+08:00",
+  "utc_offset_minutes": 480,
+  "sampling": {
+    "cadence": "monthly",
+    "selection": "First civil day of each of up to 12 months starting at as_of",
+    "keys": [
+      "date",
+      "city_id"
+    ]
+  },
+  "calculation": {
+    "engine": "SunCalc",
+    "version": "1.9.0",
+    "commit": "6bc2757074c1e5eaa2389aa2ab36806f04c6d2a0",
+    "civil_date_range": [
+      "1992-01-01",
+      "2099-12-31"
+    ],
+    "coordinates": "GeoNames WGS84 populated-place points, latitude north and longitude east, both in decimal degrees",
+    "horizon": "Level unobstructed horizon, 0 m observer height above the horizon",
+    "altitude": "Geometric solar center, degrees relative to the horizon",
+    "altitude_thresholds_deg": {
+      "sunrise_sunset": -0.833,
+      "golden_min": -4,
+      "golden_max": 6,
+      "blue_min": -6,
+      "blue_max": -4
+    },
+    "sunrise_sunset": "The -0.833 degree geometric center threshold represents the upper limb at the horizon with standard refraction",
+    "threshold_search": "Bisect SunCalc.getPosition altitude on either side of solar noon (SunCalc.getTimes), to a bracket of at most 0.5 seconds",
+    "time": "HH:MM (24-hour Asia/Shanghai civil clock) rounded to the nearest minute; windows are [start, end]",
+    "azimuth": "Clockwise from true north, degrees in [0, 360), rounded to one decimal; compass is the nearest of 16 sectors",
+    "daylight": "Minutes between the unrounded sunrise and sunset, rounded to the nearest minute"
+  },
+  "cities": [
+    {
+      "id": "beijing",
+      "en": "Beijing",
+      "zh": "北京",
+      "latitude": 39.9075,
+      "longitude": 116.39723,
+      "geonames_id": 1816670,
+      "point_source": "https://www.geonames.org/1816670/"
+    },
+    {
+      "id": "shanghai",
+      "en": "Shanghai",
+      "zh": "上海",
+      "latitude": 31.22222,
+      "longitude": 121.45806,
+      "geonames_id": 1796236,
+      "point_source": "https://www.geonames.org/1796236/"
+    },
+    {
+      "id": "guangzhou",
+      "en": "Guangzhou",
+      "zh": "广州",
+      "latitude": 23.11667,
+      "longitude": 113.25,
+      "geonames_id": 1809858,
+      "point_source": "https://www.geonames.org/1809858/"
+    },
+    {
+      "id": "shenzhen",
+      "en": "Shenzhen",
+      "zh": "深圳",
+      "latitude": 22.54554,
+      "longitude": 114.0683,
+      "geonames_id": 1795565,
+      "point_source": "https://www.geonames.org/1795565/"
+    },
+    {
+      "id": "hangzhou",
+      "en": "Hangzhou",
+      "zh": "杭州",
+      "latitude": 30.29365,
+      "longitude": 120.16142,
+      "geonames_id": 1808926,
+      "point_source": "https://www.geonames.org/1808926/"
+    },
+    {
+      "id": "xiamen",
+      "en": "Xiamen",
+      "zh": "厦门",
+      "latitude": 24.47979,
+      "longitude": 118.08187,
+      "geonames_id": 1790645,
+      "point_source": "https://www.geonames.org/1790645/"
+    },
+    {
+      "id": "chengdu",
+      "en": "Chengdu",
+      "zh": "成都",
+      "latitude": 30.66667,
+      "longitude": 104.06667,
+      "geonames_id": 1815286,
+      "point_source": "https://www.geonames.org/1815286/"
+    },
+    {
+      "id": "chongqing",
+      "en": "Chongqing",
+      "zh": "重庆",
+      "latitude": 29.56026,
+      "longitude": 106.55771,
+      "geonames_id": 1814906,
+      "point_source": "https://www.geonames.org/1814906/"
+    },
+    {
+      "id": "harbin",
+      "en": "Harbin",
+      "zh": "哈尔滨",
+      "latitude": 45.75,
+      "longitude": 126.65,
+      "geonames_id": 2037013,
+      "point_source": "https://www.geonames.org/2037013/"
+    },
+    {
+      "id": "kunming",
+      "en": "Kunming",
+      "zh": "昆明",
+      "latitude": 25.03889,
+      "longitude": 102.71833,
+      "geonames_id": 1804651,
+      "point_source": "https://www.geonames.org/1804651/"
+    },
+    {
+      "id": "dali",
+      "en": "Dali",
+      "zh": "大理",
+      "latitude": 25.58474,
+      "longitude": 100.21229,
+      "geonames_id": 1814093,
+      "point_source": "https://www.geonames.org/1814093/"
+    },
+    {
+      "id": "lijiang",
+      "en": "Lijiang",
+      "zh": "丽江",
+      "latitude": 26.86879,
+      "longitude": 100.22072,
+      "geonames_id": 1813253,
+      "point_source": "https://www.geonames.org/1813253/"
+    },
+    {
+      "id": "sanya",
+      "en": "Sanya",
+      "zh": "三亚",
+      "latitude": 18.25435,
+      "longitude": 109.50947,
+      "geonames_id": 1796556,
+      "point_source": "https://www.geonames.org/1796556/"
+    },
+    {
+      "id": "lhasa",
+      "en": "Lhasa",
+      "zh": "拉萨",
+      "latitude": 29.65,
+      "longitude": 91.1,
+      "geonames_id": 1280737,
+      "point_source": "https://www.geonames.org/1280737/"
+    },
+    {
+      "id": "urumqi",
+      "en": "Urumqi",
+      "zh": "乌鲁木齐",
+      "latitude": 43.80096,
+      "longitude": 87.60046,
+      "geonames_id": 1529102,
+      "point_source": "https://www.geonames.org/1529102/"
+    },
+    {
+      "id": "xian",
+      "en": "Xi'an",
+      "zh": "西安",
+      "latitude": 34.25833,
+      "longitude": 108.92861,
+      "geonames_id": 1790630,
+      "point_source": "https://www.geonames.org/1790630/"
+    },
+    {
+      "id": "nanjing",
+      "en": "Nanjing",
+      "zh": "南京",
+      "latitude": 32.06167,
+      "longitude": 118.77778,
+      "geonames_id": 1799962,
+      "point_source": "https://www.geonames.org/1799962/"
+    },
+    {
+      "id": "wuhan",
+      "en": "Wuhan",
+      "zh": "武汉",
+      "latitude": 30.58333,
+      "longitude": 114.26667,
+      "geonames_id": 1791247,
+      "point_source": "https://www.geonames.org/1791247/"
+    },
+    {
+      "id": "changsha",
+      "en": "Changsha",
+      "zh": "长沙",
+      "latitude": 28.19874,
+      "longitude": 112.97087,
+      "geonames_id": 1815577,
+      "point_source": "https://www.geonames.org/1815577/"
+    },
+    {
+      "id": "qingdao",
+      "en": "Qingdao",
+      "zh": "青岛",
+      "latitude": 36.06488,
+      "longitude": 120.38042,
+      "geonames_id": 1797929,
+      "point_source": "https://www.geonames.org/1797929/"
+    },
+    {
+      "id": "guilin",
+      "en": "Guilin",
+      "zh": "桂林",
+      "latitude": 25.28022,
+      "longitude": 110.29639,
+      "geonames_id": 1809498,
+      "point_source": "https://www.geonames.org/1809498/"
+    },
+    {
+      "id": "suzhou",
+      "en": "Suzhou",
+      "zh": "苏州",
+      "latitude": 31.30408,
+      "longitude": 120.59538,
+      "geonames_id": 1886760,
+      "point_source": "https://www.geonames.org/1886760/"
+    },
+    {
+      "id": "dunhuang",
+      "en": "Dunhuang",
+      "zh": "敦煌",
+      "latitude": 40.16667,
+      "longitude": 94.68333,
+      "geonames_id": 1529531,
+      "point_source": "https://www.geonames.org/1529531/"
+    }
+  ],
+  "dates": [
+    "2026-11-01",
+    "2026-12-01",
+    "2027-01-01",
+    "2027-02-01",
+    "2027-03-01",
+    "2027-04-01",
+    "2027-05-01",
+    "2027-06-01",
+    "2027-07-01",
+    "2027-08-01",
+    "2027-09-01",
+    "2027-10-01"
+  ],
+  "days": {
+    "2026-11-01": {
+      "beijing": {
+        "sunrise": {
+          "time": "06:43",
+          "azimuth_deg": 107.9,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:14",
+          "azimuth_deg": 251.9,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:25",
+            "07:21"
+          ],
+          "evening": [
+            "16:35",
+            "17:31"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:15",
+            "06:25"
+          ],
+          "evening": [
+            "17:31",
+            "17:42"
+          ]
+        },
+        "daylight_minutes": 631
+      },
+      "shanghai": {
+        "sunrise": {
+          "time": "06:09",
+          "azimuth_deg": 106.1,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:07",
+          "azimuth_deg": 253.7,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "05:54",
+            "06:43"
+          ],
+          "evening": [
+            "16:33",
+            "17:22"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:44",
+            "05:54"
+          ],
+          "evening": [
+            "17:22",
+            "17:31"
+          ]
+        },
+        "daylight_minutes": 657
+      },
+      "guangzhou": {
+        "sunrise": {
+          "time": "06:32",
+          "azimuth_deg": 105.1,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:50",
+          "azimuth_deg": 254.7,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:18",
+            "07:03"
+          ],
+          "evening": [
+            "17:19",
+            "18:04"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:09",
+            "06:18"
+          ],
+          "evening": [
+            "18:04",
+            "18:13"
+          ]
+        },
+        "daylight_minutes": 678
+      },
+      "shenzhen": {
+        "sunrise": {
+          "time": "06:28",
+          "azimuth_deg": 105,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:47",
+          "azimuth_deg": 254.8,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:14",
+            "06:59"
+          ],
+          "evening": [
+            "17:16",
+            "18:01"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:05",
+            "06:14"
+          ],
+          "evening": [
+            "18:01",
+            "18:10"
+          ]
+        },
+        "daylight_minutes": 679
+      },
+      "hangzhou": {
+        "sunrise": {
+          "time": "06:13",
+          "azimuth_deg": 106,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:13",
+          "azimuth_deg": 253.8,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "05:58",
+            "06:47"
+          ],
+          "evening": [
+            "16:40",
+            "17:28"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:49",
+            "05:58"
+          ],
+          "evening": [
+            "17:28",
+            "17:38"
+          ]
+        },
+        "daylight_minutes": 660
+      },
+      "xiamen": {
+        "sunrise": {
+          "time": "06:14",
+          "azimuth_deg": 105.2,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:29",
+          "azimuth_deg": 254.6,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:00",
+            "06:46"
+          ],
+          "evening": [
+            "16:57",
+            "17:43"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:51",
+            "06:00"
+          ],
+          "evening": [
+            "17:43",
+            "17:52"
+          ]
+        },
+        "daylight_minutes": 674
+      },
+      "chengdu": {
+        "sunrise": {
+          "time": "07:18",
+          "azimuth_deg": 106.1,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:17",
+          "azimuth_deg": 253.8,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:03",
+            "07:52"
+          ],
+          "evening": [
+            "17:43",
+            "18:32"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:53",
+            "07:03"
+          ],
+          "evening": [
+            "18:32",
+            "18:42"
+          ]
+        },
+        "daylight_minutes": 659
+      },
+      "chongqing": {
+        "sunrise": {
+          "time": "07:07",
+          "azimuth_deg": 105.9,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:08",
+          "azimuth_deg": 253.9,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:52",
+            "07:40"
+          ],
+          "evening": [
+            "17:35",
+            "18:23"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:42",
+            "06:52"
+          ],
+          "evening": [
+            "18:23",
+            "18:33"
+          ]
+        },
+        "daylight_minutes": 662
+      },
+      "harbin": {
+        "sunrise": {
+          "time": "06:12",
+          "azimuth_deg": 109.7,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "16:22",
+          "azimuth_deg": 250.1,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "05:53",
+            "06:55"
+          ],
+          "evening": [
+            "15:39",
+            "16:41"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:41",
+            "05:53"
+          ],
+          "evening": [
+            "16:41",
+            "16:53"
+          ]
+        },
+        "daylight_minutes": 609
+      },
+      "kunming": {
+        "sunrise": {
+          "time": "07:16",
+          "azimuth_deg": 105.3,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:29",
+          "azimuth_deg": 254.5,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:02",
+            "07:48"
+          ],
+          "evening": [
+            "17:58",
+            "18:44"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:53",
+            "07:02"
+          ],
+          "evening": [
+            "18:44",
+            "18:53"
+          ]
+        },
+        "daylight_minutes": 673
+      },
+      "dali": {
+        "sunrise": {
+          "time": "07:27",
+          "azimuth_deg": 105.4,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:39",
+          "azimuth_deg": 254.5,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:13",
+            "07:59"
+          ],
+          "evening": [
+            "18:07",
+            "18:53"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:03",
+            "07:13"
+          ],
+          "evening": [
+            "18:53",
+            "19:02"
+          ]
+        },
+        "daylight_minutes": 672
+      },
+      "lijiang": {
+        "sunrise": {
+          "time": "07:29",
+          "azimuth_deg": 105.5,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:37",
+          "azimuth_deg": 254.3,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:14",
+            "08:01"
+          ],
+          "evening": [
+            "18:05",
+            "18:52"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:05",
+            "07:14"
+          ],
+          "evening": [
+            "18:52",
+            "19:01"
+          ]
+        },
+        "daylight_minutes": 668
+      },
+      "sanya": {
+        "sunrise": {
+          "time": "06:41",
+          "azimuth_deg": 104.7,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:10",
+          "azimuth_deg": 255.2,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:28",
+            "07:11"
+          ],
+          "evening": [
+            "17:40",
+            "18:24"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:19",
+            "06:28"
+          ],
+          "evening": [
+            "18:24",
+            "18:33"
+          ]
+        },
+        "daylight_minutes": 689
+      },
+      "lhasa": {
+        "sunrise": {
+          "time": "08:09",
+          "azimuth_deg": 105.9,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "19:10",
+          "azimuth_deg": 253.9,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:54",
+            "08:42"
+          ],
+          "evening": [
+            "18:37",
+            "19:25"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:44",
+            "07:54"
+          ],
+          "evening": [
+            "19:25",
+            "19:35"
+          ]
+        },
+        "daylight_minutes": 661
+      },
+      "urumqi": {
+        "sunrise": {
+          "time": "08:45",
+          "azimuth_deg": 109.1,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "19:02",
+          "azimuth_deg": 250.7,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "08:26",
+            "09:26"
+          ],
+          "evening": [
+            "18:20",
+            "19:20"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "08:15",
+            "08:26"
+          ],
+          "evening": [
+            "19:20",
+            "19:31"
+          ]
+        },
+        "daylight_minutes": 617
+      },
+      "xian": {
+        "sunrise": {
+          "time": "07:04",
+          "azimuth_deg": 106.7,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:52",
+          "azimuth_deg": 253.1,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:48",
+            "07:39"
+          ],
+          "evening": [
+            "17:17",
+            "18:08"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:38",
+            "06:48"
+          ],
+          "evening": [
+            "18:08",
+            "18:18"
+          ]
+        },
+        "daylight_minutes": 649
+      },
+      "nanjing": {
+        "sunrise": {
+          "time": "06:21",
+          "azimuth_deg": 106.3,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:16",
+          "azimuth_deg": 253.6,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:06",
+            "06:55"
+          ],
+          "evening": [
+            "16:42",
+            "17:32"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:56",
+            "06:06"
+          ],
+          "evening": [
+            "17:32",
+            "17:41"
+          ]
+        },
+        "daylight_minutes": 655
+      },
+      "wuhan": {
+        "sunrise": {
+          "time": "06:37",
+          "azimuth_deg": 106,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:36",
+          "azimuth_deg": 253.8,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:22",
+            "07:11"
+          ],
+          "evening": [
+            "17:03",
+            "17:51"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:12",
+            "06:22"
+          ],
+          "evening": [
+            "17:51",
+            "18:01"
+          ]
+        },
+        "daylight_minutes": 659
+      },
+      "changsha": {
+        "sunrise": {
+          "time": "06:39",
+          "azimuth_deg": 105.7,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:44",
+          "azimuth_deg": 254.1,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:24",
+            "07:12"
+          ],
+          "evening": [
+            "17:12",
+            "17:59"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:15",
+            "06:24"
+          ],
+          "evening": [
+            "17:59",
+            "18:09"
+          ]
+        },
+        "daylight_minutes": 665
+      },
+      "qingdao": {
+        "sunrise": {
+          "time": "06:21",
+          "azimuth_deg": 107,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:04",
+          "azimuth_deg": 252.8,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:04",
+            "06:57"
+          ],
+          "evening": [
+            "16:28",
+            "17:20"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:54",
+            "06:04"
+          ],
+          "evening": [
+            "17:20",
+            "17:30"
+          ]
+        },
+        "daylight_minutes": 643
+      },
+      "guilin": {
+        "sunrise": {
+          "time": "06:46",
+          "azimuth_deg": 105.3,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:59",
+          "azimuth_deg": 254.5,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:32",
+            "07:18"
+          ],
+          "evening": [
+            "17:27",
+            "18:13"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:23",
+            "06:32"
+          ],
+          "evening": [
+            "18:13",
+            "18:22"
+          ]
+        },
+        "daylight_minutes": 672
+      },
+      "suzhou": {
+        "sunrise": {
+          "time": "06:13",
+          "azimuth_deg": 106.1,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:10",
+          "azimuth_deg": 253.7,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "05:58",
+            "06:47"
+          ],
+          "evening": [
+            "16:36",
+            "17:25"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:48",
+            "05:58"
+          ],
+          "evening": [
+            "17:25",
+            "17:35"
+          ]
+        },
+        "daylight_minutes": 657
+      },
+      "dunhuang": {
+        "sunrise": {
+          "time": "08:10",
+          "azimuth_deg": 108,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:40",
+          "azimuth_deg": 251.8,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:53",
+            "08:48"
+          ],
+          "evening": [
+            "18:02",
+            "18:57"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:42",
+            "07:53"
+          ],
+          "evening": [
+            "18:57",
+            "19:08"
+          ]
+        },
+        "daylight_minutes": 630
+      }
+    },
+    "2026-12-01": {
+      "beijing": {
+        "sunrise": {
+          "time": "07:16",
+          "azimuth_deg": 118,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "16:51",
+          "azimuth_deg": 241.9,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:58",
+            "07:58"
+          ],
+          "evening": [
+            "16:09",
+            "17:09"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:46",
+            "06:58"
+          ],
+          "evening": [
+            "17:09",
+            "17:20"
+          ]
+        },
+        "daylight_minutes": 574
+      },
+      "shanghai": {
+        "sunrise": {
+          "time": "06:35",
+          "azimuth_deg": 115,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "16:52",
+          "azimuth_deg": 244.9,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:18",
+            "07:11"
+          ],
+          "evening": [
+            "16:16",
+            "17:08"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:08",
+            "06:18"
+          ],
+          "evening": [
+            "17:08",
+            "17:18"
+          ]
+        },
+        "daylight_minutes": 617
+      },
+      "guangzhou": {
+        "sunrise": {
+          "time": "06:51",
+          "azimuth_deg": 113.3,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:41",
+          "azimuth_deg": 246.6,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:36",
+            "07:24"
+          ],
+          "evening": [
+            "17:08",
+            "17:56"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:27",
+            "06:36"
+          ],
+          "evening": [
+            "17:56",
+            "18:05"
+          ]
+        },
+        "daylight_minutes": 650
+      },
+      "shenzhen": {
+        "sunrise": {
+          "time": "06:47",
+          "azimuth_deg": 113.2,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:39",
+          "azimuth_deg": 246.7,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:32",
+            "07:19"
+          ],
+          "evening": [
+            "17:06",
+            "17:54"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:23",
+            "06:32"
+          ],
+          "evening": [
+            "17:54",
+            "18:03"
+          ]
+        },
+        "daylight_minutes": 652
+      },
+      "hangzhou": {
+        "sunrise": {
+          "time": "06:38",
+          "azimuth_deg": 114.8,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "16:59",
+          "azimuth_deg": 245.1,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:22",
+            "07:13"
+          ],
+          "evening": [
+            "16:23",
+            "17:15"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:12",
+            "06:22"
+          ],
+          "evening": [
+            "17:15",
+            "17:25"
+          ]
+        },
+        "daylight_minutes": 621
+      },
+      "xiamen": {
+        "sunrise": {
+          "time": "06:34",
+          "azimuth_deg": 113.5,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:19",
+          "azimuth_deg": 246.4,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:19",
+            "07:08"
+          ],
+          "evening": [
+            "16:46",
+            "17:34"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:10",
+            "06:19"
+          ],
+          "evening": [
+            "17:34",
+            "17:44"
+          ]
+        },
+        "daylight_minutes": 645
+      },
+      "chengdu": {
+        "sunrise": {
+          "time": "07:43",
+          "azimuth_deg": 114.9,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:02",
+          "azimuth_deg": 245,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:27",
+            "08:19"
+          ],
+          "evening": [
+            "17:27",
+            "18:19"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:17",
+            "07:27"
+          ],
+          "evening": [
+            "18:19",
+            "18:29"
+          ]
+        },
+        "daylight_minutes": 619
+      },
+      "chongqing": {
+        "sunrise": {
+          "time": "07:31",
+          "azimuth_deg": 114.6,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:55",
+          "azimuth_deg": 245.3,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:15",
+            "08:06"
+          ],
+          "evening": [
+            "17:20",
+            "18:11"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:05",
+            "07:15"
+          ],
+          "evening": [
+            "18:11",
+            "18:21"
+          ]
+        },
+        "daylight_minutes": 624
+      },
+      "harbin": {
+        "sunrise": {
+          "time": "06:53",
+          "azimuth_deg": 121,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "15:51",
+          "azimuth_deg": 238.9,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:32",
+            "07:41"
+          ],
+          "evening": [
+            "15:03",
+            "16:12"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:20",
+            "06:32"
+          ],
+          "evening": [
+            "16:12",
+            "16:25"
+          ]
+        },
+        "daylight_minutes": 538
+      },
+      "kunming": {
+        "sunrise": {
+          "time": "07:37",
+          "azimuth_deg": 113.7,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:19",
+          "azimuth_deg": 246.3,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:22",
+            "08:10"
+          ],
+          "evening": [
+            "17:46",
+            "18:35"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:12",
+            "07:22"
+          ],
+          "evening": [
+            "18:35",
+            "18:44"
+          ]
+        },
+        "daylight_minutes": 642
+      },
+      "dali": {
+        "sunrise": {
+          "time": "07:48",
+          "azimuth_deg": 113.8,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:28",
+          "azimuth_deg": 246.2,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:33",
+            "08:22"
+          ],
+          "evening": [
+            "17:55",
+            "18:44"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:23",
+            "07:33"
+          ],
+          "evening": [
+            "18:44",
+            "18:53"
+          ]
+        },
+        "daylight_minutes": 640
+      },
+      "lijiang": {
+        "sunrise": {
+          "time": "07:51",
+          "azimuth_deg": 114,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:26",
+          "azimuth_deg": 245.9,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:35",
+            "08:25"
+          ],
+          "evening": [
+            "17:52",
+            "18:41"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:25",
+            "07:35"
+          ],
+          "evening": [
+            "18:41",
+            "18:51"
+          ]
+        },
+        "daylight_minutes": 635
+      },
+      "sanya": {
+        "sunrise": {
+          "time": "06:57",
+          "azimuth_deg": 112.6,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:05",
+          "azimuth_deg": 247.3,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:43",
+            "07:29"
+          ],
+          "evening": [
+            "17:33",
+            "18:19"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:34",
+            "06:43"
+          ],
+          "evening": [
+            "18:19",
+            "18:28"
+          ]
+        },
+        "daylight_minutes": 667
+      },
+      "lhasa": {
+        "sunrise": {
+          "time": "08:33",
+          "azimuth_deg": 114.7,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:56",
+          "azimuth_deg": 245.3,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "08:17",
+            "09:08"
+          ],
+          "evening": [
+            "18:21",
+            "19:12"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "08:07",
+            "08:17"
+          ],
+          "evening": [
+            "19:12",
+            "19:22"
+          ]
+        },
+        "daylight_minutes": 624
+      },
+      "urumqi": {
+        "sunrise": {
+          "time": "09:23",
+          "azimuth_deg": 119.9,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:34",
+          "azimuth_deg": 240,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "09:03",
+            "10:09"
+          ],
+          "evening": [
+            "17:48",
+            "18:54"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "08:51",
+            "09:03"
+          ],
+          "evening": [
+            "18:54",
+            "19:06"
+          ]
+        },
+        "daylight_minutes": 551
+      },
+      "xian": {
+        "sunrise": {
+          "time": "07:32",
+          "azimuth_deg": 115.9,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:35",
+          "azimuth_deg": 244,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:15",
+            "08:09"
+          ],
+          "evening": [
+            "16:57",
+            "17:52"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:04",
+            "07:15"
+          ],
+          "evening": [
+            "17:52",
+            "18:02"
+          ]
+        },
+        "daylight_minutes": 603
+      },
+      "nanjing": {
+        "sunrise": {
+          "time": "06:47",
+          "azimuth_deg": 115.3,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:01",
+          "azimuth_deg": 244.6,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:31",
+            "07:24"
+          ],
+          "evening": [
+            "16:24",
+            "17:17"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:21",
+            "06:31"
+          ],
+          "evening": [
+            "17:17",
+            "17:27"
+          ]
+        },
+        "daylight_minutes": 613
+      },
+      "wuhan": {
+        "sunrise": {
+          "time": "07:02",
+          "azimuth_deg": 114.9,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:22",
+          "azimuth_deg": 245,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:46",
+            "07:38"
+          ],
+          "evening": [
+            "16:46",
+            "17:38"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:36",
+            "06:46"
+          ],
+          "evening": [
+            "17:38",
+            "17:48"
+          ]
+        },
+        "daylight_minutes": 620
+      },
+      "changsha": {
+        "sunrise": {
+          "time": "07:02",
+          "azimuth_deg": 114.3,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:32",
+          "azimuth_deg": 245.6,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:47",
+            "07:37"
+          ],
+          "evening": [
+            "16:57",
+            "17:48"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:37",
+            "06:47"
+          ],
+          "evening": [
+            "17:48",
+            "17:57"
+          ]
+        },
+        "daylight_minutes": 630
+      },
+      "qingdao": {
+        "sunrise": {
+          "time": "06:50",
+          "azimuth_deg": 116.5,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "16:45",
+          "azimuth_deg": 243.4,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:33",
+            "07:29"
+          ],
+          "evening": [
+            "16:06",
+            "17:02"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:22",
+            "06:33"
+          ],
+          "evening": [
+            "17:02",
+            "17:13"
+          ]
+        },
+        "daylight_minutes": 594
+      },
+      "guilin": {
+        "sunrise": {
+          "time": "07:07",
+          "azimuth_deg": 113.7,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:49",
+          "azimuth_deg": 246.2,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:52",
+            "07:41"
+          ],
+          "evening": [
+            "17:15",
+            "18:04"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:42",
+            "06:52"
+          ],
+          "evening": [
+            "18:04",
+            "18:13"
+          ]
+        },
+        "daylight_minutes": 641
+      },
+      "suzhou": {
+        "sunrise": {
+          "time": "06:38",
+          "azimuth_deg": 115.1,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "16:55",
+          "azimuth_deg": 244.8,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:22",
+            "07:14"
+          ],
+          "evening": [
+            "16:19",
+            "17:11"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:12",
+            "06:22"
+          ],
+          "evening": [
+            "17:11",
+            "17:21"
+          ]
+        },
+        "daylight_minutes": 617
+      },
+      "dunhuang": {
+        "sunrise": {
+          "time": "08:44",
+          "azimuth_deg": 118.1,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:17",
+          "azimuth_deg": 241.8,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "08:25",
+            "09:26"
+          ],
+          "evening": [
+            "17:35",
+            "18:35"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "08:14",
+            "08:25"
+          ],
+          "evening": [
+            "18:35",
+            "18:47"
+          ]
+        },
+        "daylight_minutes": 573
+      }
+    },
+    "2027-01-01": {
+      "beijing": {
+        "sunrise": {
+          "time": "07:36",
+          "azimuth_deg": 119.9,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:00",
+          "azimuth_deg": 240.1,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:17",
+            "08:19"
+          ],
+          "evening": [
+            "16:17",
+            "17:18"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:06",
+            "07:17"
+          ],
+          "evening": [
+            "17:18",
+            "17:30"
+          ]
+        },
+        "daylight_minutes": 563
+      },
+      "shanghai": {
+        "sunrise": {
+          "time": "06:53",
+          "azimuth_deg": 116.7,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:02",
+          "azimuth_deg": 243.3,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:37",
+            "07:30"
+          ],
+          "evening": [
+            "16:26",
+            "17:19"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:26",
+            "06:37"
+          ],
+          "evening": [
+            "17:19",
+            "17:29"
+          ]
+        },
+        "daylight_minutes": 609
+      },
+      "guangzhou": {
+        "sunrise": {
+          "time": "07:08",
+          "azimuth_deg": 114.8,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:53",
+          "azimuth_deg": 245.2,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:53",
+            "07:41"
+          ],
+          "evening": [
+            "17:20",
+            "18:08"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:44",
+            "06:53"
+          ],
+          "evening": [
+            "18:08",
+            "18:17"
+          ]
+        },
+        "daylight_minutes": 644
+      },
+      "shenzhen": {
+        "sunrise": {
+          "time": "07:04",
+          "azimuth_deg": 114.7,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:51",
+          "azimuth_deg": 245.3,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:49",
+            "07:37"
+          ],
+          "evening": [
+            "17:18",
+            "18:06"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:39",
+            "06:49"
+          ],
+          "evening": [
+            "18:06",
+            "18:15"
+          ]
+        },
+        "daylight_minutes": 647
+      },
+      "hangzhou": {
+        "sunrise": {
+          "time": "06:56",
+          "azimuth_deg": 116.5,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:10",
+          "azimuth_deg": 243.6,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:40",
+            "07:32"
+          ],
+          "evening": [
+            "16:34",
+            "17:26"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:30",
+            "06:40"
+          ],
+          "evening": [
+            "17:26",
+            "17:36"
+          ]
+        },
+        "daylight_minutes": 614
+      },
+      "xiamen": {
+        "sunrise": {
+          "time": "06:52",
+          "azimuth_deg": 115.1,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:31",
+          "azimuth_deg": 244.9,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:36",
+            "07:25"
+          ],
+          "evening": [
+            "16:57",
+            "17:46"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:27",
+            "06:36"
+          ],
+          "evening": [
+            "17:46",
+            "17:55"
+          ]
+        },
+        "daylight_minutes": 639
+      },
+      "chengdu": {
+        "sunrise": {
+          "time": "08:01",
+          "azimuth_deg": 116.6,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:13",
+          "azimuth_deg": 243.5,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:45",
+            "08:38"
+          ],
+          "evening": [
+            "17:37",
+            "18:30"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:35",
+            "07:45"
+          ],
+          "evening": [
+            "18:30",
+            "18:40"
+          ]
+        },
+        "daylight_minutes": 612
+      },
+      "chongqing": {
+        "sunrise": {
+          "time": "07:49",
+          "azimuth_deg": 116.3,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:06",
+          "azimuth_deg": 243.8,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:33",
+            "08:25"
+          ],
+          "evening": [
+            "17:30",
+            "18:22"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:23",
+            "07:33"
+          ],
+          "evening": [
+            "18:22",
+            "18:32"
+          ]
+        },
+        "daylight_minutes": 617
+      },
+      "harbin": {
+        "sunrise": {
+          "time": "07:15",
+          "azimuth_deg": 123.1,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "15:59",
+          "azimuth_deg": 236.9,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:54",
+            "08:04"
+          ],
+          "evening": [
+            "15:10",
+            "16:20"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:40",
+            "06:54"
+          ],
+          "evening": [
+            "16:20",
+            "16:33"
+          ]
+        },
+        "daylight_minutes": 524
+      },
+      "kunming": {
+        "sunrise": {
+          "time": "07:54",
+          "azimuth_deg": 115.2,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:31",
+          "azimuth_deg": 244.8,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:39",
+            "08:28"
+          ],
+          "evening": [
+            "17:57",
+            "18:46"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:29",
+            "07:39"
+          ],
+          "evening": [
+            "18:46",
+            "18:56"
+          ]
+        },
+        "daylight_minutes": 637
+      },
+      "dali": {
+        "sunrise": {
+          "time": "08:06",
+          "azimuth_deg": 115.3,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:40",
+          "azimuth_deg": 244.7,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:50",
+            "08:40"
+          ],
+          "evening": [
+            "18:06",
+            "18:55"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:40",
+            "07:50"
+          ],
+          "evening": [
+            "18:55",
+            "19:05"
+          ]
+        },
+        "daylight_minutes": 634
+      },
+      "lijiang": {
+        "sunrise": {
+          "time": "08:08",
+          "azimuth_deg": 115.6,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:37",
+          "azimuth_deg": 244.4,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:53",
+            "08:43"
+          ],
+          "evening": [
+            "18:02",
+            "18:53"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:43",
+            "07:53"
+          ],
+          "evening": [
+            "18:53",
+            "19:02"
+          ]
+        },
+        "daylight_minutes": 629
+      },
+      "sanya": {
+        "sunrise": {
+          "time": "07:14",
+          "azimuth_deg": 114.1,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:17",
+          "azimuth_deg": 246,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:59",
+            "07:46"
+          ],
+          "evening": [
+            "17:45",
+            "18:32"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:50",
+            "06:59"
+          ],
+          "evening": [
+            "18:32",
+            "18:41"
+          ]
+        },
+        "daylight_minutes": 663
+      },
+      "lhasa": {
+        "sunrise": {
+          "time": "08:51",
+          "azimuth_deg": 116.3,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "19:07",
+          "azimuth_deg": 243.8,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "08:35",
+            "09:27"
+          ],
+          "evening": [
+            "18:32",
+            "19:24"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "08:25",
+            "08:35"
+          ],
+          "evening": [
+            "19:24",
+            "19:34"
+          ]
+        },
+        "daylight_minutes": 617
+      },
+      "urumqi": {
+        "sunrise": {
+          "time": "09:44",
+          "azimuth_deg": 121.9,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:42",
+          "azimuth_deg": 238.1,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "09:24",
+            "10:31"
+          ],
+          "evening": [
+            "17:55",
+            "19:03"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "09:11",
+            "09:24"
+          ],
+          "evening": [
+            "19:03",
+            "19:15"
+          ]
+        },
+        "daylight_minutes": 538
+      },
+      "xian": {
+        "sunrise": {
+          "time": "07:51",
+          "azimuth_deg": 117.7,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:45",
+          "azimuth_deg": 242.4,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:33",
+            "08:29"
+          ],
+          "evening": [
+            "17:07",
+            "18:02"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:23",
+            "07:33"
+          ],
+          "evening": [
+            "18:02",
+            "18:13"
+          ]
+        },
+        "daylight_minutes": 594
+      },
+      "nanjing": {
+        "sunrise": {
+          "time": "07:06",
+          "azimuth_deg": 117,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:11",
+          "azimuth_deg": 243.1,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:49",
+            "07:43"
+          ],
+          "evening": [
+            "16:34",
+            "17:28"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:39",
+            "06:49"
+          ],
+          "evening": [
+            "17:28",
+            "17:38"
+          ]
+        },
+        "daylight_minutes": 605
+      },
+      "wuhan": {
+        "sunrise": {
+          "time": "07:20",
+          "azimuth_deg": 116.5,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:33",
+          "azimuth_deg": 243.5,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:04",
+            "07:57"
+          ],
+          "evening": [
+            "16:56",
+            "17:49"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:54",
+            "07:04"
+          ],
+          "evening": [
+            "17:49",
+            "17:59"
+          ]
+        },
+        "daylight_minutes": 612
+      },
+      "changsha": {
+        "sunrise": {
+          "time": "07:20",
+          "azimuth_deg": 115.9,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:43",
+          "azimuth_deg": 244.1,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:04",
+            "07:55"
+          ],
+          "evening": [
+            "17:08",
+            "17:59"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:54",
+            "07:04"
+          ],
+          "evening": [
+            "17:59",
+            "18:09"
+          ]
+        },
+        "daylight_minutes": 623
+      },
+      "qingdao": {
+        "sunrise": {
+          "time": "07:09",
+          "azimuth_deg": 118.3,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "16:55",
+          "azimuth_deg": 241.7,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:52",
+            "07:49"
+          ],
+          "evening": [
+            "16:15",
+            "17:12"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:41",
+            "06:52"
+          ],
+          "evening": [
+            "17:12",
+            "17:23"
+          ]
+        },
+        "daylight_minutes": 585
+      },
+      "guilin": {
+        "sunrise": {
+          "time": "07:25",
+          "azimuth_deg": 115.3,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:00",
+          "azimuth_deg": 244.8,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:09",
+            "07:58"
+          ],
+          "evening": [
+            "17:26",
+            "18:16"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:59",
+            "07:09"
+          ],
+          "evening": [
+            "18:16",
+            "18:25"
+          ]
+        },
+        "daylight_minutes": 636
+      },
+      "suzhou": {
+        "sunrise": {
+          "time": "06:57",
+          "azimuth_deg": 116.7,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:06",
+          "azimuth_deg": 243.3,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:40",
+            "07:33"
+          ],
+          "evening": [
+            "16:29",
+            "17:22"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:30",
+            "06:40"
+          ],
+          "evening": [
+            "17:22",
+            "17:32"
+          ]
+        },
+        "daylight_minutes": 609
+      },
+      "dunhuang": {
+        "sunrise": {
+          "time": "09:04",
+          "azimuth_deg": 120,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:26",
+          "azimuth_deg": 240,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "08:45",
+            "09:47"
+          ],
+          "evening": [
+            "17:43",
+            "18:45"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "08:33",
+            "08:45"
+          ],
+          "evening": [
+            "18:45",
+            "18:56"
+          ]
+        },
+        "daylight_minutes": 562
+      }
+    },
+    "2027-02-01": {
+      "beijing": {
+        "sunrise": {
+          "time": "07:24",
+          "azimuth_deg": 112.1,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:33",
+          "azimuth_deg": 248,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:06",
+            "08:04"
+          ],
+          "evening": [
+            "16:53",
+            "17:50"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:55",
+            "07:06"
+          ],
+          "evening": [
+            "17:50",
+            "18:01"
+          ]
+        },
+        "daylight_minutes": 609
+      },
+      "shanghai": {
+        "sunrise": {
+          "time": "06:47",
+          "azimuth_deg": 109.9,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:29",
+          "azimuth_deg": 250.3,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:32",
+            "07:22"
+          ],
+          "evening": [
+            "16:54",
+            "17:44"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:22",
+            "06:32"
+          ],
+          "evening": [
+            "17:44",
+            "17:54"
+          ]
+        },
+        "daylight_minutes": 641
+      },
+      "guangzhou": {
+        "sunrise": {
+          "time": "07:08",
+          "azimuth_deg": 108.6,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:14",
+          "azimuth_deg": 251.6,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:53",
+            "07:39"
+          ],
+          "evening": [
+            "17:43",
+            "18:29"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:44",
+            "06:53"
+          ],
+          "evening": [
+            "18:29",
+            "18:38"
+          ]
+        },
+        "daylight_minutes": 667
+      },
+      "shenzhen": {
+        "sunrise": {
+          "time": "07:04",
+          "azimuth_deg": 108.5,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:12",
+          "azimuth_deg": 251.7,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:49",
+            "07:35"
+          ],
+          "evening": [
+            "17:40",
+            "18:26"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:40",
+            "06:49"
+          ],
+          "evening": [
+            "18:26",
+            "18:35"
+          ]
+        },
+        "daylight_minutes": 668
+      },
+      "hangzhou": {
+        "sunrise": {
+          "time": "06:51",
+          "azimuth_deg": 109.7,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:35",
+          "azimuth_deg": 250.4,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:36",
+            "07:25"
+          ],
+          "evening": [
+            "17:01",
+            "17:51"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:26",
+            "06:36"
+          ],
+          "evening": [
+            "17:51",
+            "18:01"
+          ]
+        },
+        "daylight_minutes": 644
+      },
+      "xiamen": {
+        "sunrise": {
+          "time": "06:50",
+          "azimuth_deg": 108.7,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:53",
+          "azimuth_deg": 251.4,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:36",
+            "07:22"
+          ],
+          "evening": [
+            "17:21",
+            "18:07"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:26",
+            "06:36"
+          ],
+          "evening": [
+            "18:07",
+            "18:17"
+          ]
+        },
+        "daylight_minutes": 663
+      },
+      "chengdu": {
+        "sunrise": {
+          "time": "07:56",
+          "azimuth_deg": 109.8,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:39",
+          "azimuth_deg": 250.4,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:41",
+            "08:30"
+          ],
+          "evening": [
+            "18:05",
+            "18:55"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:31",
+            "07:41"
+          ],
+          "evening": [
+            "18:55",
+            "19:05"
+          ]
+        },
+        "daylight_minutes": 643
+      },
+      "chongqing": {
+        "sunrise": {
+          "time": "07:44",
+          "azimuth_deg": 109.6,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:31",
+          "azimuth_deg": 250.6,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:29",
+            "08:18"
+          ],
+          "evening": [
+            "17:57",
+            "18:46"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:19",
+            "07:29"
+          ],
+          "evening": [
+            "18:46",
+            "18:56"
+          ]
+        },
+        "daylight_minutes": 647
+      },
+      "harbin": {
+        "sunrise": {
+          "time": "06:57",
+          "azimuth_deg": 114.4,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "16:38",
+          "azimuth_deg": 245.8,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:37",
+            "07:41"
+          ],
+          "evening": [
+            "15:54",
+            "16:58"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:25",
+            "06:37"
+          ],
+          "evening": [
+            "16:58",
+            "17:10"
+          ]
+        },
+        "daylight_minutes": 581
+      },
+      "kunming": {
+        "sunrise": {
+          "time": "07:53",
+          "azimuth_deg": 108.8,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:54",
+          "azimuth_deg": 251.3,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:38",
+            "08:25"
+          ],
+          "evening": [
+            "18:21",
+            "19:08"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:29",
+            "07:38"
+          ],
+          "evening": [
+            "19:08",
+            "19:17"
+          ]
+        },
+        "daylight_minutes": 661
+      },
+      "dali": {
+        "sunrise": {
+          "time": "08:03",
+          "azimuth_deg": 108.9,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "19:03",
+          "azimuth_deg": 251.3,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:49",
+            "08:36"
+          ],
+          "evening": [
+            "18:30",
+            "19:18"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:39",
+            "07:49"
+          ],
+          "evening": [
+            "19:18",
+            "19:27"
+          ]
+        },
+        "daylight_minutes": 659
+      },
+      "lijiang": {
+        "sunrise": {
+          "time": "08:05",
+          "azimuth_deg": 109.1,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "19:01",
+          "azimuth_deg": 251.1,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:50",
+            "08:38"
+          ],
+          "evening": [
+            "18:28",
+            "19:16"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:41",
+            "07:50"
+          ],
+          "evening": [
+            "19:16",
+            "19:25"
+          ]
+        },
+        "daylight_minutes": 655
+      },
+      "sanya": {
+        "sunrise": {
+          "time": "07:16",
+          "azimuth_deg": 108,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:36",
+          "azimuth_deg": 252.1,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:02",
+            "07:46"
+          ],
+          "evening": [
+            "18:06",
+            "18:50"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:53",
+            "07:02"
+          ],
+          "evening": [
+            "18:50",
+            "18:59"
+          ]
+        },
+        "daylight_minutes": 680
+      },
+      "lhasa": {
+        "sunrise": {
+          "time": "08:46",
+          "azimuth_deg": 109.6,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "19:33",
+          "azimuth_deg": 250.6,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "08:31",
+            "09:20"
+          ],
+          "evening": [
+            "18:59",
+            "19:48"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "08:21",
+            "08:31"
+          ],
+          "evening": [
+            "19:48",
+            "19:58"
+          ]
+        },
+        "daylight_minutes": 647
+      },
+      "urumqi": {
+        "sunrise": {
+          "time": "09:28",
+          "azimuth_deg": 113.5,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "19:19",
+          "azimuth_deg": 246.7,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "09:09",
+            "10:11"
+          ],
+          "evening": [
+            "18:37",
+            "19:38"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "08:57",
+            "09:09"
+          ],
+          "evening": [
+            "19:38",
+            "19:50"
+          ]
+        },
+        "daylight_minutes": 591
+      },
+      "xian": {
+        "sunrise": {
+          "time": "07:43",
+          "azimuth_deg": 110.6,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:14",
+          "azimuth_deg": 249.6,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:27",
+            "08:19"
+          ],
+          "evening": [
+            "17:38",
+            "18:30"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:16",
+            "07:27"
+          ],
+          "evening": [
+            "18:30",
+            "18:40"
+          ]
+        },
+        "daylight_minutes": 631
+      },
+      "nanjing": {
+        "sunrise": {
+          "time": "07:00",
+          "azimuth_deg": 110.1,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:38",
+          "azimuth_deg": 250.1,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:44",
+            "07:35"
+          ],
+          "evening": [
+            "17:03",
+            "17:54"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:34",
+            "06:44"
+          ],
+          "evening": [
+            "17:54",
+            "18:04"
+          ]
+        },
+        "daylight_minutes": 638
+      },
+      "wuhan": {
+        "sunrise": {
+          "time": "07:15",
+          "azimuth_deg": 109.8,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:59",
+          "azimuth_deg": 250.4,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:00",
+            "07:49"
+          ],
+          "evening": [
+            "17:24",
+            "18:14"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:50",
+            "07:00"
+          ],
+          "evening": [
+            "18:14",
+            "18:24"
+          ]
+        },
+        "daylight_minutes": 643
+      },
+      "changsha": {
+        "sunrise": {
+          "time": "07:16",
+          "azimuth_deg": 109.3,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:08",
+          "azimuth_deg": 250.8,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:01",
+            "07:50"
+          ],
+          "evening": [
+            "17:34",
+            "18:23"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:52",
+            "07:01"
+          ],
+          "evening": [
+            "18:23",
+            "18:32"
+          ]
+        },
+        "daylight_minutes": 651
+      },
+      "qingdao": {
+        "sunrise": {
+          "time": "07:00",
+          "azimuth_deg": 111,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:24",
+          "azimuth_deg": 249.1,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:44",
+            "07:37"
+          ],
+          "evening": [
+            "16:47",
+            "17:41"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:33",
+            "06:44"
+          ],
+          "evening": [
+            "17:41",
+            "17:52"
+          ]
+        },
+        "daylight_minutes": 624
+      },
+      "guilin": {
+        "sunrise": {
+          "time": "07:23",
+          "azimuth_deg": 108.9,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:23",
+          "azimuth_deg": 251.3,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "07:08",
+            "07:55"
+          ],
+          "evening": [
+            "17:51",
+            "18:38"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:59",
+            "07:08"
+          ],
+          "evening": [
+            "18:38",
+            "18:47"
+          ]
+        },
+        "daylight_minutes": 660
+      },
+      "suzhou": {
+        "sunrise": {
+          "time": "06:51",
+          "azimuth_deg": 109.9,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "17:32",
+          "azimuth_deg": 250.2,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "06:35",
+            "07:26"
+          ],
+          "evening": [
+            "16:58",
+            "17:48"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:26",
+            "06:35"
+          ],
+          "evening": [
+            "17:48",
+            "17:58"
+          ]
+        },
+        "daylight_minutes": 641
+      },
+      "dunhuang": {
+        "sunrise": {
+          "time": "08:51",
+          "azimuth_deg": 112.2,
+          "compass": "ESE"
+        },
+        "sunset": {
+          "time": "18:59",
+          "azimuth_deg": 248,
+          "compass": "WSW"
+        },
+        "golden": {
+          "morning": [
+            "08:34",
+            "09:31"
+          ],
+          "evening": [
+            "18:20",
+            "19:17"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "08:23",
+            "08:34"
+          ],
+          "evening": [
+            "19:17",
+            "19:28"
+          ]
+        },
+        "daylight_minutes": 608
+      }
+    },
+    "2027-03-01": {
+      "beijing": {
+        "sunrise": {
+          "time": "06:50",
+          "azimuth_deg": 99.7,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:05",
+          "azimuth_deg": 260.6,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:33",
+            "07:26"
+          ],
+          "evening": [
+            "17:29",
+            "18:22"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:23",
+            "06:33"
+          ],
+          "evening": [
+            "18:22",
+            "18:33"
+          ]
+        },
+        "daylight_minutes": 676
+      },
+      "shanghai": {
+        "sunrise": {
+          "time": "06:23",
+          "azimuth_deg": 98.8,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "17:52",
+          "azimuth_deg": 261.4,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:08",
+            "06:55"
+          ],
+          "evening": [
+            "17:19",
+            "18:07"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:58",
+            "06:08"
+          ],
+          "evening": [
+            "18:07",
+            "18:16"
+          ]
+        },
+        "daylight_minutes": 689
+      },
+      "guangzhou": {
+        "sunrise": {
+          "time": "06:50",
+          "azimuth_deg": 98.3,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:30",
+          "azimuth_deg": 261.9,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:36",
+            "07:20"
+          ],
+          "evening": [
+            "18:00",
+            "18:44"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:27",
+            "06:36"
+          ],
+          "evening": [
+            "18:44",
+            "18:53"
+          ]
+        },
+        "daylight_minutes": 700
+      },
+      "shenzhen": {
+        "sunrise": {
+          "time": "06:46",
+          "azimuth_deg": 98.3,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:27",
+          "azimuth_deg": 261.9,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:32",
+            "07:16"
+          ],
+          "evening": [
+            "17:57",
+            "18:41"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:24",
+            "06:32"
+          ],
+          "evening": [
+            "18:41",
+            "18:50"
+          ]
+        },
+        "daylight_minutes": 701
+      },
+      "hangzhou": {
+        "sunrise": {
+          "time": "06:27",
+          "azimuth_deg": 98.7,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "17:58",
+          "azimuth_deg": 261.5,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:12",
+            "06:59"
+          ],
+          "evening": [
+            "17:26",
+            "18:13"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:03",
+            "06:12"
+          ],
+          "evening": [
+            "18:13",
+            "18:22"
+          ]
+        },
+        "daylight_minutes": 691
+      },
+      "xiamen": {
+        "sunrise": {
+          "time": "06:31",
+          "azimuth_deg": 98.4,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:10",
+          "azimuth_deg": 261.8,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:17",
+            "07:02"
+          ],
+          "evening": [
+            "17:39",
+            "18:24"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:09",
+            "06:17"
+          ],
+          "evening": [
+            "18:24",
+            "18:33"
+          ]
+        },
+        "daylight_minutes": 698
+      },
+      "chengdu": {
+        "sunrise": {
+          "time": "07:32",
+          "azimuth_deg": 98.7,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "19:02",
+          "azimuth_deg": 261.5,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "07:17",
+            "08:04"
+          ],
+          "evening": [
+            "18:30",
+            "19:17"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:07",
+            "07:17"
+          ],
+          "evening": [
+            "19:17",
+            "19:26"
+          ]
+        },
+        "daylight_minutes": 690
+      },
+      "chongqing": {
+        "sunrise": {
+          "time": "07:21",
+          "azimuth_deg": 98.7,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:53",
+          "azimuth_deg": 261.5,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "07:06",
+            "07:53"
+          ],
+          "evening": [
+            "18:21",
+            "19:07"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:57",
+            "07:06"
+          ],
+          "evening": [
+            "19:07",
+            "19:17"
+          ]
+        },
+        "daylight_minutes": 692
+      },
+      "harbin": {
+        "sunrise": {
+          "time": "06:14",
+          "azimuth_deg": 100.6,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "17:19",
+          "azimuth_deg": 259.7,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:56",
+            "06:55"
+          ],
+          "evening": [
+            "16:38",
+            "17:37"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:45",
+            "05:56"
+          ],
+          "evening": [
+            "17:37",
+            "17:49"
+          ]
+        },
+        "daylight_minutes": 664
+      },
+      "kunming": {
+        "sunrise": {
+          "time": "07:33",
+          "azimuth_deg": 98.4,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "19:11",
+          "azimuth_deg": 261.8,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "07:19",
+            "08:04"
+          ],
+          "evening": [
+            "18:40",
+            "19:25"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:10",
+            "07:19"
+          ],
+          "evening": [
+            "19:25",
+            "19:34"
+          ]
+        },
+        "daylight_minutes": 698
+      },
+      "dali": {
+        "sunrise": {
+          "time": "07:44",
+          "azimuth_deg": 98.4,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "19:21",
+          "azimuth_deg": 261.8,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "07:29",
+            "08:14"
+          ],
+          "evening": [
+            "18:50",
+            "19:35"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:21",
+            "07:29"
+          ],
+          "evening": [
+            "19:35",
+            "19:44"
+          ]
+        },
+        "daylight_minutes": 697
+      },
+      "lijiang": {
+        "sunrise": {
+          "time": "07:44",
+          "azimuth_deg": 98.5,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "19:20",
+          "azimuth_deg": 261.7,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "07:30",
+            "08:16"
+          ],
+          "evening": [
+            "18:49",
+            "19:34"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:21",
+            "07:30"
+          ],
+          "evening": [
+            "19:34",
+            "19:43"
+          ]
+        },
+        "daylight_minutes": 695
+      },
+      "sanya": {
+        "sunrise": {
+          "time": "07:02",
+          "azimuth_deg": 98.1,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:48",
+          "azimuth_deg": 262.1,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:48",
+            "07:31"
+          ],
+          "evening": [
+            "18:19",
+            "19:01"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:40",
+            "06:48"
+          ],
+          "evening": [
+            "19:01",
+            "19:10"
+          ]
+        },
+        "daylight_minutes": 706
+      },
+      "lhasa": {
+        "sunrise": {
+          "time": "08:23",
+          "azimuth_deg": 98.6,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "19:55",
+          "azimuth_deg": 261.6,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "08:08",
+            "08:55"
+          ],
+          "evening": [
+            "19:23",
+            "20:09"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:59",
+            "08:08"
+          ],
+          "evening": [
+            "20:09",
+            "20:18"
+          ]
+        },
+        "daylight_minutes": 692
+      },
+      "urumqi": {
+        "sunrise": {
+          "time": "08:48",
+          "azimuth_deg": 100.2,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "19:57",
+          "azimuth_deg": 260.1,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "08:31",
+            "09:27"
+          ],
+          "evening": [
+            "19:18",
+            "20:15"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "08:20",
+            "08:31"
+          ],
+          "evening": [
+            "20:15",
+            "20:26"
+          ]
+        },
+        "daylight_minutes": 669
+      },
+      "xian": {
+        "sunrise": {
+          "time": "07:15",
+          "azimuth_deg": 99.1,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:40",
+          "azimuth_deg": 261.2,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:59",
+            "07:49"
+          ],
+          "evening": [
+            "18:06",
+            "18:55"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:50",
+            "06:59"
+          ],
+          "evening": [
+            "18:55",
+            "19:05"
+          ]
+        },
+        "daylight_minutes": 685
+      },
+      "nanjing": {
+        "sunrise": {
+          "time": "06:34",
+          "azimuth_deg": 98.9,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:02",
+          "azimuth_deg": 261.3,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:19",
+            "07:07"
+          ],
+          "evening": [
+            "17:29",
+            "18:17"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:09",
+            "06:19"
+          ],
+          "evening": [
+            "18:17",
+            "18:27"
+          ]
+        },
+        "daylight_minutes": 688
+      },
+      "wuhan": {
+        "sunrise": {
+          "time": "06:51",
+          "azimuth_deg": 98.7,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:21",
+          "azimuth_deg": 261.5,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:36",
+            "07:23"
+          ],
+          "evening": [
+            "17:49",
+            "18:36"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:27",
+            "06:36"
+          ],
+          "evening": [
+            "18:36",
+            "18:45"
+          ]
+        },
+        "daylight_minutes": 690
+      },
+      "changsha": {
+        "sunrise": {
+          "time": "06:54",
+          "azimuth_deg": 98.6,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:28",
+          "azimuth_deg": 261.6,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:40",
+            "07:26"
+          ],
+          "evening": [
+            "17:56",
+            "18:42"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:31",
+            "06:40"
+          ],
+          "evening": [
+            "18:42",
+            "18:52"
+          ]
+        },
+        "daylight_minutes": 694
+      },
+      "qingdao": {
+        "sunrise": {
+          "time": "06:31",
+          "azimuth_deg": 99.2,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "17:53",
+          "azimuth_deg": 261,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:15",
+            "07:05"
+          ],
+          "evening": [
+            "17:18",
+            "18:08"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:05",
+            "06:15"
+          ],
+          "evening": [
+            "18:08",
+            "18:18"
+          ]
+        },
+        "daylight_minutes": 682
+      },
+      "guilin": {
+        "sunrise": {
+          "time": "07:03",
+          "azimuth_deg": 98.4,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:41",
+          "azimuth_deg": 261.8,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:49",
+            "07:34"
+          ],
+          "evening": [
+            "18:10",
+            "18:55"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:40",
+            "06:49"
+          ],
+          "evening": [
+            "18:55",
+            "19:04"
+          ]
+        },
+        "daylight_minutes": 697
+      },
+      "suzhou": {
+        "sunrise": {
+          "time": "06:26",
+          "azimuth_deg": 98.8,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "17:55",
+          "azimuth_deg": 261.4,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:11",
+            "06:59"
+          ],
+          "evening": [
+            "17:23",
+            "18:10"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:02",
+            "06:11"
+          ],
+          "evening": [
+            "18:10",
+            "18:20"
+          ]
+        },
+        "daylight_minutes": 689
+      },
+      "dunhuang": {
+        "sunrise": {
+          "time": "08:17",
+          "azimuth_deg": 99.7,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "19:32",
+          "azimuth_deg": 260.6,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "08:00",
+            "08:53"
+          ],
+          "evening": [
+            "18:55",
+            "19:49"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:49",
+            "08:00"
+          ],
+          "evening": [
+            "19:49",
+            "19:59"
+          ]
+        },
+        "daylight_minutes": 675
+      }
+    },
+    "2027-04-01": {
+      "beijing": {
+        "sunrise": {
+          "time": "06:01",
+          "azimuth_deg": 83.9,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:38",
+          "azimuth_deg": 276.4,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:44",
+            "06:36"
+          ],
+          "evening": [
+            "18:02",
+            "18:54"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:33",
+            "05:44"
+          ],
+          "evening": [
+            "18:54",
+            "19:05"
+          ]
+        },
+        "daylight_minutes": 757
+      },
+      "shanghai": {
+        "sunrise": {
+          "time": "05:45",
+          "azimuth_deg": 84.6,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:13",
+          "azimuth_deg": 275.6,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:30",
+            "06:17"
+          ],
+          "evening": [
+            "17:41",
+            "18:28"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:20",
+            "05:30"
+          ],
+          "evening": [
+            "18:28",
+            "18:37"
+          ]
+        },
+        "daylight_minutes": 748
+      },
+      "guangzhou": {
+        "sunrise": {
+          "time": "06:21",
+          "azimuth_deg": 85.1,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:42",
+          "azimuth_deg": 275.1,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:07",
+            "06:51"
+          ],
+          "evening": [
+            "18:13",
+            "18:56"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:58",
+            "06:07"
+          ],
+          "evening": [
+            "18:56",
+            "19:05"
+          ]
+        },
+        "daylight_minutes": 742
+      },
+      "shenzhen": {
+        "sunrise": {
+          "time": "06:18",
+          "azimuth_deg": 85.1,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:39",
+          "azimuth_deg": 275.1,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:04",
+            "06:47"
+          ],
+          "evening": [
+            "18:09",
+            "18:53"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:55",
+            "06:04"
+          ],
+          "evening": [
+            "18:53",
+            "19:02"
+          ]
+        },
+        "daylight_minutes": 741
+      },
+      "hangzhou": {
+        "sunrise": {
+          "time": "05:50",
+          "azimuth_deg": 84.7,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:18",
+          "azimuth_deg": 275.5,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:36",
+            "06:22"
+          ],
+          "evening": [
+            "17:46",
+            "18:33"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:26",
+            "05:36"
+          ],
+          "evening": [
+            "18:33",
+            "18:42"
+          ]
+        },
+        "daylight_minutes": 748
+      },
+      "xiamen": {
+        "sunrise": {
+          "time": "06:01",
+          "azimuth_deg": 85.1,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:24",
+          "azimuth_deg": 275.2,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:47",
+            "06:31"
+          ],
+          "evening": [
+            "17:54",
+            "18:38"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:38",
+            "05:47"
+          ],
+          "evening": [
+            "18:38",
+            "18:47"
+          ]
+        },
+        "daylight_minutes": 743
+      },
+      "chengdu": {
+        "sunrise": {
+          "time": "06:54",
+          "azimuth_deg": 84.7,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "19:22",
+          "azimuth_deg": 275.6,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:40",
+            "07:26"
+          ],
+          "evening": [
+            "18:51",
+            "19:37"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:30",
+            "06:40"
+          ],
+          "evening": [
+            "19:37",
+            "19:47"
+          ]
+        },
+        "daylight_minutes": 748
+      },
+      "chongqing": {
+        "sunrise": {
+          "time": "06:45",
+          "azimuth_deg": 84.7,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "19:12",
+          "azimuth_deg": 275.5,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:30",
+            "07:16"
+          ],
+          "evening": [
+            "18:40",
+            "19:27"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:21",
+            "06:30"
+          ],
+          "evening": [
+            "19:27",
+            "19:36"
+          ]
+        },
+        "daylight_minutes": 747
+      },
+      "harbin": {
+        "sunrise": {
+          "time": "05:16",
+          "azimuth_deg": 83.2,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:01",
+          "azimuth_deg": 277.1,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "04:58",
+            "05:55"
+          ],
+          "evening": [
+            "17:21",
+            "18:19"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:46",
+            "04:58"
+          ],
+          "evening": [
+            "18:19",
+            "18:31"
+          ]
+        },
+        "daylight_minutes": 764
+      },
+      "kunming": {
+        "sunrise": {
+          "time": "07:02",
+          "azimuth_deg": 85,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "19:25",
+          "azimuth_deg": 275.2,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:48",
+            "07:32"
+          ],
+          "evening": [
+            "18:55",
+            "19:39"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:39",
+            "06:48"
+          ],
+          "evening": [
+            "19:39",
+            "19:48"
+          ]
+        },
+        "daylight_minutes": 743
+      },
+      "dali": {
+        "sunrise": {
+          "time": "07:12",
+          "azimuth_deg": 85,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "19:36",
+          "azimuth_deg": 275.3,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:58",
+            "07:42"
+          ],
+          "evening": [
+            "19:05",
+            "19:50"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:49",
+            "06:58"
+          ],
+          "evening": [
+            "19:50",
+            "19:59"
+          ]
+        },
+        "daylight_minutes": 744
+      },
+      "lijiang": {
+        "sunrise": {
+          "time": "07:11",
+          "azimuth_deg": 84.9,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "19:36",
+          "azimuth_deg": 275.3,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:57",
+            "07:42"
+          ],
+          "evening": [
+            "19:05",
+            "19:50"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:48",
+            "06:57"
+          ],
+          "evening": [
+            "19:50",
+            "19:59"
+          ]
+        },
+        "daylight_minutes": 745
+      },
+      "sanya": {
+        "sunrise": {
+          "time": "06:37",
+          "azimuth_deg": 85.3,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:56",
+          "azimuth_deg": 274.9,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:24",
+            "07:06"
+          ],
+          "evening": [
+            "18:27",
+            "19:09"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:16",
+            "06:24"
+          ],
+          "evening": [
+            "19:09",
+            "19:18"
+          ]
+        },
+        "daylight_minutes": 738
+      },
+      "lhasa": {
+        "sunrise": {
+          "time": "07:47",
+          "azimuth_deg": 84.7,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "20:14",
+          "azimuth_deg": 275.5,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "07:32",
+            "08:18"
+          ],
+          "evening": [
+            "19:42",
+            "20:29"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:23",
+            "07:32"
+          ],
+          "evening": [
+            "20:29",
+            "20:38"
+          ]
+        },
+        "daylight_minutes": 747
+      },
+      "urumqi": {
+        "sunrise": {
+          "time": "07:53",
+          "azimuth_deg": 83.4,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "20:36",
+          "azimuth_deg": 276.9,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "07:36",
+            "08:31"
+          ],
+          "evening": [
+            "19:58",
+            "20:53"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:24",
+            "07:36"
+          ],
+          "evening": [
+            "20:53",
+            "21:05"
+          ]
+        },
+        "daylight_minutes": 762
+      },
+      "xian": {
+        "sunrise": {
+          "time": "06:33",
+          "azimuth_deg": 84.4,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "19:05",
+          "azimuth_deg": 275.9,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:18",
+            "07:07"
+          ],
+          "evening": [
+            "18:31",
+            "19:20"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:08",
+            "06:18"
+          ],
+          "evening": [
+            "19:20",
+            "19:30"
+          ]
+        },
+        "daylight_minutes": 751
+      },
+      "nanjing": {
+        "sunrise": {
+          "time": "05:55",
+          "azimuth_deg": 84.6,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:24",
+          "azimuth_deg": 275.7,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:40",
+            "06:27"
+          ],
+          "evening": [
+            "17:52",
+            "18:39"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:31",
+            "05:40"
+          ],
+          "evening": [
+            "18:39",
+            "18:49"
+          ]
+        },
+        "daylight_minutes": 749
+      },
+      "wuhan": {
+        "sunrise": {
+          "time": "06:14",
+          "azimuth_deg": 84.7,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:42",
+          "azimuth_deg": 275.6,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:59",
+            "06:46"
+          ],
+          "evening": [
+            "18:10",
+            "18:56"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:50",
+            "05:59"
+          ],
+          "evening": [
+            "18:56",
+            "19:06"
+          ]
+        },
+        "daylight_minutes": 748
+      },
+      "changsha": {
+        "sunrise": {
+          "time": "06:20",
+          "azimuth_deg": 84.8,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:46",
+          "azimuth_deg": 275.4,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:05",
+            "06:51"
+          ],
+          "evening": [
+            "18:15",
+            "19:00"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:56",
+            "06:05"
+          ],
+          "evening": [
+            "19:00",
+            "19:09"
+          ]
+        },
+        "daylight_minutes": 746
+      },
+      "qingdao": {
+        "sunrise": {
+          "time": "05:47",
+          "azimuth_deg": 84.3,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:20",
+          "azimuth_deg": 276,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:31",
+            "06:21"
+          ],
+          "evening": [
+            "17:46",
+            "18:36"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:21",
+            "05:31"
+          ],
+          "evening": [
+            "18:36",
+            "18:46"
+          ]
+        },
+        "daylight_minutes": 753
+      },
+      "guilin": {
+        "sunrise": {
+          "time": "06:32",
+          "azimuth_deg": 85,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:55",
+          "azimuth_deg": 275.2,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:18",
+            "07:02"
+          ],
+          "evening": [
+            "18:25",
+            "19:09"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:09",
+            "06:18"
+          ],
+          "evening": [
+            "19:09",
+            "19:18"
+          ]
+        },
+        "daylight_minutes": 743
+      },
+      "suzhou": {
+        "sunrise": {
+          "time": "05:48",
+          "azimuth_deg": 84.6,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:17",
+          "azimuth_deg": 275.6,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:33",
+            "06:20"
+          ],
+          "evening": [
+            "17:44",
+            "18:31"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:24",
+            "05:33"
+          ],
+          "evening": [
+            "18:31",
+            "18:41"
+          ]
+        },
+        "daylight_minutes": 748
+      },
+      "dunhuang": {
+        "sunrise": {
+          "time": "07:27",
+          "azimuth_deg": 83.8,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "20:05",
+          "azimuth_deg": 276.4,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "07:11",
+            "08:03"
+          ],
+          "evening": [
+            "19:29",
+            "20:22"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:00",
+            "07:11"
+          ],
+          "evening": [
+            "20:22",
+            "20:32"
+          ]
+        },
+        "daylight_minutes": 758
+      }
+    },
+    "2027-05-01": {
+      "beijing": {
+        "sunrise": {
+          "time": "05:16",
+          "azimuth_deg": 69.9,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:08",
+          "azimuth_deg": 290.4,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "04:59",
+            "05:54"
+          ],
+          "evening": [
+            "18:31",
+            "19:26"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:47",
+            "04:59"
+          ],
+          "evening": [
+            "19:26",
+            "19:37"
+          ]
+        },
+        "daylight_minutes": 832
+      },
+      "shanghai": {
+        "sunrise": {
+          "time": "05:11",
+          "azimuth_deg": 72.1,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "18:33",
+          "azimuth_deg": 288.1,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "04:55",
+            "05:44"
+          ],
+          "evening": [
+            "18:00",
+            "18:49"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:45",
+            "04:55"
+          ],
+          "evening": [
+            "18:49",
+            "18:59"
+          ]
+        },
+        "daylight_minutes": 802
+      },
+      "guangzhou": {
+        "sunrise": {
+          "time": "05:55",
+          "azimuth_deg": 73.5,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "18:54",
+          "azimuth_deg": 286.6,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:40",
+            "06:26"
+          ],
+          "evening": [
+            "18:24",
+            "19:09"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:31",
+            "05:40"
+          ],
+          "evening": [
+            "19:09",
+            "19:18"
+          ]
+        },
+        "daylight_minutes": 779
+      },
+      "shenzhen": {
+        "sunrise": {
+          "time": "05:52",
+          "azimuth_deg": 73.6,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "18:50",
+          "azimuth_deg": 286.6,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:38",
+            "06:23"
+          ],
+          "evening": [
+            "18:20",
+            "19:05"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:29",
+            "05:38"
+          ],
+          "evening": [
+            "19:05",
+            "19:14"
+          ]
+        },
+        "daylight_minutes": 778
+      },
+      "hangzhou": {
+        "sunrise": {
+          "time": "05:17",
+          "azimuth_deg": 72.3,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "18:37",
+          "azimuth_deg": 287.9,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:02",
+            "05:50"
+          ],
+          "evening": [
+            "18:04",
+            "18:52"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:52",
+            "05:02"
+          ],
+          "evening": [
+            "18:52",
+            "19:02"
+          ]
+        },
+        "daylight_minutes": 799
+      },
+      "xiamen": {
+        "sunrise": {
+          "time": "05:34",
+          "azimuth_deg": 73.3,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "18:37",
+          "azimuth_deg": 286.8,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:19",
+            "06:05"
+          ],
+          "evening": [
+            "18:06",
+            "18:51"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:10",
+            "05:19"
+          ],
+          "evening": [
+            "18:51",
+            "19:01"
+          ]
+        },
+        "daylight_minutes": 783
+      },
+      "chengdu": {
+        "sunrise": {
+          "time": "06:21",
+          "azimuth_deg": 72.2,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:42",
+          "azimuth_deg": 288,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:06",
+            "06:54"
+          ],
+          "evening": [
+            "19:09",
+            "19:57"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:56",
+            "06:06"
+          ],
+          "evening": [
+            "19:57",
+            "20:07"
+          ]
+        },
+        "daylight_minutes": 800
+      },
+      "chongqing": {
+        "sunrise": {
+          "time": "06:13",
+          "azimuth_deg": 72.5,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:30",
+          "azimuth_deg": 287.7,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:58",
+            "06:45"
+          ],
+          "evening": [
+            "18:57",
+            "19:45"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:48",
+            "05:58"
+          ],
+          "evening": [
+            "19:45",
+            "19:55"
+          ]
+        },
+        "daylight_minutes": 797
+      },
+      "harbin": {
+        "sunrise": {
+          "time": "04:23",
+          "azimuth_deg": 67.7,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "18:40",
+          "azimuth_deg": 292.6,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "04:03",
+            "05:04"
+          ],
+          "evening": [
+            "17:58",
+            "19:00"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "03:50",
+            "04:03"
+          ],
+          "evening": [
+            "19:00",
+            "19:12"
+          ]
+        },
+        "daylight_minutes": 857
+      },
+      "kunming": {
+        "sunrise": {
+          "time": "06:35",
+          "azimuth_deg": 73.2,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:39",
+          "azimuth_deg": 286.9,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:20",
+            "07:06"
+          ],
+          "evening": [
+            "19:08",
+            "19:54"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:11",
+            "06:20"
+          ],
+          "evening": [
+            "19:54",
+            "20:03"
+          ]
+        },
+        "daylight_minutes": 785
+      },
+      "dali": {
+        "sunrise": {
+          "time": "06:44",
+          "azimuth_deg": 73.1,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:50",
+          "azimuth_deg": 287,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:29",
+            "07:15"
+          ],
+          "evening": [
+            "19:18",
+            "20:05"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:20",
+            "06:29"
+          ],
+          "evening": [
+            "20:05",
+            "20:14"
+          ]
+        },
+        "daylight_minutes": 786
+      },
+      "lijiang": {
+        "sunrise": {
+          "time": "06:42",
+          "azimuth_deg": 72.9,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:52",
+          "azimuth_deg": 287.3,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:27",
+            "07:14"
+          ],
+          "evening": [
+            "19:20",
+            "20:07"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:18",
+            "06:27"
+          ],
+          "evening": [
+            "20:07",
+            "20:16"
+          ]
+        },
+        "daylight_minutes": 790
+      },
+      "sanya": {
+        "sunrise": {
+          "time": "06:16",
+          "azimuth_deg": 74.1,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:03",
+          "azimuth_deg": 286,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:02",
+            "06:46"
+          ],
+          "evening": [
+            "18:33",
+            "19:17"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:53",
+            "06:02"
+          ],
+          "evening": [
+            "19:17",
+            "19:26"
+          ]
+        },
+        "daylight_minutes": 767
+      },
+      "lhasa": {
+        "sunrise": {
+          "time": "07:15",
+          "azimuth_deg": 72.4,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "20:32",
+          "azimuth_deg": 287.8,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:59",
+            "07:47"
+          ],
+          "evening": [
+            "19:59",
+            "20:47"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:49",
+            "06:59"
+          ],
+          "evening": [
+            "20:47",
+            "20:57"
+          ]
+        },
+        "daylight_minutes": 798
+      },
+      "urumqi": {
+        "sunrise": {
+          "time": "07:04",
+          "azimuth_deg": 68.4,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "21:11",
+          "azimuth_deg": 291.8,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:44",
+            "07:43"
+          ],
+          "evening": [
+            "20:31",
+            "21:31"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:32",
+            "06:44"
+          ],
+          "evening": [
+            "21:31",
+            "21:43"
+          ]
+        },
+        "daylight_minutes": 848
+      },
+      "xian": {
+        "sunrise": {
+          "time": "05:56",
+          "azimuth_deg": 71.4,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:28",
+          "azimuth_deg": 288.8,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:40",
+            "06:31"
+          ],
+          "evening": [
+            "18:53",
+            "19:44"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:30",
+            "05:40"
+          ],
+          "evening": [
+            "19:44",
+            "19:55"
+          ]
+        },
+        "daylight_minutes": 812
+      },
+      "nanjing": {
+        "sunrise": {
+          "time": "05:20",
+          "azimuth_deg": 71.9,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "18:45",
+          "azimuth_deg": 288.3,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:04",
+            "05:54"
+          ],
+          "evening": [
+            "18:11",
+            "19:01"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:54",
+            "05:04"
+          ],
+          "evening": [
+            "19:01",
+            "19:11"
+          ]
+        },
+        "daylight_minutes": 805
+      },
+      "wuhan": {
+        "sunrise": {
+          "time": "05:41",
+          "azimuth_deg": 72.3,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:01",
+          "azimuth_deg": 287.9,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:25",
+            "06:14"
+          ],
+          "evening": [
+            "18:28",
+            "19:16"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:15",
+            "05:25"
+          ],
+          "evening": [
+            "19:16",
+            "19:26"
+          ]
+        },
+        "daylight_minutes": 800
+      },
+      "changsha": {
+        "sunrise": {
+          "time": "05:49",
+          "azimuth_deg": 72.7,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:02",
+          "azimuth_deg": 287.5,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:34",
+            "06:21"
+          ],
+          "evening": [
+            "18:30",
+            "19:18"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:24",
+            "05:34"
+          ],
+          "evening": [
+            "19:18",
+            "19:27"
+          ]
+        },
+        "daylight_minutes": 793
+      },
+      "qingdao": {
+        "sunrise": {
+          "time": "05:07",
+          "azimuth_deg": 71,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "18:45",
+          "azimuth_deg": 289.2,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "04:51",
+            "05:43"
+          ],
+          "evening": [
+            "18:10",
+            "19:02"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:40",
+            "04:51"
+          ],
+          "evening": [
+            "19:02",
+            "19:13"
+          ]
+        },
+        "daylight_minutes": 818
+      },
+      "guilin": {
+        "sunrise": {
+          "time": "06:04",
+          "azimuth_deg": 73.2,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:09",
+          "azimuth_deg": 287,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:49",
+            "06:35"
+          ],
+          "evening": [
+            "18:38",
+            "19:24"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:40",
+            "05:49"
+          ],
+          "evening": [
+            "19:24",
+            "19:33"
+          ]
+        },
+        "daylight_minutes": 785
+      },
+      "suzhou": {
+        "sunrise": {
+          "time": "05:14",
+          "azimuth_deg": 72.1,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "18:37",
+          "azimuth_deg": 288.1,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "04:59",
+            "05:47"
+          ],
+          "evening": [
+            "18:03",
+            "18:52"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:49",
+            "04:59"
+          ],
+          "evening": [
+            "18:52",
+            "19:02"
+          ]
+        },
+        "daylight_minutes": 802
+      },
+      "dunhuang": {
+        "sunrise": {
+          "time": "06:43",
+          "azimuth_deg": 69.7,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "20:36",
+          "azimuth_deg": 290.5,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:25",
+            "07:20"
+          ],
+          "evening": [
+            "19:58",
+            "20:53"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:13",
+            "06:25"
+          ],
+          "evening": [
+            "20:53",
+            "21:05"
+          ]
+        },
+        "daylight_minutes": 833
+      }
+    },
+    "2027-06-01": {
+      "beijing": {
+        "sunrise": {
+          "time": "04:49",
+          "azimuth_deg": 60.1,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:36",
+          "azimuth_deg": 300,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "04:29",
+            "05:29"
+          ],
+          "evening": [
+            "18:56",
+            "19:56"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:17",
+            "04:29"
+          ],
+          "evening": [
+            "19:56",
+            "20:08"
+          ]
+        },
+        "daylight_minutes": 888
+      },
+      "shanghai": {
+        "sunrise": {
+          "time": "04:51",
+          "azimuth_deg": 63.6,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "18:53",
+          "azimuth_deg": 296.5,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "04:35",
+            "05:26"
+          ],
+          "evening": [
+            "18:18",
+            "19:10"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:24",
+            "04:35"
+          ],
+          "evening": [
+            "19:10",
+            "19:21"
+          ]
+        },
+        "daylight_minutes": 842
+      },
+      "guangzhou": {
+        "sunrise": {
+          "time": "05:41",
+          "azimuth_deg": 65.7,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:09",
+          "azimuth_deg": 294.4,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:26",
+            "06:14"
+          ],
+          "evening": [
+            "18:36",
+            "19:24"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:16",
+            "05:26"
+          ],
+          "evening": [
+            "19:24",
+            "19:34"
+          ]
+        },
+        "daylight_minutes": 807
+      },
+      "shenzhen": {
+        "sunrise": {
+          "time": "05:39",
+          "azimuth_deg": 65.8,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:04",
+          "azimuth_deg": 294.3,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:24",
+            "06:11"
+          ],
+          "evening": [
+            "18:32",
+            "19:19"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:14",
+            "05:24"
+          ],
+          "evening": [
+            "19:19",
+            "19:29"
+          ]
+        },
+        "daylight_minutes": 805
+      },
+      "hangzhou": {
+        "sunrise": {
+          "time": "04:59",
+          "azimuth_deg": 63.9,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "18:56",
+          "azimuth_deg": 296.2,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "04:42",
+            "05:33"
+          ],
+          "evening": [
+            "18:22",
+            "19:13"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:32",
+            "04:42"
+          ],
+          "evening": [
+            "19:13",
+            "19:23"
+          ]
+        },
+        "daylight_minutes": 838
+      },
+      "xiamen": {
+        "sunrise": {
+          "time": "05:19",
+          "azimuth_deg": 65.4,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "18:52",
+          "azimuth_deg": 294.7,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:04",
+            "05:52"
+          ],
+          "evening": [
+            "18:19",
+            "19:07"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:54",
+            "05:04"
+          ],
+          "evening": [
+            "19:07",
+            "19:17"
+          ]
+        },
+        "daylight_minutes": 813
+      },
+      "chengdu": {
+        "sunrise": {
+          "time": "06:02",
+          "azimuth_deg": 63.7,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "20:01",
+          "azimuth_deg": 296.4,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:46",
+            "06:37"
+          ],
+          "evening": [
+            "19:27",
+            "20:18"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:35",
+            "05:46"
+          ],
+          "evening": [
+            "20:18",
+            "20:29"
+          ]
+        },
+        "daylight_minutes": 839
+      },
+      "chongqing": {
+        "sunrise": {
+          "time": "05:55",
+          "azimuth_deg": 64.1,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:49",
+          "azimuth_deg": 296,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:38",
+            "06:29"
+          ],
+          "evening": [
+            "19:15",
+            "20:05"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:28",
+            "05:38"
+          ],
+          "evening": [
+            "20:05",
+            "20:16"
+          ]
+        },
+        "daylight_minutes": 834
+      },
+      "harbin": {
+        "sunrise": {
+          "time": "03:48",
+          "azimuth_deg": 56.7,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:15",
+          "azimuth_deg": 303.5,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "03:26",
+            "04:33"
+          ],
+          "evening": [
+            "18:30",
+            "19:37"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "03:11",
+            "03:26"
+          ],
+          "evening": [
+            "19:37",
+            "19:52"
+          ]
+        },
+        "daylight_minutes": 927
+      },
+      "kunming": {
+        "sunrise": {
+          "time": "06:20",
+          "azimuth_deg": 65.2,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:55",
+          "azimuth_deg": 294.8,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:04",
+            "06:52"
+          ],
+          "evening": [
+            "19:22",
+            "20:10"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:54",
+            "06:04"
+          ],
+          "evening": [
+            "20:10",
+            "20:20"
+          ]
+        },
+        "daylight_minutes": 815
+      },
+      "dali": {
+        "sunrise": {
+          "time": "06:29",
+          "azimuth_deg": 65.1,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "20:06",
+          "azimuth_deg": 295,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:13",
+            "07:02"
+          ],
+          "evening": [
+            "19:33",
+            "20:21"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:03",
+            "06:13"
+          ],
+          "evening": [
+            "20:21",
+            "20:31"
+          ]
+        },
+        "daylight_minutes": 817
+      },
+      "lijiang": {
+        "sunrise": {
+          "time": "06:26",
+          "azimuth_deg": 64.8,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "20:08",
+          "azimuth_deg": 295.3,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:10",
+            "06:59"
+          ],
+          "evening": [
+            "19:35",
+            "20:24"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:00",
+            "06:10"
+          ],
+          "evening": [
+            "20:24",
+            "20:34"
+          ]
+        },
+        "daylight_minutes": 823
+      },
+      "sanya": {
+        "sunrise": {
+          "time": "06:06",
+          "azimuth_deg": 66.6,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:14",
+          "azimuth_deg": 293.5,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:51",
+            "06:37"
+          ],
+          "evening": [
+            "18:43",
+            "19:29"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:42",
+            "05:51"
+          ],
+          "evening": [
+            "19:29",
+            "19:38"
+          ]
+        },
+        "daylight_minutes": 789
+      },
+      "lhasa": {
+        "sunrise": {
+          "time": "06:56",
+          "azimuth_deg": 64,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "20:51",
+          "azimuth_deg": 296.1,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:40",
+            "07:31"
+          ],
+          "evening": [
+            "20:17",
+            "21:07"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:29",
+            "06:40"
+          ],
+          "evening": [
+            "21:07",
+            "21:18"
+          ]
+        },
+        "daylight_minutes": 835
+      },
+      "urumqi": {
+        "sunrise": {
+          "time": "06:31",
+          "azimuth_deg": 57.9,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "21:44",
+          "azimuth_deg": 302.2,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:10",
+            "07:14"
+          ],
+          "evening": [
+            "21:01",
+            "22:05"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:56",
+            "06:10"
+          ],
+          "evening": [
+            "22:05",
+            "22:19"
+          ]
+        },
+        "daylight_minutes": 913
+      },
+      "xian": {
+        "sunrise": {
+          "time": "05:34",
+          "azimuth_deg": 62.5,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:51",
+          "azimuth_deg": 297.6,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:17",
+            "06:11"
+          ],
+          "evening": [
+            "19:14",
+            "20:08"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:05",
+            "05:17"
+          ],
+          "evening": [
+            "20:08",
+            "20:20"
+          ]
+        },
+        "daylight_minutes": 857
+      },
+      "nanjing": {
+        "sunrise": {
+          "time": "05:00",
+          "azimuth_deg": 63.3,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:06",
+          "azimuth_deg": 296.8,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "04:43",
+            "05:35"
+          ],
+          "evening": [
+            "18:30",
+            "19:23"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:32",
+            "04:43"
+          ],
+          "evening": [
+            "19:23",
+            "19:34"
+          ]
+        },
+        "daylight_minutes": 846
+      },
+      "wuhan": {
+        "sunrise": {
+          "time": "05:22",
+          "azimuth_deg": 63.8,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:20",
+          "azimuth_deg": 296.3,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:05",
+            "05:56"
+          ],
+          "evening": [
+            "18:46",
+            "19:37"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:54",
+            "05:05"
+          ],
+          "evening": [
+            "19:37",
+            "19:48"
+          ]
+        },
+        "daylight_minutes": 839
+      },
+      "changsha": {
+        "sunrise": {
+          "time": "05:32",
+          "azimuth_deg": 64.5,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:20",
+          "azimuth_deg": 295.6,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:16",
+            "06:06"
+          ],
+          "evening": [
+            "18:46",
+            "19:36"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:06",
+            "05:16"
+          ],
+          "evening": [
+            "19:36",
+            "19:47"
+          ]
+        },
+        "daylight_minutes": 828
+      },
+      "qingdao": {
+        "sunrise": {
+          "time": "04:44",
+          "azimuth_deg": 61.8,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:10",
+          "azimuth_deg": 298.3,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "04:26",
+            "05:21"
+          ],
+          "evening": [
+            "18:32",
+            "19:28"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:14",
+            "04:26"
+          ],
+          "evening": [
+            "19:28",
+            "19:39"
+          ]
+        },
+        "daylight_minutes": 866
+      },
+      "guilin": {
+        "sunrise": {
+          "time": "05:49",
+          "azimuth_deg": 65.2,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:25",
+          "azimuth_deg": 294.9,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:33",
+            "06:22"
+          ],
+          "evening": [
+            "18:52",
+            "19:40"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:23",
+            "05:33"
+          ],
+          "evening": [
+            "19:40",
+            "19:50"
+          ]
+        },
+        "daylight_minutes": 816
+      },
+      "suzhou": {
+        "sunrise": {
+          "time": "04:55",
+          "azimuth_deg": 63.5,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "18:57",
+          "azimuth_deg": 296.6,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "04:38",
+            "05:30"
+          ],
+          "evening": [
+            "18:22",
+            "19:14"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:27",
+            "04:38"
+          ],
+          "evening": [
+            "19:14",
+            "19:24"
+          ]
+        },
+        "daylight_minutes": 842
+      },
+      "dunhuang": {
+        "sunrise": {
+          "time": "06:15",
+          "azimuth_deg": 59.9,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "21:04",
+          "azimuth_deg": 300.2,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:55",
+            "06:55"
+          ],
+          "evening": [
+            "20:24",
+            "21:24"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:43",
+            "05:55"
+          ],
+          "evening": [
+            "21:24",
+            "21:36"
+          ]
+        },
+        "daylight_minutes": 889
+      }
+    },
+    "2027-07-01": {
+      "beijing": {
+        "sunrise": {
+          "time": "04:49",
+          "azimuth_deg": 58.3,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:47",
+          "azimuth_deg": 301.6,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "04:30",
+            "05:30"
+          ],
+          "evening": [
+            "19:07",
+            "20:07"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:17",
+            "04:30"
+          ],
+          "evening": [
+            "20:07",
+            "20:20"
+          ]
+        },
+        "daylight_minutes": 898
+      },
+      "shanghai": {
+        "sunrise": {
+          "time": "04:53",
+          "azimuth_deg": 62,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:03",
+          "azimuth_deg": 297.9,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "04:37",
+            "05:29"
+          ],
+          "evening": [
+            "18:27",
+            "19:20"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:26",
+            "04:37"
+          ],
+          "evening": [
+            "19:20",
+            "19:30"
+          ]
+        },
+        "daylight_minutes": 849
+      },
+      "guangzhou": {
+        "sunrise": {
+          "time": "05:45",
+          "azimuth_deg": 64.3,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:17",
+          "azimuth_deg": 295.7,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:29",
+            "06:17"
+          ],
+          "evening": [
+            "18:44",
+            "19:32"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:20",
+            "05:29"
+          ],
+          "evening": [
+            "19:32",
+            "19:42"
+          ]
+        },
+        "daylight_minutes": 812
+      },
+      "shenzhen": {
+        "sunrise": {
+          "time": "05:43",
+          "azimuth_deg": 64.4,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:13",
+          "azimuth_deg": 295.6,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:27",
+            "06:15"
+          ],
+          "evening": [
+            "18:40",
+            "19:28"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:18",
+            "05:27"
+          ],
+          "evening": [
+            "19:28",
+            "19:38"
+          ]
+        },
+        "daylight_minutes": 810
+      },
+      "hangzhou": {
+        "sunrise": {
+          "time": "05:01",
+          "azimuth_deg": 62.3,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:06",
+          "azimuth_deg": 297.6,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "04:44",
+            "05:36"
+          ],
+          "evening": [
+            "18:30",
+            "19:22"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:33",
+            "04:44"
+          ],
+          "evening": [
+            "19:22",
+            "19:33"
+          ]
+        },
+        "daylight_minutes": 845
+      },
+      "xiamen": {
+        "sunrise": {
+          "time": "05:23",
+          "azimuth_deg": 64,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:01",
+          "azimuth_deg": 296,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:07",
+            "05:56"
+          ],
+          "evening": [
+            "18:28",
+            "19:16"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:57",
+            "05:07"
+          ],
+          "evening": [
+            "19:16",
+            "19:26"
+          ]
+        },
+        "daylight_minutes": 818
+      },
+      "chengdu": {
+        "sunrise": {
+          "time": "06:04",
+          "azimuth_deg": 62.2,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "20:11",
+          "azimuth_deg": 297.7,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:48",
+            "06:40"
+          ],
+          "evening": [
+            "19:36",
+            "20:28"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:37",
+            "05:48"
+          ],
+          "evening": [
+            "20:28",
+            "20:38"
+          ]
+        },
+        "daylight_minutes": 846
+      },
+      "chongqing": {
+        "sunrise": {
+          "time": "05:57",
+          "azimuth_deg": 62.6,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:58",
+          "azimuth_deg": 297.4,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:41",
+            "06:32"
+          ],
+          "evening": [
+            "19:23",
+            "20:15"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:30",
+            "05:41"
+          ],
+          "evening": [
+            "20:15",
+            "20:25"
+          ]
+        },
+        "daylight_minutes": 841
+      },
+      "harbin": {
+        "sunrise": {
+          "time": "03:47",
+          "azimuth_deg": 54.6,
+          "compass": "NE"
+        },
+        "sunset": {
+          "time": "19:27",
+          "azimuth_deg": 305.3,
+          "compass": "NW"
+        },
+        "golden": {
+          "morning": [
+            "03:24",
+            "04:33"
+          ],
+          "evening": [
+            "18:41",
+            "19:50"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "03:09",
+            "03:24"
+          ],
+          "evening": [
+            "19:50",
+            "20:05"
+          ]
+        },
+        "daylight_minutes": 940
+      },
+      "kunming": {
+        "sunrise": {
+          "time": "06:23",
+          "azimuth_deg": 63.8,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "20:03",
+          "azimuth_deg": 296.1,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:07",
+            "06:56"
+          ],
+          "evening": [
+            "19:30",
+            "20:19"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:57",
+            "06:07"
+          ],
+          "evening": [
+            "20:19",
+            "20:29"
+          ]
+        },
+        "daylight_minutes": 820
+      },
+      "dali": {
+        "sunrise": {
+          "time": "06:32",
+          "azimuth_deg": 63.7,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "20:14",
+          "azimuth_deg": 296.3,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:16",
+            "07:05"
+          ],
+          "evening": [
+            "19:41",
+            "20:30"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:06",
+            "06:16"
+          ],
+          "evening": [
+            "20:30",
+            "20:40"
+          ]
+        },
+        "daylight_minutes": 823
+      },
+      "lijiang": {
+        "sunrise": {
+          "time": "06:29",
+          "azimuth_deg": 63.4,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "20:17",
+          "azimuth_deg": 296.6,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:13",
+            "07:03"
+          ],
+          "evening": [
+            "19:44",
+            "20:33"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:02",
+            "06:13"
+          ],
+          "evening": [
+            "20:33",
+            "20:44"
+          ]
+        },
+        "daylight_minutes": 829
+      },
+      "sanya": {
+        "sunrise": {
+          "time": "06:10",
+          "azimuth_deg": 65.2,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:22",
+          "azimuth_deg": 294.7,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:55",
+            "06:41"
+          ],
+          "evening": [
+            "18:51",
+            "19:37"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:45",
+            "05:55"
+          ],
+          "evening": [
+            "19:37",
+            "19:46"
+          ]
+        },
+        "daylight_minutes": 793
+      },
+      "lhasa": {
+        "sunrise": {
+          "time": "06:59",
+          "azimuth_deg": 62.5,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "21:00",
+          "azimuth_deg": 297.4,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:42",
+            "07:34"
+          ],
+          "evening": [
+            "20:25",
+            "21:17"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:32",
+            "06:42"
+          ],
+          "evening": [
+            "21:17",
+            "21:27"
+          ]
+        },
+        "daylight_minutes": 841
+      },
+      "urumqi": {
+        "sunrise": {
+          "time": "06:31",
+          "azimuth_deg": 56,
+          "compass": "NE"
+        },
+        "sunset": {
+          "time": "21:56",
+          "azimuth_deg": 303.9,
+          "compass": "NW"
+        },
+        "golden": {
+          "morning": [
+            "06:09",
+            "07:15"
+          ],
+          "evening": [
+            "21:12",
+            "22:18"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:55",
+            "06:09"
+          ],
+          "evening": [
+            "22:18",
+            "22:32"
+          ]
+        },
+        "daylight_minutes": 925
+      },
+      "xian": {
+        "sunrise": {
+          "time": "05:36",
+          "azimuth_deg": 60.9,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "20:01",
+          "azimuth_deg": 299,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:18",
+            "06:13"
+          ],
+          "evening": [
+            "19:24",
+            "20:18"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:07",
+            "05:18"
+          ],
+          "evening": [
+            "20:18",
+            "20:30"
+          ]
+        },
+        "daylight_minutes": 865
+      },
+      "nanjing": {
+        "sunrise": {
+          "time": "05:02",
+          "azimuth_deg": 61.7,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:15",
+          "azimuth_deg": 298.2,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "04:45",
+            "05:38"
+          ],
+          "evening": [
+            "18:40",
+            "19:33"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:34",
+            "04:45"
+          ],
+          "evening": [
+            "19:33",
+            "19:44"
+          ]
+        },
+        "daylight_minutes": 853
+      },
+      "wuhan": {
+        "sunrise": {
+          "time": "05:24",
+          "azimuth_deg": 62.2,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:30",
+          "azimuth_deg": 297.7,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:07",
+            "05:59"
+          ],
+          "evening": [
+            "18:55",
+            "19:47"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:56",
+            "05:07"
+          ],
+          "evening": [
+            "19:47",
+            "19:57"
+          ]
+        },
+        "daylight_minutes": 846
+      },
+      "changsha": {
+        "sunrise": {
+          "time": "05:35",
+          "azimuth_deg": 63,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:29",
+          "azimuth_deg": 297,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:18",
+            "06:09"
+          ],
+          "evening": [
+            "18:55",
+            "19:46"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:08",
+            "05:18"
+          ],
+          "evening": [
+            "19:46",
+            "19:56"
+          ]
+        },
+        "daylight_minutes": 835
+      },
+      "qingdao": {
+        "sunrise": {
+          "time": "04:45",
+          "azimuth_deg": 60.2,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:20",
+          "azimuth_deg": 299.8,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "04:27",
+            "05:23"
+          ],
+          "evening": [
+            "18:42",
+            "19:38"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:15",
+            "04:27"
+          ],
+          "evening": [
+            "19:38",
+            "19:50"
+          ]
+        },
+        "daylight_minutes": 875
+      },
+      "guilin": {
+        "sunrise": {
+          "time": "05:52",
+          "azimuth_deg": 63.8,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:33",
+          "azimuth_deg": 296.2,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:36",
+            "06:25"
+          ],
+          "evening": [
+            "19:00",
+            "19:49"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:26",
+            "05:36"
+          ],
+          "evening": [
+            "19:49",
+            "19:59"
+          ]
+        },
+        "daylight_minutes": 822
+      },
+      "suzhou": {
+        "sunrise": {
+          "time": "04:57",
+          "azimuth_deg": 62,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:06",
+          "azimuth_deg": 298,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "04:40",
+            "05:32"
+          ],
+          "evening": [
+            "18:31",
+            "19:23"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:29",
+            "04:40"
+          ],
+          "evening": [
+            "19:23",
+            "19:34"
+          ]
+        },
+        "daylight_minutes": 850
+      },
+      "dunhuang": {
+        "sunrise": {
+          "time": "06:15",
+          "azimuth_deg": 58.2,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "21:15",
+          "azimuth_deg": 301.8,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:55",
+            "06:56"
+          ],
+          "evening": [
+            "20:34",
+            "21:35"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:42",
+            "05:55"
+          ],
+          "evening": [
+            "21:35",
+            "21:48"
+          ]
+        },
+        "daylight_minutes": 900
+      }
+    },
+    "2027-08-01": {
+      "beijing": {
+        "sunrise": {
+          "time": "05:12",
+          "azimuth_deg": 65.1,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:29",
+          "azimuth_deg": 294.7,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "04:54",
+            "05:51"
+          ],
+          "evening": [
+            "18:51",
+            "19:48"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:42",
+            "04:54"
+          ],
+          "evening": [
+            "19:48",
+            "20:00"
+          ]
+        },
+        "daylight_minutes": 857
+      },
+      "shanghai": {
+        "sunrise": {
+          "time": "05:10",
+          "azimuth_deg": 67.9,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "18:51",
+          "azimuth_deg": 291.9,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "04:54",
+            "05:44"
+          ],
+          "evening": [
+            "18:17",
+            "19:07"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:44",
+            "04:54"
+          ],
+          "evening": [
+            "19:07",
+            "19:17"
+          ]
+        },
+        "daylight_minutes": 820
+      },
+      "guangzhou": {
+        "sunrise": {
+          "time": "05:57",
+          "azimuth_deg": 69.7,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:10",
+          "azimuth_deg": 290.2,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:43",
+            "06:29"
+          ],
+          "evening": [
+            "18:38",
+            "19:24"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:33",
+            "05:43"
+          ],
+          "evening": [
+            "19:24",
+            "19:34"
+          ]
+        },
+        "daylight_minutes": 792
+      },
+      "shenzhen": {
+        "sunrise": {
+          "time": "05:55",
+          "azimuth_deg": 69.8,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:05",
+          "azimuth_deg": 290.1,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:40",
+            "06:26"
+          ],
+          "evening": [
+            "18:34",
+            "19:20"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:31",
+            "05:40"
+          ],
+          "evening": [
+            "19:20",
+            "19:29"
+          ]
+        },
+        "daylight_minutes": 790
+      },
+      "hangzhou": {
+        "sunrise": {
+          "time": "05:17",
+          "azimuth_deg": 68.2,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "18:54",
+          "azimuth_deg": 291.7,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:01",
+            "05:51"
+          ],
+          "evening": [
+            "18:21",
+            "19:10"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:51",
+            "05:01"
+          ],
+          "evening": [
+            "19:10",
+            "19:20"
+          ]
+        },
+        "daylight_minutes": 817
+      },
+      "xiamen": {
+        "sunrise": {
+          "time": "05:36",
+          "azimuth_deg": 69.4,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "18:53",
+          "azimuth_deg": 290.4,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:21",
+            "06:08"
+          ],
+          "evening": [
+            "18:21",
+            "19:07"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:11",
+            "05:21"
+          ],
+          "evening": [
+            "19:07",
+            "19:17"
+          ]
+        },
+        "daylight_minutes": 797
+      },
+      "chengdu": {
+        "sunrise": {
+          "time": "06:21",
+          "azimuth_deg": 68.1,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:59",
+          "azimuth_deg": 291.7,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:05",
+            "06:55"
+          ],
+          "evening": [
+            "19:26",
+            "20:15"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:55",
+            "06:05"
+          ],
+          "evening": [
+            "20:15",
+            "20:25"
+          ]
+        },
+        "daylight_minutes": 818
+      },
+      "chongqing": {
+        "sunrise": {
+          "time": "06:13",
+          "azimuth_deg": 68.4,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:47",
+          "azimuth_deg": 291.5,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:57",
+            "06:47"
+          ],
+          "evening": [
+            "19:14",
+            "20:03"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:47",
+            "05:57"
+          ],
+          "evening": [
+            "20:03",
+            "20:13"
+          ]
+        },
+        "daylight_minutes": 814
+      },
+      "harbin": {
+        "sunrise": {
+          "time": "04:15",
+          "azimuth_deg": 62.3,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:04",
+          "azimuth_deg": 297.4,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "03:55",
+            "04:58"
+          ],
+          "evening": [
+            "18:21",
+            "19:25"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "03:41",
+            "03:55"
+          ],
+          "evening": [
+            "19:25",
+            "19:38"
+          ]
+        },
+        "daylight_minutes": 889
+      },
+      "kunming": {
+        "sunrise": {
+          "time": "06:36",
+          "azimuth_deg": 69.4,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:55",
+          "azimuth_deg": 290.5,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:21",
+            "07:08"
+          ],
+          "evening": [
+            "19:23",
+            "20:10"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:12",
+            "06:21"
+          ],
+          "evening": [
+            "20:10",
+            "20:19"
+          ]
+        },
+        "daylight_minutes": 798
+      },
+      "dali": {
+        "sunrise": {
+          "time": "06:46",
+          "azimuth_deg": 69.2,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "20:06",
+          "azimuth_deg": 290.6,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:30",
+            "07:18"
+          ],
+          "evening": [
+            "19:34",
+            "20:21"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:21",
+            "06:30"
+          ],
+          "evening": [
+            "20:21",
+            "20:30"
+          ]
+        },
+        "daylight_minutes": 800
+      },
+      "lijiang": {
+        "sunrise": {
+          "time": "06:43",
+          "azimuth_deg": 69,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "20:08",
+          "azimuth_deg": 290.9,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:28",
+            "07:16"
+          ],
+          "evening": [
+            "19:36",
+            "20:23"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:18",
+            "06:28"
+          ],
+          "evening": [
+            "20:23",
+            "20:33"
+          ]
+        },
+        "daylight_minutes": 805
+      },
+      "sanya": {
+        "sunrise": {
+          "time": "06:20",
+          "azimuth_deg": 70.4,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:17",
+          "azimuth_deg": 289.4,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:06",
+            "06:50"
+          ],
+          "evening": [
+            "18:47",
+            "19:31"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:57",
+            "06:06"
+          ],
+          "evening": [
+            "19:31",
+            "19:40"
+          ]
+        },
+        "daylight_minutes": 777
+      },
+      "lhasa": {
+        "sunrise": {
+          "time": "07:15",
+          "azimuth_deg": 68.4,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "20:49",
+          "azimuth_deg": 291.5,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:59",
+            "07:48"
+          ],
+          "evening": [
+            "20:16",
+            "21:05"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:49",
+            "06:59"
+          ],
+          "evening": [
+            "21:05",
+            "21:15"
+          ]
+        },
+        "daylight_minutes": 814
+      },
+      "urumqi": {
+        "sunrise": {
+          "time": "06:57",
+          "azimuth_deg": 63.4,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "21:34",
+          "azimuth_deg": 296.4,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:37",
+            "07:39"
+          ],
+          "evening": [
+            "20:53",
+            "21:54"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:24",
+            "06:37"
+          ],
+          "evening": [
+            "21:54",
+            "22:07"
+          ]
+        },
+        "daylight_minutes": 877
+      },
+      "xian": {
+        "sunrise": {
+          "time": "05:55",
+          "azimuth_deg": 67.1,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:47",
+          "azimuth_deg": 292.7,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:38",
+            "06:30"
+          ],
+          "evening": [
+            "19:12",
+            "20:04"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:27",
+            "05:38"
+          ],
+          "evening": [
+            "20:04",
+            "20:14"
+          ]
+        },
+        "daylight_minutes": 832
+      },
+      "nanjing": {
+        "sunrise": {
+          "time": "05:20",
+          "azimuth_deg": 67.7,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:03",
+          "azimuth_deg": 292.1,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:03",
+            "05:54"
+          ],
+          "evening": [
+            "18:29",
+            "19:19"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:53",
+            "05:03"
+          ],
+          "evening": [
+            "19:19",
+            "19:30"
+          ]
+        },
+        "daylight_minutes": 824
+      },
+      "wuhan": {
+        "sunrise": {
+          "time": "05:40",
+          "azimuth_deg": 68.1,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:18",
+          "azimuth_deg": 291.7,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:24",
+            "06:14"
+          ],
+          "evening": [
+            "18:45",
+            "19:34"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:14",
+            "05:24"
+          ],
+          "evening": [
+            "19:34",
+            "19:45"
+          ]
+        },
+        "daylight_minutes": 818
+      },
+      "changsha": {
+        "sunrise": {
+          "time": "05:50",
+          "azimuth_deg": 68.7,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:19",
+          "azimuth_deg": 291.2,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:34",
+            "06:23"
+          ],
+          "evening": [
+            "18:46",
+            "19:35"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:24",
+            "05:34"
+          ],
+          "evening": [
+            "19:35",
+            "19:45"
+          ]
+        },
+        "daylight_minutes": 809
+      },
+      "qingdao": {
+        "sunrise": {
+          "time": "05:05",
+          "azimuth_deg": 66.5,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:05",
+          "azimuth_deg": 293.3,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "04:48",
+            "05:41"
+          ],
+          "evening": [
+            "18:29",
+            "19:22"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:37",
+            "04:48"
+          ],
+          "evening": [
+            "19:22",
+            "19:33"
+          ]
+        },
+        "daylight_minutes": 840
+      },
+      "guilin": {
+        "sunrise": {
+          "time": "06:06",
+          "azimuth_deg": 69.3,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "19:25",
+          "azimuth_deg": 290.5,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:51",
+            "06:38"
+          ],
+          "evening": [
+            "18:53",
+            "19:40"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:41",
+            "05:51"
+          ],
+          "evening": [
+            "19:40",
+            "19:50"
+          ]
+        },
+        "daylight_minutes": 799
+      },
+      "suzhou": {
+        "sunrise": {
+          "time": "05:14",
+          "azimuth_deg": 67.9,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "18:54",
+          "azimuth_deg": 291.9,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "04:58",
+            "05:48"
+          ],
+          "evening": [
+            "18:20",
+            "19:10"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:47",
+            "04:58"
+          ],
+          "evening": [
+            "19:10",
+            "19:21"
+          ]
+        },
+        "daylight_minutes": 821
+      },
+      "dunhuang": {
+        "sunrise": {
+          "time": "06:38",
+          "azimuth_deg": 65,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "20:57",
+          "azimuth_deg": 294.8,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:20",
+            "07:17"
+          ],
+          "evening": [
+            "20:18",
+            "21:15"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:08",
+            "06:20"
+          ],
+          "evening": [
+            "21:15",
+            "21:27"
+          ]
+        },
+        "daylight_minutes": 858
+      }
+    },
+    "2027-09-01": {
+      "beijing": {
+        "sunrise": {
+          "time": "05:41",
+          "azimuth_deg": 78,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "18:48",
+          "azimuth_deg": 281.8,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "05:24",
+            "06:18"
+          ],
+          "evening": [
+            "18:12",
+            "19:05"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:14",
+            "05:24"
+          ],
+          "evening": [
+            "19:05",
+            "19:16"
+          ]
+        },
+        "daylight_minutes": 786
+      },
+      "shanghai": {
+        "sunrise": {
+          "time": "05:30",
+          "azimuth_deg": 79.4,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:19",
+          "azimuth_deg": 280.4,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:15",
+            "06:02"
+          ],
+          "evening": [
+            "17:47",
+            "18:34"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:05",
+            "05:15"
+          ],
+          "evening": [
+            "18:34",
+            "18:44"
+          ]
+        },
+        "daylight_minutes": 770
+      },
+      "guangzhou": {
+        "sunrise": {
+          "time": "06:09",
+          "azimuth_deg": 80.2,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:46",
+          "azimuth_deg": 279.6,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:55",
+            "06:39"
+          ],
+          "evening": [
+            "18:16",
+            "19:00"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:46",
+            "05:55"
+          ],
+          "evening": [
+            "19:00",
+            "19:09"
+          ]
+        },
+        "daylight_minutes": 757
+      },
+      "shenzhen": {
+        "sunrise": {
+          "time": "06:06",
+          "azimuth_deg": 80.3,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:42",
+          "azimuth_deg": 279.5,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:52",
+            "06:36"
+          ],
+          "evening": [
+            "18:12",
+            "18:56"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:43",
+            "05:52"
+          ],
+          "evening": [
+            "18:56",
+            "19:05"
+          ]
+        },
+        "daylight_minutes": 756
+      },
+      "hangzhou": {
+        "sunrise": {
+          "time": "05:36",
+          "azimuth_deg": 79.5,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:24",
+          "azimuth_deg": 280.3,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:21",
+            "06:08"
+          ],
+          "evening": [
+            "17:52",
+            "18:39"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:11",
+            "05:21"
+          ],
+          "evening": [
+            "18:39",
+            "18:48"
+          ]
+        },
+        "daylight_minutes": 768
+      },
+      "xiamen": {
+        "sunrise": {
+          "time": "05:49",
+          "azimuth_deg": 80.1,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:27",
+          "azimuth_deg": 279.7,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:35",
+            "06:19"
+          ],
+          "evening": [
+            "17:57",
+            "18:42"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:26",
+            "05:35"
+          ],
+          "evening": [
+            "18:42",
+            "18:51"
+          ]
+        },
+        "daylight_minutes": 759
+      },
+      "chengdu": {
+        "sunrise": {
+          "time": "06:40",
+          "azimuth_deg": 79.4,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "19:28",
+          "azimuth_deg": 280.3,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:25",
+            "07:12"
+          ],
+          "evening": [
+            "18:56",
+            "19:43"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:15",
+            "06:25"
+          ],
+          "evening": [
+            "19:43",
+            "19:53"
+          ]
+        },
+        "daylight_minutes": 769
+      },
+      "chongqing": {
+        "sunrise": {
+          "time": "06:31",
+          "azimuth_deg": 79.6,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "19:17",
+          "azimuth_deg": 280.2,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:16",
+            "07:03"
+          ],
+          "evening": [
+            "18:46",
+            "19:32"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:06",
+            "06:16"
+          ],
+          "evening": [
+            "19:32",
+            "19:42"
+          ]
+        },
+        "daylight_minutes": 767
+      },
+      "harbin": {
+        "sunrise": {
+          "time": "04:53",
+          "azimuth_deg": 76.7,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "18:14",
+          "azimuth_deg": 283,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "04:34",
+            "05:33"
+          ],
+          "evening": [
+            "17:34",
+            "18:33"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "04:22",
+            "04:34"
+          ],
+          "evening": [
+            "18:33",
+            "18:45"
+          ]
+        },
+        "daylight_minutes": 801
+      },
+      "kunming": {
+        "sunrise": {
+          "time": "06:50",
+          "azimuth_deg": 80.1,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "19:29",
+          "azimuth_deg": 279.7,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:36",
+            "07:20"
+          ],
+          "evening": [
+            "18:59",
+            "19:43"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:27",
+            "06:36"
+          ],
+          "evening": [
+            "19:43",
+            "19:52"
+          ]
+        },
+        "daylight_minutes": 759
+      },
+      "dali": {
+        "sunrise": {
+          "time": "06:59",
+          "azimuth_deg": 80,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "19:40",
+          "azimuth_deg": 279.8,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:45",
+            "07:30"
+          ],
+          "evening": [
+            "19:09",
+            "19:54"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:36",
+            "06:45"
+          ],
+          "evening": [
+            "19:54",
+            "20:03"
+          ]
+        },
+        "daylight_minutes": 760
+      },
+      "lijiang": {
+        "sunrise": {
+          "time": "06:58",
+          "azimuth_deg": 79.9,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "19:41",
+          "azimuth_deg": 279.9,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:44",
+            "07:29"
+          ],
+          "evening": [
+            "19:10",
+            "19:55"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:35",
+            "06:44"
+          ],
+          "evening": [
+            "19:55",
+            "20:04"
+          ]
+        },
+        "daylight_minutes": 762
+      },
+      "sanya": {
+        "sunrise": {
+          "time": "06:28",
+          "azimuth_deg": 80.6,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:57",
+          "azimuth_deg": 279.2,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:14",
+            "06:57"
+          ],
+          "evening": [
+            "18:28",
+            "19:11"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:05",
+            "06:14"
+          ],
+          "evening": [
+            "19:11",
+            "19:19"
+          ]
+        },
+        "daylight_minutes": 750
+      },
+      "lhasa": {
+        "sunrise": {
+          "time": "07:33",
+          "azimuth_deg": 79.6,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "20:19",
+          "azimuth_deg": 280.2,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "07:18",
+            "08:04"
+          ],
+          "evening": [
+            "19:48",
+            "20:34"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:08",
+            "07:18"
+          ],
+          "evening": [
+            "20:34",
+            "20:44"
+          ]
+        },
+        "daylight_minutes": 767
+      },
+      "urumqi": {
+        "sunrise": {
+          "time": "07:32",
+          "azimuth_deg": 77.2,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "20:47",
+          "azimuth_deg": 282.5,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "07:14",
+            "08:11"
+          ],
+          "evening": [
+            "20:09",
+            "21:06"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:02",
+            "07:14"
+          ],
+          "evening": [
+            "21:06",
+            "21:17"
+          ]
+        },
+        "daylight_minutes": 795
+      },
+      "xian": {
+        "sunrise": {
+          "time": "06:17",
+          "azimuth_deg": 79,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "19:12",
+          "azimuth_deg": 280.8,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:01",
+            "06:51"
+          ],
+          "evening": [
+            "18:39",
+            "19:28"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:51",
+            "06:01"
+          ],
+          "evening": [
+            "19:28",
+            "19:38"
+          ]
+        },
+        "daylight_minutes": 775
+      },
+      "nanjing": {
+        "sunrise": {
+          "time": "05:40",
+          "azimuth_deg": 79.2,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:31",
+          "azimuth_deg": 280.5,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:24",
+            "06:12"
+          ],
+          "evening": [
+            "17:58",
+            "18:46"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:15",
+            "05:24"
+          ],
+          "evening": [
+            "18:46",
+            "18:56"
+          ]
+        },
+        "daylight_minutes": 771
+      },
+      "wuhan": {
+        "sunrise": {
+          "time": "05:59",
+          "azimuth_deg": 79.4,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:48",
+          "azimuth_deg": 280.3,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:44",
+            "06:31"
+          ],
+          "evening": [
+            "18:15",
+            "19:03"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:34",
+            "05:44"
+          ],
+          "evening": [
+            "19:03",
+            "19:12"
+          ]
+        },
+        "daylight_minutes": 768
+      },
+      "changsha": {
+        "sunrise": {
+          "time": "06:06",
+          "azimuth_deg": 79.7,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:51",
+          "azimuth_deg": 280.1,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:52",
+            "06:38"
+          ],
+          "evening": [
+            "18:19",
+            "19:05"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:42",
+            "05:52"
+          ],
+          "evening": [
+            "19:05",
+            "19:15"
+          ]
+        },
+        "daylight_minutes": 764
+      },
+      "qingdao": {
+        "sunrise": {
+          "time": "05:30",
+          "azimuth_deg": 78.7,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "18:28",
+          "azimuth_deg": 281.1,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:13",
+            "06:04"
+          ],
+          "evening": [
+            "17:54",
+            "18:44"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:03",
+            "05:13"
+          ],
+          "evening": [
+            "18:44",
+            "18:54"
+          ]
+        },
+        "daylight_minutes": 779
+      },
+      "guilin": {
+        "sunrise": {
+          "time": "06:19",
+          "azimuth_deg": 80,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:59",
+          "azimuth_deg": 279.7,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:05",
+            "06:50"
+          ],
+          "evening": [
+            "18:29",
+            "19:13"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:56",
+            "06:05"
+          ],
+          "evening": [
+            "19:13",
+            "19:22"
+          ]
+        },
+        "daylight_minutes": 760
+      },
+      "suzhou": {
+        "sunrise": {
+          "time": "05:33",
+          "azimuth_deg": 79.3,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:23",
+          "azimuth_deg": 280.4,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:18",
+            "06:05"
+          ],
+          "evening": [
+            "17:51",
+            "18:38"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:08",
+            "05:18"
+          ],
+          "evening": [
+            "18:38",
+            "18:48"
+          ]
+        },
+        "daylight_minutes": 770
+      },
+      "dunhuang": {
+        "sunrise": {
+          "time": "07:08",
+          "azimuth_deg": 78,
+          "compass": "ENE"
+        },
+        "sunset": {
+          "time": "20:15",
+          "azimuth_deg": 281.8,
+          "compass": "WNW"
+        },
+        "golden": {
+          "morning": [
+            "06:51",
+            "07:44"
+          ],
+          "evening": [
+            "19:39",
+            "20:32"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:40",
+            "06:51"
+          ],
+          "evening": [
+            "20:32",
+            "20:43"
+          ]
+        },
+        "daylight_minutes": 787
+      }
+    },
+    "2027-10-01": {
+      "beijing": {
+        "sunrise": {
+          "time": "06:10",
+          "azimuth_deg": 93,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "17:59",
+          "azimuth_deg": 266.8,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:53",
+            "06:46"
+          ],
+          "evening": [
+            "17:23",
+            "18:15"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:43",
+            "05:53"
+          ],
+          "evening": [
+            "18:15",
+            "18:26"
+          ]
+        },
+        "daylight_minutes": 709
+      },
+      "shanghai": {
+        "sunrise": {
+          "time": "05:47",
+          "azimuth_deg": 92.8,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "17:41",
+          "azimuth_deg": 267,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:33",
+            "06:19"
+          ],
+          "evening": [
+            "17:09",
+            "17:56"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:23",
+            "05:33"
+          ],
+          "evening": [
+            "17:56",
+            "18:05"
+          ]
+        },
+        "daylight_minutes": 714
+      },
+      "guangzhou": {
+        "sunrise": {
+          "time": "06:19",
+          "azimuth_deg": 92.7,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:16",
+          "azimuth_deg": 267.1,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:05",
+            "06:48"
+          ],
+          "evening": [
+            "17:46",
+            "18:29"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:56",
+            "06:05"
+          ],
+          "evening": [
+            "18:29",
+            "18:38"
+          ]
+        },
+        "daylight_minutes": 717
+      },
+      "shenzhen": {
+        "sunrise": {
+          "time": "06:15",
+          "azimuth_deg": 92.7,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:13",
+          "azimuth_deg": 267.1,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:01",
+            "06:45"
+          ],
+          "evening": [
+            "17:43",
+            "18:26"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:53",
+            "06:01"
+          ],
+          "evening": [
+            "18:26",
+            "18:35"
+          ]
+        },
+        "daylight_minutes": 717
+      },
+      "hangzhou": {
+        "sunrise": {
+          "time": "05:52",
+          "azimuth_deg": 92.7,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "17:46",
+          "azimuth_deg": 267,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:38",
+            "06:24"
+          ],
+          "evening": [
+            "17:15",
+            "18:01"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:28",
+            "05:38"
+          ],
+          "evening": [
+            "18:01",
+            "18:10"
+          ]
+        },
+        "daylight_minutes": 714
+      },
+      "xiamen": {
+        "sunrise": {
+          "time": "05:59",
+          "azimuth_deg": 92.7,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "17:56",
+          "azimuth_deg": 267.1,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:46",
+            "06:30"
+          ],
+          "evening": [
+            "17:26",
+            "18:10"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:37",
+            "05:46"
+          ],
+          "evening": [
+            "18:10",
+            "18:19"
+          ]
+        },
+        "daylight_minutes": 717
+      },
+      "chengdu": {
+        "sunrise": {
+          "time": "06:57",
+          "azimuth_deg": 92.8,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:51",
+          "azimuth_deg": 267,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:42",
+            "07:29"
+          ],
+          "evening": [
+            "18:19",
+            "19:05"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:33",
+            "06:42"
+          ],
+          "evening": [
+            "19:05",
+            "19:15"
+          ]
+        },
+        "daylight_minutes": 714
+      },
+      "chongqing": {
+        "sunrise": {
+          "time": "06:47",
+          "azimuth_deg": 92.8,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:41",
+          "azimuth_deg": 267,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:32",
+            "07:18"
+          ],
+          "evening": [
+            "18:09",
+            "18:56"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:23",
+            "06:32"
+          ],
+          "evening": [
+            "18:56",
+            "19:05"
+          ]
+        },
+        "daylight_minutes": 714
+      },
+      "harbin": {
+        "sunrise": {
+          "time": "05:30",
+          "azimuth_deg": 93.1,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "17:16",
+          "azimuth_deg": 266.6,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:12",
+            "06:10"
+          ],
+          "evening": [
+            "16:37",
+            "17:34"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:01",
+            "05:12"
+          ],
+          "evening": [
+            "17:34",
+            "17:46"
+          ]
+        },
+        "daylight_minutes": 706
+      },
+      "kunming": {
+        "sunrise": {
+          "time": "07:01",
+          "azimuth_deg": 92.7,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:57",
+          "azimuth_deg": 267.1,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:47",
+            "07:31"
+          ],
+          "evening": [
+            "18:27",
+            "19:11"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:38",
+            "06:47"
+          ],
+          "evening": [
+            "19:11",
+            "19:20"
+          ]
+        },
+        "daylight_minutes": 716
+      },
+      "dali": {
+        "sunrise": {
+          "time": "07:11",
+          "azimuth_deg": 92.7,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "19:07",
+          "azimuth_deg": 267.1,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:57",
+            "07:42"
+          ],
+          "evening": [
+            "18:37",
+            "19:21"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:48",
+            "06:57"
+          ],
+          "evening": [
+            "19:21",
+            "19:30"
+          ]
+        },
+        "daylight_minutes": 716
+      },
+      "lijiang": {
+        "sunrise": {
+          "time": "07:11",
+          "azimuth_deg": 92.7,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "19:07",
+          "azimuth_deg": 267.1,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:57",
+            "07:42"
+          ],
+          "evening": [
+            "18:36",
+            "19:21"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:48",
+            "06:57"
+          ],
+          "evening": [
+            "19:21",
+            "19:30"
+          ]
+        },
+        "daylight_minutes": 716
+      },
+      "sanya": {
+        "sunrise": {
+          "time": "06:32",
+          "azimuth_deg": 92.7,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:32",
+          "azimuth_deg": 267.1,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:19",
+            "07:01"
+          ],
+          "evening": [
+            "18:03",
+            "18:45"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:11",
+            "06:19"
+          ],
+          "evening": [
+            "18:45",
+            "18:53"
+          ]
+        },
+        "daylight_minutes": 719
+      },
+      "lhasa": {
+        "sunrise": {
+          "time": "07:49",
+          "azimuth_deg": 92.8,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "19:43",
+          "azimuth_deg": 267,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "07:34",
+            "08:20"
+          ],
+          "evening": [
+            "19:11",
+            "19:57"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:25",
+            "07:34"
+          ],
+          "evening": [
+            "19:57",
+            "20:07"
+          ]
+        },
+        "daylight_minutes": 714
+      },
+      "urumqi": {
+        "sunrise": {
+          "time": "08:06",
+          "azimuth_deg": 93.1,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "19:53",
+          "azimuth_deg": 266.6,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "07:49",
+            "08:44"
+          ],
+          "evening": [
+            "19:15",
+            "20:10"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:37",
+            "07:49"
+          ],
+          "evening": [
+            "20:10",
+            "20:21"
+          ]
+        },
+        "daylight_minutes": 707
+      },
+      "xian": {
+        "sunrise": {
+          "time": "06:38",
+          "azimuth_deg": 92.8,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:30",
+          "azimuth_deg": 266.9,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:23",
+            "07:11"
+          ],
+          "evening": [
+            "17:57",
+            "18:46"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:13",
+            "06:23"
+          ],
+          "evening": [
+            "18:46",
+            "18:55"
+          ]
+        },
+        "daylight_minutes": 712
+      },
+      "nanjing": {
+        "sunrise": {
+          "time": "05:58",
+          "azimuth_deg": 92.8,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "17:52",
+          "azimuth_deg": 267,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:43",
+            "06:31"
+          ],
+          "evening": [
+            "17:19",
+            "18:06"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:34",
+            "05:43"
+          ],
+          "evening": [
+            "18:06",
+            "18:16"
+          ]
+        },
+        "daylight_minutes": 713
+      },
+      "wuhan": {
+        "sunrise": {
+          "time": "06:16",
+          "azimuth_deg": 92.8,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:10",
+          "azimuth_deg": 267,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:01",
+            "06:48"
+          ],
+          "evening": [
+            "17:38",
+            "18:25"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:52",
+            "06:01"
+          ],
+          "evening": [
+            "18:25",
+            "18:34"
+          ]
+        },
+        "daylight_minutes": 714
+      },
+      "changsha": {
+        "sunrise": {
+          "time": "06:21",
+          "azimuth_deg": 92.7,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:16",
+          "azimuth_deg": 267,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:06",
+            "06:52"
+          ],
+          "evening": [
+            "17:45",
+            "18:30"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:57",
+            "06:06"
+          ],
+          "evening": [
+            "18:30",
+            "18:39"
+          ]
+        },
+        "daylight_minutes": 715
+      },
+      "qingdao": {
+        "sunrise": {
+          "time": "05:53",
+          "azimuth_deg": 92.8,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "17:44",
+          "azimuth_deg": 266.9,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:37",
+            "06:27"
+          ],
+          "evening": [
+            "17:10",
+            "18:00"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:27",
+            "05:37"
+          ],
+          "evening": [
+            "18:00",
+            "18:10"
+          ]
+        },
+        "daylight_minutes": 711
+      },
+      "guilin": {
+        "sunrise": {
+          "time": "06:31",
+          "azimuth_deg": 92.7,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "18:27",
+          "azimuth_deg": 267.1,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "06:17",
+            "07:01"
+          ],
+          "evening": [
+            "17:57",
+            "18:41"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "06:08",
+            "06:17"
+          ],
+          "evening": [
+            "18:41",
+            "18:50"
+          ]
+        },
+        "daylight_minutes": 716
+      },
+      "suzhou": {
+        "sunrise": {
+          "time": "05:51",
+          "azimuth_deg": 92.8,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "17:44",
+          "azimuth_deg": 267,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "05:36",
+            "06:23"
+          ],
+          "evening": [
+            "17:12",
+            "17:59"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "05:27",
+            "05:36"
+          ],
+          "evening": [
+            "17:59",
+            "18:09"
+          ]
+        },
+        "daylight_minutes": 714
+      },
+      "dunhuang": {
+        "sunrise": {
+          "time": "07:37",
+          "azimuth_deg": 93,
+          "compass": "E"
+        },
+        "sunset": {
+          "time": "19:26",
+          "azimuth_deg": 266.8,
+          "compass": "W"
+        },
+        "golden": {
+          "morning": [
+            "07:20",
+            "08:13"
+          ],
+          "evening": [
+            "18:50",
+            "19:42"
+          ]
+        },
+        "blue": {
+          "morning": [
+            "07:10",
+            "07:20"
+          ],
+          "evening": [
+            "19:42",
+            "19:53"
+          ]
+        },
+        "daylight_minutes": 709
+      }
+    }
+  }
+}

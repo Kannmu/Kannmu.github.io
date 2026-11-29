@@ -1,0 +1,288 @@
+{
+  "schema_version": 1,
+  "tool_id": "benchmark-data-audit",
+  "updated_at": "2026-11-29T15:00:05.694Z",
+  "sources": [
+    {
+      "name": "AI2 ARC - Hub metadata",
+      "url": "https://huggingface.co/api/datasets/allenai/ai2_arc"
+    },
+    {
+      "name": "AI2 ARC - Dataset Viewer size",
+      "url": "https://datasets-server.huggingface.co/size?dataset=allenai%2Fai2_arc"
+    },
+    {
+      "name": "HellaSwag - Hub metadata",
+      "url": "https://huggingface.co/api/datasets/allenai/hellaswag"
+    },
+    {
+      "name": "HellaSwag - Dataset Viewer size",
+      "url": "https://datasets-server.huggingface.co/size?dataset=allenai%2Fhellaswag"
+    },
+    {
+      "name": "FLORES - Hub metadata",
+      "url": "https://huggingface.co/api/datasets/facebook/flores"
+    },
+    {
+      "name": "AG News - Hub metadata",
+      "url": "https://huggingface.co/api/datasets/fancyzhx/ag_news"
+    },
+    {
+      "name": "AG News - Dataset Viewer size",
+      "url": "https://datasets-server.huggingface.co/size?dataset=fancyzhx%2Fag_news"
+    },
+    {
+      "name": "BoolQ - Hub metadata",
+      "url": "https://huggingface.co/api/datasets/google/boolq"
+    },
+    {
+      "name": "BoolQ - Dataset Viewer size",
+      "url": "https://datasets-server.huggingface.co/size?dataset=google%2Fboolq"
+    },
+    {
+      "name": "ChartQA - Hub metadata",
+      "url": "https://huggingface.co/api/datasets/HuggingFaceM4/ChartQA"
+    },
+    {
+      "name": "ChartQA - Dataset Viewer size",
+      "url": "https://datasets-server.huggingface.co/size?dataset=HuggingFaceM4%2FChartQA"
+    },
+    {
+      "name": "GPQA - Hub metadata",
+      "url": "https://huggingface.co/api/datasets/Idavidrein/gpqa"
+    },
+    {
+      "name": "GSM8K - Hub metadata",
+      "url": "https://huggingface.co/api/datasets/openai/gsm8k"
+    },
+    {
+      "name": "GSM8K - Dataset Viewer size",
+      "url": "https://datasets-server.huggingface.co/size?dataset=openai%2Fgsm8k"
+    },
+    {
+      "name": "HumanEval - Hub metadata",
+      "url": "https://huggingface.co/api/datasets/openai/openai_humaneval"
+    },
+    {
+      "name": "HumanEval - Dataset Viewer size",
+      "url": "https://datasets-server.huggingface.co/size?dataset=openai%2Fopenai_humaneval"
+    },
+    {
+      "name": "SQuAD - Hub metadata",
+      "url": "https://huggingface.co/api/datasets/rajpurkar/squad"
+    },
+    {
+      "name": "SQuAD - Dataset Viewer size",
+      "url": "https://datasets-server.huggingface.co/size?dataset=rajpurkar%2Fsquad"
+    },
+    {
+      "name": "MMLU-Pro - Hub metadata",
+      "url": "https://huggingface.co/api/datasets/TIGER-Lab/MMLU-Pro"
+    },
+    {
+      "name": "MMLU-Pro - Dataset Viewer size",
+      "url": "https://datasets-server.huggingface.co/size?dataset=TIGER-Lab%2FMMLU-Pro"
+    }
+  ],
+  "metrics": [
+    {
+      "key": "datasets",
+      "value": 11
+    },
+    {
+      "key": "gated_datasets",
+      "value": 2
+    },
+    {
+      "key": "viewer_datasets",
+      "value": 9
+    },
+    {
+      "key": "viewer_splits",
+      "value": 25
+    }
+  ],
+  "chart": [
+    {
+      "label": "AG News",
+      "value": 127600
+    },
+    {
+      "label": "SQuAD",
+      "value": 98169
+    },
+    {
+      "label": "HellaSwag",
+      "value": 59950
+    },
+    {
+      "label": "ChartQA",
+      "value": 32719
+    },
+    {
+      "label": "GSM8K",
+      "value": 17584
+    },
+    {
+      "label": "BoolQ",
+      "value": 12697
+    },
+    {
+      "label": "MMLU-Pro",
+      "value": 12102
+    },
+    {
+      "label": "AI2 ARC",
+      "value": 7787
+    },
+    {
+      "label": "HumanEval",
+      "value": 164
+    }
+  ],
+  "rows": [
+    {
+      "id": "allenai/ai2_arc",
+      "url": "https://huggingface.co/datasets/allenai/ai2_arc",
+      "cells": {
+        "benchmark": "AI2 ARC",
+        "license": "cc-by-sa-4.0",
+        "gate": "ungated",
+        "rows": 7787,
+        "configs": 2,
+        "splits": 6,
+        "split_rows": "test: 3,548; train: 3,370; validation: 869"
+      }
+    },
+    {
+      "id": "allenai/hellaswag",
+      "url": "https://huggingface.co/datasets/allenai/hellaswag",
+      "cells": {
+        "benchmark": "HellaSwag",
+        "license": "not-declared",
+        "gate": "ungated",
+        "rows": 59950,
+        "configs": 1,
+        "splits": 3,
+        "split_rows": "test: 10,003; train: 39,905; validation: 10,042"
+      }
+    },
+    {
+      "id": "facebook/flores",
+      "url": "https://huggingface.co/datasets/facebook/flores",
+      "cells": {
+        "benchmark": "FLORES",
+        "license": "cc-by-sa-4.0",
+        "gate": "auto",
+        "rows": null,
+        "configs": null,
+        "splits": null,
+        "split_rows": null
+      }
+    },
+    {
+      "id": "fancyzhx/ag_news",
+      "url": "https://huggingface.co/datasets/fancyzhx/ag_news",
+      "cells": {
+        "benchmark": "AG News",
+        "license": "unknown",
+        "gate": "ungated",
+        "rows": 127600,
+        "configs": 1,
+        "splits": 2,
+        "split_rows": "test: 7,600; train: 120,000"
+      }
+    },
+    {
+      "id": "google/boolq",
+      "url": "https://huggingface.co/datasets/google/boolq",
+      "cells": {
+        "benchmark": "BoolQ",
+        "license": "cc-by-sa-3.0",
+        "gate": "ungated",
+        "rows": 12697,
+        "configs": 1,
+        "splits": 2,
+        "split_rows": "train: 9,427; validation: 3,270"
+      }
+    },
+    {
+      "id": "HuggingFaceM4/ChartQA",
+      "url": "https://huggingface.co/datasets/HuggingFaceM4/ChartQA",
+      "cells": {
+        "benchmark": "ChartQA",
+        "license": "gpl-3.0",
+        "gate": "ungated",
+        "rows": 32719,
+        "configs": 1,
+        "splits": 3,
+        "split_rows": "test: 2,500; train: 28,299; val: 1,920"
+      }
+    },
+    {
+      "id": "Idavidrein/gpqa",
+      "url": "https://huggingface.co/datasets/Idavidrein/gpqa",
+      "cells": {
+        "benchmark": "GPQA",
+        "license": "cc-by-4.0",
+        "gate": "auto",
+        "rows": null,
+        "configs": null,
+        "splits": null,
+        "split_rows": null
+      }
+    },
+    {
+      "id": "openai/gsm8k",
+      "url": "https://huggingface.co/datasets/openai/gsm8k",
+      "cells": {
+        "benchmark": "GSM8K",
+        "license": "mit",
+        "gate": "ungated",
+        "rows": 17584,
+        "configs": 2,
+        "splits": 4,
+        "split_rows": "test: 2,638; train: 14,946"
+      }
+    },
+    {
+      "id": "openai/openai_humaneval",
+      "url": "https://huggingface.co/datasets/openai/openai_humaneval",
+      "cells": {
+        "benchmark": "HumanEval",
+        "license": "mit",
+        "gate": "ungated",
+        "rows": 164,
+        "configs": 1,
+        "splits": 1,
+        "split_rows": "test: 164"
+      }
+    },
+    {
+      "id": "rajpurkar/squad",
+      "url": "https://huggingface.co/datasets/rajpurkar/squad",
+      "cells": {
+        "benchmark": "SQuAD",
+        "license": "cc-by-sa-4.0",
+        "gate": "ungated",
+        "rows": 98169,
+        "configs": 1,
+        "splits": 2,
+        "split_rows": "train: 87,599; validation: 10,570"
+      }
+    },
+    {
+      "id": "TIGER-Lab/MMLU-Pro",
+      "url": "https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro",
+      "cells": {
+        "benchmark": "MMLU-Pro",
+        "license": "mit",
+        "gate": "ungated",
+        "rows": 12102,
+        "configs": 1,
+        "splits": 2,
+        "split_rows": "test: 12,032; validation: 70"
+      }
+    }
+  ]
+}

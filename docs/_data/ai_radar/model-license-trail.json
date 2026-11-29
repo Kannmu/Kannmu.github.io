@@ -1,0 +1,277 @@
+{
+  "schema_version": 1,
+  "tool_id": "model-license-trail",
+  "updated_at": "2026-11-29T14:54:57.005Z",
+  "sources": [
+    {
+      "name": "Hugging Face model card fields",
+      "url": "https://huggingface.co/docs/hub/model-cards"
+    },
+    {
+      "name": "Hugging Face gated access",
+      "url": "https://huggingface.co/docs/hub/models-gated"
+    },
+    {
+      "name": "HuggingFaceH4/zephyr-7b-beta · Hub metadata",
+      "url": "https://huggingface.co/api/models/HuggingFaceH4/zephyr-7b-beta/revision/892b3d7a7b1cf10c7a701c60881cd93df615734c?blobs=true"
+    },
+    {
+      "name": "Qwen/Qwen2.5-0.5B · Hub metadata",
+      "url": "https://huggingface.co/api/models/Qwen/Qwen2.5-0.5B/revision/060db6499f32faf8b98477b0a26969ef7d8b9987?blobs=true"
+    },
+    {
+      "name": "Qwen/Qwen2.5-0.5B-Instruct · Hub metadata",
+      "url": "https://huggingface.co/api/models/Qwen/Qwen2.5-0.5B-Instruct/revision/7ae557604adf67be50417f59c2c2f167def9a775?blobs=true"
+    },
+    {
+      "name": "Qwen/Qwen2.5-0.5B-Instruct-GGUF · Hub metadata",
+      "url": "https://huggingface.co/api/models/Qwen/Qwen2.5-0.5B-Instruct-GGUF/revision/9217f5db79a29953eb74d5343926648285ec7e67?blobs=true"
+    },
+    {
+      "name": "bartowski/Llama-3.2-1B-Instruct-GGUF · Hub metadata",
+      "url": "https://huggingface.co/api/models/bartowski/Llama-3.2-1B-Instruct-GGUF/revision/067b946cf014b7c697f3654f621d577a3e3afd1c?blobs=true"
+    },
+    {
+      "name": "bartowski/Mistral-Large-Instruct-2411-GGUF · Hub metadata",
+      "url": "https://huggingface.co/api/models/bartowski/Mistral-Large-Instruct-2411-GGUF/revision/cc2729f0da879f162f8d2a7e74c7324bab6e51b7?blobs=true"
+    },
+    {
+      "name": "bartowski/gemma-2-2b-it-GGUF · Hub metadata",
+      "url": "https://huggingface.co/api/models/bartowski/gemma-2-2b-it-GGUF/revision/855f67caed130e1befc571b52bd181be2e858883?blobs=true"
+    },
+    {
+      "name": "deepseek-ai/DeepSeek-R1 · Hub metadata",
+      "url": "https://huggingface.co/api/models/deepseek-ai/DeepSeek-R1/revision/56d4cbbb4d29f4355bab4b9a39ccb717a14ad5ad?blobs=true"
+    },
+    {
+      "name": "google/gemma-2-2b · Hub metadata",
+      "url": "https://huggingface.co/api/models/google/gemma-2-2b/revision/c5ebcd40d208330abc697524c919956e692655cf?blobs=true"
+    },
+    {
+      "name": "google/gemma-2-2b-it · Hub metadata",
+      "url": "https://huggingface.co/api/models/google/gemma-2-2b-it/revision/299a8560bedf22ed1c72a8a11e7dce4a7f9f51f8?blobs=true"
+    },
+    {
+      "name": "meta-llama/Llama-3.2-1B-Instruct · Hub metadata",
+      "url": "https://huggingface.co/api/models/meta-llama/Llama-3.2-1B-Instruct/revision/9213176726f574b556790deb65791e0c5aa438b6?blobs=true"
+    },
+    {
+      "name": "mistralai/Mistral-7B-v0.1 · Hub metadata",
+      "url": "https://huggingface.co/api/models/mistralai/Mistral-7B-v0.1/revision/27d67f1b5f57dc0953326b2601d68371d40ea8da?blobs=true"
+    },
+    {
+      "name": "mistralai/Mistral-Large-Instruct-2411 · Hub metadata",
+      "url": "https://huggingface.co/api/models/mistralai/Mistral-Large-Instruct-2411/revision/d1490ce9ce24d80866a4d7269f1b67fc0c07829f?blobs=true"
+    },
+    {
+      "name": "unsloth/DeepSeek-R1-GGUF · Hub metadata",
+      "url": "https://huggingface.co/api/models/unsloth/DeepSeek-R1-GGUF/revision/4dab99fdb3fea560e5a402b49c6ef11e025321a8?blobs=true"
+    },
+    {
+      "name": "Qwen/Qwen2.5-0.5B · LICENSE",
+      "url": "https://huggingface.co/Qwen/Qwen2.5-0.5B/blob/060db6499f32faf8b98477b0a26969ef7d8b9987/LICENSE"
+    },
+    {
+      "name": "Qwen/Qwen2.5-0.5B-Instruct · LICENSE",
+      "url": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/7ae557604adf67be50417f59c2c2f167def9a775/LICENSE"
+    },
+    {
+      "name": "Qwen/Qwen2.5-0.5B-Instruct-GGUF · LICENSE",
+      "url": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/blob/9217f5db79a29953eb74d5343926648285ec7e67/LICENSE"
+    },
+    {
+      "name": "bartowski/Mistral-Large-Instruct-2411-GGUF · Declared license link",
+      "url": "https://mistral.ai/licenses/MRL-0.1.md"
+    },
+    {
+      "name": "deepseek-ai/DeepSeek-R1 · LICENSE",
+      "url": "https://huggingface.co/deepseek-ai/DeepSeek-R1/blob/56d4cbbb4d29f4355bab4b9a39ccb717a14ad5ad/LICENSE"
+    },
+    {
+      "name": "meta-llama/Llama-3.2-1B-Instruct · LICENSE.txt",
+      "url": "https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct/blob/9213176726f574b556790deb65791e0c5aa438b6/LICENSE.txt"
+    }
+  ],
+  "rows": [
+    {
+      "id": "huggingfaceh4-zephyr-7b-beta--mistralai-mistral-7b-v0.1",
+      "url": "https://huggingface.co/HuggingFaceH4/zephyr-7b-beta/blob/892b3d7a7b1cf10c7a701c60881cd93df615734c/README.md",
+      "cells": {
+        "derived_repo": "HuggingFaceH4/zephyr-7b-beta",
+        "base_repo": "mistralai/Mistral-7B-v0.1",
+        "derived_license": "mit",
+        "base_license": "apache-2.0",
+        "derived_license_name": null,
+        "base_license_name": null,
+        "derived_access": "ungated",
+        "base_access": "ungated",
+        "relationship": "finetune",
+        "comparison": "changed-declaration",
+        "license_group": "permissive-declarations",
+        "derived_revision": "892b3d7a7b1cf10c7a701c60881cd93df615734c",
+        "base_revision": "27d67f1b5f57dc0953326b2601d68371d40ea8da"
+      }
+    },
+    {
+      "id": "qwen-qwen2.5-0.5b-instruct--qwen-qwen2.5-0.5b",
+      "url": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/7ae557604adf67be50417f59c2c2f167def9a775/README.md",
+      "cells": {
+        "derived_repo": "Qwen/Qwen2.5-0.5B-Instruct",
+        "base_repo": "Qwen/Qwen2.5-0.5B",
+        "derived_license": "apache-2.0",
+        "base_license": "apache-2.0",
+        "derived_license_name": null,
+        "base_license_name": null,
+        "derived_access": "ungated",
+        "base_access": "ungated",
+        "relationship": "finetune",
+        "comparison": "same-declaration",
+        "license_group": "permissive-declarations",
+        "derived_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+        "base_revision": "060db6499f32faf8b98477b0a26969ef7d8b9987"
+      }
+    },
+    {
+      "id": "qwen-qwen2.5-0.5b-instruct-gguf--qwen-qwen2.5-0.5b-instruct",
+      "url": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/blob/9217f5db79a29953eb74d5343926648285ec7e67/README.md",
+      "cells": {
+        "derived_repo": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+        "base_repo": "Qwen/Qwen2.5-0.5B-Instruct",
+        "derived_license": "apache-2.0",
+        "base_license": "apache-2.0",
+        "derived_license_name": null,
+        "base_license_name": null,
+        "derived_access": "ungated",
+        "base_access": "ungated",
+        "relationship": "quantized",
+        "comparison": "same-declaration",
+        "license_group": "permissive-declarations",
+        "derived_revision": "9217f5db79a29953eb74d5343926648285ec7e67",
+        "base_revision": "7ae557604adf67be50417f59c2c2f167def9a775"
+      }
+    },
+    {
+      "id": "bartowski-llama-3.2-1b-instruct-gguf--meta-llama-llama-3.2-1b-instruct",
+      "url": "https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF/blob/067b946cf014b7c697f3654f621d577a3e3afd1c/README.md",
+      "cells": {
+        "derived_repo": "bartowski/Llama-3.2-1B-Instruct-GGUF",
+        "base_repo": "meta-llama/Llama-3.2-1B-Instruct",
+        "derived_license": "llama3.2",
+        "base_license": "llama3.2",
+        "derived_license_name": null,
+        "base_license_name": null,
+        "derived_access": "ungated",
+        "base_access": "manual",
+        "relationship": "quantized",
+        "comparison": "same-declaration",
+        "license_group": "use-conditions",
+        "derived_revision": "067b946cf014b7c697f3654f621d577a3e3afd1c",
+        "base_revision": "9213176726f574b556790deb65791e0c5aa438b6"
+      }
+    },
+    {
+      "id": "bartowski-mistral-large-instruct-2411-gguf--mistralai-mistral-large-instruct-2411",
+      "url": "https://huggingface.co/bartowski/Mistral-Large-Instruct-2411-GGUF/blob/cc2729f0da879f162f8d2a7e74c7324bab6e51b7/README.md",
+      "cells": {
+        "derived_repo": "bartowski/Mistral-Large-Instruct-2411-GGUF",
+        "base_repo": "mistralai/Mistral-Large-Instruct-2411",
+        "derived_license": "other",
+        "base_license": "other",
+        "derived_license_name": "mrl",
+        "base_license_name": "mrl",
+        "derived_access": "ungated",
+        "base_access": "ungated",
+        "relationship": "quantized",
+        "comparison": "same-declaration",
+        "license_group": "use-conditions",
+        "derived_revision": "cc2729f0da879f162f8d2a7e74c7324bab6e51b7",
+        "base_revision": "d1490ce9ce24d80866a4d7269f1b67fc0c07829f"
+      }
+    },
+    {
+      "id": "bartowski-gemma-2-2b-it-gguf--google-gemma-2-2b-it",
+      "url": "https://huggingface.co/bartowski/gemma-2-2b-it-GGUF/blob/855f67caed130e1befc571b52bd181be2e858883/README.md",
+      "cells": {
+        "derived_repo": "bartowski/gemma-2-2b-it-GGUF",
+        "base_repo": "google/gemma-2-2b-it",
+        "derived_license": "gemma",
+        "base_license": "gemma",
+        "derived_license_name": null,
+        "base_license_name": null,
+        "derived_access": "ungated",
+        "base_access": "manual",
+        "relationship": "quantized",
+        "comparison": "same-declaration",
+        "license_group": "use-conditions",
+        "derived_revision": "855f67caed130e1befc571b52bd181be2e858883",
+        "base_revision": "299a8560bedf22ed1c72a8a11e7dce4a7f9f51f8"
+      }
+    },
+    {
+      "id": "google-gemma-2-2b-it--google-gemma-2-2b",
+      "url": "https://huggingface.co/google/gemma-2-2b-it/blob/299a8560bedf22ed1c72a8a11e7dce4a7f9f51f8/README.md",
+      "cells": {
+        "derived_repo": "google/gemma-2-2b-it",
+        "base_repo": "google/gemma-2-2b",
+        "derived_license": "gemma",
+        "base_license": "gemma",
+        "derived_license_name": null,
+        "base_license_name": null,
+        "derived_access": "manual",
+        "base_access": "manual",
+        "relationship": "finetune",
+        "comparison": "same-declaration",
+        "license_group": "use-conditions",
+        "derived_revision": "299a8560bedf22ed1c72a8a11e7dce4a7f9f51f8",
+        "base_revision": "c5ebcd40d208330abc697524c919956e692655cf"
+      }
+    },
+    {
+      "id": "unsloth-deepseek-r1-gguf--deepseek-ai-deepseek-r1",
+      "url": "https://huggingface.co/unsloth/DeepSeek-R1-GGUF/blob/4dab99fdb3fea560e5a402b49c6ef11e025321a8/README.md",
+      "cells": {
+        "derived_repo": "unsloth/DeepSeek-R1-GGUF",
+        "base_repo": "deepseek-ai/DeepSeek-R1",
+        "derived_license": "mit",
+        "base_license": "mit",
+        "derived_license_name": null,
+        "base_license_name": null,
+        "derived_access": "ungated",
+        "base_access": "ungated",
+        "relationship": "quantized",
+        "comparison": "same-declaration",
+        "license_group": "permissive-declarations",
+        "derived_revision": "4dab99fdb3fea560e5a402b49c6ef11e025321a8",
+        "base_revision": "56d4cbbb4d29f4355bab4b9a39ccb717a14ad5ad"
+      }
+    }
+  ],
+  "metrics": [
+    {
+      "key": "edges",
+      "value": 8
+    },
+    {
+      "key": "changed_declarations",
+      "value": 1
+    },
+    {
+      "key": "gated_base_edges",
+      "value": 3
+    },
+    {
+      "key": "ungated_copies",
+      "value": 2
+    }
+  ],
+  "chart": [
+    {
+      "label": "same-declaration",
+      "value": 7
+    },
+    {
+      "label": "changed-declaration",
+      "value": 1
+    }
+  ]
+}

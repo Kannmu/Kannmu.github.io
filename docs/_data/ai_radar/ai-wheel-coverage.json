@@ -1,0 +1,465 @@
+{
+  "schema_version": 1,
+  "tool_id": "ai-wheel-coverage",
+  "updated_at": "2026-11-29T14:56:28.774Z",
+  "sources": [
+    {
+      "name": "PyPA: Platform compatibility tags",
+      "url": "https://packaging.python.org/en/latest/specifications/platform-compatibility-tags/"
+    },
+    {
+      "name": "PyPI: bitsandbytes",
+      "url": "https://pypi.org/project/bitsandbytes/0.50.2/#files"
+    },
+    {
+      "name": "PyPI: chromadb",
+      "url": "https://pypi.org/project/chromadb/1.5.9/#files"
+    },
+    {
+      "name": "PyPI: ctranslate2",
+      "url": "https://pypi.org/project/ctranslate2/4.9.1/#files"
+    },
+    {
+      "name": "PyPI: faiss-cpu",
+      "url": "https://pypi.org/project/faiss-cpu/1.16.0/#files"
+    },
+    {
+      "name": "PyPI: hnswlib",
+      "url": "https://pypi.org/project/hnswlib/0.8.0/#files"
+    },
+    {
+      "name": "PyPI: lancedb",
+      "url": "https://pypi.org/project/lancedb/0.41.0/#files"
+    },
+    {
+      "name": "PyPI: llama-cpp-python",
+      "url": "https://pypi.org/project/llama-cpp-python/0.3.38/#files"
+    },
+    {
+      "name": "PyPI: mlx",
+      "url": "https://pypi.org/project/mlx/0.32.5/#files"
+    },
+    {
+      "name": "PyPI: onnxruntime",
+      "url": "https://pypi.org/project/onnxruntime/1.32.0/#files"
+    },
+    {
+      "name": "PyPI: onnxruntime-directml",
+      "url": "https://pypi.org/project/onnxruntime-directml/1.24.4/#files"
+    },
+    {
+      "name": "PyPI: onnxruntime-gpu",
+      "url": "https://pypi.org/project/onnxruntime-gpu/1.32.0/#files"
+    },
+    {
+      "name": "PyPI: qdrant-client",
+      "url": "https://pypi.org/project/qdrant-client/1.20.0/#files"
+    },
+    {
+      "name": "PyPI: safetensors",
+      "url": "https://pypi.org/project/safetensors/0.8.0/#files"
+    },
+    {
+      "name": "PyPI: sentencepiece",
+      "url": "https://pypi.org/project/sentencepiece/0.2.3/#files"
+    },
+    {
+      "name": "PyPI: tokenizers",
+      "url": "https://pypi.org/project/tokenizers/0.23.3/#files"
+    },
+    {
+      "name": "PyPI: torch",
+      "url": "https://pypi.org/project/torch/2.15.0/#files"
+    },
+    {
+      "name": "PyPI: vllm",
+      "url": "https://pypi.org/project/vllm/0.34.0/#files"
+    }
+  ],
+  "metrics": [
+    {
+      "key": "packages",
+      "value": 17
+    },
+    {
+      "key": "windows_arm64",
+      "value": 7
+    },
+    {
+      "key": "any_wheels",
+      "value": 1
+    },
+    {
+      "key": "source_only",
+      "value": 2
+    }
+  ],
+  "chart": [
+    {
+      "label": "Linux x86_64",
+      "value": 13
+    },
+    {
+      "label": "Linux ARM64",
+      "value": 13
+    },
+    {
+      "label": "Windows x64",
+      "value": 13
+    },
+    {
+      "label": "Windows ARM64",
+      "value": 7
+    },
+    {
+      "label": "macOS Apple Silicon",
+      "value": 11
+    },
+    {
+      "label": "macOS Intel",
+      "value": 5
+    }
+  ],
+  "rows": [
+    {
+      "id": "bitsandbytes",
+      "url": "https://pypi.org/project/bitsandbytes/0.50.2/#files",
+      "cells": {
+        "package": "bitsandbytes",
+        "category": "Quantization",
+        "version": "0.50.2",
+        "linux_x64": "Platform wheel",
+        "linux_arm64": "Platform wheel",
+        "windows_x64": "Platform wheel",
+        "windows_arm64": "Platform wheel",
+        "mac_arm64": "Platform wheel",
+        "mac_intel": "No wheel",
+        "universal": "None",
+        "linux_tags": "manylinux_2_24_aarch64, manylinux_2_24_x86_64",
+        "python_abi": "py3-none",
+        "requires_python": ">=3.10",
+        "source_dist": "Not listed"
+      }
+    },
+    {
+      "id": "chromadb",
+      "url": "https://pypi.org/project/chromadb/1.5.9/#files",
+      "cells": {
+        "package": "chromadb",
+        "category": "Vector tooling",
+        "version": "1.5.9",
+        "linux_x64": "Platform wheel",
+        "linux_arm64": "Platform wheel",
+        "windows_x64": "Platform wheel",
+        "windows_arm64": "No wheel",
+        "mac_arm64": "Platform wheel",
+        "mac_intel": "Platform wheel",
+        "universal": "None",
+        "linux_tags": "manylinux2014_aarch64, manylinux2014_x86_64, manylinux_2_17_aarch64, manylinux_2_17_x86_64",
+        "python_abi": "cp39-abi3",
+        "requires_python": ">=3.9",
+        "source_dist": "Available"
+      }
+    },
+    {
+      "id": "ctranslate2",
+      "url": "https://pypi.org/project/ctranslate2/4.9.1/#files",
+      "cells": {
+        "package": "ctranslate2",
+        "category": "Inference",
+        "version": "4.9.1",
+        "linux_x64": "Platform wheel",
+        "linux_arm64": "Platform wheel",
+        "windows_x64": "Platform wheel",
+        "windows_arm64": "No wheel",
+        "mac_arm64": "Platform wheel",
+        "mac_intel": "Platform wheel",
+        "universal": "None",
+        "linux_tags": "manylinux_2_27_aarch64, manylinux_2_27_x86_64, manylinux_2_28_aarch64, manylinux_2_28_x86_64",
+        "python_abi": "cp310-cp310, cp311-cp311, cp312-cp312, cp313-cp313, cp314-cp314, cp314-cp314t, cp315-cp315, cp315-cp315t, cp39-cp39",
+        "requires_python": ">=3.9",
+        "source_dist": "Not listed"
+      }
+    },
+    {
+      "id": "faiss-cpu",
+      "url": "https://pypi.org/project/faiss-cpu/1.16.0/#files",
+      "cells": {
+        "package": "faiss-cpu",
+        "category": "Vector tooling",
+        "version": "1.16.0",
+        "linux_x64": "Platform wheel",
+        "linux_arm64": "Platform wheel",
+        "windows_x64": "Platform wheel",
+        "windows_arm64": "Platform wheel",
+        "mac_arm64": "Platform wheel",
+        "mac_intel": "Platform wheel",
+        "universal": "None",
+        "linux_tags": "manylinux_2_27_aarch64, manylinux_2_27_x86_64, manylinux_2_28_aarch64, manylinux_2_28_x86_64, musllinux_1_2_aarch64, musllinux_1_2_x86_64",
+        "python_abi": "cp310-abi3, cp310-cp310, cp311-cp311, cp312-cp312, cp313-cp313, cp314-cp314",
+        "requires_python": ">=3.10",
+        "source_dist": "Not listed"
+      }
+    },
+    {
+      "id": "hnswlib",
+      "url": "https://pypi.org/project/hnswlib/0.8.0/#files",
+      "cells": {
+        "package": "hnswlib",
+        "category": "Vector tooling",
+        "version": "0.8.0",
+        "linux_x64": "No wheel",
+        "linux_arm64": "No wheel",
+        "windows_x64": "No wheel",
+        "windows_arm64": "No wheel",
+        "mac_arm64": "No wheel",
+        "mac_intel": "No wheel",
+        "universal": "None",
+        "linux_tags": null,
+        "python_abi": null,
+        "requires_python": null,
+        "source_dist": "Source only"
+      }
+    },
+    {
+      "id": "lancedb",
+      "url": "https://pypi.org/project/lancedb/0.41.0/#files",
+      "cells": {
+        "package": "lancedb",
+        "category": "Vector tooling",
+        "version": "0.41.0",
+        "linux_x64": "Platform wheel",
+        "linux_arm64": "Platform wheel",
+        "windows_x64": "Platform wheel",
+        "windows_arm64": "No wheel",
+        "mac_arm64": "Platform wheel",
+        "mac_intel": "No wheel",
+        "universal": "None",
+        "linux_tags": "manylinux_2_28_aarch64, manylinux_2_28_x86_64",
+        "python_abi": "cp310-abi3",
+        "requires_python": ">=3.10",
+        "source_dist": "Available"
+      }
+    },
+    {
+      "id": "llama-cpp-python",
+      "url": "https://pypi.org/project/llama-cpp-python/0.3.38/#files",
+      "cells": {
+        "package": "llama-cpp-python",
+        "category": "Inference",
+        "version": "0.3.38",
+        "linux_x64": "No wheel",
+        "linux_arm64": "No wheel",
+        "windows_x64": "No wheel",
+        "windows_arm64": "No wheel",
+        "mac_arm64": "No wheel",
+        "mac_intel": "No wheel",
+        "universal": "None",
+        "linux_tags": null,
+        "python_abi": null,
+        "requires_python": ">=3.8",
+        "source_dist": "Source only"
+      }
+    },
+    {
+      "id": "mlx",
+      "url": "https://pypi.org/project/mlx/0.32.5/#files",
+      "cells": {
+        "package": "mlx",
+        "category": "Inference",
+        "version": "0.32.5",
+        "linux_x64": "Platform wheel",
+        "linux_arm64": "Platform wheel",
+        "windows_x64": "Platform wheel",
+        "windows_arm64": "Platform wheel",
+        "mac_arm64": "Platform wheel",
+        "mac_intel": "No wheel",
+        "universal": "None",
+        "linux_tags": "manylinux_2_35_aarch64, manylinux_2_35_x86_64",
+        "python_abi": "cp310-cp310, cp311-cp311, cp312-cp312, cp313-cp313, cp313-cp313t, cp314-cp314, cp314-cp314t, cp315-cp315, cp315-cp315t",
+        "requires_python": ">=3.10",
+        "source_dist": "Not listed"
+      }
+    },
+    {
+      "id": "onnxruntime",
+      "url": "https://pypi.org/project/onnxruntime/1.32.0/#files",
+      "cells": {
+        "package": "onnxruntime",
+        "category": "Inference",
+        "version": "1.32.0",
+        "linux_x64": "Platform wheel",
+        "linux_arm64": "Platform wheel",
+        "windows_x64": "Platform wheel",
+        "windows_arm64": "Platform wheel",
+        "mac_arm64": "Platform wheel",
+        "mac_intel": "No wheel",
+        "universal": "None",
+        "linux_tags": "manylinux_2_28_aarch64, manylinux_2_28_x86_64",
+        "python_abi": "cp311-cp311, cp312-cp312, cp313-cp313, cp313-cp313t, cp314-cp314, cp314-cp314t",
+        "requires_python": ">=3.11",
+        "source_dist": "Not listed"
+      }
+    },
+    {
+      "id": "onnxruntime-directml",
+      "url": "https://pypi.org/project/onnxruntime-directml/1.24.4/#files",
+      "cells": {
+        "package": "onnxruntime-directml",
+        "category": "Inference",
+        "version": "1.24.4",
+        "linux_x64": "No wheel",
+        "linux_arm64": "No wheel",
+        "windows_x64": "Platform wheel",
+        "windows_arm64": "No wheel",
+        "mac_arm64": "No wheel",
+        "mac_intel": "No wheel",
+        "universal": "None",
+        "linux_tags": null,
+        "python_abi": "cp311-cp311, cp312-cp312, cp313-cp313, cp314-cp314",
+        "requires_python": ">=3.11",
+        "source_dist": "Not listed"
+      }
+    },
+    {
+      "id": "onnxruntime-gpu",
+      "url": "https://pypi.org/project/onnxruntime-gpu/1.32.0/#files",
+      "cells": {
+        "package": "onnxruntime-gpu",
+        "category": "Inference",
+        "version": "1.32.0",
+        "linux_x64": "Platform wheel",
+        "linux_arm64": "Platform wheel",
+        "windows_x64": "Platform wheel",
+        "windows_arm64": "No wheel",
+        "mac_arm64": "No wheel",
+        "mac_intel": "No wheel",
+        "universal": "None",
+        "linux_tags": "manylinux_2_28_x86_64, manylinux_2_34_aarch64",
+        "python_abi": "cp311-cp311, cp312-cp312, cp313-cp313, cp313-cp313t, cp314-cp314, cp314-cp314t",
+        "requires_python": ">=3.11",
+        "source_dist": "Not listed"
+      }
+    },
+    {
+      "id": "qdrant-client",
+      "url": "https://pypi.org/project/qdrant-client/1.20.0/#files",
+      "cells": {
+        "package": "qdrant-client",
+        "category": "Vector tooling",
+        "version": "1.20.0",
+        "linux_x64": "Any-platform wheel only",
+        "linux_arm64": "Any-platform wheel only",
+        "windows_x64": "Any-platform wheel only",
+        "windows_arm64": "Any-platform wheel only",
+        "mac_arm64": "Any-platform wheel only",
+        "mac_intel": "Any-platform wheel only",
+        "universal": "Any platform",
+        "linux_tags": null,
+        "python_abi": "py3-none",
+        "requires_python": ">=3.10",
+        "source_dist": "Available"
+      }
+    },
+    {
+      "id": "safetensors",
+      "url": "https://pypi.org/project/safetensors/0.8.0/#files",
+      "cells": {
+        "package": "safetensors",
+        "category": "Model weights",
+        "version": "0.8.0",
+        "linux_x64": "Platform wheel",
+        "linux_arm64": "Platform wheel",
+        "windows_x64": "Platform wheel",
+        "windows_arm64": "Platform wheel",
+        "mac_arm64": "Platform wheel",
+        "mac_intel": "Platform wheel",
+        "universal": "None",
+        "linux_tags": "manylinux2014_aarch64, manylinux2014_x86_64, manylinux_2_17_aarch64, manylinux_2_17_x86_64, musllinux_1_2_aarch64, musllinux_1_2_x86_64",
+        "python_abi": "cp310-abi3",
+        "requires_python": ">=3.10",
+        "source_dist": "Available"
+      }
+    },
+    {
+      "id": "sentencepiece",
+      "url": "https://pypi.org/project/sentencepiece/0.2.3/#files",
+      "cells": {
+        "package": "sentencepiece",
+        "category": "Tokenization",
+        "version": "0.2.3",
+        "linux_x64": "Platform wheel",
+        "linux_arm64": "Platform wheel",
+        "windows_x64": "Platform wheel",
+        "windows_arm64": "Platform wheel",
+        "mac_arm64": "Platform wheel",
+        "mac_intel": "No wheel",
+        "universal": "None",
+        "linux_tags": "manylinux_2_27_aarch64, manylinux_2_27_x86_64, manylinux_2_28_aarch64, manylinux_2_28_x86_64",
+        "python_abi": "cp310-cp310, cp311-cp311, cp312-cp312, cp313-cp313, cp314-cp314, cp314-cp314t, cp315-cp315, cp315-cp315t",
+        "requires_python": ">=3.10",
+        "source_dist": "Available"
+      }
+    },
+    {
+      "id": "tokenizers",
+      "url": "https://pypi.org/project/tokenizers/0.23.3/#files",
+      "cells": {
+        "package": "tokenizers",
+        "category": "Tokenization",
+        "version": "0.23.3",
+        "linux_x64": "Platform wheel",
+        "linux_arm64": "Platform wheel",
+        "windows_x64": "Platform wheel",
+        "windows_arm64": "Platform wheel",
+        "mac_arm64": "Platform wheel",
+        "mac_intel": "Platform wheel",
+        "universal": "None",
+        "linux_tags": "manylinux2014_aarch64, manylinux2014_x86_64, manylinux_2_17_aarch64, manylinux_2_17_x86_64, musllinux_1_2_aarch64, musllinux_1_2_x86_64",
+        "python_abi": "cp310-abi3, cp314-cp314t",
+        "requires_python": ">=3.10",
+        "source_dist": "Available"
+      }
+    },
+    {
+      "id": "torch",
+      "url": "https://pypi.org/project/torch/2.15.0/#files",
+      "cells": {
+        "package": "torch",
+        "category": "ML framework",
+        "version": "2.15.0",
+        "linux_x64": "Platform wheel",
+        "linux_arm64": "Platform wheel",
+        "windows_x64": "Platform wheel",
+        "windows_arm64": "No wheel",
+        "mac_arm64": "Platform wheel",
+        "mac_intel": "No wheel",
+        "universal": "None",
+        "linux_tags": "manylinux_2_28_aarch64, manylinux_2_28_x86_64",
+        "python_abi": "cp311-cp311, cp312-cp312, cp313-cp313, cp314-cp314, cp314-cp314t, cp315-cp315, cp315-cp315t",
+        "requires_python": ">=3.11",
+        "source_dist": "Not listed"
+      }
+    },
+    {
+      "id": "vllm",
+      "url": "https://pypi.org/project/vllm/0.34.0/#files",
+      "cells": {
+        "package": "vllm",
+        "category": "Inference",
+        "version": "0.34.0",
+        "linux_x64": "Platform wheel",
+        "linux_arm64": "Platform wheel",
+        "windows_x64": "No wheel",
+        "windows_arm64": "No wheel",
+        "mac_arm64": "No wheel",
+        "mac_intel": "No wheel",
+        "universal": "None",
+        "linux_tags": "manylinux_2_28_aarch64, manylinux_2_28_x86_64",
+        "python_abi": "cp38-abi3",
+        "requires_python": "<3.15,>=3.11",
+        "source_dist": "Available"
+      }
+    }
+  ]
+}

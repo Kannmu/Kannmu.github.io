@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildDiff, downloadPublic, extractDocument, isHttpsUrl, sha256, summarizeDiff } from './core.mjs';
+import { buildDiff, downloadPublic, extractDocument, extractFeedDocument, extractPrompt, isHttpsUrl, sha256, summarizeDiff } from './core.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const datasetPath = fileURLToPath(new URL('../../../docs/_data/ai_policy_diff.json', import.meta.url));
@@ -115,9 +115,13 @@ function createEvent(doc, { id, observedAt, kind, sourceUrl, previousSourceUrl =
   };
 }
 
+const proseKey = (value) => value.replace(/\s+/g, ' ').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').trim();
+
 export async function applyObservation(doc, before, after, timestamp, summarize) {
+  if (before === after || (before && doc.category !== 'prompts' && proseKey(before) === proseKey(after))) {
+    return { status: 'unchanged' };
+  }
   const digest = sha256(after);
-  if (before === after) return { status: 'unchanged' };
   if (before && after.length < before.length * 0.3) throw new Error('extracted document lost more than 70% of its previous text');
   const document = { ...doc, snapshotAt: timestamp, sha256: digest };
   if (!before) return { status: 'baseline', document, event: null };
@@ -169,11 +173,37 @@ function createSummarizer({ AI_POLICY_SUMMARY_API_KEY: key, AI_POLICY_SUMMARY_MO
 const getDocument = async (source) => extractDocument(await downloadPublic({ ...source, url: source.fetchUrl ?? source.url }), source);
 
 async function importHistory(archive, inputs, events) {
-  const imported = new Set(events.map((event) => event.id));
+  const imported = new Map(events.map((event) => [event.id, event]));
+  const feedUrl = 'https://platform.claude.com/llms-full.txt';
+  let feed;
+  const promptDoc = new Map();
+  async function version(doc, revision) {
+    if (!revision.heading) return getDocument({ ...doc, fetchUrl: undefined, ...revision });
+    if (!promptDoc.has(doc.id)) {
+      const body = process.env.CLAUDE_DOCS_FEED_PATH
+        ? null : await downloadPublic({ url: doc.fetchUrl, format: 'markdown' }).catch(() => null);
+      if (!body) {
+        feed ??= process.env.CLAUDE_DOCS_FEED_PATH
+          ? readFileSync(process.env.CLAUDE_DOCS_FEED_PATH, 'utf8')
+          : await downloadPublic({ url: feedUrl, format: 'docs-feed' });
+      }
+      promptDoc.set(doc.id, body ?? extractFeedDocument(feed, doc.url));
+    }
+    return extractPrompt(promptDoc.get(doc.id), revision);
+  }
   for (const record of archive) {
-    if (imported.has(record.id)) continue;
+    const existing = imported.get(record.id);
+    if (existing) {
+      if (existing.kind !== 'official-history' || existing.documentId !== record.documentId
+        || existing.observedAt !== record.date || existing.sourceUrl !== record.after.url || existing.previousSourceUrl !== record.before.url) {
+        throw new Error(`archive entry was already published with different versions: ${record.id}`);
+      }
+      existing.summary = record.summary;
+      continue;
+    }
     const doc = inputs.find(({ id }) => id === record.documentId);
-    const [before, after] = await Promise.all([getDocument({ ...doc, ...record.before }), getDocument({ ...doc, ...record.after })]);
+    const before = await version(doc, record.before);
+    const after = await version(doc, record.after);
     const event = createEvent(doc, {
       id: record.id, observedAt: record.date, kind: 'official-history', sourceUrl: record.after.url,
       previousSourceUrl: record.before.url, before, after,
@@ -217,6 +247,18 @@ async function main() {
   const pending = new Map();
   if (args[0] === '--seed-history') {
     await importHistory(archive, config.documents, dataset.events);
+    if (process.env.CLAUDE_DOCS_FEED_PATH) {
+      const feed = readFileSync(process.env.CLAUDE_DOCS_FEED_PATH, 'utf8');
+      for (const [index, source] of config.documents.entries()) {
+        if (snapshots.has(source.id) || source.format !== 'markdown' || new URL(source.url).hostname !== 'platform.claude.com') continue;
+        const text = extractDocument(extractFeedDocument(feed, source.url), source);
+        const { document } = await applyObservation(dataset.documents[index], undefined, text, iso(new Date()));
+        dataset.documents[index] = document;
+        snapshots.set(source.id, text);
+        pending.set(source.id, text);
+        console.log(`${source.id}: baseline from official documentation feed`);
+      }
+    }
   } else {
     const warn = (message) => console.warn(`${process.env.GITHUB_ACTIONS ? '::warning::' : 'Warning: '}${message.replace(/[\r\n]/g, ' ')}`);
     const summarize = createSummarizer(process.env, warn);

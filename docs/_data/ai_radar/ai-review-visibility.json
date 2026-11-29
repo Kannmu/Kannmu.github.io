@@ -1,0 +1,209 @@
+{
+  "schema_version": 1,
+  "tool_id": "ai-review-visibility",
+  "updated_at": "2026-11-29T15:00:05.694Z",
+  "sources": [
+    {
+      "name": "DBLP Search - CVPR 2023",
+      "url": "https://api.dblp.org/search/publ/api?q=venue%3ACVPR%3A+year%3A2023%3A&format=json&h=100&f=0"
+    },
+    {
+      "name": "DBLP Search - CVPR 2024",
+      "url": "https://api.dblp.org/search/publ/api?q=venue%3ACVPR%3A+year%3A2024%3A&format=json&h=100&f=0"
+    },
+    {
+      "name": "DBLP Search - ICLR 2023",
+      "url": "https://api.dblp.org/search/publ/api?q=venue%3AICLR%3A+year%3A2023%3A&format=json&h=100&f=0"
+    },
+    {
+      "name": "DBLP Search - ICLR 2024",
+      "url": "https://api.dblp.org/search/publ/api?q=venue%3AICLR%3A+year%3A2024%3A&format=json&h=100&f=0"
+    },
+    {
+      "name": "DBLP Search - ICML 2023",
+      "url": "https://api.dblp.org/search/publ/api?q=venue%3AICML%3A+year%3A2023%3A&format=json&h=100&f=0"
+    },
+    {
+      "name": "DBLP Search - ICML 2024",
+      "url": "https://api.dblp.org/search/publ/api?q=venue%3AICML%3A+year%3A2024%3A&format=json&h=100&f=0"
+    },
+    {
+      "name": "DBLP Search - IJCAI 2023",
+      "url": "https://api.dblp.org/search/publ/api?q=venue%3AIJCAI%3A+year%3A2023%3A&format=json&h=100&f=0"
+    },
+    {
+      "name": "DBLP Search - IJCAI 2024",
+      "url": "https://api.dblp.org/search/publ/api?q=venue%3AIJCAI%3A+year%3A2024%3A&format=json&h=100&f=0"
+    },
+    {
+      "name": "DBLP Search - NeurIPS 2023",
+      "url": "https://api.dblp.org/search/publ/api?q=venue%3ANeurIPS%3A+year%3A2023%3A&format=json&h=100&f=0"
+    },
+    {
+      "name": "DBLP Search - NeurIPS 2024",
+      "url": "https://api.dblp.org/search/publ/api?q=venue%3ANeurIPS%3A+year%3A2024%3A&format=json&h=100&f=0"
+    }
+  ],
+  "metrics": [
+    {
+      "key": "venues",
+      "value": 5
+    },
+    {
+      "key": "sampled",
+      "value": 1000
+    },
+    {
+      "key": "linked",
+      "value": 1000
+    },
+    {
+      "key": "doi_records",
+      "value": 300
+    }
+  ],
+  "chart": [
+    {
+      "label": "doi.org",
+      "value": 300
+    },
+    {
+      "label": "openreview.net",
+      "value": 200
+    },
+    {
+      "label": "papers.nips.cc",
+      "value": 200
+    },
+    {
+      "label": "proceedings.mlr.press",
+      "value": 200
+    },
+    {
+      "label": "www.ijcai.org",
+      "value": 100
+    }
+  ],
+  "rows": [
+    {
+      "id": "cvpr-2023-doi.org",
+      "url": "https://api.dblp.org/search/publ/api?q=venue%3ACVPR%3A+year%3A2023%3A&format=json&h=100&f=0",
+      "cells": {
+        "venue": "CVPR",
+        "year": 2023,
+        "domain": "doi.org",
+        "papers": 100,
+        "sampled": 100,
+        "doi_records": 100
+      }
+    },
+    {
+      "id": "cvpr-2024-doi.org",
+      "url": "https://api.dblp.org/search/publ/api?q=venue%3ACVPR%3A+year%3A2024%3A&format=json&h=100&f=0",
+      "cells": {
+        "venue": "CVPR",
+        "year": 2024,
+        "domain": "doi.org",
+        "papers": 100,
+        "sampled": 100,
+        "doi_records": 100
+      }
+    },
+    {
+      "id": "iclr-2023-openreview.net",
+      "url": "https://api.dblp.org/search/publ/api?q=venue%3AICLR%3A+year%3A2023%3A&format=json&h=100&f=0",
+      "cells": {
+        "venue": "ICLR",
+        "year": 2023,
+        "domain": "openreview.net",
+        "papers": 100,
+        "sampled": 100,
+        "doi_records": 0
+      }
+    },
+    {
+      "id": "iclr-2024-openreview.net",
+      "url": "https://api.dblp.org/search/publ/api?q=venue%3AICLR%3A+year%3A2024%3A&format=json&h=100&f=0",
+      "cells": {
+        "venue": "ICLR",
+        "year": 2024,
+        "domain": "openreview.net",
+        "papers": 100,
+        "sampled": 100,
+        "doi_records": 0
+      }
+    },
+    {
+      "id": "icml-2023-proceedings.mlr.press",
+      "url": "https://api.dblp.org/search/publ/api?q=venue%3AICML%3A+year%3A2023%3A&format=json&h=100&f=0",
+      "cells": {
+        "venue": "ICML",
+        "year": 2023,
+        "domain": "proceedings.mlr.press",
+        "papers": 100,
+        "sampled": 100,
+        "doi_records": 0
+      }
+    },
+    {
+      "id": "icml-2024-proceedings.mlr.press",
+      "url": "https://api.dblp.org/search/publ/api?q=venue%3AICML%3A+year%3A2024%3A&format=json&h=100&f=0",
+      "cells": {
+        "venue": "ICML",
+        "year": 2024,
+        "domain": "proceedings.mlr.press",
+        "papers": 100,
+        "sampled": 100,
+        "doi_records": 0
+      }
+    },
+    {
+      "id": "ijcai-2023-doi.org",
+      "url": "https://api.dblp.org/search/publ/api?q=venue%3AIJCAI%3A+year%3A2023%3A&format=json&h=100&f=0",
+      "cells": {
+        "venue": "IJCAI",
+        "year": 2023,
+        "domain": "doi.org",
+        "papers": 100,
+        "sampled": 100,
+        "doi_records": 100
+      }
+    },
+    {
+      "id": "ijcai-2024-www.ijcai.org",
+      "url": "https://api.dblp.org/search/publ/api?q=venue%3AIJCAI%3A+year%3A2024%3A&format=json&h=100&f=0",
+      "cells": {
+        "venue": "IJCAI",
+        "year": 2024,
+        "domain": "www.ijcai.org",
+        "papers": 100,
+        "sampled": 100,
+        "doi_records": 0
+      }
+    },
+    {
+      "id": "nips-2023-papers.nips.cc",
+      "url": "https://api.dblp.org/search/publ/api?q=venue%3ANeurIPS%3A+year%3A2023%3A&format=json&h=100&f=0",
+      "cells": {
+        "venue": "NeurIPS",
+        "year": 2023,
+        "domain": "papers.nips.cc",
+        "papers": 100,
+        "sampled": 100,
+        "doi_records": 0
+      }
+    },
+    {
+      "id": "nips-2024-papers.nips.cc",
+      "url": "https://api.dblp.org/search/publ/api?q=venue%3ANeurIPS%3A+year%3A2024%3A&format=json&h=100&f=0",
+      "cells": {
+        "venue": "NeurIPS",
+        "year": 2024,
+        "domain": "papers.nips.cc",
+        "papers": 100,
+        "sampled": 100,
+        "doi_records": 0
+      }
+    }
+  ]
+}

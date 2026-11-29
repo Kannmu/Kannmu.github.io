@@ -96,6 +96,8 @@ jekyll-minifier:
   # Preserve modern Vite scripts and CSS (including safe-area env() values).
   compress_javascript: false
   compress_css: false
+  # Preserve line breaks in downloads and generated plain-text citation guides.
+  exclude: ['*.csv', 'llms.txt', 'tools/*/llms.txt']
 
 sass:
     style: compressed

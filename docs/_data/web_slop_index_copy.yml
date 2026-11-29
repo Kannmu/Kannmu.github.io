@@ -1,7 +1,7 @@
 en:
   kicker: Language monitor
   heading: The Web Slop Index
-  lead: A weekly pulse of AI-associated wording in public English text.
+  lead: Track how often AI-associated English words appear in public writing.
   updated: Updated weekly
   week_of: Week of
   date_format: '%b %-d, %Y'

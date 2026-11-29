@@ -1,0 +1,72 @@
+{
+  "id": "model-license-trail",
+  "accent": "#33775C",
+  "chart_type": "bars",
+  "columns": [
+    {"key": "derived_repo", "type": "text"},
+    {"key": "base_repo", "type": "text"},
+    {"key": "derived_license", "type": "text"},
+    {"key": "derived_license_name", "type": "text"},
+    {"key": "base_license", "type": "text"},
+    {"key": "base_license_name", "type": "text"},
+    {"key": "derived_access", "type": "text"},
+    {"key": "base_access", "type": "text"},
+    {"key": "relationship", "type": "text"},
+    {"key": "comparison", "type": "text"},
+    {"key": "license_group", "type": "text"},
+    {"key": "derived_revision", "type": "text"},
+    {"key": "base_revision", "type": "text"}
+  ],
+  "filters": ["relationship", "comparison", "license_group", "base_access", "derived_access"],
+  "related": ["gguf-size-planner", "browser-onnx-payload", "benchmark-data-audit", "ai-benchmark", "ai-wheel-coverage"],
+  "en": {
+    "title": "Model License Trail",
+    "eyebrow": "Model lineage",
+    "description": "Compare declared licenses and access settings along Hugging Face base-model links.",
+    "table_title": "Base and derived model declarations",
+    "chart_title": "Matching and changed license declarations",
+    "method": "Each row covers one direct base-model link in a selected set of Hugging Face repositories. Hub tags and card metadata identify the base, relationship, license identifier and custom name. The chart compares those identifiers and names. License groups describe the declared entries; Hub gating is a separate access setting observed at refresh. Sources pin model revisions and list available license files or card links.",
+    "columns": {
+      "derived_repo": "Derived repository", "base_repo": "Base repository",
+      "derived_license": "Derived license ID", "derived_license_name": "Derived custom name",
+      "base_license": "Base license ID", "base_license_name": "Base custom name",
+      "derived_access": "Derived access", "base_access": "Base access", "relationship": "Hub relationship",
+      "comparison": "Declaration change", "license_group": "License group", "derived_revision": "Derived commit", "base_revision": "Base commit"
+    },
+    "metrics": {
+      "edges": "Direct links", "changed_declarations": "Changed declarations",
+      "gated_base_edges": "Links to gated bases", "ungated_copies": "Ungated derivatives of gated bases"
+    },
+    "values": {
+      "finetune": "Fine-tune", "quantized": "Quantization", "adapter": "Adapter", "merge": "Merge", "untyped": "Type not declared",
+      "ungated": "Ungated", "auto": "Automatic gate", "manual": "Manual gate",
+      "same-declaration": "Same declaration", "changed-declaration": "Changed declaration",
+      "permissive-declarations": "Permissive declarations", "use-conditions": "Use conditions", "other-declarations": "Other declarations"
+    }
+  },
+  "zh": {
+    "title": "模型许可溯源",
+    "eyebrow": "模型谱系",
+    "description": "沿 Hugging Face 基座关系比较仓库声明的许可与访问条件。",
+    "table_title": "基座与衍生模型声明",
+    "chart_title": "相同与不同的许可声明",
+    "method": "每行是 Hugging Face 精选仓库中的一层直接基座关系。基座、关系类型、许可标识和自定义名称取自模型卡及 Hub 标签。图表对比许可标识和名称；许可分组与刷新时观察到的 Hub 门控是两个独立维度。来源链接固定到提交，并列出可查的许可文件或模型卡链接。",
+    "columns": {
+      "derived_repo": "衍生仓库", "base_repo": "基座仓库",
+      "derived_license": "衍生许可标识", "derived_license_name": "衍生自定义名称",
+      "base_license": "基座许可标识", "base_license_name": "基座自定义名称",
+      "derived_access": "衍生仓访问", "base_access": "基座仓访问", "relationship": "Hub 关系",
+      "comparison": "声明是否变化", "license_group": "许可分组", "derived_revision": "衍生提交", "base_revision": "基座提交"
+    },
+    "metrics": {
+      "edges": "直接关系", "changed_declarations": "声明变化数",
+      "gated_base_edges": "关联门控基座", "ungated_copies": "源自门控基座的免门控衍生仓"
+    },
+    "values": {
+      "finetune": "微调", "quantized": "量化", "adapter": "适配器", "merge": "合并", "untyped": "未声明类型",
+      "ungated": "免门控", "auto": "自动批准门控", "manual": "人工审核门控",
+      "same-declaration": "声明相同", "changed-declaration": "声明不同",
+      "permissive-declarations": "宽松许可声明", "use-conditions": "附使用条件", "other-declarations": "其他声明"
+    }
+  }
+}

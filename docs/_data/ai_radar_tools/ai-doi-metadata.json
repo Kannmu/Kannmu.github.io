@@ -1,0 +1,68 @@
+{
+  "id": "ai-doi-metadata",
+  "accent": "#8B5529",
+  "chart_type": "bars",
+  "columns": [
+    { "key": "journal", "type": "text" },
+    { "key": "issn", "type": "text" },
+    { "key": "dois", "type": "number" },
+    { "key": "orcid_pct", "type": "number" },
+    { "key": "ror_pct", "type": "number" },
+    { "key": "license_pct", "type": "number" },
+    { "key": "references_pct", "type": "number" }
+  ],
+  "filters": [],
+  "related": ["ai-review-visibility", "benchmark-data-audit", "model-license-trail"],
+  "en": {
+    "title": "AI DOI Metadata Coverage",
+    "description": "Compare how often selected AI journals report ORCID, ROR, licenses, and references in Crossref.",
+    "eyebrow": "Research metadata",
+    "table_title": "Metadata coverage by journal",
+    "chart_title": "Share of sampled DOIs with each field (%)",
+    "method": "Compare Crossref journal-article DOIs published in 2024 for the selected ISSNs. Each DOI counts once per field: an author ORCID, an affiliation ROR, a license URL, or a positive deposited reference count.",
+    "columns": {
+      "journal": "Journal",
+      "issn": "ISSN",
+      "dois": "Sampled DOIs",
+      "orcid_pct": "Author ORCID (%)",
+      "ror_pct": "Affiliation ROR (%)",
+      "license_pct": "License URL (%)",
+      "references_pct": "References (%)"
+    },
+    "metrics": {
+      "journals": "Journals",
+      "dois": "Sampled DOIs",
+      "orcid": "DOIs with ORCID",
+      "ror": "DOIs with ROR",
+      "license": "DOIs with license URL",
+      "references": "DOIs with references"
+    },
+    "values": { "orcid": "Author ORCID", "ror": "Affiliation ROR", "license": "License URL", "references": "Deposited references" }
+  },
+  "zh": {
+    "title": "AI 期刊 DOI 元数据覆盖",
+    "description": "对比选定 AI 期刊在 Crossref 中的 ORCID、ROR、许可和参考文献覆盖。",
+    "eyebrow": "科研元数据",
+    "table_title": "各期刊的元数据覆盖",
+    "chart_title": "样本 DOI 的字段覆盖率（%）",
+    "method": "统计选定 ISSN 在 Crossref 中 2024 年发表的期刊文章 DOI。按作者 ORCID、机构 ROR、许可链接、参考文献条数大于零四项统计，每个 DOI 在同一项下仅计一次。",
+    "columns": {
+      "journal": "期刊",
+      "issn": "ISSN",
+      "dois": "样本 DOI",
+      "orcid_pct": "作者 ORCID（%）",
+      "ror_pct": "机构 ROR（%）",
+      "license_pct": "许可链接（%）",
+      "references_pct": "参考文献（%）"
+    },
+    "metrics": {
+      "journals": "期刊",
+      "dois": "样本 DOI",
+      "orcid": "有 ORCID 的 DOI",
+      "ror": "有 ROR 的 DOI",
+      "license": "有许可链接的 DOI",
+      "references": "有参考文献的 DOI"
+    },
+    "values": { "orcid": "作者 ORCID", "ror": "机构 ROR", "license": "许可链接", "references": "已提交的参考文献" }
+  }
+}

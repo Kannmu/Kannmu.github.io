@@ -1,0 +1,432 @@
+{
+  "schema_version": 1,
+  "tool_id": "browser-onnx-payload",
+  "updated_at": "2026-11-29T14:53:05.564Z",
+  "sources": [
+    {
+      "name": "Transformers.js v3.8.1 graph and external-data loader",
+      "url": "https://github.com/huggingface/transformers.js/blob/3.8.1/src/models.js"
+    },
+    {
+      "name": "Transformers.js v3.8.1 dtype suffixes",
+      "url": "https://github.com/huggingface/transformers.js/blob/3.8.1/src/utils/dtypes.js"
+    },
+    {
+      "name": "Xenova/all-MiniLM-L6-v2 · Hub metadata",
+      "url": "https://huggingface.co/api/models/Xenova/all-MiniLM-L6-v2/revision/751bff37182d3f1213fa05d7196b954e230abad9?blobs=true"
+    },
+    {
+      "name": "Xenova/all-MiniLM-L6-v2 · Runtime config",
+      "url": "https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/751bff37182d3f1213fa05d7196b954e230abad9/config.json"
+    },
+    {
+      "name": "onnx-community/all-MiniLM-L6-v2-ONNX · Hub metadata",
+      "url": "https://huggingface.co/api/models/onnx-community/all-MiniLM-L6-v2-ONNX/revision/aff7a1dc4e8a1ea593e6ea21e95c22ef0a25966f?blobs=true"
+    },
+    {
+      "name": "onnx-community/all-MiniLM-L6-v2-ONNX · Runtime config",
+      "url": "https://huggingface.co/onnx-community/all-MiniLM-L6-v2-ONNX/resolve/aff7a1dc4e8a1ea593e6ea21e95c22ef0a25966f/config.json"
+    },
+    {
+      "name": "onnx-community/Qwen3-0.6B-ONNX · Hub metadata",
+      "url": "https://huggingface.co/api/models/onnx-community/Qwen3-0.6B-ONNX/revision/79346d370dfae34801d26993fda9ae2372900fd0?blobs=true"
+    },
+    {
+      "name": "onnx-community/Qwen3-0.6B-ONNX · Runtime config",
+      "url": "https://huggingface.co/onnx-community/Qwen3-0.6B-ONNX/resolve/79346d370dfae34801d26993fda9ae2372900fd0/config.json"
+    },
+    {
+      "name": "onnx-community/Qwen2.5-0.5B-Instruct · Hub metadata",
+      "url": "https://huggingface.co/api/models/onnx-community/Qwen2.5-0.5B-Instruct/revision/22942cb7d7ba4cc81bb4673549ca4d4614469b5e?blobs=true"
+    },
+    {
+      "name": "onnx-community/Qwen2.5-0.5B-Instruct · Runtime config",
+      "url": "https://huggingface.co/onnx-community/Qwen2.5-0.5B-Instruct/resolve/22942cb7d7ba4cc81bb4673549ca4d4614469b5e/config.json"
+    },
+    {
+      "name": "Xenova/whisper-tiny.en · Hub metadata",
+      "url": "https://huggingface.co/api/models/Xenova/whisper-tiny.en/revision/79fb389fc764e7c395bd330e9531d9d32ada7049?blobs=true"
+    },
+    {
+      "name": "Xenova/whisper-tiny.en · Runtime config",
+      "url": "https://huggingface.co/Xenova/whisper-tiny.en/resolve/79fb389fc764e7c395bd330e9531d9d32ada7049/config.json"
+    },
+    {
+      "name": "Xenova/clip-vit-base-patch32 · Hub metadata",
+      "url": "https://huggingface.co/api/models/Xenova/clip-vit-base-patch32/revision/6b7c523703ae26e39be4b03774966f8571c7f523?blobs=true"
+    },
+    {
+      "name": "Xenova/clip-vit-base-patch32 · Runtime config",
+      "url": "https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/6b7c523703ae26e39be4b03774966f8571c7f523/config.json"
+    }
+  ],
+  "rows": [
+    {
+      "id": "xenova-all-minilm-l6-v2--q8",
+      "url": "https://huggingface.co/Xenova/all-MiniLM-L6-v2/tree/751bff37182d3f1213fa05d7196b954e230abad9/onnx",
+      "cells": {
+        "repo": "Xenova/all-MiniLM-L6-v2",
+        "task": "feature-extraction",
+        "dtype": "q8",
+        "graph_files": 1,
+        "external_files": 0,
+        "graph_bytes": 22972370,
+        "external_bytes": 0,
+        "runtime_bytes": 712677,
+        "payload_bytes": 23685047,
+        "packaging": "graph-only",
+        "revision": "751bff37182d3f1213fa05d7196b954e230abad9"
+      }
+    },
+    {
+      "id": "onnx-community-all-minilm-l6-v2-onnx--q4f16",
+      "url": "https://huggingface.co/onnx-community/all-MiniLM-L6-v2-ONNX/tree/aff7a1dc4e8a1ea593e6ea21e95c22ef0a25966f/onnx",
+      "cells": {
+        "repo": "onnx-community/all-MiniLM-L6-v2-ONNX",
+        "task": "sentence-similarity",
+        "dtype": "q4f16",
+        "graph_files": 1,
+        "external_files": 1,
+        "graph_bytes": 109149,
+        "external_bytes": 29826048,
+        "runtime_bytes": 536065,
+        "payload_bytes": 30471262,
+        "packaging": "external-weights",
+        "revision": "aff7a1dc4e8a1ea593e6ea21e95c22ef0a25966f"
+      }
+    },
+    {
+      "id": "xenova-all-minilm-l6-v2--q4f16",
+      "url": "https://huggingface.co/Xenova/all-MiniLM-L6-v2/tree/751bff37182d3f1213fa05d7196b954e230abad9/onnx",
+      "cells": {
+        "repo": "Xenova/all-MiniLM-L6-v2",
+        "task": "feature-extraction",
+        "dtype": "q4f16",
+        "graph_files": 1,
+        "external_files": 0,
+        "graph_bytes": 30018257,
+        "external_bytes": 0,
+        "runtime_bytes": 712677,
+        "payload_bytes": 30730934,
+        "packaging": "graph-only",
+        "revision": "751bff37182d3f1213fa05d7196b954e230abad9"
+      }
+    },
+    {
+      "id": "xenova-whisper-tiny.en--q8",
+      "url": "https://huggingface.co/Xenova/whisper-tiny.en/tree/79fb389fc764e7c395bd330e9531d9d32ada7049/onnx",
+      "cells": {
+        "repo": "Xenova/whisper-tiny.en",
+        "task": "automatic-speech-recognition",
+        "dtype": "q8",
+        "graph_files": 2,
+        "external_files": 0,
+        "graph_bytes": 40852295,
+        "external_bytes": 0,
+        "runtime_bytes": 2133460,
+        "payload_bytes": 42985755,
+        "packaging": "graph-only",
+        "revision": "79fb389fc764e7c395bd330e9531d9d32ada7049"
+      }
+    },
+    {
+      "id": "onnx-community-all-minilm-l6-v2-onnx--fp16",
+      "url": "https://huggingface.co/onnx-community/all-MiniLM-L6-v2-ONNX/tree/aff7a1dc4e8a1ea593e6ea21e95c22ef0a25966f/onnx",
+      "cells": {
+        "repo": "onnx-community/all-MiniLM-L6-v2-ONNX",
+        "task": "sentence-similarity",
+        "dtype": "fp16",
+        "graph_files": 1,
+        "external_files": 1,
+        "graph_bytes": 96443,
+        "external_bytes": 45087744,
+        "runtime_bytes": 536065,
+        "payload_bytes": 45720252,
+        "packaging": "external-weights",
+        "revision": "aff7a1dc4e8a1ea593e6ea21e95c22ef0a25966f"
+      }
+    },
+    {
+      "id": "xenova-whisper-tiny.en--q4f16",
+      "url": "https://huggingface.co/Xenova/whisper-tiny.en/tree/79fb389fc764e7c395bd330e9531d9d32ada7049/onnx",
+      "cells": {
+        "repo": "Xenova/whisper-tiny.en",
+        "task": "automatic-speech-recognition",
+        "dtype": "q4f16",
+        "graph_files": 2,
+        "external_files": 0,
+        "graph_bytes": 52343462,
+        "external_bytes": 0,
+        "runtime_bytes": 2133460,
+        "payload_bytes": 54476922,
+        "packaging": "graph-only",
+        "revision": "79fb389fc764e7c395bd330e9531d9d32ada7049"
+      }
+    },
+    {
+      "id": "onnx-community-all-minilm-l6-v2-onnx--q4",
+      "url": "https://huggingface.co/onnx-community/all-MiniLM-L6-v2-ONNX/tree/aff7a1dc4e8a1ea593e6ea21e95c22ef0a25966f/onnx",
+      "cells": {
+        "repo": "onnx-community/all-MiniLM-L6-v2-ONNX",
+        "task": "sentence-similarity",
+        "dtype": "q4",
+        "graph_files": 1,
+        "external_files": 1,
+        "graph_bytes": 69663,
+        "external_bytes": 54429696,
+        "runtime_bytes": 536065,
+        "payload_bytes": 55035424,
+        "packaging": "external-weights",
+        "revision": "aff7a1dc4e8a1ea593e6ea21e95c22ef0a25966f"
+      }
+    },
+    {
+      "id": "onnx-community-all-minilm-l6-v2-onnx--fp32",
+      "url": "https://huggingface.co/onnx-community/all-MiniLM-L6-v2-ONNX/tree/aff7a1dc4e8a1ea593e6ea21e95c22ef0a25966f/onnx",
+      "cells": {
+        "repo": "onnx-community/all-MiniLM-L6-v2-ONNX",
+        "task": "sentence-similarity",
+        "dtype": "fp32",
+        "graph_files": 1,
+        "external_files": 1,
+        "graph_bytes": 56796,
+        "external_bytes": 90261504,
+        "runtime_bytes": 536065,
+        "payload_bytes": 90854365,
+        "packaging": "external-weights",
+        "revision": "aff7a1dc4e8a1ea593e6ea21e95c22ef0a25966f"
+      }
+    },
+    {
+      "id": "xenova-all-minilm-l6-v2--fp32",
+      "url": "https://huggingface.co/Xenova/all-MiniLM-L6-v2/tree/751bff37182d3f1213fa05d7196b954e230abad9/onnx",
+      "cells": {
+        "repo": "Xenova/all-MiniLM-L6-v2",
+        "task": "feature-extraction",
+        "dtype": "fp32",
+        "graph_files": 1,
+        "external_files": 0,
+        "graph_bytes": 90387606,
+        "external_bytes": 0,
+        "runtime_bytes": 712677,
+        "payload_bytes": 91100283,
+        "packaging": "graph-only",
+        "revision": "751bff37182d3f1213fa05d7196b954e230abad9"
+      }
+    },
+    {
+      "id": "xenova-clip-vit-base-patch32--q4f16",
+      "url": "https://huggingface.co/Xenova/clip-vit-base-patch32/tree/6b7c523703ae26e39be4b03774966f8571c7f523/onnx",
+      "cells": {
+        "repo": "Xenova/clip-vit-base-patch32",
+        "task": "zero-shot-image-classification",
+        "dtype": "q4f16",
+        "graph_files": 1,
+        "external_files": 0,
+        "graph_bytes": 125818295,
+        "external_bytes": 0,
+        "runtime_bytes": 2229938,
+        "payload_bytes": 128048233,
+        "packaging": "graph-only",
+        "revision": "6b7c523703ae26e39be4b03774966f8571c7f523"
+      }
+    },
+    {
+      "id": "xenova-whisper-tiny.en--fp32",
+      "url": "https://huggingface.co/Xenova/whisper-tiny.en/tree/79fb389fc764e7c395bd330e9531d9d32ada7049/onnx",
+      "cells": {
+        "repo": "Xenova/whisper-tiny.en",
+        "task": "automatic-speech-recognition",
+        "dtype": "fp32",
+        "graph_files": 2,
+        "external_files": 0,
+        "graph_bytes": 151487602,
+        "external_bytes": 0,
+        "runtime_bytes": 2133460,
+        "payload_bytes": 153621062,
+        "packaging": "graph-only",
+        "revision": "79fb389fc764e7c395bd330e9531d9d32ada7049"
+      }
+    },
+    {
+      "id": "xenova-clip-vit-base-patch32--q8",
+      "url": "https://huggingface.co/Xenova/clip-vit-base-patch32/tree/6b7c523703ae26e39be4b03774966f8571c7f523/onnx",
+      "cells": {
+        "repo": "Xenova/clip-vit-base-patch32",
+        "task": "zero-shot-image-classification",
+        "dtype": "q8",
+        "graph_files": 1,
+        "external_files": 0,
+        "graph_bytes": 153695702,
+        "external_bytes": 0,
+        "runtime_bytes": 2229938,
+        "payload_bytes": 155925640,
+        "packaging": "graph-only",
+        "revision": "6b7c523703ae26e39be4b03774966f8571c7f523"
+      }
+    },
+    {
+      "id": "onnx-community-qwen2.5-0.5b-instruct--q4f16",
+      "url": "https://huggingface.co/onnx-community/Qwen2.5-0.5B-Instruct/tree/22942cb7d7ba4cc81bb4673549ca4d4614469b5e/onnx",
+      "cells": {
+        "repo": "onnx-community/Qwen2.5-0.5B-Instruct",
+        "task": "text-generation",
+        "dtype": "q4f16",
+        "graph_files": 1,
+        "external_files": 0,
+        "graph_bytes": 483003582,
+        "external_bytes": 0,
+        "runtime_bytes": 7040442,
+        "payload_bytes": 490044024,
+        "packaging": "graph-only",
+        "revision": "22942cb7d7ba4cc81bb4673549ca4d4614469b5e"
+      }
+    },
+    {
+      "id": "onnx-community-qwen2.5-0.5b-instruct--q8",
+      "url": "https://huggingface.co/onnx-community/Qwen2.5-0.5B-Instruct/tree/22942cb7d7ba4cc81bb4673549ca4d4614469b5e/onnx",
+      "cells": {
+        "repo": "onnx-community/Qwen2.5-0.5B-Instruct",
+        "task": "text-generation",
+        "dtype": "q8",
+        "graph_files": 1,
+        "external_files": 0,
+        "graph_bytes": 512096557,
+        "external_bytes": 0,
+        "runtime_bytes": 7040442,
+        "payload_bytes": 519136999,
+        "packaging": "graph-only",
+        "revision": "22942cb7d7ba4cc81bb4673549ca4d4614469b5e"
+      }
+    },
+    {
+      "id": "onnx-community-qwen3-0.6b-onnx--q4f16",
+      "url": "https://huggingface.co/onnx-community/Qwen3-0.6B-ONNX/tree/79346d370dfae34801d26993fda9ae2372900fd0/onnx",
+      "cells": {
+        "repo": "onnx-community/Qwen3-0.6B-ONNX",
+        "task": "text-generation",
+        "dtype": "q4f16",
+        "graph_files": 1,
+        "external_files": 0,
+        "graph_bytes": 569789750,
+        "external_bytes": 0,
+        "runtime_bytes": 9128540,
+        "payload_bytes": 578918290,
+        "packaging": "graph-only",
+        "revision": "79346d370dfae34801d26993fda9ae2372900fd0"
+      }
+    },
+    {
+      "id": "xenova-clip-vit-base-patch32--fp32",
+      "url": "https://huggingface.co/Xenova/clip-vit-base-patch32/tree/6b7c523703ae26e39be4b03774966f8571c7f523/onnx",
+      "cells": {
+        "repo": "Xenova/clip-vit-base-patch32",
+        "task": "zero-shot-image-classification",
+        "dtype": "fp32",
+        "graph_files": 1,
+        "external_files": 0,
+        "graph_bytes": 605799029,
+        "external_bytes": 0,
+        "runtime_bytes": 2229938,
+        "payload_bytes": 608028967,
+        "packaging": "graph-only",
+        "revision": "6b7c523703ae26e39be4b03774966f8571c7f523"
+      }
+    },
+    {
+      "id": "onnx-community-qwen3-0.6b-onnx--fp16",
+      "url": "https://huggingface.co/onnx-community/Qwen3-0.6B-ONNX/tree/79346d370dfae34801d26993fda9ae2372900fd0/onnx",
+      "cells": {
+        "repo": "onnx-community/Qwen3-0.6B-ONNX",
+        "task": "text-generation",
+        "dtype": "fp16",
+        "graph_files": 1,
+        "external_files": 0,
+        "graph_bytes": 1202829402,
+        "external_bytes": 0,
+        "runtime_bytes": 9128540,
+        "payload_bytes": 1211957942,
+        "packaging": "graph-only",
+        "revision": "79346d370dfae34801d26993fda9ae2372900fd0"
+      }
+    },
+    {
+      "id": "onnx-community-qwen2.5-0.5b-instruct--fp32",
+      "url": "https://huggingface.co/onnx-community/Qwen2.5-0.5B-Instruct/tree/22942cb7d7ba4cc81bb4673549ca4d4614469b5e/onnx",
+      "cells": {
+        "repo": "onnx-community/Qwen2.5-0.5B-Instruct",
+        "task": "text-generation",
+        "dtype": "fp32",
+        "graph_files": 1,
+        "external_files": 0,
+        "graph_bytes": 1993796793,
+        "external_bytes": 0,
+        "runtime_bytes": 7040442,
+        "payload_bytes": 2000837235,
+        "packaging": "graph-only",
+        "revision": "22942cb7d7ba4cc81bb4673549ca4d4614469b5e"
+      }
+    },
+    {
+      "id": "onnx-community-qwen3-0.6b-onnx--fp32",
+      "url": "https://huggingface.co/onnx-community/Qwen3-0.6B-ONNX/tree/79346d370dfae34801d26993fda9ae2372900fd0/onnx",
+      "cells": {
+        "repo": "onnx-community/Qwen3-0.6B-ONNX",
+        "task": "text-generation",
+        "dtype": "fp32",
+        "graph_files": 1,
+        "external_files": 1,
+        "graph_bytes": 315088888,
+        "external_bytes": 2090336256,
+        "runtime_bytes": 9128540,
+        "payload_bytes": 2414553684,
+        "packaging": "external-weights",
+        "revision": "79346d370dfae34801d26993fda9ae2372900fd0"
+      }
+    }
+  ],
+  "metrics": [
+    {
+      "key": "profiles",
+      "value": 19
+    },
+    {
+      "key": "external_profiles",
+      "value": 5
+    },
+    {
+      "key": "multi_graph_profiles",
+      "value": 3
+    },
+    {
+      "key": "largest_external_bytes",
+      "value": 2090336256
+    }
+  ],
+  "chart": [
+    {
+      "label": "MiniLM L6 (Xenova) · q8",
+      "value": 22.59
+    },
+    {
+      "label": "MiniLM L6 (ONNX Community) · q4f16",
+      "value": 29.06
+    },
+    {
+      "label": "Whisper Tiny EN · q8",
+      "value": 40.99
+    },
+    {
+      "label": "CLIP ViT-B/32 · q4f16",
+      "value": 122.12
+    },
+    {
+      "label": "Qwen2.5 0.5B · q4f16",
+      "value": 467.34
+    },
+    {
+      "label": "Qwen3 0.6B · q4f16",
+      "value": 552.1
+    }
+  ]
+}

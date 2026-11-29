@@ -1,0 +1,102 @@
+en:
+  heading: Travel money in CNY
+  calculator: Travel budget calculator
+  date: ECB reference date
+  currency: Local currency
+  direction: Direction
+  to_cny: Local currency to CNY
+  from_cny: CNY to local currency
+  amount: Amount
+  period: Look back
+  day_30: 30 days
+  day_90: 90 days
+  bounds: '0 to 1,000,000,000; up to two decimals.'
+  invalid_amount: 'Enter an amount from 0 to 1,000,000,000 with up to two decimals.'
+  result: Latest conversion
+  range: Range for the same amount
+  observations: ECB observations
+  min: Lowest
+  max: Highest
+  stable: Same value throughout this window.
+  cheaper: 'More than the lowest cost: {gap}'
+  buying_power: 'Less than the most this budget bought: {gap}'
+  copy_link: Copy link
+  copied: Link copied.
+  share_link: Link to this calculation
+  facts: Yen and US dollar examples
+  per_hundred: '100 CNY ='
+  samples: Fixed meal and hotel-night budgets
+  sample_caption: Local amounts and their CNY equivalents at the latest ECB reference rates.
+  meal: Meal
+  hotel: Hotel night
+  rate: CNY per 1 local unit
+  methods: How the rates are calculated
+  formula: CNY per local unit = CNY per EUR ÷ local units per EUR
+  inverse: 'Multiply a local price by that rate to get CNY. Divide a CNY budget by the same rate to get local currency. For euros, local units per EUR = 1.'
+  window_rule: 'We recalculate both directions from the European Central Bank’s EUR reference rates. The 30- and 90-calendar-day windows end on the latest ECB date, inclusive. Only published ECB observations count; weekends and TARGET closing days are not filled in.'
+  names:
+    JPY: Japanese yen
+    KRW: South Korean won
+    HKD: Hong Kong dollar
+    THB: Thai baht
+    SGD: Singapore dollar
+    MYR: Malaysian ringgit
+    USD: US dollar
+    EUR: Euro
+    GBP: British pound
+    AUD: Australian dollar
+    CAD: Canadian dollar
+    IDR: Indonesian rupiah
+    PHP: Philippine peso
+    CHF: Swiss franc
+zh-CN:
+  heading: 人民币出境旅行预算
+  calculator: 旅行换汇计算器
+  date: ECB 汇率基准日
+  currency: 当地货币
+  direction: 换算方向
+  to_cny: 当地货币换算人民币
+  from_cny: 人民币换算当地货币
+  amount: 金额
+  period: 回看区间
+  day_30: 近 30 日
+  day_90: 近 90 日
+  bounds: '0 至 1,000,000,000，最多两位小数。'
+  invalid_amount: '请输入 0 至 1,000,000,000 之间的金额，最多两位小数。'
+  result: 最新换算结果
+  range: 相同金额的历史区间
+  observations: 个 ECB 观测日
+  min: 最低
+  max: 最高
+  stable: 这个区间内的换算金额相同。
+  cheaper: '比区间最低花费多 {gap}'
+  buying_power: '比区间内最多能换的金额少 {gap}'
+  copy_link: 复制链接
+  copied: 已复制链接。
+  share_link: 本次换算的链接
+  facts: 日元和美元换算示例
+  per_hundred: '100 CNY ='
+  samples: 固定餐费与一晚住宿预算
+  sample_caption: 以当地货币计价，按最新 ECB 参考汇率折合人民币。
+  meal: 一餐
+  hotel: 一晚住宿
+  rate: 每 1 单位当地货币折合人民币
+  methods: 汇率和区间怎么算
+  formula: 每单位当地货币折合人民币 = 1 欧元折合人民币 ÷ 1 欧元折合当地货币
+  inverse: '当地价格乘以上式汇率，得出人民币金额；人民币预算除以该汇率，得出当地货币金额。换算欧元时，1 欧元折合当地货币为 1。'
+  window_rule: '正反换算均由欧洲央行（ECB）以欧元为基准的参考汇率推算。近 30 日和 90 日均为日历天，包含最新基准日；只统计 ECB 已发布汇率的工作日，不填补周末或 TARGET 休市日。'
+  names:
+    JPY: 日元
+    KRW: 韩元
+    HKD: 港币
+    THB: 泰铢
+    SGD: 新加坡元
+    MYR: 马来西亚林吉特
+    USD: 美元
+    EUR: 欧元
+    GBP: 英镑
+    AUD: 澳元
+    CAD: 加拿大元
+    IDR: 印尼盾
+    PHP: 菲律宾比索
+    CHF: 瑞士法郎

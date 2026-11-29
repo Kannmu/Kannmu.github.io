@@ -1,0 +1,7 @@
+---
+layout: null
+permalink: /tools/model-license-trail/llms.txt
+sitemap: false
+tool_id: model-license-trail
+---
+{% include ai-radar-citation.txt %}

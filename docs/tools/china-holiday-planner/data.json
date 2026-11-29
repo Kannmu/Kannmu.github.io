@@ -1,0 +1,6 @@
+---
+layout: none
+permalink: /tools/china-holiday-planner/data.json
+sitemap: false
+---
+{{ site.data.china_holiday_planner | jsonify }}

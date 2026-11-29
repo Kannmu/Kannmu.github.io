@@ -1,0 +1,686 @@
+{
+  "schema_version": 1,
+  "id": "china-holiday-planner",
+  "as_of": "2026-11-05",
+  "sources": [
+    {
+      "name": "2027 State Council holiday notice · 中国政府网",
+      "url": "https://www.gov.cn/zhengce/zhengceku/202611/content_7085102.htm"
+    },
+    {
+      "name": "2026 State Council holiday notice · 中国政府网",
+      "url": "https://www.gov.cn/zhengce/zhengceku/202511/content_7047091.htm"
+    },
+    {
+      "name": "2025 State Council holiday notice · 中国政府网",
+      "url": "https://www.gov.cn/zhengce/zhengceku/202411/content_6986383.htm"
+    },
+    {
+      "name": "NateScarlet/holiday-cn · Copyright (c) 2019 NateScarlet",
+      "url": "https://github.com/NateScarlet/holiday-cn",
+      "license": "MIT",
+      "license_url": "https://github.com/NateScarlet/holiday-cn/blob/master/LICENSE"
+    }
+  ],
+  "coverage_start": "2025-01-01",
+  "coverage_end": "2027-12-31",
+  "calendar_timezone": "Asia/Shanghai",
+  "default_year": 2027,
+  "featured_budget": 3,
+  "years": [
+    {
+      "year": 2025,
+      "published_on": "2024-11-12",
+      "official_url": "https://www.gov.cn/zhengce/zhengceku/202411/content_6986383.htm",
+      "data_url": "https://raw.githubusercontent.com/NateScarlet/holiday-cn/master/2025.json",
+      "events": [
+        {
+          "id": "new-year",
+          "name_en": "New Year’s Day",
+          "name_zh": "元旦",
+          "off_dates": [
+            "2025-01-01"
+          ],
+          "make_up_dates": []
+        },
+        {
+          "id": "spring-festival",
+          "name_en": "Spring Festival",
+          "name_zh": "春节",
+          "off_dates": [
+            "2025-01-28",
+            "2025-01-29",
+            "2025-01-30",
+            "2025-01-31",
+            "2025-02-01",
+            "2025-02-02",
+            "2025-02-03",
+            "2025-02-04"
+          ],
+          "make_up_dates": [
+            "2025-01-26",
+            "2025-02-08"
+          ]
+        },
+        {
+          "id": "qingming",
+          "name_en": "Qingming Festival",
+          "name_zh": "清明节",
+          "off_dates": [
+            "2025-04-04",
+            "2025-04-05",
+            "2025-04-06"
+          ],
+          "make_up_dates": []
+        },
+        {
+          "id": "labour-day",
+          "name_en": "Labour Day",
+          "name_zh": "劳动节",
+          "off_dates": [
+            "2025-05-01",
+            "2025-05-02",
+            "2025-05-03",
+            "2025-05-04",
+            "2025-05-05"
+          ],
+          "make_up_dates": [
+            "2025-04-27"
+          ]
+        },
+        {
+          "id": "dragon-boat",
+          "name_en": "Dragon Boat Festival",
+          "name_zh": "端午节",
+          "off_dates": [
+            "2025-05-31",
+            "2025-06-01",
+            "2025-06-02"
+          ],
+          "make_up_dates": []
+        },
+        {
+          "id": "national-mid-autumn",
+          "name_en": "National Day & Mid-Autumn Festival",
+          "name_zh": "国庆节、中秋节",
+          "off_dates": [
+            "2025-10-01",
+            "2025-10-02",
+            "2025-10-03",
+            "2025-10-04",
+            "2025-10-05",
+            "2025-10-06",
+            "2025-10-07",
+            "2025-10-08"
+          ],
+          "make_up_dates": [
+            "2025-09-28",
+            "2025-10-11"
+          ]
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "published_on": "2025-11-04",
+      "official_url": "https://www.gov.cn/zhengce/zhengceku/202511/content_7047091.htm",
+      "data_url": "https://raw.githubusercontent.com/NateScarlet/holiday-cn/master/2026.json",
+      "events": [
+        {
+          "id": "new-year",
+          "name_en": "New Year’s Day",
+          "name_zh": "元旦",
+          "off_dates": [
+            "2026-01-01",
+            "2026-01-02",
+            "2026-01-03"
+          ],
+          "make_up_dates": [
+            "2026-01-04"
+          ]
+        },
+        {
+          "id": "spring-festival",
+          "name_en": "Spring Festival",
+          "name_zh": "春节",
+          "off_dates": [
+            "2026-02-15",
+            "2026-02-16",
+            "2026-02-17",
+            "2026-02-18",
+            "2026-02-19",
+            "2026-02-20",
+            "2026-02-21",
+            "2026-02-22",
+            "2026-02-23"
+          ],
+          "make_up_dates": [
+            "2026-02-14",
+            "2026-02-28"
+          ]
+        },
+        {
+          "id": "qingming",
+          "name_en": "Qingming Festival",
+          "name_zh": "清明节",
+          "off_dates": [
+            "2026-04-04",
+            "2026-04-05",
+            "2026-04-06"
+          ],
+          "make_up_dates": []
+        },
+        {
+          "id": "labour-day",
+          "name_en": "Labour Day",
+          "name_zh": "劳动节",
+          "off_dates": [
+            "2026-05-01",
+            "2026-05-02",
+            "2026-05-03",
+            "2026-05-04",
+            "2026-05-05"
+          ],
+          "make_up_dates": [
+            "2026-05-09"
+          ]
+        },
+        {
+          "id": "dragon-boat",
+          "name_en": "Dragon Boat Festival",
+          "name_zh": "端午节",
+          "off_dates": [
+            "2026-06-19",
+            "2026-06-20",
+            "2026-06-21"
+          ],
+          "make_up_dates": []
+        },
+        {
+          "id": "mid-autumn",
+          "name_en": "Mid-Autumn Festival",
+          "name_zh": "中秋节",
+          "off_dates": [
+            "2026-09-25",
+            "2026-09-26",
+            "2026-09-27"
+          ],
+          "make_up_dates": []
+        },
+        {
+          "id": "national-day",
+          "name_en": "National Day",
+          "name_zh": "国庆节",
+          "off_dates": [
+            "2026-10-01",
+            "2026-10-02",
+            "2026-10-03",
+            "2026-10-04",
+            "2026-10-05",
+            "2026-10-06",
+            "2026-10-07"
+          ],
+          "make_up_dates": [
+            "2026-09-20",
+            "2026-10-10"
+          ]
+        }
+      ]
+    },
+    {
+      "year": 2027,
+      "published_on": "2026-11-05",
+      "official_url": "https://www.gov.cn/zhengce/zhengceku/202611/content_7085102.htm",
+      "data_url": "https://raw.githubusercontent.com/NateScarlet/holiday-cn/master/2027.json",
+      "events": [
+        {
+          "id": "new-year",
+          "name_en": "New Year’s Day",
+          "name_zh": "元旦",
+          "off_dates": [
+            "2027-01-01",
+            "2027-01-02",
+            "2027-01-03"
+          ],
+          "make_up_dates": []
+        },
+        {
+          "id": "spring-festival",
+          "name_en": "Spring Festival",
+          "name_zh": "春节",
+          "off_dates": [
+            "2027-02-05",
+            "2027-02-06",
+            "2027-02-07",
+            "2027-02-08",
+            "2027-02-09",
+            "2027-02-10",
+            "2027-02-11",
+            "2027-02-12",
+            "2027-02-13"
+          ],
+          "make_up_dates": [
+            "2027-01-31",
+            "2027-02-14"
+          ]
+        },
+        {
+          "id": "qingming",
+          "name_en": "Qingming Festival",
+          "name_zh": "清明节",
+          "off_dates": [
+            "2027-04-03",
+            "2027-04-04",
+            "2027-04-05"
+          ],
+          "make_up_dates": []
+        },
+        {
+          "id": "labour-day",
+          "name_en": "Labour Day",
+          "name_zh": "劳动节",
+          "off_dates": [
+            "2027-05-01",
+            "2027-05-02",
+            "2027-05-03",
+            "2027-05-04",
+            "2027-05-05"
+          ],
+          "make_up_dates": [
+            "2027-05-08"
+          ]
+        },
+        {
+          "id": "dragon-boat",
+          "name_en": "Dragon Boat Festival",
+          "name_zh": "端午节",
+          "off_dates": [
+            "2027-06-09"
+          ],
+          "make_up_dates": []
+        },
+        {
+          "id": "mid-autumn",
+          "name_en": "Mid-Autumn Festival",
+          "name_zh": "中秋节",
+          "off_dates": [
+            "2027-09-15"
+          ],
+          "make_up_dates": []
+        },
+        {
+          "id": "national-day",
+          "name_en": "National Day",
+          "name_zh": "国庆节",
+          "off_dates": [
+            "2027-10-01",
+            "2027-10-02",
+            "2027-10-03",
+            "2027-10-04",
+            "2027-10-05",
+            "2027-10-06",
+            "2027-10-07"
+          ],
+          "make_up_dates": [
+            "2027-09-26",
+            "2027-10-09"
+          ]
+        }
+      ]
+    }
+  ],
+  "featured": [
+    {
+      "start": "2027-02-02",
+      "end": "2027-02-13",
+      "total_days": 12,
+      "leave_count": 3,
+      "leave_dates": [
+        "2027-02-02",
+        "2027-02-03",
+        "2027-02-04"
+      ],
+      "make_up_leave_dates": [],
+      "nearby_make_up_dates": [
+        "2027-01-31",
+        "2027-02-14"
+      ],
+      "name_en": "Spring Festival",
+      "name_zh": "春节",
+      "days": [
+        {
+          "date": "2027-02-02",
+          "kind": "leave"
+        },
+        {
+          "date": "2027-02-03",
+          "kind": "leave"
+        },
+        {
+          "date": "2027-02-04",
+          "kind": "leave"
+        },
+        {
+          "date": "2027-02-05",
+          "kind": "holiday"
+        },
+        {
+          "date": "2027-02-06",
+          "kind": "holiday"
+        },
+        {
+          "date": "2027-02-07",
+          "kind": "holiday"
+        },
+        {
+          "date": "2027-02-08",
+          "kind": "holiday"
+        },
+        {
+          "date": "2027-02-09",
+          "kind": "holiday"
+        },
+        {
+          "date": "2027-02-10",
+          "kind": "holiday"
+        },
+        {
+          "date": "2027-02-11",
+          "kind": "holiday"
+        },
+        {
+          "date": "2027-02-12",
+          "kind": "holiday"
+        },
+        {
+          "date": "2027-02-13",
+          "kind": "holiday"
+        }
+      ]
+    },
+    {
+      "start": "2027-09-30",
+      "end": "2027-10-10",
+      "total_days": 11,
+      "leave_count": 3,
+      "leave_dates": [
+        "2027-09-30",
+        "2027-10-08",
+        "2027-10-09"
+      ],
+      "make_up_leave_dates": [
+        "2027-10-09"
+      ],
+      "nearby_make_up_dates": [
+        "2027-09-26"
+      ],
+      "name_en": "National Day",
+      "name_zh": "国庆节",
+      "days": [
+        {
+          "date": "2027-09-30",
+          "kind": "leave"
+        },
+        {
+          "date": "2027-10-01",
+          "kind": "holiday"
+        },
+        {
+          "date": "2027-10-02",
+          "kind": "holiday"
+        },
+        {
+          "date": "2027-10-03",
+          "kind": "holiday"
+        },
+        {
+          "date": "2027-10-04",
+          "kind": "holiday"
+        },
+        {
+          "date": "2027-10-05",
+          "kind": "holiday"
+        },
+        {
+          "date": "2027-10-06",
+          "kind": "holiday"
+        },
+        {
+          "date": "2027-10-07",
+          "kind": "holiday"
+        },
+        {
+          "date": "2027-10-08",
+          "kind": "leave"
+        },
+        {
+          "date": "2027-10-09",
+          "kind": "makeup_leave"
+        },
+        {
+          "date": "2027-10-10",
+          "kind": "weekend"
+        }
+      ]
+    },
+    {
+      "start": "2027-05-01",
+      "end": "2027-05-09",
+      "total_days": 9,
+      "leave_count": 3,
+      "leave_dates": [
+        "2027-05-06",
+        "2027-05-07",
+        "2027-05-08"
+      ],
+      "make_up_leave_dates": [
+        "2027-05-08"
+      ],
+      "nearby_make_up_dates": [],
+      "name_en": "Labour Day",
+      "name_zh": "劳动节",
+      "days": [
+        {
+          "date": "2027-05-01",
+          "kind": "holiday"
+        },
+        {
+          "date": "2027-05-02",
+          "kind": "holiday"
+        },
+        {
+          "date": "2027-05-03",
+          "kind": "holiday"
+        },
+        {
+          "date": "2027-05-04",
+          "kind": "holiday"
+        },
+        {
+          "date": "2027-05-05",
+          "kind": "holiday"
+        },
+        {
+          "date": "2027-05-06",
+          "kind": "leave"
+        },
+        {
+          "date": "2027-05-07",
+          "kind": "leave"
+        },
+        {
+          "date": "2027-05-08",
+          "kind": "makeup_leave"
+        },
+        {
+          "date": "2027-05-09",
+          "kind": "weekend"
+        }
+      ]
+    },
+    {
+      "start": "2026-12-29",
+      "end": "2027-01-03",
+      "total_days": 6,
+      "leave_count": 3,
+      "leave_dates": [
+        "2026-12-29",
+        "2026-12-30",
+        "2026-12-31"
+      ],
+      "make_up_leave_dates": [],
+      "nearby_make_up_dates": [],
+      "name_en": "New Year’s Day",
+      "name_zh": "元旦",
+      "days": [
+        {
+          "date": "2026-12-29",
+          "kind": "leave"
+        },
+        {
+          "date": "2026-12-30",
+          "kind": "leave"
+        },
+        {
+          "date": "2026-12-31",
+          "kind": "leave"
+        },
+        {
+          "date": "2027-01-01",
+          "kind": "holiday"
+        },
+        {
+          "date": "2027-01-02",
+          "kind": "holiday"
+        },
+        {
+          "date": "2027-01-03",
+          "kind": "holiday"
+        }
+      ]
+    },
+    {
+      "start": "2027-03-31",
+      "end": "2027-04-05",
+      "total_days": 6,
+      "leave_count": 3,
+      "leave_dates": [
+        "2027-03-31",
+        "2027-04-01",
+        "2027-04-02"
+      ],
+      "make_up_leave_dates": [],
+      "nearby_make_up_dates": [],
+      "name_en": "Qingming Festival",
+      "name_zh": "清明节",
+      "days": [
+        {
+          "date": "2027-03-31",
+          "kind": "leave"
+        },
+        {
+          "date": "2027-04-01",
+          "kind": "leave"
+        },
+        {
+          "date": "2027-04-02",
+          "kind": "leave"
+        },
+        {
+          "date": "2027-04-03",
+          "kind": "holiday"
+        },
+        {
+          "date": "2027-04-04",
+          "kind": "holiday"
+        },
+        {
+          "date": "2027-04-05",
+          "kind": "holiday"
+        }
+      ]
+    },
+    {
+      "start": "2027-06-04",
+      "end": "2027-06-09",
+      "total_days": 6,
+      "leave_count": 3,
+      "leave_dates": [
+        "2027-06-04",
+        "2027-06-07",
+        "2027-06-08"
+      ],
+      "make_up_leave_dates": [],
+      "nearby_make_up_dates": [],
+      "name_en": "Dragon Boat Festival",
+      "name_zh": "端午节",
+      "days": [
+        {
+          "date": "2027-06-04",
+          "kind": "leave"
+        },
+        {
+          "date": "2027-06-05",
+          "kind": "weekend"
+        },
+        {
+          "date": "2027-06-06",
+          "kind": "weekend"
+        },
+        {
+          "date": "2027-06-07",
+          "kind": "leave"
+        },
+        {
+          "date": "2027-06-08",
+          "kind": "leave"
+        },
+        {
+          "date": "2027-06-09",
+          "kind": "holiday"
+        }
+      ]
+    },
+    {
+      "start": "2027-09-10",
+      "end": "2027-09-15",
+      "total_days": 6,
+      "leave_count": 3,
+      "leave_dates": [
+        "2027-09-10",
+        "2027-09-13",
+        "2027-09-14"
+      ],
+      "make_up_leave_dates": [],
+      "nearby_make_up_dates": [],
+      "name_en": "Mid-Autumn Festival",
+      "name_zh": "中秋节",
+      "days": [
+        {
+          "date": "2027-09-10",
+          "kind": "leave"
+        },
+        {
+          "date": "2027-09-11",
+          "kind": "weekend"
+        },
+        {
+          "date": "2027-09-12",
+          "kind": "weekend"
+        },
+        {
+          "date": "2027-09-13",
+          "kind": "leave"
+        },
+        {
+          "date": "2027-09-14",
+          "kind": "leave"
+        },
+        {
+          "date": "2027-09-15",
+          "kind": "holiday"
+        }
+      ]
+    }
+  ]
+}

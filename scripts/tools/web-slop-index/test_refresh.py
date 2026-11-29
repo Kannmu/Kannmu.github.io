@@ -53,6 +53,15 @@ class SamplingTests(unittest.TestCase):
         days = list(sample.weeks(START, START + 7 * WEEK))
         self.assertEqual(list(sample.batches([*days[:5], days[6]])), [days[:4], days[4:5], days[6:]])
 
+    def test_live_grace_starts_on_wednesday_and_explicit_as_of_bypasses_it(self):
+        previous_monday, monday = date(2026, 11, 23), date(2026, 11, 30)
+        self.assertEqual(refresh.observation_cutoff(None, datetime(2026, 11, 30, tzinfo=UTC)), previous_monday)
+        self.assertEqual(refresh.observation_cutoff(None, datetime(2026, 12, 1, 23, 59, tzinfo=UTC)), previous_monday)
+        self.assertEqual(refresh.observation_cutoff(None, datetime(2026, 12, 2, tzinfo=UTC)), monday)
+        self.assertEqual(refresh.observation_cutoff(monday, datetime(2026, 11, 30, tzinfo=UTC)), monday)
+        with self.assertRaisesRegex(ValueError, "future"):
+            refresh.observation_cutoff(monday + WEEK, datetime(2026, 11, 30, tzinfo=UTC))
+
     def test_hn_queries_include_only_timestamps_and_comments(self):
         windows = []
 

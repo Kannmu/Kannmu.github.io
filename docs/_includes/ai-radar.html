@@ -134,7 +134,7 @@
       <div class="ai-radar__actions">
         <button type="button" class="kt-button" data-radar-reset><svg aria-hidden="true"><use href="{{ radar_icons | escape }}#x"></use></svg><span>{{ radar_reset | escape }}</span></button>
         <button type="button" class="kt-button" data-radar-share title="{{ radar_share | escape }}" aria-label="{{ radar_share | escape }}"><svg aria-hidden="true"><use href="{{ radar_icons | escape }}#copy"></use></svg></button>
-        <span class="kt-visually-hidden" data-radar-share-status role="status"></span>
+        <span class="ai-radar__share-status" data-radar-share-status role="status"></span>
       </div>
       <label class="ai-radar__share-field" data-radar-share-field hidden>
         <span class="kt-label">{% if radar_lang == 'zh-CN' %}当前视图链接{% else %}Current view link{% endif %}</span>
@@ -187,8 +187,6 @@
       </table>
     </div>
   </section>
-
-  {% include ad-unit.html slot='in_article' %}
 
   <section class="ai-radar__method" id="radar-method" aria-labelledby="radar-method-title">
     <h2 id="radar-method-title">{{ radar_method | escape }}</h2>

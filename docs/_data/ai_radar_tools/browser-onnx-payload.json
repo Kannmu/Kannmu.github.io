@@ -1,0 +1,63 @@
+{
+  "id": "browser-onnx-payload",
+  "accent": "#286D9B",
+  "chart_type": "bars",
+  "columns": [
+    {"key": "repo", "type": "text"},
+    {"key": "task", "type": "text"},
+    {"key": "dtype", "type": "text"},
+    {"key": "payload_bytes", "type": "number"},
+    {"key": "graph_bytes", "type": "number"},
+    {"key": "external_bytes", "type": "number"},
+    {"key": "runtime_bytes", "type": "number"},
+    {"key": "graph_files", "type": "number"},
+    {"key": "external_files", "type": "number"},
+    {"key": "packaging", "type": "text"},
+    {"key": "revision", "type": "text"}
+  ],
+  "filters": ["task", "repo", "dtype", "packaging"],
+  "related": ["model-license-trail", "gguf-size-planner", "ai-wheel-coverage"],
+  "en": {
+    "title": "Browser ONNX Payload",
+    "eyebrow": "Web model downloads",
+    "description": "Compare ONNX weights, external data, and runtime metadata in Transformers.js repositories.",
+    "table_title": "Transformers.js model-file payloads",
+    "chart_title": "Smallest profiled payload per repository (MiB)",
+    "method": "Each row covers one data type and loading path in Transformers.js v3.8.1. The total sums model repository files from pinned Hugging Face metadata: the ONNX graphs, matching external weight chunks, model and tokenizer JSON, and any generation or preprocessing config used by that path.",
+    "columns": {
+      "repo": "Repository", "task": "Hub task", "dtype": "Data type",
+      "payload_bytes": "Payload bytes", "graph_bytes": "Graph bytes", "external_bytes": "External weight bytes", "runtime_bytes": "Config and tokenizer bytes",
+      "graph_files": "ONNX graphs", "external_files": "External chunks", "packaging": "Weight packaging", "revision": "Commit"
+    },
+    "metrics": {
+      "profiles": "Data type profiles", "external_profiles": "Profiles with external weights",
+      "multi_graph_profiles": "Multi-graph profiles", "largest_external_bytes": "Most external bytes in one profile"
+    },
+    "values": {
+      "external-weights": "Graph + external weights", "graph-only": "Graph files only",
+      "feature-extraction": "Feature extraction", "sentence-similarity": "Sentence similarity",
+      "text-generation": "Text generation", "automatic-speech-recognition": "Speech recognition", "zero-shot-image-classification": "Zero-shot image classification"
+    }
+  },
+  "zh": {
+    "title": "浏览器 ONNX 下载体积",
+    "eyebrow": "Web 模型下载",
+    "description": "比较 Transformers.js 仓库的 ONNX 权重、外部数据和运行配置下载体积。",
+    "table_title": "Transformers.js 模型文件体积",
+    "chart_title": "每个仓库中所统计的最小体积（MiB）",
+    "method": "每行对应 Transformers.js v3.8.1 的一种数据类型和加载路径。总量取自 Hugging Face 固定提交的文件元数据，加总 ONNX 计算图、对应外置权重、模型和分词器 JSON，以及该路径用到的生成或预处理配置。",
+    "columns": {
+      "repo": "仓库", "task": "Hub 任务", "dtype": "数据类型",
+      "payload_bytes": "载荷总字节", "graph_bytes": "计算图字节", "external_bytes": "外置权重字节", "runtime_bytes": "配置和分词器字节",
+      "graph_files": "ONNX 图数", "external_files": "外置分块数", "packaging": "权重打包方式", "revision": "提交"
+    },
+    "metrics": {
+      "profiles": "数据类型组合", "external_profiles": "含外置权重", "multi_graph_profiles": "含多个计算图", "largest_external_bytes": "单组最大外置字节"
+    },
+    "values": {
+      "external-weights": "计算图及外置权重", "graph-only": "仅计算图文件",
+      "feature-extraction": "特征提取", "sentence-similarity": "句子相似度",
+      "text-generation": "文本生成", "automatic-speech-recognition": "语音识别", "zero-shot-image-classification": "零样本图像分类"
+    }
+  }
+}

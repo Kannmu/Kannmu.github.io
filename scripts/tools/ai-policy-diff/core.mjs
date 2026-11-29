@@ -1,10 +1,13 @@
+import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { promisify } from 'node:util';
 import { load } from 'cheerio';
 import { structuredPatch } from 'diff';
 import { marked } from 'marked';
 
 const OMIT = 'script, style, noscript, template, svg, iframe, nav, footer, form, button, [hidden], [aria-hidden="true"], [role="navigation"], [role="complementary"], .sr-only, .visually-hidden';
 const BLOCK = new Set('address article aside blockquote dd details div dl dt figcaption figure h1 h2 h3 h4 h5 h6 header li main ol p section summary table tbody tfoot thead tr ul'.split(' '));
+const run = promisify(execFile);
 const MAX_BYTES = 8_000_000;
 const CHALLENGE = /^(?:just a moment|access denied|verify (?:that )?you are human|attention required|page not found|request blocked|sign in\b)/i;
 const cleanText = (value) => value.normalize('NFC').replace(/[\u00ad\u200b\u2060\ufeff]/g, '').replace(/\s+/g, ' ').trim();
@@ -80,6 +83,30 @@ export function extractDocument(body, source) {
   throw new Error(`document body did not match ${source.root?.join(' or ') ?? 'main or article'}`);
 }
 
+export function extractFeedDocument(feed, url) {
+  const escaped = url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = new RegExp(`^url: ${escaped}\\r?$`, 'm').exec(feed);
+  const endOfHeader = /\r?\n---\r?\n/.exec(match ? feed.slice(match.index + match[0].length) : '');
+  if (!match || !endOfHeader) throw new Error(`official feed entry not found: ${url}`);
+  const start = match.index + match[0].length + endOfHeader.index + endOfHeader[0].length;
+  const rest = feed.slice(start);
+  const end = rest.search(/\r?\n---\r?\ntitle: /);
+  return end === -1 ? rest : rest.slice(0, end);
+}
+
+export function extractPrompt(markdown, { heading, escapedNewlines, editorialBold }) {
+  const tokens = marked.lexer(markdown);
+  const start = tokens.findIndex((token) => token.type === 'heading' && token.depth === 2 && token.text === heading);
+  if (start < 0) throw new Error(`prompt date not found: ${heading}`);
+  const end = tokens.findIndex((token, index) => index > start && token.type === 'heading' && token.depth <= 2);
+  const code = tokens.slice(start + 1, end < 0 ? tokens.length : end).find(({ type }) => type === 'code');
+  if (!code || code.text.length < 200) throw new Error(`prompt text not found: ${heading}`);
+  let text = code.text;
+  if (escapedNewlines) text = text.replace(/\\n/g, '\n');
+  if (editorialBold) text = text.replace(/\*\*/g, '');
+  return `${text.normalize('NFC').trimEnd().split(/\r?\n/).map((line) => line.trimEnd()).filter((line) => line.trim()).join('\n')}\n`;
+}
+
 export function isHttpsUrl(value) {
   try {
     const url = new URL(value);
@@ -89,8 +116,24 @@ export function isHttpsUrl(value) {
   }
 }
 
-export async function downloadPublic(source, request = fetch) {
+async function requestPublic(url, { signal, headers }, maxBytes) {
+  const { stdout } = await run(process.platform === 'win32' ? 'curl.exe' : 'curl', [
+    '--disable', '--silent', '--show-error', '--globoff', '--compressed', '--connect-timeout', '8', '--max-time', '24',
+    '--max-filesize', String(maxBytes), ...Object.entries(headers).flatMap(([key, value]) => ['--header', `${key}: ${value}`]),
+    '--write-out', '\n%{http_code}\n%{content_type}\n%{redirect_url}', '--url', url.href,
+  ], { signal, maxBuffer: maxBytes + 8192, windowsHide: true }).catch((error) => {
+    throw new Error(error.killed ? 'request exceeded its limits' : error.stderr?.trim() || error.message);
+  });
+  const status = /\n(\d{3})\n([^\r\n]*)\n([^\r\n]*)$/.exec(stdout);
+  if (!status) throw new Error('missing HTTP status');
+  return new Response(stdout.slice(0, status.index) || null, {
+    status: Number(status[1]), headers: { 'content-type': status[2].trim(), location: status[3].trim() },
+  });
+}
+
+export async function downloadPublic(source, request = requestPublic) {
   let url = new URL(source.url);
+  const maxBytes = source.format === 'docs-feed' ? 80_000_000 : MAX_BYTES;
   const hosts = new Set([url.hostname, ...(source.redirectHosts ?? [])]);
   const signal = AbortSignal.timeout(25_000);
   for (let redirects = 0; redirects <= 4; redirects++) {
@@ -98,11 +141,11 @@ export async function downloadPublic(source, request = fetch) {
     const response = await request(url, {
       redirect: 'manual', signal,
       headers: {
-        Accept: { markdown: 'text/markdown,text/plain;q=0.9,*/*;q=0.5', zendesk: 'application/json' }[source.format] ?? 'text/html,application/xhtml+xml;q=0.9',
+        Accept: { markdown: 'text/markdown,text/plain;q=0.9,*/*;q=0.5', zendesk: 'application/json', 'docs-feed': '*/*' }[source.format] ?? 'text/html,application/xhtml+xml;q=0.9',
         'Accept-Language': 'en-US,en;q=0.8',
         'User-Agent': 'KannmuPolicyDiff/1.0 (+https://kannmu.top/tools/ai-policy-diff/)',
       },
-    });
+    }, maxBytes);
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get('location');
       await response.body?.cancel();
@@ -114,6 +157,7 @@ export async function downloadPublic(source, request = fetch) {
     const expected = {
       markdown: /^(text\/(?:markdown|plain)|application\/octet-stream)\b/i,
       zendesk: /^application\/json\b/i,
+      'docs-feed': /^text\/(?:plain|markdown|html)\b/i,
     }[source.format] ?? /^(text\/html|application\/xhtml\+xml)\b/i;
     if (!response.ok || !response.body) {
       await response.body?.cancel();
@@ -127,7 +171,7 @@ export async function downloadPublic(source, request = fetch) {
     let size = 0;
     for await (const part of response.body) {
       size += part.byteLength;
-      if (size > MAX_BYTES) throw new Error('response exceeded byte limit');
+      if (size > maxBytes) throw new Error('response exceeded byte limit');
       parts.push(part);
     }
     return Buffer.concat(parts, size).toString('utf8');

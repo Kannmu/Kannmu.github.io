@@ -1,0 +1,46 @@
+{%- assign life_snapshot = include.snapshot -%}
+{%- if life_snapshot -%}
+  {%- assign life_id = page.tool_id | default: life_snapshot.id -%}
+  {%- assign life_base = '/tools/' | append: life_id | append: '/' -%}
+  {%- assign life_as_of = life_snapshot.as_of | strip -%}
+  {%- assign life_sources_heading = 'Data sources' -%}
+  {%- assign life_date_label = 'Data reference date' -%}
+  {%- assign life_license_label = 'License' -%}
+  {%- if page.lang == 'zh-CN' -%}
+    {%- assign life_sources_heading = '数据来源' -%}
+    {%- assign life_date_label = '数据基准日' -%}
+    {%- assign life_license_label = '许可' -%}
+  {%- endif -%}
+  {%- capture life_items -%}
+    {%- for life_source in life_snapshot.sources -%}
+      {%- assign life_url = life_source.url | strip -%}
+      {%- assign life_scheme = life_url | slice: 0, 8 -%}
+      {%- if life_scheme == 'https://' and life_url.size > 8 -%}
+        {%- assign life_license = life_source.license | strip -%}
+        {%- assign life_license_url = life_source.license_url | strip -%}
+        {%- assign life_license_scheme = life_license_url | slice: 0, 8 -%}
+    <li>
+      <a href="{{ life_url | escape }}">{{ life_source.name | default: life_url | escape }}</a>
+      {% if life_license_scheme == 'https://' and life_license_url.size > 8 %}
+      <span class="life-license">(<a href="{{ life_license_url | escape }}">{{ life_license | default: life_license_label | escape }}</a>)</span>
+      {% elsif life_license != '' %}
+      <span class="life-license">({{ life_license | escape }})</span>
+      {% endif %}
+    </li>
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endcapture %}
+<section class="life-sources" aria-labelledby="life-sources-heading">
+  <h2 id="life-sources-heading">{{ life_sources_heading }}</h2>
+  {% if life_as_of != '' %}
+  <p class="life-as-of">{{ life_date_label }}: <time datetime="{{ life_as_of | escape }}">{{ life_as_of | escape }}</time></p>
+  {% endif %}
+  {% if life_items != '' %}
+  <ul class="life-source-list">{{ life_items }}</ul>
+  {% endif %}
+  <ul class="life-links" role="list">
+    <li><a href="{{ life_base | append: 'data.json' | relative_url | escape }}">data.json</a></li>
+    <li><a href="{{ life_base | append: 'llms.txt' | relative_url | escape }}">llms.txt</a></li>
+  </ul>
+</section>
+{%- endif %}

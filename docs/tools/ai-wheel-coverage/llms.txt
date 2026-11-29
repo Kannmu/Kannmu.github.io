@@ -1,0 +1,7 @@
+---
+layout: null
+permalink: /tools/ai-wheel-coverage/llms.txt
+sitemap: false
+tool_id: ai-wheel-coverage
+---
+{% include ai-radar-citation.txt %}

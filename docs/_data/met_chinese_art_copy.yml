@@ -1,0 +1,40 @@
+en:
+  museum: The Metropolitan Museum of Art, New York
+  heading: "Chinese Artifacts: A Met Selection"
+  intro: From Neolithic jade to Qing porcelain, explore a selection of Chinese objects in The Met’s collection.
+  filters: Filter the selection
+  material: Material
+  period: Period
+  all_materials: All materials
+  all_periods: All periods
+  reset: Reset filters
+  count: "__shown__ of __total__ objects"
+  empty: No objects match these filters.
+  gallery: The selection
+  date: Date
+  accession: Accession no.
+  object_id: Met ID
+  detail: View on The Met
+  method: How objects are grouped
+  grouping: Each object is grouped by the first named period and first listed material in The Met’s record. The cards retain the individual dates and detailed materials. Earthenware, stoneware and porcelain follow the museum’s wording.
+  coverage: The selection draws on public-domain images of objects cataloged as China in The Met’s Asian Art department.
+zh:
+  museum: 纽约大都会艺术博物馆
+  heading: 中国器物精选
+  intro: 从新石器时代的玉器到清代瓷器，浏览纽约大都会艺术博物馆的中国器物选集。
+  filters: 筛选器物
+  material: 材质
+  period: 时期
+  all_materials: 全部材质
+  all_periods: 全部时期
+  reset: 重置筛选
+  count: "显示 __shown__ / __total__ 件"
+  empty: 这个时期与材质的组合没有对应的器物。
+  gallery: 器物选集
+  date: 断代
+  accession: 馆藏编号
+  object_id: 馆方对象 ID
+  detail: 查看馆藏原页
+  method: 分组口径
+  grouping: 以大都会档案首列的时期和材质归组。卡片保留各件器物的具体断代和材质；陶、炻器、瓷按馆方的材质用词对应。
+  coverage: 选集采用大都会亚洲艺术部归为中国的藏品公共领域图像。

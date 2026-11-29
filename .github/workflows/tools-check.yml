@@ -7,6 +7,7 @@ on:
       - 'scripts/tools/**'
       - 'tool-workspace/**'
       - '.gitignore'
+      - '.github/workflows/refresh-tool-data.yml'
       - '.github/workflows/tools-check.yml'
   pull_request:
     paths:
@@ -14,6 +15,7 @@ on:
       - 'scripts/tools/**'
       - 'tool-workspace/**'
       - '.gitignore'
+      - '.github/workflows/refresh-tool-data.yml'
       - '.github/workflows/tools-check.yml'
 
 permissions:
@@ -36,6 +38,13 @@ jobs:
           fi
       - run: node --test scripts/tools/cli.test.mjs scripts/tools/ai-benchmark/ranking.test.mjs
       - run: node --test scripts/tools/ai-oss/dashboard.test.mjs
+      - name: Test AI Radar core and collectors
+        run: |
+          radar_tests=(scripts/tools/ai-radar/*.test.mjs)
+          printf 'Testing %s\n' "${radar_tests[@]}"
+          node --test "${radar_tests[@]}"
+      - name: Verify AI Radar snapshots offline
+        run: node scripts/tools/ai-radar/refresh.mjs --check
       - run: node scripts/tools/cli.mjs check
       - uses: actions/setup-python@v5
         with:
@@ -45,6 +54,25 @@ jobs:
       - run: node --test scripts/tools/web-slop-index.test.mjs
       - run: python -B -m unittest discover -s scripts/tools/web-slop-index
       - run: python -B scripts/tools/web-slop-index/refresh.py --check
+      - name: Test travel and culture collectors
+        run: |
+          node --test \
+            scripts/tools/china-life-data/*.test.mjs \
+            scripts/tools/china-holiday-planner/*.test.mjs \
+            scripts/tools/china-photo-light/*.test.mjs \
+            scripts/tools/rmb-trip-fx/ui.test.mjs \
+            scripts/tools/met-chinese-art/gallery.test.mjs
+          python -B -m unittest discover -s scripts/tools/china-trip-weather
+          python -B -m unittest discover -s scripts/tools/rmb-trip-fx -p 'test_*.py'
+          python -B -m unittest discover -s scripts/tools/met-chinese-art -p 'test_*.py'
+      - name: Verify travel and culture snapshots offline
+        run: |
+          node scripts/tools/china-life-data/validate.mjs
+          node scripts/tools/china-holiday-planner/refresh.mjs --check
+          python -B scripts/tools/china-trip-weather/refresh.py --check
+          node scripts/tools/china-photo-light/refresh.mjs --check
+          python -B scripts/tools/rmb-trip-fx/refresh.py --check
+          python -B scripts/tools/met-chinese-art/refresh.py --check
       - run: npm ci --prefix scripts/tools/ai-prices --ignore-scripts
       - run: node --test scripts/tools/ai-prices/prices.test.mjs
       - run: node scripts/tools/ai-prices/refresh.mjs --check

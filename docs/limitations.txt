@@ -43,3 +43,29 @@ EN: Registry downloads count download events, not people or production deploymen
 The Web Slop Index (https://kannmu.top/tools/web-slop-index/)
 EN: The index measures the frequency of a selected English vocabulary panel in samples of Hacker News comments and arXiv cs.CL abstracts. It does not estimate the share of text written or edited by AI or identify authorship of an individual document. Topic, genre, editorial conventions, revisions and sampling coverage can change observed frequencies. The 2022 ratio is a historical comparison, not a verified human-only baseline. The share of pairs unseen in 2021 also depends on the size and content of each source's reference sample; absolute rates between sources are not directly comparable. Coverage represents the two sampled sources, not the internet as a whole.
 中文：指数统计 Hacker News 评论与 arXiv 计算语言学摘要样本中的固定英文词表频率，不估算 AI 撰写或编辑的文本占比，也不判断单篇文本的作者身份。主题、体裁、编辑习惯、摘要修订及抽样覆盖都会影响频率。2022 年是历史比较基准，不是经验证的纯人类语料。少见词对占比也取决于各来源参考样本的规模和内容，不宜直接比较不同来源的绝对数值。两组语料的样本不能代表整个互联网。
+
+## AI Policy & Prompt Diff
+A six-hour sampling schedule can miss short-lived or reverted edits. Unsupported regions, blocked requests and non-public material are outside the observed record; failed requests leave the last valid snapshot in place. A first capture is a baseline, not a change or effective date.
+Redlines use normalized public-source text; layout, images and link-only changes are not tracked. The original source controls interpretation. Automated summaries are pointers to the evidence, not legal advice. Archived versions are credited to their respective publishers.
+
+AI data tools / AI 数据工具
+
+Model License Trail compares publisher-declared model-card values and access settings at refresh time for selected direct base-model links. Licensing decisions require the applicable terms from each rights holder. GGUF Size Planner measures published download bytes, with vision projectors listed separately. Runtime memory and projector pairing require their own checks. Browser ONNX Payload measures repository files for selected Transformers.js v3.8.1 paths. Device support, runtime libraries, network transfer and inference require separate measurements.
+模型许可溯源比较精选直接基座关系在采集时的模型卡声明与仓库访问设置。授权判断以对应权利人的适用条款为准。GGUF 下载体积规划统计已发布文件的字节数，单列视觉投影器。运行内存与投影器配对需另行核对。浏览器 ONNX 下载体积统计精选 Transformers.js v3.8.1 路径的模型仓文件。设备支持、运行库、传输量和推理性能需独立测量。
+
+AI Model Modality Map reflects model-level catalog declarations at refresh. Provider-specific capability and live availability require endpoint checks. AI Incident Recovery uses entries returned by the providers’ public feeds and valid event creation-to-reported-resolution timestamps. Feed length, reporting practices and publication timing set the observed coverage. SLA and user impact require separate measurements.
+AI 模型模态地图记录采集时模型目录的声明。供应商端点的具体能力和即时可用性需逐端点核对。AI 服务事件恢复依据各公开列表返回的事件及创建到通报恢复的有效时间戳。列表长度、通报口径和发布时间决定数据覆盖范围。SLA 与用户影响需独立衡量。
+
+AI SDK Release Gap compares registry publication timestamps for independent stable SDK releases. Feature parity requires version-specific release notes. AI Python Wheel Coverage measures published PyPI distribution tags. Other indexes, dependencies, GPU support and runtime compatibility require their own checks.
+AI SDK 双端发布差比较两个独立稳定版在注册表中的发布时间，功能对应关系须查阅各版本发布说明。AI Python Wheel 平台覆盖记录 PyPI 发行文件的标签。其他索引、依赖、GPU 支持和运行兼容性须另行检查。
+
+Benchmark Dataset Audit reports Hub declarations and available public Viewer counts. Configurations can contain repeated items. Permission to reuse data depends on the applicable terms. AI Conference Link Coverage measures explicitly indexed domains and DOI fields in a bounded DBLP Search sample. Paper access and individual review visibility require their own source checks. AI DOI Metadata Coverage measures deposited Crossref fields in the selected journal and year cohort. License URLs and identifiers describe deposits. Rights and metadata beyond Crossref require checking the relevant sources.
+评测数据集核查记录 Hub 声明与公开 Viewer 行数。不同配置可能重复同一条目，数据复用权限以适用条款为准。AI 会议链接覆盖统计 DBLP Search 样本明确登记的域名和 DOI 字段。正文访问与评审可见性须查阅对应来源。AI 期刊 DOI 元数据覆盖衡量所选期刊及年份中已存入 Crossref 的字段。许可链接和标识符反映登记记录，复用权利与其他来源的元数据需查阅对应来源。
+
+【中国生活工具 / China Life Data Tools】
+- 中国拼假：只按已公布的中国大陆放假调休表和正常双休建模。周末补班纳入计算；个人班表、单休、学校安排与单位审批不由本表推断。跨年须同时核对相邻年的通知；未公布年份不当作已确定假期。
+- 旅行气候：NASA POWER 是历史格点再分析，不是实时预报、景点站点或室内实测。雨日按明确阈值统计，穿衣提示是规则估算；山区、沿海与城市微气候可能不同。
+- 旅拍日出日落：SunCalc 给出所选坐标与北京时间的天文时刻和方向。当地地平线、地形、建筑、云雾或能见度可使实际观感不同；不预测日照金山、拍摄成功率或户外安全。
+- 旅行汇率：ECB 为参考价，人民币交叉汇率为同日换算。30/90 日历史只显示发布日，不补造周末价格；快照可能滞后于交易。估算不含银行点差、取现/刷卡费用、税费或退款差额，不是成交报价。
+- Met 中国器物：仅为馆藏精选，未覆盖全部中国器物，图像和译名可能不完整；检索命中总数不等于已发布件数。仅重用明确公版的图像；不保证对象在展或图像取用状态不变。
+- The five tools use dated snapshots or deterministic calculations. Historical climate is not a forecast, sun times do not account for visibility, and ECB reference rates are not transaction rates. Holiday results assume a usual weekend schedule; the Met selection is not a complete catalog or a list of objects currently on view.

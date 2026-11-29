@@ -71,6 +71,106 @@ ai-policy-diff:
   zh:
     name: AI 条款与系统提示词追踪器
     purpose: 条款与提示词追踪
+model-license-trail:
+  name: Model License Trail
+  purpose: Model licenses
+  description: Compare declared licenses and access gates for selected models and the base models they link to.
+  access: No account required
+  zh:
+    name: 模型许可溯源
+    purpose: 模型许可
+    description: 对照选定模型与基座模型声明的许可证和访问门槛。
+    access: 无需账号
+gguf-size-planner:
+  name: GGUF Size Planner
+  purpose: Model download sizes
+  description: Compare GGUF quantizations by download size and file count for complete shard sets.
+  access: No account required
+  zh:
+    name: GGUF 下载体积规划
+    purpose: 下载体积
+    description: 对比 GGUF 量化版本的下载大小，查看完整分片和文件数量。
+    access: 无需账号
+browser-onnx-payload:
+  name: Browser ONNX Payload
+  purpose: Browser download sizes
+  description: Compare download sizes for browser ONNX model files, external weights and configuration files.
+  access: No account required
+  zh:
+    name: 浏览器 ONNX 下载体积
+    purpose: 浏览器下载体积
+    description: 按模型版本对比 ONNX 模型文件、外置权重和配置文件的下载大小。
+    access: 无需账号
+ai-modality-map:
+  name: AI Model Modality Map
+  purpose: Model modalities
+  description: Compare public AI models by input and output modality, context length and listed features.
+  access: No account required
+  zh:
+    name: AI 模型模态地图
+    purpose: 模型模态
+    description: 按输入和输出模态浏览公开模型，并对照上下文长度和已列出的特性。
+    access: 无需账号
+ai-status-recovery:
+  name: AI Incident Recovery
+  purpose: Service incidents
+  description: Compare the time from creation to reported resolution and see affected components for recent AI service incidents.
+  access: No account required
+  zh:
+    name: AI 服务事件恢复
+    purpose: 服务事件
+    description: 查看近期 AI 服务事件从创建到通报恢复的用时与受影响组件。
+    access: 无需账号
+ai-sdk-release-gap:
+  name: AI SDK Release Gap
+  purpose: SDK release tracking
+  description: Compare the latest stable JavaScript and Python SDK release dates and the gaps in days by provider.
+  access: No account required
+  zh:
+    name: AI SDK 双端发布差
+    purpose: SDK 发布跟踪
+    description: 按厂商对照 JavaScript 与 Python SDK 最新稳定版的发布时间及相差天数。
+    access: 无需账号
+ai-wheel-coverage:
+  name: AI Python Wheel Coverage
+  purpose: Package platform coverage
+  description: Check OS, CPU architecture and Python tags for wheels in the latest stable PyPI releases of selected AI packages.
+  access: No account required
+  zh:
+    name: AI Python Wheel 平台覆盖
+    purpose: 软件包平台覆盖
+    description: 查看 AI 软件包在 PyPI 最新稳定版中的 Wheel 系统、架构与 Python 标签。
+    access: 无需账号
+benchmark-data-audit:
+  name: Benchmark Dataset Audit
+  purpose: Benchmark dataset metadata
+  description: Compare declared licenses, access gates and split sizes for public benchmarks.
+  access: No account required
+  zh:
+    name: 评测数据集核查
+    purpose: 评测集元数据
+    description: 对比公开评测集声明的许可证、访问门槛和拆分规模。
+    access: 无需账号
+ai-review-visibility:
+  name: AI Conference Link Coverage
+  purpose: Proceedings links
+  description: See which publication domains and DOI links DBLP indexes for selected AI conference proceedings.
+  access: No account required
+  zh:
+    name: AI 会议链接覆盖
+    purpose: 论文发表链接
+    description: 查看选定 AI 会议论文集中收录的发表链接域名和 DOI 入口。
+    access: 无需账号
+ai-doi-metadata:
+  name: AI DOI Metadata Coverage
+  purpose: Journal metadata
+  description: Compare how often selected AI journals report ORCID, ROR, licenses and references in Crossref.
+  access: No account required
+  zh:
+    name: AI 期刊 DOI 元数据覆盖
+    purpose: 期刊元数据
+    description: 对比选定 AI 期刊在 Crossref 中的 ORCID、ROR、许可和参考文献覆盖。
+    access: 无需账号
 camera-prices:
   name: Used Camera Prices
   purpose: Price history
@@ -81,3 +181,53 @@ t-sim:
   purpose: Trading practice
   description: Replay historical minute-by-minute prices for Chinese stocks and ETFs to review simulated trades.
   access: Runs in your browser
+china-holiday-planner:
+  name: China Holiday & Leave Planner
+  purpose: Long weekend planning
+  description: Find longer breaks by adding leave days to China's official holidays. See which weekends are make-up workdays.
+  access: No account required
+  zh:
+    name: 中国节假日请假规划
+    purpose: 拼长假
+    description: 看中国法定假期和调休补班日，算请几天假能连休多久。
+    access: 无需账号
+china-trip-weather:
+  name: China Travel Weather by Month
+  purpose: Best month to visit
+  description: Compare daytime highs, overnight lows and rainy days by city and month using ten years of historical weather data.
+  access: No account required
+  zh:
+    name: 中国旅行天气对比
+    purpose: 选出行月份
+    description: 对比中国城市各月白天和夜间的气温、雨天数，看哪个月更适合出行。
+    access: 无需账号
+china-photo-light:
+  name: China Golden Hour Planner
+  purpose: Sunrise and sunset photography
+  description: See sunrise, sunset, golden hour and blue hour times at a selected city and date.
+  access: No account required
+  zh:
+    name: 中国城市摄影光线
+    purpose: 日出日落拍摄时间
+    description: 选城市和日期，查日出、日落、黄金时刻和蓝调时段。
+    access: 无需账号
+rmb-trip-fx:
+  name: China Trip Currency Converter
+  purpose: Trip budget conversion
+  description: Convert a trip budget between yuan and common travel currencies, then compare exchange-rate ranges over time.
+  access: No account required
+  zh:
+    name: 人民币旅行预算换算
+    purpose: 旅行预算换算
+    description: 在人民币与常用旅行货币之间换算预算，并查看历史汇率区间。
+    access: 无需账号
+met-chinese-art:
+  name: Chinese Art at The Met
+  purpose: Museum collection explorer
+  description: Browse public-domain Chinese objects at The Met by period and material, with museum accession numbers and source links.
+  access: No account required
+  zh:
+    name: 大都会博物馆中国器物
+    purpose: 馆藏器物图鉴
+    description: 按年代和材质浏览大都会博物馆公开领域的中国器物，查看馆藏编号和原始页面。
+    access: 无需账号

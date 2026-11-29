@@ -1,0 +1,62 @@
+en:
+  heading: China Travel Weather by Month
+  city_count: cities
+  sample_years: years of weather data
+  month: Month
+  city_a: City A
+  city_b: City B
+  high: Daytime high
+  low: Overnight low
+  rain: Rain/snow days
+  days: days
+  cooler: Cooler daytime
+  drier: Fewer wet days
+  tie: Same average
+  all_cities: All cities
+  city: City
+  sort: Sort by
+  sort_name: City name
+  sort_dry: Fewest wet days
+  sort_wet: Most wet days
+  sort_high_asc: Coolest daytime
+  sort_high_desc: Warmest daytime
+  sort_low_asc: Coolest nights
+  sort_low_desc: Warmest nights
+  about: How the numbers are calculated
+  grid: "NASA's MERRA-2 reanalysis combines observations with a weather model. Each city uses the grid cell at its coordinates (0.5° latitude × 0.625° longitude, local solar time)."
+  aggregation: "Highs and lows are averages of daily 2 m maximum and minimum temperatures. Rainy days are counts of days with at least 1 mm of precipitation (snow included as water equivalent), averaged over the same month in each sample year. February 29 is included. These are historical monthly averages, not day-by-day forecasts."
+  credit: "Data from NASA Langley Research Center’s Prediction Of Worldwide Energy Resources (POWER), funded by the NASA Earth Science Division."
+  accessed: accessed
+  raw: Original daily data for
+  months: [January, February, March, April, May, June, July, August, September, October, November, December]
+zh-CN:
+  heading: 中国城市旅行天气
+  city_count: 座城市
+  sample_years: 年历史天气
+  month: 月份
+  city_a: 城市 A
+  city_b: 城市 B
+  high: 白天最高温
+  low: 夜间最低温
+  rain: 降水天数
+  days: 天
+  cooler: 白天更凉快
+  drier: 降水天数更少
+  tie: 平均值相同
+  all_cities: 全部城市
+  city: 城市
+  sort: 排序
+  sort_name: 城市英文名
+  sort_dry: 降水天数最少
+  sort_wet: 降水天数最多
+  sort_high_asc: 白天最凉快
+  sort_high_desc: 白天最热
+  sort_low_asc: 夜间最凉快
+  sort_low_desc: 夜间最暖和
+  about: 数据怎么算？
+  grid: "NASA 的 MERRA-2 再分析把观测资料与天气模型结合。每座城市使用其坐标所在的网格（纬度 0.5° × 经度 0.625°，按当地太阳时）。"
+  aggregation: "高低温分别取当月每日距地面 2 米最高温和最低温的平均。每天降水至少 1 毫米算一个雨天（含降雪的水当量），同月的雨天数按样本年份取平均，计入 2 月 29 日。这些是历史月平均值，不是逐日预报。"
+  credit: "数据来自 NASA 兰利研究中心的 POWER 项目，由 NASA 地球科学部资助。"
+  accessed: 获取日期
+  raw: 原始日值数据：
+  months: [1 月, 2 月, 3 月, 4 月, 5 月, 6 月, 7 月, 8 月, 9 月, 10 月, 11 月, 12 月]

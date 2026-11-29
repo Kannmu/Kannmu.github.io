@@ -1,0 +1,7 @@
+---
+layout: null
+permalink: /tools/ai-doi-metadata/llms.txt
+sitemap: false
+tool_id: ai-doi-metadata
+---
+{% include ai-radar-citation.txt %}

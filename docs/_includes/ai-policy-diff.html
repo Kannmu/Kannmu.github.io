@@ -18,9 +18,9 @@
     </div>
     {% if feed.snapshotAt %}
       <div class="pd-scan">
-        <span>{{ ui.last_scan }}</span>
+        <span>{{ ui.latest_snapshot }}</span>
         <time datetime="{{ feed.snapshotAt | escape }}">{{ feed.snapshotAt | date: '%Y-%m-%d %H:%M %Z' }}</time>
-        {% if feed.cadenceHours %}<small>{{ ui.cadence | replace: '{hours}', feed.cadenceHours }}</small>{% endif %}
+        {% if feed.cadenceHours %}<small>{{ ui.cadence | replace: '%hours%', feed.cadenceHours }}</small>{% endif %}
       </div>
     {% endif %}
   </header>
@@ -93,17 +93,17 @@
               {% if summary %}<p class="pd-summary">{{ summary | escape }}</p>{% endif %}
               <div class="pd-evidence">
                 {% if source_scheme == 'https' or source_scheme == 'http' %}
-                  <a href="{{ source_url | escape }}">{{ ui.current_source }}<svg aria-hidden="true"><use href="{{ icons }}#arrow-up-right"></use></svg></a>
+                  <a href="{{ source_url | escape }}" aria-label="{{ ui.current_source }}: {{ title | escape }}">{{ ui.current_source }}<svg aria-hidden="true"><use href="{{ icons }}#arrow-up-right"></use></svg></a>
                 {% endif %}
                 {% if event.previousSourceUrl != source_url %}
                   {% if previous_scheme == 'https' or previous_scheme == 'http' %}
-                    <a href="{{ event.previousSourceUrl | escape }}">{{ ui.previous_source }}<svg aria-hidden="true"><use href="{{ icons }}#arrow-up-right"></use></svg></a>
+                    <a href="{{ event.previousSourceUrl | escape }}" aria-label="{{ ui.previous_source }}: {{ title | escape }}">{{ ui.previous_source }}<svg aria-hidden="true"><use href="{{ icons }}#arrow-up-right"></use></svg></a>
                   {% endif %}
                 {% endif %}
                 {% if summary_method and summary %}<span>{{ summary_method }}</span>{% endif %}
               </div>
               {% if event.hunks.size > 0 %}
-                <details class="pd-diff" data-pd-diff>
+                <details class="pd-diff" data-pd-diff{% if forloop.first %} open{% endif %}>
                   <summary>
                     <svg aria-hidden="true"><use href="{{ icons }}#chevron-down"></use></svg>
                     <span>{{ ui.diff }}</span>
@@ -135,7 +135,7 @@
                               <td class="pd-number" data-pd-old>{{ line.oldNumber }}</td>
                               <td class="pd-number" data-pd-new>{{ line.newNumber }}</td>
                               <td class="pd-sign" aria-hidden="true">{{ sign }}</td>
-                              <td class="pd-line-text">{% if line_label != '' %}<span class="kt-visually-hidden">{{ line_label }}: </span>{% endif %}<code data-pd-text>{{ line.text | escape }}</code></td>
+                              <td class="pd-line-text">{% if line_label != '' %}<span class="kt-visually-hidden">{{ line_label }}: </span>{% endif %}<pre><code data-pd-text>{{ line.text | escape }}</code></pre></td>
                             </tr>
                           {% endfor %}
                         </tbody>

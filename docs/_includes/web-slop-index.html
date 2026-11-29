@@ -17,10 +17,10 @@
   <div class="ws-readings">
     {% for source in s.sources -%}
     {%- assign source_detail = source.id | append: '_detail' -%}
-    {%- assign latest = source.weeks | last -%}
+    {%- assign latest = source.weeks | where_exp: 'row', 'row.rolling != nil' | last -%}
     <section class="kt-panel ws-reading" data-source="{{ source.id }}" aria-labelledby="ws-{{ source.id }}">
       <h2 id="ws-{{ source.id }}"><span class="ws-swatch" aria-hidden="true"></span>{{ c[source.id] }}</h2>
-      <p class="ws-source-detail">{{ c[source_detail] }}</p>
+      <p class="ws-source-detail">{{ c[source_detail] }}{% if latest and latest.week != s.through %} · <time datetime="{{ latest.week }}">{{ latest.week | date: c.date_format }}</time>{% endif %}</p>
       {% if latest.rolling %}
       <div class="ws-number"><data value="{{ latest.rolling.index }}">{{ latest.rolling.index }}</data><span>{{ c.current_index }}</span></div>
       <p class="ws-rate">{{ latest.rolling.rate | round: 2 }} {{ c.per_words }}</p>

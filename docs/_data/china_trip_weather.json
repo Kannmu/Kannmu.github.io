@@ -1,0 +1,1380 @@
+{
+  "schema_version": 1,
+  "id": "china-trip-weather",
+  "as_of": "2025-12-31",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    {
+      "name": "NASA POWER Daily API",
+      "url": "https://power.larc.nasa.gov/docs/services/api/temporal/daily/"
+    },
+    {
+      "name": "NASA POWER open-data release",
+      "url": "https://registry.opendata.aws/nasa-power/",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "name": "NASA POWER referencing guide",
+      "url": "https://power.larc.nasa.gov/docs/referencing/"
+    },
+    {
+      "name": "NASA POWER meteorological data",
+      "url": "https://power.larc.nasa.gov/docs/methodology/data/sources_meteorology/"
+    }
+  ],
+  "coverage_start": "2016-01-01",
+  "coverage_end": "2025-12-31",
+  "upstream": {
+    "service": "POWER Daily API",
+    "version": "v2.10.5",
+    "retrieved_on": "2026-11-29",
+    "project": "NASA Langley Research Center's Prediction Of Worldwide Energy Resources (POWER), funded by the NASA Earth Science Division"
+  },
+  "method": {
+    "years": 10,
+    "time_standard": "LST",
+    "grid_degrees": {
+      "latitude": 0.5,
+      "longitude": 0.625
+    },
+    "grid_definition": "MERRA-2 reanalysis combines observations with a model on a regular grid; these are estimates for the grid cell at each city coordinate.",
+    "daily_inputs": {
+      "T2M_MAX": {
+        "unit": "C"
+      },
+      "T2M_MIN": {
+        "unit": "C"
+      },
+      "PRECTOTCORR": {
+        "unit": "mm/day"
+      }
+    },
+    "high_c": "Mean daily 2 m maximum in the calendar month, in degrees Celsius.",
+    "low_c": "Mean daily 2 m minimum in the calendar month, in degrees Celsius.",
+    "rain_days": "Count of days with corrected precipitation (including snow as water equivalent) at or above the threshold in that calendar month, divided by the number of sample years. Includes February 29.",
+    "rain_threshold_mm_per_day": 1,
+    "missing": "A missing or invalid daily value prevents publication of the entire update."
+  },
+  "default_comparison": {
+    "month": 7,
+    "cities": [
+      "guiyang",
+      "chongqing"
+    ]
+  },
+  "cities": [
+    {
+      "id": "beijing",
+      "name_en": "Beijing",
+      "name_zh": "北京",
+      "latitude": 39.9,
+      "longitude": 116.41,
+      "api_url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M_MAX%2CT2M_MIN%2CPRECTOTCORR&community=AG&longitude=116.41&latitude=39.9&start=20160101&end=20251231&format=JSON&time-standard=LST",
+      "months": [
+        {
+          "month": 1,
+          "high_c": 1.9,
+          "low_c": -9.8,
+          "rain_days": 0.3
+        },
+        {
+          "month": 2,
+          "high_c": 5.6,
+          "low_c": -6.7,
+          "rain_days": 1.4
+        },
+        {
+          "month": 3,
+          "high_c": 14.7,
+          "low_c": -0.6,
+          "rain_days": 2.2
+        },
+        {
+          "month": 4,
+          "high_c": 22.3,
+          "low_c": 6.0,
+          "rain_days": 4.2
+        },
+        {
+          "month": 5,
+          "high_c": 28.8,
+          "low_c": 12.8,
+          "rain_days": 7.6
+        },
+        {
+          "month": 6,
+          "high_c": 33.3,
+          "low_c": 18.6,
+          "rain_days": 10.0
+        },
+        {
+          "month": 7,
+          "high_c": 32.2,
+          "low_c": 21.7,
+          "rain_days": 17.3
+        },
+        {
+          "month": 8,
+          "high_c": 29.9,
+          "low_c": 20.2,
+          "rain_days": 15.5
+        },
+        {
+          "month": 9,
+          "high_c": 26.7,
+          "low_c": 14.6,
+          "rain_days": 7.9
+        },
+        {
+          "month": 10,
+          "high_c": 18.6,
+          "low_c": 5.6,
+          "rain_days": 4.9
+        },
+        {
+          "month": 11,
+          "high_c": 10.3,
+          "low_c": -1.5,
+          "rain_days": 2.4
+        },
+        {
+          "month": 12,
+          "high_c": 2.7,
+          "low_c": -8.5,
+          "rain_days": 0.8
+        }
+      ]
+    },
+    {
+      "id": "chengdu",
+      "name_en": "Chengdu",
+      "name_zh": "成都",
+      "latitude": 30.57,
+      "longitude": 104.07,
+      "api_url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M_MAX%2CT2M_MIN%2CPRECTOTCORR&community=AG&longitude=104.07&latitude=30.57&start=20160101&end=20251231&format=JSON&time-standard=LST",
+      "months": [
+        {
+          "month": 1,
+          "high_c": 12.2,
+          "low_c": 1.7,
+          "rain_days": 4.2
+        },
+        {
+          "month": 2,
+          "high_c": 14.8,
+          "low_c": 3.7,
+          "rain_days": 5.7
+        },
+        {
+          "month": 3,
+          "high_c": 20.8,
+          "low_c": 9.2,
+          "rain_days": 10.8
+        },
+        {
+          "month": 4,
+          "high_c": 26.1,
+          "low_c": 13.9,
+          "rain_days": 15.4
+        },
+        {
+          "month": 5,
+          "high_c": 29.6,
+          "low_c": 17.7,
+          "rain_days": 16.6
+        },
+        {
+          "month": 6,
+          "high_c": 32.7,
+          "low_c": 21.3,
+          "rain_days": 18.5
+        },
+        {
+          "month": 7,
+          "high_c": 32.7,
+          "low_c": 23.6,
+          "rain_days": 22.4
+        },
+        {
+          "month": 8,
+          "high_c": 32.5,
+          "low_c": 23.6,
+          "rain_days": 20.2
+        },
+        {
+          "month": 9,
+          "high_c": 28.5,
+          "low_c": 19.6,
+          "rain_days": 20.3
+        },
+        {
+          "month": 10,
+          "high_c": 22.6,
+          "low_c": 14.0,
+          "rain_days": 17.8
+        },
+        {
+          "month": 11,
+          "high_c": 17.9,
+          "low_c": 8.4,
+          "rain_days": 7.2
+        },
+        {
+          "month": 12,
+          "high_c": 12.8,
+          "low_c": 3.0,
+          "rain_days": 3.8
+        }
+      ]
+    },
+    {
+      "id": "chongqing",
+      "name_en": "Chongqing",
+      "name_zh": "重庆",
+      "latitude": 29.56,
+      "longitude": 106.55,
+      "api_url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M_MAX%2CT2M_MIN%2CPRECTOTCORR&community=AG&longitude=106.55&latitude=29.56&start=20160101&end=20251231&format=JSON&time-standard=LST",
+      "months": [
+        {
+          "month": 1,
+          "high_c": 12.0,
+          "low_c": 3.7,
+          "rain_days": 7.7
+        },
+        {
+          "month": 2,
+          "high_c": 14.4,
+          "low_c": 5.1,
+          "rain_days": 6.1
+        },
+        {
+          "month": 3,
+          "high_c": 20.2,
+          "low_c": 10.3,
+          "rain_days": 12.0
+        },
+        {
+          "month": 4,
+          "high_c": 24.9,
+          "low_c": 14.7,
+          "rain_days": 15.7
+        },
+        {
+          "month": 5,
+          "high_c": 27.8,
+          "low_c": 18.1,
+          "rain_days": 18.1
+        },
+        {
+          "month": 6,
+          "high_c": 30.2,
+          "low_c": 21.4,
+          "rain_days": 18.6
+        },
+        {
+          "month": 7,
+          "high_c": 32.7,
+          "low_c": 24.3,
+          "rain_days": 17.4
+        },
+        {
+          "month": 8,
+          "high_c": 33.7,
+          "low_c": 24.4,
+          "rain_days": 13.3
+        },
+        {
+          "month": 9,
+          "high_c": 29.6,
+          "low_c": 20.7,
+          "rain_days": 17.5
+        },
+        {
+          "month": 10,
+          "high_c": 23.2,
+          "low_c": 15.2,
+          "rain_days": 18.4
+        },
+        {
+          "month": 11,
+          "high_c": 18.1,
+          "low_c": 9.8,
+          "rain_days": 9.8
+        },
+        {
+          "month": 12,
+          "high_c": 12.8,
+          "low_c": 4.8,
+          "rain_days": 5.8
+        }
+      ]
+    },
+    {
+      "id": "guangzhou",
+      "name_en": "Guangzhou",
+      "name_zh": "广州",
+      "latitude": 23.13,
+      "longitude": 113.26,
+      "api_url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M_MAX%2CT2M_MIN%2CPRECTOTCORR&community=AG&longitude=113.26&latitude=23.13&start=20160101&end=20251231&format=JSON&time-standard=LST",
+      "months": [
+        {
+          "month": 1,
+          "high_c": 21.9,
+          "low_c": 10.0,
+          "rain_days": 5.8
+        },
+        {
+          "month": 2,
+          "high_c": 23.4,
+          "low_c": 11.5,
+          "rain_days": 6.2
+        },
+        {
+          "month": 3,
+          "high_c": 26.9,
+          "low_c": 16.0,
+          "rain_days": 12.0
+        },
+        {
+          "month": 4,
+          "high_c": 29.6,
+          "low_c": 19.8,
+          "rain_days": 14.4
+        },
+        {
+          "month": 5,
+          "high_c": 30.9,
+          "low_c": 23.0,
+          "rain_days": 20.5
+        },
+        {
+          "month": 6,
+          "high_c": 31.3,
+          "low_c": 25.5,
+          "rain_days": 23.6
+        },
+        {
+          "month": 7,
+          "high_c": 32.2,
+          "low_c": 25.9,
+          "rain_days": 21.4
+        },
+        {
+          "month": 8,
+          "high_c": 31.9,
+          "low_c": 25.6,
+          "rain_days": 24.0
+        },
+        {
+          "month": 9,
+          "high_c": 31.6,
+          "low_c": 24.4,
+          "rain_days": 18.0
+        },
+        {
+          "month": 10,
+          "high_c": 29.0,
+          "low_c": 19.8,
+          "rain_days": 8.7
+        },
+        {
+          "month": 11,
+          "high_c": 26.5,
+          "low_c": 15.6,
+          "rain_days": 6.6
+        },
+        {
+          "month": 12,
+          "high_c": 22.4,
+          "low_c": 10.3,
+          "rain_days": 3.0
+        }
+      ]
+    },
+    {
+      "id": "guiyang",
+      "name_en": "Guiyang",
+      "name_zh": "贵阳",
+      "latitude": 26.65,
+      "longitude": 106.63,
+      "api_url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M_MAX%2CT2M_MIN%2CPRECTOTCORR&community=AG&longitude=106.63&latitude=26.65&start=20160101&end=20251231&format=JSON&time-standard=LST",
+      "months": [
+        {
+          "month": 1,
+          "high_c": 10.0,
+          "low_c": 1.3,
+          "rain_days": 9.7
+        },
+        {
+          "month": 2,
+          "high_c": 12.3,
+          "low_c": 2.3,
+          "rain_days": 9.2
+        },
+        {
+          "month": 3,
+          "high_c": 18.1,
+          "low_c": 7.5,
+          "rain_days": 13.5
+        },
+        {
+          "month": 4,
+          "high_c": 22.3,
+          "low_c": 11.6,
+          "rain_days": 18.4
+        },
+        {
+          "month": 5,
+          "high_c": 24.4,
+          "low_c": 14.9,
+          "rain_days": 21.8
+        },
+        {
+          "month": 6,
+          "high_c": 26.0,
+          "low_c": 18.1,
+          "rain_days": 21.6
+        },
+        {
+          "month": 7,
+          "high_c": 27.1,
+          "low_c": 19.7,
+          "rain_days": 16.5
+        },
+        {
+          "month": 8,
+          "high_c": 27.3,
+          "low_c": 19.1,
+          "rain_days": 17.8
+        },
+        {
+          "month": 9,
+          "high_c": 25.3,
+          "low_c": 16.6,
+          "rain_days": 13.7
+        },
+        {
+          "month": 10,
+          "high_c": 20.4,
+          "low_c": 11.7,
+          "rain_days": 13.9
+        },
+        {
+          "month": 11,
+          "high_c": 16.6,
+          "low_c": 6.8,
+          "rain_days": 8.7
+        },
+        {
+          "month": 12,
+          "high_c": 10.8,
+          "low_c": 1.6,
+          "rain_days": 4.6
+        }
+      ]
+    },
+    {
+      "id": "hangzhou",
+      "name_en": "Hangzhou",
+      "name_zh": "杭州",
+      "latitude": 30.27,
+      "longitude": 120.16,
+      "api_url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M_MAX%2CT2M_MIN%2CPRECTOTCORR&community=AG&longitude=120.16&latitude=30.27&start=20160101&end=20251231&format=JSON&time-standard=LST",
+      "months": [
+        {
+          "month": 1,
+          "high_c": 9.8,
+          "low_c": 0.3,
+          "rain_days": 10.5
+        },
+        {
+          "month": 2,
+          "high_c": 11.5,
+          "low_c": 1.5,
+          "rain_days": 11.1
+        },
+        {
+          "month": 3,
+          "high_c": 17.2,
+          "low_c": 6.3,
+          "rain_days": 13.2
+        },
+        {
+          "month": 4,
+          "high_c": 22.9,
+          "low_c": 11.4,
+          "rain_days": 12.3
+        },
+        {
+          "month": 5,
+          "high_c": 27.2,
+          "low_c": 16.4,
+          "rain_days": 14.2
+        },
+        {
+          "month": 6,
+          "high_c": 29.7,
+          "low_c": 21.1,
+          "rain_days": 19.1
+        },
+        {
+          "month": 7,
+          "high_c": 32.5,
+          "low_c": 25.1,
+          "rain_days": 19.0
+        },
+        {
+          "month": 8,
+          "high_c": 33.5,
+          "low_c": 25.1,
+          "rain_days": 15.9
+        },
+        {
+          "month": 9,
+          "high_c": 29.5,
+          "low_c": 21.1,
+          "rain_days": 14.3
+        },
+        {
+          "month": 10,
+          "high_c": 24.0,
+          "low_c": 14.4,
+          "rain_days": 10.7
+        },
+        {
+          "month": 11,
+          "high_c": 18.8,
+          "low_c": 8.1,
+          "rain_days": 10.1
+        },
+        {
+          "month": 12,
+          "high_c": 11.8,
+          "low_c": 1.4,
+          "rain_days": 7.6
+        }
+      ]
+    },
+    {
+      "id": "harbin",
+      "name_en": "Harbin",
+      "name_zh": "哈尔滨",
+      "latitude": 45.8,
+      "longitude": 126.53,
+      "api_url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M_MAX%2CT2M_MIN%2CPRECTOTCORR&community=AG&longitude=126.53&latitude=45.8&start=20160101&end=20251231&format=JSON&time-standard=LST",
+      "months": [
+        {
+          "month": 1,
+          "high_c": -13.0,
+          "low_c": -23.5,
+          "rain_days": 1.1
+        },
+        {
+          "month": 2,
+          "high_c": -7.5,
+          "low_c": -19.5,
+          "rain_days": 1.5
+        },
+        {
+          "month": 3,
+          "high_c": 3.9,
+          "low_c": -7.7,
+          "rain_days": 3.0
+        },
+        {
+          "month": 4,
+          "high_c": 13.9,
+          "low_c": 0.4,
+          "rain_days": 5.1
+        },
+        {
+          "month": 5,
+          "high_c": 21.3,
+          "low_c": 7.7,
+          "rain_days": 10.6
+        },
+        {
+          "month": 6,
+          "high_c": 25.9,
+          "low_c": 14.2,
+          "rain_days": 17.9
+        },
+        {
+          "month": 7,
+          "high_c": 29.4,
+          "low_c": 19.2,
+          "rain_days": 17.8
+        },
+        {
+          "month": 8,
+          "high_c": 26.3,
+          "low_c": 16.9,
+          "rain_days": 16.6
+        },
+        {
+          "month": 9,
+          "high_c": 21.6,
+          "low_c": 10.0,
+          "rain_days": 9.5
+        },
+        {
+          "month": 10,
+          "high_c": 11.7,
+          "low_c": -0.1,
+          "rain_days": 4.8
+        },
+        {
+          "month": 11,
+          "high_c": -1.3,
+          "low_c": -10.1,
+          "rain_days": 4.6
+        },
+        {
+          "month": 12,
+          "high_c": -11.7,
+          "low_c": -21.5,
+          "rain_days": 1.6
+        }
+      ]
+    },
+    {
+      "id": "kunming",
+      "name_en": "Kunming",
+      "name_zh": "昆明",
+      "latitude": 25.04,
+      "longitude": 102.71,
+      "api_url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M_MAX%2CT2M_MIN%2CPRECTOTCORR&community=AG&longitude=102.71&latitude=25.04&start=20160101&end=20251231&format=JSON&time-standard=LST",
+      "months": [
+        {
+          "month": 1,
+          "high_c": 15.3,
+          "low_c": 2.6,
+          "rain_days": 4.0
+        },
+        {
+          "month": 2,
+          "high_c": 17.5,
+          "low_c": 3.8,
+          "rain_days": 2.3
+        },
+        {
+          "month": 3,
+          "high_c": 21.4,
+          "low_c": 7.2,
+          "rain_days": 3.9
+        },
+        {
+          "month": 4,
+          "high_c": 24.0,
+          "low_c": 10.3,
+          "rain_days": 6.2
+        },
+        {
+          "month": 5,
+          "high_c": 26.3,
+          "low_c": 13.5,
+          "rain_days": 11.4
+        },
+        {
+          "month": 6,
+          "high_c": 26.6,
+          "low_c": 16.4,
+          "rain_days": 18.1
+        },
+        {
+          "month": 7,
+          "high_c": 26.3,
+          "low_c": 16.5,
+          "rain_days": 21.9
+        },
+        {
+          "month": 8,
+          "high_c": 26.5,
+          "low_c": 16.2,
+          "rain_days": 22.4
+        },
+        {
+          "month": 9,
+          "high_c": 24.9,
+          "low_c": 14.7,
+          "rain_days": 16.4
+        },
+        {
+          "month": 10,
+          "high_c": 22.4,
+          "low_c": 11.8,
+          "rain_days": 12.1
+        },
+        {
+          "month": 11,
+          "high_c": 19.2,
+          "low_c": 7.0,
+          "rain_days": 5.0
+        },
+        {
+          "month": 12,
+          "high_c": 15.9,
+          "low_c": 3.9,
+          "rain_days": 3.2
+        }
+      ]
+    },
+    {
+      "id": "lhasa",
+      "name_en": "Lhasa",
+      "name_zh": "拉萨",
+      "latitude": 29.65,
+      "longitude": 91.12,
+      "api_url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M_MAX%2CT2M_MIN%2CPRECTOTCORR&community=AG&longitude=91.12&latitude=29.65&start=20160101&end=20251231&format=JSON&time-standard=LST",
+      "months": [
+        {
+          "month": 1,
+          "high_c": 2.2,
+          "low_c": -10.8,
+          "rain_days": 0.2
+        },
+        {
+          "month": 2,
+          "high_c": 4.3,
+          "low_c": -7.7,
+          "rain_days": 0.3
+        },
+        {
+          "month": 3,
+          "high_c": 8.2,
+          "low_c": -4.5,
+          "rain_days": 1.3
+        },
+        {
+          "month": 4,
+          "high_c": 12.6,
+          "low_c": -2.1,
+          "rain_days": 2.7
+        },
+        {
+          "month": 5,
+          "high_c": 16.5,
+          "low_c": 1.4,
+          "rain_days": 9.6
+        },
+        {
+          "month": 6,
+          "high_c": 20.5,
+          "low_c": 5.0,
+          "rain_days": 15.7
+        },
+        {
+          "month": 7,
+          "high_c": 19.1,
+          "low_c": 5.8,
+          "rain_days": 22.7
+        },
+        {
+          "month": 8,
+          "high_c": 18.2,
+          "low_c": 5.4,
+          "rain_days": 19.1
+        },
+        {
+          "month": 9,
+          "high_c": 16.9,
+          "low_c": 3.5,
+          "rain_days": 14.4
+        },
+        {
+          "month": 10,
+          "high_c": 13.6,
+          "low_c": -0.8,
+          "rain_days": 2.6
+        },
+        {
+          "month": 11,
+          "high_c": 8.0,
+          "low_c": -4.3,
+          "rain_days": 0.5
+        },
+        {
+          "month": 12,
+          "high_c": 4.3,
+          "low_c": -8.1,
+          "rain_days": 0.3
+        }
+      ]
+    },
+    {
+      "id": "qingdao",
+      "name_en": "Qingdao",
+      "name_zh": "青岛",
+      "latitude": 36.07,
+      "longitude": 120.38,
+      "api_url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M_MAX%2CT2M_MIN%2CPRECTOTCORR&community=AG&longitude=120.38&latitude=36.07&start=20160101&end=20251231&format=JSON&time-standard=LST",
+      "months": [
+        {
+          "month": 1,
+          "high_c": 4.3,
+          "low_c": 0.3,
+          "rain_days": 2.4
+        },
+        {
+          "month": 2,
+          "high_c": 5.1,
+          "low_c": 0.6,
+          "rain_days": 3.1
+        },
+        {
+          "month": 3,
+          "high_c": 9.5,
+          "low_c": 4.2,
+          "rain_days": 3.3
+        },
+        {
+          "month": 4,
+          "high_c": 14.3,
+          "low_c": 8.8,
+          "rain_days": 4.6
+        },
+        {
+          "month": 5,
+          "high_c": 19.2,
+          "low_c": 14.0,
+          "rain_days": 6.8
+        },
+        {
+          "month": 6,
+          "high_c": 23.8,
+          "low_c": 19.5,
+          "rain_days": 9.4
+        },
+        {
+          "month": 7,
+          "high_c": 27.2,
+          "low_c": 24.2,
+          "rain_days": 17.4
+        },
+        {
+          "month": 8,
+          "high_c": 28.7,
+          "low_c": 25.5,
+          "rain_days": 18.3
+        },
+        {
+          "month": 9,
+          "high_c": 25.6,
+          "low_c": 21.7,
+          "rain_days": 9.2
+        },
+        {
+          "month": 10,
+          "high_c": 19.8,
+          "low_c": 15.5,
+          "rain_days": 6.3
+        },
+        {
+          "month": 11,
+          "high_c": 13.9,
+          "low_c": 9.4,
+          "rain_days": 3.8
+        },
+        {
+          "month": 12,
+          "high_c": 6.8,
+          "low_c": 2.6,
+          "rain_days": 2.6
+        }
+      ]
+    },
+    {
+      "id": "sanya",
+      "name_en": "Sanya",
+      "name_zh": "三亚",
+      "latitude": 18.25,
+      "longitude": 109.51,
+      "api_url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M_MAX%2CT2M_MIN%2CPRECTOTCORR&community=AG&longitude=109.51&latitude=18.25&start=20160101&end=20251231&format=JSON&time-standard=LST",
+      "months": [
+        {
+          "month": 1,
+          "high_c": 25.0,
+          "low_c": 15.7,
+          "rain_days": 7.7
+        },
+        {
+          "month": 2,
+          "high_c": 26.9,
+          "low_c": 16.3,
+          "rain_days": 3.7
+        },
+        {
+          "month": 3,
+          "high_c": 29.8,
+          "low_c": 19.3,
+          "rain_days": 6.7
+        },
+        {
+          "month": 4,
+          "high_c": 31.6,
+          "low_c": 22.2,
+          "rain_days": 10.0
+        },
+        {
+          "month": 5,
+          "high_c": 31.6,
+          "low_c": 24.3,
+          "rain_days": 20.3
+        },
+        {
+          "month": 6,
+          "high_c": 30.2,
+          "low_c": 25.3,
+          "rain_days": 21.3
+        },
+        {
+          "month": 7,
+          "high_c": 30.0,
+          "low_c": 25.0,
+          "rain_days": 22.7
+        },
+        {
+          "month": 8,
+          "high_c": 29.8,
+          "low_c": 24.9,
+          "rain_days": 23.9
+        },
+        {
+          "month": 9,
+          "high_c": 30.3,
+          "low_c": 24.2,
+          "rain_days": 23.8
+        },
+        {
+          "month": 10,
+          "high_c": 28.3,
+          "low_c": 22.1,
+          "rain_days": 21.6
+        },
+        {
+          "month": 11,
+          "high_c": 26.9,
+          "low_c": 19.6,
+          "rain_days": 12.8
+        },
+        {
+          "month": 12,
+          "high_c": 24.4,
+          "low_c": 16.1,
+          "rain_days": 5.6
+        }
+      ]
+    },
+    {
+      "id": "shanghai",
+      "name_en": "Shanghai",
+      "name_zh": "上海",
+      "latitude": 31.23,
+      "longitude": 121.47,
+      "api_url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M_MAX%2CT2M_MIN%2CPRECTOTCORR&community=AG&longitude=121.47&latitude=31.23&start=20160101&end=20251231&format=JSON&time-standard=LST",
+      "months": [
+        {
+          "month": 1,
+          "high_c": 9.4,
+          "low_c": 1.9,
+          "rain_days": 9.3
+        },
+        {
+          "month": 2,
+          "high_c": 10.7,
+          "low_c": 2.6,
+          "rain_days": 9.8
+        },
+        {
+          "month": 3,
+          "high_c": 15.9,
+          "low_c": 6.9,
+          "rain_days": 11.7
+        },
+        {
+          "month": 4,
+          "high_c": 21.3,
+          "low_c": 11.9,
+          "rain_days": 10.4
+        },
+        {
+          "month": 5,
+          "high_c": 25.8,
+          "low_c": 17.0,
+          "rain_days": 12.2
+        },
+        {
+          "month": 6,
+          "high_c": 28.8,
+          "low_c": 21.7,
+          "rain_days": 18.8
+        },
+        {
+          "month": 7,
+          "high_c": 32.1,
+          "low_c": 26.2,
+          "rain_days": 19.1
+        },
+        {
+          "month": 8,
+          "high_c": 32.9,
+          "low_c": 26.6,
+          "rain_days": 16.3
+        },
+        {
+          "month": 9,
+          "high_c": 29.1,
+          "low_c": 22.8,
+          "rain_days": 14.6
+        },
+        {
+          "month": 10,
+          "high_c": 23.7,
+          "low_c": 16.7,
+          "rain_days": 9.9
+        },
+        {
+          "month": 11,
+          "high_c": 18.4,
+          "low_c": 10.4,
+          "rain_days": 10.3
+        },
+        {
+          "month": 12,
+          "high_c": 11.6,
+          "low_c": 3.6,
+          "rain_days": 6.7
+        }
+      ]
+    },
+    {
+      "id": "urumqi",
+      "name_en": "Urumqi",
+      "name_zh": "乌鲁木齐",
+      "latitude": 43.82,
+      "longitude": 87.62,
+      "api_url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M_MAX%2CT2M_MIN%2CPRECTOTCORR&community=AG&longitude=87.62&latitude=43.82&start=20160101&end=20251231&format=JSON&time-standard=LST",
+      "months": [
+        {
+          "month": 1,
+          "high_c": -1.0,
+          "low_c": -9.5,
+          "rain_days": 2.3
+        },
+        {
+          "month": 2,
+          "high_c": 3.3,
+          "low_c": -6.6,
+          "rain_days": 2.1
+        },
+        {
+          "month": 3,
+          "high_c": 11.8,
+          "low_c": -0.2,
+          "rain_days": 4.1
+        },
+        {
+          "month": 4,
+          "high_c": 19.7,
+          "low_c": 6.4,
+          "rain_days": 5.3
+        },
+        {
+          "month": 5,
+          "high_c": 25.4,
+          "low_c": 12.0,
+          "rain_days": 6.4
+        },
+        {
+          "month": 6,
+          "high_c": 31.1,
+          "low_c": 17.7,
+          "rain_days": 5.7
+        },
+        {
+          "month": 7,
+          "high_c": 33.9,
+          "low_c": 20.6,
+          "rain_days": 5.4
+        },
+        {
+          "month": 8,
+          "high_c": 32.0,
+          "low_c": 19.1,
+          "rain_days": 5.5
+        },
+        {
+          "month": 9,
+          "high_c": 26.0,
+          "low_c": 13.2,
+          "rain_days": 4.3
+        },
+        {
+          "month": 10,
+          "high_c": 16.5,
+          "low_c": 4.8,
+          "rain_days": 4.1
+        },
+        {
+          "month": 11,
+          "high_c": 6.8,
+          "low_c": -2.6,
+          "rain_days": 5.7
+        },
+        {
+          "month": 12,
+          "high_c": 0.1,
+          "low_c": -8.0,
+          "rain_days": 3.7
+        }
+      ]
+    },
+    {
+      "id": "wuhan",
+      "name_en": "Wuhan",
+      "name_zh": "武汉",
+      "latitude": 30.59,
+      "longitude": 114.3,
+      "api_url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M_MAX%2CT2M_MIN%2CPRECTOTCORR&community=AG&longitude=114.3&latitude=30.59&start=20160101&end=20251231&format=JSON&time-standard=LST",
+      "months": [
+        {
+          "month": 1,
+          "high_c": 9.8,
+          "low_c": 1.1,
+          "rain_days": 9.2
+        },
+        {
+          "month": 2,
+          "high_c": 11.9,
+          "low_c": 3.0,
+          "rain_days": 9.8
+        },
+        {
+          "month": 3,
+          "high_c": 18.1,
+          "low_c": 8.7,
+          "rain_days": 12.3
+        },
+        {
+          "month": 4,
+          "high_c": 23.4,
+          "low_c": 14.0,
+          "rain_days": 11.8
+        },
+        {
+          "month": 5,
+          "high_c": 27.1,
+          "low_c": 18.4,
+          "rain_days": 14.2
+        },
+        {
+          "month": 6,
+          "high_c": 30.2,
+          "low_c": 23.2,
+          "rain_days": 17.3
+        },
+        {
+          "month": 7,
+          "high_c": 32.5,
+          "low_c": 26.4,
+          "rain_days": 16.3
+        },
+        {
+          "month": 8,
+          "high_c": 33.9,
+          "low_c": 26.5,
+          "rain_days": 12.6
+        },
+        {
+          "month": 9,
+          "high_c": 31.1,
+          "low_c": 22.1,
+          "rain_days": 8.9
+        },
+        {
+          "month": 10,
+          "high_c": 24.1,
+          "low_c": 15.0,
+          "rain_days": 10.9
+        },
+        {
+          "month": 11,
+          "high_c": 18.5,
+          "low_c": 9.1,
+          "rain_days": 9.0
+        },
+        {
+          "month": 12,
+          "high_c": 11.8,
+          "low_c": 2.5,
+          "rain_days": 6.2
+        }
+      ]
+    },
+    {
+      "id": "xiamen",
+      "name_en": "Xiamen",
+      "name_zh": "厦门",
+      "latitude": 24.48,
+      "longitude": 118.09,
+      "api_url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M_MAX%2CT2M_MIN%2CPRECTOTCORR&community=AG&longitude=118.09&latitude=24.48&start=20160101&end=20251231&format=JSON&time-standard=LST",
+      "months": [
+        {
+          "month": 1,
+          "high_c": 18.0,
+          "low_c": 10.1,
+          "rain_days": 6.6
+        },
+        {
+          "month": 2,
+          "high_c": 18.5,
+          "low_c": 10.5,
+          "rain_days": 8.0
+        },
+        {
+          "month": 3,
+          "high_c": 21.2,
+          "low_c": 13.4,
+          "rain_days": 14.0
+        },
+        {
+          "month": 4,
+          "high_c": 24.7,
+          "low_c": 17.5,
+          "rain_days": 14.4
+        },
+        {
+          "month": 5,
+          "high_c": 27.6,
+          "low_c": 21.5,
+          "rain_days": 18.4
+        },
+        {
+          "month": 6,
+          "high_c": 29.7,
+          "low_c": 25.0,
+          "rain_days": 22.8
+        },
+        {
+          "month": 7,
+          "high_c": 31.1,
+          "low_c": 26.1,
+          "rain_days": 17.8
+        },
+        {
+          "month": 8,
+          "high_c": 30.8,
+          "low_c": 26.0,
+          "rain_days": 20.3
+        },
+        {
+          "month": 9,
+          "high_c": 30.4,
+          "low_c": 24.7,
+          "rain_days": 15.6
+        },
+        {
+          "month": 10,
+          "high_c": 27.6,
+          "low_c": 21.1,
+          "rain_days": 6.9
+        },
+        {
+          "month": 11,
+          "high_c": 23.9,
+          "low_c": 16.7,
+          "rain_days": 7.9
+        },
+        {
+          "month": 12,
+          "high_c": 19.6,
+          "low_c": 11.8,
+          "rain_days": 4.4
+        }
+      ]
+    },
+    {
+      "id": "xian",
+      "name_en": "Xi'an",
+      "name_zh": "西安",
+      "latitude": 34.34,
+      "longitude": 108.94,
+      "api_url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M_MAX%2CT2M_MIN%2CPRECTOTCORR&community=AG&longitude=108.94&latitude=34.34&start=20160101&end=20251231&format=JSON&time-standard=LST",
+      "months": [
+        {
+          "month": 1,
+          "high_c": 6.4,
+          "low_c": -3.4,
+          "rain_days": 2.9
+        },
+        {
+          "month": 2,
+          "high_c": 10.4,
+          "low_c": -1.2,
+          "rain_days": 4.0
+        },
+        {
+          "month": 3,
+          "high_c": 17.6,
+          "low_c": 4.2,
+          "rain_days": 6.4
+        },
+        {
+          "month": 4,
+          "high_c": 23.8,
+          "low_c": 9.8,
+          "rain_days": 7.7
+        },
+        {
+          "month": 5,
+          "high_c": 28.1,
+          "low_c": 14.4,
+          "rain_days": 9.5
+        },
+        {
+          "month": 6,
+          "high_c": 32.0,
+          "low_c": 19.3,
+          "rain_days": 11.6
+        },
+        {
+          "month": 7,
+          "high_c": 33.1,
+          "low_c": 22.1,
+          "rain_days": 16.1
+        },
+        {
+          "month": 8,
+          "high_c": 32.6,
+          "low_c": 21.9,
+          "rain_days": 14.4
+        },
+        {
+          "month": 9,
+          "high_c": 26.9,
+          "low_c": 16.5,
+          "rain_days": 13.3
+        },
+        {
+          "month": 10,
+          "high_c": 19.6,
+          "low_c": 9.6,
+          "rain_days": 13.1
+        },
+        {
+          "month": 11,
+          "high_c": 14.3,
+          "low_c": 3.0,
+          "rain_days": 6.0
+        },
+        {
+          "month": 12,
+          "high_c": 7.8,
+          "low_c": -2.4,
+          "rain_days": 1.7
+        }
+      ]
+    }
+  ]
+}

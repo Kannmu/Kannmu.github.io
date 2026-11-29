@@ -3,7 +3,8 @@
     { "id": "visual", "name": "计算与排版", "en": "Compute & Layout", "icon": "layout-grid" },
     { "id": "generative", "name": "生成与创作", "en": "Generative", "icon": "sparkles" },
     { "id": "haptic", "name": "交互实验", "en": "Interaction Lab", "icon": "activity" },
-    { "id": "data", "name": "数据与训练", "en": "Data & Training", "icon": "chart" }
+    { "id": "data", "name": "数据与训练", "en": "Data & Training", "icon": "chart" },
+    { "id": "life", "name": "出行与文化", "en": "Travel & Culture", "icon": "camera" }
   ],
   "tools": [
     {
@@ -85,6 +86,66 @@
       "machine": { "summary": "Dated before-and-after evidence for AI privacy policies, terms of service, API deprecations, and officially published system prompts.", "context": "llms.txt", "data": "data.json" }
     },
     {
+      "id": "model-license-trail", "name": "Model License Trail", "group": "data", "category": "模型许可", "mark": "ML",
+      "description": "对照选定模型与基座模型声明的许可证和访问门槛。",
+      "tags": ["Hugging Face", "Base Model", "License", "基座模型", "许可证"], "access": "无需账号",
+      "machine": { "summary": "Declared Hugging Face model and linked base-model licenses and repository access gates.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "gguf-size-planner", "name": "GGUF Size Planner", "group": "data", "category": "下载体积", "mark": "GG",
+      "description": "对比 GGUF 量化版本的下载大小，查看完整分片和文件数量。",
+      "tags": ["GGUF", "Quantization", "Hugging Face", "量化", "分片", "下载体积"], "access": "无需账号",
+      "machine": { "summary": "Published file sizes, quantization and shard counts for complete GGUF download sets.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "browser-onnx-payload", "name": "Browser ONNX Payload", "group": "data", "category": "浏览器下载体积", "mark": "ON",
+      "description": "按模型版本对比 ONNX 模型文件、外置权重和配置文件的下载大小。",
+      "tags": ["ONNX", "Transformers.js", "External Data", "WebGPU", "外置权重", "下载体积"], "access": "无需账号",
+      "machine": { "summary": "Browser ONNX download totals by model and dtype, with external weights and configuration files counted separately.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "ai-modality-map", "name": "AI Model Modality Map", "group": "data", "category": "模型模态", "mark": "MM",
+      "description": "按输入和输出模态浏览公开模型，并对照上下文长度和已列出的特性。",
+      "tags": ["OpenRouter", "Multimodal", "Tool Calling", "输入模态", "输出模态", "上下文"], "access": "无需账号",
+      "machine": { "summary": "OpenRouter model input and output modalities, context lengths and listed features such as tool calling.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "ai-status-recovery", "name": "AI Incident Recovery", "group": "data", "category": "服务事件", "mark": "IR",
+      "description": "查看近期 AI 服务事件从创建到通报恢复的用时与受影响组件。",
+      "tags": ["Status Pages", "Incident", "Resolution", "状态页", "通报恢复", "受影响组件"], "access": "无需账号",
+      "machine": { "summary": "Recent incidents from official AI status pages, affected components and elapsed time from incident creation to reported resolution.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "ai-sdk-release-gap", "name": "AI SDK Release Gap", "group": "data", "category": "SDK 发布跟踪", "mark": "SG",
+      "description": "按厂商对照 JavaScript 与 Python SDK 最新稳定版的发布时间及相差天数。",
+      "tags": ["SDK", "JavaScript", "Python", "npm", "PyPI", "稳定版", "发布节奏"], "access": "无需账号",
+      "machine": { "summary": "Latest stable PyPI and npm releases for paired Python and JavaScript AI SDKs, with UTC publication times and release gaps.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "ai-wheel-coverage", "name": "AI Python Wheel Coverage", "group": "data", "category": "软件包平台覆盖", "mark": "WH",
+      "description": "查看 AI 软件包在 PyPI 最新稳定版中的 Wheel 系统、架构与 Python 标签。",
+      "tags": ["Python", "PyPI", "Wheel", "ABI", "Linux", "Windows", "macOS", "平台覆盖"], "access": "无需账号",
+      "machine": { "summary": "Wheel platform, CPU architecture and Python/ABI tags in the latest stable PyPI releases for selected AI packages.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "benchmark-data-audit", "name": "Benchmark Dataset Audit", "group": "data", "category": "评测集元数据", "mark": "BD",
+      "description": "对比公开评测集声明的许可证、访问门槛和拆分规模。",
+      "tags": ["Benchmark", "Hugging Face", "Dataset Viewer", "License", "评测集", "数据拆分"], "access": "无需账号",
+      "machine": { "summary": "Declared benchmark dataset licenses and access gates from Hugging Face Hub, with available Dataset Viewer split row counts.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "ai-review-visibility", "name": "AI Conference Link Coverage", "group": "data", "category": "论文发表链接", "mark": "CL",
+      "description": "查看选定 AI 会议论文集中收录的发表链接域名和 DOI 入口。",
+      "tags": ["DBLP", "DOI", "Proceedings", "会议论文", "发表链接"], "access": "无需账号",
+      "machine": { "summary": "Publication link domains and DOI coverage indexed by DBLP for selected AI conference proceedings.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "ai-doi-metadata", "name": "AI DOI Metadata Coverage", "group": "data", "category": "期刊元数据", "mark": "DM",
+      "description": "对比选定 AI 期刊在 Crossref 中的 ORCID、ROR、许可和参考文献覆盖。",
+      "tags": ["Crossref", "DOI", "ORCID", "ROR", "期刊", "参考文献"], "access": "无需账号",
+      "machine": { "summary": "Shares of 2024 Crossref journal article DOI records with ORCID, ROR, licenses and references for selected AI journals.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
       "id": "zenmux-balance", "name": "ZenMux Balance Monitor", "group": "data", "category": "用量监控", "mark": "ZM",
       "description": "集中查看 ZenMux 的滚动额度、订阅余额、模型用量趋势与供应商分布。",
       "tags": ["API 额度", "订阅", "趋势图"], "access": "需要 API 密钥",
@@ -101,6 +162,36 @@
       "description": "逐根回放 A 股与 ETF 的分钟级历史行情，练习择时和仓位管理，收盘后逐笔复盘。",
       "tags": ["历史行情", "交易回放", "复盘"], "access": "浏览器本地运行",
       "legacy": ["/T-Sim Game/dist/"]
+    },
+    {
+      "id": "china-holiday-planner", "name": "China Holiday & Leave Planner", "group": "life", "category": "拼长假", "mark": "HL",
+      "description": "看中国法定假期和调休补班日，算请几天假能连休多久。",
+      "tags": ["节假日", "调休", "补班", "拼假", "China holidays", "annual leave", "long weekends"], "access": "无需账号",
+      "machine": { "summary": "Find longer breaks by adding leave days to China's official holidays and checking make-up workdays.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "china-trip-weather", "name": "China Travel Weather by Month", "group": "life", "category": "选出行月份", "mark": "TW",
+      "description": "对比中国城市各月白天和夜间的气温、雨天数，看哪个月更适合出行。",
+      "tags": ["旅行天气", "气温", "雨天", "China travel", "monthly weather", "NASA POWER"], "access": "无需账号",
+      "machine": { "summary": "Compare monthly highs, lows and rainy days for Chinese destinations using ten years of NASA POWER data.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "china-photo-light", "name": "China Golden Hour Planner", "group": "life", "category": "日出日落拍摄时间", "mark": "GH",
+      "description": "选城市和日期，查日出、日落、黄金时刻和蓝调时段。",
+      "tags": ["摄影", "日出", "日落", "黄金时刻", "蓝调时段", "China sunset", "golden hour", "blue hour"], "access": "无需账号",
+      "machine": { "summary": "Plan outdoor photos in Chinese cities with local sunrise, sunset, golden hour and blue hour times by date.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "rmb-trip-fx", "name": "China Trip Currency Converter", "group": "life", "category": "旅行预算换算", "mark": "RMB",
+      "description": "在人民币与常用旅行货币之间换算预算，并查看历史汇率区间。",
+      "tags": ["人民币", "汇率", "旅行预算", "currency converter", "CNY", "ECB"], "access": "无需账号",
+      "machine": { "summary": "Convert a trip budget between yuan and common currencies using dated ECB rates and compare recent exchange-rate ranges.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "met-chinese-art", "name": "Chinese Art at The Met", "group": "life", "category": "馆藏器物图鉴", "mark": "MET",
+      "description": "按年代和材质浏览大都会博物馆公开领域的中国器物，查看馆藏编号和原始页面。",
+      "tags": ["博物馆", "中国器物", "馆藏", "The Met", "Chinese art", "public domain"], "access": "无需账号",
+      "machine": { "summary": "Browse public-domain Chinese art at The Met by period and material, and cite accession numbers, thumbnails and museum records.", "context": "llms.txt", "data": "data.json" }
     }
   ]
 }

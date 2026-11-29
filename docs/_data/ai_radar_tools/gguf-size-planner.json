@@ -1,0 +1,53 @@
+{
+  "id": "gguf-size-planner",
+  "accent": "#AC531F",
+  "chart_type": "bars",
+  "columns": [
+    {"key": "repo", "type": "text"},
+    {"key": "variant", "type": "text"},
+    {"key": "kind", "type": "text"},
+    {"key": "total_bytes", "type": "number"},
+    {"key": "files", "type": "number"},
+    {"key": "largest_shard_bytes", "type": "number"},
+    {"key": "first_file", "type": "text"},
+    {"key": "revision", "type": "text"}
+  ],
+  "filters": ["repo", "variant", "kind"],
+  "related": ["model-license-trail", "browser-onnx-payload", "ai-wheel-coverage"],
+  "en": {
+    "title": "GGUF Size Planner",
+    "eyebrow": "Model downloads",
+    "description": "Compare complete GGUF downloads by quantization, including every shard.",
+    "table_title": "Complete GGUF packages",
+    "chart_title": "Q4_K_M model download size (GiB)",
+    "method": "Sizes are exact file bytes from Hugging Face metadata for selected repositories. A split package counts every numbered shard with the same folder, filename stem and declared shard count. Rows point to the file or full shard folder at its commit. Vision projectors are separate packages. The chart compares only Q4_K_M model weights, in GiB; the table reports download bytes.",
+    "columns": {
+      "repo": "Repository", "variant": "Variant", "kind": "Artifact",
+      "total_bytes": "Total bytes", "files": "Files", "largest_shard_bytes": "Largest file (bytes)",
+      "first_file": "First file path", "revision": "Commit"
+    },
+    "metrics": {
+      "weight_packages": "Weight packages", "split_packages": "Multi-shard packages",
+      "projector_packages": "Vision projector packages", "largest_package_bytes": "Largest weight package (bytes)"
+    },
+    "values": {"model-weights": "Model weights", "vision-projector": "Vision projector"}
+  },
+  "zh": {
+    "title": "GGUF 下载体积规划",
+    "eyebrow": "模型下载",
+    "description": "按量化版本比较完整 GGUF 下载体积，计入所有分片。",
+    "table_title": "完整 GGUF 文件组",
+    "chart_title": "Q4_K_M 模型下载体积（GiB）",
+    "method": "字节数来自精选 Hugging Face 仓库的文件元数据。同一目录、文件名前缀和分片总数的所有编号分片计入一组；每行链接到固定提交的文件或分片目录。视觉投影器独立统计。图表比较 Q4_K_M 模型权重，单位为 GiB；表格保留下载文件的原始字节数。",
+    "columns": {
+      "repo": "仓库", "variant": "版本", "kind": "文件类型",
+      "total_bytes": "总字节数", "files": "文件数", "largest_shard_bytes": "最大单文件（字节）",
+      "first_file": "首个文件路径", "revision": "提交"
+    },
+    "metrics": {
+      "weight_packages": "权重文件组", "split_packages": "多分片文件组",
+      "projector_packages": "视觉投影器文件组", "largest_package_bytes": "最大权重文件组（字节）"
+    },
+    "values": {"model-weights": "模型权重", "vision-projector": "视觉投影器"}
+  }
+}

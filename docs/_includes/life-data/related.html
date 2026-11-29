@@ -1,0 +1,30 @@
+{%- assign life_lang = page.lang | default: 'en' -%}
+{%- assign life_related_ids = page.related | uniq -%}
+{%- capture life_related_items -%}
+  {%- for life_related_id in life_related_ids -%}
+    {%- if life_related_id == page.tool_id -%}{%- continue -%}{%- endif -%}
+    {%- assign life_related_tool = site.data.tools.tools | where: 'id', life_related_id | first -%}
+    {%- unless life_related_tool -%}{%- continue -%}{%- endunless -%}
+    {%- assign life_related_copy = site.data.tool_editorial_en[life_related_id] -%}
+    {%- capture life_related_path -%}{% include tool-path.html tool=life_related_tool lang=life_lang %}{%- endcapture -%}
+    {%- if life_lang == 'zh-CN' -%}
+      {%- assign life_related_copy = life_related_copy.zh -%}
+      {%- comment -%}tool-path returns the English route if a translation is missing.{%- endcomment -%}
+      {%- assign life_default_path = life_related_id | prepend: '/tools/' | append: '/' -%}
+      {%- assign life_en_path = life_related_tool.url | default: life_default_path -%}
+      {%- if life_related_path == life_en_path -%}{%- continue -%}{%- endif -%}
+    {%- endif -%}
+    {%- assign life_related_name = life_related_copy.name | default: life_related_tool.name -%}
+    {%- assign life_related_description = life_related_copy.description | default: life_related_tool.description -%}
+    <li>
+      <a href="{{ life_related_path | relative_url | escape }}">{{ life_related_name | escape }}</a>
+      {% if life_related_description %}<p>{{ life_related_description | escape }}</p>{% endif %}
+    </li>
+  {%- endfor -%}
+{%- endcapture -%}
+{%- if life_related_items != '' %}
+<nav class="life-related" aria-labelledby="life-related-heading">
+  <h2 id="life-related-heading">{% if life_lang == 'zh-CN' %}相关工具{% else %}Related tools{% endif %}</h2>
+  <ul class="life-related-list" role="list">{{ life_related_items }}</ul>
+</nav>
+{%- endif %}

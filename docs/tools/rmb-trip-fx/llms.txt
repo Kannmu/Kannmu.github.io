@@ -1,0 +1,25 @@
+---
+layout: none
+lang: en
+tool_id: rmb-trip-fx
+permalink: /tools/rmb-trip-fx/llms.txt
+sitemap: false
+title: "Travel Money: CNY Exchange Rates & Budget Calculator"
+description: "Convert local travel expenses to Chinese yuan, or see how much local currency a CNY budget buys, using ECB reference rates."
+dataset_summary: >-
+  Cross rates are calculated from the European Central Bank (ECB) euro foreign exchange reference rates. CNY per local unit = CNY per EUR / local units per EUR; for EUR, the divisor is 1. Use the inverse for local units per CNY. Each 30- or 90-calendar-day window includes the latest ECB date and uses only published observations. Weekends and TARGET closing days are not filled in. The meal and hotel-night amounts are fixed examples. In data.json, observations[].rates are source decimals (strings, units per EUR); each currencies[] entry contains derived rates, sample conversions, and min/max rates in both directions.
+---
+{% assign snapshot = site.data.rmb_trip_fx -%}
+{% include life-data/context.txt snapshot=snapshot %}
+
+## Windows and examples
+
+{% for window in snapshot.windows -%}
+- {{ window[0] }} calendar days: {{ window[1].start }} to {{ window[1].end }} inclusive; {{ window[1].observation_count }} ECB observations.
+{% endfor %}
+{% for row in snapshot.currencies -%}
+{% if row.code == 'JPY' or row.code == 'USD' -%}
+- {{ row.sample.meal.local }} {{ row.code }} = {{ row.sample.meal.cny }} CNY for the meal example. {{ row.sample.hotel.local }} {{ row.code }} = {{ row.sample.hotel.cny }} CNY for the hotel-night example, at the {{ snapshot.as_of }} reference rate.
+{% endif -%}
+{% endfor %}
+- [ECB reuse terms]({{ snapshot.license_url }})

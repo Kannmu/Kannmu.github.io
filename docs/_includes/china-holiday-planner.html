@@ -1,0 +1,85 @@
+{% assign snapshot = site.data.china_holiday_planner %}
+{% assign ui = site.data.china_holiday_planner_copy[page.lang] %}
+{% assign latest = snapshot.years | last %}
+<header class="kt-title chp-title">
+  <h1>{{ page.title | escape }}</h1>
+</header>
+
+<div class="chp" data-chp>
+  <form class="chp-controls" data-chp-controls hidden>
+    <label class="chp-year">
+      <span class="kt-label">{{ ui.year | escape }}</span>
+      <select class="kt-field" name="year" data-chp-year>
+        {% assign newest_first = snapshot.years | reverse %}
+        {% for schedule in newest_first %}
+        <option value="{{ schedule.year }}"{% if schedule.year == snapshot.default_year %} selected{% endif %}>{{ schedule.year }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <fieldset class="chp-budget">
+      <legend class="kt-label">{{ ui.budget | escape }}</legend>
+      <div class="chp-budgets">
+        {% for label in ui.budget_labels %}
+        <label><input class="kt-visually-hidden" name="leave" type="radio" value="{{ forloop.index0 }}"{% if forloop.index0 == snapshot.featured_budget %} checked{% endif %}><span>{{ label | escape }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+  </form>
+
+  <section aria-labelledby="chp-results-heading">
+    <div class="chp-results-header">
+      <h2 id="chp-results-heading">{{ ui.results | escape }} <span data-chp-results-year>{{ snapshot.default_year }}</span></h2>
+      <p data-chp-evidence><a data-chp-notice href="{{ latest.official_url | escape }}">{{ ui.official | escape }}</a> <span class="chp-published">· {{ ui.published | escape }} <time datetime="{{ latest.published_on }}" data-chp-published>{{ latest.published_on }}</time></span></p>
+    </div>
+    <p class="kt-status chp-status" data-chp-status role="status" hidden></p>
+    <p class="kt-visually-hidden" data-chp-live aria-live="polite"></p>
+    <div class="chp-results" data-chp-results>
+      {% for plan in snapshot.featured %}
+      <article class="kt-panel chp-plan" id="plan-{{ plan.start }}-{{ plan.end }}">
+        <header class="chp-plan-head">
+          <div>
+            <p class="chp-shared" data-chp-shared hidden>{{ ui.shared | escape }}</p>
+            <h3 data-chp-name>{% if page.lang == 'zh-CN' %}{{ plan.name_zh | escape }}{% else %}{{ plan.name_en | escape }}{% endif %}</h3>
+            <p class="chp-range"><time datetime="{{ plan.start }}" data-chp-start>{{ plan.start }}</time> – <time datetime="{{ plan.end }}" data-chp-end>{{ plan.end }}</time></p>
+          </div>
+          <p class="chp-total"><strong data-chp-total>{{ plan.total_days }}</strong> {{ ui.days_off | escape }}</p>
+        </header>
+        <dl class="life-facts chp-facts">
+          <div>
+            <dt>{{ ui.annual_leave | escape }}</dt>
+            <dd data-chp-leave>{% if plan.leave_dates.size == 0 %}{{ ui.no_leave | escape }}{% else %}{{ ui.budget_labels[plan.leave_count] | escape }} · {% for date in plan.leave_dates %}<time datetime="{{ date }}">{{ date }}</time>{% unless forloop.last %}, {% endunless %}{% endfor %}{% endif %}</dd>
+          </div>
+          <div>
+            <dt>{{ ui.makeup | escape }}</dt>
+            <dd data-chp-makeup>
+              {% if plan.make_up_leave_dates.size == 0 and plan.nearby_make_up_dates.size == 0 %}{{ ui.no_leave | escape }}{% endif %}
+              {% if plan.make_up_leave_dates.size > 0 %}<span data-makeup="inside">{% for date in plan.make_up_leave_dates %}<time datetime="{{ date }}">{{ date }}</time>{% unless forloop.last %}, {% endunless %}{% endfor %} · {{ ui.inside | escape }}</span>{% endif %}
+              {% if plan.nearby_make_up_dates.size > 0 %}<span data-makeup="outside">{% for date in plan.nearby_make_up_dates %}<time datetime="{{ date }}">{{ date }}</time>{% unless forloop.last %}, {% endunless %}{% endfor %} · {{ ui.outside | escape }}</span>{% endif %}
+            </dd>
+          </div>
+        </dl>
+        <ol class="chp-days" role="list" data-chp-days>
+          {% for day in plan.days %}
+          <li class="chp-day" data-kind="{{ day.kind }}"><time datetime="{{ day.date }}">{{ day.date | slice: 5, 5 }}</time><span>{{ ui.kinds[day.kind] | escape }}</span></li>
+          {% endfor %}
+        </ol>
+        <div class="chp-share" data-chp-share-section hidden>
+          <button class="kt-button" type="button" data-chp-share><svg aria-hidden="true"><use href="{{ '/tools/shared/icons.svg#copy' | relative_url }}"></use></svg>{{ ui.share | escape }}</button>
+          <span class="chp-share-status" data-chp-copied role="status"></span>
+          <input class="kt-field chp-copy-fallback" data-chp-share-url type="url" readonly hidden aria-label="{{ ui.copy_fallback | escape }}">
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  <script type="application/json" data-chp-data>{{ snapshot.years | jsonify | replace: '<', '\u003c' }}</script>
+  <script type="application/json" data-chp-ui>{{ ui | jsonify | replace: '<', '\u003c' }}</script>
+</div>
+
+<section class="chp-method" aria-labelledby="chp-method-heading">
+  <h2 id="chp-method-heading">{{ ui.method_heading | escape }}</h2>
+  <p>{{ ui.method | escape }} {{ ui.schedule_note | escape }}</p>
+</section>
+{% include life-data/sources.html snapshot=snapshot %}
+{% include life-data/dataset.html snapshot=snapshot %}
+{% include life-data/related.html %}

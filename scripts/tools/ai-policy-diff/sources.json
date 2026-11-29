@@ -49,7 +49,7 @@
       "title": { "en": "Claude Opus 4.5 System Prompt", "zh": "Claude Opus 4.5 系统提示词" },
       "url": "https://platform.claude.com/docs/en/release-notes/system-prompts/claude-opus-4-5",
       "fetchUrl": "https://platform.claude.com/docs/en/release-notes/system-prompts/claude-opus-4-5.md",
-      "format": "markdown", "root": ["body"], "match": ["Claude Opus 4.5", "system prompt"], "minChars": 1200
+      "format": "markdown", "root": ["body"], "match": ["Claude Opus 4.5", "claude_behavior"], "minChars": 1200
     },
     {
       "id": "anthropic-sonnet-35-prompt", "providerId": "anthropic", "category": "prompts",

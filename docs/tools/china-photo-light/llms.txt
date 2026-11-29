@@ -1,0 +1,18 @@
+---
+layout: none
+lang: en
+tool_id: china-photo-light
+title: China Sunset, Golden Hour & Blue Hour
+description: Calculated sunrise, sunset, photography windows and true-north bearings for cities in China.
+dataset_summary: >-
+  Schema 1. dates lists representative dates (the first civil day of each month in the sampled range, not a daily series).
+  cities lists stable IDs, English and Simplified Chinese names, WGS84 coordinates and GeoNames point URLs.
+  Look up days[YYYY-MM-DD][city_id] for sunrise, sunset, golden and blue windows, and daylight_minutes.
+  Time is 24-hour Asia/Shanghai (UTC+08:00); sunrise and sunset azimuth_deg is clockwise from true north (90° east, 270° west).
+  SunCalc 1.9.0 finds geometric solar-center crossings on a level horizon: −0.833° for sunrise and sunset,
+  −4° to +6° for golden hour, and −6° to −4° for blue hour. Window arrays are [start, end].
+  Use as_of for the reference month, and cite the city, represented date, time zone and event.
+permalink: /tools/china-photo-light/llms.txt
+sitemap: false
+---
+{% assign snapshot = site.data.china_photo_light %}{% include life-data/context.txt snapshot=snapshot %}

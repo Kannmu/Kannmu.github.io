@@ -1,0 +1,66 @@
+en:
+  eyebrow: Photography · China
+  city: City
+  date: Shoot date
+  today: Today
+  share: Copy link
+  timezone: Beijing time (UTC+08:00)
+  example: Snapshot example
+  sunset: Sunset
+  sunrise: Sunrise
+  golden: Golden hour
+  blue: Blue hour
+  evening_golden: Evening golden hour
+  evening_blue: Evening blue hour
+  morning_golden: Morning golden hour
+  morning_blue: Morning blue hour
+  daylight: Daylight
+  sun_down: Before sunrise / after sunset
+  azimuth_heading: Sun position by time
+  city_samples: City-by-city sunset times
+  sample_scope: The first day of the snapshot month, in Beijing time.
+  table_caption: Evening photography windows by city
+  method: How the times are defined
+  horizon: Sun height is measured from a level, unobstructed horizon at the city point. At sunrise and sunset the center is at −0.833°, placing the Sun’s upper edge on the horizon with standard refraction.
+  thresholds: Golden hour spans −4° to +6°. Blue hour spans −6° to −4°. Each occurs once in the morning and once in the evening.
+  direction: Bearings start at true north (0°) and increase clockwise (90° east, 180° south, 270° west).
+  copy:
+    copied: Link copied.
+    copy_field: Shareable city and date link
+    invalid_date: Choose a valid date from 1992 to 2099.
+    hour_unit: h
+    minute_unit: min
+    direction: {N: N, NNE: NNE, NE: NE, ENE: ENE, E: E, ESE: ESE, SE: SE, SSE: SSE, S: S, SSW: SSW, SW: SW, WSW: WSW, W: W, WNW: WNW, NW: NW, NNW: NNW}
+zh-CN:
+  eyebrow: 摄影 · 中国
+  city: 城市
+  date: 拍摄日期
+  today: 今天
+  share: 复制链接
+  timezone: 北京时间（UTC+08:00）
+  example: 月快照示例
+  sunset: 日落
+  sunrise: 日出
+  golden: 黄金时段
+  blue: 蓝调时段
+  evening_golden: 傍晚黄金时段
+  evening_blue: 傍晚蓝调时段
+  morning_golden: 清晨黄金时段
+  morning_blue: 清晨蓝调时段
+  daylight: 白昼
+  sun_down: 日出前／日落后
+  azimuth_heading: 不同时刻的太阳位置
+  city_samples: 各城市日落时间
+  sample_scope: 日期为快照月份的第一天，采用北京时间。
+  table_caption: 各城市傍晚摄影时段
+  method: 时间和方向的定义
+  horizon: 以城市定点的平坦、无遮挡地平线为准。日出日落时，太阳上缘与地平线相切，计入标准大气折射，对应太阳中心的几何高度 −0.833°。
+  thresholds: 太阳中心高度 −4° 到 +6° 为黄金时段，−6° 到 −4° 为蓝调时段，清晨和傍晚各有一次。
+  direction: 方位角从真北（0°）顺时针计算，东为 90°，南为 180°，西为 270°。
+  copy:
+    copied: 已复制链接。
+    copy_field: 可分享的城市和日期链接
+    invalid_date: 请选择 1992 至 2099 年间的有效日期。
+    hour_unit: 小时
+    minute_unit: 分钟
+    direction: {N: 北, NNE: 北偏东北, NE: 东北, ENE: 东偏东北, E: 东, ESE: 东偏东南, SE: 东南, SSE: 南偏东南, S: 南, SSW: 南偏西南, SW: 西南, WSW: 西偏西南, W: 西, WNW: 西偏西北, NW: 西北, NNW: 北偏西北}

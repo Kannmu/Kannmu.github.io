@@ -2,7 +2,7 @@ name: Refresh tool data
 
 on:
   schedule:
-    - cron: '41 5 * * 0,2-6' # Daily bundle: subscriptions, benchmark, camera prices.
+    - cron: '41 5 * * 0,2-6' # Daily bundle, including AI Radar.
     - cron: '41 5 * * 1' # Monday UTC: daily bundle plus open-source AI usage.
     - cron: '41 11,17,23 * * *' # Subscriptions and AI policies.
   workflow_dispatch:
@@ -19,7 +19,7 @@ jobs:
   refresh:
     if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     env:
       DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       BUNDLE: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '41 5 * * 0,2-6' || github.event.schedule == '41 5 * * 1' }}
@@ -99,6 +99,69 @@ jobs:
           python scripts/tools/web-slop-index/refresh.py
           python scripts/tools/web-slop-index/refresh.py --check
 
+      - name: Refresh AI Radar data
+        id: radar
+        if: env.BUNDLE == 'true'
+        continue-on-error: true
+        timeout-minutes: 9
+        env:
+          AI_RADAR_GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/tools/ai-radar/refresh.mjs
+
+      - name: Refresh China holiday calendar
+        id: holiday_planner
+        if: env.BUNDLE == 'true'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          node scripts/tools/china-holiday-planner/refresh.mjs
+          node scripts/tools/china-holiday-planner/refresh.mjs --check
+          node scripts/tools/china-life-data/validate.mjs china-holiday-planner
+
+      - name: Refresh China travel weather when coverage rolls forward
+        id: trip_weather
+        if: env.BUNDLE == 'true'
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          python -B scripts/tools/china-trip-weather/refresh.py
+          python -B scripts/tools/china-trip-weather/refresh.py --check
+          node scripts/tools/china-life-data/validate.mjs china-trip-weather
+
+      - name: Refresh China photography light times for the current month
+        id: photo_light
+        if: env.BUNDLE == 'true'
+        continue-on-error: true
+        timeout-minutes: 1
+        run: |
+          node scripts/tools/china-photo-light/refresh.mjs
+          node scripts/tools/china-photo-light/refresh.mjs --check
+          node scripts/tools/china-life-data/validate.mjs china-photo-light
+
+      - name: Refresh yuan exchange rates
+        id: trip_fx
+        if: env.BUNDLE == 'true'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          python -B scripts/tools/rmb-trip-fx/refresh.py
+          python -B scripts/tools/rmb-trip-fx/refresh.py --check
+          node scripts/tools/china-life-data/validate.mjs rmb-trip-fx
+
+      - name: Refresh Chinese art at The Met
+        id: met_art
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '41 5 * * 1'
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          previous_thumbnails="$(node scripts/tools/china-life-data/validate.mjs --met-previous-thumbnails)"
+          printf 'previous_thumbnails=%s\n' "$previous_thumbnails" >> "$GITHUB_OUTPUT"
+          python -B scripts/tools/met-chinese-art/refresh.py
+          python -B scripts/tools/met-chinese-art/refresh.py --check
+          thumbnails="$(node scripts/tools/china-life-data/validate.mjs --met-thumbnails)"
+          [[ -n "$thumbnails" ]]
+          printf 'thumbnails=%s\n' "$thumbnails" >> "$GITHUB_OUTPUT"
+
       - name: Publish verified snapshots together
         id: publish
         env:
@@ -108,6 +171,14 @@ jobs:
           AI_OSS: ${{ steps.ai_oss.outcome }}
           WEB_SLOP: ${{ steps.web_slop.outcome }}
           POLICY_DIFF: ${{ steps.policy_diff.outcome }}
+          RADAR_PATHS: ${{ steps.radar.outputs.changed_paths }}
+          HOLIDAY_PLANNER: ${{ steps.holiday_planner.outcome }}
+          TRIP_WEATHER: ${{ steps.trip_weather.outcome }}
+          PHOTO_LIGHT: ${{ steps.photo_light.outcome }}
+          TRIP_FX: ${{ steps.trip_fx.outcome }}
+          MET_ART: ${{ steps.met_art.outcome }}
+          MET_THUMBNAILS: ${{ steps.met_art.outputs.thumbnails }}
+          MET_PREVIOUS_THUMBNAILS: ${{ steps.met_art.outputs.previous_thumbnails }}
         run: |
           include_snapshot() {
             if [[ "$1" == 'success' ]]; then
@@ -123,6 +194,33 @@ jobs:
           include_snapshot "$WEB_SLOP" docs/_data/web_slop_index.json
           include_snapshot "$POLICY_DIFF" docs/_data/ai_policy_diff.json
           include_snapshot "$POLICY_DIFF" scripts/tools/ai-policy-diff/snapshots
+          include_snapshot "$HOLIDAY_PLANNER" docs/_data/china_holiday_planner.json
+          include_snapshot "$TRIP_WEATHER" docs/_data/china_trip_weather.json
+          include_snapshot "$PHOTO_LIGHT" docs/_data/china_photo_light.json
+          include_snapshot "$TRIP_FX" docs/_data/rmb_trip_fx.json
+          if [[ "$MET_ART" == 'success' ]]; then
+            # The verifier supplies only manifest references and tracked deletions.
+            read -r -a met_thumbnails <<< "$MET_THUMBNAILS"
+            git --literal-pathspecs add -A -- docs/_data/met_chinese_art.json "${met_thumbnails[@]}"
+          else
+            include_snapshot "$MET_ART" docs/_data/met_chinese_art.json
+            if [[ -n "$MET_PREVIOUS_THUMBNAILS" ]]; then
+              # Keep the worktree clean for the existing push/rebase retry.
+              read -r -a met_previous_thumbnails <<< "$MET_PREVIOUS_THUMBNAILS"
+              git --literal-pathspecs restore --worktree -- "${met_previous_thumbnails[@]}"
+            fi
+          fi
+          # Stage successful Radar writes even when another Radar tool failed.
+          if [[ -n "$RADAR_PATHS" ]]; then
+            read -r -a radar_paths <<< "$RADAR_PATHS"
+            for path in "${radar_paths[@]}"; do
+              if [[ ! "$path" =~ ^docs/_data/ai_radar/[a-z0-9]+(-[a-z0-9]+)*\.json$ ]]; then
+                echo '::error::Unexpected AI Radar snapshot path.'
+                exit 1
+              fi
+            done
+            git add -- "${radar_paths[@]}"
+          fi
           if git diff --cached --quiet; then exit 0; fi
           git diff --cached --check
           git -c user.name='github-actions[bot]' \
@@ -146,7 +244,12 @@ jobs:
         run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
 
       - name: Report any collectors that failed
-        if: steps.prices.outcome == 'failure' || steps.policy_diff.outcome == 'failure' || steps.benchmark.outcome == 'failure' || steps.cameras.outcome == 'failure' || steps.ai_oss.outcome == 'failure' || steps.web_slop.outcome == 'failure'
+        if: >-
+          ${{ !cancelled() && (steps.prices.outcome == 'failure' || steps.policy_diff.outcome == 'failure' ||
+          steps.benchmark.outcome == 'failure' || steps.cameras.outcome == 'failure' || steps.ai_oss.outcome == 'failure' ||
+          steps.web_slop.outcome == 'failure' || steps.radar.outcome == 'failure' || steps.holiday_planner.outcome == 'failure' ||
+          steps.trip_weather.outcome == 'failure' || steps.photo_light.outcome == 'failure' || steps.trip_fx.outcome == 'failure' ||
+          steps.met_art.outcome == 'failure') }}
         run: |
-          echo '::error::At least one tool kept its previous dataset; see the failed collector above.'
+          echo '::error::At least one collector failed; see the refresh results above.'
           exit 1

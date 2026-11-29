@@ -1,0 +1,6 @@
+---
+layout: none
+permalink: /tools/china-photo-light/data.json
+sitemap: false
+---
+{{ site.data.china_photo_light | jsonify }}

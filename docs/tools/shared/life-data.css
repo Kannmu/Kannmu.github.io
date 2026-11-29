@@ -1,0 +1,56 @@
+.life-sources,
+.life-related {
+  min-width: 0;
+  margin-block-start: 1.25rem;
+  border-block-start: 1px solid var(--kt-line);
+  padding-block-start: .875rem;
+  overflow-wrap: anywhere;
+}
+
+.life-sources h2,
+.life-related h2 {
+  margin: 0 0 .5rem;
+  font-size: 1.0625rem;
+  line-height: 1.35;
+}
+
+.life-as-of { margin: 0; }
+.life-as-of time { font-variant-numeric: tabular-nums; }
+.life-as-of,
+.life-license,
+.life-related-list p { color: var(--kt-muted); font-size: .875rem; }
+.life-source-list { margin-block: .5rem; padding-inline-start: 1.25rem; }
+.life-source-list li + li { margin-block-start: .25rem; }
+
+.life-links,
+.life-related-list { margin: 0; padding: 0; list-style: none; }
+.life-links { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-block-start: .5rem; }
+.life-related-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: .75rem 1.25rem;
+}
+.life-related-list a { font-weight: 650; }
+.life-related-list p { margin: .125rem 0 0; }
+
+.life-facts { margin: 0; overflow-wrap: anywhere; }
+.life-facts:has(> div) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: .5rem 1rem;
+}
+.life-facts dt { color: var(--kt-muted); font-size: .875rem; }
+.life-facts dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+.life-table-wrap { min-width: 0; max-width: 100%; overflow-x: auto; }
+.life-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.life-table caption { text-align: start; }
+.life-table th,
+.life-table td {
+  border-block-end: 1px solid var(--kt-line);
+  padding: .5rem;
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.life-table thead th { background: var(--kt-tint); }

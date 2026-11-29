@@ -1,0 +1,145 @@
+{% assign snapshot = site.data.rmb_trip_fx %}
+{% assign fx = site.data.rmb_trip_fx_copy[page.lang] | default: site.data.rmb_trip_fx_copy.en %}
+{% assign first_currency = snapshot.currencies | first %}
+{% assign last_observation = snapshot.observations | last %}
+<div class="fx-tool">
+  <header class="kt-title">
+    <h1>{{ fx.heading | escape }}</h1>
+    <p>{{ fx.date | escape }}: <time datetime="{{ snapshot.as_of }}">{{ snapshot.as_of }}</time></p>
+  </header>
+
+  <section class="kt-panel fx-calculator" id="fx-calculator" aria-labelledby="fx-calculator-title" hidden>
+    <h2 class="kt-visually-hidden" id="fx-calculator-title">{{ fx.calculator | escape }}</h2>
+    <form id="fx-form" novalidate>
+      <div class="fx-fields">
+        <div>
+          <label class="kt-label" for="fx-currency">{{ fx.currency | escape }}</label>
+          <select class="kt-field" id="fx-currency" name="currency">
+            {% for currency in snapshot.currencies %}
+            <option value="{{ currency.code }}">{{ currency.code }} · {{ fx.names[currency.code] | escape }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="kt-label" for="fx-mode">{{ fx.direction | escape }}</label>
+          <select class="kt-field" id="fx-mode" name="mode">
+            <option value="to-cny">{{ fx.to_cny | escape }}</option>
+            <option value="from-cny">{{ fx.from_cny | escape }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="kt-label" for="fx-amount">{{ fx.amount | escape }} (<span id="fx-unit">{{ first_currency.code }}</span>)</label>
+          <input class="kt-field" id="fx-amount" name="amount" type="number" inputmode="decimal" min="{{ snapshot.input_bounds.min }}" max="{{ snapshot.input_bounds.max }}" step="0.01" value="{{ first_currency.sample.meal.local }}" aria-describedby="fx-bounds">
+          <p class="fx-hint" id="fx-bounds">{{ fx.bounds | escape }}</p>
+          <div class="fx-presets">
+            <button class="kt-button" data-fx-sample="meal" type="button">{{ fx.meal | escape }}</button>
+            <button class="kt-button" data-fx-sample="hotel" type="button">{{ fx.hotel | escape }}</button>
+          </div>
+        </div>
+        <div>
+          <label class="kt-label" for="fx-days">{{ fx.period | escape }}</label>
+          <select class="kt-field" id="fx-days" name="days">
+            <option value="30">{{ fx.day_30 | escape }}</option>
+            <option value="90">{{ fx.day_90 | escape }}</option>
+          </select>
+        </div>
+      </div>
+    </form>
+
+    <div class="kt-status fx-error" id="fx-error" data-tone="error" role="status" hidden></div>
+
+    <div class="fx-readout" id="fx-readout">
+      <div class="fx-current">
+        <p class="fx-label">{{ fx.result | escape }}</p>
+        <output id="fx-result" for="fx-amount fx-currency fx-mode" aria-live="polite"></output>
+        <p class="fx-hint" id="fx-equation"></p>
+      </div>
+      <div class="fx-history" aria-labelledby="fx-range-title">
+        <h3 class="fx-label" id="fx-range-title">{{ fx.range | escape }}</h3>
+        <p id="fx-range"></p>
+        <div class="fx-track" aria-hidden="true"><span id="fx-marker"></span></div>
+        <div class="fx-track-labels" aria-hidden="true"><span>{{ fx.min | escape }}</span><span>{{ fx.max | escape }}</span></div>
+        <p class="fx-hint" id="fx-gap"></p>
+        <p class="fx-hint" id="fx-window"></p>
+      </div>
+    </div>
+
+    <div class="kt-actions">
+      <button class="kt-button" id="fx-copy" type="button">
+        <svg aria-hidden="true"><use href="{{ '/tools/shared/icons.svg#copy' | relative_url }}"></use></svg>{{ fx.copy_link | escape }}
+      </button>
+      <a id="fx-share" href="{{ page.url | relative_url }}">{{ fx.share_link | escape }}</a>
+      <span class="kt-status" id="fx-copy-status" role="status"></span>
+      <input class="kt-field" id="fx-share-field" aria-label="{{ fx.share_link | escape }}" type="url" readonly hidden>
+    </div>
+  </section>
+
+  <section class="fx-section" id="fx-quick-facts" aria-labelledby="fx-quick-title">
+    <h2 id="fx-quick-title">{{ fx.facts | escape }}</h2>
+    <dl class="life-facts fx-facts">
+      {% for currency in snapshot.currencies %}
+      {% if currency.code == 'JPY' or currency.code == 'USD' %}
+      <div>
+        <dt>{{ fx.names[currency.code] | escape }} ({{ currency.code }})</dt>
+        <dd>{{ currency.sample.meal.local }} {{ currency.code }} ≈ {{ currency.sample.meal.cny }} CNY</dd>
+        <dd class="fx-fact-note">{{ fx.per_hundred | escape }} {{ currency.rate.units_per_cny | times: 100 | round: 2 }} {{ currency.code }}</dd>
+      </div>
+      {% endif %}
+      {% endfor %}
+    </dl>
+  </section>
+
+  <section class="fx-section" id="fx-samples" aria-labelledby="fx-samples-title">
+    <h2 id="fx-samples-title">{{ fx.samples | escape }}</h2>
+    <div class="life-table-wrap" role="region" aria-labelledby="fx-samples-title" tabindex="0">
+      <table class="life-table fx-sample-table">
+        <caption>{{ fx.sample_caption | escape }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ fx.currency | escape }}</th>
+            <th scope="col">{{ fx.rate | escape }}</th>
+            <th scope="col">{{ fx.meal | escape }}</th>
+            <th scope="col">{{ fx.hotel | escape }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for currency in snapshot.currencies %}
+          <tr>
+            <th scope="row">{{ currency.code }} <span class="fx-table-name">{{ fx.names[currency.code] | escape }}</span></th>
+            <td>{{ currency.rate.cny_per_unit | round: 8 }} CNY</td>
+            <td>{{ currency.sample.meal.local }} {{ currency.code }} <span class="fx-table-value">≈ {{ currency.sample.meal.cny }} CNY</span></td>
+            <td>{{ currency.sample.hotel.local }} {{ currency.code }} <span class="fx-table-value">≈ {{ currency.sample.hotel.cny }} CNY</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="fx-section fx-method" aria-labelledby="fx-method-title">
+    <h2 id="fx-method-title">{{ fx.methods | escape }}</h2>
+    <p class="fx-formula">{{ fx.formula | escape }}</p>
+    <p>1 EUR = {{ last_observation.rates.CNY }} CNY. {{ fx.inverse | escape }}</p>
+    <p>{{ fx.window_rule | escape }}</p>
+  </section>
+
+  {% include life-data/sources.html snapshot=snapshot %}
+  {% include life-data/dataset.html snapshot=snapshot %}
+  {% include life-data/related.html %}
+</div>
+
+<script type="application/json" id="fx-bootstrap">
+{
+  "bounds": {{ snapshot.input_bounds | jsonify }},
+  "currencies": {{ snapshot.currencies | jsonify }},
+  "windows": {{ snapshot.windows | jsonify }},
+  "copy": {
+    "invalid": {{ fx.invalid_amount | jsonify | replace: '<', '\u003c' }},
+    "observations": {{ fx.observations | jsonify | replace: '<', '\u003c' }},
+    "stable": {{ fx.stable | jsonify | replace: '<', '\u003c' }},
+    "cheaper": {{ fx.cheaper | jsonify | replace: '<', '\u003c' }},
+    "buyingPower": {{ fx.buying_power | jsonify | replace: '<', '\u003c' }},
+    "copied": {{ fx.copied | jsonify | replace: '<', '\u003c' }}
+  }
+}
+</script>

@@ -1,0 +1,6 @@
+---
+layout: none
+permalink: /tools/rmb-trip-fx/data.json
+sitemap: false
+---
+{{ site.data.rmb_trip_fx | jsonify }}

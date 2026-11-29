@@ -1,0 +1,61 @@
+{
+  "id": "ai-review-visibility",
+  "accent": "#385FB3",
+  "chart_type": "bars",
+  "columns": [
+    { "key": "venue", "type": "text" },
+    { "key": "year", "type": "number" },
+    { "key": "domain", "type": "text" },
+    { "key": "papers", "type": "number" },
+    { "key": "sampled", "type": "number" },
+    { "key": "doi_records", "type": "number" }
+  ],
+  "filters": ["venue", "year", "domain"],
+  "related": ["ai-doi-metadata", "benchmark-data-audit", "model-license-trail"],
+  "en": {
+    "title": "AI Conference Link Coverage",
+    "description": "See which publication domains and DOI links are indexed for selected AI conference proceedings.",
+    "eyebrow": "Research publications",
+    "table_title": "Indexed links by conference and year",
+    "chart_title": "Sampled papers by publication domain",
+    "method": "From the first 100 DBLP Search hits per venue and year for 2023 and 2024, keep matching conference and workshop papers. Each paper counts once per indexed electronic-edition hostname. DOI totals count explicit DBLP DOI fields per venue and year.",
+    "columns": {
+      "venue": "Conference",
+      "year": "Year",
+      "domain": "Indexed domain",
+      "papers": "Papers in group",
+      "sampled": "Papers sampled",
+      "doi_records": "Papers with DOI"
+    },
+    "metrics": {
+      "venues": "Conferences",
+      "sampled": "Papers sampled",
+      "linked": "With indexed links",
+      "doi_records": "With a DBLP DOI"
+    },
+    "values": { "no-domain": "No indexed domain" }
+  },
+  "zh": {
+    "title": "AI 会议链接覆盖",
+    "description": "查看选定 AI 会议论文集中收录的出版域名和 DOI 入口。",
+    "eyebrow": "科研出版",
+    "table_title": "按会议和年份统计收录链接",
+    "chart_title": "样本论文的出版入口域名",
+    "method": "取 2023、2024 年每场会议在 DBLP 搜索中的前 100 条结果，保留匹配的会议和研讨会论文。每篇论文在同一电子版链接域名下只计一次，DOI 按各会议和年份的明确 DOI 字段统计。",
+    "columns": {
+      "venue": "会议",
+      "year": "年份",
+      "domain": "收录域名",
+      "papers": "该组论文数",
+      "sampled": "样本论文数",
+      "doi_records": "有 DOI 的论文数"
+    },
+    "metrics": {
+      "venues": "会议",
+      "sampled": "样本论文",
+      "linked": "有收录链接",
+      "doi_records": "有 DBLP DOI"
+    },
+    "values": { "no-domain": "未收录域名" }
+  }
+}

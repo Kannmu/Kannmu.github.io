@@ -1,0 +1,107 @@
+{
+  "id": "ai-modality-map",
+  "accent": "#147D86",
+  "chart_type": "bars",
+  "columns": [
+    { "key": "route", "type": "text" },
+    { "key": "input_modalities", "type": "text" },
+    { "key": "output_modalities", "type": "text" },
+    { "key": "context_tokens", "type": "number" },
+    { "key": "tool_calling", "type": "text" },
+    { "key": "structured_parameters", "type": "text" },
+    { "key": "catalog_status", "type": "text" },
+    { "key": "expires_on", "type": "date" }
+  ],
+  "filters": [
+    { "key": "input_modalities", "separator": "|" },
+    { "key": "output_modalities", "separator": "|" },
+    "tool_calling",
+    { "key": "structured_parameters", "separator": "|" },
+    "catalog_status"
+  ],
+  "related": ["ai-prices", "ai-benchmark", "browser-onnx-payload"],
+  "en": {
+    "title": "AI Model Modality Map",
+    "description": "Find OpenRouter model routes by input and output modality, with catalog-declared context limits, tool calling, and structured output parameters.",
+    "eyebrow": "Model selection",
+    "table_title": "OpenRouter model routes",
+    "chart_title": "Routes by output modality",
+    "method": "One row per route in OpenRouter’s all-output catalog. Each bar counts routes listing that output. Context, parameters, and expiry come from the catalog.",
+    "columns": {
+      "route": "Model route",
+      "input_modalities": "Inputs",
+      "output_modalities": "Outputs",
+      "context_tokens": "Context (tokens)",
+      "tool_calling": "Tool calling",
+      "structured_parameters": "Structured parameters",
+      "catalog_status": "Catalog status",
+      "expires_on": "Listed expiry"
+    },
+    "metrics": {
+      "routes": "Listed routes",
+      "output_modalities": "Output modalities",
+      "tool_routes": "Routes listing tool calling",
+      "structured_routes": "Routes listing JSON Schema"
+    },
+    "values": {
+      "text": "Text",
+      "audio": "Audio",
+      "image": "Image",
+      "video": "Video",
+      "file": "File",
+      "speech": "Speech",
+      "transcription": "Transcription",
+      "embeddings": "Embeddings",
+      "rerank": "Reranking",
+      "decisions": "Decisions",
+      "tools": "Declared",
+      "structured_outputs": "JSON Schema",
+      "response_format": "Response format",
+      "not_listed": "Not listed",
+      "listed": "Listed",
+      "expiry_listed": "Expiry listed"
+    }
+  },
+  "zh": {
+    "title": "AI 模型模态地图",
+    "description": "按输入和输出模态查找 OpenRouter 模型路由，查看目录声明的上下文上限、工具调用和结构化输出参数。",
+    "eyebrow": "模型选型",
+    "table_title": "OpenRouter 模型路由",
+    "chart_title": "各输出模态的路由数量",
+    "method": "每条路由对应 OpenRouter 全输出目录中的一行。柱状图按路由声明的输出模态计数。上下文、参数和到期日均来自目录。",
+    "columns": {
+      "route": "模型路由",
+      "input_modalities": "输入模态",
+      "output_modalities": "输出模态",
+      "context_tokens": "上下文（token）",
+      "tool_calling": "工具调用",
+      "structured_parameters": "结构化参数",
+      "catalog_status": "目录状态",
+      "expires_on": "目录到期日"
+    },
+    "metrics": {
+      "routes": "目录路由",
+      "output_modalities": "输出模态",
+      "tool_routes": "声明工具调用的路由",
+      "structured_routes": "声明 JSON Schema 的路由"
+    },
+    "values": {
+      "text": "文本",
+      "audio": "音频",
+      "image": "图像",
+      "video": "视频",
+      "file": "文件",
+      "speech": "语音",
+      "transcription": "转录",
+      "embeddings": "嵌入向量",
+      "rerank": "重排序",
+      "decisions": "决策",
+      "tools": "已声明",
+      "structured_outputs": "JSON Schema",
+      "response_format": "响应格式",
+      "not_listed": "未列出",
+      "listed": "已收录",
+      "expiry_listed": "已列到期日"
+    }
+  }
+}

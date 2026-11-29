@@ -1,0 +1,7 @@
+---
+layout: null
+permalink: /tools/ai-review-visibility/data.json
+sitemap: false
+tool_id: ai-review-visibility
+---
+{{ site.data.ai_radar[page.tool_id] | jsonify }}

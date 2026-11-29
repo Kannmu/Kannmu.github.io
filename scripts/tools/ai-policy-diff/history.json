@@ -1,1 +1,76 @@
-[]
+[
+  {
+    "id": "openai-terms-2026-01-01",
+    "documentId": "openai-terms",
+    "date": "2026-01-01",
+    "before": {
+      "url": "https://openai.com/policies/row-terms-of-use/revisions/2024-12-11/",
+      "root": ["main article .contents", "main article"],
+      "match": ["Effective: December 11, 2024", "Using our Services", "Termination and suspension"]
+    },
+    "after": {
+      "url": "https://openai.com/policies/row-terms-of-use/revisions/2026-01-01/",
+      "root": ["main article .contents", "main article"],
+      "match": ["Effective: January 1, 2026", "Using our Services", "Termination and suspension"]
+    },
+    "summary": {
+      "en": "OpenAI changed the contracting company named in its individual Terms of Use from OpenAI, L.L.C. to OpenAI OpCo, LLC.",
+      "zh": "OpenAI 将个人使用条款中的合同主体由 OpenAI, L.L.C. 改为 OpenAI OpCo, LLC。"
+    }
+  },
+  {
+    "id": "anthropic-opus-45-prompt-2026-01-18",
+    "documentId": "anthropic-opus-45-prompt",
+    "date": "2026-01-18",
+    "before": {
+      "url": "https://platform.claude.com/docs/en/release-notes/system-prompts/claude-opus-4-5#november-24-2025",
+      "heading": "November 24, 2025"
+    },
+    "after": {
+      "url": "https://platform.claude.com/docs/en/release-notes/system-prompts/claude-opus-4-5#january-18-2026",
+      "heading": "January 18, 2026",
+      "editorialBold": true
+    },
+    "summary": {
+      "en": "The published Opus 4.5 prompt asks Claude to point users to helpful settings, own and correct mistakes, and recognize a reminder for long conversations.",
+      "zh": "公开的 Opus 4.5 系统提示词要求 Claude 在有帮助时介绍相关设置、承认并修正错误，并识别长对话提醒。"
+    }
+  },
+  {
+    "id": "anthropic-consumer-terms-2025-09-28",
+    "documentId": "anthropic-consumer-terms",
+    "date": "2025-09-28",
+    "before": {
+      "url": "https://www.anthropic.com/legal/archive/80e847ae-5c9e-4a7b-b2cb-88895aa972d5",
+      "root": ["main article div.PA4F1q_body"],
+      "match": ["Anthropic", "Termination"]
+    },
+    "after": {
+      "url": "https://www.anthropic.com/legal/archive/81827a94-9440-4015-ad33-da6d7c1d8a32",
+      "root": ["main article div.PA4F1q_body"],
+      "match": ["Anthropic", "Termination"]
+    },
+    "summary": {
+      "en": "Anthropic changed to training on consumer content unless users opt out in account settings; feedback and content flagged for safety review are exceptions to the opt-out.",
+      "zh": "Anthropic 改为默认可用个人用户提交的内容训练模型，用户可在账户设置中退出；反馈和被标记需安全审查的内容不受退出设置限制。"
+    }
+  },
+  {
+    "id": "anthropic-sonnet-35-prompt-2024-11-22",
+    "documentId": "anthropic-sonnet-35-prompt",
+    "date": "2024-11-22",
+    "before": {
+      "url": "https://platform.claude.com/docs/en/release-notes/system-prompts/claude-sonnet-3-5#october-22-2024",
+      "heading": "October 22, 2024",
+      "escapedNewlines": true
+    },
+    "after": {
+      "url": "https://platform.claude.com/docs/en/release-notes/system-prompts/claude-sonnet-3-5#november-22-2024",
+      "heading": "November 22, 2024"
+    },
+    "summary": {
+      "en": "The text-only prompt adds image and document understanding, prefers prose unless a list is requested, and drops a paragraph directing users to the computer-use API beta.",
+      "zh": "纯文本系统提示词加入图像和文档理解，要求未明确索要列表时用段落作答，并删去引导用户试用计算机操作 API 测试版的段落。"
+    }
+  }
+]

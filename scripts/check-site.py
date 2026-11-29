@@ -1,16 +1,24 @@
 #!/usr/bin/env python3
 """Validate the public discovery contract against a built GitHub Pages directory."""
 
+import csv
 import datetime as dt
 import json
 import sys
 from functools import lru_cache
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
 from xml.etree import ElementTree as ET
 
 ORIGIN = "https://kannmu.top"
+ADSENSE_ACCOUNT = "ca-pub-7629675373716127"
+AI_RADAR_IDS = (
+    "model-license-trail", "gguf-size-planner", "browser-onnx-payload", "ai-modality-map",
+    "ai-status-recovery", "ai-sdk-release-gap", "ai-wheel-coverage", "benchmark-data-audit",
+    "ai-review-visibility", "ai-doi-metadata",
+)
 ROOT = Path(sys.argv[1]).resolve()
 ERRORS = []
 
@@ -35,8 +43,16 @@ class Document(HTMLParser):
         self.meta = {}
         self.canonicals = []
         self.alternates = []
+        self.resources = set()
         self.links = set()
         self.scripts = set()
+        self.stylesheets = set()
+        self.times = set()
+        self.has_ad_unit = False
+        self.radar_columns = []
+        self.radar_rows = []
+        self.radar_has_text = False
+        self._radar_cells = None
         self.feed(filename.read_text(encoding="utf-8"))
 
     def handle_starttag(self, tag, attrs):
@@ -51,20 +67,40 @@ class Document(HTMLParser):
             self.meta[attr["name"].lower()] = attr.get("content", "")
         elif tag == "link" and attr.get("rel") == "canonical":
             self.canonicals.append(attr.get("href"))
-        elif tag == "link" and attr.get("rel") == "alternate" and "hreflang" in attr:
-            self.alternates.append((attr["hreflang"], attr.get("href")))
+        elif tag == "link" and attr.get("rel") == "alternate":
+            if "hreflang" in attr:
+                self.alternates.append((attr["hreflang"], attr.get("href")))
+            else:
+                self.resources.add((attr.get("type"), attr.get("href")))
+        elif tag == "link" and attr.get("rel") == "stylesheet":
+            self.stylesheets.add(attr.get("href"))
         elif tag == "a" and attr.get("href"):
             self.links.add(attr["href"])
         elif tag == "script" and attr.get("src"):
             self.scripts.add(attr["src"])
+        elif tag == "ins" and "adsbygoogle" in attr.get("class", "").split():
+            self.has_ad_unit = True
+        elif tag == "time" and attr.get("datetime"):
+            self.times.add(attr["datetime"])
+        elif tag == "tr" and "data-radar-row" in attr:
+            self._radar_cells = []
+            self.radar_rows.append((attr["data-radar-row"], self._radar_cells))
+        elif self._radar_cells is not None and tag in ("th", "td"):
+            self._radar_cells.append(attr.get("data-radar-raw"))
+        elif tag == "th" and "data-radar-key" in attr:
+            self.radar_columns.append(attr["data-radar-key"])
 
     def handle_endtag(self, tag):
         if tag == "title":
             self.in_title = False
+        elif tag == "tr":
+            self._radar_cells = None
 
     def handle_data(self, data):
         if self.in_title:
             self.title += data
+        if self._radar_cells is not None and data.strip():
+            self.radar_has_text = True
 
 
 @lru_cache(maxsize=None)
@@ -72,6 +108,127 @@ def document(url):
     path = output(url)
     require(path.is_file(), f"Missing output for {url}")
     return Document(path) if path.is_file() else None
+
+
+def resource_text(url):
+    path = output(url)
+    require(path.is_file(), f"Missing output for {url}")
+    return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+
+def check_radar_snapshot(url, tool_id):
+    try:
+        snapshot = json.loads(resource_text(url))
+    except ValueError as exc:
+        require(False, f"Invalid JSON for {url}: {exc}")
+        return None
+    if not isinstance(snapshot, dict):
+        require(False, f"Expected a JSON snapshot object: {url}")
+        return None
+    require(snapshot.get("schema_version") == 1 and snapshot.get("tool_id") == tool_id,
+            f"Unexpected snapshot schema or tool ID: {url}")
+    updated_at = snapshot.get("updated_at")
+    try:
+        valid_utc = isinstance(updated_at, str) and "T" in updated_at and updated_at.endswith("Z")
+        if valid_utc:
+            dt.datetime.fromisoformat(updated_at[:-1] + "+00:00")
+    except ValueError:
+        valid_utc = False
+    require(valid_utc, f"Missing or invalid UTC snapshot timestamp: {url}")
+    for key in ("metrics", "chart", "sources"):
+        items = snapshot.get(key)
+        require(isinstance(items, list) and items and all(isinstance(item, dict) for item in items),
+                f"Missing snapshot {key}: {url}")
+    rows = snapshot.get("rows")
+    valid_rows = isinstance(rows, list) and rows and all(
+        isinstance(row, dict) and isinstance(row.get("id"), str) and row["id"].strip()
+        and isinstance(row.get("cells"), dict) and any(value is not None for value in row["cells"].values())
+        for row in rows
+    )
+    if not valid_rows:
+        require(False, f"Missing or invalid snapshot rows: {url}")
+        return None
+    require(len({row["id"] for row in rows}) == len(rows), f"Duplicate snapshot row ID: {url}")
+    return snapshot
+
+
+def check_radar_rows(doc, snapshot, url):
+    require(doc.has_h1 and doc.radar_has_text and doc.radar_rows and doc.radar_columns,
+            f"Missing static radar content: {url}")
+    if not snapshot:
+        return
+    updated_at = snapshot.get("updated_at")
+    require(isinstance(updated_at, str) and updated_at in doc.times, f"Missing static snapshot timestamp: {url}")
+    columns = set(doc.radar_columns)
+    require(len(columns) == len(doc.radar_columns) and all(set(row["cells"]) == columns for row in snapshot["rows"]),
+            f"Static table columns do not match snapshot: {url}")
+    try:
+        actual = [(row_id, [json.loads(raw) for raw in cells]) for row_id, cells in doc.radar_rows]
+    except (TypeError, ValueError):
+        require(False, f"Missing or invalid static table cells: {url}")
+        return
+    expected = [(row["id"], [row["cells"].get(key) for key in doc.radar_columns]) for row in snapshot["rows"]]
+    require(actual == expected, f"Static table rows do not match snapshot: {url}")
+
+
+def check_ai_radar(catalog, locs):
+    directories = {"en": ORIGIN + "/tools/", "zh-CN": ORIGIN + "/zh/tools/"}
+    tools = {tool["id"]: tool for tool in catalog["tools"]}
+    global_context = resource_text(ORIGIN + "/llms.txt")
+    directory_links = {}
+    for lang, url in directories.items():
+        doc = document(url)
+        require(catalog["directories"].get(lang) == url and doc and doc.lang == lang and url in locs,
+                f"Invalid tool directory for {lang}: {url}")
+        require(f"]({url})" in global_context, f"Tool directory missing from global llms.txt: {url}")
+        directory_links[lang] = {urljoin(url, link) for link in doc.links} if doc else set()
+    css, js = "/tools/shared/ai-radar.css", "/tools/shared/ai-radar.mjs"
+    for asset in (css, js):
+        require(output(asset).is_file(), f"Missing shared radar asset: {asset}")
+
+    for tool_id in AI_RADAR_IDS:
+        base = ORIGIN + f"/tools/{tool_id}/"
+        zh = base + "zh/"
+        data, context = base + "data.json", base + "llms.txt"
+        pages = {"en": base, "zh-CN": zh}
+        alternates = {**pages, "x-default": base}
+        resources = {"context": context, "data": data}
+        tool = tools.get(tool_id, {})
+        require(tool.get("url") == base and tool.get("localized_urls") == {"default": base, "zh-CN": zh}
+                and tool.get("resources") == resources and bool(tool.get("name"))
+                and all(tool.get("summary", {}).get(lang) for lang in pages),
+                f"Missing or incomplete radar catalog entry: {tool_id}")
+        require(data not in locs and context not in locs, f"Machine routes in page sitemap: {tool_id}")
+        require(all(f"]({url})" in global_context for url in resources.values()),
+                f"Radar resources missing from global llms.txt: {tool_id}")
+        citation = resource_text(context)
+        snapshot = check_radar_snapshot(data, tool_id)
+        require(unescape(citation.partition("\n")[0]) == f"# {tool.get('name', '')}" and "## Method" in citation
+                and all(f"]({url})" in citation for url in (base, zh, data)),
+                f"Incomplete radar citation guide: {context}")
+        if snapshot and isinstance(snapshot.get("updated_at"), str):
+            require(snapshot["updated_at"] in citation, f"Missing snapshot timestamp in {context}")
+
+        for lang, url in pages.items():
+            sibling = zh if lang == "en" else base
+            doc = document(url)
+            require(url in locs and url in directory_links[lang], f"Radar view not discoverable: {url}")
+            if not doc:
+                continue
+            require(doc.lang == lang and doc.canonicals == [url] and dict(doc.alternates) == alternates
+                    and len(doc.alternates) == len(alternates), f"Invalid radar locale SEO: {url}")
+            links = {urljoin(url, link) for link in doc.links}
+            require({sibling, directories[lang], data, context} <= links, f"Missing radar navigation or resource links: {url}")
+            suffix = "zh/" if lang == "zh-CN" else ""
+            related = {ORIGIN + f"/tools/{other}/{suffix}" for other in AI_RADAR_IDS if other != tool_id}
+            require(bool(related & links & locs), f"Missing a related radar link in {lang}: {url}")
+            require({("text/plain", context), ("application/json", data)} <= doc.resources,
+                    f"Missing machine resource alternates: {url}")
+            require(css in doc.stylesheets and js in doc.scripts, f"Missing shared radar assets on {url}")
+            require(doc.meta.get("google-adsense-account") == ADSENSE_ACCOUNT, f"Missing AdSense verification: {url}")
+            require(not doc.has_ad_unit or any("adsbygoogle.js" in src for src in doc.scripts),
+                    f"AdSense slot without runtime: {url}")
+            check_radar_rows(doc, snapshot, url)
 
 
 def main():
@@ -152,7 +309,18 @@ def main():
         require(doc and not any('adsbygoogle.js' in src for src in doc.scripts), f'Unexpected ad runtime: {route}')
     doc = document(ORIGIN + '/tools/image-studio/')
     require(doc and doc.has_h1 and "/zh/privacy/" in doc.links, "Image Studio is missing its static article or privacy link")
-    print(f"Checked {len(urls)} sitemap URLs and {len(catalog['tools'])} tools")
+    slop = ROOT / 'tools/web-slop-index'
+    snapshot = json.loads((slop / 'data.json').read_text(encoding='utf-8'))
+    with (slop / 'history.csv').open(encoding='utf-8', newline='') as handle:
+        actual = [(row.get('source'), row.get('week_start_utc'), row.get('texts')) for row in csv.DictReader(handle)]
+    expected = [(source['id'], row['week'], str(row['texts'])) for source in snapshot['sources'] for row in source['weeks']]
+    require(bool(expected) and actual == expected, 'Web Slop Index CSV must have one row per published source-week')
+    require('## Sources and methods' in (slop / 'llms.txt').read_text(encoding='utf-8').splitlines(), 'Web Slop Index citation guide lost line breaks')
+    for path in ('/tools/web-slop-index/', '/tools/web-slop-index/zh/'):
+        doc = document(ORIGIN + path)
+        require(doc and doc.meta.get('google-adsense-account') == 'ca-pub-7629675373716127', f'Missing AdSense verification: {path}')
+    check_ai_radar(catalog, locs)
+    print(f"Checked {len(urls)} sitemap URLs, {len(catalog['tools'])} tools and {len(AI_RADAR_IDS) * 4} AI radar routes")
     if ERRORS:
         print("\n".join(ERRORS), file=sys.stderr)
         return 1

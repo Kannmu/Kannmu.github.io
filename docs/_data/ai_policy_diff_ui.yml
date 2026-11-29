@@ -1,7 +1,7 @@
 en:
   monitor: Document monitor
-  last_scan: Last checked
-  cadence: 'Every {hours} hours'
+  latest_snapshot: Latest snapshot
+  cadence: 'Check interval: %hours% hours'
   providers: Providers
   documents: Tracked documents
   changes: Changes
@@ -51,8 +51,8 @@ en:
     ai: AI summary
 zh-CN:
   monitor: 文档监测
-  last_scan: 最近检查
-  cadence: '每 {hours} 小时检查一次'
+  latest_snapshot: 最新快照
+  cadence: '每 %hours% 小时检查一次'
   providers: 服务商
   documents: 追踪文档
   changes: 变更记录

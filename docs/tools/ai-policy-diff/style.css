@@ -246,6 +246,7 @@
 :is(.pd-line--add, .pd-line--remove) .pd-number, .pd-number:is(.pd-line--add, .pd-line--remove) { color: inherit; }
 .pd-number.pd-line--add { color: var(--pd-add); }
 .pd-number.pd-line--remove { color: var(--pd-remove); }
+.pd-line-text pre { margin: 0; }
 .pd-line-text code {
   display: block;
   font: .8125rem/1.5 var(--pd-mono);

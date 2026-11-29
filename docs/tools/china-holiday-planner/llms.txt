@@ -1,0 +1,24 @@
+---
+layout: none
+lang: en
+tool_id: china-holiday-planner
+permalink: /tools/china-holiday-planner/llms.txt
+sitemap: false
+title: China Holiday & Annual Leave Planner
+description: Find continuous breaks around mainland China’s announced holidays with up to three days of annual leave.
+dataset_summary: Each year is cross-checked against the State Council notice and holiday-cn (MIT). Dates are Asia/Shanghai civil dates. Within covered years, ordinary Saturdays and Sundays are off; announced make-up weekends are workdays and cost one leave day inside a break. An announced holiday block can include shifted rest days and is not a list of statutory holidays alone.
+---
+{% assign snapshot = site.data.china_holiday_planner -%}
+{% include life-data/context.txt snapshot=snapshot %}
+## Coverage and share links
+
+- Covered: {{ snapshot.coverage_start }} to {{ snapshot.coverage_end }}. Default notice year: {{ snapshot.default_year }}.
+- `years[].events[]` records `off_dates` and `make_up_dates` from the annual notice. `featured[]` lists the best window per holiday under the default budget ({{ snapshot.featured_budget }} days), with `leave_dates`, `make_up_leave_dates` (inside the window) and `nearby_make_up_dates` (outside it).
+- Share a plan with `?year=YYYY&leave=0..3&start=YYYY-MM-DD&end=YYYY-MM-DD` on either language page. The leave budget is a maximum.
+- [holiday-cn MIT notice]({{ '/tools/china-holiday-planner/holiday-cn-license.txt' | absolute_url }})
+
+## Example plans for {{ snapshot.default_year }}
+
+{% for plan in snapshot.featured -%}
+- [{{ plan.name_en }}: {{ plan.start }} to {{ plan.end }}]({{ '/tools/china-holiday-planner/' | absolute_url }}?year={{ snapshot.default_year }}&leave={{ snapshot.featured_budget }}&start={{ plan.start }}&end={{ plan.end }}) — {{ plan.total_days }} consecutive days; annual leave: {{ plan.leave_dates | join: ', ' | default: 'none' }}.{% if plan.make_up_leave_dates.size > 0 %} Make-up workdays included in those leave dates: {{ plan.make_up_leave_dates | join: ', ' }}.{% endif %}
+{% endfor -%}

@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "tool_id": "ai-doi-metadata",
+  "updated_at": "2026-11-29T15:01:27.293Z",
+  "sources": [
+    {
+      "name": "Crossref - AI Magazine (2371-9621)",
+      "url": "https://api.crossref.org/journals/2371-9621/works?filter=from-pub-date%3A2024-01-01%2Cuntil-pub-date%3A2024-12-31%2Ctype%3Ajournal-article&rows=1000&select=DOI%2Cauthor%2Clicense%2Creferences-count"
+    },
+    {
+      "name": "Crossref - Artificial Intelligence (0004-3702)",
+      "url": "https://api.crossref.org/journals/0004-3702/works?filter=from-pub-date%3A2024-01-01%2Cuntil-pub-date%3A2024-12-31%2Ctype%3Ajournal-article&rows=1000&select=DOI%2Cauthor%2Clicense%2Creferences-count"
+    },
+    {
+      "name": "Crossref - IEEE Transactions on Artificial Intelligence (2691-4581)",
+      "url": "https://api.crossref.org/journals/2691-4581/works?filter=from-pub-date%3A2024-01-01%2Cuntil-pub-date%3A2024-12-31%2Ctype%3Ajournal-article&rows=1000&select=DOI%2Cauthor%2Clicense%2Creferences-count"
+    },
+    {
+      "name": "Crossref - Journal of Artificial Intelligence Research (1076-9757)",
+      "url": "https://api.crossref.org/journals/1076-9757/works?filter=from-pub-date%3A2024-01-01%2Cuntil-pub-date%3A2024-12-31%2Ctype%3Ajournal-article&rows=1000&select=DOI%2Cauthor%2Clicense%2Creferences-count"
+    },
+    {
+      "name": "Crossref - Machine Learning (0885-6125)",
+      "url": "https://api.crossref.org/journals/0885-6125/works?filter=from-pub-date%3A2024-01-01%2Cuntil-pub-date%3A2024-12-31%2Ctype%3Ajournal-article&rows=1000&select=DOI%2Cauthor%2Clicense%2Creferences-count"
+    },
+    {
+      "name": "Crossref - Neural Computation (0899-7667)",
+      "url": "https://api.crossref.org/journals/0899-7667/works?filter=from-pub-date%3A2024-01-01%2Cuntil-pub-date%3A2024-12-31%2Ctype%3Ajournal-article&rows=1000&select=DOI%2Cauthor%2Clicense%2Creferences-count"
+    }
+  ],
+  "metrics": [
+    {
+      "key": "journals",
+      "value": 6
+    },
+    {
+      "key": "dois",
+      "value": 1108
+    },
+    {
+      "key": "orcid",
+      "value": 828
+    },
+    {
+      "key": "ror",
+      "value": 0
+    },
+    {
+      "key": "license",
+      "value": 928
+    },
+    {
+      "key": "references",
+      "value": 934
+    }
+  ],
+  "chart": [
+    {
+      "label": "orcid",
+      "value": 74.7
+    },
+    {
+      "label": "ror",
+      "value": 0
+    },
+    {
+      "label": "license",
+      "value": 83.8
+    },
+    {
+      "label": "references",
+      "value": 84.3
+    }
+  ],
+  "rows": [
+    {
+      "id": "2371-9621",
+      "url": "https://api.crossref.org/journals/2371-9621/works?filter=from-pub-date%3A2024-01-01%2Cuntil-pub-date%3A2024-12-31%2Ctype%3Ajournal-article&rows=1000&select=DOI%2Cauthor%2Clicense%2Creferences-count",
+      "cells": {
+        "journal": "AI Magazine",
+        "issn": "2371-9621",
+        "dois": 64,
+        "orcid_pct": 92.2,
+        "ror_pct": 0,
+        "license_pct": 100,
+        "references_pct": 90.6
+      }
+    },
+    {
+      "id": "0004-3702",
+      "url": "https://api.crossref.org/journals/0004-3702/works?filter=from-pub-date%3A2024-01-01%2Cuntil-pub-date%3A2024-12-31%2Ctype%3Ajournal-article&rows=1000&select=DOI%2Cauthor%2Clicense%2Creferences-count",
+      "cells": {
+        "journal": "Artificial Intelligence",
+        "issn": "0004-3702",
+        "dois": 124,
+        "orcid_pct": 82.3,
+        "ror_pct": 0,
+        "license_pct": 100,
+        "references_pct": 89.5
+      }
+    },
+    {
+      "id": "2691-4581",
+      "url": "https://api.crossref.org/journals/2691-4581/works?filter=from-pub-date%3A2024-01-01%2Cuntil-pub-date%3A2024-12-31%2Ctype%3Ajournal-article&rows=1000&select=DOI%2Cauthor%2Clicense%2Creferences-count",
+      "cells": {
+        "journal": "IEEE Transactions on Artificial Intelligence",
+        "issn": "2691-4581",
+        "dois": 562,
+        "orcid_pct": 93.4,
+        "ror_pct": 0,
+        "license_pct": 100,
+        "references_pct": 92.9
+      }
+    },
+    {
+      "id": "1076-9757",
+      "url": "https://api.crossref.org/journals/1076-9757/works?filter=from-pub-date%3A2024-01-01%2Cuntil-pub-date%3A2024-12-31%2Ctype%3Ajournal-article&rows=1000&select=DOI%2Cauthor%2Clicense%2Creferences-count",
+      "cells": {
+        "journal": "Journal of Artificial Intelligence Research",
+        "issn": "1076-9757",
+        "dois": 105,
+        "orcid_pct": 24.8,
+        "ror_pct": 0,
+        "license_pct": 0,
+        "references_pct": 0
+      }
+    },
+    {
+      "id": "0885-6125",
+      "url": "https://api.crossref.org/journals/0885-6125/works?filter=from-pub-date%3A2024-01-01%2Cuntil-pub-date%3A2024-12-31%2Ctype%3Ajournal-article&rows=1000&select=DOI%2Cauthor%2Clicense%2Creferences-count",
+      "cells": {
+        "journal": "Machine Learning",
+        "issn": "0885-6125",
+        "dois": 169,
+        "orcid_pct": 68.6,
+        "ror_pct": 0,
+        "license_pct": 100,
+        "references_pct": 96.4
+      }
+    },
+    {
+      "id": "0899-7667",
+      "url": "https://api.crossref.org/journals/0899-7667/works?filter=from-pub-date%3A2024-01-01%2Cuntil-pub-date%3A2024-12-31%2Ctype%3Ajournal-article&rows=1000&select=DOI%2Cauthor%2Clicense%2Creferences-count",
+      "cells": {
+        "journal": "Neural Computation",
+        "issn": "0899-7667",
+        "dois": 84,
+        "orcid_pct": 0,
+        "ror_pct": 0,
+        "license_pct": 10.7,
+        "references_pct": 95.2
+      }
+    }
+  ]
+}
