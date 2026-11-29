@@ -2,7 +2,7 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="google-site-verification" content="pmu1kqultL62F58MPIP5I-_4G15QehP0HAywIr1qWzA" />
-    <meta name="google-adsense-account" content="ca-pub-7629675373716127">
+    {% include ads.html %}
     <meta name="baidu-site-verification" content="codeva-0gvzDSDpdY" />
     <meta name="msvalidate.01" content="39DBA1088E4D102A5E0F2E461D60227E" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -49,6 +49,9 @@
         href="{{ "/fonts/webfonts/InstrumentSerif-Regular.woff2" | prepend: site.baseurl }}">
     <link rel="stylesheet" href="{{ "/css/site.css" | prepend: site.baseurl }}">
 
+    <!-- Ad units (see _includes/ad-unit.html) -->
+    <link rel="stylesheet" href="{{ "/css/ads.css" | prepend: site.baseurl }}">
+
     <!-- Theme + language bootstrap (runs before paint to avoid a flash) -->
     <script>
         (function (doc, root) {
@@ -92,10 +95,6 @@
 
     <!-- ga & ba script hoook -->
     <script></script>
-
-    <!-- Google AdSense -->
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7629675373716127"
-    crossorigin="anonymous"></script>
 
     <!--
         Removed third-party document rewriters:

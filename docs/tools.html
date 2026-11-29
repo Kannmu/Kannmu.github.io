@@ -112,7 +112,7 @@ no-catalog: true
           <span>打开工具 · Open</span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </a>
-        <p class="tl-ex__url">{{ t_calc.url }}</p>
+        <p class="sp-body-copy"><a href="{{ t_calc.url | relative_url }}#tool-notes">阅读：用节点算一次活动分摊</a></p>
       </article>
 
       <article class="sp-panel tl-exhibit" aria-labelledby="tool-{{ t_pholo.mark | downcase }}">
@@ -125,7 +125,7 @@ no-catalog: true
           <span>打开工具 · Open</span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </a>
-        <p class="tl-ex__url">{{ t_pholo.url }}</p>
+        <p class="sp-body-copy"><a href="{{ t_pholo.url | relative_url }}#tool-notes">阅读：用同一组照片比较两种画幅</a></p>
       </article>
     </div>
 

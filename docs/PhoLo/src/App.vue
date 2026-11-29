@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Download, Globe2, Images, SlidersHorizontal, Sparkles } from 'lucide-vue-next'
+import { BookOpen, Download, Globe2, Images, SlidersHorizontal, Sparkles } from 'lucide-vue-next'
 import AssetPanel from './components/AssetPanel.vue'
 import ControlPanel from './components/ControlPanel.vue'
 import ExportPanel from './components/ExportPanel.vue'
@@ -132,6 +132,7 @@ onBeforeUnmount(() => { if (mediaQuery && viewportListener) mediaQuery.removeEve
       <div class="brand" aria-label="PhoLo"><span class="brand-mark"><i></i><i></i><i></i></span><span><strong>{{ t('appName') }}</strong><small>{{ t('appTag') }}</small></span></div>
       <div class="header-actions">
         <button v-if="mode === 'empty'" v-tooltip="t('demo')" type="button" class="header-action" :aria-label="t('demo')" @click="loadDemo"><Sparkles :size="19" /></button>
+        <a v-tooltip="t('notes')" class="header-action" href="#tool-notes" :aria-label="t('notes')"><BookOpen :size="19" /></a>
         <button v-tooltip="t('language')" type="button" class="header-action" :aria-label="t('language')" @click="toggleLocale"><Globe2 :size="19" /><span>{{ localeLabel }}</span></button>
       </div>
     </header>

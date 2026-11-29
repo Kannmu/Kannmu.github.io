@@ -3,7 +3,7 @@ import type { UiLocale } from '../types'
 
 const copy = {
   en: {
-    appName: 'PhoLo', appTag: 'Photo layout studio', add: 'Add photos', demo: 'Try demo', reset: 'Clear all', language: 'Language',
+    appName: 'PhoLo', appTag: 'Photo layout studio', add: 'Add photos', demo: 'Try demo', reset: 'Clear all', language: 'Language', notes: 'Layout example (Chinese)',
     drop: 'Drop visual assets here', local: 'Processed locally', needAnother: 'Add one more image', assets: 'Photos', adjust: 'Adjust', export: 'Export',
     separation: 'Separation', balance: 'Size uniformity', ratio: 'Frame', auto: 'Auto', square: 'Square', cinema: 'Cinema', budget: 'Search depth',
     download: 'Download', format: 'Format', resolution: 'Resolution', originalSize: 'Original', smallSize: 'Small', copyImage: 'Copy image', inspector: 'Inspector', alternative: 'Find another arrangement', close: 'Close', remove: 'Remove', include: 'Include', exclude: 'Exclude',
@@ -15,7 +15,7 @@ const copy = {
     noneSelected: 'No photos are included', reviewPhotos: 'Review photos', workspaceTools: 'Workspace tools', demoLabel: 'Demo set', userLabel: 'Your photos',
   },
   'zh-CN': {
-    appName: 'PhoLo', appTag: '图片排版工作台', add: '添加图片', demo: '试用示例', reset: '清空', language: '语言',
+    appName: 'PhoLo', appTag: '图片排版工作台', add: '添加图片', demo: '试用示例', reset: '清空', language: '语言', notes: '排版示例',
     drop: '拖入图片', local: '仅在本机处理', needAnother: '再添加一张图片', assets: '图片', adjust: '调整', export: '导出',
     separation: '间距', balance: '尺寸均一度', ratio: '画幅', auto: '自动', square: '方形', cinema: '宽银幕', budget: '搜索深度',
     download: '下载', format: '格式', resolution: '分辨率', originalSize: '原始', smallSize: '小尺寸', copyImage: '复制图片', inspector: '检查器', alternative: '寻找另一种排版', close: '关闭', remove: '移除', include: '参与排版', exclude: '暂不参与',

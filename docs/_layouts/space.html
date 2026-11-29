@@ -19,5 +19,14 @@
   <a class="sp-skip" href="#sp-content">跳转到正文 · Skip to content</a>
   {% include space-hud.html %}
   <main class="sp-track" id="sp-content">{{ content }}</main>
+  {%- comment -%}
+    One unit for every page in the reading shell. It sits after the content and
+    before the footer navigation, so it never separates a heading from its text
+    and never sits beside a control that invites a mis-click.
+  {%- endcomment -%}
+  {% include ad-unit.html slot="footer" %}
+  <footer class="sp-site-footer">
+    <a href="{{ '/privacy/' | relative_url }}">隐私与广告 · Privacy</a>
+  </footer>
 </body>
 </html>

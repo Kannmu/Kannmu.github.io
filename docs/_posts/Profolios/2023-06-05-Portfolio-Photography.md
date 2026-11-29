@@ -1,5 +1,6 @@
 ---
 layout: post
+ads: false
 title: "[作品集:摄影] [持续更新]"
 subtitle: "Portfolio of Photography works"
 description: "涵无（Kannmu）的摄影作品集，持续收录建筑、人文、风景、动物与艺术主题照片，展示个人拍摄实践和视觉观察。"
@@ -11,11 +12,9 @@ tags:
   - Photography
   - 摄影
 ---
-推荐播放音乐：
+可自行播放 [搭配这组照片的音乐](https://music.163.com/#/song?id=1300698999)。
 
-Recommend Music:
-
-<iframe frameborder="no" border="0" marginwidth="0" marginheight="0" width=700 height=86 src="https://music.163.com/outchain/player?type=2&id=1300698999&auto=1&height=66"></iframe>
+Optional listening: [music for this collection](https://music.163.com/#/song?id=1300698999).
 
 ## 写在前面 Intro
 

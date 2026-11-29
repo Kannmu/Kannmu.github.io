@@ -1,5 +1,6 @@
 ---
 layout: post
+ads: false
 title: "博客：开始篇"
 subtitle: "Start to write blog"
 description: "涵无（Kannmu）的博客开篇，说明建立个人网站的缘由，以及记录技术学习、研究思考、项目实践和摄影作品的写作方向。"
