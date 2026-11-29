@@ -1,0 +1,12 @@
+---
+layout: standalone-tool
+lang: zh-CN
+ads: true
+tool_id: journal-output-trends
+permalink: /tools/journal-output-trends/zh/
+tool_css: /tools/shared/research.css
+tool_js: /tools/journal-output-trends/app.mjs
+title: "期刊发文趋势"
+description: "按刊名或 ISSN 搜索，比较选定期刊各年的 Crossref 期刊文章 DOI 数量，查看趋势图和数据表。"
+---
+{% capture research_body %}{% include research/journal-output-trends.html %}{% endcapture %}{% include research/tool.html body=research_body %}

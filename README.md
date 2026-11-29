@@ -82,15 +82,15 @@
 | :--- | :--- |
 | `docs/_data/profile.yml` | 姓名、简介、研究方向、动态、教育/经历、荣誉、技能、联系方式 |
 | `docs/_data/publications.yml` | 论文列表（标题、作者、期刊、卷期页、DOI、引用数、摘要） |
-| [`docs/_data/tools.json`](docs/_data/tools.json) | 工具分类、目录、首页精选和旧入口配置 |
+| [`docs/_data/tools.json`](docs/_data/tools.json) | 工具分类、目录、首页最新工具和旧入口配置 |
 
 页面结构：
 
-- `/` — 首页（博客简介、最近文章、工具入口）
+- `/` — 首页（博客简介、最近文章、最新工具）
 - `/about/` — 学术主页（研究主题、论文与引用数、筛选、摘要展开、BibTeX 复制、履历）
 - `/Portfolio/` — 作品集（原型、专利、摄影）
 - `/archive/` — 全部文章，按年份分组 + 主题标签筛选
-- [`/tools/`](https://kannmu.top/tools/) — 工具箱：分类、搜索、首页精选和各工具的独立入口。新增或更新独立工具请参阅[工具开发与发布](scripts/tools/README.md)。
+- [`/tools/`](https://kannmu.top/tools/) — 工具箱：分类、搜索和各工具的独立入口。新增或更新独立工具请参阅[工具开发与发布](scripts/tools/README.md)。
 - `/lab/` — 声场实验台：84 阵元超声相控阵的 x–z 截面声压场实时计算（Canvas 2D）
 
 首页、学术主页、作品集与归档页支持中英切换（导航栏 `EN / 中文`）；
@@ -128,6 +128,8 @@
    ```bash
    cd docs && python _scripts/sync_academic.py
    ```
+
+本机使用：[小红书 MCP 快速开始](scripts/xiaohongshu-mcp/README.md)。
 
 ---
 

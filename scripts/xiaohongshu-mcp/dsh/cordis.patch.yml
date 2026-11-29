@@ -1,0 +1,12 @@
+- insert:
+    - id: kannmu-xiaohongshu-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: xiaohongshu
+        transport: streamable-http
+        url: http://127.0.0.1:18060/mcp
+        headers:
+          Authorization: !!js >-
+            'Bearer ' + process.getBuiltinModule('node:fs').readFileSync(
+              process.getBuiltinModule('node:path').join(process.env.LOCALAPPDATA, 'xiaohongshu-mcp', 'auth-token'), 'utf8').trim()
+        startupTimeoutMs: 5000

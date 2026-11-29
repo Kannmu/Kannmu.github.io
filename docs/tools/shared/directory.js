@@ -85,7 +85,9 @@ if (toolbox) {
   readLocation();
   const floor = Number(new URLSearchParams(location.search).get('sp'));
   if (!location.hash && !input.value && group === 'all' && Number.isInteger(floor) && floor > 0) {
-    const anchor = [toolbox.querySelector('header'), ...groups.map(({ element }) => element)];
-    anchor[Math.min(floor, anchor.length) - 1]?.scrollIntoView();
+    // Old share links used positions in the directory before categories were reordered.
+    const legacyAnchors = ['index', 'visual', 'generative', 'index', 'data', 'life'];
+    const anchor = legacyAnchors[Math.min(floor, legacyAnchors.length) - 1];
+    toolbox.querySelector(`#sp-tools-${anchor}`)?.scrollIntoView();
   }
 }

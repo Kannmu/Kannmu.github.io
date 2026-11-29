@@ -69,3 +69,21 @@ Benchmark Dataset Audit reports Hub declarations and available public Viewer cou
 - 旅行汇率：ECB 为参考价，人民币交叉汇率为同日换算。30/90 日历史只显示发布日，不补造周末价格；快照可能滞后于交易。估算不含银行点差、取现/刷卡费用、税费或退款差额，不是成交报价。
 - Met 中国器物：仅为馆藏精选，未覆盖全部中国器物，图像和译名可能不完整；检索命中总数不等于已发布件数。仅重用明确公版的图像；不保证对象在展或图像取用状态不变。
 - The five tools use dated snapshots or deterministic calculations. Historical climate is not a forecast, sun times do not account for visibility, and ECB reference rates are not transaction rates. Holiday results assume a usual weekend schedule; the Met selection is not a complete catalog or a list of objects currently on view.
+
+
+## 科研工具 / Research tools
+
+- DOAJ 期刊与费用是上游快照，部分字段由期刊或出版方填报。标记“无 APC”不等于没有其他费用；不同币种的标价不能直接混排，减免资格需另按期刊政策判断。
+- DBLP 展示选定计算机科学会议系列的收录论文集和卷。书目年份与收录条目不是实际会期、投稿数或录用率。
+- Crossref 趋势统计固定样本期刊在完整日历年内登记为 `journal-article` 的 DOI；历史数据会因补登或更正而变化。
+- Retraction Watch 对更正和关注声明的覆盖并非穷尽。无匹配不能用来判定论文状态；引用时请以正式出版通知为准。数据条目不构成对研究不端的认定。
+
+- DOAJ journal and fee data are snapshots with fields reported by journals or publishers. “No APC” does not rule out other charges. Compare prices within the same currency and assess waiver eligibility under the journal’s policy.
+- DBLP shows indexed proceedings and volumes for selected computer science conference series. Bibliographic years and indexed entries do not represent meeting dates, submission totals, or acceptance rates.
+- Crossref trends count DOIs registered as `journal-article` for a fixed journal sample over complete calendar years. Past counts can change as deposits are added or corrected.
+- Retraction Watch coverage of corrections and expressions of concern is not exhaustive. No match does not establish a paper’s status. Cite the formal publication notice; a database record does not establish research misconduct.
+
+CalcFlow: Exported JSON contains the calculation names, formulas, and any values entered in them. Review it for private information before sharing.
+CalcFlow：导出的 JSON 含计算名称、公式及其中输入的数值。分享前请检查其中是否含有私人信息。
+PhoLo: Photo layout and export run in the browser. Google processes separate advertising requests when the site enables ads.
+PhoLo：照片排版和导出在浏览器中进行。站点启用广告时，广告请求由 Google 另行处理。

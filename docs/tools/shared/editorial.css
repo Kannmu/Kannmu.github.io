@@ -11,3 +11,5 @@
 .tool-editorial p { margin: 0 0 1rem; }
 .tool-editorial nav { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
 .tool-editorial a { color: inherit; text-decoration: underline; }
+.tool-editorial [data-tool-lang="zh-CN"], html:lang(zh) .tool-editorial [data-tool-lang="en"] { display: none; }
+html:lang(zh) .tool-editorial [data-tool-lang="zh-CN"] { display: block; }

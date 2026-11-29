@@ -1,0 +1,12 @@
+---
+layout: standalone-tool
+lang: en
+ads: true
+permalink: /tools/journal-apc-compare/
+tool_id: journal-apc-compare
+tool_css: /tools/shared/research.css
+tool_js: /tools/journal-apc-compare/app.mjs
+title: "Journal APC Compare"
+description: "Compare open access article processing charges in their original currencies, with separate details for other fees and waivers."
+---
+{% capture research_body %}{% include research/journal-apc-compare.html %}{% endcapture %}{% include research/tool.html body=research_body %}

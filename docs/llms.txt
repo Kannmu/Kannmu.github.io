@@ -6,11 +6,11 @@ permalink: /llms.txt
 
 > Linhan Fan (范林涵, Kannmu) publishes human–computer interaction research, engineering notes, photography, and browser tools in English and Simplified Chinese.
 
-Use the linked pages for original text, dates, methodology and limitations. English is the default; the Chinese entries below have their own URLs. Some tools require an account with an external API provider or optional hardware.
+Use the linked pages for original text, dates, methodology and limitations. English is the default; the Chinese entries below have their own URLs. Some tools require an external API key.
 
 ## Start here
 
-- [Tools]({{ '/tools/' | absolute_url }}): Browser calculators, photo layouts, model comparisons and simulations.
+- [Tools]({{ '/tools/' | absolute_url }}): Browser calculators, photo layouts, image generation, model comparisons and travel planners.
 - [工具箱]({{ '/zh/tools/' | absolute_url }}): Simplified Chinese tool directory.
 - [Research profile]({{ '/about/' | absolute_url }}): Linhan Fan’s publications, affiliations and scholarly profiles.
 - [Article archive]({{ '/archive/' | absolute_url }}): Engineering notes and research by year and topic.

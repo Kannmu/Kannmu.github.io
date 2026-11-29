@@ -30,3 +30,39 @@ export function toolStorage(id) {
     },
   });
 }
+
+function normalizeToolLanguage(value) {
+  if (typeof value !== 'string') return null;
+  const language = value.toLowerCase();
+  if (language === 'zh-cn' || language === 'zh') return 'zh-CN';
+  return language === 'en' ? 'en' : null;
+}
+
+// URL choices are shareable; changing language does not reload or reset the tool.
+export function createToolLocale(id, { legacyStorageKey } = {}) {
+  const storage = toolStorage(id);
+  let legacy;
+  try { if (legacyStorageKey) legacy = localStorage.getItem(legacyStorageKey); } catch { /* Optional storage. */ }
+  const syncDocument = (language) => {
+    if (typeof document !== 'undefined') document.documentElement.lang = language;
+    return language;
+  };
+  const url = () => typeof location === 'undefined' ? null : new URL(location.href);
+  let language = syncDocument(normalizeToolLanguage(url()?.searchParams.get('lang'))
+    ?? normalizeToolLanguage(storage.get('language', legacy)) ?? 'en');
+  return Object.freeze({
+    get language() { return language; },
+    set(value) {
+      language = syncDocument(normalizeToolLanguage(value) ?? language);
+      storage.set('language', language);
+      try {
+        const current = url();
+        if (current) {
+          current.searchParams.set('lang', language);
+          history.replaceState(history.state, '', current);
+        }
+      } catch { /* The UI can still switch in embedded pages. */ }
+      return language;
+    },
+  });
+}

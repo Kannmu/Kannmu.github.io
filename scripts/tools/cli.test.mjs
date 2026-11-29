@@ -114,4 +114,57 @@ test('preserves verification without reintroducing the ad runtime and renders ed
   assert.match(page, /<meta name="google-adsense-account" content="ca-pub-123">/);
   assert.doesNotMatch(page, /adsbygoogle\.js/);
   assert.match(page, /\{% include static-tools\/notes-tool\.html %\}/);
+  assert.doesNotMatch(page, /ads: true|include ads\.html|include ad-unit\.html/);
+});
+
+test('opts noted static tools into one site-managed publisher and a footer ad', (t) => {
+  const { root, app, web, run, metadata } = fixture(t);
+  const oldScript = '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-123"></script>';
+  const oldMeta = '<meta name="google-adsense-account" content="ca-pub-123">';
+  const html = `<html><head>${oldMeta}${oldScript}${oldScript}</head><body><div id="app"></div></body></html>`;
+  for (const id of ['with-notes', 'without-notes']) {
+    metadata(id, { ads: true });
+    put(join(app(id), 'dist/index.html'), html);
+  }
+  put(join(root, 'docs/_includes/static-tools/with-notes.html'), '<section id="tool-notes">Worked example</section>');
+  run(['publish', 'with-notes', 'without-notes']);
+
+  const managed = read(join(web('with-notes'), 'index.html'));
+  assert.match(managed, /^---\n[\s\S]*?\nads: true\n---/);
+  assert.equal(managed.match(/\{% include ads\.html %\}/g)?.length, 1);
+  assert.match(managed, /\{% include ads\.html %\}[\s\S]*<\/head>/);
+  assert.match(managed, /\{% if ads_page_on %\}<link rel="stylesheet" href="\{\{ '\/css\/ads\.css' \| relative_url \}\}">\{% endif %\}/);
+  assert.match(managed, /\{% include static-tools\/with-notes\.html %\}\s*\{% include ad-unit\.html slot='footer' %\}\s*<\/body>/);
+  assert.doesNotMatch(managed, /google-adsense-account|adsbygoogle\.js/);
+
+  const unmanaged = read(join(web('without-notes'), 'index.html'));
+  assert.equal(unmanaged.match(/google-adsense-account/g)?.length, 1);
+  assert.doesNotMatch(unmanaged, /ads: true|include ads\.html|include ad-unit\.html|adsbygoogle\.js/);
+});
+
+test('appends new releases and preserves visibility and order when republishing', (t) => {
+  const { root, catalog, app, web, run, metadata } = fixture(t);
+  run(['new', 'first-tool', 'second-tool', 'lab-tool']);
+  metadata('first-tool');
+  metadata('second-tool');
+  metadata('lab-tool', { legacy: ['/Old Lab/'] });
+  run(['publish', 'first-tool', 'second-tool', 'lab-tool']);
+  const manifest = JSON.parse(read(catalog));
+  const { group, ...unlisted } = manifest.tools.pop();
+  manifest.unlisted = [unlisted];
+  put(catalog, manifest);
+  put(join(app('lab-tool'), 'tool.json'), { description: 'New lab copy' });
+  run(['new', 'third-tool']);
+  metadata('third-tool');
+  metadata('first-tool', { description: 'New first tool copy' });
+  run(['publish', '--all']);
+
+  const published = JSON.parse(read(catalog));
+  assert.deepEqual(published.tools.map(({ id }) => id), ['first-tool', 'second-tool', 'third-tool']);
+  assert.deepEqual(published.unlisted.map(({ id, description }) => [id, description]), [['lab-tool', 'New lab copy']]);
+  assert.match(read(join(web('lab-tool'), 'index.html')), /New lab copy/);
+  assert.match(read(join(root, 'docs/Old Lab/index.html')), /\.\.\/tools\/lab-tool\//);
+  run(['check']);
+  metadata('third-tool', { legacy: ['/Old Lab/'] });
+  assert.match(run(['publish', 'third-tool'], 1).stderr, /duplicate route/);
 });

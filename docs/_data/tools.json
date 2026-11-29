@@ -1,64 +1,42 @@
 {
   "groups": [
     { "id": "visual", "name": "计算与排版", "en": "Compute & Layout", "icon": "layout-grid" },
-    { "id": "generative", "name": "生成与创作", "en": "Generative", "icon": "sparkles" },
-    { "id": "haptic", "name": "交互实验", "en": "Interaction Lab", "icon": "activity" },
     { "id": "data", "name": "数据与训练", "en": "Data & Training", "icon": "chart" },
-    { "id": "life", "name": "出行与文化", "en": "Travel & Culture", "icon": "camera" }
+    { "id": "generative", "name": "生成与创作", "en": "Generative", "icon": "sparkles" },
+    { "id": "life", "name": "出行与文化", "en": "Travel & Culture", "icon": "camera" },
+    { "id": "research", "name": "学术与出版", "en": "Research & Publishing", "icon": "search" }
   ],
   "tools": [
     {
       "id": "calcflow", "name": "CalcFlow", "group": "visual", "category": "节点计算", "mark": "CF",
-      "description": "将表达式拆成可复用的计算节点，实时更新结果和依赖关系，适合多步骤计算与参数推演。",
-      "tags": ["公式", "依赖图", "math.js", "KaTeX"], "access": "浏览器本地运行", "featured": true,
-      "notes": "用节点算一次活动分摊", "legacy": ["/CalcFlow/dist/"]
+      "description": "打开就能输入算式，也可以一键试试「分摊账单」。改一下人数，总额和每人应付会一起更新。",
+      "tags": ["公式", "依赖图", "math.js", "KaTeX"], "access": "浏览器本地运行",
+      "notes": "分摊账单", "legacy": ["/CalcFlow/dist/"],
+      "localized_urls": { "zh-CN": "/tools/calcflow/?lang=zh-CN" }, "ads": true
     },
     {
       "id": "pholo", "name": "PhoLo", "group": "visual", "category": "图片排版", "mark": "PL",
       "description": "把多张照片排进同一画布，保持原始比例，不裁剪、不拉伸，也不上传图片。",
-      "tags": ["无裁剪拼图", "照片布局", "Canvas"], "access": "浏览器本地运行", "featured": true,
-      "notes": "用同一组照片比较两种画幅", "legacy": ["/PhoLo/dist/"]
+      "tags": ["无裁剪拼图", "照片布局", "Canvas"], "access": "浏览器本地运行",
+      "notes": "用同一组照片比较两种画幅", "legacy": ["/PhoLo/dist/"],
+      "localized_urls": { "zh-CN": "/tools/pholo/?lang=zh-CN" }, "ads": true
     },
     {
       "id": "image-studio", "name": "Kannmu Image Studio", "group": "generative", "category": "AI 图像", "mark": "AI",
       "description": "组合提示词、参考图和局部蒙版，用图像模型生成或编辑图片，查看最近一次生成结果。",
-      "tags": ["图像生成", "局部重绘", "Gemini", "ZenMux"], "access": "需要 API 密钥", "featured": true,
+      "tags": ["图像生成", "局部重绘", "Gemini", "ZenMux"], "access": "需要 API 密钥",
       "legacy": ["/GenImage/dist/"]
     },
     {
       "id": "genplant", "name": "GenPlant", "group": "generative", "category": "程序化生成", "mark": "GP",
       "description": "用种子与形态参数生成可复现的三维植物，实时观察、调整和保存不同植株。",
-      "tags": ["植物建模", "Three.js", "WebGL"], "access": "浏览器本地运行", "featured": true,
+      "tags": ["植物建模", "Three.js", "WebGL"], "access": "浏览器本地运行",
       "legacy": ["/GenPlant/dist/", "/GenPlant/GenPlant/"]
-    },
-    {
-      "id": "umh-lab", "name": "UMH Lab", "group": "haptic", "category": "研究展示", "mark": "UL",
-      "description": "了解超声空中触觉的阵列结构、聚焦原理和交互模式，并体验浏览器里的聚焦模拟。",
-      "tags": ["超声", "空中触觉", "模拟器"], "access": "无需硬件",
-      "legacy": ["/UMH/"]
-    },
-    {
-      "id": "umh-demo", "name": "UMH Demo", "group": "haptic", "category": "控制演示", "mark": "UD",
-      "description": "体验超声相控阵的聚焦触觉与定向音频演示，支持浏览器模拟或连接控制器。",
-      "tags": ["空中触觉", "定向音频", "Web Serial"], "access": "可选硬件",
-      "legacy": ["/UMH Demo/dist/"]
-    },
-    {
-      "id": "umh-display", "name": "UMH Display", "group": "haptic", "category": "可视化工作台", "mark": "UV",
-      "description": "预览阵列中的点、路径和文字等图案，可在仿真模式中试用，也支持连接硬件。",
-      "tags": ["路径预览", "可视化", "Web Serial"], "access": "可选硬件",
-      "legacy": ["/UMH Display/dist/"]
-    },
-    {
-      "id": "acoustic-field", "name": "声场实验台", "group": "haptic", "category": "声场模拟", "mark": "AF",
-      "description": "实时比较聚焦、波束偏转与驻波模式的声压分布，在浏览器中观察超声阵列的二维截面。",
-      "tags": ["声压分布", "相控阵", "Canvas"], "access": "无需硬件",
-      "url": "/lab/"
     },
     {
       "id": "ai-prices", "name": "AI Subscription Prices", "group": "data", "category": "Price Comparison", "mark": "FX",
       "description": "Compare verified Gemini, Claude and Codex subscription prices by country, plan, and billing period. See local prices and price history.",
-      "tags": ["Gemini", "Claude", "Codex", "ChatGPT", "Pricing", "订阅比价"], "access": "No sign-in", "featured": true,
+      "tags": ["Gemini", "Claude", "Codex", "ChatGPT", "Pricing", "订阅比价"], "access": "No sign-in",
       "machine": { "summary": "Compare official Gemini web prices, Claude web and iOS prices, and ChatGPT plans that include Codex. Dated local currencies, estimates and history.", "context": "llms.txt", "data": "data.json" }
     },
     {
@@ -74,15 +52,9 @@
       "machine": { "summary": "Dated GitHub stars, weekly package downloads, issue closure, and adoption gap scores for AI open-source projects.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "web-slop-index", "name": "The Web Slop Index", "group": "data", "category": "语言趋势", "mark": "WS",
-      "description": "查看 Hacker News 评论和 arXiv 摘要中的 AI 相关措辞自 2022 年以来的每周变化。",
-      "tags": ["AI 含水量", "AI vocabulary", "arXiv", "Hacker News", "word frequency", "bigrams"], "access": "无需账号", "featured": true,
-      "machine": { "summary": "Weekly tracked-word frequency, a 2022-relative marker index, and unattested bigram readings for Hacker News comments and arXiv cs.CL abstracts.", "context": "llms.txt", "data": "data.json" }
-    },
-    {
       "id": "ai-policy-diff", "name": "AI Policy & Prompt Diff", "group": "data", "category": "条款与提示词追踪", "mark": "DF",
       "description": "追踪 AI 厂商的隐私政策、服务条款、API 弃用与官方公开系统提示词，逐行对比删改。",
-      "tags": ["隐私政策", "服务条款", "系统提示词", "API 弃用", "Privacy", "System prompts", "Diff"], "access": "无需账号", "featured": true,
+      "tags": ["隐私政策", "服务条款", "系统提示词", "API 弃用", "Privacy", "System prompts", "Diff"], "access": "无需账号",
       "machine": { "summary": "Dated before-and-after evidence for AI privacy policies, terms of service, API deprecations, and officially published system prompts.", "context": "llms.txt", "data": "data.json" }
     },
     {
@@ -154,7 +126,7 @@
     {
       "id": "camera-prices", "name": "Used Camera Prices", "group": "data", "category": "Price Comparison", "mark": "CP",
       "description": "Compare eBay US used-camera sales and the 2024 Xianyu asking-price archive. Search Fujifilm, Ricoh, Canon, Sony, Nikon and more.",
-      "tags": ["闲鱼", "成交价", "相机", "富士", "理光", "Fujifilm", "Ricoh", "Camera price history"], "access": "No sign-in", "featured": true,
+      "tags": ["闲鱼", "成交价", "相机", "富士", "理光", "Fujifilm", "Ricoh", "Camera price history"], "access": "No sign-in",
       "machine": { "summary": "Dated eBay US sold-price ranges in USD, the 2024 Xianyu asking-price archive in CNY, and camera model metadata.", "context": "llms.txt", "data": "market.json" }
     },
     {
@@ -182,16 +154,72 @@
       "machine": { "summary": "Plan outdoor photos in Chinese cities with local sunrise, sunset, golden hour and blue hour times by date.", "context": "llms.txt", "data": "data.json" }
     },
     {
+      "id": "met-chinese-art", "name": "Chinese Art at The Met", "group": "life", "category": "馆藏器物图鉴", "mark": "MET",
+      "description": "按年代和材质浏览大都会博物馆公开领域的中国器物，查看馆藏编号和原始页面。",
+      "tags": ["博物馆", "中国器物", "馆藏", "The Met", "Chinese art", "public domain"], "access": "无需账号",
+      "machine": { "summary": "Browse public-domain Chinese art at The Met by period and material, and cite accession numbers, thumbnails and museum records.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "web-slop-index", "name": "The Web Slop Index", "group": "data", "category": "语言趋势", "mark": "WS",
+      "description": "查看 Hacker News 评论和 arXiv 摘要中的 AI 相关措辞自 2022 年以来的每周变化。",
+      "tags": ["AI 含水量", "AI vocabulary", "arXiv", "Hacker News", "word frequency", "bigrams"], "access": "无需账号",
+      "machine": { "summary": "Weekly tracked-word frequency, a 2022-relative marker index, and unattested bigram readings for Hacker News comments and arXiv cs.CL abstracts.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
       "id": "rmb-trip-fx", "name": "China Trip Currency Converter", "group": "life", "category": "旅行预算换算", "mark": "RMB",
       "description": "在人民币与常用旅行货币之间换算预算，并查看历史汇率区间。",
       "tags": ["人民币", "汇率", "旅行预算", "currency converter", "CNY", "ECB"], "access": "无需账号",
       "machine": { "summary": "Convert a trip budget between yuan and common currencies using dated ECB rates and compare recent exchange-rate ranges.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "met-chinese-art", "name": "Chinese Art at The Met", "group": "life", "category": "馆藏器物图鉴", "mark": "MET",
-      "description": "按年代和材质浏览大都会博物馆公开领域的中国器物，查看馆藏编号和原始页面。",
-      "tags": ["博物馆", "中国器物", "馆藏", "The Met", "Chinese art", "public domain"], "access": "无需账号",
-      "machine": { "summary": "Browse public-domain Chinese art at The Met by period and material, and cite accession numbers, thumbnails and museum records.", "context": "llms.txt", "data": "data.json" }
+      "id": "oa-journal-finder", "name": "OA Journal Finder", "group": "research", "category": "开放获取期刊检索", "mark": "OA",
+      "description": "按名称、ISSN 或主题查找 DOAJ 收录的开放获取期刊，查看出版方、国家和是否收取文章处理费。",
+      "tags": ["DOAJ", "open access", "ISSN", "journal", "开放获取", "期刊检索"], "access": "无需账号",
+      "machine": { "summary": "Find DOAJ-indexed open-access journals by name, ISSN or subject and check each journal's publisher, country and article processing charge status.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "journal-apc-compare", "name": "Journal APC Compare", "group": "research", "category": "文章处理费比较", "mark": "APC",
+      "description": "比较 DOAJ 收录期刊的文章处理费，查找不收文章处理费的期刊。",
+      "tags": ["DOAJ", "APC", "article processing charge", "diamond open access", "发表费", "文章处理费"], "access": "无需账号",
+      "machine": { "summary": "Compare article processing charges for DOAJ-indexed journals and find journals that charge no APC.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "conference-proceedings", "name": "Conference Proceedings Finder", "group": "research", "category": "会议论文集检索", "mark": "CFP",
+      "description": "按会议、年份或学科查找部分计算机科学会议的论文集，打开 DBLP 目录和样本论文。",
+      "tags": ["DBLP", "conference proceedings", "computer science", "会议", "论文集"], "access": "无需账号",
+      "machine": { "summary": "Find proceedings from selected computer science conference series by name, acronym, year or field. Each volume has a DBLP table of contents, indexed paper count and sample paper link.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "journal-output-trends", "name": "Journal Publication Trends", "group": "research", "category": "各年发文量对比", "mark": "JPT",
+      "description": "比较所选期刊各年在 Crossref 注册的期刊论文 DOI 记录数。",
+      "tags": ["Crossref", "DOI", "journal articles", "publication volume", "期刊", "发文量", "趋势"], "access": "无需账号",
+      "machine": { "summary": "Compare annual counts of journal article DOI records registered with Crossref for selected journals.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "paper-status-lookup", "name": "Paper Status Lookup", "group": "research", "category": "撤稿与更正检索", "mark": "PS",
+      "description": "按 DOI、PMID 或标题查询 Retraction Watch 记录中的撤稿、更正等出版通知。",
+      "tags": ["Retraction Watch", "Crossref", "DOI", "PMID", "retraction", "correction", "撤稿", "更正"], "access": "无需账号",
+      "machine": { "summary": "Search Retraction Watch records by DOI, PMID or title for retractions and other publication notices.", "context": "llms.txt", "data": "data.json" }
+    }
+  ],
+  "unlisted": [
+    {
+      "id": "umh-lab", "name": "UMH Lab", "category": "研究展示", "mark": "UL",
+      "description": "了解超声空中触觉的阵列结构、聚焦原理和交互模式，并体验浏览器里的聚焦模拟。",
+      "tags": ["超声", "空中触觉", "模拟器"], "access": "无需硬件",
+      "legacy": ["/UMH/"]
+    },
+    {
+      "id": "umh-demo", "name": "UMH Demo", "category": "控制演示", "mark": "UD",
+      "description": "体验超声相控阵的聚焦触觉与定向音频演示，支持浏览器模拟或连接控制器。",
+      "tags": ["空中触觉", "定向音频", "Web Serial"], "access": "可选硬件",
+      "legacy": ["/UMH Demo/dist/"]
+    },
+    {
+      "id": "umh-display", "name": "UMH Display", "category": "可视化工作台", "mark": "UV",
+      "description": "预览阵列中的点、路径和文字等图案，可在仿真模式中试用，也支持连接硬件。",
+      "tags": ["路径预览", "可视化", "Web Serial"], "access": "可选硬件",
+      "legacy": ["/UMH Display/dist/"]
     }
   ]
 }

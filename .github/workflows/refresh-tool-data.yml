@@ -3,7 +3,7 @@ name: Refresh tool data
 on:
   schedule:
     - cron: '41 5 * * 0,2-6' # Daily bundle, including AI Radar.
-    - cron: '41 5 * * 1' # Monday UTC: daily bundle plus open-source AI usage.
+    - cron: '41 5 * * 1' # Monday UTC: daily bundle plus weekly snapshots.
     - cron: '41 11,17,23 * * *' # Subscriptions and AI policies.
   workflow_dispatch:
 
@@ -162,6 +162,46 @@ jobs:
           [[ -n "$thumbnails" ]]
           printf 'thumbnails=%s\n' "$thumbnails" >> "$GITHUB_OUTPUT"
 
+      - name: Refresh open-access journal and APC data
+        id: research_doaj
+        if: env.OSS_WEEKLY == 'true'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          python -B scripts/tools/research/doaj/refresh.py
+          python -B scripts/tools/research/doaj/refresh.py --check
+          python -B scripts/tools/research/check.py --collector doaj
+
+      - name: Refresh conference proceedings
+        id: research_proceedings
+        if: env.OSS_WEEKLY == 'true'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          python -B scripts/tools/research/proceedings/refresh.py
+          python -B scripts/tools/research/proceedings/refresh.py --check
+          python -B scripts/tools/research/check.py --collector proceedings
+
+      - name: Refresh journal publication trends
+        id: research_trends
+        if: env.OSS_WEEKLY == 'true'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          python -B scripts/tools/research/journal-trends/refresh.py
+          python -B scripts/tools/research/journal-trends/refresh.py --check
+          python -B scripts/tools/research/check.py --collector journal-trends
+
+      - name: Refresh paper status records
+        id: research_paper_status
+        if: env.OSS_WEEKLY == 'true'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          python -B scripts/tools/research/paper-status/refresh.py
+          python -B scripts/tools/research/paper-status/refresh.py --check
+          python -B scripts/tools/research/check.py --collector paper-status
+
       - name: Publish verified snapshots together
         id: publish
         env:
@@ -179,6 +219,10 @@ jobs:
           MET_ART: ${{ steps.met_art.outcome }}
           MET_THUMBNAILS: ${{ steps.met_art.outputs.thumbnails }}
           MET_PREVIOUS_THUMBNAILS: ${{ steps.met_art.outputs.previous_thumbnails }}
+          RESEARCH_DOAJ: ${{ steps.research_doaj.outcome }}
+          RESEARCH_PROCEEDINGS: ${{ steps.research_proceedings.outcome }}
+          RESEARCH_TRENDS: ${{ steps.research_trends.outcome }}
+          RESEARCH_PAPER_STATUS: ${{ steps.research_paper_status.outcome }}
         run: |
           include_snapshot() {
             if [[ "$1" == 'success' ]]; then
@@ -187,6 +231,16 @@ jobs:
               git restore --worktree -- "$2"
             fi
           }
+          include_snapshot "$RESEARCH_DOAJ" docs/_data/research/oa-journal-finder.json
+          include_snapshot "$RESEARCH_DOAJ" docs/tools/oa-journal-finder/data.json
+          include_snapshot "$RESEARCH_DOAJ" docs/_data/research/journal-apc-compare.json
+          include_snapshot "$RESEARCH_DOAJ" docs/tools/journal-apc-compare/data.json
+          include_snapshot "$RESEARCH_PROCEEDINGS" docs/_data/research/conference-proceedings.json
+          include_snapshot "$RESEARCH_PROCEEDINGS" docs/tools/conference-proceedings/data.json
+          include_snapshot "$RESEARCH_TRENDS" docs/_data/research/journal-output-trends.json
+          include_snapshot "$RESEARCH_TRENDS" docs/tools/journal-output-trends/data.json
+          include_snapshot "$RESEARCH_PAPER_STATUS" docs/_data/research/paper-status-lookup.json
+          include_snapshot "$RESEARCH_PAPER_STATUS" docs/tools/paper-status-lookup/data.json
           include_snapshot "$PRICES" docs/_data/ai_prices.json
           include_snapshot "$BENCHMARK" docs/_data/ai_benchmark.json
           include_snapshot "$CAMERAS" docs/_data/camera_market.json
@@ -249,7 +303,9 @@ jobs:
           steps.benchmark.outcome == 'failure' || steps.cameras.outcome == 'failure' || steps.ai_oss.outcome == 'failure' ||
           steps.web_slop.outcome == 'failure' || steps.radar.outcome == 'failure' || steps.holiday_planner.outcome == 'failure' ||
           steps.trip_weather.outcome == 'failure' || steps.photo_light.outcome == 'failure' || steps.trip_fx.outcome == 'failure' ||
-          steps.met_art.outcome == 'failure') }}
+          steps.met_art.outcome == 'failure' || steps.research_doaj.outcome == 'failure' ||
+          steps.research_proceedings.outcome == 'failure' || steps.research_trends.outcome == 'failure' ||
+          steps.research_paper_status.outcome == 'failure') }}
         run: |
           echo '::error::At least one collector failed; see the refresh results above.'
           exit 1

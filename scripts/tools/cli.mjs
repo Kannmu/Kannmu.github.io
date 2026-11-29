@@ -5,7 +5,7 @@ import {
 import { dirname, extname, join, relative, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { escapeHtml as h, idPattern, readJson, site, toolUrl, validateCatalog } from './catalog.mjs';
+import { escapeHtml as h, idPattern, publishedTools, readJson, site, toolUrl, validateCatalog } from './catalog.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const docs = join(root, 'docs');
@@ -57,7 +57,7 @@ function redirect(tool, route) {
 }
 
 function assertAliases(catalog, check = false) {
-  for (const tool of catalog.tools) {
+  for (const tool of publishedTools(catalog)) {
     for (const route of tool.legacy || []) {
       const path = fileAt(route);
       if (!existsSync(path)) {
@@ -71,7 +71,7 @@ function assertAliases(catalog, check = false) {
 
 function writeAliases(catalog) {
   assertAliases(catalog);
-  for (const tool of catalog.tools) for (const route of tool.legacy || []) write(fileAt(route), redirect(tool, route));
+  for (const tool of publishedTools(catalog)) for (const route of tool.legacy || []) write(fileAt(route), redirect(tool, route));
 }
 
 function npmBuild(app, output) {
@@ -122,19 +122,28 @@ function build(app, output, tool) {
   const canonical = `<link rel="canonical" href="${h(new URL(toolUrl(tool), site).href)}">`;
   const html = text(index);
   if (/^\s*---/.test(html) || !/<\/head>/i.test(html)) fail(`Expected a static HTML document: ${index}`);
-  const account = /<meta\b[^>]*\bname=['"]google-adsense-account['"]/i.test(html);
-  const runtime = /<script\b[^>]*\bsrc=['"]https:\/\/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=(ca-pub-\d+)['"][^>]*>\s*<\/script>/gi;
-  let page = html.replace(runtime, (tag, publisher) => account ? '' : `<meta name="google-adsense-account" content="${publisher}">`)
+  const notes = `static-tools/${tool.id}.html`;
+  const hasNotes = existsSync(join(docs, '_includes', notes));
+  const managedAds = hasNotes && tool.ads === true;
+  const account = /<meta\b[^>]*\sname\s*=\s*['"]google-adsense-account['"][^>]*>\s*/gi;
+  const runtime = /<script\b[^>]*\ssrc\s*=\s*['"]https:\/\/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=(ca-pub-\d+)['"][^>]*>\s*<\/script>/gi;
+  let hasAccount = Boolean(html.match(account));
+  let page = (managedAds ? html.replace(account, '') : html).replace(runtime, (_, publisher) => {
+    if (managedAds || hasAccount) return '';
+    hasAccount = true;
+    return `<meta name="google-adsense-account" content="${publisher}">`;
+  })
     .replace(/<link\b[^>]*\brel=['"]canonical['"][^>]*>\s*/gi, '')
     .replace(/<\/head>/i, `  ${canonical}\n</head>`);
-  const notes = `static-tools/${tool.id}.html`;
-  if (existsSync(join(docs, '_includes', notes))) {
+  if (hasNotes) {
     if (!/<\/body>/i.test(page)) fail(`Editorial notes require a body: ${index}`);
-    page = `---\nlayout: null\npermalink: ${toolUrl(tool)}\nsitemap: true\n---\n` + page
-      .replace(/<\/head>/i, '  <meta name="robots" content="max-image-preview:large">\n  <link rel="stylesheet" href="../shared/editorial.css">\n</head>')
-      .replace(/<\/body>/i, `  {% include ${notes} %}\n</body>`);
+    const adHead = managedAds ? `  {% include ads.html %}\n  {% if ads_page_on %}<link rel="stylesheet" href="{{ '/css/ads.css' | relative_url }}">{% endif %}\n` : '';
+    const adFooter = managedAds ? "  {% include ad-unit.html slot='footer' %}\n" : '';
+    page = `---\nlayout: null\npermalink: ${toolUrl(tool)}\nsitemap: true\n${managedAds ? 'ads: true\n' : ''}---\n` + page
+      .replace(/<\/head>/i, `  <meta name="robots" content="max-image-preview:large">\n  <link rel="stylesheet" href="../shared/editorial.css">\n${adHead}</head>`)
+      .replace(/<\/body>/i, `  {% include ${notes} %}\n${adFooter}</body>`);
   }
-  write(index, page);
+  write(index, page.replace(/^[ \t]+(?=\r?$)/gm, ''));
 }
 
 function create(catalog, args) {
@@ -143,7 +152,8 @@ function create(catalog, args) {
   const category = catalog.groups.find((item) => item.id === group);
   if (!category) fail(`Unknown group: ${group}`);
   const paths = selected(args).map((id) => ({ id, app: join(apps, id) }));
-  for (const { id, app } of paths) if (existsSync(app) || catalog.tools.some((tool) => tool.id === id)) fail(`Tool already exists: ${id}`);
+  const registered = new Set(publishedTools(catalog).map(({ id }) => id));
+  for (const { id, app } of paths) if (existsSync(app) || registered.has(id)) fail(`Tool already exists: ${id}`);
   for (const { id, app } of paths) {
     const metadata = { name: id, group, category: category.name, mark: id.slice(0, 2).toUpperCase(), description: '', tags: [], access: '浏览器本地运行' };
     write(join(app, 'tool.json'), JSON.stringify(metadata, null, 2) + '\n');
@@ -157,7 +167,8 @@ function publish(catalog, args) {
     ? readdirSync(apps).filter((name) => idPattern.test(name) && lstatSync(join(apps, name)).isDirectory()).sort()
     : args;
   selected(ids);
-  const candidates = new Map(catalog.tools.map((tool) => [tool.id, tool]));
+  const candidates = new Map(publishedTools(catalog).map((tool) => [tool.id, tool]));
+  const unlistedIds = new Set((catalog.unlisted || []).map(({ id }) => id));
   let catalogChanged = false;
   for (const id of ids) {
     const app = join(apps, id);
@@ -171,7 +182,10 @@ function publish(catalog, args) {
     } else if (!current) fail(`Missing tool metadata: ${draft}`);
     if (candidates.get(id).url) fail(`Linked pages are not published by this command: ${id}`);
   }
-  const next = validateCatalog({ ...catalog, tools: [...candidates.values()] });
+  // Updating a build preserves its visibility and its place in the release order.
+  const next = { ...catalog, tools: [...candidates.values()].filter(({ id }) => !unlistedIds.has(id)) };
+  if (catalog.unlisted) next.unlisted = catalog.unlisted.map(({ id }) => candidates.get(id));
+  validateCatalog(next);
   assertAliases(next);
   mkdirSync(staging, { recursive: true });
   const batch = mkdtempSync(join(staging, 'release-'));
@@ -211,7 +225,7 @@ function publish(catalog, args) {
 
 function check(catalog) {
   const expected = new Set(['shared']);
-  for (const tool of catalog.tools) {
+  for (const tool of publishedTools(catalog)) {
     if (tool.url) continue;
     expected.add(tool.id);
     assertOutput(join(published, tool.id));
@@ -224,7 +238,7 @@ function check(catalog) {
     if (!expected.has(name) || !lstatSync(join(published, name)).isDirectory()) fail(`Unregistered path in docs/tools: ${name}`);
   }
   assertAliases(catalog, true);
-  console.log(`${catalog.tools.length} catalog entries; ${expected.size - 1} static builds and their redirects verified.`);
+  console.log(`${catalog.tools.length} catalog entries and ${catalog.unlisted?.length ?? 0} unlisted entries; ${expected.size - 1} static builds and their redirects verified.`);
 }
 
 try {

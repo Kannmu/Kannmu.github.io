@@ -1,0 +1,789 @@
+{
+  "schema_version": 1,
+  "tool_id": "journal-output-trends",
+  "sources": [
+    {
+      "name": "Crossref REST API",
+      "url": "https://www.crossref.org/documentation/retrieve-metadata/rest-api/",
+      "license": "CC0 (Crossref aggregations)",
+      "license_url": "https://www.crossref.org/documentation/retrieve-metadata/#73020"
+    }
+  ],
+  "method": {
+    "unit": "Crossref DOI record",
+    "work_type": "journal-article",
+    "year_facet": "published",
+    "endpoint": "https://api.crossref.org/journals/{query_issn}/works",
+    "window": "Most recent six complete calendar years, based on UTC",
+    "selection": "Fixed editorial sample of journals in nine fields; not a ranking or all of Crossref",
+    "issn_policy": "Query one ISSN per journal; other Crossref ISSNs are search aliases, never added to counts",
+    "coverage": "Deposits and publication dates may be backfilled. Zero is a verified empty bucket; null denotes unknown. Failed refreshes keep the previous snapshot."
+  },
+  "years": [
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "record_count": 36,
+  "fields": [
+    {
+      "id": "multidisciplinary",
+      "en": "Multidisciplinary",
+      "zh": "综合科学"
+    },
+    {
+      "id": "medicine",
+      "en": "Medicine",
+      "zh": "医学"
+    },
+    {
+      "id": "life-sciences",
+      "en": "Life sciences",
+      "zh": "生命科学"
+    },
+    {
+      "id": "computing",
+      "en": "Computing and engineering",
+      "zh": "计算与工程"
+    },
+    {
+      "id": "chemistry",
+      "en": "Chemistry and materials",
+      "zh": "化学与材料"
+    },
+    {
+      "id": "physics",
+      "en": "Physics and mathematics",
+      "zh": "物理与数学"
+    },
+    {
+      "id": "earth",
+      "en": "Earth and climate",
+      "zh": "地球与气候"
+    },
+    {
+      "id": "social-sciences",
+      "en": "Social sciences",
+      "zh": "社会科学"
+    },
+    {
+      "id": "humanities",
+      "en": "Humanities",
+      "zh": "人文学科"
+    }
+  ],
+  "default_journals": [
+    "1476-4687",
+    "1095-9203",
+    "1091-6490"
+  ],
+  "journals": [
+    {
+      "title": "Nature",
+      "field": "multidisciplinary",
+      "query_issn": "1476-4687",
+      "issns": [
+        "0028-0836",
+        "1476-4687"
+      ],
+      "aliases": [],
+      "counts": [
+        3622,
+        3737,
+        4103,
+        4320,
+        4387,
+        4550
+      ]
+    },
+    {
+      "title": "Science",
+      "field": "multidisciplinary",
+      "query_issn": "1095-9203",
+      "issns": [
+        "0036-8075",
+        "1095-9203"
+      ],
+      "aliases": [],
+      "counts": [
+        4569,
+        3531,
+        2051,
+        1972,
+        2039,
+        2037
+      ]
+    },
+    {
+      "title": "Proceedings of the National Academy of Sciences",
+      "field": "multidisciplinary",
+      "query_issn": "1091-6490",
+      "issns": [
+        "0027-8424",
+        "1091-6490"
+      ],
+      "aliases": [
+        "PNAS"
+      ],
+      "counts": [
+        4349,
+        4188,
+        3941,
+        3629,
+        3955,
+        4359
+      ]
+    },
+    {
+      "title": "PLOS ONE",
+      "field": "multidisciplinary",
+      "query_issn": "1932-6203",
+      "issns": [
+        "1932-6203"
+      ],
+      "aliases": [],
+      "counts": [
+        16685,
+        16624,
+        16069,
+        14971,
+        17730,
+        19598
+      ]
+    },
+    {
+      "title": "The New England Journal of Medicine",
+      "field": "medicine",
+      "query_issn": "1533-4406",
+      "issns": [
+        "0028-4793",
+        "1533-4406",
+        "2163-3061",
+        "2163-307X"
+      ],
+      "aliases": [
+        "NEJM"
+      ],
+      "counts": [
+        1270,
+        1129,
+        1124,
+        1074,
+        998,
+        995
+      ]
+    },
+    {
+      "title": "The Lancet",
+      "field": "medicine",
+      "query_issn": "0140-6736",
+      "issns": [
+        "0099-5355",
+        "0140-6736",
+        "1474-547X"
+      ],
+      "aliases": [],
+      "counts": [
+        1657,
+        1606,
+        1468,
+        1532,
+        1748,
+        1479
+      ]
+    },
+    {
+      "title": "JAMA",
+      "field": "medicine",
+      "query_issn": "0098-7484",
+      "issns": [
+        "0098-7484",
+        "1538-3598"
+      ],
+      "aliases": [
+        "Journal of the American Medical Association"
+      ],
+      "counts": [
+        1859,
+        1701,
+        1701,
+        1804,
+        1764,
+        1809
+      ]
+    },
+    {
+      "title": "The BMJ",
+      "field": "medicine",
+      "query_issn": "1756-1833",
+      "issns": [
+        "0267-0623",
+        "0959-535X",
+        "0959-8138",
+        "0959-8154",
+        "1468-5833",
+        "1756-1833",
+        "1759-2151"
+      ],
+      "aliases": [
+        "British Medical Journal",
+        "BMJ"
+      ],
+      "counts": [
+        3450,
+        3167,
+        3392,
+        3278,
+        3151,
+        2857
+      ]
+    },
+    {
+      "title": "Cell",
+      "field": "life-sciences",
+      "query_issn": "0092-8674",
+      "issns": [
+        "0092-8674"
+      ],
+      "aliases": [],
+      "counts": [
+        598,
+        536,
+        429,
+        453,
+        548,
+        514
+      ]
+    },
+    {
+      "title": "PLOS Biology",
+      "field": "life-sciences",
+      "query_issn": "1545-7885",
+      "issns": [
+        "1544-9173",
+        "1545-7885"
+      ],
+      "aliases": [],
+      "counts": [
+        361,
+        348,
+        411,
+        480,
+        488,
+        571
+      ]
+    },
+    {
+      "title": "eLife",
+      "field": "life-sciences",
+      "query_issn": "2050-084X",
+      "issns": [
+        "2050-084X"
+      ],
+      "aliases": [],
+      "counts": [
+        2078,
+        2133,
+        2045,
+        1871,
+        2882,
+        2694
+      ]
+    },
+    {
+      "title": "Molecular Biology and Evolution",
+      "field": "life-sciences",
+      "query_issn": "1537-1719",
+      "issns": [
+        "0737-4038",
+        "1537-1719"
+      ],
+      "aliases": [
+        "MBE"
+      ],
+      "counts": [
+        340,
+        372,
+        285,
+        285,
+        270,
+        339
+      ]
+    },
+    {
+      "title": "IEEE Access",
+      "field": "computing",
+      "query_issn": "2169-3536",
+      "issns": [
+        "2169-3536"
+      ],
+      "aliases": [],
+      "counts": [
+        17930,
+        12486,
+        9627,
+        10322,
+        13421,
+        13943
+      ]
+    },
+    {
+      "title": "IEEE Transactions on Pattern Analysis and Machine Intelligence",
+      "field": "computing",
+      "query_issn": "1939-3539",
+      "issns": [
+        "0162-8828",
+        "1939-3539",
+        "2160-9292"
+      ],
+      "aliases": [
+        "TPAMI"
+      ],
+      "counts": [
+        329,
+        546,
+        720,
+        846,
+        738,
+        779
+      ]
+    },
+    {
+      "title": "ACM Computing Surveys",
+      "field": "computing",
+      "query_issn": "1557-7341",
+      "issns": [
+        "0360-0300",
+        "1557-7341"
+      ],
+      "aliases": [
+        "CSUR"
+      ],
+      "counts": [
+        134,
+        219,
+        201,
+        288,
+        299,
+        388
+      ]
+    },
+    {
+      "title": "Communications of the ACM",
+      "field": "computing",
+      "query_issn": "1557-7317",
+      "issns": [
+        "0001-0782",
+        "1557-7317"
+      ],
+      "aliases": [
+        "CACM"
+      ],
+      "counts": [
+        293,
+        319,
+        295,
+        281,
+        274,
+        262
+      ]
+    },
+    {
+      "title": "Journal of the American Chemical Society",
+      "field": "chemistry",
+      "query_issn": "1520-5126",
+      "issns": [
+        "0002-7863",
+        "1520-5126"
+      ],
+      "aliases": [
+        "JACS"
+      ],
+      "counts": [
+        2616,
+        2546,
+        2728,
+        3130,
+        3783,
+        4832
+      ]
+    },
+    {
+      "title": "Angewandte Chemie International Edition",
+      "field": "chemistry",
+      "query_issn": "1521-3773",
+      "issns": [
+        "1433-7851",
+        "1521-3773"
+      ],
+      "aliases": [
+        "Angewandte Chemie Int Ed"
+      ],
+      "counts": [
+        3905,
+        3750,
+        3778,
+        4440,
+        5170,
+        5762
+      ]
+    },
+    {
+      "title": "Advanced Materials",
+      "field": "chemistry",
+      "query_issn": "1521-4095",
+      "issns": [
+        "0935-9648",
+        "1521-4095"
+      ],
+      "aliases": [],
+      "counts": [
+        1786,
+        2068,
+        2287,
+        3281,
+        3669,
+        4206
+      ]
+    },
+    {
+      "title": "ACS Nano",
+      "field": "chemistry",
+      "query_issn": "1936-086X",
+      "issns": [
+        "1936-0851",
+        "1936-086X"
+      ],
+      "aliases": [],
+      "counts": [
+        1642,
+        1741,
+        1863,
+        2137,
+        2802,
+        3282
+      ]
+    },
+    {
+      "title": "Physical Review Letters",
+      "field": "physics",
+      "query_issn": "1079-7114",
+      "issns": [
+        "0031-9007",
+        "1079-7114"
+      ],
+      "aliases": [
+        "PRL"
+      ],
+      "counts": [
+        2820,
+        2442,
+        2136,
+        2185,
+        2524,
+        3015
+      ]
+    },
+    {
+      "title": "Physical Review D",
+      "field": "physics",
+      "query_issn": "2470-0029",
+      "issns": [
+        "0556-2821",
+        "1089-4918",
+        "1550-2368",
+        "1550-7998",
+        "2470-0010",
+        "2470-0029"
+      ],
+      "aliases": [
+        "PRD"
+      ],
+      "counts": [
+        3921,
+        4105,
+        4080,
+        4245,
+        4743,
+        5126
+      ]
+    },
+    {
+      "title": "SIAM Review",
+      "field": "physics",
+      "query_issn": "1095-7200",
+      "issns": [
+        "0036-1445",
+        "1095-7200"
+      ],
+      "aliases": [
+        "SIREV"
+      ],
+      "counts": [
+        46,
+        45,
+        50,
+        51,
+        41,
+        65
+      ]
+    },
+    {
+      "title": "Annals of Mathematics",
+      "field": "physics",
+      "query_issn": "1939-8980",
+      "issns": [
+        "0003-486X",
+        "1939-8980"
+      ],
+      "aliases": [],
+      "counts": [
+        37,
+        34,
+        29,
+        33,
+        41,
+        27
+      ]
+    },
+    {
+      "title": "Geophysical Research Letters",
+      "field": "earth",
+      "query_issn": "1944-8007",
+      "issns": [
+        "0094-8276",
+        "1944-8007"
+      ],
+      "aliases": [
+        "GRL"
+      ],
+      "counts": [
+        1638,
+        1889,
+        1786,
+        1585,
+        1778,
+        2045
+      ]
+    },
+    {
+      "title": "Nature Climate Change",
+      "field": "earth",
+      "query_issn": "1758-6798",
+      "issns": [
+        "1758-678X",
+        "1758-6798"
+      ],
+      "aliases": [],
+      "counts": [
+        291,
+        290,
+        307,
+        338,
+        318,
+        307
+      ]
+    },
+    {
+      "title": "Journal of Climate",
+      "field": "earth",
+      "query_issn": "1520-0442",
+      "issns": [
+        "0894-8755",
+        "1520-0442"
+      ],
+      "aliases": [
+        "JCLI"
+      ],
+      "counts": [
+        579,
+        572,
+        487,
+        517,
+        402,
+        455
+      ]
+    },
+    {
+      "title": "Environmental Research Letters",
+      "field": "earth",
+      "query_issn": "1748-9326",
+      "issns": [
+        "1748-9326"
+      ],
+      "aliases": [
+        "ERL"
+      ],
+      "counts": [
+        921,
+        1053,
+        861,
+        778,
+        1005,
+        928
+      ]
+    },
+    {
+      "title": "American Economic Review",
+      "field": "social-sciences",
+      "query_issn": "0002-8282",
+      "issns": [
+        "0002-8282",
+        "1944-7981"
+      ],
+      "aliases": [
+        "AER"
+      ],
+      "counts": [
+        131,
+        128,
+        129,
+        108,
+        123,
+        133
+      ]
+    },
+    {
+      "title": "The Quarterly Journal of Economics",
+      "field": "social-sciences",
+      "query_issn": "1531-4650",
+      "issns": [
+        "0033-5533",
+        "1531-4650"
+      ],
+      "aliases": [
+        "QJE"
+      ],
+      "counts": [
+        52,
+        47,
+        44,
+        55,
+        46,
+        56
+      ]
+    },
+    {
+      "title": "American Journal of Political Science",
+      "field": "social-sciences",
+      "query_issn": "1540-5907",
+      "issns": [
+        "0092-5853",
+        "1540-5907"
+      ],
+      "aliases": [
+        "AJPS"
+      ],
+      "counts": [
+        87,
+        103,
+        61,
+        81,
+        111,
+        87
+      ]
+    },
+    {
+      "title": "American Sociological Review",
+      "field": "social-sciences",
+      "query_issn": "1939-8271",
+      "issns": [
+        "0003-1224",
+        "1939-8271"
+      ],
+      "aliases": [
+        "ASR"
+      ],
+      "counts": [
+        51,
+        42,
+        40,
+        41,
+        39,
+        41
+      ]
+    },
+    {
+      "title": "The American Historical Review",
+      "field": "humanities",
+      "query_issn": "1937-5239",
+      "issns": [
+        "0002-8762",
+        "1937-5239"
+      ],
+      "aliases": [
+        "AHR"
+      ],
+      "counts": [
+        1094,
+        617,
+        494,
+        496,
+        576,
+        777
+      ]
+    },
+    {
+      "title": "PMLA",
+      "field": "humanities",
+      "query_issn": "1938-1530",
+      "issns": [
+        "0030-8129",
+        "1938-1530"
+      ],
+      "aliases": [
+        "Publications of the Modern Language Association"
+      ],
+      "counts": [
+        117,
+        87,
+        100,
+        126,
+        95,
+        100
+      ]
+    },
+    {
+      "title": "Mind",
+      "field": "humanities",
+      "query_issn": "1460-2113",
+      "issns": [
+        "0026-4423",
+        "1460-2113"
+      ],
+      "aliases": [],
+      "counts": [
+        83,
+        117,
+        64,
+        89,
+        77,
+        73
+      ]
+    },
+    {
+      "title": "The Journal of Asian Studies",
+      "field": "humanities",
+      "query_issn": "1752-0401",
+      "issns": [
+        "0021-9118",
+        "1752-0401"
+      ],
+      "aliases": [
+        "JAS"
+      ],
+      "counts": [
+        243,
+        274,
+        237,
+        235,
+        179,
+        180
+      ]
+    }
+  ],
+  "updated_at": "2026-11-29T16:01:05Z"
+}

@@ -53,6 +53,11 @@ class Document(HTMLParser):
         self.radar_rows = []
         self.radar_has_text = False
         self._radar_cells = None
+        self.recent_sections = {}
+        self.directory_groups = []
+        self.directory_filters = []
+        self.directory_cards = []
+        self._recent_section = None
         self.feed(filename.read_text(encoding="utf-8"))
 
     def handle_starttag(self, tag, attrs):
@@ -89,12 +94,33 @@ class Document(HTMLParser):
             self._radar_cells.append(attr.get("data-radar-raw"))
         elif tag == "th" and "data-radar-key" in attr:
             self.radar_columns.append(attr["data-radar-key"])
+        classes = attr.get("class", "").split()
+        if tag == "section":
+            if attr.get("id") in ("recent-posts", "recent-tools"):
+                self._recent_section = self.recent_sections[attr["id"]] = {"classes": classes, "cards": []}
+            if "data-group" in attr:
+                self.directory_groups.append(attr["data-group"])
+        if "data-filter" in attr:
+            self.directory_filters.append(attr["data-filter"])
+        if "data-tool-card" in attr:
+            self.directory_cards.append(attr.get("id", ""))
+        if self._recent_section is not None:
+            if tag == "h2":
+                self._recent_section["heading"] = classes
+            elif "note-grid" in classes:
+                self._recent_section["grid"] = True
+            elif tag == "a" and "note-card" in classes:
+                self._recent_section["cards"].append(attr.get("href"))
+            elif tag == "a" and "link-arrow" in classes:
+                self._recent_section["directory"] = attr.get("href")
 
     def handle_endtag(self, tag):
         if tag == "title":
             self.in_title = False
         elif tag == "tr":
             self._radar_cells = None
+        elif tag == "section":
+            self._recent_section = None
 
     def handle_data(self, data):
         if self.in_title:
@@ -231,6 +257,42 @@ def check_ai_radar(catalog, locs):
             check_radar_rows(doc, snapshot, url)
 
 
+def check_home_and_catalog(catalog, locs):
+    unlisted = {"umh-lab", "umh-demo", "umh-display", "acoustic-field"}
+    tools = catalog["tools"]
+    require(not any(tool["id"] in unlisted or tool["group"] == "haptic" for tool in tools),
+            "Interaction Lab leaked into the catalog JSON")
+    context = resource_text(ORIGIN + "/llms.txt")
+    require(all(f"/tools/{tool_id}/" not in context for tool_id in unlisted),
+            "Interaction Lab leaked into the catalog citation guide")
+    require(all(ORIGIN + path in locs for path in (
+        "/lab/", "/zh/lab/", "/tools/umh-lab/", "/tools/umh-demo/", "/tools/umh-display/",
+    )), "Standalone Interaction Lab pages fell out of the site sitemap")
+    expected_cards = [f"tool-{tool['id']}" for tool in tools]
+    for lang, home_path in (("en", "/"), ("zh-CN", "/zh/")):
+        home_url = ORIGIN + home_path
+        directory_url = catalog["directories"][lang]
+        home, directory = document(home_url), document(directory_url)
+        if directory:
+            groups = directory.directory_groups
+            require(groups[:2] == ["visual", "data"] and "haptic" not in groups
+                    and directory.directory_filters == ["all", *groups],
+                    f"Wrong catalog section or filter order: {directory_url}")
+            require(sorted(directory.directory_cards) == sorted(expected_cards),
+                    f"Directory cards do not match the catalog: {directory_url}")
+        if home:
+            posts = home.recent_sections.get("recent-posts", {})
+            recent = home.recent_sections.get("recent-tools", {})
+            require(recent.get("heading") == posts.get("heading") == ["sec-title"]
+                    and recent.get("classes") == posts.get("classes") and posts.get("grid") and recent.get("grid"),
+                    f"Recent tools does not match the Recent posts layout: {home_url}")
+            require(urljoin(home_url, recent.get("directory", "")) == directory_url,
+                    f"No localized All tools link in recent tools: {home_url}")
+            expected = [tool["localized_urls"].get(lang, tool["url"]) for tool in tools[-6:][::-1]]
+            require([urljoin(home_url, link) for link in recent.get("cards", [])] == expected,
+                    f"Recent tools are missing, out of order, or not localized: {home_url}")
+
+
 def main():
     ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     sitemap = ET.parse(ROOT / "sitemap.xml")
@@ -287,7 +349,10 @@ def main():
         if doc:
             require(zh in {urljoin(en, a) for a in doc.links}, f"No navigable language link from {en}")
     en = catalog["directories"]["en"]
+    zh = catalog["directories"]["zh-CN"]
     directory = document(en)
+    chinese_directory = document(zh)
+    chinese_links = {urljoin(zh, link) for link in chinese_directory.links} if chinese_directory else set()
     require(bool(directory), "Missing catalog landing page")
     if directory:
         links = {urljoin(en, a) for a in directory.links}
@@ -297,8 +362,14 @@ def main():
             require(tool_id not in ids, f"Duplicate catalog ID: {tool_id}")
             ids.add(tool_id)
             require(url in locs and url in links, f"Tool not discoverable from directory and sitemap: {url}")
-            for other in tool["localized_urls"].values():
-                require(other in locs, f"Localized tool URL is not in sitemap: {other}")
+            localized = tool["localized_urls"]
+            if tool_id in {"calcflow", "pholo"}:
+                require(localized.get("zh-CN") == url + "?lang=zh-CN", f"Missing Chinese app link: {url}")
+            for lang, other in localized.items():
+                if lang == "zh-CN" and other == url + "?lang=zh-CN":
+                    require(other in chinese_links and other not in locs, f"Chinese app link is not discoverable separately from the sitemap: {other}")
+                else:
+                    require(other in locs, f"Localized tool URL is not in sitemap: {other}")
     for route in ("/", "/tools/", "/privacy/", "/tools/calcflow/", "/tools/pholo/", "/tools/umh-lab/"):
         doc = document(ORIGIN + route)
         require(doc and doc.meta.get("google-adsense-account") == "ca-pub-7629675373716127", f"Missing AdSense verification: {route}")
@@ -319,6 +390,7 @@ def main():
     for path in ('/tools/web-slop-index/', '/tools/web-slop-index/zh/'):
         doc = document(ORIGIN + path)
         require(doc and doc.meta.get('google-adsense-account') == 'ca-pub-7629675373716127', f'Missing AdSense verification: {path}')
+    check_home_and_catalog(catalog, locs)
     check_ai_radar(catalog, locs)
     print(f"Checked {len(urls)} sitemap URLs, {len(catalog['tools'])} tools and {len(AI_RADAR_IDS) * 4} AI radar routes")
     if ERRORS:

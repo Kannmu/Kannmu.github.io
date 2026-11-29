@@ -1,0 +1,3138 @@
+{
+  "schema_version": 1,
+  "tool_id": "conference-proceedings",
+  "updated_at": "2026-11-29T16:00:58Z",
+  "sources": [
+    {
+      "name": "DBLP Computer Science Bibliography",
+      "url": "https://sparql.dblp.org/",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ],
+  "coverage": {
+    "first_year": 2021,
+    "last_year": 2026,
+    "by_year": [
+      {
+        "year": 2026,
+        "volume_count": 33
+      },
+      {
+        "year": 2025,
+        "volume_count": 53
+      },
+      {
+        "year": 2024,
+        "volume_count": 47
+      },
+      {
+        "year": 2023,
+        "volume_count": 49
+      },
+      {
+        "year": 2022,
+        "volume_count": 50
+      },
+      {
+        "year": 2021,
+        "volume_count": 46
+      }
+    ]
+  },
+  "method": {
+    "year": "DBLP yearOfPublication of the proceedings volume",
+    "volume": "DBLP Editorship with BibTeX type Proceedings, a table of contents, and a linked Inproceedings record on that same table of contents",
+    "indexed_count": "Distinct DBLP Inproceedings with publishedAsPartOf pointing to the volume and listedOnTocPage matching its table of contents",
+    "sample": "Matching Inproceedings record with the smallest DBLP URI"
+  },
+  "areas": [
+    {
+      "id": "ml",
+      "en": "Machine learning",
+      "zh": "机器学习"
+    },
+    {
+      "id": "nlp",
+      "en": "Natural language processing",
+      "zh": "自然语言处理"
+    },
+    {
+      "id": "vision",
+      "en": "Computer vision",
+      "zh": "计算机视觉"
+    },
+    {
+      "id": "retrieval-mining",
+      "en": "Retrieval & data mining",
+      "zh": "信息检索与数据挖掘"
+    },
+    {
+      "id": "databases",
+      "en": "Databases",
+      "zh": "数据库"
+    },
+    {
+      "id": "systems",
+      "en": "Systems & networking",
+      "zh": "系统与网络"
+    },
+    {
+      "id": "security",
+      "en": "Security & privacy",
+      "zh": "安全与隐私"
+    },
+    {
+      "id": "hci",
+      "en": "Human-computer interaction",
+      "zh": "人机交互"
+    },
+    {
+      "id": "se",
+      "en": "Software engineering",
+      "zh": "软件工程"
+    },
+    {
+      "id": "theory",
+      "en": "Theory & verification",
+      "zh": "理论与形式化验证"
+    },
+    {
+      "id": "hardware-hpc",
+      "en": "Architecture & HPC",
+      "zh": "体系结构与高性能计算"
+    },
+    {
+      "id": "robotics",
+      "en": "Robotics",
+      "zh": "机器人"
+    }
+  ],
+  "series": [
+    {
+      "id": "acl",
+      "abbr": "ACL",
+      "title": "Annual Meeting of the Association for Computational Linguistics (ACL)",
+      "aliases": [],
+      "area": "nlp",
+      "source_url": "https://dblp.org/streams/conf/acl",
+      "index_url": "https://dblp.org/db/conf/acl/index"
+    },
+    {
+      "id": "cav",
+      "abbr": "CAV",
+      "title": "International Conference on Computer Aided Verification (CAV)",
+      "aliases": [],
+      "area": "theory",
+      "source_url": "https://dblp.org/streams/conf/cav",
+      "index_url": "https://dblp.org/db/conf/cav/index"
+    },
+    {
+      "id": "ccs",
+      "abbr": "CCS",
+      "title": "Annual ACM Conference on Computer and Communications Security (CCS)",
+      "aliases": [
+        "ACM CCS"
+      ],
+      "area": "security",
+      "source_url": "https://dblp.org/streams/conf/ccs",
+      "index_url": "https://dblp.org/db/conf/ccs/index"
+    },
+    {
+      "id": "chi",
+      "abbr": "CHI",
+      "title": "ACM Conference on Human Factors in Computing Systems (CHI)",
+      "aliases": [
+        "ACM CHI"
+      ],
+      "area": "hci",
+      "source_url": "https://dblp.org/streams/conf/chi",
+      "index_url": "https://dblp.org/db/conf/chi/index"
+    },
+    {
+      "id": "cvpr",
+      "abbr": "CVPR",
+      "title": "IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)",
+      "aliases": [],
+      "area": "vision",
+      "source_url": "https://dblp.org/streams/conf/cvpr",
+      "index_url": "https://dblp.org/db/conf/cvpr/index"
+    },
+    {
+      "id": "emnlp",
+      "abbr": "EMNLP",
+      "title": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+      "aliases": [],
+      "area": "nlp",
+      "source_url": "https://dblp.org/streams/conf/emnlp",
+      "index_url": "https://dblp.org/db/conf/emnlp/index"
+    },
+    {
+      "id": "focs",
+      "abbr": "FOCS",
+      "title": "IEEE Annual Symposium on Foundations of Computer Science (FOCS)",
+      "aliases": [],
+      "area": "theory",
+      "source_url": "https://dblp.org/streams/conf/focs",
+      "index_url": "https://dblp.org/db/conf/focs/index"
+    },
+    {
+      "id": "icde",
+      "abbr": "ICDE",
+      "title": "IEEE International Conference on Data Engineering (ICDE)",
+      "aliases": [],
+      "area": "databases",
+      "source_url": "https://dblp.org/streams/conf/icde",
+      "index_url": "https://dblp.org/db/conf/icde/index"
+    },
+    {
+      "id": "iclr",
+      "abbr": "ICLR",
+      "title": "International Conference on Learning Representations (ICLR)",
+      "aliases": [],
+      "area": "ml",
+      "source_url": "https://dblp.org/streams/conf/iclr",
+      "index_url": "https://dblp.org/db/conf/iclr/index"
+    },
+    {
+      "id": "icml",
+      "abbr": "ICML",
+      "title": "International Conference on Machine Learning (ICML)",
+      "aliases": [],
+      "area": "ml",
+      "source_url": "https://dblp.org/streams/conf/icml",
+      "index_url": "https://dblp.org/db/conf/icml/index"
+    },
+    {
+      "id": "icra",
+      "abbr": "ICRA",
+      "title": "IEEE International Conference on Robotics and Automation (ICRA)",
+      "aliases": [],
+      "area": "robotics",
+      "source_url": "https://dblp.org/streams/conf/icra",
+      "index_url": "https://dblp.org/db/conf/icra/index"
+    },
+    {
+      "id": "icse",
+      "abbr": "ICSE",
+      "title": "International Conference on Software Engineering (ICSE)",
+      "aliases": [],
+      "area": "se",
+      "source_url": "https://dblp.org/streams/conf/icse",
+      "index_url": "https://dblp.org/db/conf/icse/index"
+    },
+    {
+      "id": "sp",
+      "abbr": "IEEE S&P",
+      "title": "IEEE Symposium on Security and Privacy (SP)",
+      "aliases": [
+        "SP",
+        "IEEE Security and Privacy",
+        "Oakland"
+      ],
+      "area": "security",
+      "source_url": "https://dblp.org/streams/conf/sp",
+      "index_url": "https://dblp.org/db/conf/sp/index"
+    },
+    {
+      "id": "isca",
+      "abbr": "ISCA",
+      "title": "International Symposium on Computer Architecture (ISCA)",
+      "aliases": [],
+      "area": "hardware-hpc",
+      "source_url": "https://dblp.org/streams/conf/isca",
+      "index_url": "https://dblp.org/db/conf/isca/index"
+    },
+    {
+      "id": "kdd",
+      "abbr": "KDD",
+      "title": "ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD)",
+      "aliases": [
+        "SIGKDD"
+      ],
+      "area": "retrieval-mining",
+      "source_url": "https://dblp.org/streams/conf/kdd",
+      "index_url": "https://dblp.org/db/conf/kdd/index"
+    },
+    {
+      "id": "nips",
+      "abbr": "NeurIPS",
+      "title": "Conference on Neural Information Processing Systems (NeurIPS)",
+      "aliases": [
+        "NIPS"
+      ],
+      "area": "ml",
+      "source_url": "https://dblp.org/streams/conf/nips",
+      "index_url": "https://dblp.org/db/conf/nips/index"
+    },
+    {
+      "id": "osdi",
+      "abbr": "OSDI",
+      "title": "USENIX Symposium on Operating Systems Design and Implementation (OSDI)",
+      "aliases": [],
+      "area": "systems",
+      "source_url": "https://dblp.org/streams/conf/osdi",
+      "index_url": "https://dblp.org/db/conf/osdi/index"
+    },
+    {
+      "id": "sc",
+      "abbr": "SC",
+      "title": "International Conference for High Performance Computing, Networking, Storage and Analysis (SC)",
+      "aliases": [
+        "Supercomputing"
+      ],
+      "area": "hardware-hpc",
+      "source_url": "https://dblp.org/streams/conf/sc",
+      "index_url": "https://dblp.org/db/conf/sc/index"
+    },
+    {
+      "id": "sigcomm",
+      "abbr": "SIGCOMM",
+      "title": "ACM SIGCOMM Conference (SIGCOMM)",
+      "aliases": [],
+      "area": "systems",
+      "source_url": "https://dblp.org/streams/conf/sigcomm",
+      "index_url": "https://dblp.org/db/conf/sigcomm/index"
+    },
+    {
+      "id": "sigir",
+      "abbr": "SIGIR",
+      "title": "Annual International ACM SIGIR Conference on Research and Development in Information Retrieval (SIGIR)",
+      "aliases": [],
+      "area": "retrieval-mining",
+      "source_url": "https://dblp.org/streams/conf/sigir",
+      "index_url": "https://dblp.org/db/conf/sigir/index"
+    },
+    {
+      "id": "sigmod",
+      "abbr": "SIGMOD",
+      "title": "ACM SIGMOD Conference (SIGMOD)",
+      "aliases": [],
+      "area": "databases",
+      "source_url": "https://dblp.org/streams/conf/sigmod",
+      "index_url": "https://dblp.org/db/conf/sigmod/index"
+    },
+    {
+      "id": "sosp",
+      "abbr": "SOSP",
+      "title": "Symposium on Operating Systems Principles (SOSP)",
+      "aliases": [],
+      "area": "systems",
+      "source_url": "https://dblp.org/streams/conf/sosp",
+      "index_url": "https://dblp.org/db/conf/sosp/index"
+    },
+    {
+      "id": "stoc",
+      "abbr": "STOC",
+      "title": "Symposium on the Theory of Computing (STOC)",
+      "aliases": [],
+      "area": "theory",
+      "source_url": "https://dblp.org/streams/conf/stoc",
+      "index_url": "https://dblp.org/db/conf/stoc/index"
+    },
+    {
+      "id": "uist",
+      "abbr": "UIST",
+      "title": "ACM Symposium on User Interface Software and Technology (UIST)",
+      "aliases": [],
+      "area": "hci",
+      "source_url": "https://dblp.org/streams/conf/uist",
+      "index_url": "https://dblp.org/db/conf/uist/index"
+    },
+    {
+      "id": "uss",
+      "abbr": "USENIX Security",
+      "title": "USENIX Security Symposium",
+      "aliases": [
+        "USS",
+        "USENIX Security Symposium"
+      ],
+      "area": "security",
+      "source_url": "https://dblp.org/streams/conf/uss",
+      "index_url": "https://dblp.org/db/conf/uss/index"
+    }
+  ],
+  "record_count": 278,
+  "records": [
+    {
+      "series_id": "acl",
+      "year": 2026,
+      "title": "Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), ACL 2026, San Diego, California, United States, July 2-7, 2026",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2026-1",
+      "volume_url": "https://dblp.org/rec/conf/acl/2026-1",
+      "indexed_count": 2223,
+      "sample_url": "https://dblp.org/rec/conf/acl/AbagyanSCCLLFUH26",
+      "sample_title": "One Tokenizer To Rule Them All: Emergent Language Plasticity via Multilingual Tokenizers."
+    },
+    {
+      "series_id": "acl",
+      "year": 2026,
+      "title": "Findings of the Association for Computational Linguistics, ACL 2026, San Diego, California, United States, July 2-7, 2026",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2026f",
+      "volume_url": "https://dblp.org/rec/conf/acl/2026f",
+      "indexed_count": 2164,
+      "sample_url": "https://dblp.org/rec/conf/acl/AbdullahiMOOOSE26",
+      "sample_title": "UbuntuGuard: A Culturally-Grounded Policy Benchmark for Equitable AI Safety in African Languages."
+    },
+    {
+      "series_id": "acl",
+      "year": 2026,
+      "title": "Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 6: Industry Track), ACL 2026, San Diego, California, USA, July 2-7, 2026",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2026-6",
+      "volume_url": "https://dblp.org/rec/conf/acl/2026-6",
+      "indexed_count": 155,
+      "sample_url": "https://dblp.org/rec/conf/acl/AavangTIRZB26",
+      "sample_title": "Effective Performance Measurement: Challenges and Opportunities in KPI Extraction from Earnings Calls."
+    },
+    {
+      "series_id": "acl",
+      "year": 2026,
+      "title": "Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 4: Student Research Workshop), ACL 2026, San Diego, California, United States, July 2-7, 2026.",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2026-4",
+      "volume_url": "https://dblp.org/rec/conf/acl/2026-4",
+      "indexed_count": 110,
+      "sample_url": "https://dblp.org/rec/conf/acl/Adhikari26",
+      "sample_title": "Emergence of Minimal Circuits for Indirect Object Identification in Attention-Only Transformers."
+    },
+    {
+      "series_id": "acl",
+      "year": 2026,
+      "title": "Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 3: System Demonstrations), ACL 2026, San Diego, California, United States, July 2-7, 2026.",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2026-3",
+      "volume_url": "https://dblp.org/rec/conf/acl/2026-3",
+      "indexed_count": 86,
+      "sample_url": "https://dblp.org/rec/conf/acl/AbdallahPMHHJ26",
+      "sample_title": "Rankify: A Comprehensive Python Toolkit for Retrieval, Re-Ranking, and Retrieval-Augmented Generation."
+    },
+    {
+      "series_id": "acl",
+      "year": 2026,
+      "title": "Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 2: Short Papers), ACL 2026, San Diego, California, United States, July 2-7, 2026.",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2026-2",
+      "volume_url": "https://dblp.org/rec/conf/acl/2026-2",
+      "indexed_count": 75,
+      "sample_url": "https://dblp.org/rec/conf/acl/AbdiGMLLA26",
+      "sample_title": "Evolutionary Strategies at Scale lead to Catastrophic Forgetting."
+    },
+    {
+      "series_id": "acl",
+      "year": 2026,
+      "title": "Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 5: Tutorial Abstracts), ACL 2026, San Diego, California, USA, July 2-7, 2026.",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2026-5",
+      "volume_url": "https://dblp.org/rec/conf/acl/2026-5",
+      "indexed_count": 7,
+      "sample_url": "https://dblp.org/rec/conf/acl/AroraCKPDT26",
+      "sample_title": "Current Advances in LLM Reasoning."
+    },
+    {
+      "series_id": "cav",
+      "year": 2026,
+      "title": "Computer Aided Verification - 38th International Conference, CAV 2026, Lisbon, Portugal, July 26-29, 2026, Proceedings, Part II",
+      "toc_url": "https://dblp.org/db/conf/cav/cav2026-2",
+      "volume_url": "https://dblp.org/rec/conf/cav/2026-2",
+      "indexed_count": 28,
+      "sample_url": "https://dblp.org/rec/conf/cav/AleksandrovJV26",
+      "sample_title": "The Rocq-NN-Roll Prover: Soundly Verifying Hyperproperties of Neural Networks in Rocq."
+    },
+    {
+      "series_id": "cav",
+      "year": 2026,
+      "title": "Computer Aided Verification - 38th International Conference, CAV 2026, Lisbon, Portugal, July 26-29, 2026, Proceedings, Part III",
+      "toc_url": "https://dblp.org/db/conf/cav/cav2026-3",
+      "volume_url": "https://dblp.org/rec/conf/cav/2026-3",
+      "indexed_count": 28,
+      "sample_url": "https://dblp.org/rec/conf/cav/AkshayCFGMZ26",
+      "sample_title": "Parallel Abstract Interpretation for Polynomial Programs with Range Bound Assertions."
+    },
+    {
+      "series_id": "cav",
+      "year": 2026,
+      "title": "Computer Aided Verification - 38th International Conference, CAV 2026, Lisbon, Portugal, July 26-29, 2026, Proceedings, Part I",
+      "toc_url": "https://dblp.org/db/conf/cav/cav2026-1",
+      "volume_url": "https://dblp.org/rec/conf/cav/2026",
+      "indexed_count": 26,
+      "sample_url": "https://dblp.org/rec/conf/cav/AbdullaARS26",
+      "sample_title": "On the Verification Problem of Remote Direct Memory Access Programs."
+    },
+    {
+      "series_id": "chi",
+      "year": 2026,
+      "title": "Proceedings of the 2026 CHI Conference on Human Factors in Computing Systems, CHI 2026, Barcelona, Spain, April 13-17, 2026",
+      "toc_url": "https://dblp.org/db/conf/chi/chi2026",
+      "volume_url": "https://dblp.org/rec/conf/chi/2026",
+      "indexed_count": 1702,
+      "sample_url": "https://dblp.org/rec/conf/chi/AamirPGJ26",
+      "sample_title": "From Oversight to Insight: Transforming Cybersecurity Governance in Boardrooms."
+    },
+    {
+      "series_id": "chi",
+      "year": 2026,
+      "title": "Proceedings of the Extended Abstracts of the 2026 CHI Conference on Human Factors in Computing Systems, CHI EA 2026, Barcelona, Spain, April 13-17, 2026",
+      "toc_url": "https://dblp.org/db/conf/chi/chi2026a",
+      "volume_url": "https://dblp.org/rec/conf/chi/2026a",
+      "indexed_count": 1005,
+      "sample_url": "https://dblp.org/rec/conf/chi/AbdalazimZADLS26",
+      "sample_title": "Measured Enough: How Academic Knowledge Workers Negotiate Data Sharing and Control."
+    },
+    {
+      "series_id": "cvpr",
+      "year": 2026,
+      "title": "IEEE/CVF Conference on Computer Vision and Pattern Recognition, CVPR 2026, Denver, CO, USA, June 3-7, 2026",
+      "toc_url": "https://dblp.org/db/conf/cvpr/cvpr2026",
+      "volume_url": "https://dblp.org/rec/conf/cvpr/2026",
+      "indexed_count": 4042,
+      "sample_url": "https://dblp.org/rec/conf/cvpr/AbdalBTW26",
+      "sample_title": "Visual Personalization Turing Test."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2026,
+      "title": "Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing, EMNLP 2026, Budapest, Hungary, October 24-29, 2026",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2026",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2026",
+      "indexed_count": 679,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/AbdallaASJ26",
+      "sample_title": "OBLIQ-IR: Training a Dense Retriever for Oblique Queries."
+    },
+    {
+      "series_id": "icde",
+      "year": 2026,
+      "title": "42nd IEEE International Conference on Data Engineering, ICDE 2026, Montreal, QC, Canada, May 4-8, 2026",
+      "toc_url": "https://dblp.org/db/conf/icde/icde2026",
+      "volume_url": "https://dblp.org/rec/conf/icde/2026",
+      "indexed_count": 360,
+      "sample_url": "https://dblp.org/rec/conf/icde/AbdelmaksoudDMA26",
+      "sample_title": "RAMSeS: Robust and Adaptive Model Selection for Time-Series Anomaly Detection Algorithms."
+    },
+    {
+      "series_id": "icde",
+      "year": 2026,
+      "title": "42nd IEEE International Conference on Data Engineering, ICDE 2026 - Workshops, Montreal, QC, Canada, May 4-8, 2026",
+      "toc_url": "https://dblp.org/db/conf/icde/icde2026w",
+      "volume_url": "https://dblp.org/rec/conf/icde/2026w",
+      "indexed_count": 34,
+      "sample_url": "https://dblp.org/rec/conf/icde/AbdElazimIM26",
+      "sample_title": "The Human Factor in Data Cleaning: Exploring Preferences and Biases."
+    },
+    {
+      "series_id": "iclr",
+      "year": 2026,
+      "title": "The Fourteenth International Conference on Learning Representations, ICLR 2026, Rio de Janeiro, Brazil, April 23-27, 2026",
+      "toc_url": "https://dblp.org/db/conf/iclr/iclr2026",
+      "volume_url": "https://dblp.org/rec/conf/iclr/2026",
+      "indexed_count": 5351,
+      "sample_url": "https://dblp.org/rec/conf/iclr/AamandCS26",
+      "sample_title": "Skirting Additive Error Barriers for Private Turnstile Streams."
+    },
+    {
+      "series_id": "icra",
+      "year": 2026,
+      "title": "IEEE International Conference on Robotics and Automation, ICRA 2026, Vienna, Austria, June 1-5, 2026",
+      "toc_url": "https://dblp.org/db/conf/icra/icra2026",
+      "volume_url": "https://dblp.org/rec/conf/icra/2026",
+      "indexed_count": 1873,
+      "sample_url": "https://dblp.org/rec/conf/icra/AbatiSTBS26",
+      "sample_title": "Proprioceptive Image: An Image Representation of Proprioceptive Data from Quadruped Robots for Contact Estimation Learning."
+    },
+    {
+      "series_id": "icse",
+      "year": 2026,
+      "title": "Proceedings of the IEEE/ACM 48th International Conference on Software Engineering: Software Engineering in Society, ICSE-SEIS 2026, Rio de Janeiro, Brazil, April 12-18, 2026",
+      "toc_url": "https://dblp.org/db/conf/icse/seis2026",
+      "volume_url": "https://dblp.org/rec/conf/icse/2026seis",
+      "indexed_count": 23,
+      "sample_url": "https://dblp.org/rec/conf/icse/AlrajehNBTHMHKW26",
+      "sample_title": "Data-Dependent Goal modeling for ML-Enabled Law Enforcement Systems."
+    },
+    {
+      "series_id": "sp",
+      "year": 2026,
+      "title": "IEEE Symposium on Security and Privacy, SP 2026, San Francisco, CA, USA, May 18-21, 2026",
+      "toc_url": "https://dblp.org/db/conf/sp/sp2026",
+      "volume_url": "https://dblp.org/rec/conf/sp/2026",
+      "indexed_count": 254,
+      "sample_url": "https://dblp.org/rec/conf/sp/AbbaszadehHKM26",
+      "sample_title": "Single-Server Private Outsourcing of zk-SNARKs."
+    },
+    {
+      "series_id": "sp",
+      "year": 2026,
+      "title": "IEEE Symposium on Security and Privacy, SP 2026 - Workshops, San Francisco, CA, USA, May 21, 2026",
+      "toc_url": "https://dblp.org/db/conf/sp/sp2026w",
+      "volume_url": "https://dblp.org/rec/conf/sp/2026w",
+      "indexed_count": 44,
+      "sample_url": "https://dblp.org/rec/conf/sp/AlataG26",
+      "sample_title": "JUNID: Empowering Static Analysis with Asymptotically Optimal Intersection with Incomplete Sentences."
+    },
+    {
+      "series_id": "isca",
+      "year": 2026,
+      "title": "53rd ACM/IEEE Annual International Symposium on Computer Architecture, ISCA 2026, Raleigh, NC, USA, June 27 - July 1, 2026",
+      "toc_url": "https://dblp.org/db/conf/isca/isca2026",
+      "volume_url": "https://dblp.org/rec/conf/isca/2026",
+      "indexed_count": 172,
+      "sample_url": "https://dblp.org/rec/conf/isca/AligholipourKY26",
+      "sample_title": "DICE: Detailed Inter-Chiplet End-to-End Phy Modeling for Accurate Chiplet Simulation."
+    },
+    {
+      "series_id": "kdd",
+      "year": 2026,
+      "title": "Proceedings of the 32nd ACM SIGKDD Conference on Knowledge Discovery and Data Mining V.2, KDD 2026, Jeju Island, Korea, August 9-13, 2026",
+      "toc_url": "https://dblp.org/db/conf/kdd/kdd2026-2",
+      "volume_url": "https://dblp.org/rec/conf/kdd/2026-2",
+      "indexed_count": 1219,
+      "sample_url": "https://dblp.org/rec/conf/kdd/AbdallahMAKSMAJ26",
+      "sample_title": "MM-BRIGHT: A Multi-Task Multimodal Benchmark for Reasoning-Intensive Retrieval."
+    },
+    {
+      "series_id": "kdd",
+      "year": 2026,
+      "title": "Proceedings of the 32nd ACM SIGKDD Conference on Knowledge Discovery and Data Mining V.1, KDD 2026, Jeju Island, Korea, August 9-13, 2026",
+      "toc_url": "https://dblp.org/db/conf/kdd/kdd2026-1",
+      "volume_url": "https://dblp.org/rec/conf/kdd/2026-1",
+      "indexed_count": 256,
+      "sample_url": "https://dblp.org/rec/conf/kdd/AbuissaR26",
+      "sample_title": "VaLUH: Fast Algorithms for the Configuration Model of Vertex-Labeled Undirected Hypergraphs."
+    },
+    {
+      "series_id": "osdi",
+      "year": 2026,
+      "title": "20th USENIX Symposium on Operating Systems Design and Implementation, OSDI 2026, Seattle, WA, USA, July 13-15, 2026.",
+      "toc_url": "https://dblp.org/db/conf/osdi/osdi2026",
+      "volume_url": "https://dblp.org/rec/conf/osdi/2026",
+      "indexed_count": 136,
+      "sample_url": "https://dblp.org/rec/conf/osdi/AhnYLS26",
+      "sample_title": "DeLFS: A Decentralized Log-Structured File System for Manycores."
+    },
+    {
+      "series_id": "sigcomm",
+      "year": 2026,
+      "title": "Proceedings of the ACM SIGCOMM 2026 Conference, SIGCOMM 2026, Colorado Convention Center, Denver, CO, USA, August 17-21, 2026",
+      "toc_url": "https://dblp.org/db/conf/sigcomm/sigcomm2026",
+      "volume_url": "https://dblp.org/rec/conf/sigcomm/2026",
+      "indexed_count": 200,
+      "sample_url": "https://dblp.org/rec/conf/sigcomm/AbdollahiAR26",
+      "sample_title": "Combo: Proactive Momentum and the Reactive Wall."
+    },
+    {
+      "series_id": "sigir",
+      "year": 2026,
+      "title": "Proceedings of the 49th International ACM SIGIR Conference on Research and Development in Information Retrieval, SIGIR 2026, MelbourneVICAustralia, July 20-24, 2026",
+      "toc_url": "https://dblp.org/db/conf/sigir/sigir2026",
+      "volume_url": "https://dblp.org/rec/conf/sigir/2026",
+      "indexed_count": 685,
+      "sample_url": "https://dblp.org/rec/conf/sigir/AbbasiantaebLGM26",
+      "sample_title": "TREC iKAT 2025: A Test Collection for the Offline and Interactive Evaluation of Conversational Search."
+    },
+    {
+      "series_id": "sigmod",
+      "year": 2026,
+      "title": "Companion of the International Conference on Management of Data, SIGMOD Companion 2026, Bengaluru, India, 31 May 2026 - 5 June 2026",
+      "toc_url": "https://dblp.org/db/conf/sigmod/sigmod2026c",
+      "volume_url": "https://dblp.org/rec/conf/sigmod/2026c",
+      "indexed_count": 91,
+      "sample_url": "https://dblp.org/rec/conf/sigmod/AgmonMYKG26",
+      "sample_title": "MonoTune: Analyzing Trend Deviations through Database Repair."
+    },
+    {
+      "series_id": "sosp",
+      "year": 2026,
+      "title": "Proceedings of the ACM SIGOPS 32nd Symposium on Operating Systems Principles, SOSP 2026, Prague, Czech Republic, 29 September 2026 - 2 October 2026",
+      "toc_url": "https://dblp.org/db/conf/sosp/sosp2026",
+      "volume_url": "https://dblp.org/rec/conf/sosp/2026",
+      "indexed_count": 62,
+      "sample_url": "https://dblp.org/rec/conf/sosp/AnOL26",
+      "sample_title": "Scheduling Linux Threads under I/O Chiplet Wall Using cSwitch."
+    },
+    {
+      "series_id": "stoc",
+      "year": 2026,
+      "title": "Proceedings of the 58th Annual ACM Symposium on Theory of Computing, STOC 2026, Salt Lake City, UT, USA, June 22-26, 2026",
+      "toc_url": "https://dblp.org/db/conf/stoc/stoc2026",
+      "volume_url": "https://dblp.org/rec/conf/stoc/2026",
+      "indexed_count": 211,
+      "sample_url": "https://dblp.org/rec/conf/stoc/AbawonseHO26",
+      "sample_title": "Generalized Samorodnitsky Noisy Function Inequalities, with Applications to Error-Correcting Codes."
+    },
+    {
+      "series_id": "uist",
+      "year": 2026,
+      "title": "Proceedings of the 39th Annual ACM Symposium on User Interface Software and Technology, UIST 2026, Detroit, Michigan, USA, November 2-5, 2026",
+      "toc_url": "https://dblp.org/db/conf/uist/uist2026",
+      "volume_url": "https://dblp.org/rec/conf/uist/2026",
+      "indexed_count": 251,
+      "sample_url": "https://dblp.org/rec/conf/uist/AbolnejadianB26",
+      "sample_title": "InsightToast: Proactive Information Retrieval & Glanceable Visualization in the Side Channel of Data-Rich Meetings."
+    },
+    {
+      "series_id": "uss",
+      "year": 2026,
+      "title": "35th USENIX Security Symposium, USENIX Security 2026, Baltimore, MD, USA, August 12-14, 2026.",
+      "toc_url": "https://dblp.org/db/conf/uss/uss2026",
+      "volume_url": "https://dblp.org/rec/conf/uss/2026",
+      "indexed_count": 362,
+      "sample_url": "https://dblp.org/rec/conf/uss/AbloveWWNLOHPZS26",
+      "sample_title": "Technical Analysis of the Geedge Networks Firewall Source Code Leak."
+    },
+    {
+      "series_id": "uss",
+      "year": 2026,
+      "title": "20th USENIX WOOT Conference on Offensive Technologies, WOOT 2026, Baltimore, MD, USA, August 10-11, 2026.",
+      "toc_url": "https://dblp.org/db/conf/woot/woot2026",
+      "volume_url": "https://dblp.org/rec/conf/woot/2026",
+      "indexed_count": 26,
+      "sample_url": "https://dblp.org/rec/conf/woot/AmebleyD26",
+      "sample_title": "Are Neuro-Inspired Multi-Modal Vision-Language Models Resilient to Membership Inference Privacy Leakage?"
+    },
+    {
+      "series_id": "acl",
+      "year": 2025,
+      "title": "Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), ACL 2025, Vienna, Austria, July 27 - August 1, 2025",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2025-1",
+      "volume_url": "https://dblp.org/rec/conf/acl/2025-1",
+      "indexed_count": 1603,
+      "sample_url": "https://dblp.org/rec/conf/acl/000100PWW25",
+      "sample_title": "Odysseus Navigates the Sirens' Song: Dynamic Focus Decoding for Factual and Diverse Open-Ended Text Generation."
+    },
+    {
+      "series_id": "acl",
+      "year": 2025,
+      "title": "Findings of the Association for Computational Linguistics, ACL 2025, Vienna, Austria, July 27 - August 1, 2025",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2025f",
+      "volume_url": "https://dblp.org/rec/conf/acl/2025f",
+      "indexed_count": 1388,
+      "sample_url": "https://dblp.org/rec/conf/acl/00010CX00ML25",
+      "sample_title": "DEMO: Reframing Dialogue Interaction with Fine-grained Element Modeling."
+    },
+    {
+      "series_id": "acl",
+      "year": 2025,
+      "title": "Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 6: Industry Track), ACL 2025, Vienna, Austria, July 27 - August 1, 2025",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2025-6",
+      "volume_url": "https://dblp.org/rec/conf/acl/2025-6",
+      "indexed_count": 110,
+      "sample_url": "https://dblp.org/rec/conf/acl/00010P025",
+      "sample_title": "TableCoder: Table Extraction from Text via Reliable Code Generation."
+    },
+    {
+      "series_id": "acl",
+      "year": 2025,
+      "title": "Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 2: Short Papers), ACL 2025, Vienna, Austria, July 27 - August 1, 2025",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2025-2",
+      "volume_url": "https://dblp.org/rec/conf/acl/2025-2",
+      "indexed_count": 98,
+      "sample_url": "https://dblp.org/rec/conf/acl/0002PN25",
+      "sample_title": "Has Machine Translation Evaluation Achieved Human Parity? The Human Reference and the Limits of Progress."
+    },
+    {
+      "series_id": "acl",
+      "year": 2025,
+      "title": "Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 4: Student Research Workshop), ACL 2025, Vienna, Austria, July 27 - August 1, 2025",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2025-4",
+      "volume_url": "https://dblp.org/rec/conf/acl/2025-4",
+      "indexed_count": 87,
+      "sample_url": "https://dblp.org/rec/conf/acl/0002HSPPL25",
+      "sample_title": "From Ambiguity to Accuracy: The Transformative Effect of Coreference Resolution on Retrieval-Augmented Generation systems."
+    },
+    {
+      "series_id": "acl",
+      "year": 2025,
+      "title": "Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 3: System Demonstrations), ACL 2025, Vienna, Austria, July 27 - August 1, 2025",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2025-3",
+      "volume_url": "https://dblp.org/rec/conf/acl/2025-3",
+      "indexed_count": 65,
+      "sample_url": "https://dblp.org/rec/conf/acl/0001LGWLWZYFHZ25",
+      "sample_title": "VenusFactory: An Integrated System for Protein Engineering with Data Retrieval and Language Model Fine-Tuning."
+    },
+    {
+      "series_id": "acl",
+      "year": 2025,
+      "title": "Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 5: Tutorial Abstracts), ACL 2025, Vienna, Austria, July 27 - August 1, 2025",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2025-5",
+      "volume_url": "https://dblp.org/rec/conf/acl/2025-5",
+      "indexed_count": 9,
+      "sample_url": "https://dblp.org/rec/conf/acl/0002YLWN25",
+      "sample_title": "Synthetic Data in the Era of Large Language Models."
+    },
+    {
+      "series_id": "cav",
+      "year": 2025,
+      "title": "Computer Aided Verification - 37th International Conference, CAV 2025, Zagreb, Croatia, July 23-25, 2025, Proceedings, Part III",
+      "toc_url": "https://dblp.org/db/conf/cav/cav2025-3",
+      "volume_url": "https://dblp.org/rec/conf/cav/2025-3",
+      "indexed_count": 21,
+      "sample_url": "https://dblp.org/rec/conf/cav/BartekBCHHHKRRRSSV25",
+      "sample_title": "The Vampire Diary."
+    },
+    {
+      "series_id": "cav",
+      "year": 2025,
+      "title": "Computer Aided Verification - 37th International Conference, CAV 2025, Zagreb, Croatia, July 23-25, 2025, Proceedings, Part IV",
+      "toc_url": "https://dblp.org/db/conf/cav/cav2025-4",
+      "volume_url": "https://dblp.org/rec/conf/cav/2025-4",
+      "indexed_count": 20,
+      "sample_url": "https://dblp.org/rec/conf/cav/AbateGMS25",
+      "sample_title": "Branching Bisimulation Learning."
+    },
+    {
+      "series_id": "cav",
+      "year": 2025,
+      "title": "Computer Aided Verification - 37th International Conference, CAV 2025, Zagreb, Croatia, July 23-25, 2025, Proceedings, Part I",
+      "toc_url": "https://dblp.org/db/conf/cav/cav2025-1",
+      "volume_url": "https://dblp.org/rec/conf/cav/2025-1",
+      "indexed_count": 19,
+      "sample_url": "https://dblp.org/rec/conf/cav/ChenZV25",
+      "sample_title": "Compositional Abstraction for Timed Systems with Broadcast Synchronization."
+    },
+    {
+      "series_id": "cav",
+      "year": 2025,
+      "title": "Computer Aided Verification - 37th International Conference, CAV 2025, Zagreb, Croatia, July 23-25, 2025, Proceedings, Part II",
+      "toc_url": "https://dblp.org/db/conf/cav/cav2025-2",
+      "volume_url": "https://dblp.org/rec/conf/cav/2025-2",
+      "indexed_count": 19,
+      "sample_url": "https://dblp.org/rec/conf/cav/AbateGR25",
+      "sample_title": "Quantitative Supermartingale Certificates."
+    },
+    {
+      "series_id": "ccs",
+      "year": 2025,
+      "title": "Proceedings of the 2025 ACM SIGSAC Conference on Computer and Communications Security, CCS 2025, Taipei, Taiwan, October 13-17, 2025",
+      "toc_url": "https://dblp.org/db/conf/ccs/ccs2025",
+      "volume_url": "https://dblp.org/rec/conf/ccs/2025",
+      "indexed_count": 395,
+      "sample_url": "https://dblp.org/rec/conf/ccs/000125",
+      "sample_title": "Optimal Mechanisms for Quantum Local Differential Privacy."
+    },
+    {
+      "series_id": "chi",
+      "year": 2025,
+      "title": "Proceedings of the 2025 CHI Conference on Human Factors in Computing Systems, CHI 2025, YokohamaJapan, 26 April 2025- 1 May 2025",
+      "toc_url": "https://dblp.org/db/conf/chi/chi2025",
+      "volume_url": "https://dblp.org/rec/conf/chi/2025",
+      "indexed_count": 1249,
+      "sample_url": "https://dblp.org/rec/conf/chi/0001CCFW25",
+      "sample_title": "ScreenAudit: Detecting Screen Reader Accessibility Errors in Mobile Apps Using Large Language Models."
+    },
+    {
+      "series_id": "chi",
+      "year": 2025,
+      "title": "Proceedings of the Extended Abstracts of the CHI Conference on Human Factors in Computing Systems, CHI EA 2025, Yokohama, Japan, 26 April 2025- 1 May 2025",
+      "toc_url": "https://dblp.org/db/conf/chi/chi2025a",
+      "volume_url": "https://dblp.org/rec/conf/chi/2025a",
+      "indexed_count": 920,
+      "sample_url": "https://dblp.org/rec/conf/chi/0001CGNGNHN25",
+      "sample_title": "Cultural Game Jams with Youth: A Multiple-Site Case Study."
+    },
+    {
+      "series_id": "cvpr",
+      "year": 2025,
+      "title": "IEEE/CVF Conference on Computer Vision and Pattern Recognition, CVPR 2025, Nashville, TN, USA, June 11-15, 2025",
+      "toc_url": "https://dblp.org/db/conf/cvpr/cvpr2025",
+      "volume_url": "https://dblp.org/rec/conf/cvpr/2025",
+      "indexed_count": 2871,
+      "sample_url": "https://dblp.org/rec/conf/cvpr/000100G25",
+      "sample_title": "Self-Expansion of Pre-trained Models with Mixture of Adapters for Continual Learning."
+    },
+    {
+      "series_id": "cvpr",
+      "year": 2025,
+      "title": "IEEE/CVF Conference on Computer Vision and Pattern Recognition Workshops, CVPR Workshops 2025, Nashville, TN, USA, June 11-15, 2025",
+      "toc_url": "https://dblp.org/db/conf/cvpr/cvprw2025",
+      "volume_url": "https://dblp.org/rec/conf/cvpr/2025w",
+      "indexed_count": 659,
+      "sample_url": "https://dblp.org/rec/conf/cvpr/00010XWS25",
+      "sample_title": "Efficient Image Generation with Variadic Attention Heads."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2025,
+      "title": "Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing, EMNLP 2025, Suzhou, China, November 4-9, 2025",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2025",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2025",
+      "indexed_count": 1809,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/AbaskohiLLJC25",
+      "sample_title": "CEMTM: Contextual Embedding-based Multimodal Topic Modeling."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2025,
+      "title": "Findings of the Association for Computational Linguistics: EMNLP 2025, Suzhou, China, November 4-9, 2025",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2025f",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2025f",
+      "indexed_count": 1405,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/AastikMKS25",
+      "sample_title": "NormAL LoRA: What is the perfect size?"
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2025,
+      "title": "Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing, EMNLP 2025 - Industry Track, Suzhou, China, November 4-9, 2025",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2025i",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2025i",
+      "indexed_count": 194,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/00010Y0F25",
+      "sample_title": "Thinking with DistilQwen: A Tale of Four Distilled Reasoning and Reward Model Series."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2025,
+      "title": "Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing, EMNLP 2025 - System Demonstrations, Suzhou, China, November 4-9, 2025",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2025d",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2025d",
+      "indexed_count": 78,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/0001G25",
+      "sample_title": "SciClaims: An End-to-End Generative System for Biomedical Claim Analysis."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2025,
+      "title": "Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing, EMNLP 2025 - Tutorial Abstracts, Suzhou, China, November 4-9, 2025",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2025t",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2025t",
+      "indexed_count": 8,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/0001LJ0025",
+      "sample_title": "Advancing Language Models through Instruction Tuning: Recent Progress and Challenges."
+    },
+    {
+      "series_id": "focs",
+      "year": 2025,
+      "title": "66th IEEE Annual Symposium on Foundations of Computer Science, FOCS 2025, Sydney, Australia, December 14-17, 2025",
+      "toc_url": "https://dblp.org/db/conf/focs/focs2025",
+      "volume_url": "https://dblp.org/rec/conf/focs/2025",
+      "indexed_count": 136,
+      "sample_url": "https://dblp.org/rec/conf/focs/AbboudKLPGSYY25",
+      "sample_title": "Deterministic Almost-Linear-Time Gomory-Hu Trees."
+    },
+    {
+      "series_id": "icde",
+      "year": 2025,
+      "title": "41st IEEE International Conference on Data Engineering, ICDE 2025, Hong Kong, May 19-23, 2025",
+      "toc_url": "https://dblp.org/db/conf/icde/icde2025",
+      "volume_url": "https://dblp.org/rec/conf/icde/2025",
+      "indexed_count": 398,
+      "sample_url": "https://dblp.org/rec/conf/icde/AhmedJB25",
+      "sample_title": "Popper: A Dataflow System for In-Flight Error Handling in Machine Learning Workflows."
+    },
+    {
+      "series_id": "icde",
+      "year": 2025,
+      "title": "41st IEEE International Conference on Data Engineering, ICDE 2025 - Workshops, Hong Kong, May 19-23, 2025",
+      "toc_url": "https://dblp.org/db/conf/icde/icde2025w",
+      "volume_url": "https://dblp.org/rec/conf/icde/2025w",
+      "indexed_count": 41,
+      "sample_url": "https://dblp.org/rec/conf/icde/AndresFGT25",
+      "sample_title": "DECOR 2025: How Data Engineering Meets Intelligent Food and Cooking Innovation."
+    },
+    {
+      "series_id": "iclr",
+      "year": 2025,
+      "title": "The Thirteenth International Conference on Learning Representations, ICLR 2025, Singapore, April 24-28, 2025",
+      "toc_url": "https://dblp.org/db/conf/iclr/iclr2025",
+      "volume_url": "https://dblp.org/rec/conf/iclr/2025",
+      "indexed_count": 3704,
+      "sample_url": "https://dblp.org/rec/conf/iclr/0001000DFNC25",
+      "sample_title": "Efficient Inference for Large Language Model-based Generative Recommendation."
+    },
+    {
+      "series_id": "icml",
+      "year": 2025,
+      "title": "Forty-second International Conference on Machine Learning, ICML 2025, Vancouver, BC, Canada, July 13-19, 2025",
+      "toc_url": "https://dblp.org/db/conf/icml/icml2025",
+      "volume_url": "https://dblp.org/rec/conf/icml/2025",
+      "indexed_count": 3257,
+      "sample_url": "https://dblp.org/rec/conf/icml/00010000S0025",
+      "sample_title": "Dataflow-Guided Neuro-Symbolic Language Models for Type Inference."
+    },
+    {
+      "series_id": "icml",
+      "year": 2025,
+      "title": "Forty-second International Conference on Machine Learning, ICML 2025, Vancouver, BC, Canada, July 13-19, 2025 - Position Paper Track",
+      "toc_url": "https://dblp.org/db/conf/icml/icml2025p",
+      "volume_url": "https://dblp.org/rec/conf/icml/2025p",
+      "indexed_count": 73,
+      "sample_url": "https://dblp.org/rec/conf/icml/0002KK25",
+      "sample_title": "Position: Uncertainty Quantification Needs Reassessment for Large Language Model Agents."
+    },
+    {
+      "series_id": "icra",
+      "year": 2025,
+      "title": "IEEE International Conference on Robotics and Automation, ICRA 2025, Atlanta, GA, USA, May 19-23, 2025",
+      "toc_url": "https://dblp.org/db/conf/icra/icra2025",
+      "volume_url": "https://dblp.org/rec/conf/icra/2025",
+      "indexed_count": 1604,
+      "sample_url": "https://dblp.org/rec/conf/icra/AasiNSRKR25",
+      "sample_title": "Generating Out-of-Distribution Scenarios Using Language Models."
+    },
+    {
+      "series_id": "icse",
+      "year": 2025,
+      "title": "47th IEEE/ACM International Conference on Software Engineering, ICSE 2025, Ottawa, ON, Canada, April 26 - May 6, 2025",
+      "toc_url": "https://dblp.org/db/conf/icse/icse2025",
+      "volume_url": "https://dblp.org/rec/conf/icse/2025",
+      "indexed_count": 245,
+      "sample_url": "https://dblp.org/rec/conf/icse/0001MB25",
+      "sample_title": "Accounting for Missing Events in Statistical Information Leakage Analysis."
+    },
+    {
+      "series_id": "icse",
+      "year": 2025,
+      "title": "47th IEEE/ACM International Conference on Software Engineering, ICSE 2025 - Companion Proceedings, Ottawa, ON, Canada, April 27 - May 3, 2025",
+      "toc_url": "https://dblp.org/db/conf/icse/icse2025c",
+      "volume_url": "https://dblp.org/rec/conf/icse/2025c",
+      "indexed_count": 75,
+      "sample_url": "https://dblp.org/rec/conf/icse/Aleithan25",
+      "sample_title": "Revisiting SWE-Bench: On the Importance of Data Quality for LLM-Based Code Models."
+    },
+    {
+      "series_id": "icse",
+      "year": 2025,
+      "title": "47th IEEE/ACM International Conference on Software Engineering: Software Engineering in Society, ICSE-SEIS 2025, Ottawa, ON, Canada, April 27 - May 3, 2025",
+      "toc_url": "https://dblp.org/db/conf/icse/seis2025",
+      "volume_url": "https://dblp.org/rec/conf/icse/2025seis",
+      "indexed_count": 20,
+      "sample_url": "https://dblp.org/rec/conf/icse/BanoGH25",
+      "sample_title": "What Does a Software Engineer Look Like? Exploring Societal Stereotypes in LLMs."
+    },
+    {
+      "series_id": "sp",
+      "year": 2025,
+      "title": "IEEE Symposium on Security and Privacy, SP 2025, San Francisco, CA, USA, May 12-15, 2025",
+      "toc_url": "https://dblp.org/db/conf/sp/sp2025",
+      "volume_url": "https://dblp.org/rec/conf/sp/2025",
+      "indexed_count": 255,
+      "sample_url": "https://dblp.org/rec/conf/sp/00010KMK25",
+      "sample_title": "Mixnets on a Tightrope: Quantifying the Leakage of Mix Networks Using a Provably Optimal Heuristic Adversary."
+    },
+    {
+      "series_id": "sp",
+      "year": 2025,
+      "title": "2025 IEEE Security and Privacy, SP 2025 - Workshops, San Francisco, CA, USA, May 15, 2025",
+      "toc_url": "https://dblp.org/db/conf/sp/sp2025w",
+      "volume_url": "https://dblp.org/rec/conf/sp/2025w",
+      "indexed_count": 51,
+      "sample_url": "https://dblp.org/rec/conf/sp/0004T25",
+      "sample_title": "C2VPG: Translating Practical Context-Free Grammars into Visibly Pushdown Grammars by Order-Based Tagging."
+    },
+    {
+      "series_id": "isca",
+      "year": 2025,
+      "title": "Proceedings of the 52nd Annual International Symposium on Computer Architecture, ISCA 2025, Tokyo, Japan, June 21-25, 2025",
+      "toc_url": "https://dblp.org/db/conf/isca/isca2025",
+      "volume_url": "https://dblp.org/rec/conf/isca/2025",
+      "indexed_count": 135,
+      "sample_url": "https://dblp.org/rec/conf/isca/0001KDHIAGF25",
+      "sample_title": "ANVIL: An In-Storage Accelerator for Name-Value Data Stores."
+    },
+    {
+      "series_id": "kdd",
+      "year": 2025,
+      "title": "Proceedings of the 31st ACM SIGKDD Conference on Knowledge Discovery and Data Mining, V.2, KDD 2025, Toronto ON, Canada, August 3-7, 2025",
+      "toc_url": "https://dblp.org/db/conf/kdd/kdd2025-2",
+      "volume_url": "https://dblp.org/rec/conf/kdd/2025-2",
+      "indexed_count": 594,
+      "sample_url": "https://dblp.org/rec/conf/kdd/00010000C25",
+      "sample_title": "Enhancing Large Language Models for Mobility Analytics with Semantic Location Tokenization."
+    },
+    {
+      "series_id": "kdd",
+      "year": 2025,
+      "title": "Proceedings of the 31st ACM SIGKDD Conference on Knowledge Discovery and Data Mining, V.1, KDD 2025, Toronto, ON, Canada, August 3-7, 2025",
+      "toc_url": "https://dblp.org/db/conf/kdd/kdd2025-1",
+      "volume_url": "https://dblp.org/rec/conf/kdd/2025-1",
+      "indexed_count": 250,
+      "sample_url": "https://dblp.org/rec/conf/kdd/00010LS025",
+      "sample_title": "Towards Controllable Hybrid Fairness in Graph Neural Networks."
+    },
+    {
+      "series_id": "nips",
+      "year": 2025,
+      "title": "Advances in Neural Information Processing Systems 38: Annual Conference on Neural Information Processing Systems 2025, NeurIPS 2025, San Diego, CA, USA, December 2-7, 2025 / Mexico City, Mexico, November 30 - December 5, 2025.",
+      "toc_url": "https://dblp.org/db/conf/nips/neurips2025",
+      "volume_url": "https://dblp.org/rec/conf/nips/2025",
+      "indexed_count": 5823,
+      "sample_url": "https://dblp.org/rec/conf/nips/AamandCDMNSX25",
+      "sample_title": "Differentially Private Gomory-Hu Trees."
+    },
+    {
+      "series_id": "osdi",
+      "year": 2025,
+      "title": "19th USENIX Symposium on Operating Systems Design and Implementation, OSDI 2025, Boston, MA, USA, July 7-9, 2025.",
+      "toc_url": "https://dblp.org/db/conf/osdi/osdi2025",
+      "volume_url": "https://dblp.org/rec/conf/osdi/2025",
+      "indexed_count": 53,
+      "sample_url": "https://dblp.org/rec/conf/osdi/0006CNSCTW25",
+      "sample_title": "Tigon: A Distributed Database for a CXL Pod."
+    },
+    {
+      "series_id": "sc",
+      "year": 2025,
+      "title": "Proceedings of the SC '25 Workshops of the International Conference for High Performance Computing, Networking, Storage and Analysis, SC Workshops 2025, St Louis, MO, USA, November 16-21, 2025",
+      "toc_url": "https://dblp.org/db/conf/sc/sc2025w",
+      "volume_url": "https://dblp.org/rec/conf/sc/2025w",
+      "indexed_count": 252,
+      "sample_url": "https://dblp.org/rec/conf/sc/00010QES25",
+      "sample_title": "A Cache Interaction Graph for Data Locality Optimization."
+    },
+    {
+      "series_id": "sc",
+      "year": 2025,
+      "title": "Proceedings of the International Conference for High Performance Computing, Networking, Storage and Analysis, SC 2025, St. Louis, MO, USA, November 16-21, 2025",
+      "toc_url": "https://dblp.org/db/conf/sc/sc2025",
+      "volume_url": "https://dblp.org/rec/conf/sc/2025",
+      "indexed_count": 181,
+      "sample_url": "https://dblp.org/rec/conf/sc/0001L25",
+      "sample_title": "Deploying Lightweight Input-Aware Selective Instruction Duplication in HPC Applications."
+    },
+    {
+      "series_id": "sigcomm",
+      "year": 2025,
+      "title": "Proceedings of the ACM SIGCOMM 2025 Conference, SIGCOMM 2025, São Francisco Convent, Coimbra, Portugal, September 8-11, 2025",
+      "toc_url": "https://dblp.org/db/conf/sigcomm/sigcomm2025",
+      "volume_url": "https://dblp.org/rec/conf/sigcomm/2025",
+      "indexed_count": 88,
+      "sample_url": "https://dblp.org/rec/conf/sigcomm/0001SZZ0ZHLSZY025",
+      "sample_title": "Hermes: Enhancing Layer-7 Cloud Load Balancers with Userspace-Directed I/O Event Notification."
+    },
+    {
+      "series_id": "sigcomm",
+      "year": 2025,
+      "title": "Proceedings of the ACM SIGCOMM 2025 Posters and Demos, ACM SIGCOMM Posters and Demos 2025, Coimbra, Portugal, September 8-11, 2025",
+      "toc_url": "https://dblp.org/db/conf/sigcomm/sigcomm2025pd",
+      "volume_url": "https://dblp.org/rec/conf/sigcomm/2025pd",
+      "indexed_count": 66,
+      "sample_url": "https://dblp.org/rec/conf/sigcomm/AlhamwyKH25",
+      "sample_title": "Crawling Alice Looking Glasses at IXPs to Quantify BGP Route Diversity."
+    },
+    {
+      "series_id": "sigir",
+      "year": 2025,
+      "title": "Proceedings of the 48th International ACM SIGIR Conference on Research and Development in Information Retrieval, SIGIR 2025, Padua, Italy, July 13-18, 2025",
+      "toc_url": "https://dblp.org/db/conf/sigir/sigir2025",
+      "volume_url": "https://dblp.org/rec/conf/sigir/2025",
+      "indexed_count": 540,
+      "sample_url": "https://dblp.org/rec/conf/sigir/000100025",
+      "sample_title": "Adaptive Structure Learning with Partial Parameter Sharing for Post-Click Conversion Rate Prediction."
+    },
+    {
+      "series_id": "sigmod",
+      "year": 2025,
+      "title": "Companion of the 2025 International Conference on Management of Data, SIGMOD/PODS 2025, Berlin, Germany, June 22-27, 2025",
+      "toc_url": "https://dblp.org/db/conf/sigmod/sigmod2025c",
+      "volume_url": "https://dblp.org/rec/conf/sigmod/2025c",
+      "indexed_count": 133,
+      "sample_url": "https://dblp.org/rec/conf/sigmod/0001000TC0X25",
+      "sample_title": "Authenticating Multi-Chain Queries: Verifiable Virtual Filesystem Is All You Need."
+    },
+    {
+      "series_id": "sigmod",
+      "year": 2025,
+      "title": "Reproducibility Reports of the 2025 International Conference on Management of Data, SIGMOD ARI Reports 2025, Berlin, Germany, June 22-27, 2025",
+      "toc_url": "https://dblp.org/db/conf/sigmod/sigmod2025ari",
+      "volume_url": "https://dblp.org/rec/conf/sigmod/2025ari",
+      "indexed_count": 35,
+      "sample_url": "https://dblp.org/rec/conf/sigmod/0001S025",
+      "sample_title": "Reproducibility Report for ACM SIGMOD 2025 Paper: 'Tribase: A Vector Data Query Engine for Reliable and Lossless Pruning Compression using Triangle Inequalities'."
+    },
+    {
+      "series_id": "sigmod",
+      "year": 2025,
+      "title": "Reproducibility Reports of the 2024 International Conference on Management of Data, SIGMOD ARI Reports 2024, Santiago, Chile, June 9-15, 2024",
+      "toc_url": "https://dblp.org/db/conf/sigmod/sigmod2024ari",
+      "volume_url": "https://dblp.org/rec/conf/sigmod/2024ari",
+      "indexed_count": 24,
+      "sample_url": "https://dblp.org/rec/conf/sigmod/BindeaKZAKB24",
+      "sample_title": "Reproducibility Report for ACM SIGMOD 2024 Paper: 'ALP: Adaptive Lossless Floating-Point Compression'."
+    },
+    {
+      "series_id": "sosp",
+      "year": 2025,
+      "title": "Proceedings of the ACM SIGOPS 31st Symposium on Operating Systems Principles, SOSP 2025, Lotte Hotel World, Seoul, Republic of Korea, October 13-16, 2025",
+      "toc_url": "https://dblp.org/db/conf/sosp/sosp2025",
+      "volume_url": "https://dblp.org/rec/conf/sosp/2025",
+      "indexed_count": 66,
+      "sample_url": "https://dblp.org/rec/conf/sosp/0002CT00025",
+      "sample_title": "DCP: Addressing Input Dynamism In Long-Context Training via Dynamic Context Parallelism."
+    },
+    {
+      "series_id": "stoc",
+      "year": 2025,
+      "title": "Proceedings of the 57th Annual ACM Symposium on Theory of Computing, STOC 2025, Prague, Czechia, June 23-27, 2025",
+      "toc_url": "https://dblp.org/db/conf/stoc/stoc2025",
+      "volume_url": "https://dblp.org/rec/conf/stoc/2025",
+      "indexed_count": 219,
+      "sample_url": "https://dblp.org/rec/conf/stoc/00010P25",
+      "sample_title": "Tight Results for Online Convex Paging."
+    },
+    {
+      "series_id": "uist",
+      "year": 2025,
+      "title": "Proceedings of the 38th Annual ACM Symposium on User Interface Software and Technology, UIST 2025, Busan, Korea, 28 September 2025 - 1 October 2025",
+      "toc_url": "https://dblp.org/db/conf/uist/uist2025",
+      "volume_url": "https://dblp.org/rec/conf/uist/2025",
+      "indexed_count": 210,
+      "sample_url": "https://dblp.org/rec/conf/uist/00010025",
+      "sample_title": "Efficient Visual Appearance Optimization by Learning from Prior Preferences."
+    },
+    {
+      "series_id": "uist",
+      "year": 2025,
+      "title": "Adjunct Proceedings of the 38th Annual ACM Symposium on User Interface Software and Technology, UIST Adjunct 2025, BusanRepublic of Korea, 28 September 2025- 1 October 2025",
+      "toc_url": "https://dblp.org/db/conf/uist/uist2025a",
+      "volume_url": "https://dblp.org/rec/conf/uist/2025a",
+      "indexed_count": 180,
+      "sample_url": "https://dblp.org/rec/conf/uist/0001MN25",
+      "sample_title": "Caption: Generating Informative Content Labels for Image Buttons Using Next-Screen Context."
+    },
+    {
+      "series_id": "uss",
+      "year": 2025,
+      "title": "34th USENIX Security Symposium, USENIX Security 2025, Seattle, WA, USA, August 13-15, 2025.",
+      "toc_url": "https://dblp.org/db/conf/uss/uss2025",
+      "volume_url": "https://dblp.org/rec/conf/uss/2025",
+      "indexed_count": 439,
+      "sample_url": "https://dblp.org/rec/conf/uss/0001000L025",
+      "sample_title": "From Risk to Resilience: Towards Assessing and Mitigating the Risk of Data Reconstruction Attacks in Federated Learning."
+    },
+    {
+      "series_id": "uss",
+      "year": 2025,
+      "title": "Twenty-First Symposium on Usable Privacy and Security, SOUPS 2025, Seattle, WA, USA, August 10-12, 2025.",
+      "toc_url": "https://dblp.org/db/conf/soups/soups2025",
+      "volume_url": "https://dblp.org/rec/conf/soups/2025",
+      "indexed_count": 30,
+      "sample_url": "https://dblp.org/rec/conf/soups/Abels0O25",
+      "sample_title": "I never reuse passwords! Development and Validation of a Security and Privacy Social Desirability Scale (SP-SDS) for end users without a background in computer science."
+    },
+    {
+      "series_id": "uss",
+      "year": 2025,
+      "title": "19th USENIX WOOT Conference on Offensive Technologies, WOOT 2025, Seattle, WA, USA, August 11-12, 2025.",
+      "toc_url": "https://dblp.org/db/conf/woot/woot2025",
+      "volume_url": "https://dblp.org/rec/conf/woot/2025",
+      "indexed_count": 18,
+      "sample_url": "https://dblp.org/rec/conf/woot/AyatiPCB25",
+      "sample_title": "Making Acoustic Side-Channel Attacks on Noisy Keyboards Viable with LLM-Assisted Spectrograms' \"Typo\" Correction."
+    },
+    {
+      "series_id": "acl",
+      "year": 2024,
+      "title": "Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), ACL 2024, Bangkok, Thailand, August 11-16, 2024",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2024-1",
+      "volume_url": "https://dblp.org/rec/conf/acl/2024-1",
+      "indexed_count": 865,
+      "sample_url": "https://dblp.org/rec/conf/acl/00010DX24",
+      "sample_title": "Lightweight reranking for language model generations."
+    },
+    {
+      "series_id": "acl",
+      "year": 2024,
+      "title": "Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 4: Student Research Workshop), ACL 2024, Bangkok, Thailand, August 11-16, 2024",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2024s",
+      "volume_url": "https://dblp.org/rec/conf/acl/2024s",
+      "indexed_count": 50,
+      "sample_url": "https://dblp.org/rec/conf/acl/Allam24",
+      "sample_title": "BiasDPO: Mitigating Bias in Language Models through Direct Preference Optimization."
+    },
+    {
+      "series_id": "acl",
+      "year": 2024,
+      "title": "Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 3: System Demonstrations), ACL 2024, Bangkok, Thailand, August 11-16, 2024",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2024-3",
+      "volume_url": "https://dblp.org/rec/conf/acl/2024-3",
+      "indexed_count": 39,
+      "sample_url": "https://dblp.org/rec/conf/acl/000100L0C24",
+      "sample_title": "EmpathyEar: An Open-source Avatar Multimodal Empathetic Chatbot."
+    },
+    {
+      "series_id": "acl",
+      "year": 2024,
+      "title": "Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 5: Tutorial Abstracts), ACL 2024, Bangkok, Thailand, August 11-16, 2024",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2024-5",
+      "volume_url": "https://dblp.org/rec/conf/acl/2024-5",
+      "indexed_count": 7,
+      "sample_url": "https://dblp.org/rec/conf/acl/0009SMZA024",
+      "sample_title": "Vulnerabilities of Large Language Models to Adversarial Attacks."
+    },
+    {
+      "series_id": "cav",
+      "year": 2024,
+      "title": "Computer Aided Verification - 36th International Conference, CAV 2024, Montreal, QC, Canada, July 24-27, 2024, Proceedings, Part III",
+      "toc_url": "https://dblp.org/db/conf/cav/cav2024-3",
+      "volume_url": "https://dblp.org/rec/conf/cav/2024-3",
+      "indexed_count": 25,
+      "sample_url": "https://dblp.org/rec/conf/cav/AbateGR24",
+      "sample_title": "Stochastic Omega-Regular Verification and Control with Supermartingales."
+    },
+    {
+      "series_id": "cav",
+      "year": 2024,
+      "title": "Computer Aided Verification - 36th International Conference, CAV 2024, Montreal, QC, Canada, July 24-27, 2024, Proceedings, Part I",
+      "toc_url": "https://dblp.org/db/conf/cav/cav2024-1",
+      "volume_url": "https://dblp.org/rec/conf/cav/2024-1",
+      "indexed_count": 24,
+      "sample_url": "https://dblp.org/rec/conf/cav/BiereFFFFP24",
+      "sample_title": "CaDiCaL 2.0."
+    },
+    {
+      "series_id": "cav",
+      "year": 2024,
+      "title": "Computer Aided Verification - 36th International Conference, CAV 2024, Montreal, QC, Canada, July 24-27, 2024, Proceedings, Part II",
+      "toc_url": "https://dblp.org/db/conf/cav/cav2024-2",
+      "volume_url": "https://dblp.org/rec/conf/cav/2024-2",
+      "indexed_count": 20,
+      "sample_url": "https://dblp.org/rec/conf/cav/AbdullaADJS24",
+      "sample_title": "Parsimonious Optimal Dynamic Partial Order Reduction."
+    },
+    {
+      "series_id": "ccs",
+      "year": 2024,
+      "title": "Proceedings of the 2024 on ACM SIGSAC Conference on Computer and Communications Security, CCS 2024, Salt Lake City, UT, USA, October 14-18, 2024",
+      "toc_url": "https://dblp.org/db/conf/ccs/ccs2024",
+      "volume_url": "https://dblp.org/rec/conf/ccs/2024",
+      "indexed_count": 418,
+      "sample_url": "https://dblp.org/rec/conf/ccs/0001024",
+      "sample_title": "FuzzCache: Optimizing Web Application Fuzzing Through Software-Based Data Cache."
+    },
+    {
+      "series_id": "chi",
+      "year": 2024,
+      "title": "Proceedings of the CHI Conference on Human Factors in Computing Systems, CHI 2024, Honolulu, HI, USA, May 11-16, 2024",
+      "toc_url": "https://dblp.org/db/conf/chi/chi2024",
+      "volume_url": "https://dblp.org/rec/conf/chi/2024",
+      "indexed_count": 1057,
+      "sample_url": "https://dblp.org/rec/conf/chi/0001C24",
+      "sample_title": "EXPLORA: A teacher-apprentice methodology for eliciting natural child-computer interactions."
+    },
+    {
+      "series_id": "chi",
+      "year": 2024,
+      "title": "Extended Abstracts of the CHI Conference on Human Factors in Computing Systems, CHI EA 2024, Honolulu, HI, USA, May 11-16, 2024",
+      "toc_url": "https://dblp.org/db/conf/chi/chi2024a",
+      "volume_url": "https://dblp.org/rec/conf/chi/2024a",
+      "indexed_count": 648,
+      "sample_url": "https://dblp.org/rec/conf/chi/0001DLWYZ24",
+      "sample_title": "Human-Centered Privacy Research in the Age of Large Language Models."
+    },
+    {
+      "series_id": "cvpr",
+      "year": 2024,
+      "title": "IEEE/CVF Conference on Computer Vision and Pattern Recognition, CVPR 2024, Seattle, WA, USA, June 16-22, 2024",
+      "toc_url": "https://dblp.org/db/conf/cvpr/cvpr2024",
+      "volume_url": "https://dblp.org/rec/conf/cvpr/2024",
+      "indexed_count": 2715,
+      "sample_url": "https://dblp.org/rec/conf/cvpr/0001024",
+      "sample_title": "Consistency and Uncertainty: Identifying Unreliable Responses From Black-Box Vision-Language Models for Selective Visual Question Answering."
+    },
+    {
+      "series_id": "cvpr",
+      "year": 2024,
+      "title": "IEEE/CVF Conference on Computer Vision and Pattern Recognition, CVPR 2024 - Workshops, Seattle, WA, USA, June 17-18, 2024",
+      "toc_url": "https://dblp.org/db/conf/cvpr/cvprw2024",
+      "volume_url": "https://dblp.org/rec/conf/cvpr/2024w",
+      "indexed_count": 801,
+      "sample_url": "https://dblp.org/rec/conf/cvpr/00010ZMIOK22",
+      "sample_title": "Dedicated Inference Engine and Binary-Weight Neural Networks for Lightweight Instance Segmentation."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2024,
+      "title": "Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing, EMNLP 2024, Miami, FL, USA, November 12-16, 2024",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2024",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2024",
+      "indexed_count": 1269,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/00010TYKJGLZY0X24",
+      "sample_title": "Altogether: Image Captioning via Re-aligning Alt-text."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2024,
+      "title": "Findings of the Association for Computational Linguistics: EMNLP 2024, Miami, Florida, USA, November 12-16, 2024",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2024f",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2024f",
+      "indexed_count": 1004,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/000100LWGZC0S0L24",
+      "sample_title": "Automated Peer Reviewing in Paper SEA: Standardization, Evaluation, and Analysis."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2024,
+      "title": "Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing: EMNLP 2024 - Industry Track, Miami, Florida, USA, November 12-16, 2024",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2024i",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2024i",
+      "indexed_count": 122,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/0001CFM24",
+      "sample_title": "Identifying High Consideration E-Commerce Search Queries."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2024,
+      "title": "Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing: EMNLP 2024 - System Demonstrations, Miami, Florida, USA, November 12-16, 2024",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2024d",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2024d",
+      "indexed_count": 53,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/0001GY0Z000Z24",
+      "sample_title": "FreeEval: A Modular Framework for Trustworthy and Efficient Evaluation of Large Language Models."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2024,
+      "title": "Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing: EMNLP 2024 - Tutorial Abstracts, Miami, Florida, USA, November 12-16, 2024",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2024t",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2024t",
+      "indexed_count": 7,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/000100Z0024",
+      "sample_title": "Enhancing LLM Capabilities Beyond Scaling Up."
+    },
+    {
+      "series_id": "focs",
+      "year": 2024,
+      "title": "65th IEEE Annual Symposium on Foundations of Computer Science, FOCS 2024, Chicago, IL, USA, October 27-30, 2024",
+      "toc_url": "https://dblp.org/db/conf/focs/focs2024",
+      "volume_url": "https://dblp.org/rec/conf/focs/2024",
+      "indexed_count": 133,
+      "sample_url": "https://dblp.org/rec/conf/focs/0001CMOSW24",
+      "sample_title": "The Tractability Border of Reachability in Simple Vector Addition Systems with States."
+    },
+    {
+      "series_id": "icde",
+      "year": 2024,
+      "title": "40th IEEE International Conference on Data Engineering, ICDE 2024, Utrecht, The Netherlands, May 13-16, 2024",
+      "toc_url": "https://dblp.org/db/conf/icde/icde2024",
+      "volume_url": "https://dblp.org/rec/conf/icde/2024",
+      "indexed_count": 501,
+      "sample_url": "https://dblp.org/rec/conf/icde/00010C00T0X24",
+      "sample_title": "V2FS : A Verifiable Virtual Filesystem for Multi-Chain Query Authentication."
+    },
+    {
+      "series_id": "icde",
+      "year": 2024,
+      "title": "40th International Conference on Data Engineering, ICDE 2024 - Workshops, Utrecht, Netherlands, May 13-16, 2024",
+      "toc_url": "https://dblp.org/db/conf/icde/icde2024w",
+      "volume_url": "https://dblp.org/rec/conf/icde/2024w",
+      "indexed_count": 61,
+      "sample_url": "https://dblp.org/rec/conf/icde/AbdelaalYKS24",
+      "sample_title": "ReClean: Reinforcement Learning for Automated Data Cleaning in ML Pipelines."
+    },
+    {
+      "series_id": "iclr",
+      "year": 2024,
+      "title": "The Twelfth International Conference on Learning Representations, ICLR 2024, Vienna, Austria, May 7-11, 2024",
+      "toc_url": "https://dblp.org/db/conf/iclr/iclr2024",
+      "volume_url": "https://dblp.org/rec/conf/iclr/2024",
+      "indexed_count": 2260,
+      "sample_url": "https://dblp.org/rec/conf/iclr/00010024",
+      "sample_title": "TD-MPC2: Scalable, Robust World Models for Continuous Control."
+    },
+    {
+      "series_id": "iclr",
+      "year": 2024,
+      "title": "The Second Tiny Papers Track at ICLR 2024, Tiny Papers @ ICLR 2024, Vienna, Austria, May 11, 2024",
+      "toc_url": "https://dblp.org/db/conf/iclr/iclr2024tiny",
+      "volume_url": "https://dblp.org/rec/conf/iclr/2024tiny",
+      "indexed_count": 194,
+      "sample_url": "https://dblp.org/rec/conf/iclr/00020LNB24",
+      "sample_title": "Rescaling Intermediate Features Makes Trained Consistency Models Perform Better."
+    },
+    {
+      "series_id": "icml",
+      "year": 2024,
+      "title": "Forty-first International Conference on Machine Learning, ICML 2024, Vienna, Austria, July 21-27, 2024",
+      "toc_url": "https://dblp.org/db/conf/icml/icml2024",
+      "volume_url": "https://dblp.org/rec/conf/icml/2024",
+      "indexed_count": 2610,
+      "sample_url": "https://dblp.org/rec/conf/icml/000100024",
+      "sample_title": "Ambiguity-Aware Abductive Learning."
+    },
+    {
+      "series_id": "icra",
+      "year": 2024,
+      "title": "IEEE International Conference on Robotics and Automation, ICRA 2024, Yokohama, Japan, May 13-17, 2024",
+      "toc_url": "https://dblp.org/db/conf/icra/icra2024",
+      "volume_url": "https://dblp.org/rec/conf/icra/2024",
+      "indexed_count": 1760,
+      "sample_url": "https://dblp.org/rec/conf/icra/0001024",
+      "sample_title": "Harnessing the Synergy between Pushing, Grasping, and Throwing to Enhance Object Manipulation in Cluttered Scenarios."
+    },
+    {
+      "series_id": "icse",
+      "year": 2024,
+      "title": "Proceedings of the 46th IEEE/ACM International Conference on Software Engineering, ICSE 2024, Lisbon, Portugal, April 14-20, 2024",
+      "toc_url": "https://dblp.org/db/conf/icse/icse2024",
+      "volume_url": "https://dblp.org/rec/conf/icse/2024",
+      "indexed_count": 237,
+      "sample_url": "https://dblp.org/rec/conf/icse/0001024",
+      "sample_title": "Compiler-directed Migrating API Callsite of Client Code."
+    },
+    {
+      "series_id": "icse",
+      "year": 2024,
+      "title": "Proceedings of the 2024 IEEE/ACM 46th International Conference on Software Engineering: Companion Proceedings, ICSE Companion 2024, Lisbon, Portugal, April 14-20, 2024",
+      "toc_url": "https://dblp.org/db/conf/icse/icse2024c",
+      "volume_url": "https://dblp.org/rec/conf/icse/2024c",
+      "indexed_count": 158,
+      "sample_url": "https://dblp.org/rec/conf/icse/0001K024",
+      "sample_title": "Fault Localization on Verification Witnesses (Poster Paper)."
+    },
+    {
+      "series_id": "icse",
+      "year": 2024,
+      "title": "Proceedings of the 46th International Conference on Software Engineering: Software Engineering in Society, ICSE-SEIS2024, Lisbon, Portugal, April 14-20, 2024",
+      "toc_url": "https://dblp.org/db/conf/icse/seis2024",
+      "volume_url": "https://dblp.org/rec/conf/icse/2024seis",
+      "indexed_count": 18,
+      "sample_url": "https://dblp.org/rec/conf/icse/0001ZK0KB24",
+      "sample_title": "Energy Patterns for Web: An Exploratory Study."
+    },
+    {
+      "series_id": "sp",
+      "year": 2024,
+      "title": "IEEE Symposium on Security and Privacy, SP 2024, San Francisco, CA, USA, May 19-23, 2024",
+      "toc_url": "https://dblp.org/db/conf/sp/sp2024",
+      "volume_url": "https://dblp.org/rec/conf/sp/2024",
+      "indexed_count": 261,
+      "sample_url": "https://dblp.org/rec/conf/sp/AbdullahCKCGJV24",
+      "sample_title": "An Analysis of Recent Advances in Deepfake Image Detection in an Evolving Threat Landscape."
+    },
+    {
+      "series_id": "sp",
+      "year": 2024,
+      "title": "IEEE Security and Privacy, SP 2024 - Workshops, San Francisco, CA, USA, May 23, 2024",
+      "toc_url": "https://dblp.org/db/conf/sp/sp2024w",
+      "volume_url": "https://dblp.org/rec/conf/sp/2024w",
+      "indexed_count": 36,
+      "sample_url": "https://dblp.org/rec/conf/sp/0001SV24",
+      "sample_title": "Certifying Safety in Reinforcement Learning under Adversarial Perturbation Attacks."
+    },
+    {
+      "series_id": "isca",
+      "year": 2024,
+      "title": "51st ACM/IEEE Annual International Symposium on Computer Architecture, ISCA 2024, Buenos Aires, Argentina, June 29 - July 3, 2024",
+      "toc_url": "https://dblp.org/db/conf/isca/isca2024",
+      "volume_url": "https://dblp.org/rec/conf/isca/2024",
+      "indexed_count": 87,
+      "sample_url": "https://dblp.org/rec/conf/isca/AdnanMMN24",
+      "sample_title": "Heterogeneous Acceleration Pipeline for Recommendation System Training."
+    },
+    {
+      "series_id": "kdd",
+      "year": 2024,
+      "title": "Proceedings of the 30th ACM SIGKDD Conference on Knowledge Discovery and Data Mining, KDD 2024, Barcelona, Spain, August 25-29, 2024",
+      "toc_url": "https://dblp.org/db/conf/kdd/kdd2024",
+      "volume_url": "https://dblp.org/rec/conf/kdd/2024",
+      "indexed_count": 642,
+      "sample_url": "https://dblp.org/rec/conf/kdd/0001000T024",
+      "sample_title": "Toward Structure Fairness in Dynamic Graph Embedding: A Trend-aware Dual Debiasing Approach."
+    },
+    {
+      "series_id": "nips",
+      "year": 2024,
+      "title": "Advances in Neural Information Processing Systems 37: Annual Conference on Neural Information Processing Systems 2024, NeurIPS 2024, Vancouver, BC, Canada, December 10 - 15, 2024.",
+      "toc_url": "https://dblp.org/db/conf/nips/neurips2024",
+      "volume_url": "https://dblp.org/rec/conf/nips/2024",
+      "indexed_count": 4494,
+      "sample_url": "https://dblp.org/rec/conf/nips/000100L024",
+      "sample_title": "InterControl: Zero-shot Human Interaction Generation by Controlling Every Joint."
+    },
+    {
+      "series_id": "osdi",
+      "year": 2024,
+      "title": "18th USENIX Symposium on Operating Systems Design and Implementation, OSDI 2024, Santa Clara, CA, USA, July 10-12, 2024.",
+      "toc_url": "https://dblp.org/db/conf/osdi/osdi2024",
+      "volume_url": "https://dblp.org/rec/conf/osdi/2024",
+      "indexed_count": 53,
+      "sample_url": "https://dblp.org/rec/conf/osdi/0001MJWLLLWHLYW24",
+      "sample_title": "Microkernel Goes General: Performance and Compatibility in the HongMeng Production Microkernel."
+    },
+    {
+      "series_id": "sc",
+      "year": 2024,
+      "title": "SC24-W: Workshops of the International Conference for High Performance Computing, Networking, Storage and Analysis, Atlanta, GA, USA, November 17-22, 2024",
+      "toc_url": "https://dblp.org/db/conf/sc/sc2024w",
+      "volume_url": "https://dblp.org/rec/conf/sc/2024w",
+      "indexed_count": 226,
+      "sample_url": "https://dblp.org/rec/conf/sc/0001K24",
+      "sample_title": "Towards Generating Contracts for Scientific Data Analysis Workflows."
+    },
+    {
+      "series_id": "sc",
+      "year": 2024,
+      "title": "Proceedings of the International Conference for High Performance Computing, Networking, Storage, and Analysis, SC 2024, Atlanta, GA, USA, November 17-22, 2024",
+      "toc_url": "https://dblp.org/db/conf/sc/sc2024",
+      "volume_url": "https://dblp.org/rec/conf/sc/2024",
+      "indexed_count": 108,
+      "sample_url": "https://dblp.org/rec/conf/sc/00020H0H24",
+      "sample_title": "CoRD: Combining Raid and Delta for Fast Partial Updates in Erasure-Coded Storage Clusters."
+    },
+    {
+      "series_id": "sigcomm",
+      "year": 2024,
+      "title": "Proceedings of the ACM SIGCOMM 2024 Conference, ACM SIGCOMM 2024, Sydney, NSW, Australia, August 4-8, 2024",
+      "toc_url": "https://dblp.org/db/conf/sigcomm/sigcomm2024",
+      "volume_url": "https://dblp.org/rec/conf/sigcomm/2024",
+      "indexed_count": 62,
+      "sample_url": "https://dblp.org/rec/conf/sigcomm/0004JZGZBDLZWSX24",
+      "sample_title": "R-Pingmesh: A Service-Aware RoCE Network Monitoring and Diagnostic System."
+    },
+    {
+      "series_id": "sigcomm",
+      "year": 2024,
+      "title": "Proceedings of the ACM SIGCOMM 2024 Conference: Posters and Demos, Sydney, NSW, Australia, August 4-8, 2024",
+      "toc_url": "https://dblp.org/db/conf/sigcomm/sigcomm2024pd",
+      "volume_url": "https://dblp.org/rec/conf/sigcomm/2024pd",
+      "indexed_count": 45,
+      "sample_url": "https://dblp.org/rec/conf/sigcomm/0006W0X24",
+      "sample_title": "Demo: Enabling Efficient Perception Sharing via Infrastructure-to-Road Beamforming."
+    },
+    {
+      "series_id": "sigir",
+      "year": 2024,
+      "title": "Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval, SIGIR 2024, Washington DC, USA, July 14-18, 2024",
+      "toc_url": "https://dblp.org/db/conf/sigir/sigir2024",
+      "volume_url": "https://dblp.org/rec/conf/sigir/2024",
+      "indexed_count": 389,
+      "sample_url": "https://dblp.org/rec/conf/sigir/00010GM24",
+      "sample_title": "Clinical Trial Retrieval via Multi-grained Similarity Learning."
+    },
+    {
+      "series_id": "sigmod",
+      "year": 2024,
+      "title": "Companion of the 2024 International Conference on Management of Data, SIGMOD/PODS 2024, Santiago, Chile, June 9-15, 2024",
+      "toc_url": "https://dblp.org/db/conf/sigmod/sigmod2024c",
+      "volume_url": "https://dblp.org/rec/conf/sigmod/2024c",
+      "indexed_count": 90,
+      "sample_url": "https://dblp.org/rec/conf/sigmod/0001FDZ24",
+      "sample_title": "Beyond Bloom: A Tutorial on Future Feature-Rich Filters."
+    },
+    {
+      "series_id": "sosp",
+      "year": 2024,
+      "title": "Proceedings of the ACM SIGOPS 30th Symposium on Operating Systems Principles, SOSP 2024, Austin, TX, USA, November 4-6, 2024",
+      "toc_url": "https://dblp.org/db/conf/sosp/sosp2024",
+      "volume_url": "https://dblp.org/rec/conf/sosp/2024",
+      "indexed_count": 43,
+      "sample_url": "https://dblp.org/rec/conf/sosp/0001HB0CLSACHHL24",
+      "sample_title": "Verus: A Practical Foundation for Systems Verification."
+    },
+    {
+      "series_id": "stoc",
+      "year": 2024,
+      "title": "Proceedings of the 56th Annual ACM Symposium on Theory of Computing, STOC 2024, Vancouver, BC, Canada, June 24-28, 2024",
+      "toc_url": "https://dblp.org/db/conf/stoc/stoc2024",
+      "volume_url": "https://dblp.org/rec/conf/stoc/2024",
+      "indexed_count": 190,
+      "sample_url": "https://dblp.org/rec/conf/stoc/000124",
+      "sample_title": "Random (log n)-CNF Are Hard for Cutting Planes (Again)."
+    },
+    {
+      "series_id": "uist",
+      "year": 2024,
+      "title": "Proceedings of the 37th Annual ACM Symposium on User Interface Software and Technology, UIST 2024, Pittsburgh, PA, USA, October 13-16, 2024",
+      "toc_url": "https://dblp.org/db/conf/uist/uist2024",
+      "volume_url": "https://dblp.org/rec/conf/uist/2024",
+      "indexed_count": 146,
+      "sample_url": "https://dblp.org/rec/conf/uist/0001CHYS24",
+      "sample_title": "Computational Trichromacy Reconstruction: Empowering the Color-Vision Deficient to Recognize Colors Using Augmented Reality."
+    },
+    {
+      "series_id": "uist",
+      "year": 2024,
+      "title": "Adjunct Proceedings of the 37th Annual ACM Symposium on User Interface Software and Technology, UIST Adjunct 2024, Pittsburgh, PA, USA, October 13-16, 2024",
+      "toc_url": "https://dblp.org/db/conf/uist/uist2024a",
+      "volume_url": "https://dblp.org/rec/conf/uist/2024a",
+      "indexed_count": 115,
+      "sample_url": "https://dblp.org/rec/conf/uist/0002SWGHKLLBSFB24",
+      "sample_title": "Demonstrating PopCore: Personal Fabrication of 3D Foamcore Models for Professional High-Quality Applications in Design and Architecture."
+    },
+    {
+      "series_id": "uss",
+      "year": 2024,
+      "title": "33rd USENIX Security Symposium, USENIX Security 2024, Philadelphia, PA, USA, August 14-16, 2024",
+      "toc_url": "https://dblp.org/db/conf/uss/uss2024",
+      "volume_url": "https://dblp.org/rec/conf/uss/2024",
+      "indexed_count": 418,
+      "sample_url": "https://dblp.org/rec/conf/uss/00010024",
+      "sample_title": "SDFuzz: Target States Driven Directed Fuzzing."
+    },
+    {
+      "series_id": "uss",
+      "year": 2024,
+      "title": "Twentieth Symposium on Usable Privacy and Security, SOUPS 2024, Philadelphia, PA, USA, August 11-13, 2024.",
+      "toc_url": "https://dblp.org/db/conf/soups/soups2024",
+      "volume_url": "https://dblp.org/rec/conf/soups/2024",
+      "indexed_count": 33,
+      "sample_url": "https://dblp.org/rec/conf/soups/AckenJJL24",
+      "sample_title": "Who is the IT Department Anyway: An Evaluative Case Study of Shadow IT Mindsets Among Corporate Employees."
+    },
+    {
+      "series_id": "uss",
+      "year": 2024,
+      "title": "18th USENIX WOOT Conference on Offensive Technologies, WOOT 2024, Philadelphia, PA, USA, August 12-13, 2024.",
+      "toc_url": "https://dblp.org/db/conf/woot/woot2024",
+      "volume_url": "https://dblp.org/rec/conf/woot/2024",
+      "indexed_count": 18,
+      "sample_url": "https://dblp.org/rec/conf/woot/BeckerHC24",
+      "sample_title": "SoK: On the Effectiveness of Control-Flow Integrity in Practice."
+    },
+    {
+      "series_id": "uss",
+      "year": 2024,
+      "title": "Proceedings of the 17th Cyber Security Experimentation and Test Workshop, CSET 2024, Philadelphia, PA, USA, 13 August 2024",
+      "toc_url": "https://dblp.org/db/conf/uss/cset2024",
+      "volume_url": "https://dblp.org/rec/conf/uss/2024cset",
+      "indexed_count": 12,
+      "sample_url": "https://dblp.org/rec/conf/uss/BarthaB024",
+      "sample_title": "Measuring Cyber Essentials Security Policies."
+    },
+    {
+      "series_id": "acl",
+      "year": 2023,
+      "title": "Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), ACL 2023, Toronto, Canada, July 9-14, 2023.",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2023-1",
+      "volume_url": "https://dblp.org/rec/conf/acl/2023-1",
+      "indexed_count": 910,
+      "sample_url": "https://dblp.org/rec/conf/acl/00010W023",
+      "sample_title": "XSemPLR: Cross-Lingual Semantic Parsing in Multiple Natural Languages and Meaning Representations."
+    },
+    {
+      "series_id": "acl",
+      "year": 2023,
+      "title": "Findings of the Association for Computational Linguistics: ACL 2023, Toronto, Canada, July 9-14, 2023.",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2023f",
+      "volume_url": "https://dblp.org/rec/conf/acl/2023f",
+      "indexed_count": 902,
+      "sample_url": "https://dblp.org/rec/conf/acl/00010BL23",
+      "sample_title": "Unsupervised Paraphrasing of Multiword Expressions."
+    },
+    {
+      "series_id": "acl",
+      "year": 2023,
+      "title": "Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics (Volume 2: Short Papers), ACL 2023, Toronto, Canada, July 9-14, 2023.",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2023-2",
+      "volume_url": "https://dblp.org/rec/conf/acl/2023-2",
+      "indexed_count": 164,
+      "sample_url": "https://dblp.org/rec/conf/acl/000123",
+      "sample_title": "Back to Patterns: Efficient Japanese Morphological Analysis with Feature-Sequence Trie."
+    },
+    {
+      "series_id": "acl",
+      "year": 2023,
+      "title": "Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics (Volume 5: Industry Track), ACL 2023, Toronto, Canada, July 9-14, 2023.",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2023i",
+      "volume_url": "https://dblp.org/rec/conf/acl/2023i",
+      "indexed_count": 77,
+      "sample_url": "https://dblp.org/rec/conf/acl/0002ZACKMRZ23",
+      "sample_title": "Federated Learning of Gboard Language Models with Differential Privacy."
+    },
+    {
+      "series_id": "acl",
+      "year": 2023,
+      "title": "Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics (Volume 3: System Demonstrations), ACL 2023, Toronto, Canada, July 10-12, 2023.",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2023d",
+      "volume_url": "https://dblp.org/rec/conf/acl/2023d",
+      "indexed_count": 59,
+      "sample_url": "https://dblp.org/rec/conf/acl/0001C0FC23",
+      "sample_title": "OpenSLU: A Unified, Modularized, and Extensible Toolkit for Spoken Language Understanding."
+    },
+    {
+      "series_id": "acl",
+      "year": 2023,
+      "title": "Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics (Volume 4: Student Research Workshop), ACL 2023, Toronto, Canada, July 9-14, 2023.",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2023s",
+      "volume_url": "https://dblp.org/rec/conf/acl/2023s",
+      "indexed_count": 33,
+      "sample_url": "https://dblp.org/rec/conf/acl/Anikina23",
+      "sample_title": "Towards Efficient Dialogue Processing in the Emergency Response Domain."
+    },
+    {
+      "series_id": "acl",
+      "year": 2023,
+      "title": "Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics (Volume 6: Tutorial Abstracts), ACL 2023, Toronto, Canada, July 9-14, 2023.",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2023t",
+      "volume_url": "https://dblp.org/rec/conf/acl/2023t",
+      "indexed_count": 7,
+      "sample_url": "https://dblp.org/rec/conf/acm/0001CZNCR23",
+      "sample_title": "Indirectly Supervised Natural Language Processing."
+    },
+    {
+      "series_id": "cav",
+      "year": 2023,
+      "title": "Computer Aided Verification - 35th International Conference, CAV 2023, Paris, France, July 17-22, 2023, Proceedings, Part I",
+      "toc_url": "https://dblp.org/db/conf/cav/cav2023-1",
+      "volume_url": "https://dblp.org/rec/conf/cav/2023-1",
+      "indexed_count": 23,
+      "sample_url": "https://dblp.org/rec/conf/cav/AbdullaAGKV23",
+      "sample_title": "Overcoming Memory Weakness with Unified Fairness - Systematic Verification of Liveness in Weak Memory Models."
+    },
+    {
+      "series_id": "cav",
+      "year": 2023,
+      "title": "Computer Aided Verification - 35th International Conference, CAV 2023, Paris, France, July 17-22, 2023, Proceedings, Part III",
+      "toc_url": "https://dblp.org/db/conf/cav/cav2023-3",
+      "volume_url": "https://dblp.org/rec/conf/cav/2023-3",
+      "indexed_count": 23,
+      "sample_url": "https://dblp.org/rec/conf/cav/AkshayCMZ23",
+      "sample_title": "MDPs as Distribution Transformers: Affine Invariant Synthesis for Safety Objectives."
+    },
+    {
+      "series_id": "cav",
+      "year": 2023,
+      "title": "Computer Aided Verification - 35th International Conference, CAV 2023, Paris, France, July 17-22, 2023, Proceedings, Part II",
+      "toc_url": "https://dblp.org/db/conf/cav/cav2023-2",
+      "volume_url": "https://dblp.org/rec/conf/cav/2023-2",
+      "indexed_count": 21,
+      "sample_url": "https://dblp.org/rec/conf/cav/AmirMZKS23",
+      "sample_title": "Verifying Generalization in Deep Learning."
+    },
+    {
+      "series_id": "ccs",
+      "year": 2023,
+      "title": "Proceedings of the 2023 ACM SIGSAC Conference on Computer and Communications Security, CCS 2023, Copenhagen, Denmark, November 26-30, 2023",
+      "toc_url": "https://dblp.org/db/conf/ccs/ccs2023",
+      "volume_url": "https://dblp.org/rec/conf/ccs/2023",
+      "indexed_count": 292,
+      "sample_url": "https://dblp.org/rec/conf/ccs/00010PMZJG23",
+      "sample_title": "HE3DB: An Efficient and Elastic Encrypted Database Via Arithmetic-And-Logic Fully Homomorphic Encryption."
+    },
+    {
+      "series_id": "chi",
+      "year": 2023,
+      "title": "Proceedings of the 2023 CHI Conference on Human Factors in Computing Systems, CHI 2023, Hamburg, Germany, April 23-28, 2023",
+      "toc_url": "https://dblp.org/db/conf/chi/chi2023",
+      "volume_url": "https://dblp.org/rec/conf/chi/2023",
+      "indexed_count": 879,
+      "sample_url": "https://dblp.org/rec/conf/chi/0001BV23",
+      "sample_title": "The Halting problem: Video analysis of self-driving cars in traffic."
+    },
+    {
+      "series_id": "chi",
+      "year": 2023,
+      "title": "Extended Abstracts of the 2023 CHI Conference on Human Factors in Computing Systems, CHI EA 2023, Hamburg, Germany, April 23-28, 2023",
+      "toc_url": "https://dblp.org/db/conf/chi/chi2023a",
+      "volume_url": "https://dblp.org/rec/conf/chi/2023a",
+      "indexed_count": 599,
+      "sample_url": "https://dblp.org/rec/conf/chi/000123",
+      "sample_title": "CHI2023 Course on How to Peer Review for CHI (and Beyond)."
+    },
+    {
+      "series_id": "cvpr",
+      "year": 2023,
+      "title": "IEEE/CVF Conference on Computer Vision and Pattern Recognition, CVPR 2023, Vancouver, BC, Canada, June 17-24, 2023",
+      "toc_url": "https://dblp.org/db/conf/cvpr/cvpr2023",
+      "volume_url": "https://dblp.org/rec/conf/cvpr/2023",
+      "indexed_count": 2353,
+      "sample_url": "https://dblp.org/rec/conf/cvpr/000100LS23",
+      "sample_title": "Neighborhood Attention Transformer."
+    },
+    {
+      "series_id": "cvpr",
+      "year": 2023,
+      "title": "IEEE/CVF Conference on Computer Vision and Pattern Recognition, CVPR 2023 - Workshops, Vancouver, BC, Canada, June 17-24, 2023",
+      "toc_url": "https://dblp.org/db/conf/cvpr/cvprw2023",
+      "volume_url": "https://dblp.org/rec/conf/cvpr/2023w",
+      "indexed_count": 698,
+      "sample_url": "https://dblp.org/rec/conf/cvpr/AbbasnejadZSWCGA23",
+      "sample_title": "SCONE-GAN: Semantic Contrastive learning-based Generative Adversarial Network for an end-to-end image translation."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2023,
+      "title": "Findings of the Association for Computational Linguistics: EMNLP 2023, Singapore, December 6-10, 2023.",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2023f",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2023f",
+      "indexed_count": 1061,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/00010CZBFCLC23",
+      "sample_title": "Conversational Recommender System and Large Language Model Are Made for Each Other in E-commerce Pre-sales Dialogue."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2023,
+      "title": "Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing, EMNLP 2023, Singapore, December 6-10, 2023",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2023",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2023",
+      "indexed_count": 1048,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/00010L23",
+      "sample_title": "GLEN: Generative Retrieval via Lexical Index Learning."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2023,
+      "title": "Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing: EMNLP 2023 - Industry Track, Singapore, December 6-10, 2023",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2023i",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2023i",
+      "indexed_count": 78,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/0001ZSNTC23",
+      "sample_title": "Investigating Table-to-Text Generation Capabilities of Large Language Models in Real-World Information Seeking Scenarios."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2023,
+      "title": "Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing, EMNLP 2023 - System Demonstrations, Singapore, December 6-10, 2023",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2023d",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2023d",
+      "indexed_count": 53,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/00040WH023",
+      "sample_title": "InsightPilot: An LLM-Empowered Automated Data Exploration System."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2023,
+      "title": "Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing: EMNLP 2023 - Tutorial Abstracts, Singapore, December 6-10, 2023",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2023t",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2023t",
+      "indexed_count": 7,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/0001YL0S23",
+      "sample_title": "LLM-driven Instruction Following: Progresses and Concerns."
+    },
+    {
+      "series_id": "focs",
+      "year": 2023,
+      "title": "64th IEEE Annual Symposium on Foundations of Computer Science, FOCS 2023, Santa Cruz, CA, USA, November 6-9, 2023",
+      "toc_url": "https://dblp.org/db/conf/focs/focs2023",
+      "volume_url": "https://dblp.org/rec/conf/focs/2023",
+      "indexed_count": 142,
+      "sample_url": "https://dblp.org/rec/conf/focs/00010W0Y23",
+      "sample_title": "Towards derandomising Markov chain Monte Carlo."
+    },
+    {
+      "series_id": "icde",
+      "year": 2023,
+      "title": "39th IEEE International Conference on Data Engineering, ICDE 2023, Anaheim, CA, USA, April 3-7, 2023",
+      "toc_url": "https://dblp.org/db/conf/icde/icde2023",
+      "volume_url": "https://dblp.org/rec/conf/icde/2023",
+      "indexed_count": 386,
+      "sample_url": "https://dblp.org/rec/conf/icde/000100ZL23",
+      "sample_title": "HGMatch: A Match-by-Hyperedge Approach for Subgraph Matching on Hypergraphs."
+    },
+    {
+      "series_id": "icde",
+      "year": 2023,
+      "title": "39th IEEE International Conference on Data Engineering, ICDE 2023 - Workshops, Anaheim, CA, USA, April 3-7, 2023",
+      "toc_url": "https://dblp.org/db/conf/icde/icde2023w",
+      "volume_url": "https://dblp.org/rec/conf/icde/2023w",
+      "indexed_count": 35,
+      "sample_url": "https://dblp.org/rec/conf/icde/AladwaniAKAD23",
+      "sample_title": "Query-driven Edge Node Selection in Distributed Learning Environments."
+    },
+    {
+      "series_id": "iclr",
+      "year": 2023,
+      "title": "The Eleventh International Conference on Learning Representations, ICLR 2023, Kigali, Rwanda, May 1-5, 2023",
+      "toc_url": "https://dblp.org/db/conf/iclr/iclr2023",
+      "volume_url": "https://dblp.org/rec/conf/iclr/2023",
+      "indexed_count": 1573,
+      "sample_url": "https://dblp.org/rec/conf/iclr/000100LDC23",
+      "sample_title": "Multimodal Analogical Reasoning over Knowledge Graphs."
+    },
+    {
+      "series_id": "iclr",
+      "year": 2023,
+      "title": "The First Tiny Papers Track at ICLR 2023, Tiny Papers @ ICLR 2023, Kigali, Rwanda, May 5, 2023",
+      "toc_url": "https://dblp.org/db/conf/iclr/iclr2023tiny",
+      "volume_url": "https://dblp.org/rec/conf/iclr/2023tiny",
+      "indexed_count": 219,
+      "sample_url": "https://dblp.org/rec/conf/iclr/AbbelkarimEES23",
+      "sample_title": "Model Extraction Attacks on Arabic BERT-Based APIs."
+    },
+    {
+      "series_id": "icml",
+      "year": 2023,
+      "title": "International Conference on Machine Learning, ICML 2023, 23-29 July 2023, Honolulu, Hawaii, USA.",
+      "toc_url": "https://dblp.org/db/conf/icml/icml2023",
+      "volume_url": "https://dblp.org/rec/conf/icml/2023",
+      "indexed_count": 1828,
+      "sample_url": "https://dblp.org/rec/conf/icml/00010IZ23",
+      "sample_title": "Optimal Goal-Reaching Reinforcement Learning via Quasimetric Learning."
+    },
+    {
+      "series_id": "icra",
+      "year": 2023,
+      "title": "IEEE International Conference on Robotics and Automation, ICRA 2023, London, UK, May 29 - June 2, 2023",
+      "toc_url": "https://dblp.org/db/conf/icra/icra2023",
+      "volume_url": "https://dblp.org/rec/conf/icra/2023",
+      "indexed_count": 1341,
+      "sample_url": "https://dblp.org/rec/conf/icra/AbdikadirovaPJHH23",
+      "sample_title": "Bilateral asymmetric hip stiffness applied by a robotic hip exoskeleton elicits kinematic and kinetic adaptation."
+    },
+    {
+      "series_id": "icse",
+      "year": 2023,
+      "title": "45th IEEE/ACM International Conference on Software Engineering, ICSE 2023, Melbourne, Australia, May 14-20, 2023",
+      "toc_url": "https://dblp.org/db/conf/icse/icse2023",
+      "volume_url": "https://dblp.org/rec/conf/icse/2023",
+      "indexed_count": 211,
+      "sample_url": "https://dblp.org/rec/conf/icse/AhmadKDKJW23",
+      "sample_title": "How Do We Read Formal Claims? Eye-Tracking and the Cognition of Proofs about Algorithms."
+    },
+    {
+      "series_id": "icse",
+      "year": 2023,
+      "title": "45th IEEE/ACM International Conference on Software Engineering: ICSE 2023 Companion Proceedings, Melbourne, Australia, May 14-20, 2023",
+      "toc_url": "https://dblp.org/db/conf/icse/icse2023c",
+      "volume_url": "https://dblp.org/rec/conf/icse/2023c",
+      "indexed_count": 96,
+      "sample_url": "https://dblp.org/rec/conf/icse/0001023",
+      "sample_title": "Quantum Software Testing: A Brief Introduction."
+    },
+    {
+      "series_id": "icse",
+      "year": 2023,
+      "title": "45th IEEE/ACM International Conference on Software Engineering: New Ideas and Emerging Results, NIER@ICSE, Melbourne, Australia, May 14-20, 2023",
+      "toc_url": "https://dblp.org/db/conf/icse/nier2023",
+      "volume_url": "https://dblp.org/rec/conf/icse/2023nier",
+      "indexed_count": 25,
+      "sample_url": "https://dblp.org/rec/conf/icse/BarrBHMT23",
+      "sample_title": "Continuously Accelerating Research."
+    },
+    {
+      "series_id": "icse",
+      "year": 2023,
+      "title": "45th IEEE/ACM International Conference on Software Engineering: Software Engineering in Society, SEIS@ICSE 2023, Melbourne, Australia, May 14-20, 2023",
+      "toc_url": "https://dblp.org/db/conf/icse/seis2023",
+      "volume_url": "https://dblp.org/rec/conf/icse/2023seis",
+      "indexed_count": 20,
+      "sample_url": "https://dblp.org/rec/conf/icse/BatoolLFK23",
+      "sample_title": "Software Engineering for Smart Things in Public Spaces: Initial Insights and Challenges."
+    },
+    {
+      "series_id": "sp",
+      "year": 2023,
+      "title": "44th IEEE Symposium on Security and Privacy, SP 2023, San Francisco, CA, USA, May 21-25, 2023",
+      "toc_url": "https://dblp.org/db/conf/sp/sp2023",
+      "volume_url": "https://dblp.org/rec/conf/sp/2023",
+      "indexed_count": 200,
+      "sample_url": "https://dblp.org/rec/conf/sp/AhadJAKKK23",
+      "sample_title": "Pyfet: Forensically Equivalent Transformation for Python Binary Decompilation."
+    },
+    {
+      "series_id": "sp",
+      "year": 2023,
+      "title": "2023 IEEE Security and Privacy Workshops (SPW), San Francisco, CA, USA, May 25, 2023",
+      "toc_url": "https://dblp.org/db/conf/sp/sp2023w",
+      "volume_url": "https://dblp.org/rec/conf/sp/2023w",
+      "indexed_count": 36,
+      "sample_url": "https://dblp.org/rec/conf/sp/AghabagherlooGP23",
+      "sample_title": "On the Brittleness of Robust Features: An Exploratory Analysis of Model Robustness and Illusionary Robust Features."
+    },
+    {
+      "series_id": "isca",
+      "year": 2023,
+      "title": "Proceedings of the 50th Annual International Symposium on Computer Architecture, ISCA 2023, Orlando, FL, USA, June 17-21, 2023",
+      "toc_url": "https://dblp.org/db/conf/isca/isca2023",
+      "volume_url": "https://dblp.org/rec/conf/isca/2023",
+      "indexed_count": 84,
+      "sample_url": "https://dblp.org/rec/conf/isca/0001BKZKD23",
+      "sample_title": "EdgePC: Efficient Deep Learning Analytics for Point Clouds on Edge Devices."
+    },
+    {
+      "series_id": "kdd",
+      "year": 2023,
+      "title": "Proceedings of the 29th ACM SIGKDD Conference on Knowledge Discovery and Data Mining, KDD 2023, Long Beach, CA, USA, August 6-10, 2023",
+      "toc_url": "https://dblp.org/db/conf/kdd/kdd2023",
+      "volume_url": "https://dblp.org/rec/conf/kdd/2023",
+      "indexed_count": 564,
+      "sample_url": "https://dblp.org/rec/conf/kdd/00010PK23",
+      "sample_title": "κHGCN: Tree-likeness Modeling via Continuous and Discrete Curvature Learning."
+    },
+    {
+      "series_id": "nips",
+      "year": 2023,
+      "title": "Advances in Neural Information Processing Systems 36: Annual Conference on Neural Information Processing Systems 2023, NeurIPS 2023, New Orleans, LA, USA, December 10 - 16, 2023.",
+      "toc_url": "https://dblp.org/db/conf/nips/neurips2023",
+      "volume_url": "https://dblp.org/rec/conf/nips/2023",
+      "indexed_count": 3540,
+      "sample_url": "https://dblp.org/rec/conf/nips/000100M0WCW23",
+      "sample_title": "Extensible Prompts for Language Models on Zero-shot Language Style Customization."
+    },
+    {
+      "series_id": "osdi",
+      "year": 2023,
+      "title": "17th USENIX Symposium on Operating Systems Design and Implementation, OSDI 2023, Boston, MA, USA, July 10-12, 2023.",
+      "toc_url": "https://dblp.org/db/conf/osdi/osdi2023",
+      "volume_url": "https://dblp.org/rec/conf/osdi/2023",
+      "indexed_count": 55,
+      "sample_url": "https://dblp.org/rec/conf/osdi/00010XMXMG0Z23",
+      "sample_title": "Welder: Scheduling Deep Learning Memory Access via Tile-graph."
+    },
+    {
+      "series_id": "sc",
+      "year": 2023,
+      "title": "Proceedings of the SC '23 Workshops of The International Conference on High Performance Computing, Network, Storage, and Analysis, SC-W 2023, Denver, CO, USA, November 12-17, 2023",
+      "toc_url": "https://dblp.org/db/conf/sc/sc2023w",
+      "volume_url": "https://dblp.org/rec/conf/sc/2023w",
+      "indexed_count": 257,
+      "sample_url": "https://dblp.org/rec/conf/sc/0002JLBG23",
+      "sample_title": "Fortran performance optimisation and auto-parallelisation by leveraging MLIR-based domain specific abstractions in Flang."
+    },
+    {
+      "series_id": "sc",
+      "year": 2023,
+      "title": "Proceedings of the International Conference for High Performance Computing, Networking, Storage and Analysis, SC 2023, Denver, CO, USA, November 12-17, 2023",
+      "toc_url": "https://dblp.org/db/conf/sc/sc2023",
+      "volume_url": "https://dblp.org/rec/conf/sc/2023",
+      "indexed_count": 99,
+      "sample_url": "https://dblp.org/rec/conf/sc/0002CKK23",
+      "sample_title": "MBFGraph: An SSD-based External Graph System for Evolving Graphs."
+    },
+    {
+      "series_id": "sigcomm",
+      "year": 2023,
+      "title": "Proceedings of the ACM SIGCOMM 2023 Conference, ACM SIGCOMM 2023, New York, NY, USA, 10-14 September 2023",
+      "toc_url": "https://dblp.org/db/conf/sigcomm/sigcomm2023",
+      "volume_url": "https://dblp.org/rec/conf/sigcomm/2023",
+      "indexed_count": 107,
+      "sample_url": "https://dblp.org/rec/conf/sigcomm/0001KA23",
+      "sample_title": "Host Congestion Control."
+    },
+    {
+      "series_id": "sigir",
+      "year": 2023,
+      "title": "Proceedings of the 46th International ACM SIGIR Conference on Research and Development in Information Retrieval, SIGIR 2023, Taipei, Taiwan, July 23-27, 2023",
+      "toc_url": "https://dblp.org/db/conf/sigir/sigir2023",
+      "volume_url": "https://dblp.org/rec/conf/sigir/2023",
+      "indexed_count": 469,
+      "sample_url": "https://dblp.org/rec/conf/sigir/00010CLWLX23",
+      "sample_title": "Representation and Labeling Gap Bridging for Cross-lingual Named Entity Recognition."
+    },
+    {
+      "series_id": "sigmod",
+      "year": 2023,
+      "title": "Companion of the 2023 International Conference on Management of Data, SIGMOD/PODS 2023, Seattle, WA, USA, June 18-23, 2023",
+      "toc_url": "https://dblp.org/db/conf/sigmod/sigmod2023c",
+      "volume_url": "https://dblp.org/rec/conf/sigmod/2023c",
+      "indexed_count": 68,
+      "sample_url": "https://dblp.org/rec/conf/sigmod/000123",
+      "sample_title": "Mixed Methods Machine Learning."
+    },
+    {
+      "series_id": "sosp",
+      "year": 2023,
+      "title": "Proceedings of the 29th Symposium on Operating Systems Principles, SOSP 2023, Koblenz, Germany, October 23-26, 2023",
+      "toc_url": "https://dblp.org/db/conf/sosp/sosp2023",
+      "volume_url": "https://dblp.org/rec/conf/sosp/2023",
+      "indexed_count": 43,
+      "sample_url": "https://dblp.org/rec/conf/sosp/0001AABBCCCCCCC23",
+      "sample_title": "Project Silica: Towards Sustainable Cloud Archival Storage in Glass."
+    },
+    {
+      "series_id": "stoc",
+      "year": 2023,
+      "title": "Proceedings of the 55th Annual ACM Symposium on Theory of Computing, STOC 2023, Orlando, FL, USA, June 20-23, 2023",
+      "toc_url": "https://dblp.org/db/conf/stoc/stoc2023",
+      "volume_url": "https://dblp.org/rec/conf/stoc/2023",
+      "indexed_count": 155,
+      "sample_url": "https://dblp.org/rec/conf/stoc/0001G23",
+      "sample_title": "Faster Deterministic Distributed MIS and Approximate Matching."
+    },
+    {
+      "series_id": "uist",
+      "year": 2023,
+      "title": "Adjunct Proceedings of the 36th Annual ACM Symposium on User Interface Software and Technology, UIST 2023, San Francisco, CA, USA, 29 October 2023- 1 November 2023",
+      "toc_url": "https://dblp.org/db/conf/uist/uist2023a",
+      "volume_url": "https://dblp.org/rec/conf/uist/2023a",
+      "indexed_count": 122,
+      "sample_url": "https://dblp.org/rec/conf/uist/0004SLLLM23",
+      "sample_title": "InkBrush: A Flexible and Controllable Authoring Tool for 3D Ink Painting."
+    },
+    {
+      "series_id": "uist",
+      "year": 2023,
+      "title": "Proceedings of the 36th Annual ACM Symposium on User Interface Software and Technology, UIST 2023, San Francisco, CA, USA, 29 October 2023- 1 November 2023",
+      "toc_url": "https://dblp.org/db/conf/uist/uist2023",
+      "volume_url": "https://dblp.org/rec/conf/uist/2023",
+      "indexed_count": 121,
+      "sample_url": "https://dblp.org/rec/conf/uist/0001G023",
+      "sample_title": "InteractionAdapt: Interaction-driven Workspace Adaptation for Situated Virtual Reality Environments."
+    },
+    {
+      "series_id": "uss",
+      "year": 2023,
+      "title": "32nd USENIX Security Symposium, USENIX Security 2023, Anaheim, CA, USA, August 9-11, 2023",
+      "toc_url": "https://dblp.org/db/conf/uss/uss2023",
+      "volume_url": "https://dblp.org/rec/conf/uss/2023",
+      "indexed_count": 422,
+      "sample_url": "https://dblp.org/rec/conf/uss/0001BK23",
+      "sample_title": "ACon2: Adaptive Conformal Consensus for Provable Blockchain Oracles."
+    },
+    {
+      "series_id": "uss",
+      "year": 2023,
+      "title": "Nineteenth Symposium on Usable Privacy and Security, SOUPS 2023, Anaheim, CA, USA, August 5-7, 2023",
+      "toc_url": "https://dblp.org/db/conf/soups/soups2023",
+      "volume_url": "https://dblp.org/rec/conf/soups/2023",
+      "indexed_count": 33,
+      "sample_url": "https://dblp.org/rec/conf/soups/0001SBHVSM23",
+      "sample_title": "Understanding the Viability of Gmail's Origin Indicator for Identifying the Sender."
+    },
+    {
+      "series_id": "uss",
+      "year": 2023,
+      "title": "2023 Cyber Security Experimentation and Test Workshop, CSET 2023, Marina del Rey, CA, USA, August 7-8, 2023",
+      "toc_url": "https://dblp.org/db/conf/uss/cset2023",
+      "volume_url": "https://dblp.org/rec/conf/uss/2023cset",
+      "indexed_count": 9,
+      "sample_url": "https://dblp.org/rec/conf/uss/BergerSA23",
+      "sample_title": "Cadence: A Simulator for Human Movement-based Communication Protocols."
+    },
+    {
+      "series_id": "acl",
+      "year": 2022,
+      "title": "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), ACL 2022, Dublin, Ireland, May 22-27, 2022",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2022-1",
+      "volume_url": "https://dblp.org/rec/conf/acl/2022-1",
+      "indexed_count": 604,
+      "sample_url": "https://dblp.org/rec/conf/acl/00010022",
+      "sample_title": "Graph Pre-training for AMR Parsing and Generation."
+    },
+    {
+      "series_id": "acl",
+      "year": 2022,
+      "title": "Findings of the Association for Computational Linguistics: ACL 2022, Dublin, Ireland, May 22-27, 2022.",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2022f",
+      "volume_url": "https://dblp.org/rec/conf/acl/2022f",
+      "indexed_count": 332,
+      "sample_url": "https://dblp.org/rec/conf/acl/0001FY22",
+      "sample_title": "ASSIST: Towards Label Noise-Robust Dialogue State Tracking."
+    },
+    {
+      "series_id": "acl",
+      "year": 2022,
+      "title": "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics (Volume 2: Short Papers), ACL 2022, Dublin, Ireland, May 22-27, 2022",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2022-2",
+      "volume_url": "https://dblp.org/rec/conf/acl/2022-2",
+      "indexed_count": 98,
+      "sample_url": "https://dblp.org/rec/conf/acl/0002GLZH22",
+      "sample_title": "Text Smoothing: Enhance Various Data Augmentation Methods on Text Classification Tasks."
+    },
+    {
+      "series_id": "acl",
+      "year": 2022,
+      "title": "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics: Student Research Workshop, ACL 2022, Dublin, Ireland, May 22-27, 2022",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2022s",
+      "volume_url": "https://dblp.org/rec/conf/acl/2022s",
+      "indexed_count": 40,
+      "sample_url": "https://dblp.org/rec/conf/acl/0004K22",
+      "sample_title": "Explicit Object Relation Alignment for Vision and Language Navigation."
+    },
+    {
+      "series_id": "acl",
+      "year": 2022,
+      "title": "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics, ACL 2022 - System Demonstrations, Dublin, Ireland, May 22-27, 2022",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2022-d",
+      "volume_url": "https://dblp.org/rec/conf/acl/2022d",
+      "indexed_count": 27,
+      "sample_url": "https://dblp.org/rec/conf/acl/BachSYWRNSKBFAD22",
+      "sample_title": "PromptSource: An Integrated Development Environment and Repository for Natural Language Prompts."
+    },
+    {
+      "series_id": "acl",
+      "year": 2022,
+      "title": "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics, ACL 2022 - Tutorial Abstracts, Dublin, Ireland, May 22-27, 2022",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2022-t",
+      "volume_url": "https://dblp.org/rec/conf/acl/2022-t",
+      "indexed_count": 8,
+      "sample_url": "https://dblp.org/rec/conf/acl/AgrawalTN22",
+      "sample_title": "Vision-Language Pretraining: Current Trends and the Future."
+    },
+    {
+      "series_id": "cav",
+      "year": 2022,
+      "title": "Computer Aided Verification - 34th International Conference, CAV 2022, Haifa, Israel, August 7-10, 2022, Proceedings, Part I",
+      "toc_url": "https://dblp.org/db/conf/cav/cav2022-1",
+      "volume_url": "https://dblp.org/rec/conf/cav/2022-1",
+      "indexed_count": 27,
+      "sample_url": "https://dblp.org/rec/conf/cav/AlbertBIRR22",
+      "sample_title": "Distilling Constraints in Zero-Knowledge Protocols."
+    },
+    {
+      "series_id": "cav",
+      "year": 2022,
+      "title": "Computer Aided Verification - 34th International Conference, CAV 2022, Haifa, Israel, August 7-10, 2022, Proceedings, Part II",
+      "toc_url": "https://dblp.org/db/conf/cav/cav2022-2",
+      "volume_url": "https://dblp.org/rec/conf/cav/2022-2",
+      "indexed_count": 26,
+      "sample_url": "https://dblp.org/rec/conf/cav/AgarwalGKM22",
+      "sample_title": "PAC Statistical Model Checking of Mean Payoff in Discrete- and Continuous-Time MDP."
+    },
+    {
+      "series_id": "ccs",
+      "year": 2022,
+      "title": "Proceedings of the 2022 ACM SIGSAC Conference on Computer and Communications Security, CCS 2022, Los Angeles, CA, USA, November 7-11, 2022",
+      "toc_url": "https://dblp.org/db/conf/ccs/ccs2022",
+      "volume_url": "https://dblp.org/rec/conf/ccs/2022",
+      "indexed_count": 287,
+      "sample_url": "https://dblp.org/rec/conf/ccs/00010SV22",
+      "sample_title": "Private and Reliable Neural Network Inference."
+    },
+    {
+      "series_id": "chi",
+      "year": 2022,
+      "title": "CHI '22: CHI Conference on Human Factors in Computing Systems, New Orleans, LA, USA, 29 April 2022 - 5 May 2022",
+      "toc_url": "https://dblp.org/db/conf/chi/chi2022",
+      "volume_url": "https://dblp.org/rec/conf/chi/2022",
+      "indexed_count": 637,
+      "sample_url": "https://dblp.org/rec/conf/chi/0001B0JOZRSCSR22",
+      "sample_title": "Can't Touch This: Rethinking Public Technology in a COVID-19 Era."
+    },
+    {
+      "series_id": "chi",
+      "year": 2022,
+      "title": "CHI '22: CHI Conference on Human Factors in Computing Systems, New Orleans, LA, USA, 29 April 2022 - 5 May 2022, Extended Abstracts",
+      "toc_url": "https://dblp.org/db/conf/chi/chi2022a",
+      "volume_url": "https://dblp.org/rec/conf/chi/2022a",
+      "indexed_count": 491,
+      "sample_url": "https://dblp.org/rec/conf/chi/0001H0HOV22",
+      "sample_title": "Empathy-Centric Design At Scale."
+    },
+    {
+      "series_id": "cvpr",
+      "year": 2022,
+      "title": "IEEE/CVF Conference on Computer Vision and Pattern Recognition, CVPR 2022, New Orleans, LA, USA, June 18-24, 2022",
+      "toc_url": "https://dblp.org/db/conf/cvpr/cvpr2022",
+      "volume_url": "https://dblp.org/rec/conf/cvpr/2022",
+      "indexed_count": 2072,
+      "sample_url": "https://dblp.org/rec/conf/cvpr/00010C00022",
+      "sample_title": "Multimodal Token Fusion for Vision Transformers."
+    },
+    {
+      "series_id": "cvpr",
+      "year": 2022,
+      "title": "IEEE/CVF Conference on Computer Vision and Pattern Recognition Workshops, CVPR Workshops 2022, New Orleans, LA, USA, June 19-20, 2022",
+      "toc_url": "https://dblp.org/db/conf/cvpr/cvpr2022w",
+      "volume_url": "https://dblp.org/rec/conf/cvpr/2022w",
+      "indexed_count": 560,
+      "sample_url": "https://dblp.org/rec/conf/cvpr/0001EJA22",
+      "sample_title": "Learning Co-segmentation by Segment Swapping for Retrieval and Discovery."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2022,
+      "title": "Proceedings of the 2022 Conference on Empirical Methods in Natural Language Processing, EMNLP 2022, Abu Dhabi, United Arab Emirates, December 7-11, 2022.",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2022",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2022",
+      "indexed_count": 828,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/0001CY22",
+      "sample_title": "Bilingual Synchronization: Restoring Translational Relationships with Editing Operations."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2022,
+      "title": "Findings of the Association for Computational Linguistics: EMNLP 2022, Abu Dhabi, United Arab Emirates, December 7-11, 2022.",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2022f",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2022f",
+      "indexed_count": 547,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/0001CA0C22",
+      "sample_title": "Beyond Counting Datasets: A Survey of Multilingual Dataset Construction and Necessary Resources."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2022,
+      "title": "Proceedings of the 2022 Conference on Empirical Methods in Natural Language Processing: EMNLP 2022 - Industry Track, Abu Dhabi, UAE, December 7 - 11, 2022",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2022i",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2022i",
+      "indexed_count": 65,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/AguirreSGLMP22",
+      "sample_title": "Exploiting In-Domain Bilingual Corpora for Zero-Shot Transfer Learning in NLU of Intra-Sentential Code-Switching Chatbot Interactions."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2022,
+      "title": "Proceedings of the The 2022 Conference on Empirical Methods in Natural Language Processing, EMNLP 2022 - System Demonstrations, Abu Dhabi, UAE, December 7-11, 2022",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2022-d",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2022-d",
+      "indexed_count": 42,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/AbhishekILDMRI22",
+      "sample_title": "SPEAR : Semi-supervised Data Programming in Python."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2022,
+      "title": "Proceedings of the 2022 Conference on Empirical Methods in Natural Language Processing: EMNLP 2022 - Tutorial Abstracts, Abu Dhabi, United Arab Emirates, December 7-11, 2022",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2022t",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2022t",
+      "indexed_count": 7,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/0001F022",
+      "sample_title": "CausalNLP Tutorial: An Introduction to Causality for Natural Language Processing."
+    },
+    {
+      "series_id": "focs",
+      "year": 2022,
+      "title": "62nd IEEE Annual Symposium on Foundations of Computer Science, FOCS 2021, Denver, CO, USA, February 7-10, 2022",
+      "toc_url": "https://dblp.org/db/conf/focs/focs2021",
+      "volume_url": "https://dblp.org/rec/conf/focs/2021",
+      "indexed_count": 118,
+      "sample_url": "https://dblp.org/rec/conf/focs/00010P21",
+      "sample_title": "A Hitting Set Relaxation for $k$-Server and an Extension to Time-Windows."
+    },
+    {
+      "series_id": "focs",
+      "year": 2022,
+      "title": "63rd IEEE Annual Symposium on Foundations of Computer Science, FOCS 2022, Denver, CO, USA, October 31 - November 3, 2022",
+      "toc_url": "https://dblp.org/db/conf/focs/focs2022",
+      "volume_url": "https://dblp.org/rec/conf/focs/2022",
+      "indexed_count": 110,
+      "sample_url": "https://dblp.org/rec/conf/focs/000122",
+      "sample_title": "Local Computation of Maximal Independent Set."
+    },
+    {
+      "series_id": "icde",
+      "year": 2022,
+      "title": "38th IEEE International Conference on Data Engineering, ICDE 2022, Kuala Lumpur, Malaysia, May 9-12, 2022",
+      "toc_url": "https://dblp.org/db/conf/icde/icde2022",
+      "volume_url": "https://dblp.org/rec/conf/icde/2022",
+      "indexed_count": 320,
+      "sample_url": "https://dblp.org/rec/conf/icde/AbidiCLZ22",
+      "sample_title": "On Maximising the Vertex Coverage for Top-k t-Bicliques in Bipartite Graphs."
+    },
+    {
+      "series_id": "icde",
+      "year": 2022,
+      "title": "38th IEEE International Conference on Data Engineering Workshops, ICDE Workshops 2022, Kuala Lumpur, Malaysia, May 9, 2022",
+      "toc_url": "https://dblp.org/db/conf/icde/icde2022w",
+      "volume_url": "https://dblp.org/rec/conf/icde/2022w",
+      "indexed_count": 22,
+      "sample_url": "https://dblp.org/rec/conf/icde/0005TTS22",
+      "sample_title": "Trustworthy Distributed Intelligence for Smart Cities."
+    },
+    {
+      "series_id": "iclr",
+      "year": 2022,
+      "title": "The Tenth International Conference on Learning Representations, ICLR 2022, Virtual Event, April 25-29, 2022",
+      "toc_url": "https://dblp.org/db/conf/iclr/iclr2022",
+      "volume_url": "https://dblp.org/rec/conf/iclr/2022",
+      "indexed_count": 1094,
+      "sample_url": "https://dblp.org/rec/conf/iclr/00010DY0Z22",
+      "sample_title": "Context-Aware Sparse Deep Coordination Graphs."
+    },
+    {
+      "series_id": "icml",
+      "year": 2022,
+      "title": "International Conference on Machine Learning, ICML 2022, 17-23 July 2022, Baltimore, Maryland, USA.",
+      "toc_url": "https://dblp.org/db/conf/icml/icml2022",
+      "volume_url": "https://dblp.org/rec/conf/icml/2022",
+      "indexed_count": 1234,
+      "sample_url": "https://dblp.org/rec/conf/icml/00010DT0022",
+      "sample_title": "Spatial-Channel Token Distillation for Vision MLPs."
+    },
+    {
+      "series_id": "icml",
+      "year": 2022,
+      "title": "Proceedings of the 1st Workshop on Healthcare AI and COVID-19, 22 July 2022, Baltimore, Maryland, USA",
+      "toc_url": "https://dblp.org/db/conf/icml/hcai2022",
+      "volume_url": "https://dblp.org/rec/conf/icml/2022hcai",
+      "indexed_count": 14,
+      "sample_url": "https://dblp.org/rec/conf/icml/AnirudhTBGVS22",
+      "sample_title": "Accurate Calibration of Agent-based Epidemiological Models with Neural Network Surrogates."
+    },
+    {
+      "series_id": "icra",
+      "year": 2022,
+      "title": "2022 International Conference on Robotics and Automation, ICRA 2022, Philadelphia, PA, USA, May 23-27, 2022",
+      "toc_url": "https://dblp.org/db/conf/icra/icra2022",
+      "volume_url": "https://dblp.org/rec/conf/icra/2022",
+      "indexed_count": 929,
+      "sample_url": "https://dblp.org/rec/conf/icra/0001GMTC22",
+      "sample_title": "Important Object Identification with Semi-Supervised Learning for Autonomous Driving."
+    },
+    {
+      "series_id": "icse",
+      "year": 2022,
+      "title": "44th IEEE/ACM 44th International Conference on Software Engineering, ICSE 2022, Pittsburgh, PA, USA, May 25-27, 2022",
+      "toc_url": "https://dblp.org/db/conf/icse/icse2022",
+      "volume_url": "https://dblp.org/rec/conf/icse/2022",
+      "indexed_count": 199,
+      "sample_url": "https://dblp.org/rec/conf/icse/00010HW22",
+      "sample_title": "Decomposing Software Verification into Off-the-Shelf Components: An Application to CEGAR."
+    },
+    {
+      "series_id": "icse",
+      "year": 2022,
+      "title": "44th IEEE/ACM International Conference on Software Engineering: Companion Proceedings, ICSE Companion 2022, Pittsburgh, PA, USA, May 22-24, 2022",
+      "toc_url": "https://dblp.org/db/conf/icse/icse2022c",
+      "volume_url": "https://dblp.org/rec/conf/icse/2022c",
+      "indexed_count": 90,
+      "sample_url": "https://dblp.org/rec/conf/icse/ArdigoNML22",
+      "sample_title": "M3triCity: Visualizing Evolving Software & Data Cities."
+    },
+    {
+      "series_id": "icse",
+      "year": 2022,
+      "title": "44th IEEE/ACM International Conference on Software Engineering: New Ideas and Emerging Results ICSE (NIER) 2022, Pittsburgh, PA, USA, May 22-24, 2022",
+      "toc_url": "https://dblp.org/db/conf/icse/nier2022",
+      "volume_url": "https://dblp.org/rec/conf/icse/2022nier",
+      "indexed_count": 26,
+      "sample_url": "https://dblp.org/rec/conf/icse/AlrimawiN22",
+      "sample_title": "Kind Computing."
+    },
+    {
+      "series_id": "icse",
+      "year": 2022,
+      "title": "44th IEEE/ACM International Conference on Software Engineering: Software Engineering in Society ICSE (SEIS) 2022, Pittsburgh, PA, USA, May 22-24, 2022",
+      "toc_url": "https://dblp.org/db/conf/icse/icse2022seis",
+      "volume_url": "https://dblp.org/rec/conf/icse/2022seis",
+      "indexed_count": 18,
+      "sample_url": "https://dblp.org/rec/conf/icse/AlvesPACM22",
+      "sample_title": "DRESS-ML: A Domain-specific Language for Modelling Exceptional Scenarios and Self-adaptive Behaviours for Drone-based Applications."
+    },
+    {
+      "series_id": "sp",
+      "year": 2022,
+      "title": "43rd IEEE Symposium on Security and Privacy, SP 2022, San Francisco, CA, USA, May 22-26, 2022",
+      "toc_url": "https://dblp.org/db/conf/sp/sp2022",
+      "volume_url": "https://dblp.org/rec/conf/sp/2022",
+      "indexed_count": 148,
+      "sample_url": "https://dblp.org/rec/conf/sp/0001HKSWW22",
+      "sample_title": "A Formal Security Analysis of the W3C Web Payment APIs: Attacks and Verification."
+    },
+    {
+      "series_id": "sp",
+      "year": 2022,
+      "title": "43rd IEEE Security and Privacy, SP Workshops 2022, San Francisco, CA, USA, May 22-26, 2022",
+      "toc_url": "https://dblp.org/db/conf/sp/sp2022w",
+      "volume_url": "https://dblp.org/rec/conf/sp/2022w",
+      "indexed_count": 36,
+      "sample_url": "https://dblp.org/rec/conf/sp/0001ALH22",
+      "sample_title": "Statistical detection of format dialects using the weighted Dowker complex."
+    },
+    {
+      "series_id": "isca",
+      "year": 2022,
+      "title": "ISCA '22: The 49th Annual International Symposium on Computer Architecture, New York, New York, USA, June 18 - 22, 2022",
+      "toc_url": "https://dblp.org/db/conf/isca/isca2022",
+      "volume_url": "https://dblp.org/rec/conf/isca/2022",
+      "indexed_count": 73,
+      "sample_url": "https://dblp.org/rec/conf/isca/0001CWJHLWLY022",
+      "sample_title": "AMOS: enabling automatic mapping for tensor computations on spatial accelerators with hardware abstraction."
+    },
+    {
+      "series_id": "kdd",
+      "year": 2022,
+      "title": "KDD '22: The 28th ACM SIGKDD Conference on Knowledge Discovery and Data Mining, Washington, DC, USA, August 14 - 18, 2022",
+      "toc_url": "https://dblp.org/db/conf/kdd/kdd2022",
+      "volume_url": "https://dblp.org/rec/conf/kdd/2022",
+      "indexed_count": 534,
+      "sample_url": "https://dblp.org/rec/conf/kdd/00010YWXR0K22",
+      "sample_title": "Estimating Individualized Causal Effect with Confounded Instruments."
+    },
+    {
+      "series_id": "nips",
+      "year": 2022,
+      "title": "Advances in Neural Information Processing Systems 35: Annual Conference on Neural Information Processing Systems 2022, NeurIPS 2022, New Orleans, LA, USA, November 28 - December 9, 2022.",
+      "toc_url": "https://dblp.org/db/conf/nips/neurips2022",
+      "volume_url": "https://dblp.org/rec/conf/nips/2022",
+      "indexed_count": 2834,
+      "sample_url": "https://dblp.org/rec/conf/nips/000100BAGMF22",
+      "sample_title": "Masked Autoencoders that Listen."
+    },
+    {
+      "series_id": "nips",
+      "year": 2022,
+      "title": "NeurIPS 2021 Competitions and Demonstrations Track, 6-14 December 2021, Online.",
+      "toc_url": "https://dblp.org/db/conf/nips/demo2021x",
+      "volume_url": "https://dblp.org/rec/conf/nips/2021demo",
+      "indexed_count": 35,
+      "sample_url": "https://dblp.org/rec/conf/nips/Ahmed0TGCKSB021",
+      "sample_title": "Pylon: A PyTorch Framework for Learning with Constraints."
+    },
+    {
+      "series_id": "nips",
+      "year": 2022,
+      "title": "NeurIPS 2022 Competition Track, November 28 - December 9, 2022, Online",
+      "toc_url": "https://dblp.org/db/conf/nips/demo2022",
+      "volume_url": "https://dblp.org/rec/conf/nips/2022demo",
+      "indexed_count": 20,
+      "sample_url": "https://dblp.org/rec/conf/nips/BashkirovaMLTKAACBSKSJCEGAXL21",
+      "sample_title": "VisDA 2022 Challenge: Domain Adaptation for Industrial Waste Sorting."
+    },
+    {
+      "series_id": "nips",
+      "year": 2022,
+      "title": "Proceedings of The Cell Segmentation Challenge in Multi-modality High-Resolution Microscopy Images, Competitions in Neural Information Processing Systems, December 7, 2022, New Orleans, LA, USA",
+      "toc_url": "https://dblp.org/db/conf/nips/nips2022cellseg",
+      "volume_url": "https://dblp.org/rec/conf/nips/2022cellseg",
+      "indexed_count": 15,
+      "sample_url": "https://dblp.org/rec/conf/nips/BaiTLWL22",
+      "sample_title": "YUSEG: Yolo and Unet is all you need for cell instance segmentation."
+    },
+    {
+      "series_id": "osdi",
+      "year": 2022,
+      "title": "16th USENIX Symposium on Operating Systems Design and Implementation, OSDI 2022, Carlsbad, CA, USA, July 11-13, 2022",
+      "toc_url": "https://dblp.org/db/conf/osdi/osdi2022",
+      "volume_url": "https://dblp.org/rec/conf/osdi/2022",
+      "indexed_count": 49,
+      "sample_url": "https://dblp.org/rec/conf/osdi/0001A22",
+      "sample_title": "Efficient and Scalable Graph Pattern Mining on GPUs."
+    },
+    {
+      "series_id": "sc",
+      "year": 2022,
+      "title": "SC22: International Conference for High Performance Computing, Networking, Storage and Analysis, Dallas, TX, USA, November 13-18, 2022",
+      "toc_url": "https://dblp.org/db/conf/sc/sc2022",
+      "volume_url": "https://dblp.org/rec/conf/sc/2022",
+      "indexed_count": 87,
+      "sample_url": "https://dblp.org/rec/conf/sc/AbdelfattahGBTLD22",
+      "sample_title": "Addressing Irregular Patterns of Matrix Computations on GPUs and Their Impact on Applications Powered by Sparse Direct Solvers."
+    },
+    {
+      "series_id": "sigcomm",
+      "year": 2022,
+      "title": "SIGCOMM '22: ACM SIGCOMM 2022 Conference, Amsterdam, The Netherlands, August 22 - 26, 2022",
+      "toc_url": "https://dblp.org/db/conf/sigcomm/sigcomm2022",
+      "volume_url": "https://dblp.org/rec/conf/sigcomm/2022",
+      "indexed_count": 55,
+      "sample_url": "https://dblp.org/rec/conf/sigcomm/0028GQ0MLZZSGZF22",
+      "sample_title": "Predictable vFabric on informative data plane."
+    },
+    {
+      "series_id": "sigcomm",
+      "year": 2022,
+      "title": "Proceedings of the SIGCOMM '22 Poster and Demo Sessions, SIGCOMM 2022, Amsterdam, The Netherlands, August 22-26, 2022",
+      "toc_url": "https://dblp.org/db/conf/sigcomm/p2022",
+      "volume_url": "https://dblp.org/rec/conf/sigcomm/2022p",
+      "indexed_count": 21,
+      "sample_url": "https://dblp.org/rec/conf/sigcomm/BartolomeoBMO22",
+      "sample_title": "Oakestra: an orchestration framework for edge computing."
+    },
+    {
+      "series_id": "sigir",
+      "year": 2022,
+      "title": "SIGIR '22: The 45th International ACM SIGIR Conference on Research and Development in Information Retrieval, Madrid, Spain, July 11 - 15, 2022",
+      "toc_url": "https://dblp.org/db/conf/sigir/sigir2022",
+      "volume_url": "https://dblp.org/rec/conf/sigir/2022",
+      "indexed_count": 444,
+      "sample_url": "https://dblp.org/rec/conf/sigir/00010WLSX22",
+      "sample_title": "Exploring Modular Task Decomposition in Cross-domain Named Entity Recognition."
+    },
+    {
+      "series_id": "sigmod",
+      "year": 2022,
+      "title": "SIGMOD '22: International Conference on Management of Data, Philadelphia, PA, USA, June 12 - 17, 2022",
+      "toc_url": "https://dblp.org/db/conf/sigmod/sigmod2022",
+      "volume_url": "https://dblp.org/rec/conf/sigmod/2022",
+      "indexed_count": 222,
+      "sample_url": "https://dblp.org/rec/conf/sigmod/0001022",
+      "sample_title": "Conjunctive Queries with Comparisons."
+    },
+    {
+      "series_id": "stoc",
+      "year": 2022,
+      "title": "STOC '22: 54th Annual ACM SIGACT Symposium on Theory of Computing, Rome, Italy, June 20 - 24, 2022",
+      "toc_url": "https://dblp.org/db/conf/stoc/stoc2022",
+      "volume_url": "https://dblp.org/rec/conf/stoc/2022",
+      "indexed_count": 134,
+      "sample_url": "https://dblp.org/rec/conf/stoc/0001AT22",
+      "sample_title": "Breaching the 2-approximation barrier for the forest augmentation problem."
+    },
+    {
+      "series_id": "uist",
+      "year": 2022,
+      "title": "The Adjunct Publication of the 35th Annual ACM Symposium on User Interface Software and Technology, UIST 2022, Bend, OR, USA, 29 October 2022- 2 November 2022",
+      "toc_url": "https://dblp.org/db/conf/uist/uist2022a",
+      "volume_url": "https://dblp.org/rec/conf/uist/2022a",
+      "indexed_count": 105,
+      "sample_url": "https://dblp.org/rec/conf/uist/0001B22",
+      "sample_title": "SpinOcchietto: A Wearable Skin-Slip Haptic Device for Rendering Width and Motion of Objects Gripped Between the Fingertips."
+    },
+    {
+      "series_id": "uist",
+      "year": 2022,
+      "title": "The 35th Annual ACM Symposium on User Interface Software and Technology, UIST 2022, Bend, OR, USA, 29 October 2022 - 2 November 2022",
+      "toc_url": "https://dblp.org/db/conf/uist/uist2022",
+      "volume_url": "https://dblp.org/rec/conf/uist/2022",
+      "indexed_count": 98,
+      "sample_url": "https://dblp.org/rec/conf/uist/0001G22",
+      "sample_title": "BO as Assistant: Using Bayesian Optimization for Asynchronously Generating Design Suggestions."
+    },
+    {
+      "series_id": "uss",
+      "year": 2022,
+      "title": "31st USENIX Security Symposium, USENIX Security 2022, Boston, MA, USA, August 10-12, 2022",
+      "toc_url": "https://dblp.org/db/conf/uss/uss2022",
+      "volume_url": "https://dblp.org/rec/conf/uss/2022",
+      "indexed_count": 256,
+      "sample_url": "https://dblp.org/rec/conf/uss/000100022",
+      "sample_title": "Teacher Model Fingerprinting Attacks Against Transfer Learning."
+    },
+    {
+      "series_id": "uss",
+      "year": 2022,
+      "title": "Eighteenth Symposium on Usable Privacy and Security, SOUPS 2022, Boston, MA, USA, August 7-9, 2022.",
+      "toc_url": "https://dblp.org/db/conf/soups/soups2022",
+      "volume_url": "https://dblp.org/rec/conf/soups/2022",
+      "indexed_count": 37,
+      "sample_url": "https://dblp.org/rec/conf/soups/0001CSDPKC22",
+      "sample_title": "On recruiting and retaining users for security-sensitive longitudinal measurement panels."
+    },
+    {
+      "series_id": "uss",
+      "year": 2022,
+      "title": "CSET 2022: Cyber Security Experimentation and Test Workshop, Virtual Event, 8 August 2022",
+      "toc_url": "https://dblp.org/db/conf/uss/cset2022",
+      "volume_url": "https://dblp.org/rec/conf/uss/2022cset",
+      "indexed_count": 18,
+      "sample_url": "https://dblp.org/rec/conf/uss/AgadaJF22",
+      "sample_title": "The Distributed Digital Body Farm: Enabling the Analysis of Deleted File Decay Patterns."
+    },
+    {
+      "series_id": "acl",
+      "year": 2021,
+      "title": "Proceedings of the 59th Annual Meeting of the Association for Computational Linguistics and the 11th International Joint Conference on Natural Language Processing, ACL/IJCNLP 2021, (Volume 1: Long Papers), Virtual Event, August 1-6, 2021.",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2021-1",
+      "volume_url": "https://dblp.org/rec/conf/acl/2021-1",
+      "indexed_count": 572,
+      "sample_url": "https://dblp.org/rec/conf/acl/0001AR20",
+      "sample_title": "Discriminative Reranking for Neural Machine Translation."
+    },
+    {
+      "series_id": "acl",
+      "year": 2021,
+      "title": "Findings of the Association for Computational Linguistics: ACL/IJCNLP 2021, Online Event, August 1-6, 2021",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2021f",
+      "volume_url": "https://dblp.org/rec/conf/acl/2021f",
+      "indexed_count": 457,
+      "sample_url": "https://dblp.org/rec/conf/acl/AdigaKKJRG21",
+      "sample_title": "Automatic Speech Recognition in Sanskrit: A New Speech Corpus and Modelling Insights."
+    },
+    {
+      "series_id": "acl",
+      "year": 2021,
+      "title": "Proceedings of the 59th Annual Meeting of the Association for Computational Linguistics and the 11th International Joint Conference on Natural Language Processing, ACL/IJCNLP 2021, (Volume 2: Short Papers), Virtual Event, August 1-6, 2021.",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2021-2",
+      "volume_url": "https://dblp.org/rec/conf/acl/2021-2",
+      "indexed_count": 140,
+      "sample_url": "https://dblp.org/rec/conf/acl/0001G20",
+      "sample_title": "The Curse of Dense Low-Dimensional Information Retrieval for Large Index Sizes."
+    },
+    {
+      "series_id": "acl",
+      "year": 2021,
+      "title": "Proceedings of the Joint Conference of the 59th Annual Meeting of the Association for Computational Linguistics and the 11th International Joint Conference on Natural Language Processing, ACL 2021 - System Demonstrations, Online, August 1-6, 2021",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2021-d",
+      "volume_url": "https://dblp.org/rec/conf/acl/2021d",
+      "indexed_count": 43,
+      "sample_url": "https://dblp.org/rec/conf/acl/Alammar21",
+      "sample_title": "Ecco: An Open Source Library for the Explainability of Transformer Language Models."
+    },
+    {
+      "series_id": "acl",
+      "year": 2021,
+      "title": "Proceedings of the ACL-IJCNLP 2021 Student Research Workshop, ACL 2021, Online, JUli 5-10, 2021",
+      "toc_url": "https://dblp.org/db/conf/acl/acl2021-s",
+      "volume_url": "https://dblp.org/rec/conf/acl/2021-s",
+      "indexed_count": 37,
+      "sample_url": "https://dblp.org/rec/conf/acl/AboufoulMGLS21",
+      "sample_title": "A Case Study of Analysis of Construals in Language on Social Media Surrounding a Crisis Event."
+    },
+    {
+      "series_id": "cav",
+      "year": 2021,
+      "title": "Computer Aided Verification - 33rd International Conference, CAV 2021, Virtual Event, July 20-23, 2021, Proceedings, Part I",
+      "toc_url": "https://dblp.org/db/conf/cav/cav2021-1",
+      "volume_url": "https://dblp.org/rec/conf/cav/2021-1",
+      "indexed_count": 42,
+      "sample_url": "https://dblp.org/rec/conf/cav/AgarwalCPPT21",
+      "sample_title": "Stateless Model Checking Under a Reads-Value-From Equivalence."
+    },
+    {
+      "series_id": "cav",
+      "year": 2021,
+      "title": "Computer Aided Verification - 33rd International Conference, CAV 2021, Virtual Event, July 20-23, 2021, Proceedings, Part II",
+      "toc_url": "https://dblp.org/db/conf/cav/cav2021-2",
+      "volume_url": "https://dblp.org/rec/conf/cav/2021-2",
+      "indexed_count": 42,
+      "sample_url": "https://dblp.org/rec/conf/cav/AbateGR20",
+      "sample_title": "Learning Probabilistic Termination Proofs."
+    },
+    {
+      "series_id": "ccs",
+      "year": 2021,
+      "title": "CCS '21: 2021 ACM SIGSAC Conference on Computer and Communications Security, Virtual Event, Republic of Korea, November 15 - 19, 2021",
+      "toc_url": "https://dblp.org/db/conf/ccs/ccs2021",
+      "volume_url": "https://dblp.org/rec/conf/ccs/2021",
+      "indexed_count": 225,
+      "sample_url": "https://dblp.org/rec/conf/ccs/00010R0KS21",
+      "sample_title": "A Security Framework for Distributed Ledgers."
+    },
+    {
+      "series_id": "chi",
+      "year": 2021,
+      "title": "CHI '21: CHI Conference on Human Factors in Computing Systems, Virtual Event / Yokohama, Japan, May 8-13, 2021",
+      "toc_url": "https://dblp.org/db/conf/chi/chi2021",
+      "volume_url": "https://dblp.org/rec/conf/chi/2021",
+      "indexed_count": 746,
+      "sample_url": "https://dblp.org/rec/conf/chi/0001CZVWG21",
+      "sample_title": "Interpretable Program Synthesis."
+    },
+    {
+      "series_id": "chi",
+      "year": 2021,
+      "title": "CHI '21: CHI Conference on Human Factors in Computing Systems, Virtual Event / Yokohama Japan, May 8-13, 2021, Extended Abstracts.",
+      "toc_url": "https://dblp.org/db/conf/chi/chi2021a",
+      "volume_url": "https://dblp.org/rec/conf/chi/2021a",
+      "indexed_count": 497,
+      "sample_url": "https://dblp.org/rec/conf/chi/000121",
+      "sample_title": "Introduction to Computational Design."
+    },
+    {
+      "series_id": "cvpr",
+      "year": 2021,
+      "title": "IEEE Conference on Computer Vision and Pattern Recognition, CVPR 2021, virtual, June 19-25, 2021",
+      "toc_url": "https://dblp.org/db/conf/cvpr/cvpr2021",
+      "volume_url": "https://dblp.org/rec/conf/cvpr/2021",
+      "indexed_count": 1660,
+      "sample_url": "https://dblp.org/rec/conf/cvpr/00010G0HC21",
+      "sample_title": "Wasserstein Contrastive Representation Distillation."
+    },
+    {
+      "series_id": "cvpr",
+      "year": 2021,
+      "title": "IEEE Conference on Computer Vision and Pattern Recognition Workshops, CVPR Workshops 2021, virtual, June 19-25, 2021",
+      "toc_url": "https://dblp.org/db/conf/cvpr/cvprw2021",
+      "volume_url": "https://dblp.org/rec/conf/cvpr/2021w",
+      "indexed_count": 517,
+      "sample_url": "https://dblp.org/rec/conf/cvpr/0001L21",
+      "sample_title": "Contrastive Learning Improves Model Robustness Under Label Noise."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2021,
+      "title": "Proceedings of the 2021 Conference on Empirical Methods in Natural Language Processing, EMNLP 2021, Virtual Event / Punta Cana, Dominican Republic, 7-11 November, 2021",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2021-1",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2021-1",
+      "indexed_count": 848,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/000100WW0Z21",
+      "sample_title": "Learn to Copy from the Copying History: Correlational Copy Network for Abstractive Summarization."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2021,
+      "title": "Findings of the Association for Computational Linguistics: EMNLP 2021, Virtual Event / Punta Cana, Dominican Republic, 16-20 November, 2021",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2021f",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2021f",
+      "indexed_count": 425,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/00010L0SXX21",
+      "sample_title": "Improving Distantly-Supervised Named Entity Recognition with Self-Collaborative Denoising Learning."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2021,
+      "title": "Proceedings of the 2021 Conference on Empirical Methods in Natural Language Processing: EMNLP 2021 - Tutorial Abstracts, Virtual Event / Punta Cana, Dominican Republic, 7-11 November, 2021",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2021t",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2021t",
+      "indexed_count": 7,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/00010C21",
+      "sample_title": "Syntax in End-to-End Natural Language Processing."
+    },
+    {
+      "series_id": "icde",
+      "year": 2021,
+      "title": "37th IEEE International Conference on Data Engineering, ICDE 2021, Chania, Greece, April 19-22, 2021",
+      "toc_url": "https://dblp.org/db/conf/icde/icde2021",
+      "volume_url": "https://dblp.org/rec/conf/icde/2021",
+      "indexed_count": 313,
+      "sample_url": "https://dblp.org/rec/conf/icde/00010WRWQ21",
+      "sample_title": "Manipulating Black-Box Networks for Centrality Promotion."
+    },
+    {
+      "series_id": "icde",
+      "year": 2021,
+      "title": "37th IEEE International Conference on Data Engineering Workshops, ICDE Workshops 2021, Chania, Greece, April 19-22, 2021",
+      "toc_url": "https://dblp.org/db/conf/icde/icde2021w",
+      "volume_url": "https://dblp.org/rec/conf/icde/2021w",
+      "indexed_count": 23,
+      "sample_url": "https://dblp.org/rec/conf/icde/BaumstarkJS21",
+      "sample_title": "Adaptive Query Compilation in Graph Databases."
+    },
+    {
+      "series_id": "iclr",
+      "year": 2021,
+      "title": "9th International Conference on Learning Representations, ICLR 2021, Virtual Event, Austria, May 3-7, 2021",
+      "toc_url": "https://dblp.org/db/conf/iclr/iclr2021",
+      "volume_url": "https://dblp.org/rec/conf/iclr/2021",
+      "indexed_count": 860,
+      "sample_url": "https://dblp.org/rec/conf/iclr/00010K21",
+      "sample_title": "Representation Balancing Offline Model-based Reinforcement Learning."
+    },
+    {
+      "series_id": "icml",
+      "year": 2021,
+      "title": "Proceedings of the 38th International Conference on Machine Learning, ICML 2021, 18-24 July 2021, Virtual Event.",
+      "toc_url": "https://dblp.org/db/conf/icml/icml2021",
+      "volume_url": "https://dblp.org/rec/conf/icml/2021",
+      "indexed_count": 1183,
+      "sample_url": "https://dblp.org/rec/conf/icml/000100CHL00L21",
+      "sample_title": "Accelerate CNNs from Three Dimensions: A Comprehensive Pruning Framework."
+    },
+    {
+      "series_id": "icra",
+      "year": 2021,
+      "title": "IEEE International Conference on Robotics and Automation, ICRA 2021, Xi'an, China, May 30 - June 5, 2021",
+      "toc_url": "https://dblp.org/db/conf/icra/icra2021",
+      "volume_url": "https://dblp.org/rec/conf/icra/2021",
+      "indexed_count": 1386,
+      "sample_url": "https://dblp.org/rec/conf/icra/0001C0Y021",
+      "sample_title": "Siamese Anchor Proposal Network for High-Speed Aerial Tracking."
+    },
+    {
+      "series_id": "icse",
+      "year": 2021,
+      "title": "43rd IEEE/ACM International Conference on Software Engineering, ICSE 2021, Madrid, Spain, 22-30 May 2021",
+      "toc_url": "https://dblp.org/db/conf/icse/icse2021",
+      "volume_url": "https://dblp.org/rec/conf/icse/2021",
+      "indexed_count": 138,
+      "sample_url": "https://dblp.org/rec/conf/icse/0003XC021",
+      "sample_title": "Efficient Compiler Autotuning via Bayesian Optimization."
+    },
+    {
+      "series_id": "icse",
+      "year": 2021,
+      "title": "43rd IEEE/ACM International Conference on Software Engineering: Companion Proceedings, ICSE Companion 2021, Madrid, Spain, May 25-28, 2021",
+      "toc_url": "https://dblp.org/db/conf/icse/icse2021c",
+      "volume_url": "https://dblp.org/rec/conf/icse/2021c",
+      "indexed_count": 122,
+      "sample_url": "https://dblp.org/rec/conf/icse/00010A21",
+      "sample_title": "NLP for Requirements Engineering: Tasks, Techniques, Tools, and Technologies."
+    },
+    {
+      "series_id": "icse",
+      "year": 2021,
+      "title": "43rd IEEE/ACM International Conference on Software Engineering: New Ideas and Emerging Results, ICSE (NIER) 2021, Madrid, Spain, May 25-28, 2021",
+      "toc_url": "https://dblp.org/db/conf/icse/nier2021",
+      "volume_url": "https://dblp.org/rec/conf/icse/2021nier",
+      "indexed_count": 22,
+      "sample_url": "https://dblp.org/rec/conf/icse/0001M21",
+      "sample_title": "Toward Speeding up Mutation Analysis by Memoizing Expensive Methods."
+    },
+    {
+      "series_id": "icse",
+      "year": 2021,
+      "title": "43rd IEEE/ACM International Conference on Software Engineering: Software Engineering in Society, ICSE (SEIS) 2021, Madrid, Spain, May 25-28, 2021",
+      "toc_url": "https://dblp.org/db/conf/icse/icse2021seis",
+      "volume_url": "https://dblp.org/rec/conf/icse/2021seis",
+      "indexed_count": 11,
+      "sample_url": "https://dblp.org/rec/conf/icse/AltuwaijriF21",
+      "sample_title": "Awareness and Perception of Agile in Saudi Software Industry."
+    },
+    {
+      "series_id": "sp",
+      "year": 2021,
+      "title": "42nd IEEE Symposium on Security and Privacy, SP 2021, San Francisco, CA, USA, 24-27 May 2021",
+      "toc_url": "https://dblp.org/db/conf/sp/sp2021",
+      "volume_url": "https://dblp.org/rec/conf/sp/2021",
+      "indexed_count": 114,
+      "sample_url": "https://dblp.org/rec/conf/sp/AbdelnabiF21",
+      "sample_title": "Adversarial Watermarking Transformer: Towards Tracing Text Provenance with Data Hiding."
+    },
+    {
+      "series_id": "sp",
+      "year": 2021,
+      "title": "IEEE Security and Privacy Workshops, SP Workshops 2021, San Francisco, CA, USA, May 27, 2021",
+      "toc_url": "https://dblp.org/db/conf/sp/sp2021w",
+      "volume_url": "https://dblp.org/rec/conf/sp/2021w",
+      "indexed_count": 58,
+      "sample_url": "https://dblp.org/rec/conf/sp/0001BSL21",
+      "sample_title": "Your Censor is My Censor: Weaponizing Censorship Infrastructure for Availability Attacks."
+    },
+    {
+      "series_id": "isca",
+      "year": 2021,
+      "title": "48th ACM/IEEE Annual International Symposium on Computer Architecture, ISCA 2021, Virtual Event / Valencia, Spain, June 14-18, 2021",
+      "toc_url": "https://dblp.org/db/conf/isca/isca2021",
+      "volume_url": "https://dblp.org/rec/conf/isca/2021",
+      "indexed_count": 81,
+      "sample_url": "https://dblp.org/rec/conf/isca/0001G21",
+      "sample_title": "Demystifying the System Vulnerability Stack: Transient Fault Effects Across the Layers."
+    },
+    {
+      "series_id": "kdd",
+      "year": 2021,
+      "title": "KDD '21: The 27th ACM SIGKDD Conference on Knowledge Discovery and Data Mining, Virtual Event, Singapore, August 14-18, 2021",
+      "toc_url": "https://dblp.org/db/conf/kdd/kdd2021",
+      "volume_url": "https://dblp.org/rec/conf/kdd/2021",
+      "indexed_count": 482,
+      "sample_url": "https://dblp.org/rec/conf/kdd/0001H0021",
+      "sample_title": "On the Power of Pre-Trained Text Representations: Models and Applications in Text Mining."
+    },
+    {
+      "series_id": "nips",
+      "year": 2021,
+      "title": "Advances in Neural Information Processing Systems 34: Annual Conference on Neural Information Processing Systems 2021, NeurIPS 2021, December 6-14, 2021, virtual.",
+      "toc_url": "https://dblp.org/db/conf/nips/neurips2021",
+      "volume_url": "https://dblp.org/rec/conf/nips/2021",
+      "indexed_count": 2334,
+      "sample_url": "https://dblp.org/rec/conf/nips/AbbasS21",
+      "sample_title": "Combinatorial Optimization for Panoptic Segmentation: A Fully Differentiable Approach."
+    },
+    {
+      "series_id": "nips",
+      "year": 2021,
+      "title": "Proceedings of the Neural Information Processing Systems Track on Datasets and Benchmarks 1, NeurIPS Datasets and Benchmarks 2021, December 2021, virtual.",
+      "toc_url": "https://dblp.org/db/conf/nips/neurips2021db",
+      "volume_url": "https://dblp.org/rec/conf/nips/2021db",
+      "indexed_count": 174,
+      "sample_url": "https://dblp.org/rec/conf/nips/0001KPKZDCCRSBR21",
+      "sample_title": "Alchemy: A benchmark and analysis toolkit for meta-reinforcement learning agents."
+    },
+    {
+      "series_id": "nips",
+      "year": 2021,
+      "title": "NeurIPS 2020 Competition and Demonstration Track, 6-12 December 2020, Virtual Event / Vancouver, BC, Canada",
+      "toc_url": "https://dblp.org/db/conf/nips/demo2020x",
+      "volume_url": "https://dblp.org/rec/conf/nips/2020demo",
+      "indexed_count": 20,
+      "sample_url": "https://dblp.org/rec/conf/nips/0001KNJMHGSWLXZ20",
+      "sample_title": "Traffic4cast at NeurIPS 2020 ? yet more on theunreasonable effectiveness of gridded geo-spatial processes."
+    },
+    {
+      "series_id": "osdi",
+      "year": 2021,
+      "title": "15th USENIX Symposium on Operating Systems Design and Implementation, OSDI 2021, July 14-16, 2021.",
+      "toc_url": "https://dblp.org/db/conf/osdi/osdi2021",
+      "volume_url": "https://dblp.org/rec/conf/osdi/2021",
+      "indexed_count": 31,
+      "sample_url": "https://dblp.org/rec/conf/osdi/AhmadYAAG21",
+      "sample_title": "Addra: Metadata-private voice communication over fully untrusted infrastructure."
+    },
+    {
+      "series_id": "sc",
+      "year": 2021,
+      "title": "International Conference for High Performance Computing, Networking, Storage and Analysis, SC 2021, St. Louis, Missouri, USA, November 14-19, 2021",
+      "toc_url": "https://dblp.org/db/conf/sc/sc2021",
+      "volume_url": "https://dblp.org/rec/conf/sc/2021",
+      "indexed_count": 104,
+      "sample_url": "https://dblp.org/rec/conf/sc/0001GCWW0PAPK21",
+      "sample_title": "Error-controlled, progressive, and adaptable retrieval of scientific data with multilevel decomposition."
+    },
+    {
+      "series_id": "sc",
+      "year": 2021,
+      "title": "2021 SC Workshops Supplementary Proceedings, SC Workshops Supplementary Proceedings 2021, St. Louis, MO, USA, November 14-19, 2021",
+      "toc_url": "https://dblp.org/db/conf/sc/sc2021ws",
+      "volume_url": "https://dblp.org/rec/conf/sc/2021ws",
+      "indexed_count": 10,
+      "sample_url": "https://dblp.org/rec/conf/sc/AlamGKM21",
+      "sample_title": "Multi-tenancy Management and Zero Downtime Upgrades using Cray-HPE Shasta Supercomputers."
+    },
+    {
+      "series_id": "sc",
+      "year": 2021,
+      "title": "2021 7th International Workshop on Data Analysis and Reduction for Big Scientific Data, DRBSD@SC 2021, St. Louis, MO, USA, November 14, 2021",
+      "toc_url": "https://dblp.org/db/conf/sc/drbsd2021",
+      "volume_url": "https://dblp.org/rec/conf/sc/2021drbsd",
+      "indexed_count": 7,
+      "sample_url": "https://dblp.org/rec/conf/sc/DashYSWF21",
+      "sample_title": "Mitigating Catastrophic Forgetting in Deep Learning in a Streaming Setting Using Historical Summary."
+    },
+    {
+      "series_id": "sigcomm",
+      "year": 2021,
+      "title": "ACM SIGCOMM 2021 Conference, Virtual Event, USA, August 23-27, 2021.",
+      "toc_url": "https://dblp.org/db/conf/sigcomm/sigcomm2021",
+      "volume_url": "https://dblp.org/rec/conf/sigcomm/2021",
+      "indexed_count": 55,
+      "sample_url": "https://dblp.org/rec/conf/sigcomm/0001NKYSL21",
+      "sample_title": "MimicNet: fast performance estimates for data center networks with machine learning."
+    },
+    {
+      "series_id": "sigcomm",
+      "year": 2021,
+      "title": "SIGCOMM '21: ACM SIGCOMM 2021 Conference, Virtual Event, August 23-27, 2021, Poster and Demo Sessions",
+      "toc_url": "https://dblp.org/db/conf/sigcomm/p2021",
+      "volume_url": "https://dblp.org/rec/conf/sigcomm/2021p",
+      "indexed_count": 30,
+      "sample_url": "https://dblp.org/rec/conf/sigcomm/BolLFC21",
+      "sample_title": "Modular switch deployment in programmable forwarding planes with switch (de)composer."
+    },
+    {
+      "series_id": "sigir",
+      "year": 2021,
+      "title": "SIGIR '21: The 44th International ACM SIGIR Conference on Research and Development in Information Retrieval, Virtual Event, Canada, July 11-15, 2021",
+      "toc_url": "https://dblp.org/db/conf/sigir/sigir2021",
+      "volume_url": "https://dblp.org/rec/conf/sigir/2021",
+      "indexed_count": 382,
+      "sample_url": "https://dblp.org/rec/conf/sigir/0001KR21",
+      "sample_title": "Improving Response Quality with Backward Reasoning in Open-domain Dialogue Systems."
+    },
+    {
+      "series_id": "sigmod",
+      "year": 2021,
+      "title": "SIGMOD '21: International Conference on Management of Data, Virtual Event, China, June 20-25, 2021.",
+      "toc_url": "https://dblp.org/db/conf/sigmod/sigmod2021",
+      "volume_url": "https://dblp.org/rec/conf/sigmod/2021",
+      "indexed_count": 270,
+      "sample_url": "https://dblp.org/rec/conf/sigmod/0001H21",
+      "sample_title": "EquiTensors: Learning Fair Integrations of Heterogeneous Urban Data."
+    },
+    {
+      "series_id": "sosp",
+      "year": 2021,
+      "title": "SOSP '21: ACM SIGOPS 28th Symposium on Operating Systems Principles, Virtual Event / Koblenz, Germany, October 26-29, 2021",
+      "toc_url": "https://dblp.org/db/conf/sosp/sosp2021",
+      "volume_url": "https://dblp.org/rec/conf/sosp/2021",
+      "indexed_count": 54,
+      "sample_url": "https://dblp.org/rec/conf/sosp/0001DJSNZP21",
+      "sample_title": "PRISM: Rethinking the RDMA Interface for Distributed Systems."
+    },
+    {
+      "series_id": "stoc",
+      "year": 2021,
+      "title": "STOC '21: 53rd Annual ACM SIGACT Symposium on Theory of Computing, Virtual Event, Italy, June 21-25, 2021.",
+      "toc_url": "https://dblp.org/db/conf/stoc/stoc2021",
+      "volume_url": "https://dblp.org/rec/conf/stoc/2021",
+      "indexed_count": 151,
+      "sample_url": "https://dblp.org/rec/conf/stoc/000121",
+      "sample_title": "Separating words and trace reconstruction."
+    },
+    {
+      "series_id": "uist",
+      "year": 2021,
+      "title": "UIST '21: The 34th Annual ACM Symposium on User Interface Software and Technology, Virtual Event, USA, October 10-14, 2021",
+      "toc_url": "https://dblp.org/db/conf/uist/uist2021",
+      "volume_url": "https://dblp.org/rec/conf/uist/2021",
+      "indexed_count": 95,
+      "sample_url": "https://dblp.org/rec/conf/uist/0001LCL21",
+      "sample_title": "HelpViz: Automatic Generation of Contextual Visual Mobile Tutorials from Text-Based Instructions."
+    },
+    {
+      "series_id": "uist",
+      "year": 2021,
+      "title": "UIST '21: The Adjunct Publication of the 34th Annual ACM Symposium on User Interface Software and Technology, Virtual Event, USA, October 10-14, 2021",
+      "toc_url": "https://dblp.org/db/conf/uist/uist2021a",
+      "volume_url": "https://dblp.org/rec/conf/uist/2021a",
+      "indexed_count": 55,
+      "sample_url": "https://dblp.org/rec/conf/uist/Abtahi21",
+      "sample_title": "From Illusions to Beyond-Real Interactions in Virtual Reality."
+    },
+    {
+      "series_id": "uss",
+      "year": 2021,
+      "title": "30th USENIX Security Symposium, USENIX Security 2021, August 11-13, 2021",
+      "toc_url": "https://dblp.org/db/conf/uss/uss2021",
+      "volume_url": "https://dblp.org/rec/conf/uss/2021",
+      "indexed_count": 247,
+      "sample_url": "https://dblp.org/rec/conf/uss/00010LH0H0021",
+      "sample_title": "PrivSyn: Differentially Private Data Synthesis."
+    },
+    {
+      "series_id": "uss",
+      "year": 2021,
+      "title": "Seventeenth Symposium on Usable Privacy and Security, SOUPS 2021, August 8-10, 2021.",
+      "toc_url": "https://dblp.org/db/conf/soups/soups2021",
+      "volume_url": "https://dblp.org/rec/conf/soups/2021",
+      "indexed_count": 36,
+      "sample_url": "https://dblp.org/rec/conf/soups/0006KCMBDTB21",
+      "sample_title": "Designing Toxic Content Classification for a Diversity of Perspectives."
+    },
+    {
+      "series_id": "uss",
+      "year": 2021,
+      "title": "CSET '21: Cyber Security Experimentation and Test Workshop, Virtual, 9 August 2021",
+      "toc_url": "https://dblp.org/db/conf/uss/cset2021",
+      "volume_url": "https://dblp.org/rec/conf/uss/2021cset",
+      "indexed_count": 12,
+      "sample_url": "https://dblp.org/rec/conf/uss/ArdiHS21",
+      "sample_title": "Building Reproducible Video Streaming Traffic Generators."
+    }
+  ]
+}

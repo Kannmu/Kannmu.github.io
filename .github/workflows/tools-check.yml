@@ -73,6 +73,19 @@ jobs:
           node scripts/tools/china-photo-light/refresh.mjs --check
           python -B scripts/tools/rmb-trip-fx/refresh.py --check
           python -B scripts/tools/met-chinese-art/refresh.py --check
+      - name: Test research tools and verify snapshots offline
+        run: |
+          node --test \
+            scripts/tools/research/doaj/journal-finder.test.mjs \
+            scripts/tools/research/doaj/journal-apc.test.mjs \
+            scripts/tools/research/proceedings/app.test.mjs \
+            scripts/tools/research/journal-trends/app.test.mjs \
+            scripts/tools/research/paper-status/search.test.mjs
+          for collector in doaj proceedings journal-trends paper-status; do
+            python -B -m unittest discover -s "scripts/tools/research/$collector" -p 'test_*.py'
+            python -B "scripts/tools/research/$collector/refresh.py" --check
+          done
+          python -B scripts/tools/research/check.py
       - run: npm ci --prefix scripts/tools/ai-prices --ignore-scripts
       - run: node --test scripts/tools/ai-prices/prices.test.mjs
       - run: node scripts/tools/ai-prices/refresh.mjs --check

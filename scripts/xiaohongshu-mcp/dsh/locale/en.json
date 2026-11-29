@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Xiaohongshu MCP",
+    "description": "Connects to Xiaohongshu on this PC. Start the local service, then sign in with the Xiaohongshu app to search and read notes."
+  }
+}

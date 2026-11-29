@@ -1,0 +1,12 @@
+---
+layout: standalone-tool
+lang: en
+ads: true
+permalink: /tools/paper-status-lookup/
+tool_id: paper-status-lookup
+tool_css: /tools/shared/research.css
+tool_js: /tools/paper-status-lookup/app.mjs
+title: "Paper Status Lookup"
+description: "Before citing a paper, look up its DOI, PMID, or title to find retractions, corrections, expressions of concern, and reinstatements in Crossref Retraction Watch."
+---
+{% capture research_body %}{% include research/paper-status-lookup.html %}{% endcapture %}{% include research/tool.html body=research_body %}

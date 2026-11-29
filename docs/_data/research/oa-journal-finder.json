@@ -1,0 +1,136 @@
+{
+  "updated_at": "2026-11-29T15:56:07Z",
+  "source_updated_on": "2026-10-29",
+  "sources": [
+    {
+      "name": "DOAJ public Journal CSV",
+      "url": "https://doaj.org/docs/journal-csv",
+      "license": "CC0 1.0",
+      "license_url": "https://doaj.org/terms/#metadata"
+    }
+  ],
+  "record_count": 23674,
+  "stats": {
+    "apc_status": {
+      "none": 14788,
+      "priced": 8886,
+      "unknown": 0
+    },
+    "language_count": 92,
+    "subject_count": 20
+  },
+  "preview": [
+    {
+      "id": "65c74234fcdb48028942ccfc5d0fc837",
+      "title": "Advances in Social Science, Education and Humanities Research",
+      "alternate_title": "",
+      "print_issn": null,
+      "online_issn": "2352-5398",
+      "apc_status": "none",
+      "journal_url": "https://www.atlantis-press.com/proceedings/series/assehr",
+      "languages": [
+        "Chinese",
+        "English",
+        "Russian"
+      ],
+      "publisher": "Atlantis Press",
+      "publisher_country": "Netherlands",
+      "subjects": [
+        "Education",
+        "Social Sciences: Social sciences (General)"
+      ]
+    },
+    {
+      "id": "a97851ba219742f586eec9c9b767ad58",
+      "title": "#Tear: Revista de Educação, Ciência e Tecnologia",
+      "alternate_title": "",
+      "print_issn": null,
+      "online_issn": "2238-8079",
+      "apc_status": "none",
+      "journal_url": "https://periodicos.ifrs.edu.br/index.php/tear/index",
+      "languages": [
+        "Portuguese"
+      ],
+      "publisher": "Instituto Federal de Educação, Ciência e Tecnologia do Rio Grande do Sul (IFRS)",
+      "publisher_country": "Brazil",
+      "subjects": [
+        "Education: Education (General)"
+      ]
+    },
+    {
+      "id": "178cc7d1ee0f46249e8a588f8adbd1f2",
+      "title": "(پژوهش حسابداری و حسابرسی (پیوسته",
+      "alternate_title": "Journal of Accounting and Auditing Research",
+      "print_issn": "2676-7546",
+      "online_issn": "2676-7554",
+      "apc_status": "priced",
+      "journal_url": "https://ijar.alzahra.ac.ir/",
+      "languages": [
+        "Persian"
+      ],
+      "publisher": "Alzahra University",
+      "publisher_country": "Iran, Islamic Republic of",
+      "subjects": [
+        "Social Sciences: Commerce: Business: Accounting. Bookkeeping"
+      ]
+    },
+    {
+      "id": "26fca22527ce4d97a11af4863fa3521d",
+      "title": "(an)ecdótica",
+      "alternate_title": "",
+      "print_issn": "2683-1635",
+      "online_issn": "2683-166X",
+      "apc_status": "none",
+      "journal_url": "https://revistas-filologicas.unam.mx/anEcdotica/index.php/anec/index",
+      "languages": [
+        "Spanish"
+      ],
+      "publisher": "Universidad Nacional Autónoma de México",
+      "publisher_country": "Mexico",
+      "subjects": [
+        "Language and Literature: Philology. Linguistics"
+      ]
+    },
+    {
+      "id": "340edca5cbc24177a57a4c80cc9a1001",
+      "title": "(Con)textos",
+      "alternate_title": "(Con)textos: Revista d'Antropologia i Investigació Social",
+      "print_issn": null,
+      "online_issn": "2013-0864",
+      "apc_status": "none",
+      "journal_url": "https://revistes.ub.edu/index.php/contextos/index",
+      "languages": [
+        "Catalan",
+        "English",
+        "Spanish"
+      ],
+      "publisher": "Universitat de Barcelona",
+      "publisher_country": "Spain",
+      "subjects": [
+        "Geography. Anthropology. Recreation: Anthropology: Ethnology. Social and cultural anthropology"
+      ]
+    },
+    {
+      "id": "10dbcb4237e14b0da52c3aafc26212aa",
+      "title": "(Des)troços",
+      "alternate_title": "(Des)troços: Revista de Pensamento Radical",
+      "print_issn": null,
+      "online_issn": "2763-518X",
+      "apc_status": "none",
+      "journal_url": "https://periodicos.ufmg.br/index.php/revistadestrocos/",
+      "languages": [
+        "English",
+        "French",
+        "Italian",
+        "Portuguese",
+        "Spanish"
+      ],
+      "publisher": "Federal University of Minas Gerais",
+      "publisher_country": "Brazil",
+      "subjects": [
+        "Law: Law in general. Comparative and uniform law. Jurisprudence",
+        "Philosophy. Psychology. Religion: Philosophy (General)"
+      ]
+    }
+  ]
+}

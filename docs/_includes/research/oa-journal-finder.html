@@ -1,0 +1,62 @@
+{% assign jf = site.data.research['oa-journal-finder'] %}
+{% assign jf_apc_path = '/tools/journal-apc-compare/' %}
+{% if page.lang == 'zh-CN' %}{% assign jf_apc_path = '/tools/journal-apc-compare/zh/' %}{% endif %}
+<section data-journal-finder aria-labelledby="jf-heading">
+  <dl class="research-kpis">
+    <div><dt>{% if page.lang == 'zh-CN' %}收录期刊{% else %}Indexed journals{% endif %}</dt><dd>{{ jf.record_count }}</dd></div>
+    <div><dt>{% if page.lang == 'zh-CN' %}无 APC{% else %}No APC{% endif %}</dt><dd>{{ jf.stats.apc_status.none }}</dd></div>
+    <div><dt>{% if page.lang == 'zh-CN' %}投稿语言{% else %}Manuscript languages{% endif %}</dt><dd>{{ jf.stats.language_count }}</dd></div>
+  </dl>
+  {% if jf.source_updated_on %}<p class="research-fine">{% if page.lang == 'zh-CN' %}DOAJ CSV 版本{% else %}DOAJ CSV release{% endif %}: <time datetime="{{ jf.source_updated_on | escape }}">{{ jf.source_updated_on | escape }}</time></p>{% endif %}
+  <div class="kt-actions" data-launch hidden>
+    <button class="kt-button" type="button" data-open><svg aria-hidden="true"><use href="{{ '/tools/shared/icons.svg#search' | relative_url }}"></use></svg>{% if page.lang == 'zh-CN' %}搜索全部期刊{% else %}Search all journals{% endif %}</button>
+  </div>
+  <form class="research-controls kt-panel" data-filters role="search" aria-labelledby="jf-heading" hidden>
+    <label><span class="kt-label">{% if page.lang == 'zh-CN' %}刊名或 ISSN{% else %}Title or ISSN{% endif %}</span><input class="kt-field" type="search" name="q" placeholder="PLOS ONE / 1932-6203" maxlength="180" autocomplete="off"></label>
+    <label><span class="kt-label">{% if page.lang == 'zh-CN' %}学科{% else %}Subject{% endif %}</span><select class="kt-field" name="subject"><option value="">{% if page.lang == 'zh-CN' %}所有学科{% else %}All subjects{% endif %}</option></select></label>
+    <label><span class="kt-label">{% if page.lang == 'zh-CN' %}投稿语言{% else %}Manuscript language{% endif %}</span><select class="kt-field" name="language"><option value="">{% if page.lang == 'zh-CN' %}所有语言{% else %}All languages{% endif %}</option></select></label>
+    <label><span class="kt-label">APC</span><select class="kt-field" name="apc">
+      <option value="">{% if page.lang == 'zh-CN' %}所有状态{% else %}All statuses{% endif %}</option>
+      <option value="none">{% if page.lang == 'zh-CN' %}无 APC{% else %}No APC{% endif %}</option>
+      <option value="priced">{% if page.lang == 'zh-CN' %}已列 APC 金额{% else %}APC price listed{% endif %}</option>
+      <option value="unknown">{% if page.lang == 'zh-CN' %}APC 金额未知{% else %}APC price unknown{% endif %}</option>
+    </select></label>
+    <div class="kt-actions"><button class="kt-button" type="reset">{% if page.lang == 'zh-CN' %}重置{% else %}Reset{% endif %}</button></div>
+  </form>
+  <h2 id="jf-heading">{% if page.lang == 'zh-CN' %}期刊目录{% else %}Journal directory{% endif %}</h2>
+  <p class="research-fine" data-preview>{% if page.lang == 'zh-CN' %}DOAJ 快照示例{% else %}Examples from the DOAJ snapshot{% endif %}</p>
+  <p class="research-fine" data-status role="status" hidden></p>
+  <div class="research-table-wrap" data-table role="region" aria-labelledby="jf-heading" tabindex="0">
+    <table class="research-table">
+      <thead><tr>
+        <th scope="col">{% if page.lang == 'zh-CN' %}期刊{% else %}Journal{% endif %}</th>
+        <th scope="col">ISSN</th>
+        <th scope="col">{% if page.lang == 'zh-CN' %}学科{% else %}Subjects{% endif %}</th>
+        <th scope="col">{% if page.lang == 'zh-CN' %}投稿语言{% else %}Manuscript languages{% endif %}</th>
+        <th scope="col">APC</th>
+      </tr></thead>
+      <tbody data-rows>
+      {% for j in jf.preview %}
+        {% assign jf_issn = j.online_issn | default: j.print_issn %}
+        <tr>
+          <th scope="row"><a href="https://doaj.org/toc/{{ j.id | escape }}"><bdi>{{ j.title | escape }}</bdi></a>
+            <div class="research-fine"><bdi>{{ j.publisher | escape }}</bdi>{% if j.journal_url %} · <a href="{{ j.journal_url | escape }}">{% if page.lang == 'zh-CN' %}期刊网站{% else %}Journal site{% endif %}</a>{% endif %}</div>
+          </th>
+          <td><bdi>{{ jf_issn | escape }}</bdi>{% if j.print_issn and j.online_issn and j.print_issn != j.online_issn %}<br><bdi>{{ j.print_issn | escape }}</bdi>{% endif %}</td>
+          <td>{{ j.subjects | join: '; ' | escape }}</td>
+          <td>{{ j.languages | join: ', ' | escape }}</td>
+          <td><a href="{{ jf_apc_path | relative_url }}?q={{ jf_issn | url_encode }}">
+            {% if page.lang == 'zh-CN' %}{% case j.apc_status %}{% when 'none' %}无 APC{% when 'priced' %}已列 APC 金额{% else %}APC 金额未知{% endcase %}
+            {% else %}{% case j.apc_status %}{% when 'none' %}No APC{% when 'priced' %}APC price listed{% else %}APC price unknown{% endcase %}{% endif %}
+          </a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <nav class="kt-actions" data-pager aria-label="{% if page.lang == 'zh-CN' %}期刊目录分页{% else %}Journal results pages{% endif %}" hidden>
+    <button type="button" class="kt-button" data-prev>{% if page.lang == 'zh-CN' %}上一页{% else %}Previous{% endif %}</button>
+    <span data-page></span>
+    <button type="button" class="kt-button" data-next>{% if page.lang == 'zh-CN' %}下一页{% else %}Next{% endif %}</button>
+  </nav>
+</section>

@@ -30,3 +30,5 @@
 每个 Tools 网页都尽量接入谷歌 AdSense。但是最不影响使用，不影响体验的方式引入。
 
 可以使用本机的 gh (github cli)工具来检查我的这个静态网页 pages 部署上去之后的编译问题并进行修复。
+
+子 Agent 的模型使用 jisuanyun-gpt/gpt-6.2-sol

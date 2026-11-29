@@ -1,0 +1,214 @@
+{
+  "updated_at": "2026-11-29T16:00:58Z",
+  "sources": [
+    {
+      "name": "DBLP Computer Science Bibliography",
+      "url": "https://sparql.dblp.org/",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ],
+  "record_count": 278,
+  "coverage": {
+    "first_year": 2021,
+    "last_year": 2026,
+    "by_year": [
+      {
+        "year": 2026,
+        "volume_count": 33
+      },
+      {
+        "year": 2025,
+        "volume_count": 53
+      },
+      {
+        "year": 2024,
+        "volume_count": 47
+      },
+      {
+        "year": 2023,
+        "volume_count": 49
+      },
+      {
+        "year": 2022,
+        "volume_count": 50
+      },
+      {
+        "year": 2021,
+        "volume_count": 46
+      }
+    ]
+  },
+  "series_count": 25,
+  "area_count": 12,
+  "preview": [
+    {
+      "series_id": "chi",
+      "year": 2025,
+      "title": "Proceedings of the 2025 CHI Conference on Human Factors in Computing Systems, CHI 2025, YokohamaJapan, 26 April 2025- 1 May 2025",
+      "toc_url": "https://dblp.org/db/conf/chi/chi2025",
+      "volume_url": "https://dblp.org/rec/conf/chi/2025",
+      "indexed_count": 1249,
+      "sample_url": "https://dblp.org/rec/conf/chi/0001CCFW25",
+      "sample_title": "ScreenAudit: Detecting Screen Reader Accessibility Errors in Mobile Apps Using Large Language Models.",
+      "abbr": "CHI",
+      "index_url": "https://dblp.org/db/conf/chi/index",
+      "area_en": "Human-computer interaction",
+      "area_zh": "人机交互"
+    },
+    {
+      "series_id": "cvpr",
+      "year": 2025,
+      "title": "IEEE/CVF Conference on Computer Vision and Pattern Recognition, CVPR 2025, Nashville, TN, USA, June 11-15, 2025",
+      "toc_url": "https://dblp.org/db/conf/cvpr/cvpr2025",
+      "volume_url": "https://dblp.org/rec/conf/cvpr/2025",
+      "indexed_count": 2871,
+      "sample_url": "https://dblp.org/rec/conf/cvpr/000100G25",
+      "sample_title": "Self-Expansion of Pre-trained Models with Mixture of Adapters for Continual Learning.",
+      "abbr": "CVPR",
+      "index_url": "https://dblp.org/db/conf/cvpr/index",
+      "area_en": "Computer vision",
+      "area_zh": "计算机视觉"
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2025,
+      "title": "Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing, EMNLP 2025, Suzhou, China, November 4-9, 2025",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2025",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2025",
+      "indexed_count": 1809,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/AbaskohiLLJC25",
+      "sample_title": "CEMTM: Contextual Embedding-based Multimodal Topic Modeling.",
+      "abbr": "EMNLP",
+      "index_url": "https://dblp.org/db/conf/emnlp/index",
+      "area_en": "Natural language processing",
+      "area_zh": "自然语言处理"
+    },
+    {
+      "series_id": "icde",
+      "year": 2025,
+      "title": "41st IEEE International Conference on Data Engineering, ICDE 2025, Hong Kong, May 19-23, 2025",
+      "toc_url": "https://dblp.org/db/conf/icde/icde2025",
+      "volume_url": "https://dblp.org/rec/conf/icde/2025",
+      "indexed_count": 398,
+      "sample_url": "https://dblp.org/rec/conf/icde/AhmedJB25",
+      "sample_title": "Popper: A Dataflow System for In-Flight Error Handling in Machine Learning Workflows.",
+      "abbr": "ICDE",
+      "index_url": "https://dblp.org/db/conf/icde/index",
+      "area_en": "Databases",
+      "area_zh": "数据库"
+    },
+    {
+      "series_id": "icra",
+      "year": 2025,
+      "title": "IEEE International Conference on Robotics and Automation, ICRA 2025, Atlanta, GA, USA, May 19-23, 2025",
+      "toc_url": "https://dblp.org/db/conf/icra/icra2025",
+      "volume_url": "https://dblp.org/rec/conf/icra/2025",
+      "indexed_count": 1604,
+      "sample_url": "https://dblp.org/rec/conf/icra/AasiNSRKR25",
+      "sample_title": "Generating Out-of-Distribution Scenarios Using Language Models.",
+      "abbr": "ICRA",
+      "index_url": "https://dblp.org/db/conf/icra/index",
+      "area_en": "Robotics",
+      "area_zh": "机器人"
+    },
+    {
+      "series_id": "icse",
+      "year": 2025,
+      "title": "47th IEEE/ACM International Conference on Software Engineering, ICSE 2025, Ottawa, ON, Canada, April 26 - May 6, 2025",
+      "toc_url": "https://dblp.org/db/conf/icse/icse2025",
+      "volume_url": "https://dblp.org/rec/conf/icse/2025",
+      "indexed_count": 245,
+      "sample_url": "https://dblp.org/rec/conf/icse/0001MB25",
+      "sample_title": "Accounting for Missing Events in Statistical Information Leakage Analysis.",
+      "abbr": "ICSE",
+      "index_url": "https://dblp.org/db/conf/icse/index",
+      "area_en": "Software engineering",
+      "area_zh": "软件工程"
+    },
+    {
+      "series_id": "kdd",
+      "year": 2025,
+      "title": "Proceedings of the 31st ACM SIGKDD Conference on Knowledge Discovery and Data Mining, V.2, KDD 2025, Toronto ON, Canada, August 3-7, 2025",
+      "toc_url": "https://dblp.org/db/conf/kdd/kdd2025-2",
+      "volume_url": "https://dblp.org/rec/conf/kdd/2025-2",
+      "indexed_count": 594,
+      "sample_url": "https://dblp.org/rec/conf/kdd/00010000C25",
+      "sample_title": "Enhancing Large Language Models for Mobility Analytics with Semantic Location Tokenization.",
+      "abbr": "KDD",
+      "index_url": "https://dblp.org/db/conf/kdd/index",
+      "area_en": "Retrieval & data mining",
+      "area_zh": "信息检索与数据挖掘"
+    },
+    {
+      "series_id": "nips",
+      "year": 2025,
+      "title": "Advances in Neural Information Processing Systems 38: Annual Conference on Neural Information Processing Systems 2025, NeurIPS 2025, San Diego, CA, USA, December 2-7, 2025 / Mexico City, Mexico, November 30 - December 5, 2025.",
+      "toc_url": "https://dblp.org/db/conf/nips/neurips2025",
+      "volume_url": "https://dblp.org/rec/conf/nips/2025",
+      "indexed_count": 5823,
+      "sample_url": "https://dblp.org/rec/conf/nips/AamandCDMNSX25",
+      "sample_title": "Differentially Private Gomory-Hu Trees.",
+      "abbr": "NeurIPS",
+      "index_url": "https://dblp.org/db/conf/nips/index",
+      "area_en": "Machine learning",
+      "area_zh": "机器学习"
+    },
+    {
+      "series_id": "sc",
+      "year": 2025,
+      "title": "Proceedings of the SC '25 Workshops of the International Conference for High Performance Computing, Networking, Storage and Analysis, SC Workshops 2025, St Louis, MO, USA, November 16-21, 2025",
+      "toc_url": "https://dblp.org/db/conf/sc/sc2025w",
+      "volume_url": "https://dblp.org/rec/conf/sc/2025w",
+      "indexed_count": 252,
+      "sample_url": "https://dblp.org/rec/conf/sc/00010QES25",
+      "sample_title": "A Cache Interaction Graph for Data Locality Optimization.",
+      "abbr": "SC",
+      "index_url": "https://dblp.org/db/conf/sc/index",
+      "area_en": "Architecture & HPC",
+      "area_zh": "体系结构与高性能计算"
+    },
+    {
+      "series_id": "sigcomm",
+      "year": 2025,
+      "title": "Proceedings of the ACM SIGCOMM 2025 Conference, SIGCOMM 2025, São Francisco Convent, Coimbra, Portugal, September 8-11, 2025",
+      "toc_url": "https://dblp.org/db/conf/sigcomm/sigcomm2025",
+      "volume_url": "https://dblp.org/rec/conf/sigcomm/2025",
+      "indexed_count": 88,
+      "sample_url": "https://dblp.org/rec/conf/sigcomm/0001SZZ0ZHLSZY025",
+      "sample_title": "Hermes: Enhancing Layer-7 Cloud Load Balancers with Userspace-Directed I/O Event Notification.",
+      "abbr": "SIGCOMM",
+      "index_url": "https://dblp.org/db/conf/sigcomm/index",
+      "area_en": "Systems & networking",
+      "area_zh": "系统与网络"
+    },
+    {
+      "series_id": "stoc",
+      "year": 2025,
+      "title": "Proceedings of the 57th Annual ACM Symposium on Theory of Computing, STOC 2025, Prague, Czechia, June 23-27, 2025",
+      "toc_url": "https://dblp.org/db/conf/stoc/stoc2025",
+      "volume_url": "https://dblp.org/rec/conf/stoc/2025",
+      "indexed_count": 219,
+      "sample_url": "https://dblp.org/rec/conf/stoc/00010P25",
+      "sample_title": "Tight Results for Online Convex Paging.",
+      "abbr": "STOC",
+      "index_url": "https://dblp.org/db/conf/stoc/index",
+      "area_en": "Theory & verification",
+      "area_zh": "理论与形式化验证"
+    },
+    {
+      "series_id": "uss",
+      "year": 2025,
+      "title": "34th USENIX Security Symposium, USENIX Security 2025, Seattle, WA, USA, August 13-15, 2025.",
+      "toc_url": "https://dblp.org/db/conf/uss/uss2025",
+      "volume_url": "https://dblp.org/rec/conf/uss/2025",
+      "indexed_count": 439,
+      "sample_url": "https://dblp.org/rec/conf/uss/0001000L025",
+      "sample_title": "From Risk to Resilience: Towards Assessing and Mitigating the Risk of Data Reconstruction Attacks in Federated Learning.",
+      "abbr": "USENIX Security",
+      "index_url": "https://dblp.org/db/conf/uss/index",
+      "area_en": "Security & privacy",
+      "area_zh": "安全与隐私"
+    }
+  ]
+}

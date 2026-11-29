@@ -1,0 +1,22 @@
+---
+layout: null
+permalink: /tools/oa-journal-finder/llms.txt
+sitemap: false
+---
+{% assign jf = site.data.research['oa-journal-finder'] -%}
+# OA Journal Finder
+
+> Find a journal for your manuscript by title, ISSN, DOAJ subject, manuscript language and article processing charge (APC) status.
+
+- [Journal dataset]({{ '/tools/oa-journal-finder/data.json' | absolute_url }}): schema version 1, {{ jf.record_count }} journal records, snapshot generated {{ jf.updated_at }}.
+- [English]({{ '/tools/oa-journal-finder/' | absolute_url }}) · [简体中文]({{ '/tools/oa-journal-finder/zh/' | absolute_url }}) · [Journal APC Compare]({{ '/tools/journal-apc-compare/' | absolute_url }})
+
+## Fields and citation
+
+- `records[]` contains the DOAJ record `id`, `title`, `alternate_title`, `print_issn`, `online_issn`, `journal_url`, `publisher`, `publisher_country`, `languages`, `subjects` and `apc_status`. DOAJ records link to `https://doaj.org/toc/{id}`. Search accepts `?q=1932-6203`.
+- Subject filters use the top level of DOAJ’s subject hierarchy; languages are those accepted for manuscripts. `apc_status` is `none` for an explicit no APC, `priced` when a charge amount is listed, or `unknown` when there is no stated status or amount.
+- Cite the [DOAJ public Journal CSV](https://doaj.org/docs/journal-csv){% if jf.source_updated_on %} (DOAJ CSV release: {{ jf.source_updated_on }}){% endif %}, [direct download](https://doaj.org/csv), journal metadata under [CC0 1.0](https://doaj.org/terms/#metadata), and the snapshot UTC timestamp above.
+
+## 简体中文
+
+按期刊名、ISSN、学科、投稿语言及文章处理费状态筛选 DOAJ 期刊。学科筛选使用 DOAJ 学科的一级分类；投稿语言是期刊接受的稿件语言。引用时可注明 DOAJ CSV 版本与本站 UTC 快照时间。

@@ -1,0 +1,106 @@
+{%- assign research_id = page.tool_id -%}
+{%- assign research_lang = page.lang | default: 'en' -%}
+{%- assign research_snapshot = site.data.research[research_id] -%}
+{%- assign research_base = '/tools/' | append: research_id | append: '/' -%}
+{%- assign research_data_path = research_base | append: 'data.json' -%}
+{%- assign research_css_path = '/tools/shared/research.css' -%}
+{%- assign research_updated = research_snapshot.updated_at | strip -%}
+{%- assign research_updated_label = 'Snapshot updated' -%}
+{%- assign research_sources_label = 'Data sources' -%}
+{%- assign research_related_label = 'Related tools' -%}
+{%- assign research_data_label = 'Dataset (JSON)' -%}
+{%- assign research_citation_label = 'Citation & data notes' -%}
+{%- if research_lang == 'zh-CN' -%}
+  {%- assign research_updated_label = '快照更新' -%}
+  {%- assign research_sources_label = '数据来源' -%}
+  {%- assign research_related_label = '相关工具' -%}
+  {%- assign research_data_label = '数据集（JSON）' -%}
+  {%- assign research_citation_label = '引用与数据说明' -%}
+{%- endif -%}
+{%- assign research_catalog = site.data.tools.tools | where: 'group', 'research' -%}
+{%- case research_id -%}
+  {%- when 'oa-journal-finder' -%}{%- assign research_default_related = 'journal-apc-compare,journal-output-trends' -%}
+  {%- when 'journal-apc-compare' -%}{%- assign research_default_related = 'oa-journal-finder,journal-output-trends' -%}
+  {%- when 'conference-proceedings' -%}{%- assign research_default_related = 'paper-status-lookup,oa-journal-finder' -%}
+  {%- when 'journal-output-trends' -%}{%- assign research_default_related = 'oa-journal-finder,journal-apc-compare' -%}
+  {%- when 'paper-status-lookup' -%}{%- assign research_default_related = 'conference-proceedings,oa-journal-finder' -%}
+{%- endcase -%}
+{%- assign research_default_ids = research_default_related | split: ',' -%}
+{%- assign research_related_ids = page.related | default: research_default_ids | uniq -%}
+{%- capture research_related_items -%}
+  {%- for research_related_id in research_related_ids -%}
+    {%- if research_related_id == research_id -%}{%- continue -%}{%- endif -%}
+    {%- assign research_related_tool = research_catalog | where: 'id', research_related_id | first -%}
+    {%- unless research_related_tool -%}{%- continue -%}{%- endunless -%}
+    {%- assign research_related_page = site.pages | where: 'tool_id', research_related_id | where: 'lang', research_lang | first -%}
+    {%- unless research_related_page -%}{%- continue -%}{%- endunless -%}
+    {%- if research_related_page.noindex == true -%}{%- continue -%}{%- endif -%}
+    {%- assign research_related_copy = site.data.tool_editorial_en[research_related_id] -%}
+    {%- if research_lang == 'zh-CN' -%}{%- assign research_related_copy = research_related_copy.zh -%}{%- endif -%}
+    <li><a href="{{ research_related_page.url | relative_url | escape }}">{{ research_related_copy.name | default: research_related_tool.name | escape }}</a></li>
+  {%- endfor -%}
+{%- endcapture %}
+{% unless page.tool_css == research_css_path %}<link rel="stylesheet" href="{{ research_css_path | relative_url | escape }}">{% endunless %}
+<div class="research-tool">
+  <header class="kt-title research-heading">
+    <h1>{{ page.title | escape }}</h1>
+    {% if page.research_intro %}<p>{{ page.research_intro | escape }}</p>{% endif %}
+    {% if research_updated != '' %}<p class="research-fine">{{ research_updated_label }}: <time datetime="{{ research_updated | escape }}">{{ research_updated | slice: 0, 10 | escape }} UTC</time></p>{% endif %}
+  </header>
+
+  {{ include.body }}
+
+  <section class="research-meta" aria-labelledby="research-sources-heading">
+    <h2 id="research-sources-heading">{{ research_sources_label }}</h2>
+    {%- assign research_source_urls = '' | split: ',' -%}
+    {%- capture research_source_items -%}
+      {%- for research_source in research_snapshot.sources -%}
+        {%- assign research_source_url = research_source.url | strip -%}
+        {%- assign research_source_scheme = research_source_url | slice: 0, 8 -%}
+        {%- if research_source_scheme == 'https://' and research_source_url.size > 8 -%}
+          {%- assign research_source_urls = research_source_urls | push: research_source_url -%}
+          {%- assign research_license_url = research_source.license_url | strip -%}
+          {%- assign research_license_scheme = research_license_url | slice: 0, 8 -%}
+          <li>
+            <a href="{{ research_source_url | escape }}">{{ research_source.name | escape }}</a>
+            {% if research_source.license %}
+            <span class="research-fine">({% if research_license_scheme == 'https://' and research_license_url.size > 8 %}<a href="{{ research_license_url | escape }}">{{ research_source.license | escape }}</a>{% else %}{{ research_source.license | escape }}{% endif %})</span>
+            {% endif %}
+          </li>
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endcapture %}
+    {% if research_source_items != '' %}<ul class="research-source-list">{{ research_source_items }}</ul>{% endif %}
+    <ul class="research-links" role="list">
+      <li><a href="{{ research_data_path | relative_url | escape }}">{{ research_data_label }}</a></li>
+      <li><a href="{{ research_base | append: 'llms.txt' | relative_url | escape }}">{{ research_citation_label }}</a></li>
+    </ul>
+  </section>
+
+  {% if research_related_items != '' %}
+  <nav class="research-meta" aria-labelledby="research-related-heading">
+    <h2 id="research-related-heading">{{ research_related_label }}</h2>
+    <ul class="research-links" role="list">{{ research_related_items }}</ul>
+  </nav>
+  {% endif %}
+</div>
+{% if research_snapshot %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  "identifier": {{ research_id | jsonify | replace: '<', '\u003c' }},
+  "name": {{ page.title | jsonify | replace: '<', '\u003c' }},
+  "description": {{ page.description | jsonify | replace: '<', '\u003c' }},
+  "inLanguage": {{ research_lang | jsonify }},
+  "url": {{ page.url | absolute_url | jsonify | replace: '<', '\u003c' }},
+  {% if research_updated != '' %}"dateModified": {{ research_updated | jsonify | replace: '<', '\u003c' }},{% endif %}
+  {% if research_source_urls.size > 0 %}"isBasedOn": {{ research_source_urls | uniq | jsonify | replace: '<', '\u003c' }},{% endif %}
+  "distribution": {
+    "@type": "DataDownload",
+    "encodingFormat": "application/json",
+    "contentUrl": {{ research_data_path | absolute_url | jsonify | replace: '<', '\u003c' }}
+  }
+}
+</script>
+{% endif %}

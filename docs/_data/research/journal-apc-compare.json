@@ -1,0 +1,113 @@
+{
+  "updated_at": "2026-11-29T15:56:07Z",
+  "source_updated_on": "2026-10-29",
+  "sources": [
+    {
+      "name": "DOAJ public Journal CSV",
+      "url": "https://doaj.org/docs/journal-csv",
+      "license": "CC0 1.0",
+      "license_url": "https://doaj.org/terms/#metadata"
+    }
+  ],
+  "record_count": 23674,
+  "stats": {
+    "apc_status": {
+      "none": 14788,
+      "priced": 8886,
+      "unknown": 0
+    },
+    "currency_count": 53,
+    "other_fees_count": 980
+  },
+  "preview": [
+    {
+      "id": "4d4853a96c3f4422aae8efb2c9fb78c7",
+      "title": "ABCS Health Sciences",
+      "alternate_title": "Arquivos Brasileiros de Ciências da Saúde",
+      "print_issn": "2318-4965",
+      "online_issn": "2357-8114",
+      "apc_status": "none",
+      "apc_amounts": [],
+      "apc_url": "https://www.portalnepas.org.br/abcshs/about",
+      "has_other_fees": true,
+      "other_fees_url": "https://www.portalnepas.org.br/abcshs/about",
+      "has_waiver": false,
+      "waiver_url": null
+    },
+    {
+      "id": "a97851ba219742f586eec9c9b767ad58",
+      "title": "#Tear: Revista de Educação, Ciência e Tecnologia",
+      "alternate_title": "",
+      "print_issn": null,
+      "online_issn": "2238-8079",
+      "apc_status": "none",
+      "apc_amounts": [],
+      "apc_url": "https://periodicos.ifrs.edu.br/index.php/tear/about",
+      "has_other_fees": false,
+      "other_fees_url": "https://periodicos.ifrs.edu.br/index.php/tear/about",
+      "has_waiver": false,
+      "waiver_url": null
+    },
+    {
+      "id": "178cc7d1ee0f46249e8a588f8adbd1f2",
+      "title": "(پژوهش حسابداری و حسابرسی (پیوسته",
+      "alternate_title": "Journal of Accounting and Auditing Research",
+      "print_issn": "2676-7546",
+      "online_issn": "2676-7554",
+      "apc_status": "priced",
+      "apc_amounts": [
+        {
+          "currency": "IRR",
+          "amount": 1500000
+        }
+      ],
+      "apc_url": "https://ijar.alzahra.ac.ir/",
+      "has_other_fees": true,
+      "other_fees_url": "https://ijar.alzahra.ac.ir/",
+      "has_waiver": false,
+      "waiver_url": null
+    },
+    {
+      "id": "26fca22527ce4d97a11af4863fa3521d",
+      "title": "(an)ecdótica",
+      "alternate_title": "",
+      "print_issn": "2683-1635",
+      "online_issn": "2683-166X",
+      "apc_status": "none",
+      "apc_amounts": [],
+      "apc_url": "https://revistas-filologicas.unam.mx/anEcdotica/index.php/anec/oaccess_Aa",
+      "has_other_fees": false,
+      "other_fees_url": null,
+      "has_waiver": false,
+      "waiver_url": null
+    },
+    {
+      "id": "340edca5cbc24177a57a4c80cc9a1001",
+      "title": "(Con)textos",
+      "alternate_title": "(Con)textos: Revista d'Antropologia i Investigació Social",
+      "print_issn": null,
+      "online_issn": "2013-0864",
+      "apc_status": "none",
+      "apc_amounts": [],
+      "apc_url": "https://revistes.ub.edu/index.php/contextos/about/submissions",
+      "has_other_fees": false,
+      "other_fees_url": null,
+      "has_waiver": false,
+      "waiver_url": null
+    },
+    {
+      "id": "10dbcb4237e14b0da52c3aafc26212aa",
+      "title": "(Des)troços",
+      "alternate_title": "(Des)troços: Revista de Pensamento Radical",
+      "print_issn": null,
+      "online_issn": "2763-518X",
+      "apc_status": "none",
+      "apc_amounts": [],
+      "apc_url": "https://periodicos.ufmg.br/index.php/revistadestrocos/about",
+      "has_other_fees": false,
+      "other_fees_url": null,
+      "has_waiver": false,
+      "waiver_url": null
+    }
+  ]
+}

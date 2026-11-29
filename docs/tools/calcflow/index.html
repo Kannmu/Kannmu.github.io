@@ -1,33 +1,33 @@
+---
+layout: null
+permalink: /tools/calcflow/
+sitemap: true
+ads: true
+---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="./calcflow.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="CalcFlow is a visual node-based calculator for composing math expressions, referencing results, tracking dependencies, and updating downstream calculations instantly." />
-    <title>CalcFlow Visual Node Calculator | Kannmu Tools</title>
-    <script type="module" crossorigin src="./assets/index-dBa2oR33.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/katex-DK8hFnhL.js">
-    <link rel="stylesheet" crossorigin href="./assets/index-Dyr9cDPh.css">
-    <meta name="google-adsense-account" content="ca-pub-7629675373716127">
+    <meta name="description" content="Type a formula, reuse its result in another calculation, and watch both update. CalcFlow is a free calculator for shared bills, budgets, and linked formulas, in English and Simplified Chinese." />
+    <link rel="alternate" type="application/json" href="/api/catalog.json" />
+    <title>CalcFlow | Linked Calculator</title>
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"WebApplication","name":"CalcFlow","url":"https://kannmu.top/tools/calcflow/","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","inLanguage":["en","zh-CN"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+    </script>
+    <script type="module" crossorigin src="./assets/index-BFYTXq92.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-POQPHDqz.css">
+
     <link rel="canonical" href="https://kannmu.top/tools/calcflow/">
+  <meta name="robots" content="max-image-preview:large">
+  <link rel="stylesheet" href="../shared/editorial.css">
+  {% include ads.html %}
+  {% if ads_page_on %}<link rel="stylesheet" href="{{ '/css/ads.css' | relative_url }}">{% endif %}
 </head>
-  <body>
+  <body class="kt kt-calcflow">
     <div id="app"></div>
-    <section id="tool-notes" class="tool-notes" lang="zh-CN" aria-labelledby="tool-notes-title" tabindex="-1">
-      <h2 id="tool-notes-title">用节点算一次活动分摊</h2>
-      <p>假设一场工作坊每人材料费 18 元，配送费一共 24 元。用一条公式能算出结果，但人数变动时，拆成节点能更容易看清哪些费用变了、哪些费用没变。</p>
-      <ol>
-        <li>添加三个节点，命名为 <code>Price</code>、<code>Count</code> 和 <code>Delivery</code>，分别输入 <code>18</code>、<code>8</code> 和 <code>24</code>。</li>
-        <li>添加 <code>Total</code> 节点，输入 <code>Price * Count + Delivery</code>，结果应为 168。再建 <code>PerPerson</code> 节点，输入 <code>Total / Count</code>，结果应为 21。</li>
-        <li>把 <code>Count</code> 改成 <code>12</code>。核对总费用是否变为 240、人均费用是否变为 20。虽然总支出增加了，固定配送费摊到更多人身上，人均支出反而下降。</li>
-      </ol>
-      <p>如果结果报错，先核对引用名和人数是否为零。把下游节点反过来写进上游表达式会形成循环依赖；这时应恢复独立输入，而不是在结果上补一个常数。要在不同设备上复用计算，可以导出 JSON，但分享前请检查其中是否含有私人的节点名称和数值。</p>
-      <nav class="tool-notes-links" aria-label="CalcFlow 相关链接">
-        <a href="#app">返回工作区</a>
-        <a href="https://kannmu.top/tools/">全部工具</a>
-        <a href="https://kannmu.top/privacy/">隐私与广告</a>
-      </nav>
-    </section>
-  </body>
+    {% include static-tools/calcflow.html %}
+  {% include ad-unit.html slot='footer' %}
+</body>
 </html>

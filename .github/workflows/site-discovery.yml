@@ -5,11 +5,13 @@ on:
     paths:
       - 'docs/**'
       - 'scripts/check-site.py'
+      - 'scripts/tools/research/check.py'
       - '.github/workflows/site-discovery.yml'
   push:
     paths:
       - 'docs/**'
       - 'scripts/check-site.py'
+      - 'scripts/tools/research/check.py'
       - '.github/workflows/site-discovery.yml'
   workflow_dispatch:
 
@@ -29,3 +31,5 @@ jobs:
           destination: ./_site
       - name: Check sitemap, locale links and catalog
         run: python3 scripts/check-site.py _site
+      - name: Check research snapshots and built pages
+        run: python3 -B scripts/tools/research/check.py --site _site

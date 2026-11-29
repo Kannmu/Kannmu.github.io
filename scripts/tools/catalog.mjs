@@ -5,11 +5,13 @@ export const idPattern = /^(?!all$|shared$|con$|prn$|aux$|nul$|(?:com|lpt)[1-9]$
 const pathPattern = /^\/(?:[A-Za-z0-9][A-Za-z0-9 ._-]*\/)+$/;
 const text = (value) => typeof value === 'string' && value.trim() !== '';
 export const toolUrl = (tool) => tool.url || `/tools/${tool.id}/`;
+export const publishedTools = (catalog) => [...catalog.tools, ...(catalog.unlisted || [])];
 export const site = 'https://kannmu.top';
 
 export function validateCatalog(catalog) {
-  if (!Array.isArray(catalog.groups) || !catalog.groups.length || !Array.isArray(catalog.tools)) {
-    throw new Error('Catalog must contain groups and tools arrays.');
+  if (!Array.isArray(catalog.groups) || !catalog.groups.length || !Array.isArray(catalog.tools)
+    || (catalog.unlisted !== undefined && !Array.isArray(catalog.unlisted))) {
+    throw new Error('Catalog must contain groups and tools arrays; unlisted is an optional array.');
   }
   const groups = new Set();
   const ids = new Set();
@@ -20,9 +22,10 @@ export function validateCatalog(catalog) {
     }
     groups.add(id);
   }
-  for (const tool of catalog.tools) {
+  for (const [index, tool] of publishedTools(catalog).entries()) {
     const { id, group, name, category, mark, description, tags, access, url, legacy } = tool;
-    if (!idPattern.test(id ?? '') || ids.has(id) || !groups.has(group) || ![name, category, description, access].every(text)
+    const validGroup = index < catalog.tools.length ? groups.has(group) : group === undefined;
+    if (!idPattern.test(id ?? '') || ids.has(id) || !validGroup || ![name, category, description, access].every(text)
       || !/^[A-Z0-9]{1,4}$/.test(mark || '') || !Array.isArray(tags) || !tags.every(text)) {
       throw new Error(`Invalid or duplicate tool: ${id}. Check its id, group, name, category, description, mark, tags and access.`);
     }

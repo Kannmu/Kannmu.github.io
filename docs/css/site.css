@@ -1551,7 +1551,7 @@ html[data-lang="zh"] .fact-list dt {
   color: var(--accent);
 }
 
-/* Notes list (home) */
+/* Recent posts and tools (home) */
 .note-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1568,7 +1568,8 @@ html[data-lang="zh"] .fact-list dt {
   text-decoration: none;
 }
 
-.note-card time {
+.note-card time,
+.note-card__meta {
   color: var(--ink-3);
   font-family: var(--font-mono);
   font-size: 10px;
@@ -1606,61 +1607,6 @@ html[data-lang="zh"] .fact-list dt {
   font-family: var(--font-mono);
   font-size: 9.5px;
   letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-/* Tools entry strip */
-.tools-strip {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: clamp(24px, 4vw, 64px);
-  padding: clamp(28px, 3.4vw, 44px);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--paper-2);
-  align-items: center;
-}
-
-.tools-strip h3 {
-  font-size: clamp(21px, 2vw, 26px);
-  letter-spacing: -0.024em;
-}
-
-.tools-strip p {
-  margin: 12px 0 0;
-  color: var(--ink-2);
-  font-size: 15px;
-}
-
-.tools-strip__links {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 20px;
-}
-
-.tools-strip__links a {
-  display: flex;
-  padding: 11px 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  border-bottom: 1px solid var(--line);
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 520;
-  text-decoration: none;
-  transition: color 0.24s var(--ease);
-}
-
-.tools-strip__links a:hover {
-  color: var(--accent);
-}
-
-.tools-strip__links a span:last-child {
-  color: var(--ink-3);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
@@ -3841,7 +3787,6 @@ html:not(.js) [data-reveal] {
   .cv-grid,
   .built-grid,
   .pf-intro,
-  .tools-strip,
   .contact-block {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -4039,14 +3984,6 @@ html:not(.js) [data-reveal] {
 
   .pub-preview__meta {
     display: none;
-  }
-
-  .tools-strip {
-    padding: 22px;
-  }
-
-  .tools-strip__links {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .contact-block {
@@ -4442,6 +4379,7 @@ body::after,
 }
 
 #recent-posts,
+#recent-tools,
 .about-main :is(h2[id], .pub[id]) {
   scroll-margin-top: calc(var(--nav-h) + 24px);
 }

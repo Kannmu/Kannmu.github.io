@@ -23,7 +23,8 @@ permalink: /sitemap.xml
   <url><loc>{{ loc | xml_escape }}</loc>{% if modified %}<lastmod>{{ modified | date: '%Y-%m-%d' }}</lastmod>{% endif %}</url>
 {% endfor %}
 {%- assign static_paths = site.static_files | map: 'path' -%}
-{%- for tool in site.data.tools.tools -%}
+{%- assign published_tools = site.data.tools.tools | concat: site.data.tools.unlisted -%}
+{%- for tool in published_tools -%}
   {%- if tool.sitemap == false -%}{% continue %}{%- endif -%}
   {%- assign default_path = '/tools/' | append: tool.id | append: '/' -%}
   {%- assign path = tool.url | default: default_path -%}

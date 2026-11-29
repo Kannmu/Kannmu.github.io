@@ -1,0 +1,13 @@
+---
+layout: standalone-tool
+lang: zh-CN
+ads: true
+permalink: /tools/conference-proceedings/zh/
+tool_id: conference-proceedings
+tool_css: /tools/shared/research.css
+tool_js: /tools/conference-proceedings/app.mjs
+title: "学术会议论文集查找"
+description: "按会议系列、缩写、出版年份或研究方向查找计算机科学会议论文集，直达 DBLP 目录、卷记录和同卷的论文样本。"
+---
+{% capture research_body %}{% include research/conference-proceedings.html %}{% endcapture %}
+{% include research/tool.html body=research_body %}

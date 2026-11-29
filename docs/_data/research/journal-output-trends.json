@@ -1,0 +1,80 @@
+{
+  "updated_at": "2026-11-29T16:01:05Z",
+  "sources": [
+    {
+      "name": "Crossref REST API",
+      "url": "https://www.crossref.org/documentation/retrieve-metadata/rest-api/",
+      "license": "CC0 (Crossref aggregations)",
+      "license_url": "https://www.crossref.org/documentation/retrieve-metadata/#73020"
+    }
+  ],
+  "record_count": 36,
+  "years": [
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "field_count": 9,
+  "journal_year_count": 216,
+  "preview": [
+    {
+      "title": "Nature",
+      "field": "multidisciplinary",
+      "query_issn": "1476-4687",
+      "issns": [
+        "0028-0836",
+        "1476-4687"
+      ],
+      "aliases": [],
+      "counts": [
+        3622,
+        3737,
+        4103,
+        4320,
+        4387,
+        4550
+      ]
+    },
+    {
+      "title": "Science",
+      "field": "multidisciplinary",
+      "query_issn": "1095-9203",
+      "issns": [
+        "0036-8075",
+        "1095-9203"
+      ],
+      "aliases": [],
+      "counts": [
+        4569,
+        3531,
+        2051,
+        1972,
+        2039,
+        2037
+      ]
+    },
+    {
+      "title": "Proceedings of the National Academy of Sciences",
+      "field": "multidisciplinary",
+      "query_issn": "1091-6490",
+      "issns": [
+        "0027-8424",
+        "1091-6490"
+      ],
+      "aliases": [
+        "PNAS"
+      ],
+      "counts": [
+        4349,
+        4188,
+        3941,
+        3629,
+        3955,
+        4359
+      ]
+    }
+  ]
+}

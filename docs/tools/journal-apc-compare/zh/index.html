@@ -1,0 +1,12 @@
+---
+layout: standalone-tool
+lang: zh-CN
+ads: true
+permalink: /tools/journal-apc-compare/zh/
+tool_id: journal-apc-compare
+tool_css: /tools/shared/research.css
+tool_js: /tools/journal-apc-compare/app.mjs
+title: "期刊发表费比较"
+description: "按原始货币比较开放获取期刊的文章处理费（APC），另行查看其他费用及减免政策。"
+---
+{% capture research_body %}{% include research/journal-apc-compare.html %}{% endcapture %}{% include research/tool.html body=research_body %}

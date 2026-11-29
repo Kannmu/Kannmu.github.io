@@ -1,0 +1,55 @@
+"""Curated, fixed journal identities; additional ISSNs come from Crossref."""
+
+FIELDS = {
+    "multidisciplinary": ("Multidisciplinary", "综合科学"),
+    "medicine": ("Medicine", "医学"),
+    "life-sciences": ("Life sciences", "生命科学"),
+    "computing": ("Computing and engineering", "计算与工程"),
+    "chemistry": ("Chemistry and materials", "化学与材料"),
+    "physics": ("Physics and mathematics", "物理与数学"),
+    "earth": ("Earth and climate", "地球与气候"),
+    "social-sciences": ("Social sciences", "社会科学"),
+    "humanities": ("Humanities", "人文学科"),
+}
+
+# Field, display title, single Crossref query ISSN, common search names.
+CATALOG = (
+    ("multidisciplinary", "Nature", "1476-4687", ()),
+    ("multidisciplinary", "Science", "1095-9203", ()),
+    ("multidisciplinary", "Proceedings of the National Academy of Sciences", "1091-6490", ("PNAS",)),
+    ("multidisciplinary", "PLOS ONE", "1932-6203", ()),
+    ("medicine", "The New England Journal of Medicine", "1533-4406", ("NEJM",)),
+    ("medicine", "The Lancet", "0140-6736", ()),
+    ("medicine", "JAMA", "0098-7484", ("Journal of the American Medical Association",)),
+    ("medicine", "The BMJ", "1756-1833", ("British Medical Journal", "BMJ")),
+    ("life-sciences", "Cell", "0092-8674", ()),
+    ("life-sciences", "PLOS Biology", "1545-7885", ()),
+    ("life-sciences", "eLife", "2050-084X", ()),
+    ("life-sciences", "Molecular Biology and Evolution", "1537-1719", ("MBE",)),
+    ("computing", "IEEE Access", "2169-3536", ()),
+    ("computing", "IEEE Transactions on Pattern Analysis and Machine Intelligence", "1939-3539", ("TPAMI",)),
+    ("computing", "ACM Computing Surveys", "1557-7341", ("CSUR",)),
+    ("computing", "Communications of the ACM", "1557-7317", ("CACM",)),
+    ("chemistry", "Journal of the American Chemical Society", "1520-5126", ("JACS",)),
+    ("chemistry", "Angewandte Chemie International Edition", "1521-3773", ("Angewandte Chemie Int Ed",)),
+    ("chemistry", "Advanced Materials", "1521-4095", ()),
+    ("chemistry", "ACS Nano", "1936-086X", ()),
+    ("physics", "Physical Review Letters", "1079-7114", ("PRL",)),
+    ("physics", "Physical Review D", "2470-0029", ("PRD",)),
+    ("physics", "SIAM Review", "1095-7200", ("SIREV",)),
+    ("physics", "Annals of Mathematics", "1939-8980", ()),
+    ("earth", "Geophysical Research Letters", "1944-8007", ("GRL",)),
+    ("earth", "Nature Climate Change", "1758-6798", ()),
+    ("earth", "Journal of Climate", "1520-0442", ("JCLI",)),
+    ("earth", "Environmental Research Letters", "1748-9326", ("ERL",)),
+    ("social-sciences", "American Economic Review", "0002-8282", ("AER",)),
+    ("social-sciences", "The Quarterly Journal of Economics", "1531-4650", ("QJE",)),
+    ("social-sciences", "American Journal of Political Science", "1540-5907", ("AJPS",)),
+    ("social-sciences", "American Sociological Review", "1939-8271", ("ASR",)),
+    ("humanities", "The American Historical Review", "1937-5239", ("AHR",)),
+    ("humanities", "PMLA", "1938-1530", ("Publications of the Modern Language Association",)),
+    ("humanities", "Mind", "1460-2113", ()),
+    ("humanities", "The Journal of Asian Studies", "1752-0401", ("JAS",)),
+)
+
+DEFAULT_JOURNALS = ("1476-4687", "1095-9203", "1091-6490")

@@ -1,8 +1,8 @@
 calcflow:
   purpose: Node calculator
-  description: Build formulas from reusable nodes and see which results change when you edit an input.
+  description: Edit numbers as soon as CalcFlow opens, or load Split a bill in one click. Change the headcount and see the total and share update together.
   access: Runs in your browser
-  example: Split an event bill into fixed and per-person costs.
+  example: Split a bill for 8 people, then try 12 to see how much each person pays.
 pholo:
   purpose: Photo layout
   description: Arrange photos on one canvas without cropping, stretching or uploading them.
@@ -17,23 +17,6 @@ genplant:
   purpose: Procedural modeling
   description: Grow a 3D plant from a seed and shape controls. Reuse the seed to reproduce it.
   access: Runs in your browser
-umh-lab:
-  purpose: Ultrasound research
-  description: See how an ultrasonic array focuses sound for mid-air haptics, then try the focus simulation.
-  access: No hardware required
-umh-demo:
-  purpose: Interactive demo
-  description: Try focal haptics and directional audio in simulation or connect a supported controller.
-  access: Optional hardware
-umh-display:
-  purpose: Pattern visualization
-  description: Preview points, paths and text patterns for an ultrasonic array before sending them to hardware.
-  access: Optional hardware
-acoustic-field:
-  name: Acoustic Field Simulator
-  purpose: Phased-array simulation
-  description: Compare pressure maps as you steer and focus an 84-channel ultrasonic phased array.
-  access: No hardware required
 web-slop-index:
   purpose: Language trend monitor
   description: Track AI-associated wording in Hacker News comments and arXiv abstracts from 2022 onward.
@@ -230,4 +213,49 @@ met-chinese-art:
     name: 大都会博物馆中国器物
     purpose: 馆藏器物图鉴
     description: 按年代和材质浏览大都会博物馆公开领域的中国器物，查看馆藏编号和原始页面。
+    access: 无需账号
+oa-journal-finder:
+  purpose: Open-access journal search
+  description: Find DOAJ-indexed journals by name, ISSN or subject and check who publishes them, where and whether they charge an article processing fee.
+  access: No account required
+  zh:
+    name: 开放获取期刊查找
+    purpose: 开放获取期刊检索
+    description: 按名称、ISSN 或主题查找 DOAJ 收录的开放获取期刊，查看出版方、国家和是否收取文章处理费。
+    access: 无需账号
+journal-apc-compare:
+  purpose: Article processing charges
+  description: Compare article processing charges for DOAJ-indexed journals and find journals that charge no APC.
+  access: No account required
+  zh:
+    name: 期刊发表费比较
+    purpose: 文章处理费比较
+    description: 比较 DOAJ 收录期刊的文章处理费，查找不收文章处理费的期刊。
+    access: 无需账号
+conference-proceedings:
+  purpose: Conference proceedings search
+  description: Find proceedings from selected computer science conferences by series, year or field. Open the DBLP table of contents or a sample paper.
+  access: No account required
+  zh:
+    name: 学术会议论文集查找
+    purpose: 会议论文集检索
+    description: 按会议、年份或学科查找部分计算机科学会议的论文集，打开 DBLP 目录和样本论文。
+    access: 无需账号
+journal-output-trends:
+  purpose: Journal output over time
+  description: Compare annual counts of journal article DOI records registered with Crossref for selected journals.
+  access: No account required
+  zh:
+    name: 期刊发文趋势
+    purpose: 各年发文量对比
+    description: 比较所选期刊各年在 Crossref 注册的期刊论文 DOI 记录数。
+    access: 无需账号
+paper-status-lookup:
+  purpose: Retraction and correction search
+  description: Search Retraction Watch records by DOI, PMID or title for retractions and other publication notices.
+  access: No account required
+  zh:
+    name: 论文撤稿与更正查询
+    purpose: 撤稿与更正检索
+    description: 按 DOI、PMID 或标题查询 Retraction Watch 记录中的撤稿、更正等出版通知。
     access: 无需账号
