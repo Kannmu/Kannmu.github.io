@@ -45,6 +45,11 @@ jobs:
           BASE_SHA: ${{ github.event.before }}
         run: |
           set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          if git diff --quiet "$BASE_SHA" "$GITHUB_SHA" -- docs/; then
+            python3 -B scripts/search-discovery.py --site _site --wait-seconds 120
+            exit 0
+          fi
           # Branch-sourced Pages builds run separately from this validation job.
           for attempt in {1..24}; do
             build=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '.commit + " " + .status')
@@ -65,5 +70,4 @@ jobs:
             fi
             sleep 10
           done
-          git fetch --no-tags --depth=1 origin "$BASE_SHA"
-          python3 -B scripts/search-discovery.py --site _site --since "$BASE_SHA" --submit
+          python3 -B scripts/search-discovery.py --site _site --since "$BASE_SHA" --wait-seconds 120 --submit

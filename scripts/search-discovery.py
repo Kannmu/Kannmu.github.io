@@ -6,6 +6,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
 from urllib.error import HTTPError, URLError
@@ -192,14 +193,39 @@ def submit(urls, key):
     print(f"IndexNow HTTP {status}: {len(urls)} URLs {message}; not an indexing result.", flush=True)
 
 
+def wait_for_release(site, routes, seconds):
+    deadline = time.monotonic() + seconds
+    while True:
+        try:
+            verify_release(site, routes)
+            return
+        except (ValueError, URLError, TimeoutError, ET.ParseError) as error:
+            remaining = deadline - time.monotonic()
+            detail = str(error)
+            if isinstance(error, HTTPError):
+                challenge = error.headers is not None and error.headers.get("CF-Mitigated") == "challenge"
+                reason = " (Cloudflare challenge)" if challenge else ""
+                detail = f"HTTP {error.code}{reason}: {error.url}"
+                error.close()
+                if error.code not in (404, 502, 503, 504):
+                    raise ValueError(detail) from None
+            if remaining <= 0:
+                raise ValueError(detail) from None
+            print(f"Waiting for the public site: {detail}", flush=True)
+            time.sleep(min(15, remaining))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--site", type=Path, required=True)
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--since", help="Select live canonical pages whose editorial source recently changed")
     source.add_argument("--route", action="append", default=[], help="Select an explicitly updated canonical path")
+    parser.add_argument("--wait-seconds", type=int, default=0, help="Allow time for the public GET checks to pass after deploy")
     parser.add_argument("--submit", action="store_true", help="POST the verified selection to IndexNow")
     args = parser.parse_args()
+    if not 0 <= args.wait_seconds <= 180:
+        parser.error("--wait-seconds must be between 0 and 180")
     sitemap = sitemap_urls((args.site / "sitemap.xml").read_bytes())
     if args.since:
         need(re.fullmatch(r"[a-f0-9]{40}", args.since), "Expected a full base commit SHA")
@@ -210,7 +236,7 @@ def main():
         routes = sorted({ORIGIN + path for path in args.route})
         need(set(routes) <= sitemap, "Selected route is not a built canonical URL")
     need(len(routes) <= MAX_BATCH, f"Limit a release to {MAX_BATCH} notified URLs")
-    verify_release(args.site, routes)
+    wait_for_release(args.site, routes, args.wait_seconds)
     if not routes:
         print("No canonical changes selected; nothing sent to IndexNow.")
     else:
