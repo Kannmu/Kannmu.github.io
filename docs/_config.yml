@@ -1,24 +1,21 @@
 # Site settings
-title: 涵无的博客 | Kannmu Blog
+title: Kannmu Blog
 brand: Kannmu Blog
-tagline: 人机交互、技术与项目实践
-SEOTitle: 涵无的博客 | Kannmu Blog
+tagline: Human–computer interaction, engineering notes and browser tools
+SEOTitle: Kannmu Blog
 header-img: img/Backgrounds/Bg_2.jpg
 email: Kannmu@163.com
-description: "涵无（Kannmu）的个人博客，记录人机交互、人工智能、脑机接口、硬件开发与交互设计研究，也分享开源工具、项目实践和摄影作品。"
-keyword: "Kannmu,涵无, Kannmu涵无,涵无,涵无的博客,Kannmu Blog, 博客, 个人网站, 硬件, 交互, 设计, 摄影, 技术,文章"
+description: "Linhan Fan's notes on human–computer interaction, engineering projects, photography and browser tools."
 url: "https://kannmu.top" # your host, for absolute URL
 baseurl: "" # for example, '/blog' if your blog hosted on 'host/blog'
-lang: zh-CN
+lang: en
 # Keep the publisher in sync with ads.txt and the standalone tools' Vite builds.
 adsense_publisher: ca-pub-7629675373716127
 
-# Google AdSense
-# Every page that renders through a layout loads the AdSense tag unless it opts
-# out with `ads: false` in its front matter. Pages that opt out on purpose:
-# 404.html, offline.html (error/utility pages have no content to monetise),
-# privacy.md (legal text), and posts too short to support an ad.
-adsense_default: true
+# Ownership verification is independent of ad serving. Enable the runtime only
+# after enabling and testing a Google-certified CMP in AdSense Privacy & messaging.
+# Then opt in editorial pages individually with `ads: true`.
+adsense_serving_enabled: false
 
 # Manual ad units. Create the units in the AdSense dashboard, then paste each
 # `data-ad-slot` value here — the includes pick them up automatically:
@@ -33,7 +30,8 @@ adsense_slots:
   home_mid: ""
 
 author:
-  name: kannmu
+  name: Linhan Fan
+  url: https://kannmu.top/about/
   email: kannmu@163.com
 # Publish posts or collection documents with a future date.
 future: true
@@ -77,7 +75,7 @@ defaults:
       path: ""
       type: posts
     values:
-      ads: true
+      lang: zh-CN
 anchorjs: true # if you want to customize anchor. check out line:181 of `post.html`
 # If you have timezone issue (e.g. #68) in China, uncomment to use this:
 # timezone: CN

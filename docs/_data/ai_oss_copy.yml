@@ -1,0 +1,150 @@
+en:
+  name: AI OSS Reality Check
+  kicker: Open-source AI / Weekly pulse
+  heading: AI OSS Reality Check
+  lead: GitHub stars vs. weekly package downloads for Agent, RAG, and MCP projects.
+  snapshot: Weekly snapshot
+  tracked: Repositories tracked
+  scored: Scored projects
+  usage: Hidden gems
+  stars: Star-heavy
+  categories: Project category
+  all: All projects
+  agents: Agents
+  rag: RAG
+  mcp: MCP
+  infra: Infrastructure
+  search: Find a repo or package
+  signal: Usage signal
+  all_signals: All signals
+  balanced: In balance
+  unscored: Unscored
+  chart: Stars vs. weekly downloads
+  scale: Log scale · each dot is a repository
+  parity: Downloads = stars
+  plots: Repository scatter plot
+  legend: Plot legend
+  lens: Project lens
+  github: GitHub repository
+  stars_label: GitHub stars
+  downloads: Weekly downloads
+  closed: 90-day issue closure
+  issues_days: Last 90 days
+  gap: Gap score
+  week_change: vs. prior week
+  history: Weekly history
+  table: Project leaderboard
+  project: Repository
+  rank: Rank
+  export: Export filtered rows as CSV
+  data: JSON data
+  no_snapshot: No repositories in this snapshot
+  no_data: No data
+  sources: Sources & scoring
+  score_title: 01 / Gap score
+  score_text: "Stars ÷ (stars + weekly downloads) × 100. A score of 50 means the counts are equal."
+  signals_text: "0–25: hidden gem · 75–100: star-heavy."
+  discovery_title: 02 / Discovery & downloads
+  discovery_text: GitHub Trending, AI topics, and a standing watchlist. Seven days of downloads from one verified PyPI or npm package per repository.
+  issue_title: 03 / Issue closure
+  issue_text: Of the issues opened in the last 90 days, the share now closed. Pull requests are excluded.
+  client:
+    count: "{visible} of {total} repos"
+    plotted: "{count} plotted"
+    no_results: No repositories match these filters.
+    no_plot: No download observations match these filters.
+    no_selection: No project selected
+    load_failed: Interactive charts unavailable. The published leaderboard is below.
+    available: Measured
+    unmapped: No verified package
+    unavailable: Download data unavailable
+    issues_empty: No issues opened
+    issues_disabled: Issues disabled
+    issues_unavailable: Issue data unavailable
+    issue_count: "{closed} / {opened} issues"
+    observations: "Weekly snapshots: {count}"
+    no_history: No weekly observations
+    trend_stars: Stars
+    trend_downloads: Downloads
+    point: "{name}: {stars} stars, {downloads} weekly downloads"
+    sort: "Sort by {name}"
+    sort_descending: highest first
+    sort_ascending: lowest first
+    seed: Watchlist
+    trending: Trending
+    topic: AI topic
+zh-CN:
+  name: AI 开源项目脱水榜
+  kicker: AI 开源 / 每周观察
+  heading: AI 开源项目脱水榜
+  lead: 对比 Agent、RAG 和 MCP 项目的 GitHub Star 与每周包下载量。
+  snapshot: 每周快照
+  tracked: 追踪项目
+  scored: 已评分
+  usage: 隐藏神器
+  stars: Star 偏高
+  categories: 项目分类
+  all: 全部项目
+  agents: Agent
+  rag: RAG
+  mcp: MCP
+  infra: 基础设施
+  search: 搜索仓库或包名
+  signal: 用量信号
+  all_signals: 全部信号
+  balanced: 相对均衡
+  unscored: 未评分
+  chart: Star 与实际用量
+  scale: 对数坐标 · 每个点代表一个仓库
+  parity: 下载量 = Star
+  plots: 仓库散点图
+  legend: 图例
+  lens: 项目详情
+  github: GitHub 仓库
+  stars_label: GitHub Star
+  downloads: 周下载量
+  closed: Issue 关闭率
+  issues_days: 最近 90 天
+  gap: 水分指数
+  week_change: 较上周
+  history: 每周趋势
+  table: 项目榜单
+  project: 仓库
+  rank: 排名
+  export: 导出当前结果为 CSV
+  data: JSON 数据
+  no_snapshot: 此快照没有项目
+  no_data: 无数据
+  sources: 来源与计算方式
+  score_title: 01 / 水分指数
+  score_text: "Star ÷（Star + 周下载量）× 100。两者相等时，指数是 50。"
+  signals_text: "0–25：隐藏神器；75–100：Star 偏高。"
+  discovery_title: 02 / 项目与下载量
+  discovery_text: 项目来自 GitHub Trending、AI 主题与常驻观察名单。每个仓库取一个已核实的 PyPI 或 npm 包，统计七天下载量。
+  issue_title: 03 / Issue 关闭率
+  issue_text: 最近 90 天新开的 Issue 中，目前已关闭的比例。不计 Pull Request。
+  client:
+    count: "显示 {visible} / {total} 个仓库"
+    plotted: "已绘制 {count} 个"
+    no_results: 未找到符合筛选条件的仓库。
+    no_plot: 当前筛选没有下载量数据。
+    no_selection: 未选择项目
+    load_failed: 暂时无法加载交互图表，下方仍可查看已发布榜单。
+    available: 已观测
+    unmapped: 无已核实的包
+    unavailable: 下载数据不可用
+    issues_empty: 没有新建 Issue
+    issues_disabled: Issue 已禁用
+    issues_unavailable: Issue 数据不可用
+    issue_count: "{closed} / {opened} 个 Issue"
+    observations: "周快照：{count} 次"
+    no_history: 暂无周观测
+    trend_stars: Star
+    trend_downloads: 下载量
+    point: "{name}：{stars} 个 Star，周下载量 {downloads}"
+    sort: "按{name}排序"
+    sort_descending: 从高到低
+    sort_ascending: 从低到高
+    seed: 常驻观察
+    trending: 热门趋势
+    topic: AI 主题

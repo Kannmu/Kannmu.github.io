@@ -1,0 +1,25 @@
+{% if page.translation_key == 'author' %}
+  {% assign profile = site.data.profile %}
+  {% assign person_id = '/about/#linhan-fan' | absolute_url %}
+  {% assign profile_links = profile.links | where_exp: 'link', "link.url contains 'https://'" | map: 'url' %}
+  {% assign profile_url = page.url | absolute_url %}
+  {% assign profile_image = '/img/Kannmu-Avatar.jpg' | absolute_url %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ProfilePage",
+  "@id": {{ profile_url | append: '#profile' | jsonify }},
+  "url": {{ profile_url | jsonify }},
+  "inLanguage": {{ page.lang | jsonify }},
+  "mainEntity": {
+    "@type": "Person",
+    "@id": {{ person_id | jsonify }},
+    "name": {{ profile.name.en | jsonify }},
+    "alternateName": {{ profile.name.zh | split: '|' | push: profile.handle | push: profile.handle_zh | jsonify }},
+    "image": {{ profile_image | jsonify }},
+    "affiliation": {"@type": "CollegeOrUniversity", "name": {{ profile.affiliation_short | jsonify }}},
+    "sameAs": {{ profile_links | jsonify }}
+  }
+}
+</script>
+{% endif %}

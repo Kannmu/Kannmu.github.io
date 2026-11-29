@@ -139,18 +139,75 @@
   var searchInput = $('#search-input');
   var searchOpen = $('#searchOpen');
   var searchClose = $('#searchClose');
+  var searchResults = $('#search-results');
+  var searchStatus = $('#search-status');
+  var searchEntries, searchRequest;
+  var chinese = root.lang === 'zh-CN';
+
+  function updateResults() {
+    var words = searchInput.value.normalize('NFKC').toLowerCase().trim().split(/\s+/).filter(Boolean);
+    searchResults.replaceChildren();
+    if (!words.length) { searchStatus.textContent = ''; return; }
+    if (!searchEntries) {
+      searchStatus.textContent = chinese ? '正在载入索引…' : 'Loading index…';
+      loadSearch();
+      return;
+    }
+    var hits = searchEntries.filter(function (entry) {
+      return words.every(function (word) { return entry.terms.includes(word); });
+    }).slice(0, 40);
+    searchStatus.textContent = hits.length ? '' : (chinese ? '没有找到文章。' : 'No matching articles.');
+    hits.forEach(function (entry) {
+      var item = document.createElement('div');
+      item.className = 'search-result';
+      var link = document.createElement('a');
+      link.href = entry.url;
+      if (entry.lang) link.lang = entry.lang;
+      var title = document.createElement('h2');
+      title.textContent = entry.title;
+      var description = document.createElement('p');
+      description.textContent = entry.subtitle;
+      link.append(title, description);
+      item.append(link);
+      searchResults.append(item);
+    });
+  }
+
+  function loadSearch() {
+    if (searchEntries || searchRequest) return;
+    searchRequest = fetch(searchPage.dataset.index, { credentials: 'same-origin' })
+      .then(function (response) {
+        if (!response.ok) throw new Error('Search index unavailable');
+        return response.json();
+      })
+      .then(function (entries) {
+        searchEntries = entries.map(function (entry) {
+          entry.terms = [entry.title, entry.subtitle, entry.tags].join(' ').normalize('NFKC').toLowerCase();
+          return entry;
+        });
+        updateResults();
+      })
+      .catch(function () {
+        searchRequest = null;
+        searchStatus.textContent = chinese ? '暂时无法载入索引。' : 'Search is temporarily unavailable.';
+      });
+  }
 
   function openSearch() {
     if (!searchPage) return;
     searchPage.classList.add('search-active');
     body.classList.add('no-scroll');
+    loadSearch();
     setTimeout(function () { if (searchInput) searchInput.focus(); }, 80);
   }
   function closeSearch() {
-    if (!searchPage) return;
+    if (!searchPage || !searchPage.classList.contains('search-active')) return;
     searchPage.classList.remove('search-active');
     body.classList.remove('no-scroll');
+    if (searchOpen) searchOpen.focus();
   }
+  on(searchInput, 'input', updateResults);
+  on(searchInput && searchInput.form, 'submit', function (e) { e.preventDefault(); updateResults(); });
   on(searchOpen, 'click', openSearch);
   on(searchClose, 'click', closeSearch);
   on(searchPage, 'click', function (e) { if (e.target === searchPage) closeSearch(); });
@@ -162,35 +219,6 @@
       openSearch();
     }
   });
-
-  /* ------------------------------------------------------------ language */
-  function currentLang() { return root.getAttribute('data-lang') || 'zh'; }
-
-  function applyLang(lang, push) {
-    root.setAttribute('data-lang', lang);
-    try { localStorage.setItem('lang', lang); } catch (e) {}
-    var label = $('#langToggleLabel');
-    if (label) label.textContent = lang === 'en' ? '中文' : 'EN';
-    if (push) {
-      var url = new URL(window.location.href);
-      if (lang === 'en') url.searchParams.set('lang', 'en');
-      else url.searchParams.delete('lang');
-      window.history.replaceState({}, '', url.toString());
-    }
-  }
-
-  var langBtn = $('#langToggle');
-  on(langBtn, 'click', function () {
-    applyLang(currentLang() === 'en' ? 'zh' : 'en', true);
-    var l = currentLang();
-    toast(l === 'en' ? 'Switched to English' : '已切换到中文');
-  });
-  applyLang(currentLang(), false);
-
-  /* Legacy hook used by old selects */
-  window.onLanChange = function (index) {
-    applyLang(String(index) === '1' || index === 'en' ? 'en' : 'zh', true);
-  };
 
   /* -------------------------------------------------------- reveal on view */
   var revealables = $$('[data-reveal]');

@@ -1,0 +1,198 @@
+{
+  "schemaVersion": 1,
+  "cadenceHours": 6,
+  "snapshotAt": "2026-11-29T14:46:37Z",
+  "providers": [
+    {
+      "id": "openai",
+      "name": "OpenAI"
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic"
+    },
+    {
+      "id": "google",
+      "name": "Google"
+    },
+    {
+      "id": "cursor",
+      "name": "Cursor"
+    },
+    {
+      "id": "midjourney",
+      "name": "Midjourney"
+    }
+  ],
+  "documents": [
+    {
+      "id": "openai-privacy",
+      "providerId": "openai",
+      "category": "privacy",
+      "title": {
+        "en": "Privacy Policy",
+        "zh": "隐私政策"
+      },
+      "url": "https://openai.com/policies/privacy-policy/",
+      "snapshotAt": "2026-11-29T14:46:26Z",
+      "sha256": "e6a7f347db343d99d2e51591316696e3a1ba017d11db556dc010c5c8be55fa9c"
+    },
+    {
+      "id": "openai-terms",
+      "providerId": "openai",
+      "category": "terms",
+      "title": {
+        "en": "Terms of Use",
+        "zh": "使用条款"
+      },
+      "url": "https://openai.com/policies/terms-of-use/",
+      "snapshotAt": "2026-11-29T14:46:26Z",
+      "sha256": "3f1567f93bfe3de741d0456b7ac8083f2e1a9b7b502b61a92cc1ce8e8cf194f2"
+    },
+    {
+      "id": "openai-api-deprecations",
+      "providerId": "openai",
+      "category": "deprecations",
+      "title": {
+        "en": "API Deprecations",
+        "zh": "API 弃用时间表"
+      },
+      "url": "https://developers.openai.com/api/docs/deprecations/",
+      "snapshotAt": null,
+      "sha256": null
+    },
+    {
+      "id": "anthropic-privacy",
+      "providerId": "anthropic",
+      "category": "privacy",
+      "title": {
+        "en": "Privacy Policy",
+        "zh": "隐私政策"
+      },
+      "url": "https://www.anthropic.com/legal/privacy",
+      "snapshotAt": "2026-11-29T14:46:26Z",
+      "sha256": "b46dc0e8af6e46dd0fdb1da334c95f6537539ebd817403f3ab21cd98605bd368"
+    },
+    {
+      "id": "anthropic-consumer-terms",
+      "providerId": "anthropic",
+      "category": "terms",
+      "title": {
+        "en": "Consumer Terms of Service",
+        "zh": "个人用户服务条款"
+      },
+      "url": "https://www.anthropic.com/legal/consumer-terms",
+      "snapshotAt": "2026-11-29T14:46:27Z",
+      "sha256": "6d78fd3b84d69fa10948a0b2dd7eff13cbd49213ed4066eb2180483728e22e4c"
+    },
+    {
+      "id": "anthropic-api-deprecations",
+      "providerId": "anthropic",
+      "category": "deprecations",
+      "title": {
+        "en": "Model Deprecations",
+        "zh": "模型弃用时间表"
+      },
+      "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+      "snapshotAt": null,
+      "sha256": null
+    },
+    {
+      "id": "anthropic-opus-45-prompt",
+      "providerId": "anthropic",
+      "category": "prompts",
+      "title": {
+        "en": "Claude Opus 4.5 System Prompt",
+        "zh": "Claude Opus 4.5 系统提示词"
+      },
+      "url": "https://platform.claude.com/docs/en/release-notes/system-prompts/claude-opus-4-5",
+      "snapshotAt": null,
+      "sha256": null
+    },
+    {
+      "id": "anthropic-sonnet-35-prompt",
+      "providerId": "anthropic",
+      "category": "prompts",
+      "title": {
+        "en": "Claude Sonnet 3.5 System Prompt",
+        "zh": "Claude Sonnet 3.5 系统提示词"
+      },
+      "url": "https://platform.claude.com/docs/en/release-notes/system-prompts/claude-sonnet-3-5",
+      "snapshotAt": null,
+      "sha256": null
+    },
+    {
+      "id": "gemini-api-terms",
+      "providerId": "google",
+      "category": "terms",
+      "title": {
+        "en": "Gemini API Additional Terms",
+        "zh": "Gemini API 附加服务条款"
+      },
+      "url": "https://aistudio.google.com/docs/terms",
+      "snapshotAt": null,
+      "sha256": null
+    },
+    {
+      "id": "gemini-api-deprecations",
+      "providerId": "google",
+      "category": "deprecations",
+      "title": {
+        "en": "Gemini API Deprecations",
+        "zh": "Gemini API 弃用时间表"
+      },
+      "url": "https://ai.google.dev/gemini-api/docs/deprecations?hl=en",
+      "snapshotAt": null,
+      "sha256": null
+    },
+    {
+      "id": "cursor-privacy",
+      "providerId": "cursor",
+      "category": "privacy",
+      "title": {
+        "en": "Privacy Policy",
+        "zh": "隐私政策"
+      },
+      "url": "https://cursor.com/privacy",
+      "snapshotAt": "2026-11-29T14:46:37Z",
+      "sha256": "67e1341155301107f4eb57610a195c783530f27e02647724bf0e936905e6a2e8"
+    },
+    {
+      "id": "cursor-terms",
+      "providerId": "cursor",
+      "category": "terms",
+      "title": {
+        "en": "Terms of Service",
+        "zh": "服务条款"
+      },
+      "url": "https://cursor.com/terms-of-service",
+      "snapshotAt": "2026-11-29T14:46:37Z",
+      "sha256": "a8023b052b4ec20d5d86a77603ba37aaffed7b6299e028544e528b0c783e75b7"
+    },
+    {
+      "id": "midjourney-privacy",
+      "providerId": "midjourney",
+      "category": "privacy",
+      "title": {
+        "en": "Privacy Policy",
+        "zh": "隐私政策"
+      },
+      "url": "https://docs.midjourney.com/hc/en-us/articles/32083472637453-Privacy-Policy",
+      "snapshotAt": null,
+      "sha256": null
+    },
+    {
+      "id": "midjourney-terms",
+      "providerId": "midjourney",
+      "category": "terms",
+      "title": {
+        "en": "Terms of Service",
+        "zh": "服务条款"
+      },
+      "url": "https://docs.midjourney.com/hc/en-us/articles/32083055291277-Terms-of-Service",
+      "snapshotAt": null,
+      "sha256": null
+    }
+  ],
+  "events": []
+}

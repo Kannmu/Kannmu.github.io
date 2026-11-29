@@ -1,0 +1,135 @@
+{%- assign snapshot = site.data.ai_oss -%}
+{%- assign c = site.data.ai_oss_copy[page.lang] -%}
+{%- assign base = '/tools/ai-oss/' -%}
+{%- assign icons = '/tools/shared/icons.svg' | relative_url -%}
+{%- assign data_url = base | append: 'data.json' -%}
+{%- assign topics = 'all,agents,rag,mcp,infra' | split: ',' -%}
+{%- assign signals = 'usage,balanced,stars,unscored' | split: ',' -%}
+{%- assign stats = 'tracked,scored,usage,stars' | split: ',' -%}
+{%- assign fields = 'gap,stars_label,downloads,closed' | split: ',' -%}
+{%- assign first = snapshot.projects | first -%}
+<div class="oss" data-oss data-source="{{ data_url | relative_url }}">
+  <header class="oss-heading">
+    <div>
+      <p class="oss-kicker"><svg aria-hidden="true"><use href="{{ icons }}#activity"></use></svg>{{ c.kicker }}</p>
+      <h1>{{ c.heading }}</h1>
+      <p class="oss-lead">{{ c.lead }}</p>
+    </div>
+    <a class="oss-snapshot" href="#method">
+      <span class="oss-snapshot-label"><i aria-hidden="true"></i>{{ c.snapshot }}</span>
+      <time datetime="{{ snapshot.asOf }}">{{ snapshot.asOf | default: '—' }}</time>
+      <svg aria-hidden="true"><use href="{{ icons }}#arrow-up-right"></use></svg>
+    </a>
+  </header>
+
+  <dl class="oss-stats">
+    {% for key in stats %}
+      {% assign stat_key = key %}
+      {% if key == 'usage' %}{% assign stat_key = 'usageLed' %}{% elsif key == 'stars' %}{% assign stat_key = 'starLed' %}{% endif %}
+      <div class="oss-stat" data-stat="{{ key }}"><dt>{{ c[key] }}</dt><dd>{{ snapshot.summary[stat_key] | default: 0 }}</dd></div>
+    {% endfor %}
+  </dl>
+
+  <div class="oss-toolbar" data-interactive hidden>
+    <div class="oss-segments" role="group" aria-label="{{ c.categories }}">
+      {% for topic in topics %}<button type="button" data-topic="{{ topic }}" aria-pressed="{% if topic == 'all' %}true{% else %}false{% endif %}">{{ c[topic] }}</button>{% endfor %}
+    </div>
+    <div class="oss-controls">
+      <label class="oss-search">
+        <svg aria-hidden="true"><use href="{{ icons }}#search"></use></svg>
+        <span class="kt-visually-hidden">{{ c.search }}</span>
+        <input class="kt-field" type="search" placeholder="{{ c.search }}" autocomplete="off" maxlength="100" data-search>
+      </label>
+      <label><span class="kt-visually-hidden">{{ c.signal }}</span><select class="kt-field" data-signal>
+        <option value="all">{{ c.all_signals }}</option>
+        {% for signal in signals %}<option value="{{ signal }}">{{ c[signal] }}</option>{% endfor %}
+      </select></label>
+    </div>
+  </div>
+  <p class="oss-error" data-load-error role="status" hidden>{{ c.client.load_failed }}</p>
+
+  <section class="oss-explore" aria-label="{{ c.chart }}" data-interactive hidden>
+    <figure class="oss-scatter">
+      <figcaption class="oss-section-head">
+        <div><h2>{{ c.chart }}</h2><p>{{ c.scale }}</p></div>
+        <span class="oss-mono oss-count" data-plotted></span>
+      </figcaption>
+      <div class="oss-plot" data-plot></div>
+      <ul class="oss-legend" aria-label="{{ c.legend }}">
+        {% for signal in signals limit: 3 %}<li><i class="oss-dot" data-tone="{{ signal }}" aria-hidden="true"></i>{{ c[signal] }}</li>{% endfor %}
+        <li><i class="oss-parity" aria-hidden="true"></i>{{ c.parity }}</li>
+      </ul>
+    </figure>
+    <aside class="oss-lens" id="project" aria-labelledby="oss-lens-heading">
+      <div class="oss-lens-header">
+        <h2 id="oss-lens-heading" class="oss-mono"><svg aria-hidden="true"><use href="{{ icons }}#activity"></use></svg>{{ c.lens }}</h2>
+        <a class="kt-button oss-icon-button" data-github aria-label="{{ c.github }}" title="{{ c.github }}" hidden><svg aria-hidden="true"><use href="{{ icons }}#arrow-up-right"></use></svg></a>
+      </div>
+      <div data-lens-live aria-live="polite" aria-atomic="true">
+        <h3 class="oss-project-name" data-project-name>{{ first.name | escape }}</h3>
+        <div class="oss-project-meta" data-project-meta></div>
+      </div>
+      <dl class="oss-lens-metrics" data-detail-metrics>
+        {% for key in fields %}
+        <div class="oss-metric" data-metric="{{ key }}">
+          <dt>{{ c[key] }}</dt>
+          <dd data-value>—</dd><dd class="oss-metric-note" data-note></dd>
+        </div>
+        {% endfor %}
+      </dl>
+      <div class="oss-history" data-history>
+        <div class="oss-history-head"><h3>{{ c.history }}</h3><span class="oss-mono" data-observations></span></div>
+        <div data-trends></div>
+      </div>
+    </aside>
+  </section>
+
+  <section class="oss-board" id="leaderboard" aria-labelledby="oss-board-heading">
+    <div class="oss-section-head oss-board-head">
+      <div><h2 id="oss-board-heading">{{ c.table }}</h2><p role="status" data-result-count hidden></p></div>
+      <div class="oss-board-actions">
+        <button type="button" class="kt-button oss-action" data-export data-interactive hidden aria-label="{{ c.export }}" title="{{ c.export }}"><svg aria-hidden="true"><use href="{{ icons }}#download"></use></svg>CSV</button>
+        <a class="kt-button oss-action" href="{{ data_url | relative_url }}"><svg aria-hidden="true"><use href="{{ icons }}#code"></use></svg>{{ c.data }}</a>
+      </div>
+    </div>
+    <div class="oss-table-wrap" tabindex="0" role="region" aria-labelledby="oss-board-heading">
+      <table class="oss-table">
+        <thead><tr>
+          <th scope="col" class="oss-rank"><span aria-hidden="true">#</span><span class="kt-visually-hidden">{{ c.rank }}</span></th>
+          <th scope="col">{{ c.project }}</th>
+          {% for key in fields %}<th scope="col" data-sort="{{ key }}"{% if key == 'gap' %} aria-sort="descending"{% endif %}>{{ c[key] }}</th>{% endfor %}
+        </tr></thead>
+        <tbody data-rows>
+          {% for row in snapshot.projects %}
+          <tr>
+            <td class="oss-rank oss-mono">{{ forloop.index }}</td>
+            <th scope="row"><a class="oss-repo" href="{{ row.url | escape }}">{{ row.name | escape }}</a><small>{{ c[row.category] }}{% if row.package %} · {{ row.package.name | escape }}{% endif %}</small></th>
+            <td data-tone="{{ row.signal }}">{% if row.gapScore != nil %}<strong>{{ row.gapScore | round: 1 }}</strong>{% else %}<span aria-label="{{ c.no_data }}">—</span>{% endif %}</td>
+            <td>{{ row.stars }}</td>
+            <td>{% if row.weeklyDownloads != nil %}{{ row.weeklyDownloads }}{% else %}<span aria-label="{{ c.no_data }}">—</span>{% endif %}</td>
+            <td>{% if row.issues.rate != nil %}{{ row.issues.rate }}%{% else %}<span aria-label="{{ c.no_data }}">—</span>{% endif %}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="oss-empty-row">{{ c.no_snapshot }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% include ad-unit.html slot='in_article' %}
+
+  <section class="oss-method" id="method" aria-labelledby="oss-method-heading">
+    <h2 id="oss-method-heading">{{ c.sources }}</h2>
+    <div class="oss-method-grid">
+      <article><h3>{{ c.score_title }}</h3><p>{{ c.score_text }}</p><p>{{ c.signals_text }}</p></article>
+      <article><h3>{{ c.discovery_title }}</h3><p>{{ c.discovery_text }}</p><p><a href="https://github.com/trending?since=weekly">GitHub Trending</a> · <a href="https://pypistats.org/api/">PyPI Stats</a> · <a href="https://github.com/npm/registry/blob/master/docs/download-counts.md">npm</a></p></article>
+      <article><h3>{{ c.issue_title }}</h3><p>{{ c.issue_text }}</p><p><a href="https://docs.github.com/en/rest/search/search">GitHub REST API</a></p></article>
+    </div>
+  </section>
+  <script type="application/json" data-copy>{{ c | jsonify }}</script>
+  <script type="application/ld+json">{
+    "@context":"https://schema.org","@type":"Dataset","name":{{ c.name | jsonify }},"description":{{ page.description | jsonify }},"url":{{ page.url | absolute_url | jsonify }},"inLanguage":{{ page.lang | jsonify }},{% if snapshot.asOf %}"dateModified":{{ snapshot.asOf | jsonify }},{% endif %}
+    "creator":{"@type":"Person","name":"Linhan Fan","url":{{ '/about/' | absolute_url | jsonify }}},"keywords":["Open-source AI","GitHub Stars","PyPI Downloads","npm Downloads","Agent","RAG","MCP"],"distribution":{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":{{ data_url | absolute_url | jsonify }}}
+  }</script>
+</div>

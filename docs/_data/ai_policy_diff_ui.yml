@@ -1,0 +1,102 @@
+en:
+  monitor: Document monitor
+  last_scan: Last checked
+  cadence: 'Every {hours} hours'
+  providers: Providers
+  documents: Tracked documents
+  changes: Changes
+  timeline: Change timeline
+  newest: Newest first
+  filter: Filter timeline
+  search: Search changes
+  placeholder: Search titles, summaries, or original text
+  provider: Provider
+  all_providers: All providers
+  category: Category
+  all_categories: All categories
+  event_type: Record type
+  all_types: All types
+  reset: Clear filters
+  no_events: No changes recorded yet.
+  no_matches: No changes match your search and filters.
+  no_documents: No tracked documents yet.
+  results: '{shown} of {total} records'
+  permalink: Link to this change
+  current_source: Official source
+  previous_source: Previous version
+  source_snapshot: Snapshot
+  diff: Original text diff
+  diff_mode: Diff layout
+  unified: Unified
+  split: Side by side
+  before: Before
+  after: After
+  text: Original text
+  added: Lines added
+  removed: Lines removed
+  deleted_line: Removed line
+  inserted_line: Added line
+  machine: Data exports
+  categories:
+    privacy: Privacy
+    terms: Terms
+    deprecations: Deprecations
+    prompts: System prompts
+  kinds:
+    observed: Observed change
+    official-history: Official history
+  summaries:
+    diff: Diff excerpt
+    editorial: Editorial summary
+    ai: AI summary
+zh-CN:
+  monitor: 文档监测
+  last_scan: 最近检查
+  cadence: '每 {hours} 小时检查一次'
+  providers: 服务商
+  documents: 追踪文档
+  changes: 变更记录
+  timeline: 变更时间线
+  newest: 最新在前
+  filter: 筛选时间线
+  search: 搜索变更
+  placeholder: 搜索标题、摘要或原文
+  provider: 服务商
+  all_providers: 全部服务商
+  category: 类别
+  all_categories: 全部类别
+  event_type: 记录类型
+  all_types: 全部类型
+  reset: 清除筛选
+  no_events: 暂无变更记录。
+  no_matches: 没有符合搜索和筛选条件的变更。
+  no_documents: 暂无追踪文档。
+  results: '显示 {shown} 条，共 {total} 条'
+  permalink: 此变更的链接
+  current_source: 官方原文
+  previous_source: 上一版本
+  source_snapshot: 快照
+  diff: 原文对比
+  diff_mode: 对比布局
+  unified: 合并视图
+  split: 并排视图
+  before: 变更前
+  after: 变更后
+  text: 原文
+  added: 新增行数
+  removed: 删除行数
+  deleted_line: 删除行
+  inserted_line: 新增行
+  machine: 数据导出
+  categories:
+    privacy: 隐私政策
+    terms: 使用条款
+    deprecations: 弃用公告
+    prompts: 系统提示词
+  kinds:
+    observed: 监测到的变更
+    official-history: 官方历史版本
+  summaries:
+    diff: 差异摘要
+    editorial: 编辑摘要
+    ai: AI 摘要

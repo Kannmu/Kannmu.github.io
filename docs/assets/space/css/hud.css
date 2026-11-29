@@ -189,6 +189,21 @@
   border-radius: 0;
 }
 
+.sp-lang:has(.sp-locale-link) { grid-template-columns: 1fr; }
+
+.sp-locale-link {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 40px;
+  padding-inline: 8px;
+  font: 500 12px/1 var(--hud-mono);
+  color: var(--hud-paper);
+  white-space: nowrap;
+}
+
+.sp-locale-link:hover, .sp-locale-link:focus-visible { background: var(--hud-line1); }
+
 .sp-lang button {
   min-width: 44px;
   height: 40px;

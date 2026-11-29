@@ -1,34 +1,12 @@
 <header class="sp-topbar">
-  <a class="sp-brand" href="{{ '/' | relative_url }}" aria-label="涵无的博客 · Kannmu Blog">
+  <a class="sp-brand" href="{% if document_lang == 'zh-CN' %}{{ '/zh/' | relative_url }}{% else %}{{ '/' | relative_url }}{% endif %}" aria-label="Kannmu Blog">
     <span class="sp-brand__mark" aria-hidden="true">K</span>
     <span class="sp-brand__name">Kannmu</span>
   </a>
-
-  <nav class="sp-menu" aria-label="主导航 · Primary">
-    <a href="{{ '/' | relative_url }}" {% if page.url == '/' %}aria-current="page"{% endif %}>
-      <span data-zh>首页</span><span data-en>Home</span>
-    </a>
-    <a href="{{ '/about/' | relative_url }}" {% if page.url == '/about/' %}aria-current="page"{% endif %}>
-      <span data-zh>关于</span><span data-en>About</span>
-    </a>
-    <a href="{{ '/archive/' | relative_url }}" {% if page.url == '/archive/' %}aria-current="page"{% endif %}>
-      <span data-zh>文章</span><span data-en>Archive</span>
-    </a>
-    <a href="{{ '/tools/' | relative_url }}" {% if page.url == '/tools/' %}aria-current="page"{% endif %}>
-      <span data-zh>工具</span><span data-en>Tools</span>
-    </a>
-    <a href="{{ '/Portfolio/' | relative_url }}" {% if page.url == '/Portfolio/' %}aria-current="page"{% endif %}>
-      <span data-zh>作品</span><span data-en>Work</span>
-    </a>
-    <a href="{{ '/lab/' | relative_url }}" {% if page.url == '/lab/' %}aria-current="page"{% endif %}>
-      <span data-zh>实验</span><span data-en>Lab</span>
-    </a>
+  <nav class="sp-menu" aria-label="{% if document_lang == 'zh-CN' %}主导航{% else %}Primary navigation{% endif %}">
+    {% include site-nav-links.html %}
   </nav>
-
-  <div class="sp-tools">
-    <div class="sp-lang" role="group" aria-label="Language / 语言">
-      <button type="button" lang="zh-CN" data-sp-lang="zh" aria-pressed="true">中</button>
-      <button type="button" lang="en" data-sp-lang="en" aria-pressed="false">EN</button>
-    </div>
-  </div>
+  {% if page.translation_key %}
+  <div class="sp-tools"><div class="sp-lang" aria-label="Language / 语言">{% include locale-switch.html class='sp-locale-link' %}</div></div>
+  {% endif %}
 </header>

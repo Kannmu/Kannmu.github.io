@@ -1,0 +1,15 @@
+{%- assign tool = include.tool -%}
+{%- assign default_tool_path = tool.id | prepend: '/tools/' | append: '/' -%}
+{%- assign tool_link = tool.url | default: default_tool_path -%}
+{%- if include.lang == 'zh-CN' -%}
+  {%- if tool_link == '/lab/' -%}
+    {%- assign tool_link = '/zh/lab/' -%}
+  {%- else -%}
+    {%- assign local_tool = site.pages | where: 'tool_id', tool.id | where: 'lang', 'zh-CN' | first -%}
+    {%- unless local_tool -%}
+      {%- assign local_tool = site.pages | where: 'tool_en', tool_link | where: 'lang', 'zh-CN' | first -%}
+    {%- endunless -%}
+    {%- if local_tool and local_tool.noindex != true -%}{%- assign tool_link = local_tool.url -%}{%- endif -%}
+  {%- endif -%}
+{%- endif -%}
+{{- tool_link -}}

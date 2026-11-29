@@ -1,0 +1,83 @@
+calcflow:
+  purpose: Node calculator
+  description: Build formulas from reusable nodes and see which results change when you edit an input.
+  access: Runs in your browser
+  example: Split an event bill into fixed and per-person costs.
+pholo:
+  purpose: Photo layout
+  description: Arrange photos on one canvas without cropping, stretching or uploading them.
+  access: Runs in your browser
+  example: Compare portrait and landscape layouts with the same photos.
+image-studio:
+  purpose: AI image editing
+  description: Generate an image from a prompt or edit a masked region with a reference image.
+  access: API key required
+  example: Mask one object and describe its replacement before sending the request to your chosen provider.
+genplant:
+  purpose: Procedural modeling
+  description: Grow a 3D plant from a seed and shape controls. Reuse the seed to reproduce it.
+  access: Runs in your browser
+umh-lab:
+  purpose: Ultrasound research
+  description: See how an ultrasonic array focuses sound for mid-air haptics, then try the focus simulation.
+  access: No hardware required
+umh-demo:
+  purpose: Interactive demo
+  description: Try focal haptics and directional audio in simulation or connect a supported controller.
+  access: Optional hardware
+umh-display:
+  purpose: Pattern visualization
+  description: Preview points, paths and text patterns for an ultrasonic array before sending them to hardware.
+  access: Optional hardware
+acoustic-field:
+  name: Acoustic Field Simulator
+  purpose: Phased-array simulation
+  description: Compare pressure maps as you steer and focus an 84-channel ultrasonic phased array.
+  access: No hardware required
+web-slop-index:
+  purpose: Language trend monitor
+  description: Track AI-associated wording in Hacker News comments and arXiv abstracts from 2022 onward.
+  access: No account required
+  zh:
+    name: 互联网 AI 含水量指数
+    purpose: 语言趋势观测
+zenmux-balance:
+  purpose: API usage monitor
+  description: See rolling limits, subscription balances and usage by model or provider for your ZenMux account.
+  access: API key required
+ai-prices:
+  purpose: Subscription price comparison
+  description: Compare verified Gemini, Claude and Codex subscription prices by country, plan and billing period.
+  access: No sign-in required
+  zh:
+    name: 全球 AI 订阅价格对比
+    purpose: 订阅比价
+    description: 按国家、套餐和计费周期比较 Gemini、Claude 与 Codex 的已核验订阅价格。
+    access: 无需登录
+ai-benchmark:
+  purpose: AI model comparison
+  description: Compare LLM writing and coding benchmarks alongside listed API prices.
+  access: No account required
+ai-oss:
+  purpose: Open-source adoption leaderboard
+  description: Compare GitHub stars, weekly PyPI and npm downloads, and issue closure for open-source Agent, RAG and MCP projects.
+  access: No account required
+  zh:
+    name: AI 开源项目脱水榜
+ai-policy-diff:
+  purpose: Policy and prompt change tracker
+  description: Compare dated changes to AI privacy policies, terms, API deprecations, and officially published system prompts.
+  access: No account required
+  zh:
+    name: AI 条款与系统提示词追踪器
+    purpose: 条款与提示词追踪
+camera-prices:
+  name: Used Camera Prices
+  purpose: Price history
+  description: Check historical Xianyu asking prices and US eBay sale prices by camera model, without mixing the two markets.
+  access: No account required
+t-sim:
+  name: T-Sim Market Replay
+  purpose: Trading practice
+  description: Replay historical minute-by-minute prices for Chinese stocks and ETFs to review simulated trades.
+  access: Runs in your browser

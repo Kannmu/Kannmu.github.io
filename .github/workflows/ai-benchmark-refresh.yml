@@ -1,0 +1,102 @@
+name: Refresh AI benchmark data
+
+on:
+  # Scheduled refreshes run in refresh-tool-data.yml.
+  workflow_dispatch:
+    inputs:
+      rebuild_only:
+        description: Rebuild Pages from the default branch without refreshing data
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: tool-data-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout the current default branch
+        if: inputs.rebuild_only != true
+        uses: actions/checkout@v4
+        with:
+          ref: refs/heads/${{ github.event.repository.default_branch }}
+
+      - name: Set up Python
+        if: inputs.rebuild_only != true
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install the Parquet reader
+        if: inputs.rebuild_only != true
+        run: 'python -m pip install --only-binary=:all: pyarrow==23.0.1'
+
+      - name: Test and refresh the snapshot
+        if: inputs.rebuild_only != true
+        run: |
+          python -m unittest discover -s scripts/tools/ai-benchmark
+          python scripts/tools/ai-benchmark/refresh.py
+
+      - name: Validate and push the snapshot if changed
+        id: snapshot
+        if: inputs.rebuild_only != true
+        run: |
+          snapshot=docs/_data/ai_benchmark.json
+          other_changes=$(git status --porcelain --untracked-files=all -- . ":(exclude)$snapshot")
+          if [[ -n "$other_changes" ]]; then
+            echo '::error::Refresh changed files outside the benchmark snapshot.'
+            exit 1
+          fi
+
+          python -m json.tool "$snapshot" >/dev/null
+          git add -- "$snapshot"
+          if git diff --cached --quiet -- "$snapshot"; then
+            echo 'Benchmark snapshot unchanged.'
+            exit 0
+          fi
+
+          git diff --cached --check -- "$snapshot"
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'chore(data): refresh AI benchmark snapshot' -- "$snapshot"
+          git push origin "HEAD:refs/heads/$DEFAULT_BRANCH"
+          echo 'changed=true' >> "$GITHUB_OUTPUT"
+
+      # A push authenticated with GITHUB_TOKEN does not start a Pages build.
+      - name: Request a Pages rebuild
+        if: steps.snapshot.outputs.changed == 'true' || github.event_name == 'workflow_dispatch' || github.run_attempt > 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api() {
+            gh api -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' "$@"
+          }
+          pages="repos/$GITHUB_REPOSITORY/pages"
+          site=$(api "$pages")
+          if ! jq -e --arg branch "$DEFAULT_BRANCH" '
+            .build_type == "legacy" and .source.branch == $branch and .source.path == "/docs"
+          ' <<< "$site" >/dev/null; then
+            echo '::error::GitHub Pages must deploy from /docs on the default branch.'
+            exit 1
+          fi
+
+          request=$(api --method POST "$pages/builds")
+          jq -r '"Pages: \(.html_url) (public: \(.public))"' <<< "$site"
+          jq -r '"Pages rebuild requested; status: \(.status). Build status API: \(.url)"' <<< "$request"
+          printf 'Pages rebuild requested. Check the [Pages deployment run](%s/%s/actions) for the result.\n' \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" >> "$GITHUB_STEP_SUMMARY"

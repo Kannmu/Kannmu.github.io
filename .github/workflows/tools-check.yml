@@ -34,5 +34,20 @@ jobs:
             echo 'tool-workspace/ must stay local.' >&2
             exit 1
           fi
-      - run: node --test scripts/tools/cli.test.mjs
+      - run: node --test scripts/tools/cli.test.mjs scripts/tools/ai-benchmark/ranking.test.mjs
+      - run: node --test scripts/tools/ai-oss/dashboard.test.mjs
       - run: node scripts/tools/cli.mjs check
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -B -m unittest discover -s scripts/tools/ai-oss
+      - run: python -B scripts/tools/ai-oss/refresh.py --check
+      - run: node --test scripts/tools/web-slop-index.test.mjs
+      - run: python -B -m unittest discover -s scripts/tools/web-slop-index
+      - run: python -B scripts/tools/web-slop-index/refresh.py --check
+      - run: npm ci --prefix scripts/tools/ai-prices --ignore-scripts
+      - run: node --test scripts/tools/ai-prices/prices.test.mjs
+      - run: node scripts/tools/ai-prices/refresh.mjs --check
+      - run: npm ci --prefix scripts/tools/ai-policy-diff --ignore-scripts
+      - run: node --test scripts/tools/ai-policy-diff/*.test.mjs
+      - run: node scripts/tools/ai-policy-diff/refresh.mjs --check

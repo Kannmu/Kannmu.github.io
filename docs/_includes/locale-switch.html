@@ -1,0 +1,10 @@
+{%- assign lang_here = page.lang | default: site.lang -%}
+{%- if page.translation_key -%}
+  {%- assign language_entries = site.pages | concat: site.posts -%}
+  {%- assign language_pages = language_entries | where: 'translation_key', page.translation_key -%}
+  {%- for language_page in language_pages -%}
+    {%- if language_page.lang != lang_here and language_page.noindex != true -%}
+<a class="{{ include.class }}" href="{{ language_page.url | relative_url }}" lang="{{ language_page.lang }}" hreflang="{{ language_page.lang }}">{% if language_page.lang == 'en' %}EN{% else %}简体中文{% endif %}</a>
+    {%- endif -%}
+  {%- endfor -%}
+{%- endif -%}

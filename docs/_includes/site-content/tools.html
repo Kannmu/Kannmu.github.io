@@ -1,0 +1,61 @@
+{%- assign catalog = site.data.tools -%}
+{%- assign icons = '/tools/shared/icons.svg' | relative_url -%}
+{%- assign zh = false -%}
+{%- if page.lang == 'zh-CN' -%}{% assign zh = true %}{%- endif -%}
+{%- capture search_label -%}{% if zh %}搜索工具{% else %}Search tools{% endif %}{%- endcapture -%}
+{%- capture clear_label -%}{% if zh %}清除搜索{% else %}Clear search{% endif %}{%- endcapture -%}
+<div class="shell toolbox" data-toolbox data-results-label="{% if zh %}{count} 项工具{% else %}Tools found: {count}{% endif %}">
+  <header class="toolbox-heading" id="sp-tools-index">
+    <div>
+      <p class="toolbox-eyebrow"><svg aria-hidden="true"><use href="{{ icons }}#layout-grid"></use></svg> Kannmu Tools</p>
+      <h1>{% if zh %}在线工具箱{% else %}Browser Tools{% endif %}</h1>
+      <p class="toolbox-intro">{% if zh %}在浏览器中计算、排照片、对比数据和体验仿真。{% else %}Calculate, lay out photos, compare data and run simulations in your browser.{% endif %}</p>
+    </div>
+    <dl class="toolbox-summary" aria-label="{% if zh %}目录规模{% else %}Catalog size{% endif %}">
+      <div><dt>{% if zh %}工具{% else %}Tools{% endif %}</dt><dd>{{ catalog.tools.size }}</dd></div>
+      <div><dt>{% if zh %}类别{% else %}Categories{% endif %}</dt><dd>{{ catalog.groups.size }}</dd></div>
+    </dl>
+  </header>
+
+  <div class="toolbox-bar">
+    <nav class="toolbox-filters" aria-label="{% if zh %}工具分类{% else %}Tool categories{% endif %}">
+      <a class="toolbox-filter" href="#sp-tools-index" data-filter="all" aria-current="true">{% if zh %}全部{% else %}All{% endif %} <span>{{ catalog.tools.size }}</span></a>
+      {%- for group in catalog.groups -%}
+        {%- assign entries = catalog.tools | where: 'group', group.id -%}
+        <a class="toolbox-filter" href="#sp-tools-{{ group.id }}" data-filter="{{ group.id }}">
+          <svg aria-hidden="true"><use href="{{ icons }}#{{ group.icon }}"></use></svg>
+          {% if zh %}{{ group.name | escape }}{% else %}{{ group.en | escape }}{% endif %} <span>{{ entries.size }}</span>
+        </a>
+      {%- endfor %}
+    </nav>
+    <form class="toolbox-search" role="search" aria-label="{{ search_label }}" hidden>
+      <label class="sr-only" for="toolbox-query">{{ search_label }}</label>
+      <svg aria-hidden="true"><use href="{{ icons }}#search"></use></svg>
+      <input id="toolbox-query" name="q" type="search" placeholder="{{ search_label }}" maxlength="100" autocomplete="off">
+      <button type="button" title="{{ clear_label }}" aria-label="{{ clear_label }}" data-clear hidden><svg aria-hidden="true"><use href="{{ icons }}#x"></use></svg></button>
+    </form>
+  </div>
+
+  <p class="toolbox-results" role="status" hidden></p>
+  <div class="toolbox-empty" hidden>
+    <svg aria-hidden="true"><use href="{{ icons }}#search"></use></svg>
+    <h2>{% if zh %}没有找到工具{% else %}No matching tools{% endif %}</h2>
+    <button type="button" data-reset>{% if zh %}查看全部工具{% else %}Show all tools{% endif %}</button>
+  </div>
+
+  {%- for group in catalog.groups -%}
+    {%- assign entries = catalog.tools | where: 'group', group.id -%}
+    <section class="toolbox-group" id="sp-tools-{{ group.id }}" data-group="{{ group.id }}" aria-labelledby="group-{{ group.id }}">
+      <header class="toolbox-group-head">
+        <svg aria-hidden="true"><use href="{{ icons }}#{{ group.icon }}"></use></svg>
+        <h2 id="group-{{ group.id }}">{% if zh %}{{ group.name | escape }}{% else %}{{ group.en | escape }}{% endif %}</h2>
+      </header>
+      <ul class="toolbox-grid" role="list">
+        {%- for tool in entries -%}
+          {% include tool-card.html tool=tool icons=icons %}
+        {%- endfor %}
+      </ul>
+    </section>
+  {%- endfor %}
+</div>
+<script type="module" src="{{ '/tools/shared/directory.js' | relative_url }}"></script>

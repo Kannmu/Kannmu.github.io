@@ -37,7 +37,7 @@ if (toolbox) {
     clear.hidden = input.value.length === 0;
     empty.hidden = total !== 0;
     status.hidden = group === 'all' && terms.length === 0;
-    status.textContent = `${total} 项工具`;
+    status.textContent = (toolbox.dataset.resultsLabel || '{count} 项工具').replace('{count}', total);
   };
 
   function readLocation() {

@@ -1,0 +1,13 @@
+.tool-editorial {
+  box-sizing: border-box;
+  width: min(100% - 2rem, 68ch);
+  margin: 2.5rem auto;
+  padding-block: 1rem;
+  font: 400 1rem/1.65 system-ui, sans-serif;
+  color: inherit;
+}
+.tool-editorial h1 { margin: 0 0 .5rem; font-size: 1.4rem; line-height: 1.3; }
+.tool-editorial h2 { margin: 1rem 0 .4rem; font-size: 1.1rem; }
+.tool-editorial p { margin: 0 0 1rem; }
+.tool-editorial nav { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+.tool-editorial a { color: inherit; text-decoration: underline; }

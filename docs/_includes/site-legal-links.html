@@ -1,0 +1,5 @@
+{%- assign footer_prefix = '' -%}
+{%- assign footer_lang = page.lang | default: site.lang -%}
+{%- if footer_lang == 'zh-CN' -%}{%- assign footer_prefix = '/zh' -%}{%- endif -%}
+<a href="{{ '/privacy/' | prepend: footer_prefix | relative_url }}">{% if footer_prefix == '/zh' %}隐私与广告{% else %}Privacy &amp; advertising{% endif %}</a>
+<a href="{{ '/contact/' | prepend: footer_prefix | relative_url }}">{% if footer_prefix == '/zh' %}联系{% else %}Contact{% endif %}</a>

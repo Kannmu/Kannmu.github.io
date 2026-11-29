@@ -1,32 +1,7 @@
-{%- comment -%}
-  GOOGLE ADSENSE — loader tag.
-
-  This file is pulled in by both <head> partials (head.html for the classic
-  layout, space-head.html for the reading layout), and therefore by every layout
-  and every page that uses one. Adding it once in the template tree is what makes
-  it reach *all* pages — a hand-pasted snippet in one page's HTML would only ever
-  reach that page.
-
-  Two separate things live here:
-
-  1. `google-adsense-account` — the site-ownership meta tag. It goes on every
-     page, including the ad-free ones, because it is how AdSense (and Search
-     Console) associates the whole hostname with the account.
-
-  2. `adsbygoogle.js` — the ad runtime, and the only thing Auto ads needs. It is
-     emitted only for pages that are allowed to serve ads (see ads-state.html)
-     and only in a production build, so `jekyll serve` stays free of ad network
-     requests. GitHub Pages builds with JEKYLL_ENV=production, so the published
-     site always gets it.
-{%- endcomment -%}
 {%- include ads-state.html -%}
-
-{%- if site.adsense_publisher and site.adsense_publisher != '' -%}
+{% if site.adsense_publisher and site.adsense_publisher != '' %}
 <meta name="google-adsense-account" content="{{ site.adsense_publisher | escape }}">
-{%- endif -%}
-
-{%- if jekyll.environment == 'production' and ads_page_on %}
-<script async
-        src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ site.adsense_publisher | escape }}"
-        crossorigin="anonymous"></script>
-{%- endif -%}
+{% endif %}
+{% if jekyll.environment == 'production' and ads_page_on %}
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ site.adsense_publisher | escape }}" crossorigin="anonymous"></script>
+{% endif %}

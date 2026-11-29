@@ -1,0 +1,120 @@
+en:
+  kicker: Language monitor
+  heading: The Web Slop Index
+  lead: A weekly pulse of AI-associated wording in public English text.
+  updated: Updated weekly
+  week_of: Week of
+  date_format: '%b %-d, %Y'
+  hn: Hacker News
+  hn_detail: Comments
+  arxiv: arXiv
+  arxiv_detail: cs.CL abstracts
+  current_index: Latest 4-week index
+  per_words: matches per 10,000 words
+  no_reading: Awaiting four complete weeks
+  history: Language trends
+  metric_group: Metric
+  range_group: Date range
+  all: All
+  half_year: 6M
+  year: 1Y
+  chart_label: Weekly trends, with each point pooling four consecutive weeks
+  loading: Loading trend chart…
+  corpus_group: Text sources
+  baseline: 2022 marker rate = 100
+  cadence: Four-week windows · UTC
+  table: Recent weekly readings
+  week: Week of (UTC)
+  corpus: Corpus
+  texts: Texts
+  words: Words
+  marker_rate: Matches / 10k words
+  index: Marker index
+  unseen: Unseen word pairs
+  data: Data and sources
+  read_csv: Download CSV
+  read_json: JSON data
+  cite: Citation guide
+  method: How it’s measured
+  sample_title: Sample
+  sample_body: Count words in weekly samples of Hacker News comments and arXiv cs.CL abstracts.
+  index_title: Count
+  index_body: Track the same set of words each week. An index of 150 means those words appeared 50% more often per word than in the same source in 2022.
+  pairs_title: Compare
+  pairs_body: Count adjacent word pairs absent from a fixed late-2021 sample of the same source and divide by all word pairs.
+  markers: Tracked words
+  paper: Clark et al. · Unattested word pairs
+  vocabulary: Juzek & Ward · Word overuse
+  hn_api: HN Algolia API
+  arxiv_api: arXiv API
+  client:
+    index: Marker index
+    unseen_rate: Unseen word pairs
+    index_unit: Index (2022 = 100)
+    unseen_unit: Share of word pairs (%)
+    week_of: Week of
+    texts: texts
+    words: words
+    no_chart: Chart unavailable. Recent readings and data downloads are below.
+    no_reading: No reading
+    baseline: '2022 = 100'
+zh-CN:
+  kicker: 语言观测站
+  heading: 互联网 AI 含水量指数
+  lead: 每周记录公开英文文本中 AI 相关措辞的使用频率。
+  updated: 每周更新
+  week_of: 当周起始
+  date_format: '%Y-%m-%d'
+  hn: Hacker News
+  hn_detail: 评论
+  arxiv: arXiv
+  arxiv_detail: 计算语言学摘要
+  current_index: 最新四周指数
+  per_words: 次命中 / 万词
+  no_reading: 等待四个完整周的样本
+  history: 措辞变化趋势
+  metric_group: 指标
+  range_group: 时间范围
+  all: 全部
+  half_year: 半年
+  year: 一年
+  chart_label: 每周趋势，每个点汇总连续四周的样本
+  loading: 正在加载趋势图…
+  corpus_group: 语料来源
+  baseline: 2022 年措辞频率 = 100
+  cadence: 四周滚动 · UTC
+  table: 近期单周读数
+  week: 周起始日 (UTC)
+  corpus: 语料
+  texts: 文本数
+  words: 词数
+  marker_rate: 每万词命中次数
+  index: 措辞指数
+  unseen: 少见词对
+  data: 数据与出处
+  read_csv: 下载 CSV
+  read_json: JSON 数据
+  cite: 引用指南
+  method: 指数怎么算
+  sample_title: 抽样
+  sample_body: 每周从 Hacker News 评论和 arXiv 计算语言学摘要抽样，统计词数。
+  index_title: 计数
+  index_body: 始终统计同一组词。指数 150 表示这组词在同一语料中比 2022 年多出现 50%。
+  pairs_title: 比较
+  pairs_body: 统计相邻两词的组合，计算其中有多少比例未出现在同一来源的 2021 年末固定参考样本中。
+  markers: 追踪词表
+  paper: Clark 等 · 少见词对
+  vocabulary: Juzek 与 Ward · 词汇过度使用
+  hn_api: HN Algolia API
+  arxiv_api: arXiv API
+  client:
+    index: 措辞指数
+    unseen_rate: 少见词对
+    index_unit: 指数（2022 年 = 100）
+    unseen_unit: 少见词对占比（%）
+    week_of: 周起始日
+    texts: 条文本
+    words: 个词
+    no_chart: 图表暂不可用，下方仍可查看近期读数和下载数据。
+    no_reading: 暂无读数
+    baseline: '2022 = 100'

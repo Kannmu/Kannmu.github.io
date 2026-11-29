@@ -1,0 +1,117 @@
+{%- assign data = site.data.ai_prices -%}
+{%- assign ui = site.data.ai_prices_ui[page.lang] -%}
+{%- assign namespace = '/tools/ai-prices/' -%}
+{%- assign sprite = '/tools/shared/icons.svg' | relative_url -%}
+{%- assign rows = data.quotes | where: 'plan', 'gemini-pro' | where: 'channel', 'web' | where: 'cycle', 'month' | where: 'rankable', true -%}
+{%- assign first = rows | first -%}
+{%- assign first_market = data.markets | where: 'code', first.market | first -%}
+{%- assign lang_key = 'en' -%}
+{%- if page.lang == 'zh-CN' -%}{%- assign lang_key = 'zh' -%}{%- endif -%}
+
+<div class="ap" id="ai-prices" data-sprite="{{ sprite }}">
+  <header class="ap-heading">
+    <div>
+      <h1>{{ ui.title }}</h1>
+      <p>{{ ui.subtitle }}</p>
+    </div>
+    {% if data.checkedAt %}<p class="ap-date"><span>{{ ui.checked }}</span> <time datetime="{{ data.checkedAt }}">{{ data.checkedAt | date: '%Y-%m-%d %H:%M' }} UTC</time></p>{% endif %}
+  </header>
+
+  <div class="ap-provider-bar" role="group" aria-label="{{ ui.provider }}" data-ap-live hidden>
+    {% for provider in data.providers %}
+    <button type="button" class="ap-provider" data-ap-provider="{{ provider.id }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
+      <span class="ap-provider-icon" aria-hidden="true"><svg><use href="{{ sprite }}#{% case provider.id %}{% when 'gemini' %}sparkles{% when 'claude' %}activity{% else %}chart{% endcase %}"></use></svg></span>
+      <span><strong>{{ provider.name }}</strong><small>{{ provider.company }}</small></span>
+    </button>
+    {% endfor %}
+  </div>
+
+  <div class="ap-filters" data-ap-live hidden>
+    <label>{{ ui.plan }}<select id="ap-plan" class="kt-field"></select></label>
+    <label>{{ ui.channel }}<select id="ap-channel" class="kt-field"></select></label>
+    <label>{{ ui.cycle }}<select id="ap-cycle" class="kt-field"></select></label>
+    <label>{{ ui.currency }}<select id="ap-currency" class="kt-field"></select></label>
+  </div>
+
+  <dl class="ap-overview" id="ap-overview">
+    <div class="ap-low"><dt id="ap-low-label">{{ ui.lowest }}</dt><dd id="ap-low-value">{% if first %}${{ first.usd | round: 2 }}{% else %}–{% endif %}</dd><dd class="ap-sub" id="ap-low-sub">{% if first %}{{ first_market[lang_key] | escape }} · Google AI Pro{% else %}{{ ui.noQuote }}{% endif %}</dd></div>
+    {% assign mid_high = rows.size | divided_by: 2 %}{% assign mid_low = rows.size | minus: 1 | divided_by: 2 %}
+    {% assign median = rows[mid_high].usd | plus: rows[mid_low].usd | divided_by: 2.0 %}
+    <div><dt>{{ ui.median }}</dt><dd id="ap-mid-value">{% if rows.size > 0 %}${{ median | round: 2 }}{% else %}–{% endif %}</dd><dd class="ap-sub" id="ap-mid-sub">USD</dd></div>
+    <div><dt>{{ ui.coverage }}</dt><dd id="ap-count">{{ rows.size }}</dd><dd class="ap-sub" id="ap-count-sub">{{ ui.web }} · {{ ui.month }}</dd></div>
+  </dl>
+
+  <section class="ap-section" id="market-prices" aria-labelledby="ap-compare-heading">
+    <div class="ap-section-head">
+      <div><h2 id="ap-compare-heading">{{ ui.compare }}</h2><p id="ap-note">{{ ui.compareNote }}</p></div>
+      <button id="ap-download" class="kt-button" type="button" data-ap-live hidden><svg aria-hidden="true"><use href="{{ sprite }}#download"></use></svg>{{ ui.download }}</button>
+    </div>
+    <div class="ap-find" data-ap-live hidden>
+      <label class="ap-search"><span class="ap-sr">{{ ui.search }}</span><svg aria-hidden="true"><use href="{{ sprite }}#search"></use></svg><input id="ap-search" class="kt-field" type="search" autocomplete="off" placeholder="{{ ui.placeholder | escape }}"></label>
+      <label class="ap-sort"><span class="ap-sr">{{ ui.sort }}</span><select id="ap-sort" class="kt-field"><option value="asc">{{ ui.asc }}</option><option value="desc">{{ ui.desc }}</option><option value="name">{{ ui.name }}</option></select></label>
+      <label class="ap-toggle"><input type="checkbox" id="ap-unpriced">{{ ui.unpriced }}</label>
+    </div>
+    <div class="ap-table-wrap" tabindex="0">
+      <table class="ap-table" aria-label="{{ ui.compare }}">
+        <thead><tr><th scope="col">{{ ui.rank }}</th><th scope="col">{{ ui.market }}</th><th scope="col">{{ ui.local }}</th><th scope="col" id="ap-fx-column">{{ ui.converted }} USD</th><th scope="col">{{ ui.source }}</th></tr></thead>
+        <tbody id="ap-rows">
+          {% for row in rows limit: 12 %}{% assign market = data.markets | where: 'code', row.market | first %}
+          <tr><td>{{ forloop.index }}</td><th scope="row">{{ market[lang_key] | escape }} <small>{{ row.market }}</small></th><td>{{ row.amount }} {{ row.currency }}</td><td>${{ row.usd | round: 2 }}</td><td><a class="ap-source" href="{{ row.source | escape }}" rel="noopener" target="_blank" title="{{ ui.source }}: {{ market[lang_key] | escape }}"><svg aria-hidden="true"><use href="{{ sprite }}#arrow-up-right"></use></svg><span class="ap-sr">{{ ui.source }}</span></a></td></tr>
+          {% else %}<tr><td colspan="5">{{ ui.noQuote }}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="ap-table-foot"><span id="ap-results" aria-live="polite"></span><button id="ap-more" type="button" class="kt-button" hidden>{{ ui.more }}</button></div>
+  </section>
+
+  <section class="ap-section" id="price-history" aria-labelledby="ap-history-heading">
+    <div class="ap-section-head">
+      <div><h2 id="ap-history-heading">{{ ui.history }}</h2><p>{{ ui.historyNote }}</p></div>
+      <label class="ap-history-filter" data-ap-live hidden><span>{{ ui.historyMarket }}</span><select id="ap-history-market" class="kt-field"></select></label>
+    </div>
+    <div id="ap-chart" class="ap-chart" hidden></div>
+    <ol id="ap-events" class="ap-events"></ol>
+    <p id="ap-history-empty" class="ap-muted" hidden>{{ ui.historyEmpty }}</p>
+    <noscript><a href="{{ namespace | append: 'data.json' | relative_url }}">{{ ui.json }}</a></noscript>
+  </section>
+
+  <section class="ap-section" id="all-plans" aria-labelledby="ap-plan-heading">
+    <div class="ap-section-head"><div><h2 id="ap-plan-heading">{{ ui.overview }}</h2><p>{{ ui.overviewNote }}</p></div></div>
+    <div class="ap-plan-index">
+      {% for provider in data.providers %}
+      <section aria-labelledby="ap-plans-{{ provider.id }}">
+        <h3 id="ap-plans-{{ provider.id }}">{{ provider.name }} <a class="ap-source" href="{{ provider.url | escape }}" rel="noopener" target="_blank" title="{{ ui.listPrice }}"><svg aria-hidden="true"><use href="{{ sprite }}#arrow-up-right"></use></svg><span class="ap-sr">{{ ui.listPrice }}</span></a></h3>
+        <ul>
+          {% for plan in provider.plans %}
+          {% assign quotes = data.quotes | where: 'plan', plan.id | where: 'channel', 'web' | where: 'currency', 'USD' %}
+          <li><span>{{ plan.name }}</span><span>
+            {% assign summary_count = 0 %}
+            {% for quote in quotes %}{% if quote.market == 'US' or quote.market == nil %}
+            {% if summary_count > 0 %}<br>{% endif %}{% assign summary_count = summary_count | plus: 1 %}
+            <a href="{{ quote.source | escape }}" rel="noopener" target="_blank">${{ quote.amount }}<small>{% if quote.cycle == 'year' %}{{ ui.perYear }}{% else %}{{ ui.perMonth }}{% endif %}</small></a>
+            {% endif %}{% endfor %}
+            {% if summary_count == 0 %}–{% endif %}
+          </span></li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="ap-section ap-method" id="sources" aria-labelledby="ap-sources-heading">
+    <h2 id="ap-sources-heading">{{ ui.methodology }}</h2>
+    <p>{{ ui.methodTwo }}</p>
+    <ul><li><a href="{{ data.fx.source | default: 'https://frankfurter.dev/' }}">Frankfurter</a></li><li><a href="{{ namespace | append: 'data.json' | relative_url }}">{{ ui.json }}</a></li><li><a href="{{ '/limitations.txt' | relative_url }}">{{ ui.limitations }}</a></li></ul>
+  </section>
+</div>
+
+<script type="application/json" id="ap-data">{{ data | jsonify | replace: '<', '\u003c' }}</script>
+<script type="application/json" id="ap-language">{{ ui | jsonify | replace: '<', '\u003c' }}</script>
+<script type="application/ld+json">{
+  "@context":"https://schema.org","@type":"Dataset",
+  "name":{{ ui.title | jsonify }},"description":{{ page.description | jsonify }},"inLanguage":{{ page.lang | jsonify }},
+  "url":{{ page.url | absolute_url | jsonify }},"dateModified":{{ data.checkedAt | jsonify }},"isAccessibleForFree":true,
+  "keywords":["Gemini","Claude","Codex","AI subscription pricing"],
+  "distribution":[{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":{{ namespace | append: 'data.json' | absolute_url | jsonify }}}]
+}</script>

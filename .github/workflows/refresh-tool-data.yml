@@ -1,0 +1,152 @@
+name: Refresh tool data
+
+on:
+  schedule:
+    - cron: '41 5 * * 0,2-6' # Daily bundle: subscriptions, benchmark, camera prices.
+    - cron: '41 5 * * 1' # Monday UTC: daily bundle plus open-source AI usage.
+    - cron: '41 11,17,23 * * *' # Subscriptions and AI policies.
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: tool-data-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      BUNDLE: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '41 5 * * 0,2-6' || github.event.schedule == '41 5 * * 1' }}
+      OSS_WEEKLY: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '41 5 * * 1' }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        if: env.BUNDLE == 'true'
+        with:
+          python-version: '3.12'
+
+      - name: Check AI subscription prices
+        id: prices
+        continue-on-error: true
+        run: |
+          npm ci --prefix scripts/tools/ai-prices --ignore-scripts
+          node --test scripts/tools/ai-prices/prices.test.mjs
+          node scripts/tools/ai-prices/refresh.mjs
+          node scripts/tools/ai-prices/refresh.mjs --check
+
+      - name: Check official AI policies and prompts
+        id: policy_diff
+        continue-on-error: true
+        env:
+          AI_POLICY_SUMMARY_API_KEY: ${{ secrets.AI_POLICY_SUMMARY_API_KEY }}
+          AI_POLICY_SUMMARY_MODEL: ${{ vars.AI_POLICY_SUMMARY_MODEL || 'gpt-5-nano' }}
+        run: |
+          npm ci --prefix scripts/tools/ai-policy-diff --ignore-scripts
+          node --test scripts/tools/ai-policy-diff/*.test.mjs
+          node scripts/tools/ai-policy-diff/refresh.mjs
+          node scripts/tools/ai-policy-diff/refresh.mjs --check
+
+      - name: Refresh AI benchmark data
+        id: benchmark
+        if: env.BUNDLE == 'true'
+        continue-on-error: true
+        run: |
+          python -m pip install --only-binary=:all: pyarrow==23.0.1
+          python -m unittest discover -s scripts/tools/ai-benchmark
+          python scripts/tools/ai-benchmark/refresh.py
+          python -m json.tool docs/_data/ai_benchmark.json >/dev/null
+
+      - name: Refresh camera price data
+        id: cameras
+        if: env.BUNDLE == 'true'
+        continue-on-error: true
+        env:
+          XIANYU_CAMERA_FEED_URL: ${{ vars.XIANYU_CAMERA_FEED_URL }}
+          XIANYU_CAMERA_FEED_TOKEN: ${{ secrets.XIANYU_CAMERA_FEED_TOKEN }}
+        run: |
+          python -m unittest discover -s scripts/camera-prices -p 'test_*.py'
+          python scripts/camera-prices/update.py
+          python -m json.tool docs/_data/camera_market.json >/dev/null
+
+      - name: Refresh open-source AI usage
+        id: ai_oss
+        if: env.OSS_WEEKLY == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -m unittest discover -s scripts/tools/ai-oss
+          python scripts/tools/ai-oss/refresh.py
+          python scripts/tools/ai-oss/refresh.py --check
+
+      - name: Refresh Web Slop Index when a UTC week closes
+        id: web_slop
+        if: env.BUNDLE == 'true'
+        continue-on-error: true
+        run: |
+          python scripts/tools/web-slop-index/refresh.py
+          python scripts/tools/web-slop-index/refresh.py --check
+
+      - name: Publish verified snapshots together
+        id: publish
+        env:
+          PRICES: ${{ steps.prices.outcome }}
+          BENCHMARK: ${{ steps.benchmark.outcome }}
+          CAMERAS: ${{ steps.cameras.outcome }}
+          AI_OSS: ${{ steps.ai_oss.outcome }}
+          WEB_SLOP: ${{ steps.web_slop.outcome }}
+          POLICY_DIFF: ${{ steps.policy_diff.outcome }}
+        run: |
+          include_snapshot() {
+            if [[ "$1" == 'success' ]]; then
+              git add -- "$2"
+            elif git ls-files --error-unmatch -- "$2" >/dev/null 2>&1; then
+              git restore --worktree -- "$2"
+            fi
+          }
+          include_snapshot "$PRICES" docs/_data/ai_prices.json
+          include_snapshot "$BENCHMARK" docs/_data/ai_benchmark.json
+          include_snapshot "$CAMERAS" docs/_data/camera_market.json
+          include_snapshot "$AI_OSS" docs/_data/ai_oss.json
+          include_snapshot "$WEB_SLOP" docs/_data/web_slop_index.json
+          include_snapshot "$POLICY_DIFF" docs/_data/ai_policy_diff.json
+          include_snapshot "$POLICY_DIFF" scripts/tools/ai-policy-diff/snapshots
+          if git diff --cached --quiet; then exit 0; fi
+          git diff --cached --check
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'chore(data): refresh tool snapshots'
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:refs/heads/$DEFAULT_BRANCH"; then
+              echo 'changed=true' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git pull --rebase origin "$DEFAULT_BRANCH"
+            sleep "$attempt"
+          done
+          exit 1
+
+      # GITHUB_TOKEN pushes alone don't trigger branch-based Pages builds.
+      - name: Request one GitHub Pages build
+        if: steps.publish.outputs.changed == 'true' || github.event_name == 'workflow_dispatch' || github.run_attempt > 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+
+      - name: Report any collectors that failed
+        if: steps.prices.outcome == 'failure' || steps.policy_diff.outcome == 'failure' || steps.benchmark.outcome == 'failure' || steps.cameras.outcome == 'failure' || steps.ai_oss.outcome == 'failure' || steps.web_slop.outcome == 'failure'
+        run: |
+          echo '::error::At least one tool kept its previous dataset; see the failed collector above.'
+          exit 1

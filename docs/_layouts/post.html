@@ -44,7 +44,7 @@ layout: space
         </div>
         <div class="rd-meta">
           <span class="sp-label"><span data-zh>作者</span><span data-en>Author</span></span>
-          <b><a href="{{ '/about/' | relative_url }}">{{ page.author | default: site.author | default: site.title | escape }}</a></b>
+          <b><a href="{{ '/about/' | relative_url }}">{{ page.author | default: site.author.name | escape }}</a></b>
           <small><span data-zh>研究笔记</span><span data-en>Research notes</span></small>
         </div>
       </div>

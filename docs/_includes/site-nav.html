@@ -5,7 +5,7 @@
      ========================================================================== -->
 <header class="site-header" id="siteHeader">
   <div class="site-header__inner">
-    <a class="brand" href="{{ '/' | prepend: site.baseurl }}" aria-label="{{ site.title }} — 首页">
+    <a class="brand" href="{% if document_lang == 'zh-CN' %}{{ '/zh/' | relative_url }}{% else %}{{ '/' | relative_url }}{% endif %}" aria-label="Kannmu Blog">
       <span class="brand__mark" aria-hidden="true"><span>K</span></span>
       <span class="brand__text">
         <span class="brand__name">涵无 · Kannmu</span>
@@ -13,19 +13,8 @@
       </span>
     </a>
 
-    <nav class="site-nav" id="siteNav" aria-label="主导航">
-      <a href="{{ '/' | prepend: site.baseurl }}"
-        {% if page.url == '/' %}aria-current="page"{% endif %}>Home</a>
-      <a href="{{ '/Portfolio/' | prepend: site.baseurl }}"
-        {% if page.url contains 'ortfolio' %}aria-current="page"{% endif %}>Portfolio</a>
-      <a href="{{ '/about/' | prepend: site.baseurl }}"
-        {% if page.url contains 'about' %}aria-current="page"{% endif %}>About</a>
-      <a href="{{ '/archive/' | prepend: site.baseurl }}"
-        {% if page.url contains 'archive' %}aria-current="page"{% endif %}>Archive</a>
-      <a href="{{ '/tools/' | relative_url }}"
-        {% if page.url == '/tools/' %}aria-current="page"{% endif %}>Tools</a>
-      <a href="{{ '/lab/' | relative_url }}"
-        {% if page.url == '/lab/' %}aria-current="page"{% endif %}>Lab</a>
+    <nav class="site-nav" id="siteNav" aria-label="{% if page.lang == 'zh-CN' %}主导航{% else %}Primary navigation{% endif %}">
+      {% include site-nav-links.html %}
     </nav>
 
     <div class="site-tools">
@@ -40,14 +29,9 @@
         </svg>
       </button>
 
-      {% if page.multilingual %}
-      <button class="tool-btn tool-btn--wide" id="langToggle" type="button"
-        aria-label="切换语言 / Switch language" title="中文 / English">
-        <span id="langToggleLabel">EN</span>
-      </button>
-      {% endif %}
+      {% include locale-switch.html class='tool-btn tool-btn--wide locale-link' %}
 
-      <button class="tool-btn" id="searchOpen" type="button" aria-label="搜索站内文章" title="搜索 ( / )">
+      <button class="tool-btn" id="searchOpen" type="button" aria-label="{% if document_lang == 'zh-CN' %}搜索文章{% else %}Search articles{% endif %}" title="{% if document_lang == 'zh-CN' %}搜索 ( / ){% else %}Search ( / ){% endif %}">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="11" cy="11" r="7"></circle>
           <path d="M20 20l-3.6-3.6"></path>

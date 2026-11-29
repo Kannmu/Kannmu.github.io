@@ -1,0 +1,43 @@
+{%- assign radar_citation_config = site.data.ai_radar_tools[page.tool_id] -%}
+{%- assign radar_citation_snapshot = site.data.ai_radar[page.tool_id] -%}
+{%- assign radar_citation_copy = radar_citation_config.en -%}
+{%- assign radar_citation_base = '/tools/' | append: page.tool_id | append: '/' -%}
+# {{ radar_citation_copy.title | strip_newlines | escape }}
+
+> {{ radar_citation_copy.description | strip_newlines | escape }}
+
+{% if radar_citation_snapshot.updated_at -%}
+Data updated (UTC): {{ radar_citation_snapshot.updated_at | escape }}
+{% endif %}
+## Views
+
+- [English dashboard]({{ radar_citation_base | absolute_url }})
+- [简体中文仪表板]({{ radar_citation_base | append: 'zh/' | absolute_url }})
+- [JSON snapshot]({{ radar_citation_base | append: 'data.json' | absolute_url }})
+
+## Method
+
+{{ radar_citation_copy.method | strip_newlines | escape }}
+
+## Cite the data
+
+Use the snapshot's `updated_at` and the source URL when citing a value. The JSON contains raw `metrics`, `chart` points, and `rows[].cells`; `rows[].url` links to the original item when available.
+
+{% for radar_field in radar_citation_config.columns -%}
+- `{{ radar_field.key | escape }}` ({{ radar_field.type | escape }}): {{ radar_citation_copy.columns[radar_field.key] | default: radar_field.key | strip_newlines | escape }}
+{% endfor %}
+{% if radar_citation_snapshot.sources.size > 0 -%}
+## Sources
+
+{% for radar_ref in radar_citation_snapshot.sources -%}
+  {%- assign radar_ref_url = radar_ref.url | strip -%}
+  {%- assign radar_ref_prefix = radar_ref_url | downcase | slice: 0, 8 -%}
+  {%- assign radar_ref_http = radar_ref_prefix | slice: 0, 7 -%}
+  {%- assign radar_ref_name = radar_ref.name | strip_newlines | escape | replace: '[', '&#91;' | replace: ']', '&#93;' | replace: '`', '&#96;' -%}
+  {%- if radar_ref_prefix == 'https://' or radar_ref_http == 'http://' -%}
+- [{{ radar_ref_name }}](<{{ radar_ref_url | strip_newlines | replace: ' ', '%20' | replace: '<', '%3C' | replace: '>', '%3E' | replace: '\', '%5C' }}>)
+{% else -%}
+- {{ radar_ref_name }}
+{% endif -%}
+{% endfor -%}
+{% endif -%}

@@ -33,6 +33,8 @@ node scripts/tools/cli.mjs check
 - `mount({ root, report, copyText, downloadFile, storage })` 能直接使用共用能力。`storage` 按工具 ID 隔离，适合记住选项，不得存放密钥。
 - 通用交互和 CSS 放到 `docs/tools/shared/`；应用私有逻辑放在各自目录。工具按需加载自身代码，不从目录页拉取 Vue、Three.js 等大包。
 - 分类只在工具清单定义：每组提供 `id`、中英文名称和 SVG 图标 ID。首页精选取清单中的 `featured: true` 条目；目录不需要手改 HTML。
+- 数据驱动、需要静态首屏和独立双语索引的工具可使用 [standalone-tool 布局](../../docs/_layouts/standalone-tool.html) 与 Jekyll 数据，仍在同一工具清单注册。例：[AI Benchmark Scout](ai-benchmark/README.md)。这类页面随 Jekyll 发布，不需要 `cli.mjs publish`。
+- 对外公开的数据工具可在清单加 `machine`：包含英文 `summary`，以及工具目录内的 `context`（引用说明）与 `data`（结构化 JSON）。站点的 [llms.txt](../../docs/llms.txt) 会收录这些入口，独立双语布局也会添加页面的备用资源链接。
 
 ## 更新原有应用
 

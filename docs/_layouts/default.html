@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="{{ page.lang | default: site.lang | default: 'zh-CN' }}">
+{% assign document_lang = page.lang | default: site.lang %}
+<html lang="{{ document_lang | escape }}" data-lang="{% if document_lang == 'zh-CN' %}zh{% else %}en{% endif %}">
 
 {% include head.html %}
 
@@ -17,9 +18,6 @@
     {% include ad-unit.html slot="footer" %}
 
     {% include footer.html %}
-
-    <!-- Image hack for WeChat preview -->
-    <img src="/img/icon_wechat.png" width="0" height="0" alt="" aria-hidden="true" />
 
 </body>
 

@@ -1,0 +1,129 @@
+{%- assign s = site.data.web_slop_index -%}
+{%- assign c = site.data.web_slop_index_copy[page.lang] -%}
+{%- assign base = '/tools/web-slop-index/' -%}
+{%- assign csv = base | append: 'history.csv' | relative_url -%}
+{%- assign json = base | append: 'data.json' | relative_url -%}
+{%- assign guide = base | append: 'llms.txt' | relative_url -%}
+{%- assign icons = '/tools/shared/icons.svg' | relative_url -%}
+{%- assign pair_study = 'https://arxiv.org/abs/2610.29162' -%}
+{%- assign marker_study = 'https://aclanthology.org/2025.coling-main.426/' -%}
+<div class="ws" data-web-slop data-url="{{ json }}">
+  <header class="ws-heading">
+    <p class="ws-kicker"><svg aria-hidden="true"><use href="{{ icons }}#activity"></use></svg>{{ c.kicker }}</p>
+    <h1>{{ c.heading }}</h1>
+    <p class="ws-lead">{{ c.lead }}</p>
+  </header>
+
+  <div class="ws-readings">
+    {% for source in s.sources -%}
+    {%- assign source_detail = source.id | append: '_detail' -%}
+    {%- assign latest = source.weeks | last -%}
+    <section class="kt-panel ws-reading" data-source="{{ source.id }}" aria-labelledby="ws-{{ source.id }}">
+      <h2 id="ws-{{ source.id }}"><span class="ws-swatch" aria-hidden="true"></span>{{ c[source.id] }}</h2>
+      <p class="ws-source-detail">{{ c[source_detail] }}</p>
+      {% if latest.rolling %}
+      <div class="ws-number"><data value="{{ latest.rolling.index }}">{{ latest.rolling.index }}</data><span>{{ c.current_index }}</span></div>
+      <p class="ws-rate">{{ latest.rolling.rate | round: 2 }} {{ c.per_words }}</p>
+      {% else %}
+      <p class="ws-rate">{{ c.no_reading }}</p>
+      {% endif %}
+    </section>
+    {% endfor %}
+  </div>
+
+  <section class="ws-trend kt-panel" id="trends" aria-labelledby="ws-trends">
+    <div class="ws-chart-head">
+      <div>
+        <h2 id="ws-trends">{{ c.history }}</h2>
+        {% if s.through %}<p class="ws-fresh"><span>{{ c.updated }}</span><span class="ws-dot" aria-hidden="true"></span><span>{{ c.week_of }} <time datetime="{{ s.through }}">{{ s.through | date: c.date_format }}</time></span></p>{% endif %}
+      </div>
+      <a href="{{ csv }}" class="kt-button ws-download" download title="{{ c.read_csv }}" aria-label="{{ c.read_csv }}"><svg aria-hidden="true"><use href="{{ icons }}#download"></use></svg>CSV</a>
+    </div>
+    <div class="ws-controls" data-controls inert>
+      <div class="ws-segment" role="group" aria-label="{{ c.metric_group }}">
+        <button type="button" data-metric="index" aria-pressed="true">{{ c.index }}</button>
+        <button type="button" data-metric="unseen_rate" aria-pressed="false">{{ c.unseen }}</button>
+      </div>
+      <div class="ws-segment ws-range" role="group" aria-label="{{ c.range_group }}">
+        <button type="button" data-range="26" aria-pressed="false">{{ c.half_year }}</button>
+        <button type="button" data-range="52" aria-pressed="false">{{ c.year }}</button>
+        <button type="button" data-range="all" aria-pressed="true">{{ c.all }}</button>
+      </div>
+    </div>
+    <p class="ws-unit" data-unit>{{ c.client.index_unit }}</p>
+    <div class="ws-plot">
+      <div class="ws-chart" data-chart role="img" aria-label="{{ c.chart_label }}" aria-describedby="ws-chart-details"></div>
+      <p class="ws-chart-status" data-chart-status role="status">{{ c.loading }}</p>
+      <noscript><p class="ws-chart-status">{{ c.client.no_chart }}</p><style>.ws-chart-status[data-chart-status], .ws-controls, .ws-unit, .ws-chart-foot { display: none; }.ws-plot { min-height: 5rem; }.ws-chart { height: 5rem; }</style></noscript>
+    </div>
+    <div class="ws-chart-foot" id="ws-chart-details">
+      <div class="ws-legend" role="group" aria-label="{{ c.corpus_group }}" data-legend inert>
+        {% for source in s.sources %}
+        <label data-source="{{ source.id }}"><input type="checkbox" data-source-toggle="{{ source.id }}" checked><span class="ws-swatch" aria-hidden="true"></span>{{ c[source.id] }}</label>
+        {% endfor %}
+      </div>
+      <div class="ws-chart-meta"><span data-baseline>{{ c.baseline }}</span><span>{{ c.cadence }}</span></div>
+    </div>
+  </section>
+
+  <section class="ws-section" id="method" aria-labelledby="ws-method">
+    <h2 id="ws-method">{{ c.method }}</h2>
+    <div class="ws-method">
+      <div><h3>{{ c.sample_title }}</h3><p>{{ c.sample_body }}</p></div>
+      <div><h3>{{ c.index_title }}</h3><p>{{ c.index_body }}</p></div>
+      <div><h3>{{ c.pairs_title }}</h3><p>{{ c.pairs_body }}</p></div>
+    </div>
+    <details class="ws-disclosure">
+      <summary>{{ c.markers }} <span>({{ s.markers.size }})</span></summary>
+      <ul class="ws-words" lang="en">{% for marker in s.markers %}<li>{{ marker | escape }}</li>{% endfor %}</ul>
+    </details>
+  </section>
+
+  <section class="ws-section" id="sources" aria-labelledby="ws-sources">
+    <h2 id="ws-sources">{{ c.data }}</h2>
+    <ul class="ws-links">
+      <li><a href="{{ csv }}" download><svg aria-hidden="true"><use href="{{ icons }}#download"></use></svg>{{ c.read_csv }}</a></li>
+      <li><a href="{{ json }}"><svg aria-hidden="true"><use href="{{ icons }}#code"></use></svg>{{ c.read_json }}</a></li>
+      <li><a href="{{ guide }}">{{ c.cite }}</a></li>
+    </ul>
+    <details class="ws-disclosure">
+      <summary>{{ c.table }}</summary>
+      <div class="ws-table-wrap" tabindex="0" role="region" aria-label="{{ c.table }}">
+        <table>
+          <thead><tr><th scope="col">{{ c.corpus }}</th><th scope="col">{{ c.week }}</th><th scope="col">{{ c.texts }}</th><th scope="col">{{ c.words }}</th><th scope="col">{{ c.marker_rate }}</th><th scope="col">{{ c.index }}</th><th scope="col">{{ c.unseen }}</th></tr></thead>
+          <tbody>
+            {% for source in s.sources -%}
+              {%- assign newest = source.weeks | reverse -%}
+              {% for row in newest limit: 4 -%}
+              <tr><th scope="row">{{ c[source.id] }}</th><td><time datetime="{{ row.week }}">{{ row.week }}</time></td><td>{{ row.texts }}</td><td>{{ row.words }}</td><td>{{ row.rate | round: 2 }}</td><td>{{ row.index }}</td><td>{{ row.unseen_rate | round: 2 }}%</td></tr>
+              {%- endfor %}
+            {%- endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+    <ul class="ws-links ws-references">
+      <li><a href="{{ pair_study }}">{{ c.paper }}<svg aria-hidden="true"><use href="{{ icons }}#arrow-up-right"></use></svg></a></li>
+      <li><a href="{{ marker_study }}">{{ c.vocabulary }}<svg aria-hidden="true"><use href="{{ icons }}#arrow-up-right"></use></svg></a></li>
+      <li><a href="https://hn.algolia.com/api">{{ c.hn_api }}</a></li>
+      <li><a href="https://info.arxiv.org/help/api/">{{ c.arxiv_api }}</a></li>
+    </ul>
+  </section>
+  <script type="application/json" data-locale>{{ c.client | jsonify }}</script>
+  {% if s.through %}
+  {%- assign last_day = s.through | date: '%s' | plus: 518400 | date: '%Y-%m-%d' -%}
+  <script type="application/ld+json">{
+    "@context": "https://schema.org", "@type": "Dataset",
+    "name": {{ c.heading | jsonify }}, "description": {{ page.description | jsonify }},
+    "url": {{ page.url | absolute_url | jsonify }}, "inLanguage": "en",
+    "temporalCoverage": {{ s.start | append: '/' | append: last_day | jsonify }}, "dateModified": {{ s.generated_at | jsonify }},
+    "creator": {"@type": "Person", "name": {{ site.author.name | jsonify }}},
+    "variableMeasured": ["Word count", "Tracked word matches per 10,000 words", "Marker index (2022 = 100)", "Share of unattested bigrams"],
+    "citation": [{{ pair_study | jsonify }}, {{ marker_study | jsonify }}],
+    "distribution": [
+      {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": {{ json | absolute_url | jsonify }}},
+      {"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": {{ csv | absolute_url | jsonify }}}
+    ]
+  }</script>
+  {% endif %}
+</div>

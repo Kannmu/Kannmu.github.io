@@ -2,83 +2,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#101a15">
-<meta name="google-site-verification" content="pmu1kqultL62F58MPIP5I-_4G15QehP0HAywIr1qWzA" />
+{% include site-verification.html %}
+{% include seo-head.html %}
 {% include ads.html %}
-<meta name="baidu-site-verification" content="codeva-0gvzDSDpdY" />
-<meta name="msvalidate.01" content="39DBA1088E4D102A5E0F2E461D60227E" />
-{% seo %}
-
 <link rel="manifest" href="{{ '/pwa/manifest.json' | relative_url }}">
-<link rel="shortcut icon" href="{{ '/img/favicon_K.ico' | relative_url }}">
-<link rel="preload" as="font" type="font/woff2" crossorigin
-      href="{{ '/assets/fonts/archivo-latin-wdth-normal.woff2' | relative_url }}">
-<link rel="preload" as="font" type="font/woff2" crossorigin
-      href="{{ '/assets/fonts/jbmono-latin-wght-normal.woff2' | relative_url }}">
+<link rel="icon" href="{{ '/img/favicon_K.ico' | relative_url }}">
 <link rel="stylesheet" href="{{ '/assets/space/css/space.css' | relative_url }}">
 <link rel="stylesheet" href="{{ '/assets/space/css/hud.css' | relative_url }}">
 <link rel="stylesheet" href="{{ '/assets/space/css/pages.css' | relative_url }}">
 <link rel="stylesheet" href="{{ '/assets/space/css/prose.css' | relative_url }}">
 {% if page.extra_css %}<link rel="stylesheet" href="{{ page.extra_css | relative_url }}">{% endif %}
 <link rel="stylesheet" href="{{ '/css/reading.css' | relative_url }}">
-<link rel="stylesheet" href="{{ '/css/ads.css' | relative_url }}">
-
+{% if ads_page_on %}<link rel="stylesheet" href="{{ '/css/ads.css' | relative_url }}">{% endif %}
+{% include locale-legacy.html %}
 <script>
-(function (root, doc) {
-  root.classList.add('js');
-
-  var KEY = 'lang';
-  var lang = 'zh';
-  try {
-    var q = new URLSearchParams(location.search).get('lang');
-    if (q === 'en' || q === 'zh') { lang = q; localStorage.setItem(KEY, q); }
-    else if (localStorage.getItem(KEY) === 'en') { lang = 'en'; }
-  } catch (e) { /* private mode */ }
-
-  function apply(v) {
-    root.setAttribute('data-lang', v);
-    root.setAttribute('lang', v === 'en' ? 'en' : 'zh-CN');
-  }
-
-  function sync() {
-    var btns = doc.querySelectorAll('[data-sp-lang]');
-    var cur = root.getAttribute('data-lang');
-    for (var i = 0; i < btns.length; i++) {
-      btns[i].setAttribute('aria-pressed', String(btns[i].getAttribute('data-sp-lang') === cur));
-    }
-  }
-
-  apply(lang);
-
-  doc.addEventListener('click', function (e) {
-    var btn = e.target.closest('[data-sp-lang]');
-    if (!btn) return;
-    var v = btn.getAttribute('data-sp-lang');
-    apply(v);
-    try { localStorage.setItem(KEY, v); } catch (err) { /* private mode */ }
-    sync();
-    // The 2D lab simulator listens for language changes to update its labels.
-    doc.dispatchEvent(new CustomEvent('sp:lang', { detail: { lang: v } }));
-  });
-
-  doc.addEventListener('DOMContentLoaded', function () {
-    sync();
-    // Map shared ?sp=N links to their section in the normal document flow.
+  document.documentElement.classList.add('js');
+  document.addEventListener('DOMContentLoaded', function () {
     var floor = Number(new URLSearchParams(location.search).get('sp'));
-    if (!Number.isInteger(floor) || floor < 1) return;
-    var sections = doc.querySelectorAll('main [data-sp-station]');
+    if (!Number.isInteger(floor) || floor < 1 || location.hash) return;
+    var sections = document.querySelectorAll('main [data-sp-station]');
     var section = sections[Math.min(floor, sections.length) - 1];
     if (section) section.scrollIntoView();
   });
-})(document.documentElement, document);
 </script>
-
-<script async>
-  var _hmt = _hmt || [];
-  (function () {
-    var hm = document.createElement('script');
-    hm.src = 'https://hm.baidu.com/hm.js?1f681335bb8c58643c8ed990ab06f8cc';
-    var s = document.getElementsByTagName('script')[0];
-    if (s && s.parentNode) s.parentNode.insertBefore(hm, s);
-  })();
-</script>
-<script src="https://analytics.ahrefs.com/analytics.js" data-key="FjQXJERHNkxbxmgW07y3Lg" async></script>

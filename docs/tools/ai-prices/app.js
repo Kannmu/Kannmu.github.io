@@ -1,0 +1,265 @@
+import { downloadFile } from '../shared/runtime.js';
+import { cohort, filterMarkets, median, rate } from './view-model.js';
+
+const get = (id) => document.getElementById(`ap-${id}`);
+const data = JSON.parse(get('data').textContent);
+const ui = JSON.parse(get('language').textContent);
+const root = document.getElementById('ai-prices');
+const locale = document.documentElement.lang;
+const lang = locale === 'zh-CN' ? 'zh' : 'en';
+const displayDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
+const money = new Map();
+const params = new URLSearchParams(location.search);
+const plans = data.providers.flatMap((provider) => provider.plans.map((plan) => ({ ...plan, provider: provider.id })));
+const marketNames = new Map(data.markets.map((market) => [market.code, market[lang]]));
+const queryPlan = plans.find(({ id }) => id === params.get('plan'));
+const state = {
+  provider: queryPlan?.provider ?? 'gemini', plan: queryPlan?.id ?? 'gemini-pro',
+  channel: params.get('platform') ?? 'web', cycle: params.get('cycle') ?? 'month',
+  currency: params.get('currency') ?? 'USD', history: params.get('market') ?? '',
+  query: '', sort: 'asc', includeUnpriced: false, limit: 12,
+};
+
+const svgNS = 'http://www.w3.org/2000/svg';
+function svg(tag, attributes, text) {
+  const node = document.createElementNS(svgNS, tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function sourceLink(url, label) {
+  const node = element('a', undefined, 'ap-source');
+  node.href = url;
+  node.target = '_blank';
+  node.rel = 'noopener';
+  node.title = label;
+  node.append(svg('svg', { 'aria-hidden': 'true' }));
+  node.firstChild.append(svg('use', { href: `${root.dataset.sprite}#arrow-up-right` }));
+  node.append(element('span', label, 'ap-sr'));
+  return node;
+}
+function formatCurrency(amount, currency, style = 'narrowSymbol') {
+  if (amount === null || !Number.isFinite(amount)) return '–';
+  const key = `${currency}:${style}`;
+  if (!money.has(key)) money.set(key, new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: style }));
+  return money.get(key).format(amount);
+}
+const date = (iso) => displayDate.format(new Date(iso));
+const term = (cycle) => cycle === 'month' ? ui.perMonth : cycle === 'year' ? ui.perYear : '';
+const labelMarket = (code) => marketNames.get(code) ?? ui.reference;
+const choose = (node, options, active) => {
+  const items = options.map(([value, label]) => new Option(label, value));
+  node.replaceChildren(...items);
+  if (items.some((item) => item.value === active)) node.value = active;
+  node.disabled = items.length < 2;
+  return node.value;
+};
+
+function describeQuote(row) {
+  return (row.amounts ?? [row.amount]).map((amount) => formatCurrency(amount, row.currency, 'code').replace(/\u00a0(?=[\d−-])/, ' ')).join(' / ');
+}
+
+function filters() {
+  const provider = data.providers.find(({ id }) => id === state.provider);
+  state.plan = choose(get('plan'), provider.plans.map(({ id, name }) => [id, name]), state.plan);
+  const offerings = data.quotes.filter(({ plan }) => plan === state.plan);
+  const channels = ['web', 'ios'].filter((channel) => channel === 'web' || offerings.some((row) => row.channel === channel));
+  state.channel = choose(get('channel'), channels.map((channel) => [channel, ui[channel]]), state.channel);
+  const cycles = ['month', 'year', 'listed'].filter((cycle) => offerings.some((row) => row.channel === state.channel && row.cycle === cycle));
+  if (!cycles.length) cycles.push('month');
+  state.cycle = choose(get('cycle'), cycles.map((cycle) => [cycle, ui[cycle]]), state.cycle);
+  const currencies = ['USD', 'EUR', 'GBP', 'CNY', 'JPY', 'CAD', 'AUD'].filter((currency) => rate(data, currency));
+  state.currency = choose(get('currency'), currencies.map((currency) => [currency, currency]), state.currency);
+  if (state.cycle === 'listed') get('currency').disabled = true;
+  for (const button of root.querySelectorAll('[data-ap-provider]')) button.setAttribute('aria-pressed', button.dataset.apProvider === state.provider);
+}
+
+function summary(group) {
+  const { rows, ranked, reference } = group;
+  const first = ranked[0];
+  const planName = plans.find(({ id }) => id === state.plan).name;
+  const value = first ?? (reference?.current ? reference : null);
+  get('low-label').textContent = ranked.length > 1 ? ui.lowest : first ? ui.onePrice : reference ? ui.reference : ui.lowest;
+  get('low-value').textContent = value ? formatCurrency(value.converted, state.currency) : '–';
+  get('low-sub').textContent = value ? `${first ? labelMarket(value.market) : 'USD'} · ${planName}` : planName;
+  get('mid-value').textContent = formatCurrency(median(ranked), state.currency);
+  get('mid-sub').textContent = state.cycle === 'listed' ? ui.listed : state.currency + term(state.cycle);
+  get('count').textContent = rows.filter(({ current, market }) => current && market).length;
+  get('count-sub').textContent = `${ranked.length} ${ui.ranked} · ${ui[state.channel]}`;
+  get('note').textContent = state.cycle === 'listed' ? ui.storeNote : reference && !first ? ui.referenceNote : ui.compareNote;
+  const fx = data.fx.rates[state.currency];
+  get('fx-column').textContent = state.cycle === 'listed' ? '–' : `${ui.converted} ${state.currency}`;
+  get('fx-column').title = fx ? `${ui.fxDate}: ${date(fx.date)}` : '';
+  root.dataset.listed = String(state.cycle === 'listed');
+}
+
+function renderRow(market, row, reference = false) {
+  const tr = element('tr');
+  const rank = element('td', row?.rank ?? '–', 'ap-rank');
+  const name = element('th');
+  name.scope = 'row';
+  const marketText = reference ? ui.reference : market[lang];
+  if (!reference && row) {
+    const link = element('a', marketText, 'ap-market-link');
+    link.href = '#price-history';
+    link.dataset.apHistory = market.code;
+    name.append(link);
+  } else name.append(element('span', marketText));
+  if (!reference) name.append(element('small', market.code));
+  const local = element('td', row ? describeQuote(row) : '–', 'ap-number');
+  const converted = element('td', row ? formatCurrency(row.converted, state.currency) : '–', 'ap-number ap-fx-cell');
+  const info = !row ? ui.noQuote : !row.current ? ui.stale : (!reference && row.cycle !== 'listed' && row.usd === null) ? ui.noRate : '';
+  if (info) name.append(element('small', info, 'ap-flag'));
+  const source = element('td');
+  if (row) source.append(sourceLink(row.source, `${ui.source}: ${marketText} · ${date(row.seenAt)}`));
+  else source.textContent = '–';
+  tr.append(rank, name, local, converted, source);
+  return tr;
+}
+
+let visible = [];
+let reference = null;
+function renderTable(group) {
+  visible = filterMarkets(data, group, state, lang);
+  reference = state.query.trim() ? null : group.reference;
+  const body = visible.slice(0, state.limit).map(({ market, row }) => renderRow(market, row));
+  if (reference) body.push(renderRow(null, reference, true));
+  if (!body.length) {
+    const row = element('tr');
+    const cell = element('td', state.query ? ui.empty : ui.noQuote, 'ap-empty');
+    cell.colSpan = 5;
+    row.append(cell);
+    body.push(row);
+  }
+  get('rows').replaceChildren(...body);
+  get('results').textContent = visible.length ? `${Math.min(state.limit, visible.length)} / ${visible.length}` : '';
+  get('more').hidden = visible.length <= state.limit;
+  get('download').disabled = !reference && !visible.some(({ row }) => row);
+}
+
+function renderChart(points) {
+  const container = get('chart');
+  container.replaceChildren();
+  container.hidden = state.cycle === 'listed' || points.length < 2 || new Set(points.map(({ currency }) => currency)).size !== 1;
+  if (container.hidden) return;
+  const units = points[0].currency;
+  const values = points.map(({ amount }) => amount);
+  const dates = points.map((point) => Date.parse(point.date));
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const plot = svg('svg', { viewBox: '0 0 680 155', role: 'img', 'aria-label': `${ui.history} · ${labelMarket(state.history)} · ${units}` });
+  const lo = min === max ? min * 0.96 : min;
+  const hi = min === max ? max * 1.04 : max;
+  const x = (i) => dates.at(-1) === dates[0] ? 85 + i * 576 / (points.length - 1) : 85 + (dates[i] - dates[0]) * 576 / (dates.at(-1) - dates[0]);
+  const y = (value) => 108 - (value - lo) * 86 / (hi - lo);
+  for (const price of [lo, (lo + hi) / 2, hi]) {
+    const lineY = y(price);
+    plot.append(svg('line', { x1: 85, x2: 661, y1: lineY, y2: lineY, class: 'ap-gridline' }),
+      svg('text', { x: 73, y: lineY + 4, 'text-anchor': 'end' }, formatCurrency(price, units)));
+  }
+  plot.append(svg('polyline', { points: values.map((value, i) => `${x(i)},${y(value)}`).join(' '), class: 'ap-graphline' }));
+  points.forEach((point, i) => {
+    const dot = svg('circle', { cx: x(i), cy: y(point.amount), r: 4, class: 'ap-dot' });
+    dot.append(svg('title', {}, `${date(point.date)}: ${formatCurrency(point.amount, point.currency, 'code')}`));
+    plot.append(dot);
+  });
+  plot.append(svg('text', { x: 85, y: 137 }, date(points[0].date)));
+  if (dates[0] !== dates.at(-1)) plot.append(svg('text', { x: 661, y: 137, 'text-anchor': 'end' }, date(points.at(-1).date)));
+  container.append(plot);
+}
+
+function renderHistory(group) {
+  const records = data.history.filter((point) => point.plan === state.plan && point.channel === state.channel && point.cycle === state.cycle);
+  const markets = [...new Set(records.map((point) => point.market ?? 'ref'))].sort((a, b) => labelMarket(a).localeCompare(labelMarket(b), locale));
+  const fallback = group.ranked[0]?.market ?? (group.reference ? 'ref' : markets[0]);
+  const active = markets.includes(state.history) ? state.history : fallback;
+  state.history = choose(get('history-market'), markets.map((code) => [code, labelMarket(code)]), active);
+  const points = records.filter((point) => (point.market ?? 'ref') === state.history).sort((a, b) => a.date.localeCompare(b.date));
+  get('history-empty').hidden = Boolean(points.length);
+  renderChart(points);
+  get('events').replaceChildren(...points.map((point, index) => {
+    const item = element('li');
+    const stamp = element('time', date(point.date));
+    stamp.dateTime = point.date;
+    const previous = points[index - 1];
+    const diff = previous?.currency === point.currency ? (point.amount - previous.amount) / previous.amount : 0;
+    item.append(stamp, element('span', describeQuote(point), 'ap-number'),
+      element('span', ui[point.event], 'ap-event-kind'));
+    if (diff) item.append(element('span', new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1, signDisplay: 'always' }).format(diff), 'ap-delta'));
+    item.append(sourceLink(point.source, `${ui.source}: ${date(point.date)}`));
+    return item;
+  }).reverse());
+}
+
+function syncUrl() {
+  const next = new URL(location.href);
+  for (const [name, value, fallback] of [
+    ['plan', state.plan, 'gemini-pro'], ['platform', state.channel, 'web'], ['cycle', state.cycle, 'month'], ['currency', state.currency, 'USD'],
+  ]) {
+    if (value === fallback) next.searchParams.delete(name);
+    else next.searchParams.set(name, value);
+  }
+  if (state.history && next.hash === '#price-history') next.searchParams.set('market', state.history);
+  else next.searchParams.delete('market');
+  history.replaceState(null, '', next);
+  for (const link of document.querySelectorAll('[data-tool-language]')) {
+    const url = new URL(link.href);
+    if (url.pathname !== location.pathname) { url.search = next.search; url.hash = next.hash; link.href = url; }
+  }
+}
+
+let group;
+function render(reset = false) {
+  if (reset) { state.limit = 12; state.history = ''; }
+  filters();
+  group = cohort(data, state);
+  summary(group);
+  renderTable(group);
+  renderHistory(group);
+  syncUrl();
+}
+
+for (const button of root.querySelectorAll('[data-ap-provider]')) button.addEventListener('click', () => {
+  if (button.dataset.apProvider === state.provider) return;
+  state.provider = button.dataset.apProvider;
+  state.plan = data.providers.find(({ id }) => id === state.provider).defaultPlan;
+  state.channel = 'web';
+  state.cycle = 'month';
+  render(true);
+});
+for (const key of ['plan', 'channel', 'cycle', 'currency']) get(key).addEventListener('change', (event) => {
+  state[key] = event.target.value;
+  render(key !== 'currency');
+});
+get('search').addEventListener('input', (event) => { state.query = event.target.value; state.limit = 12; renderTable(group); });
+get('sort').addEventListener('change', (event) => { state.sort = event.target.value; state.limit = 12; renderTable(group); });
+get('unpriced').addEventListener('change', (event) => { state.includeUnpriced = event.target.checked; state.limit = 12; renderTable(group); });
+get('more').addEventListener('click', () => { state.limit += 30; renderTable(group); });
+get('history-market').addEventListener('change', (event) => { state.history = event.target.value; renderHistory(group); syncUrl(); });
+root.addEventListener('click', (event) => {
+  const link = event.target.closest('[data-ap-history]');
+  if (!link) return;
+  state.history = link.dataset.apHistory;
+  renderHistory(group);
+  syncUrl();
+});
+window.addEventListener('hashchange', syncUrl);
+get('download').addEventListener('click', () => {
+  const rows = visible.filter(({ row }) => row).map(({ row }) => row);
+  if (reference) rows.push(reference);
+  const header = ['plan', 'platform', 'period', 'market', 'currency', 'local_prices', 'converted_currency', 'converted_price', 'rank', 'status', 'verified_at', 'source'];
+  const fields = rows.map((row) => [row.plan, row.channel, row.cycle, row.market, row.currency,
+    (row.amounts ?? [row.amount]).join(' / '), row.converted === null ? '' : state.currency, row.converted?.toFixed(2), row.rank,
+    row.current ? 'observed' : 'last-known', row.seenAt, row.source]);
+  const csv = [header, ...fields].map((line) => line.map((value) => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\r\n');
+  downloadFile(`\uFEFF${csv}`, `${state.plan}-${state.channel}-${state.cycle}.csv`, 'text/csv;charset=utf-8');
+});
+
+render();
+for (const node of root.querySelectorAll('[data-ap-live]')) node.hidden = false;

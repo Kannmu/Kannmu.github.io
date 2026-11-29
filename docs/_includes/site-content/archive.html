@@ -1,0 +1,332 @@
+{%- assign all_posts = site.posts | sort: "date" | reverse -%}
+{%- assign year_groups = all_posts | group_by_exp: "post", "post.date | date: '%Y'" -%}
+{%- assign sorted_tags = site.tags | sort -%}
+{%- comment -%}
+  Bilingual label dictionary for the tag index. Tags are authored in Chinese in
+  the posts; only the visible label is mapped, the filter value stays the raw tag.
+{%- endcomment -%}
+{%- capture tagdict -%}作品集=Portfolio|技术博客=Tech blog|技术美术=Technical art|硬件=Hardware|论文研读=Paper notes|电路=Circuits|二手相机=Used cameras|二手相机价格历史=Used camera prices|机械=Mechanical|结构设计=Structural design|脑机接口=BCI|摄影=Photography|深度学习=Deep learning|学术写作=Academic writing|眼动追踪=Eye tracking|语音识别=Speech recognition|知乎=Zhihu{%- endcapture -%}
+{%- assign tagmap = tagdict | split: '|' -%}
+
+<!-- =====================================================================
+     01 · INDEX
+     ================================================================== -->
+<section class="sp-station" id="sp-arc-index" data-sp-station="arc-index"
+         data-sp-floor="01" data-sp-zh="索引" data-sp-en="Index" aria-label="Archive index">
+  <div class="sp-layer" data-sp-lay="grid2">
+
+    <article class="sp-panel ar-mast">
+      <p class="sp-kicker">
+        <i aria-hidden="true"></i>
+        <span><span data-zh>文章归档 · 主题索引</span><span data-en>The archive</span></span>
+        <span>{{ all_posts.size }} POSTS</span>
+      </p>
+      <h1 class="ar-display">
+        <span data-zh>文章<em>归档</em></span>
+        <span data-en>Archive &amp; <em>index</em></span>
+      </h1>
+      <p class="sp-lede sp-lede--cjk">
+        <span data-zh>按年份与主题浏览全部文章：人机交互与实验记录、Unity 与图形开发、Python 与工具脚本、硬件改造、开源项目与论文研读笔记。文章标题保留原有语言。</span>
+        <span data-en>Browse every note by year or by topic — interaction research and experiment logs, Unity and graphics work, Python and utility scripts, hardware modification, open-source projects and paper notes. Post titles keep their original language.</span>
+      </p>
+      <div class="sp-rule ar-rule"></div>
+      <p class="sp-meta ar-mast__meta">
+        <span><b>{{ all_posts.size }}</b> <span data-zh>篇文章</span><span data-en>posts</span></span>
+        <span><b>{{ site.tags.size }}</b> <span data-zh>个主题</span><span data-en>topics</span></span>
+        <span>{{ all_posts.last.date | date: "%Y" }} — {{ all_posts.first.date | date: "%Y" }}</span>
+      </p>
+    </article>
+
+    <article class="sp-panel ar-cloud" aria-label="Topic filter 主题筛选">
+      <p class="sp-label ar-kicker">
+        <span data-zh>按主题筛选</span><span data-en>Filter by topic</span>
+        <span class="ar-kicker__count"><b data-arc-count>{{ all_posts.size }}</b> <span data-zh>篇</span><span data-en>posts</span></span>
+      </p>
+
+      <div class="ar-search" role="search">
+        <label for="ar-q"><span data-zh>检索</span><span data-en>Search</span></label>
+        <input id="ar-q" type="search" inputmode="search" autocomplete="off"
+               placeholder="标题 / 主题 · title or topic">
+      </div>
+
+      <div class="ar-chips" id="arcChips" data-arc-chips>
+        <button class="sp-chip ar-chip" type="button" data-arc-filter="*" aria-pressed="true">
+          <span data-zh>全部</span><span data-en>All</span><sup>{{ all_posts.size }}</sup>
+        </button>
+        {%- for tag in sorted_tags -%}
+        {%- assign tlabel = tag[0] -%}
+        {%- for pair in tagmap -%}
+          {%- assign kv = pair | split: '=' -%}
+          {%- if kv[0] == tag[0] -%}{%- assign tlabel = kv[1] -%}{%- endif -%}
+        {%- endfor -%}
+        <button class="sp-chip ar-chip{% if tag[1].size < 2 %} ar-chip--minor{% endif %}" type="button"
+                data-arc-filter="{{ tag[0] | escape }}"
+                data-arc-minor="{% if tag[1].size < 2 %}1{% else %}0{% endif %}"
+                aria-pressed="false"><span data-zh>{{ tag[0] }}</span><span data-en>{{ tlabel }}</span><sup>{{ tag[1].size }}</sup></button>
+        {%- endfor -%}
+      </div>
+      <button class="ar-more" type="button" data-arc-more aria-expanded="false" hidden>
+        <span data-zh>显示全部 {{ site.tags.size }} 个主题</span>
+        <span data-en>Show all {{ site.tags.size }} topics</span>
+        <span aria-hidden="true">↓</span>
+      </button>
+      <p class="ar-empty" data-arc-empty hidden>
+        <span data-zh>没有匹配的文章，换一个主题或关键词。</span>
+        <span data-en>No matching notes. Try another topic or keyword.</span>
+      </p>
+    </article>
+
+    <article class="sp-panel ar-years" aria-label="Years 年份索引">
+      <p class="sp-label ar-kicker"><span data-zh>按年份</span><span data-en>By year</span><span>{{ year_groups.size }}</span></p>
+      <div class="ar-years__list">
+        {%- for group in year_groups -%}
+        <a class="ar-year" href="#sp-arc-{{ group.name }}">
+          <span class="ar-year__num">{{ group.name }}</span>
+          <span class="ar-year__n">{{ group.items.size }} <span data-zh>篇</span><span data-en>posts</span></span>
+          <span class="ar-year__go" aria-hidden="true">↓</span>
+        </a>
+        {%- endfor -%}
+      </div>
+      <p class="ar-note">
+        <span data-zh>筛选与检索在页面内完成，不跳转、不刷新；年份链接直接前往对应章节。</span>
+        <span data-en>Filtering and search happen in place, without navigation or reload; year links travel to the matching chapter.</span>
+      </p>
+    </article>
+
+    <article class="sp-panel ar-legend" aria-label="Legend 图例">
+      <p class="sp-label ar-kicker"><span data-zh>图例</span><span data-en>Legend</span></p>
+      <dl class="ar-legend__list">
+        <div><dt>10.24</dt><dd><span data-zh>发表日期（月.日）</span><span data-en>Publication date (M.D)</span></dd></div>
+        <div><dt>≈ 6 MIN</dt><dd><span data-zh>估算阅读时间</span><span data-en>Estimated reading time</span></dd></div>
+        <div><dt>PAPER</dt><dd><span data-zh>文章主题标签</span><span data-en>Topic tag</span></dd></div>
+      </dl>
+      <p class="ar-note">
+        <span data-zh>阅读时间按正文长度估算，仅供参考。</span>
+        <span data-en>Reading time is estimated from body length and is indicative only.</span>
+      </p>
+    </article>
+
+  </div>
+</section>
+
+<!-- =====================================================================
+     02… · ONE CHAPTER PER YEAR
+     ================================================================== -->
+{%- for group in year_groups -%}
+{%- assign gp = group.items.size -%}
+<section class="sp-station" id="sp-arc-{{ group.name }}" data-sp-station="arc-{{ group.name }}"
+         data-sp-floor="0{{ forloop.index | plus: 1 }}"
+         data-sp-zh="{{ group.name }} 年" data-sp-en="Year {{ group.name }}"
+         data-arc-station="{{ group.name }}" aria-label="Year {{ group.name }}">
+  <div class="sp-layer" data-sp-lay="year">
+
+    <article class="sp-panel ar-yhead">
+      <p class="sp-kicker">
+        <i aria-hidden="true"></i>
+        <span><span data-zh>年份</span><span data-en>Year</span></span>
+        <span>{{ forloop.index | prepend: '0' }} / 0{{ year_groups.size }}</span>
+      </p>
+      <h2 class="ar-yhead__num">{{ group.name }}</h2>
+      <p class="ar-yhead__meta">
+        <span><b data-arc-year-count>{{ gp }}</b> <span data-zh>篇文章</span><span data-en>posts</span></span>
+        {%- if gp > 0 -%}
+        <span>{{ group.items.last.date | date: "%m.%d" }} — {{ group.items.first.date | date: "%m.%d" }}</span>
+        {%- endif -%}
+      </p>
+      <p class="ar-filterstate">
+        <span data-zh>筛选</span><span data-en>Filter</span>
+        <b data-arc-state>—</b>
+      </p>
+      <div class="ar-yhead__years">
+        {%- for y in year_groups -%}
+        <a href="#sp-arc-{{ y.name }}"{% if y.name == group.name %} aria-current="true"{% endif %}>{{ y.name }}</a>
+        {%- endfor -%}
+      </div>
+    </article>
+
+    <article class="sp-panel ar-postcol" aria-label="{{ group.name }} posts">
+      {%- for post in group.items -%}
+      <article class="ar-row" data-arc-row data-tags="{{ post.tags | join: '|' | escape }}">
+        <a class="ar-row__link" href="{{ post.url | relative_url }}">
+          <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%m.%d" }}</time>
+          <span class="ar-row__body">
+            <span class="ar-row__title">{{ post.title }}</span>
+            {%- if post.subtitle -%}<span class="ar-row__sub">{{ post.subtitle }}</span>{%- endif -%}
+            <span class="ar-row__meta">
+              {%- if post.tags.size > 0 -%}<span class="ar-row__tags">{{ post.tags | join: ' · ' }}</span>{%- endif -%}
+              <span class="ar-row__rt">≈ {{ post.content | strip_html | size | divided_by: 500.0 | ceil }} min</span>
+            </span>
+          </span>
+          <span class="ar-row__go" aria-hidden="true">↗</span>
+        </a>
+      </article>
+      {%- endfor -%}
+      <p class="ar-empty" data-arc-empty hidden>
+        <span data-zh>没有匹配的文章，换一个主题或关键词。</span>
+        <span data-en>No matching notes. Try another topic or keyword.</span>
+      </p>
+    </article>
+
+    {%- if gp <= 5 -%}
+    {%- assign ytags = group.items | map: 'tags' | join: '|' | split: '|' | uniq -%}
+    <article class="sp-panel ar-ytags" aria-label="Topics this year 本年主题">
+      <p class="sp-label ar-kicker">
+        <span data-zh>本年主题</span><span data-en>Topics this year</span>
+        <span class="ar-kicker__count"><b>{{ ytags.size }}</b></span>
+      </p>
+      <div class="ar-ytags__list">
+        {%- for t in ytags -%}
+        {%- if t == '' -%}{%- continue -%}{%- endif -%}
+        {%- assign tc = 0 -%}
+        {%- assign tlabel = t -%}
+        {%- for pair in tagmap -%}
+          {%- assign kv = pair | split: '=' -%}
+          {%- if kv[0] == t -%}{%- assign tlabel = kv[1] -%}{%- endif -%}
+        {%- endfor -%}
+        {%- for post in group.items -%}{%- if post.tags contains t -%}{%- assign tc = tc | plus: 1 -%}{%- endif -%}{%- endfor -%}
+        <button class="ar-ytag" type="button" data-arc-filter="{{ t | escape }}" aria-pressed="false">
+          <span class="ar-ytag__name"><span data-zh>{{ t }}</span><span data-en>{{ tlabel }}</span></span>
+          <span class="ar-ytag__bar"><i style="width:{{ tc | times: 100 | divided_by: gp }}%"></i></span>
+          <span class="ar-ytag__n">{{ tc }}</span>
+        </button>
+        {%- endfor -%}
+      </div>
+      <p class="ar-note">
+        <span data-zh>点击主题可在全部年份内筛选；再次点击取消。</span>
+        <span data-en>Selecting a topic filters every year in place; select again to clear.</span>
+      </p>
+    </article>
+    {%- endif -%}
+
+  </div>
+</section>
+{%- endfor -%}
+
+<script type="module">
+  /* ARCHIVE — tag filter (in place), text search, year jumps, chip collapse.
+     Without this file every post and every chip is still visible. */
+  (function () {
+    const rows = Array.from(document.querySelectorAll('[data-arc-row]'));
+    const chips = Array.from(document.querySelectorAll('[data-arc-filter]'));
+    const countEls = Array.from(document.querySelectorAll('[data-arc-count]'));
+    const more = document.querySelector('[data-arc-more]');
+    const chipBox = document.querySelector('[data-arc-chips]');
+    const q = document.getElementById('ar-q');
+    let activeTag = null;
+    let query = '';
+
+    /* collapse low-frequency chips once JS is available */
+    if (more && chipBox) {
+      const minors = Array.from(chipBox.querySelectorAll('[data-arc-minor="1"]'));
+      if (minors.length) {
+        chipBox.classList.add('is-collapsed');
+        more.hidden = false;
+        more.addEventListener('click', () => {
+          const open = more.getAttribute('aria-expanded') === 'true';
+          more.setAttribute('aria-expanded', open ? 'false' : 'true');
+          chipBox.classList.toggle('is-collapsed', open);
+        });
+      }
+    }
+
+    const matches = (row) => {
+      if (activeTag && !(row.dataset.tags || '').split('|').includes(activeTag)) return false;
+      if (!query) return true;
+      return (row.textContent || '').toLowerCase().includes(query);
+    };
+
+    const visibleIn = (station) => station
+      ? Array.from(station.querySelectorAll('[data-arc-row]')).filter((r) => !r.hasAttribute('hidden')).length
+      : rows.filter((r) => !r.hasAttribute('hidden')).length;
+
+    function syncCounts() {
+      const total = visibleIn(null);
+      countEls.forEach((el) => { el.textContent = String(total); });
+      document.querySelectorAll('[data-arc-station]').forEach((station) => {
+        const n = visibleIn(station);
+        const yearEl = station.querySelector('[data-arc-year-count]');
+        if (yearEl) yearEl.textContent = String(n);
+      });
+      const state = [activeTag, query ? '“' + query + '”' : null].filter(Boolean).join(' · ');
+      document.querySelectorAll('[data-arc-state]').forEach((el) => {
+        el.textContent = state || '—';
+      });
+      const chipEmpty = document.querySelector('[data-arc-chips] ~ [data-arc-empty]');
+      if (chipEmpty) chipEmpty.hidden = total !== 0;
+      document.querySelectorAll('[data-arc-station] [data-arc-empty]').forEach((el) => {
+        const station = el.closest('[data-arc-station]');
+        el.hidden = visibleIn(station) !== 0;
+      });
+    }
+
+    function apply() {
+      rows.forEach((row) => {
+        const ok = matches(row);
+        const hidden = row.hasAttribute('hidden');
+        if (ok && hidden) {
+          row.hidden = false;
+          row.classList.add('is-fading');
+          requestAnimationFrame(() => row.classList.remove('is-fading'));
+        } else if (!ok && !hidden) {
+          row.classList.add('is-fading');
+          window.setTimeout(() => { if (row.classList.contains('is-fading')) row.hidden = true; }, 240);
+        }
+      });
+      syncCounts();
+      window.setTimeout(syncCounts, 260);
+    }
+
+    function setTag(tag) {
+      activeTag = tag === '*' ? null : tag;
+      chips.forEach((c) => {
+        const on = activeTag ? c.dataset.arcFilter === activeTag : c.dataset.arcFilter === '*';
+        c.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      apply();
+    }
+
+    chips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const tag = chip.dataset.arcFilter;
+        const on = chip.getAttribute('aria-pressed') === 'true';
+        if (tag === '*') setTag('*');
+        else setTag(on ? '*' : tag);
+      });
+    });
+
+    if (q) {
+      let timer = 0;
+      q.addEventListener('input', () => {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          query = q.value.trim().toLowerCase();
+          apply();
+        }, 120);
+      });
+    }
+
+    /* year links: tween the scroll to the chapter, never a native jump */
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.querySelectorAll('a[href^="#sp-arc-"]').forEach((a) => {
+      a.addEventListener('click', (e) => {
+        const target = document.querySelector(a.getAttribute('href'));
+        if (!target) return;
+        e.preventDefault();
+        const top = target.getBoundingClientRect().top + window.scrollY - 84;
+        if (reduce) { window.scrollTo(0, top); return; }
+        const from = window.scrollY;
+        const dist = top - from;
+        const t0 = performance.now();
+        const dur = Math.min(1100, 420 + Math.abs(dist) * 0.45);
+        const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+        (function step(now) {
+          const t = Math.min(1, (now - t0) / dur);
+          window.scrollTo(0, from + dist * ease(t));
+          if (t < 1) requestAnimationFrame(step);
+        })(t0);
+      });
+    });
+
+    setTag('*');
+  })();
+</script>

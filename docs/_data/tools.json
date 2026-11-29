@@ -55,10 +55,46 @@
       "url": "/lab/"
     },
     {
+      "id": "ai-prices", "name": "AI Subscription Prices", "group": "data", "category": "Price Comparison", "mark": "FX",
+      "description": "Compare verified Gemini, Claude and Codex subscription prices by country, plan, and billing period. See local prices and price history.",
+      "tags": ["Gemini", "Claude", "Codex", "ChatGPT", "Pricing", "订阅比价"], "access": "No sign-in", "featured": true,
+      "machine": { "summary": "Compare official Gemini web prices, Claude web and iOS prices, and ChatGPT plans that include Codex. Dated local currencies, estimates and history.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "ai-benchmark", "name": "AI Benchmark Scout", "group": "data", "category": "AI 模型对比", "mark": "AB",
+      "description": "用真实榜单和 API 价格比较 AI 模型：谁更会写作，谁更会写代码，哪个在预算内更划算。",
+      "tags": ["AI benchmark", "LLM leaderboard", "Arena", "coding", "creative writing", "API pricing"], "access": "无需账号",
+      "machine": { "summary": "Compare creative writing, coding and estimated API cost using dated benchmark snapshots.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "ai-oss", "name": "AI OSS Reality Check", "group": "data", "category": "开源项目脱水榜", "mark": "OS",
+      "description": "对比 Agent、RAG 与 MCP 开源项目的 GitHub Star、每周包下载量和 Issue 关闭率。",
+      "tags": ["GitHub", "Stars", "PyPI", "npm", "Agent", "RAG", "MCP", "开源"], "access": "无需账号",
+      "machine": { "summary": "Dated GitHub stars, weekly package downloads, issue closure, and adoption gap scores for AI open-source projects.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "web-slop-index", "name": "The Web Slop Index", "group": "data", "category": "语言趋势", "mark": "WS",
+      "description": "查看 Hacker News 评论和 arXiv 摘要中的 AI 相关措辞自 2022 年以来的每周变化。",
+      "tags": ["AI 含水量", "AI vocabulary", "arXiv", "Hacker News", "word frequency", "bigrams"], "access": "无需账号", "featured": true,
+      "machine": { "summary": "Weekly tracked-word frequency, a 2022-relative marker index, and unattested bigram readings for Hacker News comments and arXiv cs.CL abstracts.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "ai-policy-diff", "name": "AI Policy & Prompt Diff", "group": "data", "category": "条款与提示词追踪", "mark": "DF",
+      "description": "追踪 AI 厂商的隐私政策、服务条款、API 弃用与官方公开系统提示词，逐行对比删改。",
+      "tags": ["隐私政策", "服务条款", "系统提示词", "API 弃用", "Privacy", "System prompts", "Diff"], "access": "无需账号", "featured": true,
+      "machine": { "summary": "Dated before-and-after evidence for AI privacy policies, terms of service, API deprecations, and officially published system prompts.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
       "id": "zenmux-balance", "name": "ZenMux Balance Monitor", "group": "data", "category": "用量监控", "mark": "ZM",
       "description": "集中查看 ZenMux 的滚动额度、订阅余额、模型用量趋势与供应商分布。",
       "tags": ["API 额度", "订阅", "趋势图"], "access": "需要 API 密钥",
       "legacy": ["/ZenMuxBalanceMonitor/dist/"]
+    },
+    {
+      "id": "camera-prices", "name": "Used Camera Prices", "group": "data", "category": "Price Comparison", "mark": "CP",
+      "description": "Compare eBay US used-camera sales and the 2024 Xianyu asking-price archive. Search Fujifilm, Ricoh, Canon, Sony, Nikon and more.",
+      "tags": ["闲鱼", "成交价", "相机", "富士", "理光", "Fujifilm", "Ricoh", "Camera price history"], "access": "No sign-in", "featured": true,
+      "machine": { "summary": "Dated eBay US sold-price ranges in USD, the 2024 Xianyu asking-price archive in CNY, and camera model metadata.", "context": "llms.txt", "data": "market.json" }
     },
     {
       "id": "t-sim", "name": "T-Sim 做T训练场", "group": "data", "category": "行情训练", "mark": "TS",

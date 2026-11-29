@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "start": "2021-10-04",
+  "end": "2022-01-03",
+  "sources": {
+    "hn": {
+      "weeks": 13,
+      "texts": 5173,
+      "words": 316266,
+      "pairs": 296058,
+      "distinct_pairs": 149662,
+      "sha256": "dcd857e6d3cbc9ee3112917f08d9819a73a5f35154a0746f5e5628e62133fd6f"
+    },
+    "arxiv": {
+      "weeks": 13,
+      "texts": 1843,
+      "words": 308352,
+      "pairs": 295034,
+      "distinct_pairs": 122805,
+      "sha256": "c86ccb1be5ccdeb6fcad36c6fc2c879ced39e3463747114931a4d265739493dc"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{%- assign chrome_url = '' -%}
+{%- if page.lang == 'zh-CN' or page.collection == 'posts' and page.lang != 'en' -%}{%- assign chrome_url = '/zh' -%}{%- endif -%}
+{%- assign nav_routes = '/,/about/,/archive/,/tools/,/Portfolio/,/lab/' | split: ',' -%}
+{%- assign nav_en = 'Home,About,Archive,Tools,Portfolio,Lab' | split: ',' -%}
+{%- assign nav_zh = '首页,关于,文章,工具,作品,实验' | split: ',' -%}
+{%- for item in nav_routes -%}
+  {%- assign href = item | prepend: chrome_url -%}
+  <a href="{{ href | relative_url }}"{% if page.url == href %} aria-current="page"{% endif %}>{% if chrome_url == '/zh' %}{{ nav_zh[forloop.index0] }}{% else %}{{ nav_en[forloop.index0] }}{% endif %}</a>
+{%- endfor -%}

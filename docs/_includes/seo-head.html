@@ -1,0 +1,22 @@
+{%- comment -%}Use only real, indexable locale URLs. The English entry is the fallback.{%- endcomment -%}
+{% seo %}
+{% if page.noindex %}
+<meta name="robots" content="noindex">
+{% else %}
+<meta name="robots" content="max-image-preview:large">
+{% if page.translation_key %}
+  {% assign content_entries = site.pages | concat: site.posts %}
+  {% assign translations = content_entries | where: 'translation_key', page.translation_key %}
+  {% for translation in translations %}
+    {% unless translation.noindex %}
+<link rel="alternate" hreflang="{{ translation.lang | escape }}" href="{{ translation.url | absolute_url }}">
+      {% if translation.lang == 'en' %}
+<link rel="alternate" hreflang="x-default" href="{{ translation.url | absolute_url }}">
+      {% endif %}
+    {% endunless %}
+  {% endfor %}
+{% endif %}
+{% include site-entity.html %}
+{% endif %}
+{% if site.RSS %}<link rel="alternate" type="application/rss+xml" title="{{ site.title | escape }}" href="{{ '/feed.xml' | absolute_url }}">{% endif %}
+{% if page.translation_key == 'tools' %}<link rel="alternate" type="application/json" title="Kannmu Tools catalog" href="{{ '/api/catalog.json' | absolute_url }}">{% endif %}

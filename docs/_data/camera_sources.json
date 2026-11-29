@@ -1,0 +1,6 @@
+{
+  "soldcomps": { "name": "SoldComps.io", "url": "https://www.soldcomps.io", "methodology": "https://www.soldcomps.io/comps", "license": "https://www.soldcomps.io/terms" },
+  "retro": { "name": "Tech Afterlife Retro Tech Price Index", "url": "https://techafterlife.com/price-index/", "license": "https://creativecommons.org/licenses/by/4.0/" },
+  "film": { "name": "lastroll Used Price Index", "url": "https://lastroll.co/prices/", "license": "https://creativecommons.org/licenses/by/4.0/" },
+  "xianyu": { "name": "Authorized Xianyu aggregate feed", "url": "https://open.goofish.com/" }
+}

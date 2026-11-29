@@ -1,0 +1,58 @@
+<!doctype html>
+{%- assign tool_lang = page.lang | default: 'en' -%}
+{%- assign tool_base = '/tools/' | append: page.tool_id | append: '/' -%}
+{%- assign tool_zh = tool_base | append: 'zh/' -%}
+{%- assign tool_alt = tool_zh -%}
+{%- assign tool_alt_lang = 'zh-CN' -%}
+{%- assign tool_alt_label = '简体中文' -%}
+{%- assign tool_back = 'All tools' -%}
+{%- assign tool_back_url = '/tools/' -%}
+{%- assign tool_skip = 'Skip to content' -%}
+{%- assign tool_privacy = 'Privacy' -%}
+{%- if tool_lang == 'zh-CN' -%}
+  {%- assign tool_alt = tool_base -%}
+  {%- assign tool_alt_lang = 'en' -%}
+  {%- assign tool_alt_label = 'English' -%}
+  {%- assign tool_back = '工具箱' -%}
+  {%- assign tool_back_url = '/zh/tools/' -%}
+  {%- assign tool_skip = '跳到正文' -%}
+  {%- assign tool_privacy = '隐私' -%}
+{%- endif %}
+<html lang="{{ tool_lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% seo %}
+  <link rel="alternate" hreflang="en" href="{{ tool_base | absolute_url }}">
+  <link rel="alternate" hreflang="zh-CN" href="{{ tool_zh | absolute_url }}">
+  <link rel="alternate" hreflang="x-default" href="{{ tool_base | absolute_url }}">
+  {% assign tool_meta = site.data.tools.tools | where: 'id', page.tool_id | first %}
+  {% if tool_meta.machine.context %}<link rel="alternate" type="text/plain" href="{{ tool_base | append: tool_meta.machine.context | absolute_url | escape }}">{% endif %}
+  {% if tool_meta.machine.data %}<link rel="alternate" type="application/json" href="{{ tool_base | append: tool_meta.machine.data | absolute_url | escape }}">{% endif %}
+  <link rel="icon" href="{{ '/img/favicon_K.ico' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/tools/shared/tool.css' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/css/ads.css' | relative_url }}">
+  {% if page.tool_css %}<link rel="stylesheet" href="{{ page.tool_css | relative_url }}">{% endif %}
+  {% include ads.html %}
+</head>
+<body class="kt{% if page.tool_id %} kt-{{ page.tool_id | escape }}{% endif %}">
+  <a class="kt-skip" href="#main">{{ tool_skip }}</a>
+  <header class="kt-header">
+    <nav class="kt-shell">
+      <a class="kt-nav-link" href="{{ tool_back_url | relative_url }}"><svg aria-hidden="true"><use href="{{ '/tools/shared/icons.svg#arrow-left' | relative_url }}"></use></svg>{{ tool_back }}</a>
+      <div class="kt-header-links">
+        <a class="kt-language" href="{{ tool_alt | relative_url }}" hreflang="{{ tool_alt_lang }}" lang="{{ tool_alt_lang }}" data-tool-language>{{ tool_alt_label }}</a>
+        <a class="kt-brand" href="{{ '/' | relative_url }}">Kannmu</a>
+      </div>
+    </nav>
+  </header>
+  <main class="kt-shell kt-main" id="main">
+    {{ content }}
+    {% include ad-unit.html slot='footer' %}
+  </main>
+  <footer class="kt-footer">
+    <div class="kt-shell"><span>Kannmu Tools</span><a href="{{ '/privacy/' | relative_url }}">{{ tool_privacy }}</a></div>
+  </footer>
+  {% if page.tool_js %}<script type="module" src="{{ page.tool_js | relative_url }}"></script>{% endif %}
+</body>
+</html>

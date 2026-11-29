@@ -122,8 +122,19 @@ function build(app, output, tool) {
   const canonical = `<link rel="canonical" href="${h(new URL(toolUrl(tool), site).href)}">`;
   const html = text(index);
   if (/^\s*---/.test(html) || !/<\/head>/i.test(html)) fail(`Expected a static HTML document: ${index}`);
-  write(index, html.replace(/<link\b[^>]*\brel=['"]canonical['"][^>]*>\s*/gi, '')
-    .replace(/<\/head>/i, `  ${canonical}\n</head>`));
+  const account = /<meta\b[^>]*\bname=['"]google-adsense-account['"]/i.test(html);
+  const runtime = /<script\b[^>]*\bsrc=['"]https:\/\/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=(ca-pub-\d+)['"][^>]*>\s*<\/script>/gi;
+  let page = html.replace(runtime, (tag, publisher) => account ? '' : `<meta name="google-adsense-account" content="${publisher}">`)
+    .replace(/<link\b[^>]*\brel=['"]canonical['"][^>]*>\s*/gi, '')
+    .replace(/<\/head>/i, `  ${canonical}\n</head>`);
+  const notes = `static-tools/${tool.id}.html`;
+  if (existsSync(join(docs, '_includes', notes))) {
+    if (!/<\/body>/i.test(page)) fail(`Editorial notes require a body: ${index}`);
+    page = `---\nlayout: null\npermalink: ${toolUrl(tool)}\nsitemap: true\n---\n` + page
+      .replace(/<\/head>/i, '  <meta name="robots" content="max-image-preview:large">\n  <link rel="stylesheet" href="../shared/editorial.css">\n</head>')
+      .replace(/<\/body>/i, `  {% include ${notes} %}\n</body>`);
+  }
+  write(index, page);
 }
 
 function create(catalog, args) {

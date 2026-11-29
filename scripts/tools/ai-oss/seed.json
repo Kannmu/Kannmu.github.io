@@ -1,0 +1,17 @@
+[
+  {"repo": "langchain-ai/langchain", "category": "agents", "registry": "pypi", "package": "langchain"},
+  {"repo": "langchain-ai/langgraph", "category": "agents", "registry": "pypi", "package": "langgraph"},
+  {"repo": "openai/openai-agents-python", "category": "agents", "registry": "pypi", "package": "openai-agents"},
+  {"repo": "pydantic/pydantic-ai", "category": "agents", "registry": "pypi", "package": "pydantic-ai"},
+  {"repo": "vercel/ai", "category": "agents", "registry": "npm", "package": "ai", "license": "Apache-2.0"},
+  {"repo": "run-llama/llama_index", "category": "rag", "registry": "pypi", "package": "llama-index"},
+  {"repo": "deepset-ai/haystack", "category": "rag", "registry": "pypi", "package": "haystack-ai"},
+  {"repo": "chroma-core/chroma", "category": "rag", "registry": "pypi", "package": "chromadb"},
+  {"repo": "modelcontextprotocol/python-sdk", "category": "mcp", "registry": "pypi", "package": "mcp"},
+  {"repo": "modelcontextprotocol/typescript-sdk", "category": "mcp", "registry": "npm", "package": "@modelcontextprotocol/sdk", "license": "Apache-2.0"},
+  {"repo": "PrefectHQ/fastmcp", "category": "mcp", "registry": "pypi", "package": "fastmcp"},
+  {"repo": "huggingface/transformers", "category": "infra", "registry": "pypi", "package": "transformers"},
+  {"repo": "microsoft/graphrag", "category": "rag", "registry": "pypi", "package": "graphrag"},
+  {"repo": "HKUDS/LightRAG", "category": "rag", "registry": "pypi", "package": "lightrag-hku"},
+  {"repo": "camel-ai/camel", "category": "agents", "registry": "pypi", "package": "camel-ai"}
+]

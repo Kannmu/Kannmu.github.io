@@ -178,7 +178,9 @@ self.addEventListener('fetch', event => {
       request.headers.has('Authorization') ||
       request.headers.has('x-api-key') ||
       request.headers.has('x-goog-api-key') ||
-      url.pathname.startsWith('/gpt-image-api/')) {
+      url.pathname.startsWith('/gpt-image-api/') ||
+      url.pathname.endsWith('/tools/camera-prices/market.json') ||
+      /\/tools\/(?:ai-benchmark|ai-prices)(?:\/|$)/.test(url.pathname)) {
     return;
   }
 

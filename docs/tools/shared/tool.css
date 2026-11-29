@@ -42,3 +42,12 @@ html:has(.kt) { color-scheme: light dark; }
 .kt-button:disabled { opacity: .58; }
 .kt-status { min-height: 1.55em; color: var(--kt-accent); }
 .kt-status[data-tone="error"] { color: var(--kt-error); }
+.kt-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.kt [hidden] { display: none !important; }
+.kt-header-links { display: flex; align-items: center; gap: 15px; }
+.kt-language { display: inline-flex; align-items: center; min-height: 40px; font-size: 14px; }
+.kt-skip { position: absolute; z-index: 10; inset: 8px auto auto 8px; padding: 8px 12px; background: var(--kt-panel); transform: translateY(calc(-100% - 12px)); }
+.kt-skip:focus { transform: none; }
+.kt-footer { border-top: 1px solid var(--kt-line); color: var(--kt-muted); font-size: 13px; }
+.kt-footer > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 16px; }
+html[lang="en"] .kt .ad-slot [data-zh], html[lang="zh-CN"] .kt .ad-slot [data-en] { display: none; }

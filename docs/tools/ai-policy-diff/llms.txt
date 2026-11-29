@@ -1,0 +1,33 @@
+---
+layout: none
+permalink: /tools/ai-policy-diff/llms.txt
+sitemap: false
+---
+{%- assign feed = site.data.ai_policy_diff -%}
+{%- assign home = '/tools/ai-policy-diff/' | absolute_url -%}
+# AI Policy & Prompt Diff
+
+> Date-stamped changes to AI privacy policies, terms of service, API deprecations, and publicly released system prompts. The original-language redlines and first-party citations are available in both interfaces.
+
+- [English timeline]({{ home }})
+- [简体中文]({{ '/tools/ai-policy-diff/zh/' | absolute_url }})
+- [Change history JSON]({{ '/tools/ai-policy-diff/data.json' | absolute_url }})
+
+## Dates and evidence
+
+- Changes are checked every {{ feed.cadenceHours }} hours. A document's `snapshotAt` dates its last saved text, including its initial baseline.
+- `official-history` compares two first-party versions. Its `observedAt` is the newer vendor version date (YYYY-MM-DD). `observed` records when the collector first saw changed text (UTC).
+- `hunks` contain normalized text with two surrounding lines where present. `oldNumber` and `newNumber` count normalized document lines. `add` and `remove` identify changed text; `context` is unchanged text.
+- `summaryMethod`: `editorial` is a verified archive summary, `diff` is derived directly from the line diff, and `ai` is an optional generated summary. Cite the first-party versions and stable change links for claims.
+
+## Recent changes
+
+{% for event in feed.events limit: 30 -%}
+- [{{ event.observedAt | slice: 0, 10 }}: {{ event.summary.en | strip_newlines | replace: '[', '(' | replace: ']', ')' }}]({{ home }}#{{ event.id }}), {{ event.kind }}. [Official text]({{ event.sourceUrl }}){% if event.previousSourceUrl %}, [previous version]({{ event.previousSourceUrl }}){% endif %}.
+{% endfor %}
+## Monitored documents
+
+{% for doc in feed.documents -%}
+{%- assign provider = feed.providers | where: 'id', doc.providerId | first -%}
+- [{{ provider.name }}: {{ doc.title.en }}]({{ doc.url }}){% if doc.snapshotAt %}, saved {{ doc.snapshotAt | slice: 0, 10 }}{% endif %}.
+{% endfor %}

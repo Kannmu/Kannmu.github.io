@@ -1,31 +1,4 @@
-{%- comment -%}
-  SINGLE SOURCE OF TRUTH — "may this page serve ads?"
-
-  Included by ads.html (the loader tag) and ad-unit.html (the visible units), so
-  the tag and the slots can never disagree.
-
-  Default is ON for every page built through a layout. A page turns ads off with
-  `ads: false` in its front matter, which is the right answer for pages that
-  Google's content policies exclude from monetisation:
-
-    · error / utility pages   — 404.html, offline.html ("pages with no content")
-    · legal pages             — privacy.md
-    · pages that are mostly   — posts under ~1500 characters, and the bare
-      an app shell              standalone tool builds that ship an app and no copy
-
-  Set `adsense_default: false` in _config.yml to go the other way: nothing gets
-  the tag unless it asks for it with `ads: true`.
-
-  Assignments made here leak to the caller (Liquid includes render inline), so
-  the caller can just read `ads_page_on`.
-{%- endcomment -%}
-{%- assign ads_page_on = true -%}
-{%- if site.adsense_default == false -%}
-  {%- assign ads_page_on = false -%}
-{%- endif -%}
-{%- if page.ads == false -%}
-  {%- assign ads_page_on = false -%}
-{%- endif -%}
-{%- if site.adsense_publisher == nil or site.adsense_publisher == '' -%}
-  {%- assign ads_page_on = false -%}
+{%- assign ads_page_on = false -%}
+{%- if page.ads == true and site.adsense_serving_enabled == true and site.adsense_publisher != nil and site.adsense_publisher != '' and page.noindex != true -%}
+  {%- assign ads_page_on = true -%}
 {%- endif -%}

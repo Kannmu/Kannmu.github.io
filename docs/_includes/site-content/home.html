@@ -1,0 +1,60 @@
+{%- assign zh = false -%}
+{%- assign home_prefix = '' -%}
+{%- if page.lang == 'zh-CN' -%}
+  {%- assign zh = true -%}
+  {%- assign home_prefix = '/zh' -%}
+{%- endif -%}
+<section class="hero" aria-labelledby="home-title">
+  <picture class="hero__media" aria-hidden="true">
+    <source type="image/webp" srcset="{{ '/img/Backgrounds/home-480.webp' | relative_url }} 480w, {{ '/img/Backgrounds/home-720.webp' | relative_url }} 720w" sizes="100vw">
+    <img src="{{ site.header-img | relative_url }}" alt="" width="720" height="480" loading="eager" fetchpriority="high" decoding="async">
+  </picture>
+  <div class="hero__veil" aria-hidden="true"></div>
+  <div class="shell">
+    <div class="hero__inner"><div>
+      <h1 class="hero__title" id="home-title">{% if zh %}涵无的博客{% else %}Kannmu Blog{% endif %}</h1>
+      <p class="hero__lede">{% if zh %}范林涵的人机交互研究、技术笔记与在线工具。{% else %}Research on human–computer interaction, practical engineering notes, and browser tools by Linhan Fan.{% endif %}</p>
+      <div class="hero__actions">
+        <a class="btn" href="{{ '/tools/' | prepend: home_prefix | relative_url }}">{% if zh %}在线工具{% else %}Browse tools{% endif %}</a>
+        <a class="btn" href="{{ '/about/' | prepend: home_prefix | relative_url }}">{% if zh %}关于我{% else %}About me{% endif %}</a>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<section class="band band--paper" id="recent-posts" aria-labelledby="recent-posts-title">
+  <div class="shell">
+    <div class="sec-head sec-head--row">
+      <h2 class="sec-title" id="recent-posts-title">{% if zh %}最近文章{% else %}Recent posts{% endif %}</h2>
+      <a class="link-arrow" href="{{ '/archive/' | prepend: home_prefix | relative_url }}">{% if zh %}查看归档{% else %}View archive{% endif %}</a>
+    </div>
+    <div class="note-grid">
+      {%- for post in site.posts limit:6 -%}
+      <a class="note-card" href="{{ post.url | relative_url }}" lang="{{ post.lang | escape }}">
+        <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: '%Y · %m.%d' }}</time>
+        <h3>{{ post.title | escape }}</h3>
+        <p>{{ post.description | default: post.subtitle | default: post.excerpt | strip_html | strip_newlines | truncate: 120 | escape }}</p>
+        {%- if post.tags.size > 0 %}<span class="note-card__tag">{{ post.tags | first | escape }}</span>{%- endif %}
+      </a>
+      {%- endfor -%}
+    </div>
+  </div>
+</section>
+
+<section class="band band--lift band--tight" aria-labelledby="home-tools-title">
+  <div class="shell"><div class="tools-strip">
+    <div>
+      <h2 id="home-tools-title">{% if zh %}在线工具{% else %}Online tools{% endif %}</h2>
+      <p>{% if zh %}节点计算、图片排版与程序化生成，直接在浏览器使用。{% else %}Node-based calculations, photo layouts, and procedural modeling, straight from your browser.{% endif %}</p>
+      <a class="link-arrow" href="{{ '/tools/' | prepend: home_prefix | relative_url }}">{% if zh %}全部工具{% else %}All tools{% endif %}</a>
+    </div>
+    <div class="tools-strip__links">
+      {%- assign featured_tools = site.data.tools.tools | where: 'featured', true -%}
+      {%- for tool in featured_tools limit:4 -%}
+      {%- capture href -%}{% include tool-path.html tool=tool lang=page.lang %}{%- endcapture -%}
+      {%- assign copy = site.data.tool_editorial_en[tool.id] -%}
+      <a href="{{ href | relative_url }}"><span>{% if zh %}{{ tool.name | escape }}{% else %}{{ copy.name | default: tool.name | escape }}{% endif %}</span><span aria-hidden="true">{{ tool.mark | escape }}</span></a>
+      {%- endfor -%}
+    </div>
+  </div></div>
+</section>

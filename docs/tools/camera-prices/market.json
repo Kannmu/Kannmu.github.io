@@ -1,0 +1,22 @@
+---
+layout: none
+sitemap: false
+permalink: /tools/camera-prices/market.json
+---
+{%- assign data = site.data.camera_market -%}
+{
+  "schema": {{ data.schema | jsonify }},
+  "catalogUrl": {{ '/tools/camera-prices/catalog.json' | absolute_url | jsonify }},
+  "citationGuide": {{ '/tools/camera-prices/llms.txt' | absolute_url | jsonify }},
+  "archiveUrl": {{ '/Data/Data.json' | absolute_url | jsonify }},
+  "markets": {
+    "us-sold": { "marketplace": "eBay US", "currency": "USD", "kind": "reported-sold" },
+    "cn-sold": { "marketplace": "Xianyu China", "currency": "CNY", "kind": "sold" },
+    "cn-ask": { "marketplace": "Xianyu China", "currency": "CNY", "kind": "asking" },
+    "cn-archive": { "marketplace": "Xianyu China", "currency": "CNY", "kind": "archived-asking-mean" }
+  },
+  "sourceInfo": {{ site.data.camera_sources | jsonify }},
+  "sources": {{ data.sources | jsonify }},
+  "models": {{ data.models | jsonify }},
+  "archive": {{ data.archive | jsonify }}
+}

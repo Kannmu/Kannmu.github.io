@@ -1,0 +1,18 @@
+{% if page.translation_key %}
+<script>
+(function () {
+  // Preserve shared links from the old language toggle. No cookie or locale redirect.
+  var current = new URL(location.href);
+  var legacy = current.searchParams.get('lang');
+  var language = legacy === 'zh' ? 'zh-CN' : legacy === 'en' ? 'en' : '';
+  if (!language) return;
+  var link = document.querySelector('link[hreflang="' + language + '"]');
+  if (!link) return;
+  var target = new URL(link.href);
+  current.searchParams.delete('lang');
+  current.pathname = target.pathname;
+  if (current.pathname === location.pathname) history.replaceState(history.state, '', current);
+  else location.replace(current);
+})();
+</script>
+{% endif %}

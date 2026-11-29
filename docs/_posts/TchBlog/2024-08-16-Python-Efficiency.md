@@ -1,8 +1,9 @@
 ---
 layout: post
-title: "Python解释器直接运行与打包为.exe可执行文件的运行效率对比"
-subtitle: "Efficiency Comparison of Python Interpreter and Packaged .exe Executable"
-description: "在同一台 Windows 设备上对比 Python 3.11 解释器与 PyInstaller 打包 EXE 的运行效率，分别测试基础循环和 NumPy 矩阵运算并分析结果。"
+title: "PyInstaller 打包 EXE 会更快吗？Python 循环与 NumPy 实测"
+subtitle: "Python 3.11 vs. PyInstaller EXE: Windows Benchmark"
+description: "用同一台 Windows ThinkPad 跑 Python 3.11 脚本和 PyInstaller EXE：对比 100 万次空循环与 1000×1000 NumPy 运算，附测试代码。"
+last_modified_at: 2026-11-29
 author: "Kannmu"
 header-img: "/img/Photography/Humanistic/DSC3869.jpg"
 header-mask: 0.4
@@ -17,11 +18,9 @@ tags:
 
 
 
-## 介绍
+在 ThinkPad T495 上，同一份 Python 3.11 代码打包成 PyInstaller EXE 后，五次采样的平均用时在空循环里低约 **3.58%**，在 NumPy 测试里低约 **4.14%**。计时从测试函数内开始，测量的是计算时间。
 
-本文探讨了Python代码在解释器中运行与被打包成.exe可执行文件后运行的效率差异。这种对比对于理解不同运行环境下Python程序的性能表现至关重要。
-
-### 测试环境
+## 测试环境和方法
 
 测试在Python 3.11环境下进行，使用Anaconda进行环境配置。
 测试使用的硬件平台为 ThinkPad T495。CPU为 AMD Ryzen 5 PRO 3500U w/ Radeon Vega Mobile Gfx。四核，默频2.1GHz。
@@ -101,11 +100,9 @@ if __name__ == "__main__":
 
 ```
 
-## 结语
+## 下一步：测程序启动
 
-通过对比Python解释器与打包为.exe可执行文件的运行效率，可以得出打包为可执行文件可以略微提高程序运行效率的结论。然而，进一步的原理探究和更加全面详细的测试需要被执行。
-
-请注意，实际的测试结果可能会因为多种因素而有所不同，包括但不限于硬件配置、操作系统版本、Python解释器的优化等。因此，本文的结论仅供参考，具体的性能表现还需根据实际使用场景进行评估。
+要比较双击 EXE 和 `python script.py` 的启动体验，可以从进程外记录到首条输出的时间，再和上面的函数内计时分开比较。
 
 
 

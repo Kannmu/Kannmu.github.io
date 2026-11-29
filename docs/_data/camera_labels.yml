@@ -1,0 +1,208 @@
+en:
+  heading: Used Camera Prices
+  subtitle: eBay US sales and the Xianyu asking-price archive.
+  markets: Market and price type
+  us-sold: eBay US · Sold
+  cn-sold: Xianyu · Sold
+  cn-ask: Xianyu · Asking
+  cn-archive: Xianyu · 2024 archive
+  countModels: "{n} models"
+  browse: Models
+  search: Search model or alias
+  placeholder: e.g. X100VI, GR3, G7X3
+  brand: Brand
+  allBrands: All brands
+  type: Type
+  allTypes: All types
+  compact: Compact
+  mirrorless: Mirrorless
+  dslr: DSLR
+  film: Film
+  action: Action
+  coveredOnly: Has prices in this market
+  withData: Prices available
+  withoutData: No prices
+  noneFound: No models match these filters.
+  clearFilters: Clear filters
+  popular: Popular picks
+  xianyu: Search on Xianyu
+  ebay: View eBay sold listings
+  share: Copy model link
+  copied: Model link copied.
+  copyFailed: Link not copied.
+  median: Median sold price
+  askingMedian: Median asking price
+  middle: Typical range (middle 50%)
+  sales: Sales in this sample
+  listings: Listings in this sample
+  archivePoints: Archived observations
+  lastArchive: Last archived value
+  archiveDate: Archive last saved
+  archiveValue: Trimmed asking-price mean
+  archived: Archive only
+  checked: Index snapshot
+  endWindow: Sales window
+  askWindow: Listing window
+  scope:
+    fixed: Fixed-lens camera
+    body: Body only
+    used: Working camera
+    mixed: Bodies and kits mixed
+    variant: Mixed variants or configurations
+    lens50: With a 50 mm lens
+    lens90-127: With a 90 or 127 mm lens
+    lens105: With a 105 mm lens
+  fresh: Dated snapshot
+  stale: Older snapshot
+  small: Small sample
+  missing: No price data
+  failed: Source update unavailable
+  soldcomps: Sold data by SoldComps.io
+  retro: Tech Afterlife Retro Tech Price Index
+  filmSource: lastroll Used Price Index
+  partner: Authorized Xianyu aggregate feed
+  noArchive: No 2024 Xianyu record for this model.
+  noData: No price snapshot for this model.
+  noChina: Current Xianyu feed not connected.
+  requestFailed: Price data could not load.
+  loading: Loading price snapshots…
+  history: Price history
+  range: History window
+  all: All
+  snapshots: "{n} dated snapshots"
+  oneSnapshot: 1 dated snapshot
+  noneInRange: No snapshots in this time window.
+  order: Observation order (dates unknown)
+  historyTable: Data table
+  download: Download data as CSV
+  day: Snapshot date
+  sample: Observation
+  lower: 25th percentile
+  upper: 75th percentile
+  noTrend: No history in this market.
+  quote: Check a quoted price
+  askingQuote: Quoted item price
+  quoteHint: Same model, condition and kit. Price before shipping and tax.
+  noQuote: No market benchmark
+  smallQuote: Sample size below 20
+  staleQuote: Snapshot expired
+  mixedQuote: Mixed models or kits
+  archiveQuote: Archive only
+  offerEmpty: "Benchmark: middle 50% of the sample"
+  invalidPrice: Enter a positive price with up to two decimal places.
+  verdictBelow: Below the typical range
+  verdictWithin: Within the typical range
+  verdictAbove: Above the typical range
+  delta: "{pct} vs. median"
+  covered: Latest sold-price benchmarks
+  model: Model
+  methods: Sources
+  dateNote: "Source checks: daily at 10:43 China time."
+  dataLink: Price data (JSON)
+  dataNotes: Data notes
+  photoCredit: Camera photo by 昼落ち · CC0
+  listGroup: Model results
+zh:
+  heading: 二手相机价格查询
+  subtitle: eBay 美国成交价与闲鱼历史挂牌价。
+  markets: 市场与价格类型
+  us-sold: eBay 美国 · 成交
+  cn-sold: 闲鱼 · 成交
+  cn-ask: 闲鱼 · 挂牌
+  cn-archive: 闲鱼 · 2024 年档案
+  countModels: "{n} 款机型"
+  browse: 选择机型
+  search: 搜索机型或别名
+  placeholder: 如 富士 X100VI、理光 GR3、黑卡7
+  brand: 品牌
+  allBrands: 全部品牌
+  type: 类型
+  allTypes: 全部类型
+  compact: 便携相机
+  mirrorless: 无反相机
+  dslr: 单反相机
+  film: 胶片相机
+  action: 运动相机
+  coveredOnly: 仅看本市场有价格
+  withData: 有数据
+  withoutData: 暂无数据
+  noneFound: 没有符合条件的机型。
+  clearFilters: 清除筛选
+  popular: 热门机型
+  xianyu: 去闲鱼查看
+  ebay: 查看 eBay 已售
+  share: 复制机型链接
+  copied: 已复制机型链接。
+  copyFailed: 未复制机型链接。
+  median: 成交中位价
+  askingMedian: 挂牌中位价
+  middle: 常见区间（中间 50%）
+  sales: 成交样本数
+  listings: 挂牌样本数
+  archivePoints: 历史观测数
+  lastArchive: 最后一条归档价格
+  archiveDate: 档案最后保存日期
+  archiveValue: 挂牌样本截尾均价
+  archived: 仅历史档案
+  checked: 快照日期
+  endWindow: 成交时间范围
+  askWindow: 挂牌采样范围
+  scope:
+    fixed: 固定镜头相机
+    body: 仅机身
+    used: 可正常使用的相机
+    mixed: 混有机身和套机
+    variant: 混有型号版本或配置
+    lens50: 含 50 mm 镜头
+    lens90-127: 含 90 或 127 mm 镜头
+    lens105: 含 105 mm 镜头
+  fresh: 有日期的快照
+  stale: 快照已过期
+  small: 样本较少
+  missing: 暂无价格
+  failed: 来源暂不可用
+  soldcomps: Sold data by SoldComps.io
+  retro: Tech Afterlife 复古数码价格指数
+  filmSource: lastroll 胶片相机价格指数
+  partner: 闲鱼授权聚合数据
+  noArchive: 2024 年档案没有收录这款机型。
+  noData: 这款机型暂无价格快照。
+  noChina: 当前闲鱼授权数据未接入。
+  requestFailed: 价格数据未加载。
+  loading: 正在加载价格快照…
+  history: 历史价格
+  range: 走势时间范围
+  all: 全部
+  snapshots: "{n} 个日期快照"
+  oneSnapshot: 1 个日期快照
+  noneInRange: 这个时间范围内没有快照。
+  order: 样本顺序（日期未知）
+  historyTable: 数据表
+  download: 下载 CSV 数据
+  day: 快照日期
+  sample: 样本编号
+  lower: 第 25 百分位
+  upper: 第 75 百分位
+  noTrend: 当前市场暂无历史数据。
+  quote: 判断报价
+  askingQuote: 商品报价
+  quoteHint: 同型号、成色和配件，不含运费和税费。
+  noQuote: 暂无价格基准
+  smallQuote: 样本数不足 20 条
+  staleQuote: 快照已过期
+  mixedQuote: 版本或套装混合
+  archiveQuote: 仅历史档案
+  offerEmpty: "比价基准：中间 50% 的样本"
+  invalidPrice: 请输入正数，最多保留两位小数。
+  verdictBelow: 低于常见区间
+  verdictWithin: 位于常见区间
+  verdictAbove: 高于常见区间
+  delta: "较中位价 {pct}"
+  covered: 最新成交参考
+  model: 机型
+  methods: 数据来源
+  dateNote: 每天北京时间 10:43 检查价格来源。
+  dataLink: 价格数据（JSON）
+  dataNotes: 数据口径
+  photoCredit: 相机照片：昼落ち · CC0
+  listGroup: 机型搜索结果

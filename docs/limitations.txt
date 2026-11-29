@@ -1,0 +1,45 @@
+
+## Used Camera Prices | 二手相机价格查询
+
+- The eBay US sources report USD item prices before shipping and tax; some accepted Best Offers may display the original listing price. The lastroll range omits Best Offer sales and has no sale median. An export's snapshot date and sales window are reported separately by the source. Do not treat USD figures as Xianyu CNY prices or as a guarantee of an item's price.
+- The 2024 Xianyu file contains trimmed averages of asking prices, not completed orders. The archive has no individual observation dates, condition or bundle details. The file's last revision date is not a sale date. A current Xianyu feed requires a provider with permission to publish authorized aggregates.
+- The workflow checks sources daily; it does not promise real-time source updates. Below/within/above means relative to the same market's P25–P75 interval. It is withheld for small samples, mixed configurations, stale snapshots or missing prices. A low quote can reflect damage, missing accessories or a lack of return rights.
+- 美国数据是来源所报告的美元商品价格，不含运费和税费。eBay 部分议价成交可能显示原挂牌价；lastroll 排除议价成交且未发布成交中位价。日期和成交范围以来源记录为准，不能用来推断闲鱼人民币行情或保证成交价格。
+- 2024 年闲鱼档案是挂牌样本截尾均价，不是成交记录。逐条日期、成色和套装未保存；文件最后保存日期不是成交日期。闲鱼当前数据需要允许再发布聚合数据的授权来源。
+- 自动任务每天检查，数据发布频率取决于来源。报价高低以同市场的第 25 至第 75 百分位为基准；样本不足、版本或套装混合、数据缺失或过期时，不给报价判断。购买前需核对成色、快门、传感器、配件和退换政策。
+
+## AI Subscription Prices (/tools/ai-prices/)
+
+Quotes are checked every six hours, subject to upstream and GitHub Pages delays. They are published prices, not live checkout quotes. Taxes, payment terms and country eligibility may differ. Regional availability is not inferred from a missing quote. Currency conversions use dated Frankfurter rates and are estimates, not payment amounts. Last-known quotes, missing FX, unverified countries and USD references are excluded from the regional rankings. Web and iOS prices and billing periods are compared separately. A Store listing may contain identically named purchases without a disclosed period and is not ranked. Trials, promotional prices, student plans, credits, API usage and team plans are outside the scope. Historical dates refer to first-party announcements or observed prices and need not be effective dates. Codex amounts represent individual ChatGPT plans that include Codex, not a separate subscription or API price.
+
+价格每 6 小时核验一次，发布速度取决于上游和 GitHub Pages。页面显示公开标价，不是实时结账价；地区资格、税费和付款条件可能不同。查不到公开报价不代表无法购买。换算价使用带日期的 Frankfurter 汇率，仅用于比较。上次有效报价、近期汇率缺失、未核验地区与美元参考价不参与地区排行。官网和 iOS、月付和年付独立比较；账期不明的同名商店商品同时展示原价但不排名。试用、优惠、学生方案、点数、API 用量和团队方案不在范围内。历史日期是公告日或观测日，不一定是生效日。Codex 价格对应包含 Codex 的 ChatGPT 个人方案。
+
+## AI Benchmark Scout / AI 模型选型榜
+
+English
+- Coverage: The tool shows Arena configurations with sufficient published votes. Writing reflects preferences on creative prompts, not an objective guarantee of writing quality; close scores and overlapping confidence ranges may not separate models clearly.
+- Coding: The combined percentile measures code Q&A and web app building, not repository test pass rates or autonomous agent performance. Matching is by exact configuration; one model family can contain multiple distinct rows.
+- Prices: Estimates use listed uncached text rates for the matched provider and a fixed token workload. Actual bills can change with reasoning tokens, tools, routing, cache, volume, context-dependent tiers, fees or taxes. API rates are separate from subscriptions. An unverified rate is unavailable, not free; unpriced models do not enter the coding value ranking.
+- Freshness: Each source has its own publication or catalog date. This is a scheduled snapshot, not a live leaderboard. On upstream or validation failure the last verified snapshot remains available.
+- Artificial Analysis is linked for reference. Its scores or rates are not reproduced or used to calculate ranks; adding them requires redistribution authorization.
+
+简体中文
+- 覆盖范围：榜单展示 Arena 已发布且票数达标的模型配置。写作榜反映创意题中的人工偏好，不代表客观写作质量；分数接近、置信区间重叠的配置未必能明确区分。
+- 编程分：综合代码问答和网页开发的相对排名，并非代码仓库测试通过率或自主智能体能力。同一模型家族的不同配置分别计算，榜单只匹配同一配置。
+- 价格：估算使用已匹配供应商的公开无缓存文本费率和固定 token 用量。推理 token、工具、路由、缓存、用量、上下文计价档、费用或税费都可能改变账单。API 费率与订阅费用分开。没有可核实价格不代表免费，缺少价格时不进入编程性价比榜。
+- 更新：各来源以自己的发布日期或价格目录日期为准。页面显示定期快照；上游异常或校验失败时保留上次通过校验的结果。
+- Artificial Analysis 仅作参考链接。未转载或使用其分数、费率计算排名；接入数据需要获得再发布授权。
+
+## 2026-11-29 · Search discovery, performance and review
+
+EN: Search Console's aggregate export contains counts, not the 14 individual URLs marked crawled but not indexed. Local gzip comparisons use a 390 px Chrome viewport, no service worker and no external requests; they measure compressed same-origin files requested, not production transfers, rankings or Core Web Vitals. The Python/PyInstaller benchmark uses five samples on one ThinkPad T495; it times calculations within the script, not cold startup, extraction or a general packaging speedup. OpenMonitor's live readings depend on the GPU, Wi-Fi adapter and whether paired devices report battery levels. Search engines and AI systems decide whether to index, rank, cite or recommend a page. Publishing llms.txt and a catalog does not imply that a given crawler uses either. AdSense acceptance and region-specific consent behavior depend on the account and live configuration.
+
+简体中文：Search Console 汇总导出没有列出 14 条「已抓取但未编入索引」的具体网址。390 px Chrome 隔离测试不启用 Service Worker，也不向外发请求；gzip 数字是首次访问发起请求的同源文件压缩体积，不是线上传输、排名或核心网页指标。Python/PyInstaller 对比只在一台 ThinkPad T495 上采样五次，测脚本内运算，不包含冷启动、解包或对其他电脑的推论。OpenMonitor 读数取决于 GPU、无线网卡和设备是否上报电量。收录、排名、AI 引用和推荐由各平台决定；各平台不一定读取 llms.txt 或目录接口。AdSense 审核和各地区同意流程仍以账户、上线配置及实际测试为准。
+
+AI OSS Reality Check / AI 开源项目脱水榜
+EN: Registry downloads count download events, not people or production deployments. CI, mirrors, caches, dependencies, and package layout can affect counts. Git clones, containers, hosted services, and other distribution channels are outside the package count. The gap score compares cumulative stars with one week of downloads; it does not diagnose fake stars or project quality. Issue closure is a dated cohort percentage, not support quality or response time. Watchlist and discovery slots do not represent the whole ecosystem, and registry reporting windows may differ.
+中文：包下载量记录下载事件，不是用户数或生产部署数；CI、镜像、缓存、依赖与分包都可能影响计数。Git 克隆、容器、托管服务等渠道不计入。水分指数比较累计 Star 与一周下载量，不能鉴别刷 Star 或衡量项目质量。Issue 关闭率是固定时间段内创建的 Issue 的关闭占比，不代表支持质量或响应速度。观察名单与发现样本不代表整个生态，包仓库的统计窗口可能不同。
+
+The Web Slop Index (https://kannmu.top/tools/web-slop-index/)
+EN: The index measures the frequency of a selected English vocabulary panel in samples of Hacker News comments and arXiv cs.CL abstracts. It does not estimate the share of text written or edited by AI or identify authorship of an individual document. Topic, genre, editorial conventions, revisions and sampling coverage can change observed frequencies. The 2022 ratio is a historical comparison, not a verified human-only baseline. The share of pairs unseen in 2021 also depends on the size and content of each source's reference sample; absolute rates between sources are not directly comparable. Coverage represents the two sampled sources, not the internet as a whole.
+中文：指数统计 Hacker News 评论与 arXiv 计算语言学摘要样本中的固定英文词表频率，不估算 AI 撰写或编辑的文本占比，也不判断单篇文本的作者身份。主题、体裁、编辑习惯、摘要修订及抽样覆盖都会影响频率。2022 年是历史比较基准，不是经验证的纯人类语料。少见词对占比也取决于各来源参考样本的规模和内容，不宜直接比较不同来源的绝对数值。两组语料的样本不能代表整个互联网。

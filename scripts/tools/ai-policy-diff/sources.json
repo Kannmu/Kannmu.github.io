@@ -1,0 +1,102 @@
+{
+  "providers": [
+    { "id": "openai", "name": "OpenAI" },
+    { "id": "anthropic", "name": "Anthropic" },
+    { "id": "google", "name": "Google" },
+    { "id": "cursor", "name": "Cursor" },
+    { "id": "midjourney", "name": "Midjourney" }
+  ],
+  "documents": [
+    {
+      "id": "openai-privacy", "providerId": "openai", "category": "privacy",
+      "title": { "en": "Privacy Policy", "zh": "隐私政策" },
+      "url": "https://openai.com/policies/privacy-policy/",
+      "root": ["main article"], "match": ["Personal Data we collect", "Data controls"], "minChars": 3000
+    },
+    {
+      "id": "openai-terms", "providerId": "openai", "category": "terms",
+      "title": { "en": "Terms of Use", "zh": "使用条款" },
+      "url": "https://openai.com/policies/terms-of-use/",
+      "root": ["main article"], "match": ["Using our Services", "Termination and suspension"], "minChars": 3000
+    },
+    {
+      "id": "openai-api-deprecations", "providerId": "openai", "category": "deprecations",
+      "title": { "en": "API Deprecations", "zh": "API 弃用时间表" },
+      "url": "https://developers.openai.com/api/docs/deprecations/",
+      "root": ["article", "main"], "match": ["deprecations", "shutdown"], "minChars": 1500
+    },
+    {
+      "id": "anthropic-privacy", "providerId": "anthropic", "category": "privacy",
+      "title": { "en": "Privacy Policy", "zh": "隐私政策" },
+      "url": "https://www.anthropic.com/legal/privacy",
+      "root": ["main article"], "match": ["Collection of Personal Data", "Rights and Choices"], "minChars": 3000
+    },
+    {
+      "id": "anthropic-consumer-terms", "providerId": "anthropic", "category": "terms",
+      "title": { "en": "Consumer Terms of Service", "zh": "个人用户服务条款" },
+      "url": "https://www.anthropic.com/legal/consumer-terms",
+      "root": ["main article"], "match": ["Consumer Terms of Service", "Termination"], "minChars": 3000
+    },
+    {
+      "id": "anthropic-api-deprecations", "providerId": "anthropic", "category": "deprecations",
+      "title": { "en": "Model Deprecations", "zh": "模型弃用时间表" },
+      "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+      "fetchUrl": "https://platform.claude.com/docs/en/about-claude/model-deprecations.md",
+      "format": "markdown", "root": ["body"], "match": ["Model deprecations", "retirement"], "minChars": 1800
+    },
+    {
+      "id": "anthropic-opus-45-prompt", "providerId": "anthropic", "category": "prompts",
+      "title": { "en": "Claude Opus 4.5 System Prompt", "zh": "Claude Opus 4.5 系统提示词" },
+      "url": "https://platform.claude.com/docs/en/release-notes/system-prompts/claude-opus-4-5",
+      "fetchUrl": "https://platform.claude.com/docs/en/release-notes/system-prompts/claude-opus-4-5.md",
+      "format": "markdown", "root": ["body"], "match": ["Claude Opus 4.5", "system prompt"], "minChars": 1200
+    },
+    {
+      "id": "anthropic-sonnet-35-prompt", "providerId": "anthropic", "category": "prompts",
+      "title": { "en": "Claude Sonnet 3.5 System Prompt", "zh": "Claude Sonnet 3.5 系统提示词" },
+      "url": "https://platform.claude.com/docs/en/release-notes/system-prompts/claude-sonnet-3-5",
+      "fetchUrl": "https://platform.claude.com/docs/en/release-notes/system-prompts/claude-sonnet-3-5.md",
+      "format": "markdown", "root": ["body"], "match": ["Claude Sonnet 3.5", "system prompt"], "minChars": 1200
+    },
+    {
+      "id": "gemini-api-terms", "providerId": "google", "category": "terms",
+      "title": { "en": "Gemini API Additional Terms", "zh": "Gemini API 附加服务条款" },
+      "url": "https://aistudio.google.com/docs/terms",
+      "fetchUrl": "https://aistudio.google.com/docs/terms.md",
+      "format": "markdown", "root": ["body"], "match": ["Gemini API Additional Terms", "Paid Services"], "minChars": 2200
+    },
+    {
+      "id": "gemini-api-deprecations", "providerId": "google", "category": "deprecations",
+      "title": { "en": "Gemini API Deprecations", "zh": "Gemini API 弃用时间表" },
+      "url": "https://ai.google.dev/gemini-api/docs/deprecations?hl=en",
+      "root": [".devsite-article-body", "main article"], "match": ["shutdown", "replacement"], "minChars": 1500,
+      "omit": [".devsite-article-footer", ".devsite-on-this-page", "devsite-page-rating"]
+    },
+    {
+      "id": "cursor-privacy", "providerId": "cursor", "category": "privacy",
+      "title": { "en": "Privacy Policy", "zh": "隐私政策" },
+      "url": "https://cursor.com/privacy",
+      "root": ["main article"], "match": ["Personal data we collect", "How we use personal data"], "minChars": 2200
+    },
+    {
+      "id": "cursor-terms", "providerId": "cursor", "category": "terms",
+      "title": { "en": "Terms of Service", "zh": "服务条款" },
+      "url": "https://cursor.com/terms-of-service",
+      "root": ["main article"], "match": ["Terms of Service", "Dispute Resolution"], "minChars": 2200
+    },
+    {
+      "id": "midjourney-privacy", "providerId": "midjourney", "category": "privacy",
+      "title": { "en": "Privacy Policy", "zh": "隐私政策" },
+      "url": "https://docs.midjourney.com/hc/en-us/articles/32083472637453-Privacy-Policy",
+      "fetchUrl": "https://midjourney.zendesk.com/api/v2/help_center/en-us/articles/32083472637453.json",
+      "format": "zendesk", "articleTitle": "Privacy Policy", "root": ["body"], "match": ["Personal Data", "Midjourney"], "minChars": 2200
+    },
+    {
+      "id": "midjourney-terms", "providerId": "midjourney", "category": "terms",
+      "title": { "en": "Terms of Service", "zh": "服务条款" },
+      "url": "https://docs.midjourney.com/hc/en-us/articles/32083055291277-Terms-of-Service",
+      "fetchUrl": "https://midjourney.zendesk.com/api/v2/help_center/en-us/articles/32083055291277.json",
+      "format": "zendesk", "articleTitle": "Terms of Service", "root": ["body"], "match": ["Terms of Service", "Assets"], "minChars": 2200
+    }
+  ]
+}

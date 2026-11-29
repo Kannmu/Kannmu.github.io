@@ -4420,6 +4420,19 @@ body::after,
   filter: none;
 }
 
+.page-home .hero__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.site-footer__legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem 1rem;
+}
+
 .page-home .hero__veil {
   background: linear-gradient(to top, rgba(8, 21, 13, .88), rgba(8, 21, 13, .18) 78%);
 }

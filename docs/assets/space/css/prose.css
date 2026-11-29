@@ -62,7 +62,12 @@ body[data-sp-page='post'] .sp-track { padding-top: clamp(84px, 9.6vh, 108px); }
    1 · HEADER
    ========================================================================== */
 .rd-head { padding: clamp(24px, 2.2vw, 32px) var(--rd-pad-x) clamp(24px, 3vw, 38px); }
-.rd-head__eyebrow { margin-bottom: clamp(20px, 2.6vw, 30px); }
+.rd-head__eyebrow {
+  margin-bottom: clamp(20px, 2.6vw, 30px);
+  flex-wrap: wrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 
 .rd-title {
   font-family: var(--f-display);

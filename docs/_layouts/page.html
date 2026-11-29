@@ -21,7 +21,7 @@ sp_mode: ambient
         <i aria-hidden="true"></i>
         <span><span data-zh>页面</span><span data-en>Page</span></span>
         <s aria-hidden="true"></s>
-        <span>{{ page.nav-title | default: page.title | escape }}</span>
+        <span>{{ page.nav-title | default: site.title | escape }}</span>
       </p>
 
       <h1 class="rd-title" id="rd-title">{{ page.title | escape }}</h1>

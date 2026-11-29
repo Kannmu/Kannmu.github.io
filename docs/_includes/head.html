@@ -1,112 +1,27 @@
 <head>
     <meta charset="utf-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="google-site-verification" content="pmu1kqultL62F58MPIP5I-_4G15QehP0HAywIr1qWzA" />
-    {% include ads.html %}
-    <meta name="baidu-site-verification" content="codeva-0gvzDSDpdY" />
-    <meta name="msvalidate.01" content="39DBA1088E4D102A5E0F2E461D60227E" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    {% seo %}
-
-    <!-- Baidu Analytics -->
-    <script async>
-        var _hmt = _hmt || [];
-        (function() {
-          var hm = document.createElement("script");
-          hm.src = "https://hm.baidu.com/hm.js?1f681335bb8c58643c8ed990ab06f8cc";
-          var s = document.getElementsByTagName("script")[0];
-          s.parentNode.insertBefore(hm, s);
-        })();
-    </script>
-
-    <script src="https://analytics.ahrefs.com/analytics.js" data-key="FjQXJERHNkxbxmgW07y3Lg" async></script>
-
-    <!-- Web App Manifest -->
-    <link rel="manifest" href="{{ site.baseurl }}/pwa/manifest.json">
-
-    <!-- Favicon -->
-    <link rel="shortcut icon" href="{{ site.baseurl }}/img/favicon_K.ico">
-
-    <!-- Bootstrap Core CSS -->
-    <link rel="stylesheet" href="{{ "/css/bootstrap.min.css" | prepend: site.baseurl }}">
-
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="{{ "/css/hux-blog.min.css" | prepend: site.baseurl }}">
-    
-    <!-- Dark Mode CSS -->
-    <link rel="stylesheet" href="{{ "/css/dark-mode.css" | prepend: site.baseurl }}">
-
-    <!-- Responsive Layout CSS -->
-    <link rel="stylesheet" href="{{ "/css/responsive-layout.css" | prepend: site.baseurl }}">
-
-    <!-- Tool directory -->
-    <link rel="stylesheet" href="{{ "/css/tools.css" | prepend: site.baseurl }}">
-
-    <!-- Site design system (v3) -->
-    <link rel="preload" as="font" type="font/woff2" crossorigin
-        href="{{ "/fonts/webfonts/InterVar.woff2" | prepend: site.baseurl }}">
-    <link rel="preload" as="font" type="font/woff2" crossorigin
-        href="{{ "/fonts/webfonts/InstrumentSerif-Regular.woff2" | prepend: site.baseurl }}">
-    <link rel="stylesheet" href="{{ "/css/site.css" | prepend: site.baseurl }}">
-
-    <!-- Ad units (see _includes/ad-unit.html) -->
-    <link rel="stylesheet" href="{{ "/css/ads.css" | prepend: site.baseurl }}">
+    {% include site-verification.html %}
+    {% include seo-head.html %}
+    {% include ads.html %}
+    <link rel="manifest" href="{{ '/pwa/manifest.json' | relative_url }}">
+    <link rel="icon" href="{{ '/img/favicon_K.ico' | relative_url }}">
+    {% unless page.translation_key %}
+    <link rel="stylesheet" href="{{ '/css/bootstrap.min.css' | relative_url }}">
+    <link rel="stylesheet" href="{{ '/css/hux-blog.min.css' | relative_url }}">
+    <link rel="stylesheet" href="{{ '/css/dark-mode.css' | relative_url }}">
+    <link rel="stylesheet" href="{{ '/css/responsive-layout.css' | relative_url }}">
+    {% endunless %}
+    <link rel="stylesheet" href="{{ '/css/site.css' | relative_url }}">
+    {% if ads_page_on %}<link rel="stylesheet" href="{{ '/css/ads.css' | relative_url }}">{% endif %}
     {% if page.extra_css %}<link rel="stylesheet" href="{{ page.extra_css | relative_url }}">{% endif %}
-
-    <!-- Theme + language bootstrap (runs before paint to avoid a flash) -->
     <script>
-        (function (doc, root) {
-            root.classList.add('js');
-
-            var theme = null;
-            try { theme = localStorage.getItem('theme'); } catch (e) {}
-            if (!theme) {
-                theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-                    ? 'dark' : 'light';
-            }
-            root.setAttribute('data-theme', theme);
-
-            var lang = 'zh';
-            try {
-                var q = new URLSearchParams(window.location.search).get('lang');
-                if (q === 'en' || q === 'zh') {
-                    lang = q;
-                    localStorage.setItem('lang', q);
-                } else if (localStorage.getItem('lang') === 'en') {
-                    lang = 'en';
-                }
-            } catch (e) {}
-            root.setAttribute('data-lang', lang);
-        })(document, document.documentElement);
+    (function (root) {
+      root.classList.add('js');
+      var theme;
+      try { theme = localStorage.getItem('theme'); } catch (e) {}
+      root.dataset.theme = theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    })(document.documentElement);
     </script>
-
-    <!--
-        Font Awesome (cdnjs) is no longer linked: the redesign draws its icons as
-        inline SVG, and a cross-origin stylesheet in <head> delays the execution
-        of every following script while it loads — noticeable on networks where
-        cdnjs is slow or blocked.
-    -->
-
-    <!-- HTML5 Shim and Respond.js IE8 support of HTML5 elements and media queries -->
-    <!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
-    <!--[if lt IE 9]>
-        <script src="https://oss.maxcdn.com/libs/html5shiv/3.7.0/html5shiv.js"></script>
-        <script src="https://oss.maxcdn.com/libs/respond.js/1.4.2/respond.min.js"></script>
-    <![endif]-->
-
-    <!-- ga & ba script hoook -->
-    <script></script>
-
-    <!--
-        Removed third-party document rewriters:
-
-        • `amp-auto-ads` only functions inside an AMP document; on a normal page
-          the runtime can stall or rewrite the document.
-        • `translate.js` (res.zvo.cn) auto-translated the whole page and could
-          block the parser. The site now has its own ZH/EN switch driven by
-          `data-zh` / `data-en` attributes (see css/site.css §15 and js/site.js),
-          so the machine-translation script is redundant — and it fought with
-          the hand-written English copy.
-    -->
-
+    {% include locale-legacy.html %}
 </head>

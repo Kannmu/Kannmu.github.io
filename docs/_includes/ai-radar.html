@@ -1,0 +1,251 @@
+{%- assign radar_config = site.data.ai_radar_tools[page.tool_id] -%}
+{%- assign radar_snapshot = site.data.ai_radar[page.tool_id] -%}
+{%- assign radar_base = '/tools/' | append: page.tool_id | append: '/' -%}
+{%- assign radar_data = radar_base | append: 'data.json' -%}
+{%- assign radar_context = radar_base | append: 'llms.txt' -%}
+{%- assign radar_icons = '/tools/shared/icons.svg' | relative_url -%}
+{%- assign radar_lang = page.lang | default: 'en' -%}
+{%- if radar_lang == 'zh-CN' -%}
+  {%- assign radar_copy = radar_config.zh -%}
+  {%- assign radar_updated = '数据更新' -%}
+  {%- assign radar_search = '搜索表格' -%}
+  {%- assign radar_all = '全部' -%}
+  {%- assign radar_reset = '重置' -%}
+  {%- assign radar_share = '复制当前视图链接' -%}
+  {%- assign radar_method = '方法与出处' -%}
+  {%- assign radar_sources = '数据来源' -%}
+  {%- assign radar_related = '相关发现' -%}
+  {%- assign radar_machine = '机器引用' -%}
+  {%- assign radar_no_rows = '此快照暂无记录。' -%}
+  {%- assign radar_no_chart = '此快照暂无图表数据。' -%}
+  {%- assign radar_no_value = '无数据' -%}
+  {%- assign radar_period = '统计期间' -%}
+{%- else -%}
+  {%- assign radar_copy = radar_config.en -%}
+  {%- assign radar_updated = 'Data updated' -%}
+  {%- assign radar_search = 'Search table' -%}
+  {%- assign radar_all = 'All' -%}
+  {%- assign radar_reset = 'Reset' -%}
+  {%- assign radar_share = 'Copy view link' -%}
+  {%- assign radar_method = 'Method & sources' -%}
+  {%- assign radar_sources = 'Data sources' -%}
+  {%- assign radar_related = 'Related findings' -%}
+  {%- assign radar_machine = 'Citation notes' -%}
+  {%- assign radar_no_rows = 'This snapshot has no rows.' -%}
+  {%- assign radar_no_chart = 'This snapshot has no chart data.' -%}
+  {%- assign radar_no_value = 'No data' -%}
+  {%- assign radar_period = 'Reporting period' -%}
+{%- endif -%}
+{%- assign radar_token_columns = '' | split: ',' -%}
+{%- for radar_filter in radar_config.filters -%}
+  {%- if radar_filter.separator == '|' -%}
+    {%- assign radar_token_columns = radar_token_columns | push: radar_filter.key -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- assign radar_accent = radar_config.accent | downcase -%}
+{%- assign radar_accent_lead = radar_accent | slice: 0, 1 -%}
+{%- assign radar_accent_rest = radar_accent | remove_first: '#' | remove: '0' | remove: '1' | remove: '2' | remove: '3' | remove: '4' | remove: '5' | remove: '6' | remove: '7' | remove: '8' | remove: '9' | remove: 'a' | remove: 'b' | remove: 'c' | remove: 'd' | remove: 'e' | remove: 'f' -%}
+{%- assign radar_row_count = radar_snapshot.rows | size -%}
+<div class="ai-radar" data-ai-radar data-radar-icons="{{ radar_icons | escape }}"{% if radar_accent.size == 7 and radar_accent_lead == '#' and radar_accent_rest == '' %} style="--radar-accent:{{ radar_accent | escape }}"{% endif %}>
+  <header class="kt-title ai-radar__title">
+    <div>
+      <p class="ai-radar__eyebrow"><svg aria-hidden="true"><use href="{{ radar_icons | escape }}#activity"></use></svg>{{ radar_copy.eyebrow | escape }}</p>
+      <h1>{{ radar_copy.title | escape }}</h1>
+      <p>{{ radar_copy.description | escape }}</p>
+    </div>
+    {% if radar_snapshot.updated_at %}
+      <a class="ai-radar__updated" href="#radar-method"><span>{{ radar_updated | escape }}</span><time datetime="{{ radar_snapshot.updated_at | escape }}">{{ radar_snapshot.updated_at | date: '%Y-%m-%d %H:%M' }} UTC</time></a>
+    {% endif %}
+  </header>
+
+  {% if radar_snapshot.metrics.size > 0 %}
+    <dl class="ai-radar__metrics">
+      {% for radar_metric in radar_snapshot.metrics %}
+        {%- assign radar_metric_key = radar_metric.value | append: '' -%}
+        <div><dt>{{ radar_copy.metrics[radar_metric.key] | default: radar_metric.key | escape }}</dt><dd>{% if radar_metric.value == nil %}<span role="img" aria-label="{{ radar_no_value | escape }}">–</span>{% else %}{{ radar_copy.values[radar_metric_key] | default: radar_metric.value | escape }}{% endif %}</dd></div>
+      {% endfor %}
+    </dl>
+  {% endif %}
+
+  <figure class="ai-radar__chart" aria-labelledby="radar-chart-title">
+    <figcaption><h2 id="radar-chart-title"><svg aria-hidden="true"><use href="{{ radar_icons | escape }}#chart"></use></svg>{{ radar_copy.chart_title | escape }}</h2></figcaption>
+    {% if radar_snapshot.chart.size > 0 %}
+      {%- assign radar_high_point = radar_snapshot.chart | sort: 'value' | last -%}
+      {%- assign radar_chart_max = radar_high_point.value -%}
+      {%- if radar_chart_max <= 0 -%}{%- assign radar_chart_max = 1 -%}{%- endif -%}
+      {%- assign radar_chart_mid = radar_chart_max | divided_by: 2.0 -%}
+      {%- assign radar_chart_denominator = radar_chart_max | times: 1.0 -%}
+      {% if radar_config.chart_type == 'timeline' %}
+        {%- assign radar_points = radar_snapshot.chart | sort: 'label' -%}
+        <div class="ai-radar__axis-name" aria-hidden="true">{{ radar_period | escape }}</div>
+        <div class="ai-radar__scroll ai-radar__timeline" tabindex="0" role="region" aria-labelledby="radar-chart-title">
+          <div class="ai-radar__timeline-scale" aria-hidden="true"><span>{{ radar_chart_max }}</span><span>{{ radar_chart_mid }}</span><span>0</span></div>
+          <ol class="ai-radar__timeline-points" role="list">
+            {% for radar_point in radar_points %}
+              {%- assign radar_pct = radar_point.value | divided_by: radar_chart_denominator | times: 100 -%}
+              <li style="--radar-pct:{{ radar_pct }}%">
+                <span class="ai-radar__period">{{ radar_copy.values[radar_point.label] | default: radar_point.label | escape }}</span>
+                <span class="ai-radar__timeline-track"><span class="ai-radar__fill" aria-hidden="true"></span><span class="ai-radar__point-value">{{ radar_point.value | escape }}</span></span>
+              </li>
+            {% endfor %}
+          </ol>
+        </div>
+      {% else %}
+        <div class="ai-radar__bars-axis" aria-hidden="true"><div><span>0</span><span>{{ radar_chart_mid }}</span><span>{{ radar_chart_max }}</span></div></div>
+        <ol class="ai-radar__bars" role="list">
+          {% for radar_point in radar_snapshot.chart %}
+            {%- assign radar_pct = radar_point.value | divided_by: radar_chart_denominator | times: 100 -%}
+            <li>
+              <span>{{ radar_copy.values[radar_point.label] | default: radar_point.label | escape }}</span>
+              <span class="ai-radar__bar-track" aria-hidden="true"><span class="ai-radar__fill" style="--radar-pct:{{ radar_pct }}%"></span></span>
+              <span class="ai-radar__bar-value">{{ radar_point.value | escape }}</span>
+            </li>
+          {% endfor %}
+        </ol>
+      {% endif %}
+    {% else %}
+      <p class="ai-radar__quiet">{{ radar_no_chart | escape }}</p>
+    {% endif %}
+  </figure>
+
+  <section class="ai-radar__results" aria-labelledby="radar-table-title">
+    <div class="ai-radar__section-head">
+      <div>
+        <h2 id="radar-table-title">{{ radar_copy.table_title | escape }}</h2>
+        <p class="ai-radar__quiet" data-radar-count role="status" aria-atomic="true">{% if radar_lang == 'zh-CN' %}{{ radar_row_count }} 条记录{% elsif radar_row_count == 1 %}1 row{% else %}{{ radar_row_count }} rows{% endif %}</p>
+      </div>
+      <div class="ai-radar__links">
+        <a href="{{ radar_data | relative_url | escape }}"><svg aria-hidden="true"><use href="{{ radar_icons | escape }}#code"></use></svg>JSON</a>
+        <a href="{{ radar_context | relative_url | escape }}">{{ radar_machine | escape }}</a>
+      </div>
+    </div>
+    <form class="ai-radar__controls" data-radar-form aria-labelledby="radar-table-title" hidden>
+      <label class="ai-radar__search">
+        <span class="kt-label">{{ radar_search | escape }}</span>
+        <span class="ai-radar__search-field"><svg aria-hidden="true"><use href="{{ radar_icons | escape }}#search"></use></svg><input class="kt-field" type="search" maxlength="160" autocomplete="off" data-radar-search></span>
+      </label>
+      {% for radar_filter in radar_config.filters %}
+        {%- assign radar_filter_key = radar_filter.key | default: radar_filter -%}
+        <label>
+          <span class="kt-label">{{ radar_copy.columns[radar_filter_key] | default: radar_filter_key | escape }}</span>
+          <select class="kt-field" data-radar-filter="{{ radar_filter_key | escape }}"{% if radar_filter.separator == '|' %} data-radar-separator="|"{% endif %}><option value="">{{ radar_all | escape }}</option></select>
+        </label>
+      {% endfor %}
+      <div class="ai-radar__actions">
+        <button type="button" class="kt-button" data-radar-reset><svg aria-hidden="true"><use href="{{ radar_icons | escape }}#x"></use></svg><span>{{ radar_reset | escape }}</span></button>
+        <button type="button" class="kt-button" data-radar-share title="{{ radar_share | escape }}" aria-label="{{ radar_share | escape }}"><svg aria-hidden="true"><use href="{{ radar_icons | escape }}#copy"></use></svg></button>
+        <span class="kt-visually-hidden" data-radar-share-status role="status"></span>
+      </div>
+      <label class="ai-radar__share-field" data-radar-share-field hidden>
+        <span class="kt-label">{% if radar_lang == 'zh-CN' %}当前视图链接{% else %}Current view link{% endif %}</span>
+        <input class="kt-field" type="text" readonly data-radar-share-url>
+      </label>
+    </form>
+    <div class="ai-radar__scroll ai-radar__table-wrap" tabindex="0" role="region" aria-labelledby="radar-table-title">
+      <table class="ai-radar__table" aria-labelledby="radar-table-title">
+        <thead><tr>
+          {% for radar_column in radar_config.columns %}
+            <th scope="col" data-radar-key="{{ radar_column.key | escape }}" data-radar-type="{{ radar_column.type | escape }}">{{ radar_copy.columns[radar_column.key] | default: radar_column.key | escape }}</th>
+          {% endfor %}
+        </tr></thead>
+        <tbody data-radar-body>
+          {% for radar_row in radar_snapshot.rows %}
+            {%- assign radar_row_url = radar_row.url | strip -%}
+            {%- assign radar_row_prefix = radar_row_url | downcase | slice: 0, 8 -%}
+            {%- assign radar_row_http = radar_row_prefix | slice: 0, 7 -%}
+            <tr data-radar-row="{{ radar_row.id | escape }}">
+              {% for radar_column in radar_config.columns %}
+                {%- assign radar_raw = radar_row.cells[radar_column.key] -%}
+                {%- assign radar_raw_key = radar_raw | append: '' -%}
+                {%- capture radar_cell -%}
+                  {%- if radar_raw == nil or radar_raw == '' -%}
+                    <span role="img" aria-label="{{ radar_no_value | escape }}">–</span>
+                  {%- elsif radar_token_columns contains radar_column.key -%}
+                    {%- assign radar_tokens = radar_raw | split: '|' -%}
+                    {%- for radar_token in radar_tokens -%}
+                      {%- assign radar_token = radar_token | strip -%}
+                      {%- unless forloop.first %} · {% endunless -%}
+                      <span data-radar-token="{{ radar_token | escape }}">{{ radar_copy.values[radar_token] | default: radar_token | escape }}</span>
+                    {%- endfor -%}
+                  {%- elsif radar_column.type == 'date' -%}
+                    {%- assign radar_readable_date = radar_raw | replace: 'T', ' ' | replace: 'Z', ' UTC' -%}
+                    <time datetime="{{ radar_raw | escape }}">{{ radar_copy.values[radar_raw_key] | default: radar_readable_date | escape }}</time>
+                  {%- else -%}
+                    {{- radar_copy.values[radar_raw_key] | default: radar_raw | escape -}}
+                  {%- endif -%}
+                {%- endcapture -%}
+                {% if forloop.first %}
+                  <th scope="row" data-radar-type="{{ radar_column.type | escape }}" data-radar-raw="{{ radar_raw | jsonify | escape }}">{% if radar_row_prefix == 'https://' or radar_row_http == 'http://' %}<a href="{{ radar_row_url | escape }}">{{ radar_cell }}</a>{% else %}{{ radar_cell }}{% endif %}</th>
+                {% else %}
+                  <td data-radar-type="{{ radar_column.type | escape }}" data-radar-raw="{{ radar_raw | jsonify | escape }}">{{ radar_cell }}</td>
+                {% endif %}
+              {% endfor %}
+            </tr>
+          {% endfor %}
+          <tr data-radar-empty{% if radar_row_count > 0 %} hidden{% endif %}><td colspan="{{ radar_config.columns | size }}">{{ radar_no_rows | escape }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% include ad-unit.html slot='in_article' %}
+
+  <section class="ai-radar__method" id="radar-method" aria-labelledby="radar-method-title">
+    <h2 id="radar-method-title">{{ radar_method | escape }}</h2>
+    <p>{{ radar_copy.method | escape }}</p>
+    {% if radar_snapshot.sources.size > 0 %}
+      <details{% if radar_snapshot.sources.size <= 6 %} open{% endif %}>
+        <summary>{{ radar_sources | escape }} <span>({{ radar_snapshot.sources | size }})</span></summary>
+        <ul class="ai-radar__sources" role="list">
+          {% for radar_source in radar_snapshot.sources %}
+            {%- assign radar_source_url = radar_source.url | strip -%}
+            {%- assign radar_source_prefix = radar_source_url | downcase | slice: 0, 8 -%}
+            {%- assign radar_source_http = radar_source_prefix | slice: 0, 7 -%}
+            <li>{% if radar_source_prefix == 'https://' or radar_source_http == 'http://' %}<a href="{{ radar_source_url | escape }}">{{ radar_source.name | escape }}</a>{% else %}{{ radar_source.name | escape }}{% endif %}</li>
+          {% endfor %}
+        </ul>
+      </details>
+    {% endif %}
+  </section>
+
+  {%- capture radar_related_items -%}
+    {%- for radar_related_id in radar_config.related -%}
+      {%- if radar_related_id == page.tool_id -%}{%- continue -%}{%- endif -%}
+      {%- assign radar_catalog_tool = site.data.tools.tools | where: 'id', radar_related_id | first -%}
+      {%- unless radar_catalog_tool -%}{%- continue -%}{%- endunless -%}
+      {%- capture radar_related_path -%}{% include tool-path.html tool=radar_catalog_tool lang=radar_lang %}{%- endcapture -%}
+      {%- assign radar_editorial = site.data.tool_editorial_en[radar_related_id] -%}
+      {%- assign radar_related_config = site.data.ai_radar_tools[radar_related_id] -%}
+      {%- if radar_lang == 'zh-CN' -%}
+        {%- capture radar_related_en_path -%}{% include tool-path.html tool=radar_catalog_tool lang='en' %}{%- endcapture -%}
+        {%- if radar_related_path == radar_related_en_path -%}{%- continue -%}{%- endif -%}
+        {%- assign radar_editorial = radar_editorial.zh -%}
+        {%- assign radar_related_copy = radar_related_config.zh -%}
+      {%- else -%}
+        {%- assign radar_related_copy = radar_related_config.en -%}
+      {%- endif -%}
+      <li><a href="{{ radar_related_path | relative_url | escape }}">{{ radar_editorial.name | default: radar_related_copy.title | default: radar_catalog_tool.name | escape }}<svg aria-hidden="true"><use href="{{ radar_icons | escape }}#arrow-up-right"></use></svg></a><p>{{ radar_editorial.description | default: radar_related_copy.description | default: radar_catalog_tool.description | escape }}</p></li>
+    {%- endfor -%}
+  {%- endcapture -%}
+  {% if radar_related_items != '' %}
+    <nav class="ai-radar__related" aria-labelledby="radar-related-title">
+      <h2 id="radar-related-title">{{ radar_related | escape }}</h2>
+      <ul role="list">{{ radar_related_items }}</ul>
+    </nav>
+  {% endif %}
+</div>
+
+{% if radar_snapshot %}
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  "@id": {{ radar_base | append: '#dataset' | absolute_url | jsonify | replace: '<', '\u003c' }},
+  "name": {{ radar_copy.title | jsonify | replace: '<', '\u003c' }},
+  "description": {{ radar_copy.description | jsonify | replace: '<', '\u003c' }},
+  "url": {{ page.url | absolute_url | jsonify | replace: '<', '\u003c' }},
+  "inLanguage": {{ radar_lang | jsonify }},
+  {% if radar_snapshot.updated_at %}"dateModified": {{ radar_snapshot.updated_at | jsonify | replace: '<', '\u003c' }},{% endif %}
+  "isAccessibleForFree": true,
+  "distribution": { "@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": {{ radar_data | absolute_url | jsonify | replace: '<', '\u003c' }} }
+}</script>
+{% endif %}

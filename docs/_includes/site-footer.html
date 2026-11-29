@@ -20,7 +20,7 @@
           <li><a href="{{ '/archive/' | prepend: site.baseurl }}">Archive</a></li>
           <li><a href="{{ '/Portfolio/' | prepend: site.baseurl }}">Portfolio</a></li>
           <li><a href="{{ '/tools/' | prepend: site.baseurl }}">Tools</a></li>
-          <li><a href="{{ '/privacy/' | relative_url }}">隐私与广告 · Privacy</a></li>
+          <li class="site-footer__legal">{% include site-legal-links.html %}</li>
           <li><a href="{{ '/feed.xml' | prepend: site.baseurl }}">RSS</a></li>
         </ul>
       </div>

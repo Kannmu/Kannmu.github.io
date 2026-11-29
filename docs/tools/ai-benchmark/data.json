@@ -1,0 +1,6 @@
+---
+layout: none
+permalink: /tools/ai-benchmark/data.json
+sitemap: false
+---
+{{ site.data.ai_benchmark | jsonify }}

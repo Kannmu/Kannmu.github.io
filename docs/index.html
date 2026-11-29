@@ -1,89 +1,14 @@
 ---
 layout: default
 ads: true
-title: "涵无的博客 | Kannmu Blog"
-description: "涵无（Kannmu，范林涵 Linhan Fan）的个人博客，记录人机交互研究、技术笔记、项目实践与摄影。"
+title: "Kannmu Blog: Research, Engineering Notes & Browser Tools"
+lang: en
+translation_key: home
+image: /img/Backgrounds/Bg_2.jpg
+description: "Explore Linhan Fan’s human–computer interaction research, hands-on engineering notes, photography, and free browser tools."
 body-class: "has-hero page-home"
 no-catalog: true
 multilingual: true
 ---
 
-<section class="hero" aria-labelledby="home-title">
-  <div class="hero__media" style="background-image:url('{{ site.header-img | relative_url }}')" aria-hidden="true"></div>
-  <div class="hero__veil" aria-hidden="true"></div>
-
-  <div class="shell">
-    <div class="hero__inner">
-      <div>
-        <h1 class="hero__title" id="home-title">
-          <span data-zh>涵无的博客</span><span data-en>Kannmu Blog</span>
-          <span class="cn" data-zh>Kannmu Blog</span>
-        </h1>
-        <p class="hero__lede">
-          <span data-zh>记录人机交互研究、技术笔记、项目实践与摄影。</span>
-          <span data-en>Notes on human–computer interaction, technology, projects and photography.</span>
-        </p>
-        <div class="hero__actions">
-          <a class="btn" href="#recent-posts">
-            <span data-zh>最近文章</span><span data-en>Recent posts</span>
-          </a>
-          <a class="btn" href="{{ '/about/' | relative_url }}">
-            <span data-zh>关于我</span><span data-en>About me</span>
-          </a>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="band band--paper" id="recent-posts" aria-labelledby="recent-posts-title">
-  <div class="shell">
-    <div class="sec-head sec-head--row">
-      <h2 class="sec-title" id="recent-posts-title">
-        <span data-zh>最近文章</span><span data-en>Recent posts</span>
-      </h2>
-      <a class="link-arrow" href="{{ '/archive/' | relative_url }}">
-        <span data-zh>查看归档</span><span data-en>View archive</span>
-      </a>
-    </div>
-
-    <div class="note-grid">
-      {%- for post in site.posts limit:6 -%}
-      <a class="note-card" href="{{ post.url | relative_url }}">
-        <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y · %m.%d" }}</time>
-        <h3>{{ post.title | escape }}</h3>
-        <p>{% if post.subtitle %}{{ post.subtitle | escape }}{% else %}{{ post.content | strip_html | truncate: 96 | escape }}{% endif %}</p>
-        {%- if post.tags.size > 0 %}
-        <span class="note-card__tag">{{ post.tags | first | escape }}</span>
-        {%- endif %}
-      </a>
-      {%- endfor -%}
-    </div>
-  </div>
-</section>
-
-<section class="band band--lift band--tight" aria-labelledby="home-tools-title">
-  <div class="shell">
-    <div class="tools-strip">
-      <div>
-        <h2 id="home-tools-title"><span data-zh>在线工具</span><span data-en>Online tools</span></h2>
-        <p>
-          <span data-zh>节点计算、图片排版与程序化生成等工具可以直接在浏览器使用。</span>
-          <span data-en>Tools for node-based calculations, image layout and procedural generation.</span>
-        </p>
-        <a class="link-arrow" href="{{ '/tools/' | relative_url }}">
-          <span data-zh>全部工具</span><span data-en>All tools</span>
-        </a>
-      </div>
-      <div class="tools-strip__links">
-        {%- assign featured_tools = site.data.tools.tools | where: 'featured', true -%}
-        {%- for tool in featured_tools limit:4 -%}
-        {%- assign tool_path = tool.id | prepend: '/tools/' | append: '/' -%}
-        <a href="{{ tool.url | default: tool_path | relative_url }}">
-          <span>{{ tool.name | escape }}</span><span aria-hidden="true">{{ tool.mark | escape }}</span>
-        </a>
-        {%- endfor -%}
-      </div>
-    </div>
-  </div>
-</section>
+{% include site-content/home.html %}

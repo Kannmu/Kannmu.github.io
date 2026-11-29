@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="{{ page.lang | default: site.lang }}" data-lang="zh" class="sp-flat sp-ambient">
+{% assign document_lang = page.lang | default: site.lang %}
+<html lang="{{ document_lang | escape }}" data-lang="{% if document_lang == 'zh-CN' %}zh{% else %}en{% endif %}" class="sp-flat sp-ambient">
 <head>
   {% include space-head.html %}
 </head>
@@ -26,7 +27,7 @@
   {%- endcomment -%}
   {% include ad-unit.html slot="footer" %}
   <footer class="sp-site-footer">
-    <a href="{{ '/privacy/' | relative_url }}">隐私与广告 · Privacy</a>
+    {% include site-legal-links.html %}
   </footer>
 </body>
 </html>

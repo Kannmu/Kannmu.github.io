@@ -1,0 +1,58 @@
+name: Refresh used camera prices
+
+on:
+  # Scheduled refreshes run in refresh-tool-data.yml.
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: tool-data-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate the updater
+        run: python -m unittest discover -s scripts/camera-prices -p 'test_*.py'
+      - name: Download and validate licensed snapshots
+        env:
+          XIANYU_CAMERA_FEED_URL: ${{ vars.XIANYU_CAMERA_FEED_URL }}
+          XIANYU_CAMERA_FEED_TOKEN: ${{ secrets.XIANYU_CAMERA_FEED_TOKEN }}
+        run: python scripts/camera-prices/update.py
+      - name: Commit changed aggregates
+        id: commit
+        run: |
+          data=docs/_data/camera_market.json
+          if git diff --quiet -- "$data" && git ls-files --error-unmatch "$data" >/dev/null 2>&1; then
+            echo 'No changed aggregates.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$data"
+          git commit -m 'chore(data): refresh used camera prices'
+          for attempt in 1 2 3; do
+            if git push; then
+              echo 'changed=true' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git pull --rebase
+            sleep "$attempt"
+          done
+          exit 1
+      # As in sync-academic.yml, GITHUB_TOKEN pushes alone don't rebuild branch-based Pages.
+      - name: Request a GitHub Pages rebuild
+        if: steps.commit.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"

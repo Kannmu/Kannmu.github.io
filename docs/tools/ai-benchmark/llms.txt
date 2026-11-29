@@ -1,0 +1,27 @@
+---
+layout: none
+permalink: /tools/ai-benchmark/llms.txt
+sitemap: false
+---
+{% assign b = site.data.ai_benchmark -%}
+# AI Benchmark Scout
+
+> Creative writing, coding and estimated text API costs for {{ b.models.size }} Arena configurations in the latest verified snapshot.
+
+## Data
+
+- [Structured comparison data]({{ '/tools/ai-benchmark/data.json' | absolute_url }}): Versioned JSON with source dates, three leaders and per-model results. Each rating includes confidence bounds, vote count and percentile. Price fields are USD per million tokens. `defaultCost` is USD per 100 assumed tasks. `null` marks a missing value.
+- [English comparison]({{ '/tools/ai-benchmark/' | absolute_url }}): Rankings and interactive API cost estimate.
+- [简体中文]({{ '/tools/ai-benchmark/zh/' | absolute_url }}): Chinese interface for the same snapshot.
+
+## Citation Notes
+
+- Writing: highest published Arena style-controlled creative writing rating among configurations with at least 100 votes. Published {{ b.dates.writing }}.
+- Coding: arithmetic mean of the Text Coding ({{ b.dates.coding }}) and WebDev ({{ b.dates.webdev }}) percentiles. Each test requires at least 100 votes for the identical configuration.
+- Coding value: cheapest verified price among models within 8 coding points of the leader, assuming 100 tasks with 10,000 input and 2,000 output tokens each. Price snapshot: {{ b.dates.pricing }}.
+
+## Provenance
+
+- [Arena Leaderboard Dataset](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset): Arena Team, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), filtered and rescored here. `text_style_control/latest` supplies creative writing and text coding; `webdev/latest` supplies web app building.
+- [Models.dev API catalog](https://models.dev/api.json): First-party token rates for verified configurations, [MIT notice]({{ '/tools/ai-benchmark/models-dev-license.txt' | absolute_url }}).
+- [Technical scope]({{ '/limitations.txt' | absolute_url }}).
