@@ -31,10 +31,10 @@
       },
       "downloadStatus": "available",
       "issues": {
-        "opened": null,
-        "closed": null,
-        "rate": null,
-        "status": "unavailable"
+        "opened": 43,
+        "closed": 13,
+        "rate": 30.2,
+        "status": "available"
       },
       "history": [
         {
@@ -65,10 +65,10 @@
       },
       "downloadStatus": "available",
       "issues": {
-        "opened": null,
-        "closed": null,
-        "rate": null,
-        "status": "unavailable"
+        "opened": 104,
+        "closed": 2,
+        "rate": 1.9,
+        "status": "available"
       },
       "history": [
         {
@@ -99,10 +99,10 @@
       },
       "downloadStatus": "available",
       "issues": {
-        "opened": null,
-        "closed": null,
-        "rate": null,
-        "status": "unavailable"
+        "opened": 198,
+        "closed": 149,
+        "rate": 75.3,
+        "status": "available"
       },
       "history": [
         {
@@ -473,10 +473,10 @@
       },
       "downloadStatus": "available",
       "issues": {
-        "opened": null,
-        "closed": null,
-        "rate": null,
-        "status": "unavailable"
+        "opened": 155,
+        "closed": 42,
+        "rate": 27.1,
+        "status": "available"
       },
       "history": [
         {
@@ -619,10 +619,10 @@
       },
       "downloadStatus": "unavailable",
       "issues": {
-        "opened": null,
-        "closed": null,
-        "rate": null,
-        "status": "unavailable"
+        "opened": 203,
+        "closed": 53,
+        "rate": 26.1,
+        "status": "available"
       },
       "history": [
         {

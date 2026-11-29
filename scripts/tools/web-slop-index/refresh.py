@@ -1,7 +1,7 @@
 """Update or validate the Web Slop Index snapshot (Python standard library only)."""
 
 import argparse
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 import gzip
 from hashlib import sha256
 import json
@@ -23,6 +23,7 @@ BASELINE_END = date(2023, 1, 2)  # 2022 week labels, including 2022-12-26
 MANIFEST = "references.json"
 REFERENCE_WEEKS = (REFERENCE_END - REFERENCE_START) // WEEK
 GAP_LOOKBACK = 8
+LIVE_GRACE = timedelta(days=2)  # The previous week becomes eligible Wednesday at 00:00 UTC.
 
 
 def iso_day(value):
@@ -182,6 +183,13 @@ def missing_weeks(observations, closed_before, backfill):
     return [day for day in weeks(start, closed_before) if day not in observations]
 
 
+def observation_cutoff(as_of, now):
+    if as_of is None:
+        as_of = (now - LIVE_GRACE).date()
+    require(as_of <= now.date(), "--as-of cannot be in the future (UTC)")
+    return week_start(as_of)
+
+
 def update(output, references, cache, as_of, backfill, now):
     if output.exists():
         old = json.loads(output.read_bytes())
@@ -189,9 +197,9 @@ def update(output, references, cache, as_of, backfill, now):
     else:
         old = None
         series = {source: {} for source in SOURCES}
-    closed_before = week_start(as_of)
+    closed_before = observation_cutoff(as_of, now)
     require(closed_before > START, "--as-of must be on or after 2022-01-10 to include a closed week")
-    require(not old or iso_day(old["through"]) < closed_before,
+    require(as_of is None or not old or iso_day(old["through"]) < closed_before,
             "--as-of precedes the existing snapshot; choose a different --output to reconstruct history")
     added = issue_count = 0
     for source, observations in series.items():
@@ -223,7 +231,7 @@ def update(output, references, cache, as_of, backfill, now):
 
 def cli(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--as-of", type=iso_day, help="UTC date; collect only weeks closed as of that date")
+    parser.add_argument("--as-of", type=iso_day, help="UTC cutoff date; bypass the default two-day release grace")
     parser.add_argument("--backfill", action="store_true", help="fill all missing weeks, not just recent gaps and new weeks")
     parser.add_argument("--check", action="store_true", help="validate the snapshot and frozen references offline")
     parser.add_argument("--build-reference", action="store_true", help="initialize missing frozen reference files (bootstrap only)")
@@ -240,11 +248,10 @@ def cli(argv=None):
             print(f"Validated snapshot and frozen references through {state['through']}.")
             return 0
         now = datetime.now(UTC)
-        as_of = args.as_of or now.date()
-        require(as_of <= now.date(), "--as-of cannot be in the future (UTC)")
+        observation_cutoff(args.as_of, now)
         if args.build_reference:
             build_references(HERE, args.cache_dir)
-        update(args.output, read_references(HERE), args.cache_dir, as_of, args.backfill, now)
+        update(args.output, read_references(HERE), args.cache_dir, args.as_of, args.backfill, now)
         return 0
     except (OSError, ValueError, OverflowError, EOFError) as error:
         print(f"Web Slop Index: {error}", file=sys.stderr)
