@@ -19,6 +19,9 @@ function init(root) {
   const monthHeading = root.querySelector('#ctw-result-heading');
   const tableMonth = root.querySelector('[data-ctw-table-month]');
 
+  let previousMonth;
+  let previousSort;
+
   function render() {
     const month = Number(monthSelect.value) - 1;
     const monthName = monthSelect.selectedOptions[0].textContent;
@@ -47,24 +50,32 @@ function init(root) {
     }
 
     const [metric, direction] = sortSelect.value.split(':');
-    for (const heading of headings) {
-      if (heading.dataset.ctwCol === metric) {
-        heading.setAttribute('aria-sort', direction === 'desc' ? 'descending' : 'ascending');
-      } else {
-        heading.removeAttribute('aria-sort');
+    if (previousSort !== sortSelect.value) {
+      for (const heading of headings) {
+        if (heading.dataset.ctwCol === metric) {
+          heading.setAttribute('aria-sort', direction === 'desc' ? 'descending' : 'ascending');
+        } else {
+          heading.removeAttribute('aria-sort');
+        }
       }
     }
-    // Stable sorting preserves the snapshot's name order for equal values.
-    const ranked = metric === 'name' ? cities : [...cities].sort((a, b) =>
-      (stats(a)[metric] - stats(b)[metric]) * (direction === 'desc' ? -1 : 1));
-    for (const city of ranked) {
-      for (const key of metrics) {
-        city.row.querySelector(`[data-ctw-value="${key}"]`).textContent = number(stats(city)[key]);
+    if (month !== previousMonth) {
+      for (const city of cities) {
+        for (const key of metrics) {
+          city.row.querySelector(`[data-ctw-value="${key}"]`).textContent = number(stats(city)[key]);
+        }
+        city.row.querySelector('meter').value = stats(city).rain_days;
       }
-      city.row.querySelector('meter').value = stats(city).rain_days;
-      city.row.classList.toggle('ctw-selected', selected.includes(city));
-      tbody.append(city.row);
     }
+    if (previousSort !== sortSelect.value || (metric !== 'name' && month !== previousMonth)) {
+      // Stable sorting preserves the snapshot's name order for equal values.
+      const ranked = metric === 'name' ? cities : [...cities].sort((a, b) =>
+        (stats(a)[metric] - stats(b)[metric]) * (direction === 'desc' ? -1 : 1));
+      tbody.append(...ranked.map(({ row }) => row));
+    }
+    for (const city of cities) city.row.classList.toggle('ctw-selected', selected.includes(city));
+    previousMonth = month;
+    previousSort = sortSelect.value;
   }
 
   for (const input of [monthSelect, cityA, cityB, sortSelect]) {

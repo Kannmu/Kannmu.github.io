@@ -2,6 +2,7 @@ en:
   heading: China Travel Weather by Month
   city_count: cities
   sample_years: years of weather data
+  intro: Pick a month and two cities to see which is cooler or has fewer days of rain or snow.
   month: Month
   city_a: City A
   city_b: City B
@@ -33,6 +34,7 @@ zh-CN:
   heading: 中国城市旅行天气
   city_count: 座城市
   sample_years: 年历史天气
+  intro: 选月份和两座城市，看哪里更凉快，哪里下雨或下雪的日子更少。
   month: 月份
   city_a: 城市 A
   city_b: 城市 B

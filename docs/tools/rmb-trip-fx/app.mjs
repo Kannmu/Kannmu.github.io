@@ -75,7 +75,10 @@ function setup({ bounds, currencies, windows, copy }) {
 
   form.addEventListener('submit', event => event.preventDefault());
   form.addEventListener('input', render);
-  form.addEventListener('change', render);
+  byId('fx-swap').addEventListener('click', () => {
+    mode.value = mode.value === 'to-cny' ? 'from-cny' : 'to-cny';
+    render();
+  });
   for (const button of form.querySelectorAll('[data-fx-sample]')) {
     button.addEventListener('click', () => {
       mode.value = 'to-cny';

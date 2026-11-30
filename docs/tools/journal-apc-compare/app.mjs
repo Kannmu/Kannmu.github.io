@@ -269,8 +269,13 @@ function mount(root) {
   form.addEventListener('input', filter);
   form.addEventListener('submit', event => event.preventDefault());
   form.addEventListener('reset', () => setTimeout(filter, 0));
-  previous.addEventListener('click', () => { page--; render(); });
-  next.addEventListener('click', () => { page++; render(); });
+  function navigate(offset) {
+    page += offset;
+    render();
+    $('#ja-heading').focus();
+  }
+  previous.addEventListener('click', () => navigate(-1));
+  next.addEventListener('click', () => navigate(1));
   rows.addEventListener('click', toggleSaved);
   savedRows.addEventListener('click', toggleSaved);
   open.addEventListener('click', () => load(true));

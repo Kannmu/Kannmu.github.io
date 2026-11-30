@@ -10,60 +10,36 @@ sp_mode: ambient
   spatial composition should not use this layout — use `layout: space` and
   author stations directly.
 {%- endcomment -%}
-{%- assign rd_chars = content | strip_html | strip_newlines | size -%}
-{%- assign rd_min = rd_chars | divided_by: 620 | plus: 1 -%}
+{%- assign reader_locale = page.lang | default: site.lang -%}
+{%- assign reader_prefix = '' -%}
+{%- if reader_locale == 'zh-CN' -%}{%- assign reader_prefix = '/zh' -%}{%- endif -%}
+{%- assign reader_home = '/' | prepend: reader_prefix -%}
+{%- assign reader_archive = '/archive/' | prepend: reader_prefix -%}
 
 <div class="rd-doc">
   <div class="rd-lane">
 
     <header class="rd-head">
-      <p class="sp-eyebrow rd-head__eyebrow">
-        <i aria-hidden="true"></i>
-        <span><span data-zh>页面</span><span data-en>Page</span></span>
-        <s aria-hidden="true"></s>
-        <span>{{ page.nav-title | default: site.title | escape }}</span>
-      </p>
-
       <h1 class="rd-title" id="rd-title">{{ page.title | escape }}</h1>
 
       {% if page.subtitle %}<p class="rd-sub">{{ page.subtitle | escape }}</p>{% endif %}
 
       <div class="sp-rule rd-head__rule" aria-hidden="true"></div>
-
-      <div class="rd-metabar">
-        <div class="rd-meta">
-          <span class="sp-label"><span data-zh>类型</span><span data-en>Type</span></span>
-          <b>PAGE</b>
-        </div>
-        <div class="rd-meta">
-          <span class="sp-label"><span data-zh>长度</span><span data-en>Length</span></span>
-          <b>{{ rd_min }} MIN</b>
-          <small>{{ rd_chars }} <span data-zh>字符</span><span data-en>chars</span></small>
-        </div>
-        <div class="rd-meta">
-          <span class="sp-label"><span data-zh>站点</span><span data-en>Site</span></span>
-          <b>{{ site.title | escape }}</b>
-        </div>
-      </div>
     </header>
 
     <article class="rd-article" id="rd-article">
-      <div class="rd-article__head">
-        <span class="sp-label"><span data-zh>正文</span><span data-en>Body copy</span></span>
-        <span class="rd-article__len" aria-hidden="true">≈ <b>{{ rd_min }}</b> MIN · {{ page.date | default: site.time | date: '%Y' }}</span>
-      </div>
       <div class="rd-prose" id="rd-body">{{ content }}</div>
     </article>
 
     <footer class="rd-end">
       <div class="rd-end__foot">
         <div class="rd-end__links">
-          <a class="sp-link" href="{{ '/archive/' | relative_url }}">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          <a class="sp-link" href="{{ reader_archive | relative_url }}">
+            {% include ui-icon.html name='book-open' %}
             <span><span data-zh>全部笔记</span><span data-en>All notes</span></span>
           </a>
-          <a class="sp-link" href="{{ '/' | relative_url }}">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-6v-6H10v6H4z"/></svg>
+          <a class="sp-link" href="{{ reader_home | relative_url }}">
+            {% include ui-icon.html name='house' %}
             <span><span data-zh>返回首页</span><span data-en>Home</span></span>
           </a>
           <a class="sp-link" href="#rd-title" data-rd-top>
@@ -82,7 +58,6 @@ sp_mode: ambient
 /* heading anchors for plain pages (the post layout has its own reader script) */
 (function () {
   'use strict';
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var body = document.getElementById('rd-body');
   if (!body) return;
   [].forEach.call(body.querySelectorAll('h2, h3'), function (h, i) {
@@ -90,26 +65,10 @@ sp_mode: ambient
     var a = document.createElement('a');
     a.className = 'rd-anchor';
     a.href = '#' + h.id;
-    a.setAttribute('aria-label', '链接到本节 · Link to this section');
-    a.textContent = '#';
+    a.setAttribute('aria-label', document.documentElement.lang === 'zh-CN' ? '链接到本节' : 'Link to section');
+    {% capture page_link_icon %}{% include ui-icon.html name='link' %}{% endcapture %}
+    a.innerHTML = {{ page_link_icon | strip | jsonify }};
     h.appendChild(a);
-  });
-  [].forEach.call(document.querySelectorAll('[data-rd-top], .rd-anchor'), function (a) {
-    a.addEventListener('click', function (e) {
-      var t = document.getElementById((a.getAttribute('href') || '').slice(1));
-      if (!t) return;
-      e.preventDefault();
-      var top = t.getBoundingClientRect().top + window.pageYOffset - 96;
-      if (reduce) { window.scrollTo(0, top); return; }
-      var start = window.pageYOffset, delta = top - start, t0 = performance.now();
-      var dur = Math.min(720, Math.max(260, Math.abs(delta) * 0.22));
-      (function step(now) {
-        var k = Math.min(1, (now - t0) / dur);
-        var e2 = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-        window.scrollTo(0, start + delta * e2);
-        if (k < 1) window.requestAnimationFrame(step);
-      })(t0);
-    });
   });
 })();
 </script>

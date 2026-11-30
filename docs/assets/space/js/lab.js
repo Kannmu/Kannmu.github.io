@@ -770,7 +770,6 @@
     const reset = $('#lab-reset');
 
     if (fFocus) {
-      fFocus.setAttribute('aria-valuetext', state.focus + ' 毫米');
       fFocus.addEventListener('input', () => {
         state.focus = Math.max(30, Math.min(200, Number(fFocus.value) || 100));
         const out = $('#lab-focus-out b');
@@ -780,7 +779,6 @@
       });
     }
     if (fSteer) {
-      fSteer.setAttribute('aria-valuetext', '0 度');
       fSteer.addEventListener('input', () => {
         state.steer = Math.max(-40, Math.min(40, Number(fSteer.value) || 0));
         const out = $('#lab-steer-out b');
@@ -920,12 +918,7 @@
   };
 
   /* =================================================================== boot */
-  makeLayouts();
-  sourceMask(84);
-  sourceMask(16);
   bind();
   setRangeSemantics();
-  compute();
-  /* second pass: V8 has warmed up, so the displayed Δt is representative */
-  requestAnimationFrame(() => { if (last) compute(); });
+  schedule();
 })();

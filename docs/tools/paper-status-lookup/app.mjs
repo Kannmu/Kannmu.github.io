@@ -148,7 +148,7 @@ function init(root) {
     next.disabled = last === matches.length;
     const total = format.format(matches.length);
     const range = `${format.format(start + 1)}–${format.format(last)}`;
-    text(zh ? `共 ${total} 条通知，显示第 ${range} 条。日期沿用来源记录。` : `${total} ${matches.length === 1 ? 'notice' : 'notices'} · Showing ${range} · Dates follow source records`);
+    text(zh ? `共 ${total} 条通知，显示第 ${range} 条。` : `${total} ${matches.length === 1 ? 'notice' : 'notices'} · Showing ${range}`);
   }
 
   async function submit(event) {
@@ -170,7 +170,7 @@ function init(root) {
       page = 0;
       examples.hidden = true;
       if (matches.length) draw();
-      else text(zh ? '此快照未收录。' : 'Not listed in this snapshot.');
+      else text(zh ? '没有找到匹配的通知。可尝试 DOI、PMID 或更短的标题。' : 'No matching notices. Try a DOI, PMID, or fewer title words.');
     } catch {
       if (searchId === currentSearch) text(zh ? '无法加载快照。请重试。' : 'Could not load the snapshot. Try again.', true);
     }

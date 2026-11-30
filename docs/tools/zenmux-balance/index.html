@@ -1,16 +1,13 @@
-<!doctype html>
-<html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="ZenMux Balance Monitor 集中展示 5 小时与 7 天滚动额度、月度订阅余额、模型用量排行、时间趋势和 Provider 分布。" />
-    <title>ZenMux 额度与模型用量监控 | Kannmu Tools</title>
-    <script type="module" crossorigin src="./assets/index-Cw5Ytel9.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-GxbtZTSi.css">
-    <link rel="canonical" href="https://kannmu.top/tools/zenmux-balance/">
-</head>
-  <body>
-    <div id="app"></div>
-  </body>
-</html>
+---
+layout: standalone-tool
+lang: en
+tool_id: zenmux-balance
+title: ZenMux Balance & Model Usage Monitor
+description: Check ZenMux 5-hour and 7-day rolling quotas, monthly subscription balance, model usage trends, and provider rankings.
+seo:
+  type: WebApplication
+permalink: /tools/zenmux-balance/
+tool_css: /tools/zenmux-balance/dashboard.css
+tool_js: /tools/zenmux-balance/dashboard.mjs
+---
+{% include zenmux-balance.html %}

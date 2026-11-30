@@ -8,6 +8,13 @@ layout: space
 {%- assign rd_chars = content | strip_html | strip_newlines | size -%}
 {%- assign rd_min = rd_chars | divided_by: 620 | plus: 1 -%}
 {%- assign rd_cat = page.categories | join: ' / ' -%}
+{%- assign post_locale = page.lang | default: site.lang -%}
+{%- assign post_prefix = '' -%}
+{%- if post_locale == 'zh-CN' -%}{%- assign post_prefix = '/zh' -%}{%- endif -%}
+{%- assign post_home = '/' | prepend: post_prefix -%}
+{%- assign post_archive = '/archive/' | prepend: post_prefix -%}
+{%- assign post_about = '/about/' | prepend: post_prefix -%}
+{%- assign translated_note = site.pages | where: 'original_post', page.url | first -%}
 
 <div class="rd-doc">
 
@@ -30,29 +37,33 @@ layout: space
       <p class="rd-sub">{{ page.subtitle | escape }}</p>
       {% endif %}
 
+      {% if translated_note and translated_note.note_summary %}
+        <p class="rd-translation"><a class="sp-link" href="{{ translated_note.url | relative_url }}" lang="en" hreflang="en">{% include ui-icon.html name='globe' %}English summary</a></p>
+      {% elsif translated_note and page.translation_key == nil %}
+        <p class="rd-translation"><a class="sp-link" href="{{ translated_note.url | relative_url }}" lang="en" hreflang="en">{% include ui-icon.html name='globe' %}Read in English</a></p>
+      {% endif %}
+
       <div class="sp-rule rd-head__rule" aria-hidden="true"></div>
 
       <div class="rd-metabar">
         <div class="rd-meta">
-          <span class="sp-label"><span data-zh>日期</span><span data-en>Date</span></span>
+          <span class="sp-label">{% include ui-icon.html name='calendar' %}<span data-zh>日期</span><span data-en>Date</span></span>
           <b><time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: '%Y.%m.%d' }}</time></b>
         </div>
         <div class="rd-meta">
-          <span class="sp-label"><span data-zh>阅读</span><span data-en>Length</span></span>
-          <b>{{ rd_min }} MIN</b>
-          <small>{{ rd_chars }} <span data-zh>字符</span><span data-en>chars</span></small>
+          <span class="sp-label">{% include ui-icon.html name='clock' %}<span data-zh>阅读时间</span><span data-en>Read time</span></span>
+          <b>{{ rd_min }} <span data-zh>分钟</span><span data-en>min</span></b>
         </div>
         <div class="rd-meta">
-          <span class="sp-label"><span data-zh>作者</span><span data-en>Author</span></span>
-          <b><a href="{{ '/about/' | relative_url }}">{{ page.author | default: site.author.name | escape }}</a></b>
-          <small><span data-zh>研究笔记</span><span data-en>Research notes</span></small>
+          <span class="sp-label">{% include ui-icon.html name='user' %}<span data-zh>作者</span><span data-en>Author</span></span>
+          <b><a href="{{ post_about | relative_url }}">{{ page.author | default: site.author.name | escape }}</a></b>
         </div>
       </div>
 
       {% if page.tags and page.tags.size > 0 %}
       <div class="rd-tags">
         <span class="sp-label"><span data-zh>标签</span><span data-en>Tags</span></span>
-        {% for tag in page.tags %}<a class="sp-chip" href="{{ '/archive/' | relative_url }}" title="{{ tag | escape }}">{{ tag | escape }}</a>{% endfor %}
+        {% for tag in page.tags %}<a class="sp-chip" href="{{ post_archive | relative_url }}">{{ tag | escape }}</a>{% endfor %}
       </div>
       {% endif %}
     </header>
@@ -61,10 +72,6 @@ layout: space
     <!-- ARTICLE                                                            -->
     <!-- ================================================================== -->
     <article class="rd-article" id="rd-article">
-      <div class="rd-article__head">
-        <span class="sp-label"><span data-zh>正文</span><span data-en>Body copy</span></span>
-        <span class="rd-article__len" aria-hidden="true">≈ <b>{{ rd_min }}</b> MIN · {{ page.date | date: '%Y' }}</span>
-      </div>
       <div class="rd-prose" id="rd-body">
         {%- comment -%}
           In-article unit. It is placed after the second section heading, never
@@ -106,7 +113,6 @@ layout: space
     <section class="rd-comments" aria-labelledby="rd-comments-h">
       <div class="rd-comments__hd">
         <h2 class="sp-h3" id="rd-comments-h"><span data-zh>讨论</span><span data-en>Discussion</span></h2>
-        <span class="sp-label">GISCUS</span>
       </div>
       <div class="rd-comments__mount" id="rd-comments-mount"
            data-loaded="0"
@@ -119,10 +125,10 @@ layout: space
            data-emit-metadata="{{ site.giscus.emit_metadata }}"
            data-input-position="{{ site.giscus.input_position }}"
            data-theme="{{ giscus_theme }}"
-           data-lang="{{ site.giscus.lang }}"
+           data-lang="{{ post_locale | escape }}"
            data-loading="{{ site.giscus.loading | default: 'lazy' }}">
         <div class="rd-comments__fallback" aria-hidden="true">
-          <span><span data-zh>接近时载入评论</span><span data-en>Comments load on approach</span></span>
+          <span><span data-zh>正在加载评论…</span><span data-en>Loading comments…</span></span>
         </div>
         <div id="rd-comments"></div>
       </div>
@@ -138,7 +144,7 @@ layout: space
         <span class="sp-label">{{ page.date | date: '%Y' }} · <span data-zh>档案</span><span data-en>Archive</span></span>
       </div>
 
-      <nav class="rd-pn" aria-label="Article navigation">
+      <nav class="rd-pn" aria-label="{% if post_locale == 'zh-CN' %}文章导航{% else %}Article navigation{% endif %}">
         {% if page.previous %}
         <a class="rd-pn__a rd-pn__a--prev" href="{{ page.previous.url | relative_url }}">
           <span class="rd-pn__k">
@@ -172,11 +178,11 @@ layout: space
 
       <div class="rd-end__foot">
         <div class="rd-end__links">
-          <a class="sp-link" href="{{ '/archive/' | relative_url }}">
+          <a class="sp-link" href="{{ post_archive | relative_url }}">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
             <span><span data-zh>全部笔记</span><span data-en>All notes</span></span>
           </a>
-          <a class="sp-link" href="{{ '/' | relative_url }}">
+          <a class="sp-link" href="{{ post_home | relative_url }}">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-6v-6H10v6H4z"/></svg>
             <span><span data-zh>返回首页</span><span data-en>Home</span></span>
           </a>
@@ -199,7 +205,7 @@ layout: space
 {% unless page.no-catalog %}
 <aside class="rd-toc" id="rd-toc" data-empty="1" aria-labelledby="rd-toc-h">
   <div class="rd-toc__hd">
-    <span class="sp-label" id="rd-toc-h"><span data-zh>目录</span><span data-en>Catalog</span></span>
+    <span class="sp-label" id="rd-toc-h"><span data-zh>目录</span><span data-en>On this page</span></span>
     <span class="rd-toc__pct" id="rd-pct">0%</span>
   </div>
   <ol class="rd-toc__list" id="rd-toc-list"></ol>
@@ -233,6 +239,9 @@ layout: space
     if (t.classList.contains('rouge-table')) return;
     var wrap = document.createElement('div');
     wrap.className = 'rd-tablewrap';
+    wrap.tabIndex = 0;
+    wrap.setAttribute('role', 'region');
+    wrap.setAttribute('aria-label', document.documentElement.lang === 'zh-CN' ? '可滚动表格' : 'Scrollable table');
     t.parentNode.insertBefore(wrap, t);
     wrap.appendChild(t);
   });
@@ -256,10 +265,12 @@ layout: space
       if (depth === 2) h2n++;
 
       var a = document.createElement('a');
+      a.setAttribute('title', document.documentElement.lang === 'zh-CN' ? '链接到本节' : 'Link to section');
       a.className = 'rd-anchor';
       a.href = '#' + h.id;
-      a.setAttribute('aria-label', '链接到本节 · Link to this section');
-      a.textContent = '#';
+      a.setAttribute('aria-label', a.title);
+      {% capture heading_link_icon %}{% include ui-icon.html name='link' %}{% endcapture %}
+      a.innerHTML = {{ heading_link_icon | strip | jsonify }};
       h.appendChild(a);
 
       if (tocEl && listEl) {

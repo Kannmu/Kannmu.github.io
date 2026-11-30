@@ -42,6 +42,7 @@
   letter-spacing: 0;
   overflow-wrap: anywhere;
 }
+.pd-intro { margin: 7px 0 0; color: var(--kt-muted); }
 .pd-scan {
   display: flex;
   align-items: baseline;
@@ -164,6 +165,7 @@
   font: 650 1rem var(--pd-mono);
   text-decoration: none;
 }
+.pd-permalink svg { width: 15px; height: 15px; }
 .pd-permalink:hover { background: var(--kt-tint); }
 .pd-event h3 { margin: 0; font-size: 1rem; line-height: 1.4; }
 .pd-summary { margin: 4px 0 0; font-size: .9375rem; white-space: pre-line; }

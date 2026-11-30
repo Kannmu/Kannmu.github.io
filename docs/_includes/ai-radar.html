@@ -46,12 +46,15 @@
 {%- assign radar_accent_lead = radar_accent | slice: 0, 1 -%}
 {%- assign radar_accent_rest = radar_accent | remove_first: '#' | remove: '0' | remove: '1' | remove: '2' | remove: '3' | remove: '4' | remove: '5' | remove: '6' | remove: '7' | remove: '8' | remove: '9' | remove: 'a' | remove: 'b' | remove: 'c' | remove: 'd' | remove: 'e' | remove: 'f' -%}
 {%- assign radar_row_count = radar_snapshot.rows | size -%}
+{%- assign radar_title = page.radar_title | default: radar_copy.title -%}
+{%- assign radar_description = page.radar_description | default: radar_copy.description -%}
+{%- assign radar_icon = page.radar_icon | default: 'activity' -%}
 <div class="ai-radar" data-ai-radar data-radar-icons="{{ radar_icons | escape }}"{% if radar_accent.size == 7 and radar_accent_lead == '#' and radar_accent_rest == '' %} style="--radar-accent:{{ radar_accent | escape }}"{% endif %}>
   <header class="kt-title ai-radar__title">
     <div>
-      <p class="ai-radar__eyebrow"><svg aria-hidden="true"><use href="{{ radar_icons | escape }}#activity"></use></svg>{{ radar_copy.eyebrow | escape }}</p>
-      <h1>{{ radar_copy.title | escape }}</h1>
-      <p>{{ radar_copy.description | escape }}</p>
+      <p class="ai-radar__eyebrow">{% include ui-icon.html name=radar_icon %}{{ radar_copy.eyebrow | escape }}</p>
+      <h1>{{ radar_title | escape }}</h1>
+      <p>{{ radar_description | escape }}</p>
     </div>
     {% if radar_snapshot.updated_at %}
       <a class="ai-radar__updated" href="#radar-method"><span>{{ radar_updated | escape }}</span><time datetime="{{ radar_snapshot.updated_at | escape }}">{{ radar_snapshot.updated_at | date: '%Y-%m-%d %H:%M' }} UTC</time></a>
@@ -120,7 +123,7 @@
       </div>
       <div class="ai-radar__links">
         <a href="{{ radar_data | relative_url | escape }}"><svg aria-hidden="true"><use href="{{ radar_icons | escape }}#code"></use></svg>JSON</a>
-        <a href="{{ radar_context | relative_url | escape }}">{{ radar_machine | escape }}</a>
+        <a href="{{ radar_context | relative_url | escape }}">{% include ui-icon.html name='book-open' %}{{ radar_machine | escape }}</a>
       </div>
     </div>
     <form class="ai-radar__controls" data-radar-form aria-labelledby="radar-table-title" hidden>
@@ -137,7 +140,7 @@
       {% endfor %}
       <div class="ai-radar__actions">
         <button type="button" class="kt-button" data-radar-reset><svg aria-hidden="true"><use href="{{ radar_icons | escape }}#x"></use></svg><span>{{ radar_reset | escape }}</span></button>
-        <button type="button" class="kt-button" data-radar-share title="{{ radar_share | escape }}" aria-label="{{ radar_share | escape }}"><svg aria-hidden="true"><use href="{{ radar_icons | escape }}#copy"></use></svg></button>
+        <button type="button" class="kt-button" data-radar-share>{% include ui-icon.html name='link' %}{{ radar_share | escape }}</button>
         <span class="ai-radar__share-status" data-radar-share-status role="status"></span>
       </div>
       <label class="ai-radar__share-field" data-radar-share-field hidden>
@@ -242,8 +245,8 @@
   "@context": "https://schema.org",
   "@type": "Dataset",
   "@id": {{ radar_base | append: '#dataset' | absolute_url | jsonify | replace: '<', '\u003c' }},
-  "name": {{ radar_copy.title | jsonify | replace: '<', '\u003c' }},
-  "description": {{ radar_copy.description | jsonify | replace: '<', '\u003c' }},
+  "name": {{ radar_title | jsonify | replace: '<', '\u003c' }},
+  "description": {{ radar_description | jsonify | replace: '<', '\u003c' }},
   "url": {{ page.url | absolute_url | jsonify | replace: '<', '\u003c' }},
   "inLanguage": {{ radar_lang | jsonify }},
   {% if radar_snapshot.updated_at %}"dateModified": {{ radar_snapshot.updated_at | jsonify | replace: '<', '\u003c' }},{% endif %}

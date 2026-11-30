@@ -6,6 +6,7 @@ on:
       - 'docs/**'
       - 'scripts/check-site.py'
       - 'scripts/search-discovery.py'
+      - 'scripts/site-sw.test.mjs'
       - 'scripts/tools/research/check.py'
       - '.github/workflows/site-discovery.yml'
   push:
@@ -13,13 +14,19 @@ on:
       - 'docs/**'
       - 'scripts/check-site.py'
       - 'scripts/search-discovery.py'
+      - 'scripts/site-sw.test.mjs'
       - 'scripts/tools/research/check.py'
       - '.github/workflows/site-discovery.yml'
   workflow_dispatch:
+    inputs:
+      routes:
+        description: 'IndexNow replay: space-separated canonical paths on the default branch (up to 50 URLs)'
+        type: string
+        required: false
 
 permissions:
   contents: read
-  pages: read
+  checks: read
 
 jobs:
   discovery:
@@ -36,9 +43,11 @@ jobs:
         run: python3 scripts/check-site.py _site
       - name: Check research snapshots and built pages
         run: python3 -B scripts/tools/research/check.py --site _site
+      - name: Test the site service worker
+        run: node --test scripts/site-sw.test.mjs
       - name: Verify deployed site and notify IndexNow about editorial changes
         if: >-
-          github.event_name == 'push' && github.ref_name == github.event.repository.default_branch &&
+          github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
           github.run_attempt == 1 && github.event.before != '0000000000000000000000000000000000000000'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,24 +59,43 @@ jobs:
             python3 -B scripts/search-discovery.py --site _site --wait-seconds 120
             exit 0
           fi
-          # Branch-sourced Pages builds run separately from this validation job.
+          # The Cloudflare GitHub app reports production deployments on the pushed SHA.
           for attempt in {1..24}; do
-            build=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '.commit + " " + .status')
-            read -r sha status <<< "$build"
-            if [[ "$sha" == "$GITHUB_SHA" && "$status" == 'built' ]]; then break; fi
-            if [[ "$sha" == "$GITHUB_SHA" && "$status" == 'errored' ]]; then
-              echo '::error::GitHub Pages could not build this revision.'
-              exit 1
-            fi
-            latest=$(git ls-remote origin "refs/heads/${GITHUB_REF_NAME}" | cut -f1)
-            if [[ -n "$latest" && "$latest" != "$GITHUB_SHA" ]]; then
+            latest=$(git ls-remote origin "$GITHUB_REF" | cut -f1)
+            if [[ "$latest" != "$GITHUB_SHA" ]]; then
               echo 'Superseded by a newer push; no notification sent.'
               exit 0
             fi
+            check=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=Cloudflare%20Pages&filter=all&per_page=100" --jq '
+              [.check_runs[] | select(.name == "Cloudflare Pages" and .app.slug == "cloudflare-workers-and-pages"
+                and ((.details_url // "") | startswith("https://dash.cloudflare.com/?to=/") and contains("/pages/view/kannmu-github-io/")))]
+              | max_by(.id) | select(. != null) | [.head_sha, .status, .conclusion] | @tsv')
+            read -r sha status conclusion <<< "$check"
+            if [[ "$sha" == "$GITHUB_SHA" && "$status" == 'completed' ]]; then
+              if [[ "$conclusion" == 'success' ]]; then break; fi
+              echo "::error::Cloudflare Pages deployment finished with conclusion: $conclusion."
+              exit 1
+            fi
             if [[ "$attempt" == 24 ]]; then
-              echo '::error::Timed out waiting for this revision on GitHub Pages.'
+              echo '::error::Timed out waiting for the Cloudflare Pages deployment check on this commit.'
               exit 1
             fi
             sleep 10
           done
           python3 -B scripts/search-discovery.py --site _site --since "$BASE_SHA" --wait-seconds 120 --submit
+      - name: Replay explicitly selected IndexNow routes
+        if: >-
+          github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+          inputs.routes != ''
+        env:
+          REPLAY_ROUTES: ${{ inputs.routes }}
+        run: |
+          set -euo pipefail
+          input=${REPLAY_ROUTES//$'\r'/ }
+          read -r -a routes <<< "${input//$'\n'/ }"
+          if (( ${#routes[@]} == 0 )); then exit 0; fi
+          args=()
+          for route in "${routes[@]}"; do
+            args+=("--route=$route")
+          done
+          python3 -B scripts/search-discovery.py --site _site --wait-seconds 120 --submit "${args[@]}"

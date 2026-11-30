@@ -15,6 +15,7 @@
   <header class="kt-title">
     <p>{{ text.eyebrow }}</p>
     <h1>{{ page.title | escape }}</h1>
+    <p>{{ text.light_guide | escape }}</p>
   </header>
 
   <form class="photo-form" data-form hidden>
@@ -131,5 +132,5 @@
   {% include life-data/sources.html snapshot=snapshot %}
   {% include life-data/related.html %}
   {% include life-data/dataset.html snapshot=snapshot %}
-  <script type="application/json" data-copy>{{ text.copy | jsonify | replace: '<', '\u003c' }}</script>
+  <script type="application/json" data-copy>{"labels":{{ text.copy | jsonify | replace: '<', '\u003c' }},"above":{{ text.scrub_value | jsonify }},"below":{{ text.scrub_below | jsonify }}}</script>
 </div>

@@ -91,6 +91,7 @@ function renderChart(target, journals, rows, format, dark) {
       svgNode('text', { ...labelStyle, x: left - 6, y: y(tick) + 4, 'text-anchor': 'end' }, format.format(tick)));
   }
   rows.forEach(({ year }, index) => {
+    if (width < 350 && rows.length > 4 && index % 2 && index !== rows.length - 1) return;
     chart.append(svgNode('text', { ...labelStyle, x: x(index), y: height - 8, 'text-anchor': 'middle' }, year));
   });
   const legend = element('ul', undefined, { class: 'research-links research-fine' });
@@ -104,7 +105,7 @@ function renderChart(target, journals, rows, format, dark) {
       path += `${adjacent ? 'L' : 'M'}${x(index)},${y(count)} `;
       adjacent = true;
     });
-    chart.append(svgNode('path', { d: path.trim(), stroke: color, 'stroke-dasharray': dashes[slot], 'stroke-width': 2.3 }));
+    chart.append(svgNode('path', { d: path.trim(), fill: 'none', stroke: color, 'stroke-dasharray': dashes[slot], 'stroke-width': 2.3 }));
     rows.forEach(({ counts: values }, index) => {
       if (values[slot] !== null) chart.append(svgNode('circle', { cx: x(index), cy: y(values[slot]), r: 2.5, stroke: color, fill: 'var(--kt-panel)' }));
     });
@@ -163,7 +164,12 @@ function mount(root, data) {
     return results.length;
   }
 
-  const redrawChart = () => renderChart(chart, plottedJournals, plottedRows, format, dark.matches);
+  const drawChart = () => renderChart(chart, plottedJournals, plottedRows, format, dark.matches);
+  let drawnWidth;
+  function redrawChart() {
+    drawChart();
+    drawnWidth = chart.clientWidth;
+  }
   function redraw() {
     plottedJournals = selection.filter(Boolean).map((code) => lookup.get(code));
     plottedRows = publicationRows(data.years, plottedJournals, Number(range.value));
@@ -192,12 +198,8 @@ function mount(root, data) {
   range.addEventListener('change', redraw);
   dark.addEventListener('change', redrawChart);
   if (typeof ResizeObserver === 'function') {
-    let width;
-    new ResizeObserver(([entry]) => {
-      if (entry.contentRect.width !== width) {
-        width = entry.contentRect.width;
-        redrawChart();
-      }
+    new ResizeObserver(() => {
+      if (chart.clientWidth !== drawnWidth) redrawChart();
     }).observe(chart);
   }
 }

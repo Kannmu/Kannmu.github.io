@@ -1,7 +1,7 @@
 en:
   kicker: Language monitor
   heading: The Web Slop Index
-  lead: Track how often AI-associated English words appear in public writing.
+  lead: See how often words linked to AI show up in Hacker News comments and arXiv abstracts.
   updated: Updated weekly
   week_of: Week of
   date_format: '%b %-d, %Y'
@@ -16,8 +16,8 @@ en:
   metric_group: Metric
   range_group: Date range
   all: All
-  half_year: 6M
-  year: 1Y
+  half_year: 6 months
+  year: 1 year
   chart_label: Weekly trends, with each point pooling four consecutive weeks
   loading: Loading trend chart…
   corpus_group: Text sources
@@ -61,7 +61,7 @@ en:
 zh-CN:
   kicker: 语言观测站
   heading: 互联网 AI 含水量指数
-  lead: 每周记录公开英文文本中 AI 相关措辞的使用频率。
+  lead: 看看与 AI 相关的英语词汇在 Hacker News 评论和 arXiv 摘要里出现得有多频繁。
   updated: 每周更新
   week_of: 当周起始
   date_format: '%Y-%m-%d'

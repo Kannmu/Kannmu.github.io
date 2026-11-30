@@ -35,6 +35,7 @@
     <div class="ws-chart-head">
       <div>
         <h2 id="ws-trends">{{ c.history }}</h2>
+        <p><a href="#ws-readings" data-readings-link>{{ c.table | escape }}</a></p>
         {% if s.through %}<p class="ws-fresh"><span>{{ c.updated }}</span><span class="ws-dot" aria-hidden="true"></span><span>{{ c.week_of }} <time datetime="{{ s.through }}">{{ s.through | date: c.date_format }}</time></span></p>{% endif %}
       </div>
       <a href="{{ csv }}" class="kt-button ws-download" download title="{{ c.read_csv }}" aria-label="{{ c.read_csv }}"><svg aria-hidden="true"><use href="{{ icons }}#download"></use></svg>CSV</a>
@@ -86,7 +87,7 @@
       <li><a href="{{ json }}"><svg aria-hidden="true"><use href="{{ icons }}#code"></use></svg>{{ c.read_json }}</a></li>
       <li><a href="{{ guide }}">{{ c.cite }}</a></li>
     </ul>
-    <details class="ws-disclosure">
+    <details class="ws-disclosure" id="ws-readings">
       <summary>{{ c.table }}</summary>
       <div class="ws-table-wrap" tabindex="0" role="region" aria-label="{{ c.table }}">
         <table>

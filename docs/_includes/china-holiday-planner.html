@@ -3,6 +3,7 @@
 {% assign latest = snapshot.years | last %}
 <header class="kt-title chp-title">
   <h1>{{ page.title | escape }}</h1>
+  <p>{{ ui.intro | escape }}</p>
 </header>
 
 <div class="chp" data-chp>
@@ -29,7 +30,7 @@
   <section aria-labelledby="chp-results-heading">
     <div class="chp-results-header">
       <h2 id="chp-results-heading">{{ ui.results | escape }} <span data-chp-results-year>{{ snapshot.default_year }}</span></h2>
-      <p data-chp-evidence><a data-chp-notice href="{{ latest.official_url | escape }}">{{ ui.official | escape }}</a> <span class="chp-published">· {{ ui.published | escape }} <time datetime="{{ latest.published_on }}" data-chp-published>{{ latest.published_on }}</time></span></p>
+      <p data-chp-evidence><a data-chp-notice href="{{ latest.official_url | escape }}">{{ ui.official | escape }} <svg width="16" height="16" aria-hidden="true"><use href="{{ '/tools/shared/icons.svg#arrow-up-right' | relative_url }}"></use></svg></a> <span class="chp-published">· {{ ui.published | escape }} <time datetime="{{ latest.published_on }}" data-chp-published>{{ latest.published_on }}</time></span></p>
     </div>
     <p class="kt-status chp-status" data-chp-status role="status" hidden></p>
     <p class="kt-visually-hidden" data-chp-live aria-live="polite"></p>

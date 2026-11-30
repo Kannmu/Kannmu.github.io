@@ -62,7 +62,11 @@ async function start() {
   const covered = $('#cp-covered-only');
   const quote = $('#cp-quote');
   const list = $('[data-model-list]');
-  const coveredInMarket = (item) => observations(data, item.id, market).length > 0;
+  const coverage = new Map();
+  const coveredInMarket = (item) => {
+    if (!coverage.has(market)) coverage.set(market, new Set(models.filter((model) => observations(data, model.id, market).length).map((model) => model.id)));
+    return coverage.get(market).has(item.id);
+  };
 
   function refreshUrl() {
     const current = new URL(location.href);
@@ -296,7 +300,9 @@ async function start() {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     select(modelIds.get(pick.dataset.pick), pick.dataset.pickMarket || market);
-    $('#cp-detail').scrollIntoView({ block: 'start' });
+    const detail = $('#cp-detail');
+    detail.focus({ preventScroll: true });
+    detail.scrollIntoView({ block: 'start' });
   });
   for (const button of $$('[data-days]')) button.addEventListener('click', () => {
     windowDays = Number(button.dataset.days);

@@ -33,8 +33,14 @@
   data-less-label="{% if zh %}收起{% else %}Show less{% endif %}">
   <header class="toolbox-heading toolbox-directory-heading" id="sp-tools-index" tabindex="-1">
     <div>
+<<<<<<< HEAD
       <p class="toolbox-eyebrow"><svg aria-hidden="true"><use href="{{ icons }}#layout-grid"></use></svg> Kannmu Tools</p>
       <h1>{% if zh %}在线工具箱{% else %}Browser Tools{% endif %}</h1>
+=======
+      <h1>{% include ui-icon.html name='layout-grid' %}{% if zh %}在线工具箱{% else %}Browser Tools{% endif %}</h1>
+      <p class="toolbox-intro">{% if zh %}在线计算、排照片、生成图片、查数据。{% else %}Calculate, arrange photos, make images, or explore data.{% endif %}</p>
+      <a class="toolbox-datasets" href="{{ datasets | relative_url }}"><svg aria-hidden="true"><use href="{{ icons }}#download"></use></svg>{% if zh %}数据下载{% else %}Data downloads{% endif %}</a>
+>>>>>>> efc1ecd6cfd221164d85a20b51dffcefb542f14f
     </div>
     <div class="toolbox-directory-meta">
       <p>{% if zh %}{{ catalog.tools.size }} 项工具 · {{ active_groups }} 个大类{% else %}{{ catalog.tools.size }} tools · {{ active_groups }} categories{% endif %}</p>
@@ -42,6 +48,7 @@
     </div>
   </header>
 
+<<<<<<< HEAD
   <div class="toolbox-layout">
     <aside class="toolbox-sidebar">
       <p class="toolbox-toc-title">{{ toc_label }}</p>
@@ -102,6 +109,11 @@
         <button type="button" data-reset>{% if zh %}查看全部工具{% else %}Show all tools{% endif %}</button>
       </div>
 
+=======
+  <div class="toolbox-bar">
+    <nav class="toolbox-filters" aria-label="{% if zh %}工具分类{% else %}Tool categories{% endif %}">
+      <a class="toolbox-filter" href="#sp-tools-index" data-filter="all" aria-current="true">{% include ui-icon.html name='layout-grid' %}{% if zh %}全部{% else %}All{% endif %} <span>{{ catalog.tools.size }}</span></a>
+>>>>>>> efc1ecd6cfd221164d85a20b51dffcefb542f14f
       {%- for group in catalog.groups -%}
         {%- assign entries = ordered | where: 'group', group.id -%}
         {%- if entries.size == 0 -%}{%- continue -%}{%- endif -%}

@@ -4,6 +4,7 @@
 import csv
 import datetime as dt
 import json
+import re
 import sys
 from functools import lru_cache
 from html import unescape
@@ -52,6 +53,7 @@ class Document(HTMLParser):
         self.stylesheets = set()
         self.times = set()
         self.has_ad_unit = False
+        self.sprite_icons = set()
         self.radar_columns = []
         self.radar_rows = []
         self.radar_has_text = False
@@ -93,6 +95,10 @@ class Document(HTMLParser):
             self.scripts.add(attr["src"])
         elif tag == "ins" and "adsbygoogle" in attr.get("class", "").split():
             self.has_ad_unit = True
+        elif tag == "use":
+            href = attr.get("href", "")
+            if "/tools/shared/icons.svg#" in href:
+                self.sprite_icons.add(href.rsplit("#", 1)[-1])
         elif tag == "time" and attr.get("datetime"):
             self.times.add(attr["datetime"])
         elif tag == "tr" and "data-radar-row" in attr:
@@ -373,7 +379,24 @@ def check_downloads(catalog, locs):
             require(CATALOG_URL in catalogs and ORIGIN + "/api/catalog.json" not in catalogs, f"Stale catalog meta: {url}")
 
 
+def check_cloudflare_headers():
+    headers = resource_text(ORIGIN + "/_headers")
+    require("https://kannmu-github-io.pages.dev/*\n  X-Robots-Tag: noindex" in headers,
+            "Missing hostname-scoped noindex for the duplicate Pages host")
+    require("/sw.js\n  Cache-Control: no-cache" in headers, "The worker URL must revalidate")
+    immutable = "\n  Cache-Control: public, max-age=31536000, immutable"
+    directory_patterns = {"/tools/:tool/assets/*": "tools/*/assets", "/portfolio/dist/assets/*": "portfolio/dist/assets"}
+    for url_pattern, glob in directory_patterns.items():
+        require(url_pattern + immutable in headers, f"Missing immutable cache header for {url_pattern}")
+        for folder in ROOT.glob(glob):
+            for asset in folder.rglob("*"):
+                if asset.is_file():
+                    require(re.search(r"-[A-Za-z0-9_-]{8}\.[a-z0-9]+$", asset.name),
+                            f"Unversioned file covered by immutable cache: {asset.relative_to(ROOT)}")
+
+
 def main():
+    check_cloudflare_headers()
     ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     sitemap = ET.parse(ROOT / "sitemap.xml")
     rows = sitemap.findall("s:url", ns)
@@ -418,10 +441,23 @@ def main():
                 if other:
                     require(other.lang == lang and dict(other.alternates) == alternatives,
                             f"Non-reciprocal hreflang for {url} → {other_url}")
-    for route in ("/404.html", "/offline.html", "/portfolio/dist/"):
+    sprite = set(re.findall(r'<symbol id="([^"]+)"', resource_text(ORIGIN + "/tools/shared/icons.svg")))
+    require(bool(sprite), "Missing shared icon symbols")
+    for url in locs:
+        if not urlsplit(url).path.endswith(("/", ".html")):
+            continue
+        doc = document(url)
+        if doc:
+            require(not (doc.sprite_icons - sprite), f"Unknown shared icons at {url}: {sorted(doc.sprite_icons - sprite)}")
+    for route in ("/404.html", "/offline.html", "/zh/404.html", "/zh/offline.html", "/portfolio/dist/"):
         url = ORIGIN + route
         doc = document(url)
         require(url not in locs and doc and "noindex" in doc.meta.get("robots", ""), f"Utility URL is indexable: {route}")
+    for path in ("/404.html", "/offline.html"):
+        en, zh = document(ORIGIN + path), document(ORIGIN + "/zh" + path)
+        require(en and zh and en.lang == "en" and zh.lang == "zh-CN" and
+                "/zh" + path in en.links and path in zh.links,
+                f"Missing reciprocal locale switch: {path}")
     for path in ("/", "/tools/", "/about/", "/archive/", "/Portfolio/", "/lab/", "/privacy/", "/contact/"):
         en, zh = ORIGIN + path, ORIGIN + "/zh" + path
         require(en in locs and zh in locs, f"Missing locale from sitemap: {path}")
@@ -443,7 +479,7 @@ def main():
             ids.add(tool_id)
             require(url in locs and url in links, f"Tool not discoverable from directory and sitemap: {url}")
             localized = tool["localized_urls"]
-            if tool_id in {"calcflow", "pholo"}:
+            if tool_id in {"calcflow", "pholo", "genplant", "image-studio", "t-sim"}:
                 require(localized.get("zh-CN") == url + "?lang=zh-CN", f"Missing Chinese app link: {url}")
             for lang, other in localized.items():
                 if lang == "zh-CN" and other == url + "?lang=zh-CN":
@@ -459,13 +495,27 @@ def main():
         doc = document(ORIGIN + route)
         require(doc and not any('adsbygoogle.js' in src for src in doc.scripts), f'Unexpected ad runtime: {route}')
     doc = document(ORIGIN + '/tools/image-studio/')
-    require(doc and doc.has_h1 and "/zh/privacy/" in doc.links, "Image Studio is missing its static article or privacy link")
+    require(doc and doc.has_h1 and {"/privacy/", "/zh/privacy/"} <= doc.links,
+            "Image Studio is missing its static article or localized privacy links")
     slop = ROOT / 'tools/web-slop-index'
     snapshot = json.loads((slop / 'data.json').read_text(encoding='utf-8'))
     with (slop / 'history.csv').open(encoding='utf-8', newline='') as handle:
         actual = [(row.get('source'), row.get('week_start_utc'), row.get('texts')) for row in csv.DictReader(handle)]
     expected = [(source['id'], row['week'], str(row['texts'])) for source in snapshot['sources'] for row in source['weeks']]
     require(bool(expected) and actual == expected, 'Web Slop Index CSV must have one row per published source-week')
+    index = json.loads(resource_text(ORIGIN + "/search.json"))
+    notes = [row for row in index if row["lang"] == "en" and row["url"].startswith("/en/")]
+    require(bool(notes) and len({row["note"] for row in notes}) == len(notes), "Missing or duplicate English notes in search")
+    for row in notes:
+        note_url = ORIGIN + row["url"]
+        original_url = ORIGIN + row["note"]
+        translated, original = document(note_url), document(original_url)
+        if not translated or not original:
+            continue
+        require(translated.lang == "en" and original.lang == "zh-CN", f"Wrong note language: {note_url}")
+        require(row["note"] in translated.links and row["url"] in original.links,
+                f"Missing reciprocal note link: {note_url}")
+
     require('## Sources and methods' in (slop / 'llms.txt').read_text(encoding='utf-8').splitlines(), 'Web Slop Index citation guide lost line breaks')
     for path in ('/tools/web-slop-index/', '/tools/web-slop-index/zh/'):
         doc = document(ORIGIN + path)

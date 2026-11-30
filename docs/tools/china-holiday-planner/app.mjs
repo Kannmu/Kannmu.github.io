@@ -1,3 +1,4 @@
+import { copyText } from '../shared/runtime.js';
 import { DEFAULT_BUDGET, findPlans, makeCalendar, sharedPlan } from './core.mjs';
 
 const root = document.querySelector('[data-chp]');
@@ -76,7 +77,7 @@ function init(first) {
       const fallback = get('share-url', node);
       const copied = get('copied', node);
       try {
-        await navigator.clipboard.writeText(url.href);
+        await copyText(url.href);
         fallback.hidden = true;
         copied.textContent = ui.copied;
       } catch {

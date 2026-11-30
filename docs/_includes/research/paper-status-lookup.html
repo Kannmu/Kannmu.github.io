@@ -13,7 +13,7 @@
       <label class="kt-label" for="paper-status-query">{% if paper_zh %}论文 DOI、PMID 或标题{% else %}Paper DOI, PMID, or title{% endif %}</label>
       <input class="kt-field" id="paper-status-query" type="search" name="query" required autocomplete="off" maxlength="1024" spellcheck="false" enterkeyhint="search" placeholder="{% if paper_zh %}可粘贴 DOI 或 PubMed 链接{% else %}Paste a DOI or PubMed link{% endif %}">
     </div>
-    <button class="kt-button" type="submit">{% if paper_zh %}查询{% else %}Search{% endif %}</button>
+    <button class="kt-button" type="submit"><svg aria-hidden="true"><use href="{{ '/tools/shared/icons.svg#search' | relative_url }}"></use></svg>{% if paper_zh %}查询{% else %}Search{% endif %}</button>
   </form>
   <p class="kt-status" data-paper-status-message role="status" aria-atomic="true" hidden></p>
   <section aria-labelledby="paper-status-results" data-paper-results hidden>

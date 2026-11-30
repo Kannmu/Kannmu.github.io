@@ -12,7 +12,7 @@
   <header class="ap-heading">
     <div>
       <h1>{{ ui.title }}</h1>
-      <p>{{ ui.subtitle }}</p>
+      <p>{% if page.lang == 'zh-CN' %}比较 Gemini、Claude 和 Codex 在各地的官网和 App Store 订阅价格。{% else %}Compare Gemini, Claude, and Codex subscription prices by country on the web and App Store.{% endif %}</p>
     </div>
     {% if data.checkedAt %}<p class="ap-date"><span>{{ ui.checked }}</span> <time datetime="{{ data.checkedAt }}">{{ data.checkedAt | date: '%Y-%m-%d %H:%M' }} UTC</time></p>{% endif %}
   </header>
@@ -20,7 +20,7 @@
   <div class="ap-provider-bar" role="group" aria-label="{{ ui.provider }}" data-ap-live hidden>
     {% for provider in data.providers %}
     <button type="button" class="ap-provider" data-ap-provider="{{ provider.id }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
-      <span class="ap-provider-icon" aria-hidden="true"><svg><use href="{{ sprite }}#{% case provider.id %}{% when 'gemini' %}sparkles{% when 'claude' %}activity{% else %}chart{% endcase %}"></use></svg></span>
+      <span class="ap-provider-icon" aria-hidden="true"><svg><use href="{{ sprite }}#{% case provider.id %}{% when 'gemini' %}sparkles{% when 'claude' %}activity{% else %}code{% endcase %}"></use></svg></span>
       <span><strong>{{ provider.name }}</strong><small>{{ provider.company }}</small></span>
     </button>
     {% endfor %}
@@ -51,12 +51,12 @@
       <label class="ap-sort"><span class="ap-sr">{{ ui.sort }}</span><select id="ap-sort" class="kt-field"><option value="asc">{{ ui.asc }}</option><option value="desc">{{ ui.desc }}</option><option value="name">{{ ui.name }}</option></select></label>
       <label class="ap-toggle"><input type="checkbox" id="ap-unpriced">{{ ui.unpriced }}</label>
     </div>
-    <div class="ap-table-wrap" tabindex="0">
-      <table class="ap-table" aria-label="{{ ui.compare }}">
+    <div class="ap-table-wrap" tabindex="0" role="region" aria-labelledby="ap-compare-heading">
+      <table class="ap-table" aria-labelledby="ap-compare-heading">
         <thead><tr><th scope="col">{{ ui.rank }}</th><th scope="col">{{ ui.market }}</th><th scope="col">{{ ui.local }}</th><th scope="col" id="ap-fx-column">{{ ui.converted }} USD</th><th scope="col">{{ ui.source }}</th></tr></thead>
         <tbody id="ap-rows">
           {% for row in rows limit: 12 %}{% assign market = data.markets | where: 'code', row.market | first %}
-          <tr><td>{{ forloop.index }}</td><th scope="row">{{ market[lang_key] | escape }} <small>{{ row.market }}</small></th><td>{{ row.amount }} {{ row.currency }}</td><td>${{ row.usd | round: 2 }}</td><td><a class="ap-source" href="{{ row.source | escape }}" rel="noopener" target="_blank" title="{{ ui.source }}: {{ market[lang_key] | escape }}"><svg aria-hidden="true"><use href="{{ sprite }}#arrow-up-right"></use></svg><span class="ap-sr">{{ ui.source }}</span></a></td></tr>
+          <tr><td>{{ forloop.index }}</td><th scope="row">{{ market[lang_key] | escape }} <small>{{ row.market }}</small></th><td>{{ row.amount }} {{ row.currency }}</td><td>${{ row.usd | round: 2 }}</td><td><a class="ap-source" href="{{ row.source | escape }}" rel="noopener" target="_blank" title="{{ ui.source }}: {{ market[lang_key] | escape }}"><svg aria-hidden="true"><use href="{{ sprite }}#arrow-up-right"></use></svg><span class="ap-sr">{{ ui.source }}: {{ market[lang_key] | escape }}</span></a></td></tr>
           {% else %}<tr><td colspan="5">{{ ui.noQuote }}</td></tr>{% endfor %}
         </tbody>
       </table>

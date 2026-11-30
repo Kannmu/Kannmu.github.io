@@ -1,0 +1,117 @@
+/* UI typography for the site, reading, and tool shells. No font download. */
+:root {
+  --ui-sans: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", Arial, sans-serif;
+  --ui-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --font-sans: var(--ui-sans);
+  --font-serif: var(--ui-sans);
+  --font-mono: var(--ui-mono);
+  --f-body: var(--ui-sans);
+  --f-display: var(--ui-sans);
+  --f-cjk: var(--ui-sans);
+  --f-serif: var(--ui-sans);
+  --f-mono: var(--ui-mono);
+}
+
+body, body.sp-body { font-size: 1.125rem; letter-spacing: 0; -webkit-font-smoothing: auto; }
+.ui-icon { flex: none; width: 1.1em; height: 1.1em; }
+.site-header__inner { gap: 1rem; }
+.brand__name, .sp-brand__name { font-size: 1.05rem; font-weight: 700; text-transform: none; letter-spacing: 0; }
+.brand__mark, .sp-brand__mark { font: 700 1rem/1 var(--ui-sans); }
+.site-nav { gap: 1rem; }
+.site-nav a, .sp-menu a {
+  display: inline-flex;
+  align-items: center;
+  gap: .35em;
+  min-height: 44px;
+  font: 600 1rem/1.25 var(--ui-sans);
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 1;
+}
+.tool-btn { width: 44px; height: 44px; }
+.tool-btn svg { width: 18px; height: 18px; stroke-width: 2; }
+.nav-burger[aria-expanded='false'] svg:last-child, .nav-burger[aria-expanded='true'] svg:first-child { display: none; }
+.tool-btn--wide, .sp-locale-link {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .4em;
+  width: auto;
+  min-height: 44px;
+  padding-inline: .55rem;
+  font: 600 .9375rem/1.25 var(--ui-sans);
+  letter-spacing: 0;
+}
+.sp-menu a:focus-visible, .sp-locale-link:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.sp-skip, .skip-link { font: 700 1rem/1.3 var(--ui-sans); letter-spacing: 0; text-transform: none; }
+.sp-site-footer { font-size: 1rem; }
+.sp-site-footer a, .site-footer__links a, .kt-footer a { display: inline-flex; align-items: center; gap: .4em; min-height: 36px; }
+.sp-site-footer a { margin-inline: .55rem; }
+.site-footer__note, .site-footer__links a { font-size: 1rem; }
+.site-footer__name { color: var(--on-band); font-weight: 650; }
+.site-footer h4, .site-footer__bottom { color: var(--on-band-2); font: 600 .9375rem/1.45 var(--ui-sans); letter-spacing: 0; text-transform: none; }
+.site-footer__links svg.ui-icon { fill: none; width: 1.1em; height: 1.1em; opacity: 1; }
+
+.search-page:not([open]) { display: none; }
+.search-page[open] { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; background: var(--paper); opacity: 1; visibility: visible; pointer-events: auto; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.search-page #search-input { font: 500 1.5rem/1.4 var(--ui-sans); }
+.search-page #search-input::placeholder, .search-result p { font: 400 1rem/1.45 var(--ui-sans); letter-spacing: 0; }
+.search-page #search-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.search-icon-close { top: 1rem; width: 44px; height: 44px; }
+.search-page #search-results { max-height: none; }
+
+.toolbox .toolbox-intro, .toolbox .toolbox-card p, .toolbox .toolbox-search input { font: 400 1rem/1.55 var(--ui-sans); }
+.toolbox .toolbox-heading h1 { display: flex; align-items: center; gap: .4em; }
+.toolbox .toolbox-heading h1 svg { width: .85em; height: .85em; color: var(--tool-accent); }
+.toolbox .toolbox-note { display: inline-flex; gap: .35em; align-items: center; min-height: 36px; }
+.toolbox .toolbox-note svg { width: 1em; height: 1em; }
+.toolbox .toolbox-card h3 { font-size: 1.1875rem; }
+.toolbox .toolbox-results, .toolbox .toolbox-card-kicker, .toolbox .toolbox-card-foot, .toolbox .toolbox-datasets { font-size: .9375rem; }
+.toolbox .toolbox-filter, .toolbox .toolbox-empty button { min-height: 44px; font: 600 .9375rem/1.25 var(--ui-sans); }
+.toolbox .toolbox-summary dt, .toolbox .toolbox-filter span { font-size: .875rem; }
+.toolbox .toolbox-search { min-height: 46px; }
+.toolbox .toolbox-search button { flex-basis: 40px; height: 40px; }
+.toolbox .toolbox-bar { flex-wrap: wrap; }
+
+.kt { font: 400 1.0625rem/1.55 var(--ui-sans); }
+.kt .kt-title h1 { font-size: 2rem; }
+.kt .kt-title p:first-child, .kt .kt-footer { font-size: .9375rem; }
+.kt-nav-link, .kt-brand, .kt-language { min-height: 44px; }
+.kt-brand > span { display: grid; place-items: center; width: 1.65em; height: 1.65em; border: 1px solid currentColor; border-radius: 50%; }
+.kt-language { gap: .4em; font-size: .9375rem; font-weight: 600; }
+.kt-footer > div { flex-wrap: wrap; justify-content: flex-start; gap: .3rem 1rem; }
+.kt .kt-button { min-height: 44px; font: 600 1rem/1.25 var(--ui-sans); }
+.kt .kt-field { font-size: 1rem; }
+.kt .ai-radar__table, .kt .ai-radar__controls label { font-size: 1rem; }
+.kt .ai-radar__links, .kt .ai-radar__quiet, .kt .ai-radar__metrics dt { font-size: .9375rem; }
+.kt .ai-radar__actions { flex-wrap: wrap; }
+
+.rd-meta .sp-label, .rd-meta b, .rd-tags .sp-label, .rd-tags .sp-chip { font: 600 .9375rem/1.35 var(--ui-sans); letter-spacing: 0; text-transform: none; }
+.rd-meta .sp-label { display: flex; align-items: center; gap: .35em; }
+.rd-meta b { font-size: 1rem; }
+.rd-translation { margin-top: 1rem; }
+.rd-anchor { display: inline-flex; vertical-align: middle; }
+html.sp-flat.sp-ambient body:is([data-sp-page='archive'], [data-sp-page='portfolio'], [data-sp-page='post'], [data-sp-page='page']) .sp-track > :first-child { padding-top: clamp(1.5rem, 4vh, 3rem); }
+body[data-sp-page='post'] #sp-content { padding-top: 0; }
+.ar-search label { display: inline-flex; align-items: center; gap: .4em; }
+.ar-search input { font: 400 1rem/1.5 var(--ui-sans); }
+.sp-body .ar-chip, .sp-body .ar-search { font: 600 .9375rem/1.4 var(--ui-sans); letter-spacing: 0; }
+@media (hover: none) { .rd-prose :is(h2, h3, h4) .rd-anchor { opacity: 1; } }
+
+
+@media (max-width: 900px) {
+  .site-header.nav-open .site-nav a { font-size: 1rem; }
+  html.sp-flat.sp-ambient .sp-topbar { position: relative; }
+  html.sp-flat .sp-menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
+  html.sp-flat .sp-menu a { height: auto; padding: .35em; white-space: normal; }
+  .sp-track [id] { scroll-margin-top: 1rem; }
+}
+
+@media (max-width: 580px) {
+  .site-header__inner { padding-inline: .75rem; gap: .25rem; }
+  .site-tools { margin-inline-start: 0; }
+  .toolbox .toolbox-heading { flex-wrap: wrap; }
+  .toolbox .toolbox-summary { margin-block-start: 0; }
+  .kt-header .kt-shell { gap: .4rem; flex-wrap: wrap; }
+  .kt .kt-header-links { gap: .55rem; }
+}

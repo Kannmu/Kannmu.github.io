@@ -18,6 +18,12 @@ const languageCodes = {
   Malay: 'ms', Mongolian: 'mn', Norwegian: 'no', 'Norwegian Bokmål': 'nb', 'Norwegian Nynorsk': 'nn', Persian: 'fa', Polish: 'pl',
   Portuguese: 'pt', Romanian: 'ro', Russian: 'ru', Serbian: 'sr', Slovak: 'sk', Slovenian: 'sl', Spanish: 'es', Swedish: 'sv',
   Thai: 'th', Turkish: 'tr', Ukrainian: 'uk', Urdu: 'ur', Uzbek: 'uz', Vietnamese: 'vi', Welsh: 'cy',
+  Amharic: 'am', Aragonese: 'an', Avestan: 'ae', Chuvash: 'cv', Guarani: 'gn', Gujarati: 'gu', Haitian: 'ht', Hausa: 'ha',
+  Kirghiz: 'ky', Latin: 'la', 'Malay (macrolanguage)': 'ms', Maori: 'mi', 'Modern Greek (1453-)': 'el',
+  'Nepali (macrolanguage)': 'ne', 'Northern Sami': 'se', 'Occitan (post 1500)': 'oc', Pushto: 'ps', Quechua: 'qu',
+  Romansh: 'rm', Sanskrit: 'sa', 'Scottish Gaelic': 'gd', 'Serbo-Croatian': 'sh', Sinhala: 'si', 'Southern Sotho': 'st',
+  'Swahili (macrolanguage)': 'sw', Tagalog: 'tl', Tamil: 'ta', Tatar: 'tt', Turkmen: 'tk', Uighur: 'ug',
+  Venda: 've', Walloon: 'wa', Xhosa: 'xh', Yoruba: 'yo', Zulu: 'zu',
 };
 
 function normalized(value) {
@@ -36,8 +42,9 @@ export function indexJournals(records) {
 export function findJournals(index, {q = '', subject = '', language = '', apc = ''} = {}) {
   const query = normalized(q);
   const issn = issnKey(query);
+  const matchesISSN = /^\d{7}[\dX]$/.test(issn);
   return index.filter(({row, titles, issns, subjects}) => (
-    (!query || titles.some(title => title.includes(query)) || (/^\d{7}[\dX]$/.test(issn) && issns.includes(issn))) &&
+    (!query || titles.some(title => title.includes(query)) || (matchesISSN && issns.includes(issn))) &&
     (!subject || subjects.includes(subject)) && (!language || row.languages.includes(language)) && (!apc || row.apc_status === apc)
   )).map(item => item.row);
 }
@@ -227,8 +234,13 @@ function mount(root) {
   form.addEventListener('input', filter);
   form.addEventListener('submit', event => event.preventDefault());
   form.addEventListener('reset', () => setTimeout(filter, 0));
-  previous.addEventListener('click', () => { page--; render(); });
-  next.addEventListener('click', () => { page++; render(); });
+  function navigate(offset) {
+    page += offset;
+    render();
+    $('#jf-heading').focus();
+  }
+  previous.addEventListener('click', () => navigate(-1));
+  next.addEventListener('click', () => navigate(1));
   rows.addEventListener('click', async event => {
     const button = event.target.closest('button');
     if (!copyMessages.has(button)) return;

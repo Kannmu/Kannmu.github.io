@@ -1,45 +1,9 @@
 ---
-layout: space
-title: "离线模式"
-description: "网络已断开。已缓存的页面仍可离线阅读，恢复连接后可获取新内容。"
-hide-in-nav: true
-sp_page: error
-sp_mode: ambient
+layout: null
+lang: en
+translation_key: offline
 permalink: /offline.html
-# Service-worker fallback, not a destination: keep it out of the sitemap.
 sitemap: false
 noindex: true
-# Utility page, no content to monetise — see 404.html for the same reasoning.
-ads: false
 ---
-
-<section class="rd-err" aria-labelledby="rd-offline-title">
-  <div class="rd-err__inner">
-
-    <div class="sp-numeral rd-err__num rd-err__num--word" aria-hidden="true">
-      <span class="sp-ghost">OFFLINE</span>
-    </div>
-
-    <h1 class="rd-err__title" id="rd-offline-title">
-      <span data-zh>网络已断开，已缓存的页面仍可阅读。</span>
-      <span data-en>The connection is offline; cached pages remain readable.</span>
-    </h1>
-
-    <p class="rd-err__desc">
-      <span data-zh>已访问过的文章保存在浏览器缓存中，可以继续阅读；恢复连接后刷新即可获取新内容。</span>
-      <span data-en>Pages you have already visited are cached in the browser and stay readable; refresh once you are back online.</span>
-    </p>
-
-    <div class="rd-err__acts">
-      <a class="sp-btn sp-btn--solid" href="{{ '/' | relative_url }}">
-        <span><span data-zh>返回首页</span><span data-en>Home</span></span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-      </a>
-      <a class="sp-btn" href="{{ '/archive/' | relative_url }}">
-        <span><span data-zh>已缓存的文章</span><span data-en>Cached posts</span></span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-      </a>
-    </div>
-
-  </div>
-</section>
+{% include site-content/offline.html %}

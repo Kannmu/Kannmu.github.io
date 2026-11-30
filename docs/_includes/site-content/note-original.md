@@ -1,0 +1,1 @@
+{% if page.note_summary %}**English summary** · {% endif %}[{% if page.note_summary %}Read the full post in Chinese{% else %}Read the Chinese original{% endif %}]({{ page.original_post | relative_url }}){: hreflang="zh-CN"}

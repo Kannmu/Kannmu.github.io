@@ -1,3 +1,6 @@
+{%- assign lab_zh = false -%}
+{%- assign lab_prefix = '' -%}
+{%- if page.lang == 'zh-CN' -%}{%- assign lab_zh = true -%}{%- assign lab_prefix = '/zh' -%}{%- endif -%}
 <section class="sp-station sp-lab" id="sp-lab" data-sp-station="lab" aria-labelledby="lab-title">
   <div class="sp-layer">
     <div class="lab-wrap">
@@ -9,8 +12,8 @@
         <div class="lab-head__main">
           <p class="sp-eyebrow">
             <i aria-hidden="true"></i><s aria-hidden="true"></s>
-            <span class="lab-eyebrow-full">Research 03 · UMH / Acoustic Instrument</span>
-            <span class="lab-eyebrow-short">UMH · Acoustic Instrument</span>
+            <span class="lab-eyebrow-full">{% if lab_zh %}研究 03 · 空中超声触觉{% else %}Research 03 · Mid-air ultrasonic haptics{% endif %}</span>
+            <span class="lab-eyebrow-short">{% if lab_zh %}超声触觉{% else %}Ultrasonic haptics{% endif %}</span>
           </p>
           <h1 class="sp-h2" id="lab-title">
             <span data-zh>空中超声触觉的<em>声场</em></span>
@@ -18,33 +21,29 @@
           </h1>
           <div class="lab-head__lede">
             <p class="sp-lede sp-lede--cjk" data-zh>
-              以自建 84 通道 40 kHz 超声相控阵为对象，在 x–z 截面上逐点叠加 84 个点源的复声压，显示相位延迟如何把声能收束到可移动的焦点。改变焦距、偏转角或阵元数时，声场、焦斑宽度与声压量级会重新计算。
+              84 个 40 kHz 声源各在不同时间发声，让声波在同一点汇合。调整焦距、偏转角或阵元数，看看声场和焦斑如何变化。
             </p>
             <p class="sp-lede sp-copy-en" data-en>
-              A working cross-section of an 84-channel, 40 kHz phased array. Complex
-              pressures from 84 point sources are summed at every sample, showing how
-              per-element phase delays concentrate acoustic energy at a movable focus.
-              The field, focal widths and pressure scale are recomputed whenever focus,
-              steering or element count changes.
+              This simulator adds waves from 84 sound sources at 40 kHz. Timing each source makes the waves meet at one spot. Change the distance, angle, or number of sources to see how the field changes.
             </p>
           </div>
         </div>
 
-        <dl class="lab-spec" aria-label="Array parameters / 阵列参数">
+        <dl class="lab-spec" aria-label="{% if lab_zh %}阵列参数{% else %}Array parameters{% endif %}">
           <div>
-            <dt>Channels</dt>
+            <dt>{% if lab_zh %}通道数{% else %}Channels{% endif %}</dt>
             <dd><b>84</b> / 16</dd>
           </div>
           <div>
-            <dt>Carrier</dt>
+            <dt>{% if lab_zh %}频率{% else %}Frequency{% endif %}</dt>
             <dd><b>40.0</b> <i>kHz</i></dd>
           </div>
           <div>
-            <dt>Wavelength</dt>
+            <dt>{% if lab_zh %}波长{% else %}Wavelength{% endif %}</dt>
             <dd><b>8.575</b> <i>mm</i></dd>
           </div>
           <div>
-            <dt>Aperture</dt>
+            <dt>{% if lab_zh %}孔径{% else %}Aperture{% endif %}</dt>
             <dd><b>90.0</b>×40.7 <i>mm</i></dd>
           </div>
         </dl>
@@ -67,7 +66,7 @@
 
           <div class="lab-canvas-wrap">
             <canvas id="lab-field" width="800" height="535" role="img"
-                    aria-label="Acoustic field cross-section / 声场截面"
+                    aria-label="{% if lab_zh %}声场截面{% else %}Acoustic field cross-section{% endif %}"
                     aria-describedby="lab-figure-desc"></canvas>
           </div>
 
@@ -111,7 +110,7 @@
                 <span data-zh>控制</span><span data-en>Controls</span>
               </h2>
               <button type="button" class="lab-reset" id="lab-reset">
-                <span data-zh>复位</span><span data-en>Reset</span>
+                {% include site-content/icon.html name="reset" size=16 %} <span data-zh>重置</span><span data-en>Reset</span>
               </button>
             </div>
 
@@ -166,7 +165,7 @@
 
               <label class="lab-check" for="lab-phase-toggle">
                 <input type="checkbox" id="lab-phase-toggle" checked>
-                <span data-zh>显示相位条</span><span data-en>Show phase</span>
+                <span data-zh>显示相位图</span><span data-en>Show phase chart</span>
               </label>
 
               <p class="lab-ctl__note">
@@ -355,24 +354,24 @@
       <!-- ================================================================ -->
       <section class="lab-note" aria-labelledby="lab-note-title">
         <aside class="lab-note__aside">
-          <p class="sp-label">Method / 方法</p>
+          <p class="sp-label">{% if lab_zh %}方法{% else %}Method{% endif %}</p>
           <h2 class="sp-h2 lab-note__title" id="lab-note-title">
-            <span data-zh>模型做了什么，<br>没做什么</span>
-            <span data-en>What the model does —<br>and does not do</span>
+            <span data-zh>声场是怎样算出来的？</span>
+            <span data-en>How the model calculates the field</span>
           </h2>
           <p class="sp-lede">
-            <span data-zh>每个数字都来自页面内可见的公式与假设；下面列出可核对的部分与刻意的省略。</span>
-            <span data-en>Every number follows from the equation and assumptions shown here; the checkable parts and the deliberate omissions are listed below.</span>
+            <span data-zh>从声源位置、频率和相位开始计算。</span>
+            <span data-en>The calculation starts with the position, frequency, and phase of each source.</span>
           </p>
 
-          <dl class="lab-assume" aria-label="Assumptions / 假设">
+          <dl class="lab-assume" aria-label="{% if lab_zh %}模型参数{% else %}Model inputs{% endif %}">
             <div><dt>c · 20 °C</dt><dd>343 m/s</dd></div>
             <div><dt>f</dt><dd>40.0 kHz</dd></div>
             <div><dt>λ = c/f</dt><dd>8.575 mm</dd></div>
             <div><dt>D<sub>x</sub></dt><dd>90.0 mm</dd></div>
             <div><dt>p₀</dt><dd>1 Pa @ 1 m</dd></div>
-            <div><dt>floor</dt><dd>−20 dB</dd></div>
-            <div><dt>grid</dt><dd>240 × 150</dd></div>
+            <div><dt>{% if lab_zh %}色阶下限{% else %}Color floor{% endif %}</dt><dd>−20 dB</dd></div>
+            <div><dt>{% if lab_zh %}网格{% else %}Grid{% endif %}</dt><dd>240 × 150</dd></div>
           </dl>
         </aside>
 
@@ -475,14 +474,14 @@
       <!-- ================================================================ -->
       <footer class="lab-foot">
         <div class="lab-foot__links">
-          <a class="sp-link" href="{{ '/tools/umh-lab/' | relative_url }}">
+          <a class="sp-link" href="{{ '/tools/umh-lab/' | relative_url }}{% if lab_zh %}?lang=zh-CN{% endif %}">
             <span data-zh>UMH 原型页</span><span data-en>UMH prototype</span> ↗
           </a>
-          <a class="sp-link" href="{{ '/tools/' | relative_url }}">
+          <a class="sp-link" href="{{ '/tools/' | prepend: lab_prefix | relative_url }}">
             <span data-zh>工具索引</span><span data-en>Tools index</span> ↗
           </a>
-          <a class="sp-link" href="{{ '/about/' | relative_url }}">
-            <span data-zh>研究方向 03</span><span data-en>Research 03</span> ↗
+          <a class="sp-link" href="{{ '/about/' | prepend: lab_prefix | relative_url }}#research">
+            <span data-zh>研究主题</span><span data-en>Research topics</span> ↗
           </a>
         </div>
         <p class="lab-foot__note">

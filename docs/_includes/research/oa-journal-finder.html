@@ -21,9 +21,9 @@
       <option value="priced">{% if page.lang == 'zh-CN' %}已列 APC 金额{% else %}APC price listed{% endif %}</option>
       <option value="unknown">{% if page.lang == 'zh-CN' %}APC 金额未知{% else %}APC price unknown{% endif %}</option>
     </select></label>
-    <div class="kt-actions"><button class="kt-button" type="reset">{% if page.lang == 'zh-CN' %}重置{% else %}Reset{% endif %}</button></div>
+    <div class="kt-actions"><button class="kt-button" type="reset"><svg aria-hidden="true"><use href="{{ '/tools/shared/icons.svg#x' | relative_url }}"></use></svg>{% if page.lang == 'zh-CN' %}清除筛选{% else %}Clear filters{% endif %}</button></div>
   </form>
-  <h2 id="jf-heading">{% if page.lang == 'zh-CN' %}期刊目录{% else %}Journal directory{% endif %}</h2>
+  <h2 id="jf-heading" tabindex="-1">{% if page.lang == 'zh-CN' %}期刊目录{% else %}Journal directory{% endif %}</h2>
   <p class="research-fine" data-preview>{% if page.lang == 'zh-CN' %}DOAJ 快照示例{% else %}Examples from the DOAJ snapshot{% endif %}</p>
   <p class="research-fine" data-status role="status" hidden></p>
   <div class="research-table-wrap" data-table role="region" aria-labelledby="jf-heading" tabindex="0">
@@ -36,6 +36,8 @@
         <th scope="col">APC</th>
       </tr></thead>
       <tbody data-rows>
+      {% assign jf_zh_preview_subjects = 'Education|教育;Social Sciences: Social sciences (General)|社会科学：总论;Education: Education (General)|教育：总论;Social Sciences: Commerce: Business: Accounting. Bookkeeping|社会科学：商业、企业与会计;Language and Literature: Philology. Linguistics|语言文学：语文学与语言学;Geography. Anthropology. Recreation: Anthropology: Ethnology. Social and cultural anthropology|地理、人类学与休闲：民族学、社会与文化人类学;Law: Law in general. Comparative and uniform law. Jurisprudence|法律：法学总论、比较法与法理学;Philosophy. Psychology. Religion: Philosophy (General)|哲学、心理学与宗教：哲学总论' | split: ';' %}
+      {% assign jf_zh_preview_languages = 'Catalan|加泰罗尼亚语;Chinese|中文;English|英语;French|法语;Italian|意大利语;Persian|波斯语;Portuguese|葡萄牙语;Russian|俄语;Spanish|西班牙语' | split: ';' %}
       {% for j in jf.preview %}
         {% assign jf_issn = j.online_issn | default: j.print_issn %}
         <tr>
@@ -43,8 +45,8 @@
             <div class="research-fine"><bdi>{{ j.publisher | escape }}</bdi>{% if j.journal_url %} · <a href="{{ j.journal_url | escape }}">{% if page.lang == 'zh-CN' %}期刊网站{% else %}Journal site{% endif %}</a>{% endif %}</div>
           </th>
           <td><bdi>{{ jf_issn | escape }}</bdi>{% if j.print_issn and j.online_issn and j.print_issn != j.online_issn %}<br><bdi>{{ j.print_issn | escape }}</bdi>{% endif %}</td>
-          <td>{{ j.subjects | join: '; ' | escape }}</td>
-          <td>{{ j.languages | join: ', ' | escape }}</td>
+          <td>{% if page.lang == 'zh-CN' %}{% for value in j.subjects %}{% unless forloop.first %}；{% endunless %}{% include research/oa-journal-preview-label.html value=value labels=jf_zh_preview_subjects %}{% endfor %}{% else %}{{ j.subjects | join: '; ' | escape }}{% endif %}</td>
+          <td>{% if page.lang == 'zh-CN' %}{% for value in j.languages %}{% unless forloop.first %}、{% endunless %}{% include research/oa-journal-preview-label.html value=value labels=jf_zh_preview_languages %}{% endfor %}{% else %}{{ j.languages | join: ', ' | escape }}{% endif %}</td>
           <td><a href="{{ jf_apc_path | relative_url }}?q={{ jf_issn | url_encode }}">
             {% if page.lang == 'zh-CN' %}{% case j.apc_status %}{% when 'none' %}无 APC{% when 'priced' %}已列 APC 金额{% else %}APC 金额未知{% endcase %}
             {% else %}{% case j.apc_status %}{% when 'none' %}No APC{% when 'priced' %}APC price listed{% else %}APC price unknown{% endcase %}{% endif %}

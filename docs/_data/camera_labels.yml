@@ -1,6 +1,6 @@
 en:
   heading: Used Camera Prices
-  subtitle: eBay US sales and the Xianyu asking-price archive.
+  subtitle: Pick a camera and compare what buyers paid or what sellers asked.
   markets: Market and price type
   us-sold: eBay US · Sold
   cn-sold: Xianyu · Sold
@@ -104,7 +104,7 @@ en:
   listGroup: Model results
 zh:
   heading: 二手相机价格查询
-  subtitle: eBay 美国成交价与闲鱼历史挂牌价。
+  subtitle: 选一款相机，比较大家实际付了多少，或卖家标了什么价。
   markets: 市场与价格类型
   us-sold: eBay 美国 · 成交
   cn-sold: 闲鱼 · 成交
@@ -161,7 +161,7 @@ zh:
   small: 样本较少
   missing: 暂无价格
   failed: 来源暂不可用
-  soldcomps: Sold data by SoldComps.io
+  soldcomps: 成交数据：SoldComps.io
   retro: Tech Afterlife 复古数码价格指数
   filmSource: lastroll 胶片相机价格指数
   partner: 闲鱼授权聚合数据

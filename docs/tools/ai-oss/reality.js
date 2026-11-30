@@ -60,8 +60,10 @@ function mount(snapshot, c) {
     meta.replaceChildren();
     const github = repolink(row?.url, 'github.com');
     repo.hidden = !github;
-    if (github) repo.href = github;
-    else repo.removeAttribute('href');
+    if (github) {
+      repo.href = github;
+      repo.setAttribute('aria-label', `${c.github}: ${row.name}`);
+    } else repo.removeAttribute('href');
     q('[data-detail-metrics]').hidden = !row;
     q('[data-history]').hidden = !row;
     if (row) {
@@ -181,7 +183,12 @@ function mount(snapshot, c) {
   for (const topic of topics) topic.addEventListener('click', () => { options.topic = topic.dataset.topic; render(); });
   q('[data-signal]').addEventListener('change', (e) => { options.signal = e.target.value; render(); });
   const search = q('[data-search]');
-  const searchNow = () => { options.search = search.value; render(); };
+  const searchNow = () => {
+    const query = search.value.trim().toLowerCase();
+    if (query === options.search) return;
+    options.search = query;
+    render();
+  };
   search.addEventListener('input', (event) => { if (!event.isComposing) searchNow(); });
   search.addEventListener('compositionend', searchNow);
   csv.addEventListener('click', () => downloadFile(toCSV(visible, snapshot.asOf), `ai-oss-${snapshot.asOf}.csv`, 'text/csv;charset=utf-8'));

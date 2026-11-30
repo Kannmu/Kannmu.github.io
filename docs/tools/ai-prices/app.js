@@ -8,6 +8,7 @@ const root = document.getElementById('ai-prices');
 const locale = document.documentElement.lang;
 const lang = locale === 'zh-CN' ? 'zh' : 'en';
 const displayDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
+const marketCount = new Intl.NumberFormat(locale);
 const money = new Map();
 const params = new URLSearchParams(location.search);
 const plans = data.providers.flatMap((provider) => provider.plans.map((plan) => ({ ...plan, provider: provider.id })));
@@ -138,7 +139,11 @@ function renderTable(group) {
     body.push(row);
   }
   get('rows').replaceChildren(...body);
-  get('results').textContent = visible.length ? `${Math.min(state.limit, visible.length)} / ${visible.length}` : '';
+  const shown = marketCount.format(Math.min(state.limit, visible.length));
+  const total = marketCount.format(visible.length);
+  const count = lang === 'zh' ? `显示 ${shown} 个地区，共 ${total} 个` : `${shown} of ${total} ${visible.length === 1 ? 'market' : 'markets'}`;
+  const results = get('results');
+  if (results.textContent !== count) results.textContent = count;
   get('more').hidden = visible.length <= state.limit;
   get('download').disabled = !reference && !visible.some(({ row }) => row);
 }
@@ -237,10 +242,28 @@ for (const key of ['plan', 'channel', 'cycle', 'currency']) get(key).addEventLis
   state[key] = event.target.value;
   render(key !== 'currency');
 });
-get('search').addEventListener('input', (event) => { state.query = event.target.value; state.limit = 12; renderTable(group); });
+const search = get('search');
+function searchMarkets() {
+  const query = search.value.trim();
+  if (state.query === query) return;
+  state.query = query;
+  state.limit = 12;
+  renderTable(group);
+}
+search.addEventListener('input', (event) => { if (!event.isComposing) searchMarkets(); });
+search.addEventListener('compositionend', searchMarkets);
 get('sort').addEventListener('change', (event) => { state.sort = event.target.value; state.limit = 12; renderTable(group); });
 get('unpriced').addEventListener('change', (event) => { state.includeUnpriced = event.target.checked; state.limit = 12; renderTable(group); });
-get('more').addEventListener('click', () => { state.limit += 30; renderTable(group); });
+get('more').addEventListener('click', () => {
+  const firstNew = state.limit;
+  state.limit += 30;
+  renderTable(group);
+  const cell = get('rows').rows[firstNew]?.querySelector('th');
+  if (cell) {
+    cell.tabIndex = -1;
+    cell.focus();
+  }
+});
 get('history-market').addEventListener('change', (event) => { state.history = event.target.value; renderHistory(group); syncUrl(); });
 root.addEventListener('click', (event) => {
   const link = event.target.closest('[data-ap-history]');
