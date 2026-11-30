@@ -1,0 +1,33 @@
+.rd-mobile-toc {
+  display: none;
+}
+
+@media screen and (max-width: 1240px) {
+  .rd-mobile-toc:not([hidden]) {
+    display: block;
+    margin: 0 var(--rd-pad-x) 24px;
+    border-block: 1px solid var(--line-2);
+  }
+
+  .rd-mobile-toc summary {
+    min-height: 44px;
+    align-content: center;
+    padding-block: 10px;
+    color: var(--paper);
+    cursor: pointer;
+  }
+
+  .rd-mobile-toc .rd-toc__list {
+    padding-bottom: 12px;
+  }
+
+  .rd-mobile-toc .rd-toc__a {
+    min-height: 44px;
+    align-items: center;
+    font-size: 14px;
+  }
+
+  .rd-mobile-toc .rd-toc__t {
+    overflow-wrap: anywhere;
+  }
+}

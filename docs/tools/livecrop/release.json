@@ -309,7 +309,19 @@
     "max_quantized_score_diff": 0.01065206527709961,
     "v5_checkpoint_bytes": 99654023,
     "v5_parameters": 24899201,
-    "test_ids_sha256": "7643a271782de8411af02bd1c39fd5a1c5692e1ce27b848fb92b823064cb28ec"
+    "test_ids_sha256": "7643a271782de8411af02bd1c39fd5a1c5692e1ce27b848fb92b823064cb28ec",
+    "paired_mos_outcomes": {
+      "v5": {
+        "higher": 119,
+        "equal": 23,
+        "lower": 58
+      },
+      "prior": {
+        "higher": 15,
+        "equal": 161,
+        "lower": 24
+      }
+    }
   },
   "benchmark": {
     "image": [
@@ -343,7 +355,8 @@
       "2.5th percentile",
       "97.5th percentile"
     ],
-    "replicates": 5000
+    "replicates": 5000,
+    "paired_mos_outcomes": "Counts of images on which Lite selects a crop with a higher, equal, or lower rating than the named method."
   },
   "method_keys": {
     "uniform": "expected value of a uniform random choice",

@@ -1,0 +1,106 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{newtxtext,newtxmath}
+\usepackage{amsmath,booktabs,graphicx,tabularx}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{microtype,placeins}
+\usepackage[colorlinks,allcolors=teal]{hyperref}
+\input{measurements}
+\input{model-measurements}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt}
+\raggedbottom
+\title{LiveCrop Lite: Four-Corner Photo Rectification in the Browser}
+\author{Kannmu}
+\date{Technical preprint for release 2.0.0 \quad November 30, 2026}
+\hypersetup{pdftitle={LiveCrop Lite: Four-Corner Photo Rectification in the Browser},
+  pdfauthor={Kannmu},pdfsubject={Corner prediction and accelerated projective resampling},
+  pdfkeywords={photography, image cropping, perspective correction, homography, WebGPU}}
+\newcommand{\panel}[3]{\begin{minipage}[b]{#1}\centering
+  \includegraphics[width=\linewidth,height=2.2in,keepaspectratio]{figures/#2}\par\smallskip\small #3
+  \end{minipage}}
+\begin{document}
+\maketitle
+\begin{abstract}
+A rectangle in a photograph can appear tilted or trapezoidal because of the orientation of the camera. LiveCrop Lite maps four points on the photographed surface to the corners of an output image. The browser can use a learned proposal, and the user can move each point to select the region that the output should contain. A common projective transform then supports perspective correction, rotation, and cropping. \LCModelAbstract{} For an output of $1{,}920\times1{,}320$ pixels on the tested system, the median time for the transform and canvas copy was \LCGPULarge{} ms with WebGPU and \LCCPULarge{} ms with the CPU. The browser can use the CPU when the GPU is unavailable and keeps the source image on the device.
+\end{abstract}
+\textbf{Keywords:} perspective correction, image cropping, homography, on-device processing
+
+\section{Introduction}
+A crop that is aligned with the image axes can remove unwanted parts of a scene. A surface that was photographed at an angle can still appear slanted after that crop. Four independent corners allow a user to specify the intended surface as well as the part of the photograph that should be kept. A projective transform maps the chosen region to a rectangle, so that lines on the selected plane can be aligned with the sides of the output.
+
+The previous release of LiveCrop Lite ranked rectangular candidates at a requested ratio~\cite{livecrop1}. Its evaluation on GAIC used crop ratings for an identical set of rectangles~\cite{zeng2019}. The present release adds a learned branch that produces four-corner proposals and an editor that allows a person to accept or change any point. The benchmark for the learned branch measures the recovery of known geometry. A separate browser test measures the rendering of geometry that is already specified. These tests address different stages of the system.
+
+\begin{figure}[tbp]
+  \centering
+  \panel{.63\linewidth}{facade-source.jpg}{(a) Source and selected corners}\hfill
+  \panel{.30\linewidth}{facade-result.jpg}{(b) Rectified preview}
+  \caption{Manual rectification of a building facade in the released editor. The four points in (a) select the front of the middle building. The same points determine both the preview in (b) and an export of \LCFacadeSize{} pixels. The photograph is from the site's photography collection.}
+  \label{fig:facade}
+\end{figure}
+
+\input{model-section}
+
+\section{Projective Transform}
+\label{sec:transform}
+Let $q=(q_0,q_1,q_2,q_3)$ be four positions on the decoded source, expressed as fractions of its width and height. The positions are ordered so that they map to the upper-left, upper-right, lower-right, and lower-left corners of the output. The editor accepts clockwise convex quadrilaterals that lie within the image. When a point moves, the editor keeps the last valid shape until the proposed shape is valid again. A cyclic shift of the four positions changes the orientation of the output while it retains the same region of the source.
+
+The renderer works backward from each output pixel. It first computes a $3\times3$ matrix $H$ that maps the corners of the unit square to $q$. The four-point representation describes eight degrees of freedom, as in earlier work on estimating a homography~\cite{detone2016}. For a normalized output position $(u,v)$, the renderer computes
+\begin{equation}
+  (\hat x,\hat y,\hat w)^{\mathsf T}=H(u,v,1)^{\mathsf T},
+  \qquad (x,y)=(\hat x/\hat w,\hat y/\hat w).
+  \label{eq:inverse}
+\end{equation}
+It samples the input at $(x,y)$ using bilinear interpolation. A rectangular selection provides a crop. A rotated rectangle provides a crop with a rotation. With a general quadrilateral, the transform also corrects the perspective of the selected plane. The output can follow a specified ratio, or it can use the ratio of the longer opposite edges as its estimate of the natural size.
+
+The user can adjust the corners by dragging them or by using arrow keys. The user can also turn the frame by $90^\circ$ or make a smaller correction with the slider. The slider rotates the sampling region in source pixel coordinates and scales the region down when necessary so that the points remain on the image. Changing the ratio retains the corners of a manually edited region and changes the dimensions of its destination. The export record stores both the selected points in oriented source coordinates and the dimensions of the destination. Figure~\ref{fig:facade} shows a manual selection that uses the same projection as an automatic proposal.
+
+\section{Browser Implementation}
+A model in a module worker proposes frames after the browser has decoded the source. The interface uses a small copy for the interactive preview. During a drag, it renders the newest position that is ready and discards a preview if a newer edit has already been made. The implementation can reuse an immutable preview texture. For export, the browser reopens the original file, applies the stored transform, and encodes the returned canvas. PNG export retains transparency. The JPEG path composites on a white background. The same output and coordinate record can be passed to the clipboard or included in a batch archive.
+
+WebGPU~\cite{webgpu} evaluates Equation~\eqref{eq:inverse} in a fragment shader and uses a linear texture sampler. The implementation retains the device, shader, and sampler for the next transform. It verifies the maximum size of the texture and bounds the total size of the source and output for each GPU job. If the device is unavailable, lost, or outside those limits, the CPU implementation computes the same mapping in tiles. The browser can use a direct two-dimensional copy for an exact pixel crop or quarter turn on the CPU. The choice of backend does not change the corner order or how the ratio is applied.
+
+\FloatBarrier
+\section{Rendering Evaluation}
+\subsection{Pixel checks}
+The tests compared both implementations on fixtures that cover fractional corners, changes in scale, image transparency, and EXIF orientation. On the fixtures for a full frame and a quarter turn, the outputs matched exactly. Across the remaining comparisons, the largest difference in the premultiplied RGB values was \LCMaxRGB{} of 255. The largest change in alpha was \LCMaxAlpha{} of 255. A separate analytic gradient checked the boundaries between tiles in the CPU implementation. In the website test, four colored regions moved to the expected positions after the user rotated the image by $90^\circ$. The tests also verified that the browser could recover its GPU path after the test destroyed the device.
+
+\subsection{Time to generate a proposal}
+We measured the JavaScript model on the CPU with the image proxy and coefficients already loaded. Across \LCInferenceRuns{} calls in the same browser and CPU environment, the median was \LCInferenceMedian{} ms for the four-corner prediction and \LCAllCandidatesMedian{} ms to produce the full list of suggestions. These times describe the inference and selection stages. The following measurements describe the separate task of copying pixels into the transformed image.
+
+\subsection{Time for the projection}
+We measured the time from calling the renderer until it returned a canvas. The browser was Chrome \LCChrome{} on Windows. The CPU was an Intel Core i5-13600K, and the hardware adapter was an NVIDIA GeForce RTX 3050 Ti Laptop GPU. We alternated the backends for each output size after three warm-up calls for each backend. The GPU time includes the input texture upload, draw, submission wait, and copy into the returned canvas. The CPU time includes reading the input pixels and writing the output. Image decoding and encoding took place outside the timed call.
+
+\begin{figure}[tbp]
+  \centering\includegraphics[width=.94\linewidth]{figures/warping.pdf}
+  \caption{Time to return a canvas for a projective transform. Bars show the sample median, and whiskers reach the 95th percentile of the same timing samples. Each backend used the same corners and input at each output size. The axis starts at zero.}
+  \label{fig:latency}
+\end{figure}
+
+\begin{table}[tbp]
+  \centering\small
+  \caption{Warm time for the transform in milliseconds. The measurements refer to the renderer and the canvas that it returns.}
+  \label{tab:performance}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+    \toprule
+    Output (px) & Runs & WebGPU p50 & WebGPU p95 & CPU p50 & CPU p95 \\
+    \midrule
+    \LCPerfRows
+    \bottomrule
+  \end{tabular*}
+\end{table}
+
+Figure~\ref{fig:latency} shows that the GPU path used less time for both of the measured outputs. For the larger size, the median was \LCGPULarge{} ms on the GPU and \LCCPULarge{} ms on the CPU. Table~\ref{tab:performance} gives the sample counts and tail values. The difference indicates that this system can benefit from hardware acceleration when it evaluates a projective transform across many pixels.
+
+\section{Discussion and Conclusion}
+The geometry that a crop should preserve depends on the part of the scene that the user selects. A single image may contain several planes, and the corners of one plane do not rectify an object that spans others. For this reason, the editor shows the region on the source as well as the resulting photograph. Learned proposals provide a starting point, and direct editing identifies the surface when the user's intent differs from that proposal.
+
+The previous GAIC experiment measures how a rectangular ranker chooses among human-rated crops. The experiment for this release measures corner recovery under known transforms, and the browser fixtures measure whether both backends produce the intended output. A study of real photographs with independent corner annotations could relate recovery of synthetic transforms to a person's selection of an actual surface. Measurements on more devices could also characterize the contribution of rendering to total export time.
+
+\section*{Data, Code, and Materials}
+The \href{https://kannmu.top/tools/livecrop/}{editor}, \href{https://kannmu.top/tools/livecrop/quad-release.json}{release record}, and \href{https://kannmu.top/downloads/livecrop-quad-2.0.0-tex.zip}{LaTeX source and figures} accompany release 2.0.0. The release record links the weights and their evaluation. The \href{https://github.com/Kannmu/Kannmu.github.io/tree/master/scripts/tools/livecrop}{source repository} includes the training code and the browser fixtures. The rectangular release has a \href{https://kannmu.top/tools/livecrop/livecrop-lite.pdf}{separate report} with its own evaluation.
+
+\bibliographystyle{unsrt}
+\bibliography{references}
+\end{document}

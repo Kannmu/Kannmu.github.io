@@ -13,7 +13,7 @@
     <div>
       <p class="oss-kicker"><svg aria-hidden="true"><use href="{{ icons }}#activity"></use></svg>{{ c.kicker }}</p>
       <h1>{{ c.heading }}</h1>
-      <p class="oss-lead">{% if page.lang == 'zh-CN' %}看看哪些 AI 开源项目的每周软件包下载量比 GitHub Star 多。水分指数越低，下载量相对越高。{% else %}See which open-source AI projects get more weekly package downloads than GitHub stars. A lower gap score means more downloads relative to stars.{% endif %}</p>
+      {% include tool-guide.html %}
     </div>
     <a class="oss-snapshot" href="#method">
       <span class="oss-snapshot-label"><i aria-hidden="true"></i>{{ c.snapshot }}</span>

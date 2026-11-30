@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Check localized quick starts in a running Jekyll preview with Playwright."""
+
+import argparse
+import json
+from pathlib import Path
+
+import yaml
+from playwright.sync_api import expect, sync_playwright
+
+
+DOCS = Path(__file__).resolve().parents[2] / "docs"
+LANGUAGES = {"en": "Quick start", "zh-CN": "快速上手"}
+
+
+def route_for(tool, language):
+    route = f"/tools/{tool['id']}/"
+    if language == "en":
+        return route
+    if (DOCS / "tools" / tool["id"] / "zh" / "index.html").is_file():
+        return route + "zh/"
+    return tool.get("localized_urls", {}).get(language, route)
+
+
+def check_rendered(browser, base):
+    catalog = json.loads((DOCS / "_data" / "tools.json").read_text(encoding="utf-8"))
+    guides = yaml.safe_load((DOCS / "_data" / "tool_guides.yml").read_text(encoding="utf-8"))
+    tools = catalog["tools"] + catalog["unlisted"]
+    assert set(guides) <= {tool["id"] for tool in tools}
+    page = browser.new_page(java_script_enabled=False, service_workers="block")
+    page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(base + "/") else route.abort())
+    for tool in tools:
+        tool_id = tool["id"]
+        config = guides.get(tool_id)
+        if config:
+            assert set(config) == set(LANGUAGES), tool_id
+        for lang, summary in LANGUAGES.items():
+            path = route_for(tool, lang)
+            response = page.goto(base + path, wait_until="domcontentloaded")
+            assert response and response.ok, path
+            guide = page.locator(f'details[data-tool-guide="{tool_id}"]')
+            if not config:
+                expect(guide).to_have_count(0)
+                continue
+            lang_guide = guide.filter(has=page.locator(f'summary span[lang="{lang}"]'))
+            expect(lang_guide).to_have_count(1)
+            assert lang_guide.evaluate("guide => guide.open"), path
+            assert lang_guide.locator(f'summary span[lang="{lang}"]').text_content().strip() == summary
+            content = lang_guide.locator(f'.tool-guide-body div[lang="{lang}"]')
+            assert content.locator("p").text_content().strip() == config[lang]["intro"], path
+            steps = config[lang]["steps"]
+            assert 2 <= len(steps) <= 3 and all(isinstance(step, str) and step for step in steps), path
+            assert [step.strip() for step in content.locator("li").all_text_contents()] == steps, path
+    page.close()
+    print(f"Rendered {len(guides)} bilingual guides; {len(tools) - len(guides)} tools without a guide.")
+
+
+def check_interaction(browser, base):
+    for width, height, color in ((1440, 900, "light"), (375, 812, "dark")):
+        page = browser.new_page(viewport={"width": width, "height": height}, color_scheme=color, service_workers="block")
+        page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(base + "/") else route.abort())
+        for path, lang, lang_count in (
+            ("reading-friction/", "en", 1),
+            ("flight-planner/zh/", "zh-CN", 1),
+            ("image-studio/?lang=zh-CN", "zh-CN", 2),
+            ("pholo/?lang=zh-CN", "zh-CN", 2),
+        ):
+            page.goto(base + "/tools/" + path, wait_until="domcontentloaded")
+            expect(page.locator("html")).to_have_attribute("lang", lang)
+            guide = page.locator("details[data-tool-guide]")
+            summary = guide.locator("summary")
+            expect(summary).to_be_visible()
+            expect(summary.locator("span:visible")).to_have_text(LANGUAGES[lang])
+            expect(summary.locator("span")).to_have_count(lang_count)
+            body = guide.locator(".tool-guide-body")
+            expect(body.locator("> div:visible p")).to_have_count(1)
+            expect(body.locator(f'div[lang="{lang}"] p')).to_be_visible()
+            assert guide.evaluate("guide => guide.scrollWidth <= guide.clientWidth + 1"), path
+            summary.press("Enter")
+            expect(body).not_to_be_visible()
+            summary.press("Space")
+            expect(body).to_be_visible()
+            if path.startswith("pholo/"):
+                advanced = page.locator(".tool-editorial details:not([data-tool-guide]):visible")
+                expect(advanced).to_have_count(1)
+                assert not advanced.evaluate("details => details.open"), path
+
+        for path, lang in (("calcflow/", "en"), ("pholo/?lang=zh-CN", "zh-CN")):
+            page.goto(base + "/tools/" + path, wait_until="domcontentloaded")
+            guide = page.locator("details[data-tool-guide]")
+            guide.locator("summary").click()
+            content = page.locator(f'#tool-notes div[lang="{lang}"]')
+            expect(content).not_to_be_visible()
+            page.locator('#app a[href="#tool-notes"]:visible').first.click()
+            expect(content).to_be_visible()
+        page.close()
+
+    page = browser.new_page(service_workers="block")
+    page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(base + "/") else route.abort())
+    page.goto(base + "/tools/reading-friction/", wait_until="domcontentloaded")
+    page.get_by_role("button", name="Try a sample").click()
+    expect(page.locator("#rf-review-pane")).to_be_visible()
+    page.close()
+    print("Verified keyboard, language, mobile widths, existing guide links and a sample workflow.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("base", nargs="?", default="http://127.0.0.1:4000")
+    parser.add_argument("--chromium", help="Path to a locally installed Chromium-based browser")
+    args = parser.parse_args()
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=args.chromium)
+        check_rendered(browser, args.base.rstrip("/"))
+        check_interaction(browser, args.base.rstrip("/"))
+        browser.close()
+
+
+if __name__ == "__main__":
+    main()

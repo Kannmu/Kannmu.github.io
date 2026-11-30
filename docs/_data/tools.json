@@ -256,11 +256,11 @@
       "machine": { "summary": "Public API route prices per million tokens, peak and off-peak tariffs, and subscription fees and usage allowances for the exact DeepSeek V4.1 Flash 1017 checkpoint.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "livecrop", "name": "LiveCrop Lite", "group": "generative", "subgroup": "image-generation", "category": "批量智能裁剪", "mark": "LC",
-      "description": "批量比较照片的推荐构图，在浏览器本机复制或导出裁剪图与坐标。",
-      "tags": ["image cropping", "photo batch", "composition", "构图", "批量裁剪"], "access": "浏览器本地运行", "ads": true,
+      "id": "livecrop", "name": "LiveCrop Lite", "group": "generative", "subgroup": "image-generation", "category": "照片自动构图", "mark": "LC",
+      "description": "自动试算裁切、旋转和透视，对比推荐成片并批量导出。",
+      "tags": ["photo composition", "automatic crop", "perspective correction", "自动构图", "批量裁剪"], "access": "浏览器本地运行", "ads": true,
       "update_paths": ["docs/tools/shared/zip-store.mjs", "docs/tools/shared/local-photo.mjs"],
-      "machine": { "summary": "Browser-only crop suggestions, release weights, evaluation results and the accompanying research paper.", "context": "llms.txt", "data": "release.json" }
+      "machine": { "summary": "Automatic photo composition in the browser. A model ranks candidate crops, rotations, and projective changes. The release card links the independent evaluations.", "context": "llms.txt", "data": "auto-release.json" }
     }
   ],
   "unlisted": [

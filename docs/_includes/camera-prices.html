@@ -28,7 +28,7 @@
 
 <header class="cp-title">
   <h1>{{ labels.heading | escape }}</h1>
-  <p>{{ labels.subtitle | escape }}</p>
+  {% include tool-guide.html %}
 </header>
 <div id="camera-tool" data-market-url="{{ data_url }}" data-initial-market="{{ initial_market }}" data-initial-model="{{ initial_model }}">
   <div class="cp-market" role="group" aria-label="{{ labels.markets | escape }}" data-interactive hidden>

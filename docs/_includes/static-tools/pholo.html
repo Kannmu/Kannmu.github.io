@@ -1,22 +1,33 @@
-<section class="tool-editorial tool-editorial--pholo" id="tool-notes" tabindex="-1">
+<section class="tool-editorial tool-editorial--pholo">
+  {% include tool-guide.html tool_id='pholo' query=true anchor='tool-notes' %}
   <div data-tool-lang="en" lang="en">
-    <h2>Worked example: One photo set, two frames</h2>
-    <p>PhoLo keeps each photo’s proportions. Use the demo to see how a square cover changes the available space without cropping any photo.</p>
-    <ol>
-      <li>Click <strong>Try demo</strong>. Find the tall <strong>Noir</strong> and wide <strong>Signal</strong> images among the four samples.</li>
-      <li>Compare <strong>Frame → Auto</strong> and <strong>Frame → Square</strong> without changing other settings. Check how much room each image gets and where empty space appears. For a square album cover, start with the square frame instead of cropping a wide export.</li>
-      <li>Adjust <strong>Separation</strong> to change the space between photos. Choose <strong>Small</strong> in <strong>Export → Resolution</strong> and download a preview before exporting at your final size.</li>
-    </ol>
-    <nav aria-label="PhoLo links"><a href="#app">Back to the workspace</a><a href="/tools/">All tools</a></nav>
+    <details class="tool-guide">
+      <summary>{% include ui-icon.html name='list-tree' %}<span>Layout and export settings</span>{% include ui-icon.html name='chevron-down' class='tool-guide-chevron' %}</summary>
+      <div class="tool-guide-body">
+        <ul>
+          <li><strong>Size uniformity:</strong> Turn it up to give photos more equal space, or down to fill more of the frame.</li>
+          <li><strong>Search depth:</strong> Turn it up to try more layouts. It can take longer, but won’t make the saved image sharper.</li>
+          <li><strong>Separation:</strong> Adjust the space between photos.</li>
+          <li><strong>Frame:</strong> Use <strong>Auto</strong> to let the layout pick a shape, or <strong>Custom</strong> to enter your own width and height. Then click <strong>Apply size</strong>.</li>
+          <li><strong>Resolution:</strong> Set the saved image’s size without moving the photos. <strong>Format</strong> chooses the file type.</li>
+        </ul>
+      </div>
+    </details>
+    <nav aria-label="PhoLo links"><a href="#app">Back to the workspace</a><a href="{{ '/tools/' | relative_url }}">All tools</a></nav>
   </div>
   <div data-tool-lang="zh-CN" lang="zh-CN">
-    <h2>排版示例：用同一组图片比较两种画幅</h2>
-    <p>PhoLo 保留每张图片的长宽比。试用示例，看看换成方形封面后，图片大小和留白怎样变化，无需裁切。</p>
-    <ol>
-      <li>点击<strong>试用示例</strong>。在四张示例图中找到竖幅的 <strong>Noir</strong> 和宽幅的 <strong>Signal</strong>。</li>
-      <li>只切换<strong>画幅 → 自动</strong>和<strong>画幅 → 方形</strong>，对比两张图各占多少空间，以及留白出现在什么位置。做方形相册封面时，直接用方形画幅，不必先导出横幅再裁切。</li>
-      <li>调整<strong>间距</strong>，改变图片之间的空隙。在<strong>导出 → 分辨率</strong>中选择<strong>小尺寸</strong>，先下载预览，再导出所需尺寸。</li>
-    </ol>
-    <nav aria-label="PhoLo 相关链接"><a href="#app">返回工作区</a><a href="/zh/tools/">全部工具</a></nav>
+    <details class="tool-guide">
+      <summary>{% include ui-icon.html name='list-tree' %}<span>排版和导出设置</span>{% include ui-icon.html name='chevron-down' class='tool-guide-chevron' %}</summary>
+      <div class="tool-guide-body">
+        <ul>
+          <li><strong>尺寸均一度：</strong>调高，让每张照片占的地方差不多大；调低，让照片尽量填满画布。</li>
+          <li><strong>搜索深度：</strong>调高会多试几种摆法，可能要多等一会儿，但不会让图片更清晰。</li>
+          <li><strong>间距：</strong>调整照片之间的空隙。</li>
+          <li><strong>画幅：</strong>选<strong>自动</strong>让排版决定外框形状，或选<strong>自定义</strong>填好宽高，再点<strong>应用尺寸</strong>。</li>
+          <li><strong>分辨率：</strong>改变导出图片的大小，不改变照片的摆法。<strong>格式</strong>用来选择文件类型。</li>
+        </ul>
+      </div>
+    </details>
+    <nav aria-label="PhoLo 相关链接"><a href="#app">返回工作区</a><a href="{{ '/zh/tools/' | relative_url }}">全部工具</a></nav>
   </div>
 </section>

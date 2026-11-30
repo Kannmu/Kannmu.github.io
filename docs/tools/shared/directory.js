@@ -57,6 +57,8 @@ if (toc) {
   let activeBranch;
   let frame = 0;
   let searching = false;
+  let composing = false;
+  let renderedQuery;
 
   function syncBranches() {
     for (const group of groups) {
@@ -109,6 +111,7 @@ if (toc) {
 
   function render() {
     const query = input.value.trim();
+    renderedQuery = query;
     const terms = [...new Set(tokens(query))];
     searching = query.length > 0;
     let total = 0;
@@ -164,20 +167,28 @@ if (toc) {
   }
 
   function writeQuery() {
-    const url = new URL(location.href);
     const query = input.value.trim();
-    if (query) url.searchParams.set('q', query);
-    else url.searchParams.delete('q');
+    const url = new URL(location.href);
+    if (query !== renderedQuery) {
+      if (compact.matches) setTocOpen(false);
+      render();
+      // A copied search URL should not point to a category or card it has filtered out.
+      const target = hashTarget();
+      if (!query) reveal(target);
+      else if (target?.matches('[data-group], [data-shelf], [data-tool-card]') && target.closest('[hidden]')) url.hash = '';
+    } else {
+      clear.hidden = input.value.length === 0;
+    }
+    if (query && url.searchParams.get('q') !== query) url.searchParams.set('q', query);
+    else if (!query && url.searchParams.has('q')) url.searchParams.delete('q');
     if (url.href !== location.href) history.replaceState(history.state, '', url);
-    render();
   }
 
   function readQuery() {
     const next = (new URLSearchParams(location.search).get('q') || '').slice(0, input.maxLength);
-    if (input.value !== next) {
-      input.value = next;
-      render();
-    }
+    if (input.value !== next) input.value = next;
+    if (next.trim() !== renderedQuery) render();
+    else clear.hidden = next.length === 0;
   }
 
   function reveal(target) {
@@ -216,13 +227,14 @@ if (toc) {
       activeBranch = branch;
       syncBranches();
     }
-    if (compact.matches) setTocOpen(false);
     target.focus({ preventScroll: true });
+    if (compact.matches) setTocOpen(false);
     scheduleOutline();
   });
   tocToggle.addEventListener('click', () => setTocOpen(toc.hidden));
-  toc.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && compact.matches) {
+  sidebar.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && compact.matches && !toc.hidden) {
+      event.preventDefault();
       setTocOpen(false);
       tocToggle.focus();
     }
@@ -233,15 +245,13 @@ if (toc) {
     if (compact.matches && focusInToc) tocToggle.focus();
     scheduleOutline();
   });
-  function onInput(event) {
-    if (event.isComposing) return;
-    if (compact.matches) setTocOpen(false);
-    writeQuery();
-  }
-  input.addEventListener('input', onInput);
-  input.addEventListener('compositionend', onInput);
+  input.addEventListener('input', (event) => {
+    if (!composing && !event.isComposing) writeQuery();
+  });
+  input.addEventListener('compositionstart', () => { composing = true; });
+  input.addEventListener('compositionend', () => { composing = false; writeQuery(); });
   input.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !event.isComposing && input.value) {
+    if (event.key === 'Escape' && !composing && !event.isComposing && input.value) {
       event.preventDefault();
       reset();
     }
@@ -286,6 +296,7 @@ if (toc) {
   const initial = hashTarget();
   if (initial) {
     reveal(initial);
-    if (!initial.closest('[hidden]')) initial.scrollIntoView({ behavior: 'instant' });
+    const visibleTarget = initial.closest('[hidden]') ? document.getElementById(overview.hash.slice(1)) : initial;
+    visibleTarget.scrollIntoView({ behavior: 'instant' });
   }
 }

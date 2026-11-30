@@ -8,6 +8,9 @@ on:
       - 'scripts/search-discovery.py'
       - 'scripts/site-sw.test.mjs'
       - 'scripts/site-locale.test.mjs'
+      - 'scripts/site-chrome-smoke.py'
+      - 'scripts/serve-site.py'
+      - 'scripts/tools/guide-smoke.py'
       - 'scripts/article-search.test.mjs'
       - 'scripts/tools/research/check.py'
       - '.github/workflows/site-discovery.yml'
@@ -18,6 +21,9 @@ on:
       - 'scripts/search-discovery.py'
       - 'scripts/site-sw.test.mjs'
       - 'scripts/site-locale.test.mjs'
+      - 'scripts/site-chrome-smoke.py'
+      - 'scripts/serve-site.py'
+      - 'scripts/tools/guide-smoke.py'
       - 'scripts/article-search.test.mjs'
       - 'scripts/tools/research/check.py'
       - '.github/workflows/site-discovery.yml'
@@ -61,6 +67,21 @@ jobs:
         run: python3 -B scripts/tools/research/check.py --site _site
       - name: Test the site service worker
         run: node --test scripts/site-sw.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Chromium for browser regressions
+        run: |
+          python -m pip install playwright==1.62.0 PyYAML==6.0.3
+          python -m playwright install --with-deps chromium
+      - name: Test bilingual navigation and tool guides in Chromium
+        run: |
+          python -u -B scripts/serve-site.py _site &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:4188/ -o /dev/null
+          python -B scripts/site-chrome-smoke.py --channel chromium
+          python -B scripts/tools/guide-smoke.py http://127.0.0.1:4188
       - name: Verify deployed site and notify IndexNow about editorial changes
         if: >-
           github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&

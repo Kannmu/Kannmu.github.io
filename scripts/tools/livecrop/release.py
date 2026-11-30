@@ -7,11 +7,10 @@ from pathlib import Path
 import shutil
 import zipfile
 
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
 import numpy as np
 from PIL import Image
+
+from paper_assets import render_paper_assets
 
 HERE=Path(__file__).resolve().parent
 SITE=HERE.parents[2]; PUBLIC=SITE/'docs/tools/livecrop'; PAPER=HERE/'paper'
@@ -36,8 +35,27 @@ def verify_archive(qa):
     return {'verified_files':len(seen),'max_mean_abs_rgb_difference_8bit':max_mean,'exif_orientation_6_verified':True}
 
 
+def paired_outcomes(rows, evaluation):
+    ids = [f"{row['id']}.jpg" for row in rows]
+    digest = hashlib.sha256(('\n'.join(ids) + '\n').encode()).hexdigest()
+    if (len(set(ids)) != len(ids) or len(ids) != evaluation['test_images']
+            or digest != evaluation['test_ids_sha256'] or sum(row['n'] for row in rows) != evaluation['candidates']):
+        raise ValueError('The archived rows do not match the evaluated test split')
+    for key, expected in evaluation['means_mos_midrank_spearman'].items():
+        if not np.allclose(np.mean([row[key] for row in rows], axis=0), expected, rtol=0, atol=1e-12):
+            raise ValueError(f'The archived rows do not reproduce the summary for {key}')
+    outcomes = {}
+    for key in ('v5', 'prior'):
+        deltas = np.array([row['lite'][0] - row[key][0] for row in rows])
+        outcomes[key] = {kind: int(np.count_nonzero(mask)) for kind, mask in (
+            ('higher', deltas > 0), ('equal', deltas == 0), ('lower', deltas < 0),
+        )}
+    return outcomes
+
+
 def assemble(run,replay,qa):
     fit=read(run/'fit.json'); ev=read(run/'evaluation.json'); bench=read(qa/'browser.json'); qa_result=verify_archive(qa)
+    ev['paired_mos_outcomes'] = paired_outcomes(read(run/'per-image.json'), ev)
     digest=sha(run/'model.f16');name=f'model-v1-{digest[:8]}.bin'
     assert digest==sha(replay/'model.f16')==sha(PUBLIC/name)==fit['sha256']
     assert ev['quantized_same_winner']==ev['test_images'] and ev['paired_mos_delta_ci95']['v5'][1]>0
@@ -49,7 +67,8 @@ def assemble(run,replay,qa):
           'training':{k:fit[k] for k in ('seed','torch','device','sources','excluded','split_sha256','history','selected_epoch','val_pair_accuracy','test_pair_accuracy_fp32','gaic_calibration_images','calibration_mos')},
           'evaluation':ev,'benchmark':bench,'release_checks':{'identical_digest_on_training_replay':True,**qa_result},
           'units':{'means_mos_midrank_spearman':['mean opinion score of selected crop (1 to 5)','within-image percentile with midranks (0 to 1)','mean within-image Spearman correlation'],
-                   'paired_mos_delta_ci95':['mean Lite minus reference score','2.5th percentile','97.5th percentile'],'replicates':5000},
+                   'paired_mos_delta_ci95':['mean Lite minus reference score','2.5th percentile','97.5th percentile'],'replicates':5000,
+                    'paired_mos_outcomes':'Counts of images on which Lite selects a crop with a higher, equal, or lower rating than the named method.'},
           'method_keys':{'uniform':'expected value of a uniform random choice','center':'candidate closest to centered 80% width and height','prior':'same area and center preferences, no visual term','visual':'learned visual score alone','v5':'frozen quad-energy V5 best weights on the same rectangles','lite':'released score','oracle':'highest recorded rating for each image'},
           'scope':'Official GAIC conference test images and their rated rectangles; browser suggestions use a separate grid for the chosen ratio.',
           'paper':'livecrop-lite.pdf','latex_source':'/downloads/livecrop-lite-1.0.0-tex.zip','website':'https://kannmu.top/tools/livecrop/'}
@@ -57,19 +76,7 @@ def assemble(run,replay,qa):
     figs=PAPER/'figures';figs.mkdir(parents=True,exist_ok=True)
     for label in ('stream','architecture'):
         for panel in ('source','result'):shutil.copyfile(qa/f'{label}-{panel}.jpg',figs/f'{label}-{panel}.jpg')
-    plt.rcParams.update({'font.size':9,'axes.spines.top':False,'axes.spines.right':False,'figure.facecolor':'white','pdf.fonttype':42,'axes.labelcolor':'#243e38'})
-    fig,ax=plt.subplots(1,2,figsize=(6.35,1.75),layout='constrained')
-    epochs=[r['epoch'] for r in fit['history']]; sel=fit['selected_epoch']-1
-    for axes,key,label in zip(ax,['train_loss','val_pair_accuracy'],['Training loss','Correct pairs on validation (%)']):
-        vals=[r[key]*(100 if key.startswith('val') else 1) for r in fit['history']];axes.plot(epochs,vals,color='#286958',lw=1.6)
-        axes.scatter(epochs[sel],vals[sel],c='#ad552a',s=24,zorder=4);axes.set(xlabel='Epoch',ylabel=label);axes.grid(axis='y',alpha=.23)
-    fig.savefig(figs/'learning.pdf',metadata={'Author':'Kannmu'});plt.close(fig)
-    fig,ax=plt.subplots(figsize=(6.15,1.65),layout='constrained');labels=['Area and center','V5','Fixed center','Uniform choice'];keys=['prior','v5','center','uniform'];pairs=ev['paired_mos_delta_ci95']
-    for i,k in enumerate(keys):
-        m,lo,hi=pairs[k];ax.errorbar(m,i,xerr=[[m-lo],[hi-m]],fmt='o',capsize=3,color='#a65a34' if m<0 else '#286958')
-    ax.axvline(0,c='#56625e',lw=.8);ax.set(yticks=range(4),yticklabels=labels,xlim=(-.2,.95),xlabel='Mean rating for Lite minus the rating for the named rule');ax.grid(axis='x',alpha=.2)
-    fig.savefig(figs/'differences.pdf',metadata={'Author':'Kannmu'});plt.close(fig)
-    (PAPER/'measurements.tex').write_text('\\newcommand{\\medianms}{%.1f}\n\\newcommand{\\tailms}{%.1f}\n'%(bench['p50_ms'],bench['p95_ms']),encoding='ascii')
+    render_paper_assets(card, PAPER)
     print(json.dumps({'verification':qa_result,'browser':bench,'weight_ratio':ev['v5_checkpoint_bytes']/fit['bytes']},indent=2))
 
 

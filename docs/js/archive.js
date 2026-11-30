@@ -23,19 +23,6 @@ function setupArchive(controls) {
       }))
     };
   });
-  const totals = new Map();
-  for (const year of years) {
-    for (const row of year.rows) {
-      for (const tag of row.tags) totals.set(tag, (totals.get(tag) || 0) + 1);
-    }
-  }
-  for (const chip of chips) {
-    const key = chip.dataset.arcFilter;
-    if (key === '*') continue;
-    const count = totals.get(key) || 0;
-    chip.querySelector('sup').textContent = count;
-    chip.dataset.arcMinor = count === 1 ? '1' : '0';
-  }
 
   let tag, expanded = false, composing = false;
   const countLabel = (count) => `${count} ${count === 1 ? controls.dataset.one : controls.dataset.many}`;
@@ -50,7 +37,7 @@ function setupArchive(controls) {
     for (const chip of chips) {
       const key = chip.dataset.arcFilter;
       chip.setAttribute('aria-pressed', String(tag === key));
-      visible(chip, key === '*' || (totals.get(key) > 0 && (expanded || chip.dataset.arcMinor !== '1' || key === tag)));
+      visible(chip, key === '*' || expanded || chip.dataset.arcMinor !== '1' || key === tag);
     }
     more.setAttribute('aria-expanded', String(expanded));
     more.textContent = expanded ? more.dataset.hide : more.dataset.show;
@@ -115,5 +102,5 @@ function setupArchive(controls) {
   });
   window.addEventListener('popstate', syncLocation);
   syncLocation();
-  controls.hidden = false;
+  controls.inert = false;
 }

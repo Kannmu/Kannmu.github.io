@@ -1,5 +1,6 @@
-import {infer} from './engine.mjs';
-self.onmessage=async({data:{pixels,w,h,ratio}})=>{
-  try{self.postMessage({result:await infer(pixels,w,h,ratio)});}
-  catch{self.postMessage({error:'model'});}
+import {suggestAuto} from './auto-search.mjs';
+
+self.onmessage = async ({data:{pixels, width, height}}) => {
+  try { self.postMessage({result:await suggestAuto(pixels, width, height)}); }
+  catch { self.postMessage({error:'model'}); }
 };

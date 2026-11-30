@@ -16,6 +16,7 @@ layout: space
 {%- assign post_about = '/about/' | prepend: post_prefix -%}
 {%- assign translated_note = site.pages | where: 'original_post', page.url | first -%}
 
+{% unless page.no-catalog %}<link rel="stylesheet" href="{{ '/assets/space/css/post-contents.css' | relative_url }}">{% endunless %}
 <div class="rd-doc">
 
   <div class="rd-lane">
@@ -67,6 +68,12 @@ layout: space
       </div>
       {% endif %}
     </header>
+
+    {% unless page.no-catalog %}
+    <details class="rd-mobile-toc" id="rd-toc-mobile" hidden>
+      <summary class="sp-label"><span data-zh>目录</span><span data-en>On this page</span></summary>
+    </details>
+    {% endunless %}
 
     <!-- ================================================================== -->
     <!-- ARTICLE                                                            -->
@@ -293,6 +300,19 @@ layout: space
       }
     });
     if (tocEl) tocEl.setAttribute('data-empty', '0');
+    var mobileToc = document.getElementById('rd-toc-mobile');
+    if (mobileToc && listEl && items.length) {
+      var mobileList = listEl.cloneNode(true);
+      mobileList.removeAttribute('id');
+      // Keep native fragment navigation and Back; make keyboard jumps focus the heading.
+      items.forEach(function (item, i) {
+        mobileList.children[i].firstElementChild.addEventListener('click', function (event) {
+          if (!event.detail) item.h.setAttribute('tabindex', '-1');
+        });
+      });
+      mobileToc.appendChild(mobileList);
+      mobileToc.hidden = false;
+    }
   }
 
   /* ---- 2. progress + active section ----------------------------------- */

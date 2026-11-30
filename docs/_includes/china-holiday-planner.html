@@ -3,7 +3,7 @@
 {% assign latest = snapshot.years | last %}
 <header class="kt-title chp-title">
   <h1>{{ page.title | escape }}</h1>
-  <p>{{ ui.intro | escape }}</p>
+  {% include tool-guide.html %}
 </header>
 
 <div class="chp" data-chp>

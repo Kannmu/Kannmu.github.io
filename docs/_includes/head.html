@@ -4,6 +4,16 @@
     {% include site-verification.html %}
     {% include seo-head.html %}
     {% include ads.html %}
+    {%- comment -%} Set theme and resolve locale before stylesheets can block inline scripts. {%- endcomment %}
+    <script>
+    (function (root) {
+      root.classList.add('js');
+      var theme;
+      try { theme = localStorage.getItem('theme'); } catch (e) {}
+      root.dataset.theme = theme === 'light' || theme === 'dark' ? theme : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    })(document.documentElement);
+    </script>
+    {% if page.translation_key %}{% include site-locale.html early=true %}{% endif %}
     <link rel="manifest" href="{{ '/pwa/manifest.json' | relative_url }}">
     <link rel="icon" href="{{ '/img/favicon_K.ico' | relative_url }}">
     {% unless page.translation_key %}
@@ -18,13 +28,4 @@
     <link rel="stylesheet" href="{{ '/css/readability.css' | relative_url }}?v={{ site.asset_versions.readability_css }}">
     {% include site-chrome-assets.html %}
     {% if page.page_jumps %}{% include page-jump-styles.html %}{% endif %}
-    <script>
-    (function (root) {
-      root.classList.add('js');
-      var theme;
-      try { theme = localStorage.getItem('theme'); } catch (e) {}
-      root.dataset.theme = theme === 'light' || theme === 'dark' ? theme : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    })(document.documentElement);
-    </script>
-    {% if page.translation_key %}{% include site-locale.html early=true %}{% endif %}
 </head>

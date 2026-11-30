@@ -5,7 +5,7 @@
 <div class="fx-tool">
   <header class="kt-title">
     <h1>{{ fx.heading | escape }}</h1>
-    <p>{{ fx.intro | escape }}</p>
+    {% include tool-guide.html %}
     <p>{{ fx.date | escape }}: <time datetime="{{ snapshot.as_of }}">{{ snapshot.as_of }}</time></p>
   </header>
 

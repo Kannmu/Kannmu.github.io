@@ -54,7 +54,11 @@
     <div>
       <p class="ai-radar__eyebrow">{% include ui-icon.html name=radar_icon %}{{ radar_copy.eyebrow | escape }}</p>
       <h1>{{ radar_title | escape }}</h1>
-      <p>{{ radar_description | escape }}</p>
+      {% if site.data.tool_guides[page.tool_id] %}
+        {% include tool-guide.html %}
+      {% else %}
+        <p>{{ radar_description | escape }}</p>
+      {% endif %}
     </div>
     {% if radar_snapshot.updated_at %}
       <a class="ai-radar__updated" href="#radar-method"><span>{{ radar_updated | escape }}</span><time datetime="{{ radar_snapshot.updated_at | escape }}">{{ radar_snapshot.updated_at | date: '%Y-%m-%d %H:%M' }} UTC</time></a>

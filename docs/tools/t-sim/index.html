@@ -21,11 +21,12 @@ sitemap: true
     {% include site-locale.html query=true %}
     <script type="module" crossorigin src="./assets/index-03c297f2.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-D6GW1KmA.css">
+    <link rel="stylesheet" href="../shared/tool-guide.css">
     <link rel="stylesheet" href="./readability.css">
     <link rel="canonical" href="https://kannmu.top/tools/t-sim/">
   </head>
   <body>
-    <div class="sim-language"><a id="tool-language" href="?lang=zh-CN" lang="zh-CN" hreflang="zh-CN"><span>简体中文</span></a></div>
+    {% include static-tools/t-sim-header.html %}
     <div id="app"></div>
   </body>
 </html>

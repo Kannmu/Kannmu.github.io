@@ -171,6 +171,18 @@ test('opts noted static tools into one site-managed publisher and a footer ad', 
   assert.doesNotMatch(unmanaged, /ads: true|include ads\.html|include ad-unit\.html|adsbygoogle\.js/);
 });
 
+test('publishes an optional header before the tool without duplicating the footer', (t) => {
+  const { root, app, web, run, metadata } = fixture(t);
+  metadata('with-header', { localized_urls: { 'zh-CN': '/tools/with-header/?lang=zh-CN' } });
+  put(join(app('with-header'), 'dist/index.html'), '<html><head></head><body class="example"><div id="app"></div></body></html>');
+  put(join(root, 'docs/_includes/static-tools/with-header-header.html'), '<details>Quick start</details>');
+  run(['publish', 'with-header']);
+  const page = read(join(web('with-header'), 'index.html'));
+  assert.match(page, /<body class="example">\s*\{% include static-tools\/with-header-header\.html %\}\s*<div id="app">/);
+  assert.match(page, /href="\.\.\/shared\/editorial\.css"/);
+  assert.doesNotMatch(page, /include static-tools\/with-header\.html/);
+});
+
 test('republishing a query-localized tool keeps the shared language script', (t) => {
   const { app, web, run, metadata } = fixture(t);
   metadata('bilingual-tool', { localized_urls: { 'zh-CN': '/tools/bilingual-tool/?lang=zh-CN' } });

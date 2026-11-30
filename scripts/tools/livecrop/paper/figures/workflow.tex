@@ -1,0 +1,16 @@
+\begin{tikzpicture}[
+  font=\small\sffamily,
+  box/.style={draw=#1!65,fill=#1!5,rounded corners=2pt,text width=3.65cm,align=center,minimum height=1.16cm,inner sep=4pt},
+  flow/.style={-{Latex[length=2.2mm]},line width=.7pt,draw=#1!75}
+]
+  \node[box=teal] (measure) at (0,0) {\textbf{Shared score}\\[2pt]
+      $96\times96$ image proxy\\Eight summed-area tables\\$4\times4$ grid for each crop\\Visual term + area and center};
+  \node[box=blue] (gaic) at (-5.0,.79) {\textbf{GAIC evaluation}\\Rated rectangles};
+  \node[box=teal] (browser) at (-5.0,-.79) {\textbf{Browser search}\\Fixed-ratio grid};
+  \node[box=blue] (evaluate) at (5.0,.79) {\textbf{Select one rectangle}\\Compare with ratings};
+  \node[box=teal] (choose) at (5.0,-.79) {\textbf{Keep up to three crops}\\Preview and export};
+  \draw[flow=blue] (gaic.east) -- ++(.35,0) |- ([yshift=.38cm]measure.west);
+  \draw[flow=teal] (browser.east) -- ++(.35,0) |- ([yshift=-.38cm]measure.west);
+  \draw[flow=blue] ([yshift=.38cm]measure.east) -- ++(.35,0) |- (evaluate.west);
+  \draw[flow=teal] ([yshift=-.38cm]measure.east) -- ++(.35,0) |- (choose.west);
+\end{tikzpicture}

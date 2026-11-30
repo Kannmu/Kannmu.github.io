@@ -13,6 +13,7 @@
     <h1>{{ ui.title }}</h1>
     {% if data.checkedAt %}<p class="ap-date"><span>{{ ui.checked }}</span> <time datetime="{{ data.checkedAt }}">{{ data.checkedAt | date: '%Y-%m-%d %H:%M' }} UTC</time></p>{% endif %}
   </header>
+  {% include tool-guide.html %}
 
   <div class="ap-provider-bar" role="group" aria-label="{{ ui.provider }}" data-ap-live hidden>
     {% for provider in data.providers %}

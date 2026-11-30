@@ -38,6 +38,7 @@ jobs:
           fi
       - run: node --test scripts/tools/cli.test.mjs scripts/tools/ai-benchmark/ranking.test.mjs
       - run: node --test scripts/tools/directory-dates.test.mjs
+      - run: node --test scripts/tools/livecrop/*.test.mjs
       - run: node --test scripts/tools/ai-oss/dashboard.test.mjs
       - run: node --test scripts/tools/seu-charging/core.test.mjs
       - name: Test AI Radar core and collectors

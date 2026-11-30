@@ -1,22 +1,5 @@
-<section class="tool-editorial tool-editorial--calcflow" id="tool-notes" tabindex="-1">
-  <div data-tool-lang="en" lang="en">
-    <h2>Worked example: Split a bill</h2>
-    <p>Type a formula to see its result, or click <strong>Split a bill</strong> to load this example.</p>
-    <ol>
-      <li>Set <code>Price</code> to 18 per person, <code>People</code> to 8, and <code>Delivery</code> to 24 for the whole order.</li>
-      <li><code>Total = Price * People + Delivery</code> gives <strong>168</strong>. <code>Each = Total / People</code> gives <strong>21</strong> per person.</li>
-      <li>Click <strong>Try 12 people</strong>. <code>Total</code> rises to <strong>240</strong>, but <code>Each</code> drops to <strong>20</strong> because more people split the delivery fee.</li>
-    </ol>
-    <nav aria-label="CalcFlow links"><a href="#app">Back to the calculator</a><a href="{{ '/tools/' | relative_url }}">All tools</a></nav>
-  </div>
-  <div data-tool-lang="zh-CN" lang="zh-CN">
-    <h2>计算示例：分摊账单</h2>
-    <p>输入算式就能看到结果，或点击<strong>分摊账单</strong>载入这个例子。</p>
-    <ol>
-      <li><code>Price</code> 是每人餐费 18，<code>People</code> 是 8 人，<code>Delivery</code> 是整单配送费 24。</li>
-      <li>总额 <code>Total = Price * People + Delivery</code>，算出 <strong>168</strong>。每人应付 <code>Each = Total / People</code>，算出 <strong>21</strong>。</li>
-      <li>点击<strong>试试 12 个人</strong>。总额涨到 <strong>240</strong>，但更多人一起分配送费，每人只需付 <strong>20</strong>。</li>
-    </ol>
-    <nav aria-label="CalcFlow 相关链接"><a href="#app">返回计算器</a><a href="{{ '/zh/tools/' | relative_url }}">全部工具</a></nav>
-  </div>
+<section class="tool-editorial tool-editorial--calcflow">
+  {% include tool-guide.html tool_id='calcflow' query=true anchor='tool-notes' %}
+  <nav data-tool-lang="en" lang="en" aria-label="CalcFlow links"><a href="#calc-main">Back to the calculator</a><a href="{{ '/tools/' | relative_url }}">All tools</a></nav>
+  <nav data-tool-lang="zh-CN" lang="zh-CN" aria-label="CalcFlow 相关链接"><a href="#calc-main">返回计算器</a><a href="{{ '/zh/tools/' | relative_url }}">全部工具</a></nav>
 </section>

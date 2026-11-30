@@ -1,3 +1,8 @@
+---
+layout: null
+permalink: /tools/umh-display/
+sitemap: true
+---
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -12,6 +17,7 @@
   <script defer src="/js/site-locale.js" data-locale-query></script>
   <script type="module" crossorigin src="./assets/index-BL3a_3oG.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-D-rsDbOH.css">
+  <link rel="stylesheet" href="../shared/tool-guide.css">
 </head>
 <body>
   <div class="ambient" aria-hidden="true">
@@ -69,7 +75,9 @@
               <i data-lucide="panel-left-close" aria-hidden="true"></i>
             </button>
           </div>
-          <div class="rail-scroll" id="displayControls"></div>
+          <div class="rail-scroll" id="displayControls">
+            {% include tool-guide.html tool_id='umh-display' query=true %}
+          </div>
           <div class="rail-foot">
             <span class="mono" id="displayRailHint" data-zh="84 × 40 kHz · 850 µm 小球">84 × 40 kHz · 850 µm bead</span>
           </div>

@@ -1,3 +1,21 @@
+const photoTypesByExtension = new Map([
+  ['jpg', 'image/jpeg'], ['jpeg', 'image/jpeg'], ['png', 'image/png'], ['webp', 'image/webp'],
+  ['heic', 'image/heic'], ['heif', 'image/heif'], ['avif', 'image/avif'], ['gif', 'image/gif'],
+  ['tif', 'image/tiff'], ['tiff', 'image/tiff'], ['bmp', 'image/bmp'], ['svg', 'image/svg+xml'],
+]);
+
+/** Recover photo types omitted by a file provider. The image decoder still validates the content.
+ * @param {File} file
+ * @returns {File | null}
+ */
+export function normalizePhotoFile(file) {
+  if (file.type.startsWith('image/')) return file;
+  if (file.type && file.type !== 'application/octet-stream') return null;
+  const extension = /\.([^.]+)$/.exec(file.name)?.[1]?.toLowerCase();
+  const type = extension && photoTypesByExtension.get(extension);
+  return type ? new File([file], file.name, { type, lastModified: file.lastModified }) : null;
+}
+
 // Read size before a full decode. Raw dimensions are used only for the memory guard;
 // the browser applies EXIF orientation before we measure or crop the actual image.
 const MAX_PIXELS=50_000_000, MAX_SIDE=16384;

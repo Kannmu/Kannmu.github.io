@@ -1,0 +1,14 @@
+/* Keep all profile sections discoverable without sideways scrolling. */
+@media (max-width: 900px) {
+  .page-about .about-index {
+    flex-wrap: wrap;
+    column-gap: clamp(12px, 3vw, 18px);
+    overflow: visible;
+    padding-bottom: 8px;
+  }
+
+  .page-about .about-index a {
+    min-height: 44px;
+    align-items: center;
+  }
+}

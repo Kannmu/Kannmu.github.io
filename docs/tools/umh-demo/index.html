@@ -1,3 +1,8 @@
+---
+layout: null
+permalink: /tools/umh-demo/
+sitemap: true
+---
 <!doctype html>
 <html lang="zh-CN">
   <head>
@@ -19,6 +24,13 @@
         margin: 0;
         background: #fafafa;
       }
+      .demo-guide {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 0 .75rem;
+        padding-inline: 1rem;
+      }
       #boot {
         position: fixed;
         inset: 0;
@@ -33,9 +45,14 @@
     </style>
     <script type="module" crossorigin src="./assets/index-113ea9a9.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-BHd0Tdi7.css">
+    <link rel="stylesheet" href="../shared/tool-guide.css">
     <link rel="canonical" href="https://kannmu.top/tools/umh-demo/">
 </head>
   <body>
+    <div class="demo-guide">
+      {% include tool-guide.html tool_id='umh-demo' lang='en' %}
+      {% include tool-guide.html tool_id='umh-demo' lang='zh-CN' %}
+    </div>
     <div id="root"><div id="boot">UMH DEMO · 正在加载</div></div>
   </body>
 </html>

@@ -12,6 +12,7 @@
     <h1>{{ c.title | escape }}</h1>
     <a class="dp-date" href="#sources">{{ c.snapshot }} <time datetime="{{ dp.updated_at }}">{{ dp.updated_at | date: '%Y-%m-%d' }}</time></a>
   </header>
+  {% include tool-guide.html %}
 
   <dl class="dp-summary">
     <div>

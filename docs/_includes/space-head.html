@@ -5,16 +5,7 @@
 {% include site-verification.html %}
 {% include seo-head.html %}
 {% include ads.html %}
-<link rel="manifest" href="{{ '/pwa/manifest.json' | relative_url }}">
-<link rel="icon" href="{{ '/img/favicon_K.ico' | relative_url }}">
-<link rel="stylesheet" href="{{ '/assets/space/css/space.css' | relative_url }}">
-<link rel="stylesheet" href="{{ '/assets/space/css/pages.css' | relative_url }}">
-<link rel="stylesheet" href="{{ '/assets/space/css/prose.css' | relative_url }}">
-{% if page.extra_css %}<link rel="stylesheet" href="{{ page.extra_css | relative_url }}">{% endif %}
-<link rel="stylesheet" href="{{ '/css/reading.css' | relative_url }}">
-<link rel="stylesheet" href="{{ '/css/readability.css' | relative_url }}?v={{ site.asset_versions.readability_css }}">
-{% if ads_page_on %}<link rel="stylesheet" href="{{ '/css/ads.css' | relative_url }}">{% endif %}
-{% include site-chrome-assets.html %}
+{%- comment -%} Run locale and page setup before any blocking stylesheets. {%- endcomment %}
 {% if page.translation_key %}{% include site-locale.html early=true %}{% endif %}
 <script>
   document.documentElement.classList.add('js');
@@ -26,3 +17,13 @@
     if (section) section.scrollIntoView();
   });
 </script>
+<link rel="manifest" href="{{ '/pwa/manifest.json' | relative_url }}">
+<link rel="icon" href="{{ '/img/favicon_K.ico' | relative_url }}">
+<link rel="stylesheet" href="{{ '/assets/space/css/space.css' | relative_url }}">
+<link rel="stylesheet" href="{{ '/assets/space/css/pages.css' | relative_url }}">
+<link rel="stylesheet" href="{{ '/assets/space/css/prose.css' | relative_url }}">
+{% if page.extra_css %}<link rel="stylesheet" href="{{ page.extra_css | relative_url }}">{% endif %}
+<link rel="stylesheet" href="{{ '/css/reading.css' | relative_url }}">
+<link rel="stylesheet" href="{{ '/css/readability.css' | relative_url }}?v={{ site.asset_versions.readability_css }}">
+{% if ads_page_on %}<link rel="stylesheet" href="{{ '/css/ads.css' | relative_url }}">{% endif %}
+{% include site-chrome-assets.html %}

@@ -54,12 +54,16 @@ node scripts/tools/cli.mjs check
 
 该命令同时生成 Cloudflare Pages 的 `_redirects`（旧目录、无尾斜杠和 `index.html` 均一步 301），以及 GitHub Pages 的静态跳转页。只修改清单，不手改生成文件。
 
-CalcFlow 和 PhoLo 共用各自的规范网址。清单的 `localized_urls["zh-CN"]` 为中文目录和 [目录 JSON](https://kannmu.top/tools/catalog.json) 提供 `?lang=zh-CN` 入口，不增加独立索引页。发布命令自动发现 `docs/_includes/static-tools/<id>.html`，由 Jekyll 将示例插入页面；清单明确设为 `ads: true` 时，复用站点的广告验证和示例下方的 `footer` 广告位。实际投放仍取决于 `adsense_serving_enabled` 和广告位配置。
+CalcFlow 和 PhoLo 共用各自的规范网址。清单的 `localized_urls["zh-CN"]` 为中文目录和 [目录 JSON](https://kannmu.top/tools/catalog.json) 提供 `?lang=zh-CN` 入口，不增加独立索引页。发布命令把 `docs/_includes/static-tools/<id>-header.html` 放在应用前、`docs/_includes/static-tools/<id>.html` 放在应用后（两处均可选）。有说明且清单设为 `ads: true` 时，复用站点的广告验证与页尾广告位。实际投放仍取决于 `adsense_serving_enabled` 和广告位配置。
+
+## 快速上手
+
+只为需要上手指引的工具添加 [双语文案](../../docs/_data/tool_guides.yml)：一句用途、两三步，使用页面上的按钮名。用 `{% include tool-guide.html %}` 在标题或对应控件旁放置默认展开、可手动收起的指南。独立双语页用 `page.lang` 渲染当前语言；通过 `?lang=` 切换的工具传入 `tool_id` 和 `query=true`。纯展示页和普通搜索、筛选表无需添加。
 
 ## 校验与上线
 
 1. 执行 `node --test scripts/tools/cli.test.mjs` 和 `node scripts/tools/cli.mjs check`。
-2. 按博客的 Jekyll 预览流程确认 `/tools/`、工具入口和旧链接。已安装 Playwright 和 Chromium 时，可运行 `python -B scripts/tools/directory-smoke.py http://127.0.0.1:4000` 检查两种语言、键盘、搜索与展开。涉及 Web Serial 的页面应在 HTTPS 或 localhost 使用，API 请求仍遵循原应用的凭证和代理配置。
+2. 按博客的 Jekyll 预览流程确认 `/tools/`、工具入口和旧链接。已安装 Playwright 和 Chromium 时，可运行 `python -B scripts/tools/directory-smoke.py http://127.0.0.1:4000` 检查目录；再装 PyYAML 后，可运行 `python -B scripts/tools/guide-smoke.py http://127.0.0.1:4000` 核对工具的双语指南。涉及 Web Serial 的页面应在 HTTPS 或 localhost 使用，API 请求仍遵循原应用的凭证和代理配置。
 3. 用 `git status --short` 检查迁移/发布差异。只提交公开产物、清单、兼容跳转和站点维护文件。GitHub Pages 继续使用原分支的 `/docs`，无需在 Actions 中构建应用。
 
 **本地备份**：迁移后的独立工程不在站点仓库的新提交中；新机器只克隆本仓库即可预览和发布现有静态页面，但不能重编独立工具。另行备份 `tool-workspace/apps/` 的业务源码、锁文件和必要的数据（不必备份 `node_modules`）。CalcFlow 和 GenPlant 仍保有各自的 Git 历史与远程地址，已经从站点的子模块中解除。未改写既有 Git 历史。

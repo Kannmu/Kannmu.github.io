@@ -347,11 +347,15 @@
 </section>
 
 <!-- A plain image link remains usable without the dialog enhancement. -->
-<dialog class="pf-lb" id="pf-lb" aria-labelledby="pf-lb-cap">
-  <button class="pf-lb__close" type="button" data-pf-lb-close aria-label="{% if portfolio_zh %}关闭照片{% else %}Close photo{% endif %}" autofocus>✕</button>
+<dialog class="pf-lb" id="pf-lb" aria-label="{% if portfolio_zh %}照片查看器{% else %}Photo viewer{% endif %}">
+  <button class="pf-lb__close" type="button" data-pf-lb-close aria-label="{% if portfolio_zh %}关闭照片{% else %}Close photo{% endif %}" autofocus>{% include ui-icon.html name='x' %}</button>
   <figure>
-    <img id="pf-lb-img" alt="" width="1200" height="900">
-    <figcaption id="pf-lb-cap"></figcaption>
+    <img id="pf-lb-img" alt="">
+    <figcaption class="pf-lb__controls">
+      <button class="pf-lb__step" type="button" data-pf-lb-prev aria-label="{% if portfolio_zh %}上一张照片{% else %}Previous photo{% endif %}">{% include ui-icon.html name='arrow-left' %}</button>
+      <span id="pf-lb-cap" aria-live="polite" aria-atomic="true"></span>
+      <button class="pf-lb__step" type="button" data-pf-lb-next aria-label="{% if portfolio_zh %}下一张照片{% else %}Next photo{% endif %}">{% include ui-icon.html name='arrow-left' %}</button>
+    </figcaption>
   </figure>
 </dialog>
 
@@ -359,22 +363,43 @@
   const dialog = document.getElementById('pf-lb');
   const image = document.getElementById('pf-lb-img');
   const caption = document.getElementById('pf-lb-cap');
-  if (typeof dialog.showModal === 'function') {
+  const photos = [...document.querySelectorAll('[data-pf-photo]')];
+  if (photos.length && typeof dialog.showModal === 'function') {
     let opener;
-    document.querySelectorAll('[data-pf-photo]').forEach((link) => {
+    let activeIndex;
+
+    function showPhoto(index) {
+      activeIndex = (index + photos.length) % photos.length;
+      const link = photos[activeIndex];
+      const thumb = link.querySelector('img');
+      image.width = Number(thumb.getAttribute('width'));
+      image.height = Number(thumb.getAttribute('height'));
+      image.src = link.href;
+      const name = link.closest('figure').querySelector('figcaption').textContent;
+      caption.textContent = `${name} (${activeIndex + 1} / ${photos.length})`;
+    }
+
+    photos.forEach((link, index) => {
       link.addEventListener('click', (event) => {
         if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
         opener = link;
-        image.src = link.href;
-        caption.textContent = link.closest('figure').querySelector('figcaption').textContent;
+        showPhoto(index);
         dialog.showModal();
       });
+    });
+    dialog.addEventListener('keydown', (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      showPhoto(activeIndex + (event.key === 'ArrowLeft' ? -1 : 1));
     });
     dialog.addEventListener('click', (event) => {
       if (event.target === dialog) dialog.close();
     });
+    dialog.querySelector('[data-pf-lb-prev]').addEventListener('click', () => showPhoto(activeIndex - 1));
+    dialog.querySelector('[data-pf-lb-next]').addEventListener('click', () => showPhoto(activeIndex + 1));
     dialog.querySelector('[data-pf-lb-close]').addEventListener('click', () => dialog.close());
-    dialog.addEventListener('close', () => opener?.focus());
+    dialog.addEventListener('close', () => opener?.focus({ preventScroll: true }));
   }
 </script>

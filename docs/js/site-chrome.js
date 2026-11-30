@@ -1,44 +1,7 @@
 (() => {
   'use strict';
   const root = document.documentElement;
-  const header = document.getElementById('siteHeader');
-  if (!header) return;
-
-  const nav = document.getElementById('siteNav');
-  const burger = document.getElementById('navBurger');
-  const mobile = matchMedia('(max-width: 960px)');
-  const menuIsOpen = () => burger.getAttribute('aria-expanded') === 'true';
-
-  function setMenu(open, restoreFocus = false) {
-    header.classList.toggle('nav-open', open);
-    burger.setAttribute('aria-expanded', String(open));
-    if (open) nav.querySelector('a')?.focus();
-    else if (restoreFocus) burger.focus();
-  }
-
-  burger.addEventListener('click', () => setMenu(!menuIsOpen()));
-  nav.addEventListener('click', (event) => {
-    if (menuIsOpen() && event.target.closest('a')) setMenu(false);
-  });
-  function closeOutside(event) {
-    if (menuIsOpen() && !nav.contains(event.target) && !burger.contains(event.target)) setMenu(false);
-  }
-  document.addEventListener('pointerdown', closeOutside);
-  document.addEventListener('focusin', closeOutside);
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !event.isComposing && menuIsOpen()) {
-      event.preventDefault();
-      setMenu(false, true);
-    }
-  });
-  document.addEventListener('article-search:open', () => setMenu(false));
-  mobile.addEventListener('change', () => {
-    if (mobile.matches && nav.contains(document.activeElement)) burger.focus();
-    setMenu(false);
-  });
-  burger.hidden = false;
-  header.classList.add('nav-ready');
-  root.classList.add('site-nav-ready');
+  if (!document.getElementById('siteHeader')) return;
 
   const themeButton = document.getElementById('themeToggle');
   if (themeButton) {

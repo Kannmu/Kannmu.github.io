@@ -44,7 +44,11 @@
 <div class="research-tool">
   <header class="kt-title research-heading">
     <h1>{{ page.title | escape }}</h1>
-    {% if page.research_intro %}<p>{{ page.research_intro | escape }}</p>{% endif %}
+    {% if site.data.tool_guides[research_id] %}
+      {% include tool-guide.html %}
+    {% elsif page.research_intro %}
+      <p>{{ page.research_intro | escape }}</p>
+    {% endif %}
     {% if research_updated != '' %}<p class="research-fine">{{ research_updated_label }}: <time datetime="{{ research_updated | escape }}">{{ research_updated | slice: 0, 10 | escape }} UTC</time></p>{% endif %}
   </header>
 

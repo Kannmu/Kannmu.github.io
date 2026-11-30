@@ -156,6 +156,9 @@ html.sp-flat { scroll-padding-top: var(--nav-h); }
 html:not([data-theme='dark']) .theme-toggle .icon-sun,
 [data-theme='dark'] .theme-toggle .icon-moon { display: none; }
 
+/* Reserve action space while the deferred controls initialize. */
+.nav-ready .tool-btn[hidden]:not(.nav-burger) { display: inline-flex; visibility: hidden; }
+
 .skip-link {
   position: fixed;
   z-index: 1000;

@@ -13,7 +13,7 @@
   <header class="ab-heading">
     <p class="ab-kicker"><svg aria-hidden="true"><use href="{{ icons }}#chart"></use></svg>{{ c.name }}</p>
     <h1>{{ c.heading }}</h1>
-    <p class="ab-lead">{% if page.lang == 'zh-CN' %}对比 Arena 的写作和编程分数，估算用每款模型做 100 次任务要花多少钱。{% else %}Compare Arena writing and coding scores, and see what each model might cost for 100 tasks.{% endif %}</p>
+    {% include tool-guide.html %}
     <p class="ab-snapshot"><span>{{ b.models.size }} {{ c.models }}</span><a href="#sources">{{ c.snapshot }} · <time datetime="{{ b.dates.writing }}">{{ b.dates.writing }}</time> <svg aria-hidden="true"><use href="{{ icons }}#arrow-up-right"></use></svg></a></p>
     <p class="ab-warning" role="status" data-stale hidden></p>
   </header>

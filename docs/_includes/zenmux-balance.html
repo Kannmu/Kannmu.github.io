@@ -2,7 +2,7 @@
 {%- if page.lang == 'zh-CN' -%}{%- assign zen_zh = true -%}{%- endif -%}
 <header class="kt-title zen-title">
   <h1>{{ page.title | escape }}</h1>
-  <p>{% if zen_zh %}看看 ZenMux 还剩多少额度、什么时候重置，以及哪些模型用得最多。{% else %}See how much ZenMux quota is left, when it resets, and which models you use most.{% endif %}</p>
+  {% include tool-guide.html %}
 </header>
 <section class="zen-dashboard" aria-label="{% if zen_zh %}ZenMux 用量面板{% else %}ZenMux usage dashboard{% endif %}">
   <p data-zen-status role="status" data-failure="{% if zen_zh %}面板未能加载，请刷新页面重试。{% else %}The dashboard couldn’t load. Reload the page to try again.{% endif %}" hidden>{% if zen_zh %}正在加载用量面板…{% else %}Loading the usage dashboard…{% endif %}</p>

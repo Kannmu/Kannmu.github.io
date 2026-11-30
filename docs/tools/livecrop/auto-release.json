@@ -1,0 +1,88 @@
+{
+  "name": "LiveCrop Lite",
+  "version": "3.0.0",
+  "released": "2026-11-30",
+  "author": "Kannmu",
+  "task": "Rank rendered photographic views proposed by a bounded quadrilateral search",
+  "model_card": "auto-model.json",
+  "artifact": "auto-critic-8cddf8f30c7b.bin",
+  "sha256": "8cddf8f30c7b6161aa3aa9719ec4910c585bfd4104b9b1e4d534fb4df4ead765",
+  "browser": {
+    "version": "158.0.8127.38",
+    "cpu": "Intel Core i5-13600K",
+    "search_backend": "CPU JavaScript",
+    "render_backend": "webgpu",
+    "fallback": "cpu",
+    "results_returned": 3,
+    "batch_images_verified": 3,
+    "missing_weight": "no result",
+    "reference_search": {
+      "image": [
+        720,
+        448
+      ],
+      "candidates": 350,
+      "runs": 30,
+      "warmups": 6,
+      "p50_ms": 42.7,
+      "p95_ms": 51.3,
+      "choices": [
+        {
+          "quad": [
+            0.015988250000000037,
+            0.1645897482965225,
+            0.98498825,
+            0.11617959204652256,
+            0.92703525,
+            0.8845947706179511,
+            0.13498825000000003,
+            0.8845947706179511
+          ],
+          "ratio": 2.012913086467164,
+          "width": 698,
+          "height": 346,
+          "score": 2.233635056997756
+        },
+        {
+          "quad": [
+            0.07,
+            0.07,
+            0.9299999999999999,
+            0.07,
+            0.8758199999999999,
+            0.9299999999999999,
+            0.07,
+            0.9299999999999999
+          ],
+          "ratio": 1.598967796355943,
+          "width": 619,
+          "height": 387,
+          "score": 2.053216258494224
+        },
+        {
+          "quad": [
+            0.09064327485380119,
+            0.12280701754385964,
+            0.9093567251461988,
+            0,
+            0.9093567251461988,
+            1,
+            0.09064327485380119,
+            0.8771929824561404
+          ],
+          "ratio": 1.321508041071332,
+          "width": 592,
+          "height": 448,
+          "score": 1.9322769947570222
+        }
+      ]
+    },
+    "timing_scope": "Warm call with the image proxy and weights loaded; excludes decode, preview, and encoding."
+  },
+  "paper": "livecrop-auto.pdf",
+  "latex_source": "/downloads/livecrop-auto-3.0.0-tex.zip",
+  "archive_reports": {
+    "rectangles": "livecrop-lite.pdf",
+    "corner_recovery": "livecrop-quad.pdf"
+  }
+}

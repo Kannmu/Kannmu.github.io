@@ -75,7 +75,7 @@
 .fp-airport-label[data-endpoint='to'] { --fp-leader: var(--fp-to); --fp-leader-length: 10px; border-color: var(--fp-to); color: var(--fp-to); }
 
 .fp-search-band { background: var(--kt-panel); border-bottom: 1px solid var(--kt-line); }
-.fp-search { padding-block: 15px 17px; }
+.fp-search { padding-block: 8px 17px; }
 .fp-search fieldset { display: block; border: 0; margin: 0; padding: 0; min-inline-size: 0; }
 .fp-trip { display: flex; gap: 0; width: max-content; margin-bottom: 12px; border: 1px solid var(--kt-line); border-radius: 6px; background: var(--kt-bg); }
 .fp-trip label { position: relative; }

@@ -1,6 +1,8 @@
 .studio-language {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: .75rem;
   padding: 0.25rem max(1rem, calc((100vw - 80rem) / 2));
 }
 

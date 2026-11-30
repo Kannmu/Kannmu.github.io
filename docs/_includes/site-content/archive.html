@@ -4,10 +4,14 @@
 {%- if archive_lang == 'zh' -%}{%- assign archive_zh = true -%}{%- endif -%}
 {%- assign all_posts = site.posts | where_exp: 'entry', 'entry.noindex != true' -%}
 {%- assign year_groups = all_posts | group_by_exp: 'post', "post.date | date: '%Y'" -%}
-{%- capture archive_tag_list -%}{%- for tag in site.tags -%}{{ tag[0] }}{%- unless forloop.last -%}|{%- endunless -%}{%- endfor -%}{%- endcapture -%}
-{%- assign raw_tags = archive_tag_list | split: '|' -%}
-{%- capture topic_keys -%}{%- include site-content/article-topic-keys.html tags=raw_tags -%}{%- endcapture -%}
-{%- assign archive_topics = topic_keys | split: '|' | uniq | sort_natural -%}
+{%- capture topic_entries -%}
+  {%- for article in all_posts -%}
+    {%- capture article_topics -%}{%- include site-content/article-topic-keys.html tags=article.tags -%}{%- endcapture -%}
+    {{- article_topics | split: '|' | uniq | join: '|' -}}|
+  {%- endfor -%}
+{%- endcapture -%}
+{%- assign topic_keys = topic_entries | split: '|' | compact -%}
+{%- assign archive_topics = topic_keys | uniq | sort_natural -%}
 <section class="sp-station" id="sp-arc-index" data-sp-station="arc-index" data-sp-floor="01" aria-labelledby="archive-title">
   <div class="sp-layer" data-sp-lay="grid2">
     <header class="sp-panel ar-mast">
@@ -22,7 +26,9 @@
     </header>
 
     {% if all_posts.size > 0 %}
-    <section class="sp-panel ar-cloud" aria-labelledby="arc-filter-title" data-arc-controls hidden
+    {%- comment -%} Lay out the default controls before the module loads so the year index stays put. {%- endcomment -%}
+    <noscript><style>[data-arc-controls] { display: none; }</style></noscript>
+    <section class="sp-panel ar-cloud" aria-labelledby="arc-filter-title" data-arc-controls inert
              data-topic-aliases="{{ site.data.article_topics.aliases | jsonify | escape }}"
              data-one="{% if archive_zh %}篇文章{% else %}article{% endif %}" data-many="{% if archive_zh %}篇文章{% else %}articles{% endif %}"
              data-no-results="{% if archive_zh %}没有找到匹配的文章。{% else %}No matching articles.{% endif %}">
@@ -31,19 +37,23 @@
         <label for="ar-q">{% include site-content/icon.html name='search' size=16 %} {% if archive_zh %}搜索文章{% else %}Search articles{% endif %}</label>
         <input id="ar-q" type="search" inputmode="search" autocomplete="off" maxlength="120" placeholder="{% if archive_zh %}标题或主题{% else %}Title or topic{% endif %}">
       </div>
+      {%- assign archive_has_minor = false -%}
       <div class="ar-chips" id="arcChips" data-arc-chips role="group" aria-label="{% if archive_zh %}按主题筛选{% else %}Filter by topic{% endif %}">
         <button class="sp-chip ar-chip" type="button" data-arc-filter="*" aria-pressed="true">{% if archive_zh %}所有主题{% else %}All topics{% endif %}</button>
         {%- for topic in archive_topics -%}
+          {%- if topic == '' -%}{%- continue -%}{%- endif -%}
           {%- assign topic_copy = site.data.article_topics.labels[topic] -%}
-          <button class="sp-chip ar-chip" type="button" data-arc-filter="{{ topic | escape }}" aria-pressed="false">{{ topic_copy[archive_lang] | default: topic | escape }}<sup aria-hidden="true"></sup></button>
+          {%- assign topic_count = topic_keys | where_exp: 'key', 'key == topic' | size -%}
+          {%- if topic_count == 1 -%}{%- assign archive_has_minor = true -%}{%- endif -%}
+          <button class="sp-chip ar-chip" type="button" data-arc-filter="{{ topic | escape }}" aria-pressed="false"{% if topic_count == 1 %} data-arc-minor="1" hidden style="display:none"{% endif %}>{{ topic_copy[archive_lang] | default: topic | escape }}<sup aria-hidden="true">{{ topic_count }}</sup></button>
         {%- endfor -%}
       </div>
-      <button class="ar-more" type="button" data-arc-more aria-expanded="false" aria-controls="arcChips" hidden
+      <button class="ar-more" type="button" data-arc-more aria-expanded="false" aria-controls="arcChips"{% unless archive_has_minor %} hidden{% endunless %}
               data-show="{% if archive_zh %}显示所有主题{% else %}Show all topics{% endif %}"
               data-hide="{% if archive_zh %}收起主题{% else %}Show fewer topics{% endif %}">
         {% if archive_zh %}显示所有主题{% else %}Show all topics{% endif %}
       </button>
-      <p class="sp-meta" role="status" aria-atomic="true" data-arc-status></p>
+      <p class="sp-meta" role="status" aria-atomic="true" data-arc-status>{{ all_posts.size }} {% if archive_zh %}篇文章{% elsif all_posts.size == 1 %}article{% else %}articles{% endif %}</p>
       <div class="ar-empty" data-arc-empty hidden>
         <button class="sp-chip ar-chip" type="button" data-arc-reset>{% if archive_zh %}清除搜索和筛选{% else %}Clear search and filters{% endif %}</button>
       </div>
@@ -57,7 +67,7 @@
         {%- for group in year_groups -%}
         <a class="ar-year" href="#sp-arc-{{ group.name }}" data-arc-year-link="{{ group.name }}">
           <span class="ar-year__num">{{ group.name }}</span>
-          <span class="ar-year__n" data-arc-year-label>{{ group.items.size }} {% if archive_zh %}篇{% elsif group.items.size == 1 %}article{% else %}articles{% endif %}</span>
+          <span class="ar-year__n" data-arc-year-label>{{ group.items.size }} {% if archive_zh %}篇文章{% elsif group.items.size == 1 %}article{% else %}articles{% endif %}</span>
           <span class="ar-year__go" aria-hidden="true">↓</span>
         </a>
         {%- endfor -%}

@@ -18,6 +18,21 @@
 * **多进程协同：** 有时候我会让多个进程同时进行 Tools 的开发，注意协调工作，不要冲突。
 * **子 Agent 配置：** 子 Agent 的模型使用 `jisuanyun-gpt/gpt-6.2-sol`。思考强度使用`xhigh`或者`max`.
 
+需要高性能计算/仿真计算时使用我局域网内的高性能GPU服务器 Niu-Lab，SSH 信息如下：
+
+Host Niu-Lab-Codex
+  HostName 192.168.137.2
+  User kannmu
+  IdentityFile ~/.ssh/id_ed25519
+  IdentitiesOnly yes
+  UserKnownHostsFile C:/Users/14623/Documents/Codex/ssh/Niu-Lab/known_hosts
+  StrictHostKeyChecking yes
+  ServerAliveInterval 30
+  ServerAliveCountMax 3
+  ConnectTimeout 10
+
+* Niu-Lab 服务器通过 Samba 挂载为当前 Windows 系统的一个网络驱动器，盘符为`K:`
+
 ---
 
 ## 3. 设计风格与内容规范
@@ -27,6 +42,7 @@
 * **多语言与市场优先级：** 所有功能只做英语和简体中文两种，并且默认优先英语。第一面向英语市场，第二面向中文市场做所有内容。
 * **免责声明处理：** 不在任何正文以及页面文本中写防御性或类似免责声明的文字。将所有免责声明的内容追加到 `docs/limitations.txt` 文件末尾。不要读取这个文件的内容，直接追加到末尾即可。
 * **Design Taste Frontend:：** 让页面完全依靠清晰的视觉层级、控件当前值和核心数据本身来传达上下文，仅在存在用户无法推断的关键约束或歧义时保留极简文案，不要为标题、卡片或指标添加冗余的副标题、辅助说明和中圆点（·）串联的状态标签，也不要用小字复述界面上已选的筛选条件或内部实现逻辑。
+* **极简易懂教程：** 每个 Tool 页面内部要加入极简的介绍和使用教程，严格基于 ELI5 的理念来书写介绍和教程。
 
 ---
 
@@ -41,7 +57,7 @@
 * **小红书帖子**
   * 小红书帖子尽量每一篇视觉风格都不一致，以降低审美疲劳。
   * 所有文字都使用客观的语言和人称，不使用第一人称。不标注“笔记含 AI 合成内容”。
-  * 尽量使用视频来展示 tool 网页，使用 Remotion 工具来制作视频内容。
+  * 尽量使用视频来展示 tool 网页，使用 Remotion 工具来制作视频内容。不使用 Remotion Studio 直接进行制作、渲染和导出。Studio 会弹窗，干扰我其他工作。
   * 注意，各种情况下都需要让图片和图示的视觉信息远远大于文字信息。视觉信息绝对为主，文字只是极其边角的辅助。
   * 将每一个 tool 相关的小红书帖子放到它们对应 tool 的目录下进行存储和制作，但不上传到 GitHub。将小红书帖子相关文件夹添加到 Gitignore 中。
   * 小红书帖子的文字、图片、视频中不放置任何的链接，也不显式的进行引流，需要指代每个 tool 的时候，使用一个方便复制和搜索的英文名称（比如 kannmu-pholo、kannmu-journal-output-trends ）来表示，但是不要显式的用文字来引导读者搜索。提供了名称之后，感兴趣的人会自己去搜索的。

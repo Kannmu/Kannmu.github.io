@@ -1,0 +1,217 @@
+{
+  "name": "LiveCrop Lite",
+  "version": "2.0.0",
+  "author": "Kannmu",
+  "released": "2026-11-30",
+  "task": "Propose and edit quadrilaterals for on-device projective rectification",
+  "model_card": "quad-model-meta.json",
+  "renderer": {
+    "backends": [
+      "webgpu",
+      "cpu"
+    ],
+    "browser": "158.0.8127.38",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600K",
+    "gpu": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "ampere",
+      "device": "",
+      "description": "",
+      "isFallbackAdapter": false
+    },
+    "warmups_per_backend": 3,
+    "benchmarks": [
+      {
+        "label": "preview",
+        "size": [
+          640,
+          420
+        ],
+        "runs": 16,
+        "webgpu": {
+          "p50": 1.7,
+          "p95": 5.4
+        },
+        "cpu": {
+          "p50": 11.2,
+          "p95": 13.5
+        }
+      },
+      {
+        "label": "export",
+        "size": [
+          1920,
+          1320
+        ],
+        "runs": 8,
+        "webgpu": {
+          "p50": 6.3,
+          "p95": 9.3
+        },
+        "cpu": {
+          "p50": 96,
+          "p95": 99.4
+        }
+      }
+    ],
+    "timing_scope": "Projective transform and canvas return; image decode and output encoding run separately",
+    "checks": {
+      "cases": [
+        {
+          "name": "full",
+          "backend": "webgpu",
+          "maxAlpha": 0,
+          "maxPremul": 0,
+          "meanPremul": 0
+        },
+        {
+          "name": "quarter-turn",
+          "backend": "webgpu",
+          "maxAlpha": 0,
+          "maxPremul": 0,
+          "meanPremul": 0
+        },
+        {
+          "name": "projective",
+          "backend": "webgpu",
+          "maxAlpha": 0,
+          "maxPremul": 1,
+          "meanPremul": 0.0323729587078596
+        },
+        {
+          "name": "alpha bitmap",
+          "backend": "webgpu",
+          "maxAlpha": 1,
+          "maxPremul": 1.9058823529411764,
+          "meanPremul": 0.029365154399557475
+        },
+        {
+          "name": "PNG round trip",
+          "backend": "webgpu",
+          "maxAlpha": 0,
+          "maxPremul": 0.996078431372549,
+          "meanPremul": 0.018387065523275025
+        },
+        {
+          "name": "repeat alpha bitmap",
+          "backend": "webgpu",
+          "maxAlpha": 1,
+          "maxPremul": 1.9058823529411764,
+          "meanPremul": 0.029365154399557475
+        },
+        {
+          "name": "downsample",
+          "backend": "webgpu",
+          "maxAlpha": 1,
+          "maxPremul": 1.9215686274509804,
+          "meanPremul": 0.029893147945886305
+        },
+        {
+          "name": "cropped texture origin",
+          "backend": "webgpu",
+          "maxAlpha": 0,
+          "maxPremul": 2,
+          "meanPremul": 0.033991250643335046
+        },
+        {
+          "name": "oriented JPEG",
+          "backend": "webgpu",
+          "maxAlpha": 0,
+          "maxPremul": 1,
+          "meanPremul": 0.3415427753161947
+        }
+      ],
+      "largest_premultiplied_rgb_difference_8bit": 2,
+      "largest_alpha_difference_8bit": 1,
+      "cpu_tile_difference_8bit": 0.9193037204729251,
+      "device_fallback": {
+        "aboveLimit": "cpu",
+        "immediate": "cpu",
+        "recovered": "webgpu",
+        "made": 2,
+        "diagnostics": [
+          16384,
+          [
+            "destroyed",
+            "Device was destroyed."
+          ],
+          16384
+        ]
+      }
+    }
+  },
+  "website_checks": {
+    "browser": "158.0.8127.38",
+    "backend": "webgpu",
+    "modelReady": true,
+    "rotation": {
+      "size": [
+        100,
+        160
+      ],
+      "samples": [
+        [
+          255,
+          255,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          0,
+          255,
+          0,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ]
+      ]
+    },
+    "facade": {
+      "file": "facade.jpg",
+      "output": "002-facade-crop.png",
+      "source": {
+        "width": 1920,
+        "height": 1391
+      },
+      "frame": null,
+      "corners": [
+        {
+          "x": 492.00003214882764,
+          "y": 539.9999598300818
+        },
+        {
+          "x": 1009.9999464186205,
+          "y": 437.99996295119774
+        },
+        {
+          "x": 1021.9999785674481,
+          "y": 1298.0000359506319
+        },
+        {
+          "x": 508.00002143255176,
+          "y": 1381.999967170484
+        }
+      ],
+      "destination": {
+        "width": 527,
+        "height": 860
+      }
+    },
+    "batchFiles": 3,
+    "mobileFallback": "cpu"
+  },
+  "paper": "livecrop-quad.pdf",
+  "latex_source": "/downloads/livecrop-quad-2.0.0-tex.zip",
+  "rectangular_baseline": "release.json"
+}

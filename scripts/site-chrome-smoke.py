@@ -20,15 +20,38 @@ def check(base, browser):
     context = browser.new_context(viewport={'width': 1280, 'height': 850},
                                   color_scheme='light', service_workers='block')
     context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+    # The shell does not depend on the availability of the bibliographic APIs.
+    for pattern in ('https://pub.orcid.org/**', 'https://api.crossref.org/**'):
+        context.route(pattern, lambda route: route.fulfill(json={}, headers={'access-control-allow-origin': '*'}))
     page = context.new_page()
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
+    requests = []
+    page.on('request', lambda request: requests.append(urlsplit(request.url).path))
 
     def visit(route):
         response = page.goto(base + route, wait_until='domcontentloaded')
         assert response and response.ok, route
         expect(page.locator('#siteHeader')).to_have_class('site-header nav-ready')
         expect(page.locator('#searchOpen')).to_be_visible()
+
+    # Visiting a page (and even opening an empty search) should not load the index.
+    visit('/')
+    search_assets = ('/js/article-search.mjs', '/search.json')
+    assert not any(asset in requests for asset in search_assets), requests
+    page.locator('#searchOpen').click()
+    expect(page.locator('#search-input')).to_be_focused()
+    assert not any(asset in requests for asset in search_assets), requests
+    page.route('**/search.json', lambda route: route.fulfill(status=503), times=1)
+    page.locator('#search-input').fill('zzzz-no-article')
+    status = page.locator('#search-status')
+    expect(status).to_have_text('Article search is temporarily unavailable.')
+    page.locator('[data-search-retry]').click()
+    expect(status).to_have_text('No matching articles.')
+    expect(page.locator('#search-input')).to_be_focused()
+    assert requests.count('/js/article-search.mjs') == 1, requests
+    assert requests.count('/search.json') == 2, requests
+    page.keyboard.press('Escape')
 
     by_locale = {}
     for zh, labels in ((False, tuple(ROUTES.values())), (True, ZH_LABELS)):
@@ -98,12 +121,19 @@ def check(base, browser):
         assert urlsplit(plain.locator('[data-site-language]').get_attribute('href')).path != route
     no_js.close()
 
-    # The switch must work before deferred scripts load (or if they never do).
-    early = browser.new_context(service_workers='block')
+    # Navigation and locale switching must work without the deferred runtime.
+    early = browser.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
     early.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
     early.route('**/js/{site-chrome,site-search,site-locale}.js*', lambda route: route.abort())
     first_paint = early.new_page()
     first_paint.goto(base + '/about/?ref=early#research', wait_until='commit')
+    early_nav = first_paint.locator('#siteNav')
+    early_burger = first_paint.locator('#navBurger')
+    expect(early_nav).to_be_hidden()
+    early_burger.press('Enter')
+    expect(early_nav.locator('a').first).to_be_focused()
+    first_paint.keyboard.press('Escape')
+    expect(early_burger).to_be_focused()
     first_paint.locator('[data-site-language]').click()
     expect(first_paint).to_have_url(base + '/zh/about/?ref=early#research')
     first_paint.locator('[data-site-language]').click()

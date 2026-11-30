@@ -139,7 +139,10 @@ function build(app, output, tool) {
   const html = text(index);
   if (/^\s*---/.test(html) || !/<\/head>/i.test(html)) fail(`Expected a static HTML document: ${index}`);
   const notes = `static-tools/${tool.id}.html`;
-  const hasNotes = existsSync(join(docs, '_includes', notes));
+  const headerNotes = `static-tools/${tool.id}-header.html`;
+  const hasFooterNotes = existsSync(join(docs, '_includes', notes));
+  const hasHeaderNotes = existsSync(join(docs, '_includes', headerNotes));
+  const hasNotes = hasFooterNotes || hasHeaderNotes;
   const queryLocale = tool.localized_urls?.['zh-CN'] === `${toolUrl(tool)}?lang=zh-CN`;
   const managedAds = hasNotes && tool.ads === true;
   const account = /<meta\b[^>]*\sname\s*=\s*['"]google-adsense-account['"][^>]*>\s*/gi;
@@ -160,12 +163,15 @@ function build(app, output, tool) {
   }
   if (hasNotes) {
     if (!/<\/body>/i.test(page)) fail(`Editorial notes require a body: ${index}`);
+    if (hasHeaderNotes && !/<body\b[^>]*>/i.test(page)) fail(`Header notes require a body: ${index}`);
     const adHead = managedAds ? `  {% include ads.html %}\n  {% if ads_page_on %}<link rel="stylesheet" href="{{ '/css/ads.css' | relative_url }}">{% endif %}\n` : '';
     const adFooter = managedAds ? "  {% include ad-unit.html slot='footer' %}\n" : '';
+    const footer = hasFooterNotes ? `  {% include ${notes} %}\n` : '';
     page = page
       .replace(/(\bhref\s*=\s*['"])\/api\/catalog\.json(?=['"])/g, '$1{{ site.tool_catalog_path | relative_url }}')
       .replace(/<\/head>/i, `  <meta name="robots" content="max-image-preview:large">\n  <link rel="stylesheet" href="../shared/editorial.css">\n${adHead}</head>`)
-      .replace(/<\/body>/i, `  {% include ${notes} %}\n${adFooter}</body>`);
+      .replace(/<\/body>/i, `${footer}${adFooter}</body>`);
+    if (hasHeaderNotes) page = page.replace(/<body\b[^>]*>/i, `$&\n  {% include ${headerNotes} %}`);
   }
   write(index, page.replace(/^[ \t]+(?=\r?$)/gm, ''));
 }

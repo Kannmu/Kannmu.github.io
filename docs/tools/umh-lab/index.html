@@ -1,3 +1,8 @@
+---
+layout: null
+permalink: /tools/umh-lab/
+sitemap: true
+---
 <!DOCTYPE html>
 <html lang="en">
 
@@ -20,6 +25,7 @@
         rel="stylesheet">
 
     <link rel="stylesheet" href="./css/styles.css">
+    <link rel="stylesheet" href="../shared/tool-guide.css">
 
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
@@ -1244,29 +1250,7 @@
                     <div class="flex-1">
                         <h3 class="font-space text-2xl md:text-4xl font-bold text-off-white mb-6"
                             data-i18n="demo.title">Virtual Touch Demo</h3>
-                        <p class="text-muted text-lg mb-8" data-i18n="demo.description">
-                            Experience the magic of phased array interference. Click or drag on the simulator to focus acoustic energy at a specific point.
-                        </p>
-                        <div class="space-y-4">
-                            <div class="flex items-center gap-4 p-4 rounded-xl bg-deep-green/10 border border-deep-green/20 group hover:border-bright-green/30 transition-colors">
-                                <div class="w-10 h-10 rounded-full flex items-center justify-center bg-bright-green/20 group-hover:bg-bright-green/30 transition-colors">
-                                    <i class="fas fa-hand-pointer text-bright-green" aria-hidden="true"></i>
-                                </div>
-                                <div>
-                                    <p class="text-off-white font-medium text-sm">Interactive Focus</p>
-                                    <p class="text-muted text-xs">Click or drag to focus waves</p>
-                                </div>
-                            </div>
-                            <div class="flex items-center gap-4 p-4 rounded-xl bg-deep-green/10 border border-deep-green/20 group hover:border-bright-green/30 transition-colors">
-                                <div class="w-10 h-10 rounded-full flex items-center justify-center bg-bright-green/20 group-hover:bg-bright-green/30 transition-colors">
-                                    <i class="fas fa-expand-arrows-alt text-bright-green" aria-hidden="true"></i>
-                                </div>
-                                <div>
-                                    <p class="text-off-white font-medium text-sm" data-i18n="demo.twin">TwinTrap Mode</p>
-                                    <p class="text-muted text-xs">Hold <kbd class="px-1.5 py-0.5 bg-black/50 rounded text-bright-green text-[10px] font-mono">Shift</kbd> + Click for dual focus</p>
-                                </div>
-                            </div>
-                        </div>
+                        {% include tool-guide.html tool_id='umh-lab' query=true %}
                     </div>
                     <div class="demo-area w-full lg:w-[500px] h-[500px] rounded-2xl group cursor-crosshair">
                         <canvas id="wave-canvas" class="demo-canvas wave-glow"></canvas>

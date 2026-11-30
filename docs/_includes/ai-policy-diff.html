@@ -15,7 +15,7 @@
     <div>
       <p class="pd-kicker"><svg aria-hidden="true"><use href="{{ icons }}#pen-line"></use></svg>{{ ui.monitor }}</p>
       <h1>{{ page.title | escape }}</h1>
-      <p class="pd-intro">{% if page.lang == 'zh-CN' %}查看 AI 服务的隐私政策、使用条款、模型下线公告和公开系统提示词改了什么。{% else %}See what changed in AI privacy policies, terms, model retirement notices, and published system prompts.{% endif %}</p>
+      {% include tool-guide.html %}
     </div>
     {% if feed.snapshotAt %}
       <div class="pd-scan">
