@@ -18,7 +18,7 @@
 {%- assign models = site.data.camera_models.brands | map: 'models' -%}
 {%- assign model_count = 0 -%}
 {%- for group in models -%}{%- assign model_count = model_count | plus: group.size -%}{%- endfor -%}
-{%- assign icons = '/tools/shared/icons.svg' | relative_url -%}
+{%- assign icons = site.tool_icon_path | relative_url -%}
 {%- assign markets = 'us-sold,cn-sold,cn-ask,cn-archive' | split: ',' -%}
 {%- assign kinds = 'compact,mirrorless,dslr,film,action' | split: ',' -%}
 {%- assign data_url = '/tools/camera-prices/market.json' | relative_url -%}

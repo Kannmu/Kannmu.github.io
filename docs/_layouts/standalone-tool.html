@@ -10,13 +10,10 @@
 {%- assign tool_skip = 'Skip to content' -%}
 {%- assign tool_privacy = 'Privacy' -%}
 {%- assign tool_data_label = 'Data downloads' -%}
-<<<<<<< HEAD
 {%- assign tool_footer = 'Kannmu Tools' -%}
-=======
 {%- assign tool_home = '/' -%}
 {%- assign tool_privacy_url = '/privacy/' -%}
 {%- assign tool_nav = 'Tool navigation' -%}
->>>>>>> efc1ecd6cfd221164d85a20b51dffcefb542f14f
 {%- if tool_lang == 'zh-CN' -%}
   {%- assign tool_alt = tool_base -%}
   {%- assign tool_alt_lang = 'en' -%}
@@ -61,18 +58,18 @@
   <link rel="stylesheet" href="{{ '/css/ads.css' | relative_url }}">
   {% if page.tool_css %}<link rel="stylesheet" href="{{ page.tool_css | relative_url }}">{% endif %}
   <link rel="stylesheet" href="{{ '/css/readability.css' | relative_url }}">
+  {% include site-locale.html %}
   {% include ads.html %}
 </head>
 <body class="kt{% if page.tool_id %} kt-{{ page.tool_id | escape }}{% endif %}">
   <a class="kt-skip" href="#main" data-kt-copy="skip">{{ tool_skip | escape }}</a>
   <header class="kt-header">
-<<<<<<< HEAD
-    <nav class="kt-shell">
-      <a class="kt-nav-link" href="{{ tool_back_url | relative_url }}"><svg aria-hidden="true" class="kt-directional"><use href="{{ '/tools/shared/icons.svg#arrow-left' | relative_url }}"></use></svg><span data-kt-copy="back">{{ tool_back | escape }}</span></a>
+    <nav class="kt-shell" aria-label="{{ tool_nav }}">
+      <a class="kt-nav-link" href="{{ tool_back_url | relative_url }}">{% include ui-icon.html name='arrow-left' class='kt-directional' %}<span data-kt-copy="back">{{ tool_back | escape }}</span></a>
       <div class="kt-header-links">
         {% if tool_locale %}
         <details class="kt-language-menu" data-kt-languages>
-          <summary class="kt-language" aria-label="{{ tool_locale.shell.language | escape }}" data-kt-label="language"><svg aria-hidden="true"><use href="{{ '/tools/shared/icons.svg#globe' | relative_url }}"></use></svg><bdi data-kt-native>{{ tool_locale.native | escape }}</bdi><svg aria-hidden="true"><use href="{{ '/tools/shared/icons.svg#chevron-down' | relative_url }}"></use></svg></summary>
+          <summary class="kt-language" aria-label="{{ tool_locale.shell.language | escape }}" data-kt-label="language">{% include ui-icon.html name='globe' %}<bdi data-kt-native>{{ tool_locale.native | escape }}</bdi>{% include ui-icon.html name='chevron-down' %}</summary>
           <ul role="list">
             {% for entry in tool_locales %}
             <li><a href="{{ tool_base | append: entry[1].path | relative_url }}" data-tool-locale="{{ entry[0] | escape }}" hreflang="{{ entry[0] | escape }}" lang="{{ entry[0] | escape }}" dir="{{ entry[1].direction | escape }}"{% if entry[0] == tool_lang %} aria-current="page"{% endif %}>{{ entry[1].native | escape }}</a></li>
@@ -80,16 +77,9 @@
           </ul>
         </details>
         {% else %}
-        <a class="kt-language" href="{{ tool_alt | relative_url }}" hreflang="{{ tool_alt_lang }}" lang="{{ tool_alt_lang }}" data-tool-language>{{ tool_alt_label }}</a>
-        {% endif %}
-        <a class="kt-brand" href="{{ '/' | relative_url }}">Kannmu</a>
-=======
-    <nav class="kt-shell" aria-label="{{ tool_nav }}">
-      <a class="kt-nav-link" href="{{ tool_back_url | relative_url }}">{% include ui-icon.html name='arrow-left' %}{{ tool_back }}</a>
-      <div class="kt-header-links">
         <a class="kt-language" href="{{ tool_alt | relative_url }}" hreflang="{{ tool_alt_lang }}" lang="{{ tool_alt_lang }}" data-tool-language>{% include ui-icon.html name='globe' %}{{ tool_alt_label }}</a>
-        <a class="kt-brand" href="{{ tool_home | relative_url }}"><span aria-hidden="true">K</span>{% if tool_lang == 'zh-CN' %}涵无{% else %}Kannmu{% endif %}</a>
->>>>>>> efc1ecd6cfd221164d85a20b51dffcefb542f14f
+        {% endif %}
+        <a class="kt-brand" href="{{ tool_home | relative_url }}"><span aria-hidden="true">K</span><bdi data-kt-brand-label>{% if tool_lang == 'zh-CN' %}涵无{% else %}Kannmu{% endif %}</bdi></a>
       </div>
     </nav>
   </header>
@@ -99,14 +89,9 @@
   </main>
   <footer class="kt-footer">
     <div class="kt-shell">
-<<<<<<< HEAD
       <span data-kt-copy="footer">{{ tool_footer | escape }}</span>
-      {% if tool_meta.machine.data %}<a data-kt-copy="data" href="{{ tool_back_url | append: 'datasets/' | relative_url }}">{{ tool_data_label | escape }}</a>{% endif %}
-      <a data-kt-copy="privacy" href="{{ '/privacy/' | relative_url }}">{{ tool_privacy | escape }}</a>
-=======
-      {% if tool_meta.machine.data %}<a href="{{ tool_back_url | append: 'datasets/' | relative_url }}">{% include ui-icon.html name='download' %}{{ tool_data_label }}</a>{% endif %}
-      <a href="{{ tool_privacy_url | relative_url }}">{% include ui-icon.html name='shield' %}{{ tool_privacy }}</a>
->>>>>>> efc1ecd6cfd221164d85a20b51dffcefb542f14f
+      {% if tool_meta.machine.data %}<a data-kt-data-link href="{{ tool_back_url | append: 'datasets/' | relative_url }}">{% include ui-icon.html name='download' %}<span data-kt-copy="data">{{ tool_data_label | escape }}</span></a>{% endif %}
+      <a data-kt-privacy-link href="{{ tool_privacy_url | relative_url }}">{% include ui-icon.html name='shield' %}<span data-kt-copy="privacy">{{ tool_privacy | escape }}</span></a>
     </div>
   </footer>
   {% if page.tool_js %}<script type="module" src="{{ page.tool_js | relative_url }}"></script>{% endif %}

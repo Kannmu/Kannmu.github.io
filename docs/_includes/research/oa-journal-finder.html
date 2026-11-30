@@ -9,7 +9,7 @@
   </dl>
   {% if jf.source_updated_on %}<p class="research-fine">{% if page.lang == 'zh-CN' %}DOAJ CSV 版本{% else %}DOAJ CSV release{% endif %}: <time datetime="{{ jf.source_updated_on | escape }}">{{ jf.source_updated_on | escape }}</time></p>{% endif %}
   <div class="kt-actions" data-launch hidden>
-    <button class="kt-button" type="button" data-open><svg aria-hidden="true"><use href="{{ '/tools/shared/icons.svg#search' | relative_url }}"></use></svg>{% if page.lang == 'zh-CN' %}搜索全部期刊{% else %}Search all journals{% endif %}</button>
+    <button class="kt-button" type="button" data-open><svg aria-hidden="true"><use href="{{ site.tool_icon_path | relative_url }}#search"></use></svg>{% if page.lang == 'zh-CN' %}搜索全部期刊{% else %}Search all journals{% endif %}</button>
   </div>
   <form class="research-controls kt-panel" data-filters role="search" aria-labelledby="jf-heading" hidden>
     <label><span class="kt-label">{% if page.lang == 'zh-CN' %}刊名或 ISSN{% else %}Title or ISSN{% endif %}</span><input class="kt-field" type="search" name="q" placeholder="PLOS ONE / 1932-6203" maxlength="180" autocomplete="off"></label>
@@ -21,7 +21,7 @@
       <option value="priced">{% if page.lang == 'zh-CN' %}已列 APC 金额{% else %}APC price listed{% endif %}</option>
       <option value="unknown">{% if page.lang == 'zh-CN' %}APC 金额未知{% else %}APC price unknown{% endif %}</option>
     </select></label>
-    <div class="kt-actions"><button class="kt-button" type="reset"><svg aria-hidden="true"><use href="{{ '/tools/shared/icons.svg#x' | relative_url }}"></use></svg>{% if page.lang == 'zh-CN' %}清除筛选{% else %}Clear filters{% endif %}</button></div>
+    <div class="kt-actions"><button class="kt-button" type="reset"><svg aria-hidden="true"><use href="{{ site.tool_icon_path | relative_url }}#x"></use></svg>{% if page.lang == 'zh-CN' %}清除筛选{% else %}Clear filters{% endif %}</button></div>
   </form>
   <h2 id="jf-heading" tabindex="-1">{% if page.lang == 'zh-CN' %}期刊目录{% else %}Journal directory{% endif %}</h2>
   <p class="research-fine" data-preview>{% if page.lang == 'zh-CN' %}DOAJ 快照示例{% else %}Examples from the DOAJ snapshot{% endif %}</p>

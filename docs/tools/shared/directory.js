@@ -9,7 +9,6 @@ if (toc) {
   const tocToggle = toolbox.querySelector('[data-toc-toggle]');
   const compact = matchMedia('(max-width: 760px)');
   const normalize = (value) => value.normalize('NFKC').toLowerCase();
-<<<<<<< HEAD
   const links = new Map([...toc.querySelectorAll('[data-toc-link]')].map((link) => [link.hash, link]));
   const overview = links.get('#sp-tools-index');
   const outlineLink = (element) => links.get(`#${element.id}`);
@@ -42,19 +41,6 @@ if (toc) {
   let current = overview;
   let activeBranch;
   let frame = 0;
-=======
-  const alternate = document.querySelector('[data-site-language]');
-  const alternateTarget = alternate ? new URL(alternate.href) : null;
-  const groups = [...toolbox.querySelectorAll('[data-group]')].map((element) => {
-    const title = element.querySelector('header').textContent;
-    return { element, id: element.dataset.group,
-      cards: [...element.querySelectorAll('[data-tool-card]')].map((card) => ({
-        card,
-        search: normalize(`${title} ${card.textContent} ${card.dataset.terms || ''}`),
-      })),
-    };
-  });
->>>>>>> efc1ecd6cfd221164d85a20b51dffcefb542f14f
 
   function syncBranches() {
     for (const group of groups) {
@@ -132,7 +118,6 @@ if (toc) {
       total += groupCount;
     }
     clear.hidden = input.value.length === 0;
-<<<<<<< HEAD
     empty.hidden = !searching || total !== 0;
     status.hidden = !searching;
     status.textContent = toolbox.dataset.resultsLabel.replace('{count}', total);
@@ -153,38 +138,6 @@ if (toc) {
     url.searchParams.delete('sp');
     url.hash = '';
     if (url.href !== location.href) history.replaceState(history.state, '', url);
-=======
-    empty.hidden = total !== 0;
-    status.hidden = group === 'all' && terms.length === 0;
-    status.textContent = (toolbox.dataset.resultsLabel || '{count} 项工具').replace('{count}', total);
-    if (alternateTarget) alternate.href = setSearch(new URL(alternateTarget)).href;
-  };
-
-  function setSearch(url) {
-    if (group === 'all') url.searchParams.delete('group');
-    else url.searchParams.set('group', group);
-    const query = input.value.trim();
-    if (query) url.searchParams.set('q', query);
-    else url.searchParams.delete('q');
-    return url;
-  }
-
-  function readLocation() {
-    const params = new URLSearchParams(location.search);
-    const selected = params.get('group');
-    group = groups.some(({ id }) => id === selected) ? selected : 'all';
-    input.value = (params.get('q') || '').slice(0, input.maxLength);
-    render();
-  }
-
-  function updateLocation(push = false) {
-    const url = setSearch(new URL(location.href));
-    url.searchParams.delete('sp');
-    url.hash = '';
-    if (url.href !== location.href) {
-      history[push ? 'pushState' : 'replaceState'](history.state, '', url);
-    }
->>>>>>> efc1ecd6cfd221164d85a20b51dffcefb542f14f
     render();
   }
 
@@ -214,7 +167,6 @@ if (toc) {
     group.expanded = !group.expanded;
     render();
   });
-<<<<<<< HEAD
   toc.addEventListener('click', (event) => {
     const group = byBranchToggle.get(event.target.closest('[data-toc-branch]'));
     if (group) {
@@ -247,14 +199,8 @@ if (toc) {
     }
   });
   compact.addEventListener('change', () => { setTocOpen(!compact.matches); scheduleOutline(); });
-  input.addEventListener('input', writeQuery);
-=======
-  function onSearch(event) {
-    if (!event.isComposing) updateLocation();
-  }
-  input.addEventListener('input', onSearch);
-  input.addEventListener('compositionend', onSearch);
->>>>>>> efc1ecd6cfd221164d85a20b51dffcefb542f14f
+  input.addEventListener('input', (event) => { if (!event.isComposing) writeQuery(); });
+  input.addEventListener('compositionend', writeQuery);
   form.addEventListener('submit', (event) => event.preventDefault());
   function reset() {
     input.value = '';

@@ -28,10 +28,10 @@
   </form>
   <div class="kt-actions" data-proceedings-actions hidden>
     <button class="kt-button" type="button" data-reset>
-      <svg aria-hidden="true"><use href="{{ '/tools/shared/icons.svg#x' | relative_url }}"></use></svg>{% if zh %}清除筛选{% else %}Clear filters{% endif %}
+      <svg aria-hidden="true"><use href="{{ site.tool_icon_path | relative_url }}#x"></use></svg>{% if zh %}清除筛选{% else %}Clear filters{% endif %}
     </button>
     <button class="kt-button" type="button" data-share>
-      <svg aria-hidden="true"><use href="{{ '/tools/shared/icons.svg#copy' | relative_url }}"></use></svg>{% if zh %}复制筛选链接{% else %}Copy filter link{% endif %}
+      <svg aria-hidden="true"><use href="{{ site.tool_icon_path | relative_url }}#copy"></use></svg>{% if zh %}复制筛选链接{% else %}Copy filter link{% endif %}
     </button>
     <label class="kt-visually-hidden" for="proceedings-share">{% if zh %}筛选链接{% else %}Filter link{% endif %}</label>
     <input id="proceedings-share" class="kt-field" data-share-link readonly hidden>
@@ -66,7 +66,7 @@
   </div>
   <div class="kt-actions" data-proceedings-more-wrap hidden>
     <button class="kt-button" type="button" data-proceedings-more>
-      <svg aria-hidden="true"><use href="{{ '/tools/shared/icons.svg#chevron-down' | relative_url }}"></use></svg>{% if zh %}显示更多卷{% else %}Show more volumes{% endif %}
+      <svg aria-hidden="true"><use href="{{ site.tool_icon_path | relative_url }}#chevron-down"></use></svg>{% if zh %}显示更多卷{% else %}Show more volumes{% endif %}
     </button>
   </div>
   <p class="research-fine" id="proceedings-method">

@@ -148,6 +148,16 @@ test('opts noted static tools into one site-managed publisher and a footer ad', 
   assert.doesNotMatch(unmanaged, /ads: true|include ads\.html|include ad-unit\.html|adsbygoogle\.js/);
 });
 
+test('republishing a query-localized tool keeps the shared language script', (t) => {
+  const { app, web, run, metadata } = fixture(t);
+  metadata('bilingual-tool', { localized_urls: { 'zh-CN': '/tools/bilingual-tool/?lang=zh-CN' } });
+  put(join(app('bilingual-tool'), 'dist/index.html'), '<html><head><title>Example</title></head><body>Example</body></html>');
+  run(['publish', 'bilingual-tool']);
+  const page = read(join(web('bilingual-tool'), 'index.html'));
+  assert.match(page, /^---\nlayout: null\npermalink: \/tools\/bilingual-tool\/\nsitemap: true\n---\n<html>/);
+  assert.match(page, /<head>\s*\{% include site-locale.html query=true %\}/);
+});
+
 test('appends new releases and preserves visibility and order when republishing', (t) => {
   const { root, catalog, app, web, run, metadata } = fixture(t);
   run(['new', 'first-tool', 'second-tool', 'lab-tool']);

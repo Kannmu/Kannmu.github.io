@@ -3,7 +3,7 @@
 {%- assign radar_base = '/tools/' | append: page.tool_id | append: '/' -%}
 {%- assign radar_data = radar_base | append: 'data.json' -%}
 {%- assign radar_context = radar_base | append: 'llms.txt' -%}
-{%- assign radar_icons = '/tools/shared/icons.svg' | relative_url -%}
+{%- assign radar_icons = site.tool_icon_path | relative_url -%}
 {%- assign radar_lang = page.lang | default: 'en' -%}
 {%- if radar_lang == 'zh-CN' -%}
   {%- assign radar_copy = radar_config.zh -%}

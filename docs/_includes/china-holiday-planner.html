@@ -30,7 +30,7 @@
   <section aria-labelledby="chp-results-heading">
     <div class="chp-results-header">
       <h2 id="chp-results-heading">{{ ui.results | escape }} <span data-chp-results-year>{{ snapshot.default_year }}</span></h2>
-      <p data-chp-evidence><a data-chp-notice href="{{ latest.official_url | escape }}">{{ ui.official | escape }} <svg width="16" height="16" aria-hidden="true"><use href="{{ '/tools/shared/icons.svg#arrow-up-right' | relative_url }}"></use></svg></a> <span class="chp-published">· {{ ui.published | escape }} <time datetime="{{ latest.published_on }}" data-chp-published>{{ latest.published_on }}</time></span></p>
+      <p data-chp-evidence><a data-chp-notice href="{{ latest.official_url | escape }}">{{ ui.official | escape }} <svg width="16" height="16" aria-hidden="true"><use href="{{ site.tool_icon_path | relative_url }}#arrow-up-right"></use></svg></a> <span class="chp-published">· {{ ui.published | escape }} <time datetime="{{ latest.published_on }}" data-chp-published>{{ latest.published_on }}</time></span></p>
     </div>
     <p class="kt-status chp-status" data-chp-status role="status" hidden></p>
     <p class="kt-visually-hidden" data-chp-live aria-live="polite"></p>
@@ -65,7 +65,7 @@
           {% endfor %}
         </ol>
         <div class="chp-share" data-chp-share-section hidden>
-          <button class="kt-button" type="button" data-chp-share><svg aria-hidden="true"><use href="{{ '/tools/shared/icons.svg#copy' | relative_url }}"></use></svg>{{ ui.share | escape }}</button>
+          <button class="kt-button" type="button" data-chp-share><svg aria-hidden="true"><use href="{{ site.tool_icon_path | relative_url }}#copy"></use></svg>{{ ui.share | escape }}</button>
           <span class="chp-share-status" data-chp-copied role="status"></span>
           <input class="kt-field chp-copy-fallback" data-chp-share-url type="url" readonly hidden aria-label="{{ ui.copy_fallback | escape }}">
         </div>

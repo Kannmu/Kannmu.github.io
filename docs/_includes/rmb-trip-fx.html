@@ -27,7 +27,7 @@
             <option value="to-cny">{{ fx.to_cny | escape }}</option>
             <option value="from-cny">{{ fx.from_cny | escape }}</option>
           </select>
-          <button class="kt-button" id="fx-swap" type="button"><svg aria-hidden="true"><use href="{{ '/tools/shared/icons.svg#arrow-left' | relative_url }}"></use></svg>{{ fx.swap | escape }}</button>
+          <button class="kt-button" id="fx-swap" type="button"><svg aria-hidden="true"><use href="{{ site.tool_icon_path | relative_url }}#arrow-left"></use></svg>{{ fx.swap | escape }}</button>
         </div>
         <div>
           <label class="kt-label" for="fx-amount">{{ fx.amount | escape }} (<span id="fx-unit">{{ first_currency.code }}</span>)</label>
@@ -68,7 +68,7 @@
 
     <div class="kt-actions">
       <button class="kt-button" id="fx-copy" type="button">
-        <svg aria-hidden="true"><use href="{{ '/tools/shared/icons.svg#copy' | relative_url }}"></use></svg>{{ fx.copy_link | escape }}
+        <svg aria-hidden="true"><use href="{{ site.tool_icon_path | relative_url }}#copy"></use></svg>{{ fx.copy_link | escape }}
       </button>
       <a id="fx-share" href="{{ page.url | relative_url }}">{{ fx.share_link | escape }}</a>
       <span class="kt-status" id="fx-copy-status" role="status"></span>

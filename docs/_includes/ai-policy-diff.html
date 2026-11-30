@@ -2,7 +2,7 @@
 {%- assign ui = site.data.ai_policy_diff_ui[page.lang] -%}
 {%- assign base = '/tools/ai-policy-diff/' -%}
 {%- assign data_url = base | append: 'data.json' -%}
-{%- assign icons = '/tools/shared/icons.svg' | relative_url -%}
+{%- assign icons = site.tool_icon_path | relative_url -%}
 {%- assign locale = 'en' -%}
 {%- assign other_locale = 'zh' -%}
 {%- if page.lang == 'zh-CN' -%}

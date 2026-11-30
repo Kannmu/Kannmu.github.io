@@ -72,6 +72,10 @@ def main():
         mobile = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
                                   color_scheme="dark", reduced_motion="reduce", service_workers="block")
         mobile.goto(f"{base}/zh/tools/", wait_until="domcontentloaded")
+        mobile.wait_for_function("""() => ['visual', 'generative'].every((group) => {
+          const icon = document.querySelector(`#sp-tools-${group} .toolbox-group-icon use`);
+          return icon?.getBBox().width > 0 && icon.getBBox().height > 0;
+        })""")
         toggle = mobile.get_by_role("button", name="分类目录")
         expect(toggle).to_have_attribute("aria-expanded", "false")
         toggle.tap()
@@ -88,7 +92,27 @@ def main():
         static = browser.new_page(java_script_enabled=False)
         static.goto(f"{base}/tools/", wait_until="domcontentloaded")
         expect(static.locator("a.toolbox-open:visible")).to_have_count(len(catalog["tools"]))
-        print("Directory passed desktop, mobile, keyboard, search, deep-link and no-JavaScript checks.")
+
+        asia = browser.new_page(service_workers="block")
+        asia.route(f"{base}/site-locale", lambda route: route.fulfill(json={"language": "zh-CN"}))
+        asia.goto(f"{base}/tools/?q=photo#sp-tools-index", wait_until="domcontentloaded")
+        expect(asia).to_have_url(f"{base}/zh/tools/?q=photo#sp-tools-index")
+        assert asia.evaluate("localStorage.getItem('kannmu:language')") is None
+        asia.locator("[data-site-language]").click()
+        expect(asia).to_have_url(f"{base}/tools/?q=photo#sp-tools-index")
+        asia.reload(wait_until="domcontentloaded")
+        expect(asia.locator("html")).to_have_attribute("lang", "en")
+        assert asia.evaluate("localStorage.getItem('kannmu:language')") == "en"
+
+        asia.locator("[data-site-language]").click()
+        expect(asia).to_have_url(f"{base}/zh/tools/?q=photo#sp-tools-index")
+        asia.goto(f"{base}/tools/ai-prices/", wait_until="domcontentloaded")
+        expect(asia).to_have_url(f"{base}/tools/ai-prices/zh/")
+        expect(asia.locator("html")).to_have_attribute("lang", "zh-CN")
+        asia.locator("[data-tool-language]").click()
+        expect(asia).to_have_url(f"{base}/tools/ai-prices/")
+        assert asia.evaluate("localStorage.getItem('kannmu:language')") == "en"
+        print("Directory and localization passed desktop, mobile, icons, search, language switches and no-JavaScript checks.")
 
 
 if __name__ == "__main__":

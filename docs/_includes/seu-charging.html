@@ -1,6 +1,6 @@
 {%- assign config = site.data.seu_charging -%}
 {%- assign t = site.data.seu_charging_copy[page.lang] -%}
-{%- assign icons = '/tools/shared/icons.svg' | relative_url -%}
+{%- assign icons = site.tool_icon_path | relative_url -%}
 {%- assign metrics = 'free,busy,fault,unknown,total' | split: ',' -%}
 {%- assign steps = '1,2,3,4' | split: ',' -%}
 {%- assign digits = steps -%}

@@ -68,7 +68,10 @@ class Document(HTMLParser):
         self._directory_shelf = None
         self._directory_card = None
         self._recent_section = None
-        self.feed(filename.read_text(encoding="utf-8"))
+        html = filename.read_text(encoding="utf-8")
+        require(not re.search(r"<{7,}\s+HEAD\b|>{7,}\s+[0-9a-f]{7,64}\b", unescape(html)),
+                f"Published Git conflict markers in {filename.relative_to(ROOT)}")
+        self.feed(html)
 
     def handle_starttag(self, tag, attrs):
         attr = dict(attrs)
@@ -96,9 +99,9 @@ class Document(HTMLParser):
         elif tag == "ins" and "adsbygoogle" in attr.get("class", "").split():
             self.has_ad_unit = True
         elif tag == "use":
-            href = attr.get("href", "")
-            if "/tools/shared/icons.svg#" in href:
-                self.sprite_icons.add(href.rsplit("#", 1)[-1])
+            href = urlsplit(attr.get("href") or attr.get("xlink:href") or "")
+            if href.path == "/tools/shared/icons.svg":
+                self.sprite_icons.add(href.fragment)
         elif tag == "time" and attr.get("datetime"):
             self.times.add(attr["datetime"])
         elif tag == "tr" and "data-radar-row" in attr:
@@ -380,6 +383,10 @@ def check_downloads(catalog, locs):
 
 
 def check_cloudflare_headers():
+    routes = json.loads(resource_text(ORIGIN + "/_routes.json"))
+    require(routes == {"version": 1, "include": ["/site-locale"], "exclude": []},
+            "Cloudflare Pages functions should run only on the locale endpoint")
+    require(not (ROOT / "functions" / "site-locale.js").exists(), "Published Cloudflare Pages function source")
     headers = resource_text(ORIGIN + "/_headers")
     require("https://kannmu-github-io.pages.dev/*\n  X-Robots-Tag: noindex" in headers,
             "Missing hostname-scoped noindex for the duplicate Pages host")
@@ -393,6 +400,21 @@ def check_cloudflare_headers():
                 if asset.is_file():
                     require(re.search(r"-[A-Za-z0-9_-]{8}\.[a-z0-9]+$", asset.name),
                             f"Unversioned file covered by immutable cache: {asset.relative_to(ROOT)}")
+
+
+def check_icon_sprite():
+    ns = "{http://www.w3.org/2000/svg}"
+    try:
+        svg = ET.fromstring(resource_text(ORIGIN + "/tools/shared/icons.svg"))
+    except ET.ParseError as exc:
+        require(False, f"Invalid shared SVG sprite: {exc}")
+        return set()
+    symbols = svg.findall(f"{ns}symbol")
+    ids = [symbol.get("id", "") for symbol in symbols]
+    require(svg.tag == f"{ns}svg" and ids and all(ids) and all(len(symbol) for symbol in symbols),
+            "Shared SVG needs nonempty symbols with IDs")
+    require(len(ids) == len(set(ids)), "Duplicate symbol IDs in shared SVG")
+    return set(ids)
 
 
 def main():
@@ -441,8 +463,7 @@ def main():
                 if other:
                     require(other.lang == lang and dict(other.alternates) == alternatives,
                             f"Non-reciprocal hreflang for {url} → {other_url}")
-    sprite = set(re.findall(r'<symbol id="([^"]+)"', resource_text(ORIGIN + "/tools/shared/icons.svg")))
-    require(bool(sprite), "Missing shared icon symbols")
+    sprite = check_icon_sprite()
     for url in locs:
         if not urlsplit(url).path.endswith(("/", ".html")):
             continue
@@ -481,6 +502,8 @@ def main():
             localized = tool["localized_urls"]
             if tool_id in {"calcflow", "pholo", "genplant", "image-studio", "t-sim"}:
                 require(localized.get("zh-CN") == url + "?lang=zh-CN", f"Missing Chinese app link: {url}")
+                app = document(url)
+                require(app and "/js/site-locale.js" in app.scripts, f"Missing shared language preference: {url}")
             for lang, other in localized.items():
                 if lang == "zh-CN" and other == url + "?lang=zh-CN":
                     require(other in chinese_links and other not in locs, f"Chinese app link is not discoverable separately from the sitemap: {other}")

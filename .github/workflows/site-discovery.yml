@@ -7,6 +7,7 @@ on:
       - 'scripts/check-site.py'
       - 'scripts/search-discovery.py'
       - 'scripts/site-sw.test.mjs'
+      - 'scripts/site-locale.test.mjs'
       - 'scripts/tools/research/check.py'
       - '.github/workflows/site-discovery.yml'
   push:
@@ -15,6 +16,7 @@ on:
       - 'scripts/check-site.py'
       - 'scripts/search-discovery.py'
       - 'scripts/site-sw.test.mjs'
+      - 'scripts/site-locale.test.mjs'
       - 'scripts/tools/research/check.py'
       - '.github/workflows/site-discovery.yml'
   workflow_dispatch:
@@ -34,6 +36,18 @@ jobs:
     timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
+      - name: Reject unresolved Git merge markers
+        run: |
+          result=0
+          git grep -nI -E '^[[:space:]]*(<{7,}|>{7,}|\|{7,})[[:space:]]+[^[:space:]]' -- docs/ ':!docs/limitations.txt' || result=$?
+          test "$result" -eq 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check shared toolbox JavaScript syntax
+        run: node --check docs/tools/shared/directory.js
+      - name: Test browser and edge language selection
+        run: node --test scripts/site-locale.test.mjs
       - name: Build with the GitHub Pages Jekyll image
         uses: actions/jekyll-build-pages@v1
         with:

@@ -1,7 +1,7 @@
 {%- assign b = site.data.ai_benchmark -%}
 {%- assign c = site.data.ai_benchmark_copy[page.lang] -%}
 {%- assign base = '/tools/ai-benchmark/' -%}
-{%- assign icons = '/tools/shared/icons.svg' | relative_url -%}
+{%- assign icons = site.tool_icon_path | relative_url -%}
 {%- assign writing_url = 'https://arena.ai/leaderboard/chat/text/creative-writing' -%}
 {%- assign coding_url = 'https://arena.ai/leaderboard/chat/text/coding' -%}
 {%- assign webdev_url = 'https://arena.ai/leaderboard/code' -%}

@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="{{ '/css/reading.css' | relative_url }}">
 <link rel="stylesheet" href="{{ '/css/readability.css' | relative_url }}">
 {% if ads_page_on %}<link rel="stylesheet" href="{{ '/css/ads.css' | relative_url }}">{% endif %}
-{% include locale-legacy.html %}
+{% if page.translation_key %}{% include site-locale.html %}{% endif %}
 <script>
   document.documentElement.classList.add('js');
   document.addEventListener('DOMContentLoaded', function () {

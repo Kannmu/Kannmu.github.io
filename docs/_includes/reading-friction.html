@@ -1,6 +1,6 @@
 {%- assign c = site.data.reading_friction_copy[page.lang] -%}
 {%- assign model = site.data.reading_friction -%}
-{%- assign icons = '/tools/shared/icons.svg' | relative_url -%}
+{%- assign icons = site.tool_icon_path | relative_url -%}
 {%- assign first = model.rules | first -%}
 {%- assign first_example = first.example -%}
 {%- if page.lang == 'zh-CN' -%}{%- assign first_example = first.zh_example -%}{%- endif -%}

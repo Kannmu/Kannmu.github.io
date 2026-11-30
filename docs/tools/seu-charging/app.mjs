@@ -114,9 +114,16 @@ function applyLanguage(code) {
   }
   for (const item of document.querySelectorAll('[data-kt-label]')) item.setAttribute('aria-label', t.shell[item.dataset.ktLabel]);
   document.querySelector('[data-kt-native]').textContent = t.native;
-  const toolHome = new URL(lang === 'zh-CN' ? '../../zh/tools/' : '..', routes.get('en'));
+  const isChinese = lang === 'zh-CN';
+  const siteHome = new URL(isChinese ? '../../zh/' : '../../', routes.get('en'));
+  const toolHome = new URL('tools/', siteHome);
   document.querySelector('.kt-nav-link').href = toolHome.href;
-  document.querySelector('[data-kt-copy="data"]').href = new URL('datasets/', toolHome);
+  document.querySelector('[data-kt-data-link]').href = new URL('datasets/', toolHome);
+  const brand = document.querySelector('.kt-brand');
+  brand.href = siteHome.href;
+  brand.querySelector('[data-kt-brand-label]').textContent = isChinese ? '涵无' : 'Kannmu';
+  brand.closest('nav').setAttribute('aria-label', isChinese ? '工具导航' : 'Tool navigation');
+  document.querySelector('[data-kt-privacy-link]').href = new URL('privacy/', siteHome);
   document.querySelector('meta[name="description"]')?.setAttribute('content', t.description);
   const canonical = document.querySelector('link[rel="canonical"]');
   const alternate = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`);
@@ -377,6 +384,9 @@ for (const link of localeLinks) link.addEventListener('click', (event) => {
     const destination = choiceUrl(active);
     history.replaceState(history.state, '', destination);
     destination.pathname = routes.get(code).pathname;
+    destination.searchParams.delete('lang');
+    const explicit = new URL(link.href).searchParams.get('lang');
+    if (explicit === code) destination.searchParams.set('lang', explicit);
     history.pushState(history.state, '', destination);
     applyLanguage(code);
   }

@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import test from 'node:test';
+const program = readFileSync(new URL('../docs/js/site-locale.js', import.meta.url), 'utf8');
+const worker = readFileSync(new URL('../docs/functions/site-locale.js', import.meta.url), 'utf8');
+const { onRequestGet } = await import(`data:text/javascript,${encodeURIComponent(worker)}`);
+const origin = 'https://kannmu.top';
+const key = 'kannmu:language';
+
+function visit(path, { country = 'US', saved = null, query = false, offline = false, chinese = '/zh/tools/' } = {}) {
+  const storage = new Map(saved ? [[key, saved]] : []);
+  const changes = [];
+  const requests = [];
+  const location = {
+    href: origin + path,
+    replace: (url) => changes.push(url.replace(origin, '')),
+  };
+  let click, notify;
+  const root = { lang: path.startsWith('/zh/') ? 'zh-CN' : 'en' };
+  runInNewContext(program, {
+    URL, AbortSignal, location,
+    localStorage: {
+      getItem: (name) => storage.get(name),
+      setItem: (name, value) => storage.set(name, value),
+    },
+    MutationObserver: class { constructor(callback) { notify = callback; } observe() {} },
+    fetch: async (url) => {
+      requests.push(url.pathname);
+      if (offline) throw new Error('offline');
+      return onRequestGet({ request: { cf: { country } } });
+    },
+    document: {
+      documentElement: root,
+      currentScript: { dataset: {}, hasAttribute: (name) => name === 'data-locale-query' && query },
+      querySelector: (selector) => {
+        if (selector.includes('zh-CN')) return chinese ? { href: origin + chinese } : null;
+        return { href: `${origin}/tools/` };
+      },
+      addEventListener: (name, handler) => { if (name === 'click') click = handler; },
+    },
+  });
+  return {
+    changes, requests, storage,
+    choose(hreflang, path) {
+      const anchor = { hreflang, href: origin + path };
+      click({ button: 0, target: { closest: () => anchor } });
+      return anchor.href.replace(origin, '');
+    },
+    switchInPlace(language) {
+      const next = new URL(location.href);
+      next.searchParams.set('lang', language);
+      location.href = next.href;
+      root.lang = language;
+      notify();
+    },
+  };
+}
+
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+test('the edge maps mainland China to Chinese and keeps its response private', async () => {
+  for (const [country, language] of [['CN', 'zh-CN'], ['US', 'en'], ['HK', 'en'], [undefined, 'en']]) {
+    const result = onRequestGet({ request: { cf: country ? { country } : undefined, headers: { 'CF-IPCountry': 'CN' } } });
+    assert.deepEqual(await result.json(), { language });
+    assert.match(result.headers.get('cache-control'), /no-store/);
+    assert.equal(result.headers.get('x-robots-tag'), 'noindex');
+  }
+});
+
+test('geolocation is used for bilingual default URLs without storing it as a preference', async () => {
+  const mainland = visit('/tools/?q=photo#sp-tools-index', { country: 'CN' });
+  const abroad = visit('/tools/');
+  const offline = visit('/tools/', { offline: true });
+  const single = visit('/only-in-english/', { country: 'CN', chinese: null });
+  await settle();
+  assert.deepEqual(mainland.changes, ['/zh/tools/?q=photo#sp-tools-index']);
+  assert.deepEqual(mainland.requests, ['/site-locale']);
+  assert.equal(mainland.storage.size, 0);
+  assert.deepEqual(abroad.changes, []);
+  assert.deepEqual(offline.changes, []);
+  assert.deepEqual(single.requests, []);
+});
+
+test('manual choices persist across pages and explicit language URLs stay accessible', () => {
+  const english = visit('/tools/?q=photo#top', { country: 'CN' });
+  assert.equal(english.choose('zh-CN', '/zh/tools/'), '/zh/tools/?q=photo#top');
+  const saved = english.storage.get(key);
+  assert.equal(saved, 'zh-CN');
+  assert.deepEqual(visit('/tools/', { saved }).changes, ['/zh/tools/']);
+  const chinese = visit('/zh/tools/', { saved: 'en' });
+  assert.deepEqual(chinese.changes, []);
+  assert.deepEqual(chinese.requests, []);
+  assert.equal(chinese.choose('en', '/tools/'), '/tools/');
+  const again = visit('/tools/', { country: 'CN', saved: chinese.storage.get(key) });
+  assert.deepEqual(again.requests, []);
+  assert.deepEqual(again.changes, []);
+  assert.deepEqual(visit('/tools/?lang=zh&q=calc', { saved: 'en' }).changes, ['/zh/tools/?q=calc']);
+  assert.deepEqual(visit('/zh/tools/?lang=en', { saved }).changes, ['/tools/?lang=en']);
+});
+
+test('query-based tools honor explicit URLs and remember in-place language switches', async () => {
+  const direct = visit('/tools/calcflow/?lang=en', { country: 'CN', saved: 'zh-CN', query: true });
+  assert.deepEqual(direct.requests, []);
+  assert.equal(direct.storage.get(key), 'zh-CN');
+  direct.switchInPlace('zh-CN');
+  direct.switchInPlace('en');
+  assert.equal(direct.storage.get(key), 'en');
+  assert.deepEqual(visit('/tools/pholo/?test=1#work', { saved: 'zh-CN', query: true }).changes,
+    ['/tools/pholo/?test=1&lang=zh-CN#work']);
+  const late = visit('/tools/t-sim/', { country: 'CN', query: true });
+  late.switchInPlace('en');
+  await settle();
+  assert.deepEqual(late.changes, []);
+});

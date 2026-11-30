@@ -1,7 +1,7 @@
 {%- assign data = site.data.ai_prices -%}
 {%- assign ui = site.data.ai_prices_ui[page.lang] -%}
 {%- assign namespace = '/tools/ai-prices/' -%}
-{%- assign sprite = '/tools/shared/icons.svg' | relative_url -%}
+{%- assign sprite = site.tool_icon_path | relative_url -%}
 {%- assign rows = data.quotes | where: 'plan', 'gemini-pro' | where: 'channel', 'web' | where: 'cycle', 'month' | where: 'rankable', true -%}
 {%- assign first = rows | first -%}
 {%- assign first_market = data.markets | where: 'code', first.market | first -%}

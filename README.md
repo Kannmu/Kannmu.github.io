@@ -105,25 +105,13 @@ Use the [catalog JSON](https://kannmu.top/tools/catalog.json) to find tool IDs, 
 - [`/tools/`](https://kannmu.top/tools/) — 工具箱：分类、搜索和各工具的独立入口。新增或更新独立工具请参阅[工具开发与发布](scripts/tools/README.md)。
 - `/lab/` — 声场实验台：84 阵元超声相控阵的 x–z 截面声压场实时计算（Canvas 2D）
 
-首页、学术主页、作品集与归档页支持中英切换（导航栏 `EN / 中文`）；
-文章页与工具页为单语，不显示切换按钮。
+首页、学术主页、作品集、归档页及双语工具可用导航栏的语言链接切换。手动选择保存在当前浏览器；未手动选择时，Cloudflare 判定为中国大陆的连接默认打开简体中文，其他连接默认英语。已有的中文直链和 `?lang=` 链接仍可直接打开。
 
 ---
 
 ### 如何写中英双语
 
-在支持双语切换的页面里，同一段文字写两遍并加上 `data-zh` / `data-en`：
-
-```html
-<p>
-  <span data-zh>中文版本</span>
-  <span data-en>English version</span>
-</p>
-```
-
-`<html data-lang>` 由 `_includes/head.html` 在首次绘制前写好（读取 `?lang=`
-与 localStorage），所以切换不会闪屏；两种语言都保留在 HTML 里，便于搜索引擎收录。
-让一个新页面支持切换，只需在 front matter 里加一行 `multilingual: true`。
+为中英页面设置相同的 `translation_key`，分别指定 `lang: en` 和 `lang: zh-CN`。共享模板会生成切换链接和互相指向的 `hreflang`。以 `?lang=` 切换的独立工具在发布时复用同一份偏好脚本。
 
 ### 论文数据自动同步
 

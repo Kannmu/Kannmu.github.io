@@ -1,5 +1,5 @@
 {%- assign fp = site.data.flight_planner_copy[page.lang] -%}
-{%- assign icons = '/tools/shared/icons.svg' | relative_url | append: '?v=3' -%}
+{%- assign icons = site.tool_icon_path | relative_url -%}
 <div class="fp" data-flight-planner>
   <script type="application/json" data-fp-copy>{{ fp.ui | jsonify }}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","applicationCategory":"TravelApplication","operatingSystem":"Any","name":{{ fp.title | jsonify }},"inLanguage":{{ page.lang | jsonify }},"url":{{ page.url | absolute_url | jsonify }},"description":{{ page.description | jsonify }},"offers":{"@type":"Offer","price":0,"priceCurrency":"USD"}}</script>

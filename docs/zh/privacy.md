@@ -15,6 +15,8 @@ ads: false
 - GitHub Pages 和内容分发网络负责提供网页。出于交付和安全需要，服务商可能收到 IP 地址、请求地址、浏览器信息、访问来源和时间。参阅 [GitHub 隐私声明](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)和 [Cloudflare 隐私政策](https://www.cloudflare.com/privacypolicy/)。本站不设账号。
 - 部分工具在浏览器中保存偏好、API 设置或草稿。PhoLo 在你的设备上处理所选照片，CalcFlow 在你的设备上计算。清除站点数据时可能一并清除已保存的工作；分享导出文件前请先检查。
 
+- 你选择的语言保存在当前浏览器。未手动选择时，网站根据 Cloudflare 识别的访问地区设置默认语言。
+
 ## 外部服务
 
 - **工具请求。** 使用 Image Studio、ZenMux 用量监控等工具发起请求时，你选择的服务商可能收到提示词、参考图、蒙版或 API 凭证。分享敏感信息前请查看该服务商的政策。不要通过邮件发送 API 密钥。

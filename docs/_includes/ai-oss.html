@@ -1,7 +1,7 @@
 {%- assign snapshot = site.data.ai_oss -%}
 {%- assign c = site.data.ai_oss_copy[page.lang] -%}
 {%- assign base = '/tools/ai-oss/' -%}
-{%- assign icons = '/tools/shared/icons.svg' | relative_url -%}
+{%- assign icons = site.tool_icon_path | relative_url -%}
 {%- assign data_url = base | append: 'data.json' -%}
 {%- assign topics = 'all,agents,rag,mcp,infra' | split: ',' -%}
 {%- assign signals = 'usage,balanced,stars,unscored' | split: ',' -%}

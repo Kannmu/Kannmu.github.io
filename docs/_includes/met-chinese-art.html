@@ -36,7 +36,7 @@
     </select>
   </div>
   <button class="kt-button met-reset" type="button" data-met-reset>
-    <svg aria-hidden="true"><use href="{{ '/tools/shared/icons.svg#x' | relative_url }}"></use></svg>{{ copy.reset | escape }}
+    <svg aria-hidden="true"><use href="{{ site.tool_icon_path | relative_url }}#x"></use></svg>{{ copy.reset | escape }}
   </button>
 </div>
 
@@ -73,7 +73,7 @@
           <div><dt>{{ copy.accession | escape }}</dt><dd>{{ item.accession_number | escape }}</dd></div>
           <div><dt>{{ copy.object_id | escape }}</dt><dd>{{ item.object_id }}</dd></div>
         </dl>
-        <a class="met-detail" href="{{ item.object_url | escape }}" aria-label="{{ copy.detail | escape }}: {{ item_title | escape }}">{{ copy.detail | escape }} <svg width="16" height="16" aria-hidden="true"><use href="{{ '/tools/shared/icons.svg#arrow-up-right' | relative_url }}"></use></svg></a>
+        <a class="met-detail" href="{{ item.object_url | escape }}" aria-label="{{ copy.detail | escape }}: {{ item_title | escape }}">{{ copy.detail | escape }} <svg width="16" height="16" aria-hidden="true"><use href="{{ site.tool_icon_path | relative_url }}#arrow-up-right"></use></svg></a>
       </div>
     </article>
     {% endfor %}

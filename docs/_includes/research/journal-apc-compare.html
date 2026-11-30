@@ -10,7 +10,7 @@
   </dl>
   {% if ja.source_updated_on %}<p class="research-fine">{% if page.lang == 'zh-CN' %}DOAJ CSV 版本{% else %}DOAJ CSV release{% endif %}: <time datetime="{{ ja.source_updated_on | escape }}">{{ ja.source_updated_on | escape }}</time></p>{% endif %}
   <div class="kt-actions" data-launch hidden>
-    <button class="kt-button" type="button" data-open><svg aria-hidden="true"><use href="{{ '/tools/shared/icons.svg#badge-dollar-sign' | relative_url }}"></use></svg>{% if page.lang == 'zh-CN' %}筛选期刊费用{% else %}Compare journal charges{% endif %}</button>
+    <button class="kt-button" type="button" data-open><svg aria-hidden="true"><use href="{{ site.tool_icon_path | relative_url }}#badge-dollar-sign"></use></svg>{% if page.lang == 'zh-CN' %}筛选期刊费用{% else %}Compare journal charges{% endif %}</button>
   </div>
   <form class="research-controls kt-panel" data-filters aria-labelledby="ja-heading" hidden>
     <label><span class="kt-label">{% if page.lang == 'zh-CN' %}APC 状态{% else %}APC status{% endif %}</span><select class="kt-field" name="apc">
@@ -28,7 +28,7 @@
       <option value="desc" disabled>{% if page.lang == 'zh-CN' %}APC：从高到低{% else %}APC: high to low{% endif %}</option>
     </select></label>
     <label><span class="kt-label">{% if page.lang == 'zh-CN' %}刊名或 ISSN{% else %}Title or ISSN{% endif %}</span><input class="kt-field" type="search" name="q" placeholder="PLOS ONE / 1932-6203" maxlength="180" autocomplete="off"></label>
-    <div class="kt-actions"><button class="kt-button" type="reset"><svg aria-hidden="true"><use href="{{ '/tools/shared/icons.svg#x' | relative_url }}"></use></svg>{% if page.lang == 'zh-CN' %}清除筛选{% else %}Clear filters{% endif %}</button></div>
+    <div class="kt-actions"><button class="kt-button" type="reset"><svg aria-hidden="true"><use href="{{ site.tool_icon_path | relative_url }}#x"></use></svg>{% if page.lang == 'zh-CN' %}清除筛选{% else %}Clear filters{% endif %}</button></div>
   </form>
   <p class="research-fine">{% if page.lang == 'zh-CN' %}先选币种，再按预算筛选或按价格排序。如果期刊在该币种下有多个报价，比较时采用最高一项。{% else %}Choose a currency to filter by budget or sort by price. If a journal lists several charges in that currency, the comparison uses the highest one.{% endif %}</p>
   <section data-shortlist aria-labelledby="ja-shortlist" hidden>

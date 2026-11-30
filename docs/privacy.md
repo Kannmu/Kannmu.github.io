@@ -15,6 +15,8 @@ This policy covers Kannmu Blog and the browser tools at `kannmu.top`. Questions?
 - GitHub Pages and a CDN deliver the site. For delivery and security, they may receive your IP address, requested URL, browser, referrer, and request time. See [GitHub’s privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) and [Cloudflare’s privacy policy](https://www.cloudflare.com/privacypolicy/). Kannmu has no site accounts.
 - Some tools save preferences, API settings, or drafts in your browser. PhoLo processes your chosen photos on your device. CalcFlow does its calculations on your device. Clearing site data can remove saved work; review exports before sharing them.
 
+- Your language choice is saved in this browser. Without a choice, the site uses the country Cloudflare identifies from your connection to select a default language.
+
 ## External services
 
 - **Tool requests.** When you run a request in tools such as Image Studio or ZenMux Balance Monitor, the provider you select may receive prompts, reference images, masks, or an API credential. Check that provider’s policies before sharing sensitive data. Do not email API keys.
