@@ -60,14 +60,17 @@
   function syncLayout() {
     if (mobile.matches) {
       burger.hidden = false;
+      // Move focus before CSS or the popover hides the desktop links.
       if (nav.contains(document.activeElement)) burger.focus();
       if (native) {
         nav.setAttribute('popover', 'auto');
         firstLink?.setAttribute('autofocus', '');
         burger.setAttribute('popovertarget', nav.id);
       }
+      header.classList.add('nav-compact');
     } else {
       const focused = document.activeElement;
+      header.classList.remove('nav-compact');
       if (native) {
         // Removing the attribute also closes a popover already in the top layer.
         burger.removeAttribute('popovertarget');
@@ -75,10 +78,10 @@
         nav.removeAttribute('popover');
       }
       setExpanded(false);
-      burger.hidden = true;
       if (nav.contains(focused)) {
         if (document.activeElement !== focused) focused.focus();
       } else if (focused === burger) firstLink?.focus();
+      burger.hidden = true;
     }
   }
   header.classList.add('nav-ready');

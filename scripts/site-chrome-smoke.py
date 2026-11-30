@@ -1,6 +1,7 @@
 """Browser regression for the shared site shell. Run against a built Jekyll site."""
 
 import argparse
+import re
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
@@ -14,6 +15,32 @@ STYLE = '''el => {
 ROUTES = dict(zip(('/', '/about/', '/archive/', '/tools/', '/games/', '/Portfolio/'),
                   ('Home', 'About', 'Articles', 'Tools', 'Games', 'Portfolio')))
 ZH_LABELS = ('首页', '关于', '文章', '工具', '游戏', '作品')
+
+
+def breakpoint_focus(page):
+    wide = {'width': 961, 'height': 780}
+    narrow = {'width': 390, 'height': 780}
+    nav = page.locator('#siteNav')
+    burger = page.locator('#navBurger')
+    links = nav.locator('a')
+    page.set_viewport_size(wide)
+    expect(burger).to_be_hidden()
+    expect(nav).to_be_visible()
+    links.nth(3).focus()
+    page.set_viewport_size(narrow)
+    expect(nav).to_be_hidden()
+    expect(burger).to_be_focused()
+    page.set_viewport_size(wide)
+    expect(burger).to_be_hidden()
+    expect(links.first).to_be_focused()
+    page.set_viewport_size(narrow)
+    expect(burger).to_be_visible()
+    burger.press('Enter')
+    expect(links.first).to_be_focused()
+    links.nth(3).focus()
+    page.set_viewport_size(wide)
+    expect(burger).to_be_hidden()
+    expect(links.nth(3)).to_be_focused()
 
 
 def check(base, browser):
@@ -32,7 +59,7 @@ def check(base, browser):
     def visit(route):
         response = page.goto(base + route, wait_until='domcontentloaded')
         assert response and response.ok, route
-        expect(page.locator('#siteHeader')).to_have_class('site-header nav-ready')
+        expect(page.locator('#siteHeader')).to_have_class(re.compile(r'\bnav-ready\b'))
         expect(page.locator('#searchOpen')).to_be_visible()
 
     # Visiting a page (and even opening an empty search) should not load the index.
@@ -52,6 +79,13 @@ def check(base, browser):
     assert requests.count('/js/article-search.mjs') == 1, requests
     assert requests.count('/search.json') == 2, requests
     page.keyboard.press('Escape')
+    search = page.locator('#searchPage')
+    opener = page.locator('#searchOpen')
+    expect(opener).to_be_focused()
+    opener.press('Enter')
+    search.get_by_role('button', name='Close search').press('Space')
+    expect(search).to_be_hidden()
+    expect(opener).to_be_focused()
 
     by_locale = {}
     for zh, labels in ((False, tuple(ROUTES.values())), (True, ZH_LABELS)):
@@ -108,8 +142,18 @@ def check(base, browser):
     page.set_viewport_size({'width': 961, 'height': 780})
     visit('/tools/')
     assert page.locator('#siteNav').bounding_box()['x'] + page.locator('#siteNav').bounding_box()['width'] <= page.locator('.site-tools').bounding_box()['x'], 'Navigation overlaps actions near breakpoint'
+    breakpoint_focus(page)
+    visit('/zh/Portfolio/')
+    breakpoint_focus(page)
     assert not errors, errors
     context.close()
+
+    fallback = browser.new_context(service_workers='block')
+    fallback.add_init_script("delete HTMLElement.prototype.popover; sessionStorage.setItem('kannmu:detected-language', 'en')")
+    fallback_page = fallback.new_page()
+    fallback_page.goto(base + '/zh/about/', wait_until='domcontentloaded')
+    breakpoint_focus(fallback_page)
+    fallback.close()
 
     no_js = browser.new_context(java_script_enabled=False, viewport={'width': 320, 'height': 720})
     plain = no_js.new_page()
@@ -119,6 +163,10 @@ def check(base, browser):
         expect(plain.locator('#navBurger')).to_be_hidden()
         expect(plain.locator('#searchOpen')).to_be_hidden()
         assert urlsplit(plain.locator('[data-site-language]').get_attribute('href')).path != route
+    plain.goto(base + '/Portfolio/#sp-pf-photography', wait_until='domcontentloaded')
+    expect(plain.locator('#pf-lb')).to_be_hidden()
+    plain.locator('[data-pf-photo]').first.click()
+    assert urlsplit(plain.url).path.endswith('/Bg_0.jpg'), plain.url
     no_js.close()
 
     # Navigation and locale switching must work without the deferred runtime.
@@ -142,6 +190,47 @@ def check(base, browser):
     early.close()
 
 
+def portfolio_dialog(base, browser):
+    for locale, width, label in (('', 1280, 'Close photo'), ('/zh', 390, '关闭照片')):
+        context = browser.new_context(viewport={'width': width, 'height': 850}, service_workers='block')
+        context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+        page = context.new_page()
+        page.goto(base + locale + '/Portfolio/#sp-pf-photography')
+        opener = page.locator('[data-pf-photo]').first
+        dialog = page.locator('#pf-lb')
+        close = dialog.get_by_role('button', name=label)
+        image = dialog.locator('#pf-lb-img')
+        opener.press('Enter')
+        expect(close).to_be_focused()
+        expect(image).to_have_js_property('complete', True)
+        assert image.evaluate('img => img.naturalWidth') > 0
+        bounds = image.bounding_box()
+        page.mouse.move(bounds['x'] + bounds['width'] / 2, bounds['y'] + bounds['height'] / 2)
+        page.mouse.down()
+        page.mouse.move(8, 8, steps=8)
+        page.mouse.up()
+        expect(dialog).to_be_visible()
+        offset = page.evaluate('scrollY')
+        assert offset > 300, offset
+        page.mouse.wheel(0, -300)
+        page.evaluate('''() => new Promise(resolve => {
+          let frames = 5;
+          function wait() { if (--frames) requestAnimationFrame(wait); else resolve(); }
+          requestAnimationFrame(wait);
+        })''')
+        assert page.evaluate('scrollY') == offset, 'Scrolling the viewer moved the page behind it'
+        page.keyboard.press('ArrowRight')
+        expect(image).to_have_attribute('src', base + '/img/Backgrounds/Bg_1.jpg')
+        page.mouse.click(8, 8)
+        expect(dialog).to_be_hidden()
+        expect(opener).to_be_focused()
+        opener.press('Enter')
+        close.press('Space')
+        expect(dialog).to_be_hidden()
+        expect(opener).to_be_focused()
+        context.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('url', nargs='?', default='http://127.0.0.1:4188')
@@ -151,9 +240,10 @@ def main():
         browser = runtime.chromium.launch(channel=args.channel)
         try:
             check(args.url.rstrip('/'), browser)
+            portfolio_dialog(args.url.rstrip('/'), browser)
         finally:
             browser.close()
-    print('Shared chrome passed: 12 locale routes, six widths, modal, keyboard and no-JS navigation.')
+    print('Shared chrome passed: bilingual routes, responsive focus, search, photo viewer, and no-JS navigation.')
 
 
 if __name__ == '__main__':

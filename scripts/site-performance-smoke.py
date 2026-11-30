@@ -48,6 +48,32 @@ def asset_boundaries(browser, base):
     context.close()
 
 
+def gallery_asset_boundaries(browser, base):
+    context = browser.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+    context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+    page = context.new_page()
+    requested = []
+    page.on('request', lambda request: requested.append(urlsplit(request.url).path))
+    page.goto(base + '/Portfolio/#sp-pf-photography')
+    thumbnails = page.locator('[data-pf-photo] img')
+    assert thumbnails.count() > 0
+    for image in thumbnails.all():
+        assert image.get_attribute('loading') == 'lazy'
+        assert int(image.get_attribute('width')) > 0
+        assert int(image.get_attribute('height')) > 0
+        image.scroll_into_view_if_needed()
+        expect(image).to_have_js_property('complete', True)
+        assert image.evaluate('img => img.naturalWidth') > 0
+        assert urlsplit(image.evaluate('img => img.currentSrc')).path.startswith('/img/Backgrounds/thumbs/')
+    assert not [path for path in requested if path.startswith('/img/Backgrounds/') and path.endswith('.jpg')], requested
+    original = page.locator('[data-pf-photo]').first
+    original_path = urlsplit(original.evaluate('link => link.href')).path
+    with page.expect_response(lambda response: urlsplit(response.url).path == original_path) as response:
+        original.click()
+    assert response.value.ok and response.value.headers['content-type'].startswith('image/jpeg')
+    context.close()
+
+
 def publication_refresh(browser, base):
     context = browser.new_context(service_workers='block')
     context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
@@ -114,10 +140,11 @@ def main():
         browser = runtime.chromium.launch(channel=args.channel)
         try:
             asset_boundaries(browser, base)
+            gallery_asset_boundaries(browser, base)
             publication_refresh(browser, base)
         finally:
             browser.close()
-    print('Performance checks passed: scoped CSS, lazy images, native scroll progress, and on-demand publication refresh.')
+    print('Performance checks passed: scoped CSS, gallery thumbnails, native scroll progress, and on-demand publication refresh.')
 
 
 if __name__ == '__main__':

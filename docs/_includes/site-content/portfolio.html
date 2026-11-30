@@ -201,109 +201,24 @@
       </p>
       <div class="sp-rule pf-rule"></div>
       <p class="sp-meta pf-mast__meta">
-        <span><b>16</b> <span data-zh>张照片</span><span data-en>photographs</span></span>
+        <span><b>{{ site.data.portfolio_photos.size }}</b> <span data-zh>张照片</span><span data-en>photographs</span></span>
         <span>4:3</span>
       </p>
     </article>
 
     <article class="sp-panel pf-photos" aria-label="{% if portfolio_zh %}摄影作品{% else %}Photographs{% endif %}">
       <div class="pf-photos__grid">
+        {% for photo in site.data.portfolio_photos %}
         <figure class="pf-photo">
-          <a class="pf-photo__open" data-pf-photo href="{{ '/img/Backgrounds/Bg_0.jpg' | relative_url }}" aria-label="{% if portfolio_zh %}放大照片{% else %}Enlarge photo{% endif %} Bg_0">
-            <img src="{{ '/img/Backgrounds/Bg_0.jpg' | relative_url }}" alt="" width="638" height="480" loading="lazy" decoding="async">
+          <a class="pf-photo__open" data-pf-photo href="{{ '/img/Backgrounds/' | append: photo.name | append: '.jpg' | relative_url | escape }}" aria-label="{% if portfolio_zh %}放大照片{% else %}Enlarge photo{% endif %} {{ photo.name | escape }}">
+            <picture>
+              <source type="image/webp" srcset="{{ '/img/Backgrounds/thumbs/' | append: photo.id | append: '.webp' | relative_url }}">
+              <img src="{{ '/img/Backgrounds/' | append: photo.name | append: '.jpg' | relative_url | escape }}" alt="" width="{{ photo.width }}" height="{{ photo.height }}" loading="lazy" decoding="async">
+            </picture>
           </a>
-          <figcaption>Bg_0</figcaption>
+          <figcaption>{{ photo.name | escape }}</figcaption>
         </figure>
-        <figure class="pf-photo">
-          <a class="pf-photo__open" data-pf-photo href="{{ '/img/Backgrounds/Bg_1.jpg' | relative_url }}" aria-label="{% if portfolio_zh %}放大照片{% else %}Enlarge photo{% endif %} Bg_1">
-            <img src="{{ '/img/Backgrounds/Bg_1.jpg' | relative_url }}" alt="" width="655" height="480" loading="lazy" decoding="async">
-          </a>
-          <figcaption>Bg_1</figcaption>
-        </figure>
-        <figure class="pf-photo">
-          <a class="pf-photo__open" data-pf-photo href="{{ '/img/Backgrounds/Bg_3.jpg' | relative_url }}" aria-label="{% if portfolio_zh %}放大照片{% else %}Enlarge photo{% endif %} Bg_3">
-            <img src="{{ '/img/Backgrounds/Bg_3.jpg' | relative_url }}" alt="" width="626" height="480" loading="lazy" decoding="async">
-          </a>
-          <figcaption>Bg_3</figcaption>
-        </figure>
-        <figure class="pf-photo">
-          <a class="pf-photo__open" data-pf-photo href="{{ '/img/Backgrounds/Bg_4.jpg' | relative_url }}" aria-label="{% if portfolio_zh %}放大照片{% else %}Enlarge photo{% endif %} Bg_4">
-            <img src="{{ '/img/Backgrounds/Bg_4.jpg' | relative_url }}" alt="" width="759" height="480" loading="lazy" decoding="async">
-          </a>
-          <figcaption>Bg_4</figcaption>
-        </figure>
-        <figure class="pf-photo">
-          <a class="pf-photo__open" data-pf-photo href="{{ '/img/Backgrounds/Bg (5).jpg' | relative_url }}" aria-label="{% if portfolio_zh %}放大照片{% else %}Enlarge photo{% endif %} Bg (5)">
-            <img src="{{ '/img/Backgrounds/Bg (5).jpg' | relative_url }}" alt="" width="744" height="480" loading="lazy" decoding="async">
-          </a>
-          <figcaption>Bg (5)</figcaption>
-        </figure>
-        <figure class="pf-photo">
-          <a class="pf-photo__open" data-pf-photo href="{{ '/img/Backgrounds/Bg (10).jpg' | relative_url }}" aria-label="{% if portfolio_zh %}放大照片{% else %}Enlarge photo{% endif %} Bg (10)">
-            <img src="{{ '/img/Backgrounds/Bg (10).jpg' | relative_url }}" alt="" width="685" height="480" loading="lazy" decoding="async">
-          </a>
-          <figcaption>Bg (10)</figcaption>
-        </figure>
-        <figure class="pf-photo">
-          <a class="pf-photo__open" data-pf-photo href="{{ '/img/Backgrounds/Bg (11).jpg' | relative_url }}" aria-label="{% if portfolio_zh %}放大照片{% else %}Enlarge photo{% endif %} Bg (11)">
-            <img src="{{ '/img/Backgrounds/Bg (11).jpg' | relative_url }}" alt="" width="672" height="480" loading="lazy" decoding="async">
-          </a>
-          <figcaption>Bg (11)</figcaption>
-        </figure>
-        <figure class="pf-photo">
-          <a class="pf-photo__open" data-pf-photo href="{{ '/img/Backgrounds/Bg (12).jpg' | relative_url }}" aria-label="{% if portfolio_zh %}放大照片{% else %}Enlarge photo{% endif %} Bg (12)">
-            <img src="{{ '/img/Backgrounds/Bg (12).jpg' | relative_url }}" alt="" width="854" height="456" loading="lazy" decoding="async">
-          </a>
-          <figcaption>Bg (12)</figcaption>
-        </figure>
-        <figure class="pf-photo">
-          <a class="pf-photo__open" data-pf-photo href="{{ '/img/Backgrounds/Bg(14).jpg' | relative_url }}" aria-label="{% if portfolio_zh %}放大照片{% else %}Enlarge photo{% endif %} Bg(14)">
-            <img src="{{ '/img/Backgrounds/Bg(14).jpg' | relative_url }}" alt="" width="719" height="480" loading="lazy" decoding="async">
-          </a>
-          <figcaption>Bg(14)</figcaption>
-        </figure>
-        <figure class="pf-photo">
-          <a class="pf-photo__open" data-pf-photo href="{{ '/img/Backgrounds/Bg (15).jpg' | relative_url }}" aria-label="{% if portfolio_zh %}放大照片{% else %}Enlarge photo{% endif %} Bg (15)">
-            <img src="{{ '/img/Backgrounds/Bg (15).jpg' | relative_url }}" alt="" width="689" height="480" loading="lazy" decoding="async">
-          </a>
-          <figcaption>Bg (15)</figcaption>
-        </figure>
-        <figure class="pf-photo">
-          <a class="pf-photo__open" data-pf-photo href="{{ '/img/Backgrounds/Bg (16).jpg' | relative_url }}" aria-label="{% if portfolio_zh %}放大照片{% else %}Enlarge photo{% endif %} Bg (16)">
-            <img src="{{ '/img/Backgrounds/Bg (16).jpg' | relative_url }}" alt="" width="672" height="480" loading="lazy" decoding="async">
-          </a>
-          <figcaption>Bg (16)</figcaption>
-        </figure>
-        <figure class="pf-photo">
-          <a class="pf-photo__open" data-pf-photo href="{{ '/img/Backgrounds/Bg(17).jpg' | relative_url }}" aria-label="{% if portfolio_zh %}放大照片{% else %}Enlarge photo{% endif %} Bg(17)">
-            <img src="{{ '/img/Backgrounds/Bg(17).jpg' | relative_url }}" alt="" width="582" height="480" loading="lazy" decoding="async">
-          </a>
-          <figcaption>Bg(17)</figcaption>
-        </figure>
-        <figure class="pf-photo">
-          <a class="pf-photo__open" data-pf-photo href="{{ '/img/Backgrounds/DSC_1925.jpg' | relative_url }}" aria-label="{% if portfolio_zh %}放大照片{% else %}Enlarge photo{% endif %} DSC_1925">
-            <img src="{{ '/img/Backgrounds/DSC_1925.jpg' | relative_url }}" alt="" width="594" height="480" loading="lazy" decoding="async">
-          </a>
-          <figcaption>DSC_1925</figcaption>
-        </figure>
-        <figure class="pf-photo">
-          <a class="pf-photo__open" data-pf-photo href="{{ '/img/Backgrounds/Bg (6).jpg' | relative_url }}" aria-label="{% if portfolio_zh %}放大照片{% else %}Enlarge photo{% endif %} Bg (6)">
-            <img src="{{ '/img/Backgrounds/Bg (6).jpg' | relative_url }}" alt="" width="709" height="480" loading="lazy" decoding="async">
-          </a>
-          <figcaption>Bg (6)</figcaption>
-        </figure>
-        <figure class="pf-photo">
-          <a class="pf-photo__open" data-pf-photo href="{{ '/img/Backgrounds/Bg (7).jpg' | relative_url }}" aria-label="{% if portfolio_zh %}放大照片{% else %}Enlarge photo{% endif %} Bg (7)">
-            <img src="{{ '/img/Backgrounds/Bg (7).jpg' | relative_url }}" alt="" width="719" height="480" loading="lazy" decoding="async">
-          </a>
-          <figcaption>Bg (7)</figcaption>
-        </figure>
-        <figure class="pf-photo">
-          <a class="pf-photo__open" data-pf-photo href="{{ '/img/Backgrounds/Bg (9).jpg' | relative_url }}" aria-label="{% if portfolio_zh %}放大照片{% else %}Enlarge photo{% endif %} Bg (9)">
-            <img src="{{ '/img/Backgrounds/Bg (9).jpg' | relative_url }}" alt="" width="673" height="480" loading="lazy" decoding="async">
-          </a>
-          <figcaption>Bg (9)</figcaption>
-        </figure>
+        {% endfor %}
       </div>
     </article>
 
@@ -319,8 +234,9 @@
 </section>
 
 <!-- A plain image link remains usable without the dialog enhancement. -->
-<dialog class="pf-lb" id="pf-lb" aria-label="{% if portfolio_zh %}照片查看器{% else %}Photo viewer{% endif %}">
-  <button class="pf-lb__close" type="button" data-pf-lb-close aria-label="{% if portfolio_zh %}关闭照片{% else %}Close photo{% endif %}" autofocus>{% include ui-icon.html name='x' %}</button>
+<dialog class="site-dialog pf-lb" id="pf-lb" data-surface-dismiss aria-label="{% if portfolio_zh %}照片查看器{% else %}Photo viewer{% endif %}">
+  {%- capture photo_close_label -%}{% if portfolio_zh %}关闭照片{% else %}Close photo{% endif %}{%- endcapture -%}
+  {% include dialog-close.html label=photo_close_label autofocus=true %}
   <figure>
     <img id="pf-lb-img" alt="">
     <figcaption class="pf-lb__controls">
@@ -366,12 +282,8 @@
       event.preventDefault();
       showPhoto(activeIndex + (event.key === 'ArrowLeft' ? -1 : 1));
     });
-    dialog.addEventListener('click', (event) => {
-      if (event.target === dialog) dialog.close();
-    });
     dialog.querySelector('[data-pf-lb-prev]').addEventListener('click', () => showPhoto(activeIndex - 1));
     dialog.querySelector('[data-pf-lb-next]').addEventListener('click', () => showPhoto(activeIndex + 1));
-    dialog.querySelector('[data-pf-lb-close]').addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', () => opener?.focus({ preventScroll: true }));
   }
 </script>

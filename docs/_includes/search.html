@@ -1,7 +1,6 @@
-<dialog class="search-page" id="searchPage" aria-labelledby="search-label" data-index="{{ '/search.json' | relative_url }}">
-  <button class="search-icon-close" type="button" id="searchClose" aria-label="{% if document_lang == 'zh-CN' %}关闭搜索{% else %}Close search{% endif %}">
-    {% include ui-icon.html name='x' %}
-  </button>
+<dialog class="site-dialog search-page" id="searchPage" data-surface-dismiss aria-labelledby="search-label" data-index="{{ '/search.json' | relative_url }}">
+  {%- capture search_close_label -%}{% if document_lang == 'zh-CN' %}关闭搜索{% else %}Close search{% endif %}{%- endcapture -%}
+  {% include dialog-close.html label=search_close_label id='searchClose' %}
   <div class="search-main">
     <label id="search-label" for="search-input">{% if document_lang == 'zh-CN' %}搜索文章{% else %}Search articles{% endif %}</label>
     <form role="search">

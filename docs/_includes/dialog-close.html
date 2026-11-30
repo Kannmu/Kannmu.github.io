@@ -1,0 +1,5 @@
+<form method="dialog" class="site-dialog__dismiss">
+  <button type="submit" class="site-dialog__close"{% if include.id %} id="{{ include.id | escape }}"{% endif %} aria-label="{{ include.label | escape }}"{% if include.autofocus %} autofocus{% endif %}>
+    {% include ui-icon.html name='x' %}
+  </button>
+</form>

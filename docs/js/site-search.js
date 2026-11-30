@@ -106,10 +106,6 @@ function setupSearch(dialog) {
   retry.addEventListener('click', () => { input.focus(); updateResults({ retrying: true }); });
   openButton?.addEventListener('click', () => openSearch(openButton));
   if (openButton) openButton.hidden = false;
-  dialog.querySelector('#searchClose').addEventListener('click', () => dialog.close());
-  let backdropDown = false;
-  dialog.addEventListener('pointerdown', (event) => { backdropDown = event.target === dialog; });
-  dialog.addEventListener('click', (event) => { if (backdropDown && event.target === dialog) dialog.close(); });
   dialog.addEventListener('cancel', (event) => { if (composing) event.preventDefault(); });
   dialog.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || event.isComposing || composing) return;

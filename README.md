@@ -101,6 +101,8 @@ Use the [catalog JSON](https://kannmu.top/tools/catalog.json) to find tool IDs, 
 | [`docs/_data/tools.json`](docs/_data/tools.json) | 工具分类、目录、首页最新工具和旧入口配置 |
 | [`docs/_data/games.yml`](docs/_data/games.yml) | 游戏分类与目录 |
 
+作品集的中英版共用[照片清单](docs/_data/portfolio_photos.json)。更换照片后，用 Pillow 运行 `python -B scripts/portfolio-thumbnails.py` 生成 WebP 缩略图；保留原始 JPEG，供放大查看和直接链接使用。
+
 页面结构：
 
 - `/` — 首页（博客简介、最近文章、最新工具）

@@ -13,8 +13,7 @@
   align-items: stretch;
 }
 
-#pf-lb .pf-lb__close {
-  position: static;
+#pf-lb .site-dialog__dismiss {
   justify-self: end;
 }
 
@@ -44,12 +43,9 @@
   margin: 0 auto;
 }
 
-#pf-lb .pf-lb__close, .pf-lb__step {
+.pf-lb__step {
   display: grid;
   place-items: center;
-}
-
-.pf-lb__step {
   width: 44px;
   height: 44px;
   border: 1px solid var(--line-2);
