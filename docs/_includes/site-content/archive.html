@@ -1,45 +1,41 @@
+{%- assign archive_lang = 'en' -%}
+{%- if page.lang == 'zh-CN' -%}{%- assign archive_lang = 'zh' -%}{%- endif -%}
 {%- assign archive_zh = false -%}
-{%- if page.lang == 'zh-CN' -%}{%- assign archive_zh = true -%}{%- endif -%}
-{%- assign all_posts = site.posts | sort: 'date' | reverse -%}
+{%- if archive_lang == 'zh' -%}{%- assign archive_zh = true -%}{%- endif -%}
+{%- assign all_posts = site.posts | where_exp: 'entry', 'entry.noindex != true' -%}
 {%- assign year_groups = all_posts | group_by_exp: 'post', "post.date | date: '%Y'" -%}
-{%- assign sorted_tags = site.tags | sort -%}
-{%- capture tagdict -%}作品集=Portfolio|技术博客=Tech blog|技术美术=Technical art|硬件=Hardware|论文研读=Paper notes|电路=Circuits|二手相机=Used cameras|二手相机价格历史=Used camera prices|机械=Mechanical|结构设计=Structural design|脑机接口=Brain–computer interfaces|摄影=Photography|深度学习=Deep learning|学术写作=Academic writing|眼动追踪=Eye tracking|语音识别=Speech recognition|知乎=Zhihu{%- endcapture -%}
-{%- assign tagmap = tagdict | split: '|' -%}
+{%- capture archive_tag_list -%}{%- for tag in site.tags -%}{{ tag[0] }}{%- unless forloop.last -%}|{%- endunless -%}{%- endfor -%}{%- endcapture -%}
+{%- assign raw_tags = archive_tag_list | split: '|' -%}
+{%- capture topic_keys -%}{%- include site-content/article-topic-keys.html tags=raw_tags -%}{%- endcapture -%}
+{%- assign archive_topics = topic_keys | split: '|' | uniq | sort_natural -%}
 <section class="sp-station" id="sp-arc-index" data-sp-station="arc-index" data-sp-floor="01" aria-labelledby="archive-title">
   <div class="sp-layer" data-sp-lay="grid2">
-    <article class="sp-panel ar-mast">
-      <h1 class="ar-display" id="archive-title">{% if archive_zh %}文章<em>归档</em>{% else %}Post <em>archive</em>{% endif %}</h1>
-      <p class="sp-lede sp-lede--cjk">{% if archive_zh %}按年份或主题查找人机交互、编程、硬件与研究笔记。{% else %}Find posts on interaction research, coding and hardware by year or topic.{% endif %}</p>
-      <div class="sp-rule ar-rule"></div>
+    <header class="sp-panel ar-mast">
+      <h1 class="ar-display" id="archive-title">{% if archive_zh %}文章<em>归档</em>{% else %}Article <em>archive</em>{% endif %}</h1>
+      <p class="sp-lede sp-lede--cjk">{% if archive_zh %}人机交互、编程、硬件与研究笔记。{% else %}Interaction research, coding, hardware and research notes.{% endif %}</p>
+      <div class="sp-rule ar-rule" aria-hidden="true"></div>
       <p class="sp-meta ar-mast__meta">
-        <span><b>{{ all_posts.size }}</b> {% if archive_zh %}篇文章{% else %}posts{% endif %}</span>
-        <span><b>{{ site.tags.size }}</b> {% if archive_zh %}个主题{% else %}topics{% endif %}</span>
-        <span>{{ all_posts.last.date | date: '%Y' }}–{{ all_posts.first.date | date: '%Y' }}</span>
+        <span><b>{{ all_posts.size }}</b> {% if archive_zh %}篇文章{% elsif all_posts.size == 1 %}article{% else %}articles{% endif %}</span>
+        {% if year_groups.size > 1 %}<span>{{ year_groups.last.name }}–{{ year_groups.first.name }}</span>{% endif %}
       </p>
-    </article>
+      {% if all_posts.size == 0 %}<p class="ar-empty">{% if archive_zh %}暂无文章。{% else %}No articles yet.{% endif %}</p>{% endif %}
+    </header>
 
-    <article class="sp-panel ar-cloud" aria-labelledby="arc-filter-title" data-arc-controls hidden>
-      <h2 class="sp-label ar-kicker" id="arc-filter-title">
-        <span>{% if archive_zh %}按主题筛选{% else %}Filter by topic{% endif %}</span>
-        <span class="ar-kicker__count" role="status" aria-atomic="true"><b data-arc-count>{{ all_posts.size }}</b> {% if archive_zh %}篇文章{% else %}posts{% endif %}</span>
-      </h2>
+    {% if all_posts.size > 0 %}
+    <section class="sp-panel ar-cloud" aria-labelledby="arc-filter-title" data-arc-controls hidden
+             data-topic-aliases="{{ site.data.article_topics.aliases | jsonify | escape }}"
+             data-one="{% if archive_zh %}篇文章{% else %}article{% endif %}" data-many="{% if archive_zh %}篇文章{% else %}articles{% endif %}"
+             data-no-results="{% if archive_zh %}没有找到匹配的文章。{% else %}No matching articles.{% endif %}">
+      <h2 class="sp-label ar-kicker" id="arc-filter-title">{% if archive_zh %}搜索和筛选{% else %}Search &amp; filter{% endif %}</h2>
       <div class="ar-search" role="search">
-        <label for="ar-q">{% include site-content/icon.html name='search' size=16 %} {% if archive_zh %}搜索文章{% else %}Search posts{% endif %}</label>
-        <input id="ar-q" type="search" inputmode="search" autocomplete="off" placeholder="{% if archive_zh %}标题或主题{% else %}Title or topic{% endif %}">
+        <label for="ar-q">{% include site-content/icon.html name='search' size=16 %} {% if archive_zh %}搜索文章{% else %}Search articles{% endif %}</label>
+        <input id="ar-q" type="search" inputmode="search" autocomplete="off" maxlength="120" placeholder="{% if archive_zh %}标题或主题{% else %}Title or topic{% endif %}">
       </div>
-      <div class="ar-chips" id="arcChips" data-arc-chips>
-        <button class="sp-chip ar-chip" type="button" data-arc-filter="*" aria-pressed="true">{% if archive_zh %}全部{% else %}All{% endif %}</button>
-        {%- for tag in sorted_tags -%}
-          {%- assign tlabel = tag[0] -%}
-          {%- unless archive_zh -%}
-            {%- for pair in tagmap -%}
-              {%- assign kv = pair | split: '=' -%}
-              {%- if kv[0] == tag[0] -%}{%- assign tlabel = kv[1] -%}{%- break -%}{%- endif -%}
-            {%- endfor -%}
-          {%- endunless -%}
-          <button class="sp-chip ar-chip{% if tag[1].size < 2 %} ar-chip--minor{% endif %}" type="button"
-                  data-arc-filter="{{ tag[0] | escape }}" data-arc-label="{{ tlabel | escape }}"
-                  data-arc-minor="{% if tag[1].size < 2 %}1{% else %}0{% endif %}" aria-pressed="false">{{ tlabel | escape }}<sup>{{ tag[1].size }}</sup></button>
+      <div class="ar-chips" id="arcChips" data-arc-chips role="group" aria-label="{% if archive_zh %}按主题筛选{% else %}Filter by topic{% endif %}">
+        <button class="sp-chip ar-chip" type="button" data-arc-filter="*" aria-pressed="true">{% if archive_zh %}所有主题{% else %}All topics{% endif %}</button>
+        {%- for topic in archive_topics -%}
+          {%- assign topic_copy = site.data.article_topics.labels[topic] -%}
+          <button class="sp-chip ar-chip" type="button" data-arc-filter="{{ topic | escape }}" aria-pressed="false">{{ topic_copy[archive_lang] | default: topic | escape }}<sup aria-hidden="true"></sup></button>
         {%- endfor -%}
       </div>
       <button class="ar-more" type="button" data-arc-more aria-expanded="false" aria-controls="arcChips" hidden
@@ -47,134 +43,76 @@
               data-hide="{% if archive_zh %}收起主题{% else %}Show fewer topics{% endif %}">
         {% if archive_zh %}显示所有主题{% else %}Show all topics{% endif %}
       </button>
-      <p class="ar-empty" data-arc-empty hidden>{% if archive_zh %}找不到匹配的文章。{% else %}No matching posts.{% endif %}</p>
-    </article>
+      <p class="sp-meta" role="status" aria-atomic="true" data-arc-status></p>
+      <div class="ar-empty" data-arc-empty hidden>
+        <button class="sp-chip ar-chip" type="button" data-arc-reset>{% if archive_zh %}清除搜索和筛选{% else %}Clear search and filters{% endif %}</button>
+      </div>
+    </section>
+    {% endif %}
 
-    <nav class="sp-panel ar-years" aria-labelledby="arc-years-title">
+    {% if year_groups.size > 0 %}
+    <nav class="sp-panel ar-years" aria-labelledby="arc-years-title" data-arc-years>
       <h2 class="sp-label ar-kicker" id="arc-years-title">{% if archive_zh %}按年份{% else %}By year{% endif %}</h2>
       <div class="ar-years__list">
         {%- for group in year_groups -%}
-        <a class="ar-year" href="#sp-arc-{{ group.name }}">
+        <a class="ar-year" href="#sp-arc-{{ group.name }}" data-arc-year-link="{{ group.name }}">
           <span class="ar-year__num">{{ group.name }}</span>
-          <span class="ar-year__n">{{ group.items.size }} {% if archive_zh %}篇{% else %}posts{% endif %}</span>
+          <span class="ar-year__n" data-arc-year-label>{{ group.items.size }} {% if archive_zh %}篇{% elsif group.items.size == 1 %}article{% else %}articles{% endif %}</span>
           <span class="ar-year__go" aria-hidden="true">↓</span>
         </a>
         {%- endfor -%}
       </div>
     </nav>
+    {% endif %}
   </div>
 </section>
 
 {%- for group in year_groups -%}
 <section class="sp-station" id="sp-arc-{{ group.name }}" data-sp-station="arc-{{ group.name }}"
-         data-sp-floor="0{{ forloop.index | plus: 1 }}" aria-labelledby="arc-year-{{ group.name }}" data-arc-station>
+         data-sp-floor="0{{ forloop.index | plus: 1 }}" aria-labelledby="arc-year-{{ group.name }}" data-arc-station="{{ group.name }}">
   <div class="sp-layer" data-sp-lay="year">
     <header class="sp-panel ar-yhead">
       <h2 class="ar-yhead__num" id="arc-year-{{ group.name }}">{{ group.name }}</h2>
-      <p class="ar-yhead__meta"><b data-arc-year-count>{{ group.items.size }}</b> {% if archive_zh %}篇文章{% else %}posts{% endif %}</p>
+      <p class="ar-yhead__meta" data-arc-year-label>{{ group.items.size }} {% if archive_zh %}篇文章{% elsif group.items.size == 1 %}article{% else %}articles{% endif %}</p>
     </header>
     <div class="sp-panel ar-postcol">
       {%- for post in group.items -%}
-        {%- assign english_note = site.pages | where: 'original_post', post.url | first -%}
+        {%- assign english_note = site.pages | where: 'original_post', post.url | where_exp: 'entry', 'entry.noindex != true' | first -%}
         {%- assign display_note = post -%}
         {%- if english_note and archive_zh == false -%}{%- assign display_note = english_note -%}{%- endif -%}
-        {%- assign reading_minutes = display_note.content | strip_html | size | divided_by: 500.0 | ceil | at_least: 1 -%}
-        <article class="ar-row" data-arc-row data-tags="{{ post.tags | join: '|' | escape }}"
-                 data-arc-search="{{ post.title | append: ' ' | append: english_note.title | append: ' ' | append: post.subtitle | escape }}">
+        {%- assign note_blurb = display_note.description | default: display_note.subtitle | strip_html -%}
+        {%- capture topic_keys -%}{%- include site-content/article-topic-keys.html tags=post.tags -%}{%- endcapture -%}
+        {%- assign row_topics = topic_keys | split: '|' | uniq -%}
+        {%- capture topic_query -%}{%- include site-content/article-topic-search.html tags=post.tags -%}{%- endcapture -%}
+        {%- capture search_copy -%}{{ post.title }} {{ post.subtitle }} {{ post.description }} {{ english_note.title }} {{ english_note.description }} {{ post.tags | join: ' ' }} {{ topic_query }}{%- endcapture -%}
+        <article class="ar-row" data-arc-row data-tags="{{ row_topics | join: '|' | escape }}" data-arc-search="{{ search_copy | strip_html | escape }}">
           <a class="ar-row__link" href="{{ display_note.url | relative_url }}" hreflang="{{ display_note.lang | escape }}">
-            <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: '%m.%d' }}</time>
+            <time datetime="{{ post.date | date: '%Y-%m-%d' }}">{% include site-content/article-date.html date=post.date short=true %}</time>
             <span class="ar-row__body">
               <span class="ar-row__title" lang="{{ display_note.lang | escape }}">{{ display_note.title | escape }}</span>
-              <span class="ar-row__sub" lang="{{ display_note.lang | escape }}">{{ display_note.description | default: post.subtitle | escape }}</span>
+              {% if note_blurb != '' %}<span class="ar-row__sub" lang="{{ display_note.lang | escape }}">{{ note_blurb | escape }}</span>{% endif %}
+              {% if row_topics.size > 0 or display_note.note_summary or display_note.lang != page.lang %}
               <span class="ar-row__meta">
-                {%- if post.tags.size > 0 -%}
+                {%- if row_topics.size > 0 -%}
                   <span class="ar-row__tags">
-                    {%- for t in post.tags -%}
-                      {%- assign label = t -%}
-                      {%- unless archive_zh -%}
-                        {%- for pair in tagmap -%}
-                          {%- assign kv = pair | split: '=' -%}
-                          {%- if kv[0] == t -%}{%- assign label = kv[1] -%}{%- break -%}{%- endif -%}
-                        {%- endfor -%}
-                      {%- endunless -%}{{ label | escape }}{% unless forloop.last %} · {% endunless %}
+                    {%- for topic in row_topics -%}
+                      {%- assign topic_copy = site.data.article_topics.labels[topic] -%}
+                      {{ topic_copy[archive_lang] | default: topic | escape }}{% unless forloop.last %}, {% endunless %}
                     {%- endfor -%}
                   </span>
                 {%- endif -%}
-                <span class="ar-row__rt">{% if display_note.note_summary %}English summary{% elsif archive_zh and post.lang != 'zh-CN' %}英文{% elsif archive_zh %}约 {{ reading_minutes }} 分钟{% elsif display_note.lang == 'en' %}{{ reading_minutes }} min{% else %}中文{% endif %}</span>
+                {%- if display_note.note_summary -%}<span class="ar-row__rt">{% if archive_zh %}英文摘要{% else %}English summary{% endif %}</span>
+                {%- elsif display_note.lang != page.lang -%}<span class="ar-row__rt">{% if archive_zh %}英文原文{% else %}Chinese original{% endif %}</span>{%- endif -%}
               </span>
+              {% endif %}
             </span>
             <span class="ar-row__go" aria-hidden="true">↗</span>
           </a>
         </article>
       {%- endfor -%}
-      <p class="ar-empty" data-arc-empty hidden>{% if archive_zh %}本年没有匹配的文章。{% else %}No matching posts this year.{% endif %}</p>
     </div>
   </div>
 </section>
 {%- endfor -%}
 
-<script type="module">
-  const controls = document.querySelector('[data-arc-controls]');
-  const chips = [...controls.querySelectorAll('[data-arc-filter]')];
-  const more = controls.querySelector('[data-arc-more]');
-  const chipBox = controls.querySelector('[data-arc-chips]');
-  const search = document.getElementById('ar-q');
-  const count = controls.querySelector('[data-arc-count]');
-  const empty = controls.querySelector('[data-arc-empty]');
-  const years = [...document.querySelectorAll('[data-arc-station]')].map((section) => ({
-    count: section.querySelector('[data-arc-year-count]'),
-    empty: section.querySelector('[data-arc-empty]'),
-    rows: [...section.querySelectorAll('[data-arc-row]')].map((node) => ({
-      node,
-      tags: node.dataset.tags.split('|'),
-      text: `${node.dataset.arcSearch} ${node.textContent}`.toLowerCase()
-    }))
-  }));
-  const params = new URLSearchParams(location.search);
-  let tag = params.get('tag');
-  if (!tag && location.hash.startsWith('#tag-')) {
-    try { tag = decodeURIComponent(location.hash.slice(5)); } catch { /* malformed legacy link */ }
-  }
-  if (!chips.some((chip) => chip.dataset.arcFilter === tag)) tag = '*';
-
-  function apply() {
-    const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    let total = 0;
-    for (const year of years) {
-      let shown = 0;
-      for (const row of year.rows) {
-        const matches = (tag === '*' || row.tags.includes(tag)) && terms.every((term) => row.text.includes(term));
-        row.node.hidden = !matches;
-        if (matches) shown++;
-      }
-      year.count.textContent = shown;
-      year.empty.hidden = shown !== 0;
-      total += shown;
-    }
-    count.textContent = total;
-    empty.hidden = total !== 0;
-    for (const chip of chips) chip.setAttribute('aria-pressed', String(chip.dataset.arcFilter === tag));
-  }
-
-  function setExpanded(expanded) {
-    more.setAttribute('aria-expanded', String(expanded));
-    more.textContent = expanded ? more.dataset.hide : more.dataset.show;
-    chipBox.classList.toggle('is-collapsed', !expanded);
-    for (const chip of chips) {
-      if (chip.dataset.arcMinor === '1') chip.hidden = !expanded;
-    }
-  }
-
-  if (chips.some((chip) => chip.dataset.arcMinor === '1')) {
-    setExpanded(chips.some((chip) => chip.dataset.arcMinor === '1' && chip.dataset.arcFilter === tag));
-    more.hidden = false;
-    more.addEventListener('click', () => setExpanded(more.getAttribute('aria-expanded') !== 'true'));
-  }
-  chips.forEach((chip) => chip.addEventListener('click', () => {
-    tag = tag === chip.dataset.arcFilter ? '*' : chip.dataset.arcFilter;
-    apply();
-  }));
-  search.addEventListener('input', apply);
-  apply();
-  controls.hidden = false;
-</script>
+<script type="module" src="{{ '/js/archive.js' | relative_url }}"></script>

@@ -6,6 +6,8 @@ const el = key => document.getElementById(`rf-${key}`);
 const t = JSON.parse(el('copy').textContent), lang = document.documentElement.lang;
 const rules = new Map(JSON.parse(el('rules').textContent).map(r => [r.id, r]));
 const input = el('input'), preview = el('preview');
+el('review-pane').tabIndex = 0;
+for (const slot of ['page', 'position']) el(slot).setAttribute('aria-live', 'polite');
 const fmt = new Intl.NumberFormat(lang);
 const sub = (str, values) => str.replace(/\{(\w+)\}/g, (_, key) => values[key]);
 const countChars = text => text.length - (text.match(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g)?.length || 0);
@@ -104,13 +106,16 @@ function paint() {
     const raw = text.slice(part.start, part.end);
     if (!part.ids.length) { frag.append(document.createTextNode(raw)); continue; }
     const id = part.ids.includes(selected) ? selected : part.ids[0];
-    const item = result.findings[id], mark = node('mark', raw);
+    const item = result.findings[id], mark = node('mark');
+    const label = node('span', raw);
+    label.lang = item.lang === 'en' ? 'en' : 'zh-CN';
+    mark.append(label);
     mark.dataset.kind = item.family; mark.dataset.id = id;
     mark.toggleAttribute('data-active', id === selected);
     mark.toggleAttribute('data-multiple', part.ids.length > 1);
     mark.setAttribute('role', 'button'); mark.tabIndex = 0;
     const names = [...new Set(part.ids.map(i => rules.get(result.findings[i].family)[lang].name))].join(' · ');
-    mark.title = names; mark.setAttribute('aria-label', `${raw} · ${names}`);
+    mark.title = names;
     frag.append(mark);
   }
   preview.replaceChildren(frag);
@@ -155,6 +160,7 @@ function note() {
   el('note-title').textContent = rule[lang].name;
   el('why').hidden = !item; el('edit').hidden = !item; el('steps').hidden = !item;
   el('overlaps').hidden = true; el('rewrite').hidden = true;
+  el('quote').lang = item ? (item.lang === 'en' ? 'en' : 'zh-CN') : lang;
   if (!item) {
     const example = lang === 'zh-CN' ? rule.zh_example : rule.example;
     el('note-kicker').textContent = t.exampleLabel; el('quote').textContent = example[0];
@@ -162,12 +168,12 @@ function note() {
   }
   const index = filtered.findIndex(f => f.id === selected);
   el('note-kicker').textContent = item.lang === 'en' ? t.english : t.chinese;
-  el('position').textContent = `${index + 1}/${filtered.length}`;
+  el('position').textContent = `${fmt.format(index + 1)}/${fmt.format(filtered.length)}`;
   el('prev').disabled = index <= 0; el('next').disabled = index >= filtered.length - 1;
   el('quote').textContent = input.value.slice(item.start, item.end);
   const { why, tip, rewrite } = descriptions(item);
   el('why').textContent = why; el('tip-label').textContent = t.tip; el('tip').textContent = tip;
-  if (rewrite) { el('rewrite').textContent = rewrite; el('rewrite').hidden = false; }
+  if (rewrite) { el('rewrite').lang = 'en'; el('rewrite').textContent = rewrite; el('rewrite').hidden = false; }
   const others = filtered.filter(f => f.id !== selected && f.start < item.end && f.end > item.start);
   if (others.length) {
     const links = others.map(f => {
@@ -185,14 +191,25 @@ function select(id, focusMark = false) {
     if (focusMark) mark.focus({ preventScroll: true });
   }
 }
+function keepNavigationFocus(focused, previous, next) {
+  if (!focused?.disabled) return;
+  if (focused === el(previous)) el(next).focus({ preventScroll: true });
+  if (focused === el(next)) el(previous).focus({ preventScroll: true });
+}
 function shift(dir) {
   const next = filtered[filtered.findIndex(f => f.id === selected) + dir];
-  if (next) select(next.id);
+  if (next) {
+    const focused = document.activeElement;
+    select(next.id);
+    keepNavigationFocus(focused, 'prev', 'next');
+  }
 }
 function turn(dir) {
+  const focused = document.activeElement;
   page += dir;
   selected = filtered.find(f => f.start < bounds[page + 1] && f.end > bounds[page])?.id ?? -1;
   paint(); note(); preview.scrollTop = 0;
+  keepNavigationFocus(focused, 'prev-page', 'next-page');
 }
 function exportNotes() {
   const text = input.value;

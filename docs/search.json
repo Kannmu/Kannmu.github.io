@@ -5,13 +5,21 @@ layout: null
   {%- assign notes = site.pages | where_exp: 'entry', 'entry.original_post != nil' -%}
   {%- assign posts = site.posts | concat: notes | where_exp: 'entry', 'entry.noindex != true' -%}
   {%- for post in posts -%}
-  {
-    "title": {{ post.title | jsonify }},
-    "subtitle": {{ post.description | default: post.subtitle | default: '' | jsonify }},
-    "tags": {{ post.tags | join: ' ' | jsonify }},
-    "url": {{ post.url | relative_url | jsonify }},
-    "note": {{ post.original_post | default: post.url | jsonify }},
-    "lang": {{ post.lang | jsonify }}
-  }{% unless forloop.last %},{% endunless %}
+   {%- assign source = post -%}
+   {%- if post.original_post -%}
+     {%- assign source = site.posts | where: 'url', post.original_post | first -%}
+   {%- endif -%}
+   {%- capture topic_query -%}{%- include site-content/article-topic-search.html tags=source.tags -%}{%- endcapture -%}
+   {
+     "title": {{ post.title | jsonify }},
+     "subtitle": {{ post.description | default: post.subtitle | default: '' | strip_html | jsonify }},
+     "keywords": {{ post.subtitle | default: '' | jsonify }},
+     "tags": {{ source.tags | join: ' ' | jsonify }},
+     "topics": {{ topic_query | strip | jsonify }},
+     "url": {{ post.url | relative_url | jsonify }},
+     "note": {{ post.original_post | default: post.url | jsonify }},
+     "lang": {{ post.lang | jsonify }},
+     "summary": {{ post.note_summary | default: false | jsonify }}
+   }{% unless forloop.last %},{% endunless %}
   {%- endfor -%}
 ]

@@ -1,5 +1,10 @@
+import { syncToolLanguageLinks } from '../shared/runtime.js';
+
 const metrics = ['high_c', 'low_c', 'rain_days'];
-const number = value => value.toFixed(1);
+const decimal = new Intl.NumberFormat(document.documentElement.lang, {
+  minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false,
+});
+const number = value => decimal.format(value);
 
 function init(root) {
   const monthSelect = root.querySelector('#ctw-month');
@@ -78,11 +83,32 @@ function init(root) {
     previousSort = sortSelect.value;
   }
 
-  for (const input of [monthSelect, cityA, cityB, sortSelect]) {
-    input.addEventListener('change', render);
+  const fields = [['month', monthSelect], ['city-a', cityA], ['city-b', cityB], ['sort', sortSelect]];
+  function restore() {
+    const url = new URL(location.href);
+    for (const [key, select] of fields) {
+      const options = [...select.options];
+      const requested = url.searchParams.get(key);
+      select.value = options.find(option => option.value === requested)?.value
+        ?? options.find(option => option.defaultSelected)?.value ?? options[0].value;
+    }
+    render();
+    syncToolLanguageLinks(url);
+  }
+  function update() {
+    render();
+    const url = new URL(location.href);
+    for (const [key, select] of fields) url.searchParams.set(key, select.value);
+    history.replaceState(history.state, '', url);
+    syncToolLanguageLinks(url);
+  }
+  for (const [, input] of fields) {
+    input.addEventListener('change', update);
     input.disabled = false;
   }
-  render();
+  window.addEventListener('popstate', restore);
+  window.addEventListener('hashchange', () => syncToolLanguageLinks(new URL(location.href)));
+  restore();
 }
 
 const root = document.querySelector('[data-ctw]');

@@ -1,0 +1,117 @@
+"""Browser regression for the shared site shell. Run against a built Jekyll site."""
+
+import argparse
+from urllib.parse import urlsplit
+
+from playwright.sync_api import expect, sync_playwright
+
+
+STYLE = '''el => {
+  const style = getComputedStyle(el);
+  return [style.fontFamily, style.fontSize, style.fontWeight, style.letterSpacing,
+          style.borderRadius, el.getBoundingClientRect().height];
+}'''
+ROUTES = dict(zip(('/', '/about/', '/archive/', '/tools/', '/Portfolio/', '/lab/'),
+                  ('Home', 'About', 'Articles', 'Tools', 'Portfolio', 'Lab')))
+ZH_LABELS = ('首页', '关于', '文章', '工具', '作品', '实验')
+
+
+def check(base, browser):
+    context = browser.new_context(viewport={'width': 1280, 'height': 850},
+                                  color_scheme='light', service_workers='block')
+    context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+
+    def visit(route):
+        response = page.goto(base + route, wait_until='domcontentloaded')
+        assert response and response.ok, route
+        expect(page.locator('#siteHeader')).to_have_class('site-header nav-ready')
+        expect(page.locator('#searchOpen')).to_be_visible()
+
+    by_locale = {}
+    for zh, labels in ((False, tuple(ROUTES.values())), (True, ZH_LABELS)):
+        for (route, _), active in zip(ROUTES.items(), labels):
+            visit(('/zh' if zh else '') + route)
+            assert page.locator('html').get_attribute('lang') == ('zh-CN' if zh else 'en')
+            links = page.locator('#siteNav a')
+            assert tuple(map(str.strip, links.all_text_contents())) == labels, route
+            expect(page.locator('#siteNav a[aria-current=page]')).to_have_text(active)
+            locale = page.locator('.site-header [data-site-language]')
+            expect(locale).to_have_text('English' if zh else '简体中文')
+            assert locale.get_attribute('href') == ('' if zh else '/zh') + route
+            pair = links.first.evaluate(STYLE), locale.evaluate(STYLE)
+            previous = by_locale.setdefault(zh, pair)
+            assert previous == pair, (route, previous, pair)
+            assert page.locator('.site-footer a').count() >= 12
+
+    visit('/about/?ref=qa#research')
+    page.locator('[data-site-language]').click()
+    expect(page).to_have_url(base + '/zh/about/?ref=qa#research')
+    page.locator('[data-site-language]').click()
+    expect(page).to_have_url(base + '/about/?ref=qa#research')
+    page.locator('#themeToggle').click()
+    expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
+    visit('/tools/')
+    expect(page.locator('#themeToggle')).to_have_attribute('aria-pressed', 'true')
+
+    for width, route in ((320, '/zh/tools/'), (390, '/about/'), (768, '/archive/'), (960, '/zh/Portfolio/')):
+        page.set_viewport_size({'width': width, 'height': 780})
+        visit(route)
+        nav = page.locator('#siteNav')
+        burger = page.locator('#navBurger')
+        expect(nav).to_be_hidden()
+        expect(burger).to_be_visible()
+        assert page.evaluate('''() => [...document.querySelectorAll('#siteHeader :is(.brand, .site-tools)')].every(el => {
+          const rect = el.getBoundingClientRect(); return rect.left >= 0 && rect.right <= innerWidth;
+        })'''), route
+        burger.press('Enter')
+        expect(nav).to_be_visible()
+        expect(nav.locator('a').first).to_be_focused()
+        page.keyboard.press('Escape')
+        expect(nav).to_be_hidden()
+        expect(burger).to_be_focused()
+        burger.click()
+        page.locator('#searchOpen').click()
+        expect(nav).to_be_hidden()
+        expect(page.locator('#search-input')).to_be_focused()
+        page.locator('#search-input').fill('zzzz-no-article')
+        expect(page.locator('#search-status')).to_have_text('没有找到匹配的文章。' if route.startswith('/zh/') else 'No matching articles.')
+        page.keyboard.press('Escape')
+        expect(page.locator('#searchPage')).to_be_hidden()
+        expect(page.locator('#searchOpen')).to_be_focused()
+
+    page.set_viewport_size({'width': 961, 'height': 780})
+    visit('/tools/')
+    assert page.locator('#siteNav').bounding_box()['x'] + page.locator('#siteNav').bounding_box()['width'] <= page.locator('.site-tools').bounding_box()['x'], 'Navigation overlaps actions near breakpoint'
+    assert not errors, errors
+    context.close()
+
+    no_js = browser.new_context(java_script_enabled=False, viewport={'width': 320, 'height': 720})
+    plain = no_js.new_page()
+    for route in ('/tools/', '/zh/archive/'):
+        plain.goto(base + route, wait_until='domcontentloaded')
+        expect(plain.locator('#siteNav a').first).to_be_visible()
+        expect(plain.locator('#navBurger')).to_be_hidden()
+        expect(plain.locator('#searchOpen')).to_be_hidden()
+        assert urlsplit(plain.locator('[data-site-language]').get_attribute('href')).path != route
+    no_js.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('url', nargs='?', default='http://127.0.0.1:4188')
+    parser.add_argument('--channel', default='chrome')
+    args = parser.parse_args()
+    with sync_playwright() as runtime:
+        browser = runtime.chromium.launch(channel=args.channel)
+        try:
+            check(args.url.rstrip('/'), browser)
+        finally:
+            browser.close()
+    print('Shared chrome passed: 12 locale routes, six widths, modal, keyboard and no-JS navigation.')
+
+
+if __name__ == '__main__':
+    main()

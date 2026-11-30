@@ -135,13 +135,44 @@ def main():
         search.fill(older_id.removeprefix("tool-").replace("-", " "))
         expect(older).to_be_visible()
         assert urlsplit(desktop.url).query.startswith("q=")
+        assert urlsplit(desktop.url).fragment == "sp-tools-data"
         search.fill("no-such-tool-987654321")
+        expect(desktop.get_by_role("status")).to_have_text("No matching tools")
         expect(desktop.get_by_role("heading", name="No matching tools")).to_be_visible()
+        expect(toc).to_be_hidden()
         desktop.get_by_role("button", name="Show all tools").click()
         expect(search).to_be_focused()
+        expect(search).to_have_value("")
+        assert not urlsplit(desktop.url).query
+        assert urlsplit(desktop.url).fragment == "sp-tools-data"
         expect(older).to_be_hidden()
         desktop.goto(f"{base}/tools/#{older_id}", wait_until="domcontentloaded")
         expect(older).to_be_in_viewport()
+
+        desktop.goto(f"{base}/tools/?q=PHOLO", wait_until="domcontentloaded")
+        expect(desktop.locator("#tool-pholo")).to_be_visible()
+        search.fill("Ｐｈｏｌó，照片排版")
+        expect(desktop.get_by_role("status")).to_have_text("1 matching tool")
+        expect(desktop.locator("[data-tool-card]:visible")).to_have_count(1)
+        expect(desktop.locator("#tool-pholo")).to_be_visible()
+        expect(toc.get_by_role("link", name="All results").locator("[data-count]")).to_have_text("1")
+        expect(toc.get_by_role("link", name="Imaging & Creative").locator("[data-count]")).to_have_text("1")
+        expect(toc.get_by_role("link", name="Photo Layout").locator("[data-count]")).to_have_text("1")
+        expect(toc.get_by_role("link", name="Research & Publishing")).to_be_hidden()
+        expect(desktop.locator("#sp-tools-generative [data-group-count]")).to_have_text("1")
+        toc.get_by_role("link", name="All results").click()
+        expect(search).to_have_value("Ｐｈｏｌó，照片排版")
+        assert urlsplit(desktop.url).fragment == "sp-tools-index"
+        desktop.go_back()
+        expect(desktop.locator("#tool-pholo")).to_be_visible()
+        assert not urlsplit(desktop.url).fragment
+        desktop.go_forward()
+        expect(search).to_have_value("Ｐｈｏｌó，照片排版")
+        assert urlsplit(desktop.url).fragment == "sp-tools-index"
+        search.press("Escape")
+        expect(search).to_be_focused()
+        expect(search).to_have_value("")
+        expect(desktop.get_by_role("status")).to_have_text(f"{len(catalog['tools'])} tools")
 
         desktop.goto(f"{base}/tools/?group=data", wait_until="domcontentloaded")
         expect(toc.locator("[aria-current]")).to_have_attribute("href", "#sp-tools-data")
@@ -167,6 +198,10 @@ def main():
           return icon?.getBBox().width > 0 && icon.getBBox().height > 0;
         })""")
         toggle = mobile.get_by_role("button", name="分类目录")
+        search_zh = mobile.get_by_role("searchbox", name="搜索全部工具")
+        expect(search_zh).to_be_visible()
+        assert search_zh.bounding_box()["y"] < toggle.bounding_box()["y"]
+        assert toggle.bounding_box()["height"] >= 44
         expect(toggle).to_have_attribute("aria-expanded", "false")
         toggle.tap()
         nav_zh = mobile.get_by_role("navigation", name="分类目录")
@@ -176,8 +211,26 @@ def main():
         assert mobile.url.endswith("#sp-tools-research--conferences")
         expect(mobile.locator("#sp-tools-research--conferences")).to_be_in_viewport()
         assert mobile.evaluate("document.documentElement.scrollWidth === innerWidth")
-        mobile.get_by_role("searchbox", name="搜索全部工具").fill("照片排版")
+        toggle.tap()
+        search_zh.evaluate("""input => {
+          input.value = 'ＡＩ订阅';
+          input.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+        }""")
+        expect(toggle).to_have_attribute("aria-expanded", "true")
+        assert not urlsplit(mobile.url).query
+        search_zh.dispatch_event("compositionend")
+        expect(toggle).to_have_attribute("aria-expanded", "false")
+        expect(mobile.locator("#tool-ai-prices")).to_be_visible()
+        assert urlsplit(mobile.url).fragment == "sp-tools-research--conferences"
+        search_zh.fill("照片排版")
         expect(mobile.locator("#tool-pholo")).to_be_visible()
+        search_zh.fill("不存在的工具987654321")
+        expect(mobile.get_by_role("heading", name="没有找到工具")).to_be_visible()
+        expect(toggle).to_be_hidden()
+        mobile.get_by_role("button", name="查看全部工具").tap()
+        expect(search_zh).to_be_focused()
+        expect(toggle).to_have_attribute("aria-expanded", "false")
+        search_zh.fill("photo")
         check_jumps(mobile, ("回到顶部", "跳到底部"), lambda link: link.tap())
 
         static = browser.new_page(java_script_enabled=False, reduced_motion="reduce", service_workers="block",

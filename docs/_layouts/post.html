@@ -63,7 +63,7 @@ layout: space
       {% if page.tags and page.tags.size > 0 %}
       <div class="rd-tags">
         <span class="sp-label"><span data-zh>标签</span><span data-en>Tags</span></span>
-        {% for tag in page.tags %}<a class="sp-chip" href="{{ post_archive | relative_url }}">{{ tag | escape }}</a>{% endfor %}
+        {% for tag in page.tags %}<a class="sp-chip" href="{{ post_archive | relative_url }}?tag={{ tag | cgi_escape }}">{{ tag | escape }}</a>{% endfor %}
       </div>
       {% endif %}
     </header>

@@ -7,7 +7,7 @@
   <header class="toolbox-group-head">
     <span class="toolbox-group-icon"><svg aria-hidden="true"><use href="{{ include.icons }}#{{ category.icon }}"></use></svg></span>
     <h2 id="group-{{ category.id }}">{% if include.zh %}{{ category.name | escape }}{% else %}{{ category.en | escape }}{% endif %}</h2>
-    <span class="toolbox-group-count">{{ entries.size }}</span>
+    <span class="toolbox-group-count" data-group-count aria-hidden="true">{{ entries.size }}</span>
     {%- if more > 0 %}
       <button class="toolbox-more" type="button" aria-expanded="false" aria-controls="tools-{{ category.id }}" data-more="{{ more }}" hidden>
         <span data-more-text>{% if include.zh %}再显示 {{ more }} 项{% else %}Show {{ more }} more{% endif %}</span>

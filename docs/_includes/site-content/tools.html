@@ -19,31 +19,32 @@
   {%- assign index = key | split: '/' | last | minus: 1000000 -%}
   {%- assign ordered = ordered | push: catalog.tools[index] -%}
 {%- endfor -%}
-{%- assign active_groups = 0 -%}
-{%- for group in catalog.groups -%}
-  {%- assign entries = ordered | where: 'group', group.id -%}
-  {%- if entries.size > 0 -%}{%- assign active_groups = active_groups | plus: 1 -%}{%- endif -%}
-{%- endfor -%}
 {%- capture search_label -%}{% if zh %}搜索全部工具{% else %}Search all tools{% endif %}{%- endcapture -%}
 {%- capture clear_label -%}{% if zh %}清除搜索{% else %}Clear search{% endif %}{%- endcapture -%}
 {%- capture toc_label -%}{% if zh %}分类目录{% else %}Categories{% endif %}{%- endcapture -%}
-<div class="shell toolbox" data-toolbox
-  data-results-label="{% if zh %}找到 {count} 项工具{% else %}Tools found: {count}{% endif %}"
+<article class="shell toolbox" data-toolbox
+  data-total-label="{% if zh %}{{ catalog.tools.size }} 项工具{% else %}{{ catalog.tools.size }} tools{% endif %}"
+  data-results-label="{% if zh %}找到 {count} 项工具{% else %}{count} matching tools{% endif %}"
+  data-single-label="{% if zh %}找到 1 项工具{% else %}1 matching tool{% endif %}"
+  data-empty-label="{% if zh %}没有找到工具{% else %}No matching tools{% endif %}"
+  data-overview-label="{% if zh %}全部工具{% else %}All tools{% endif %}"
+  data-matches-label="{% if zh %}全部结果{% else %}All results{% endif %}"
   data-more-label="{% if zh %}再显示 {count} 项{% else %}Show {count} more{% endif %}"
   data-less-label="{% if zh %}收起{% else %}Show less{% endif %}">
   <header class="toolbox-heading toolbox-directory-heading" id="sp-tools-index" tabindex="-1">
-    <div>
-      <p class="toolbox-eyebrow"><svg aria-hidden="true"><use href="{{ icons }}#layout-grid"></use></svg> Kannmu Tools</p>
-      <h1>{% if zh %}在线工具箱{% else %}Browser Tools{% endif %}</h1>
-      <p class="toolbox-intro">{% if zh %}在线计算、排照片、生成图片、查数据。{% else %}Calculate, arrange photos, make images, or explore data.{% endif %}</p>
-    </div>
-    <div class="toolbox-directory-meta">
-      <p>{% if zh %}{{ catalog.tools.size }} 项工具 · {{ active_groups }} 个大类{% else %}{{ catalog.tools.size }} tools · {{ active_groups }} categories{% endif %}</p>
-      <a class="toolbox-filter" href="{{ datasets | relative_url }}"><svg aria-hidden="true"><use href="{{ icons }}#download"></use></svg>{% if zh %}数据下载{% else %}Data downloads{% endif %}</a>
-    </div>
+    <h1>{% if zh %}在线工具箱{% else %}Browser Tools{% endif %}</h1>
+    <a class="toolbox-filter" href="{{ datasets | relative_url }}"><svg aria-hidden="true"><use href="{{ icons }}#download"></use></svg>{% if zh %}数据下载{% else %}Data downloads{% endif %}</a>
   </header>
 
   <div class="toolbox-layout">
+    <div class="toolbox-toolbar" hidden>
+      <form class="toolbox-search" role="search" aria-label="{{ search_label }}">
+        <label class="sr-only" for="toolbox-query">{{ search_label }}</label>
+        <svg aria-hidden="true"><use href="{{ icons }}#search"></use></svg>
+        <input id="toolbox-query" name="q" type="search" placeholder="{{ search_label }}" maxlength="100" autocomplete="off" enterkeyhint="search">
+        <button type="button" title="{{ clear_label }}" aria-label="{{ clear_label }}" data-clear hidden><svg aria-hidden="true"><use href="{{ icons }}#x"></use></svg></button>
+      </form>
+    </div>
     <aside class="toolbox-sidebar">
       <p class="toolbox-toc-title">{{ toc_label }}</p>
       <button class="toolbox-toc-toggle" type="button" aria-controls="toolbox-toc" aria-expanded="true" data-toc-toggle hidden>
@@ -52,8 +53,8 @@
       <nav class="toolbox-toc" id="toolbox-toc" aria-label="{{ toc_label }}">
         <ul class="toolbox-toc-root" role="list">
           <li><a href="#sp-tools-index" class="toolbox-toc-link" data-toc-link aria-current="location">
-            <svg aria-hidden="true"><use href="{{ icons }}#layout-grid"></use></svg>{% if zh %}全部工具{% else %}All tools{% endif %}
-            <span class="toolbox-toc-count" aria-hidden="true">{{ catalog.tools.size }}</span>
+            <svg aria-hidden="true"><use href="{{ icons }}#layout-grid"></use></svg><span data-overview-text>{% if zh %}全部工具{% else %}All tools{% endif %}</span>
+            <span class="toolbox-toc-count" data-count aria-hidden="true">{{ catalog.tools.size }}</span>
           </a></li>
           {%- for group in catalog.groups -%}
             {%- assign entries = ordered | where: 'group', group.id -%}
@@ -64,7 +65,7 @@
               <div class="toolbox-toc-row">
                 <a class="toolbox-toc-link" href="#sp-tools-{{ group.id }}" data-toc-link>
                   <svg aria-hidden="true"><use href="{{ icons }}#{{ group.icon }}"></use></svg>{% if zh %}{{ group.name | escape }}{% else %}{{ group.en | escape }}{% endif %}
-                  <span class="toolbox-toc-count" aria-hidden="true">{{ entries.size }}</span>
+                  <span class="toolbox-toc-count" data-count aria-hidden="true">{{ entries.size }}</span>
                 </a>
                 <button class="toolbox-toc-branch" type="button" aria-label="{{ branch_label | escape }}" title="{{ branch_label | escape }}" aria-controls="branch-{{ group.id }}" aria-expanded="true" data-toc-branch hidden>
                   <svg aria-hidden="true"><use href="{{ icons }}#chevron-down"></use></svg>
@@ -76,7 +77,7 @@
                   {%- assign items = entries | where: 'subgroup', id -%}
                   <li><a class="toolbox-toc-link" href="#sp-tools-{{ group.id }}--{{ id }}" data-toc-link>
                     {% if zh %}{{ subgroup.name | escape }}{% else %}{{ subgroup.en | escape }}{% endif %}
-                    <span class="toolbox-toc-count" aria-hidden="true">{{ items.size }}</span>
+                    <span class="toolbox-toc-count" data-count aria-hidden="true">{{ items.size }}</span>
                   </a></li>
                 {%- endfor -%}
               </ul>
@@ -87,16 +88,7 @@
     </aside>
 
     <div class="toolbox-main">
-      <div class="toolbox-toolbar">
-        <form class="toolbox-search" role="search" aria-label="{{ search_label }}" hidden>
-          <label class="sr-only" for="toolbox-query">{{ search_label }}</label>
-          <svg aria-hidden="true"><use href="{{ icons }}#search"></use></svg>
-          <input id="toolbox-query" name="q" type="search" placeholder="{{ search_label }}" maxlength="100" autocomplete="off">
-          <button type="button" title="{{ clear_label }}" aria-label="{{ clear_label }}" data-clear hidden><svg aria-hidden="true"><use href="{{ icons }}#x"></use></svg></button>
-        </form>
-        <p class="toolbox-sort"><svg aria-hidden="true"><use href="{{ icons }}#clock"></use></svg>{% if zh %}最近更新优先{% else %}Latest updates first{% endif %}</p>
-      </div>
-      <p class="toolbox-results" role="status" hidden></p>
+      <p class="toolbox-results sr-only" role="status" aria-atomic="true"></p>
       <div class="toolbox-empty" hidden>
         <svg aria-hidden="true"><use href="{{ icons }}#search"></use></svg>
         <h2>{% if zh %}没有找到工具{% else %}No matching tools{% endif %}</h2>
@@ -110,5 +102,5 @@
       {%- endfor -%}
     </div>
   </div>
-</div>
-<script type="module" src="{{ '/tools/shared/directory.js' | relative_url }}?v=3"></script>
+</article>
+<script type="module" src="{{ '/tools/shared/directory.js' | relative_url }}?v=4"></script>

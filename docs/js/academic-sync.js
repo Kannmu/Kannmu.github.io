@@ -13,15 +13,8 @@
   const metric = (name, value) => {
     document.querySelectorAll(`[data-metric="${name}"]`).forEach((node) => { node.textContent = value; });
   };
-  const messages = (zh, en) => {
-    status.replaceChildren();
-    for (const [language, text] of [['zh', zh], ['en', en]]) {
-      const label = document.createElement('span');
-      label.setAttribute(`data-${language}`, '');
-      label.textContent = text;
-      status.append(label);
-    }
-  };
+  const zh = document.documentElement.lang === 'zh-CN';
+  const messages = (chinese, english) => { status.textContent = zh ? chinese : english; };
   const normalizeDoi = (doi) => String(doi || '').trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').toLowerCase();
   const doiHref = (doi) => 'https://doi.org/' + doi.split('/').map(encodeURIComponent).join('/');
   const validCount = (count) => Number.isSafeInteger(count) && count >= 0;

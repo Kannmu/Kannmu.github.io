@@ -5,7 +5,6 @@
 (function () {
   'use strict';
 
-  var root = document.documentElement;
   var body = document.body;
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -14,18 +13,6 @@
   function $$(sel, ctx) { return Array.prototype.slice.call((ctx || document).querySelectorAll(sel)); }
   function on(el, ev, fn, opts) { if (el) el.addEventListener(ev, fn, opts || false); }
   function raf(fn) { return window.requestAnimationFrame(fn); }
-
-  function throttle(fn, wait) {
-    var last = 0, timer = null;
-    return function () {
-      var now = Date.now(), args = arguments, self = this;
-      if (now - last >= wait) { last = now; fn.apply(self, args); }
-      else {
-        clearTimeout(timer);
-        timer = setTimeout(function () { last = Date.now(); fn.apply(self, args); }, wait - (now - last));
-      }
-    };
-  }
 
   /* ----------------------------------------------------------- tiny toast */
   var toastEl = null, toastTimer = null;
@@ -55,184 +42,6 @@
       toastEl.style.transform = 'translate(-50%,14px)';
     }, 2200);
   }
-
-  /* --------------------------------------------------------------- theme */
-  var themeBtn = $('#themeToggle');
-  function setTheme(next, persist) {
-    root.setAttribute('data-theme', next);
-    if (themeBtn) themeBtn.setAttribute('aria-pressed', String(next === 'dark'));
-    if (persist) {
-      try { localStorage.setItem('theme', next); } catch (e) {}
-    }
-    window.dispatchEvent(new CustomEvent('themechange', { detail: { theme: next } }));
-  }
-  setTheme(root.getAttribute('data-theme') || 'light', false);
-  on(themeBtn, 'click', function () {
-    setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true);
-  });
-
-  /* React to OS changes when the visitor has never picked a theme */
-  if (window.matchMedia) {
-    var mq = window.matchMedia('(prefers-color-scheme: dark)');
-    var onScheme = function (e) {
-      var stored = null;
-      try { stored = localStorage.getItem('theme'); } catch (err) {}
-      if (!stored) setTheme(e.matches ? 'dark' : 'light', false);
-    };
-    if (mq.addEventListener) mq.addEventListener('change', onScheme);
-    else if (mq.addListener) mq.addListener(onScheme);
-  }
-
-  /* -------------------------------------------------------------- header */
-  var header = $('#siteHeader');
-  var progress = $('#readProgress');
-  var heroBlock = $('.hero, .page-hero, .about-hero, .intro-header');
-
-  function headerState() {
-    if (!header) return;
-    var y = window.pageYOffset;
-
-    header.classList.toggle('is-solid', y > 24);
-
-    /* On any page that opens with a photo band, the header floats above the
-       image in white until the band scrolls past. This covers the new `.hero`
-       blocks as well as the legacy `.intro-header` used by blog posts. */
-    if (heroBlock) {
-      var limit = Math.max(120, heroBlock.offsetHeight - 90);
-      header.classList.toggle('on-hero', y < limit);
-    }
-
-    if (progress) {
-      var docH = document.documentElement.scrollHeight - window.innerHeight;
-      var ratio = docH > 0 ? Math.min(1, Math.max(0, y / docH)) : 0;
-      progress.style.transform = 'scaleX(' + ratio + ')';
-    }
-  }
-
-  on(window, 'scroll', throttle(headerState, 60), { passive: true });
-  on(window, 'resize', throttle(headerState, 120));
-  headerState();
-
-  /* ----------------------------------------------------------- mobile nav */
-  var burger = $('#navBurger');
-  function closeNav() {
-    if (!header) return;
-    header.classList.remove('nav-open');
-    body.classList.remove('nav-open');
-    if (burger) burger.setAttribute('aria-expanded', 'false');
-  }
-  on(burger, 'click', function () {
-    var open = header.classList.toggle('nav-open');
-    body.classList.toggle('nav-open', open);
-    burger.setAttribute('aria-expanded', open ? 'true' : 'false');
-  });
-  $$('.site-nav a').forEach(function (a) { on(a, 'click', closeNav); });
-  on(window, 'resize', function () { if (window.innerWidth > 900) closeNav(); });
-
-  /* -------------------------------------------------------------- search */
-  var searchPage = $('#searchPage');
-  var searchInput = $('#search-input');
-  var searchOpen = $('#searchOpen');
-  var searchClose = $('#searchClose');
-  var searchResults = $('#search-results');
-  var searchStatus = $('#search-status');
-  var searchEntries, searchRequest, searchOpener;
-  var chinese = root.lang === 'zh-CN';
-
-  function updateResults(event) {
-    if (event && event.isComposing) return;
-    var words = searchInput.value.normalize('NFKC').toLowerCase().trim().split(/\s+/).filter(Boolean);
-    searchResults.replaceChildren();
-    if (!words.length) { searchStatus.textContent = ''; return; }
-    if (!searchEntries) {
-      searchStatus.textContent = chinese ? '正在载入索引…' : 'Loading index…';
-      loadSearch();
-      return;
-    }
-    var seen = new Set();
-    var hits = searchEntries.filter(function (entry) {
-      return words.every(function (word) { return entry.terms.includes(word); });
-    }).filter(function (entry) {
-      var key = entry.note || entry.url;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    }).slice(0, 40);
-    searchStatus.textContent = hits.length ? '' : (chinese ? '没有找到文章。' : 'No matching articles.');
-    hits.forEach(function (entry) {
-      var item = document.createElement('div');
-      item.className = 'search-result';
-      var link = document.createElement('a');
-      link.href = entry.url;
-      if (entry.lang) link.lang = entry.lang;
-      var title = document.createElement('h2');
-      title.textContent = entry.title;
-      var description = document.createElement('p');
-      description.textContent = entry.subtitle;
-      link.append(title, description);
-      item.append(link);
-      searchResults.append(item);
-    });
-  }
-
-  function loadSearch() {
-    if (searchEntries || searchRequest) return;
-    searchRequest = fetch(searchPage.dataset.index, { credentials: 'same-origin' })
-      .then(function (response) {
-        if (!response.ok) throw new Error('Search index unavailable');
-        return response.json();
-      })
-      .then(function (entries) {
-        searchEntries = entries.map(function (entry) {
-          entry.terms = [entry.title, entry.subtitle, entry.tags].join(' ').normalize('NFKC').toLowerCase();
-          return entry;
-        }).sort(function (a, b) {
-          return Number(b.lang === root.lang) - Number(a.lang === root.lang);
-        });
-        updateResults();
-      })
-      .catch(function () {
-        searchRequest = null;
-        searchStatus.textContent = chinese ? '暂时无法载入索引。' : 'Search is temporarily unavailable.';
-      });
-  }
-
-  function openSearch() {
-    if (!searchPage || searchPage.open || !searchPage.showModal) return;
-    searchOpener = document.activeElement;
-    closeNav();
-    searchPage.showModal();
-    body.classList.add('no-scroll');
-    loadSearch();
-  }
-  on(searchInput, 'input', updateResults);
-  on(searchInput, 'compositionend', updateResults);
-  on(searchInput && searchInput.form, 'submit', function (e) { e.preventDefault(); updateResults(); });
-  on(searchOpen, 'click', openSearch);
-  on(searchClose, 'click', function () { searchPage.close(); });
-  on(searchPage, 'click', function (e) { if (e.target === searchPage) searchPage.close(); });
-  on(searchPage, 'close', function () {
-    body.classList.remove('no-scroll');
-    if (searchOpener && searchOpener !== body) searchOpener.focus();
-  });
-  on(document, 'keydown', function (e) {
-    if (searchPage && searchPage.open) {
-      if (e.key === 'Escape' && !e.isComposing) {
-        e.preventDefault();
-        searchPage.close();
-      }
-      return;
-    }
-    if (e.key === 'Escape' && header && header.classList.contains('nav-open')) {
-      closeNav();
-      if (burger) burger.focus();
-    }
-    if (e.key === '/' && searchPage && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing &&
-        !e.target.isContentEditable && !e.target.closest('input, textarea, select')) {
-      e.preventDefault();
-      openSearch();
-    }
-  });
 
   /* -------------------------------------------------------- reveal on view */
   var revealables = $$('[data-reveal]');
@@ -283,7 +92,10 @@
         if (!entry.isIntersecting) return;
         var id = entry.target.id;
         indexLinks.forEach(function (a) {
-          a.classList.toggle('is-active', a.getAttribute('data-target') === id);
+          var active = a.getAttribute('data-target') === id;
+          a.classList.toggle('is-active', active);
+          if (active) a.setAttribute('aria-current', 'location');
+          else a.removeAttribute('aria-current');
         });
       });
     }, { rootMargin: '-18% 0px -70% 0px', threshold: 0 });
@@ -459,19 +271,6 @@
       }
     });
   }
-
-  /* --------------------------------------------------- smooth in-page links */
-  $$('a[href^="#"]').forEach(function (a) {
-    on(a, 'click', function (e) {
-      var id = a.getAttribute('href');
-      if (!id || id === '#' || id.length < 2) return;
-      var target = document.getElementById(id.slice(1));
-      if (!target) return;
-      e.preventDefault();
-      target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-      try { window.history.replaceState({}, '', id); } catch (err) {}
-    });
-  });
 
   /* ------------------------------------------------ external link hardening */
   $$('a[href^="http"]').forEach(function (a) {

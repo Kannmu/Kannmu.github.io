@@ -8,6 +8,7 @@ on:
       - 'scripts/search-discovery.py'
       - 'scripts/site-sw.test.mjs'
       - 'scripts/site-locale.test.mjs'
+      - 'scripts/article-search.test.mjs'
       - 'scripts/tools/research/check.py'
       - '.github/workflows/site-discovery.yml'
   push:
@@ -17,6 +18,7 @@ on:
       - 'scripts/search-discovery.py'
       - 'scripts/site-sw.test.mjs'
       - 'scripts/site-locale.test.mjs'
+      - 'scripts/article-search.test.mjs'
       - 'scripts/tools/research/check.py'
       - '.github/workflows/site-discovery.yml'
   workflow_dispatch:
@@ -46,8 +48,8 @@ jobs:
           node-version: '22'
       - name: Check shared toolbox JavaScript syntax
         run: node --check docs/tools/shared/directory.js
-      - name: Test browser and edge language selection
-        run: node --test scripts/site-locale.test.mjs
+      - name: Test language selection and bilingual article search
+        run: node --test scripts/site-locale.test.mjs scripts/article-search.test.mjs
       - name: Build with the GitHub Pages Jekyll image
         uses: actions/jekyll-build-pages@v1
         with:

@@ -172,6 +172,11 @@ camera-prices:
   purpose: Price history
   description: Check historical Xianyu asking prices and US eBay sale prices by camera model, without mixing the two markets.
   access: No account required
+  zh:
+    name: 二手相机价格走势
+    purpose: 历史价格
+    description: 按型号查看闲鱼挂价和美国 eBay 成交价。两个市场分开统计。
+    access: 无需账号
 t-sim:
   name: T-Sim Market Replay
   purpose: Trading practice

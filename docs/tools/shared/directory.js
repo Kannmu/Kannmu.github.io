@@ -6,11 +6,20 @@ if (toc) {
   const clear = form.querySelector('[data-clear]');
   const status = toolbox.querySelector('.toolbox-results');
   const empty = toolbox.querySelector('.toolbox-empty');
+  const sidebar = toc.closest('.toolbox-sidebar');
   const tocToggle = toolbox.querySelector('[data-toc-toggle]');
   const compact = matchMedia('(max-width: 760px)');
-  const normalize = (value) => value.normalize('NFKC').toLowerCase();
+  // Use word prefixes for Latin terms, while Han terms can match inside a phrase.
+  const tokens = (value) => value.normalize('NFKC').toLowerCase().normalize('NFD')
+    .replace(/(\p{Script=Latin})\p{M}+/gu, '$1')
+    .replace(/(\p{Script=Han}+)/gu, ' $1 ')
+    .match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+  const han = /^\p{Script=Han}/u;
+  const matchesTerm = (words, term) => words.some((word) => han.test(term) ? word.includes(term) : word.startsWith(term));
   const links = new Map([...toc.querySelectorAll('[data-toc-link]')].map((link) => [link.hash, link]));
   const overview = links.get('#sp-tools-index');
+  const overviewText = overview.querySelector('[data-overview-text]');
+  const overviewCount = overview.querySelector('[data-count]');
   const outlineLink = (element) => links.get(`#${element.id}`);
   const groups = [...toolbox.querySelectorAll('[data-group]')].map((element) => {
     const button = element.querySelector('[data-more]');
@@ -21,19 +30,25 @@ if (toc) {
       link,
       item,
       branchToggle: item.querySelector('[data-toc-branch]'),
+      count: element.querySelector('[data-group-count]'),
+      tocCount: link.querySelector('[data-count]'),
       branch: item.querySelector('.toolbox-toc-sub'),
       button,
       label: button?.querySelector('[data-more-text]'),
       expanded: false,
-      shelves: [...element.querySelectorAll('[data-shelf]')].map((shelf) => ({
-        element: shelf,
-        item: outlineLink(shelf).closest('li'),
-        cards: [...shelf.querySelectorAll('[data-tool-card]')].map((card) => ({
-          card,
-          preview: card.hasAttribute('data-preview'),
-          text: normalize(`${element.dataset.categoryTerms} ${shelf.dataset.categoryTerms} ${card.dataset.terms} ${card.textContent}`),
-        })),
-      })),
+      shelves: [...element.querySelectorAll('[data-shelf]')].map((shelf) => {
+        const shelfLink = outlineLink(shelf);
+        return {
+          element: shelf,
+          item: shelfLink.closest('li'),
+          tocCount: shelfLink.querySelector('[data-count]'),
+          cards: [...shelf.querySelectorAll('[data-tool-card]')].map((card) => ({
+            card,
+            preview: card.hasAttribute('data-preview'),
+            words: tokens(`${element.dataset.categoryTerms} ${shelf.dataset.categoryTerms} ${card.dataset.terms}`),
+          })),
+        };
+      }),
     };
   });
   const byElement = new Map(groups.map((group) => [group.element, group]));
@@ -41,11 +56,14 @@ if (toc) {
   let current = overview;
   let activeBranch;
   let frame = 0;
+  let searching = false;
 
   function syncBranches() {
     for (const group of groups) {
-      const open = group.branchChoice ?? (group === activeBranch);
+      const open = group.branch.contains(document.activeElement)
+        || (group.branchChoice ?? (searching ? !group.item.hidden : group === activeBranch));
       group.branch.hidden = !open;
+      group.branchToggle.hidden = false;
       group.branchToggle.setAttribute('aria-expanded', String(open));
     }
   }
@@ -60,18 +78,18 @@ if (toc) {
       if (group.element.getBoundingClientRect().top > line) break;
       nextGroup = group;
     }
-    let next = nextGroup?.link ?? overview;
-    // Several subcategories can share a row; highlight the one the reader chose.
-    const selected = links.get(location.hash);
-    const target = selected && hashTarget();
-    if (target?.matches('[data-shelf]') && !target.hidden) {
-      const top = target.getBoundingClientRect().top;
-      if (top >= offset - 12 && top <= line) next = selected;
-    }
     const branch = nextGroup ?? groups.find(({ element }) => !element.hidden);
     if (branch !== activeBranch) {
       activeBranch = branch;
       syncBranches();
+    }
+    let next = nextGroup?.link ?? overview;
+    // Several subcategories can share a row; highlight the one the reader chose.
+    const selected = links.get(location.hash);
+    const target = selected && hashTarget();
+    if (target?.matches('[data-shelf]') && !target.hidden && !selected.closest('[hidden]')) {
+      const top = target.getBoundingClientRect().top;
+      if (top >= offset - 12 && top <= line) next = selected;
     }
     if (next === current) return;
     current.removeAttribute('aria-current');
@@ -90,25 +108,33 @@ if (toc) {
   }
 
   function render() {
-    const terms = normalize(input.value.trim()).split(/\s+/).filter(Boolean);
-    const searching = terms.length > 0;
+    const query = input.value.trim();
+    const terms = [...new Set(tokens(query))];
+    searching = query.length > 0;
     let total = 0;
     for (const group of groups) {
       let groupCount = 0;
+      let groupVisible = false;
       for (const shelf of group.shelves) {
+        let count = 0;
         let visibleCount = 0;
-        for (const { card, preview, text } of shelf.cards) {
-          const matches = !searching || terms.every((term) => text.includes(term));
+        for (const { card, preview, words } of shelf.cards) {
+          const matches = !searching || (terms.length > 0 && terms.every((term) => matchesTerm(words, term)));
           card.hidden = !matches || (!searching && !group.expanded && !preview);
+          if (matches) count++;
           if (!card.hidden) visibleCount++;
         }
         shelf.element.hidden = visibleCount === 0;
         shelf.element.style.setProperty('--shelf-size', Math.max(1, visibleCount));
-        shelf.item.hidden = searching && visibleCount === 0;
-        groupCount += visibleCount;
+        shelf.item.hidden = count === 0;
+        shelf.tocCount.textContent = count;
+        groupCount += count;
+        groupVisible ||= visibleCount > 0;
       }
-      group.element.hidden = groupCount === 0;
+      group.element.hidden = !groupVisible;
       group.item.hidden = group.element.hidden;
+      group.count.textContent = groupCount;
+      group.tocCount.textContent = groupCount;
       if (group.button) {
         group.button.hidden = searching;
         group.button.setAttribute('aria-expanded', String(group.expanded));
@@ -117,10 +143,18 @@ if (toc) {
       }
       total += groupCount;
     }
+    overviewText.textContent = searching ? toolbox.dataset.matchesLabel : toolbox.dataset.overviewLabel;
+    overviewCount.textContent = total;
     clear.hidden = input.value.length === 0;
-    empty.hidden = !searching || total !== 0;
-    status.hidden = !searching;
-    status.textContent = toolbox.dataset.resultsLabel.replace('{count}', total);
+    const noMatches = searching && total === 0;
+    empty.hidden = !noMatches;
+    sidebar.hidden = noMatches;
+    if (noMatches && compact.matches) setTocOpen(false);
+    status.classList.toggle('sr-only', !searching || noMatches);
+    const text = !searching ? toolbox.dataset.totalLabel : noMatches ? toolbox.dataset.emptyLabel
+      : total === 1 ? toolbox.dataset.singleLabel : toolbox.dataset.resultsLabel.replace('{count}', total);
+    if (status.textContent !== text) status.textContent = text;
+    syncBranches();
     scheduleOutline();
   }
 
@@ -134,9 +168,6 @@ if (toc) {
     const query = input.value.trim();
     if (query) url.searchParams.set('q', query);
     else url.searchParams.delete('q');
-    url.searchParams.delete('group');
-    url.searchParams.delete('sp');
-    url.hash = '';
     if (url.href !== location.href) history.replaceState(history.state, '', url);
     render();
   }
@@ -172,14 +203,11 @@ if (toc) {
     if (group) {
       group.branchChoice = group.branch.hidden;
       syncBranches();
+      scheduleOutline();
       return;
     }
     const link = event.target.closest('[data-toc-link]');
     if (!link || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (link === overview && input.value) {
-      input.value = '';
-      writeQuery();
-    }
     const target = document.getElementById(link.hash.slice(1));
     reveal(target);
     const branch = byElement.get(target.closest('[data-group]'));
@@ -190,6 +218,7 @@ if (toc) {
     }
     if (compact.matches) setTocOpen(false);
     target.focus({ preventScroll: true });
+    scheduleOutline();
   });
   tocToggle.addEventListener('click', () => setTocOpen(toc.hidden));
   toc.addEventListener('keydown', (event) => {
@@ -198,9 +227,25 @@ if (toc) {
       tocToggle.focus();
     }
   });
-  compact.addEventListener('change', () => { setTocOpen(!compact.matches); scheduleOutline(); });
-  input.addEventListener('input', (event) => { if (!event.isComposing) writeQuery(); });
-  input.addEventListener('compositionend', writeQuery);
+  compact.addEventListener('change', () => {
+    const focusInToc = toc.contains(document.activeElement);
+    setTocOpen(!compact.matches);
+    if (compact.matches && focusInToc) tocToggle.focus();
+    scheduleOutline();
+  });
+  function onInput(event) {
+    if (event.isComposing) return;
+    if (compact.matches) setTocOpen(false);
+    writeQuery();
+  }
+  input.addEventListener('input', onInput);
+  input.addEventListener('compositionend', onInput);
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !event.isComposing && input.value) {
+      event.preventDefault();
+      reset();
+    }
+  });
   form.addEventListener('submit', (event) => event.preventDefault());
   function reset() {
     input.value = '';
@@ -218,17 +263,13 @@ if (toc) {
   window.addEventListener('scroll', scheduleOutline, { passive: true });
   window.addEventListener('resize', scheduleOutline, { passive: true });
 
-  form.hidden = false;
+  toolbox.querySelector('.toolbox-toolbar').hidden = false;
   tocToggle.hidden = false;
-  for (const { branchToggle } of groups) branchToggle.hidden = false;
-  syncBranches();
   setTocOpen(!compact.matches);
-  input.value = (new URLSearchParams(location.search).get('q') || '').slice(0, input.maxLength);
-  render();
 
   // Migrate old group-filter and directory-position URLs to real anchors.
   const url = new URL(location.href);
-  if (!url.hash && !input.value.trim()) {
+  if (!url.hash) {
     const oldGroup = `#sp-tools-${url.searchParams.get('group')}`;
     const floor = Number(url.searchParams.get('sp'));
     const legacy = ['index', 'visual', 'generative', 'index', 'data', 'life'];
@@ -240,6 +281,8 @@ if (toc) {
       history.replaceState(history.state, '', url);
     }
   }
+  input.value = (url.searchParams.get('q') || '').slice(0, input.maxLength);
+  render();
   const initial = hashTarget();
   if (initial) {
     reveal(initial);

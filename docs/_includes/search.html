@@ -7,7 +7,9 @@
     <form role="search">
       <input type="search" id="search-input" autofocus autocomplete="off" maxlength="120" placeholder="{% if document_lang == 'zh-CN' %}试试 Unity 或眼动{% else %}Try Unity or eye tracking{% endif %}">
     </form>
-    <p id="search-status" role="status"></p>
+    <p id="search-status" role="status" aria-atomic="true"></p>
+    <button class="btn" type="button" data-search-retry hidden>{% if document_lang == 'zh-CN' %}重试{% else %}Retry{% endif %}</button>
     <div id="search-results" class="mini-post-list"></div>
+    <a class="link-arrow" data-search-archive href="{% if document_lang == 'zh-CN' %}{{ '/zh/archive/' | relative_url }}{% else %}{{ '/archive/' | relative_url }}{% endif %}">{% if document_lang == 'zh-CN' %}浏览文章归档{% else %}Browse article archive{% endif %}</a>
   </div>
 </dialog>

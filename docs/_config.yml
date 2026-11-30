@@ -13,8 +13,12 @@ tool_catalog_path: /tools/catalog.json
 tool_icon_path: /tools/shared/icons.svg?v=5
 # First 12 hex digits of each asset's SHA-256 (LF line endings). Checked at build validation.
 asset_versions:
-  site_css: '08b52847e8c3'
-  readability_css: 'd4fd5ad8c388'
+  site_css: '02a37164e872'
+  readability_css: '45129171faaf'
+  site_chrome_css: 'e27522bf6b2e'
+  site_js: '44795ddc5fb6'
+  site_chrome_js: '36a66cc2dddd'
+  site_search_js: 'b04c4086d51b'
   site_locale_js: 'ce558ba8067e'
 # Keep the publisher in sync with ads.txt and the standalone tools' Vite builds.
 adsense_publisher: ca-pub-7629675373716127

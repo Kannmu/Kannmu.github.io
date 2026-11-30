@@ -1,3 +1,4 @@
+import { copyText, syncToolLanguageLinks } from '../shared/runtime.js';
 import { parseAmount, quote, readState, stateURL } from './core.mjs';
 
 const byId = id => document.getElementById(id);
@@ -17,11 +18,11 @@ function setup({ bounds, currencies, windows, copy }) {
   const shareField = byId('fx-share-field');
   const copyButton = byId('fx-copy');
   const copyStatus = byId('fx-copy-status');
-  const language = document.querySelector('[data-tool-language]');
   const locale = document.documentElement.lang;
   const money = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const digits = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const rates = new Intl.NumberFormat(locale, { maximumFractionDigits: 8 });
+  const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
   const valueText = n => n > 0 && n < .005 ? `<${money.format(.01)}` : money.format(n);
   const row = () => currencies.find(entry => entry.code === currency.value);
 
@@ -37,9 +38,13 @@ function setup({ bounds, currencies, windows, copy }) {
     const value = parseAmount(amount.value, bounds);
     const isValid = value !== null && amount.validity.valid;
     byId('fx-unit').textContent = mode.value === 'to-cny' ? currency.value : 'CNY';
+    // Keep the error available as an input description when users return to the field.
     amount.setAttribute('aria-invalid', String(!isValid));
-    error.hidden = isValid;
-    error.textContent = isValid ? '' : copy.invalid;
+    amount.setAttribute('aria-describedby', isValid ? 'fx-bounds' : 'fx-bounds fx-error');
+    if (error.hidden !== isValid) {
+      error.hidden = isValid;
+      error.textContent = isValid ? '' : copy.invalid;
+    }
     readout.hidden = !isValid;
     copyButton.disabled = !isValid;
     share.hidden = !isValid;
@@ -57,18 +62,21 @@ function setup({ bounds, currencies, windows, copy }) {
     const template = mode.value === 'to-cny' ? copy.cheaper : copy.buyingPower;
     byId('fx-gap').textContent = result.min === result.max ? copy.stable
       : result.gap === 0 ? '' : template.replace('{gap}', `${valueText(result.gap)} ${outputUnit}`);
-    const count = `${windowData.observation_count} ${copy.observations}`;
-    byId('fx-window').textContent = `${windowData.start} – ${windowData.end} · ${count}`;
+    const count = `${digits.format(windowData.observation_count)} ${copy.observations}`;
+    const start = new Date(windowData.start);
+    const end = new Date(windowData.end);
+    const range = dates.formatRange?.(start, end) ?? `${dates.format(start)} – ${dates.format(end)}`;
+    byId('fx-window').textContent = `${range} (${count})`;
 
     const state = { currency: currency.value, mode: mode.value, days: days.value, amount: value };
     const link = stateURL(window.location.href, state);
     share.href = link.href;
-    if (language) language.href = stateURL(language.href, state).href;
+    syncToolLanguageLinks(link);
     if (link.href !== window.location.href) {
       try {
-        window.history.replaceState(null, '', link);
+        window.history.replaceState(window.history.state, '', link);
       } catch {
-        // The share link still works if the browser limits history writes.
+        // The share and language links still work if history writes are limited.
       }
     }
   }
@@ -88,7 +96,7 @@ function setup({ bounds, currencies, windows, copy }) {
   }
   copyButton.addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(share.href);
+      await copyText(share.href);
       copyStatus.textContent = copy.copied;
     } catch {
       shareField.value = share.href;
@@ -100,6 +108,10 @@ function setup({ bounds, currencies, windows, copy }) {
   window.addEventListener('popstate', () => {
     loadParams();
     render();
+  });
+  window.addEventListener('hashchange', () => {
+    share.href = window.location.href;
+    syncToolLanguageLinks(new URL(window.location.href));
   });
   loadParams();
   render();

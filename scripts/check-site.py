@@ -421,7 +421,11 @@ def check_icon_sprite():
 def check_versioned_assets():
     examples = {
         '/css/site.css': ('/', '/tools/', '/zh/tools/'),
+        '/css/site-chrome.css': ('/', '/tools/', '/about/', '/archive/', '/zh/Portfolio/', '/zh/lab/'),
         '/css/readability.css': ('/', '/tools/', '/zh/tools/', '/tools/deepseek-prices/'),
+        '/js/site.js': ('/', '/zh/about/', '/tools/'),
+        '/js/site-chrome.js': ('/', '/tools/', '/about/', '/archive/', '/zh/Portfolio/', '/zh/lab/'),
+        '/js/site-search.js': ('/', '/tools/', '/about/', '/archive/', '/zh/Portfolio/', '/zh/lab/'),
         '/js/site-locale.js': ('/', '/tools/', '/zh/tools/', '/tools/pholo/'),
     }
     for path, routes in examples.items():

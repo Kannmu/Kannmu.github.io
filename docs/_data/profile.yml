@@ -323,6 +323,47 @@ contact:
   en: >-
     Open to collaboration, reviewing and conversation on gaze interaction, BCI, ultrasonic haptics and user research.
 
+publication_topics:
+  gaze: { en: Eye tracking, zh: 眼动追踪 }
+  blink: { en: Blink input, zh: 眨眼输入 }
+  pressure-sensing: { en: Pressure sensing, zh: 压力传感 }
+  interaction-design: { en: Interaction design, zh: 交互设计 }
+  automated-driving: { en: Automated driving, zh: 自动驾驶 }
+  takeover-request: { en: Takeover requests, zh: 接管请求 }
+  visual-attention: { en: Visual attention, zh: 视觉注意 }
+  safety: { en: Safety, zh: 安全 }
+  fisheye: { en: Fisheye views, zh: 鱼眼视图 }
+  visualisation: { en: Visualization, zh: 可视化 }
+  bci: { en: Brain–computer interfaces, zh: 脑机接口 }
+  wireless: { en: Wireless communication, zh: 无线通信 }
+  metasurface: { en: Metasurfaces, zh: 超表面 }
+  security: { en: Security, zh: 安全通信 }
+  smooth-pursuit: { en: Smooth pursuit, zh: 平滑追踪 }
+  visual-perception: { en: Visual perception, zh: 视觉感知 }
+  user-experience: { en: User experience, zh: 用户体验 }
+  augmented-reality: { en: Augmented reality, zh: 增强现实 }
+  occlusion: { en: Occlusion, zh: 遮挡 }
+  virtual-reality: { en: Virtual reality, zh: 虚拟现实 }
+  gesture: { en: Gestures, zh: 手势 }
+  industry: { en: Industrial applications, zh: 工业应用 }
+  distal-interaction: { en: Distant interaction, zh: 远距离交互 }
+  older-adults: { en: Older adults, zh: 老年用户 }
+  mobile: { en: Mobile interaction, zh: 移动交互 }
+  accessibility: { en: Accessibility, zh: 无障碍 }
+  text-selection: { en: Text selection, zh: 文字选取 }
+  paper-digital: { en: Paper–digital interaction, zh: 纸屏交互 }
+  flexible-electronics: { en: Flexible electronics, zh: 柔性电子 }
+  stretchable-electrodes: { en: Stretchable electrodes, zh: 可拉伸电极 }
+  data-driven-design: { en: Data-driven design, zh: 数据驱动设计 }
+  ssvep: { en: SSVEP, zh: SSVEP }
+  visual-enhancement: { en: Visual enhancement, zh: 视觉增强 }
+
+publication_notes_en:
+  fan2024blink: 'Preprint: SSRN 10.2139/ssrn.4695848.'
+  xiao2025metasurface: 'Preprint published on Research Square in August 2024 (DOI 10.21203/rs.3.rs-4860006/v1).'
+  niu2025smoothpursuit: 'Preprint: SSRN 10.2139/ssrn.5109047.'
+  wang2026spmark: 'Published online in October 2026. Volume, issue and article number are pending.'
+
 sections:
   - id: overview
     zh: 概述

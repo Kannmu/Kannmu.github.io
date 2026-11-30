@@ -62,7 +62,8 @@ export function filterMarkets(data, group, { query = '', includeUnpriced = false
   const result = data.markets.filter(({ code, en, zh }) =>
     (known.has(code) || includeUnpriced || needle) && (!needle || [code, en, zh].some((text) => text.toLocaleLowerCase().includes(needle))))
     .map((market) => ({ market, row: known.get(market.code) }));
-  const byName = (a, b) => a.market[lang].localeCompare(b.market[lang]);
+  const collator = new Intl.Collator(lang === 'zh' ? 'zh-CN' : 'en');
+  const byName = (a, b) => collator.compare(a.market[lang], b.market[lang]);
   return result.sort((a, b) => {
     if (sort === 'name') return byName(a, b);
     const first = a.row?.rank;

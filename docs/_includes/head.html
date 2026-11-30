@@ -16,13 +16,14 @@
     {% if ads_page_on %}<link rel="stylesheet" href="{{ '/css/ads.css' | relative_url }}">{% endif %}
     {% if page.extra_css %}<link rel="stylesheet" href="{{ page.extra_css | relative_url }}">{% endif %}
     <link rel="stylesheet" href="{{ '/css/readability.css' | relative_url }}?v={{ site.asset_versions.readability_css }}">
+    {% include site-chrome-assets.html %}
     {% if page.page_jumps %}{% include page-jump-styles.html %}{% endif %}
     <script>
     (function (root) {
       root.classList.add('js');
       var theme;
       try { theme = localStorage.getItem('theme'); } catch (e) {}
-      root.dataset.theme = theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      root.dataset.theme = theme === 'light' || theme === 'dark' ? theme : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     })(document.documentElement);
     </script>
     {% if page.translation_key %}{% include site-locale.html %}{% endif %}

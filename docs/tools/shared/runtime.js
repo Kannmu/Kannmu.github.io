@@ -31,6 +31,20 @@ export function toolStorage(id) {
   });
 }
 
+// Path-based language links should carry the tool's current state, not its current language.
+export function syncToolLanguageLinks(stateURL, links = document.querySelectorAll('[data-tool-language]')) {
+  for (const link of links) {
+    const target = new URL(link.href);
+    if (target.origin !== stateURL.origin || target.pathname === stateURL.pathname) continue;
+    const explicitLanguage = target.searchParams.get('lang');
+    target.search = stateURL.search;
+    target.searchParams.delete('lang');
+    if (explicitLanguage && explicitLanguage === link.hreflang) target.searchParams.set('lang', explicitLanguage);
+    target.hash = stateURL.hash;
+    link.href = target.href;
+  }
+}
+
 function normalizeToolLanguage(value) {
   if (typeof value !== 'string') return null;
   const language = value.toLowerCase();

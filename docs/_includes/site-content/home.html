@@ -29,18 +29,23 @@
       <a class="link-arrow" href="{{ '/archive/' | prepend: home_prefix | relative_url }}">{% if zh %}查看归档{% else %}View archive{% endif %}</a>
     </div>
     <div class="note-grid">
-      {%- for post in site.posts limit:6 -%}
-      {%- assign display_note = post -%}
-      {%- unless zh -%}
-        {%- assign english_note = site.pages | where: 'original_post', post.url | first -%}
-        {%- assign display_note = english_note | default: post -%}
-      {%- endunless -%}
-      <a class="note-card" href="{{ display_note.url | relative_url }}" hreflang="{{ display_note.lang | escape }}">
-        <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: '%Y · %m.%d' }}</time>
-        <h3 lang="{{ display_note.lang | escape }}">{{ display_note.title | escape }}</h3>
-        <p lang="{{ display_note.lang | escape }}">{{ display_note.description | default: post.subtitle | default: post.excerpt | strip_html | strip_newlines | truncate: 120 | escape }}</p>
-        {%- if display_note.note_summary -%}<span class="note-card__tag">English summary</span>{%- endif -%}
-      </a>
+      {%- assign recent_posts = site.posts | where_exp: 'entry', 'entry.noindex != true' -%}
+      {%- for post in recent_posts limit:6 -%}
+        {%- assign display_note = post -%}
+        {%- unless zh -%}
+          {%- assign english_note = site.pages | where: 'original_post', post.url | where_exp: 'entry', 'entry.noindex != true' | first -%}
+          {%- assign display_note = english_note | default: post -%}
+        {%- endunless -%}
+        {%- assign blurb = display_note.description | default: display_note.subtitle | default: display_note.excerpt | strip_html | strip_newlines -%}
+        <a class="note-card" href="{{ display_note.url | relative_url }}" hreflang="{{ display_note.lang | escape }}">
+          <time datetime="{{ post.date | date: '%Y-%m-%d' }}">{% include site-content/article-date.html date=post.date %}</time>
+          <h3 lang="{{ display_note.lang | escape }}">{{ display_note.title | escape }}</h3>
+          {% if blurb != '' %}<p lang="{{ display_note.lang | escape }}">{{ blurb | truncate: 120 | escape }}</p>{% endif %}
+          {%- if display_note.note_summary -%}<span class="note-card__tag">{% if zh %}英文摘要{% else %}English summary{% endif %}</span>
+          {%- elsif display_note.lang != page.lang -%}<span class="note-card__tag">{% if zh %}英文原文{% else %}Chinese original{% endif %}</span>{%- endif -%}
+        </a>
+      {%- else -%}
+        <p>{% if zh %}暂无文章。{% else %}No articles yet.{% endif %}</p>
       {%- endfor -%}
     </div>
   </div>

@@ -1,6 +1,7 @@
 {%- assign P = site.data.profile -%}
 {%- assign about_zh = false -%}
-{%- if page.lang == 'zh-CN' -%}{%- assign about_zh = true -%}{%- endif -%}
+{%- assign about_lang = 'en' -%}
+{%- if page.lang == 'zh-CN' -%}{%- assign about_zh = true -%}{%- assign about_lang = 'zh' -%}{%- endif -%}
 {%- assign pubs = site.data.publications -%}
 {%- assign pubs_sorted = pubs | sort: "date" | reverse -%}
 
@@ -144,7 +145,18 @@
           </p>
           <div class="built-grid">
             {%- for item in P.built -%}
-            <a class="built" href="{% if item.href contains 'http' %}{{ item.href }}{% else %}{{ item.href | relative_url }}{% if about_zh and item.href == "/tools/umh-lab/" %}?lang=zh-CN{% endif %}{% endif %}"{% if item.href contains 'http' %} target="_blank" rel="noopener"{% endif %}>
+            {%- assign built_href = item.href -%}
+            {%- unless item.href contains 'http' -%}
+              {%- assign built_id = item.href | split: '/' | last -%}
+              {%- assign built_tool = site.data.tools.tools | where: 'id', built_id | first -%}
+              {%- if built_tool -%}
+                {%- capture built_href -%}{% include tool-path.html tool=built_tool lang=page.lang %}{%- endcapture -%}
+              {%- elsif about_zh and item.href == '/tools/umh-lab/' -%}
+                {%- assign built_href = item.href | append: '?lang=zh-CN' -%}
+              {%- endif -%}
+              {%- assign built_href = built_href | relative_url -%}
+            {%- endunless -%}
+            <a class="built" href="{{ built_href | escape }}"{% if item.href contains 'http' %} target="_blank" rel="noopener"{% endif %}>
               <h4>
                 <span data-zh>{{ item.title.zh }}</span><span data-en>{{ item.title.en }}</span>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -170,9 +182,8 @@
         <div class="news-list" data-reveal>
           {%- for n in P.news -%}
           <div class="news-item">
-            <time datetime="{{ n.date }}">{{ n.date | date: "%Y · %m.%d" }}</time>
-            <p data-zh>{{ n.zh }}</p>
-            <p data-en>{{ n.en }}</p>
+            <time datetime="{{ n.date | date: '%Y-%m-%d' }}">{% include site-content/article-date.html date=n.date %}</time>
+            <p>{{ n[about_lang] }}</p>
           </div>
           {%- endfor -%}
         </div>
@@ -191,11 +202,9 @@
             <span data-en><strong data-metric="works">{{ pubs.size }}</strong> publications with <strong data-metric="citations">{{ total_cites }}</strong> Crossref citations in total.</span>
           </p>
           <p class="pub-sync-note">
-            <span data-zh>GitHub Actions 定期从 ORCID 和 Crossref 同步。</span>
-            <span data-en>Updated from ORCID and Crossref by GitHub Actions.</span>
             {% if metrics.updated %}
-            <span data-zh>最近构建所用数据：</span><span data-en>Build snapshot:</span>
-            <time id="publication-snapshot" datetime="{{ metrics.updated | date_to_xmlschema }}">{{ metrics.updated | date: '%Y-%m-%d' }}</time>
+            <span>{% if about_zh %}数据日期：{% else %}Snapshot date:{% endif %}</span>
+            <time id="publication-snapshot" datetime="{{ metrics.updated | date_to_xmlschema }}">{% include site-content/article-date.html date=metrics.updated %}</time>
             {%- endif %}
             <span data-sync-state role="status"></span>
           </p>
@@ -252,7 +261,7 @@
 
             <div class="pub__main">
               <h3 class="pub__title">
-                <a href="https://doi.org/{{ p.doi | escape }}" target="_blank" rel="noopener">{{ p.title | escape }}</a>
+                <a lang="en" hreflang="en" href="https://doi.org/{{ p.doi | escape }}" target="_blank" rel="noopener">{{ p.title | escape }}</a>
               </h3>
 
               <p class="pub__authors">
@@ -264,17 +273,14 @@
               </p>
 
               <div class="pub__venue">
-                <span class="j">{{ p.venue | escape }}</span>
-                {%- if p.volume %}<span class="sep" aria-hidden="true"></span><span>Vol. {{ p.volume | escape }}{% if p.issue %}({{ p.issue | escape }}){% endif %}</span>{% endif -%}
-                {%- if p.pages %}<span class="sep" aria-hidden="true"></span><span>pp. {{ p.pages | escape }}</span>{% endif -%}
-                <span class="sep" aria-hidden="true"></span><span>{{ p.publisher | escape }}</span>
-                {%- if p.citation_count != nil %}
-                <span class="sep" aria-hidden="true"></span>
-                <span data-citation="{{ p.citation_count }}">
-                  <span data-zh>Crossref 引用 <b data-citation-value>{{ p.citation_count }}</b> 次</span>
-                  <span data-en><b data-citation-value>{{ p.citation_count }}</b> Crossref citations</span>
+                <span class="j" lang="en">{{ p.venue | escape }}</span>
+                {%- if p.volume %}<span class="sep" aria-hidden="true"></span><span>{% if about_zh %}第 {{ p.volume | escape }} 卷{% if p.issue %}第 {{ p.issue | escape }} 期{% endif %}{% else %}Vol. {{ p.volume | escape }}{% if p.issue %} ({{ p.issue | escape }}){% endif %}{% endif %}</span>{% endif -%}
+                {%- if p.article_no %}<span class="sep" aria-hidden="true"></span><span>{% if about_zh %}文章编号 {{ p.article_no | escape }}{% else %}Article {{ p.article_no | escape }}{% endif %}</span>
+                {%- elsif p.pages %}<span class="sep" aria-hidden="true"></span><span>{% if about_zh %}第 {{ p.pages | escape }} 页{% else %}pp. {{ p.pages | escape }}{% endif %}</span>{% endif -%}
+                <span class="sep" aria-hidden="true"></span><span lang="en">{{ p.publisher | escape }}</span>
+                <span data-citation{% if p.citation_count != nil %}="{{ p.citation_count }}"{% else %} hidden{% endif %}>
+                  {% if about_zh %}Crossref 引用 <b data-citation-value>{{ p.citation_count }}</b> 次{% else %}<b data-citation-value>{{ p.citation_count }}</b> Crossref citations{% endif %}
                 </span>
-                {%- endif %}
               </div>
 
               <div class="pub__badges">
@@ -288,7 +294,8 @@
                 <span class="chip chip--teal"><span data-zh>会议</span><span data-en>Conference</span></span>
                 {%- endif -%}
                 {%- for t in p.topics limit:3 -%}
-                <span class="chip">{{ t }}</span>
+                  {%- assign topic = P.publication_topics[t] -%}
+                  {%- if topic -%}<span class="chip">{{ topic[about_lang] | escape }}</span>{%- endif -%}
                 {%- endfor -%}
               </div>
 
@@ -305,8 +312,10 @@
                   data-copied="{% if about_zh %}已复制 BibTeX{% else %}BibTeX copied{% endif %}">{% if about_zh %}复制 BibTeX{% else %}Copy BibTeX{% endif %}</button>
               </div>
 
-              {%- if p.note %}
-              <p class="micro" style="margin-top:12px;letter-spacing:.04em;text-transform:none">{{ p.note }}</p>
+              {%- assign publication_note = p.note -%}
+              {%- unless about_zh -%}{%- assign publication_note = P.publication_notes_en[p.id] -%}{%- endunless -%}
+              {%- if publication_note %}
+              <p class="micro" style="margin-top:12px;letter-spacing:.04em;text-transform:none">{{ publication_note | escape }}</p>
               {%- endif %}
 
               <div class="pub__abstract" id="abstract-{{ p.id }}" aria-hidden="true">

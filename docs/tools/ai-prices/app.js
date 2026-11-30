@@ -1,4 +1,4 @@
-import { downloadFile } from '../shared/runtime.js';
+import { downloadFile, syncToolLanguageLinks } from '../shared/runtime.js';
 import { cohort, filterMarkets, median, platformCoverage, rate, selectPlatform } from './view-model.js';
 
 const get = (id) => document.getElementById(`ap-${id}`);
@@ -20,7 +20,8 @@ const state = {
   // Old plan links left the Web platform implicit.
   channel: params.get('platform') ?? (queryPlan ? 'web' : null), cycle: params.get('cycle') ?? 'month',
   currency: params.get('currency') ?? 'USD', history: params.get('market') ?? '',
-  query: '', sort: 'asc', includeUnpriced: false, limit: 12,
+  query: '', sort: ['asc', 'desc', 'name'].includes(params.get('sort')) ? params.get('sort') : 'asc',
+  includeUnpriced: params.get('unpriced') === '1', limit: 12,
 };
 
 const svgNS = 'http://www.w3.org/2000/svg';
@@ -102,7 +103,7 @@ function summary(group) {
   get('low-value').textContent = first ? formatCurrency(first.converted, state.currency) : formatCurrency(value?.amount, value?.currency);
   get('low-sub').textContent = first ? labelMarket(first.market) : '';
   get('mid-value').textContent = formatCurrency(median(ranked), state.currency);
-  get('count').textContent = rows.filter(({ current, market }) => current && market).length;
+  get('count').textContent = marketCount.format(rows.filter(({ current, market }) => current && market).length);
   const note = get('note');
   note.textContent = state.cycle === 'listed' ? ui.storeNote : reference && !rows.some((row) => row.current && row.market) ? ui.referenceNote : '';
   note.hidden = !note.textContent;
@@ -140,7 +141,14 @@ let visible = [];
 let reference = null;
 function renderTable(group) {
   const listed = state.cycle === 'listed';
-  visible = filterMarkets(data, group, listed ? { ...state, sort: 'name' } : state, lang);
+  const sort = get('sort');
+  sort.disabled = listed;
+  sort.value = listed ? 'name' : state.sort;
+  for (const header of get('rows').closest('table').tHead.rows[0].cells) header.removeAttribute('aria-sort');
+  // Ranked prices are sorted by their common currency; name sorting uses the page locale.
+  if (sort.value === 'name') get('rows').closest('table').tHead.rows[0].cells[1].setAttribute('aria-sort', 'ascending');
+  else get('fx-column').setAttribute('aria-sort', sort.value === 'desc' ? 'descending' : 'ascending');
+  visible = filterMarkets(data, group, { ...state, sort: sort.value }, lang);
   reference = state.query.trim() ? null : group.reference;
   const body = visible.slice(0, state.limit).map(({ market, row }) => renderRow(market, row));
   if (reference) body.push(renderRow(null, reference, true));
@@ -220,17 +228,15 @@ function syncUrl() {
   for (const [name, value, fallback] of [
     ['plan', state.plan, 'gemini-pro'], ['platform', state.channel, state.plan === 'gemini-pro' ? 'web' : null],
     ['cycle', state.cycle, 'month'], ['currency', state.currency, 'USD'],
+    ['sort', state.sort, 'asc'], ['unpriced', state.includeUnpriced ? '1' : '', ''],
   ]) {
     if (value === fallback) next.searchParams.delete(name);
     else next.searchParams.set(name, value);
   }
   if (state.history && next.hash === '#price-history') next.searchParams.set('market', state.history);
   else next.searchParams.delete('market');
-  history.replaceState(null, '', next);
-  for (const link of document.querySelectorAll('[data-tool-language]')) {
-    const url = new URL(link.href);
-    if (url.pathname !== location.pathname) { url.search = next.search; url.hash = next.hash; link.href = url; }
-  }
+  history.replaceState(history.state, '', next);
+  syncToolLanguageLinks(next);
 }
 
 let group;
@@ -271,8 +277,9 @@ function searchMarkets() {
 }
 search.addEventListener('input', (event) => { if (!event.isComposing) searchMarkets(); });
 search.addEventListener('compositionend', searchMarkets);
-get('sort').addEventListener('change', (event) => { state.sort = event.target.value; state.limit = 12; renderTable(group); });
-get('unpriced').addEventListener('change', (event) => { state.includeUnpriced = event.target.checked; state.limit = 12; renderTable(group); });
+get('sort').addEventListener('change', (event) => { state.sort = event.target.value; state.limit = 12; renderTable(group); syncUrl(); });
+get('unpriced').checked = state.includeUnpriced;
+get('unpriced').addEventListener('change', (event) => { state.includeUnpriced = event.target.checked; state.limit = 12; renderTable(group); syncUrl(); });
 get('more').addEventListener('click', () => {
   const firstNew = state.limit;
   state.limit += 30;

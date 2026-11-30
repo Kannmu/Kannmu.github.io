@@ -1,0 +1,53 @@
+# Keep article front matter unchanged. Equivalent English/Chinese tags share one filter.
+aliases:
+  作品集: Portfolio
+  摄影: Photography
+  机械: Mechanical
+  硬件: Hardware
+  Paper Reading: 论文研读
+  眼动追踪: Eye tracking
+  深度学习: Deep Learning
+  语音识别: Voice Recognition
+  脑机接口: BCI
+  技术美术: TA
+labels:
+  AI: { en: AI, zh: 人工智能 }
+  Assignment: { en: Coursework, zh: 课程作业 }
+  BCI: { en: Brain–computer interfaces, zh: 脑机接口 }
+  Camera: { en: Cameras, zh: 相机 }
+  Data Visualization: { en: Data visualization, zh: 数据可视化 }
+  Deep Learning: { en: Deep learning, zh: 深度学习 }
+  Exe Packaging: { en: EXE packaging, zh: EXE 打包 }
+  Eye tracking: { en: Eye tracking, zh: 眼动追踪 }
+  Game: { en: Games, zh: 游戏 }
+  Hardware: { en: Hardware, zh: 硬件 }
+  Laptop GPU: { en: Laptop GPUs, zh: 笔记本显卡 }
+  Latex: { en: LaTeX, zh: LaTeX }
+  Light: { en: Lighting, zh: 照明 }
+  LLM: { en: Large language models, zh: 大语言模型 }
+  Mechanical: { en: Mechanical design, zh: 机械设计 }
+  Meditation: { en: Meditation, zh: 冥想 }
+  Miscellaneous: { en: Miscellaneous, zh: 随笔 }
+  Modified GPU drivers: { en: Modified GPU drivers, zh: 修改版显卡驱动 }
+  Open Source: { en: Open source, zh: 开源 }
+  Paper: { en: Papers, zh: 论文 }
+  Performance: { en: Performance, zh: 性能 }
+  Philosophy: { en: Philosophy, zh: 哲学 }
+  Photography: { en: Photography, zh: 摄影 }
+  Portfolio: { en: Portfolio, zh: 作品集 }
+  Project: { en: Projects, zh: 项目 }
+  Psychology: { en: Psychology, zh: 心理学 }
+  Render: { en: Rendering, zh: 渲染 }
+  Shader: { en: Shaders, zh: 着色器 }
+  TA: { en: Technical art, zh: 技术美术 }
+  Tool: { en: Tools, zh: 工具 }
+  UI: { en: User interfaces, zh: 用户界面 }
+  Voice Recognition: { en: Speech recognition, zh: 语音识别 }
+  二手相机: { en: Used cameras, zh: 二手相机 }
+  二手相机价格历史: { en: Used camera price history, zh: 二手相机历史价格 }
+  学术写作: { en: Academic writing, zh: 学术写作 }
+  技术博客: { en: Tech notes, zh: 技术笔记 }
+  电路: { en: Circuits, zh: 电路 }
+  知乎: { en: Zhihu, zh: 知乎 }
+  结构设计: { en: Structural design, zh: 结构设计 }
+  论文研读: { en: Paper notes, zh: 论文研读 }

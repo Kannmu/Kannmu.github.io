@@ -1,147 +1,119 @@
-/*
-Credits: this script is shamelessly borrowed from
-https://github.com/kitian616/jekyll-TeXt-theme
-*/
-(function() {
-  function queryString() {
-    // This function is anonymous, is executed immediately and
-    // the return value is assigned to QueryString!
-    var i = 0, queryObj = {}, pair;
-    var queryStr = window.location.search.substring(1);
-    var queryArr = queryStr.split('&');
-    for (i = 0; i < queryArr.length; i++) {
-      pair = queryArr[i].split('=');
-      // If first entry with this name
-      if (typeof queryObj[pair[0]] === 'undefined') {
-        queryObj[pair[0]] = pair[1];
-        // If second entry with this name
-      } else if (typeof queryObj[pair[0]] === 'string') {
-        queryObj[pair[0]] = [queryObj[pair[0]], pair[1]];
-        // If third or later entry with this name
-      } else {
-        queryObj[pair[0]].push(pair[1]);
-      }
+import { archiveStateUrl, readArchiveState, searchTerms, searchText } from './article-search.mjs';
+
+const controls = document.querySelector('[data-arc-controls]');
+if (controls) setupArchive(controls);
+
+function setupArchive(controls) {
+  const chips = [...controls.querySelectorAll('[data-arc-filter]')];
+  const tags = chips.map((chip) => chip.dataset.arcFilter);
+  const aliases = JSON.parse(controls.dataset.topicAliases || '{}');
+  const search = controls.querySelector('#ar-q');
+  const status = controls.querySelector('[data-arc-status]');
+  const empty = controls.querySelector('[data-arc-empty]');
+  const more = controls.querySelector('[data-arc-more]');
+  const yearIndex = document.querySelector('[data-arc-years]');
+  const links = new Map([...yearIndex.querySelectorAll('[data-arc-year-link]')].map((link) => [link.dataset.arcYearLink, link]));
+  const years = [...document.querySelectorAll('[data-arc-station]')].map((section) => {
+    const link = links.get(section.dataset.arcStation);
+    return {
+      section, link,
+      counts: [section.querySelector('[data-arc-year-label]'), link.querySelector('[data-arc-year-label]')],
+      rows: [...section.querySelectorAll('[data-arc-row]')].map((node) => ({
+        node, tags: node.dataset.tags.split('|').filter(Boolean), text: searchText(node.dataset.arcSearch)
+      }))
+    };
+  });
+  const totals = new Map();
+  for (const year of years) {
+    for (const row of year.rows) {
+      for (const tag of row.tags) totals.set(tag, (totals.get(tag) || 0) + 1);
     }
-    return queryObj;
+  }
+  for (const chip of chips) {
+    const key = chip.dataset.arcFilter;
+    if (key === '*') continue;
+    const count = totals.get(key) || 0;
+    chip.querySelector('sup').textContent = count;
+    chip.dataset.arcMinor = count === 1 ? '1' : '0';
   }
 
-  var setUrlQuery = (function() {
-    var baseUrl = window.location.href.split(/[?#]/)[0];
-    return function(query) {
-      if (typeof query === 'string') {
-        window.history.replaceState(null, '', baseUrl + query);
-      } else {
-        window.history.replaceState(null, '', baseUrl);
-      }
-    };
-  })();
+  let tag, expanded = false, composing = false;
+  const countLabel = (count) => `${count} ${count === 1 ? controls.dataset.one : controls.dataset.many}`;
 
-  $(document).ready(function() {
-    var $tags = $('.js-tags');
-    var $articleTags = $tags.find('.tag-button');
-    var $tagShowAll = $tags.find('.tag-button--all');
-    var $result = $('.js-result');
-    var $sections = $result.find('section');
-    var sectionArticles = []
-    var $lastFocusButton = null;
-    var sectionTopArticleIndex = [];
-    var hasInit = false;
+  function visible(node, show) {
+    node.hidden = !show;
+    // Some existing layout rules override the browser's `[hidden]` display.
+    node.style.display = show ? '' : 'none';
+  }
 
-    $sections.each(function() {
-      sectionArticles.push($(this).find('.item'));
-    });
-
-    function init() {
-      var i, index = 0;
-      for (i = 0; i < $sections.length; i++) {
-        sectionTopArticleIndex.push(index);
-        index += $sections.eq(i).find('.item').length;
-      }
-      sectionTopArticleIndex.push(index);
+  function applyChips() {
+    for (const chip of chips) {
+      const key = chip.dataset.arcFilter;
+      chip.setAttribute('aria-pressed', String(tag === key));
+      visible(chip, key === '*' || (totals.get(key) > 0 && (expanded || chip.dataset.arcMinor !== '1' || key === tag)));
     }
+    more.setAttribute('aria-expanded', String(expanded));
+    more.textContent = expanded ? more.dataset.hide : more.dataset.show;
+  }
 
-    function searchButtonsByTag(_tag/*raw tag*/) {
-      if (!_tag) {
-        return $tagShowAll;
+  function apply() {
+    const terms = searchTerms(search.value);
+    let total = 0;
+    for (const year of years) {
+      let shown = 0;
+      for (const row of year.rows) {
+        const matches = (tag === '*' || row.tags.includes(tag)) && terms.every((word) => row.text.includes(word));
+        row.node.hidden = !matches;
+        if (matches) shown++;
       }
-      var _buttons = $articleTags.filter('[data-encode="' + _tag + '"]');
-      if (_buttons.length === 0) {
-        return $tagShowAll;
-      }
-      return _buttons;
+      for (const counter of year.counts) counter.textContent = countLabel(shown);
+      visible(year.link, shown > 0);
+      visible(year.section, shown > 0);
+      total += shown;
     }
+    visible(yearIndex, total > 0);
+    empty.hidden = total !== 0;
+    status.textContent = total ? countLabel(total) : controls.dataset.noResults;
+    applyChips();
+  }
 
-    function buttonFocus(target) {
-      if (target) {
-        target.addClass('focus');
-        $lastFocusButton && !$lastFocusButton.is(target) && $lastFocusButton.removeClass('focus');
-        $lastFocusButton = target;
-      }
-    }
+  function updateUrl() {
+    const url = archiveStateUrl(location.href, { tag, query: search.value });
+    if (url.href !== location.href) history.replaceState(history.state, '', url);
+  }
 
-    function tagSelect (tag/*raw tag*/, target) {
-      var result = {}, $articles;
-      var i, j, k, _tag;
+  function syncLocation() {
+    const state = readArchiveState(location.href, tags, aliases);
+    tag = state.tag;
+    search.value = state.query;
+    expanded ||= chips.some((chip) => chip.dataset.arcMinor === '1' && chip.dataset.arcFilter === tag);
+    apply();
+  }
 
-      for (i = 0; i < sectionArticles.length; i++) {
-        $articles = sectionArticles[i];
-        for (j = 0; j < $articles.length; j++) {
-          if (tag === '' || tag === undefined) {
-            result[i] || (result[i] = {});
-            result[i][j] = true;
-          } else {
-            var tags = $articles.eq(j).data('tags').split(',');
-            for (k = 0; k < tags.length; k++) {
-              if (tags[k] === tag) {
-                result[i] || (result[i] = {});
-                result[i][j] = true; break;
-              }
-            }
-          }
-        }
-      }
+  function applySearch() {
+    if (composing) return;
+    apply();
+    updateUrl();
+  }
 
-      for (i = 0; i < sectionArticles.length; i++) {
-        result[i] && $sections.eq(i).removeClass('d-none');
-        result[i] || $sections.eq(i).addClass('d-none');
-        for (j = 0; j < sectionArticles[i].length; j++) {
-          if (result[i] && result[i][j]) {
-            sectionArticles[i].eq(j).removeClass('d-none');
-          } else {
-            sectionArticles[i].eq(j).addClass('d-none');
-          }
-        }
-      }
-
-      hasInit || ($result.removeClass('d-none'), hasInit = true);
-
-
-      if (target) {
-        buttonFocus(target);
-        _tag = target.attr('data-encode');
-        if (_tag === '' || typeof _tag !== 'string') {
-          setUrlQuery();
-        } else {
-          setUrlQuery('#' + _tag);
-        }
-      } else {
-        buttonFocus(searchButtonsByTag(tag));
-      }
-    }
-
-    var query = queryString(),
-        _tag = window.location.hash.substring(1) || query.tag;
-
-    if (_tag && query.tag) {
-      setUrlQuery('#' + _tag);
-    }
-
-    init(); 
-    tagSelect(_tag);
-
-    $tags.on('click', 'a', function() {   /* only change */
-      tagSelect($(this).data('encode'), $(this));
-    });
-
+  more.hidden = !chips.some((chip) => chip.dataset.arcMinor === '1');
+  more.addEventListener('click', () => { expanded = !expanded; applyChips(); });
+  chips.forEach((chip) => chip.addEventListener('click', () => {
+    tag = tag === chip.dataset.arcFilter ? '*' : chip.dataset.arcFilter;
+    apply();
+    updateUrl();
+    if (chip.hidden) chips[0].focus();
+  }));
+  search.addEventListener('input', (event) => { if (!event.isComposing) applySearch(); });
+  search.addEventListener('compositionstart', () => { composing = true; });
+  search.addEventListener('compositionend', () => { composing = false; applySearch(); });
+  empty.querySelector('[data-arc-reset]').addEventListener('click', () => {
+    tag = '*';
+    search.value = '';
+    search.focus();
+    applySearch();
   });
-})();
+  window.addEventListener('popstate', syncLocation);
+  syncLocation();
+  controls.hidden = false;
+}

@@ -2,7 +2,7 @@
      Site footer
      ========================================================================== -->
 <footer class="site-footer">
-  <div class="shell site-footer__inner">
+  <div class="site-footer__inner">
     <div class="site-footer__top">
       <div class="site-footer__identity">
         <p class="site-footer__name">{% if document_lang == 'zh-CN' %}范林涵{% else %}Linhan Fan{% endif %}</p>
@@ -22,7 +22,7 @@
         <h2 class="site-footer__title" id="footer-profiles">{% if document_lang == 'zh-CN' %}其他平台{% else %}Profiles{% endif %}</h2>
         <ul class="site-footer__links">
           <li>
-            <a href="https://scholar.google.com/citations?user=i0o50FAAAAAJ&hl=en" target="_blank" rel="noopener">
+            <a href="https://scholar.google.com/citations?user=i0o50FAAAAAJ&amp;hl={% if document_lang == 'zh-CN' %}zh-CN{% else %}en{% endif %}" target="_blank" rel="noopener">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/></svg>
               <span>{% if document_lang == 'zh-CN' %}谷歌学术{% else %}Google Scholar{% endif %}</span>
             </a>

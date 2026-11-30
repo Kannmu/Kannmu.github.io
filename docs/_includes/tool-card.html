@@ -10,7 +10,7 @@
 {%- assign visible_copy = en_copy -%}
 {%- if use_zh -%}{%- assign visible_copy = en_copy.zh -%}{%- endif -%}
 <li class="toolbox-card" id="tool-{{ tool.id }}" data-tool-card{% if include.preview %} data-preview{% endif %}
-  data-terms="{{ tool.id }} {{ tool.tags | join: ' ' | escape }} {{ tool.name | escape }} {{ tool.description | escape }} {{ tool.category | escape }} {{ en_copy.name | escape }} {{ en_copy.description | escape }} {{ en_copy.purpose | escape }} {{ en_copy.zh.name | escape }} {{ en_copy.zh.description | escape }} {{ en_copy.zh.purpose | escape }}"
+  data-terms="{{ tool.id }} {{ tool.tags | join: ' ' | escape }} {{ tool.name | escape }} {{ tool.description | escape }} {{ tool.category | escape }} {{ tool.access | escape }} {{ en_copy.name | escape }} {{ en_copy.description | escape }} {{ en_copy.purpose | escape }} {{ en_copy.access | escape }} {{ en_copy.zh.name | escape }} {{ en_copy.zh.description | escape }} {{ en_copy.zh.purpose | escape }} {{ en_copy.zh.access | escape }}"
   {% if use_zh and zh == false %}lang="zh-CN"{% endif %}{% if tool.access contains '密钥' %} data-needs="external"{% endif %}>
   <div class="toolbox-card-kicker">
     <span class="toolbox-mark" aria-hidden="true">{{ tool.mark | escape }}</span>

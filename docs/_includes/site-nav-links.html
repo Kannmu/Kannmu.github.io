@@ -9,5 +9,14 @@
   {%- assign href = item | prepend: chrome_url -%}
   {%- assign href_folded = href | downcase -%}
   {%- assign nav_icon = nav_icons[forloop.index0] -%}
-  {% if include.list %}<li>{% endif %}<a href="{{ href | relative_url }}"{% if nav_page_url == href_folded %} aria-current="page"{% endif %}>{% include ui-icon.html name=nav_icon %}<span>{% if chrome_url == '/zh' %}{{ nav_zh[forloop.index0] }}{% else %}{{ nav_en[forloop.index0] }}{% endif %}</span></a>{% if include.list %}</li>{% endif %}
+  {%- assign nav_section = nav_page_url | slice: 0, href_folded.size -%}
+  {%- assign current = nil -%}
+  {%- if nav_page_url == href_folded -%}
+    {%- assign current = 'page' -%}
+  {%- elsif item == '/tools/' and nav_section == href_folded -%}
+    {%- assign current = 'location' -%}
+  {%- elsif item == '/archive/' -%}
+    {%- if page.collection == 'posts' or page.layout == 'post' or page.original_post -%}{%- assign current = 'location' -%}{%- endif -%}
+  {%- endif -%}
+  {% if include.list %}<li>{% endif %}<a href="{{ href | relative_url }}"{% if current %} aria-current="{{ current }}"{% endif %}>{% include ui-icon.html name=nav_icon %}<span>{% if chrome_url == '/zh' %}{{ nav_zh[forloop.index0] }}{% else %}{{ nav_en[forloop.index0] }}{% endif %}</span></a>{% if include.list %}</li>{% endif %}
 {%- endfor -%}

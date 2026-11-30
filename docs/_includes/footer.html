@@ -1,6 +1,6 @@
 {% include site-footer.html %}
 
-<script src="{{ '/js/site.js' | relative_url }}" defer></script>
+<script src="{{ '/js/site.js' | relative_url }}?v={{ site.asset_versions.site_js }}" defer></script>
 {% if page.academic_sync %}
 <script src="{{ '/js/academic-sync.js' | relative_url }}" defer></script>
 {% endif %}

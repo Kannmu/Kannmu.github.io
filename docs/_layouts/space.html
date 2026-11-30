@@ -17,8 +17,9 @@
   {%- endif -%}
 {%- endunless -%}
 <body class="sp-body" data-sp-page="{{ page_kind | slugify }}">
-  <a class="sp-skip" href="#sp-content">{% if document_lang == 'zh-CN' %}跳到正文{% else %}Skip to content{% endif %}</a>
-  {% include space-hud.html %}
+  <a class="skip-link" href="#sp-content">{% if document_lang == 'zh-CN' %}跳到正文{% else %}Skip to content{% endif %}</a>
+  {% include site-nav.html %}
+  {% include search.html %}
   <main class="sp-track" id="sp-content" tabindex="-1">{{ content }}</main>
   {%- comment -%}
     One unit for every page in the reading shell. It sits after the content and
@@ -26,9 +27,7 @@
     and never sits beside a control that invites a mis-click.
   {%- endcomment -%}
   {% include ad-unit.html slot="footer" %}
-  <footer class="sp-site-footer">
-    {% include site-legal-links.html %}
-  </footer>
+  {% include site-footer.html %}
   {% if site.service-worker %}<script src="{{ '/js/sw-registration.js' | relative_url }}" defer></script>{% endif %}
 </body>
 </html>
