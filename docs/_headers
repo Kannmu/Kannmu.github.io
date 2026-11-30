@@ -1,0 +1,14 @@
+# Search engines should index the custom domain, not the duplicate Pages host.
+https://kannmu-github-io.pages.dev/*
+  X-Robots-Tag: noindex
+
+# check-site.py verifies these build folders only contain fingerprinted files.
+/tools/:tool/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/portfolio/dist/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The service worker URL does not change between releases.
+/sw.js
+  Cache-Control: no-cache

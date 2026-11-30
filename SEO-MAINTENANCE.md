@@ -6,7 +6,13 @@
 - Write a unique title, description, and useful answer or worked example in the delivered HTML. A tool may mount its work surface with JavaScript; the title, sources, and a route back to the directory should still be available without JavaScript. For existing static apps published by the tool CLI, put optional article fragments in `docs/_includes/static-tools/<id>.html`.
 - Register tool URLs in `docs/_data/tools.json`. Provide `machine.data` and `machine.context` (and `machine.csv` when available) to add a tool to the bilingual dataset pages, `/tools/catalog.json` and `llms.txt`. Link to the new catalog route: production routes `/api/*` separately even though the old Jekyll output remains.
 - Use `last_modified_at` only for a material content update. Give intentionally non-indexable pages `noindex: true` and `sitemap: false`. Keep legacy redirects outside of the sitemap and continue to let crawlers reach them.
-- The discovery workflow validates pull requests. On default-branch pushes it waits for the exact Pages build, checks the public sitemap, catalog, download links and share metadata, then notifies [IndexNow](https://www.indexnow.org/documentation) of selected new or edited canonical pages. Routine snapshot-only refreshes, aliases, query strings and assets are not submitted. The workflow does not deploy or commit. Run `python3 scripts/search-discovery.py --site _site` for a live check without a submission.
+- The discovery workflow validates pull requests. On default-branch pushes it waits for Cloudflare Pages to deploy that commit, checks the public sitemap, catalog, download links and share metadata, then notifies [IndexNow](https://www.indexnow.org/documentation) of selected new or edited canonical pages. Routine snapshot-only refreshes, aliases, query strings and assets are not submitted. To replay a missed batch, run **Check site discovery** on the default branch with up to 50 space-separated canonical paths in `routes`. Run `python3 scripts/search-discovery.py --site _site` for a live check without a submission.
+
+## Cloudflare Pages
+
+- The public domain uses the `kannmu-github-io` Pages project; GitHub Pages builds the same branch independently. Keep `noindex` scoped to the duplicate Pages hostname in `docs/_headers`, never the public domain.
+- Let Pages revalidate HTML and feeds without a zone-wide Cache Everything rule. Reserve `immutable` for content-fingerprinted assets. The root service worker uses normal HTTP caching online and saves up to 24 public HTML navigations for offline reading. It does not handle assets, API traffic or cross-origin requests.
+- If a public URL becomes unreadable to a crawler, check Cloudflare Security Events for the challenged request before changing protections. Bot Fight Mode is off because it challenged public pages and the sitemap; keep the managed WAF and DDoS protection enabled.
 
 ## Post-release checks
 

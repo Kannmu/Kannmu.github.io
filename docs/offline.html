@@ -1,45 +1,31 @@
 ---
-layout: space
-title: "离线模式"
-description: "网络已断开。已缓存的页面仍可离线阅读，恢复连接后可获取新内容。"
-hide-in-nav: true
-sp_page: error
-sp_mode: ambient
+layout: null
 permalink: /offline.html
-# Service-worker fallback, not a destination: keep it out of the sitemap.
 sitemap: false
 noindex: true
-# Utility page, no content to monetise — see 404.html for the same reasoning.
-ads: false
 ---
-
-<section class="rd-err" aria-labelledby="rd-offline-title">
-  <div class="rd-err__inner">
-
-    <div class="sp-numeral rd-err__num rd-err__num--word" aria-hidden="true">
-      <span class="sp-ghost">OFFLINE</span>
-    </div>
-
-    <h1 class="rd-err__title" id="rd-offline-title">
-      <span data-zh>网络已断开，已缓存的页面仍可阅读。</span>
-      <span data-en>The connection is offline; cached pages remain readable.</span>
-    </h1>
-
-    <p class="rd-err__desc">
-      <span data-zh>已访问过的文章保存在浏览器缓存中，可以继续阅读；恢复连接后刷新即可获取新内容。</span>
-      <span data-en>Pages you have already visited are cached in the browser and stay readable; refresh once you are back online.</span>
-    </p>
-
-    <div class="rd-err__acts">
-      <a class="sp-btn sp-btn--solid" href="{{ '/' | relative_url }}">
-        <span><span data-zh>返回首页</span><span data-en>Home</span></span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-      </a>
-      <a class="sp-btn" href="{{ '/archive/' | relative_url }}">
-        <span><span data-zh>已缓存的文章</span><span data-en>Cached posts</span></span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-      </a>
-    </div>
-
-  </div>
-</section>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <title>Offline | Kannmu Blog</title>
+  <style>
+    body { margin: 0; color: CanvasText; background: Canvas; font: 1rem/1.6 system-ui, sans-serif; }
+    main { max-width: 32rem; margin: 12vh auto; padding: 1.5rem; }
+    h1 { margin: 0 0 1rem; line-height: 1.2; }
+    nav { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+    a { color: LinkText; text-underline-offset: .2em; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>You're offline <span lang="zh-CN">· 网络已断开</span></h1>
+    <p>Try a recently visited page, or reload when you reconnect.</p>
+    <p lang="zh-CN">可以打开最近访问的页面，或联网后刷新。</p>
+    <nav><a href="/">Home</a><a href="/archive/">Archive</a><a lang="zh-CN" href="/zh/">中文首页</a></nav>
+  </main>
+</body>
+</html>

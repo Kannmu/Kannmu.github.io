@@ -4,6 +4,7 @@
 import csv
 import datetime as dt
 import json
+import re
 import sys
 from functools import lru_cache
 from html import unescape
@@ -331,7 +332,24 @@ def check_downloads(catalog, locs):
             require(CATALOG_URL in catalogs and ORIGIN + "/api/catalog.json" not in catalogs, f"Stale catalog meta: {url}")
 
 
+def check_cloudflare_headers():
+    headers = resource_text(ORIGIN + "/_headers")
+    require("https://kannmu-github-io.pages.dev/*\n  X-Robots-Tag: noindex" in headers,
+            "Missing hostname-scoped noindex for the duplicate Pages host")
+    require("/sw.js\n  Cache-Control: no-cache" in headers, "The worker URL must revalidate")
+    immutable = "\n  Cache-Control: public, max-age=31536000, immutable"
+    directory_patterns = {"/tools/:tool/assets/*": "tools/*/assets", "/portfolio/dist/assets/*": "portfolio/dist/assets"}
+    for url_pattern, glob in directory_patterns.items():
+        require(url_pattern + immutable in headers, f"Missing immutable cache header for {url_pattern}")
+        for folder in ROOT.glob(glob):
+            for asset in folder.rglob("*"):
+                if asset.is_file():
+                    require(re.search(r"-[A-Za-z0-9_-]{8}\.[a-z0-9]+$", asset.name),
+                            f"Unversioned file covered by immutable cache: {asset.relative_to(ROOT)}")
+
+
 def main():
+    check_cloudflare_headers()
     ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     sitemap = ET.parse(ROOT / "sitemap.xml")
     rows = sitemap.findall("s:url", ns)
