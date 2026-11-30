@@ -9,6 +9,7 @@ from playwright.sync_api import expect, sync_playwright
 
 CROSSREF = 'https://api.crossref.org/**'
 ORCID = 'https://pub.orcid.org/**'
+PUBLICATION_CACHE = 'kannmu:academic:v4'
 
 
 def asset_boundaries(browser, base):
@@ -105,45 +106,78 @@ def publication_refresh(browser, base):
     context = browser.new_context(service_workers='block')
     context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
     headers = {'access-control-allow-origin': '*'}
-    context.route(ORCID, lambda route: route.fulfill(json={'group': []}, headers=headers))
+    extra = '10.1234/browser-refresh-fixture'
+    work = {
+        'external-ids': {'external-id': [{'external-id-type': 'doi', 'external-id-value': extra}]},
+        'title': {'title': {'value': 'Browser refresh test paper'}},
+        'type': 'journal-article',
+    }
+    context.route(ORCID, lambda route: route.fulfill(json={'group': [{'work-summary': [work]}]}, headers=headers))
     requested = []
+    crossref_available = False
 
     def citation_batch(route):
         url = urlsplit(route.request.url)
         args = parse_qs(url.query)
         assert url.path == '/works' and args['select'] == ['DOI,is-referenced-by-count']
         dois = [part.removeprefix('doi:') for part in args['filter'][0].split(',')]
-        assert len(dois) == int(args['rows'][0])
+        assert len(set(dois)) == len(dois) == int(args['rows'][0]) <= 25
         requested.extend(dois)
+        if not crossref_available:
+            route.fulfill(status=503, headers=headers)
+            return
         items = [{'DOI': doi, 'is-referenced-by-count': 13} for doi in dois]
         route.fulfill(json={'message': {'items': items}}, headers=headers)
 
     context.route(CROSSREF, citation_batch)
     page = context.new_page()
     bibliographic = []
-    page.on('request', lambda request: bibliographic.append(request.url)
-            if urlsplit(request.url).hostname in {'pub.orcid.org', 'api.crossref.org'} else None)
+    modules = []
+
+    def observe(request):
+        url = urlsplit(request.url)
+        if url.hostname in {'pub.orcid.org', 'api.crossref.org'}:
+            bibliographic.append(request.url)
+        if url.path == '/js/fetch-json.mjs':
+            modules.append(url.query)
+
+    page.on('request', observe)
     page.goto(base + '/about/#publications', wait_until='networkidle')
-    assert not bibliographic, bibliographic
+    assert not bibliographic and not modules, (bibliographic, modules)
     rows = page.locator('[data-publist] article[data-doi]')
     count = rows.count()
-    assert 0 < count <= 25
+    assert count > 0
     refresh = page.get_by_role('button', name='Check for updates')
     status = page.locator('[data-sync-state]')
+    extra_row = page.locator(f'[data-doi="{extra}"]')
     expect(refresh).to_be_visible()
+    refresh.press('Enter')
+    expect(status).to_have_text('Some results were updated.')
+    expect(extra_row).to_have_count(1)
+    assert page.evaluate('key => localStorage.getItem(key)', PUBLICATION_CACHE) is None
+
+    requested.clear()
+    crossref_available = True
     refresh.press('Enter')
     expect(status).to_have_text('Checked for updates.')
     expect(refresh).to_be_focused()
-    assert set(requested) == set(rows.evaluate_all('rows => rows.map(row => row.dataset.doi.toLowerCase())'))
-    assert len(bibliographic) == 2, bibliographic
-    expect(page.locator('[data-metric="citations"]:visible').last).to_have_text(str(count * 13))
+    expect(extra_row).to_have_count(1)
+    expected_dois = rows.evaluate_all('rows => rows.map(row => row.dataset.doi.toLowerCase())')
+    assert sorted(requested) == sorted(expected_dois), requested
+    assert len(modules) == 1 and re.fullmatch(r'v=[0-9a-f]{12}', modules[0]), modules
+    expect(page.locator('[data-metric="citations"]:visible').last).to_have_text(str((count + 1) * 13))
+    requests_after_retry = list(bibliographic)
 
     page.goto(base + '/zh/about/#publications')
     page.get_by_role('button', name='检查更新').click()
     expect(status).to_have_text('已检查最新数据。')
-    assert len(bibliographic) == 2, bibliographic
+    expect(extra_row).to_have_count(1)
+    expect(extra_row.locator('[data-citation-value]:visible')).to_have_text('13')
+    expect(page.locator('[data-metric="citations"]:visible').last).to_have_text(str((count + 1) * 13))
+    assert bibliographic == requests_after_retry, bibliographic
+    assert len(modules) == 1, modules
 
-    page.evaluate("localStorage.removeItem('kannmu:academic:v3')")
+    page.evaluate('key => localStorage.removeItem(key)', PUBLICATION_CACHE)
     page.reload()
     before = page.locator('[data-metric="citations"]:visible').last.text_content()
     for pattern in (ORCID, CROSSREF):
@@ -151,8 +185,8 @@ def publication_refresh(browser, base):
     page.get_by_role('button', name='检查更新').click()
     expect(status).to_have_text('暂时无法检查更新，请重试。')
     expect(page.locator('[data-metric="citations"]:visible').last).to_have_text(before)
-    assert len(bibliographic) == 4, bibliographic
-    assert page.evaluate("localStorage.getItem('kannmu:academic:v3')") is None
+    assert len(bibliographic) > len(requests_after_retry), bibliographic
+    assert page.evaluate('key => localStorage.getItem(key)', PUBLICATION_CACHE) is None
     assert not page.locator('[data-publist]').get_attribute('aria-busy')
     context.close()
 

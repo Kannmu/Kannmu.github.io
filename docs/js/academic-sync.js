@@ -8,7 +8,7 @@
   const endpoint = 'https://api.crossref.org/works';
   const orcidId = list.dataset.orcid;
   const snapshot = document.getElementById('publication-snapshot')?.dateTime || '';
-  const cacheKey = 'kannmu:academic:v3';
+  const cacheKey = 'kannmu:academic:v4';
   const ttl = 12 * 60 * 60 * 1000;
   let busy = false;
   const rows = () => [...list.querySelectorAll('.pub[data-doi]')];
@@ -20,14 +20,16 @@
   const normalizeDoi = (doi) => String(doi || '').trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').toLowerCase();
   const doiHref = (doi) => 'https://doi.org/' + doi.split('/').map(encodeURIComponent).join('/');
   const validCount = (count) => Number.isSafeInteger(count) && count >= 0;
-  const known = new Set(rows().map((row) => row.dataset.doi).map(normalizeDoi).filter(Boolean));
+  const published = new Set(rows().map((row) => row.dataset.doi).map(normalizeDoi).filter(Boolean));
+  // A work shown after a partial refresh still belongs in the next complete cache.
+  const rendered = new Set(published);
 
   const addWorks = (works) => {
     const fragment = document.createDocumentFragment();
     for (const work of works) {
       const doi = normalizeDoi(work.doi);
-      if (!doi.startsWith('10.') || known.has(doi) || !work.title) continue;
-      known.add(doi);
+      if (!doi.startsWith('10.') || rendered.has(doi) || !work.title) continue;
+      rendered.add(doi);
       const row = list.querySelector('template').content.firstElementChild.cloneNode(true);
       row.dataset.doi = doi;
       row.dataset.year = work.year;
@@ -77,21 +79,7 @@
     return null;
   };
 
-  const getJson = async (url) => {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
-    try {
-      const res = await fetch(url, {
-        credentials: 'omit', headers: { Accept: 'application/json' }, signal: controller.signal
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
-    } finally {
-      clearTimeout(timeout);
-    }
-  };
-
-  const fetchWorks = async () => {
+  const fetchWorks = async (getJson) => {
     if (!orcidId) return [];
     const { group } = await getJson(`https://pub.orcid.org/v3.0/${encodeURIComponent(orcidId)}/works`);
     const extras = new Map();
@@ -101,7 +89,7 @@
           value['external-id-type'] === 'doi' && value['external-id-relationship'] !== 'part-of');
         const doi = normalizeDoi(id?.['external-id-value']);
         const title = work.title?.title?.value;
-        if (!doi || !title || work.type === 'other' || known.has(doi) || extras.has(doi)) continue;
+        if (!doi.startsWith('10.') || !title || work.type === 'other' || published.has(doi) || extras.has(doi)) continue;
         extras.set(doi, {
           doi, title, year: work['publication-date']?.year?.value || '',
           venue: work['journal-title']?.value || '',
@@ -112,7 +100,7 @@
     return [...extras.values()].sort((a, b) => b.year.localeCompare(a.year));
   };
 
-  const fetchCounts = async (dois) => {
+  const fetchCounts = async (dois, getJson) => {
     const counts = Object.create(null);
     // Crossref ORs repeated DOI filters. Limit the size of each query URL.
     for (let start = 0; start < dois.length; start += 25) {
@@ -144,15 +132,21 @@
     list.setAttribute('aria-busy', 'true');
     messages('正在检查更新…', 'Checking for updates…');
     try {
-      const works = await fetchWorks().catch(() => null);
-      const dois = [...known, ...(works || []).map((work) => work.doi)];
-      const counts = await fetchCounts(dois);
+      const { fetchJson } = await import(refresh.dataset.jsonModule || './fetch-json.mjs');
+      const getJson = (url) => fetchJson(url, {
+        credentials: 'omit', headers: { Accept: 'application/json' }
+      });
+      const works = await fetchWorks(getJson).catch(() => null);
+      const dois = [...new Set([...rendered, ...(works || []).map((work) => work.doi)])];
+      const counts = await fetchCounts(dois, getJson);
       const data = { snapshot, at: Date.now(), counts, works: works || [],
         complete: works !== null && Object.keys(counts).length === dois.length };
       apply(data);
       if (data.complete) {
         try { localStorage.setItem(cacheKey, JSON.stringify(data)); } catch { /* Storage is optional. */ }
       }
+    } catch {
+      messages('暂时无法检查更新，请重试。', 'Could not check for updates. Try again.');
     } finally {
       list.removeAttribute('aria-busy');
       refresh.removeAttribute('aria-disabled');

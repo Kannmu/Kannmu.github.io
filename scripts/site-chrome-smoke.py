@@ -62,9 +62,9 @@ def check(base, browser):
         expect(page.locator('#siteHeader')).to_have_class(re.compile(r'\bnav-ready\b'))
         expect(page.locator('#searchOpen')).to_be_visible()
 
-    # Visiting a page (and even opening an empty search) should not load the index.
+    # Visiting a page (and even opening an empty search) should not load search data or helpers.
     visit('/')
-    search_assets = ('/js/article-search.mjs', '/search.json')
+    search_assets = ('/js/article-search.mjs', '/js/fetch-json.mjs', '/search.json')
     assert not any(asset in requests for asset in search_assets), requests
     page.locator('#searchOpen').click()
     expect(page.locator('#search-input')).to_be_focused()
@@ -77,6 +77,7 @@ def check(base, browser):
     expect(status).to_have_text('No matching articles.')
     expect(page.locator('#search-input')).to_be_focused()
     assert requests.count('/js/article-search.mjs') == 1, requests
+    assert requests.count('/js/fetch-json.mjs') == 1, requests
     assert requests.count('/search.json') == 2, requests
     page.keyboard.press('Escape')
     search = page.locator('#searchPage')
@@ -188,6 +189,48 @@ def check(base, browser):
     expect(first_paint).to_have_url(base + '/about/?ref=early#research')
     assert first_paint.evaluate("localStorage.getItem('kannmu:language')") == 'en'
     early.close()
+
+
+def search_timeout(base, browser):
+    for legacy in (False, True):
+        context = browser.new_context(service_workers='block')
+        context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+        page = context.new_page()
+        page.goto(base + ('/zh/' if legacy else '/'))
+        # Accelerate the eight-second deadline and stall the first response body.
+        page.evaluate('''legacy => {
+          if (legacy) {
+            delete AbortSignal.timeout;
+            const timer = window.setTimeout.bind(window);
+            window.setTimeout = (fn, delay, ...args) => timer(fn, delay === 8000 ? 50 : delay, ...args);
+          } else {
+            const deadline = AbortSignal.timeout.bind(AbortSignal);
+            AbortSignal.timeout = delay => deadline(delay === 8000 ? 50 : delay);
+          }
+          const fetch = window.fetch.bind(window);
+          let stalled = false;
+          window.fetch = (input, options) => {
+            if (stalled || new URL(input, location.href).pathname !== '/search.json') {
+              return fetch(input, options);
+            }
+            stalled = true;
+            const signal = options?.signal;
+            return Promise.resolve({ok: true, json: () => new Promise((_, reject) => {
+              if (signal?.aborted) reject(signal.reason);
+              else signal?.addEventListener('abort', () => reject(signal.reason), {once: true});
+            })});
+          };
+        }''', legacy)
+        page.locator('#searchOpen').click()
+        page.locator('#search-input').fill('zzzz-no-article')
+        status = page.locator('#search-status')
+        expect(status).to_have_text('暂时无法搜索文章。' if legacy else 'Article search is temporarily unavailable.')
+        results = page.locator('#search-results')
+        assert results.get_attribute('aria-busy') is None
+        page.locator('[data-search-retry]').click()
+        expect(status).to_have_text('没有找到匹配的文章。' if legacy else 'No matching articles.')
+        expect(page.locator('#search-input')).to_be_focused()
+        context.close()
 
 
 def portfolio_dialog(base, browser):
@@ -305,6 +348,7 @@ def main():
         browser = runtime.chromium.launch(channel=args.channel)
         try:
             check(args.url.rstrip('/'), browser)
+            search_timeout(args.url.rstrip('/'), browser)
             portfolio_dialog(args.url.rstrip('/'), browser)
             theme_preferences(args.url.rstrip('/'), browser)
         finally:

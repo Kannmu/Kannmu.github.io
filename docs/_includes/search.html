@@ -1,4 +1,5 @@
-<dialog class="site-dialog search-page" id="searchPage" data-surface-dismiss aria-labelledby="search-label" data-index="{{ '/search.json' | relative_url }}">
+<dialog class="site-dialog search-page" id="searchPage" data-surface-dismiss aria-labelledby="search-label" data-index="{{ '/search.json' | relative_url }}"
+  data-json-module="{{ '/js/fetch-json.mjs' | relative_url }}?v={{ site.asset_versions.fetch_json_js }}">
   {%- capture search_close_label -%}{% if document_lang == 'zh-CN' %}关闭搜索{% else %}Close search{% endif %}{%- endcapture -%}
   {% include dialog-close.html label=search_close_label id='searchClose' %}
   <div class="search-main">

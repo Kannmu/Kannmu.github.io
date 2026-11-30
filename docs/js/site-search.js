@@ -16,10 +16,8 @@ function setupSearch(dialog) {
   async function loadLookup() {
     const [{ buildArticleSearch, findArticles }, entries] = await Promise.all([
       import('./article-search.mjs'),
-      fetch(dialog.dataset.index, { credentials: 'same-origin' }).then((response) => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return response.json();
-      })
+      import(dialog.dataset.jsonModule || './fetch-json.mjs')
+        .then(({ fetchJson }) => fetchJson(dialog.dataset.index)),
     ]);
     const index = buildArticleSearch(entries);
     return (query) => findArticles(index, query, lang);

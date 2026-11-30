@@ -243,7 +243,8 @@
             <span>{% if about_zh %}数据日期：{% else %}Snapshot date:{% endif %}</span>
             <time id="publication-snapshot" datetime="{{ metrics.updated | date_to_xmlschema }}">{% include site-content/article-date.html date=metrics.updated %}</time>
             {%- endif %}
-            <button type="button" class="pub-act" data-refresh-publications aria-describedby="publication-refresh-status" hidden>{% if about_zh %}检查更新{% else %}Check for updates{% endif %}</button>
+            <button type="button" class="pub-act" data-refresh-publications aria-describedby="publication-refresh-status" hidden
+              data-json-module="{{ '/js/fetch-json.mjs' | relative_url }}?v={{ site.asset_versions.fetch_json_js }}">{% if about_zh %}检查更新{% else %}Check for updates{% endif %}</button>
              <span id="publication-refresh-status" data-sync-state role="status"></span>
           </p>
         </div>
