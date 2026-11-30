@@ -1,12 +1,12 @@
 {%- if include.direction == 'down' -%}
   {%- assign jump_target = '#page-bottom' -%}
-  {%- assign jump_icon = 'arrow-down-to-line' -%}
+  {%- assign jump_icon_path = 'M5 21h14M12 3v14m-6-6 6 6 6-6' -%}
   {%- capture jump_label -%}{% if document_lang == 'zh-CN' %}跳到底部{% else %}Jump to bottom{% endif %}{%- endcapture -%}
 {%- else -%}
   {%- assign jump_target = '#top' -%}
-  {%- assign jump_icon = 'arrow-up-to-line' -%}
+  {%- assign jump_icon_path = 'M5 3h14M12 21V7m-6 6 6-6 6 6' -%}
   {%- capture jump_label -%}{% if document_lang == 'zh-CN' %}回到顶部{% else %}Back to top{% endif %}{%- endcapture -%}
 {%- endif -%}
 <a class="tool-btn page-jump-link" href="{{ jump_target }}" aria-label="{{ jump_label }}" title="{{ jump_label }}">
-  {% include ui-icon.html name=jump_icon %}
+  <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ jump_icon_path }}"/></svg>
 </a>

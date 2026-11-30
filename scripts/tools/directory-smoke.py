@@ -56,7 +56,9 @@ def check_footer_content_not_clipped(page):
 def check_jumps(page, names, activate):
     dock = page.locator(".page-jumps")
     top, bottom = [dock.get_by_role("link", name=name, exact=True) for name in names]
-    page.wait_for_function("""() => [...document.querySelectorAll('.page-jumps use')].every(use => use.getBBox().height > 0)""")
+    icons = dock.locator("svg path")
+    expect(icons).to_have_count(2)
+    assert icons.evaluate_all("nodes => nodes.every(path => path.getBBox().height > 0)")
     expect(page.locator("body#top")).to_have_count(1)
     assert dock.evaluate("""nav => {
       const main = nav.parentElement;
@@ -178,8 +180,9 @@ def main():
         expect(mobile.locator("#tool-pholo")).to_be_visible()
         check_jumps(mobile, ("回到顶部", "跳到底部"), lambda link: link.tap())
 
-        static = browser.new_page(java_script_enabled=False, reduced_motion="reduce",
+        static = browser.new_page(java_script_enabled=False, reduced_motion="reduce", service_workers="block",
                                   viewport={"width": 320, "height": 360})
+        static.route("**/tools/shared/icons.svg*", lambda route: route.abort())
         static.goto(f"{base}/tools/", wait_until="domcontentloaded")
         expect(static.locator("a.toolbox-open:visible")).to_have_count(len(catalog["tools"]))
         check_footer_clearance(static)
