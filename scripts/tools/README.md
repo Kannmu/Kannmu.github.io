@@ -58,6 +58,17 @@ node scripts/tools/cli.mjs check
 
 CalcFlow 和 PhoLo 共用各自的规范网址。清单的 `localized_urls["zh-CN"]` 为中文目录和 [目录 JSON](https://kannmu.top/tools/catalog.json) 提供 `?lang=zh-CN` 入口，不增加独立索引页。发布命令把 `docs/_includes/static-tools/<id>-header.html` 放在应用前、`docs/_includes/static-tools/<id>.html` 放在应用后（两处均可选）。有说明且清单设为 `ads: true` 时，复用站点的广告验证与页尾广告位。实际投放仍取决于 `adsense_serving_enabled` 和广告位配置。
 
+### 同步卧底词对工坊
+
+先在 SPS-DC 仓库生成词库并编译论文，再从站点根目录运行：
+
+```sh
+node scripts/tools/undercover-pair-release.mjs "<SPS-DC 项目目录>"
+node --test scripts/tools/undercover-pair-lab.test.mjs
+```
+
+脚本将同一份双语词库、12 轮示例和编译后的 PDF 发布到 [Undercover Pair Lab](../../docs/tools/undercover-pair-lab/index.html)。Jekyll 同步渲染中英文页面、工具目录和游戏目录。数据字段和嵌入方法见[引用与接口说明](../../docs/tools/undercover-pair-lab/llms.txt)。
+
 ## 快速上手
 
 只为需要上手指引的工具添加 [双语文案](../../docs/_data/tool_guides.yml)：一句用途、两三步，使用页面上的按钮名。用 `{% include tool-guide.html %}` 在标题或对应控件旁放置默认展开、可手动收起的指南。独立双语页用 `page.lang` 渲染当前语言；通过 `?lang=` 切换的工具传入 `tool_id` 和 `query=true`。纯展示页和普通搜索、筛选表无需添加。

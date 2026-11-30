@@ -1,0 +1,152 @@
+en:
+  games: Games
+  title: Foldlight
+  intro: A stone city to explore, one fold at a time.
+  enter: Enter the city
+  resume: Keep exploring
+  journal: Field book
+  close: Close
+  canvas: First-person view of the stone city
+  compass: Compass
+  jump: Jump
+  print: Print
+  fold: Fold
+  pause: Pause
+  controls: How to play
+  walk: Walk
+  look: Look
+  mouse: Mouse or arrow keys
+  run: Run
+  touch: Drag on the left to walk. Drag on the right to look.
+  how: Aim at stone. Print saves its shape. Fold moves a corner and bends the stone around it.
+  bookHelp: Select a print to stand where you found it.
+  prints: Shape prints
+  map: Map
+  areas: Areas explored
+  place: Place name
+  mark: Mark this spot
+  remove: Remove mark
+  mapHelp: Walk into a new area to fill in the map.
+  world: World
+  worldName: World name
+  open: Open
+  share: Copy starting city link
+  sunlight: Sunlight
+  morning: Morning
+  noon: Noon
+  dusk: Dusk
+  home: Back to the start
+  undo: Undo last fold
+  javascript: Turn on JavaScript to enter the city.
+  status:
+    loading: Opening the city…
+    unsupported: This browser could not draw the city. Turn on graphics acceleration or try another browser.
+    failed: The city could not open. Try again.
+    lost: The picture stopped. Reopen the city to continue.
+    retry: Reopen the city
+    saved: Print added
+    seen: Already in your book
+    folded: Stone folded
+    undone: Fold undone
+    noTarget: Aim at a stone face nearby.
+    noFold: Try another face, or take a step back.
+    noUndo: Return to your last fold and step clear of it.
+    full: Unfold an old corner before folding a new one.
+    copied: Link to the starting city copied
+    copyManually: World link
+    unavailable: This browser cannot save progress here.
+    return: Return here
+    missing: Not found yet
+    move: Move
+    aim: Look around
+    dirs: [N, NE, E, SE, S, SW, W, NW]
+  forms:
+    finial: Tip
+    beam: Beam
+    arcade: Arch
+    buttress: Foot
+    terrace: Ledge
+    cloister: Alcove
+    vault: Vault
+    gallery: Passage
+    rotunda: Hollow
+    ridge: Ridge
+    saddle: Saddle
+    stair: Step
+    bridge: Span
+zh-CN:
+  games: 游戏
+  title: 折光之城
+  intro: 走进石城，看看一道折痕能通向哪里。
+  enter: 进入石城
+  resume: 继续探索
+  journal: 探索手记
+  close: 关闭
+  canvas: 第一人称石城视野
+  compass: 指南针
+  jump: 跳跃
+  print: 拓印
+  fold: 折石
+  pause: 暂停
+  controls: 怎么玩
+  walk: 行走
+  look: 转头
+  mouse: 鼠标或方向键
+  run: 快跑
+  touch: 左手拖动行走，右手拖动转头。
+  how: 对准石面。点「拓印」记下它的形状；点「折石」翻动一个角，周围的石面会一起变。
+  bookHelp: 选一枚拓印，就能回到发现它的地方。
+  prints: 形状拓印
+  map: 地图
+  areas: 已走过的区域
+  place: 地点名称
+  mark: 标记这里
+  remove: 移除标记
+  mapHelp: 每走进一片新区域，地图就会多出一块。
+  world: 世界
+  worldName: 世界名称
+  open: 打开
+  share: 复制初始石城链接
+  sunlight: 阳光
+  morning: 清晨
+  noon: 正午
+  dusk: 黄昏
+  home: 回到起点
+  undo: 撤回上次折石
+  javascript: 开启 JavaScript 后即可进入石城。
+  status:
+    loading: 正在展开石城…
+    unsupported: 浏览器未能画出石城。请开启图形加速，或换个浏览器再试。
+    failed: 石城没能打开，请再试一次。
+    lost: 画面中断了。重新打开石城即可继续。
+    retry: 重新打开石城
+    saved: 已收进手记
+    seen: 手记里已有这枚拓印
+    folded: 石面已折叠
+    undone: 已撤回折石
+    noTarget: 请对准附近的石面。
+    noFold: 换一块石面，或往后退一步。
+    noUndo: 回到上次折石的地方，稍稍退开再试。
+    full: 先展开一个旧折角，再折新的角。
+    copied: 已复制初始石城链接
+    copyManually: 世界链接
+    unavailable: 当前浏览器无法在这里保存进度。
+    return: 回到这里
+    missing: 尚未发现
+    move: 行走
+    aim: 转头
+    dirs: [北, 东北, 东, 东南, 南, 西南, 西, 西北]
+  forms:
+    finial: 石尖
+    beam: 石梁
+    arcade: 石拱
+    buttress: 墙脚
+    terrace: 石台
+    cloister: 壁龛
+    vault: 拱顶
+    gallery: 过道
+    rotunda: 石窝
+    ridge: 石脊
+    saddle: 鞍部
+    stair: 台阶
+    bridge: 石跨

@@ -56,6 +56,7 @@ class Document(HTMLParser):
         self.early_locale = False
         self.site_language_links = 0
         self.stylesheets = set()
+        self.entry_files = set()
         self.times = set()
         self.has_ad_unit = False
         self.sprite_icons = set()
@@ -97,8 +98,13 @@ class Document(HTMLParser):
                 self.resources.add((attr.get("type"), attr.get("href")))
         elif tag == "link" and attr.get("rel") == "stylesheet":
             self.stylesheets.add(attr.get("href"))
+        elif tag == "link" and (attr.get("rel") == "modulepreload" or (
+                attr.get("rel") == "preload" and attr.get("as") in {"script", "style"})):
+            self.entry_files.add(attr.get("href"))
         elif tag == "a" and attr.get("href"):
             self.links.add(attr["href"])
+            if "download" in attr or attr.get("type") == "application/pdf":
+                self.entry_files.add(attr["href"])
             if "data-site-language" in attr:
                 self.site_language_links += 1
         elif tag == "script":
@@ -179,6 +185,15 @@ def resource_text(url):
     require(path.is_file(), f"Missing output for {url}")
     return path.read_text(encoding="utf-8") if path.is_file() else ""
 
+
+def check_entry_files(url, doc):
+    for link in sorted(filter(None, doc.scripts | doc.stylesheets | doc.entry_files)):
+        asset = urlsplit(urljoin(url, link))
+        if asset.scheme != "https" or asset.netloc != urlsplit(ORIGIN).netloc or not asset.path:
+            continue
+        path = output(asset.path).resolve()
+        require(path.is_relative_to(ROOT) and path.is_file(),
+                f"Missing published asset {asset.path} referenced by {url}")
 
 def check_profile(locs):
     data_url = ORIGIN + "/about/profile.json"
@@ -567,10 +582,13 @@ def main():
                             f"Non-reciprocal hreflang for {url} → {other_url}")
     sprite = check_icon_sprite()
     for url in locs:
-        if not urlsplit(url).path.endswith(("/", ".html")):
+        path = urlsplit(url).path
+        if not path.endswith(("/", ".html")):
             continue
         doc = document(url)
         if doc:
+            if path.startswith(("/tools/", "/games/")):
+                check_entry_files(url, doc)
             require(not (doc.sprite_icons - sprite), f"Unknown shared icons at {url}: {sorted(doc.sprite_icons - sprite)}")
             retired = {urlsplit(urljoin(url, link)).path for link in doc.links}.intersection(RETIRED_ROUTES)
             require(not retired, f"Links to retired pages at {url}: {retired}")

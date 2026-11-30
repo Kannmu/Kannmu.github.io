@@ -1,0 +1,679 @@
+{
+  "schema_version": 1,
+  "type": "undercover-deck",
+  "pool_version": "4.0.0",
+  "seed": "spsdc-starter-v4",
+  "filters": {
+    "category": "all",
+    "difficulty": "mixed"
+  },
+  "categories": [
+    {
+      "id": "animals",
+      "name": {
+        "en": "Animals",
+        "zh-CN": "动物"
+      }
+    },
+    {
+      "id": "culture",
+      "name": {
+        "en": "Arts & media",
+        "zh-CN": "艺术与媒介"
+      }
+    },
+    {
+      "id": "food",
+      "name": {
+        "en": "Food & drink",
+        "zh-CN": "饮食"
+      }
+    },
+    {
+      "id": "leisure",
+      "name": {
+        "en": "Sports & games",
+        "zh-CN": "运动与游戏"
+      }
+    },
+    {
+      "id": "making",
+      "name": {
+        "en": "Crafts & making",
+        "zh-CN": "手工与制作"
+      }
+    },
+    {
+      "id": "nature",
+      "name": {
+        "en": "Land, sky & weather",
+        "zh-CN": "地貌与天气"
+      }
+    },
+    {
+      "id": "objects",
+      "name": {
+        "en": "Household & tools",
+        "zh-CN": "家居与工具"
+      }
+    },
+    {
+      "id": "people",
+      "name": {
+        "en": "People & feelings",
+        "zh-CN": "人物与情绪"
+      }
+    },
+    {
+      "id": "places",
+      "name": {
+        "en": "Places & venues",
+        "zh-CN": "地点与场所"
+      }
+    },
+    {
+      "id": "plants",
+      "name": {
+        "en": "Plants & gardens",
+        "zh-CN": "植物与园艺"
+      }
+    },
+    {
+      "id": "transport",
+      "name": {
+        "en": "Transport",
+        "zh-CN": "交通"
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "id": "magazine--newspaper",
+      "category": "culture",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Newspaper",
+          "Magazine"
+        ],
+        "zh-CN": [
+          "报纸",
+          "杂志"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You flip through its pages to find an article",
+            "People may read it on a commute",
+            "New issues come out regularly"
+          ],
+          "distinct": [
+            "Often there is a front-page headline about something that just happened",
+            "A glossy cover can center on a single theme"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "翻翻页就能找到想看的文章",
+            "有人会在通勤路上读",
+            "过一阵子就会出新一期"
+          ],
+          "distinct": [
+            "头版常有一条刚发生的新闻作大标题",
+            "光亮的封面可以围绕一个主题来设计"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Frequently released print publication focused on current news",
+          "Periodic print publication featuring topical articles and images"
+        ],
+        "zh-CN": [
+          "高频发行、侧重时事的纸质出版物",
+          "定期出版、刊登专题文章和图片的纸质刊物"
+        ]
+      }
+    },
+    {
+      "id": "sunrise--sunset",
+      "category": "nature",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Sunrise",
+          "Sunset"
+        ],
+        "zh-CN": [
+          "日出",
+          "日落"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "The sky can turn orange or pink",
+            "It happens with the Sun near the horizon",
+            "People stop to take pictures of it"
+          ],
+          "distinct": [
+            "After it, the day gets brighter",
+            "After it, darkness comes in"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "天边可能泛橙色或粉色",
+            "发生时太阳就在地平线附近",
+            "人们会停下来拍照"
+          ],
+          "distinct": [
+            "过后天会越来越亮",
+            "过后夜色会慢慢加深"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Morning appearance of the Sun above the horizon",
+          "Evening descent of the Sun below the horizon"
+        ],
+        "zh-CN": [
+          "早晨太阳从地平线上升起的时刻",
+          "傍晚太阳沉到地平线下的时刻"
+        ]
+      }
+    },
+    {
+      "id": "dread--worry",
+      "category": "people",
+      "difficulty": "hard",
+      "words": {
+        "en": [
+          "Dread",
+          "Worry"
+        ],
+        "zh-CN": [
+          "惧怕",
+          "担忧"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It can keep you awake the night before",
+            "Your stomach may feel tight",
+            "You imagine what could go wrong"
+          ],
+          "distinct": [
+            "A particular event ahead can feel almost unbearable to face",
+            "Your mind keeps returning to a set of possible problems"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "前一晚可能为此睡不着",
+            "胃里可能会发紧",
+            "脑子里会想事情可能在哪儿出岔子"
+          ],
+          "distinct": [
+            "一想到那件具体的事迟早得面对，就觉得很难熬",
+            "好几个可能出问题的地方一直在脑子里转"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Heavy foreboding about something expected to happen",
+          "Repeated uneasy thoughts about an uncertain outcome"
+        ],
+        "zh-CN": [
+          "面对预料将发生的事时沉重又害怕的感觉",
+          "对不确定的结果反复感到不安"
+        ]
+      }
+    },
+    {
+      "id": "elevator--escalator",
+      "category": "transport",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Elevator",
+          "Escalator"
+        ],
+        "zh-CN": [
+          "电梯",
+          "自动扶梯"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You often find one in a mall",
+            "It helps people move between floors",
+            "People can stand on it and let it move them"
+          ],
+          "distinct": [
+            "You press a button and the doors close around you",
+            "The steps keep circulating as people get on and off"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "商场里经常见到",
+            "能把人从一层送到另一层",
+            "站着不动也能被带过去"
+          ],
+          "distinct": [
+            "按一下按钮，然后门在面前关上",
+            "乘客上下的时候，台阶还在循环转动"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Enclosed vertical passenger lift",
+          "Motorized continuous moving stairway"
+        ],
+        "zh-CN": [
+          "用封闭轿厢垂直运送乘客的装置",
+          "连续运转的电动楼梯"
+        ]
+      }
+    },
+    {
+      "id": "daffodil--tulip",
+      "category": "plants",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Tulip",
+          "Daffodil"
+        ],
+        "zh-CN": [
+          "郁金香",
+          "黄水仙"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It often blooms in spring",
+            "It grows from a bulb",
+            "You can see beds of it in a park"
+          ],
+          "distinct": [
+            "The upright petals make a simple cup",
+            "A little trumpet sticks out from the center"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "常在春天开花",
+            "从地下的鳞茎长出来",
+            "公园里能见到成片栽种的"
+          ],
+          "distinct": [
+            "竖起的花瓣围成一个杯形",
+            "花中央突出一截小喇叭"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Bulb flower with an upright, cup-shaped bloom",
+          "Bulb flower with a trumpet-shaped center"
+        ],
+        "zh-CN": [
+          "开直立杯形花朵的球根植物",
+          "花心呈喇叭状的球根植物"
+        ]
+      }
+    },
+    {
+      "id": "crochet--knitting",
+      "category": "making",
+      "difficulty": "hard",
+      "words": {
+        "en": [
+          "Knitting",
+          "Crochet"
+        ],
+        "zh-CN": [
+          "棒针编织",
+          "钩针编织"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You work from a ball of yarn",
+            "You can make a scarf at home",
+            "Miss a loop and you may have to undo some work"
+          ],
+          "distinct": [
+            "A whole row of active loops can sit on a needle",
+            "One hook usually holds a single active loop at a time"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "从一团毛线里抽线来做",
+            "在家就能做出一条围巾",
+            "漏掉一个线圈，可能得拆开一段重来"
+          ],
+          "distinct": [
+            "一整排还没收住的线圈可以都套在针上",
+            "一把带钩的针通常一次只留着一个活动线圈"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Making yarn fabric with two knitting needles or a circular needle",
+          "Making yarn fabric by drawing loops through one another with a hook"
+        ],
+        "zh-CN": [
+          "用一对棒针或环形针把毛线织成布面的手艺",
+          "用钩针把线圈套结成织物的手艺"
+        ]
+      }
+    },
+    {
+      "id": "bus-station--train-station",
+      "category": "places",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Bus station",
+          "Train station"
+        ],
+        "zh-CN": [
+          "客运汽车站",
+          "火车站"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You can look for the departure board",
+            "Travelers wait there with bags",
+            "You may have to show a ticket before boarding"
+          ],
+          "distinct": [
+            "Coaches pull into numbered road bays",
+            "People board beside a set of tracks"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "可以先找发车信息牌",
+            "旅客提着行李在那里等候",
+            "上车前可能要出示车票"
+          ],
+          "distinct": [
+            "长途客车开进编号的停车位",
+            "乘客在铁轨旁的站台上车"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Terminal for intercity coaches",
+          "Terminal or stop for rail passengers"
+        ],
+        "zh-CN": [
+          "长途客车停靠和发车的站点",
+          "办理铁路旅客乘降的站点"
+        ]
+      }
+    },
+    {
+      "id": "sea-lion--true-seal",
+      "category": "animals",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "True seal",
+          "Sea lion"
+        ],
+        "zh-CN": [
+          "海豹",
+          "海狮"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It hauls out to rest on land",
+            "Its feet look like flippers",
+            "It hunts in the sea"
+          ],
+          "distinct": [
+            "On land it often wriggles on its belly",
+            "With rear flippers turned under, it can walk on land"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "它会上岸趴着休息",
+            "它的脚是鳍状的",
+            "它在海里捕食"
+          ],
+          "distinct": [
+            "在陆地上通常贴着肚皮往前挪",
+            "后鳍肢转到身下后，它能在地面上走"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Earless seal from the family Phocidae",
+          "Eared pinniped with mobile hind flippers"
+        ],
+        "zh-CN": [
+          "海豹科、没有外耳廓的鳍足类",
+          "有外耳廓、后鳍肢可转向前的鳍足类"
+        ]
+      }
+    },
+    {
+      "id": "eight-ball-pool--snooker",
+      "category": "leisure",
+      "difficulty": "hard",
+      "words": {
+        "en": [
+          "Eight-ball pool",
+          "Snooker"
+        ],
+        "zh-CN": [
+          "黑八台球",
+          "斯诺克"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You strike a white ball with a cue",
+            "There are pockets around the table",
+            "The playing surface is often green"
+          ],
+          "distinct": [
+            "One player takes the stripes, the other takes the solids",
+            "Players alternate a red with another color while reds remain"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "用球杆击打白色母球",
+            "桌边分布着袋口",
+            "台面常见的是绿色"
+          ],
+          "distinct": [
+            "一方打条纹球，另一方打纯色球",
+            "红球还在台面时，进一颗红球后要接一颗别的颜色"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Pocket billiards with solid and striped object balls",
+          "Cue sport using red and colored balls with assigned values"
+        ],
+        "zh-CN": [
+          "用纯色球和条纹球分组的落袋式台球玩法",
+          "用红球和不同分值彩球进行的落袋式台球玩法"
+        ]
+      }
+    },
+    {
+      "id": "contact-lenses--glasses",
+      "category": "objects",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Glasses",
+          "Contact lenses"
+        ],
+        "zh-CN": [
+          "框架眼镜",
+          "隐形眼镜"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "They help bring distant signs into focus",
+            "You need to keep them clean",
+            "An eye doctor can prescribe them"
+          ],
+          "distinct": [
+            "A frame rests on the bridge of your nose",
+            "Each thin disc sits directly on the eye"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "能把远处模糊的招牌看清",
+            "要注意保持清洁",
+            "眼科医生可以为此开处方"
+          ],
+          "distinct": [
+            "镜架架在鼻梁上",
+            "每个薄片直接贴在眼球前面"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Framed lenses worn to correct vision",
+          "Thin corrective lenses worn against the cornea"
+        ],
+        "zh-CN": [
+          "用镜架戴在眼前来矫正视力的镜片",
+          "直接贴在角膜前方的薄矫正镜片"
+        ]
+      }
+    },
+    {
+      "id": "nectarine--peach",
+      "category": "food",
+      "difficulty": "hard",
+      "words": {
+        "en": [
+          "Peach",
+          "Nectarine"
+        ],
+        "zh-CN": [
+          "毛桃",
+          "油桃"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It is best when ripe and fragrant",
+            "There is one large pit inside",
+            "Juice can run down your wrist"
+          ],
+          "distinct": [
+            "The skin feels faintly fuzzy",
+            "The skin feels smooth without peeling it"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "熟透有香味的时候最好吃",
+            "里面有一颗大果核",
+            "咬一口，汁水能顺着手腕流下来"
+          ],
+          "distinct": [
+            "果皮摸起来有一层细绒",
+            "不用削皮，摸着也是光溜溜的"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Fuzzy-skinned peach fruit",
+          "Smooth-skinned peach variety sold as nectarines"
+        ],
+        "zh-CN": [
+          "果皮上带绒毛的桃子",
+          "市面上称为油桃的光皮桃品种"
+        ]
+      }
+    },
+    {
+      "id": "organ--piano",
+      "category": "culture",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Piano",
+          "Organ"
+        ],
+        "zh-CN": [
+          "钢琴",
+          "管风琴"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "There are rows of black and white keys",
+            "You can play a tune and chords at the same time",
+            "It can fill a hall with sound"
+          ],
+          "distinct": [
+            "The note begins with a little hammer striking a string",
+            "Air moves through pipes as you hold a key down"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "面前排列着黑键和白键",
+            "能同时弹旋律和和弦",
+            "它一响，声音能传遍大厅"
+          ],
+          "distinct": [
+            "小击槌一敲弦，音就出来了",
+            "按键不松，空气就会持续通过音管发声"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Keyboard instrument where hammers strike strings",
+          "Keyboard instrument producing sound by sending air through pipes"
+        ],
+        "zh-CN": [
+          "按键后由击槌敲弦发声的乐器",
+          "靠按键控制空气通过音管发声的乐器"
+        ]
+      }
+    }
+  ]
+}

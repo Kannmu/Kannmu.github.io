@@ -1,3 +1,10 @@
+undercover-pair-lab:
+  purpose: Word game and deck builder
+  description: Pass one device to play Undercover, or build word-pair decks and export them as JSON or CSV.
+  access: Runs in your browser
+  zh:
+    name: 谁是卧底词对工坊
+    purpose: 词语游戏与词包生成
 livecrop:
   purpose: Automatic photo composition
   description: Compare the top results that the model selects from crops, rotations, and changes in perspective.

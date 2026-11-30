@@ -4,12 +4,15 @@ on:
   pull_request:
     paths:
       - 'docs/**'
+      - 'scripts/games/**'
       - 'scripts/check-site.py'
       - 'scripts/asset-versions.py'
       - 'scripts/repository-budget.py'
       - 'scripts/site-performance-smoke.py'
       - 'scripts/tools/directory-smoke.py'
       - 'scripts/tools/pholo-import-smoke.py'
+      - 'scripts/tools/pholo-picker-smoke.py'
+      - 'scripts/tools/pholo-photo-save-smoke.py'
       - 'scripts/tools/tool-feedback-smoke.py'
       - 'scripts/search-discovery.py'
       - 'scripts/site-sw.test.mjs'
@@ -17,18 +20,24 @@ on:
       - 'scripts/site-chrome-smoke.py'
       - 'scripts/serve-site.py'
       - 'scripts/tools/guide-smoke.py'
+      - 'scripts/tools/undercover-pair-lab.test.mjs'
+      - 'scripts/tools/undercover-pair-lab-smoke.py'
+      - 'scripts/tools/undercover-pair-release.mjs'
       - 'scripts/article-search.test.mjs'
       - 'scripts/tools/research/check.py'
       - '.github/workflows/site-discovery.yml'
   push:
     paths:
       - 'docs/**'
+      - 'scripts/games/**'
       - 'scripts/check-site.py'
       - 'scripts/asset-versions.py'
       - 'scripts/repository-budget.py'
       - 'scripts/site-performance-smoke.py'
       - 'scripts/tools/directory-smoke.py'
       - 'scripts/tools/pholo-import-smoke.py'
+      - 'scripts/tools/pholo-picker-smoke.py'
+      - 'scripts/tools/pholo-photo-save-smoke.py'
       - 'scripts/tools/tool-feedback-smoke.py'
       - 'scripts/search-discovery.py'
       - 'scripts/site-sw.test.mjs'
@@ -36,6 +45,9 @@ on:
       - 'scripts/site-chrome-smoke.py'
       - 'scripts/serve-site.py'
       - 'scripts/tools/guide-smoke.py'
+      - 'scripts/tools/undercover-pair-lab.test.mjs'
+      - 'scripts/tools/undercover-pair-lab-smoke.py'
+      - 'scripts/tools/undercover-pair-release.mjs'
       - 'scripts/article-search.test.mjs'
       - 'scripts/tools/research/check.py'
       - '.github/workflows/site-discovery.yml'
@@ -68,8 +80,12 @@ jobs:
         run: python3 -B scripts/asset-versions.py
       - name: Check shared toolbox JavaScript syntax
         run: node --check docs/tools/shared/directory.js
+      - name: Test Foldlight world rules and saved maps
+        run: node --test scripts/games/foldlight.test.mjs
       - name: Test language selection and bilingual article search
         run: node --test scripts/site-locale.test.mjs scripts/article-search.test.mjs
+      - name: Test Undercover word-disjoint decks and game rules
+        run: node --test scripts/tools/undercover-pair-lab.test.mjs
       - name: Build with the GitHub Pages Jekyll image
         uses: actions/jekyll-build-pages@v1
         with:
@@ -100,9 +116,13 @@ jobs:
           python -B scripts/site-chrome-smoke.py "$origin" --channel chromium
           python -B scripts/site-performance-smoke.py "$origin" --channel chromium
           python -B scripts/tools/directory-smoke.py "$origin"
+          python -B scripts/games/foldlight-smoke.py "$origin"
           python -B scripts/tools/guide-smoke.py "$origin"
+          python -B scripts/tools/undercover-pair-lab-smoke.py "$origin"
           python -B scripts/tools/tool-feedback-smoke.py "$origin" --channel chromium
           python -B scripts/tools/pholo-import-smoke.py "$origin"
+          python -B scripts/tools/pholo-picker-smoke.py "$origin"
+          python -B scripts/tools/pholo-photo-save-smoke.py "$origin"
       - name: Verify deployed site and notify IndexNow about editorial changes
         if: >-
           github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&

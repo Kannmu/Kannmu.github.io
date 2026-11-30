@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="{{ page.lang | escape }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#133e42">
+  {% include seo-head.html %}
+  <link rel="alternate" type="application/json" href="{{ site.game_catalog_path | absolute_url }}" title="Kannmu Games">
+  <link rel="icon" href="{{ '/img/favicon_K.ico' | relative_url }}">
+  {%- assign game_base = page.game_id | prepend: '/games/' | append: '/' -%}
+  <link rel="stylesheet" href="{{ game_base | append: 'game.css' | relative_url }}">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":{{ page.title | jsonify }},"description":{{ page.description | jsonify }},"url":{{ page.url | absolute_url | jsonify }},"image":{{ page.image | absolute_url | jsonify }},"inLanguage":{{ page.lang | jsonify }},"gamePlatform":"Web browser","playMode":"SinglePlayer","isAccessibleForFree":true}</script>
+  {% include site-locale.html %}
+</head>
+<body>
+  {{ content }}
+  <script type="module" src="{{ game_base | append: 'app.js' | relative_url }}"></script>
+</body>
+</html>

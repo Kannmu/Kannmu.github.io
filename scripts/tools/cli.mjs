@@ -146,7 +146,7 @@ function build(app, output, tool) {
   assertOutput(output);
   const index = join(output, 'index.html');
   const canonical = `<link rel="canonical" href="${h(new URL(toolUrl(tool), site).href)}">`;
-  const html = text(index);
+  const html = text(index).replace(/\r+\n/g, '\n');
   if (/^\s*---/.test(html) || !/<\/head>/i.test(html)) fail(`Expected a static HTML document: ${index}`);
   const notes = `static-tools/${tool.id}.html`;
   const headerNotes = `static-tools/${tool.id}-header.html`;

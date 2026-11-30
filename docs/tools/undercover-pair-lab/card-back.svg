@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="216" height="192" viewBox="0 0 216 192" fill="none">
+  <defs>
+    <pattern id="weave" width="18" height="18" patternUnits="userSpaceOnUse">
+      <path d="M0 9 9 0l9 9-9 9z" stroke="#81ac92" stroke-opacity=".36"/>
+    </pattern>
+  </defs>
+  <g transform="rotate(14 110 96)">
+    <rect x="70" y="23" width="110" height="149" rx="7" fill="#a9cbb6" stroke="#102d28" stroke-width="2"/>
+    <rect x="78" y="31" width="94" height="133" rx="4" stroke="#406e5b" stroke-width="1.5"/>
+    <path d="m155 44 7 7-7 7-7-7zm0 97 7 7-7 7-7-7z" fill="#406e5b"/>
+  </g>
+  <g transform="rotate(-10 104 97)">
+    <rect x="41" y="16" width="110" height="149" rx="7" fill="#f3f3e8" stroke="#102d28" stroke-width="2"/>
+    <rect x="48" y="23" width="96" height="135" rx="4" fill="#163d33"/>
+    <rect x="50" y="25" width="92" height="131" rx="3" fill="url(#weave)" stroke="#9abfa8"/>
+    <path d="M96 54 133 91l-37 37-37-37z" fill="#163d33" stroke="#d9e4cc" stroke-width="1.5"/>
+    <path d="M73 91s9-13 23-13 23 13 23 13-9 13-23 13-23-13-23-13Z" stroke="#f5e4a5" stroke-width="2.4" stroke-linejoin="round"/>
+    <circle cx="96" cy="91" r="5.5" fill="#f5e4a5"/>
+    <path d="m60 29 5 5-5 5-5-5zm72 112 5 5-5 5-5-5z" fill="#f5e4a5"/>
+  </g>
+</svg>

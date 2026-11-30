@@ -153,7 +153,11 @@ def check_games(base, desktop, mobile, static):
     toc_toggle = mobile.locator(".toolbox-sidebar > summary")
     expect(mobile.locator('.toolbox-sidebar')).not_to_have_attribute("open", "")
     toc_toggle.tap()
-    mobile.get_by_role("navigation", name="分类目录").get_by_role("link", name="交易模拟").tap()
+    toc = mobile.get_by_role("navigation", name="分类目录")
+    trading_branch = toc.locator('button[aria-controls="branch-simulation"]')
+    if trading_branch.get_attribute("aria-expanded") == "false":
+        trading_branch.tap()
+    toc.get_by_role("link", name="交易模拟").tap()
     expect(mobile).to_have_url(f"{base}/zh/games/#sp-games-simulation--trading")
     expect(mobile.locator('.toolbox-sidebar')).not_to_have_attribute("open", "")
     assert mobile.evaluate("document.documentElement.scrollWidth === innerWidth")

@@ -12,7 +12,8 @@ Use the linked pages for original text, dates, methodology and limitations. Engl
 
 - [Tools]({{ '/tools/' | absolute_url }}): Browser calculators, photo layouts, image generation, model comparisons and travel planners.
 - [工具箱]({{ '/zh/tools/' | absolute_url }}): Simplified Chinese tool directory.
-- [Browser games]({{ '/games/' | absolute_url }}): Play browser games such as T-Sim Market Replay. [游戏目录]({{ '/zh/games/' | absolute_url }}).
+- [Browser games]({{ '/games/' | absolute_url }}): Explore sandboxes, simulations and word games. [游戏目录]({{ '/zh/games/' | absolute_url }}).
+- [Foldlight]({{ '/games/foldlight/' | absolute_url }}): A first-person stone city built from shared corners. Players collect shapes and change the stone. [折光之城]({{ '/games/foldlight/zh/' | absolute_url }}).
 - [Research profile]({{ '/about/' | absolute_url }}): Linhan Fan’s work on ultrasonic phased arrays, mid-air haptics, gaze interaction, and brain–computer interfaces. [学术主页]({{ '/zh/about/' | absolute_url }}).
 - [Article archive]({{ '/archive/' | absolute_url }}): Engineering notes and research by year and topic.
 - [Portfolio]({{ '/Portfolio/' | absolute_url }}): CAUPA ultrasonic phased array, interaction prototypes, selected granted patents, and photography.

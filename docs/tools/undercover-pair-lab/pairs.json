@@ -1,0 +1,5939 @@
+{
+  "schema_version": 1,
+  "version": "4.0.0",
+  "categories": [
+    {
+      "id": "animals",
+      "name": {
+        "en": "Animals",
+        "zh-CN": "动物"
+      }
+    },
+    {
+      "id": "culture",
+      "name": {
+        "en": "Arts & media",
+        "zh-CN": "艺术与媒介"
+      }
+    },
+    {
+      "id": "food",
+      "name": {
+        "en": "Food & drink",
+        "zh-CN": "饮食"
+      }
+    },
+    {
+      "id": "leisure",
+      "name": {
+        "en": "Sports & games",
+        "zh-CN": "运动与游戏"
+      }
+    },
+    {
+      "id": "making",
+      "name": {
+        "en": "Crafts & making",
+        "zh-CN": "手工与制作"
+      }
+    },
+    {
+      "id": "nature",
+      "name": {
+        "en": "Land, sky & weather",
+        "zh-CN": "地貌与天气"
+      }
+    },
+    {
+      "id": "objects",
+      "name": {
+        "en": "Household & tools",
+        "zh-CN": "家居与工具"
+      }
+    },
+    {
+      "id": "people",
+      "name": {
+        "en": "People & feelings",
+        "zh-CN": "人物与情绪"
+      }
+    },
+    {
+      "id": "places",
+      "name": {
+        "en": "Places & venues",
+        "zh-CN": "地点与场所"
+      }
+    },
+    {
+      "id": "plants",
+      "name": {
+        "en": "Plants & gardens",
+        "zh-CN": "植物与园艺"
+      }
+    },
+    {
+      "id": "transport",
+      "name": {
+        "en": "Transport",
+        "zh-CN": "交通"
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "id": "airplane--helicopter",
+      "category": "transport",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Airplane",
+          "Helicopter"
+        ],
+        "zh-CN": [
+          "固定翼飞机",
+          "直升机"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It can carry people above the ground",
+            "It can be delayed by bad weather",
+            "You can often hear the engine from quite far away"
+          ],
+          "distinct": [
+            "It usually builds speed along a runway before taking off",
+            "It can hover above one spot"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "它能把人载到空中",
+            "天气不好时可能延误",
+            "离得挺远也可能听见发动机声"
+          ],
+          "distinct": [
+            "通常要沿着跑道加速才能起飞",
+            "它能在一个点上方悬停"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Powered aircraft lifted mainly by fixed wings",
+          "Powered aircraft lifted by a spinning main rotor"
+        ],
+        "zh-CN": [
+          "主要靠固定机翼起升的动力飞行器",
+          "靠旋转的主旋翼起升的动力飞行器"
+        ]
+      },
+      "frame": "commercial-aircraft"
+    },
+    {
+      "id": "alligator--crocodile",
+      "category": "animals",
+      "difficulty": "hard",
+      "words": {
+        "en": [
+          "Crocodile",
+          "Alligator"
+        ],
+        "zh-CN": [
+          "鳄鱼",
+          "短吻鳄"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It can wait almost motionless in water",
+            "Its eyes sit high on its head",
+            "Its back looks armored"
+          ],
+          "distinct": [
+            "A lower tooth often sticks out when its jaw is shut",
+            "The broad nose is often rounded like a U"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "它能几乎一动不动地在水里等着",
+            "眼睛长在头顶偏高的位置",
+            "背部看起来像披了铠甲"
+          ],
+          "distinct": [
+            "合嘴时，下面常有一颗牙露在外边",
+            "宽宽的吻部通常呈圆钝的 U 形"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Typical true crocodile with a tapered snout",
+          "Typical alligator with a broad rounded snout"
+        ],
+        "zh-CN": [
+          "吻部多较尖的真鳄类",
+          "吻部较宽圆的短吻鳄类"
+        ]
+      },
+      "frame": "crocodilians"
+    },
+    {
+      "id": "almond--cashew",
+      "category": "food",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Almond",
+          "Cashew"
+        ],
+        "zh-CN": [
+          "杏仁",
+          "腰果"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It is bite-size",
+            "Roasting brings out the aroma",
+            "It can show up in a snack mix"
+          ],
+          "distinct": [
+            "It tends to be flat and pointed, often with brown skin",
+            "It bends like a little crescent"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "个头不大，一口能吃下",
+            "烤一烤香味就出来了",
+            "混合坚果里经常见到"
+          ],
+          "distinct": [
+            "通常扁长带尖，常留着棕色薄皮",
+            "弯得像个小月牙"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Edible almond kernel used as a snack",
+          "Edible curved cashew kernel"
+        ],
+        "zh-CN": [
+          "扁长、常作零食的甜杏仁仁",
+          "弯曲的可食用腰果仁"
+        ]
+      },
+      "frame": "culinary-nuts"
+    },
+    {
+      "id": "aloe--prickly-pear",
+      "category": "plants",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Prickly pear",
+          "Aloe"
+        ],
+        "zh-CN": [
+          "食用仙人掌",
+          "芦荟"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "Its green parts can be thick and fleshy",
+            "You do not have to water it every day",
+            "People grow it in sunny dry spots"
+          ],
+          "distinct": [
+            "Broad paddle-shaped stems grow one from the edge of another",
+            "If you open a thick pointed leaf, you find a clear slippery gel"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "绿色的部分常厚厚的、肉乎乎的",
+            "不用天天浇水",
+            "人们会把它种在有光又干爽的地方"
+          ],
+          "distinct": [
+            "扁平的茎节像一片片桨叶，常从彼此边缘长出",
+            "剖开厚而尖的叶子，里面有透明滑溜的胶质"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Prickly pear cactus with broad segmented pads and edible fruits",
+          "Succulent with thick gel-filled tapering leaves"
+        ],
+        "zh-CN": [
+          "长扁平茎节、能结可食用果实的仙人掌属植物",
+          "叶子厚、末端渐尖、叶内有凝胶的多肉植物"
+        ]
+      },
+      "frame": "water-storing-garden-plants"
+    },
+    {
+      "id": "anger--fear",
+      "category": "people",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Anger",
+          "Fear"
+        ],
+        "zh-CN": [
+          "愤怒",
+          "恐惧"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "Your heart can pound harder",
+            "It can make you react before thinking",
+            "It can start after someone shouts at you"
+          ],
+          "distinct": [
+            "You may want to confront the person who crossed a line",
+            "You may want to get away from whatever feels dangerous"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "心可能一下跳得很快",
+            "可能还没来得及想清楚就有了反应",
+            "有人朝你大喊时，可能立刻有这种感受"
+          ],
+          "distinct": [
+            "你可能很想去找那个做得过分的人理论",
+            "你可能只想离让你觉得危险的东西远一点"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Strong feeling of displeasure in response to wrong or obstruction",
+          "Alarm or dread in response to perceived danger"
+        ],
+        "zh-CN": [
+          "受冒犯或阻碍时可能出现的强烈不快",
+          "察觉可能有危险时产生的害怕与警觉"
+        ]
+      },
+      "frame": "threat-reactions",
+      "evidence": {
+        "legacy_v3": {
+          "rank": 5,
+          "language": "en",
+          "SPS_DC": 0.530691087087087,
+          "SI": 0.094,
+          "ED": 0.5857517517517516,
+          "cos_dist": 0.3047224283218384,
+          "pmi_penalized": false
+        }
+      }
+    },
+    {
+      "id": "apple--pear",
+      "category": "food",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Apple",
+          "Pear"
+        ],
+        "zh-CN": [
+          "苹果",
+          "梨"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "There are small seeds in the center",
+            "The cut surface can go brown",
+            "You can pack one for lunch"
+          ],
+          "distinct": [
+            "Many are almost round, with a dip around the stem",
+            "Many have a narrow neck and a wider bottom"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "中间有几颗小籽",
+            "切开后表面可能会变褐",
+            "装一个带去当午餐水果不错"
+          ],
+          "distinct": [
+            "常见的近圆形，果柄那儿会凹下去",
+            "常见的是上面窄、下面宽"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Fruit of the common apple tree",
+          "Fresh pear with a narrow neck"
+        ],
+        "zh-CN": [
+          "苹果树结的常见鲜果",
+          "上窄下宽的常见鲜梨"
+        ]
+      },
+      "frame": "orchard-fruit"
+    },
+    {
+      "id": "architect--structural-engineer",
+      "category": "people",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Architect",
+          "Structural engineer"
+        ],
+        "zh-CN": [
+          "建筑设计师",
+          "结构工程师"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "They work from drawings and dimensions",
+            "They can visit a site while it is being built",
+            "The work helps make a building safe to use"
+          ],
+          "distinct": [
+            "Deciding how rooms and entrances fit together is part of the work",
+            "Calculating whether beams can withstand a load is part of the work"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "要对着图纸和尺寸工作",
+            "施工期间可能会到现场查看",
+            "工作的一部分是让建好的房子能安全使用"
+          ],
+          "distinct": [
+            "要决定房间怎么排、出入口放在哪儿",
+            "要算清梁能不能承受相应的荷载"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Professional who designs buildings",
+          "Professional who designs and checks structures for loads and stability"
+        ],
+        "zh-CN": [
+          "负责建筑方案和空间设计的专业人员",
+          "负责受力设计和稳定性验算的专业人员"
+        ]
+      },
+      "frame": "building-professionals"
+    },
+    {
+      "id": "art-gallery--history-museum",
+      "category": "places",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "History museum",
+          "Art gallery"
+        ],
+        "zh-CN": [
+          "历史博物馆",
+          "美术馆"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You read little labels beside the exhibits",
+            "A guide might explain what you are seeing",
+            "People sometimes go on a school trip"
+          ],
+          "distinct": [
+            "An old tool can explain how people lived in another era",
+            "A room may be devoted to a painter's work"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "可以读展品旁边的小标签",
+            "讲解员可以说说你眼前的这件是什么",
+            "学校有时会组织去参观"
+          ],
+          "distinct": [
+            "一件旧工具能说明过去的人怎么生活",
+            "一个展厅可能专门陈列某位画家的作品"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Venue that interprets the past through artifacts",
+          "Venue primarily showing visual art"
+        ],
+        "zh-CN": [
+          "通过文物展品呈现过往的公共场馆",
+          "主要展出视觉艺术作品的场馆"
+        ]
+      },
+      "frame": "public-exhibitions"
+    },
+    {
+      "id": "audiobook--podcast",
+      "category": "culture",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Audiobook",
+          "Podcast"
+        ],
+        "zh-CN": [
+          "有声书",
+          "播客"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You can listen while washing the dishes",
+            "You can pause it and pick up where you left off",
+            "Earphones make it easy to hear every word"
+          ],
+          "distinct": [
+            "A narrator reads the text chapter by chapter",
+            "A host often presents a different topic each episode"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "洗碗时可以放来听",
+            "可以按暂停，下次从这里接着听",
+            "戴耳机容易听清每一句话"
+          ],
+          "distinct": [
+            "讲述者一章一章朗读原文",
+            "主持人经常每期换一个话题"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Spoken recording of a book's text",
+          "On-demand audio program generally published in episodes"
+        ],
+        "zh-CN": [
+          "把书的原文朗读并录下的音频",
+          "通常分期发布、可按需收听的音频节目"
+        ]
+      },
+      "frame": "narrated-audio"
+    },
+    {
+      "id": "autumn--spring",
+      "category": "nature",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Spring",
+          "Autumn"
+        ],
+        "zh-CN": [
+          "春天",
+          "秋天"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "A light jacket may be enough",
+            "It is a change between hotter and colder months",
+            "Some plants look very different then"
+          ],
+          "distinct": [
+            "Fresh buds are starting to open",
+            "Many trees turn color before dropping their leaves"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "穿件薄外套可能就够了",
+            "它处在炎热和寒冷月份之间",
+            "那段时间有些植物的样子变化很大"
+          ],
+          "distinct": [
+            "新的芽开始长出来",
+            "很多树先变色，再掉叶子"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Temperate season between winter and summer",
+          "Temperate season between summer and winter"
+        ],
+        "zh-CN": [
+          "温带地区冬夏之间、逐渐回暖的季节",
+          "温带地区夏冬之间、逐渐转凉的季节"
+        ]
+      },
+      "frame": "transition-seasons"
+    },
+    {
+      "id": "backpack--suitcase",
+      "category": "objects",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Backpack",
+          "Suitcase"
+        ],
+        "zh-CN": [
+          "双肩包",
+          "行李箱"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You can pack enough clothes for a short trip",
+            "It often closes with a zipper",
+            "You may have to put it on a luggage scale"
+          ],
+          "distinct": [
+            "Two straps spread the load across your shoulders",
+            "You can lay it flat and open it like a book"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "短途出门能装下几件衣服",
+            "常用拉链封口",
+            "可能得放到行李秤上称一下"
+          ],
+          "distinct": [
+            "两条肩带把重量分到左右肩",
+            "放平后能像书一样翻开两半"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Bag carried on the back on two straps",
+          "Case usually used for packing clothes for a trip"
+        ],
+        "zh-CN": [
+          "用两条肩带背在背后的包",
+          "主要用来装旅行衣物的箱包"
+        ]
+      },
+      "frame": "portable-containers"
+    },
+    {
+      "id": "backstroke--breaststroke",
+      "category": "leisure",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Breaststroke",
+          "Backstroke"
+        ],
+        "zh-CN": [
+          "蛙泳",
+          "仰泳"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It is practiced in lanes at the pool",
+            "You coordinate arm pulls and leg movements",
+            "It feels easier when you hold a rhythm"
+          ],
+          "distinct": [
+            "Both legs bend and sweep out at the same time",
+            "You face the ceiling while moving down the lane"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "可以在泳池的泳道里练",
+            "手臂划水和腿部动作要配合",
+            "找到节奏就会游得轻松一些"
+          ],
+          "distinct": [
+            "两条腿同时收回来，再往外一蹬夹起",
+            "沿着泳道游的时候，脸一直朝着上方"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Swimming stroke with simultaneous arm strokes and a frog-like kick",
+          "Swimming stroke performed lying face up"
+        ],
+        "zh-CN": [
+          "双臂同步划水、双腿做蹬夹动作的泳姿",
+          "面部朝上躺在水面划行的泳姿"
+        ]
+      },
+      "frame": "swimming-strokes"
+    },
+    {
+      "id": "badminton--tennis",
+      "category": "leisure",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Tennis",
+          "Badminton"
+        ],
+        "zh-CN": [
+          "网球",
+          "羽毛球"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You serve to start the point",
+            "A net divides the court",
+            "You can play singles or doubles"
+          ],
+          "distinct": [
+            "A fuzzy ball may bounce once before you return it",
+            "A feathered shuttle slows quickly in the air"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "先发球，才开始打这一分",
+            "中间用网把场地分成两边",
+            "能单打，也能双打"
+          ],
+          "distinct": [
+            "带绒的小球可以落地弹一次再打回去",
+            "带羽毛的小球在空中会很快慢下来"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Racket sport in which a ball crosses a low net",
+          "Racket sport with a feathered or plastic shuttlecock"
+        ],
+        "zh-CN": [
+          "用球拍把球打过低网的运动",
+          "用球拍击打有羽裙球托的运动"
+        ]
+      },
+      "frame": "net-sports"
+    },
+    {
+      "id": "baker--chef",
+      "category": "people",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Chef",
+          "Baker"
+        ],
+        "zh-CN": [
+          "厨师",
+          "烘焙师"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "They plan batches around cooking time",
+            "They often work around hot equipment",
+            "Precise timing can change the result"
+          ],
+          "distinct": [
+            "They may coordinate several hot dishes for one table",
+            "They adjust how long dough rises before it goes in the oven"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "要按制作时间安排每一批",
+            "经常在发烫的设备周围干活",
+            "火候和时间掌握得准不准会影响成品"
+          ],
+          "distinct": [
+            "可能要同时安排好同一桌的几道热菜",
+            "把面团送进烤箱前，得拿捏发酵要多久"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Professional responsible for preparing a range of dishes",
+          "Professional specializing in baking bread or pastries"
+        ],
+        "zh-CN": [
+          "职业烹调多种菜肴的人员",
+          "专门烤制面包或糕点的从业者"
+        ]
+      },
+      "frame": "food-preparation-roles"
+    },
+    {
+      "id": "bakery--butcher-shop",
+      "category": "places",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Bakery",
+          "Butcher shop"
+        ],
+        "zh-CN": [
+          "面包店",
+          "肉铺"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "There is usually a counter with food on display",
+            "You can buy something for dinner",
+            "People may queue before a big holiday"
+          ],
+          "distinct": [
+            "There may be fresh loaves cooling on racks",
+            "You can ask for a cut of meat of a certain weight"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "一般有陈列食物的柜台",
+            "可以买点东西准备晚饭",
+            "大节日前可能要排队"
+          ],
+          "distinct": [
+            "架上可能放着刚出炉、还在晾凉的整条面包",
+            "可以让店家切一块指定重量的肉"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Shop that primarily makes or sells bread and pastries",
+          "Shop that primarily cuts and sells fresh meat"
+        ],
+        "zh-CN": [
+          "主要制作或出售面包和糕点的店铺",
+          "主要分割、出售鲜肉的店铺"
+        ]
+      },
+      "frame": "food-retail"
+    },
+    {
+      "id": "ballpoint-pen--pencil",
+      "category": "objects",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Pencil",
+          "Ballpoint pen"
+        ],
+        "zh-CN": [
+          "铅笔",
+          "圆珠笔"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "People use it to make quick notes",
+            "It leaves a line when dragged across paper",
+            "It is easy to tuck behind your ear"
+          ],
+          "distinct": [
+            "You can usually erase the line with a rubber eraser",
+            "A tiny ball rolls to transfer ink onto the page"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "可以拿来快速记几笔",
+            "在纸上一划就留下一道线",
+            "顺手就能夹在耳后"
+          ],
+          "distinct": [
+            "留下的线一般能用橡皮擦掉",
+            "有个小滚珠转动，把墨水带到纸上"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Writing instrument with a graphite core",
+          "Ink-based writing instrument with a rolling ball in its tip"
+        ],
+        "zh-CN": [
+          "以石墨为笔芯的书写工具",
+          "由尖端小滚珠带出墨水的书写工具"
+        ]
+      },
+      "frame": "written-marking-tools"
+    },
+    {
+      "id": "basketball--volleyball",
+      "category": "leisure",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Basketball",
+          "Volleyball"
+        ],
+        "zh-CN": [
+          "篮球",
+          "排球"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "The court has painted boundary lines",
+            "Indoor courts are common",
+            "Players jump to reach the ball high up"
+          ],
+          "distinct": [
+            "A shot counts when it goes through a hoop",
+            "The ball should not hit the floor on your side"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "场地上画着边线",
+            "经常在室内场馆打",
+            "球员会跳起来在高处触球"
+          ],
+          "distinct": [
+            "投出去的球穿过篮圈才算进",
+            "不能让球在自己这边落地"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Team sport scoring by shooting a ball through a hoop",
+          "Team net sport scoring by grounding a ball on the other side"
+        ],
+        "zh-CN": [
+          "通过把球投进篮圈来得分的团队运动",
+          "隔网击球、靠球在对方场地落地等方式得分的团队运动"
+        ]
+      },
+      "frame": "large-court-team-sports"
+    },
+    {
+      "id": "bicycle--kick-scooter",
+      "category": "transport",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Bicycle",
+          "Kick scooter"
+        ],
+        "zh-CN": [
+          "自行车",
+          "脚踏滑板车"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You steer it with handlebars",
+            "It works for short trips",
+            "A helmet is sensible when riding it"
+          ],
+          "distinct": [
+            "You sit and turn both pedals to move",
+            "One foot stands on a deck, and the other pushes against the ground"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "用车把控制方向",
+            "走短途挺方便",
+            "骑的时候最好戴头盔"
+          ],
+          "distinct": [
+            "坐在座上，两脚轮流蹬踏板",
+            "一只脚踩踏板，另一只脚蹬地"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Human-powered two-wheeler with pedals and a saddle",
+          "Handlebar vehicle propelled by kicking off the ground"
+        ],
+        "zh-CN": [
+          "带脚踏板和车座、靠人力前进的两轮车",
+          "带把手、靠脚蹬地前进的滑行车"
+        ]
+      },
+      "frame": "human-powered-road-vehicles"
+    },
+    {
+      "id": "blanket--quilt",
+      "category": "objects",
+      "difficulty": "hard",
+      "words": {
+        "en": [
+          "Blanket",
+          "Quilt"
+        ],
+        "zh-CN": [
+          "毯子",
+          "绗缝被"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It feels good to tuck it around your feet",
+            "You fold it up when not using it",
+            "It comes in handy on a cold night"
+          ],
+          "distinct": [
+            "The warmth can come from a single layer of woven fiber",
+            "Stitches keep filling from shifting between layers"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "把脚包在里面很舒服",
+            "不用的时候可以叠起来",
+            "冷天夜里用得上"
+          ],
+          "distinct": [
+            "一层织得厚实的纤维就能保暖",
+            "一道道缝线让夹层里的填充物不乱跑"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Single-layer or woven cover for warmth",
+          "Layers of batting and cloth stitched together as a cover"
+        ],
+        "zh-CN": [
+          "单层或织成的保暖盖物",
+          "面料和填充层缝在一起的盖被"
+        ]
+      },
+      "frame": "bedding-covers"
+    },
+    {
+      "id": "boiled-dumpling--steamed-bun",
+      "category": "food",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Boiled dumpling",
+          "Steamed bun"
+        ],
+        "zh-CN": [
+          "水饺",
+          "包子"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "One bite can reveal a savory filling",
+            "You seal the dough before cooking",
+            "You can buy several as a quick meal"
+          ],
+          "distinct": [
+            "It bobs up in the pot when it cooks",
+            "The fluffy dough cooks above the water"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "咬一口就能尝到咸鲜内馅",
+            "下锅前要把面皮收口",
+            "可以买几个当一顿快餐"
+          ],
+          "distinct": [
+            "煮的时候会在锅里浮起来",
+            "蓬松的面皮是在水上方蒸熟的"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Filled dough parcel cooked in boiling water",
+          "Filled raised dough bun cooked with steam"
+        ],
+        "zh-CN": [
+          "用面皮包馅后下水煮熟的饺子",
+          "用发面包馅后上笼蒸熟的面食"
+        ]
+      },
+      "frame": "savory-dough-snacks"
+    },
+    {
+      "id": "bookstore--library",
+      "category": "places",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Library",
+          "Bookstore"
+        ],
+        "zh-CN": [
+          "图书馆",
+          "书店"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You can browse shelves by subject",
+            "Labels help people find the right section",
+            "There may be a corner for children"
+          ],
+          "distinct": [
+            "You can check out a volume and bring it back later",
+            "You pay to keep what you pick"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "可以按主题在书架间慢慢找",
+            "看标牌就容易找到对应的区域",
+            "里面可能有专门的儿童角"
+          ],
+          "distinct": [
+            "可以把一本书借走，过些日子再还",
+            "选好之后付款，就可以把它留下"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Public institution for reading and lending books",
+          "Retail shop selling books"
+        ],
+        "zh-CN": [
+          "供公众阅读和借阅图书的机构",
+          "零售图书的商店"
+        ]
+      },
+      "frame": "reading-spaces"
+    },
+    {
+      "id": "boots--sneakers",
+      "category": "objects",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Boots",
+          "Sneakers"
+        ],
+        "zh-CN": [
+          "靴子",
+          "运动鞋"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "They protect your feet outdoors",
+            "They can have laces and rubber soles",
+            "You might leave them by the door"
+          ],
+          "distinct": [
+            "The upper can rise well past the ankle",
+            "Cushioned soles make quick steps more comfortable"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "出去走路能护脚",
+            "可能有鞋带和橡胶底",
+            "进门后可能把它们留在门边"
+          ],
+          "distinct": [
+            "鞋帮能一直高过脚踝许多",
+            "带缓冲的鞋底让快步走更舒服"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Footwear extending up around or above the ankle",
+          "Soft-soled casual or sport shoes"
+        ],
+        "zh-CN": [
+          "帮面包到或高过脚踝的鞋",
+          "软底的休闲或运动用鞋"
+        ]
+      },
+      "frame": "footwear"
+    },
+    {
+      "id": "bottlenose-dolphin--porpoise",
+      "category": "animals",
+      "difficulty": "hard",
+      "words": {
+        "en": [
+          "Bottlenose dolphin",
+          "Porpoise"
+        ],
+        "zh-CN": [
+          "宽吻海豚",
+          "鼠海豚"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It comes up for air",
+            "It can hunt in coastal waters",
+            "It has a curved body built for swimming"
+          ],
+          "distinct": [
+            "The familiar kind has a long beaklike snout",
+            "Its rounded face usually lacks a long beak"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "会浮到水面呼吸",
+            "可能在近海捕食",
+            "身体呈曲线形，适合游水"
+          ],
+          "distinct": [
+            "常见的那种吻部向前伸，像长嘴",
+            "圆钝的脸通常没有突出的长吻"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Marine dolphin from the bottlenose genus, with a distinct beak",
+          "Typical small blunt-headed porpoise"
+        ],
+        "zh-CN": [
+          "宽吻海豚属、吻部明显向前突出的海豚类",
+          "典型小型、头部较圆钝的鼠海豚类"
+        ]
+      },
+      "frame": "toothed-cetaceans"
+    },
+    {
+      "id": "bridge--tunnel",
+      "category": "places",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Bridge",
+          "Tunnel"
+        ],
+        "zh-CN": [
+          "桥梁",
+          "隧道"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It can save a long detour",
+            "You may walk or drive across it",
+            "It can take years to build"
+          ],
+          "distinct": [
+            "The route is carried above what it crosses",
+            "It takes you through ground or under water"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "有了它就不用绕很远",
+            "有的能走，有的能开车通行",
+            "修建可能要花好几年"
+          ],
+          "distinct": [
+            "通道从要跨越的东西上方架过去",
+            "通道会穿过地下，或者从水面下方通过"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Built crossing over an obstacle",
+          "Built passage through land or beneath an obstacle"
+        ],
+        "zh-CN": [
+          "跨过水面或其他障碍的人工通道",
+          "穿过土石层或从障碍下方通过的人工通道"
+        ]
+      },
+      "frame": "route-crossings"
+    },
+    {
+      "id": "bumblebee--honeybee",
+      "category": "animals",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Bumblebee",
+          "Honeybee"
+        ],
+        "zh-CN": [
+          "熊蜂",
+          "蜜蜂"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It visits flowers to collect food",
+            "It can have dark and yellow bands",
+            "People notice it in gardens in warm weather"
+          ],
+          "distinct": [
+            "It often looks round and particularly fluffy",
+            "Keepers collect its stored syrup from combs"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "它会到花上采食",
+            "身上可能有深色和黄色条纹",
+            "天气暖时花园里容易见到"
+          ],
+          "distinct": [
+            "看起来通常圆滚滚，绒毛尤其厚",
+            "养蜂人会从巢脾里取出它囤的甜浆"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Usually robust, densely hairy social bee",
+          "Typical honey-producing bee kept in colonies"
+        ],
+        "zh-CN": [
+          "常见的体型敦实、绒毛密的群居蜂类",
+          "常被成群饲养以取蜜的产蜜蜂类"
+        ]
+      },
+      "frame": "bee-pollinators"
+    },
+    {
+      "id": "bus-station--train-station",
+      "category": "places",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Bus station",
+          "Train station"
+        ],
+        "zh-CN": [
+          "客运汽车站",
+          "火车站"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You can look for the departure board",
+            "Travelers wait there with bags",
+            "You may have to show a ticket before boarding"
+          ],
+          "distinct": [
+            "Coaches pull into numbered road bays",
+            "People board beside a set of tracks"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "可以先找发车信息牌",
+            "旅客提着行李在那里等候",
+            "上车前可能要出示车票"
+          ],
+          "distinct": [
+            "长途客车开进编号的停车位",
+            "乘客在铁轨旁的站台上车"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Terminal for intercity coaches",
+          "Terminal or stop for rail passengers"
+        ],
+        "zh-CN": [
+          "长途客车停靠和发车的站点",
+          "办理铁路旅客乘降的站点"
+        ]
+      },
+      "frame": "transit-terminals"
+    },
+    {
+      "id": "butter--margarine",
+      "category": "food",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Butter",
+          "Margarine"
+        ],
+        "zh-CN": [
+          "黄油",
+          "人造奶油"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It gets softer out of the fridge",
+            "It melts on warm toast",
+            "It can come in a wrapped block"
+          ],
+          "distinct": [
+            "It is churned from cream",
+            "Vegetable oils usually supply the fat"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "拿出冰箱放一会儿就会变软",
+            "抹在热吐司上会融化",
+            "可以买到包好的整块"
+          ],
+          "distinct": [
+            "是用稀奶油搅制出来的",
+            "油脂主要来自植物油"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Dairy fat spread churned from cream",
+          "Butter-like spread made chiefly from vegetable oils"
+        ],
+        "zh-CN": [
+          "从稀奶油中搅制出的乳脂抹料",
+          "主要用植物油制成的仿乳脂抹料"
+        ]
+      },
+      "frame": "sandwich-spreads"
+    },
+    {
+      "id": "button--zipper",
+      "category": "objects",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Zipper",
+          "Button"
+        ],
+        "zh-CN": [
+          "拉链",
+          "纽扣"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It keeps clothing from falling open",
+            "You can undo it with your fingers",
+            "It is often on the front of a jacket"
+          ],
+          "distinct": [
+            "A slider brings a row of teeth together",
+            "You push a little disk through a slit"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "能让衣服不敞开",
+            "用手就能解开",
+            "外套前襟上经常看得到"
+          ],
+          "distinct": [
+            "拉头一过去，两排齿就合在一起",
+            "把一个小圆片塞过扣眼就系上了"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Closure joining two rows of interlocking teeth",
+          "Small fastening disk pushed through a hole"
+        ],
+        "zh-CN": [
+          "让两排齿互相扣合的闭合件",
+          "穿过扣眼固定衣物的小圆扣"
+        ]
+      },
+      "frame": "fastening-closures"
+    },
+    {
+      "id": "canoe--kayak",
+      "category": "transport",
+      "difficulty": "hard",
+      "words": {
+        "en": [
+          "Canoe",
+          "Kayak"
+        ],
+        "zh-CN": [
+          "独木舟",
+          "皮划艇"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You can take it along a quiet lake",
+            "You move it by dipping a blade into water",
+            "Its hull is narrow so it glides easily"
+          ],
+          "distinct": [
+            "You normally use a blade at just one end of the paddle",
+            "You switch sides using a blade at each end"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "可以划着在平静的湖上走",
+            "把桨叶插进水里就能划动",
+            "船体狭长，容易滑行"
+          ],
+          "distinct": [
+            "一般手里的桨只有一头有桨叶",
+            "桨的两端都有桨叶，可以交替划左右两边"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Typically open paddle craft used with a single-bladed paddle",
+          "Low paddle craft commonly used with a double-bladed paddle"
+        ],
+        "zh-CN": [
+          "通常敞口、用单叶桨划动的轻小舟",
+          "通常用双叶桨划动的低矮轻艇"
+        ]
+      },
+      "frame": "paddle-craft"
+    },
+    {
+      "id": "car--pickup-truck",
+      "category": "transport",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Car",
+          "Pickup truck"
+        ],
+        "zh-CN": [
+          "轿车",
+          "皮卡"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It shares the road with traffic",
+            "It can carry a few people",
+            "You can often park it in a household driveway"
+          ],
+          "distinct": [
+            "Luggage normally goes in an enclosed trunk",
+            "The open bed carries things that can stick up above the sides"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "要和别的车一起走公路",
+            "能载几个人",
+            "一般可以停在自家车道上"
+          ],
+          "distinct": [
+            "行李一般放进封闭的后备厢",
+            "后面的敞开货斗能放超出栏板高度的东西"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Enclosed road vehicle chiefly made to carry passengers",
+          "Light road vehicle with an open cargo bed"
+        ],
+        "zh-CN": [
+          "主要为载客设计的封闭式道路车辆",
+          "后部设有敞开货斗的轻型道路车辆"
+        ]
+      },
+      "frame": "road-vehicles"
+    },
+    {
+      "id": "castle--palace",
+      "category": "places",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Castle",
+          "Palace"
+        ],
+        "zh-CN": [
+          "城堡",
+          "宫殿"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "Visitors may join a tour",
+            "The grounds can have imposing gates",
+            "It may carry stories of past rulers"
+          ],
+          "distinct": [
+            "Walls and towers were built to hold out under attack",
+            "A grand reception hall can host state ceremonies"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "游客可以参加讲解团",
+            "院区入口可能有气派的大门",
+            "那里可能留下了历代统治者的故事"
+          ],
+          "distinct": [
+            "高墙和塔楼是为了守住据点",
+            "宽敞华丽的大厅可以举行国事典礼"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Historic fortified residence or stronghold",
+          "Grand royal residence built chiefly for living and ceremony"
+        ],
+        "zh-CN": [
+          "筑有防御工事的历史居所或据点",
+          "主要用于王室居住和礼仪活动的宏伟建筑"
+        ]
+      },
+      "frame": "royal-buildings",
+      "evidence": {
+        "legacy_v3": {
+          "rank": 33,
+          "language": "en",
+          "SPS_DC": 0.2882,
+          "SI": 0.04,
+          "ED": 0.6551233998975934,
+          "cos_dist": 0.16175305843353271,
+          "pmi_penalized": true
+        }
+      }
+    },
+    {
+      "id": "cat--dog",
+      "category": "animals",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Cat",
+          "Dog"
+        ],
+        "zh-CN": [
+          "猫",
+          "狗"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It may fall asleep next to you at home",
+            "Its coat is nice to stroke",
+            "It can learn to come when called"
+          ],
+          "distinct": [
+            "It often purrs when relaxed",
+            "It may bark when somebody is at the door"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "可能会在家里挨着你睡着",
+            "顺着毛摸起来很舒服",
+            "能学会听到叫声就过来"
+          ],
+          "distinct": [
+            "放松的时候常轻轻打呼噜",
+            "有人到门口时可能汪汪叫"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Domestic cat kept as a pet",
+          "Domestic dog kept as a pet"
+        ],
+        "zh-CN": [
+          "作为宠物饲养的家猫",
+          "作为宠物饲养的家犬"
+        ]
+      },
+      "frame": "pets"
+    },
+    {
+      "id": "chair--sofa",
+      "category": "objects",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Chair",
+          "Sofa"
+        ],
+        "zh-CN": [
+          "椅子",
+          "沙发"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You might pull it away from the wall",
+            "You can sit down after a long day",
+            "It can have a back and armrests"
+          ],
+          "distinct": [
+            "It often takes up about one place at a table",
+            "Several people can sit side by side on it"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "可能要把它往外拉一点，留出墙边空间",
+            "累了一天，可以坐下来歇会儿",
+            "可以有靠背和扶手"
+          ],
+          "distinct": [
+            "放在桌旁通常只占一个人的位置",
+            "几个人可以并排坐在上面"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Furniture with a back for one seated person",
+          "Upholstered furniture typically seating several people"
+        ],
+        "zh-CN": [
+          "有靠背、通常供一人坐的家具",
+          "通常供几个人同坐的软垫家具"
+        ]
+      },
+      "frame": "seating-furniture"
+    },
+    {
+      "id": "checkers--chess",
+      "category": "leisure",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Chess",
+          "Checkers"
+        ],
+        "zh-CN": [
+          "国际象棋",
+          "西洋跳棋"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "A match can end after one careless move",
+            "People take turns moving pieces",
+            "The board alternates light and dark squares"
+          ],
+          "distinct": [
+            "Pieces move in different patterns from the very first turn",
+            "An ordinary piece can jump diagonally over a piece to capture"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "走错一步可能就输掉整局",
+            "大家轮流移动棋子",
+            "棋盘的格子深浅相间"
+          ],
+          "distinct": [
+            "从开局起，不同种类的棋子走法就不一样",
+            "普通棋子可以斜着跳过对方棋子并吃掉它"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Two-player strategy game played for checkmate on a checked grid",
+          "Two-player strategy game with diagonal jumps and crowned pieces"
+        ],
+        "zh-CN": [
+          "在黑白格棋盘上以将死为目标的双人策略棋",
+          "棋子沿斜线走跳、到对边可升王的双人策略棋"
+        ]
+      },
+      "frame": "board-games"
+    },
+    {
+      "id": "cinema--stage-theater",
+      "category": "places",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Cinema",
+          "Stage theater"
+        ],
+        "zh-CN": [
+          "电影院",
+          "剧场"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You may need to book seats",
+            "Rows of seats face the front",
+            "The lights dim when it starts"
+          ],
+          "distinct": [
+            "The story is projected onto a screen",
+            "The actors perform in the room in front of you"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "有时得提前订座",
+            "一排排座位朝向正前方",
+            "一开场灯就暗下来了"
+          ],
+          "distinct": [
+            "故事是投影到银幕上看的",
+            "演员就在你面前现场表演"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Venue that screens films for an audience",
+          "Venue for live dramatic performances"
+        ],
+        "zh-CN": [
+          "面向观众放映影片的场所",
+          "供现场戏剧演出使用的场所"
+        ]
+      },
+      "frame": "audience-venues"
+    },
+    {
+      "id": "city--town",
+      "category": "places",
+      "difficulty": "hard",
+      "words": {
+        "en": [
+          "City",
+          "Town"
+        ],
+        "zh-CN": [
+          "城市",
+          "小镇"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "People live and work there",
+            "It can have a center with busy streets",
+            "People may commute into it"
+          ],
+          "distinct": [
+            "It is more likely to have several busy districts",
+            "One main street may feel like the whole center"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "有人在那儿生活、上班",
+            "中心可能有几条热闹的街道",
+            "有人每天要通勤进去"
+          ],
+          "distinct": [
+            "往往不只一处繁华的城区",
+            "一条主街可能就像整个中心区"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Relatively large urban settlement",
+          "Relatively small urban settlement"
+        ],
+        "zh-CN": [
+          "规模相对较大的城镇聚居地",
+          "规模相对较小的城镇聚居地"
+        ]
+      },
+      "frame": "settlements",
+      "evidence": {
+        "legacy_v3": {
+          "rank": 4,
+          "language": "en",
+          "SPS_DC": 0.5417078291620799,
+          "SI": 0.03,
+          "ED": 0.6529325714285714,
+          "cos_dist": 0.25659388303756714,
+          "pmi_penalized": false
+        }
+      }
+    },
+    {
+      "id": "clarinet--oboe",
+      "category": "culture",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Clarinet",
+          "Oboe"
+        ],
+        "zh-CN": [
+          "单簧管",
+          "双簧管"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "Your fingers move over keys to change the pitch",
+            "It is straight and usually dark colored",
+            "It can take a solo in an orchestra"
+          ],
+          "distinct": [
+            "One reed vibrates against a solid mouthpiece",
+            "Two little reeds vibrate directly against each other"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "手指按动音键来改变音高",
+            "管身是直的，颜色通常较深",
+            "管弦乐里可以由它单独奏一段"
+          ],
+          "distinct": [
+            "一片簧片贴着吹嘴的硬面振动",
+            "两片小簧片面对面一起振动"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Woodwind with a single reed and a nearly cylindrical bore",
+          "Woodwind with two vibrating reeds and a conical bore"
+        ],
+        "zh-CN": [
+          "使用一片簧片、内腔近似圆柱的木管乐器",
+          "使用两片相贴簧片、内腔为圆锥形的木管乐器"
+        ]
+      },
+      "frame": "reed-instruments"
+    },
+    {
+      "id": "coffee--tea",
+      "category": "food",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Coffee",
+          "Tea"
+        ],
+        "zh-CN": [
+          "咖啡",
+          "茶"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "Some people drink it to wake up",
+            "It can get bitter if you make it too strong",
+            "It can warm your hands through a mug"
+          ],
+          "distinct": [
+            "It starts with roasted beans",
+            "Loose leaves can unfurl in the cup"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "有人靠它提神",
+            "冲得太浓会发苦",
+            "用杯子捧着喝可以暖手"
+          ],
+          "distinct": [
+            "要从烘焙过的豆子做起",
+            "散装的叶子能在杯里舒展开"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Drink brewed from roasted coffee beans",
+          "Drink brewed from tea leaves"
+        ],
+        "zh-CN": [
+          "用烘焙过的咖啡豆冲煮的饮品",
+          "用茶叶泡出的饮品"
+        ]
+      },
+      "frame": "hot-drinks",
+      "evidence": {
+        "legacy_v3": {
+          "rank": 18,
+          "language": "en",
+          "SPS_DC": 0.4199,
+          "SI": 0.006,
+          "ED": 0.685706976744186,
+          "cos_dist": 0.21741259098052979,
+          "pmi_penalized": true
+        }
+      }
+    },
+    {
+      "id": "coffee--wine",
+      "category": "food",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Wine",
+          "Coffee"
+        ],
+        "zh-CN": [
+          "葡萄酒",
+          "咖啡"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "The smell can be half the pleasure",
+            "People sip it and talk",
+            "You can order it with a meal"
+          ],
+          "distinct": [
+            "It is made by fermenting grapes",
+            "You grind the roasted beans before brewing"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "光是闻起来就已经很享受",
+            "大家会边喝边聊天",
+            "吃饭时可以顺便点一杯"
+          ],
+          "distinct": [
+            "原料是发酵的葡萄",
+            "冲煮前要把烘焙过的豆子磨碎"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Alcoholic drink made from fermented grapes",
+          "Drink brewed from roasted coffee beans"
+        ],
+        "zh-CN": [
+          "葡萄发酵制成的酒",
+          "用烘焙过的咖啡豆冲煮的饮品"
+        ]
+      },
+      "frame": "beverages",
+      "evidence": {
+        "legacy_v3": {
+          "rank": 6,
+          "language": "en",
+          "SPS_DC": 0.5100426465408805,
+          "SI": 0.104,
+          "ED": 0.5692440251572327,
+          "cos_dist": 0.39123672246932983,
+          "pmi_penalized": false
+        }
+      }
+    },
+    {
+      "id": "coil-building--wheel-throwing",
+      "category": "making",
+      "difficulty": "hard",
+      "words": {
+        "en": [
+          "Wheel throwing",
+          "Coil building"
+        ],
+        "zh-CN": [
+          "陶轮拉坯",
+          "泥条盘筑"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "Your hands work with soft clay",
+            "You smooth the vessel before it dries",
+            "You can make a bowl this way"
+          ],
+          "distinct": [
+            "The shape grows between your fingers while it spins",
+            "You build walls by joining ropes of clay one layer at a time"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "两手都在捏揉柔软的陶泥",
+            "器皿干之前要把表面抹平",
+            "可以用这个办法做碗"
+          ],
+          "distinct": [
+            "泥团转动时，手指之间慢慢拉起器形",
+            "用长泥条一圈一圈接在一起，累出器壁"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Making a clay vessel on a rotating pottery wheel",
+          "Making a clay vessel by stacking and joining clay ropes"
+        ],
+        "zh-CN": [
+          "在旋转的陶轮上给陶泥器皿塑形",
+          "逐层盘叠泥条并接合成陶泥器皿"
+        ]
+      },
+      "frame": "ceramic-making"
+    },
+    {
+      "id": "collage--mosaic",
+      "category": "making",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Collage",
+          "Mosaic"
+        ],
+        "zh-CN": [
+          "拼贴画",
+          "马赛克镶嵌画"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You arrange pieces before fixing them down",
+            "The finished piece can decorate a wall",
+            "Up close, you can see where the pieces meet"
+          ],
+          "distinct": [
+            "Scraps of paper can overlap at the edges",
+            "Small hard tiles meet along rows of grouted seams"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "先把小块排一排，再把它们固定下来",
+            "完成后可以用来装饰墙面",
+            "凑近了能看见小块之间的接合处"
+          ],
+          "distinct": [
+            "纸片的边缘可以互相搭叠",
+            "一块块硬砖之间有一道道填过的缝"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Image assembled by attaching different materials to a surface",
+          "Image assembled from many small hard tiles or pieces"
+        ],
+        "zh-CN": [
+          "将不同材料贴到基底上组成的图像",
+          "用许多硬质小块排成的镶嵌图画"
+        ]
+      },
+      "frame": "visual-collage-crafts"
+    },
+    {
+      "id": "contact-lenses--glasses",
+      "category": "objects",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Glasses",
+          "Contact lenses"
+        ],
+        "zh-CN": [
+          "框架眼镜",
+          "隐形眼镜"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "They help bring distant signs into focus",
+            "You need to keep them clean",
+            "An eye doctor can prescribe them"
+          ],
+          "distinct": [
+            "A frame rests on the bridge of your nose",
+            "Each thin disc sits directly on the eye"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "能把远处模糊的招牌看清",
+            "要注意保持清洁",
+            "眼科医生可以为此开处方"
+          ],
+          "distinct": [
+            "镜架架在鼻梁上",
+            "每个薄片直接贴在眼球前面"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Framed lenses worn to correct vision",
+          "Thin corrective lenses worn against the cornea"
+        ],
+        "zh-CN": [
+          "用镜架戴在眼前来矫正视力的镜片",
+          "直接贴在角膜前方的薄矫正镜片"
+        ]
+      },
+      "frame": "vision-aids"
+    },
+    {
+      "id": "cottage-cheese--cream-cheese",
+      "category": "food",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Cream cheese",
+          "Cottage cheese"
+        ],
+        "zh-CN": [
+          "奶油奶酪",
+          "茅屋奶酪"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It has a mild dairy tang",
+            "It waits in the refrigerated section",
+            "It can go in a savory or sweet dish"
+          ],
+          "distinct": [
+            "A knife smears it into a smooth layer",
+            "A spoon picks up little soft curds"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "奶味温和，带一点酸",
+            "一般放在冷藏区",
+            "做甜食咸食都可以"
+          ],
+          "distinct": [
+            "用餐刀能抹出薄薄一层",
+            "用勺子舀起来是一颗颗软凝乳"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Smooth spreadable fresh dairy cheese",
+          "Fresh dairy cheese with loose moist curds"
+        ],
+        "zh-CN": [
+          "质地均匀、可直接涂抹的新鲜乳酪",
+          "保留松散湿润小凝乳块的新鲜乳酪"
+        ]
+      },
+      "frame": "fresh-cheeses"
+    },
+    {
+      "id": "crab--lobster",
+      "category": "animals",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Lobster",
+          "Crab"
+        ],
+        "zh-CN": [
+          "龙虾",
+          "螃蟹"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It has a hard outer shell",
+            "Mind your fingers around its claws",
+            "You might see it in a seafood tank"
+          ],
+          "distinct": [
+            "A long, jointed tail is good for a quick escape",
+            "It often scuttles sideways under a wide shell"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "身上有一层硬壳",
+            "伸手时可要离大钳子远点",
+            "海鲜池里可能看得到"
+          ],
+          "distinct": [
+            "长长的分节尾部能帮它快速逃开",
+            "宽宽的背壳下，常横着快走"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Clawed marine lobster with a long segmented abdomen",
+          "Typical true crab with a broad shell and tucked abdomen"
+        ],
+        "zh-CN": [
+          "腹部长而分节的海生螯龙虾",
+          "甲壳较宽、腹部折在下面的常见蟹类"
+        ]
+      },
+      "frame": "clawed-crustaceans"
+    },
+    {
+      "id": "crochet--knitting",
+      "category": "making",
+      "difficulty": "hard",
+      "words": {
+        "en": [
+          "Knitting",
+          "Crochet"
+        ],
+        "zh-CN": [
+          "棒针编织",
+          "钩针编织"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You work from a ball of yarn",
+            "You can make a scarf at home",
+            "Miss a loop and you may have to undo some work"
+          ],
+          "distinct": [
+            "A whole row of active loops can sit on a needle",
+            "One hook usually holds a single active loop at a time"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "从一团毛线里抽线来做",
+            "在家就能做出一条围巾",
+            "漏掉一个线圈，可能得拆开一段重来"
+          ],
+          "distinct": [
+            "一整排还没收住的线圈可以都套在针上",
+            "一把带钩的针通常一次只留着一个活动线圈"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Making yarn fabric with two knitting needles or a circular needle",
+          "Making yarn fabric by drawing loops through one another with a hook"
+        ],
+        "zh-CN": [
+          "用一对棒针或环形针把毛线织成布面的手艺",
+          "用钩针把线圈套结成织物的手艺"
+        ]
+      },
+      "frame": "yarn-crafts"
+    },
+    {
+      "id": "daffodil--tulip",
+      "category": "plants",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Tulip",
+          "Daffodil"
+        ],
+        "zh-CN": [
+          "郁金香",
+          "黄水仙"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It often blooms in spring",
+            "It grows from a bulb",
+            "You can see beds of it in a park"
+          ],
+          "distinct": [
+            "The upright petals make a simple cup",
+            "A little trumpet sticks out from the center"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "常在春天开花",
+            "从地下的鳞茎长出来",
+            "公园里能见到成片栽种的"
+          ],
+          "distinct": [
+            "竖起的花瓣围成一个杯形",
+            "花中央突出一截小喇叭"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Bulb flower with an upright, cup-shaped bloom",
+          "Bulb flower with a trumpet-shaped center"
+        ],
+        "zh-CN": [
+          "开直立杯形花朵的球根植物",
+          "花心呈喇叭状的球根植物"
+        ]
+      },
+      "frame": "spring-garden-bulbs"
+    },
+    {
+      "id": "daisy--sunflower",
+      "category": "plants",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Daisy",
+          "Sunflower"
+        ],
+        "zh-CN": [
+          "雏菊",
+          "向日葵"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "Many tiny flowers make up the middle",
+            "You can grow it somewhere sunny",
+            "People sometimes pick it for a vase"
+          ],
+          "distinct": [
+            "Its little white fringe is often just above the grass",
+            "The mature head can hold a dense spiral of edible seeds"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "中间是一簇很小的小花",
+            "可以种在日照好的地方",
+            "有人会剪下来插瓶"
+          ],
+          "distinct": [
+            "白色的一圈经常刚刚高过草叶",
+            "成熟的花盘上能排着密密的、可食用的籽"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Common small daisy with white rays and a yellow center",
+          "Tall plant with a large yellow composite flower head"
+        ],
+        "zh-CN": [
+          "外围常白色、中心黄色的小型雏菊",
+          "植株高大、具有大而黄的头状花序的植物"
+        ]
+      },
+      "frame": "composite-garden-flowers"
+    },
+    {
+      "id": "dew--frost",
+      "category": "nature",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Dew",
+          "Frost"
+        ],
+        "zh-CN": [
+          "露水",
+          "霜"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "Look for it on the grass before breakfast",
+            "It can disappear as the day warms up",
+            "It forms from water in the air"
+          ],
+          "distinct": [
+            "It beads up as tiny liquid drops",
+            "It makes a fragile pattern of ice crystals"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "早饭前看看草地就可能发现",
+            "白天气温一升高，它就可能消失",
+            "它来自空气里的水汽"
+          ],
+          "distinct": [
+            "它会聚成一颗颗小液滴",
+            "薄薄一层，看得到细碎的冰晶花纹"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Liquid droplets condensing on cool surfaces",
+          "Thin ice crystals deposited on cold surfaces"
+        ],
+        "zh-CN": [
+          "水汽在凉表面凝结成的液滴",
+          "水汽在冷表面凝华而成的薄冰晶"
+        ]
+      },
+      "frame": "ground-coatings"
+    },
+    {
+      "id": "doctor--nurse",
+      "category": "people",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Doctor",
+          "Nurse"
+        ],
+        "zh-CN": [
+          "医生",
+          "护士"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You might see one when you are sick",
+            "They ask about changes in your symptoms",
+            "They help you recover after a procedure"
+          ],
+          "distinct": [
+            "Forming a medical diagnosis is a central part of the job",
+            "Ongoing bedside care is central to the job"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "不舒服时可能会见到这样的人",
+            "会问你症状有什么变化",
+            "做完处置后会帮助你恢复"
+          ],
+          "distinct": [
+            "作出医学诊断是主要职责之一",
+            "持续的床旁护理是主要职责之一"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Licensed clinician responsible for diagnosis and medical treatment",
+          "Licensed clinician responsible for nursing care"
+        ],
+        "zh-CN": [
+          "具备资质、负责诊断和医疗处置的临床专业人员",
+          "具备资质、负责护理工作的临床专业人员"
+        ]
+      },
+      "frame": "patient-care-roles",
+      "evidence": {
+        "legacy_v3": {
+          "rank": 24,
+          "language": "en",
+          "SPS_DC": 0.3949,
+          "SI": 0.034,
+          "ED": 0.627217610062893,
+          "cos_dist": 0.23001503944396973,
+          "pmi_penalized": true
+        }
+      }
+    },
+    {
+      "id": "donkey--horse",
+      "category": "animals",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Horse",
+          "Donkey"
+        ],
+        "zh-CN": [
+          "马",
+          "驴"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It can carry a person or a load",
+            "It has hooves and a mane",
+            "It can graze in a field"
+          ],
+          "distinct": [
+            "It typically neighs rather than brays",
+            "Its long ears are very noticeable"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "能驮人，也能负重",
+            "它有蹄子，也有鬃毛",
+            "可以在地里吃草"
+          ],
+          "distinct": [
+            "通常是嘶鸣，而不是长长地昂叫",
+            "一对长耳朵很显眼"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Domestic horse used for riding or work",
+          "Domestic ass used for riding or carrying loads"
+        ],
+        "zh-CN": [
+          "可用于骑乘或劳作的家马",
+          "可用于骑乘或驮运的家驴"
+        ]
+      },
+      "frame": "working-equids"
+    },
+    {
+      "id": "downpour--drizzle",
+      "category": "nature",
+      "difficulty": "hard",
+      "words": {
+        "en": [
+          "Drizzle",
+          "Downpour"
+        ],
+        "zh-CN": [
+          "毛毛雨",
+          "倾盆大雨"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "Your clothes can get damp outside",
+            "You might look for cover",
+            "It wets the pavement"
+          ],
+          "distinct": [
+            "It feels like a fine spray",
+            "It can soak you through in moments"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "在外面待着会把衣服弄湿",
+            "你可能想找个地方躲一躲",
+            "能把路面打湿"
+          ],
+          "distinct": [
+            "落在脸上像很细的水雾",
+            "一转眼就能把全身浇透"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Very fine, usually light liquid precipitation",
+          "A short or sustained burst of very heavy rain"
+        ],
+        "zh-CN": [
+          "水滴非常细小、通常较弱的降水",
+          "短时或持续的一阵猛烈降雨"
+        ]
+      },
+      "frame": "rainfall-intensity"
+    },
+    {
+      "id": "drawing--photograph",
+      "category": "culture",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Photograph",
+          "Drawing"
+        ],
+        "zh-CN": [
+          "照片",
+          "素描"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You can put a portrait in a frame",
+            "It can show one person's view of a place",
+            "It can be black and white"
+          ],
+          "distinct": [
+            "The camera captures the light in a moment",
+            "Handmade marks build up lines and shadows"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "人像可以装进相框",
+            "能呈现一个人眼中的某个地方",
+            "可以是黑白的"
+          ],
+          "distinct": [
+            "相机在一瞬间把眼前的光景拍下来",
+            "用手一道道画出轮廓和阴影"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Image captured by a camera from light in a scene",
+          "Image made by hand with lines and shading"
+        ],
+        "zh-CN": [
+          "用相机接收现场光线拍下的图像",
+          "手工用线条及明暗画出的图像"
+        ]
+      },
+      "frame": "reproducible-images"
+    },
+    {
+      "id": "dread--worry",
+      "category": "people",
+      "difficulty": "hard",
+      "words": {
+        "en": [
+          "Dread",
+          "Worry"
+        ],
+        "zh-CN": [
+          "惧怕",
+          "担忧"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It can keep you awake the night before",
+            "Your stomach may feel tight",
+            "You imagine what could go wrong"
+          ],
+          "distinct": [
+            "A particular event ahead can feel almost unbearable to face",
+            "Your mind keeps returning to a set of possible problems"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "前一晚可能为此睡不着",
+            "胃里可能会发紧",
+            "脑子里会想事情可能在哪儿出岔子"
+          ],
+          "distinct": [
+            "一想到那件具体的事迟早得面对，就觉得很难熬",
+            "好几个可能出问题的地方一直在脑子里转"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Heavy foreboding about something expected to happen",
+          "Repeated uneasy thoughts about an uncertain outcome"
+        ],
+        "zh-CN": [
+          "面对预料将发生的事时沉重又害怕的感觉",
+          "对不确定的结果反复感到不安"
+        ]
+      },
+      "frame": "negative-anticipations"
+    },
+    {
+      "id": "dry-cleaner--laundromat",
+      "category": "places",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Laundromat",
+          "Dry cleaner"
+        ],
+        "zh-CN": [
+          "自助洗衣店",
+          "干洗店"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "People bring clothes there in a bag",
+            "It saves doing some laundry at home",
+            "Someone has to remove stains from fabric"
+          ],
+          "distinct": [
+            "You load and run the machine yourself",
+            "Delicate garments can be treated with solvent instead of water"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "人们拎着一袋衣服过来",
+            "有些衣服就不用在家洗",
+            "终归是要把布上的污渍去掉"
+          ],
+          "distinct": [
+            "要自己把衣服放进机器，再自己启动",
+            "娇贵面料可以用溶剂代替水来清洁"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Shop with customer-operated washing machines",
+          "Drop-off cleaning service that can clean with solvent"
+        ],
+        "zh-CN": [
+          "顾客自行操作洗衣机的店铺",
+          "可用溶剂清洗衣物的送洗店铺"
+        ]
+      },
+      "frame": "clothes-cleaning-venues"
+    },
+    {
+      "id": "eight-ball-pool--snooker",
+      "category": "leisure",
+      "difficulty": "hard",
+      "words": {
+        "en": [
+          "Eight-ball pool",
+          "Snooker"
+        ],
+        "zh-CN": [
+          "黑八台球",
+          "斯诺克"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You strike a white ball with a cue",
+            "There are pockets around the table",
+            "The playing surface is often green"
+          ],
+          "distinct": [
+            "One player takes the stripes, the other takes the solids",
+            "Players alternate a red with another color while reds remain"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "用球杆击打白色母球",
+            "桌边分布着袋口",
+            "台面常见的是绿色"
+          ],
+          "distinct": [
+            "一方打条纹球，另一方打纯色球",
+            "红球还在台面时，进一颗红球后要接一颗别的颜色"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Pocket billiards with solid and striped object balls",
+          "Cue sport using red and colored balls with assigned values"
+        ],
+        "zh-CN": [
+          "用纯色球和条纹球分组的落袋式台球玩法",
+          "用红球和不同分值彩球进行的落袋式台球玩法"
+        ]
+      },
+      "frame": "cue-sports"
+    },
+    {
+      "id": "electrician--plumber",
+      "category": "people",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Plumber",
+          "Electrician"
+        ],
+        "zh-CN": [
+          "管道工",
+          "电工"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You may call one out when something breaks at home",
+            "They test a system before leaving",
+            "They can find where the fault starts"
+          ],
+          "distinct": [
+            "A leaking joint under a sink is a typical job",
+            "They may track down why a circuit breaker trips"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "家里东西出了故障，可能会请人上门",
+            "完工离开前会先测试一遍",
+            "会找出故障起于哪里"
+          ],
+          "distinct": [
+            "水槽下面的接头漏水，是常见的活",
+            "可能得查清断路器为什么老跳闸"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Tradesperson who installs and repairs water or drainage pipes",
+          "Tradesperson who installs and repairs electrical wiring"
+        ],
+        "zh-CN": [
+          "安装和维修水路或排水管道的技术工人",
+          "安装和维修电气线路的技术工人"
+        ]
+      },
+      "frame": "material-repair-roles"
+    },
+    {
+      "id": "elevator--escalator",
+      "category": "transport",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Elevator",
+          "Escalator"
+        ],
+        "zh-CN": [
+          "电梯",
+          "自动扶梯"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You often find one in a mall",
+            "It helps people move between floors",
+            "People can stand on it and let it move them"
+          ],
+          "distinct": [
+            "You press a button and the doors close around you",
+            "The steps keep circulating as people get on and off"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "商场里经常见到",
+            "能把人从一层送到另一层",
+            "站着不动也能被带过去"
+          ],
+          "distinct": [
+            "按一下按钮，然后门在面前关上",
+            "乘客上下的时候，台阶还在循环转动"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Enclosed vertical passenger lift",
+          "Motorized continuous moving stairway"
+        ],
+        "zh-CN": [
+          "用封闭轿厢垂直运送乘客的装置",
+          "连续运转的电动楼梯"
+        ]
+      },
+      "frame": "standing-passenger-lifts"
+    },
+    {
+      "id": "email--letter",
+      "category": "culture",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Letter",
+          "Email"
+        ],
+        "zh-CN": [
+          "书信",
+          "电子邮件"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It can start with the person's name",
+            "You can send news to someone far away",
+            "You might write back once you have read it"
+          ],
+          "distinct": [
+            "You can put a stamp on its envelope",
+            "It has a subject field and a send button"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "开头可以是对方的名字",
+            "可以传消息给离得很远的人",
+            "看完后可能会写一封回给对方"
+          ],
+          "distinct": [
+            "外面的信封上可以贴邮票",
+            "有一个主题栏，还有发送按钮"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Personal message written on paper for delivery",
+          "Message sent through an electronic mailbox"
+        ],
+        "zh-CN": [
+          "写在纸上并送交收件人的私人文字消息",
+          "通过电子邮箱发送的文字消息"
+        ]
+      },
+      "frame": "written-messages"
+    },
+    {
+      "id": "embroidery--fabric-printing",
+      "category": "making",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Embroidery",
+          "Fabric printing"
+        ],
+        "zh-CN": [
+          "刺绣",
+          "织物印花"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It can put a flower design on plain cloth",
+            "You can work with several colors",
+            "People may notice the result on a collar or bag"
+          ],
+          "distinct": [
+            "Raised thread can catch the light as you tilt the cloth",
+            "A pattern transfers onto the surface in ink or dye"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "可以在素布上加上花朵图案",
+            "可以搭配使用好几种颜色",
+            "衣领或者包袋上的成品容易被看见"
+          ],
+          "distinct": [
+            "把布转个角度，凸出来的彩线会有光泽",
+            "图案是通过油墨或染料转到表面上的"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Making decorative designs on fabric with stitches",
+          "Applying a patterned color layer to fabric"
+        ],
+        "zh-CN": [
+          "用针线在面料上做出装饰图案",
+          "在布面转印带图案的颜色层"
+        ]
+      },
+      "frame": "decorative-fabric-techniques"
+    },
+    {
+      "id": "emu--ostrich",
+      "category": "animals",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Ostrich",
+          "Emu"
+        ],
+        "zh-CN": [
+          "鸵鸟",
+          "鸸鹋"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It can run fast but cannot fly",
+            "A long neck and long legs make it tall",
+            "You can spot it in fairly open land"
+          ],
+          "distinct": [
+            "Each foot has just two toes",
+            "It is native to Australia and has shaggy brown plumage"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "它会跑得很快，但飞不起来",
+            "长脖子和长腿让它显得很高",
+            "开阔的地方容易看见它"
+          ],
+          "distinct": [
+            "每只脚只有两个趾头",
+            "原产澳大利亚，有一身蓬乱的棕色羽毛"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Large African flightless bird with two toes per foot",
+          "Large Australian flightless bird with shaggy plumage"
+        ],
+        "zh-CN": [
+          "非洲大型不会飞的鸟，每只脚两趾",
+          "澳大利亚大型不会飞的鸟，羽毛松散蓬乱"
+        ]
+      },
+      "frame": "flightless-running-birds"
+    },
+    {
+      "id": "excitement--relief",
+      "category": "people",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Relief",
+          "Excitement"
+        ],
+        "zh-CN": [
+          "如释重负",
+          "兴奋"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "Your mood may lift in a second",
+            "You might smile when you hear the news",
+            "It can happen right after a long wait"
+          ],
+          "distinct": [
+            "You let out a breath once the bad outcome is ruled out",
+            "You can barely sit still thinking about what comes next"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "心情可能一下好起来",
+            "一听到消息可能就笑出来了",
+            "等了很久之后，可能突然有这种感觉"
+          ],
+          "distinct": [
+            "坏结果没发生，终于能松一口气",
+            "一想到接下来会发生的事，就有点坐不住"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Ease felt when a worry or burden ends",
+          "Energetic anticipation or delighted arousal"
+        ],
+        "zh-CN": [
+          "担忧消除或负担解除后的轻松感",
+          "愉快期待或激动时的高涨情绪"
+        ]
+      },
+      "frame": "positive-arousal"
+    },
+    {
+      "id": "fir--pine",
+      "category": "plants",
+      "difficulty": "hard",
+      "words": {
+        "en": [
+          "Pine",
+          "Fir"
+        ],
+        "zh-CN": [
+          "松树",
+          "冷杉"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "The leaves look like green needles",
+            "You can see it in forests with cold winters",
+            "It can stay green after broadleaf trees go bare"
+          ],
+          "distinct": [
+            "The needles grow in little bundles",
+            "The cones stand upright on the branches"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "叶子看起来像绿色的小针",
+            "冬天寒冷的森林里能见到",
+            "阔叶树落光叶子了，它还可以保持绿色"
+          ],
+          "distinct": [
+            "一小束一小束地长着针叶",
+            "球果直立在枝条上"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Evergreen conifer with needles growing in bundles",
+          "Evergreen conifer with single needles and upright cones"
+        ],
+        "zh-CN": [
+          "针形叶成束生长的常绿针叶树",
+          "针叶单生、球果直立的常绿针叶树"
+        ]
+      },
+      "frame": "needle-leaved-trees"
+    },
+    {
+      "id": "flashlight--lantern",
+      "category": "objects",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Flashlight",
+          "Lantern"
+        ],
+        "zh-CN": [
+          "手电筒",
+          "提灯"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "Keep one handy during a power cut",
+            "It helps you see at night",
+            "It can have a handle or grip"
+          ],
+          "distinct": [
+            "You can point a narrow beam under the bed",
+            "It can light the whole table while sitting still"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "停电时手边备一个很方便",
+            "晚上有了它就看得见",
+            "可能带把手或握柄"
+          ],
+          "distinct": [
+            "可以把一束窄光照到床底下",
+            "放着不动也能把一桌照亮"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Portable handheld electric light with a directed beam",
+          "Portable light that illuminates a surrounding area"
+        ],
+        "zh-CN": [
+          "可以手拿、光束有方向的电灯",
+          "可手提、向四周照明的灯具"
+        ]
+      },
+      "frame": "hand-lights"
+    },
+    {
+      "id": "fog--haze",
+      "category": "nature",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Fog",
+          "Haze"
+        ],
+        "zh-CN": [
+          "雾",
+          "霾"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "Things far away lose their edges",
+            "A whole skyline can fade from view",
+            "Drivers may have trouble seeing ahead"
+          ],
+          "distinct": [
+            "Its tiny suspended droplets can leave surfaces damp",
+            "Fine dry particles hang in the air"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "远处物体会看不清轮廓",
+            "整片天际线都可能变模糊",
+            "开车时可能看不清前方"
+          ],
+          "distinct": [
+            "悬浮的小水滴能打湿物体表面",
+            "空气里悬着细小的干颗粒"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Low cloud made of suspended water droplets",
+          "Reduced visibility from airborne fine dry particles"
+        ],
+        "zh-CN": [
+          "贴近地面的悬浮小水滴",
+          "细小干颗粒悬浮造成的低能见度现象"
+        ]
+      },
+      "frame": "reduced-visibility"
+    },
+    {
+      "id": "freezing-rain--hail",
+      "category": "nature",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Hail",
+          "Freezing rain"
+        ],
+        "zh-CN": [
+          "冰雹",
+          "冻雨"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It can make driving dangerous",
+            "It may leave signs on cars and leaves",
+            "It involves ice even at ground level"
+          ],
+          "distinct": [
+            "Hard little lumps can bounce off the ground",
+            "Drops can glaze a railing in a smooth coat of ice"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "碰上它开车会危险",
+            "车和树叶上都可能留下痕迹",
+            "到了地面也会看到冰"
+          ],
+          "distinct": [
+            "一颗颗硬冰粒落地还能弹起来",
+            "液滴一落到栏杆上就结出一层光滑的冰"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Hard lumps of ice falling from storm clouds",
+          "Liquid precipitation that freezes on contact with surfaces"
+        ],
+        "zh-CN": [
+          "从雷暴云中落下的硬冰粒",
+          "液滴落地或接触物体后立即结冰的降水"
+        ]
+      },
+      "frame": "winter-precipitation"
+    },
+    {
+      "id": "frying-pan--saucepan",
+      "category": "objects",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Saucepan",
+          "Frying pan"
+        ],
+        "zh-CN": [
+          "小炖锅",
+          "平底煎锅"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It sits on a burner",
+            "You can hold its handle and tilt it",
+            "Many are made of metal"
+          ],
+          "distinct": [
+            "Tall sides keep simmering liquid from spilling",
+            "A broad flat surface lets a piece of food brown"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "用的时候放在灶眼上",
+            "可以握住长柄，把它倾斜过来",
+            "不少是金属做的"
+          ],
+          "distinct": [
+            "高锅边让微沸的液体不容易溢出",
+            "宽平的锅面能让食物煎上颜色"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Deep stovetop pan with a long handle for heating liquids",
+          "Broad shallow stovetop pan for frying"
+        ],
+        "zh-CN": [
+          "带长柄、适合加热液体的深锅",
+          "锅底宽、锅边浅的煎炒锅"
+        ]
+      },
+      "frame": "cooking-vessels"
+    },
+    {
+      "id": "goat--sheep",
+      "category": "animals",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Goat",
+          "Sheep"
+        ],
+        "zh-CN": [
+          "山羊",
+          "绵羊"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It can bleat loudly",
+            "You can see groups on a hillside",
+            "It has cloven hooves"
+          ],
+          "distinct": [
+            "It readily stands up to browse a shrub",
+            "A thick fleece may be shorn in one piece"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "它会大声咩咩叫",
+            "山坡上常能看到一群",
+            "蹄子分成两瓣"
+          ],
+          "distinct": [
+            "它会抬起前脚够灌木上的嫩叶",
+            "一大片厚毛可以一整片剪下来"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Domestic goat with a browsing diet",
+          "Domestic sheep often raised for fleece"
+        ],
+        "zh-CN": [
+          "常啃食灌木和嫩枝的家养山羊",
+          "常因产羊毛而饲养的家养绵羊"
+        ]
+      },
+      "frame": "farm-ruminants"
+    },
+    {
+      "id": "gorilla--orangutan",
+      "category": "animals",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Gorilla",
+          "Orangutan"
+        ],
+        "zh-CN": [
+          "大猩猩",
+          "红毛猩猩"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It can use its hands to handle food",
+            "It lives in forests in the wild",
+            "The young spend years learning from adults"
+          ],
+          "distinct": [
+            "The adult male can have a silver patch across its back",
+            "Its reddish fur and long reach stand out in the canopy"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "可以用手拿东西吃",
+            "野生个体生活在森林里",
+            "幼仔要跟着成体学习好几年"
+          ],
+          "distinct": [
+            "成年雄性的背上可能有一大片银灰色毛",
+            "树冠里那身红棕色毛和长手臂很显眼"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Large African ape that often knuckle-walks",
+          "Long-armed arboreal ape from Southeast Asia"
+        ],
+        "zh-CN": [
+          "常用指关节着地行走的大型非洲猿",
+          "东南亚森林中善于树栖的长臂猿类"
+        ]
+      },
+      "frame": "great-apes"
+    },
+    {
+      "id": "guilt--shame",
+      "category": "people",
+      "difficulty": "hard",
+      "words": {
+        "en": [
+          "Guilt",
+          "Shame"
+        ],
+        "zh-CN": [
+          "内疚",
+          "羞耻"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "A mistake can bring it on",
+            "It can make you replay the moment later",
+            "It can be hard to talk about"
+          ],
+          "distinct": [
+            "The painful thought is that you did something wrong",
+            "The painful thought is that people would look down on you"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "犯了错之后可能会有这种感受",
+            "事后可能会反复回想当时的场面",
+            "这种感受不太容易开口说"
+          ],
+          "distinct": [
+            "最难受的是觉得自己做错了一件事",
+            "最难受的是怕自己在别人眼里很丢脸"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Bad feeling focused on a wrong one believes one committed",
+          "Painful sense of being disgraced or negatively seen"
+        ],
+        "zh-CN": [
+          "觉得自己做错事时产生的负面感受",
+          "觉得自己丢脸或被别人看低时的难受"
+        ]
+      },
+      "frame": "moral-self-evaluations"
+    },
+    {
+      "id": "guitar--ukulele",
+      "category": "culture",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Guitar",
+          "Ukulele"
+        ],
+        "zh-CN": [
+          "吉他",
+          "尤克里里"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You can strum simple chords and sing along",
+            "One hand presses down the strings",
+            "It is easy to bring to a casual get-together"
+          ],
+          "distinct": [
+            "The usual full-sized version has six strings",
+            "The little four-string instrument was popularized in Hawaii"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "能刷几个简单和弦，边弹边唱",
+            "一只手在琴颈上按弦",
+            "朋友聚会时可以随手带过去"
+          ],
+          "distinct": [
+            "常见的标准款有六根弦",
+            "这种小小的四弦乐器是在夏威夷流行开来的"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Typical six-string fretted instrument strummed or plucked",
+          "Small typically four-string fretted instrument associated with Hawaii"
+        ],
+        "zh-CN": [
+          "通常有六根弦、带品格的弹拨乐器",
+          "与夏威夷有关、通常有四根弦的小型弹拨乐器"
+        ]
+      },
+      "frame": "plucked-strings"
+    },
+    {
+      "id": "hand-drill--hand-saw",
+      "category": "objects",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Hand saw",
+          "Hand drill"
+        ],
+        "zh-CN": [
+          "手锯",
+          "手摇钻"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It can leave a pile of wood dust",
+            "You hold the work steady before using it",
+            "You can find one on a workshop bench"
+          ],
+          "distinct": [
+            "The teeth move back and forth to slice the wood",
+            "A turning bit makes a round hole"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "用完可能留下一堆木屑",
+            "用之前先让手上的工件稳住",
+            "工作台上可能会放一个"
+          ],
+          "distinct": [
+            "齿刃来回拉动，把木头切开",
+            "钻头转起来，打出一个圆孔"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Hand-powered tool with a toothed blade for cutting",
+          "Hand-powered tool for boring holes with a rotating bit"
+        ],
+        "zh-CN": [
+          "靠人手推动齿刃来切割的工具",
+          "手摇带动钻头旋转来打孔的工具"
+        ]
+      },
+      "frame": "woodworking-tools"
+    },
+    {
+      "id": "hand-sewing--machine-sewing",
+      "category": "making",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Hand sewing",
+          "Machine sewing"
+        ],
+        "zh-CN": [
+          "手缝",
+          "机缝"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It takes thread and cloth",
+            "It can mend a ripped seam",
+            "You try to keep stitches evenly spaced"
+          ],
+          "distinct": [
+            "You pull the needle and thread all the way through by hand each time",
+            "A foot pedal can set how fast the stitches are made"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "要用线和布料",
+            "能把裂开的接缝补好",
+            "针脚之间最好留得一样宽"
+          ],
+          "distinct": [
+            "每一针都用手把针和线从布里完全拉过去",
+            "踩踏板可以控制出针速度"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Joining cloth with a hand-held needle and thread",
+          "Joining cloth with stitches formed by a sewing machine"
+        ],
+        "zh-CN": [
+          "手持针线缝合布料的手艺",
+          "由缝纫机械形成线迹、缝合布料的手艺"
+        ]
+      },
+      "frame": "fabric-joining-crafts"
+    },
+    {
+      "id": "hare--rabbit",
+      "category": "animals",
+      "difficulty": "hard",
+      "words": {
+        "en": [
+          "Rabbit",
+          "Hare"
+        ],
+        "zh-CN": [
+          "兔子",
+          "野兔"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It has long ears and strong hind legs",
+            "It hops away when startled",
+            "It eats vegetation"
+          ],
+          "distinct": [
+            "Its young are often born helpless in a burrow or nest",
+            "Its young typically arrive with open eyes and fur"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "它长耳朵，后腿有力",
+            "一受惊就蹦蹦跳跳地逃开",
+            "靠吃植物为生"
+          ],
+          "distinct": [
+            "幼仔常在洞里或窝里出生，最初没什么自理能力",
+            "幼仔出生时往往睁着眼，身上已有毛"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Typical burrowing rabbit with relatively short hind limbs",
+          "Hare born furred and adapted to fast open-country running"
+        ],
+        "zh-CN": [
+          "典型会挖洞、后腿相对短的兔类",
+          "幼兽生来带毛、擅长旷野奔跑的兔类"
+        ]
+      },
+      "frame": "lagomorphs"
+    },
+    {
+      "id": "hiking--trail-running",
+      "category": "leisure",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Hiking",
+          "Trail running"
+        ],
+        "zh-CN": [
+          "徒步",
+          "越野跑"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You may follow painted trail markers",
+            "Steep climbs are harder toward the end",
+            "Grippy shoes help on loose ground"
+          ],
+          "distinct": [
+            "The pace stays at a walk, with time to look around",
+            "Quick light steps help maintain speed on uneven ground"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "路上可以跟着刷好的路线标记",
+            "越到后面，陡坡越费劲",
+            "走碎石地面时鞋底抓地很有用"
+          ],
+          "distinct": [
+            "一直用走的节奏，路上有余裕看看四周",
+            "短而快的步子有助于在凹凸路面保持速度"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Recreational walking over outdoor paths",
+          "Running along rough or natural trails"
+        ],
+        "zh-CN": [
+          "沿着户外路径步行的休闲活动",
+          "沿崎岖或天然小径跑步的活动"
+        ]
+      },
+      "frame": "foot-travel-activities"
+    },
+    {
+      "id": "hill--mountain",
+      "category": "nature",
+      "difficulty": "hard",
+      "words": {
+        "en": [
+          "Mountain",
+          "Hill"
+        ],
+        "zh-CN": [
+          "山峰",
+          "小山"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It is tiring to go up on foot",
+            "You can see farther from the top",
+            "It can be cooler and windier up there"
+          ],
+          "distinct": [
+            "It can rise to a distinct peak high above its surroundings",
+            "The slope may roll gently into the land around it"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "走着上去会有点累",
+            "爬到顶上能看得更远",
+            "高处可能更凉，风也更大"
+          ],
+          "distinct": [
+            "较高的地方会出现很突出的峰顶",
+            "坡面常比较平缓，逐渐融进周围的地形"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Prominent naturally elevated landform",
+          "Smaller rounded natural elevation"
+        ],
+        "zh-CN": [
+          "高大而醒目的天然隆起地形",
+          "较矮小、常呈圆缓状的天然隆起"
+        ]
+      },
+      "frame": "natural-elevations",
+      "evidence": {
+        "legacy_v3": {
+          "rank": 30,
+          "language": "en",
+          "SPS_DC": 0.3169,
+          "SI": 0.034,
+          "ED": 0.6385777374470659,
+          "cos_dist": 0.1813405156135559,
+          "pmi_penalized": true
+        }
+      }
+    },
+    {
+      "id": "honey--sugar",
+      "category": "food",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Honey",
+          "Sugar"
+        ],
+        "zh-CN": [
+          "蜂蜜",
+          "白砂糖"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "Makes a bland bite sweeter",
+            "A spoonful can go in a hot drink",
+            "People add it to baking"
+          ],
+          "distinct": [
+            "It drizzles in a sticky ribbon",
+            "It pours in dry crystals"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "能把没味道的一口变甜",
+            "热饮里可以放上一勺",
+            "烘焙时也会加进去"
+          ],
+          "distinct": [
+            "倒下来黏黏的，能拉成一股",
+            "倒出来是干爽的细颗粒"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Bee-made liquid sweetener",
+          "Granulated table sugar"
+        ],
+        "zh-CN": [
+          "蜜蜂酿成的液态甜味料",
+          "粒状的精制食糖"
+        ]
+      },
+      "frame": "sweeteners",
+      "evidence": {
+        "legacy_v3": {
+          "rank": 1,
+          "language": "en",
+          "SPS_DC": 0.6038645161290322,
+          "SI": 0.04,
+          "ED": 0.6290255376344086,
+          "cos_dist": 0.31107616424560547,
+          "pmi_penalized": false
+        }
+      }
+    },
+    {
+      "id": "hostel--hotel",
+      "category": "places",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Hotel",
+          "Hostel"
+        ],
+        "zh-CN": [
+          "酒店",
+          "青年旅舍"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You check in before getting a key",
+            "Travelers bring their luggage here",
+            "It is a bed for the night away from home"
+          ],
+          "distinct": [
+            "You can typically book a private room with its own bathroom",
+            "It often rents individual beds in a shared room"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "拿钥匙前要先登记入住",
+            "旅客会提着行李来",
+            "出门在外可以在这儿住一晚"
+          ],
+          "distinct": [
+            "通常可订带独立卫浴的房间",
+            "经常按床位出租多人房间"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Commercial lodging typically offering private rooms",
+          "Budget lodging commonly offering shared dormitories"
+        ],
+        "zh-CN": [
+          "通常提供独立客房的商业住宿场所",
+          "常有多人宿舍床位的平价住宿场所"
+        ]
+      },
+      "frame": "travel-lodging"
+    },
+    {
+      "id": "ice-cream--sorbet",
+      "category": "food",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Ice cream",
+          "Sorbet"
+        ],
+        "zh-CN": [
+          "冰淇淋",
+          "雪芭"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It comes in scoops",
+            "It melts before you finish if it is hot out",
+            "It can be served in a little cup"
+          ],
+          "distinct": [
+            "Milk and cream give it a rich taste",
+            "A fruit-and-water base keeps it light and dairy-free"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "可以挖成一球一球的",
+            "天太热的话，没吃完就化了",
+            "可以装在小杯里吃"
+          ],
+          "distinct": [
+            "牛奶和奶油让它有浓郁的奶香",
+            "多用水果和水打底，清爽又不加奶"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Frozen churned dessert based on dairy",
+          "Dairy-free frozen dessert usually made with fruit"
+        ],
+        "zh-CN": [
+          "以乳制品为底、搅拌冷冻的甜品",
+          "通常以水果制成、不含乳制品的冷冻甜品"
+        ]
+      },
+      "frame": "cold-desserts"
+    },
+    {
+      "id": "interpreter--translator",
+      "category": "people",
+      "difficulty": "hard",
+      "words": {
+        "en": [
+          "Translator",
+          "Interpreter"
+        ],
+        "zh-CN": [
+          "笔译员",
+          "口译员"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "They convey the same meaning in another language",
+            "They consider the audience and the situation",
+            "They can prepare specialist vocabulary before a job"
+          ],
+          "distinct": [
+            "Their delivery is written and can be edited before handing it over",
+            "Their delivery often happens within seconds of the original"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "会用另一种语言传达同一个意思",
+            "要考虑听众或读者是谁，也要看场合",
+            "开工前可能先准备一些专业词汇"
+          ],
+          "distinct": [
+            "交付的是文字，交出去前还能修订",
+            "原话说完几秒内就得把意思传过去"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Professional who renders written text in another language",
+          "Professional who renders live speech or signing in another language"
+        ],
+        "zh-CN": [
+          "把书面文字转换成另一种语言的专业人员",
+          "现场把口头或手语表达转成另一种语言的专业人员"
+        ]
+      },
+      "frame": "language-professionals"
+    },
+    {
+      "id": "island--peninsula",
+      "category": "nature",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Island",
+          "Peninsula"
+        ],
+        "zh-CN": [
+          "岛屿",
+          "半岛"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "Much of its outline runs beside water",
+            "People may visit for a coastal holiday",
+            "You can draw the shape easily on a map"
+          ],
+          "distinct": [
+            "Water separates it from land on every side",
+            "One stretch of land still connects it to the mainland"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "轮廓多半紧挨着水面",
+            "有人会去那里度海边假期",
+            "在地图上容易勾出它的形状"
+          ],
+          "distinct": [
+            "四边都被水与其他陆地隔开",
+            "还有一段陆地把它和大陆接在一起"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Area of land completely surrounded by water",
+          "Land projecting into water but attached to a larger landmass"
+        ],
+        "zh-CN": [
+          "被水完全包围的陆地",
+          "伸入水中但仍与较大陆地相连的地形"
+        ]
+      },
+      "frame": "land-bounded-by-water"
+    },
+    {
+      "id": "jigsaw-puzzle--sliding-puzzle",
+      "category": "leisure",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Jigsaw puzzle",
+          "Sliding puzzle"
+        ],
+        "zh-CN": [
+          "拼图",
+          "滑块华容道"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "The goal can be to restore a picture",
+            "It can help to work on one edge first",
+            "It can occupy you quietly at a table"
+          ],
+          "distinct": [
+            "Loose pieces are picked up and fitted together",
+            "The pieces stay in a frame and move via the empty square"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "目标可以是还原一幅图",
+            "先弄好一条边可能会更容易",
+            "能让你安静地在桌边坐上好一阵"
+          ],
+          "distinct": [
+            "把一块块散片拿起来，再互相拼合",
+            "方块始终留在框里，靠空着的一格来挪动"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Picture puzzle reconstructed from interlocking pieces",
+          "Picture puzzle solved by sliding pieces through a single vacant space"
+        ],
+        "zh-CN": [
+          "把互相咬合的碎片拼回完整画面的益智玩具",
+          "利用一个空位滑动方块来复原图案的益智玩具"
+        ]
+      },
+      "frame": "picture-puzzles"
+    },
+    {
+      "id": "lake--river",
+      "category": "nature",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "River",
+          "Lake"
+        ],
+        "zh-CN": [
+          "河流",
+          "湖泊"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "People fish along its edge",
+            "It can look still in a photograph",
+            "Villages can grow up beside it"
+          ],
+          "distinct": [
+            "The current carries things downstream",
+            "The water sits in a basin"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "人们会在水边钓鱼",
+            "照片里看上去可能很平静",
+            "旁边可以形成村落"
+          ],
+          "distinct": [
+            "水流会把漂浮物一路带往下游",
+            "水大体积在一个盆地里"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Natural flowing channel of inland water",
+          "Inland basin with standing water"
+        ],
+        "zh-CN": [
+          "天然流动的内陆水道",
+          "内陆盆地中汇集的水体"
+        ]
+      },
+      "frame": "inland-water",
+      "evidence": {
+        "legacy_v3": {
+          "rank": 26,
+          "language": "en",
+          "SPS_DC": 0.3935,
+          "SI": 0.038,
+          "ED": 0.6605239839525554,
+          "cos_dist": 0.2185828685760498,
+          "pmi_penalized": true
+        }
+      }
+    },
+    {
+      "id": "lemon--lime",
+      "category": "food",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Lemon",
+          "Lime"
+        ],
+        "zh-CN": [
+          "柠檬",
+          "青柠"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It can make you pucker",
+            "A squeeze brightens a drink",
+            "The outside gives off a fresh smell when scratched"
+          ],
+          "distinct": [
+            "The familiar one is bright yellow with pointed ends",
+            "The one you see beside tacos is usually small and green"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "酸得让人抿嘴",
+            "挤几滴进去，饮料就更清爽了",
+            "外皮刮一下就有清新香气"
+          ],
+          "distinct": [
+            "最常见的是亮黄色，两端有些尖",
+            "墨西哥卷饼旁边那瓣通常又小又绿"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Typical yellow lemon fruit",
+          "Typical small green lime fruit"
+        ],
+        "zh-CN": [
+          "常见的黄色柠檬",
+          "常见的小个绿色青柠"
+        ]
+      },
+      "frame": "citrus-fruit"
+    },
+    {
+      "id": "lunar-eclipse--solar-eclipse",
+      "category": "nature",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Solar eclipse",
+          "Lunar eclipse"
+        ],
+        "zh-CN": [
+          "日食",
+          "月食"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "Three bodies line up",
+            "People plan ahead to watch it",
+            "It does not happen every month where you live"
+          ],
+          "distinct": [
+            "The Moon passes in front of the Sun",
+            "Earth casts its shadow across the Moon"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "三个天体排成一线",
+            "不少人提前计划好时间去看",
+            "在你住的地方不是每个月都能看见"
+          ],
+          "distinct": [
+            "月球移到太阳前方",
+            "地球的影子扫过月球表面"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "The Moon obscures the Sun from Earth",
+          "The Moon passes into Earth's shadow"
+        ],
+        "zh-CN": [
+          "从地球看，月球遮住太阳的现象",
+          "月球进入地球影子的现象"
+        ]
+      },
+      "frame": "eclipses"
+    },
+    {
+      "id": "magazine--newspaper",
+      "category": "culture",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Newspaper",
+          "Magazine"
+        ],
+        "zh-CN": [
+          "报纸",
+          "杂志"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You flip through its pages to find an article",
+            "People may read it on a commute",
+            "New issues come out regularly"
+          ],
+          "distinct": [
+            "Often there is a front-page headline about something that just happened",
+            "A glossy cover can center on a single theme"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "翻翻页就能找到想看的文章",
+            "有人会在通勤路上读",
+            "过一阵子就会出新一期"
+          ],
+          "distinct": [
+            "头版常有一条刚发生的新闻作大标题",
+            "光亮的封面可以围绕一个主题来设计"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Frequently released print publication focused on current news",
+          "Periodic print publication featuring topical articles and images"
+        ],
+        "zh-CN": [
+          "高频发行、侧重时事的纸质出版物",
+          "定期出版、刊登专题文章和图片的纸质刊物"
+        ]
+      },
+      "frame": "print-periodicals"
+    },
+    {
+      "id": "maple--oak",
+      "category": "plants",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Oak",
+          "Maple"
+        ],
+        "zh-CN": [
+          "橡树",
+          "枫树"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It can lose its leaves before winter",
+            "Many have wide leaves with lobes",
+            "People plant it for summer shade"
+          ],
+          "distinct": [
+            "Small nuts grow in little caps",
+            "Its paired winged seeds can spin as they fall"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "入冬前可能会掉光叶子",
+            "不少种类的叶子很宽，边缘分成几瓣",
+            "人们种它给夏天遮阴"
+          ],
+          "distinct": [
+            "小坚果的底下托着个小帽盖",
+            "成对带翅的种子落下来时能打转"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Deciduous oak tree with acorns",
+          "Typical deciduous maple with lobed leaves and paired winged seeds"
+        ],
+        "zh-CN": [
+          "结橡子的落叶栎属树木",
+          "叶片常有裂片、结成对翅果的落叶槭树"
+        ]
+      },
+      "frame": "broadleaf-trees"
+    },
+    {
+      "id": "marsh--swamp",
+      "category": "nature",
+      "difficulty": "hard",
+      "words": {
+        "en": [
+          "Marsh",
+          "Swamp"
+        ],
+        "zh-CN": [
+          "草本湿地",
+          "林木湿地"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "Your boots might sink into soft ground",
+            "Birds and insects find habitat there",
+            "Shallow water can linger between plants"
+          ],
+          "distinct": [
+            "Reeds and grasses tend to outnumber trees",
+            "Trees or woody shrubs grow through the wet ground"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "靴子踩上去可能会陷进去",
+            "鸟和昆虫能在那儿栖息",
+            "植物之间能积着浅水"
+          ],
+          "distinct": [
+            "芦苇和草通常比树多得多",
+            "潮湿地面上长着乔木或木质灌木"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Shallow wetland dominated by grasses and reeds",
+          "Wetland dominated by woody vegetation"
+        ],
+        "zh-CN": [
+          "以草和芦苇等草本植物为主的浅水湿地",
+          "以乔木或灌木为主的湿地"
+        ]
+      },
+      "frame": "wetlands"
+    },
+    {
+      "id": "morning-glory--wisteria",
+      "category": "plants",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Wisteria",
+          "Morning glory"
+        ],
+        "zh-CN": [
+          "紫藤",
+          "牵牛花"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You can train it along a trellis",
+            "It is grown for its flowers",
+            "Its stems can wind around something"
+          ],
+          "distinct": [
+            "Long hanging clusters can look like strings of blossoms",
+            "Individual trumpets often open early and are done by afternoon"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "可以让它顺着花架攀爬",
+            "不少人就是为了看花才种它",
+            "茎可以绕着别的东西长"
+          ],
+          "distinct": [
+            "一串串长花序会从高处垂下来",
+            "单朵喇叭花常在早上开，到下午就谢了"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Woody climber with hanging clusters of blossoms",
+          "Twining plant with trumpet-shaped short-lived flowers"
+        ],
+        "zh-CN": [
+          "挂着下垂花序的木质攀缘植物",
+          "开短命喇叭形花朵的缠绕植物"
+        ]
+      },
+      "frame": "flowering-climbers"
+    },
+    {
+      "id": "mountain-biking--road-cycling",
+      "category": "leisure",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Road cycling",
+          "Mountain biking"
+        ],
+        "zh-CN": [
+          "公路骑行",
+          "山地骑行"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You pedal and shift gears",
+            "A helmet is important",
+            "A long climb can tire your legs"
+          ],
+          "distinct": [
+            "Smooth pavement favors narrow tires and steady speed",
+            "Wide tread helps grip loose rock and roots"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "要蹬踏，也要换挡",
+            "戴好头盔很重要",
+            "爬长坡会把腿蹬酸"
+          ],
+          "distinct": [
+            "平整路面适合窄胎和比较稳定的速度",
+            "宽胎的纹路能咬住碎石和树根"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Sport riding bicycles on paved roads",
+          "Sport riding bicycles on uneven trails"
+        ],
+        "zh-CN": [
+          "在铺装路面上进行的自行车运动",
+          "在崎岖小径上进行的自行车运动"
+        ]
+      },
+      "frame": "endurance-bike-disciplines"
+    },
+    {
+      "id": "mug--tumbler",
+      "category": "objects",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Mug",
+          "Tumbler"
+        ],
+        "zh-CN": [
+          "马克杯",
+          "无柄杯"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You can fill it with your favorite drink",
+            "You rinse it out after use",
+            "It can sit on a coaster"
+          ],
+          "distinct": [
+            "One finger can hook through a handle",
+            "Your hand wraps around its sides to lift it"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "可以倒满你最爱喝的饮料",
+            "用完顺手冲一下里面",
+            "可以把它放在杯垫上"
+          ],
+          "distinct": [
+            "一根手指就能勾住把手",
+            "拿起来得用手掌包住杯壁"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Sturdy drinking cup typically with a handle",
+          "Flat-bottomed drinking cup without a handle or stem"
+        ],
+        "zh-CN": [
+          "通常带把手的厚实杯子",
+          "没有把手和杯脚的平底喝水杯"
+        ]
+      },
+      "frame": "small-drink-containers"
+    },
+    {
+      "id": "nail--screw",
+      "category": "objects",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Screw",
+          "Nail"
+        ],
+        "zh-CN": [
+          "螺丝钉",
+          "铁钉"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It holds two pieces of wood together",
+            "It has a point and a head",
+            "You can buy a box of them in steel"
+          ],
+          "distinct": [
+            "The spiral thread advances as you turn it",
+            "Repeated blows drive the smooth shaft in"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "可以把两块木板固定在一起",
+            "一头尖，一头扁",
+            "能买到一盒钢制的"
+          ],
+          "distinct": [
+            "一转动，螺纹就带着它往里走",
+            "反复敲打，光杆就被打进去了"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Threaded fastener driven by turning",
+          "Smooth-shanked fastener typically driven with a hammer"
+        ],
+        "zh-CN": [
+          "靠旋转拧入的有螺纹紧固件",
+          "杆身光滑、通常用锤子打入的紧固件"
+        ]
+      },
+      "frame": "household-fasteners"
+    },
+    {
+      "id": "nectarine--peach",
+      "category": "food",
+      "difficulty": "hard",
+      "words": {
+        "en": [
+          "Peach",
+          "Nectarine"
+        ],
+        "zh-CN": [
+          "毛桃",
+          "油桃"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It is best when ripe and fragrant",
+            "There is one large pit inside",
+            "Juice can run down your wrist"
+          ],
+          "distinct": [
+            "The skin feels faintly fuzzy",
+            "The skin feels smooth without peeling it"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "熟透有香味的时候最好吃",
+            "里面有一颗大果核",
+            "咬一口，汁水能顺着手腕流下来"
+          ],
+          "distinct": [
+            "果皮摸起来有一层细绒",
+            "不用削皮，摸着也是光溜溜的"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Fuzzy-skinned peach fruit",
+          "Smooth-skinned peach variety sold as nectarines"
+        ],
+        "zh-CN": [
+          "果皮上带绒毛的桃子",
+          "市面上称为油桃的光皮桃品种"
+        ]
+      },
+      "frame": "stone-fruit"
+    },
+    {
+      "id": "novel--poem",
+      "category": "culture",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Novel",
+          "Poem"
+        ],
+        "zh-CN": [
+          "小说",
+          "诗歌"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It can be taught in a literature class",
+            "It can show how a person feels without spelling it out",
+            "You can read it aloud"
+          ],
+          "distinct": [
+            "The story can unfold across many chapters",
+            "Line breaks can be part of the rhythm"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "文学课上可以拿它来讲",
+            "能不直说就让人读出感受",
+            "可以把文字念出来"
+          ],
+          "distinct": [
+            "故事可以铺开讲上很多章",
+            "在哪儿断行也会影响节奏"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Book-length work of prose fiction",
+          "Literary work composed in verse"
+        ],
+        "zh-CN": [
+          "篇幅较长的虚构叙事散文作品",
+          "以诗行等诗体形式写成的文学作品"
+        ]
+      },
+      "frame": "literary-forms",
+      "evidence": {
+        "legacy_v3": {
+          "rank": 20,
+          "language": "en",
+          "SPS_DC": 0.4075969977906929,
+          "SI": 0.088,
+          "ED": 0.6105483516483516,
+          "cos_dist": 0.2196025252342224,
+          "pmi_penalized": false
+        }
+      }
+    },
+    {
+      "id": "octopus--squid",
+      "category": "animals",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Octopus",
+          "Squid"
+        ],
+        "zh-CN": [
+          "章鱼",
+          "鱿鱼"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "Its arms have suckers",
+            "It lives in the sea",
+            "It can release a cloud of ink"
+          ],
+          "distinct": [
+            "Eight arms surround its mouth, with no extra long pair",
+            "A long body and a pair of longer tentacles stand out"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "腕上有吸盘",
+            "它在海里生活",
+            "受到惊扰时可以喷出一团墨"
+          ],
+          "distinct": [
+            "嘴旁只有八条腕，没有额外的长触腕",
+            "身子细长，有一对特别长的触腕"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Cephalopod with eight arms and a compact head-body",
+          "Streamlined cephalopod with eight arms and two tentacles"
+        ],
+        "zh-CN": [
+          "有八条腕、身体短圆的头足动物",
+          "身体细长、有八腕和两条触腕的头足动物"
+        ]
+      },
+      "frame": "cephalopods"
+    },
+    {
+      "id": "oil-painting--watercolor",
+      "category": "culture",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Watercolor",
+          "Oil painting"
+        ],
+        "zh-CN": [
+          "水彩画",
+          "油画"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You can mix colors on a palette",
+            "A brush can leave a mark you can see",
+            "Landscapes are a common subject"
+          ],
+          "distinct": [
+            "A wet wash lets paper show through",
+            "A thick brushstroke can stay raised as it dries"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "可以先在调色盘上把颜色调好",
+            "笔刷过后可以看见笔触",
+            "风景是个常见的题材"
+          ],
+          "distinct": [
+            "湿润的薄色层常会透出纸面",
+            "比较厚的笔触干后还能凸起来"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Painting made with transparent water-based paint",
+          "Painting made with pigment bound in oil"
+        ],
+        "zh-CN": [
+          "用透明的水性颜料画出的作品",
+          "用油质媒介调合彩色颜料画出的作品"
+        ]
+      },
+      "frame": "image-making-media"
+    },
+    {
+      "id": "organ--piano",
+      "category": "culture",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Piano",
+          "Organ"
+        ],
+        "zh-CN": [
+          "钢琴",
+          "管风琴"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "There are rows of black and white keys",
+            "You can play a tune and chords at the same time",
+            "It can fill a hall with sound"
+          ],
+          "distinct": [
+            "The note begins with a little hammer striking a string",
+            "Air moves through pipes as you hold a key down"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "面前排列着黑键和白键",
+            "能同时弹旋律和和弦",
+            "它一响，声音能传遍大厅"
+          ],
+          "distinct": [
+            "小击槌一敲弦，音就出来了",
+            "按键不松，空气就会持续通过音管发声"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Keyboard instrument where hammers strike strings",
+          "Keyboard instrument producing sound by sending air through pipes"
+        ],
+        "zh-CN": [
+          "按键后由击槌敲弦发声的乐器",
+          "靠按键控制空气通过音管发声的乐器"
+        ]
+      },
+      "frame": "keyboard-instruments"
+    },
+    {
+      "id": "origami--paper-cutting",
+      "category": "making",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Origami",
+          "Paper cutting"
+        ],
+        "zh-CN": [
+          "折纸",
+          "剪纸"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You start with a thin sheet",
+            "A square can become something to put on display",
+            "Small mistakes can change the final shape"
+          ],
+          "distinct": [
+            "Creases turn the sheet into a figure without removing pieces",
+            "The empty spaces are made by snipping away pieces"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "先拿一张薄薄的材料",
+            "一张方片能变成拿来装饰的作品",
+            "一处小失误会改变最后的形状"
+          ],
+          "distinct": [
+            "靠一道道折痕塑出形状，不用去掉纸片",
+            "空白处是把那里的纸片去掉留下来的"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Making shapes chiefly by folding paper",
+          "Making images or designs by cutting away parts of paper"
+        ],
+        "zh-CN": [
+          "主要通过折叠纸张做出造型",
+          "通过剪去部分纸面做出图案"
+        ]
+      },
+      "frame": "paper-shaping-crafts"
+    },
+    {
+      "id": "pancake--waffle",
+      "category": "food",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Pancake",
+          "Waffle"
+        ],
+        "zh-CN": [
+          "松饼",
+          "华夫饼"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "Syrup is a popular topping",
+            "You can have it for a slow weekend breakfast",
+            "It is nicest warm"
+          ],
+          "distinct": [
+            "You flip it after bubbles rise on top",
+            "Little square pockets hold the syrup"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "很多人会在上面淋糖浆",
+            "周末不赶时间，可以拿它当早餐",
+            "热乎的时候最好吃"
+          ],
+          "distinct": [
+            "表面冒泡后要翻面",
+            "一格一格的小凹槽能兜住糖浆"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Flat batter cake cooked on a griddle",
+          "Batter cake cooked in a patterned iron"
+        ],
+        "zh-CN": [
+          "用平底锅煎出的扁圆面糊饼",
+          "用带格纹的烤模制成的面糊饼"
+        ]
+      },
+      "frame": "breakfast-batter"
+    },
+    {
+      "id": "pilot--train-driver",
+      "category": "people",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Pilot",
+          "Train driver"
+        ],
+        "zh-CN": [
+          "飞行员",
+          "列车司机"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "They check instruments before starting a trip",
+            "They are often responsible for many passengers",
+            "They respond to signals along the route"
+          ],
+          "distinct": [
+            "The job includes managing takeoff and landing",
+            "They control a vehicle that follows tracks"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "出发前要检查仪表",
+            "常要为很多乘客的安全负责",
+            "途中要按信号和指令行动"
+          ],
+          "distinct": [
+            "工作包括操纵起飞和降落",
+            "操纵的车始终沿着轨道走"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Professional who operates an aircraft's controls",
+          "Professional who operates a railway train's controls"
+        ],
+        "zh-CN": [
+          "负责航空器操纵工作的职业人员",
+          "负责铁路列车操纵工作的职业人员"
+        ]
+      },
+      "frame": "transport-operators"
+    },
+    {
+      "id": "popcorn--potato-chips",
+      "category": "food",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Popcorn",
+          "Potato chips"
+        ],
+        "zh-CN": [
+          "爆米花",
+          "薯片"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It crunches when you eat it",
+            "People pass a bag around while watching something",
+            "It is hard to stop after one handful"
+          ],
+          "distinct": [
+            "Each kernel puffs up into a fluffy shape",
+            "Each piece is cut from a potato"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "吃起来咔嚓咔嚓响",
+            "看节目时大家可以传着袋子吃",
+            "抓了一把还想再抓一把"
+          ],
+          "distinct": [
+            "每颗玉米受热后会炸成蓬松的一团",
+            "每一片都是从土豆上切下来的"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Puffed corn kernels eaten as a snack",
+          "Thin crisp slices of potato"
+        ],
+        "zh-CN": [
+          "玉米粒受热炸开后做成的零食",
+          "土豆切薄后做成的脆片"
+        ]
+      },
+      "frame": "crunchy-snacks"
+    },
+    {
+      "id": "rain--snow",
+      "category": "nature",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Rain",
+          "Snow"
+        ],
+        "zh-CN": [
+          "雨",
+          "雪"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It can change travel plans",
+            "It falls from above when the weather changes",
+            "It may keep going all afternoon"
+          ],
+          "distinct": [
+            "Droplets splash when they hit the pavement",
+            "Flakes can pile up in a soft white layer"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "碰上它可能得改行程",
+            "天气一变就可能从天上落下来",
+            "可能一下就是整个下午"
+          ],
+          "distinct": [
+            "液态水滴落到路上会溅开",
+            "一片片落下来能积成松软的白层"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Liquid water falling from clouds",
+          "Ice crystals falling from clouds, often in flakes"
+        ],
+        "zh-CN": [
+          "从云中落下的液态水滴",
+          "从云中落下的冰晶，常呈片状"
+        ]
+      },
+      "frame": "precipitation"
+    },
+    {
+      "id": "raincoat--umbrella",
+      "category": "objects",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Umbrella",
+          "Raincoat"
+        ],
+        "zh-CN": [
+          "雨伞",
+          "雨衣"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You keep it near the door when the sky looks gray",
+            "It keeps your shoulders from getting soaked",
+            "You can shake off the water when you get inside"
+          ],
+          "distinct": [
+            "You open it over your head and keep a hand on the handle",
+            "You put your arms through the sleeves and stay hands free"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "天色灰蒙蒙时，你会把它放在门边备用",
+            "能护住肩膀不被淋透",
+            "进屋以后可以把水抖掉"
+          ],
+          "distinct": [
+            "在头顶撑开后要有一只手握住把柄",
+            "两臂伸进袖子后，手就腾出来了"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Handheld canopy primarily used to keep off rain",
+          "Waterproof coat worn outdoors in rain"
+        ],
+        "zh-CN": [
+          "主要拿在手中挡水的折展式遮具",
+          "下雨外出时穿的防水外衣"
+        ]
+      },
+      "frame": "portable-weather-cover"
+    },
+    {
+      "id": "rapids--waterfall",
+      "category": "nature",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Waterfall",
+          "Rapids"
+        ],
+        "zh-CN": [
+          "瀑布",
+          "急流"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You may hear it before you see it",
+            "White foam makes it easy to spot",
+            "It is easy to lose your footing nearby"
+          ],
+          "distinct": [
+            "Water drops like a curtain over an edge",
+            "Water thrashes along an uneven channel"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "可能还没看见就先听见声响",
+            "翻白的水沫让它很显眼",
+            "附近走路得小心脚滑"
+          ],
+          "distinct": [
+            "水像幕布一样从陡坎落下",
+            "水在高低不平的河道里向前翻滚"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Water dropping over a steep edge",
+          "Fast rough water over a shallow uneven riverbed"
+        ],
+        "zh-CN": [
+          "水流越过陡坎后明显下落的地貌",
+          "河床起伏处湍急翻滚的河水"
+        ]
+      },
+      "frame": "rushing-water"
+    },
+    {
+      "id": "ride-hailing--taxi",
+      "category": "transport",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Taxi",
+          "Ride-hailing"
+        ],
+        "zh-CN": [
+          "出租车",
+          "网约车"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It takes you directly to an address you choose",
+            "You do not have to wait for a published timetable",
+            "You can travel without driving yourself"
+          ],
+          "distinct": [
+            "You may be able to hail a licensed cab at the curb",
+            "An app usually tells you the name and plate before pickup"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "你报个地址就能送到门口",
+            "不用按固定的时刻表等车",
+            "不用自己开车也能过去"
+          ],
+          "distinct": [
+            "在路边就可能招到一辆有客运牌照的车",
+            "上车前，系统通常先发来司机姓名和车牌号"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Conventional taxi service using licensed cabs, often hailed or found at a stand",
+          "Point-to-point ride arranged on a digital platform with a registered driver"
+        ],
+        "zh-CN": [
+          "传统的出租汽车服务，可招手乘坐或在站点等候",
+          "通过平台预约司机提供的点到点搭乘服务"
+        ]
+      },
+      "frame": "on-demand-transport"
+    },
+    {
+      "id": "salt--sugar",
+      "category": "food",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Sugar",
+          "Salt"
+        ],
+        "zh-CN": [
+          "白砂糖",
+          "盐"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "Often white and grainy",
+            "It disappears when stirred into water",
+            "A little can change the whole recipe"
+          ],
+          "distinct": [
+            "It can turn brown and syrupy in a hot pan",
+            "It seasons french fries"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "常见的是白色细粒",
+            "放进水里一搅就看不见了",
+            "放一点就能改变整道菜的味道"
+          ],
+          "distinct": [
+            "在热锅里能熬成棕色的糖浆",
+            "炸薯条出锅后常撒一点"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Granulated table sugar",
+          "Edible table salt"
+        ],
+        "zh-CN": [
+          "粒状的精制食糖",
+          "烹调用的食盐"
+        ]
+      },
+      "frame": "pantry-seasonings",
+      "evidence": {
+        "legacy_v3": {
+          "rank": 2,
+          "language": "en",
+          "SPS_DC": 0.5812446015549592,
+          "SI": 0.036,
+          "ED": 0.6367018572825025,
+          "cos_dist": 0.28409725427627563,
+          "pmi_penalized": false
+        }
+      }
+    },
+    {
+      "id": "school--university",
+      "category": "places",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "School",
+          "University"
+        ],
+        "zh-CN": [
+          "中小学",
+          "大学"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "Classes follow a timetable",
+            "There is usually a term break",
+            "People sit exams there"
+          ],
+          "distinct": [
+            "A teacher often takes the same class every morning",
+            "It can award an undergraduate degree"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "上课要按课表来",
+            "一般都有学期假",
+            "人们会在那里参加考试"
+          ],
+          "distinct": [
+            "常由老师每天早上给同一班学生点名",
+            "它能授予本科学位"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Institution providing primary or secondary education",
+          "Higher-education institution that awards degrees"
+        ],
+        "zh-CN": [
+          "提供小学或中学教育的机构",
+          "提供高等教育、可授予学位的机构"
+        ]
+      },
+      "frame": "educational-institutions",
+      "evidence": {
+        "legacy_v3": {
+          "rank": 12,
+          "language": "en",
+          "SPS_DC": 0.4565,
+          "SI": 0.086,
+          "ED": 0.5876522727272727,
+          "cos_dist": 0.3991766571998596,
+          "pmi_penalized": true
+        }
+      }
+    },
+    {
+      "id": "sea-lion--true-seal",
+      "category": "animals",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "True seal",
+          "Sea lion"
+        ],
+        "zh-CN": [
+          "海豹",
+          "海狮"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It hauls out to rest on land",
+            "Its feet look like flippers",
+            "It hunts in the sea"
+          ],
+          "distinct": [
+            "On land it often wriggles on its belly",
+            "With rear flippers turned under, it can walk on land"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "它会上岸趴着休息",
+            "它的脚是鳍状的",
+            "它在海里捕食"
+          ],
+          "distinct": [
+            "在陆地上通常贴着肚皮往前挪",
+            "后鳍肢转到身下后，它能在地面上走"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Earless seal from the family Phocidae",
+          "Eared pinniped with mobile hind flippers"
+        ],
+        "zh-CN": [
+          "海豹科、没有外耳廓的鳍足类",
+          "有外耳廓、后鳍肢可转向前的鳍足类"
+        ]
+      },
+      "frame": "pinnipeds"
+    },
+    {
+      "id": "shark--whale",
+      "category": "animals",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Shark",
+          "Whale"
+        ],
+        "zh-CN": [
+          "鲨鱼",
+          "鲸"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "From a boat you might just see a fin",
+            "It lives in salt water",
+            "Its tail propels it through the water"
+          ],
+          "distinct": [
+            "Water passes through visible gill slits",
+            "It comes up to breathe through a blowhole"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "坐在船上可能只看得到一片鳍",
+            "它生活在海水里",
+            "它靠尾部在水中前进"
+          ],
+          "distinct": [
+            "水会从看得见的鳃裂流过",
+            "它得浮上水面用头顶的气孔呼吸"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Marine cartilaginous fish with gill slits",
+          "Large air-breathing cetacean"
+        ],
+        "zh-CN": [
+          "用鳃呼吸的海生软骨鱼",
+          "用肺呼吸的大型鲸类动物"
+        ]
+      },
+      "frame": "marine-swimmers",
+      "evidence": {
+        "legacy_v3": {
+          "rank": 29,
+          "language": "en",
+          "SPS_DC": 0.34922015730448613,
+          "SI": 0.032,
+          "ED": 0.6732183908045977,
+          "cos_dist": 0.1607641577720642,
+          "pmi_penalized": false
+        }
+      }
+    },
+    {
+      "id": "skateboard--snowboard",
+      "category": "transport",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Skateboard",
+          "Snowboard"
+        ],
+        "zh-CN": [
+          "滑板",
+          "单板滑雪板"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You stand sideways on it",
+            "Small weight shifts help you turn",
+            "It is narrow enough to tuck under one arm"
+          ],
+          "distinct": [
+            "Small wheels roll on pavement",
+            "Bindings hold both boots as you glide down a slope"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "身体侧着站在上面",
+            "稍微挪动重心就能转弯",
+            "窄到可以夹在一只胳膊底下"
+          ],
+          "distinct": [
+            "小轮子在硬路面上滚动",
+            "固定器扣住两只靴子，一起沿坡向下滑"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Board with wheels ridden by balancing and pushing on pavement",
+          "Single board with bindings ridden down snow-covered slopes"
+        ],
+        "zh-CN": [
+          "装轮子、在路面上靠平衡和蹬地滑行的板",
+          "双脚固定在同一块板上、用来滑下雪坡的器材"
+        ]
+      },
+      "frame": "board-sports-transport"
+    },
+    {
+      "id": "subway--tram",
+      "category": "transport",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Subway",
+          "Tram"
+        ],
+        "zh-CN": [
+          "地铁",
+          "有轨电车"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "It follows a fixed route with stops",
+            "People use it to get around without driving",
+            "You wait beside a track to board"
+          ],
+          "distinct": [
+            "It often runs underground and has platforms behind fare gates",
+            "It can run along tracks set into ordinary streets"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "沿着固定线路停靠",
+            "不开车的人可以坐它在城里出行",
+            "在轨道旁边等着上车"
+          ],
+          "distinct": [
+            "常从地下穿城，过闸机后才能到站台",
+            "它能沿着嵌在普通马路里的轨道走"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Urban rapid transit usually operated on dedicated tracks and partly underground",
+          "Urban rail vehicle commonly running at street level"
+        ],
+        "zh-CN": [
+          "在城市专用轨道上运行、经常有地下线路的快速客运",
+          "常在城市街道路面行驶的轨道车辆"
+        ]
+      },
+      "frame": "city-rail"
+    },
+    {
+      "id": "sunrise--sunset",
+      "category": "nature",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Sunrise",
+          "Sunset"
+        ],
+        "zh-CN": [
+          "日出",
+          "日落"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "The sky can turn orange or pink",
+            "It happens with the Sun near the horizon",
+            "People stop to take pictures of it"
+          ],
+          "distinct": [
+            "After it, the day gets brighter",
+            "After it, darkness comes in"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "天边可能泛橙色或粉色",
+            "发生时太阳就在地平线附近",
+            "人们会停下来拍照"
+          ],
+          "distinct": [
+            "过后天会越来越亮",
+            "过后夜色会慢慢加深"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Morning appearance of the Sun above the horizon",
+          "Evening descent of the Sun below the horizon"
+        ],
+        "zh-CN": [
+          "早晨太阳从地平线上升起的时刻",
+          "傍晚太阳沉到地平线下的时刻"
+        ]
+      },
+      "frame": "horizon-transitions"
+    },
+    {
+      "id": "sweater--sweatshirt",
+      "category": "objects",
+      "difficulty": "medium",
+      "words": {
+        "en": [
+          "Sweater",
+          "Sweatshirt"
+        ],
+        "zh-CN": [
+          "毛衣",
+          "卫衣"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You pull it on if the room gets chilly",
+            "It can feel soft inside",
+            "People wear it over a T-shirt"
+          ],
+          "distinct": [
+            "You can often see the loops of yarn in the knit",
+            "The cuff often meets a flat piece of fleece-backed fabric"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "屋里凉了就可以套上",
+            "里面摸起来可能软软的",
+            "可以穿在短袖外面"
+          ],
+          "distinct": [
+            "通常能看清一圈圈的毛线织纹",
+            "袖口接着一整片平面的起绒布"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Knitted upper-body garment, typically a pullover",
+          "Knit-fabric casual pullover, typically cotton or fleece"
+        ],
+        "zh-CN": [
+          "针织的上身保暖衣，通常从头套上",
+          "棉质或起绒布料制成的休闲套头上衣"
+        ]
+      },
+      "frame": "body-warming-clothes"
+    },
+    {
+      "id": "tea--wine",
+      "category": "food",
+      "difficulty": "easy",
+      "words": {
+        "en": [
+          "Wine",
+          "Tea"
+        ],
+        "zh-CN": [
+          "葡萄酒",
+          "茶"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You can sip it slowly",
+            "It may be pale or deep in color",
+            "Some kinds taste a little dry"
+          ],
+          "distinct": [
+            "Grape juice ferments to make it",
+            "Steeping the leaves for too long can make it bitter"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "可以慢慢小口喝",
+            "颜色可深可浅",
+            "有些喝起来有点涩"
+          ],
+          "distinct": [
+            "它是用葡萄汁发酵做的",
+            "叶子泡太久容易发苦"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Alcoholic drink made from fermented grapes",
+          "Drink brewed from tea leaves"
+        ],
+        "zh-CN": [
+          "葡萄发酵制成的酒",
+          "用茶叶泡出的饮品"
+        ]
+      },
+      "frame": "beverages",
+      "evidence": {
+        "legacy_v3": {
+          "rank": 3,
+          "language": "en",
+          "SPS_DC": 0.5601322698971012,
+          "SI": 0.054,
+          "ED": 0.6326195699868364,
+          "cos_dist": 0.28078770637512207,
+          "pmi_penalized": false
+        }
+      }
+    },
+    {
+      "id": "viola--violin",
+      "category": "culture",
+      "difficulty": "hard",
+      "words": {
+        "en": [
+          "Violin",
+          "Viola"
+        ],
+        "zh-CN": [
+          "小提琴",
+          "中提琴"
+        ]
+      },
+      "clues": {
+        "en": {
+          "shared": [
+            "You rest it by your shoulder and draw a bow across it",
+            "It commonly has four strings",
+            "There are sections of them in an orchestra"
+          ],
+          "distinct": [
+            "Its highest open string is E",
+            "It has a low C string that gives it a darker range"
+          ]
+        },
+        "zh-CN": {
+          "shared": [
+            "夹在肩边，用弓擦过弦来演奏",
+            "通常有四根弦",
+            "管弦乐团里有它的独立声部"
+          ],
+          "distinct": [
+            "空弦里最高的那根定在 E 音",
+            "有一根低 C 弦，所以低音区音色更厚"
+          ]
+        }
+      },
+      "senses": {
+        "en": [
+          "Small, high-register bowed string instrument",
+          "Bowed string instrument held at the shoulder and tuned lower than a violin"
+        ],
+        "zh-CN": [
+          "体形小、音域较高的拉弦乐器",
+          "夹在肩颈处演奏、比小提琴定弦低的拉弦乐器"
+        ]
+      },
+      "frame": "bowed-strings"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{%- assign t = site.data.foldlight[page.lang] -%}
+{%- assign back = page.url | remove: 'guide/' -%}
+<p><a id="back-to-city" href="{{ back | relative_url }}">{% include ui-icon.html name='arrow-left' %} {{ t.enter }}</a></p>
+<p>{{ t.how }}</p>
+<dl>
+  <dt>{{ t.walk }}</dt><dd><kbd>W A S D</kbd></dd>
+  <dt>{{ t.look }}</dt><dd>{{ t.mouse }}</dd>
+  <dt>{{ t.run }} / {{ t.jump }}</dt><dd><kbd>Shift</kbd> / <kbd>Space</kbd></dd>
+  <dt>{{ t.print }} / {{ t.fold }}</dt><dd><kbd>E</kbd> / <kbd>F</kbd>{% if page.lang == 'zh-CN' %}，也可用鼠标左键 / 右键。{% else %}, or left / right click.{% endif %}</dd>
+  <dt>{{ t.journal }} / {{ t.pause }}</dt><dd><kbd>J</kbd> / <kbd>Esc</kbd></dd>
+</dl>
+<p>{{ t.touch }} {{ t.mapHelp }} {{ t.bookHelp }}</p>
+<script>document.getElementById('back-to-city').search = location.search;</script>

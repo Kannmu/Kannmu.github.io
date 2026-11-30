@@ -1,0 +1,136 @@
+en:
+  title: Undercover Pair Lab
+  paper: Research PDF
+  mode: Mode
+  play: Play a round
+  deck: Build a deck
+  game_setup: Game setup
+  deck_setup: Deck settings
+  players: Players
+  undercovers: Undercovers
+  topic: Topic
+  difficulty: Difficulty
+  rounds: Rounds
+  seed: Seed (optional)
+  seed_help: Reuse the same seed and settings to get the same deck.
+  seed_format: Use up to 48 letters, digits, hyphens or underscores.
+  new_seed: Pick a random seed
+  start: Deal words
+  build: Build deck
+  all: All topics
+  mixed: Mixed
+  easy: Easy
+  medium: Medium
+  hard: Hard
+  ready: Ready to deal
+  ready_message: Use one device. Pass it to each player in turn.
+  empty_deck: Your deck
+  download_json: Download JSON
+  download_csv: Download CSV
+  data: Word pool (JSON)
+  sample: Starter deck (JSON)
+  game_integration: Use in your game
+  integration_text: CSV has one row per round. JSON also includes host clues in both languages. Choose one language for all players in a round.
+  needs_js: Enable JavaScript to deal words and build decks. The starter deck is ready to download below.
+  runtime:
+    load_error: Could not load the word pool.
+    retry: Try again
+    capacity: Up to {n} non-repeating rounds
+    no_capacity: No pairs in this selection.
+    built: Deck ready. {n} rounds.
+    host_clues: Host clues
+    shared: Clues for both words
+    distinct: One clue for each word
+    handoff: Pass to Player {seat}
+    handoff_progress: Card {seat} of {players}
+    reveal: Show my word
+    private_card: Player {seat}'s word
+    hide_pass: Hide and pass
+    hide_last: Hide and start clues
+    vote_title: Give clues, then vote
+    go_first: Player {seat} goes first.
+    choose_player: Who got the most votes?
+    player: Player {seat}
+    record_vote: Record vote
+    voted_out: 'Voted out: Player {seat} ({role}).'
+    remaining_out: 'Out: {players}'
+    continue_clues: Give another clue or discuss before the next vote.
+    quit: Quit round
+    civilian: Civilian
+    undercover: Undercover
+    civilians_win: Civilians win
+    undercover_win: Undercovers win
+    civilian_word: Civilian word
+    undercover_word: Undercover word
+    who_undercover: 'Undercover: {players}'
+    next: Next round
+    reshuffle: Deal a fresh deck
+    settings: Back to setup
+zh-CN:
+  title: 谁是卧底词对工坊
+  paper: 研究论文 PDF
+  mode: 模式
+  play: 玩一局
+  deck: 组词包
+  game_setup: 游戏设置
+  deck_setup: 词包设置
+  players: 玩家人数
+  undercovers: 卧底人数
+  topic: 主题
+  difficulty: 难度
+  rounds: 轮数
+  seed: 种子（可选）
+  seed_help: 种子与设置相同，就能再次生成同一份词包。
+  seed_format: 最多 48 位，可用英文字母、数字、连字符或下划线。
+  new_seed: 换一个随机种子
+  start: 开始发词
+  build: 生成词包
+  all: 全部主题
+  mixed: 混合
+  easy: 简单
+  medium: 中等
+  hard: 困难
+  ready: 准备发词
+  ready_message: 共用一部手机，轮流传给下一位玩家。
+  empty_deck: 词包预览
+  download_json: 下载 JSON
+  download_csv: 下载 CSV
+  data: 完整词库（JSON）
+  sample: 示例词包（JSON）
+  game_integration: 接入自己的游戏
+  integration_text: CSV 每行是一轮；JSON 还包括中英双语主持人线索。同一轮所有玩家使用同一种语言。
+  needs_js: 启用 JavaScript 即可发词和组词包。下方的示例词包可以直接下载。
+  runtime:
+    load_error: 词库加载失败。
+    retry: 重试
+    capacity: 最多可组 {n} 轮，不重复用词
+    no_capacity: 当前条件下没有词对。
+    built: 已生成 {n} 轮词包。
+    host_clues: 主持人线索
+    shared: 两个词都能用的线索
+    distinct: 各自的区分线索
+    handoff: 传给 {seat} 号玩家
+    handoff_progress: 第 {seat} / {players} 张
+    reveal: 查看我的词
+    private_card: '{seat} 号玩家的词'
+    hide_pass: 隐藏并传给下一位
+    hide_last: 隐藏，开始描述
+    vote_title: 描述之后一起投票
+    go_first: '{seat} 号玩家先说。'
+    choose_player: 谁的票最多？
+    player: '{seat} 号玩家'
+    record_vote: 记录投票
+    voted_out: '{seat} 号玩家出局，身份：{role}。'
+    remaining_out: 出局：{players}
+    continue_clues: 下一次投票前，再说一条线索或讨论。
+    quit: 结束本轮
+    civilian: 平民
+    undercover: 卧底
+    civilians_win: 平民获胜
+    undercover_win: 卧底获胜
+    civilian_word: 平民词
+    undercover_word: 卧底词
+    who_undercover: '卧底：{players}'
+    next: 下一轮
+    reshuffle: 重新洗牌并发词
+    settings: 返回设置

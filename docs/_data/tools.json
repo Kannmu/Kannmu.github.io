@@ -2,7 +2,8 @@
   "groups": [
     { "id": "visual", "name": "计算与模拟", "en": "Calculators & Simulation", "icon": "calculator", "subgroups": [
       { "id": "calculators", "name": "公式与计算", "en": "Formulas & Calculators" },
-      { "id": "simulators", "name": "交互模拟", "en": "Interactive Simulators" }
+      { "id": "simulators", "name": "交互模拟", "en": "Interactive Simulators" },
+      { "id": "game-tools", "name": "游戏工具", "en": "Game Tools" }
     ] },
     { "id": "generative", "name": "影像与创作", "en": "Imaging & Creative", "icon": "palette", "subgroups": [
       { "id": "photo-layout", "name": "照片排版", "en": "Photo Layout" },
@@ -261,6 +262,13 @@
       "tags": ["photo composition", "automatic crop", "perspective correction", "自动构图", "批量裁剪"], "access": "浏览器本地运行", "ads": true,
       "update_paths": ["docs/tools/shared/zip-store.mjs", "docs/tools/shared/local-photo.mjs"],
       "machine": { "summary": "Automatic photo composition in the browser. A model ranks candidate crops, rotations, and projective changes. The release card links the independent evaluations.", "context": "llms.txt", "data": "auto-release.json" }
+    },
+    {
+      "id": "undercover-pair-lab", "name": "Undercover Pair Lab", "group": "visual", "subgroup": "game-tools", "category": "谁是卧底", "mark": "UP",
+      "description": "一部手机轮流看词、描述和投票，或按主题和难度生成不重复的双语词包。",
+      "tags": ["undercover", "word pairs", "party game", "SPS-DC", "谁是卧底", "双语词库", "派对游戏"], "access": "浏览器本地运行", "ads": true,
+      "update_paths": ["docs/_data/undercover_pair_lab.yml", "docs/_includes/undercover-pair-lab.html"],
+      "machine": { "summary": "English and Simplified Chinese Undercover word pairs with shared clues, contrasts for both words and editorial difficulty tiers. Play on one device or build a reproducible deck for JSON or CSV export.", "context": "llms.txt", "data": "pairs.json" }
     }
   ],
   "unlisted": [

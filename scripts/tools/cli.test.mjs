@@ -143,10 +143,12 @@ test('passes the isolated output path through an npm build, including spaces', (
     const output = process.argv[process.argv.indexOf('--outDir') + 1];
     if (!path.isAbsolute(output) || process.env.VITE_BASE_PATH !== './') throw Error('Expected isolated output');
     fs.mkdirSync(output, { recursive: true });
-    fs.writeFileSync(path.join(output, 'index.html'), '<html><head></head><body>Example</body></html>');
+    fs.writeFileSync(path.join(output, 'index.html'), '<html>\\r\\n<head></head>\\r\\n<body>Example</body></html>');
   `);
   run(['publish', 'npm-tool']);
-  assert.match(read(join(web('npm-tool'), 'index.html')), /kannmu\.top\/tools\/npm-tool\//);
+  const published = read(join(web('npm-tool'), 'index.html'));
+  assert.match(published, /kannmu\.top\/tools\/npm-tool\//);
+  assert.doesNotMatch(published, /\r/);
 });
 
 test('preserves verification without reintroducing the ad runtime and renders editorial notes through Jekyll', (t) => {

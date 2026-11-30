@@ -17,14 +17,14 @@ pholo:
     intro: Put several photos in one picture without cutting or stretching them.
     steps:
       - Choose Add photos. On iPhone, use Photo Library to select several photos and tap Add, or choose files saved in the Files app.
-      - Open Order to rearrange photos or pick Single column or Single row. Open Preview to zoom and scroll through the collage.
-      - Open Export and choose Download to save the collage.
+      - Choose a layout on the canvas. Drag two photos to swap their positions, or tap them one after the other on a phone.
+      - In Export, choose Download for a file. On a phone, choose Save to Photos and use the system share menu.
   zh-CN:
     intro: 把多张照片拼成一张图，不裁切，也不拉伸。
     steps:
       - 点「添加图片」。iPhone 上选「照片图库」，点选多张照片后点「添加」；也可以从「文件」App 多选。
-      - 点「顺序」调整照片先后，或选「单列长图」「单行长图」。点「预览」可放大、滚动查看拼图。
-      - 打开「导出」，点「下载」保存拼图。
+      - 在画布上选排版方式。拖动照片换位置，手机上也可以依次点两张照片交换。
+      - 在「导出」里点「下载」可保存文件。手机上可点「存到相册」，再用系统共享菜单保存。
 
 image-studio:
   en:
@@ -327,3 +327,17 @@ umh-display:
     steps:
       - 在「演示模式」里选一个图形，比如「星」。
       - 点画布上方的「规划」，从上往下看轨迹。
+
+undercover-pair-lab:
+  en:
+    intro: Most players get one word. The undercovers get a different word, and no one is told their role.
+    steps:
+      - Choose Play a round. Pass the device so each player sees only their word.
+      - Give one clue each without saying your word. Vote, then record who is out. Vote again if tied.
+      - To make your own set, choose Build a deck. Open a pair for host clues, or download the whole deck.
+  zh-CN:
+    intro: 大多数人拿到同一个词。卧底拿到另一个词，谁都不会提前知道自己的身份。
+    steps:
+      - 选「玩一局」。轮流传手机，每个人只看自己的词。
+      - 每人说一条线索，不要念出自己的词。投票后记录出局的人，平票就重投。
+      - 想制作词包，选「组词包」。展开词对查看主持人线索，也可以下载整个词包。
