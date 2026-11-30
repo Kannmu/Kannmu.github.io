@@ -1,5 +1,5 @@
 import { downloadFile } from '../shared/runtime.js';
-import { cohort, filterMarkets, median, rate } from './view-model.js';
+import { cohort, filterMarkets, median, platformCoverage, rate, selectPlatform } from './view-model.js';
 
 const get = (id) => document.getElementById(`ap-${id}`);
 const data = JSON.parse(get('data').textContent);
@@ -9,6 +9,7 @@ const locale = document.documentElement.lang;
 const lang = locale === 'zh-CN' ? 'zh' : 'en';
 const displayDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
 const marketCount = new Intl.NumberFormat(locale);
+const platformButtons = [...root.querySelectorAll('[data-ap-channel]')];
 const money = new Map();
 const params = new URLSearchParams(location.search);
 const plans = data.providers.flatMap((provider) => provider.plans.map((plan) => ({ ...plan, provider: provider.id })));
@@ -16,7 +17,8 @@ const marketNames = new Map(data.markets.map((market) => [market.code, market[la
 const queryPlan = plans.find(({ id }) => id === params.get('plan'));
 const state = {
   provider: queryPlan?.provider ?? 'gemini', plan: queryPlan?.id ?? 'gemini-pro',
-  channel: params.get('platform') ?? 'web', cycle: params.get('cycle') ?? 'month',
+  // Old plan links left the Web platform implicit.
+  channel: params.get('platform') ?? (queryPlan ? 'web' : null), cycle: params.get('cycle') ?? 'month',
   currency: params.get('currency') ?? 'USD', history: params.get('market') ?? '',
   query: '', sort: 'asc', includeUnpriced: false, limit: 12,
 };
@@ -52,7 +54,6 @@ function formatCurrency(amount, currency, style = 'narrowSymbol') {
   return money.get(key).format(amount);
 }
 const date = (iso) => displayDate.format(new Date(iso));
-const term = (cycle) => cycle === 'month' ? ui.perMonth : cycle === 'year' ? ui.perYear : '';
 const labelMarket = (code) => marketNames.get(code) ?? ui.reference;
 const choose = (node, options, active) => {
   const items = options.map(([value, label]) => new Option(label, value));
@@ -66,12 +67,24 @@ function describeQuote(row) {
   return (row.amounts ?? [row.amount]).map((amount) => formatCurrency(amount, row.currency, 'code').replace(/\u00a0(?=[\d−-])/, ' ')).join(' / ');
 }
 
+function marketTotal(count) {
+  const value = marketCount.format(count);
+  return lang === 'zh' ? `${value} 个地区` : `${value} ${count === 1 ? 'market' : 'markets'}`;
+}
+
 function filters() {
   const provider = data.providers.find(({ id }) => id === state.provider);
   state.plan = choose(get('plan'), provider.plans.map(({ id, name }) => [id, name]), state.plan);
   const offerings = data.quotes.filter(({ plan }) => plan === state.plan);
-  const channels = ['web', 'ios'].filter((channel) => channel === 'web' || offerings.some((row) => row.channel === channel));
-  state.channel = choose(get('channel'), channels.map((channel) => [channel, ui[channel]]), state.channel);
+  const coverage = platformCoverage(data, state.plan);
+  state.channel = selectPlatform(coverage, state.channel);
+  for (const button of platformButtons) {
+    const stats = coverage.find(({ channel }) => channel === button.dataset.apChannel);
+    button.hidden = !stats;
+    button.setAttribute('aria-pressed', button.dataset.apChannel === state.channel);
+    if (stats) button.querySelector('small').textContent =
+      !stats.marketCount && stats.hasReference ? ui.reference : marketTotal(stats.marketCount);
+  }
   const cycles = ['month', 'year', 'listed'].filter((cycle) => offerings.some((row) => row.channel === state.channel && row.cycle === cycle));
   if (!cycles.length) cycles.push('month');
   state.cycle = choose(get('cycle'), cycles.map((cycle) => [cycle, ui[cycle]]), state.cycle);
@@ -84,16 +97,15 @@ function filters() {
 function summary(group) {
   const { rows, ranked, reference } = group;
   const first = ranked[0];
-  const planName = plans.find(({ id }) => id === state.plan).name;
   const value = first ?? (reference?.current ? reference : null);
   get('low-label').textContent = ranked.length > 1 ? ui.lowest : first ? ui.onePrice : reference ? ui.reference : ui.lowest;
-  get('low-value').textContent = value ? formatCurrency(value.converted, state.currency) : '–';
-  get('low-sub').textContent = value ? `${first ? labelMarket(value.market) : 'USD'} · ${planName}` : planName;
+  get('low-value').textContent = first ? formatCurrency(first.converted, state.currency) : formatCurrency(value?.amount, value?.currency);
+  get('low-sub').textContent = first ? labelMarket(first.market) : '';
   get('mid-value').textContent = formatCurrency(median(ranked), state.currency);
-  get('mid-sub').textContent = state.cycle === 'listed' ? ui.listed : state.currency + term(state.cycle);
   get('count').textContent = rows.filter(({ current, market }) => current && market).length;
-  get('count-sub').textContent = `${ranked.length} ${ui.ranked} · ${ui[state.channel]}`;
-  get('note').textContent = state.cycle === 'listed' ? ui.storeNote : reference && !first ? ui.referenceNote : ui.compareNote;
+  const note = get('note');
+  note.textContent = state.cycle === 'listed' ? ui.storeNote : reference && !rows.some((row) => row.current && row.market) ? ui.referenceNote : '';
+  note.hidden = !note.textContent;
   const fx = data.fx.rates[state.currency];
   get('fx-column').textContent = state.cycle === 'listed' ? '–' : `${ui.converted} ${state.currency}`;
   get('fx-column').title = fx ? `${ui.fxDate}: ${date(fx.date)}` : '';
@@ -127,14 +139,15 @@ function renderRow(market, row, reference = false) {
 let visible = [];
 let reference = null;
 function renderTable(group) {
-  visible = filterMarkets(data, group, state, lang);
+  const listed = state.cycle === 'listed';
+  visible = filterMarkets(data, group, listed ? { ...state, sort: 'name' } : state, lang);
   reference = state.query.trim() ? null : group.reference;
   const body = visible.slice(0, state.limit).map(({ market, row }) => renderRow(market, row));
   if (reference) body.push(renderRow(null, reference, true));
   if (!body.length) {
     const row = element('tr');
     const cell = element('td', state.query ? ui.empty : ui.noQuote, 'ap-empty');
-    cell.colSpan = 5;
+    cell.colSpan = listed ? 3 : 5;
     row.append(cell);
     body.push(row);
   }
@@ -205,7 +218,8 @@ function renderHistory(group) {
 function syncUrl() {
   const next = new URL(location.href);
   for (const [name, value, fallback] of [
-    ['plan', state.plan, 'gemini-pro'], ['platform', state.channel, 'web'], ['cycle', state.cycle, 'month'], ['currency', state.currency, 'USD'],
+    ['plan', state.plan, 'gemini-pro'], ['platform', state.channel, state.plan === 'gemini-pro' ? 'web' : null],
+    ['cycle', state.cycle, 'month'], ['currency', state.currency, 'USD'],
   ]) {
     if (value === fallback) next.searchParams.delete(name);
     else next.searchParams.set(name, value);
@@ -234,11 +248,16 @@ for (const button of root.querySelectorAll('[data-ap-provider]')) button.addEven
   if (button.dataset.apProvider === state.provider) return;
   state.provider = button.dataset.apProvider;
   state.plan = data.providers.find(({ id }) => id === state.provider).defaultPlan;
-  state.channel = 'web';
+  state.channel = null;
   state.cycle = 'month';
   render(true);
 });
-for (const key of ['plan', 'channel', 'cycle', 'currency']) get(key).addEventListener('change', (event) => {
+for (const button of platformButtons) button.addEventListener('click', () => {
+  if (state.channel === button.dataset.apChannel) return;
+  state.channel = button.dataset.apChannel;
+  render(true);
+});
+for (const key of ['plan', 'cycle', 'currency']) get(key).addEventListener('change', (event) => {
   state[key] = event.target.value;
   render(key !== 'currency');
 });

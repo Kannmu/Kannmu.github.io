@@ -5,7 +5,7 @@ sitemap: false
 {% assign p = site.data.ai_prices -%}
 # AI Subscription Prices
 
-> Compare regular individual subscriptions for Google Gemini, Anthropic Claude and ChatGPT plans that include OpenAI Codex Cloud. Latest check: {{ p.checkedAt }}.
+> Compare regular individual subscriptions for Google Gemini, Anthropic Claude and OpenAI ChatGPT, including Go, Plus, and Pro tiers. Latest full snapshot: {{ p.checkedAt }}.
 
 ## Views
 
@@ -27,4 +27,6 @@ sitemap: false
 - [{{ provider.name }}]({{ provider.url }})
 {% endfor -%}
 - [Apple App Store](https://apps.apple.com/) regional Claude and ChatGPT listings.
+- [Claude Pro billing](https://support.claude.com/en/articles/8325606-what-is-the-pro-plan) describes local pricing where supported.
+- [OpenAI web billing](https://help.openai.com/en/articles/10421635-multicurrency-billing) lists supported billing currencies, not country prices.
 - [Frankfurter](https://frankfurter.dev/) reference exchange rates.

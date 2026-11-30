@@ -36,13 +36,20 @@ zenmux-balance:
   access: API key required
 ai-prices:
   purpose: Subscription price comparison
-  description: Compare verified Gemini, Claude and Codex subscription prices by country, plan and billing period.
+  description: Compare verified Gemini, Claude, and ChatGPT subscription prices by country, platform, and billing period.
   access: No sign-in required
   zh:
     name: 全球 AI 订阅价格对比
     purpose: 订阅比价
-    description: 按国家、套餐和计费周期比较 Gemini、Claude 与 Codex 的已核验订阅价格。
+    description: 按地区、平台和账期比较 Gemini、Claude 与 ChatGPT 的已核验订阅价格。
     access: 无需登录
+deepseek-prices:
+  purpose: API and subscription pricing
+  description: Find the lowest API rate for your token usage and compare monthly plans for DeepSeek V4.1 Flash 1017.
+  access: No sign-in required
+  zh:
+    name: DeepSeek V4.1 Flash 1017 比价
+    purpose: API 与订阅比价
 ai-benchmark:
   purpose: AI model comparison
   description: Compare how AI models write and code, and how much they cost to use.

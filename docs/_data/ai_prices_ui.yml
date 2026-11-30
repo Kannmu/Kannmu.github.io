@@ -1,6 +1,5 @@
 en:
   title: AI Subscription Prices
-  subtitle: Gemini, Claude and Codex by country
   checked: Last checked
   provider: Provider
   plan: Plan
@@ -17,7 +16,6 @@ en:
   median: Median verified price
   coverage: Priced markets
   compare: Market prices
-  ranked: ranked
   search: Country or region
   placeholder: Search countries or regions
   sort: Sort by
@@ -31,9 +29,8 @@ en:
   source: Source
   converted: Est.
   reference: USD reference
-  referenceNote: Published USD subscription price.
-  storeNote: App Store prices · Billing period not listed
-  compareNote: Same plan · Same platform · Same billing period
+  referenceNote: No verified market-specific web price.
+  storeNote: Billing period not listed.
   noQuote: No verified price
   stale: Last known
   noRate: No recent FX rate
@@ -41,15 +38,12 @@ en:
   more: Show more markets
   download: Download CSV
   history: Price history
-  historyNote: In original currency
   historyEmpty: No dated prices yet.
   historyMarket: History market
   announcement: Announced
   observation: Observed
-  overview: All plans
-  overviewNote: U.S. and USD web prices
+  overview: Web price references
   methodology: Sources & coverage
-  methodTwo: Public sources checked every six hours.
   limitations: Data limitations
   fxDate: FX date
   json: Price data (JSON)
@@ -58,7 +52,6 @@ en:
   perYear: /yr
 zh-CN:
   title: 全球 AI 订阅价格
-  subtitle: Gemini、Claude 和 Codex 的各地价格
   checked: 最近核验
   provider: 服务
   plan: 档位
@@ -75,7 +68,6 @@ zh-CN:
   median: 已核验中位价
   coverage: 有报价地区
   compare: 地区价格
-  ranked: 可排名
   search: 国家或地区
   placeholder: 搜索国家或地区
   sort: 排序
@@ -89,9 +81,8 @@ zh-CN:
   source: 来源
   converted: 约合
   reference: 美元参考价
-  referenceNote: 官方公开的美元订阅价。
-  storeNote: App Store 商品原价 · 账期未标注
-  compareNote: 同档位 · 同平台 · 同账期
+  referenceNote: 暂无已核验的地区官网价。
+  storeNote: 商店未标注账期。
   noQuote: 未核验到报价
   stale: 上次有效报价
   noRate: 缺少近期汇率
@@ -99,15 +90,12 @@ zh-CN:
   more: 展开更多地区
   download: 下载 CSV
   history: 价格历史
-  historyNote: 原币金额
   historyEmpty: 暂无带日期的报价。
   historyMarket: 历史价格地区
   announcement: 公告
   observation: 观测
-  overview: 全部档位
-  overviewNote: 美国市场及美元官网标价
+  overview: 官网参考价
   methodology: 来源与覆盖范围
-  methodTwo: 每 6 小时核验公开来源。
   limitations: 数据限制说明
   fxDate: 汇率日期
   json: 价格数据（JSON）

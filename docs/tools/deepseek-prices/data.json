@@ -1,0 +1,6 @@
+---
+layout: null
+sitemap: false
+permalink: /tools/deepseek-prices/data.json
+---
+{{ site.data.deepseek_prices | jsonify }}

@@ -127,6 +127,7 @@ const applePlans = {
     ['Claude Max - Monthly', ['claude-max', 'month']], ['Claude Ultra - Monthly', ['claude-ultra', 'month']],
   ]),
   codex: new Map([
+    ['ChatGPT Go', ['chatgpt-go', 'listed']],
     ['ChatGPT Plus', ['codex-plus', 'listed']], ['ChatGPT Pro 100', ['codex-pro-100', 'listed']],
     ['ChatGPT Pro 200', ['codex-pro-200', 'listed']], ['ChatGPT Pro 500', ['codex-pro-500', 'listed']],
   ]),
@@ -170,6 +171,16 @@ function pageText($, node) {
 
 export function parseHelp(html, id) {
   const $ = load(html);
+  if (id === 'chatgpt-go') {
+    const checkout = new URL('https://chatgpt.com/plans/go/');
+    const quotes = $('pricingcard[name="Go"][interval="/month"]').map((_, card) => {
+      const price = $(card).attr('price') ?? '';
+      if (samePage($(card).attr('ctahref'), checkout) && /^\$\d+(?:\.\d{1,2})?$/.test(price)) {
+        return offer(id, null, 'USD', readAmount(price));
+      }
+    }).get();
+    return unique(quotes.filter(goodPrice));
+  }
   const main = $('main').first();
   const text = pageText($, main.length ? main : $('body'));
   const usd = (plan, price, market = null, cycle = 'month') => offer(plan, market, 'USD', price && readAmount(price), cycle);

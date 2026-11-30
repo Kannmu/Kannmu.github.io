@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { runInNewContext } from 'node:vm';
 
 const scripts = fileURLToPath(new URL('./', import.meta.url));
 const read = (path) => readFileSync(path, 'utf8');
@@ -58,8 +59,30 @@ test('scaffold and publish multiple native tools, keeping workspaces private', (
   }
   assert.equal(JSON.parse(read(catalog)).tools.length, 2);
   const alias = join(root, 'docs/Old Text/dist/index.html');
-  assert.match(read(alias), /\.\.\/\.\.\/tools\/text-count\//);
-  put(alias, read(alias).replace(/\n/g, '\r\n'));
+  const page = read(alias);
+  assert.match(page, /rel="canonical" href="https:\/\/kannmu\.top\/tools\/text-count\/"/);
+  assert.match(page, /<noscript><meta http-equiv="refresh" content="0; url=\{\{ '\/tools\/text-count\/' \| relative_url \}\}"/);
+  assert.doesNotMatch(page, /<script[^>]*\ssrc=/);
+  const [, script] = page.match(/<script data-destination="[^"]+">([^<]+)<\/script>/);
+  const redirects = [];
+  runInNewContext(script, {
+    document: { currentScript: { dataset: { destination: '/preview/tools/text-count/' } } },
+    location: { search: '?lang=zh-CN&source=a%2Bb', hash: '#example', replace: (target) => redirects.push(target) },
+  });
+  assert.deepEqual(redirects, ['/preview/tools/text-count/?lang=zh-CN&source=a%2Bb#example']);
+  const edge = join(root, 'docs/_redirects');
+  const rules = read(edge);
+  assert.deepEqual(rules.trimEnd().split('\n').slice(1), [
+    '/Old%20Text/dist/ /tools/text-count/ 301',
+    '/Old%20Text/dist /tools/text-count/ 301',
+    '/Old%20Text/dist/index.html /tools/text-count/ 301',
+  ]);
+  put(alias, page.replace(/\n/g, '\r\n'));
+  put(edge, rules.replace(/\n/g, '\r\n'));
+  run(['check']);
+  put(edge, rules.replace('301', '302'));
+  assert.match(run(['check'], 1).stderr, /Outdated Cloudflare Pages redirects/);
+  run(['redirects']);
   run(['check']);
 });
 
@@ -179,7 +202,7 @@ test('appends new releases and preserves visibility and order when republishing'
   assert.deepEqual(published.tools.map(({ id }) => id), ['first-tool', 'second-tool', 'third-tool']);
   assert.deepEqual(published.unlisted.map(({ id, description }) => [id, description]), [['lab-tool', 'New lab copy']]);
   assert.match(read(join(web('lab-tool'), 'index.html')), /New lab copy/);
-  assert.match(read(join(root, 'docs/Old Lab/index.html')), /\.\.\/tools\/lab-tool\//);
+  assert.match(read(join(root, 'docs/Old Lab/index.html')), /href="\{\{ '\/tools\/lab-tool\/' \| relative_url \}\}"/);
   run(['check']);
   metadata('third-tool', { legacy: ['/Old Lab/'] });
   assert.match(run(['publish', 'third-tool'], 1).stderr, /duplicate route/);

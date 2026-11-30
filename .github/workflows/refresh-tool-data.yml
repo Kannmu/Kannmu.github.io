@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '41 5 * * 0,2-6' # Daily bundle, including AI Radar.
     - cron: '41 5 * * 1' # Monday UTC: daily bundle plus weekly snapshots.
-    - cron: '41 11,17,23 * * *' # Subscriptions and AI policies.
+    - cron: '41 11,17,23 * * *' # Subscription prices, DeepSeek prices, and AI policies.
   workflow_dispatch:
 
 permissions:
@@ -46,6 +46,16 @@ jobs:
           node --test scripts/tools/ai-prices/prices.test.mjs
           node scripts/tools/ai-prices/refresh.mjs
           node scripts/tools/ai-prices/refresh.mjs --check
+
+      - name: Check DeepSeek V4.1 Flash 1017 prices
+        id: deepseek_prices
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          npm ci --prefix scripts/tools/deepseek-prices --ignore-scripts
+          node --test scripts/tools/deepseek-prices/*.test.mjs
+          node scripts/tools/deepseek-prices/refresh.mjs
+          node scripts/tools/deepseek-prices/refresh.mjs --check
 
       - name: Check official AI policies and prompts
         id: policy_diff
@@ -207,6 +217,7 @@ jobs:
         id: publish
         env:
           PRICES: ${{ steps.prices.outcome }}
+          DEEPSEEK_PRICES: ${{ steps.deepseek_prices.outcome }}
           BENCHMARK: ${{ steps.benchmark.outcome }}
           CAMERAS: ${{ steps.cameras.outcome }}
           AI_OSS: ${{ steps.ai_oss.outcome }}
@@ -243,6 +254,7 @@ jobs:
           include_snapshot "$RESEARCH_PAPER_STATUS" docs/_data/research/paper-status-lookup.json
           include_snapshot "$RESEARCH_PAPER_STATUS" docs/tools/paper-status-lookup/data.json
           include_snapshot "$PRICES" docs/_data/ai_prices.json
+          include_snapshot "$DEEPSEEK_PRICES" docs/_data/deepseek_prices.json
           include_snapshot "$BENCHMARK" docs/_data/ai_benchmark.json
           include_snapshot "$CAMERAS" docs/_data/camera_market.json
           include_snapshot "$AI_OSS" docs/_data/ai_oss.json
@@ -327,7 +339,8 @@ jobs:
 
       - name: Report any collectors that failed
         if: >-
-          ${{ !cancelled() && (steps.prices.outcome == 'failure' || steps.policy_diff.outcome == 'failure' ||
+          ${{ !cancelled() && (steps.prices.outcome == 'failure' || steps.deepseek_prices.outcome == 'failure' ||
+          steps.policy_diff.outcome == 'failure' ||
           steps.benchmark.outcome == 'failure' || steps.cameras.outcome == 'failure' || steps.ai_oss.outcome == 'failure' ||
           steps.web_slop.outcome == 'failure' || steps.radar.outcome == 'failure' || steps.holiday_planner.outcome == 'failure' ||
           steps.trip_weather.outcome == 'failure' || steps.photo_light.outcome == 'failure' || steps.trip_fx.outcome == 'failure' ||

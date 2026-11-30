@@ -61,9 +61,9 @@
     },
     {
       "id": "ai-prices", "name": "AI Subscription Prices", "group": "data", "subgroup": "pricing-usage", "category": "Price Comparison", "mark": "FX",
-      "description": "Compare verified Gemini, Claude and Codex subscription prices by country, plan, and billing period. See local prices and price history.",
-      "tags": ["Gemini", "Claude", "Codex", "ChatGPT", "Pricing", "订阅比价"], "access": "No sign-in",
-      "machine": { "summary": "Compare official Gemini web prices, Claude web and iOS prices, and ChatGPT plans that include Codex. Dated local currencies, estimates and history.", "context": "llms.txt", "data": "data.json" }
+      "description": "Compare verified Gemini, Claude, and ChatGPT subscription prices by country, platform, and billing period. See local prices and price history.",
+      "tags": ["Gemini", "Claude", "ChatGPT", "Pricing", "订阅比价"], "access": "No sign-in",
+      "machine": { "summary": "Compare official Gemini web prices, Claude and ChatGPT App Store listings, and published web reference prices. Includes original currencies and dated price history.", "context": "llms.txt", "data": "data.json" }
     },
     {
       "id": "ai-benchmark", "name": "AI Benchmark Scout", "group": "data", "subgroup": "model-discovery", "category": "AI 模型对比", "mark": "AB",
@@ -248,6 +248,12 @@
       "tags": ["AI writing", "readability checker", "noun stacks", "plain language", "Word", "Markdown", "AI 写作", "可读性", "难读片段"], "access": "浏览器本地运行", "notes": true,
       "update_paths": ["docs/tools/shared/document-text.mjs"],
       "machine": { "summary": "Six English readability patterns from Clark, Martin and Mahowald, with local editing examples and three Chinese analogues.", "context": "llms.txt", "data": "rules.json" }
+    },
+    {
+      "id": "deepseek-prices", "name": "DeepSeek V4.1 Flash 1017 Prices", "group": "data", "subgroup": "pricing-usage", "category": "API 与订阅比价", "mark": "DS",
+      "description": "按输入、输出和缓存用量比较 DeepSeek V4.1 Flash 1017 的 API 费用，查看套餐月费与用量额度。",
+      "tags": ["DeepSeek", "OpenRouter", "ZenMux", "OpenCode Go", "OpenDesign Go", "API pricing"], "access": "无需登录",
+      "machine": { "summary": "Public API route prices per million tokens, peak and off-peak tariffs, and subscription fees and usage allowances for the exact DeepSeek V4.1 Flash 1017 checkpoint.", "context": "llms.txt", "data": "data.json" }
     },
     {
       "id": "livecrop", "name": "LiveCrop Lite", "group": "generative", "subgroup": "image-generation", "category": "批量智能裁剪", "mark": "LC",

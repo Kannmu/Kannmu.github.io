@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 {% assign document_lang = page.lang | default: site.lang %}
-<html lang="{{ document_lang | escape }}" data-lang="{% if document_lang == 'zh-CN' %}zh{% else %}en{% endif %}">
+<html lang="{{ document_lang | escape }}" data-lang="{% if document_lang == 'zh-CN' %}zh{% else %}en{% endif %}"{% if page.page_jumps %} class="has-page-jumps"{% endif %}>
 
 {% include head.html %}
 
@@ -12,7 +12,12 @@
     {% include search.html %}
 
     <main id="main" tabindex="-1">
+        {% if page.page_jumps %}
+          {% include page-jumps.html %}
+          <div class="page-jump-content">
+        {% endif %}
         {{ content }}
+        {% if page.page_jumps %}</div>{% endif %}
     </main>
 
     {% include ad-unit.html slot="footer" %}

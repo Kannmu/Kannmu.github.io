@@ -26,3 +26,6 @@ documents/*
 
 # Standalone tools: keep sources, dependencies, secrets and staging local.
 /tool-workspace/
+
+# Local Xiaohongshu drafts beside each tool, never published with the site.
+/docs/tools/*/_xiaohongshu/

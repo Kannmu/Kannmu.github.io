@@ -1,7 +1,7 @@
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { parseApple, parseGemini, parseHelp } from './adapters.mjs';
-import { appleUrl, fxUrl, geminiUrl, help, site, targets } from './catalog.mjs';
+import { appleUrl, fxUrl, geminiUrl, help, providers, site, targets } from './catalog.mjs';
 import { mergeSnapshot, parseRates, shouldPublish, snapshotText, validateSnapshot } from './snapshot.mjs';
 
 const output = fileURLToPath(new URL('../../../docs/_data/ai_prices.json', import.meta.url));
@@ -72,6 +72,7 @@ async function main() {
   const previous = await previousSnapshot();
   if (process.argv.includes('--check')) {
     if (!previous?.quotes.length) throw new Error('No checked-in subscription snapshot');
+    if (JSON.stringify(previous.providers) !== JSON.stringify(providers)) throw new Error('Snapshot provider catalog is out of date');
     console.log(`${previous.quotes.length} current offers and ${previous.history.length} historical observations verified.`);
     return;
   }
@@ -82,7 +83,7 @@ async function main() {
       parse: (html, url) => parseGemini(html, url, market) })), 3),
     pool(marketCodes.flatMap((market) => ['claude', 'codex'].map((provider) => ({ id: `${provider}/ios/${market}`,
       url: appleUrl(provider, market), parse: (html, url) => parseApple(html, url, market, provider) }))), 3),
-    pool(Object.entries(help).filter(([id]) => id !== 'codex-access').map(([id, url]) => ({
+    pool(Object.entries(help).map(([id, url]) => ({
       id, url, parse: (html) => parseHelp(html, id),
     })), 2),
     fetchText(fxUrl).then(({ text }) => parseRates(JSON.parse(text), checkedAt)).catch((error) => {

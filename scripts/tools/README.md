@@ -52,6 +52,8 @@ node scripts/tools/cli.mjs check
 
 适配已有 Vite 项目时，业务入口必须支持相对资源路径（Vite `base: './'`）。不支持 `--outDir` 的构建系统可先自行产出 `dist/`，再在该工具本地设置 `{"driver":"prebuilt"}`。迁移旧入口时在清单添加 `legacy`（目录名允许原始空格，不要写 `%20`），再运行 `redirects`。不要在 `docs/tools/` 下手放源码、依赖、单测、source map、部署脚本或私密配置。客户端变量和静态 bundle 一律视为公开，不能在其中写 API 密钥。
 
+该命令同时生成 Cloudflare Pages 的 `_redirects`（旧目录、无尾斜杠和 `index.html` 均一步 301），以及 GitHub Pages 的静态跳转页。只修改清单，不手改生成文件。
+
 CalcFlow 和 PhoLo 共用各自的规范网址。清单的 `localized_urls["zh-CN"]` 为中文目录和 [目录 JSON](https://kannmu.top/tools/catalog.json) 提供 `?lang=zh-CN` 入口，不增加独立索引页。发布命令自动发现 `docs/_includes/static-tools/<id>.html`，由 Jekyll 将示例插入页面；清单明确设为 `ads: true` 时，复用站点的广告验证和示例下方的 `footer` 广告位。实际投放仍取决于 `adsense_serving_enabled` 和广告位配置。
 
 ## 校验与上线

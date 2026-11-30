@@ -93,6 +93,11 @@ jobs:
             python -B "scripts/tools/research/$collector/refresh.py" --check
           done
           python -B scripts/tools/research/check.py
+      - name: Test DeepSeek price collectors and published snapshot
+        run: |
+          npm ci --prefix scripts/tools/deepseek-prices --ignore-scripts
+          node --test scripts/tools/deepseek-prices/*.test.mjs
+          node scripts/tools/deepseek-prices/refresh.mjs --check
       - run: npm ci --prefix scripts/tools/ai-prices --ignore-scripts
       - run: node --test scripts/tools/ai-prices/prices.test.mjs
       - run: node scripts/tools/ai-prices/refresh.mjs --check

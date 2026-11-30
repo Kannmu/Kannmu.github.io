@@ -45,12 +45,8 @@ body, body.sp-body { font-size: 1.125rem; letter-spacing: 0; -webkit-font-smooth
 .sp-menu a:focus-visible, .sp-locale-link:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 .sp-skip, .skip-link { font: 700 1rem/1.3 var(--ui-sans); letter-spacing: 0; text-transform: none; }
 .sp-site-footer { font-size: 1rem; }
-.sp-site-footer a, .site-footer__links a, .kt-footer a { display: inline-flex; align-items: center; gap: .4em; min-height: 36px; }
+.sp-site-footer a, .kt-footer a { display: inline-flex; align-items: center; gap: .4em; min-height: 36px; }
 .sp-site-footer a { margin-inline: .55rem; }
-.site-footer__note, .site-footer__links a { font-size: 1rem; }
-.site-footer__name { color: var(--on-band); font-weight: 650; }
-.site-footer h4, .site-footer__bottom { color: var(--on-band-2); font: 600 .9375rem/1.45 var(--ui-sans); letter-spacing: 0; text-transform: none; }
-.site-footer__links svg.ui-icon { fill: none; width: 1.1em; height: 1.1em; opacity: 1; }
 
 .search-page:not([open]) { display: none; }
 .search-page[open] { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; background: var(--paper); opacity: 1; visibility: visible; pointer-events: auto; backdrop-filter: none; -webkit-backdrop-filter: none; }

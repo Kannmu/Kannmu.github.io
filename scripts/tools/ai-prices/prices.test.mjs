@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseApple, parseGemini, parseHelp, readAmount } from './adapters.mjs';
 import { geminiUrl } from './catalog.mjs';
 import { mergeSnapshot, parseRates, shouldPublish } from './snapshot.mjs';
-import { cohort, filterMarkets, median } from '../../../docs/tools/ai-prices/view-model.js';
+import { cohort, filterMarkets, median, platformCoverage, selectPlatform } from '../../../docs/tools/ai-prices/view-model.js';
 
 const now = '2026-11-29T14:00:00Z';
 const source = geminiUrl('GB');
@@ -42,12 +42,12 @@ test('Gemini handles Google’s localized billing and Ultra labels', () => {
   assert.equal(parseGemini(cz, geminiUrl('CZ'), 'CZ')[0]?.amount, 549.99);
 });
 
-test('Apple validates the app and storefront and ignores credits or ambiguous cadence', () => {
+test('Apple validates the app and storefront and keeps unlabelled prices separate', () => {
   const url = 'https://apps.apple.com/gb/app/chatgpt/id6448311069';
   const html = apple(url, [['ChatGPT Plus', '£200.00'], ['ChatGPT Go', '£6.99'], ['ChatGPT Plus', '£19.99'], ['ChatGPT Pro 100', '£88.90'], ['100 Credits', '£4.00']]);
   const rows = parseApple(html, `${url}?l=en`, 'GB', 'codex');
   assert.deepEqual(rows.map((row) => [row.plan, row.cycle, row.amount, row.amounts]), [
-    ['codex-plus', 'listed', null, [19.99, 200]], ['codex-pro-100', 'listed', 88.9, [88.9]],
+    ['codex-plus', 'listed', null, [19.99, 200]], ['chatgpt-go', 'listed', 6.99, [6.99]], ['codex-pro-100', 'listed', 88.9, [88.9]],
   ]);
   assert.throws(() => parseApple(html, url.replace('/gb/', '/us/'), 'GB', 'codex'), /storefront/);
   const claude = 'https://apps.apple.com/gb/app/claude-by-anthropic/id6473753684';
@@ -64,6 +64,15 @@ test('official reference adapters do not label generic USD prices as country quo
   const body = '<main><table><tr><th>Plan</th><th>Monthly price (USD)</th></tr><tr><td>Pro 100</td><td>$100</td></tr><tr><td>Pro 500</td><td>$500</td></tr></table></main>';
   assert.deepEqual(parseHelp(body, 'codex-pro').map(({ market, plan, amount }) => [market, plan, amount]), [[null, 'codex-pro-100', 100], [null, 'codex-pro-500', 500]]);
   assert.equal(parseHelp('<main>Pro plan is available for $20 per month (US), excluding tax</main>', 'claude-pro')[0].market, 'US');
+});
+
+test('official ChatGPT Go pricing cards only provide a USD reference', () => {
+  const go = (price, interval = '/month', url = 'https://chatgpt.com/plans/go/') =>
+    `<PricingCard name="Go" price="${price}" interval="${interval}" ctaHref="${url}">Details</PricingCard>`;
+  assert.deepEqual(parseHelp(go('$8') + go('$80', '/year') + go('$7', '/month', 'https://chatgpt.com/plans/plus/'), 'chatgpt-go'), [
+    { plan: 'chatgpt-go', market: null, currency: 'USD', amount: 8, cycle: 'month', channel: 'web' },
+  ]);
+  assert.deepEqual(parseHelp(go('$8') + go('$9') + go('₹399'), 'chatgpt-go'), []);
 });
 
 test('unverified rows survive but do not rank; FX changes do not create price events', () => {
@@ -88,6 +97,35 @@ test('cohort keeps periods and platforms separate, handles ties, and ages out ra
   assert.equal(cohort(data, group, Date.parse('2026-12-03T14:00:00Z')).ranked.length, 0);
   assert.equal(filterMarkets(data, view, { query: '日本' }, 'en')[0]?.market.code, 'JP');
   assert.equal(filterMarkets(data, view, { query: '日本' }, 'en')[0]?.row, undefined);
+});
+
+test('platform coverage counts distinct fresh markets and honors explicitly shared platforms', () => {
+  const plan = 'claude-pro';
+  const offer = { ...quote, plan };
+  const ref = { ...offer, cycle: 'year', market: null, currency: 'USD', amount: 200 };
+  const gb = { ...offer, channel: 'ios', cycle: 'month' };
+  const us = { ...gb, market: 'US', currency: 'USD' };
+  const data = mergeSnapshot(null, [sourceResult(offer, ref, gb, { ...gb, cycle: 'year' }, us)], gbp, now);
+  const coverage = platformCoverage(data, plan, Date.parse(now));
+  assert.deepEqual(coverage, [
+    { channel: 'web', marketCount: 1, knownCount: 1, hasReference: true },
+    { channel: 'ios', marketCount: 2, knownCount: 2, hasReference: false },
+  ]);
+  assert.equal(selectPlatform(coverage), 'ios');
+  assert.equal(selectPlatform(coverage, 'web'), 'web');
+  assert.equal(selectPlatform(platformCoverage(data, 'chatgpt-go', Date.parse(now)), 'ios'), 'web');
+  const aged = platformCoverage(data, plan, Date.parse('2026-12-03T14:00:00Z'));
+  assert.deepEqual(aged.map(({ marketCount }) => marketCount), [0, 0]);
+  assert.equal(selectPlatform(aged), 'ios');
+});
+
+test('ChatGPT App Store listings count as coverage but cannot be ranked or converted', () => {
+  const listing = { ...quote, plan: 'codex-plus', channel: 'ios', cycle: 'listed', amount: null, amounts: [19.99, 200] };
+  const data = mergeSnapshot(null, [sourceResult(listing)], gbp, now);
+  assert.equal(platformCoverage(data, listing.plan, Date.parse(now))[1].marketCount, 1);
+  const view = cohort(data, listing, Date.parse(now));
+  assert.deepEqual(view.ranked, []);
+  assert.equal(view.rows[0].converted, null);
 });
 
 test('same-day checks leave unchanged data alone, with a daily verification snapshot', () => {

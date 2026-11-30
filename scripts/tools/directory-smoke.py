@@ -7,6 +7,75 @@ from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 
 
+def check_footer(page, names, column_counts):
+    footer = page.get_by_role("contentinfo")
+    menus = [footer.get_by_role("navigation", name=name) for name in names]
+    for menu, link_count, column_count in zip(menus, (9, 4), column_counts):
+        links = menu.get_by_role("link")
+        expect(links).to_have_count(link_count)
+        assert menu.locator("ul").evaluate("list => getComputedStyle(list).gridTemplateColumns.split(' ').length") == column_count
+        assert links.evaluate_all("links => links.every(a => a.offsetHeight >= 36 && a.scrollWidth <= a.clientWidth)")
+    assert menus[0].bounding_box()["y"] == menus[1].bounding_box()["y"], "Footer navigation groups are not aligned"
+
+
+def check_footer_clearance(page):
+    collisions = page.locator(".site-footer").evaluate("""footer => {
+      const dock = document.querySelector('.page-jumps');
+      const initial = window.scrollY;
+      const root = document.scrollingElement;
+      const first = Math.max(0, footer.getBoundingClientRect().top + initial - root.clientHeight);
+      const last = root.scrollHeight - root.clientHeight;
+      const collisions = [];
+      for (let step = 0; step <= 20; step++) {
+        window.scrollTo({top: first + (last - first) * step / 20, behavior: 'instant'});
+        const bar = dock.getBoundingClientRect();
+        const foot = footer.getBoundingClientRect();
+        if (bar.bottom > foot.top + 1 && bar.top < foot.bottom) {
+          collisions.push({scrollY: window.scrollY, dockBottom: bar.bottom, footerTop: foot.top});
+        }
+      }
+      window.scrollTo({top: initial, behavior: 'instant'});
+      return collisions;
+    }""")
+    assert not collisions, f"The shortcut bar covers the footer: {collisions[:3]}"
+
+
+def check_footer_content_not_clipped(page):
+    state = page.locator(".site-footer").evaluate("""footer => {
+      const frame = footer.getBoundingClientRect();
+      const content = [...footer.querySelectorAll('.site-footer__identity, .site-footer__title, .site-footer__links a, #page-bottom')];
+      const clipped = content.filter(item => {
+        const box = item.getBoundingClientRect();
+        return box.top < frame.top - 1 || box.bottom > frame.bottom + 1;
+      });
+      return { scrollTop: footer.scrollTop, clipped: clipped.map(item => item.textContent.trim()) };
+    }""")
+    assert not state["scrollTop"] and not state["clipped"], f"The footer clipped its own content: {state}"
+
+
+def check_jumps(page, names, activate):
+    dock = page.locator(".page-jumps")
+    top, bottom = [dock.get_by_role("link", name=name, exact=True) for name in names]
+    page.wait_for_function("""() => [...document.querySelectorAll('.page-jumps use')].every(use => use.getBBox().height > 0)""")
+    query = urlsplit(page.url).query
+    expect(top).to_be_in_viewport()
+    expect(bottom).to_be_in_viewport()
+    activate(top)
+    page.wait_for_function("window.scrollY <= 1")
+    activate(bottom)
+    page.wait_for_function("""() => {
+      const root = document.scrollingElement;
+      return Math.abs(root.scrollHeight - root.clientHeight - root.scrollTop) <= 1;
+    }""")
+    assert urlsplit(page.url).fragment == "page-bottom"
+    check_footer_content_not_clipped(page)
+    footer_top = page.locator("#page-bottom").get_by_role("link", name=names[0], exact=True)
+    expect(footer_top).to_be_in_viewport()
+    activate(footer_top)
+    page.wait_for_function("window.scrollY <= 1")
+    assert urlsplit(page.url).query == query
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("base", nargs="?", default="http://127.0.0.1:4000")
@@ -15,12 +84,21 @@ def main():
     base = args.base.rstrip("/")
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=args.chromium)
+        short_desktop = browser.new_page(viewport={"width": 1009, "height": 605}, reduced_motion="reduce", service_workers="block")
+        short_desktop.goto(f"{base}/zh/tools/", wait_until="domcontentloaded")
+        check_jumps(short_desktop, ("回到顶部", "跳到底部"), lambda link: link.click())
+        short_desktop.close()
+
         desktop = browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="reduce", service_workers="block")
+        desktop.route(f"{base}/site-locale", lambda route: route.fulfill(json={"language": "en"}))
         errors = []
         desktop.on("pageerror", lambda error: errors.append(str(error)))
         desktop.goto(f"{base}/tools/", wait_until="domcontentloaded")
         search = desktop.get_by_role("searchbox", name="Search all tools")
         expect(search).to_be_visible()
+        check_footer(desktop, ("On this site", "Profiles"), (3, 2))
+        check_footer_clearance(desktop)
+        check_jumps(desktop, ("Back to top", "Jump to bottom"), lambda link: link.press("Enter"))
         catalog = desktop.request.get(f"{base}/tools/catalog.json").json()
         for section in desktop.locator("[data-group]").all():
             cards = section.locator("[data-tool-card]").count()
@@ -72,6 +150,8 @@ def main():
         mobile = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
                                   color_scheme="dark", reduced_motion="reduce", service_workers="block")
         mobile.goto(f"{base}/zh/tools/", wait_until="domcontentloaded")
+        check_footer(mobile, ("站内导航", "其他平台"), (2, 1))
+        check_footer_clearance(mobile)
         mobile.wait_for_function("""() => ['visual', 'generative'].every((group) => {
           const icon = document.querySelector(`#sp-tools-${group} .toolbox-group-icon use`);
           return icon?.getBBox().width > 0 && icon.getBBox().height > 0;
@@ -88,10 +168,14 @@ def main():
         assert mobile.evaluate("document.documentElement.scrollWidth === innerWidth")
         mobile.get_by_role("searchbox", name="搜索全部工具").fill("照片排版")
         expect(mobile.locator("#tool-pholo")).to_be_visible()
+        check_jumps(mobile, ("回到顶部", "跳到底部"), lambda link: link.tap())
 
-        static = browser.new_page(java_script_enabled=False)
+        static = browser.new_page(java_script_enabled=False, reduced_motion="reduce",
+                                  viewport={"width": 320, "height": 360})
         static.goto(f"{base}/tools/", wait_until="domcontentloaded")
         expect(static.locator("a.toolbox-open:visible")).to_have_count(len(catalog["tools"]))
+        check_footer_clearance(static)
+        check_jumps(static, ("Back to top", "Jump to bottom"), lambda link: link.click())
 
         asia = browser.new_page(service_workers="block")
         asia.route(f"{base}/site-locale", lambda route: route.fulfill(json={"language": "zh-CN"}))
@@ -112,7 +196,7 @@ def main():
         asia.locator("[data-tool-language]").click()
         expect(asia).to_have_url(f"{base}/tools/ai-prices/")
         assert asia.evaluate("localStorage.getItem('kannmu:language')") == "en"
-        print("Directory and localization passed desktop, mobile, icons, search, language switches and no-JavaScript checks.")
+        print("Directory passed desktop, mobile, footer clearance, keyboard, search, localization and no-JavaScript checks.")
 
 
 if __name__ == "__main__":

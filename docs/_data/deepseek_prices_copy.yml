@@ -1,0 +1,134 @@
+en:
+  title: DeepSeek V4.1 Flash 1017 prices
+  snapshot: Price snapshot
+  cheapest_api: Lowest API estimate
+  cheapest_plan: Lowest monthly renewal
+  per_month: / mo
+  api: API prices
+  unit: Per 1M text tokens
+  input: Input
+  cache: Cached input
+  output: Output
+  estimate: Estimate
+  workload: Token volume
+  input_volume: Input (M)
+  output_volume: Output (M)
+  cache_share: Cache hit (%)
+  period: Rate period
+  off_peak: Off-peak
+  peak: Peak
+  currency: Currency
+  mode: Request type
+  live: Live
+  batch: Batch
+  provider: Platform
+  all: All platforms
+  route: Route
+  more: Show all routes
+  fewer: Show top routes
+  no_routes: No matching API prices
+  static_usage: "Estimate: 1M input, 250K output, 0% cache hits, off-peak."
+  invalid: Enter a token volume above zero and a cache share from 0 to 100%.
+  subscriptions: Subscriptions
+  plan: Plan
+  renewal: Monthly renewal
+  intro: Intro price
+  intro_first: First
+  intro_month: month
+  intro_months: months
+  usage: Included monthly usage
+  shared_credits: shared credits
+  shared_points: shared points
+  shared_tokens: shared tokens
+  shared_requests: shared requests
+  shared_afp: shared AFP
+  intro_until: Through
+  interactive_tools: AI tools only
+  paid_method: Paid account or prepaid credits
+  per_member: per member
+  min_members: member minimum
+  billed_yearly: billed yearly
+  week_credits: / 7 days
+  five_hour_credits: / 5 hours
+  subscription_note: OpenDesign’s 7-day and 5-hour limits apply to Coding Plan credits.
+  no_plans: No verified subscriptions
+  rate_rules: Rate periods and billing
+  rate_deepseek: "DeepSeek API peak: weekdays 09:00–12:00 and 14:00–18:00 Beijing time, except Chinese public holidays."
+  rate_router: "OpenRouter's DeepSeek route: the same weekday windows without the holiday exception in its feed."
+  rate_range: "Rates shown as ranges are sorted by their upper estimate. A dash means no public quote."
+  rate_batch: Batch jobs run asynchronously and are compared separately from live requests.
+  sources: Sources
+  release: Model release
+  dataset: JSON data
+  verified: 1017 verified
+  unverified: Revision unconfirmed
+  not-listed: Not listed
+  source-error: Source unavailable
+  evidence: Model evidence
+zh-CN:
+  title: DeepSeek V4.1 Flash 1017 比价
+  snapshot: 价格快照
+  cheapest_api: 最低 API 估价
+  cheapest_plan: 最低正常续费
+  per_month: / 月
+  api: API 价格
+  unit: 每百万文本 token
+  input: 普通输入
+  cache: 缓存输入
+  output: 输出
+  estimate: 费用估算
+  workload: Token 用量
+  input_volume: 输入（百万）
+  output_volume: 输出（百万）
+  cache_share: 缓存命中率（%）
+  period: 计费时段
+  off_peak: 谷价
+  peak: 峰价
+  currency: 币种
+  mode: 调用方式
+  live: 即时
+  batch: 批处理
+  provider: 平台
+  all: 全部平台
+  route: 路由
+  more: 展开全部路由
+  fewer: 仅显示前几名
+  no_routes: 没有符合条件的 API 报价
+  static_usage: 估算用量为 100 万输入、25 万输出、缓存命中率 0%，按谷价计费。
+  invalid: 请填写大于 0 的 token 用量，缓存命中率须为 0% 至 100%。
+  subscriptions: 订阅月费
+  plan: 套餐
+  renewal: 正常月费
+  intro: 优惠月价
+  intro_first: 前
+  intro_month: 个月
+  intro_months: 个月
+  usage: 每月包含额度
+  shared_credits: 共享 Credits
+  shared_points: 共享积分
+  shared_tokens: 共享 token
+  shared_requests: 次共享请求
+  shared_afp: 共享 AFP
+  intro_until: 截至
+  interactive_tools: 仅限 AI 工具
+  paid_method: 需付费账户或预充值
+  per_member: 每人
+  min_members: 人起订
+  billed_yearly: 按年收费
+  week_credits: / 7 天
+  five_hour_credits: / 5 小时
+  subscription_note: OpenDesign 的 7 天和 5 小时限制适用于 Coding Plan 积分。
+  no_plans: 没有已核验的订阅
+  rate_rules: 峰谷时段和计费口径
+  rate_deepseek: DeepSeek 官方峰价时段为北京时间工作日 09:00–12:00 和 14:00–18:00，中国法定节假日除外。
+  rate_router: OpenRouter 上的 DeepSeek 路由使用相同的周内时段，其接口未列出节假日例外。
+  rate_range: 区间报价按上限排序。横线表示没有公开报价。
+  rate_batch: 批处理为异步任务，与即时调用分开比较。
+  sources: 数据来源
+  release: 模型发布公告
+  dataset: JSON 数据
+  verified: 已核验 1017
+  unverified: 版本待核验
+  not-listed: 未收录
+  source-error: 来源暂不可用
+  evidence: 版本依据

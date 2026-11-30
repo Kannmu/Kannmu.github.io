@@ -12,10 +12,11 @@ export const providers = [
   { id: 'claude', name: 'Claude', company: 'Anthropic', defaultPlan: 'claude-pro',
     url: 'https://claude.com/pricing',
     plans: [['claude-pro', 'Claude Pro'], ['claude-max', 'Claude Max'], ['claude-ultra', 'Claude Ultra']] },
-  { id: 'codex', name: 'Codex', company: 'OpenAI', defaultPlan: 'codex-plus',
-    url: 'https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan',
+  // Preserve the published IDs used in shared URLs, CSV, and historical data.
+  { id: 'codex', name: 'ChatGPT', company: 'OpenAI', defaultPlan: 'codex-plus',
+    url: 'https://chatgpt.com/pricing/',
     plans: [
-      ['codex-plus', 'ChatGPT Plus'], ['codex-pro-100', 'ChatGPT Pro 100'],
+      ['chatgpt-go', 'ChatGPT Go'], ['codex-plus', 'ChatGPT Plus'], ['codex-pro-100', 'ChatGPT Pro 100'],
       ['codex-pro-200', 'ChatGPT Pro 200'], ['codex-pro-500', 'ChatGPT Pro 500'],
     ] },
 ].map(({ plans, ...provider }) => ({ ...provider, plans: plans.map(([id, name]) => ({ id, name })) }));
@@ -62,9 +63,9 @@ export const help = {
   'claude-pricing': 'https://claude.com/pricing',
   'claude-max': 'https://support.claude.com/en/articles/11049741-what-is-the-max-plan',
   'claude-ultra': 'https://support.claude.com/en/articles/17728952-what-is-the-ultra-plan',
+  'chatgpt-go': 'https://learn.chatgpt.com/docs/pricing.md?surface=cli',
   'codex-plus': 'https://help.openai.com/en/articles/6950777-what-is-chatgpt-plus',
   'codex-pro': 'https://help.openai.com/en/articles/9793128-about-chatgpt-pro-tiers',
-  'codex-access': providers[2].url,
 };
 
 export const appIds = { claude: '6473753684', codex: '6448311069' };
@@ -79,6 +80,7 @@ const historical = [
   ['claude-pro', 'US', 'USD', 20, '2023-09-07', 'https://www.anthropic.com/news/claude-pro'],
   ['claude-pro', 'GB', 'GBP', 18, '2023-09-07', 'https://www.anthropic.com/news/claude-pro'],
   ['codex-pro-200', null, 'USD', 200, '2024-12-05', 'https://openai.com/index/introducing-chatgpt-pro/'],
+  ['chatgpt-go', 'US', 'USD', 8, '2026-01-16', 'https://openai.com/index/introducing-chatgpt-go/'],
 ];
 export const documentedHistory = historical.map(([plan, market, currency, amount, date, source]) => ({
   plan, market, currency, amount, date, source, channel: 'web', cycle: 'month', event: 'announcement',
