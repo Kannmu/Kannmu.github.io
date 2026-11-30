@@ -25,13 +25,13 @@
       "id": "image-studio", "name": "Kannmu Image Studio", "group": "generative", "category": "AI 图像", "mark": "AI",
       "description": "组合提示词、参考图和局部蒙版，用图像模型生成或编辑图片，查看最近一次生成结果。",
       "tags": ["图像生成", "局部重绘", "Gemini", "ZenMux"], "access": "需要 API 密钥",
-      "legacy": ["/GenImage/dist/"]
+      "legacy": ["/GenImage/dist/"], "localized_urls": { "zh-CN": "/tools/image-studio/?lang=zh-CN" }
     },
     {
       "id": "genplant", "name": "GenPlant", "group": "generative", "category": "程序化生成", "mark": "GP",
       "description": "用种子与形态参数生成可复现的三维植物，实时观察、调整和保存不同植株。",
       "tags": ["植物建模", "Three.js", "WebGL"], "access": "浏览器本地运行",
-      "legacy": ["/GenPlant/dist/", "/GenPlant/GenPlant/"]
+      "legacy": ["/GenPlant/dist/", "/GenPlant/GenPlant/"], "localized_urls": { "zh-CN": "/tools/genplant/?lang=zh-CN" }
     },
     {
       "id": "ai-prices", "name": "AI Subscription Prices", "group": "data", "category": "Price Comparison", "mark": "FX",
@@ -133,7 +133,7 @@
       "id": "t-sim", "name": "T-Sim 做T训练场", "group": "data", "category": "行情训练", "mark": "TS",
       "description": "逐根回放 A 股与 ETF 的分钟级历史行情，练习择时和仓位管理，收盘后逐笔复盘。",
       "tags": ["历史行情", "交易回放", "复盘"], "access": "浏览器本地运行",
-      "legacy": ["/T-Sim Game/dist/"]
+      "legacy": ["/T-Sim Game/dist/"], "localized_urls": { "zh-CN": "/tools/t-sim/?lang=zh-CN" }
     },
     {
       "id": "china-holiday-planner", "name": "China Holiday & Leave Planner", "group": "life", "category": "拼长假", "mark": "HL",

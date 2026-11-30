@@ -28,7 +28,7 @@ function setup() {
       if (!stores.has(name)) stores.set(name, new Map());
       const store = stores.get(name);
       return {
-        add: async (r) => { installed.push(r.url); store.set(r.url, response(origin + '/offline', 'Offline page', { redirected: true })); },
+        add: async (r) => { installed.push(r.url); store.set(r.url, response(r.url, r.url.includes('/zh/') ? '离线页面' : 'Offline page', { redirected: true })); },
         put: async (r, value) => { store.delete(r.url); store.set(r.url, value); },
         keys: async () => [...store.keys()],
         delete: async (key) => store.delete(urlOf(key)),
@@ -49,12 +49,12 @@ function setup() {
   return { state, requests, installed, stores, deleted, lifecycle, dispatch };
 }
 
-test('only the offline page is installed; activation retires the root legacy caches', async () => {
+test('only the EN and ZH offline pages are installed; activation retires legacy caches', async () => {
   const env = setup();
   env.stores.set('an-independent-tool', new Map());
   await env.dispatch('install');
   await env.dispatch('activate');
-  assert.deepEqual(env.installed, [origin + '/offline.html']);
+  assert.deepEqual(env.installed, [origin + '/offline.html', origin + '/zh/offline.html']);
   assert.deepEqual(env.lifecycle, ['skipWaiting', 'claim']);
   assert.ok(env.deleted.includes('main-precache-then-runtime-v3'));
   assert.ok(env.stores.has('an-independent-tool'));
@@ -103,6 +103,11 @@ test('offline reading is bounded, and errors, redirects and private responses ar
   assert.equal(fallback.status, 503);
   assert.equal(fallback.redirected, false);
   assert.equal(await fallback.text(), 'Offline page');
+  for (const path of ['/zh/never-visited/', '/tools/ai-prices/zh/', '/tools/calcflow/?lang=zh-CN']) {
+    const zh = await env.dispatch('fetch', request(path));
+    assert.equal(zh.status, 503);
+    assert.equal(await zh.text(), '离线页面');
+  }
 });
 
 test('registration waits for page load and idle time and checks updates directly', async () => {

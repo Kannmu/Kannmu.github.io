@@ -99,9 +99,9 @@
 .oss-lens-header, .oss-history-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 29px; }
 .oss-lens-header h2 { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 12px; color: var(--kt-accent); text-transform: uppercase; }
 .oss-lens-header h2 svg { width: 14px; height: 14px; }
-.oss-icon-button { width: 29px; min-height: 29px; padding: 3px; color: var(--kt-text) !important; }
-.oss-icon-button:hover { border-color: var(--kt-accent); }
-.oss-icon-button svg { width: 15px; height: 15px; }
+.oss-repo-link { min-height: 29px; padding: 3px 7px; color: var(--kt-text) !important; font-size: .8125rem; }
+.oss-repo-link:hover { border-color: var(--kt-accent); }
+.oss-repo-link svg { width: 15px; height: 15px; }
 .oss-project-name { margin: 5px 0 2px; font-size: 19px; line-height: 1.25; overflow-wrap: anywhere; }
 .oss-project-meta { display: flex; flex-wrap: wrap; gap: 1px 7px; min-height: 18px; font-size: 11px; color: var(--kt-muted); overflow-wrap: anywhere; }
 .oss-project-meta a { min-width: 0; }

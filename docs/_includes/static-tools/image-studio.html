@@ -1,7 +1,12 @@
-<section class="tool-editorial" id="tool-notes" aria-labelledby="image-studio-notes-title">
-  <h1 id="image-studio-notes-title">Kannmu Image Studio：AI 图片生成与局部编辑</h1>
-  <p>输入提示词生成图片，也可以用参考图和蒙版调整画面中的一部分。工作台支持配置 Gemini 或 ZenMux 的 API 密钥，并保留生成记录供比较。</p>
-  <h2>示例：保留构图，只替换背景</h2>
-  <p>在「参考图」加入一张物品照片，用蒙版选中背景。在提示词中写「把背景改成浅灰色桌面，保留物品的轮廓、边缘和阴影」。在生成记录中对照两张图的边缘，必要时缩小蒙版再生成一次。</p>
-  <nav aria-label="图片工具链接"><a href="/zh/tools/">所有工具</a><a href="/zh/privacy/">隐私与广告</a></nav>
+<section class="tool-editorial" id="tool-notes" tabindex="-1">
+  <div data-tool-lang="en" lang="en">
+    <h2>Example: Change the background</h2>
+    <p>Add a photo as a reference. Mask the background, then ask for a light gray tabletop. Compare the result with the original and narrow the mask if the object’s edges have changed.</p>
+    <nav aria-label="Image Studio links"><a href="#app">Back to Image Studio</a><a href="{{ '/tools/' | relative_url }}">All tools</a><a href="{{ '/privacy/' | relative_url }}">Privacy</a></nav>
+  </div>
+  <div data-tool-lang="zh-CN" lang="zh-CN">
+    <h2>示例：更换图片背景</h2>
+    <p>加一张参考照片，用蒙版框出背景，然后要求把背景改成浅灰色桌面。对照原图，如果物体边缘变了，就缩小蒙版再试。</p>
+    <nav aria-label="图片工具链接"><a href="#app">返回图片工作台</a><a href="{{ '/zh/tools/' | relative_url }}">全部工具</a><a href="{{ '/zh/privacy/' | relative_url }}">隐私</a></nav>
+  </div>
 </section>

@@ -7,14 +7,17 @@ if (toolbox) {
   const empty = toolbox.querySelector('.toolbox-empty');
   const filters = [...toolbox.querySelectorAll('[data-filter]')];
   const normalize = (value) => value.normalize('NFKC').toLowerCase();
-  const groups = [...toolbox.querySelectorAll('[data-group]')].map((element) => ({
-    element,
-    id: element.dataset.group,
-    cards: [...element.querySelectorAll('[data-tool-card]')].map((card) => ({
-      card,
-      search: normalize(`${element.querySelector('header').textContent} ${card.textContent} ${card.dataset.terms}`),
-    })),
-  }));
+  const alternate = document.querySelector('[data-site-language]');
+  const alternateTarget = alternate ? new URL(alternate.href) : null;
+  const groups = [...toolbox.querySelectorAll('[data-group]')].map((element) => {
+    const title = element.querySelector('header').textContent;
+    return { element, id: element.dataset.group,
+      cards: [...element.querySelectorAll('[data-tool-card]')].map((card) => ({
+        card,
+        search: normalize(`${title} ${card.textContent} ${card.dataset.terms || ''}`),
+      })),
+    };
+  });
 
   let group = 'all';
   const render = () => {
@@ -38,7 +41,17 @@ if (toolbox) {
     empty.hidden = total !== 0;
     status.hidden = group === 'all' && terms.length === 0;
     status.textContent = (toolbox.dataset.resultsLabel || '{count} 项工具').replace('{count}', total);
+    if (alternateTarget) alternate.href = setSearch(new URL(alternateTarget)).href;
   };
+
+  function setSearch(url) {
+    if (group === 'all') url.searchParams.delete('group');
+    else url.searchParams.set('group', group);
+    const query = input.value.trim();
+    if (query) url.searchParams.set('q', query);
+    else url.searchParams.delete('q');
+    return url;
+  }
 
   function readLocation() {
     const params = new URLSearchParams(location.search);
@@ -49,14 +62,12 @@ if (toolbox) {
   }
 
   function updateLocation(push = false) {
-    const url = new URL(location.href);
-    if (group === 'all') url.searchParams.delete('group');
-    else url.searchParams.set('group', group);
-    if (input.value.trim()) url.searchParams.set('q', input.value.trim());
-    else url.searchParams.delete('q');
+    const url = setSearch(new URL(location.href));
     url.searchParams.delete('sp');
     url.hash = '';
-    if (url.href !== location.href) history[push ? 'pushState' : 'replaceState'](null, '', url);
+    if (url.href !== location.href) {
+      history[push ? 'pushState' : 'replaceState'](history.state, '', url);
+    }
     render();
   }
 
@@ -66,7 +77,11 @@ if (toolbox) {
     group = link.dataset.filter;
     updateLocation(true);
   });
-  input.addEventListener('input', () => updateLocation());
+  function onSearch(event) {
+    if (!event.isComposing) updateLocation();
+  }
+  input.addEventListener('input', onSearch);
+  input.addEventListener('compositionend', onSearch);
   form.addEventListener('submit', (event) => event.preventDefault());
   clear.addEventListener('click', () => {
     input.value = '';

@@ -54,7 +54,7 @@ function setup() {
   const update = (state) => {
     const url = new URL(window.location.href);
     writeFilters(url.searchParams, state);
-    if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
+    if (url.href !== window.location.href) window.history.pushState(window.history.state, '', url);
     render(state);
   };
   const onChange = () => update({ material: materialSelect.value, period: periodSelect.value });

@@ -1,6 +1,7 @@
 /* Service worker for public page navigations. Based on the Apache-2.0
  * worker by @huxpro (2016). */
 const OFFLINE_URL = new URL('/offline.html', self.location.origin).href;
+const OFFLINE_ZH_URL = new URL('/zh/offline.html', self.location.origin).href;
 const OFFLINE_CACHE = 'main-offline-v1';
 const NAVIGATION_CACHE = 'main-navigation-v1';
 const NAVIGATION_LIMIT = 24;
@@ -11,7 +12,8 @@ const LEGACY_CACHES = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(OFFLINE_CACHE)
-    .then((cache) => cache.add(new Request(OFFLINE_URL, { cache: 'reload' })))
+    .then((cache) => Promise.all([OFFLINE_URL, OFFLINE_ZH_URL]
+      .map((url) => cache.add(new Request(url, { cache: 'reload' })))))
     .then(() => self.skipWaiting()));
 });
 
@@ -37,12 +39,16 @@ async function remember(request, response) {
 }
 
 async function offline(request, canStore) {
+  const url = new URL(request.url);
+  const zh = /^\/zh(?:\/|$)|^\/tools\/[^/]+\/zh(?:\/|$)/.test(url.pathname) ||
+    /^zh(?:-cn)?$/i.test(url.searchParams.get('lang') || '');
   try {
     if (canStore) {
       const saved = await (await caches.open(NAVIGATION_CACHE)).match(request);
       if (saved) return saved;
     }
-    const fallback = await (await caches.open(OFFLINE_CACHE)).match(OFFLINE_URL);
+    const cache = await caches.open(OFFLINE_CACHE);
+    const fallback = (zh ? await cache.match(OFFLINE_ZH_URL) : null) || await cache.match(OFFLINE_URL);
     // Pages may redirect /offline.html during install; do not return a
     // redirected response to a navigation with a manual redirect mode.
     if (fallback) return new Response(fallback.body, {
@@ -50,7 +56,7 @@ async function offline(request, canStore) {
       headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex' }
     });
   } catch { /* An unavailable cache must not mask the offline response. */ }
-  return new Response('Offline / 离线', {
+  return new Response(zh ? '离线' : 'Offline', {
     status: 503,
     headers: { 'Content-Type': 'text/plain; charset=utf-8' }
   });
@@ -64,7 +70,7 @@ self.addEventListener('fetch', (event) => {
       ['authorization', 'x-api-key', 'x-goog-api-key'].some((name) => request.headers.has(name))) return;
 
   // Keep the browser's usual HTTP/CDN caching and the original query and headers.
-  const canStore = !url.search && url.href !== OFFLINE_URL;
+  const canStore = !url.search && url.href !== OFFLINE_URL && url.href !== OFFLINE_ZH_URL;
   const online = fetch(request);
   event.respondWith(online.catch(() => offline(request, canStore)));
   if (canStore) {

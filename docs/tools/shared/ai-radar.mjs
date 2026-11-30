@@ -241,12 +241,15 @@ function enhance(root) {
     });
   }
   form.addEventListener('submit', (event) => { event.preventDefault(); commitView(); });
-  search.addEventListener('input', () => {
+  function updateSearch(event) {
+    if (event.isComposing || state.query === search.value) return;
     state.query = search.value;
     render();
     clearTimeout(urlTimer);
     urlTimer = setTimeout(commitView, 140);
-  });
+  }
+  search.addEventListener('input', updateSearch);
+  search.addEventListener('compositionend', updateSearch);
   for (const { key, select } of facets) {
     select.addEventListener('change', () => {
       if (select.value) state.filters.set(key, select.value);

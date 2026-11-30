@@ -1,0 +1,36 @@
+{%- assign offline_zh = false -%}
+{%- assign offline_prefix = '' -%}
+{%- if page.lang == 'zh-CN' -%}
+  {%- assign offline_zh = true -%}
+  {%- assign offline_prefix = '/zh' -%}
+{%- endif -%}
+<!doctype html>
+<html lang="{{ page.lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <title>{% if offline_zh %}网络已断开 | 涵无的博客{% else %}Offline | Kannmu Blog{% endif %}</title>
+  <link rel="alternate" hreflang="en" href="{{ '/offline.html' | absolute_url }}">
+  <link rel="alternate" hreflang="zh-CN" href="{{ '/zh/offline.html' | absolute_url }}">
+  <style>
+    body { margin: 0; color: CanvasText; background: Canvas; font: 1.125rem/1.6 system-ui, sans-serif; }
+    main { max-width: 32rem; margin: 12vh auto; padding: 1.5rem; }
+    h1 { margin: 0 0 1rem; font-size: 2rem; line-height: 1.2; }
+    nav { display: flex; gap: .5rem 1.5rem; flex-wrap: wrap; }
+    a { display: inline-flex; gap: .4em; align-items: center; min-height: 44px; color: LinkText; text-underline-offset: .2em; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>{% if offline_zh %}网络已断开{% else %}You’re offline{% endif %}</h1>
+    <p>{% if offline_zh %}试试打开最近访问的页面，或联网后刷新。{% else %}Try a recently visited page, or reload when you reconnect.{% endif %}</p>
+    <nav aria-label="{% if offline_zh %}继续浏览{% else %}Keep browsing{% endif %}">
+      <a href="{{ '/' | prepend: offline_prefix | relative_url }}">{% include site-content/icon.html name='home' %} {% if offline_zh %}首页{% else %}Home{% endif %}</a>
+      <a href="{{ '/archive/' | prepend: offline_prefix | relative_url }}">{% include site-content/icon.html name='notes' %} {% if offline_zh %}文章归档{% else %}Archive{% endif %}</a>
+      {% if offline_zh %}<a lang="en" hreflang="en" href="{{ '/offline.html' | relative_url }}">English</a>{% else %}<a lang="zh-CN" hreflang="zh-CN" href="{{ '/zh/offline.html' | relative_url }}">简体中文</a>{% endif %}
+    </nav>
+  </main>
+</body>
+</html>

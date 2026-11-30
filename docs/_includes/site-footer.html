@@ -5,33 +5,26 @@
   <div class="shell site-footer__inner">
     <div class="site-footer__top">
       <div>
-        <p class="site-footer__name">Linhan <span>Fan</span>&nbsp; 范林涵</p>
-        <p class="site-footer__note">
-          {{ site.data.profile.tagline.zh | default: site.tagline }}<br>
-          {{ site.data.profile.affiliation.zh | default: '' }}
-        </p>
+        <p class="site-footer__name">{% if document_lang == 'zh-CN' %}范林涵{% else %}Linhan Fan{% endif %}</p>
+        <p class="site-footer__note">{% if document_lang == 'zh-CN' %}人机交互、工程笔记和在线工具{% else %}{{ site.tagline | escape }}{% endif %}</p>
       </div>
 
       <div>
-        <h4>Navigate</h4>
+        <h4>{% if document_lang == 'zh-CN' %}站内导航{% else %}On this site{% endif %}</h4>
         <ul class="site-footer__links">
-          <li><a href="{{ '/' | prepend: site.baseurl }}">Home</a></li>
-          <li><a href="{{ '/about/' | prepend: site.baseurl }}">About</a></li>
-          <li><a href="{{ '/archive/' | prepend: site.baseurl }}">Archive</a></li>
-          <li><a href="{{ '/Portfolio/' | prepend: site.baseurl }}">Portfolio</a></li>
-          <li><a href="{{ '/tools/' | prepend: site.baseurl }}">Tools</a></li>
+          {% include site-nav-links.html list=true %}
           <li class="site-footer__legal">{% include site-legal-links.html %}</li>
-          <li><a href="{{ '/feed.xml' | prepend: site.baseurl }}">RSS</a></li>
+          <li><a href="{{ '/feed.xml' | relative_url }}">{% include ui-icon.html name='rss' %}RSS</a></li>
         </ul>
       </div>
 
       <div>
-        <h4>Elsewhere</h4>
+        <h4>{% if document_lang == 'zh-CN' %}其他平台{% else %}Profiles{% endif %}</h4>
         <ul class="site-footer__links">
           <li>
             <a href="https://scholar.google.com/citations?user=i0o50FAAAAAJ&hl=en" target="_blank" rel="noopener">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/></svg>
-              Google Scholar
+              {% if document_lang == 'zh-CN' %}谷歌学术{% else %}Google Scholar{% endif %}
             </a>
           </li>
           <li>
@@ -48,8 +41,8 @@
           </li>
           <li>
             <a href="mailto:Kannmu@163.com">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm9 7.2L4.4 7h15.2L12 12.2zM4 8.6V17h16V8.6l-8 4.9-8-4.9z"/></svg>
-              Email
+              {% include ui-icon.html name='mail' %}
+              {% if document_lang == 'zh-CN' %}电子邮件{% else %}Email{% endif %}
             </a>
           </li>
         </ul>
@@ -57,8 +50,8 @@
     </div>
 
     <div class="site-footer__bottom">
-      <span>&copy; {{ site.time | date: '%Y' }} Linhan Fan · 涵无 Kannmu</span>
-      <span>Photographs by the author · Built with Jekyll</span>
+      <span>&copy; {{ site.time | date: '%Y' }} {% if document_lang == 'zh-CN' %}范林涵{% else %}Linhan Fan{% endif %}</span>
+      <span>{% if document_lang == 'zh-CN' %}照片由作者拍摄{% else %}Photos by the author{% endif %}</span>
     </div>
   </div>
 </footer>

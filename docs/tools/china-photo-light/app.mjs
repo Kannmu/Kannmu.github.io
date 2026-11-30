@@ -39,7 +39,7 @@ export function positionLabel(position, minute, directions) {
 function boot(root) {
   const pick = (selector) => root.querySelector(selector);
   const value = (key) => pick(`[data-val="${key}"]`);
-  const copy = JSON.parse(pick('[data-copy]').textContent);
+  const { labels: copy, above, below } = JSON.parse(pick('[data-copy]').textContent);
   const form = pick('[data-form]');
   const cityField = pick('#photo-city');
   const dateField = pick('#photo-date');
@@ -59,7 +59,10 @@ function boot(root) {
     const position = positionAtMinute(citiesById.get(active.city), active.date, minute);
     const label = positionLabel(position, minute, copy.direction);
     value('position').textContent = label;
-    timeField.setAttribute('aria-valuetext', label);
+    const height = Math.round(position.altitude_deg * 10) / 10;
+    const bearing = Math.round(position.azimuth_deg * 10) / 10 % 360;
+    const words = { time: minuteClock(minute), height: `${Math.abs(height)}°`, bearing: `${bearing}° ${copy.direction[compassPoint(bearing)]}` };
+    timeField.setAttribute('aria-valuetext', (height < 0 ? below : above).replace(/\{(\w+)\}/g, (_, key) => words[key]));
     cursor.style.setProperty('--cursor', fractionOfDay(minute));
     pick('[data-cursor-arrow]').style.setProperty('--bearing', `${position.azimuth_deg}deg`);
   }

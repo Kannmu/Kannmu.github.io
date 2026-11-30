@@ -5,6 +5,7 @@
 <div class="fx-tool">
   <header class="kt-title">
     <h1>{{ fx.heading | escape }}</h1>
+    <p>{{ fx.intro | escape }}</p>
     <p>{{ fx.date | escape }}: <time datetime="{{ snapshot.as_of }}">{{ snapshot.as_of }}</time></p>
   </header>
 
@@ -26,6 +27,7 @@
             <option value="to-cny">{{ fx.to_cny | escape }}</option>
             <option value="from-cny">{{ fx.from_cny | escape }}</option>
           </select>
+          <button class="kt-button" id="fx-swap" type="button"><svg aria-hidden="true"><use href="{{ '/tools/shared/icons.svg#arrow-left' | relative_url }}"></use></svg>{{ fx.swap | escape }}</button>
         </div>
         <div>
           <label class="kt-label" for="fx-amount">{{ fx.amount | escape }} (<span id="fx-unit">{{ first_currency.code }}</span>)</label>

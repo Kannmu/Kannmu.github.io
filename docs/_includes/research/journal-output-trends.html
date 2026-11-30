@@ -14,7 +14,7 @@
     <div class="research-controls">
       <div>
         <label class="kt-label" for="jt-search">{% if jt_zh %}刊名或 ISSN{% else %}Journal name or ISSN{% endif %}</label>
-        <input class="kt-field" id="jt-search" type="search" placeholder="{% if jt_zh %}例如：Cell、0028-0836{% else %}e.g. Cell, 0028-0836{% endif %}" autocomplete="off" spellcheck="false" aria-controls="jt-journal-1 jt-journal-2 jt-journal-3">
+        <input class="kt-field" id="jt-search" type="search" placeholder="{% if jt_zh %}例如：Cell、0028-0836{% else %}e.g. Cell, 0028-0836{% endif %}" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-controls="jt-journal-1 jt-journal-2 jt-journal-3">
       </div>
       {% for slot in (1..3) %}
       <div>

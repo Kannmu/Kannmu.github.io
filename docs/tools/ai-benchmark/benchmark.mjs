@@ -126,6 +126,7 @@ function mount(snapshot) {
       else header.removeAttribute('aria-sort');
     });
     by('workload').hidden = current.view !== 'value';
+    by('token-help').hidden = current.view !== 'value';
     const basis = say('costBasis', { input: number.format(current.input), output: number.format(current.output) });
     by('context').textContent = current.view === 'value' ? `${basis} ${say('floor', { min: number.format(cutoff) })}` : basis;
     resultMessage.textContent = say('shown', { shown: Math.min(limit, rows.length), total: rows.length });
@@ -166,7 +167,14 @@ function mount(snapshot) {
       view(link.dataset.pick);
     }
   }));
-  search.addEventListener('input', () => { current.q = search.value.trim(); render(); });
+  const searchModels = () => {
+    const query = search.value.trim();
+    if (query === current.q) return;
+    current.q = query;
+    render();
+  };
+  search.addEventListener('input', (event) => { if (!event.isComposing) searchModels(); });
+  search.addEventListener('compositionend', searchModels);
   const reviseWorkload = () => {
     const params = new URLSearchParams({ in: input.value, out: output.value, gap: gap.value });
     ({ input: current.input, output: current.output, gap: current.gap } = settings(params));

@@ -13,7 +13,7 @@
     <div>
       <p class="oss-kicker"><svg aria-hidden="true"><use href="{{ icons }}#activity"></use></svg>{{ c.kicker }}</p>
       <h1>{{ c.heading }}</h1>
-      <p class="oss-lead">{{ c.lead }}</p>
+      <p class="oss-lead">{% if page.lang == 'zh-CN' %}看看哪些 AI 开源项目的每周软件包下载量比 GitHub Star 多。水分指数越低，下载量相对越高。{% else %}See which open-source AI projects get more weekly package downloads than GitHub stars. A lower gap score means more downloads relative to stars.{% endif %}</p>
     </div>
     <a class="oss-snapshot" href="#method">
       <span class="oss-snapshot-label"><i aria-hidden="true"></i>{{ c.snapshot }}</span>
@@ -63,7 +63,7 @@
     <aside class="oss-lens" id="project" aria-labelledby="oss-lens-heading">
       <div class="oss-lens-header">
         <h2 id="oss-lens-heading" class="oss-mono"><svg aria-hidden="true"><use href="{{ icons }}#activity"></use></svg>{{ c.lens }}</h2>
-        <a class="kt-button oss-icon-button" data-github aria-label="{{ c.github }}" title="{{ c.github }}" hidden><svg aria-hidden="true"><use href="{{ icons }}#arrow-up-right"></use></svg></a>
+        <a class="kt-button oss-repo-link" data-github hidden>GitHub<svg aria-hidden="true"><use href="{{ icons }}#arrow-up-right"></use></svg></a>
       </div>
       <div data-lens-live aria-live="polite" aria-atomic="true">
         <h3 class="oss-project-name" data-project-name>{{ first.name | escape }}</h3>

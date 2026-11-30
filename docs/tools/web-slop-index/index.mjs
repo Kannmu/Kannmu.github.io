@@ -9,16 +9,23 @@ export function weeksInRange(start, through, limit = Infinity) {
   return Array.from({ length: count }, (_, i) => new Date(first + i * WEEK).toISOString().slice(0, 10));
 }
 
-export function lineValues(weeks, rows, metric) {
-  const byWeek = new Map(rows.map((row) => [row.week, row.rolling]));
+const byWeek = (rows) => new Map(rows.map((row) => [row.week, row.rolling]));
+
+function readings(weeks, samples, metric) {
   return weeks.map((week) => {
-    const value = byWeek.get(week)?.[metric];
+    const value = samples.get(week)?.[metric];
     return Number.isFinite(value) ? value : null;
   });
 }
 
+export function lineValues(weeks, rows, metric) {
+  return readings(weeks, byWeek(rows), metric);
+}
+
 function connect(root) {
   const chartNode = root.querySelector('[data-chart]');
+  const recent = root.querySelector('#ws-readings');
+  root.querySelector('[data-readings-link]').addEventListener('click', () => { recent.open = true; });
   const status = root.querySelector('[data-chart-status]');
   const controls = root.querySelector('[data-controls]');
   const legend = root.querySelector('[data-legend]');
@@ -48,8 +55,8 @@ function connect(root) {
       const id = control.dataset.sourceToggle;
       const source = snapshot.sources.find((entry) => entry.id === id);
       if (!source?.weeks.some((row) => row.rolling)) throw new Error(`Incomplete chart source: ${id}`);
-      return { id, control, label: control.parentElement.textContent.trim(), weeks: source.weeks,
-        byWeek: new Map(source.weeks.map((row) => [row.week, row.rolling])) };
+      return { id, control, label: control.parentElement.textContent.trim(),
+        byWeek: byWeek(source.weeks) };
     });
     if (!sources.length) throw new Error('Missing chart sources');
     const chart = init(chartNode, null, { renderer: 'canvas' });
@@ -74,7 +81,7 @@ function connect(root) {
       const compact = chart.getWidth() < 505;
       const markers = Math.ceil(weeks.length / (compact ? 3 : 6));
       const format = (value) => `${decimal.format(value)}${isIndex ? '' : '%'}`;
-      const values = active.map((source) => lineValues(weeks, source.weeks, state.metric));
+      const values = active.map((source) => readings(weeks, source.byWeek, state.metric));
       const observations = values.flat().filter(Number.isFinite);
       const yMin = !isIndex && observations.length ? Math.max(0, Math.floor((Math.min(...observations) - 2) / 5) * 5) : 0;
       const yMax = !isIndex && observations.length ? Math.min(100, Math.ceil((Math.max(...observations) + 2) / 5) * 5) : undefined;

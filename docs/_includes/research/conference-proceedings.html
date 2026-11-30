@@ -20,7 +20,7 @@
   <form class="research-controls" data-proceedings-form aria-label="{% if zh %}筛选论文集{% else %}Filter proceedings{% endif %}" hidden>
     <label>
       <span class="kt-label">{% if zh %}搜索{% else %}Search{% endif %}</span>
-      <input class="kt-field" type="search" name="q" maxlength="120" placeholder="{% if zh %}如 NeurIPS、SIGCOMM{% else %}e.g. NeurIPS, SIGCOMM{% endif %}">
+      <input class="kt-field" type="search" name="q" maxlength="120" enterkeyhint="search" autocomplete="off" placeholder="{% if zh %}如 NeurIPS、SIGCOMM{% else %}e.g. NeurIPS, SIGCOMM{% endif %}">
     </label>
     <label><span class="kt-label">{{ series_label }}</span><select class="kt-field" name="series"><option value="">{% if zh %}全部系列{% else %}All series{% endif %}</option></select></label>
     <label><span class="kt-label">{{ year_label }}</span><select class="kt-field" name="year"><option value="">{% if zh %}全部年份{% else %}All years{% endif %}</option></select></label>
@@ -70,8 +70,8 @@
     </button>
   </div>
   <p class="research-fine" id="proceedings-method">
-    {% if zh %}年份采用 DBLP 记录的卷出版年。收录条目数统计同一目录中明确归属于该卷的论文集记录。一个系列同年可有多卷，包括独立收录的附卷或研讨会卷。
-    {% else %}Year is the volume’s publication year in DBLP. Indexed records are DBLP in-proceedings entries linked to that volume and listed in its contents. A series can have multiple volumes in one year, including companion and workshop volumes.{% endif %}
+    {% if zh %}DBLP 按论文集的出版年归档。条目数是 DBLP 目录中属于这卷的记录数。同一次会议可有多卷，例如附卷或研讨会卷。
+    {% else %}DBLP lists volumes by publication year. The record count is the number of DBLP contents entries assigned to that volume. A conference can publish several volumes in one year, including companion and workshop volumes.{% endif %}
   </p>
   <details class="research-fine">
     <summary>{% if zh %}各出版年收录卷数{% else %}Volume counts by publication year{% endif %}</summary>

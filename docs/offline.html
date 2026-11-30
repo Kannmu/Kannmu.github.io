@@ -1,31 +1,9 @@
 ---
 layout: null
+lang: en
+translation_key: offline
 permalink: /offline.html
 sitemap: false
 noindex: true
 ---
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex">
-  <meta name="color-scheme" content="light dark">
-  <title>Offline | Kannmu Blog</title>
-  <style>
-    body { margin: 0; color: CanvasText; background: Canvas; font: 1rem/1.6 system-ui, sans-serif; }
-    main { max-width: 32rem; margin: 12vh auto; padding: 1.5rem; }
-    h1 { margin: 0 0 1rem; line-height: 1.2; }
-    nav { display: flex; gap: 1.5rem; flex-wrap: wrap; }
-    a { color: LinkText; text-underline-offset: .2em; }
-  </style>
-</head>
-<body>
-  <main>
-    <h1>You're offline <span lang="zh-CN">· 网络已断开</span></h1>
-    <p>Try a recently visited page, or reload when you reconnect.</p>
-    <p lang="zh-CN">可以打开最近访问的页面，或联网后刷新。</p>
-    <nav><a href="/">Home</a><a href="/archive/">Archive</a><a lang="zh-CN" href="/zh/">中文首页</a></nav>
-  </main>
-</body>
-</html>
+{% include site-content/offline.html %}

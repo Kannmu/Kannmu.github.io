@@ -118,14 +118,17 @@ function enhance(root) {
     languageLink.href = languageUrl.href;
   }
 
+  let lastQuery = '';
+
   function applyFilters(clearHiddenHash = true) {
-    const terms = normalize(query.value).split(/\s+/u).filter(Boolean);
+    lastQuery = normalize(query.value);
+    const terms = lastQuery.split(/\s+/u).filter(Boolean);
     const active = facets.filter((field) => field.value);
     let shown = 0;
     for (const event of events) {
       const matches = active.every((field) => event.dataset[field.name] === field.value)
         && (!terms.length || terms.every((term) => searchText(event).includes(term)));
-      event.hidden = !matches;
+      if (event.hidden === matches) event.hidden = !matches;
       if (matches) shown++;
     }
     const count = root.dataset.pdResults.replace('{shown}', format.format(shown)).replace('{total}', format.format(events.length));
@@ -168,7 +171,13 @@ function enhance(root) {
     resetFilters();
     query.focus();
   });
-  query.addEventListener('input', () => applyFilters());
+  const searchChanges = () => {
+    const key = normalize(query.value);
+    if (key === lastQuery) return;
+    applyFilters();
+  };
+  query.addEventListener('input', (event) => { if (!event.isComposing) searchChanges(); });
+  query.addEventListener('compositionend', searchChanges);
   for (const field of facets) field.addEventListener('change', () => applyFilters());
 
   timeline.addEventListener('click', (click) => {

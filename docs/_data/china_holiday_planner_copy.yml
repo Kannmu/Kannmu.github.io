@@ -1,6 +1,7 @@
 en:
   year: "Holiday year"
-  budget: "Annual leave budget"
+  intro: See which days to request off to give yourself a longer break.
+  budget: "Most days you can take off"
   results: "Best breaks"
   official: "Official notice"
   published: "Published"
@@ -28,6 +29,7 @@ en:
     makeup_leave: "Make-up · Leave"
 zh-CN:
   year: "节假日年份"
+  intro: 看哪几天请假，能把周末和节假日连成更长的假期。
   budget: "最多请几天年假"
   results: "拼假方案"
   official: "国务院通知"

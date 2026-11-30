@@ -46,11 +46,13 @@ export function readFilters(params, index) {
 
 export function filterRecords(index, filters) {
   const words = searchWords(filters.q);
+  const hanWords = new Set(words.filter((word) => /\p{Script=Han}/u.test(word)));
+  if (!words.length && !filters.series && !filters.year && !filters.area) return index.records;
   return index.records.filter(({record, info, search}) =>
     (!filters.series || record.series_id === filters.series) &&
     (!filters.year || String(record.year) === filters.year) &&
     (!filters.area || info.area === filters.area) &&
-    words.every((word) => search.some((token) => token.startsWith(word) || (/\p{Script=Han}/u.test(word) && token.includes(word)))),
+    words.every((word) => search.some((token) => token.startsWith(word) || (hanWords.has(word) && token.includes(word)))),
   );
 }
 

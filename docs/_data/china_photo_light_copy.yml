@@ -17,6 +17,9 @@ en:
   daylight: Daylight
   sun_down: Before sunrise / after sunset
   azimuth_heading: Sun position by time
+  scrub_value: '{time}: {height} above the horizon; {bearing}'
+  scrub_below: '{time}: {height} below the horizon; {bearing}'
+  light_guide: Golden hour gives warm, low light. Blue hour comes just before sunrise and after sunset.
   city_samples: City-by-city sunset times
   sample_scope: The first day of the snapshot month, in Beijing time.
   table_caption: Evening photography windows by city
@@ -50,6 +53,9 @@ zh-CN:
   daylight: 白昼
   sun_down: 日出前／日落后
   azimuth_heading: 不同时刻的太阳位置
+  scrub_value: '{time}：地平线上方 {height}，朝向 {bearing}'
+  scrub_below: '{time}：地平线下方 {height}，朝向 {bearing}'
+  light_guide: 黄金时段的阳光偏暖、角度低。蓝调时段在日出前和日落后。
   city_samples: 各城市日落时间
   sample_scope: 日期为快照月份的第一天，采用北京时间。
   table_caption: 各城市傍晚摄影时段

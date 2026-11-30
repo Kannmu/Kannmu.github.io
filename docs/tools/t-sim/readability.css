@@ -1,0 +1,26 @@
+.sim-language {
+  box-sizing: border-box;
+  display: flex;
+  justify-content: flex-end;
+  padding: env(safe-area-inset-top) max(1rem, env(safe-area-inset-right)) 0 1rem;
+}
+
+.sim-language a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.sim-language a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+@media (pointer: coarse) {
+  #app input[type="number"] {
+    font-size: 1rem;
+  }
+}

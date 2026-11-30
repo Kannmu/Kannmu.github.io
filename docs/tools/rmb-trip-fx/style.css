@@ -13,7 +13,8 @@
 .fx-fields .kt-label { font-size: .9rem; }
 .fx-hint { margin: .25rem 0 0; color: var(--kt-muted); font-size: .85rem; overflow-wrap: anywhere; }
 .fx-presets { display: flex; flex-wrap: wrap; gap: .375rem; margin-block-start: .5rem; }
-.fx-presets .kt-button { padding-inline: .5rem; min-height: 36px; font-size: .8rem; }
+.fx-presets .kt-button, #fx-swap { padding-inline: .5rem; min-height: 36px; font-size: .8rem; }
+#fx-swap { margin-block-start: .5rem; }
 .fx-error { margin-block-start: .75rem; }
 .fx-fields [aria-invalid='true'] { border-color: var(--kt-error); }
 

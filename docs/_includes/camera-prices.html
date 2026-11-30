@@ -60,9 +60,9 @@
       <div class="cp-list-head"><span data-model-count aria-live="polite">{{ model_count }}</span><button class="cp-text-button" data-clear-filters type="button" hidden>{{ labels.clearFilters | escape }}</button></div>
       <div class="cp-model-list" role="listbox" aria-label="{{ labels.listGroup | escape }}" data-model-list></div>
     </aside>
-    <article id="cp-detail" class="cp-detail" aria-labelledby="cp-model-name">
+    <article id="cp-detail" class="cp-detail" aria-labelledby="cp-model-name" tabindex="-1">
       <header class="cp-model-header">
-        <div class="cp-model-photo" data-photo{% unless initial_model == 'fujifilm-x100vi' %} hidden{% endunless %}><img src="{{ photo }}" width="330" height="206" alt="" decoding="async"></div>
+        <div class="cp-model-photo" data-photo{% unless initial_model == 'fujifilm-x100vi' %} hidden{% endunless %}><img src="{{ photo }}" width="330" height="206" alt="" loading="lazy" decoding="async"></div>
         <div class="cp-model-icon" data-model-icon{% if initial_model == 'fujifilm-x100vi' %} hidden{% endif %}><svg aria-hidden="true"><use href="{{ icons }}#camera"></use></svg></div>
         <div class="cp-model-heading">
           <p class="cp-model-meta"><span data-model-kind>{{ labels[initial_kind] | escape }}</span> <span aria-hidden="true">·</span> <span data-currency>{% if tool_zh %}CNY{% else %}USD{% endif %}</span></p>

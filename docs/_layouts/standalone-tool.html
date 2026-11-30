@@ -10,6 +10,9 @@
 {%- assign tool_skip = 'Skip to content' -%}
 {%- assign tool_privacy = 'Privacy' -%}
 {%- assign tool_data_label = 'Data downloads' -%}
+{%- assign tool_home = '/' -%}
+{%- assign tool_privacy_url = '/privacy/' -%}
+{%- assign tool_nav = 'Tool navigation' -%}
 {%- if tool_lang == 'zh-CN' -%}
   {%- assign tool_alt = tool_base -%}
   {%- assign tool_alt_lang = 'en' -%}
@@ -19,6 +22,9 @@
   {%- assign tool_skip = '跳到正文' -%}
   {%- assign tool_privacy = '隐私' -%}
   {%- assign tool_data_label = '数据下载' -%}
+  {%- assign tool_home = '/zh/' -%}
+  {%- assign tool_privacy_url = '/zh/privacy/' -%}
+  {%- assign tool_nav = '工具导航' -%}
 {%- endif %}
 <html lang="{{ tool_lang }}">
 <head>
@@ -35,28 +41,28 @@
   <link rel="stylesheet" href="{{ '/tools/shared/tool.css' | relative_url }}">
   <link rel="stylesheet" href="{{ '/css/ads.css' | relative_url }}">
   {% if page.tool_css %}<link rel="stylesheet" href="{{ page.tool_css | relative_url }}">{% endif %}
+  <link rel="stylesheet" href="{{ '/css/readability.css' | relative_url }}">
   {% include ads.html %}
 </head>
 <body class="kt{% if page.tool_id %} kt-{{ page.tool_id | escape }}{% endif %}">
   <a class="kt-skip" href="#main">{{ tool_skip }}</a>
   <header class="kt-header">
-    <nav class="kt-shell">
-      <a class="kt-nav-link" href="{{ tool_back_url | relative_url }}"><svg aria-hidden="true"><use href="{{ '/tools/shared/icons.svg#arrow-left' | relative_url }}"></use></svg>{{ tool_back }}</a>
+    <nav class="kt-shell" aria-label="{{ tool_nav }}">
+      <a class="kt-nav-link" href="{{ tool_back_url | relative_url }}">{% include ui-icon.html name='arrow-left' %}{{ tool_back }}</a>
       <div class="kt-header-links">
-        <a class="kt-language" href="{{ tool_alt | relative_url }}" hreflang="{{ tool_alt_lang }}" lang="{{ tool_alt_lang }}" data-tool-language>{{ tool_alt_label }}</a>
-        <a class="kt-brand" href="{{ '/' | relative_url }}">Kannmu</a>
+        <a class="kt-language" href="{{ tool_alt | relative_url }}" hreflang="{{ tool_alt_lang }}" lang="{{ tool_alt_lang }}" data-tool-language>{% include ui-icon.html name='globe' %}{{ tool_alt_label }}</a>
+        <a class="kt-brand" href="{{ tool_home | relative_url }}"><span aria-hidden="true">K</span>{% if tool_lang == 'zh-CN' %}涵无{% else %}Kannmu{% endif %}</a>
       </div>
     </nav>
   </header>
-  <main class="kt-shell kt-main" id="main">
+  <main class="kt-shell kt-main" id="main" tabindex="-1">
     {{ content }}
     {% include ad-unit.html slot='footer' %}
   </main>
   <footer class="kt-footer">
     <div class="kt-shell">
-      <span>Kannmu Tools</span>
-      {% if tool_meta.machine.data %}<a href="{{ tool_back_url | append: 'datasets/' | relative_url }}">{{ tool_data_label }}</a>{% endif %}
-      <a href="{{ '/privacy/' | relative_url }}">{{ tool_privacy }}</a>
+      {% if tool_meta.machine.data %}<a href="{{ tool_back_url | append: 'datasets/' | relative_url }}">{% include ui-icon.html name='download' %}{{ tool_data_label }}</a>{% endif %}
+      <a href="{{ tool_privacy_url | relative_url }}">{% include ui-icon.html name='shield' %}{{ tool_privacy }}</a>
     </div>
   </footer>
   {% if page.tool_js %}<script type="module" src="{{ page.tool_js | relative_url }}"></script>{% endif %}

@@ -1,0 +1,9 @@
+{%- assign jf_display_label = '' -%}
+{%- for jf_entry in include.labels -%}
+  {%- assign jf_pair = jf_entry | split: '|' -%}
+  {%- if jf_pair[0] == include.value -%}
+    {%- assign jf_display_label = jf_pair[1] -%}
+    {%- break -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- if jf_display_label != '' -%}{{ jf_display_label | escape }}{%- else -%}<span lang="en">{{ include.value | escape }}</span>{%- endif -%}

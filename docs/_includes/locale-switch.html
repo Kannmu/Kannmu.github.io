@@ -3,8 +3,8 @@
   {%- assign language_entries = site.pages | concat: site.posts -%}
   {%- assign language_pages = language_entries | where: 'translation_key', page.translation_key -%}
   {%- for language_page in language_pages -%}
-    {%- if language_page.lang != lang_here and language_page.noindex != true -%}
-<a class="{{ include.class }}" href="{{ language_page.url | relative_url }}" lang="{{ language_page.lang }}" hreflang="{{ language_page.lang }}">{% if language_page.lang == 'en' %}EN{% else %}简体中文{% endif %}</a>
+    {%- if language_page.lang != lang_here -%}
+<a class="{{ include.class }}" href="{{ language_page.url | relative_url }}" lang="{{ language_page.lang }}" hreflang="{{ language_page.lang }}" data-site-language>{% include ui-icon.html name='globe' %}<span>{% if language_page.lang == 'en' %}English{% else %}简体中文{% endif %}</span></a>
     {%- endif -%}
   {%- endfor -%}
 {%- endif -%}

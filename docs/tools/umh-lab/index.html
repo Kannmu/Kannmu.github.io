@@ -386,6 +386,8 @@
             cursor: pointer;
         }
 
+        .transducer:focus-visible { outline: 2px solid #fff; outline-offset: 3px; z-index: 11; }
+
         .transducer:hover {
             box-shadow: 0 0 20px rgba(74, 222, 128, 0.8), 0 0 40px rgba(74, 222, 128, 0.4);
             transform: scale(1.3);
@@ -786,7 +788,7 @@
                 </div>
 
                 <!-- Mobile Menu -->
-                <div id="mobile-menu" class="fixed inset-0 top-[60px] bg-black/95 backdrop-blur-lg z-40 transform translate-x-full transition-transform duration-300 md:hidden">
+                <div id="mobile-menu" inert class="fixed inset-0 top-[60px] bg-black/95 backdrop-blur-lg z-40 transform translate-x-full transition-transform duration-300 md:hidden">
                     <div class="flex flex-col items-center justify-center h-full gap-8 p-6">
                         <a href="#product" class="mobile-nav-link text-2xl font-space font-bold text-off-white hover:text-bright-green transition-colors" data-i18n="nav.product">Product</a>
                         <a href="#modes" class="mobile-nav-link text-2xl font-space font-bold text-off-white hover:text-bright-green transition-colors" data-i18n="nav.modes">Modes</a>
@@ -795,9 +797,8 @@
                         <a href="#contact" class="mobile-nav-link text-2xl font-space font-bold text-off-white hover:text-bright-green transition-colors" data-i18n="nav.contact">Contact</a>
 
                         <div class="flex items-center gap-4 mt-8 pt-8 border-t border-deep-green/30">
-                            <button class="lang-btn active px-4 py-2 text-lg" data-lang="en">EN</button>
-                            <button class="lang-btn px-4 py-2 text-lg" data-lang="zh">中</button>
-                            <button class="lang-btn px-4 py-2 text-lg" data-lang="ja">日</button>
+                            <button type="button" class="lang-btn active px-4 py-2 text-lg" data-lang="en" lang="en" aria-pressed="true">English</button>
+                            <button type="button" class="lang-btn px-4 py-2 text-lg" data-lang="zh" lang="zh-CN" aria-pressed="false">简体中文</button>
                         </div>
 
                         <a href="#contact" class="btn-primary px-8 py-4 rounded-xl font-bold text-lg mt-4" data-i18n="hero.cta1">
@@ -807,7 +808,7 @@
                 </div>
 
                 <!-- Mobile Menu Button -->
-                <button id="mobile-menu-btn" class="md:hidden flex flex-col gap-1.5 p-2" aria-label="Toggle menu">
+                <button id="mobile-menu-btn" class="md:hidden flex flex-col gap-1.5 p-2" aria-label="Open menu" aria-controls="mobile-menu" aria-expanded="false">
                     <span class="w-6 h-0.5 bg-off-white transition-all duration-300"></span>
                     <span class="w-6 h-0.5 bg-off-white transition-all duration-300"></span>
                     <span class="w-4 h-0.5 bg-off-white transition-all duration-300"></span>
@@ -818,9 +819,8 @@
                         Join Waitlist
                     </a>
                     <div class="flex items-center gap-3">
-                        <button class="lang-btn active px-2 py-1 text-sm" data-lang="en">EN</button>
-                        <button class="lang-btn px-2 py-1 text-sm" data-lang="zh">中</button>
-                        <button class="lang-btn px-2 py-1 text-sm" data-lang="ja">日</button>
+                        <button type="button" class="lang-btn active px-2 py-1 text-sm" data-lang="en" lang="en" aria-pressed="true">English</button>
+                        <button type="button" class="lang-btn px-2 py-1 text-sm" data-lang="zh" lang="zh-CN" aria-pressed="false">简体中文</button>
                     </div>
                 </div>
             </div>
@@ -856,7 +856,7 @@
             </div>
 
             <h1 class="hero-title font-space text-5xl md:text-8xl font-bold text-off-white mb-6 leading-tight">
-                Touch the <span class="text-bright-green">Intangible</span>
+                <span data-i18n="hero.touch">Touch the</span> <span class="text-bright-green" data-i18n="hero.intangible">Intangible</span>
             </h1>
 
             <p class="text-xl md:text-2xl text-off-white font-medium max-w-2xl mx-auto mb-4" data-i18n="hero.value">
@@ -873,9 +873,8 @@
                     data-i18n="hero.cta1">
                     Request Dev Kit
                 </a>
-                <a href="#product" class="btn-secondary font-semibold text-lg group"
-                    data-i18n="hero.cta2">
-                    View Technical Specs <i class="fas fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+                <a href="#product" class="btn-secondary font-semibold text-lg group">
+                    <span data-i18n="hero.cta2">View Technical Specs</span> <i class="fas fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform" aria-hidden="true"></i>
                 </a>
             </div>
         </div>
@@ -895,8 +894,8 @@
                     61-element ultrasonic phased array generating precise acoustic radiation pressure in mid-air.
                 </p>
                 <div class="inline-flex items-center gap-2 px-3 py-1 bg-bright-green/10 rounded-full border border-bright-green/20">
-                    <i class="fas fa-microchip text-[10px] text-bright-green"></i>
-                    <span class="text-[10px] font-bold text-bright-green uppercase tracking-widest">Enables 4 Stimulation Modes</span>
+                    <i class="fas fa-microchip text-[10px] text-bright-green" aria-hidden="true"></i>
+                    <span class="text-[10px] font-bold text-bright-green uppercase tracking-widest" data-i18n="array.modes">Enables 4 Stimulation Modes</span>
                 </div>
             </div>
 
@@ -906,8 +905,8 @@
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
                         <!-- Array Visualization (Left) -->
                         <div class="lg:col-span-7 flex flex-col items-center">
-                            <h3 class="font-space text-2xl font-bold text-off-white mb-2 text-center">61-Element Hexagonal Phased Array</h3>
-                            <p class="text-muted text-sm text-center mb-8" data-i18n="product.array.hint">Click or hover over transducers to see wave propagation</p>
+                            <h3 class="font-space text-2xl font-bold text-off-white mb-2 text-center" data-i18n="array.title">61-Element Hexagonal Phased Array</h3>
+                            <p class="text-muted text-sm text-center mb-8" data-i18n="product.array.hint">Hover over a transducer to see a wave, or select one to hold its channel.</p>
                             
                             <div class="phased-array-container" id="phased-array">
                                 <!-- Transducers generated by JS -->
@@ -916,11 +915,11 @@
                             <div class="flex justify-center gap-8 mt-10 text-xs">
                                 <div class="flex items-center gap-2">
                                     <div class="w-3 h-3 rounded-full bg-bright-green"></div>
-                                    <span class="text-muted">Transducer</span>
+                                    <span class="text-muted" data-i18n="array.channel">Transducer</span>
                                 </div>
                                 <div class="flex items-center gap-2">
                                     <div class="w-3 h-3 rounded-full bg-off-white border border-bright-green"></div>
-                                    <span class="text-muted">Center</span>
+                                    <span class="text-muted" data-i18n="array.center">Center</span>
                                 </div>
                             </div>
                         </div>
@@ -930,7 +929,7 @@
                             <div class="flex items-center justify-between border-b border-deep-green/20 pb-6 mb-8">
                                 <div class="flex items-center gap-3">
                                     <div class="w-2 h-2 rounded-full bg-bright-green animate-pulse"></div>
-                                    <span class="text-xs font-mono text-bright-green uppercase tracking-[0.2em] font-bold">Live Telemetry</span>
+                                    <span class="text-xs font-mono text-bright-green uppercase tracking-[0.2em] font-bold" data-i18n="array.telemetry">Live Telemetry</span>
                                 </div>
                                 <span class="text-[10px] font-mono text-gray-600">ID: UMH-REV2-61</span>
                             </div>
@@ -938,13 +937,13 @@
                             <div class="space-y-10 flex-1">
                                 <!-- Active Channel -->
                                 <div>
-                                    <label class="text-xs font-mono text-gray-500 uppercase tracking-widest block mb-3">Active Channel</label>
+                                    <label class="text-xs font-mono text-gray-500 uppercase tracking-widest block mb-3" data-i18n="array.active">Active Channel</label>
                                     <div class="text-6xl font-space font-bold text-off-white tracking-tighter bg-off-white/5 p-4 rounded-xl border border-off-white/10" id="active-channel">CH_--</div>
                                 </div>
 
                                 <!-- Phase Shift -->
                                 <div>
-                                    <label class="text-xs font-mono text-gray-500 uppercase tracking-widest block mb-3">Phase Shift (Δφ)</label>
+                                    <label class="text-xs font-mono text-gray-500 uppercase tracking-widest block mb-3" data-i18n="array.phase">Phase Shift (Δφ)</label>
                                     <div class="flex items-baseline gap-2 bg-bright-green/5 p-4 rounded-xl border border-bright-green/10">
                                         <div class="text-8xl font-space font-bold text-bright-green tracking-tighter" id="active-phase">0.0</div>
                                         <div class="text-3xl font-space font-bold text-bright-green/50">°</div>
@@ -953,7 +952,7 @@
 
                                 <!-- Progress Bar / Intensity -->
                                 <div>
-                                    <label class="text-xs font-mono text-gray-500 uppercase tracking-widest block mb-3">Signal Intensity</label>
+                                    <label class="text-xs font-mono text-gray-500 uppercase tracking-widest block mb-3" data-i18n="array.signal">Signal Intensity</label>
                                     <div class="text-6xl font-space font-bold text-bright-green tracking-tighter mb-4" id="intensity-val">0%</div>
                                     <div class="w-full h-2 bg-deep-green/20 rounded-full overflow-hidden">
                                         <div id="intensity-bar" class="h-full bg-gradient-to-r from-forest to-bright-green transition-all duration-500 ease-out" style="width: 0%"></div>
@@ -964,13 +963,13 @@
                             <!-- Hardware Context Footer -->
                             <div class="mt-8 pt-8 border-t border-deep-green/20 grid grid-cols-2 gap-6">
                                 <div>
-                                    <span class="text-[9px] font-mono text-gray-600 uppercase block mb-1">Carrier</span>
+                                    <span class="text-[9px] font-mono text-gray-600 uppercase block mb-1" data-i18n="array.carrier">Carrier</span>
                                     <span class="text-sm font-bold text-off-white/80">40.00 kHz</span>
                                 </div>
                                 <div>
-                                    <span class="text-[9px] font-mono text-gray-600 uppercase block mb-1">Status</span>
+                                    <span class="text-[9px] font-mono text-gray-600 uppercase block mb-1" data-i18n="array.status">Status</span>
                                     <span class="text-sm font-bold text-bright-green/80 flex items-center gap-1">
-                                        <i class="fas fa-circle text-[8px] animate-pulse"></i> ONLINE
+                                        <i class="fas fa-circle text-[8px] animate-pulse" aria-hidden="true"></i> ONLINE
                                     </span>
                                 </div>
                             </div>
@@ -984,7 +983,7 @@
                 <!-- Spec Card 1 -->
                 <div class="card rounded-2xl p-8 fade-in group">
                     <div class="icon-box w-14 h-14 rounded-xl mb-6 group-hover:scale-110 transition-transform">
-                        <i class="fas fa-wave-square text-2xl text-bright-green"></i>
+                        <i class="fas fa-wave-square text-2xl text-bright-green" aria-hidden="true"></i>
                     </div>
                     <h3 class="font-space text-3xl font-bold text-off-white mb-2">40<span
                             class="text-lg text-muted">kHz</span></h3>
@@ -995,7 +994,7 @@
                 <!-- Spec Card 2 -->
                 <div class="card rounded-2xl p-8 fade-in group">
                     <div class="icon-box w-14 h-14 rounded-xl mb-6 group-hover:scale-110 transition-transform">
-                        <i class="fas fa-microchip text-2xl text-bright-green"></i>
+                        <i class="fas fa-microchip text-2xl text-bright-green" aria-hidden="true"></i>
                     </div>
                     <h3 class="font-space text-3xl font-bold text-off-white mb-2">Cortex-M7</h3>
                     <p class="text-muted text-sm" data-i18n="product.spec4">High-Speed Processing</p>
@@ -1005,7 +1004,7 @@
                 <!-- Spec Card 3 -->
                 <div class="card rounded-2xl p-8 fade-in group">
                     <div class="icon-box w-14 h-14 rounded-xl mb-6 group-hover:scale-110 transition-transform">
-                        <i class="fas fa-bolt text-2xl text-bright-green"></i>
+                        <i class="fas fa-bolt text-2xl text-bright-green" aria-hidden="true"></i>
                     </div>
                     <h3 class="font-space text-3xl font-bold text-off-white mb-2">0.33<span
                             class="text-lg text-muted">ms</span></h3>
@@ -1015,12 +1014,12 @@
             </div>
 
             <!-- Full Specs Section (Hidden by default) -->
-            <div id="full-specs-container" class="max-h-0 overflow-hidden transition-all duration-700 ease-in-out opacity-0 mt-0">
+            <div id="full-specs-container" inert class="max-h-0 overflow-hidden transition-all duration-700 ease-in-out opacity-0 mt-0">
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-6 border-t border-deep-green/20 mt-6">
                     <!-- Additional Spec Card 1 -->
                     <div class="card rounded-2xl p-8 group">
                         <div class="icon-box w-14 h-14 rounded-xl mb-6">
-                            <i class="fas fa-signal text-2xl text-bright-green"></i>
+                            <i class="fas fa-signal text-2xl text-bright-green" aria-hidden="true"></i>
                         </div>
                         <h3 class="font-space text-3xl font-bold text-off-white mb-2">200<span class="text-lg text-muted">Hz</span></h3>
                         <p class="text-muted text-sm" data-i18n="product.spec2">Modulation Freq</p>
@@ -1029,7 +1028,7 @@
                     <!-- Additional Spec Card 2 -->
                     <div class="card rounded-2xl p-8 group">
                         <div class="icon-box w-14 h-14 rounded-xl mb-6">
-                            <i class="fas fa-plug text-2xl text-bright-green"></i>
+                            <i class="fas fa-plug text-2xl text-bright-green" aria-hidden="true"></i>
                         </div>
                         <h3 class="font-space text-3xl font-bold text-off-white mb-2">USB CDC</h3>
                         <p class="text-muted text-sm" data-i18n="product.spec6">Virtual Serial</p>
@@ -1038,7 +1037,7 @@
                     <!-- Additional Spec Card 3 -->
                     <div class="card rounded-2xl p-8 group">
                         <div class="icon-box w-14 h-14 rounded-xl mb-6">
-                            <i class="fas fa-microchip text-2xl text-bright-green"></i>
+                            <i class="fas fa-microchip text-2xl text-bright-green" aria-hidden="true"></i>
                         </div>
                         <h3 class="font-space text-3xl font-bold text-off-white mb-2">61 CH</h3>
                         <p class="text-muted text-sm" data-i18n="product.spec3">Transducer Channels</p>
@@ -1048,9 +1047,9 @@
             </div>
 
             <div class="mt-12 text-center">
-                <button id="view-full-specs" class="btn-secondary text-sm group" data-i18n="product.viewall">
+                <button id="view-full-specs" type="button" aria-expanded="false" aria-controls="full-specs-container" class="btn-secondary text-sm group" aria-label="View Full Technical Specifications" data-i18n-label="product.viewall">
                     <span>View Full Technical Specifications</span>
-                    <i class="fas fa-chevron-down ml-2 transition-transform duration-300 group-[.active]:rotate-180"></i>
+                    <i class="fas fa-chevron-down ml-2 transition-transform duration-300 group-[.active]:rotate-180" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
@@ -1078,7 +1077,7 @@
                     <p class="text-sm text-gray-500 mb-6 italic">L. Fan, Y. Niu, et al.</p>
                     <div class="flex items-center gap-4">
                         <span class="text-xs text-muted flex items-center gap-1 opacity-50 cursor-not-allowed">
-                            <i class="fas fa-file-pdf"></i> PDF coming soon
+                            <i class="fas fa-file-pdf" aria-hidden="true"></i> PDF coming soon
                         </span>
                     </div>
                 </div>
@@ -1093,7 +1092,7 @@
                     <p class="text-sm text-gray-500 mb-6 italic">Y. Niu, L. Fan, et al.</p>
                     <div class="flex items-center gap-4">
                         <span class="text-xs text-muted flex items-center gap-1 opacity-50 cursor-not-allowed">
-                            <i class="fas fa-file-pdf"></i> PDF coming soon
+                            <i class="fas fa-file-pdf" aria-hidden="true"></i> PDF coming soon
                         </span>
                     </div>
                 </div>
@@ -1127,7 +1126,7 @@
                         <div class="flex items-center justify-between mb-4">
                             <h3 class="font-space text-xl font-bold text-off-white">AM</h3>
                             <div class="w-8 h-8 rounded-full bg-bright-green/10 flex items-center justify-center">
-                                <i class="fas fa-wave-square text-xs text-bright-green"></i>
+                                <i class="fas fa-wave-square text-xs text-bright-green" aria-hidden="true"></i>
                             </div>
                         </div>
                         <p class="text-bright-green text-sm mb-3 font-medium uppercase tracking-tighter" data-i18n="modes.am.subtitle">Amplitude Modulation</p>
@@ -1159,7 +1158,7 @@
                         <div class="flex items-center justify-between mb-4">
                             <h3 class="font-space text-xl font-bold text-off-white">LM</h3>
                             <div class="w-8 h-8 rounded-full bg-bright-green/10 flex items-center justify-center">
-                                <i class="fas fa-arrows-left-right text-xs text-bright-green"></i>
+                                <i class="fas fa-arrows-left-right text-xs text-bright-green" aria-hidden="true"></i>
                             </div>
                         </div>
                         <p class="text-bright-green text-sm mb-3 font-medium uppercase tracking-tighter" data-i18n="modes.lm.subtitle">Linear Motion</p>
@@ -1184,7 +1183,7 @@
                         <div class="flex items-center justify-between mb-4">
                             <h3 class="font-space text-xl font-bold text-off-white">STM</h3>
                             <div class="w-8 h-8 rounded-full bg-bright-green/10 flex items-center justify-center">
-                                <i class="fas fa-bullseye text-xs text-bright-green"></i>
+                                <i class="fas fa-bullseye text-xs text-bright-green" aria-hidden="true"></i>
                             </div>
                         </div>
                         <p class="text-bright-green text-sm mb-3 font-medium uppercase tracking-tighter" data-i18n="modes.stm.subtitle">Spatio-Temporal Modulation</p>
@@ -1215,7 +1214,7 @@
                                 <span class="text-[8px] bg-bright-green/10 text-bright-green px-2 py-0.5 rounded-full font-bold">Uses: 61-CH Array</span>
                             </div>
                             <div class="w-8 h-8 rounded-full bg-bright-green/10 flex items-center justify-center">
-                                <i class="fas fa-magnet text-xs text-bright-green"></i>
+                                <i class="fas fa-magnet text-xs text-bright-green" aria-hidden="true"></i>
                             </div>
                         </div>
                         <p class="text-bright-green text-sm mb-3 font-medium uppercase tracking-tighter" data-i18n="modes.twin.subtitle">Dual Focus</p>
@@ -1251,7 +1250,7 @@
                         <div class="space-y-4">
                             <div class="flex items-center gap-4 p-4 rounded-xl bg-deep-green/10 border border-deep-green/20 group hover:border-bright-green/30 transition-colors">
                                 <div class="w-10 h-10 rounded-full flex items-center justify-center bg-bright-green/20 group-hover:bg-bright-green/30 transition-colors">
-                                    <i class="fas fa-hand-pointer text-bright-green"></i>
+                                    <i class="fas fa-hand-pointer text-bright-green" aria-hidden="true"></i>
                                 </div>
                                 <div>
                                     <p class="text-off-white font-medium text-sm">Interactive Focus</p>
@@ -1260,10 +1259,10 @@
                             </div>
                             <div class="flex items-center gap-4 p-4 rounded-xl bg-deep-green/10 border border-deep-green/20 group hover:border-bright-green/30 transition-colors">
                                 <div class="w-10 h-10 rounded-full flex items-center justify-center bg-bright-green/20 group-hover:bg-bright-green/30 transition-colors">
-                                    <i class="fas fa-expand-arrows-alt text-bright-green"></i>
+                                    <i class="fas fa-expand-arrows-alt text-bright-green" aria-hidden="true"></i>
                                 </div>
                                 <div>
-                                    <p class="text-off-white font-medium text-sm">TwinTrap Mode</p>
+                                    <p class="text-off-white font-medium text-sm" data-i18n="demo.twin">TwinTrap Mode</p>
                                     <p class="text-muted text-xs">Hold <kbd class="px-1.5 py-0.5 bg-black/50 rounded text-bright-green text-[10px] font-mono">Shift</kbd> + Click for dual focus</p>
                                 </div>
                             </div>
@@ -1275,13 +1274,13 @@
                         <!-- Mode Indicator -->
                         <div class="absolute top-6 left-6 z-10 flex items-center gap-2 px-3 py-1.5 bg-black/60 backdrop-blur-md border border-bright-green/30 rounded-full">
                             <div class="w-2 h-2 rounded-full bg-bright-green animate-pulse"></div>
-                            <span id="demo-mode-label" class="text-[10px] font-mono font-bold text-bright-green uppercase tracking-widest">Mode: Interactive Focus</span>
+                            <span id="demo-mode-label" class="text-[10px] font-mono font-bold text-bright-green uppercase tracking-widest" data-i18n="demo.interactive">Mode: Interactive Focus</span>
                         </div>
 
                         <div id="demo-overlay" class="absolute inset-0 flex items-center justify-center pointer-events-none group-hover:opacity-0 transition-opacity duration-500">
                             <div class="text-center">
                                 <div class="w-16 h-16 rounded-full border-2 border-bright-green border-dashed animate-spin-slow mb-4 mx-auto flex items-center justify-center">
-                                    <i class="fas fa-mouse-pointer text-bright-green animate-bounce"></i>
+                                    <i class="fas fa-mouse-pointer text-bright-green animate-bounce" aria-hidden="true"></i>
                                 </div>
                                 <p class="text-bright-green font-space font-medium tracking-widest uppercase text-xs" data-i18n="demo.overlay">Click to feel the wave</p>
                             </div>
@@ -1313,10 +1312,10 @@
                     <div class="text-center mb-8">
                         <p class="text-muted mb-4">
                             <span class="tooltip">
-                                Acoustic Radiation Pressure
-                                <span class="tooltiptext">声波集中产生的“声压”，能让你感受到虚拟触感</span>
+                                <span data-i18n="math.pressure">Acoustic radiation pressure</span>
+                                <span class="tooltiptext" data-i18n="math.tooltip">Focused sound pushes on your skin, so you can feel it.</span>
                             </span>
-                            calculation for focal point generation
+                            <span data-i18n="math.calc">at the focal point</span>
                         </p>
                         
                         <div id="formula-display" class="hidden transition-all duration-500 overflow-hidden">
@@ -1326,8 +1325,8 @@
                             </div>
                         </div>
 
-                        <button id="toggle-math" class="btn-secondary text-xs mb-8">
-                            <i class="fas fa-calculator mr-2"></i> Show Math & Physics
+                        <button id="toggle-math" type="button" aria-expanded="false" aria-controls="formula-display math-controls" class="btn-secondary text-xs mb-8">
+                            <i class="fas fa-calculator mr-2" aria-hidden="true"></i> <span data-i18n="math.show">Show Math &amp; Physics</span>
                         </button>
                     </div>
                     
@@ -1335,38 +1334,36 @@
                         <div class="space-y-8">
                             <div>
                                 <div class="flex justify-between mb-2">
-                                    <label class="text-xs font-mono text-muted uppercase">Focus Distance (d)</label>
+                                    <label for="dist-slider" class="text-xs font-mono text-muted uppercase" data-i18n="math.distance">Focus Distance (d)</label>
                                     <span class="text-xs font-mono text-bright-green" id="dist-val">150mm</span>
                                 </div>
                                 <div class="relative pt-2">
                                     <input type="range" id="dist-slider" min="0" max="350" value="150" class="w-full h-1 bg-deep-green rounded-lg appearance-none cursor-pointer accent-bright-green">
                                     <div class="flex justify-between mt-2 px-1">
                                         <span class="text-[8px] text-gray-600">0mm</span>
-                                        <span class="text-[8px] text-bright-green/60 font-bold">REC: 80-150mm</span>
+                                        <span class="text-[8px] text-bright-green/60 font-bold" data-i18n="math.recommended">REC: 80-150mm</span>
                                         <span class="text-[8px] text-gray-600">350mm</span>
                                     </div>
                                 </div>
                             </div>
                             <div>
                                 <div class="flex justify-between mb-2">
-                                    <label class="text-xs font-mono text-muted uppercase">Frequency (f)</label>
+                                    <label for="freq-slider" class="text-xs font-mono text-muted uppercase" data-i18n="math.frequency">Frequency (f)</label>
                                     <span class="text-xs font-mono text-bright-green">40.0 kHz</span>
                                 </div>
-                                <input type="range" min="40" max="40" value="40" disabled class="w-full h-1 bg-deep-green/30 rounded-lg appearance-none cursor-not-allowed">
+                                <input id="freq-slider" type="range" min="40" max="40" value="40" disabled class="w-full h-1 bg-deep-green/30 rounded-lg appearance-none cursor-not-allowed">
                             </div>
                         </div>
                         <div class="p-6 rounded-xl bg-black border border-deep-green/30 font-mono text-sm">
                             <div class="flex justify-between mb-2">
-                                <span class="text-muted">Calculated Phase Shift:</span>
+                                <span class="text-muted" data-i18n="math.phase">Calculated Phase Shift:</span>
                                 <span class="text-bright-green" id="calc-phase">1.24 rad</span>
                             </div>
                             <div class="flex justify-between mb-2">
-                                <span class="text-muted">Time Delay:</span>
+                                <span class="text-muted" data-i18n="math.delay">Time Delay:</span>
                                 <span class="text-bright-green" id="calc-time">4.95 µs</span>
                             </div>
-                            <div class="mt-4 pt-4 border-t border-deep-green/20 text-[10px] text-gray-500 italic">
-                                * Real-time calculation based on speed of sound (343m/s)
-                            </div>
+                            <div class="mt-4 pt-4 border-t border-deep-green/20 text-[10px] text-gray-500 italic" data-i18n="math.note">* Real-time calculation based on speed of sound (343m/s)</div>
                         </div>
                     </div>
                 </div>
@@ -1376,7 +1373,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div class="card rounded-xl p-8 fade-in">
                     <div class="icon-box w-14 h-14 rounded-lg mb-6">
-                        <i class="fas fa-rotate text-2xl text-bright-green"></i>
+                        <i class="fas fa-rotate text-2xl text-bright-green" aria-hidden="true"></i>
                     </div>
                     <h3 class="font-space text-2xl font-bold text-off-white mb-4" data-i18n="tech.dma.title">Circular
                         DMA Mode</h3>
@@ -1398,7 +1395,7 @@
 
                 <div class="card rounded-xl p-8 fade-in">
                     <div class="icon-box w-14 h-14 rounded-lg mb-6">
-                        <i class="fas fa-stopwatch text-2xl text-bright-green"></i>
+                        <i class="fas fa-stopwatch text-2xl text-bright-green" aria-hidden="true"></i>
                     </div>
                     <h3 class="font-space text-2xl font-bold text-off-white mb-4" data-i18n="tech.timing.title">
                         Real-Time Precision</h3>
@@ -1440,7 +1437,7 @@
                 <!-- Automotive -->
                 <div class="card rounded-xl p-8 fade-in">
                     <div class="icon-box w-16 h-16 rounded-xl mb-6">
-                        <i class="fas fa-car text-3xl text-bright-green"></i>
+                        <i class="fas fa-car text-3xl text-bright-green" aria-hidden="true"></i>
                     </div>
                     <h3 class="font-space text-2xl font-bold text-off-white mb-3" data-i18n="usecases.auto.title">
                         Automotive</h3>
@@ -1453,7 +1450,7 @@
                 <!-- VR/AR -->
                 <div class="card rounded-xl p-8 fade-in">
                     <div class="icon-box w-16 h-16 rounded-xl mb-6">
-                        <i class="fas fa-vr-cardboard text-3xl text-bright-green"></i>
+                        <i class="fas fa-vr-cardboard text-3xl text-bright-green" aria-hidden="true"></i>
                     </div>
                     <h3 class="font-space text-2xl font-bold text-off-white mb-3" data-i18n="usecases.vr.title">VR/AR
                     </h3>
@@ -1466,7 +1463,7 @@
                 <!-- Medical -->
                 <div class="card rounded-xl p-8 fade-in">
                     <div class="icon-box w-16 h-16 rounded-xl mb-6">
-                        <i class="fas fa-heart-pulse text-3xl text-bright-green"></i>
+                        <i class="fas fa-heart-pulse text-3xl text-bright-green" aria-hidden="true"></i>
                     </div>
                     <h3 class="font-space text-2xl font-bold text-off-white mb-3" data-i18n="usecases.medical.title">
                         Medical</h3>
@@ -1479,7 +1476,7 @@
                 <!-- Industrial -->
                 <div class="card rounded-xl p-8 fade-in">
                     <div class="icon-box w-16 h-16 rounded-xl mb-6">
-                        <i class="fas fa-industry text-3xl text-bright-green"></i>
+                        <i class="fas fa-industry text-3xl text-bright-green" aria-hidden="true"></i>
                     </div>
                     <h3 class="font-space text-2xl font-bold text-off-white mb-3" data-i18n="usecases.industrial.title">
                         Industrial</h3>
@@ -1524,74 +1521,74 @@
                     <div id="form-step-1" class="space-y-6">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div class="form-field">
-                                <label class="block text-xs font-bold text-muted uppercase mb-2" data-i18n="contact.form.name">Full Name</label>
-                                <input type="text" name="name" required class="form-input w-full px-4 py-4 rounded-xl"
+                                <label class="block text-xs font-bold text-muted uppercase mb-2" for="lead-name" data-i18n="contact.form.name">Full Name</label>
+                                <input type="text" id="lead-name" name="name" autocomplete="name" required class="form-input w-full px-4 py-4 rounded-xl"
                                     placeholder="John Doe">
-                                <span class="form-error"><i class="fas fa-exclamation-circle"></i> <span class="error-text"></span></span>
+                                <span class="form-error"><i class="fas fa-exclamation-circle" aria-hidden="true"></i> <span class="error-text"></span></span>
                             </div>
                             <div class="form-field">
-                                <label class="block text-xs font-bold text-muted uppercase mb-2" data-i18n="contact.form.email">Work Email</label>
-                                <input type="email" name="email" required class="form-input w-full px-4 py-4 rounded-xl"
+                                <label class="block text-xs font-bold text-muted uppercase mb-2" for="lead-email" data-i18n="contact.form.email">Work Email</label>
+                                <input type="email" id="lead-email" name="email" autocomplete="email" required class="form-input w-full px-4 py-4 rounded-xl"
                                     placeholder="john@company.com">
-                                <span class="form-error"><i class="fas fa-exclamation-circle"></i> <span class="error-text"></span></span>
+                                <span class="form-error"><i class="fas fa-exclamation-circle" aria-hidden="true"></i> <span class="error-text"></span></span>
                             </div>
                         </div>
                         <button type="button" onclick="nextStep()" class="btn-primary w-full py-4 rounded-xl font-bold flex items-center justify-center gap-2 group">
-                            <span>Continue to Project Details</span>
-                            <i class="fas fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                            <span data-i18n="form.continue">Continue to Project Details</span>
+                            <i class="fas fa-arrow-right group-hover:translate-x-1 transition-transform" aria-hidden="true"></i>
                         </button>
                     </div>
 
                     <!-- Step 2: Project Info (Hidden initially) -->
                     <div id="form-step-2" class="space-y-6 hidden">
                         <div class="form-field">
-                            <label class="block text-xs font-bold text-muted uppercase mb-2" data-i18n="contact.form.org">Organization</label>
-                            <input type="text" name="organization" required class="form-input w-full px-4 py-4 rounded-xl"
+                            <label class="block text-xs font-bold text-muted uppercase mb-2" for="lead-org" data-i18n="contact.form.org">Organization</label>
+                            <input type="text" id="lead-org" name="organization" autocomplete="organization" required class="form-input w-full px-4 py-4 rounded-xl"
                                 placeholder="Company or Institution">
-                            <span class="form-error"><i class="fas fa-exclamation-circle"></i> <span class="error-text"></span></span>
+                            <span class="form-error"><i class="fas fa-exclamation-circle" aria-hidden="true"></i> <span class="error-text"></span></span>
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div class="form-field">
-                                <label class="block text-xs font-bold text-muted uppercase mb-2" data-i18n="contact.form.usecase">Intended Use Case</label>
-                                <select name="usecase" required class="form-input w-full px-4 py-4 rounded-xl appearance-none">
+                                <label class="block text-xs font-bold text-muted uppercase mb-2" for="lead-usecase" data-i18n="contact.form.usecase">Intended Use Case</label>
+                                <select id="lead-usecase" name="usecase" required class="form-input w-full px-4 py-4 rounded-xl appearance-none">
                                     <option value="" data-i18n="contact.form.select">Select...</option>
                                     <option value="rnd" data-i18n="contact.form.rnd">R&D</option>
                                     <option value="integration" data-i18n="contact.form.integration">Product Integration</option>
                                     <option value="academic" data-i18n="contact.form.academic">Academic</option>
                                     <option value="other" data-i18n="contact.form.other">Other</option>
                                 </select>
-                                <span class="form-error"><i class="fas fa-exclamation-circle"></i> <span class="error-text"></span></span>
+                                <span class="form-error"><i class="fas fa-exclamation-circle" aria-hidden="true"></i> <span class="error-text"></span></span>
                             </div>
                             <div class="form-field">
-                                <label class="block text-xs font-bold text-muted uppercase mb-2" data-i18n="contact.form.timeline">Timeline</label>
-                                <select name="timeline" required class="form-input w-full px-4 py-4 rounded-xl appearance-none">
+                                <label class="block text-xs font-bold text-muted uppercase mb-2" for="lead-timeline" data-i18n="contact.form.timeline">Timeline</label>
+                                <select id="lead-timeline" name="timeline" required class="form-input w-full px-4 py-4 rounded-xl appearance-none">
                                     <option value="" data-i18n="contact.form.select">Select...</option>
                                     <option value="immediate" data-i18n="contact.form.time1">Immediate</option>
                                     <option value="3months" data-i18n="contact.form.time2">3 months</option>
                                     <option value="6months" data-i18n="contact.form.time3">6 months</option>
                                     <option value="2026" data-i18n="contact.form.time4">2026+</option>
                                 </select>
-                                <span class="form-error"><i class="fas fa-exclamation-circle"></i> <span class="error-text"></span></span>
+                                <span class="form-error"><i class="fas fa-exclamation-circle" aria-hidden="true"></i> <span class="error-text"></span></span>
                             </div>
                         </div>
 
                         <div class="flex gap-4">
                             <button type="button" onclick="prevStep()" class="btn-secondary px-6 py-4 rounded-xl font-bold">
-                                Back
+                                <span data-i18n="form.back">Back</span>
                             </button>
                             <button type="submit" id="submit-btn" class="btn-primary flex-1 py-4 rounded-xl font-bold flex items-center justify-center gap-2">
                                 <span data-i18n="contact.form.submit">Request Dev Kit</span>
-                                <i class="fas fa-check"></i>
+                                <i class="fas fa-check" aria-hidden="true"></i>
                             </button>
                         </div>
                     </div>
                 </form>
 
                 <!-- Success State -->
-                <div id="success-state" class="hidden text-center py-12">
+                <div id="success-state" tabindex="-1" class="hidden text-center py-12">
                     <div class="success-icon mx-auto mb-6">
-                        <i class="fas fa-check text-3xl text-off-white"></i>
+                        <i class="fas fa-check text-3xl text-off-white" aria-hidden="true"></i>
                     </div>
                     <h3 class="font-space text-2xl font-bold text-off-white mb-4" data-i18n="contact.success.title">
                         You're on the list.</h3>
@@ -1613,17 +1610,17 @@
                         future of touchless interfaces.
                     </p>
                     <div class="flex gap-4">
-                        <a href="mailto:linhanfan@seu.edu.cn"
+                        <a href="mailto:linhanfan@seu.edu.cn" aria-label="Email Niu Lab" data-i18n-label="footer.mail"
                             class="icon-box w-10 h-10 rounded-full hover:bg-forest transition-colors">
-                            <i class="fas fa-envelope text-bright-green"></i>
+                            <i class="fas fa-envelope text-bright-green" aria-hidden="true"></i>
                         </a>
-                        <a href="https://me.seu.edu.cn/nyf_31777/list.htm" target="_blank"
+                        <a href="https://me.seu.edu.cn/nyf_31777/list.htm" aria-label="Niu Lab at Southeast University" data-i18n-label="footer.university" target="_blank"
                             class="icon-box w-10 h-10 rounded-full hover:bg-forest transition-colors">
-                            <i class="fas fa-building text-bright-green"></i>
+                            <i class="fas fa-building text-bright-green" aria-hidden="true"></i>
                         </a>
-                        <a href="https://kannmu.top/" target="_blank"
+                        <a href="https://kannmu.top/" aria-label="Kannmu home" data-i18n-label="footer.site" target="_blank"
                             class="icon-box w-10 h-10 rounded-full hover:bg-forest transition-colors">
-                            <i class="fas fa-user text-bright-green"></i>
+                            <i class="fas fa-user text-bright-green" aria-hidden="true"></i>
                         </a>
                     </div>
                 </div>
@@ -1644,17 +1641,17 @@
                     <h4 class="font-space font-semibold text-off-white mb-4" data-i18n="footer.newsletter.title">
                         Newsletter</h4>
                     <form id="newsletter-form" class="flex gap-2">
-                        <input type="email" placeholder="Email" class="form-input flex-1 px-4 py-2 rounded-lg text-sm">
-                        <button type="submit" class="btn-primary px-4 py-2 rounded-lg">
-                            <i class="fas fa-paper-plane"></i>
+                        <input type="email" autocomplete="email" aria-label="Email address" data-i18n-label="newsletter.email" placeholder="Email" data-i18n-placeholder="newsletter.email" class="form-input flex-1 px-4 py-2 rounded-lg text-sm">
+                        <button type="submit" aria-label="Subscribe" data-i18n-label="newsletter.subscribe" class="btn-primary px-4 py-2 rounded-lg">
+                            <i class="fas fa-paper-plane" aria-hidden="true"></i>
                         </button>
                     </form>
                 </div>
             </div>
 
             <div class="border-t border-deep-green pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
-                <p class="text-gray-600 text-sm">© 2025 UMH Technologies. All rights reserved.</p>
-                <p class="text-gray-700 text-xs">Niu Lab, Southeast University</p>
+                <p class="text-gray-600 text-sm" data-i18n="footer.copyright">© 2025 UMH Technologies. All rights reserved.</p>
+                <p class="text-gray-700 text-xs" data-i18n="footer.lab">Niu Lab, Southeast University</p>
             </div>
         </div>
     </footer>
@@ -1689,11 +1686,11 @@
                 for (let i = 0; i < count; i++) {
                     const x = centerX - (count - 1) * spacing / 2 + i * spacing;
 
-                    const transducer = document.createElement('div');
+                    const transducer = document.createElement('button');
+                    transducer.type = 'button';
                     transducer.className = 'transducer';
-                    transducer.setAttribute('tabindex', '0');
-                    transducer.setAttribute('role', 'button');
-                    transducer.setAttribute('aria-label', `Transducer ${transducerIndex}`);
+                    transducer.setAttribute('aria-pressed', 'false');
+                    transducer.setAttribute('aria-label', `${t('array.channel')} ${String(transducerIndex).padStart(2, '0')}`);
 
                     if (rowIndex === 4 && i === 4) {
                         transducer.classList.add('center');
@@ -1713,12 +1710,6 @@
 
                     transducer.addEventListener('mouseenter', () => {
                         triggerTransducer(container, transducer, x, y);
-                    });
-
-                    transducer.addEventListener('keydown', (e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                            triggerTransducer(container, transducer, x, y);
-                        }
                     });
 
                     container.appendChild(transducer);
@@ -1783,6 +1774,8 @@
 
             btn.addEventListener('click', () => {
                 const isActive = btn.classList.toggle('active');
+                btn.setAttribute('aria-expanded', isActive);
+                container.inert = !isActive;
                 if (isActive) {
                     container.style.maxHeight = '1000px';
                     container.style.opacity = '1';
@@ -1797,10 +1790,14 @@
 
         function toggleTransducerLock(container, el, x, y) {
             const isLocked = el.classList.toggle('locked');
+            el.setAttribute('aria-pressed', isLocked);
             if (isLocked) {
                 // Unlock others
                 container.querySelectorAll('.transducer.locked').forEach(t => {
-                    if (t !== el) t.classList.remove('locked');
+                    if (t !== el) {
+                        t.classList.remove('locked');
+                        t.setAttribute('aria-pressed', 'false');
+                    }
                 });
                 stopAutoDemo();
                 updateTelemetry(el.dataset.index);
@@ -1817,14 +1814,17 @@
 
             btn.addEventListener('click', () => {
                 const isHidden = formula.classList.contains('hidden');
+                btn.setAttribute('aria-expanded', isHidden);
                 if (isHidden) {
                     formula.classList.remove('hidden');
                     controls.classList.remove('hidden');
-                    btn.innerHTML = '<i class="fas fa-eye-slash mr-2"></i> Hide Technical Details';
+                    btn.querySelector('i').className = 'fas fa-eye-slash mr-2';
+                    setButtonText(btn, 'math.hide');
                 } else {
                     formula.classList.add('hidden');
                     controls.classList.add('hidden');
-                    btn.innerHTML = '<i class="fas fa-calculator mr-2"></i> Show Math & Physics';
+                    btn.querySelector('i').className = 'fas fa-calculator mr-2';
+                    setButtonText(btn, 'math.show');
                 }
             });
         }
@@ -2084,7 +2084,7 @@
         function initMobileMenu() {
             const menuBtn = document.getElementById('mobile-menu-btn');
             const mobileMenu = document.getElementById('mobile-menu');
-            const mobileLinks = document.querySelectorAll('.mobile-nav-link');
+            const mobileLinks = mobileMenu.querySelectorAll('a[href^="#"]');
 
             if (!menuBtn || !mobileMenu) return;
 
@@ -2092,8 +2092,12 @@
 
             function toggleMenu() {
                 isOpen = !isOpen;
+                mobileMenu.inert = !isOpen;
+                menuBtn.setAttribute('aria-expanded', isOpen);
+                menuBtn.setAttribute('aria-label', t(isOpen ? 'menu.close' : 'menu.open'));
                 if (isOpen) {
                     mobileMenu.classList.remove('translate-x-full');
+                    mobileLinks[0]?.focus();
                     document.body.style.overflow = 'hidden';
                     // Animate hamburger to X
                     const spans = menuBtn.querySelectorAll('span');
@@ -2125,6 +2129,7 @@
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape' && isOpen) {
                     toggleMenu();
+                    menuBtn.focus();
                 }
             });
         }
@@ -2140,7 +2145,7 @@
 
             // Validate name
             if (!nameInput.value.trim()) {
-                showError(nameInput, 'Name is required');
+                showError(nameInput, 'form.nameError');
                 isValid = false;
             } else {
                 nameInput.classList.add('success');
@@ -2149,10 +2154,10 @@
             // Validate email
             const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
             if (!emailInput.value.trim()) {
-                showError(emailInput, 'Email is required');
+                showError(emailInput, 'form.emailError');
                 isValid = false;
             } else if (!emailRegex.test(emailInput.value)) {
-                showError(emailInput, 'Please enter a valid email');
+                showError(emailInput, 'form.emailInvalid');
                 isValid = false;
             } else {
                 emailInput.classList.add('success');
@@ -2165,7 +2170,9 @@
             input.classList.add('error');
             const errorEl = input.parentElement.querySelector('.form-error');
             if (errorEl) {
-                errorEl.querySelector('.error-text').textContent = message;
+                const text = errorEl.querySelector('.error-text');
+                text.dataset.i18n = message;
+                text.textContent = t(message);
                 errorEl.classList.add('visible');
             }
         }
@@ -2174,6 +2181,7 @@
             if (validateStep1()) {
                 document.getElementById('form-step-1').classList.add('hidden');
                 document.getElementById('form-step-2').classList.remove('hidden');
+                document.getElementById('lead-org').focus();
             }
         }
 
@@ -2190,11 +2198,11 @@
                 'nav.product': 'Product', 'nav.modes': 'Modes', 'nav.technology': 'Technology', 'nav.usecases': 'Use Cases', 'nav.contact': 'Contact',
                 'hero.academic': 'Niu Lab @ Southeast University',
                 'hero.value': 'Feel virtual objects in thin air',
-                'hero.subtitle': 'High-precision acoustic radiation pressure for next-generation haptic interfaces. Experience tactile feedback without physical contact.',
+                'hero.subtitle': 'Small ultrasound speakers work together to push gently on your skin, so you can feel a touch in mid-air.',
                 'hero.cta1': 'Request Dev Kit', 'hero.cta2': 'View Technical Specs',
                 'product.badge': 'The Dev Kit', 'product.title': 'Technical Specifications',
                 'product.description': '61-element ultrasonic phased array generating precise acoustic radiation pressure in mid-air.',
-                'product.array.hint': 'Click or hover over transducers to see wave propagation',
+                'product.array.hint': 'Hover over a transducer to see a wave, or select one to hold its channel.',
                 'product.viewall': 'View Full Technical Specifications',
                 'product.spec1': 'Ultrasonic Carrier', 'product.spec1detail': 'Precision wave generation',
                 'product.spec2': 'Modulation Freq', 'product.spec2detail': 'Optimal haptic perception',
@@ -2251,11 +2259,11 @@
                 'nav.product': '产品', 'nav.modes': '模式', 'nav.technology': '技术', 'nav.usecases': '应用', 'nav.contact': '联系',
                 'hero.academic': '东南大学 · 牛实验室',
                 'hero.value': '在空气中触摸虚拟物体',
-                'hero.subtitle': '高精度声辐射压力，打造下一代触觉界面。无需物理接触即可体验触觉反馈。',
+                'hero.subtitle': '许多小型超声换能器共同发出声波，轻推皮肤，让你在空气中感觉到触碰。',
                 'hero.cta1': '申请开发套件', 'hero.cta2': '查看技术规格',
                 'product.badge': '开发套件', 'product.title': '技术规格',
                 'product.description': '61单元超声相控阵，在空中产生精确的声辐射压力。',
-                'product.array.hint': '点击或悬停在换能器上查看波传播效果',
+                'product.array.hint': '悬停在换能器上可看到声波，选中一个则可锁定通道。',
                 'product.viewall': '查看完整技术规格',
                 'product.spec1': '超声载波', 'product.spec1detail': '高精度波形生成',
                 'product.spec2': '调制频率', 'product.spec2detail': '最佳触觉感知',
@@ -2308,90 +2316,227 @@
                 'footer.links.contact': '联系我们',
                 'footer.newsletter.title': '订阅通讯'
             },
-            ja: {
-                'nav.product': '製品', 'nav.modes': 'モード', 'nav.technology': '技術', 'nav.usecases': '用途', 'nav.contact': 'お問い合わせ',
-                'hero.academic': '東南大学 · 牛研究室',
-                'hero.value': '空中で仮想物体に触れる',
-                'hero.subtitle': '次世代触覚インターフェースのための高精度音響放射圧。物理的接触なしで触覚フィードバックを体験できます。',
-                'hero.cta1': '割り当てを申請', 'hero.cta2': '技術仕様を表示',
-                'product.badge': '開発キット', 'product.title': '技術仕様',
-                'product.description': '空中で精密な音響放射圧を生成する61素子超音波フェーズドアレイ。',
-                'product.array.hint': 'トランスデューサーをクリックまたはホバーして波の伝播を確認',
-                'product.viewall': 'すべての技術仕様を表示',
-                'product.spec1': '超音波キャリア', 'product.spec1detail': '高精度な波形生成',
-                'product.spec2': '変調周波数', 'product.spec2detail': '最適な触覚感知',
-                'product.spec3': 'トランスデューサー', 'product.spec3detail': 'フェーズドアレイ制御',
-                'product.spec4': '高速処理', 'product.spec4detail': '480MHz リアルタイム制御',
-                'product.spec5': '超低遅延', 'product.spec5detail': '3000Hz 同期ループ',
-                'product.spec6': '仮想シリアル', 'product.spec6detail': '高速通信',
-                'modes.badge': '刺激モード', 'modes.title': '複数の触覚パターン',
-                'modes.subtitle': 'UMHは様々な触覚体験のために複数の刺激モードをサポートしています。',
-                'modes.am.subtitle': '振幅変調', 'modes.am.desc': '200Hz 振幅変調が焦点で連続した触覚感覚を作り出します。',
-                'modes.lm.subtitle': '線形運動', 'modes.lm.desc': '焦点が直線軌道を移動し、滑らかな触覚感覚を作り出します。',
-                'modes.stm.subtitle': '時空間変調', 'modes.stm.desc': '高周波空間変調が鋭く局所化された触覚点を作り出します。',
-                'modes.twin.subtitle': 'デュアルフォーカス', 'modes.twin.desc': '2つの逆方向に伝播する焦点が粒子操作のための音響トラップを作り出します。',
-                'demo.title': 'バーチャルタッチデモ', 'demo.overlay': 'クリックして波を感じる',
-                'demo.description': 'フェーズドアレイ干渉の魔法を体験してください。シミュレーターをクリックまたはドラッグして、特定のポイントに音響エネルギーを集中させます。',
-                'tech.badge': '仕組み', 'tech.title': 'フェーズドアレイ技術',
-                'tech.dma.title': '循環 DMA モード',
-                'tech.dma.desc': '循環モードのダイレクトメモリアクセスにより、CPU オーバーヘッドゼロで連続した波形生成が可能になります。DMA コントローラーは 40kHz で自動的に位相データをタイマーレジスタに転送します。',
-                'tech.dma.stat1': 'CPU 負荷', 'tech.dma.stat2': 'チャンネル数',
-                'tech.timing.title': 'リアルタイム精度',
-                'tech.timing.desc': '3000Hz 制御ループにより、スムーズな触覚レンダリングを実現。位相更新は搬送波周波数と同期し、精密な音響フォーカシングを実現します。',
-                'tech.timing.stat1': '制御ループ', 'tech.timing.stat2': '遅延',
-                'usecases.badge': 'アプリケーション', 'usecases.title': '産業を変革する',
-                'usecases.subtitle': '自動車から医療まで、空中触覚は人間と機械のインタラクションを再定義しています。',
-                'usecases.auto.title': '自動車',
-                'usecases.auto.desc': '非接触ジェスチャー制御。ドライバーは空中触覚フィードバックを通じてインフォテインメントシステムとインタラクトでき、視覚的な気を散らすことを減らせます。',
-                'usecases.vr.title': 'VR/AR',
-                'usecases.vr.desc': '仮想環境での触覚フィードバック。手袋を着用したりコントローラーを持ったりすることなく、仮想物体や質感、インタラクションを感じられます。',
-                'usecases.medical.title': '医療',
-                'usecases.medical.desc': '無菌インターフェースインタラクション。外科医や医療スタッフは表面に触れることなく機器を制御でき、無菌区域を維持できます。',
-                'usecases.industrial.title': '産業',
-                'usecases.industrial.desc': 'クリーンルーム環境の HMI。作業者は汚染物質を持ち込んだり特殊な機器を着用したりすることなく、制御システムとインタラクトできます。',
-                'contact.badge': '優先アクセス', 'contact.title': 'ウェイトリストに参加',
-                'contact.subtitle': 'SDK と第1バッチのハードウェアに早期アクセス。次世代の非接触インタラクションに参加しましょう。',
-                'contact.social': '500人以上の開発者と研究者が参加中',
-                'contact.form.name': '氏名', 'contact.form.email': '勤務先メール',
-                'contact.form.org': '組織', 'contact.form.usecase': '使用目的',
-                'contact.form.timeline': 'タイムライン', 'contact.form.select': '選択...',
-                'contact.form.rnd': '研究開発', 'contact.form.integration': '製品統合',
-                'contact.form.academic': '学術', 'contact.form.other': 'その他',
-                'contact.form.time1': '即時', 'contact.form.time2': '3ヶ月以内',
-                'contact.form.time3': '6ヶ月以内', 'contact.form.time4': '2026年以降',
-                'contact.form.submit': '割り当てを申請',
-                'contact.success.title': 'リストに登録されました',
-                'contact.success.message': '第1バッチの割り当てを保留中です。まもなくご連絡いたします。',
-                'footer.desc': '東南大学牛研究室の超音波空中触覚技術。非接触インターフェースの未来を切り開く。',
-                'footer.links.title': 'リンク',
-                'footer.links.privacy': 'プライバシーポリシー',
-                'footer.links.terms': '利用規約',
-                'footer.links.contact': 'お問い合わせ',
-                'footer.newsletter.title': 'ニュースレター'
-            }
         };
 
-        let currentLang = 'en';
+        const addedTranslations = {
+          "footer.mail": {
+            "en": "Email Niu Lab",
+            "zh": "给牛实验室发邮件"
+          },
+          "footer.university": {
+            "en": "Niu Lab at Southeast University",
+            "zh": "东南大学牛实验室"
+          },
+          "footer.site": {
+            "en": "Kannmu home",
+            "zh": "Kannmu 首页"
+          },
+          "array.modes": {
+            "en": "Enables 4 Stimulation Modes",
+            "zh": "支持 4 种触觉模式"
+          },
+          "array.title": {
+            "en": "61-Element Hexagonal Phased Array",
+            "zh": "61 单元六边形相控阵"
+          },
+          "array.channel": {
+            "en": "Transducer",
+            "zh": "换能器"
+          },
+          "array.center": {
+            "en": "Center",
+            "zh": "中心"
+          },
+          "array.telemetry": {
+            "en": "Live Telemetry",
+            "zh": "实时模拟数据"
+          },
+          "array.active": {
+            "en": "Active Channel",
+            "zh": "当前通道"
+          },
+          "array.phase": {
+            "en": "Phase Shift (Δφ)",
+            "zh": "相位差 (Δφ)"
+          },
+          "array.signal": {
+            "en": "Signal Intensity",
+            "zh": "信号强度"
+          },
+          "array.carrier": {
+            "en": "Carrier",
+            "zh": "载波"
+          },
+          "array.status": {
+            "en": "Status",
+            "zh": "状态"
+          },
+          "demo.twin": {
+            "en": "TwinTrap Mode",
+            "zh": "双焦点模式"
+          },
+          "demo.interactive": {
+            "en": "Mode: Interactive Focus",
+            "zh": "模式：交互聚焦"
+          },
+          "math.distance": {
+            "en": "Focus Distance (d)",
+            "zh": "焦点距离 (d)"
+          },
+          "math.frequency": {
+            "en": "Frequency (f)",
+            "zh": "频率 (f)"
+          },
+          "math.recommended": {
+            "en": "REC: 80-150mm",
+            "zh": "建议：80–150 mm"
+          },
+          "math.phase": {
+            "en": "Calculated Phase Shift:",
+            "zh": "计算相位差："
+          },
+          "math.delay": {
+            "en": "Time Delay:",
+            "zh": "时间延迟："
+          },
+          "math.note": {
+            "en": "* Real-time calculation based on speed of sound (343m/s)",
+            "zh": "根据声速 343 m/s 实时计算"
+          },
+          "form.continue": {
+            "en": "Continue to Project Details",
+            "zh": "继续填写项目详情"
+          },
+          "footer.lab": {
+            "en": "Niu Lab, Southeast University",
+            "zh": "东南大学牛实验室"
+          },
+          "footer.copyright": {
+            "en": "© 2025 UMH Technologies. All rights reserved.",
+            "zh": "© 2025 UMH Technologies。保留所有权利。"
+          },
+          "hero.touch": {
+            "en": "Touch the",
+            "zh": "触摸"
+          },
+          "hero.intangible": {
+            "en": "Intangible",
+            "zh": "无形之物"
+          },
+          "menu.open": {
+            "en": "Open menu",
+            "zh": "打开菜单"
+          },
+          "menu.close": {
+            "en": "Close menu",
+            "zh": "关闭菜单"
+          },
+          "math.show": {
+            "en": "Show Math & Physics",
+            "zh": "展开数学与物理"
+          },
+          "math.hide": {
+            "en": "Hide technical details",
+            "zh": "收起技术细节"
+          },
+          "math.pressure": {
+            "en": "Acoustic radiation pressure",
+            "zh": "声辐射压力"
+          },
+          "math.tooltip": {
+            "en": "Focused sound pushes on your skin, so you can feel it.",
+            "zh": "集中的声波会推动皮肤，让你感到触碰。"
+          },
+          "math.calc": {
+            "en": "at the focal point",
+            "zh": "出现在焦点处"
+          },
+          "form.back": {
+            "en": "Back",
+            "zh": "返回"
+          },
+          "form.nameError": {
+            "en": "Enter your name.",
+            "zh": "请输入姓名。"
+          },
+          "form.emailError": {
+            "en": "Enter your email address.",
+            "zh": "请输入邮箱地址。"
+          },
+          "form.emailInvalid": {
+            "en": "Enter a valid email address.",
+            "zh": "请输入有效的邮箱地址。"
+          },
+          "form.sending": {
+            "en": "Sending…",
+            "zh": "正在提交…"
+          },
+          "form.retry": {
+            "en": "Try again",
+            "zh": "请重试"
+          },
+          "newsletter.email": {
+            "en": "Email address",
+            "zh": "邮箱地址"
+          },
+          "newsletter.subscribe": {
+            "en": "Subscribe",
+            "zh": "订阅"
+          },
+          "meta.title": {
+            "en": "UMH | Ultrasound Mid-Air Haptics",
+            "zh": "UMH | 超声空中触觉"
+          },
+          "meta.description": {
+            "en": "See how 61 small ultrasound speakers work together to create a touch you can feel in mid-air.",
+            "zh": "看看 61 个小型超声换能器如何一起工作，让人不碰到物体也能感受到触觉。"
+          }
+        };
+
+        const localeFromURL = () => /^zh(?:-|$)/i.test(new URLSearchParams(location.search).get('lang') || '') ? 'zh' : 'en';
+        let currentLang = localeFromURL();
+        const t = key => addedTranslations[key]?.[currentLang] || translations[currentLang][key];
+
+        function setButtonText(btn, key) {
+            const text = btn.querySelector('span');
+            text.dataset.i18n = key;
+            text.textContent = t(key);
+        }
 
         function updateLanguage(lang) {
             currentLang = lang;
+            document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+            document.title = t('meta.title');
+            document.querySelector('meta[name="description"]').content = t('meta.description');
             document.querySelectorAll('[data-i18n]').forEach(el => {
-                const key = el.getAttribute('data-i18n');
-                if (translations[lang] && translations[lang][key]) {
-                    el.textContent = translations[lang][key];
-                }
+                const text = t(el.dataset.i18n);
+                if (text) el.textContent = text;
             });
-
+            for (const [key, attr] of [['label', 'aria-label'], ['placeholder', 'placeholder']]) {
+                document.querySelectorAll('[data-i18n-' + key + ']').forEach(el => {
+                    el.setAttribute(attr, t(el.getAttribute('data-i18n-' + key)));
+                });
+            }
+            document.querySelectorAll('.transducer').forEach(btn => {
+                btn.setAttribute('aria-label', t('array.channel') + ' ' + btn.dataset.index.padStart(2, '0'));
+            });
+            const menuBtn = document.getElementById('mobile-menu-btn');
+            menuBtn.setAttribute('aria-label', t(menuBtn.getAttribute('aria-expanded') === 'true' ? 'menu.close' : 'menu.open'));
             document.querySelectorAll('.lang-btn').forEach(btn => {
-                btn.classList.remove('active');
-                if (btn.dataset.lang === lang) {
-                    btn.classList.add('active');
-                }
+                const selected = btn.dataset.lang === lang;
+                btn.classList.toggle('active', selected);
+                btn.setAttribute('aria-pressed', selected);
             });
         }
 
         document.querySelectorAll('.lang-btn').forEach(btn => {
-            btn.addEventListener('click', () => updateLanguage(btn.dataset.lang));
+            btn.addEventListener('click', () => {
+                const lang = btn.dataset.lang;
+                const url = new URL(location.href);
+                url.searchParams.set('lang', lang === 'zh' ? 'zh-CN' : 'en');
+                history.replaceState(history.state, '', url);
+                updateLanguage(lang);
+            });
         });
 
         function initScrollAnimation() {
@@ -2430,9 +2575,9 @@
                     e.preventDefault();
                     const formData = new FormData(leadForm);
 
-                    const originalBtnText = submitBtn.innerHTML;
                     submitBtn.disabled = true;
-                    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Submitting...</span>';
+                    submitBtn.querySelector('i').className = 'fas fa-spinner fa-spin';
+                    setButtonText(submitBtn, 'form.sending');
 
                     try {
                         const response = await fetch(leadForm.action, {
@@ -2446,14 +2591,17 @@
                             successState.classList.remove('hidden');
                             // Add success animation
                             successState.classList.add('fade-in', 'visible');
+                            successState.focus();
                         } else {
                             throw new Error('Submission failed');
                         }
                     } catch (error) {
-                        submitBtn.innerHTML = '<i class="fas fa-exclamation-triangle"></i> <span>Try Again</span>';
+                        submitBtn.querySelector('i').className = 'fas fa-exclamation-triangle';
+                        setButtonText(submitBtn, 'form.retry');
                         submitBtn.classList.add('bg-red-600');
                         setTimeout(() => {
-                            submitBtn.innerHTML = originalBtnText;
+                            submitBtn.querySelector('i').className = 'fas fa-check';
+                            setButtonText(submitBtn, 'contact.form.submit');
                             submitBtn.classList.remove('bg-red-600');
                             submitBtn.disabled = false;
                         }, 2000);
@@ -2468,7 +2616,7 @@
                     e.preventDefault();
                     const btn = newsletterForm.querySelector('button');
                     const originalHTML = btn.innerHTML;
-                    btn.innerHTML = '<i class="fas fa-check"></i>';
+                    btn.innerHTML = '<i class="fas fa-check" aria-hidden="true"></i>';
                     btn.classList.add('bg-emerald');
                     setTimeout(() => {
                         btn.innerHTML = originalHTML;
@@ -2480,16 +2628,12 @@
         }
 
         // Page loader
-        window.addEventListener('load', () => {
-            const loader = document.getElementById('page-loader');
-            if (loader) {
-                setTimeout(() => {
-                    loader.classList.add('hidden');
-                }, 500);
-            }
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('page-loader')?.classList.add('hidden');
         });
 
         document.addEventListener('DOMContentLoaded', () => {
+            updateLanguage(currentLang);
             createHexagonalArray();
             initWaveCanvas();
             initFormula();

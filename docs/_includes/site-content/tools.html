@@ -9,9 +9,8 @@
 <div class="shell toolbox" data-toolbox data-results-label="{% if zh %}{count} 项工具{% else %}Tools found: {count}{% endif %}">
   <header class="toolbox-heading" id="sp-tools-index">
     <div>
-      <p class="toolbox-eyebrow"><svg aria-hidden="true"><use href="{{ icons }}#layout-grid"></use></svg> Kannmu Tools</p>
-      <h1>{% if zh %}在线工具箱{% else %}Browser Tools{% endif %}</h1>
-      <p class="toolbox-intro">{% if zh %}在浏览器中计算、排照片、生成图片和对比数据。{% else %}Calculate, lay out photos, generate images and compare data in your browser.{% endif %}</p>
+      <h1>{% include ui-icon.html name='layout-grid' %}{% if zh %}在线工具箱{% else %}Browser Tools{% endif %}</h1>
+      <p class="toolbox-intro">{% if zh %}在线计算、排照片、生成图片、查数据。{% else %}Calculate, arrange photos, make images, or explore data.{% endif %}</p>
       <a class="toolbox-datasets" href="{{ datasets | relative_url }}"><svg aria-hidden="true"><use href="{{ icons }}#download"></use></svg>{% if zh %}数据下载{% else %}Data downloads{% endif %}</a>
     </div>
     <dl class="toolbox-summary" aria-label="{% if zh %}目录规模{% else %}Catalog size{% endif %}">
@@ -22,7 +21,7 @@
 
   <div class="toolbox-bar">
     <nav class="toolbox-filters" aria-label="{% if zh %}工具分类{% else %}Tool categories{% endif %}">
-      <a class="toolbox-filter" href="#sp-tools-index" data-filter="all" aria-current="true">{% if zh %}全部{% else %}All{% endif %} <span>{{ catalog.tools.size }}</span></a>
+      <a class="toolbox-filter" href="#sp-tools-index" data-filter="all" aria-current="true">{% include ui-icon.html name='layout-grid' %}{% if zh %}全部{% else %}All{% endif %} <span>{{ catalog.tools.size }}</span></a>
       {%- for group in catalog.groups -%}
         {%- assign entries = catalog.tools | where: 'group', group.id -%}
         <a class="toolbox-filter" href="#sp-tools-{{ group.id }}" data-filter="{{ group.id }}">

@@ -1,0 +1,25 @@
+.studio-language {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.25rem max(1rem, calc((100vw - 80rem) / 2));
+}
+
+.studio-language a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  color: #334155;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.studio-language a:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+}
+
+@media (pointer: coarse) {
+  #app :is(textarea, input:not([type="range"]), select) {
+    font-size: 1rem;
+  }
+}

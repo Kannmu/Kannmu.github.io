@@ -1,6 +1,6 @@
 calcflow:
-  purpose: Node calculator
-  description: Edit numbers as soon as CalcFlow opens, or load Split a bill in one click. Change the headcount and see the total and share update together.
+  purpose: Linked calculator
+  description: Link calculations so changing one number updates the results that use it.
   access: Runs in your browser
   example: Split a bill for 8 people, then try 12 to see how much each person pays.
 pholo:
@@ -10,12 +10,12 @@ pholo:
   example: Compare portrait and landscape layouts with the same photos.
 image-studio:
   purpose: AI image editing
-  description: Generate an image from a prompt or edit a masked region with a reference image.
+  description: Describe an image to make, or select part of a photo to change.
   access: API key required
   example: Mask one object and describe its replacement before sending the request to your chosen provider.
 genplant:
-  purpose: Procedural modeling
-  description: Grow a 3D plant from a seed and shape controls. Reuse the seed to reproduce it.
+  purpose: 3D plant builder
+  description: Grow a 3D plant and change its shape. Reuse the same seed number to grow it again.
   access: Runs in your browser
 web-slop-index:
   purpose: Language trend monitor
@@ -26,7 +26,7 @@ web-slop-index:
     purpose: 语言趋势观测
 zenmux-balance:
   purpose: API usage monitor
-  description: See rolling limits, subscription balances and usage by model or provider for your ZenMux account.
+  description: See how much of your ZenMux plan is left and which models you use most.
   access: API key required
 ai-prices:
   purpose: Subscription price comparison
@@ -39,7 +39,7 @@ ai-prices:
     access: 无需登录
 ai-benchmark:
   purpose: AI model comparison
-  description: Compare LLM writing and coding benchmarks alongside listed API prices.
+  description: Compare how AI models write and code, and how much they cost to use.
   access: No account required
 ai-oss:
   purpose: Open-source adoption leaderboard
@@ -57,22 +57,22 @@ ai-policy-diff:
 model-license-trail:
   name: Model License Trail
   purpose: Model licenses
-  description: Compare declared licenses and access gates for selected models and the base models they link to.
+  description: See which model another model starts from, what its license allows, and whether you need approval to download it.
   access: No account required
   zh:
     name: 模型许可溯源
     purpose: 模型许可
-    description: 对照选定模型与基座模型声明的许可证和访问门槛。
+    description: 查模型从哪个版本改来、许可证允许什么、下载是否需要申请。
     access: 无需账号
 gguf-size-planner:
   name: GGUF Size Planner
   purpose: Model download sizes
-  description: Compare GGUF quantizations by download size and file count for complete shard sets.
+  description: See the total download size and number of files for each GGUF model version.
   access: No account required
   zh:
     name: GGUF 下载体积规划
     purpose: 下载体积
-    description: 对比 GGUF 量化版本的下载大小，查看完整分片和文件数量。
+    description: 查各个 GGUF 版本要下载几个文件，一共占多大空间。
     access: 无需账号
 browser-onnx-payload:
   name: Browser ONNX Payload
@@ -86,13 +86,13 @@ browser-onnx-payload:
     access: 无需账号
 ai-modality-map:
   name: AI Model Modality Map
-  purpose: Model modalities
-  description: Compare public AI models by input and output modality, context length and listed features.
+  purpose: What AI models can handle
+  description: See which AI models can read or create text, images, audio or video.
   access: No account required
   zh:
     name: AI 模型模态地图
-    purpose: 模型模态
-    description: 按输入和输出模态浏览公开模型，并对照上下文长度和已列出的特性。
+    purpose: 模型支持的内容类型
+    description: 查哪些模型能读懂或生成文字、图片、音频和视频。
     access: 无需账号
 ai-status-recovery:
   name: AI Incident Recovery
@@ -117,22 +117,22 @@ ai-sdk-release-gap:
 ai-wheel-coverage:
   name: AI Python Wheel Coverage
   purpose: Package platform coverage
-  description: Check OS, CPU architecture and Python tags for wheels in the latest stable PyPI releases of selected AI packages.
+  description: See if the latest AI packages have ready-to-install files for your system and Python version.
   access: No account required
   zh:
     name: AI Python Wheel 平台覆盖
     purpose: 软件包平台覆盖
-    description: 查看 AI 软件包在 PyPI 最新稳定版中的 Wheel 系统、架构与 Python 标签。
+    description: 查最新版 AI 软件包有没有适合你的系统和 Python 版本的安装包。
     access: 无需账号
 benchmark-data-audit:
   name: Benchmark Dataset Audit
-  purpose: Benchmark dataset metadata
-  description: Compare declared licenses, access gates and split sizes for public benchmarks.
+  purpose: Dataset details
+  description: See who can download a dataset, what its license allows, and how many examples are in each part.
   access: No account required
   zh:
     name: 评测数据集核查
-    purpose: 评测集元数据
-    description: 对比公开评测集声明的许可证、访问门槛和拆分规模。
+    purpose: 数据集详情
+    description: 看数据集怎么下载、许可证允许什么，以及训练集和测试集等各有多少条。
     access: 无需账号
 ai-review-visibility:
   name: AI Conference Link Coverage
@@ -147,12 +147,12 @@ ai-review-visibility:
 ai-doi-metadata:
   name: AI DOI Metadata Coverage
   purpose: Journal metadata
-  description: Compare how often selected AI journals report ORCID, ROR, licenses and references in Crossref.
+  description: See how often AI journals list author IDs, organization IDs, licenses and references in Crossref.
   access: No account required
   zh:
     name: AI 期刊 DOI 元数据覆盖
     purpose: 期刊元数据
-    description: 对比选定 AI 期刊在 Crossref 中的 ORCID、ROR、许可和参考文献覆盖。
+    description: 看 AI 期刊有多少论文在 Crossref 填写了作者编号、机构编号、许可证和参考文献。
     access: 无需账号
 camera-prices:
   name: Used Camera Prices
@@ -229,8 +229,8 @@ journal-apc-compare:
   access: No account required
   zh:
     name: 期刊发表费比较
-    purpose: 文章处理费比较
-    description: 比较 DOAJ 收录期刊的文章处理费，查找不收文章处理费的期刊。
+    purpose: 查发表费用
+    description: 查看各期刊发表论文的费用，或找出免费的选项。
     access: 无需账号
 conference-proceedings:
   purpose: Conference proceedings search

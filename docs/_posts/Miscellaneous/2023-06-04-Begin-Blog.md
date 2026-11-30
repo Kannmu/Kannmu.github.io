@@ -1,5 +1,7 @@
 ---
 layout: post
+lang: zh-CN
+translation_key: begin-blog
 ads: false
 title: "博客：开始篇"
 subtitle: "Start to write blog"

@@ -1,6 +1,8 @@
 en:
   heading: Travel money in CNY
   calculator: Travel budget calculator
+  intro: Convert a price to yuan, or see what your yuan budget buys abroad.
+  swap: Swap currencies
   date: ECB reference date
   currency: Local currency
   direction: Direction
@@ -52,6 +54,8 @@ en:
 zh-CN:
   heading: 人民币出境旅行预算
   calculator: 旅行换汇计算器
+  intro: 把境外标价换成人民币，或看看人民币预算能换多少当地货币。
+  swap: 交换换算方向
   date: ECB 汇率基准日
   currency: 当地货币
   direction: 换算方向

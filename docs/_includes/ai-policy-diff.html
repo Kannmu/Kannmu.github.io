@@ -13,8 +13,9 @@
 <div class="pd" data-pd data-pd-results="{{ ui.results | escape }}" data-pd-removed="{{ ui.deleted_line | escape }}" data-pd-added="{{ ui.inserted_line | escape }}">
   <header class="pd-heading">
     <div>
-      <p class="pd-kicker"><svg aria-hidden="true"><use href="{{ icons }}#activity"></use></svg>{{ ui.monitor }}</p>
+      <p class="pd-kicker"><svg aria-hidden="true"><use href="{{ icons }}#pen-line"></use></svg>{{ ui.monitor }}</p>
       <h1>{{ page.title | escape }}</h1>
+      <p class="pd-intro">{% if page.lang == 'zh-CN' %}查看 AI 服务的隐私政策、使用条款、模型下线公告和公开系统提示词改了什么。{% else %}See what changed in AI privacy policies, terms, model retirement notices, and published system prompts.{% endif %}</p>
     </div>
     {% if feed.snapshotAt %}
       <div class="pd-scan">
@@ -87,7 +88,7 @@
             <article class="pd-event" aria-labelledby="pd-title-{{ forloop.index }}">
               <div class="pd-event-top">
                 <p class="pd-tags"><strong>{{ provider.name | default: event.providerId | escape }}</strong><span>{{ ui.categories[event.category] }}</span><span class="pd-kind">{{ ui.kinds[event.kind] }}</span></p>
-                <a class="pd-permalink" href="#{{ fragment | escape }}" title="{{ ui.permalink }}" aria-label="{{ ui.permalink }}: {{ title | escape }}" data-pd-permalink>#</a>
+                <a class="pd-permalink" href="#{{ fragment | escape }}" title="{{ ui.permalink }}" aria-label="{{ ui.permalink }}: {{ title | escape }}" data-pd-permalink><svg aria-hidden="true"><use href="{{ icons }}#link"></use></svg></a>
               </div>
               <h3 id="pd-title-{{ forloop.index }}">{{ title | escape }}</h3>
               {% if summary %}<p class="pd-summary">{{ summary | escape }}</p>{% endif %}

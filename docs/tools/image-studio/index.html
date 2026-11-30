@@ -4,21 +4,23 @@ permalink: /tools/image-studio/
 sitemap: true
 ---
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="./vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Kannmu Image Studio | Gemini 图像生成与编辑工具</title>
-    <meta name="description" content="基于 Gemini 与 ZenMux 的在线 AI 图像工作台，支持文本生成图片、参考图组合、局部蒙版编辑和生成结果管理。" />
-    <script type="module" crossorigin src="./assets/index-DD_fv515.js"></script>
+    <title data-zh="Kannmu Image Studio | AI 图片生成与编辑">Kannmu Image Studio | AI Image Editor</title>
+    <meta name="description" content="Describe an image to create it, add reference photos, or mask the part you want to edit. Compare the results in Image Studio." data-zh-content="输入描述生成图片，添加参考图，或用蒙版选中要修改的区域。在图片工作台中比较结果。" />
+    <script type="module" crossorigin src="./assets/index-e294d70b.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-ILOddSOu.css">
     <link rel="canonical" href="https://kannmu.top/tools/image-studio/">
     <meta name="robots" content="max-image-preview:large">
     <link rel="stylesheet" href="../shared/editorial.css">
+    <link rel="stylesheet" href="./readability.css">
   </head>
   <body>
-    <div id="app"></div>
+    <div class="studio-language"><a id="tool-language" href="?lang=zh-CN" lang="zh-CN" hreflang="zh-CN"><span>简体中文</span></a></div>
+    <div id="app" tabindex="-1"><noscript><h1>Kannmu Image Studio</h1></noscript></div>
     {% include static-tools/image-studio.html %}
   </body>
 </html>

@@ -1,4 +1,6 @@
 {%- assign P = site.data.profile -%}
+{%- assign about_zh = false -%}
+{%- if page.lang == 'zh-CN' -%}{%- assign about_zh = true -%}{%- endif -%}
 {%- assign pubs = site.data.publications -%}
 {%- assign pubs_sorted = pubs | sort: "date" | reverse -%}
 
@@ -16,13 +18,13 @@
     <div>
       <p class="hero__eyebrow" style="margin-bottom:26px">
         <span class="dot" aria-hidden="true"></span>
-        <span data-zh>学术主页 · Academic Homepage</span>
-        <span data-en>Academic Homepage</span>
+        <span data-zh>学术主页</span>
+        <span data-en>Research profile</span>
       </p>
 
       <h1 id="linhan-fan">
         Linhan <em>Fan</em>
-        <span class="about-hero__zh" aria-label="范林涵"><span data-zh>范 林 涵</span><span data-en>涵无 · Kannmu</span></span>
+        <span class="about-hero__zh"><span data-zh>范林涵</span><span data-en>Kannmu</span></span>
       </h1>
 
       <p class="about-hero__role">
@@ -48,7 +50,7 @@
     <div class="about-links">
       {%- for link in P.links -%}
       <a href="{{ link.url }}" {% unless link.url contains 'mailto' %}target="_blank" rel="noopener"{% endunless %}>
-        {{ link.label }}
+        {% if link.key == "scholar" or link.key == "orcid" or link.key == "github" %}{% include site-content/icon.html name=link.key size=16 %}{% endif %}{% if link.key == "email" %}{% include site-content/icon.html name="mail" size=16 %} {% if about_zh %}邮箱{% else %}Email{% endif %}{% elsif link.key == "zhihu" and about_zh == false %}Zhihu{% else %}{{ link.label | escape }}{% endif %}
       </a>
       {%- endfor -%}
     </div>
@@ -62,7 +64,7 @@
   <div class="shell about-body">
 
     <!-- Sticky index -->
-    <nav class="about-index" aria-label="页面章节">
+    <nav class="about-index" aria-label="{% if about_zh %}页面章节{% else %}On this page{% endif %}">
       {%- for s in P.sections -%}
       <a href="#{{ s.id }}" data-target="{{ s.id }}">
         <i aria-hidden="true"></i>
@@ -100,8 +102,8 @@
             <span data-en>Research topics</span>
           </h2>
           <p class="sec-lede">
-            <span data-zh>以下按主题归纳，列出每个主题下由本人担任第一或共同第一作者的论文。</span>
-            <span data-en>Grouped by topic. Only papers on which the author is first or co-first author are listed under each topic.</span>
+            <span data-zh>各主题下链接的是我担任第一或共同第一作者的论文。</span>
+            <span data-en>Links by topic open papers I first-authored or co-first-authored.</span>
           </p>
         </div>
 
@@ -113,7 +115,7 @@
               <h3>
                 <span data-zh>{{ area.title.zh }}</span>
                 <span data-en>{{ area.title.en }}</span>
-                <span class="area__tag" aria-hidden="true">
+                <span class="area__tag" lang="en" aria-hidden="true">
                   {%- if forloop.index == 1 -%}Gaze{%- elsif forloop.index == 2 -%}BCI{%- elsif forloop.index == 3 -%}Haptics{%- else -%}Methods{%- endif -%}
                 </span>
               </h3>
@@ -142,7 +144,7 @@
           </p>
           <div class="built-grid">
             {%- for item in P.built -%}
-            <a class="built" href="{% if item.href contains 'http' %}{{ item.href }}{% else %}{{ item.href | prepend: site.baseurl }}{% endif %}"{% if item.href contains 'http' %} target="_blank" rel="noopener"{% endif %}>
+            <a class="built" href="{% if item.href contains 'http' %}{{ item.href }}{% else %}{{ item.href | relative_url }}{% if about_zh and item.href == "/tools/umh-lab/" %}?lang=zh-CN{% endif %}{% endif %}"{% if item.href contains 'http' %} target="_blank" rel="noopener"{% endif %}>
               <h4>
                 <span data-zh>{{ item.title.zh }}</span><span data-en>{{ item.title.en }}</span>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -200,19 +202,19 @@
         </div>
 
         <div class="pub-toolbar" data-reveal>
-          <div class="pub-filters" role="group" aria-label="筛选论文">
+          <div class="pub-filters" role="group" aria-label="{% if about_zh %}筛选论文{% else %}Filter publications{% endif %}">
             <button class="pub-filter" data-filter="all" aria-pressed="true">
               <span data-zh>全部</span><span data-en>All</span>
             </button>
             <button class="pub-filter" data-filter="first" aria-pressed="false">
               <span data-zh>第一 / 共同第一作者</span><span data-en>First / co-first author</span>
             </button>
-            <button class="pub-filter" data-filter="journal" aria-pressed="false">Journal</button>
-            <button class="pub-filter" data-filter="conference" aria-pressed="false">Conference</button>
-            <button class="pub-filter" data-filter="gaze" aria-pressed="false">Gaze</button>
-            <button class="pub-filter" data-filter="bci" aria-pressed="false">BCI</button>
+            <button class="pub-filter" data-filter="journal" aria-pressed="false"><span data-zh>期刊</span><span data-en>Journals</span></button>
+            <button class="pub-filter" data-filter="conference" aria-pressed="false"><span data-zh>会议</span><span data-en>Conferences</span></button>
+            <button class="pub-filter" data-filter="gaze" aria-pressed="false"><span data-zh>眼动</span><span data-en>Eye tracking</span></button>
+            <button class="pub-filter" data-filter="bci" aria-pressed="false"><span data-zh>脑机接口</span><span data-en>Brain–computer interfaces</span></button>
           </div>
-          <p class="micro" style="margin:0">
+          <p class="micro" style="margin:0" role="status" aria-atomic="true">
             <span data-pub-count>{{ pubs.size }}</span>
             <span data-zh> 篇</span><span data-en> entries</span>
           </p>
@@ -283,7 +285,7 @@
                 <span class="chip chip--accent"><span data-zh>共同第一作者</span><span data-en>Co-first author</span></span>
                 {%- endcase -%}
                 {%- if p.type == 'conference' -%}
-                <span class="chip chip--teal">Conference</span>
+                <span class="chip chip--teal"><span data-zh>会议</span><span data-en>Conference</span></span>
                 {%- endif -%}
                 {%- for t in p.topics limit:3 -%}
                 <span class="chip">{{ t }}</span>
@@ -292,22 +294,22 @@
 
               <div class="pub__actions">
                 <a class="pub-act" href="https://doi.org/{{ p.doi | escape }}" target="_blank" rel="noopener">DOI ↗</a>
-                <a class="pub-act" href="https://scholar.google.com/scholar?q={{ p.title | url_encode }}" target="_blank" rel="noopener">Scholar</a>
-                {%- if p.abstract_zh != "" or p.abstract_en != "" %}
-                <button class="pub-act" type="button" data-toggle-pub="abstract" aria-expanded="false">
+                <a class="pub-act" href="https://scholar.google.com/scholar?q={{ p.title | url_encode }}" target="_blank" rel="noopener">Google Scholar</a>
+                {%- if p.abstract_zh or p.abstract_en %}
+                <button class="pub-act" type="button" data-toggle-pub="abstract" aria-expanded="false" aria-controls="abstract-{{ p.id }}">
                   <span data-zh>摘要</span><span data-en>Abstract</span>
                 </button>
                 {%- endif %}
                 <button class="pub-act pub-act--ghost" type="button"
                   data-copy="#cite-{{ p.id }}"
-                  data-copied="BibTeX 已复制到剪贴板">BibTeX</button>
+                  data-copied="{% if about_zh %}已复制 BibTeX{% else %}BibTeX copied{% endif %}">{% if about_zh %}复制 BibTeX{% else %}Copy BibTeX{% endif %}</button>
               </div>
 
               {%- if p.note %}
               <p class="micro" style="margin-top:12px;letter-spacing:.04em;text-transform:none">{{ p.note }}</p>
               {%- endif %}
 
-              <div class="pub__abstract">
+              <div class="pub__abstract" id="abstract-{{ p.id }}" aria-hidden="true">
                 <div>
                   <p data-zh>{{ p.abstract_zh }}</p>
                   <p data-en>{{ p.abstract_en }}</p>
@@ -342,7 +344,7 @@
         </div>
 
         <p class="arc-empty" data-pub-empty hidden>
-          <span data-zh>这个筛选下暂无条目。</span><span data-en>No entries under this filter.</span>
+          <span data-zh>这个筛选下暂无条目。</span><span data-en>No matching publications.</span>
         </p>
 
       </section>
@@ -475,8 +477,8 @@
           <b>08</b> <span data-zh>联系</span><span data-en>Contact</span>
         </p>
         <h3>
-          <span data-zh>一起做点能用的东西</span>
-          <span data-en>Let's build something that runs</span>
+          <span data-zh>联系合作</span>
+          <span data-en>Work with me</span>
         </h3>
         <p data-zh>{{ P.contact.zh }}</p>
         <p data-en>{{ P.contact.en }}</p>

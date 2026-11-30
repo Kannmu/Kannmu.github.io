@@ -5,21 +5,18 @@
      ========================================================================== -->
 <header class="site-header" id="siteHeader">
   <div class="site-header__inner">
-    <a class="brand" href="{% if document_lang == 'zh-CN' %}{{ '/zh/' | relative_url }}{% else %}{{ '/' | relative_url }}{% endif %}" aria-label="Kannmu Blog">
+    <a class="brand" href="{% if document_lang == 'zh-CN' %}{{ '/zh/' | relative_url }}{% else %}{{ '/' | relative_url }}{% endif %}">
       <span class="brand__mark" aria-hidden="true"><span>K</span></span>
-      <span class="brand__text">
-        <span class="brand__name">涵无 · Kannmu</span>
-        <span class="brand__sub">Research &amp; Notes</span>
-      </span>
+      <span class="brand__name">{% if document_lang == 'zh-CN' %}涵无{% else %}Kannmu{% endif %}</span>
     </a>
 
-    <nav class="site-nav" id="siteNav" aria-label="{% if page.lang == 'zh-CN' %}主导航{% else %}Primary navigation{% endif %}">
+    <nav class="site-nav" id="siteNav" aria-label="{% if document_lang == 'zh-CN' %}主导航{% else %}Primary navigation{% endif %}">
       {% include site-nav-links.html %}
     </nav>
 
     <div class="site-tools">
       <button class="tool-btn theme-toggle" id="themeToggle" type="button"
-        aria-label="切换日间 / 夜间模式" title="切换日间 / 夜间模式">
+        aria-label="{% if document_lang == 'zh-CN' %}深色模式{% else %}Dark mode{% endif %}" aria-pressed="false">
         <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="4"></circle>
           <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
@@ -31,16 +28,14 @@
 
       {% include locale-switch.html class='tool-btn tool-btn--wide locale-link' %}
 
-      <button class="tool-btn" id="searchOpen" type="button" aria-label="{% if document_lang == 'zh-CN' %}搜索文章{% else %}Search articles{% endif %}" title="{% if document_lang == 'zh-CN' %}搜索 ( / ){% else %}Search ( / ){% endif %}">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="11" cy="11" r="7"></circle>
-          <path d="M20 20l-3.6-3.6"></path>
-        </svg>
+      <button class="tool-btn" id="searchOpen" type="button" aria-label="{% if document_lang == 'zh-CN' %}搜索文章{% else %}Search articles{% endif %}" title="{% if document_lang == 'zh-CN' %}搜索文章{% else %}Search articles{% endif %}" aria-haspopup="dialog" aria-controls="searchPage">
+        {% include ui-icon.html name='search' %}
       </button>
 
       <button class="tool-btn nav-burger" id="navBurger" type="button"
-        aria-label="展开导航菜单" aria-expanded="false" aria-controls="siteNav">
-        <span></span><span></span><span></span>
+        aria-label="{% if document_lang == 'zh-CN' %}导航菜单{% else %}Navigation menu{% endif %}" aria-expanded="false" aria-controls="siteNav">
+        {% include ui-icon.html name='menu' %}
+        {% include ui-icon.html name='x' %}
       </button>
     </div>
   </div>

@@ -13,7 +13,7 @@ const props = defineProps({
 })
 
 const el = ref(null)
-const pointerFine = window.matchMedia('(pointer: fine)').matches
+const pointerFine = window.matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)').matches
 
 const onMove = (event) => {
   const rect = el.value.getBoundingClientRect()
