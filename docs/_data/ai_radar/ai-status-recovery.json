@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-status-recovery",
-  "updated_at": "2026-11-29T14:54:27.612Z",
+  "updated_at": "2026-11-30T17:27:35.322Z",
   "sources": [
     {
       "name": "OpenAI",
@@ -27,19 +27,19 @@
   "metrics": [
     {
       "key": "window_utc",
-      "value": "2026-10-31 → 2026-11-29"
+      "value": "2026-11-01 → 2026-11-30"
     },
     {
       "key": "incidents",
-      "value": 45
+      "value": 46
     },
     {
       "key": "recovery_coverage",
-      "value": "44 / 45 (98%)"
+      "value": "44 / 46 (96%)"
     },
     {
       "key": "component_coverage",
-      "value": "35 / 45 (78%)"
+      "value": "36 / 46 (78%)"
     },
     {
       "key": "median_recovery_minutes",
@@ -47,10 +47,6 @@
     }
   ],
   "chart": [
-    {
-      "label": "2026-10-31",
-      "value": 0
-    },
     {
       "label": "2026-11-01",
       "value": 0
@@ -166,9 +162,27 @@
     {
       "label": "2026-11-29",
       "value": 0
+    },
+    {
+      "label": "2026-11-30",
+      "value": 1
     }
   ],
   "rows": [
+    {
+      "id": "openai:01M8PEZ6ST0071XMVZ4067FTR0",
+      "url": "https://status.openai.com/incidents/01M8PEZ6ST0071XMVZ4067FTR0",
+      "cells": {
+        "incident": "Elevated errors when loading or resuming conversations in ChatGPT Work and Codex",
+        "provider": "OpenAI",
+        "impact": "minor",
+        "components": "ChatGPT Work|Codex Web|Conversations",
+        "status": "resolved",
+        "created_at": "2026-11-30T14:50:30.000Z",
+        "resolved_at": "2026-11-30T14:07:00.000Z",
+        "recovery_minutes": null
+      }
+    },
     {
       "id": "anthropic:0x1yvzkfmmxj",
       "url": "https://stspg.io/n4l14k7m49zw",

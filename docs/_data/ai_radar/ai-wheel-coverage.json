@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-wheel-coverage",
-  "updated_at": "2026-11-29T14:56:28.774Z",
+  "updated_at": "2026-11-30T17:27:35.322Z",
   "sources": [
     {
       "name": "PyPA: Platform compatibility tags",
@@ -29,7 +29,7 @@
     },
     {
       "name": "PyPI: lancedb",
-      "url": "https://pypi.org/project/lancedb/0.41.0/#files"
+      "url": "https://pypi.org/project/lancedb/0.42.0/#files"
     },
     {
       "name": "PyPI: llama-cpp-python",
@@ -223,11 +223,11 @@
     },
     {
       "id": "lancedb",
-      "url": "https://pypi.org/project/lancedb/0.41.0/#files",
+      "url": "https://pypi.org/project/lancedb/0.42.0/#files",
       "cells": {
         "package": "lancedb",
         "category": "Vector tooling",
-        "version": "0.41.0",
+        "version": "0.42.0",
         "linux_x64": "Platform wheel",
         "linux_arm64": "Platform wheel",
         "windows_x64": "Platform wheel",
@@ -236,8 +236,8 @@
         "mac_intel": "No wheel",
         "universal": "None",
         "linux_tags": "manylinux_2_28_aarch64, manylinux_2_28_x86_64",
-        "python_abi": "cp310-abi3",
-        "requires_python": ">=3.10",
+        "python_abi": "cp311-abi3",
+        "requires_python": ">=3.11",
         "source_dist": "Available"
       }
     },

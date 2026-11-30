@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-modality-map",
-  "updated_at": "2026-11-29T14:54:27.612Z",
+  "updated_at": "2026-11-30T17:27:35.322Z",
   "sources": [
     {
       "name": "OpenRouter Models API",
@@ -15,7 +15,7 @@
   "metrics": [
     {
       "key": "routes",
-      "value": 736
+      "value": 729
     },
     {
       "key": "output_modalities",
@@ -23,17 +23,17 @@
     },
     {
       "key": "tool_routes",
-      "value": 411
+      "value": 408
     },
     {
       "key": "structured_routes",
-      "value": 420
+      "value": 416
     }
   ],
   "chart": [
     {
       "label": "text",
-      "value": 475
+      "value": 468
     },
     {
       "label": "image",
@@ -690,20 +690,6 @@
       "url": "https://openrouter.ai/anthropic/claude-sonnet-4.5",
       "cells": {
         "route": "anthropic/claude-sonnet-4.5",
-        "input_modalities": "file|image|text",
-        "output_modalities": "text",
-        "context_tokens": 1000000,
-        "tool_calling": "tools",
-        "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "listed",
-        "expires_on": null
-      }
-    },
-    {
-      "id": "anthropic/claude-sonnet-4.5:batch",
-      "url": "https://openrouter.ai/anthropic/claude-sonnet-4.5:batch",
-      "cells": {
-        "route": "anthropic/claude-sonnet-4.5:batch",
         "input_modalities": "file|image|text",
         "output_modalities": "text",
         "context_tokens": 1000000,
@@ -2067,8 +2053,8 @@
         "context_tokens": null,
         "tool_calling": "not_listed",
         "structured_parameters": "not_listed",
-        "catalog_status": "listed",
-        "expires_on": null
+        "catalog_status": "expiry_listed",
+        "expires_on": "2026-12-31"
       }
     },
     {
@@ -3241,20 +3227,6 @@
         "input_modalities": "image|text|video",
         "output_modalities": "text",
         "context_tokens": 131072,
-        "tool_calling": "tools",
-        "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "listed",
-        "expires_on": null
-      }
-    },
-    {
-      "id": "inclusionai/ling-3.0-tiny",
-      "url": "https://openrouter.ai/inclusionai/ling-3.0-tiny",
-      "cells": {
-        "route": "inclusionai/ling-3.0-tiny",
-        "input_modalities": "text",
-        "output_modalities": "text",
-        "context_tokens": 262144,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
@@ -4760,34 +4732,6 @@
       }
     },
     {
-      "id": "moondream/moondream3-preview",
-      "url": "https://openrouter.ai/moondream/moondream3-preview",
-      "cells": {
-        "route": "moondream/moondream3-preview",
-        "input_modalities": "image|text",
-        "output_modalities": "text",
-        "context_tokens": 32000,
-        "tool_calling": "not_listed",
-        "structured_parameters": "not_listed",
-        "catalog_status": "listed",
-        "expires_on": null
-      }
-    },
-    {
-      "id": "moondream/moondream3.1-9b-a2b",
-      "url": "https://openrouter.ai/moondream/moondream3.1-9b-a2b",
-      "cells": {
-        "route": "moondream/moondream3.1-9b-a2b",
-        "input_modalities": "image|text",
-        "output_modalities": "text",
-        "context_tokens": 32000,
-        "tool_calling": "not_listed",
-        "structured_parameters": "not_listed",
-        "catalog_status": "listed",
-        "expires_on": null
-      }
-    },
-    {
       "id": "moondream/parakeet-ultra",
       "url": "https://openrouter.ai/moondream/parakeet-ultra",
       "cells": {
@@ -5054,48 +4998,6 @@
       }
     },
     {
-      "id": "nex-agi/nex-n2.5-mini",
-      "url": "https://openrouter.ai/nex-agi/nex-n2.5-mini",
-      "cells": {
-        "route": "nex-agi/nex-n2.5-mini",
-        "input_modalities": "image|text",
-        "output_modalities": "text",
-        "context_tokens": 262144,
-        "tool_calling": "not_listed",
-        "structured_parameters": "structured_outputs",
-        "catalog_status": "listed",
-        "expires_on": null
-      }
-    },
-    {
-      "id": "nex-agi/nex-n2.5-pro",
-      "url": "https://openrouter.ai/nex-agi/nex-n2.5-pro",
-      "cells": {
-        "route": "nex-agi/nex-n2.5-pro",
-        "input_modalities": "image|text",
-        "output_modalities": "text",
-        "context_tokens": 262144,
-        "tool_calling": "tools",
-        "structured_parameters": "structured_outputs",
-        "catalog_status": "listed",
-        "expires_on": null
-      }
-    },
-    {
-      "id": "nex-agi/nex-n2.6",
-      "url": "https://openrouter.ai/nex-agi/nex-n2.6",
-      "cells": {
-        "route": "nex-agi/nex-n2.6",
-        "input_modalities": "image|text",
-        "output_modalities": "text",
-        "context_tokens": 262144,
-        "tool_calling": "tools",
-        "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "listed",
-        "expires_on": null
-      }
-    },
-    {
       "id": "nousresearch/hermes-4-405b",
       "url": "https://openrouter.ai/nousresearch/hermes-4-405b",
       "cells": {
@@ -5205,20 +5107,6 @@
         "structured_parameters": "not_listed",
         "catalog_status": "listed",
         "expires_on": null
-      }
-    },
-    {
-      "id": "nvidia/nemotron-3.5-content-safety",
-      "url": "https://openrouter.ai/nvidia/nemotron-3.5-content-safety",
-      "cells": {
-        "route": "nvidia/nemotron-3.5-content-safety",
-        "input_modalities": "image|text",
-        "output_modalities": "text",
-        "context_tokens": 131072,
-        "tool_calling": "not_listed",
-        "structured_parameters": "not_listed",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-11-30"
       }
     },
     {
@@ -9016,13 +8904,27 @@
       }
     },
     {
+      "id": "stepfun/step-5",
+      "url": "https://openrouter.ai/stepfun/step-5",
+      "cells": {
+        "route": "stepfun/step-5",
+        "input_modalities": "image|text|video",
+        "output_modalities": "text",
+        "context_tokens": 1000000,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "stepfun/step-5-preview",
       "url": "https://openrouter.ai/stepfun/step-5-preview",
       "cells": {
         "route": "stepfun/step-5-preview",
         "input_modalities": "image|text|video",
         "output_modalities": "text",
-        "context_tokens": 1000000,
+        "context_tokens": 262144,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
@@ -9912,20 +9814,6 @@
       }
     },
     {
-      "id": "z-ai/glm-5.2:batch",
-      "url": "https://openrouter.ai/z-ai/glm-5.2:batch",
-      "cells": {
-        "route": "z-ai/glm-5.2:batch",
-        "input_modalities": "text",
-        "output_modalities": "text",
-        "context_tokens": 1048576,
-        "tool_calling": "tools",
-        "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "listed",
-        "expires_on": null
-      }
-    },
-    {
       "id": "z-ai/glm-5.3",
       "url": "https://openrouter.ai/z-ai/glm-5.3",
       "cells": {
@@ -10196,6 +10084,20 @@
       "url": "https://openrouter.ai/~moonshotai/kimi-latest",
       "cells": {
         "route": "~moonshotai/kimi-latest",
+        "input_modalities": "image|text|video",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "~moonshotai/kimi-pro-latest",
+      "url": "https://openrouter.ai/~moonshotai/kimi-pro-latest",
+      "cells": {
+        "route": "~moonshotai/kimi-pro-latest",
         "input_modalities": "image|text|video",
         "output_modalities": "text",
         "context_tokens": 1048576,

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "cadenceHours": 6,
-  "snapshotAt": "2026-11-29T23:20:21Z",
+  "snapshotAt": "2026-11-30T17:27:01Z",
   "providers": [
     {
       "id": "openai",
@@ -94,8 +94,8 @@
         "zh": "模型弃用时间表"
       },
       "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
-      "snapshotAt": "2026-11-29T14:57:26Z",
-      "sha256": "bb65d24aa7e0c066c231f34f0f122fc32e932ce0d1c4defcb85bc7f3d58062ea"
+      "snapshotAt": "2026-11-30T17:27:01Z",
+      "sha256": "bbddd9d3d5eb80b283f61c3dc7c81e888cd448a868a808503f8584eeef1875f0"
     },
     {
       "id": "anthropic-opus-45-prompt",
@@ -195,6 +195,101 @@
     }
   ],
   "events": [
+    {
+      "id": "anthropic-api-deprecations-2026-11-30-713da26f612b",
+      "documentId": "anthropic-api-deprecations",
+      "providerId": "anthropic",
+      "category": "deprecations",
+      "observedAt": "2026-11-30T17:27:01Z",
+      "kind": "observed",
+      "sourceUrl": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+      "previousSourceUrl": null,
+      "beforeSha256": "bb65d24aa7e0c066c231f34f0f122fc32e932ce0d1c4defcb85bc7f3d58062ea",
+      "afterSha256": "bbddd9d3d5eb80b283f61c3dc7c81e888cd448a868a808503f8584eeef1875f0",
+      "counts": {
+        "added": 2,
+        "removed": 2
+      },
+      "hunks": [
+        {
+          "oldStart": 1,
+          "newStart": 1,
+          "lines": [
+            {
+              "type": "remove",
+              "text": "As safer and more capable models launch, Anthropic regularly retires older ones. Applications relying on Anthropic models may need occasional updates to keep working. Impacted customers will always be notified by email and in the documentation.",
+              "oldNumber": 1,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "As safer and more capable models launch, Anthropic regularly retires older ones. Applications relying on Claude models might need occasional updates to keep working.",
+              "oldNumber": null,
+              "newNumber": 1
+            },
+            {
+              "type": "context",
+              "text": "This page lists all API deprecations, along with recommended replacements.",
+              "oldNumber": 2,
+              "newNumber": 2
+            },
+            {
+              "type": "context",
+              "text": "Overview",
+              "oldNumber": 3,
+              "newNumber": 3
+            }
+          ]
+        },
+        {
+          "oldStart": 14,
+          "newStart": 14,
+          "lines": [
+            {
+              "type": "context",
+              "text": "For specific instructions on migrating to the latest Claude models, see Migration guides.",
+              "oldNumber": 14,
+              "newNumber": 14
+            },
+            {
+              "type": "context",
+              "text": "Notifications",
+              "oldNumber": 15,
+              "newNumber": 15
+            },
+            {
+              "type": "remove",
+              "text": "Anthropic notifies customers with active deployments for models with upcoming retirements, providing at least 60 days’ notice before model retirement for publicly released models.",
+              "oldNumber": 16,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Before a model retires, Anthropic announces the retirement on this page. Anthropic also emails customers with active deployments of that model on the Claude API. If you use a cloud platform, even one that Anthropic operates, check which retirement dates apply to you instead of relying on an email. For publicly released models, Anthropic gives at least 60 days’ notice before retirement.",
+              "oldNumber": null,
+              "newNumber": 16
+            },
+            {
+              "type": "context",
+              "text": "Auditing model usage",
+              "oldNumber": 17,
+              "newNumber": 17
+            },
+            {
+              "type": "context",
+              "text": "To help identify usage of deprecated models, you can access an audit of your API usage. Follow these steps:",
+              "oldNumber": 18,
+              "newNumber": 18
+            }
+          ]
+        }
+      ],
+      "summary": {
+        "en": "Text about deprecation or shutdown changed.",
+        "zh": "更新了涉及弃用或下线的文字。"
+      },
+      "summaryMethod": "diff"
+    },
     {
       "id": "openai-privacy-2026-11-29-2995c4dd9173",
       "documentId": "openai-privacy",

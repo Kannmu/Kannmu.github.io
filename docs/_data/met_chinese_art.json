@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "met-chinese-art",
-  "as_of": "2026-11-29",
+  "as_of": "2026-11-30",
   "sources": [
     {
       "name": "The Metropolitan Museum of Art Collection API",
@@ -744,11 +744,11 @@
       "object_url": "https://www.metmuseum.org/art/collection/search/48150",
       "is_public_domain": true,
       "thumbnail": {
-        "path": "thumbs/48150-7d9b9447bd69ea1254d3aa8ce150cc3ceb899697fe951a35fc0ad43debe60272.jpg",
+        "path": "thumbs/48150-b77d2d156516998c86d35055384bc46d4d60f38065f6345d76c48ecf61609574.jpg",
         "width": 600,
         "height": 400,
-        "sha256": "7d9b9447bd69ea1254d3aa8ce150cc3ceb899697fe951a35fc0ad43debe60272",
-        "bytes": 24837
+        "sha256": "b77d2d156516998c86d35055384bc46d4d60f38065f6345d76c48ecf61609574",
+        "bytes": 40541
       }
     },
     {
@@ -900,11 +900,11 @@
       "object_url": "https://www.metmuseum.org/art/collection/search/42494",
       "is_public_domain": true,
       "thumbnail": {
-        "path": "thumbs/42494-2434ba82750e153d6638a8f0dc8a4ce502a2245d97fb1c2bdec3d2758efb885e.jpg",
+        "path": "thumbs/42494-a1d5e4d56c77dba5a5039585c6ca96aecf99b55e44718c458a2fa01f59a6f357.jpg",
         "width": 600,
         "height": 571,
-        "sha256": "2434ba82750e153d6638a8f0dc8a4ce502a2245d97fb1c2bdec3d2758efb885e",
-        "bytes": 54511
+        "sha256": "a1d5e4d56c77dba5a5039585c6ca96aecf99b55e44718c458a2fa01f59a6f357",
+        "bytes": 54561
       }
     },
     {
@@ -1004,11 +1004,11 @@
       "object_url": "https://www.metmuseum.org/art/collection/search/44404",
       "is_public_domain": true,
       "thumbnail": {
-        "path": "thumbs/44404-81a167dbc499cc602d0af97db32b634ba4af3f0973a73ae476dc1b64a3b8ab33.jpg",
+        "path": "thumbs/44404-4b52748de9789069f113cdb6a57160a58f43be8866f0274f1279b284ceb10fce.jpg",
         "width": 600,
         "height": 450,
-        "sha256": "81a167dbc499cc602d0af97db32b634ba4af3f0973a73ae476dc1b64a3b8ab33",
-        "bytes": 31154
+        "sha256": "4b52748de9789069f113cdb6a57160a58f43be8866f0274f1279b284ceb10fce",
+        "bytes": 56576
       }
     },
     {
@@ -1212,11 +1212,11 @@
       "object_url": "https://www.metmuseum.org/art/collection/search/52030",
       "is_public_domain": true,
       "thumbnail": {
-        "path": "thumbs/52030-d604c8227cb56720cf118628bbaa4764a16b3b0b67c8c2e75e01a988c0822716.jpg",
+        "path": "thumbs/52030-2bb9ce44132b57b5661470b18ec4ba765f1bca94b119d85b22df7b80c7bc49a1.jpg",
         "width": 600,
         "height": 450,
-        "sha256": "d604c8227cb56720cf118628bbaa4764a16b3b0b67c8c2e75e01a988c0822716",
-        "bytes": 29887
+        "sha256": "2bb9ce44132b57b5661470b18ec4ba765f1bca94b119d85b22df7b80c7bc49a1",
+        "bytes": 46105
       }
     },
     {
@@ -1316,11 +1316,11 @@
       "object_url": "https://www.metmuseum.org/art/collection/search/48348",
       "is_public_domain": true,
       "thumbnail": {
-        "path": "thumbs/48348-92fae32c7078ee653f42e1818c7ce5a0eaeb4872426472fe636555006a1f725e.jpg",
+        "path": "thumbs/48348-0d54b858427d3ad11b24b540951032daac5085e62e33faa38738a042bb242a7e.jpg",
         "width": 468,
         "height": 624,
-        "sha256": "92fae32c7078ee653f42e1818c7ce5a0eaeb4872426472fe636555006a1f725e",
-        "bytes": 47293
+        "sha256": "0d54b858427d3ad11b24b540951032daac5085e62e33faa38738a042bb242a7e",
+        "bytes": 70299
       }
     },
     {
