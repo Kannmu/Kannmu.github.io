@@ -58,8 +58,13 @@ class Document(HTMLParser):
         self._radar_cells = None
         self.recent_sections = {}
         self.directory_groups = []
-        self.directory_filters = []
-        self.directory_cards = []
+        self.directory_anchors = []
+        self.directory_shelves = {}
+        self.directory_cards = {}
+        self.directory_more = {}
+        self._directory_group = None
+        self._directory_shelf = None
+        self._directory_card = None
         self._recent_section = None
         self.feed(filename.read_text(encoding="utf-8"))
 
@@ -102,11 +107,22 @@ class Document(HTMLParser):
             if attr.get("id") in ("recent-posts", "recent-tools"):
                 self._recent_section = self.recent_sections[attr["id"]] = {"classes": classes, "cards": []}
             if "data-group" in attr:
-                self.directory_groups.append(attr["data-group"])
-        if "data-filter" in attr:
-            self.directory_filters.append(attr["data-filter"])
+                self._directory_group = attr["data-group"]
+                self.directory_groups.append(self._directory_group)
+                self.directory_shelves[self._directory_group] = {}
+        if "data-toc-link" in attr:
+            self.directory_anchors.append(attr.get("href"))
+        if "data-shelf" in attr:
+            self._directory_shelf = attr["id"]
+            self.directory_shelves[self._directory_group][self._directory_shelf] = []
+        if "data-more" in attr:
+            self.directory_more[self._directory_group] = attr.get("data-more")
         if "data-tool-card" in attr:
-            self.directory_cards.append(attr.get("id", ""))
+            self._directory_card = attr["id"].removeprefix("tool-")
+            self.directory_shelves[self._directory_group][self._directory_shelf].append(self._directory_card)
+            self.directory_cards[self._directory_card] = {"preview": "data-preview" in attr, "hidden": "hidden" in attr}
+        if tag == "time" and "toolbox-updated" in classes:
+            self.directory_cards[self._directory_card]["updated_at"] = attr.get("datetime")
         if self._recent_section is not None:
             if tag == "h2":
                 self._recent_section["heading"] = classes
@@ -260,6 +276,38 @@ def check_ai_radar(catalog, locs):
             check_radar_rows(doc, snapshot, url)
 
 
+def check_directory_outline(catalog, directory, url):
+    tools = catalog["tools"]
+    taxonomy = {group["id"]: {shelf["id"] for shelf in group["subgroups"]} for group in catalog["groups"]}
+    for tool in tools:
+        require(tool["subgroup"] in taxonomy.get(tool["group"], set()), f"Unrecognized tool category: {tool['id']}")
+    eligible = {tool["group"] for tool in tools}
+    expected_groups = [group for group in taxonomy if group in eligible]
+    require(directory.directory_groups == expected_groups, f"Wrong catalog section order: {url}")
+    expected_ids = {tool["id"] for tool in tools}
+    require(set(directory.directory_cards) == expected_ids, f"Directory cards do not match the catalog: {url}")
+    anchors = ["#sp-tools-index"]
+    overflows = {}
+    for group in expected_groups:
+        major = f"sp-tools-{group}"
+        anchors.append(f"#{major}")
+        entries = sorted((tool for tool in reversed(tools) if tool["group"] == group),
+                         key=lambda tool: tool["updated_at"] or "9999", reverse=True)
+        shelf_ids = {}
+        if len(entries) > 8:
+            overflows[group] = str(len(entries) - 8)
+        for index, tool in enumerate(entries):
+            shelf_ids.setdefault(f"{major}--{tool['subgroup']}", []).append(tool["id"])
+            card = directory.directory_cards.get(tool["id"], {})
+            require(card.get("preview") == (index < 8) and card.get("hidden") is False
+                    and card.get("updated_at") == tool["updated_at"], f"Wrong card preview or date for {tool['id']}: {url}")
+        actual = directory.directory_shelves.get(group, {})
+        require(list(actual.items()) == list(shelf_ids.items()), f"Wrong subcategory placement or recency order for {group}: {url}")
+        anchors.extend(f"#{shelf}" for shelf in shelf_ids)
+    require(directory.directory_anchors == anchors, f"Wrong directory outline links: {url}")
+    require(directory.directory_more == overflows, f"Wrong directory expand buttons: {url}")
+
+
 def check_home_and_catalog(catalog, locs):
     unlisted = {"umh-lab", "umh-demo", "umh-display", "acoustic-field"}
     tools = catalog["tools"]
@@ -271,18 +319,12 @@ def check_home_and_catalog(catalog, locs):
     require(all(ORIGIN + path in locs for path in (
         "/lab/", "/zh/lab/", "/tools/umh-lab/", "/tools/umh-demo/", "/tools/umh-display/",
     )), "Standalone Interaction Lab pages fell out of the site sitemap")
-    expected_cards = [f"tool-{tool['id']}" for tool in tools]
     for lang, home_path in (("en", "/"), ("zh-CN", "/zh/")):
         home_url = ORIGIN + home_path
         directory_url = catalog["directories"][lang]
         home, directory = document(home_url), document(directory_url)
         if directory:
-            groups = directory.directory_groups
-            require(groups[:2] == ["visual", "data"] and "haptic" not in groups
-                    and directory.directory_filters == ["all", *groups],
-                    f"Wrong catalog section or filter order: {directory_url}")
-            require(sorted(directory.directory_cards) == sorted(expected_cards),
-                    f"Directory cards do not match the catalog: {directory_url}")
+            check_directory_outline(catalog, directory, directory_url)
         if home:
             posts = home.recent_sections.get("recent-posts", {})
             recent = home.recent_sections.get("recent-tools", {})

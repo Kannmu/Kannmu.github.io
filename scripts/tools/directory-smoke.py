@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Exercise the built tool directory with Playwright and a local preview URL."""
+
+import argparse
+from urllib.parse import urlsplit
+
+from playwright.sync_api import expect, sync_playwright
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("base", nargs="?", default="http://127.0.0.1:4000")
+    parser.add_argument("--chromium", help="Path to a locally installed Chromium-based browser")
+    args = parser.parse_args()
+    base = args.base.rstrip("/")
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=args.chromium)
+        desktop = browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="reduce", service_workers="block")
+        errors = []
+        desktop.on("pageerror", lambda error: errors.append(str(error)))
+        desktop.goto(f"{base}/tools/", wait_until="domcontentloaded")
+        search = desktop.get_by_role("searchbox", name="Search all tools")
+        expect(search).to_be_visible()
+        catalog = desktop.request.get(f"{base}/tools/catalog.json").json()
+        for section in desktop.locator("[data-group]").all():
+            cards = section.locator("[data-tool-card]").count()
+            expect(section.locator("[data-tool-card]:visible")).to_have_count(min(8, cards))
+
+        toc = desktop.get_by_role("navigation", name="Categories")
+        toc.get_by_role("link", name="AI Models & Services").click()
+        ai = desktop.locator("#sp-tools-data")
+        expect(ai).to_be_in_viewport()
+        expect(toc.locator("[aria-current]")).to_have_attribute("href", "#sp-tools-data")
+        assert toc.bounding_box()["y"] < 140, "The desktop table of contents did not stick"
+
+        overflow = desktop.locator("[data-group]").filter(has=desktop.locator("[data-more]")).first
+        more = overflow.locator("[data-more]")
+        older = overflow.locator("[data-tool-card]:not([data-preview])").first
+        older_id = older.get_attribute("id")
+        expect(older).to_be_hidden()
+        more.click()
+        expect(more).to_have_attribute("aria-expanded", "true")
+        expect(older).to_be_visible()
+        more.click()
+        expect(older).to_be_hidden()
+
+        search.fill(older_id.removeprefix("tool-").replace("-", " "))
+        expect(older).to_be_visible()
+        assert urlsplit(desktop.url).query.startswith("q=")
+        search.fill("no-such-tool-987654321")
+        expect(desktop.get_by_role("heading", name="No matching tools")).to_be_visible()
+        desktop.get_by_role("button", name="Show all tools").click()
+        expect(search).to_be_focused()
+        expect(older).to_be_hidden()
+        desktop.goto(f"{base}/tools/#{older_id}", wait_until="domcontentloaded")
+        expect(older).to_be_in_viewport()
+
+        desktop.goto(f"{base}/tools/?group=data", wait_until="domcontentloaded")
+        expect(toc.locator("[aria-current]")).to_have_attribute("href", "#sp-tools-data")
+        assert desktop.url.endswith("/tools/#sp-tools-data")
+        branch = toc.get_by_role("button", name="Subcategories for AI Models & Services")
+        expect(branch).to_have_attribute("aria-expanded", "true")
+        branch.press("Enter")
+        expect(branch).to_have_attribute("aria-expanded", "false")
+        branch.press("Enter")
+        leaf = toc.get_by_role("link", name="Model Deployment & Licensing")
+        leaf.press("Enter")
+        expect(desktop.locator("#sp-tools-data--model-deployment")).to_be_focused()
+        expect(leaf).to_have_attribute("aria-current", "location")
+        assert not errors, errors
+
+        mobile = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
+                                  color_scheme="dark", reduced_motion="reduce", service_workers="block")
+        mobile.goto(f"{base}/zh/tools/", wait_until="domcontentloaded")
+        toggle = mobile.get_by_role("button", name="分类目录")
+        expect(toggle).to_have_attribute("aria-expanded", "false")
+        toggle.tap()
+        nav_zh = mobile.get_by_role("navigation", name="分类目录")
+        nav_zh.get_by_role("button", name="学术与出版的子分类").tap()
+        nav_zh.get_by_role("link", name="会议与论文集").tap()
+        expect(toggle).to_have_attribute("aria-expanded", "false")
+        assert mobile.url.endswith("#sp-tools-research--conferences")
+        expect(mobile.locator("#sp-tools-research--conferences")).to_be_in_viewport()
+        assert mobile.evaluate("document.documentElement.scrollWidth === innerWidth")
+        mobile.get_by_role("searchbox", name="搜索全部工具").fill("照片排版")
+        expect(mobile.locator("#tool-pholo")).to_be_visible()
+
+        static = browser.new_page(java_script_enabled=False)
+        static.goto(f"{base}/tools/", wait_until="domcontentloaded")
+        expect(static.locator("a.toolbox-open:visible")).to_have_count(len(catalog["tools"]))
+        print("Directory passed desktop, mobile, keyboard, search, deep-link and no-JavaScript checks.")
+
+
+if __name__ == "__main__":
+    main()

@@ -87,3 +87,15 @@ CalcFlow: Exported JSON contains the calculation names, formulas, and any values
 CalcFlow：导出的 JSON 含计算名称、公式及其中输入的数值。分享前请检查其中是否含有私人信息。
 PhoLo: Photo layout and export run in the browser. Google processes separate advertising requests when the site enables ads.
 PhoLo：照片排版和导出在浏览器中进行。站点启用广告时，广告请求由 Google 另行处理。
+
+SEU E-bike Charging / 东南大学电瓶车充电查询
+The dashboard displays dated reports from a community-operated feed for Jiulonghu, Sipailou and Dingjiaqiao. Coverage can change and does not establish an inventory of all campus equipment. Socket state can change between a report and arrival; a single cross-check of box 34 does not validate other locations. The status API does not supply per-socket time remaining. The browser's refresh limits apply within the same browser storage profile where supported, not per IP or across devices, and are not a substitute for provider-side quotas. Read-only status requests reach the third-party feed directly from the browser. Original QR links open the operator separately.
+本工具展示社区数据源提供的三个校区状态与数据时间，覆盖面会变化，不能据此推断全校设备清单。实际占用可能在读数后变化；对 34 号箱的抽样不能证明其他点位逐路一致。公开接口不含逐路剩余时间。刷新限制依赖浏览器同源存储与支持情况，并非按 IP 或设备强制的配额。查询由浏览器直接请求第三方数据源，原二维码入口独立打开运营方页面。
+
+## Flight Planner / 全球机票规划器
+
+- The airport index is a dated OurAirports snapshot. Its scheduled-service tags and city groupings need not match a booking site's current inventory. The Earth map is generalized at 1:110m.
+- Nearby distances are straight-line airport distances, not ground-travel distance, time, cost, or border requirements. The shortlist considers up to eight airports per side and does not cover every possible route.
+- Flight prices are obtained on Skyscanner by the user's browser. There is no live quote aggregation or fare guarantee on Kannmu Tools. Prices entered on the page are user records, scoped to matching dates, adult count, currency, and direct-flight preference. The saved-fare currency does not control the external provider's settings. Skyscanner's own broader search can select a different set of nearby airports.
+
+Reading Friction / 难读片段检查器: Highlights are review cues, not evidence of AI authorship, an assessment of writing quality, or measurements of reader comprehension. The original paper studied English corpora. This browser tool approximates constructions with POS tags and rules; it does not reproduce dependency parses, length standardization, external classifiers or trigram perplexity. A word pair absent from the site's limited reference sample may be common elsewhere. Chinese patterns are editorial analogues, not validated findings from the paper. Plain-text imports omit document layout, images and some markup; older binary .doc files need conversion to .docx. / 标记仅供编辑复核，不能鉴定作者或量化读者的理解难度。中文规则为编辑类比；词对未见于有限样本不等于罕见或有错。

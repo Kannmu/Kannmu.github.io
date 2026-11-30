@@ -1,5 +1,6 @@
 {%- assign tool = include.tool -%}
 {%- assign en_copy = site.data.tool_editorial_en[tool.id] -%}
+{%- assign updated = site.data.tool_updates[tool.id] -%}
 {%- capture tool_path -%}{% include tool-path.html tool=tool lang=page.lang %}{%- endcapture -%}
 {%- assign url = tool_path | relative_url -%}
 {%- assign zh = false -%}
@@ -8,15 +9,18 @@
 {%- unless en_copy -%}{% assign use_zh = true %}{%- endunless -%}
 {%- assign visible_copy = en_copy -%}
 {%- if use_zh -%}{%- assign visible_copy = en_copy.zh -%}{%- endif -%}
-<li class="toolbox-card" id="tool-{{ tool.id }}" data-tool-card data-terms="{{ tool.tags | join: ' ' | escape }} {{ tool.name | escape }} {{ tool.description | escape }} {{ en_copy.description | escape }}"{% if use_zh %} lang="zh-CN"{% endif %}{% if tool.access contains '密钥' %} data-needs="external"{% endif %}>
+<li class="toolbox-card" id="tool-{{ tool.id }}" data-tool-card{% if include.preview %} data-preview{% endif %}
+  data-terms="{{ tool.id }} {{ tool.tags | join: ' ' | escape }} {{ tool.name | escape }} {{ tool.description | escape }} {{ tool.category | escape }} {{ en_copy.name | escape }} {{ en_copy.description | escape }} {{ en_copy.purpose | escape }} {{ en_copy.zh.name | escape }} {{ en_copy.zh.description | escape }} {{ en_copy.zh.purpose | escape }}"
+  {% if use_zh and zh == false %}lang="zh-CN"{% endif %}{% if tool.access contains '密钥' %} data-needs="external"{% endif %}>
   <div class="toolbox-card-kicker">
     <span class="toolbox-mark" aria-hidden="true">{{ tool.mark | escape }}</span>
     <span>{{ visible_copy.purpose | default: tool.category | escape }}</span>
   </div>
-  <h3><a class="toolbox-open" href="{{ url }}">{{ visible_copy.name | default: tool.name | escape }}<svg aria-hidden="true"><use href="{{ include.icons }}#arrow-up-right"></use></svg></a></h3>
+  <h4><a class="toolbox-open" href="{{ url }}">{{ visible_copy.name | default: tool.name | escape }}<svg aria-hidden="true"><use href="{{ include.icons }}#arrow-up-right"></use></svg></a></h4>
   <p>{{ visible_copy.description | default: tool.description | escape }}</p>
   <div class="toolbox-card-foot">
     <span class="toolbox-access">{{ visible_copy.access | default: tool.access | escape }}</span>
     {% if tool.notes %}<a class="toolbox-note" href="{{ url }}#tool-notes">{% if zh %}使用示例{% else %}Worked example{% endif %}</a>{% endif %}
+    {% if updated %}<time class="toolbox-updated" datetime="{{ updated | escape }}" title="{% if zh %}更新日期（UTC）{% else %}Updated (UTC){% endif %}">{{ updated | slice: 0, 10 | escape }}</time>{% endif %}
   </div>
 </li>

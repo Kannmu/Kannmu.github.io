@@ -1,0 +1,24 @@
+schema_version: 1
+dataset: Southeast University e-bike charging source directory
+kind: source-directory
+university: Southeast University
+source:
+  name: Where Are Available Chargers
+  website: https://chargers.dpdns.org/status
+  documentation: https://chargers.dpdns.org/docs
+  campus_catalog: https://chargers.dpdns.org/api/campuses
+  status_endpoint: https://chargers.dpdns.org/api/get_status/
+  official_map_announcement: https://mp.weixin.qq.com/s/bVlcY7VKswOgqgXWV4-Tjg
+socket_codes: { occupied: 0, available: 1, fault: 2 }
+remaining_time_in_status_api: false
+campuses:
+  - { id: jiulonghu, en: Jiulonghu, zh-CN: 九龙湖, ru: Цзюлунху, ar: جيولونغهو }
+  - { id: sipailou, en: Sipailou, zh-CN: 四牌楼, ru: Сыпайлоу, ar: سيبايلو }
+  - { id: dingjiaqiao, en: Dingjiaqiao, zh-CN: 丁家桥, ru: Динцзяцяо, ar: دينغجياتشياو }
+locales: { en: '', zh-CN: 'zh/', ru: 'ru/', ar: 'ar/' }
+qr_reference:
+  campus: jiulonghu
+  site: 橘园北侧
+  site_en: North of Juyuan
+  box: '34#'
+  url: 'https://wx.jwnzn.com/njjwn/parseck.action?ck=3c4930da5b00&pid=27'

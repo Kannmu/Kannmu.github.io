@@ -259,3 +259,29 @@ paper-status-lookup:
     purpose: 撤稿与更正检索
     description: 按 DOI、PMID 或标题查询 Retraction Watch 记录中的撤稿、更正等出版通知。
     access: 无需账号
+seu-charging:
+  name: SEU E-bike Charging
+  purpose: Campus charging availability
+  description: Check available, occupied and faulty e-bike charging sockets at Jiulonghu, Sipailou and Dingjiaqiao.
+  access: No account required
+  zh:
+    name: 东南大学电瓶车充电查询
+    purpose: 校园充电
+    description: 查看九龙湖、四牌楼、丁家桥校区电瓶车充电插座的空闲、占用与故障状态。
+    access: 无需账号
+reading-friction:
+  purpose: Writing readability
+  description: Highlight hard-to-read passages in a draft or Word document and see what makes each one difficult.
+  access: Runs in your browser
+  zh:
+    name: 难读片段检查器
+    purpose: 写作可读性
+flight-planner:
+  purpose: Airport and fare comparison
+  description: Pick an airport on a 3D globe, compare exact and nearby routes, and open flight searches for your dates.
+  access: No API key or account
+  zh:
+    name: 全球机票规划器
+    purpose: 周边机场比价
+    description: 用 3D 地球仪选机场，比较精确航线与周边机场，一键查票和记录票价。
+    access: 无需密钥或账号

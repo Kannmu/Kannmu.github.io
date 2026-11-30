@@ -1,0 +1,20 @@
+---
+layout: null
+sitemap: false
+permalink: /tools/reading-friction/llms.txt
+---
+# Reading Friction
+
+> An on-device writing editor for English and Simplified Chinese passages, including plain text, Markdown and Word (.docx) imports.
+
+- [English tool]({{ '/tools/reading-friction/' | absolute_url }})
+- [简体中文]({{ '/tools/reading-friction/zh/' | absolute_url }})
+- [Rule definitions, language coverage and examples]({{ '/tools/reading-friction/rules.json' | absolute_url }})
+- [Clark, Martin and Mahowald, arXiv:2610.29162v1](https://arxiv.org/abs/2610.29162v1): section 3.1 defines the six English feature families; sections 3.5 and 6 discuss their distribution and interpretation.
+- [Web Slop Index reference methodology]({{ '/tools/web-slop-index/llms.txt' | absolute_url }}): the pair check reuses the union of the frozen Hacker News and arXiv cs.CL reference sets.
+
+## Interpretation
+
+Marks are local editing suggestions. English checks use part-of-speech tags, phrase patterns, and membership in a fixed English word-pair sample. The original paper used dependency parses, external classification, unattested pairs and a trigram model. The editor distinguishes overt from omitted relative markers and uses a long subject-to-verb gap as its dependency indicator. Chinese noun strings, long modifiers and personification are separately authored editorial analogues. Counts describe this draft, not its author.
+
+The JSON publishes the rulebook. Draft analysis and file parsing happen in the browser; there is no text submission endpoint.

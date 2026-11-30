@@ -4,7 +4,7 @@
   {%- assign zh = true -%}
   {%- assign directory = '/zh/tools/' -%}
 {%- endif -%}
-{%- assign icons = '/tools/shared/icons.svg' | relative_url -%}
+{%- assign icons = '/tools/shared/icons.svg' | relative_url | append: '?v=2' -%}
 {%- assign datasets = site.data.tools.tools | where_exp: 'entry', 'entry.machine.data != nil' -%}
 <div class="shell toolbox">
   <header class="toolbox-heading" id="sp-tools-index">

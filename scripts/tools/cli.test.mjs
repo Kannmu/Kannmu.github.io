@@ -21,7 +21,9 @@ function fixture(t) {
   for (const item of ['cli.mjs', 'catalog.mjs', 'templates']) cpSync(join(scripts, item), join(dirname(cli), item), { recursive: true });
   cpSync(join(scripts, '../../docs/tools/shared'), join(root, 'docs/tools/shared'), { recursive: true });
   const catalog = join(root, 'docs/_data/tools.json');
-  put(catalog, { groups: [{ id: 'data', name: '数据', en: 'Data', icon: 'chart' }], tools: [] });
+  put(catalog, { groups: [{ id: 'data', name: '数据', en: 'Data', icon: 'chart', subgroups: [
+    { id: 'general', name: '通用', en: 'General' }, { id: 'formats', name: '格式', en: 'Formats' },
+  ] }], tools: [] });
   const app = (id) => join(root, 'tool-workspace/apps', id);
   const web = (id) => join(root, 'docs/tools', id);
   const run = (args, expected = 0) => {
@@ -30,7 +32,7 @@ function fixture(t) {
     return result;
   };
   const metadata = (id, extra = {}) => put(join(app(id), 'tool.json'), {
-    name: `${id} & <Example>`, group: 'data', category: 'Test', description: 'Example tool',
+    name: `${id} & <Example>`, group: 'data', subgroup: 'general', category: 'Test', description: 'Example tool',
     mark: id.slice(0, 2).toUpperCase(), tags: ['example'], access: 'Local', ...extra,
   });
   return { root, catalog, app, web, run, metadata };
@@ -38,7 +40,9 @@ function fixture(t) {
 
 test('scaffold and publish multiple native tools, keeping workspaces private', (t) => {
   const { root, catalog, app, web, run, metadata } = fixture(t);
-  run(['new', 'text-count', 'json-format', '--group', 'data']);
+  run(['new', 'bad-shelf', '--subgroup', 'missing'], 1);
+  run(['new', 'text-count', 'json-format', '--group', 'data', '--subgroup', 'formats']);
+  assert.equal(JSON.parse(read(join(app('json-format'), 'tool.json'))).subgroup, 'formats');
   run(['publish', '--all'], 1); // Incomplete drafts are not public.
   assert.equal(existsSync(web('text-count')), false);
   metadata('text-count', { legacy: ['/Old Text/dist/'] });
@@ -152,7 +156,7 @@ test('appends new releases and preserves visibility and order when republishing'
   metadata('lab-tool', { legacy: ['/Old Lab/'] });
   run(['publish', 'first-tool', 'second-tool', 'lab-tool']);
   const manifest = JSON.parse(read(catalog));
-  const { group, ...unlisted } = manifest.tools.pop();
+  const { group, subgroup, ...unlisted } = manifest.tools.pop();
   manifest.unlisted = [unlisted];
   put(catalog, manifest);
   put(join(app('lab-tool'), 'tool.json'), { description: 'New lab copy' });

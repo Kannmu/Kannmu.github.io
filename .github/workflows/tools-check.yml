@@ -37,7 +37,9 @@ jobs:
             exit 1
           fi
       - run: node --test scripts/tools/cli.test.mjs scripts/tools/ai-benchmark/ranking.test.mjs
+      - run: node --test scripts/tools/directory-dates.test.mjs
       - run: node --test scripts/tools/ai-oss/dashboard.test.mjs
+      - run: node --test scripts/tools/seu-charging/core.test.mjs
       - name: Test AI Radar core and collectors
         run: |
           radar_tests=(scripts/tools/ai-radar/*.test.mjs)
@@ -51,6 +53,10 @@ jobs:
           python-version: '3.12'
       - run: python -B -m unittest discover -s scripts/tools/ai-oss
       - run: python -B scripts/tools/ai-oss/refresh.py --check
+      - name: Test readability annotations and verify the English pair index
+        run: |
+          node --test scripts/tools/reading-friction/*.test.mjs
+          node scripts/tools/reading-friction/build-reference.mjs --check
       - run: node --test scripts/tools/web-slop-index.test.mjs
       - run: python -B -m unittest discover -s scripts/tools/web-slop-index
       - run: python -B scripts/tools/web-slop-index/refresh.py --check
@@ -60,6 +66,7 @@ jobs:
             scripts/tools/china-life-data/*.test.mjs \
             scripts/tools/china-holiday-planner/*.test.mjs \
             scripts/tools/china-photo-light/*.test.mjs \
+            scripts/tools/flight-planner/planner.test.mjs \
             scripts/tools/rmb-trip-fx/ui.test.mjs \
             scripts/tools/met-chinese-art/gallery.test.mjs
           python -B -m unittest discover -s scripts/tools/china-trip-weather

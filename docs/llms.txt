@@ -18,7 +18,7 @@ Use the linked pages for original text, dates, methodology and limitations. Engl
 
 ## Public interfaces
 
-- [Catalog JSON]({{ site.tool_catalog_path | absolute_url }}): Stable tool IDs, canonical URLs and bilingual summaries.
+- [Catalog JSON]({{ site.tool_catalog_path | absolute_url }}): Stable tool IDs, two-level categories, per-tool update timestamps, canonical URLs and bilingual summaries.
 - [Data downloads]({{ '/tools/datasets/' | absolute_url }}): Published data snapshots and their citation guides. [中文版]({{ '/zh/tools/datasets/' | absolute_url }}).
 {% for tool in site.data.tools.tools -%}
 {% if tool.machine -%}

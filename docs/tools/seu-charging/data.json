@@ -1,0 +1,5 @@
+---
+layout: null
+permalink: /tools/seu-charging/data.json
+---
+{{ site.data.seu_charging | jsonify }}

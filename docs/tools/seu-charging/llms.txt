@@ -1,0 +1,17 @@
+---
+layout: null
+permalink: /tools/seu-charging/llms.txt
+---
+# SEU E-bike Charging
+
+> Charging site, box and socket status for the Jiulonghu, Sipailou and Dingjiaqiao campuses of Southeast University in Nanjing, China.
+
+- [Dashboard]({{ '/tools/seu-charging/' | absolute_url }})
+- [中文看板]({{ '/tools/seu-charging/zh/' | absolute_url }})
+- [Русский]({{ '/tools/seu-charging/ru/' | absolute_url }})
+- [العربية]({{ '/tools/seu-charging/ar/' | absolute_url }})
+- [Source directory JSON]({{ '/tools/seu-charging/data.json' | absolute_url }}): Stable campus IDs, feed locations and one verified station QR entry. The file contains no current outlet readings.
+- [Public status API]({{ site.data.seu_charging.source.documentation }}): The community-operated feed provides a source timestamp and numeric socket codes: 0 in use, 1 available, 2 fault. It does not include per-socket time remaining.
+- [Official campus map service]({{ site.data.seu_charging.source.official_map_announcement }}): 云游东南.
+
+Cite the selected campus, charging site and the source's `last_update_time`.

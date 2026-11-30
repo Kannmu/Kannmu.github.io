@@ -1,0 +1,89 @@
+{%- assign fp = site.data.flight_planner_copy[page.lang] -%}
+{%- assign icons = '/tools/shared/icons.svg' | relative_url | append: '?v=3' -%}
+<div class="fp" data-flight-planner>
+  <script type="application/json" data-fp-copy>{{ fp.ui | jsonify }}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","applicationCategory":"TravelApplication","operatingSystem":"Any","name":{{ fp.title | jsonify }},"inLanguage":{{ page.lang | jsonify }},"url":{{ page.url | absolute_url | jsonify }},"description":{{ page.description | jsonify }},"offers":{"@type":"Offer","price":0,"priceCurrency":"USD"}}</script>
+  <section class="fp-atlas" aria-label="{{ fp.globe }}">
+    <div class="fp-stage" data-fp-stage aria-hidden="true"></div>
+    <div class="fp-shell fp-atlas-layout">
+      <header class="fp-heading">
+        <p><svg aria-hidden="true"><use href="{{ icons }}#compass"></use></svg>{{ fp.eyebrow }}</p>
+        <h1>{{ fp.title }}</h1>
+        <span class="fp-airport-count" hidden><b data-fp-count></b> {{ fp.airports }}</span>
+      </header>
+      <div class="fp-globe-actions" data-fp-map-controls hidden>
+        <button type="button" data-fp-zoom="1" aria-label="{{ fp.zoom_in }}" title="{{ fp.zoom_in }}"><svg aria-hidden="true"><use href="{{ icons }}#plus"></use></svg></button>
+        <button type="button" data-fp-zoom="-1" aria-label="{{ fp.zoom_out }}" title="{{ fp.zoom_out }}"><svg aria-hidden="true"><use href="{{ icons }}#minus"></use></svg></button>
+        <button type="button" data-fp-fit aria-label="{{ fp.fit }}" title="{{ fp.fit }}"><svg aria-hidden="true"><use href="{{ icons }}#focus"></use></svg></button>
+      </div>
+      <div class="fp-map-endpoints" data-fp-map-controls hidden>
+        <button type="button" data-fp-pick="from" aria-pressed="true" title="{{ fp.from_pick }}" aria-label="{{ fp.from_pick }}"><i class="fp-dot fp-dot--from" aria-hidden="true"></i>{{ fp.origin }}</button>
+        <button type="button" data-fp-pick="to" aria-pressed="false" title="{{ fp.to_pick }}" aria-label="{{ fp.to_pick }}"><i class="fp-dot fp-dot--to" aria-hidden="true"></i>{{ fp.destination }}</button>
+      </div>
+      <div class="fp-atlas-route" aria-hidden="true">
+        <span><i class="fp-dot fp-dot--from"></i><b data-fp-map-route="from">{{ fp.nkg }}</b></span>
+        <svg><use href="{{ icons }}#plane"></use></svg>
+        <span><i class="fp-dot fp-dot--to"></i><b data-fp-map-route="to">{{ fp.nyc }}</b></span>
+      </div>
+    </div>
+  </section>
+
+  <div class="fp-search-band">
+    <form class="fp-shell fp-search" data-fp-form novalidate>
+      <fieldset data-fp-fieldset disabled>
+        <legend class="kt-visually-hidden">{{ fp.trip }}</legend>
+        <div class="fp-trip" role="group" aria-label="{{ fp.trip }}">
+          <label><input type="radio" name="trip" value="one" checked><span>{{ fp.one_way }}</span></label>
+          <label><input type="radio" name="trip" value="round"><span>{{ fp.round_trip }}</span></label>
+        </div>
+        <div class="fp-input-row">
+          {%- assign sides = 'from,to' | split: ',' -%}
+          {%- for side in sides -%}
+            {%- if side == 'from' -%}{%- assign label = fp.origin -%}{%- assign placeholder = fp.origin_placeholder -%}{%- assign default_value = fp.nkg -%}
+            {%- else -%}{%- assign label = fp.destination -%}{%- assign placeholder = fp.destination_placeholder -%}{%- assign default_value = fp.nyc -%}{%- endif -%}
+            {%- if side == 'to' %}
+          <button type="button" class="kt-button fp-swap" data-fp-swap aria-label="{{ fp.swap }}" title="{{ fp.swap }}"><svg aria-hidden="true"><use href="{{ icons }}#arrow-left-right"></use></svg></button>
+            {%- endif %}
+          <div class="fp-place" data-fp-place="{{ side }}">
+            <label class="kt-label" for="fp-{{ side }}">{{ label }}</label>
+            <div class="fp-place-field"><i class="fp-dot fp-dot--{{ side }}" aria-hidden="true"></i>
+              <input class="kt-field" id="fp-{{ side }}" type="text" role="combobox" aria-autocomplete="list" aria-controls="fp-{{ side }}-options" aria-expanded="false" placeholder="{{ placeholder }}" value="{{ default_value }}" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="100">
+            </div>
+            <ul class="fp-options" role="listbox" id="fp-{{ side }}-options" aria-label="{{ label }}" hidden></ul>
+          </div>
+          {%- endfor %}
+          <div class="fp-dates" data-fp-dates>
+            <label><span class="kt-label">{{ fp.depart }}</span><input class="kt-field" type="date" name="depart" required></label>
+            <label data-fp-return hidden><span class="kt-label">{{ fp.return }}</span><input class="kt-field" type="date" name="returnDate" disabled></label>
+          </div>
+          <button type="submit" class="kt-button kt-button--primary fp-submit"><svg aria-hidden="true"><use href="{{ icons }}#search"></use></svg>{{ fp.search }}</button>
+        </div>
+        <div class="fp-preferences">
+          <label>{{ fp.radius }} <select name="radius" class="kt-field"><option value="0">{{ fp.exact_only }}</option><option value="100">100 km</option><option value="200" selected>200 km</option><option value="350">350 km</option></select></label>
+          <label>{{ fp.travelers }} <select name="adults" class="kt-field">{% for count in (1..6) %}<option>{{ count }}</option>{% endfor %}</select></label>
+          <label>{{ fp.currency }} <select name="currency" class="kt-field"><option>{% if page.lang == 'zh-CN' %}CNY{% else %}USD{% endif %}</option></select></label>
+          <label class="fp-check"><input type="checkbox" name="nonstop">{{ fp.nonstop }}</label>
+        </div>
+      </fieldset>
+      <p class="fp-message" role="status" data-fp-message>{{ fp.loading }}</p>
+      <noscript><p>{{ fp.noscript }}</p></noscript>
+    </form>
+  </div>
+
+  <section class="fp-results fp-shell" data-fp-results hidden aria-labelledby="fp-results-heading">
+    <header class="fp-result-head">
+      <div><h2 id="fp-results-heading" tabindex="-1">{{ fp.results }}</h2><p data-fp-summary></p></div>
+      <p class="fp-result-dates" data-fp-result-dates></p>
+    </header>
+    <div class="fp-tabs" role="tablist" aria-label="{{ fp.results }}">
+      <button id="fp-tab-exact" type="button" role="tab" aria-selected="true" aria-controls="fp-panel-exact" data-fp-tab="exact"><svg aria-hidden="true"><use href="{{ icons }}#focus"></use></svg>{{ fp.exact }} <b data-fp-total="exact"></b></button>
+      <button id="fp-tab-nearby" type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="fp-panel-nearby" data-fp-tab="nearby"><svg aria-hidden="true"><use href="{{ icons }}#compass"></use></svg>{{ fp.nearby }} <b data-fp-total="nearby"></b></button>
+    </div>
+    <div id="fp-panel-exact" data-fp-panel="exact" role="tabpanel" aria-labelledby="fp-tab-exact" tabindex="0"></div>
+    <div id="fp-panel-nearby" data-fp-panel="nearby" role="tabpanel" aria-labelledby="fp-tab-nearby" tabindex="0" hidden></div>
+  </section>
+  <footer class="fp-credits fp-shell">
+    <span>{{ fp.credit_airports }}: <a href="https://ourairports.com/data/">OurAirports</a></span>
+    <span>{{ fp.credit_map }}: <a href="https://www.naturalearthdata.com/">Natural Earth</a></span>
+  </footer>
+</div>

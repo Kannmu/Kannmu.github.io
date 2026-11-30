@@ -13,21 +13,33 @@ export function validateCatalog(catalog) {
     || (catalog.unlisted !== undefined && !Array.isArray(catalog.unlisted))) {
     throw new Error('Catalog must contain groups and tools arrays; unlisted is an optional array.');
   }
-  const groups = new Set();
+  const groups = new Map();
   const ids = new Set();
   const urls = new Set(['/tools/', '/tools/shared/']);
-  for (const { id, name, en, icon } of catalog.groups) {
-    if (!idPattern.test(id ?? '') || groups.has(id) || !text(name) || !text(en) || !/^[a-z][a-z0-9-]+$/.test(icon || '')) {
+  for (const { id, name, en, icon, subgroups } of catalog.groups) {
+    if (!idPattern.test(id ?? '') || id === 'index' || groups.has(id) || !text(name) || !text(en) || !/^[a-z][a-z0-9-]+$/.test(icon || '')) {
       throw new Error(`Invalid or duplicate group: ${id}`);
     }
-    groups.add(id);
+    if (!Array.isArray(subgroups) || !subgroups.length) throw new Error(`Group requires at least one subgroup: ${id}`);
+    const children = new Set();
+    for (const subgroup of subgroups) {
+      if (!idPattern.test(subgroup.id ?? '') || children.has(subgroup.id) || !text(subgroup.name) || !text(subgroup.en)) {
+        throw new Error(`Invalid or duplicate subgroup in ${id}: ${subgroup.id}`);
+      }
+      children.add(subgroup.id);
+    }
+    groups.set(id, children);
   }
   for (const [index, tool] of publishedTools(catalog).entries()) {
-    const { id, group, name, category, mark, description, tags, access, url, legacy } = tool;
-    const validGroup = index < catalog.tools.length ? groups.has(group) : group === undefined;
+    const { id, group, subgroup, name, category, mark, description, tags, access, url, legacy, update_paths: updatePaths } = tool;
+    const validGroup = index < catalog.tools.length ? groups.get(group)?.has(subgroup) : group === undefined && subgroup === undefined;
     if (!idPattern.test(id ?? '') || ids.has(id) || !validGroup || ![name, category, description, access].every(text)
       || !/^[A-Z0-9]{1,4}$/.test(mark || '') || !Array.isArray(tags) || !tags.every(text)) {
-      throw new Error(`Invalid or duplicate tool: ${id}. Check its id, group, name, category, description, mark, tags and access.`);
+      throw new Error(`Invalid or duplicate tool: ${id}. Check its id, group, subgroup, name, category, description, mark, tags and access.`);
+    }
+    if (updatePaths !== undefined && (!Array.isArray(updatePaths) || new Set(updatePaths).size !== updatePaths.length
+      || !updatePaths.every((path) => typeof path === 'string' && /^docs\/(?:[\w-][\w.-]*\/)+[\w-][\w.-]*\/?$/.test(path)))) {
+      throw new Error(`Invalid update_paths: ${id}. Use literal, relative paths under docs/.`);
     }
     if (url !== undefined && (!pathPattern.test(url) || /^\/tools\//i.test(url))) throw new Error(`Invalid linked route: ${url}`);
     if (legacy !== undefined && !Array.isArray(legacy)) throw new Error(`Legacy routes must be an array: ${id}`);

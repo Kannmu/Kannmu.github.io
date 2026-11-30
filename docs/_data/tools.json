@@ -1,205 +1,253 @@
 {
   "groups": [
-    { "id": "visual", "name": "计算与排版", "en": "Compute & Layout", "icon": "layout-grid" },
-    { "id": "data", "name": "数据与训练", "en": "Data & Training", "icon": "chart" },
-    { "id": "generative", "name": "生成与创作", "en": "Generative", "icon": "sparkles" },
-    { "id": "life", "name": "出行与文化", "en": "Travel & Culture", "icon": "camera" },
-    { "id": "research", "name": "学术与出版", "en": "Research & Publishing", "icon": "search" }
+    { "id": "visual", "name": "计算与模拟", "en": "Calculators & Simulation", "icon": "calculator", "subgroups": [
+      { "id": "calculators", "name": "公式与计算", "en": "Formulas & Calculators" },
+      { "id": "simulators", "name": "交互模拟", "en": "Interactive Simulators" }
+    ] },
+    { "id": "generative", "name": "影像与创作", "en": "Imaging & Creative", "icon": "palette", "subgroups": [
+      { "id": "photo-layout", "name": "照片排版", "en": "Photo Layout" },
+      { "id": "image-generation", "name": "图像生成与编辑", "en": "Image Generation & Editing" },
+      { "id": "procedural-design", "name": "三维与程序化设计", "en": "3D & Procedural Design" },
+      { "id": "camera-gear", "name": "摄影器材", "en": "Camera Gear" }
+    ] },
+    { "id": "data", "name": "AI 模型与服务", "en": "AI Models & Services", "icon": "sparkles", "subgroups": [
+      { "id": "model-discovery", "name": "模型发现与评测", "en": "Model Discovery & Benchmarks" },
+      { "id": "model-deployment", "name": "模型部署与许可", "en": "Model Deployment & Licensing" },
+      { "id": "pricing-usage", "name": "订阅价格与用量", "en": "Pricing & Usage" },
+      { "id": "service-tracking", "name": "服务状态与条款", "en": "Service Status & Policies" }
+    ] },
+    { "id": "developer", "name": "开发与开源", "en": "Development & Open Source", "icon": "code", "subgroups": [
+      { "id": "sdk-packages", "name": "SDK 与软件包", "en": "SDKs & Packages" },
+      { "id": "open-source", "name": "开源项目", "en": "Open Source Projects" }
+    ] },
+    { "id": "research", "name": "学术与出版", "en": "Research & Publishing", "icon": "book-open", "subgroups": [
+      { "id": "journals", "name": "期刊与发表费用", "en": "Journals & Publishing Fees" },
+      { "id": "conferences", "name": "会议与论文集", "en": "Conferences & Proceedings" },
+      { "id": "paper-records", "name": "论文状态与元数据", "en": "Paper Status & Metadata" },
+      { "id": "research-data", "name": "数据集与语言趋势", "en": "Datasets & Language Trends" }
+    ] },
+    { "id": "life", "name": "出行与文化", "en": "Travel & Culture", "icon": "compass", "subgroups": [
+      { "id": "trip-planning", "name": "行程与预算", "en": "Trip Planning & Budgets" },
+      { "id": "outdoor-light", "name": "户外拍摄时间", "en": "Outdoor Photo Timing" },
+      { "id": "museums", "name": "博物馆与艺术", "en": "Museums & Art" }
+    ] }
   ],
   "tools": [
     {
-      "id": "calcflow", "name": "CalcFlow", "group": "visual", "category": "节点计算", "mark": "CF",
+      "id": "calcflow", "name": "CalcFlow", "group": "visual", "subgroup": "calculators", "category": "节点计算", "mark": "CF",
       "description": "打开就能输入算式，也可以一键试试「分摊账单」。改一下人数，总额和每人应付会一起更新。",
       "tags": ["公式", "依赖图", "math.js", "KaTeX"], "access": "浏览器本地运行",
       "notes": "分摊账单", "legacy": ["/CalcFlow/dist/"],
       "localized_urls": { "zh-CN": "/tools/calcflow/?lang=zh-CN" }, "ads": true
     },
     {
-      "id": "pholo", "name": "PhoLo", "group": "visual", "category": "图片排版", "mark": "PL",
+      "id": "pholo", "name": "PhoLo", "group": "generative", "subgroup": "photo-layout", "category": "图片排版", "mark": "PL",
       "description": "把多张照片排进同一画布，保持原始比例，不裁剪、不拉伸，也不上传图片。",
       "tags": ["无裁剪拼图", "照片布局", "Canvas"], "access": "浏览器本地运行",
       "notes": "用同一组照片比较两种画幅", "legacy": ["/PhoLo/dist/"],
       "localized_urls": { "zh-CN": "/tools/pholo/?lang=zh-CN" }, "ads": true
     },
     {
-      "id": "image-studio", "name": "Kannmu Image Studio", "group": "generative", "category": "AI 图像", "mark": "AI",
+      "id": "image-studio", "name": "Kannmu Image Studio", "group": "generative", "subgroup": "image-generation", "category": "AI 图像", "mark": "AI",
       "description": "组合提示词、参考图和局部蒙版，用图像模型生成或编辑图片，查看最近一次生成结果。",
       "tags": ["图像生成", "局部重绘", "Gemini", "ZenMux"], "access": "需要 API 密钥",
       "legacy": ["/GenImage/dist/"]
     },
     {
-      "id": "genplant", "name": "GenPlant", "group": "generative", "category": "程序化生成", "mark": "GP",
+      "id": "genplant", "name": "GenPlant", "group": "generative", "subgroup": "procedural-design", "category": "程序化生成", "mark": "GP",
       "description": "用种子与形态参数生成可复现的三维植物，实时观察、调整和保存不同植株。",
       "tags": ["植物建模", "Three.js", "WebGL"], "access": "浏览器本地运行",
       "legacy": ["/GenPlant/dist/", "/GenPlant/GenPlant/"]
     },
     {
-      "id": "ai-prices", "name": "AI Subscription Prices", "group": "data", "category": "Price Comparison", "mark": "FX",
+      "id": "ai-prices", "name": "AI Subscription Prices", "group": "data", "subgroup": "pricing-usage", "category": "Price Comparison", "mark": "FX",
       "description": "Compare verified Gemini, Claude and Codex subscription prices by country, plan, and billing period. See local prices and price history.",
       "tags": ["Gemini", "Claude", "Codex", "ChatGPT", "Pricing", "订阅比价"], "access": "No sign-in",
       "machine": { "summary": "Compare official Gemini web prices, Claude web and iOS prices, and ChatGPT plans that include Codex. Dated local currencies, estimates and history.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "ai-benchmark", "name": "AI Benchmark Scout", "group": "data", "category": "AI 模型对比", "mark": "AB",
+      "id": "ai-benchmark", "name": "AI Benchmark Scout", "group": "data", "subgroup": "model-discovery", "category": "AI 模型对比", "mark": "AB",
       "description": "用真实榜单和 API 价格比较 AI 模型：谁更会写作，谁更会写代码，哪个在预算内更划算。",
       "tags": ["AI benchmark", "LLM leaderboard", "Arena", "coding", "creative writing", "API pricing"], "access": "无需账号",
       "machine": { "summary": "Compare creative writing, coding and estimated API cost using dated benchmark snapshots.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "ai-oss", "name": "AI OSS Reality Check", "group": "data", "category": "开源项目脱水榜", "mark": "OS",
+      "id": "ai-oss", "name": "AI OSS Reality Check", "group": "developer", "subgroup": "open-source", "category": "开源项目脱水榜", "mark": "OS",
       "description": "对比 Agent、RAG 与 MCP 开源项目的 GitHub Star、每周包下载量和 Issue 关闭率。",
       "tags": ["GitHub", "Stars", "PyPI", "npm", "Agent", "RAG", "MCP", "开源"], "access": "无需账号",
       "machine": { "summary": "Dated GitHub stars, weekly package downloads, issue closure, and adoption gap scores for AI open-source projects.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "ai-policy-diff", "name": "AI Policy & Prompt Diff", "group": "data", "category": "条款与提示词追踪", "mark": "DF",
+      "id": "ai-policy-diff", "name": "AI Policy & Prompt Diff", "group": "data", "subgroup": "service-tracking", "category": "条款与提示词追踪", "mark": "DF",
       "description": "追踪 AI 厂商的隐私政策、服务条款、API 弃用与官方公开系统提示词，逐行对比删改。",
       "tags": ["隐私政策", "服务条款", "系统提示词", "API 弃用", "Privacy", "System prompts", "Diff"], "access": "无需账号",
       "machine": { "summary": "Dated before-and-after evidence for AI privacy policies, terms of service, API deprecations, and officially published system prompts.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "model-license-trail", "name": "Model License Trail", "group": "data", "category": "模型许可", "mark": "ML",
+      "id": "model-license-trail", "name": "Model License Trail", "group": "data", "subgroup": "model-deployment", "category": "模型许可", "mark": "ML",
       "description": "对照选定模型与基座模型声明的许可证和访问门槛。",
       "tags": ["Hugging Face", "Base Model", "License", "基座模型", "许可证"], "access": "无需账号",
       "machine": { "summary": "Declared Hugging Face model and linked base-model licenses and repository access gates.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "gguf-size-planner", "name": "GGUF Size Planner", "group": "data", "category": "下载体积", "mark": "GG",
+      "id": "gguf-size-planner", "name": "GGUF Size Planner", "group": "data", "subgroup": "model-deployment", "category": "下载体积", "mark": "GG",
+      "update_paths": ["docs/_includes/tool-examples/gguf-size.html"],
       "description": "对比 GGUF 量化版本的下载大小，查看完整分片和文件数量。",
       "tags": ["GGUF", "Quantization", "Hugging Face", "量化", "分片", "下载体积"], "access": "无需账号",
       "machine": { "summary": "Published file sizes, quantization and shard counts for complete GGUF download sets.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "browser-onnx-payload", "name": "Browser ONNX Payload", "group": "data", "category": "浏览器下载体积", "mark": "ON",
+      "id": "browser-onnx-payload", "name": "Browser ONNX Payload", "group": "data", "subgroup": "model-deployment", "category": "浏览器下载体积", "mark": "ON",
       "description": "按模型版本对比 ONNX 模型文件、外置权重和配置文件的下载大小。",
       "tags": ["ONNX", "Transformers.js", "External Data", "WebGPU", "外置权重", "下载体积"], "access": "无需账号",
       "machine": { "summary": "Browser ONNX download totals by model and dtype, with external weights and configuration files counted separately.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "ai-modality-map", "name": "AI Model Modality Map", "group": "data", "category": "模型模态", "mark": "MM",
+      "id": "ai-modality-map", "name": "AI Model Modality Map", "group": "data", "subgroup": "model-discovery", "category": "模型模态", "mark": "MM",
       "description": "按输入和输出模态浏览公开模型，并对照上下文长度和已列出的特性。",
       "tags": ["OpenRouter", "Multimodal", "Tool Calling", "输入模态", "输出模态", "上下文"], "access": "无需账号",
       "machine": { "summary": "OpenRouter model input and output modalities, context lengths and listed features such as tool calling.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "ai-status-recovery", "name": "AI Incident Recovery", "group": "data", "category": "服务事件", "mark": "IR",
+      "id": "ai-status-recovery", "name": "AI Incident Recovery", "group": "data", "subgroup": "service-tracking", "category": "服务事件", "mark": "IR",
       "description": "查看近期 AI 服务事件从创建到通报恢复的用时与受影响组件。",
       "tags": ["Status Pages", "Incident", "Resolution", "状态页", "通报恢复", "受影响组件"], "access": "无需账号",
       "machine": { "summary": "Recent incidents from official AI status pages, affected components and elapsed time from incident creation to reported resolution.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "ai-sdk-release-gap", "name": "AI SDK Release Gap", "group": "data", "category": "SDK 发布跟踪", "mark": "SG",
+      "id": "ai-sdk-release-gap", "name": "AI SDK Release Gap", "group": "developer", "subgroup": "sdk-packages", "category": "SDK 发布跟踪", "mark": "SG",
       "description": "按厂商对照 JavaScript 与 Python SDK 最新稳定版的发布时间及相差天数。",
       "tags": ["SDK", "JavaScript", "Python", "npm", "PyPI", "稳定版", "发布节奏"], "access": "无需账号",
       "machine": { "summary": "Latest stable PyPI and npm releases for paired Python and JavaScript AI SDKs, with UTC publication times and release gaps.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "ai-wheel-coverage", "name": "AI Python Wheel Coverage", "group": "data", "category": "软件包平台覆盖", "mark": "WH",
+      "id": "ai-wheel-coverage", "name": "AI Python Wheel Coverage", "group": "developer", "subgroup": "sdk-packages", "category": "软件包平台覆盖", "mark": "WH",
       "description": "查看 AI 软件包在 PyPI 最新稳定版中的 Wheel 系统、架构与 Python 标签。",
       "tags": ["Python", "PyPI", "Wheel", "ABI", "Linux", "Windows", "macOS", "平台覆盖"], "access": "无需账号",
       "machine": { "summary": "Wheel platform, CPU architecture and Python/ABI tags in the latest stable PyPI releases for selected AI packages.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "benchmark-data-audit", "name": "Benchmark Dataset Audit", "group": "data", "category": "评测集元数据", "mark": "BD",
+      "id": "benchmark-data-audit", "name": "Benchmark Dataset Audit", "group": "research", "subgroup": "research-data", "category": "评测集元数据", "mark": "BD",
       "description": "对比公开评测集声明的许可证、访问门槛和拆分规模。",
       "tags": ["Benchmark", "Hugging Face", "Dataset Viewer", "License", "评测集", "数据拆分"], "access": "无需账号",
       "machine": { "summary": "Declared benchmark dataset licenses and access gates from Hugging Face Hub, with available Dataset Viewer split row counts.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "ai-review-visibility", "name": "AI Conference Link Coverage", "group": "data", "category": "论文发表链接", "mark": "CL",
+      "id": "ai-review-visibility", "name": "AI Conference Link Coverage", "group": "research", "subgroup": "conferences", "category": "论文发表链接", "mark": "CL",
       "description": "查看选定 AI 会议论文集中收录的发表链接域名和 DOI 入口。",
       "tags": ["DBLP", "DOI", "Proceedings", "会议论文", "发表链接"], "access": "无需账号",
       "machine": { "summary": "Publication link domains and DOI coverage indexed by DBLP for selected AI conference proceedings.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "ai-doi-metadata", "name": "AI DOI Metadata Coverage", "group": "data", "category": "期刊元数据", "mark": "DM",
+      "id": "ai-doi-metadata", "name": "AI DOI Metadata Coverage", "group": "research", "subgroup": "paper-records", "category": "期刊元数据", "mark": "DM",
       "description": "对比选定 AI 期刊在 Crossref 中的 ORCID、ROR、许可和参考文献覆盖。",
       "tags": ["Crossref", "DOI", "ORCID", "ROR", "期刊", "参考文献"], "access": "无需账号",
       "machine": { "summary": "Shares of 2024 Crossref journal article DOI records with ORCID, ROR, licenses and references for selected AI journals.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "zenmux-balance", "name": "ZenMux Balance Monitor", "group": "data", "category": "用量监控", "mark": "ZM",
+      "id": "zenmux-balance", "name": "ZenMux Balance Monitor", "group": "data", "subgroup": "pricing-usage", "category": "用量监控", "mark": "ZM",
       "description": "集中查看 ZenMux 的滚动额度、订阅余额、模型用量趋势与供应商分布。",
       "tags": ["API 额度", "订阅", "趋势图"], "access": "需要 API 密钥",
       "legacy": ["/ZenMuxBalanceMonitor/dist/"]
     },
     {
-      "id": "camera-prices", "name": "Used Camera Prices", "group": "data", "category": "Price Comparison", "mark": "CP",
+      "id": "camera-prices", "name": "Used Camera Prices", "group": "generative", "subgroup": "camera-gear", "category": "Price Comparison", "mark": "CP",
+      "update_paths": ["docs/_data/camera_labels.yml", "docs/_data/camera_market.json", "docs/_data/camera_models.json", "docs/_data/camera_sources.json"],
       "description": "Compare eBay US used-camera sales and the 2024 Xianyu asking-price archive. Search Fujifilm, Ricoh, Canon, Sony, Nikon and more.",
       "tags": ["闲鱼", "成交价", "相机", "富士", "理光", "Fujifilm", "Ricoh", "Camera price history"], "access": "No sign-in",
       "machine": { "summary": "Dated eBay US sold-price ranges in USD, the 2024 Xianyu asking-price archive in CNY, and camera model metadata.", "context": "llms.txt", "data": "market.json" }
     },
     {
-      "id": "t-sim", "name": "T-Sim 做T训练场", "group": "data", "category": "行情训练", "mark": "TS",
+      "id": "t-sim", "name": "T-Sim 做T训练场", "group": "visual", "subgroup": "simulators", "category": "行情训练", "mark": "TS",
       "description": "逐根回放 A 股与 ETF 的分钟级历史行情，练习择时和仓位管理，收盘后逐笔复盘。",
       "tags": ["历史行情", "交易回放", "复盘"], "access": "浏览器本地运行",
       "legacy": ["/T-Sim Game/dist/"]
     },
     {
-      "id": "china-holiday-planner", "name": "China Holiday & Leave Planner", "group": "life", "category": "拼长假", "mark": "HL",
+      "id": "china-holiday-planner", "name": "China Holiday & Leave Planner", "group": "life", "subgroup": "trip-planning", "category": "拼长假", "mark": "HL",
       "description": "看中国法定假期和调休补班日，算请几天假能连休多久。",
       "tags": ["节假日", "调休", "补班", "拼假", "China holidays", "annual leave", "long weekends"], "access": "无需账号",
       "machine": { "summary": "Find longer breaks by adding leave days to China's official holidays and checking make-up workdays.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "china-trip-weather", "name": "China Travel Weather by Month", "group": "life", "category": "选出行月份", "mark": "TW",
+      "id": "china-trip-weather", "name": "China Travel Weather by Month", "group": "life", "subgroup": "trip-planning", "category": "选出行月份", "mark": "TW",
       "description": "对比中国城市各月白天和夜间的气温、雨天数，看哪个月更适合出行。",
       "tags": ["旅行天气", "气温", "雨天", "China travel", "monthly weather", "NASA POWER"], "access": "无需账号",
       "machine": { "summary": "Compare monthly highs, lows and rainy days for Chinese destinations using ten years of NASA POWER data.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "china-photo-light", "name": "China Golden Hour Planner", "group": "life", "category": "日出日落拍摄时间", "mark": "GH",
+      "id": "china-photo-light", "name": "China Golden Hour Planner", "group": "life", "subgroup": "outdoor-light", "category": "日出日落拍摄时间", "mark": "GH",
       "description": "选城市和日期，查日出、日落、黄金时刻和蓝调时段。",
       "tags": ["摄影", "日出", "日落", "黄金时刻", "蓝调时段", "China sunset", "golden hour", "blue hour"], "access": "无需账号",
       "machine": { "summary": "Plan outdoor photos in Chinese cities with local sunrise, sunset, golden hour and blue hour times by date.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "met-chinese-art", "name": "Chinese Art at The Met", "group": "life", "category": "馆藏器物图鉴", "mark": "MET",
+      "id": "met-chinese-art", "name": "Chinese Art at The Met", "group": "life", "subgroup": "museums", "category": "馆藏器物图鉴", "mark": "MET",
       "description": "按年代和材质浏览大都会博物馆公开领域的中国器物，查看馆藏编号和原始页面。",
       "tags": ["博物馆", "中国器物", "馆藏", "The Met", "Chinese art", "public domain"], "access": "无需账号",
       "machine": { "summary": "Browse public-domain Chinese art at The Met by period and material, and cite accession numbers, thumbnails and museum records.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "web-slop-index", "name": "The Web Slop Index", "group": "data", "category": "语言趋势", "mark": "WS",
+      "id": "web-slop-index", "name": "The Web Slop Index", "group": "research", "subgroup": "research-data", "category": "语言趋势", "mark": "WS",
       "description": "查看 Hacker News 评论和 arXiv 摘要中的 AI 相关措辞自 2022 年以来的每周变化。",
       "tags": ["AI 含水量", "AI vocabulary", "arXiv", "Hacker News", "word frequency", "bigrams"], "access": "无需账号",
       "machine": { "summary": "Weekly tracked-word frequency, a 2022-relative marker index, and unattested bigram readings for Hacker News comments and arXiv cs.CL abstracts.", "context": "llms.txt", "data": "data.json", "csv": "history.csv" }
     },
     {
-      "id": "rmb-trip-fx", "name": "China Trip Currency Converter", "group": "life", "category": "旅行预算换算", "mark": "RMB",
+      "id": "rmb-trip-fx", "name": "China Trip Currency Converter", "group": "life", "subgroup": "trip-planning", "category": "旅行预算换算", "mark": "RMB",
       "description": "在人民币与常用旅行货币之间换算预算，并查看历史汇率区间。",
       "tags": ["人民币", "汇率", "旅行预算", "currency converter", "CNY", "ECB"], "access": "无需账号",
       "machine": { "summary": "Convert a trip budget between yuan and common currencies using dated ECB rates and compare recent exchange-rate ranges.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "oa-journal-finder", "name": "OA Journal Finder", "group": "research", "category": "开放获取期刊检索", "mark": "OA",
+      "id": "oa-journal-finder", "name": "OA Journal Finder", "group": "research", "subgroup": "journals", "category": "开放获取期刊检索", "mark": "OA",
       "description": "按名称、ISSN 或主题查找 DOAJ 收录的开放获取期刊，查看出版方、国家和是否收取文章处理费。",
       "tags": ["DOAJ", "open access", "ISSN", "journal", "开放获取", "期刊检索"], "access": "无需账号",
       "machine": { "summary": "Find DOAJ-indexed open-access journals by name, ISSN or subject and check each journal's publisher, country and article processing charge status.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "journal-apc-compare", "name": "Journal APC Compare", "group": "research", "category": "文章处理费比较", "mark": "APC",
+      "id": "journal-apc-compare", "name": "Journal APC Compare", "group": "research", "subgroup": "journals", "category": "文章处理费比较", "mark": "APC",
       "description": "比较 DOAJ 收录期刊的文章处理费，查找不收文章处理费的期刊。",
       "tags": ["DOAJ", "APC", "article processing charge", "diamond open access", "发表费", "文章处理费"], "access": "无需账号",
       "machine": { "summary": "Compare article processing charges for DOAJ-indexed journals and find journals that charge no APC.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "conference-proceedings", "name": "Conference Proceedings Finder", "group": "research", "category": "会议论文集检索", "mark": "CFP",
+      "id": "conference-proceedings", "name": "Conference Proceedings Finder", "group": "research", "subgroup": "conferences", "category": "会议论文集检索", "mark": "CFP",
       "description": "按会议、年份或学科查找部分计算机科学会议的论文集，打开 DBLP 目录和样本论文。",
       "tags": ["DBLP", "conference proceedings", "computer science", "会议", "论文集"], "access": "无需账号",
       "machine": { "summary": "Find proceedings from selected computer science conference series by name, acronym, year or field. Each volume has a DBLP table of contents, indexed paper count and sample paper link.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "journal-output-trends", "name": "Journal Publication Trends", "group": "research", "category": "各年发文量对比", "mark": "JPT",
+      "id": "journal-output-trends", "name": "Journal Publication Trends", "group": "research", "subgroup": "journals", "category": "各年发文量对比", "mark": "JPT",
       "description": "比较所选期刊各年在 Crossref 注册的期刊论文 DOI 记录数。",
       "tags": ["Crossref", "DOI", "journal articles", "publication volume", "期刊", "发文量", "趋势"], "access": "无需账号",
       "machine": { "summary": "Compare annual counts of journal article DOI records registered with Crossref for selected journals.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "paper-status-lookup", "name": "Paper Status Lookup", "group": "research", "category": "撤稿与更正检索", "mark": "PS",
+      "id": "paper-status-lookup", "name": "Paper Status Lookup", "group": "research", "subgroup": "paper-records", "category": "撤稿与更正检索", "mark": "PS",
       "description": "按 DOI、PMID 或标题查询 Retraction Watch 记录中的撤稿、更正等出版通知。",
       "tags": ["Retraction Watch", "Crossref", "DOI", "PMID", "retraction", "correction", "撤稿", "更正"], "access": "无需账号",
       "machine": { "summary": "Search Retraction Watch records by DOI, PMID or title for retractions and other publication notices.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "seu-charging", "name": "SEU E-bike Charging", "group": "life", "subgroup": "trip-planning", "category": "校园充电", "mark": "EV",
+      "description": "查看东南大学九龙湖、四牌楼、丁家桥校区电瓶车充电插座的空闲、占用与故障状态。",
+      "tags": ["Southeast University", "e-bike charging", "东南大学", "电动车", "充电桩", "九龙湖", "四牌楼", "丁家桥", "橘园北侧"], "access": "无需账号",
+      "update_paths": ["docs/_data/seu_charging.yml", "docs/_data/seu_charging_copy.yml", "docs/_data/seu_charge_places.yml", "docs/_includes/seu-charging.html"],
+      "machine": { "summary": "Find available e-bike charging sockets at Southeast University. The JSON lists the public status feeds for Jiulonghu, Sipailou and Dingjiaqiao.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "flight-planner", "name": "Flight Planner", "group": "life", "subgroup": "trip-planning", "category": "机票规划", "mark": "FP",
+      "description": "用 3D 地球仪选机场，比较精确航线与周边机场，一键查票和记录票价。",
+      "tags": ["flights", "cheap flights", "nearby airports", "IATA", "3D globe", "机票", "周边机场"], "access": "无需账号",
+      "machine": { "summary": "Compare exact and nearby airport routes. Download the scheduled-service airport index with IATA codes, municipalities and coordinates.", "context": "llms.txt", "data": "airports.json" }
+    },
+    {
+      "id": "reading-friction", "name": "Reading Friction", "group": "research", "subgroup": "research-data", "category": "写作可读性", "mark": "RF",
+      "description": "粘贴文字或导入 Markdown、TXT、Word 文件，高亮难读片段，逐处查看原因和改写建议。",
+      "tags": ["AI writing", "readability checker", "noun stacks", "plain language", "Word", "Markdown", "AI 写作", "可读性", "难读片段"], "access": "浏览器本地运行", "notes": true,
+      "update_paths": ["docs/tools/shared/document-text.mjs"],
+      "machine": { "summary": "Six English readability patterns from Clark, Martin and Mahowald, with local editing examples and three Chinese analogues.", "context": "llms.txt", "data": "rules.json" }
     }
   ],
   "unlisted": [

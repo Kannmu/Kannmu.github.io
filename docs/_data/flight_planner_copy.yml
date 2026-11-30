@@ -1,0 +1,122 @@
+en:
+  title: Flight Planner
+  eyebrow: Global airport atlas
+  globe: Interactive airport globe
+  airports: airports
+  origin: From
+  destination: To
+  nkg: Nanjing
+  nyc: New York
+  zoom_in: Zoom in
+  zoom_out: Zoom out
+  fit: Fit route
+  swap: Swap origin and destination
+  from_pick: Pick departure airport
+  to_pick: Pick arrival airport
+  origin_placeholder: City or IATA code
+  destination_placeholder: City or IATA code
+  dates: Travel dates
+  trip: Trip type
+  one_way: One way
+  round_trip: Round trip
+  depart: Depart
+  return: Return
+  travelers: Adults
+  radius: Nearby radius
+  exact_only: Exact only
+  currency: Fare currency
+  nonstop: Prefer direct
+  search: Find routes
+  results: Route options
+  exact: Exact match
+  nearby: Nearby airports
+  loading: Loading airport data…
+  noscript: Turn on JavaScript to select airports and build routes.
+  credit_airports: Airport data
+  credit_map: Map
+  ui:
+    city: City
+    airport: Airport
+    noMatch: No matching cities or airports.
+    pickBoth: Choose a city or airport for each end.
+    distinct: Choose two different places.
+    badDate: Choose valid travel dates.
+    failed: Airport data could not load. Reload to try again.
+    matchEmpty: One selected city has no scheduled airport. Check nearby airports.
+    nearbyEmpty: No alternate airports in this radius.
+    nearbyOff: Choose a nearby radius to list alternatives.
+    noPair: No routes match these airports.
+    wideSearch: Search nearby on Skyscanner
+    openFare: Check fares
+    notePrice: Your total
+    save: Save fare
+    clear: Clear fare
+    formatRoute: "{from} to {to}"
+    options: "{count} options"
+    ranked: "{count} saved · lowest first"
+    closeBy: "{km} km from {place}"
+    dates: "{dates} · {adults}"
+    adult: 1 adult
+    adults: "{count} adults"
+    placePicked: "Selected {place}"
+zh-CN:
+  title: 全球机票规划器
+  eyebrow: 全球机场图谱
+  globe: 可交互的全球机场地球仪
+  airports: 个机场
+  origin: 出发地
+  destination: 目的地
+  nkg: 南京
+  nyc: 纽约
+  zoom_in: 放大
+  zoom_out: 缩小
+  fit: 回到航线
+  swap: 交换出发地和目的地
+  from_pick: 在地图上选出发机场
+  to_pick: 在地图上选到达机场
+  origin_placeholder: 城市或机场代码
+  destination_placeholder: 城市或机场代码
+  dates: 出行日期
+  trip: 行程类型
+  one_way: 单程
+  round_trip: 往返
+  depart: 出发日期
+  return: 返回日期
+  travelers: 成人
+  radius: 周边半径
+  exact_only: 仅精确匹配
+  currency: 记价币种
+  nonstop: 优先直飞
+  search: 搜索航线
+  results: 航线选项
+  exact: 精确匹配
+  nearby: 周边机场
+  loading: 正在加载机场数据…
+  noscript: 启用 JavaScript 后可选机场并搜索航线。
+  credit_airports: 机场数据
+  credit_map: 底图
+  ui:
+    city: 城市
+    airport: 机场
+    noMatch: 没有匹配的城市或机场。
+    pickBoth: 请分别选择出发地和目的地。
+    distinct: 请选择两个不同地点。
+    badDate: 请选择有效的出行日期。
+    failed: 机场数据加载失败，请刷新重试。
+    matchEmpty: 所选城市有一端没有定期航班机场。请查看周边机场。
+    nearbyEmpty: 此半径内没有其他候选机场。
+    nearbyOff: 选择一个周边半径即可查看备选。
+    noPair: 没有符合所选机场的航线组合。
+    wideSearch: 在 Skyscanner 查周边航班
+    openFare: 查票价
+    notePrice: 记录总价
+    save: 保存票价
+    clear: 清除票价
+    formatRoute: "{from} 到 {to}"
+    options: "{count} 条航线"
+    ranked: "已记录 {count} 条 · 低价优先"
+    closeBy: "距{place} {km} 公里"
+    dates: "{dates} · {adults}"
+    adult: 1 名成人
+    adults: "{count} 名成人"
+    placePicked: "已选择{place}"

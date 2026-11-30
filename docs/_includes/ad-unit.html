@@ -26,12 +26,13 @@
 
 {%- assign ad_slot_name = include.slot | default: 'footer' -%}
 {%- assign ad_slot_id = site.adsense_slots[ad_slot_name] -%}
+{%- assign localized_ad = include.localized.ad -%}
 
 {%- if ads_page_on and ad_slot_id and ad_slot_id != '' -%}
   {%- if jekyll.environment == 'production' %}
 <aside class="ad-slot ad-slot--{{ ad_slot_name }}" data-ad-slot-name="{{ ad_slot_name }}"
-       aria-label="广告 · Advertisement">
-  <span class="ad-slot__label" aria-hidden="true"><span data-zh>广告</span><span data-en>Advertisement</span></span>
+       aria-label="{{ localized_ad | default: '广告 · Advertisement' | escape }}"{% if localized_ad %} data-kt-label="ad"{% endif %}>
+  <span class="ad-slot__label" aria-hidden="true">{% if localized_ad %}<span data-kt-copy="ad">{{ localized_ad | escape }}</span>{% else %}<span data-zh>广告</span><span data-en>Advertisement</span>{% endif %}</span>
   <ins class="adsbygoogle ad-slot__unit"
        style="display:block"
        data-ad-client="{{ site.adsense_publisher | escape }}"
@@ -43,8 +44,12 @@
   {%- else -%}
 <aside class="ad-slot ad-slot--{{ ad_slot_name }} ad-slot--preview"
        data-ad-slot-name="{{ ad_slot_name }}" aria-hidden="true">
+  {% if localized_ad %}
+  <span class="ad-slot__label" data-kt-copy="ad">{{ localized_ad | escape }}</span>
+  {% else %}
   <span class="ad-slot__label">AD SLOT · {{ ad_slot_name }}</span>
   <span class="ad-slot__note">预览占位 · 生产构建中由 AdSense 填充</span>
+  {% endif %}
 </aside>
   {%- endif -%}
 {%- endif -%}

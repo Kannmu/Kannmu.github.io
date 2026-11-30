@@ -48,7 +48,22 @@ html:has(.kt) { color-scheme: light dark; }
 .kt [hidden] { display: none !important; }
 .kt-header-links { display: flex; align-items: center; gap: 15px; }
 .kt-language { display: inline-flex; align-items: center; min-height: 40px; font-size: 14px; }
-.kt-skip { position: absolute; z-index: 10; inset: 8px auto auto 8px; padding: 8px 12px; background: var(--kt-panel); transform: translateY(calc(-100% - 12px)); }
+.kt-language-menu { position: relative; }
+.kt-language-menu summary { gap: 5px; padding-inline: 5px; color: var(--kt-accent); cursor: pointer; list-style: none; }
+.kt-language-menu summary::-webkit-details-marker { display: none; }
+.kt-language-menu summary svg { width: 15px; height: 15px; }
+.kt-language-menu[open] summary svg:last-child { transform: rotate(180deg); }
+.kt-language-menu ul { position: absolute; z-index: 20; inset-inline-end: 0; min-width: 9rem; list-style: none; padding: 4px; margin: 0; border: 1px solid var(--kt-line); border-radius: 6px; box-shadow: 0 4px 10px #0002; background: var(--kt-panel); }
+.kt-language-menu li a { display: block; padding: 6px 9px; border-radius: 4px; font-size: .875rem; text-decoration: none; color: var(--kt-text); }
+.kt-language-menu li a:is(:hover, [aria-current]) { background: var(--kt-tint); color: var(--kt-accent); }
+[dir="rtl"] .kt-directional { transform: scaleX(-1); }
+@media (max-width: 400px) {
+  .kt-header nav:has(.kt-language-menu) { gap: 8px; }
+  .kt-header nav:has(.kt-language-menu) .kt-nav-link { min-inline-size: 0; font-size: .875rem; gap: 5px; line-height: 1.2; }
+  .kt-header nav:has(.kt-language-menu) .kt-nav-link span { overflow-wrap: anywhere; }
+  .kt-header nav:has(.kt-language-menu) .kt-header-links { gap: 6px; }
+}
+.kt-skip { position: absolute; z-index: 10; inset-block-start: 8px; inset-inline-start: 8px; padding: 8px 12px; background: var(--kt-panel); transform: translateY(calc(-100% - 12px)); }
 .kt-skip:focus { transform: none; }
 .kt-footer { border-top: 1px solid var(--kt-line); color: var(--kt-muted); font-size: 13px; }
 .kt-footer > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 16px; }

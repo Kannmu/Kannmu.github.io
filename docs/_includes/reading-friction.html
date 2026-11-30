@@ -1,0 +1,52 @@
+{%- assign c = site.data.reading_friction_copy[page.lang] -%}
+{%- assign model = site.data.reading_friction -%}
+{%- assign icons = '/tools/shared/icons.svg' | relative_url -%}
+{%- assign first = model.rules | first -%}
+{%- assign first_example = first.example -%}
+{%- if page.lang == 'zh-CN' -%}{%- assign first_example = first.zh_example -%}{%- endif -%}
+<header class="rf-head">
+  <div><p class="rf-subject"><svg aria-hidden="true"><use href="{{ icons }}#pen-line"></use></svg>{{ c.subject }}</p><h1>{{ c.title }}</h1></div>
+  <span class="rf-local"><i aria-hidden="true"></i>{{ c.local }}</span>
+</header>
+<noscript><p>{{ c.noscript }}</p></noscript>
+<div class="rf-workspace" id="rf-workspace">
+  <section class="rf-sheet" aria-label="{{ c.input }}">
+    <div class="rf-toolbar">
+      <div class="rf-tabs" role="tablist" aria-label="{{ c.input }}">
+        <button type="button" id="rf-draft-tab" role="tab" aria-selected="true" aria-controls="rf-draft-pane"><svg aria-hidden="true"><use href="{{ icons }}#pen-line"></use></svg>{{ c.draft }}</button>
+        <button type="button" id="rf-review-tab" role="tab" aria-selected="false" aria-controls="rf-review-pane" tabindex="-1" disabled><svg aria-hidden="true"><use href="{{ icons }}#book-open"></use></svg>{{ c.highlights }}<span id="rf-badge" hidden></span></button>
+      </div>
+      <button type="button" class="rf-link" id="rf-sample">{{ c.sample }}</button>
+    </div>
+    <div id="rf-draft-pane" role="tabpanel" aria-labelledby="rf-draft-tab">
+      <label class="kt-visually-hidden" for="rf-input">{{ c.input }}</label>
+      <textarea id="rf-input" placeholder="{{ c.placeholder | escape }}" spellcheck="false" rows="9"></textarea>
+      <div class="rf-file-line"><button class="rf-link" id="rf-import" type="button"><svg aria-hidden="true"><use href="{{ icons }}#download"></use></svg>{{ c.import }}</button><small id="rf-filename">{{ c.formats }}</small><input id="rf-file" type="file" accept=".txt,.text,.md,.markdown,.docx" hidden></div>
+    </div>
+    <div id="rf-review-pane" role="tabpanel" aria-labelledby="rf-review-tab" hidden>
+      <div id="rf-preview" class="rf-prose" dir="auto"></div>
+      <div class="rf-page" id="rf-pages" hidden><button type="button" id="rf-prev-page" class="rf-icon" aria-label="{{ c.previousPage }}" title="{{ c.previousPage }}"><svg aria-hidden="true"><use href="{{ icons }}#arrow-left"></use></svg></button><span id="rf-page"></span><button type="button" id="rf-next-page" class="rf-icon" aria-label="{{ c.nextPage }}" title="{{ c.nextPage }}"><svg class="rf-forward" aria-hidden="true"><use href="{{ icons }}#arrow-left"></use></svg></button></div>
+    </div>
+    <div class="rf-status" id="rf-status" role="status" aria-live="polite"></div>
+    <div class="rf-bottom"><div class="rf-count"><span id="rf-length">0</span> {{ c.chars }}<button id="rf-clear" type="button" class="rf-icon" aria-label="{{ c.clear }}" title="{{ c.clear }}" disabled><svg aria-hidden="true"><use href="{{ icons }}#x"></use></svg></button></div><button type="button" id="rf-run" class="kt-button kt-button--primary" disabled><svg aria-hidden="true"><use href="{{ icons }}#search"></use></svg>{{ c.check }}</button><button type="button" id="rf-download" class="kt-button" hidden><svg aria-hidden="true"><use href="{{ icons }}#download"></use></svg>{{ c.report }}</button></div>
+  </section>
+  <aside class="rf-margin" aria-label="{{ c.margin }}">
+    <div class="rf-note" id="rf-note" data-kind="stack">
+      <div class="rf-note-bar"><span class="rf-kicker" id="rf-note-kicker">{{ c.exampleLabel }}</span><div class="rf-steps" id="rf-steps" hidden><button type="button" id="rf-prev" class="rf-icon" aria-label="{{ c.previous }}" title="{{ c.previous }}"><svg aria-hidden="true"><use href="{{ icons }}#arrow-left"></use></svg></button><span id="rf-position"></span><button type="button" id="rf-next" class="rf-icon" aria-label="{{ c.next }}" title="{{ c.next }}"><svg class="rf-forward" aria-hidden="true"><use href="{{ icons }}#arrow-left"></use></svg></button></div></div>
+      <h2 id="rf-note-title">{{ first[page.lang].name }}</h2><blockquote id="rf-quote">{{ first_example[0] }}</blockquote>
+      <p id="rf-why" hidden></p><p class="rf-kicker" id="rf-tip-label">{{ c.rewrite }}</p><p id="rf-tip">{{ first_example[1] }}</p><p id="rf-rewrite" hidden></p>
+      <div id="rf-overlaps" hidden></div><button type="button" id="rf-edit" class="rf-link" hidden><svg aria-hidden="true"><use href="{{ icons }}#pen-line"></use></svg>{{ c.edit }}</button>
+    </div>
+    <div class="rf-patterns" id="rf-patterns" hidden><h2>{{ c.patternList }}</h2><div id="rf-filters" role="group" aria-label="{{ c.patternList }}"></div></div>
+  </aside>
+</div>
+<section class="rf-guide" id="tool-notes" aria-labelledby="rf-guide-title">
+  <div class="rf-guide-head"><h2 id="rf-guide-title">{{ c.guide }}</h2><a href="{{ model.paper.features }}">{{ c.paper }}<svg aria-hidden="true"><use href="{{ icons }}#arrow-up-right"></use></svg></a></div>
+  <p>{{ c.scope }}</p><div class="rf-rule-grid">
+  {% for rule in model.rules %}{% assign desc = rule[page.lang] %}{% assign examples = rule.example %}{% if page.lang == 'zh-CN' and rule.zh_example %}{% assign examples = rule.zh_example %}{% endif %}
+    <details class="rf-rule" data-kind="{{ rule.id }}"><summary><span class="rf-rule-number" aria-hidden="true">0{{ forloop.index }}</span><span>{{ desc.name }}</span><svg aria-hidden="true"><use href="{{ icons }}#chevron-down"></use></svg></summary><div class="rf-rule-body"><p>{{ desc.why }}</p><dl><dt>{{ c.before }}</dt><dd>{{ examples[0] }}</dd><dt>{{ c.after }}</dt><dd>{{ examples[1] }}</dd></dl></div></details>
+  {% endfor %}</div>
+  <div class="rf-research"><p>{{ c.study }} {{ c.pairMethod }}</p><p><cite>{{ model.paper.title }}</cite> · Clark, Martin &amp; Mahowald (2026) · <a href="{{ model.paper.url }}">{{ model.paper.id }}</a> · <a href="{{ '/tools/web-slop-index/' | relative_url }}{% if page.lang == 'zh-CN' %}zh/{% endif %}">{{ c.reference }}</a></p></div>
+</section>
+<script id="rf-copy" type="application/json">{{ c | jsonify }}</script>
+<script id="rf-rules" type="application/json">{{ model.rules | jsonify }}</script>

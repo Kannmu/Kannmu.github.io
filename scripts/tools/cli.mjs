@@ -148,15 +148,24 @@ function build(app, output, tool) {
 }
 
 function create(catalog, args) {
-  const groupIndex = args.indexOf('--group');
-  const group = groupIndex === -1 ? catalog.groups[0].id : args.splice(groupIndex, 2)[1];
+  function take(flag) {
+    const index = args.indexOf(flag);
+    if (index === -1) return undefined;
+    const [, value] = args.splice(index, 2);
+    if (!value || value.startsWith('--') || args.includes(flag)) fail(`Specify ${flag} once with a value.`);
+    return value;
+  }
+  const group = take('--group') ?? catalog.groups[0].id;
   const category = catalog.groups.find((item) => item.id === group);
   if (!category) fail(`Unknown group: ${group}`);
+  const subgroup = take('--subgroup') ?? category.subgroups[0].id;
+  const shelf = category.subgroups.find((item) => item.id === subgroup);
+  if (!shelf) fail(`Unknown subgroup in ${group}: ${subgroup}`);
   const paths = selected(args).map((id) => ({ id, app: join(apps, id) }));
   const registered = new Set(publishedTools(catalog).map(({ id }) => id));
   for (const { id, app } of paths) if (existsSync(app) || registered.has(id)) fail(`Tool already exists: ${id}`);
   for (const { id, app } of paths) {
-    const metadata = { name: id, group, category: category.name, mark: id.slice(0, 2).toUpperCase(), description: '', tags: [], access: '浏览器本地运行' };
+    const metadata = { name: id, group, subgroup, category: shelf.name, mark: id.slice(0, 2).toUpperCase(), description: '', tags: [], access: '浏览器本地运行' };
     write(join(app, 'tool.json'), JSON.stringify(metadata, null, 2) + '\n');
     copyFileSync(join(templates, 'starter.js'), join(app, 'main.js'));
     console.log(`Created ${relative(root, app)}. Edit tool.json and main.js before publishing.`);
@@ -249,7 +258,7 @@ try {
   else if (command === 'publish') publish(catalog, args);
   else if (command === 'check' && args.length === 0) check(catalog);
   else if (command === 'redirects' && args.length === 0) writeAliases(catalog);
-  else if (!command || command === '--help') console.log('node scripts/tools/cli.mjs <new ID... [--group GROUP] | publish ID... | publish --all | check | redirects>');
+  else if (!command || command === '--help') console.log('node scripts/tools/cli.mjs <new ID... [--group GROUP] [--subgroup SUBGROUP] | publish ID... | publish --all | check | redirects>');
   else fail(`Unknown command or arguments: ${command}`);
 } catch (error) {
   console.error(error.message);

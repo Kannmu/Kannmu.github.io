@@ -29,6 +29,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -275,17 +276,44 @@ jobs:
             done
             git add -- "${radar_paths[@]}"
           fi
-          if git diff --cached --quiet; then exit 0; fi
-          git diff --cached --check
-          git -c user.name='github-actions[bot]' \
-            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m 'chore(data): refresh tool snapshots'
+          if [[ "$BUNDLE" != 'true' ]] && git diff --cached --quiet; then exit 0; fi
+          validated_base=$(git rev-parse HEAD)
+          validated_tree=$(git write-tree)
+          mapfile -d '' -t snapshot_paths < <(git diff --cached --name-only --no-renames -z)
+
+          # Retry on the latest branch tip without carrying forward stale dates or
+          # publishing a merge of snapshots that the collectors never validated.
+          publish_dir=$(mktemp -d "$RUNNER_TEMP/tool-publish.XXXXXX")
+          trap 'git worktree remove --force "$publish_dir" 2>/dev/null || rmdir "$publish_dir" 2>/dev/null || true' EXIT
           for attempt in 1 2 3; do
-            if git push origin "HEAD:refs/heads/$DEFAULT_BRANCH"; then
+            git fetch --no-tags origin "refs/heads/$DEFAULT_BRANCH"
+            git worktree add --detach "$publish_dir" FETCH_HEAD
+            for path in "${snapshot_paths[@]}"; do
+              if git -C "$publish_dir" --literal-pathspecs diff --quiet "$validated_tree" HEAD -- "$path"; then
+                continue
+              fi
+              if ! git -C "$publish_dir" --literal-pathspecs diff --quiet "$validated_base" HEAD -- "$path"; then
+                echo "::error::Upstream changed $path after validation; rerun the collectors."
+                exit 1
+              fi
+              git -C "$publish_dir" --literal-pathspecs restore --source="$validated_tree" --staged --worktree -- "$path"
+            done
+            # The daily bundle also catches up on independently committed tool edits.
+            if [[ "$BUNDLE" != 'true' ]] && git -C "$publish_dir" diff --cached --quiet; then exit 0; fi
+            publish_date=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+            (cd "$publish_dir" && node scripts/tools/directory-dates.mjs --staged-at "$publish_date")
+            git -C "$publish_dir" add -- docs/_data/tool_updates.json
+            if git -C "$publish_dir" diff --cached --quiet; then exit 0; fi
+            git -C "$publish_dir" diff --cached --check
+            GIT_AUTHOR_DATE="$publish_date" GIT_COMMITTER_DATE="$publish_date" \
+              git -C "$publish_dir" -c user.name='github-actions[bot]' \
+                -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+                commit -m 'chore(data): refresh tool snapshots'
+            if git -C "$publish_dir" push origin "HEAD:refs/heads/$DEFAULT_BRANCH"; then
               echo 'changed=true' >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            git pull --rebase origin "$DEFAULT_BRANCH"
+            git worktree remove "$publish_dir"
             sleep "$attempt"
           done
           exit 1
