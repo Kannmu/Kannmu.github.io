@@ -7,6 +7,7 @@ import json
 import re
 import sys
 from functools import lru_cache
+from hashlib import sha256
 from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
@@ -417,8 +418,28 @@ def check_icon_sprite():
     return set(ids)
 
 
+def check_versioned_assets():
+    examples = {
+        '/css/site.css': ('/', '/tools/', '/zh/tools/'),
+        '/css/readability.css': ('/', '/tools/', '/zh/tools/', '/tools/deepseek-prices/'),
+        '/js/site-locale.js': ('/', '/tools/', '/zh/tools/', '/tools/pholo/'),
+    }
+    for path, routes in examples.items():
+        asset = output(path)
+        if not asset.is_file():
+            require(False, f'Missing versioned asset: {path}')
+            continue
+        content = asset.read_bytes().replace(b'\r\n', b'\n')
+        versioned = f'{path}?v={sha256(content).hexdigest()[:12]}'
+        for route in routes:
+            doc = document(ORIGIN + route)
+            urls = (doc.scripts if path.endswith('.js') else doc.stylesheets) if doc else set()
+            require(versioned in urls, f'Missing {versioned} on {route} (check asset_versions in _config.yml)')
+
+
 def main():
     check_cloudflare_headers()
+    check_versioned_assets()
     ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     sitemap = ET.parse(ROOT / "sitemap.xml")
     rows = sitemap.findall("s:url", ns)
@@ -503,7 +524,8 @@ def main():
             if tool_id in {"calcflow", "pholo", "genplant", "image-studio", "t-sim"}:
                 require(localized.get("zh-CN") == url + "?lang=zh-CN", f"Missing Chinese app link: {url}")
                 app = document(url)
-                require(app and "/js/site-locale.js" in app.scripts, f"Missing shared language preference: {url}")
+                require(app and any(urlsplit(src).path == "/js/site-locale.js" for src in app.scripts),
+                        f"Missing shared language preference: {url}")
             for lang, other in localized.items():
                 if lang == "zh-CN" and other == url + "?lang=zh-CN":
                     require(other in chinese_links and other not in locs, f"Chinese app link is not discoverable separately from the sitemap: {other}")

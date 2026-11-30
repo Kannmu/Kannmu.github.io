@@ -1,1 +1,1 @@
-<script defer src="{{ '/js/site-locale.js' | relative_url }}" data-locale-endpoint="{{ '/site-locale' | relative_url }}"{% if include.query %} data-locale-query{% elsif page.noindex %} data-locale-fixed{% endif %}></script>
+<script defer src="{{ '/js/site-locale.js' | relative_url }}?v={{ site.asset_versions.site_locale_js }}" data-locale-endpoint="{{ '/site-locale' | relative_url }}"{% if include.query %} data-locale-query{% elsif page.noindex %} data-locale-fixed{% endif %}></script>

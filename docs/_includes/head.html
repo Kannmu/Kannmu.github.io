@@ -12,10 +12,11 @@
     <link rel="stylesheet" href="{{ '/css/dark-mode.css' | relative_url }}">
     <link rel="stylesheet" href="{{ '/css/responsive-layout.css' | relative_url }}">
     {% endunless %}
-    <link rel="stylesheet" href="{{ '/css/site.css' | relative_url }}">
+    <link rel="stylesheet" href="{{ '/css/site.css' | relative_url }}?v={{ site.asset_versions.site_css }}">
     {% if ads_page_on %}<link rel="stylesheet" href="{{ '/css/ads.css' | relative_url }}">{% endif %}
     {% if page.extra_css %}<link rel="stylesheet" href="{{ page.extra_css | relative_url }}">{% endif %}
-    <link rel="stylesheet" href="{{ '/css/readability.css' | relative_url }}">
+    <link rel="stylesheet" href="{{ '/css/readability.css' | relative_url }}?v={{ site.asset_versions.readability_css }}">
+    {% if page.page_jumps %}{% include page-jump-styles.html %}{% endif %}
     <script>
     (function (root) {
       root.classList.add('js');

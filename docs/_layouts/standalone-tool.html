@@ -57,7 +57,7 @@
   <link rel="stylesheet" href="{{ '/tools/shared/tool.css' | relative_url }}">
   <link rel="stylesheet" href="{{ '/css/ads.css' | relative_url }}">
   {% if page.tool_css %}<link rel="stylesheet" href="{{ page.tool_css | relative_url }}">{% endif %}
-  <link rel="stylesheet" href="{{ '/css/readability.css' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/css/readability.css' | relative_url }}?v={{ site.asset_versions.readability_css }}">
   {% include site-locale.html %}
   {% include ads.html %}
 </head>

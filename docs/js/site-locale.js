@@ -6,6 +6,7 @@
   const queryTool = script.hasAttribute('data-locale-query');
   const endpoint = new URL(script.dataset.localeEndpoint || '/site-locale', location.href);
   const storageKey = 'kannmu:language';
+  const detectedKey = 'kannmu:detected-language';
   const current = new URL(location.href);
   const pageLanguage = document.documentElement.lang;
   let switched = false;
@@ -106,6 +107,14 @@
     return;
   }
 
+  // Keep automatic detection separate from an explicit choice and reuse it in this tab.
+  let detected;
+  try { detected = normalize(sessionStorage.getItem(detectedKey)); } catch {}
+  if (detected) {
+    if (detected === 'zh-CN') select(detected);
+    return;
+  }
+
   // Cloudflare supplies the country of the connection. Static previews can stay in English.
   fetch(endpoint, {
     credentials: 'omit', cache: 'no-store', redirect: 'error',
@@ -116,7 +125,10 @@
       return null;
     })
     .then((result) => {
-      if (result?.language === 'zh-CN' && !preference()) select('zh-CN');
+      const language = normalize(result?.language);
+      if (!language) return;
+      try { sessionStorage.setItem(detectedKey, language); } catch {}
+      if (language === 'zh-CN' && !preference()) select(language);
     })
     .catch(() => {});
 })();

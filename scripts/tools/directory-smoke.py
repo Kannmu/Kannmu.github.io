@@ -57,6 +57,14 @@ def check_jumps(page, names, activate):
     dock = page.locator(".page-jumps")
     top, bottom = [dock.get_by_role("link", name=name, exact=True) for name in names]
     page.wait_for_function("""() => [...document.querySelectorAll('.page-jumps use')].every(use => use.getBBox().height > 0)""")
+    expect(page.locator("body#top")).to_have_count(1)
+    assert dock.evaluate("""nav => {
+      const main = nav.parentElement;
+      const bottom = main.getBoundingClientRect().bottom + window.scrollY;
+      window.scrollTo({top: Math.min(200, Math.max(0, bottom - innerHeight)), behavior: 'instant'});
+      const edge = Math.min(innerHeight, main.getBoundingClientRect().bottom);
+      return getComputedStyle(nav).position === 'sticky' && nav.getBoundingClientRect().bottom >= edge - 24;
+    }"""), "The page shortcuts must stay near the bottom of the viewport or the end of the results"
     query = urlsplit(page.url).query
     expect(top).to_be_in_viewport()
     expect(bottom).to_be_in_viewport()

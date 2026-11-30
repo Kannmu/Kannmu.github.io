@@ -7,8 +7,9 @@ const worker = readFileSync(new URL('../docs/functions/site-locale.js', import.m
 const { onRequestGet } = await import(`data:text/javascript,${encodeURIComponent(worker)}`);
 const origin = 'https://kannmu.top';
 const key = 'kannmu:language';
+const detectedKey = 'kannmu:detected-language';
 
-function visit(path, { country = 'US', saved = null, query = false, offline = false, chinese = '/zh/tools/' } = {}) {
+function visit(path, { country = 'US', saved = null, query = false, offline = false, chinese = '/zh/tools/', session = new Map() } = {}) {
   const storage = new Map(saved ? [[key, saved]] : []);
   const changes = [];
   const requests = [];
@@ -23,6 +24,10 @@ function visit(path, { country = 'US', saved = null, query = false, offline = fa
     localStorage: {
       getItem: (name) => storage.get(name),
       setItem: (name, value) => storage.set(name, value),
+    },
+    sessionStorage: {
+      getItem: (name) => session.get(name),
+      setItem: (name, value) => session.set(name, value),
     },
     MutationObserver: class { constructor(callback) { notify = callback; } observe() {} },
     fetch: async (url) => {
@@ -80,6 +85,31 @@ test('geolocation is used for bilingual default URLs without storing it as a pre
   assert.deepEqual(abroad.changes, []);
   assert.deepEqual(offline.changes, []);
   assert.deepEqual(single.requests, []);
+});
+
+test('successful detection is reused per tab without overriding a chosen language', async () => {
+  for (const [country, language] of [['US', 'en'], ['CN', 'zh-CN']]) {
+    const session = new Map();
+    const first = visit('/tools/', { country, session });
+    await settle();
+    assert.deepEqual(first.requests, ['/site-locale']);
+    assert.equal(session.get(detectedKey), language);
+    assert.equal(first.storage.size, 0);
+    const next = visit('/tools/pholo/?example=1#edit', { query: true, session });
+    assert.deepEqual(next.requests, []);
+    assert.deepEqual(next.changes, language === 'zh-CN' ? ['/tools/pholo/?example=1&lang=zh-CN#edit'] : []);
+    const explicit = visit('/tools/', { saved: 'en', session });
+    assert.deepEqual(explicit.requests, []);
+    assert.deepEqual(explicit.changes, []);
+  }
+});
+
+test('an unavailable edge detection can be retried on the next page', async () => {
+  const session = new Map();
+  visit('/tools/', { offline: true, session });
+  await settle();
+  assert.equal(session.size, 0);
+  assert.deepEqual(visit('/tools/', { session }).requests, ['/site-locale']);
 });
 
 test('manual choices persist across pages and explicit language URLs stay accessible', () => {
