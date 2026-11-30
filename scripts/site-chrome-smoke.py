@@ -98,6 +98,19 @@ def check(base, browser):
         assert urlsplit(plain.locator('[data-site-language]').get_attribute('href')).path != route
     no_js.close()
 
+    # The switch must work before deferred scripts load (or if they never do).
+    early = browser.new_context(service_workers='block')
+    early.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+    early.route('**/js/{site-chrome,site-search,site-locale}.js*', lambda route: route.abort())
+    first_paint = early.new_page()
+    first_paint.goto(base + '/about/?ref=early#research', wait_until='commit')
+    first_paint.locator('[data-site-language]').click()
+    expect(first_paint).to_have_url(base + '/zh/about/?ref=early#research')
+    first_paint.locator('[data-site-language]').click()
+    expect(first_paint).to_have_url(base + '/about/?ref=early#research')
+    assert first_paint.evaluate("localStorage.getItem('kannmu:language')") == 'en'
+    early.close()
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

@@ -51,6 +51,8 @@ class Document(HTMLParser):
         self.resources = set()
         self.links = set()
         self.scripts = set()
+        self.early_locale = False
+        self.site_language_links = 0
         self.stylesheets = set()
         self.times = set()
         self.has_ad_unit = False
@@ -95,8 +97,13 @@ class Document(HTMLParser):
             self.stylesheets.add(attr.get("href"))
         elif tag == "a" and attr.get("href"):
             self.links.add(attr["href"])
-        elif tag == "script" and attr.get("src"):
-            self.scripts.add(attr["src"])
+            if "data-site-language" in attr:
+                self.site_language_links += 1
+        elif tag == "script":
+            if attr.get("src"):
+                self.scripts.add(attr["src"])
+            elif "data-locale-endpoint" in attr and self.site_language_links == 0:
+                self.early_locale = True
         elif tag == "ins" and "adsbygoogle" in attr.get("class", "").split():
             self.has_ad_unit = True
         elif tag == "use":
@@ -426,8 +433,12 @@ def check_versioned_assets():
         '/js/site.js': ('/', '/zh/about/', '/tools/'),
         '/js/site-chrome.js': ('/', '/tools/', '/about/', '/archive/', '/zh/Portfolio/', '/zh/lab/'),
         '/js/site-search.js': ('/', '/tools/', '/about/', '/archive/', '/zh/Portfolio/', '/zh/lab/'),
-        '/js/site-locale.js': ('/', '/tools/', '/zh/tools/', '/tools/pholo/'),
+        '/js/site-locale.js': ('/tools/pholo/', '/tools/deepseek-prices/', '/tools/rmb-trip-fx/'),
     }
+    for route in ('/', '/tools/', '/about/', '/zh/about/', '/archive/', '/zh/Portfolio/', '/zh/lab/'):
+        doc = document(ORIGIN + route)
+        require(doc and doc.early_locale and doc.site_language_links == 1,
+                f'Missing pre-render language switch runtime on {route}')
     for path, routes in examples.items():
         asset = output(path)
         if not asset.is_file():
