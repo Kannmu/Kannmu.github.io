@@ -117,6 +117,11 @@ def canvas_point(page, x_ratio=0.55, y_ratio=0.53):
 
 
 def check_pointer_zoom_and_pan(page, original):
+    page.wait_for_function("""() => {
+      const f = document.querySelector('.layout-frame')?.getBoundingClientRect();
+      const v = document.querySelector('.canvas-viewport');
+      return !!f && !!v && v.clientWidth > 100 && v.clientHeight > 100 && f.width > 100 && f.height > 100;
+    }""")
     x, y = canvas_point(page)
     frame = position(page, FRAME)
     anchor_x = (x - frame['x']) / frame['width']

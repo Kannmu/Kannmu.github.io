@@ -322,6 +322,7 @@ def main():
         expect(search_zh).to_be_focused()
         expect(categories).not_to_have_attribute("open", "")
         search_zh.fill("photo")
+        expect(mobile).to_have_url(f"{base}/zh/tools/?q=photo")
         check_jumps(mobile, ("回到顶部", "跳到底部"), lambda link: link.tap())
 
         static = browser.new_page(java_script_enabled=False, reduced_motion="reduce", service_workers="block",
