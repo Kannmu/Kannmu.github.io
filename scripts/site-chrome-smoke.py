@@ -231,6 +231,71 @@ def portfolio_dialog(base, browser):
         context.close()
 
 
+def theme_preferences(base, browser):
+    context = browser.new_context(color_scheme='light', reduced_motion='reduce', service_workers='block')
+    context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+    first, second = context.new_page(), context.new_page()
+
+    def check_theme(page, theme, preference):
+        root = page.locator('html')
+        expect(root).to_have_attribute('data-theme', theme)
+        expect(root).to_have_css('color-scheme', preference or 'light dark')
+        expect(page.locator('meta[name="color-scheme"]')).to_have_attribute('content', preference or 'light dark')
+        expect(page.locator('#themeToggle')).to_have_attribute('aria-pressed', str(theme == 'dark').lower())
+        assert page.evaluate("localStorage.getItem('theme')") == preference
+
+    first.goto(base + '/')
+    second.goto(base + '/zh/tools/datasets/')
+    check_theme(first, 'light', None)
+    check_theme(second, 'light', None)
+    first.locator('#themeToggle').press('Enter')
+    check_theme(first, 'dark', 'dark')
+    check_theme(second, 'dark', 'dark')
+    expect(second.locator('.toolbox-card').first).to_have_css('background-color', 'rgb(22, 34, 28)')
+    first.emulate_media(color_scheme='dark')
+    check_theme(first, 'dark', 'dark')
+    first.emulate_media(color_scheme='light')
+    check_theme(first, 'dark', 'dark')
+    second.locator('#themeToggle').click()
+    check_theme(second, 'light', None)
+    check_theme(first, 'light', None)
+    first.emulate_media(color_scheme='dark')
+    check_theme(first, 'dark', None)
+    check_theme(second, 'light', None)
+    first.locator('#themeToggle').click()
+    check_theme(first, 'light', 'light')
+    check_theme(second, 'light', 'light')
+
+    first.route('**/js/site-chrome.js*', lambda route: route.abort())
+    first.reload(wait_until='domcontentloaded')
+    expect(first.locator('#themeToggle')).to_be_hidden()
+    expect(first.locator('meta[name="color-scheme"]')).to_have_attribute('content', 'light')
+    expect(first.locator('html')).to_have_css('color-scheme', 'light')
+    context.close()
+
+    blocked = browser.new_context(color_scheme='light', service_workers='block')
+    blocked.add_init_script('''
+        sessionStorage.setItem('kannmu:detected-language', 'en');
+        Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage disabled'); } });
+    ''')
+    page = blocked.new_page()
+    page.goto(base + '/tools/')
+    page.locator('#themeToggle').click()
+    expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
+    expect(page.locator('meta[name="color-scheme"]')).to_have_attribute('content', 'dark')
+    blocked.close()
+
+    plain = browser.new_context(java_script_enabled=False, color_scheme='dark', service_workers='block')
+    page = plain.new_page()
+    page.goto(base + '/zh/tools/')
+    expect(page.locator('#themeToggle')).to_be_hidden()
+    expect(page.locator('html')).to_have_css('color-scheme', 'light dark')
+    expect(page.locator('body')).to_have_css('background-color', 'rgb(16, 26, 21)')
+    expect(page.locator('#siteHeader')).to_have_css('background-color', 'rgb(16, 26, 21)')
+    expect(page.locator('.toolbox-card').first).to_have_css('background-color', 'rgb(22, 34, 28)')
+    plain.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('url', nargs='?', default='http://127.0.0.1:4188')
@@ -241,9 +306,10 @@ def main():
         try:
             check(args.url.rstrip('/'), browser)
             portfolio_dialog(args.url.rstrip('/'), browser)
+            theme_preferences(args.url.rstrip('/'), browser)
         finally:
             browser.close()
-    print('Shared chrome passed: bilingual routes, responsive focus, search, photo viewer, and no-JS navigation.')
+    print('Shared chrome passed: bilingual routes, theme preferences, responsive focus, search, and photo viewer.')
 
 
 if __name__ == '__main__':

@@ -185,22 +185,23 @@
 }
 
 html {
+  color-scheme: light dark;
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--nav-h) + 28px);
   -webkit-text-size-adjust: 100%;
 }
 
-html[data-theme="light"],
-html[data-theme="dark"] {
-  color-scheme: light dark;
-}
-
-html[data-theme="light"] {
+html:has(> head > meta[name="color-scheme"][content="light"]) {
   color-scheme: light;
 }
 
-html[data-theme="dark"] {
+html:has(> head > meta[name="color-scheme"][content="dark"]) {
   color-scheme: dark;
+}
+
+@supports not selector(:has(meta)) {
+  html[data-theme="light"] { color-scheme: light; }
+  html[data-theme="dark"] { color-scheme: dark; }
 }
 
 body {
@@ -3721,6 +3722,27 @@ html[data-lang="zh"] .intro-copy p:first-of-type::first-letter {
   --accent-soft: rgba(46, 96, 67, .1);
   --teal: #2e6043;
   --teal-soft: var(--accent-soft);
+}
+
+/* Preserve the system palette when scripting does not set data-theme. */
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    --paper: #101a15;
+    --paper-2: #17241b;
+    --paper-3: #202e24;
+    --ink: #edf3ee;
+    --ink-2: #c4d3c8;
+    --ink-3: #a0b5a6;
+    --on-band-2: #9b988f;
+    --line: rgba(242, 240, 234, 0.14);
+    --line-2: rgba(242, 240, 234, 0.28);
+    --accent: #a6cbb1;
+    --accent-2: var(--accent);
+    --accent-soft: rgba(166, 203, 177, .12);
+    --teal: var(--accent);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 20px -14px rgba(0, 0, 0, 0.9);
+    --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.5), 0 26px 56px -30px rgba(0, 0, 0, 0.95);
+  }
 }
 
 html[data-theme='dark'] {

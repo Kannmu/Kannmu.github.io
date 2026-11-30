@@ -17,6 +17,16 @@
   --tool-edge: #354b40;
   --tool-access: #ebbe77;
 }
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) .toolbox {
+    --tool-accent: #92dbb2;
+    --tool-tint: #20392e;
+    --tool-muted: #b2c3b8;
+    --tool-surface: #16221c;
+    --tool-edge: #354b40;
+    --tool-access: #ebbe77;
+  }
+}
 .toolbox [hidden] { display: none !important; }
 .toolbox svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .toolbox :is(a, button, input):focus-visible { outline: 2px solid var(--tool-accent); outline-offset: 3px; }

@@ -20,6 +20,17 @@ html:is([data-theme='dark'], .sp-flat) {
   --chrome-hover: #223228;
 }
 
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme], .sp-flat) {
+    --chrome-bg: var(--paper);
+    --chrome-ink: var(--ink);
+    --chrome-muted: #b4c5b9;
+    --chrome-accent: #acd5b7;
+    --chrome-line: #3e5145;
+    --chrome-hover: #223228;
+  }
+}
+
 body.sp-body { padding-block-start: var(--nav-h); }
 html.sp-flat { scroll-padding-top: var(--nav-h); }
 /* The document already reserves the fixed header with scroll-padding. */

@@ -4,27 +4,44 @@
   if (!document.getElementById('siteHeader')) return;
 
   const themeButton = document.getElementById('themeToggle');
-  if (themeButton) {
+  const schemeMeta = document.querySelector('meta[name="color-scheme"]');
+  if (themeButton && schemeMeta) {
     const scheme = matchMedia('(prefers-color-scheme: dark)');
-    function savedTheme() {
-      try {
-        const value = localStorage.getItem('theme');
-        return value === 'light' || value === 'dark' ? value : null;
-      } catch { return null; }
-    }
-    function updateTheme(theme, remember = false) {
+    const systemTheme = () => scheme.matches ? 'dark' : 'light';
+    const asOverride = (value) => value === 'light' || value === 'dark' ? value : null;
+    let override = asOverride(schemeMeta.content);
+    let storage;
+    try {
+      storage = localStorage;
+      override = asOverride(storage.getItem('theme'));
+    } catch { /* Keep the current preference in memory. */ }
+
+    function updateTheme() {
+      const theme = override || systemTheme();
+      schemeMeta.content = override || 'light dark';
       root.dataset.theme = theme;
       themeButton.setAttribute('aria-pressed', String(theme === 'dark'));
-      if (remember) {
-        try { localStorage.setItem('theme', theme); } catch { /* Storage may be blocked. */ }
-      }
       window.dispatchEvent(new CustomEvent('themechange', { detail: { theme } }));
     }
-    updateTheme(savedTheme() || (scheme.matches ? 'dark' : 'light'));
+
+    updateTheme();
     themeButton.hidden = false;
-    themeButton.addEventListener('click', () => updateTheme(root.dataset.theme === 'dark' ? 'light' : 'dark', true));
-    scheme.addEventListener('change', () => {
-      if (!savedTheme()) updateTheme(scheme.matches ? 'dark' : 'light');
+    themeButton.addEventListener('click', () => {
+      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      override = next === systemTheme() ? null : next;
+      try {
+        if (override) storage?.setItem('theme', override);
+        else storage?.removeItem('theme');
+      } catch { /* The toggle still works when storage is blocked. */ }
+      updateTheme();
+    });
+    const updateSystemTheme = () => { if (!override) updateTheme(); };
+    if (scheme.addEventListener) scheme.addEventListener('change', updateSystemTheme);
+    else scheme.addListener(updateSystemTheme);
+    window.addEventListener('storage', (event) => {
+      if (event.storageArea !== storage || (event.key !== 'theme' && event.key !== null)) return;
+      override = asOverride(event.newValue);
+      updateTheme();
     });
   }
 

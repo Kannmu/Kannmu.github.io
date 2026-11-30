@@ -1,6 +1,7 @@
 """Verify first-load asset boundaries and on-demand publication refresh in Chromium."""
 
 import argparse
+import re
 from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
@@ -45,6 +46,32 @@ def asset_boundaries(browser, base):
         assert progress.evaluate('el => !el.style.transform')
     page.emulate_media(reduced_motion='reduce')
     expect(progress).to_be_hidden()
+    context.close()
+
+
+def directory_assets(browser, base):
+    context = browser.new_context(service_workers='block')
+    context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+    page = context.new_page()
+    directory_urls = set()
+    requested = set()
+    page.on('request', lambda request: requested.add(urlsplit(request.url).path))
+    for locale in ('', '/zh'):
+        for route in ('/tools/', '/games/', '/tools/datasets/'):
+            requested.clear()
+            url = base + locale + route
+            response = page.goto(url, wait_until='domcontentloaded')
+            assert response and response.ok and page.url == url, url
+            sheet = page.locator('link[rel="stylesheet"][href*="/tools/shared/directory.css"]')
+            expect(sheet).to_have_count(1)
+            expect(sheet).to_have_attribute('href', re.compile(r'directory\.css\?v=[0-9a-f]{12}$'))
+            directory_urls.add(sheet.get_attribute('href'))
+            if route == '/tools/datasets/':
+                assert '/js/site.js' not in requested, requested
+                expect(page.locator('script[src*="/js/site.js"]')).to_have_count(0)
+                expect(page.locator('.site-footer a[target="_blank"][rel~="noreferrer"]')).to_have_count(3)
+                expect(page.locator('[data-dataset-id] a[download]').first).to_be_visible()
+    assert len(directory_urls) == 1, directory_urls
     context.close()
 
 
@@ -140,11 +167,12 @@ def main():
         browser = runtime.chromium.launch(channel=args.channel)
         try:
             asset_boundaries(browser, base)
+            directory_assets(browser, base)
             gallery_asset_boundaries(browser, base)
             publication_refresh(browser, base)
         finally:
             browser.close()
-    print('Performance checks passed: scoped CSS, gallery thumbnails, native scroll progress, and on-demand publication refresh.')
+    print('Performance checks passed: scoped CSS and scripts, gallery thumbnails, and on-demand publication refresh.')
 
 
 if __name__ == '__main__':

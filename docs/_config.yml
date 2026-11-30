@@ -14,17 +14,18 @@ game_catalog_path: /games/catalog.json
 tool_icon_path: /tools/shared/icons.svg?v=6
 # First 12 hex digits of each asset's SHA-256 (LF line endings). Checked at build validation.
 asset_versions:
-  site_css: '56050b9fe09b'
+  site_css: '2263aee81f91'
   readability_css: '45129171faaf'
-  site_chrome_css: 'c3736d857979'
+  site_chrome_css: '2397dca58675'
   site_js: '44795ddc5fb6'
-  site_chrome_js: '7bd640736c14'
+  site_chrome_js: '9139ac05347b'
   site_search_js: 'ca8d53ebef1c'
   site_locale_js: 'ce558ba8067e'
   academic_sync_js: '71d219cdead0'
   space_css: 'c9813b3f6391'
   space_pages_css: '7980ed2a0209'
   prose_css: '4969ccb72ed6'
+  tool_directory_css: 'ab0cd0c02387'
   article_archive_css: 'c361618c2562'
   article_archive_js: 'ca61ecb3798c'
 # Keep the publisher in sync with ads.txt and the standalone tools' Vite builds.
