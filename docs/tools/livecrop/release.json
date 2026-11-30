@@ -1,0 +1,361 @@
+{
+  "name": "LiveCrop Lite",
+  "version": "1.0.0",
+  "released": "2026-11-30",
+  "author": "Kannmu",
+  "task": "Rank axis-aligned rectangular crops in a browser",
+  "model": {
+    "file": "model-v1-dd37f4e0.bin",
+    "sha256": "dd37f4e06fa6e9fd2fb72117e392dad1a9105d0642e2e8fe6385ff31f27374da",
+    "bytes": 6762,
+    "trainable_parameters": 3121,
+    "format": "little-endian IEEE float16, LCL1",
+    "descriptor": "96x96 RGB, eight integral maps, a 4x4 grid per crop, then 128-24-1 with ReLU",
+    "shape_coefficients": {
+      "sqrt_fraction_of_area": 12,
+      "negative_center_distance_in_half_widths": 8
+    }
+  },
+  "training": {
+    "seed": 1703,
+    "torch": "2.11.0+cu128",
+    "device": "NVIDIA GeForce RTX 5080",
+    "sources": {
+      "train": 22456,
+      "val": 1495,
+      "test": 997
+    },
+    "excluded": {
+      "train": 41,
+      "val": 4,
+      "test": 4
+    },
+    "split_sha256": {
+      "train": "f949bc3b8c5daaa4312d7059a7b69a404e117ef56950fcff71719be39ebaab51",
+      "val": "97880116b483a45fdf002f201ca358630811ce46e64281b4f1213a19be1437be",
+      "test": "16e0f375d31ef4042b0442408d4da4da4ab3203c0127c65f9174d32ae37c9b93"
+    },
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": 0.39896607398986816,
+        "val_pair_accuracy": 0.8205183744430542
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.29205942153930664,
+        "val_pair_accuracy": 0.83362877368927
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.27183282375335693,
+        "val_pair_accuracy": 0.8407524824142456
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.25725457072257996,
+        "val_pair_accuracy": 0.8482775688171387
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.24619653820991516,
+        "val_pair_accuracy": 0.853394627571106
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.23758481442928314,
+        "val_pair_accuracy": 0.8545317649841309
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.22994033992290497,
+        "val_pair_accuracy": 0.8556354641914368
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.22411836683750153,
+        "val_pair_accuracy": 0.8570066690444946
+      },
+      {
+        "epoch": 9,
+        "train_loss": 0.21811698377132416,
+        "val_pair_accuracy": 0.8635618686676025
+      },
+      {
+        "epoch": 10,
+        "train_loss": 0.21373389661312103,
+        "val_pair_accuracy": 0.8639297485351562
+      },
+      {
+        "epoch": 11,
+        "train_loss": 0.21009458601474762,
+        "val_pair_accuracy": 0.8666722178459167
+      },
+      {
+        "epoch": 12,
+        "train_loss": 0.20633503794670105,
+        "val_pair_accuracy": 0.8666387796401978
+      },
+      {
+        "epoch": 13,
+        "train_loss": 0.20317363739013672,
+        "val_pair_accuracy": 0.8687458038330078
+      },
+      {
+        "epoch": 14,
+        "train_loss": 0.19887153804302216,
+        "val_pair_accuracy": 0.8676421642303467
+      },
+      {
+        "epoch": 15,
+        "train_loss": 0.1961233913898468,
+        "val_pair_accuracy": 0.8685786128044128
+      },
+      {
+        "epoch": 16,
+        "train_loss": 0.19400601089000702,
+        "val_pair_accuracy": 0.8692474961280823
+      },
+      {
+        "epoch": 17,
+        "train_loss": 0.190684974193573,
+        "val_pair_accuracy": 0.8693143725395203
+      },
+      {
+        "epoch": 18,
+        "train_loss": 0.18877862393856049,
+        "val_pair_accuracy": 0.871755838394165
+      },
+      {
+        "epoch": 19,
+        "train_loss": 0.18647965788841248,
+        "val_pair_accuracy": 0.8715886473655701
+      },
+      {
+        "epoch": 20,
+        "train_loss": 0.1841772496700287,
+        "val_pair_accuracy": 0.8730267286300659
+      },
+      {
+        "epoch": 21,
+        "train_loss": 0.18281257152557373,
+        "val_pair_accuracy": 0.8740301132202148
+      },
+      {
+        "epoch": 22,
+        "train_loss": 0.18119239807128906,
+        "val_pair_accuracy": 0.8745317459106445
+      },
+      {
+        "epoch": 23,
+        "train_loss": 0.1801469326019287,
+        "val_pair_accuracy": 0.8760702013969421
+      },
+      {
+        "epoch": 24,
+        "train_loss": 0.17853818833827972,
+        "val_pair_accuracy": 0.874933123588562
+      },
+      {
+        "epoch": 25,
+        "train_loss": 0.17699967324733734,
+        "val_pair_accuracy": 0.8763043284416199
+      },
+      {
+        "epoch": 26,
+        "train_loss": 0.17611591517925262,
+        "val_pair_accuracy": 0.874966561794281
+      },
+      {
+        "epoch": 27,
+        "train_loss": 0.17600588500499725,
+        "val_pair_accuracy": 0.8761036992073059
+      },
+      {
+        "epoch": 28,
+        "train_loss": 0.17418932914733887,
+        "val_pair_accuracy": 0.877173900604248
+      },
+      {
+        "epoch": 29,
+        "train_loss": 0.1730029135942459,
+        "val_pair_accuracy": 0.877207338809967
+      },
+      {
+        "epoch": 30,
+        "train_loss": 0.172909677028656,
+        "val_pair_accuracy": 0.8761705756187439
+      },
+      {
+        "epoch": 31,
+        "train_loss": 0.17189456522464752,
+        "val_pair_accuracy": 0.8769397735595703
+      },
+      {
+        "epoch": 32,
+        "train_loss": 0.1714613288640976,
+        "val_pair_accuracy": 0.8794816136360168
+      },
+      {
+        "epoch": 33,
+        "train_loss": 0.1710277795791626,
+        "val_pair_accuracy": 0.8779431581497192
+      },
+      {
+        "epoch": 34,
+        "train_loss": 0.1698993444442749,
+        "val_pair_accuracy": 0.8802173733711243
+      },
+      {
+        "epoch": 35,
+        "train_loss": 0.1698351800441742,
+        "val_pair_accuracy": 0.8779765963554382
+      },
+      {
+        "epoch": 36,
+        "train_loss": 0.16961517930030823,
+        "val_pair_accuracy": 0.8783444762229919
+      },
+      {
+        "epoch": 37,
+        "train_loss": 0.16855214536190033,
+        "val_pair_accuracy": 0.878244161605835
+      },
+      {
+        "epoch": 38,
+        "train_loss": 0.16831836104393005,
+        "val_pair_accuracy": 0.880317747592926
+      },
+      {
+        "epoch": 39,
+        "train_loss": 0.167972594499588,
+        "val_pair_accuracy": 0.880484938621521
+      },
+      {
+        "epoch": 40,
+        "train_loss": 0.16763348877429962,
+        "val_pair_accuracy": 0.8788796067237854
+      }
+    ],
+    "selected_epoch": 39,
+    "val_pair_accuracy": 0.880484938621521,
+    "test_pair_accuracy_fp32": 0.8782346844673157,
+    "gaic_calibration_images": 1036,
+    "calibration_mos": 3.6058301158301154
+  },
+  "evaluation": {
+    "test_images": 200,
+    "candidates": 17347,
+    "means_mos_midrank_spearman": {
+      "uniform": [
+        2.886509064118544,
+        0.5,
+        0.0
+      ],
+      "center": [
+        3.0581000000000014,
+        0.5857140896921017,
+        0.30576668593054307
+      ],
+      "prior": [
+        3.7004999999999995,
+        0.7925920659650096,
+        0.3564250223789528
+      ],
+      "visual": [
+        3.0340499999999992,
+        0.5481198373955594,
+        0.2314239910454387
+      ],
+      "v5": [
+        3.2059000000000015,
+        0.6143333812260532,
+        0.30493192949366926
+      ],
+      "lite": [
+        3.6455499999999996,
+        0.7683989428980291,
+        0.3449014137214403
+      ],
+      "oracle": [
+        4.45515,
+        0.991101940520703,
+        1.0
+      ]
+    },
+    "paired_mos_delta_ci95": {
+      "center": [
+        0.58745,
+        0.48029875,
+        0.68995
+      ],
+      "prior": [
+        -0.05494999999999999,
+        -0.10921375,
+        -0.008399999999999998
+      ],
+      "v5": [
+        0.43965000000000004,
+        0.30319625,
+        0.5869537499999999
+      ],
+      "uniform": [
+        0.7590409358814569,
+        0.6698495030143564,
+        0.8402389881950214
+      ]
+    },
+    "quantized_same_winner": 200,
+    "max_quantized_score_diff": 0.01065206527709961,
+    "v5_checkpoint_bytes": 99654023,
+    "v5_parameters": 24899201,
+    "test_ids_sha256": "7643a271782de8411af02bd1c39fd5a1c5692e1ce27b848fb92b823064cb28ec"
+  },
+  "benchmark": {
+    "image": [
+      720,
+      448
+    ],
+    "ratio": "1:1",
+    "warmups": 10,
+    "runs": 100,
+    "candidates": 80,
+    "p50_ms": 0.6,
+    "p95_ms": 1.1,
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600K",
+    "browser": "Chromium 158.0.8127.38",
+    "scope": "warm descriptor and candidate ranking only; excludes decode, model loading, rendering and export"
+  },
+  "release_checks": {
+    "identical_digest_on_training_replay": true,
+    "verified_files": 3,
+    "max_mean_abs_rgb_difference_8bit": 0.22353850305080414,
+    "exif_orientation_6_verified": true
+  },
+  "units": {
+    "means_mos_midrank_spearman": [
+      "mean opinion score of selected crop (1 to 5)",
+      "within-image percentile with midranks (0 to 1)",
+      "mean within-image Spearman correlation"
+    ],
+    "paired_mos_delta_ci95": [
+      "mean Lite minus reference score",
+      "2.5th percentile",
+      "97.5th percentile"
+    ],
+    "replicates": 5000
+  },
+  "method_keys": {
+    "uniform": "expected value of a uniform random choice",
+    "center": "candidate closest to centered 80% width and height",
+    "prior": "same area and center preferences, no visual term",
+    "visual": "learned visual score alone",
+    "v5": "frozen quad-energy V5 best weights on the same rectangles",
+    "lite": "released score",
+    "oracle": "highest recorded rating for each image"
+  },
+  "scope": "Official GAIC conference test images and their rated rectangles; browser suggestions use a separate grid for the chosen ratio.",
+  "paper": "livecrop-lite.pdf",
+  "latex_source": "/downloads/livecrop-lite-1.0.0-tex.zip",
+  "website": "https://kannmu.top/tools/livecrop/"
+}

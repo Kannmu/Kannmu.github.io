@@ -1,0 +1,86 @@
+en:
+  paper: Research paper (PDF)
+  add: Add photos
+  drop: Drop photos here
+  choose: Choose photos
+  formats: JPEG, PNG or WebP
+  ratio: Crop ratio
+  originalRatio: Source ratio
+  example: Try this photo
+  exampleAlt: A stream in a green forest
+  original: Source
+  result: Crop
+  results: Photos
+  options: Frame
+  cancel: Stop
+  clear: Clear batch
+  format: Export as
+  save: Save crop
+  copyImage: Copy image
+  copyData: Copy coordinates
+  json: Save JSON
+  zip: Download ZIP
+  local: On this device
+  jsOff: Turn on JavaScript to crop photos.
+  js:
+    working: Processing
+    exporting: Exporting
+    ready: Ready
+    stopped: Stopped
+    done: Download ready
+    copied: Copied
+    failed: Could not read this image.
+    type: Choose a JPEG, PNG or WebP still image.
+    animated: Choose a still image.
+    size: Maximum per photo is 32 MiB, 50 MP and 16,384 px on either side.
+    limit: A batch holds up to 64 photos.
+    model: Model unavailable. Check the connection and retry.
+    clipboard: Clipboard unavailable. Use a download instead.
+    zipLimit: ZIP exceeds 256 MiB. Export smaller batches.
+    exportError: Export failed. Try a single crop or a smaller batch.
+    frame: Frame
+    errorCount: skipped
+    retry: Retry
+zh-CN:
+  paper: 英文论文（PDF）
+  add: 添加照片
+  drop: 把照片拖到这里
+  choose: 选择照片
+  formats: JPEG、PNG 或 WebP
+  ratio: 裁剪比例
+  originalRatio: 原图比例
+  example: 试用这张照片
+  exampleAlt: 林荫下流过岩石的溪水
+  original: 原图
+  result: 裁剪结果
+  results: 照片
+  options: 构图
+  cancel: 停止
+  clear: 清空本批
+  format: 导出格式
+  save: 保存裁剪图
+  copyImage: 复制图片
+  copyData: 复制坐标
+  json: 保存 JSON
+  zip: 下载 ZIP
+  local: 本机处理
+  jsOff: 请启用 JavaScript 以裁剪照片。
+  js:
+    working: 正在处理
+    exporting: 正在导出
+    ready: 已就绪
+    stopped: 已停止
+    done: 已生成下载
+    copied: 已复制
+    failed: 无法读取这张图片。
+    type: 请选择 JPEG、PNG 或 WebP 静态图片。
+    animated: 请选择静态图片。
+    size: 每张照片最多 32 MiB、5000 万像素，单边最多 16384 像素。
+    limit: 每批最多 64 张照片。
+    model: 无法加载模型，请检查网络后重试。
+    clipboard: 无法访问剪贴板，请使用下载。
+    zipLimit: ZIP 超过 256 MiB，请分批导出。
+    exportError: 导出失败，请单张导出或减少每批数量。
+    frame: 构图
+    errorCount: 项已跳过
+    retry: 重试

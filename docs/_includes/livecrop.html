@@ -1,0 +1,39 @@
+{% assign t = site.data.livecrop_copy[page.lang] %}
+<div id="lc-app">
+  <header class="lc-heading"><h1>LiveCrop <span>Lite</span></h1>
+    <a href="{{ '/tools/livecrop/livecrop-lite.pdf' | relative_url }}" type="application/pdf">{% include ui-icon.html name='book-open' %}{{ t.paper }}</a>
+  </header>
+  <div class="lc-toolbar">
+    <div class="lc-ratio"><label for="lc-ratio">{{ t.ratio }}</label>
+      <select class="kt-field" id="lc-ratio"><option value="1">1:1</option><option value="0.8">4:5</option><option value="1.5">3:2</option><option value="1.7777777777777777">16:9</option><option value="0.5625">9:16</option><option value="0">{{ t.originalRatio }}</option></select></div>
+    <span class="lc-local">{% include ui-icon.html name='shield' %}{{ t.local }}</span>
+    <button id="lc-add" class="kt-button" hidden>{% include ui-icon.html name='plus' %}{{ t.add }}</button>
+    <button id="lc-clear" class="kt-button lc-icon" title="{{ t.clear }}" aria-label="{{ t.clear }}" hidden>{% include ui-icon.html name='x' %}</button>
+    <button id="lc-stop" class="kt-button" hidden>{{ t.cancel }}</button>
+  </div>
+  <input id="lc-input" class="kt-visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple tabindex="-1" aria-label="{{ t.choose }}">
+  <div id="lc-empty" class="lc-empty">
+    <div class="lc-drop"><span class="lc-drop-icon">{% include ui-icon.html name='images' %}</span>
+      <h2>{{ t.drop }}</h2><p>{{ t.formats }}</p><button id="lc-choose" class="kt-button kt-button--primary">{% include ui-icon.html name='plus' %}{{ t.choose }}</button></div>
+    <button id="lc-example" class="lc-example"><img width="320" height="199" src="{{ '/tools/livecrop/stream-preview.webp' | relative_url }}" alt="{{ t.exampleAlt }}"><span>{{ t.example }} {% include ui-icon.html name='arrow-up-right' %}</span></button>
+  </div>
+  <div class="lc-progress"><output id="lc-status" role="status" aria-live="polite"></output><progress id="lc-progress" hidden></progress></div>
+  <noscript>{{ t.jsOff }}</noscript>
+  <ul id="lc-errors" hidden></ul>
+  <section id="lc-edit" hidden>
+    <div class="lc-work-heading"><h2 id="lc-name"></h2><div class="lc-choices" id="lc-choices" role="group" aria-label="{{ t.options }}"></div></div>
+    <div class="lc-compare">
+      <figure><div class="lc-stage"><canvas id="lc-source" aria-label="{{ t.original }}"></canvas></div><figcaption>{{ t.original }} <output id="lc-size"></output></figcaption></figure>
+      <figure><div class="lc-stage"><canvas id="lc-result" aria-label="{{ t.result }}"></canvas></div><figcaption>{{ t.result }} <output id="lc-out-size"></output></figcaption></figure>
+    </div>
+    <div class="lc-exports"><label class="lc-format">{{ t.format }} <select class="kt-field" id="lc-format"><option>JPEG</option><option>PNG</option></select></label>
+      <button id="lc-save" class="kt-button">{% include ui-icon.html name='download' %}{{ t.save }}</button>
+      <button id="lc-copy-img" class="kt-button">{% include ui-icon.html name='copy' %}{{ t.copyImage }}</button></div>
+    <div class="lc-batch-head"><h2>{{ t.results }} <span id="lc-count"></span></h2></div>
+    <div id="lc-list" class="lc-list" role="group" aria-label="{{ t.results }}"></div>
+    <div class="lc-exports lc-bulk"><button id="lc-zip" class="kt-button kt-button--primary">{% include ui-icon.html name='download' %}{{ t.zip }}</button>
+      <button id="lc-copy-data" class="kt-button">{% include ui-icon.html name='copy' %}{{ t.copyData }}</button>
+      <button id="lc-json" class="kt-button">{% include ui-icon.html name='code' %}{{ t.json }}</button></div>
+  </section>
+</div>
+<script type="application/json" id="lc-copy">{{ t.js | jsonify }}</script>

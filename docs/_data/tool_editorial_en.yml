@@ -1,3 +1,9 @@
+livecrop:
+  purpose: Batch photo cropping
+  description: Compare frames for a batch of photos and save the crops or their coordinates.
+  access: Runs in your browser
+  zh:
+    name: LiveCrop Lite 智能裁剪
 calcflow:
   purpose: Linked calculator
   description: Link calculations so changing one number updates the results that use it.

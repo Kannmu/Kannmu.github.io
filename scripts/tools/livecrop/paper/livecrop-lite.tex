@@ -1,0 +1,115 @@
+\documentclass[10pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{arxiv}
+\usepackage{graphicx,booktabs,amsmath,array,xcolor}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal]{hyperref}
+\usepackage{microtype}
+\input{measurements}
+\definecolor{ink}{HTML}{26493E}
+\newcommand{\panel}[3]{\begin{minipage}[b]{#1}\centering\includegraphics[width=\linewidth,height=#2,keepaspectratio]{figures/#3}\end{minipage}}
+\title{LiveCrop Lite: Choosing a Frame for a Photo in a Browser}
+\author{Kannmu}
+\date{November 30, 2026}
+\renewcommand{\shorttitle}{LiveCrop Lite}
+\renewcommand{\headeright}{Kannmu}
+\hypersetup{pdftitle={LiveCrop Lite: Choosing a Frame for a Photo in a Browser},pdfauthor={Kannmu},pdfsubject={A small model for ranking rectangular crops},pdfkeywords={photography, cropping, composition, browser}}
+\begin{document}
+\maketitle
+\raggedbottom
+\begin{abstract}
+A photo can fit a square in several ways. A crop that keeps the subject can still remove the space that gives the subject context. We built a small model that compares possible frames. We trained it on finished photographs and used separate ratings from people to set two preferences for the size and position of a frame. The file that the browser downloads for the model contains 6,762 bytes. On a set of photos with ratings for each frame, the selected crops gained 0.44 points on a five-point scale over the earlier LiveCrop model. A rule that used only size and position did slightly better than the full model. That result helps explain both the value of a simple starting frame and the need for a choice of frames.
+\end{abstract}
+
+\section{What should stay in the picture?}
+Imagine holding a paper window over a photograph. The window can move while the photograph stays still. If you want to put the result on a square page, you can compare several square windows before you decide what to keep. Figure~\ref{fig:stream} shows one such choice. The stream stays near the middle. Much of the dark space at the sides falls outside the square.
+
+\begin{figure}[ht]\centering
+\panel{.58\linewidth}{1.65in}{stream-source.jpg}\hspace{.025\linewidth}\panel{.32\linewidth}{1.65in}{stream-result.jpg}
+\caption{A square for the stream. The yellow line on the left marks the frame that received the highest score. The image on the right contains the pixels inside that line. Both panels come from the released browser tool.}\label{fig:stream}
+\end{figure}
+
+LiveCrop starts from a useful observation: a finished photograph already records a choice that someone made about its edges. This gives us a clue for training even when nobody has drawn a second frame. It also leaves room for several good answers. A smaller window can show a different part of the same scene and still make a good photograph.
+
+The earlier model, which we call V5, scores views of a photograph and can search over shapes with four corners. That search can include a rotation or a change in perspective. Lite serves a more specific purpose: a person picks an aspect ratio, and the browser proposes rectangles that have that shape. The model scores a small copy. The browser cuts the chosen rectangle from the original pixels.
+
+\clearpage
+\section{How the model compares two frames}
+\paragraph{Measure the picture once.} We resize a photo to a square that has 96 pixels on each side. This square is an internal copy. The photo that a person sees keeps its original shape. At each point in the small copy, we measure brightness, the spread of the colors, and two differences between colors. We also measure changes in brightness across each axis, the difference from the average color of the photo, and a combination of contrast and edges.
+
+We store a running sum for each of these eight measurements. To measure a rectangle, we can then add and subtract values at its four corners. We divide the rectangle into a grid that has four rows and four columns. The average in each cell tells us both what is present and roughly where it is. For example, a bright patch at an upper corner has a different place in the list from a bright patch near the middle.
+
+\paragraph{Fit a small visual score.} A shallow network combines the averages in the grid. It has 128 inputs, 24 hidden units and one output. The hidden units use a rectified linear function: they keep positive values and set negative values to zero. The output is a relative score. Its meaning comes from comparing two views of the same photo.
+
+We used the existing splits of photos from Unsplash~\cite{unsplash}. Each photo supplied two positive views: the whole photo and a view that kept nearly all of it. We also sampled smaller rectangles within the same photo. We set aside the two smaller rectangles that had the highest scores. We trained on the remaining pairs so that the score for a positive view would usually rise above the score for a smaller view. In this way, a plausible crop can remain unlabelled.
+
+\begin{table}[ht]\centering\small
+\caption{The role of each set of photos. A source photo belongs to one split within its collection. We used an existing list of unreadable files to exclude 49 photos from the Unsplash splits.}\label{tab:data}
+\begin{tabular}{llr}\toprule Collection & Use & Photos \\\midrule
+Unsplash & Fit the visual weights & 22,456\\
+Unsplash & Select the epoch & 1,495\\
+Unsplash & Check the visual score on new pairs & 997\\
+GAIC, training split & Set preferences for area and position & 1,036\\
+GAIC, test split & Compare frames that people rated & 200\\\bottomrule
+\end{tabular}\end{table}
+
+\begin{figure}[ht]\centering\includegraphics[width=.90\linewidth]{figures/learning.pdf}
+\caption{Each point along the line corresponds to one pass through the training set. The dot marks the pass that we kept. The chart on the right uses all of the smaller views when it counts correct pairs.}\label{fig:learn}
+\end{figure}
+
+We selected pass 39 from a run of 40 passes (Figure~\ref{fig:learn}). On the separate set of new pairs, the model with full precision put the positive view first in 87.8\% of comparisons. This test measures agreement with the rule that produced the pairs. Ratings from people answer a different question: do people like the particular frame that the rule selects?
+
+\clearpage
+\section{Which frames did people prefer?}
+We used the conference edition of GAIC~\cite{gaic}. The collection contains several rectangles for each photo, and each rectangle has a mean rating from people. We chose two preferences using only the training split in Table~\ref{tab:data}. One preference gives more weight to a large rectangle. The other gives more weight to a rectangle near the middle. We tried a fixed grid of values and kept the pair that gave the highest average rating for the selected rectangles.
+
+Here is the complete score. Let $w$ and $h$ be the fractions of the original width and height that the frame keeps. Let $(x,y)$ be its center, measured from the top left in units of the source width and height. Let $v$ be the visual score. The release uses
+\[
+ s = v + 12\sqrt{wh} - 8\sqrt{(2x-1)^2+(2y-1)^2}.
+\]
+The visual part uses measurements from the photo. We add the two preferences after that step, so we can measure how much they contribute on their own.
+
+\paragraph{Give every method the same choices.} We fixed the weights and both preferences before we evaluated the test split. We scored the same 17,347 rated rectangles with each method. For each photo, we took the rating of the rectangle that a method selected. Each photo then contributed one number to the average. For V5, we used its saved best weights and its usual way of sampling pixels from a frame. The comparison tests its score on these rectangles; its separate search over tilted frames has a different purpose.
+
+\begin{table}[ht]\centering\small
+\caption{Results on the held-out photos. A higher value is better in each column. The percentile gives half credit for ties. The last column measures agreement across all of the frames for each photo using Spearman's rank correlation.}\label{tab:ratings}
+\begin{tabular}{lrrr}\toprule Rule for choosing a frame & Mean rating (1--5) & Mean percentile & Rank correlation \\\midrule
+Uniform choice (expected value) & 2.887 & 50.0 & 0.000\\
+Nearest to a fixed central frame$^{*}$ & 3.058 & 58.6 & 0.306\\
+V5, same rectangles & 3.206 & 61.4 & 0.305\\
+Visual part of Lite alone & 3.034 & 54.8 & 0.231\\
+Area and center alone & 3.700 & 79.3 & 0.356\\
+\textbf{Lite, released weights and preferences} & \textbf{3.646} & \textbf{76.8} & \textbf{0.345}\\
+Highest available rating & 4.455 & 99.1 & 1.000\\\bottomrule
+\end{tabular}\\[3pt]{\footnotesize $^{*}$The fixed frame keeps 80\% of the width and 80\% of the height.}
+\end{table}
+
+\begin{figure}[ht]\centering\includegraphics[width=.83\linewidth]{figures/differences.pdf}
+\caption{A point to the right of zero favors Lite. Each line shows a 95\% interval from 5,000 draws of whole photos with replacement. The two methods in each comparison use the same photos in every draw.}\label{fig:diff}
+\end{figure}
+
+Lite gained 0.44 points over V5. Removing the visual part of Lite increased the mean by about 0.05 points. The intervals in Figure~\ref{fig:diff} show the uncertainty in both differences. For these rated rectangles, a preference for wide coverage near the center explains much of the result. A rating for a fixed set of rectangles says little about which subject a particular person wants to emphasize.
+
+\clearpage
+\section{From a suggested frame to a saved photo}
+The browser starts with the largest rectangle that fits the requested shape. It then tries smaller rectangles at several positions. It ranks the distinct frames and displays up to three that differ visibly in their coverage. A person can compare them on the source photo. This choice matters when a large frame includes part of a neighboring object, as in Figure~\ref{fig:buildings}.
+
+\begin{figure}[ht]\centering
+\panel{.53\linewidth}{1.85in}{architecture-source.jpg}\hspace{.025\linewidth}\panel{.28\linewidth}{1.85in}{architecture-result.jpg}
+\caption{A portrait in a row of buildings. The crop keeps the roof of the middle building. It also keeps part of the crane and the next roof on the right. The yellow frame and the preview come from the same browser run. The saved crop has 1,002 by 1,252 pixels.}\label{fig:buildings}
+\end{figure}
+
+\paragraph{What gets downloaded?} The model has 3,121 trainable numbers. We stored the numbers and their normalization constants at half precision, using two bytes for each value. The complete file takes 6,762 bytes. The saved weights for V5 take about 100 million bytes. The page also needs its interface and a small script to calculate scores. The weight count refers to the model alone.
+
+\paragraph{What changes when the numbers get smaller?} We compared the released file with the weights at full precision. Both versions selected the same rectangle on every test photo. We repeated the entire training run on the same graphics card with the same seed. Both runs produced identical bytes. This result tests reproducibility for that setup.
+
+\paragraph{How long does the comparison take?} We measured the browser on a desktop with an i5-13600K processor and Chromium 158. For the stream in Figure~\ref{fig:stream}, the square search compared 80 frames. Across 100 runs after warm-up, the median time was \medianms\,ms. The 95th percentile was \tailms\,ms. The clock covered the measurements on the small copy and the ranking of frames. Opening a photo and writing a full-size file are separate steps.
+
+\paragraph{What can a person take away?} For a batch, the browser decodes one source at a time. It keeps small previews so that a person can review the frames together. For export, it opens the original again and copies the pixels inside the selected frame. A person can copy the image, download a group of crops, or reuse the coordinates in another editor. The photo stays on the device throughout these steps.
+
+\paragraph{Materials.} The \href{https://kannmu.top/tools/livecrop/}{working tool}, the \href{https://kannmu.top/tools/livecrop/release.json}{measurements and weights}, and the \href{https://github.com/Kannmu/Kannmu.github.io/tree/master/scripts/tools/livecrop}{code for training and evaluation} are available with release 1.0.0. The photographs in the figures come from the site's photography collection. They illustrate use of the tool and are separate from the rated test set.
+
+\begin{thebibliography}{2}\small
+\bibitem{unsplash} \emph{The Unsplash Dataset}. Description of the photo collection and its editions. \url{https://unsplash.com/data}.
+\bibitem{gaic} \emph{Reliable and Efficient Image Cropping: A Grid Anchor Based Approach}. CVPR, 2019. \href{https://github.com/HuiZeng/Grid-Anchor-based-Image-Cropping}{Project page, annotations, and evaluation materials}.
+\end{thebibliography}
+\end{document}

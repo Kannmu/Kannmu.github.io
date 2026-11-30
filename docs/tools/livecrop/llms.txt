@@ -1,0 +1,12 @@
+# LiveCrop Lite
+
+Kannmu, 2026. Release 1.0.0. Rank rectangular crops inside the browser and export the chosen pixels from the original image.
+
+- English: https://kannmu.top/tools/livecrop/
+- Simplified Chinese: https://kannmu.top/tools/livecrop/zh/
+- Paper: https://kannmu.top/tools/livecrop/livecrop-lite.pdf
+- LaTeX and figures: https://kannmu.top/downloads/livecrop-lite-1.0.0-tex.zip
+- Model, measurements, training history and evaluation protocol: https://kannmu.top/tools/livecrop/release.json
+- Browser weights: https://kannmu.top/tools/livecrop/model-v1-dd37f4e0.bin
+
+The weights occupy 6,762 bytes. The final score combines a learned visual score with preferences for area and position. On 200 held-out GAIC photos, the mean rating for Lite was 3.65 out of 5. Using only the same preferences for area and position gave 3.70. The archived V5 model gave 3.21 on those same rectangles. These ratings apply to the annotated candidates, not every possible frame or user upload.
