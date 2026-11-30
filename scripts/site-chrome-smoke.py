@@ -199,16 +199,17 @@ def search_timeout(base, browser):
         page.goto(base + ('/zh/' if legacy else '/'))
         # Accelerate the eight-second deadline and stall the first response body.
         page.evaluate('''legacy => {
+          let stalled = false;
+          const firstDeadline = delay => !stalled && delay === 8000 ? 50 : delay;
           if (legacy) {
             delete AbortSignal.timeout;
             const timer = window.setTimeout.bind(window);
-            window.setTimeout = (fn, delay, ...args) => timer(fn, delay === 8000 ? 50 : delay, ...args);
+            window.setTimeout = (fn, delay, ...args) => timer(fn, firstDeadline(delay), ...args);
           } else {
             const deadline = AbortSignal.timeout.bind(AbortSignal);
-            AbortSignal.timeout = delay => deadline(delay === 8000 ? 50 : delay);
+            AbortSignal.timeout = delay => deadline(firstDeadline(delay));
           }
           const fetch = window.fetch.bind(window);
-          let stalled = false;
           window.fetch = (input, options) => {
             if (stalled || new URL(input, location.href).pathname !== '/search.json') {
               return fetch(input, options);
