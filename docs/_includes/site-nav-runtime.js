@@ -6,37 +6,84 @@
   if (!header || !nav || !burger) return;
 
   const mobile = matchMedia('(max-width: 960px)');
-  const menuIsOpen = () => burger.getAttribute('aria-expanded') === 'true';
+  const firstLink = nav.querySelector('a');
+  const native = 'popover' in HTMLElement.prototype;
+  const expanded = () => burger.getAttribute('aria-expanded') === 'true';
 
-  function setMenu(open, restoreFocus = false) {
+  function setExpanded(open) {
     header.classList.toggle('nav-open', open);
     burger.setAttribute('aria-expanded', String(open));
-    if (open) nav.querySelector('a')?.focus();
-    else if (restoreFocus) burger.focus();
   }
 
-  function closeOutside(event) {
-    if (menuIsOpen() && !nav.contains(event.target) && !burger.contains(event.target)) setMenu(false);
+  function closeMenu() {
+    if (native && nav.matches(':popover-open')) nav.hidePopover();
+    else if (!native) setExpanded(false);
   }
 
-  burger.addEventListener('click', () => setMenu(!menuIsOpen()));
+  if (native) {
+    // Keep the explicit state for the button icons and browsers' accessibility trees.
+    nav.addEventListener('beforetoggle', (event) => setExpanded(event.newState === 'open'));
+  } else {
+    burger.addEventListener('click', () => {
+      setExpanded(!expanded());
+      if (expanded()) firstLink?.focus();
+    });
+    document.addEventListener('pointerdown', (event) => {
+      if (expanded() && !nav.contains(event.target) && !burger.contains(event.target)) closeMenu();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !event.isComposing && expanded()) {
+        event.preventDefault();
+        closeMenu();
+        burger.focus();
+      }
+    });
+  }
+
+  // Give the next control a clear view when keyboard focus leaves the disclosure.
+  function closeOnBlur({ relatedTarget }) {
+    if (!expanded()) return;
+    const closeIfOutside = (target) => {
+      if (expanded() && !nav.contains(target) && target !== burger) closeMenu();
+    };
+    if (relatedTarget) closeIfOutside(relatedTarget);
+    // WebKit can omit the next target when Tab leaves the document.
+    else requestAnimationFrame(() => closeIfOutside(document.activeElement));
+  }
+  nav.addEventListener('focusout', closeOnBlur);
+  burger.addEventListener('focusout', closeOnBlur);
   nav.addEventListener('click', (event) => {
-    if (menuIsOpen() && event.target.closest('a')) setMenu(false);
+    if (expanded() && event.target.closest('a')) closeMenu();
   });
-  document.addEventListener('pointerdown', closeOutside);
-  document.addEventListener('focusin', closeOutside);
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !event.isComposing && menuIsOpen()) {
-      event.preventDefault();
-      setMenu(false, true);
+  document.addEventListener('article-search:open', closeMenu);
+
+  function syncLayout() {
+    if (mobile.matches) {
+      burger.hidden = false;
+      if (nav.contains(document.activeElement)) burger.focus();
+      if (native) {
+        nav.setAttribute('popover', 'auto');
+        firstLink?.setAttribute('autofocus', '');
+        burger.setAttribute('popovertarget', nav.id);
+      }
+    } else {
+      const focused = document.activeElement;
+      if (native) {
+        // Removing the attribute also closes a popover already in the top layer.
+        burger.removeAttribute('popovertarget');
+        firstLink?.removeAttribute('autofocus');
+        nav.removeAttribute('popover');
+      }
+      setExpanded(false);
+      burger.hidden = true;
+      if (nav.contains(focused)) {
+        if (document.activeElement !== focused) focused.focus();
+      } else if (focused === burger) firstLink?.focus();
     }
-  });
-  document.addEventListener('article-search:open', () => setMenu(false));
-  mobile.addEventListener('change', () => {
-    if (mobile.matches && nav.contains(document.activeElement)) burger.focus();
-    setMenu(false);
-  });
-  burger.hidden = false;
+  }
   header.classList.add('nav-ready');
   document.documentElement.classList.add('site-nav-ready');
+  syncLayout();
+  if (mobile.addEventListener) mobile.addEventListener('change', syncLayout);
+  else mobile.addListener(syncLayout);
 })();

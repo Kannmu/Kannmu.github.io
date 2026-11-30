@@ -14,6 +14,7 @@ import { setLanguage, zh } from './data/locale'
   <main class="shell">
     <nav class="demo-nav" :aria-label="zh ? '作品集选项' : 'Portfolio options'">
       <a :href="zh ? '/zh/Portfolio/' : '/Portfolio/'">{{ zh ? '完整作品集' : 'Full portfolio' }}</a>
+      <a :href="zh ? '/zh/about/#publications' : '/about/#publications'">{{ zh ? '全部论文' : 'All publications' }}</a>
       <button type="button" :lang="zh ? 'en' : 'zh-CN'" @click="setLanguage(zh ? 'en' : 'zh-CN')">
         {{ zh ? 'English' : '简体中文' }}
       </button>

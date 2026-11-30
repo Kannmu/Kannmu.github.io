@@ -40,7 +40,7 @@
   <symbol id="house" viewBox="0 0 24 24"><path d="M15 21v-7a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v7M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
   <symbol id="user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
   <symbol id="images" viewBox="0 0 24 24"><rect x="6" y="3" width="16" height="15" rx="2"/><path d="m6 14 4-4 5 5 3-3 4 4M2 7v13a1 1 0 0 0 1 1h13"/><circle cx="16" cy="8" r="1"/></symbol>
-  <symbol id="flask-conical" viewBox="0 0 24 24"><path d="M10 2v7.31M14 9.3V2M8.5 2h7M14 9.3l5.5 9.55A2.1 2.1 0 0 1 17.7 22H6.3a2.1 2.1 0 0 1-1.8-3.15L10 9.31M7 16h10"/></symbol>
+  <symbol id="gamepad-2" viewBox="0 0 24 24"><path d="M6 12h4m-2-2v4m7-1h.01m3-2h.01M17.32 5H6.68a4.24 4.24 0 0 0-4.2 3.61l-.12.89c-.23 1.7-.36 3.27-.36 4.5 0 2.55 1.53 5 4 5 1.55 0 2.5-.8 3.5-2H14.5c1 1.2 1.95 2 3.5 2 2.47 0 4-2.45 4-5 0-1.23-.13-2.8-.36-4.5l-.12-.89A4.24 4.24 0 0 0 17.32 5Z"/></symbol>
   <symbol id="shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.68 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.1 6.25-2.72a1.2 1.2 0 0 1 1.5 0C14.5 3.9 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
   <symbol id="mail" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 6-8.97 5.7a1.9 1.9 0 0 1-2.06 0L2 6"/></symbol>
   <symbol id="rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></symbol>

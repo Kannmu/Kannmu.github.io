@@ -11,9 +11,9 @@ STYLE = '''el => {
   return [style.fontFamily, style.fontSize, style.fontWeight, style.letterSpacing,
           style.borderRadius, el.getBoundingClientRect().height];
 }'''
-ROUTES = dict(zip(('/', '/about/', '/archive/', '/tools/', '/Portfolio/', '/lab/'),
-                  ('Home', 'About', 'Articles', 'Tools', 'Portfolio', 'Lab')))
-ZH_LABELS = ('首页', '关于', '文章', '工具', '作品', '实验')
+ROUTES = dict(zip(('/', '/about/', '/archive/', '/tools/', '/games/', '/Portfolio/'),
+                  ('Home', 'About', 'Articles', 'Tools', 'Games', 'Portfolio')))
+ZH_LABELS = ('首页', '关于', '文章', '工具', '游戏', '作品')
 
 
 def check(base, browser):
@@ -79,7 +79,7 @@ def check(base, browser):
     visit('/tools/')
     expect(page.locator('#themeToggle')).to_have_attribute('aria-pressed', 'true')
 
-    for width, route in ((320, '/zh/tools/'), (390, '/about/'), (768, '/archive/'), (960, '/zh/Portfolio/')):
+    for width, route in ((320, '/zh/games/'), (390, '/about/'), (768, '/archive/'), (960, '/zh/Portfolio/')):
         page.set_viewport_size({'width': width, 'height': 780})
         visit(route)
         nav = page.locator('#siteNav')
@@ -113,7 +113,7 @@ def check(base, browser):
 
     no_js = browser.new_context(java_script_enabled=False, viewport={'width': 320, 'height': 720})
     plain = no_js.new_page()
-    for route in ('/tools/', '/zh/archive/'):
+    for route in ('/tools/', '/games/', '/zh/archive/'):
         plain.goto(base + route, wait_until='domcontentloaded')
         expect(plain.locator('#siteNav a').first).to_be_visible()
         expect(plain.locator('#navBurger')).to_be_hidden()

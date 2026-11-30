@@ -22,6 +22,11 @@ html:is([data-theme='dark'], .sp-flat) {
 
 body.sp-body { padding-block-start: var(--nav-h); }
 html.sp-flat { scroll-padding-top: var(--nav-h); }
+/* The document already reserves the fixed header with scroll-padding. */
+.sp-track .rd-doc [id] { scroll-margin-block-start: 1rem; }
+.rd-doc :focus-visible, .rd-toc :focus-visible { outline: 2px solid var(--chrome-accent); outline-offset: 2px; }
+.rd-toc__list .rd-toc__a:focus-visible { outline-offset: -2px; }
+.rd-toc__a[aria-current='location'] .rd-toc__t { text-decoration: underline; text-underline-offset: .2em; }
 
 .site-header {
   position: fixed;
@@ -173,16 +178,29 @@ html:not([data-theme='dark']) .theme-toggle .icon-sun,
 }
 
 .skip-link:focus { transform: none; color: var(--chrome-ink); }
-.read-progress {
-  position: fixed;
-  z-index: 901;
-  top: 0;
-  inset-inline: 0;
-  height: 2px;
-  transform: scaleX(0);
-  transform-origin: left;
-  background: var(--chrome-accent);
-  pointer-events: none;
+.read-progress { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll(root block)) {
+    @keyframes chrome-read-progress {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+
+    .read-progress {
+      display: block;
+      position: fixed;
+      z-index: 901;
+      inset: 0 0 auto;
+      height: 2px;
+      transform: scaleX(0);
+      transform-origin: left;
+      background: var(--chrome-accent);
+      pointer-events: none;
+      animation: chrome-read-progress auto linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
 }
 
 .search-page:not([open]) { display: none; }
@@ -308,28 +326,36 @@ body.no-scroll { overflow: hidden; }
   :root { --chrome-row: 62px; }
   html:not(.site-nav-ready) { --nav-h: 0px; }
   .site-header:not(.nav-ready) { position: relative; }
-  .site-header__inner { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'brand actions'; gap: .25rem; }
+  .site-header__inner { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'brand menu actions'; gap: .25rem; }
   .site-header:not(.nav-ready) .site-header__inner {
-    grid-template-areas: 'brand actions' 'nav nav';
+    grid-template-areas: 'brand brand actions' 'nav nav nav';
     height: auto;
     min-height: var(--chrome-row);
   }
   .site-header:not(.nav-ready) .site-nav { flex-wrap: wrap; padding-block-end: .25rem; }
   .site-header.nav-ready .site-nav {
-    position: absolute;
-    inset: 100% 0 auto;
+    position: fixed;
+    inset: var(--nav-h) 0 auto;
     display: none;
-    max-height: calc(100svh - var(--nav-h));
-    padding: .5rem var(--chrome-gutter) calc(.75rem + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-width: none;
+    max-height: calc(100vh - var(--nav-h));
+    max-height: calc(100dvh - var(--nav-h));
+    margin: 0;
+    padding: .5rem max(var(--chrome-gutter), env(safe-area-inset-right, 0px))
+      calc(.75rem + env(safe-area-inset-bottom, 0px)) max(var(--chrome-gutter), env(safe-area-inset-left, 0px));
     overflow-y: auto;
     overscroll-behavior: contain;
     background: var(--chrome-bg);
+    color: var(--chrome-ink);
+    border: 0;
     border-block-end: 1px solid var(--chrome-line);
     box-shadow: 0 12px 28px rgb(0 0 0 / .18);
   }
-  .site-header.nav-open .site-nav { display: grid; gap: .125rem; }
+  .site-header.nav-open .site-nav:not([popover]) { display: grid; gap: .125rem; }
+  .site-header.nav-ready .site-nav:popover-open { display: grid; gap: .125rem; }
   .site-header .site-nav a { padding-inline: .75rem; }
-  .nav-burger:not([hidden]) { display: inline-flex; }
+  .nav-burger:not([hidden]) { display: inline-flex; grid-area: menu; }
   .site-footer__top { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
   .site-footer__identity { grid-column: 1 / -1; }
 }
@@ -348,6 +374,16 @@ body.no-scroll { overflow: hidden; }
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+
+@media (forced-colors: active) {
+  .site-header .locale-link, .search-icon-close, .search-page [data-search-retry],
+  .page-home .hero__actions .btn { border-color: ButtonText; }
+  .site-header .site-nav a[aria-current], .site-footer__links a[aria-current] { color: LinkText; }
+  .search-page #search-input { border-color: CanvasText; }
+  :is(.site-header, .site-footer, .search-page, .rd-doc, .rd-toc, .page-home) :focus-visible {
+    outline-color: Highlight;
   }
 }
 

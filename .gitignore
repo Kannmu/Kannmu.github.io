@@ -29,3 +29,18 @@ documents/*
 
 # Local Xiaohongshu drafts beside each tool, never published with the site.
 /docs/tools/*/_xiaohongshu/
+
+# Generated visual QA screenshots; keep the harness and its instructions.
+/docs/_preview/out/
+
+# Local originals for the optimized GenPlant WebP illustrations.
+/docs/img/Tch/GenPlant/*.png
+
+# Local build and test caches.
+/.jekyll-metadata
+/docs/.jekyll-metadata
+__pycache__/
+.pytest_cache/
+*.py[co]
+
+# Keep public bundles in docs/portfolio/dist/ and docs/tools/ tracked.

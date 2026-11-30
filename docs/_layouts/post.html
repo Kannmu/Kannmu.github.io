@@ -32,7 +32,7 @@ layout: space
         <span>{% if rd_cat != '' %}{{ rd_cat | escape }}{% else %}<span data-zh>笔记</span><span data-en>Notes</span>{% endif %}</span>
       </p>
 
-      <h1 class="rd-title" id="rd-title">{{ page.title | escape }}</h1>
+      <h1 class="rd-title" id="rd-title" tabindex="-1">{{ page.title | escape }}</h1>
 
       {% if page.subtitle %}
       <p class="rd-sub">{{ page.subtitle | escape }}</p>
@@ -231,8 +231,6 @@ layout: space
   var body = document.getElementById('rd-body');
   if (!body) return;
 
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
   /* ---- 0. typography hooks (chrome only — no content is rewritten) ------
      · Latin-only blocks get lang="en" → the tighter 1.72 leading in prose.css
      · wide tables get a scroll wrapper instead of pushing the page sideways */
@@ -266,15 +264,22 @@ layout: space
   if (heads.length) {
     var h2n = 0;
     heads.forEach(function (h, i) {
-      if (!h.id) h.id = slug(h.textContent) || ('section-' + i);
       var label = h.textContent.trim();
+      if (!h.id) {
+        var base = slug(label) || ('section-' + i);
+        var id = base;
+        var suffix = 2;
+        while (document.getElementById(id)) id = base + '-' + suffix++;
+        h.id = id;
+      }
+      if (!h.hasAttribute('tabindex')) h.tabIndex = -1;
       var depth = h.tagName === 'H2' ? 2 : 3;
       if (depth === 2) h2n++;
 
       var a = document.createElement('a');
       a.setAttribute('title', document.documentElement.lang === 'zh-CN' ? '链接到本节' : 'Link to section');
       a.className = 'rd-anchor';
-      a.href = '#' + h.id;
+      a.href = '#' + encodeURIComponent(h.id);
       a.setAttribute('aria-label', a.title);
       {% capture heading_link_icon %}{% include ui-icon.html name='link' %}{% endcapture %}
       a.innerHTML = {{ heading_link_icon | strip | jsonify }};
@@ -285,9 +290,10 @@ layout: space
         li.className = 'rd-toc__li rd-toc__li--h' + depth;
         var lnk = document.createElement('a');
         lnk.className = 'rd-toc__a';
-        lnk.href = '#' + h.id;
+        lnk.href = a.getAttribute('href');
         var no = document.createElement('span');
         no.className = 'rd-toc__no';
+        no.setAttribute('aria-hidden', 'true');
         no.textContent = ('0' + h2n).slice(-2);
         var txt = document.createElement('span');
         txt.className = 'rd-toc__t';
@@ -296,7 +302,7 @@ layout: space
         lnk.appendChild(txt);
         li.appendChild(lnk);
         listEl.appendChild(li);
-        items.push({ h: h, a: lnk, li: li });
+        items.push({ h: h, links: [lnk] });
       }
     });
     if (tocEl) tocEl.setAttribute('data-empty', '0');
@@ -304,11 +310,8 @@ layout: space
     if (mobileToc && listEl && items.length) {
       var mobileList = listEl.cloneNode(true);
       mobileList.removeAttribute('id');
-      // Keep native fragment navigation and Back; make keyboard jumps focus the heading.
       items.forEach(function (item, i) {
-        mobileList.children[i].firstElementChild.addEventListener('click', function (event) {
-          if (!event.detail) item.h.setAttribute('tabindex', '-1');
-        });
+        item.links.push(mobileList.children[i].firstElementChild);
       });
       mobileToc.appendChild(mobileList);
       mobileToc.hidden = false;
@@ -330,20 +333,22 @@ layout: space
     var span = Math.max(1, r.height - vh * 0.9);
     var p = Math.min(1, Math.max(0, -r.top / span));
     if (prog) prog.style.setProperty('--rd-p', p.toFixed(4));
-    document.documentElement.style.setProperty('--rd-p', p.toFixed(4));
     if (pct) pct.textContent = Math.round(p * 100) + '%';
 
     if (items.length) {
       var line = vh * 0.28;
-      var idx = 0;
+      var idx = -1;
       for (var i = 0; i < items.length; i++) {
-        /* rows hidden by CSS at narrow widths must not steal the highlight */
-        if (items[i].li.offsetParent === null) continue;
+        if (items[i].h.getClientRects().length === 0) continue;
         if (items[i].h.getBoundingClientRect().top <= line) idx = i;
       }
       if (idx !== current) {
-        if (current > -1) items[current].a.removeAttribute('aria-current');
-        items[idx].a.setAttribute('aria-current', 'true');
+        if (current > -1) items[current].links.forEach(function (a) {
+          a.removeAttribute('aria-current');
+        });
+        if (idx > -1) items[idx].links.forEach(function (a) {
+          a.setAttribute('aria-current', 'location');
+        });
         current = idx;
       }
     }
@@ -357,43 +362,7 @@ layout: space
   window.addEventListener('resize', onScroll, { passive: true });
   sync();
 
-  /* ---- 3. jumps — a short rAF tween, never native smooth scrolling
-     (the runtime's camera tween owns scroll; native smooth fights it) ------ */
-  function tweenTo(top) {
-    if (reduce) { window.scrollTo(0, top); return; }
-    var start = window.pageYOffset;
-    var delta = top - start;
-    if (Math.abs(delta) < 2) return;
-    var dur = Math.min(720, Math.max(260, Math.abs(delta) * 0.22));
-    var t0 = performance.now();
-    (function step(now) {
-      var k = Math.min(1, (now - t0) / dur);
-      var e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-      window.scrollTo(0, start + delta * e);
-      if (k < 1) window.requestAnimationFrame(step);
-    })(t0);
-  }
-
-  function jump(e) {
-    var id = (this.getAttribute('href') || '').slice(1);
-    var target = id && document.getElementById(id);
-    if (!target) return;
-    e.preventDefault();
-    var top = target.getBoundingClientRect().top + window.pageYOffset - 96;
-    tweenTo(top);
-    if (history.replaceState) history.replaceState(null, '', '#' + id);
-    /* keyboard activation: move reading focus to the section, no extra scroll */
-    if (e.detail === 0) {
-      target.setAttribute('tabindex', '-1');
-      try { target.focus({ preventScroll: true }); } catch (err) { target.focus(); }
-    }
-  }
-
-  [].forEach.call(document.querySelectorAll('#rd-toc a, .rd-anchor, [data-rd-top]'), function (a) {
-    a.addEventListener('click', jump);
-  });
-
-  /* ---- 4. lazy giscus -------------------------------------------------- */
+  /* ---- 3. lazy giscus -------------------------------------------------- */
   var mount = document.getElementById('rd-comments-mount');
   if (mount) {
     var started = false;

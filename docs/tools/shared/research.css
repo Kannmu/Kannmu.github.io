@@ -15,6 +15,10 @@
 .research-controls .kt-button { min-height: 44px; }
 .research-controls .kt-button { white-space: normal; }
 .research-tool [hidden] { display: none !important; }
+@media (pointer: coarse) {
+  [data-proceedings-actions] [data-share],
+  [data-journal-finder] [data-copy-issn] { min-block-size: 44px; min-inline-size: 44px; }
+}
 
 .research-table-wrap { max-width: 100%; min-width: 0; overflow-x: auto; }
 .research-table-wrap:focus-visible { outline-offset: -2px; }

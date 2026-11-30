@@ -1,26 +1,31 @@
-{%- assign tool = include.tool -%}
-{%- assign en_copy = site.data.tool_editorial_en[tool.id] -%}
-{%- assign updated = site.data.tool_updates[tool.id] -%}
-{%- capture tool_path -%}{% include tool-path.html tool=tool lang=page.lang %}{%- endcapture -%}
+{%- include catalog-entry.html entry=include.entry section=include.section -%}
+{%- assign tool = catalog_item -%}
+{%- assign en_copy = catalog_item_copy -%}
+{%- assign updated = catalog_item_updated -%}
+{%- capture tool_path -%}{% include tool-path.html tool=tool lang=include.locale section=catalog_item_section %}{%- endcapture -%}
 {%- assign url = tool_path | relative_url -%}
-{%- assign zh = false -%}
-{%- if page.lang == 'zh-CN' -%}{% assign zh = true %}{%- endif -%}
-{%- assign use_zh = zh -%}
-{%- unless en_copy -%}{% assign use_zh = true %}{%- endunless -%}
+{%- assign use_zh = false -%}
+{%- if include.locale == 'zh-CN' or en_copy == nil -%}{%- assign use_zh = true -%}{%- endif -%}
 {%- assign visible_copy = en_copy -%}
 {%- if use_zh -%}{%- assign visible_copy = en_copy.zh -%}{%- endif -%}
-<li class="toolbox-card" id="tool-{{ tool.id }}" data-tool-card{% if include.preview %} data-preview{% endif %}
-  data-terms="{{ tool.id }} {{ tool.tags | join: ' ' | escape }} {{ tool.name | escape }} {{ tool.description | escape }} {{ tool.category | escape }} {{ tool.access | escape }} {{ en_copy.name | escape }} {{ en_copy.description | escape }} {{ en_copy.purpose | escape }} {{ en_copy.access | escape }} {{ en_copy.zh.name | escape }} {{ en_copy.zh.description | escape }} {{ en_copy.zh.purpose | escape }} {{ en_copy.zh.access | escape }}"
-  {% if use_zh and zh == false %}lang="zh-CN"{% endif %}{% if tool.access contains '密钥' %} data-needs="external"{% endif %}>
-  <div class="toolbox-card-kicker">
-    <span class="toolbox-mark" aria-hidden="true">{{ tool.mark | escape }}</span>
-    <span>{{ visible_copy.purpose | default: tool.category | escape }}</span>
-  </div>
-  <h4><a class="toolbox-open" href="{{ url }}">{{ visible_copy.name | default: tool.name | escape }}<svg aria-hidden="true"><use href="{{ include.icons }}#arrow-up-right"></use></svg></a></h4>
+{%- assign name = visible_copy.name | default: tool.name -%}
+{%- assign card_prefix = 'tool' -%}
+{%- if include.section == 'games' -%}{%- assign card_prefix = 'game' -%}{%- endif -%}
+{%- assign external = false -%}
+{%- if tool.access contains '密钥' or en_copy.access == 'API key required' -%}{%- assign external = true -%}{%- endif -%}
+<li class="toolbox-card" id="{{ card_prefix }}-{{ include.entry.id }}" data-tool-card{% if include.preview %} data-preview{% endif %} tabindex="-1"
+  data-terms="{{ include.entry.id | escape }} {{ tool.id | escape }} {{ tool.tags | join: ' ' | escape }} {{ tool.name | escape }} {{ tool.description | escape }} {{ tool.category | escape }} {{ tool.access | escape }} {{ en_copy.name | escape }} {{ en_copy.description | escape }} {{ en_copy.purpose | escape }} {{ en_copy.access | escape }} {{ en_copy.zh.name | escape }} {{ en_copy.zh.description | escape }} {{ en_copy.zh.purpose | escape }} {{ en_copy.zh.access | escape }}"
+  {% if use_zh and include.locale != 'zh-CN' %}lang="zh-CN"{% endif %}{% if external %} data-needs="external"{% endif %}>
+  <h4><a class="toolbox-open" href="{{ url | escape }}">
+    {% if tool.mark %}<span class="toolbox-mark" aria-hidden="true">{{ tool.mark | escape }}</span>{% endif %}
+    <span>{{ name | escape }}</span><svg aria-hidden="true"><use href="{{ include.icons }}#arrow-up-right"></use></svg>
+  </a></h4>
   <p>{{ visible_copy.description | default: tool.description | escape }}</p>
-  <div class="toolbox-card-foot">
-    <span class="toolbox-access">{{ visible_copy.access | default: tool.access | escape }}</span>
-    {% if tool.notes %}<a class="toolbox-note" href="{{ url }}#tool-notes">{% if zh %}使用示例{% else %}Worked example{% endif %}</a>{% endif %}
-    {% if updated %}<time class="toolbox-updated" datetime="{{ updated | escape }}" title="{% if zh %}更新日期（UTC）{% else %}Updated (UTC){% endif %}">{{ updated | slice: 0, 10 | escape }}</time>{% endif %}
+  {% if external or tool.notes or updated %}
+  <div class="toolbox-card-foot" lang="{{ include.locale | escape }}">
+    {% if external %}<span class="toolbox-access">{{ visible_copy.access | default: tool.access | escape }}</span>{% endif %}
+    {% if tool.notes %}<a class="toolbox-note" href="{{ url | escape }}#tool-notes" aria-label="{{ include.common.example_for | replace: '%name%', name | escape }}">{{ include.common.example | escape }}</a>{% endif %}
+    {% if updated %}<time class="toolbox-updated" datetime="{{ updated | escape }}"><span class="sr-only">{{ include.common.updated | escape }}: </span>{{ updated | slice: 0, 10 | escape }}</time>{% endif %}
   </div>
+  {% endif %}
 </li>

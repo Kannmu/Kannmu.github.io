@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Check or refresh the site-shell asset fingerprints used by Liquid templates."""
+
+import argparse
+import hashlib
+import re
+from pathlib import Path
+
+
+DOCS = Path(__file__).resolve().parents[1] / 'docs'
+ASSETS = {
+    'site_css': 'css/site.css',
+    'readability_css': 'css/readability.css',
+    'site_chrome_css': 'css/site-chrome.css',
+    'site_js': 'js/site.js',
+    'site_chrome_js': 'js/site-chrome.js',
+    'site_search_js': 'js/site-search.js',
+    # js/site-locale.js is a Liquid wrapper; it serves this include verbatim.
+    'site_locale_js': '_includes/site-locale-runtime.js',
+    'academic_sync_js': 'js/academic-sync.js',
+    'space_css': 'assets/space/css/space.css',
+    'space_pages_css': 'assets/space/css/pages.css',
+    'prose_css': 'assets/space/css/prose.css',
+    'article_archive_css': 'css/article-archive.css',
+    'article_archive_js': 'js/article-archive.mjs',
+}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--write', action='store_true', help='update the reserved asset_versions block')
+    args = parser.parse_args()
+    config = DOCS / '_config.yml'
+    text = config.read_bytes()
+    match = re.search(rb'^asset_versions:\r?\n(?:^  [a-z_]+: [^\r\n]+\r?\n)+', text, re.MULTILINE)
+    if not match:
+        parser.error('missing asset_versions block')
+
+    newline = b'\r\n' if b'\r\n' in match[0] else b'\n'
+    expected = ['asset_versions:']
+    for key, path in ASSETS.items():
+        content = (DOCS / path).read_bytes().replace(b'\r\n', b'\n')
+        expected.append(f"  {key}: '{hashlib.sha256(content).hexdigest()[:12]}'")
+    block = newline.join(line.encode('ascii') for line in expected) + newline
+    if block != match[0]:
+        if not args.write:
+            parser.error('stale asset_versions; run python scripts/asset-versions.py --write')
+        config.write_bytes(text[:match.start()] + block + text[match.end():])
+        print('Updated asset_versions.')
+    else:
+        print('Asset versions match.')
+
+
+if __name__ == '__main__':
+    main()

@@ -33,20 +33,22 @@ node scripts/tools/cli.mjs check
 - `mount({ root, report, copyText, downloadFile, storage })` 能直接使用共用能力。`storage` 按工具 ID 隔离，适合记住选项，不得存放密钥。
 - 通用交互和 CSS 放到 `docs/tools/shared/`；应用私有逻辑放在各自目录。工具按需加载自身代码，不从目录页拉取 Vue、Three.js 等大包。
 - `groups` 按主题排列大类；`subgroups` 定义各大类下的二级分类。为公开工具指定所属 `group` 和 `subgroup`（都是 ID），`category` 仍只是卡片上的用途标签。空分类不会出现在页面目录里。
-- 工具目录每个大类预览最近更新的 8 项，同一子类放在一起；搜索覆盖全部工具。`tools` 仍按首次收录顺序排列，首页从末尾取最近发布的六项；重发已有工具不改变首次收录顺序。
+- 同一目录模板渲染工具与游戏。各类按更新时间挑出最近八项供「收起」控件使用；首次访问保留完整列表，站内筛选和浏览器查找都能看到所有条目。`tools` 仍按首次收录顺序排列，首页从末尾取最近发布的六项；重发已有工具不改变首次收录顺序。
 - 更新时间从已提交的发布页面、各语言版本、专属数据和模板自动生成。非惯例命名的专属文件可以用 `update_paths` 补充。更新快照时，现有批量任务会在同一次提交中同步日期；手动推送的工具改动最迟由下一次每日批量刷新补齐。无需单独提交或账号。
 - `unlisted` 中的工具不填 `group`，保留独立页面、旧入口和站点地图收录，但不出现在首页、工具目录和目录 JSON 中。
 - 数据驱动、需要静态首屏和独立双语索引的工具可使用 [standalone-tool 布局](../../docs/_layouts/standalone-tool.html) 与 Jekyll 数据，仍在同一工具清单注册。例：[AI Benchmark Scout](ai-benchmark/README.md)。这类页面随 Jekyll 发布，不需要 `cli.mjs publish`。
 - 对外公开的数据工具可在清单加 `machine`：包含英文 `summary`，以及工具目录内的 `context`（引用说明）与 `data`（结构化 JSON）。站点的 [llms.txt](../../docs/llms.txt) 会收录这些入口，独立双语布局也会添加页面的备用资源链接。
+
+## 公用复制反馈
+
+独立工具使用 [`createCopyFeedback`](../../docs/tools/shared/copy-feedback.mjs)。传入常驻的 `role="status"` 节点和一个有无障碍名称、初始隐藏的只读文本框。按钮点击时调用 `feedback.copy(value)`，列表或筛选变化时调用 `feedback.reset()`。浏览器允许复制时保留原焦点；权限不可用时显示可选中的原文。链接反馈默认有中英文文案，其它用途可配置 `copied` 和 `manual`。可参考[会议论文集](../../docs/tools/conference-proceedings/app.mjs)和[开放获取期刊查找](../../docs/tools/oa-journal-finder/app.mjs)的用法。
 
 ## 更新原有应用
 
 | 构建类型 | 本地工作目录 / 发布规则 |
 |---|---|
 | Vite | `calcflow`、`pholo`、`image-studio`、`genplant`、`zenmux-balance`、`t-sim`、`umh-display`。进入对应的 `apps/` 子目录执行 `npm ci` 安装依赖，原有 `npm run dev` 仍可开发。站点发布命令通过 `npm run build` 生成相对路径的静态产物。 |
-| Tailwind 静态页 | `umh-lab` 的本地 `build.json` 设为 `{"driver":"tailwind-page"}`。编译 CSS 后，只发布页面、CSS 和图片。 |
 | 已编译应用 | 当前站点只有 `umh-demo` 的编译结果；更新时，将新的静态包放到本地 `apps/umh-demo/dist/`。 |
-| 博客内页面 | 声场实验台仍由 Jekyll 生成 `/lab/` 和 `/zh/lab/`，不列入工具目录。 |
 
 发布可以指定一个、多个 ID，也可以 `publish --all`。批量命令只扫描本地 `apps/`，按工具逐个构建，并在成功后更新公开目录。未填写元数据的草稿请先排除在批量发布之外，或用显式 ID 发布其他工具。每轮只将产物和必要的目录/跳转数据写入 `docs/`，不会执行 Git 提交或推送。
 
@@ -66,4 +68,4 @@ CalcFlow 和 PhoLo 共用各自的规范网址。清单的 `localized_urls["zh-C
 2. 按博客的 Jekyll 预览流程确认 `/tools/`、工具入口和旧链接。已安装 Playwright 和 Chromium 时，可运行 `python -B scripts/tools/directory-smoke.py http://127.0.0.1:4000` 检查目录；再装 PyYAML 后，可运行 `python -B scripts/tools/guide-smoke.py http://127.0.0.1:4000` 核对工具的双语指南。涉及 Web Serial 的页面应在 HTTPS 或 localhost 使用，API 请求仍遵循原应用的凭证和代理配置。
 3. 用 `git status --short` 检查迁移/发布差异。只提交公开产物、清单、兼容跳转和站点维护文件。GitHub Pages 继续使用原分支的 `/docs`，无需在 Actions 中构建应用。
 
-**本地备份**：迁移后的独立工程不在站点仓库的新提交中；新机器只克隆本仓库即可预览和发布现有静态页面，但不能重编独立工具。另行备份 `tool-workspace/apps/` 的业务源码、锁文件和必要的数据（不必备份 `node_modules`）。CalcFlow 和 GenPlant 仍保有各自的 Git 历史与远程地址，已经从站点的子模块中解除。未改写既有 Git 历史。
+**本地备份**：工具重发会保留原目录下的 `_xiaohongshu/`；Git 与站点构建都排除该目录。迁移后的独立工程不在站点仓库的新提交中；新机器只克隆本仓库即可预览和发布现有静态页面，但不能重编独立工具。另行备份 `tool-workspace/apps/` 的业务源码、锁文件和必要的数据（不必备份 `node_modules`）。CalcFlow 和 GenPlant 仍保有各自的 Git 历史与远程地址，已经从站点的子模块中解除。未改写既有 Git 历史。

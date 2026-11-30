@@ -1,11 +1,16 @@
 {%- assign tool = include.tool -%}
-{%- assign default_tool_path = tool.id | prepend: '/tools/' | append: '/' -%}
+{%- assign tool_section_path = include.section | default: 'tools' | prepend: '/' | append: '/' -%}
+{%- assign default_tool_path = tool.id | prepend: tool_section_path | append: '/' -%}
 {%- assign tool_link = tool.url | default: default_tool_path -%}
 {%- if include.lang == 'zh-CN' -%}
-  {%- assign local_tool = site.pages | where: 'tool_id', tool.id | where: 'lang', 'zh-CN' | first -%}
-  {%- unless local_tool -%}
-    {%- assign local_tool = site.pages | where: 'tool_en', tool_link | where: 'lang', 'zh-CN' | first -%}
-  {%- endunless -%}
+  {%- if include.section == 'games' -%}
+    {%- assign local_tool = site.pages | where: 'game_id', tool.id | where: 'lang', 'zh-CN' | first -%}
+  {%- else -%}
+    {%- assign local_tool = site.pages | where: 'tool_id', tool.id | where: 'lang', 'zh-CN' | first -%}
+    {%- unless local_tool -%}
+      {%- assign local_tool = site.pages | where: 'tool_en', tool_link | where: 'lang', 'zh-CN' | first -%}
+    {%- endunless -%}
+  {%- endif -%}
   {%- if local_tool and local_tool.noindex != true -%}
     {%- assign tool_link = local_tool.url -%}
   {%- else -%}

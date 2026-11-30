@@ -1,0 +1,14 @@
+groups:
+  - id: simulation
+    name: 模拟游戏
+    en: Simulation
+    icon: gamepad-2
+    subgroups:
+      - id: trading
+        name: 交易模拟
+        en: Trading
+games:
+  - id: t-sim
+    tool_id: t-sim
+    group: simulation
+    subgroup: trading

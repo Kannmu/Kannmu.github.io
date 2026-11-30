@@ -7,8 +7,12 @@
 
 {%- assign metrics = site.data.metrics -%}
 {%- assign total_cites = 0 -%}
+{%- assign first_author_count = 0 -%}
 {%- for p in pubs -%}
   {%- assign total_cites = total_cites | plus: p.citation_count -%}
+  {%- if p.author_role == 'first' or p.author_role == 'cofirst' -%}
+    {%- assign first_author_count = first_author_count | plus: 1 -%}
+  {%- endif -%}
 {%- endfor -%}
 
 <!-- ======================================================================
@@ -32,8 +36,8 @@
         <span data-zh>{{ P.role.zh }}</span>
         <span data-en>{{ P.role.en }}</span>
         <br>
-        <span data-zh>{{ P.affiliation.zh }} · 导师 <a href="{{ P.advisor.url }}" target="_blank" rel="noopener">{{ P.advisor.zh }}</a></span>
-        <span data-en>{{ P.affiliation.en }} · Advised by <a href="{{ P.advisor.url }}" target="_blank" rel="noopener">{{ P.advisor.en }}</a></span>
+        <span data-zh>{{ P.affiliation.zh }}，导师：<a href="{{ P.advisor.url }}" target="_blank" rel="noopener">{{ P.advisor.zh }}</a></span>
+        <span data-en>{{ P.affiliation.en }}. Advisor: <a href="{{ P.advisor.url }}" target="_blank" rel="noopener">{{ P.advisor.en }}</a></span>
       </p>
     </div>
 
@@ -77,8 +81,8 @@
     <div class="about-main">
 
       <!-- 01 · Overview ------------------------------------------------- -->
-      <section id="overview">
-        <div class="sec-head" data-reveal>
+      <section id="overview" tabindex="-1">
+        <div class="sec-head">
           <p class="sec-label"><b>01</b> <span data-zh>概述</span><span data-en>Overview</span></p>
           <h2 class="sec-title">
             <span data-zh>人机交互研究概览</span>
@@ -86,7 +90,7 @@
           </h2>
         </div>
 
-        <div class="statement" data-reveal>
+        <div class="statement">
           {%- for para in P.statement -%}
           <p data-zh>{{ para.zh }}</p>
           <p data-en>{{ para.en }}</p>
@@ -95,8 +99,8 @@
       </section>
 
       <!-- 02 · Research -------------------------------------------------- -->
-      <section id="research">
-        <div class="sec-head" data-reveal>
+      <section id="research" tabindex="-1">
+        <div class="sec-head">
           <p class="sec-label"><b>02</b> <span data-zh>研究主题</span><span data-en>Research topics</span></p>
           <h2 class="sec-title">
             <span data-zh>研究主题</span>
@@ -110,14 +114,19 @@
 
         <div class="area-list">
           {%- for area in P.research -%}
-          <article class="area" data-reveal>
+          <article class="area">
             <div class="area__no">{{ area.index }}</div>
             <div>
               <h3>
                 <span data-zh>{{ area.title.zh }}</span>
                 <span data-en>{{ area.title.en }}</span>
                 <span class="area__tag" lang="en" aria-hidden="true">
-                  {%- if forloop.index == 1 -%}Gaze{%- elsif forloop.index == 2 -%}BCI{%- elsif forloop.index == 3 -%}Haptics{%- else -%}Methods{%- endif -%}
+                  {%- case area.key -%}
+                  {%- when 'haptics' -%}Haptics
+                  {%- when 'gaze' -%}Gaze
+                  {%- when 'bci' -%}BCI
+                  {%- when 'method' -%}Methods
+                  {%- endcase -%}
                 </span>
               </h3>
               <p data-zh>{{ area.summary.zh }}</p>
@@ -129,7 +138,9 @@
                 {%- if area.related.size > 0 -%}
                 {%- for rel in area.related -%}
                 {%- assign rel_pub = site.data.publications | where: "id", rel | first -%}
-                <a class="chip chip--teal" href="#{{ rel }}" title="{{ rel_pub.title }}">↳ {{ rel_pub.venue_short | default: rel }}</a>
+                {%- if rel_pub -%}
+                <a class="chip chip--teal" href="https://doi.org/{{ rel_pub.doi | escape }}" title="{{ rel_pub.title | escape }}"><span aria-hidden="true">↗</span> {{ rel_pub.venue_short | default: rel | escape }}</a>
+                {%- endif -%}
                 {%- endfor -%}
                 {%- endif -%}
               </div>
@@ -138,40 +149,66 @@
           {%- endfor -%}
         </div>
 
+        <div class="cv-col about-research-block" id="projects">
+          <h3><span data-zh>科研项目</span><span data-en>Research projects</span></h3>
+          <div class="tl">
+            {%- for project in P.projects -%}
+            <article class="tl__item{% if project.current %} is-current{% endif %}">
+              <div class="tl__top">
+                <h4><span data-zh>{{ project.title.zh | escape }}</span><span data-en>{{ project.title.en | escape }}</span></h4>
+                <span class="tl__period">
+                  <span data-zh>{{ project.period | escape }}</span><span data-en>{{ project.period_en | escape }}</span>
+                </span>
+              </div>
+              <p class="tl__detail">
+                <strong><span data-zh>{{ project.funding.zh | escape }}</span><span data-en>{{ project.funding.en | escape }}</span></strong><br>
+                <span data-zh>{{ project.detail.zh | escape }}</span><span data-en>{{ project.detail.en | escape }}</span>
+              </p>
+            </article>
+            {%- endfor -%}
+          </div>
+        </div>
+
         <!-- Tools and open-source projects -->
-        <div style="margin-top:48px" data-reveal>
+        <div class="about-research-block">
           <p class="sec-label" style="margin-bottom:18px">
             <b>▸</b> <span data-zh>研究工具与开源项目</span><span data-en>Tools &amp; open-source projects</span>
           </p>
           <div class="built-grid">
             {%- for item in P.built -%}
             {%- assign built_href = item.href -%}
-            {%- unless item.href contains 'http' -%}
+            {%- if about_zh and item.href_zh -%}
+              {%- assign built_href = item.href_zh -%}
+            {%- elsif item.href contains '/tools/' -%}
               {%- assign built_id = item.href | split: '/' | last -%}
               {%- assign built_tool = site.data.tools.tools | where: 'id', built_id | first -%}
               {%- if built_tool -%}
                 {%- capture built_href -%}{% include tool-path.html tool=built_tool lang=page.lang %}{%- endcapture -%}
-              {%- elsif about_zh and item.href == '/tools/umh-lab/' -%}
-                {%- assign built_href = item.href | append: '?lang=zh-CN' -%}
               {%- endif -%}
-              {%- assign built_href = built_href | relative_url -%}
-            {%- endunless -%}
-            <a class="built" href="{{ built_href | escape }}"{% if item.href contains 'http' %} target="_blank" rel="noopener"{% endif %}>
+            {%- endif -%}
+            {% if built_href %}
+              {%- unless item.href contains 'http' -%}
+                {%- assign built_href = built_href | relative_url -%}
+              {%- endunless -%}
+              <a class="built" href="{{ built_href | escape }}"{% if item.href contains 'http' %} target="_blank" rel="noopener"{% endif %}>
+            {% else %}
+              <article class="built">
+            {% endif %}
               <h4>
                 <span data-zh>{{ item.title.zh }}</span><span data-en>{{ item.title.en }}</span>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                {% if built_href %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>{% endif %}
               </h4>
               <p data-zh>{{ item.detail.zh }}</p>
               <p data-en>{{ item.detail.en }}</p>
-            </a>
+            {% if built_href %}</a>{% else %}</article>{% endif %}
             {%- endfor -%}
           </div>
         </div>
       </section>
 
       <!-- 03 · News ----------------------------------------------------- -->
-      <section id="news">
-        <div class="sec-head" data-reveal>
+      <section id="news" tabindex="-1">
+        <div class="sec-head">
           <p class="sec-label"><b>03</b> <span data-zh>最近动态</span><span data-en>News</span></p>
           <h2 class="sec-title">
             <span data-zh>论文与会议动态</span>
@@ -179,7 +216,7 @@
           </h2>
         </div>
 
-        <div class="news-list" data-reveal>
+        <div class="news-list">
           {%- for n in P.news -%}
           <div class="news-item">
             <time datetime="{{ n.date | date: '%Y-%m-%d' }}">{% include site-content/article-date.html date=n.date %}</time>
@@ -190,27 +227,28 @@
       </section>
 
       <!-- 04 · Publications --------------------------------------------- -->
-      <section id="publications">
-        <div class="sec-head" data-reveal>
+      <section id="publications" tabindex="-1">
+        <div class="sec-head">
           <p class="sec-label"><b>04</b> <span data-zh>论文</span><span data-en>Publications</span></p>
           <h2 class="sec-title" id="sp-about-publications">
             <span data-zh>论文与引用</span>
             <span data-en>Publications &amp; citations</span>
           </h2>
           <p class="sec-lede">
-            <span data-zh>共 <strong data-metric="works">{{ pubs.size }}</strong> 篇论文，Crossref 引用共 <strong data-metric="citations">{{ total_cites }}</strong> 次。</span>
-            <span data-en><strong data-metric="works">{{ pubs.size }}</strong> publications with <strong data-metric="citations">{{ total_cites }}</strong> Crossref citations in total.</span>
+            <span data-zh>共 <strong data-metric="works">{{ pubs.size }}</strong> 篇论文，其中第一或共同第一作者 <strong>{{ first_author_count }}</strong> 篇。Crossref 引用共 <strong data-metric="citations">{{ total_cites }}</strong> 次。</span>
+            <span data-en><strong data-metric="works">{{ pubs.size }}</strong> publications, including <strong>{{ first_author_count }}</strong> as first or co-first author. <strong data-metric="citations">{{ total_cites }}</strong> Crossref citations.</span>
           </p>
           <p class="pub-sync-note">
             {% if metrics.updated %}
             <span>{% if about_zh %}数据日期：{% else %}Snapshot date:{% endif %}</span>
             <time id="publication-snapshot" datetime="{{ metrics.updated | date_to_xmlschema }}">{% include site-content/article-date.html date=metrics.updated %}</time>
             {%- endif %}
-            <span data-sync-state role="status"></span>
+            <button type="button" class="pub-act" data-refresh-publications aria-describedby="publication-refresh-status" hidden>{% if about_zh %}检查更新{% else %}Check for updates{% endif %}</button>
+             <span id="publication-refresh-status" data-sync-state role="status"></span>
           </p>
         </div>
 
-        <div class="pub-toolbar" data-reveal>
+        <div class="pub-toolbar">
           <div class="pub-filters" role="group" aria-label="{% if about_zh %}筛选论文{% else %}Filter publications{% endif %}">
             <button class="pub-filter" data-filter="all" aria-pressed="true">
               <span data-zh>全部</span><span data-en>All</span>
@@ -254,8 +292,7 @@
             data-type="{{ p.type }}"
             data-role="{{ p.author_role }}"
             data-topics="{{ p.topics | join: '|' | escape }}"
-            data-doi="{{ p.doi | escape }}"
-            data-reveal>
+            data-doi="{{ p.doi | escape }}">
 
             <div class="pub__year">{{ p.year }}</div>
 
@@ -302,11 +339,6 @@
               <div class="pub__actions">
                 <a class="pub-act" href="https://doi.org/{{ p.doi | escape }}" target="_blank" rel="noopener">DOI ↗</a>
                 <a class="pub-act" href="https://scholar.google.com/scholar?q={{ p.title | url_encode }}" target="_blank" rel="noopener">Google Scholar</a>
-                {%- if p.abstract_zh or p.abstract_en %}
-                <button class="pub-act" type="button" data-toggle-pub="abstract" aria-expanded="false" aria-controls="abstract-{{ p.id }}">
-                  <span data-zh>摘要</span><span data-en>Abstract</span>
-                </button>
-                {%- endif %}
                 <button class="pub-act pub-act--ghost" type="button"
                   data-copy="#cite-{{ p.id }}"
                   data-copied="{% if about_zh %}已复制 BibTeX{% else %}BibTeX copied{% endif %}">{% if about_zh %}复制 BibTeX{% else %}Copy BibTeX{% endif %}</button>
@@ -318,12 +350,18 @@
               <p class="micro" style="margin-top:12px;letter-spacing:.04em;text-transform:none">{{ publication_note | escape }}</p>
               {%- endif %}
 
-              <div class="pub__abstract" id="abstract-{{ p.id }}" aria-hidden="true">
-                <div>
-                  <p data-zh>{{ p.abstract_zh }}</p>
-                  <p data-en>{{ p.abstract_en }}</p>
-                </div>
-              </div>
+              {%- if p.abstract_zh or p.abstract_en %}
+              <details class="pub-disclosure" id="abstract-{{ p.id }}">
+                <summary class="pub-act">{% if about_zh %}摘要{% else %}Abstract{% endif %}</summary>
+                {%- if about_zh and p.abstract_zh %}
+                <p lang="zh-CN">{{ p.abstract_zh | escape }}</p>
+                {%- elsif p.abstract_en %}
+                <p lang="en">{{ p.abstract_en | escape }}</p>
+                {%- else %}
+                <p lang="zh-CN">{{ p.abstract_zh | escape }}</p>
+                {%- endif %}
+              </details>
+              {%- endif %}
 
               {%- capture entry_type -%}{% if p.type == 'conference' %}inproceedings{% else %}article{% endif %}{%- endcapture -%}
               {%- capture venue_key -%}{% if p.type == 'conference' %}booktitle{% else %}journal{% endif %}{%- endcapture -%}
@@ -359,8 +397,8 @@
       </section>
 
       <!-- 05 · CV ------------------------------------------------------- -->
-      <section id="cv">
-        <div class="sec-head" data-reveal>
+      <section id="cv" tabindex="-1">
+        <div class="sec-head">
           <p class="sec-label"><b>05</b> <span data-zh>履历</span><span data-en>Curriculum Vitae</span></p>
           <h2 class="sec-title">
             <span data-zh>教育与经历</span>
@@ -369,7 +407,7 @@
         </div>
 
         <div class="cv-grid">
-          <div class="cv-col" data-reveal>
+          <div class="cv-col">
             <h3><span data-zh>教育</span><span data-en>Education</span></h3>
             <div class="tl">
               {%- for e in P.education -%}
@@ -391,7 +429,7 @@
             </div>
           </div>
 
-          <div class="cv-col" data-reveal data-reveal-delay="90">
+          <div class="cv-col">
             <h3><span data-zh>经历</span><span data-en>Experience</span></h3>
             <div class="tl">
               {%- for x in P.experience -%}
@@ -416,8 +454,8 @@
       </section>
 
       <!-- 06 · Honors --------------------------------------------------- -->
-      <section id="awards">
-        <div class="sec-head" data-reveal>
+      <section id="awards" tabindex="-1">
+        <div class="sec-head">
           <p class="sec-label"><b>06</b> <span data-zh>荣誉</span><span data-en>Honors</span></p>
           <h2 class="sec-title">
             <span data-zh>获奖与荣誉</span>
@@ -425,7 +463,7 @@
           </h2>
         </div>
 
-        <div class="award-list" data-reveal>
+        <div class="award-list">
           {%- for a in P.awards -%}
           <div class="award">
             <span class="award__year">{{ a.year }}</span>
@@ -438,16 +476,16 @@
       </section>
 
       <!-- 07 · Toolkit -------------------------------------------------- -->
-      <section id="skills">
-        <div class="sec-head" data-reveal>
-          <p class="sec-label"><b>07</b> <span data-zh>工具</span><span data-en>Toolkit</span></p>
+      <section id="skills" tabindex="-1">
+        <div class="sec-head">
+          <p class="sec-label"><b>07</b> <span data-zh>技能</span><span data-en>Toolkit</span></p>
           <h2 class="sec-title">
-            <span data-zh>工具箱</span>
+            <span data-zh>工程与研究技能</span>
             <span data-en>What I build with</span>
           </h2>
         </div>
 
-        <div class="skill-groups" data-reveal>
+        <div class="skill-groups">
           {%- for group in P.skills -%}
           <div class="skill-group">
             <h4>
@@ -462,7 +500,7 @@
           {%- endfor -%}
         </div>
 
-        <div class="aside-note" data-reveal>
+        <div class="aside-note">
           <p class="sec-label" style="margin-bottom:14px">
             <b>▸</b> <span data-zh>其他</span><span data-en>Elsewhere</span>
           </p>
@@ -478,17 +516,17 @@
 <!-- ======================================================================
      Contact
      ====================================================================== -->
-<section id="contact" class="band band--ink band--tight">
+<section id="contact" class="band band--ink band--tight" tabindex="-1">
   <div class="shell">
-    <div class="contact-block" data-reveal>
+    <div class="contact-block">
       <div>
         <p class="sec-label" style="color:rgba(255,255,255,.42);margin-bottom:16px">
           <b>08</b> <span data-zh>联系</span><span data-en>Contact</span>
         </p>
-        <h3>
+        <h2>
           <span data-zh>联系合作</span>
           <span data-en>Work with me</span>
-        </h3>
+        </h2>
         <p data-zh>{{ P.contact.zh }}</p>
         <p data-en>{{ P.contact.en }}</p>
       </div>

@@ -12,13 +12,16 @@ Use the linked pages for original text, dates, methodology and limitations. Engl
 
 - [Tools]({{ '/tools/' | absolute_url }}): Browser calculators, photo layouts, image generation, model comparisons and travel planners.
 - [工具箱]({{ '/zh/tools/' | absolute_url }}): Simplified Chinese tool directory.
-- [Research profile]({{ '/about/' | absolute_url }}): Linhan Fan’s publications, affiliations and scholarly profiles.
+- [Browser games]({{ '/games/' | absolute_url }}): Play browser games such as T-Sim Market Replay. [游戏目录]({{ '/zh/games/' | absolute_url }}).
+- [Research profile]({{ '/about/' | absolute_url }}): Linhan Fan’s work on ultrasonic phased arrays, mid-air haptics, gaze interaction, and brain–computer interfaces. [学术主页]({{ '/zh/about/' | absolute_url }}).
 - [Article archive]({{ '/archive/' | absolute_url }}): Engineering notes and research by year and topic.
-- [Portfolio]({{ '/Portfolio/' | absolute_url }}): HCI prototypes, hardware and photographs.
+- [Portfolio]({{ '/Portfolio/' | absolute_url }}): CAUPA ultrasonic phased array, interaction prototypes, selected granted patents, and photography.
 
 ## Public interfaces
 
+- [Research profile JSON]({{ '/about/profile.json' | absolute_url }}): Bilingual biography, research projects, education, publications with DOIs, and patent counts.
 - [Catalog JSON]({{ site.tool_catalog_path | absolute_url }}): Stable tool IDs, two-level categories, per-tool update timestamps, canonical URLs and bilingual summaries.
+- [Games catalog JSON]({{ site.game_catalog_path | absolute_url }}): Game IDs, categories, playable URLs and bilingual summaries.
 - [Data downloads]({{ '/tools/datasets/' | absolute_url }}): Published data snapshots and their citation guides. [中文版]({{ '/zh/tools/datasets/' | absolute_url }}).
 {% for tool in site.data.tools.tools -%}
 {% if tool.machine -%}

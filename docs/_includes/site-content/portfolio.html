@@ -1,6 +1,7 @@
 {%- assign P = site.data.profile -%}
 {%- assign portfolio_zh = false -%}
 {%- if page.lang == 'zh-CN' -%}{%- assign portfolio_zh = true -%}{%- endif -%}
+{%- assign caupa = P.built | where: 'key', 'caupa' | first -%}
 
 <!-- =====================================================================
      01 · PROTOTYPES · HARDWARE
@@ -20,13 +21,13 @@
         <span data-en>Linhan Fan’s <em>Portfolio</em></span>
       </h1>
       <p class="sp-lede sp-lede--cjk">
-        <span data-zh>浏览交互原型、机械与硬件项目，以及相关的授权专利。各原型可独立运行或复现。</span>
-        <span data-en>Explore interaction, mechanical, and hardware prototypes and the patents they led to. Each prototype can run or be reproduced independently.</span>
+        <span data-zh>空中超声触觉、眼动交互、机械原型与已授权专利。</span>
+        <span data-en>Mid-air ultrasonic haptics, gaze interaction, mechanical prototypes, and granted patents.</span>
       </p>
       <div class="sp-rule pf-rule"></div>
       <p class="sp-meta pf-mast__meta">
         <span><b>{{ site.data.publications.size }}</b> <span data-zh>篇论文</span><span data-en>papers</span></span>
-        <span><b>2</b> <span data-zh>项专利</span><span data-en>patents</span></span>
+        <span><b>{{ P.patents.granted }}</b> <span data-zh>项已授权专利</span><span data-en>granted patents</span></span>
         <span><b>{{ site.posts.size }}</b> <span data-zh>篇文章</span><span data-en>notes</span></span>
       </p>
     </article>
@@ -38,15 +39,13 @@
           <span class="pf-group__span">2023 — 2026</span>
         </p>
 
-        <a class="pf-row" href="{{ '/tools/umh-lab/' | relative_url }}{% if portfolio_zh %}?lang=zh-CN{% endif %}">
+        <div class="pf-row">
           <span class="pf-row__no">P.01</span>
           <span class="pf-row__body">
-            <span class="pf-row__title"><span data-zh>UMH · 超声空中触觉装置</span><span data-en>UMH · Ultrasonic haptic device</span></span>
-            <span class="pf-row__kw">{% if portfolio_zh %}超声触觉 · 60 阵元相控阵{% else %}Ultrasonic haptics · 60-element phased array{% endif %}</span>
-            <span class="pf-row__desc"><span data-zh>60 阵元六边形相控阵原型，用于验证高密度阵列布局与焦点控制策略。配套浏览器端可视化可实时查看焦点位置与调制波形。</span><span data-en>A 60-element hexagonal phased-array prototype for validating dense array layouts and focal-point control. A browser-side visualiser shows focal position and modulation waveforms in real time.</span></span>
+            <span class="pf-row__title"><span data-zh>{{ caupa.title.zh | escape }}</span><span data-en>{{ caupa.title.en | escape }}</span></span>
+            <span class="pf-row__desc"><span data-zh>{{ caupa.detail.zh | escape }}</span><span data-en>{{ caupa.detail.en | escape }}</span></span>
           </span>
-          <span class="pf-row__go" aria-hidden="true">↗</span>
-        </a>
+        </div>
 
         <div class="pf-row">
           <span class="pf-row__no">P.02</span>
@@ -112,14 +111,6 @@
       </article>
     </div>
 
-    <article class="sp-panel pf-scope" aria-label="{% if portfolio_zh %}范围{% else %}Scope{% endif %}">
-      <p class="sp-label pf-kicker"><span data-zh>范围</span><span data-en>Scope</span></p>
-      <p class="sp-body-copy">
-        <span data-zh>内容分为三部分：面向具体实验或产品问题搭建的交互系统；核磁环境下的驱动结构与机器人整机等机械实现；以及由此形成的两项已授权专利。实验装置与测量链路单独列在最后。</span>
-        <span data-en>The page covers three parts: interaction systems built for a specific experimental or product problem; mechanical implementations such as an MRI-compatible drive and a full robot; and the two granted patents that came out of them. Experimental apparatus and measurement chains are listed at the end.</span>
-      </p>
-    </article>
-
   </div>
 </section>
 
@@ -133,56 +124,37 @@
     <article class="sp-panel pf-mast">
       <p class="sp-kicker">
         <i aria-hidden="true"></i>
-        <span><span data-zh>专利 · 实用新型</span><span data-en>Patents · Utility models</span></span>
         <span>02 / 03</span>
       </p>
       <h2 class="pf-h2">
-        <span data-zh>已授权专利</span>
-        <span data-en>Granted patents</span>
+        <span data-zh>专利</span>
+        <span data-en>Patents</span>
       </h2>
-      <p class="sp-lede sp-lede--cjk">
-        <span data-zh>两项以第一发明人身份授权的实用新型专利，均围绕 MRI 兼容的气动步进马达结构。</span>
-        <span data-en>Two granted utility models, both as first inventor, covering the structure of the MRI-compatible pneumatic stepper motor.</span>
-      </p>
       <div class="sp-rule pf-rule"></div>
       <p class="sp-meta pf-mast__meta">
-        <span><b>2</b> <span data-zh>项授权</span><span data-en>grants</span></span>
-        <span><b>2</b> <span data-zh>第一发明人</span><span data-en>first inventor</span></span>
-        <span>2021</span>
+        <span><b>{{ P.patents.granted }}</b> <span data-zh>项已授权</span><span data-en>granted</span></span>
+        <span><b>{{ P.patents.granted_first_inventor }}</b> <span data-zh>项以第一发明人获授权</span><span data-en>granted as first inventor</span></span>
+        <span><b>{{ P.patents.pending_inventions }}</b> <span data-zh>项发明专利申请中</span><span data-en>invention applications pending</span></span>
       </p>
     </article>
 
-    <article class="sp-panel pf-patents" aria-label="{% if portfolio_zh %}专利列表{% else %}Patent list{% endif %}">
+    <article class="sp-panel pf-patents" aria-label="{% if portfolio_zh %}代表性授权专利{% else %}Selected granted patents{% endif %}">
+      <h3 class="sp-label pf-kicker"><span data-zh>代表性授权专利</span><span data-en>Selected granted patents</span></h3>
+      {%- for patent in P.patents.selected_grants %}
       <div class="pf-patent">
-        <span class="pf-patent__no">ZL 2021 2<br>2309425.9</span>
+        <span class="pf-patent__no">{{ patent.number | escape }}</span>
         <span class="pf-patent__body">
           <span class="pf-patent__title">
-            <span data-zh>一种高转数的步进气动马达</span>
-            <span data-en>High-speed pneumatic stepper motor</span>
+            <span data-zh>{{ patent.title.zh | escape }}</span>
+            <span data-en>{{ patent.title.en | escape }}</span>
           </span>
           <span class="pf-patent__meta">
-            <span data-zh>实用新型 · 第一发明人</span>
-            <span data-en>Utility model · First inventor</span>
+            <span data-zh>{{ patent.detail.zh | escape }}</span>
+            <span data-en>{{ patent.detail.en | escape }}</span>
           </span>
         </span>
       </div>
-      <div class="pf-patent">
-        <span class="pf-patent__no">ZL 2021 2<br>2312895.0</span>
-        <span class="pf-patent__body">
-          <span class="pf-patent__title">
-            <span data-zh>一种新型步进气动马达</span>
-            <span data-en>Pneumatic stepper motor</span>
-          </span>
-          <span class="pf-patent__meta">
-            <span data-zh>实用新型 · 第一发明人</span>
-            <span data-en>Utility model · First inventor</span>
-          </span>
-        </span>
-      </div>
-      <p class="pf-patents__note">
-        <span data-zh>专利号按授权公告文本抄录，分组为年份与申请序号。</span>
-        <span data-en>Patent numbers follow the granted publication; the groups encode year and application serial.</span>
-      </p>
+      {%- endfor %}
     </article>
 
     <article class="sp-panel pf-continue" aria-label="{% if portfolio_zh %}继续浏览{% else %}Keep browsing{% endif %}">

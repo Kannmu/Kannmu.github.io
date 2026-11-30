@@ -1,3 +1,4 @@
+import { createCopyFeedback } from '../shared/copy-feedback.mjs';
 import { citiesById } from './cities.mjs';
 import { chinaToday, clockMinute, compassPoint, DAY_MINUTES, isCivilDate, minuteClock, OFFSET, photoDay, positionAtMinute } from './light.mjs';
 
@@ -44,8 +45,9 @@ function boot(root) {
   const cityField = pick('#photo-city');
   const dateField = pick('#photo-date');
   const timeField = pick('#photo-time');
-  const shareField = pick('[data-share-field]');
-  const status = pick('[data-status]');
+  const shareFeedback = createCopyFeedback({
+    status: pick('[data-status]'), field: pick('[data-share-field]'), copied: copy.copied,
+  });
   const cursor = pick('[data-cursor]');
   const altLanguage = document.querySelector('[data-tool-language]');
   const today = () => {
@@ -75,8 +77,7 @@ function boot(root) {
     cityField.value = city.id;
     dateField.value = date;
     dateField.setCustomValidity('');
-    status.textContent = '';
-    shareField.hidden = true;
+    shareFeedback.reset();
     value('city').textContent = city[root.dataset.locale];
     value('plan-date').textContent = date;
     value('plan-date').dateTime = date;
@@ -124,20 +125,9 @@ function boot(root) {
   dateField.addEventListener('change', () => update());
   timeField.addEventListener('input', renderPosition);
   pick('[data-today]').addEventListener('click', () => render({ city: cityField.value, date: today() }));
-  pick('[data-share]').addEventListener('click', async () => {
+  pick('[data-share]').addEventListener('click', () => {
     if ((cityField.value !== active.city || dateField.value !== active.date) && !update()) return;
-    const sharedPlan = active;
-    const url = planLink(location.href, sharedPlan);
-    try {
-      await navigator.clipboard.writeText(url);
-      if (active === sharedPlan) status.textContent = copy.copied;
-    } catch {
-      if (active !== sharedPlan) return;
-      shareField.hidden = false;
-      shareField.value = url;
-      shareField.focus();
-      shareField.select();
-    }
+    shareFeedback.copy(planLink(location.href, active));
   });
   window.addEventListener('popstate', () => render(readPlan(location.href, today()), false));
 }

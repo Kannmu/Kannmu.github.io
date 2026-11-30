@@ -3774,12 +3774,20 @@ body::after,
 }
 
 .pub-sync-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .5rem;
   margin-top: .65rem;
-  color: var(--ink-3);
+  color: var(--ink-2);
   font-size: .875rem;
 }
 
-.pub-sync-note [data-sync-state]:not(:empty) {
-  display: block;
-  margin-top: .25rem;
+.pub-sync-note [data-refresh-publications] {
+  min-block-size: 44px;
 }
+
+.pub-sync-note [data-refresh-publications][hidden] { display: none; }
+.pub-sync-note [aria-disabled="true"] { cursor: progress; }
+.pub-sync-note [data-sync-state] { flex-basis: 100%; }
+.pub-sync-note [data-sync-state]:empty { position: absolute; }

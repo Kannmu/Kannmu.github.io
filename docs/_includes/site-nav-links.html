@@ -1,9 +1,9 @@
 {%- assign chrome_url = '' -%}
 {%- if document_lang == 'zh-CN' -%}{%- assign chrome_url = '/zh' -%}{%- endif -%}
-{%- assign nav_routes = '/,/about/,/archive/,/tools/,/Portfolio/,/lab/' | split: ',' -%}
-{%- assign nav_en = 'Home,About,Articles,Tools,Portfolio,Lab' | split: ',' -%}
-{%- assign nav_zh = '首页,关于,文章,工具,作品,实验' | split: ',' -%}
-{%- assign nav_icons = 'house,user,book-open,layout-grid,images,flask-conical' | split: ',' -%}
+{%- assign nav_routes = '/,/about/,/archive/,/tools/,/games/,/Portfolio/' | split: ',' -%}
+{%- assign nav_en = 'Home,About,Articles,Tools,Games,Portfolio' | split: ',' -%}
+{%- assign nav_zh = '首页,关于,文章,工具,游戏,作品' | split: ',' -%}
+{%- assign nav_icons = 'house,user,book-open,layout-grid,gamepad-2,images' | split: ',' -%}
 {%- assign nav_page_url = page.url | downcase -%}
 {%- for item in nav_routes -%}
   {%- assign href = item | prepend: chrome_url -%}
@@ -13,8 +13,8 @@
   {%- assign current = nil -%}
   {%- if nav_page_url == href_folded -%}
     {%- assign current = 'page' -%}
-  {%- elsif item == '/tools/' and nav_section == href_folded -%}
-    {%- assign current = 'location' -%}
+  {%- elsif item == '/tools/' or item == '/games/' -%}
+    {%- if nav_section == href_folded -%}{%- assign current = 'location' -%}{%- endif -%}
   {%- elsif item == '/archive/' -%}
     {%- if page.collection == 'posts' or page.layout == 'post' or page.original_post -%}{%- assign current = 'location' -%}{%- endif -%}
   {%- endif -%}

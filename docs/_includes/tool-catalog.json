@@ -1,10 +1,13 @@
+{%- assign catalog_section = include.section | default: 'tools' -%}
+{%- assign catalog_data = site.data[catalog_section] -%}
+{%- assign catalog_path = catalog_section | prepend: '/' | append: '/' -%}
 {
   "schema_version": 1,
   "site": {{ '/' | absolute_url | jsonify }},
   "default_language": "en",
-  "directories": { "en": {{ '/tools/' | absolute_url | jsonify }}, "zh-CN": {{ '/zh/tools/' | absolute_url | jsonify }} },
+  "directories": { "en": {{ catalog_path | absolute_url | jsonify }}, "zh-CN": {{ catalog_path | prepend: '/zh' | absolute_url | jsonify }} },
   "groups": [
-    {%- for group in site.data.tools.groups %}
+    {%- for group in catalog_data.groups %}
     {
       "id": {{ group.id | jsonify }},
       "name": { "en": {{ group.en | jsonify }}, "zh-CN": {{ group.name | jsonify }} },
@@ -16,25 +19,25 @@
     }{% unless forloop.last %},{% endunless %}
     {%- endfor %}
   ],
-  "tools": [
-    {%- for entry in site.data.tools.tools -%}
-      {%- assign copy = site.data.tool_editorial_en[entry.id] -%}
-      {%- capture en_path -%}{% include tool-path.html tool=entry lang='en' %}{%- endcapture -%}
-      {%- capture zh_path -%}{% include tool-path.html tool=entry lang='zh-CN' %}{%- endcapture -%}
+  {{ catalog_section | jsonify }}: [
+    {%- for entry in catalog_data[catalog_section] -%}
+      {%- include catalog-entry.html entry=entry section=catalog_section -%}
+      {%- capture en_path -%}{% include tool-path.html tool=catalog_item lang='en' section=catalog_item_section %}{%- endcapture -%}
+      {%- capture zh_path -%}{% include tool-path.html tool=catalog_item lang='zh-CN' section=catalog_item_section %}{%- endcapture -%}
     {
       "id": {{ entry.id | jsonify }},
       "group": {{ entry.group | jsonify }},
       "subgroup": {{ entry.subgroup | jsonify }},
-      "updated_at": {{ site.data.tool_updates[entry.id] | jsonify }},
+      "updated_at": {{ catalog_item_updated | jsonify }},
       "url": {{ en_path | absolute_url | jsonify }},
       "localized_urls": { "default": {{ en_path | absolute_url | jsonify }}{% if zh_path != en_path %}, "zh-CN": {{ zh_path | absolute_url | jsonify }}{% endif %} },
-      "name": {{ copy.name | default: entry.name | jsonify }},
-      "summary": { {% if copy.description %}"en": {{ copy.description | jsonify }}, {% endif %}"zh-CN": {{ copy.zh.description | default: entry.description | jsonify }} },
-      "access": { {% if copy.access %}"en": {{ copy.access | jsonify }}, {% endif %}"zh-CN": {{ copy.zh.access | default: entry.access | jsonify }} }{% if entry.machine %},
+      "name": {{ catalog_item_copy.name | default: catalog_item.name | jsonify }},
+      "summary": { {% if catalog_item_copy.description %}"en": {{ catalog_item_copy.description | jsonify }}, {% endif %}"zh-CN": {{ catalog_item_copy.zh.description | default: catalog_item.description | jsonify }} },
+      "access": { {% if catalog_item_copy.access %}"en": {{ catalog_item_copy.access | jsonify }}, {% endif %}"zh-CN": {{ catalog_item_copy.zh.access | default: catalog_item.access | jsonify }} }{% if catalog_item.machine %},
       "resources": {
-        {% if entry.machine.context %}"context": {{ en_path | append: entry.machine.context | absolute_url | jsonify }}{% endif %}{% if entry.machine.context and entry.machine.data %}, {% endif %}
-        {% if entry.machine.data %}"data": {{ en_path | append: entry.machine.data | absolute_url | jsonify }}{% if entry.machine.csv %},
-        "csv": {{ en_path | append: entry.machine.csv | absolute_url | jsonify }}{% endif %}{% endif %}
+        {% if catalog_item.machine.context %}"context": {{ en_path | append: catalog_item.machine.context | absolute_url | jsonify }}{% endif %}{% if catalog_item.machine.context and catalog_item.machine.data %}, {% endif %}
+        {% if catalog_item.machine.data %}"data": {{ en_path | append: catalog_item.machine.data | absolute_url | jsonify }}{% if catalog_item.machine.csv %},
+        "csv": {{ en_path | append: catalog_item.machine.csv | absolute_url | jsonify }}{% endif %}{% endif %}
       }{% endif %}
     }{% unless forloop.last %},{% endunless %}
     {%- endfor %}

@@ -20,7 +20,7 @@ sp_mode: ambient
   <div class="rd-lane">
 
     <header class="rd-head">
-      <h1 class="rd-title" id="rd-title">{{ page.title | escape }}</h1>
+      <h1 class="rd-title" id="rd-title" tabindex="-1">{{ page.title | escape }}</h1>
 
       {% if page.subtitle %}<p class="rd-sub">{{ page.subtitle | escape }}</p>{% endif %}
 
@@ -61,10 +61,17 @@ sp_mode: ambient
   var body = document.getElementById('rd-body');
   if (!body) return;
   [].forEach.call(body.querySelectorAll('h2, h3'), function (h, i) {
-    if (!h.id) h.id = (h.textContent || '').trim().toLowerCase().replace(/\s+/g, '-').replace(/[^\w\u4e00-\u9fff-]/g, '') || ('section-' + i);
+    if (!h.id) {
+      var base = (h.textContent || '').trim().toLowerCase().replace(/\s+/g, '-').replace(/[^\w\u4e00-\u9fff-]/g, '') || ('section-' + i);
+      var id = base;
+      var suffix = 2;
+      while (document.getElementById(id)) id = base + '-' + suffix++;
+      h.id = id;
+    }
+    if (!h.hasAttribute('tabindex')) h.tabIndex = -1;
     var a = document.createElement('a');
     a.className = 'rd-anchor';
-    a.href = '#' + h.id;
+    a.href = '#' + encodeURIComponent(h.id);
     a.setAttribute('aria-label', document.documentElement.lang === 'zh-CN' ? '链接到本节' : 'Link to section');
     {% capture page_link_icon %}{% include ui-icon.html name='link' %}{% endcapture %}
     a.innerHTML = {{ page_link_icon | strip | jsonify }};

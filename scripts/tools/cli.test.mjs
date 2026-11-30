@@ -101,6 +101,25 @@ test('an invalid staged build cannot overwrite a working release or publish draf
   assert.equal(JSON.parse(read(catalog)).tools.length, 1);
 });
 
+test('local media survives a republish but cannot enter a new public build', (t) => {
+  const { app, web, run, metadata } = fixture(t);
+  run(['new', 'retained-media']);
+  metadata('retained-media');
+  run(['publish', 'retained-media']);
+  const local = join(web('retained-media'), '_xiaohongshu', 'draft', 'README.md');
+  put(local, 'unpublished notes');
+  run(['check']);
+  put(join(app('retained-media'), 'main.js'), 'export const mount = () => {};');
+  run(['publish', 'retained-media']);
+  assert.equal(read(local), 'unpublished notes');
+  assert.match(read(join(web('retained-media'), 'app.js')), /mount =/);
+
+  put(join(app('retained-media'), 'assets', '_xiaohongshu', 'draft.txt'), 'do not publish');
+  assert.match(run(['publish', 'retained-media'], 1).stderr, /Non-public path/);
+  assert.equal(read(local), 'unpublished notes');
+  assert.equal(existsSync(join(web('retained-media'), 'assets', '_xiaohongshu')), false);
+});
+
 test('protects unmanaged redirects and rejects traversal and duplicate routes', (t) => {
   const { root, app, run, metadata } = fixture(t);
   run(['new', '../escape'], 1);

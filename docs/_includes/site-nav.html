@@ -5,6 +5,12 @@
       <span class="brand__name">{% if document_lang == 'zh-CN' %}涵无{% else %}Kannmu{% endif %}</span>
     </a>
 
+    <button class="tool-btn nav-burger" id="navBurger" type="button" hidden
+      aria-label="{% if document_lang == 'zh-CN' %}导航菜单{% else %}Navigation menu{% endif %}" title="{% if document_lang == 'zh-CN' %}导航菜单{% else %}Navigation menu{% endif %}" aria-expanded="false" aria-controls="siteNav">
+      {% include ui-icon.html name='menu' %}
+      {% include ui-icon.html name='x' %}
+    </button>
+
     <nav class="site-nav" id="siteNav" aria-label="{% if document_lang == 'zh-CN' %}主导航{% else %}Primary navigation{% endif %}">
       {% include site-nav-links.html %}
     </nav>
@@ -24,11 +30,6 @@
         {% include ui-icon.html name='search' %}
       </button>
 
-      <button class="tool-btn nav-burger" id="navBurger" type="button" hidden
-        aria-label="{% if document_lang == 'zh-CN' %}导航菜单{% else %}Navigation menu{% endif %}" title="{% if document_lang == 'zh-CN' %}导航菜单{% else %}Navigation menu{% endif %}" aria-expanded="false" aria-controls="siteNav">
-        {% include ui-icon.html name='menu' %}
-        {% include ui-icon.html name='x' %}
-      </button>
     </div>
   </div>
 </header>

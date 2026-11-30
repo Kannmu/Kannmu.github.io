@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the built tool directory with Playwright and a local preview URL."""
+"""Exercise the built Tools and Games directories with Playwright."""
 
 import argparse
 from urllib.parse import urlsplit
@@ -86,6 +86,91 @@ def check_jumps(page, names, activate):
     assert urlsplit(page.url).query == query
 
 
+def check_delayed_module(browser, base, path, width):
+    page = browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce", service_workers="block")
+    paused = []
+    page.route("**/tools/shared/directory.js*", lambda route: paused.append(route))
+    page.goto(f"{base}{path}", wait_until="commit")
+    card = page.locator("[data-tool-card]").first
+    expect(card).to_be_visible()
+    page.wait_for_function("document.fonts.status === 'loaded' && document.documentElement.classList.contains('site-nav-ready')")
+    expect(page.locator("#toolbox-query")).to_be_hidden()
+    original = card.bounding_box()
+    assert paused, "Directory module wasn’t intercepted"
+    paused[0].continue_()
+    expect(page.locator("#toolbox-query")).to_be_visible()
+    enhanced = card.bounding_box()
+    assert abs(original["x"] - enhanced["x"]) < 1 and abs(original["y"] - enhanced["y"]) < 1, (path, original, enhanced)
+    page.close()
+
+
+def check_search_history(page, base):
+    page.goto(f"{base}/tools/?source=smoke#sp-tools-index", wait_until="domcontentloaded")
+    search = page.get_by_role("searchbox", name="Search all tools")
+    clear = page.get_by_role("button", name="Clear search")
+    search.fill("PH")
+    expect(clear).to_be_visible()
+    search.fill("pholo")
+    expect(page.get_by_role("status")).to_have_text("1 matching tool")
+    expect(page).to_have_url(f"{base}/tools/?source=smoke&q=pholo#sp-tools-index")
+    page.go_back()
+    expect(page).to_have_url(f"{base}/tools/?source=smoke#sp-tools-index")
+    expect(search).to_have_value("")
+    page.go_forward()
+    expect(search).to_have_value("pholo")
+    expect(page.locator("#tool-pholo")).to_be_visible()
+    page.locator("#tool-pholo .toolbox-open").focus()
+    page.go_back()
+    expect(search).to_have_value("")
+    page.goto(f"{base}/tools/?q=pholo#%74ool-pholo", wait_until="domcontentloaded")
+    expect(page.locator("#tool-pholo")).to_be_in_viewport()
+    expect(page.locator(".toolbox-toc [aria-current]")).to_have_attribute("href", "#sp-tools-generative--photo-layout")
+    page.goto(f"{base}/tools/?q=pholo#not-a-catalog-anchor", wait_until="domcontentloaded")
+    expect(page).to_have_url(f"{base}/tools/?q=pholo#not-a-catalog-anchor")
+    expect(page.locator("#tool-pholo")).to_be_visible()
+
+
+def check_games(base, desktop, mobile, static):
+    desktop.goto(f"{base}/games/?q=replay#sp-games-index", wait_until="domcontentloaded")
+    expect(desktop.get_by_role("heading", name="Browser Games")).to_be_visible()
+    search = desktop.get_by_role("searchbox", name="Search all games")
+    expect(search).to_have_value("replay")
+    expect(desktop.locator("#game-t-sim").get_by_role("link", name="T-Sim Market Replay")).to_have_attribute("href", "/tools/t-sim/")
+    expect(desktop.get_by_role("status")).to_have_text("1 matching game")
+    search.fill("no-such-game-987654321")
+    expect(desktop.get_by_role("status")).to_have_text("No matching games")
+    desktop.get_by_role("button", name="Show all games").click()
+    expect(search).to_have_value("")
+    expect(search).to_be_focused()
+    expect(desktop.get_by_role("navigation", name="Categories").get_by_role("link", name="All games")).to_be_visible()
+    search.fill("T-Sim")
+    desktop.locator("[data-site-language]").click()
+    expect(desktop).to_have_url(f"{base}/zh/games/?q=T-Sim#sp-games-index")
+    expect(desktop.get_by_role("searchbox", name="搜索全部游戏")).to_have_value("T-Sim")
+
+    mobile.goto(f"{base}/zh/games/", wait_until="domcontentloaded")
+    expect(mobile.get_by_role("heading", name="浏览器小游戏")).to_be_visible()
+    toc_toggle = mobile.locator(".toolbox-sidebar > summary")
+    expect(mobile.locator('.toolbox-sidebar')).not_to_have_attribute("open", "")
+    toc_toggle.tap()
+    mobile.get_by_role("navigation", name="分类目录").get_by_role("link", name="交易模拟").tap()
+    expect(mobile).to_have_url(f"{base}/zh/games/#sp-games-simulation--trading")
+    expect(mobile.locator('.toolbox-sidebar')).not_to_have_attribute("open", "")
+    assert mobile.evaluate("document.documentElement.scrollWidth === innerWidth")
+    search_zh = mobile.get_by_role("searchbox", name="搜索全部游戏")
+    search_zh.fill("交易模拟")
+    card = mobile.locator("#game-t-sim").get_by_role("link", name="T-Sim 做T训练场")
+    expect(card).to_be_visible()
+    expect(card).to_have_attribute("href", "/tools/t-sim/?lang=zh-CN")
+    card.tap()
+    expect(mobile).to_have_url(f"{base}/tools/t-sim/?lang=zh-CN")
+    expect(mobile.locator("#app")).not_to_be_empty()
+
+    static.goto(f"{base}/games/", wait_until="domcontentloaded")
+    expect(static.locator("#game-t-sim a.toolbox-open")).to_be_visible()
+    expect(static.locator("#toolbox-query")).to_be_hidden()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("base", nargs="?", default="http://127.0.0.1:4000")
@@ -110,9 +195,7 @@ def main():
         check_footer_clearance(desktop)
         check_jumps(desktop, ("Back to top", "Jump to bottom"), lambda link: link.press("Enter"))
         catalog = desktop.request.get(f"{base}/tools/catalog.json").json()
-        for section in desktop.locator("[data-group]").all():
-            cards = section.locator("[data-tool-card]").count()
-            expect(section.locator("[data-tool-card]:visible")).to_have_count(min(8, cards))
+        expect(desktop.locator("[data-tool-card]:visible")).to_have_count(len(catalog['tools']))
 
         toc = desktop.get_by_role("navigation", name="Categories")
         toc.get_by_role("link", name="AI Models & Services").click()
@@ -125,8 +208,11 @@ def main():
         more = overflow.locator("[data-more]")
         older = overflow.locator("[data-tool-card]:not([data-preview])").first
         older_id = older.get_attribute("id")
+        expect(older).to_be_visible()
+        more.press("Space")
+        expect(more).to_have_attribute("aria-expanded", "false")
         expect(older).to_be_hidden()
-        more.click()
+        more.press("Enter")
         expect(more).to_have_attribute("aria-expanded", "true")
         expect(older).to_be_visible()
         more.click()
@@ -138,13 +224,13 @@ def main():
         assert urlsplit(desktop.url).fragment == "sp-tools-data"
         search.fill("no-such-tool-987654321")
         expect(desktop.get_by_role("status")).to_have_text("No matching tools")
-        expect(desktop.get_by_role("heading", name="No matching tools")).to_be_visible()
-        expect(toc).to_be_hidden()
+        expect(desktop.locator("[data-tool-card]:visible")).to_have_count(0)
+        assert not urlsplit(desktop.url).fragment
         desktop.get_by_role("button", name="Show all tools").click()
         expect(search).to_be_focused()
         expect(search).to_have_value("")
         assert not urlsplit(desktop.url).query
-        assert urlsplit(desktop.url).fragment == "sp-tools-data"
+        assert not urlsplit(desktop.url).fragment
         expect(older).to_be_hidden()
         desktop.goto(f"{base}/tools/#{older_id}", wait_until="domcontentloaded")
         expect(older).to_be_in_viewport()
@@ -197,17 +283,18 @@ def main():
           const icon = document.querySelector(`#sp-tools-${group} .toolbox-group-icon use`);
           return icon?.getBBox().width > 0 && icon.getBBox().height > 0;
         })""")
-        toggle = mobile.get_by_role("button", name="分类目录")
+        toggle = mobile.locator(".toolbox-sidebar > summary")
         search_zh = mobile.get_by_role("searchbox", name="搜索全部工具")
         expect(search_zh).to_be_visible()
         assert search_zh.bounding_box()["y"] < toggle.bounding_box()["y"]
         assert toggle.bounding_box()["height"] >= 44
-        expect(toggle).to_have_attribute("aria-expanded", "false")
+        categories = mobile.locator('.toolbox-sidebar')
+        expect(categories).not_to_have_attribute("open", "")
         toggle.tap()
         nav_zh = mobile.get_by_role("navigation", name="分类目录")
-        nav_zh.get_by_role("button", name="学术与出版的子分类").tap()
+        nav_zh.get_by_role("button", name="“学术与出版”的子分类").tap()
         nav_zh.get_by_role("link", name="会议与论文集").tap()
-        expect(toggle).to_have_attribute("aria-expanded", "false")
+        expect(categories).not_to_have_attribute("open", "")
         assert mobile.url.endswith("#sp-tools-research--conferences")
         expect(mobile.locator("#sp-tools-research--conferences")).to_be_in_viewport()
         assert mobile.evaluate("document.documentElement.scrollWidth === innerWidth")
@@ -216,20 +303,20 @@ def main():
           input.value = 'ＡＩ订阅';
           input.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
         }""")
-        expect(toggle).to_have_attribute("aria-expanded", "true")
+        expect(categories).to_have_attribute("open", "")
         assert not urlsplit(mobile.url).query
         search_zh.dispatch_event("compositionend")
-        expect(toggle).to_have_attribute("aria-expanded", "false")
+        expect(categories).not_to_have_attribute("open", "")
         expect(mobile.locator("#tool-ai-prices")).to_be_visible()
-        assert urlsplit(mobile.url).fragment == "sp-tools-research--conferences"
+        assert not urlsplit(mobile.url).fragment
         search_zh.fill("照片排版")
         expect(mobile.locator("#tool-pholo")).to_be_visible()
         search_zh.fill("不存在的工具987654321")
-        expect(mobile.get_by_role("heading", name="没有找到工具")).to_be_visible()
-        expect(toggle).to_be_hidden()
+        expect(mobile.get_by_role("status")).to_have_text("没有找到工具")
+        expect(toggle).to_be_visible()
         mobile.get_by_role("button", name="查看全部工具").tap()
         expect(search_zh).to_be_focused()
-        expect(toggle).to_have_attribute("aria-expanded", "false")
+        expect(categories).not_to_have_attribute("open", "")
         search_zh.fill("photo")
         check_jumps(mobile, ("回到顶部", "跳到底部"), lambda link: link.tap())
 
@@ -238,6 +325,13 @@ def main():
         static.route("**/tools/shared/icons.svg*", lambda route: route.abort())
         static.goto(f"{base}/tools/", wait_until="domcontentloaded")
         expect(static.locator("a.toolbox-open:visible")).to_have_count(len(catalog["tools"]))
+        fallback_summary = static.locator(".toolbox-sidebar > summary")
+        expect(static.locator("#toolbox-query")).to_be_hidden()
+        fallback_summary.press("Enter")
+        static.get_by_role("navigation", name="Categories").get_by_role("link", name="AI Models & Services").press("Enter")
+        expect(static).to_have_url(f"{base}/tools/#sp-tools-data")
+        expect(static.locator("#sp-tools-data")).to_be_in_viewport()
+        fallback_summary.press("Space")
         check_footer_clearance(static)
         check_jumps(static, ("Back to top", "Jump to bottom"), lambda link: link.click())
 
@@ -260,7 +354,14 @@ def main():
         asia.locator("[data-tool-language]").click()
         expect(asia).to_have_url(f"{base}/tools/ai-prices/")
         assert asia.evaluate("localStorage.getItem('kannmu:language')") == "en"
-        print("Directory passed desktop, mobile, footer clearance, keyboard, search, localization and no-JavaScript checks.")
+        check_search_history(desktop, base)
+        check_games(base, desktop, mobile, static)
+        check_delayed_module(browser, base, "/tools/", 1440)
+        check_delayed_module(browser, base, "/zh/tools/", 390)
+        check_delayed_module(browser, base, "/games/", 1440)
+        check_delayed_module(browser, base, "/zh/games/", 390)
+        assert not errors, errors
+        print("Tools and Games passed desktop, mobile, footer, keyboard, URL history, localization, delayed script and no-JavaScript checks.")
 
 
 if __name__ == "__main__":

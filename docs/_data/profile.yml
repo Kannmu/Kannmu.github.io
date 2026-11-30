@@ -10,38 +10,36 @@ name:
 handle: Kannmu
 handle_zh: 涵无
 role:
-  zh: 东南大学 · 设计学博士研究生
-  en: Ph.D. Researcher in Design · Southeast University
+  zh: 东南大学设计学博士研究生
+  en: Ph.D. Student in Design at Southeast University
 affiliation:
   zh: 东南大学 机械工程学院 设计科学系
-  en: School of Mechanical Engineering, Southeast University
+  en: Department of Design Science, School of Mechanical Engineering
 affiliation_short: Southeast University
 location:
   zh: 中国 · 南京
   en: Nanjing, China
 tagline:
-  zh: 人机交互 · 眼动交互 · 脑机接口
-  en: HCI · Gaze Interaction · Brain–Computer Interfaces
+  zh: 人机交互与空中超声触觉
+  en: Human–Computer Interaction and Mid-Air Ultrasonic Haptics
+
+home_intro:
+  zh: 范林涵的空中超声触觉与人机交互研究、工程笔记和在线工具。
+  en: Linhan Fan’s research on mid-air ultrasonic haptics and human–computer interaction, plus engineering notes and browser tools.
 
 lede:
-  zh: >-
-    东南大学设计学博士研究生，研究方向为人机交互，具体涉及眼动输入、脑机接口与空中超声触觉的交互设计与可用性评估。
-  en: >-
-    Ph.D. researcher in Design at Southeast University, working on human–computer interaction — specifically the interaction design and usability evaluation of gaze input, brain–computer interfaces and mid-air ultrasonic haptics.
+  zh: 东南大学设计学博士研究生，研究空中超声相控阵、无接触触觉反馈与人机交互。
+  en: A Design Ph.D. student at Southeast University researching airborne ultrasonic phased arrays, contactless haptic feedback, and human–computer interaction.
 
 statement:
   - zh: >-
-      范林涵（涵无 / Kannmu），东南大学机械工程学院设计科学系设计学博士研究生，导师为牛亚峰教授。研究领域为人机交互，涉及眼动输入、脑机接口与空中触觉反馈。
+      我研究如何用超声波在空中产生触觉反馈，以及怎样把这种反馈用在扩展现实（XR）与机器人操作中。我开发超声相控阵和声场仿真工具，再通过原型和用户实验验证交互设计。
     en: >-
-      Linhan Fan (Hanwu / Kannmu) is a Ph.D. researcher in Design at the Department of Design Science, School of Mechanical Engineering, Southeast University, advised by Prof. Yafeng Niu. His research area is human–computer interaction, covering eye-based input, brain–computer interfaces and mid-air haptic feedback.
+      I study how ultrasound can create the sensation of touch in mid-air, and how that feedback can help people interact in extended reality (XR) and operate robots. I build phased arrays and acoustic simulation tools, then test interaction designs with prototypes and user studies.
   - zh: >-
-      研究方法以原型开发与用户实验为主：先搭建可运行的硬件或软件系统，再通过受控实验考察操作绩效、错误率与主观负荷，最后整理为可复用的设计参数与建议。相关成果发表于 Nature Communications、Advanced Engineering Informatics、Displays、International Journal of Human–Computer Interaction、Computers in Industry 等期刊。
+      我也研究眼动交互和脑机接口。相关论文发表于 Nature Communications、npj Flexible Electronics、Advanced Engineering Informatics 和 International Journal of Human–Computer Interaction 等期刊。
     en: >-
-      The research method combines prototype development with controlled user studies: a working hardware or software system is built first, its performance, error rate and perceived workload are then examined in controlled experiments, and the results are distilled into reusable design parameters and recommendations. Outcomes have appeared in Nature Communications, Advanced Engineering Informatics, Displays, the International Journal of Human–Computer Interaction and Computers in Industry.
-  - zh: >-
-      工程背景包括机械结构设计、嵌入式硬件与前端开发；研究中使用的大型装置（超声相控阵平台、实验流程框架等）多数由作者自行搭建并维护。
-    en: >-
-      The engineering background covers mechanical design, embedded hardware and front-end development; most of the larger apparatus used in the research — the ultrasonic phased-array platform, the experiment workflow framework and similar tools — was built and maintained by the author.
+      I also work on gaze interaction and brain–computer interfaces. My papers have appeared in Nature Communications, npj Flexible Electronics, Advanced Engineering Informatics, and the International Journal of Human–Computer Interaction, among others.
 
 links:
   - key: scholar
@@ -92,8 +90,20 @@ advisor:
   url: https://me.seu.edu.cn/nyf_31777/list.htm
 
 research:
-  - key: gaze
+  - key: haptics
     index: "01"
+    title:
+      zh: 空中超声触觉
+      en: Mid-Air Ultrasonic Haptics
+    summary:
+      zh: >-
+        把超声波聚焦到手上，让人不接触设备也能感到触觉。研究紧凑型阵列、板载相位校准，以及触觉反馈在扩展现实和机器人操作中的应用。
+      en: >-
+        Focused ultrasound lets people feel touch without contacting a device. I study compact arrays, onboard phase calibration, and haptic feedback for extended reality and robot manipulation.
+    keywords: [Ultrasonic Phased Arrays, Phase Calibration, Haptics, XR]
+    related: []
+  - key: gaze
+    index: "02"
     title:
       zh: 眼动与注视交互
       en: Gaze-based Interaction
@@ -105,7 +115,7 @@ research:
     keywords: [Eye Tracking, Smooth Pursuit, Voluntary Blink, Gaze Selection]
     related: [fan2024blink, fan2026clarity]
   - key: bci
-    index: "02"
+    index: "03"
     title:
       zh: 脑机接口
       en: Brain–Computer Interfaces
@@ -116,18 +126,6 @@ research:
         Visual stimulus design and interface performance in SSVEP paradigms, together with the implementation of links between a BCI and external devices, including hardware such as stretchable electrodes.
     keywords: [BCI, SSVEP, Metasurface, Stretchable Electrodes]
     related: [xiao2025metasurface, li2026electrodes]
-  - key: haptics
-    index: "03"
-    title:
-      zh: 空中超声触觉
-      en: Mid-Air Ultrasonic Haptics
-    summary:
-      zh: >-
-        以自建的超声相控阵装置为实验平台，研究阵列布局、聚焦策略与触觉可感知性，并探索无接触反馈在界面中的调用方式。
-      en: >-
-        Array layout, focusing strategies and tactile perceptibility studied on a self-built ultrasonic phased array, together with ways of invoking contactless feedback from an interface.
-    keywords: [Ultrasonic Haptics, Phased Array, Focusing, Perception]
-    related: []
   - key: method
     index: "04"
     title:
@@ -140,6 +138,43 @@ research:
         The engineering side of running user studies — experiment workflow management, physiological and behavioural signal acquisition, analysis scripts, and reusable hardware and software.
     keywords: [Experimental Design, Instrumentation, Unity, Data Analysis]
     related: []
+
+projects:
+  - period: 2025.09 — 至今
+    period_en: Sep 2025 — Present
+    current: true
+    title:
+      zh: 面向机器人与扩展现实的超声触觉
+      en: Ultrasonic Haptics for Robotics and XR
+    funding:
+      zh: 东南大学博士研究生创新能力提升计划（CXJH_SEU 26066）
+      en: Southeast University Doctoral Research Innovation Program (CXJH_SEU 26066)
+    detail:
+      zh: 主持项目，开发紧凑型阵列电路、板载相位校准和扩展现实多模态触觉反馈。
+      en: Leads the project, developing compact array electronics, onboard phase calibration, and multimodal haptic feedback for XR.
+  - period: 2025.03 — 至今
+    period_en: Mar 2025 — Present
+    current: true
+    title:
+      zh: 面向虚拟现实的声致空中触觉
+      en: Mid-Air Haptic Feedback for Virtual Reality
+    funding:
+      zh: 国家自然科学基金面上项目（72571059）
+      en: National Natural Science Foundation of China General Program (72571059)
+    detail:
+      zh: 核心参与，负责 CAUPA 相控阵等超声硬件的研发。
+      en: Core contributor responsible for ultrasonic hardware development, including the CAUPA phased array.
+  - period: 2021.10 — 2022.04
+    period_en: Oct 2021 — Apr 2022
+    title:
+      zh: 核磁共振兼容的气动驱动系统
+      en: MRI-Compatible Pneumatic Drive System
+    funding:
+      zh: 国家级大学生创新创业训练计划
+      en: National Undergraduate Innovation and Entrepreneurship Training Program
+    detail:
+      zh: 主持项目，设计全非金属气动步进马达和闭环控制系统，成果获两项实用新型专利（第一发明人）。
+      en: Led the design of an all-nonmetallic pneumatic stepper motor and closed-loop controller, resulting in two granted utility models as first inventor.
 
 news:
   - date: 2026-10-11
@@ -186,8 +221,8 @@ education:
       zh: 东南大学
       en: Southeast University
     detail:
-      zh: 机械工程学院 · 设计学 · 博士研究生，导师牛亚峰教授
-      en: "School of Mechanical Engineering · Design · Ph.D. · Advisor: Prof. Yafeng Niu"
+      zh: 机械工程学院设计学硕博连读，2025 年 3 月转入博士阶段。导师：牛亚峰教授。
+      en: "Integrated master’s-to-Ph.D. program in Design, School of Mechanical Engineering. Entered the doctoral stage in March 2025. Advisor: Prof. Yafeng Niu."
     location:
       zh: 江苏 南京
       en: Nanjing, China
@@ -197,37 +232,25 @@ education:
       zh: 四川大学
       en: Sichuan University
     detail:
-      zh: 机械工程学院 · 机械设计制造及其自动化 · 工学学士（卓越工程师计划）
-      en: "School of Mechanical Engineering · Mechanical Design, Manufacturing and Automation · B.Eng. (Honours Program)"
+      zh: 机械设计制造及其自动化工学学士，卓越工程师计划机器人特色班。
+      en: B.Eng. in Mechanical Design, Manufacturing and Automation, robotics cohort of the Excellent Engineer Program.
     location:
       zh: 四川 成都
       en: Chengdu, China
 
 experience:
-  - period: 2026 — 至今
-    period_en: 2026 — Present
+  - period: 2026.01 — 至今
+    period_en: Jan 2026 — Present
     current: true
     organization:
-      zh: 星域蔚蓝（深圳）科技有限公司
-      en: Nexo Technology Co., Limited
+      zh: 星域蔚蓝（深圳）科技有限公司（AREX）
+      en: AREX (Shenzhen)
     role:
-      zh: 科学顾问 · 人机交互
-      en: Scientific Consultant · HCI
+      zh: 科学顾问（人机交互）
+      en: Scientific Consultant (HCI)
     detail:
-      zh: 为交互型产品提供感知与交互方案的技术评估与原型建议。
-      en: Technical evaluation and prototyping guidance on sensing and interaction design for interactive products.
-  - period: 2023 — 至今
-    period_en: 2023 — Present
-    current: true
-    organization:
-      zh: 东南大学 牛亚峰教授团队
-      en: Prof. Yafeng Niu's Group, Southeast University
-    role:
-      zh: 博士研究 · 交互原型与用户研究
-      en: Doctoral Research · Interaction Prototyping & User Studies
-    detail:
-      zh: 负责眼动、脑机与触觉方向的原型系统搭建、实验设计与数据分析。
-      en: Builds prototype systems, designs experiments and analyses data across gaze, BCI and haptics research.
+      zh: 为人机交互系统架构、多模态感知与智能硬件交互提供科学咨询与技术评估。
+      en: Advises on and evaluates HCI system architecture, multimodal sensing, and smart hardware interaction.
   - period: 2022.08 — 2023.03
     period_en: Aug 2022 — Mar 2023
     organization:
@@ -237,33 +260,45 @@ experience:
       zh: 深度学习算法实习生
       en: Deep Learning Algorithm Intern
     detail:
-      zh: 参与视觉算法训练与部署流程，负责数据处理与模型评测。
-      en: Worked on visual model training and deployment pipelines, data processing and evaluation.
-  - period: 2020 — 2022
-    period_en: 2020 — 2022
+      zh: 独立开发基于 Vision Transformer 的车载挡风玻璃雨量检测系统，负责数据构建、模型训练与精度评估。
+      en: Independently developed a Vision Transformer system to detect rainfall on vehicle windshields, from dataset creation to training and evaluation.
+  - period: 2020.09 — 2022.07
+    period_en: Sep 2020 — Jul 2022
     organization:
-      zh: 四川大学 川山甲 Robocon 战队
-      en: SCU Chuanshanjia Robocon Team
+      zh: 四川大学川山甲 ROBOCON 战队
+      en: Sichuan University Chuanshanjia ROBOCON Team
     role:
-      zh: R1 机器人总负责人 · 硬件组组长
-      en: R1 Robot Lead · Hardware Team Lead
+      zh: R1 机器人总负责人、硬件组组长
+      en: R1 Robot and Hardware Team Lead
     detail:
-      zh: 负责整机机械结构与驱动电路设计，带队完成从方案到赛场调试的全流程。
-      en: Led chassis and driver-circuit design, taking the robot from concept to competition debugging.
+      zh: 负责整机设计、驱动电路和传感器集成，带队完成联调，获全国大学生机器人大赛国家一等奖。
+      en: Led robot design, drive electronics, sensor integration, and testing. The team won national first prize at ROBOCON.
 
 awards:
   - year: "2024"
     title:
-      zh: 研究生国家奖学金 · 排名第一
-      en: National Scholarship for Graduate Students · Ranked first
+      zh: 硕士研究生国家奖学金（排名第 1）
+      en: National Scholarship for Graduate Students (ranked first)
   - year: "2022"
     title:
-      zh: 全国大学生机器人大赛 ROBOCON · 国家一等奖
-      en: China University Robot Competition (ROBOCON) · National First Prize
+      zh: 全国大学生机器人大赛 ROBOCON 国家一等奖
+      en: National First Prize at the China University Robot Competition (ROBOCON)
   - year: "2021"
     title:
-      zh: “挑战杯”黑科技赛道 · 国家特等奖（星系级）
-      en: "Challenge Cup, Black Technology Track · National Grand Prize"
+      zh: “挑战杯”黑科技专项赛国家特等奖（星系级）
+      en: National Grand Prize in the Challenge Cup’s Black Technology Track
+  - year: "2021"
+    title:
+      zh: 第十四届全国大学生创新创业年会入选（国家二等奖）
+      en: National Second Prize at the 14th National College Student Innovation and Entrepreneurship Annual Conference
+  - year: "2021"
+    title:
+      zh: 全国大学生机器人大赛 ROBOCON 机器马术国家三等奖
+      en: National Third Prize in ROBOCON Robot Equestrian
+  - year: 2020–2021
+    title:
+      zh: 国家励志奖学金（连续两年）、四川大学优秀学生
+      en: National Endeavor Scholarship (two consecutive years) and Sichuan University Outstanding Student
 
 skills:
   - label:
@@ -273,26 +308,26 @@ skills:
   - label:
       zh: 软件与代码
       en: Software
-    items: [Python, C#, C, Unity, Three.js, Blender, Figma, Vue]
+    items: [Python, C#, C++, Unity, PyTorch, MATLAB]
   - label:
       zh: 硬件与制造
       en: Hardware
-    items: [STM32, PCB Design, SolidWorks, 3D Printing, FPGA, Signal Processing]
+    items: [STM32, Lattice FPGA, PCB Design, Acoustic Field Simulation, SolidWorks]
 
 built:
-  - title:
-      zh: UMH 超声触觉装置
-      en: UMH Ultrasonic Haptic Device
+  - key: caupa
+    title:
+      zh: CAUPA 84 阵元空中超声相控阵
+      en: CAUPA 84-Element Ultrasonic Phased Array
     detail:
-      zh: 60 阵元六边形相控阵原型，用于验证高密度阵列布局与触觉聚焦策略，配套浏览器端可视化。
-      en: A 60-element hexagonal phased-array prototype for dense layouts and tactile focusing strategies, with a browser-side visualiser.
-    href: /tools/umh-lab/
+      zh: 阵列重 194.6 g，直径 112 mm、高 24 mm，支持板载相位校准。
+      en: The 194.6 g array is 112 mm across and 24 mm tall, with onboard phase calibration.
   - title:
       zh: ErgoUnity 实验框架
       en: ErgoUnity Experiment Framework
     detail:
-      zh: 面向心理学与工效学实验的 Unity 框架，包含流程管理、数据记录与分析组件，已开源。
-      en: An open-source Unity framework for psychology and ergonomics experiments, covering workflow management, logging and analysis.
+      zh: 开源 Unity 框架，用于搭建眼动交互实验、控制实验流程和采集眼动数据。
+      en: An open-source Unity framework for building gaze interaction experiments, running trials, and collecting eye-tracking data.
     href: https://github.com/Kannmu/ErgoLabUnity
   - title:
       zh: CalcFlow
@@ -302,12 +337,46 @@ built:
       en: A visual tool that decomposes expressions into reusable compute nodes, used for experiment parameter exploration.
     href: /tools/calcflow/
   - title:
+      zh: PhoLo
+      en: PhoLo
+    detail:
+      zh: 自动把多张照片排成一页。
+      en: Automatically arranges multiple photos on a page.
+    href: /tools/pholo/
+  - title:
       zh: GenPlant
       en: GenPlant
     detail:
       zh: 基于确定性种子与形态基因的三维植物生成系统，在浏览器端实时运行。
       en: Browser-side procedural plant generation driven by deterministic seeds and morphological genes.
     href: /tools/genplant/
+
+patents:
+  pending_inventions: 10
+  granted: 4
+  granted_first_inventor: 2
+  selected_grants:
+    - number: CN121349306B
+      title:
+        zh: 基于误差反向引导的眼动交互方法及交互系统
+        en: Gaze interaction method and system using reverse guidance from errors
+      detail:
+        zh: 发明专利（第 4 发明人）
+        en: Invention patent (fourth inventor)
+    - number: ZL 2021 2 2309425.9
+      title:
+        zh: 一种高转数的步进气动马达
+        en: High-speed pneumatic stepper motor
+      detail:
+        zh: 实用新型（第一发明人）
+        en: Utility model (first inventor)
+    - number: ZL 2021 2 2312895.0
+      title:
+        zh: 一种新型步进气动马达
+        en: Pneumatic stepper motor
+      detail:
+        zh: 实用新型（第一发明人）
+        en: Utility model (first inventor)
 
 beyond:
   zh: >-
@@ -319,9 +388,9 @@ contact:
   email: Kannmu@163.com
   email_academic: linhanfan@seu.edu.cn
   zh: >-
-    欢迎就眼动交互、脑机接口、超声触觉与用户研究方向的合作、评审或交流。
+    欢迎就空中超声触觉、眼动交互和脑机接口开展合作与交流。
   en: >-
-    Open to collaboration, reviewing and conversation on gaze interaction, BCI, ultrasonic haptics and user research.
+    Open to collaboration on mid-air ultrasonic haptics, gaze interaction, and brain–computer interfaces.
 
 publication_topics:
   gaze: { en: Eye tracking, zh: 眼动追踪 }

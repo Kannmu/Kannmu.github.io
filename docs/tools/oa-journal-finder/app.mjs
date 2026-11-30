@@ -1,3 +1,5 @@
+import { createCopyFeedback } from '../shared/copy-feedback.mjs';
+
 const PAGE_SIZE = 20;
 const locale = 'zh-CN';
 const subjectsZh = {
@@ -71,27 +73,6 @@ function isHttpLink(value) {
   }
 }
 
-async function copyText(value) {
-  try {
-    await navigator.clipboard.writeText(value);
-    return true;
-  } catch {
-    const previous = document.activeElement;
-    const input = el('textarea', value, 'kt-visually-hidden');
-    input.readOnly = true;
-    document.body.append(input);
-    try {
-      input.select();
-      return document.execCommand('copy');
-    } catch {
-      return false;
-    } finally {
-      input.remove();
-      previous?.focus();
-    }
-  }
-}
-
 function mount(root) {
   const $ = selector => root.querySelector(selector);
   const zh = document.documentElement.lang === locale;
@@ -109,7 +90,17 @@ function mount(root) {
   const previous = $('[data-prev]');
   const next = $('[data-next]');
   const rows = $('[data-rows]');
-  const copyMessages = new WeakMap();
+  const copyStatus = el('span', null, 'research-fine');
+  copyStatus.setAttribute('role', 'status');
+  const copyField = Object.assign(el('input', null, 'kt-field'), { readOnly: true, hidden: true, dir: 'ltr' });
+  copyField.setAttribute('aria-label', tr('ISSN to copy', '要复制的 ISSN'));
+  status.after(copyStatus, copyField);
+  const copyFeedback = createCopyFeedback({
+    status: copyStatus,
+    field: copyField,
+    copied: value => `${tr('Copied', '已复制')} ${value}`,
+    manual: tr('Select and copy this ISSN.', '请选择并复制此 ISSN。'),
+  });
   let page = 1;
   let filtered = [];
   let loading = false;
@@ -146,7 +137,7 @@ function mount(root) {
       copy.type = 'button';
       copy.title = `${tr('Copy ISSN', '复制 ISSN')} ${value}`;
       copy.setAttribute('aria-label', copy.title);
-      copyMessages.set(copy, value);
+      copy.dataset.copyIssn = value;
       line.append(el('bdi', value), ' ', copy);
       issnCell.append(line);
     }
@@ -161,6 +152,7 @@ function mount(root) {
   }
 
   function render() {
+    copyFeedback.reset();
     const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     const start = (page - 1) * PAGE_SIZE;
     const end = Math.min(start + PAGE_SIZE, filtered.length);
@@ -241,12 +233,9 @@ function mount(root) {
   }
   previous.addEventListener('click', () => navigate(-1));
   next.addEventListener('click', () => navigate(1));
-  rows.addEventListener('click', async event => {
-    const button = event.target.closest('button');
-    if (!copyMessages.has(button)) return;
-    const value = copyMessages.get(button);
-    const copied = await copyText(value);
-    status.textContent = copied ? `${tr('Copied', '已复制')} ${value}` : `${tr('ISSN', 'ISSN')} ${value}`;
+  rows.addEventListener('click', event => {
+    const button = event.target.closest('button[data-copy-issn]');
+    if (button) copyFeedback.copy(button.dataset.copyIssn);
   });
   open.addEventListener('click', () => load(true));
   $('[data-launch]').hidden = false;

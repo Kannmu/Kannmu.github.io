@@ -98,7 +98,7 @@
   --sp-cursor-lerp: .16;
 
   /* ---- v2 compatibility aliases ----------------------------------------
-     pages.css / prose.css / lab.css still reference the v2 cold-glass tokens.
+     pages.css / prose.css still reference the v2 cold-glass tokens.
      Until those files are migrated, map them onto the v3 palette so secondary
      pages never render with undefined colours. */
   --c-void: var(--ink-0);

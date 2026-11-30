@@ -86,15 +86,20 @@ Use the [catalog JSON](https://kannmu.top/tools/catalog.json) to find tool IDs, 
 
 ---
 
+## 发布前校验
+
+修改共享样式或脚本后，从仓库根目录运行 `python -B scripts/asset-versions.py --write`，更新 Liquid 引用的内容指纹。用 `python -B scripts/check-site.py <构建目录>` 验证索引和语言链接，再用 `python -B scripts/repository-budget.py --site <构建目录>` 检查部署包是否误带源码、构建清单或缓存。[站点回归工作流](.github/workflows/site-discovery.yml)会在 Chromium 验证导航、目录、论文更新和工具。工具页面的公用组件见[工具开发与发布](scripts/tools/README.md)。
+
 ## ✍️ 更新内容（无需改 HTML）
 
-站点把「内容」和「呈现」分开了。日常维护只需要动 `_data/` 下的三个文件：
+站点把「内容」和「呈现」分开了。日常维护可编辑 `_data/` 下的文件：
 
 | 文件 | 作用 |
 | :--- | :--- |
 | `docs/_data/profile.yml` | 姓名、简介、研究方向、动态、教育/经历、荣誉、技能、联系方式 |
 | `docs/_data/publications.yml` | 论文列表（标题、作者、期刊、卷期页、DOI、引用数、摘要） |
 | [`docs/_data/tools.json`](docs/_data/tools.json) | 工具分类、目录、首页最新工具和旧入口配置 |
+| [`docs/_data/games.yml`](docs/_data/games.yml) | 游戏分类与目录 |
 
 页面结构：
 
@@ -103,9 +108,9 @@ Use the [catalog JSON](https://kannmu.top/tools/catalog.json) to find tool IDs, 
 - `/Portfolio/` — 作品集（原型、专利、摄影）
 - `/archive/` — 全部文章，按年份分组 + 主题标签筛选
 - [`/tools/`](https://kannmu.top/tools/) — 工具箱：分类、搜索和各工具的独立入口。新增或更新独立工具请参阅[工具开发与发布](scripts/tools/README.md)。
-- `/lab/` — 声场实验台：84 阵元超声相控阵的 x–z 截面声压场实时计算（Canvas 2D）
+- [`/games/`](https://kannmu.top/games/) — 浏览器小游戏：按分类浏览与搜索。[游戏目录 JSON](https://kannmu.top/games/catalog.json)
 
-首页、学术主页、作品集、归档页及双语工具可用导航栏的语言链接切换。手动选择保存在当前浏览器；未手动选择时，Cloudflare 判定为中国大陆的连接默认打开简体中文，其他连接默认英语。已有的中文直链和 `?lang=` 链接仍可直接打开。
+首页、学术主页、作品集、归档页、游戏目录及双语工具可用导航栏的语言链接切换。手动选择保存在当前浏览器；未手动选择时，Cloudflare 判定为中国大陆的连接默认打开简体中文，其他连接默认英语。已有的中文直链和 `?lang=` 链接仍可直接打开。
 
 ---
 
@@ -113,13 +118,37 @@ Use the [catalog JSON](https://kannmu.top/tools/catalog.json) to find tool IDs, 
 
 为中英页面设置相同的 `translation_key`，分别指定 `lang: en` 和 `lang: zh-CN`。共享模板会生成切换链接和互相指向的 `hreflang`。以 `?lang=` 切换的独立工具在发布时复用同一份偏好脚本。
 
+### 如何添加小游戏
+
+将可直接访问的游戏页面发布在 `docs/games/<id>/`，再把条目加到[游戏清单](docs/_data/games.yml)的 `games` 列表。`group` 和 `subgroup` 使用清单中定义的分类 ID；分类没有游戏时不会显示。下面是条目格式示例：
+
+```yaml
+- id: example
+  group: simulation
+  subgroup: trading
+  mark: EX
+  tags: [trading, 交易]
+  updated_at: "2026-11-30T00:00:00Z"
+  copy:
+    name: Example Game
+    purpose: Trading practice
+    description: Buy and sell before the market closes.
+    access: Free to play
+    zh:
+      name: 示例游戏
+      purpose: 交易练习
+      description: 在收盘前练习买入和卖出。
+      access: 免费游玩
+```
+
+默认入口是 `/games/<id>/`。双语 Jekyll 游戏页可用 `game_id` 与 `lang` 匹配中文版，或用 `localized_urls` 指定语言入口。静态入口页可声明 `sitemap: true` 以进入站点地图。已在工具箱收录的游戏用 `tool_id` 复用原有文案、更新时间和入口，不需要复制应用。
+
 ### 论文数据自动同步
 
 论文数据有两条自动更新通道，都不需要服务器：
 
-1. **浏览器端实时校准**（`docs/js/academic-sync.js`）
-   打开 `/about/` 时向 ORCID 公共 API 与 Crossref 查询：刷新每篇论文的引用数，
-   并把 ORCID 上尚未收录的成果追加到列表顶部。结果缓存 12 小时。
+1. **按需检查**（[`academic-sync.js`](docs/js/academic-sync.js)）
+   `/about/` 打开时先显示已发布的论文数据，不访问论文 API。点击「检查更新」才查询 ORCID 和 Crossref；成功结果在本机缓存 12 小时。
 2. **定时任务回写仓库**（`.github/workflows/sync-academic.yml`）
    每天定时运行 `docs/_scripts/sync_academic.py`，更新 `_data/publications.yml`
    的引用数与新增条目，并生成 `_data/metrics.yml`。数据自动提交后，工作流向 GitHub Pages 请求重新构建。

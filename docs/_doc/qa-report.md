@@ -21,7 +21,6 @@ Sweep: `.tooling/qa-routes.js` (1440×900, `networkidle` + 2.5 s settle). "conso
 | `/archive/` | 200 | 0 | no | 14 panels, 686 chars |
 | `/tools/` | 200 | 0 | no | 19 panels, 1170 chars |
 | `/Portfolio/` | 200 | 0 | no | 12 panels, 1268 chars — resolves only because the host is case-insensitive (see #14) |
-| `/lab/` | 200 | 0 | no | Flat + ambient canvas (`sp-flat js sp-ambient sp-ready`), 3345 chars, live acoustic-field canvas renders |
 | `/404.html` | 200 | 0 | no | Flat, 211 chars, 3 CTAs |
 | `/offline.html` | 200 | 0 | no | Flat, 237 chars |
 | `/2023/06/04/Begin-Blog/` | 200 | 2 | no | Both errors = `giscus.app/api/discussions` 404 (external, ignored per brief) |
@@ -36,7 +35,6 @@ Sweep: `.tooling/qa-routes.js` (1440×900, `networkidle` + 2.5 s settle). "conso
 | `/GenImage/dist/` | 200 | 0 | no | Renders own UI |
 | `/GenPlant/GenPlant/` | 200 | **2** | no | `Failed to resolve module specifier "lucide"` + `/favicon.ico` 404 → app never boots (defect #1) |
 | `/GenPlant/dist/` | 200 | 0 | no | Working build: full 3-D plant renders (`.tooling/qa-shots/genplant-dist.png`) |
-| `/UMH/` | 200 | 0 | no | 4250 chars |
 | `/UMH%20Demo/dist/` | 200 | 0 | no | 2088 chars, own UI |
 | `/T-Sim%20Game/dist/` | 200 | 0 | no | 602 chars, own UI |
 | `/ZenMuxBalanceMonitor/dist/` | 200 | 0 | no | 221 chars, own UI |
@@ -90,7 +88,7 @@ Switch mechanism verified: clicking `[data-sp-lang]` sets `data-lang` and `aria-
 
 ## d. Copy voice (objective third person)
 
-Scanned `docs/index.html`, `about.html`, `archive.html`, `tools.html`, `Portfolio.html`, `lab.html`, `404.html`, `offline.html`, `_layouts/post.html`, `_layouts/space.html`, `_includes/space-head.html`, `_includes/space-hud.html` for `我 我的 本人 我们 \bI\b my me we our` → **0 hits in all 12 files** (independently confirmed with PowerShell regex counts).
+Scanned `docs/index.html`, `about.html`, `archive.html`, `tools.html`, `Portfolio.html`, `404.html`, `offline.html`, `_layouts/post.html`, `_layouts/space.html`, `_includes/space-head.html`, `_includes/space-hud.html` for `我 我的 本人 我们 \bI\b my me we our` → **0 hits** (independently confirmed with PowerShell regex counts).
 
 Broader scan of `_data/*.yml`, `_includes/*.html`, `_layouts/*.html`:
 | file:line | text | classification |

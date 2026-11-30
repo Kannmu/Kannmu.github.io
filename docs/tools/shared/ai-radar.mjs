@@ -1,3 +1,5 @@
+import { createCopyFeedback } from './copy-feedback.mjs';
+
 const limit = 160;
 const directions = new Set(['asc', 'desc']);
 const missing = (value) => value == null || value === '';
@@ -106,13 +108,11 @@ const copy = {
     count: (n, total, format) => n === total ? `${format(n)} ${n === 1 ? 'row' : 'rows'}` : `${format(n)} of ${format(total)} rows`,
     noMatch: 'No rows match your search or filters.',
     sortBy: (label) => `Sort by ${label}`,
-    copied: 'Link copied',
   },
   'zh-CN': {
     count: (n, total, format) => n === total ? `${format(n)} 条记录` : `${format(total)} 条记录中的 ${format(n)} 条`,
     noMatch: '没有符合搜索或筛选条件的记录。',
     sortBy: (label) => `按${label}排序`,
-    copied: '已复制链接',
   },
 };
 
@@ -157,8 +157,12 @@ function enhance(root) {
   const search = form.querySelector('[data-radar-search]');
   const share = form.querySelector('[data-radar-share]');
   const shareField = form.querySelector('[data-radar-share-field]');
-  const shareUrl = form.querySelector('[data-radar-share-url]');
-  const shareStatus = form.querySelector('[data-radar-share-status]');
+  const shareFeedback = createCopyFeedback({
+    status: form.querySelector('[data-radar-share-status]'),
+    field: form.querySelector('[data-radar-share-url]'),
+    reveal: shareField,
+    clearAfter: 2400,
+  });
   const alternate = document.querySelector('[data-tool-language]');
   const count = root.querySelector('[data-radar-count]');
   const body = root.querySelector('[data-radar-body]');
@@ -183,7 +187,6 @@ function enhance(root) {
   let state = readQueryState(location.search, columns, options);
   let previousSort = '';
   let urlTimer;
-  let feedbackTimer;
 
   function syncControls() {
     search.value = state.query;
@@ -229,7 +232,7 @@ function enhance(root) {
     const summary = labels.count(visible.length, rows.length, formatter.format);
     if (count.textContent !== summary) count.textContent = summary;
     if (alternate) alternate.href = viewUrl(alternate.href).href;
-    if (!shareField.hidden) shareUrl.value = viewUrl().href;
+    shareFeedback.reset(shareField.hidden ? undefined : { manualValue: viewUrl().href });
   }
 
   empty.firstElementChild.textContent = labels.noMatch;
@@ -260,28 +263,12 @@ function enhance(root) {
   }
   form.querySelector('[data-radar-reset]').addEventListener('click', () => {
     state = readQueryState('', columns, options);
-    shareField.hidden = true;
-    shareStatus.textContent = '';
+    shareFeedback.reset();
     syncControls();
     render();
     commitView();
   });
-  share.addEventListener('click', async () => {
-    const url = commitView().href;
-    try {
-      await navigator.clipboard.writeText(url);
-      shareField.hidden = true;
-      shareStatus.textContent = labels.copied;
-      clearTimeout(feedbackTimer);
-      feedbackTimer = setTimeout(() => { shareStatus.textContent = ''; }, 2400);
-    } catch {
-      shareStatus.textContent = '';
-      shareField.hidden = false;
-      shareUrl.value = url;
-      shareUrl.focus();
-      shareUrl.select();
-    }
-  });
+  share.addEventListener('click', () => shareFeedback.copy(commitView().href));
   window.addEventListener('popstate', () => {
     clearTimeout(urlTimer);
     state = readQueryState(location.search, columns, options);

@@ -168,10 +168,13 @@
 .ai-radar__search-field { display: block; position: relative; }
 .ai-radar__search-field > svg { position: absolute; inset: 50% auto auto .62rem; transform: translateY(-50%); pointer-events: none; color: var(--kt-muted); }
 .ai-radar__search-field .kt-field { padding-inline-start: 2.1rem; }
-.ai-radar__actions { position: relative; display: flex; gap: .35rem; }
-.ai-radar__actions [data-radar-share] { white-space: nowrap; }
+.ai-radar__actions { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+@media (pointer: coarse) {
+  .ai-radar__actions [data-radar-share] { min-block-size: 44px; min-inline-size: 44px; }
+}
+.ai-radar__share-status[data-copy-state="manual"] { flex-basis: 100%; font-size: .82rem; }
 .ai-radar__controls label.ai-radar__share-field { flex-basis: 100%; }
-.ai-radar__share-status:not(:empty) {
+.ai-radar__share-status[data-copy-state="copied"] {
   position: absolute;
   z-index: 3;
   inset: calc(100% + .25rem) 0 auto auto;

@@ -242,13 +242,17 @@
   venue: npj Flexible Electronics
   venue_short: npj Flex. Electron.
   publisher: Nature Portfolio
+  volume: "10"
+  issue: "1"
+  pages: "118"
+  article_no: "118"
   doi: 10.1038/s41528-026-00620-x
   citation_count: 0
   author_role: cofirst
   authors: "Mengli Li ; Linhan Fan ; Yilei Fu ; Yihe Yue ; Xinyu Chen ; Jiaying Wang ; Tao Hu ; Kang Gao ; Xuan Liang ; Yumeng You ; Lei Liu ; Jinlan Wang ; Yafeng Niu ; Yunfei Chen ; Zhiyang Lyu"
   self_name: Linhan Fan
   topics: [flexible-electronics, stretchable-electrodes, data-driven-design]
-  featured: false
+  featured: true
   abstract_zh: >-
     可拉伸电极的性能强烈依赖结构与取向。本文构建「神经网络 + 进化算法」的数据驱动框架，生成仿生的无序电极结构，使其在任意拉伸方向与几何形变下都保持稳定导电：3D 打印样件的电阻变化相比有序结构降低 20–50%，并进一步做出一顶可用于脑机任务的无线可拉伸脑电帽。
   abstract_en: >-

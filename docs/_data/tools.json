@@ -265,12 +265,6 @@
   ],
   "unlisted": [
     {
-      "id": "umh-lab", "name": "UMH Lab", "category": "研究展示", "mark": "UL",
-      "description": "了解超声空中触觉的阵列结构、聚焦原理和交互模式，并体验浏览器里的聚焦模拟。",
-      "tags": ["超声", "空中触觉", "模拟器"], "access": "无需硬件",
-      "legacy": ["/UMH/"]
-    },
-    {
       "id": "umh-demo", "name": "UMH Demo", "category": "控制演示", "mark": "UD",
       "description": "体验超声相控阵的聚焦触觉与定向音频演示，支持浏览器模拟或连接控制器。",
       "tags": ["空中触觉", "定向音频", "Web Serial"], "access": "可选硬件",

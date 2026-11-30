@@ -3,9 +3,9 @@ import SectionHeader from '../ui/SectionHeader.vue'
 import { interests } from '../../data/portfolio'
 import { zh } from '../../data/locale'
 const interestsZh = [
-  { title: '人机交互', text: '研究如何用注视、眨眼等输入方式，让界面更易用。' },
-  { title: '空中超声触觉', text: '设计并优化超声阵列，让人在不接触设备时也能感到触觉。' },
-  { title: '脑机接口', text: '用时空编码超表面把脑机接口与外部设备安全连接。' }
+  { title: '空中超声触觉', text: '设计 84 阵元 CAUPA 等紧凑型超声相控阵。' },
+  { title: '眼动交互', text: '研究如何用注视、眨眼等输入方式，让界面更易用。' },
+  { title: '脑机接口（BCI）', text: '用时空编码超表面把脑机接口与外部设备安全连接。' }
 ]
 </script>
 

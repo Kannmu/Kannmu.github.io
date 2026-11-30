@@ -62,6 +62,11 @@ function setupSearch(dialog) {
       item.className = 'search-result';
       const link = document.createElement('a');
       link.href = entry.url;
+      if (entry.has_translation && entry.lang === 'en') {
+        const destination = new URL(link.href);
+        destination.searchParams.set('lang', 'en');
+        link.href = destination.href;
+      }
       if (entry.lang) link.hreflang = entry.lang;
       const title = document.createElement('h2');
       if (entry.lang) title.lang = entry.lang;

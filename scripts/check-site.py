@@ -16,6 +16,8 @@ from xml.etree import ElementTree as ET
 
 ORIGIN = "https://kannmu.top"
 CATALOG_URL = ORIGIN + "/tools/catalog.json"
+GAMES_CATALOG_URL = ORIGIN + "/games/catalog.json"
+RETIRED_ROUTES = ("/lab/", "/zh/lab/", "/tools/umh-lab/", "/UMH/")
 SHARE_IMAGE = ORIGIN + "/img/share/toolbox.png"
 DATASET_HUBS = {"en": "/tools/datasets/", "zh-CN": "/zh/tools/datasets/"}
 ADSENSE_ACCOUNT = "ca-pub-7629675373716127"
@@ -135,7 +137,7 @@ class Document(HTMLParser):
         if "data-more" in attr:
             self.directory_more[self._directory_group] = attr.get("data-more")
         if "data-tool-card" in attr:
-            self._directory_card = attr["id"].removeprefix("tool-")
+            self._directory_card = attr["id"].split("-", 1)[1]
             self.directory_shelves[self._directory_group][self._directory_shelf].append(self._directory_card)
             self.directory_cards[self._directory_card] = {"preview": "data-preview" in attr, "hidden": "hidden" in attr}
         if tag == "time" and "toolbox-updated" in classes:
@@ -176,6 +178,38 @@ def resource_text(url):
     path = output(url)
     require(path.is_file(), f"Missing output for {url}")
     return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+
+def check_profile(locs):
+    data_url = ORIGIN + "/about/profile.json"
+    pages = {"en": ORIGIN + "/about/", "zh-CN": ORIGIN + "/zh/about/"}
+    context = resource_text(ORIGIN + "/llms.txt")
+    require(data_url not in locs, "Research profile JSON should not be in the page sitemap")
+    require(all(f"]({url})" in context for url in (*pages.values(), data_url)),
+            "Research profiles or JSON missing from llms.txt")
+    for lang, url in pages.items():
+        page = document(url)
+        require(page and page.lang == lang and ("application/json", data_url) in page.resources,
+                f"Missing research profile JSON alternate on {url}")
+
+    try:
+        profile = json.loads(resource_text(data_url))
+    except ValueError as exc:
+        require(False, f"Invalid research profile JSON: {exc}")
+        return
+    require(isinstance(profile, dict) and profile.get("schema_version") == 1 and profile.get("urls") == pages,
+            "Invalid research profile schema or locale URLs")
+    papers = profile.get("publications") if isinstance(profile, dict) else None
+    require(isinstance(papers, list) and bool(papers) and all(isinstance(paper, dict) for paper in papers),
+            "Missing research profile publications")
+    if isinstance(papers, list) and papers and all(isinstance(paper, dict) for paper in papers):
+        dois = [paper.get("doi") for paper in papers]
+        require(all(isinstance(doi, str) and doi.startswith("10.") for doi in dois) and len(dois) == len(set(dois)),
+                "Missing or duplicate DOIs in research profile")
+        require(profile.get("publication_counts") == {
+            "total": len(papers),
+            "first_or_cofirst_author": sum(paper.get("author_role") in ("first", "cofirst") for paper in papers),
+        }, "Research profile publication counts do not match the public bibliography")
 
 
 def check_radar_snapshot(url, tool_id):
@@ -293,8 +327,9 @@ def check_ai_radar(catalog, locs):
             check_radar_rows(doc, snapshot, url)
 
 
-def check_directory_outline(catalog, directory, url):
-    tools = catalog["tools"]
+def check_directory_outline(catalog, directory, url, section="tools"):
+    tools = catalog[section]
+    anchor_prefix = f"sp-{section}-"
     taxonomy = {group["id"]: {shelf["id"] for shelf in group["subgroups"]} for group in catalog["groups"]}
     for tool in tools:
         require(tool["subgroup"] in taxonomy.get(tool["group"], set()), f"Unrecognized tool category: {tool['id']}")
@@ -303,10 +338,10 @@ def check_directory_outline(catalog, directory, url):
     require(directory.directory_groups == expected_groups, f"Wrong catalog section order: {url}")
     expected_ids = {tool["id"] for tool in tools}
     require(set(directory.directory_cards) == expected_ids, f"Directory cards do not match the catalog: {url}")
-    anchors = ["#sp-tools-index"]
+    anchors = [f"#{anchor_prefix}index"] if tools else []
     overflows = {}
     for group in expected_groups:
-        major = f"sp-tools-{group}"
+        major = f"{anchor_prefix}{group}"
         anchors.append(f"#{major}")
         entries = sorted((tool for tool in reversed(tools) if tool["group"] == group),
                          key=lambda tool: tool["updated_at"] or "9999", reverse=True)
@@ -326,7 +361,7 @@ def check_directory_outline(catalog, directory, url):
 
 
 def check_home_and_catalog(catalog, locs):
-    unlisted = {"umh-lab", "umh-demo", "umh-display", "acoustic-field"}
+    unlisted = {"umh-demo", "umh-display", "acoustic-field"}
     tools = catalog["tools"]
     require(not any(tool["id"] in unlisted or tool["group"] == "haptic" for tool in tools),
             "Interaction Lab leaked into the catalog JSON")
@@ -334,7 +369,7 @@ def check_home_and_catalog(catalog, locs):
     require(all(f"/tools/{tool_id}/" not in context for tool_id in unlisted),
             "Interaction Lab leaked into the catalog citation guide")
     require(all(ORIGIN + path in locs for path in (
-        "/lab/", "/zh/lab/", "/tools/umh-lab/", "/tools/umh-demo/", "/tools/umh-display/",
+        "/tools/umh-demo/", "/tools/umh-display/",
     )), "Standalone Interaction Lab pages fell out of the site sitemap")
     for lang, home_path in (("en", "/"), ("zh-CN", "/zh/")):
         home_url = ORIGIN + home_path
@@ -353,6 +388,29 @@ def check_home_and_catalog(catalog, locs):
             expected = [tool["localized_urls"].get(lang, tool["url"]) for tool in tools[-6:][::-1]]
             require([urljoin(home_url, link) for link in recent.get("cards", [])] == expected,
                     f"Recent tools are missing, out of order, or not localized: {home_url}")
+
+def check_games_catalog(locs):
+    games = json.loads(resource_text(GAMES_CATALOG_URL))
+    directories = {"en": ORIGIN + "/games/", "zh-CN": ORIGIN + "/zh/games/"}
+    require(games["schema_version"] == 1 and games["default_language"] == "en" and games["directories"] == directories,
+            "Unexpected games catalog contract")
+    require(GAMES_CATALOG_URL not in locs, "Games catalog JSON should not be in the page sitemap")
+    context = resource_text(ORIGIN + "/llms.txt")
+    require(all(f"]({url})" in context for url in (*directories.values(), GAMES_CATALOG_URL)),
+            "Games pages or catalog missing from llms.txt")
+    for lang, url in directories.items():
+        doc = document(url)
+        if not doc:
+            continue
+        require(doc.has_h1 and doc.lang == lang and ("application/json", GAMES_CATALOG_URL) in doc.resources,
+                f"Missing games catalog metadata: {url}")
+        check_directory_outline(games, doc, url, section="games")
+        links = {urljoin(url, link) for link in doc.links}
+        for game in games["games"]:
+            target = game["localized_urls"].get(lang, game["url"])
+            require(target in links and output(target).is_file() and game["url"] in locs,
+                    f"Missing indexed or playable game link for {game['id']}: {url}")
+
 
 
 def check_downloads(catalog, locs):
@@ -427,15 +485,21 @@ def check_icon_sprite():
 
 def check_versioned_assets():
     examples = {
-        '/css/site.css': ('/', '/tools/', '/zh/tools/'),
-        '/css/site-chrome.css': ('/', '/tools/', '/about/', '/archive/', '/zh/Portfolio/', '/zh/lab/'),
+        '/css/site.css': ('/', '/tools/', '/zh/tools/', '/games/', '/zh/games/'),
+        '/css/site-chrome.css': ('/', '/tools/', '/about/', '/archive/', '/zh/Portfolio/', '/zh/games/'),
         '/css/readability.css': ('/', '/tools/', '/zh/tools/', '/tools/deepseek-prices/'),
-        '/js/site.js': ('/', '/zh/about/', '/tools/'),
-        '/js/site-chrome.js': ('/', '/tools/', '/about/', '/archive/', '/zh/Portfolio/', '/zh/lab/'),
-        '/js/site-search.js': ('/', '/tools/', '/about/', '/archive/', '/zh/Portfolio/', '/zh/lab/'),
+        '/js/site.js': ('/', '/zh/about/', '/tools/', '/games/'),
+        '/js/site-chrome.js': ('/', '/tools/', '/about/', '/archive/', '/zh/Portfolio/', '/zh/games/'),
+        '/js/site-search.js': ('/', '/tools/', '/about/', '/archive/', '/zh/Portfolio/', '/zh/games/'),
         '/js/site-locale.js': ('/tools/pholo/', '/tools/deepseek-prices/', '/tools/rmb-trip-fx/'),
+        '/js/academic-sync.js': ('/about/', '/zh/about/'),
+        '/assets/space/css/space.css': ('/archive/', '/Portfolio/', '/en/genplant/'),
+        '/assets/space/css/pages.css': ('/archive/', '/Portfolio/'),
+        '/assets/space/css/prose.css': ('/en/genplant/', '/2025/10/26/GenPlant/'),
+        '/css/article-archive.css': ('/archive/', '/zh/archive/'),
+        '/js/article-archive.mjs': ('/archive/', '/zh/archive/'),
     }
-    for route in ('/', '/tools/', '/about/', '/zh/about/', '/archive/', '/zh/Portfolio/', '/zh/lab/'):
+    for route in ('/', '/tools/', '/about/', '/zh/about/', '/archive/', '/zh/Portfolio/', '/games/', '/zh/games/'):
         doc = document(ORIGIN + route)
         require(doc and doc.early_locale and doc.site_language_links == 1,
                 f'Missing pre-render language switch runtime on {route}')
@@ -448,7 +512,7 @@ def check_versioned_assets():
         versioned = f'{path}?v={sha256(content).hexdigest()[:12]}'
         for route in routes:
             doc = document(ORIGIN + route)
-            urls = (doc.scripts if path.endswith('.js') else doc.stylesheets) if doc else set()
+            urls = (doc.scripts if path.endswith(('.js', '.mjs')) else doc.stylesheets) if doc else set()
             require(versioned in urls, f'Missing {versioned} on {route} (check asset_versions in _config.yml)')
 
 
@@ -462,6 +526,8 @@ def main():
     require(bool(urls) and len(urls) == len(set(urls)), "Sitemap is empty or has duplicates")
     locs = set(urls)
     require(f"Sitemap: {ORIGIN}/sitemap.xml" in (ROOT / "robots.txt").read_text(encoding="utf-8"), "robots.txt sitemap URL")
+    for route in RETIRED_ROUTES:
+        require(ORIGIN + route not in locs and not output(route).exists(), f"Retired page is still published: {route}")
     require((ROOT / "llms.txt").is_file(), "Missing llms.txt")
     ET.parse(ROOT / "feed.xml")
     catalog = json.loads(resource_text(CATALOG_URL))
@@ -506,6 +572,8 @@ def main():
         doc = document(url)
         if doc:
             require(not (doc.sprite_icons - sprite), f"Unknown shared icons at {url}: {sorted(doc.sprite_icons - sprite)}")
+            retired = {urlsplit(urljoin(url, link)).path for link in doc.links}.intersection(RETIRED_ROUTES)
+            require(not retired, f"Links to retired pages at {url}: {retired}")
     for route in ("/404.html", "/offline.html", "/zh/404.html", "/zh/offline.html", "/portfolio/dist/"):
         url = ORIGIN + route
         doc = document(url)
@@ -515,7 +583,7 @@ def main():
         require(en and zh and en.lang == "en" and zh.lang == "zh-CN" and
                 "/zh" + path in en.links and path in zh.links,
                 f"Missing reciprocal locale switch: {path}")
-    for path in ("/", "/tools/", "/about/", "/archive/", "/Portfolio/", "/lab/", "/privacy/", "/contact/"):
+    for path in ("/", "/tools/", "/about/", "/archive/", "/Portfolio/", "/games/", "/privacy/", "/contact/"):
         en, zh = ORIGIN + path, ORIGIN + "/zh" + path
         require(en in locs and zh in locs, f"Missing locale from sitemap: {path}")
         doc = document(en)
@@ -546,12 +614,12 @@ def main():
                     require(other in chinese_links and other not in locs, f"Chinese app link is not discoverable separately from the sitemap: {other}")
                 else:
                     require(other in locs, f"Localized tool URL is not in sitemap: {other}")
-    for route in ("/", "/tools/", "/privacy/", "/tools/calcflow/", "/tools/pholo/", "/tools/umh-lab/"):
+    for route in ("/", "/tools/", "/games/", "/privacy/", "/tools/calcflow/", "/tools/pholo/"):
         doc = document(ORIGIN + route)
         require(doc and doc.meta.get("google-adsense-account") == "ca-pub-7629675373716127", f"Missing AdSense verification: {route}")
     ads_txt = (ROOT / 'ads.txt').read_text(encoding='utf-8')
     require('google.com, pub-7629675373716127, DIRECT' in ads_txt, 'ads.txt publisher entry does not match the verification tag')
-    for route in ('/tools/calcflow/', '/tools/pholo/', '/tools/umh-lab/', '/privacy/', '/zh/privacy/', '/contact/', '/zh/contact/', '/404.html', '/offline.html'):
+    for route in ('/tools/calcflow/', '/tools/pholo/', '/privacy/', '/zh/privacy/', '/contact/', '/zh/contact/', '/404.html', '/offline.html'):
         doc = document(ORIGIN + route)
         require(doc and not any('adsbygoogle.js' in src for src in doc.scripts), f'Unexpected ad runtime: {route}')
     doc = document(ORIGIN + '/tools/image-studio/')
@@ -581,7 +649,9 @@ def main():
         doc = document(ORIGIN + path)
         require(doc and doc.meta.get('google-adsense-account') == 'ca-pub-7629675373716127', f'Missing AdSense verification: {path}')
     check_home_and_catalog(catalog, locs)
+    check_profile(locs)
     check_ai_radar(catalog, locs)
+    check_games_catalog(locs)
     check_downloads(catalog, locs)
     print(f"Checked {len(urls)} sitemap URLs, {len(catalog['tools'])} tools and {len(AI_RADAR_IDS) * 4} AI radar routes")
     if ERRORS:

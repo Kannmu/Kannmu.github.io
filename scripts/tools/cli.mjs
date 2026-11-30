@@ -32,13 +32,16 @@ function selected(ids) {
   return ids;
 }
 
-function assertOutput(directory, requireIndex = true) {
+const privateMedia = '_xiaohongshu';
+
+function assertOutput(directory, { requireIndex = true, allowLocalMedia = false } = {}) {
   const index = join(directory, 'index.html');
   if (requireIndex && (!existsSync(index) || !lstatSync(index).isFile())) fail(`Missing published index: ${index}`);
   function scan(folder) {
     for (const name of readdirSync(folder)) {
       const file = join(folder, name);
       const entry = lstatSync(file);
+      if (allowLocalMedia && folder === directory && name === privateMedia && entry.isDirectory()) continue;
       if (name.startsWith('.') || name.startsWith('_') || devNames.test(name)) fail(`Non-public path in build: ${file}`);
       if (entry.isDirectory()) scan(file);
       else if (!entry.isFile() || !staticTypes.has(extname(file).toLowerCase())) fail(`Unsupported build asset: ${file}`);
@@ -47,6 +50,13 @@ function assertOutput(directory, requireIndex = true) {
   }
   if (!lstatSync(directory).isDirectory()) fail(`Build output must be a directory: ${directory}`);
   scan(directory);
+}
+
+function retainLocalMedia(from, to) {
+  const source = join(from, privateMedia);
+  if (!lstatSync(source, { throwIfNoEntry: false })) return;
+  if (lstatSync(join(to, privateMedia), { throwIfNoEntry: false })) fail(`Local media already exists at ${to}`);
+  renameSync(source, join(to, privateMedia));
 }
 
 function redirect(tool) {
@@ -240,6 +250,7 @@ function publish(catalog, args) {
       if (existsSync(destination)) renameSync(destination, backup);
       promoted.push(id);
       renameSync(join(batch, id), destination);
+      retainLocalMedia(backup, destination);
       console.log(`Published locally: /tools/${id}/`);
     }
     writeAliases(next);
@@ -249,7 +260,10 @@ function publish(catalog, args) {
       for (const id of promoted.reverse()) {
         const destination = join(published, id);
         const backup = join(backups, id);
-        if (existsSync(destination)) renameSync(destination, join(batch, id));
+        if (existsSync(destination)) {
+          if (existsSync(backup)) retainLocalMedia(destination, backup);
+          renameSync(destination, join(batch, id));
+        }
         if (existsSync(backup)) renameSync(backup, destination);
       }
     } catch (restoreError) {
@@ -267,10 +281,10 @@ function check(catalog) {
   for (const tool of publishedTools(catalog)) {
     if (tool.url) continue;
     expected.add(tool.id);
-    assertOutput(join(published, tool.id));
+    assertOutput(join(published, tool.id), { allowLocalMedia: true });
   }
-  assertOutput(join(published, 'shared'), false);
-  for (const file of ['boot.js', 'directory.js', 'directory.css', 'icons.svg', 'redirect.js', 'runtime.js', 'tool.css']) {
+  assertOutput(join(published, 'shared'), { requireIndex: false });
+  for (const file of ['boot.js', 'copy-feedback.mjs', 'directory.js', 'directory.css', 'icons.svg', 'redirect.js', 'runtime.js', 'tool.css']) {
     if (!existsSync(join(published, 'shared', file))) fail(`Missing shared asset: ${file}`);
   }
   for (const name of readdirSync(published)) {

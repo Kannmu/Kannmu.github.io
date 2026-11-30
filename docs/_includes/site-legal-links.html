@@ -1,5 +1,7 @@
 {%- assign footer_prefix = '' -%}
 {%- assign footer_lang = page.lang | default: site.lang -%}
 {%- if footer_lang == 'zh-CN' -%}{%- assign footer_prefix = '/zh' -%}{%- endif -%}
-{% if include.list %}<li>{% endif %}<a href="{{ '/privacy/' | prepend: footer_prefix | relative_url }}">{% include ui-icon.html name='shield' %}<span>{% if footer_prefix == '/zh' %}隐私{% else %}Privacy{% endif %}</span></a>{% if include.list %}</li>{% endif %}
-{% if include.list %}<li>{% endif %}<a href="{{ '/contact/' | prepend: footer_prefix | relative_url }}">{% include ui-icon.html name='mail' %}<span>{% if footer_prefix == '/zh' %}联系{% else %}Contact{% endif %}</span></a>{% if include.list %}</li>{% endif %}
+{%- assign privacy_route = '/privacy/' | prepend: footer_prefix -%}
+{%- assign contact_route = '/contact/' | prepend: footer_prefix -%}
+{% if include.list %}<li>{% endif %}<a href="{{ privacy_route | relative_url }}"{% if page.url == privacy_route %} aria-current="page"{% endif %}>{% include ui-icon.html name='shield' %}<span>{% if footer_prefix == '/zh' %}隐私{% else %}Privacy{% endif %}</span></a>{% if include.list %}</li>{% endif %}
+{% if include.list %}<li>{% endif %}<a href="{{ contact_route | relative_url }}"{% if page.url == contact_route %} aria-current="page"{% endif %}>{% include ui-icon.html name='mail' %}<span>{% if footer_prefix == '/zh' %}联系{% else %}Contact{% endif %}</span></a>{% if include.list %}</li>{% endif %}

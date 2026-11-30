@@ -1,216 +1,293 @@
 const toolbox = document.querySelector('[data-toolbox]');
 const toc = toolbox?.querySelector('.toolbox-toc');
-if (toc) {
+if (toc) enhanceDirectory(toolbox, toc);
+
+function enhanceDirectory(toolbox, toc) {
   const form = toolbox.querySelector('.toolbox-search');
   const input = form.elements.q;
   const clear = form.querySelector('[data-clear]');
-  const status = toolbox.querySelector('.toolbox-results');
+  const status = toolbox.querySelector('#toolbox-status');
+  const totalLabel = status.textContent;
   const empty = toolbox.querySelector('.toolbox-empty');
-  const sidebar = toc.closest('.toolbox-sidebar');
-  const tocToggle = toolbox.querySelector('[data-toc-toggle]');
+  const sidebar = toc.closest('details');
+  const summary = sidebar.querySelector('summary');
   const compact = matchMedia('(max-width: 760px)');
-  // Use word prefixes for Latin terms, while Han terms can match inside a phrase.
-  const tokens = (value) => value.normalize('NFKC').toLowerCase().normalize('NFD')
-    .replace(/(\p{Script=Latin})\p{M}+/gu, '$1')
-    .replace(/(\p{Script=Han}+)/gu, ' $1 ')
-    .match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
-  const han = /^\p{Script=Han}/u;
-  const matchesTerm = (words, term) => words.some((word) => han.test(term) ? word.includes(term) : word.startsWith(term));
-  const links = new Map([...toc.querySelectorAll('[data-toc-link]')].map((link) => [link.hash, link]));
-  const overview = links.get('#sp-tools-index');
-  const overviewText = overview.querySelector('[data-overview-text]');
+  const overview = toc.querySelector('[data-toc-overview]');
   const overviewCount = overview.querySelector('[data-count]');
-  const outlineLink = (element) => links.get(`#${element.id}`);
+  const overviewText = overview.querySelector('[data-overview-text]');
+  const heading = document.getElementById(overview.hash.slice(1));
+  const links = new Map([...toc.querySelectorAll('[data-toc-link]')].map((link) => [link.hash.slice(1), link]));
+  const targets = new Map([[heading.id, { element: heading, link: overview }]]);
   const groups = [...toolbox.querySelectorAll('[data-group]')].map((element) => {
-    const button = element.querySelector('[data-more]');
-    const link = outlineLink(element);
+    const link = links.get(element.id);
     const item = link.closest('[data-toc-group]');
-    return {
-      element,
-      link,
-      item,
+    const button = element.querySelector('[data-more]');
+    const group = {
+      element, link, item, button, expanded: true,
+      branch: item.querySelector('.toolbox-toc-sub'),
       branchToggle: item.querySelector('[data-toc-branch]'),
       count: element.querySelector('[data-group-count]'),
       tocCount: link.querySelector('[data-count]'),
-      branch: item.querySelector('.toolbox-toc-sub'),
-      button,
       label: button?.querySelector('[data-more-text]'),
-      expanded: false,
-      shelves: [...element.querySelectorAll('[data-shelf]')].map((shelf) => {
-        const shelfLink = outlineLink(shelf);
-        return {
-          element: shelf,
-          item: shelfLink.closest('li'),
-          tocCount: shelfLink.querySelector('[data-count]'),
-          cards: [...shelf.querySelectorAll('[data-tool-card]')].map((card) => ({
-            card,
-            preview: card.hasAttribute('data-preview'),
-            words: tokens(`${element.dataset.categoryTerms} ${shelf.dataset.categoryTerms} ${card.dataset.terms}`),
-          })),
-        };
-      }),
     };
+    targets.set(element.id, group);
+    group.shelves = [...element.querySelectorAll('[data-shelf]')].map((shelf) => {
+      const shelfLink = links.get(shelf.id);
+      const state = {
+        element: shelf, group, link: shelfLink, item: shelfLink.closest('li'),
+        tocCount: shelfLink.querySelector('[data-count]'),
+        cards: [...shelf.querySelectorAll('[data-tool-card]')].map((card) => {
+          const entry = { element: card, group, link: shelfLink, preview: card.hasAttribute('data-preview') };
+          targets.set(card.id, entry);
+          return entry;
+        }),
+      };
+      targets.set(shelf.id, state);
+      return state;
+    });
+    return group;
   });
-  const byElement = new Map(groups.map((group) => [group.element, group]));
-  const byBranchToggle = new Map(groups.map((group) => [group.branchToggle, group]));
-  let current = overview;
-  let activeBranch;
-  let frame = 0;
-  let searching = false;
+  const branchGroups = new Map(groups.map((group) => [group.branchToggle, group]));
+  let activeLink = overview;
+  let activeBranch = groups[0];
+  let query = '';
+  let matchedTotal = Number(overviewCount.textContent);
+  let editEntry = false;
   let composing = false;
-  let renderedQuery;
+  let inputFrame = 0;
+  let outlineFrame = 0;
+  let announceTimer = 0;
+  let visitedURL = new URL(location.href);
+  let anchor = null;
+  let visibleGroups = groups;
+
+  const text = (node, value) => { if (node.textContent !== String(value)) node.textContent = value; };
+  const hidden = (node, value) => { if (node.hidden !== value) node.hidden = value; };
+  const expanded = (node, value) => {
+    if (node.getAttribute('aria-expanded') !== String(value)) node.setAttribute('aria-expanded', value);
+  };
+  // Latin terms match word prefixes; Han terms can occur inside an unsegmented phrase.
+  const words = (value) => [...new Set(value.normalize('NFKC').toLowerCase().normalize('NFD')
+    .replace(/(\p{Script=Latin})\p{M}+/gu, '$1').replace(/(\p{Script=Han}+)/gu, ' $1 ')
+    .match(/[\p{L}\p{M}\p{N}]+/gu) ?? [])];
+  const han = /^\p{Script=Han}/u;
+  const restoreFocus = (previous) => {
+    if (previous !== input && toolbox.contains(previous) && previous.closest('[hidden]')) input.focus({ preventScroll: true });
+  };
 
   function syncBranches() {
     for (const group of groups) {
-      const open = group.branch.contains(document.activeElement)
-        || (group.branchChoice ?? (searching ? !group.item.hidden : group === activeBranch));
-      group.branch.hidden = !open;
-      group.branchToggle.hidden = false;
-      group.branchToggle.setAttribute('aria-expanded', String(open));
-    }
-  }
-
-  function updateOutline() {
-    frame = 0;
-    const offset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-    const line = offset + 24;
-    let nextGroup;
-    for (const group of groups) {
-      if (group.element.hidden) continue;
-      if (group.element.getBoundingClientRect().top > line) break;
-      nextGroup = group;
-    }
-    const branch = nextGroup ?? groups.find(({ element }) => !element.hidden);
-    if (branch !== activeBranch) {
-      activeBranch = branch;
-      syncBranches();
-    }
-    let next = nextGroup?.link ?? overview;
-    // Several subcategories can share a row; highlight the one the reader chose.
-    const selected = links.get(location.hash);
-    const target = selected && hashTarget();
-    if (target?.matches('[data-shelf]') && !target.hidden && !selected.closest('[hidden]')) {
-      const top = target.getBoundingClientRect().top;
-      if (top >= offset - 12 && top <= line) next = selected;
-    }
-    if (next === current) return;
-    current.removeAttribute('aria-current');
-    next.setAttribute('aria-current', 'location');
-    current = next;
-    if (!compact.matches) {
-      const bounds = toc.getBoundingClientRect();
-      const row = current.getBoundingClientRect();
-      if (row.bottom > bounds.bottom) toc.scrollTop += row.bottom - bounds.bottom + 6;
-      else if (row.top < bounds.top) toc.scrollTop -= bounds.top - row.top + 6;
+      const open = group.branch.contains(document.activeElement) ||
+        (group.branchChoice ?? (query ? !group.item.hidden : group === activeBranch));
+      hidden(group.branch, !open);
+      expanded(group.branchToggle, open);
     }
   }
 
   function scheduleOutline() {
-    if (!frame) frame = requestAnimationFrame(updateOutline);
+    if (!outlineFrame) outlineFrame = requestAnimationFrame(() => {
+      outlineFrame = 0;
+      const line = (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + 26;
+      let group;
+      for (const candidate of visibleGroups) {
+        if (candidate.element.getBoundingClientRect().top > line) break;
+        group = candidate;
+      }
+      // Keep an explicit shelf/card choice while its start is still visible, including near page end.
+      if (anchor && !anchor.element.closest('[hidden]')) {
+        const top = anchor.element.getBoundingClientRect().top;
+        if (top < line - 64 || top >= innerHeight) anchor = null;
+      }
+      const branch = anchor?.group ?? (anchor?.button !== undefined ? anchor : null) ?? group ?? visibleGroups[0];
+      const next = anchor?.link ?? group?.link ?? overview;
+      if (branch !== activeBranch) {
+        activeBranch = branch;
+        syncBranches();
+      }
+      if (next === activeLink) return;
+      activeLink.removeAttribute('aria-current');
+      next.setAttribute('aria-current', 'location');
+      activeLink = next;
+      if (!compact.matches && sidebar.open && !activeLink.closest('[hidden]')) {
+        const bounds = toc.getBoundingClientRect();
+        const row = activeLink.getBoundingClientRect();
+        if (row.bottom > bounds.bottom) toc.scrollTop += row.bottom - bounds.bottom + 6;
+        else if (row.top < bounds.top) toc.scrollTop -= bounds.top - row.top + 6;
+      }
+    });
   }
 
-  function render() {
-    const query = input.value.trim();
-    renderedQuery = query;
-    const terms = [...new Set(tokens(query))];
-    searching = query.length > 0;
-    let total = 0;
-    for (const group of groups) {
-      let groupCount = 0;
-      let groupVisible = false;
-      for (const shelf of group.shelves) {
-        let count = 0;
-        let visibleCount = 0;
-        for (const { card, preview, words } of shelf.cards) {
-          const matches = !searching || (terms.length > 0 && terms.every((term) => matchesTerm(words, term)));
-          card.hidden = !matches || (!searching && !group.expanded && !preview);
-          if (matches) count++;
-          if (!card.hidden) visibleCount++;
+  function renderGroup(group, terms = []) {
+    let groupCount = 0;
+    let visible = false;
+    for (const shelf of group.shelves) {
+      let count = 0;
+      let showing = 0;
+      for (const entry of shelf.cards) {
+        let matches = true;
+        if (query) {
+          entry.words ??= words(`${group.element.dataset.categoryTerms} ${shelf.element.dataset.categoryTerms} ${entry.element.dataset.terms}`);
+          matches = terms.length > 0 && terms.every((term) => entry.words.some((word) =>
+            han.test(term) ? word.includes(term) : word.startsWith(term)));
         }
-        shelf.element.hidden = visibleCount === 0;
-        shelf.element.style.setProperty('--shelf-size', Math.max(1, visibleCount));
-        shelf.item.hidden = count === 0;
-        shelf.tocCount.textContent = count;
-        groupCount += count;
-        groupVisible ||= visibleCount > 0;
+        const show = matches && (query || group.expanded || entry.preview);
+        hidden(entry.element, !show);
+        if (matches) count++;
+        if (show) showing++;
       }
-      group.element.hidden = !groupVisible;
-      group.item.hidden = group.element.hidden;
-      group.count.textContent = groupCount;
-      group.tocCount.textContent = groupCount;
-      if (group.button) {
-        group.button.hidden = searching;
-        group.button.setAttribute('aria-expanded', String(group.expanded));
-        group.label.textContent = group.expanded ? toolbox.dataset.lessLabel
-          : toolbox.dataset.moreLabel.replace('{count}', group.button.dataset.more);
+      hidden(shelf.element, showing === 0);
+      // TOC links can reveal a shelf that has been manually collapsed, even when it has no previews.
+      hidden(shelf.item, count === 0);
+      if (shelf.showing !== showing) {
+        if (showing === shelf.cards.length) shelf.element.style.removeProperty('--shelf-visible');
+        else shelf.element.style.setProperty('--shelf-visible', showing);
+        shelf.showing = showing;
       }
-      total += groupCount;
+      text(shelf.tocCount, count);
+      groupCount += count;
+      visible ||= showing > 0;
     }
-    overviewText.textContent = searching ? toolbox.dataset.matchesLabel : toolbox.dataset.overviewLabel;
-    overviewCount.textContent = total;
-    clear.hidden = input.value.length === 0;
-    const noMatches = searching && total === 0;
-    empty.hidden = !noMatches;
-    sidebar.hidden = noMatches;
-    if (noMatches && compact.matches) setTocOpen(false);
-    status.classList.toggle('sr-only', !searching || noMatches);
-    const text = !searching ? toolbox.dataset.totalLabel : noMatches ? toolbox.dataset.emptyLabel
-      : total === 1 ? toolbox.dataset.singleLabel : toolbox.dataset.resultsLabel.replace('{count}', total);
-    if (status.textContent !== text) status.textContent = text;
+    hidden(group.element, !visible);
+    hidden(group.item, !visible);
+    text(group.count, groupCount);
+    text(group.tocCount, groupCount);
+    if (group.button) {
+      hidden(group.button, Boolean(query));
+      expanded(group.button, group.expanded);
+      text(group.label, group.expanded ? toolbox.dataset.lessLabel
+        : toolbox.dataset.moreLabel.replace('{count}', group.button.dataset.more));
+    }
+    return groupCount;
+  }
+
+  function render(nextQuery, announce = true) {
+    clear.disabled = !input.value;
+    if (nextQuery === query) return;
+    const focused = document.activeElement;
+    query = nextQuery;
+    const terms = words(query);
+    const matchedTotal = groups.reduce((total, group) => total + renderGroup(group, terms), 0);
+    visibleGroups = groups.filter(({ element }) => !element.hidden);
+    const noMatches = matchedTotal === 0;
+    hidden(empty, !noMatches);
+    const label = !query ? totalLabel : noMatches ? toolbox.dataset.emptyLabel : matchedTotal === 1
+      ? toolbox.dataset.singleLabel : toolbox.dataset.resultsLabel.replace('{count}', matchedTotal);
+    text(overview.querySelector('[data-overview-text]'), query ? toolbox.dataset.matchesLabel : toolbox.dataset.overviewLabel);
+    text(overviewCount, matchedTotal);
+    clearTimeout(announceTimer);
+    if (announce) announceTimer = setTimeout(() => text(status, label), 180);
+    else text(status, label);
+    restoreFocus(focused);
     syncBranches();
     scheduleOutline();
   }
 
-  function setTocOpen(open) {
-    toc.hidden = !open;
-    tocToggle.setAttribute('aria-expanded', String(open));
+  function resolveTarget(url) {
+    try { return targets.get(decodeURIComponent(url.hash.slice(1))); }
+    catch { return undefined; }
   }
 
-  function writeQuery() {
-    const query = input.value.trim();
-    const url = new URL(location.href);
-    if (query !== renderedQuery) {
-      if (compact.matches) setTocOpen(false);
-      render();
-      // A copied search URL should not point to a category or card it has filtered out.
-      const target = hashTarget();
-      if (!query) reveal(target);
-      else if (target?.matches('[data-group], [data-shelf], [data-tool-card]') && target.closest('[hidden]')) url.hash = '';
-    } else {
-      clear.hidden = input.value.length === 0;
+  function showTarget(target, focus = false) {
+    if (!target) return false;
+    const group = target.group;
+    if (target.element.closest('[hidden]') && !query && group?.button) {
+      group.expanded = true;
+      renderGroup(group);
     }
-    if (query && url.searchParams.get('q') !== query) url.searchParams.set('q', query);
-    else if (!query && url.searchParams.has('q')) url.searchParams.delete('q');
-    if (url.href !== location.href) history.replaceState(history.state, '', url);
-  }
-
-  function readQuery() {
-    const next = (new URLSearchParams(location.search).get('q') || '').slice(0, input.maxLength);
-    if (input.value !== next) input.value = next;
-    if (next.trim() !== renderedQuery) render();
-    else clear.hidden = next.length === 0;
-  }
-
-  function reveal(target) {
-    if (!target?.closest('[hidden]') || input.value.trim()) return false;
-    const group = byElement.get(target.closest('[data-group]'));
-    if (!group?.button) return false;
-    group.expanded = true;
-    render();
+    if (target.element.closest('[hidden]')) return false;
+    anchor = target;
+    const branch = group ?? (target.button !== undefined ? target : null);
+    if (branch) {
+      branch.branchChoice = undefined;
+      activeBranch = branch;
+      syncBranches();
+    }
+    if (focus) target.element.focus({ preventScroll: true });
+    target.element.scrollIntoView({ behavior: 'instant' });
+    scheduleOutline();
     return true;
   }
 
-  function hashTarget() {
-    const target = document.getElementById(location.hash.slice(1));
-    return toolbox.contains(target) ? target : null;
+  function storeURL(url, push = false) {
+    if (url.href === location.href) return false;
+    try {
+      history[push ? 'pushState' : 'replaceState'](history.state, '', url);
+      visitedURL = url;
+      return true;
+    } catch {
+      return false;
+    }
   }
 
-  for (const group of groups) group.button?.addEventListener('click', () => {
-    group.expanded = !group.expanded;
-    render();
-  });
+  function updateQuery() {
+    if (inputFrame) cancelAnimationFrame(inputFrame);
+    inputFrame = 0;
+    const next = input.value.trim();
+    const changed = query !== next;
+    if (changed && compact.matches && !toc.contains(document.activeElement)) sidebar.open = false;
+    render(next);
+    if (!changed) return;
+    const url = new URL(location.href);
+    const target = resolveTarget(url);
+    if (query && target?.element.closest('[hidden]')) {
+      url.hash = '';
+      anchor = null;
+    } else if (!query && target?.element.closest('[hidden]')) {
+      showTarget(target);
+    }
+    if (query) url.searchParams.set('q', query);
+    else url.searchParams.delete('q');
+    if (storeURL(url, !editEntry)) editEntry = true;
+  }
+
+  function readURL(initial = false) {
+    if (inputFrame) cancelAnimationFrame(inputFrame);
+    inputFrame = 0;
+    editEntry = false;
+    const url = new URL(location.href);
+    const previous = visitedURL;
+    visitedURL = url;
+    if (toolbox.dataset.toolbox === 'tools' && !url.hash) {
+      // Keep old group-filter and directory position links working.
+      const oldGroup = `sp-tools-${url.searchParams.get('group')}`;
+      const floor = Number(url.searchParams.get('sp'));
+      const legacy = ['index', 'visual', 'generative', 'index', 'data', 'life'];
+      if (links.has(oldGroup)) url.hash = oldGroup;
+      else if (Number.isInteger(floor) && floor > 0) url.hash = `sp-tools-${legacy[Math.min(floor, legacy.length) - 1]}`;
+      if (url.hash) {
+        url.searchParams.delete('group');
+        url.searchParams.delete('sp');
+        storeURL(url);
+      }
+    }
+    const next = (url.searchParams.get('q') ?? '').trim().slice(0, input.maxLength).trimEnd();
+    if (input.value !== next) input.value = next;
+    render(next, !initial);
+    const target = resolveTarget(url);
+    if (target && (initial || previous.hash !== url.hash || previous.search !== url.search)) {
+      if (!showTarget(target)) {
+        anchor = null;
+        if (initial) heading.scrollIntoView({ behavior: 'instant' });
+      }
+    } else if (!target) {
+      anchor = null;
+    }
+    scheduleOutline();
+  }
+
+  for (const group of groups) {
+    group.branchToggle.hidden = false;
+    if (!group.button) continue;
+    group.button.hidden = false;
+    group.button.addEventListener('click', () => {
+      group.expanded = !group.expanded;
+      renderGroup(group);
+      if (anchor?.element.closest('[hidden]')) anchor = null;
+      scheduleOutline();
+    });
+  }
   toc.addEventListener('click', (event) => {
-    const group = byBranchToggle.get(event.target.closest('[data-toc-branch]'));
+    const group = branchGroups.get(event.target.closest('[data-toc-branch]'));
     if (group) {
       group.branchChoice = group.branch.hidden;
       syncBranches();
@@ -219,84 +296,66 @@ if (toc) {
     }
     const link = event.target.closest('[data-toc-link]');
     if (!link || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const target = document.getElementById(link.hash.slice(1));
-    reveal(target);
-    const branch = byElement.get(target.closest('[data-group]'));
-    if (branch) {
-      branch.branchChoice = undefined;
-      activeBranch = branch;
-      syncBranches();
-    }
-    target.focus({ preventScroll: true });
-    if (compact.matches) setTocOpen(false);
-    scheduleOutline();
+    const url = new URL(link.hash, location.href);
+    const target = resolveTarget(url);
+    if (!target) return;
+    event.preventDefault();
+    if (compact.matches) sidebar.open = false;
+    showTarget(target, true);
+    if (url.href !== location.href && !storeURL(url, true)) location.hash = url.hash;
+    editEntry = false;
   });
-  tocToggle.addEventListener('click', () => setTocOpen(toc.hidden));
   sidebar.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && compact.matches && !toc.hidden) {
+    if (event.key === 'Escape' && sidebar.open) {
       event.preventDefault();
-      setTocOpen(false);
-      tocToggle.focus();
+      sidebar.open = false;
+      summary.focus();
     }
   });
   compact.addEventListener('change', () => {
-    const focusInToc = toc.contains(document.activeElement);
-    setTocOpen(!compact.matches);
-    if (compact.matches && focusInToc) tocToggle.focus();
+    if (compact.matches && toc.contains(document.activeElement)) summary.focus({ preventScroll: true });
+    sidebar.open = !compact.matches;
     scheduleOutline();
   });
   input.addEventListener('input', (event) => {
-    if (!composing && !event.isComposing) writeQuery();
+    if (!composing && !event.isComposing && !inputFrame) inputFrame = requestAnimationFrame(updateQuery);
   });
-  input.addEventListener('compositionstart', () => { composing = true; });
-  input.addEventListener('compositionend', () => { composing = false; writeQuery(); });
+  input.addEventListener('compositionstart', () => {
+    composing = true;
+    if (inputFrame) cancelAnimationFrame(inputFrame);
+    inputFrame = 0;
+  });
+  input.addEventListener('compositionend', () => { composing = false; updateQuery(); });
+  input.addEventListener('blur', () => {
+    if (inputFrame && !composing) updateQuery();
+    editEntry = false;
+  });
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !composing && !event.isComposing && input.value) {
       event.preventDefault();
       reset();
     }
   });
-  form.addEventListener('submit', (event) => event.preventDefault());
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!composing) updateQuery();
+    editEntry = false;
+  });
   function reset() {
     input.value = '';
-    writeQuery();
     input.focus();
+    updateQuery();
   }
   clear.addEventListener('click', reset);
   toolbox.querySelector('[data-reset]').addEventListener('click', reset);
-  window.addEventListener('popstate', readQuery);
-  window.addEventListener('hashchange', () => {
-    const target = hashTarget();
-    if (reveal(target)) target.scrollIntoView({ behavior: 'instant' });
-    scheduleOutline();
-  });
+  window.addEventListener('popstate', () => readURL());
+  window.addEventListener('hashchange', () => { if (visitedURL.href !== location.href) readURL(); });
   window.addEventListener('scroll', scheduleOutline, { passive: true });
   window.addEventListener('resize', scheduleOutline, { passive: true });
 
-  toolbox.querySelector('.toolbox-toolbar').hidden = false;
-  tocToggle.hidden = false;
-  setTocOpen(!compact.matches);
-
-  // Migrate old group-filter and directory-position URLs to real anchors.
-  const url = new URL(location.href);
-  if (!url.hash) {
-    const oldGroup = `#sp-tools-${url.searchParams.get('group')}`;
-    const floor = Number(url.searchParams.get('sp'));
-    const legacy = ['index', 'visual', 'generative', 'index', 'data', 'life'];
-    if (links.has(oldGroup)) url.hash = oldGroup;
-    else if (Number.isInteger(floor) && floor > 0) url.hash = `sp-tools-${legacy[Math.min(floor, legacy.length) - 1]}`;
-    if (url.hash) {
-      url.searchParams.delete('group');
-      url.searchParams.delete('sp');
-      history.replaceState(history.state, '', url);
-    }
-  }
-  input.value = (url.searchParams.get('q') || '').slice(0, input.maxLength);
-  render();
-  const initial = hashTarget();
-  if (initial) {
-    reveal(initial);
-    const visibleTarget = initial.closest('[hidden]') ? document.getElementById(overview.hash.slice(1)) : initial;
-    visibleTarget.scrollIntoView({ behavior: 'instant' });
-  }
+  sidebar.open = !compact.matches;
+  form.hidden = false;
+  toolbox.dataset.ready = '';
+  syncBranches();
+  readURL(true);
 }

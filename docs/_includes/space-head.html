@@ -19,9 +19,14 @@
 </script>
 <link rel="manifest" href="{{ '/pwa/manifest.json' | relative_url }}">
 <link rel="icon" href="{{ '/img/favicon_K.ico' | relative_url }}">
-<link rel="stylesheet" href="{{ '/assets/space/css/space.css' | relative_url }}">
-<link rel="stylesheet" href="{{ '/assets/space/css/pages.css' | relative_url }}">
-<link rel="stylesheet" href="{{ '/assets/space/css/prose.css' | relative_url }}">
+{%- assign space_section = page['sp-page'] | default: page.sp_page | default: page.layout -%}
+<link rel="stylesheet" href="{{ '/assets/space/css/space.css' | relative_url }}?v={{ site.asset_versions.space_css }}">
+{% if space_section == 'archive' or space_section == 'portfolio' or space_section == 'error' %}
+<link rel="stylesheet" href="{{ '/assets/space/css/pages.css' | relative_url }}?v={{ site.asset_versions.space_pages_css }}">
+{% endif %}
+{% if page.layout == 'post' or page.layout == 'page' or page.layout == 'portfolio' or page.layout == 'keynote' %}
+<link rel="stylesheet" href="{{ '/assets/space/css/prose.css' | relative_url }}?v={{ site.asset_versions.prose_css }}">
+{% endif %}
 {% if page.extra_css %}<link rel="stylesheet" href="{{ page.extra_css | relative_url }}">{% endif %}
 <link rel="stylesheet" href="{{ '/css/reading.css' | relative_url }}">
 <link rel="stylesheet" href="{{ '/css/readability.css' | relative_url }}?v={{ site.asset_versions.readability_css }}">

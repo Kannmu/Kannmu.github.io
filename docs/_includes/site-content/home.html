@@ -13,7 +13,7 @@
   <div class="shell">
     <div class="hero__inner"><div>
       <h1 class="hero__title" id="home-title">{% if zh %}涵无的博客{% else %}Kannmu Blog{% endif %}</h1>
-      <p class="hero__lede">{% if zh %}范林涵的人机交互研究、技术笔记与在线工具。{% else %}Linhan Fan’s research on how people use technology, plus engineering notes and browser tools.{% endif %}</p>
+      <p class="hero__lede">{% if zh %}{{ site.data.profile.home_intro.zh | escape }}{% else %}{{ site.data.profile.home_intro.en | escape }}{% endif %}</p>
       <div class="hero__actions">
         <a class="btn" href="{{ '/tools/' | prepend: home_prefix | relative_url }}">{% include site-content/icon.html name='tools' %} {% if zh %}在线工具{% else %}Browse tools{% endif %}</a>
         <a class="btn" href="{{ '/about/' | prepend: home_prefix | relative_url }}">{% include site-content/icon.html name='person' %} {% if zh %}关于我{% else %}About me{% endif %}</a>
@@ -37,12 +37,12 @@
           {%- assign display_note = english_note | default: post -%}
         {%- endunless -%}
         {%- assign blurb = display_note.description | default: display_note.subtitle | default: display_note.excerpt | strip_html | strip_newlines -%}
-        <a class="note-card" href="{{ display_note.url | relative_url }}" hreflang="{{ display_note.lang | escape }}">
+        <a class="note-card" href="{{ display_note.url | relative_url }}" hreflang="{{ display_note.lang | escape }}" aria-labelledby="recent-post-{{ forloop.index }}"{% if display_note.note_summary or display_note.lang != page.lang %} aria-describedby="recent-post-format-{{ forloop.index }}"{% endif %}>
           <time datetime="{{ post.date | date: '%Y-%m-%d' }}">{% include site-content/article-date.html date=post.date %}</time>
-          <h3 lang="{{ display_note.lang | escape }}">{{ display_note.title | escape }}</h3>
+          <h3 id="recent-post-{{ forloop.index }}" lang="{{ display_note.lang | escape }}">{{ display_note.title | escape }}</h3>
           {% if blurb != '' %}<p lang="{{ display_note.lang | escape }}">{{ blurb | truncate: 120 | escape }}</p>{% endif %}
-          {%- if display_note.note_summary -%}<span class="note-card__tag">{% if zh %}英文摘要{% else %}English summary{% endif %}</span>
-          {%- elsif display_note.lang != page.lang -%}<span class="note-card__tag">{% if zh %}英文原文{% else %}Chinese original{% endif %}</span>{%- endif -%}
+          {%- if display_note.note_summary -%}<span class="note-card__tag" id="recent-post-format-{{ forloop.index }}">{% if zh %}英文摘要{% else %}English summary{% endif %}</span>
+          {%- elsif display_note.lang != page.lang -%}<span class="note-card__tag" id="recent-post-format-{{ forloop.index }}">{% if zh %}英文原文{% else %}Chinese original{% endif %}</span>{%- endif -%}
         </a>
       {%- else -%}
         <p>{% if zh %}暂无文章。{% else %}No articles yet.{% endif %}</p>

@@ -2,7 +2,7 @@
 
 <script src="{{ '/js/site.js' | relative_url }}?v={{ site.asset_versions.site_js }}" defer></script>
 {% if page.academic_sync %}
-<script src="{{ '/js/academic-sync.js' | relative_url }}" defer></script>
+<script src="{{ '/js/academic-sync.js' | relative_url }}?v={{ site.asset_versions.academic_sync_js }}" defer fetchpriority="low"></script>
 {% endif %}
 {% if site.service-worker %}
 <script src="{{ '/js/sw-registration.js' | relative_url }}" defer></script>

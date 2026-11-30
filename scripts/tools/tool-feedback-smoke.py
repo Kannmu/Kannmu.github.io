@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Exercise copy feedback on the rendered standalone tools without touching the system clipboard."""
+import argparse
+import re
+from urllib.parse import parse_qs, urlsplit
+
+from playwright.sync_api import expect, sync_playwright
+
+CLIPBOARD = """() => {
+  const clipboard = { writeText(text) {
+    copyWrites.push(text);
+    if (copyMode === 'delayed') return new Promise((_, reject) => {
+      rejectCopy = () => reject(new DOMException('Denied', 'NotAllowedError'));
+    });
+    return copyMode === 'denied'
+      ? Promise.reject(new DOMException('Denied', 'NotAllowedError'))
+      : Promise.resolve();
+  }};
+  Object.assign(window, { copyWrites: [], copyMode: 'ok', rejectCopy: null });
+  Object.defineProperty(navigator, 'clipboard', {
+    get: () => copyMode === 'missing' ? undefined : clipboard,
+  });
+}"""
+
+
+def open_tool(page, base, slug, lang, query=''):
+    suffix = '' if lang == 'en' else 'zh/'
+    response = page.goto(f'{base}/tools/{slug}/{suffix}{query}', wait_until='domcontentloaded')
+    assert response and response.ok, page.url
+    expect(page.locator('html')).to_have_attribute('lang', lang)
+
+
+def check_copy(page, button, status, field, expected, success, fallback, mode, mobile):
+    expect(button).to_be_visible()
+    size = button.bounding_box()
+    minimum = 44 if mobile else 24
+    assert size['width'] >= minimum and size['height'] >= minimum, (page.url, size)
+    assert status.get_attribute('role') == 'status'
+    expect(status).to_have_attribute('aria-atomic', 'true')
+    expect(field).to_be_hidden()
+    button.press('Enter')
+    expect(status).to_have_text(success)
+    expect(button).to_be_focused()
+    assert expected(page.evaluate('copyWrites.at(-1)')), (page.url, page.evaluate('copyWrites'))
+    button.press('Space')
+    page.wait_for_function('(selector) => document.querySelector(selector).textContent.endsWith("\\u00a0")',
+                           arg='[data-copy-state="copied"]')
+    assert page.evaluate('copyWrites.length') == 2
+    page.evaluate('(mode) => { copyMode = mode; }', mode)
+    button.press('Enter')
+    expect(status).to_have_text(fallback)
+    expect(field).to_be_focused()
+    expect(field).to_have_accessible_name(re.compile(r'.+'))
+    assert expected(field.input_value()), (page.url, field.input_value())
+    assert field.evaluate('(input) => input.readOnly && input.selectionStart === 0 && input.selectionEnd === input.value.length')
+    assert page.evaluate('document.documentElement.scrollWidth') <= page.viewport_size['width'], page.url
+    page.evaluate('copyMode = "ok"')
+    button.press('Enter')
+    expect(field).to_be_hidden()
+    expect(status).to_have_text(success)
+    expect(button).to_be_focused()
+
+
+def link_contains(**pairs):
+    return lambda url: all(parse_qs(urlsplit(url).query).get(key) == [value] for key, value in pairs.items())
+
+
+def check_tools(page, base, lang, mobile):
+    zh = lang == 'zh-CN'
+    success, fallback = ('已复制链接。', '请选择并复制此链接。') if zh else ('Link copied.', 'Select and copy this link.')
+    mode = 'missing' if mobile else 'denied'
+    locate = page.locator
+    open_tool(page, base, 'conference-proceedings', lang, '?q=NeurIPS&keep=1')
+    search = locate('[data-proceedings-form] [name="q"]')
+    expect(search).to_have_value('NeurIPS')
+    button, status, field = locate('[data-share]'), locate('[data-share-status]'), locate('[data-share-link]')
+    check_copy(page, button, status, field, link_contains(q='NeurIPS', keep='1'), success, fallback, mode, mobile)
+
+    # A filter change discards the pending feedback; merely tabbing away preserves focus.
+    for changes_value in (True, False):
+        page.evaluate('copyMode = "delayed"')
+        button.press('Enter')
+        if changes_value:
+            search.fill('SIGCOMM')
+        else:
+            search.focus()
+        page.evaluate('async () => { rejectCopy(); await Promise.resolve(); await Promise.resolve(); }')
+        expect(search).to_be_focused()
+        if changes_value:
+            expect(status).to_be_empty()
+            expect(field).to_be_hidden()
+        else:
+            expect(status).to_have_text(fallback)
+            expect(field).to_be_visible()
+            assert link_contains(q='SIGCOMM', keep='1')(field.input_value())
+
+    open_tool(page, base, 'china-photo-light', lang, '?city=urumqi&date=2026-06-17')
+    check_copy(page, locate('[data-share]'), locate('[data-photo] [data-status]'), locate('[data-share-field]'),
+               link_contains(city='urumqi', date='2026-06-17'), success, fallback, mode, mobile)
+
+    open_tool(page, base, 'oa-journal-finder', lang, '?q=1932-6203')
+    root = locate('[data-journal-finder]')
+    button = root.get_by_role('button', name=('复制 ISSN ' if zh else 'Copy ISSN ') + '1932-6203', exact=True)
+    check_copy(page, button, root.locator('[data-status] + [role="status"]'), root.locator('input[readonly]'),
+               lambda value: value == '1932-6203', ('已复制 ' if zh else 'Copied ') + '1932-6203',
+               '请选择并复制此 ISSN。' if zh else 'Select and copy this ISSN.', mode, mobile)
+    expect(root.locator('[data-status]')).not_to_be_empty()
+
+    open_tool(page, base, 'ai-modality-map', lang, '?q=text')
+    search = locate('[data-radar-search]')
+    expect(search).to_have_value('text')
+    button, status, field = locate('[data-radar-share]'), locate('[data-radar-share-status]'), locate('[data-radar-share-url]')
+    check_copy(page, button, status, field, link_contains(q='text'), success, fallback, mode, mobile)
+    page.evaluate('copyMode = "denied"')
+    button.press('Enter')
+    expect(field).to_be_focused()
+    search.fill('vision')
+    expect(field).to_be_visible()
+    assert link_contains(q='vision')(field.input_value())
+    locate('[data-radar-reset]').press('Enter')
+    expect(field).to_be_hidden()
+    expect(status).to_be_empty()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('base_url', help='URL of an existing Jekyll site preview')
+    parser.add_argument('--channel', help='Browser channel, such as chrome or msedge; defaults to Playwright Chromium')
+    args = parser.parse_args()
+    base = args.base_url.rstrip('/')
+    origin = urlsplit(base).netloc
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel=args.channel)
+        for lang in ('en', 'zh-CN'):
+            for mobile in (False, True):
+                context = browser.new_context(viewport={'width': 320 if mobile else 1440, 'height': 820},
+                                              has_touch=mobile, is_mobile=mobile,
+                                              color_scheme='dark' if mobile else 'light')
+                context.route('**/*', lambda route: route.continue_() if urlsplit(route.request.url).netloc == origin else route.abort())
+                context.add_init_script(script=f'({CLIPBOARD})()')
+                check_tools(context.new_page(), base, lang, mobile)
+                context.close()
+                print(f'{lang} {"320px touch/dark" if mobile else "1440px keyboard/light"}: 4 tools passed')
+        browser.close()
+
+
+if __name__ == '__main__':
+    main()

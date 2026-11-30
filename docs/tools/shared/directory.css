@@ -147,3 +147,53 @@
   .toolbox-summary dd { font-size: 21px; }
   .toolbox-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Progressive enhancement must not move the already rendered directory. */
+.toolbox[data-toolbox] .toolbox-toolbar { min-block-size: 60px; }
+.toolbox[data-toolbox] .toolbox-list > .toolbox-empty { padding-block: 0 24px; }
+.toolbox[data-toolbox] .toolbox-results { min-block-size: 1.55em; }
+.toolbox[data-toolbox] .toolbox-toc { scrollbar-gutter: stable; }
+.toolbox[data-toolbox] .toolbox-toc-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  cursor: pointer;
+}
+.toolbox-toc-toggle::-webkit-details-marker { display: none; }
+.toolbox-toc-toggle > svg:last-child { margin-inline-start: auto; }
+.toolbox-sidebar[open] > .toolbox-toc-toggle > svg:last-child { transform: rotate(180deg); }
+.toolbox[data-toolbox] :is(summary, [tabindex="-1"]):focus-visible {
+  outline: 2px solid var(--tool-accent);
+  outline-offset: 3px;
+}
+.toolbox[data-toolbox] .toolbox-search input:focus-visible { outline: 2px solid var(--tool-accent); }
+@supports selector(:has(input:focus-visible)) {
+  .toolbox[data-toolbox] .toolbox-search input:focus-visible { outline: none; }
+}
+.toolbox[data-toolbox] .toolbox-search button { flex-basis: 44px; }
+.toolbox[data-toolbox] .toolbox-search button:disabled { visibility: hidden; }
+.toolbox[data-toolbox] .toolbox-shelf { --span: min(var(--tool-columns), var(--shelf-visible, var(--shelf-size))); }
+.toolbox[data-toolbox] .toolbox-card :is(h3, h4) { margin-block-start: 0; font-size: 1.0625rem; }
+.toolbox[data-toolbox] .toolbox-open { align-items: center; justify-content: flex-start; min-block-size: 32px; }
+.toolbox[data-toolbox] .toolbox-open > svg { margin-inline-start: auto; }
+.toolbox[data-toolbox] .toolbox-card p { overflow-wrap: anywhere; }
+.toolbox[data-toolbox] .toolbox-note { z-index: 1; }
+.toolbox[data-toolbox] .toolbox-updated { white-space: nowrap; }
+.toolbox[data-toolbox] .toolbox-more { min-block-size: 32px; }
+@media (min-width: 761px) {
+  .toolbox[data-toolbox] .toolbox-toc-toggle {
+    min-block-size: 26px;
+    padding-inline: 8px;
+    color: var(--tool-muted);
+    font: 650 13px/1.35 var(--font-sans);
+  }
+  .toolbox[data-toolbox] .toolbox-toc-toggle > svg { width: 14px; height: 14px; }
+}
+@media (max-width: 760px) {
+  .toolbox[data-toolbox] .toolbox-more { min-block-size: 44px; }
+  .toolbox[data-toolbox] .toolbox-group-head:has([data-more]) { min-block-size: 44px; }
+}
+@media (max-width: 580px) {
+  .toolbox[data-toolbox] .toolbox-toolbar { min-block-size: 56px; }
+}

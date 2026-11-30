@@ -3,14 +3,14 @@
 {%- assign preview_ids = entries | slice: 0, include.preview_size | map: 'id' -%}
 {%- assign more = entries.size | minus: include.preview_size -%}
 {%- assign shelf_order = entries | map: 'subgroup' | uniq -%}
-<section class="toolbox-group" id="sp-tools-{{ category.id }}" tabindex="-1" data-group="{{ category.id }}" data-category-terms="{{ category.en | escape }} {{ category.name | escape }}" aria-labelledby="group-{{ category.id }}">
+<section class="toolbox-group" id="{{ include.anchor_prefix }}{{ category.id }}" tabindex="-1" data-group="{{ category.id }}" data-category-terms="{{ category.en | escape }} {{ category.name | escape }}" aria-labelledby="group-{{ category.id }}">
   <header class="toolbox-group-head">
     <span class="toolbox-group-icon"><svg aria-hidden="true"><use href="{{ include.icons }}#{{ category.icon }}"></use></svg></span>
     <h2 id="group-{{ category.id }}">{% if include.zh %}{{ category.name | escape }}{% else %}{{ category.en | escape }}{% endif %}</h2>
     <span class="toolbox-group-count" data-group-count aria-hidden="true">{{ entries.size }}</span>
     {%- if more > 0 %}
-      <button class="toolbox-more" type="button" aria-expanded="false" aria-controls="tools-{{ category.id }}" data-more="{{ more }}" hidden>
-        <span data-more-text>{% if include.zh %}再显示 {{ more }} 项{% else %}Show {{ more }} more{% endif %}</span>
+      <button class="toolbox-more" type="button" aria-expanded="true" aria-controls="tools-{{ category.id }}" data-more="{{ more }}" hidden>
+        <span data-more-text>{{ include.common.fewer | escape }}</span>
         <svg aria-hidden="true"><use href="{{ include.icons }}#chevron-down"></use></svg>
       </button>
     {%- endif %}
@@ -20,15 +20,15 @@
       {%- assign subgroup = category.subgroups | where: 'id', id | first -%}
       {%- assign items = entries | where: 'subgroup', id -%}
       {%- assign shelf_id = category.id | append: '--' | append: id -%}
-      <div class="toolbox-shelf" id="sp-tools-{{ shelf_id }}" tabindex="-1" data-shelf
+      <div class="toolbox-shelf" id="{{ include.anchor_prefix }}{{ shelf_id }}" tabindex="-1" data-shelf
         data-category-terms="{{ subgroup.en | escape }} {{ subgroup.name | escape }}"
         style="--shelf-size: {{ items.size }}">
         <h3 id="shelf-{{ shelf_id }}">{% if include.zh %}{{ subgroup.name | escape }}{% else %}{{ subgroup.en | escape }}{% endif %}</h3>
         <ul class="toolbox-grid" role="list" aria-labelledby="shelf-{{ shelf_id }}">
-          {%- for tool in items -%}
+          {%- for item in items -%}
             {%- assign preview = false -%}
-            {%- if preview_ids contains tool.id -%}{%- assign preview = true -%}{%- endif -%}
-            {%- include tool-card.html tool=tool icons=include.icons preview=preview -%}
+            {%- if preview_ids contains item.id -%}{%- assign preview = true -%}{%- endif -%}
+            {%- include tool-card.html entry=item section=include.section icons=include.icons preview=preview locale=include.locale common=include.common -%}
           {%- endfor -%}
         </ul>
       </div>

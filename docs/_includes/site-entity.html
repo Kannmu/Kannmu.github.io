@@ -4,6 +4,8 @@
   {% assign profile_links = profile.links | where_exp: 'link', "link.url contains 'https://'" | map: 'url' %}
   {% assign profile_url = page.url | absolute_url %}
   {% assign profile_image = '/img/Kannmu-Avatar.jpg' | absolute_url %}
+  {% assign profile_lang = page.lang | split: '-' | first %}
+  {% assign research_topics = profile.research | map: 'title' | map: profile_lang %}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -16,8 +18,10 @@
     "@id": {{ person_id | jsonify }},
     "name": {{ profile.name.en | jsonify }},
     "alternateName": {{ profile.name.zh | split: '|' | push: profile.handle | push: profile.handle_zh | jsonify }},
+    "description": {{ profile.lede[profile_lang] | jsonify }},
     "image": {{ profile_image | jsonify }},
     "affiliation": {"@type": "CollegeOrUniversity", "name": {{ profile.affiliation_short | jsonify }}},
+    "knowsAbout": {{ research_topics | jsonify }},
     "sameAs": {{ profile_links | jsonify }}
   }
 }

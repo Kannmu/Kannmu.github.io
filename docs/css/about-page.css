@@ -1,3 +1,74 @@
+.page-about .about-research-block {
+  margin-top: 48px;
+}
+
+.page-about .about-index a {
+  min-height: 44px;
+  align-items: center;
+  font: 600 .9375rem/1.35 var(--ui-sans);
+  opacity: 1;
+  text-transform: none;
+}
+
+.page-about .about-index [aria-current='location'] span {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.page-about :is(.pub-filter, .pub-act) {
+  min-height: 44px;
+  font: 600 .875rem/1.3 var(--ui-sans);
+  text-transform: none;
+}
+
+.page-about .pub-disclosure {
+  margin-block-start: .5rem;
+}
+
+.page-about .pub-disclosure summary {
+  display: list-item;
+  inline-size: fit-content;
+  padding: .65rem .75rem;
+}
+
+.page-about .pub-disclosure summary::marker {
+  color: currentColor;
+}
+
+.page-about .pub-disclosure > p {
+  margin: .5rem 0 0;
+  padding: .75rem 1rem;
+  border-inline-start: 2px solid var(--accent);
+  background: var(--paper-3);
+  color: var(--ink-2);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.page-about :is(#projects, #contact) {
+  scroll-margin-block-start: calc(var(--nav-h) + 1rem);
+}
+
+.page-about .contact-block h2 {
+  color: var(--on-band, #fff);
+  font-size: 1.5rem;
+}
+
+.page-about .contact-mails a { overflow-wrap: anywhere; }
+.page-about .contact-mails svg { flex: none; }
+
+html:not(.js) .page-about :is(.pub-filters, [data-copy]) { display: none; }
+
+@media (forced-colors: active) {
+  .page-about .pub-filter[aria-pressed='true'] { border-color: Highlight; text-decoration: underline; }
+  .page-about .pub-disclosure > p { border-color: CanvasText; }
+  .page-about :focus-visible { outline-color: Highlight; }
+}
+
+@media (max-height: 610px) {
+  .page-about .about-index { position: static; }
+}
+
 /* Keep all profile sections discoverable without sideways scrolling. */
 @media (max-width: 900px) {
   .page-about .about-index {
@@ -5,10 +76,5 @@
     column-gap: clamp(12px, 3vw, 18px);
     overflow: visible;
     padding-bottom: 8px;
-  }
-
-  .page-about .about-index a {
-    min-height: 44px;
-    align-items: center;
   }
 }

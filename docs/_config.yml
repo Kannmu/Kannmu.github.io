@@ -10,16 +10,23 @@ url: "https://kannmu.top" # your host, for absolute URL
 baseurl: "" # for example, '/blog' if your blog hosted on 'host/blog'
 lang: en
 tool_catalog_path: /tools/catalog.json
-tool_icon_path: /tools/shared/icons.svg?v=5
+game_catalog_path: /games/catalog.json
+tool_icon_path: /tools/shared/icons.svg?v=6
 # First 12 hex digits of each asset's SHA-256 (LF line endings). Checked at build validation.
 asset_versions:
-  site_css: '02a37164e872'
+  site_css: '56050b9fe09b'
   readability_css: '45129171faaf'
-  site_chrome_css: '90b378610b0e'
+  site_chrome_css: '179142721b46'
   site_js: '44795ddc5fb6'
-  site_chrome_js: 'd452b0ae8630'
-  site_search_js: '780209704d67'
+  site_chrome_js: '45c0a0b17ac7'
+  site_search_js: '7d933c58517e'
   site_locale_js: 'ce558ba8067e'
+  academic_sync_js: '71d219cdead0'
+  space_css: 'c9813b3f6391'
+  space_pages_css: '6dd8d72b75e1'
+  prose_css: '4969ccb72ed6'
+  article_archive_css: 'c361618c2562'
+  article_archive_js: 'ca61ecb3798c'
 # Keep the publisher in sync with ads.txt and the standalone tools' Vite builds.
 adsense_publisher: ca-pub-7629675373716127
 
@@ -73,6 +80,8 @@ exclude:
     "**/node_modules",
     "functions", # Cloudflare compiles this directory separately; never publish its source.
     "Gruntfile.js",
+    "Gemfile",
+    "Rakefile",
     "package.json",
     "README.md",
     "README.zh.md",
@@ -82,7 +91,14 @@ exclude:
     "portfolio/index.html",
     "portfolio/src",
     "portfolio/package.json",
+    "portfolio/package-lock.json",
     "portfolio/vite.config.js",
+    "package-lock.json",
+    # Publish the WebP derivatives, not the local full-size source images.
+    "img/Tch/GenPlant/9 random samples.png",
+    "img/Tch/GenPlant/Main Page.png",
+    "img/Tch/GenPlant/Results from Seed 2025, 1314, 42 and 999.png",
+    "img/Tch/GenPlant/two bug plants generated duraing development.png",
     # Standalone tools are built outside docs/ and deposited in tools/.
     "_preview",
   ]

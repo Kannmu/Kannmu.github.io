@@ -17,13 +17,13 @@ pholo:
     intro: Put several photos in one picture without cutting or stretching them.
     steps:
       - Choose Add photos. On iPhone, use Photo Library to select several photos and tap Add, or choose files saved in the Files app.
-      - In Adjust, choose a Frame. Try Square for a square collage.
+      - Open Order to rearrange photos or pick Single column or Single row. Open Preview to zoom and scroll through the collage.
       - Open Export and choose Download to save the collage.
   zh-CN:
     intro: 把多张照片拼成一张图，不裁切，也不拉伸。
     steps:
       - 点「添加图片」。iPhone 上选「照片图库」，点选多张照片后点「添加」；也可以从「文件」App 多选。
-      - 打开「调整」，把「画幅」改成「方形」试试。
+      - 点「顺序」调整照片先后，或选「单列长图」「单行长图」。点「预览」可放大、滚动查看拼图。
       - 打开「导出」，点「下载」保存拼图。
 
 image-studio:
@@ -303,18 +303,6 @@ t-sim:
       - 点「无尽模式」，随机开始一个交易日。
       - 暂停行情，或点「单步」让图往前走一格。选好下单规模，再点「买入」或「卖出」。
       - 点「收盘结算」，看看扣掉手续费以后赚了还是亏了。
-
-umh-lab:
-  en:
-    intro: See how waves come together at one spot.
-    steps:
-      - Click or tap the wave canvas to set a focus, then drag to move it.
-      - On a computer, hold Shift and click the canvas to see two focus points.
-  zh-CN:
-    intro: 看看声波怎样汇到同一个点。
-    steps:
-      - 点一下波纹画布，再拖动来移动焦点。
-      - 在电脑上按住 Shift 点击画布，看看两个焦点。
 
 umh-demo:
   en:

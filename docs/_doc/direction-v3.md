@@ -138,7 +138,7 @@ Modifiers that remain valid: `.sp-btn--solid`, `.sp-link`, `.sp-chip`, `.sp-pub`
 | `_includes/space-hud.html`, `assets/space/css/hud.css` | **runtime-engineer** | HUD markup + its styles |
 | `docs/index.html` | **home-content** | 7 stations of copy + markup |
 | `assets/space/js/viz.js`, `assets/space/css/viz.css` | **viz-engineer** | charts / diagrams |
-| `docs/about.html archive.html tools.html Portfolio.html 404.html offline.html lab.html`, `_layouts/post.html page.html`, `assets/space/css/pages.css prose.css` | **pages-architect** | wave 2 |
+| `docs/about.html archive.html tools.html Portfolio.html 404.html offline.html`, `_layouts/post.html page.html`, `assets/space/css/pages.css prose.css` | **pages-architect** | wave 2 |
 | `.tooling/qa/**` | **qa-auditor** | harness + reports |
 | `.tooling/v3-shot.js` | **lead** | shared screenshot tool |
 

@@ -16,7 +16,11 @@
     {% endunless %}
   {% endfor %}
 {% endif %}
+{% if page.translation_key == 'author' %}
+<link rel="alternate" type="application/json" title="{% if page.lang == 'zh-CN' %}学术资料 JSON{% else %}Research profile JSON{% endif %}" href="{{ '/about/profile.json' | absolute_url }}">
+{% endif %}
 {% include site-entity.html %}
 {% endif %}
 {% if site.RSS %}<link rel="alternate" type="application/rss+xml" title="{{ site.title | escape }}" href="{{ '/feed.xml' | absolute_url }}">{% endif %}
 {% if page.translation_key == 'tools' or page.translation_key == 'tool-datasets' %}<link rel="alternate" type="application/json" title="Kannmu Tools catalog" href="{{ site.tool_catalog_path | absolute_url }}">{% endif %}
+{% if page.translation_key == 'games' %}<link rel="alternate" type="application/json" title="Kannmu Games catalog" href="{{ site.game_catalog_path | absolute_url }}">{% endif %}

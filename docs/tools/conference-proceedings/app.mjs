@@ -1,3 +1,5 @@
+import { createCopyFeedback } from '../shared/copy-feedback.mjs';
+
 const FIELDS = ['q', 'series', 'year', 'area'];
 const PAGE_SIZE = 24;
 const DBLP_ORIGIN = 'https://dblp.org';
@@ -70,13 +72,11 @@ const COPY = {
   en: {
     series: 'Series index', contents: 'Contents', volume: 'Volume record', sample: 'Example paper',
     empty: 'No matching volumes. Try clearing a filter.', shown: (count, total, single) => `${count} of ${total} matching ${single ? 'volume' : 'volumes'}`,
-    copied: 'Link copied.', copyFallback: 'Select and copy this link.',
     loadFailed: 'Full index unavailable. Recent examples are shown below.',
   },
   zh: {
     series: '历届目录', contents: '目录', volume: '卷记录', sample: '论文样本',
     empty: '没有匹配的卷，请尝试清除筛选。', shown: (count, total) => `符合条件的 ${total} 卷，已显示 ${count} 卷`,
-    copied: '已复制链接。', copyFallback: '请选择并复制此链接。',
     loadFailed: '完整索引暂未加载，下面列出近期卷样本。',
   },
 };
@@ -135,8 +135,7 @@ async function enhance(root) {
   const languageURL = language?.href;
   const rows = get('proceedings-rows');
   const moreWrap = get('proceedings-more-wrap');
-  const shareStatus = get('share-status');
-  const shareLink = get('share-link');
+  const shareFeedback = createCopyFeedback({ status: get('share-status'), field: get('share-link') });
   let filters;
   let matches = [];
   let shown = 0;
@@ -157,8 +156,7 @@ async function enhance(root) {
 
   function render() {
     if (language && languageURL) language.href = filterURL(languageURL, filters).href;
-    shareStatus.textContent = '';
-    shareLink.hidden = true;
+    shareFeedback.reset();
     matches = filterRecords(index, filters);
     shown = 0;
     rows.replaceChildren();
@@ -191,18 +189,8 @@ async function enhance(root) {
     fields.q.focus();
   });
   get('proceedings-more').addEventListener('click', () => appendPage()?.focus());
-  get('share').addEventListener('click', async () => {
-    const url = filterURL(window.location.href, filters).href;
-    try {
-      await navigator.clipboard.writeText(url);
-      shareStatus.textContent = copy.copied;
-    } catch {
-      shareLink.value = url;
-      shareLink.hidden = false;
-      shareLink.focus();
-      shareLink.select();
-      shareStatus.textContent = copy.copyFallback;
-    }
+  get('share').addEventListener('click', () => {
+    shareFeedback.copy(filterURL(window.location.href, filters).href);
   });
 
   form.hidden = get('proceedings-actions').hidden = status.hidden = false;

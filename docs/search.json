@@ -19,6 +19,7 @@ layout: null
      "url": {{ post.url | relative_url | jsonify }},
      "note": {{ post.original_post | default: post.url | jsonify }},
      "lang": {{ post.lang | jsonify }},
+      "has_translation": {% if post.translation_key %}true{% else %}false{% endif %},
      "summary": {{ post.note_summary | default: false | jsonify }}
    }{% unless forloop.last %},{% endunless %}
   {%- endfor -%}
