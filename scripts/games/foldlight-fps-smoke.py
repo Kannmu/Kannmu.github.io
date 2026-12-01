@@ -174,6 +174,14 @@ def main(base, chromium, shots):
         assert_shortcut_bar(phone, single_line=False)
         phone.set_viewport_size({'width': 320, 'height': 568})
         assert_shortcut_bar(phone, single_line=False)
+        # Force a taller footer and measure before any ResizeObserver callback.
+        assert phone.evaluate('''() => {
+          const bar = document.querySelector('.shortcut-bar');
+          const menu = document.querySelector('#pause-menu');
+          bar.style.paddingBlockStart = '4.5rem';
+          try { return menu.getBoundingClientRect().bottom <= bar.getBoundingClientRect().top; }
+          finally { bar.style.removeProperty('padding-block-start'); }
+        }'''), 'Pause menu did not resize with the wrapped shortcut bar'
         shot(phone, 'mobile-pause-320')
         phone_ctx.close()
 

@@ -3,7 +3,7 @@
 {%- assign ads_placement = site.data.manual_ads[page.url] -%}
 {%- assign ads_slot_id = site.adsense_slots[ads_placement] | append: '' -%}
 {%- if ads_placement and page.ads != false and page.noindex != true -%}
-  {%- if jekyll.environment == 'development' -%}
+  {%- if jekyll.environment == 'ads-preview' -%}
     {%- assign ads_page_on = true -%}
     {%- assign ads_preview = true -%}
   {%- elsif jekyll.environment == 'production' and site.adsense_serving_enabled == true -%}

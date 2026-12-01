@@ -83,7 +83,6 @@
       <button class="action glass" id="rise" type="button" aria-label="{{ t.rise | escape }}" title="{{ t.rise | escape }}">{% include ui-icon.html name='arrow-up-to-line' %}</button>
     </div>
   </div>
-  </div>
 
   <dialog id="pause-menu" aria-labelledby="pause-title" closedby="none">
     <h1 id="pause-title">{{ t.paused | escape }}</h1>
@@ -115,6 +114,7 @@
       </select>
     </div>
   </dialog>
+  </div>
   <aside class="shortcut-bar" aria-label="{{ t.shortcuts.label | escape }}">
     <ul class="shortcuts" role="list">
       <li class="shortcut-view"><kbd>V</kbd><span class="key-separator">/</span><kbd>M</kbd><span>{{ t.modeSwitch | escape }}</span></li>
