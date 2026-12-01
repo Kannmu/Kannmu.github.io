@@ -349,7 +349,8 @@ def scrollable_tool_tables(base, browser):
     for locale, lang in (('', 'en'), ('zh/', 'zh-CN')):
         for slug in ('ai-benchmark', 'camera-prices', 'ai-prices', 'ai-oss'):
             page.set_viewport_size(narrow)
-            response = page.goto(f'{base}/tools/{slug}/{locale}', wait_until='domcontentloaded')
+            # With scripts disabled, DOMContentLoaded can precede the tool-specific CSS.
+            response = page.goto(f'{base}/tools/{slug}/{locale}', wait_until='load')
             assert response and response.ok, page.url
             expect(page.locator('html')).to_have_attribute('lang', lang)
             region = page.locator('.kt-table-scroll:visible')
