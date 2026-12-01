@@ -10,6 +10,7 @@ from playwright.sync_api import expect, sync_playwright
 CROSSREF = 'https://api.crossref.org/**'
 ORCID = 'https://pub.orcid.org/**'
 PUBLICATION_CACHE = 'kannmu:academic:v4'
+CAMERA_CHART = '**/assets/vendor/chart/chart.umd.min.js'
 
 
 def asset_boundaries(browser, base):
@@ -100,6 +101,77 @@ def gallery_asset_boundaries(browser, base):
         original.click()
     assert response.value.ok and response.value.headers['content-type'].startswith('image/jpeg')
     context.close()
+
+
+def camera_chart_loading(browser, base):
+    camera = base + '/tools/camera-prices/'
+    viewport = {'width': 390, 'height': 560}
+    for locale in ('', 'zh/'):
+        context = browser.new_context(viewport=viewport, service_workers='block', accept_downloads=True)
+        context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+        page = context.new_page()
+        delayed = []
+        page.route(CAMERA_CHART, lambda route: delayed.append(route))
+        with page.expect_response('**/camera-prices/market.json') as response:
+            page.goto(camera + locale + '?market=cn-archive&model=canon-m50', wait_until='domcontentloaded')
+        series = response.value.json()['archive']['series']['canon-rp']
+        assert series
+        search = page.locator('#cp-search')
+        wrap = page.locator('[data-chart-wrap]')
+        canvas = page.locator('[data-chart]')
+        expect(search).to_be_visible()
+        expect(wrap).to_be_visible()
+        assert wrap.bounding_box()['y'] > viewport['height'] + 200, page.url
+        expect(canvas).to_be_hidden()
+        assert not delayed, 'Chart.js requested before the chart approached the viewport'
+
+        with page.expect_request(CAMERA_CHART):
+            wrap.scroll_into_view_if_needed()
+        # A pending chart must not block switching models, viewing data, or downloading it.
+        search.fill('canon-rp')
+        selected = page.locator('[data-model="canon-rp"]')
+        selected.click()
+        expect(selected).to_have_attribute('aria-selected', 'true')
+        page.locator('[data-history-table] summary').click()
+        expect(page.locator('[data-history-table] tbody tr')).to_have_count(len(series))
+        with page.expect_download() as download:
+            page.locator('[data-csv]').click()
+        assert download.value.suggested_filename == 'canon-rp-cn-archive.csv'
+        expect(canvas).to_be_hidden()
+        assert len(delayed) == 1, 'Expected one lazy Chart.js request'
+        delayed[0].continue_()
+        expect(canvas).to_be_visible()
+        page.wait_for_function('''expected => {
+          const points = window.Chart?.getChart(document.querySelector('[data-chart]'))?.data.datasets[0].data;
+          return points?.length === expected.length && points.every((point, index) => point.y === expected[index]);
+        }''', arg=series)
+        assert len(delayed) == 1
+        context.close()
+
+    # Missing optional browser APIs or a failed chart download must not hide the price data.
+    fallback = browser.new_context(viewport=viewport, service_workers='block')
+    fallback.add_init_script("""sessionStorage.setItem('kannmu:detected-language', 'en');
+      delete window.IntersectionObserver;
+      delete AbortSignal.timeout;""")
+    page = fallback.new_page()
+    errors = []
+    requested = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.on('request', lambda request: requested.append(urlsplit(request.url).path))
+    page.route(CAMERA_CHART, lambda route: route.abort())
+    page.goto(camera + '?market=cn-archive&model=fujifilm-x100vi', wait_until='domcontentloaded')
+    expect(page.locator('#cp-search')).to_be_visible()
+    expect(page.locator('[data-chart-empty]')).to_be_visible()
+    assert not any(path.endswith('/chart.umd.min.js') for path in requested), requested
+    page.locator('#cp-search').fill('canon-m50')
+    with page.expect_request(CAMERA_CHART):
+        page.locator('[data-model="canon-m50"]').click()
+    expect(page.locator('[data-chart-wrap]')).to_be_hidden()
+    page.locator('[data-history-table] summary').click()
+    expect(page.locator('[data-history-table] tbody tr').first).to_be_visible()
+    expect(page.locator('[data-csv]')).to_be_visible()
+    assert not errors, errors
+    fallback.close()
 
 
 def publication_refresh(browser, base):
@@ -203,10 +275,11 @@ def main():
             asset_boundaries(browser, base)
             directory_assets(browser, base)
             gallery_asset_boundaries(browser, base)
+            camera_chart_loading(browser, base)
             publication_refresh(browser, base)
         finally:
             browser.close()
-    print('Performance checks passed: scoped CSS and scripts, gallery thumbnails, and on-demand publication refresh.')
+    print('Performance checks passed: scoped assets, gallery thumbnails, lazy camera chart, and on-demand publication refresh.')
 
 
 if __name__ == '__main__':

@@ -95,6 +95,9 @@
       <a data-kt-privacy-link href="{{ tool_privacy_url | relative_url }}">{% include ui-icon.html name='shield' %}<span data-kt-copy="privacy">{{ tool_privacy | escape }}</span></a>
     </div>
   </footer>
-  {% if page.tool_js %}<script type="module" src="{{ page.tool_js | relative_url }}"></script>{% endif %}
+  {% if page.tool_js %}
+  {%- assign tool_js_version = site.asset_versions[page.tool_js_version] %}
+  <script type="module" src="{{ page.tool_js | relative_url }}{% if tool_js_version %}?v={{ tool_js_version }}{% endif %}"></script>
+  {% endif %}
 </body>
 </html>

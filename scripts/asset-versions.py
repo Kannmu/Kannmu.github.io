@@ -23,6 +23,7 @@ ASSETS = {
     'space_pages_css': 'assets/space/css/pages.css',
     'prose_css': 'assets/space/css/prose.css',
     'tool_css': 'tools/shared/tool.css',
+    'camera_prices_js': 'tools/camera-prices/app.js',
     'tool_directory_css': 'tools/shared/directory.css',
     'article_archive_css': 'css/article-archive.css',
     'article_archive_js': 'js/article-archive.mjs',

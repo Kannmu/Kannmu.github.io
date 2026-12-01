@@ -513,6 +513,7 @@ def check_versioned_assets():
         '/assets/space/css/space.css': ('/archive/', '/Portfolio/', '/en/genplant/'),
         '/assets/space/css/pages.css': ('/archive/', '/Portfolio/'),
         '/assets/space/css/prose.css': ('/en/genplant/', '/2025/10/26/GenPlant/'),
+        '/tools/camera-prices/app.js': ('/tools/camera-prices/', '/tools/camera-prices/zh/'),
         '/css/article-archive.css': ('/archive/', '/zh/archive/'),
         '/js/article-archive.mjs': ('/archive/', '/zh/archive/'),
     }

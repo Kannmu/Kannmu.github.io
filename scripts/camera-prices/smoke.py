@@ -22,6 +22,7 @@ def ready(page):
 
 
 def verify_chart(page):
+    page.locator("[data-chart-wrap]").scroll_into_view_if_needed()
     chart = page.locator("canvas[data-chart]")
     expect(chart).to_be_visible()
     assert chart.evaluate("""canvas => {

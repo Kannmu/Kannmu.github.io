@@ -1,3 +1,4 @@
+import { fetchJson } from '../../js/fetch-json.mjs';
 import { copyText, downloadFile } from '../shared/runtime.js';
 import { MARKETS, currencyFor, historyFor, modelMatch, observations, priceStatus, quoteResult } from './logic.js';
 
@@ -42,9 +43,7 @@ function metric(name, value) {
 }
 
 async function start() {
-  const response = await fetch(root.dataset.marketUrl, { cache: 'no-cache', signal: AbortSignal.timeout(12_000) });
-  if (!response.ok) throw new Error('Price data unavailable');
-  const data = await response.json();
+  const data = await fetchJson(new Request(root.dataset.marketUrl, { cache: 'no-cache' }), { timeout: 12_000 });
   if (data.schema !== 1 || !data.archive?.series || !data.models || !data.sources) throw new Error('Invalid price data');
 
   const params = new URLSearchParams(location.search);
@@ -54,8 +53,17 @@ async function start() {
   let market = MARKETS.includes(requestedMarket) ? requestedMarket : availableChinaMarket || root.dataset.initialMarket;
   let model = modelIds.get(params.get('model')) || (availableChinaMarket && market === availableChinaMarket && models.find((item) => observations(data, item.id, market).length)) || modelIds.get(root.dataset.initialModel);
   let windowDays = 0;
+  let Chart;
   let chart;
+  let chartRequested = false;
+  let chartFailed = false;
   let history = [];
+  const chartWrap = $('[data-chart-wrap]');
+  const canvas = $('[data-chart]');
+  const chartObserver = typeof IntersectionObserver === 'function'
+    ? new IntersectionObserver(([entry]) => { if (entry.isIntersecting) loadChart(); }, { rootMargin: '200px 0px' })
+    : null;
+  chartObserver?.observe(chartWrap);
   const search = $('#cp-search');
   const brand = $('#cp-brand');
   const format = $('#cp-type');
@@ -142,14 +150,41 @@ async function start() {
     } else verdict.append(node('span', tips[result.status]));
   }
 
-  function plot(rows, archive) {
+  function hideUnavailableChart() {
+    chartFailed = true;
+    chartWrap.hidden = true;
+  }
+
+  async function loadChart() {
+    if (chartRequested || !history.length) return;
+    chartRequested = true;
+    chartObserver?.disconnect();
+    try {
+      // The bundled Chart.js UMD entry installs its constructor on globalThis.
+      await import('../../assets/vendor/chart/chart.umd.min.js');
+      if (typeof globalThis.Chart !== 'function') throw new Error('Chart.js is unavailable');
+      Chart = globalThis.Chart;
+      renderChart();
+    } catch { hideUnavailableChart(); }
+  }
+
+  function renderChart() {
     chart?.destroy();
     chart = undefined;
-    const wrap = $('[data-chart-wrap]');
-    wrap.hidden = !rows.length || !window.Chart;
-    if (wrap.hidden) return;
-    const canvas = $('[data-chart]');
-    const style = getComputedStyle(wrap);
+    // Keep the existing chart height while loading without exposing an empty canvas.
+    chartWrap.hidden = !history.length || chartFailed;
+    if (chartWrap.hidden) return;
+    if (!Chart) {
+      if (!chartObserver) loadChart();
+      return;
+    }
+    canvas.hidden = false;
+    try { chart = plot(history, market === 'cn-archive'); }
+    catch { hideUnavailableChart(); }
+  }
+
+  function plot(rows, archive) {
+    const style = getComputedStyle(chartWrap);
     const color = (key) => style.getPropertyValue(key).trim();
     const mint = color('--cp-chart');
     const xs = rows.map((row, i) => archive ? i + 1 : Date.parse(row.date));
@@ -161,7 +196,7 @@ async function start() {
       { ...line, label: t.upper, data: series('high'), borderColor: color('--cp-range'), backgroundColor: color('--cp-fill'), fill: '-1' },
       ...(rows.some((row) => row.median !== undefined) ? [{ ...line, label: median, data: series('median'), borderColor: mint, backgroundColor: mint }] : []),
     ];
-    chart = new window.Chart(canvas, {
+    return new Chart(canvas, {
       type: 'line', data: { datasets },
       options: {
         responsive: true, maintainAspectRatio: false, animation: false,
@@ -208,7 +243,6 @@ async function start() {
     const chartEmpty = $('[data-chart-empty]');
     chartEmpty.hidden = !!history.length;
     chartEmpty.textContent = rows.length ? t.noneInRange : t.noTrend;
-    plot(history, archive);
     const wrapper = $('[data-history-table]');
     wrapper.hidden = $('[data-csv]').hidden = !history.length;
     const showMedian = !archive && history.some((row) => row.median !== undefined);
@@ -223,6 +257,7 @@ async function start() {
       return line;
     });
     wrapper.querySelector('tbody').replaceChildren(...body);
+    renderChart();
   }
 
   function render() {
@@ -325,7 +360,7 @@ async function start() {
     downloadFile([columns, ...csv].map((record) => record.map(escape).join(',')).join('\r\n') + '\r\n', `${model.id}-${market}.csv`, 'text/csv;charset=utf-8');
   });
   const media = matchMedia('(prefers-color-scheme: dark)');
-  media.addEventListener('change', () => plot(history, market === 'cn-archive'));
+  media.addEventListener('change', renderChart);
 
   for (const element of $$('[data-interactive]')) element.hidden = false;
   refreshUrl();

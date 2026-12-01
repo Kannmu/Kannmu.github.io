@@ -104,7 +104,7 @@
             </div>
           </div>
           <p class="cp-chart-note" data-chart-note></p>
-          <div class="cp-chart" data-chart-wrap hidden><canvas data-chart role="img" aria-label="{{ labels.history | escape }}"></canvas></div>
+          <div class="cp-chart" data-chart-wrap hidden><canvas data-chart role="img" aria-label="{{ labels.history | escape }}" hidden></canvas></div>
           <p class="cp-chart-empty" data-chart-empty hidden></p>
           <div class="cp-history-foot">
             <details data-history-table hidden>
@@ -177,4 +177,3 @@
 </section>
 <script type="application/json" id="cp-catalog">{{ site.data.camera_models | jsonify }}</script>
 <script type="application/json" id="cp-labels">{{ labels | jsonify }}</script>
-<script src="{{ '/assets/vendor/chart/chart.umd.min.js' | relative_url }}" defer></script>
