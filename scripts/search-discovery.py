@@ -15,6 +15,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from xml.etree import ElementTree as ET
 
 ORIGIN = "https://kannmu.top"
+BROWSER_ACCEPT = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8"
 CATALOG = "/tools/catalog.json"
 HUBS = {"/tools/": "/tools/datasets/", "/zh/tools/": "/zh/tools/datasets/"}
 SHARE_IMAGE = "/img/share/toolbox.png"
@@ -89,10 +90,13 @@ def sitemap_urls(xml):
     return urls
 
 
-def get(path, mime):
+def get(path, mime, *, accept=None):
     url = ORIGIN + path
     need(path.startswith("/") and not path.startswith("//"), f"Invalid public path: {path}")
-    request = Request(url, headers={"User-Agent": "KannmuSite/1.0 (public release validation)"})
+    headers = {"User-Agent": "KannmuSite/1.0 (public release validation)"}
+    if accept is not None:
+        headers["Accept"] = accept
+    request = Request(url, headers=headers)
     with HTTP.open(request, timeout=12) as response:
         actual_mime = response.headers.get_content_type()
         need(response.status == 200 and actual_mime in mime,
@@ -112,7 +116,16 @@ def public_page(url):
     return page
 
 
+def verify_homepage_formats():
+    for path in ("/", "/zh/"):
+        markdown, _ = get(path, {"text/markdown"}, accept="text/markdown")
+        need(re.search(br"^# \S", markdown, re.MULTILINE), f"Expected a Markdown heading on {path}")
+        html, _ = get(path, {"text/html"}, accept=BROWSER_ACCEPT)
+        need(re.match(br"<!doctype\s+html\b", html.lstrip(), re.IGNORECASE), f"Expected an HTML document on {path}")
+
+
 def verify_release(site, candidates):
+    verify_homepage_formats()
     live_map = sitemap_urls(get("/sitemap.xml", {"application/xml", "text/xml"})[0])
     expected = json.loads((site / CATALOG.lstrip("/")).read_bytes())
     live = json.loads(get(CATALOG, {"application/json"})[0])

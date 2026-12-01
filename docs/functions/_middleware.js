@@ -3,24 +3,18 @@ const MARKDOWN_TOKEN_DIVISOR = 4;
 const CONTENT_SIGNAL = 'ai-train=yes, search=yes, ai-input=yes';
 const DISCOVERY_LINK = '</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", </developers/openapi.json>; rel="service-desc"; type="application/json", </developers/>; rel="service-doc", </llms.txt>; rel="describedby"; type="text/plain"';
 
-function qualityFor(header, mediaTypes) {
-  const ranges = header.split(',').map((part) => {
-    const [mediaType, ...parameters] = part.trim().toLowerCase().split(';').map((value) => value.trim());
-    const quality = parameters.find((parameter) => parameter.startsWith('q='));
-    const value = quality === undefined ? 1 : Number(quality.slice(2));
-    return { mediaType, value: Number.isFinite(value) ? value : 0 };
-  });
-  for (const mediaType of mediaTypes) {
-    const match = ranges.find((range) => range.mediaType === mediaType);
-    if (match) return match.value;
-  }
-  return null;
-}
-
 function acceptsMarkdown(header) {
   if (!header) return false;
-  const quality = qualityFor(header, [MARKDOWN_MEDIA_TYPE, 'text/*', '*/*']);
-  return quality !== null && quality > 0;
+  const ranges = header.split(',').map((part) => {
+    const [mediaType, ...parameters] = part.trim().toLowerCase().split(';').map((value) => value.trim());
+    const quality = parameters.find((parameter) => /^q\s*=/.test(parameter));
+    const value = quality === undefined ? 1 : Number(quality.slice(quality.indexOf('=') + 1));
+    return { mediaType, value: value >= 0 && value <= 1 ? value : 0 };
+  });
+  const qualityFor = (mediaType) => ranges.find((range) => range.mediaType === mediaType)?.value ?? 0;
+  // Browser navigation includes wildcards. Markdown requires an explicit preference.
+  const htmlQuality = Math.max(qualityFor('text/html'), qualityFor('application/xhtml+xml'));
+  return qualityFor(MARKDOWN_MEDIA_TYPE) > htmlQuality;
 }
 
 function decodeEntities(value) {

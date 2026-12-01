@@ -32,13 +32,35 @@ test('text/markdown negotiation returns Markdown with token metadata and Vary', 
   assert.match(await response.text(), /^# Public tools/m);
 });
 
-test('HTML remains the default and explicit q=0 declines Markdown', async () => {
-  for (const accept of [undefined, 'text/html', 'text/html, text/markdown;q=0']) {
+test('HTML remains the default for browser navigation, wildcards and ties', async () => {
+  const htmlAccepts = [
+    undefined,
+    'text/html',
+    '*/*',
+    'text/*',
+    'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+    'text/html,text/markdown;q=0',
+    'text/html,text/markdown;q=0.9',
+    'text/markdown,text/html',
+    'application/xhtml+xml,text/markdown;q=0.9',
+    'text/html,text/markdown;q=invalid',
+    'text/html,text/markdown;q=2',
+  ];
+  for (const accept of htmlAccepts) {
     const response = await onRequest(context(accept));
-    assert.equal(response.headers.get('Content-Type'), 'text/html; charset=utf-8');
+    assert.equal(response.headers.get('Content-Type'), 'text/html; charset=utf-8', `Accept: ${accept}`);
     assert.equal(response.headers.get('Vary'), 'Accept');
     assert.match(response.headers.get('Content-Signal'), /ai-input=yes/);
-    assert.match(await response.text(), /<h1>Public tools<\/h1>/);
+    assert.equal(response.headers.get('X-Markdown-Tokens'), null);
+    assert.match(await response.text(), /^<!doctype html>/i);
+  }
+});
+
+test('explicit Markdown can take precedence over HTML and wildcard fallbacks', async () => {
+  for (const accept of ['text/markdown,*/*', 'text/html;q=0.5,TEXT/MARKDOWN; q=0.9']) {
+    const response = await onRequest(context(accept));
+    assert.equal(response.headers.get('Content-Type'), 'text/markdown; charset=utf-8', `Accept: ${accept}`);
+    assert.match(await response.text(), /^# Public tools/m);
   }
 });
 
