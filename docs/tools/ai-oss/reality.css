@@ -124,7 +124,7 @@
 .oss-action { font-size: 12px; min-height: 35px; padding: 4px 9px; text-decoration: none; color: var(--kt-text) !important; cursor: pointer; }
 .oss-action svg { width: 14px; height: 14px; }
 .oss-action:hover { border-color: var(--kt-accent); }
-.oss-table-wrap { overflow: auto; max-height: 492px; border: 1px solid var(--kt-line); border-radius: 7px; background: var(--kt-panel); }
+.oss-table-wrap { max-height: 492px; border: 1px solid var(--kt-line); border-radius: 7px; background: var(--kt-panel); }
 .oss-table { width: 100%; min-width: 660px; border-spacing: 0; text-align: left; font-size: 13px; }
 .oss-table thead th { position: sticky; z-index: 1; top: 0; background: var(--oss-lens-bg); border-bottom: 1px solid var(--kt-line); white-space: nowrap; font-size: 12px; }
 .oss-table th, .oss-table td { padding: 9px 12px; }

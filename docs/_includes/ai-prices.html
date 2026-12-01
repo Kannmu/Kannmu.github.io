@@ -59,7 +59,7 @@
       <label class="ap-sort"><span class="ap-sr">{{ ui.sort }}</span><select id="ap-sort" class="kt-field"><option value="asc">{{ ui.asc }}</option><option value="desc">{{ ui.desc }}</option><option value="name">{{ ui.name }}</option></select></label>
       <label class="ap-toggle"><input type="checkbox" id="ap-unpriced">{{ ui.unpriced }}</label>
     </div>
-    <div class="ap-table-wrap" tabindex="0" role="region" aria-labelledby="ap-compare-heading">
+    <div class="kt-table-scroll ap-table-wrap" tabindex="0" role="region" aria-labelledby="ap-compare-heading">
       <table class="ap-table" aria-labelledby="ap-compare-heading">
         <thead><tr><th scope="col">{{ ui.rank }}</th><th scope="col">{{ ui.market }}</th><th scope="col">{{ ui.local }}</th><th scope="col" id="ap-fx-column">{{ ui.converted }} USD</th><th scope="col">{{ ui.source }}</th></tr></thead>
         <tbody id="ap-rows">

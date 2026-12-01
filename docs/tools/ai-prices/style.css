@@ -53,7 +53,7 @@
 .ap-sort { min-width: 150px; }
 .ap-toggle { display: inline-flex; align-items: center; gap: .45em; color: var(--kt-muted); font-size: .82rem; min-height: 40px; }
 .ap-toggle input { accent-color: var(--kt-accent); width: 16px; height: 16px; }
-.ap-table-wrap { overflow-x: auto; border: 1px solid var(--kt-line); border-radius: 6px; background: var(--kt-panel); }
+.ap-table-wrap { border: 1px solid var(--kt-line); border-radius: 6px; background: var(--kt-panel); }
 .ap-table { width: 100%; border-spacing: 0; font-size: .9rem; table-layout: fixed; }
 .ap-table thead tr { background: var(--kt-tint); }
 .ap-table :is(th, td) { padding: 7px 12px; text-align: left; overflow-wrap: anywhere; }

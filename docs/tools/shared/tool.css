@@ -20,6 +20,13 @@ html:has(.kt) { color-scheme: light dark; }
 .kt *, .kt *::before, .kt *::after { box-sizing: border-box; }
 .kt a { color: var(--kt-accent); }
 .kt :focus-visible { outline: 2px solid var(--kt-accent); outline-offset: 3px; }
+.kt-table-scroll {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow: auto;
+}
+.kt-table-scroll:focus-visible { outline-offset: -2px; }
+:where(.kt-table-scroll) > table { min-inline-size: var(--kt-table-min, auto); }
 .kt svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .kt-shell { width: min(100% - 32px, 980px); margin-inline: auto; }
 .kt-header { border-bottom: 1px solid var(--kt-line); background: var(--kt-panel); }

@@ -118,7 +118,6 @@
 .cp-secondary h2 { font-size: 20px; margin-bottom: 7px; }
 .cp-secondary h2 span { margin-left: 6px; font-size: 12px; color: var(--kt-muted); }
 .cp-secondary p { margin-top: 8px; color: var(--kt-muted); font-size: 14px; }
-.cp-table-scroll { max-width: 100%; overflow-x: auto; }
 .kt-camera-prices table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; text-align: start; }
 .kt-camera-prices td, .kt-camera-prices th { padding: 7px 9px; border-bottom: 1px solid var(--kt-line); text-align: start; }
 .kt-camera-prices thead th { color: var(--kt-muted); background: var(--cp-off); }

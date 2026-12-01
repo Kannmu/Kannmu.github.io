@@ -503,6 +503,8 @@ def check_versioned_assets():
         '/css/site.css': ('/', '/tools/', '/zh/tools/', '/games/', '/zh/games/'),
         '/css/site-chrome.css': ('/', '/tools/', '/about/', '/archive/', '/zh/Portfolio/', '/zh/games/'),
         '/css/readability.css': ('/', '/tools/', '/zh/tools/', '/tools/deepseek-prices/'),
+        '/tools/shared/tool.css': ('/tools/ai-benchmark/', '/tools/ai-benchmark/zh/', '/tools/camera-prices/',
+                                   '/tools/camera-prices/zh/', '/tools/ai-prices/', '/tools/ai-oss/'),
         '/js/site.js': ('/', '/zh/about/', '/tools/', '/games/'),
         '/js/site-chrome.js': ('/', '/tools/', '/about/', '/archive/', '/zh/Portfolio/', '/zh/games/'),
         '/js/site-search.js': ('/', '/tools/', '/about/', '/archive/', '/zh/Portfolio/', '/zh/games/'),

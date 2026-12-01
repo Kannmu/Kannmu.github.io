@@ -66,8 +66,8 @@
       <p role="status" data-result hidden></p>
     </div>
     <p class="ab-warning" role="status" data-load-error hidden></p>
-    <div class="ab-table-wrap">
-      <table class="ab-table" aria-label="{{ c.table_label }}">
+    <div class="kt-table-scroll ab-table-wrap" style="--kt-table-min: 22rem" tabindex="0" role="region" aria-label="{{ c.table_label | escape }}">
+      <table class="ab-table" aria-label="{{ c.table_label | escape }}">
         <thead><tr>
           <th class="ab-rank" scope="col"><span aria-hidden="true">#</span><span class="kt-visually-hidden">{{ c.rank }}</span></th>
           <th scope="col">{{ c.model }}</th>

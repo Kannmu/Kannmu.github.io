@@ -43,6 +43,10 @@ node scripts/tools/cli.mjs check
 
 独立工具使用 [`createCopyFeedback`](../../docs/tools/shared/copy-feedback.mjs)。传入常驻的 `role="status"` 节点和一个有无障碍名称、初始隐藏的只读文本框。按钮点击时调用 `feedback.copy(value)`，列表或筛选变化时调用 `feedback.reset()`。浏览器允许复制时保留原焦点；权限不可用时显示可选中的原文。链接反馈默认有中英文文案，其它用途可配置 `copied` 和 `manual`。可参考[会议论文集](../../docs/tools/conference-proceedings/app.mjs)和[开放获取期刊查找](../../docs/tools/oa-journal-finder/app.mjs)的用法。
 
+## 公用宽表格样式
+
+需要横向滚动的原生表格可用 [`.kt-table-scroll`](../../docs/tools/shared/tool.css) 包裹。给容器加 `tabindex="0"`、`role="region"`，并用 `aria-labelledby` 指向可见标题（没有合适标题时，用双语 `aria-label`）。只有列宽不足以阅读时才设置 `--kt-table-min`。表格仍用 `<th scope="col">` 和 `<th scope="row">` 保留表头关系，不需要滚动脚本。
+
 ## 更新原有应用
 
 | 构建类型 | 本地工作目录 / 发布规则 |

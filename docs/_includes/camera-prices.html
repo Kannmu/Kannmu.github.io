@@ -108,8 +108,10 @@
           <p class="cp-chart-empty" data-chart-empty hidden></p>
           <div class="cp-history-foot">
             <details data-history-table hidden>
-              <summary>{{ labels.historyTable | escape }}</summary>
-              <div class="cp-table-scroll"><table><caption class="kt-visually-hidden">{{ labels.history | escape }}</caption><thead></thead><tbody></tbody></table></div>
+              <summary id="cp-history-table-title">{{ labels.historyTable | escape }}</summary>
+              <div class="kt-table-scroll" tabindex="0" role="region" aria-labelledby="cp-history-table-title">
+                <table><caption class="kt-visually-hidden">{{ labels.history | escape }}</caption><thead></thead><tbody></tbody></table>
+              </div>
             </details>
             <button class="kt-button cp-icon-button" data-csv type="button" title="{{ labels.download | escape }}" aria-label="{{ labels.download | escape }}" hidden><svg aria-hidden="true"><use href="{{ icons }}#download"></use></svg></button>
           </div>
@@ -141,9 +143,9 @@
   <p class="kt-visually-hidden" aria-live="polite" data-copy-status></p>
 </div>
 
-<section class="cp-secondary" aria-labelledby="cp-covered-title">
+<section class="cp-secondary">
   <h2 id="cp-covered-title">{{ labels.covered | escape }} <span>USD</span></h2>
-  <div class="cp-table-scroll">
+  <div class="kt-table-scroll" tabindex="0" role="region" aria-labelledby="cp-covered-title">
     <table class="cp-benchmark-table">
       <thead><tr><th scope="col">{{ labels.model | escape }}</th><th scope="col">{{ labels.middle | escape }}</th><th scope="col">{{ labels.sales | escape }}</th><th scope="col">{{ labels.checked | escape }}</th></tr></thead>
       <tbody>

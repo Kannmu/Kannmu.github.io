@@ -54,7 +54,7 @@
   {% if tool_meta.machine.context %}<link rel="alternate" type="text/plain" href="{{ tool_base | append: tool_meta.machine.context | absolute_url | escape }}">{% endif %}
   {% if tool_meta.machine.data %}<link rel="alternate" type="application/json" href="{{ tool_base | append: tool_meta.machine.data | absolute_url | escape }}">{% endif %}
   <link rel="icon" href="{{ '/img/favicon_K.ico' | relative_url }}">
-  <link rel="stylesheet" href="{{ '/tools/shared/tool.css' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/tools/shared/tool.css' | relative_url }}?v={{ site.asset_versions.tool_css }}">
   <link rel="stylesheet" href="{{ '/css/ads.css' | relative_url }}">
   {% if page.tool_css %}<link rel="stylesheet" href="{{ page.tool_css | relative_url }}">{% endif %}
   {% if site.data.tool_guides[page.tool_id] %}<link rel="stylesheet" href="{{ '/tools/shared/tool-guide.css' | relative_url }}">{% endif %}

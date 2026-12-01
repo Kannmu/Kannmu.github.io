@@ -340,6 +340,48 @@ def theme_preferences(base, browser):
     plain.close()
 
 
+def scrollable_tool_tables(base, browser):
+    narrow = {'width': 320, 'height': 820}
+    wide = {'width': 1280, 'height': 820}
+    context = browser.new_context(viewport=narrow, java_script_enabled=False, color_scheme='dark',
+                                  reduced_motion='reduce', service_workers='block')
+    page = context.new_page()
+    for locale, lang in (('', 'en'), ('zh/', 'zh-CN')):
+        for slug in ('ai-benchmark', 'camera-prices', 'ai-prices', 'ai-oss'):
+            page.set_viewport_size(narrow)
+            response = page.goto(f'{base}/tools/{slug}/{locale}', wait_until='domcontentloaded')
+            assert response and response.ok, page.url
+            expect(page.locator('html')).to_have_attribute('lang', lang)
+            region = page.locator('.kt-table-scroll:visible')
+            expect(region).to_have_role('region')
+            expect(region).to_have_accessible_name(re.compile(r'\S+'))
+            expect(region).to_have_attribute('tabindex', '0')
+            expect(region).to_have_css('overflow-x', 'auto')
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), page.url
+            table = region.get_by_role('table')
+            expect(table).to_be_visible()
+            headers = table.get_by_role('columnheader')
+            assert headers.count() >= 4, page.url
+            assert headers.evaluate_all("cells => cells.every(cell => cell.scope === 'col')"), page.url
+            if slug == 'ai-benchmark':
+                assert headers.evaluate_all('cells => cells.every(cell => cell.scrollWidth <= cell.clientWidth + 1)'), page.url
+            if slug == 'ai-oss':
+                expect(headers.first).to_have_css('position', 'sticky')
+            overflow = region.evaluate('el => el.scrollWidth - el.clientWidth')
+            if slug in ('ai-benchmark', 'ai-oss') or (slug == 'camera-prices' and lang == 'en'):
+                assert overflow > 1, (page.url, overflow)
+            if overflow > 1:
+                region.press('ArrowRight')
+                expect(region).to_be_focused()
+                expect(region).to_have_css('outline-offset', '-2px')
+                expect(region, message=f'Native horizontal scroll on {page.url}').not_to_have_js_property('scrollLeft', 0)
+                assert page.evaluate('scrollX') == 0, page.url
+            if slug in ('ai-benchmark', 'camera-prices'):
+                page.set_viewport_size(wide)
+                assert region.evaluate('el => el.scrollWidth <= el.clientWidth + 1'), page.url
+    context.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('url', nargs='?', default='http://127.0.0.1:4188')
@@ -352,9 +394,10 @@ def main():
             search_timeout(args.url.rstrip('/'), browser)
             portfolio_dialog(args.url.rstrip('/'), browser)
             theme_preferences(args.url.rstrip('/'), browser)
+            scrollable_tool_tables(args.url.rstrip('/'), browser)
         finally:
             browser.close()
-    print('Shared chrome passed: bilingual routes, theme preferences, responsive focus, search, and photo viewer.')
+    print('Shared chrome passed: bilingual routes, themes, responsive focus, search, photo viewer, and tool tables.')
 
 
 if __name__ == '__main__':
