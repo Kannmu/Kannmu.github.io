@@ -67,12 +67,39 @@ function rainPool(mesh, x, y, z, v, colors) {
   mesh.obstruction(x - .93, y, z - .82, x + .93, y + .43, z + .82);
 }
 
+function basaltGarden(mesh, x, y, z, v, colors) {
+  const stone = shade(colors[STONE], .74);
+  rings(mesh, x, z, v, [[1.14,y],[1.20,y + .12],[1.05,y + .22]], STONE, stone, true);
+  const spires = [[-.43,.22,.33,.79],[.37,-.31,.38,1.04],[.42,.39,.27,.54]];
+  for (const [dx,dz,r,h] of mesh.detail ? spires : spires.slice(0, 2)) {
+    lathe(mesh, x + dx, z + dz, [[r,y + .19],[r * .94,y + h - .18],[r * .69,y + h]],
+      mesh.detail ? 6 : 4, STONE, shade(stone, .98 + h * .12), { caps: 2 });
+  }
+  mesh.obstruction(x - .89, y, z - .84, x + .91, y + .22, z + .86);
+  for (const [dx,dz,r,h] of spires) {
+    mesh.obstruction(x + dx - r * .65, y + .22, z + dz - r * .65,
+      x + dx + r * .65, y + h, z + dz + r * .65);
+  }
+}
+
+function clippedGarden(mesh, x, y, z, v, colors) {
+  rings(mesh, x, z, v, [[1.11,y],[1.16,y + .13],[1.06,y + .26]], STONE, shade(colors[STONE], .91), true);
+  const foliage = colors[LEAF];
+  for (const [dx,dz,r,h] of [[-.43,.22,.48,.76],[.41,-.24,.49,1.04]]) {
+    lathe(mesh, x + dx, z + dz, [[r * .72,y + .25],[r,y + .38],[r * .92,y + h - .10],[r * .68,y + h]],
+      mesh.detail ? 6 : 4, LEAF, shade(foliage, .86 + h * .15), { caps: 2 });
+    mesh.obstruction(x + dx - r * .65, y, z + dz - r * .65, x + dx + r * .65, y + h, z + dz + r * .65);
+  }
+  mesh.obstruction(x - .89, y, z - .80, x + .89, y + .25, z + .80);
+}
+
 export function pocket(mesh, cell, { x, y, z, colors, variation }, green) {
   const corner = cell.variant ?? 0;
   const dx = 1.53 + jitter(31, variation) * .42, dz = 1.53 + jitter(41, variation) * .42;
   x += corner & 1 ? TILE - dx : dx;
   z += corner & 2 ? TILE - dz : dz;
-  if (green < .42) rockery(mesh, x, y, z, variation, colors);
+  if (green < .42) (variation < .48 ? basaltGarden : rockery)(mesh, x, y, z, variation, colors);
   else if (green < .54 && variation > .63) rainPool(mesh, x, y, z, variation, colors);
+  else if (variation < .49) clippedGarden(mesh, x, y, z, variation, colors);
   else grove(mesh, x, y, z, variation, colors, green > .59 || variation > .67);
 }

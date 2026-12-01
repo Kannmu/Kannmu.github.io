@@ -3,6 +3,9 @@ const ALL_FACES = 63;
 export const SIDE_FACES = 15;
 export const TOP = 16;
 export const BOTTOM = 32;
+// Tiles, levels and band offsets all fall on the same 4 mm lattice.
+export const POSITION_SCALE = 250;
+const POSITION_MIN = -32768, POSITION_MAX = 32767;
 
 function grow(array, length) {
   if (length <= array.length) return array;
@@ -13,9 +16,10 @@ function grow(array, length) {
 
 // Indexed per face for sharp edges; every chunk owns transferable buffers.
 export class MeshWriter {
-  constructor(detail, collision, cellCount) {
+  constructor(detail, collision, cellCount, packed = false) {
     const capacity = Math.max(128, cellCount * (detail ? 460 : 120));
-    this.positions = new Float32Array(capacity * 3);
+    this.packed = packed;
+    this.positions = packed ? new Int16Array(capacity * 3) : new Float32Array(capacity * 3);
     this.normals = new Int8Array(capacity * 3);
     this.tints = new Uint8Array(capacity * 3);
     this.surfaces = new Uint8Array(capacity);
@@ -47,10 +51,17 @@ export class MeshWriter {
     this.indices = grow(this.indices, this.elements + (points.length - 2) * 3);
     for (let i = 0; i < points.length; i++) {
       const j = (start + i) * 3;
-      const point = points[i];
-      this.positions[j] = point[0];
-      this.positions[j + 1] = point[1];
-      this.positions[j + 2] = point[2];
+      let [x, y, z] = points[i];
+      if (this.packed) {
+        x = Math.round(x * POSITION_SCALE);
+        y = Math.round(y * POSITION_SCALE);
+        z = Math.round(z * POSITION_SCALE);
+        if (!(x >= POSITION_MIN && x <= POSITION_MAX && y >= POSITION_MIN && y <= POSITION_MAX &&
+            z >= POSITION_MIN && z <= POSITION_MAX)) throw new RangeError('Strata mesh: position outside packed range');
+      }
+      this.positions[j] = x;
+      this.positions[j + 1] = y;
+      this.positions[j + 2] = z;
       this.normals[j] = normalX;
       this.normals[j + 1] = normalY;
       this.normals[j + 2] = normalZ;
@@ -68,7 +79,7 @@ export class MeshWriter {
     this.vertices = end;
   }
 
-  box(x0, y0, z0, x1, y1, z1, surface, color, mask = ALL_FACES) {
+  box(x0, y0, z0, x1, y1, z1, surface, color, mask = ALL_FACES, top = null) {
     if (x1 - x0 < 1e-7 || y1 - y0 < 1e-7 || z1 - z0 < 1e-7) return;
     const a = [x0, y0, z0], b = [x1, y0, z0], c = [x1, y0, z1], d = [x0, y0, z1];
     const e = [x0, y1, z0], f = [x1, y1, z0], g = [x1, y1, z1], h = [x0, y1, z1];
@@ -76,7 +87,7 @@ export class MeshWriter {
     if (mask & 2) this.face([c, b, f, g], surface, color);
     if (mask & 4) this.face([d, c, g, h], surface, color);
     if (mask & 8) this.face([a, d, h, e], surface, color);
-    if (mask & TOP) this.face([h, g, f, e], surface, color);
+    if (mask & TOP) this.face([h, g, f, e], top?.[0] ?? surface, top?.[1] ?? color);
     if (mask & BOTTOM) this.face([a, b, c, d], surface, color);
   }
 
@@ -96,7 +107,7 @@ export class MeshWriter {
   *finishSteps() {
     const bounds = new Float32Array([Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]);
     const result = {
-      position: new Float32Array(this.vertices * 3),
+      position: new this.positions.constructor(this.vertices * 3),
       normal: new Int8Array(this.vertices * 3),
       tint: new Uint8Array(this.vertices * 3),
       surface: new Uint8Array(this.vertices),
@@ -125,6 +136,7 @@ export class MeshWriter {
       if (i + batch * 3 < this.elements) yield;
     }
     if (!this.vertices) bounds.fill(0);
+    else if (this.packed) for (let i = 0; i < bounds.length; i++) bounds[i] /= POSITION_SCALE;
     return result;
   }
 }

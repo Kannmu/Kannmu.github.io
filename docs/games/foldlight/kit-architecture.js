@@ -1,4 +1,4 @@
-import { bounds, extrude, lathe, moulding } from './kit-mesh.js';
+import { BOTTOM, TOP, SIDE_FACES, bounds, extrude, lathe, moulding } from './kit-mesh.js';
 
 export const STONE = 0, PAVING = 1, COPPER = 2, GLASS = 3, LEAF = 4, WATER = 5, WOOD = 6, GLOW = 7, SOIL = 8;
 const PALETTES = [
@@ -11,18 +11,31 @@ export const shade = (color, k) => color.map(c => Math.min(255, Math.round(c * k
 export const paletteOf = (style, variation) => (PALETTES[style] ?? PALETTES[0]).map((color, i) =>
   shade(color, i < 2 ? .955 + .09 * variation : .97 + .06 * variation));
 
-export function frameBox(mesh, frame, u0, y0, v0, u1, y1, v1, surface, color) {
-  mesh.box(...bounds(frame(u0, y0, v0), frame(u1, y1, v1)), surface, color);
+export function frameBox(mesh, frame, u0, y0, v0, u1, y1, v1, surface, color, mask) {
+  if (mask === undefined) {
+    mesh.box(...bounds(frame(u0, y0, v0), frame(u1, y1, v1)), surface, color);
+    return;
+  }
+  // The caller's side bits follow the local frame: front, right, back, left.
+  const p = frame(0, 0, 0), q = frame(0, 0, 1);
+  const d = q[0] < p[0] ? 1 : q[0] > p[0] ? 3 : q[2] < p[2] ? 2 : 0;
+  const local = mask & SIDE_FACES;
+  const sides = ((local << d) | (local >> (4 - d))) & SIDE_FACES;
+  mesh.box(...bounds(frame(u0, y0, v0), frame(u1, y1, v1)), surface, color, sides | (mask & (TOP | BOTTOM)));
+}
+
+export function wallBox(mesh, frame, u0, y0, v0, u1, y1, v1, surface, color, { top = false, bottom = false, ends = 10 } = {}) {
+  frameBox(mesh, frame, u0, y0, v0, u1, y1, v1, surface, color, 5 | ends | (top ? TOP : 0) | (bottom ? BOTTOM : 0));
 }
 export function frameObstacle(mesh, frame, u0, y0, v0, u1, y1, v1) {
   if (mesh.collision) mesh.obstruction(...bounds(frame(u0, y0, v0), frame(u1, y1, v1)));
 }
 
-export function lintelWall(mesh, frame, { a, b, center, base, top, spring, radius, v0, v1, colors, trim }) {
+export function lintelWall(mesh, frame, { a, b, center, base, top, spring, radius, v0, v1, colors, trim, topCap = true }) {
   const left = center - radius, right = center + radius, head = base + spring;
   const stone = colors[STONE];
-  for (const [u0, y0, u1] of [[a, base, left], [right, base, b], [left, head, right]]) {
-    frameBox(mesh, frame, u0, y0, v0, u1, top, v1, STONE, stone);
+  for (const [u0, y0, u1, ends] of [[a, base, left, 10], [right, base, b, 10], [left, head, right, 0]]) {
+    wallBox(mesh, frame, u0, y0, v0, u1, top, v1, STONE, stone, { top: topCap, bottom: y0 === head, ends });
     frameObstacle(mesh, frame, u0, y0, v0, u1, top, v1);
   }
   if (!trim) return;
@@ -70,7 +83,7 @@ export function column(mesh, x, z, y, h, r, color, collision = false) {
 // shallow radial joints in the extra facade layer so seams never turn into collision holes.
 export function archWall(mesh, frame, options) {
   const { a, b, center, base, top, spring, rise, radius, v0, v1, colors, collide = true,
-    trim = true, frontOnly = false, window = false, pointed = 0 } = options;
+    trim = true, frontOnly = false, window = false, pointed = 0, topCap = true } = options;
   const stone = colors[STONE], reveal = shade(stone, .81);
   // Both meshes use the same opening, including across a mixed-LOD boundary.
   const steps = window ? 4 : 6;
@@ -82,16 +95,14 @@ export function archWall(mesh, frame, options) {
     // pier ends. Keep the two faces and the aperture reveals, not hidden caps.
     const along0 = frame(0, 0, 0), along1 = frame(1, 0, 0);
     const uAxis = [along1[0] - along0[0], 0, along1[2] - along0[2]];
-    for (const [u0, u1, edge, side] of [[a, openLeft, openLeft, 1], [openRight, b, openRight, -1]]) {
+    for (const [u0, u1] of [[a, openLeft], [openRight, b]]) {
       for (const [v, normal] of [[v0, [uAxis[2], 0, -uAxis[0]]], [v1, [-uAxis[2], 0, uAxis[0]]]]) {
         mesh.face([frame(u0, base, v), frame(u1, base, v), frame(u1, top, v), frame(u0, top, v)], STONE, stone, normal);
       }
-      mesh.face([frame(edge, base, v0), frame(edge, base, v1), frame(edge, top, v1), frame(edge, top, v0)], STONE, reveal,
-        [uAxis[0] * side, 0, uAxis[2] * side]);
     }
   } else {
-    frameBox(mesh, frame, a, base, v0, openLeft, top, v1, STONE, stone);
-    frameBox(mesh, frame, openRight, base, v0, b, top, v1, STONE, stone);
+    wallBox(mesh, frame, a, base, v0, openLeft, top, v1, STONE, stone, { top: topCap, ends: 8 });
+    wallBox(mesh, frame, openRight, base, v0, b, top, v1, STONE, stone, { top: topCap, ends: 2 });
   }
   if (collide) {
     frameObstacle(mesh, frame, a, base, v0, openLeft, top, v1);
@@ -103,6 +114,13 @@ export function archWall(mesh, frame, options) {
   const back = [-front[0], 0, -front[2]];
   for (const [v, normal] of [[v0, front], [v1, back]]) {
     mesh.face(web.flatMap(([u, y]) => [frame(u, y, v), frame(u, top, v)]), STONE, stone, normal, true);
+  }
+  const springY = Math.min(web[0][1], web.at(-1)[1]);
+  const p = frame(0, 0, 0), q = frame(1, 0, 0);
+  const alongU = [q[0] - p[0], 0, q[2] - p[2]];
+  for (const [edge, sign] of [[openLeft, 1], [openRight, -1]]) {
+    mesh.face([frame(edge, base, v0), frame(edge, base, v1), frame(edge, springY, v1), frame(edge, springY, v0)],
+      STONE, reveal, [alongU[0] * sign, 0, alongU[2] * sign]);
   }
   for (let i = 0; i < steps; i++) {
     const t = i / steps, u = (i + 1) / steps;
@@ -138,7 +156,7 @@ export function windowWall(mesh, frame, a, b, y, top, v0, v1, style, colors, var
   const stone = colors[STONE];
   const [count, radius, sill, spring, rise, pointed] = WINDOWS[style] ?? WINDOWS[0];
   const low = y + sill, high = low + spring, depth = v1 - v0, bay = (b - a) / count;
-  frameBox(mesh, frame, a, y, v0, b, low, v1, STONE, shade(stone, .978));
+  wallBox(mesh, frame, a, y, v0, b, low, v1, STONE, shade(stone, .978));
   for (let i = 0; i < count; i++) {
     const start = a + i * bay, end = start + bay;
     const u = (start + end) / 2, l = u - radius, r = u + radius;
@@ -147,9 +165,9 @@ export function windowWall(mesh, frame, a, b, y, top, v0, v1, style, colors, var
       archWall(mesh, frame, { a: start, b: end, center: u, base: low, top, spring, rise, radius, v0, v1,
         colors, collide: false, trim: style !== 1, pointed, window: true, frontOnly: true });
     } else {
-      frameBox(mesh, frame, start, low, v0, l, top, v1, STONE, stone);
-      frameBox(mesh, frame, r, low, v0, end, top, v1, STONE, stone);
-      frameBox(mesh, frame, l, high, v0, r, top, v1, STONE, stone);
+      wallBox(mesh, frame, start, low, v0, l, top, v1, STONE, stone, { ends: 2 | (i === 0 ? 8 : 0) });
+      wallBox(mesh, frame, r, low, v0, end, top, v1, STONE, stone, { ends: 8 | (i === count - 1 ? 2 : 0) });
+      wallBox(mesh, frame, l, high, v0, r, top, v1, STONE, stone, { bottom: true, ends: 0 });
       frameBox(mesh, frame, l - .16, high, v0 - .105, r + .16, high + .15, v0 + .025, STONE, shade(stone, 1.06));
     }
     const isOpen = open || (variation + i * .37) % 1 < .23;
@@ -163,6 +181,8 @@ export function windowWall(mesh, frame, a, b, y, top, v0, v1, style, colors, var
       extrude(mesh, frame, profile, recessed - .01, recessed + .012, GLASS, colors[GLASS], 3, 511);
     }
     if (mesh.detail) belt(mesh, frame, l - .16, r + .16, low - .14, depth, v0, shade(stone, 1.09));
+    mesh.face([frame(l, low, v0), frame(r, low, v0), frame(r, low, v1), frame(l, low, v1)],
+      STONE, shade(stone, .978), [0, 1, 0]);
     if (mesh.detail && style !== 1 && !isOpen) {
       const frameTint = shade(colors[WOOD], .75);
       frameBox(mesh, frame, u - .032, low, recessed - .071, u + .032, high + rise,

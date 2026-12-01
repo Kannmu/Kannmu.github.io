@@ -1,8 +1,8 @@
-import { SIZE, DIRECTIONS, LOWEST_LEVEL } from './grid.js';
+import { SIZE, DIRECTIONS, LOWEST_LEVEL, BAND_LEVELS } from './grid.js';
 
 export { SIZE, TILE, LEVEL, WIDTH } from './grid.js';
 export const MIN_Y = LOWEST_LEVEL;
-export const MAX_Y = 5;
+export const MAX_Y = MIN_Y + BAND_LEVELS - 1;
 export const AREA = SIZE * SIZE;
 export const VOLUME = AREA * (MAX_Y - MIN_Y + 1);
 export const DX = DIRECTIONS.map(([dx]) => dx);
@@ -24,12 +24,12 @@ export const adjacent = (i, dir) => neighbors[i * 6 + dir];
 
 export const K = Object.freeze({
   air: 0, street: 1, court: 2, canal: 3, room: 4, gallery: 5, bridge: 6,
-  stair: 7, landing: 8, terrace: 9, roof: 10, solid: 11, tower: 12,
+  stair: 7, landing: 8, terrace: 9, roof: 10, solid: 11, tower: 12, core: 13, deck: 14, canopy: 15,
 });
 export const KIND_NAMES = Object.keys(K);
 export const isEnclosed = (kind) => kind === K.room || kind === K.gallery || kind === K.tower;
 export const isWalkable = (kind) => isEnclosed(kind) || kind === K.street || kind === K.court ||
-  kind === K.bridge || kind === K.terrace || kind === K.stair;
+  kind === K.bridge || kind === K.terrace || kind === K.stair || kind === K.core || kind === K.deck;
 
 function mix(word) {
   word = Math.imul(word ^ (word >>> 16), 0x7feb352d);

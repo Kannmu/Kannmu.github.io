@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Explorer, Land, EYE } from '../../docs/games/foldlight/spatial.js';
-import { DIRECTIONS, LEVEL, TILE, WIDTH } from '../../docs/games/foldlight/grid.js';
+import { DIRECTIONS, LEVEL, TILE, WIDTH, coord } from '../../docs/games/foldlight/grid.js';
 import { buildGeometry } from '../../docs/games/foldlight/kit.js';
 import { generateDistrict } from '../../docs/games/foldlight/world.js';
 
@@ -96,6 +96,29 @@ test('generated districts support walking across a real raised boundary', () => 
   assert.equal(land.at(explorer.x, explorer.z).cx, neighbor.cx);
   assert.equal(land.at(explorer.x, explorer.z).cz, neighbor.cz);
   close(explorer.y, gate.y * LEVEL + EYE);
+});
+
+test('a saved foothold at an elevated district edge can be restored after its neighbor unloads', () => {
+  const land = new Land(), seed = 'sun-court';
+  const home = generateDistrict(seed, -1, -1);
+  const gate = home.gates.find(candidate => candidate.y === 2);
+  const [dx, dz] = DIRECTIONS[gate.dir];
+  const neighbor = generateDistrict(seed, home.cx + dx, home.cz + dz);
+  for (const district of [home, neighbor]) land.put({ ...district, detail: true, geometry: buildGeometry(district) });
+  const y = gate.y * LEVEL, edge = TILE * .5 + .11;
+  const x = home.cx * WIDTH + (gate.x + .5) * TILE + dx * edge;
+  const z = home.cz * WIDTH + (gate.z + .5) * TILE + dz * edge;
+  assert.ok(land.clear(x, y, z));
+  land.drop(coord(home.cx, home.cz));
+  assert.equal(land.clear(x, y, z), false);
+  const anchor = land.insetLanding(x, y, z);
+  assert.ok(anchor);
+  assert.ok(Math.hypot(anchor.x - x, anchor.z - z) < .45);
+  assert.equal(land.at(anchor.x, anchor.z).cx, neighbor.cx);
+  assert.equal(land.at(anchor.x, anchor.z).cz, neighbor.cz);
+  const body = new Explorer(land, anchor);
+  assert.ok(body.grounded);
+  close(body.footY, y);
 });
 test('landing cannot pass through roof slabs, pillars or a blocked lateral approach', () => {
   const real = new Land();

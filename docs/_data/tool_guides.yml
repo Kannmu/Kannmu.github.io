@@ -17,14 +17,14 @@ pholo:
     intro: Put several photos in one picture without cutting or stretching them.
     steps:
       - Choose Add photos. On iPhone, use Photo Library to select several photos and tap Add, or choose files saved in the Files app.
-      - Choose a layout on the canvas. Drag two photos to swap their positions, or tap them one after the other on a phone.
-      - In Export, choose Download for a file. On a phone, choose Save to Photos and use the system share menu.
+      - Choose Rectangle, Text, or Polygon. Use Adjust to change the frame or canvas size.
+      - In Export, choose a resolution and click Download. On a phone, use Save to Photos to open the share menu.
   zh-CN:
     intro: 把多张照片拼成一张图，不裁切，也不拉伸。
     steps:
       - 点「添加图片」。iPhone 上选「照片图库」，点选多张照片后点「添加」；也可以从「文件」App 多选。
-      - 在画布上选排版方式。拖动照片换位置，手机上也可以依次点两张照片交换。
-      - 在「导出」里点「下载」可保存文件。手机上可点「存到相册」，再用系统共享菜单保存。
+      - 选「矩形」「文字」或「多边形」，再到「调整」里修改画幅或画布尺寸。
+      - 在「导出」里选分辨率并点「下载」。手机上也可以点「存到相册」，用共享菜单保存。
 
 image-studio:
   en:

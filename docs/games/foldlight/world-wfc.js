@@ -1,9 +1,15 @@
-import { K, VOLUME, coordinates, neighbors, bit, isEnclosed } from './world-grid.js';
+import { K, VOLUME, coordinates, neighbors, bit, isEnclosed, isWalkable } from './world-grid.js';
 
 const oppositeFace = [2, 3, 0, 1, 5, 4];
 const forwardFaces = [1, 2, 4];
 
 function stacked(lower, upper, lowerY) {
+  if (lower.kind === K.core || upper.kind === K.core) {
+    return lower.kind === K.core && upper.kind === K.core && lower.dir === upper.dir;
+  }
+  if (upper.kind === K.canopy) return lower.kind === K.deck;
+  if (upper.kind === K.deck || (upper.kind === K.stair && upper.form === 'flight')) return lower.kind === K.air;
+  if (lower.kind === K.deck || lower.kind === K.canopy) return upper.kind === K.air;
   if (lower.kind === K.stair) return upper.kind === K.landing && upper.dir === lower.dir;
   if (upper.kind === K.landing) return false;
   if (upper.kind === K.air) return true;
@@ -21,6 +27,9 @@ export function compatible(a, b, dir, y) {
   const open = Boolean(a.ports & face);
   if (open !== Boolean(b.ports & other)) return false;
   if (!open) return true;
+  const usable = (mod, faceDir) => (mod.kind === undefined || isWalkable(mod.kind) || mod.kind === K.landing) &&
+    (mod.kind !== K.core || mod.dir === faceDir);
+  if (!usable(a, dir) || !usable(b, oppositeFace[dir])) return false;
   // Untyped entrances may connect to either kind of annex. Internal annex
   // sockets must agree on their architectural profile as well as being open.
   if ((a.typed & face) || (b.typed & other)) {
@@ -32,7 +41,30 @@ export function compatible(a, b, dir, y) {
 const hasChoice = (mask) => (mask & (mask - 1)) !== 0;
 const firstIndex = (mask) => 31 - Math.clz32(mask & -mask);
 
-function* precompute(slots) {
+function fitsBoundary(module, i, boundary) {
+  if (!boundary) return true;
+  for (let d = 0; d < 6; d++) {
+    if (neighbors[i * 6 + d] >= 0) continue;
+    const socket = boundary(i, d);
+    if (d >= 4) {
+      if (socket) {
+        if (module.kind !== socket.kind || module.dir !== socket.dir) return false;
+      } else if (module.kind === K.core || (d === 4 && module.kind === K.stair) ||
+          (d === 5 && (module.kind === K.landing || module.kind === K.canopy))) return false;
+      continue;
+    }
+    const face = bit(d);
+    if (!socket) {
+      if (module.ports & face) return false;
+    } else {
+      const profile = module.typed & face ? module.frontage : undefined;
+      if (!(module.ports & face) || module.kind !== socket.kind || profile !== socket.profile) return false;
+    }
+  }
+  return true;
+}
+
+function* precompute(slots, boundary, yOffset) {
   const support = new Array(VOLUME * 6);
   const active = [];
   const start = new Uint16Array(VOLUME);
@@ -41,7 +73,8 @@ function* precompute(slots) {
     if (i && (i & 127) === 0) yield;
     const options = slots[i];
     if (!options.length || options.length > 16) throw new Error('Strata WFC: invalid module domain size');
-    start[i] = (1 << options.length) - 1;
+    for (let a = 0; a < options.length; a++) if (fitsBoundary(options[a], i, boundary)) start[i] |= 1 << a;
+    if (!start[i]) throw new Error('Strata WFC: missing boundary match');
     if (options.length > 1) active.push(i);
     let hasVariableEdge = false;
     for (const dir of forwardFaces) {
@@ -49,14 +82,14 @@ function* precompute(slots) {
       if (j < 0) continue;
       const other = slots[j];
       if (options.length === 1 && other.length === 1) {
-        if (!compatible(options[0], other[0], dir, coordinates[i].y)) {
+        if (!compatible(options[0], other[0], dir, coordinates[i].y + yOffset)) {
           throw new Error('Strata WFC: incompatible fixed sockets');
         }
         continue;
       }
       const from = new Uint16Array(options.length), to = new Uint16Array(other.length);
       for (let a = 0; a < options.length; a++) for (let b = 0; b < other.length; b++) {
-        if (!compatible(options[a], other[b], dir, coordinates[i].y)) continue;
+        if (!compatible(options[a], other[b], dir, coordinates[i].y + yOffset)) continue;
         from[a] |= 1 << b;
         to[b] |= 1 << a;
       }
@@ -91,14 +124,16 @@ function observe(options, mask, random) {
   return 0;
 }
 
-export function* solveVolumeSteps(slots, random, budget = VOLUME) {
+export function* solveVolumeSteps(slots, random, budget = VOLUME, boundary, yOffset = 0) {
   const fallback = () => {
-    const modules = slots.map(options => options[0]);
-    if (!validateVolume(modules)) throw new Error('Strata WFC: incompatible fallback layout');
+    // The planner orders its required scaffold first in each domain; later
+    // entries are extensions of that already compatible layout.
+    const modules = slots.map((options, i) => options.find(option => fitsBoundary(option, i, boundary)));
+    if (!validateVolume(modules, boundary, yOffset)) throw new Error('Strata WFC: incompatible fallback layout');
     return { modules, recovered: true };
   };
   if (budget <= 0) return fallback();
-  const { support, active, start: wave, seeded: pending } = yield* precompute(slots);
+  const { support, active, start: wave, seeded: pending } = yield* precompute(slots, boundary, yOffset);
   const scores = new Float64Array(VOLUME).fill(Infinity);
   const jitter = new Float64Array(VOLUME);
   const queued = new Uint8Array(VOLUME);
@@ -165,13 +200,14 @@ export function* solveVolumeSteps(slots, random, budget = VOLUME) {
 
   if (!(yield* propagate())) return fallback();
   for (const i of active) score(i);
-  for (let steps = 0; steps < budget;) {
+  for (let steps = 0; ; ) {
     let selected = -1, lowest = Infinity;
     for (const i of active) if (scores[i] < lowest) {
       selected = i;
       lowest = scores[i];
     }
     if (selected < 0) return { modules: slots.map((options, i) => options[firstIndex(wave[i])]), recovered: false };
+    if (steps >= budget) return fallback();
     const frame = { i: selected, remaining: wave[selected], save: trail.length };
     frames.push(frame);
     tryChoice(frame);
@@ -181,18 +217,20 @@ export function* solveVolumeSteps(slots, random, budget = VOLUME) {
       steps++;
     }
   }
-  return fallback();
 }
 
-export function solveVolume(slots, random, budget) {
-  const steps = solveVolumeSteps(slots, random, budget);
+export function solveVolume(slots, random, budget, boundary, yOffset) {
+  const steps = solveVolumeSteps(slots, random, budget, boundary, yOffset);
   for (let step = steps.next(); ; step = steps.next()) if (step.done) return step.value;
 }
 
-export function validateVolume(modules) {
-  for (let i = 0; i < VOLUME; i++) for (const dir of forwardFaces) {
-    const j = neighbors[i * 6 + dir];
-    if (j >= 0 && !compatible(modules[i], modules[j], dir, coordinates[i].y)) return false;
+export function validateVolume(modules, boundary, yOffset = 0) {
+  for (let i = 0; i < VOLUME; i++) {
+    if (!modules[i] || !fitsBoundary(modules[i], i, boundary)) return false;
+    for (const dir of forwardFaces) {
+      const j = neighbors[i * 6 + dir];
+      if (j >= 0 && (!modules[j] || !compatible(modules[i], modules[j], dir, coordinates[i].y + yOffset))) return false;
+    }
   }
   return true;
 }

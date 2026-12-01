@@ -2,7 +2,7 @@
 {%- assign back = page.url | remove: 'guide/' -%}
 {%- if page.lang == 'zh-CN' -%}
 <p><a id="back-to-city" href="{{ back | relative_url }}">{% include ui-icon.html name='arrow-left' %} 返回城市</a></p>
-<p>选择「{{ t.start | escape }}」进入街道。下楼可走进拱厅和地下通道，上楼可登上连桥。暂停时可更改「{{ t.mapLayer | escape }}」，查看其他楼层。</p>
+<p>选择「{{ t.start | escape }}」进入街道。沿地图上的双箭头找到楼梯塔：往上走到空中步道，往下走到地下拱廊。暂停时可更改「{{ t.mapLayer | escape }}」。</p>
 <h2>键盘和鼠标</h2>
 <dl>
   <dt>移动</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 或方向键。按住 <kbd>Shift</kbd> 冲刺，按 <kbd>空格</kbd> 跳跃，按住 <kbd>C</kbd> 下蹲。</dd>
@@ -18,7 +18,7 @@
 <p>在主菜单打开「{{ t.seedOptions | escape }}」，输入短词即可探索另一座城市。分享网址，别人就能打开同一座城市。</p>
 {%- else -%}
 <p><a id="back-to-city" href="{{ back | relative_url }}">{% include ui-icon.html name='arrow-left' %} Back to the city</a></p>
-<p>Choose <strong>{{ t.start | escape }}</strong> to enter at street level. Take the stairs down to vaults and tunnels, or up to skybridges. To see another floor on the map, pause and change <strong>{{ t.mapLayer | escape }}</strong>.</p>
+<p>Choose <strong>{{ t.start | escape }}</strong> to enter at street level. Follow a double arrow on the map to a stair tower, then climb to the skyways or descend to the undercrofts. To see another floor, pause and change <strong>{{ t.mapLayer | escape }}</strong>.</p>
 <h2>Keyboard and mouse</h2>
 <dl>
   <dt>Move</dt><dd>Use <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrow keys. Hold <kbd>Shift</kbd> to sprint. On foot, press <kbd>Space</kbd> to jump and hold <kbd>C</kbd> to crouch.</dd>

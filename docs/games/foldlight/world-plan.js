@@ -13,7 +13,7 @@ const publicFloor = (kind) => kind === K.street || kind === K.court;
 const flat = (kind) => isWalkable(kind) && kind !== K.stair;
 const inside = ({ x, z }) => x > 0 && x < LAST && z > 0 && z < LAST;
 
-export function planVolume(seed, cx, cz, random, style) {
+export function planVolume(seed, cx, cz, random, style, reserveCore = false) {
   const slots = Array.from({ length: VOLUME }, () => ({ kind: K.air, ports: 0, dir: 0 }));
   const marked = new Uint8Array(VOLUME);
   const gateCells = [], skyGates = [], buriedGates = [];
@@ -30,7 +30,8 @@ export function planVolume(seed, cx, cz, random, style) {
   }
   const point = ([x, z], y) => loc(x, y, z);
   const kindAt = (i) => slots[i]?.kind;
-  const free = (i) => i >= 0 && kindAt(i) === K.air && !marked[i] && !slots[i].modules && !slots[i].annex && !slots[i].alternates;
+  const free = (i) => i >= 0 && kindAt(i) === K.air && !marked[i] && !slots[i].modules && !slots[i].annex && !slots[i].alternates &&
+    !(reserveCore && coordinates[i].y !== 0 && coordinates[i].x === 0 && coordinates[i].z === 0);
   function put(i, kind) {
     slots[i].kind = kind;
     return i;

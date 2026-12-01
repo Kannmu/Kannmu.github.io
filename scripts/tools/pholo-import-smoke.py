@@ -3,6 +3,7 @@
 
 import argparse
 import base64
+from contextlib import contextmanager
 
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError, expect, sync_playwright
 
@@ -11,7 +12,7 @@ VIEWPORT = '.canvas-viewport'
 FRAME = '.layout-frame'
 PHOTO = '.layout-photo'
 PHOTO_BUTTON = '[data-photo-id]'
-MODE = 'select.canvas-mode, select.layout-mode'
+MODE = '.layout-order .select-trigger'
 FIT = '.canvas-zoom-fit'
 
 
@@ -40,6 +41,62 @@ def select(page, picker, files, activate):
 
 def size(spec):
     return f'{spec[2]}x{spec[3]}'
+
+
+ORDER_LABELS = {
+    'auto': ('Auto', '自动'),
+    'rows': ('Keep photo order', '按顺序排'),
+    'column': ('Single column', '单列长图'),
+    'row': ('Single row', '单行长图'),
+    'manual': ('Manual layout', '手动排版'),
+}
+
+
+def order_label(page, value):
+    return ORDER_LABELS[value][page.locator('html').get_attribute('lang') == 'zh-CN']
+
+
+@contextmanager
+def adjust_controls(page):
+    mobile = page.locator('.mobile-toolbar')
+    if not mobile.is_visible():
+        yield
+        return
+    sheet = page.locator('.mobile-sheet')
+    mobile.get_by_role('button', name='调整' if order_label(page, 'auto') == '自动' else 'Adjust').click()
+    try:
+        expect(sheet).to_be_visible()
+        yield
+    finally:
+        sheet.locator('.sheet-surface > header button').click()
+        expect(sheet).to_be_hidden()
+
+
+def select_order(page, value):
+    label = order_label(page, value)
+    with adjust_controls(page):
+        page.locator(MODE).click()
+        page.locator('.select-listbox').get_by_role('option', name=label, exact=True).click()
+        expect(page.locator(MODE)).to_have_text(label)
+
+
+def check_order(page, value):
+    with adjust_controls(page):
+        expect(page.locator(MODE)).to_have_text(order_label(page, value))
+
+
+def select_frame(page, label):
+    with adjust_controls(page):
+        page.locator('.layout-frame-size .select-trigger').click()
+        page.locator('.select-listbox').get_by_role('option', name=label, exact=True).click()
+        expect(page.locator('.layout-frame-size .select-trigger')).to_have_text(label)
+
+
+def check_ratio(page, aspect, selector=FRAME):
+    page.wait_for_function("""({ selector, aspect }) => {
+      const frame = document.querySelector(selector)?.getBoundingClientRect();
+      return frame && frame.height > 1 && Math.abs(frame.width / frame.height - aspect) < .002;
+    }""", arg=dict(selector=selector, aspect=aspect))
 
 
 def check_layout(page, specs):
@@ -161,7 +218,7 @@ def check_pointer_zoom_and_pan(page, original):
       const f = document.querySelector('.layout-frame').getBoundingClientRect();
       return f.x < before.x - 20 && f.y < before.y - 20 && Math.abs(f.width - before.width) < 1;
     }""", arg=zoomed)
-    expect(page.locator(MODE)).to_have_value('auto')
+    expect(page.locator(MODE)).to_contain_text('Auto')
     check_slots(page, original)
     page.locator(FIT).click()
     page.wait_for_function("""width => Math.abs(document.querySelector('.layout-frame')
@@ -275,8 +332,7 @@ def check_swap(page, specs, gesture, *, pair=(0, 1), mode='auto'):
         check_slots(page, original)
         page.mouse.up()
         expect(ghost).to_have_count(0)
-    assert page.locator(MODE).count() == 1
-    expect(page.locator(MODE)).to_have_value('manual' if mode == 'auto' else mode)
+    check_order(page, 'manual' if mode == 'auto' else mode)
     check_layout(page, specs)
     check_tiling(page, initial['gap'])
     left, right = specs[a], specs[b]
@@ -291,8 +347,7 @@ def check_swap(page, specs, gesture, *, pair=(0, 1), mode='auto'):
         assert any(before(original, a, b, axis) and before(current, b, a, axis)
                    for axis in (0, 1) for a, b in ((first, second), (second, first))), (original, current)
     if mode == 'auto':
-        page.locator(MODE).select_option('auto')
-        expect(page.locator(MODE)).to_have_value('auto')
+        select_order(page, 'auto')
         check_layout(page, specs)
         check_slots(page, original)
     else:
@@ -305,7 +360,7 @@ def check_no_overflow(page):
       const root = document.documentElement;
       return root.scrollWidth <= root.clientWidth + 1;
     }""")
-    for selector in (VIEWPORT, MODE, FIT):
+    for selector in (VIEWPORT, FIT):
         box = position(page, selector)
         width = page.evaluate('document.documentElement.clientWidth')
         assert box['x'] >= -1 and box['x'] + box['width'] <= width + 1, (width, selector, box)
@@ -362,6 +417,10 @@ def check_mobile(browser, base, device):
     stage = page.locator('.layout-stage')
     select(page, stage.get_by_label(add_label, exact=True), first_batch, tap)
     check_layout(page, first_specs)
+    select_frame(page, '16 : 9')
+    check_ratio(page, 16 / 9)
+    check_order(page, 'auto')
+    select_frame(page, '自动')
     check_no_overflow(page)
 
     page.get_by_role('button', name='\u56fe\u7247', exact=True).tap()
@@ -378,14 +437,14 @@ def check_mobile(browser, base, device):
     # but the ordered modes must still use the new photo order.
     manual = check_swap(page, uploaded, 'touch', pair=(0, 3))
     manual = check_swap(page, manual, 'touch', pair=(1, 2))
-    page.locator(MODE).select_option('column')
+    select_order(page, 'column')
     check_strip(page, manual, 'y')
     check_no_overflow(page)
-    page.locator(MODE).select_option('row')
+    select_order(page, 'row')
     check_strip(page, manual, 'x')
     check_no_overflow(page)
 
-    page.locator(MODE).select_option('auto')
+    select_order(page, 'auto')
     check_layout(page, uploaded)
     tile = photo_button(page, uploaded[0])
     trigger = tile.locator('..').locator('.photo-options-trigger')
@@ -400,6 +459,9 @@ def check_mobile(browser, base, device):
     page.reload(wait_until='domcontentloaded')
     select(page, stage.get_by_label(add_label, exact=True), first_batch[:1], tap)
     expect(stage.get_by_alt_text('portrait')).to_be_visible()
+    select_frame(page, '16 : 9')
+    check_ratio(page, 16 / 9, '.single-photo-tile')
+    select_frame(page, '自动')
     select(page, stage.get_by_label('\u7ee7\u7eed\u6dfb\u52a0\u56fe\u7247', exact=True), first_batch[1:], tap)
     check_layout(page, first_specs)
     check_no_overflow(page)
@@ -418,22 +480,33 @@ def check_desktop(browser, base):
     select(page, picker, photos(page, *specs), lambda control: control.press('Enter'))
     check_layout(page, specs)
     assert picker.evaluate('input => input.files.length') == 0
-    expect(page.locator(MODE)).to_have_value('auto')
+    expect(page.locator(MODE)).to_contain_text('Auto')
+    expect(page.locator('.canvas-toolbar select')).to_have_count(0)
     auto = page.evaluate(SLOTS)
+    select_frame(page, '16 : 9')
+    check_ratio(page, 16 / 9)
+    check_order(page, 'auto')
+    select_order(page, 'rows')
+    check_ratio(page, 16 / 9)
+    select_order(page, 'auto')
+    check_ratio(page, 16 / 9)
+    select_frame(page, 'Auto')
+    check_layout(page, specs)
+    check_slots(page, auto)
     check_pointer_zoom_and_pan(page, auto)
     for order, axis in (('column', 'y'), ('row', 'x')):
-        page.locator(MODE).select_option(order)
+        select_order(page, order)
         check_strip(page, specs, axis)
         check_strip_wheel(page, axis)
         check_strip(page, specs, axis)
-    page.locator(MODE).select_option('auto')
+    select_order(page, 'auto')
     check_layout(page, specs)
     check_slots(page, auto)
     manual = check_swap(page, specs, 'mouse')
-    page.locator(MODE).select_option('column')
+    select_order(page, 'column')
     check_strip(page, manual, 'y')
     check_swap(page, manual, 'keyboard', mode='column')
-    page.locator(MODE).select_option('auto')
+    select_order(page, 'auto')
     check_layout(page, specs)
     check_photo_tools(page, specs)
     assert not errors, errors

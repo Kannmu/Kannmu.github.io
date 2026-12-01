@@ -26,7 +26,9 @@ def assert_shortcut_bar(page, *, single_line):
 
 
 def scene_pixels(page):
-    image = Image.open(BytesIO(page.locator('#city').screenshot())).convert('L')
+    box = page.locator('#city').bounding_box()
+    assert box and box['width'] > 0 and box['height'] > 0, 'City canvas has no layout box'
+    image = Image.open(BytesIO(page.screenshot(clip=box))).convert('L')
     image = image.resize((80, 48))
     assert ImageStat.Stat(image).stddev[0] > 4, 'City canvas is blank'
     return image
@@ -55,9 +57,12 @@ def main(base, chromium, shots):
                     if response.status >= 400 and '/games/foldlight/' in response.url else None)
             return ctx, page
 
-        route = urljoin(base.rstrip("/") + "/", "games/foldlight/")
+        catalog = urljoin(base.rstrip("/") + "/", "games/")
+        route = urljoin(catalog, "foldlight/")
         desk, page = context(viewport={"width": 1440, "height": 900})
-        page.goto(route)
+        page.goto(catalog)
+        page.locator('#game-foldlight a.toolbox-open').click()
+        expect(page).to_have_url(route)
         expect(page.locator("#game")).to_have_attribute("data-state", "ready", timeout=45000)
         expect(page.locator("#game")).to_have_attribute("data-session", "title")
         expect(page.locator("#game-name")).to_have_text("Strata Courts")
@@ -66,6 +71,7 @@ def main(base, chromium, shots):
         resources = page.evaluate("performance.getEntriesByType('resource').map(r => new URL(r.name).pathname)")
         assert any(path.endswith('/city-render.min.js') for path in resources)
         assert not any(path.endswith('/cover.webp') or '/vendor/three/' in path for path in resources)
+        default_city = scene_pixels(page)
         initial = page.locator("#bearing-value").inner_text()
         page.locator("#start-game").click()
         expect(page.locator("#game")).to_have_attribute("data-session", "playing")
@@ -86,7 +92,12 @@ def main(base, chromium, shots):
         page.evaluate("document.exitPointerLock()")
         expect(page.locator("#pause-menu")).to_be_visible()
         expect(page.locator("#resume-game")).to_be_focused()
-        assert page.locator("#map-layer option").count() >= 1
+        layer = page.locator('#map-layer')
+        expect(layer.locator('option').first).to_have_text('Auto (G)')
+        street_plan = page.locator('#map').evaluate('canvas => canvas.toDataURL()')
+        # The selected layer is applied to the HUD when play resumes.
+        layer.select_option('2')
+        expect(layer).to_have_value('2')
         expect(page.get_by_role('radio', name='First person')).to_be_checked()
         street = scene_pixels(page)
         page.get_by_text('Aerial view', exact=True).click()
@@ -103,6 +114,30 @@ def main(base, chromium, shots):
         page.locator("#resume-game").click()
         expect(page.locator("#game")).to_have_attribute("data-locked", "true", timeout=5000)
         expect(page.locator('#game')).to_have_attribute('data-mode', 'fly')
+        expect(layer).to_have_value('2')
+        page.wait_for_function("before => document.querySelector('#map').toDataURL() !== before", arg=street_plan)
+        altitude = page.locator('#altitude')
+        height = altitude.inner_text()
+        page.keyboard.down('q')
+        try:
+            expect(altitude).not_to_have_text(height)
+        finally:
+            page.keyboard.up('q')
+        page.evaluate('document.exitPointerLock()')
+        page.locator('#reset-position').click()
+        expect(altitude).to_have_text('Street level')
+        expect(layer).to_have_value('')
+        expect(page.locator('#game')).to_have_attribute('data-locked', 'true')
+        page.evaluate('document.exitPointerLock()')
+        page.locator('#return-menu').click()
+        page.locator('#seed-options summary').click()
+        page.locator('#seed').fill('stone bridge 214')
+        page.locator('#seed-form button').click()
+        page.wait_for_url('**/?seed=*')
+        expect(page.locator('#game')).to_have_attribute('data-state', 'ready', timeout=45000)
+        assert parse_qs(urlsplit(page.url).query).get('seed') == ['stone bridge 214']
+        changed_city = scene_pixels(page)
+        assert ImageStat.Stat(ImageChops.difference(default_city, changed_city)).mean[0] > 3, 'A different seed did not change the view'
         desk.close()
 
         fallback, drag = context(viewport={"width": 900, "height": 640})
@@ -228,6 +263,25 @@ def main(base, chromium, shots):
         pad.wait_for_function('previous => window.testPadPolls >= previous + 2', arg=previous)
         expect(pad.locator("#game")).to_have_attribute("data-session", "playing")
         set_pad_button(0, False)
+        bearing_label = pad.locator('#bearing-value')
+        expect(bearing_label).not_to_have_text('')
+        bearing = bearing_label.inner_text()
+        polls = pad.evaluate('''() => {
+          testPad.axes[2] = .05;
+          return testPadPolls;
+        }''')
+        pad.wait_for_function('previous => testPadPolls >= previous + 2', arg=polls)
+        expect(bearing_label).to_have_text(bearing)
+        pad.evaluate('testPad.axes[2] = .86')
+        expect(bearing_label).not_to_have_text(bearing)
+        polls = pad.evaluate('''() => {
+          testPad.axes[2] = 0;
+          return testPadPolls;
+        }''')
+        pad.wait_for_function('previous => testPadPolls > previous', arg=polls)
+        set_pad_button(3, True)
+        expect(pad.locator('#game')).to_have_attribute('data-mode', 'fly')
+        set_pad_button(3, False)
         set_pad_button(9, True)
         expect(pad.locator("#pause-menu")).to_be_visible()
         set_pad_button(9, False)
@@ -267,7 +321,7 @@ def main(base, chromium, shots):
         browser.close()
 
     assert not errors, errors
-    print('Passed: shortcuts, Pointer Lock, pause and resize, drag fallback, touch, gamepad, WebGL fallback, and seed links.')
+    print('Passed: catalog, shortcuts, Pointer Lock, pause and resize, map and flight controls, touch, gamepad, WebGL and drag fallbacks, and seeds.')
 
 
 if __name__ == "__main__":

@@ -36,6 +36,11 @@ jobs:
             echo 'tool-workspace/ must stay local.' >&2
             exit 1
           fi
+          ignored_livecrop="$(git ls-files --cached --ignored --exclude-standard -- scripts/tools/livecrop/)"
+          if [ -n "$ignored_livecrop" ]; then
+            printf '%s\n' 'These LiveCrop files must stay local:' "$ignored_livecrop" >&2
+            exit 1
+          fi
       - run: node --test scripts/tools/cli.test.mjs scripts/tools/ai-benchmark/ranking.test.mjs
       - run: node --test scripts/tools/directory-dates.test.mjs
       - run: node --test scripts/tools/livecrop/*.test.mjs

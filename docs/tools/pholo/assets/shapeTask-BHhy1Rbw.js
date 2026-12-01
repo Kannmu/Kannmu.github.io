@@ -1,1 +1,0 @@
-function o(){const e=globalThis.scheduler;return e?.yield?e.yield():new Promise(r=>setTimeout(r,0))}function t(e=8,r=o){let n=performance.now()+e;return()=>{if(!(performance.now()<n))return r().then(()=>{n=performance.now()+e})}}export{t};

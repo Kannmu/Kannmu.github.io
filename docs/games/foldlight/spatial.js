@@ -1,12 +1,12 @@
-import { LEVEL, LOWEST_LEVEL, ROCK_DEPTH, SIZE, TILE, WIDTH, coord } from './grid.js';
+import { BAND_HEIGHT, BAND_LEVELS, LEVEL, LOWEST_LEVEL, ROCK_DEPTH, SIZE, TILE, WIDTH, bandAt, coord } from './grid.js';
 
 export const EYE = 1.65;
 const RADIUS = .24, HEAD = 1.8, CROUCH_HEAD = 1.16, STEP = .31;
 const CONTACT = .018, GEOMETRY_EPSILON = .0001;
 const BODY_RADIUS = RADIUS - GEOMETRY_EPSILON, RADIUS_SQUARED = BODY_RADIUS ** 2;
 const SWEEP_EPSILON = 1e-10, CHECKPOINT_DISTANCE = .8, HISTORY_LIMIT = 12;
-const FALL_LIMIT = LOWEST_LEVEL * LEVEL - ROCK_DEPTH + .10;
-const FLIGHT_FLOOR = FALL_LIMIT + EYE, FLIGHT_CEILING = 118;
+const LEGACY_FLOOR = LOWEST_LEVEL * LEVEL - ROCK_DEPTH + .10;
+const BAND_HALO = 1.65; // Low edges of slabs, roofs and skyway girders cross the band datum.
 const GRAVITY = 18, JUMP_SPEED = 5.85, JUMP_BUFFER = .11, COYOTE = .08;
 const TIMESTEP = 1 / 120, CAMERA_EPSILON = .0015;
 const groundBlend = 1 - Math.exp(-TIMESTEP * 27);
@@ -35,15 +35,17 @@ function* binsFor(data, stride, isFloor) {
 }
 
 export function* prepareChunkSteps(data) {
-  const { cx, cz, detail, cells, style, spawn, focus, landmarkId, landmarkCell, geometry } = data;
+  const { cx, cz, cy = 0, detail, cells, style, spawn, focus, landmarkId, landmarkCell, geometry } = data;
+  const offset = cy * BAND_LEVELS;
   const map = new Map();
   for (let i = 0; i < cells.length; i++) {
-    const cell = cells[i];
-    if (!map.has(cell.y)) map.set(cell.y, new Array(SIZE * SIZE));
-    map.get(cell.y)[cell.z * SIZE + cell.x] = cell;
+    const cell = cells[i], level = cell.y + offset;
+    if (!map.has(level)) map.set(level, new Array(SIZE * SIZE));
+    map.get(level)[cell.z * SIZE + cell.x] = cell;
     if ((i & 127) === 127) yield;
   }
-  const chunk = { cx, cz, detail, map, style, spawn, focus, landmarkId, landmarkCell };
+  const chunk = { cx, cz, cy, detail, map, style, spawn, focus, landmarkId, landmarkCell: landmarkCell && { ...landmarkCell, y: landmarkCell.y + offset },
+    ...(data.cy === undefined ? { legacy: true } : {}) };
   if (detail) {
     chunk.floors = geometry.floors;
     chunk.boxes = geometry.boxes;
@@ -86,6 +88,7 @@ function diskHit(x, z, dx, dz, x0, z0, x1, z1, end) {
 
 export class Land {
   chunks = new Map();
+  columns = new Map();
   revision = 0;
 
   put(data) {
@@ -96,38 +99,53 @@ export class Land {
   }
 
   install(chunk) {
-    this.chunks.set(coord(chunk.cx, chunk.cz), chunk);
+    const { cx, cz, cy = 0 } = chunk, column = coord(cx, cz);
+    this.chunks.set(coord(cx, cz, cy), chunk);
+    if (!this.columns.has(column)) this.columns.set(column, new Map());
+    this.columns.get(column).set(cy, chunk);
     this.revision++;
     return chunk;
   }
 
   drop(key) {
-    if (this.chunks.delete(key)) this.revision++;
+    const chunk = this.chunks.get(key);
+    if (!chunk) return;
+    this.chunks.delete(key);
+    const column = coord(chunk.cx, chunk.cz), stack = this.columns.get(column);
+    stack.delete(chunk.cy ?? 0);
+    if (!stack.size) this.columns.delete(column);
+    this.revision++;
   }
 
-  at(x, z) {
-    return this.chunks.get(coord(Math.floor(x / WIDTH), Math.floor(z / WIDTH)));
+  at(x, z, y = 0) {
+    return this.chunks.get(coord(Math.floor(x / WIDTH), Math.floor(z / WIDTH), bandAt(y + GEOMETRY_EPSILON)));
   }
 
-  floor(x, z, limit = Infinity, radius = 0) {
+  floor(x, z, limit = Infinity, radius = 0, bottom = -Infinity) {
     const reach = radius || GEOMETRY_EPSILON;
+    const topBand = bandAt(limit + BAND_HALO), bottomBand = bandAt(bottom - BAND_HALO);
     let highest = -Infinity;
     for (let iz = Math.floor((z - reach) / WIDTH); iz <= Math.floor((z + reach) / WIDTH); iz++) {
       for (let ix = Math.floor((x - reach) / WIDTH); ix <= Math.floor((x + reach) / WIDTH); ix++) {
-        const chunk = this.chunks.get(coord(ix, iz));
-        if (!chunk?.detail) continue;
-        const u = x - ix * WIDTH, v = z - iz * WIDTH, f = chunk.floors;
-        for (const i of chunk.floorBins[bin(v) * SIZE + bin(u)]) {
-          const px = clamp(u, f[i], f[i + 2]), pz = clamp(v, f[i + 1], f[i + 3]);
-          const du = px - u, dv = pz - v;
-          if (du * du + dv * dv > reach * reach) continue;
-          let h = f[i + 4];
-          if (h !== f[i + 5]) {
-            const dir = f[i + 6], axis = dir & 1 ? 0 : 1;
-            const fraction = ((axis ? pz : px) - f[i + axis]) / (f[i + axis + 2] - f[i + axis]);
-            h += (dir === 0 || dir === 3 ? 1 - fraction : fraction) * (f[i + 5] - h);
+        const stack = this.columns.get(coord(ix, iz));
+        if (!stack) continue;
+        const u = x - ix * WIDTH, v = z - iz * WIDTH, binID = bin(v) * SIZE + bin(u);
+        for (const [cy, chunk] of stack) {
+          if (cy < bottomBand || cy > topBand || !chunk.detail) continue;
+          const f = chunk.floors, origin = cy * BAND_HEIGHT;
+          for (const i of chunk.floorBins[binID]) {
+            const px = clamp(u, f[i], f[i + 2]), pz = clamp(v, f[i + 1], f[i + 3]);
+            const du = px - u, dv = pz - v;
+            if (du * du + dv * dv > reach * reach) continue;
+            let h = f[i + 4];
+            if (h !== f[i + 5]) {
+              const dir = f[i + 6], axis = dir & 1 ? 0 : 1;
+              const fraction = ((axis ? pz : px) - f[i + axis]) / (f[i + axis + 2] - f[i + axis]);
+              h += (dir === 0 || dir === 3 ? 1 - fraction : fraction) * (f[i + 5] - h);
+            }
+            h += origin;
+            if (h <= limit + GEOMETRY_EPSILON && h >= bottom - GEOMETRY_EPSILON && h > highest) highest = h;
           }
-          if (h <= limit + GEOMETRY_EPSILON && h > highest) highest = h;
         }
       }
     }
@@ -144,32 +162,36 @@ export class Land {
     const xa = Math.min(x, x + dx), xb = Math.max(x, x + dx);
     const za = Math.min(z, z + dz), zb = Math.max(z, z + dz);
     let hit = vertical > 0 ? Infinity : vertical < 0 ? -Infinity : 1;
+    const first = bandAt(low - BAND_HALO), last = bandAt(high + BAND_HALO);
+    const walkingBand = bandAt(low + GEOMETRY_EPSILON);
     for (let iz = Math.floor((za - RADIUS) / WIDTH); iz <= Math.floor((zb + RADIUS) / WIDTH); iz++) {
       for (let ix = Math.floor((xa - RADIUS) / WIDTH); ix <= Math.floor((xb + RADIUS) / WIDTH); ix++) {
-        const chunk = this.chunks.get(coord(ix, iz));
+        const stack = this.columns.get(coord(ix, iz));
         const ox = ix * WIDTH, oz = iz * WIDTH, u = x - ox, v = z - oz;
-        if (!chunk?.detail) {
-          if (!vertical) {
-            hit = diskHit(u, v, dx, dz, 0, 0, WIDTH, WIDTH, hit);
-            if (hit === 0) return 0;
-          }
-          continue;
+        if (!vertical && !stack?.get(walkingBand)?.detail && !(walkingBand < 0 && stack?.get(0)?.legacy)) {
+          hit = diskHit(u, v, dx, dz, 0, 0, WIDTH, WIDTH, hit);
+          if (hit === 0) return 0;
         }
-        const b = chunk.boxes, bins = chunk.boxBins;
-        const bx = bin(xb - ox), bz = bin(zb - oz), ax = bin(xa - ox);
-        for (let j = bin(za - oz); j <= bz; j++) for (let k = ax; k <= bx; k++) {
-          for (const i of bins[j * SIZE + k]) {
-            if (vertical) {
-              const edge = b[i + (vertical > 0 ? 1 : 4)];
-              if (edge < low - GEOMETRY_EPSILON || edge > high + GEOMETRY_EPSILON ||
-                  (vertical > 0 ? edge >= hit : edge <= hit) ||
-                  distanceSquared(u, v, b[i], b[i + 2], b[i + 3], b[i + 5]) >= RADIUS_SQUARED - SWEEP_EPSILON) continue;
-              hit = edge;
-            } else if (b[i + 4] > low + GEOMETRY_EPSILON && b[i + 1] < high - GEOMETRY_EPSILON &&
-                b[i] < xb - ox + RADIUS && b[i + 3] > xa - ox - RADIUS &&
-                b[i + 2] < zb - oz + RADIUS && b[i + 5] > za - oz - RADIUS) {
-              hit = diskHit(u, v, dx, dz, b[i], b[i + 2], b[i + 3], b[i + 5], hit);
-              if (hit === 0) return 0;
+        if (!stack) continue;
+        const bx = bin(xb - ox), bz = bin(zb - oz), ax = bin(xa - ox), az = bin(za - oz);
+        for (const [cy, chunk] of stack) {
+          if (cy < first || cy > last || !chunk.detail) continue;
+          const b = chunk.boxes, bins = chunk.boxBins, origin = cy * BAND_HEIGHT;
+          const lower = low - origin, upper = high - origin;
+          for (let j = az; j <= bz; j++) for (let k = ax; k <= bx; k++) {
+            for (const i of bins[j * SIZE + k]) {
+              if (vertical) {
+                const edge = b[i + (vertical > 0 ? 1 : 4)] + origin;
+                if (edge < low - GEOMETRY_EPSILON || edge > high + GEOMETRY_EPSILON ||
+                    (vertical > 0 ? edge >= hit : edge <= hit) ||
+                    distanceSquared(u, v, b[i], b[i + 2], b[i + 3], b[i + 5]) >= RADIUS_SQUARED - SWEEP_EPSILON) continue;
+                hit = edge;
+              } else if (b[i + 4] > lower + GEOMETRY_EPSILON && b[i + 1] < upper - GEOMETRY_EPSILON &&
+                  b[i] < xb - ox + RADIUS && b[i + 3] > xa - ox - RADIUS &&
+                  b[i + 2] < zb - oz + RADIUS && b[i + 5] > za - oz - RADIUS) {
+                hit = diskHit(u, v, dx, dz, b[i], b[i + 2], b[i + 3], b[i + 5], hit);
+                if (hit === 0) return 0;
+              }
             }
           }
         }
@@ -180,7 +202,7 @@ export class Land {
 
   support(x, z, low, high) {
     const boxes = this.trace(x, z, 0, 0, low, high, -1);
-    const floor = this.floor(x, z, high, BODY_RADIUS) ?? -Infinity;
+    const floor = this.floor(x, z, high, BODY_RADIUS, low) ?? -Infinity;
     const support = Math.max(boxes, floor);
     return support >= low - GEOMETRY_EPSILON ? support : -Infinity;
   }
@@ -188,13 +210,23 @@ export class Land {
   safeFloor(x, foot, z) {
     const limit = foot + CONTACT;
     const floor = this.floor(x, z, limit);
-    if (floor === undefined || floor < foot - CONTACT || floor <= FALL_LIMIT || !this.clear(x, floor, z)) return;
+    if (floor === undefined || floor < foot - CONTACT || !this.clear(x, floor, z)) return;
     // Don't put checkpoints on the last sliver of a platform or on a prop's collider.
     const min = floor - STEP, max = floor + STEP;
     for (const [dx, dz] of footingOffsets) {
       if ((this.floor(x + dx, z + dz, max) ?? -Infinity) < min) return;
     }
     return floor;
+  }
+
+  insetLanding(x, foot, z) {
+    const inset = RADIUS + footingReach + .02;
+    const insetAxis = value => {
+      const edge = Math.floor(value / WIDTH) * WIDTH;
+      return clamp(value, edge + inset, edge + WIDTH - inset);
+    };
+    const tx = insetAxis(x), tz = insetAxis(z), floor = this.safeFloor(tx, foot, tz);
+    if (floor !== undefined) return { x: tx, y: floor + EYE, z: tz };
   }
 
   landing(x, z, height) {
@@ -372,9 +404,7 @@ export class Explorer {
       this.vy = accelerate(this.vy, input.vertical * (input.run ? 16 : 8.5), blend);
       this.x += this.vx * dt;
       this.z += this.vz * dt;
-      const y = this.y + this.vy * dt;
-      this.y = clamp(y, FLIGHT_FLOOR, FLIGHT_CEILING);
-      if (this.y !== y) this.vy = 0;
+      this.y += this.vy * dt;
       return;
     }
 
@@ -392,7 +422,9 @@ export class Explorer {
     }
     if (!this.grounded) this.vertical(dt);
     this.y = this.footY + EYE + (this.height - HEAD);
-    if (this.footY < FALL_LIMIT) this.recover();
+    const threshold = this.land.at(this.x, this.z)?.legacy ? LEGACY_FLOOR :
+      (this.safeY ?? this.recoveryHeight) - BAND_HEIGHT * 1.5;
+    if (this.footY < threshold) this.recover();
     else if (this.grounded && this.height === HEAD && (this.safeY === undefined ||
       (this.x - this.safeX) ** 2 + (this.z - this.safeZ) ** 2 + (this.footY - this.safeY) ** 2 > CHECKPOINT_DISTANCE ** 2)) {
       this.checkpoint();

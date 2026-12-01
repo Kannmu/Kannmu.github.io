@@ -27,6 +27,11 @@ documents/*
 # Standalone tools: keep sources, dependencies, secrets and staging local.
 /tool-workspace/
 
+# LiveCrop training, research and paper sources are local. Keep release checks.
+/scripts/tools/livecrop/*
+!/scripts/tools/livecrop/*.test.mjs
+!/scripts/tools/livecrop/parity.json
+
 # Local Xiaohongshu drafts beside each tool, never published with the site.
 /docs/tools/*/_xiaohongshu/
 

@@ -1,4 +1,4 @@
-import { WIDTH, coord } from './grid.js';
+import { BAND_HEIGHT, LEVEL, WIDTH, bandAt, bandBase, coord } from './grid.js';
 
 const SECTOR = WIDTH / 12, HEADING = Math.PI / 4;
 const outlineRadius = coarse => WIDTH * (coarse ? 2.2 : 2.65);
@@ -6,43 +6,63 @@ const nearCount = coarse => coarse ? 5 : 7;
 const yieldToBrowser = () => globalThis.scheduler?.yield?.() ?? new Promise(resolve => setTimeout(resolve, 0));
 const gapTo = (x, z, left, top) => Math.hypot(Math.max(0, left - x, x - left - WIDTH),
   Math.max(0, top - z, z - top - WIDTH));
-const compareJobs = (a, b) => a.distance - b.distance || a.cz - b.cz || a.cx - b.cx;
+const riseTo = (y, cy) => Math.max(0, bandBase(cy) - y, y - bandBase(cy) - BAND_HEIGHT);
+const compareJobs = (a, b) => a.distance - b.distance || a.cz - b.cz || a.cx - b.cx || a.cy - b.cy;
 
-function sampleFocus(x, z, { vx = 0, vz = 0, yaw = 0 }) {
+function sampleFocus(x, z, { y, vx = 0, vy = 0, vz = 0, yaw = 0 }) {
   const speed = Math.hypot(vx, vz);
   const lead = Math.min(WIDTH * .92, speed * 2.6);
   const sx = Math.floor(x / SECTOR), sz = Math.floor(z / SECTOR);
   const dx = lead > 0 ? Math.round((vx / speed) * lead / SECTOR) : 0;
   const dz = lead > 0 ? Math.round((vz / speed) * lead / SECTOR) : 0;
   const heading = Math.round(yaw / HEADING);
-  return { key: `${sx},${sz},${dx},${dz},${heading}`, x: (sx + .5) * SECTOR, z: (sz + .5) * SECTOR,
-    dx: dx * SECTOR, dz: dz * SECTOR, yaw: heading * HEADING };
+  const threeD = Number.isFinite(y), sy = threeD ? Math.floor(y / LEVEL) : 0;
+  const dy = threeD ? Math.round(Math.max(-BAND_HEIGHT, Math.min(BAND_HEIGHT, vy * 2.6)) / LEVEL) : 0;
+  const cy = threeD ? bandAt(y + .0001) : 0;
+  return { key: `${sx},${sz},${sy},${cy},${dx},${dz},${dy},${heading},${threeD}`, x: (sx + .5) * SECTOR,
+    y: threeD ? (sy + .5) * LEVEL : 0, z: (sz + .5) * SECTOR,
+    dx: dx * SECTOR, dy: dy * LEVEL, dz: dz * SECTOR, yaw: heading * HEADING, cy, threeD };
 }
 
-function planJobs({ x, z, dx, dz, yaw }, coarse, previous) {
+function planJobs({ x, y, z, dx, dy, dz, yaw, cy, threeD }, coarse, previous) {
   const cx = Math.floor(x / WIDTH), cz = Math.floor(z / WIDTH);
   const maxGap = outlineRadius(coarse);
   const enter = WIDTH * (coarse ? .43 : .56), leave = enter + WIDTH * .27;
   const forwardX = -Math.sin(yaw), forwardZ = -Math.cos(yaw);
   const jobs = [];
-  for (let iz = cz - 3; iz <= cz + 3; iz++) for (let ix = cx - 3; ix <= cx + 3; ix++) {
-    const left = ix * WIDTH, top = iz * WIDTH, key = coord(ix, iz);
-    const gap = gapTo(x, z, left, top);
-    if (gap > maxGap) continue;
-    const approach = Math.min(gap, gapTo(x + dx * .5, z + dz * .5, left, top), gapTo(x + dx, z + dz, left, top));
-    const nextGap = Math.min(gap, gapTo(x + dx * .4, z + dz * .4, left, top));
-    const u = left + WIDTH / 2 - x, v = top + WIDTH / 2 - z;
-    const center = ix === cx && iz === cz;
-    const urgent = center || nextGap < WIDTH * .18;
-    const distance = gap * .57 + approach * .43 + .06 * Math.hypot(u, v) - .08 * (u * forwardX + v * forwardZ);
-    const retained = previous?.get(key)?.detail && gap < leave;
-    const inDetailRange = center || gap < enter || approach < WIDTH * .28 || retained;
-    const detailRank = (center ? -1e3 : urgent ? -WIDTH : 0) + gap * .45 + approach * .55 - (retained ? WIDTH * .25 : 0);
-    jobs.push({ key, cx: ix, cz: iz, distance: center ? -1e3 : distance, urgent, inDetailRange, detailRank, detail: false });
+  const span = threeD ? 3 : 0;
+  for (let iy = cy - span; iy <= cy + span; iy++) {
+    const vertical = riseTo(y, iy);
+    // The full street city has the horizon. Narrow upper and lower structures
+    // use a smaller footprint; prioritize room for the next stair landing.
+    const reach = iy === 0 || iy === cy ? maxGap : WIDTH * (coarse ? 1.37 : 1.72);
+    if (vertical > reach * .57) continue;
+    for (let iz = cz - 3; iz <= cz + 3; iz++) for (let ix = cx - 3; ix <= cx + 3; ix++) {
+      const left = ix * WIDTH, top = iz * WIDTH, key = coord(ix, iz, iy);
+      const horizontal = gapTo(x, z, left, top);
+      const gap = Math.hypot(horizontal, vertical * 1.7);
+      const center = ix === cx && iz === cz && iy === cy;
+      if (!center && gap > reach) continue;
+      const approach = Math.min(gap,
+        Math.hypot(gapTo(x + dx * .5, z + dz * .5, left, top), riseTo(y + dy * .5, iy) * 1.7),
+        Math.hypot(gapTo(x + dx, z + dz, left, top), riseTo(y + dy, iy) * 1.7));
+      const soon = Math.hypot(gapTo(x + dx * .4, z + dz * .4, left, top), riseTo(y + dy * .4, iy) * 1.7);
+      const u = left + WIDTH / 2 - x, v = top + WIDTH / 2 - z;
+      const landing = ix === cx && iz === cz && iy !== cy && (vertical < 6.6 || riseTo(y + dy * .45, iy) < 3.2);
+      const urgent = center || landing || (iy === cy && Math.min(gap, soon) < WIDTH * .18);
+      const distance = gap * .57 + approach * .43 + .06 * Math.hypot(u, v) - .08 * (u * forwardX + v * forwardZ) +
+        Math.abs(iy - cy) * 7 - (landing ? WIDTH * .32 : 0);
+      const retained = previous?.get(key)?.detail && gap < leave && (iy === cy || vertical < 13);
+      const inDetailRange = center || landing || iy === cy && (gap < enter || approach < WIDTH * .28) || retained;
+      const detailRank = (center ? -1e3 : landing ? -WIDTH * 1.6 : urgent ? -WIDTH : 0) + gap * .45 + approach * .55 - (retained ? WIDTH * .25 : 0);
+      jobs.push({ key, cx: ix, cz: iz, cy: iy, distance: center ? -1e3 : distance, urgent, inDetailRange, detailRank, detail: false });
+    }
   }
-  // Previous detail holds through a wider band, but never outranks the upcoming crossing.
   const detail = jobs.filter(job => job.inDetailRange).sort((a, b) => a.detailRank - b.detailRank || compareJobs(a, b));
   for (const job of detail.slice(0, nearCount(coarse))) job.detail = true;
+  // Leave one spare slot for an anchor or a retained neighbor.
+  const capacity = coarse ? 39 : 51;
+  if (jobs.length > capacity) jobs.sort((a, b) => Number(b.detail) - Number(a.detail) || compareJobs(a, b)).length = capacity;
   return jobs.sort(compareJobs);
 }
 
@@ -103,15 +123,20 @@ export class DistrictStream {
     if (sample.key === this.focusKey) return;
     this.focusKey = sample.key;
     this.x = sample.x;
+    this.y = sample.y;
     this.z = sample.z;
-    this.center = coord(Math.floor(x / WIDTH), Math.floor(z / WIDTH));
+    this.center = coord(Math.floor(x / WIDTH), Math.floor(z / WIDTH), sample.cy);
     const jobs = planJobs(sample, this.coarse, this.wanted);
     this.wanted = new Map(jobs.map(job => [job.key, job]));
     for (const key of this.pins) {
       const existing = this.wanted.get(key);
       if (existing) { existing.detail = true; continue; }
-      const [cx, cz] = key.split(',').map(Number);
-      this.wanted.set(key, { key, cx, cz, distance: Infinity, detail: true });
+      const [cx, cz, cy = 0] = key.split(',').map(Number);
+      this.wanted.set(key, { key, cx, cz, cy, distance: Infinity, detail: true });
+    }
+    // Two distant anchors can use more than the planner's one spare slot.
+    for (let i = jobs.length - 1; i >= 0 && this.wanted.size > this.chunkCapacity; i--) {
+      if (!jobs[i].detail) this.wanted.delete(jobs[i].key);
     }
     for (let i = this.ready.length - 1; i >= 0; i--) {
       const { job } = this.ready[i];
@@ -196,7 +221,8 @@ export class DistrictStream {
     let key, farthest = force ? -Infinity : outlineRadius(this.coarse) + WIDTH * .34;
     for (const [id, chunk] of this.land.chunks) {
       if (this.wanted.has(id)) continue;
-      const gap = gapTo(this.x, this.z, chunk.cx * WIDTH, chunk.cz * WIDTH);
+      const dy = riseTo(this.y, chunk.cy ?? 0) * 1.7;
+      const gap = Math.hypot(gapTo(this.x, this.z, chunk.cx * WIDTH, chunk.cz * WIDTH), dy);
       if (gap > farthest) { key = id; farthest = gap; }
     }
     return key;
@@ -208,6 +234,12 @@ export class DistrictStream {
 
   pump() {
     if (this.dead || this.paused || globalThis.document?.hidden) return;
+    if (!this.view) {
+      // The first worker loads while the WebGL module is being fetched, but
+      // only the starting district may allocate geometry before the first paint.
+      if (this.pool[0] && !this.inFlight.size) this.dispatch(this.pool[0], this.take());
+      return;
+    }
     const atCapacity = this.occupiedDetail() >= this.detailCapacity;
     const full = this.land.chunks.size >= this.chunkCapacity;
     // One scene mutation per paint: a complete replacement or a distant eviction.
@@ -230,15 +262,20 @@ export class DistrictStream {
       if (this.inFlight.size >= this.pool.length + 1) break;
       const job = this.take();
       if (!job) break;
-      slot.job = job;
-      try { slot.worker.postMessage({ id: job.id, seed: this.seed, cx: job.cx, cz: job.cz, detail: job.detail }); }
-      catch { this.fallback(); break; }
+      this.dispatch(slot, job);
     }
     if (!this.pool.length && !this.local && !this.ready.length) {
       const job = this.take();
       if (job) this.runLocal(job);
     }
     if (this.ready.length || this.eviction(false) !== undefined) this.notify();
+  }
+
+  dispatch(slot, job) {
+    if (!job) return;
+    slot.job = job;
+    try { slot.worker.postMessage({ id: job.id, seed: this.seed, cx: job.cx, cz: job.cz, cy: job.cy, detail: job.detail }); }
+    catch { this.fallback(); }
   }
 
   async runLocal(job) {
@@ -274,7 +311,7 @@ export class DistrictStream {
     this.inFlight.clear();
     this.wanted.clear();
     for (const [key, chunk] of this.land.chunks) {
-      this.view.drop(chunk);
+      this.view?.drop(chunk);
       this.land.drop(key);
     }
   }

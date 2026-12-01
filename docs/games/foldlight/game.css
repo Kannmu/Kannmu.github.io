@@ -341,10 +341,10 @@ body { margin: 0; background: #172521; }
   color: var(--text);
   box-shadow: 0 14px 48px rgb(7 15 13 / 34%);
 }
-/* The scene's grid row already accounts for shortcut wrapping and safe areas. */
+/* The scene's grid row accounts for shortcut wrapping and safe areas. */
 @supports (container-type: size) and (block-size: 1cqb) and (block-size: 1dvh) {
   .game-scene { container-type: size; }
-  #pause-menu { --pause-bottom: calc(100dvh - 100cqb + var(--edge)); }
+  #pause-menu { --pause-bottom: calc(var(--edge) + 100dvh - 100cqb); }
 }
 #pause-menu:modal { overscroll-behavior: contain; }
 #pause-menu::backdrop { overflow: hidden; overscroll-behavior: contain; background: rgb(8 16 15 / 58%); }

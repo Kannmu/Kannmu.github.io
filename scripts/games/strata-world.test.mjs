@@ -13,7 +13,7 @@ const directions = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const back = (d) => (d + 2) % 4;
 const at = (x, y, z) => `${x},${y},${z}`;
 const key = ({ x, y, z }) => at(x, y, z);
-const floor = ({ kind }) => !['roof', 'solid', 'canal', 'landing'].includes(kind);
+const floor = ({ kind }) => !['roof', 'solid', 'canal', 'landing', 'canopy'].includes(kind);
 const inside = (coord) => coord >= 0 && coord < SIZE;
 const port = (cell, dir) => Boolean(cell?.ports & (1 << dir));
 const cellMap = (d) => new Map(d.cells.map((cell) => [key(cell), cell]));
@@ -59,6 +59,12 @@ function checkedGraph(district) {
       assert.ok(upper && floor(upper) && port(upper, back(dir)), 'accessible stair top');
       graph.get(key(cell)).push(key(upper));
       graph.get(key(upper)).push(key(cell));
+    } else if (kind === 'core') {
+      assert.equal(rails, 0);
+      for (const delta of [-1, 1]) {
+        const other = cells.get(at(x, y + delta, z));
+        if (other?.kind === 'core') graph.get(key(cell)).push(key(other));
+      }
     } else if (kind === 'solid' || kind === 'canal' || kind === 'roof') assert.equal(ports, 0);
     if (kind === 'bridge') {
       assert.equal(ports, (1 << dir) | (1 << back(dir)));
@@ -143,7 +149,7 @@ test('all walkable modules and ground gates remain connected across distinct spa
     }
     for (const cell of district.cells) {
       occupiedLevels.add(cell.y);
-      if (floor(cell)) walkableLevels.add(cell.y);
+      if (cell.kind !== 'core' && floor(cell)) walkableLevels.add(cell.y);
       if (cell.form) forms.add(cell.form);
       if (cell.openSky) assert.ok(cell.y < 0 && district.skeleton === 'lightwell');
     }
@@ -196,6 +202,26 @@ test('six-face propagation selects structural alternatives and rejects incompati
   assert.ok(choices > 45 && choices < 64, `weighted structural alternatives: ${choices}/64 towers`);
 });
 
+test('the last observation completes a legal wave instead of invoking the witness', () => {
+  const air = {kind: K.air, ports: 0, dir: 0, weight: 1};
+  const east = {kind: K.room, ports: 2, dir: 0, weight: 1};
+  const west = {...east, ports: 8};
+  const slots = Array.from({length: VOLUME}, () => [air]);
+  slots[index(3, 0, 4)] = [air, east];
+  slots[index(4, 0, 4)] = [west, air];
+  const result = solveVolume(slots, randomFrom(1), 1);
+  assert.equal(result.recovered, false);
+  assert.ok(validateVolume(result.modules));
+
+  const edge = index(SIZE - 1, 0, 4);
+  const boundary = (i, d) => i === edge && d === 1 ? {kind: K.room} : undefined;
+  const flat = Array.from({length: VOLUME}, () => air);
+  flat[edge] = {...east, typed: 2, frontage: LINTEL};
+  assert.equal(validateVolume(flat, boundary), false);
+  flat[edge] = east;
+  assert.equal(validateVolume(flat, boundary), true);
+});
+
 test('full solutions and intentionally exhausted legal witnesses preserve all six faces', (t) => {
   let optionalStairs = 0;
   for (let i = 0; i < 320; i++) {
@@ -235,10 +261,10 @@ test('collision permits physical ascents, descents, doorways and three levels of
     const put = (d) => land.put({ ...d, detail: true, geometry: buildGeometry(d, { detail: true, collision: true }) });
     put(district);
     const cells = cellMap(district);
-    for (const cell of district.cells.filter((c) => floor(c) && c.kind !== 'stair')) {
+    for (const cell of district.cells.filter((c) => floor(c) && !['stair', 'core'].includes(c.kind))) {
       for (const [dir, [dx, dz]] of directions.entries()) {
         const other = cells.get(at(cell.x + dx, cell.y, cell.z + dz));
-        if (!port(cell, dir) || !other || !floor(other) || other.kind === 'stair') continue;
+        if (!port(cell, dir) || !other || !floor(other) || ['stair', 'core'].includes(other.kind)) continue;
         const explorer = new Explorer(land, { x: (cell.x + 0.5) * TILE + dx * 3, y: cell.y * LEVEL + EYE, z: (cell.z + 0.5) * TILE + dz * 3 });
         for (let s = 0; s < 25; s++) assert.ok(explorer.walk(dx * 0.08, dz * 0.08), `${seed}: closed portal at ${key(cell)} facing ${dir}`);
         doors++;

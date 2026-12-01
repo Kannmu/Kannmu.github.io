@@ -1,0 +1,1 @@
+function r(){const e=typeof globalThis>"u"?void 0:globalThis.scheduler;return e?.yield?e.yield():new Promise(n=>setTimeout(n,0))}function i(e=8,n=r){const o=typeof performance<"u"&&typeof performance.now=="function"?()=>performance.now():Date.now;let t=o()+e;return()=>{if(!(o()<t))return n().then(()=>{t=o()+e})}}export{i as t};

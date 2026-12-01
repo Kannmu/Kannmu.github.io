@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { WIDTH, coord } from '../../docs/games/foldlight/grid.js';
 import { DistrictStream, districtJobs } from '../../docs/games/foldlight/district-stream.js';
 import { Land } from '../../docs/games/foldlight/spatial.js';
+import { POSITION_SCALE } from '../../docs/games/foldlight/kit-mesh.js';
 
 const middle = WIDTH / 2;
 
@@ -23,14 +24,14 @@ class WorkerStub {
   postMessage(data) {
     if ('cancel' in data) { this.cancelled = data.cancel; return; }
     assert.equal(this.pending, undefined, 'only one job is assigned to a worker');
-    this.pending = { ...data, key: coord(data.cx, data.cz) };
+    this.pending = { ...data, key: coord(data.cx, data.cz, data.cy) };
   }
   complete(error) {
     if (!this.pending) return;
-    const { id, cx, cz, detail } = this.pending;
+    const { id, cx, cz, cy, detail } = this.pending;
     this.pending = undefined;
     const data = error ? { id, error } : id === this.cancelled ? { id, cancelled: true } :
-      { id, result: { chunk: { cx, cz, detail }, geometry: {} } };
+      { id, result: { chunk: { cx, cz, cy, detail }, geometry: {} } };
     this.onmessage({ data });
     return data;
   }
@@ -49,16 +50,13 @@ function stubGlobal(t, name, value) {
 function fixture(t, coarse) {
   stubGlobal(t, 'Worker', WorkerStub);
   stubGlobal(t, 'navigator', { hardwareConcurrency: 8 });
-  const land = {
-    chunks: new Map(),
-    install(chunk) { this.chunks.set(coord(chunk.cx, chunk.cz), chunk); return chunk; },
-    drop(key) { this.chunks.delete(key); },
-  };
+  const land = new Land();
+  let wakes = 0;
   const plotted = new Set(), errors = [];
   const view = { install(chunk) { plotted.add(chunk); }, drop(chunk) { plotted.delete(chunk); } };
-  const stream = new DistrictStream('stream-fixture', land, view, () => {}, error => errors.push(error), coarse);
+  const stream = new DistrictStream('stream-fixture', land, view, () => { wakes++; }, error => errors.push(error), coarse);
   t.after(() => stream.dispose());
-  return { stream, land, plotted, errors };
+  return { stream, land, plotted, errors, get wakes() { return wakes; } };
 }
 
 function settle({ stream, land, plotted, errors }) {
@@ -98,6 +96,26 @@ test('distant detail is downgraded and travel cannot accumulate geometry', t => 
   stream.focus(WIDTH * 12, 0);
   settle(sim);
   assert.equal(land.chunks.has('-1,0'), false);
+});
+
+for (const coarse of [false, true]) test(`two distant flight pins leave the stream idle (${coarse ? 'coarse' : 'desktop'})`, t => {
+  const sim = fixture(t, coarse);
+  const { stream, land } = sim;
+  const origin = coord(0, 0), anchor = coord(4, 0), y = 29;
+  stream.setPins(origin, anchor);
+  stream.focus(WIDTH * 4.5, middle, { y });
+  settle(sim);
+
+  stream.focus(WIDTH * 9.5, middle, { y });
+  settle(sim);
+  assert.equal(land.chunks.get(origin)?.detail, true);
+  assert.equal(land.chunks.get(anchor)?.detail, true);
+  assert.equal(land.chunks.get(coord(9, 0, 1))?.detail, true);
+  assert.ok(stream.wanted.size <= stream.chunkCapacity);
+
+  const wakes = sim.wakes;
+  for (let frame = 0; frame < 10; frame++) stream.pump();
+  assert.equal(sim.wakes, wakes, 'a stationary flight must not schedule another paint');
 });
 
 test('retain detail across its entry threshold and clear it beyond the leave distance', t => {
@@ -235,11 +253,11 @@ function checkPacket({ chunk, geometry }) {
   assert.ok(chunk.map instanceof Map);
   assert.ok(chunk.floorBins.length && chunk.boxBins.length);
   assert.ok(chunk.floors instanceof Float32Array && chunk.boxes instanceof Float32Array);
-  assert.ok(geometry.position.length && geometry.index.length);
+  assert.ok(geometry.position instanceof Int16Array && geometry.position.length && geometry.index.length);
   assert.ok(geometry.bounds instanceof Float32Array);
   const bounds = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
   for (let i = 0; i < geometry.position.length; i++) {
-    const axis = i % 3, n = geometry.position[i];
+    const axis = i % 3, n = Math.fround(geometry.position[i] / POSITION_SCALE);
     bounds[axis] = Math.min(bounds[axis], n);
     bounds[axis + 3] = Math.max(bounds[axis + 3], n);
   }

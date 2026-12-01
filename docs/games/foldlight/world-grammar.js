@@ -51,3 +51,8 @@ export const ROOFS = [
   ['parapet', .51], ['hip', .55], ['copper-hip', .31], ['gable', .33],
   ['monitor', .23], ['cupola', .17], ['crenellation', .10],
 ];
+
+// Above-grade bands share a deck profile. Forms vary only within its footprint.
+export const DECKS = [['stone', 1], ['truss', .85], ['arcade', .55]];
+export const CANOPIES = [['gable', .40], ['monitor', .30], ['parapet', .26]];
+export const VAULTS = [['ashlar', .95], ['ribbed', .78], ['chamber', .63]];

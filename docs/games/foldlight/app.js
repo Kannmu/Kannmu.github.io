@@ -1,4 +1,4 @@
-import { DIRECTIONS, LEVEL, SIZE, TILE, WIDTH, coord } from './grid.js';
+import { DIRECTIONS, LEVEL, SIZE, TILE, WIDTH, bandAt, coord } from './grid.js';
 import { EYE, Explorer, Land } from './spatial.js';
 import { DistrictStream } from './district-stream.js';
 import { navigation } from './navigation.js';
@@ -19,7 +19,7 @@ const hint = $('control-hint');
 const districtLabel = $('district'), altitudeLabel = $('altitude'), bearingLabel = $('bearing-value');
 const HUD_PERIOD = 65;
 const ORIGIN = coord(0, 0);
-const districtAt = ({ x, z }) => coord(Math.floor(x / WIDTH), Math.floor(z / WIDTH));
+const districtAt = ({ x, y, z }) => coord(Math.floor(x / WIDTH), Math.floor(z / WIDTH), bandAt(y - EYE + .0001));
 let view, stream, explorer, start, overlook, walkAnchor, flightOrigin;
 let state = 'loading', session = 'title', frame = 0, last = 0, hintTimer = 0;
 let hudPending = true, lastHud = -Infinity, hudTimer = 0, lastPointerType = '';
@@ -76,6 +76,14 @@ function showHint(message) {
   if (message) hintTimer = setTimeout(() => { hint.textContent = ''; }, 4500);
 }
 
+function savedWalkPose() {
+  if (!walkAnchor) return start;
+  const { x, y, z } = walkAnchor;
+  if (land.clear(x, y - EYE, z)) return walkAnchor;
+  const step = land.insetLanding(x, y - EYE, z);
+  return step ? { ...walkAnchor, ...step } : start;
+}
+
 function switchMode(fly) {
   if (state !== 'ready' || session === 'title' || explorer.fly === fly) return;
   const { x, y, z, yaw, pitch, footY } = explorer;
@@ -88,17 +96,17 @@ function switchMode(fly) {
       const safe = land.safeFloor(explorer.safeX, explorer.safeY, explorer.safeZ);
       if (safe !== undefined) walkAnchor = { x: explorer.safeX, y: safe + EYE, z: explorer.safeZ, yaw, pitch, fly: false };
     }
-    flightOrigin = { x, y: Math.max(29, footY + 16), z };
+    flightOrigin = { x, y: footY < -LEVEL * 3 ? footY + 1.9 : Math.max(29, footY + 12), z };
     stream.setPins(ORIGIN, districtAt(walkAnchor));
     explorer.place({ ...flightOrigin, yaw, pitch: -1.05, fly: true });
   } else {
     stream.setPins(ORIGIN);
     const sameSpot = flightOrigin && Math.abs(y - flightOrigin.y) < .5 && Math.hypot(x - flightOrigin.x, z - flightOrigin.z) < .5;
-    if (sameSpot) explorer.place(walkAnchor);
+    if (sameSpot) explorer.place(savedWalkPose());
     else {
       const landing = land.landing(x, z, y - EYE);
       if (landing) explorer.place({ ...landing, fly: false, pitch: Math.max(-.36, pitch) });
-      else { explorer.place(walkAnchor ?? start); message = words.noLanding; }
+      else { explorer.place(savedWalkPose()); message = words.noLanding; }
     }
   }
   input.clear();
@@ -228,12 +236,13 @@ function hud(now, moving) {
   hudTimer = 0;
   hudPending = false;
   lastHud = now;
-  const chunk = land.at(explorer.x, explorer.z), mark = chunk?.landmarkCell;
+  const chunk = land.at(explorer.x, explorer.z, explorer.fly ? explorer.y : explorer.footY), mark = chunk?.landmarkCell;
   const bearing = ((Math.round(-explorer.yaw * 180 / Math.PI) % 360) + 360) % 360;
   const level = Math.round(explorer.footY / LEVEL);
   const near = mark && Math.hypot(explorer.x - (chunk.cx * WIDTH + (mark.x + .5) * TILE),
     explorer.z - (chunk.cz * WIDTH + (mark.z + .5) * TILE)) < 22 && (explorer.fly || Math.abs(mark.y - level) <= 1);
-  const locationLabel = (near && words.landmarks[chunk.landmarkId]) || words.styles[chunk?.style] || '';
+  const locationLabel = (near && words.landmarks[chunk.landmarkId]) ||
+    (chunk?.cy ? words.strata[chunk.cy > 0 ? 'high' : 'low'] : words.styles[chunk?.style]) || '';
   const heightLabel = explorer.fly ? `${Math.round(explorer.y)} m` :
     (level === 0 ? words.levels.street : `${level < 0 ? words.levels.below : words.levels.above}${Math.abs(level) > 1 ? ` ${Math.abs(level)}` : ''}`);
   text(districtLabel, locationLabel);
@@ -243,17 +252,20 @@ function hud(now, moving) {
 }
 
 function streamMotion(axes) {
-  const { yaw, vx, vz, fly } = explorer;
-  if (!axes || (!axes.side && !axes.forward)) return { yaw, vx, vz };
+  const { yaw, vx, vy, vz, fly } = explorer;
+  // Follow feet in Walk so a landing is retained while the camera crosses its datum.
+  const y = fly ? explorer.y : explorer.footY;
+  const lift = fly && axes?.vertical ? axes.vertical * (axes.run ? 16 : 8.5) : vy;
+  if (!axes || (!axes.side && !axes.forward)) return { yaw, vx, vy: lift, vz, y };
   // Intent leads actual velocity on a reversal or when a district edge blocks walking.
   const speed = (fly ? (axes.run ? 27 : 13) : axes.run ? 7 : 4) / Math.max(1, Math.hypot(axes.side, axes.forward));
   const sin = Math.sin(yaw), cos = Math.cos(yaw);
-  return { yaw, vx: (axes.side * cos - axes.forward * sin) * speed, vz: (-axes.forward * cos - axes.side * sin) * speed };
+  return { yaw, y, vy: lift, vx: (axes.side * cos - axes.forward * sin) * speed, vz: (-axes.forward * cos - axes.side * sin) * speed };
 }
 
 function tick(now) {
   frame = 0;
-  if (!stream || document.hidden || state === 'error') return;
+  if (!view || !stream || document.hidden || state === 'error') return;
   const dt = last ? Math.min(.075, Math.max(0, (now - last) / 1000)) : 1 / 120;
   last = now;
   try {
@@ -298,14 +310,16 @@ function tick(now) {
 async function boot() {
   status('loading', words.status.loading);
   try {
-    const { CityView } = await import('./city-render.min.js');
-    if (state === 'error') return;
     const coarse = coarsePointer.matches;
-    try { view = new CityView(canvas, coarse); }
-    catch (error) { fail(error, words.status.unsupported); return; }
-    stream = new DistrictStream(seed, land, view, () => { if (session !== 'paused') wake(); }, fail, coarse);
+    stream = new DistrictStream(seed, land, null, () => { if (view && session !== 'paused') wake(); }, fail, coarse);
     stream.setPins(ORIGIN);
     stream.focus(WIDTH * .5, WIDTH * .5);
+    stream.pump();
+    const { CityView } = await import('./city-render.min.js');
+    if (state === 'error') return;
+    try { view = new CityView(canvas, coarse); }
+    catch (error) { fail(error, words.status.unsupported); return; }
+    stream.view = view;
     wake();
   } catch (error) {
     fail(error);
@@ -374,7 +388,10 @@ const resizeObserver = new ResizeObserver(entries => {
   }
 });
 resizeObserver.observe(canvas);
-resizeObserver.observe(shortcutBar, { box: 'border-box' });
+// Match the CSS feature guard; older engines need the measured shortcut height.
+if (!CSS.supports('(container-type: size) and (block-size: 1cqb) and (block-size: 1dvh)')) {
+  resizeObserver.observe(shortcutBar, { box: 'border-box' });
+}
 canvas.addEventListener('webglcontextlost', event => {
   event.preventDefault();
   fail(new Error('WebGL context lost'), words.status.lost);

@@ -32,11 +32,11 @@ export function cityMaterial(origin, coarse = false) {
   material.onBeforeCompile = shader => {
     shader.uniforms.cityOrigin = { value: origin };
     shader.vertexShader = `attribute float surface;
-      uniform vec2 cityOrigin;
+      uniform vec3 cityOrigin;
       varying vec3 vCityPoint, vCityNormal;
       flat varying float vCitySurface;
     ` + shader.vertexShader.replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
-      vCityPoint = (modelMatrix * vec4(transformed, 1.)).xyz + vec3(cityOrigin.x,0.,cityOrigin.y);
+      vCityPoint = (modelMatrix * vec4(transformed, 1.)).xyz + cityOrigin;
       vCityNormal = normal;
       vCitySurface = surface;
     `);

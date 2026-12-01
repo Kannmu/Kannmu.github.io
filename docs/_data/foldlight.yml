@@ -37,7 +37,7 @@ en:
   open: Open
   map: Plan
   mapCanvas: Local city plan
-  mapDescription: The center arrow marks your position and heading. Gold lines and arrows mark bridges and stairs; diamonds mark landmarks. District and current level are listed below.
+  mapDescription: The center arrow is you. Gold lines mark bridges, double arrows mark stair towers, and diamonds mark landmarks.
   mapLayer: Plan level
   planFollow: Auto
   mouseFallback: Pointer lock is unavailable. Drag to look around.
@@ -48,6 +48,9 @@ en:
   javascript: Turn on JavaScript to explore the city.
   dirs: [N, NE, E, SE, S, SW, W, NW]
   styles: [Sun Court, Cistern Ward, Lantern Ward, Crown Court]
+  strata:
+    high: Skyways
+    low: Undercrofts
   levels:
     below: Below street
     street: Street level
@@ -104,7 +107,7 @@ zh-CN:
   open: 打开
   map: 平面图
   mapCanvas: 城市局部平面图
-  mapDescription: 中央箭头表示你的位置和朝向。金色线条和箭头标出连桥和楼梯，菱形标出地标。图下方显示街区和当前层位。
+  mapDescription: 中央箭头是你。金线是连桥，双箭头是楼梯塔，菱形是地标。
   mapLayer: 平面图层位
   planFollow: 自动
   mouseFallback: 无法锁定鼠标。拖动鼠标可转动视角。
@@ -115,6 +118,9 @@ zh-CN:
   javascript: 开启 JavaScript 后即可探索城市。
   dirs: [北, 东北, 东, 东南, 南, 西南, 西, 西北]
   styles: [日庭, 蓄水区, 灯巷, 冠庭]
+  strata:
+    high: 空中步道
+    low: 地下拱廊
   levels:
     below: 街道下方
     street: 街道层
