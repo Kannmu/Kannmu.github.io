@@ -1,4 +1,4 @@
-import { copyText } from '../shared/runtime.js';
+import { createCopyFeedback } from '../shared/copy-feedback.mjs';
 import { DEFAULT_BUDGET, findPlans, makeCalendar, sharedPlan } from './core.mjs';
 
 const root = document.querySelector('[data-chp]');
@@ -69,24 +69,15 @@ function init(first) {
       listItem.append(time(day.date, true), label);
       return listItem;
     }));
+    const feedback = createCopyFeedback({
+      status: get('copied', node), field: get('share-url', node), copied: ui.copied,
+    });
     get('share-section', node).hidden = false;
-    get('share', node).addEventListener('click', async () => {
+    get('share', node).addEventListener('click', () => {
       const url = new URL(location.href);
       url.search = new URLSearchParams({ year, leave: budget, start: plan.start, end: plan.end });
       url.hash = '';
-      const fallback = get('share-url', node);
-      const copied = get('copied', node);
-      try {
-        await copyText(url.href);
-        fallback.hidden = true;
-        copied.textContent = ui.copied;
-      } catch {
-        copied.textContent = '';
-        fallback.value = url.href;
-        fallback.hidden = false;
-        fallback.focus();
-        fallback.select();
-      }
+      void feedback.copy(url.href);
     });
     return node;
   }

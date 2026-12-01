@@ -95,6 +95,27 @@ def check_tools(page, base, lang, mobile):
             expect(field).to_be_visible()
             assert link_contains(q='SIGCOMM', keep='1')(field.input_value())
 
+    open_tool(page, base, 'china-holiday-planner', lang)
+    plan = locate('.chp-plan').first
+    share = plan.locator('[data-chp-share]')
+    status = plan.locator('[data-chp-copied]')
+    field = plan.locator('[data-chp-share-url]')
+    check_copy(page, share, status, field, link_contains(
+        year=locate('[data-chp-year]').input_value(),
+        leave=locate('[data-chp-controls] [name="leave"]:checked').input_value(),
+        start=plan.locator('[data-chp-start]').get_attribute('datetime'),
+        end=plan.locator('[data-chp-end]').get_attribute('datetime'),
+    ), '已复制方案链接。' if zh else 'Plan link copied.', fallback, mode, mobile)
+
+    page.evaluate('copyMode = "delayed"')
+    share.press('Enter')
+    year = locate('[data-chp-year]')
+    year.focus()
+    page.evaluate('async () => { rejectCopy(); await Promise.resolve(); await Promise.resolve(); }')
+    expect(status).to_have_text(fallback)
+    expect(field).to_be_visible()
+    expect(year).to_be_focused()
+
     open_tool(page, base, 'china-photo-light', lang, '?city=urumqi&date=2026-06-17')
     check_copy(page, locate('[data-share]'), locate('[data-photo] [data-status]'), locate('[data-share-field]'),
                link_contains(city='urumqi', date='2026-06-17'), success, fallback, mode, mobile)
@@ -166,7 +187,7 @@ def main():
                 context.add_init_script(script=f'({CLIPBOARD})()')
                 check_tools(context.new_page(), base, lang, mobile)
                 context.close()
-                print(f'{lang} {"320px touch/dark" if mobile else "1440px keyboard/light"}: 5 tools passed')
+                print(f'{lang} {"320px touch/dark" if mobile else "1440px keyboard/light"}: 6 tools passed')
         browser.close()
 
 

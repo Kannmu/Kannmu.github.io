@@ -59,20 +59,26 @@ def directory_assets(browser, base):
     requested = set()
     page.on('request', lambda request: requested.add(urlsplit(request.url).path))
     for locale in ('', '/zh'):
-        for route in ('/tools/', '/games/', '/tools/datasets/'):
+        for route in ('/', '/tools/', '/games/', '/tools/datasets/'):
             requested.clear()
             url = base + locale + route
             response = page.goto(url, wait_until='domcontentloaded')
             assert response and response.ok and page.url == url, url
+            assert '/js/site.js' not in requested, (url, requested)
+            expect(page.locator('script[src*="/js/site.js"]')).to_have_count(0)
+            expect(page.locator('.site-footer a[target="_blank"][rel~="noreferrer"]')).to_have_count(3)
+            if route == '/':
+                expect(page.locator('.hero__media img')).to_have_attribute('loading', 'eager')
+                expect(page.locator('#recent-tools .note-card').first).to_be_visible()
+                continue
             sheet = page.locator('link[rel="stylesheet"][href*="/tools/shared/directory.css"]')
             expect(sheet).to_have_count(1)
             expect(sheet).to_have_attribute('href', re.compile(r'directory\.css\?v=[0-9a-f]{12}$'))
             directory_urls.add(sheet.get_attribute('href'))
             if route == '/tools/datasets/':
-                assert '/js/site.js' not in requested, requested
-                expect(page.locator('script[src*="/js/site.js"]')).to_have_count(0)
-                expect(page.locator('.site-footer a[target="_blank"][rel~="noreferrer"]')).to_have_count(3)
                 expect(page.locator('[data-dataset-id] a[download]').first).to_be_visible()
+            else:
+                expect(page.locator('#toolbox-query')).to_be_visible()
     assert len(directory_urls) == 1, directory_urls
     context.close()
 
