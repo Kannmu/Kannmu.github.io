@@ -5,13 +5,13 @@
 {%- assign shelf_order = entries | map: 'subgroup' | uniq -%}
 <section class="toolbox-group" id="{{ include.anchor_prefix }}{{ category.id }}" tabindex="-1" data-group="{{ category.id }}" data-category-terms="{{ category.en | escape }} {{ category.name | escape }}" aria-labelledby="group-{{ category.id }}">
   <header class="toolbox-group-head">
-    <span class="toolbox-group-icon"><svg aria-hidden="true"><use href="{{ include.icons }}#{{ category.icon }}"></use></svg></span>
+    <span class="toolbox-group-icon">{% include ui-icon.html name=category.icon %}</span>
     <h2 id="group-{{ category.id }}">{% if include.zh %}{{ category.name | escape }}{% else %}{{ category.en | escape }}{% endif %}</h2>
     <span class="toolbox-group-count" data-group-count aria-hidden="true">{{ entries.size }}</span>
     {%- if more > 0 %}
       <button class="toolbox-more" type="button" aria-expanded="true" aria-controls="tools-{{ category.id }}" data-more="{{ more }}" hidden>
         <span data-more-text>{{ include.common.fewer | escape }}</span>
-        <svg aria-hidden="true"><use href="{{ include.icons }}#chevron-down"></use></svg>
+        {% include ui-icon.html name='chevron-down' %}
       </button>
     {%- endif %}
   </header>
@@ -28,7 +28,7 @@
           {%- for item in items -%}
             {%- assign preview = false -%}
             {%- if preview_ids contains item.id -%}{%- assign preview = true -%}{%- endif -%}
-            {%- include tool-card.html entry=item section=include.section icons=include.icons preview=preview locale=include.locale common=include.common -%}
+            {%- include tool-card.html entry=item section=include.section preview=preview locale=include.locale common=include.common -%}
           {%- endfor -%}
         </ul>
       </div>

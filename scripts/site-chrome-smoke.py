@@ -234,6 +234,51 @@ def search_timeout(base, browser):
         context.close()
 
 
+def search_input_updates(base, browser):
+    context = browser.new_context(service_workers='block')
+    context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+    page = context.new_page()
+    page.route('**/search.json', lambda route: route.fulfill(json=[
+        {'title': 'Unity fixture', 'url': '/en/genplant/', 'lang': 'en'},
+        {'title': '眼动 fixture', 'url': '/zh/about/', 'lang': 'zh-CN'},
+    ]))
+    page.goto(base + '/zh/', wait_until='domcontentloaded')
+    page.locator('#searchOpen').click()
+    field = page.locator('#search-input')
+    results = page.locator('#search-results')
+    field.fill('Unity')
+    expect(results.locator('h2')).to_have_text('Unity fixture')
+    results.evaluate('''results => {
+      window.searchMutations = 0;
+      new MutationObserver(records => window.searchMutations += records.length).observe(results, {childList: true});
+    }''')
+    field.evaluate('''input => {
+      input.value = 'queued before composing';
+      input.dispatchEvent(new InputEvent('input'));
+      input.dispatchEvent(new CompositionEvent('compositionstart'));
+      input.value = 'yan';
+      input.dispatchEvent(new InputEvent('input', {isComposing: true}));
+    }''')
+    frame = '() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))'
+    page.evaluate(frame)
+    expect(results.locator('h2')).to_have_text('Unity fixture')
+    assert page.evaluate('window.searchMutations') == 0
+    field.evaluate('''input => {
+      input.value = '眼';
+      input.dispatchEvent(new CompositionEvent('compositionend'));
+      for (const value of ['missing', '眼动']) {
+        input.value = value;
+        input.dispatchEvent(new InputEvent('input'));
+      }
+    }''')
+    expect(results.locator('h2')).to_have_text('眼动 fixture')
+    assert page.evaluate('window.searchMutations') == 1, 'Expected one DOM update for same-frame input'
+    field.fill(' 眼动 ')
+    page.evaluate(frame)
+    assert page.evaluate('window.searchMutations') == 1, 'Unchanged query should not replace results'
+    context.close()
+
+
 def portfolio_dialog(base, browser):
     for locale, width, label in (('', 1280, 'Close photo'), ('/zh', 390, '关闭照片')):
         context = browser.new_context(viewport={'width': width, 'height': 850}, service_workers='block')
@@ -418,6 +463,7 @@ def main():
         try:
             check(args.url.rstrip('/'), browser)
             search_timeout(args.url.rstrip('/'), browser)
+            search_input_updates(args.url.rstrip('/'), browser)
             portfolio_dialog(args.url.rstrip('/'), browser)
             theme_preferences(args.url.rstrip('/'), browser)
             scrollable_tool_tables(args.url.rstrip('/'), browser)

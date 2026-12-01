@@ -2,9 +2,19 @@
 """Exercise the built Tools and Games directories with Playwright."""
 
 import argparse
+import re
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
+
+
+def check_shared_icons(page):
+    directory = page.locator('[data-toolbox]')
+    expect(directory.locator('svg:not(.ui-icon[aria-hidden="true"][focusable="false"])')).to_have_count(0)
+    card_icon = directory.locator('.toolbox-card:visible .toolbox-open svg').first
+    expect(card_icon).to_be_visible()
+    expect(card_icon.locator('use')).to_have_attribute('href', re.compile(r'/tools/shared/icons\.svg\?v=\d+#arrow-up-right$'))
+    page.wait_for_function("document.querySelector('.toolbox-open svg use').getBBox().width > 0")
 
 
 def check_footer(page, names, column_counts):
@@ -143,6 +153,7 @@ def check_games(base, desktop, mobile, static):
     expect(search).to_have_value("")
     expect(search).to_be_focused()
     expect(desktop.get_by_role("navigation", name="Categories").get_by_role("link", name="All games")).to_be_visible()
+    check_shared_icons(desktop)
     search.fill("T-Sim")
     desktop.locator("[data-site-language]").click()
     expect(desktop).to_have_url(f"{base}/zh/games/?q=T-Sim#sp-games-index")
@@ -195,6 +206,7 @@ def main():
         desktop.goto(f"{base}/tools/", wait_until="domcontentloaded")
         search = desktop.get_by_role("searchbox", name="Search all tools")
         expect(search).to_be_visible()
+        check_shared_icons(desktop)
         check_footer(desktop, ("On this site", "Profiles"), (3, 2))
         check_footer_clearance(desktop)
         check_jumps(desktop, ("Back to top", "Jump to bottom"), lambda link: link.press("Enter"))

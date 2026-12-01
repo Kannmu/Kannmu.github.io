@@ -105,12 +105,15 @@ def main():
             errors.append(f"{route}: wrong position or preview mode")
         if live:
             unit_tag, unit = doc.units[0]
+            loader = doc.loaders[0]
             label = "广告" if doc.language == "zh-CN" else "Advertisements"
             if (unit_tag != "ins" or unit.get("data-ad-client") != config["adsense_publisher"]
                     or unit.get("data-ad-slot") != slot or "data-full-width-responsive" in unit
-                    or attrs.get("data-ad-origin") != config["url"] or attrs.get("aria-label") != label
-                    or "defer" not in doc.loaders[0]):
+                    or attrs.get("data-ad-origin") != config["url"] or attrs.get("aria-label") != label):
                 errors.append(f"{route}: wrong publisher, manual ad unit, origin or label")
+            if ("defer" not in loader or loader.get("fetchpriority") != "low"
+                    or urlsplit(loader["src"]).query != f"v={config['asset_versions']['manual_ads_js']}"):
+                errors.append(f"{route}: ad loader must be deferred, low priority, and versioned")
 
     if visited != set(paths):
         errors.extend(f"{paths[path][0]}: placement route missing from build" for path in paths.keys() - visited)

@@ -14,6 +14,6 @@
   </div>
 </aside>
 {%- unless ads_preview %}
-<script defer src="{{ '/js/manual-ads.js' | relative_url }}"></script>
+<script defer fetchpriority="low" src="{{ '/js/manual-ads.js' | relative_url }}?v={{ site.asset_versions.manual_ads_js }}"></script>
 {%- endunless -%}
 {%- endif -%}

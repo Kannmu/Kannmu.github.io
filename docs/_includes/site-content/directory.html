@@ -5,7 +5,6 @@
 {%- assign ui = site.data.catalog_ui[section][locale] -%}
 {%- assign common = site.data.catalog_ui.common[locale] -%}
 {%- assign anchor_prefix = section | prepend: 'sp-' | append: '-' -%}
-{%- assign icons = site.tool_icon_path | relative_url -%}
 {%- assign preview_size = 8 -%}
 {%- assign zh = false -%}
 {%- assign datasets = '/tools/datasets/' -%}
@@ -37,7 +36,7 @@
   <header class="toolbox-heading toolbox-directory-heading" id="{{ anchor_prefix }}index" tabindex="-1">
     <h1>{{ ui.title | escape }}</h1>
     {% if section == 'tools' %}
-    <a class="toolbox-filter" href="{{ datasets | relative_url }}"><svg aria-hidden="true"><use href="{{ icons }}#download"></use></svg>{{ common.datasets | escape }}</a>
+    <a class="toolbox-filter" href="{{ datasets | relative_url }}">{% include ui-icon.html name='download' %}{{ common.datasets | escape }}</a>
     {% endif %}
   </header>
 
@@ -46,19 +45,19 @@
     <div class="toolbox-toolbar">
       <form class="toolbox-search" role="search" aria-label="{{ ui.search | escape }}" hidden>
         <label class="sr-only" for="toolbox-query">{{ ui.search | escape }}</label>
-        <svg aria-hidden="true"><use href="{{ icons }}#search"></use></svg>
+        {% include ui-icon.html name='search' %}
         <input id="toolbox-query" name="q" type="search" placeholder="{{ ui.search | escape }}" maxlength="100" autocomplete="off" enterkeyhint="search" aria-controls="toolbox-list">
-        <button type="button" title="{{ common.clear | escape }}" aria-label="{{ common.clear | escape }}" data-clear disabled><svg aria-hidden="true"><use href="{{ icons }}#x"></use></svg></button>
+        <button type="button" title="{{ common.clear | escape }}" aria-label="{{ common.clear | escape }}" data-clear disabled>{% include ui-icon.html name='x' %}</button>
       </form>
     </div>
     <details class="toolbox-sidebar">
       <summary class="toolbox-toc-toggle">
-        <svg aria-hidden="true"><use href="{{ icons }}#list-tree"></use></svg>{{ common.categories | escape }}<svg aria-hidden="true"><use href="{{ icons }}#chevron-down"></use></svg>
+        {% include ui-icon.html name='list-tree' %}{{ common.categories | escape }}{% include ui-icon.html name='chevron-down' %}
       </summary>
       <nav class="toolbox-toc" id="toolbox-toc" aria-label="{{ common.categories | escape }}">
         <ul class="toolbox-toc-root" role="list">
           <li><a href="#{{ anchor_prefix }}index" class="toolbox-toc-link" data-toc-link data-toc-overview aria-current="location">
-            <svg aria-hidden="true"><use href="{{ icons }}#layout-grid"></use></svg><span data-overview-text>{{ ui.overview | escape }}</span>
+            {% include ui-icon.html name='layout-grid' %}<span data-overview-text>{{ ui.overview | escape }}</span>
             <span class="toolbox-toc-count" data-count aria-hidden="true">{{ catalog_entries.size }}</span>
           </a></li>
           {%- for group in catalog.groups -%}
@@ -71,11 +70,11 @@
             <li data-toc-group>
               <div class="toolbox-toc-row">
                 <a class="toolbox-toc-link" href="#{{ anchor_prefix }}{{ group.id }}" data-toc-link>
-                  <svg aria-hidden="true"><use href="{{ icons }}#{{ group.icon }}"></use></svg>{% if zh %}{{ group.name | escape }}{% else %}{{ group.en | escape }}{% endif %}
+                  {% include ui-icon.html name=group.icon %}{% if zh %}{{ group.name | escape }}{% else %}{{ group.en | escape }}{% endif %}
                   <span class="toolbox-toc-count" data-count aria-hidden="true">{{ entries.size }}</span>
                 </a>
                 <button class="toolbox-toc-branch" type="button" aria-label="{{ branch_label | escape }}" title="{{ branch_label | escape }}" aria-controls="branch-{{ group.id }}" aria-expanded="true" data-toc-branch hidden>
-                  <svg aria-hidden="true"><use href="{{ icons }}#chevron-down"></use></svg>
+                  {% include ui-icon.html name='chevron-down' %}
                 </button>
               </div>
               <ul class="toolbox-toc-sub" id="branch-{{ group.id }}" role="list">
@@ -104,7 +103,7 @@
         {%- for group in catalog.groups -%}
           {%- assign entries = ordered | where: 'group', group.id -%}
           {%- if entries.size == 0 -%}{%- continue -%}{%- endif -%}
-          {%- include tool-directory-group.html category=group entries=entries icons=icons zh=zh preview_size=preview_size section=section anchor_prefix=anchor_prefix locale=locale common=common -%}
+          {%- include tool-directory-group.html category=group entries=entries zh=zh preview_size=preview_size section=section anchor_prefix=anchor_prefix locale=locale common=common -%}
         {%- endfor -%}
       </div>
     </div>

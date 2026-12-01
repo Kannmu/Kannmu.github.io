@@ -554,6 +554,7 @@ def main():
     require(f"Sitemap: {ORIGIN}/sitemap.xml" in (ROOT / "robots.txt").read_text(encoding="utf-8"), "robots.txt sitemap URL")
     for route in RETIRED_ROUTES:
         require(ORIGIN + route not in locs and not output(route).exists(), f"Retired page is still published: {route}")
+    require((ROOT / "favicon.ico").is_file(), "Missing root favicon.ico")
     require((ROOT / "llms.txt").is_file(), "Missing llms.txt")
     ET.parse(ROOT / "feed.xml")
     catalog = json.loads(resource_text(CATALOG_URL))

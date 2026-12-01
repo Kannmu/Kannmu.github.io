@@ -18,7 +18,7 @@
   {% if use_zh and include.locale != 'zh-CN' %}lang="zh-CN"{% endif %}{% if external %} data-needs="external"{% endif %}>
   <h4><a class="toolbox-open" href="{{ url | escape }}">
     {% if tool.mark %}<span class="toolbox-mark" aria-hidden="true">{{ tool.mark | escape }}</span>{% endif %}
-    <span>{{ name | escape }}</span><svg aria-hidden="true"><use href="{{ include.icons }}#arrow-up-right"></use></svg>
+    <span>{{ name | escape }}</span>{% include ui-icon.html name='arrow-up-right' %}
   </a></h4>
   <p>{{ visible_copy.description | default: tool.description | escape }}</p>
   {% if external or tool.notes or updated %}

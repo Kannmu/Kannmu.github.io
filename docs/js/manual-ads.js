@@ -11,6 +11,7 @@
     placement.setAttribute('data-ad-requested', '');
     const script = document.createElement('script');
     script.async = true;
+    script.setAttribute('fetchpriority', 'low');
     script.crossOrigin = 'anonymous';
     script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(unit.dataset.adClient)}`;
     window.adsbygoogle = window.adsbygoogle || [];

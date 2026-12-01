@@ -12,6 +12,7 @@ function setupSearch(dialog) {
   const lang = document.documentElement.lang;
   const zh = lang === 'zh-CN';
   let lookup, request, failed = false, opener, composing = false;
+  let updateFrame = null, renderedQuery, renderedState;
 
   async function loadLookup() {
     const [{ buildArticleSearch, findArticles }, entries] = await Promise.all([
@@ -23,38 +24,54 @@ function setupSearch(dialog) {
     return (query) => findArticles(index, query, lang);
   }
 
+  function cancelUpdate() {
+    if (updateFrame === null) return;
+    cancelAnimationFrame(updateFrame);
+    updateFrame = null;
+  }
+
+  function scheduleUpdate() {
+    if (updateFrame !== null) return;
+    updateFrame = requestAnimationFrame(() => {
+      updateFrame = null;
+      updateResults();
+    });
+  }
+
+  const setStatus = (text) => { if (status.textContent !== text) status.textContent = text; };
+
   function updateResults({ retrying = false } = {}) {
+    cancelUpdate();
     if (!dialog.open || composing) return;
     const query = input.value.trim();
-    const url = new URL(archiveURL);
-    if (query) url.searchParams.set('q', query);
-    archive.href = url.href;
-    results.replaceChildren();
-    retry.hidden = true;
-    results.removeAttribute('aria-busy');
-    if (!query) { status.textContent = ''; return; }
-    if (!lookup) {
-      if (failed && !retrying) {
-        status.textContent = zh ? '暂时无法搜索文章。' : 'Article search is temporarily unavailable.';
-        retry.hidden = false;
-        return;
-      }
-      status.textContent = zh ? '正在载入文章索引…' : 'Loading articles…';
-      results.setAttribute('aria-busy', 'true');
-      if (!request) {
-        request = loadLookup()
-          .then((search) => { lookup = search; failed = false; })
-          .catch(() => { failed = true; })
-          .finally(() => { request = undefined; updateResults(); });
-      }
+    const state = !query ? 'empty' : lookup ? 'ready' : failed && !retrying ? 'failed' : 'loading';
+    if (state === 'loading' && !request) {
+      failed = false;
+      request = loadLookup()
+        .then((search) => { lookup = search; })
+        .catch(() => { failed = true; })
+        .finally(() => { request = undefined; updateResults(); });
+    }
+    if (query === renderedQuery && state === renderedState) return;
+    if (query !== renderedQuery) {
+      const url = new URL(archiveURL);
+      if (query) url.searchParams.set('q', query);
+      archive.href = url.href;
+    }
+    renderedQuery = query;
+    renderedState = state;
+    retry.hidden = state !== 'failed';
+    if (state === 'loading') results.setAttribute('aria-busy', 'true');
+    else results.removeAttribute('aria-busy');
+    if (state !== 'ready') {
+      if (results.firstChild) results.replaceChildren();
+      setStatus(state === 'empty' ? '' : state === 'loading' ? (zh ? '正在载入文章索引…' : 'Loading articles…') :
+        (zh ? '暂时无法搜索文章。' : 'Article search is temporarily unavailable.'));
       return;
     }
     const matches = lookup(query);
     const hits = matches.slice(0, 40);
-    status.textContent = matches.length === 0 ? (zh ? '没有找到匹配的文章。' : 'No matching articles.') :
-      matches.length > hits.length ? (zh ? `显示前 ${hits.length} 篇，共 ${matches.length} 篇。` : `Showing ${hits.length} of ${matches.length} articles.`) :
-      zh ? `找到 ${hits.length} 篇文章。` : `${hits.length} ${hits.length === 1 ? 'article' : 'articles'} found.`;
-
+    const fragment = document.createDocumentFragment();
     for (const entry of hits) {
       const item = document.createElement('div');
       item.className = 'search-result';
@@ -84,8 +101,12 @@ function setupSearch(dialog) {
         link.append(badge);
       }
       item.append(link);
-      results.append(item);
+      fragment.append(item);
     }
+    results.replaceChildren(fragment);
+    setStatus(matches.length === 0 ? (zh ? '没有找到匹配的文章。' : 'No matching articles.') :
+      matches.length > hits.length ? (zh ? `显示前 ${hits.length} 篇，共 ${matches.length} 篇。` : `Showing ${hits.length} of ${matches.length} articles.`) :
+      zh ? `找到 ${hits.length} 篇文章。` : `${hits.length} ${hits.length === 1 ? 'article' : 'articles'} found.`);
   }
 
   function openSearch(trigger = document.activeElement) {
@@ -97,9 +118,9 @@ function setupSearch(dialog) {
     updateResults({ retrying: true });
   }
 
-  input.addEventListener('input', (event) => { if (!event.isComposing) updateResults(); });
-  input.addEventListener('compositionstart', () => { composing = true; });
-  input.addEventListener('compositionend', () => { composing = false; updateResults(); });
+  input.addEventListener('input', (event) => { if (!composing && !event.isComposing) scheduleUpdate(); });
+  input.addEventListener('compositionstart', () => { composing = true; cancelUpdate(); });
+  input.addEventListener('compositionend', () => { composing = false; scheduleUpdate(); });
   input.form.addEventListener('submit', (event) => { event.preventDefault(); updateResults({ retrying: true }); });
   retry.addEventListener('click', () => { input.focus(); updateResults({ retrying: true }); });
   openButton?.addEventListener('click', () => openSearch(openButton));
@@ -112,6 +133,8 @@ function setupSearch(dialog) {
     dialog.close();
   });
   dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    cancelUpdate();
     composing = false;
     document.body.classList.remove('no-scroll');
     if (opener && opener !== document.body && opener.getClientRects().length) opener.focus();
