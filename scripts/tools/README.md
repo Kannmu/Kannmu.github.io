@@ -37,6 +37,7 @@ node scripts/tools/cli.mjs check
 - 更新时间从已提交的发布页面、各语言版本、专属数据和模板自动生成。非惯例命名的专属文件可以用 `update_paths` 补充。更新快照时，现有批量任务会在同一次提交中同步日期；手动推送的工具改动最迟由下一次每日批量刷新补齐。无需单独提交或账号。
 - `unlisted` 中的工具不填 `group`，保留独立页面、旧入口和站点地图收录，但不出现在首页、工具目录和目录 JSON 中。
 - 数据驱动、需要静态首屏和独立双语索引的工具可使用 [standalone-tool 布局](../../docs/_layouts/standalone-tool.html) 与 Jekyll 数据，仍在同一工具清单注册。例：[AI Benchmark Scout](ai-benchmark/README.md)。这类页面随 Jekyll 发布，不需要 `cli.mjs publish`。
+- 用 `tool_shared_styles` 声明需要的公共样式（站内路径列表），可在 `docs/_config.yml` 为中英页面统一配置。布局先链接公共样式，再链接 `tool_css`，不用在 CSS 中写 `@import`。
 - 对外公开的数据工具可在清单加 `machine`：包含英文 `summary`，以及工具目录内的 `context`（引用说明）与 `data`（结构化 JSON）。站点的 [llms.txt](../../docs/llms.txt) 会收录这些入口，独立双语布局也会添加页面的备用资源链接。
 
 ## 公用复制反馈

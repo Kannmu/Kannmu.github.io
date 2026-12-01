@@ -1,5 +1,3 @@
-@import url('../shared/life-data.css');
-
 .fx-tool { min-width: 0; }
 .fx-tool time { font-variant-numeric: tabular-nums; }
 .fx-calculator { border-block-start: 3px solid var(--kt-accent); }
@@ -34,7 +32,8 @@
 .fx-track { position: relative; height: .375rem; margin-inline: .25rem; background: var(--kt-line); border-radius: 4px; }
 #fx-marker { position: absolute; inset-block-start: 50%; width: .75rem; height: .75rem; border-radius: 50%; background: var(--kt-accent); transform: translate(-50%, -50%); }
 .fx-track-labels { display: flex; justify-content: space-between; margin-block-start: .3rem; font-size: .75rem; color: var(--kt-muted); }
-.fx-history .fx-hint:empty, #fx-copy-status:empty { display: none; }
+.fx-history .fx-hint:empty { display: none; }
+#fx-copy-status:empty { position: absolute; opacity: 0; }
 .fx-calculator .kt-actions { gap: .5rem .75rem; font-size: .875rem; }
 
 .fx-section { margin-block-start: 1.5rem; }

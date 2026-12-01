@@ -1,7 +1,7 @@
 """Exercise the Foldlight FPS menus and controls in Chromium."""
 from io import BytesIO
 from pathlib import Path
-from urllib.parse import urljoin
+from urllib.parse import parse_qs, urljoin, urlsplit
 
 from PIL import Image, ImageChops, ImageStat
 from playwright.sync_api import expect, sync_playwright
@@ -10,6 +10,13 @@ from playwright.sync_api import expect, sync_playwright
 def assert_shortcut_bar(page, *, single_line):
     expect(page.locator('.shortcut-view kbd').first).to_have_text('V')
     expect(page.locator('.shortcuts li')).to_have_count(9)
+    # Rotation can reflow the bar before ResizeObserver updates the dialog inset.
+    page.wait_for_function('''() => {
+      const stage = document.querySelector('#game');
+      const bar = document.querySelector('.shortcut-bar');
+      const measured = parseFloat(stage.style.getPropertyValue('--shortcut-height'));
+      return Math.abs(measured - bar.getBoundingClientRect().height) < 0.5;
+    }''', timeout=10000)
     layout = page.evaluate('''() => {
       const rect = selector => document.querySelector(selector).getBoundingClientRect();
       const bar = rect('.shortcut-bar'), scene = rect('#city');
@@ -51,6 +58,8 @@ def main(base, chromium, shots):
             ctx.route("**/site-locale", lambda req: req.fulfill(json={"language": "en"}))
             page = ctx.new_page()
             page.on("pageerror", lambda error: errors.append(str(error)))
+            page.on("response", lambda response: errors.append(f"{response.status}: {response.url}")
+                    if response.status >= 400 and '/games/foldlight/' in response.url else None)
             return ctx, page
 
         route = urljoin(base.rstrip("/") + "/", "games/foldlight/")
@@ -61,7 +70,9 @@ def main(base, chromium, shots):
         expect(page.locator("#game-name")).to_have_text("Strata Courts")
         assert_shortcut_bar(page, single_line=True)
         shot(page, 'desktop-title')
-        assert not page.evaluate("performance.getEntriesByType('resource').some(r => r.name.includes('cover.webp'))")
+        resources = page.evaluate("performance.getEntriesByType('resource').map(r => new URL(r.name).pathname)")
+        assert any(path.endswith('/city-render.min.js') for path in resources)
+        assert not any(path.endswith('/cover.webp') or '/vendor/three/' in path for path in resources)
         initial = page.locator("#bearing-value").inner_text()
         page.locator("#start-game").click()
         expect(page.locator("#game")).to_have_attribute("data-session", "playing")
@@ -230,10 +241,39 @@ def main(base, chromium, shots):
         expect(pad.locator("#game")).to_have_attribute("data-session", "playing")
         pad_ctx.close()
 
+        blocked_ctx, blocked = context()
+        blocked.add_init_script('''
+          const getContext = HTMLCanvasElement.prototype.getContext;
+          HTMLCanvasElement.prototype.getContext = function(kind, ...args) {
+            return kind === 'webgl2' ? null : getContext.call(this, kind, ...args);
+          };
+        ''')
+        blocked.goto(route)
+        expect(blocked.locator('#game')).to_have_attribute('data-state', 'error')
+        expect(blocked.locator('#start-game')).to_be_disabled()
+        expect(blocked.locator('#status')).to_contain_text('WebGL')
+        expect(blocked.locator('#retry')).to_be_visible()
+        expect(blocked.locator('#cover')).to_be_visible()
+        blocked.wait_for_function("document.querySelector('#cover').naturalWidth > 0")
+
+        # Language and guide links still carry the seed when graphics are unavailable.
+        seed = 'stone bridge 214'
+        blocked.locator('#seed-options summary').click()
+        blocked.locator('#seed').fill(seed)
+        blocked.locator('#seed-form button').click()
+        blocked.wait_for_url('**/?seed=*')
+        expect(blocked.locator('#game')).to_have_attribute('data-state', 'error')
+        blocked.locator('a[data-site-language]').click()
+        expect(blocked.locator('html')).to_have_attribute('lang', 'zh-CN')
+        expect(blocked.locator('#game')).to_have_attribute('data-state', 'error')
+        blocked.locator('#manual').click()
+        blocked.locator('#back-to-city').click()
+        assert parse_qs(urlsplit(blocked.url).query).get('seed') == [seed]
+        blocked_ctx.close()
         browser.close()
 
     assert not errors, errors
-    print('Passed: title and in-game shortcuts, Pointer Lock, mouse and keyboard view selection in pause, resume, drag fallback, Chinese touch HUD and multitouch, and gamepad menu.')
+    print('Passed: shortcuts, Pointer Lock, pause and resize, drag fallback, touch, gamepad, WebGL fallback, and seed links.')
 
 
 if __name__ == "__main__":

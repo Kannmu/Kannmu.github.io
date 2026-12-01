@@ -56,6 +56,9 @@
   <link rel="icon" href="{{ '/img/favicon_K.ico' | relative_url }}">
   <link rel="stylesheet" href="{{ '/tools/shared/tool.css' | relative_url }}?v={{ site.asset_versions.tool_css }}">
   {% include ad-styles.html %}
+  {% for stylesheet in page.tool_shared_styles %}
+  <link rel="stylesheet" href="{{ stylesheet | relative_url }}">
+  {% endfor %}
   {% if page.tool_css %}<link rel="stylesheet" href="{{ page.tool_css | relative_url }}">{% endif %}
   {% if site.data.tool_guides[page.tool_id] %}<link rel="stylesheet" href="{{ '/tools/shared/tool-guide.css' | relative_url }}">{% endif %}
   <link rel="stylesheet" href="{{ '/css/readability.css' | relative_url }}?v={{ site.asset_versions.readability_css }}">

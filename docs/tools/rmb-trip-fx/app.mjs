@@ -1,4 +1,5 @@
-import { copyText, syncToolLanguageLinks } from '../shared/runtime.js';
+import { createCopyFeedback } from '../shared/copy-feedback.mjs';
+import { syncToolLanguageLinks } from '../shared/runtime.js';
 import { parseAmount, quote, readState, stateURL } from './core.mjs';
 
 const byId = id => document.getElementById(id);
@@ -15,9 +16,11 @@ function setup({ bounds, currencies, windows, copy }) {
   const readout = byId('fx-readout');
   const error = byId('fx-error');
   const share = byId('fx-share');
-  const shareField = byId('fx-share-field');
   const copyButton = byId('fx-copy');
-  const copyStatus = byId('fx-copy-status');
+  const feedback = createCopyFeedback({
+    status: byId('fx-copy-status'),
+    field: byId('fx-share-field'),
+  });
   const locale = document.documentElement.lang;
   const money = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const digits = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
@@ -48,8 +51,7 @@ function setup({ bounds, currencies, windows, copy }) {
     readout.hidden = !isValid;
     copyButton.disabled = !isValid;
     share.hidden = !isValid;
-    shareField.hidden = true;
-    copyStatus.textContent = '';
+    feedback.reset();
     if (!isValid) return;
 
     const result = quote(row(), value, mode.value, days.value);
@@ -94,24 +96,18 @@ function setup({ bounds, currencies, windows, copy }) {
       render();
     });
   }
-  copyButton.addEventListener('click', async () => {
-    try {
-      await copyText(share.href);
-      copyStatus.textContent = copy.copied;
-    } catch {
-      shareField.value = share.href;
-      shareField.hidden = false;
-      shareField.focus();
-      shareField.select();
-    }
-  });
+  copyButton.addEventListener('click', () => feedback.copy(share.href));
   window.addEventListener('popstate', () => {
     loadParams();
     render();
   });
   window.addEventListener('hashchange', () => {
-    share.href = window.location.href;
-    syncToolLanguageLinks(new URL(window.location.href));
+    const link = new URL(window.location.href);
+    if (share.href !== link.href) {
+      feedback.reset();
+      share.href = link.href;
+    }
+    syncToolLanguageLinks(link);
   });
   loadParams();
   render();

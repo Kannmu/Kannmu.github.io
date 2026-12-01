@@ -26,6 +26,7 @@ ASSETS = {
     'tool_css': 'tools/shared/tool.css',
     'camera_prices_js': 'tools/camera-prices/app.js',
     'tool_directory_css': 'tools/shared/directory.css',
+    'tool_directory_js': 'tools/shared/directory.js',
     'article_archive_css': 'css/article-archive.css',
     'article_archive_js': 'js/article-archive.mjs',
 }

@@ -9,14 +9,15 @@ from playwright.sync_api import expect, sync_playwright
 CLIPBOARD = """() => {
   const clipboard = { writeText(text) {
     copyWrites.push(text);
-    if (copyMode === 'delayed') return new Promise((_, reject) => {
+    if (copyMode === 'delayed') return new Promise((resolve, reject) => {
+      resolveCopy = resolve;
       rejectCopy = () => reject(new DOMException('Denied', 'NotAllowedError'));
     });
     return copyMode === 'denied'
       ? Promise.reject(new DOMException('Denied', 'NotAllowedError'))
       : Promise.resolve();
   }};
-  Object.assign(window, { copyWrites: [], copyMode: 'ok', rejectCopy: null });
+  Object.assign(window, { copyWrites: [], copyMode: 'ok', resolveCopy: null, rejectCopy: null });
   Object.defineProperty(navigator, 'clipboard', {
     get: () => copyMode === 'missing' ? undefined : clipboard,
   });
@@ -121,6 +122,31 @@ def check_tools(page, base, lang, mobile):
     expect(field).to_be_hidden()
     expect(status).to_be_empty()
 
+    open_tool(page, base, 'rmb-trip-fx', lang, '?currency=JPY&mode=from-cny&amount=800&days=90&keep=1')
+    button, status, field = locate('#fx-copy'), locate('#fx-copy-status'), locate('#fx-share-field')
+    amount, share = locate('#fx-amount'), locate('#fx-share')
+    expect(amount).to_have_value('800')
+    check_copy(page, button, status, field,
+               link_contains(currency='JPY', mode='from-cny', amount='800', days='90', keep='1'),
+               success, fallback, mode, mobile)
+
+    page.evaluate('copyMode = "delayed"')
+    button.press('Enter')
+    page.keyboard.press('Tab')
+    expect(share).to_be_focused()
+    page.evaluate('async () => { rejectCopy(); await Promise.resolve(); await Promise.resolve(); }')
+    expect(status).to_have_text(fallback)
+    expect(field).to_be_visible()
+    expect(share).to_be_focused()
+
+    button.press('Enter')
+    amount.fill('950')
+    page.evaluate('async () => { resolveCopy(); await Promise.resolve(); await Promise.resolve(); }')
+    expect(amount).to_be_focused()
+    expect(status).to_be_empty()
+    expect(field).to_be_hidden()
+    assert link_contains(amount='950', keep='1')(share.get_attribute('href'))
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -140,7 +166,7 @@ def main():
                 context.add_init_script(script=f'({CLIPBOARD})()')
                 check_tools(context.new_page(), base, lang, mobile)
                 context.close()
-                print(f'{lang} {"320px touch/dark" if mobile else "1440px keyboard/light"}: 4 tools passed')
+                print(f'{lang} {"320px touch/dark" if mobile else "1440px keyboard/light"}: 5 tools passed')
         browser.close()
 
 

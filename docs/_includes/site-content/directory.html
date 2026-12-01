@@ -109,7 +109,7 @@
       </div>
     </div>
   </div>
-  <script type="module" src="{{ '/tools/shared/directory.js' | relative_url }}?v=7"></script>
+  <script type="module" src="{{ '/tools/shared/directory.js' | relative_url }}?v={{ site.asset_versions.tool_directory_js }}"></script>
   {% else %}
   <div class="toolbox-empty"><h2>{{ ui.empty | escape }}</h2></div>
   {% endif %}

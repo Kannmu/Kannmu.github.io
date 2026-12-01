@@ -51,7 +51,6 @@ function enhanceDirectory(toolbox, toc) {
   let activeLink = overview;
   let activeBranch = groups[0];
   let query = '';
-  let matchedTotal = Number(overviewCount.textContent);
   let editEntry = false;
   let composing = false;
   let inputFrame = 0;
@@ -172,7 +171,7 @@ function enhanceDirectory(toolbox, toc) {
     hidden(empty, !noMatches);
     const label = !query ? totalLabel : noMatches ? toolbox.dataset.emptyLabel : matchedTotal === 1
       ? toolbox.dataset.singleLabel : toolbox.dataset.resultsLabel.replace('{count}', matchedTotal);
-    text(overview.querySelector('[data-overview-text]'), query ? toolbox.dataset.matchesLabel : toolbox.dataset.overviewLabel);
+    text(overviewText, query ? toolbox.dataset.matchesLabel : toolbox.dataset.overviewLabel);
     text(overviewCount, matchedTotal);
     clearTimeout(announceTimer);
     if (announce) announceTimer = setTimeout(() => text(status, label), 180);
@@ -290,6 +289,9 @@ function enhanceDirectory(toolbox, toc) {
     const group = branchGroups.get(event.target.closest('[data-toc-branch]'));
     if (group) {
       group.branchChoice = group.branch.hidden;
+      if (!group.branchChoice && group.branch.contains(document.activeElement)) {
+        group.branchToggle.focus({ preventScroll: true });
+      }
       syncBranches();
       scheduleOutline();
       return;

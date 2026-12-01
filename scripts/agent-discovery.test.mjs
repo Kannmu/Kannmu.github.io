@@ -104,7 +104,7 @@ test('RFC 9727 linkset covers only canonical public OpenAPI GET endpoints', () =
 
 test('developer guides link to discovery files, data interfaces, and their translations', () => {
   for (const [url, lang] of guides) {
-    const file = bytes(source, `${url}index.md`);
+    const file = normalizedText(bytes(source, `${url}index.md`));
     const [frontMatter, body] = splitFrontMatter(file);
     assert.ok(frontMatter.split('\n').includes(`lang: ${lang}`));
     assert.ok(frontMatter.split('\n').includes(`permalink: ${url}`));

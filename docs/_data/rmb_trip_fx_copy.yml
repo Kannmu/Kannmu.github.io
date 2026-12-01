@@ -23,7 +23,6 @@ en:
   cheaper: 'More than the lowest cost: {gap}'
   buying_power: 'Less than the most this budget bought: {gap}'
   copy_link: Copy link
-  copied: Link copied.
   share_link: Link to this calculation
   facts: Yen and US dollar examples
   per_hundred: '100 CNY ='
@@ -76,7 +75,6 @@ zh-CN:
   cheaper: '比区间最低花费多 {gap}'
   buying_power: '比区间内最多能换的金额少 {gap}'
   copy_link: 复制链接
-  copied: 已复制链接。
   share_link: 本次换算的链接
   facts: 日元和美元换算示例
   per_hundred: '100 CNY ='

@@ -97,11 +97,14 @@ def check_interaction(browser, base):
 
     page = browser.new_page(service_workers="block")
     page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(base + "/") else route.abort())
-    page.goto(base + "/tools/reading-friction/", wait_until="domcontentloaded")
-    page.get_by_role("button", name="Try an English sample", exact=True).click()
-    expect(page.locator("#rf-review-pane")).to_be_visible()
+    reading_copy = yaml.safe_load((DOCS / "_data" / "reading_friction_copy.yml").read_text(encoding="utf-8"))
+    for locale, suffix in (("en", ""), ("zh-CN", "zh/")):
+        page.goto(base + "/tools/reading-friction/" + suffix, wait_until="domcontentloaded")
+        expect(page.locator("html")).to_have_attribute("lang", locale)
+        page.get_by_role("button", name=reading_copy[locale]["sample"], exact=True).click()
+        expect(page.locator("#rf-review-pane")).to_be_visible()
     page.close()
-    print("Verified keyboard, language, mobile widths, existing guide links and a sample workflow.")
+    print("Verified keyboard, language, mobile widths, guide links and the bilingual reading sample workflow.")
 
 
 def main():

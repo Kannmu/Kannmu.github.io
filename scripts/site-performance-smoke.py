@@ -174,6 +174,33 @@ def camera_chart_loading(browser, base):
     fallback.close()
 
 
+def tool_style_layers(browser, base):
+    context = browser.new_context(service_workers='block')
+    context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+    page = context.new_page()
+    shared = '/tools/shared/life-data.css'
+    for slug, file in (
+        ('china-holiday-planner', 'style.css'), ('china-photo-light', 'style.css'),
+        ('china-trip-weather', 'weather.css'), ('met-chinese-art', 'style.css'),
+        ('rmb-trip-fx', 'style.css'),
+    ):
+        for suffix in ('', 'zh/'):
+            response = page.goto(f'{base}/tools/{slug}/{suffix}')
+            assert response and response.ok, page.url
+            asset = f'/tools/{slug}/{file}'
+            layers = page.evaluate('''paths => Array.from(document.querySelectorAll('head link[rel="stylesheet"]'), link => ({
+              path: new URL(link.href).pathname,
+              loaded: Boolean(link.sheet),
+              initiator: performance.getEntriesByName(link.href)[0]?.initiatorType,
+              imports: Array.from(link.sheet?.cssRules || []).some(rule => rule instanceof CSSImportRule),
+            })).filter(layer => paths.includes(layer.path))''', [shared, asset])
+            assert [layer['path'] for layer in layers] == [shared, asset], (page.url, layers)
+            assert all(layer['loaded'] and layer['initiator'] == 'link' and not layer['imports'] for layer in layers), (page.url, layers)
+    page.goto(base + '/tools/camera-prices/')
+    expect(page.locator(f'link[href="{shared}"]')).to_have_count(0)
+    context.close()
+
+
 def publication_refresh(browser, base):
     context = browser.new_context(service_workers='block')
     context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
@@ -275,11 +302,12 @@ def main():
             asset_boundaries(browser, base)
             directory_assets(browser, base)
             gallery_asset_boundaries(browser, base)
+            tool_style_layers(browser, base)
             camera_chart_loading(browser, base)
             publication_refresh(browser, base)
         finally:
             browser.close()
-    print('Performance checks passed: scoped assets, gallery thumbnails, lazy camera chart, and on-demand publication refresh.')
+    print('Performance checks passed: scoped assets, parallel tool CSS, gallery thumbnails, lazy camera chart, and on-demand publication refresh.')
 
 
 if __name__ == '__main__':

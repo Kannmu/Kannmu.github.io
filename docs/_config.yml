@@ -30,6 +30,7 @@ asset_versions:
   tool_css: 'e49a13a931a0'
   camera_prices_js: '731fbb0aec97'
   tool_directory_css: 'ab0cd0c02387'
+  tool_directory_js: 'f49468c5c9a4'
   article_archive_css: 'c361618c2562'
   article_archive_js: 'ca61ecb3798c'
 # Keep the publisher in sync with ads.txt and the standalone tools' Vite builds.
@@ -109,6 +110,17 @@ defaults:
         width: 1200
         height: 630
         alt: Kannmu Tools
+  # Load shared components before the tool's own overrides in both locales.
+  - scope: { path: "tools/china-holiday-planner" }
+    values: { tool_shared_styles: ["/tools/shared/life-data.css"] }
+  - scope: { path: "tools/china-photo-light" }
+    values: { tool_shared_styles: ["/tools/shared/life-data.css"] }
+  - scope: { path: "tools/china-trip-weather" }
+    values: { tool_shared_styles: ["/tools/shared/life-data.css"] }
+  - scope: { path: "tools/met-chinese-art" }
+    values: { tool_shared_styles: ["/tools/shared/life-data.css"] }
+  - scope: { path: "tools/rmb-trip-fx" }
+    values: { tool_shared_styles: ["/tools/shared/life-data.css"] }
   - scope:
       path: ""
       type: posts
