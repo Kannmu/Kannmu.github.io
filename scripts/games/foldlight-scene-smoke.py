@@ -60,7 +60,12 @@ def monitor(page):
 
 
 def pixels(page):
-    image = Image.open(BytesIO(page.locator('#city').screenshot())).convert('L')
+    canvas = page.locator('#city')
+    box = canvas.bounding_box()
+    assert box and box['width'] > 0 and box['height'] > 0, 'The rendered city canvas has no layout box'
+    # Capture a fixed viewport clip instead of asking Locator.screenshot() to
+    # wait for a continuously rendered canvas to become stable.
+    image = Image.open(BytesIO(page.screenshot(clip=box))).convert('L')
     w, h = image.size
     region = image.crop((w // 8, h // 8, w * 7 // 8, h * 7 // 8)).resize((100, 72))
     assert ImageStat.Stat(region).stddev[0] > 7, 'The rendered city is blank or has too little contrast'
