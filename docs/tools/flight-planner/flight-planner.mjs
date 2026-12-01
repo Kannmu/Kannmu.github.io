@@ -8,7 +8,7 @@ const lang = document.documentElement.lang;
 const text = JSON.parse($('[data-fp-copy]').textContent);
 const t = (key, args = {}) => text[key].replace(/\{(\w+)\}/g, (_, id) => args[id] ?? '');
 const number = new Intl.NumberFormat(lang);
-const dateFormat = new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const dateFormat = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 const region = new Intl.DisplayNames([lang], { type: 'region' });
 const storage = toolStorage('flight-planner');
 const icons = new URL('../shared/icons.svg?v=3', import.meta.url).href;
@@ -149,6 +149,19 @@ function dateInRange(value, min, max) {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) && value >= min && value <= max;
 }
 
+function formattedDates() {
+  // Native date inputs expose UTC calendar days; UTC formatting prevents a local time-zone shift.
+  const start = controls.depart.valueAsDate;
+  const end = controls.returnDate.disabled ? null : controls.returnDate.valueAsDate;
+  if (!start) return '';
+  if (!end || end < start) return dateFormat.format(start);
+  return dateFormat.formatRange?.(start, end) ?? `${dateFormat.format(start)} – ${dateFormat.format(end)}`;
+}
+
+function renderDates() {
+  $('[data-fp-readable-dates]').textContent = formattedDates();
+}
+
 function updateDates() {
   const round = controls.trip.value === 'round';
   $('[data-fp-return]').hidden = !round;
@@ -158,6 +171,7 @@ function updateDates() {
   if (!dateInRange(controls.returnDate.value, controls.returnDate.min, controls.returnDate.max)) {
     controls.returnDate.value = controls.depart.value || localDate(28);
   }
+  renderDates();
 }
 
 function selectTab(group, focus = false) {
@@ -312,8 +326,7 @@ function planRoutes({ interactive = false } = {}) {
   current = { plan, settings, from, to, filters: { from: '', to: '' } };
   updateMap(interactive);
   $('[data-fp-summary]').textContent = t('formatRoute', { from: placeName(from, lang), to: placeName(to, lang) });
-  const dates = [settings.depart, settings.returnDate].filter(Boolean).map((value) => dateFormat.format(new Date(`${value}T12:00:00Z`))).join(' – ');
-  $('[data-fp-result-dates]').textContent = t('dates', { dates, adults: settings.adults === 1 ? t('adult') : t('adults', { count: settings.adults }) });
+  $('[data-fp-result-dates]').textContent = t('dates', { dates: formattedDates(), adults: settings.adults === 1 ? t('adult') : t('adults', { count: settings.adults }) });
   for (const group of groups) {
     $(`[data-fp-total="${group}"]`).textContent = number.format(plan[group].length);
     renderPanel(group);
@@ -368,6 +381,8 @@ function initForm() {
   controls.currency.replaceChildren(...CURRENCIES.map((code) => new Option(code)));
   controls.currency.value = CURRENCIES.includes(saved.currency) ? saved.currency : lang === 'zh-CN' ? 'CNY' : 'USD';
   updateDates();
+  controls.depart.addEventListener('input', renderDates);
+  controls.returnDate.addEventListener('input', renderDates);
   controls.depart.addEventListener('change', updateDates);
   form.addEventListener('change', (event) => { if (event.target.name === 'trip') updateDates(); });
   form.addEventListener('submit', (event) => { event.preventDefault(); planRoutes({ interactive: true }); });
@@ -397,11 +412,30 @@ function initForm() {
   planRoutes();
 }
 
+function deadline() {
+  const ms = 8_000;
+  if (typeof AbortSignal.timeout === 'function') return { signal: AbortSignal.timeout(ms), clear() {} };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new DOMException('Timed out', 'TimeoutError')), ms);
+  return { signal: controller.signal, clear: () => clearTimeout(timer) };
+}
+
 async function mountGlobe() {
   const stage = $('[data-fp-stage]');
+  const status = $('[data-fp-map-status]');
+  const { signal, clear } = deadline();
+  const showFallback = () => {
+    globe?.dispose();
+    globe = null;
+    stage.replaceChildren();
+    status.textContent = status.dataset.fallback;
+  };
+  signal.addEventListener('abort', showFallback, { once: true });
   try {
     const { createGlobe } = await import('./globe.mjs');
+    if (signal.aborted) return;
     globe = await createGlobe(stage, {
+      signal,
       airports: index.airports,
       describe: (place) => placeName(place, lang),
       describeAirport: (airport) => placeName(airport, lang),
@@ -414,20 +448,38 @@ async function mountGlobe() {
     });
     updateMap();
     for (const control of $$('[data-fp-map-controls]')) control.hidden = false;
-  } catch {
-    stage.replaceChildren();
-    stage.dataset.fpFallback = '';
+  } catch (error) {
+    if (!signal.aborted) {
+      console.warn('Flight Planner: interactive map unavailable.', error);
+      showFallback();
+    }
+  } finally {
+    signal.removeEventListener('abort', showFallback);
+    clear();
   }
 }
 
+const fallbackLinks = $('[data-fp-fallback]');
+const { signal, clear } = deadline();
+fallbackLinks.hidden = true;
+announce(t('loading'));
 try {
-  const response = await fetch(new URL('./airports.json', import.meta.url));
+  const response = await fetch(new URL('./airports.json', import.meta.url), { signal });
   if (!response.ok) throw new Error(`Airport data HTTP ${response.status}`);
-  index = createIndex(await response.json());
+  const data = await response.json();
+  if (!Array.isArray(data?.airports) || !data.airports.length) throw new Error('Empty or invalid airport dataset');
+  index = createIndex(data);
+  initForm();
   $('[data-fp-count]').textContent = number.format(index.airports.length);
   $('.fp-airport-count').hidden = false;
-  initForm();
+  announce();
   void mountGlobe();
-} catch {
-  announce(t('failed'), true);
+} catch (error) {
+  $('[data-fp-fieldset]').disabled = true;
+  results.hidden = true;
+  console.warn('Flight Planner: airport search unavailable.', error);
+  announce(t(signal.aborted ? 'timedOut' : 'failed'), true);
+  fallbackLinks.hidden = false;
+} finally {
+  clear();
 }

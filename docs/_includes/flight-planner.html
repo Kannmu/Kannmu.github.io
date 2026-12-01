@@ -3,13 +3,14 @@
 <div class="fp" data-flight-planner>
   <script type="application/json" data-fp-copy>{{ fp.ui | jsonify }}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","applicationCategory":"TravelApplication","operatingSystem":"Any","name":{{ fp.title | jsonify }},"inLanguage":{{ page.lang | jsonify }},"url":{{ page.url | absolute_url | jsonify }},"description":{{ page.description | jsonify }},"offers":{"@type":"Offer","price":0,"priceCurrency":"USD"}}</script>
-  <section class="fp-atlas" aria-label="{{ fp.globe }}">
+  <section class="fp-atlas" aria-labelledby="fp-title">
     <div class="fp-stage" data-fp-stage aria-hidden="true"></div>
     <div class="fp-shell fp-atlas-layout">
       <header class="fp-heading">
-        <p><svg aria-hidden="true"><use href="{{ icons }}#compass"></use></svg>{{ fp.eyebrow }}</p>
-        <h1>{{ fp.title }}</h1>
+        <p><svg aria-hidden="true"><use href="{{ icons }}#compass"></use></svg>{{ fp.map }}</p>
+        <h1 id="fp-title">{{ fp.title }}</h1>
         <span class="fp-airport-count" hidden><b data-fp-count></b> {{ fp.airports }}</span>
+        <p class="fp-map-status" data-fp-map-status data-fallback="{{ fp.map_fallback | escape }}" role="status"></p>
       </header>
       <div class="fp-globe-actions" data-fp-map-controls hidden>
         <button type="button" data-fp-zoom="1" aria-label="{{ fp.zoom_in }}" title="{{ fp.zoom_in }}"><svg aria-hidden="true"><use href="{{ icons }}#plus"></use></svg></button>
@@ -29,7 +30,6 @@
   </section>
 
   <div class="fp-search-band">
-    <div class="fp-shell">{% include tool-guide.html %}</div>
     <form class="fp-shell fp-search" data-fp-form novalidate>
       <fieldset data-fp-fieldset disabled>
         <legend class="kt-visually-hidden">{{ fp.trip }}</legend>
@@ -54,11 +54,18 @@
           </div>
           {%- endfor %}
           <div class="fp-dates" data-fp-dates>
-            <label><span class="kt-label">{{ fp.depart }}</span><input class="kt-field" type="date" name="depart" required></label>
-            <label data-fp-return hidden><span class="kt-label">{{ fp.return }}</span><input class="kt-field" type="date" name="returnDate" disabled></label>
+            <div>
+              <label class="kt-label" for="fp-depart">{{ fp.depart }}</label>
+              <input class="kt-field" id="fp-depart" type="date" name="depart" lang="{{ page.lang | escape }}" aria-describedby="fp-date-hint" required>
+            </div>
+            <div data-fp-return hidden>
+              <label class="kt-label" for="fp-return">{{ fp.return }}</label>
+              <input class="kt-field" id="fp-return" type="date" name="returnDate" lang="{{ page.lang | escape }}" aria-describedby="fp-date-hint" required disabled>
+            </div>
           </div>
           <button type="submit" class="kt-button kt-button--primary fp-submit"><svg aria-hidden="true"><use href="{{ icons }}#search"></use></svg>{{ fp.search }}</button>
         </div>
+        <p class="fp-date-hint" id="fp-date-hint">{{ fp.date_hint }} <span data-fp-readable-dates></span></p>
         <div class="fp-preferences">
           <label>{{ fp.radius }} <select name="radius" class="kt-field"><option value="0">{{ fp.exact_only }}</option><option value="100">100 km</option><option value="200" selected>200 km</option><option value="350">350 km</option></select></label>
           <label>{{ fp.travelers }} <select name="adults" class="kt-field">{% for count in (1..6) %}<option>{{ count }}</option>{% endfor %}</select></label>
@@ -66,9 +73,13 @@
           <label class="fp-check"><input type="checkbox" name="nonstop">{{ fp.nonstop }}</label>
         </div>
       </fieldset>
-      <p class="fp-message" role="status" data-fp-message>{{ fp.loading }}</p>
-      <noscript><p>{{ fp.noscript }}</p></noscript>
+      <p class="fp-message" role="status" data-fp-message>{{ fp.unavailable }}</p>
+      <div class="fp-fallback" data-fp-fallback>
+        <a href="{{ page.url | relative_url }}">{{ fp.retry }}</a>
+        <a href="https://www.skyscanner.com/">{{ fp.direct_search }}</a>
+      </div>
     </form>
+    <div class="fp-shell">{% include tool-guide.html %}</div>
   </div>
 
   <section class="fp-results fp-shell" data-fp-results hidden aria-labelledby="fp-results-heading">

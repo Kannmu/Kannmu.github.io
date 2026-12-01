@@ -44,9 +44,8 @@
 .kt-ai-benchmark button:enabled, .kt-ai-benchmark select { cursor: pointer; }
 .ab-heading { margin-bottom: 19px; }
 .ab-heading h1 { font-size: 40px; font-weight: 740; line-height: 1.15; letter-spacing: 0; margin: 6px 0; }
-.ab-kicker, .ab-snapshot, .ab-context { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.ab-kicker { color: var(--kt-accent); font-weight: 680; font-size: 14px; margin: 0; }
-.ab-kicker svg, .ab-snapshot svg { width: 14px; height: 14px; }
+.ab-snapshot, .ab-context { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.ab-snapshot svg { width: 14px; height: 14px; }
 .ab-lead { color: var(--kt-muted); margin: 0; }
 .ab-snapshot { gap: 7px 17px; margin: 12px 0 0; color: var(--kt-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .ab-snapshot a { display: inline-flex; align-items: center; gap: 4px; text-underline-offset: 3px; }

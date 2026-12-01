@@ -203,14 +203,15 @@ function removeMesh(mesh) {
   mesh.material.dispose();
 }
 
-export async function createGlobe(stage, { airports, onPick, describe, describeAirport, avoid = [] }) {
-  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-  let texture;
+export async function createGlobe(stage, { airports, onPick, describe, describeAirport, avoid = [], signal }) {
+  const texture = await new THREE.TextureLoader().loadAsync(new URL('./earth.webp', import.meta.url).href);
+  let renderer;
   try {
-    texture = await new THREE.TextureLoader().loadAsync(new URL('./earth.webp', import.meta.url).href);
+    // Do not create a WebGL context after the planner has shown its fallback.
+    if (signal?.aborted) throw signal.reason;
+    renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
   } catch (error) {
-    renderer.dispose();
-    renderer.forceContextLoss();
+    texture.dispose();
     throw error;
   }
   texture.colorSpace = THREE.SRGBColorSpace;

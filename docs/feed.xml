@@ -1,38 +1,6 @@
 ---
 layout: null
+lang: zh-CN
+permalink: /feed.xml
 ---
-<?xml version="1.0" encoding="UTF-8"?>
-{%- assign feed_posts = site.posts | where_exp: 'entry', 'entry.noindex != true' -%}
-{%- assign https_origin = site.url -%}
-{%- assign href_root = 'href="' | append: https_origin | append: '/' -%}
-{%- assign src_root = 'src="' | append: https_origin | append: '/' -%}
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
-  <channel>
-    <title>{{ site.title | xml_escape }}</title>
-    <description>涵无的中文博客：人机交互、编程、硬件与研究笔记。</description>
-    <language>zh-cn</language>
-    <link>{{ '/zh/archive/' | absolute_url | xml_escape }}</link>
-    <atom:link href="{{ '/feed.xml' | absolute_url | xml_escape }}" rel="self" type="application/rss+xml" />
-    {% if feed_posts.first %}<pubDate>{{ feed_posts.first.date | date_to_rfc822 }}</pubDate>{% endif %}
-    <lastBuildDate>{{ site.time | date_to_rfc822 }}</lastBuildDate>
-    <generator>Jekyll v{{ jekyll.version }}</generator>
-    {% for post in feed_posts limit:10 %}
-      {% comment %}Resolve the root-relative URLs emitted by our Markdown before escaping its HTML for RSS.{% endcomment %}
-      {% assign post_html = post.content | replace: 'href="//', 'href="https://' | replace: 'src="//', 'src="https://' | replace: 'href="/', href_root | replace: 'src="/', src_root %}
-      {% assign article_url = post.url | absolute_url | xml_escape %}
-      <item xml:base="{{ article_url }}" xml:lang="{{ post.lang | default: 'zh-CN' | escape }}">
-        <title>{{ post.title | xml_escape }}</title>
-        <description>{{ post_html | xml_escape }}</description>
-        <pubDate>{{ post.date | date_to_rfc822 }}</pubDate>
-        <link>{{ article_url }}</link>
-        <guid isPermaLink="true">{{ article_url }}</guid>
-        {% for tag in post.tags %}
-        <category>{{ tag | xml_escape }}</category>
-        {% endfor %}
-        {% for cat in post.categories %}
-        <category>{{ cat | xml_escape }}</category>
-        {% endfor %}
-      </item>
-    {% endfor %}
-  </channel>
-</rss>
+{% include site-content/rss.xml %}

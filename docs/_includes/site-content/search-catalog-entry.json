@@ -1,0 +1,16 @@
+{%- include catalog-entry.html entry=include.entry section=include.section -%}
+{%- assign search_tags = catalog_item.tags | join: ' ' -%}
+{%- assign search_key = include.type | append: ':' | append: include.entry.id -%}
+{%- assign search_zh = catalog_item_copy.zh -%}
+{%- capture search_en_path -%}{% include tool-path.html tool=catalog_item lang='en' section=catalog_item_section %}{%- endcapture -%}
+{%- capture search_zh_path -%}{% include tool-path.html tool=catalog_item lang='zh-CN' section=catalog_item_section %}{%- endcapture -%}
+{%- if search_zh_path != search_en_path -%}
+, {"type": {{ include.type | jsonify }}, "note": {{ search_key | jsonify }}, "lang": "zh-CN",
+   "title": {{ search_zh.name | default: catalog_item.name | jsonify }},
+   "subtitle": {{ search_zh.description | default: catalog_item.description | strip_html | jsonify }},
+   "tags": {{ search_tags | jsonify }}, "url": {{ search_zh_path | relative_url | jsonify }}}
+{%- endif -%}
+, {"type": {{ include.type | jsonify }}, "note": {{ search_key | jsonify }}, "lang": "en",
+   "title": {{ catalog_item_copy.name | default: catalog_item.name | jsonify }},
+   "subtitle": {{ catalog_item_copy.description | default: catalog_item.description | strip_html | jsonify }},
+   "tags": {{ search_tags | jsonify }}, "url": {{ search_en_path | relative_url | jsonify }}}

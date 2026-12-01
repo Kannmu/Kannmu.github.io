@@ -21,6 +21,6 @@
 {% endif %}
 {% include site-entity.html %}
 {% endif %}
-{% if site.RSS %}<link rel="alternate" type="application/rss+xml" title="{{ site.title | escape }}" href="{{ '/feed.xml' | absolute_url }}">{% endif %}
+{% if site.RSS %}{% assign rss_feed = site.data.feeds[page.lang] | default: site.data.feeds.en %}<link rel="alternate" type="application/rss+xml" title="{{ rss_feed.title | escape }}" href="{{ rss_feed.xml | absolute_url }}">{% endif %}
 {% if page.translation_key == 'tools' or page.translation_key == 'tool-datasets' %}<link rel="alternate" type="application/json" title="Kannmu Tools catalog" href="{{ site.tool_catalog_path | absolute_url }}">{% endif %}
 {% if page.translation_key == 'games' %}<link rel="alternate" type="application/json" title="Kannmu Games catalog" href="{{ site.game_catalog_path | absolute_url }}">{% endif %}

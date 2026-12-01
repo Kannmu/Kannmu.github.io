@@ -45,8 +45,13 @@
   line-height: 1.65;
 }
 
-.page-about :is(#projects, #contact) {
+.page-about #projects {
   scroll-margin-block-start: calc(var(--nav-h) + 1rem);
+}
+
+/* The viewport already offsets the fixed header with scroll padding. */
+.page-about :is(#contact, #sp-about-contact) {
+  scroll-margin-block-start: 1rem;
 }
 
 .page-about .contact-block h2 {
@@ -58,6 +63,10 @@
 .page-about .contact-mails svg { flex: none; }
 
 html:not(.js) .page-about :is(.pub-filters, [data-copy]) { display: none; }
+
+.page-about .built-grid > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
 
 @media (forced-colors: active) {
   .page-about .pub-filter[aria-pressed='true'] { border-color: Highlight; text-decoration: underline; }

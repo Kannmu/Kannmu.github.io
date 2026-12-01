@@ -4,7 +4,7 @@ title: Tracking eyes and blinks with soft electrodes
 description: Paper notes on flexible sensors around the eyes and how their signals reveal blinks and movement.
 lang: en
 note_summary: true
-original_post: /2023/06/30/Eye-tracking-and-eye-expression/
+original_post: /zh/2023/06/30/Eye-tracking-and-eye-expression/
 date: 2023-06-30
 permalink: /en/eye-tracking-and-eye-expression/
 ads: false

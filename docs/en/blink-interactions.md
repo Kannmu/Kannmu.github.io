@@ -4,7 +4,7 @@ title: Design recommendations for blink interactions
 description: Linhan Fan’s first journal paper explores using pressure sensors to detect voluntary blinks as input.
 lang: en
 translation_key: blink-interaction-note
-original_post: /2024/03/19/My-First-Paper/
+original_post: /zh/2024/03/19/My-First-Paper/
 date: 2024-03-19
 permalink: /en/blink-interactions/
 ads: false

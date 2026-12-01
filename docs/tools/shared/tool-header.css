@@ -1,0 +1,18 @@
+.kt-header { border-bottom: 1px solid var(--kt-line, currentColor); background: var(--kt-panel, transparent); }
+.kt-header .kt-shell { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; min-block-size: 3.25rem; inline-size: min(100% - 2rem, 980px); margin-inline: auto; padding-block: .2rem; gap: .15rem .65rem; }
+.kt-header-links { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .65rem; }
+.kt-header :is(.kt-nav-link, .kt-brand, .kt-language) { display: inline-flex; align-items: center; gap: .375rem; min-block-size: 44px; color: var(--kt-accent, currentColor); font: 650 .9375rem/1.2 system-ui, sans-serif; text-decoration: none; }
+.kt-header :is(a, summary):hover { text-decoration: underline; }
+.kt-header :is(a, summary):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.kt-header .ui-icon { inline-size: 1rem; block-size: 1rem; flex: none; }
+.kt-header .kt-brand > span { display: grid; flex: none; place-items: center; inline-size: 1.65em; block-size: 1.65em; border: 1px solid currentColor; border-radius: 50%; }
+.kt-header .kt-language { padding-inline: .48rem; white-space: nowrap; }
+.kt-header .kt-language-menu { position: relative; }
+.kt-header .kt-language-menu summary { cursor: pointer; list-style: none; }
+.kt-header .kt-language-menu summary::-webkit-details-marker { display: none; }
+.kt-header .kt-language-menu[open] summary svg:last-child { transform: rotate(180deg); }
+.kt-header .kt-language-menu ul { position: absolute; z-index: 20; inset-inline-end: 0; min-inline-size: 9rem; list-style: none; padding: 4px; margin: 0; border: 1px solid var(--kt-line); border-radius: 6px; box-shadow: 0 4px 10px #0002; background: var(--kt-panel); }
+.kt-header .kt-language-menu li a { display: block; padding: 6px 9px; border-radius: 4px; font-size: .875rem; text-decoration: none; color: var(--kt-text); }
+.kt-header .kt-language-menu li a:is(:hover, [aria-current]) { background: var(--kt-tint); color: var(--kt-accent); }
+.kt-header .kt-language-menu li a[aria-current] { text-decoration: underline; }
+[dir="rtl"] .kt-header .kt-directional { transform: scaleX(-1); }

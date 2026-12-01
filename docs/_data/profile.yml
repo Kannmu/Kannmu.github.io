@@ -100,7 +100,10 @@ research:
         把超声波聚焦到手上，让人不接触设备也能感到触觉。研究紧凑型阵列、板载相位校准，以及触觉反馈在扩展现实和机器人操作中的应用。
       en: >-
         Focused ultrasound lets people feel touch without contacting a device. I study compact arrays, onboard phase calibration, and haptic feedback for extended reality and robot manipulation.
-    keywords: [Ultrasonic Phased Arrays, Phase Calibration, Haptics, XR]
+    tag: { en: Haptics, zh: 触觉 }
+    keywords:
+      en: [Ultrasonic Phased Arrays, Phase Calibration, Haptics, XR]
+      zh: [超声相控阵, 相位校准, 触觉, 扩展现实（XR）]
     related: []
   - key: gaze
     index: "02"
@@ -112,7 +115,10 @@ research:
         研究注视、平滑追踪与自主眨眼作为输入通道时的识别方式、选取精度与视觉负荷，并在遮挡、小目标、老年用户等条件下评估可用性。
       en: >-
         Recognition, selection accuracy and visual load when gaze, smooth pursuit and voluntary blinking are used as input channels, evaluated under conditions such as occlusion, small targets and older users.
-    keywords: [Eye Tracking, Smooth Pursuit, Voluntary Blink, Gaze Selection]
+    tag: { en: Gaze, zh: 眼动 }
+    keywords:
+      en: [Eye Tracking, Smooth Pursuit, Voluntary Blink, Gaze Selection]
+      zh: [眼动追踪, 平滑追踪, 自主眨眼, 注视选取]
     related: [fan2024blink, fan2026clarity]
   - key: bci
     index: "03"
@@ -124,7 +130,10 @@ research:
         SSVEP 范式下的视觉刺激设计与接口性能，以及脑机接口与外部设备之间链路的实现方式，包括可拉伸电极等硬件基础。
       en: >-
         Visual stimulus design and interface performance in SSVEP paradigms, together with the implementation of links between a BCI and external devices, including hardware such as stretchable electrodes.
-    keywords: [BCI, SSVEP, Metasurface, Stretchable Electrodes]
+    tag: { en: BCI, zh: 脑机接口 }
+    keywords:
+      en: [BCI, SSVEP, Metasurface, Stretchable Electrodes]
+      zh: [脑机接口, 稳态视觉诱发电位（SSVEP）, 超表面, 可拉伸电极]
     related: [xiao2025metasurface, li2026electrodes]
   - key: method
     index: "04"
@@ -136,7 +145,10 @@ research:
         支撑用户实验的工程部分：实验流程管理、生理与行为信号采集、数据分析脚本，以及可重复使用的硬件与软件开发。
       en: >-
         The engineering side of running user studies — experiment workflow management, physiological and behavioural signal acquisition, analysis scripts, and reusable hardware and software.
-    keywords: [Experimental Design, Instrumentation, Unity, Data Analysis]
+    tag: { en: Methods, zh: 方法 }
+    keywords:
+      en: [Experimental Design, Instrumentation, Unity, Data Analysis]
+      zh: [实验设计, 实验仪器, Unity, 数据分析]
     related: []
 
 projects:

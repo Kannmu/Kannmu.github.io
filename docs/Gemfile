@@ -5,6 +5,7 @@ gem "jekyll", "~> 4.0"
 # gem "rake"
 
 gem 'jekyll-sitemap'
+gem 'jekyll-redirect-from'
 
 gem "webrick", "~> 1.7"
 

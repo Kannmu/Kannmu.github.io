@@ -96,7 +96,8 @@ function toolMatches(data, query, language, link) {
 
 function articleMatches(data, query, language, link) {
   if (!Array.isArray(data)) throw new Error('The public article index is unavailable. Try again.');
-  const entries = data.filter((entry) => typeof entry?.title === 'string' && link(entry.url));
+  const entries = data.filter((entry) => typeof entry?.title === 'string' &&
+    (!entry.type || entry.type === 'article') && link(entry.url));
   return findArticles(buildArticleSearch(entries), query, language).map((entry) => {
     const url = link(entry.url);
     if (entry.has_translation && entry.lang === 'en') url.searchParams.set('lang', 'en');

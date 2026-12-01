@@ -1,8 +1,9 @@
 ---
+redirect_from: /2023/06/09/Magnetic-Light/
 layout: post
 lang: zh-CN
 translation_key: magnetic-light-note
-title: "[Project] 桌面磁吸灯"
+title: "桌面磁吸灯"
 subtitle: "Desktop magnetic light"
 description: "记录桌面磁吸暖光灯的设计与制作，包含 18650 电池与 TP4056 充电电路、LED 灯板、Type-C 供电、磁吸结构和 3D 打印外壳。"
 author: "Kannmu"

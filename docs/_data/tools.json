@@ -1,9 +1,11 @@
 {
   "groups": [
-    { "id": "visual", "name": "计算与模拟", "en": "Calculators & Simulation", "icon": "calculator", "subgroups": [
-      { "id": "calculators", "name": "公式与计算", "en": "Formulas & Calculators" },
-      { "id": "simulators", "name": "交互模拟", "en": "Interactive Simulators" },
-      { "id": "game-tools", "name": "游戏工具", "en": "Game Tools" }
+    { "id": "visual", "name": "计算", "en": "Calculators", "icon": "calculator", "subgroups": [
+      { "id": "calculators", "name": "公式与计算", "en": "Formulas & Calculators" }
+    ] },
+    { "id": "games", "name": "游戏与模拟", "en": "Games & Simulations", "icon": "gamepad-2", "subgroups": [
+      { "id": "party-games", "name": "聚会游戏", "en": "Party Games" },
+      { "id": "simulators", "name": "互动模拟", "en": "Interactive Simulations" }
     ] },
     { "id": "generative", "name": "影像与创作", "en": "Imaging & Creative", "icon": "palette", "subgroups": [
       { "id": "photo-layout", "name": "照片排版", "en": "Photo Layout" },
@@ -39,26 +41,26 @@
       "description": "打开就能输入算式，也可以一键试试「分摊账单」。改一下人数，总额和每人应付会一起更新。",
       "tags": ["公式", "依赖图", "math.js", "KaTeX"], "access": "浏览器本地运行",
       "notes": "分摊账单", "legacy": ["/CalcFlow/dist/"],
-      "localized_urls": { "zh-CN": "/tools/calcflow/?lang=zh-CN" }, "ads": true
+      "localized_urls": { "zh-CN": "/tools/calcflow/zh/" }, "ads": true
     },
     {
       "id": "pholo", "name": "PhoLo", "group": "generative", "subgroup": "photo-layout", "category": "图片排版", "mark": "PL",
       "description": "把多张照片排进同一画布，保持原始比例，不裁剪、不拉伸，也不上传图片。",
       "tags": ["无裁剪拼图", "照片布局", "Canvas"], "access": "浏览器本地运行",
       "notes": "用同一组照片比较两种画幅", "legacy": ["/PhoLo/dist/"],
-      "localized_urls": { "zh-CN": "/tools/pholo/?lang=zh-CN" }, "ads": true
+      "localized_urls": { "zh-CN": "/tools/pholo/zh/" }, "ads": true
     },
     {
       "id": "image-studio", "name": "Kannmu Image Studio", "group": "generative", "subgroup": "image-generation", "category": "AI 图像", "mark": "AI",
       "description": "组合提示词、参考图和局部蒙版，用图像模型生成或编辑图片，查看最近一次生成结果。",
       "tags": ["图像生成", "局部重绘", "Gemini", "ZenMux"], "access": "需要 API 密钥",
-      "legacy": ["/GenImage/dist/"], "localized_urls": { "zh-CN": "/tools/image-studio/?lang=zh-CN" }
+      "legacy": ["/GenImage/dist/"], "localized_urls": { "zh-CN": "/tools/image-studio/zh/" }
     },
     {
       "id": "genplant", "name": "GenPlant", "group": "generative", "subgroup": "procedural-design", "category": "程序化生成", "mark": "GP",
       "description": "用种子与形态参数生成可复现的三维植物，实时观察、调整和保存不同植株。",
       "tags": ["植物建模", "Three.js", "WebGL"], "access": "浏览器本地运行",
-      "legacy": ["/GenPlant/dist/", "/GenPlant/GenPlant/"], "localized_urls": { "zh-CN": "/tools/genplant/?lang=zh-CN" }
+      "legacy": ["/GenPlant/dist/", "/GenPlant/GenPlant/"], "localized_urls": { "zh-CN": "/tools/genplant/zh/" }
     },
     {
       "id": "ai-prices", "name": "AI Subscription Prices", "group": "data", "subgroup": "pricing-usage", "category": "Price Comparison", "mark": "FX",
@@ -159,10 +161,10 @@
       "machine": { "summary": "Dated eBay US sold-price ranges in USD, the 2024 Xianyu asking-price archive in CNY, and camera model metadata.", "context": "llms.txt", "data": "market.json" }
     },
     {
-      "id": "t-sim", "name": "T-Sim 做T训练场", "group": "visual", "subgroup": "simulators", "category": "行情训练", "mark": "TS",
+      "id": "t-sim", "name": "T-Sim 做T训练场", "group": "games", "subgroup": "simulators", "category": "行情训练", "mark": "TS",
       "description": "逐根回放 A 股与 ETF 的分钟级历史行情，练习择时和仓位管理，收盘后逐笔复盘。",
       "tags": ["历史行情", "交易回放", "复盘"], "access": "浏览器本地运行",
-      "legacy": ["/T-Sim Game/dist/"], "localized_urls": { "zh-CN": "/tools/t-sim/?lang=zh-CN" }
+      "legacy": ["/T-Sim Game/dist/"], "localized_urls": { "zh-CN": "/tools/t-sim/zh/" }
     },
     {
       "id": "china-holiday-planner", "name": "China Holiday & Leave Planner", "group": "life", "subgroup": "trip-planning", "category": "拼长假", "mark": "HL",
@@ -239,8 +241,8 @@
     },
     {
       "id": "flight-planner", "name": "Flight Planner", "group": "life", "subgroup": "trip-planning", "category": "机票规划", "mark": "FP",
-      "description": "用 3D 地球仪选机场，比较精确航线与周边机场，一键查票和记录票价。",
-      "tags": ["flights", "cheap flights", "nearby airports", "IATA", "3D globe", "机票", "周边机场"], "access": "无需账号",
+      "description": "按城市或机场代码搜索，也可在机场地图上选点。比较周边机场，并记录查到的票价。",
+      "tags": ["flights", "cheap flights", "nearby airports", "IATA", "airport map", "机票", "周边机场"], "access": "无需账号",
       "machine": { "summary": "Compare exact and nearby airport routes. Download the scheduled-service airport index with IATA codes, municipalities and coordinates.", "context": "llms.txt", "data": "airports.json" }
     },
     {
@@ -264,7 +266,7 @@
       "machine": { "summary": "Automatic photo composition in the browser. A model ranks candidate crops, rotations, and projective changes. The release card links the independent evaluations.", "context": "llms.txt", "data": "auto-release.json" }
     },
     {
-      "id": "undercover-pair-lab", "name": "Undercover Pair Lab", "group": "visual", "subgroup": "game-tools", "category": "谁是卧底", "mark": "UP",
+      "id": "undercover-pair-lab", "name": "Undercover Pair Lab", "group": "games", "subgroup": "party-games", "category": "谁是卧底", "mark": "UP",
       "description": "一部手机轮流看词、描述和投票，或按主题和难度生成不重复的双语词包。",
       "tags": ["undercover", "word pairs", "party game", "SPS-DC", "谁是卧底", "双语词库", "派对游戏"], "access": "浏览器本地运行", "ads": true,
       "update_paths": ["docs/_data/undercover_pair_lab.yml", "docs/_includes/undercover-pair-lab.html"],

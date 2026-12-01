@@ -1,5 +1,6 @@
-# Keep article front matter unchanged. Equivalent English/Chinese tags share one filter.
+# Equivalent English/Chinese tags share one filter.
 aliases:
+  Latex: LaTeX
   作品集: Portfolio
   摄影: Photography
   机械: Mechanical
@@ -22,7 +23,7 @@ labels:
   Game: { en: Games, zh: 游戏 }
   Hardware: { en: Hardware, zh: 硬件 }
   Laptop GPU: { en: Laptop GPUs, zh: 笔记本显卡 }
-  Latex: { en: LaTeX, zh: LaTeX }
+  LaTeX: { en: LaTeX, zh: LaTeX }
   Light: { en: Lighting, zh: 照明 }
   LLM: { en: Large language models, zh: 大语言模型 }
   Mechanical: { en: Mechanical design, zh: 机械设计 }

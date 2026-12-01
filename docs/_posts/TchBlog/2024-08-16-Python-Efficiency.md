@@ -1,4 +1,5 @@
 ---
+redirect_from: /2024/08/16/Python-Efficiency/
 layout: post
 title: "PyInstaller 打包 EXE 会更快吗？Python 循环与 NumPy 实测"
 subtitle: "Python 3.11 vs. PyInstaller EXE: Windows Benchmark"

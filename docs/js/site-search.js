@@ -11,6 +11,8 @@ function setupSearch(dialog) {
   const archiveURL = new URL(archive.href);
   const lang = document.documentElement.lang;
   const zh = lang === 'zh-CN';
+  const types = zh ? { article: '文章', tool: '工具', game: '游戏', portfolio: '作品' } :
+    { article: 'Article', tool: 'Tool', game: 'Game', portfolio: 'Portfolio' };
   let lookup, request, failed = false, opener, composing = false;
 
   async function loadLookup() {
@@ -35,11 +37,11 @@ function setupSearch(dialog) {
     if (!query) { status.textContent = ''; return; }
     if (!lookup) {
       if (failed && !retrying) {
-        status.textContent = zh ? '暂时无法搜索文章。' : 'Article search is temporarily unavailable.';
+        status.textContent = zh ? '暂时无法搜索。' : 'Site search is temporarily unavailable.';
         retry.hidden = false;
         return;
       }
-      status.textContent = zh ? '正在载入文章索引…' : 'Loading articles…';
+      status.textContent = zh ? '正在载入搜索索引…' : 'Loading search index…';
       results.setAttribute('aria-busy', 'true');
       if (!request) {
         request = loadLookup()
@@ -51,12 +53,12 @@ function setupSearch(dialog) {
     }
     const matches = lookup(query);
     const hits = matches.slice(0, 40);
-    status.textContent = matches.length === 0 ? (zh ? '没有找到匹配的文章。' : 'No matching articles.') :
-      matches.length > hits.length ? (zh ? `显示前 ${hits.length} 篇，共 ${matches.length} 篇。` : `Showing ${hits.length} of ${matches.length} articles.`) :
-      zh ? `找到 ${hits.length} 篇文章。` : `${hits.length} ${hits.length === 1 ? 'article' : 'articles'} found.`;
+    status.textContent = matches.length === 0 ? (zh ? '没有找到匹配结果。' : 'No matching results.') :
+      matches.length > hits.length ? (zh ? `显示前 ${hits.length} 项，共 ${matches.length} 项。` : `Showing ${hits.length} of ${matches.length} results.`) :
+      zh ? `找到 ${hits.length} 项结果。` : `${hits.length} ${hits.length === 1 ? 'result' : 'results'} found.`;
 
     for (const entry of hits) {
-      const item = document.createElement('div');
+      const item = document.createElement('li');
       item.className = 'search-result';
       const link = document.createElement('a');
       link.href = entry.url;
@@ -76,13 +78,19 @@ function setupSearch(dialog) {
         description.textContent = entry.subtitle;
         link.append(description);
       }
-      if (entry.summary || (entry.lang && entry.lang !== lang)) {
-        const badge = document.createElement('span');
-        badge.className = 'note-card__tag';
-        badge.textContent = entry.summary ? (zh ? '英文摘要' : 'English summary') :
+      const meta = document.createElement('div');
+      meta.className = 'search-result__meta';
+      const type = document.createElement('span');
+      type.className = 'note-card__tag';
+      type.textContent = types[entry.type] || types.article;
+      meta.append(type);
+      if (entry.summary || ((!entry.type || entry.type === 'article') && entry.lang && entry.lang !== lang)) {
+        const edition = document.createElement('span');
+        edition.textContent = entry.summary ? (zh ? '英文摘要' : 'English summary') :
           entry.lang === 'zh-CN' ? 'Chinese original' : '英文原文';
-        link.append(badge);
+        meta.append(edition);
       }
+      link.append(meta);
       item.append(link);
       results.append(item);
     }

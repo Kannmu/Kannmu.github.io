@@ -9,6 +9,7 @@ common:
     datasets: Data downloads
     example: Worked example
     example_for: Worked example for %name%
+    browser_play: Play in browser
     updated: Updated
   zh-CN:
     categories: 分类目录
@@ -20,6 +21,7 @@ common:
     datasets: 数据下载
     example: 使用示例
     example_for: “%name%”的使用示例
+    browser_play: 浏览器游玩
     updated: 更新日期
 tools:
   en:

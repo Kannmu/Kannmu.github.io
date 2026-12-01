@@ -1,5 +1,14 @@
-<section class="tool-editorial tool-editorial--calcflow">
-  {% include tool-guide.html tool_id='calcflow' query=true anchor='tool-notes' %}
-  <nav data-tool-lang="en" lang="en" aria-label="CalcFlow links"><a href="#calc-main">Back to the calculator</a><a href="{{ '/tools/' | relative_url }}">All tools</a></nav>
-  <nav data-tool-lang="zh-CN" lang="zh-CN" aria-label="CalcFlow 相关链接"><a href="#calc-main">返回计算器</a><a href="{{ '/zh/tools/' | relative_url }}">全部工具</a></nav>
+<section class="tool-editorial tool-editorial--calcflow kt-shell">
+  {% include tool-guide.html tool_id='calcflow' anchor='tool-notes' %}
+  {% if page.lang == 'zh-CN' %}
+  <nav aria-label="CalcFlow 相关链接">
+    <a class="kt-button calc-editorial-link" href="#calc-main">返回计算器</a>
+    <a class="kt-button calc-editorial-link" href="{{ '/zh/tools/' | relative_url }}">全部工具</a>
+  </nav>
+  {% else %}
+  <nav aria-label="CalcFlow links">
+    <a class="kt-button calc-editorial-link" href="#calc-main">Back to the calculator</a>
+    <a class="kt-button calc-editorial-link" href="{{ '/tools/' | relative_url }}">All tools</a>
+  </nav>
+  {% endif %}
 </section>

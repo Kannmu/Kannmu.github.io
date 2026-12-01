@@ -1,14 +1,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#101a15">
+{% include site-theme.html %}
 {% include site-verification.html %}
 {% include seo-head.html %}
 {% include ads.html %}
 {%- comment -%} Run locale and page setup before any blocking stylesheets. {%- endcomment %}
 {% if page.translation_key %}{% include site-locale.html early=true %}{% endif %}
 <script>
-  document.documentElement.classList.add('js');
   document.addEventListener('DOMContentLoaded', function () {
     var floor = Number(new URLSearchParams(location.search).get('sp'));
     if (!Number.isInteger(floor) || floor < 1 || location.hash) return;
@@ -28,7 +26,7 @@
 <link rel="stylesheet" href="{{ '/assets/space/css/prose.css' | relative_url }}?v={{ site.asset_versions.prose_css }}">
 {% endif %}
 {% if page.extra_css %}<link rel="stylesheet" href="{{ page.extra_css | relative_url }}">{% endif %}
-<link rel="stylesheet" href="{{ '/css/reading.css' | relative_url }}">
+<link rel="stylesheet" href="{{ '/css/reading.css' | relative_url }}?v={{ site.asset_versions.reading_css }}">
 <link rel="stylesheet" href="{{ '/css/readability.css' | relative_url }}?v={{ site.asset_versions.readability_css }}">
 {% include ad-styles.html %}
 {% include site-chrome-assets.html %}

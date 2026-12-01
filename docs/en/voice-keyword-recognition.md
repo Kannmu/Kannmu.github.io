@@ -4,7 +4,7 @@ title: Recognizing spoken keywords offline
 description: Compare traditional audio features with mel spectrograms and ResNet-18 for custom voice keywords.
 lang: en
 note_summary: true
-original_post: /2023/08/27/VoiceRecognition/
+original_post: /zh/2023/08/27/VoiceRecognition/
 date: 2023-08-27
 permalink: /en/voice-keyword-recognition/
 ads: false

@@ -4,7 +4,7 @@ title: What 71,544 Steam games look like in charts
 description: Explore Steam game release dates, prices, reviews, developers, and tags in a historical dataset.
 lang: en
 note_summary: true
-original_post: /2023/11/05/Steam-game-data-visualization/
+original_post: /zh/2023/11/05/Steam-game-data-visualization/
 date: 2023-11-05
 permalink: /en/steam-game-data-visualization/
 ads: false

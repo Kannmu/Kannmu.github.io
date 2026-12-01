@@ -165,9 +165,9 @@ def check_games(base, desktop, mobile, static):
     search_zh.fill("交易模拟")
     card = mobile.locator("#game-t-sim").get_by_role("link", name="T-Sim 做T训练场")
     expect(card).to_be_visible()
-    expect(card).to_have_attribute("href", "/tools/t-sim/?lang=zh-CN")
+    expect(card).to_have_attribute("href", "/tools/t-sim/zh/")
     card.tap()
-    expect(mobile).to_have_url(f"{base}/tools/t-sim/?lang=zh-CN")
+    expect(mobile).to_have_url(f"{base}/tools/t-sim/zh/")
     expect(mobile.locator("#app")).not_to_be_empty()
 
     static.goto(f"{base}/games/", wait_until="domcontentloaded")

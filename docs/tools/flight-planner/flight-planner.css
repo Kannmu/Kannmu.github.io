@@ -20,9 +20,11 @@
 .kt-flight-planner .kt-main > .ad-slot { width: min(100% - 40px, var(--fp-max)); margin-inline: auto; }
 .fp :where(button, select) { cursor: pointer; }
 .fp :where(button, select):disabled { cursor: default; }
-.fp-atlas { position: relative; isolation: isolate; color-scheme: dark; color: var(--fp-globe-text); background: var(--fp-atlas); min-height: 416px; overflow: clip; }
+.fp-atlas { position: relative; isolation: isolate; color-scheme: dark; color: var(--fp-globe-text); background: var(--fp-atlas); min-height: 330px; overflow: clip; }
 .fp-stage { position: absolute; inset: 0; }
-.fp-stage:not(:has(canvas)) { background: url('./earth.webp') 50% 45% / min(920px, 128%) auto no-repeat; }
+.fp-stage:not(:has(canvas)) { background: url('./earth.webp') 50% 45% / cover no-repeat; }
+.fp-heading .fp-map-status:not(:empty) { max-inline-size: 23rem; margin-block-start: .4rem; }
+.fp-map-status:empty { position: absolute; }
 .fp-atlas-layout { min-height: inherit; position: relative; pointer-events: none; }
 .fp-atlas button { pointer-events: auto; }
 .fp-heading { position: absolute; top: 25px; left: 0; z-index: 3; }
@@ -75,7 +77,7 @@
 .fp-airport-label[data-endpoint='to'] { --fp-leader: var(--fp-to); --fp-leader-length: 10px; border-color: var(--fp-to); color: var(--fp-to); }
 
 .fp-search-band { background: var(--kt-panel); border-bottom: 1px solid var(--kt-line); }
-.fp-search { padding-block: 8px 17px; }
+.fp-search { padding-block: 16px 10px; }
 .fp-search fieldset { display: block; border: 0; margin: 0; padding: 0; min-inline-size: 0; }
 .fp-trip { display: flex; gap: 0; width: max-content; margin-bottom: 12px; border: 1px solid var(--kt-line); border-radius: 6px; background: var(--kt-bg); }
 .fp-trip label { position: relative; }
@@ -85,7 +87,7 @@
 .fp-trip input:focus-visible + span { outline: 2px solid var(--kt-accent); outline-offset: 1px; }
 .fp-input-row { display: grid; grid-template-columns: minmax(0, 1fr) 42px minmax(0, 1fr) minmax(146px, .84fr) max-content; gap: 10px; align-items: end; }
 .fp-input-row:has(.fp-dates--round) { grid-template-columns: minmax(0, 1fr) 42px minmax(0, 1fr) minmax(280px, 1.65fr) max-content; }
-.fp-place, .fp-dates label { min-width: 0; }
+.fp-place, .fp-dates > div { min-width: 0; }
 .fp-input-row .kt-label { margin-bottom: 4px; color: var(--kt-muted); font-size: 13px; font-weight: 700; }
 .fp-input-row .kt-field { min-height: 43px; min-width: 0; padding-block: 7px; background: var(--kt-panel); font-weight: 560; }
 .fp-place { position: relative; }
@@ -102,9 +104,12 @@
 .fp-preferences .kt-field { width: auto; padding: 4px 6px; min-height: 33px; font-size: 13px; }
 .fp-check { cursor: pointer; }
 .fp-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--kt-accent); }
+.fp-date-hint { margin: 6px 0 0; font-size: 13px; color: var(--kt-muted); }
 .fp-message { margin: 10px 0 0; font-size: 13px; color: var(--kt-muted); }
-.fp-message:empty { display: none; }
+.fp-message:empty { position: absolute; margin: 0; }
 .fp-message[data-tone='error'] { color: var(--kt-error); }
+.fp-fallback { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: 4px; font-size: 13px; }
+.fp-fallback a { display: inline-flex; align-items: center; min-block-size: 30px; }
 .fp-options { position: absolute; z-index: 4; inset: calc(100% + 4px) auto auto 0; width: max(100%, 245px); max-width: min(390px, 85vw); max-height: 255px; overflow: auto; margin: 0; padding: 4px; border: 1px solid var(--kt-line); border-radius: 6px; background: var(--kt-panel); box-shadow: 0 8px 20px #132c2430; list-style: none; }
 .fp-option { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 4px; cursor: pointer; }
 .fp-option:hover, .fp-option[aria-selected='true'] { background: var(--kt-tint); }
@@ -154,8 +159,8 @@
 
 @media (max-width: 760px) {
   .kt-flight-planner .kt-header .kt-shell, .fp-shell, .kt-flight-planner .kt-footer > div { width: calc(100% - 28px); }
-  .fp-atlas { min-height: 386px; }
-  .fp-stage { inset-block: 83px 43px; }
+  .fp-atlas { min-height: 295px; }
+  .fp-stage:has(canvas) { inset-block: 78px 38px; }
   .fp-heading { top: 16px; }
   .fp-heading h1 { font-size: 27px; }
   .fp-airport-count { margin-top: 4px; }
@@ -172,7 +177,7 @@
   .fp-results { padding-top: 19px; }
 }
 @media (max-width: 520px) {
-  .fp-atlas { min-height: 370px; }
+  .fp-atlas { min-height: 275px; }
   .fp-heading h1 { font-size: 23px; }
   .fp-heading p { font-size: 12px; }
   .fp-atlas-route { display: none; }

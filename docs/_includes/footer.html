@@ -1,8 +1,8 @@
 {% include site-footer.html %}
 
-{% unless page.site_interactions == false %}
+{% if include.interactions != false and page.site_interactions != false %}
 <script src="{{ '/js/site.js' | relative_url }}?v={{ site.asset_versions.site_js }}" defer></script>
-{% endunless %}
+{% endif %}
 {% if page.academic_sync %}
 <script src="{{ '/js/academic-sync.js' | relative_url }}?v={{ site.asset_versions.academic_sync_js }}" defer fetchpriority="low"></script>
 {% endif %}

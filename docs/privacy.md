@@ -8,13 +8,14 @@ permalink: /privacy/
 ads: false
 ---
 
-This policy covers Kannmu Blog and the browser tools at `kannmu.top`. Questions? Email [{{ site.email }}](mailto:{{ site.email }}).
+This policy covers the blog and browser tools on kannmu.top.
+
+Questions? [Email {{ site.email }}](mailto:{{ site.email }}) or [see contact details]({{ '/about/#contact' | relative_url }}).
 
 ## Hosting and local storage
 
 - GitHub Pages and a CDN deliver the site. For delivery and security, they may receive your IP address, requested URL, browser, referrer, and request time. See [GitHub’s privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) and [Cloudflare’s privacy policy](https://www.cloudflare.com/privacypolicy/). Kannmu has no site accounts.
 - Some tools save preferences, API settings, or drafts in your browser. PhoLo processes your chosen photos on your device. CalcFlow does its calculations on your device. Clearing site data can remove saved work; review exports before sharing them.
-
 - Your language choice is saved in this browser. Without a choice, the site uses the country Cloudflare identifies from your connection to select a default language.
 
 ## External services
@@ -31,4 +32,4 @@ If a privacy message appears, use it to accept, refuse, or withdraw consent. Dep
 
 - Manage ad personalization in [My Ad Center](https://myadcenter.google.com/) or [YourAdChoices](https://optout.aboutads.info/).
 - Block third-party cookies or clear saved site data in your browser settings.
-- See our publisher information in [ads.txt]({{ '/ads.txt' | relative_url }}).
+- Find publisher information in [<code>ads.txt</code>]({{ '/ads.txt' | relative_url }}).

@@ -3,7 +3,7 @@ layout: page
 title: Used camera price history
 description: Find the 2024 Xianyu asking-price archive or look up dated US eBay sales in the new tool.
 lang: en
-original_post: /2024/09/06/Camera-Market/
+original_post: /zh/2024/09/06/Camera-Market/
 date: 2024-09-06
 permalink: /en/camera-market/
 canonical_url: https://kannmu.top/tools/camera-prices/

@@ -62,8 +62,8 @@ def check_interaction(browser, base):
         for path, lang, lang_count in (
             ("reading-friction/", "en", 1),
             ("flight-planner/zh/", "zh-CN", 1),
-            ("image-studio/?lang=zh-CN", "zh-CN", 2),
-            ("pholo/?lang=zh-CN", "zh-CN", 2),
+            ("image-studio/?lang=zh-CN", "zh-CN", 1),
+            ("pholo/zh/", "zh-CN", 1),
         ):
             page.goto(base + "/tools/" + path, wait_until="domcontentloaded")
             expect(page.locator("html")).to_have_attribute("lang", lang)

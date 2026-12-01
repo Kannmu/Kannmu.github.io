@@ -1,0 +1,52 @@
+groups:
+  - title: { en: Interaction systems, zh: 交互系统 }
+    code: P
+    entries:
+      - id: pf-caupa
+        profile_key: caupa
+      - id: pf-take-a-look
+        title:
+          zh: Take-A-Look 远距离目标选取
+          en: Take-A-Look distant target selection
+        detail:
+          zh: 在工业虚拟现实场景中，用自然手势选中远处的设备，无需走到设备旁。
+          en: Select distant equipment in industrial VR with natural hand gestures, without walking up to it.
+      - id: pf-ergounity
+        title:
+          zh: ErgoUnity 工效学实验框架
+          en: ErgoUnity ergonomics experiment framework
+        detail:
+          zh: 开源 Unity 框架，用于配置实验流程、记录和分析数据，以及复用界面和组件。
+          en: An open-source Unity framework for configuring experiments, recording and analyzing data, and reusing UI and components.
+        href: https://github.com/Kannmu/ErgoLabUnity
+      - id: pf-multimodal
+        title:
+          zh: 手势、眼动与语音交互
+          en: Gesture, gaze, and speech interaction
+        detail:
+          zh: 负责整合语音识别、Unity、UDP 通信、界面和动画，研究同一任务中的多通道分工与冲突。
+          en: Led integration of speech recognition, Unity, UDP, UI, and animations to study how input channels share tasks and conflict.
+  - title: { en: 'Hardware & machinery', zh: 硬件与机械 }
+    code: H
+    entries:
+      - id: pf-pneumatic-motor
+        title:
+          zh: MRI 环境下的气动步进马达
+          en: Pneumatic stepper motor for MRI environments
+        detail:
+          zh: 面向 MRI 环境的全非金属机器人驱动，采用自润滑 POM 行星齿轮。
+          en: An all-nonmetallic robot drive designed for MRI environments, using self-lubricating POM planetary gears.
+      - id: pf-robocon
+        title:
+          zh: ROBOCON R1 机器人
+          en: ROBOCON R1 robot
+        detail:
+          zh: 负责整机机械结构和驱动电路设计，带队完成装配与调试。团队获全国大学生机器人大赛国家一等奖。
+          en: Led mechanical and drive-circuit design, assembly, and testing. The team won national first prize at ROBOCON.
+      - id: pf-instrumentation
+        title:
+          zh: 实验装置与测量链路
+          en: Lab instruments and data capture
+        detail:
+          zh: 将压力传感器、脑电设备、眼动仪和 STM32 接入实验软件，完成时钟同步和数据清洗。
+          en: Connected pressure sensors, EEG equipment, eye trackers, and STM32 boards to experiment software, with synchronized clocks and data cleaning.

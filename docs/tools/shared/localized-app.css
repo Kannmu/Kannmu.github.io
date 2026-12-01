@@ -1,0 +1,35 @@
+/* Keep the tool's workspace within the viewport after adding site navigation. */
+.pholo-viewport {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  block-size: 100dvh;
+}
+.pholo-viewport > #app { min-block-size: 0; }
+.pholo-viewport #app .app-shell { block-size: 100%; }
+
+body[data-mood]:has(> #stage) {
+  display: flex;
+  flex-direction: column;
+}
+body[data-mood] > .kt-header { position: relative; z-index: 1; }
+body[data-mood] > #stage {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+}
+body[data-mood] #stage > #overlay { position: absolute; }
+
+.kt-calcflow .tool-editorial--calcflow {
+  inline-size: min(100% - 32px, 980px);
+  margin: 1rem auto 2.5rem;
+}
+.kt-calcflow .tool-editorial--calcflow > .tool-guide { max-inline-size: 100%; }
+.kt-calcflow .tool-editorial--calcflow nav { margin-block-start: .75rem; }
+.kt-calcflow .calc-editorial-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2rem;
+  padding-inline: .5rem;
+  text-underline-offset: .2em;
+}
+.kt-calcflow .calc-editorial-link:focus-visible { outline-offset: 3px; }

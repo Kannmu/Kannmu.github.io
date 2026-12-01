@@ -304,10 +304,9 @@ const english = {
   "<section class=\"how card\" data-v-32181e5e><h3 data-v-32181e5e>怎么玩</h3><ol data-v-32181e5e><li data-v-32181e5e>你手上已经有一笔<b data-v-32181e5e>底仓</b>，今天要在分时图上做 T。</li><li data-v-32181e5e><b class=\"up\" data-v-32181e5e>正T</b>：先低买，再卖出等量底仓；<b class=\"down\" data-v-32181e5e>倒T</b>：先高卖，再低位买回。 </li><li data-v-32181e5e>A 股 T+1：当天买入的股票当天不能卖，所以要先有底仓才能做 T。</li><li data-v-32181e5e>收盘后系统会告诉你：赚了多少、每一笔买在了什么位置、当天最理想的做法是什么。</li></ol><p class=\"faint small\" data-v-32181e5e> 快捷键：空格 暂停/继续 · B 买入 · S 卖出 · 1~4 选择规模 · F 跳到下一个关键点 · ↵ 收盘 </p></section>": "<section class=\"how card\" data-v-32181e5e><h3 data-v-32181e5e>How to play</h3><ol data-v-32181e5e><li data-v-32181e5e>You start with a <b data-v-32181e5e>base position</b>. The aim is to trade during the day and finish with the same number of shares.</li><li data-v-32181e5e><b class=\"up\" data-v-32181e5e>Buy first</b>: buy low, then sell the same number from your base position. <b class=\"down\" data-v-32181e5e>Sell first</b>: sell high, then buy back the same number. </li><li data-v-32181e5e>Under China’s T+1 rule, you can’t sell shares you bought today until the next trading day. That’s why you start with shares.</li><li data-v-32181e5e>At the close, see your return, the timing of each trade, and the best possible trade for that day.</li></ol><p class=\"faint small\" data-v-32181e5e> Shortcuts: Space pause/resume · B buy · S sell · 1–4 order size · F next key moment · Enter close </p></section>",
 };
 
-export const chinese = /^zh(?:-|$)/i.test(new URLSearchParams(location.search).get('lang') || '');
+export const chinese = /^zh(?:-|$)/i.test(document.documentElement.lang);
 export const text = key => chinese ? key : (english[key] ?? key);
 
-document.documentElement.lang = chinese ? 'zh-CN' : 'en';
 for (const el of document.querySelectorAll('[data-zh]')) {
   if (chinese) el.textContent = el.dataset.zh;
 }
@@ -315,13 +314,4 @@ for (const attr of ['aria-label', 'data-tooltip', 'placeholder', 'content']) {
   for (const el of document.querySelectorAll(`[data-zh-${attr}]`)) {
     if (chinese) el.setAttribute(attr, el.getAttribute(`data-zh-${attr}`));
   }
-}
-
-const language = document.getElementById('tool-language');
-if (language) {
-  const url = new URL(location.href);
-  url.searchParams.set('lang', chinese ? 'en' : 'zh-CN');
-  language.href = url.href;
-  language.lang = language.hreflang = chinese ? 'en' : 'zh-CN';
-  language.querySelector('span').textContent = chinese ? 'English' : '简体中文';
 }

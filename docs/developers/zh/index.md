@@ -1,7 +1,7 @@
 ---
 layout: page
 title: Kannmu 公共数据 API
-description: 通过 HTTPS 读取工具和游戏目录、文章索引、学术资料和 GGUF 数据集。
+description: 通过 HTTPS 读取工具和游戏目录、站内搜索索引、学术资料和 GGUF 数据集。
 lang: zh-CN
 translation_key: developers
 permalink: /developers/zh/
@@ -16,7 +16,7 @@ ads: false
 
 - [`/tools/catalog.json`]({{ '/tools/catalog.json' | relative_url }}) 返回分组 `groups` 和工具列表 `tools`。每个工具都有 `id` 和页面地址 `url`。部分工具通过 `resources.data` 提供数据。
 - [`/games/catalog.json`]({{ '/games/catalog.json' | relative_url }}) 返回分组 `groups` 和游戏列表 `games`。有译文时，可从 `localized_urls` 获取对应页面地址。
-- [`/search.json`]({{ '/search.json' | relative_url }}) 返回文章索引数组，包含标题 `title`、地址 `url`、语言 `lang` 和关键词。译文条目的 `note` 指向原文。相对路径以站点根地址为准。
+- [`/search.json`]({{ '/search.json' | relative_url }}) 收录文章、工具、游戏和作品。用 `type` 和 `lang` 筛选，用 `note` 归并不同语言版本。仅文章条目的 `note` 指向原文路径。
 - [`/tools/gguf-size-planner/data.json`]({{ '/tools/gguf-size-planner/data.json' | relative_url }}) 返回 GGUF 文件大小和来源链接。`rows[].cells.total_bytes` 是文件包总字节数，`updated_at` 是快照时间。
 - [`/about/profile.json`]({{ '/about/profile.json' | relative_url }}) 返回学术资料，包含研究主题 `research_topics`、论文计数 `publication_counts` 和论文列表 `publications`。
 

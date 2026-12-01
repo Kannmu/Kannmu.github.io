@@ -6,10 +6,7 @@
 
 <body{% if page.page_jumps %} id="top"{% endif %} class="{% if page.body-class %}{{ page.body-class }} {% endif %}{% if page.url == '/' %}page-root{% else %}{{ page.url | slugify }}{% endif %}">
 
-    <a class="skip-link" href="#main">{% if document_lang == 'zh-CN' %}跳到正文{% else %}Skip to content{% endif %}</a>
-
-    {% include site-nav.html theme=true %}
-    {% include search.html %}
+    {% include header.html main_id='main' %}
 
     <main id="main" tabindex="-1">
         {% if page.page_jumps %}

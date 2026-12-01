@@ -4,7 +4,7 @@ title: 'OpenMonitor: Windows CPU, GPU, and memory in your terminal'
 description: Monitor CPU, GPU, video memory, RAM, Wi-Fi, and supported Bluetooth battery levels from a Windows terminal.
 lang: en
 translation_key: openmonitor
-original_post: /2024/03/01/OpenMonitor/
+original_post: /zh/2024/03/01/OpenMonitor/
 date: 2024-03-01
 permalink: /en/openmonitor/
 ads: false

@@ -1,6 +1,5 @@
 en:
   title: Undercover Pair Lab
-  paper: Research PDF
   mode: Mode
   play: Play a round
   deck: Build a deck
@@ -68,7 +67,6 @@ en:
     settings: Back to setup
 zh-CN:
   title: 谁是卧底词对工坊
-  paper: 研究论文 PDF
   mode: 模式
   play: 玩一局
   deck: 组词包

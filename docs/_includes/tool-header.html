@@ -1,0 +1,46 @@
+{%- assign header_lang = include.lang | default: page.lang | default: 'en' -%}
+{%- assign header_base = '/tools/' | append: page.tool_id | append: '/' -%}
+{%- assign header_en = include.en_url | default: header_base -%}
+{%- assign header_zh = header_base | append: 'zh/' -%}
+{%- assign header_zh = include.zh_url | default: header_zh -%}
+{%- assign header_home = '/' -%}
+{%- assign header_tools = '/tools/' -%}
+{%- assign header_back = 'All tools' -%}
+{%- assign header_brand = 'Kannmu' -%}
+{%- assign header_nav = 'Tool navigation' -%}
+{%- assign header_alt = header_zh -%}
+{%- assign header_alt_lang = 'zh-CN' -%}
+{%- assign header_alt_label = '简体中文' -%}
+{%- if header_lang == 'zh-CN' -%}
+  {%- assign header_home = '/zh/' -%}
+  {%- assign header_tools = '/zh/tools/' -%}
+  {%- assign header_back = '全部工具' -%}
+  {%- assign header_brand = '涵无' -%}
+  {%- assign header_nav = '工具导航' -%}
+  {%- assign header_alt = header_en -%}
+  {%- assign header_alt_lang = 'en' -%}
+  {%- assign header_alt_label = 'English' -%}
+{%- endif -%}
+{%- assign header_locales = site.data[page.tool_locale_data] -%}
+{%- assign header_locale = header_locales[header_lang] -%}
+{%- assign header_back = header_locale.shell.back | default: header_back -%}
+<header class="kt-header">
+  <nav class="kt-shell" aria-label="{{ header_nav }}">
+    <a class="kt-nav-link" href="{{ header_tools | relative_url }}">{% include ui-icon.html name='arrow-left' class='kt-directional' %}<span data-kt-copy="back">{{ header_back | escape }}</span></a>
+    <div class="kt-header-links">
+      <a class="kt-brand" href="{{ header_home | relative_url }}"><span aria-hidden="true">K</span><bdi data-kt-brand-label>{{ header_brand }}</bdi></a>
+      {% if header_locale and include.minimal != true %}
+      <details class="kt-language-menu" data-kt-languages>
+        <summary class="kt-language" aria-label="{{ header_locale.shell.language | escape }}" data-kt-label="language">{% include ui-icon.html name='globe' %}<bdi data-kt-native>{{ header_locale.native | escape }}</bdi>{% include ui-icon.html name='chevron-down' %}</summary>
+        <ul>
+          {% for entry in header_locales %}
+          <li><a href="{{ header_base | append: entry[1].path | relative_url }}" data-tool-locale="{{ entry[0] | escape }}" hreflang="{{ entry[0] | escape }}" lang="{{ entry[0] | escape }}" dir="{{ entry[1].direction | escape }}"{% if entry[0] == header_lang %} aria-current="page"{% endif %}>{{ entry[1].native | escape }}</a></li>
+          {% endfor %}
+        </ul>
+      </details>
+      {% elsif include.single_locale != true %}
+      <a class="kt-language" href="{{ header_alt | relative_url | escape }}" hreflang="{{ header_alt_lang }}" lang="{{ header_alt_lang }}" data-tool-language>{% include ui-icon.html name='globe' %}{{ header_alt_label }}</a>
+      {% endif %}
+    </div>
+  </nav>
+</header>

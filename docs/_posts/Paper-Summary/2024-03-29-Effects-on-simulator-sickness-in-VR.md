@@ -1,4 +1,5 @@
 ---
+redirect_from: /2024/03/29/Effects-on-simulator-sickness-in-VR/
 layout: post
 title: "论文研读：VR 移动方式如何影响眩晕"
 subtitle: "Paper reading"

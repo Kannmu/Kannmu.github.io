@@ -2,35 +2,22 @@
 {%- assign tool_lang = page.lang | default: 'en' -%}
 {%- assign tool_base = '/tools/' | append: page.tool_id | append: '/' -%}
 {%- assign tool_zh = tool_base | append: 'zh/' -%}
-{%- assign tool_alt = tool_zh -%}
-{%- assign tool_alt_lang = 'zh-CN' -%}
-{%- assign tool_alt_label = '简体中文' -%}
-{%- assign tool_back = 'All tools' -%}
 {%- assign tool_back_url = '/tools/' -%}
 {%- assign tool_skip = 'Skip to content' -%}
 {%- assign tool_privacy = 'Privacy' -%}
 {%- assign tool_data_label = 'Data downloads' -%}
 {%- assign tool_footer = 'Kannmu Tools' -%}
-{%- assign tool_home = '/' -%}
 {%- assign tool_privacy_url = '/privacy/' -%}
-{%- assign tool_nav = 'Tool navigation' -%}
 {%- if tool_lang == 'zh-CN' -%}
-  {%- assign tool_alt = tool_base -%}
-  {%- assign tool_alt_lang = 'en' -%}
-  {%- assign tool_alt_label = 'English' -%}
-  {%- assign tool_back = '工具箱' -%}
   {%- assign tool_back_url = '/zh/tools/' -%}
   {%- assign tool_skip = '跳到正文' -%}
   {%- assign tool_privacy = '隐私' -%}
   {%- assign tool_data_label = '数据下载' -%}
-  {%- assign tool_home = '/zh/' -%}
   {%- assign tool_privacy_url = '/zh/privacy/' -%}
-  {%- assign tool_nav = '工具导航' -%}
 {%- endif %}
 {%- assign tool_locales = site.data[page.tool_locale_data] -%}
 {%- assign tool_locale = tool_locales[tool_lang] -%}
 {%- if tool_locale -%}
-  {%- assign tool_back = tool_locale.shell.back -%}
   {%- assign tool_skip = tool_locale.shell.skip -%}
   {%- assign tool_privacy = tool_locale.shell.privacy -%}
   {%- assign tool_data_label = tool_locale.shell.data -%}
@@ -55,6 +42,7 @@
   {% if tool_meta.machine.data %}<link rel="alternate" type="application/json" href="{{ tool_base | append: tool_meta.machine.data | absolute_url | escape }}">{% endif %}
   <link rel="icon" href="{{ '/img/favicon_K.ico' | relative_url }}">
   <link rel="stylesheet" href="{{ '/tools/shared/tool.css' | relative_url }}?v={{ site.asset_versions.tool_css }}">
+  <link rel="stylesheet" href="{{ '/tools/shared/tool-header.css' | relative_url }}?v={{ site.asset_versions.tool_header_css }}">
   {% include ad-styles.html %}
   {% for stylesheet in page.tool_shared_styles %}
   <link rel="stylesheet" href="{{ stylesheet | relative_url }}">
@@ -67,26 +55,7 @@
 </head>
 <body class="kt{% if page.tool_id %} kt-{{ page.tool_id | escape }}{% endif %}">
   <a class="kt-skip" href="#main" data-kt-copy="skip">{{ tool_skip | escape }}</a>
-  <header class="kt-header">
-    <nav class="kt-shell" aria-label="{{ tool_nav }}">
-      <a class="kt-nav-link" href="{{ tool_back_url | relative_url }}">{% include ui-icon.html name='arrow-left' class='kt-directional' %}<span data-kt-copy="back">{{ tool_back | escape }}</span></a>
-      <div class="kt-header-links">
-        {% if tool_locale %}
-        <details class="kt-language-menu" data-kt-languages>
-          <summary class="kt-language" aria-label="{{ tool_locale.shell.language | escape }}" data-kt-label="language">{% include ui-icon.html name='globe' %}<bdi data-kt-native>{{ tool_locale.native | escape }}</bdi>{% include ui-icon.html name='chevron-down' %}</summary>
-          <ul role="list">
-            {% for entry in tool_locales %}
-            <li><a href="{{ tool_base | append: entry[1].path | relative_url }}" data-tool-locale="{{ entry[0] | escape }}" hreflang="{{ entry[0] | escape }}" lang="{{ entry[0] | escape }}" dir="{{ entry[1].direction | escape }}"{% if entry[0] == tool_lang %} aria-current="page"{% endif %}>{{ entry[1].native | escape }}</a></li>
-            {% endfor %}
-          </ul>
-        </details>
-        {% else %}
-        <a class="kt-language" href="{{ tool_alt | relative_url }}" hreflang="{{ tool_alt_lang }}" lang="{{ tool_alt_lang }}" data-tool-language>{% include ui-icon.html name='globe' %}{{ tool_alt_label }}</a>
-        {% endif %}
-        <a class="kt-brand" href="{{ tool_home | relative_url }}"><span aria-hidden="true">K</span><bdi data-kt-brand-label>{% if tool_lang == 'zh-CN' %}涵无{% else %}Kannmu{% endif %}</bdi></a>
-      </div>
-    </nav>
-  </header>
+  {% include tool-header.html lang=tool_lang en_url=tool_base zh_url=tool_zh %}
   <main class="kt-shell kt-main" id="main" tabindex="-1">
     {{ content }}
     {% include ad-unit.html slot='tool_end' %}

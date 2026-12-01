@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="{{ page.lang | escape }}">
+  <head>
+
+    <meta charset="UTF-8" />
+    {% include static-tools/app-head.html %}
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="{{ app_en | append: 'pholo-mark.svg' | relative_url }}" />
+    <meta name="theme-color" content="#f5f5f3" />
+
+    <link rel="alternate" type="application/json" href="{{ site.tool_catalog_path | relative_url }}" />
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"WebApplication","name":"PhoLo","url":"{{ page.url | absolute_url }}","applicationCategory":"MultimediaApplication","operatingSystem":"Any","inLanguage":"{{ page.lang }}","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+    </script>
+    <script type="module" crossorigin src="{{ app_en | append: 'assets/index-5636fa73.js' | relative_url }}"></script>
+    <link rel="stylesheet" crossorigin href="{{ app_en | append: 'assets/index-BqNuYi77.css' | relative_url }}">
+
+  <meta name="robots" content="max-image-preview:large">
+  <link rel="stylesheet" href="{{ '/tools/shared/editorial.css' | relative_url }}">
+  {% include ads.html %}
+</head>
+  <body>
+  <div class="pholo-viewport">
+    {% include tool-header.html lang=page.lang en_url=app_en zh_url=app_zh minimal=true %}
+    <div id="app" tabindex="-1"></div>
+  </div>
+    {% include static-tools/pholo.html %}
+</body>
+</html>

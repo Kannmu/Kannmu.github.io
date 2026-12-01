@@ -10,7 +10,11 @@ layout: space
 {%- assign rd_cat = page.categories | join: ' / ' -%}
 {%- assign post_locale = page.lang | default: site.lang -%}
 {%- assign post_prefix = '' -%}
-{%- if post_locale == 'zh-CN' -%}{%- assign post_prefix = '/zh' -%}{%- endif -%}
+{%- assign post_label_lang = 'en' -%}
+{%- if post_locale == 'zh-CN' -%}
+  {%- assign post_prefix = '/zh' -%}
+  {%- assign post_label_lang = 'zh' -%}
+{%- endif -%}
 {%- assign post_home = '/' | prepend: post_prefix -%}
 {%- assign post_archive = '/archive/' | prepend: post_prefix -%}
 {%- assign post_about = '/about/' | prepend: post_prefix -%}
@@ -64,7 +68,9 @@ layout: space
       {% if page.tags and page.tags.size > 0 %}
       <div class="rd-tags">
         <span class="sp-label"><span data-zh>标签</span><span data-en>Tags</span></span>
-        {% for tag in page.tags %}<a class="sp-chip" href="{{ post_archive | relative_url }}?tag={{ tag | cgi_escape }}">{{ tag | escape }}</a>{% endfor %}
+        {%- capture post_topic_keys -%}{%- include site-content/article-topic-keys.html tags=page.tags -%}{%- endcapture -%}
+        {%- assign post_topics = post_topic_keys | split: '|' | uniq -%}
+        {% for topic in post_topics %}<a class="sp-chip" href="{{ post_archive | relative_url }}?tag={{ topic | cgi_escape }}">{% include site-content/article-topic-label.html topic=topic lang=post_label_lang %}</a>{% endfor %}
       </div>
       {% endif %}
     </header>
@@ -102,7 +108,12 @@ layout: space
            data-repo-id="{{ site.giscus.repo_id }}"
            data-category="{{ site.giscus.category }}"
            data-category-id="{{ site.giscus.category_id }}"
+           {% if site.giscus.mapping == 'pathname' and page.redirect_from %}
+           data-mapping="specific"
+           data-term="{{ page.redirect_from | remove_first: '/' | escape }}"
+           {% else %}
            data-mapping="{{ site.giscus.mapping }}"
+           {% endif %}
            data-reactions-enabled="{{ site.giscus.reactions_enabled }}"
            data-emit-metadata="{{ site.giscus.emit_metadata }}"
            data-input-position="{{ site.giscus.input_position }}"
@@ -162,7 +173,7 @@ layout: space
         <div class="rd-end__links">
           <a class="sp-link" href="{{ post_archive | relative_url }}">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-            <span><span data-zh>全部笔记</span><span data-en>All notes</span></span>
+            <span><span data-zh>文章</span><span data-en>Articles</span></span>
           </a>
           <a class="sp-link" href="{{ post_home | relative_url }}">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-6v-6H10v6H4z"/></svg>
@@ -372,6 +383,7 @@ layout: space
       s.setAttribute('data-category', d.category);
       s.setAttribute('data-category-id', d.categoryId);
       s.setAttribute('data-mapping', d.mapping);
+      if (d.term) s.setAttribute('data-term', d.term);
       s.setAttribute('data-reactions-enabled', d.reactionsEnabled);
       s.setAttribute('data-emit-metadata', d.emitMetadata);
       s.setAttribute('data-input-position', d.inputPosition);

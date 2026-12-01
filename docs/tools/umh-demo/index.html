@@ -1,6 +1,8 @@
 ---
 layout: null
 permalink: /tools/umh-demo/
+lang: zh-CN
+tool_id: umh-demo
 sitemap: true
 ---
 <!doctype html>
@@ -46,9 +48,11 @@ sitemap: true
     <script type="module" crossorigin src="./assets/index-113ea9a9.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-BHd0Tdi7.css">
     <link rel="stylesheet" href="../shared/tool-guide.css">
-    <link rel="canonical" href="https://kannmu.top/tools/umh-demo/">
-</head>
+    <link rel="stylesheet" href="{{ '/tools/shared/tool-header.css' | relative_url }}?v={{ site.asset_versions.tool_header_css }}">
+    <link rel="canonical" href="{{ page.url | absolute_url }}">
+  </head>
   <body>
+    {% include tool-header.html single_locale=true %}
     <div class="demo-guide">
       {% include tool-guide.html tool_id='umh-demo' lang='en' %}
       {% include tool-guide.html tool_id='umh-demo' lang='zh-CN' %}

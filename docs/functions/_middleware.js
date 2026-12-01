@@ -91,7 +91,42 @@ function withVary(headers) {
   return headers;
 }
 
+const LOCALIZED_APPS = new Set(['calcflow', 'genplant', 'image-studio', 'pholo', 't-sim', 'umh-display']);
+
+async function legacyDestination({ request, env }) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null;
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/\/index\.html$/, '/').replace(/\/?$/, '/');
+
+  if (path === '/Portfolio/' || path === '/zh/Portfolio/') {
+    url.pathname = path.toLowerCase();
+    return url;
+  }
+  const app = /^\/tools\/([a-z0-9-]+)\/$/.exec(path)?.[1];
+  if (LOCALIZED_APPS.has(app) && /^(?:zh|zh-cn)$/i.test(url.searchParams.get('lang') ?? '')) {
+    url.pathname = `${path}zh/`;
+    url.searchParams.delete('lang');
+    return url;
+  }
+
+  if (!env?.ASSETS || !/^\/\d{4}\/\d{2}\/\d{2}\/[a-z\d-]+\/$/i.test(path)) return null;
+  // Jekyll's redirect plugin also publishes static redirects for hosts without Pages Functions.
+  try {
+    const response = await env.ASSETS.fetch(new URL('/redirects.json', url));
+    if (!response.ok) return null;
+    const routes = await response.json();
+    const target = new URL(routes[path], url);
+    if (target.host === new URL('https://kannmu.top').host && target.pathname === `/zh${path}`) {
+      url.pathname = target.pathname;
+      return url;
+    }
+  } catch { /* Leave the static redirect in place if its metadata is unavailable. */ }
+  return null;
+}
+
 export async function onRequest(context) {
+  const destination = await legacyDestination(context);
+  if (destination) return Response.redirect(destination, 301);
   const response = await context.next();
   const contentType = response.headers.get('Content-Type')?.toLowerCase() ?? '';
   if (context.request.method !== 'GET' || !contentType.startsWith('text/html')) return response;

@@ -11,7 +11,6 @@ permalink: /tools/undercover-pair-lab/llms.txt
 
 - [Play or build a deck]({{ '/tools/undercover-pair-lab/' | absolute_url }})
 - [简体中文]({{ '/tools/undercover-pair-lab/zh/' | absolute_url }})
-- [SPS-DC paper]({{ '/tools/undercover-pair-lab/sps-dc.pdf' | absolute_url }})
 - [Word pool]({{ '/tools/undercover-pair-lab/pairs.json' | absolute_url }})
 - [Starter deck]({{ '/tools/undercover-pair-lab/sample-deck.json' | absolute_url }})
 
@@ -28,4 +27,4 @@ Choose topic, difficulty, round count and seed. With the same pool version and s
 - The CSV download is UTF-8 with a BOM and has `id,category,difficulty,word_en_a,word_en_b,word_zh_a,word_zh_b`, one row per round. Treat columns A and B as unordered alternatives; choose the majority word at random for each round.
 - In a game, show only the assigned word to each player and reveal both words when the round ends.
 
-引用时请注明 Kannmu、词库版本和论文链接。JSON 和 CSV 都含中英两列词；一轮请固定使用同一种语言。
+引用时请注明 Kannmu 和词库版本。JSON 和 CSV 都含中英两列词；一轮请固定使用同一种语言。

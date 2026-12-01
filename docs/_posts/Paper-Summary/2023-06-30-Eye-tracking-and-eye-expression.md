@@ -1,4 +1,5 @@
 ---
+redirect_from: /2023/06/30/Eye-tracking-and-eye-expression/
 layout: post
 title: "论文研读：用柔性电极追踪眼动和眨眼"
 subtitle: "Paper reading"

@@ -24,7 +24,8 @@
         {% if year_groups.size > 1 %}<span>{{ year_groups.last.name }}–{{ year_groups.first.name }}</span>{% endif %}
       </p>
       {% if site.RSS %}
-      <a class="sp-link ar-feed" href="{{ '/feed.xml' | relative_url }}" type="application/rss+xml">{% include ui-icon.html name='rss' %}{% if archive_zh %}RSS 订阅{% else %}RSS (Chinese){% endif %}</a>
+      {% assign archive_feed = site.data.feeds[page.lang] %}
+      <a class="sp-link ar-feed" href="{{ archive_feed.preview | relative_url }}">{% include ui-icon.html name='rss' %}{% if archive_zh %}RSS 订阅{% else %}RSS feed{% endif %}</a>
       {% endif %}
       {% if all_posts.size == 0 %}<p class="ar-empty">{% if archive_zh %}暂无文章。{% else %}No articles yet.{% endif %}</p>{% endif %}
     </header>
@@ -43,9 +44,8 @@
       {%- assign minor_chips = '' -%}
       {%- for topic in archive_topics -%}
         {%- if topic == '' -%}{%- continue -%}{%- endif -%}
-        {%- assign topic_copy = site.data.article_topics.labels[topic] -%}
         {%- assign topic_count = topic_keys | where_exp: 'key', 'key == topic' | size -%}
-        {%- capture chip -%}<button class="sp-chip ar-chip" type="button" data-arc-filter="{{ topic | escape }}" aria-pressed="false">{{ topic_copy[archive_lang] | default: topic | escape }}{% if topic_count > 1 %}<sup aria-hidden="true">{{ topic_count }}</sup>{% endif %}</button>{%- endcapture -%}
+        {%- capture chip -%}<button class="sp-chip ar-chip" type="button" data-arc-filter="{{ topic | escape }}" aria-pressed="false">{% include site-content/article-topic-label.html topic=topic lang=archive_lang %}{% if topic_count > 1 %}<sup aria-hidden="true">{{ topic_count }}</sup>{% endif %}</button>{%- endcapture -%}
         {%- if topic_count == 1 -%}
           {%- assign minor_chips = minor_chips | append: chip -%}
         {%- else -%}
@@ -127,8 +127,7 @@
                 {%- if row_topics.size > 0 -%}
                   <span class="ar-row__tags">
                     {%- for topic in row_topics -%}
-                      {%- assign topic_copy = site.data.article_topics.labels[topic] -%}
-                      {{ topic_copy[archive_lang] | default: topic | escape }}{% unless forloop.last %}, {% endunless %}
+                      {% include site-content/article-topic-label.html topic=topic lang=archive_lang %}{% unless forloop.last %}, {% endunless %}
                     {%- endfor -%}
                   </span>
                 {%- endif -%}

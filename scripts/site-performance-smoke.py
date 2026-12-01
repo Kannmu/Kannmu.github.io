@@ -19,7 +19,7 @@ def asset_boundaries(browser, base):
     page = context.new_page()
     for route, reader, directory in (
         ('/archive/', False, True), ('/zh/archive/', False, True),
-        ('/Portfolio/', False, True),
+        ('/portfolio/', False, True),
         ('/en/genplant/', True, False), ('/404.html', False, True),
     ):
         response = page.goto(base + route, wait_until='domcontentloaded')
@@ -106,7 +106,7 @@ def gallery_asset_boundaries(browser, base):
     page = context.new_page()
     requested = []
     page.on('request', lambda request: requested.append(urlsplit(request.url).path))
-    page.goto(base + '/Portfolio/#sp-pf-photography')
+    page.goto(base + '/portfolio/#sp-pf-photography')
     thumbnails = page.locator('[data-pf-photo] img')
     assert thumbnails.count() > 0
     for image in thumbnails.all():
@@ -114,8 +114,7 @@ def gallery_asset_boundaries(browser, base):
         assert int(image.get_attribute('width')) > 0
         assert int(image.get_attribute('height')) > 0
         image.scroll_into_view_if_needed()
-        expect(image).to_have_js_property('complete', True)
-        assert image.evaluate('img => img.naturalWidth') > 0
+        expect(image).not_to_have_js_property('naturalWidth', 0)
         assert urlsplit(image.evaluate('img => img.currentSrc')).path.startswith('/img/Backgrounds/thumbs/')
     assert not [path for path in requested if path.startswith('/img/Backgrounds/') and path.endswith('.jpg')], requested
     original = page.locator('[data-pf-photo]').first

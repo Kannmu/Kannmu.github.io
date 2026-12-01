@@ -1,6 +1,8 @@
 export function searchText(value) {
   return String(value ?? '').normalize('NFKC').toLowerCase()
-    .replace(/[\u2010-\u2015\u2212]/g, '-').trim().replace(/\s+/g, ' ');
+    .replace(/[\u2010-\u2015\u2212]/g, '-')
+    .replace(/(\p{Script=Han})(?=[a-z0-9])|([a-z0-9])(?=\p{Script=Han})/gu, '$1$2 ')
+    .trim().replace(/\s+/g, ' ');
 }
 
 export function searchTerms(query) {

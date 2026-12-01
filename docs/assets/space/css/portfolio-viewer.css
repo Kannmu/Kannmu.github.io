@@ -1,3 +1,17 @@
+body[data-sp-page='portfolio'] .pf-h2--photo {
+  display: flex;
+  align-items: center;
+  gap: .375em;
+}
+
+body[data-sp-page='portfolio'] .pf-row {
+  scroll-margin-block-start: 1rem;
+}
+
+body[data-sp-page='portfolio'] .pf-photo img {
+  display: block;
+}
+
 #pf-lb {
   width: 100%;
   max-width: 100%;

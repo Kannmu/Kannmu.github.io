@@ -4,7 +4,7 @@ title: Building a magnetic desk lamp
 description: A warm-white desk lamp with a USB-C charging board and a 3D-printed diffuser.
 lang: en
 translation_key: magnetic-light-note
-original_post: /2023/06/09/Magnetic-Light/
+original_post: /zh/2023/06/09/Magnetic-Light/
 date: 2023-06-09
 permalink: /en/magnetic-light/
 ads: false

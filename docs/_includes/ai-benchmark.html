@@ -11,8 +11,7 @@
 {%- assign writing_models = b.models | where_exp: 'row', 'row.writing != nil' -%}
 <div class="ab" data-benchmark data-url="{{ base | append: 'data.json' | relative_url }}">
   <header class="ab-heading">
-    <p class="ab-kicker"><svg aria-hidden="true"><use href="{{ icons }}#chart"></use></svg>{{ c.name }}</p>
-    <h1>{{ c.heading }}</h1>
+    <h1>{{ c.name | escape }}</h1>
     {% include tool-guide.html %}
     <p class="ab-snapshot"><span>{{ b.models.size }} {{ c.models }}</span><a href="#sources">{{ c.snapshot }} · <time datetime="{{ b.dates.writing }}">{{ b.dates.writing }}</time> <svg aria-hidden="true"><use href="{{ icons }}#arrow-up-right"></use></svg></a></p>
     <p class="ab-warning" role="status" data-stale hidden></p>

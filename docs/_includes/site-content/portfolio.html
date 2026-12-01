@@ -1,7 +1,7 @@
 {%- assign P = site.data.profile -%}
 {%- assign portfolio_zh = false -%}
-{%- if page.lang == 'zh-CN' -%}{%- assign portfolio_zh = true -%}{%- endif -%}
-{%- assign caupa = P.built | where: 'key', 'caupa' | first -%}
+{%- assign portfolio_lang = 'en' -%}
+{%- if page.lang == 'zh-CN' -%}{%- assign portfolio_zh = true -%}{%- assign portfolio_lang = 'zh' -%}{%- endif -%}
 
 <!-- =====================================================================
      01 · PROTOTYPES · HARDWARE
@@ -11,104 +11,37 @@
   <div class="sp-layer" data-sp-lay="stack">
 
     <article class="sp-panel pf-mast">
-      <p class="sp-kicker">
-        <i aria-hidden="true"></i>
-        <span><span data-zh>作品集 · 原型 · 硬件 · 专利</span><span data-en>Portfolio · Prototypes · Hardware · Patents</span></span>
-        <span>2026</span>
-      </p>
       <h1 class="pf-display">
         <span data-zh>研究与设计<em>作品集</em></span>
         <span data-en>Linhan Fan’s <em>Portfolio</em></span>
       </h1>
       <p class="sp-lede sp-lede--cjk">
-        <span data-zh>空中超声触觉、眼动交互、机械原型与已授权专利。</span>
-        <span data-en>Mid-air ultrasonic haptics, gaze interaction, mechanical prototypes, and granted patents.</span>
-      </p>
-      <div class="sp-rule pf-rule"></div>
-      <p class="sp-meta pf-mast__meta">
-        <span><b>{{ site.data.publications.size }}</b> <span data-zh>篇论文</span><span data-en>papers</span></span>
-        <span><b>{{ P.patents.granted }}</b> <span data-zh>项已授权专利</span><span data-en>granted patents</span></span>
-        <span><b>{{ site.posts.size }}</b> <span data-zh>篇文章</span><span data-en>notes</span></span>
+        <span data-zh>交互原型、机械与硬件、专利和摄影。</span>
+        <span data-en>Interaction prototypes, hardware, patents, and photography.</span>
       </p>
     </article>
 
     <div class="pf-groups">
-      <article class="sp-panel pf-group" aria-label="{% if portfolio_zh %}交互系统{% else %}Interaction systems{% endif %}">
-        <p class="pf-group__head">
-          <span class="pf-group__name"><span data-zh>交互系统</span><span data-en>Interaction systems</span></span>
-          <span class="pf-group__span">2023 — 2026</span>
-        </p>
-
-        <div class="pf-row">
-          <span class="pf-row__no">P.01</span>
+      {%- for group in site.data.portfolio.groups %}
+      <article class="sp-panel pf-group">
+        <h2 class="pf-group__head"><span class="pf-group__name">{{ group.title[portfolio_lang] | escape }}</span></h2>
+        {%- for entry in group.entries %}
+        {%- assign project = entry -%}
+        {%- if entry.profile_key -%}{%- assign project = P.built | where: 'key', entry.profile_key | first -%}{%- endif -%}
+        {% if entry.href %}
+        <a class="pf-row" id="{{ entry.id | escape }}" href="{{ entry.href | escape }}" target="_blank" rel="noopener">
+        {% else %}
+        <div class="pf-row" id="{{ entry.id | escape }}" tabindex="-1">
+        {% endif %}
+          <span class="pf-row__no" aria-hidden="true">{{ group.code }}.0{{ forloop.index }}</span>
           <span class="pf-row__body">
-            <span class="pf-row__title"><span data-zh>{{ caupa.title.zh | escape }}</span><span data-en>{{ caupa.title.en | escape }}</span></span>
-            <span class="pf-row__desc"><span data-zh>{{ caupa.detail.zh | escape }}</span><span data-en>{{ caupa.detail.en | escape }}</span></span>
+            <span class="pf-row__title">{{ project.title[portfolio_lang] | escape }}</span>
+            <span class="pf-row__desc">{{ project.detail[portfolio_lang] | escape }}</span>
           </span>
-        </div>
-
-        <div class="pf-row">
-          <span class="pf-row__no">P.02</span>
-          <span class="pf-row__body">
-            <span class="pf-row__title"><span data-zh>Take-A-Look · 远距离目标选取</span><span data-en>Take-A-Look · Distant target selection</span></span>
-            <span class="pf-row__kw">{% if portfolio_zh %}虚拟现实 · 自然手势{% else %}Virtual reality · Natural gestures{% endif %}</span>
-            <span class="pf-row__desc"><span data-zh>面向工业虚拟现实的交互方案：以自然手势表达指向意图，使操作者无需在车间中移动即可选中远处设备。</span><span data-en>An interaction scheme for industrial VR: natural gestures express pointing intent, so an operator can select distant equipment without moving around the shop floor.</span></span>
-          </span>
-        </div>
-
-        <a class="pf-row" href="https://github.com/Kannmu/ErgoLabUnity" target="_blank" rel="noopener">
-          <span class="pf-row__no">P.03</span>
-          <span class="pf-row__body">
-            <span class="pf-row__title"><span data-zh>ErgoUnity · 工效学实验框架</span><span data-en>ErgoUnity · Ergonomics experiment framework</span></span>
-            <span class="pf-row__kw">{% if portfolio_zh %}开源 · Unity{% else %}Open source · Unity{% endif %}</span>
-            <span class="pf-row__desc"><span data-zh>面向心理学与工效学实验的 Unity 框架：实验流程管理、数据记录与分析、通用界面与组件预制体。把实验程序从逐次重写变为配置运行，已在多组实验中使用并开源。</span><span data-en>A Unity framework for psychology and ergonomics experiments: workflow management, logging and analysis, shared UI and prefabs. It turns each study from a rewrite into a configuration, has been used across several experiments and is released as open source.</span></span>
-          </span>
-          <span class="pf-row__go" aria-hidden="true">↗</span>
-        </a>
-
-        <div class="pf-row">
-          <span class="pf-row__no">P.04</span>
-          <span class="pf-row__body">
-            <span class="pf-row__title"><span data-zh>手 · 眼 · 口 多通道交互</span><span data-en>Hand–eye–speech multimodal interaction</span></span>
-            <span class="pf-row__kw">{% if portfolio_zh %}多模态 · 语音、眼动和手势{% else %}Speech, gaze, and gestures{% endif %}</span>
-            <span class="pf-row__desc"><span data-zh>技术负责人。整合语音识别、Unity 程序、UDP 通信、界面交互与动画，考察同一任务中多通道的分工方式与冲突处理。</span><span data-en>Technical lead. Speech recognition, a Unity application, UDP communication, UI interaction and animation were combined to examine channel allocation and conflict handling within a single task.</span></span>
-          </span>
-        </div>
+          {% if entry.href %}<span class="pf-row__go" aria-hidden="true">↗</span></a>{% else %}</div>{% endif %}
+        {%- endfor %}
       </article>
-
-      <article class="sp-panel pf-group" aria-label="{% if portfolio_zh %}硬件与机械{% else %}Hardware and machinery{% endif %}">
-        <p class="pf-group__head">
-          <span class="pf-group__name"><span data-zh>硬件与机械</span><span data-en>Hardware &amp; machinery</span></span>
-          <span class="pf-group__span">2019 — 2023</span>
-        </p>
-
-        <div class="pf-row">
-          <span class="pf-row__no">H.01</span>
-          <span class="pf-row__body">
-            <span class="pf-row__title"><span data-zh>MRI 环境下的气动步进马达</span><span data-en>Pneumatic stepper motor for MRI environments</span></span>
-            <span class="pf-row__kw">{% if portfolio_zh %}医疗机器人 · 无磁{% else %}Medical robotics · Non-magnetic{% endif %}</span>
-            <span class="pf-row__desc"><span data-zh>用于核磁共振强磁场与强电场环境的机器人动力源：全非金属结构，行星减速齿轮采用 POM 自润滑材料，在满足 MRI 安全条件的同时提供输出力矩与定位精度。</span><span data-en>A drive for robots operating inside the strong magnetic and electric fields of an MRI scanner: an all-non-metallic structure with self-lubricating POM planetary gears, providing output torque and positioning accuracy while meeting MRI safety requirements.</span></span>
-          </span>
-        </div>
-
-        <div class="pf-row">
-          <span class="pf-row__no">H.02</span>
-          <span class="pf-row__body">
-            <span class="pf-row__title"><span data-zh>Robocon · R1 机器人整机</span><span data-en>Robocon · R1 robot, complete build</span></span>
-            <span class="pf-row__kw">{% if portfolio_zh %}机器人 · 机械与驱动{% else %}Robotics · Mechanics and drivers{% endif %}</span>
-            <span class="pf-row__desc"><span data-zh>R1 机器人总负责人与硬件组组长。负责整机机械结构与驱动电路设计，完成从方案、装配到赛场调试的全流程；该队获全国大学生机器人大赛国家一等奖。</span><span data-en>R1 robot lead and hardware team lead. Responsible for the chassis structure and driver-circuit design, from concept and assembly through competition debugging; the team won a national first prize at the China University Robot Competition.</span></span>
-          </span>
-        </div>
-
-        <div class="pf-row">
-          <span class="pf-row__no">H.03</span>
-          <span class="pf-row__body">
-            <span class="pf-row__title"><span data-zh>实验装置与测量链路</span><span data-en>Apparatus and measurement chains</span></span>
-            <span class="pf-row__kw">{% if portfolio_zh %}实验装置 · 传感器与采集{% else %}Instrumentation · Sensors and data capture{% endif %}</span>
-            <span class="pf-row__desc"><span data-zh>压力传感器、EEG 采集、眼动仪与 STM32 的协同搭建，包括器件选型、时钟同步与数据清洗，使生理信号以可分析的精度进入实验软件。</span><span data-en>Pressure sensors, EEG acquisition, eye trackers and STM32 boards combined into working rigs — component selection, clock synchronisation and data cleaning — so that physiological signals reach the experiment software at analysable precision.</span></span>
-          </span>
-        </div>
-      </article>
+      {%- endfor %}
     </div>
 
   </div>
@@ -122,19 +55,14 @@
   <div class="sp-layer" data-sp-lay="split">
 
     <article class="sp-panel pf-mast">
-      <p class="sp-kicker">
-        <i aria-hidden="true"></i>
-        <span>02 / 03</span>
-      </p>
       <h2 class="pf-h2">
         <span data-zh>专利</span>
         <span data-en>Patents</span>
       </h2>
       <div class="sp-rule pf-rule"></div>
       <p class="sp-meta pf-mast__meta">
-        <span><b>{{ P.patents.granted }}</b> <span data-zh>项已授权</span><span data-en>granted</span></span>
-        <span><b>{{ P.patents.granted_first_inventor }}</b> <span data-zh>项以第一发明人获授权</span><span data-en>granted as first inventor</span></span>
-        <span><b>{{ P.patents.pending_inventions }}</b> <span data-zh>项发明专利申请中</span><span data-en>invention applications pending</span></span>
+        <span><b>{{ P.patents.granted }}</b> <span data-zh>项已授权</span><span data-en>granted</span> <span class="pf-patent-qualifier">(<span data-zh>其中 {{ P.patents.granted_first_inventor }} 项为第一发明人</span><span data-en>{{ P.patents.granted_first_inventor }} as first inventor</span>)</span></span>
+        <span><b>{{ P.patents.pending_inventions }}</b> <span data-zh>项发明专利申请中</span><span data-en>pending invention patent applications</span></span>
       </p>
     </article>
 
@@ -186,49 +114,29 @@
   <div class="sp-layer" data-sp-lay="stack">
 
     <article class="sp-panel pf-mast">
-      <p class="sp-kicker">
-        <i aria-hidden="true"></i>
-        <span><span data-zh>摄影 · 图像</span><span data-en>Photography · Images</span></span>
-        <span>03 / 03</span>
-      </p>
-      <h2 class="pf-h2">
-        {% include site-content/icon.html name="camera" size=24 %} <span data-zh>摄影作品</span>
-        <span data-en>Photographs</span>
+      <h2 class="pf-h2 pf-h2--photo">
+        {% include site-content/icon.html name="camera" size=24 %}
+        <span>{% if portfolio_zh %}摄影{% else %}Photography{% endif %}</span>
       </h2>
       <p class="sp-lede sp-lede--cjk">
-        <span data-zh>本站背景照片均由我拍摄。打开任意照片可查看大图。</span>
-        <span data-en>I took the background photos on this site. Open any photo for a closer look.</span>
-      </p>
-      <div class="sp-rule pf-rule"></div>
-      <p class="sp-meta pf-mast__meta">
-        <span><b>{{ site.data.portfolio_photos.size }}</b> <span data-zh>张照片</span><span data-en>photographs</span></span>
-        <span>4:3</span>
+        <span data-zh>范林涵 摄</span>
+        <span data-en>Photos by Linhan Fan</span>
       </p>
     </article>
 
-    <article class="sp-panel pf-photos" aria-label="{% if portfolio_zh %}摄影作品{% else %}Photographs{% endif %}">
+    <div class="sp-panel pf-photos">
       <div class="pf-photos__grid">
         {% for photo in site.data.portfolio_photos %}
-        <figure class="pf-photo">
-          <a class="pf-photo__open" data-pf-photo href="{{ '/img/Backgrounds/' | append: photo.name | append: '.jpg' | relative_url | escape }}" aria-label="{% if portfolio_zh %}放大照片{% else %}Enlarge photo{% endif %} {{ photo.name | escape }}">
-            <picture>
-              <source type="image/webp" srcset="{{ '/img/Backgrounds/thumbs/' | append: photo.id | append: '.webp' | relative_url }}">
-              <img src="{{ '/img/Backgrounds/' | append: photo.name | append: '.jpg' | relative_url | escape }}" alt="" width="{{ photo.width }}" height="{{ photo.height }}" loading="lazy" decoding="async">
-            </picture>
-          </a>
-          <figcaption>{{ photo.name | escape }}</figcaption>
-        </figure>
+        {% assign photo_url = '/img/Backgrounds/' | append: photo.name | append: '.jpg' | relative_url %}
+        <a class="pf-photo pf-photo__open" data-pf-photo href="{{ photo_url | escape }}">
+          <picture>
+            <source type="image/webp" srcset="{{ '/img/Backgrounds/thumbs/' | append: photo.id | append: '.webp' | relative_url }}">
+            <img src="{{ photo_url | escape }}" alt="{{ photo.alt[portfolio_lang] | escape }}" width="{{ photo.width }}" height="{{ photo.height }}" loading="lazy" decoding="async">
+          </picture>
+        </a>
         {% endfor %}
       </div>
-    </article>
-
-    <article class="sp-panel pf-credit" aria-label="{% if portfolio_zh %}照片说明{% else %}Photo credits{% endif %}">
-      <p class="sp-label pf-kicker"><span data-zh>说明</span><span data-en>Note</span></p>
-      <p class="sp-body-copy">
-        <span data-zh>照片用于站点背景与作品展示，未作裁切以外的处理；路网、星空与山脊等题材来自不同时间的记录。</span>
-        <span data-en>Photographs appear as site backgrounds and in this gallery with no treatment beyond cropping; the subjects — infrastructure, night sky, ridgelines — come from different occasions.</span>
-      </p>
-    </article>
+    </div>
 
   </div>
 </section>
@@ -262,9 +170,9 @@
       const thumb = link.querySelector('img');
       image.width = Number(thumb.getAttribute('width'));
       image.height = Number(thumb.getAttribute('height'));
+      image.alt = thumb.alt;
       image.src = link.href;
-      const name = link.closest('figure').querySelector('figcaption').textContent;
-      caption.textContent = `${name} (${activeIndex + 1} / ${photos.length})`;
+      caption.textContent = `${activeIndex + 1} / ${photos.length}`;
     }
 
     photos.forEach((link, index) => {

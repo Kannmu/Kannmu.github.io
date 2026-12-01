@@ -115,9 +115,9 @@ test('catalog lookup is lazy, pins the fetch, and returns localized HTTPS links'
     options.mode === 'same-origin' && options.redirect === 'error'));
 });
 
-test('article search reuses edition grouping and rejects off-site results', async () => {
+test('article search groups editions and rejects non-articles and off-site results', async () => {
   const { page, context, tools, requests, indexes } = browser({ lang: 'zh-CN' });
-  indexes.set(base + articlePath, articleIndex);
+  indexes.set(base + articlePath, [...articleIndex, { title: 'HCI tool', type: 'tool', url: '/site/tools/hci/' }]);
   await installWebMCP(context, config, page);
   const execute = tools.get(searchArticles).execute;
   assert.deepEqual(await execute({ query: 'HCI' }), {

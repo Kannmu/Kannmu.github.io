@@ -11,7 +11,7 @@
   --chrome-hover: #e4ece3;
 }
 
-html:is([data-theme='dark'], .sp-flat) {
+html:is([data-theme='dark'], .sp-flat:not([data-theme])) {
   --chrome-bg: #101a15;
   --chrome-ink: #edf3ee;
   --chrome-muted: #b4c5b9;
@@ -257,6 +257,7 @@ body.no-scroll { overflow: hidden; }
 .search-page #search-input::placeholder, .search-page #search-status { color: var(--chrome-muted); }
 .search-page #search-status { margin-block: .75rem; }
 .search-page #search-status:empty { margin-block: 0; }
+.search-page #search-results { list-style: none; padding: 0; }
 .search-page #search-results:not(:empty) { margin-block: .25rem .75rem; }
 .search-page .search-result { border-block-end: 1px solid var(--chrome-line); }
 .search-page .search-result a { display: block; padding-block: .75rem; color: var(--chrome-ink); }
@@ -267,7 +268,8 @@ body.no-scroll { overflow: hidden; }
   letter-spacing: 0;
 }
 .search-page .search-result p { margin: .2rem 0 0; color: var(--chrome-muted); }
-.search-page .search-result .note-card__tag { color: var(--chrome-muted); font: 600 .875rem/1.4 var(--ui-sans, system-ui, sans-serif); }
+.search-page .search-result__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .65rem; margin-block-start: .25rem; }
+.search-page .search-result__meta span { color: var(--chrome-muted); font: 600 .875rem/1.4 var(--ui-sans, system-ui, sans-serif); }
 .search-page .search-result a:is(:hover, :focus-visible) h2 { text-decoration: underline; }
 .search-page [data-search-archive], .search-page [data-search-retry] {
   display: inline-flex;

@@ -24,6 +24,8 @@ const fail = (message) => { throw new Error(message); };
 const fileAt = (route) => join(docs, route.slice(1), 'index.html');
 const write = (path, value) => { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, value); };
 const text = (path) => readFileSync(path, 'utf8');
+const usesLocalizedApp = (path) => existsSync(path)
+  && /^---\r?\n(?:(?!---\r?$)[^\n]*\n)*layout: localized-app\r?$/m.test(text(path));
 
 function selected(ids) {
   if (!ids.length || ids.some((id) => !idPattern.test(id)) || new Set(ids).size !== ids.length) {
@@ -220,6 +222,10 @@ function publish(catalog, args) {
   const unlistedIds = new Set((catalog.unlisted || []).map(({ id }) => id));
   let catalogChanged = false;
   for (const id of ids) {
+    const existing = join(published, id);
+    if (usesLocalizedApp(join(existing, 'index.html')) || usesLocalizedApp(join(existing, 'zh', 'index.html'))) {
+      fail(`Localized app has a managed Jekyll shell: ${id}. Update its public assets and shell together; see scripts/tools/README.md.`);
+    }
     const app = join(apps, id);
     if (!existsSync(app) || !lstatSync(app).isDirectory()) fail(`Missing local workspace: ${app}`);
     const draft = join(app, 'tool.json');

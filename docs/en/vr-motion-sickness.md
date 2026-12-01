@@ -4,7 +4,7 @@ title: How movement controls affect VR sickness
 description: Paper notes on a comparison of TiltChair, a treadmill, VRNChair, and a joystick in a VR navigation task.
 lang: en
 note_summary: true
-original_post: /2024/03/29/Effects-on-simulator-sickness-in-VR/
+original_post: /zh/2024/03/29/Effects-on-simulator-sickness-in-VR/
 date: 2024-03-29
 permalink: /en/vr-motion-sickness/
 ads: false

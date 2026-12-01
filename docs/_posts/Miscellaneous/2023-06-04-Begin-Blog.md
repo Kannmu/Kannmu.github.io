@@ -1,4 +1,5 @@
 ---
+redirect_from: /2023/06/04/Begin-Blog/
 layout: post
 lang: zh-CN
 translation_key: begin-blog

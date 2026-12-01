@@ -1,0 +1,12 @@
+en:
+  title: Kannmu Blog
+  description: Notes on human–computer interaction, coding, and hardware.
+  xml: /en/feed.xml
+  preview: /feed/
+  archive: /archive/
+zh-CN:
+  title: 涵无的博客
+  description: 涵无的中文博客：人机交互、编程、硬件与研究笔记。
+  xml: /feed.xml
+  preview: /zh/feed/
+  archive: /zh/archive/

@@ -4,7 +4,7 @@ title: One way to think about meditation
 description: A personal essay on what language leaves out and what it means to observe a feeling directly.
 lang: en
 note_summary: true
-original_post: /2023/11/25/One-possible-principle-of-meditation/
+original_post: /zh/2023/11/25/One-possible-principle-of-meditation/
 date: 2023-11-25
 permalink: /en/meditation/
 ads: false

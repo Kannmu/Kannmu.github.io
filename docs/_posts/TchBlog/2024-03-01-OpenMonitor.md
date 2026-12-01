@@ -1,4 +1,5 @@
 ---
+redirect_from: /2024/03/01/OpenMonitor/
 layout: post
 title: "OpenMonitor：Windows 命令行 CPU、GPU 和内存监控"
 description: "OpenMonitor 是开源 Windows 终端监控工具。查看 CPU、GPU、显存、内存、Wi-Fi 与蓝牙电量，支持单行和表格两种模式。"
@@ -43,4 +44,4 @@ python Codes/OpenMonitor.py -t
 
 源码将系统统计、Wi-Fi 和蓝牙数据分开采集；蓝牙查询走 Windows PowerShell。查看[采集代码](https://github.com/Kannmu/OpenMonitor/blob/main/Codes/InfoObtain.py)和[输出实现](https://github.com/Kannmu/OpenMonitor/blob/main/Codes/Print.py)。
 
-相关笔记：[Python 脚本与 PyInstaller EXE 性能实测]({{ '/2024/08/16/Python-Efficiency/' | relative_url }})。
+相关笔记：[Python 脚本与 PyInstaller EXE 性能实测]({{ '/zh/2024/08/16/Python-Efficiency/' | relative_url }})。

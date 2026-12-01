@@ -67,6 +67,7 @@
 .toolbox-card p { color: var(--tool-muted); font-size: 13px; line-height: 1.55; margin: 5px 0 10px; }
 .toolbox-card-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding-top: 7px; border-top: 1px solid var(--tool-edge); margin-top: auto; font-size: 12px; }
 .toolbox-access { color: var(--tool-muted); }
+.toolbox-game-badge { border: 1px solid var(--tool-edge); border-radius: 4px; padding: 2px 6px; }
 .toolbox-card[data-needs="external"] .toolbox-access { color: var(--tool-access); }
 .toolbox-note { position: relative; color: var(--tool-accent); text-decoration: underline; text-underline-offset: 3px; }
 .toolbox-downloads { display: flex; flex-wrap: wrap; gap: 6px 14px; }

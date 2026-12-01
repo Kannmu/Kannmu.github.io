@@ -14,7 +14,7 @@
         <ul class="site-footer__links">
           {% include site-nav-links.html list=true %}
           {% include site-legal-links.html list=true %}
-          <li><a href="{{ '/feed.xml' | relative_url }}">{% include ui-icon.html name='rss' %}<span>RSS</span></a></li>
+          {% if site.RSS %}{% assign footer_feed = site.data.feeds[document_lang] %}<li><a href="{{ footer_feed.preview | relative_url }}">{% include ui-icon.html name='rss' %}<span>RSS</span></a></li>{% endif %}
         </ul>
       </nav>
 
@@ -24,7 +24,7 @@
           <li>
             <a href="https://scholar.google.com/citations?user=i0o50FAAAAAJ&amp;hl={% if document_lang == 'zh-CN' %}zh-CN{% else %}en{% endif %}" target="_blank" rel="noopener noreferrer">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/></svg>
-              <span>{% if document_lang == 'zh-CN' %}谷歌学术{% else %}Google Scholar{% endif %}</span>
+              <span>Google Scholar</span>
             </a>
           </li>
           <li>
@@ -51,7 +51,6 @@
 
     <div class="site-footer__bottom"{% if page.page_jumps %} id="page-bottom" tabindex="-1"{% endif %}>
       <span>&copy; {{ site.time | date: '%Y' }} {% if document_lang == 'zh-CN' %}范林涵{% else %}Linhan Fan{% endif %}</span>
-      <span>{% if document_lang == 'zh-CN' %}照片由作者拍摄{% else %}Photos by the author{% endif %}</span>
       {% if page.page_jumps %}{% include page-jump-link.html direction='up' %}{% endif %}
     </div>
   </div>
