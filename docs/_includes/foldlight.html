@@ -20,6 +20,10 @@
         <button class="action primary" id="start-game" type="button" disabled>
           {% include ui-icon.html name='play' %}{{ t.start | escape }}
         </button>
+        <button class="action glass cover-motion" id="cover-motion" type="button" aria-pressed="true" aria-label="{{ t.cameraMotion | escape }}" title="{{ t.cameraMotion | escape }}">
+          {% include ui-icon.html name='pause' %}
+          {% include ui-icon.html name='play' %}
+        </button>
         <div class="notice">
           <p id="status" role="status">{{ t.status.loading | escape }}</p>
           <button class="action glass" id="retry" type="button" hidden>{% include ui-icon.html name='refresh-cw' %}{{ t.status.retry | escape }}</button>

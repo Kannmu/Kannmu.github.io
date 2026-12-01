@@ -1,6 +1,6 @@
 import { pathToFileURL } from 'node:url';
 import { BAND_HEIGHT, DIRECTIONS, LEVEL, TILE, WIDTH } from '../../docs/games/foldlight/grid.js';
-import { buildGeometry } from '../../docs/games/foldlight/kit.js';
+import { buildGeometry, geometryFootingSites } from '../../docs/games/foldlight/kit.js';
 import { POSITION_SCALE } from '../../docs/games/foldlight/kit-mesh.js';
 import { EYE, Explorer, Land } from '../../docs/games/foldlight/spatial.js';
 import { generateDistrict } from '../../docs/games/foldlight/world.js';
@@ -118,12 +118,37 @@ function examineWalls(block, land, skins, report) {
   }
 }
 
+// Sample just above the structural base as well as over the full visible leg.
+// A floor hit alone mistakes a water plane (or an empty roof) for support.
+export function examineFootings(block, skins, report) {
+  for (const { type, cell, x, z, base, probes } of geometryFootingSites(block)) {
+    for (const [detail, skin] of skins) {
+      if (!skin) continue;
+      report.counts.footings++;
+      const addIssue = (y, reason) => report.issue(type, block, [x, y, z],
+        { cell: [cell.x, cell.y, cell.z], detail, reason });
+      if (skin.hit(1, z, x, base - .008, base + .008, 1) === undefined) {
+        addIssue(base, 'missing-base');
+        continue;
+      }
+      for (const [y, min, max] of probes) {
+        if (skin.hit(0, y, z, x - max, x - min, -1) === undefined ||
+            skin.hit(0, y, z, x + min, x + max, 1) === undefined) {
+          addIssue(y, 'missing-support-skin');
+          break;
+        }
+      }
+    }
+  }
+}
+
 function examineFloors(block, land, mesh, farMesh, report, { perimeter = true, jump = true } = {}) {
   const { cx, cz, cy } = block;
   const ox = cx * WIDTH, oz = cz * WIDTH, oy = cy * BAND_HEIGHT;
   const near = new PackedSurface(mesh), far = farMesh && new PackedSurface(farMesh), f = mesh.floors;
   const skins = [[true, near], [false, far]];
   examineWalls(block, land, skins, report);
+  examineFootings(block, skins, report);
   for (let i = 0; i < f.length; i += 7) {
     const x0 = f[i], z0 = f[i + 1], x1 = f[i + 2], z1 = f[i + 3];
     const sample = (x, z) => supportHeight(f, i, x, z);
@@ -177,7 +202,7 @@ function examineFloors(block, land, mesh, farMesh, report, { perimeter = true, j
 }
 
 export function scanWorld(seed, centers, { far = true, perimeter = true, jump = true } = {}) {
-  const counts = { blocks: 0, triangles: 0, floors: 0, walls: 0, edges: 0, jumps: 0 };
+  const counts = { blocks: 0, triangles: 0, floors: 0, walls: 0, footings: 0, edges: 0, jumps: 0 };
   const issues = [], totals = {};
   const report = { counts, issues, totals, issue(type, { cx, cz, cy }, point, extra = {}) {
     totals[type] = (totals[type] ?? 0) + 1;
@@ -217,10 +242,33 @@ export function auditMatrix() {
     ['strata-regression/edge', [[-11,0,12], [-11,-1,12], [65536,-16384,-65536]]]];
 }
 
+// Sample the production validators without paying for tessellation and ray
+// queries. A reported seed and XYZ can be replayed with the full mesh audit.
+function scanSupport(count) {
+  const issues = [];
+  let failures = 0, recovered = 0;
+  for (let n = 0; n < count; n++) {
+    const seed = `plots:${n}`, cx = n % 451 - 225, cz = n * 17 - 41107;
+    for (const cy of [0, -1 - n % 83]) {
+      try { recovered += Number(generateDistrict(seed, cx, cz, cy).recovered); }
+      catch (error) {
+        failures++;
+        if (issues.length < 60) issues.push({ seed, block: [cx, cy, cz], error: error.message });
+      }
+    }
+  }
+  return { blocks: count * 2, recovered, failures, issues };
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2);
-  if (args.length && (args.length !== 4 || !args.slice(1).every(n => Number.isSafeInteger(Number(n))) || Number(args[2]) > 0)) {
-    console.error('Usage: node scripts/games/foldlight-world-audit.mjs [SEED CX CY CZ]');
+  if (args[0] === '--support-sample' && args.length === 2 && /^\d+$/.test(args[1]) && +args[1] > 0 && +args[1] <= 100000) {
+    const result = scanSupport(+args[1]);
+    console.log(JSON.stringify(result, null, 2));
+    if (result.failures) process.exitCode = 1;
+  } else if (args.length && (args[0] === '--support-sample' || args.length !== 4 ||
+      !args.slice(1).every(n => Number.isSafeInteger(Number(n))) || Number(args[2]) > 0)) {
+    console.error('Usage: node scripts/games/foldlight-world-audit.mjs [SEED CX CY CZ | --support-sample COUNT]');
     process.exitCode = 2;
   } else {
     const matrix = args.length ? [[args[0], [args.slice(1).map(Number)]]] : auditMatrix();

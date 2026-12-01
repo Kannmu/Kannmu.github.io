@@ -1,164 +1,194 @@
 import { SIZE, AREA, VOLUME, MAX_Y, K, bit, opposite, coordinates, index, adjacent,
-  edgeSockets, fieldAt, hashAt, reliefAt, isEnclosed, isWalkable, LOW_GATE_Y } from './world-grid.js';
-import { ARCH, LINTEL, LOGGIA, ROOFS, SCAFFOLDS } from './world-grammar.js';
+  edgeSockets, fieldAt, reliefAt, isEnclosed, isWalkable, LOW_GATE_Y } from './world-grid.js';
+import { ARCH, LINTEL, LOGGIA, ROOFS, DISTRICT_FAMILIES } from './world-grammar.js';
+import { interior } from './world-folds.js';
 
 const LAST = SIZE - 1;
 const ground = index(0, 0, 0);
-const groundIDs = Array.from({ length: AREA }, (_, i) => i + ground);
-const axis = (from, to) => {
-  for (let d = 0; d < 4; d++) if (adjacent(from, d) === to) return d;
-  throw new Error('Strata plan: nonadjacent floors');
-};
-const publicFloor = (kind) => kind === K.street || kind === K.court;
-const flat = (kind) => isWalkable(kind) && kind !== K.stair;
-const inside = ({ x, z }) => x > 0 && x < LAST && z > 0 && z < LAST;
+const groundIDs = Array.from({ length: AREA }, (_, i) => ground + i);
+const levelIDs = y => groundIDs.map(i => i + y * AREA);
+const publicFloor = kind => kind === K.street || kind === K.court;
+const flat = kind => isWalkable(kind) && kind !== K.stair;
+const masonry = kind => isEnclosed(kind) || kind === K.solid;
+const distance = (a, b) => Math.abs(coordinates[a].x - coordinates[b].x) + Math.abs(coordinates[a].z - coordinates[b].z);
+
+// A macro domain contains all translations and turns that fit this district.
+// A weighted observation reserves one footprint before the next domain is built.
+function observe(candidates, random) {
+  let ticket = random() * candidates.reduce((sum, c) => sum + c.weight, 0);
+  return candidates.find(c => (ticket -= c.weight) < 0) ?? candidates.at(-1);
+}
 
 export function planVolume(seed, cx, cz, random, style, reserveCore = false) {
   const slots = Array.from({ length: VOLUME }, () => ({ kind: K.air, ports: 0, dir: 0 }));
-  const marked = new Uint8Array(VOLUME);
+  const marked = new Uint8Array(VOLUME), openSky = new Uint8Array(VOLUME);
   const gateCells = [], skyGates = [], buriedGates = [];
-  const sample = (n) => Math.floor(random() * n);
-  const turn = sample(4), mirror = sample(2);
-  const shape = SCAFFOLDS[style];
+  const family = DISTRICT_FAMILIES[style];
   const relief = reliefAt(seed, cx, cz);
-  let landmarkId = ['fountain', 'basin', 'vault', 'belfry'][style];
-
-  function loc(x, y, z) {
-    if (mirror) x = LAST - x;
-    for (let t = 0; t < turn; t++) [x, z] = [LAST - z, x];
-    return index(x, y, z);
-  }
-  const point = ([x, z], y) => loc(x, y, z);
-  const kindAt = (i) => slots[i]?.kind;
-  const free = (i) => i >= 0 && kindAt(i) === K.air && !marked[i] && !slots[i].modules && !slots[i].annex && !slots[i].alternates &&
-    !(reserveCore && coordinates[i].y !== 0 && coordinates[i].x === 0 && coordinates[i].z === 0);
-  function put(i, kind) {
-    slots[i].kind = kind;
-    return i;
-  }
+  const sample = n => Math.floor(random() * n);
+  const kindAt = i => slots[i]?.kind;
+  const coreCorner = i => reserveCore && coordinates[i].x === 0 && coordinates[i].z === 0;
+  const coreApproach = i => reserveCore && coordinates[i].x <= 1 && coordinates[i].z <= 1;
+  const free = i => i >= 0 && kindAt(i) === K.air && !marked[i] && !slots[i].modules &&
+    !slots[i].annex && !slots[i].alternates && !(coordinates[i].y !== 0 && coreCorner(i));
+  let landmarkSlots = [];
+  const roots = (y, test) => levelIDs(y).filter(i => test(kindAt(i)));
+  const put = (i, kind) => (slots[i].kind = kind, i);
   function link(a, b) {
-    const d = axis(a, b);
-    slots[a].ports |= bit(d);
-    slots[b].ports |= bit(opposite(d));
+    for (let d = 0; d < 4; d++) if (adjacent(a, d) === b) {
+      slots[a].ports |= bit(d);
+      slots[b].ports |= bit(opposite(d));
+      return;
+    }
+    throw new Error('WFC composition: non-adjacent ports');
   }
-  function stairs(low, step, top) {
-    const head = adjacent(step, 4), d = axis(low, step);
-    if (adjacent(head, d) !== top) throw new Error('Strata plan: detached stair top');
+  function flight(low, dir) {
+    const step = adjacent(low, dir), head = adjacent(step, 4), top = adjacent(head, dir);
+    return { low, step, head, top, dir };
+  }
+  function stairs({ low, step, head, top, dir }, topKind) {
+    if (kindAt(top) === K.air) put(top, topKind);
     put(step, K.stair);
     put(head, K.landing);
-    slots[step].dir = slots[head].dir = d;
+    slots[step].dir = slots[head].dir = dir;
     link(low, step);
     link(head, top);
-  }
-  function scaffoldStair([x, z, dx, dz], y, topKind) {
-    const low = loc(x, y, z), step = loc(x + dx, y, z + dz);
-    const top = loc(x + 2 * dx, y + 1, z + 2 * dz);
-    if (kindAt(low) === K.air) put(low, K.court);
-    put(top, topKind);
-    stairs(low, step, top);
     footing(step);
     footing(top);
     return top;
   }
-  // Bare volumes may carry a pier; a plaza, stair head, canal or well may not.
-  function canBuild(i, lintel = false) {
+  // Bare volumes may carry a pier. A plaza can stay open beneath a raised
+  // arcade, but cannot carry a normal pier or a stair through its walking space.
+  function canBuild(i, arcade = false) {
     if (!free(i)) return false;
     if (coordinates[i].y <= 0) return true;
     const below = adjacent(i, 5), kind = kindAt(below);
-    return isEnclosed(kind) || kind === K.solid || canBuild(below, lintel) ||
-      (lintel && coordinates[i].y === 1 && publicFloor(kind));
+    return masonry(kind) || canBuild(below, arcade) ||
+      (arcade && coordinates[i].y === 2 && free(below) && publicFloor(kindAt(adjacent(below, 5))));
   }
-  function footing(i, lintel = false) {
+  function footing(i, arcade = false) {
     if (coordinates[i].y <= 0) return;
     const below = adjacent(i, 5);
-    if (isEnclosed(kindAt(below)) || kindAt(below) === K.solid) return;
-    if (!canBuild(below, lintel)) {
+    if (masonry(kindAt(below))) return;
+    const crossing = arcade && coordinates[below].y === 1 && publicFloor(kindAt(adjacent(below, 5)));
+    if (!(free(below) && (crossing || canBuild(below, arcade)))) {
       const { x, y, z } = coordinates[i];
-      throw new Error(`Strata plan: no footing under ${shape.name} ${x},${y},${z} (${kindAt(below)})`);
+      throw new Error(`WFC composition: no footing under ${x},${y},${z} (${kindAt(below)})`);
     }
-    const crossing = lintel && coordinates[below].y === 1 && publicFloor(kindAt(adjacent(below, 5)));
-    if (!crossing) footing(below, lintel);
+    if (!crossing) footing(below, arcade);
     put(below, coordinates[below].y === 0 ? K.gallery : K.solid);
     if (crossing) slots[below].lintel = true;
   }
-  function platform(i, kind, lintel = false) {
-    if (kindAt(i) === K.air) put(i, kind);
-    if (kind !== K.bridge) footing(i, lintel);
-    return i;
+  function rises(lows, allowed) {
+    const domain = [];
+    for (const low of lows) for (let dir = 0; dir < 4; dir++) {
+      const f = flight(low, dir);
+      if (interior(f.step) && interior(f.top) && allowed(f)) domain.push(f);
+    }
+    return domain;
   }
-  function line(a, b) {
-    const { x, z } = coordinates[a], to = coordinates[b];
-    const dx = Math.sign(to.x - x), dz = Math.sign(to.z - z);
-    return dx ? (dx > 0 ? 1 : 3) : (dz > 0 ? 2 : 0);
+  function riseFrom(lows, kind) {
+    const domain = rises(lows, ({ step, head, top }) => canBuild(step) && free(head) && canBuild(top));
+    if (!domain.length) return -1;
+    for (const f of domain) f.weight = 1 + .2 * slots[f.low].ports;
+    return stairs(observe(domain, random), kind);
   }
 
-  // Model the courtyard or excavated light well before routing, so the two
-  // levels can see one another and neither street nor roof fills the opening.
-  if (style === 2) for (let z = 3; z <= 5; z++) for (let x = 3; x <= 5; x++) {
-    marked[loc(x, 0, z)] = 1;
-    marked[loc(x, 1, z)] = 1;
-    marked[loc(x, 2, z)] = 1;
-  }
-  for (const [x0, x1, z0, z1] of shape.plazas) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
-    if (style === 0 && (x === 2 || x === 6)) continue;
-    if (style === 1 && z === 6 && (x === 3 || x === 4)) continue;
-    if (style === 3 && x === 5 && z === 5) continue;
-    put(loc(x, 0, z), K.court);
-  }
-  if (style === 1) for (let z = 1 + sample(2); z <= 5; z++) put(loc(4, 0, z), K.canal);
-  let landmark = shape.landmark ? point(shape.landmark, 0) : -1;
-  const center = put(point(shape.center, 0), K.court);
-  const spawn = put(point(shape.spawn, 0), K.court);
-  for (const lower of shape.lower) scaffoldStair(lower, 0, K.gallery);
-  for (const path of shape.galleries) {
-    if (path[2] === 'bridge') {
-      let from = point(path[0], 1);
-      const to = point(path[1], 1), d = line(from, to);
-      for (let next; from !== to; from = next) {
-        next = adjacent(from, d);
-        if (next !== to) {
-          put(next, K.bridge);
-          slots[next].dir = d;
+  // Twin stair bays + a bounded span. No motif owns a world-space coordinate;
+  // handedness, span, location and approach direction are all observations.
+  const bridges = [];
+  const atGrade = i => adjacent(i, 5);
+  const keepsApproach = ({ low, step, top }) => interior(low) && interior(step) && interior(top) &&
+    ![low, step, atGrade(top)].some(coreApproach);
+  for (const a of rises(groundIDs.filter(interior), keepsApproach)) {
+    for (const side of [(a.dir + 1) & 3, (a.dir + 3) & 3]) {
+      let low = a.low;
+      const span = [];
+      for (let pad = a.top, length = 1; length <= 4; length++) {
+        low = adjacent(low, side);
+        pad = adjacent(pad, side);
+        if (!interior(low) || !interior(pad) || coreApproach(atGrade(pad))) break;
+        const b = flight(low, a.dir);
+        if (length >= family.span && keepsApproach(b)) {
+          const mid = atGrade(span[span.length >> 1]);
+          const centering = distance(mid, groundIDs[AREA >> 1]);
+          bridges.push({ a, b, side, span: span.slice(), weight: (1 + length * .13) / (1 + centering * .32) });
         }
-        link(from, next);
+        span.push(pad);
       }
-    } else for (let k = 0; k < path.length; k++) {
-      const i = platform(point(path[k], 1), K.gallery);
-      if (k) link(point(path[k - 1], 1), i);
     }
   }
-  const hub = scaffoldStair(shape.ascent, 1, K.terrace);
-
-  if (style === 2) {
-    scaffoldStair([3, 4, 0, 1], -1, K.court);
-    const a = put(loc(3, -1, 4), K.court);
-    const b = put(loc(4, -1, 4), K.court);
-    const c = put(loc(4, -1, 3), K.court);
-    link(a, b);
-    link(b, c);
-    link(c, put(loc(5, -1, 3), K.court));
-    // A perpendicular descent turns the bottom of the open well into a cellar.
-    const d = put(loc(3, -2, 4), K.gallery);
-    stairs(d, loc(3, -2, 3), put(loc(3, -1, 2), K.gallery));
-    link(c, put(loc(4, -1, 2), K.gallery));
-    link(loc(4, -1, 2), loc(3, -1, 2));
-    landmark = put(loc(4, -2, 4), K.gallery);
-    link(d, landmark);
-    link(landmark, put(loc(5, -2, 4), K.room));
-  } else if (style === 1 || relief === 2) {
-    // A compact side crypt uses a separate excavation from the raised streets.
-    let made = false;
-    for (const x of [1, 7]) for (const z of [2, 4, 6]) {
-      if (made || !free(loc(x, 0, z))) continue;
-      const sign = z === 6 ? -1 : 1;
-      const top = loc(x, 0, z + sign);
-      if (!free(top) && !publicFloor(kindAt(top))) continue;
-      scaffoldStair([x, z - sign, 0, sign], -1, K.court);
-      const hall = put(loc(x === 1 ? 2 : 6, -1, z - sign), K.gallery);
-      link(loc(x, -1, z - sign), hall);
-      link(hall, put(loc(x === 1 ? 3 : 5, -1, z - sign), K.room));
-      made = true;
+  const { a, b, side, span } = observe(bridges, random);
+  const focus = span[span.length >> 1];
+  const belowSpan = span.map(atGrade), axis = a.dir & 1;
+  if (family.water) {
+    // Observe the length and start of a water run crossing the elevated bay.
+    const plot = coordinates[atGrade(focus)], lane = axis ? plot.z : plot.x, across = axis ? plot.x : plot.z;
+    const channels = [];
+    for (let length = 4; length <= 5; length++) for (let start = 1; start + length <= LAST; start++) {
+      if (across < start || across >= start + length) continue;
+      const cells = Array.from({ length }, (_, i) => axis ? index(start + i, 0, lane) : index(lane, 0, start + i));
+      if (!cells.some(coreApproach)) channels.push({ cells, weight: length === 4 ? 1 : .65 });
     }
+    for (const i of observe(channels, random).cells) put(i, K.canal);
+    landmarkSlots = belowSpan.filter(i => kindAt(i) === K.canal);
+  } else if (family.well) {
+    for (const i of belowSpan) marked[i] = 1;
+  }
+  for (const i of belowSpan) if (free(i)) put(i, K.court);
+  put(a.low, K.court);
+  put(b.low, K.court);
+  stairs(a, K.gallery);
+  stairs(b, K.gallery);
+  let end = a.top;
+  for (const i of span) {
+    put(i, K.bridge);
+    slots[i].dir = side;
+    link(end, i);
+    end = i;
+  }
+  link(end, b.top);
+
+  let hub = riseFrom([a.top, b.top], K.terrace);
+  if (hub < 0) {
+    const extensions = [];
+    for (const low of [a.top, b.top]) for (let d = 0; d < 4; d++) {
+      const wing = adjacent(low, d);
+      if (!interior(wing) || !canBuild(wing)) continue;
+      for (const f of rises([wing], ({ step, head, top }) => step !== low && canBuild(step) && free(head) && canBuild(top))) {
+        extensions.push({ ...f, anchor: low, weight: 1 });
+      }
+    }
+    const f = observe(extensions, random);
+    if (!f) throw new Error('WFC composition: no upper approach');
+    put(f.low, K.gallery);
+    footing(f.low);
+    link(f.anchor, f.low);
+    hub = stairs(f, K.terrace);
+  }
+
+  // Grow an irregular public room off the connected stair approaches. It
+  // inherits the bay's position; neither the plaza nor spawn has fixed cells.
+  const center = random() < .5 ? a.low : b.low;
+  const plaza = [center], inPlaza = new Set(plaza);
+  while (plaza.length < family.plaza) {
+    const domain = [], visited = new Set();
+    for (const root of plaza) for (let d = 0; d < 4; d++) {
+      const i = adjacent(root, d);
+      if (!interior(i) || coreApproach(i) || inPlaza.has(i) || visited.has(i) || !(free(i) || kindAt(i) === K.court)) continue;
+      visited.add(i);
+      const faces = [0, 1, 2, 3].reduce((n, d) => n + Number(inPlaza.has(adjacent(i, d))), 0);
+      domain.push({ i, weight: (1 + faces * 2) / (1 + distance(i, center)) });
+    }
+    if (!domain.length) break;
+    const { i } = observe(domain, random);
+    put(i, K.court);
+    inPlaza.add(i);
+    plaza.push(i);
+  }
+  const spawn = plaza.find((i, n) => n > 0 && distance(i, center) === 1 && adjacent(i, 4) !== focus) ?? center;
+  if (family.landmark === 'fountain') {
+    landmarkSlots = plaza.filter(i => i !== spawn && ![a.low, b.low].includes(i) && free(adjacent(i, 4)));
   }
 
   for (let dir = 0; dir < 4; dir++) for (const { lane, y } of edgeSockets(seed, cx, cz, dir)) {
@@ -175,31 +205,22 @@ export function planVolume(seed, cx, cz, random, style, reserveCore = false) {
 
   const costs = Float32Array.from(groundIDs, () => 1 + random() * 1.8);
   function route(y, start, goals, stepCost, paint) {
-    const offset = index(0, y, 0);
-    const prev = new Int16Array(AREA).fill(-1);
-    const dist = new Float32Array(AREA).fill(Infinity);
+    const offset = index(0, y, 0), target = new Set(goals);
+    const prev = new Int16Array(AREA).fill(-1), dist = new Float32Array(AREA).fill(Infinity);
     const used = new Uint8Array(AREA);
     dist[start - offset] = 0;
-    let left = goals.length;
-    const target = new Set(goals);
-    while (left) {
+    while (target.size) {
       let n = -1, best = Infinity;
-      for (let j = 0; j < AREA; j++) if (!used[j] && dist[j] < best) {
-        n = j;
-        best = dist[j];
-      }
-      if (n < 0) throw new Error(`Strata plan: ${shape.name} could not route level ${y} at ${cx},${cz}`);
+      for (let j = 0; j < AREA; j++) if (!used[j] && dist[j] < best) { n = j; best = dist[j]; }
+      if (n < 0) throw new Error(`WFC composition: ${family.name} could not route level ${y} at ${cx},${cz}`);
       used[n] = 1;
       const i = n + offset;
-      if (target.has(i)) left--;
+      target.delete(i);
       for (let d = 0; d < 4; d++) {
         const j = adjacent(i, d), m = j - offset;
         if (j < 0 || used[m]) continue;
         const next = best + costs[m] * stepCost(j);
-        if (next < dist[m]) {
-          dist[m] = next;
-          prev[m] = i;
-        }
+        if (next < dist[m]) { dist[m] = next; prev[m] = i; }
       }
     }
     for (const goal of goals) for (let i = goal; i !== start;) {
@@ -210,241 +231,178 @@ export function planVolume(seed, cx, cz, random, style, reserveCore = false) {
     }
   }
 
-  if (buriedGates.length) {
-    let hub = slots.findIndex(({kind}, i) => coordinates[i].y === LOW_GATE_Y && inside(coordinates[i]) && isEnclosed(kind));
-    if (hub < 0) {
-      // Carve one approach from grade inside the site. Edge cells are reserved
-      // for independently agreed cross-district connections, not stair shafts.
-      const start = index(0, LOW_GATE_Y, 0), offset = sample(AREA);
-      for (let n = 0; hub < 0 && n < AREA; n++) {
-        const low = start + (offset + n) % AREA;
-        if (!inside(coordinates[low]) || !free(low)) continue;
-        for (let d = 0; d < 4; d++) {
-          const step = adjacent(low, d);
-          if (!free(step) || !inside(coordinates[step])) continue;
-          const head = adjacent(step, 4), top = adjacent(head, d);
-          if (!free(head) || top < 0 || !inside(coordinates[top]) || (!free(top) && !publicFloor(kindAt(top)))) continue;
-          put(low, K.gallery);
-          if (free(top)) put(top, K.court);
-          stairs(low, step, top);
-          hub = low;
-          break;
-        }
-      }
-      if (hub < 0) throw new Error('Strata plan: no approach to the buried network');
+  if (family.well || family.water || relief === 2 || buriedGates.length) {
+    let domain = rises(levelIDs(-1).filter(interior), ({ low, step, head, top }) => free(low) && free(step) &&
+      (free(head) || marked[head]) && !coreApproach(head) && kindAt(adjacent(head, 4)) === K.air &&
+      (free(top) || publicFloor(kindAt(top))));
+    if (family.well) {
+      const belowOpening = domain.filter(f => marked[adjacent(f.low, 4)]);
+      if (belowOpening.length) domain = belowOpening;
     }
-    route(LOW_GATE_Y, hub, buriedGates, i => {
-      if (flat(kindAt(i))) return .65;
-      return free(i) ? (inside(coordinates[i]) ? 1 : 3.8) : Infinity;
-    }, i => { if (free(i)) put(i, K.gallery); });
+    for (const f of domain) f.weight = 1 + 3 / (1 + distance(f.top, center));
+    const descent = observe(domain, random);
+    if (!descent) throw new Error('WFC composition: no approach to the buried network');
+    const low = put(descent.low, family.well ? K.court : K.gallery);
+    stairs(descent, K.court);
+    const under = [];
+    if (family.well) for (const i of belowSpan) {
+      const j = adjacent(i, 5);
+      if (kindAt(j) === K.air) { put(j, K.court); under.push(j); }
+      if (flat(kindAt(j))) openSky[j] = 1;
+    }
+    route(-1, low, [...under, ...buriedGates], i => flat(kindAt(i)) ? .65 : free(i) ? (interior(i) ? 1 : 3.8) : Infinity,
+      i => { if (free(i)) put(i, K.gallery); });
+    if (family.well) {
+      const deep = rises(levelIDs(-2).filter(interior), ({ low, step, head, top }) => free(low) && free(step) && free(head) &&
+        flat(kindAt(top)) && interior(top));
+      const f = observe(deep.map(f => ({ ...f, weight: 1 })), random);
+      if (!f) throw new Error('WFC composition: no deeper gallery');
+      const low = put(f.low, K.gallery);
+      stairs(f, K.gallery);
+    }
+    if (family.well) landmarkSlots = roots(-2, kind => kind === K.gallery).filter(interior);
   }
 
-  route(2, hub, skyGates, (i) => {
-    if (kindAt(i) === K.terrace) return 0.6;
+  route(2, hub, skyGates, i => {
+    if (kindAt(i) === K.terrace) return .6;
     if (!canBuild(i, true)) return Infinity;
     const below = adjacent(i, 5);
-    if (kindAt(below) !== K.air) return 0.8;
-    if (publicFloor(kindAt(adjacent(below, 5)))) return 9;
-    return inside(coordinates[i]) ? 1.6 : 2.6;
-  }, (i) => platform(i, K.terrace, true));
+    if (masonry(kindAt(below))) return .8;
+    if (publicFloor(kindAt(adjacent(below, 5)))) return i === spawn + AREA * 2 ? 18 : 8;
+    return interior(i) ? 1.6 : 2.6;
+  }, i => { if (free(i)) { put(i, K.terrace); footing(i, true); } });
 
-  function riseFrom(y, roots, kind) {
-    if (!roots.length) return -1;
-    for (let offset = sample(roots.length), n = 0; n < roots.length; n++) {
-      const low = roots[(offset + n) % roots.length];
-      for (let d0 = sample(4), nDir = 0; nDir < 4; nDir++) {
-        const d = (d0 + nDir) & 3;
-        const step = adjacent(low, d);
-        if (!canBuild(step) || !inside(coordinates[step])) continue;
-        const head = adjacent(step, 4), top = adjacent(head, d);
-        if (!free(head) || !canBuild(top) || !inside(coordinates[top])) continue;
-        platform(step, K.stair);
-        platform(top, kind);
-        stairs(low, step, top);
-        return top;
-      }
+  const crest = family.crown || relief > 0 ? riseFrom(roots(2, flat), K.terrace) : -1;
+  if (family.crown) {
+    let summit = crest >= 0 ? crest : hub;
+    if (crest >= 0 && relief) {
+      const crown = riseFrom([crest], K.terrace);
+      if (crown >= 0) summit = crown;
     }
-    return -1;
-  }
-  const roots = (y, test) => slots.flatMap((s, i) => coordinates[i].y === y && test(s.kind) ? [i] : []);
-  const crest = style === 3 || relief > 0 ? riseFrom(2, roots(2, flat), K.terrace) : -1;
-  if (crest >= 0) {
-    if (style === 3) {
-      let crown = relief > 0 ? riseFrom(3, [crest], K.terrace) : -1;
-      if (crown < 0 && relief > 0) {
-        // A side deck can support a second approach when a straight ascent is blocked.
-        for (let d = 0; d < 4; d++) {
-          const side = adjacent(crest, d);
-          if (!canBuild(side) || !inside(coordinates[side])) continue;
-          platform(side, K.terrace);
-          link(crest, side);
-          crown = riseFrom(3, [side], K.terrace);
-          break;
-        }
+    const sites = [0, 1, 2, 3].map(d => adjacent(summit, d)).filter(i => interior(i) && canBuild(i));
+    landmarkSlots = sites.length ? sites : [summit];
+    for (const site of landmarkSlots) {
+      if (site !== summit) {
+        put(site, K.terrace);
+        footing(site);
+        link(summit, site);
       }
-      const summit = crown >= 0 ? crown : crest;
-      for (let offset = sample(4), n = 0; n < 4; n++) {
-        const i = adjacent(summit, (offset + n) & 3);
-        if (!canBuild(i) || !inside(coordinates[i])) continue;
-        platform(i, K.tower);
-        link(summit, i);
-        landmark = i;
-        break;
-      }
-      if (landmark < 0) landmark = put(summit, K.tower);
-    }
-  }
-  if (landmark < 0) {
-    // The highest guaranteed observation deck is still a landmark if its
-    // skyline has no room for a third ascent.
-    landmark = put(hub, K.tower);
-  }
-
-  // An optional whole stair carves its head and a higher deck only when both
-  // horizontal routes and the vertical socket agree. No orphan floors exist.
-  let optionalRises = 0;
-  const rootsOne = roots(1, (k) => isEnclosed(k));
-  for (const low of rootsOne) {
-    if (optionalRises >= 2) break;
-    for (let turn = sample(4), n = 0; n < 4; n++) {
-      const dir = (turn + n) & 3, step = adjacent(low, dir);
-      if (!canBuild(step) || !inside(coordinates[step])) continue;
-      const head = adjacent(step, 4), top = adjacent(head, dir);
-      if (!free(head) || !canBuild(top) || !inside(coordinates[top])) continue;
-      const mod = (kind, ports, weight) => ({ kind, dir, ports, weight });
-      footing(step);
-      footing(top);
-      slots[low].extra = (slots[low].extra ?? 0) | bit(dir);
-      slots[step].modules = [mod(K.air, 0, 1.1), mod(K.stair, bit(opposite(dir)), 1.6)];
-      slots[head].modules = [mod(K.air, 0, 1), mod(K.landing, bit(dir), 1.2)];
-      slots[top].modules = [mod(K.air, 0, 1), mod(K.terrace, bit(opposite(dir)), 1.35)];
-      optionalRises++;
-      break;
+      slots[site].alternates = [...(slots[site].alternates ?? []), K.tower];
     }
   }
 
-  // Optional arms are small, rooted street graphs: an occupied tile must
-  // open to its parent, may grow another tile, and must agree on frontage.
-  let branches = 0;
-  const anchors = [...roots(2, (k) => flat(k) && k !== K.bridge), ...rootsOne];
-  for (const anchor of anchors) {
-    if (branches >= 8) break;
-    if (sample(4) === 0) continue;
-    let current = anchor;
-    for (let len = 0, target = 2 + sample(2); len < target; len++) {
-      let next = -1, dir = 0;
-      for (let offset = sample(4), n = 0; n < 4; n++) {
-        dir = (offset + n) & 3;
-        const candidate = adjacent(current, dir);
-        if (!canBuild(candidate) || !inside(coordinates[candidate]) || slots[candidate].annex) continue;
-        next = candidate;
-        break;
-      }
-      if (next < 0) break;
-      footing(next);
-      slots[current].extra = (slots[current].extra ?? 0) | bit(dir);
-      slots[next].annex = true;
-      slots[next].parent = bit(opposite(dir));
-      if (len > 0) {
-        slots[current].typed |= bit(dir);
-        slots[next].typed = bit(opposite(dir));
-      }
-      if (len === 0) branches++;
-      current = next;
-    }
+  // The planner only defines semantic candidates. The feature itself is a
+  // module option and is collapsed together with the structural wave.
+  if (!landmarkSlots.length && family.landmark) {
+    landmarkSlots = groundIDs.filter(i => kindAt(i) === (family.water ? K.canal : K.court));
   }
+  const landmarkId = family.landmark;
+  for (const i of landmarkSlots) if (i >= 0) slots[i].landmarkRole = landmarkId;
 
-  route(0, center, gateCells, (i) => {
-    const k = kindAt(i);
-    if (publicFloor(k)) return 0.57;
-    if (flat(k)) return 8;
-    return free(i) ? 1 : Infinity;
-  }, (i) => { if (kindAt(i) === K.air) put(i, K.street); });
-
-  for (const i of groundIDs) if (free(i)) {
-    const { x, z } = coordinates[i];
-    const wx = cx * SIZE + x, wz = cz * SIZE + z;
-    const green = fieldAt(seed, wx, wz, 11, 0x9b437805) * .73 + fieldAt(seed, wx, wz, 3, 0x174833c7) * .27;
-    const court = green > (style === 3 ? .73 : .62), room = green < .44;
-    put(i, court ? K.court : room ? K.room : K.gallery);
-    if (!court) slots[i].alternates = [room ? K.gallery : K.room, K.street];
+  // Grow/retract whole stair assemblies in the volume wave, including the
+  // landing and its continuation. The two endpoints alone cannot match air.
+  const rootsOne = roots(1, isEnclosed);
+  for (let n = 0; n < 2; n++) {
+    const domain = rises(rootsOne, ({ step, head, top }) => canBuild(step) && free(head) && canBuild(top));
+    if (!domain.length) break;
+    const { low, step, head, top, dir } = observe(domain.map(f => ({ ...f, weight: 1 })), random);
+    const mod = (kind, ports, weight) => ({ kind, dir, ports, weight });
+    footing(step);
+    footing(top);
+    slots[low].extra = (slots[low].extra ?? 0) | bit(dir);
+    slots[step].modules = [mod(K.air, 0, 1.1), mod(K.stair, bit(opposite(dir)), 1.6)];
+    slots[head].modules = [mod(K.air, 0, 1), mod(K.landing, bit(dir), 1.2)];
+    slots[top].modules = [mod(K.air, 0, 1), mod(K.terrace, bit(opposite(dir)), 1.35)];
   }
-  const seen = new Uint8Array(VOLUME);
-  seen[center] = 1;
-  const queue = [center];
-  for (let n = 0; n < queue.length; n++) {
-    const i = queue[n];
-    for (let from = sample(4), r = 0; r < 4; r++) {
-      const j = adjacent(i, (from + r) & 3);
-      if (!flat(kindAt(j))) continue;
-      if (!seen[j]) {
-        seen[j] = 1;
-        queue.push(j);
-        link(i, j);
-      } else if (publicFloor(kindAt(i)) && publicFloor(kindAt(j)) || random() < 0.14) link(i, j);
-    }
-  }
-
-  // The primary crypt and stair are fixed circulation. Let WFC decide whether
-  // to leave earth untouched, excavate a side room, or continue into a gallery.
-  const crypt = [...roots(-1, isEnclosed), ...roots(-2, isEnclosed)];
-  if (crypt.length) {
-    const word = hashAt(seed, cx, cz, 0x83d5a193);
-    for (let n = 0, branches = 0; n < crypt.length && branches < 2; n++) {
-      const anchor = crypt[(word + n) % crypt.length];
-      if (anchor === landmark || !inside(coordinates[anchor])) continue;
+  function annexes(anchors, type, limit) {
+    for (let branches = 0; anchors.length && branches < limit;) {
+      const anchor = anchors.splice(sample(anchors.length), 1)[0];
       let current = anchor;
-      for (let length = 0; length < 2; length++) {
+      for (let len = 0, target = 2 + sample(2); len < target; len++) {
         let next = -1, dir = 0;
-        for (let turn = 0; turn < 4; turn++) {
-          dir = ((word >>> (n & 15)) + turn + length) & 3;
-          const candidate = adjacent(current, dir);
-          if (!free(candidate) || !inside(coordinates[candidate]) || marked[adjacent(candidate, 4)]) continue;
-          next = candidate;
+        for (let offset = sample(4), n = 0; n < 4; n++) {
+          dir = (offset + n) & 3;
+          const i = adjacent(current, dir);
+          if (!interior(i) || !canBuild(i) || marked[adjacent(i, 4)]) continue;
+          next = i;
           break;
         }
         if (next < 0) break;
+        footing(next);
         slots[current].extra = (slots[current].extra ?? 0) | bit(dir);
-        slots[next].annex = 'crypt';
+        slots[next].annex = type;
         slots[next].parent = bit(opposite(dir));
-        if (length) {
-          slots[current].typed = bit(dir);
+        if (len) {
+          slots[current].typed |= bit(dir);
           slots[next].typed = bit(opposite(dir));
         } else branches++;
         current = next;
       }
     }
   }
+  annexes([...roots(2, flat), ...rootsOne], 'upper', 7);
+  const landmarkSet = new Set(landmarkSlots);
+  annexes([...roots(-1, isEnclosed), ...roots(-2, isEnclosed)].filter(i => !landmarkSet.has(i) && interior(i)), 'crypt', 2);
 
-  // Roofs are optional but only sit on compatible enclosure/support. A
-  // discrete regional relief changes roof massing without changing any edge.
-  for (let i = ground; i < VOLUME - AREA; i++) {
-    if (!isEnclosed(kindAt(i)) && !slots[i].annex) continue;
-    if (i === landmark && kindAt(i) === K.tower && coordinates[i].y < MAX_Y - 1) continue;
-    const above = adjacent(i, 4);
-    if (!free(above) || slots[above].annex) continue;
-    const choices = [K.roof];
-    const { x, y, z } = coordinates[i];
-    if (y === 0 && relief !== 0 && Math.min(x, z, LAST - x, LAST - z) <= 1 && sample(7) < relief) {
-      choices.push(K.solid);
-      const higher = adjacent(above, 4);
-      if (free(higher) && !slots[higher].annex) slots[higher].alternates = [K.roof];
-    }
-    slots[above].alternates = choices;
+  route(0, center, [...gateCells, ...roots(0, flat)], i => {
+    const k = kindAt(i);
+    if (publicFloor(k)) return .57;
+    if (flat(k)) return 4;
+    return free(i) ? 1 : Infinity;
+  }, i => { if (free(i)) put(i, K.street); });
+
+  // Choose room/court/street variants after connectivity. Optional graph
+  // loops are reciprocal socket choices, not openings punched after collapse.
+  for (const i of groundIDs) if (free(i)) {
+    const { x, z } = coordinates[i], wx = cx * SIZE + x, wz = cz * SIZE + z;
+    const green = fieldAt(seed, wx, wz, 11, 0x9b437805) * .73 + fieldAt(seed, wx, wz, 3, 0x174833c7) * .27;
+    const kind = green > family.green ? K.court : green < .44 ? K.room : K.gallery;
+    put(i, kind);
+    slots[i].alternates = kind === K.court ? [K.street, K.gallery] : [kind === K.room ? K.gallery : K.room, K.street];
   }
-  const focus = point(shape.focus, 1);
-  return { slots, spawn, center, focus, landmark, landmarkId, openSky: marked,
-    gateCells: [...gateCells, ...skyGates, ...buriedGates], skeleton: shape.name, relief };
+  const seen = new Uint8Array(VOLUME), queue = [center];
+  seen[center] = 1;
+  for (let n = 0; n < queue.length; n++) {
+    const i = queue[n];
+    for (let start = sample(4), k = 0; k < 4; k++) {
+      const d = (start + k) & 3, j = adjacent(i, d);
+      if (!flat(kindAt(j))) continue;
+      if (!seen[j]) { seen[j] = 1; queue.push(j); link(i, j); }
+      else if (publicFloor(kindAt(i)) && publicFloor(kindAt(j))) link(i, j);
+    }
+  }
+  for (const i of groundIDs) {
+    if (!seen[i] && flat(kindAt(i))) { put(i, K.solid); delete slots[i].alternates; }
+    if (!seen[i] || coreApproach(i)) continue;
+    for (const d of [1, 2]) {
+      const j = adjacent(i, d);
+      if (!seen[j] || coreApproach(j) || slots[i].ports & bit(d) || slots[i].extra || slots[j].extra || random() > .29) continue;
+      slots[i].extra = bit(d);
+      slots[j].extra = bit(opposite(d));
+    }
+  }
+
+  for (let i = ground; i < VOLUME - AREA; i++) {
+    if (!isEnclosed(kindAt(i)) && !slots[i].alternates?.some(isEnclosed) && !slots[i].annex) continue;
+    const above = adjacent(i, 4);
+    if (!free(above)) continue;
+    if (landmarkSet.has(i) && kindAt(i) === K.tower && coordinates[i].y < MAX_Y - 1) continue;
+    slots[above].alternates = [K.roof];
+  }
+  return { slots, spawn, center, focus, landmarkId, landmarkCandidates: landmarkSlots, openSky,
+    gateCells: [...gateCells, ...skyGates, ...buriedGates], skeleton: family.name, relief };
 }
 
 export function moduleOptions(slots) {
-  return slots.map(({ kind, ports, dir, modules, annex, alternates, lintel = false, parent = 0, extra = 0, typed = 0, portal = 0 }) => {
-    if (modules) return modules;
-    const base = { kind, ports, dir, lintel, weight: annex ? 1.65 : 1 };
+  const featureKind = Object.freeze({ fountain: K.court, basin: K.canal, vault: K.gallery, belfry: K.tower });
+  const addFeature = (module, role) => featureKind[role] === module.kind ? [{ ...module, feature: role }] : [module];
+  return slots.map(({ kind, ports, dir, modules, annex, alternates, lintel = false, parent = 0, extra = 0,
+    typed = 0, portal = 0, landmarkRole }) => {
+    if (modules) return modules.flatMap(module => addFeature(module, landmarkRole));
+    const base = { kind, ports, dir, lintel, weight: annex ? 1.65 : kind === K.court ? 3.1 : 1 };
     if (portal) { base.typed = portal; base.frontage = ARCH; }
-    const options = [base];
-    const annexModels = annex === 'crypt' ? [K.gallery, K.room] : [K.gallery, K.terrace, K.room];
-    const models = annex ? annexModels : [kind, ...(alternates ?? [])];
+    const options = addFeature(base, landmarkRole);
+    const models = annex ? (annex === 'crypt' ? [K.gallery, K.room] : [K.gallery, K.terrace, K.room]) : [kind, ...(alternates ?? [])];
     for (const model of models) {
       const required = ports | (isWalkable(model) ? parent : 0);
       const optional = isWalkable(model) ? extra : 0;
@@ -453,14 +411,14 @@ export function moduleOptions(slots) {
           const module = { kind: model, ports: required | flags, dir, typed: typed | portal,
             frontage: portal ? ARCH : model === K.terrace ? LOGGIA : ARCH };
           if (model === K.roof) {
-            for (const [form, weight] of ROOFS) options.push({ ...module, form, weight });
+            for (const [form, weight] of ROOFS) options.push(...addFeature({ ...module, form, weight }, landmarkRole));
           } else {
             const lintelPortal = annex && model === K.room && typed & module.ports;
-            options.push({ ...module, weight: model === K.gallery ? 1.4 : lintelPortal ? .63 : 1 });
-            if (lintelPortal) options.push({ ...module, frontage: LINTEL, weight: .37 });
+            options.push(...addFeature({ ...module, weight: model === K.gallery ? 1.4 : lintelPortal ? .63 : 1 }, landmarkRole));
+            if (lintelPortal) options.push(...addFeature({ ...module, frontage: LINTEL, weight: .37 }, landmarkRole));
           }
         }
-        if (flags === 0) break;
+        if (!flags) break;
       }
     }
     return options;

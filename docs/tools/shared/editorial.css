@@ -1,5 +1,3 @@
-@import url('./tool-guide.css');
-
 .tool-editorial {
   box-sizing: border-box;
   width: min(100% - 2rem, 68ch);

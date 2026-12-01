@@ -2,7 +2,15 @@ import { BAND_HEIGHT, LEVEL, WIDTH, bandAt, bandBase, coord } from './grid.js';
 
 const SECTOR = WIDTH / 12, HEADING = Math.PI / 4;
 const BODY_MARGIN = .32, VERTICAL_PREFETCH = 6.6;
-const MIN_DETAIL_CAPACITY = 11; // Eight overlapping chunks, two anchors and one upgrade.
+const MIN_DETAIL_CAPACITY = 8; // Keep room for overlapping joins without retaining a full skyline.
+const deviceMemory = () => Number(globalThis.navigator?.deviceMemory) || 8;
+const capacities = coarse => {
+  const memory = deviceMemory();
+  if (coarse) return memory <= 2 ? { chunks: 28, detail: 7 } : memory <= 4 ? { chunks: 34, detail: 8 } : { chunks: 40, detail: 9 };
+  if (memory <= 2) return { chunks: 32, detail: 7 };
+  if (memory <= 4) return { chunks: 42, detail: 9 };
+  return { chunks: 52, detail: 11 };
+};
 const outlineRadius = coarse => WIDTH * (coarse ? 2.2 : 2.65);
 const nearCount = coarse => coarse ? 5 : 7;
 const yieldToBrowser = () => globalThis.scheduler?.yield?.() ?? new Promise(resolve => setTimeout(resolve, 0));
@@ -90,8 +98,9 @@ export class DistrictStream {
     this.ready = [];
     this.pins = [];
     this.request = 0;
-    this.detailCapacity = MIN_DETAIL_CAPACITY;
-    this.chunkCapacity = coarse ? 40 : 52;
+    const budget = capacities(coarse);
+    this.detailCapacity = Math.max(MIN_DETAIL_CAPACITY, budget.detail);
+    this.chunkCapacity = budget.chunks;
     const workers = coarse || (globalThis.navigator?.hardwareConcurrency ?? 4) < 4 ? 1 : 2;
     try {
       for (let i = 0; i < workers; i++) {
@@ -240,7 +249,14 @@ export class DistrictStream {
   }
 
   setPaused(paused) {
+    if (this.paused === paused) return;
     this.paused = paused;
+    if (paused) {
+      for (const slot of this.pool) if (slot.job && !slot.job.cancelled) this.cancel(slot);
+      if (this.local) this.local.cancelled = true;
+    } else {
+      this.notify();
+    }
   }
 
   pump() {

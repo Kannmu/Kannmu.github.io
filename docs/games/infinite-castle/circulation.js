@@ -1,256 +1,263 @@
-import { AREA, SIZE, MIN_Y, K, adjacent, bit, coordinates, hashAt, index, opposite } from '../foldlight/world-grid.js';
+import { AREA, SIZE, MIN_Y, MAX_Y, K, adjacent, bit, coordinates, index, opposite } from '../foldlight/world-grid.js';
 
-const SIDES = [0, 1, 2, 3];
-const LAST = SIZE - 1;
+const SIDES = [0, 1, 2, 3], LAST = SIZE - 1;
 const tileAt = (x, z) => index(x, MIN_Y, z);
 const atLevel = (tile, y) => tile + (y - MIN_Y) * AREA;
-const inner = (v, margin = 1) => v >= margin && v < SIZE - margin;
-const tiles = coordinates.slice(0, AREA);
-const interior = tiles.map(({ x, z }) => inner(x) && inner(z));
-const pocket = tiles.map(({ x, z }) => inner(x, 2) && inner(z, 2));
-const openingBridge = [5, 4, 3, 2].map(z => tileAt(4, z));
-const openingWell = [tileAt(5, 5), tileAt(5, 6)];
-const DROP_INTERVAL = 3;
-
-function planDrop(core, door, word, cy, originColumn) {
-  const sites = [];
-  for (let z = 3; z <= 5; z++) for (let x = 3; x <= 5; x++) {
-    const target = tileAt(x, z);
-    if (target === core || target === door) continue;
-    for (const dir of SIDES) {
-      const approach = adjacent(target, opposite(dir));
-      if (approach !== core) sites.push({ target, approach, dir });
-    }
-  }
-  // The same void and approach are reserved through the whole column.
-  const site = originColumn ? { target: openingWell[0], approach: openingBridge[0], dir: 1 } : sites[word % sites.length];
-  const catches = (cy - (originColumn ? 1 : (word >>> 8) % DROP_INTERVAL)) % DROP_INTERVAL === 0;
-  const variant = hashAt(word, cy, 0, 0x5195fd2b);
-  const firstDrop = originColumn && cy === 0;
-  const launch = firstDrop ? 0 : catches ? 1 + (variant >>> 1) % 2 : (variant >>> 1) % 3;
-  return { ...site, catches, launch, style: firstDrop || (variant & 1) ? 'balcony' : 'notch' };
-}
+const local = coordinates.slice(0, AREA);
+const interior = local.map(({ x, z }) => x > 0 && x < LAST && z > 0 && z < LAST);
+const pocket = local.map(({ x, z }) => x > 1 && x < LAST - 1 && z > 1 && z < LAST - 1);
+const distance = ({ x, z }) => Math.abs(x - LAST / 2) + Math.abs(z - LAST / 2);
+const AIR = Object.freeze({ kind: K.air, ports: 0, dir: 0 });
 
 export const gateIndex = (lane, y, d) => index(d === 1 ? LAST : d === 3 ? 0 : lane, y,
   d === 0 ? 0 : d === 2 ? LAST : lane);
 
-function skyStair(start, dir, turn) {
-  const first = adjacent(start, dir), endDir = (dir + turn + 4) & 3;
-  const middle = turn ? adjacent(first, dir) : -1;
-  const second = adjacent(turn ? middle : first, endDir), end = adjacent(second, endDir);
-  if (!pocket[first] || !pocket[second] || (turn && !pocket[middle]) || !interior[end]) return null;
-  return { start, end, dir, endDir, middle, first, second, tiles: turn ? [first, middle, second] : [first, second] };
+export function observe(candidates, random) {
+  let ticket = random() * candidates.reduce((sum, candidate) => sum + candidate.weight, 0);
+  for (const candidate of candidates) if ((ticket -= candidate.weight) < 0) return candidate;
+  return candidates.at(-1);
 }
 
-const stairsByShape = [[], []], wells = [];
-for (let i = 0; i < AREA; i++) {
-  if (!interior[i]) continue;
-  for (const dir of SIDES) for (const turn of [0, -1, 1]) {
-    const stair = skyStair(i, dir, turn);
-    if (stair) stairsByShape[Number(Boolean(turn))].push(stair);
+// Translate and rotate every vertical motif over the same interior lattice.
+const drops = [], stairs = [];
+for (let start = 0; start < AREA; start++) if (interior[start]) for (const dir of SIDES) {
+  const first = adjacent(start, dir), second = adjacent(first, dir);
+  if (pocket[start] && pocket[first] && pocket[second]) {
+    drops.push({ start, dir, target: first, runout: second, tiles: [first, second],
+      weight: 1 + .18 * distance(local[second]) });
   }
-  if (pocket[i]) for (const dir of [1, 2]) {
-    const next = adjacent(i, dir);
-    if (pocket[next]) wells.push([i, next]);
-  }
-}
-
-function pick(items, rng, fits) {
-  const first = Math.floor(rng() * items.length);
-  for (let n = 0; n < items.length; n++) {
-    const item = items[(first + n) % items.length];
-    if (fits(item)) return item;
+  for (const turn of [0, -1, 1]) {
+    const endDir = (dir + turn + 4) & 3;
+    const bend = turn ? second : -1;
+    const last = turn ? adjacent(bend, endDir) : second, end = adjacent(last, endDir);
+    if (!pocket[first] || !pocket[last] || !interior[end] || (turn && !pocket[bend])) continue;
+    stairs.push({ start, dir, first, bend, last, end, endDir, tiles: turn ? [first, bend, last] : [first, last],
+      weight: turn ? 1.15 : 1.35 });
   }
 }
 
-function reserveSpace(rng, core, entry, opening, drop) {
-  const blocked = new Set([core, drop.target, ...(opening ? openingWell : [])]);
-  const protectedTiles = new Set([entry, drop.approach, ...(opening ? openingBridge : [])]);
-  const stairs = [];
-  function fits(cells) {
-    if (cells.some(i => blocked.has(i) || protectedTiles.has(i))) return false;
-    // Keep the remaining interior connected before reserving a tall footprint.
-    const queue = [tileAt(1, 1)], seen = new Set(queue);
-    for (const i of queue) for (const d of SIDES) {
-      const j = adjacent(i, d);
-      if (!interior[j] || blocked.has(j) || cells.includes(j) || seen.has(j)) continue;
-      queue.push(j); seen.add(j);
+const emptyFlight = { tiles: [], weight: 3 };
+const launchHeights = [{ layer: 1, weight: 1 }, { layer: 2, weight: 1 }];
+
+function* collapseStructure(random, core, entry) {
+  const blocked = new Set([core]), anchors = new Set([entry]);
+  const seen = new Uint8Array(AREA), queue = new Uint8Array(AREA);
+  function viable(motif) {
+    if (blocked.has(motif.start) || blocked.has(motif.end) ||
+        motif.tiles.some(tile => blocked.has(tile) || anchors.has(tile))) return false;
+    if (!motif.tiles.length) return true;
+    seen.fill(0);
+    for (const tile of blocked) seen[tile] = 1;
+    for (const tile of motif.tiles) seen[tile] = 1;
+    // Optimistic graph: rejecting this footprint before observation avoids sealing off other terminals.
+    let size = 1;
+    queue[0] = entry; seen[entry] = 1;
+    for (let n = 0; n < size; n++) for (const d of SIDES) {
+      const j = adjacent(queue[n], d);
+      if (!interior[j] || seen[j]) continue;
+      queue[size++] = j; seen[j] = 1;
     }
-    return seen.size + blocked.size + cells.length === (SIZE - 2) ** 2;
+    return size + blocked.size + motif.tiles.length === (SIZE - 2) ** 2;
   }
-  const firstShape = opening ? 1 : Number(rng() < .5);
-  for (let n = 0; n < 2; n++) {
-    const shape = firstShape ^ n;
-    const available = s => !blocked.has(s.start) && !blocked.has(s.end) && fits(s.tiles);
-    const stair = opening && n === 0 ? skyStair(openingBridge[1], 1, -1) :
-      pick(stairsByShape[shape], rng, available) ?? pick(stairsByShape[1 - shape], rng, available);
-    if (!stair || !available(stair)) throw new Error('Castle: unable to reserve a sky stair');
-    for (const tile of stair.tiles) blocked.add(tile);
-    protectedTiles.add(stair.start); protectedTiles.add(stair.end);
-    stairs.push(stair);
+  function reserve(motif) {
+    for (const tile of motif.tiles) blocked.add(tile);
+    if (motif.start !== undefined) anchors.add(motif.start);
+    if (motif.end !== undefined) anchors.add(motif.end);
+    return motif;
   }
-  if (!opening) for (const tile of pick(wells, rng, fits) ?? []) blocked.add(tile);
-  return { blocked, stairs };
+  function* supported(candidates) {
+    const domain = [];
+    for (let n = 0; n < candidates.length; n++) {
+      if (viable(candidates[n])) domain.push(candidates[n]);
+      if ((n & 31) === 31) yield;
+    }
+    return domain;
+  }
+  const dropDomain = yield* supported(drops);
+  if (!dropDomain.length) throw new Error('Castle: empty drop motif domain');
+  const launch = { ...reserve(observe(dropDomain, random)), layer: observe(launchHeights, random).layer };
+  const flights = new Array(2);
+  const first = Number(random() < .5);
+  for (const layer of [first, 1 - first]) {
+    const domain = yield* supported(stairs);
+    domain.push(emptyFlight);
+    // The empty stair has a real weight; allow up to one such observation per band.
+    const choices = flights[1 - layer] === emptyFlight && domain.length > 1 ? domain.slice(0, -1) : domain;
+    flights[layer] = reserve(observe(choices, random));
+  }
+  return { blocked, launch, flights };
 }
 
-export function planCirculation(rng, levels, shaft, gates, dropWord, cy, originColumn) {
-  const core = tileAt(shaft.x, shaft.z), entry = adjacent(core, shaft.dir);
-  const opening = originColumn && cy === 0;
-  const drop = planDrop(core, entry, dropWord, cy, originColumn);
-  const { blocked, stairs } = reserveSpace(rng, core, entry, opening, drop);
-  const paths = new Map(), flights = new Map();
-  const room = i => {
-    if (!paths.has(i)) paths.set(i, { ports: 0, extras: 0 });
-    return paths.get(i);
-  };
-  function link(i, j, d, retractable = false) {
-    room(i)[retractable ? 'extras' : 'ports'] |= bit(d);
-    room(j).ports |= bit(opposite(d));
+const lowBit = set => set & -set;
+const valueOf = flag => 31 - Math.clz32(flag);
+const multiple = set => (set & (set - 1)) !== 0;
+const MASKS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+const OPEN_MASKS = SIDES.map(dir => MASKS.reduce((set, mask) => mask & bit(dir) ? set | bit(mask) : set, 0));
+const BASE_WEIGHTS = [14, .45, .45, 2.9, .45, 3.8, 2.9, 1.8, .45, 2.9, 3.8, 1.8, 2.9, 1.8, 1.8, .72];
+const weightLogs = BASE_WEIGHTS.map(weight => weight * Math.log(weight));
+const entropy = new Float32Array(65536);
+function domainEntropy(domain) {
+  if (entropy[domain]) return entropy[domain];
+  let sum = 0, logs = 0;
+  for (let set = domain; set; set &= set - 1) {
+    const mask = valueOf(lowBit(set));
+    sum += BASE_WEIGHTS[mask]; logs += weightLogs[mask];
   }
-  function flight(tile, y, dir) {
-    flights.set(atLevel(tile, y), { kind: K.stair, dir, ports: bit(opposite(dir)), form: 'flight', weight: 1 });
-    flights.set(atLevel(tile, y + 1), { kind: K.landing, dir, ports: bit(dir), weight: 1 });
-  }
-  let spawn;
-  for (const [layer, y] of levels.entries()) {
-    const canUse = i => i >= 0 && interior[i % AREA] && !blocked.has(i % AREA);
-    const centers = [3, 4, 5].flatMap(z => [3, 4, 5].map(x => atLevel(tileAt(x, z), y)));
-    const hub = opening && layer === 0 ? atLevel(openingBridge[0], y) :
-      pick(centers, rng, canUse) ?? atLevel(tileAt(1, 1), y);
-    room(hub).form = 'court';
-    if (layer === 0) spawn = hub;
+  return entropy[domain] = Math.log(sum) - logs / sum;
+}
 
-    function connect(from) {
-      if (paths.has(from)) return;
-      const queue = [from], fromDir = new Map([[from, -1]]);
-      for (const i of queue) {
-        if (paths.has(i)) {
-          for (let j = i; j !== from; ) {
-            const d = fromDir.get(j), prev = adjacent(j, opposite(d));
-            link(prev, j, d);
-            j = prev;
-          }
-          return;
-        }
-        const first = Math.floor(rng() * 4);
-        for (let n = 0; n < 4; n++) {
-          const d = (first + n) & 3, j = adjacent(i, d);
-          if (!canUse(j) || fromDir.has(j)) continue;
-          fromDir.set(j, d); queue.push(j);
-        }
-      }
-      throw new Error('Castle: unable to connect a deck');
-    }
-
-    if (opening && layer === 0) for (let n = 1; n < openingBridge.length; n++) {
-      const j = atLevel(openingBridge[n], y);
-      link(atLevel(openingBridge[n - 1], y), j, 0);
-      room(j).form = n === openingBridge.length - 1 ? 'gatehouse' : 'bridge';
-    }
-    const door = atLevel(entry, y);
-    connect(door);
-    room(door).ports |= bit(opposite(shaft.dir));
-    room(door).form ??= 'stair-gate';
+// Each tile's wave is a set of door masks. Edge support requires the same socket
+// at both ends. The flood additionally prunes states no longer reachable from the core.
+function* collapseDeck(random, blocked, specs, entry, stats) {
+  const wave = new Uint16Array(AREA), links = new Int16Array(AREA * 4).fill(-1);
+  const ties = Float32Array.from(wave, () => random() * .28);
+  const root = entry, seen = new Uint8Array(AREA), queue = new Uint8Array(AREA), old = new Uint16Array(AREA);
+  const pending = [], queued = new Uint8Array(AREA);
+  const enabled = i => Boolean(specs.has(i) || (interior[i] && !blocked.has(i)));
+  for (let i = 0; i < AREA; i++) {
+    if (!enabled(i)) { wave[i] = 1; continue; }
+    const spec = specs.get(i), required = spec?.required ?? 0;
+    let allowed = spec?.external ?? 0;
     for (const d of SIDES) {
-      const gate = gateIndex(gates[d][layer].lane, y, d), next = adjacent(gate, opposite(d));
-      connect(next);
-      link(gate, next, opposite(d));
-      Object.assign(room(gate), { ports: bit(d) | bit(opposite(d)), form: 'bridge' });
+      const j = adjacent(i, d);
+      if (enabled(j)) { allowed |= bit(d); links[i * 4 + d] = j; }
     }
-    function stairDoor(tile, d) {
-      const landing = atLevel(tile, y);
-      connect(landing);
-      room(landing).ports |= bit(d);
-      room(landing).form ??= 'stair-porch';
-    }
-    if (stairs[layer]) stairDoor(stairs[layer].start, stairs[layer].dir);
-    if (stairs[layer - 1]) stairDoor(stairs[layer - 1].end, opposite(stairs[layer - 1].endDir));
-
-    if (layer === drop.launch || (layer === 0 && drop.catches)) {
-      const approach = atLevel(drop.approach, y);
-      connect(approach);
-      if (layer === drop.launch) {
-        room(approach).drop = { dir: drop.dir, style: drop.style };
-      } else {
-        // The receiving platform has a normal route back to the district.
-        const target = atLevel(drop.target, y);
-        link(approach, target, drop.dir);
-        room(target).form = 'catch-court';
-      }
-    }
-
-    const roots = () => [...paths.keys()].filter(i => coordinates[i].y === y && canUse(i));
-    function detour() {
-      let best, score = 0;
-      for (const from of roots()) {
-        const queue = [from], distances = new Map([[from, 0]]);
-        for (const i of queue) for (const d of SIDES) {
-          const j = adjacent(i, d);
-          if (!(room(i).ports & bit(d)) || !paths.has(j) || distances.has(j)) continue;
-          queue.push(j); distances.set(j, distances.get(i) + 1);
-        }
-        function tryLink(next, d, end, turn) {
-          const length = end === undefined ? 1 : 2;
-          const old = distances.get(end ?? next) ?? 0;
-          if (old < length + 2) return;
-          const value = Math.min(12, old) - length * .5 + rng();
-          if (value > score) { score = value; best = { from, next, d, end, turn }; }
-        }
+    allowed &= spec?.allowed ?? 15;
+    for (const mask of MASKS) if (!(mask & ~allowed) && (mask & required) === required && (mask || !spec)) wave[i] |= bit(mask);
+  }
+  function enqueue(i) {
+    if (queued[i]) return;
+    pending.push(i); queued[i] = 1;
+  }
+  function propagate() {
+    while (true) {
+      for (; pending.length; ) {
+        const i = pending.pop(); queued[i] = 0;
+        const from = wave[i];
+        if (!from) return false;
         for (const d of SIDES) {
-          const j = adjacent(from, d);
-          if (!canUse(j)) continue;
-          if (paths.has(j)) tryLink(j, d);
-          else for (const turn of SIDES) tryLink(j, d, adjacent(j, turn), turn);
+          const j = links[i * 4 + d];
+          if (j < 0) continue;
+          const out = OPEN_MASKS[d], back = OPEN_MASKS[opposite(d)];
+          const keep = from & out ? (from & ~out ? 65535 : back) : ~back;
+          const to = wave[j] & keep;
+          if (to !== wave[j]) { wave[j] = to; enqueue(j); }
         }
       }
-      if (!best) return false;
-      const { from, next, d, end, turn } = best;
-      link(from, next, d);
-      if (end !== undefined) {
-        link(next, end, turn);
-        room(next).form = 'bridge';
+      seen.fill(0);
+      let size = 1;
+      queue[0] = root; seen[root] = 1;
+      for (let n = 0; n < size; n++) {
+        const i = queue[n];
+        for (const d of SIDES) {
+          const j = links[i * 4 + d];
+          if (j < 0 || seen[j] || !(wave[i] & OPEN_MASKS[d])) continue;
+          queue[size++] = j; seen[j] = 1;
+        }
       }
-      return true;
-    }
-
-    // Close at least one circuit even when the seeded network has no short cut.
-    if (!detour()) {
-      let i = index(1, y, 1);
-      connect(i);
-      for (const d of [1, 2, 3, 0]) for (let n = 0; n < SIZE - 3; n++) {
-        const j = adjacent(i, d);
-        link(i, j, d);
-        room(j).form ??= 'bridge';
-        i = j;
+      for (let i = 0; i < AREA; i++) if (!seen[i]) {
+        if (!(wave[i] & 1)) return false;
+        if (wave[i] !== 1) { wave[i] = 1; enqueue(i); }
       }
-    }
-    detour();
-
-    // Optional side galleries can retract, but never take a connection with them.
-    const branches = roots();
-    for (let n = 0; n < 4 && branches.length; n++) {
-      let i = branches.splice(Math.floor(rng() * branches.length), 1)[0];
-      for (let len = 1 + Math.floor(rng() * 2); len > 0; len--) {
-        const d = pick(SIDES, rng, d => {
-          const j = adjacent(i, d);
-          return canUse(j) && !paths.has(j);
-        });
-        if (d === undefined) break;
-        const j = adjacent(i, d);
-        link(i, j, d, true);
-        room(j).optional = true;
-        i = j;
-      }
+      if (!pending.length) return true;
     }
   }
+  for (let i = 0; i < AREA; i++) if (enabled(i)) enqueue(i);
+  if (!propagate()) throw new Error('Castle: impossible structural terminals');
+  let slice = 0;
+  while (true) {
+    let best = Infinity, at = -1;
+    for (let i = 0; i < AREA; i++) if (multiple(wave[i])) {
+      const score = domainEntropy(wave[i]) + ties[i];
+      if (score < best) { best = score; at = i; }
+    }
+    if (at < 0) return wave;
+    let domain = wave[at];
+    old.set(wave);
+    // Every eligible shared edge is independent until a mask is observed. At least
+    // the mask opening all supported edges can keep optimistic terminals connected.
+    for (;;) {
+      let total = 0;
+      for (let set = domain; set; set &= set - 1) total += BASE_WEIGHTS[valueOf(lowBit(set))];
+      let ticket = random() * total, next = 0;
+      for (let set = domain; set; set &= set - 1) {
+        next = lowBit(set);
+        if ((ticket -= BASE_WEIGHTS[valueOf(next)]) < 0) break;
+      }
+      wave[at] = next; enqueue(at); stats.observations++;
+      if (propagate()) break;
+      stats.rejected++;
+      wave.set(old); pending.length = 0; queued.fill(0); domain ^= next;
+      if (!domain) throw new Error('Castle: no supported tile observation');
+    }
+    if (++slice === 8) { slice = 0; yield; }
+  }
+}
 
-  for (const [layer, s] of stairs.entries()) {
+export function* collapseCirculation(random, levels, shaft, gates) {
+  const core = tileAt(shaft.x, shaft.z), entry = adjacent(core, shaft.dir);
+  const { blocked, launch, flights } = yield* collapseStructure(random, core, entry);
+  const modules = new Array(AREA * (MAX_Y - MIN_Y + 1)).fill(AIR);
+  const stats = { observations: 0, rejected: 0, flights: 0, decks: 0, opened: 0 };
+  for (let y = MIN_Y; y <= MAX_Y; y++) {
+    modules[atLevel(core, y)] = { kind: K.core, ports: levels.includes(y) ? bit(shaft.dir) : 0, dir: shaft.dir };
+  }
+  for (const [layer, y] of levels.entries()) {
+    const specs = new Map();
+    function terminal(tile, required, external, role, allowed) {
+      const current = specs.get(tile);
+      specs.set(tile, { required: required | (current?.required ?? 0), external: external | (current?.external ?? 0),
+        allowed: allowed ?? current?.allowed, role: current?.role ?? role });
+    }
+    const corePort = bit(opposite(shaft.dir));
+    terminal(entry, corePort, corePort, 'stair-gate');
+    for (const d of SIDES) {
+      const socket = gates[d][layer], tile = gateIndex(socket.lane, MIN_Y, d), ports = bit(d) | bit(opposite(d));
+      terminal(tile, ports, bit(d), socket.open ? 'open-boundary' : 'boundary', ports);
+    }
+    const outgoing = flights[layer], incoming = flights[layer - 1];
+    if (outgoing?.tiles.length) terminal(outgoing.start, bit(outgoing.dir), bit(outgoing.dir), 'stair-porch');
+    if (incoming?.tiles.length) {
+      const port = bit(opposite(incoming.endDir));
+      terminal(incoming.end, port, port, 'stair-porch');
+    }
+    if (layer === launch.layer - 1) {
+      const forward = bit(launch.dir), back = bit(opposite(launch.dir));
+      terminal(launch.start, forward, 0);
+      terminal(launch.target, forward | back, 0, 'catch', forward | back);
+      terminal(launch.runout, back, 0, 'catch', back);
+    } else if (layer === launch.layer) terminal(launch.start, 0, 0, 'drop');
+    const deck = yield* collapseDeck(random, blocked, specs, entry, stats);
+    for (let tile = 0; tile < AREA; tile++) {
+      const ports = valueOf(deck[tile]);
+      if (!ports) continue;
+      const role = specs.get(tile)?.role;
+      const module = { kind: K.deck, ports, dir: 0, ...(role && { role }) };
+      if (layer === launch.layer && tile === launch.start) {
+        module.role = 'drop';
+        module.drop = { dir: launch.dir, opening: true };
+      } else if (layer === 0 && role === 'catch') {
+        module.runway = tile === launch.target ? bit(launch.dir) : bit(opposite(launch.dir));
+      }
+      modules[atLevel(tile, y)] = module;
+      stats.decks++;
+      if (role === 'open-boundary') stats.opened++;
+    }
+  }
+  for (const [layer, stair] of flights.entries()) if (stair.tiles.length) {
     const y = levels[layer];
-    flight(s.first, y, s.dir);
-    flight(s.second, y + 1, s.endDir);
-    if (s.middle >= 0) Object.assign(room(atLevel(s.middle, y + 1)), {
-      ports: bit(opposite(s.dir)) | bit(s.endDir), form: 'stair-porch',
-    });
+    function flight(tile, h, dir) {
+      modules[atLevel(tile, h)] = { kind: K.stair, dir, ports: bit(opposite(dir)), form: 'flight' };
+      modules[atLevel(tile, h + 1)] = { kind: K.landing, dir, ports: bit(dir) };
+    }
+    flight(stair.first, y, stair.dir);
+    flight(stair.last, y + 1, stair.endDir);
+    if (stair.bend >= 0) modules[atLevel(stair.bend, y + 1)] = {
+      kind: K.deck, dir: 0, ports: bit(opposite(stair.dir)) | bit(stair.endDir), role: 'stair-porch',
+    };
+    stats.flights++;
   }
-  return { paths, flights, blocked, spawn };
+  // Decoration must leave the entire shaft and the launch's column clear.
+  blocked.add(launch.start);
+  return { modules, spawn: atLevel(launch.start, levels[launch.layer]), launch: launch.dir, blocked, stats };
 }

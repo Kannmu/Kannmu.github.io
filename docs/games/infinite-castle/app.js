@@ -8,18 +8,28 @@ import { Glider, liftControls } from './flight.js';
 const $ = id => document.getElementById(id);
 const root = $('castle'), scene = $('scene'), canvas = $('city'), pauseMenu = $('pause-menu');
 const entry = $('enter'), input = $('seed'), status = $('status'), notice = $('notice');
+const altitude = $('altitude'), position = $('position');
+const title = $('title-screen'), panorama = $('panorama');
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const words = JSON.parse($('words').textContent);
 const coarse = matchMedia('(pointer: coarse)').matches;
 const locale = document.documentElement.lang;
 const integer = new Intl.NumberFormat(locale, { maximumFractionDigits: 0, useGrouping: false });
-const start = { x: 36, y: EYE, z: 45.6, yaw: .018, pitch: -.045, fly: false };
+const release = new URL(import.meta.url).search;
+const origin = { x: WIDTH / 2, y: 0, z: WIDTH / 2, yaw: 0 };
+const titleDistrict = districtAt(origin);
+const previewInterval = coarse ? 50 : 34;
 const walkRules = { recoverFromFall: false };
 let session = 'title', player, land, view, stream, frame = 0, last = 0, revision = 0;
 let skipped = false, inPage = true, noticeTimer, pressed, dragNotice = false;
+let seedInView, previewPose, previewTime = 0, previewTimer = 0, previewLast = 0;
+let panPaused = false;
+let lastReadout = -Infinity, shownY, shownX, shownZ;
 
 function state(next) {
   session = root.dataset.session = next;
   entry.disabled = next === 'loading';
+  title.inert = next === 'playing' || next === 'paused';
 }
 
 function writeStatus(message) {
@@ -95,16 +105,29 @@ function toggleMode() {
 
 function stopFrame() {
   cancelAnimationFrame(frame);
-  frame = last = 0;
+  clearTimeout(previewTimer);
+  frame = last = previewTimer = previewLast = 0;
 }
 
-function clearWorld() {
+function showPanorama() {
+  const label = panPaused ? words.resume_view : words.pause_view;
+  panorama.hidden = motion.matches || !previewPose;
+  panorama.dataset.still = String(panPaused);
+  panorama.setAttribute('aria-label', label);
+  panorama.title = label;
+}
+
+function clearWorld(releaseView = true) {
   ++revision;
   stopFrame();
   nav.enable(false);
   stream?.dispose();
-  view?.dispose();
-  stream = land = view = player = undefined;
+  if (releaseView) { view?.dispose(); view = undefined; }
+  stream = land = player = seedInView = previewPose = undefined;
+  previewTime = 0;
+  delete root.dataset.preview;
+  showPanorama();
+  lastReadout = -Infinity;
   clearTimeout(noticeTimer);
   notice.textContent = '';
 }
@@ -121,41 +144,75 @@ function fail(message, error) {
 function setTitle() {
   state('title');
   if (pauseMenu.open) pauseMenu.close();
-  clearWorld();
+  player = previewPose = undefined;
+  previewTime = 0;
+  stream?.setPreview(true);
+  nav.enable(false);
+  delete root.dataset.preview;
+  showPanorama();
   if (document.fullscreenElement === root) document.exitFullscreen().catch(() => {});
   writeStatus('');
   entry.focus({ preventScroll: true });
-}
-
-async function openCastle(seed) {
-  if (session !== 'title' && session !== 'error') return;
-  writeStatus(words.loading);
-  state('loading');
-  syncSeed(seed);
-  const request = ++revision;
-  let PalaceView;
-  try { ({ PalaceView } = await import('./view.js')); }
-  catch (error) { if (request === revision) fail(words.error, error); return; }
-  if (request !== revision) return;
-  try { view = new PalaceView(canvas, coarse, wake); }
-  catch (error) { fail(words.unsupported, error); return; }
-  land = new Land();
-  stream = new PalaceStream(seed, land, view, coarse, wake, error => { if (request === revision) fail(words.error, error); });
   activity();
 }
 
+async function prepare(seed) {
+  clearWorld(false);
+  seedInView = seed;
+  const request = revision;
+  land = new Land();
+  stream = new PalaceStream(seed, land, coarse, wake, error => { if (request === revision) fail(words.error, error); }, release);
+  stream.setPreview(true);
+  stream.focus(origin);
+  activity();
+  stream.pump();
+  if (!view) {
+    const rendererURL = new URL('./view.min.js', import.meta.url);
+    rendererURL.search = release;
+    let PalaceView;
+    try { ({ PalaceView } = await import(rendererURL.href)); }
+    catch (error) { if (request === revision) fail(words.error, error); return; }
+    if (request !== revision) return;
+    try { view = new PalaceView(canvas, coarse, wake); }
+    catch (error) { fail(words.unsupported, error); return; }
+  }
+  stream.view = view;
+  activity();
+}
+
+function enterWorld() {
+  stopFrame();
+  stream.setPreview(false);
+  player = new Explorer(land, { ...previewPose, fly: false }, walkRules);
+  state('playing');
+  writeStatus('');
+  nav.enable(true);
+  canvas.focus({ preventScroll: true });
+  setMode();
+  wake();
+}
+
+function openCastle(seed) {
+  if (session !== 'title' && session !== 'error') return;
+  syncSeed(seed);
+  if (stream && seedInView === seed && previewPose) { enterWorld(); return; }
+  state('loading');
+  writeStatus(words.loading);
+  if (seedInView !== seed || !stream) void prepare(seed);
+}
+
 function pause() {
-  if (session !== 'playing') return;
+  if (session !== 'playing' || !player || !stream) return;
   state('paused');
   nav.enable(false);
   player.stop();
-  stream.paused = true;
+  stream.setPaused(true);
   stopFrame();
   pauseMenu.showModal();
 }
 
 function resume(capture) {
-  if (session !== 'paused') return;
+  if (session !== 'paused' || !player || !stream) return;
   if (pauseMenu.open) pauseMenu.close();
   state('playing');
   nav.enable(true);
@@ -164,40 +221,68 @@ function resume(capture) {
   activity();
 }
 
-function readout() {
-  const y = integer.format(Math.round(player.y - EYE) || 0);
-  const x = integer.format(Math.floor(player.x / WIDTH)), z = integer.format(Math.floor(player.z / WIDTH));
-  const height = `${y} m`, position = `X ${x} / Z ${z}`;
-  if ($('altitude').textContent !== height) $('altitude').textContent = height;
-  if ($('position').textContent !== position) $('position').textContent = position;
+function readout(now, final) {
+  if (!final && now - lastReadout < 94) return;
+  lastReadout = now;
+  const y = Math.round(player.y - EYE) || 0;
+  const x = Math.floor(player.x / WIDTH), z = Math.floor(player.z / WIDTH);
+  if (y !== shownY) altitude.textContent = `${integer.format(shownY = y)} m`;
+  if (x !== shownX || z !== shownZ) {
+    shownX = x;
+    shownZ = z;
+    position.textContent = `X ${integer.format(x)} / Z ${integer.format(z)}`;
+  }
 }
 
+const onTitle = () => session === 'title' || session === 'loading';
+const activePage = () => inPage && !document.hidden && !skipped;
+
 function wake() {
-  if (!frame && !skipped && !document.hidden && inPage && (session === 'playing' || session === 'loading')) {
+  if (view && stream && !frame && activePage() && (session === 'playing' || onTitle())) {
+    if (previewTimer) { clearTimeout(previewTimer); previewTimer = 0; }
     frame = requestAnimationFrame(tick);
   }
 }
 
+function schedulePreview(now) {
+  if (frame || previewTimer) return;
+  previewTimer = setTimeout(() => { previewTimer = 0; wake(); }, Math.max(0, previewInterval - (performance.now() - now)));
+}
+
+function drawPreview(now, dt) {
+  const center = land.chunks.get(titleDistrict);
+  if (!center?.detail) return false;
+  const { x, y, z, yaw, pitch } = center.spawn;
+  const turning = !motion.matches && !panPaused;
+  if (turning && previewLast && session !== 'loading') previewTime += Math.min(.13, (now - previewLast) * .001);
+  previewLast = turning ? now : 0;
+  const turn = Math.sin(previewTime * .39) * .16;
+  const tilt = (1 - Math.cos(previewTime * .26)) * .055;
+  previewPose = { x, y: y + EYE, z, yaw: yaw + turn, pitch: pitch + tilt };
+  view.pose(x, y + EYE, z, previewPose.yaw, previewPose.pitch);
+  const animating = view.draw(dt, false);
+  if (!root.dataset.preview) {
+    root.dataset.preview = 'true';
+    showPanorama();
+  }
+  if (session === 'loading') { enterWorld(); return false; }
+  return turning || animating;
+}
+
 function tick(now) {
   frame = 0;
-  if (!stream || skipped || document.hidden || !inPage) { last = 0; return; }
+  if (!view || !stream || !activePage()) { last = previewLast = 0; return; }
   const dt = last ? Math.min((now - last) * .001, .075) : 1 / 60;
   last = now;
   try {
-    stream.focus(player ?? start);
+    const spawn = onTitle() ? land.chunks.get(titleDistrict)?.spawn : null;
+    stream.focus(player ?? (spawn ? { ...spawn, y: spawn.y + EYE } : origin));
     const rest = stream.pump();
-    if (session === 'loading') {
-      const center = land.chunks.get(districtAt(start));
-      if (!center?.detail || land.chunks.size < 5) { last = 0; if (rest) wake(); return; }
-      const { x, y, z } = center.spawn;
-      player = new Explorer(land, { ...start, x, y: y + EYE, z }, walkRules);
-      view.pose(player.x, player.y, player.z, player.yaw, player.pitch);
-      view.draw(dt, false);
-      state('playing');
-      writeStatus('');
-      nav.enable(true);
-      canvas.focus({ preventScroll: true });
-      setMode();
+    if (onTitle()) {
+      const animate = drawPreview(now, dt);
+      if (rest || animate) schedulePreview(now);
+      else if (onTitle()) last = 0;
+      return;
     }
     if (session !== 'playing') return;
     nav.flushLook();
@@ -207,27 +292,33 @@ function tick(now) {
     if (player.recovered) tell(words.returned);
     view.pose(player.cameraX, player.cameraY, player.cameraZ, player.yaw, player.pitch);
     const moving = player.moving() || axes.side || axes.forward || vertical || axes.turn || axes.tilt;
-    view.draw(dt, moving);
-    readout();
-    if (rest || moving) wake();
+    const animating = view.draw(dt, moving);
+    readout(now, !moving);
+    if (rest || moving || animating) wake();
     else last = 0;
   } catch (error) { fail(words.error, error); }
 }
 
 function activity() {
+  if (activePage() && session === 'title' && !stream) void prepare(cleanSeed(input.value));
   if (!stream) return;
-  stream.paused = skipped || document.hidden || !inPage || session === 'paused';
-  if (stream.paused) stopFrame();
+  stream?.setPaused(!activePage() || session === 'paused');
+  if (stream?.paused) stopFrame();
   else wake();
 }
 
 const seed = cleanSeed(new URLSearchParams(location.search).get('seed'));
 input.value = seed;
 if (new URLSearchParams(location.search).has('seed')) syncSeed(seed);
-$('seed-form').addEventListener('submit', event => { event.preventDefault(); void openCastle(cleanSeed(input.value)); });
+$('seed-form').addEventListener('submit', event => { event.preventDefault(); openCastle(cleanSeed(input.value)); });
+function reviseSeed(seed) {
+  syncSeed(seed);
+  if (session === 'title' && seed !== seedInView) void prepare(seed);
+}
+input.addEventListener('change', () => reviseSeed(cleanSeed(input.value)));
 $('shuffle').addEventListener('click', () => {
   const word = crypto.getRandomValues(new Uint32Array(2));
-  syncSeed(`${word[0].toString(36)}-${word[1].toString(36)}`);
+  reviseSeed(`${word[0].toString(36)}-${word[1].toString(36)}`);
 });
 // Some mobile browsers omit a compatibility click immediately after a game
 // drag. Honor an in-bounds touch release and de-duplicate its eventual click.
@@ -249,6 +340,17 @@ function actionButton(button, run) {
   });
 }
 
+actionButton(panorama, () => {
+  panPaused = !panPaused;
+  previewLast = 0;
+  showPanorama();
+  wake();
+});
+motion.addEventListener('change', () => {
+  previewLast = 0;
+  showPanorama();
+  wake();
+});
 actionButton($('toggle-mode'), () => { toggleMode(); canvas.focus({ preventScroll: true }); });
 actionButton($('pause'), pause);
 actionButton($('resume'), () => resume(true));
@@ -285,10 +387,11 @@ new ResizeObserver(() => {
 const onScreen = value => { skipped = value; activity(); };
 if ('oncontentvisibilityautostatechange' in scene) scene.addEventListener('contentvisibilityautostatechange', event => onScreen(event.skipped));
 else if ('IntersectionObserver' in window) new IntersectionObserver(([event]) => onScreen(!event.isIntersecting)).observe(scene);
-document.addEventListener('visibilitychange', () => { if (document.hidden && session === 'playing') pause(); activity(); });
+document.addEventListener('visibilitychange', () => { if (inPage && document.hidden) pause(); activity(); });
 window.addEventListener('pagehide', event => {
   inPage = false;
   if (event.persisted) { if (session === 'playing') pause(); activity(); }
   else clearWorld();
 });
 window.addEventListener('pageshow', () => { inPage = true; activity(); });
+requestAnimationFrame(activity);

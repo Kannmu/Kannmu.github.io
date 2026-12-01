@@ -8,17 +8,21 @@ sitemap: true
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#dcebd6">
+    <meta name="color-scheme" content="light dark">
+    <link rel="icon" href="../../favicon.ico" type="image/x-icon" sizes="16x16">
+    <meta name="theme-color" content="#F2F1EB" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#131714" media="(prefers-color-scheme: dark)">
     <meta name="description" content="Grow a 3D plant from a seed, change its shape and leaf color, or save it in your garden." data-zh-content="GenPlant 是在浏览器中运行的三维程序化植物生成器，通过确定性种子、形态基因和实时 WebGL 渲染，创建、观察并保存独特植株。">
     <title data-zh="GenPlant 三维程序化植物生成器 | Kannmu Tools">GenPlant | 3D Plant Generator</title>
    {% include site-locale.html query=true %}
   <script type="module" crossorigin src="./assets/index-68608733.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-BIQ45oqp.css">
   <link rel="stylesheet" href="./readability.css">
-  <link rel="stylesheet" href="../shared/tool-guide.css">
+  {% include tool-guide-assets.html %}
+  {% include site-palette.html %}
    <link rel="canonical" href="https://kannmu.top/tools/genplant/">
 </head>
-<body data-mood="morning">
+<body class="kt-genplant" data-mood="morning">
     <main id="stage">
         <canvas id="three-canvas" aria-label="Interactive 3D plant garden" data-zh-aria-label="可交互的三维植物庭院"></canvas>
 

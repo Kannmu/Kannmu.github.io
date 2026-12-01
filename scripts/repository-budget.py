@@ -19,9 +19,13 @@ LOCAL_DIRS = {
     ".cloudflare", ".wrangler", ".tooling", "node_modules", "__pycache__",
     ".pytest_cache", ".jekyll-cache", "_xiaohongshu",
 }
+PORTFOLIO_DEV = {
+    'portfolio/index.html', 'portfolio/package.json', 'portfolio/package-lock.json',
+    'portfolio/vite.config.js',
+}
 DEPLOY_EXCLUDES = {
     "Gemfile", "Gemfile.lock", "Rakefile", "Gruntfile.js", "package.json", "package-lock.json",
-    "portfolio/package.json", "portfolio/package-lock.json", "portfolio/vite.config.js",
+    *(PORTFOLIO_DEV - {'portfolio/index.html'}),  # May be the lowercase /Portfolio/ entry on Windows.
 }
 DEPLOY_EXCLUDED_ROOTS = {"_doc", "_preview", "_scripts", "_site", "functions", "less"}
 
@@ -97,6 +101,8 @@ def main():
                 issues.append(f"GitHub Git file exceeds 100 MiB: {path} ({format_size(size)})")
             if (path.startswith("tool-workspace/")
                     or LOCAL_DIRS.intersection(path.split("/")[:-1])
+                    or path.startswith('docs/portfolio/src/')
+                    or path.removeprefix('docs/') in PORTFOLIO_DEV
                     or path.startswith("docs/_preview/out/")
                     or (path.startswith("docs/img/Tch/GenPlant/") and path.endswith(".png"))):
                 issues.append(f"Local-only file is tracked: {path}")

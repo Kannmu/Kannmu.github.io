@@ -2,6 +2,7 @@
 {%- assign back = page.url | remove: 'guide/' -%}
 <p><a id="back-to-castle" href="{{ back | relative_url }}">{% include ui-icon.html name='arrow-left' %} {{ t.back_to_castle | escape }}</a></p>
 <p>{{ t.drop_tip | escape }}</p>
+<p>{{ t.fixture_tip | escape }}</p>
 
 <h2>{{ t.keyboard | escape }}</h2>
 <dl>

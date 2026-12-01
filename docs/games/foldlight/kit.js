@@ -7,6 +7,9 @@ import { pocket } from './kit-terrain.js';
 import { buildCore, buildDeck, buildCanopy, WALK_HALF } from './kit-stratum.js';
 
 const HALF = TILE / 2;
+const ARCADE_INSET = .82, ARCADE_RADIUS = .30;
+const BASIN_LAMP_INSET = 1.19, BASIN_BED = -.70, BASIN_WATER = -.40, BASIN_PLINTH = .24;
+const PAVILION_HALF = 1.32, PAVILION_DRUM = PAVILION_HALF - .11;
 const SLAB_KINDS = new Set(['street', 'court', 'room', 'gallery', 'bridge', 'terrace', 'roof', 'tower', 'deck']);
 const STAIR_HALF = 1.78, BRIDGE_HALF = 2.37;
 const has = (mask, d) => Boolean(mask & (1 << d));
@@ -19,6 +22,13 @@ function hash(x, y, z, seed) {
   h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
+
+const variationAt = ({ x, y, z, variant }, seed) => (hash(x, y, z, seed) + (variant || 0) * .219) % 1;
+const postlessPavilion = (cell, below, variation) => cell.kind === 'roof' &&
+  !['cupola', 'hip', 'copper-hip', 'gable', 'monitor', 'crenellation'].includes(cell.form) &&
+  below?.kind !== 'tower' && cell.feature !== 'belfry' && below?.feature !== 'belfry' && variation < .39;
+const isPlantedLintel = (cell, below, cy) => cy === 0 && cell.y === 1 && cell.kind === 'solid' && cell.lintel &&
+  (below?.kind === 'street' || below?.kind === 'court');
 
 function slabFor(cell, below) {
   if (!SLAB_KINDS.has(cell?.kind)) return null;
@@ -417,10 +427,10 @@ function canal(mesh, cell, origin, context) {
   const [cn, ce, cs, cw] = connected.map(open => open ? 0 : .47);
   const bx0 = x + west, bx1 = x + TILE - east, bz0 = z + north, bz1 = z + TILE - south;
   // The collision bed overlaps the bank; its visible top and bottom meet it exactly.
-  mesh.box(bx0, y - .85, bz0, bx1, y - .70, bz1, TOP | BOTTOM);
-  mesh.obstruction(x + cw, y - .85, z + cn, x + TILE - ce, y - .70, z + TILE - cs);
-  mesh.floor(x + cw, z + cn, x + TILE - ce, z + TILE - cs, y - .70);
-  mesh.box(bx0, y - .43, bz0, bx1, y - .4, bz1, TOP);
+  mesh.box(bx0, y - .85, bz0, bx1, y + BASIN_BED, bz1, TOP | BOTTOM);
+  mesh.obstruction(x + cw, y - .85, z + cn, x + TILE - ce, y + BASIN_BED, z + TILE - cs);
+  mesh.floor(x + cw, z + cn, x + TILE - ce, z + TILE - cs, y + BASIN_BED);
+  mesh.box(bx0, y - .43, bz0, bx1, y + BASIN_WATER, bz1, TOP);
   for (let d = 0; d < 4; d++) {
     if (connected[d]) continue;
     const f = frameFor(x, z, d);
@@ -456,8 +466,11 @@ function canal(mesh, cell, origin, context) {
     lathe(mesh, cx, cz, [[.815,y + .50],[0,y + .50]], n);
     lathe(mesh, cx, cz, [[.20,y + .41],[.16,y + .71],[.29,y + .78],[.12,y + .95],[0,y + 1.03]],
       8);
-    for (const [dx, dz] of [[1.19,1.19],[TILE - 1.19,TILE - 1.19]]) {
-      lanternPost(mesh, x + dx, z + dz, y - .40, 1.1);
+    for (const [dx, dz] of [[BASIN_LAMP_INSET,BASIN_LAMP_INSET],[TILE - BASIN_LAMP_INSET,TILE - BASIN_LAMP_INSET]]) {
+      const px = x + dx, pz = z + dz, r = BASIN_PLINTH;
+      mesh.box(px - r, y + BASIN_BED, pz - r, px + r, y + BASIN_WATER + .025, pz + r, SIDE_FACES | TOP);
+      mesh.obstruction(px - r, y + BASIN_BED, pz - r, px + r, y + BASIN_WATER + .025, pz + r);
+      lanternPost(mesh, px, pz, y + BASIN_WATER, 1.1);
     }
     mesh.obstruction(cx - 1.02, y - .7, cz - 1.02, cx + 1.02, y + .58, cz + 1.02);
   }
@@ -521,13 +534,23 @@ function roof(mesh, cell, origin, context) {
       for (let d = 0; d < 4; d++) for (const u of [1.07, 3.0, 5.0]) {
         frameBox(mesh, frameFor(x, z, d), u - .32, y + .72, .34, u + .32, y + 1.18, .72);
       }
-    } else if (variation < .39) pavilion(mesh, cx + .86, y + .46, cz - .86, 1.32, 1.47, false, false);
+    } else if (postlessPavilion(cell, context.below, variation)) {
+      const px = cx + .86, pz = cz - .86, r = PAVILION_DRUM;
+      // The drum meets the roof deck and overlaps the eave's inner section.
+      mesh.box(px - r, y, pz - r, px + r, y + .56, pz + r, SIDE_FACES);
+      pavilion(mesh, px, y + .46, pz, PAVILION_HALF, 1.47, false, false);
+    }
   }
   mesh.obstruction(x + .24, y, z + .24, x + TILE - .24, y + 1.6, z + TILE - .24);
 }
 
-function solid(mesh, origin, context) {
+function solid(mesh, cell, origin, context) {
   const { x, y, z, variation } = origin;
+  if (isPlantedLintel(cell, context.below, context.grade ? 0 : -1)) {
+    for (const a of [ARCADE_INSET, TILE - ARCADE_INSET]) for (const b of [ARCADE_INSET, TILE - ARCADE_INSET]) {
+      column(mesh, x + a, z + b, y - LEVEL, LEVEL + .024, ARCADE_RADIUS, true, context.style);
+    }
+  }
   const renderingTop = y + LEVEL - (context.aboveSlab?.full ? context.aboveSlab.depth : 0);
   let mask = (context.below?.kind !== 'solid' ? BOTTOM : 0) | (context.above ? 0 : TOP);
   const high = y >= LEVEL && (context.below?.kind === 'solid' || context.above?.kind === 'solid');
@@ -550,6 +573,31 @@ function solid(mesh, origin, context) {
   }
   mesh.box(x, y, z, x + TILE, renderingTop, z + TILE, mask);
   mesh.obstruction(x, y, z, x + TILE, renderingTop, z + TILE);
+}
+
+// Stable sampling sites for the offline audit. The probes inspect packed
+// triangles separately in both LODs; the kit does not return inspection results.
+export function* geometryFootingSites(district) {
+  const cells = new Map(district.cells.filter(cell => cell && cell.kind !== 'air').map(cell => [key(cell.x, cell.y, cell.z), cell]));
+  const seed = district.word ?? seedHash(district.seed);
+  for (const cell of cells.values()) {
+    const { x, y, z } = cell;
+    const below = lookup(cells, x, y - 1, z), X = x * TILE, Y = y * LEVEL, Z = z * TILE;
+    if (isPlantedLintel(cell, below, district.cy ?? 0)) {
+      for (const a of [ARCADE_INSET, TILE - ARCADE_INSET]) for (const b of [ARCADE_INSET, TILE - ARCADE_INSET]) {
+        yield { type: 'unplanted-arcade-pier', cell, x: X + a, z: Z + b, base: Y - LEVEL,
+          probes: [[Y - LEVEL + .012, .40, .45], [Y - LEVEL / 2, .15, .31], [Y - .012, .40, .45]] };
+      }
+    } else if (cell.kind === 'canal' && cell.feature === 'basin') {
+      for (const a of [BASIN_LAMP_INSET, TILE - BASIN_LAMP_INSET]) {
+        yield { type: 'unplanted-basin-lamp', cell, x: X + a, z: Z + a, base: Y + BASIN_BED,
+          probes: [[Y + BASIN_BED + .012, .22, .26], [Y + BASIN_WATER - .026, .22, .26], [Y + BASIN_WATER + .065, .17, .21]] };
+      }
+    } else if (postlessPavilion(cell, below, variationAt(cell, seed))) {
+      yield { type: 'unplanted-roof-pavilion', cell, x: X + HALF + .86, z: Z + HALF - .86, base: Y,
+        probes: [[Y + .012, 1.18, 1.24], [Y + .47, 1.18, 1.24], [Y + .54, 1.18, 1.37]] };
+    }
+  }
 }
 
 // Mesh positions and collision are in local meters. No dependency on Three.js or browser APIs.
@@ -575,7 +623,7 @@ export function* buildGeometrySteps(district, { detail = true, collision = detai
   let count = 0;
   for (const cell of cells.values()) {
     const { x, y, z } = cell;
-    const variation = (hash(x, y, z, seed) + (cell.variant || 0) * .219) % 1;
+    const variation = variationAt(cell, seed);
     const origin = { x: x * TILE, y: y * LEVEL, z: z * TILE, variation };
     const above = lookup(cells, x, y + 1, z), below = lookup(cells, x, y - 1, z);
     const neighbors = DIRECTIONS.map(([dx, dz]) => lookup(cells, x + dx, y, z + dz));
@@ -608,12 +656,12 @@ export function* buildGeometrySteps(district, { detail = true, collision = detai
       case 'landing': break; // the connected ramp reaches the edge without a horizontal obstructing slab
       case 'canal': canal(mesh, cell, origin, context); break;
       case 'roof': roof(mesh, cell, origin, context); break;
-      case 'solid': solid(mesh, origin, context); break;
+      case 'solid': solid(mesh, cell, origin, context); break;
       case 'core': buildCore(mesh, cell, origin, context); break;
       case 'deck': buildDeck(mesh, cell, origin, context); break;
       case 'canopy': buildCanopy(mesh, cell, origin); break;
     }
-    if (++count % 4 === 0) yield;
+    if (++count % 2 === 0) yield;
   }
   return yield* mesh.finishSteps();
 }

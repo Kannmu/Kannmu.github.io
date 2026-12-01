@@ -7,8 +7,10 @@ sitemap: true
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" href="../../favicon.ico" type="image/x-icon" sizes="16x16" />
     <link rel="icon" type="image/svg+xml" href="./calcflow.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="description" content="Type a formula, reuse its result in another calculation, and watch both update. CalcFlow is a free calculator for shared bills, budgets, and linked formulas, in English and Simplified Chinese." />
     <link rel="alternate" type="application/json" href="{{ site.tool_catalog_path | relative_url }}" />
     <title>CalcFlow | Linked Calculator</title>
@@ -21,7 +23,8 @@ sitemap: true
 
     <link rel="canonical" href="https://kannmu.top/tools/calcflow/">
   <meta name="robots" content="max-image-preview:large">
-  <link rel="stylesheet" href="../shared/editorial.css">
+  {% include tool-guide-assets.html editorial=true %}
+  {% include site-palette.html %}
   {% include ads.html %}
 </head>
   <body class="kt kt-calcflow">

@@ -52,7 +52,7 @@ body { margin: 0; background: #172521; }
 .stage[data-session="playing"][data-state="ready"] #city { pointer-events: auto; touch-action: none; }
 .stage[data-locked="false"] #city:focus-visible { outline-offset: -4px; }
 .stage[data-locked="true"] #city:focus-visible { outline: none; }
-.stage[data-state="error"] #city { visibility: hidden; }
+.stage:is([data-state="error"], [data-graphics="lost"], [data-state="loading"]) #city { visibility: hidden; }
 
 .sr-only {
   position: absolute;
@@ -109,7 +109,17 @@ body { margin: 0; background: #172521; }
   background: linear-gradient(90deg, #162128c4, #16212857 52%, #16212826);
 }
 
-.stage:not([data-session="title"], [data-state="error"]) .title-screen { display: none; }
+.stage:not([data-session="title"], [data-state="error"]) .title-screen { opacity: 0; visibility: hidden; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .title-screen { transition: opacity 180ms ease-out, visibility 180ms; }
+}
+.cover-motion { inline-size: 3.5rem; min-block-size: 3.5rem; }
+.stage:not([data-state="ready"]) .cover-motion,
+.cover-motion[aria-pressed="true"] svg:last-child,
+.cover-motion[aria-pressed="false"] svg:first-child { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .cover-motion { display: none; }
+}
 
 .site-links {
   display: flex;

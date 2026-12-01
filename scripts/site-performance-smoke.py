@@ -198,6 +198,18 @@ def camera_chart_loading(browser, base):
 
 
 def tool_style_layers(browser, base):
+    def check_styles(route, paths):
+        response = page.goto(base + route)
+        assert response and response.ok, page.url
+        layers = page.evaluate('''paths => Array.from(document.querySelectorAll('head link[rel="stylesheet"]'))
+          .filter(link => paths.includes(new URL(link.href).pathname)).map(link => ({
+            path: new URL(link.href).pathname,
+            direct: performance.getEntriesByName(link.href)[0]?.initiatorType === 'link',
+            ready: Boolean(link.sheet) && !Array.from(link.sheet.cssRules).some(rule => rule instanceof CSSImportRule),
+          }))''', paths)
+        assert [layer['path'] for layer in layers] == paths, (page.url, layers)
+        assert all(layer['direct'] and layer['ready'] for layer in layers), (page.url, layers)
+
     context = browser.new_context(service_workers='block')
     context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
     page = context.new_page()
@@ -208,17 +220,14 @@ def tool_style_layers(browser, base):
         ('rmb-trip-fx', 'style.css'),
     ):
         for suffix in ('', 'zh/'):
-            response = page.goto(f'{base}/tools/{slug}/{suffix}')
-            assert response and response.ok, page.url
-            asset = f'/tools/{slug}/{file}'
-            layers = page.evaluate('''paths => Array.from(document.querySelectorAll('head link[rel="stylesheet"]'), link => ({
-              path: new URL(link.href).pathname,
-              loaded: Boolean(link.sheet),
-              initiator: performance.getEntriesByName(link.href)[0]?.initiatorType,
-              imports: Array.from(link.sheet?.cssRules || []).some(rule => rule instanceof CSSImportRule),
-            })).filter(layer => paths.includes(layer.path))''', [shared, asset])
-            assert [layer['path'] for layer in layers] == [shared, asset], (page.url, layers)
-            assert all(layer['loaded'] and layer['initiator'] == 'link' and not layer['imports'] for layer in layers), (page.url, layers)
+            check_styles(f'/tools/{slug}/{suffix}', [shared, f'/tools/{slug}/{file}'])
+    for slug in ('calcflow', 'image-studio', 'pholo'):
+        check_styles(f'/tools/{slug}/', ['/tools/shared/tool-guide.css', '/tools/shared/editorial.css'])
+    for suffix in ('', 'zh/'):
+        check_styles(f'/tools/zenmux-balance/{suffix}', [
+            '/tools/zenmux-balance/assets/index-nbi4Qka9.css',
+            '/tools/zenmux-balance/dashboard.css',
+        ])
     page.goto(base + '/tools/camera-prices/')
     expect(page.locator(f'link[href="{shared}"]')).to_have_count(0)
     context.close()

@@ -9,10 +9,11 @@ const CORE = bit(CORE_DIR);
 const oppositeCore = bit(opposite(CORE_DIR));
 const air = (weight = 1) => ({ kind: K.air, ports: 0, dir: 0, weight });
 
-// Each signed 2x2 group has one core. The first core is always beside the origin.
+// Each signed 2x2 group observes one district-wide core socket. All bands
+// derive the same result without privileging a world coordinate.
 export function coreAt(seed, cx, cz) {
   const mx = Math.floor(cx / 2), mz = Math.floor(cz / 2);
-  const choice = mx === 0 && mz === 0 ? 0 : hashAt(seed, mx, mz, 0x7ffc9709) & 3;
+  const choice = hashAt(seed, mx, mz, 0x7ffc9709) & 3;
   return cx === 2 * mx + (choice & 1) && cz === 2 * mz + (choice >>> 1);
 }
 
@@ -56,14 +57,6 @@ export function stratumBoundary(seed, cx, cz, cy) {
 function coreModule(door = false) {
   return { kind: K.core, ports: door ? CORE : 0, dir: CORE_DIR, weight: 1,
     ...(door ? { typed: CORE, frontage: ARCH } : {}) };
-}
-
-export function upperCornerOccupied(slots) {
-  for (let y = MIN_Y; y <= MAX_Y; y++) if (y !== 0) {
-    const { kind, ports } = slots[index(0, y, 0)];
-    if (kind !== K.air || ports) return true;
-  }
-  return false;
 }
 
 // Fix the core in the planner, before any face or reachability checks run.

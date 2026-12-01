@@ -328,7 +328,7 @@ def theme_preferences(base, browser):
     def check_theme(page, theme, preference):
         root = page.locator('html')
         expect(root).to_have_attribute('data-theme', theme)
-        expect(root).to_have_css('color-scheme', preference or 'light dark')
+        expect(root).to_have_css('color-scheme', preference or ('dark' if theme == 'dark' else 'light dark'))
         expect(page.locator('meta[name="color-scheme"]')).to_have_attribute('content', preference or 'light dark')
         expect(page.locator('#themeToggle')).to_have_attribute('aria-pressed', str(theme == 'dark').lower())
         assert page.evaluate("localStorage.getItem('theme')") == preference
@@ -340,7 +340,7 @@ def theme_preferences(base, browser):
     first.locator('#themeToggle').press('Enter')
     check_theme(first, 'dark', 'dark')
     check_theme(second, 'dark', 'dark')
-    expect(second.locator('.toolbox-card').first).to_have_css('background-color', 'rgb(22, 34, 28)')
+    expect(second.locator('.toolbox-card').first).to_have_css('background-color', 'rgb(26, 32, 27)')
     first.emulate_media(color_scheme='dark')
     check_theme(first, 'dark', 'dark')
     first.emulate_media(color_scheme='light')
@@ -378,10 +378,10 @@ def theme_preferences(base, browser):
     page = plain.new_page()
     page.goto(base + '/zh/tools/')
     expect(page.locator('#themeToggle')).to_be_hidden()
-    expect(page.locator('html')).to_have_css('color-scheme', 'light dark')
-    expect(page.locator('body')).to_have_css('background-color', 'rgb(16, 26, 21)')
-    expect(page.locator('#siteHeader')).to_have_css('background-color', 'rgb(16, 26, 21)')
-    expect(page.locator('.toolbox-card').first).to_have_css('background-color', 'rgb(22, 34, 28)')
+    expect(page.locator('html')).to_have_css('color-scheme', 'dark')
+    expect(page.locator('body')).to_have_css('background-color', 'rgb(19, 23, 20)')
+    expect(page.locator('#siteHeader')).to_have_css('background-color', 'rgb(26, 32, 27)')
+    expect(page.locator('.toolbox-card').first).to_have_css('background-color', 'rgb(26, 32, 27)')
     plain.close()
 
 

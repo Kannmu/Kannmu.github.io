@@ -1,2 +1,6 @@
 /docs/.well-known/agent-skills/**/skill-source.txt text eol=lf
 /docs/auth-source.txt text eol=lf
+
+# CI compares generated bundles with esbuild output byte for byte.
+/docs/games/infinite-castle/*.min.js text eol=lf
+/docs/games/infinite-castle/view.min.js whitespace=-trailing-space,-space-before-tab

@@ -4,6 +4,12 @@ on:
   push:
     paths:
       - 'docs/**'
+      - '!docs/css/**'
+      - '!docs/assets/space/css/**'
+      - '!docs/_config.yml'
+      - '!docs/games/**'
+      - '!docs/_layouts/standalone-game.html'
+      - '!docs/favicon.ico'
       - 'scripts/tools/**'
       - 'tool-workspace/**'
       - '.gitignore'
@@ -12,6 +18,12 @@ on:
   pull_request:
     paths:
       - 'docs/**'
+      - '!docs/css/**'
+      - '!docs/assets/space/css/**'
+      - '!docs/_config.yml'
+      - '!docs/games/**'
+      - '!docs/_layouts/standalone-game.html'
+      - '!docs/favicon.ico'
       - 'scripts/tools/**'
       - 'tool-workspace/**'
       - '.gitignore'

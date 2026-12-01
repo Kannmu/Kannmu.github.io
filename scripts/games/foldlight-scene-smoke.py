@@ -1,4 +1,4 @@
-"""Walk real lower and elevated routes in the rendered Foldlight city."""
+"""Check Foldlight's live rendering and walk real routes through the city."""
 import argparse
 from io import BytesIO
 from pathlib import Path
@@ -28,13 +28,34 @@ def monitor(page):
             if (checkpoint) return follow.call(this, checkpoint.x, checkpoint.z, {y: checkpoint.y, yaw: checkpoint.yaw});
             return follow.call(this, x, z, motion);
           };
+          const canPlace = (x, floor, z) => land.clear(x, floor * LEVEL, z) &&
+            Math.abs((land.floor(x, z, floor * LEVEL + .1) ?? Infinity) - floor * LEVEL) <= .05;
+          const cellAt = (chunk, level, x, z) => x >= 0 && x < SIZE && z >= 0 && z < SIZE
+            ? chunk.map.get(level)?.[z * SIZE + x] : null;
+          const centerOf = (chunk, {x, z}) => [chunk.cx * WIDTH + (x + .5) * TILE, chunk.cz * WIDTH + (z + .5) * TILE];
+          const coverPose = () => {
+            const {x, y, z, yaw, pitch, cameraX, cameraY, cameraZ} = explorer;
+            return {x, y, z, yaw, pitch, cameraX, cameraY, cameraZ};
+          };
+          const opacity = () => {
+            let value = 1;
+            for (let element = canvas; element; element = element.parentElement) value *= getComputedStyle(element).opacity;
+            return value;
+          };
+          const canvasFades = () => {
+            for (let element = canvas; element; element = element.parentElement) {
+              if (element.getAnimations().some(animation => animation.effect?.getKeyframes().some(key => 'opacity' in key))) return true;
+            }
+            return false;
+          };
+          let trace, loseContext;
           window.review = {
             prepare(x, y, z, yaw) {
               checkpoint = { x, y, z, yaw };
               wake();
             },
             place(x, floor, z, yaw, pitch) {
-              if (!land.clear(x, floor * LEVEL, z) || Math.abs((land.floor(x, z, floor * LEVEL + .1) ?? Infinity) - floor * LEVEL) > .05) return false;
+              if (!canPlace(x, floor, z)) return false;
               checkpoint = undefined;
               input.clear();
               explorer.place({x, y: floor * LEVEL + EYE, z, yaw, pitch});
@@ -42,6 +63,7 @@ def monitor(page):
             },
             turn(yaw, pitch) { input.clear(); explorer.yaw = yaw; explorer.pitch = pitch; wake(); },
             loaded(x, z, y) { return land.at(x, z, y)?.detail === true; },
+            grid() { return {width: WIDTH, tile: TILE, level: LEVEL}; },
             gate(x, z, y, d, floor) {
               const edge = (d === 1 || d === 2) ? SIZE - 1 : 0;
               for (const [level, cells] of land.at(x, z, y)?.map ?? []) {
@@ -50,6 +72,49 @@ def monitor(page):
                 if (gate) return [Math.floor(x / WIDTH) * WIDTH + (gate.x + .5) * TILE, level,
                   Math.floor(z / WIDTH) * WIDTH + (gate.z + .5) * TILE];
               }
+            },
+            gradeStair() {
+              const chunk = land.at(WIDTH / 2, WIDTH / 2, 0);
+              for (const step of chunk.map.get(-1) ?? []) {
+                if (step?.kind !== 'stair') continue;
+                const {x, z, dir} = step, [dx, dz] = DIRECTIONS[dir], back = (dir + 2) & 3;
+                const head = cellAt(chunk, 0, x, z), approach = cellAt(chunk, 0, x + dx, z + dz);
+                const foot = cellAt(chunk, -1, x - dx, z - dz);
+                if (head?.kind !== 'landing' || !(head.ports & (1 << dir)) || !(approach?.ports & (1 << back)) ||
+                    !(step.ports & (1 << back)) || !(foot?.ports & (1 << dir))) continue;
+                const [sx, sz] = centerOf(chunk, step);
+                const mx = sx + dx * TILE / 2, mz = sz + dz * TILE / 2;
+                // Starting clearance can vary with the two approach walls. Don't probe the guard itself here.
+                const flanks = [-1, 1].map(side => [3.28, 2.9, 2.55].map(n => side * n)
+                  .find(offset => canPlace(mx + dx * 1.2 - dz * offset, 0, mz + dz * 1.2 + dx * offset)));
+                if (flanks.some(offset => offset === undefined) || !canPlace(mx + dx * .8, 0, mz + dz * .8) ||
+                    !canPlace(mx - dx * (TILE + .5), -1, mz - dz * (TILE + .5))) continue;
+                return {x: mx, z: mz, dx, dz, dir: back, flanks};
+              }
+              return null;
+            },
+            lightwell(x, z) {
+              const chunk = land.at(x, z, 0), lower = chunk.map.get(-2) ?? [], upper = chunk.map.get(-1) ?? [];
+              const vault = lower.find(c => c?.feature === 'vault') ?? lower.find(c => c?.kind === 'gallery');
+              const well = upper.find(c => {
+                if (!c?.openSky || c.kind !== 'court') return false;
+                const [wx, wz] = centerOf(chunk, c);
+                return canPlace(wx, -1, wz);
+              });
+              if (!vault || !well) return null;
+              // Some generated vaults open only onto the stair; then look out from the vault itself.
+              const [vx, vz] = centerOf(chunk, vault), wellPoint = centerOf(chunk, well);
+              for (const [dir, [dx, dz]] of DIRECTIONS.entries()) {
+                if (!(vault.ports & (1 << dir))) continue;
+                const next = cellAt(chunk, -2, vault.x + dx, vault.z + dz);
+                if (!next) continue;
+                const [nx, nz] = centerOf(chunk, next);
+                if (next.kind !== 'stair' && canPlace(nx, -2, nz)) {
+                  return {vault: [nx, nz, -((dir + 2) & 3) * Math.PI / 2], well: wellPoint};
+                }
+                if (canPlace(vx, -2, vz)) return {vault: [vx, vz, -dir * Math.PI / 2], well: wellPoint};
+              }
+              return null;
             },
             fold(y) {
               const bands = land.at(4, 4, y)?.map;
@@ -79,6 +144,53 @@ def monitor(page):
             loadedBands() { return [...installedBands].sort((a,b) => a-b); },
             pose() { return {x: explorer.x, y: explorer.y, z: explorer.z, yaw: explorer.yaw, foot: explorer.footY}; },
             stop() { explorer.stop(); wake(); },
+            watchStart() {
+              this.start = {};
+              startButton.addEventListener('click', () => { this.start.before = {pose: coverPose(), opacity: opacity()}; },
+                {capture: true, once: true});
+              startButton.addEventListener('click', () => {
+                this.start.after = {pose: coverPose(), opacity: opacity(), fades: canvasFades()};
+              }, {once: true});
+            },
+            buffer() {
+              const gl = view.renderer.getContext();
+              return {css: [canvas.clientWidth, canvas.clientHeight], size: [canvas.width, canvas.height],
+                drawing: [gl.drawingBufferWidth, gl.drawingBufferHeight], dpr: devicePixelRatio,
+                tier: view.quality.tier, sameCanvas: $('city') === canvas, opacity: opacity()};
+            },
+            traceDraws(step = 0) {
+              if (!trace) {
+                for (const method of ['resize', 'draw']) {
+                  const original = view[method];
+                  view[method] = function(...args) {
+                    if (!trace.active) return original.apply(this, args);
+                    if (method === 'draw' && trace.step) args[0] = trace.now = (trace.now ?? args[0]) + trace.step;
+                    trace.events.push({method, frame: window.reviewFrame ?? null, tier: this.quality.tier});
+                    return original.apply(this, args);
+                  };
+                }
+                for (const method of ['setDrawingBufferSize', 'render']) {
+                  const original = view.renderer[method];
+                  view.renderer[method] = function(...args) {
+                    const result = original.apply(this, args);
+                    if (trace.active) trace.events.push({method, frame: window.reviewFrame ?? null, tier: view.quality.tier,
+                      size: [canvas.width, canvas.height]});
+                    return result;
+                  };
+                }
+              }
+              trace = {active: true, step, events: [], startTier: view.quality.tier};
+              wake();
+            },
+            traceState() { return trace; },
+            endTrace() { trace.active = false; return trace; },
+            loseGraphics() {
+              loseContext = view.renderer.getContext().getExtension('WEBGL_lose_context');
+              if (!loseContext) return false;
+              loseContext.loseContext();
+              return true;
+            },
+            restoreGraphics() { loseContext.restoreContext(); },
             sample() {
               this.frames = [];
               cancelAnimationFrame(this.frame);
@@ -108,6 +220,14 @@ def monitor(page):
         ''')
     page.route('**/games/foldlight/app.js*', instrument)
     page.add_init_script('''
+      // Identify each callback, rather than sharing a timestamp among unrelated rAF callbacks.
+      const requestFrame = window.requestAnimationFrame.bind(window);
+      let nextFrame = 0;
+      window.requestAnimationFrame = callback => requestFrame(now => {
+        window.reviewFrame = ++nextFrame;
+        try { callback(now); }
+        finally { window.reviewFrame = null; }
+      });
       const readiness = new MutationObserver(() => {
         if (document.querySelector('#game')?.dataset.state === 'ready') {
           window.sceneReady = performance.now();
@@ -128,7 +248,7 @@ def pixels(page, *, neutral=True):
     box = page.locator('#city').bounding_box()
     assert box and box['width'] > 0 and box['height'] > 0, 'The rendered city canvas has no layout box'
     # Capture the middle of the rendered world, away from the top/bottom HUD.
-    image = Image.open(BytesIO(page.screenshot(clip=box))).convert('RGB')
+    image = Image.open(BytesIO(page.screenshot(clip=box, scale='css'))).convert('RGB')
     w, h = image.size
     region = image.crop((w // 8, h // 4, w * 7 // 8, h * 3 // 4)).resize((100, 72))
     luminance = region.convert('L')
@@ -138,6 +258,145 @@ def pixels(page, *, neutral=True):
         colored = sum(max(rgb) - min(rgb) > 30 for rgb in region.getdata())
         assert colored < luminance.width * luminance.height * .025, f'{colored} colored samples in the white city'
     return luminance
+
+
+def wait_frames(page, count=10):
+    page.evaluate('''count => new Promise(resolve => {
+      const next = () => --count > 0 ? requestAnimationFrame(next) : resolve();
+      requestAnimationFrame(next);
+    })''', count)
+
+
+def wait_for_pan(page, yaw, angle):
+    page.wait_for_function('''([yaw, angle]) => {
+      const delta = review.pose().yaw - yaw;
+      return Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta))) >= angle;
+    }''', arg=[yaw, angle], timeout=30000)
+
+
+def start_from_live_cover(page, shot):
+    page.bring_to_front()
+    page.wait_for_function("document.hasFocus() && !matchMedia('(prefers-reduced-motion: reduce)').matches")
+    expect(page.locator('#game')).to_have_attribute('data-session', 'title')
+    motion = page.locator('#cover-motion')
+    expect(motion).to_have_role('button')
+    expect(motion).to_have_attribute('aria-pressed', 'true')
+    before = pixels(page, neutral=False)
+    wait_for_pan(page, page.evaluate('review.pose().yaw'), .08)
+    difference = ImageStat.Stat(ImageChops.difference(before, pixels(page, neutral=False))).mean[0]
+    assert difference > .7, f'Title yaw changed without visibly redrawing the city: {difference:.2f}'
+    shot(page, 'city-title')
+
+    motion.press('Space')
+    expect(motion).to_have_attribute('aria-pressed', 'false')
+    paused = page.evaluate('review.pose()')
+    wait_frames(page)
+    assert page.evaluate('review.pose()') == paused, 'The paused cover continued moving'
+    motion.press('Space')
+    expect(motion).to_have_attribute('aria-pressed', 'true')
+    wait_for_pan(page, paused['yaw'], .015)
+
+    # Capture on either side of the same real click, not two Playwright calls separated by another pan tick.
+    page.evaluate('review.watchStart()')
+    page.locator('#start-game').click()
+    expect(page.locator('#game')).to_have_attribute('data-session', 'playing')
+    change = page.evaluate('review.start')
+    assert change['before']['pose'] == change['after']['pose'], f'Start changed the title camera pose: {change}'
+    assert change['before']['opacity'] == change['after']['opacity'] == 1, change
+    assert not change['after']['fades'], 'The city canvas or one of its ancestors faded during Start'
+    expect(page.locator('#start-game')).to_be_hidden()
+    presentation = page.evaluate('review.buffer()')
+    assert presentation['sameCanvas'] and presentation['opacity'] == 1, presentation
+    print(f'Live cover: {difference:.2f} mean luma difference; Start preserved the exact pose and canvas', flush=True)
+
+
+def assert_draw_order(trace):
+    events = trace['events']
+    resizes = [event for event in events if event['method'] == 'setDrawingBufferSize']
+    assert resizes, f'No drawing buffer change was observed: {trace}'
+    for event in resizes:
+        tick = [e for e in events if e['frame'] == event['frame']]
+        methods = [e['method'] for e in tick]
+        assert event['frame'] is not None and methods == ['draw', 'setDrawingBufferSize', 'render'], tick
+        assert tick[1]['size'] == tick[2]['size'], tick
+    return resizes
+
+
+def viewport_frames(page):
+    original = page.viewport_size
+    sizes = [page.evaluate('review.buffer().size')]
+    for viewport in [{'width': 960, 'height': 688}, original]:
+        old = page.evaluate('review.buffer()')
+        page.evaluate('review.traceDraws()')
+        page.set_viewport_size(viewport)
+        page.wait_for_function('''([w, h, bw, bh]) => {
+          const events = review.traceState().events;
+          const {css, size} = review.buffer();
+          return events.some(e => e.method === 'resize') && events.some(e => e.method === 'render' &&
+            e.size[0] === size[0] && e.size[1] === size[1]) && css[0] === w && css[1] === h &&
+            (size[0] !== bw || size[1] !== bh);
+        }''', arg=[viewport['width'], viewport['height'], *old['size']], timeout=30000)
+        trace = page.evaluate('review.endTrace()')
+        assert_draw_order(trace)
+        sizes.append(page.evaluate('review.buffer().size'))
+    print(f'Viewport buffers in frame order: {sizes}', flush=True)
+
+
+def adaptive_frame(page):
+    old = page.evaluate('review.buffer()')
+    assert 0 <= old['tier'] < 3, f'No room to exercise a downshift: {old}'
+    page.locator('#city').focus()
+    # Drive a real change of camera pose and give only CityView.draw a controlled slow cadence.
+    page.evaluate('review.traceDraws(80)')
+    page.keyboard.down('l')
+    try:
+        page.wait_for_function('''() => {
+          const {events, startTier} = review.traceState();
+          return events.some(e => e.method === 'render' && e.tier > startTier);
+        }''', timeout=45000)
+    finally:
+        page.keyboard.up('l')
+        trace = page.evaluate('review.endTrace()')
+    transitions = [e for e in assert_draw_order(trace) if e['tier'] > trace['startTier']]
+    assert transitions and transitions[0]['tier'] == trace['startTier'] + 1, trace
+    assert transitions[0]['size'][0] < old['size'][0] and transitions[0]['size'][1] < old['size'][1], transitions
+    page.evaluate('review.stop()')
+    print(f'Adaptive buffer on one draw tick: tier {old["tier"]} -> {transitions[0]["tier"]}, '
+          f'{old["size"]} -> {transitions[0]["size"]}', flush=True)
+
+
+def mobile_cover(page):
+    page.bring_to_front()
+    page.wait_for_function("document.hasFocus() && matchMedia('(prefers-reduced-motion: reduce)').matches")
+    expect(page.locator('#game')).to_have_attribute('data-session', 'title')
+    before = page.evaluate('review.pose()')
+    wait_frames(page)
+    assert page.evaluate('review.pose()') == before, 'Cover moved despite reduced motion'
+
+    buffer = page.evaluate('review.buffer()')
+    w, h = buffer['css']
+    bw, bh = buffer['size']
+    assert buffer['dpr'] > 3 and w * h * 9 > 3_145_728, buffer
+    assert buffer['drawing'] == [bw, bh] and w <= bw <= w * 3 and h <= bh <= h * 3, buffer
+    assert bw * bh <= 3_145_728, buffer
+    print(f'Reduced-motion mobile: CSS {w}x{h}, device DPR {buffer["dpr"]}, buffer {bw}x{bh} '
+          f'({bw * bh:,} pixels)', flush=True)
+
+
+def restore_graphics(page):
+    if not page.evaluate('review.loseGraphics()'):
+        print('Skipped WebGL restoration: WEBGL_lose_context is unavailable.', flush=True)
+        return
+    game = page.locator('#game')
+    expect(game).to_have_attribute('data-graphics', 'lost', timeout=30000)
+    page.evaluate('review.traceDraws()')
+    page.evaluate('review.restoreGraphics()')
+    expect(game).not_to_have_attribute('data-graphics', 'lost', timeout=45000)
+    trace = page.evaluate('review.endTrace()')
+    assert any(event['method'] == 'render' for event in trace['events']), trace
+    assert page.evaluate('review.buffer().sameCanvas'), 'Restoration replaced the city canvas'
+    pixels(page, neutral=False)
+    print('Restored the original WebGL canvas and verified nonblank pixels.', flush=True)
 
 
 def loaded_checkpoint(page, x, y, z, yaw, *, also=()):
@@ -172,43 +431,71 @@ def advance(page, condition, *, sprint=False, timeout=60000):
 
 
 def spatial_views(page, shot):
+    grid = page.evaluate('review.grid()')
+    width, tile, level_height = (grid[k] for k in ('width', 'tile', 'level'))
+    mid = width / 2
+    loaded_checkpoint(page, mid, 0, mid, 0)
+    stair = page.evaluate('review.gradeStair()')
+    assert stair, 'No clear grade-to-B1 stair with both flanks accessible'
+    x, z, dx, dz = (stair[key] for key in ('x', 'z', 'dx', 'dz'))
+    yaw = -stair['dir'] * pi / 2
+    projection = f'({dx} * (review.pose().x - {x}) + {dz} * (review.pose().z - {z}))'
     # The walkable center port is 3.56 m wide; the full tile used to be open.
-    for z in [8.72, 15.28]:
-        place(page, 25.2, 0, z, pi / 2, -.24)
+    for offset in stair['flanks']:
+        place(page, x + dx * 1.2 - dz * offset, 0, z + dz * 1.2 + dx * offset, yaw, -.24)
+        page.locator('#city').focus()
         page.keyboard.down('w')
         try:
-            page.wait_for_function('review.pose().x < 24.7')
+            page.wait_for_function(f'{projection} < .7', timeout=45000)
             page.keyboard.press('Space')
             page.wait_for_timeout(650)
+            wait_frames(page, 8)
             result = page.evaluate('review.pose()')
-            assert result['x'] >= 24.4 and result['foot'] >= -.02, result
+            reached = dx * (result['x'] - x) + dz * (result['z'] - z)
+            assert reached >= .4 and result['foot'] >= -.02, (stair, result)
         finally:
             page.keyboard.up('w')
         page.evaluate('review.stop()')
     shot(page, 'stair-mouth-guard')
-    place(page, 24.8, 0, 12, pi / 2, -.22, also=[(15.6, 12, -4.2)])
-    advance(page, 'review.pose().x < 21.3')
+    place(page, x + dx * .8, 0, z + dz * .8, yaw, -.22)
+    advance(page, f'{projection} < {-tile / 3}')
     shot(page, 'descent')
-    advance(page, 'review.pose().x < 15.6')
-    assert abs(page.evaluate('review.pose().foot') + 4.2) < .02
+    advance(page, f'{projection} < {-tile - .4}')
+    assert abs(page.evaluate('review.pose().foot') + level_height) < .02
     expect(page.locator('#altitude')).to_have_text('Below street')
 
-    place(page, -36, -2, 27, pi, .06)
+    loaded_checkpoint(page, -mid, -2 * level_height, mid, 0)
+    views = page.evaluate('args => review.lightwell(...args)', [-mid, mid])
+    assert views, 'No connected B2 vault and open B1 lightwell in the seeded lightwell district'
+    vx, vz, yaw = views['vault']
+    place(page, vx, -2, vz, yaw, .06)
     expect(page.locator('#altitude')).to_have_text('Below street 2')
     shot(page, 'vault')
     vault = pixels(page)
-    place(page, -36, -1, 28, -2.35, .29)
+    wx, wz = views['well']
+    place(page, wx, -1, wz, -2.35, .29)
     shot(page, 'lightwell')
 
-    for level, x, z, target, label, name in [
-        (-1, 69.5, 36, 74.4, 'Below street', 'underpass'),
-        (2, -3.4, 12, 3.2, 'Above street 2', 'rooted-bridge'),
+    # These two seeded district pairs have an east-facing B1 and L2 socket, respectively.
+    # Get both port centers from the generated chunks, then walk across the actual boundary.
+    for level, cx, label, name in [
+        (-1, 0, 'Below street', 'underpass'),
+        (2, -1, 'Above street 2', 'rooted-bridge'),
     ]:
-        place(page, x, level, z, -pi / 2, .02, also=[(target, z, level * 4.2)])
+        y = level * level_height
+        here, there = (cx + .5) * width, (cx + 1.5) * width
+        loaded_checkpoint(page, here, y, mid, -pi / 2, also=[(there, mid, y)])
+        gate, opposite = page.evaluate('''([here, there, mid, y, level]) =>
+          [review.gate(here, mid, y, 1, level), review.gate(there, mid, y, 3, level)]''',
+                                       [here, there, mid, y, level])
+        assert gate and opposite and gate[2] == opposite[2] and opposite[0] - gate[0] == tile, (gate, opposite)
+        x, _, z = gate
+        target = opposite[0] - .8
+        place(page, x + 1.5, level, z, -pi / 2, .02, also=[(target, z, y)])
         shot(page, name + '-approach')
         advance(page, f'review.pose().x > {target}')
         expect(page.locator('#altitude')).to_have_text(label)
-        assert abs(page.evaluate('review.pose().foot') - level * 4.2) < .02
+        assert abs(page.evaluate('review.pose().foot') - y) < .02
         shot(page, name)
     page.evaluate('review.turn(-1.28, .23)')
     assert ImageStat.Stat(ImageChops.difference(vault, pixels(page))).mean[0] > 5
@@ -217,11 +504,13 @@ def spatial_views(page, shot):
 def streaming_walk(page, shot):
     # Use the same seeded street gate walks on both builds. Placement only
     # sets the starting checkpoints; a real Shift+W traverses each boundary.
+    width = page.evaluate('review.grid().width')
     route = [(0, 1, 1), (2, 3, -1)]  # district X, gate direction, sign of travel
     for index, (district, direction, sign) in enumerate(route):
         yaw = -direction * pi / 2
-        loaded_checkpoint(page, district * 72 + 36, 0, 36, yaw)
-        gate = page.evaluate('args => review.gate(...args)', [district * 72 + 36, 36, 0, direction, 0])
+        x, z = (district + .5) * width, width / 2
+        loaded_checkpoint(page, x, 0, z, yaw)
+        gate = page.evaluate('args => review.gate(...args)', [x, z, 0, direction, 0])
         assert gate, f'No street gate in district {district} toward {direction}'
         x, floor, z = gate
         target = x + sign * 6.5
@@ -301,6 +590,7 @@ def main(argv=None):
     parser.add_argument('--chromium')
     parser.add_argument('--shots', type=Path)
     parser.add_argument('--profile-only', action='store_true')
+    parser.add_argument('--context-loss', action='store_true', help='also exercise WebGL context restoration')
     parser.add_argument('--angle', help='force a graphics backend, e.g. d3d11 on Windows')
     args = parser.parse_args(argv)
     if args.shots:
@@ -335,7 +625,8 @@ def main(argv=None):
             return ctx, page
 
         route = urljoin(args.base.rstrip('/') + '/', 'games/foldlight/')
-        ctx, page = context(viewport={'width': 1280, 'height': 800})
+        ctx, page = context(viewport={'width': 1280, 'height': 800},
+                            device_scale_factor=1 if args.profile_only else 1.5)
         monitor(page)
         worker_urls, image_requests = [], []
         page.on('worker', lambda worker: worker_urls.append(worker.url))
@@ -344,10 +635,13 @@ def main(argv=None):
                     or urlsplit(request.url).path.lower().endswith(('.glb', '.gltf', '.obj', '.fbx'))) else None)
         page.goto(route + '?seed=sun-court')
         expect(page.locator('#game')).to_have_attribute('data-state', 'ready', timeout=45000)
-        pixels(page, neutral=False)
-        shot(page, 'city-title')
-        page.locator('#start-game').click()
-        expect(page.locator('#game')).to_have_attribute('data-session', 'playing')
+        if args.profile_only:
+            shot(page, 'city-title')
+            page.locator('#start-game').click()
+            expect(page.locator('#game')).to_have_attribute('data-session', 'playing')
+        else:
+            start_from_live_cover(page, shot)
+            viewport_frames(page)
         expect(page.locator('#game')).to_have_attribute('data-locked', 'false')
         assert page.evaluate('document.pointerLockElement === null && !window.testPointerLockRequests'), (
             'Native Pointer Lock was attempted')
@@ -365,6 +659,7 @@ def main(argv=None):
         origin = page.evaluate('review.pose()')
         advance(page, f'Math.hypot(review.pose().x - {origin["x"]}, review.pose().z - {origin["z"]}) > 1')
         assert ImageStat.Stat(ImageChops.difference(street, pixels(page))).mean[0] > 1
+        adaptive_frame(page)
         spatial_views(page, shot)
         vertical_views(page, shot)
         folded_views(page, shot)
@@ -374,10 +669,16 @@ def main(argv=None):
         assert not image_requests, image_requests
         ctx.close()
 
-        ctx, mobile = context(viewport={'width': 390, 'height': 844}, is_mobile=True,
-                              has_touch=True, device_scale_factor=2)
+        ctx, mobile = context(viewport={'width': 430, 'height': 900}, is_mobile=True,
+                              has_touch=True, device_scale_factor=4, reduced_motion='reduce')
+        monitor(mobile)
         mobile.goto(route + 'zh/?seed=sun-court')
         expect(mobile.locator('#game')).to_have_attribute('data-state', 'ready', timeout=45000)
+        mobile_cover(mobile)
+        shot(mobile, 'mobile-title-reduced')
+        if args.context_loss:
+            restore_graphics(mobile)
+            shot(mobile, 'mobile-context-restored')
         mobile.locator('#start-game').tap()
         expect(mobile.locator('#game')).to_have_attribute('data-session', 'playing')
         expect(mobile.locator('#game')).to_have_attribute('data-touch', 'true')
@@ -392,7 +693,8 @@ def main(argv=None):
         cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': 360, 'y': 395}]})
         cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
         expect(mobile.locator('#bearing-value')).not_to_have_text(bearing)
-        assert ImageStat.Stat(ImageChops.difference(before, pixels(mobile))).mean[0] > 4
+        # A real look may reveal more of the colored sky than the initial street view.
+        assert ImageStat.Stat(ImageChops.difference(before, pixels(mobile, neutral=False))).mean[0] > 4
         assert mobile.evaluate('document.documentElement.scrollWidth <= innerWidth')
         shot(mobile, 'mobile-look-zh')
         ctx.close()
@@ -412,7 +714,9 @@ def main(argv=None):
         ctx.close()
         browser.close()
     assert not errors, errors
-    print('Passed: rendered pixels, B3/B2 switchback, deep gallery and vault fold walks, B1/L2 crossings, street and basement streaming, and local fallback.')
+    print('Passed: live title and Start continuity, frame-ordered buffers and mobile cap, '
+          'B3/B2 switchback, deep gallery and vault fold walks, B1/L2 crossings, '
+          'street and basement streaming, and local fallback.')
 
 
 if __name__ == '__main__':

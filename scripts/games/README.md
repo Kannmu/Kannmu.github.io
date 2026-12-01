@@ -4,12 +4,12 @@ Games and Tools are separate catalogs. Add a native game under `docs/games/<id>/
 
 ## Strata Courts / 叠庭之城
 
-First-person exploration at `/games/foldlight/` and `/games/foldlight/zh/`. The scene is geometry and light: no imported models, surface textures or player-facing location names. Horizontal regions and underground bands are streamed as needed. The top core terminates inside a roofed landing; there are no suspended roads above it. Use **Pause → Mesh inspection** to see nearby triangles and mark back-facing triangles in red. The static WebP is a social preview, not a runtime asset. `?seed=sun-court` reproduces the test world. `?seed=sun-court&debug=1` shows block and player coordinates, streaming requests, draws, triangle counts and WFC decisions.
+First-person exploration at `/games/foldlight/` and `/games/foldlight/zh/`. The cover pans the live city from the spawn; Start hands the same camera and canvas to the player. There are no imported models or surface textures. The static WebP is a social preview, not a runtime asset. Use **Pause → Mesh inspection** to see nearby triangles and mark back-facing triangles in red. `?seed=sun-court` reproduces the test world. `?seed=sun-court&debug=1` shows block and player coordinates, streaming requests, draws, triangle counts and WFC decisions.
 
 ### Add a module / 扩展模块
 
-1. Define walkable shapes and their ports in [world-grammar.js](../../docs/games/foldlight/world-grammar.js). Expose weighted options in [world-plan.js](../../docs/games/foldlight/world-plan.js) (grade) or [world-stratum.js](../../docs/games/foldlight/world-stratum.js) (other bands). The planner supplies a deterministic recovery candidate, validated against the same contracts as a solved layout. For visual variety within an existing module, keep the same sockets and profile. `corners` is an optional NW/NE/SE/SW mask in world order. Its 16 combinations do not create extra WFC states.
-2. [world-wfc.js](../../docs/games/foldlight/world-wfc.js) validates six faces: four horizontal port masks and optional aperture profiles, plus two structural faces for support/stacking. Domains use 32-bit words. Equivalent profiles share support rows and compatibility tables while preserving the original weights. Both normal and recovery layouts must have reciprocal routes from the spawn; a disconnected collapse backtracks. The grade core is part of the wave.
+1. Define shapes, ports and regional weights in [world-grammar.js](../../docs/games/foldlight/world-grammar.js). [The grade planner](../../docs/games/foldlight/world-plan.js) observes legal orientations and footprints for reusable bays, bridges, plazas and stair approaches. Weighted routing connects the shared exits. [Underground bands](../../docs/games/foldlight/world-stratum.js) use the same local contracts with folded galleries. These stages supply domains and a deterministic recovery candidate, not maps of world coordinates. Socket-neutral details such as the 16 `corners` masks do not increase the structural search space.
+2. [The volume wave](../../docs/games/foldlight/world-wfc.js) validates four lateral and two vertical faces using shared bitset rows. A collapse must maintain reciprocal routes from the spawn and pass [the load-path check](../../docs/games/foldlight/world-support.js). A failed candidate backtracks, and a budget-limited recovery must pass the same contracts. Grounding and a walking port are separate rules: a bridge needs two rooted abutments and a bounded span.
 3. In [kit.js](../../docs/games/foldlight/kit.js) and [kit-stratum.js](../../docs/games/foldlight/kit-stratum.js), emit near/far shapes from common floor, wall and aperture datums. Assign one owner to touching faces. Use [kit-mesh.js](../../docs/games/foldlight/kit-mesh.js) for closed treads, risers, sides and underside from the same profile as the collision slope. A wide approach owns both protective wings when joining a narrower stair; add the visual solid and collider together. Keep purely decorative detail out of collision.
 4. Extend [solid tests](foldlight-kit-solids.test.mjs), [face ownership tests](strata-surfaces.test.mjs) and [movement tests](foldlight-navigation.test.mjs) with the failing seed and pose. Audit isolated watertight solids by welding packed coordinates and checking oriented edge pairs. Audit assembled blocks with shared ports intact: cast front-facing rays at floors and walls, and sweep the player near unsupported edges against the surrounding generated blocks.
 
@@ -33,13 +33,31 @@ The checked-in static bundles need no Node build on GitHub Pages or Cloudflare. 
 npx --yes esbuild@0.27.3 docs/games/foldlight/city-view.js --bundle --minify --target=es2022 --format=esm --legal-comments=eof --outfile=docs/games/foldlight/city-render.min.js
 npx --yes esbuild@0.27.3 docs/games/foldlight/district.worker.js --bundle --minify --target=es2022 --format=esm --legal-comments=eof --outfile=docs/games/foldlight/district.worker.min.js
 python -B scripts/asset-versions.py --write
-node --test scripts/games/*.test.mjs
+node --test scripts/games/foldlight*.test.mjs scripts/games/strata-world.test.mjs
+node scripts/games/foldlight-world-audit.mjs --support-sample 20000
 node scripts/games/foldlight-world-audit.mjs sun-court 0 0 0
 jekyll build --source docs --destination "${TMPDIR:-/tmp}/foldlight-site" --disable-disk-cache
 python -m http.server 44198 --bind 127.0.0.1 --directory "${TMPDIR:-/tmp}/foldlight-site"
 # In another terminal, with Playwright, Chromium and Pillow installed:
 python -B scripts/games/foldlight-smoke.py http://127.0.0.1:44198
-python -B scripts/games/foldlight-scene-smoke.py http://127.0.0.1:44198 --profile-only
+python -B scripts/games/foldlight-scene-smoke.py http://127.0.0.1:44198 --context-loss
 ```
 
-The scene test walks a deep folded route, B1/L2 joins and a B3/B2 stair tower, then checks mobile pixels and the no-Worker fallback. The profile uses two fixed seeded street crossings. Compare on the same renderer, viewport and resolution scale; `--angle d3d11` uses supported hardware on Windows. Use `--shots DIRECTORY` for review captures outside the repository. Three.js is distributed under the [MIT license](../../docs/games/foldlight/THREE-LICENSE.txt).
+The support sample builds one grade and one underground district per seed and reports exact seed/XYZ on a failure. The full audit also probes packed near/far geometry for floor and wall surfaces, planted details, and guarded drops.
+
+The scene test verifies live cover pixels, Start pose continuity, and that each buffer resize and resulting draw occur in the same animation callback. It also walks real generated routes, checks the mobile pixel budget and tests the no-Worker path. Use `--profile-only` for two seeded street crossings, `--angle d3d11` for supported Windows hardware, and `--shots DIRECTORY` for captures outside the repository. Compare on the same renderer, viewport and resolution scale. Three.js is distributed under the [MIT license](../../docs/games/foldlight/THREE-LICENSE.txt).
+
+## Infinite Castle / 无限城
+
+Shared boundary observations reconcile neighboring districts. The circulation wave collapses compatible door masks and prunes states that would separate required exits. The architecture wave collapses structural forms, finishes and dressing; its catalog defines sockets and module-local geometry, not world positions. Near and distant meshes share the solved modules. Each solver step remains deterministic for a seed and XYZ district, and obsolete worker jobs yield to cancellation; hiding or pausing the page also cancels in-flight work. The title preview requests only a small nearby neighborhood, while play expands to the full movement and collision budget.
+
+The visible title starts the renderer and district worker together. Enter hands the same camera pose, canvas and streamed scene to the player. The worker bundle also runs as a time-sliced fallback on the main thread. The social preview image is not loaded by the game page itself. Resize work is queued and applied immediately before its matching draw, avoiding a cleared WebGL buffer between paints. Castle-specific tests cover shared sockets, preview budget, resize order, worker cancellation and deterministic packed output.
+
+Rebuild the three published bundles from the repository root after changing the game or its shared runtime. CI rebuilds them in a temporary directory and checks byte-for-byte equality with the published bundles:
+
+```sh
+npx --yes esbuild@0.28.2 docs/games/infinite-castle/app.js --bundle --minify --target=es2022 --format=esm --legal-comments=eof --outfile=docs/games/infinite-castle/app.min.js
+npx --yes esbuild@0.28.2 docs/games/infinite-castle/view.js --bundle --minify --target=es2022 --format=esm --legal-comments=eof --outfile=docs/games/infinite-castle/view.min.js
+npx --yes esbuild@0.28.2 docs/games/infinite-castle/district.js --bundle --minify --target=es2022 --format=esm --legal-comments=eof --outfile=docs/games/infinite-castle/district.worker.min.js
+python -B scripts/asset-versions.py --write
+```

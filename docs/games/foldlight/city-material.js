@@ -1,12 +1,14 @@
-import * as T from '../../assets/vendor/three/three.module.js';
+import {
+  BackSide, Color, DoubleSide, MeshLambertMaterial, ShaderMaterial,
+} from '../../assets/vendor/three/three.module.js';
 
 // One diffuse white model for every module. The scalar is geometry lighting,
 // not a material ID; it only attenuates the hemisphere/bounce contribution.
 export function cityMaterial(interior = { value: 0 }, inspection = false) {
-  const material = new T.MeshLambertMaterial({ color: 0xf6f5f2 });
+  const material = new MeshLambertMaterial({ color: 0xf6f5f2 });
   if (inspection) {
-    material.side = T.DoubleSide;
-    material.shadowSide = T.BackSide;
+    material.side = DoubleSide;
+    material.shadowSide = BackSide;
     material.polygonOffset = true;
     material.polygonOffsetFactor = material.polygonOffsetUnits = 1;
   }
@@ -41,9 +43,9 @@ export function cityMaterial(interior = { value: 0 }, inspection = false) {
 // One screen triangle, shaded only where opaque geometry left the depth
 // buffer clear. The view ray follows the camera without moving a sky mesh.
 export function skyMaterial(sun, horizon) {
-  return new T.ShaderMaterial({
+  return new ShaderMaterial({
     depthWrite: false, toneMapped: false,
-    uniforms: { sun: { value: sun }, horizon: { value: horizon }, zenith: { value: new T.Color(0x9caec0) } },
+    uniforms: { sun: { value: sun }, horizon: { value: horizon }, zenith: { value: new Color(0x9caec0) } },
     vertexShader: `varying vec3 direction;
       void main() {
         direction = transpose(mat3(viewMatrix)) * vec3(position.x / projectionMatrix[0][0], position.y / projectionMatrix[1][1], -1.0);

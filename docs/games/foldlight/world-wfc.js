@@ -175,12 +175,31 @@ const locationOf = (i, yOffset = 0) => {
   return `${x},${y + yOffset},${z}`;
 };
 
+export function diagnoseGlobals(modules, globals) {
+  for (const rule of globals ?? []) {
+    const count = modules.reduce((total, module) => total + Number(Boolean(module && rule.match(module))), 0);
+    if (count < rule.min) return { type: 'global-minimum', count, min: rule.min };
+    if (count > rule.max) return { type: 'global-maximum', count, max: rule.max };
+  }
+  return null;
+}
+
+export function diagnoseLandmark(modules, role, candidates = []) {
+  if (!role) return null;
+  const count = modules.reduce((total, module) => total + Number(module?.feature === role), 0);
+  if (count !== 1) return { type: 'landmark-cardinality', role, count, candidates: candidates.length };
+  if (candidates.length && !candidates.some(i => modules[i]?.feature === role)) {
+    return { type: 'landmark-candidate', role, count };
+  }
+  return null;
+};
+
 // A planner may supply a known legal assembly and a global (non-local) rule.
 // A recovered result must satisfy the same full contract as a normal result.
-export function* solveVolumeSteps(slots, random, budget = VOLUME, boundary, yOffset = 0, { witness, validate } = {}) {
+export function* solveVolumeSteps(slots, random, budget = VOLUME, boundary, yOffset = 0, { witness, validate, globals = [] } = {}) {
   const stats = { maxDomain: 0, observations: 0, propagations: 0, backtracks: 0, fallback: null,
-    compiledPairs: 0, reusedPairs: 0, firstConflict: null };
-  const confirm = modules => diagnoseVolume(modules, boundary, yOffset) ?? validate?.(modules) ?? null;
+    compiledPairs: 0, reusedPairs: 0, firstConflict: null, globalPrunes: 0 };
+  const confirm = modules => diagnoseVolume(modules, boundary, yOffset) ?? validate?.(modules) ?? diagnoseGlobals(modules, globals);
   const fallback = reason => {
     const modules = witness ? witness.slice() : slots.map((options, i) =>
       options.find(option => validModule(option) && fitsBoundary(option, i, boundary)));
@@ -199,6 +218,7 @@ export function* solveVolumeSteps(slots, random, budget = VOLUME, boundary, yOff
   const needsScratch = new Uint32Array(Math.ceil(maxDomain / 32));
   const jitter = new Float64Array(VOLUME), entropy = new EntropyQueue();
   const pending = [], trail = [], frames = [], touched = [];
+  const globalSlots = globals.map(rule => rule.candidates ?? Array.from({ length: VOLUME }, (_, i) => i));
   for (let i = 0; i < VOLUME; i++) if (queued[i]) pending.push(i);
   for (const i of active) jitter[i] = random() * 1e-7;
   const changeBudget = Math.max(VOLUME * 16, optionsTotal * 8);
@@ -224,9 +244,69 @@ export function* solveVolumeSteps(slots, random, budget = VOLUME, boundary, yOff
     entropy.set(i, count > 1 ? Math.log(sum) - weightedLog / sum + jitter[i] : Infinity);
   }
 
+  function enforceGlobals() {
+    if (!globals.length) return { ok: true, changed: false };
+    let changed = false;
+    for (let ruleIndex = 0; ruleIndex < globals.length; ruleIndex++) {
+      const rule = globals[ruleIndex], selected = [], optional = [];
+      for (const i of globalSlots[ruleIndex]) {
+        const start = offsets[i], end = offsets[i + 1];
+        let hasMatch = false, hasOther = false;
+        for (let at = start; at < end; at++) {
+          let left = wave[at];
+          const base = (at - start) * 32;
+          while (left) {
+            const option = base + firstIndex(left);
+            if (rule.match(slots[i][option])) hasMatch = true;
+            else hasOther = true;
+            left &= left - 1;
+          }
+        }
+        if (!hasMatch) continue;
+        (hasOther ? optional : selected).push(i);
+      }
+      const possible = selected.length + optional.length;
+      if (selected.length > rule.max || possible < rule.min) {
+        stats.firstConflict ??= { type: 'global-cardinality', selected: selected.length, possible,
+          min: rule.min, max: rule.max };
+        return { ok: false, changed };
+      }
+      const force = possible === rule.min;
+      const remove = selected.length === rule.max;
+      for (const i of optional) {
+        if (!force && !remove) continue;
+        const start = offsets[i], end = offsets[i + 1];
+        for (let at = start; at < end; at++) {
+          const current = wave[at];
+          if (!current) continue;
+          let matching = 0, left = current;
+          const base = (at - start) * 32;
+          while (left) {
+            const bit = left & -left;
+            const option = base + firstIndex(bit);
+            if (rule.match(slots[i][option])) matching = (matching | bit) >>> 0;
+            left ^= bit;
+          }
+          const next = (force ? current & matching : current & ~matching) >>> 0;
+          if (!next) {
+            stats.firstConflict ??= { type: 'global-cardinality', cell: locationOf(i, yOffset) };
+            return { ok: false, changed };
+          }
+          if (next !== current) {
+            update(i, at, next);
+            stats.globalPrunes++;
+            changed = true;
+          }
+        }
+      }
+    }
+    return { ok: true, changed };
+  }
+
   function* propagate() {
-    while (pending.length) {
-      if (stats.propagations && (stats.propagations & 127) === 0) yield;
+    while (true) {
+      while (pending.length) {
+        if (stats.propagations && (stats.propagations & 127) === 0) yield;
       if (++stats.propagations > changeBudget) return false;
       const i = pending.pop();
       queued[i] = 0;
@@ -255,9 +335,12 @@ export function* solveVolumeSteps(slots, random, budget = VOLUME, boundary, yOff
           return false;
         }
         for (let k = 0; k < width; k++) if (needsScratch[k] !== wave[begin + k]) update(j, begin + k, needsScratch[k]);
+        }
       }
+      const globalsState = enforceGlobals();
+      if (!globalsState.ok) return false;
+      if (!globalsState.changed) return true;
     }
-    return true;
   }
 
   function tryChoice(frame) {

@@ -1,9 +1,13 @@
 import { DIRECTIONS, LEVEL, TILE } from '../foldlight/grid.js';
 import { MeshWriter, TOP, BOTTOM, stairSolid } from '../foldlight/kit-mesh.js';
+import { DECK_BY_NAME, KEEP_BY_NAME } from './palace-catalog.js';
 
 // The palette index travels with the packed mesh; window mullions and grain are
 // shaded in world units so near and distant versions share the same facade.
-export const S = { beam: 0, board: 1, lacquer: 2, roof: 3, paper: 4, dimPaper: 5, flame: 6, brass: 7 };
+export const S = { beam: 0, board: 1, lacquer: 2, roof: 3, paper: 4, dimPaper: 5, flame: 6, brass: 7,
+  stone: 8, tatami: 9, lattice: 10 };
+const SIDE_FACES = 15;
+const UP = [0, 1, 0];
 const opposite = d => (d + 2) & 3;
 const OPEN = (cell, d) => (cell.ports & (1 << d)) !== 0;
 const GAP = 1.52;
@@ -12,6 +16,7 @@ export class PalaceMesh extends MeshWriter {
   constructor(detail, size) {
     super(detail, detail, size, true);
     this.materials = new Uint8Array(this.positions.length / 3);
+    this.fixtures = [];
   }
   tag(start, material, shade) {
     if (this.materials.length < this.vertices) {
@@ -45,9 +50,9 @@ function area(a, b) {
     Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.max(a[2], b[2])];
 }
 
-function beam(mesh, view, u0, y0, v0, u1, y1, v1, surface, shade, solid = false) {
+function beam(mesh, view, u0, y0, v0, u1, y1, v1, surface, shade, solid = false, mask = 63) {
   const box = area(view(u0, y0, v0), view(u1, y1, v1));
-  mesh.block(...box, surface, shade);
+  mesh.block(...box, surface, shade, mask);
   if (solid) mesh.obstruction(...box);
 }
 
@@ -62,34 +67,41 @@ function lantern(mesh, x, y, z, size = 1, shade = 5, hanging = false) {
   const r = .15 * size, h = .46 * size;
   mesh.lamps.push(x, y + h * .53, z, size);
   if (!mesh.detail) return;
-  mesh.block(x - r, y, z - r, x + r, y + h, z + r, S.flame, shade);
-  for (const yy of [y - .035 * size, y + h]) {
-    mesh.block(x - r * 1.27, yy, z - r * 1.27, x + r * 1.27, yy + .056 * size, z + r * 1.27, S.beam, 5);
+  mesh.block(x - r, y, z - r, x + r, y + h, z + r, S.flame, shade, SIDE_FACES);
+  for (const [yy, cap] of [[y - .045 * size, BOTTOM], [y + h, TOP]]) {
+    mesh.block(x - r * 1.27, yy, z - r * 1.27, x + r * 1.27, yy + .056 * size, z + r * 1.27, S.beam, 5, SIDE_FACES | cap);
   }
-  for (const i of [-1, 1]) for (const j of [-1, 1]) {
-    mesh.block(x + i * r - .022, y, z + j * r - .022, x + i * r + .022, y + h, z + j * r + .022, S.beam, 3);
+  if (size >= 1) {
+    const w = .022 * size;
+    for (const i of [-1, 1]) for (const j of [-1, 1]) {
+      const cx = x + i * r, cz = z + j * r;
+      const outerSides = (i < 0 ? 8 : 2) | (j < 0 ? 1 : 4);
+      mesh.block(cx - w, y, cz - w, cx + w, y + h, cz + w, S.beam, 5, outerSides);
+    }
   }
   const rod = hanging ? y + h : y - .20 * size;
-  mesh.block(x - .03, rod, z - .03, x + .03, rod + .22 * size, z + .03, S.brass, 4);
+  mesh.block(x - .03, rod, z - .03, x + .03, rod + .22 * size, z + .03, S.brass, 4, SIDE_FACES);
 }
 
-function rails(mesh, view, a, b, y, shade, withLight = false, v = .08) {
+function rails(mesh, view, a, b, y, shade) {
   if (b - a < .22) return;
-  const r = .055, h = .96;
+  const r = .055, h = .96, v = .08;
   beam(mesh, view, a, y + h, v - r, b, y + h + .103, v + r, S.lacquer, shade);
   if (mesh.detail) {
     beam(mesh, view, a, y + .389, v - .038, b, y + .468, v + .038, S.beam, shade);
     mesh.obstruction(...area(view(a, y, v - r), view(b, y + h + .1, v + r)));
   }
-  const steps = Math.max(1, Math.ceil((b - a) / (mesh.detail ? 1.38 : 10)));
-  for (let i = 0; i <= steps; i++) {
-    const u = a + .055 + (b - a - .11) * i / steps;
-    const w = i === 0 || i === steps ? .071 : .041;
-    beam(mesh, view, u - w, y, v - w, u + w, y + h + .09, v + w, S.lacquer, shade);
-  }
-  if (withLight) {
-    const [x, yy, z] = view((a + b) / 2, y + h + .13, v);
-    lantern(mesh, x, yy, z, .77, shade);
+  const length = b - a;
+  if (!mesh.detail && length < 2.8) {
+    const u = (a + b) * .5;
+    beam(mesh, view, u - .071, y, v - .070, u + .071, y + h, v + .070, S.lacquer, shade, false, SIDE_FACES);
+  } else {
+    const steps = mesh.detail ? Math.ceil(length / 1.65) : 1;
+    for (let i = 0; i <= steps; i++) {
+      const u = a + .055 + (length - .11) * i / steps;
+      const w = i === 0 || i === steps ? .071 : .041;
+      beam(mesh, view, u - w, y, v - w, u + w, y + h + .09, v + w, S.lacquer, shade);
+    }
   }
 }
 
@@ -100,7 +112,7 @@ function screens(mesh, view, a, b, y, h, shade, lit) {
   beam(mesh, view, a, y + h - .18, 0, b, y + h, d, S.beam, shade);
   // Use two faces for the paper; screen shadows, mullions and fibers are shader details.
   const material = lit ? S.paper : S.dimPaper;
-  for (const [v, flip] of [[.06, false], [.12, true]]) {
+  for (const [v, flip] of mesh.detail ? [[.06, false], [.12, true]] : [[.12, true]]) {
     const face = [view(a, y + .24, v), view(b, y + .24, v), view(b, y + h - .14, v), view(a, y + h - .14, v)];
     mesh.quad(flip ? face.reverse() : face, material, shade);
   }
@@ -114,18 +126,19 @@ function screens(mesh, view, a, b, y, h, shade, lit) {
   mesh.obstruction(...area(view(a, y, .01), view(b, y + h, d)));
 }
 
-function roof(mesh, cx, cz, hx, hz, y, height, shade) {
+function roof(mesh, cx, cz, hx, hz, y, height, shade, { turn = false, hip = .47 } = {}) {
   const slope = [
     [hx + .37, hz + .37, y, .15],
     [hx + .08, hz + .08, y + .14, .09],
     [hx * .63, hz * .66, y + height * .32, .025],
-    [hx * .47, .10, y + height, .07],
+    [hx * hip, .10, y + height, .07],
   ];
-  // The eaves lift at their corners; shorter bands break up the roof silhouette.
-  const rims = slope.map(([a, b, h, curl]) => [
-    [cx - a, h + curl, cz - b], [cx, h, cz - b], [cx + a, h + curl, cz - b],
-    [cx + a, h, cz], [cx + a, h + curl, cz + b], [cx, h, cz + b],
-    [cx - a, h + curl, cz + b], [cx - a, h, cz],
+  // Reflect the long ridge into the port axis without changing its LOD silhouette.
+  const point = turn ? (u, h, v) => [cx - v, h, cz + u] : (u, h, v) => [cx + u, h, cz + v];
+  const rims = (mesh.detail ? slope : [slope[0], slope[1], slope[3]]).map(([a, b, h, curl]) => [
+    point(-a, h + curl, -b), point(0, h, -b), point(a, h + curl, -b),
+    point(a, h, 0), point(a, h + curl, b), point(0, h, b),
+    point(-a, h + curl, b), point(-a, h, 0),
   ]);
   for (let j = 0; j < rims.length - 1; j++) for (let i = 0; i < 8; i++) {
     const a = rims[j][i], b = rims[j][(i + 1) % 8], c = rims[j + 1][(i + 1) % 8], d = rims[j + 1][i];
@@ -134,90 +147,191 @@ function roof(mesh, cx, cz, hx, hz, y, height, shade) {
     mesh.quad([a, c, d], material, shade, [0, 1, 0]);
     if (j === 0) mesh.quad([a, b, [b[0], b[1] - .14, b[2]], [a[0], a[1] - .14, a[2]]], material, shade);
   }
-  mesh.block(cx - hx * .5, y + height - .018, cz - .124, cx + hx * .5, y + height + .20, cz + .124, S.roof, 5);
-  mesh.block(cx - hx, y - .18, cz - hz, cx + hx, y, cz + hz, S.beam, shade, BOTTOM);
-  mesh.obstruction(cx - hx, y - .18, cz - hz, cx + hx, y, cz + hz);
+  const ridge = hx * (hip + .025), xR = turn ? .124 : ridge, zR = turn ? ridge : .124;
+  mesh.block(cx - xR, y + height - .018, cz - zR, cx + xR, y + height + .20, cz + zR, S.roof, 5);
+  const x = turn ? hz : hx, z = turn ? hx : hz;
+  mesh.block(cx - x, y - .18, cz - z, cx + x, y, cz + z, S.beam, shade, BOTTOM);
+  mesh.obstruction(cx - x, y - .18, cz - z, cx + x, y, cz + z);
 }
 
-function pavilion(mesh, cx, cz, hx, hz, y, open, shade, { height = 3.1, lit = true, depth = .88, gable = true } = {}) {
+function pavilion(mesh, cx, cz, hx, hz, y, shade, module, lighting) {
+  const { height, pitch, hip, turn, open } = module;
   for (let d = 0; d < 4; d++) {
     const v = frame(cx, cz, hx, hz, d), l = d & 1 ? hz : hx;
-    const aperture = open & (1 << d) ? GAP - .15 : 0;
     beam(mesh, v, -l, y + height - .25, -.07, l, y + height, .22, S.lacquer, shade);
-    for (const u of [-l + .12, l - .12, ...(aperture > 0 ? [-aperture - .10, aperture + .10] : [])]) {
-      beam(mesh, v, u - .089, y, -.06, u + .089, y + height, .26, S.lacquer, shade, true);
-      beam(mesh, v, u - .16, y + height - .42, -.14, u + .16, y + height - .23, .36, S.beam, shade);
-    }
-    if (aperture > 0) {
-      screens(mesh, v, -l + .13, -aperture - .16, y, height, shade, lit);
-      screens(mesh, v, aperture + .16, l - .13, y, height, shade, lit);
-    } else screens(mesh, v, -l + .13, l - .13, y, height, shade, lit);
-    if (lit && (mesh.detail || d < 2)) for (const s of open ? [-1, 1] : [1]) {
-      const [x, h, z] = v(s * (l - .42), y + height - .66, -.36);
+    const u = -l + .12;
+    beam(mesh, v, u - .089, y, -.06, u + .089, y + height, .26, S.lacquer, shade, true);
+    if (mesh.detail) beam(mesh, v, u - .16, y + height - .42, -.14, u + .16, y + height - .23, .36, S.beam, shade);
+    const lit = lighting.paper === 'bright' || lighting.paper === 'warm' && d < 2;
+    if (!open) screens(mesh, v, -l + .13, l - .13, y, height, shade, lit);
+    else beam(mesh, v, -l + .13, y + .42, .07, l - .13, y + .51, .19, S.lattice, shade);
+    if (lighting.exits & (1 << d)) {
+      const [x, h, z] = v(l - .42, y + height - .66, -.36);
       lantern(mesh, x, h, z, .85, shade, true);
     }
   }
-  if (gable) roof(mesh, cx, cz, hx, hz, y + height, depth, shade);
+  roof(mesh, cx, cz, turn ? hz : hx, turn ? hx : hz, y + height, pitch, shade, { hip, turn });
 }
 
-function dropEdge(mesh, view, half, y, shade, style) {
-  const span = style === 'balcony' ? 1.46 : .98;
-  const reach = TILE / 2 - half + 1.18;
+function fixture(mesh, x, y, z, kind, dir) {
+  if (!mesh.detail) return;
+  mesh.fixtures.push(x, y, z, kind, dir);
+  if (kind === 0) mesh.obstruction(x - .23, y, z - .23, x + .23, y + .72, z + .23);
+}
+
+function passageAxis(ports) {
+  if ((ports & 5) === 5) return 0;
+  if ((ports & 10) === 10) return 1;
+  return (ports & 5) ? 0 : 1;
+}
+
+function paperOn(cell, d) {
+  const paper = cell.lighting?.paper;
+  return paper === 'bright' || paper === 'warm' && (d === passageAxis(cell.ports) || OPEN(cell, d));
+}
+
+function house(mesh, cx, cz, y, module, cell, shade) {
+  const axis = passageAxis(cell.ports), { roof: profile, frame: style } = module;
+  const arcade = style === 'arcade', gate = style === 'gate', eave = style === 'engawa';
+  const edge = module.half - .27, h = gate ? 3.06 : arcade ? 2.96 : 2.79;
+  for (let d = 0; d < 4; d++) {
+    const v = frame(cx, cz, edge, edge, d);
+    const open = OPEN(cell, d), lit = paperOn(cell, d);
+    beam(mesh, v, -edge, y + h - .24, -.30, edge, y + h, .22, S.lacquer, shade, true);
+    // One corner post per wall, not overlapping pairs at the four joins.
+    beam(mesh, v, -edge, y, -.04, -edge + .23, y + h - .24, .27, S.lacquer, shade, true);
+    if (open || eave) {
+      for (const sign of [-1, 1]) {
+        const u = sign * (GAP + .09);
+        beam(mesh, v, u - .086, y, -.045, u + .086, y + h - .24, .24, S.lacquer, shade, true);
+        if (mesh.detail) beam(mesh, v, u - .21, y + h - .53, -.13, u + .21, y + h - .24, .33, S.beam, shade);
+      }
+      if (!eave) {
+        screens(mesh, v, -edge + .20, -GAP - .17, y, h - .23, shade, lit);
+        screens(mesh, v, GAP + .17, edge - .05, y, h - .23, shade, lit);
+      }
+    } else screens(mesh, v, -edge + .20, edge - .045, y, h - .23, shade, lit);
+  }
+  if (arcade) {
+    // An offset spine separates the two full-height lanes, with crossovers at both ends.
+    const v = frame(cx, cz, 0, 0, axis);
+    beam(mesh, v, .29, y, -1.42, .57, y + h - .16, 1.42, S.lattice, shade, true);
+    if (mesh.detail) for (const u of [-.54, 1.00]) {
+      beam(mesh, v, u - .044, y + h - .37, -edge, u + .044, y + h - .16, edge, S.lacquer, shade);
+    }
+  }
+  const pitch = profile === 'lean' ? .48 : profile === 'long' ? .62 : profile === 'pyramid' ? .85 : .68;
+  const hip = profile === 'pyramid' ? .31 : profile === 'long' ? .72 : .54;
+  roof(mesh, cx, cz, edge + (arcade ? .19 : 0), edge, y + h, pitch, shade, { turn: axis === 0, hip });
+  if (profile === 'twin') {
+    const v = frame(cx, cz, 0, 0, axis);
+    beam(mesh, v, -1.30, y + h + .27, -.55, 1.30, y + h + .70, .55, S.lattice, shade);
+    roof(mesh, cx, cz, 1.44, .68, y + h + .70, .59, shade, { turn: axis === 1, hip: .74 });
+  }
+}
+
+function dropEdge(mesh, view, half, y, shade, module) {
+  const { span } = module;
+  const reach = TILE / 2 - half + .66;
   const [x0, , z0, x1, , z1] = area(view(-span, y, -reach), view(span, y, 0));
   plank(mesh, x0, z0, x1, z1, y, shade, .30);
   rails(mesh, view, -half, -span, y, shade);
   rails(mesh, view, span, half, y, shade);
-  beam(mesh, view, -span, y - .125, -reach - .026, span, y - .025, -reach + .021, S.brass, 7);
+  beam(mesh, view, -span, y - .20, -reach - .024, span, y - .034, -reach + .021, S.brass, 7);
+  // Inlaid arrows face the actual unguarded lip, visible from the court and from above.
+  for (const v of [-reach + .29, -reach + .89]) for (const sign of [-1, 1]) {
+    mesh.quad([view(0, y + .012, v), view(sign * .64, y + .012, v + .43),
+      view(sign * .64, y + .012, v + .66), view(0, y + .012, v + .22)], S.flame, 7, UP);
+  }
   for (const sign of [-1, 1]) {
     const rail = (u, h, v) => view(sign * (span - v), h, -u);
     rails(mesh, rail, 0, reach, y, shade);
-    const [x, h, z] = rail(reach - .14, y + 1.06, .08);
-    lantern(mesh, x, h, z, 1.23, 7);
+  }
+  if (module.portal) {
+    for (const u of [-span - .12, span + .12]) {
+      beam(mesh, view, u - .10, y, .06, u + .10, y + 3.16, .26, S.lacquer, shade, true);
+      beam(mesh, view, u - .18, y, .02, u + .18, y + .24, .33, S.stone, shade, true);
+    }
+    beam(mesh, view, -span - .40, y + 2.98, -.02, span + .40, y + 3.18, .32, S.lacquer, shade, true);
+    if (module.lintel) {
+      beam(mesh, view, -span - .22, y + 2.57, .02, span + .22, y + 2.74, .26, S.lacquer, shade, true);
+      beam(mesh, view, -.15, y + 2.73, -.03, .15, y + 3.02, .29, S.brass, shade);
+    }
+    beam(mesh, view, -span - .58, y + 3.18, -.07, span + .58, y + 3.29, .40, S.roof, shade);
   }
 }
 
-function walkDeck(mesh, cx, cz, y, cell, shade) {
-  const covered = cell.canopy && cell.form !== 'bridge';
-  const half = cell.form === 'bridge' ? GAP : cell.form === 'court' ? 3.24 :
-    cell.form === 'catch-court' ? 3.66 : covered ? 2.91 : cell.form === 'stair-porch' ? 2.63 : 2.18;
-  plank(mesh, cx - half, cz - half, cx + half, cz + half, y, shade);
+function dressDeck(mesh, cx, cz, y, module, cell, shade) {
+  const { type, dir } = cell.fixture, { half, roof: profile } = module;
+  if (type === 'none') return;
+  if (type === 'lantern' || type === 'pair' || type === 'eaves' || type === 'bell') {
+    const faces = type === 'pair' || type === 'eaves' ? [dir, opposite(dir)] : [dir];
+    for (const d of faces) {
+      const launch = cell.drop?.dir === d;
+      const covered = profile !== 'none', hanging = covered || type === 'bell';
+      const open = OPEN(cell, d), v = frame(cx, cz, half, half, d);
+      const u = launch ? module.span - .08 : open ? GAP - .09 : Math.min(half - .28, 1.87);
+      const inset = launch && !hanging ? half - TILE / 2 - .46 : hanging ? .07 : open ? -.51 : .08;
+      const soffit = module.frame === 'gate' ? 2.82 : module.frame === 'arcade' ? 2.72 : 2.55;
+      const dy = type === 'bell' ? (launch ? 2.99 : soffit) : covered ? soffit - .64 : 1.065;
+      const [x, yy, z] = v(u, y + dy, inset);
+      if (type === 'bell') fixture(mesh, x, yy, z, 1, d);
+      else lantern(mesh, x, yy, z, hanging ? .98 : 1.13, shade, hanging);
+    }
+    return;
+  }
+  if (!mesh.detail && type !== 'standard') return;
+  const reach = Math.min(half - .49, 2.29), v = frame(cx, cz, 0, 0, dir);
+  const [x, yy, z] = v(reach, y, reach);
+  if (type === 'brazier') fixture(mesh, x, yy, z, 0, dir);
+  else if (type === 'tatami') {
+    beam(mesh, v, reach - .47, y, reach - .42, reach + .47, y + .009, reach + .42, S.tatami, shade, false, TOP);
+    beam(mesh, v, reach - .47, y, reach - .43, reach + .47, y + .013, reach - .39, S.lacquer, shade, false, TOP);
+  } else if (type === 'store') {
+    beam(mesh, v, reach - .23, y, reach - .24, reach + .23, y + .44, reach + .24, S.beam, shade, true);
+    beam(mesh, v, reach - .25, y + .40, reach - .26, reach + .25, y + .47, reach + .26, S.lacquer, shade);
+    beam(mesh, v, reach - .05, y + .30, reach - .256, reach + .05, y + .35, reach - .241, S.brass, shade);
+  } else if (type === 'standard') {
+    beam(mesh, v, reach - .09, y, reach - .09, reach + .09, y + 1.06, reach + .09, S.lacquer, shade, true);
+    beam(mesh, v, reach - .16, y, reach - .16, reach + .16, y + .17, reach + .16, S.stone, shade);
+    lantern(mesh, x, yy + 1.07, z, 1.24, shade);
+  }
+}
+
+function walkDeck(mesh, cx, cz, y, cell, shade, module) {
+  const { half, frame: style } = module;
+  const covered = module.roof !== 'none', guarded = !covered || style === 'engawa';
+  const openSpan = style === 'unrailed', truss = style === 'truss';
+  const depth = cell.role === 'catch' ? .38 : .24;
+  plank(mesh, cx - half, cz - half, cx + half, cz + half, y, shade, depth);
   for (let d = 0; d < 4; d++) {
     const v = frame(cx, cz, half, half, d), end = TILE / 2 - half;
-    if (cell.drop?.dir === d && !OPEN(cell, d)) {
-      dropEdge(mesh, v, half, y, shade, cell.drop.style);
+    if (cell.drop?.dir === d) {
+      dropEdge(mesh, v, half, y, shade, module);
       continue;
     }
     if (!OPEN(cell, d)) {
-      rails(mesh, v, -half, half, y, shade, !covered && ((cell.variation >>> (d * 4)) & 3) !== 0);
+      if (!openSpan && guarded) rails(mesh, v, -half, half, y, shade);
+      if (style === 'stone') beam(mesh, v, -half, y - .40, -.03, half, y - .09, .24, S.stone, shade);
       continue;
     }
-    if (half > GAP) {
-      rails(mesh, v, -half, -GAP, y, shade);
-      rails(mesh, v, GAP, half, y, shade);
+    const gap = (cell.runway & (1 << d)) ? half : GAP;
+    if (half > gap && guarded) {
+      rails(mesh, v, -half, -gap, y, shade);
+      rails(mesh, v, gap, half, y, shade);
     }
-    const [x0, , z0, x1, , z1] = area(v(-GAP, y, -end), v(GAP, y, 0));
-    plank(mesh, x0, z0, x1, z1, y, shade);
-    const cross = (side, u, h, w) => v(side * (GAP - w), h, -u);
-    for (const side of [-1, 1]) rails(mesh, (u, h, w) => cross(side, u, h, w), 0, end, y, shade,
-      !covered && (side === 1 || cell.form === 'bridge'));
-    if (end > .6) for (const side of [-1, 1]) {
-      const t = side * (GAP - .17);
-      beam(mesh, v, t - .10, y - .73, -end, t + .10, y - .18, 0, S.beam, shade);
+    const [x0, , z0, x1, , z1] = area(v(-gap, y, -end), v(gap, y, 0));
+    plank(mesh, x0, z0, x1, z1, y, shade, depth);
+    if (!openSpan) for (const side of [-1, 1]) {
+      rails(mesh, (u, h, w) => v(side * (gap - w), h, -u), 0, end, y, shade);
     }
-  }
-  if (covered) pavilion(mesh, cx, cz, half - .32, half - .32, y, cell.ports, shade, {
-    lit: cell.form !== 'veranda' || (cell.variation & 6) !== 0,
-    depth: cell.form === 'gatehouse' ? 1.08 : .78,
-  });
-  if (cell.form === 'court' && mesh.detail) {
-    // Two lantern standards mark the program's first bridge from either direction.
-    for (const s of [-1, 1]) {
-      const x = cx + s * 2.65, z = cz - 2.54;
-      mesh.block(x - .065, y, z - .065, x + .065, y + 1.10, z + .065, S.lacquer, shade);
-      mesh.obstruction(x - .08, y, z - .08, x + .08, y + 1.1, z + .08);
-      lantern(mesh, x, y + 1.12, z, 1.24, 6);
+    if (truss && end > .6) for (const side of [-1, 1]) {
+      const t = side * (GAP - .19);
+      beam(mesh, v, t - .11, y - .65, -end, t + .11, y - .18, 0, S.beam, shade);
     }
   }
+  if (covered) house(mesh, cx, cz, y, module, cell, shade);
+  dressDeck(mesh, cx, cz, y, module, cell, shade);
 }
 
 function steps(mesh, view, l, r, a, b, y, dir, shade) {
@@ -241,7 +355,10 @@ function steps(mesh, view, l, r, a, b, y, dir, shade) {
   }
 }
 
-function skyFlight(mesh, cx, cz, y, dir, shade) {
+function skyFlight(mesh, cx, cz, y, cell, shade, module) {
+  const { dir } = cell, { type, dir: lampDir } = cell.fixture;
+  const timber = module.frame === 'timber', truss = module.frame === 'truss';
+  const railMaterial = timber ? S.beam : S.lacquer;
   const half = TILE / 2, apron = .84;
   const point = frame(cx, cz, half, half, opposite(dir));
   const rise = s => y + LEVEL * Math.max(0, Math.min(1, (s - apron) / (TILE - 2 * apron)));
@@ -277,7 +394,7 @@ function skyFlight(mesh, cx, cz, y, dir, shade) {
     if (!mesh.detail) ribbon(0, a, b, -.24, 0, GAP, S.board, true);
     for (const sign of [-1, 1]) {
       const u = sign * (GAP - .08);
-      ribbon(u, a, b, .96, 1.063, .056, S.lacquer, true);
+      ribbon(u, a, b, .96, 1.063, .056, railMaterial, true);
       if (mesh.detail) {
         ribbon(u, a, b, .387, .462, .039, S.beam, true);
         const div = Math.ceil((b - a) / .86);
@@ -292,15 +409,18 @@ function skyFlight(mesh, cx, cz, y, dir, shade) {
     const u = sign * (GAP - .08), count = mesh.detail ? 7 : 3;
     for (let j = 0; j < count; j++) {
       const s = .24 + (TILE - .48) * j / (count - 1), h = rise(s);
-      beam(mesh, point, u - .059, h - .045, s - .057, u + .059, h + 1.04, s + .057, S.lacquer, shade);
+      beam(mesh, point, u - .059, h - .045, s - .057, u + .059, h + 1.04, s + .057, railMaterial, shade);
+      if (truss && (mesh.detail || j === 1)) beam(mesh, point, u - .12, h - .47, s - .10, u + .12, h - .04, s + .10, S.beam, shade);
     }
-    const s = sign < 0 ? .24 : TILE - .24;
-    const [x, h, z] = point(u, rise(s) + 1.075, s);
-    lantern(mesh, x, h, z, 1.05, 6);
+    if (type === 'pair' || type === 'lantern' && sign === (lampDir & 1 ? 1 : -1)) {
+      const s = (type === 'pair' ? sign < 0 : Boolean(lampDir & 2)) ? .24 : TILE - .24;
+      const [x, h, z] = point(u, rise(s) + 1.075, s);
+      lantern(mesh, x, h, z, 1.05, shade);
+    }
   }
 }
 
-function stairTower(mesh, cx, cz, y, cell, shade) {
+function stairTower(mesh, cx, cz, y, cell, shade, module) {
   const half = TILE / 2, f = frame(cx, cz, half, half, cell.dir);
   const front = 2.10, back = 6.35, wall = .26, middle = .17;
   for (const [a, b, h] of [[0, front, y], [back, TILE - wall, y + LEVEL / 2]]) {
@@ -313,17 +433,27 @@ function stairTower(mesh, cx, cz, y, cell, shade) {
   // Both flights share the door-side landing, with a lane for each direction.
   for (let d = 0; d < 4; d++) {
     const v = frame(cx, cz, half, half, d);
+    const lit = paperOn(cell, d);
     if (OPEN(cell, d)) {
-      screens(mesh, v, -half + .05, -GAP + .09, y, LEVEL, shade, true);
-      screens(mesh, v, GAP - .09, half - .05, y, LEVEL, shade, true);
+      screens(mesh, v, -half + .05, -GAP + .09, y, LEVEL, shade, lit);
+      screens(mesh, v, GAP - .09, half - .05, y, LEVEL, shade, lit);
       beam(mesh, v, -GAP + .09, y + 2.65, 0, GAP - .09, y + LEVEL, .26, S.beam, shade, true);
-    } else screens(mesh, v, -half + .02, half - .02, y, LEVEL, shade, d !== 3);
+    } else if (module.frame === 'lattice') {
+      beam(mesh, v, -half + .02, y, .01, half - .02, y + LEVEL, .19, S.lattice, shade, true);
+    } else {
+      screens(mesh, v, -half + .02, half - .02, y, LEVEL, shade, lit);
+      if (module.frame === 'court') beam(mesh, v, -half + .05, y, -.04, half - .05, y + .69, .16, S.lacquer, shade);
+    }
     // Continuous corner posts also conceal the junction of the screen walls.
     beam(mesh, v, -half, y - .12, 0, -half + wall, y + LEVEL - .12, wall, S.lacquer, shade, true);
     beam(mesh, v, -half + wall, y - .14, -.06, half - wall, y + .033, wall, S.beam, shade);
   }
-  const [x, h, z] = f(-2.87, y + 1.91, .39);
-  lantern(mesh, x, h, z, 1.13, 7, true);
+  const { type, dir } = cell.fixture;
+  if (type !== 'none') for (const d of type === 'pair' ? [dir, opposite(dir)] : [dir]) {
+    const v = frame(cx, cz, half, half, d), [x, h, z] = v(-2.87, y + 1.91, -.19);
+    if (mesh.detail) beam(mesh, v, -2.91, y + 2.64, -.21, -2.83, y + 2.71, .12, S.lacquer, shade);
+    lantern(mesh, x, h, z, 1.13, shade, true);
+  }
 }
 
 function flippedMesh(mesh, origin) {
@@ -344,21 +474,23 @@ function flippedMesh(mesh, origin) {
 }
 
 function keep(mesh, cx, cz, y, cell, shade) {
-  const form = cell.form, large = (cell.variation & 7) < 3;
-  const hx = large ? 3.48 : 2.81 + ((cell.variation >>> 4) & 3) * .17;
-  const hz = large ? 3.46 : 2.72 + ((cell.variation >>> 7) & 3) * .20;
-  const tiers = cell.canopy ? 2 : 1;
-  const height = tiers === 2 ? 2.59 : 2.98;
-  if (form === 'inverted') mesh = flippedMesh(mesh, y + (tiers === 2 ? 3.39 : 2.37));
-  for (let j = 0; j < tiers; j++) {
-    const a = hx - j * .47, b = hz - j * .46, h = y + j * 2.99;
-    mesh.block(cx - a - .17, h - .32, cz - b - .17, cx + a + .17, h, cz + b + .17, S.lacquer, shade);
-    mesh.obstruction(cx - a - .17, h - .32, cz - b - .17, cx + a + .17, h, cz + b + .17);
-    pavilion(mesh, cx, cz, a, b, h, 0, shade, { height, lit: form !== 'stack' || j === 0 || (cell.variation & 8) === 0,
-      depth: form === 'pagoda' ? 1.0 : .57 });
-    for (const x of [-a + .31, a - .31]) for (const z of [-b + .31, b - .31]) {
-      mesh.block(cx + x - .19, h - .94, cz + z - .19, cx + x + .19, h - .26, cz + z + .19, S.beam, shade);
-    }
+  const module = KEEP_BY_NAME[cell.form], { hx, hz, lower, upper, finial, flip } = module;
+  if (flip) mesh = flippedMesh(mesh, y + 1.91);
+  mesh.block(cx - hx - .17, y - .23, cz - hz - .17, cx + hx + .17, y, cz + hz + .17, S.lacquer, shade);
+  mesh.obstruction(cx - hx - .17, y - .23, cz - hz - .17, cx + hx + .17, y, cz + hz + .17);
+  pavilion(mesh, cx, cz, hx, hz, y, shade, module, cell.lighting);
+  if (mesh.detail) for (const x of [-hx + .31, hx - .31]) for (const z of [-hz + .31, hz - .31]) {
+    mesh.block(cx + x - .19, y - .36, cz + z - .19, cx + x + .19, y - .21, cz + z + .19, S.beam, shade);
+  }
+  if (upper === 1) {
+    const high = y + LEVEL - .21;
+    mesh.block(cx - .47, y + module.height + module.pitch - .04, cz - .42, cx + .47, high, cz + .42, S.beam, shade);
+  }
+  if (lower === 2) mesh.block(cx - .31, y - .39, cz - .31, cx + .31, y + .04, cz + .31, S.beam, shade);
+  if (finial) {
+    const peak = y + module.height + module.pitch;
+    mesh.block(cx - .062, peak + .12, cz - .062, cx + .062, peak + .65, cz + .062, S.brass, shade);
+    mesh.block(cx - .17, peak + .31, cz - .17, cx + .17, peak + .40, cz + .17, S.brass, shade);
   }
 }
 
@@ -366,15 +498,16 @@ export function* buildPalaceMesh(cells, detail) {
   const mesh = new PalaceMesh(detail, cells.length);
   for (const [i, cell] of cells.entries()) {
     const x = (cell.x + .5) * TILE, z = (cell.z + .5) * TILE, y = cell.y * LEVEL;
-    const shade = 2 + ((cell.variation >>> 28) % 5);
-    if (cell.kind === 'core') stairTower(mesh, x, z, y, cell, shade);
-    else if (cell.kind === 'stair') skyFlight(mesh, x, z, y, cell.dir, shade);
+    const shade = cell.variation, module = DECK_BY_NAME[cell.form];
+    if (cell.kind === 'core') stairTower(mesh, x, z, y, cell, shade, module);
+    else if (cell.kind === 'stair') skyFlight(mesh, x, z, y, cell, shade, module);
     else if (cell.kind === 'keep') keep(mesh, x, z, y, cell, shade);
-    else walkDeck(mesh, x, z, y, cell, shade);
+    else walkDeck(mesh, x, z, y, cell, shade, module);
     if ((i & 3) === 3) yield;
   }
   const geometry = yield* mesh.finishSteps();
   const { ambient, tint, surface, ...packed } = geometry;
   packed.palette = mesh.materials.slice(0, mesh.vertices);
+  packed.fixtures = new Float32Array(mesh.fixtures);
   return packed;
 }

@@ -78,6 +78,63 @@ jobs:
     timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
+      - id: game-smoke
+        name: Select affected game browser regressions
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          run_foldlight=false
+          run_infinite_castle=false
+          if [[ "$GITHUB_EVENT_NAME" == 'workflow_dispatch' || ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ || "$BASE_SHA" == '0000000000000000000000000000000000000000' ]]; then
+            run_foldlight=true
+            run_infinite_castle=true
+          elif git fetch --no-tags --depth=1 origin "$BASE_SHA" && git cat-file -e "$BASE_SHA^{commit}"; then
+            changed=$(git diff --name-only "$BASE_SHA" "$GITHUB_SHA")
+            if grep -Eq '^(docs/(css/site-palette\.css|js/site-locale\.js|tools/shared/icons\.svg|_layouts/standalone-game\.html|_includes/(seo-head\.html|site-icons\.html|site-palette\.html|site-locale\.html|site-locale-runtime\.js|ui-icon\.html))|\.github/workflows/site-discovery\.yml)$' <<< "$changed"; then
+              run_foldlight=true
+              run_infinite_castle=true
+            fi
+            if grep -Eq '^(docs/games/foldlight/|docs/_includes/foldlight(-guide)?\.html$|docs/_data/foldlight\.yml$|scripts/games/[^/]*foldlight[^/]*\.py$)' <<< "$changed"; then
+              run_foldlight=true
+            fi
+            if grep -Eq '^(docs/games/infinite-castle/|docs/games/foldlight/(district-stream|grid|navigation|spatial|world-grid|kit-mesh)\.js$|docs/assets/vendor/three/(three\.module|three\.core)\.js$|docs/_includes/infinite-castle(-guide)?\.html$|docs/_data/infinite_castle\.yml$|scripts/games/infinite-castle-smoke\.py$)' <<< "$changed"; then
+              run_infinite_castle=true
+            fi
+          else
+            run_foldlight=true
+            run_infinite_castle=true
+          fi
+          if [[ "$GITHUB_EVENT_NAME" != 'workflow_dispatch' && -n "$BASE_SHA" && "$BASE_SHA" != 'null' && "$BASE_SHA" != '0000000000000000000000000000000000000000' ]] && ! git diff --quiet "$BASE_SHA" "$GITHUB_SHA" -- docs/_config.yml; then
+            config_value() {
+              ruby -ryaml -rjson -e '
+                config = YAML.safe_load(STDIN.read, aliases: true)
+                if ARGV[0] == "settings"
+                  config.delete("asset_versions")
+                  puts JSON.generate(config)
+                else
+                  versions = config.fetch("asset_versions", {})
+                  keys = ["site_palette", "#{ARGV[0]}_css", "#{ARGV[0]}_runtime"]
+                  puts JSON.generate(versions.select { |key, _| keys.include?(key) })
+                end
+              ' "$1"
+            }
+            config_changed() {
+              local before after
+              before=$(git show "$BASE_SHA:docs/_config.yml" | config_value "$1") || return 0
+              after=$(config_value "$1" < docs/_config.yml) || return 0
+              [[ "$before" != "$after" ]]
+            }
+            if config_changed settings; then
+              run_foldlight=true
+              run_infinite_castle=true
+            else
+              if config_changed foldlight; then run_foldlight=true; fi
+              if config_changed infinite_castle; then run_infinite_castle=true; fi
+            fi
+          fi
+          echo "foldlight=$run_foldlight" >> "$GITHUB_OUTPUT"
+          echo "infinite-castle=$run_infinite_castle" >> "$GITHUB_OUTPUT"
       - name: Reject unresolved Git merge markers
         run: |
           result=0
@@ -88,6 +145,16 @@ jobs:
           node-version: '22'
       - name: Check site asset fingerprints
         run: python3 -B scripts/asset-versions.py
+      - name: Check Infinite Castle bundles match their sources
+        run: |
+          set -euo pipefail
+          output=$(mktemp -d)
+          trap 'rm -rf "$output"' EXIT
+          for pair in 'app app' 'view view' 'district district.worker'; do
+            read -r source target <<< "$pair"
+            npx --yes esbuild@0.28.2 "docs/games/infinite-castle/$source.js" --bundle --minify --target=es2022 --format=esm --legal-comments=eof --outfile="$output/$target.min.js"
+            cmp "$output/$target.min.js" "docs/games/infinite-castle/$target.min.js"
+          done
       - name: Check shared toolbox JavaScript syntax
         run: node --check docs/tools/shared/directory.js
       - name: Test Foldlight world rules, geometry, collision and streaming
@@ -125,6 +192,9 @@ jobs:
       - name: Check manual AdSense placements
         run: python -B scripts/check-manual-ads.py _site
       - name: Test site navigation, performance and tools in Chromium
+        env:
+          RUN_FOLDLIGHT: ${{ steps.game-smoke.outputs.foldlight }}
+          RUN_INFINITE_CASTLE: ${{ steps.game-smoke.outputs.infinite-castle }}
         run: |
           python -u -B scripts/serve-site.py _site &
           server=$!
@@ -134,8 +204,9 @@ jobs:
           python -B scripts/site-chrome-smoke.py "$origin" --channel chromium
           python -B scripts/site-performance-smoke.py "$origin" --channel chromium
           python -B scripts/tools/directory-smoke.py "$origin"
-          python -B scripts/games/foldlight-fps-smoke.py "$origin"
-          python -B scripts/games/foldlight-scene-smoke.py "$origin"
+          if [[ "$RUN_FOLDLIGHT" == 'true' ]]; then python -B scripts/games/foldlight-fps-smoke.py "$origin"; fi
+          if [[ "$RUN_FOLDLIGHT" == 'true' ]]; then python -B scripts/games/foldlight-scene-smoke.py "$origin"; fi
+          if [[ "$RUN_INFINITE_CASTLE" == 'true' ]]; then python -B scripts/games/infinite-castle-smoke.py "$origin"; fi
           python -B scripts/tools/guide-smoke.py "$origin"
           python -B scripts/tools/undercover-pair-lab-smoke.py "$origin"
           python -B scripts/tools/tool-feedback-smoke.py "$origin" --channel chromium

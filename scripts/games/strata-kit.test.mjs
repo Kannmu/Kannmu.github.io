@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Vector3, PointLight } from '../../docs/assets/vendor/three/three.module.js';
+import { Color, Fog, Vector3, PointLight } from '../../docs/assets/vendor/three/three.module.js';
 import { TILE, LEVEL, WIDTH, generateDistrict } from '../../docs/games/foldlight/world.js';
 import { buildGeometry, buildGeometrySteps } from '../../docs/games/foldlight/kit.js';
 import { MeshWriter } from '../../docs/games/foldlight/kit-mesh.js';
 import { windowWall } from '../../docs/games/foldlight/kit-architecture.js';
-import { CityView, cadenceScale } from '../../docs/games/foldlight/city-view.js';
+import { CityView, FrameQuality, resolutionCap, resolutionScale } from '../../docs/games/foldlight/city-view.js';
 import { LINTEL, ROOFS } from '../../docs/games/foldlight/world-grammar.js';
 
 const cell = (kind, x, y, z, ports = 0, rails = 0, dir = 0, feature) => ({kind,x,y,z,ports,rails,dir,feature});
@@ -18,13 +18,56 @@ const cross = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b
 const row = function* (array, stride) { for (let i = 0; i < array.length; i += stride) yield array.subarray(i, i + stride); };
 const ties = (a,b) => Math.abs(a-b) < 1e-5;
 
-test('adaptive resolution counts slow frames and does not oscillate near the target', () => {
-  assert.equal(cadenceScale(110, 1, 1), .73);
-  assert.equal(cadenceScale(110, .73, 1), .55);
-  assert.equal(cadenceScale(20, .55, 1), .55);
-  assert.equal(cadenceScale(29, .7, 1), .7);
-  assert.equal(cadenceScale(16, .97, 1), 1);
-  assert.equal(cadenceScale(100, .45, .45), .45);
+test('resolution preserves full 4K and phone pixels where they fit and has a sharpness floor', () => {
+  assert.equal(resolutionCap(3840, 2160, 1, false, 8192), 1);
+  assert.equal(resolutionCap(390, 844, 3, true, 8192), 3);
+  assert.equal(resolutionCap(1600, 1200, 2, false, 2048), 1.28);
+  assert.equal(resolutionScale(1, 3), 1);
+  assert.equal(resolutionScale(.8, 3), .8);
+  assert.equal(resolutionScale(2, 1), 1.84);
+});
+
+test('adaptive resolution ignores isolated stalls and recovers after a sustained fast window', () => {
+  const quality = new FrameQuality();
+  let now = 1;
+  const push = (n, frame) => { for (let i = 0; i < n; i++) quality.observe(now += frame, true); };
+  push(24, 16); push(1, 140); push(24, 16);
+  assert.equal(quality.tier, 0);
+  quality.reset(); push(20, 42);
+  assert.equal(quality.tier, 1);
+  push(60, 28); assert.equal(quality.tier, 1);
+  quality.reset(); push(90, 16); assert.equal(quality.tier, 1);
+  push(30, 16); assert.equal(quality.tier, 0);
+});
+
+test('a queued resize and a quality change can only resize before a completed draw', () => {
+  const camera = { position: new Vector3(), updateProjectionMatrix() {} };
+  const canvas = { width: 300, height: 150, clientWidth: 800, clientHeight: 450 };
+  const events = [];
+  const daylight = new Color(0xd6e0e8);
+  const view = Object.assign(Object.create(CityView.prototype), {
+    canvas, camera, bufferLimit: 8192, worldY: 0, coarse: false, daylight,
+    scene: { background: daylight.clone(), fog: new Fog(daylight, 74, 176) }, dayNear: 74, dayFar: 176,
+    sky: {}, interior: { value: 0 }, sun: {}, hemisphere: {}, city: { children: [] },
+    vaultLights: [], lampDistances: new Float32Array(0),
+    visibilityFrom: new Vector3(Infinity, 0, 0), shadowFocus: new Vector3(), quality: new FrameQuality(),
+    renderer: { shadowMap: {}, setDrawingBufferSize(w, h) { events.push('size'); Object.assign(canvas, { width: w, height: h }); },
+      render() { events.push('render'); } },
+  });
+  view.resize();
+  assert.deepEqual(events, []);
+  view.draw(1);
+  assert.deepEqual(events, ['size', 'render']);
+  events.length = 0;
+  view.quality.observe = () => { view.quality.tier = 1; return true; };
+  view.cap = 2;
+  view.draw(2);
+  view.dirty = true;
+  view.draw(3);
+  assert.deepEqual(events, ['size', 'render']);
+  assert.equal(view.dirty, true);
+  view.draw(4);
+  assert.deepEqual(events, ['size', 'render', 'size', 'render']);
 });
 
 function hit(mesh, origin, direction, reach) {
@@ -211,9 +254,10 @@ test('deep and tall modules fit the actual render bounds; progressive output is 
     cell('stair', 1, -1, 2, 1, 10, 2), cell('landing', 1, 0, 2, 4, 10, 2),
     cell('tower', 4, 29, 4, 0, 0), cell('roof', 4, 30, 4)]);
   const steps = buildGeometrySteps(input);
-  assert.equal(steps.next().done, false);
-  const complete = steps.next();
-  assert.equal(complete.done, true);
+  let yields = 0;
+  let complete = steps.next();
+  for (; !complete.done; complete = steps.next()) yields++;
+  assert.ok(yields > 1, 'meshing should yield across multiple chunks of work');
   const g = complete.value;
   assert.deepEqual(g, buildGeometry(input));
   assert.equal(hit(g, [3, -2 * LEVEL, 3], [0, -1, 0], 1.01), true, 'bedrock sits under the deepest playable level');

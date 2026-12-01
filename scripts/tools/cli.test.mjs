@@ -214,7 +214,7 @@ test('publishes an optional header before the tool without duplicating the foote
   run(['publish', 'with-header']);
   const page = read(join(web('with-header'), 'index.html'));
   assert.match(page, /<body class="example">\s*\{% include static-tools\/with-header-header\.html %\}\s*<div id="app">/);
-  assert.match(page, /href="\.\.\/shared\/editorial\.css"/);
+  assert.match(page, /\{% include tool-guide-assets\.html editorial=true %\}/);
   assert.doesNotMatch(page, /include static-tools\/with-header\.html/);
 });
 

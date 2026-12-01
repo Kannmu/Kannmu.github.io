@@ -6,7 +6,6 @@
   <div id="scene">
     <canvas id="city" tabindex="-1" aria-label="{{ t.canvas | escape }}">{{ t.canvas | escape }}</canvas>
   </div>
-  <img id="cover" src="{{ page.image | relative_url }}" width="1600" height="900" fetchpriority="high" alt="">
 
   <div id="title-screen">
     <div class="castle-frame" aria-hidden="true"></div>
@@ -17,6 +16,10 @@
           <span>{{ t.games | escape }}</span>
         </a>
         <div class="castle-links">
+          <button id="panorama" class="castle-action castle-icon" type="button" aria-label="{{ t.words.pause_view | escape }}" title="{{ t.words.pause_view | escape }}" hidden>
+            {% include ui-icon.html name='pause' class='panorama-pause' %}
+            {% include ui-icon.html name='play' class='panorama-play' %}
+          </button>
           <a class="castle-action castle-guide" id="manual" href="{{ guide_path }}" data-guide-link>
             {% include ui-icon.html name='book-open' %}<span>{{ t.controls | escape }}</span>
           </a>

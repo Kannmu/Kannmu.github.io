@@ -7,14 +7,19 @@ import { PlanMap } from './plan-map.js';
 const $ = id => document.getElementById(id);
 const stage = $('game'), canvas = $('city'), seedForm = $('seed-form');
 const words = JSON.parse($('words').textContent);
-const coarsePointer = matchMedia('(pointer: coarse)');
+const coarsePointer = matchMedia('(pointer: coarse)'), reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const startButton = $('start-game'), pauseMenu = $('pause-menu'), playHud = $('play-hud');
+const startScreen = $('start-screen'), coverButton = $('cover-motion');
 const atlas = $('stage-atlas'), mapButton = $('toggle-map'), debugOutput = $('game-debug');
 const meshInspection = $('inspect-mesh');
 const normalizeSeed = value => (value || '').trim().slice(0, 48) || '0';
 const search = new URLSearchParams(location.search);
 const seed = normalizeSeed(search.get('seed'));
 const release = new URL(import.meta.url).search;
+const localHost = location.protocol === 'file:' || location.hostname === 'localhost' ||
+  location.hostname.endsWith('.localhost') || location.hostname === '[::1]' ||
+  /^127(?:\.\d{1,3}){3}$/.test(location.hostname);
+const nativePointerLock = !localHost && navigator.webdriver !== true && !search.has('no-pointer-lock');
 const debug = search.get('debug') === '1';
 const land = new Land(), mapLayer = $('map-layer');
 const plan = new PlanMap($('map'), words.dirs[0], mapLayer, words.planFollow);
@@ -22,12 +27,17 @@ const hint = $('control-hint');
 const altitudeLabel = $('altitude'), bearingLabel = $('bearing-value');
 const HUD_PERIOD = 85;
 const ORIGIN = coord(0, 0);
+const COVER_PERIOD = 1000 / 30;
 let view, stream, explorer, start;
 let state = 'loading', session = 'title', frame = 0, last = 0, hintTimer = 0;
 let hudPending = true, lastHud = -Infinity, hudTimer = 0, lastPointerType = '';
+let coverMotion = true, coverAngle = 0, lastCover = 0;
+let graphicsLost = false, restoreTimer = 0;
+const animateCover = () => session === 'title' && coverMotion && !coarsePointer.matches &&
+  !reducedMotion.matches && document.hasFocus();
 
 function wake() {
-  if (!frame && !document.hidden && state !== 'error') frame = requestAnimationFrame(tick);
+  if (!frame && !document.hidden && state !== 'error' && !graphicsLost) frame = requestAnimationFrame(tick);
 }
 
 function status(next, message = '') {
@@ -42,6 +52,7 @@ function status(next, message = '') {
 function setSession(next) {
   session = next;
   stage.dataset.session = next;
+  startScreen.inert = next !== 'title';
   playHud.inert = next !== 'playing';
   input.menu(state === 'ready' && next !== 'playing');
   input.enable(next === 'playing');
@@ -56,6 +67,7 @@ function fail(error, message = words.status.failed) {
   if (pauseMenu.open) pauseMenu.close();
   cancelAnimationFrame(frame);
   frame = 0;
+  clearTimeout(restoreTimer);
   clearTimeout(hudTimer);
   showHint('');
   stream?.dispose();
@@ -76,9 +88,10 @@ function setMap(open) {
 }
 
 function play(event, reset = false) {
-  if (state !== 'ready' || session === 'playing') return;
+  if (state !== 'ready' || session === 'playing' || graphicsLost) return;
   if (session === 'title' || reset) {
-    explorer.place(start);
+    // The title camera is the player at the spawn. Take over the last pose as-is.
+    if (reset) explorer.place(start);
     mapLayer.value = '';
     setMap(false);
   }
@@ -87,7 +100,8 @@ function play(event, reset = false) {
   canvas.focus({ preventScroll: true });
   // Pointer lock relies on the trusted Start/Resume gesture.
   const pointer = event?.detail ? lastPointerType || event.pointerType : event?.pointerType;
-  if (event?.isTrusted && (pointer === 'mouse' || (!pointer && !coarsePointer.matches))) input.capture();
+  if (nativePointerLock && event?.isTrusted && (pointer === 'mouse' || (!pointer && !coarsePointer.matches))) input.capture();
+  else if (event?.isTrusted && !coarsePointer.matches) showHint(words.mouseFallback);
   last = 0;
   refreshHud();
   wake();
@@ -108,6 +122,7 @@ function title() {
   setSession('title');
   pauseMenu.close();
   explorer.place(start);
+  coverAngle = lastCover = 0;
   startButton.focus({ preventScroll: true });
   wake();
 }
@@ -199,7 +214,7 @@ function streamMotion(axes) {
 
 function tick(now) {
   frame = 0;
-  if (!view || !stream || document.hidden || state === 'error') return;
+  if (!view || !stream || document.hidden || state === 'error' || graphicsLost) return;
   const dt = last ? Math.min(.075, Math.max(0, (now - last) / 1000)) : 1 / 120;
   last = now;
   try {
@@ -212,6 +227,13 @@ function tick(now) {
       explorer = new Explorer(land, start);
     }
     const playing = session === 'playing';
+    const cover = animateCover();
+    if (cover && now - lastCover >= COVER_PERIOD - 1) {
+      // Pan from the actual spawn, leaving navigation and collisions unchanged.
+      if (lastCover) coverAngle += Math.min(120, now - lastCover) * .0004;
+      lastCover = now;
+      explorer.yaw = start.yaw + .63 * Math.sin(coverAngle);
+    } else if (!cover) lastCover = 0;
     let moving = false, axes;
     if (playing) {
       input.flushLook();
@@ -231,10 +253,12 @@ function tick(now) {
     const { cameraX: x, cameraY: y, cameraZ: z, yaw, pitch } = explorer;
     view.pose({ x, y, z, yaw, pitch });
     hudPending ||= view.dirty;
-    view.draw(now);
-    if (state === 'loading') status('ready');
+    if (view.draw(now, playing)) {
+      if (stage.dataset.graphics === 'lost') delete stage.dataset.graphics;
+      if (state === 'loading') status('ready');
+    }
     if (playing && hudPending) hud(now, moving);
-    if (moving || view.dirty) wake();
+    if (moving || view.dirty || cover) wake();
     if (!frame) last = 0;
   } catch (error) {
     fail(error);
@@ -245,16 +269,15 @@ async function boot() {
   status('loading', words.status.loading);
   try {
     const coarse = coarsePointer.matches;
-    stream = new DistrictStream(seed, land, null, () => { if (view && session !== 'paused') wake(); }, fail, coarse, release);
-    stream.setPins(ORIGIN);
-    stream.focus(WIDTH * .5, WIDTH * .5);
-    stream.pump();
     const { CityView } = await import(`./city-render.min.js${release}`);
     if (state === 'error') return;
     try { view = new CityView(canvas, coarse); }
     catch (error) { fail(error, words.status.unsupported); return; }
     view.setInspection(meshInspection.checked);
-    stream.view = view;
+    stream = new DistrictStream(seed, land, view, () => { if (session !== 'paused') wake(); }, fail, coarse, release);
+    stream.setPins(ORIGIN);
+    stream.focus(WIDTH * .5, WIDTH * .5);
+    stream.pump();
     wake();
   } catch (error) {
     fail(error);
@@ -269,6 +292,13 @@ if (debug) debugOutput.hidden = false;
 coarsePointer.addEventListener('change', touchLayout);
 stage.addEventListener('pointerdown', event => { lastPointerType = event.pointerType; touchLayout(); }, true);
 startButton.addEventListener('click', play);
+coverButton.addEventListener('click', () => {
+  coverMotion = !coverMotion;
+  lastCover = 0;
+  coverButton.setAttribute('aria-pressed', String(coverMotion));
+  wake();
+});
+reducedMotion.addEventListener('change', () => { lastCover = 0; wake(); });
 $('resume-game').addEventListener('click', play);
 $('reset-position').addEventListener('click', event => play(event, true));
 $('return-menu').addEventListener('click', title);
@@ -300,7 +330,8 @@ function suspend() {
   if (session === 'playing') pause();
   else input.cancel();
   cancelAnimationFrame(frame);
-  frame = last = 0;
+  frame = last = lastCover = 0;
+  view?.quality.reset();
 }
 document.addEventListener('visibilitychange', () => document.hidden ? suspend() : wake());
 window.addEventListener('blur', suspend);
@@ -310,13 +341,29 @@ window.addEventListener('pagehide', event => {
   suspend();
   if (!event.persisted) { stream?.dispose(); view?.dispose(); }
 });
-const resizeObserver = new ResizeObserver(() => {
+function resizeView() {
   if (view && state !== 'error') { view.resize(); wake(); }
-});
-resizeObserver.observe(canvas);
+}
+new ResizeObserver(resizeView).observe(canvas);
+function watchDensity() {
+  const query = matchMedia(`(resolution: ${devicePixelRatio || 1}dppx)`);
+  query.addEventListener('change', () => { resizeView(); watchDensity(); }, { once: true });
+}
+watchDensity();
 canvas.addEventListener('webglcontextlost', event => {
   event.preventDefault();
-  fail(new Error('WebGL context lost'), words.status.lost);
+  if (!view || state === 'error') return;
+  graphicsLost = true;
+  stage.dataset.graphics = 'lost';
+  suspend();
+  restoreTimer = setTimeout(() => fail(new Error('WebGL context did not restore'), words.status.lost), 12000);
+});
+canvas.addEventListener('webglcontextrestored', () => {
+  if (!graphicsLost || state === 'error') return;
+  clearTimeout(restoreTimer);
+  graphicsLost = false;
+  view.restore();
+  wake();
 });
 // Paint title controls before importing WebGL and starting the worker.
 requestAnimationFrame(() => { setTimeout(boot, 0); });

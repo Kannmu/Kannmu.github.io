@@ -16,7 +16,8 @@ en:
   keyboard: Keyboard & mouse
   controls: Controls
   back_to_castle: Back to the castle
-  drop_tip: Step between the paired lanterns to drop. Switch to Glide anytime to stop falling.
+  drop_tip: Follow the floor arrows between the paired lanterns. Walk or jump off the open edge to reach a lower deck. Switch to Glide to stop falling.
+  fixture_tip: Walk past a stone brazier to warm its coals, or under a copper wind bell to set it swinging.
   move: Move
   look: Look
   mouse: Mouse
@@ -33,6 +34,8 @@ en:
   space: Space
   javascript: Enable JavaScript to enter the castle.
   words:
+    pause_view: Pause panorama
+    resume_view: Play panorama
     loading: Opening the castle…
     error: Couldn’t open the castle. Try again.
     wait: Still opening the castle…
@@ -62,7 +65,8 @@ zh-CN:
   keyboard: 键盘和鼠标
   controls: 操作指南
   back_to_castle: 返回无限城
-  drop_tip: 从一对灯笼之间走下去。下落时也能随时切换到浮游。
+  drop_tip: 沿着地面的箭头穿过一对灯笼，从无栏边缘走下去或跳到下层。下落时可随时切换到浮游。
+  fixture_tip: 走近石火钵，炭火会慢慢亮起；经过檐下，铜风铃会轻摆。
   move: 移动
   look: 转动视角
   mouse: 移动鼠标
@@ -79,6 +83,8 @@ zh-CN:
   space: 空格
   javascript: 启用 JavaScript 后即可进入无限城。
   words:
+    pause_view: 暂停环视
+    resume_view: 播放环视
     loading: 正在开启城门…
     error: 无法开启城门，请重试。
     wait: 城门还在开启…

@@ -40,6 +40,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   {% seo %}
   {% if tool_locale %}
     {% for entry in tool_locales %}
@@ -53,15 +54,16 @@
   {% assign tool_meta = site.data.tools.tools | where: 'id', page.tool_id | first %}
   {% if tool_meta.machine.context %}<link rel="alternate" type="text/plain" href="{{ tool_base | append: tool_meta.machine.context | absolute_url | escape }}">{% endif %}
   {% if tool_meta.machine.data %}<link rel="alternate" type="application/json" href="{{ tool_base | append: tool_meta.machine.data | absolute_url | escape }}">{% endif %}
-  <link rel="icon" href="{{ '/img/favicon_K.ico' | relative_url }}">
+  {% include site-icons.html %}
   <link rel="stylesheet" href="{{ '/tools/shared/tool.css' | relative_url }}?v={{ site.asset_versions.tool_css }}">
   {% include ad-styles.html %}
   {% for stylesheet in page.tool_shared_styles %}
   <link rel="stylesheet" href="{{ stylesheet | relative_url }}">
   {% endfor %}
   {% if page.tool_css %}<link rel="stylesheet" href="{{ page.tool_css | relative_url }}">{% endif %}
-  {% if site.data.tool_guides[page.tool_id] %}<link rel="stylesheet" href="{{ '/tools/shared/tool-guide.css' | relative_url }}">{% endif %}
+  {% if site.data.tool_guides[page.tool_id] %}{% include tool-guide-assets.html %}{% endif %}
   <link rel="stylesheet" href="{{ '/css/readability.css' | relative_url }}?v={{ site.asset_versions.readability_css }}">
+  {% include site-palette.html %}
   {% include site-locale.html %}
   {% include ads.html %}
 </head>

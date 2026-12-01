@@ -15,6 +15,7 @@ tool_icon_path: /tools/shared/icons.svg?v=7
 # First 12 hex digits of each asset's SHA-256 (LF line endings). Checked at build validation.
 asset_versions:
   site_css: '2263aee81f91'
+  site_palette: '1e27de3c40d9'
   readability_css: '1f6e88ad18f3'
   site_chrome_css: '59c90a8fb7ee'
   site_js: '44795ddc5fb6'
@@ -34,8 +35,10 @@ asset_versions:
   tool_directory_js: 'f49468c5c9a4'
   article_archive_css: 'c361618c2562'
   article_archive_js: 'ca61ecb3798c'
-  foldlight_css: '842b3b41a156'
-  foldlight_runtime: '90b297cedf40'
+  foldlight_css: '57d2b269a60b'
+  foldlight_runtime: 'eecb23ff636d'
+  infinite_castle_css: 'cf997f8ffc88'
+  infinite_castle_runtime: '42b98bd200e6'
 # Keep the publisher in sync with ads.txt and the standalone tools' Vite builds.
 adsense_publisher: ca-pub-7629675373716127
 
@@ -124,6 +127,8 @@ defaults:
     values: { tool_shared_styles: ["/tools/shared/life-data.css"] }
   - scope: { path: "tools/rmb-trip-fx" }
     values: { tool_shared_styles: ["/tools/shared/life-data.css"] }
+  - scope: { path: "tools/zenmux-balance" }
+    values: { tool_shared_styles: ["/tools/zenmux-balance/assets/index-nbi4Qka9.css"] }
   - scope:
       path: ""
       type: posts

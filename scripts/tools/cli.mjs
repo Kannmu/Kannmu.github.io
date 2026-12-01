@@ -179,7 +179,7 @@ function build(app, output, tool) {
     const footer = hasFooterNotes ? `  {% include ${notes} %}\n` : '';
     page = page
       .replace(/(\bhref\s*=\s*['"])\/api\/catalog\.json(?=['"])/g, '$1{{ site.tool_catalog_path | relative_url }}')
-      .replace(/<\/head>/i, `  <meta name="robots" content="max-image-preview:large">\n  <link rel="stylesheet" href="../shared/editorial.css">\n${verification}</head>`)
+      .replace(/<\/head>/i, `  <meta name="robots" content="max-image-preview:large">\n  {% include tool-guide-assets.html editorial=true %}\n${verification}</head>`)
       .replace(/<\/body>/i, `${footer}</body>`);
     if (hasHeaderNotes) page = page.replace(/<body\b[^>]*>/i, `$&\n  {% include ${headerNotes} %}`);
   }

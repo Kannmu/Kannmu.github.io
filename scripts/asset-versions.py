@@ -10,6 +10,7 @@ from pathlib import Path
 DOCS = Path(__file__).resolve().parents[1] / 'docs'
 ASSETS = {
     'site_css': 'css/site.css',
+    'site_palette': 'css/site-palette.css',
     'readability_css': 'css/readability.css',
     'site_chrome_css': 'css/site-chrome.css',
     'site_js': 'js/site.js',
@@ -34,6 +35,9 @@ ASSETS = {
     'foldlight_runtime': tuple('games/foldlight/' + path for path in (
         'app.js', 'district-stream.js', 'grid.js', 'navigation.js', 'plan-map.js', 'spatial.js',
         'district.worker.min.js', 'city-render.min.js')),
+    'infinite_castle_css': 'games/infinite-castle/game.css',
+    'infinite_castle_runtime': tuple('games/infinite-castle/' + path for path in (
+        'app.min.js', 'view.min.js', 'district.worker.min.js', 'surface.webp')),
 }
 
 

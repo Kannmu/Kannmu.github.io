@@ -8,8 +8,10 @@ sitemap: true
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#07090c">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="../../favicon.ico" type="image/x-icon" sizes="16x16">
+  <meta name="theme-color" content="#F2F1EB" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131714" media="(prefers-color-scheme: dark)">
   <link rel="canonical" href="https://kannmu.top/tools/umh-display/">
   <meta name="description" content="Plan and preview colored shapes drawn by a foam bead held in the air with ultrasound." data-zh-content="UMH Display 是运行在浏览器中的声悬浮光绘控制台：84 路超声相控阵把泡沫小球托在桌面上方，用视觉暂留画出彩色图形，并支持六种固件阵列图案、ULM 触觉调制与设备端全息变形。">
   <title data-zh="UMH Display · 声悬浮光绘控制台 | Kannmu Tools">UMH Display | Acoustic Light Painting</title>
@@ -17,9 +19,10 @@ sitemap: true
   <script defer src="/js/site-locale.js" data-locale-query></script>
   <script type="module" crossorigin src="./assets/index-BL3a_3oG.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-D-rsDbOH.css">
-  <link rel="stylesheet" href="../shared/tool-guide.css">
+  {% include tool-guide-assets.html %}
+  {% include site-palette.html %}
 </head>
-<body>
+<body class="kt-umh-display">
   <div class="ambient" aria-hidden="true">
     <span class="ambient-orb ambient-amber"></span>
     <span class="ambient-orb ambient-cyan"></span>

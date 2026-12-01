@@ -1,5 +1,3 @@
-@import url('./assets/index-nbi4Qka9.css');
-
 .zen-dashboard { color-scheme: light; color: #111827; background: #f9fafb; }
 .zen-dashboard:has(#app:empty) { padding: .75rem 1rem; }
 .zen-dashboard [data-zen-status] { margin: 0; }

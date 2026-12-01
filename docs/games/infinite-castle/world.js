@@ -1,122 +1,88 @@
-import { SIZE, TILE, MIN_Y, MAX_Y, VOLUME, K, adjacent, bit, coordinates, hashAt,
-  index, randomFrom, seedHash } from '../foldlight/world-grid.js';
-import { BAND_LEVELS, LEVEL } from '../foldlight/grid.js';
-import { diagnoseCirculation, solveVolumeSteps } from '../foldlight/world-wfc.js';
-import { gateIndex, planCirculation } from './circulation.js';
+import { SIZE, TILE, MIN_Y, MAX_Y, K, coordinates, hashAt, index, randomFrom, seedHash } from '../foldlight/world-grid.js';
+import { BAND_LEVELS, DIRECTIONS, LEVEL } from '../foldlight/grid.js';
+import { diagnoseCirculation, diagnoseVolume } from '../foldlight/world-wfc.js';
+import { collapseCirculation, gateIndex, observe } from './circulation.js';
+import { collapseArchitecture } from './architecture.js';
 import { cleanSeed } from './seed.js';
 
 export { cleanSeed };
-const EAST = 1;
-const AIR = Object.freeze({ kind: K.air, ports: 0, dir: 0, weight: 1 });
-const OPEN_FORMS = new Set(['bridge', 'court', 'terrace', 'stair-porch', 'catch-court']);
-const DECK_FORMS = [['bridge', 1.45], ['veranda', 1.2], ['hall', 1.55], ['terrace', .88]];
 const inLayer = (seed, cy, salt) => hashAt(seed, cy, 0, salt);
-export const walkLevels = (seed, cy) => {
-  const base = cy === 0 ? 0 : -1 + (inLayer(seed, cy, 0x9c5eb77b) & 1);
-  return [base, base + 2, base + 4];
-};
+const columnCandidates = [], laneCandidates = [];
+for (let lane = 1; lane < SIZE - 1; lane++) laneCandidates.push({ lane, weight: 1 + .12 * Math.min(lane, SIZE - 1 - lane) });
+for (let z = 2; z < SIZE - 2; z++) for (let x = 2; x < SIZE - 2; x++) for (let dir = 0; dir < 4; dir++) {
+  columnCandidates.push({ x, z, dir, weight: 1 + .15 * Math.min(x, z, SIZE - 1 - x, SIZE - 1 - z) });
+}
+const rhythms = [{ base: -1, weight: 1 }, { base: 0, weight: 1 }];
+// Every shared face has at least one open crossing, with no preferred deck.
+const edgeProfiles = [1, 2, 4, 3, 5, 6, 7].map((mask, i) => ({ mask, weight: i < 3 ? 1.8 : i < 6 ? .65 : .14 }));
 
+export function walkLevels(seed, cy) {
+  const { base } = observe(rhythms, randomFrom(inLayer(seed, cy, 0x9c5eb77b)));
+  return [base, base + 2, base + 4];
+}
+
+// A contract is sampled only from coordinates shared by both consumers. The
+// stack never needs to know which district or band was requested first.
 export function stairAt(seed, cx, cz) {
-  const word = hashAt(seed, cx, cz, 0x72ec91a1);
-  // The footprint and orientation belong to the whole column, not one band.
-  return cx === 0 && cz === 0 ? { x: 2, z: 3, dir: EAST } :
-    { x: 2 + word % 5, z: 2 + (word >>> 12) % 5, dir: (word >>> 26) & 3 };
+  const { x, z, dir } = observe(columnCandidates, randomFrom(hashAt(seed, cx, cz, 0x72ec91a1)));
+  return { x, z, dir };
 }
 
 export function sockets(seed, cx, cz, cy, dir) {
   if (dir >= 4) return [{ ...stairAt(seed, cx, cz), kind: K.core }];
   const isX = (dir & 1) !== 0;
-  const plane = isX ? cx + Number(dir === EAST) : cz + Number(dir === 2);
+  const plane = isX ? cx + Number(dir === 1) : cz + Number(dir === 2);
   const along = isX ? cz : cx;
+  const axisSalt = isX ? 0xd5148a8d : 0x63ac04c2;
+  const profileWord = hashAt(inLayer(seed, cy, 0x12d58afb), plane, along, axisSalt);
+  const { mask } = observe(edgeProfiles, randomFrom(profileWord));
   return walkLevels(seed, cy).map((y, deck) => {
-    // Both sides of a boundary sample the same lattice plane, along-coordinate and band.
-    const word = hashAt(inLayer(seed, cy, 0x2c8ce94b + deck), plane, along, isX ? 0xd5148a8d : 0x63ac04c2);
-    return { lane: 1 + word % (SIZE - 2), y, kind: K.deck };
+    const word = hashAt(inLayer(seed, cy, 0x2c8ce94b + deck), plane, along, axisSalt);
+    const { lane } = observe(laneCandidates, randomFrom(word));
+    return { lane, y, kind: K.deck, open: Boolean(mask & (1 << deck)) };
   });
 }
 
-export function boundaryFor(seed, cx, cz, cy) {
+function boundaryFrom(gates, shaft) {
   const faces = new Map();
-  for (let d = 0; d < 6; d++) for (const socket of sockets(seed, cx, cz, cy, d)) {
-    const i = d < 4 ? gateIndex(socket.lane, socket.y, d) : index(socket.x, d === 4 ? MAX_Y : MIN_Y, socket.z);
-    faces.set(i * 6 + d, socket);
+  for (let d = 0; d < gates.length; d++) for (const socket of gates[d]) {
+    faces.set(gateIndex(socket.lane, socket.y, d) * 6 + d, socket);
   }
+  const { x, z } = shaft, socket = { ...shaft, kind: K.core };
+  faces.set(index(x, MAX_Y, z) * 6 + 4, socket);
+  faces.set(index(x, MIN_Y, z) * 6 + 5, socket);
   return (i, face) => faces.get(i * 6 + face);
 }
 
-const isPublic = module => !module.keep &&
-  (module.kind === K.deck || module.kind === K.core || module.kind === K.stair || module.kind === K.landing);
-
-export function planCastle(seed, cx, cz, cy) {
-  const band = inLayer(seed, cy, 0xed7b6ac1);
-  const rng = randomFrom(hashAt(band, cx, cz, 0x7d119e27));
-  const shaft = stairAt(seed, cx, cz), levels = walkLevels(seed, cy);
-  const gates = [0, 1, 2, 3].map(d => sockets(seed, cx, cz, cy, d));
-  const dropWord = hashAt(seed, cx, cz, 0x5de10f21);
-  const { paths, flights, blocked, spawn } = planCirculation(rng, levels, shaft, gates, dropWord, cy, cx === 0 && cz === 0);
-  const options = Array.from({ length: VOLUME }, () => [AIR]);
-  const footprint = new Set(blocked);
-  for (const [i, spec] of paths) {
-    const { x, y, z } = coordinates[i];
-    footprint.add(z * SIZE + x);
-    const styles = spec.form ? [[spec.form, 1]] : DECK_FORMS;
-    const picks = spec.optional ? [{ ...AIR, weight: 1.2 }] : [];
-    for (let flags = 0; ; flags = (flags - spec.extras) & spec.extras) {
-      for (const [form, weight] of styles) picks.push({ kind: K.deck, ports: spec.ports | flags, form, dir: 0, weight,
-        ...(spec.drop && { drop: spec.drop }) });
-      if (flags === spec.extras) break;
-    }
-    options[i] = picks;
-    // The slot below another deck must stay air; the eaves themselves fit below that deck.
-    if (!spec.drop && !OPEN_FORMS.has(spec.form) && y + 1 < MAX_Y && !paths.has(adjacent(adjacent(i, 4), 4)) && rng() < .72) {
-      options[adjacent(i, 4)] = [AIR, { kind: K.canopy, ports: 0, dir: 0, weight: 2.4 }];
-    }
-  }
-  for (const [i, module] of flights) options[i] = [module];
-  for (let y = MIN_Y; y <= MAX_Y; y++) {
-    options[index(shaft.x, y, shaft.z)] = [{ kind: K.core, ports: levels.includes(y) ? bit(shaft.dir) : 0, dir: shaft.dir, weight: 1 }];
-  }
-
-  // Decorative stacks frame the routes but don't occupy a stair or a lightwell.
-  for (let z = 0; z < SIZE; z++) for (let x = 0; x < SIZE; x++) {
-    if (footprint.has(z * SIZE + x)) continue;
-    const cluster = hashAt(band, cx * 3 + Math.floor(x / 3), cz * 3 + Math.floor(z / 3), 0x41ca860f) / 0x100000000;
-    if (rng() > .47 + cluster * .44) continue;
-    const y = -1 + Math.floor(rng() * 5), i = index(x, y, z);
-    const make = (form, weight) => ({ kind: K.deck, ports: 0, dir: 0, keep: true, form, weight });
-    options[i] = [{ ...AIR, weight: .42 }, make('stack', 1.6), make('inverted', 1.38), make('pagoda', .62)];
-    options[adjacent(i, 4)] = [AIR, { kind: K.canopy, ports: 0, dir: 0, weight: 2.05 }];
-  }
-  return { options, spawn, random: rng };
-}
+const gateContracts = (seed, cx, cz, cy) => [0, 1, 2, 3].map(d => sockets(seed, cx, cz, cy, d));
+export const boundaryFor = (seed, cx, cz, cy) => boundaryFrom(gateContracts(seed, cx, cz, cy), stairAt(seed, cx, cz));
+const traversable = module => module.kind !== K.air;
 
 export function* connectivity(seed, cx, cz, cy) {
-  const { options, spawn, random } = planCastle(seed, cx, cz, cy);
-  const boundary = boundaryFor(seed, cx, cz, cy), offset = cy * BAND_LEVELS;
-  const validate = modules => diagnoseCirculation(modules.map(mod => mod.keep ? AIR : mod), spawn, offset);
-  const solved = yield* solveVolumeSteps(options, random, VOLUME, boundary, offset, { validate });
-  return { ...solved, spawn, boundary, traversable: isPublic };
+  const band = inLayer(seed, cy, 0xed7b6ac1), gates = gateContracts(seed, cx, cz, cy);
+  const random = randomFrom(hashAt(band, cx, cz, 0x7d119e27));
+  const shaft = stairAt(seed, cx, cz), levels = walkLevels(seed, cy);
+  const solved = yield* collapseCirculation(random, levels, shaft, gates);
+  const boundary = boundaryFrom(gates, shaft), offset = cy * BAND_LEVELS;
+  const problem = diagnoseVolume(solved.modules, boundary, offset) ?? diagnoseCirculation(solved.modules, solved.spawn, offset);
+  if (problem) throw new Error(`Castle: inconsistent collapsed district: ${JSON.stringify(problem)}`);
+  return { ...solved, boundary, traversable };
 }
 
 export function* buildCastleSteps(seedText, cx, cz, cy) {
   const seed = seedHash(cleanSeed(seedText));
-  const { modules, spawn, stats } = yield* connectivity(seed, cx, cz, cy);
-  const detailSeed = hashAt(inLayer(seed, cy, 0x67d34571), cx, cz, 0x9e3779b9);
-  const origin = cx === 0 && cz === 0 && cy === 0;
+  const { modules, spawn, launch, blocked, stats } = yield* connectivity(seed, cx, cz, cy);
   const cells = [];
-  for (let i = 0; i < VOLUME; i++) {
+  for (let i = 0; i < modules.length; i++) {
     const mod = modules[i];
-    // Each flight meshes its own upper landing, including the floor at the next level.
-    if (mod.kind === K.air || mod.kind === K.canopy || mod.kind === K.landing) continue;
-    const { x, y, z } = coordinates[i];
-    const above = modules[adjacent(i, 4)];
-    const kind = mod.kind === K.core ? 'core' : mod.kind === K.stair ? 'stair' : mod.keep ? 'keep' : 'deck';
-    cells.push({ x, y, z, kind, dir: mod.dir, ports: mod.ports, form: mod.form, ...(mod.drop && { drop: mod.drop }),
-      canopy: !mod.drop && (mod.form === 'gatehouse' || mod.form === 'stair-gate' ||
-        above?.kind === K.canopy && !OPEN_FORMS.has(mod.form)),
-      variation: hashAt(detailSeed ^ y, x, z, 0xa184b0d1) });
+    // The flight provides the landing's visible floor and collision in the same mesh.
+    if (mod.kind === K.air || mod.kind === K.landing) continue;
+    const kind = mod.kind === K.core ? 'core' : mod.kind === K.stair ? 'stair' : 'deck';
+    const { dir, ports, role, drop, runway } = mod;
+    cells.push({ ...coordinates[i], kind, dir, ports, ...(role && { role }), ...(drop && { drop }), ...(runway && { runway }) });
   }
-  const start = coordinates[spawn];
-  const pose = { x: (start.x + .5) * TILE, y: start.y * LEVEL, z: (start.z + (origin ? .7 : .5)) * TILE };
-  return { cx, cz, cy, cells, spawn: pose, solve: stats };
+  const dressed = yield* collapseArchitecture(cells, seed, cx, cz, cy, blocked);
+  const { x, y, z } = coordinates[spawn], [dx, dz] = DIRECTIONS[launch];
+  const pose = { x: (x + .5) * TILE, y: y * LEVEL, z: (z + .5) * TILE, yaw: Math.atan2(-dx, -dz), pitch: -.23 };
+  return { cx, cz, cy, cells: dressed, spawn: pose, solve: stats };
 }

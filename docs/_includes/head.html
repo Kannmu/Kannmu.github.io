@@ -21,7 +21,7 @@
     {% include ads.html %}
     {% if page.translation_key %}{% include site-locale.html early=true %}{% endif %}
     <link rel="manifest" href="{{ '/pwa/manifest.json' | relative_url }}">
-    <link rel="icon" href="{{ '/img/favicon_K.ico' | relative_url }}">
+    {% include site-icons.html %}
     {% unless page.translation_key %}
     <link rel="stylesheet" href="{{ '/css/bootstrap.min.css' | relative_url }}">
     <link rel="stylesheet" href="{{ '/css/hux-blog.min.css' | relative_url }}">
@@ -35,4 +35,5 @@
     <link rel="stylesheet" href="{{ '/css/readability.css' | relative_url }}?v={{ site.asset_versions.readability_css }}">
     {% include site-chrome-assets.html %}
     {% if page.page_jumps %}{% include page-jump-styles.html %}{% endif %}
+    {% include site-palette.html %}
 </head>

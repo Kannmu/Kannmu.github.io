@@ -8,8 +8,11 @@ sitemap: true
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="../../favicon.ico" type="image/x-icon" sizes="16x16" />
     <link rel="icon" type="image/svg+xml" href="./t-sim.svg" />
-    <meta name="theme-color" content="#090c11" />
+    <meta name="theme-color" content="#F2F1EB" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#131714" media="(prefers-color-scheme: dark)" />
     <meta
       name="description"
       content="Replay a real trading day from China's stock and ETF markets. Buy and sell as each minute unfolds, then see how you did."
@@ -21,11 +24,12 @@ sitemap: true
     {% include site-locale.html query=true %}
     <script type="module" crossorigin src="./assets/index-03c297f2.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-D6GW1KmA.css">
-    <link rel="stylesheet" href="../shared/tool-guide.css">
+    {% include tool-guide-assets.html %}
     <link rel="stylesheet" href="./readability.css">
+    {% include site-palette.html %}
     <link rel="canonical" href="https://kannmu.top/tools/t-sim/">
   </head>
-  <body>
+  <body class="kt-t-sim">
     {% include static-tools/t-sim-header.html %}
     <div id="app"></div>
   </body>

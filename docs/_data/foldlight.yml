@@ -5,6 +5,7 @@ en:
   controls: Field guide
   canvas: Strata Courts, a first-person 3D world
   start: Start
+  cameraMotion: Animate cover camera
   pause: Pause
   paused: Paused
   resume: Resume
@@ -46,6 +47,7 @@ zh-CN:
   controls: 探索指南
   canvas: 叠庭之城的第一人称三维视图
   start: 开始
+  cameraMotion: 封面镜头转动
   pause: 暂停
   paused: 已暂停
   resume: 继续

@@ -1,7 +1,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#101a15">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F2F1EB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131714" media="(prefers-color-scheme: dark)">
 {% include site-verification.html %}
 {% include seo-head.html %}
 {% include ads.html %}
@@ -18,7 +19,7 @@
   });
 </script>
 <link rel="manifest" href="{{ '/pwa/manifest.json' | relative_url }}">
-<link rel="icon" href="{{ '/img/favicon_K.ico' | relative_url }}">
+{% include site-icons.html %}
 {%- assign space_section = page['sp-page'] | default: page.sp_page | default: page.layout -%}
 <link rel="stylesheet" href="{{ '/assets/space/css/space.css' | relative_url }}?v={{ site.asset_versions.space_css }}">
 {% if space_section == 'archive' or space_section == 'portfolio' or space_section == 'error' %}
@@ -35,3 +36,4 @@
 {% if space_section == 'archive' %}
 <link rel="stylesheet" href="{{ '/css/article-archive.css' | relative_url }}?v={{ site.asset_versions.article_archive_css }}">
 {% endif %}
+{% include site-palette.html %}

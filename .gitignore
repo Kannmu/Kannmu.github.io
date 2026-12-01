@@ -50,4 +50,11 @@ __pycache__/
 .wrangler/
 *.py[co]
 
+# Experimental portfolio development stays local; publish only dist/.
+/docs/portfolio/index.html
+/docs/portfolio/src/
+/docs/portfolio/package.json
+/docs/portfolio/package-lock.json
+/docs/portfolio/vite.config.js
+
 # Keep public bundles in docs/portfolio/dist/ and docs/tools/ tracked.

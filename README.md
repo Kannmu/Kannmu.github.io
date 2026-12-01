@@ -56,6 +56,7 @@ Use the [catalog JSON](https://kannmu.top/tools/catalog.json) to find tool IDs, 
   - `assets/vendor/three/`: three.js r186。
   - `_doc/`: 设计契约与运行时契约。
   - [`tools/`](docs/tools/): 各工具的静态发布产物和共用资源。
+  - [`portfolio/dist/`](docs/portfolio/dist/): 实验版作品集的发布包。Vite 开发入口、依赖清单及 `src/` 留在本机，不随站点发布。
 - [`scripts/tools/`](scripts/tools/): 本地工具脚手架、批量构建与发布校验。
 - `tool-workspace/`: 本机工具开发区，不纳入站点 Git 仓库。
 

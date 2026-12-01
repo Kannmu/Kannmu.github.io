@@ -1,36 +1,12 @@
-import { K, bit, isEnclosed, isWalkable, opposite } from './world-grid.js';
+import { K, KIND_NAMES, bit, isEnclosed, isWalkable, opposite } from './world-grid.js';
 
-// Spatial scaffolds use a canonical orientation; the planner rotates/reflects
-// them before fitting the independently chosen street and skyway sockets.
-export const SCAFFOLDS = [
-  {
-    name: 'garden', center: [4, 4], spawn: [4, 3], landmark: [5, 3], focus: [4, 5],
-    plazas: [[3, 5, 2, 6], [1, 7, 3, 3]],
-    lower: [[2, 1, 0, 1], [6, 7, 0, -1]],
-    galleries: [[[2, 3], [2, 4], [2, 5]], [[2, 5], [6, 5], 'bridge']],
-    ascent: [2, 5, 0, 1],
-  },
-  {
-    name: 'watercourt', center: [3, 4], spawn: [3, 3], landmark: [4, 4], focus: [4, 4],
-    plazas: [[3, 5, 2, 6], [5, 7, 6, 6]],
-    lower: [[2, 2, 0, 1], [6, 6, 0, -1]],
-    galleries: [[[2, 4], [2, 5], [2, 6]], [[2, 4], [6, 4], 'bridge']],
-    ascent: [2, 6, 1, 0],
-  },
-  {
-    name: 'lightwell', center: [4, 6], spawn: [5, 6], landmark: [6, 4], focus: [4, 4],
-    plazas: [[3, 5, 6, 7], [3, 5, 2, 2]],
-    lower: [[2, 7, 0, -1], [6, 2, 0, 1]],
-    galleries: [[[2, 5], [2, 4]], [[2, 4], [6, 4], 'bridge']],
-    ascent: [2, 4, 0, -1],
-  },
-  {
-    name: 'ridge', center: [4, 5], spawn: [3, 5], focus: [5, 4],
-    plazas: [[3, 5, 5, 7], [1, 2, 3, 5]],
-    lower: [[3, 1, 0, 1], [7, 2, 0, 1]],
-    galleries: [[[3, 3], [4, 3], [5, 3], [5, 4], [5, 5]], [[5, 4], [6, 4], [7, 4]]],
-    ascent: [5, 5, 1, 0],
-  },
+// Regional weights, not district layouts. The same oriented assemblies are
+// available to every district; relief and the wave decide which ones fit.
+export const DISTRICT_FAMILIES = [
+  { name: 'garden', landmark: 'fountain', plaza: 11, span: 2, green: .63 },
+  { name: 'watercourt', landmark: 'basin', plaza: 8, span: 3, green: .68, water: true },
+  { name: 'lightwell', landmark: 'vault', plaza: 9, span: 3, green: .68, well: true },
+  { name: 'ridge', landmark: 'belfry', plaza: 7, span: 2, green: .74, crown: true },
 ];
 
 // A socket on an optional annex edge is a continuation of its architecture,
@@ -63,7 +39,7 @@ export const VAULTS = [['ashlar', .95], ['ribbed', .78], ['chamber', .63]];
 export const CLOSED = 0;
 export const OPEN = 1;
 export const aperture = (profile) => profile === undefined ? OPEN :
-  Number.isSafeInteger(profile) && profile > 0 && profile < 254 ? profile + OPEN : -1;
+  Number.isInteger(profile) && PORTALS[profile] ? profile + OPEN : -1;
 
 export function horizontalSocket(module, face) {
   const mask = bit(face);
@@ -104,10 +80,14 @@ export function stackFits(lower, upper, band) {
   return isEnclosed(below) || below === K.solid;
 }
 
-export function validModule({ kind, dir, ports, cap, typed, frontage }) {
+export function validModule({ kind, dir, ports, cap, typed, frontage, lintel }) {
+  if (!Number.isInteger(kind) || !KIND_NAMES[kind] || lintel && kind !== K.solid) return false;
   if (ports !== undefined && (!Number.isInteger(ports) || ports < 0 || ports > 15)) return false;
   if ((typed & ports) && (frontage === undefined || aperture(frontage) < 0)) return false;
   if (cap && kind !== K.core) return false;
+  if (kind === K.bridge) return Number.isInteger(dir) && dir >= 0 && dir < 4 &&
+    ports === (bit(dir) | bit(opposite(dir)));
+  if (ports && !isWalkable(kind) && kind !== K.landing) return false;
   if (kind === K.stair || kind === K.landing || kind === K.core) {
     if (!Number.isInteger(dir) || dir < 0 || dir > 3) return false;
     if (kind === K.stair) return ports === bit(opposite(dir));
