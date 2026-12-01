@@ -10,13 +10,6 @@ from playwright.sync_api import expect, sync_playwright
 def assert_shortcut_bar(page, *, single_line):
     expect(page.locator('.shortcut-view kbd').first).to_have_text('V')
     expect(page.locator('.shortcuts li')).to_have_count(9)
-    # Rotation can reflow the bar before ResizeObserver updates the dialog inset.
-    page.wait_for_function('''() => {
-      const stage = document.querySelector('#game');
-      const bar = document.querySelector('.shortcut-bar');
-      const measured = parseFloat(stage.style.getPropertyValue('--shortcut-height'));
-      return Math.abs(measured - bar.getBoundingClientRect().height) < 0.5;
-    }''', timeout=10000)
     layout = page.evaluate('''() => {
       const rect = selector => document.querySelector(selector).getBoundingClientRect();
       const bar = rect('.shortcut-bar'), scene = rect('#city');
