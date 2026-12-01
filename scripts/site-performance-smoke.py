@@ -18,7 +18,8 @@ def asset_boundaries(browser, base):
     context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
     page = context.new_page()
     for route, reader, directory in (
-        ('/archive/', False, True), ('/Portfolio/', False, True),
+        ('/archive/', False, True), ('/zh/archive/', False, True),
+        ('/Portfolio/', False, True),
         ('/en/genplant/', True, False), ('/404.html', False, True),
     ):
         response = page.goto(base + route, wait_until='domcontentloaded')
@@ -26,6 +27,11 @@ def asset_boundaries(browser, base):
         sheets = {urlsplit(url).path for url in page.locator('link[rel="stylesheet"]').evaluate_all('links => links.map(link => link.href)')}
         assert ('/assets/space/css/prose.css' in sheets) == reader, (route, sheets)
         assert ('/assets/space/css/pages.css' in sheets) == directory, (route, sheets)
+        archive_sheet = page.locator('link[rel="stylesheet"][href*="/css/article-archive.css"]')
+        expect(archive_sheet).to_have_count(int(route.endswith('/archive/')))
+        if route.endswith('/archive/'):
+            assert archive_sheet.evaluate('link => link.parentElement === document.head && Boolean(link.sheet)')
+            expect(archive_sheet).to_have_attribute('href', re.compile(r'article-archive\.css\?v=[0-9a-f]{12}$'))
         expect(page.locator('h1')).to_be_visible()
         if route == '/en/genplant/':
             illustrations = page.locator('.rd-prose img')
@@ -39,7 +45,18 @@ def asset_boundaries(browser, base):
                 expect(image).to_have_js_property('complete', True)
                 assert image.evaluate('image => image.naturalWidth') > 0
 
-    page.goto(base + '/about/')
+    for route in ('/about/', '/zh/about/'):
+        # A fresh visit should use the WebP directly, preserving the JPEG fallback.
+        page.goto(base + route, wait_until='load')
+        portrait = page.locator('.about-portrait img')
+        expect(portrait).to_have_attribute('src', '/img/Kannmu-Avatar.jpg')
+        expect(portrait).to_have_attribute('loading', 'eager')
+        expect(portrait).to_have_attribute('fetchpriority', 'high')
+        expect(portrait).to_have_attribute('width', '320')
+        expect(portrait).to_have_attribute('height', '401')
+        assert urlsplit(portrait.evaluate('img => img.currentSrc')).path == '/img/Kannmu-Avatar.webp'
+        assert portrait.evaluate('img => img.naturalWidth === 320 && img.naturalHeight === 401')
+
     progress = page.locator('#readProgress')
     if page.evaluate("CSS.supports('animation-timeline', 'scroll(root block)')"):
         page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')

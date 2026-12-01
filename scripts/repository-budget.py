@@ -15,7 +15,10 @@ PAGES_MAX_BYTES = 1_000_000_000
 CLOUDFLARE_MAX_FILE_BYTES = 25 * MIB
 CLOUDFLARE_FREE_MAX_FILES = 20_000
 GIT_MAX_FILE_BYTES = 100 * MIB
-LOCAL_DIRS = {"node_modules", "__pycache__", ".pytest_cache", ".jekyll-cache", "_xiaohongshu"}
+LOCAL_DIRS = {
+    ".cloudflare", ".wrangler", ".tooling", "node_modules", "__pycache__",
+    ".pytest_cache", ".jekyll-cache", "_xiaohongshu",
+}
 DEPLOY_EXCLUDES = {
     "Gemfile", "Gemfile.lock", "Rakefile", "Gruntfile.js", "package.json", "package-lock.json",
     "portfolio/package.json", "portfolio/package-lock.json", "portfolio/vite.config.js",
@@ -92,7 +95,7 @@ def main():
         for path, size in sorted(files.items()):
             if size > GIT_MAX_FILE_BYTES:
                 issues.append(f"GitHub Git file exceeds 100 MiB: {path} ({format_size(size)})")
-            if (PurePosixPath(path).parts[0] in {".tooling", "tool-workspace"}
+            if (path.startswith("tool-workspace/")
                     or LOCAL_DIRS.intersection(path.split("/")[:-1])
                     or path.startswith("docs/_preview/out/")
                     or (path.startswith("docs/img/Tch/GenPlant/") and path.endswith(".png"))):

@@ -214,10 +214,6 @@ html:not([data-theme='dark']) .theme-toggle .icon-sun,
   }
 }
 
-.site-dialog:not([open]) { display: none; }
-.site-dialog:modal { overscroll-behavior: contain; }
-.site-dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
-.site-dialog__dismiss { margin: 0; }
 .site-dialog__close { border-color: var(--chrome-line); }
 
 .search-page [hidden] { display: none !important; }

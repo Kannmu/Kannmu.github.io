@@ -46,6 +46,8 @@ documents/*
 /docs/.jekyll-metadata
 __pycache__/
 .pytest_cache/
+.cloudflare/
+.wrangler/
 *.py[co]
 
 # Keep public bundles in docs/portfolio/dist/ and docs/tools/ tracked.

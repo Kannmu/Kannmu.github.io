@@ -42,8 +42,11 @@
     </div>
 
     <figure class="about-portrait">
-      <img src="{{ '/img/Kannmu-Avatar.jpg' | prepend: site.baseurl }}"
-           alt="{% if page.lang == 'zh-CN' %}范林涵的照片{% else %}Portrait of Linhan Fan{% endif %}" width="520" height="650" decoding="async" fetchpriority="high">
+      <picture>
+        <source type="image/webp" srcset="{{ '/img/Kannmu-Avatar.webp' | relative_url }}">
+        <img src="{{ '/img/Kannmu-Avatar.jpg' | relative_url }}"
+             alt="{% if about_zh %}范林涵的照片{% else %}Portrait of Linhan Fan{% endif %}" width="320" height="401" loading="eager" decoding="async" fetchpriority="high">
+      </picture>
       <figcaption>
         <span data-zh>涵无 · 拍照的那天在山里</span>
         <span data-en>Kannmu · somewhere above the treeline</span>

@@ -18,6 +18,9 @@
 * **多进程协同：** 有时候我会让多个进程同时进行 Tools 的开发，注意协调工作，不要冲突。
 * **子 Agent 配置：** 子 Agent 的模型使用 `jisuanyun-gpt/gpt-6.2-sol`。思考强度使用`xhigh`或者`max`.
 * **Git 仓库干净：** Git 以及 Github 仓库里只保留网站最终 publish 发布的内容，所有中间文件、临时文件、代码脚本文件都不上传，都不添加到 git 仓库中，都 gitignore 掉。
+  * 每次开工前，以及其他任务发布后，在工作区干净的本地 master 上执行 git pull --ff-only origin master。如果两边各有新提交，这条命令会停下，让你来进行显式合并。
+  * 并行工作的 Agent 从最新 origin/master 建各自的任务分支，由一个发布入口统一合入 master，避免多个工作树直接推同一分支。
+  * 提交前用 git diff --cached --name-only 看一眼准备上传的文件。原始代码、训练、采集和调参产物不需要保留在 git 仓库中。
 
 
 需要高性能计算/仿真计算时使用我局域网内的高性能GPU服务器 Niu-Lab，SSH 信息如下：

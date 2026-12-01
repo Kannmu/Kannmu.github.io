@@ -13,7 +13,6 @@
 {%- endcapture -%}
 {%- assign topic_keys = topic_entries | split: '|' | compact -%}
 {%- assign archive_topics = topic_keys | uniq | sort_natural -%}
-<link rel="stylesheet" href="{{ '/css/article-archive.css' | relative_url }}?v={{ site.asset_versions.article_archive_css }}">
 <section class="sp-station" id="sp-arc-index" data-sp-station="arc-index" data-sp-floor="01" aria-labelledby="archive-title">
   <div class="sp-layer" data-sp-lay="grid2">
     <header class="sp-panel ar-mast">

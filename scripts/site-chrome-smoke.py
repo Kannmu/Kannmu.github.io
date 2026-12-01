@@ -383,6 +383,31 @@ def scrollable_tool_tables(base, browser):
     context.close()
 
 
+def benchmark_dialog(base, browser):
+    context = browser.new_context(viewport={'width': 390, 'height': 560}, service_workers='block')
+    context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+    page = context.new_page()
+    for locale, close_label in (('', 'Close details'), ('zh/', '\u5173\u95ed\u8be6\u60c5')):
+        response = page.goto(f'{base}/tools/ai-benchmark/{locale}')
+        assert response and response.ok, page.url
+        trigger = page.locator('button.ab-model-link').first
+        dialog = page.locator('dialog[data-detail]')
+        close = dialog.get_by_role('button', name=close_label, exact=True)
+        trigger.press('Enter')
+        expect(dialog).to_be_visible()
+        expect(dialog).to_have_accessible_name(re.compile(r'\S+'))
+        expect(dialog).to_have_css('overscroll-behavior', 'contain')
+        expect(close).to_be_focused()
+        close.press('Space')
+        expect(dialog).to_be_hidden()
+        expect(trigger).to_be_focused()
+        trigger.press('Enter')
+        close.press('Escape')
+        expect(dialog).to_be_hidden()
+        expect(trigger).to_be_focused()
+    context.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('url', nargs='?', default='http://127.0.0.1:4188')
@@ -396,9 +421,10 @@ def main():
             portfolio_dialog(args.url.rstrip('/'), browser)
             theme_preferences(args.url.rstrip('/'), browser)
             scrollable_tool_tables(args.url.rstrip('/'), browser)
+            benchmark_dialog(args.url.rstrip('/'), browser)
         finally:
             browser.close()
-    print('Shared chrome passed: bilingual routes, themes, responsive focus, search, photo viewer, and tool tables.')
+    print('Shared chrome passed: bilingual routes, themes, responsive focus, search, photo viewer, tool tables, and benchmark dialog.')
 
 
 if __name__ == '__main__':

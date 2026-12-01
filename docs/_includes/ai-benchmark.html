@@ -118,9 +118,9 @@
     <p class="ab-credit">{{ c.more_benchmarks }}: <a href="https://artificialanalysis.ai/leaderboards/models">Artificial Analysis</a></p>
   </section>
 
-  <dialog class="kt-panel ab-detail" aria-labelledby="ab-detail-name" data-detail>
+  <dialog class="site-dialog kt-panel ab-detail" aria-labelledby="ab-detail-name" data-detail>
     <div class="ab-detail-head"><div><p>{{ c.evidence }}</p><h2 id="ab-detail-name" data-detail-name></h2></div>
-      <form method="dialog"><button class="kt-button ab-icon-button" aria-label="{{ c.close }}" title="{{ c.close }}" autofocus><svg aria-hidden="true"><use href="{{ icons }}#x"></use></svg></button></form>
+      {% include dialog-close.html label=c.close button_class='kt-button ab-icon-button' autofocus=true tooltip=true %}
     </div>
     <dl class="ab-detail-grid" data-detail-body></dl>
   </dialog>
