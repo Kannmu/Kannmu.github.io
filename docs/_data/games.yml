@@ -27,16 +27,16 @@ games:
   - id: foldlight
     group: exploration
     subgroup: sandbox
-    name: 折光之城
-    updated_at: '2026-11-30'
+    name: 叠庭之城
+    updated_at: '2026-12-01'
     tags: [3D, exploration, sandbox, WFC, architecture, first-person, 探索, 建筑, 沙盒]
     copy:
-      name: Foldlight
-      description: Walk through a city made of folds. Collect its shapes and bend the stone yourself.
+      name: Strata Courts
+      description: Walk or fly through an endless 3D city of layered courtyards, arcades and bridges.
       access: Play in your browser
       zh:
-        name: 折光之城
-        description: 走进一座折出来的石城。收集沿途的形状，也可以亲手把石面折出新路。
+        name: 叠庭之城
+        description: 漫步或飞越一座不断延伸的三维城市，探索层叠的庭院、拱廊和连桥。
         access: 打开浏览器即可游玩
   - id: t-sim
     tool_id: t-sim

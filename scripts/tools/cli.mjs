@@ -44,7 +44,7 @@ function assertOutput(directory, { requireIndex = true, allowLocalMedia = false 
       if (allowLocalMedia && folder === directory && name === privateMedia && entry.isDirectory()) continue;
       if (name.startsWith('.') || name.startsWith('_') || devNames.test(name)) fail(`Non-public path in build: ${file}`);
       if (entry.isDirectory()) scan(file);
-      else if (!entry.isFile() || !staticTypes.has(extname(file).toLowerCase())) fail(`Unsupported build asset: ${file}`);
+      else if (!entry.isFile() || !(staticTypes.has(extname(file).toLowerCase()) || /\.json\.gz$/i.test(name))) fail(`Unsupported build asset: ${file}`);
       else if (entry.size >= 95 * 1024 * 1024) fail(`Asset is too large for GitHub: ${file}`);
     }
   }
@@ -154,12 +154,13 @@ function build(app, output, tool) {
   const hasHeaderNotes = existsSync(join(docs, '_includes', headerNotes));
   const hasNotes = hasFooterNotes || hasHeaderNotes;
   const queryLocale = tool.localized_urls?.['zh-CN'] === `${toolUrl(tool)}?lang=zh-CN`;
-  const managedAds = hasNotes && tool.ads === true;
+  // A legacy catalog flag can opt into shared verification, never into serving.
+  const managedVerification = hasNotes && tool.ads === true;
   const account = /<meta\b[^>]*\sname\s*=\s*['"]google-adsense-account['"][^>]*>\s*/gi;
   const runtime = /<script\b[^>]*\ssrc\s*=\s*['"]https:\/\/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=(ca-pub-\d+)['"][^>]*>\s*<\/script>/gi;
   let hasAccount = Boolean(html.match(account));
-  let page = (managedAds ? html.replace(account, '') : html).replace(runtime, (_, publisher) => {
-    if (managedAds || hasAccount) return '';
+  let page = (managedVerification ? html.replace(account, '') : html).replace(runtime, (_, publisher) => {
+    if (managedVerification || hasAccount) return '';
     hasAccount = true;
     return `<meta name="google-adsense-account" content="${publisher}">`;
   })
@@ -169,18 +170,17 @@ function build(app, output, tool) {
     page = page.replace(/<head\b[^>]*>/i, "$&\n  {% include site-locale.html query=true %}\n");
   }
   if (hasNotes || queryLocale) {
-    page = `---\nlayout: null\npermalink: ${toolUrl(tool)}\nsitemap: true\n${managedAds ? 'ads: true\n' : ''}---\n` + page;
+    page = `---\nlayout: null\npermalink: ${toolUrl(tool)}\nsitemap: true\n---\n` + page;
   }
   if (hasNotes) {
     if (!/<\/body>/i.test(page)) fail(`Editorial notes require a body: ${index}`);
     if (hasHeaderNotes && !/<body\b[^>]*>/i.test(page)) fail(`Header notes require a body: ${index}`);
-    const adHead = managedAds ? `  {% include ads.html %}\n  {% if ads_page_on %}<link rel="stylesheet" href="{{ '/css/ads.css' | relative_url }}">{% endif %}\n` : '';
-    const adFooter = managedAds ? "  {% include ad-unit.html slot='footer' %}\n" : '';
+    const verification = managedVerification ? '  {% include ads.html %}\n' : '';
     const footer = hasFooterNotes ? `  {% include ${notes} %}\n` : '';
     page = page
       .replace(/(\bhref\s*=\s*['"])\/api\/catalog\.json(?=['"])/g, '$1{{ site.tool_catalog_path | relative_url }}')
-      .replace(/<\/head>/i, `  <meta name="robots" content="max-image-preview:large">\n  <link rel="stylesheet" href="../shared/editorial.css">\n${adHead}</head>`)
-      .replace(/<\/body>/i, `${footer}${adFooter}</body>`);
+      .replace(/<\/head>/i, `  <meta name="robots" content="max-image-preview:large">\n  <link rel="stylesheet" href="../shared/editorial.css">\n${verification}</head>`)
+      .replace(/<\/body>/i, `${footer}</body>`);
     if (hasHeaderNotes) page = page.replace(/<body\b[^>]*>/i, `$&\n  {% include ${headerNotes} %}`);
   }
   write(index, page.replace(/^[ \t]+(?=\r?$)/gm, ''));

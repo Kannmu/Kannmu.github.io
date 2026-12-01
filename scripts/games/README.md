@@ -4,25 +4,39 @@ Games and Tools are separate catalogs. Add a native game under `docs/games/<id>/
 
 游戏与工具各有自己的目录。独立游戏使用 `game_id`；已经列入两个目录的工具继续使用原地址。
 
-## Foldlight / 折光之城
+## Strata Courts / 叠庭之城
 
-**One shared corner, many faces. 一个角，几面石。** A named world starts with WFC World's deterministic solver, supported corner-mask dictionary, boundary conditions and marching surfaces. The browser-native modules in `core/` come from the reference project's `src/core/`; there is no runtime dependency on that checkout. The game shares the site's local Three.js modules and needs no separate bundler, CDN or game server.
+The existing `/games/foldlight/` URL opens the live city. Walk down into a vault, cross a district on a skybridge, or switch to flight to see the skyline. The plan follows the player or shows a selected level. A `seed` query parameter reproduces a world without a save file. There are no missions, collectibles or edits.
 
-相邻方块共用角点。折动一个角时，所有碰到它的方块一起变。折叠必须符合承重规则，也不能把玩家封进石头里。地面、碰撞和拓印都读取同一份形状，地图只记录实际到过的区域。
+- [`world-plan.js`](../../docs/games/foldlight/world-plan.js) lays out a garden, water court, light well, or ridge street in each 9 by 9 district. Connected routes join districts at B1, street level and L2. The layout uses smooth regional fields to vary how much of the ground becomes court or enclosed space.
+- [`world-wfc.js`](../../docs/games/foldlight/world-wfc.js) collapses weighted module choices across six faces. Doors, bridge clearance, support, stairs and optional underground and elevated annexes constrain each other. Failed solves return a validated layout with the same district crossings. X/Z can keep expanding, and walkable Y levels range from B2 to L4.
+- [`kit.js`](../../docs/games/foldlight/kit.js) draws the same boundaries used for collision. [`kit-shell.js`](../../docs/games/foldlight/kit-shell.js) builds retaining walls and ceilings around excavated spaces and preserves intentional light wells. Roofs include seven profiles. [`kit-terrain.js`](../../docs/games/foldlight/kit-terrain.js) builds irregular rock gardens, planted islands and rain pools around clear walking routes. Geometry and materials are procedural.
+- [`district-stream.js`](../../docs/games/foldlight/district-stream.js) prefetches along the player's movement, keeps recent neighbors around the loading boundary and publishes at most one district change per frame. Workers build geometry, bounds and collision indexes. The local fallback yields between small batches. [`city-view.js`](../../docs/games/foldlight/city-view.js) keeps coordinates local and uses the same silhouette and shadow policy for both detail levels.
+- [`navigation.js`](../../docs/games/foldlight/navigation.js) supports keyboard, drag, pointer lock, touch and standard gamepads. [`spatial.js`](../../docs/games/foldlight/spatial.js) sweeps the player's body through nearby geometry and checks which floors, walls and ceilings it crosses. An unloaded district stops walking at its edge until its collision data arrives.
 
-- `land.js`: density, standable faces, safe reversible edits, mesh data.
-- `stone.worker.js` + `stream.js`: nearest-first generation, transferable buffers, bounded chunk residency. With workers unavailable, generate one chunk at a time on the main thread.
-- `scene.js` + `walk.js`: textured stone, cached sunlight, adaptive resolution and fixed-step walking. Pause stops the frame loop; a still view needs no new draw calls.
-- `notebook.js` + `atlas.js`: 13 visible supported shape families, named return points, local progress per seed. A shared link recreates the unedited starting city; it does not contain the visitor's book. UI text and the short guide have English and Simplified Chinese versions.
+Design references: [Marian Kleineberg's infinite WFC city](https://marian42.de/article/infinite-wfc/) for generation-order independence and [Saltline](https://github.com/ThinHeader/saltline-mp/tree/main/src/render) for compact browser rendering with separately managed lighting. Strata Courts uses shared edge contracts and a generated route network instead of a tiled base map or imported meshes.
+
+### Render bundle
+
+The renderer is bundled from the readable game sources and the site's shared Three.js files. The built module is checked in so that Jekyll and GitHub Pages do not need to run a JavaScript build. Regenerate it from the repository root after changing the renderer, shared grid constants, or Three.js:
+
+```sh
+npx --yes esbuild@0.27.3 docs/games/foldlight/city-view.js --bundle --minify --target=es2022 --format=esm --legal-comments=eof --outfile=docs/games/foldlight/city-render.min.js
+```
+
+Three.js is distributed under the [MIT license](../../docs/games/foldlight/THREE-LICENSE.txt).
 
 ### Checks / 检查
 
 From the repository root / 从仓库根目录运行：
 
 ```sh
-node --test scripts/games/foldlight.test.mjs
-# Point this at a built Jekyll preview, not the Liquid source files.
-python scripts/games/foldlight-smoke.py http://127.0.0.1:4188
+node --test scripts/games/*.test.mjs
+jekyll build --source docs --destination "${TMPDIR:-/tmp}/foldlight-site" --disable-disk-cache
+python -m http.server 4198 --bind 127.0.0.1 --directory "${TMPDIR:-/tmp}/foldlight-site"
+# In another terminal, with Playwright and Pillow installed:
+python scripts/games/foldlight-fps-smoke.py http://127.0.0.1:4198
+python scripts/games/foldlight-scene-smoke.py http://127.0.0.1:4198 --shots "${TMPDIR:-/tmp}/foldlight-shots"
 ```
 
-The browser check accepts `--chromium PATH` and `--shots DIRECTORY`. It checks actual rendered pixels, keyboard and two-finger input, folding and undo, saved places, both languages, distinct worlds, and graphics/worker fallbacks.
+The controls check covers pointer lock, the pause menu, touch and gamepads. The scene check walks a basement stair and crosses B1 and L2 with real keyboard input, captures rendered pixels on desktop and mobile, and measures a continuous flight through two district boundaries. Both accept `--chromium PATH` and `--shots DIRECTORY`.

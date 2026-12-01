@@ -337,8 +337,8 @@ def check_ai_radar(catalog, locs):
                     f"Missing machine resource alternates: {url}")
             require(css in doc.stylesheets and js in doc.scripts, f"Missing shared radar assets on {url}")
             require(doc.meta.get("google-adsense-account") == ADSENSE_ACCOUNT, f"Missing AdSense verification: {url}")
-            require(not doc.has_ad_unit or any("adsbygoogle.js" in src for src in doc.scripts),
-                    f"AdSense slot without runtime: {url}")
+            require(not doc.has_ad_unit or any(urlsplit(src).path == "/js/manual-ads.js" for src in doc.scripts),
+                    f"AdSense slot without manual loader: {url}")
             check_radar_rows(doc, snapshot, url)
 
 

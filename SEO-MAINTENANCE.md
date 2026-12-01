@@ -24,6 +24,6 @@
 ## AdSense
 
 - Verify the site with the ownership meta tag and the `ads.txt` record. The verification tag remains on ad-free pages. The public Privacy and Contact links are available in both locales.
-- In AdSense, confirm site status, review Policy Center, and publish a [Google-certified CMP](https://support.google.com/adsense/answer/13554116) via Privacy & messaging or another certified integration. Test acceptance, refusal, and withdrawal in the EEA, UK and Switzerland. Keep the runtime off while configuring the consent flow.
-- After the CMP flow is verified, enable `adsense_serving_enabled` in the site configuration; only pages with `ads: true` will serve ads. Review Auto ads exclusions or use manual slots on substantive content, away from navigation and application controls. Check for layout shift and accidental click risk on mobile.
+- In AdSense, confirm site status, review Policy Center, turn Auto ads off at the site level, and publish a [Google-certified CMP](https://support.google.com/adsense/answer/13554116) via Privacy & messaging or another certified integration. Test acceptance, refusal, and withdrawal in the EEA, UK and Switzerland. Keep the runtime off until those checks pass.
+- Register each exact route in the [manual placement list](docs/_data/manual_ads.json), configure the matching responsive Display unit ID and then enable `adsense_serving_enabled`. Do not add a page-wide AdSense loader. See the [setup and rollback steps](docs/_doc/adsense.md).
 - The shared heads don't load Baidu Analytics or Ahrefs Analytics during this rollout. Use Search Console for discovery metrics. Reintroduce traffic analytics only after deciding on consent and updating the privacy disclosures for the chosen provider.

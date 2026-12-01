@@ -98,7 +98,7 @@ def check_interaction(browser, base):
     page = browser.new_page(service_workers="block")
     page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(base + "/") else route.abort())
     page.goto(base + "/tools/reading-friction/", wait_until="domcontentloaded")
-    page.get_by_role("button", name="Try a sample").click()
+    page.get_by_role("button", name="Try an English sample", exact=True).click()
     expect(page.locator("#rf-review-pane")).to_be_visible()
     page.close()
     print("Verified keyboard, language, mobile widths, existing guide links and a sample workflow.")

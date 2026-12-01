@@ -55,7 +55,7 @@
   {% if tool_meta.machine.data %}<link rel="alternate" type="application/json" href="{{ tool_base | append: tool_meta.machine.data | absolute_url | escape }}">{% endif %}
   <link rel="icon" href="{{ '/img/favicon_K.ico' | relative_url }}">
   <link rel="stylesheet" href="{{ '/tools/shared/tool.css' | relative_url }}?v={{ site.asset_versions.tool_css }}">
-  <link rel="stylesheet" href="{{ '/css/ads.css' | relative_url }}">
+  {% include ad-styles.html %}
   {% if page.tool_css %}<link rel="stylesheet" href="{{ page.tool_css | relative_url }}">{% endif %}
   {% if site.data.tool_guides[page.tool_id] %}<link rel="stylesheet" href="{{ '/tools/shared/tool-guide.css' | relative_url }}">{% endif %}
   <link rel="stylesheet" href="{{ '/css/readability.css' | relative_url }}?v={{ site.asset_versions.readability_css }}">
@@ -86,7 +86,7 @@
   </header>
   <main class="kt-shell kt-main" id="main" tabindex="-1">
     {{ content }}
-    {% include ad-unit.html slot='footer' localized=tool_locale.shell %}
+    {% include ad-unit.html slot='tool_end' %}
   </main>
   <footer class="kt-footer">
     <div class="kt-shell">

@@ -21,12 +21,6 @@
   {% include site-nav.html %}
   {% include search.html %}
   <main class="sp-track" id="sp-content" tabindex="-1">{{ content }}</main>
-  {%- comment -%}
-    One unit for every page in the reading shell. It sits after the content and
-    before the footer navigation, so it never separates a heading from its text
-    and never sits beside a control that invites a mis-click.
-  {%- endcomment -%}
-  {% include ad-unit.html slot="footer" %}
   {% include site-footer.html %}
   {% if site.service-worker %}<script src="{{ '/js/sw-registration.js' | relative_url }}" defer></script>{% endif %}
 </body>

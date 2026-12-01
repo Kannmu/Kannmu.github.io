@@ -1,7 +1,3 @@
-{%- include ads-state.html -%}
-{% if site.adsense_publisher and site.adsense_publisher != '' %}
+{%- if site.adsense_publisher and site.adsense_publisher != '' %}
 <meta name="google-adsense-account" content="{{ site.adsense_publisher | escape }}">
-{% endif %}
-{% if jekyll.environment == 'production' and ads_page_on %}
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ site.adsense_publisher | escape }}" crossorigin="anonymous"></script>
-{% endif %}
+{%- endif %}

@@ -2,7 +2,6 @@
 layout: null
 permalink: /tools/calcflow/
 sitemap: true
-ads: true
 ---
 <!doctype html>
 <html lang="en">
@@ -24,11 +23,9 @@ ads: true
   <meta name="robots" content="max-image-preview:large">
   <link rel="stylesheet" href="../shared/editorial.css">
   {% include ads.html %}
-  {% if ads_page_on %}<link rel="stylesheet" href="{{ '/css/ads.css' | relative_url }}">{% endif %}
 </head>
   <body class="kt kt-calcflow">
     <div id="app"></div>
     {% include static-tools/calcflow.html %}
-  {% include ad-unit.html slot='footer' %}
 </body>
 </html>

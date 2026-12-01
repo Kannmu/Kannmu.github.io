@@ -60,7 +60,7 @@ node scripts/tools/cli.mjs check
 
 该命令同时生成 Cloudflare Pages 的 `_redirects`（旧目录、无尾斜杠和 `index.html` 均一步 301），以及 GitHub Pages 的静态跳转页。只修改清单，不手改生成文件。
 
-CalcFlow 和 PhoLo 共用各自的规范网址。清单的 `localized_urls["zh-CN"]` 为中文目录和 [目录 JSON](https://kannmu.top/tools/catalog.json) 提供 `?lang=zh-CN` 入口，不增加独立索引页。发布命令把 `docs/_includes/static-tools/<id>-header.html` 放在应用前、`docs/_includes/static-tools/<id>.html` 放在应用后（两处均可选）。有说明且清单设为 `ads: true` 时，复用站点的广告验证与页尾广告位。实际投放仍取决于 `adsense_serving_enabled` 和广告位配置。
+CalcFlow 和 PhoLo 共用各自的规范网址。清单的 `localized_urls["zh-CN"]` 为中文目录和 [目录 JSON](https://kannmu.top/tools/catalog.json) 提供 `?lang=zh-CN` 入口，不增加独立索引页。发布命令把 `docs/_includes/static-tools/<id>-header.html` 放在应用前、`docs/_includes/static-tools/<id>.html` 放在应用后（两处均可选）。有说明且目录保留旧 `ads: true` 标记时，只复用站点验证标签。发布命令不向独立应用加入广告位或投放脚本。
 
 ### 同步卧底词对工坊
 

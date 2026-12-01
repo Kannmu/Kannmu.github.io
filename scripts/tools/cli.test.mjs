@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
+import { gzipSync } from 'node:zlib';
 
 const scripts = fileURLToPath(new URL('./', import.meta.url));
 const read = (path) => readFileSync(path, 'utf8');
@@ -120,6 +121,21 @@ test('local media survives a republish but cannot enter a new public build', (t)
   assert.equal(existsSync(join(web('retained-media'), 'assets', '_xiaohongshu')), false);
 });
 
+test('allows gzip-compressed JSON snapshots without allowing other gzip archives', (t) => {
+  const { app, web, run, metadata } = fixture(t);
+  run(['new', 'snapshot-tool']);
+  metadata('snapshot-tool');
+  const folder = join(app('snapshot-tool'), 'assets');
+  mkdirSync(folder, { recursive: true });
+  const snapshot = gzipSync(JSON.stringify({ version: 1 }));
+  writeFileSync(join(folder, 'snapshot.v1.json.gz'), snapshot);
+  run(['publish', 'snapshot-tool']);
+  assert.deepEqual(readFileSync(join(web('snapshot-tool'), 'assets', 'snapshot.v1.json.gz')), snapshot);
+  run(['check']);
+  writeFileSync(join(folder, 'source.tar.gz'), snapshot);
+  assert.match(run(['publish', 'snapshot-tool'], 1).stderr, /Unsupported build asset/);
+});
+
 test('protects unmanaged redirects and rejects traversal and duplicate routes', (t) => {
   const { root, app, run, metadata } = fixture(t);
   run(['new', '../escape'], 1);
@@ -167,7 +183,7 @@ test('preserves verification without reintroducing the ad runtime and renders ed
   assert.doesNotMatch(page, /ads: true|include ads\.html|include ad-unit\.html/);
 });
 
-test('opts noted static tools into one site-managed publisher and a footer ad', (t) => {
+test('keeps verified static tools ad-free even with the legacy catalog flag', (t) => {
   const { root, app, web, run, metadata } = fixture(t);
   const oldScript = '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-123"></script>';
   const oldMeta = '<meta name="google-adsense-account" content="ca-pub-123">';
@@ -180,12 +196,10 @@ test('opts noted static tools into one site-managed publisher and a footer ad', 
   run(['publish', 'with-notes', 'without-notes']);
 
   const managed = read(join(web('with-notes'), 'index.html'));
-  assert.match(managed, /^---\n[\s\S]*?\nads: true\n---/);
   assert.equal(managed.match(/\{% include ads\.html %\}/g)?.length, 1);
   assert.match(managed, /\{% include ads\.html %\}[\s\S]*<\/head>/);
-  assert.match(managed, /\{% if ads_page_on %\}<link rel="stylesheet" href="\{\{ '\/css\/ads\.css' \| relative_url \}\}">\{% endif %\}/);
-  assert.match(managed, /\{% include static-tools\/with-notes\.html %\}\s*\{% include ad-unit\.html slot='footer' %\}\s*<\/body>/);
-  assert.doesNotMatch(managed, /google-adsense-account|adsbygoogle\.js/);
+  assert.match(managed, /\{% include static-tools\/with-notes\.html %\}\s*<\/body>/);
+  assert.doesNotMatch(managed, /ads: true|google-adsense-account|adsbygoogle\.js|ad-unit\.html|ads\.css/);
 
   const unmanaged = read(join(web('without-notes'), 'index.html'));
   assert.equal(unmanaged.match(/google-adsense-account/g)?.length, 1);

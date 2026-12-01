@@ -84,17 +84,17 @@ flight-planner:
 
 reading-friction:
   en:
-    intro: Find spots in your writing that may make a reader stop and reread.
+    intro: Find hard-to-read passages in AI-generated English. The check runs in your browser.
     steps:
-      - Paste a draft or use Import file, then click Check text. Try a sample runs the check for you.
-      - In Annotated text, select a highlight to see why it may be hard to read and how to rewrite it.
-      - Use Edit this passage to change the draft, then check it again.
+      - Paste an English draft or import a file, then click Check English text.
+      - Select a highlight to see what made the passage harder to read.
+      - Copy the English or Chinese prompt for your AI editor, or edit the passage yourself.
   zh-CN:
-    intro: 找出读到一半容易卡住、想回头再读的地方。
+    intro: 找出 AI 写的英文里容易读卡壳的地方，检查在浏览器内完成。
     steps:
-      - 粘贴原稿或点「导入文件」，再点「检查文字」。也可以直接点「试读示例」。
-      - 在「批注稿」里点一处高亮，看看哪里难读、可以怎么改。
-      - 点「在原稿中编辑」回去改写，再检查一遍。
+      - 粘贴英文原稿或导入文件，点「检查英文」。
+      - 在「批注稿」点一处高亮，查看原因和改写方向。
+      - 复制中文或英文提示词交给 AI 修改，也可以自己改。
 
 china-holiday-planner:
   en:

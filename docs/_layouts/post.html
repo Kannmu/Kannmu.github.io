@@ -80,35 +80,10 @@ layout: space
     <!-- ================================================================== -->
     <article class="rd-article" id="rd-article">
       <div class="rd-prose" id="rd-body">
-        {%- comment -%}
-          In-article unit. It is placed after the second section heading, never
-          between the title and the opening paragraph: Google asks that the
-          publisher's own content stay the focus of the page, and a reader who
-          lands on the title should meet prose first. Short posts (under ~3000
-          characters of copy) get no unit at all — the footer unit is enough
-          there, and thin pages should not carry several ads.
-        {%- endcomment -%}
-        {%- include ads-state.html -%}
-        {%- assign ad_chunks = content | split: '</h2>' -%}
-        {%- if ads_page_on and rd_chars > 3000 and ad_chunks.size >= 3 -%}
-          {%- for ad_chunk in ad_chunks -%}
-            {%- comment -%}
-              The split marker is the *closing* tag, so it is re-emitted before
-              every chunk but the first — that closes the heading the previous
-              chunk opened. The unit goes after that closing tag, never inside
-              the heading.
-            {%- endcomment -%}
-            {%- unless forloop.first %}</h2>{% endunless -%}
-            {%- if forloop.index == 3 %}
-            {% include ad-unit.html slot="in_article" %}
-            {%- endif %}
-            {{ ad_chunk }}
-          {%- endfor -%}
-        {%- else -%}
-          {{ content }}
-        {%- endif -%}
+        {{ content }}
       </div>
     </article>
+    {% include ad-unit.html slot='article_end' %}
 
     <!-- ================================================================== -->
     <!-- COMMENTS (giscus, lazy)                                            -->

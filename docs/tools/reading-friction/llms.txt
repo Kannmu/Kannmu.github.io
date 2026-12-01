@@ -3,18 +3,21 @@ layout: null
 sitemap: false
 permalink: /tools/reading-friction/llms.txt
 ---
-# Reading Friction
+# Reading Friction | English Readability Checker
 
-> An on-device writing editor for English and Simplified Chinese passages, including plain text, Markdown and Word (.docx) imports.
+> An on-device readability checker for English text only. Paste an English draft or import one as plain text, Markdown or Word (.docx).
 
-- [English tool]({{ '/tools/reading-friction/' | absolute_url }})
-- [简体中文]({{ '/tools/reading-friction/zh/' | absolute_url }})
-- [Rule definitions, language coverage and examples]({{ '/tools/reading-friction/rules.json' | absolute_url }})
-- [Clark, Martin and Mahowald, arXiv:2610.29162v1](https://arxiv.org/abs/2610.29162v1): section 3.1 defines the six English feature families; sections 3.5 and 6 discuss their distribution and interpretation.
-- [Web Slop Index reference methodology]({{ '/tools/web-slop-index/llms.txt' | absolute_url }}): the pair check reuses the union of the frozen Hacker News and arXiv cs.CL reference sets.
+- [English interface]({{ '/tools/reading-friction/' | absolute_url }})
+- [简体中文界面]({{ '/tools/reading-friction/zh/' | absolute_url }})
+- [English rule definitions and examples]({{ '/tools/reading-friction/rules.json' | absolute_url }})
+- [Local word evidence]({{ '/tools/reading-friction/evidence-words.v1.json.gz' | absolute_url }})
+- [Local phrase evidence]({{ '/tools/reading-friction/evidence-phrases.v1.json.gz' | absolute_url }})
+- [Evidence sources and licenses]({{ '/tools/reading-friction/evidence-sources.txt' | absolute_url }})
+- [Clark, Martin and Mahowald, arXiv:2610.29162v1](https://arxiv.org/abs/2610.29162v1): section 3.1 defines the six English feature families; Appendix B describes parser and n-gram methods.
+The regression tests use [recent arXiv computer science abstracts](https://arxiv.org/list/cs/recent) and separately authored synthetic controls.
 
 ## Interpretation
 
-Marks are local editing suggestions. English checks use part-of-speech tags, phrase patterns, and membership in a fixed English word-pair sample. The original paper used dependency parses, external classification, unattested pairs and a trigram model. The editor distinguishes overt from omitted relative markers and uses a long subject-to-verb gap as its dependency indicator. Chinese noun strings, long modifiers and personification are separately authored editorial analogues. Counts describe this draft, not its author.
+Marks are local editing suggestions for English text. The six checks follow candidate feature families in Clark, Martin and Mahowald. The implementation uses POS candidates, contextual phrase gates, a long subject-to-verb gap, and positive evidence from pinned general and technical samples. A missing phrase is unknown, not rare. Established technical terms are protected. The original paper used dependency parses, external classification, unattested pairs and a smoothed trigram model, while this browser editor uses a smaller reproducible local approximation. Counts describe this draft, not its author.
 
-The JSON publishes the rulebook. Draft analysis and file parsing happen in the browser; there is no text submission endpoint.
+After a check, copy an English or Simplified Chinese revision prompt into an AI or agent chat. The prompt contains the six editing rules and a Markdown table that identifies issues by their exact marked passages, without line numbers or the full draft. Provide the draft separately if the agent does not already have it. The tool does not send the draft to a text service.

@@ -1,170 +1,383 @@
-import { Land, EYE, WIDTH, FORMS, formOf, makeSurface, coord } from './land.js';
-import { Walker, spawn } from './walk.js';
-import { Stream } from './stream.js';
-import { controls } from './input.js';
-import { survey,mark,drawMap } from './atlas.js';
-import { seedName, readBook, writeBook, poseOf, collect, stamp, MAX_EDITS } from './notebook.js';
+import { DIRECTIONS, LEVEL, SIZE, TILE, WIDTH, coord } from './grid.js';
+import { EYE, Explorer, Land } from './spatial.js';
+import { DistrictStream } from './district-stream.js';
+import { navigation } from './navigation.js';
+import { PlanMap } from './plan-map.js';
 
-const $=id=>document.getElementById(id), stage=$('game'), canvas=$('city'), dialog=$('book');
-const text=JSON.parse($('words').textContent), msg=text.status;
-const seed=seedName(new URL(location.href).searchParams.get('seed')), book=readBook(seed);
-const land=new Land(book.edits), enter=$('enter'), gate=$('gate'), actionText=enter.firstChild;
-let view,stream,walker,state='entry',frame=0,last=0,uiAt=0,saveAt=0,noticeTimer,request=null,lastSquare='';
-let skipped=false,entering=false,broken=false,accessWarned=false,hudDirty=true;
-const emit=(s,inside=dialog.open)=>{
-  clearTimeout(noticeTimer);const el=$(inside?'book-status':'message');el.textContent=s;
-  noticeTimer=setTimeout(()=>{el.textContent='';},3200);
-};
-function persist() {
-  if(walker)book.pose=poseOf(walker);
-  book.edits=[...land.edits];
-  if(!writeBook(seed,book) && !accessWarned){accessWarned=true;emit(msg.unavailable);}
+const $ = id => document.getElementById(id);
+const stage = $('game'), canvas = $('city'), seedForm = $('seed-form');
+const words = JSON.parse($('words').textContent);
+const coarsePointer = matchMedia('(pointer: coarse)');
+const startButton = $('start-game'), pauseMenu = $('pause-menu'), playHud = $('play-hud');
+const toggleView = $('toggle-view');
+const walkView = $('pause-view-walk'), flyView = $('pause-view-fly');
+const normalizeSeed = value => (value || '').trim().slice(0, 48) || 'sun-court';
+const seed = normalizeSeed(new URL(location.href).searchParams.get('seed'));
+const land = new Land(), mapLayer = $('map-layer');
+const plan = new PlanMap($('map'), words.dirs[0], mapLayer, words.planFollow);
+const hint = $('control-hint');
+const districtLabel = $('district'), altitudeLabel = $('altitude'), bearingLabel = $('bearing-value');
+const HUD_PERIOD = 65;
+const ORIGIN = coord(0, 0);
+const districtAt = ({ x, z }) => coord(Math.floor(x / WIDTH), Math.floor(z / WIDTH));
+let view, stream, explorer, start, overlook, walkAnchor, flightOrigin;
+let state = 'loading', session = 'title', frame = 0, last = 0, hintTimer = 0;
+let hudPending = true, lastHud = -Infinity, hudTimer = 0, lastPointerType = '';
+
+function wake() {
+  if (!frame && !document.hidden && state !== 'error') frame = requestAnimationFrame(tick);
 }
-function mode(next) {
-  state=next;stage.dataset.state=state;const play=state==='play', loading=state==='loading';
-  gate.hidden=play;$('field-seed').hidden=play;$('hud').hidden=!play;$('pause').hidden=!play;$('bearing').hidden=!play;
-  stage.querySelector('.locale').hidden=play;
-  enter.disabled=loading;gate.querySelector('[data-book]').disabled=loading;
-  actionText.nodeValue=(broken?msg.retry:walker||book.pose?text.resume:text.enter)+' ';
-  $('intro').textContent=loading?msg.loading:'';
+
+function status(next, message = '') {
+  state = next;
+  stage.dataset.state = next;
+  $('status').textContent = message;
+  $('retry').hidden = next !== 'error';
+  startButton.disabled = next !== 'ready';
+  input.menu(next === 'ready' && session !== 'playing');
 }
+
+function setSession(next) {
+  session = next;
+  stage.dataset.session = next;
+  playHud.inert = next !== 'playing';
+  input.menu(state === 'ready' && next !== 'playing');
+  input.enable(next === 'playing');
+  stream?.setPaused(next === 'paused');
+}
+
+function fail(error, message = words.status.failed) {
+  if (state === 'error') return;
+  console.error('Strata Courts:', error);
+  status('error', message);
+  setSession('title');
+  if (pauseMenu.open) pauseMenu.close();
+  cancelAnimationFrame(frame);
+  frame = 0;
+  clearTimeout(hudTimer);
+  showHint('');
+  stream?.dispose();
+  view?.dispose();
+  const cover = $('cover');
+  if (cover?.dataset.src) cover.src = cover.dataset.src;
+}
+
+function mode() {
+  const fly = explorer.fly;
+  stage.dataset.mode = fly ? 'fly' : 'walk';
+  toggleView.setAttribute('aria-pressed', String(fly));
+  walkView.checked = !fly;
+  flyView.checked = fly;
+}
+
+function showHint(message) {
+  clearTimeout(hintTimer);
+  hint.textContent = message;
+  if (message) hintTimer = setTimeout(() => { hint.textContent = ''; }, 4500);
+}
+
+function switchMode(fly) {
+  if (state !== 'ready' || session === 'title' || explorer.fly === fly) return;
+  const { x, y, z, yaw, pitch, footY } = explorer;
+  let message = '';
+  if (fly) {
+    const stand = explorer.grounded && land.clear(x, footY, z);
+    walkAnchor = start;
+    if (stand) walkAnchor = { x, y: footY + EYE, z, yaw, pitch, fly: false };
+    else if (explorer.safeY !== undefined) {
+      const safe = land.safeFloor(explorer.safeX, explorer.safeY, explorer.safeZ);
+      if (safe !== undefined) walkAnchor = { x: explorer.safeX, y: safe + EYE, z: explorer.safeZ, yaw, pitch, fly: false };
+    }
+    flightOrigin = { x, y: Math.max(29, footY + 16), z };
+    stream.setPins(ORIGIN, districtAt(walkAnchor));
+    explorer.place({ ...flightOrigin, yaw, pitch: -1.05, fly: true });
+  } else {
+    stream.setPins(ORIGIN);
+    const sameSpot = flightOrigin && Math.abs(y - flightOrigin.y) < .5 && Math.hypot(x - flightOrigin.x, z - flightOrigin.z) < .5;
+    if (sameSpot) explorer.place(walkAnchor);
+    else {
+      const landing = land.landing(x, z, y - EYE);
+      if (landing) explorer.place({ ...landing, fly: false, pitch: Math.max(-.36, pitch) });
+      else { explorer.place(walkAnchor ?? start); message = words.noLanding; }
+    }
+  }
+  input.clear();
+  mode();
+  if (session === 'playing') {
+    showHint(message);
+    canvas.focus({ preventScroll: true });
+  } else {
+    // Preview the selected pose without closing the modal or reacquiring the mouse.
+    $('pause-view-status').textContent = message;
+    plan.layerAt(land, explorer);
+  }
+  refreshHud();
+  wake();
+}
+
+function play(event, reset = false) {
+  if (state !== 'ready' || session === 'playing') return;
+  if (session === 'title' || reset) {
+    walkAnchor = flightOrigin = undefined;
+    stream.setPins(ORIGIN);
+    explorer.place(start);
+    mapLayer.value = '';
+    mode();
+  }
+  setSession('playing');
+  if (pauseMenu.open) pauseMenu.close();
+  canvas.focus({ preventScroll: true });
+  // Pointer Lock needs the trusted Start/Resume gesture, not a later load or render callback.
+  const pointer = event?.detail ? lastPointerType || event.pointerType : event?.pointerType;
+  if (event?.isTrusted && (pointer === 'mouse' || (!pointer && !coarsePointer.matches))) input.capture();
+  last = 0;
+  refreshHud();
+  wake();
+}
+
 function pause() {
-  if(state!=='play' && state!=='loading')return;
-  cancelAnimationFrame(frame);frame=0;input.stop();walker?.stop();if(walker)persist();
-  mode(walker?'paused':'entry');enter.focus();
+  if (session !== 'playing') return;
+  setSession('paused');
+  showHint('');
+  plan.layerAt(land, explorer);
+  $('pause-view-status').textContent = '';
+  pauseMenu.showModal();
+  last = 0;
+  clearTimeout(hudTimer);
+  hudTimer = 0;
 }
-function fail(error,word=msg.failed) {
-  console.error('Foldlight:',error);pause();broken=true;stream?.dispose();
-  mode('error');canvas.hidden=true;$('cover').hidden=false;$('intro').textContent=word;enter.focus();
-}
-function schedule(){if(!frame && !document.hidden && !skipped && (state==='loading'||state==='play'))frame=requestAnimationFrame(tick);}
-function settle() {
-  const p=request?.pose;let dest=p;
-  if(!p || !land.canStand(p.x,p.y-EYE,p.z)) dest=spawn(land,Math.floor((p?.x??0)/WIDTH),Math.floor((p?.z??0)/WIDTH));
-  else {const f=land.floor(p.x,p.z,p.y-EYE+.35)??0;dest={...p,y:Math.max(f+EYE,p.y)};}
-  walker=new Walker(land,dest);view.pose(walker);
-  // Start looking at a printable surface, without moving a single stone.
-  if(!p){const y=walker.yaw;let found=false;for(const pitch of [-.13,-.25,-.42,-.62]){
-    for(const offset of [0,.21,-.21,.43,-.43]){walker.yaw=y+offset;walker.pitch=pitch;view.pose(walker);if(view.pick()){found=true;break;}}if(found)break;
-  }}
-  request=null;$('cover').hidden=true;canvas.hidden=false;mode('play');canvas.focus();
-  view.pose(walker);updateHUD();last=performance.now();saveAt=last+7000;
-}
-function tick(now) {
-  frame=0;if(!view||broken||document.hidden||skipped)return;
-  const dt=Math.min(.12,Math.max(0,(now-last)/1000));last=now;
-  try{
-    if(state==='loading'){
-      stream.pump();
-      if(stream.land.chunks.size===stream.wanted.size)settle();
-    }
-    if(state==='play'){
-      stream.focus(walker.x,walker.z);stream.pump();walker.update(dt,input.axes());view.pose(walker);
-      if(view.draw()){view.adapt(dt);hudDirty=true;}
-      if(hudDirty && now>=uiAt){updateHUD();uiAt=now+105;hudDirty=false;}
-      if(now>=saveAt){persist();saveAt=now+7000;}
-    }
-  }catch(e){fail(e);return;}
-  schedule();
-}
-async function begin(place) {
-  if(broken){location.reload();return;}
-  if(entering||state==='loading'||state==='play')return;
-  if(dialog.open)dialog.close();
-  const travel=place!==undefined || !walker || !!request;
-  if(travel && (place!==undefined || !request))request={pose:place===null?null:(place||book.pose)};
-  mode(travel?'loading':'play');canvas.hidden=false;
-  // The click is still trusted here. Request capture before awaiting imports.
-  input.start();
-  if(!view){
-    entering=true;
-    try{
-      const {View}=await import('./scene.js');
-      if(state!=='loading')return;
-      try{view=new View(canvas);}catch(e){fail(e,msg.unsupported);return;}
-      view.light(book.sun);stream=new Stream(seed,land,view,e=>fail(e));
-    }catch(e){fail(e);return;}finally{entering=false;}
-  }
-  if(travel){const p=request.pose;stream.focus(p?.x??WIDTH/2,p?.z??WIDTH/2,1);}
-  last=performance.now();uiAt=0;schedule();
-}
-function updateHUD() {
-  const cx=Math.floor(walker.x/WIDTH),cz=Math.floor(walker.z/WIDTH),square=coord(cx,cz);
-  if(square!==lastSquare){survey(book,land,cx,cz);lastSquare=square;}
-  const deg=((Math.round(-walker.yaw*180/Math.PI)%360)+360)%360;
-  $('bearing-value').textContent=`${msg.dirs[Math.round(deg/45)%8]} ${String(deg).padStart(3,'0')}°`;
-  const hit=view.pick(), form=hit && formOf(hit.mask);
-  const label=form?text.forms[form]:'';
-  if($('target-name').textContent!==label)$('target-name').textContent=label;
-  $('reticle').classList.toggle('on',!!hit);
-  $('aim-tools').hidden=!hit;
-  $('fold').disabled=!(hit && land.corner(hit,walker));
-  $('count').textContent=`${Object.keys(book.prints).length}/${FORMS.length}`;
-}
-function printHere() {
-  if(state!=='play')return;
-  const hit=view.pick();if(!hit){emit(msg.noTarget);return;}
-  const fresh=collect(book,hit.mask,walker);if(fresh){persist();updateHUD();}
-  if(fresh)view.trace(hit);emit(`${fresh?msg.saved:msg.seen}: ${text.forms[formOf(hit.mask)]}`);
-}
-function change(v,undoing=false) {
-  const k=v.join(',');
-  if(!land.edits.has(k) && land.edits.size>=MAX_EDITS){emit(msg.full);return;}
-  const chunks=land.flip(v,walker);
-  if(!chunks.length){emit(undoing?msg.noUndo:msg.noFold);return;}
-  stream.version++;
-  for(const c of chunks){view.install(c,makeSurface(c.masks));if(book.charts[coord(c.cx,c.cz)])survey(book,land,c.cx,c.cz,true);}
-  if(undoing)book.history.pop();else{book.history.push(k);if(book.history.length>32)book.history.shift();}
-  persist();updateHUD();view.draw();if(dialog.open)drawPlaces();$('undo').disabled=!book.history.length;emit(undoing?msg.undone:msg.folded);
-}
-function foldHere(){if(state!=='play')return;const hit=view.pick(),v=hit && land.corner(hit,walker);if(v){change(v);view.trace({...hit,mask:land.cell(hit.x,hit.y,hit.z)});}else emit(hit?msg.noFold:msg.noTarget);}
 
-function drawPlaces(){
-  const p=walker||book.pose;drawMap($('map'),book,p,text.areas);
-  $('map-total').textContent=Object.keys(book.charts).length;
-  $('mark').disabled=!p||book.marks.length>=48;
-  $('place-name').placeholder=p?`${Math.round(p.x)}, ${Math.round(p.z)}`:'';
-  const list=$('places-list');list.replaceChildren();
-  book.marks.forEach((m,i)=>{
-    const li=document.createElement('li'),go=document.createElement('button'),del=document.createElement('button');
-    go.type=del.type='button';go.textContent=m.name;go.setAttribute('aria-label',`${msg.return}: ${m.name}`);go.addEventListener('click',()=>begin(m.pose));
-    del.textContent='×';del.setAttribute('aria-label',`${text.remove}: ${m.name}`);del.addEventListener('click',()=>{book.marks.splice(i,1);persist();drawPlaces();$('place-name').focus();});
-    li.append(go,del);list.append(li);
-  });
+function title() {
+  setSession('title');
+  pauseMenu.close();
+  stream.setPins(ORIGIN);
+  explorer.place(overlook);
+  mode();
+  startButton.focus({ preventScroll: true });
+  wake();
 }
-function drawBook() {
-  drawPlaces();
-  const list=$('stamps');list.replaceChildren();
-  for(const f of FORMS){
-    const found=book.prints[f],li=document.createElement('li'),b=document.createElement('button');
-    b.type='button';b.className='stamp'+(found?' found':'');b.disabled=!found;
-    b.setAttribute('aria-label',`${text.forms[f]}: ${found?msg.return:msg.missing}`);
-    b.append(stamp(f,found),document.createTextNode(text.forms[f]));
-    if(found){const act=document.createElement('span');act.className='return';act.textContent=msg.return;b.append(act);b.addEventListener('click',()=>begin(found.pose));}
-    li.append(b);list.append(li);
-  }
-  $('book-count').textContent=`${Object.keys(book.prints).length} / ${FORMS.length}`;
-  $('home').disabled=!walker&&!book.pose;$('undo').disabled=!walker||!book.history.length;
-  $('sunlight').querySelector(`[value="${book.sun}"]`).checked=true;
-}
-function openBook(){pause();$('message').textContent='';$('book-status').textContent='';drawBook();if(!dialog.open)dialog.showModal();}
-const input=controls(canvas,$('stick'),{jump:()=>walker?.jump(),look:(x,y)=>{if(state==='play')walker.moveLook(x,y);},print:printHere,fold:foldHere,pause,book:openBook});
-enter.addEventListener('click',()=>begin());document.querySelectorAll('[data-book]').forEach(b=>b.addEventListener('click',openBook));
-$('pause').addEventListener('click',pause);$('print').addEventListener('click',printHere);$('fold').addEventListener('click',foldHere);$('jump').addEventListener('pointerdown',e=>{e.preventDefault();walker?.jump();});
-dialog.addEventListener('close',()=>{if(state==='paused'||state==='entry')enter.focus();});
-$('home').addEventListener('click',()=>begin(null));$('undo').addEventListener('click',()=>{if(book.history.length)change(book.history.at(-1).split(',').map(Number),true);});
-$('mark-form').addEventListener('submit',e=>{e.preventDefault();if(mark(book,$('place-name').value,walker||book.pose)){persist();$('place-name').value='';drawPlaces();}});
-$('sunlight').addEventListener('change',e=>{book.sun=e.target.value;if(view){view.light(book.sun);view.draw();}persist();});
-$('seed-form').addEventListener('submit',e=>{e.preventDefault();persist();const u=new URL(location.href);u.searchParams.set('seed',seedName($('seed').value));location.assign(u);});
-$('share').addEventListener('click',async()=>{const u=new URL(location.href);u.hash='';u.search='';u.searchParams.set('seed',seed);
-  try{await navigator.clipboard.writeText(u.href);emit(msg.copied);}catch{const el=$('share-fallback');el.hidden=false;el.querySelector('input').value=u.href;el.querySelector('input').select();}
+
+const input = navigation(canvas, $('stick'), Object.fromEntries(['jump', 'crouch', 'sprint', 'rise', 'sink'].map(id => [id, $(id)])), {
+  wake,
+  toggle: () => switchMode(!explorer.fly),
+  look(dx, dy) { if (session === 'playing') explorer.look(dx, dy); },
+  pause,
+  menu: () => play(),
+  touch: () => { stage.dataset.touch = 'true'; },
+  cancel() { explorer?.stop(); },
+  lockError() { showHint(words.mouseFallback); },
+  lock(value) {
+    stage.dataset.locked = String(value);
+    syncViewButton();
+    if (value) showHint('');
+  },
 });
-function visibility(){if(document.hidden)pause();}
-document.addEventListener('visibilitychange',visibility);window.addEventListener('blur',()=>{if(state==='play')pause();});
-stage.addEventListener('contentvisibilityautostatechange',e=>{skipped=e.skipped;if(skipped)pause();});
-if(!('oncontentvisibilityautostatechange' in stage) && 'IntersectionObserver' in window)new IntersectionObserver(([e])=>{skipped=!e.isIntersecting;if(skipped)pause();}).observe(stage);
-new ResizeObserver(()=>{if(view&&!broken){view.resize();if(state==='paused')view.draw();}}).observe(stage);
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail(new Error('WebGL context lost'),msg.lost);});
-window.addEventListener('pagehide',e=>{pause();if(!e.persisted){stream?.dispose();view?.dispose();}});
-$('field-seed').textContent=seed;$('book-seed').textContent=seed;$('seed').value=seed;
-$('manual').href+=location.search;mode('entry');
+
+function streetPose(chunk) {
+  const { y, yaw } = chunk.spawn;
+  const x = chunk.cx * WIDTH + chunk.spawn.x, z = chunk.cz * WIDTH + chunk.spawn.z;
+  const point = land.landing(x, z, y) || { x, y: y + EYE, z };
+  const slots = chunk.map.get(Math.round(y / LEVEL));
+  const row = Math.floor(chunk.spawn.z / TILE), column = Math.floor(chunk.spawn.x / TILE);
+  let heading = yaw, best = -Infinity;
+  for (const [dir, [dx, dz]] of DIRECTIONS.entries()) {
+    const facing = -dir * Math.PI / 2;
+    let score = .8 * Math.cos(facing - yaw), reach = 0;
+    for (let step = 0; step < 5; step++) {
+      const u = column + dx * step, v = row + dz * step;
+      if (u < 0 || u >= SIZE || v < 0 || v >= SIZE) break;
+      const tile = slots?.[v * SIZE + u];
+      if (!(tile?.ports & (1 << dir))) break;
+      score += tile.kind === 'court' ? 1.4 : 1;
+      reach++;
+    }
+    if (reach && score > best) { best = score; heading = facing; }
+  }
+  return { ...point, yaw: heading, pitch: .025, fly: false };
+}
+
+function initialize(origin) {
+  start = streetPose(origin);
+  const { x, y, z } = origin.focus ?? { x: 3, y: 1, z: 3 };
+  const frameCoordinate = tile => Math.min(WIDTH * .55, Math.max(WIDTH * .34, (tile + .5) * TILE));
+  const tx = frameCoordinate(x), tz = frameCoordinate(z), ty = y * LEVEL * .85;
+  const px = tx + WIDTH * .38, pz = tz + WIDTH * .40;
+  const py = Math.max(32, Math.max(...origin.map.keys()) * LEVEL + 11.5);
+  overlook = { x: px, y: py, z: pz, yaw: Math.atan2(px - tx, pz - tz),
+    pitch: Math.atan2(ty - py, Math.hypot(px - tx, pz - tz)) - (view.camera.aspect < .8 ? .17 : .04), fly: true };
+  explorer = new Explorer(land, overlook);
+  mode();
+}
+
+function refreshHud() {
+  hudPending = true;
+  lastHud = -Infinity;
+}
+
+function text(node, value) {
+  if (node.textContent !== value) node.textContent = value;
+}
+
+function hud(now, moving) {
+  const wait = HUD_PERIOD - (now - lastHud);
+  if (wait > 0) {
+    if (!moving && !hudTimer) hudTimer = setTimeout(() => { hudTimer = 0; wake(); }, wait + 1);
+    return;
+  }
+  clearTimeout(hudTimer);
+  hudTimer = 0;
+  hudPending = false;
+  lastHud = now;
+  const chunk = land.at(explorer.x, explorer.z), mark = chunk?.landmarkCell;
+  const bearing = ((Math.round(-explorer.yaw * 180 / Math.PI) % 360) + 360) % 360;
+  const level = Math.round(explorer.footY / LEVEL);
+  const near = mark && Math.hypot(explorer.x - (chunk.cx * WIDTH + (mark.x + .5) * TILE),
+    explorer.z - (chunk.cz * WIDTH + (mark.z + .5) * TILE)) < 22 && (explorer.fly || Math.abs(mark.y - level) <= 1);
+  const locationLabel = (near && words.landmarks[chunk.landmarkId]) || words.styles[chunk?.style] || '';
+  const heightLabel = explorer.fly ? `${Math.round(explorer.y)} m` :
+    (level === 0 ? words.levels.street : `${level < 0 ? words.levels.below : words.levels.above}${Math.abs(level) > 1 ? ` ${Math.abs(level)}` : ''}`);
+  text(districtLabel, locationLabel);
+  text(altitudeLabel, heightLabel);
+  text(bearingLabel, `${words.dirs[Math.round(bearing / 45) % 8]} ${bearing.toString().padStart(3, '0')}\u00b0`);
+  plan.draw(land, explorer);
+}
+
+function streamMotion(axes) {
+  const { yaw, vx, vz, fly } = explorer;
+  if (!axes || (!axes.side && !axes.forward)) return { yaw, vx, vz };
+  // Intent leads actual velocity on a reversal or when a district edge blocks walking.
+  const speed = (fly ? (axes.run ? 27 : 13) : axes.run ? 7 : 4) / Math.max(1, Math.hypot(axes.side, axes.forward));
+  const sin = Math.sin(yaw), cos = Math.cos(yaw);
+  return { yaw, vx: (axes.side * cos - axes.forward * sin) * speed, vz: (-axes.forward * cos - axes.side * sin) * speed };
+}
+
+function tick(now) {
+  frame = 0;
+  if (!stream || document.hidden || state === 'error') return;
+  const dt = last ? Math.min(.075, Math.max(0, (now - last) / 1000)) : 1 / 120;
+  last = now;
+  try {
+    const booting = !explorer;
+    if (booting) {
+      stream.pump();
+      const origin = land.chunks.get(ORIGIN);
+      if (!origin?.detail) { last = 0; return; }
+      initialize(origin);
+    }
+    const playing = session === 'playing';
+    let moving = false, axes;
+    if (playing) {
+      input.flushLook();
+      axes = input.axes(explorer.fly);
+      explorer.update(dt, axes);
+      if (explorer.recovered) { input.clear(); axes = undefined; }
+      else moving = Boolean(axes.side || axes.forward || axes.vertical || axes.turn || axes.tilt || explorer.moving());
+    }
+    if (session !== 'paused') {
+      stream.focus(explorer.x, explorer.z, streamMotion(axes));
+      // Publish against the current pose, not the previous frame or old teleport target.
+      if (!booting) {
+        const collisionRevision = land.revision;
+        stream.pump();
+        if (playing && explorer.pending && land.revision !== collisionRevision) wake();
+      }
+    }
+    const { cameraX: x, cameraY: y, cameraZ: z, yaw, pitch } = explorer;
+    view.pose({ x, y, z, yaw, pitch });
+    hudPending ||= view.dirty;
+    view.draw(now);
+    if (state === 'loading') status('ready');
+    if (playing && hudPending) hud(now, moving);
+    if (moving || view.dirty) wake();
+    if (!frame) last = 0;
+  } catch (error) {
+    fail(error);
+  }
+}
+
+async function boot() {
+  status('loading', words.status.loading);
+  try {
+    const { CityView } = await import('./city-render.min.js');
+    if (state === 'error') return;
+    const coarse = coarsePointer.matches;
+    try { view = new CityView(canvas, coarse); }
+    catch (error) { fail(error, words.status.unsupported); return; }
+    stream = new DistrictStream(seed, land, view, () => { if (session !== 'paused') wake(); }, fail, coarse);
+    stream.setPins(ORIGIN);
+    stream.focus(WIDTH * .5, WIDTH * .5);
+    wake();
+  } catch (error) {
+    fail(error);
+  }
+}
+
+function syncViewButton() {
+  toggleView.disabled = stage.dataset.locked === 'true' && stage.dataset.touch === 'false';
+}
+
+function touchLayout() {
+  stage.dataset.touch = String(coarsePointer.matches || lastPointerType === 'touch');
+  syncViewButton();
+}
+touchLayout();
+coarsePointer.addEventListener('change', touchLayout);
+stage.addEventListener('pointerdown', event => { lastPointerType = event.pointerType; touchLayout(); }, true);
+startButton.addEventListener('click', play);
+$('resume-game').addEventListener('click', play);
+$('reset-position').addEventListener('click', event => play(event, true));
+$('return-menu').addEventListener('click', title);
+$('pause-game').addEventListener('click', pause);
+toggleView.addEventListener('click', () => switchMode(!explorer.fly));
+walkView.addEventListener('change', () => switchMode(false));
+flyView.addEventListener('change', () => switchMode(true));
+// Stay paused until Resume supplies the activation needed to recapture the mouse.
+pauseMenu.addEventListener('cancel', event => event.preventDefault());
+$('retry').addEventListener('click', () => location.reload());
+const search = new URLSearchParams(location.search);
+for (const el of document.querySelectorAll('a[data-guide-link], a[data-site-language]')) {
+  if (!search.has('seed')) continue;
+  const url = new URL(el.href);
+  url.searchParams.set('seed', seed);
+  el.href = url;
+}
+$('seed').value = seed;
+seedForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const url = new URL(location.href), next = normalizeSeed($('seed').value);
+  if (next === seed) { seedForm.closest('details')?.removeAttribute('open'); return; }
+  url.searchParams.set('seed', next);
+  location.assign(url);
+});
+
+function suspend() {
+  if (session === 'playing') pause();
+  else input.cancel();
+  cancelAnimationFrame(frame);
+  frame = last = 0;
+}
+document.addEventListener('visibilitychange', () => document.hidden ? suspend() : wake());
+window.addEventListener('blur', suspend);
+window.addEventListener('focus', wake);
+window.addEventListener('pageshow', wake);
+window.addEventListener('pagehide', event => {
+  suspend();
+  if (!event.persisted) { stream?.dispose(); view?.dispose(); }
+});
+const shortcutBar = document.querySelector('.shortcut-bar');
+const resizeObserver = new ResizeObserver(entries => {
+  for (const { target, borderBoxSize } of entries) {
+    if (target === shortcutBar) {
+      const height = borderBoxSize?.[0]?.blockSize ?? shortcutBar.offsetHeight;
+      stage.style.setProperty('--shortcut-height', `${height}px`);
+    } else if (view && state !== 'error') { view.resize(); wake(); }
+  }
+});
+resizeObserver.observe(canvas);
+resizeObserver.observe(shortcutBar, { box: 'border-box' });
+canvas.addEventListener('webglcontextlost', event => {
+  event.preventDefault();
+  fail(new Error('WebGL context lost'), words.status.lost);
+});
+// Paint the title controls before importing the renderer and starting world generation.
+requestAnimationFrame(() => { setTimeout(boot, 0); });

@@ -10,8 +10,8 @@ from playwright.sync_api import expect, sync_playwright
 STAGE = '.shape-viewport'
 PHOTOS = '.shape-photo'
 NS = '{http://www.w3.org/2000/svg}'
-SLOTS = """() => Array.from(document.querySelectorAll('.layout-frame [data-photo-id]'),
-    photo => [photo.dataset.photoId, photo.style.left, photo.style.top, photo.style.width, photo.style.height]).sort()"""
+SLOTS = """() => Array.from(document.querySelectorAll('.layout-frame [data-photo-slot]'),
+    photo => [photo.dataset.photoSlot, photo.style.left, photo.style.top, photo.style.width, photo.style.height]).sort()"""
 
 
 def mode(page, key):
@@ -27,10 +27,11 @@ def wait_shape(page, originals=4):
         return new Set(photos.map(photo => photo.dataset.source)).size === n &&
           photos.every(photo => photo.complete && photo.naturalWidth > 0);
     }""", arg=originals, timeout=15000)
-    assert page.locator(PHOTOS).evaluate_all("""photos => photos.every(photo =>
-        Math.abs((parseFloat(photo.style.width) / parseFloat(photo.style.height)) /
-          (photo.naturalWidth / photo.naturalHeight) - 1) < 0.002 &&
-        getComputedStyle(photo).objectFit === 'contain')""")
+    assert page.locator(PHOTOS).evaluate_all("""photos => photos.every(photo => {
+        const {width, height} = photo.parentElement.style;
+        return Math.abs((parseFloat(width) / parseFloat(height)) /
+          (photo.naturalWidth / photo.naturalHeight) - 1) < 0.002 && getComputedStyle(photo).objectFit === 'contain';
+      })""")
 
 
 def assert_inside_polygon(page):
@@ -79,8 +80,9 @@ def desktop(browser, base):
     for word in ('LOVE', '2026', '\u7167\u7247'):
         text.fill(word)
         wait_shape(page)
-        expect(page.get_by_role('img', name=f'Photo collage: {word}', exact=True)).to_be_visible()
-    assert page.evaluate("[...document.fonts].some(face => face.family === 'PholoPixel' && face.status === 'loaded')")
+        expect(page.get_by_role('group', name=f'Photo collage: {word}', exact=True)).to_be_visible()
+    pixel_font_loaded = "() => [...(globalThis.fonts || globalThis.document?.fonts || [])].some(face => face.family === 'PholoPixel' && face.status === 'loaded')"
+    assert page.evaluate(pixel_font_loaded) or any(worker.evaluate(pixel_font_loaded) for worker in page.workers if 'shapeLayout.worker' in worker.url)
     reuse = page.get_by_label('Reuse photos')
     reuse.uncheck()
     wait_shape(page)
@@ -119,6 +121,25 @@ def desktop(browser, base):
     mode(page, 'rectangle')
     expect(page.locator('.download-action')).to_be_enabled(timeout=15000)
     assert page.evaluate(SLOTS) == slots
+
+    # A repeated tile edits the original, not just that copy of it.
+    mode(page, 'text')
+    text.fill('LOVE')
+    wait_shape(page)
+    aurora = page.locator('.shape-photo[data-source="sample-aurora"]')
+    assert aurora.count() > 1
+    aurora.nth(1).locator('..').locator('.photo-options-trigger').click()
+    menu = page.locator('.pholo-photo-options')
+    menu.get_by_role('button', name='Bigger', exact=True).click()
+    wait_shape(page)
+    aurora.first.locator('..').locator('.photo-options-trigger').click()
+    expect(menu.get_by_role('button', name='Bigger', exact=True)).to_have_attribute('aria-pressed', 'true')
+    menu.get_by_role('button', name='Remove photo', exact=True).click()
+    wait_shape(page, originals=3)
+    expect(aurora).to_have_count(0)
+    expect(page.locator('.asset-dock').get_by_alt_text('Aurora', exact=True)).to_have_count(0)
+    svg = ET.fromstring(download(page))
+    assert len(svg.findall(f'.//{NS}image')) == 3
     assert not errors, errors
     page.close()
 

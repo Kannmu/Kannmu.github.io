@@ -1,54 +1,132 @@
 {%- assign t = site.data.foldlight[page.lang] -%}
-{%- assign games_path = '/games/' -%}{%- if page.lang == 'zh-CN' -%}{%- assign games_path = '/zh/games/' -%}{%- endif -%}
-<main id="game" class="stage" data-state="entry" aria-labelledby="game-name">
-  <picture id="cover"><source media="(max-aspect-ratio: 4/5)" srcset="{{ '/games/foldlight/cover-tall.webp' | relative_url }}"><img src="{{ '/games/foldlight/cover.webp' | relative_url }}" width="1600" height="900" fetchpriority="high" alt=""></picture>
-  <canvas id="city" tabindex="-1" aria-label="{{ t.canvas }}" hidden></canvas>
-  <nav class="topbar" aria-label="{{ t.games }}">
-    <a class="glass back" href="{{ games_path | relative_url }}">{% include ui-icon.html name='arrow-left' %}{{ t.games }}</a>
-    <div class="bearing" id="bearing" aria-label="{{ t.compass }}" hidden><i aria-hidden="true"></i><span id="bearing-value"></span><i aria-hidden="true"></i></div>
-    {% include locale-switch.html class='glass locale' %}
-    <button class="glass" id="pause" type="button" hidden><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>{{ t.pause }}</button>
-  </nav>
-  <section id="gate" class="gate" aria-labelledby="game-name">
-    <div class="title-mark" aria-hidden="true"><svg width="52" height="38" viewBox="0 0 52 38" fill="none"><path d="M2 33 18 5h13L15 33H2Zm20 0L38 5l12 28H22Z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
-    <h1 id="game-name">{{ t.title }}</h1>
-    <p id="intro" role="status"></p>
-    <div class="entry-actions"><button type="button" id="enter" class="primary" disabled>{{ t.enter }} {% include ui-icon.html name='arrow-up-right' %}</button>
-      <button type="button" class="glass" data-book disabled>{% include ui-icon.html name='book-open' %}{{ t.journal }}</button></div>
-    <noscript>{{ t.javascript }}</noscript>
-  </section>
-  <div class="gate-seed" id="field-seed" aria-hidden="true"></div>
-  <div id="hud" hidden>
-    <span id="reticle" aria-hidden="true"></span>
-    <button class="glass book-shortcut" data-book type="button" aria-label="{{ t.journal }}" data-tip="{{ t.journal }}" aria-keyshortcuts="J">{% include ui-icon.html name='book-open' %}<span id="count"></span></button>
-    <div id="aim-tools" class="aim-tools"><span id="target-name"></span><div class="aim-row">
-      <button type="button" id="print" class="glass" aria-keyshortcuts="E">{% include ui-icon.html name='focus' %}{{ t.print }}</button>
-      <button type="button" id="fold" class="glass" aria-keyshortcuts="F">{% include ui-icon.html name='sparkles' %}{{ t.fold }}</button>
-    </div></div>
-    <span id="stick" class="stick" aria-hidden="true"><i></i></span>
-    <button class="glass jump" id="jump" type="button" aria-label="{{ t.jump }}">{% include ui-icon.html name='arrow-up-to-line' %}</button>
+{%- assign games_path = '/games/' -%}
+{%- if page.lang == 'zh-CN' -%}{%- assign games_path = '/zh/games/' -%}{%- endif -%}
+{%- assign guide_path = page.url | append: 'guide/' | relative_url -%}
+<main id="game" class="stage" data-state="loading" data-session="title" data-mode="fly" data-locked="false" data-touch="false" aria-label="{{ t.title | escape }}">
+  <div class="game-scene">
+  <canvas id="city" tabindex="-1" aria-label="{{ t.canvas | escape }}">{{ t.canvas | escape }}</canvas>
+  <img id="cover" data-src="{{ '/games/foldlight/cover.webp' | relative_url }}" width="1600" height="900" decoding="async" alt="">
+
+  <div id="start-screen" class="title-screen">
+    <header class="topbar">
+      <nav class="site-links" aria-label="{{ t.navigation | escape }}">
+        <a class="action glass" href="{{ games_path | relative_url }}">{% include ui-icon.html name='arrow-left' %}{{ t.games | escape }}</a>
+        <a class="action glass" id="manual" href="{{ guide_path }}" data-guide-link>{% include ui-icon.html name='book-open' %}{{ t.controls | escape }}</a>
+        {% include locale-switch.html class='action glass locale' %}
+      </nav>
+    </header>
+    <div class="title-panel">
+      <h1 id="game-name" class="brand">{{ t.title | escape }}</h1>
+      <div class="start-actions">
+        <button class="action primary" id="start-game" type="button">
+          <svg class="ui-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8Z"/></svg>
+          {{ t.start | escape }}
+        </button>
+        <div class="notice">
+          <p id="status" role="status">{{ t.status.loading | escape }}</p>
+          <button class="action glass" id="retry" type="button" hidden>{% include ui-icon.html name='refresh-cw' %}{{ t.status.retry | escape }}</button>
+          <noscript><p>{{ t.javascript | escape }}</p></noscript>
+        </div>
+        <details id="seed-options" class="seed-options">
+          <summary class="action glass">{{ t.seedOptions | escape }}{% include ui-icon.html name='chevron-down' %}</summary>
+          <form id="seed-form" class="seed-form glass" method="get" action="{{ page.url | relative_url }}">
+            <label for="seed">{{ t.seedLabel | escape }}</label>
+            <div class="seed-row">
+              <input type="text" id="seed" name="seed" maxlength="48" spellcheck="false" autocapitalize="off" dir="auto">
+              <button type="submit" class="action primary">{{ t.open | escape }}</button>
+            </div>
+          </form>
+        </details>
+      </div>
+    </div>
   </div>
-  <p id="message" class="toast" role="status"></p>
+
+  <div id="stick" class="stick" aria-hidden="true"><span></span></div>
+  <div class="reticle" aria-hidden="true"></div>
+  <div id="play-hud" class="hud" inert>
+    <div class="hud-actions">
+      <button class="action glass" id="toggle-view" type="button" aria-label="{{ t.modeSwitch | escape }}" title="{{ t.modeSwitch | escape }}" aria-keyshortcuts="V M" aria-pressed="true">
+        {% include ui-icon.html name='focus' class='walk-symbol' %}{% include ui-icon.html name='plane' class='fly-symbol' %}
+        <span class="mode-label" data-mode="walk" aria-hidden="true">{{ t.walk | escape }}</span>
+        <span class="mode-label" data-mode="fly" aria-hidden="true">{{ t.fly | escape }}</span>
+        <kbd class="view-key" aria-hidden="true">V</kbd>
+      </button>
+      <button class="action glass" id="pause-game" type="button" aria-label="{{ t.pause | escape }}" title="{{ t.pause | escape }}" aria-keyshortcuts="Escape" aria-haspopup="dialog" aria-controls="pause-menu">
+        <svg class="ui-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
+      </button>
+    </div>
+
+    <aside class="atlas glass" aria-labelledby="atlas-name">
+      <div class="atlas-head">
+        <h2 id="atlas-name">{{ t.map | escape }}</h2>
+        <div class="bearing">
+          <span class="sr-only">{{ t.compass | escape }}:</span>
+          <span id="bearing-value"></span>
+        </div>
+      </div>
+      <canvas id="map" width="150" height="150" role="img" aria-label="{{ t.mapCanvas | escape }}" aria-describedby="plan-description">{{ t.mapCanvas | escape }}</canvas>
+      <p class="sr-only" id="plan-description">{{ t.mapDescription | escape }}</p>
+      <dl class="location">
+        <div><dt class="sr-only">{{ t.district | escape }}</dt><dd id="district"></dd></div>
+        <div><dt class="sr-only">{{ t.altitude | escape }}</dt><dd id="altitude"></dd></div>
+      </dl>
+    </aside>
+
+    <p id="control-hint" class="control-hint" role="status"></p>
+    <div class="touch-actions walk-actions" role="group" aria-label="{{ t.ground | escape }}">
+      <button class="action glass" id="sprint" type="button" aria-pressed="false">{{ t.sprint | escape }}</button>
+      <button class="action glass" id="crouch" type="button" aria-pressed="false">{{ t.crouch | escape }}</button>
+      <button class="action glass" id="jump" type="button">{{ t.jump | escape }}</button>
+    </div>
+    <div class="touch-actions flight-controls" role="group" aria-label="{{ t.vertical | escape }}">
+      <button class="action glass" id="sink" type="button" aria-label="{{ t.sink | escape }}" title="{{ t.sink | escape }}">{% include ui-icon.html name='arrow-down-to-line' %}</button>
+      <button class="action glass" id="rise" type="button" aria-label="{{ t.rise | escape }}" title="{{ t.rise | escape }}">{% include ui-icon.html name='arrow-up-to-line' %}</button>
+    </div>
+  </div>
+  </div>
+
+  <dialog id="pause-menu" aria-labelledby="pause-title" closedby="none">
+    <h1 id="pause-title">{{ t.paused | escape }}</h1>
+    <div class="pause-controls">
+      <button class="action primary" id="resume-game" type="button" autofocus>
+        <svg class="ui-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8Z"/></svg>
+        {{ t.resume | escape }}
+      </button>
+      <fieldset class="pause-views">
+        <legend class="sr-only">{{ t.shortcuts.view | escape }}</legend>
+        <label><input class="sr-only" type="radio" name="pause-view" id="pause-view-walk" value="walk" checked>
+          <span class="action">{% include ui-icon.html name='focus' %}{{ t.firstPerson | escape }}</span>
+        </label>
+        <label><input class="sr-only" type="radio" name="pause-view" id="pause-view-fly" value="fly">
+          <span class="action">{% include ui-icon.html name='plane' %}{{ t.aerialView | escape }}</span>
+        </label>
+      </fieldset>
+    </div>
+    <p id="pause-view-status" role="status"></p>
+    <div class="pause-actions">
+      <button class="action glass" id="reset-position" type="button">{% include ui-icon.html name='refresh-cw' %}{{ t.home | escape }}</button>
+      <button class="action glass" id="return-menu" type="button">{% include ui-icon.html name='house' %}{{ t.returnMenu | escape }}</button>
+      <a class="action glass" id="manual-pause" href="{{ guide_path }}" data-guide-link>{% include ui-icon.html name='book-open' %}{{ t.controls | escape }}</a>
+    </div>
+    <div class="plan-setting">
+      <label for="map-layer">{{ t.mapLayer | escape }}</label>
+      <select id="map-layer">
+        <option value="">{{ t.planFollow | escape }}</option>
+      </select>
+    </div>
+  </dialog>
+  <aside class="shortcut-bar" aria-label="{{ t.shortcuts.label | escape }}">
+    <ul class="shortcuts" role="list">
+      <li class="shortcut-view"><kbd>V</kbd><span class="key-separator">/</span><kbd>M</kbd><span>{{ t.modeSwitch | escape }}</span></li>
+      <li><kbd>WASD</kbd><span class="key-separator">/</span><kbd aria-hidden="true">←↑↓→</kbd><span class="sr-only">{{ t.shortcuts.arrows | escape }}</span><span>{{ t.shortcuts.move | escape }}</span></li>
+      <li><span class="keycap">{{ t.shortcuts.mouse | escape }}</span><span class="key-separator">/</span><kbd>IJKL</kbd><span>{{ t.shortcuts.look | escape }}</span></li>
+      <li><kbd>Shift</kbd> <span>{{ t.sprint | escape }}</span></li>
+      <li><kbd>{{ t.shortcuts.space | escape }}</kbd> <span>{{ t.jump | escape }}</span></li>
+      <li><kbd>C</kbd> <span>{{ t.crouch | escape }}</span></li>
+      <li><kbd>Q</kbd><span class="key-separator">/</span><kbd>{{ t.shortcuts.space | escape }}</kbd><span>{{ t.shortcuts.rise | escape }}</span></li>
+      <li><kbd>E</kbd><span class="key-separator">/</span><kbd>C</kbd><span>{{ t.shortcuts.sink | escape }}</span></li>
+      <li><kbd>Esc</kbd> <span>{{ t.pause | escape }}</span></li>
+    </ul>
+  </aside>
 </main>
-<dialog id="book" aria-labelledby="book-title">
-  <header class="book-head"><div>{% include ui-icon.html name='book-open' %}<h2 id="book-title">{{ t.journal }}</h2></div>
-    <form method="dialog"><button class="icon-button" aria-label="{{ t.close }}">{% include ui-icon.html name='x' %}</button></form>
-  </header>
-  <section class="prints" aria-labelledby="prints-title"><div class="section-head"><h3 id="prints-title">{{ t.prints }}</h3><span id="book-count"></span></div>
-    <ul id="stamps"></ul>
-  </section>
-  <details class="foldout" id="map-fold"><summary>{{ t.map }} <bdi id="map-total"></bdi></summary>
-    <div class="map-sheet"><svg id="map" viewBox="0 0 280 140" role="img" aria-label="{{ t.areas }}"></svg></div>
-    <form id="mark-form"><label for="place-name">{{ t.place }}</label><div class="seed-row"><input id="place-name" type="text" maxlength="32" dir="auto"><button id="mark">{{ t.mark }}</button></div></form>
-    <ul id="places-list"></ul>
-  </details>
-  <details class="foldout" id="world-settings"><summary>{{ t.world }} <bdi id="book-seed"></bdi></summary>
-    <form id="seed-form" method="get"><label for="seed">{{ t.worldName }}</label><div class="seed-row"><input type="text" id="seed" name="seed" maxlength="48" required dir="auto"><button>{{ t.open }}</button><button class="icon-button" type="button" id="share" aria-label="{{ t.share }}" data-tip="{{ t.share }}">{% include ui-icon.html name='copy' %}</button></div></form>
-    <label id="share-fallback" hidden>{{ t.status.copyManually }}<input readonly></label>
-    <fieldset id="sunlight"><legend>{{ t.sunlight }}</legend>{% assign times = 'morning,noon,dusk' | split: ',' %}{% for time in times %}<label><input type="radio" name="sun" value="{{ time }}">{{ t[time] }}</label>{% endfor %}</fieldset>
-    <div class="places"><button type="button" id="home">{% include ui-icon.html name='compass' %}{{ t.home }}</button><button type="button" id="undo">{{ t.undo }}</button></div>
-  </details>
-  <a id="manual" class="guide-link" href="{{ page.url | append: 'guide/' | relative_url }}">{% include ui-icon.html name='gamepad-2' %}{{ t.controls }} {% include ui-icon.html name='arrow-up-right' %}</a>
-  <p id="book-status" role="status"></p>
-</dialog>
 <script type="application/json" id="words">{{ t | jsonify }}</script>

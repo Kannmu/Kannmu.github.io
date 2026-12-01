@@ -1,5 +1,6 @@
 import { readDocumentText } from '../shared/document-text.mjs';
-import { downloadFile } from '../shared/runtime.js';
+import { downloadFile, copyText } from '../shared/runtime.js';
+import { buildAgentPrompt } from './prompts.mjs';
 import { maxCharacters, pageBounds, segments } from './spans.mjs';
 
 const el = key => document.getElementById(`rf-${key}`);
@@ -19,6 +20,7 @@ const node = (tag, value, cls) => {
 };
 let result = null, bounds = [], page = 0, selected = -1, filter = 'all', filtered = [], screen = 'draft';
 let job = 0, worker, pending = '', filename = '';
+let copyTimer, copyAttempt = 0, lastAnnouncement = '';
 
 function status(message = '', error = false) {
   el('status').textContent = message;
@@ -33,11 +35,13 @@ function controls() {
   el('filename').textContent = filename || t.formats;
   el('run').hidden = screen === 'review' && !result?.partial;
   el('download').hidden = screen !== 'review' || !result?.findings.length;
+  el('export').hidden = screen !== 'review' || !result?.languages.includes('en') || Boolean(pending);
   if (length > maxCharacters) status(t.limitation, true);
 }
 function view(mode) {
   screen = mode;
   const review = mode === 'review';
+  if (!review) resetCopy();
   el('draft-pane').hidden = review;
   el('review-pane').hidden = !review;
   for (const [tab, on] of [['draft-tab', !review], ['review-tab', review]]) {
@@ -140,13 +144,18 @@ function filters() {
 function descriptions(item) {
   const rule = rules.get(item.family)[lang];
   let why = rule.why, tip = rule.tip, rewrite = '';
-  if (item.family === 'dependency') why = item.lang === 'en' ? sub(t.gap, { ...item, n: item.gap }) : sub(t.modifier, item);
+  if (item.family === 'dependency') why = sub(t.gap, { ...item, n: item.gap });
   if (item.family === 'agency') why = `${sub(t.agent, item)} ${why}`;
-  if (item.family === 'stack' && item.count) why = `${sub(t.stackCount, { n: item.count })} ${why}`;
+  if (item.family === 'stack' && item.count) why = `${sub(t.stackCount, { n: item.count, units: item.units })} ${why}`;
   if (item.family === 'relative') {
     if (item.variant === 'reduced') {
       tip = t.reduced; rewrite = input.value.slice(item.start, item.insert) + ' that' + input.value.slice(item.insert, item.end);
     } else tip = t.overt;
+  }
+  if (item.family === 'pair' && item.replacement) {
+    why = sub(t.pairEvidence, { replacement: item.replacement, ...item.evidence.preferred });
+    tip = t.pairTip;
+    rewrite = item.replacement;
   }
   return { why, tip, rewrite };
 }
@@ -160,19 +169,20 @@ function note() {
   el('note-title').textContent = rule[lang].name;
   el('why').hidden = !item; el('edit').hidden = !item; el('steps').hidden = !item;
   el('overlaps').hidden = true; el('rewrite').hidden = true;
-  el('quote').lang = item ? (item.lang === 'en' ? 'en' : 'zh-CN') : lang;
+  const quote = el('quote'), tipText = el('tip');
+  quote.lang = item?.lang || 'en';
   if (!item) {
-    const example = lang === 'zh-CN' ? rule.zh_example : rule.example;
-    el('note-kicker').textContent = t.exampleLabel; el('quote').textContent = example[0];
-    el('tip-label').textContent = t.rewrite; el('tip').textContent = example[1]; return;
+    const example = rule.example;
+    el('note-kicker').textContent = t.exampleLabel; quote.textContent = example[0];
+    el('tip-label').textContent = t.rewrite; tipText.lang = 'en'; tipText.textContent = example[1]; return;
   }
   const index = filtered.findIndex(f => f.id === selected);
-  el('note-kicker').textContent = item.lang === 'en' ? t.english : t.chinese;
+  el('note-kicker').textContent = t.selected;
   el('position').textContent = `${fmt.format(index + 1)}/${fmt.format(filtered.length)}`;
   el('prev').disabled = index <= 0; el('next').disabled = index >= filtered.length - 1;
-  el('quote').textContent = input.value.slice(item.start, item.end);
+  quote.textContent = input.value.slice(item.start, item.end);
   const { why, tip, rewrite } = descriptions(item);
-  el('why').textContent = why; el('tip-label').textContent = t.tip; el('tip').textContent = tip;
+  el('why').textContent = why; el('tip-label').textContent = t.tip; tipText.lang = lang; tipText.textContent = tip;
   if (rewrite) { el('rewrite').lang = 'en'; el('rewrite').textContent = rewrite; el('rewrite').hidden = false; }
   const others = filtered.filter(f => f.id !== selected && f.start < item.end && f.end > item.start);
   if (others.length) {
@@ -211,12 +221,50 @@ function turn(dir) {
   paint(); note(); preview.scrollTop = 0;
   keepNavigationFocus(focused, 'prev-page', 'next-page');
 }
+function clearCopyFeedback() {
+  clearTimeout(copyTimer);
+  for (const button of [el('prompt-en'), el('prompt-zh')]) button.removeAttribute('data-copied');
+  el('copy-feedback').textContent = '';
+  el('copy-feedback').removeAttribute('data-error');
+}
+function resetCopy() {
+  copyAttempt++;
+  clearCopyFeedback();
+  el('prompt-text').value = '';
+  el('manual').hidden = true;
+}
+async function copyPrompt(button, target, command) {
+  if (el('export').hidden) return;
+  const attempt = ++copyAttempt;
+  const language = command === '--copy-zh' ? 'zh-CN' : 'en';
+  const prompt = buildAgentPrompt(input.value, result.findings, rules, language, { partial: result.partial });
+  clearCopyFeedback();
+  let copied = false;
+  try { await copyText(prompt); copied = true; } catch { /* Offer the exact text for manual copy. */ }
+  if (attempt !== copyAttempt || el('export').hidden) return;
+  el('manual').hidden = copied;
+  target.value = copied ? '' : prompt;
+  target.lang = language;
+  const feedback = el('copy-feedback');
+  const text = copied ? t.promptCopied : t.copyFailed;
+  const message = text === lastAnnouncement ? `${text}\u00a0` : text;
+  feedback.textContent = lastAnnouncement = message;
+  feedback.toggleAttribute('data-error', !copied);
+  if (copied) {
+    button.setAttribute('data-copied', '');
+    copyTimer = setTimeout(clearCopyFeedback, 3200);
+  } else {
+    target.focus({ preventScroll: true });
+    target.select();
+  }
+}
+
 function exportNotes() {
   const text = input.value;
   const lines = [t.title, `${t.familyCount.replace('{n}', String(result.findings.length))}`, ''];
   for (const [i, f] of result.findings.entries()) {
     const { why, tip, rewrite } = descriptions(f);
-    lines.push(`${i + 1}. ${rules.get(f.family)[lang].name} · ${f.lang === 'en' ? t.english : t.chinese}`, text.slice(f.start, f.end), why, `${t.tip}: ${tip}`, ...(rewrite ? [rewrite] : []), '');
+    lines.push(`${i + 1}. ${rules.get(f.family)[lang].name}`, text.slice(f.start, f.end), why, `${t.tip}: ${tip}`, ...(rewrite ? [rewrite] : []), '');
   }
   if (result.partial) lines.push(t.referenceError);
   downloadFile(lines.join('\n'), 'reading-friction-notes.txt');
@@ -229,6 +277,19 @@ el('clear').addEventListener('click', () => { input.value = ''; changed(); input
 el('import').addEventListener('click', () => el('file').click());
 el('file').addEventListener('change', e => { chooseFile(e.target.files[0]); e.target.value = ''; });
 el('run').addEventListener('click', check); el('download').addEventListener('click', exportNotes);
+const promptTarget = el('prompt-text');
+if ('CommandEvent' in window && 'commandForElement' in HTMLButtonElement.prototype) {
+  document.addEventListener('command', event => {
+    if (event.target === promptTarget && ['--copy-en', '--copy-zh'].includes(event.command)) {
+      copyPrompt(event.source, promptTarget, event.command);
+    }
+  }, true);
+} else {
+  el('export').addEventListener('click', event => {
+    const button = event.target.closest('button[commandfor="rf-prompt-text"]');
+    if (button && !event.defaultPrevented) copyPrompt(button, promptTarget, button.getAttribute('command'));
+  });
+}
 el('draft-tab').addEventListener('click', () => view('draft'));
 el('review-tab').addEventListener('click', () => { if (result) view('review'); });
 document.querySelector('.rf-tabs').addEventListener('keydown', e => {

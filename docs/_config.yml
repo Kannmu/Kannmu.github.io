@@ -34,22 +34,13 @@ asset_versions:
 # Keep the publisher in sync with ads.txt and the standalone tools' Vite builds.
 adsense_publisher: ca-pub-7629675373716127
 
-# Ownership verification is independent of ad serving. Enable the runtime only
-# after enabling and testing a Google-certified CMP in AdSense Privacy & messaging.
-# Then opt in editorial pages individually with `ads: true`.
+# Verification is independent of ad serving. Enable this only after checking
+# that Auto ads are off, consent is configured, and the launch checklist passes.
+# Exact routes live in _data/manual_ads.json. Use responsive Display unit IDs.
 adsense_serving_enabled: false
-
-# Manual ad units. Create the units in the AdSense dashboard, then paste each
-# `data-ad-slot` value here — the includes pick them up automatically:
-#   _includes/ad-unit.html  →  slot="in_article" | "footer" | "home_mid"
-# Leave them empty to rely on Auto ads alone (the tag alone is enough: Auto ads
-# decides placement in the AdSense dashboard). A local `jekyll serve` build
-# draws a dashed placeholder where each unit would sit, so the layout can be
-# reviewed without live ads.
 adsense_slots:
-  in_article: ""
-  footer: ""
-  home_mid: ""
+  tool_end: ""
+  article_end: ""
 
 author:
   name: Linhan Fan

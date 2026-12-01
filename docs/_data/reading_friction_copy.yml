@@ -1,22 +1,22 @@
 en:
-  title: Reading Friction
-  subject: AI writing · Readability
+  title: Reading Friction for English
+  subject: AI-generated English
   local: On this device
   draft: Draft
   highlights: Annotated text
-  input: Draft text
-  placeholder: Paste an English or Chinese passage…
-  sample: Try a sample
+  input: English draft
+  placeholder: Paste English text…
+  sample: Try an English sample
   clear: Clear draft
   import: Import file
   formats: TXT · MD · DOCX
-  check: Check text
+  check: Check English text
   chars: characters
   importing: Reading file…
   checking: Checking text…
   results: '{n} marks in this draft.'
   noMarks: No matching patterns in this draft.
-  noProse: No English or Chinese prose found.
+  noProse: No readable prose found. Paste English text to check it.
   patternList: Patterns
   all: All patterns
   familyCount: '{n} marks'
@@ -34,24 +34,31 @@ en:
   after: After
   edit: Edit this passage
   report: Download notes
-  guide: The six patterns
-  english: English study
-  chinese: Chinese editing rule
+  guide: Six English readability patterns
   study: 'In the English study, all nine frontier or near-frontier models used more unusual word sequences and more inanimate subjects with people-like verbs than human writers. Other patterns varied by model and setting.'
-  scope: 'English: six local checks. Chinese: noun strings, long modifiers and personification.'
-  pairMethod: 'The word-pair check uses a fixed sample of Hacker News comments and arXiv abstracts from 2021–22.'
+  scope: This check is for English text only.
+  pairMethod: The checker compares selected word pairings with examples from general and technical English.
+  pairEvidence: '“{replacement}” appears in {general} general and {technical} technical sample documents.'
+  pairTip: Use the familiar wording if it keeps the meaning.
+  stackCount: '{n} nouns in {units} groups after familiar compounds are joined.'
+  promptGroup: Copy a revision prompt
+  promptHint: Paste the prompt into your AI or agent chat. Provide the English draft separately if needed.
+  copyEnglish: Copy English prompt
+  copyChinese: 复制中文提示词
+  promptCopied: Prompt copied.
+  copyFailed: Copy did not work. Copy the text below.
+  manualPrompt: Revision prompt
   paper: Read the paper
-  reference: Explore the reference data
+  reference: Corpus sources
   reduced: 'Here the connecting word is missing. Try inserting “that”:'
   overt: 'A connecting word is already present. Try a separate sentence for the action.'
   gap: '“{left}” and “{right}” have {n} words between them.'
   agent: '“{left}” is paired with the action “{right}”.'
   modifier: 'The reader waits until “{right}” to find out what the description is about.'
-  stackCount: '{n} nouns in a row.'
   overlap: Also marked here
   replace: Replace the current draft with the sample?
   limitation: Up to 100,000 characters per draft.
-  referenceError: The word-pair reference did not load. The other checks ran. Check again to retry.
+  referenceError: The English word and phrase evidence could not load. Basic checks ran. Check again to retry.
   error: Could not check this draft. Please try again.
   noscript: Enable JavaScript to check a draft. The examples below are available without it.
   errors:
@@ -67,26 +74,28 @@ en:
 
     The plan, after three meetings with parents from the north side of town, is ready. Our worksheet hopes to explain the change. Please calendar the review.
 
-    The team calls the time spent concentrating an “attention budget”.
+    The user feedback response deadline escalation policy changed.
+
+    We had to cancel the hike because of strong rain.
 zh-CN:
-  title: 难读片段检查器
-  subject: AI 写作 · 可读性
+  title: 英文难读片段检查器
+  subject: AI 生成的英文
   local: 本机处理
   draft: 原稿
   highlights: 批注稿
-  input: 原稿正文
-  placeholder: 粘贴一段中文或英文…
-  sample: 试读示例
+  input: 英文原稿
+  placeholder: 粘贴英文文本…
+  sample: 试读英文示例
   clear: 清空原稿
   import: 导入文件
   formats: TXT · MD · DOCX
-  check: 检查文字
+  check: 检查英文
   chars: 字符
   importing: 正在读取文件…
   checking: 正在检查…
   results: '这份原稿有 {n} 处标记。'
   noMarks: 这份原稿没有匹配到的写法。
-  noProse: 未找到可检查的中文或英文正文。
+  noProse: 未找到可读正文，请粘贴英文文本。
   patternList: 标记类型
   all: 全部类型
   familyCount: '{n} 处标记'
@@ -104,24 +113,31 @@ zh-CN:
   after: 改写
   edit: 在原稿中编辑
   report: 下载批注
-  guide: 六种写法对照
-  english: 英文研究
-  chinese: 中文编辑规则
+  guide: 六种英文写法对照
   study: 论文比较了英文文本：九个前沿或近前沿模型都比人类作者更常使用少见词组，也更常把人的动作安在事物上。其他写法的差异因模型和场景而异。
-  scope: 英文对应论文的六组特征；中文另设三项编辑提示：名词串、过长的前置修饰语和拟人表达。
-  pairMethod: 英文词组对照取自 2021–2022 年 Hacker News 评论和 arXiv 摘要的固定样本。
+  scope: 这项检查只针对英文文本。
+  pairMethod: 检查器对照通用和专业英文中的用例，标记有明确改写方向的搭配。
+  pairEvidence: '“{replacement}”见于 {general} 篇通用语料和 {technical} 篇专业语料。'
+  pairTip: 意思相同，就换成更自然的搭配。
+  stackCount: '这 {n} 个名词可以合成 {units} 组。'
+  promptGroup: 复制修改提示词
+  promptHint: 将提示词粘贴到 AI 或 Agent 的对话中；如果对方还没有原稿，请另行提供。
+  copyEnglish: Copy English prompt
+  copyChinese: 复制中文提示词
+  promptCopied: 已复制提示词。
+  copyFailed: 无法自动复制，请复制下方文本。
+  manualPrompt: 修改提示词
   paper: 阅读论文
-  reference: 查看参考数据
+  reference: 语料来源
   reduced: '这里省略了关系词。可以试着补上 that：'
   overt: 已有关系词，可以把从句中的动作单独写成一句。
   gap: '“{left}”与“{right}”中间隔着 {n} 个词。'
   agent: '“{left}”搭配了动作“{right}”。'
   modifier: '直到读到“{right}”，才知道前面一长串话在描述什么。'
-  stackCount: '{n} 个名词连在了一起。'
   overlap: 此处还有
   replace: 用示例替换现在的原稿吗？
   limitation: 每份原稿最多检查 100,000 个字符，请分段检查。
-  referenceError: 词对参考数据加载失败，其他类型已检查。再次检查即可重试。
+  referenceError: 英语词汇与词组语料未能加载，基础检查已完成。再次检查会重试。
   error: 未能检查这份原稿，请重试。
   noscript: 开启 JavaScript 可检查原稿，下方示例无需开启即可阅读。
   errors:
@@ -133,6 +149,10 @@ zh-CN:
     browser: 请用新版浏览器打开此 Word 文件，或直接粘贴文字。
     empty: 文件中未找到可读取的正文。
   sampleText: |-
-    项目组写了一份用户反馈处理流程优化方案。这份报告希望解释同学们为什么反复填写同一张表。
+    The school bus route map needs an update. The map the drivers reviewed on Friday was hard to read.
 
-    针对过去三个学期各班学生反复提出的问题的方案，已经交到教务处。老师打算周五找两位同学一起看。
+    The plan, after three meetings with parents from the north side of town, is ready. Our worksheet hopes to explain the change. Please calendar the review.
+
+    The user feedback response deadline escalation policy changed.
+
+    We had to cancel the hike because of strong rain.

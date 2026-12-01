@@ -4,7 +4,7 @@
 import argparse
 import base64
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError, expect, sync_playwright
 
 
 VIEWPORT = '.canvas-viewport'
@@ -51,11 +51,15 @@ def check_layout(page, specs):
       return JSON.stringify(dimensions) === JSON.stringify(expected);
     }""", arg=sorted(map(size, specs)))
     expect(page.locator('.layout-stage .search-state:not(.active)')).to_have_count(1)
-    # The canvas initializes at 1px until its viewport has been measured.
+    # Exclude the first frame before both the canvas and its photos are sized.
     page.wait_for_function("""() => {
       const frame = document.querySelector('.layout-frame');
       const rect = frame.getBoundingClientRect();
-      return Math.max(rect.width, rect.height) > 32 &&
+      const coverage = [...frame.querySelectorAll('.layout-photo')].reduce((area, photo) => {
+        const box = photo.getBoundingClientRect();
+        return area + box.width * box.height;
+      }, 0) / (rect.width * rect.height);
+      return Math.max(rect.width, rect.height) > 32 && coverage > 0.05 &&
         frame.getAnimations().every(animation => animation.playState === 'finished' || animation.playState === 'idle');
     }""")
     expect(page.locator('.layout-preview-dialog, .order-dialog')).to_have_count(0)
@@ -91,12 +95,15 @@ SLOTS = """() => {
 
 def check_slots(page, expected):
     # Compare in scene coordinates, independent of the viewport's zoom and pan.
-    page.wait_for_function(f"""expected => {{
-      const actual = ({SLOTS})();
-      return Object.keys(actual).length === Object.keys(expected).length &&
-        Object.entries(expected).every(([key, box]) => actual[key]?.every(
-          (value, i) => Math.abs(value - box[i]) < 0.003));
-    }}""", arg=expected)
+    try:
+        page.wait_for_function(f"""expected => {{
+          const actual = ({SLOTS})();
+          return Object.keys(actual).length === Object.keys(expected).length &&
+            Object.entries(expected).every(([key, box]) => actual[key]?.every(
+              (value, i) => Math.abs(value - box[i]) < 0.003));
+        }}""", arg=expected, timeout=5000)
+    except PlaywrightTimeoutError as error:
+        raise AssertionError((expected, page.evaluate(SLOTS))) from error
 
 
 def position(page, selector):
@@ -251,8 +258,23 @@ def check_swap(page, specs, gesture, *, pair=(0, 1), mode='auto'):
         assert source_box and target_box
         page.mouse.move(source_box['x'] + source_box['width'] / 2, source_box['y'] + source_box['height'] / 2)
         page.mouse.down()
-        page.mouse.move(target_box['x'] + target_box['width'] / 2, target_box['y'] + target_box['height'] / 2, steps=12)
+        x, y = target_box['x'] + target_box['width'] / 2, target_box['y'] + target_box['height'] / 2
+        page.mouse.move(x, y, steps=12)
+        ghost = page.locator('.pholo-drag-ghost')
+        expect(ghost).to_be_visible()
+        expect(source.locator('img')).to_have_css('visibility', 'hidden')
+        expect(target.locator('..')).to_have_class(r'canvas-photo-tile layout-photo-slot is-drop-target')
+        page.wait_for_function("""id => {
+          const slot = document.querySelector(`[data-photo-slot="${CSS.escape(id)}"]`);
+          return slot && Number(getComputedStyle(slot, '::after').opacity) >= .99;
+        }""", arg=target.get_attribute('data-photo-id'), timeout=3000)
+        page.wait_for_function("""([x, y]) => {
+          const box = document.querySelector('.pholo-drag-ghost')?.getBoundingClientRect();
+          return box && Math.abs(box.x + box.width / 2 - x) < 2 && Math.abs(box.y + box.height / 2 - y) < 2;
+        }""", arg=[x, y])
+        check_slots(page, original)
         page.mouse.up()
+        expect(ghost).to_have_count(0)
     assert page.locator(MODE).count() == 1
     expect(page.locator(MODE)).to_have_value('manual' if mode == 'auto' else mode)
     check_layout(page, specs)
@@ -287,6 +309,45 @@ def check_no_overflow(page):
         box = position(page, selector)
         width = page.evaluate('document.documentElement.clientWidth')
         assert box['x'] >= -1 and box['x'] + box['width'] <= width + 1, (width, selector, box)
+
+
+def check_photo_tools(page, specs):
+    source = photo_button(page, specs[0])
+    slot = source.locator('..')
+    trigger = slot.locator('.photo-options-trigger')
+    page.mouse.move(1, 1)
+    expect(trigger).to_have_css('opacity', '0')
+    slot.hover()
+    expect(trigger).to_have_css('opacity', '1')
+
+    original = page.evaluate(SLOTS)
+    grip = slot.locator('[data-photo-grip]')
+    grip.hover()
+    page.mouse.down()
+    start = grip.bounding_box()
+    page.mouse.move(start['x'] - 35, start['y'] + 24)
+    expect(page.locator('.pholo-drag-ghost')).to_be_visible()
+    page.keyboard.press('Escape')
+    expect(page.locator('.pholo-drag-ghost')).to_have_count(0)
+    page.mouse.up()
+    check_slots(page, original)
+
+    trigger.press('Enter')
+    menu = page.locator('.pholo-photo-options')
+    expect(menu).to_be_visible()
+    expect(menu.get_by_role('button', name='Default', exact=True)).to_be_focused()
+    page.keyboard.press('Escape')
+    expect(menu).to_have_count(0)
+    expect(trigger).to_be_focused()
+    trigger.press('Enter')
+    menu.get_by_role('button', name='Bigger', exact=True).click()
+    check_layout(page, specs)
+    trigger.press('Enter')
+    expect(menu.get_by_role('button', name='Bigger', exact=True)).to_have_attribute('aria-pressed', 'true')
+    menu.get_by_role('button', name='Remove photo', exact=True).click()
+    check_layout(page, specs[1:])
+    expect(page.locator('.asset-dock .asset-tile')).to_have_count(len(specs) - 1)
+    expect(page.locator('.asset-dock').get_by_alt_text(specs[0][0].split('.')[0])).to_have_count(0)
 
 
 def check_mobile(browser, base, device):
@@ -324,6 +385,18 @@ def check_mobile(browser, base, device):
     check_strip(page, manual, 'x')
     check_no_overflow(page)
 
+    page.locator(MODE).select_option('auto')
+    check_layout(page, uploaded)
+    tile = photo_button(page, uploaded[0])
+    trigger = tile.locator('..').locator('.photo-options-trigger')
+    expect(trigger).to_have_css('opacity', '0')
+    tile.tap()
+    expect(trigger).to_have_css('opacity', '1')
+    trigger.tap()
+    expect(page.locator('.pholo-photo-options')).to_be_visible()
+    page.locator('.pholo-photo-options').get_by_role('button', name='\u5927\u4e00\u70b9', exact=True).tap()
+    expect(page.locator('.pholo-photo-options')).to_have_count(0)
+
     page.reload(wait_until='domcontentloaded')
     select(page, stage.get_by_label(add_label, exact=True), first_batch[:1], tap)
     expect(stage.get_by_alt_text('portrait')).to_be_visible()
@@ -360,6 +433,9 @@ def check_desktop(browser, base):
     page.locator(MODE).select_option('column')
     check_strip(page, manual, 'y')
     check_swap(page, manual, 'keyboard', mode='column')
+    page.locator(MODE).select_option('auto')
+    check_layout(page, specs)
+    check_photo_tools(page, specs)
     assert not errors, errors
     page.close()
 
@@ -378,7 +454,7 @@ def main():
         check_mobile(browser, base, device)
         check_mobile(browser, base, {**device, 'viewport': {'width': 320, 'height': 700}})
         browser.close()
-    print('PhoLo passed: imports, Auto composition, pointer zoom and pan, both strips, and inline swapping at desktop, 390px and 320px.')
+    print('PhoLo passed: imports, zoom and pan, strips, swaps, drag preview and photo controls at desktop, 390px and 320px.')
 
 
 if __name__ == '__main__':
