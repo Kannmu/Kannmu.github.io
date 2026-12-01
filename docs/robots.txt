@@ -1,4 +1,5 @@
 User-agent: *
-Disallow: 
+Allow: /
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
+
 Sitemap: https://kannmu.top/sitemap.xml
-Allow: /ads.txt

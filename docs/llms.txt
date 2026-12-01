@@ -20,6 +20,12 @@ Use the linked pages for original text, dates, methodology and limitations. Engl
 
 ## Public interfaces
 
+- [API catalog]({{ '/.well-known/api-catalog' | absolute_url }}): Discover the public data APIs and their OpenAPI descriptions.
+- [Developer docs]({{ '/developers/' | absolute_url }}): Read public data without an account or API key.
+- [Agent skills]({{ '/.well-known/agent-skills/index.json' | absolute_url }}): Find and verify the site data skill.
+- [MCP server card]({{ '/.well-known/mcp/server-card.json' | absolute_url }}): Search the site's public indexes from MCP clients.
+- [Auth.md]({{ '/auth.md' | absolute_url }}): Public agent access and registration information.
+
 - [Research profile JSON]({{ '/about/profile.json' | absolute_url }}): Bilingual biography, research projects, education, publications with DOIs, and patent counts.
 - [Catalog JSON]({{ site.tool_catalog_path | absolute_url }}): Stable tool IDs, two-level categories, per-tool update timestamps, canonical URLs and bilingual summaries.
 - [Games catalog JSON]({{ site.game_catalog_path | absolute_url }}): Game IDs, categories, playable URLs and bilingual summaries.

@@ -18,6 +18,10 @@ on:
       - 'scripts/search-discovery.py'
       - 'scripts/site-sw.test.mjs'
       - 'scripts/site-locale.test.mjs'
+      - 'scripts/site-webmcp.test.mjs'
+      - 'scripts/markdown-negotiation.test.mjs'
+      - 'scripts/site-mcp.test.mjs'
+      - 'scripts/agent-discovery.test.mjs'
       - 'scripts/site-chrome-smoke.py'
       - 'scripts/serve-site.py'
       - 'scripts/tools/guide-smoke.py'
@@ -44,6 +48,10 @@ on:
       - 'scripts/search-discovery.py'
       - 'scripts/site-sw.test.mjs'
       - 'scripts/site-locale.test.mjs'
+      - 'scripts/site-webmcp.test.mjs'
+      - 'scripts/markdown-negotiation.test.mjs'
+      - 'scripts/site-mcp.test.mjs'
+      - 'scripts/agent-discovery.test.mjs'
       - 'scripts/site-chrome-smoke.py'
       - 'scripts/serve-site.py'
       - 'scripts/tools/guide-smoke.py'
@@ -88,6 +96,8 @@ jobs:
         run: node --test scripts/site-locale.test.mjs scripts/article-search.test.mjs
       - name: Test Undercover word-disjoint decks and game rules
         run: node --test scripts/tools/undercover-pair-lab.test.mjs
+      - name: Test agent discovery contracts
+        run: node --test scripts/site-webmcp.test.mjs scripts/markdown-negotiation.test.mjs scripts/site-mcp.test.mjs scripts/agent-discovery.test.mjs
       - name: Build with the GitHub Pages Jekyll image
         uses: actions/jekyll-build-pages@v1
         with:
@@ -95,6 +105,10 @@ jobs:
           destination: ./_site
       - name: Check sitemap, locale links and catalog
         run: python3 scripts/check-site.py _site
+      - name: Validate built agent discovery resources
+        run: |
+          AGENT_DISCOVERY_SITE_DIR=_site node --test scripts/agent-discovery.test.mjs
+          SITE_MCP_BUILD_DIR=_site node --test scripts/site-mcp.test.mjs
       - name: Check repository and Pages artifact
         run: python3 -B scripts/repository-budget.py --site _site --top 3
       - name: Check research snapshots and built pages

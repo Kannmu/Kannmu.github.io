@@ -1,0 +1,17 @@
+{
+  "serverInfo": {
+    "name": "top.kannmu/public-catalog",
+    "title": "Kannmu Public Catalog",
+    "version": "1.0.0"
+  },
+  "description": "Find public browser tools and dataset links on Kannmu.",
+  "transport": {
+    "type": "streamable-http",
+    "endpoint": "https://kannmu.top/mcp"
+  },
+  "protocolVersion": "2025-11-25",
+  "capabilities": {
+    "tools": { "listChanged": false }
+  },
+  "auth": { "type": "none" }
+}

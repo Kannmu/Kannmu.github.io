@@ -15,6 +15,7 @@ ASSETS = {
     'site_js': 'js/site.js',
     'site_chrome_js': 'js/site-chrome.js',
     'site_search_js': 'js/site-search.js',
+    'site_webmcp_js': 'js/site-webmcp.js',
     'fetch_json_js': 'js/fetch-json.mjs',
     # js/site-locale.js is a Liquid wrapper; it serves this include verbatim.
     'site_locale_js': '_includes/site-locale-runtime.js',

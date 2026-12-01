@@ -1,0 +1,26 @@
+---
+layout: null
+permalink: /.well-known/agent-skills/kannmu-public-data/SKILL.md
+render_with_liquid: false
+sitemap: false
+---
+---
+name: kannmu-public-data
+description: Read Kannmu’s public tools and games catalogs, find a tool’s dataset, or cite a published data snapshot.
+---
+
+# Kannmu public data
+
+1. Fetch the [tools catalog](https://kannmu.top/tools/catalog.json) and find an entry in `tools` by `id` or `name`. Use `url` for its page, or `localized_urls["zh-CN"]` when available and requested. For games, fetch the [games catalog](https://kannmu.top/games/catalog.json) and read `games` in the same way.
+2. To read a tool's published dataset, follow its `resources.data` URL when present. `resources.context` provides background when present. If the data field is absent, return the tool's page URL and say that its catalog entry has no dataset link.
+3. For the GGUF Size Planner, read `rows[].cells` from its [data snapshot](https://kannmu.top/tools/gguf-size-planner/data.json). Use `total_bytes` for the full package and `largest_shard_bytes` for the biggest individual file. Filter by `repo` and `variant` to compare equivalent entries.
+4. Report the matching item or result with its page or dataset URL. Cite `updated_at` and the relevant `sources` or row `url` when they are available. Prefer the snapshot's timestamp for data and the catalog entry's timestamp for directory metadata.
+
+Example with `curl` and `jq`, both optional:
+
+```sh
+curl -fsS https://kannmu.top/tools/catalog.json |
+  jq -r '.tools[] | select(.id == "gguf-size-planner") | .resources.data'
+```
+
+Use `GET` without credentials. For response fields and other read-only interfaces, see the [developer guide](https://kannmu.top/developers/) or the [OpenAPI document](https://kannmu.top/developers/openapi.json).

@@ -11,8 +11,9 @@
 ## Cloudflare Pages
 
 - The public domain uses the `kannmu-github-io` Pages project; GitHub Pages builds the same branch independently. Keep `noindex` scoped to the duplicate Pages hostname in `docs/_headers`, never the public domain.
-- Pages compiles `docs/functions/site-locale.js` separately from Jekyll. `_routes.json` activates the function only at `/site-locale`; `/api/*` is handled by a separate Worker. The endpoint returns only the default language with `no-store`. The English and Chinese canonical routes continue to return their own HTML.
-- Let Pages revalidate HTML and feeds without a zone-wide Cache Everything rule. Reserve `immutable` for content-fingerprinted assets. The root service worker uses normal HTTP caching online and saves up to 24 public HTML navigations for offline reading. It does not handle assets, API traffic or cross-origin requests.
+- Pages compiles `docs/functions/site-locale.js` and `docs/functions/mcp.js` separately from Jekyll. The root middleware negotiates Markdown for HTML requests that send `Accept: text/markdown`; static JSON, feeds, assets, and existing `/api/*` Worker routes stay on their normal response paths. `_routes.json` keeps those static routes out of Function invocations. The MCP endpoint is public, read-only, stateless, and uses the Pages asset binding for `/tools/catalog.json`.
+- Public agent metadata lives under `/.well-known/`, with the RFC 9727 API catalog, Agent Skills index, MCP cards, and Auth.md registration document. Keep the published skill digest synchronized with its raw source when its content changes.
+
 - If a public URL becomes unreadable to a crawler, check Cloudflare Security Events for the challenged request before changing protections. Bot Fight Mode is off because it challenged public pages and the sitemap; keep the managed WAF and DDoS protection enabled.
 
 ## Post-release checks

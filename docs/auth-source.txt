@@ -1,0 +1,27 @@
+---
+layout: null
+permalink: /auth.md
+sitemap: false
+noindex: true
+render_with_liquid: false
+---
+# Kannmu auth.md
+
+Kannmu publishes public, read-only browser tools, research notes, catalogs, datasets, and an MCP endpoint for automated agents.
+
+## Public access
+
+The following resources need no account, registration, OAuth token, API key, or bearer credential.
+
+- `GET https://kannmu.top/tools/catalog.json`
+- `GET https://kannmu.top/games/catalog.json`
+- `GET https://kannmu.top/search.json`
+- `GET https://kannmu.top/about/profile.json`
+- `GET https://kannmu.top/tools/gguf-size-planner/data.json`
+- `POST https://kannmu.top/mcp` with the public MCP protocol
+
+The API catalog at `https://kannmu.top/.well-known/api-catalog` and the developer guide at `https://kannmu.top/developers/` describe the public JSON interfaces.
+
+The MCP server card at `https://kannmu.top/.well-known/mcp/server-card.json` describes the read-only tool endpoint. It does not create accounts, accept credentials, or change site data.
+
+This document is the registration path for public agent access. No separate agent registration endpoint is required.

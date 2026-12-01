@@ -465,8 +465,16 @@ def check_downloads(catalog, locs):
 
 def check_cloudflare_headers():
     routes = json.loads(resource_text(ORIGIN + "/_routes.json"))
-    require(routes == {"version": 1, "include": ["/site-locale"], "exclude": []},
-            "Cloudflare Pages functions should run only on the locale endpoint")
+    require(routes == {
+        "version": 1,
+        "include": ["/*"],
+        "exclude": [
+            "/api/*", "/css/*", "/js/*", "/assets/*", "/img/*", "/tools/*/assets/*",
+            "/portfolio/dist/assets/*", "/pwa/*", "/.well-known/*", "/auth.md", "/feed.xml",
+            "/ads.txt", "/sw.js", "/robots.txt", "/sitemap.xml", "/tools/catalog.json",
+            "/games/catalog.json", "/tools/*/data.json", "/about/profile.json", "/*.json",
+        ],
+    }, "Cloudflare Pages routes must keep static data and assets out of Functions")
     require(not (ROOT / "functions" / "site-locale.js").exists(), "Published Cloudflare Pages function source")
     headers = resource_text(ORIGIN + "/_headers")
     require("https://kannmu-github-io.pages.dev/*\n  X-Robots-Tag: noindex" in headers,

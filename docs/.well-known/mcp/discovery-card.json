@@ -1,0 +1,15 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+  "name": "top.kannmu/public-catalog",
+  "title": "Kannmu Public Catalog",
+  "version": "1.0.0",
+  "description": "Find public browser tools and dataset links on Kannmu.",
+  "websiteUrl": "https://kannmu.top",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://kannmu.top/mcp",
+      "supportedProtocolVersions": ["2025-11-25", "2025-06-18"]
+    }
+  ]
+}

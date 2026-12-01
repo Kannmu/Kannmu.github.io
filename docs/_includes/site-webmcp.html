@@ -1,0 +1,16 @@
+<script>
+(() => {
+  // Chrome moved modelContext from Navigator to Document during the trial.
+  const current = document.modelContext;
+  const context = typeof current?.registerTool === 'function' ? current : navigator.modelContext;
+  if (typeof context?.registerTool !== 'function') return;
+  const registration = import({{ '/js/site-webmcp.js' | relative_url | append: '?v=' | append: site.asset_versions.site_webmcp_js | jsonify }})
+    .then(({ installWebMCP }) => installWebMCP(context, {
+      root: {{ '/' | relative_url | jsonify }},
+      canonical: {{ site.url | jsonify }},
+      catalog: {{ site.tool_catalog_path | relative_url | jsonify }}
+    }))
+    .catch(() => {});
+  try { context.waitForToolsUntil?.(registration); } catch { /* Optional during the trial. */ }
+})();
+</script>

@@ -9,6 +9,43 @@ https://kannmu-github-io.pages.dev/*
 /portfolio/dist/assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+# Machine-readable discovery resources.
+/
+  Link: </.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", </developers/openapi.json>; rel="service-desc"; type="application/json", </developers/>; rel="service-doc", </llms.txt>; rel="describedby"; type="text/plain"
+
+/.well-known/api-catalog
+  Content-Type: application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"
+  Access-Control-Allow-Origin: *
+
+/.well-known/ai-catalog.json
+  Content-Type: application/ai-catalog+json
+  Access-Control-Allow-Origin: *
+
+/.well-known/mcp/server-card.json
+  Content-Type: application/json
+  Access-Control-Allow-Origin: *
+
+/.well-known/mcp/discovery-card.json
+  Content-Type: application/mcp-server-card+json
+  Access-Control-Allow-Origin: *
+
+/.well-known/agent-skills/*
+  Access-Control-Allow-Origin: *
+
+/.well-known/agent-skills/*/SKILL.md
+  Content-Type: text/markdown; charset=utf-8
+
+/developers/openapi.json
+  Access-Control-Allow-Origin: *
+
+# Public content is available for AI training, search and agent input.
+/*
+  Content-Signal: ai-train=yes, search=yes, ai-input=yes
+
+/auth.md
+  Content-Type: text/markdown; charset=utf-8
+  X-Robots-Tag: noindex
+
 # The service worker URL does not change between releases.
 /sw.js
   Cache-Control: no-cache

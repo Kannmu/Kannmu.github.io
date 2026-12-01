@@ -1,5 +1,26 @@
 {
   "version": 1,
-  "include": ["/site-locale"],
-  "exclude": []
+  "include": ["/*"],
+  "exclude": [
+    "/api/*",
+    "/css/*",
+    "/js/*",
+    "/assets/*",
+    "/img/*",
+    "/tools/*/assets/*",
+    "/portfolio/dist/assets/*",
+    "/pwa/*",
+    "/.well-known/*",
+    "/auth.md",
+    "/feed.xml",
+    "/ads.txt",
+    "/sw.js",
+    "/robots.txt",
+    "/sitemap.xml",
+    "/tools/catalog.json",
+    "/games/catalog.json",
+    "/tools/*/data.json",
+    "/about/profile.json",
+    "/*.json"
+  ]
 }
