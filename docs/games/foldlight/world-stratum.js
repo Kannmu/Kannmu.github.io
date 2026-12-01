@@ -1,6 +1,6 @@
 import { SIZE, MIN_Y, MAX_Y, VOLUME, K, adjacent, bit, coordinates, edgeSockets, hashAt,
   index, isWalkable, opposite } from './world-grid.js';
-import { ARCH, CANOPIES, DECKS, VAULTS } from './world-grammar.js';
+import { ARCH, VAULTS } from './world-grammar.js';
 import { foldRoutes, interior, offerCrosslinks } from './world-folds.js';
 
 const LAST = SIZE - 1;
@@ -17,12 +17,13 @@ export function coreAt(seed, cx, cz) {
 }
 
 // Every district in the same stratum crosses at the same elevation. Keep the
-// routes clear of both vertical faces, and leave one level for a canopy.
+// routes clear of both vertical faces and leave headroom for folds.
 export const stratumLevel = (seed, cy) => cy === 0 ? 0 : hashAt(seed, cy, 0, 0x77290cab) % 3;
 
 // Face coordinates are in world axis order, not clockwise tile order. An up
 // face and its neighbor's down face thus name the same core footprint.
 export function stratumSockets(seed, cx, cz, cy, dir) {
+  if (cy > 0 || (cy === 0 && dir === 4)) return [];
   if (dir >= 4) return coreAt(seed, cx, cz) ? [{ x: 0, z: 0, kind: K.core, dir: CORE_DIR }] : [];
   if (cy === 0) return edgeSockets(seed, cx, cz, dir).map(({ lane, y }) => ({ lane, y,
     kind: y === 0 ? K.street : y < 0 ? K.gallery : K.terrace }));
@@ -37,8 +38,7 @@ export function stratumSockets(seed, cx, cz, cy, dir) {
     for (let i = 1; i < LAST; i++) if (Math.abs(lane - i) >= 3) other.push(i);
     lanes.push(other[(word >>> 18) % other.length]);
   }
-  return lanes.sort((a, b) => a - b).map(lane => ({ lane, y: stratumLevel(seed, cy), kind: cy < 0 ? K.gallery : K.deck,
-    ...(cy < 0 ? { profile: ARCH } : {}) }));
+  return lanes.sort((a, b) => a - b).map(lane => ({ lane, y: stratumLevel(seed, cy), kind: K.gallery, profile: ARCH }));
 }
 
 const gateIndex = (lane, y, d) => index(d === 1 ? LAST : d === 3 ? 0 : lane, y,
@@ -82,13 +82,16 @@ export function gradeCore(modules) {
   }
   modules[east] = { ...modules[east], ports: modules[east].ports | oppositeCore,
     typed: (modules[east].typed ?? 0) | oppositeCore, frontage: ARCH };
-  for (let y = MIN_Y; y <= MAX_Y; y++) modules[index(0, y, 0)] = coreModule(y === 0);
+  for (let y = MIN_Y; y <= MAX_Y; y++) {
+    modules[index(0, y, 0)] = { ...coreModule(y === 0), ...(y === MAX_Y ? { cap: true } : {}) };
+  }
   return modules;
 }
 
 export function planStratum(seed, cx, cz, cy, random) {
+  if (cy >= 0) throw new RangeError('Underground planner requires a negative band');
   const y = stratumLevel(seed, cy), core = coreAt(seed, cx, cz);
-  const kind = cy < 0 ? K.gallery : K.deck;
+  const kind = K.gallery;
   const cells = new Map(), gateCells = [], goals = [];
   const sample = n => Math.floor(random() * n);
   const center = index(3 + sample(3), y, 3 + sample(3));
@@ -152,10 +155,8 @@ export function planStratum(seed, cx, cz, cy, random) {
   }
 
   const options = Array.from({ length: VOLUME }, () => [air()]);
-  const entry = core ? index(1, y, 0) : -1;
   for (const [i, { kind: model, dir, ports, extra, optional, gate, fold }] of cells) {
-    const forms = model === K.deck ? DECKS : model === K.gallery ? VAULTS :
-      [[model === K.stair ? 'flight' : undefined, 2.8]];
+    const forms = model === K.gallery ? VAULTS : [[model === K.stair ? 'flight' : undefined, 2.8]];
     const domain = optional ? [air(fold ? .72 : 1.55)] : [];
     for (let flags = 0; ; flags = (flags - extra) & extra) {
       const mask = ports | flags;
@@ -164,19 +165,14 @@ export function planStratum(seed, cx, cz, cy, random) {
         const module = { kind: type, ports: mask, dir, weight };
         if (form) module.form = form;
         // All underground sockets share the same aperture, including stairs.
-        const typed = cy < 0 ? mask : i === entry ? oppositeCore : 0;
-        if (typed) { module.typed = typed; module.frontage = ARCH; }
+        if (mask) { module.typed = mask; module.frontage = ARCH; }
         domain.push(module);
       }
       if (flags === extra) break;
     }
     options[i] = domain;
-    if (model === K.deck && !gate && !cells.has(adjacent(i, 4)) && (i === center || sample(5) === 0)) {
-      options[adjacent(i, 4)] = [air(i === center ? .14 : .89),
-        ...CANOPIES.map(([form, weight]) => ({ kind: K.canopy, ports: 0, dir: 0, form, weight }))];
-    }
   }
   if (core) for (let h = MIN_Y; h <= MAX_Y; h++) options[index(0, h, 0)] = [coreModule(h === y)];
   return { options, spawn: center, center, focus: center, landmark: -1, landmarkId: null,
-    gateCells, skeleton: cy < 0 ? 'undercroft' : 'skyways', relief: 0 };
+    gateCells, skeleton: 'undercroft', relief: 0 };
 }

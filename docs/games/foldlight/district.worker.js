@@ -1,4 +1,4 @@
-import { generateSteps } from './district-mesh.js';
+import { generateSteps, packetBuffers } from './district-mesh.js';
 
 let active;
 
@@ -20,10 +20,7 @@ async function run(data, task) {
       const step = steps.next();
       if (step.done) {
         const result = step.value;
-        const { geometry, chunk } = result;
-        const arrays = [...Object.values(geometry), chunk.floors, chunk.boxes];
-        const transfer = [...new Set(arrays.filter(ArrayBuffer.isView).map(value => value.buffer))];
-        self.postMessage({ id, result }, transfer);
+        self.postMessage({ id, result }, packetBuffers(result));
         return;
       }
       if (performance.now() >= deadline) {

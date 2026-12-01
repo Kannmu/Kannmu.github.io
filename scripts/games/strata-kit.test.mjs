@@ -4,7 +4,7 @@ import { Vector3, PointLight } from '../../docs/assets/vendor/three/three.module
 import { TILE, LEVEL, WIDTH, generateDistrict } from '../../docs/games/foldlight/world.js';
 import { buildGeometry, buildGeometrySteps } from '../../docs/games/foldlight/kit.js';
 import { MeshWriter } from '../../docs/games/foldlight/kit-mesh.js';
-import { GLOW, paletteOf, windowWall } from '../../docs/games/foldlight/kit-architecture.js';
+import { windowWall } from '../../docs/games/foldlight/kit-architecture.js';
 import { CityView, cadenceScale } from '../../docs/games/foldlight/city-view.js';
 import { LINTEL, ROOFS } from '../../docs/games/foldlight/world-grammar.js';
 
@@ -86,15 +86,16 @@ test('true stair treads, one ascending collision slope and unobstructed heads in
     let risers = 0;
     for (let i=0;i<m.position.length/3;i++) {
       const point = at(m,i), normal = m.normal.subarray(i*3,i*3+3);
-      if (normal[1] === 127 && m.surface[i] === 1 && point[1] >= 0) treadHeights.add(point[1]);
-      if (dot(axis,normal) === -127 && point[1] < LEVEL && m.surface[i] === 0) risers++;
+      if (normal[1] === 127 && ties(Math.abs(point[dir & 1 ? 2 : 0] - 12), 1.78) && point[1] >= 0) treadHeights.add(point[1]);
+      if (dot(axis,normal) === -127 && point[1] < LEVEL) risers++;
     }
     const heights = [...treadHeights].sort((a,b) => a-b);
     assert.equal(heights.length,21);
     for(let i=1;i<heights.length;i++) assert.ok(heights[i]-heights[i-1] >= .20 && heights[i]-heights[i-1] <= .22);
     assert.ok(risers >= 80);
     for(let t=.03;t<1;t+=.09) {
-      assert.equal(blocked(m,12+axis[0]*(t-.5)*TILE,12+axis[2]*(t-.5)*TILE,t*LEVEL),false);
+      const foot = LEVEL * Math.max(0, Math.min(1, (t * TILE - .46) / (TILE - .92)));
+      assert.equal(blocked(m,12+axis[0]*(t-.5)*TILE,12+axis[2]*(t-.5)*TILE,foot),false);
     }
   }
 });
@@ -169,13 +170,14 @@ test('typed lintels and roof variants have geometric silhouettes, not color-only
   }
 });
 
-test('typed outputs transfer, use correct winding and preserve every material role', () => {
+test('typed outputs transfer, use correct winding and carry contact visibility without material channels', () => {
   const scene = district([cell('court',1,0,1,15,0,0,'fountain'),cell('room',2,0,1),cell('roof',2,1,1),
     cell('canal',1,0,2,0,0,0,'basin'),cell('gallery',2,-1,2,15,0,0,'vault')],0);
   const g = buildGeometry(scene);
-  assert.ok(g.position instanceof Float32Array && g.normal instanceof Int8Array && g.tint instanceof Uint8Array);
-  assert.ok(g.surface instanceof Uint8Array && g.index instanceof Uint16Array);
-  assert.deepEqual([...new Set(g.surface)].sort(),[0,1,2,3,4,5,6,7,8]);
+  assert.ok(g.position instanceof Float32Array && g.normal instanceof Int8Array && g.ambient instanceof Uint8Array);
+  assert.ok(g.index instanceof Uint16Array);
+  assert.equal(g.ambient.length * 3, g.position.length);
+  assert.ok(!Object.hasOwn(g, 'surface') && !Object.hasOwn(g, 'tint'));
   for (let i = 0; i < g.index.length; i += 3) {
     const j = g.index[i], a = at(g,j), b = at(g,g.index[i+1]), c = at(g,g.index[i+2]);
     assert.ok(a.every(Number.isFinite) && b.every(Number.isFinite) && c.every(Number.isFinite));
@@ -193,7 +195,7 @@ test('arched apertures preserve silhouette and depth in both LODs, even with no 
   const frame = (u, y, v) => [u, y, v];
   for (const detail of [true, false]) {
     const writer = new MeshWriter(detail, true, 1);
-    windowWall(writer, frame, 0, TILE, 0, LEVEL - .26, .05, .58, 0, paletteOf(0, .5), .7, true);
+    windowWall(writer, frame, 0, TILE, 0, LEVEL - .26, .05, .58, 0, .7, true);
     const g = writer.finish();
     const through = (x, y, reach = 2) => hit(g, [x, y, -.5], [0, 0, 1], reach);
     assert.equal(through(2, 2.67), false, 'arch heart remains open');
@@ -239,8 +241,7 @@ test('vault lights originate inside actual lanterns and follow the current under
   assert.equal(buildGeometry(input, { detail: false }).lamps.length, 0);
   for (const [x, y, z] of row(g.lamps, 3)) {
     let corners = 0;
-    for (let i = 0; i < g.surface.length; i++) {
-      if (g.surface[i] !== GLOW) continue;
+    for (let i = 0; i < g.position.length / 3; i++) {
       const [px, py, pz] = at(g, i);
       if (ties(Math.abs(px - x), .14) && ties(Math.abs(py - y), .16) && ties(Math.abs(pz - z), .14)) corners++;
     }
@@ -275,9 +276,9 @@ test('generated styles keep bounded district mesh budgets and useful far silhoue
     const farStart = performance.now(), far = buildGeometry(d, {detail:false}), farMs = performance.now() - farStart;
     assert.ok(near.boxes.length > 0 && near.floors.length > 0);
     assert.equal(far.boxes.length + far.floors.length,0);
-    assert.ok(near.index.length/3 < 110000 && byteSize(near)<5_500_000);
-    assert.ok(far.index.length/3 < 30000 && byteSize(far) < 1_350_000);
-    assert.ok(byteSize(far) < byteSize(near)*.39);
+    assert.ok(near.index.length/3 < 108000 && byteSize(near)<4_600_000);
+    assert.ok(far.index.length/3 < 37500 && byteSize(far) < 1_450_000);
+    assert.ok(byteSize(far) < byteSize(near)*.43);
     assert.ok(far.position.length/3 > 10000);
     t.diagnostic(JSON.stringify({style:d.style,cells:d.cells.length,near:{triangles:near.index.length/3,bytes:byteSize(near),ms:+nearMs.toFixed(1)},
       far:{triangles:far.index.length/3,bytes:byteSize(far),ms:+farMs.toFixed(1)}}));

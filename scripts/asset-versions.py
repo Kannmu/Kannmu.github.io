@@ -29,6 +29,10 @@ ASSETS = {
     'tool_directory_js': 'tools/shared/directory.js',
     'article_archive_css': 'css/article-archive.css',
     'article_archive_js': 'js/article-archive.mjs',
+    'foldlight_css': 'games/foldlight/game.css',
+    'foldlight_runtime': tuple('games/foldlight/' + path for path in (
+        'app.js', 'district-stream.js', 'grid.js', 'navigation.js', 'plan-map.js', 'spatial.js',
+        'district.worker.min.js', 'city-render.min.js')),
 }
 
 
@@ -44,9 +48,10 @@ def main():
 
     newline = b'\r\n' if b'\r\n' in match[0] else b'\n'
     expected = ['asset_versions:']
-    for key, path in ASSETS.items():
-        content = (DOCS / path).read_bytes().replace(b'\r\n', b'\n')
-        expected.append(f"  {key}: '{hashlib.sha256(content).hexdigest()[:12]}'")
+    for key, paths in ASSETS.items():
+        chunks = [paths] if isinstance(paths, str) else paths
+        payload = b'\0'.join((DOCS / path).read_bytes().replace(b'\r\n', b'\n') for path in chunks)
+        expected.append(f"  {key}: '{hashlib.sha256(payload).hexdigest()[:12]}'")
     block = newline.join(line.encode('ascii') for line in expected) + newline
     if block != match[0]:
         if not args.write:

@@ -1,4 +1,4 @@
-"""Run the current Strata Courts browser regressions from the legacy entry point."""
+"""Run the first-person Strata Courts controls and traversal browser regressions."""
 
 import argparse
 from pathlib import Path

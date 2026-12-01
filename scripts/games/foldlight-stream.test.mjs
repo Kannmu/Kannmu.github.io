@@ -11,13 +11,23 @@ for (const coarse of [false, true]) test(`predicts motion rather than camera dir
   const corner = districtJobs(-1, -1, coarse);
   assert.equal(corner[0].key, '-1,-1');
   for (const key of ['0,-1', '-1,0', '0,0']) assert.ok(corner.find(job => job.key === key)?.detail);
-  assert.deepEqual(corner, districtJobs(-.1, -.1, coarse));
+  assert.deepEqual(corner, districtJobs(-.5, -.5, coarse));
   const moving = districtJobs(WIDTH * .25, middle, coarse, { vx: 27, yaw: Math.PI / 2 });
   const reversing = districtJobs(WIDTH * .25, middle, coarse, { vx: -27, yaw: Math.PI / 2 });
   assert.equal(moving.find(job => job.key === '1,0').detail, true);
   assert.equal(reversing.find(job => job.key === '1,0').detail, false);
   const ahead = jobs => jobs.find(job => job.key === '1,0').distance;
   assert.ok(ahead(moving) + WIDTH * .2 < ahead(reversing));
+});
+
+test('all eight chunks at a three-axis join reserve collision detail before skyline work', () => {
+  for (const coarse of [false, true]) {
+    const jobs = districtJobs(-.12, -.12, coarse, { y: -8.4 - .04, vy: -2 });
+    const keys = new Set(jobs.filter(j => j.detail && j.urgent).map(j => j.key));
+    for (const x of [-1, 0]) for (const z of [-1, 0]) for (const cy of [-1, 0]) assert.ok(keys.has(coord(x, z, cy)));
+    assert.equal(jobs.filter(j => j.detail).length, 8);
+    assert.ok(jobs.length <= (coarse ? 39 : 51));
+  }
 });
 
 class WorkerStub {
@@ -98,10 +108,10 @@ test('distant detail is downgraded and travel cannot accumulate geometry', t => 
   assert.equal(land.chunks.has('-1,0'), false);
 });
 
-for (const coarse of [false, true]) test(`two distant flight pins leave the stream idle (${coarse ? 'coarse' : 'desktop'})`, t => {
+for (const coarse of [false, true]) test(`two distant pins leave the stream idle (${coarse ? 'coarse' : 'desktop'})`, t => {
   const sim = fixture(t, coarse);
   const { stream, land } = sim;
-  const origin = coord(0, 0), anchor = coord(4, 0), y = 29;
+  const origin = coord(0, 0), anchor = coord(4, 0), y = -29;
   stream.setPins(origin, anchor);
   stream.focus(WIDTH * 4.5, middle, { y });
   settle(sim);
@@ -110,12 +120,12 @@ for (const coarse of [false, true]) test(`two distant flight pins leave the stre
   settle(sim);
   assert.equal(land.chunks.get(origin)?.detail, true);
   assert.equal(land.chunks.get(anchor)?.detail, true);
-  assert.equal(land.chunks.get(coord(9, 0, 1))?.detail, true);
+  assert.equal(land.chunks.get(coord(9, 0, -1))?.detail, true);
   assert.ok(stream.wanted.size <= stream.chunkCapacity);
 
   const wakes = sim.wakes;
   for (let frame = 0; frame < 10; frame++) stream.pump();
-  assert.equal(sim.wakes, wakes, 'a stationary flight must not schedule another paint');
+  assert.equal(sim.wakes, wakes, 'a stationary pose must not schedule another paint');
 });
 
 test('retain detail across its entry threshold and clear it beyond the leave distance', t => {
@@ -276,7 +286,8 @@ test('an actual worker packet transfers geometry and usable collision with its r
   assert.equal(error, undefined);
   assert.equal(id, 17);
   assert.equal(result.chunk.cx, -1);
-  assert.equal(count, Object.values(result.geometry).filter(ArrayBuffer.isView).length + 2);
+  assert.equal(count, Object.values(result.geometry).filter(ArrayBuffer.isView).length + 4);
+  assert.ok(result.chunk.floorBins instanceof Uint32Array && result.chunk.boxBins instanceof Uint32Array);
   checkPacket(result);
   const land = new Land(), { spawn } = land.install(result.chunk);
   assert.ok(Math.abs(land.floor(spawn.x - WIDTH, spawn.z, spawn.y + .1) - spawn.y) < .001);

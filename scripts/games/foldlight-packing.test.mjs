@@ -14,7 +14,7 @@ const unpack = code => code / POSITION_SCALE;
 const bytes = entries => entries.reduce((sum, array) => sum + array.byteLength, 0);
 
 test('both worker LODs halve position bytes without changing collision or other render data', t => {
-  for (const [cx, cz, cy] of [[-1, 0, 0], [0, 0, -37], [0, 0, 37]]) for (const detail of [true, false]) {
+  for (const [cx, cz, cy] of [[-1, 0, 0], [0, 0, -37], [24, -23, -72]]) for (const detail of [true, false]) {
     const raw = buildGeometry(generateDistrict(seed, cx, cz, cy), { detail });
     const { geometry, chunk } = generate({ seed, cx, cz, cy, detail });
     assert.ok(raw.position instanceof Float32Array);
@@ -31,7 +31,7 @@ test('both worker LODs halve position bytes without changing collision or other 
     }
     assert.ok(error <= .5 / POSITION_SCALE + 5e-6, 'max error is half a quantization step plus Float32 rounding');
     assert.deepEqual(geometry.bounds, Float32Array.from(bounds));
-    for (const field of ['index', 'normal', 'tint', 'surface', 'lamps']) assert.deepEqual(geometry[field], raw[field]);
+    for (const field of ['index', 'normal', 'ambient', 'lamps']) assert.deepEqual(geometry[field], raw[field]);
     if (detail) {
       assert.deepEqual(chunk.floors, raw.floors);
       assert.deepEqual(chunk.boxes, raw.boxes);
@@ -68,14 +68,14 @@ test('tile edges and switchback landings retain identical encoded coordinates be
 });
 
 test('packed coordinates stay on the GPU path; camera and shadow cull in meters', () => {
-  const { geometry, chunk } = generate({ seed, cx: -(2 ** 35), cz: 2 ** 40, cy: 2, detail: false });
+  const { geometry, chunk } = generate({ seed, cx: -(2 ** 35), cz: 2 ** 40, cy: 0, detail: false });
   const camera = new T.OrthographicCamera(-58, 58, 58, -58, 1, 180);
   camera.position.set(WIDTH / 2, 55, WIDTH / 2);
   camera.lookAt(WIDTH / 2, 0, WIDTH / 2);
   camera.updateMatrixWorld();
   const frustum = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   const shadowMap = { needsUpdate: false };
-  const view = { cx: chunk.cx, cz: chunk.cz, cy: chunk.cy, textureOffset: new T.Vector3(), city: new T.Group(),
+  const view = { cx: chunk.cx, cz: chunk.cz, cy: chunk.cy, interior: { value: 0 }, city: new T.Group(),
     renderer: { shadowMap }, sun: { shadow: { map: {}, getFrustum: () => frustum } },
     shadowBounds: new T.Sphere(), position: CityView.prototype.position };
   CityView.prototype.install.call(view, chunk, geometry);
@@ -83,15 +83,31 @@ test('packed coordinates stay on the GPU path; camera and shadow cull in meters'
   view.city.updateMatrixWorld(true);
   assert.equal(mesh.geometry.getAttribute('position').array, geometry.position, 'same signed worker array goes to WebGL');
   assert.equal(mesh.geometry.getAttribute('position').normalized, false);
+  const ambient = mesh.geometry.getAttribute('ambient');
+  assert.equal(ambient.array, geometry.ambient);
+  assert.equal(ambient.normalized, true);
+  assert.equal(mesh.geometry.getAttribute('color'), undefined);
+  assert.equal(mesh.geometry.getAttribute('surface'), undefined);
   assert.deepEqual([...mesh.geometry.boundingBox.min.toArray(), ...mesh.geometry.boundingBox.max.toArray()], [...geometry.bounds]);
   assert.equal(frustum.intersectsObject(mesh), true);
   assert.equal(shadowMap.needsUpdate, true);
-  for (const [material, shader] of [[mesh.material, T.ShaderLib.standard], [mesh.customDepthMaterial, T.ShaderLib.depth]]) {
+  for (const [material, shader] of [[mesh.material, T.ShaderLib.lambert], [mesh.customDepthMaterial, T.ShaderLib.depth]]) {
     const compiled = { ...shader, uniforms: {} };
     material.onBeforeCompile(compiled, {});
     assert.ok(compiled.vertexShader.includes(`transformed /= ${POSITION_SCALE.toFixed(1)};`));
     assert.match(material.customProgramCacheKey(), /:packed$/);
   }
+  const base = mesh.material;
+  CityView.prototype.inspectMesh.call(view, mesh, true);
+  assert.equal(mesh.material.side, T.DoubleSide);
+  const shader = { ...T.ShaderLib.lambert, uniforms: {} };
+  mesh.material.onBeforeCompile(shader, {});
+  assert.match(shader.fragmentShader, /if \(!gl_FrontFacing\)/);
+  assert.equal(mesh.children[0].material.wireframe, true);
+  assert.equal(mesh.children[0].geometry, mesh.geometry);
+  CityView.prototype.inspectMesh.call(view, mesh, false);
+  assert.equal(mesh.children[0].visible, false);
+  assert.equal(mesh.material, base);
   shadowMap.needsUpdate = false;
   view.cx += 13;
   view.position(mesh);
@@ -103,5 +119,5 @@ test('packed coordinates stay on the GPU path; camera and shadow cull in meters'
 
 test('packed writer refuses overflow instead of wrapping a render vertex', () => {
   const writer = new MeshWriter(false, false, 1, true);
-  assert.throws(() => writer.box(140, 0, 0, 141, 1, 1, 0, [255, 255, 255]), /outside packed range/);
+  assert.throws(() => writer.box(140, 0, 0, 141, 1, 1), /outside packed range/);
 });

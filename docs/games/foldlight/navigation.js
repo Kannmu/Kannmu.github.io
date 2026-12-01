@@ -1,14 +1,13 @@
 const clamp = value => Math.max(-1, Math.min(1, value));
 const movement = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
-  'KeyI', 'KeyJ', 'KeyK', 'KeyL', 'ShiftLeft', 'ShiftRight', 'Space', 'KeyQ', 'KeyE', 'KeyC']);
+  'KeyI', 'KeyJ', 'KeyK', 'KeyL', 'ShiftLeft', 'ShiftRight', 'Space', 'KeyC', 'KeyM']);
 const MOUSE_SENSITIVITY = .00225;
 // Cursor recentering can masquerade as hundreds of counts in a single event.
 const MAX_MOUSE_SAMPLE = 360;
 const MAX_MOUSE_TURN = .48; // Radians per render frame, including coalesced input.
-const viewKeys = new Set(['KeyV', 'KeyM']);
-const idle = { side: 0, forward: 0, vertical: 0, turn: 0, tilt: 0, run: false, jump: false, crouch: false };
-const neutralPad = { ...idle, view: false, start: false };
-const drives = p => p.side || p.forward || p.vertical || p.turn || p.tilt || p.run || p.crouch;
+const idle = { side: 0, forward: 0, turn: 0, tilt: 0, run: false, jump: false, crouch: false };
+const neutralPad = { ...idle, map: false, start: false };
+const drives = p => p.side || p.forward || p.turn || p.tilt || p.run || p.crouch;
 const standard = pad => pad?.connected && pad.mapping === 'standard';
 
 function radial(x, y, dead) {
@@ -21,19 +20,18 @@ function radial(x, y, dead) {
 function readPad({ axes, buttons }) {
   const [side, forward] = radial(axes[0] || 0, -axes[1] || 0, .18);
   const [turn, tilt] = radial(axes[2] || 0, -axes[3] || 0, .22);
-  const trigger = i => Math.max(0, ((buttons[i]?.value ?? 0) - .12) / .88);
-  return { side, forward, turn, tilt, vertical: trigger(7) - trigger(6),
+  return { side, forward, turn, tilt,
     run: Boolean(buttons[10]?.pressed), jump: Boolean(buttons[0]?.pressed), crouch: Boolean(buttons[1]?.pressed),
-    view: Boolean(buttons[3]?.pressed), start: Boolean(buttons[9]?.pressed) };
+    map: Boolean(buttons[3]?.pressed), start: Boolean(buttons[9]?.pressed) };
 }
 
-const padChanged = (a, b) => a.side !== b.side || a.forward !== b.forward || a.vertical !== b.vertical ||
+const padChanged = (a, b) => a.side !== b.side || a.forward !== b.forward ||
   a.turn !== b.turn || a.tilt !== b.tilt || a.run !== b.run || a.crouch !== b.crouch;
 
-export function navigation(canvas, stick, { jump, crouch, sprint, rise, sink }, actions) {
+export function navigation(canvas, stick, { jump, crouch, sprint }, actions) {
   const doc = canvas.ownerDocument, win = doc.defaultView, knob = stick.firstElementChild;
-  const buttons = new Set([jump, crouch, sprint, rise, sink].filter(Boolean));
-  const keys = new Set(), lifts = new Map(), taps = new Map();
+  const buttons = new Set([jump, crouch, sprint].filter(Boolean));
+  const keys = new Set(), taps = new Map();
   let enabled = false, menuEnabled = false, pauseRequested = false;
   let inPage = true, foreground = doc.hasFocus();
   let joystick, drag, side = 0, forward = 0;
@@ -94,14 +92,14 @@ export function navigation(canvas, stick, { jump, crouch, sprint, rise, sink }, 
   }
 
   function clear() {
-    const active = side || forward || keys.size || lifts.size || jumpPending || crouchOn || sprintOn || drives(pad);
+    const active = side || forward || keys.size || jumpPending || crouchOn || sprintOn || drives(pad);
     keys.clear();
     mouseX = mouseY = 0;
     jumpPending = false;
     if (joystick) endJoystick();
     if (drag) endDrag();
-    for (const presses of [lifts, taps]) for (const [id, { button }] of presses) {
-      presses.delete(id);
+    for (const [id, { button }] of taps) {
+      taps.delete(id);
       if (typeof id === 'number') releasePointer(button, id);
     }
     if (crouchOn) crouchOn = setPressed(crouch, false);
@@ -242,11 +240,11 @@ export function navigation(canvas, stick, { jump, crouch, sprint, rise, sink }, 
         }
       } else {
         const nextPad = readPad(next), previous = pad;
-        if (!drives(nextPad) && !nextPad.view && !nextPad.jump && !nextPad.start) padArmed = true;
+        if (!drives(nextPad) && !nextPad.map && !nextPad.jump && !nextPad.start) padArmed = true;
         if (padArmed) {
           pad = nextPad;
           if (pad.start && !previous.start) requestPause();
-          else if (pad.view && !previous.view) actions.toggle();
+          else if (pad.map && !previous.map) actions.map?.();
           else if (pad.jump && !previous.jump) queueJump();
         }
         if (padChanged(before, pad)) actions.wake();
@@ -276,11 +274,11 @@ export function navigation(canvas, stick, { jump, crouch, sprint, rise, sink }, 
     }
     if (!focused) return;
     if (buttons.has(doc.activeElement) && code === 'Space') return;
-    if (!movement.has(code) && !viewKeys.has(code)) return;
+    if (!movement.has(code)) return;
     event.preventDefault();
     if (event.repeat || keys.has(code)) return;
     keys.add(code);
-    if (viewKeys.has(code)) actions.toggle();
+    if (code === 'KeyM') actions.map?.();
     else if (code === 'Space') queueJump();
     else actions.wake();
   }, { capture: true });
@@ -353,13 +351,7 @@ export function navigation(canvas, stick, { jump, crouch, sprint, rise, sink }, 
   function endPointer(event) {
     const id = event.pointerId;
     if (drag?.id === id) endDrag();
-    const moved = joystick?.id === id && endJoystick();
-    const lift = lifts.get(id);
-    if (lift) {
-      lifts.delete(id);
-      releasePointer(lift.button, id);
-    }
-    if (moved || lift) actions.wake();
+    if (joystick?.id === id && endJoystick()) actions.wake();
     const tap = taps.get(id);
     if (!tap) return;
     taps.delete(id);
@@ -394,32 +386,6 @@ export function navigation(canvas, stick, { jump, crouch, sprint, rise, sink }, 
       // Non-primary fingers need not produce click; keep native keyboard/AT activation.
       if (world() && event.detail === 0) activate();
     });
-  }
-
-  for (const [button, direction] of [[rise, 1], [sink, -1]]) {
-    if (!button) continue;
-    button.addEventListener('pointerdown', event => {
-      if (!world() || event.button !== 0) return;
-      if (event.pointerType === 'touch') actions.touch?.();
-      event.preventDefault(); // Keep existing keyboard focus during a second touch.
-      lifts.set(event.pointerId, { button, direction });
-      capturePointer(button, event.pointerId);
-      actions.wake();
-    });
-    button.addEventListener('keydown', event => {
-      if (!world() || (event.code !== 'Space' && event.code !== 'Enter')) return;
-      // Unlike native click activation, these controls need both press and release.
-      event.preventDefault();
-      if (event.repeat || lifts.has(button)) return;
-      lifts.set(button, { button, direction, code: event.code });
-      actions.wake();
-    });
-    button.addEventListener('keyup', event => {
-      if (lifts.get(button)?.code !== event.code) return;
-      event.preventDefault();
-      if (lifts.delete(button)) actions.wake();
-    });
-    button.addEventListener('blur', () => { if (lifts.delete(button)) actions.wake(); });
   }
 
   doc.addEventListener('focusin', () => {
@@ -460,19 +426,13 @@ export function navigation(canvas, stick, { jump, crouch, sprint, rise, sink }, 
     flushLook,
     clear,
     cancel,
-    axes(fly) {
+    axes() {
       if (!world()) return { ...idle };
       const jump = jumpPending;
       jumpPending = false;
-      let up = fly && has('KeyQ', 'Space'), down = fly && has('KeyE', 'KeyC');
-      if (fly) for (const { direction } of lifts.values()) {
-        if (direction > 0) up = true;
-        else down = true;
-      }
       return {
         side: clamp(side + has('KeyD', 'ArrowRight') - has('KeyA', 'ArrowLeft') + pad.side),
         forward: clamp(forward + has('KeyW', 'ArrowUp') - has('KeyS', 'ArrowDown') + pad.forward),
-        vertical: fly ? clamp(Number(up) - Number(down) + pad.vertical) : 0,
         turn: clamp(has('KeyL') - has('KeyJ') + pad.turn),
         tilt: clamp(has('KeyI') - has('KeyK') + pad.tilt),
         run: sprintOn || has('ShiftLeft', 'ShiftRight') || pad.run,

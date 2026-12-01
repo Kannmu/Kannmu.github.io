@@ -11,7 +11,7 @@ baseurl: "" # for example, '/blog' if your blog hosted on 'host/blog'
 lang: en
 tool_catalog_path: /tools/catalog.json
 game_catalog_path: /games/catalog.json
-tool_icon_path: /tools/shared/icons.svg?v=6
+tool_icon_path: /tools/shared/icons.svg?v=7
 # First 12 hex digits of each asset's SHA-256 (LF line endings). Checked at build validation.
 asset_versions:
   site_css: '2263aee81f91'
@@ -33,6 +33,8 @@ asset_versions:
   tool_directory_js: 'f49468c5c9a4'
   article_archive_css: 'c361618c2562'
   article_archive_js: 'ca61ecb3798c'
+  foldlight_css: '842b3b41a156'
+  foldlight_runtime: '31ad2b3f0c44'
 # Keep the publisher in sync with ads.txt and the standalone tools' Vite builds.
 adsense_publisher: ca-pub-7629675373716127
 

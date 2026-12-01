@@ -1,18 +1,49 @@
+import { coord } from './grid.js';
 import { generateDistrictSteps } from './world.js';
 import { buildGeometrySteps } from './kit.js';
 import { prepareChunkSteps } from './spatial.js';
 
-export function* generateSteps({ seed, cx, cz, cy = 0, detail }) {
-  const district = yield* generateDistrictSteps(seed, cx, cz, cy);
-  const { cells, style, spawn, landmarkId, landmarkCell, focus } = district;
+// A blueprint is independent of mesh detail and read-only after solving. Keep
+// a small per-worker LRU; transferred mesh/collision buffers are never cached.
+export class BlueprintCache {
+  entries = new Map();
+  constructor(capacity = 12) { this.capacity = capacity; }
+
+  *get(seed, cx, cz, cy) {
+    const key = `${coord(cx, cz, cy)}/${seed}`;
+    const hit = this.entries.get(key);
+    if (hit) {
+      this.entries.delete(key);
+      this.entries.set(key, hit);
+      return hit;
+    }
+    const district = yield* generateDistrictSteps(seed, cx, cz, cy);
+    if (this.capacity > 0) {
+      this.entries.set(key, district);
+      if (this.entries.size > this.capacity) this.entries.delete(this.entries.keys().next().value);
+    }
+    return district;
+  }
+}
+
+const cache = new BlueprintCache();
+
+export function* generateSteps({ seed, cx, cz, cy = 0, detail }, blueprints = cache) {
+  const district = yield* blueprints.get(seed, cx, cz, cy);
+  const { cells, spawn, solve } = district;
   const geometry = yield* buildGeometrySteps(district, { detail, collision: detail, packed: true });
-  const chunk = yield* prepareChunkSteps({ cx, cz, cy, detail, cells, style, spawn, landmarkId, landmarkCell, focus, geometry });
-  // Collision is owned by Land; the renderer never needs these arrays.
+  const chunk = yield* prepareChunkSteps({ cx, cz, cy, detail, cells, spawn, geometry });
+  chunk.solve = solve;
   const { boxes, floors, ...mesh } = geometry;
   return { chunk, geometry: mesh };
 }
 
-export function generate(job) {
-  const steps = generateSteps(job);
+export function generate(job, blueprints) {
+  const steps = generateSteps(job, blueprints);
   for (let step = steps.next(); ; step = steps.next()) if (step.done) return step.value;
+}
+
+export function packetBuffers({ geometry, chunk }) {
+  const arrays = [...Object.values(geometry), chunk.floors, chunk.boxes, chunk.floorBins, chunk.boxBins];
+  return [...new Set(arrays.filter(ArrayBuffer.isView).map(value => value.buffer))];
 }

@@ -2,17 +2,10 @@ import { BAND_LEVELS } from './grid.js';
 import { TILE, LEVEL, K, KIND_NAMES, coordinates, adjacent, opposite, bit, isEnclosed, isWalkable, seedHash, hashAt, randomFrom } from './world-grid.js';
 import { planVolume, moduleOptions } from './world-plan.js';
 import { coreAt, gradeCore, planStratum, stratumBoundary, upperCornerOccupied } from './world-stratum.js';
-import { solveVolumeSteps, validateVolume } from './world-wfc.js';
+import { solveVolumeSteps, diagnoseVolume } from './world-wfc.js';
 
 export { SIZE, TILE, LEVEL, WIDTH } from './grid.js';
 export { coreAt, CORE_DIR, stratumLevel, stratumSockets } from './world-stratum.js';
-
-const LANDMARKS = {
-  fountain: 'Fountain of Light',
-  basin: 'Mirror Basin',
-  vault: 'Lantern Vault',
-  belfry: 'Crown Belfry',
-};
 
 function guardEdges(i, modules) {
   const { kind, dir, ports } = modules[i];
@@ -47,6 +40,7 @@ function allReachable(modules, start) {
 }
 
 export function* generateDistrictSteps(seed, cx, cz, cy = 0) {
+  if (!Number.isInteger(cy) || cy > 0) throw new RangeError(`WFC district band ${cy} is above the world envelope`);
   const word = seedHash(seed);
   const districtWord = hashAt(cy === 0 ? word : hashAt(word, cy, 0, 0x7db92ddb), cx, cz, 0x5128d66b);
   let random = randomFrom(districtWord);
@@ -56,7 +50,7 @@ export function* generateDistrictSteps(seed, cx, cz, cy = 0) {
   if (cy === 0) {
     plan = planVolume(word, cx, cz, random, style);
     if (core && upperCornerOccupied(plan.slots)) {
-      // A rare skyway uses this corner; reroute it with the core's footprint reserved.
+      // Replan if the elevated route used the core's reserved corner.
       random = randomFrom(districtWord);
       random();
       plan = planVolume(word, cx, cz, random, style, true);
@@ -70,24 +64,20 @@ export function* generateDistrictSteps(seed, cx, cz, cy = 0) {
   const gradeBoundary = needsGradeCore ? (i, d) => d < 4 ? boundary(i, d) : undefined : boundary;
   yield;
   const layout = yield* solveVolumeSteps(plan.options ?? moduleOptions(plan.slots), random, undefined, gradeBoundary, yOffset);
-  let { modules } = layout;
-  if (needsGradeCore) {
-    // The corner becomes a fixed domain in a second pass so the original WFC
-    // choices and random sequence elsewhere in the district do not change.
-    const fixed = gradeCore(modules).map(module => [module]);
-    ({ modules } = yield* solveVolumeSteps(fixed, random, undefined, boundary, yOffset));
-  }
-  if (!validateVolume(modules, boundary, yOffset) || !allReachable(modules, plan.spawn)) {
-    throw new Error(`Strata plan: invalid solved district at ${cx},${cy},${cz}`);
+  const modules = needsGradeCore ? gradeCore(layout.modules) : layout.modules;
+  const problem = diagnoseVolume(modules, boundary, yOffset);
+  if (problem || !allReachable(modules, plan.spawn)) {
+    throw new Error(`WFC district ${cx},${cy},${cz} (seed ${JSON.stringify(seed)}): ${problem ? JSON.stringify(problem) : 'disconnected circulation'}`);
   }
   const cells = [];
   const gates = [];
   for (let i = 0; i < modules.length; i++) {
-    const { kind, ports, dir, typed, frontage, form } = modules[i];
+    const { kind, ports, dir, typed, frontage, form, cap } = modules[i];
     if (kind === K.air) continue;
     const { x, y, z } = coordinates[i];
     const variant = hashAt(districtWord, x, z, y * 137 + kind * 53) & 3;
     const cell = { x, y, z, kind: KIND_NAMES[kind], ports, rails: guardEdges(i, modules), dir, variant };
+    if (cap) cell.cap = true;
     if (typed & ports) { cell.typed = typed & ports; cell.frontage = frontage; }
     if (form) cell.form = form;
     if (y < 0 && plan.openSky?.[adjacent(i, 4)]) cell.openSky = true;
@@ -102,9 +92,9 @@ export function* generateDistrictSteps(seed, cx, cz, cy = 0) {
   const spawn = { x: (x + 0.5) * TILE, y: y * LEVEL, z: (z + 0.5) * TILE, yaw: Math.atan2(x - focus.x, z - focus.z) };
   return {
     cx, cz, cy, seed, word: districtWord, style, cells, spawn, gates, core, center: { ...coordinates[plan.center] },
-    landmark: LANDMARKS[plan.landmarkId], landmarkId: plan.landmarkId,
-    landmarkCell: plan.landmark < 0 ? null : { ...coordinates[plan.landmark] }, focus: { ...focus },
-    skeleton: plan.skeleton, relief: plan.relief, recovered: layout.recovered,
+    landmarkId: plan.landmarkId, landmarkCell: plan.landmark < 0 ? null : { ...coordinates[plan.landmark] },
+    focus: { ...focus }, skeleton: plan.skeleton, relief: plan.relief,
+    recovered: layout.recovered, solve: layout.stats,
   };
 }
 

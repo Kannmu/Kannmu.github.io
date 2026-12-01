@@ -1,15 +1,12 @@
 import { DIRECTIONS, LEVEL, SIZE, TILE, WIDTH } from './grid.js';
-import { EYE } from './spatial.js';
 
 const fills = {
-  street: '#7c917d', court: '#a3a68a', canal: '#3e7888', room: '#536069',
-  gallery: '#666e70', bridge: '#a49273', stair: '#aa9267', landing: '#898676',
-  terrace: '#83987c', roof: '#415c5d', solid: '#2c424a', tower: '#59666d',
-  core: '#cf9a52', deck: '#718e83', canopy: '#415c5d',
+  street: '#78828b', court: '#acb1b5', canal: '#344751', room: '#46545d', gallery: '#69757e',
+  bridge: '#8e969c', stair: '#9299a1', landing: '#7b8590', terrace: '#969fa6', roof: '#36424a',
+  solid: '#28343c', tower: '#53616b', core: '#798592', deck: '#818e99', canopy: '#36424a',
 };
 const walkable = new Set(['street', 'court', 'room', 'tower', 'gallery', 'bridge', 'stair', 'landing', 'terrace', 'core', 'deck']);
 const mark = level => (level < 0 ? `B${-level}` : level > 0 ? `L${level}` : 'G');
-const route = cell => cell && cell.kind !== 'core' && walkable.has(cell.kind);
 
 export class PlanMap {
   constructor(canvas, north, picker, follow) {
@@ -21,37 +18,17 @@ export class PlanMap {
   }
 
   layerAt(land, pose) {
-    const height = Math.round((pose.fly ? pose.y - EYE : pose.footY) / LEVEL);
+    const height = Math.round(pose.footY / LEVEL);
     const cx = Math.floor(pose.x / WIDTH), cz = Math.floor(pose.z / WIDTH);
-    const lookingDown = pose.fly && pose.pitch < -.22;
-    const tx = Math.floor(pose.x / TILE), tz = Math.floor(pose.z / TILE);
-    const nearby = `${land.revision}/${cx}/${cz}/${height}/${lookingDown ? `${tx}/${tz}` : ''}`;
+    const nearby = `${land.revision}/${cx}/${cz}/${height}`;
     const picker = this.picker;
     if (nearby !== this.nearby) {
       this.nearby = nearby;
-      const levels = new Set(), routes = new Set(), underneath = new Set();
+      const levels = new Set([height]);
       for (const chunk of land.chunks.values()) {
         if (Math.abs(chunk.cx - cx) > 1 || Math.abs(chunk.cz - cz) > 1) continue;
-        const x = tx - chunk.cx * SIZE, z = tz - chunk.cz * SIZE;
-        for (const [floor, cells] of chunk.map) {
-          if (cells.some(cell => walkable.has(cell.kind))) levels.add(floor);
-          if (cells.some(route)) routes.add(floor);
-          if (!lookingDown || floor > height) continue;
-          // Prefer the part of a floor the player is actually looking over,
-          // not an isolated higher ledge on the far side of the district.
-          for (let dz = Math.max(0, z - 1); dz <= Math.min(SIZE - 1, z + 1); dz++) {
-            for (let dx = Math.max(0, x - 1); dx <= Math.min(SIZE - 1, x + 1); dx++) {
-              if (route(cells[dz * SIZE + dx])) underneath.add(floor);
-            }
-          }
-        }
+        for (const [floor, cells] of chunk.map) if (cells.some(cell => walkable.has(cell.kind))) levels.add(floor);
       }
-      if (!levels.size) levels.add(height);
-      const candidates = [...(routes.size ? routes : levels)];
-      const below = lookingDown ? candidates.filter(floor => floor <= height) : [];
-      const visible = underneath.size ? [...underneath] : below.length ? below : candidates;
-      this.nearest = visible.reduce((best, floor) =>
-        Math.abs(floor - height) < Math.abs(best - height) ? floor : best, Infinity);
       const signature = [...levels].sort((a, b) => b - a).join(',');
       if (signature !== this.levels) {
         this.levels = signature;
@@ -60,7 +37,7 @@ export class PlanMap {
         picker.value = selected && levels.has(Number(selected)) ? selected : '';
       }
     }
-    const level = pose.fly ? this.nearest : height;
+    const level = height;
     const label = `${this.follow} (${mark(level)})`;
     if (picker.options[0].text !== label) picker.options[0].text = label;
     return { level, layer: picker.value === '' ? level : Number(picker.value) };
@@ -72,7 +49,7 @@ export class PlanMap {
     const width = canvas.clientWidth, height = canvas.clientHeight;
     if (!width || !height) return;
     const { level, layer } = this.layerAt(land, pose);
-    const signature = `${land.revision}/${layer}/${level}/${pose.fly}/${pose.x.toFixed(1)}/${pose.z.toFixed(1)}/${pose.yaw.toFixed(2)}/${width}/${height}`;
+    const signature = `${land.revision}/${layer}/${level}/${pose.x.toFixed(1)}/${pose.z.toFixed(1)}/${pose.yaw.toFixed(2)}/${width}/${height}`;
     if (signature === this.signature) return;
     this.signature = signature;
     const scale = Math.min(2, devicePixelRatio || 1);
@@ -81,7 +58,7 @@ export class PlanMap {
     ctx.setTransform(w / width, 0, 0, h / height, 0, 0);
     ctx.fillStyle = '#172b32';
     ctx.fillRect(0, 0, width, height);
-    const unit = Math.min(width, height) / (pose.fly ? 104 : 76), tile = TILE * unit;
+    const unit = Math.min(width, height) / 76, tile = TILE * unit;
     const toX = x => (x - pose.x) * unit + width / 2;
     const toZ = z => (z - pose.z) * unit + height / 2;
 
@@ -156,7 +133,7 @@ export class PlanMap {
     ctx.fillStyle = '#172b32e6'; ctx.fillRect(5, 5, 18, 17);
     ctx.fillStyle = '#fff0cb'; ctx.font = '600 10px system-ui, sans-serif';
     ctx.textAlign = 'center'; ctx.fillText(this.north, 14, 17);
-    if (pose.fly || this.picker.value !== '') {
+    if (this.picker.value !== '') {
       const label = mark(layer);
       const size = Math.min(width - 32, Math.ceil(ctx.measureText(label).width) + 10);
       ctx.fillStyle = '#172b32e6';

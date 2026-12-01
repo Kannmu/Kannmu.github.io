@@ -4,8 +4,15 @@ import { cityMaterial, skyMaterial } from './city-material.js';
 import { POSITION_SCALE } from './kit-mesh.js';
 
 const pitchFov = (width, height) => Math.max(53, Math.min(82, 2 * Math.atan(.76 * height / width) * 180 / Math.PI));
-const textureOrigin = (coordinate, extent = WIDTH) => ((((coordinate + 256) % 512) + 512) % 512 - 256) * extent;
 const minScale = cap => Math.min(.55, cap);
+const axisGap = (v, min, max) => Math.max(min - v, 0, v - max);
+
+export function withinHaze(box, origin, eye, range) {
+  const x = axisGap(eye.x - origin.x, box.min.x, box.max.x);
+  const y = axisGap(eye.y - origin.y, box.min.y, box.max.y);
+  const z = axisGap(eye.z - origin.z, box.min.z, box.max.z);
+  return x * x + y * y + z * z <= range * range;
+}
 
 export function cadenceScale(mean, scale, cap) {
   if (mean > 65) return Math.max(minScale(cap), scale * .73);
@@ -19,7 +26,7 @@ function decodePackedPositions(material) {
   const cacheKey = material.customProgramCacheKey();
   material.onBeforeCompile = function (shader, renderer) {
     compile.call(this, shader, renderer);
-    // Decode before projection in both passes. Object transforms and culling stay in meters.
+    // Decode before projection in the color and shadow passes; bounds stay in meters.
     shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>',
       `#include <begin_vertex>\n\ttransformed /= ${POSITION_SCALE.toFixed(1)};`);
   };
@@ -30,7 +37,6 @@ function decodePackedPositions(material) {
 function invalidateShadow(view, mesh) {
   const { shadowMap } = view.renderer, shadow = view.sun?.shadow;
   if (!mesh.castShadow || shadowMap.needsUpdate) return;
-  // Districts are translation-only. Match the shadow pass's existing sphere cull.
   if (!shadow?.map || shadow.getFrustum().intersectsSphere(
     view.shadowBounds.copy(mesh.geometry.boundingSphere).translate(mesh.position)
   )) shadowMap.needsUpdate = true;
@@ -43,16 +49,16 @@ export class CityView {
     const r = this.renderer;
     r.outputColorSpace = T.SRGBColorSpace;
     r.toneMapping = T.ACESFilmicToneMapping;
-    r.toneMappingExposure = 1.02;
+    r.toneMappingExposure = 1.04;
     r.shadowMap.enabled = true;
     r.shadowMap.type = T.PCFShadowMap;
     r.shadowMap.autoUpdate = false;
 
     this.scene = new T.Scene();
-    this.daylight = new T.Color(0xc9dbe5);
-    this.deepFog = new T.Color(0x2d3e42);
+    this.daylight = new T.Color(0xd6e0e8);
+    this.deepFog = new T.Color(0x454c54);
     this.scene.background = this.daylight.clone();
-    this.scene.fog = new T.Fog(0xc9dbe5, coarse ? 61 : 74, coarse ? 146 : 176);
+    this.scene.fog = new T.Fog(this.daylight, coarse ? 61 : 74, coarse ? 146 : 176);
     this.dayNear = this.scene.fog.near;
     this.dayFar = this.scene.fog.far;
     this.camera = new T.PerspectiveCamera(55, 1, .20, 214);
@@ -60,29 +66,31 @@ export class CityView {
     this.city = new T.Group();
     this.scene.add(this.city);
 
-    this.textureOffset = new T.Vector3();
-    this.coarse = coarse;
-    this.material = cityMaterial(this.textureOffset, coarse);
-    const ambient = new T.HemisphereLight(0xd8e9ff, 0xc3b7a5, 1.24);
-    this.scene.add(ambient);
-    // Keep the number of unshadowed lights fixed so entering a vault does not recompile the material.
-    this.vaultLights = Array.from({ length: coarse ? 1 : 2 }, () => new T.PointLight(0xffbf79, 0, 3.8, 2));
+    this.interior = { value: 0 };
+    this.material = cityMaterial(this.interior);
+    this.hemisphere = new T.HemisphereLight(0xe9f1ff, 0xcec6ba, 1.17);
+    this.scene.add(this.hemisphere);
+    // One light slot in both kernels keeps programs stable across bands.
+    this.vaultLights = [new T.PointLight(0xffeed9, 0, 5.2, 2)];
     this.lampDistances = new Float32Array(this.vaultLights.length);
+    this.lampMeshes = new Set();
     this.scene.add(...this.vaultLights);
     this.direction = new T.Vector3(.61, .71, .35).normalize();
-    this.sun = new T.DirectionalLight(0xfff0df, 2.64);
+    this.sun = new T.DirectionalLight(0xfff6e8, 2.77);
     this.sun.castShadow = true;
     const shadow = this.sun.shadow, reach = coarse ? 43 : 56;
     shadow.mapSize.setScalar(coarse ? 1024 : 2048);
     Object.assign(shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 2, far: 184 });
     shadow.camera.updateProjectionMatrix();
-    shadow.radius = 1.6;
-    shadow.normalBias = .025;
-    shadow.bias = -.00017;
+    shadow.radius = 1.55;
+    shadow.normalBias = .018;
+    shadow.bias = -.00012;
     this.scene.add(this.sun, this.sun.target);
-    this.sky = new T.Mesh(new T.SphereGeometry(346, 24, 12), skyMaterial(this.direction));
+    const sky = new T.BufferGeometry();
+    sky.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+    this.sky = new T.Mesh(sky, skyMaterial(this.direction, this.daylight));
     this.sky.frustumCulled = false;
-    this.sky.renderOrder = -100;
+    this.sky.renderOrder = 100;
     this.scene.add(this.sky);
 
     this.shadowFocus = new T.Vector3(Infinity, 0, Infinity);
@@ -117,7 +125,6 @@ export class CityView {
   }
 
   sizeBuffer() {
-    // Keep CSS in charge of layout and size the backing buffer in physical pixels once.
     const w = Math.max(1, Math.floor(this.width * this.scale));
     const h = Math.max(1, Math.floor(this.height * this.scale));
     if (w === this.canvas.width && h === this.canvas.height) return;
@@ -128,29 +135,25 @@ export class CityView {
   install(chunk, data) {
     const packed = data.position instanceof Int16Array;
     if (packed && !this.packedMaterial) {
-      this.packedMaterial = decodePackedPositions(cityMaterial(this.textureOffset, this.coarse));
+      this.packedMaterial = decodePackedPositions(cityMaterial(this.interior));
       this.packedDepthMaterial = decodePackedPositions(new T.MeshDepthMaterial());
     }
     const geometry = new T.BufferGeometry();
     geometry.setAttribute('position', new T.BufferAttribute(data.position, 3));
     geometry.setAttribute('normal', new T.BufferAttribute(data.normal, 3, true));
-    geometry.setAttribute('color', new T.BufferAttribute(data.tint, 3, true));
-    geometry.setAttribute('surface', new T.BufferAttribute(data.surface, 1));
+    geometry.setAttribute('ambient', new T.BufferAttribute(data.ambient ?? new Uint8Array(data.position.length / 3).fill(255), 1, true));
     geometry.setIndex(new T.BufferAttribute(data.index, 1));
-    const bounds = data.bounds;
-    geometry.boundingBox = new T.Box3(new T.Vector3(bounds[0], bounds[1], bounds[2]),
-      new T.Vector3(bounds[3], bounds[4], bounds[5]));
+    const b = data.bounds;
+    geometry.boundingBox = new T.Box3(new T.Vector3(b[0], b[1], b[2]), new T.Vector3(b[3], b[4], b[5]));
     geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new T.Sphere());
     const mesh = new T.Mesh(geometry, packed ? this.packedMaterial : this.material);
     if (packed) mesh.customDepthMaterial = this.packedDepthMaterial;
     const cy = chunk.cy ?? 0;
-    mesh.userData = { cx: chunk.cx, cy, cz: chunk.cz, lamps: data.lamps };
-    // Subsurface regions have no direct sunlight. Keep their geometry out of
-    // the shadow pass while retaining the same opacity and aperture at both LODs.
-    mesh.castShadow = cy >= 0;
-    mesh.receiveShadow = true;
+    mesh.userData = { cx: chunk.cx, cy, cz: chunk.cz, lamps: data.lamps, baseMaterial: mesh.material };
+    mesh.castShadow = mesh.receiveShadow = cy >= 0;
     this.position(mesh);
     this.city.add(mesh);
+    if (data.lamps?.length) this.lampMeshes?.add(mesh);
     chunk.mesh = mesh;
     invalidateShadow(this, mesh);
     this.dirty = true;
@@ -165,6 +168,7 @@ export class CityView {
     if (!chunk.mesh) return;
     invalidateShadow(this, chunk.mesh);
     this.city.remove(chunk.mesh);
+    this.lampMeshes?.delete(chunk.mesh);
     chunk.mesh.geometry.dispose();
     chunk.mesh = null;
     this.dirty = true;
@@ -177,7 +181,6 @@ export class CityView {
       this.cx = cx;
       this.cy = cy;
       this.cz = cz;
-      this.textureOffset.set(textureOrigin(cx), textureOrigin(cy, BAND_HEIGHT), textureOrigin(cz));
       for (const mesh of this.city.children) this.position(mesh);
       this.shadowFocus.x = Infinity;
       this.dirty = true;
@@ -195,17 +198,17 @@ export class CityView {
   }
 
   lightVault(p) {
-    const lights = this.vaultLights, distances = this.lampDistances;
-    const far = 13 ** 2;
+    const lights = this.vaultLights, distances = this.lampDistances, far = 13 ** 2;
     distances.fill(far);
     if ((this.worldY ?? p.y) < 0) {
-      for (const mesh of this.city.children) {
-        const lamps = mesh.userData.lamps;
+      for (const mesh of this.lampMeshes ?? this.city.children) {
+        const lamps = mesh.userData.lamps, base = mesh.position;
         if (!lamps?.length) continue;
+        if (mesh.geometry?.boundingBox && !withinHaze(mesh.geometry.boundingBox, base, p, 13)) continue;
         for (let i = 0; i < lamps.length; i += 3) {
-          const y = lamps[i + 1], dy = p.y - y;
+          const y = lamps[i + 1] + base.y, dy = p.y - y;
           if (Math.abs(dy) > 2.15) continue;
-          const x = lamps[i] + mesh.position.x, z = lamps[i + 2] + mesh.position.z;
+          const x = lamps[i] + base.x, z = lamps[i + 2] + base.z;
           const d = (p.x - x) ** 2 + dy ** 2 + (p.z - z) ** 2;
           for (let slot = 0; slot < lights.length; slot++) {
             if (d >= distances[slot]) continue;
@@ -220,9 +223,40 @@ export class CityView {
         }
       }
     }
-    for (let i = 0; i < lights.length; i++) {
-      lights[i].intensity = 10.5 * (1 - T.MathUtils.smoothstep(distances[i], 9 ** 2, far));
+    for (let i = 0; i < lights.length; i++) lights[i].intensity = 8.5 * (1 - T.MathUtils.smoothstep(distances[i], 9 ** 2, far));
+  }
+
+  setInspection(enabled) {
+    if (Boolean(this.inspection) === enabled) return;
+    this.inspection = enabled;
+    this.dirty = true;
+  }
+
+  inspectMesh(mesh, enabled) {
+    const meta = mesh.userData;
+    if (Boolean(meta.wire?.visible) === enabled) return;
+    if (!enabled) {
+      meta.wire.visible = false;
+      mesh.material = meta.baseMaterial;
+      return;
     }
+    const packed = Boolean(mesh.customDepthMaterial);
+    this.inspectCache ??= new Map();
+    let materials = this.inspectCache.get(packed);
+    if (!materials) {
+      const face = cityMaterial(this.interior, true);
+      const line = new T.MeshBasicMaterial({ color: 0x33404a, wireframe: true,
+        depthWrite: false, transparent: true, opacity: .42, toneMapped: false });
+      materials = packed ? [decodePackedPositions(face), decodePackedPositions(line)] : [face, line];
+      this.inspectCache.set(packed, materials);
+    }
+    if (!meta.wire) {
+      // Reuse position buffers; the line index is built on demand.
+      meta.wire = new T.Mesh(mesh.geometry, materials[1]);
+      mesh.add(meta.wire);
+    }
+    meta.wire.visible = true;
+    mesh.material = materials[0];
   }
 
   draw(now) {
@@ -233,15 +267,25 @@ export class CityView {
     const p = this.camera.position;
     this.lightVault(p);
     const deep = this.worldY < -14;
+    const fog = this.scene.fog;
     this.sky.visible = !deep;
-    this.sun.intensity = deep ? .38 : 2.64;
+    this.interior.value = 1 - T.MathUtils.smoothstep(this.worldY, -8, -.4);
+    this.sun.intensity = T.MathUtils.lerp(2.77, .31, this.interior.value);
+    this.hemisphere.intensity = T.MathUtils.lerp(1.17, .83, this.interior.value);
     this.scene.background.copy(deep ? this.deepFog : this.daylight);
-    this.scene.fog.color.copy(this.scene.background);
-    this.scene.fog.near = deep ? 16 : this.dayNear;
-    this.scene.fog.far = deep ? 76 : this.dayFar;
-    this.sky.position.copy(p);
+    fog.color.copy(this.scene.background);
+    fog.near = deep ? 16 : this.dayNear;
+    fog.far = deep ? 76 : this.dayFar;
+    for (const mesh of this.city.children) {
+      // Preserve distant casters within the sun's reach. In deep bands no
+      // distant mesh can contribute a shadow or any pixel beyond full haze.
+      const limit = mesh.castShadow && !deep ? Math.max(fog.far, 158) : fog.far;
+      mesh.visible = withinHaze(mesh.geometry.boundingBox, mesh.position, p, limit);
+      if (this.inspection || mesh.userData.wire?.visible) this.inspectMesh(mesh, this.inspection === true &&
+        mesh.visible && withinHaze(mesh.geometry.boundingBox, mesh.position, p, 16));
+    }
     const focus = this.shadowFocus;
-    if (!deep && (Math.abs(focus.x - p.x) > 6 || Math.abs(focus.y - p.y) > 4 || Math.abs(focus.z - p.z) > 6)) {
+    if (!deep && (Math.abs(focus.x - p.x) > 7 || Math.abs(focus.y - p.y) > 4 || Math.abs(focus.z - p.z) > 7)) {
       focus.copy(p);
       const target = this.sun.target.position.copy(p);
       // Snap in the light's image plane in world space so rebasing does not shift shadow texels.
@@ -255,7 +299,7 @@ export class CityView {
     }
     this.renderer.render(this.scene, this.camera);
     this.dirty = false;
-    // A streaming upload or resize can redraw a still scene without representing frame cadence.
+    // Streaming a still image does not measure continuous movement cadence.
     const moving = this.poseChanged, previousDraw = this.lastDraw;
     this.poseChanged = false;
     this.lastDraw = moving ? now : 0;
@@ -264,8 +308,6 @@ export class CityView {
       this.samples = this.total = 0;
       return;
     }
-    // Slow continuous frames must count too. Cap one-off stalls and step down
-    // sooner than we recover to avoid bouncing between buffer sizes.
     this.total += Math.min(120, elapsed);
     if (++this.samples < 10 || (this.samples < 44 && this.total / this.samples <= 32)) return;
     const mean = this.total / this.samples;
@@ -276,9 +318,11 @@ export class CityView {
 
   dispose() {
     for (const mesh of this.city.children) mesh.geometry.dispose();
+    this.lampMeshes.clear();
     this.material.dispose();
     this.packedMaterial?.dispose();
     this.packedDepthMaterial?.dispose();
+    for (const pair of this.inspectCache?.values() ?? []) for (const material of pair) material.dispose();
     this.sky.geometry.dispose();
     this.sky.material.dispose();
     this.sun.shadow.dispose();

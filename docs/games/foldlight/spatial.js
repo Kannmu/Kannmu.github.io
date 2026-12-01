@@ -1,4 +1,4 @@
-import { BAND_HEIGHT, BAND_LEVELS, LEVEL, LOWEST_LEVEL, ROCK_DEPTH, SIZE, TILE, WIDTH, bandAt, coord } from './grid.js';
+import { BAND_HEIGHT, BAND_LEVELS, LEVEL, LOWEST_LEVEL, ROCK_DEPTH, SIZE, TILE, WIDTH, bandAt, bandBase, coord } from './grid.js';
 
 export const EYE = 1.65;
 const RADIUS = .24, HEAD = 1.8, CROUCH_HEAD = 1.16, STEP = .31;
@@ -11,7 +11,6 @@ const GRAVITY = 18, JUMP_SPEED = 5.85, JUMP_BUFFER = .11, COYOTE = .08;
 const TIMESTEP = 1 / 120, CAMERA_EPSILON = .0015;
 const groundBlend = 1 - Math.exp(-TIMESTEP * 27);
 const airBlend = 1 - Math.exp(-TIMESTEP * 6);
-const flightBlend = 1 - Math.exp(-TIMESTEP * 9);
 const motion = globalThis.matchMedia?.('(prefers-reduced-motion: no-preference)');
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const bin = value => clamp(Math.floor(value / TILE), 0, SIZE - 1);
@@ -21,21 +20,48 @@ for (const distance of [.65, 1.2, 2.2]) for (let i = 0; i < 8; i++) {
   landingOffsets.push([Math.cos(i * Math.PI / 4) * distance, Math.sin(i * Math.PI / 4) * distance]);
 }
 
-// Bucket local geometry (expanded for the body) so a short trace normally reads one tile.
-function* binsFor(data, stride, isFloor) {
-  const bins = Array.from({ length: SIZE * SIZE }, () => []);
-  for (let i = 0; i < data.length; i += stride) {
-    const lowZ = data[i + (isFloor ? 1 : 2)], highZ = data[i + (isFloor ? 3 : 5)];
-    const x0 = bin(data[i] - RADIUS), x1 = bin(data[i + (isFloor ? 2 : 3)] + RADIUS);
-    const z0 = bin(lowZ - RADIUS), z1 = bin(highZ + RADIUS);
-    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) bins[z * SIZE + x].push(i);
-    if ((i / stride & 127) === 127) yield;
+// CSR buckets: absolute offsets into the same buffer, then geometry indices.
+// Shapes are expanded for the body, so most queries only need the center tile.
+function* binsFor(data, stride, zLow, xHigh, zHigh) {
+  const cursor = new Uint32Array(SIZE * SIZE);
+  // Cache the tile rectangle between passes; each index in the 9x9 grid fits
+  // in four bits. This scratch buffer is not retained by the chunk.
+  const spans = new Uint16Array(data.length / stride);
+  for (let i = 0, n = 0; i < data.length; i += stride, n++) {
+    const x0 = bin(data[i] - RADIUS), x1 = bin(data[i + xHigh] + RADIUS);
+    const z0 = bin(data[i + zLow] - RADIUS), z1 = bin(data[i + zHigh] + RADIUS);
+    spans[n] = x0 | x1 << 4 | z0 << 8 | z1 << 12;
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) cursor[z * SIZE + x]++;
+    if ((n & 127) === 127) yield;
   }
-  return bins;
+  let end = cursor.length + 1;
+  for (let j = 0; j < cursor.length; j++) {
+    const count = cursor[j];
+    cursor[j] = end;
+    end += count;
+  }
+  const packed = new Uint32Array(end);
+  packed.set(cursor);
+  packed[cursor.length] = end;
+  for (let i = 0, n = 0; n < spans.length; i += stride, n++) {
+    const span = spans[n], x0 = span & 15, x1 = (span >>> 4) & 15;
+    const z0 = (span >>> 8) & 15, z1 = span >>> 12;
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      packed[cursor[z * SIZE + x]++] = i;
+    }
+    if ((n & 127) === 127) yield;
+  }
+  return packed;
+}
+
+// A wide query can encounter the same shape in several tiles. Only test it in
+// the first tile its expanded bounds share with the query; no per-query Set.
+function repeated(x, z, k, j, ax, az) {
+  return (k !== ax && x - RADIUS < k * TILE) || (j !== az && z - RADIUS < j * TILE);
 }
 
 export function* prepareChunkSteps(data) {
-  const { cx, cz, cy = 0, detail, cells, style, spawn, focus, landmarkId, landmarkCell, geometry } = data;
+  const { cx, cz, cy = 0, detail, cells, spawn, geometry } = data;
   const offset = cy * BAND_LEVELS;
   const map = new Map();
   for (let i = 0; i < cells.length; i++) {
@@ -44,13 +70,12 @@ export function* prepareChunkSteps(data) {
     map.get(level)[cell.z * SIZE + cell.x] = cell;
     if ((i & 127) === 127) yield;
   }
-  const chunk = { cx, cz, cy, detail, map, style, spawn, focus, landmarkId, landmarkCell: landmarkCell && { ...landmarkCell, y: landmarkCell.y + offset },
-    ...(data.cy === undefined ? { legacy: true } : {}) };
+  const chunk = { cx, cz, cy, detail, map, spawn, ...(data.cy === undefined ? { legacy: true } : {}) };
   if (detail) {
     chunk.floors = geometry.floors;
     chunk.boxes = geometry.boxes;
-    chunk.floorBins = yield* binsFor(chunk.floors, 7, true);
-    chunk.boxBins = yield* binsFor(chunk.boxes, 6, false);
+    chunk.floorBins = yield* binsFor(chunk.floors, 7, 1, 2, 3);
+    chunk.boxBins = yield* binsFor(chunk.boxes, 6, 2, 3, 5);
   }
   return chunk;
 }
@@ -84,6 +109,12 @@ function diskHit(x, z, dx, dz, x0, z0, x1, z1, end) {
     if (t >= -SWEEP_EPSILON && t <= exit && t < end) end = Math.max(0, t);
   }
   return end;
+}
+
+function detailed(stack, cy) {
+  if (stack?.get(cy)?.detail) return true;
+  const grade = cy < 0 && stack?.get(0);
+  return Boolean(grade?.legacy && grade.detail);
 }
 
 export class Land {
@@ -122,29 +153,45 @@ export class Land {
   }
 
   floor(x, z, limit = Infinity, radius = 0, bottom = -Infinity) {
-    const reach = radius || GEOMETRY_EPSILON;
+    const reach = radius || GEOMETRY_EPSILON, reachSquared = reach * reach;
+    const spread = Math.max(0, reach - RADIUS);
     const topBand = bandAt(limit + BAND_HALO), bottomBand = bandAt(bottom - BAND_HALO);
+    const maxX = Math.floor((x + reach) / WIDTH), maxZ = Math.floor((z + reach) / WIDTH);
+    const minY = bottom - GEOMETRY_EPSILON, maxY = limit + GEOMETRY_EPSILON;
     let highest = -Infinity;
-    for (let iz = Math.floor((z - reach) / WIDTH); iz <= Math.floor((z + reach) / WIDTH); iz++) {
-      for (let ix = Math.floor((x - reach) / WIDTH); ix <= Math.floor((x + reach) / WIDTH); ix++) {
+    for (let iz = Math.floor((z - reach) / WIDTH); iz <= maxZ; iz++) {
+      for (let ix = Math.floor((x - reach) / WIDTH); ix <= maxX; ix++) {
         const stack = this.columns.get(coord(ix, iz));
         if (!stack) continue;
-        const u = x - ix * WIDTH, v = z - iz * WIDTH, binID = bin(v) * SIZE + bin(u);
-        for (const [cy, chunk] of stack) {
-          if (cy < bottomBand || cy > topBand || !chunk.detail) continue;
-          const f = chunk.floors, origin = cy * BAND_HEIGHT;
-          for (const i of chunk.floorBins[binID]) {
-            const px = clamp(u, f[i], f[i + 2]), pz = clamp(v, f[i + 1], f[i + 3]);
-            const du = px - u, dv = pz - v;
-            if (du * du + dv * dv > reach * reach) continue;
-            let h = f[i + 4];
-            if (h !== f[i + 5]) {
+        const u = x - ix * WIDTH, v = z - iz * WIDTH;
+        const ax = bin(u - spread), bx = bin(u + spread), az = bin(v - spread), bz = bin(v + spread);
+        const wide = ax !== bx || az !== bz;
+        for (const chunk of stack.values()) {
+          const { cy, detail, floors: f, floorBins: bins } = chunk;
+          if (cy < bottomBand || cy > topBand || !detail) continue;
+          const origin = cy * BAND_HEIGHT;
+          for (let j = az; j <= bz; j++) for (let k = ax; k <= bx; k++) {
+            const id = j * SIZE + k;
+            for (let slot = bins[id], end = bins[id + 1]; slot < end; slot++) {
+              const i = bins[slot];
+              if (wide && repeated(f[i], f[i + 1], k, j, ax, az)) continue;
+              let h = f[i + 4];
+              const endHeight = f[i + 5];
+              if (h === endHeight) {
+                h += origin;
+                if (h > highest && h <= maxY && h >= minY &&
+                    distanceSquared(u, v, f[i], f[i + 1], f[i + 2], f[i + 3]) <= reachSquared) highest = h;
+                continue;
+              }
+              const px = clamp(u, f[i], f[i + 2]), pz = clamp(v, f[i + 1], f[i + 3]);
+              const du = px - u, dv = pz - v;
+              if (du * du + dv * dv > reachSquared) continue;
               const dir = f[i + 6], axis = dir & 1 ? 0 : 1;
               const fraction = ((axis ? pz : px) - f[i + axis]) / (f[i + axis + 2] - f[i + axis]);
-              h += (dir === 0 || dir === 3 ? 1 - fraction : fraction) * (f[i + 5] - h);
+              h += (dir === 0 || dir === 3 ? 1 - fraction : fraction) * (endHeight - h);
+              h += origin;
+              if (h <= maxY && h >= minY && h > highest) highest = h;
             }
-            h += origin;
-            if (h <= limit + GEOMETRY_EPSILON && h >= bottom - GEOMETRY_EPSILON && h > highest) highest = h;
           }
         }
       }
@@ -156,39 +203,68 @@ export class Land {
     return this.trace(x, z, 0, 0, foot, head) === 1;
   }
 
+  hasCollision(x, z, cy) {
+    const maxX = Math.floor((x + RADIUS) / WIDTH), maxZ = Math.floor((z + RADIUS) / WIDTH);
+    for (let iz = Math.floor((z - RADIUS) / WIDTH); iz <= maxZ; iz++) {
+      for (let ix = Math.floor((x - RADIUS) / WIDTH); ix <= maxX; ix++) {
+        const u = x - ix * WIDTH, v = z - iz * WIDTH;
+        if (distanceSquared(u, v, 0, 0, WIDTH, WIDTH) < RADIUS_SQUARED - SWEEP_EPSILON &&
+            !detailed(this.columns.get(coord(ix, iz)), cy)) return false;
+      }
+    }
+    return true;
+  }
+
+  // Streaming outlines are not collision. Hold at the last known vertical
+  // boundary without grounding, so landing can continue in place on upgrade.
+  limitVertical(x, z, from, to) {
+    const cy = bandAt(from + GEOMETRY_EPSILON), next = bandAt(to + GEOMETRY_EPSILON);
+    if (cy === next || this.hasCollision(x, z, next)) return to;
+    if (to < from) return Math.min(from, bandBase(cy));
+    return Math.max(from, bandBase(next) - 2 * GEOMETRY_EPSILON);
+  }
+
   // Horizontal sweep at body height, or a vertical sweep for the first top/bottom
   // actually crossed. In particular a wall above the old foot is never support.
   trace(x, z, dx, dz, low, high, vertical = 0) {
     const xa = Math.min(x, x + dx), xb = Math.max(x, x + dx);
     const za = Math.min(z, z + dz), zb = Math.max(z, z + dz);
-    let hit = vertical > 0 ? Infinity : vertical < 0 ? -Infinity : 1;
+    const upward = vertical > 0;
+    let hit = upward ? Infinity : vertical < 0 ? -Infinity : 1;
     const first = bandAt(low - BAND_HALO), last = bandAt(high + BAND_HALO);
     const walkingBand = bandAt(low + GEOMETRY_EPSILON);
-    for (let iz = Math.floor((za - RADIUS) / WIDTH); iz <= Math.floor((zb + RADIUS) / WIDTH); iz++) {
-      for (let ix = Math.floor((xa - RADIUS) / WIDTH); ix <= Math.floor((xb + RADIUS) / WIDTH); ix++) {
+    const maxX = Math.floor((xb + RADIUS) / WIDTH), maxZ = Math.floor((zb + RADIUS) / WIDTH);
+    for (let iz = Math.floor((za - RADIUS) / WIDTH); iz <= maxZ; iz++) {
+      for (let ix = Math.floor((xa - RADIUS) / WIDTH); ix <= maxX; ix++) {
         const stack = this.columns.get(coord(ix, iz));
         const ox = ix * WIDTH, oz = iz * WIDTH, u = x - ox, v = z - oz;
-        if (!vertical && !stack?.get(walkingBand)?.detail && !(walkingBand < 0 && stack?.get(0)?.legacy)) {
+        if (!vertical && !detailed(stack, walkingBand)) {
           hit = diskHit(u, v, dx, dz, 0, 0, WIDTH, WIDTH, hit);
           if (hit === 0) return 0;
         }
         if (!stack) continue;
         const bx = bin(xb - ox), bz = bin(zb - oz), ax = bin(xa - ox), az = bin(za - oz);
-        for (const [cy, chunk] of stack) {
-          if (cy < first || cy > last || !chunk.detail) continue;
-          const b = chunk.boxes, bins = chunk.boxBins, origin = cy * BAND_HEIGHT;
+        const wide = ax !== bx || az !== bz;
+        const minX = xa - ox - RADIUS, maxX = xb - ox + RADIUS;
+        const minZ = za - oz - RADIUS, maxZ = zb - oz + RADIUS;
+        for (const chunk of stack.values()) {
+          const { cy, detail, boxes: b, boxBins: bins } = chunk;
+          if (cy < first || cy > last || !detail) continue;
+          const origin = cy * BAND_HEIGHT;
           const lower = low - origin, upper = high - origin;
           for (let j = az; j <= bz; j++) for (let k = ax; k <= bx; k++) {
-            for (const i of bins[j * SIZE + k]) {
+            const id = j * SIZE + k;
+            for (let slot = bins[id], end = bins[id + 1]; slot < end; slot++) {
+              const i = bins[slot];
+              if (wide && repeated(b[i], b[i + 2], k, j, ax, az)) continue;
               if (vertical) {
-                const edge = b[i + (vertical > 0 ? 1 : 4)] + origin;
+                const edge = b[i + (upward ? 1 : 4)] + origin;
                 if (edge < low - GEOMETRY_EPSILON || edge > high + GEOMETRY_EPSILON ||
-                    (vertical > 0 ? edge >= hit : edge <= hit) ||
+                    (upward ? edge >= hit : edge <= hit) ||
                     distanceSquared(u, v, b[i], b[i + 2], b[i + 3], b[i + 5]) >= RADIUS_SQUARED - SWEEP_EPSILON) continue;
                 hit = edge;
               } else if (b[i + 4] > lower + GEOMETRY_EPSILON && b[i + 1] < upper - GEOMETRY_EPSILON &&
-                  b[i] < xb - ox + RADIUS && b[i + 3] > xa - ox - RADIUS &&
-                  b[i + 2] < zb - oz + RADIUS && b[i + 5] > za - oz - RADIUS) {
+                  b[i] < maxX && b[i + 3] > minX && b[i + 2] < maxZ && b[i + 5] > minZ) {
                 hit = diskHit(u, v, dx, dz, b[i], b[i + 2], b[i + 3], b[i + 5], hit);
                 if (hit === 0) return 0;
               }
@@ -254,16 +330,22 @@ export class Explorer {
     this.height = HEAD;
     this.footY = this.y - EYE;
     this.grounded = this.pending = false;
+    this.waitingForBand = undefined;
     this.crouched = this.crouchInput = this.wantsCrouch = this.recovered = false;
     this.vy = this.coyote = 0;
     this.checkedRevision = -1;
-    if (!this.fly) {
-      this.recoveryHeight = this.footY;
-      if (this.land.clear(this.x, this.footY, this.z)) {
+    this.recoveryHeight = this.footY;
+    if (this.land.clear(this.x, this.footY, this.z)) {
+      this.checkedRevision = this.land.revision;
+      this.ground();
+      this.y = this.footY + EYE;
+      this.checkpoint();
+    } else {
+      const cy = bandAt(this.footY + GEOMETRY_EPSILON);
+      if (!this.land.hasCollision(this.x, this.z, cy)) {
+        this.pending = true;
+        this.waitingForBand = cy;
         this.checkedRevision = this.land.revision;
-        this.ground();
-        this.y = this.footY + EYE;
-        this.checkpoint();
       }
     }
     this.stop();
@@ -271,7 +353,7 @@ export class Explorer {
 
   stop() {
     this.vx = this.vz = this.lag = this.jumpBuffer = 0;
-    if (this.fly || this.grounded) this.vy = 0;
+    if (this.grounded) this.vy = 0;
     this.wantsCrouch = this.crouchInput;
     this.cameraX = this.prevX = this.x;
     this.cameraY = this.prevY = this.y;
@@ -334,15 +416,14 @@ export class Explorer {
     if (this.pending) return false;
     return Boolean(this.vx || this.vy || this.vz || this.jumpBuffer || this.crouchInput !== this.wantsCrouch ||
       this.height !== (this.crouched ? CROUCH_HEAD : HEAD) ||
-      this.cameraX !== this.x || this.cameraY !== this.y || this.cameraZ !== this.z ||
-      (!this.fly && !this.grounded));
+      this.cameraX !== this.x || this.cameraY !== this.y || this.cameraZ !== this.z || !this.grounded);
   }
 
   update(dt, input) {
     dt = clamp(dt, 0, .075);
     this.recovered = false;
-    this.wantsCrouch = !this.fly && Boolean(input.crouch);
-    if (!this.fly && input.jump) this.jumpBuffer = JUMP_BUFFER;
+    this.wantsCrouch = Boolean(input.crouch);
+    if (input.jump) this.jumpBuffer = JUMP_BUFFER;
     this.lag += dt;
     while (this.lag + 1e-10 >= TIMESTEP) {
       this.lag = Math.max(0, this.lag - TIMESTEP);
@@ -355,7 +436,7 @@ export class Explorer {
     const blend = this.lag / TIMESTEP;
     this.cameraX = interpolate(this.prevX, this.x, blend);
     this.cameraZ = interpolate(this.prevZ, this.z, blend);
-    if (this.fly || motion?.matches === false) this.cameraY = this.y;
+    if (motion?.matches === false) this.cameraY = this.y;
     else if (!this.grounded) this.cameraY = interpolate(this.prevY, this.y, blend);
     else {
       // Remove abrupt changes on risers without moving the eye outside cleared headroom.
@@ -367,46 +448,45 @@ export class Explorer {
   step(input) {
     const dt = TIMESTEP;
     if (input.turn || input.tilt) this.look(input.turn * dt * 2.45, -input.tilt * dt * 1.95);
-    if (!this.fly) {
-      if (this.checkedRevision !== this.land.revision) {
-        this.checkedRevision = this.land.revision;
-        if (this.pending || !this.land.clear(this.x, this.footY, this.z, this.footY + this.collisionHeight)) {
-          this.recover();
+    if (this.checkedRevision !== this.land.revision) {
+      this.checkedRevision = this.land.revision;
+      const waiting = this.waitingForBand;
+      if (waiting !== undefined) {
+        if (!this.land.hasCollision(this.x, this.z, waiting)) {
+          this.jumpBuffer = this.coyote = 0;
           return;
         }
-        if (this.grounded) this.ground();
+        this.pending = false;
+        this.waitingForBand = undefined;
       }
-      if (this.pending) {
-        this.jumpBuffer = this.coyote = 0;
+      if (this.pending || !this.land.clear(this.x, this.footY, this.z, this.footY + this.collisionHeight)) {
+        this.recover();
         return;
       }
-      this.crouchInput = this.wantsCrouch;
-      if (this.wantsCrouch) this.crouched = true;
-      else if (this.crouched && this.land.clear(this.x, this.footY, this.z)) this.crouched = false;
-      const target = this.crouched ? CROUCH_HEAD : HEAD;
-      this.height = motion?.matches === false || Math.abs(this.height - target) < .006 ? target :
-        this.height + (target - this.height) * groundBlend;
-      this.coyote = this.grounded ? COYOTE : Math.max(0, this.coyote - dt);
-      if (this.jumpBuffer > 0 && this.coyote > 0 && !this.crouched) {
-        this.grounded = false;
-        this.jumpBuffer = this.coyote = 0;
-        this.vy = JUMP_SPEED;
-      } else this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
+      if (this.grounded || waiting !== undefined) this.ground();
     }
-
-    const speed = (this.fly ? (input.run ? 27 : 13) : this.crouched ? 2.15 : input.run ? 6.8 : 4.1) /
-      Math.max(1, Math.hypot(input.side, input.forward));
-    const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
-    const blend = this.fly ? flightBlend : this.grounded ? groundBlend : airBlend;
-    this.vx = accelerate(this.vx, (input.side * c - input.forward * s) * speed, blend);
-    this.vz = accelerate(this.vz, (-input.forward * c - input.side * s) * speed, blend);
-    if (this.fly) {
-      this.vy = accelerate(this.vy, input.vertical * (input.run ? 16 : 8.5), blend);
-      this.x += this.vx * dt;
-      this.z += this.vz * dt;
-      this.y += this.vy * dt;
+    if (this.pending) {
+      this.jumpBuffer = this.coyote = 0;
       return;
     }
+    this.crouchInput = this.wantsCrouch;
+    if (this.wantsCrouch) this.crouched = true;
+    else if (this.crouched && this.land.clear(this.x, this.footY, this.z)) this.crouched = false;
+    const target = this.crouched ? CROUCH_HEAD : HEAD;
+    this.height = motion?.matches === false || Math.abs(this.height - target) < .006 ? target :
+      this.height + (target - this.height) * groundBlend;
+    this.coyote = this.grounded ? COYOTE : Math.max(0, this.coyote - dt);
+    if (this.jumpBuffer > 0 && this.coyote > 0 && !this.crouched) {
+      this.grounded = false;
+      this.jumpBuffer = this.coyote = 0;
+      this.vy = JUMP_SPEED;
+    } else this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
+
+    const speed = (this.crouched ? 2.15 : input.run ? 6.8 : 4.1) / Math.max(1, Math.hypot(input.side, input.forward));
+    const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
+    const blend = this.grounded ? groundBlend : airBlend;
+    this.vx = accelerate(this.vx, (input.side * c - input.forward * s) * speed, blend);
+    this.vz = accelerate(this.vz, (-input.forward * c - input.side * s) * speed, blend);
 
     const tx = this.x + this.vx * dt, tz = this.z + this.vz * dt;
     if (!this.walk(tx - this.x, tz - this.z)) {
@@ -434,18 +514,28 @@ export class Explorer {
   vertical(dt) {
     const { x, z, footY: foot, collisionHeight: height } = this;
     this.vy = Math.max(-21, this.vy - GRAVITY * dt);
-    const target = foot + this.vy * dt;
+    const goal = foot + this.vy * dt;
+    const target = this.land.limitVertical(x, z, foot, goal);
     if (this.vy > 0) {
-      const ceiling = this.land.trace(x, z, 0, 0, foot + height, target + height, 1);
-      this.footY = Math.min(target, Math.max(foot, ceiling - height));
-      if (ceiling !== Infinity) this.vy = 0;
+      const head = foot + height;
+      const top = this.land.limitVertical(x, z, head, target + height);
+      const ceiling = this.land.trace(x, z, 0, 0, head, top, 1);
+      this.footY = Math.min(target, Math.max(foot, Math.min(top, ceiling) - height));
+      if (ceiling !== Infinity || top < target + height || target < goal) this.vy = 0;
     } else {
       const support = this.land.support(x, z, target, foot);
       if (support >= target - GEOMETRY_EPSILON) {
         this.footY = support;
         this.grounded = true;
         this.vy = 0;
-      } else this.footY = target;
+      } else {
+        this.footY = target;
+        if (target > goal) {
+          this.waitingForBand = bandAt(goal + GEOMETRY_EPSILON);
+          this.pending = true;
+          this.vx = this.vy = this.vz = 0;
+        }
+      }
     }
   }
 
@@ -455,12 +545,14 @@ export class Explorer {
     const hit = land.trace(x, z, dx, dz, foot, foot + height);
     let floor;
     if (this.grounded) {
-      floor = land.floor(x + dx, z + dz, foot + STEP);
+      floor = land.floor(x + dx, z + dz, foot + STEP, 0, foot);
       if (hit < 1 && !(floor > foot + GEOMETRY_EPSILON)) {
         // Catch a real step under the leading edge, not the top of an arbitrary obstruction.
-        floor = land.floor(x + dx, z + dz, foot + STEP, BODY_RADIUS);
+        floor = land.floor(x + dx, z + dz, foot + STEP, BODY_RADIUS, foot);
       }
-      if (floor > foot + GEOMETRY_EPSILON && land.clear(x, foot, z, floor + height) &&
+      if (floor > foot + GEOMETRY_EPSILON &&
+          land.limitVertical(x + dx, z + dz, foot + height, floor + height) === floor + height &&
+          land.clear(x, foot, z, floor + height) &&
           land.trace(x, z, dx, dz, floor, floor + height) === 1) {
         this.x += dx;
         this.z += dz;
@@ -474,7 +566,8 @@ export class Explorer {
     this.z += dz * t;
     if (this.grounded && t && !(hit === 1 && Math.abs(floor - foot) <= GEOMETRY_EPSILON)) {
       const support = land.support(this.x, this.z, foot - STEP, foot);
-      if (support >= foot - STEP - GEOMETRY_EPSILON) this.footY = support;
+      if (support >= foot - STEP - GEOMETRY_EPSILON &&
+          land.limitVertical(this.x, this.z, foot, support) === support) this.footY = support;
       else this.grounded = false;
     }
     if (this.grounded) this.y = this.footY + EYE + (this.height - HEAD);

@@ -13,9 +13,9 @@ import { EYE, Explorer, Land } from '../../docs/games/foldlight/spatial.js';
 const seed = 'sun-court', word = seedHash(seed);
 const near = (a, b) => Math.abs(a - b) < .001;
 
-test('all six interfaces match in either order; usable strata continue far above and below grade', () => {
+test('all six interfaces match in either order; strata extend below a closed sky envelope', () => {
   const forms = new Set(), layouts = new Set();
-  for (const cy of [-1743, -211, -8, -1, 0, 1, 14, 193, 1761]) {
+  for (const cy of [-1761, -1743, -211, -193, -14, -8, -2, -1, 0]) {
     for (const [cx, cz] of [[0, 0], [-4, 17], [2 ** 35, -(2 ** 40)]]) {
       const a = generateDistrict(seed, cx, cz, cy);
       assert.deepEqual(generateDistrict(seed, cx, cz, cy), a);
@@ -41,20 +41,24 @@ test('all six interfaces match in either order; usable strata continue far above
       }
     }
   }
-  assert.ok(forms.size >= 6);
+  assert.ok(forms.size >= 4);
   assert.equal(layouts.size, 24);
   const air = {kind: K.air, ports: 0, dir: 0, weight: 1}, defaults = Array.from({length: VOLUME}, () => air);
   const orphan = defaults.slice();
   orphan[index(0, MAX_Y, 0)] = {kind: K.stair, dir: 1, ports: 0, weight: 1};
   assert.equal(validateVolume(orphan, stratumBoundary(word, 1, 1, 0)), false);
+  assert.throws(() => generateDistrict(seed, 0, 0, 1), /above the world envelope/);
+  const grade = generateDistrict(seed, 0, 0);
+  assert.deepEqual(grade.cells.filter(c => c.cap).map(c => [c.kind, c.y, c.ports]), [['core', MAX_Y, 0]]);
+  assert.ok(!grade.cells.some(c => c.kind === 'deck' || c.kind === 'canopy'));
 });
 
 test('strata have multiple traversable heights, alternative loops and weighted folds', t => {
-  for (const sign of [-1, 1]) {
+  {
     let loops = 0, folds = 0, extraGates = 0, deadEnds = 0;
     const forms = new Set(), count = 384;
     for (let i = 0; i < count; i++) {
-      const cy = sign * (i % 19 + 1), cx = i % 13 - 6, cz = i % 17 - 8;
+      const cy = -(i % 19 + 1), cx = i % 13 - 6, cz = i % 17 - 8;
       const district = generateDistrict(`folds:${i}`, cx, cz, cy);
       assert.equal(district.recovered, false);
       const route = district.cells.filter(c => !['core', 'canopy'].includes(c.kind));
@@ -76,8 +80,8 @@ test('strata have multiple traversable heights, alternative loops and weighted f
     assert.ok(loops / count > 2.5 && deadEnds / count < 3.2);
     assert.ok(folds > count / 2 && folds < count * .9, 'the second fold can disappear or resolve in full');
     assert.ok(extraGates > count * .75);
-    assert.ok((sign < 0 ? ['ashlar','ribbed','chamber'] : ['stone','truss','arcade']).every(form => forms.has(form)));
-    t.diagnostic(`${count} ${sign < 0 ? 'buried' : 'elevated'} districts, ${(loops / count).toFixed(2)} loops/district, ${folds} with a second fold`);
+    assert.ok(['ashlar','ribbed','chamber'].every(form => forms.has(form)));
+    t.diagnostic(`${count} buried districts, ${(loops / count).toFixed(2)} loops/district, ${folds} with a second fold`);
   }
 });
 
@@ -96,8 +100,8 @@ function walkTo(body, x, z) {
   }
 }
 
-test('real switchback stairs cross positive, negative and distant Y seams in both directions', () => {
-  for (const cy of [-10037, -2, -1, 0, 1, 10423]) {
+test('real switchback stairs cross negative and distant Y seams in both directions', () => {
+  for (const cy of [-10423, -10037, -17, -3, -2, -1]) {
     const land = new Land(), seam = bandBase(cy + 1);
     put(land, 0, 0, cy + 1); // Intentionally install top before bottom.
     put(land, 0, 0, cy);
@@ -114,7 +118,7 @@ test('real switchback stairs cross positive, negative and distant Y seams in bot
 test('local folded stairs are walkable in both directions and all rotations', t => {
   const directions = [new Set(), new Set()];
   let crossings = 0;
-  for (const [sign, cy] of [[0, -3], [1, 12]]) for (let i = 0; i < 16; i++) {
+  for (const [sign, cy] of [[0, -3], [1, -12]]) for (let i = 0; i < 16; i++) {
     const seed = `fold-collision:${i}`;
     const district = generateDistrict(seed, 0, 0, cy);
     const land = new Land();
@@ -143,8 +147,20 @@ test('local folded stairs are walkable in both directions and all rotations', t 
   t.diagnostic(`${crossings} continuous physical runs`);
 });
 
-test('tower doors and all four external seams are walkable in buried and elevated strata', () => {
-  for (const cy of [-2, -1, 0, 1, 5]) {
+test('the highest core has a guarded turnaround and no route or streaming job into the sky', () => {
+  const land = new Land(), y = MAX_Y * LEVEL;
+  put(land, 0, 0, 0);
+  const body = new Explorer(land, { x: 6.35, y: y - LEVEL + EYE, z: 2.12 });
+  for (const [x, z] of [[1.14, 2.12], [1.14, 5.86], [6.35, 5.86], [6.35, 2.12]]) walkTo(body, x, z);
+  assert.ok(near(body.footY, y));
+  assert.ok(land.trace(body.x, body.z, 0, 0, y + 1.8, y + LEVEL, 1) < y + LEVEL, 'terminal roof blocks vertical collision');
+  assert.ok(districtJobs(body.x, body.z, true, { y, vy: 15 }).every(j => j.cy <= 0));
+  for (const [x, z] of [[6.35, 5.86], [1.14, 5.86], [1.14, 2.12], [6.35, 2.12]]) walkTo(body, x, z);
+  assert.ok(near(body.footY, y - LEVEL));
+});
+
+test('tower doors and all four external seams are walkable below grade', () => {
+  for (const cy of [-5, -3, -2, -1, 0]) {
     const land = new Land();
     put(land, 0, 0, cy);
     const floor = cy * BAND_HEIGHT + LEVEL * stratumLevel(word, cy);
@@ -164,7 +180,7 @@ test('tower doors and all four external seams are walkable in buried and elevate
 });
 
 test('vertical prefetch protects imminent landings without growing the chunk budget', () => {
-  for (const coarse of [false, true]) for (const cy of [-134, 0, 178]) {
+  for (const coarse of [false, true]) for (const cy of [-134, -4, -1]) {
     const jobs = districtJobs(38, 40, coarse, { y: bandBase(cy + 1) - 7, vy: 12 });
     assert.ok(jobs.length <= (coarse ? 39 : 51));
     assert.equal(jobs[0].key, coord(0, 0, cy));
@@ -174,7 +190,7 @@ test('vertical prefetch protects imminent landings without growing the chunk bud
 });
 
 test('near/far stratum meshes share bounds and do not emit a band-wide plate', () => {
-  for (const cy of [-2, 1]) {
+  for (const cy of [-2, -1]) {
     const district = generateDistrict(seed, 0, 0, cy);
     const nearMesh = buildGeometry(district), farMesh = buildGeometry(district, {detail: false});
     assert.ok(nearMesh.floors.length && farMesh.floors.length === 0);

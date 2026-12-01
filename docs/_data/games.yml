@@ -32,11 +32,11 @@ games:
     tags: [3D, exploration, sandbox, WFC, architecture, first-person, 探索, 建筑, 沙盒]
     copy:
       name: Strata Courts
-      description: Walk or fly through an endless 3D city of layered courtyards, arcades and bridges.
+      description: Walk through an endless 3D world of white courtyards, stairs and bridges.
       access: Play in your browser
       zh:
         name: 叠庭之城
-        description: 漫步或飞越一座不断延伸的三维城市，探索层叠的庭院、拱廊和连桥。
+        description: 用第一人称探索不断生成的三维白模世界，沿楼梯、拱廊和连桥穿越不同层位。
         access: 打开浏览器即可游玩
   - id: t-sim
     tool_id: t-sim

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { navigation } from '../../docs/games/foldlight/navigation.js';
 
-const idle = { side: 0, forward: 0, vertical: 0, turn: 0, tilt: 0, run: false, jump: false, crouch: false };
+const idle = { side: 0, forward: 0, turn: 0, tilt: 0, run: false, jump: false, crouch: false };
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} != ${expected}`);
 
 function send(target, type, data = {}) {
@@ -46,11 +46,11 @@ function fixture() {
   const canvas = element('CANVAS'), stick = element('DIV'), field = element('SELECT'), hud = element();
   stick.firstElementChild = element('SPAN');
   canvas.getBoundingClientRect = () => ({ left: 10, top: 20, width: 400 });
-  const buttons = Object.fromEntries(['jump', 'crouch', 'sprint', 'rise', 'sink'].map(key => [key, element()]));
+  const buttons = Object.fromEntries(['jump', 'crouch', 'sprint'].map(key => [key, element()]));
   const history = { wakes: 0, toggles: 0, locks: [], errors: 0, looks: [], pauses: 0, menus: 0, touches: 0, cancels: 0 };
   const hooks = {};
   const input = navigation(canvas, stick, buttons, {
-    wake: () => history.wakes++, toggle: () => { history.toggles++; hooks.toggle?.(); },
+    wake: () => history.wakes++, map: () => { history.toggles++; hooks.toggle?.(); },
     look: (...delta) => history.looks.push(delta), lock: state => history.locks.push(state),
     lockError: () => history.errors++, touch: () => history.touches++, cancel: () => history.cancels++,
     pause: () => { history.pauses++; hooks.pause?.(); }, menu: () => { history.menus++; hooks.menu?.(); },
@@ -84,7 +84,7 @@ function standardPad(index = 0) {
     axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ value: 0, pressed: false })) };
 }
 
-test('keyboard aliases, rise/sink and exact-once jump and view edges', () => {
+test('keyboard aliases, first-person movement and exact-once jump and map edges', () => {
   const { canvas, field, input, key, history } = fixture();
   input.enable(true);
   assert.equal(key('ArrowRight').defaultPrevented, false);
@@ -92,22 +92,18 @@ test('keyboard aliases, rise/sink and exact-once jump and view edges', () => {
   assert.equal(key('ArrowRight').defaultPrevented, true);
   key('ArrowUp'); key('KeyW'); key('KeyL'); key('KeyI'); key('ShiftLeft');
   key('Space'); key('Space', 'keydown', { repeat: true });
-  assert.deepEqual(input.axes(false), { ...idle, side: 1, forward: 1, turn: 1, tilt: 1, run: true, jump: true });
-  assert.equal(input.axes(true).vertical, 1);
-  assert.equal(input.axes(false).jump, false);
-  key('Space', 'keyup'); key('KeyC'); key('KeyQ'); key('KeyE');
-  assert.equal(input.axes(true).vertical, 0);
-  key('KeyQ', 'keyup');
-  assert.equal(input.axes(true).vertical, -1);
-  key('KeyV'); key('KeyV'); key('KeyV', 'keydown', { repeat: true });
+  assert.deepEqual(input.axes(), { ...idle, side: 1, forward: 1, turn: 1, tilt: 1, run: true, jump: true });
+  assert.equal(input.axes().jump, false);
+  for (const code of ['KeyQ', 'KeyE', 'KeyV']) assert.equal(key(code).defaultPrevented, false);
+  key('KeyM'); key('KeyM'); key('KeyM', 'keydown', { repeat: true });
   assert.equal(history.toggles, 1);
   field.focus();
-  assert.deepEqual(input.axes(true), idle);
+  assert.deepEqual(input.axes(), idle);
   assert.equal(key('Escape').defaultPrevented, false, 'let the native select handle Escape');
   assert.equal(history.pauses, 0);
   canvas.focus();
   key('KeyW', 'keydown', { repeat: true });
-  assert.deepEqual(input.axes(true), idle);
+  assert.deepEqual(input.axes(), idle);
 });
 
 test('C and W crouch-walk while close-tab shortcuts are intercepted only in focused play', () => {
@@ -122,11 +118,11 @@ test('C and W crouch-walk while close-tab shortcuts are intercepted only in focu
   assert.equal(key('KeyW', 'keydown', closeTab).defaultPrevented, true);
   assert.equal(key('KeyW', 'keydown', { ...closeTab, repeat: true }).defaultPrevented, true);
   assert.equal(key('KeyR', 'keydown', { ctrlKey: true }).defaultPrevented, false);
-  assert.deepEqual(input.axes(false), idle);
+  assert.deepEqual(input.axes(), idle);
   key('ControlLeft', 'keyup'); key('KeyC'); key('KeyW');
-  assert.deepEqual(input.axes(false), { ...idle, crouch: true, forward: 1 });
+  assert.deepEqual(input.axes(), { ...idle, crouch: true, forward: 1 });
   key('KeyC', 'keyup'); key('KeyW', 'keyup');
-  assert.deepEqual(input.axes(false), idle);
+  assert.deepEqual(input.axes(), idle);
   input.enable(false);
   assert.equal(key('KeyW', 'keydown', closeTab).defaultPrevented, false);
 });
@@ -140,10 +136,10 @@ test('unlocked Escape pauses from the HUD once and consumes held or queued input
   assert.equal(key('Escape').defaultPrevented, true);
   key('Escape', 'keydown', { repeat: true });
   assert.equal(history.pauses, 1);
-  assert.deepEqual(input.axes(false), idle);
+  assert.deepEqual(input.axes(), idle);
   input.enable(false); input.enable(true); canvas.focus();
   key('Space', 'keydown', { repeat: true });
-  assert.equal(input.axes(false).jump, false);
+  assert.equal(input.axes().jump, false);
 });
 
 test('legacy Pointer Lock acquires synchronously and browser Escape only pauses on unlock', () => {
@@ -172,7 +168,7 @@ test('legacy Pointer Lock acquires synchronously and browser Escape only pauses 
   key('Escape', 'keydown', { repeat: true });
   assert.equal(history.pauses, 1);
   assert.deepEqual(history.locks, [true, false]);
-  assert.deepEqual(input.axes(false), idle);
+  assert.deepEqual(input.axes(), idle);
 });
 
 test('Promise rejection, legacy error and unsupported APIs report once; free drag works with a pad', async () => {
@@ -281,76 +277,59 @@ test('Promise acquisition, proactive exits and late lock after cancellation do n
   assert.equal(history.errors, 0);
 });
 
-test('two nonexclusive touch roles and a held lift survive independent cancel/capture loss', () => {
+test('simultaneous touch movement, look and jump survive independent cancellation', () => {
   const { canvas, stick, buttons, input, history, pointer } = fixture();
-  const { rise, sink, jump, crouch, sprint } = buttons;
+  const { jump, crouch, sprint } = buttons;
   input.enable(true);
   pointer(canvas, 'pointerdown', 1, 80, 140);
   pointer(canvas, 'pointerdown', 2, 320, 140);
   pointer(canvas, 'pointermove', 1, 80, 90);
   pointer(canvas, 'pointermove', 2, 350, 130);
-  assert.equal(input.axes(false).forward, 1);
+  assert.equal(input.axes().forward, 1);
   assert.equal(history.looks.length, 1);
   assert.equal(stick.classList.contains('drag'), true);
   assert.equal(stick.style['--stick-x'], '70px');
-  assert.equal(pointer(rise, 'pointerdown', 3, 380, 30).defaultPrevented, true);
-  pointer(sink, 'pointerdown', 4, 380, 70);
-  assert.equal(input.axes(true).vertical, 0);
-  pointer(sink, 'pointercancel', 4, 380, 70);
-  assert.equal(sink.hasPointerCapture(4), false);
-  assert.equal(input.axes(true).vertical, 1);
   pointer(jump, 'pointerdown', 5, 380, 90);
-  assert.equal(input.axes(false).jump, true);
+  assert.equal(input.axes().jump, true);
   send(jump, 'click', { detail: 1 });
-  assert.equal(input.axes(false).jump, false);
+  assert.equal(input.axes().jump, false);
   send(jump, 'click', { detail: 0 });
-  assert.equal(input.axes(false).jump, true);
+  assert.equal(input.axes().jump, true);
   pointer(crouch, 'pointerdown', 6, 380, 110);
   pointer(crouch, 'pointerup', 6, 380, 110);
   send(crouch, 'click', { detail: 1 }); // Some browsers synthesize this; others don't.
   send(sprint, 'click', { detail: 0 });
   assert.equal(crouch.getAttribute('aria-pressed'), 'true');
   assert.equal(sprint.getAttribute('aria-pressed'), 'true');
-  assert.equal(input.axes(false).run, true);
-  assert.equal(input.axes(false).crouch, true);
+  assert.equal(input.axes().run, true);
+  assert.equal(input.axes().crouch, true);
   pointer(crouch, 'pointerdown', 7, 380, 110);
   pointer(crouch, 'pointercancel', 7, 380, 110);
   pointer(crouch, 'pointerdown', 8, 380, 110);
   pointer(crouch, 'pointerup', 8, 410, 110);
-  assert.equal(input.axes(false).crouch, true);
-  assert.equal(history.touches, 8);
+  assert.equal(input.axes().crouch, true);
+  assert.equal(history.touches, 6);
   canvas.releasePointerCapture(1);
-  assert.equal(input.axes(true).forward, 0);
-  assert.equal(input.axes(true).vertical, 1);
+  assert.equal(input.axes().forward, 0);
   pointer(canvas, 'pointermove', 2, 360, 135);
   assert.equal(history.looks.length, 2);
   input.clear();
   assert.equal(canvas.hasPointerCapture(2), false);
-  assert.equal(rise.hasPointerCapture(3), false);
   assert.equal(crouch.getAttribute('aria-pressed'), 'false');
   assert.equal(sprint.getAttribute('aria-pressed'), 'false');
-  assert.deepEqual(input.axes(true), idle);
+  assert.deepEqual(input.axes(), idle);
 });
 
-test('rise and sink can hold by keyboard and blur/visibility release active input', () => {
-  const { canvas, doc, win, input, buttons: { rise, sink }, key, timers, history } = fixture();
+test('blur and visibility release active first-person input', () => {
+  const { canvas, doc, win, input, key, timers, history } = fixture();
   input.enable(true);
-  rise.focus();
-  assert.equal(key('Space', 'keydown', {}, rise).defaultPrevented, true);
-  assert.equal(input.axes(true).vertical, 1);
-  assert.equal(input.axes(false).jump, false);
-  key('Space', 'keyup', {}, rise);
-  assert.equal(input.axes(true).vertical, 0);
-  sink.focus(); key('Enter', 'keydown', {}, sink);
-  assert.equal(input.axes(true).vertical, -1);
   canvas.focus();
-  assert.equal(input.axes(true).vertical, 0);
   key('Space'); key('KeyW');
   send(win, 'blur');
   assert.equal(timers.size, 0);
-  assert.deepEqual(input.axes(false), idle);
+  assert.deepEqual(input.axes(), idle);
   send(win, 'focus');
-  assert.deepEqual(input.axes(false), idle);
+  assert.deepEqual(input.axes(), idle);
   assert.equal(timers.size, 1);
   doc.hidden = true;
   send(doc, 'visibilitychange');
@@ -367,39 +346,36 @@ test('standard pad has independent radial dead zones, hold controls and no idle 
   pads[1] = pad;
   pad.axes = [.10, -.12, .13, -.15];
   poll(); poll();
-  assert.deepEqual(input.axes(true), idle);
+  assert.deepEqual(input.axes(), idle);
   assert.equal(history.wakes, 0);
   assert.ok(delay() >= 30);
   pad.axes = [.6, -.8, .8, -.6];
   pad.buttons[0].pressed = pad.buttons[1].pressed = pad.buttons[10].pressed = true;
   pad.buttons[7].value = 1;
   poll();
-  const a = input.axes(true);
+  const a = input.axes();
   close(a.side, .6); close(a.forward, .8); close(a.turn, .8); close(a.tilt, .6);
   assert.equal(a.run, true); assert.equal(a.crouch, true);
-  assert.equal(a.jump, true); assert.equal(a.vertical, 1);
+  assert.equal(a.jump, true); assert.equal('vertical' in a, false);
   assert.ok(delay() <= 16);
   const wakes = history.wakes;
   poll();
   assert.equal(history.wakes, wakes, 'stable active controls drive only the scene loop');
-  assert.equal(input.axes(true).jump, false);
-  pad.buttons[7].value = 0; pad.buttons[6].value = 1;
-  poll();
-  assert.equal(input.axes(true).vertical, -1);
+  assert.equal(input.axes().jump, false);
   hooks.toggle = input.clear;
   pad.buttons[3].pressed = true;
   poll(); poll();
   assert.equal(history.toggles, 1);
-  assert.deepEqual(input.axes(true), idle);
+  assert.deepEqual(input.axes(), idle);
   pad.axes.fill(0);
   pad.buttons.forEach(button => { button.pressed = false; button.value = 0; });
   poll();
   pad.axes[0] = 1;
   poll();
-  assert.equal(input.axes(true).side, 1);
+  assert.equal(input.axes().side, 1);
   pad.connected = false;
   send(win, 'gamepaddisconnected', { gamepad: pad });
-  assert.deepEqual(input.axes(true), idle);
+  assert.deepEqual(input.axes(), idle);
 });
 
 test('menu polling is opt-in and held Start/A cannot carry pause into resume or jump', () => {
@@ -419,7 +395,7 @@ test('menu polling is opt-in and held Start/A cannot carry pause into resume or 
   a.pressed = true;
   poll(); poll();
   assert.equal(history.menus, 1);
-  assert.equal(input.axes(false).jump, false);
+  assert.equal(input.axes().jump, false);
   a.pressed = false; poll();
   start.pressed = true; poll(); poll();
   assert.equal(history.pauses, 1);

@@ -8,12 +8,12 @@
   <link rel="alternate" type="application/json" href="{{ site.game_catalog_path | absolute_url }}" title="Kannmu Games">
   <link rel="icon" href="{{ '/img/favicon_K.ico' | relative_url }}">
   {%- assign game_base = page.game_id | prepend: '/games/' | append: '/' -%}
-  <link rel="stylesheet" href="{{ game_base | append: 'game.css' | relative_url }}">
+  <link rel="stylesheet" href="{{ game_base | append: 'game.css' | relative_url }}{% if page.game_id == 'foldlight' %}?v={{ site.asset_versions.foldlight_css }}{% endif %}">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":{{ page.title | jsonify }},"description":{{ page.description | jsonify }},"url":{{ page.url | absolute_url | jsonify }},"image":{{ page.image | absolute_url | jsonify }},"inLanguage":{{ page.lang | jsonify }},"gamePlatform":"Web browser","playMode":"SinglePlayer","isAccessibleForFree":true}</script>
   {% include site-locale.html %}
 </head>
 <body>
   {{ content }}
-  <script type="module" src="{{ game_base | append: 'app.js' | relative_url }}"></script>
+  <script type="module" src="{{ game_base | append: 'app.js' | relative_url }}{% if page.game_id == 'foldlight' %}?v={{ site.asset_versions.foldlight_runtime }}{% endif %}"></script>
 </body>
 </html>

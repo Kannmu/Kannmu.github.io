@@ -17,13 +17,13 @@ function grow(array, length) {
 // Indexed per face for sharp edges; every chunk owns transferable buffers.
 export class MeshWriter {
   constructor(detail, collision, cellCount, packed = false) {
-    const capacity = Math.max(128, cellCount * (detail ? 460 : 120));
+    const capacity = Math.max(128, cellCount * (detail ? 640 : 250));
     this.packed = packed;
     this.positions = packed ? new Int16Array(capacity * 3) : new Float32Array(capacity * 3);
     this.normals = new Int8Array(capacity * 3);
-    this.tints = new Uint8Array(capacity * 3);
-    this.surfaces = new Uint8Array(capacity);
-    this.indices = new Uint32Array(capacity * 2);
+    this.ambient = new Uint8Array(capacity);
+    this.ambientBase = 255;
+    this.indices = new (capacity <= 65536 ? Uint16Array : Uint32Array)(capacity * 2);
     this.vertices = 0;
     this.elements = 0;
     this.detail = detail;
@@ -33,8 +33,8 @@ export class MeshWriter {
     this.lamps = [];
   }
 
-  face(points, surface, color, outward, strip = false) {
-    const [a, b, c] = points;
+  face(points, outward, strip = false, ambient = this.ambientBase, triangles) {
+    const a = points[triangles?.[0] ?? 0], b = points[triangles?.[1] ?? 1], c = points[triangles?.[2] ?? 2];
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
     const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
@@ -44,11 +44,16 @@ export class MeshWriter {
     const scale = (reverse ? -127 : 127) / length;
     const normalX = Math.round(nx * scale), normalY = Math.round(ny * scale), normalZ = Math.round(nz * scale);
     const start = this.vertices, end = start + points.length;
+    const count = triangles?.length ?? (points.length - 2) * 3;
     this.positions = grow(this.positions, end * 3);
     this.normals = grow(this.normals, end * 3);
-    this.tints = grow(this.tints, end * 3);
-    this.surfaces = grow(this.surfaces, end);
-    this.indices = grow(this.indices, this.elements + (points.length - 2) * 3);
+    this.ambient = grow(this.ambient, end);
+    if (end > 65536 && this.indices instanceof Uint16Array) {
+      const wide = new Uint32Array(Math.max(this.indices.length, this.elements + count));
+      wide.set(this.indices.subarray(0, this.elements));
+      this.indices = wide;
+    }
+    this.indices = grow(this.indices, this.elements + count);
     for (let i = 0; i < points.length; i++) {
       const j = (start + i) * 3;
       let [x, y, z] = points[i];
@@ -65,13 +70,13 @@ export class MeshWriter {
       this.normals[j] = normalX;
       this.normals[j + 1] = normalY;
       this.normals[j + 2] = normalZ;
-      this.tints[j] = color[0];
-      this.tints[j + 1] = color[1];
-      this.tints[j + 2] = color[2];
-      this.surfaces[start + i] = surface;
+      this.ambient[start + i] = typeof ambient === 'number' ? ambient : ambient[i];
     }
-    for (let i = 0; i < points.length - 2; i++) {
-      const a = strip ? i : 0, b = strip ? i + (i % 2 ? 2 : 1) : i + 1, c = strip ? i + (i % 2 ? 1 : 2) : i + 2;
+    for (let i = 0; i < count; i += 3) {
+      const face = i / 3;
+      const a = triangles ? triangles[i] : strip ? face : 0;
+      const b = triangles ? triangles[i + 1] : strip && face % 2 ? face + 2 : face + 1;
+      const c = triangles ? triangles[i + 2] : strip && face % 2 ? face + 1 : face + 2;
       this.indices[this.elements++] = start + a;
       this.indices[this.elements++] = start + (reverse ? c : b);
       this.indices[this.elements++] = start + (reverse ? b : c);
@@ -79,16 +84,16 @@ export class MeshWriter {
     this.vertices = end;
   }
 
-  box(x0, y0, z0, x1, y1, z1, surface, color, mask = ALL_FACES, top = null) {
+  box(x0, y0, z0, x1, y1, z1, mask = ALL_FACES) {
     if (x1 - x0 < 1e-7 || y1 - y0 < 1e-7 || z1 - z0 < 1e-7) return;
     const a = [x0, y0, z0], b = [x1, y0, z0], c = [x1, y0, z1], d = [x0, y0, z1];
     const e = [x0, y1, z0], f = [x1, y1, z0], g = [x1, y1, z1], h = [x0, y1, z1];
-    if (mask & 1) this.face([b, a, e, f], surface, color);
-    if (mask & 2) this.face([c, b, f, g], surface, color);
-    if (mask & 4) this.face([d, c, g, h], surface, color);
-    if (mask & 8) this.face([a, d, h, e], surface, color);
-    if (mask & TOP) this.face([h, g, f, e], top?.[0] ?? surface, top?.[1] ?? color);
-    if (mask & BOTTOM) this.face([a, b, c, d], surface, color);
+    if (mask & 1) this.face([b, a, e, f]);
+    if (mask & 2) this.face([c, b, f, g]);
+    if (mask & 4) this.face([d, c, g, h]);
+    if (mask & 8) this.face([a, d, h, e]);
+    if (mask & TOP) this.face([h, g, f, e]);
+    if (mask & BOTTOM) this.face([a, b, c, d]);
   }
 
   obstruction(x0, y0, z0, x1, y1, z1) {
@@ -109,8 +114,7 @@ export class MeshWriter {
     const result = {
       position: new this.positions.constructor(this.vertices * 3),
       normal: new Int8Array(this.vertices * 3),
-      tint: new Uint8Array(this.vertices * 3),
-      surface: new Uint8Array(this.vertices),
+      ambient: new Uint8Array(this.vertices),
       index: this.vertices <= 65536 ? new Uint16Array(this.elements) : new Uint32Array(this.elements),
       boxes: new Float32Array(this.boxes),
       floors: new Float32Array(this.floors),
@@ -122,8 +126,7 @@ export class MeshWriter {
       const end = Math.min(this.vertices, i + batch);
       result.position.set(this.positions.subarray(i * 3, end * 3), i * 3);
       result.normal.set(this.normals.subarray(i * 3, end * 3), i * 3);
-      result.tint.set(this.tints.subarray(i * 3, end * 3), i * 3);
-      result.surface.set(this.surfaces.subarray(i, end), i);
+      result.ambient.set(this.ambient.subarray(i, end), i);
       for (let n = i * 3; n < end * 3; n += 3) for (let j = 0; j < 3; j++) {
         const v = result.position[n + j];
         if (v < bounds[j]) bounds[j] = v;
@@ -146,18 +149,85 @@ export function bounds(a, b) {
     Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.max(a[2], b[2])];
 }
 
+// Shared flight for open stairs and switchback cores. Its boundary stations
+// include the apron breaks as well as both corners of every riser.
+export function stairSolid(mesh, point, left, right, length, y, rise, dir, apron, depth, grounded = false) {
+  const steps = Math.ceil(rise / .213), climb = rise / steps;
+  const run = (length - 2 * apron) / steps;
+  const ramp = s => y + rise * Math.max(0, Math.min(1, (s - apron) / (length - 2 * apron)));
+  const toe = s => (grounded ? y : ramp(s)) - depth;
+  const s0 = point(left, y, 0), s1 = point(left, y, length), oppositeSide = point(right, y, 0);
+  const across = [oppositeSide[0] - s0[0], 0, oppositeSide[2] - s0[2]];
+  const back = [s0[0] - s1[0], 0, s0[2] - s1[2]];
+  const front = [-back[0], 0, -back[2]], leftOut = [-across[0], 0, -across[2]];
+  const up = [0, 1, 0], down = [0, -1, 0], light = mesh.ambientBase;
+  const riserLight = [light - 27, light - 27, light, light];
+  const side = [[], []], indices = [];
+  let previousBase = -1, previousTop = -1;
+  const pair = (s, h) => [point(left, h, s), point(right, h, s)];
+  const insert = (section) => {
+    const i = side[0].length;
+    side[0].push(section[0]);
+    side[1].push(section[1]);
+    return i;
+  };
+  const acrossFace = (a, b, outward, ambient) => mesh.face([a[0], a[1], b[1], b[0]], outward, false, ambient);
+  for (let i = 0; i <= steps; i++) {
+    const low = i === 0 ? 0 : apron + (i - .5) * run;
+    const high = i === steps ? length : apron + (i + .5) * run;
+    const h = y + i * climb;
+    const stations = i === 0 ? [low, apron, high] : i === steps ? [low, length - apron, high] : [low, high];
+    for (let j = 1; j < stations.length; j++) {
+      const a = stations[j - 1], b = stations[j];
+      const lo = pair(a, toe(a)), hi = pair(b, toe(b));
+      const near = pair(a, h), far = pair(b, h);
+      acrossFace(near, far, up);
+      acrossFace(lo, hi, down, light - 16);
+      const baseA = previousBase < 0 ? insert(lo) : previousBase;
+      const baseB = insert(hi);
+      const stepUp = i > 0 && j === 1;
+      const topA = stepUp || previousTop < 0 ? insert(near) : previousTop;
+      const topB = insert(far);
+      // Keep the vertex at the bottom of the riser on both cheek walls.
+      // A quad here would leave a T-junction where it meets the preceding tread.
+      indices.push(baseB, topB, topA);
+      if (stepUp) {
+        acrossFace(pair(a, y + (i - 1) * climb), near, back, riserLight);
+        indices.push(baseB, topA, previousTop, baseB, previousTop, baseA);
+      } else indices.push(baseB, topA, baseA);
+      if (previousTop < 0) acrossFace(lo, near, back);
+      if (i === steps && j === stations.length - 1) acrossFace(hi, far, front);
+      previousBase = baseB;
+      previousTop = topB;
+      if (mesh.collision) {
+        // The smooth support drives feet. Keep the upper collision bound below
+        // that support even when the leading edge of the capsule hits this box.
+        const bottom = toe(a);
+        const ceiling = Math.min(h, ramp(a - .26)) - .008;
+        if (ceiling > bottom) mesh.obstruction(...bounds(point(left, bottom, a), point(right, ceiling, b)));
+      }
+    }
+  }
+  mesh.face(side[0], leftOut, false, light - 8, indices);
+  mesh.face(side[1], across, false, light - 8, indices);
+  for (const [a, b, h0, h1] of [[0, apron, y, y], [apron, length - apron, y, y + rise], [length - apron, length, y + rise, y + rise]]) {
+    const area = bounds(point(left, y, a), point(right, y, b));
+    mesh.floor(area[0], area[2], area[3], area[5], h0, h1, dir);
+  }
+}
+
 // CCW profile in (u, height), extruded along the frame's local depth.
-export function extrude(mesh, frame, profile, v0, v1, surface, color, caps = 3, skipEdges = 0) {
+export function extrude(mesh, frame, profile, v0, v1, caps = 3, skipEdges = 0) {
   const front = profile.map(([u, y]) => frame(u, y, v0));
   const back = profile.map(([u, y]) => frame(u, y, v1));
   const p = frame(0, 0, -1), q = frame(0, 0, 0);
   const outward = [p[0] - q[0], 0, p[2] - q[2]];
-  if (caps & 1) mesh.face(front, surface, color, outward);
-  if (caps & 2) mesh.face(back, surface, color, [-outward[0], 0, -outward[2]]);
+  if (caps & 1) mesh.face(front, outward);
+  if (caps & 2) mesh.face(back, [-outward[0], 0, -outward[2]]);
   for (let i = 0; i < front.length; i++) {
     if (skipEdges & (1 << i)) continue;
     const j = (i + 1) % front.length;
-    mesh.face([front[i], front[j], back[j], back[i]], surface, color);
+    mesh.face([front[i], front[j], back[j], back[i]]);
   }
 }
 
@@ -171,7 +241,7 @@ function circle(sides) {
 }
 
 // Profile entries are radius and absolute height; repeated heights make crisp moulding breaks.
-export function lathe(mesh, x, z, profile, sides, surface, color, { caps = 0, sideColor } = {}) {
+export function lathe(mesh, x, z, profile, sides, { caps = 0 } = {}) {
   const ring = circle(sides);
   const levels = profile.map(([radius, y]) => radius === 0 ? null : ring.map(([u, v]) => [x + radius * u, y, z + radius * v]));
   for (let j = 0; j < levels.length - 1; j++) {
@@ -179,18 +249,17 @@ export function lathe(mesh, x, z, profile, sides, surface, color, { caps = 0, si
     if (!lower && !upper) continue;
     for (let i = 0; i < sides; i++) {
       const k = (i + 1) % sides;
-      const tint = sideColor ? sideColor(i, j) : color;
-      if (!lower) mesh.face([[x, profile[j][1], z], upper[i], upper[k]], surface, tint);
-      else if (!upper) mesh.face([lower[i], [x, profile[j + 1][1], z], lower[k]], surface, tint);
-      else mesh.face([lower[i], upper[i], upper[k], lower[k]], surface, tint);
+      if (!lower) mesh.face([[x, profile[j][1], z], upper[i], upper[k]]);
+      else if (!upper) mesh.face([lower[i], [x, profile[j + 1][1], z], lower[k]]);
+      else mesh.face([lower[i], upper[i], upper[k], lower[k]]);
     }
   }
-  if ((caps & 1) && levels[0]) mesh.face(levels[0], surface, color, [0, -1, 0]);
-  if ((caps & 2) && levels.at(-1)) mesh.face(levels.at(-1), surface, color, [0, 1, 0]);
+  if ((caps & 1) && levels[0]) mesh.face(levels[0], [0, -1, 0]);
+  if ((caps & 2) && levels.at(-1)) mesh.face(levels.at(-1), [0, 1, 0]);
 }
 
 // Inset rectangular tiers encode friezes, chamfers and weather-drip edges without stacked coplanar boxes.
-export function moulding(mesh, x, z, baseHalfX, baseHalfZ, profile, surface, color, caps = 0) {
+export function moulding(mesh, x, z, baseHalfX, baseHalfZ, profile, caps = 0) {
   const rings = profile.map(([inset, y]) => {
     const a = baseHalfX + inset, b = baseHalfZ + inset;
     return [[x - a, y, z - b], [x + a, y, z - b], [x + a, y, z + b], [x - a, y, z + b]];
@@ -198,9 +267,9 @@ export function moulding(mesh, x, z, baseHalfX, baseHalfZ, profile, surface, col
   for (let j = 0; j < rings.length - 1; j++) {
     for (let i = 0; i < 4; i++) {
       const k = (i + 1) % 4;
-      mesh.face([rings[j][i], rings[j + 1][i], rings[j + 1][k], rings[j][k]], surface, color);
+      mesh.face([rings[j][i], rings[j + 1][i], rings[j + 1][k], rings[j][k]]);
     }
   }
-  if (caps & 1) mesh.face(rings[0], surface, color, [0, -1, 0]);
-  if (caps & 2) mesh.face(rings.at(-1), surface, color, [0, 1, 0]);
+  if (caps & 1) mesh.face(rings[0], [0, -1, 0]);
+  if (caps & 2) mesh.face(rings.at(-1), [0, 1, 0]);
 }

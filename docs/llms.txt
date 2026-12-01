@@ -13,7 +13,7 @@ Use the linked pages for original text, dates, methodology and limitations. Engl
 - [Tools]({{ '/tools/' | absolute_url }}): Browser calculators, photo layouts, image generation, model comparisons and travel planners.
 - [工具箱]({{ '/zh/tools/' | absolute_url }}): Simplified Chinese tool directory.
 - [Browser games]({{ '/games/' | absolute_url }}): Explore sandboxes, simulations and word games. [游戏目录]({{ '/zh/games/' | absolute_url }}).
-- [Strata Courts]({{ '/games/foldlight/' | absolute_url }}): Walk or fly through an endless 3D city of layered courtyards, arcades and bridges. [叠庭之城]({{ '/games/foldlight/zh/' | absolute_url }}) · [Field guide]({{ '/games/foldlight/guide/' | absolute_url }}) · [探索指南]({{ '/games/foldlight/zh/guide/' | absolute_url }}).
+- [Strata Courts]({{ '/games/foldlight/' | absolute_url }}): Explore a seeded, endless first-person 3D world of white courtyards, stairs and bridges. [叠庭之城]({{ '/games/foldlight/zh/' | absolute_url }}) · [Field guide]({{ '/games/foldlight/guide/' | absolute_url }}) · [探索指南]({{ '/games/foldlight/zh/guide/' | absolute_url }}).
 - [Research profile]({{ '/about/' | absolute_url }}): Linhan Fan’s work on ultrasonic phased arrays, mid-air haptics, gaze interaction, and brain–computer interfaces. [学术主页]({{ '/zh/about/' | absolute_url }}).
 - [Article archive]({{ '/archive/' | absolute_url }}): Engineering notes and research by year and topic.
 - [Portfolio]({{ '/Portfolio/' | absolute_url }}): CAUPA ultrasonic phased array, interaction prototypes, selected granted patents, and photography.

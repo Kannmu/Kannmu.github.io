@@ -7,22 +7,34 @@ from PIL import Image, ImageChops, ImageStat
 from playwright.sync_api import expect, sync_playwright
 
 
-def assert_shortcut_bar(page, *, single_line):
-    expect(page.locator('.shortcut-view kbd').first).to_have_text('V')
-    expect(page.locator('.shortcuts li')).to_have_count(9)
+def assert_full_viewport(page):
     layout = page.evaluate('''() => {
-      const rect = selector => document.querySelector(selector).getBoundingClientRect();
-      const bar = rect('.shortcut-bar'), scene = rect('#city');
-      const popup = document.querySelector('#pause-menu');
-      return { bottom: bar.bottom, height: innerHeight, separated: bar.top >= scene.bottom - 1,
-        fits: document.documentElement.scrollWidth <= innerWidth,
-        dialogFits: !popup.open || rect('#pause-menu').bottom <= bar.top,
-        lines: new Set([...document.querySelectorAll('.shortcuts li')].map(li => li.offsetTop)).size };
+      const city = document.querySelector('#city').getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const bounds = [city.left, city.top, city.right - viewport.width, city.bottom - viewport.height];
+      const pause = document.querySelector('#pause-menu');
+      const box = pause.getBoundingClientRect();
+      return { bounds, fits: document.documentElement.scrollWidth <= innerWidth,
+        dialogFits: !pause.open || (box.left >= -1 && box.top >= -1 &&
+          box.right <= viewport.width + 1 && box.bottom <= viewport.height + 1) };
     }''')
-    assert layout['separated'] and layout['fits'] and layout['dialogFits'], layout
-    assert abs(layout['bottom'] - layout['height']) <= 1, layout
-    if single_line:
-        assert layout['lines'] == 1, layout
+    assert layout['fits'] and layout['dialogFits'] and max(map(abs, layout['bounds'])) <= 1, layout
+
+
+def assert_first_person_only(page):
+    expect(page.locator('[data-mode], #toggle-view, #rise, #sink, #cover, .shortcut-bar, .shortcuts, '
+                        '#pause-menu input[type=radio]')).to_have_count(0)
+
+
+def assert_atlas(page, opened):
+    button, atlas = page.locator('#toggle-map'), page.locator('#stage-atlas')
+    expect(button).to_have_role('button')
+    expect(button).to_have_attribute('aria-controls', 'stage-atlas')
+    expect(button).to_have_attribute('aria-expanded', 'true' if opened else 'false')
+    if opened:
+        expect(atlas).to_be_visible()
+    else:
+        expect(atlas).to_be_hidden()
 
 
 def scene_pixels(page):
@@ -53,6 +65,8 @@ def main(base, chromium, shots):
             ctx.route("**/site-locale", lambda req: req.fulfill(json={"language": "en"}))
             page = ctx.new_page()
             page.on("pageerror", lambda error: errors.append(str(error)))
+            page.on('console', lambda message: errors.append(message.text)
+                    if message.type == 'error' and 'Shader Error' in message.text else None)
             page.on("response", lambda response: errors.append(f"{response.status}: {response.url}")
                     if response.status >= 400 and '/games/foldlight/' in response.url else None)
             return ctx, page
@@ -65,65 +79,59 @@ def main(base, chromium, shots):
         expect(page).to_have_url(route)
         expect(page.locator("#game")).to_have_attribute("data-state", "ready", timeout=45000)
         expect(page.locator("#game")).to_have_attribute("data-session", "title")
-        expect(page.locator("#game-name")).to_have_text("Strata Courts")
-        assert_shortcut_bar(page, single_line=True)
+        expect(page.locator('#game-name')).to_have_text('Strata Courts')
+        expect(page.locator('html')).to_have_attribute('lang', 'en')
+        assert_first_person_only(page)
+        assert_full_viewport(page)
         shot(page, 'desktop-title')
         resources = page.evaluate("performance.getEntriesByType('resource').map(r => new URL(r.name).pathname)")
         assert any(path.endswith('/city-render.min.js') for path in resources)
         assert not any(path.endswith('/cover.webp') or '/vendor/three/' in path for path in resources)
         default_city = scene_pixels(page)
-        initial = page.locator("#bearing-value").inner_text()
-        page.locator("#start-game").click()
-        expect(page.locator("#game")).to_have_attribute("data-session", "playing")
-        expect(page.locator("#game")).to_have_attribute("data-mode", "walk")
-        expect(page.locator("#game")).to_have_attribute("data-locked", "true", timeout=5000)
-        expect(page.locator('#toggle-view')).to_be_disabled()
-        expect(page.locator('#toggle-view kbd')).to_be_visible()
-        assert_shortcut_bar(page, single_line=True)
-        page.keyboard.down("w")
-        page.wait_for_timeout(650)
-        page.keyboard.up("w")
-        expect(page.locator("#bearing-value")).not_to_have_text(initial)
-        page.keyboard.press("v")
-        expect(page.locator("#game")).to_have_attribute("data-mode", "fly")
-        page.keyboard.press("m")
-        expect(page.locator("#game")).to_have_attribute("data-mode", "walk")
-        # Headless Chromium does not send the browser-chrome Escape gesture through CDP.
-        page.evaluate("document.exitPointerLock()")
-        expect(page.locator("#pause-menu")).to_be_visible()
-        expect(page.locator("#resume-game")).to_be_focused()
-        layer = page.locator('#map-layer')
-        expect(layer.locator('option').first).to_have_text('Auto (G)')
+        page.locator('#start-game').click()
+        expect(page.locator('#game')).to_have_attribute('data-session', 'playing')
+        expect(page.locator('#game')).to_have_attribute('data-locked', 'true', timeout=5000)
+        expect(page.locator('#city')).to_be_focused()
+        assert_atlas(page, False)
+        assert_full_viewport(page)
+        altitude = page.locator('#altitude')
+        page.keyboard.press('m')
+        assert_atlas(page, True)
+        expect(altitude).to_have_text('Street level')
         street_plan = page.locator('#map').evaluate('canvas => canvas.toDataURL()')
-        # The selected layer is applied to the HUD when play resumes.
-        layer.select_option('2')
-        expect(layer).to_have_value('2')
-        expect(page.get_by_role('radio', name='First person')).to_be_checked()
-        street = scene_pixels(page)
-        page.get_by_text('Aerial view', exact=True).click()
-        expect(page.get_by_role('radio', name='Aerial view')).to_be_checked()
-        expect(page.locator('#game')).to_have_attribute('data-mode', 'fly')
+        shot(page, 'desktop-atlas')
+        page.keyboard.press('m')
+        assert_atlas(page, False)
+        page.keyboard.press('v')
+        assert_first_person_only(page)
+        assert_atlas(page, False)
+        expect(altitude).to_have_text('Street level')
+        # Headless Chromium does not send the browser-chrome Escape gesture through CDP.
+        page.evaluate('document.exitPointerLock()')
+        expect(page.locator('#pause-menu')).to_be_visible()
+        expect(page.locator('#resume-game')).to_be_focused()
         expect(page.locator('#game')).to_have_attribute('data-session', 'paused')
         expect(page.locator('#game')).to_have_attribute('data-locked', 'false')
-        aerial = scene_pixels(page)
-        assert ImageStat.Stat(ImageChops.difference(street, aerial)).mean[0] > 2, 'Paused view did not redraw'
-        page.keyboard.press('ArrowLeft')
-        expect(page.locator('#game')).to_have_attribute('data-mode', 'walk')
-        page.get_by_text('Aerial view', exact=True).click()
+        assert_full_viewport(page)
+        assert_first_person_only(page)
+        inspect = page.get_by_role('checkbox', name='Mesh inspection')
+        expect(inspect).not_to_be_checked()
+        inspect.check()
+        expect(inspect).to_be_checked()
+        layer = page.locator('#map-layer')
+        expect(layer.locator('option').first).to_have_text('Auto (G)')
+        layer.select_option('2')
+        expect(layer).to_have_value('2')
         shot(page, 'desktop-pause')
-        page.locator("#resume-game").click()
-        expect(page.locator("#game")).to_have_attribute("data-locked", "true", timeout=5000)
-        expect(page.locator('#game')).to_have_attribute('data-mode', 'fly')
+        page.locator('#resume-game').click()
+        expect(page.locator('#game')).to_have_attribute('data-locked', 'true', timeout=5000)
+        expect(page.locator('#city')).to_be_focused()
+        assert_atlas(page, True)
         expect(layer).to_have_value('2')
         page.wait_for_function("before => document.querySelector('#map').toDataURL() !== before", arg=street_plan)
-        altitude = page.locator('#altitude')
-        height = altitude.inner_text()
-        page.keyboard.down('q')
-        try:
-            expect(altitude).not_to_have_text(height)
-        finally:
-            page.keyboard.up('q')
+        shot(page, 'mesh-inspection')
         page.evaluate('document.exitPointerLock()')
+        inspect.uncheck()
         page.locator('#reset-position').click()
         expect(altitude).to_have_text('Street level')
         expect(layer).to_have_value('')
@@ -158,79 +166,93 @@ def main(base, chromium, shots):
         expect(drag.locator("#game")).to_have_attribute("data-session", "playing")
         expect(drag.locator("#game")).to_have_attribute("data-locked", "false")
         expect(drag.locator("#control-hint")).to_have_attribute("data-test-drag-hint", "seen")
+        drag.keyboard.press('m')
+        assert_atlas(drag, True)
+        expect(drag.locator('#bearing-value')).not_to_have_text('')
         before = drag.locator("#bearing-value").inner_text()
         drag.mouse.move(420, 340)
         drag.mouse.down()
         drag.mouse.move(510, 360, steps=6)
         drag.mouse.up()
         expect(drag.locator("#bearing-value")).not_to_have_text(before)
-        drag.keyboard.press("Escape")
-        expect(drag.locator("#pause-menu")).to_be_visible()
-        drag.get_by_text('Aerial view', exact=True).click()
-        expect(drag.locator('#game')).to_have_attribute('data-mode', 'fly')
+        drag.keyboard.press('m')
+        assert_atlas(drag, False)
+        drag.locator('#toggle-map').focus()
+        drag.keyboard.press('Space')
+        assert_atlas(drag, True)
+        drag.keyboard.press('Enter')
+        assert_atlas(drag, False)
+        drag.locator('#city').focus()
+        drag.keyboard.press('Escape')
         expect(drag.locator('#pause-menu')).to_be_visible()
+        expect(drag.locator('#resume-game')).to_be_focused()
+        assert_first_person_only(drag)
         fallback.close()
 
         phone_ctx, phone = context(viewport={"width": 390, "height": 844}, device_scale_factor=2,
                                    is_mobile=True, has_touch=True)
         phone.goto(route + "zh/")
         expect(phone.locator("#game")).to_have_attribute("data-state", "ready", timeout=45000)
-        expect(phone.locator("#game-name")).to_have_text("叠庭之城")
-        expect(phone.locator("#game")).to_have_attribute("data-touch", "true")
-        assert_shortcut_bar(phone, single_line=False)
+        expect(phone.locator('#game-name')).to_have_text('叠庭之城')
+        expect(phone.locator('html')).to_have_attribute('lang', 'zh-CN')
+        expect(phone.locator('#game')).to_have_attribute('data-touch', 'true')
+        assert_first_person_only(phone)
+        assert_full_viewport(phone)
         shot(phone, 'mobile-title-zh')
-        phone.locator("#start-game").tap()
-        expect(phone.locator("#game")).to_have_attribute("data-session", "playing")
-        expect(phone.locator("#game")).to_have_attribute("data-locked", "false")
-        for control in ["#jump", "#crouch", "#sprint", "#pause-game", "#toggle-view"]:
+        phone.locator('#start-game').tap()
+        expect(phone.locator('#game')).to_have_attribute('data-session', 'playing')
+        expect(phone.locator('#game')).to_have_attribute('data-locked', 'false')
+        assert_atlas(phone, False)
+        for control in ['#jump', '#crouch', '#sprint', '#pause-game', '#toggle-map']:
             expect(phone.locator(control)).to_be_visible()
-        assert phone.locator("#jump").bounding_box()["height"] >= 44
+        assert phone.locator('#jump').bounding_box()['height'] >= 44
         scene_pixels(phone)
-        phone.locator("#crouch").tap()
-        expect(phone.locator("#crouch")).to_have_attribute("aria-pressed", "true")
-        phone.locator("#crouch").tap()
-        phone.locator("#toggle-view").tap()
-        expect(phone.locator("#game")).to_have_attribute("data-mode", "fly")
-        expect(phone.locator("#rise")).to_be_visible()
-        shot(phone, 'mobile-fly-zh')
+        phone.locator('#crouch').tap()
+        expect(phone.locator('#crouch')).to_have_attribute('aria-pressed', 'true')
+        phone.locator('#crouch').tap()
+        expect(phone.locator('#crouch')).to_have_attribute('aria-pressed', 'false')
+        phone.locator('#sprint').tap()
+        expect(phone.locator('#sprint')).to_have_attribute('aria-pressed', 'true')
+        phone.locator('#sprint').tap()
+        expect(phone.locator('#sprint')).to_have_attribute('aria-pressed', 'false')
+        phone.locator('#jump').tap()
+        phone.locator('#toggle-map').tap()
+        assert_atlas(phone, True)
+        shot(phone, 'mobile-atlas-zh')
+        assert_first_person_only(phone)
 
         cdp = phone_ctx.new_cdp_session(phone)
-        height = phone.evaluate("innerHeight")
-        cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [
-            {"id": 1, "x": 64, "y": int(height * .69)},
-            {"id": 2, "x": 326, "y": int(height * .66)},
+        height = phone.evaluate('innerHeight')
+        bearing = phone.locator('#bearing-value').inner_text()
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [
+            {'id': 1, 'x': 64, 'y': int(height * .69)},
+            {'id': 2, 'x': 326, 'y': int(height * .66)},
         ]})
-        cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [
-            {"id": 1, "x": 64, "y": int(height * .61)},
-            {"id": 2, "x": 280, "y": int(height * .68)},
-        ]})
-        phone.wait_for_timeout(350)
-        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
-        expect(phone.locator("#game")).to_have_attribute("data-touch", "true")
-        phone.set_viewport_size({"width": 320, "height": 568})
-        assert_shortcut_bar(phone, single_line=False)
-        assert phone.evaluate('''() => document.querySelector('#rise').getBoundingClientRect().bottom
-          <= document.querySelector('.shortcut-bar').getBoundingClientRect().top''')
+        try:
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [
+                {'id': 1, 'x': 64, 'y': int(height * .61)},
+                {'id': 2, 'x': 280, 'y': int(height * .68)},
+            ]})
+            expect(phone.locator('#stick.drag')).to_be_visible()
+            expect(phone.locator('#bearing-value')).not_to_have_text(bearing)
+        finally:
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        expect(phone.locator('#stick.drag')).to_have_count(0)
+        phone.locator('#toggle-map').tap()
+        assert_atlas(phone, False)
+        phone.set_viewport_size({'width': 320, 'height': 568})
+        assert_full_viewport(phone)
         shot(phone, 'mobile-320')
         phone.set_viewport_size({'width': 568, 'height': 240})
-        assert_shortcut_bar(phone, single_line=False)
-        phone.locator("#pause-game").tap()
-        expect(phone.locator("#pause-menu")).to_be_visible()
-        expect(phone.locator("#resume-game")).to_be_focused()
-        phone.get_by_text('第一人称', exact=True).tap()
-        expect(phone.locator('#game')).to_have_attribute('data-mode', 'walk')
+        expect(phone.locator('#pause-game')).to_be_visible()
+        assert_full_viewport(phone)
+        phone.locator('#pause-game').tap()
         expect(phone.locator('#pause-menu')).to_be_visible()
-        assert_shortcut_bar(phone, single_line=False)
+        expect(phone.locator('#resume-game')).to_be_focused()
+        assert_first_person_only(phone)
+        assert_full_viewport(phone)
         phone.set_viewport_size({'width': 320, 'height': 568})
-        assert_shortcut_bar(phone, single_line=False)
-        # Force a taller footer and measure before any ResizeObserver callback.
-        assert phone.evaluate('''() => {
-          const bar = document.querySelector('.shortcut-bar');
-          const menu = document.querySelector('#pause-menu');
-          bar.style.paddingBlockStart = '4.5rem';
-          try { return menu.getBoundingClientRect().bottom <= bar.getBoundingClientRect().top; }
-          finally { bar.style.removeProperty('padding-block-start'); }
-        }'''), 'Pause menu did not resize with the wrapped shortcut bar'
+        assert_full_viewport(phone)
         shot(phone, 'mobile-pause-320')
         phone_ctx.close()
 
@@ -254,8 +276,7 @@ def main(base, chromium, shots):
 
         pad.goto(route)
         expect(pad.locator("#game")).to_have_attribute("data-state", "ready", timeout=45000)
-        # At this width shortcut labels may wrap with wider system fonts.
-        assert_shortcut_bar(pad, single_line=False)
+        assert_full_viewport(pad)
         pad.wait_for_function('window.testPadPolls > 0')
         set_pad_button(0, True)
         expect(pad.locator("#game")).to_have_attribute("data-session", "playing")
@@ -263,6 +284,10 @@ def main(base, chromium, shots):
         pad.wait_for_function('previous => window.testPadPolls >= previous + 2', arg=previous)
         expect(pad.locator("#game")).to_have_attribute("data-session", "playing")
         set_pad_button(0, False)
+        assert_atlas(pad, False)
+        set_pad_button(3, True)
+        assert_atlas(pad, True)
+        set_pad_button(3, False)
         bearing_label = pad.locator('#bearing-value')
         expect(bearing_label).not_to_have_text('')
         bearing = bearing_label.inner_text()
@@ -280,7 +305,7 @@ def main(base, chromium, shots):
         }''')
         pad.wait_for_function('previous => testPadPolls > previous', arg=polls)
         set_pad_button(3, True)
-        expect(pad.locator('#game')).to_have_attribute('data-mode', 'fly')
+        assert_atlas(pad, False)
         set_pad_button(3, False)
         set_pad_button(9, True)
         expect(pad.locator("#pause-menu")).to_be_visible()
@@ -301,8 +326,8 @@ def main(base, chromium, shots):
         expect(blocked.locator('#start-game')).to_be_disabled()
         expect(blocked.locator('#status')).to_contain_text('WebGL')
         expect(blocked.locator('#retry')).to_be_visible()
-        expect(blocked.locator('#cover')).to_be_visible()
-        blocked.wait_for_function("document.querySelector('#cover').naturalWidth > 0")
+        assert_first_person_only(blocked)
+        assert not blocked.evaluate("performance.getEntriesByType('resource').some(r => new URL(r.name).pathname.endsWith('/cover.webp'))")
 
         # Language and guide links still carry the seed when graphics are unavailable.
         seed = 'stone bridge 214'
@@ -321,7 +346,7 @@ def main(base, chromium, shots):
         browser.close()
 
     assert not errors, errors
-    print('Passed: catalog, shortcuts, Pointer Lock, pause and resize, map and flight controls, touch, gamepad, WebGL and drag fallbacks, and seeds.')
+    print('Passed: bilingual first-person UI, full-viewport canvas, Pointer Lock, pause and resize, atlas, touch, gamepad, WebGL and drag fallbacks, and seeds.')
 
 
 if __name__ == "__main__":

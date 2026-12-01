@@ -2,10 +2,9 @@
 {%- assign games_path = '/games/' -%}
 {%- if page.lang == 'zh-CN' -%}{%- assign games_path = '/zh/games/' -%}{%- endif -%}
 {%- assign guide_path = page.url | append: 'guide/' | relative_url -%}
-<main id="game" class="stage" data-state="loading" data-session="title" data-mode="fly" data-locked="false" data-touch="false" aria-label="{{ t.title | escape }}">
+<main id="game" class="stage" data-state="loading" data-session="title" data-locked="false" data-touch="false" aria-label="{{ t.title | escape }}">
   <div class="game-scene">
   <canvas id="city" tabindex="-1" aria-label="{{ t.canvas | escape }}">{{ t.canvas | escape }}</canvas>
-  <img id="cover" data-src="{{ '/games/foldlight/cover.webp' | relative_url }}" width="1600" height="900" decoding="async" alt="">
 
   <div id="start-screen" class="title-screen">
     <header class="topbar">
@@ -18,9 +17,8 @@
     <div class="title-panel">
       <h1 id="game-name" class="brand">{{ t.title | escape }}</h1>
       <div class="start-actions">
-        <button class="action primary" id="start-game" type="button">
-          <svg class="ui-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8Z"/></svg>
-          {{ t.start | escape }}
+        <button class="action primary" id="start-game" type="button" disabled>
+          {% include ui-icon.html name='play' %}{{ t.start | escape }}
         </button>
         <div class="notice">
           <p id="status" role="status">{{ t.status.loading | escape }}</p>
@@ -45,18 +43,15 @@
   <div class="reticle" aria-hidden="true"></div>
   <div id="play-hud" class="hud" inert>
     <div class="hud-actions">
-      <button class="action glass" id="toggle-view" type="button" aria-label="{{ t.modeSwitch | escape }}" title="{{ t.modeSwitch | escape }}" aria-keyshortcuts="V M" aria-pressed="true">
-        {% include ui-icon.html name='focus' class='walk-symbol' %}{% include ui-icon.html name='plane' class='fly-symbol' %}
-        <span class="mode-label" data-mode="walk" aria-hidden="true">{{ t.walk | escape }}</span>
-        <span class="mode-label" data-mode="fly" aria-hidden="true">{{ t.fly | escape }}</span>
-        <kbd class="view-key" aria-hidden="true">V</kbd>
+      <button class="action glass" id="toggle-map" type="button" aria-label="{{ t.map | escape }}" title="{{ t.map | escape }}" aria-controls="stage-atlas" aria-expanded="false" aria-keyshortcuts="M">
+        {% include ui-icon.html name='map' %}
       </button>
       <button class="action glass" id="pause-game" type="button" aria-label="{{ t.pause | escape }}" title="{{ t.pause | escape }}" aria-keyshortcuts="Escape" aria-haspopup="dialog" aria-controls="pause-menu">
-        <svg class="ui-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
+        {% include ui-icon.html name='pause' %}
       </button>
     </div>
 
-    <aside class="atlas glass" aria-labelledby="atlas-name">
+    <aside id="stage-atlas" class="atlas glass" aria-labelledby="atlas-name" hidden>
       <div class="atlas-head">
         <h2 id="atlas-name">{{ t.map | escape }}</h2>
         <div class="bearing">
@@ -66,11 +61,9 @@
       </div>
       <canvas id="map" width="150" height="150" role="img" aria-label="{{ t.mapCanvas | escape }}" aria-describedby="plan-description">{{ t.mapCanvas | escape }}</canvas>
       <p class="sr-only" id="plan-description">{{ t.mapDescription | escape }}</p>
-      <dl class="location">
-        <div><dt class="sr-only">{{ t.district | escape }}</dt><dd id="district"></dd></div>
-        <div><dt class="sr-only">{{ t.altitude | escape }}</dt><dd id="altitude"></dd></div>
-      </dl>
+      <dl class="location"><dt class="sr-only">{{ t.altitude | escape }}</dt><dd id="altitude"></dd></dl>
     </aside>
+    <pre id="game-debug" class="game-debug glass" hidden></pre>
 
     <p id="control-hint" class="control-hint" role="status"></p>
     <div class="touch-actions walk-actions" role="group" aria-label="{{ t.ground | escape }}">
@@ -78,30 +71,13 @@
       <button class="action glass" id="crouch" type="button" aria-pressed="false">{{ t.crouch | escape }}</button>
       <button class="action glass" id="jump" type="button">{{ t.jump | escape }}</button>
     </div>
-    <div class="touch-actions flight-controls" role="group" aria-label="{{ t.vertical | escape }}">
-      <button class="action glass" id="sink" type="button" aria-label="{{ t.sink | escape }}" title="{{ t.sink | escape }}">{% include ui-icon.html name='arrow-down-to-line' %}</button>
-      <button class="action glass" id="rise" type="button" aria-label="{{ t.rise | escape }}" title="{{ t.rise | escape }}">{% include ui-icon.html name='arrow-up-to-line' %}</button>
-    </div>
   </div>
 
   <dialog id="pause-menu" aria-labelledby="pause-title" closedby="none">
     <h1 id="pause-title">{{ t.paused | escape }}</h1>
-    <div class="pause-controls">
-      <button class="action primary" id="resume-game" type="button" autofocus>
-        <svg class="ui-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8Z"/></svg>
-        {{ t.resume | escape }}
-      </button>
-      <fieldset class="pause-views">
-        <legend class="sr-only">{{ t.shortcuts.view | escape }}</legend>
-        <label><input class="sr-only" type="radio" name="pause-view" id="pause-view-walk" value="walk" checked>
-          <span class="action">{% include ui-icon.html name='focus' %}{{ t.firstPerson | escape }}</span>
-        </label>
-        <label><input class="sr-only" type="radio" name="pause-view" id="pause-view-fly" value="fly">
-          <span class="action">{% include ui-icon.html name='plane' %}{{ t.aerialView | escape }}</span>
-        </label>
-      </fieldset>
-    </div>
-    <p id="pause-view-status" role="status"></p>
+    <button class="action primary" id="resume-game" type="button" autofocus>
+      {% include ui-icon.html name='play' %}{{ t.resume | escape }}
+    </button>
     <div class="pause-actions">
       <button class="action glass" id="reset-position" type="button">{% include ui-icon.html name='refresh-cw' %}{{ t.home | escape }}</button>
       <button class="action glass" id="return-menu" type="button">{% include ui-icon.html name='house' %}{{ t.returnMenu | escape }}</button>
@@ -109,24 +85,10 @@
     </div>
     <div class="plan-setting">
       <label for="map-layer">{{ t.mapLayer | escape }}</label>
-      <select id="map-layer">
-        <option value="">{{ t.planFollow | escape }}</option>
-      </select>
+      <select id="map-layer"><option value="">{{ t.planFollow | escape }}</option></select>
     </div>
+    <label class="inspect-setting"><input type="checkbox" id="inspect-mesh"> {{ t.inspect | escape }}</label>
   </dialog>
   </div>
-  <aside class="shortcut-bar" aria-label="{{ t.shortcuts.label | escape }}">
-    <ul class="shortcuts" role="list">
-      <li class="shortcut-view"><kbd>V</kbd><span class="key-separator">/</span><kbd>M</kbd><span>{{ t.modeSwitch | escape }}</span></li>
-      <li><kbd>WASD</kbd><span class="key-separator">/</span><kbd aria-hidden="true">←↑↓→</kbd><span class="sr-only">{{ t.shortcuts.arrows | escape }}</span><span>{{ t.shortcuts.move | escape }}</span></li>
-      <li><span class="keycap">{{ t.shortcuts.mouse | escape }}</span><span class="key-separator">/</span><kbd>IJKL</kbd><span>{{ t.shortcuts.look | escape }}</span></li>
-      <li><kbd>Shift</kbd> <span>{{ t.sprint | escape }}</span></li>
-      <li><kbd>{{ t.shortcuts.space | escape }}</kbd> <span>{{ t.jump | escape }}</span></li>
-      <li><kbd>C</kbd> <span>{{ t.crouch | escape }}</span></li>
-      <li><kbd>Q</kbd><span class="key-separator">/</span><kbd>{{ t.shortcuts.space | escape }}</kbd><span>{{ t.shortcuts.rise | escape }}</span></li>
-      <li><kbd>E</kbd><span class="key-separator">/</span><kbd>C</kbd><span>{{ t.shortcuts.sink | escape }}</span></li>
-      <li><kbd>Esc</kbd> <span>{{ t.pause | escape }}</span></li>
-    </ul>
-  </aside>
 </main>
 <script type="application/json" id="words">{{ t | jsonify }}</script>

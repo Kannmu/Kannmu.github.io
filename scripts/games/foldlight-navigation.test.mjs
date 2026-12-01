@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Explorer, Land, EYE } from '../../docs/games/foldlight/spatial.js';
-import { DIRECTIONS, LEVEL, TILE, WIDTH, coord } from '../../docs/games/foldlight/grid.js';
+import { DIRECTIONS, LEVEL, TILE, WIDTH, bandBase, coord } from '../../docs/games/foldlight/grid.js';
 import { buildGeometry } from '../../docs/games/foldlight/kit.js';
 import { generateDistrict } from '../../docs/games/foldlight/world.js';
 
-const idle = { side: 0, forward: 0, turn: 0, tilt: 0, vertical: 0, run: false };
+const idle = { side: 0, forward: 0, turn: 0, tilt: 0, run: false };
 const close = (actual, expected, tolerance = 1e-5) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `expected ${actual} to be near ${expected}`);
 
@@ -13,7 +13,7 @@ const cell = (kind, x, y, z, ports = 0, rails = 0, dir = 0) => ({ kind, x, y, z,
 const flat = (x0, z0, x1, z1, y = 0) => [x0, z0, x1, z1, y, y, 0];
 const geometry = (land, floors, boxes = [], cx = 0, cz = 0) =>
   land.put({ cx, cz, detail: true, cells: [], geometry: { floors: new Float32Array(floors), boxes: new Float32Array(boxes) } });
-const pose = (x, height, z, yaw = 0) => ({ x, y: height + EYE, z, yaw, pitch: 0, fly: false });
+const pose = (x, height, z, yaw = 0) => ({ x, y: height + EYE, z, yaw, pitch: 0 });
 const built = (land, cells, cx = 0, cz = 0) =>
   land.put({ cx, cz, detail: true, cells, geometry: buildGeometry({ cells, seed: 1, style: 0 }) });
 const simulate = (explorer, seconds, input, hz = 60) => {
@@ -225,12 +225,12 @@ test('low risers step both ways, camera eases to rest and fixed motion is consis
   simulate(walker, .5, { forward: -1 });
   close(walker.y - EYE, 0);
 
-  const high = new Explorer(land, { ...pose(0, 10, 0), fly: true });
-  const low = new Explorer(land, { ...pose(0, 10, 0), fly: true });
+  const high = new Explorer(land, pose(2, 0, 6));
+  const low = new Explorer(land, pose(2, 0, 6));
   for (const [explorer, hz] of [[high, 144], [low, 30]]) {
-    simulate(explorer, 3, { forward: 1, turn: .45, tilt: .1, vertical: -1 }, hz);
-    assert.ok(explorer.y < -2 * LEVEL + EYE);
-    assert.equal(explorer.cameraY, explorer.y);
+    simulate(explorer, 1, { forward: 1, turn: .18, tilt: .1 }, hz);
+    assert.ok(explorer.z < 2.5 && explorer.grounded);
+    close(explorer.y, EYE + .21);
   }
   for (const key of ['x', 'y', 'z', 'yaw', 'pitch']) close(high[key], low[key]);
 });
@@ -336,4 +336,136 @@ test('a fall past the deepest playable level recovers instead of standing on bed
   assert.equal(walker.recovered, true);
   assert.ok(walker.x < 16 && walker.grounded);
   close(walker.footY, 0);
+});
+
+test('descending a generated switchback waits at a non-detailed vertical block and then resumes in place', () => {
+  for (const cy of [-1, 0]) {
+    const land = new Land(), seam = bandBase(cy), seed = 'sun-court';
+    const upper = generateDistrict(seed, 0, 0, cy), lower = generateDistrict(seed, 0, 0, cy - 1);
+    land.put({ ...upper, detail: true, geometry: buildGeometry(upper) });
+    land.put({ ...lower, detail: false });
+    const walker = new Explorer(land, pose(6.35, seam, 5.86, Math.PI / 2));
+    assert.ok(walker.grounded);
+    simulate(walker, 1, { forward: 1 }, 120);
+    assert.ok(walker.x < 5.54 && walker.x > 4.8, 'reached the stair opening, then stopped');
+    close(walker.footY, seam);
+    assert.equal(walker.grounded, false, 'unknown collision does not create a floor');
+    assert.equal(walker.pending, true);
+    const x = walker.x;
+    simulate(walker, 1, { forward: 1 }, 120);
+    close(walker.x, x);
+    close(walker.footY, seam);
+
+    land.put({ ...lower, detail: true, geometry: buildGeometry(lower) });
+    let crossed = false;
+    for (let frame = 0; frame < 140; frame++) {
+      walker.update(1 / 120, { ...idle, forward: Number(walker.x > 1.15) });
+      assert.equal(walker.recovered, false, 'no checkpoint teleport');
+      assert.ok(land.clear(walker.x, walker.footY, walker.z));
+      crossed ||= land.at(walker.x, walker.z, walker.footY).cy === cy - 1;
+    }
+    assert.ok(crossed && walker.grounded && walker.x < 1.6);
+    close(walker.footY, seam - LEVEL / 2);
+  }
+});
+
+test('a spawn at a generated gate waits for its own detail instead of moving back to a loaded neighbor', () => {
+  const seed = 'sun-court', home = generateDistrict(seed, -1, -1);
+  const gate = home.gates.find(candidate => candidate.y === 2);
+  const [dx, dz] = DIRECTIONS[gate.dir];
+  const next = generateDistrict(seed, home.cx + dx, home.cz + dz);
+  const foot = gate.y * LEVEL, reach = TILE / 2 + .7;
+  const x = home.cx * WIDTH + (gate.x + .5) * TILE + dx * reach;
+  const z = home.cz * WIDTH + (gate.z + .5) * TILE + dz * reach;
+  const land = new Land();
+  land.put({ ...home, detail: true, geometry: buildGeometry(home) });
+  const walker = new Explorer(land, pose(x, foot, z, Math.atan2(-dx, -dz)));
+  simulate(walker, .5, { forward: 1 });
+  land.put({ ...next, detail: false });
+  simulate(walker, .5, { forward: 1 });
+  assert.equal(walker.pending, true);
+  close(walker.x, x);
+  close(walker.z, z);
+  close(walker.footY, foot);
+
+  land.put({ ...next, detail: true, geometry: buildGeometry(next) });
+  simulate(walker, .1, {});
+  assert.equal(walker.pending, false);
+  assert.equal(walker.grounded, true);
+  close(walker.x, x);
+  close(walker.z, z);
+  close(walker.footY, foot);
+});
+
+test('a vertical crossing waits for the missing diagonal block overlapped by the body', () => {
+  const land = new Land(), seam = bandBase(1);
+  const put = (cx, cz, cy, detail) => land.put({ cx, cz, cy, detail, cells: [], geometry: {
+    floors: new Float32Array(cy === 0 ? flat(0, 0, WIDTH, WIDTH, seam - 1) : []), boxes: new Float32Array(),
+  } });
+  for (const [cx, cz] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) {
+    put(cx, cz, 1, true);
+    put(cx, cz, 0, cx < 0 || cz < 0);
+  }
+  const walker = new Explorer(land, pose(-.15, seam + .2, -.15));
+  simulate(walker, .75, {});
+  assert.equal(walker.pending, true);
+  assert.equal(walker.grounded, false);
+  close(walker.footY, seam);
+  put(0, 0, 0, true);
+  simulate(walker, .75, {});
+  assert.equal(walker.pending, false);
+  assert.equal(walker.grounded, true);
+  close(walker.footY, seam - 1);
+});
+
+test('the head cannot jump into an outline-only upper block', () => {
+  const land = new Land(), seam = bandBase(1), floor = seam - 2.1;
+  land.put({ cx: 0, cz: 0, cy: 0, detail: true, cells: [], geometry: {
+    floors: new Float32Array(flat(0, 0, WIDTH, WIDTH, floor)), boxes: new Float32Array(),
+  } });
+  land.put({ cx: 0, cz: 0, cy: 1, detail: false, cells: [] });
+  const body = new Explorer(land, pose(12, floor, 12));
+  body.update(1 / 120, { ...idle, jump: true });
+  let highest = body.footY;
+  for (let i = 0; i < 80; i++) {
+    body.update(1 / 120, idle);
+    highest = Math.max(highest, body.footY);
+  }
+  close(highest, seam - 1.8, .001);
+  assert.equal(body.grounded, true);
+  close(body.footY, floor);
+});
+
+test('a riser needs detailed headroom in the upper block before it can be climbed', () => {
+  const land = new Land(), seam = bandBase(1), floor = seam - 2, step = floor + .25;
+  land.put({ cx: 0, cz: 0, cy: 0, detail: true, cells: [], geometry: {
+    floors: new Float32Array([...flat(0, 0, 5, 16, floor), ...flat(5, 0, 16, 16, step)]),
+    boxes: new Float32Array([5, floor - .28, 0, 16, step, 16]),
+  } });
+  const walker = new Explorer(land, pose(4.5, floor, 12, -Math.PI / 2));
+  simulate(walker, .5, { forward: 1 });
+  close(walker.x, 4.76, .002);
+  close(walker.footY, floor);
+  land.put({ cx: 0, cz: 0, cy: 1, detail: true, cells: [], geometry: {
+    floors: new Float32Array(), boxes: new Float32Array(),
+  } });
+  simulate(walker, .5, { forward: 1 });
+  assert.ok(walker.x > 5.5 && walker.grounded);
+  close(walker.footY, step);
+});
+
+test('packed collision bins transfer and preserve wide radius queries and multi-tile sweeps', () => {
+  const chunk = geometry(new Land(), [...flat(8.33, 6, 9.5, 10, .2), ...flat(8.33, 8.33, 10, 10, .4)],
+    [10, 0, 1, 11, 3, 25], -1, 0);
+  assert.ok(chunk.floorBins instanceof Uint32Array && chunk.boxBins instanceof Uint32Array);
+  const transfer = [chunk.floors, chunk.boxes, chunk.floorBins, chunk.boxBins].map(array => array.buffer);
+  const copy = structuredClone(chunk, { transfer });
+  assert.ok(transfer.every(buffer => buffer.byteLength === 0));
+  const land = new Land();
+  land.install(copy);
+  assert.equal(land.floor(-WIDTH + 7.9, 7.9, 1, .40), undefined);
+  close(land.floor(-WIDTH + 7.9, 7.9, 1, .55), .2);
+  close(land.floor(-WIDTH + 7.9, 7.9, 1, .62), .4);
+  close(land.trace(-WIDTH + 1, 7, 16, 15, 0, 1.8), (9 - .2399) / 16);
+  close(land.trace(-WIDTH + 17, 22, -16, -15, 0, 1.8), (6 - .2399) / 16);
 });

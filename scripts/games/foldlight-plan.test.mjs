@@ -3,23 +3,18 @@ import { test } from 'node:test';
 import { LEVEL, SIZE, TILE } from '../../docs/games/foldlight/grid.js';
 import { PlanMap } from '../../docs/games/foldlight/plan-map.js';
 
-test('looking down follows a nearby lower route, not a higher or distant ledge', () => {
+test('the plan follows the feet, while a manually selected layer stays fixed', () => {
   const picker = { value: '', options: [{text: 'Auto'}] };
   const plan = new PlanMap({ getContext: () => null }, 'N', picker, 'Auto');
-  plan.levels = '9,4,2,0'; // The floor options are already present in the picker.
-  function cells(x, z) {
-    const grid = new Array(SIZE * SIZE);
-    grid[z * SIZE + x] = {x, z, kind: 'deck'};
-    return grid;
-  }
-  const map = new Map([[0, cells(3, 3)], [2, cells(3, 3)], [4, cells(6, 6)], [9, cells(3, 3)]]);
-  const land = { revision: 1, chunks: new Map([['0,0', {cx: 0, cz: 0, map}]]) };
-  const pose = { x: 3.5 * TILE, z: 3.5 * TILE, y: 7 * LEVEL + 1.65, fly: true, pitch: 0 };
-  assert.equal(plan.layerAt(land, pose).layer, 9);
-  pose.pitch = -.8;
-  assert.equal(plan.layerAt(land, pose).layer, 2);
-  pose.x = pose.z = 6.5 * TILE;
-  assert.equal(plan.layerAt(land, pose).layer, 4);
+  plan.levels = '9,4,2,0';
+  const cells = new Array(SIZE * SIZE);
+  cells[3 * SIZE + 3] = { x: 3, z: 3, kind: 'deck' };
+  const map = new Map([[0, cells], [2, cells], [4, cells], [9, cells]]);
+  const land = { revision: 1, chunks: new Map([['0,0', { cx: 0, cz: 0, map }]]) };
+  const pose = { x: 3.5 * TILE, z: 3.5 * TILE, footY: 2 * LEVEL, pitch: -.8 };
+  assert.deepEqual(plan.layerAt(land, pose), { level: 2, layer: 2 });
   picker.value = '9';
+  pose.footY = 4 * LEVEL;
   assert.deepEqual(plan.layerAt(land, pose), { level: 4, layer: 9 });
+  assert.equal(picker.options[0].text, 'Auto (L4)');
 });
