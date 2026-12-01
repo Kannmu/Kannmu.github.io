@@ -1,0 +1,41 @@
+{
+  "description": "Authored everyday, professional and scientific English for detector regression. Clean documents protect normal constructions; controls are synthetic and intentionally awkward.",
+  "clean": [
+    ["everyday", "Blood pressure rose. Please call the clinic if it stays high. The label is on the blood pressure monitor."],
+    ["school and transit", "They showed parents bus route maps. The school bus route map shows where the buses stop."],
+    ["home", "Check the hot water tank and reset the smoke alarm. The kitchen window is open."],
+    ["weather", "Heavy rain delayed the morning buses, and strong winds damaged the bridge."],
+    ["workplace", "Bring the customer service desk schedule to the project status meeting. We will review the calendar together."],
+    ["retail", "The product return window ends on Monday. We updated the gift card balance after the purchase."],
+    ["education", "The learning outcomes report uses end of term grades and the school attendance record."],
+    ["engineering", "We applied an external force to the probe. The detection sensitivity and the calibration settings were stable."],
+    ["manufacturing", "The injection molding process uses a temperature control sensor. The production quality assurance plan defines tolerances."],
+    ["software", "The desktop application window title appears above the menu. The system shows an API response status code and refreshes the cache."],
+    ["machine learning", "The support vector machine classifier uses a radial basis function. The image recognition model architecture and the loss function are public."],
+    ["physics", "The quantum error correction circuit tracks phase-shift errors. The material reached a high temperature at high pressure."],
+    ["finance", "The gross profit margin changed after the interest rate increase. The cash flow statement lists the operating costs."],
+    ["law", "The tenant may request a property tax assessment and check the court filing deadline. The arbitration clause governs the dispute."],
+    ["climate", "The report describes carbon capture technology, ocean surface temperatures, and a climate model ensemble."],
+    ["culture", "The jazz festival schedule is out. The museum conservation team discussed the painting and its frame."],
+    ["accessibility", "The screen reader announces error messages. Keyboard navigation follows the document order."],
+    ["publishing", "The reviewers asked for a short literature review. A preprint citation and DOI appear in the reference list."],
+    ["surveys", "A representative volume element (RVE) was generated. The report includes a confidence interval and a sample size estimate."],
+    ["mixed script", "この文章は検査しません。We applied an external force. 这份报告希望解释原因。"]
+  ],
+  "marked": [
+    ["stack", "The user feedback response deadline escalation policy changed.", "user feedback response deadline escalation policy"],
+    ["stack", "The campus network link fault diagnosis protocol now covers shared connections.", "campus network link fault diagnosis protocol"],
+    ["relative", "The map the school bus drivers reviewed was helpful.", "map the school bus drivers reviewed"],
+    ["relative", "The file which the editor reviewed changed last week.", "file which the editor reviewed"],
+    ["dependency", "The schedule (after our colleagues compared arrival times across all three sites) is ready.", "schedule (after our colleagues compared arrival times across all three sites) is"],
+    ["dependency", "The file the team reviewed in the last meeting in town was wrong.", "file the team reviewed in the last meeting in town was"],
+    ["agency", "The worksheet hopes to explain the new route.", "worksheet hopes"],
+    ["agency", "The conversation is eating its own tail.", "conversation is eating"],
+    ["verb", "Please calendar the review.", "calendar"],
+    ["verb", "Please spreadsheet the alternatives.", "spreadsheet"],
+    ["pair", "We canceled our hike because of strong rain.", "strong rain", "heavy rain"],
+    ["pair", "The instrument measured the sample at a tall temperature.", "tall temperature", "high temperature"],
+    ["pair", "We should do a decision before noon.", "do a decision", "make a decision"],
+    ["pair", "During the trial, the model achieves strong accuracy.", "strong accuracy", "high accuracy"]
+  ]
+}

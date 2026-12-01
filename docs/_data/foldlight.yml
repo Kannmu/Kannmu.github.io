@@ -1,152 +1,139 @@
 en:
+  title: Strata Courts
+  navigation: City navigation
   games: Games
-  title: Foldlight
-  intro: A stone city to explore, one fold at a time.
-  enter: Enter the city
-  resume: Keep exploring
-  journal: Field book
-  close: Close
-  canvas: First-person view of the stone city
-  compass: Compass
-  jump: Jump
-  print: Print
-  fold: Fold
+  controls: Field guide
+  canvas: Strata Courts 3D city, with street-level and aerial views
+  start: Start
   pause: Pause
-  controls: How to play
+  paused: Paused
+  resume: Resume
+  returnMenu: Main menu
+  modeSwitch: Switch view
   walk: Walk
-  look: Look
-  mouse: Mouse or arrow keys
-  run: Run
-  touch: Drag on the left to walk. Drag on the right to look.
-  how: Aim at stone. Print saves its shape. Fold moves a corner and bends the stone around it.
-  bookHelp: Select a print to stand where you found it.
-  prints: Shape prints
-  map: Map
-  areas: Areas explored
-  place: Place name
-  mark: Mark this spot
-  remove: Remove mark
-  mapHelp: Walk into a new area to fill in the map.
-  world: World
-  worldName: World name
-  open: Open
-  share: Copy starting city link
-  sunlight: Sunlight
-  morning: Morning
-  noon: Noon
-  dusk: Dusk
-  home: Back to the start
-  undo: Undo last fold
-  javascript: Turn on JavaScript to enter the city.
-  status:
-    loading: Opening the city…
-    unsupported: This browser could not draw the city. Turn on graphics acceleration or try another browser.
-    failed: The city could not open. Try again.
-    lost: The picture stopped. Reopen the city to continue.
-    retry: Reopen the city
-    saved: Print added
-    seen: Already in your book
-    folded: Stone folded
-    undone: Fold undone
-    noTarget: Aim at a stone face nearby.
-    noFold: Try another face, or take a step back.
-    noUndo: Return to your last fold and step clear of it.
-    full: Unfold an old corner before folding a new one.
-    copied: Link to the starting city copied
-    copyManually: World link
-    unavailable: This browser cannot save progress here.
-    return: Return here
-    missing: Not found yet
+  fly: Fly
+  firstPerson: First person
+  aerialView: Aerial view
+  shortcuts:
+    label: Game shortcuts
+    view: View
+    arrows: Arrow keys
     move: Move
-    aim: Look around
-    dirs: [N, NE, E, SE, S, SW, W, NW]
-  forms:
-    finial: Tip
-    beam: Beam
-    arcade: Arch
-    buttress: Foot
-    terrace: Ledge
-    cloister: Alcove
+    look: Look
+    mouse: Mouse
+    space: Space
+    rise: Fly up
+    sink: Fly down
+  home: Reset position
+  ground: Walking controls
+  jump: Jump
+  crouch: Crouch
+  sprint: Sprint
+  vertical: Change flight altitude
+  rise: Rise
+  sink: Sink
+  seedOptions: Seed
+  seedLabel: World seed
+  open: Open
+  map: Plan
+  mapCanvas: Local city plan
+  mapDescription: The center arrow is you. Gold lines mark bridges, double arrows mark stair towers, and diamonds mark landmarks.
+  mapLayer: Plan level
+  planFollow: Auto
+  mouseFallback: Pointer lock is unavailable. Drag to look around.
+  noLanding: No landing here. Returned to your last foothold.
+  compass: Heading
+  district: District
+  altitude: Level
+  javascript: Turn on JavaScript to explore the city.
+  dirs: [N, NE, E, SE, S, SW, W, NW]
+  styles: [Sun Court, Cistern Ward, Lantern Ward, Crown Court]
+  strata:
+    high: Skyways
+    low: Undercrofts
+  levels:
+    below: Below street
+    street: Street level
+    above: Above street
+  landmarks:
+    fountain: Fountain
+    obelisk: Obelisk
+    basin: Basin
+    belfry: Belfry
     vault: Vault
-    gallery: Passage
-    rotunda: Hollow
-    ridge: Ridge
-    saddle: Saddle
-    stair: Step
-    bridge: Span
-zh-CN:
-  games: 游戏
-  title: 折光之城
-  intro: 走进石城，看看一道折痕能通向哪里。
-  enter: 进入石城
-  resume: 继续探索
-  journal: 探索手记
-  close: 关闭
-  canvas: 第一人称石城视野
-  compass: 指南针
-  jump: 跳跃
-  print: 拓印
-  fold: 折石
-  pause: 暂停
-  controls: 怎么玩
-  walk: 行走
-  look: 转头
-  mouse: 鼠标或方向键
-  run: 快跑
-  touch: 左手拖动行走，右手拖动转头。
-  how: 对准石面。点「拓印」记下它的形状；点「折石」翻动一个角，周围的石面会一起变。
-  bookHelp: 选一枚拓印，就能回到发现它的地方。
-  prints: 形状拓印
-  map: 地图
-  areas: 已走过的区域
-  place: 地点名称
-  mark: 标记这里
-  remove: 移除标记
-  mapHelp: 每走进一片新区域，地图就会多出一块。
-  world: 世界
-  worldName: 世界名称
-  open: 打开
-  share: 复制初始石城链接
-  sunlight: 阳光
-  morning: 清晨
-  noon: 正午
-  dusk: 黄昏
-  home: 回到起点
-  undo: 撤回上次折石
-  javascript: 开启 JavaScript 后即可进入石城。
   status:
-    loading: 正在展开石城…
-    unsupported: 浏览器未能画出石城。请开启图形加速，或换个浏览器再试。
-    failed: 石城没能打开，请再试一次。
-    lost: 画面中断了。重新打开石城即可继续。
-    retry: 重新打开石城
-    saved: 已收进手记
-    seen: 手记里已有这枚拓印
-    folded: 石面已折叠
-    undone: 已撤回折石
-    noTarget: 请对准附近的石面。
-    noFold: 换一块石面，或往后退一步。
-    noUndo: 回到上次折石的地方，稍稍退开再试。
-    full: 先展开一个旧折角，再折新的角。
-    copied: 已复制初始石城链接
-    copyManually: 世界链接
-    unavailable: 当前浏览器无法在这里保存进度。
-    return: 回到这里
-    missing: 尚未发现
-    move: 行走
-    aim: 转头
-    dirs: [北, 东北, 东, 东南, 南, 西南, 西, 西北]
-  forms:
-    finial: 石尖
-    beam: 石梁
-    arcade: 石拱
-    buttress: 墙脚
-    terrace: 石台
-    cloister: 壁龛
-    vault: 拱顶
-    gallery: 过道
-    rotunda: 石窝
-    ridge: 石脊
-    saddle: 鞍部
-    stair: 台阶
-    bridge: 石跨
+    loading: Building the city…
+    failed: The city could not load.
+    unsupported: WebGL is unavailable. Try turning on graphics acceleration or opening the city in another browser.
+    lost: The 3D view stopped.
+    retry: Reload city
+
+zh-CN:
+  title: 叠庭之城
+  navigation: 城市导航
+  games: 游戏
+  controls: 探索指南
+  canvas: 叠庭之城的三维视图，可在街道行走或从空中俯瞰
+  start: 开始
+  pause: 暂停
+  paused: 已暂停
+  resume: 继续
+  returnMenu: 主菜单
+  modeSwitch: 切换视角
+  walk: 行走
+  fly: 飞行
+  firstPerson: 第一人称
+  aerialView: 上帝视角
+  shortcuts:
+    label: 游戏快捷键
+    view: 视角
+    arrows: 方向键
+    move: 移动
+    look: 转向
+    mouse: 鼠标
+    space: 空格
+    rise: 飞行上升
+    sink: 飞行下降
+  home: 重置位置
+  ground: 地面操作
+  jump: 跳跃
+  crouch: 下蹲
+  sprint: 冲刺
+  vertical: 调整飞行高度
+  rise: 上升
+  sink: 下降
+  seedOptions: 种子
+  seedLabel: 世界种子
+  open: 打开
+  map: 平面图
+  mapCanvas: 城市局部平面图
+  mapDescription: 中央箭头是你。金线是连桥，双箭头是楼梯塔，菱形是地标。
+  mapLayer: 平面图层位
+  planFollow: 自动
+  mouseFallback: 无法锁定鼠标。拖动鼠标可转动视角。
+  noLanding: 这里无法降落，已返回上次步行的位置。
+  compass: 朝向
+  district: 街区
+  altitude: 层位
+  javascript: 开启 JavaScript 后即可探索城市。
+  dirs: [北, 东北, 东, 东南, 南, 西南, 西, 西北]
+  styles: [日庭, 蓄水区, 灯巷, 冠庭]
+  strata:
+    high: 空中步道
+    low: 地下拱廊
+  levels:
+    below: 街道下方
+    street: 街道层
+    above: 街道上方
+  landmarks:
+    fountain: 喷泉
+    obelisk: 方尖碑
+    basin: 水池
+    belfry: 钟楼
+    vault: 拱厅
+  status:
+    loading: 正在建造城市…
+    failed: 城市未能加载。
+    unsupported: 此浏览器无法使用 WebGL。请尝试开启图形加速，或换一个浏览器。
+    lost: 三维画面中断了。
+    retry: 重新加载城市

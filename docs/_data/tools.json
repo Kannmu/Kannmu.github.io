@@ -244,11 +244,11 @@
       "machine": { "summary": "Compare exact and nearby airport routes. Download the scheduled-service airport index with IATA codes, municipalities and coordinates.", "context": "llms.txt", "data": "airports.json" }
     },
     {
-      "id": "reading-friction", "name": "Reading Friction", "group": "research", "subgroup": "research-data", "category": "写作可读性", "mark": "RF",
-      "description": "粘贴文字或导入 Markdown、TXT、Word 文件，高亮难读片段，逐处查看原因和改写建议。",
-      "tags": ["AI writing", "readability checker", "noun stacks", "plain language", "Word", "Markdown", "AI 写作", "可读性", "难读片段"], "access": "浏览器本地运行", "notes": true,
+      "id": "reading-friction", "name": "Reading Friction", "group": "research", "subgroup": "research-data", "category": "英文写作可读性", "mark": "RF",
+      "description": "找出 AI 写的英文里不易读懂的片段，逐处查看修改方向，或复制中英文提示词交给 AI 修改。",
+      "tags": ["AI writing", "English readability checker", "noun stacks", "plain language", "Word", "Markdown", "AI 写作", "英文可读性", "难读片段"], "access": "浏览器本地运行", "notes": true,
       "update_paths": ["docs/tools/shared/document-text.mjs"],
-      "machine": { "summary": "Six English readability patterns from Clark, Martin and Mahowald, with local editing examples and three Chinese analogues.", "context": "llms.txt", "data": "rules.json" }
+      "machine": { "summary": "Check English text locally in your browser for six readability patterns based on Clark, Martin and Mahowald's study.", "context": "llms.txt", "data": "rules.json" }
     },
     {
       "id": "deepseek-prices", "name": "DeepSeek V4.1 Flash 1017 Prices", "group": "data", "subgroup": "pricing-usage", "category": "API 与订阅比价", "mark": "DS",

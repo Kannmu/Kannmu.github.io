@@ -54,10 +54,10 @@ jobs:
           python-version: '3.12'
       - run: python -B -m unittest discover -s scripts/tools/ai-oss
       - run: python -B scripts/tools/ai-oss/refresh.py --check
-      - name: Test readability annotations and verify the English pair index
+      - name: Test readability annotations, evidence and pinned arXiv fixtures
         run: |
           node --test scripts/tools/reading-friction/*.test.mjs
-          node scripts/tools/reading-friction/build-reference.mjs --check
+          python -B scripts/tools/reading-friction/verify-arxiv-corpus.py
       - run: node --test scripts/tools/web-slop-index.test.mjs
       - run: python -B -m unittest discover -s scripts/tools/web-slop-index
       - run: python -B scripts/tools/web-slop-index/refresh.py --check

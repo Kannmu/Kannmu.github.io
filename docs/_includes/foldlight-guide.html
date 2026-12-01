@@ -1,13 +1,46 @@
 {%- assign t = site.data.foldlight[page.lang] -%}
 {%- assign back = page.url | remove: 'guide/' -%}
-<p><a id="back-to-city" href="{{ back | relative_url }}">{% include ui-icon.html name='arrow-left' %} {{ t.enter }}</a></p>
-<p>{{ t.how }}</p>
+{%- if page.lang == 'zh-CN' -%}
+<p><a id="back-to-city" href="{{ back | relative_url }}">{% include ui-icon.html name='arrow-left' %} 返回城市</a></p>
+<p>选择「{{ t.start | escape }}」进入街道。沿地图上的双箭头找到楼梯塔：往上走到空中步道，往下走到地下拱廊。暂停时可更改「{{ t.mapLayer | escape }}」。</p>
+<h2>键盘和鼠标</h2>
 <dl>
-  <dt>{{ t.walk }}</dt><dd><kbd>W A S D</kbd></dd>
-  <dt>{{ t.look }}</dt><dd>{{ t.mouse }}</dd>
-  <dt>{{ t.run }} / {{ t.jump }}</dt><dd><kbd>Shift</kbd> / <kbd>Space</kbd></dd>
-  <dt>{{ t.print }} / {{ t.fold }}</dt><dd><kbd>E</kbd> / <kbd>F</kbd>{% if page.lang == 'zh-CN' %}，也可用鼠标左键 / 右键。{% else %}, or left / right click.{% endif %}</dd>
-  <dt>{{ t.journal }} / {{ t.pause }}</dt><dd><kbd>J</kbd> / <kbd>Esc</kbd></dd>
+  <dt>移动</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 或方向键。按住 <kbd>Shift</kbd> 冲刺，按 <kbd>空格</kbd> 跳跃，按住 <kbd>C</kbd> 下蹲。</dd>
+  <dt>看向四周</dt><dd>移动鼠标，或用 <kbd>I</kbd> / <kbd>K</kbd> 上下看、<kbd>J</kbd> / <kbd>L</kbd> 左右转。</dd>
+  <dt>切换视角</dt><dd>按 <kbd>V</kbd> 或 <kbd>M</kbd> 切换视角，也可按 <kbd>Esc</kbd> 后在暂停菜单选择。飞行时按 <kbd>Q</kbd> 或 <kbd>空格</kbd> 上升，按 <kbd>E</kbd> 或 <kbd>C</kbd> 下降。</dd>
+  <dt>暂停</dt><dd>按 <kbd>Esc</kbd> 暂停，浏览器会解除鼠标锁定。只有选择「{{ t.start | escape }}」或「{{ t.resume | escape }}」才会尝试锁定鼠标。无法锁定时，拖动鼠标转动视角。</dd>
 </dl>
-<p>{{ t.touch }} {{ t.mapHelp }} {{ t.bookHelp }}</p>
-<script>document.getElementById('back-to-city').search = location.search;</script>
+<h2>手柄</h2>
+<p>左摇杆移动，右摇杆看向四周。按下左摇杆（<kbd>L3</kbd>）冲刺，<kbd>A</kbd> 跳跃，<kbd>B</kbd> 下蹲，<kbd>Y</kbd> 切换视角，<kbd>Start</kbd> 暂停。飞行时用 <kbd>R2</kbd> 上升、<kbd>L2</kbd> 下降。菜单中按 <kbd>A</kbd> 或 <kbd>Start</kbd> 开始或继续。</p>
+<h2>触屏</h2>
+<p>拖动左半屏的摇杆移动，滑动右半屏看向四周。点按跳跃，点按冲刺或下蹲可开启或关闭该动作。飞行时按住上升或下降按钮。</p>
+<h2>世界种子</h2>
+<p>在主菜单打开「{{ t.seedOptions | escape }}」，输入短词即可探索另一座城市。分享网址，别人就能打开同一座城市。</p>
+{%- else -%}
+<p><a id="back-to-city" href="{{ back | relative_url }}">{% include ui-icon.html name='arrow-left' %} Back to the city</a></p>
+<p>Choose <strong>{{ t.start | escape }}</strong> to enter at street level. Follow a double arrow on the map to a stair tower, then climb to the skyways or descend to the undercrofts. To see another floor, pause and change <strong>{{ t.mapLayer | escape }}</strong>.</p>
+<h2>Keyboard and mouse</h2>
+<dl>
+  <dt>Move</dt><dd>Use <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrow keys. Hold <kbd>Shift</kbd> to sprint. On foot, press <kbd>Space</kbd> to jump and hold <kbd>C</kbd> to crouch.</dd>
+  <dt>Look around</dt><dd>Move the mouse, or use <kbd>I</kbd> / <kbd>K</kbd> to look up and down and <kbd>J</kbd> / <kbd>L</kbd> to turn.</dd>
+  <dt>Switch view</dt><dd>Press <kbd>V</kbd> or <kbd>M</kbd>, or press <kbd>Esc</kbd> and choose a view in the pause menu. In flight, use <kbd>Q</kbd> or <kbd>Space</kbd> to rise and <kbd>E</kbd> or <kbd>C</kbd> to descend.</dd>
+  <dt>Pause</dt><dd><kbd>Esc</kbd> pauses and lets the browser release the pointer. The game only requests pointer lock when you choose <strong>{{ t.start | escape }}</strong> or <strong>{{ t.resume | escape }}</strong>. If the pointer can’t lock, drag to look around.</dd>
+</dl>
+<h2>Gamepad</h2>
+<p>Left stick to move, right stick to look. Press the left stick (<kbd>L3</kbd>) to sprint, <kbd>A</kbd> to jump, <kbd>B</kbd> to crouch, <kbd>Y</kbd> to switch view, and <kbd>Start</kbd> to pause. In flight, <kbd>R2</kbd> rises and <kbd>L2</kbd> descends. In menus, press <kbd>A</kbd> or <kbd>Start</kbd> to start or resume.</p>
+<h2>Touch</h2>
+<p>Use the left side as a stick to move and swipe the right side to look. Tap to jump, or tap Sprint and Crouch to toggle them. In flight, hold either altitude button.</p>
+<h2>World seeds</h2>
+<p>Open <strong>{{ t.seedOptions | escape }}</strong> in the main menu and enter a short word to visit another city. Share its URL so someone else can visit the same place.</p>
+{%- endif %}
+<script>
+  (() => {
+    const seed = new URLSearchParams(location.search).get('seed');
+    if (!seed) return;
+    for (const link of document.querySelectorAll('#back-to-city, a[data-site-language]')) {
+      const url = new URL(link.href);
+      url.searchParams.set('seed', seed);
+      link.href = url.href;
+    }
+  })();
+</script>

@@ -1,0 +1,80 @@
+Reading Friction: English evidence v1
+
+The generated evidence files are adaptations distributed under Creative
+Commons Attribution-ShareAlike 4.0 International, with the original WordNet
+terms retained below. License: https://creativecommons.org/licenses/by-sa/4.0/
+
+Parts of speech and lexical expressions
+Open English Wordnet, core 2025 edition, by the Open English Wordnet Team,
+based on Princeton University WordNet 3.1. Copyright (c) 2019-present, The
+Open English Wordnet Team. The source is CC BY 4.0 plus underlying Princeton
+terms. This adaptation extracts spelling/POS, attested inflections and two-
+or three-word expressions; it adds inferred POS candidates for regular forms.
+https://github.com/globalwordnet/english-wordnet#releases
+https://github.com/globalwordnet/english-wordnet/blob/main/LICENSE.md
+https://creativecommons.org/licenses/by/4.0/
+McCrae, Rademaker, Bond, Rudnicka and Fellbaum, English WordNet 2019:
+https://aclanthology.org/2019.gwc-1.31/
+
+Princeton notice carried by the Open English Wordnet WNDB release:
+
+This software and database is being provided to you, the LICENSEE, by
+ the Open English Wordnet team under the Creative Commons Attribution 4.0
+ International License (CC-BY 4.0).
+
+ Open English Wordnet 2023 Copyright 2023 by the Open English Wordnet team.
+
+ Permission to use, copy, modify and distribute this software and
+ database and its documentation for any purpose and without fee or
+ royalty is hereby granted, provided that you agree to comply with
+ the following copyright notice and statements, including the disclaimer,
+ and that the same appear on ALL copies of the software, database and
+ documentation, including modifications that you make for internal
+ use or for distribution.
+
+ WordNet 3.1 Copyright 2011 by Princeton University. All rights reserved.
+
+ THIS SOFTWARE AND DATABASE IS PROVIDED "AS IS" AND PRINCETON
+ UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR
+ IMPLIED. BY WAY OF EXAMPLE, BUT NOT LIMITATION, PRINCETON
+ UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES OF MERCHANT-
+ ABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE
+ OF THE LICENSED SOFTWARE, DATABASE OR DOCUMENTATION WILL NOT
+ INFRINGE ANY THIRD PARTY PATENTS, COPYRIGHTS, TRADEMARKS OR
+ OTHER RIGHTS.
+
+ The name of Princeton University or Princeton may not be used in
+ advertising or publicity pertaining to distribution of the software
+ and/or database. Title to copyright in this software, database and
+ any associated documentation shall at all times remain with
+ Princeton University and LICENSEE agrees to preserve same.
+
+General English frequency
+English large-list data from Robyn Speer, wordfreq 3.1.1, CC BY-SA 4.0.
+Adaptation: retain normalized English single tokens and round Zipf to tenths.
+https://pypi.org/project/wordfreq/3.1.1/
+https://doi.org/10.5281/zenodo.7199437
+https://github.com/rspeer/wordfreq#license
+The full upstream acknowledgments include the University of Leeds Centre for
+Translation Studies (Leeds Internet Corpus), Wikipedia contributors, ParaCrawl,
+Google Books Ngram Viewer, and OpenSubtitles contributors through OPUS.
+https://books.google.com/ngrams/
+https://www.opensubtitles.org/
+SUBTLEX-US by Marc Brysbaert and Boris New and SUBTLEX-UK by Walter J. B. van
+Heuven, Pawel Mandera, Emmanuel Keuleers and Marc Brysbaert are freely available
+SUBTLEX frequency datasets. Other SUBTLEX authors and citations are listed with
+wordfreq upstream. https://crr.ugent.be/programs-data/subtitle-frequencies
+
+Phrase attestations
+Samples of Wikipedia and Wikibooks articles by Wikimedia contributors
+(CC BY-SA 4.0), and PubMed Central Open Access articles by the original authors
+(only CC BY 4.0 and CC0 in this sample). Document authors and URLs are recorded
+in source metadata. This adaptation publishes only aggregated counts of short
+normalized expressions, not articles or passages. See the input URLs and digests
+in the generated files for exact revisions and byte ranges.
+https://huggingface.co/datasets/common-pile/wikimedia
+https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content
+https://huggingface.co/datasets/common-pile/pubmed
+https://pmc.ncbi.nlm.nih.gov/tools/openftlist/
+https://creativecommons.org/publicdomain/zero/1.0/
+Kandpal et al., The Common Pile v0.1 (2025): https://arxiv.org/abs/2506.05209

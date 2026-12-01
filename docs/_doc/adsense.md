@@ -1,52 +1,18 @@
-# AdSense 接入与合规清单
+# AdSense 手动广告位
 
-内部文档（`_doc/` 下划线目录不会被 Jekyll 发布到站点）。
+所有广告均由站点选定位置。验证标签和 `ads.txt` 不会加载或展示广告。
 
-## 1. 代码里已经做了什么
+## 上线前一次性配置
 
-| 位置 | 作用 |
-| --- | --- |
-| `_includes/ads.html` | 唯一的 AdSense 加载点。由 `head.html` 和 `space-head.html` 引用，因此**所有使用布局的页面**都会带上 `<meta name="google-adsense-account">`；只有允许投放的页面才输出 `adsbygoogle.js`，且只在生产构建输出。 |
-| `_includes/ads-state.html` | 判断「这个页面能不能放广告」的唯一逻辑：默认开启，页面用 `ads: false` 关闭。 |
-| `_includes/ad-unit.html` | 手动广告位组件，读取 `_config.yml` 的 `site.adsense_slots`。没填 slot ID 时生产构建什么都不输出；本地预览画虚线占位。 |
-| `css/ads.css` | 广告位外壳：预留高度（避免 CLS）、标注「广告」、未填充时整块隐藏。 |
-| `_layouts/space.html`、`_layouts/default.html` | 每页一个页尾广告位。 |
-| `_layouts/post.html` | 长文（正文 > 3000 字符且有 ≥2 个 `##`）在第二个小标题之后插入一个文中广告位。 |
+1. 在 [AdSense 后台](https://adsense.google.com/adsense/) 的「按网站」中编辑 `kannmu.top`，关闭 **自动广告**，选择「应用到网站 → 立即应用 → 保存」。结束任何会开启自动广告的实验。保持「广告尺寸优化」关闭，以保留设计中预留的移动端高度。见 [自动广告设置](https://support.google.com/adsense/answer/9305577?hl=zh-Hans) 和 [广告尺寸优化](https://support.google.com/adsense/answer/9139818?hl=zh-Hans)。
+2. 确认「网站」显示 `Ready`。在「隐私权和消息」发布 [Google 认证 CMP](https://support.google.com/adsense/answer/13554116?hl=zh-Hans)，验证欧洲经济区、英国和瑞士的接受、拒绝及撤回流程。CMP 管理同意；本站不自行模拟同意结果。
+3. 「按广告单元 → 展示广告」创建两个**自适应展示广告单元**：`Kannmu Tool End`、`Kannmu Article End`。分别将生成代码的 `data-ad-slot` 填入 [站点配置](../_config.yml) 的 `adsense_slots.tool_end`、`adsense_slots.article_end`，保持为带引号的数字字符串。不要把 Google 代码粘进其他页面或全站页头。
+4. 广告库会在本站页面的来源下运行。同源工具不得持久化存储 API 密钥等私密数据；上线前应将这类工具和已有数据迁移到不加载广告的独立来源，或停止持久化并清理旧记录。只给工具页面关广告不能隔离浏览器存储。
+5. 开关 `adsense_serving_enabled` 默认关闭。上述检查通过、填入真实 ID 后再打开并部署。临时停止所有广告只需关闭此开关并重新部署；停用单个页面只需删除其广告登记。
 
-### 让广告真正显示出来（目前还差这一步）
+## 添加或预览一个位置
 
-代码只负责「有资格显示」。具体显示多少、显示什么，由 AdSense 后台决定：
-
-1. **Auto ads**：AdSense →「广告」→「按网站」→ 打开 Auto ads。标签已经就位，开启后 Google 会在页面里自动挑位置。
-2. **手动广告位（可选）**：AdSense → 广告 → 按广告单元 → 新建「展示广告」→ 复制 `data-ad-slot` 的数值，填进 `_config.yml`：
-
-   ```yaml
-   adsense_slots:
-     in_article: "1234567890"
-     footer: "0987654321"
-   ```
-
-   填完后长文会有 2 个广告位，其余内容页 1 个。
-3. **同意管理**：欧洲经济区／英国／瑞士的访客必须先在「隐私权和消息」里启用 Google 认证的 CMP，个性化广告才合规。没有 CMP 时 Google 只会给有限广告（收益明显偏低），但不会直接违规。
-
-## 2. 页面分类
-
-- **内容页面**：首页、About、Portfolio、Archive、Tools 及文章。
-- **不投放**：`404.html`、`offline.html`（无内容页）、`privacy`（法律文本）、3 篇 700–1700 字符的短文、无说明正文的纯应用页和旧链接跳转页。
-- 纯应用页如果以后要放广告，先像 CalcFlow／PhoLo 那样补一段 `#tool-notes` 正文再说。
-
-## 3. 对照 AdSense 拒绝原因的自查
-
-| 拒绝原因 | 站点现状 | 处理 |
-| --- | --- | --- |
-| 内容不足 | 博客正文和内容目录；短文和纯应用页排除投放 | 继续按主题写长文，不要用空模板页凑数 |
-| 内容质量 | 均为原创技术笔记与项目记录；已修掉 7 个重复／损坏的工具入口页 | 引用他人截图时尽量换成自己的截图 |
-| 语言不受支持 | 简体中文 + 英文，均受支持 | — |
-| 流量来源 | 无付费流量、无诱导点击 | 不要买量 |
-| 导航问题 | 顶部导航 + 页脚 + 归档 + 站内搜索 + sitemap；全站内部链接 0 死链；404／离线页补了 3 个出口 | 新增页面时记得接入导航 |
-| 内容政策 | 无成人／赌博／武器内容 | 见下方「仍然需要注意」 |
-
-## 4. 仍然需要注意
-
-- `_posts/TchBlog/2024-08-25-Modified-GPU-Driver-Install.md`：涉及「魔改显卡 + 关闭驱动签名 + Easy Anti-Cheat」。已把「骗过驱动安装程序」「通过小蓝熊反作弊检验」改成中性表述，但仍是全站最接近「不当行为／绕过软件限制」政策的一篇。要彻底规避，建议只保留「自有硬件装驱动」，删掉与反作弊相关的段落。
-- `_posts/…/GenPlant.md` 等文中存在指向 `p.sda1.dev`、`mspoweruser.com` 的外链图片。图床失效会留下破图，建议把关键截图放进 `docs/img/` 自托管。
+- 在 [手动投放清单](../_data/manual_ads.json) 注册精确的规范路径，每个路径对应一个组件位置。`tool_end` 在独立工具正文和方法说明之后，`article_end` 在文章正文之后、评论之前。仅此两处能输出广告。中文页面需单独登记。`ads: false` 和 `noindex: true` 始终不投放。旧 `ads: true` 没有启用权限。
+- 开发构建（`JEKYLL_ENV=development`）只在已登记页面渲染静态预览，无广告脚本，也不需要正式 ID。生产构建要求总开关开启和有效广告单元 ID；Google 脚本只会在正式域名、广告位接近视窗且有空间时加载。每页至多请求一次。
+- 外框跟随站点主题，广告内保持 Google 原样。按实际内容栏宽度选择 320 × 50、468 × 60 或 728 × 90；窄于 320 px 不请求。广告填充前和未填充时保持文末槽位尺寸，不增加悬浮、刷新或覆盖控件。无填充、被拦截时不显示空广告边框或广告标记。
+- 首页、作品集、工具目录、PhoLo、CalcFlow、LiveCrop、Reading Friction、Image Studio、ZenMux Balance 和游戏操作页不加入首批名单。

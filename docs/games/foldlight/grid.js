@@ -1,0 +1,14 @@
+export const SIZE = 9;
+export const TILE = 8;
+export const LEVEL = 4.2;
+export const SLAB_DEPTH = .28;
+export const LOWEST_LEVEL = -2;
+export const ROCK_DEPTH = .99;
+export const WIDTH = SIZE * TILE;
+export const BAND_LEVELS = 8;
+export const BAND_HEIGHT = BAND_LEVELS * LEVEL;
+export const BAND_BOTTOM = LOWEST_LEVEL * LEVEL;
+export const bandBase = cy => cy * BAND_HEIGHT + BAND_BOTTOM;
+export const DIRECTIONS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+export const bandAt = y => Math.floor((y - LOWEST_LEVEL * LEVEL) / BAND_HEIGHT);
+export const coord = (cx, cz, cy = 0) => cy ? `${cx},${cz},${cy}` : `${cx},${cz}`;

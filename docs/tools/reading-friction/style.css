@@ -21,7 +21,8 @@
 .rf-link, .rf-guide-head a { min-height: 36px; color: var(--kt-accent); font-size: .86rem; padding: 0; }
 .rf-link:hover, .rf-guide-head a:hover { text-decoration: underline; }
 .rf-sheet textarea, .rf-prose { width: 100%; display: block; padding: 1.4rem 1.55rem; min-height: 17rem; color: var(--kt-text); background: var(--kt-panel); font: 1.1rem/1.85 var(--rf-serif); overflow-wrap: anywhere; tab-size: 4; }
-.rf-sheet textarea { resize: vertical; border: 0; border-radius: 0; }
+.rf-input-label { display: block; padding: .75rem 1.55rem 0; }
+.rf-sheet textarea { resize: vertical; border: 0; border-radius: 0; padding-top: .35rem; }
 .rf-sheet textarea:focus-visible { outline-offset: -3px; }
 .rf-sheet textarea::placeholder { color: var(--kt-muted); opacity: .9; }
 .rf-prose { white-space: pre-wrap; max-height: 30rem; overflow-y: auto; }
@@ -29,6 +30,16 @@
 .rf-file-line small { color: var(--kt-muted); overflow-wrap: anywhere; }
 .rf-bottom, .rf-page { padding: .65rem 1rem; border-top: 1px solid var(--kt-line); flex-wrap: wrap; }
 .rf-count, .rf-page, .rf-status { font-size: .85rem; color: var(--kt-muted); }
+.rf-export { border-top: 1px solid var(--kt-line); padding: .65rem 1rem; }
+.rf-copy-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.rf-copy-actions .kt-button { min-block-size: 34px; min-inline-size: 24px; }
+.rf-copy-actions .rf-copied-icon, .rf-copy-actions [data-copied] use:first-child { display: none; }
+.rf-copy-actions [data-copied] .rf-copied-icon { display: inline; }
+.rf-copy-hint { margin: .4rem 0 0; color: var(--kt-muted); font-size: .85rem; }
+.rf-export .rf-copy-feedback { border: 0; padding: 0; }
+.rf-copy-feedback:not(:empty), #rf-manual { margin-top: .5rem; }
+#rf-manual label { color: var(--kt-muted); font-size: .85rem; }
+#rf-manual textarea { min-height: 6rem; padding: .5rem; border: 1px solid var(--kt-line); font: .85rem/1.45 ui-monospace, monospace; }
 .rf-count, .rf-steps, .rf-page { font-variant-numeric: tabular-nums; }
 .rf-count { gap: .35rem; }
 .rf-page { justify-content: center; border-top-style: dashed; }
@@ -105,7 +116,10 @@
   .rf-toolbar { padding-inline: .65rem; gap: .25rem; }
   .rf-tabs { gap: .55rem; }
   .rf-tabs button, .rf-toolbar .rf-link { font-size: .81rem; }
+  #rf-prompt-en, #rf-prompt-zh { font-size: .78rem; padding-inline: .55rem; }
   .rf-sheet textarea, .rf-prose { padding: 1rem; font-size: 1.04rem; min-height: 12rem; max-height: 55vh; }
+  .rf-input-label { padding-inline: 1rem; }
+  .rf-sheet textarea { padding-top: .35rem; }
   .rf-file-line { padding-inline: 1rem; }
   .rf-rule-grid { grid-template-columns: 1fr; }
   .rf-note { padding-bottom: .25rem; }

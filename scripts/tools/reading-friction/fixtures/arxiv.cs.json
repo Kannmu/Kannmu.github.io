@@ -1,0 +1,1099 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "name": "arXiv API (Atom)",
+    "apiUrl": "https://export.arxiv.org/api/query",
+    "retrievedAt": "2026-12-01T04:05:34Z",
+    "recentCsListingUrl": "https://arxiv.org/list/cs/recent",
+    "newestListingDateObserved": "2026-11-30",
+    "termsUrl": "https://info.arxiv.org/help/api/tou.html",
+    "metadataLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "selection": "Hand-picked for primary CS category diversity and readable technical language. The arXiv API terms explicitly include abstract text in CC0 descriptive metadata; only attributed contiguous excerpts are checked in, not e-print full text.",
+    "normalization": "Collapse XML-decoded Unicode whitespace to one ASCII space and trim. Preserve other characters, including TeX. sourceSpan is a half-open Unicode code point range into the normalized Atom summary.",
+    "annotation": "expectNoFlag strings and expectFlag[].text are exact, unique substrings of text. Any positive-width overlap counts for the listed family. The pair rule requires explicit attestation and cross-reference evidence; missing evidence means abstain, not flag. Genuine excerpts are not labeled for authorship; synthetic rewrites are editorial controls, not quotations or paper claims.",
+    "expectNoFlagFamilies": [
+      "stack",
+      "pair"
+    ]
+  },
+  "aggregate": {
+    "excerpts": 33,
+    "syntheticRewrites": 6,
+    "submittedDateUtcInclusive": [
+      "2026-11-27",
+      "2026-11-29"
+    ],
+    "primaryCategories": {
+      "cs.AR": 2,
+      "cs.CE": 1,
+      "cs.CG": 2,
+      "cs.CL": 1,
+      "cs.CV": 1,
+      "cs.DB": 2,
+      "cs.DC": 2,
+      "cs.DL": 1,
+      "cs.DS": 3,
+      "cs.FL": 1,
+      "cs.GR": 3,
+      "cs.GT": 1,
+      "cs.HC": 1,
+      "cs.IR": 1,
+      "cs.IT": 1,
+      "cs.LG": 1,
+      "cs.NI": 2,
+      "cs.PL": 1,
+      "cs.RO": 1,
+      "cs.SD": 3,
+      "cs.SE": 2
+    },
+    "expectNoFlagAnchors": 125,
+    "expectFlagAnchors": 5
+  },
+  "entries": [
+    {
+      "id": "2611.37843v1",
+      "publishedAt": "2026-11-27T18:04:38Z",
+      "primaryCategory": "cs.IT",
+      "categories": [
+        "cs.IT",
+        "quant-ph"
+      ],
+      "title": "Asymmetric quantum codes in the subfield metric",
+      "authors": [
+        "Carlos Galindo",
+        "Fernando Hernando",
+        "Diego Ruano",
+        "Rodrigo San-José"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.37843v1",
+      "sourceSpan": {
+        "start": 133,
+        "end": 388
+      },
+      "kind": "arxiv-excerpt",
+      "text": "It distinguishes the coordinates of a vector over $\\mathbb{F}_{q^m}$ that lie in the base field $\\mathbb{F}_q$ from those that do not, making it a natural tool for asymmetric quantum error correction, where phase-shift errors correspond to the base field.",
+      "expectNoFlag": [
+        "asymmetric quantum error correction",
+        "phase-shift errors"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.37856v1",
+      "publishedAt": "2026-11-27T18:11:58Z",
+      "primaryCategory": "cs.GT",
+      "categories": [
+        "cs.GT"
+      ],
+      "title": "Contracts with Cooperating Principals",
+      "authors": [
+        "Umang Bhaskar",
+        "Soumyajit Pyne",
+        "Raghuvansh R. Saxena"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.37856v1",
+      "sourceSpan": {
+        "start": 0,
+        "end": 253
+      },
+      "kind": "arxiv-excerpt",
+      "text": "We introduce a novel contract design setting with the goal of studying cooperation between principals. In our setting, each principal has a separate contract design instance with the same agent, and the agent can take different actions across instances.",
+      "expectNoFlag": [
+        "contract design setting",
+        "contract design instance"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.37861v1",
+      "publishedAt": "2026-11-27T18:18:17Z",
+      "primaryCategory": "cs.LG",
+      "categories": [
+        "cs.LG"
+      ],
+      "title": "CiPAL: Scaling Probabilistic Learning Under Algebraic Constraints",
+      "authors": [
+        "Leander Kurscheidt",
+        "Antonio Vergari"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.37861v1",
+      "sourceSpan": {
+        "start": 240,
+        "end": 514
+      },
+      "kind": "arxiv-excerpt",
+      "text": "To represent predictive uncertainty while respecting constraints, probabilistic algebraic layers compositionally combines unconstrained probabilistic predictions with domain-specific algebraic constraints, restricting their support to outputs that satisfy these constraints.",
+      "expectNoFlag": [
+        "predictive uncertainty",
+        "probabilistic algebraic layers",
+        "domain-specific algebraic constraints"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.37867v1",
+      "publishedAt": "2026-11-27T18:23:04Z",
+      "primaryCategory": "cs.DS",
+      "categories": [
+        "cs.DS",
+        "cs.LG"
+      ],
+      "title": "Markov Metrical Task Systems",
+      "authors": [
+        "Christian Coester",
+        "Alexa Tudose"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.37867v1",
+      "sourceSpan": {
+        "start": 0,
+        "end": 430
+      },
+      "kind": "arxiv-excerpt",
+      "text": "We study Metrical Task Systems, a broad class of problems in online algorithms, under a model where input requests are generated by a stochastic process. We first consider the case of requests drawn IID from an unknown distribution, and then extend the model to requests generated by a finite-state Markov chain, where the algorithm observes both the current request and the current state of the chain before making its next move.",
+      "expectNoFlag": [
+        "Metrical Task Systems",
+        "online algorithms",
+        "finite-state Markov chain",
+        "requests drawn IID"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.37874v1",
+      "publishedAt": "2026-11-27T18:28:04Z",
+      "primaryCategory": "cs.SD",
+      "categories": [
+        "cs.SD",
+        "eess.AS"
+      ],
+      "title": "Semantic Sound Separation with Latent Mixture Invariant Training",
+      "authors": [
+        "Dimitrios Bralios",
+        "Henry Li",
+        "Robin Scheibler",
+        "Arnaud Doucet",
+        "John R. Hershey"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.37874v1",
+      "sourceSpan": {
+        "start": 0,
+        "end": 364
+      },
+      "kind": "arxiv-excerpt",
+      "text": "Unsupervised audio source separation via Mixture Invariant Training (MixIT) enables training on unlabeled acoustic mixtures, but lacks semantic grounding and is vulnerable to over-separation. Conversely, text-conditional source separation achieves strong semantic control but requires supervised single-source audio-text pairs and manual text prompts at inference.",
+      "expectNoFlag": [
+        "audio source separation",
+        "Mixture Invariant Training (MixIT)",
+        "unlabeled acoustic mixtures",
+        "single-source audio-text pairs",
+        "manual text prompts"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.37956v1",
+      "publishedAt": "2026-11-27T18:59:54Z",
+      "primaryCategory": "cs.CV",
+      "categories": [
+        "cs.CV",
+        "cs.GR"
+      ],
+      "title": "4EVER: Efficient and Exact Rendering for Volumetric Video with 4D Ellipsoids",
+      "authors": [
+        "Florian Hahlbohm",
+        "Linus Franke",
+        "Vladislav Golyanik",
+        "Martin Eisemann",
+        "Marcus Magnor"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.37956v1",
+      "sourceSpan": {
+        "start": 0,
+        "end": 367
+      },
+      "kind": "arxiv-excerpt",
+      "text": "Dynamic scene reconstruction methods based on 4D Gaussians suffer from popping, aliasing, and flickering because they inherit the rasterizer approximations of 3D Gaussian Splatting (3DGS). They project primitives instead of integrating them along the ray, blend them in a per-view global order, and sample them without regard to the pixel footprint or the frame rate.",
+      "expectNoFlag": [
+        "Dynamic scene reconstruction methods",
+        "4D Gaussians",
+        "3D Gaussian Splatting (3DGS)",
+        "pixel footprint"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.38812v1",
+      "publishedAt": "2026-11-28T13:21:25Z",
+      "primaryCategory": "cs.CG",
+      "categories": [
+        "cs.CG",
+        "cs.DS"
+      ],
+      "title": "Continuous Map Matching to Graphs under Travel Time Constraints",
+      "authors": [
+        "Yannick Bosch",
+        "Sabine Storandt"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.38812v1",
+      "sourceSpan": {
+        "start": 0,
+        "end": 228
+      },
+      "kind": "arxiv-excerpt",
+      "text": "Map matching is a fundamental task in trajectory analysis. The input is an embedded graph with travel time costs, and a trajectory in the form of a spatio-temporal measurement sequence recorded by an entity moving in this graph.",
+      "expectNoFlag": [
+        "trajectory analysis",
+        "travel time costs",
+        "spatio-temporal measurement sequence"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.38813v1",
+      "publishedAt": "2026-11-28T13:21:25Z",
+      "primaryCategory": "cs.SD",
+      "categories": [
+        "cs.SD"
+      ],
+      "title": "VoicePalette: Song-Context Singer Embeddings for Line-Level Singer Diarization",
+      "authors": [
+        "Allen Ng"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.38813v1",
+      "sourceSpan": {
+        "start": 783,
+        "end": 1086
+      },
+      "kind": "arxiv-excerpt",
+      "text": "On 168 songs of 13 artists unseen in training it improves B-cubed F1 from 0.522 to 0.555 over that pipeline (+0.033, 95% CI [+0.022, +0.044], p < 0.001, significant after correction for all six looks) and accuracy from 54.2% to 58.8%; on the verified held-out songs B-cubed F1 rises from 0.544 to 0.601.",
+      "expectNoFlag": [
+        "B-cubed F1 from 0.522 to 0.555",
+        "95% CI [+0.022, +0.044]",
+        "0.522 to 0.555",
+        "verified held-out songs"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.38842v1",
+      "publishedAt": "2026-11-28T14:14:36Z",
+      "primaryCategory": "cs.CE",
+      "categories": [
+        "cs.CE"
+      ],
+      "title": "FE-ODMN: A two-scale crystal-plasticity framework for AA6022-T4 aluminum sheet deep drawing",
+      "authors": [
+        "Ting-Ju Wei",
+        "Guo-Chi Li",
+        "Yi-Ting Lu",
+        "Chuin-Shan Chen"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.38842v1",
+      "sourceSpan": {
+        "start": 188,
+        "end": 422
+      },
+      "kind": "arxiv-excerpt",
+      "text": "This study presents a two-scale framework, FE-ODMN, in which an orientation-aware deep material network (ODMN) acts as a reduced-order representative volume element (RVE) at every integration point of a finite-element (FE) simulation.",
+      "expectNoFlag": [
+        "orientation-aware deep material network (ODMN)",
+        "representative volume element (RVE)",
+        "finite-element (FE) simulation"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.38865v1",
+      "publishedAt": "2026-11-28T14:35:16Z",
+      "primaryCategory": "cs.FL",
+      "categories": [
+        "cs.FL"
+      ],
+      "title": "Average-Case Parsing of Unambiguous Context-Free Grammars",
+      "authors": [
+        "Kazuhiro Inaba"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.38865v1",
+      "sourceSpan": {
+        "start": 0,
+        "end": 169
+      },
+      "kind": "arxiv-excerpt",
+      "text": "We show that every fixed unambiguous context-free grammar admits a deterministic parser with expected running time $O(n^{1.5})$ on a uniformly random word of length $n$.",
+      "expectNoFlag": [
+        "unambiguous context-free grammar",
+        "deterministic parser",
+        "expected running time",
+        "$O(n^{1.5})$"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.38882v1",
+      "publishedAt": "2026-11-28T14:57:29Z",
+      "primaryCategory": "cs.PL",
+      "categories": [
+        "cs.PL"
+      ],
+      "title": "Named Commutative Blocks for Parallelization",
+      "authors": [
+        "Parisa Fathololumi",
+        "Adam Chen",
+        "Maurice Herlihy",
+        "Eric Koskinen"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.38882v1",
+      "sourceSpan": {
+        "start": 521,
+        "end": 739
+      },
+      "kind": "arxiv-excerpt",
+      "text": "Novel algorithms exploit this commutativity and dependence information to automatically construct a program-specific parallelization scheme, yielding asynchronous tasks executed through a commutativity-aware scheduler.",
+      "expectNoFlag": [
+        "dependence information",
+        "program-specific parallelization scheme",
+        "asynchronous tasks",
+        "commutativity-aware scheduler"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.38913v1",
+      "publishedAt": "2026-11-28T15:30:42Z",
+      "primaryCategory": "cs.DB",
+      "categories": [
+        "cs.DB"
+      ],
+      "title": "MAP-Bench: Benchmarking Cross-Model Analytical Pipelines in Multi-Model Database Systems",
+      "authors": [
+        "Yuhan He",
+        "Tiezheng Nie",
+        "Zihao Wen",
+        "Zhenyu Gou",
+        "Derong Shen",
+        "Yue Kou",
+        "Sheng Wang",
+        "Jiaheng Lu"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.38913v1",
+      "sourceSpan": {
+        "start": 0,
+        "end": 248
+      },
+      "kind": "arxiv-excerpt",
+      "text": "Multi-model database systems are evolving to natively support relational, document, graph, and increasingly vector data. This trend is driven by applications like Retrieval-Augmented Generation (RAG), which require cross-model analytical pipelines.",
+      "expectNoFlag": [
+        "Multi-model database systems",
+        "Retrieval-Augmented Generation (RAG)",
+        "cross-model analytical pipelines"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.39048v1",
+      "publishedAt": "2026-11-28T19:18:09Z",
+      "primaryCategory": "cs.SE",
+      "categories": [
+        "cs.SE",
+        "cs.HC",
+        "cs.PL"
+      ],
+      "title": "An Empirical Study on the Impact of String Interpolation on Program Readability and Comprehension",
+      "authors": [
+        "Daniel Ogenrwot",
+        "John Businge",
+        "Andreas Stefik"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.39048v1",
+      "sourceSpan": {
+        "start": 0,
+        "end": 181
+      },
+      "kind": "arxiv-excerpt",
+      "text": "Literal string interpolation lets developers embed variables, expressions, and function calls within strings (e.g., f\"Hello, {name}!\"), reducing the need for explicit concatenation.",
+      "expectNoFlag": [
+        "Literal string interpolation",
+        "function calls",
+        "f\"Hello, {name}!\""
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.39160v1",
+      "publishedAt": "2026-11-28T23:23:41Z",
+      "primaryCategory": "cs.CG",
+      "categories": [
+        "cs.CG"
+      ],
+      "title": "Computing the Delaunay Graph in High Dimensions",
+      "authors": [
+        "Tyler H. Chang"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.39160v1",
+      "sourceSpan": {
+        "start": 0,
+        "end": 164
+      },
+      "kind": "arxiv-excerpt",
+      "text": "The Delaunay graph is a $d$-dimensional spatial network, induced by connecting pairs of spatially-oriented nodes that share an edge in their Delaunay triangulation.",
+      "expectNoFlag": [
+        "Delaunay graph",
+        "$d$-dimensional spatial network",
+        "Delaunay triangulation"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.39169v1",
+      "publishedAt": "2026-11-28T23:48:37Z",
+      "primaryCategory": "cs.GR",
+      "categories": [
+        "cs.GR"
+      ],
+      "title": "Hölder Dither: Free-Form Artistic Dithering Using Generalized Means",
+      "authors": [
+        "Ergun Akleman"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.39169v1",
+      "sourceSpan": {
+        "start": 149,
+        "end": 322
+      },
+      "kind": "arxiv-excerpt",
+      "text": "Our approach replaces predefined dithering matrices with procedurally constructed dithering functions based on normalized distances to pencils of equidistant parallel lines.",
+      "expectNoFlag": [
+        "predefined dithering matrices",
+        "dithering functions",
+        "normalized distances",
+        "equidistant parallel lines"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.39219v1",
+      "publishedAt": "2026-11-29T01:41:46Z",
+      "primaryCategory": "cs.HC",
+      "categories": [
+        "cs.HC"
+      ],
+      "title": "RealityTrace: An Extended Reality Interface for Human-AI Embodied Problem Solving",
+      "authors": [
+        "Yunhao Luo",
+        "Arthur Caetano",
+        "Irene Li",
+        "Tobias Höllerer",
+        "Misha Sra"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.39219v1",
+      "sourceSpan": {
+        "start": 349,
+        "end": 627
+      },
+      "kind": "arxiv-excerpt",
+      "text": "We present RealityTrace, an XR interface designed to support process documenting and tracing during open-ended, embodied problem solving. RealityTrace helps users externalize observations, track hypotheses, and record intermediate actions directly within the physical workspace.",
+      "expectNoFlag": [
+        "XR interface",
+        "embodied problem solving",
+        "physical workspace"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.39425v1",
+      "publishedAt": "2026-11-29T07:42:34Z",
+      "primaryCategory": "cs.SE",
+      "categories": [
+        "cs.SE"
+      ],
+      "title": "An Executable Audit of Software Reliability Growth Models: Validity, Fitted Shape, and Limits of Inference",
+      "authors": [
+        "Quyet-Thang Huynh"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.39425v1",
+      "sourceSpan": {
+        "start": 0,
+        "end": 165
+      },
+      "kind": "arxiv-excerpt",
+      "text": "A software reliability growth model (SRGM) can be mathematically valid, have a fitted mean with a particular shape, and still leave the population shape unsupported.",
+      "expectNoFlag": [
+        "software reliability growth model (SRGM)",
+        "fitted mean",
+        "population shape"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.39501v1",
+      "publishedAt": "2026-11-29T09:53:41Z",
+      "primaryCategory": "cs.DC",
+      "categories": [
+        "cs.DC"
+      ],
+      "title": "DMG-MIS: A Multi-GPU Algorithm for Maximal Independent Set Computation on Dynamic Graphs",
+      "authors": [
+        "Loganath Murugan",
+        "Asaduddin Ahmed",
+        "Unnikrishnan Cheramangalath",
+        "Rupesh Nasre"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.39501v1",
+      "sourceSpan": {
+        "start": 463,
+        "end": 746
+      },
+      "kind": "arxiv-excerpt",
+      "text": "To address this, we present DMG-MIS, a dynamic multi-GPU algorithm designed to efficiently maintain a MIS under batched edge updates without requiring global recomputation. Our approach employs a change propagation mechanism combined with localized re-executions of Luby's algorithm.",
+      "expectNoFlag": [
+        "dynamic multi-GPU algorithm",
+        "batched edge updates",
+        "global recomputation",
+        "change propagation mechanism"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.39504v1",
+      "publishedAt": "2026-11-29T09:56:18Z",
+      "primaryCategory": "cs.AR",
+      "categories": [
+        "cs.AR"
+      ],
+      "title": "ReSynP3D: Bridging Logic Resynthesis and Tier Repartitioning during 3D IC Placement Optimization",
+      "authors": [
+        "Shuo Ren",
+        "Shixi Chen",
+        "Yaohui Han",
+        "Fangzhou Liu",
+        "Mingjun Li",
+        "Libo Shen",
+        "Xuanqi Chen",
+        "Rongliang Fu",
+        "Bei Yu",
+        "Tsung-Yi Ho"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.39504v1",
+      "sourceSpan": {
+        "start": 310,
+        "end": 607
+      },
+      "kind": "arxiv-excerpt",
+      "text": "We present ReSynP3D, a timing-driven cross-tier logic resynthesis method integrated into placement iterations. It restructures critical combinational regions across dies using Boolean transformations and timing-aware technology mapping under placement-derived boundary timing and load constraints.",
+      "expectNoFlag": [
+        "cross-tier logic resynthesis method",
+        "placement iterations",
+        "critical combinational regions",
+        "technology mapping",
+        "load constraints"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.39517v1",
+      "publishedAt": "2026-11-29T10:19:52Z",
+      "primaryCategory": "cs.DL",
+      "categories": [
+        "cs.DL",
+        "cs.CL"
+      ],
+      "title": "Does an LLM Need the Citation Sentence? A Field-Ablation Study of Zero- and Few-Shot Citation Intent Classification",
+      "authors": [
+        "Davi A. Bezerra",
+        "Diego R. Amancio"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.39517v1",
+      "sourceSpan": {
+        "start": 305,
+        "end": 757
+      },
+      "kind": "arxiv-excerpt",
+      "text": "Eight open-weight LLMs (8B--20B parameters) are evaluated on ACL-ARC (six classes) and SciCite (three classes) under a field-ablation design: four prompt-content variants (citation sentence only; sentence plus abstracts and author lists; abstracts only; author lists only), two prompt styles, and zero- to six-shot conditions, scored on a fixed comparable sample of 92 ACL-ARC and 1,466 SciCite test rows with paired bootstrap tests (10,000 resamples).",
+      "expectNoFlag": [
+        "open-weight LLMs (8B--20B parameters)",
+        "citation sentence only",
+        "paired bootstrap tests (10,000 resamples)",
+        "fixed comparable sample"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.39518v1",
+      "publishedAt": "2026-11-29T10:22:21Z",
+      "primaryCategory": "cs.GR",
+      "categories": [
+        "cs.GR"
+      ],
+      "title": "Direction-Guided Integer Cone Optimization via Hodge Decomposition",
+      "authors": [
+        "Zhantao Liu"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.39518v1",
+      "sourceSpan": {
+        "start": 893,
+        "end": 1070
+      },
+      "kind": "arxiv-excerpt",
+      "text": "Across 278 QuadWild meshes evaluated end-to-end with Rectangular Surface Parameterization (RSP), our default setting yields 211 valid maps versus 195 for direct rounding of $G$.",
+      "expectNoFlag": [
+        "278 QuadWild meshes",
+        "Rectangular Surface Parameterization (RSP)",
+        "211 valid maps"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.39540v1",
+      "publishedAt": "2026-11-29T10:54:33Z",
+      "primaryCategory": "cs.DB",
+      "categories": [
+        "cs.DB",
+        "cs.LG"
+      ],
+      "title": "Natural-Language-to-GPML: Dual-Oracle Witness Synthesis, Orthogonal Subspace Merging, and Live Schema-Constrained Decoding for ISO/IEC 39075 Graph Queries",
+      "authors": [
+        "Madhulatha Mandarapu",
+        "Sandeep Kunkunuru"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.39540v1",
+      "sourceSpan": {
+        "start": 0,
+        "end": 295
+      },
+      "kind": "arxiv-excerpt",
+      "text": "ISO/IEC 39075:2024 (GQL) and SQL/PGQ standardize sixteen Graph Pattern Matching Language (GPML) path modes pairing restrictors (WALK, TRAIL, ACYCLIC, SIMPLE) with endpoint-partitioned selectors (ALL, ANY, ALL SHORTEST, ANY SHORTEST), twelve of which yield distinct answers on cyclic multigraphs.",
+      "expectNoFlag": [
+        "ISO/IEC 39075:2024 (GQL)",
+        "Graph Pattern Matching Language (GPML) path modes",
+        "endpoint-partitioned selectors",
+        "cyclic multigraphs"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.39557v1",
+      "publishedAt": "2026-11-29T11:18:56Z",
+      "primaryCategory": "cs.NI",
+      "categories": [
+        "cs.NI"
+      ],
+      "title": "A Remote WiFi Performance Tool: Paired Measurements and Fault Attribution from a Month-Long Unattended Deployment",
+      "authors": [
+        "Selim Gul"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.39557v1",
+      "sourceSpan": {
+        "start": 1066,
+        "end": 1310
+      },
+      "kind": "arxiv-excerpt",
+      "text": "Over the last 10.4 days, the round trip to a public address was a median of 7.75 ms above the gateway's in the same 10 s; when the gateway's exceeded its own 95th percentile, the other's exceeded its own in 92% of cases, against 0.4% otherwise.",
+      "expectNoFlag": [
+        "10.4 days",
+        "7.75 ms",
+        "95th percentile",
+        "0.4%"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.39567v1",
+      "publishedAt": "2026-11-29T11:31:06Z",
+      "primaryCategory": "cs.DS",
+      "categories": [
+        "cs.DS",
+        "cs.DB"
+      ],
+      "title": "Counting Maximal Bicliques in Large Sparse Bipartite Graphs by Degeneracy-Anchored Enumeration",
+      "authors": [
+        "Lu Chen",
+        "Chengfei Liu",
+        "Rui Zhou",
+        "Jiajie Xu",
+        "Jianxin Li"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.39567v1",
+      "sourceSpan": {
+        "start": 0,
+        "end": 330
+      },
+      "kind": "arxiv-excerpt",
+      "text": "Given a bipartite graph, maximal biclique enumeration (MBE) reports all the maximal bicliques and maximal biclique counting computes their number, both of which are fundamental for analysing bipartite data. Existing algorithms grow one side of a biclique inside two-hop neighbourhoods, whose size is unbounded on hub-heavy graphs.",
+      "expectNoFlag": [
+        "maximal biclique enumeration (MBE)",
+        "maximal biclique counting",
+        "bipartite data",
+        "two-hop neighbourhoods"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.39619v1",
+      "publishedAt": "2026-11-29T12:35:22Z",
+      "primaryCategory": "cs.NI",
+      "categories": [
+        "cs.NI"
+      ],
+      "title": "Demand-Aware Network Slice Catalog Design",
+      "authors": [
+        "Masaki Kobayashi",
+        "Akito Suzuki",
+        "Ryoichi Kawahara",
+        "Masahiro Kobayashi"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.39619v1",
+      "sourceSpan": {
+        "start": 0,
+        "end": 197
+      },
+      "kind": "arxiv-excerpt",
+      "text": "In network slicing, a user requests a slice by specifying service-level agreement (SLA) requirements, such as latency and bandwidth, in a network slice template, and is charged a provisioning cost.",
+      "expectNoFlag": [
+        "service-level agreement (SLA) requirements",
+        "network slice template",
+        "provisioning cost"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.39730v1",
+      "publishedAt": "2026-11-29T14:54:17Z",
+      "primaryCategory": "cs.IR",
+      "categories": [
+        "cs.IR"
+      ],
+      "title": "CRAFTS: Candidate-Ranking Agent with Feedback-Refined Transferable Skills",
+      "authors": [
+        "Jiayin Feng",
+        "Min Gao",
+        "Zongwei Wang",
+        "Bincheng Gu",
+        "Junliang Yu"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.39730v1",
+      "sourceSpan": {
+        "start": 454,
+        "end": 740
+      },
+      "kind": "arxiv-excerpt",
+      "text": "To address this limitation, we propose CRAFTS (Candidate-Ranking Agent with Feedback-Refined Transferable Skills), a framework that abstracts recurring patterns of preference judgment and candidate comparison from historical recommendation experiences into transferable decision skills.",
+      "expectNoFlag": [
+        "CRAFTS (Candidate-Ranking Agent with Feedback-Refined Transferable Skills)",
+        "candidate comparison",
+        "historical recommendation experiences",
+        "transferable decision skills"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.39751v1",
+      "publishedAt": "2026-11-29T15:14:08Z",
+      "primaryCategory": "cs.AR",
+      "categories": [
+        "cs.AR"
+      ],
+      "title": "HBFWeave: Coordinating DRAM and High Bandwidth Flash for Sparse LLM Inference",
+      "authors": [
+        "Tenghao Zhao",
+        "Shuzhang Zhong",
+        "HongKai Liao",
+        "Zizhuo Fu",
+        "Tongbin Zhao",
+        "Yifan Zhou",
+        "Weikai Xu",
+        "Meng Li"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.39751v1",
+      "sourceSpan": {
+        "start": 0,
+        "end": 263
+      },
+      "kind": "arxiv-excerpt",
+      "text": "Long-context sparse attention reduces computation and read traffic, but the full KV cache must still be stored. High-bandwidth Flash (HBF) provides the needed capacity, but irregular sparse KV accesses can waste data in Flash page reads and cause plane imbalance.",
+      "expectNoFlag": [
+        "Long-context sparse attention",
+        "KV cache",
+        "High-bandwidth Flash (HBF)",
+        "Flash page reads"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.39753v1",
+      "publishedAt": "2026-11-29T15:14:23Z",
+      "primaryCategory": "cs.CL",
+      "categories": [
+        "cs.CL",
+        "cs.AI",
+        "cs.FL",
+        "cs.LG"
+      ],
+      "title": "On the Sample Complexity of Language Generation in the Limit with Noise, Prompts, and Feedback",
+      "authors": [
+        "Alexandra Butoi",
+        "Ryan Cotterell"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.39753v1",
+      "sourceSpan": {
+        "start": 443,
+        "end": 566
+      },
+      "kind": "arxiv-excerpt",
+      "text": "Previous work established upper and lower bounds for regular, locally threshold testable (LTT), and context-free languages.",
+      "expectNoFlag": [
+        "locally threshold testable (LTT)",
+        "context-free languages",
+        "upper and lower bounds"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.39765v1",
+      "publishedAt": "2026-11-29T15:28:20Z",
+      "primaryCategory": "cs.DC",
+      "categories": [
+        "cs.DC"
+      ],
+      "title": "CAIEC: Co-Accelerating Inference and Entropy Coding for Learning-Based Scientific Data Compression",
+      "authors": [
+        "Wenjing Huang",
+        "Yuhan Chen",
+        "Bing Lu",
+        "Shuhan Zhang",
+        "Zedong Liu",
+        "Hansheng Wang",
+        "Zheng Wei",
+        "Yida Gu",
+        "Xingchen Liu",
+        "Zhuoru Zhang",
+        "Hao Hu",
+        "Shiyuan Fu",
+        "Jinyang Liu",
+        "Guangming Tan",
+        "Dingwen Tao"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.39765v1",
+      "sourceSpan": {
+        "start": 291,
+        "end": 632
+      },
+      "kind": "arxiv-excerpt",
+      "text": "We present CAIEC, a framework that co-accelerates model inference and latent entropy coding, the two major stages of learned-compression pipelines. On the inference side, CAIEC uses component-wise sensitivity profiling and quality-controlled precision recovery to derive a mixed-precision configuration under a user-specified quality budget.",
+      "expectNoFlag": [
+        "model inference",
+        "latent entropy coding",
+        "component-wise sensitivity profiling",
+        "mixed-precision configuration"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.39793v1",
+      "publishedAt": "2026-11-29T15:50:20Z",
+      "primaryCategory": "cs.DS",
+      "categories": [
+        "cs.DS",
+        "cs.LG"
+      ],
+      "title": "The Heavy Hitter Oracle: Enhancing Frequency Estimation in Skewed Data Streams",
+      "authors": [
+        "Lisa Schmierer",
+        "Ioana-Oriana Bercea"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.39793v1",
+      "sourceSpan": {
+        "start": 111,
+        "end": 243
+      },
+      "kind": "arxiv-excerpt",
+      "text": "Recent approaches suggest learning-augmented algorithms that can access a heavy-hitter oracle that knows the most frequent elements.",
+      "expectNoFlag": [
+        "learning-augmented algorithms",
+        "heavy-hitter oracle"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.39801v1",
+      "publishedAt": "2026-11-29T15:54:50Z",
+      "primaryCategory": "cs.GR",
+      "categories": [
+        "cs.GR",
+        "cs.CV"
+      ],
+      "title": "JADE: Translucency Needs a Medium -- Editable Subsurface Scattering on Radiant Foam",
+      "authors": [
+        "Guillermo Figueroa-Araneda",
+        "Hector Andrade-Loarca",
+        "Shrisudhan Govindarajan",
+        "Manny Ko",
+        "Andrea Tagliasacchi",
+        "Daniel Cremers"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.39801v1",
+      "sourceSpan": {
+        "start": 88,
+        "end": 347
+      },
+      "kind": "arxiv-excerpt",
+      "text": "Relightable Gaussian splatting methods learn subsurface appearance without recovering a light- and view-independent interior. We propose JADE, which reconstructs a reflecting surface enclosing an editable scattering medium from multi-view, multi-light images.",
+      "expectNoFlag": [
+        "Relightable Gaussian splatting methods",
+        "subsurface appearance",
+        "editable scattering medium",
+        "multi-view, multi-light images"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.39802v1",
+      "publishedAt": "2026-11-29T15:55:00Z",
+      "primaryCategory": "cs.RO",
+      "categories": [
+        "cs.RO",
+        "cs.GR"
+      ],
+      "title": "Sharing Structure, Not Decisions: Batched Incremental Potential Contact for Robot Rollouts",
+      "authors": [
+        "Zhaofeng Luo",
+        "Xinyu Lu",
+        "Lalit Jayanti",
+        "Alexis Duburcq",
+        "Tsun-Hsuan Wang",
+        "Yi-Ling Qiao",
+        "Minchen Li"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.39802v1",
+      "sourceSpan": {
+        "start": 149,
+        "end": 361
+      },
+      "kind": "arxiv-excerpt",
+      "text": "Incremental potential contact (IPC) makes these trajectories robust, but every step nests Newton iterations, Krylov solves, and continuous collision detection, and this work differs from trajectory to trajectory.",
+      "expectNoFlag": [
+        "Incremental potential contact (IPC)",
+        "Newton iterations",
+        "Krylov solves",
+        "continuous collision detection"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "2611.39830v1",
+      "publishedAt": "2026-11-29T16:25:01Z",
+      "primaryCategory": "cs.SD",
+      "categories": [
+        "cs.SD",
+        "cs.AI"
+      ],
+      "title": "TF-MoE-USS: Time-Frequency Mixture-of-Experts for Universal Sound Separation",
+      "authors": [
+        "Bohan Liu",
+        "Tianhua Li",
+        "Chenda Li",
+        "Wangyou Zhang",
+        "Yanmin Qian"
+      ],
+      "sourceUrl": "https://arxiv.org/abs/2611.39830v1",
+      "sourceSpan": {
+        "start": 662,
+        "end": 848
+      },
+      "kind": "arxiv-excerpt",
+      "text": "Trained on 2,000 hours of source audio, TF-MoE-USS achieves 8.42 dB signal-to-distortion ratio (SDR), surpassing state-of-the-art models with 84.8\\% fewer multiply-accumulate operations.",
+      "expectNoFlag": [
+        "2,000 hours of source audio",
+        "8.42 dB signal-to-distortion ratio (SDR)",
+        "multiply-accumulate operations"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "synthetic-broad-noun-stack",
+      "kind": "synthetic-rewrite",
+      "basedOn": "2611.39557v1",
+      "text": "We track the 95th percentile of each probe’s round-trip time. The campus network link fault diagnosis protocol now covers shared connections.",
+      "expectNoFlag": [
+        "95th percentile",
+        "round-trip time"
+      ],
+      "expectFlag": [
+        {
+          "family": "stack",
+          "text": "campus network link fault diagnosis protocol"
+        }
+      ]
+    },
+    {
+      "id": "synthetic-unusual-pair",
+      "kind": "synthetic-rewrite",
+      "basedOn": "2611.37874v1",
+      "text": "We trained on unlabeled acoustic mixtures. The review group reached a varnished consensus about which samples to keep.",
+      "expectNoFlag": [
+        "unlabeled acoustic mixtures",
+        "varnished consensus"
+      ],
+      "expectFlag": []
+    },
+    {
+      "id": "synthetic-personified-agent",
+      "kind": "synthetic-rewrite",
+      "basedOn": "2611.39751v1",
+      "text": "A KV cache stores prior states. The cache hopes to save memory.",
+      "expectNoFlag": [
+        "KV cache"
+      ],
+      "expectFlag": [
+        {
+          "family": "agency",
+          "text": "cache hopes"
+        }
+      ]
+    },
+    {
+      "id": "synthetic-noun-as-verb",
+      "kind": "synthetic-rewrite",
+      "basedOn": "2611.39619v1",
+      "text": "We build a network slice template for each service. Please spreadsheet the alternatives.",
+      "expectNoFlag": [
+        "network slice template"
+      ],
+      "expectFlag": [
+        {
+          "family": "verb",
+          "text": "spreadsheet"
+        }
+      ]
+    },
+    {
+      "id": "synthetic-object-relative",
+      "kind": "synthetic-rewrite",
+      "basedOn": "2611.39048v1",
+      "text": "Literal string interpolation lets developers embed function calls in strings. The example the developers reviewed used a greeting.",
+      "expectNoFlag": [
+        "Literal string interpolation",
+        "function calls"
+      ],
+      "expectFlag": [
+        {
+          "family": "relative",
+          "text": "example the developers reviewed"
+        }
+      ]
+    },
+    {
+      "id": "synthetic-distant-predicate",
+      "kind": "synthetic-rewrite",
+      "basedOn": "2611.39425v1",
+      "text": "The model, after the reviewers spent three weeks comparing each fitted curve by hand, is ready.",
+      "expectNoFlag": [
+        "fitted curve"
+      ],
+      "expectFlag": [
+        {
+          "family": "dependency",
+          "text": "model, after the reviewers spent three weeks comparing each fitted curve by hand, is"
+        }
+      ]
+    }
+  ]
+}

@@ -1,55 +1,19 @@
-{%- comment -%}
-  VISIBLE AD UNIT.
-
-  Usage:
-    {% include ad-unit.html slot="in_article" %}
-    {% include ad-unit.html slot="footer" %}
-
-  `slot` is the key under `site.adsense_slots` in _config.yml, which holds the
-  `data-ad-slot` id copied from the AdSense dashboard.
-
-  Rendering rules, in order:
-    · page opted out of ads            → nothing
-    · slot id configured + production  → a real <ins class="adsbygoogle"> unit
-    · slot id configured + local build → a dashed placeholder, so the layout can
-                                          be reviewed without live ads
-    · slot id not configured           → nothing at all, in every environment.
-      An <ins> with no data-ad-slot is logged as an error by the ad runtime and
-      renders a zero-height block, so it must never reach production.
-
-  The surrounding <aside> carries the "Advertisement" label Google asks for
-  (ads must be clearly distinguishable from editorial content) and a reserved
-  height so the unit does not push the article around when it fills. ads.css
-  hides the whole block again if Google reports it unfilled.
-{%- endcomment -%}
 {%- include ads-state.html -%}
-
-{%- assign ad_slot_name = include.slot | default: 'footer' -%}
-{%- assign ad_slot_id = site.adsense_slots[ad_slot_name] -%}
-{%- assign localized_ad = include.localized.ad -%}
-
-{%- if ads_page_on and ad_slot_id and ad_slot_id != '' -%}
-  {%- if jekyll.environment == 'production' %}
-<aside class="ad-slot ad-slot--{{ ad_slot_name }}" data-ad-slot-name="{{ ad_slot_name }}"
-       aria-label="{{ localized_ad | default: '广告 · Advertisement' | escape }}"{% if localized_ad %} data-kt-label="ad"{% endif %}>
-  <span class="ad-slot__label" aria-hidden="true">{% if localized_ad %}<span data-kt-copy="ad">{{ localized_ad | escape }}</span>{% else %}<span data-zh>广告</span><span data-en>Advertisement</span>{% endif %}</span>
-  <ins class="adsbygoogle ad-slot__unit"
-       style="display:block"
-       data-ad-client="{{ site.adsense_publisher | escape }}"
-       data-ad-slot="{{ ad_slot_id | escape }}"
-       data-ad-format="auto"
-       data-full-width-responsive="true"></ins>
-  <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+{%- if ads_page_on and include.slot == ads_placement -%}
+  {%- assign ad_label = 'Advertisements' -%}
+  {%- assign ad_preview_label = 'Ad preview' -%}
+  {%- if page.lang == 'zh-CN' -%}
+    {%- assign ad_label = '广告' -%}
+    {%- assign ad_preview_label = '广告预览' -%}
+  {%- endif %}
+<aside class="ad-slot ad-slot--{{ ads_placement | escape }}" data-manual-ad="{{ ads_placement | escape }}"{% if ads_preview %} data-ad-preview aria-hidden="true"{% else %} data-ad-origin="{{ site.url | escape }}" aria-label="{{ ad_label }}"{% endif %}>
+  <div class="ad-slot__frame">
+    <span class="ad-slot__label" aria-hidden="true">{{ ad_label }}</span>
+    {% if ads_preview %}<div class="ad-slot__mock">{{ ad_preview_label }}</div>
+    {% else %}<ins class="adsbygoogle ad-slot__unit" style="display:inline-block" data-ad-client="{{ site.adsense_publisher | escape }}" data-ad-slot="{{ ads_slot_id | escape }}"></ins>{% endif %}
+  </div>
 </aside>
-  {%- else -%}
-<aside class="ad-slot ad-slot--{{ ad_slot_name }} ad-slot--preview"
-       data-ad-slot-name="{{ ad_slot_name }}" aria-hidden="true">
-  {% if localized_ad %}
-  <span class="ad-slot__label" data-kt-copy="ad">{{ localized_ad | escape }}</span>
-  {% else %}
-  <span class="ad-slot__label">AD SLOT · {{ ad_slot_name }}</span>
-  <span class="ad-slot__note">预览占位 · 生产构建中由 AdSense 填充</span>
-  {% endif %}
-</aside>
-  {%- endif -%}
+{%- unless ads_preview %}
+<script defer src="{{ '/js/manual-ads.js' | relative_url }}"></script>
+{%- endunless -%}
 {%- endif -%}

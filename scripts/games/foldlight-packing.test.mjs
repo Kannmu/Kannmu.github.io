@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import * as T from '../../docs/assets/vendor/three/three.module.js';
+import { CityView } from '../../docs/games/foldlight/city-view.js';
+import { generate } from '../../docs/games/foldlight/district-mesh.js';
+import { BAND_HEIGHT, LEVEL, TILE, WIDTH } from '../../docs/games/foldlight/grid.js';
+import { MeshWriter, POSITION_SCALE } from '../../docs/games/foldlight/kit-mesh.js';
+import { buildGeometry } from '../../docs/games/foldlight/kit.js';
+import { MAX_Y, MIN_Y } from '../../docs/games/foldlight/world-grid.js';
+import { generateDistrict } from '../../docs/games/foldlight/world.js';
+
+const seed = 'sun-court';
+const unpack = code => code / POSITION_SCALE;
+const bytes = entries => entries.reduce((sum, array) => sum + array.byteLength, 0);
+
+test('both worker LODs halve position bytes without changing collision or other render data', t => {
+  for (const [cx, cz, cy] of [[-1, 0, 0], [0, 0, -37], [0, 0, 37]]) for (const detail of [true, false]) {
+    const raw = buildGeometry(generateDistrict(seed, cx, cz, cy), { detail });
+    const { geometry, chunk } = generate({ seed, cx, cz, cy, detail });
+    assert.ok(raw.position instanceof Float32Array);
+    assert.ok(geometry.position instanceof Int16Array);
+    assert.equal(geometry.position.length, raw.position.length);
+    assert.equal(geometry.position.byteLength, raw.position.byteLength / 2);
+    const bounds = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    let error = 0;
+    for (let i = 0; i < geometry.position.length; i++) {
+      const axis = i % 3, n = unpack(geometry.position[i]);
+      error = Math.max(error, Math.abs(n - raw.position[i]));
+      bounds[axis] = Math.min(bounds[axis], n);
+      bounds[axis + 3] = Math.max(bounds[axis + 3], n);
+    }
+    assert.ok(error <= .5 / POSITION_SCALE + 5e-6, 'max error is half a quantization step plus Float32 rounding');
+    assert.deepEqual(geometry.bounds, Float32Array.from(bounds));
+    for (const field of ['index', 'normal', 'tint', 'surface', 'lamps']) assert.deepEqual(geometry[field], raw[field]);
+    if (detail) {
+      assert.deepEqual(chunk.floors, raw.floors);
+      assert.deepEqual(chunk.boxes, raw.boxes);
+    } else assert.equal(chunk.floors, undefined);
+    const packedBytes = bytes(Object.values(geometry));
+    const rawBytes = packedBytes + raw.position.byteLength - geometry.position.byteLength;
+    assert.ok(packedBytes < .8 * rawBytes);
+    t.diagnostic(`cy=${cy} ${detail ? 'near' : 'far'}: ${rawBytes} -> ${packedBytes} bytes, max position error ${(error * 1000).toFixed(2)} mm`);
+  }
+});
+
+function boundaryPoints(mesh, axis, plane, translation) {
+  const points = new Set();
+  for (let i = 0; i < mesh.position.length; i += 3) {
+    if (mesh.position[i + axis] !== plane) continue;
+    points.add(translation.map((delta, d) => mesh.position[i + d] + delta).join(','));
+  }
+  assert.ok(points.size > 0);
+  return points;
+}
+
+test('tile edges and switchback landings retain identical encoded coordinates between chunks and LODs', () => {
+  const one = (cell, detail) => buildGeometry({ seed, cy: 1, cells: [{ dir: 1, ports: 0, ...cell }] }, { detail, packed: true });
+  for (const detail of [true, false]) {
+    const street = { kind: 'street', y: 1, z: 3 };
+    assert.deepEqual(boundaryPoints(one({ ...street, x: WIDTH / TILE - 1 }, detail), 0, WIDTH * POSITION_SCALE, [0, 0, 0]),
+      boundaryPoints(one({ ...street, x: 0 }, !detail), 0, 0, [WIDTH * POSITION_SCALE, 0, 0]));
+    const core = { kind: 'core', x: 0, z: 0 };
+    const lower = boundaryPoints(one({ ...core, y: MAX_Y }, detail), 1, Math.round((MAX_Y + 1) * LEVEL * POSITION_SCALE), [0, 0, 0]);
+    const upper = boundaryPoints(one({ ...core, y: MIN_Y }, !detail), 1, MIN_Y * LEVEL * POSITION_SCALE, [0, Math.round(BAND_HEIGHT * POSITION_SCALE), 0]);
+    // Both faces contain the east landing corners; other core wall details differ.
+    assert.ok([...lower].filter(point => upper.has(point)).length >= 2);
+  }
+});
+
+test('packed coordinates stay on the GPU path; camera and shadow cull in meters', () => {
+  const { geometry, chunk } = generate({ seed, cx: -(2 ** 35), cz: 2 ** 40, cy: 2, detail: false });
+  const camera = new T.OrthographicCamera(-58, 58, 58, -58, 1, 180);
+  camera.position.set(WIDTH / 2, 55, WIDTH / 2);
+  camera.lookAt(WIDTH / 2, 0, WIDTH / 2);
+  camera.updateMatrixWorld();
+  const frustum = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const shadowMap = { needsUpdate: false };
+  const view = { cx: chunk.cx, cz: chunk.cz, cy: chunk.cy, textureOffset: new T.Vector3(), city: new T.Group(),
+    renderer: { shadowMap }, sun: { shadow: { map: {}, getFrustum: () => frustum } },
+    shadowBounds: new T.Sphere(), position: CityView.prototype.position };
+  CityView.prototype.install.call(view, chunk, geometry);
+  const mesh = chunk.mesh;
+  view.city.updateMatrixWorld(true);
+  assert.equal(mesh.geometry.getAttribute('position').array, geometry.position, 'same signed worker array goes to WebGL');
+  assert.equal(mesh.geometry.getAttribute('position').normalized, false);
+  assert.deepEqual([...mesh.geometry.boundingBox.min.toArray(), ...mesh.geometry.boundingBox.max.toArray()], [...geometry.bounds]);
+  assert.equal(frustum.intersectsObject(mesh), true);
+  assert.equal(shadowMap.needsUpdate, true);
+  for (const [material, shader] of [[mesh.material, T.ShaderLib.standard], [mesh.customDepthMaterial, T.ShaderLib.depth]]) {
+    const compiled = { ...shader, uniforms: {} };
+    material.onBeforeCompile(compiled, {});
+    assert.ok(compiled.vertexShader.includes(`transformed /= ${POSITION_SCALE.toFixed(1)};`));
+    assert.match(material.customProgramCacheKey(), /:packed$/);
+  }
+  shadowMap.needsUpdate = false;
+  view.cx += 13;
+  view.position(mesh);
+  view.city.updateMatrixWorld(true);
+  assert.equal(frustum.intersectsObject(mesh), false);
+  CityView.prototype.drop.call(view, chunk);
+  assert.equal(shadowMap.needsUpdate, false, 'dropping offscreen packed geometry leaves the cached shadow intact');
+});
+
+test('packed writer refuses overflow instead of wrapping a render vertex', () => {
+  const writer = new MeshWriter(false, false, 1, true);
+  assert.throws(() => writer.box(140, 0, 0, 141, 1, 1, 0, [255, 255, 255]), /outside packed range/);
+});
