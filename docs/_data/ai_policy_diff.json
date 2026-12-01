@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "cadenceHours": 6,
-  "snapshotAt": "2026-11-30T17:27:01Z",
+  "snapshotAt": "2026-12-01T00:21:16Z",
   "providers": [
     {
       "id": "openai",
@@ -58,8 +58,8 @@
         "zh": "API 弃用时间表"
       },
       "url": "https://developers.openai.com/api/docs/deprecations/",
-      "snapshotAt": "2026-11-29T23:20:20Z",
-      "sha256": "dd0c54c4e78a26585303d5a10a6c2f183e6f23647c17688a29d82d3309ef27b4"
+      "snapshotAt": "2026-12-01T00:21:16Z",
+      "sha256": "77088aa958aef28f8d55f705224e682a9c82c309bd621df652016d4f519aff05"
     },
     {
       "id": "anthropic-privacy",
@@ -94,8 +94,8 @@
         "zh": "模型弃用时间表"
       },
       "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
-      "snapshotAt": "2026-11-30T17:27:01Z",
-      "sha256": "bbddd9d3d5eb80b283f61c3dc7c81e888cd448a868a808503f8584eeef1875f0"
+      "snapshotAt": "2026-12-01T00:21:16Z",
+      "sha256": "a73d17dafe3b99ba54d69c15e90d0f1163af5e5dc9162f27f26506c4881ff637"
     },
     {
       "id": "anthropic-opus-45-prompt",
@@ -195,6 +195,226 @@
     }
   ],
   "events": [
+    {
+      "id": "anthropic-api-deprecations-2026-12-01-0c003fbbd1ea",
+      "documentId": "anthropic-api-deprecations",
+      "providerId": "anthropic",
+      "category": "deprecations",
+      "observedAt": "2026-12-01T00:21:16Z",
+      "kind": "observed",
+      "sourceUrl": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+      "previousSourceUrl": null,
+      "beforeSha256": "bbddd9d3d5eb80b283f61c3dc7c81e888cd448a868a808503f8584eeef1875f0",
+      "afterSha256": "a73d17dafe3b99ba54d69c15e90d0f1163af5e5dc9162f27f26506c4881ff637",
+      "counts": {
+        "added": 2,
+        "removed": 1
+      },
+      "hunks": [
+        {
+          "oldStart": 53,
+          "newStart": 53,
+          "lines": [
+            {
+              "type": "context",
+              "text": "claude-sonnet-5 | Active | N/A | Not sooner than June 30, 2027",
+              "oldNumber": 53,
+              "newNumber": 53
+            },
+            {
+              "type": "context",
+              "text": "claude-sonnet-4-6 | Active | N/A | Not sooner than February 17, 2027",
+              "oldNumber": 54,
+              "newNumber": 54
+            },
+            {
+              "type": "remove",
+              "text": "claude-sonnet-4-5-20250929 | Deprecated | September 30, 2026 | November 30, 2026",
+              "oldNumber": 55,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "claude-sonnet-4-5-20250929 | Retired | September 30, 2026 | November 30, 2026",
+              "oldNumber": null,
+              "newNumber": 55
+            },
+            {
+              "type": "context",
+              "text": "claude-sonnet-4-20250514 | Retired | April 14, 2026 | June 15, 2026",
+              "oldNumber": 56,
+              "newNumber": 56
+            },
+            {
+              "type": "context",
+              "text": "claude-3-7-sonnet-20250219 | Retired | October 28, 2025 | February 19, 2026",
+              "oldNumber": 57,
+              "newNumber": 57
+            }
+          ]
+        },
+        {
+          "oldStart": 70,
+          "newStart": 70,
+          "lines": [
+            {
+              "type": "context",
+              "text": "If you use a platform other than the Claude API, see Overview for which dates apply. For what to change, see Migrating to replacements.",
+              "oldNumber": 70,
+              "newNumber": 70
+            },
+            {
+              "type": "context",
+              "text": "2026-09-30: Claude Sonnet 4.5 model",
+              "oldNumber": 71,
+              "newNumber": 71
+            },
+            {
+              "type": "add",
+              "text": "This model was retired on [Anthropic-operated platforms](https://platform.claude.com/docs/en/about-claude/model-deprecations#overview) on November 30, 2026. It is available as a deprecated model on [Amazon Bedrock (`bedrock-runtime`)](https://platform.claude.com/docs/en/build-with-claude/claude-on-amazon-bedrock-legacy#api-model-ids).",
+              "oldNumber": null,
+              "newNumber": 72
+            },
+            {
+              "type": "context",
+              "text": "On September 30, 2026, Anthropic notified developers using Claude Sonnet 4.5 of its upcoming retirement on the Claude API.",
+              "oldNumber": 72,
+              "newNumber": 73
+            },
+            {
+              "type": "context",
+              "text": "Retirement date | Deprecated model | Recommended replacement",
+              "oldNumber": 73,
+              "newNumber": 74
+            }
+          ]
+        }
+      ],
+      "summary": {
+        "en": "Text about deprecation or shutdown changed.",
+        "zh": "更新了涉及弃用或下线的文字。"
+      },
+      "summaryMethod": "diff"
+    },
+    {
+      "id": "openai-api-deprecations-2026-12-01-ac22adf0bfd3",
+      "documentId": "openai-api-deprecations",
+      "providerId": "openai",
+      "category": "deprecations",
+      "observedAt": "2026-12-01T00:21:16Z",
+      "kind": "observed",
+      "sourceUrl": "https://developers.openai.com/api/docs/deprecations/",
+      "previousSourceUrl": null,
+      "beforeSha256": "dd0c54c4e78a26585303d5a10a6c2f183e6f23647c17688a29d82d3309ef27b4",
+      "afterSha256": "77088aa958aef28f8d55f705224e682a9c82c309bd621df652016d4f519aff05",
+      "counts": {
+        "added": 3,
+        "removed": 3
+      },
+      "hunks": [
+        {
+          "oldStart": 47,
+          "newStart": 47,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Feature and endpoint deprecations",
+              "oldNumber": 47,
+              "newNumber": 47
+            },
+            {
+              "type": "context",
+              "text": "Shutdown date | Affected feature or endpoint | Status | Recommended replacement | Notice date",
+              "oldNumber": 48,
+              "newNumber": 48
+            },
+            {
+              "type": "remove",
+              "text": "Nov 30, 2026 | /v1/prompts and reusable prompt objects | Deprecated | Move prompt content into your application code. Migration guide | Jun 3, 2026",
+              "oldNumber": 49,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "Nov 30, 2026 | Evals dashboard, API, and graders for eval workflows | Read-only | Migrate to Promptfoo. For fine-tuning graders, see the fine-tuning timeline. | Jun 3, 2026",
+              "oldNumber": 50,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "Nov 30, 2026 | Agent Builder | Deprecated | Agents SDK or ChatGPT Workspace Agents. Migration guide. ChatKit remains available. | Jun 3, 2026",
+              "oldNumber": 51,
+              "newNumber": null
+            },
+            {
+              "type": "context",
+              "text": "Dec 15, 2026 | Self-serve fine-tuning job creation | Restricted access | See the fine-tuning timeline. | May 7, 2026",
+              "oldNumber": 52,
+              "newNumber": 49
+            },
+            {
+              "type": "context",
+              "text": "Jan 11, 2027 | GPT-5.2, GPT-5.4, and GPT-5.4 mini with EU data residency and service_tier: fast or priority | Deprecated | The same models with EU data residency and Standard processing (service_tier: default), or the GPT-6.2 model family. | Nov 18, 2026",
+              "oldNumber": 53,
+              "newNumber": 50
+            }
+          ]
+        },
+        {
+          "oldStart": 75,
+          "newStart": 72,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Dec 15, 2026 | Starting on this date, no organization can create new self-serve fine-tuning jobs.",
+              "oldNumber": 75,
+              "newNumber": 72
+            },
+            {
+              "type": "context",
+              "text": "Shutdown date | Affected model or feature | Listed replacement | Notice date",
+              "oldNumber": 76,
+              "newNumber": 73
+            },
+            {
+              "type": "add",
+              "text": "Nov 30, 2026 | /v1/prompts and reusable prompt objects | Move prompts into code | Jun 3, 2026",
+              "oldNumber": null,
+              "newNumber": 74
+            },
+            {
+              "type": "add",
+              "text": "Nov 30, 2026 | Evals API and dashboard, Datasets, prompt optimizer, and graders for eval workflows | Promptfoo. Fine-tuning | Jun 3, 2026",
+              "oldNumber": null,
+              "newNumber": 75
+            },
+            {
+              "type": "add",
+              "text": "Nov 30, 2026 | Agent Builder | Agents SDK or ChatGPT Workspace Agents | Jun 3, 2026",
+              "oldNumber": null,
+              "newNumber": 76
+            },
+            {
+              "type": "context",
+              "text": "Oct 23, 2026 | gpt-3.5-turbo-0125, gpt-3.5-turbo, gpt-3.5-turbo-completions | gpt-5.6-terra | Apr 22, 2026",
+              "oldNumber": 77,
+              "newNumber": 77
+            },
+            {
+              "type": "context",
+              "text": "Oct 23, 2026 | gpt-4-0613, gpt-4, gpt-4-0613-completions, gpt-4-completions | gpt-5.6-sol | Apr 22, 2026",
+              "oldNumber": 78,
+              "newNumber": 78
+            }
+          ]
+        }
+      ],
+      "summary": {
+        "en": "Text about deprecation or shutdown changed.",
+        "zh": "更新了涉及弃用或下线的文字。"
+      },
+      "summaryMethod": "diff"
+    },
     {
       "id": "anthropic-api-deprecations-2026-11-30-713da26f612b",
       "documentId": "anthropic-api-deprecations",

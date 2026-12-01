@@ -46,9 +46,6 @@ Fine-tuned versions of the models listed above follow the same shutdown schedule
 For speech migrations, see the Realtime API guide and the transcription guide.
 Feature and endpoint deprecations
 Shutdown date | Affected feature or endpoint | Status | Recommended replacement | Notice date
-Nov 30, 2026 | /v1/prompts and reusable prompt objects | Deprecated | Move prompt content into your application code. Migration guide | Jun 3, 2026
-Nov 30, 2026 | Evals dashboard, API, and graders for eval workflows | Read-only | Migrate to Promptfoo. For fine-tuning graders, see the fine-tuning timeline. | Jun 3, 2026
-Nov 30, 2026 | Agent Builder | Deprecated | Agents SDK or ChatGPT Workspace Agents. Migration guide. ChatKit remains available. | Jun 3, 2026
 Dec 15, 2026 | Self-serve fine-tuning job creation | Restricted access | See the fine-tuning timeline. | May 7, 2026
 Jan 11, 2027 | GPT-5.2, GPT-5.4, and GPT-5.4 mini with EU data residency and service_tier: fast or priority | Deprecated | The same models with EU data residency and Standard processing (service_tier: default), or the GPT-6.2 model family. | Nov 18, 2026
 Feb 26, 2027 | /v1/audio/translations | Deprecated | /v1/realtime/translations | Aug 26, 2026
@@ -74,6 +71,9 @@ May 7, 2026 | Organizations that have never run a fine-tuning job can no longer 
 July 2, 2026 | Organizations that haven’t run inference on a fine-tuned model in the past 60 days can no longer create training jobs.
 Dec 15, 2026 | Starting on this date, no organization can create new self-serve fine-tuning jobs.
 Shutdown date | Affected model or feature | Listed replacement | Notice date
+Nov 30, 2026 | /v1/prompts and reusable prompt objects | Move prompts into code | Jun 3, 2026
+Nov 30, 2026 | Evals API and dashboard, Datasets, prompt optimizer, and graders for eval workflows | Promptfoo. Fine-tuning | Jun 3, 2026
+Nov 30, 2026 | Agent Builder | Agents SDK or ChatGPT Workspace Agents | Jun 3, 2026
 Oct 23, 2026 | gpt-3.5-turbo-0125, gpt-3.5-turbo, gpt-3.5-turbo-completions | gpt-5.6-terra | Apr 22, 2026
 Oct 23, 2026 | gpt-4-0613, gpt-4, gpt-4-0613-completions, gpt-4-completions | gpt-5.6-sol | Apr 22, 2026
 Oct 23, 2026 | gpt-4-1106-preview | gpt-5.6-sol | Apr 22, 2026

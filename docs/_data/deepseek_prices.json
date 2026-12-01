@@ -137,15 +137,15 @@
       "mode": "live",
       "quantization": "fp4",
       "rates": {
-        "input": 0.04,
-        "output": 0.1,
-        "cachedInput": 0.007
+        "input": 0.02,
+        "output": 0.2,
+        "cachedInput": 0.001
       },
       "source": "openrouter",
       "publisher": "OpenRouter",
       "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.065,
-      "default_high": 0.065
+      "default_low": 0.07,
+      "default_high": 0.07
     },
     {
       "id": "openrouter-live-sail-research--fp4--us",
@@ -156,15 +156,15 @@
       "mode": "live",
       "quantization": "fp4",
       "rates": {
-        "input": 0.04,
-        "output": 0.1,
-        "cachedInput": 0.007
+        "input": 0.02,
+        "output": 0.2,
+        "cachedInput": 0.001
       },
       "source": "openrouter",
       "publisher": "OpenRouter",
       "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.065,
-      "default_high": 0.065
+      "default_low": 0.07,
+      "default_high": 0.07
     },
     {
       "id": "openrouter-batch-together",
@@ -504,25 +504,6 @@
       "default_high": 0.215
     },
     {
-      "id": "openrouter-live-inceptron--fp4",
-      "name": "Inceptron",
-      "route": "inceptron/fp4",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "currency": "USD",
-      "mode": "live",
-      "quantization": "fp4",
-      "rates": {
-        "input": 0.1,
-        "output": 0.5,
-        "cachedInput": 0.006
-      },
-      "source": "openrouter",
-      "publisher": "OpenRouter",
-      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.225,
-      "default_high": 0.225
-    },
-    {
       "id": "openrouter-live-modelrun--fp4",
       "name": "ModelRun",
       "route": "modelrun/fp4",
@@ -559,6 +540,44 @@
       "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
       "default_low": 0.2275,
       "default_high": 0.2275
+    },
+    {
+      "id": "openrouter-live-inference-net--fp8",
+      "name": "InferenceNet",
+      "route": "inference-net/fp8",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "currency": "USD",
+      "mode": "live",
+      "quantization": "fp8",
+      "rates": {
+        "input": 0.08,
+        "output": 0.635,
+        "cachedInput": 0.008
+      },
+      "source": "openrouter",
+      "publisher": "OpenRouter",
+      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
+      "default_low": 0.23875,
+      "default_high": 0.23875
+    },
+    {
+      "id": "openrouter-live-inference-net--us",
+      "name": "InferenceNet",
+      "route": "inference-net/us",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "currency": "USD",
+      "mode": "live",
+      "quantization": "fp8",
+      "rates": {
+        "input": 0.08,
+        "output": 0.635,
+        "cachedInput": 0.008
+      },
+      "source": "openrouter",
+      "publisher": "OpenRouter",
+      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
+      "default_low": 0.23875,
+      "default_high": 0.23875
     },
     {
       "id": "openrouter-live-river",
@@ -598,42 +617,43 @@
       "default_high": 0.245
     },
     {
-      "id": "openrouter-live-inference-net--fp8",
-      "name": "InferenceNet",
-      "route": "inference-net/fp8",
+      "id": "openrouter-live-relace--fast",
+      "name": "Relace",
+      "route": "relace/fast",
       "modelId": "deepseek/deepseek-v4.1-flash-1017",
       "currency": "USD",
       "mode": "live",
-      "quantization": "fp8",
+      "tier": "priority",
+      "quantization": "fp4",
       "rates": {
-        "input": 0.08,
-        "output": 0.666,
-        "cachedInput": 0.008
+        "input": 0.15,
+        "output": 0.45,
+        "cachedInput": 0.004
       },
       "source": "openrouter",
       "publisher": "OpenRouter",
       "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.2465,
-      "default_high": 0.2465
+      "default_low": 0.2625,
+      "default_high": 0.2625
     },
     {
-      "id": "openrouter-live-inference-net--us",
-      "name": "InferenceNet",
-      "route": "inference-net/us",
+      "id": "openrouter-live-inceptron--fp4",
+      "name": "Inceptron",
+      "route": "inceptron/fp4",
       "modelId": "deepseek/deepseek-v4.1-flash-1017",
       "currency": "USD",
       "mode": "live",
-      "quantization": "fp8",
+      "quantization": "fp4",
       "rates": {
-        "input": 0.08,
-        "output": 0.666,
-        "cachedInput": 0.008
+        "input": 0.15,
+        "output": 0.5,
+        "cachedInput": 0.006
       },
       "source": "openrouter",
       "publisher": "OpenRouter",
       "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.2465,
-      "default_high": 0.2465
+      "default_low": 0.275,
+      "default_high": 0.275
     },
     {
       "id": "openrouter-live-particle-ai--us",
@@ -733,24 +753,6 @@
       "default_high": 0.3
     },
     {
-      "id": "openrouter-live-fireworks--spot",
-      "name": "Fireworks",
-      "route": "fireworks/spot",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "currency": "USD",
-      "mode": "live",
-      "rates": {
-        "input": 0.15,
-        "output": 0.6,
-        "cachedInput": 0.003
-      },
-      "source": "openrouter",
-      "publisher": "OpenRouter",
-      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.3,
-      "default_high": 0.3
-    },
-    {
       "id": "openrouter-live-siliconflow--fp8",
       "name": "SiliconFlow",
       "route": "siliconflow/fp8",
@@ -768,121 +770,6 @@
       "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
       "default_low": 0.3,
       "default_high": 0.3
-    },
-    {
-      "id": "zenmux-alibaba",
-      "name": "Alibaba Cloud",
-      "route": "alibaba",
-      "modelId": "deepseek/deepseek-v4.1-flash",
-      "currency": "USD",
-      "mode": "live",
-      "rates": {
-        "input": 0.075,
-        "output": 0.3,
-        "cachedInput": 0.0075
-      },
-      "schedule": "range",
-      "peakRates": {
-        "input": 0.15,
-        "output": 0.6,
-        "cachedInput": 0.015
-      },
-      "source": "zenmux",
-      "publisher": "ZenMux",
-      "sourceUrl": "https://zenmux.ai/deepseek/deepseek-v4.1-flash",
-      "default_low": 0.15,
-      "default_high": 0.3
-    },
-    {
-      "id": "zenmux-baidu",
-      "name": "Baidu",
-      "route": "baidu",
-      "modelId": "deepseek/deepseek-v4.1-flash",
-      "currency": "USD",
-      "mode": "live",
-      "rates": {
-        "input": 0.075,
-        "output": 0.3,
-        "cachedInput": 0.0015
-      },
-      "schedule": "range",
-      "peakRates": {
-        "input": 0.15,
-        "output": 0.6,
-        "cachedInput": 0.003
-      },
-      "source": "zenmux",
-      "publisher": "ZenMux",
-      "sourceUrl": "https://zenmux.ai/deepseek/deepseek-v4.1-flash",
-      "default_low": 0.15,
-      "default_high": 0.3
-    },
-    {
-      "id": "zenmux-deepseek",
-      "name": "DeepSeek",
-      "route": "deepseek",
-      "modelId": "deepseek/deepseek-v4.1-flash",
-      "currency": "USD",
-      "mode": "live",
-      "rates": {
-        "input": 0.075,
-        "output": 0.3,
-        "cachedInput": 0.0015
-      },
-      "schedule": "range",
-      "peakRates": {
-        "input": 0.15,
-        "output": 0.6,
-        "cachedInput": 0.003
-      },
-      "source": "zenmux",
-      "publisher": "ZenMux",
-      "sourceUrl": "https://zenmux.ai/deepseek/deepseek-v4.1-flash",
-      "default_low": 0.15,
-      "default_high": 0.3
-    },
-    {
-      "id": "zenmux-tencent-cloud",
-      "name": "TencentCloud",
-      "route": "tencent-cloud",
-      "modelId": "deepseek/deepseek-v4.1-flash",
-      "currency": "USD",
-      "mode": "live",
-      "rates": {
-        "input": 0.075,
-        "output": 0.3,
-        "cachedInput": 0.0015
-      },
-      "schedule": "range",
-      "peakRates": {
-        "input": 0.15,
-        "output": 0.6,
-        "cachedInput": 0.003
-      },
-      "source": "zenmux",
-      "publisher": "ZenMux",
-      "sourceUrl": "https://zenmux.ai/deepseek/deepseek-v4.1-flash",
-      "default_low": 0.15,
-      "default_high": 0.3
-    },
-    {
-      "id": "openrouter-live-baidu--fp8",
-      "name": "Baidu",
-      "route": "baidu/fp8",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "currency": "USD",
-      "mode": "live",
-      "quantization": "fp8",
-      "rates": {
-        "input": 0.1498,
-        "output": 0.60455,
-        "cachedInput": 0.00321
-      },
-      "source": "openrouter",
-      "publisher": "OpenRouter",
-      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.3009375,
-      "default_high": 0.3009375
     },
     {
       "id": "openrouter-live-novita--fp8",
@@ -921,25 +808,6 @@
       "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
       "default_low": 0.35,
       "default_high": 0.35
-    },
-    {
-      "id": "openrouter-live-nebius--fp4",
-      "name": "Nebius",
-      "route": "nebius/fp4",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "currency": "USD",
-      "mode": "live",
-      "quantization": "fp4",
-      "rates": {
-        "input": 0.18,
-        "output": 0.72,
-        "cachedInput": 0.0036
-      },
-      "source": "openrouter",
-      "publisher": "OpenRouter",
-      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.36,
-      "default_high": 0.36
     },
     {
       "id": "openrouter-live-ionstream",
@@ -1015,6 +883,25 @@
       "default_high": 0.39
     },
     {
+      "id": "openrouter-live-nebius--fp4",
+      "name": "Nebius",
+      "route": "nebius/fp4",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "currency": "USD",
+      "mode": "live",
+      "quantization": "fp4",
+      "rates": {
+        "input": 0.195,
+        "output": 0.78,
+        "cachedInput": 0.0039
+      },
+      "source": "openrouter",
+      "publisher": "OpenRouter",
+      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
+      "default_low": 0.39,
+      "default_high": 0.39
+    },
+    {
       "id": "openrouter-live-featherless--fp8",
       "name": "Featherless",
       "route": "featherless/fp8",
@@ -1068,6 +955,25 @@
       "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
       "default_low": 0.5,
       "default_high": 0.5
+    },
+    {
+      "id": "openrouter-live-baidu--fp8",
+      "name": "Baidu",
+      "route": "baidu/fp8",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "currency": "USD",
+      "mode": "live",
+      "quantization": "fp8",
+      "rates": {
+        "input": 0.28,
+        "output": 1.13,
+        "cachedInput": 0.006
+      },
+      "source": "openrouter",
+      "publisher": "OpenRouter",
+      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
+      "default_low": 0.5625,
+      "default_high": 0.5625
     },
     {
       "id": "openrouter-live-krea--fp8",
@@ -1326,6 +1232,102 @@
       "default_high": 0.6
     },
     {
+      "id": "zenmux-alibaba",
+      "name": "Alibaba Cloud",
+      "route": "alibaba",
+      "modelId": "deepseek/deepseek-v4.1-flash",
+      "currency": "USD",
+      "mode": "live",
+      "rates": {
+        "input": 0.15,
+        "output": 0.6,
+        "cachedInput": 0.015
+      },
+      "schedule": "range",
+      "peakRates": {
+        "input": 0.3,
+        "output": 1.2,
+        "cachedInput": 0.03
+      },
+      "source": "zenmux",
+      "publisher": "ZenMux",
+      "sourceUrl": "https://zenmux.ai/deepseek/deepseek-v4.1-flash",
+      "default_low": 0.3,
+      "default_high": 0.6
+    },
+    {
+      "id": "zenmux-baidu",
+      "name": "Baidu",
+      "route": "baidu",
+      "modelId": "deepseek/deepseek-v4.1-flash",
+      "currency": "USD",
+      "mode": "live",
+      "rates": {
+        "input": 0.15,
+        "output": 0.6,
+        "cachedInput": 0.003
+      },
+      "schedule": "range",
+      "peakRates": {
+        "input": 0.3,
+        "output": 1.2,
+        "cachedInput": 0.006
+      },
+      "source": "zenmux",
+      "publisher": "ZenMux",
+      "sourceUrl": "https://zenmux.ai/deepseek/deepseek-v4.1-flash",
+      "default_low": 0.3,
+      "default_high": 0.6
+    },
+    {
+      "id": "zenmux-deepseek",
+      "name": "DeepSeek",
+      "route": "deepseek",
+      "modelId": "deepseek/deepseek-v4.1-flash",
+      "currency": "USD",
+      "mode": "live",
+      "rates": {
+        "input": 0.15,
+        "output": 0.6,
+        "cachedInput": 0.003
+      },
+      "schedule": "range",
+      "peakRates": {
+        "input": 0.3,
+        "output": 1.2,
+        "cachedInput": 0.006
+      },
+      "source": "zenmux",
+      "publisher": "ZenMux",
+      "sourceUrl": "https://zenmux.ai/deepseek/deepseek-v4.1-flash",
+      "default_low": 0.3,
+      "default_high": 0.6
+    },
+    {
+      "id": "zenmux-tencent-cloud",
+      "name": "TencentCloud",
+      "route": "tencent-cloud",
+      "modelId": "deepseek/deepseek-v4.1-flash",
+      "currency": "USD",
+      "mode": "live",
+      "rates": {
+        "input": 0.15,
+        "output": 0.6,
+        "cachedInput": 0.003
+      },
+      "schedule": "range",
+      "peakRates": {
+        "input": 0.3,
+        "output": 1.2,
+        "cachedInput": 0.006
+      },
+      "source": "zenmux",
+      "publisher": "ZenMux",
+      "sourceUrl": "https://zenmux.ai/deepseek/deepseek-v4.1-flash",
+      "default_low": 0.3,
+      "default_high": 0.6
+    },
+    {
       "id": "fireworks-priority",
       "name": "Priority",
       "modelId": "accounts/fireworks/models/deepseek-v4p1-flash-1017",
@@ -1496,26 +1498,6 @@
       "sourceUrl": "https://fireworks.ai/models/deepseek-ai/deepseek-v4p1-flash-1017",
       "default_low": 2.4,
       "default_high": 2.4
-    },
-    {
-      "id": "openrouter-live-venice--ultrafast",
-      "name": "Venice",
-      "route": "venice/ultrafast",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "currency": "USD",
-      "mode": "live",
-      "tier": "ultrafast",
-      "quantization": "fp8",
-      "rates": {
-        "input": 1.5,
-        "output": 6,
-        "cachedInput": 0.03
-      },
-      "source": "openrouter",
-      "publisher": "OpenRouter",
-      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 3,
-      "default_high": 3
     }
   ],
   "plans": [
@@ -1867,5 +1849,5 @@
     }
   ],
   "default_winner_id": "openrouter-live-sail-research--fp4",
-  "updated_at": "2026-11-30T17:26:54Z"
+  "updated_at": "2026-12-01T00:21:09Z"
 }
