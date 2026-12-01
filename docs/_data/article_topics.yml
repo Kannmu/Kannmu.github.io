@@ -38,6 +38,7 @@ labels:
   Project: { en: Projects, zh: 项目 }
   Psychology: { en: Psychology, zh: 心理学 }
   Render: { en: Rendering, zh: 渲染 }
+  Science Fiction: { en: Science fiction, zh: 科幻小说 }
   Shader: { en: Shaders, zh: 着色器 }
   TA: { en: Technical art, zh: 技术美术 }
   Tool: { en: Tools, zh: 工具 }
