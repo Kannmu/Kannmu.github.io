@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import urljoin
 
 from PIL import Image, ImageChops, ImageStat
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError, expect, sync_playwright
 
 
 def monitor(page):
@@ -67,12 +67,18 @@ def pixels(page):
     return region
 
 
-def advance(page, condition, *, sprint=False, timeout=15000):
+def advance(page, condition, *, sprint=False, timeout=60000):
+    # Software WebGL can take several seconds of wall time per second of simulation.
+    page.locator('#city').focus()
     if sprint:
         page.keyboard.down('Shift')
     page.keyboard.down('w')
     try:
         page.wait_for_function(condition, timeout=timeout)
+    except PlaywrightTimeoutError as error:
+        pose = page.evaluate('review.pose()')
+        focused = page.evaluate('document.activeElement?.id')
+        raise AssertionError(f'{condition} not reached in {timeout} ms (pose={pose}, focus={focused!r})') from error
     finally:
         page.keyboard.up('w')
         if sprint:
@@ -112,7 +118,7 @@ def spatial_views(page, shot):
 
     page.evaluate('review.flight(36, 34, 36, -Math.PI/2, -.31)')
     page.evaluate('longFrames.length = 0; review.sample()')
-    advance(page, 'review.pose().x > 181', sprint=True, timeout=45000)
+    advance(page, 'review.pose().x > 181', sprint=True, timeout=90000)
     profile = page.evaluate('''() => ({...review.report(), ...review.endSample(), longFrames: longFrames.length,
       longest: Math.round(Math.max(0, ...longFrames.map(f => f.duration))),
       heaviestGameScript: +Math.max(0, ...longFrames.flatMap(f => f.scripts)).toFixed(1)})''')
