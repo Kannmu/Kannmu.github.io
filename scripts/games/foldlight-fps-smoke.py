@@ -105,10 +105,20 @@ def main(base, chromium, shots):
         drag.add_init_script("Object.defineProperty(HTMLCanvasElement.prototype, 'requestPointerLock', {value: undefined})")
         drag.goto(route)
         expect(drag.locator("#game")).to_have_attribute("data-state", "ready", timeout=45000)
+        # The hint can expire while a slow software renderer is processing the click.
+        drag.evaluate('''() => {
+          const hint = document.getElementById('control-hint');
+          const observer = new MutationObserver(() => {
+            if (!hint.textContent.includes('Drag')) return;
+            hint.dataset.testDragHint = 'seen';
+            observer.disconnect();
+          });
+          observer.observe(hint, { childList: true });
+        }''')
         drag.locator("#start-game").click()
         expect(drag.locator("#game")).to_have_attribute("data-session", "playing")
         expect(drag.locator("#game")).to_have_attribute("data-locked", "false")
-        expect(drag.locator("#control-hint")).to_contain_text("Drag")
+        expect(drag.locator("#control-hint")).to_have_attribute("data-test-drag-hint", "seen")
         before = drag.locator("#bearing-value").inner_text()
         drag.mouse.move(420, 340)
         drag.mouse.down()
@@ -189,24 +199,35 @@ def main(base, chromium, shots):
         pad.add_init_script("""
           window.testPad = { index: 0, id: 'Foldlight test pad', connected: true, mapping: 'standard',
             axes: [0, 0, 0, 0], buttons: Array.from({length: 17}, () => ({value: 0, pressed: false})) };
-          Object.defineProperty(navigator, 'getGamepads', { value: () => [window.testPad] });
+          window.testPadPolls = 0;
+          Object.defineProperty(navigator, 'getGamepads', { value: () => {
+            window.testPadPolls++;
+            return [window.testPad];
+          }});
         """)
+
+        def set_pad_button(index, pressed):
+            previous = pad.evaluate('''([index, pressed]) => {
+              window.testPad.buttons[index].pressed = pressed;
+              return window.testPadPolls;
+            }''', [index, pressed])
+            pad.wait_for_function('previous => window.testPadPolls > previous', arg=previous)
+
         pad.goto(route)
         expect(pad.locator("#game")).to_have_attribute("data-state", "ready", timeout=45000)
         assert_shortcut_bar(pad, single_line=True)
-        pad.wait_for_timeout(180)
-        pad.evaluate("testPad.buttons[0].pressed = true")
-        expect(pad.locator("#game")).to_have_attribute("data-session", "playing", timeout=4000)
-        pad.wait_for_timeout(180)
+        pad.wait_for_function('window.testPadPolls > 0')
+        set_pad_button(0, True)
         expect(pad.locator("#game")).to_have_attribute("data-session", "playing")
-        pad.evaluate("testPad.buttons[0].pressed = false")
-        pad.wait_for_timeout(100)
-        pad.evaluate("testPad.buttons[9].pressed = true")
-        expect(pad.locator("#pause-menu")).to_be_visible(timeout=4000)
-        pad.evaluate("testPad.buttons[9].pressed = false")
-        pad.wait_for_timeout(100)
-        pad.evaluate("testPad.buttons[9].pressed = true")
-        expect(pad.locator("#game")).to_have_attribute("data-session", "playing", timeout=4000)
+        previous = pad.evaluate('window.testPadPolls')
+        pad.wait_for_function('previous => window.testPadPolls >= previous + 2', arg=previous)
+        expect(pad.locator("#game")).to_have_attribute("data-session", "playing")
+        set_pad_button(0, False)
+        set_pad_button(9, True)
+        expect(pad.locator("#pause-menu")).to_be_visible()
+        set_pad_button(9, False)
+        set_pad_button(9, True)
+        expect(pad.locator("#game")).to_have_attribute("data-session", "playing")
         pad_ctx.close()
 
         browser.close()
