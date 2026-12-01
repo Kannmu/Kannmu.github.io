@@ -92,7 +92,7 @@ Kuro was the ship’s onboard AGI, cobbled together by Cooper himself from open-
 
 {% include story/scene.html id='terra' %}
 
-> 【Beep-beep, beep-beep, beep-beep—】<br>
+> 【Beep-beep, beep-beep, beep-beep】<br>
 > 【Wake-up sequence initiated.】
 
 Cooper climbed stiffly out of the hibernation pod and cast an idle glance through the porthole.
