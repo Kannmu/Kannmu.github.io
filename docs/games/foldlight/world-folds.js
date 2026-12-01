@@ -74,7 +74,7 @@ export function offerCrosslinks(roots, cells, random) {
     candidates[n] = candidates.at(-1);
     candidates.pop();
     const a = cells.get(i), b = cells.get(j);
-    // Leave room for one optional branch per endpoint in the 16-bit domain.
+    // Keep the fold graph sparse; each crosslink claims one optional socket per endpoint.
     if (a.extra || b.extra) continue;
     a.extra |= bit(d);
     b.extra |= bit(opposite(d));

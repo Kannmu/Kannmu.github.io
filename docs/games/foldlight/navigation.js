@@ -28,6 +28,15 @@ function readPad({ axes, buttons }) {
 const padChanged = (a, b) => a.side !== b.side || a.forward !== b.forward ||
   a.turn !== b.turn || a.tilt !== b.tilt || a.run !== b.run || a.crouch !== b.crouch;
 
+function nativePointerLockAllowed(win) {
+  // Headless Chromium can still confine the real Windows desktop cursor.
+  const { hostname, protocol, search } = win.location;
+  const host = hostname.replace(/\.$/, '');
+  const local = protocol === 'file:' || host === 'localhost' || host.endsWith('.localhost') ||
+    host === '[::1]' || /^127(?:\.\d{1,3}){3}$/.test(host);
+  return !local && win.navigator.webdriver !== true && !new URLSearchParams(search).has('no-pointer-lock');
+}
+
 export function navigation(canvas, stick, { jump, crouch, sprint }, actions) {
   const doc = canvas.ownerDocument, win = doc.defaultView, knob = stick.firstElementChild;
   const buttons = new Set([jump, crouch, sprint].filter(Boolean));
@@ -166,6 +175,11 @@ export function navigation(canvas, stick, { jump, crouch, sprint }, actions) {
   }
 
   function requestLock(request, raw) {
+    if (!nativePointerLockAllowed(win) || typeof canvas.requestPointerLock !== 'function' ||
+        typeof doc.exitPointerLock !== 'function') {
+      lockError(request);
+      return;
+    }
     request.raw = raw;
     request.promised = false;
     function reject(error) {
@@ -185,13 +199,8 @@ export function navigation(canvas, stick, { jump, crouch, sprint }, actions) {
   function capture() {
     if (!world() || lockRequest || releasingLock || locked()) return;
     focusScene();
-    if (typeof canvas.requestPointerLock !== 'function' || typeof doc.exitPointerLock !== 'function') {
-      actions.lockError?.();
-      return;
-    }
-    // Start from the trusted Start/Resume gesture. Raw input bypasses OS acceleration and cursor warps.
-    const request = lockRequest = { cancelled: false };
-    requestLock(request, true);
+    // On the native path, prefer raw input without OS acceleration.
+    requestLock(lockRequest = { cancelled: false }, true);
   }
 
   function flushLook() {

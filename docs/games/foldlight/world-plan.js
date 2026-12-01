@@ -438,9 +438,11 @@ export function planVolume(seed, cx, cz, random, style, reserveCore = false) {
 }
 
 export function moduleOptions(slots) {
-  return slots.map(({ kind, ports, dir, modules, annex, alternates, lintel = false, parent = 0, extra = 0, typed = 0 }) => {
+  return slots.map(({ kind, ports, dir, modules, annex, alternates, lintel = false, parent = 0, extra = 0, typed = 0, portal = 0 }) => {
     if (modules) return modules;
-    const options = [{ kind, ports, dir, lintel, weight: annex ? 1.65 : 1 }];
+    const base = { kind, ports, dir, lintel, weight: annex ? 1.65 : 1 };
+    if (portal) { base.typed = portal; base.frontage = ARCH; }
+    const options = [base];
     const annexModels = annex === 'crypt' ? [K.gallery, K.room] : [K.gallery, K.terrace, K.room];
     const models = annex ? annexModels : [kind, ...(alternates ?? [])];
     for (const model of models) {
@@ -448,7 +450,8 @@ export function moduleOptions(slots) {
       const optional = isWalkable(model) ? extra : 0;
       for (let flags = optional; ; flags = (flags - 1) & optional) {
         if (model !== kind || flags || required !== ports) {
-          const module = { kind: model, ports: required | flags, dir, typed, frontage: model === K.terrace ? LOGGIA : ARCH };
+          const module = { kind: model, ports: required | flags, dir, typed: typed | portal,
+            frontage: portal ? ARCH : model === K.terrace ? LOGGIA : ARCH };
           if (model === K.roof) {
             for (const [form, weight] of ROOFS) options.push({ ...module, form, weight });
           } else {

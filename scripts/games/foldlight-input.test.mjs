@@ -11,12 +11,13 @@ function send(target, type, data = {}) {
   return event;
 }
 
-function fixture() {
+function fixture({ url = 'https://kannmu.top/games/foldlight/', webdriver } = {}) {
   const win = new EventTarget(), doc = new EventTarget(), timers = new Map(), pads = [];
   let nextTimer = 0, exits = 0;
   win.setTimeout = (fn, delay) => { timers.set(++nextTimer, { fn, delay }); return nextTimer; };
   win.clearTimeout = id => timers.delete(id);
-  win.navigator = { getGamepads: () => pads };
+  win.location = new URL(url);
+  win.navigator = { webdriver, getGamepads: () => pads };
   doc.defaultView = win;
   doc.body = doc.activeElement = {};
   doc.hasFocus = () => true;
@@ -142,6 +143,34 @@ test('unlocked Escape pauses from the HUD once and consumes held or queued input
   assert.equal(input.axes().jump, false);
 });
 
+test('automation, local previews and the explicit opt-out keep native pointer lock off', () => {
+  const modes = [
+    ['automated public site', { webdriver: true }],
+    ['IPv4 preview', { url: 'http://127.0.0.2:44198/games/foldlight/' }],
+    ['IPv6 preview', { url: 'http://[::1]:44198/games/foldlight/' }],
+    ['localhost preview', { url: 'http://localhost:44198/games/foldlight/' }],
+    ['localhost subdomain', { url: 'http://games.localhost.:44198/games/foldlight/' }],
+    ['local file', { url: 'file:///site/games/foldlight/index.html' }],
+    ['explicit opt-out', { url: 'https://kannmu.top/games/foldlight/?seed=sun-court&no-pointer-lock' }],
+  ];
+  for (const [mode, options] of modes) {
+    const { input, key, doc, canvas, history, pointer } = fixture(options);
+    const requests = [];
+    canvas.requestPointerLock = options => requests.push(options);
+    input.enable(true);
+    input.capture();
+    assert.equal(doc.activeElement, canvas, mode);
+    key('KeyW');
+    assert.equal(input.axes().forward, 1, mode);
+    pointer(canvas, 'pointerdown', 1, 10, 10, 'mouse');
+    pointer(canvas, 'pointermove', 1, 20, 15, 'mouse');
+    assert.equal(history.looks.length, 1, mode);
+    assert.equal(key('Escape').defaultPrevented, true, mode);
+    input.enable(true); input.capture();
+    assert.deepEqual(requests, [], mode);
+  }
+});
+
 test('legacy Pointer Lock acquires synchronously and browser Escape only pauses on unlock', () => {
   const { input, key, doc, canvas, history, locks, setLock } = fixture();
   input.enable(true);
@@ -228,6 +257,20 @@ test('raw pointer lock retries standard lock on unsupported platforms and keeps 
   await Promise.resolve();
   assert.deepEqual(requests, [{ unadjustedMovement: true }, undefined, { unadjustedMovement: true }]);
   assert.equal(history.errors, 0);
+});
+
+test('the explicit opt-out is checked again before an asynchronous fallback', async () => {
+  const { input, canvas, win } = fixture();
+  const requests = [];
+  canvas.requestPointerLock = options => {
+    requests.push(options);
+    return Promise.reject(new DOMException('Raw mouse input is unavailable', 'NotSupportedError'));
+  };
+  input.enable(true);
+  input.capture();
+  win.location.search = '?no-pointer-lock';
+  await Promise.resolve();
+  assert.deepEqual(requests, [{ unadjustedMovement: true }]);
 });
 
 test('locked look preserves fast continuous motion, filters spikes and clears pending motion on unlock', () => {

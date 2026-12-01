@@ -1,5 +1,5 @@
 import { DIRECTIONS, LEVEL, SLAB_DEPTH, TILE } from './grid.js';
-import { BOTTOM, SIDE_FACES, TOP, bounds, moulding, stairSolid } from './kit-mesh.js';
+import { BOTTOM, SIDE_FACES, TOP, bounds, extrude, moulding, stairSolid } from './kit-mesh.js';
 import { doorway, faceFrame, port } from './kit-shell.js';
 import { frameBox, frameObstacle, windowWall, column } from './kit-architecture.js';
 
@@ -39,8 +39,8 @@ export function buildCore(mesh, cell, { x, y, z, variation }, context) {
     // Leave the right-hand approach free: the preceding flight reaches this
     // landing at FRONT. The L-shaped guard closes the unused left-hand drop.
     const guardBack = FRONT + .14, guardTop = y + 1.08;
-    frameBox(mesh, landingFrame, WALL, y, FRONT, RIGHT, guardTop, guardBack, SIDE_FACES | TOP);
-    frameBox(mesh, landingFrame, LEFT, y, guardBack, RIGHT, guardTop, BACK, (SIDE_FACES & ~1) | TOP);
+    frameBox(mesh, landingFrame, WALL, y, FRONT, RIGHT, guardTop, guardBack, SIDE_FACES | TOP | BOTTOM);
+    frameBox(mesh, landingFrame, LEFT, y, guardBack, RIGHT, guardTop, BACK, (SIDE_FACES & ~1) | TOP | BOTTOM);
     frameObstacle(mesh, landingFrame, WALL, y, FRONT, RIGHT, guardTop, guardBack);
     frameObstacle(mesh, landingFrame, LEFT, y, guardBack, RIGHT, guardTop, BACK);
   } else {
@@ -53,19 +53,18 @@ export function buildCore(mesh, cell, { x, y, z, variation }, context) {
 
   for (let d = 0; d < 4; d++) {
     const frame = faceFrame(x, z, d), inset = (d & 1) === (dir & 1) ? 0 : WALL;
+    const topCap = !cell.cap, bottomCap = context.below?.kind !== 'core' && !context.buried;
+    // The full-length walls own the corners; the returning walls butt into them.
+    const ends = inset ? 0 : 10;
     if (port(cell, d)) {
-      doorway(mesh, cell, d, frame, soffit, y, 0, WALL, { trim: true, frontOnly: true, topCap: !cell.cap });
-      if (!cell.cap) {
-        const [x0, y0, z0, x1, y1, z1] = bounds(frame(0, soffit, 0), frame(TILE, cap, WALL));
-        mesh.box(x0, y0, z0, x1, y1, z1, SIDE_FACES);
-        mesh.obstruction(x0, y0, z0, x1, y1, z1);
-      }
+      doorway(mesh, cell, d, frame, wallTop, y, 0, WALL, { trim: true, frontOnly: true, topCap, bottomCap, ends });
     } else if (!context.buried && d !== opposite(dir)) {
-      windowWall(mesh, frame, inset, TILE - inset, y, wallTop, 0, WALL, context.style, variation);
+      windowWall(mesh, frame, inset, TILE - inset, y, wallTop, 0, WALL, context.style, variation, false,
+        { topCap, bottomCap, ends });
     } else {
-      const area = bounds(frame(inset, y, 0), frame(TILE - inset, wallTop, WALL));
-      mesh.box(...area, SIDE_FACES);
-      mesh.obstruction(...area);
+      frameBox(mesh, frame, inset, y, 0, TILE - inset, wallTop, WALL,
+        5 | ends | (topCap ? TOP : 0) | (bottomCap ? BOTTOM : 0));
+      frameObstacle(mesh, frame, inset, y, 0, TILE - inset, wallTop, WALL);
     }
   }
   if (context.buried || mesh.detail) {
@@ -78,7 +77,7 @@ export function buildCore(mesh, cell, { x, y, z, variation }, context) {
 
 function rail(mesh, frame, length, y, stone) {
   const v = .13;
-  frameBox(mesh, frame, .04, y + .91, v - .070, length - .04, y + 1.03, v + .070, SIDE_FACES | TOP);
+  frameBox(mesh, frame, .04, y + .91, v - .070, length - .04, y + 1.03, v + .070);
   const n = Math.max(2, Math.ceil(length / (mesh.detail ? 1.08 : 2.65)));
   for (let i = 0; i < n; i++) {
     const u = .18 + (length - .36) * i / (n - 1);
@@ -89,20 +88,17 @@ function rail(mesh, frame, length, y, stone) {
 }
 
 function diagonal(mesh, frame, u0, y0, u1, y1, v, depth, width) {
-  const p = (u, y, w) => frame(u, y, w);
-  mesh.face([p(u0, y0, v), p(u1, y1, v), p(u1, y1 + width, v), p(u0, y0 + width, v)]);
-  mesh.face([p(u1, y1, v + depth), p(u0, y0, v + depth), p(u0, y0 + width, v + depth), p(u1, y1 + width, v + depth)]);
-  mesh.face([p(u0, y0 + width, v), p(u1, y1 + width, v), p(u1, y1 + width, v + depth), p(u0, y0 + width, v + depth)]);
-  mesh.face([p(u1, y1, v), p(u0, y0, v), p(u0, y0, v + depth), p(u1, y1, v + depth)]);
+  extrude(mesh, frame, [[u0, y0], [u1, y1], [u1, y1 + width], [u0, y0 + width]], v, v + depth);
 }
 
-const WALK_HALF = 1.94;
+export const WALK_HALF = 1.94;
 const WALK = [0, HALF - WALK_HALF, HALF + WALK_HALF, TILE];
 const ARMS = [[1, 0], [2, 1], [1, 2], [0, 1]];
 
-export function buildDeck(mesh, cell, { x, y, z }) {
+export function buildDeck(mesh, cell, { x, y, z }, context) {
   const occupied = (u, v) => u === 1 && v === 1 || ARMS.some(([a, b], d) => a === u && b === v && port(cell, d));
   const truss = cell.form === 'truss', arcade = cell.form === 'arcade';
+  const pattern = ((cell.variant ?? 0) + (context?.style ?? 0)) & 3;
   const depth = truss ? 1.09 : arcade ? .92 : .66;
   for (let v = 0; v < 3; v++) for (let u = 0; u < 3; u++) {
     if (!occupied(u, v)) continue;
@@ -110,19 +106,29 @@ export function buildDeck(mesh, cell, { x, y, z }) {
     let mask = BOTTOM | TOP;
     for (let d = 0; d < 4; d++) {
       const [dx,dz] = DIRECTIONS[d], a = u + dx, b = v + dz;
-      if (a < 0 || a > 2 || b < 0 || b > 2 || occupied(a, b)) continue;
-      mask |= 1 << d;
+      const end = a < 0 || a > 2 || b < 0 || b > 2;
+      if (!end && occupied(a, b)) continue;
       const length = d & 1 ? z1 - z0 : x1 - x0;
       const frame = d === 0 ? (r,h,w) => [x0 + r,h,z0 + w] : d === 1 ? (r,h,w) => [x1 - w,h,z0 + r] :
         d === 2 ? (r,h,w) => [x1 - r,h,z1 - w] : (r,h,w) => [x0 + w,h,z1 - r];
+      if (end) {
+        const neighbor = context?.neighbors[d], nextSlab = context?.neighborSlabs[d];
+        const abuts = nextSlab?.full || port({ ports: nextSlab?.arms }, opposite(d)) || nextSlab?.axis === (d & 1);
+        if (abuts) {
+          if (nextSlab.depth < SLAB_DEPTH) frameBox(mesh, frame, 0, y - SLAB_DEPTH, 0, length, y - nextSlab.depth, .004, 1);
+        } else mask |= 1 << d;
+        if (context && !port(neighbor, opposite(d)) && !context.edge[d]) rail(mesh, frame, length, y, arcade);
+        continue;
+      }
+      mask |= 1 << d;
       rail(mesh, frame, length, y, arcade);
       if (truss) {
-        const n = Math.ceil(length / 1.93);
+        const n = Math.ceil(length / (pattern & 2 ? 1.62 : 1.93));
         frameBox(mesh, frame, .11, y - depth - .13, .23, length - .11, y - depth, .40);
         for (let i = 0; i < n; i++) {
           const a = .12 + i * (length - .24) / n, b = .12 + (i + 1) * (length - .24) / n;
-          diagonal(mesh, frame, a, y - (i & 1 ? depth : SLAB_DEPTH + .09), b,
-            y - (i & 1 ? SLAB_DEPTH + .09 : depth), .26, .12, .12);
+          diagonal(mesh, frame, a, y - ((i + pattern) & 1 ? depth : SLAB_DEPTH + .09), b,
+            y - ((i + pattern) & 1 ? SLAB_DEPTH + .09 : depth), .26, .12, .12);
         }
       } else if (arcade) {
         // A broad stone cornice reads differently from a bare slab or a truss.
@@ -142,20 +148,19 @@ export function buildDeck(mesh, cell, { x, y, z }) {
 export function buildCanopy(mesh, cell, { x, y, z }) {
   const cx = x + HALF, cz = z + HALF;
   for (const a of [2.67, TILE - 2.67]) for (const b of [2.67, TILE - 2.67]) {
-    column(mesh, x + a, z + b, y - LEVEL, LEVEL - .21, .22, true);
+    column(mesh, x + a, z + b, y - LEVEL, LEVEL - .21, .22, true, cell.variant ?? 0);
   }
   moulding(mesh, cx, cz, 1.99, 1.99, [[-.14, y - .27], [.07, y - .14], [.12, y], [-.06, y + .10]], 3);
   mesh.obstruction(cx - 2.08, y - .27, cz - 2.08, cx + 2.08, y + .10, cz + 2.08);
   if (cell.form === 'parapet') {
-    moulding(mesh, cx, cz, 1.9, 1.9, [[.09, y + .07], [.09, y + .44], [.03, y + .50], [-.16, y + .50], [-.16, y + .11]]);
+    moulding(mesh, cx, cz, 1.9, 1.9, [[.09, y + .07], [.09, y + .44], [.03, y + .50],
+      [-.16, y + .50], [-.16, y + .07], [.09, y + .07]]);
   } else {
-    const h = cell.form === 'monitor' ? .64 : 1.26;
-    const node = (u, v, ht) => (cell.variant & 1) ? [cx + v, y + ht, cz - u] : [cx + u, y + ht, cz + v];
-    const eave = 2.01;
-    for (const s of [-1, 1]) {
-      mesh.face([node(-eave, s * eave, .09), node(eave, s * eave, .09), node(eave, 0, h), node(-eave, 0, h)], [0, 1, 0]);
-      const normal = (cell.variant & 1) ? [0, 0, -s] : [s, 0, 0];
-      mesh.face([node(s * eave, -eave, .09), node(s * eave, eave, .09), node(s * eave, 0, h)], normal);
-    }
+    const eave = 2.01, base = .076;
+    const frame = (v, h, u) => (cell.variant & 1) ? [cx + v, y + h, cz - u] : [cx + u, y + h, cz + v];
+    const profile = cell.form === 'monitor' ? [[-eave, base], [eave, base], [eave, .22], [.62, .68],
+      [-.62, .68], [-eave, .22]] : [[-eave, base], [eave, base], [0, 1.26]];
+    // The thin overhang is visible from below; the roof, not the belt, owns it.
+    extrude(mesh, frame, profile, -eave, eave);
   }
 }

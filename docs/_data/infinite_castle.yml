@@ -1,0 +1,93 @@
+en:
+  title_lead: Infinite
+  title_tail: Castle
+  games: Kannmu Games
+  navigation: Site
+  canvas: Castle view
+  enter: Enter the Castle
+  seed: World seed
+  shuffle: Randomize seed
+  pause: Pause
+  paused: Paused
+  resume: Resume
+  return_title: Return to title
+  fullscreen: Fullscreen
+  touch: Touch controls
+  keyboard: Keyboard & mouse
+  controls: Controls
+  back_to_castle: Back to the castle
+  drop_tip: Step between the paired lanterns to drop. Switch to Glide anytime to stop falling.
+  move: Move
+  look: Look
+  mouse: Mouse
+  joystick: Drag the stick
+  swipe: Drag the view
+  run: Sprint
+  crouch: Crouch
+  jump: Jump
+  rise: Rise
+  sink: Descend
+  switch_mode: Switch mode
+  mode_switch_name: Walk / Glide
+  arrows: Arrow keys
+  space: Space
+  javascript: Enable JavaScript to enter the castle.
+  words:
+    loading: Opening the castle…
+    error: Couldn’t open the castle. Try again.
+    wait: Still opening the castle…
+    walk: Walk
+    fly: Glide
+    land: Move into open space.
+    returned: Back on solid ground.
+    drag: Drag to look.
+    context: Connection to the 3D view was lost. Try again.
+    unsupported: This browser couldn’t start the 3D view.
+    altitude: Altitude
+    position: Position
+zh-CN:
+  title_lead: 无限城
+  games: Kannmu 游戏
+  navigation: 网站导航
+  canvas: 城堡视角
+  enter: 进入无限城
+  seed: 世界种子
+  shuffle: 随机种子
+  pause: 暂停
+  paused: 已暂停
+  resume: 继续探索
+  return_title: 返回标题
+  fullscreen: 全屏
+  touch: 触屏操作
+  keyboard: 键盘和鼠标
+  controls: 操作指南
+  back_to_castle: 返回无限城
+  drop_tip: 从一对灯笼之间走下去。下落时也能随时切换到浮游。
+  move: 移动
+  look: 转动视角
+  mouse: 移动鼠标
+  joystick: 拖动摇杆
+  swipe: 拖动画面
+  run: 冲刺
+  crouch: 蹲下
+  jump: 跳跃
+  rise: 上升
+  sink: 下降
+  switch_mode: 切换模式
+  mode_switch_name: 步行 / 浮游
+  arrows: 方向键
+  space: 空格
+  javascript: 启用 JavaScript 后即可进入无限城。
+  words:
+    loading: 正在开启城门…
+    error: 无法开启城门，请重试。
+    wait: 城门还在开启…
+    walk: 步行
+    fly: 浮游
+    land: 先浮游到没有障碍的地方。
+    returned: 已返回安全地面。
+    drag: 拖动画面转动视角。
+    context: 三维画面已中断，请重试。
+    unsupported: 此浏览器无法启动三维画面。
+    altitude: 高度
+    position: 位置

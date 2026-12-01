@@ -117,6 +117,14 @@ function detailed(stack, cy) {
   return Boolean(grade?.legacy && grade.detail);
 }
 
+const bandOfFoot = y => bandAt(y + GEOMETRY_EPSILON);
+const bandOfHead = y => bandAt(y - GEOMETRY_EPSILON);
+
+function detailedSpan(stack, first, last) {
+  for (let cy = first; cy <= last; cy++) if (!detailed(stack, cy)) return false;
+  return true;
+}
+
 export class Land {
   chunks = new Map();
   columns = new Map();
@@ -215,13 +223,22 @@ export class Land {
     return true;
   }
 
+  missingBand(x, z, foot, head) {
+    const first = bandOfFoot(foot), last = bandOfHead(head);
+    for (let cy = first; cy <= last; cy++) if (!this.hasCollision(x, z, cy)) return cy;
+    return undefined;
+  }
+
   // Streaming outlines are not collision. Hold at the last known vertical
   // boundary without grounding, so landing can continue in place on upgrade.
   limitVertical(x, z, from, to) {
-    const cy = bandAt(from + GEOMETRY_EPSILON), next = bandAt(to + GEOMETRY_EPSILON);
-    if (cy === next || this.hasCollision(x, z, next)) return to;
-    if (to < from) return Math.min(from, bandBase(cy));
-    return Math.max(from, bandBase(next) - 2 * GEOMETRY_EPSILON);
+    const first = bandOfFoot(from), last = bandOfFoot(to);
+    const down = last < first;
+    for (let cy = first + (down ? -1 : 1); down ? cy >= last : cy <= last; cy += down ? -1 : 1) {
+      if (this.hasCollision(x, z, cy)) continue;
+      return down ? Math.min(from, bandBase(cy + 1)) : Math.max(from, bandBase(cy) - 2 * GEOMETRY_EPSILON);
+    }
+    return to;
   }
 
   // Horizontal sweep at body height, or a vertical sweep for the first top/bottom
@@ -232,13 +249,16 @@ export class Land {
     const upward = vertical > 0;
     let hit = upward ? Infinity : vertical < 0 ? -Infinity : 1;
     const first = bandAt(low - BAND_HALO), last = bandAt(high + BAND_HALO);
-    const walkingBand = bandAt(low + GEOMETRY_EPSILON);
+    const walkingBand = bandOfFoot(low);
+    const headBand = Math.max(walkingBand, bandOfHead(high));
     const maxX = Math.floor((xb + RADIUS) / WIDTH), maxZ = Math.floor((zb + RADIUS) / WIDTH);
     for (let iz = Math.floor((za - RADIUS) / WIDTH); iz <= maxZ; iz++) {
       for (let ix = Math.floor((xa - RADIUS) / WIDTH); ix <= maxX; ix++) {
         const stack = this.columns.get(coord(ix, iz));
         const ox = ix * WIDTH, oz = iz * WIDTH, u = x - ox, v = z - oz;
-        if (!vertical && !detailed(stack, walkingBand)) {
+        // Height straddles two bands when the body crosses a horizontal join.
+        // Loaded footing alone does not certify the other side's headroom.
+        if (!vertical && !detailedSpan(stack, walkingBand, headBand)) {
           hit = diskHit(u, v, dx, dz, 0, 0, WIDTH, WIDTH, hit);
           if (hit === 0) return 0;
         }
@@ -319,8 +339,9 @@ export class Land {
 
 
 export class Explorer {
-  constructor(land, pose) {
+  constructor(land, pose, { recoverFromFall = true } = {}) {
     this.land = land;
+    this.recoverFromFall = recoverFromFall;
     this.history = [];
     this.place(pose);
   }
@@ -341,8 +362,8 @@ export class Explorer {
       this.y = this.footY + EYE;
       this.checkpoint();
     } else {
-      const cy = bandAt(this.footY + GEOMETRY_EPSILON);
-      if (!this.land.hasCollision(this.x, this.z, cy)) {
+      const cy = this.land.missingBand(this.x, this.z, this.footY, this.footY + HEAD);
+      if (cy !== undefined) {
         this.pending = true;
         this.waitingForBand = cy;
         this.checkedRevision = this.land.revision;
@@ -399,7 +420,10 @@ export class Explorer {
   ground() {
     const support = this.land.support(this.x, this.z, this.footY, this.footY);
     this.grounded = support >= this.footY - GEOMETRY_EPSILON;
-    if (this.grounded) this.footY = support;
+    if (this.grounded) {
+      this.footY = support;
+      this.vy = 0;
+    }
   }
 
   look(dx, dy) {
@@ -440,7 +464,7 @@ export class Explorer {
     else if (!this.grounded) this.cameraY = interpolate(this.prevY, this.y, blend);
     else {
       // Remove abrupt changes on risers without moving the eye outside cleared headroom.
-      const offset = clamp((this.cameraY - this.y) * Math.exp(-dt * 22), -.075, .075);
+      const offset = clamp((this.cameraY - this.y) * Math.exp(-dt * 22), -.075, .02);
       this.cameraY = Math.abs(offset) > CAMERA_EPSILON ? this.y + offset : this.y;
     }
   }
@@ -452,7 +476,8 @@ export class Explorer {
       this.checkedRevision = this.land.revision;
       const waiting = this.waitingForBand;
       if (waiting !== undefined) {
-        if (!this.land.hasCollision(this.x, this.z, waiting)) {
+        if (this.land.missingBand(this.x, this.z, this.footY, this.footY + this.collisionHeight) !== undefined ||
+            !this.land.hasCollision(this.x, this.z, waiting)) {
           this.jumpBuffer = this.coyote = 0;
           return;
         }
@@ -502,7 +527,7 @@ export class Explorer {
     }
     if (!this.grounded) this.vertical(dt);
     this.y = this.footY + EYE + (this.height - HEAD);
-    const threshold = this.land.at(this.x, this.z)?.legacy ? LEGACY_FLOOR :
+    const threshold = !this.recoverFromFall ? -Infinity : this.land.at(this.x, this.z)?.legacy ? LEGACY_FLOOR :
       (this.safeY ?? this.recoveryHeight) - BAND_HEIGHT * 1.5;
     if (this.footY < threshold) this.recover();
     else if (this.grounded && this.height === HEAD && (this.safeY === undefined ||
@@ -531,9 +556,10 @@ export class Explorer {
       } else {
         this.footY = target;
         if (target > goal) {
-          this.waitingForBand = bandAt(goal + GEOMETRY_EPSILON);
+          this.waitingForBand = bandOfFoot(goal);
           this.pending = true;
-          this.vx = this.vy = this.vz = 0;
+          this.vx = this.vz = 0;
+          if (this.recoverFromFall) this.vy = 0;
         }
       }
     }
@@ -550,15 +576,16 @@ export class Explorer {
         // Catch a real step under the leading edge, not the top of an arbitrary obstruction.
         floor = land.floor(x + dx, z + dz, foot + STEP, BODY_RADIUS, foot);
       }
-      if (floor > foot + GEOMETRY_EPSILON &&
-          land.limitVertical(x + dx, z + dz, foot + height, floor + height) === floor + height &&
-          land.clear(x, foot, z, floor + height) &&
-          land.trace(x, z, dx, dz, floor, floor + height) === 1) {
-        this.x += dx;
-        this.z += dz;
-        this.footY = floor;
-        this.y = floor + EYE + (this.height - HEAD);
-        return true;
+      if (floor > foot + GEOMETRY_EPSILON) {
+        // Stay on the loaded part of a flight until the next band has headroom data.
+        if (land.limitVertical(x + dx, z + dz, foot + height, floor + height) !== floor + height) return false;
+        if (land.clear(x, foot, z, floor + height) && land.trace(x, z, dx, dz, floor, floor + height) === 1) {
+          this.x += dx;
+          this.z += dz;
+          this.footY = floor;
+          this.y = floor + EYE + (this.height - HEAD);
+          return true;
+        }
       }
     }
     const t = hit === 1 ? 1 : Math.max(0, hit - GEOMETRY_EPSILON / Math.hypot(dx, dz));

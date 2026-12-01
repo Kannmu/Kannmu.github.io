@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Explorer, Land, EYE } from '../../docs/games/foldlight/spatial.js';
-import { DIRECTIONS, LEVEL, TILE, WIDTH, bandBase, coord } from '../../docs/games/foldlight/grid.js';
+import { BAND_HEIGHT, DIRECTIONS, LEVEL, TILE, WIDTH, bandBase, coord } from '../../docs/games/foldlight/grid.js';
 import { buildGeometry } from '../../docs/games/foldlight/kit.js';
 import { generateDistrict } from '../../docs/games/foldlight/world.js';
 
@@ -452,6 +452,29 @@ test('a riser needs detailed headroom in the upper block before it can be climbe
   simulate(walker, .5, { forward: 1 });
   assert.ok(walker.x > 5.5 && walker.grounded);
   close(walker.footY, step);
+});
+
+test('crossing an XZ boundary with head in a different band waits for both blocks', () => {
+  const land = new Land(), seam = bandBase(0), foot = seam - .65;
+  const put = (cx, cy, detail, boxes = []) => land.put({ cx, cz: 0, cy, detail, cells: [], geometry: {
+    floors: new Float32Array(cy === -1 ? flat(0, 0, WIDTH, WIDTH, foot - cy * BAND_HEIGHT) : []),
+    boxes: new Float32Array(boxes),
+  } });
+  put(-1, -1, true);
+  put(-1, 0, true);
+  put(0, -1, true);
+  put(0, 0, false);
+  const walker = new Explorer(land, pose(-.6, foot, 12, -Math.PI / 2));
+  simulate(walker, .6, { forward: 1, run: true });
+  close(walker.x, -.24, .002);
+  close(walker.footY, foot, 1e-4);
+  assert.ok(walker.grounded && !walker.recovered, 'outline never masquerades as headroom');
+  put(0, 0, true, [0, seam, 0, .6, seam + .8, WIDTH]);
+  simulate(walker, .4, { forward: 1 });
+  close(walker.x, -.24, .002);
+  put(0, 0, true);
+  simulate(walker, .4, { forward: 1 });
+  assert.ok(walker.x > 0 && walker.grounded && !walker.recovered);
 });
 
 test('packed collision bins transfer and preserve wide radius queries and multi-tile sweeps', () => {

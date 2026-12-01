@@ -2,6 +2,7 @@ import { coord } from './grid.js';
 import { generateDistrictSteps } from './world.js';
 import { buildGeometrySteps } from './kit.js';
 import { prepareChunkSteps } from './spatial.js';
+import { partitionGradeMesh } from './mesh-sections.js';
 
 // A blueprint is independent of mesh detail and read-only after solving. Keep
 // a small per-worker LRU; transferred mesh/collision buffers are never cached.
@@ -35,7 +36,7 @@ export function* generateSteps({ seed, cx, cz, cy = 0, detail }, blueprints = ca
   const chunk = yield* prepareChunkSteps({ cx, cz, cy, detail, cells, spawn, geometry });
   chunk.solve = solve;
   const { boxes, floors, ...mesh } = geometry;
-  return { chunk, geometry: mesh };
+  return { chunk, geometry: cy === 0 ? yield* partitionGradeMesh(mesh) : mesh };
 }
 
 export function generate(job, blueprints) {

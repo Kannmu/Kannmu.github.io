@@ -4,7 +4,7 @@ import { MIN_Y, fieldAt, seedHash } from './world-grid.js';
 import { doorway, excavation, faceFrame as frameFor, isRoom } from './kit-shell.js';
 import { frameBox, wallBox, frameObstacle, belt, column, archWall, windowWall, barrel, dome, pavilion, pilaster } from './kit-architecture.js';
 import { pocket } from './kit-terrain.js';
-import { buildCore, buildDeck, buildCanopy } from './kit-stratum.js';
+import { buildCore, buildDeck, buildCanopy, WALK_HALF } from './kit-stratum.js';
 
 const HALF = TILE / 2;
 const SLAB_KINDS = new Set(['street', 'court', 'room', 'gallery', 'bridge', 'terrace', 'roof', 'tower', 'deck']);
@@ -23,7 +23,8 @@ function hash(x, y, z, seed) {
 function slabFor(cell, below) {
   if (!SLAB_KINDS.has(cell?.kind)) return null;
   if (isRoom(cell)) return { full: true, depth: cell.y === 0 && !below ? .54 : .26 };
-  if (cell.kind === 'roof' || cell.kind === 'deck') return { full: true, depth: SLAB_DEPTH };
+  if (cell.kind === 'roof') return { full: true, depth: SLAB_DEPTH };
+  if (cell.kind === 'deck') return { full: false, depth: SLAB_DEPTH, arms: cell.ports };
   if (cell.kind === 'bridge') {
     const axis = cell.dir & 1;
     return { full: Boolean(cell.ports & (axis === 0 ? 10 : 5)) || isRoom(below), depth: .39, axis };
@@ -35,11 +36,16 @@ function slabSides(mesh, x, z, y, context) {
   let mask = SIDE_FACES | BOTTOM;
   if (context.slab.full) for (let d = 0; d < 4; d++) {
     const neighbor = context.neighborSlabs[d];
-    if (!neighbor?.full) continue;
+    const width = neighbor?.full ? HALF : has(neighbor?.arms, opposite(d)) ? WALK_HALF : 0;
+    if (!width) continue;
     mask &= ~(1 << d);
+    const frame = frameFor(x, z, d), bottom = y - context.slab.depth;
+    if (width < HALF) {
+      frameBox(mesh, frame, 0, bottom, 0, HALF - width, y, .004, 1);
+      frameBox(mesh, frame, HALF + width, bottom, 0, TILE, y, .004, 1);
+    }
     if (neighbor.depth < context.slab.depth) {
-      mesh.box(x, y - context.slab.depth, z, x + TILE, y - neighbor.depth, z + TILE,
-        1 << d);
+      frameBox(mesh, frame, HALF - width, bottom, 0, HALF + width, y - neighbor.depth, .004, 1);
     }
   }
   return mask;
@@ -89,12 +95,14 @@ function placeRoom(mesh, cell, origin, context) {
       if (gallery && isExterior && mesh.detail && (guard || variation > .3)) {
         for (const u of [1.16, TILE - 1.16]) {
           const [px, , pz] = frame(u, y, v0 - .005);
-          column(mesh, px, pz, y, top - y - .19, .215, true);
+          column(mesh, px, pz, y, top - y - .19, .215, true, (style + (cell.variant ?? 0)) & 3);
         }
       }
     } else if (isExterior) {
       const family = tower ? (style + 1) & 3 : style;
-      windowWall(mesh, frame, 0, TILE, y, top, v0, v1, family, variation, gallery && y >= 0 && variation > .63);
+      // Perpendicular walls provide the return at the facade corner, not each window bay.
+      windowWall(mesh, frame, 0, TILE, y, top, v0, v1, family, variation, gallery && y >= 0 && variation > .63,
+        { ends: 0 });
       if (mesh.detail && (tower || variation < .36)) {
         for (const u of [.55, TILE - .55]) pilaster(mesh, frame, u, y + .02, top - .19, v0, .13);
       }
@@ -106,6 +114,16 @@ function placeRoom(mesh, cell, origin, context) {
       belt(mesh, frame, .015, TILE - .015, top - .16, v1 - v0, v0);
       if (mesh.detail) belt(mesh, frame, .055, TILE - .055, top - .34, v1 - v0, v0 + .035);
     }
+  }
+  if (!buried && cell.corners) for (const [i, dx, dz, a, b] of [[0, 1, 1, 3, 0], [1, -1, 1, 0, 1], [2, -1, -1, 1, 2], [3, 1, -1, 2, 3]]) {
+    if (!(cell.corners & (1 << i)) || isRoom(neighbors[a]) || isRoom(neighbors[b])) continue;
+    // High inboard corbels mark selected exterior turns without narrowing the floor or port.
+    const u = x + (dx < 0 ? TILE : 0) + dx * .47, v = z + (dz < 0 ? TILE : 0) + dz * .47;
+    const ceiling = underside - .045;
+    const profile = mesh.detail && ((style + (cell.variant ?? 0)) & 1) ?
+      [[-.11, ceiling - .48], [-.055, ceiling - .32], [.13, ceiling - .15], [.13, ceiling]] :
+      [[-.11, ceiling - .48], [.13, ceiling - .15], [.13, ceiling]];
+    moulding(mesh, u, v, .25, .25, profile, 3);
   }
   if (gallery && (cell.feature === 'vault' || (!buried && variation > .73))) {
     const frame = frameFor(x, z, cell.dir & 1);
@@ -217,19 +235,44 @@ function stairs(mesh, cell, origin, context) {
   const frame = frameFor(x, z, opposite(d));
   const l = HALF - STAIR_HALF, r = HALF + STAIR_HALF;
   const atGrade = context.grade && y === 0;
+  const grounded = atGrade && !context.below;
   if (atGrade) for (const [a, b, side] of [[0, l, 1], [r, TILE, -1]]) {
     const [x0, , z0, x1, , z1] = bounds(frame(a, y, 0), frame(b, y, TILE));
     const towardFlight = (d + (side === 1 ? 3 : 1)) & 3;
-    flatSlab(mesh, x0, z0, x1, z1, y - .022, .25, true, (SIDE_FACES | BOTTOM) & ~(1 << towardFlight));
+    // Only the solid, rectangular foundation covers the whole filler cheek.
+    const mask = (SIDE_FACES | BOTTOM) & ~(grounded ? 1 << towardFlight : 0);
+    flatSlab(mesh, x0, z0, x1, z1, y - .022, .25, true, mask);
   }
-  stairSolid(mesh, frame, l, r, TILE, y, LEVEL, d, .46, atGrade && !context.below ? .42 : .31, atGrade && !context.below);
+  stairSolid(mesh, frame, l, r, TILE, y, LEVEL, d, .46, grounded ? .42 : .31, grounded);
   for (const [edge, sign] of [[l,-1],[r,1]]) {
     const stringer = (s, h, v) => frame(edge + v * sign, h, s);
-    beam(mesh, stringer, 0, TILE, y + .12, y + LEVEL + .12, 0, .116, .43);
+    // Both handed stringers follow the support's flat aprons at the ends.
+    const width = .106 + ((cell.variant ?? 0) & 1) * .014;
+    beam(mesh, stringer, 0, TILE, y + .12, y + LEVEL + .12, 0, width, .43);
     const lateral = (d + (sign === -1 ? 1 : 3)) & 3;
     const head = context.above?.kind === 'landing' ? context.above : null;
-    if (has(cell.rails, lateral) || has(head?.rails, lateral)) {
+    if (!atGrade || has(cell.rails, lateral) || has(head?.rails, lateral)) {
       guardrail(mesh, stringer, .055, TILE - .055, y + .037, y + LEVEL - .037, 0, context.style);
+    }
+  }
+}
+
+// A port opens only onto the flight width. The approach slab owns the two
+// transverse wings, so they rest on it and do not close the central socket.
+function stairMouths(mesh, cell, { x, y, z }, { slab, neighbors }) {
+  if (!slab) return;
+  for (let d = 0; d < 4; d++) {
+    const next = neighbors[d];
+    if (!has(cell.ports, d) || !has(next?.ports, opposite(d)) ||
+        (next.kind !== 'stair' && next.kind !== 'landing')) continue;
+    const half = slab.full ? HALF : cell.kind === 'bridge' && ((d & 1) === slab.axis) ? BRIDGE_HALF : 0;
+    if (!half) continue;
+    const frame = frameFor(x, z, d);
+    for (const [a, b] of [[HALF - half, HALF - STAIR_HALF], [HALF + STAIR_HALF, HALF + half]]) {
+      if (b <= a) continue;
+      // The slab owns the underside; the coping is inset from the walkable socket.
+      frameBox(mesh, frame, a, y, .018, b, y + 1.06, .25, SIDE_FACES | TOP);
+      frameObstacle(mesh, frame, a, y, .018, b, y + 1.06, .25);
     }
   }
 }
@@ -270,7 +313,7 @@ function lanternPost(mesh, x, z, y, height = 2.11, buried = y < -1) {
   const h = y + height - .26;
   mesh.box(x - .14, h, z - .14, x + .14, h + .32, z + .14);
   if (mesh.detail && buried) mesh.lamps.push(x, h + .16, z);
-  moulding(mesh, x, z, .18, .18, [[0,h + .29],[-.04,h + .36],[-.16,h + .48]], 2);
+  moulding(mesh, x, z, .18, .18, [[0,h + .29],[-.04,h + .36],[-.16,h + .48]], 3);
   mesh.obstruction(x - .16, y, z - .16, x + .16, y + height, z + .16);
 }
 
@@ -501,11 +544,8 @@ function solid(mesh, origin, context) {
     const r = high ? 1.67 : 1.24, inset = high ? .29 : .205;
     archWall(mesh, f, { a: 0, b: TILE, center: HALF, base, top: renderingTop, spring, rise, radius: r,
       v0: 0, v1: inset, collide: false, trim: mesh.detail, frontOnly: true,
-      window: true, pointed: context.style === 1 ? .57 : 0 });
-    frameBox(mesh, f, 0, y, 0, TILE, base, inset);
-    // The recess has a solid backing; the structural obstruction below is unchanged.
-    frameBox(mesh, f, HALF - r - .01, base - .01, inset + .007, HALF + r + .01, base + spring + rise + .021,
-      inset + .086);
+      window: true, blind: true, topCap: false, ends: 0, pointed: context.style === 1 ? .57 : 0 });
+    frameBox(mesh, f, 0, y, 0, TILE, base, inset, 5);
     if (mesh.detail) for (const u of [1.01, TILE - 1.01]) pilaster(mesh, f, u, y + .02, renderingTop - .13, 0, .185);
   }
   mesh.box(x, y, z, x + TILE, renderingTop, z + TILE, mask);
@@ -559,6 +599,7 @@ export function* buildGeometrySteps(district, { detail = true, collision = detai
     } else if (cell.kind === 'court' || cell.kind === 'terrace') {
       context.green = fieldAt(regionSeed, (district.cx ?? 0) * SIZE + x, (district.cz ?? 0) * SIZE + z, 7, 0x85e74acf);
     }
+    if (context.slab && cell.kind !== 'roof' && cell.kind !== 'deck') stairMouths(mesh, cell, origin, context);
     switch (cell.kind) {
       case 'room': case 'gallery': case 'tower': placeRoom(mesh, cell, origin, context); break;
       case 'street': case 'court': case 'terrace': outdoors(mesh, cell, origin, context); break;
@@ -569,7 +610,7 @@ export function* buildGeometrySteps(district, { detail = true, collision = detai
       case 'roof': roof(mesh, cell, origin, context); break;
       case 'solid': solid(mesh, origin, context); break;
       case 'core': buildCore(mesh, cell, origin, context); break;
-      case 'deck': buildDeck(mesh, cell, origin); break;
+      case 'deck': buildDeck(mesh, cell, origin, context); break;
       case 'canopy': buildCanopy(mesh, cell, origin); break;
     }
     if (++count % 4 === 0) yield;

@@ -1,8 +1,9 @@
 import { BAND_LEVELS } from './grid.js';
 import { TILE, LEVEL, K, KIND_NAMES, coordinates, adjacent, opposite, bit, isEnclosed, isWalkable, seedHash, hashAt, randomFrom } from './world-grid.js';
 import { planVolume, moduleOptions } from './world-plan.js';
-import { coreAt, gradeCore, planStratum, stratumBoundary, upperCornerOccupied } from './world-stratum.js';
-import { solveVolumeSteps, diagnoseVolume } from './world-wfc.js';
+import { coreAt, planGradeCore, planStratum, stratumBoundary, upperCornerOccupied } from './world-stratum.js';
+import { ornamentCorners } from './world-grammar.js';
+import { solveVolumeSteps, diagnoseCirculation } from './world-wfc.js';
 
 export { SIZE, TILE, LEVEL, WIDTH } from './grid.js';
 export { coreAt, CORE_DIR, stratumLevel, stratumSockets } from './world-stratum.js';
@@ -21,25 +22,7 @@ function guardEdges(i, modules) {
   return rails;
 }
 
-function allReachable(modules, start) {
-  const seen = new Uint8Array(modules.length), queue = [];
-  const usable = kind => isWalkable(kind) || kind === K.landing;
-  function visit(i) {
-    if (i < 0 || seen[i] || !usable(modules[i]?.kind)) return;
-    queue.push(i);
-    seen[i] = 1;
-  }
-  visit(start);
-  for (let n = 0; n < queue.length; n++) {
-    const i = queue[n], { kind, ports } = modules[i];
-    for (let d = 0; d < 4; d++) if (ports & bit(d)) visit(adjacent(i, d));
-    if (kind === K.stair || kind === K.core) visit(adjacent(i, 4));
-    if (kind === K.landing || kind === K.core) visit(adjacent(i, 5));
-  }
-  return modules.every(({ kind }, i) => !usable(kind) || seen[i]);
-}
-
-export function* generateDistrictSteps(seed, cx, cz, cy = 0) {
+export function* generateDistrictSteps(seed, cx, cz, cy = 0, { observationBudget } = {}) {
   if (!Number.isInteger(cy) || cy > 0) throw new RangeError(`WFC district band ${cy} is above the world envelope`);
   const word = seedHash(seed);
   const districtWord = hashAt(cy === 0 ? word : hashAt(word, cy, 0, 0x7db92ddb), cx, cz, 0x5128d66b);
@@ -58,17 +41,22 @@ export function* generateDistrictSteps(seed, cx, cz, cy = 0) {
   } else {
     plan = planStratum(word, cx, cz, cy, random);
   }
+  if (cy === 0 && core) planGradeCore(plan.slots);
   const boundary = stratumBoundary(word, cx, cz, cy);
   const yOffset = cy * BAND_LEVELS;
-  const needsGradeCore = cy === 0 && core;
-  const gradeBoundary = needsGradeCore ? (i, d) => d < 4 ? boundary(i, d) : undefined : boundary;
+  const options = plan.options ?? moduleOptions(plan.slots);
+  // The unextended scaffold (before optional branches and ornament) supplies a
+  // known candidate. It is checked against the exact same contracts on recovery.
+  const witness = options.map(domain => domain[0]);
+  const validate = modules => diagnoseCirculation(modules, plan.spawn, yOffset);
   yield;
-  const layout = yield* solveVolumeSteps(plan.options ?? moduleOptions(plan.slots), random, undefined, gradeBoundary, yOffset);
-  const modules = needsGradeCore ? gradeCore(layout.modules) : layout.modules;
-  const problem = diagnoseVolume(modules, boundary, yOffset);
-  if (problem || !allReachable(modules, plan.spawn)) {
-    throw new Error(`WFC district ${cx},${cy},${cz} (seed ${JSON.stringify(seed)}): ${problem ? JSON.stringify(problem) : 'disconnected circulation'}`);
+  let layout;
+  try {
+    layout = yield* solveVolumeSteps(options, random, observationBudget, boundary, yOffset, { witness, validate });
+  } catch (error) {
+    throw new Error(`WFC district ${cx},${cy},${cz} (seed ${JSON.stringify(seed)}): ${error.message}`);
   }
+  const { modules } = layout;
   const cells = [];
   const gates = [];
   for (let i = 0; i < modules.length; i++) {
@@ -77,6 +65,8 @@ export function* generateDistrictSteps(seed, cx, cz, cy = 0) {
     const { x, y, z } = coordinates[i];
     const variant = hashAt(districtWord, x, z, y * 137 + kind * 53) & 3;
     const cell = { x, y, z, kind: KIND_NAMES[kind], ports, rails: guardEdges(i, modules), dir, variant };
+    const corners = ornamentCorners(kind, hashAt(districtWord, x, z, 0x39603aa5 ^ (y * 137 + kind * 53)));
+    if (corners !== undefined) cell.corners = corners;
     if (cap) cell.cap = true;
     if (typed & ports) { cell.typed = typed & ports; cell.frontage = frontage; }
     if (form) cell.form = form;
@@ -98,7 +88,7 @@ export function* generateDistrictSteps(seed, cx, cz, cy = 0) {
   };
 }
 
-export function generateDistrict(seed, cx, cz, cy = 0) {
-  const steps = generateDistrictSteps(seed, cx, cz, cy);
+export function generateDistrict(seed, cx, cz, cy = 0, limits) {
+  const steps = generateDistrictSteps(seed, cx, cz, cy, limits);
   for (let step = steps.next(); ; step = steps.next()) if (step.done) return step.value;
 }

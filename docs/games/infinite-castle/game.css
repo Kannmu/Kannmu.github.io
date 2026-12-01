@@ -1,0 +1,555 @@
+body {
+  margin: 0;
+  background: #101520;
+}
+
+#castle {
+  --ink: #101520;
+  --panel: #151c29;
+  --ivory: #fff3dc;
+  --gold: #f0c785;
+  --gold-light: #ffe4ab;
+  --muted: #d3c7b1;
+  --stroke: #a48b63;
+  --frame: rgb(233 205 156 / 30%);
+  --control: 3rem;
+  --serif: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --edge: clamp(1.125rem, 4vw, 4.5rem);
+  --top: max(1.125rem, env(safe-area-inset-top, 0px) + 0.75rem);
+  --left: max(var(--edge), env(safe-area-inset-left, 0px) + 0.75rem);
+  --right: max(var(--edge), env(safe-area-inset-right, 0px) + 0.75rem);
+  --bottom: max(clamp(2rem, 6vh, 4.25rem), env(safe-area-inset-bottom, 0px) + 1.125rem);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-block-size: 100vh;
+  min-block-size: 100dvh;
+  color-scheme: dark;
+  background: var(--ink);
+  color: var(--ivory);
+  font: 1rem/1.45 system-ui, sans-serif;
+}
+
+#castle:lang(zh-CN) {
+  --serif: 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', SimSun, serif;
+}
+
+#castle:fullscreen {
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+#castle[data-touch='true'] {
+  --touch-display: flex;
+}
+
+@media (pointer: coarse) {
+  #castle { --touch-display: flex; }
+}
+
+#scene,
+#cover {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+#scene {
+  content-visibility: auto;
+}
+
+#city {
+  display: block;
+  visibility: hidden;
+  inline-size: 100%;
+  block-size: 100%;
+  touch-action: none;
+}
+
+#cover {
+  object-fit: cover;
+  object-position: 58% 50%;
+}
+
+#castle:is([data-session='playing'], [data-session='paused']) :is(#cover, #title-screen) {
+  display: none;
+}
+
+#castle:is([data-session='playing'], [data-session='paused']) #city {
+  visibility: visible;
+}
+
+#title-screen {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: clamp(3rem, 8vh, 6rem);
+  padding: var(--top) var(--right) var(--bottom) var(--left);
+  background:
+    linear-gradient(90deg, rgb(9 13 22 / 72%), rgb(9 13 22 / 23%) 54%, transparent 76%),
+    linear-gradient(0deg, #0b1019 0%, rgb(10 14 23 / 70%) 26%, transparent 67%, rgb(9 13 22 / 36%) 100%);
+}
+
+.castle-frame {
+  position: absolute;
+  pointer-events: none;
+  inset: 0.625rem max(0.625rem, env(safe-area-inset-right, 0px)) max(0.625rem, env(safe-area-inset-bottom, 0px)) max(0.625rem, env(safe-area-inset-left, 0px));
+  border: 1px solid var(--frame);
+  background:
+    linear-gradient(var(--gold), var(--gold)) top left / 1.2rem 1px,
+    linear-gradient(var(--gold), var(--gold)) top left / 1px 1.2rem,
+    linear-gradient(var(--gold), var(--gold)) bottom right / 1.2rem 1px,
+    linear-gradient(var(--gold), var(--gold)) bottom right / 1px 1.2rem;
+  background-repeat: no-repeat;
+}
+
+.castle-nav,
+.castle-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.castle-nav {
+  justify-content: space-between;
+}
+
+#castle .castle-action,
+#seed {
+  box-sizing: border-box;
+  min-block-size: var(--control);
+  min-inline-size: var(--control);
+  border: 1px solid var(--stroke);
+  border-radius: 0.125rem;
+  background: rgb(15 21 32 / 96%);
+  color: var(--ivory);
+  font: inherit;
+}
+
+#castle .castle-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#castle .castle-action:where(:hover, :active):not(:disabled) {
+  background: #283141;
+}
+
+#castle .castle-action:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+#castle :where(a, button, input):focus-visible {
+  outline: 2px solid #fff3c7;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--ink);
+}
+
+#castle .castle-action[hidden],
+#castle [hidden] {
+  display: none;
+}
+
+#castle .ui-icon {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+#castle .castle-icon {
+  padding-inline: 0.5rem;
+}
+
+#castle .castle-brand {
+  gap: 0.65rem;
+  border-color: transparent;
+  background: var(--ink);
+  padding-inline: 0.5rem 0.65rem;
+}
+
+.castle-brand svg {
+  flex: none;
+  color: var(--gold);
+}
+
+.castle-title {
+  position: relative;
+  align-self: end;
+  justify-self: start;
+  inline-size: min(100%, 36rem);
+}
+
+.castle-name {
+  margin: 0 0 1.375rem;
+  font: 400 3.65rem/0.93 var(--serif);
+  overflow-wrap: break-word;
+  text-shadow: 0 0.06em 0.35em rgb(0 0 0 / 65%);
+}
+
+.castle-name > span {
+  display: block;
+  color: var(--gold-light);
+}
+
+#castle:lang(zh-CN) .castle-name {
+  font-weight: 600;
+  line-height: 1.08;
+}
+
+.castle-entry {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.625rem 1rem;
+  padding-block-start: 1.125rem;
+  border-block-start: 1px solid var(--frame);
+}
+
+.castle-entry::before {
+  content: '';
+  position: absolute;
+  inline-size: 3.25rem;
+  block-size: 2px;
+  inset-block-start: -1px;
+  inset-inline-start: 0;
+  background: var(--gold);
+}
+
+#castle .castle-primary {
+  gap: 0.75rem 1.125rem;
+  min-block-size: 3.375rem;
+  justify-content: space-between;
+  padding-inline: 1.125rem;
+  border-color: #fae3b2;
+  background: var(--gold);
+  color: #1c1821;
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+#castle .castle-primary:where(:hover, :active):not(:disabled) {
+  background: var(--gold-light);
+}
+
+.castle-seed {
+  flex: 1 1 10rem;
+  min-inline-size: 0;
+}
+
+.castle-seed label {
+  display: block;
+  margin-block-end: 0.25rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.castle-seed-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem;
+}
+
+#seed {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 3.375rem;
+  padding: 0.5rem 0.625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.castle-status {
+  margin: 0.75rem 0 0;
+  color: var(--gold-light);
+  font-size: 0.875rem;
+  text-wrap: pretty;
+}
+
+#castle[data-session='error'] #status {
+  color: #ffd1bc;
+}
+
+/* The HUD passes pointer input through to the scene except at the controls. */
+#state-hud {
+  position: absolute;
+  inset: 0;
+  display: none;
+  pointer-events: none;
+}
+
+#castle:is([data-session='playing'], [data-session='paused']) #state-hud {
+  display: block;
+}
+
+#state-hud button {
+  pointer-events: auto;
+}
+
+.castle-readout,
+.castle-hud-actions {
+  position: absolute;
+  inset-block-start: var(--top);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0;
+}
+
+.castle-readout {
+  inset-inline-start: var(--left);
+  display: grid;
+  gap: 0.125rem 0.875rem;
+  max-inline-size: calc(53% - var(--left));
+  padding: 0.5rem 0.625rem;
+  border-inline-start: 2px solid var(--gold);
+  background: rgb(11 16 24 / 94%);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.castle-readout div {
+  min-inline-size: 0;
+}
+
+.castle-readout dt {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.castle-readout dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.castle-hud-actions {
+  justify-content: end;
+  inset-inline-end: var(--right);
+  max-inline-size: calc(47% - var(--right));
+}
+
+#castle .castle-mode {
+  min-inline-size: 4.625rem;
+  color: var(--gold-light);
+}
+
+#castle[data-mode='fly'] .castle-mode {
+  border-color: var(--gold);
+  background: #383029;
+}
+
+#castle[data-mode='walk'] .castle-mode-fly,
+#castle[data-mode='fly'] .castle-mode-walk {
+  display: none;
+}
+
+.castle-reticle {
+  display: none;
+  position: absolute;
+  inset: 50% auto auto 50%;
+  inline-size: 0.3125rem;
+  block-size: 0.3125rem;
+  border: 1px solid rgb(0 0 0 / 85%);
+  border-radius: 50%;
+  background: var(--ivory);
+  transform: translate(-50%, -50%);
+}
+
+#castle[data-session='playing'][data-locked='true'] .castle-reticle {
+  display: block;
+}
+
+.castle-notice {
+  position: absolute;
+  inset-block-end: max(1rem, env(safe-area-inset-bottom, 0px) + 0.5rem);
+  inset-inline: max(var(--left), 1rem) max(var(--right), 1rem);
+  inline-size: fit-content;
+  margin: 0 auto;
+  text-align: center;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.castle-notice:not(:empty) {
+  box-sizing: border-box;
+  max-inline-size: calc(100% - var(--left) - var(--right));
+  padding: 0.5rem 0.75rem;
+  border-block-end: 1px solid var(--gold);
+  background: rgb(11 16 24 / 96%);
+}
+
+#stick,
+.castle-touch {
+  display: none;
+  position: absolute;
+  inset-block-end: var(--bottom);
+  touch-action: none;
+  user-select: none;
+}
+
+#castle[data-session='playing'] :is(#stick, .castle-touch) {
+  display: var(--touch-display, none);
+}
+
+#stick {
+  --stick-size: clamp(4.5rem, 20vw, 6.5rem);
+  inset-inline-start: var(--left);
+  inline-size: var(--stick-size);
+  aspect-ratio: 1;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--stroke);
+  border-radius: 50%;
+  background: rgb(10 16 25 / 82%);
+}
+
+#stick.drag {
+  inset-block-end: auto;
+  inset-block-start: clamp(4rem, var(--stick-y), calc(100% - 4rem));
+  inset-inline-start: clamp(4rem, var(--stick-x), calc(100% - 4rem));
+  transform: translate(-50%, -50%);
+}
+
+#stick > span {
+  inline-size: 43%;
+  aspect-ratio: 1;
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+  background: #554630;
+  pointer-events: none;
+}
+
+.castle-touch {
+  inset-inline-end: var(--right);
+  max-inline-size: calc(100% - var(--left) - var(--right) - clamp(4.5rem, 20vw, 6.5rem) - 0.75rem);
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 0.375rem;
+  pointer-events: none;
+}
+
+#castle .castle-touch button {
+  touch-action: none;
+}
+
+#castle[data-mode='walk'] :is(#rise, #sink),
+#castle[data-mode='fly'] :is(#jump, #sprint, #crouch) {
+  display: none;
+}
+
+#castle .castle-touch button[aria-pressed='true'] {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.castle-dialog {
+  box-sizing: border-box;
+  inline-size: min(100% - 2rem, 23rem);
+  max-block-size: calc(100vh - 2rem);
+  max-block-size: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 1px solid var(--stroke);
+  border-block-start: 2px solid var(--gold);
+  border-radius: 0.125rem;
+  background: var(--panel);
+  color: var(--ivory);
+}
+
+.castle-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.castle-dialog::backdrop {
+  background: rgb(6 9 15 / 78%);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.castle-dialog h1 {
+  margin: 0 0 1rem;
+  font: 400 2.5rem/1.08 var(--serif);
+  text-wrap: balance;
+}
+
+.castle-dialog-actions {
+  display: grid;
+  gap: 0.5rem;
+}
+
+#castle .castle-dialog-actions .castle-action {
+  justify-content: start;
+}
+
+@media (max-width: 36rem) {
+  #title-screen {
+    background:
+      linear-gradient(0deg, #0b1019 0%, rgb(10 14 23 / 91%) 18%, rgb(10 14 23 / 18%) 62%, transparent 72%, rgb(9 13 22 / 43%) 100%);
+  }
+  #cover { object-position: 61% 50%; }
+  .castle-entry { flex-direction: column; align-items: stretch; }
+  .castle-seed { flex-basis: auto; }
+  .castle-readout { max-inline-size: calc(40% - var(--left) - 0.75rem); }
+  .castle-hud-actions { max-inline-size: calc(60% - var(--right)); }
+}
+
+@media (max-width: 27rem) {
+  #castle .castle-nav .castle-action { gap: 0.375rem; padding-inline: 0.5rem; }
+  #castle .castle-nav .ui-icon { inline-size: 0.875rem; block-size: 0.875rem; }
+}
+
+@media (max-width: 24rem) {
+  #castle .castle-action { gap: 0.375rem; padding-inline: 0.5rem; }
+  #castle .castle-primary { padding-inline: 0.875rem; }
+}
+
+@media (max-width: 22rem) {
+  .castle-brand span {
+    position: absolute;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  #castle .castle-mode { min-inline-size: 3.625rem; }
+  #toggle-mode .ui-icon { display: none; }
+}
+
+@media (min-width: 40rem) {
+  .castle-name { font-size: 5rem; }
+  .castle-readout { grid-template-columns: repeat(2, minmax(0, auto)); }
+}
+
+@media (min-width: 64rem) and (min-height: 34rem) {
+  .castle-name { font-size: 7rem; }
+}
+
+@media (min-width: 80rem) and (min-height: 47rem) {
+  .castle-name { font-size: 9rem; }
+}
+
+@media (max-height: 31rem) and (min-width: 37rem) {
+  #title-screen { gap: 1rem; }
+  .castle-name > span { display: inline; }
+}
+
+@media (forced-colors: active) {
+  #title-screen { background: Canvas; }
+  #castle .castle-action { border-color: ButtonText; }
+  #castle :where(a, button, input):focus-visible { outline-color: Highlight; }
+  .castle-reticle { forced-color-adjust: none; }
+}

@@ -34,7 +34,7 @@ asset_versions:
   article_archive_css: 'c361618c2562'
   article_archive_js: 'ca61ecb3798c'
   foldlight_css: '842b3b41a156'
-  foldlight_runtime: '31ad2b3f0c44'
+  foldlight_runtime: '90b297cedf40'
 # Keep the publisher in sync with ads.txt and the standalone tools' Vite builds.
 adsense_publisher: ca-pub-7629675373716127
 

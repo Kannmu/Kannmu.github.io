@@ -1,0 +1,36 @@
+{%- assign t = site.data.infinite_castle[page.lang] -%}
+{%- assign back = page.url | remove: 'guide/' -%}
+<p><a id="back-to-castle" href="{{ back | relative_url }}">{% include ui-icon.html name='arrow-left' %} {{ t.back_to_castle | escape }}</a></p>
+<p>{{ t.drop_tip | escape }}</p>
+
+<h2>{{ t.keyboard | escape }}</h2>
+<dl>
+  <dt>{{ t.move | escape }}</dt><dd><kbd>WASD</kbd> / <kbd>{{ t.arrows | escape }}</kbd></dd>
+  <dt>{{ t.look | escape }}</dt><dd>{{ t.mouse | escape }} / <kbd>IJKL</kbd></dd>
+  <dt>{{ t.jump | escape }}</dt><dd><kbd>{{ t.space | escape }}</kbd></dd>
+  <dt>{{ t.run | escape }}</dt><dd><kbd>Shift</kbd></dd>
+  <dt>{{ t.crouch | escape }}</dt><dd><kbd>C</kbd></dd>
+  <dt>{{ t.switch_mode | escape }}</dt><dd><kbd>V</kbd> / <kbd>M</kbd></dd>
+  <dt>{{ t.rise | escape }}</dt><dd><kbd>Q</kbd> / <kbd>{{ t.space | escape }}</kbd></dd>
+  <dt>{{ t.sink | escape }}</dt><dd><kbd>E</kbd> / <kbd>C</kbd></dd>
+  <dt>{{ t.pause | escape }}</dt><dd><kbd>Esc</kbd></dd>
+</dl>
+
+<h2>{{ t.touch | escape }}</h2>
+<dl>
+  <dt>{{ t.move | escape }}</dt><dd>{{ t.joystick | escape }}</dd>
+  <dt>{{ t.look | escape }}</dt><dd>{{ t.swipe | escape }}</dd>
+  <dt>{{ t.switch_mode | escape }}</dt><dd>{{ t.mode_switch_name | escape }}</dd>
+</dl>
+
+<script>
+  (() => {
+    const seed = new URLSearchParams(location.search).get('seed');
+    if (!seed) return;
+    for (const link of document.querySelectorAll('#back-to-castle, a[data-site-language]')) {
+      const target = new URL(link.href);
+      target.searchParams.set('seed', seed);
+      link.href = target.href;
+    }
+  })();
+</script>

@@ -8,9 +8,10 @@ export function frameBox(mesh, frame, u0, y0, v0, u1, y1, v1, mask) {
     return;
   }
   // The caller's side bits follow the local frame: front, right, back, left.
-  const p = frame(0, 0, 0), q = frame(0, 0, 1);
+  const p = frame(0, 0, 0), q = frame(0, 0, 1), r = frame(1, 0, 0);
   const d = q[0] < p[0] ? 1 : q[0] > p[0] ? 3 : q[2] < p[2] ? 2 : 0;
-  const local = mask & SIDE_FACES;
+  const reflected = (r[0] - p[0]) * (q[2] - p[2]) < (r[2] - p[2]) * (q[0] - p[0]);
+  const local = reflected ? (mask & 5) | ((mask & 2) << 2) | ((mask & 8) >> 2) : mask & SIDE_FACES;
   const sides = ((local << d) | (local >> (4 - d))) & SIDE_FACES;
   mesh.box(...bounds(frame(u0, y0, v0), frame(u1, y1, v1)), sides | (mask & (TOP | BOTTOM)));
 }
@@ -22,12 +23,11 @@ export function frameObstacle(mesh, frame, u0, y0, v0, u1, y1, v1) {
   if (mesh.collision) mesh.obstruction(...bounds(frame(u0, y0, v0), frame(u1, y1, v1)));
 }
 
-export function lintelWall(mesh, frame, { a, b, center, base, top, spring, radius, v0, v1, trim, topCap = true }) {
+export function lintelWall(mesh, frame, options) {
+  const { center, base, spring, radius, v0, v1, trim } = options;
   const left = center - radius, right = center + radius, head = base + spring;
-  for (const [u0, y0, u1, ends] of [[a, base, left, 10], [right, base, b, 10], [left, head, right, 0]]) {
-    wallBox(mesh, frame, u0, y0, v0, u1, top, v1, { top: topCap, bottom: y0 === head, ends });
-    frameObstacle(mesh, frame, u0, y0, v0, u1, top, v1);
-  }
+  // Reuse the web/jamb junctions rather than leaving a full-height end face behind the lintel.
+  archWall(mesh, frame, { ...options, rise: 0, trim: false });
   if (!trim) return;
   belt(mesh, frame, left - .24, right + .24, head + .028, v1 - v0, v0);
   if (mesh.detail) for (const u of [left - .16, right + .16]) pilaster(mesh, frame, u, base, head, v0, .13);
@@ -44,25 +44,25 @@ export function pilaster(mesh, frame, u, base, top, v, width) {
   }
 }
 
-// A single course with a square shadow joint and a slanted weather edge on each face.
+// Extrude the whole weather edge; the ends remain visible at window jambs and free corners.
 export function belt(mesh, frame, u0, u1, y, depth, v) {
-  const full = [[-.025, -.02], [0, -.13], [.10, -.13], [.15, -.065], [.15, depth + .055], [.10, depth + .10], [-.02, depth + .045]];
-  const a = mesh.detail ? full : [full[1], full[2], full[4], full[6]];
-  for (let i = 0; i < a.length - 1; i++) {
-    const [ha, va] = a[i], [hb, vb] = a[i + 1];
-    mesh.face([frame(u1, y + ha, v + va), frame(u0, y + ha, v + va),
-      frame(u0, y + hb, v + vb), frame(u1, y + hb, v + vb)]);
-  }
+  const profile = [[v - .13, y], [v - .13, y + .10], [v - .065, y + .15],
+    [v + depth + .055, y + .15], [v + depth + .10, y + .10], [v + depth + .045, y - .025]];
+  const shape = mesh.detail ? profile : [profile[0], [v + depth * .5, y + .15], profile[5]];
+  extrude(mesh, (w, h, u) => frame(u, h, w), shape, u0, u1);
 }
 
-export function column(mesh, x, z, y, h, r, collision = false) {
+export function column(mesh, x, z, y, h, r, collision = false, family = 0) {
   const plinth = r * 1.42;
   mesh.box(x - plinth, y, z - plinth, x + plinth, y + .13, z + plinth);
   if (mesh.detail) {
-    lathe(mesh, x, z, [[r * 1.27,y + .13],[r * .99,y + .26],[r * .84,y + h - .40],
-      [r * 1.05,y + h - .22],[r * 1.29,y + h - .15]], 8);
+    const round = family !== 2;
+    const waist = family === 1 ? .75 : family === 3 ? 1 : .84;
+    const collar = family === 3 ? 1.21 : 1.05;
+    lathe(mesh, x, z, [[r * 1.27,y + .13],[r * .99,y + .26],[r * waist,y + h - .40],
+      [r * collar,y + h - .22],[r * 1.29,y + h - .15]], round ? 8 : 4, { smooth: round });
   } else {
-    lathe(mesh, x, z, [[r,y + .12],[r * .84,y + h - .18]], 4);
+    lathe(mesh, x, z, [[r,y + .12],[r * .84,y + h - .15]], 4, { caps: 0 });
   }
   mesh.box(x - plinth, y + h - .15, z - plinth, x + plinth, y + h, z + plinth);
   if (collision) mesh.obstruction(x - plinth, y, z - plinth, x + plinth, y + h, z + plinth);
@@ -72,9 +72,9 @@ export function column(mesh, x, z, y, h, r, collision = false) {
 // shallow radial joints in the extra facade layer so seams never turn into collision holes.
 export function archWall(mesh, frame, options) {
   const { a, b, center, base, top, spring, rise, radius, v0, v1, collide = true,
-    trim = true, frontOnly = false, window = false, pointed = 0, topCap = true, ends = 10 } = options;
+    trim = true, frontOnly = false, window = false, blind = false, pointed = 0, topCap = true, bottomCap = false, ends = 10 } = options;
   // Shared perimeter coordinates keep the aperture intact across LODs.
-  const steps = window ? 4 : 8;
+  const steps = rise ? (window ? 4 : 8) : 1;
   const rim = window ? .133 : .27;
   const openLeft = center - radius, openRight = center + radius;
   const shoulder = (t, extra = 0) => archPoint(center, base, spring, rise, radius, t, pointed, extra);
@@ -85,21 +85,28 @@ export function archWall(mesh, frame, options) {
   const [ux, , uz] = frame(1, 0, 0);
   const alongU = [ux - inside, 0, uz - along];
   const springY = base + spring;
-  for (const [v, normal] of [[v0, front], [v1, back]]) {
+  if (blind) {
+    mesh.face([[openLeft, base], [openRight, base], ...web.toReversed()].map(p => frame(...p, v1)), front);
+    mesh.face([frame(openLeft, base, v0), frame(openRight, base, v0), frame(openRight, base, v1), frame(openLeft, base, v1)], [0, 1, 0]);
+  }
+  for (const [v, normal] of blind ? [[v0, front]] : [[v0, front], [v1, back]]) {
     mesh.face([[a, base], [openLeft, base], [openLeft, springY], [openLeft, top], [a, top]].map(p => frame(...p, v)),
       normal, false, undefined, [0, 1, 2, 0, 2, 3, 0, 3, 4]);
     mesh.face([[b, base], [openRight, base], [openRight, springY], [openRight, top], [b, top]].map(p => frame(...p, v)),
       normal, false, undefined, [0, 1, 2, 0, 2, 3, 0, 3, 4]);
     mesh.face(web.flatMap(([u, y]) => [frame(u, y, v), frame(u, top, v)]), normal, true);
   }
-  if (!window) for (const [edge, sign, bit] of [[a, -1, 8], [b, 1, 2]]) {
+  for (const [edge, sign, bit] of [[a, -1, 8], [b, 1, 2]]) {
     if (!(ends & bit)) continue;
     mesh.face([frame(edge, base, v0), frame(edge, base, v1), frame(edge, top, v1), frame(edge, top, v0)],
       [alongU[0] * sign, 0, alongU[2] * sign]);
   }
-  if (!window && topCap) {
+  if (topCap) {
     const nodes = [a, ...web.map(([u]) => u), b];
     mesh.face(nodes.flatMap(u => [frame(u, top, v0), frame(u, top, v1)]), [0, 1, 0], true);
+  }
+  if (bottomCap) for (const [u, w] of [[a, openLeft], [openRight, b]]) {
+    mesh.face([frame(u, base, v0), frame(w, base, v0), frame(w, base, v1), frame(u, base, v1)], [0, -1, 0]);
   }
   if (collide) {
     frameObstacle(mesh, frame, a, base, v0, openLeft, top, v1);
@@ -127,9 +134,9 @@ export function archWall(mesh, frame, options) {
       mesh.face([frame(...a, v), frame(...b, v), frame(...b, offset), frame(...a, offset)],
         [0, edge ? 1 : -1, 0]);
     }
-    for (const [pair, sign] of [[band[0], -1], [band.at(-1), 1]]) {
+    for (const pair of [band[0], band.at(-1)]) {
       mesh.face([frame(...pair[0], v), frame(...pair[1], v), frame(...pair[1], offset), frame(...pair[0], offset)],
-        [sign * alongU[0], 0, sign * alongU[2]]);
+        [0, -1, 0]);
     }
   }
   if (!trim || window) return;
@@ -149,23 +156,19 @@ const WINDOWS = [
   [2, .97, 1.13, 1.52, 0, 0], [2, .65, .93, 1.37, .68, .18],
 ];
 
-export function windowWall(mesh, frame, a, b, y, top, v0, v1, style, variation, open = false) {
+export function windowWall(mesh, frame, a, b, y, top, v0, v1, style, variation, open = false,
+  { topCap = false, bottomCap = false, ends = 10 } = {}) {
   const [count, radius, sill, spring, rise, pointed] = WINDOWS[style] ?? WINDOWS[0];
   const low = y + sill, high = low + spring, depth = v1 - v0, bay = (b - a) / count;
-  wallBox(mesh, frame, a, y, v0, b, low, v1);
+  wallBox(mesh, frame, a, y, v0, b, low, v1, { bottom: bottomCap, ends });
   for (let i = 0; i < count; i++) {
     const start = a + i * bay, end = start + bay;
     const u = (start + end) / 2, l = u - radius, r = u + radius;
     const recessed = v0 + depth * .78;
-    if (rise) {
-      archWall(mesh, frame, { a: start, b: end, center: u, base: low, top, spring, rise, radius, v0, v1,
-        collide: false, trim: style !== 1, pointed, window: true, frontOnly: true });
-    } else {
-      wallBox(mesh, frame, start, low, v0, l, top, v1, { ends: 2 | (i === 0 ? 8 : 0) });
-      wallBox(mesh, frame, r, low, v0, end, top, v1, { ends: 8 | (i === count - 1 ? 2 : 0) });
-      wallBox(mesh, frame, l, high, v0, r, top, v1, { bottom: true, ends: 0 });
-      frameBox(mesh, frame, l - .16, high, v0 - .105, r + .16, high + .15, v0 + .025);
-    }
+    archWall(mesh, frame, { a: start, b: end, center: u, base: low, top, spring, rise, radius, v0, v1,
+      collide: false, trim: Boolean(rise) && style !== 1, pointed, window: true, frontOnly: true, topCap,
+      ends: (i === 0 ? ends & 8 : 0) | (i === count - 1 ? ends & 2 : 0) });
+    if (!rise) frameBox(mesh, frame, l - .16, high, v0 - .105, r + .16, high + .15, v0 + .025);
     const isOpen = open || (variation + i * .37) % 1 < .23;
     if (!isOpen) {
       const profile = [[l, low], [r, low]];
@@ -231,7 +234,7 @@ export function dome(mesh, x, y, z, radius, height, hero = false) {
     profile.push([i === rings ? 0 : radius * Math.cos(angle) * (1 + .12 * Math.sin(angle)),
       y + .64 + height * Math.sin(angle)]);
   }
-  lathe(mesh, x, z, profile, n);
+  lathe(mesh, x, z, profile, n, { smooth: true });
   pavilion(mesh, x, y + height + .58, z, hero ? .66 : .47, hero ? 1.22 : .73, true);
 }
 

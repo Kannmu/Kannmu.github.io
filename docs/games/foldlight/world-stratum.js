@@ -66,26 +66,25 @@ export function upperCornerOccupied(slots) {
   return false;
 }
 
-// Preserve the grade solve, including its RNG order. The core is a fixed
-// assembly: move a corner turn around the 2x2 block and leave one east door.
-export function gradeCore(modules) {
+// Fix the core in the planner, before any face or reachability checks run.
+// Move a corner turn around the 2x2 block and leave one typed east door.
+export function planGradeCore(slots) {
   const corner = index(0, 0, 0), east = index(1, 0, 0), south = index(0, 0, 1), inner = index(1, 0, 1);
-  const old = modules[corner], connectedSouth = old.ports & bit(2), connectedEast = old.ports & CORE;
-  if (!isWalkable(modules[east].kind) || !isWalkable(modules[south].kind) || !isWalkable(modules[inner].kind)) {
+  const old = slots[corner], connectedSouth = old.ports & bit(2), connectedEast = old.ports & CORE;
+  if (!isWalkable(slots[east].kind) || !isWalkable(slots[south].kind) || !isWalkable(slots[inner].kind)) {
     throw new Error('Strata plan: grade core has no clear approach');
   }
-  if (connectedSouth) modules[south] = { ...modules[south], ports: modules[south].ports & ~bit(0) };
+  if (connectedSouth) slots[south].ports &= ~bit(0);
   if (connectedSouth && connectedEast) {
-    modules[south] = { ...modules[south], ports: modules[south].ports | CORE };
-    modules[east] = { ...modules[east], ports: modules[east].ports | bit(2) };
-    modules[inner] = { ...modules[inner], ports: modules[inner].ports | oppositeCore | bit(0) };
+    slots[south].ports |= CORE;
+    slots[east].ports |= bit(2);
+    slots[inner].ports |= oppositeCore | bit(0);
   }
-  modules[east] = { ...modules[east], ports: modules[east].ports | oppositeCore,
-    typed: (modules[east].typed ?? 0) | oppositeCore, frontage: ARCH };
+  slots[east].ports |= oppositeCore;
+  slots[east].portal = oppositeCore;
   for (let y = MIN_Y; y <= MAX_Y; y++) {
-    modules[index(0, y, 0)] = { ...coreModule(y === 0), ...(y === MAX_Y ? { cap: true } : {}) };
+    slots[index(0, y, 0)] = { modules: [{ ...coreModule(y === 0), ...(y === MAX_Y ? { cap: true } : {}) }] };
   }
-  return modules;
 }
 
 export function planStratum(seed, cx, cz, cy, random) {

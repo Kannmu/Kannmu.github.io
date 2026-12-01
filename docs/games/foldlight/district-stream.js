@@ -11,7 +11,7 @@ const gapTo = (x, z, left, top) => Math.hypot(Math.max(0, left - x, x - left - W
 const riseTo = (y, cy) => Math.max(0, bandBase(cy) - y, y - bandBase(cy) - BAND_HEIGHT);
 const compareJobs = (a, b) => a.distance - b.distance || a.cz - b.cz || a.cx - b.cx || a.cy - b.cy;
 
-function sampleFocus(x, z, { y, vx = 0, vy = 0, vz = 0, yaw = 0 }) {
+function sampleFocus(x, z, { y, vx = 0, vy = 0, vz = 0, yaw = 0, topBand = 0, falling = false }) {
   const speed = Math.hypot(vx, vz);
   const lead = Math.min(WIDTH * .92, speed * 2.6);
   const sx = Math.floor(x / SECTOR), sz = Math.floor(z / SECTOR);
@@ -20,18 +20,19 @@ function sampleFocus(x, z, { y, vx = 0, vy = 0, vz = 0, yaw = 0 }) {
   const heading = Math.round(yaw / HEADING);
   const threeD = Number.isFinite(y), sy = threeD ? Math.floor(y / LEVEL) : 0;
   const dy = threeD ? Math.round(Math.max(-BAND_HEIGHT, Math.min(BAND_HEIGHT, vy * 2.6)) / LEVEL) : 0;
-  const cy = threeD ? Math.min(0, bandAt(y + .0001)) : 0;
+  const cy = threeD ? Math.min(topBand, bandAt(y + .0001)) : 0;
   const cx0 = Math.floor((x - BODY_MARGIN) / WIDTH), cx1 = Math.floor((x + BODY_MARGIN) / WIDTH);
   const cz0 = Math.floor((z - BODY_MARGIN) / WIDTH), cz1 = Math.floor((z + BODY_MARGIN) / WIDTH);
-  const cy0 = threeD ? Math.min(0, bandAt(y - VERTICAL_PREFETCH)) : cy;
-  const cy1 = threeD ? Math.min(0, bandAt(y + VERTICAL_PREFETCH)) : cy;
-  return { key: `${sx},${sz},${sy},${cy},${dx},${dz},${dy},${heading},${cx0},${cx1},${cz0},${cz1},${cy0},${cy1},${threeD}`,
+  // Look a full band ahead of a fall so collision arrives before the fast descent.
+  const cy0 = threeD ? Math.min(topBand, bandAt(y - (falling ? BAND_HEIGHT : VERTICAL_PREFETCH))) : cy;
+  const cy1 = threeD ? Math.min(topBand, bandAt(y + VERTICAL_PREFETCH)) : cy;
+  return { key: `${sx},${sz},${sy},${cy},${dx},${dz},${dy},${heading},${cx0},${cx1},${cz0},${cz1},${cy0},${cy1},${threeD},${topBand}`,
     x: (sx + .5) * SECTOR, y: threeD ? (sy + .5) * LEVEL : 0, z: (sz + .5) * SECTOR,
-    dx: dx * SECTOR, dy: dy * LEVEL, dz: dz * SECTOR, yaw: heading * HEADING, cy, threeD,
+    dx: dx * SECTOR, dy: dy * LEVEL, dz: dz * SECTOR, yaw: heading * HEADING, cy, threeD, topBand,
     cx0, cx1, cz0, cz1, cy0, cy1 };
 }
 
-function planJobs({ x, y, z, dx, dy, dz, yaw, cy, threeD, cx0, cx1, cz0, cz1, cy0, cy1 }, coarse, previous) {
+function planJobs({ x, y, z, dx, dy, dz, yaw, cy, threeD, topBand, cx0, cx1, cz0, cz1, cy0, cy1 }, coarse, previous) {
   const cx = Math.floor(x / WIDTH), cz = Math.floor(z / WIDTH);
   const maxGap = outlineRadius(coarse);
   const enter = WIDTH * (coarse ? .43 : .56), leave = enter + WIDTH * .27;
@@ -39,9 +40,9 @@ function planJobs({ x, y, z, dx, dy, dz, yaw, cy, threeD, cx0, cx1, cz0, cz1, cy
   const jobs = [];
   let requiredCount = 0;
   const span = threeD ? 3 : 0;
-  for (let iy = cy - span; iy <= Math.min(0, cy + span); iy++) {
+  for (let iy = cy - span; iy <= Math.min(topBand, cy + span); iy++) {
     const vertical = riseTo(y, iy);
-    const reach = iy === 0 || iy === cy ? maxGap : WIDTH * (coarse ? 1.37 : 1.72);
+    const reach = iy === topBand || iy === cy ? maxGap : WIDTH * (coarse ? 1.37 : 1.72);
     if (vertical > reach * .57) continue;
     for (let iz = cz - 3; iz <= cz + 3; iz++) for (let ix = cx - 3; ix <= cx + 3; ix++) {
       const left = ix * WIDTH, top = iz * WIDTH, key = coord(ix, iz, iy);

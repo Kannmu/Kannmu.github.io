@@ -1,40 +1,14 @@
-import { K, VOLUME, coordinates, neighbors, bit, isEnclosed, isWalkable } from './world-grid.js';
+import { K, VOLUME, adjacent, coordinates, neighbors, oppositeFace, forwardFaces, bit, isWalkable } from './world-grid.js';
+import { CLOSED, aperture, horizontalSocket, stackProfile, stackBand, stackFits, validModule } from './world-grammar.js';
 
-const oppositeFace = [2, 3, 0, 1, 5, 4];
-const forwardFaces = [1, 2, 4];
 const outside = coordinates.map((_, i) => [0, 1, 2, 3, 4, 5].filter(d => neighbors[i * 6 + d] < 0));
-const usable = (mod, faceDir) => (mod.kind === undefined || isWalkable(mod.kind) || mod.kind === K.landing) &&
-  (mod.kind !== K.core || mod.dir === faceDir);
-
-function stacked(lower, upper, lowerY) {
-  if (lower.kind === K.core || upper.kind === K.core) {
-    return lower.kind === K.core && !lower.cap && upper.kind === K.core && lower.dir === upper.dir;
-  }
-  if (upper.kind === K.canopy) return lower.kind === K.deck;
-  if (upper.kind === K.deck || (upper.kind === K.stair && upper.form === 'flight')) return lower.kind === K.air;
-  if (lower.kind === K.deck || lower.kind === K.canopy) return upper.kind === K.air;
-  if (lower.kind === K.stair) return upper.kind === K.landing && upper.dir === lower.dir;
-  if (upper.kind === K.landing) return false;
-  if (upper.kind === K.air) return true;
-  if (lower.kind === K.bridge) return false;
-  if (lowerY < 0) return true;
-  if (upper.kind === K.bridge) return lower.kind === K.air || lower.kind === K.court || lower.kind === K.canal;
-  if (upper.lintel && lowerY === 0 && (lower.kind === K.street || lower.kind === K.court)) return true;
-  return isEnclosed(lower.kind) || lower.kind === K.solid;
-}
+const traversable = module => module && (isWalkable(module.kind) || module.kind === K.landing);
+const sidesFit = (a, b) => a >= CLOSED && a === b;
 
 export function compatible(a, b, dir, y) {
-  if (dir === 4) return stacked(a, b, y);
-  if (dir === 5) return stacked(b, a, y - 1);
-  const face = bit(dir), other = bit(oppositeFace[dir]);
-  const open = Boolean(a.ports & face);
-  if (open !== Boolean(b.ports & other)) return false;
-  if (!open) return true;
-  if (!usable(a, dir) || !usable(b, oppositeFace[dir])) return false;
-  if ((a.typed & face) || (b.typed & other)) {
-    return Boolean(a.typed & face) && Boolean(b.typed & other) && a.frontage === b.frontage;
-  }
-  return true;
+  if (dir === 4) return stackFits(stackProfile(a), stackProfile(b), stackBand(y));
+  if (dir === 5) return stackFits(stackProfile(b), stackProfile(a), stackBand(y - 1));
+  return sidesFit(horizontalSocket(a, dir), horizontalSocket(b, oppositeFace[dir]));
 }
 
 const firstIndex = mask => 31 - Math.clz32(mask & -mask);
@@ -47,10 +21,9 @@ function fitsFace(module, d, socket) {
     return !((d === 4 && module.kind === K.stair) ||
       (d === 5 && (module.kind === K.landing || module.kind === K.canopy)));
   }
-  const face = bit(d);
-  if (!socket) return !(module.ports & face);
-  const profile = module.typed & face ? module.frontage : undefined;
-  return Boolean(module.ports & face) && module.kind === socket.kind && profile === socket.profile;
+  const opening = horizontalSocket(module, d);
+  if (!socket) return opening === CLOSED;
+  return opening > CLOSED && module.kind === socket.kind && opening === aperture(socket.profile);
 }
 
 function fitsBoundary(module, i, boundary) {
@@ -59,111 +32,99 @@ function fitsBoundary(module, i, boundary) {
   return true;
 }
 
-// Decorative variants of a large domain can share one compatibility row. The
-// actual variants and their individual weights stay in the wave for sampling.
-function socketSignature(module, d) {
-  if (d < 4) {
-    const face = bit(d);
-    if (!(module.ports & face)) return 'closed';
-    if (!usable(module, d)) return 'blocked';
-    return module.typed & face ? `profile:${module.frontage}` : 'open';
+// Group by the same numeric contracts used by final validation. Cache support
+// by exact face-domain layouts for this compile only, including the Y policy.
+function faceGroups(options, d, width, profiles) {
+  const faceCode = d < 4 ? option => horizontalSocket(option, d) : stackProfile;
+  const first = faceCode(options[0]);
+  let sequence;
+  for (let i = 1; i < options.length; i++) {
+    const code = faceCode(options[i]);
+    if (!sequence && code !== first) sequence = new Array(i).fill(first);
+    if (sequence) sequence.push(code);
   }
-  const { kind, dir, form, lintel } = module;
-  const rotation = kind === K.core || kind === K.stair || kind === K.landing ? dir : 0;
-  return `${kind}:${rotation}:${kind === K.stair && form === 'flight'}:${Boolean(lintel)}:${Boolean(module.cap)}`;
-}
-
-function faceGroups(options, d, words) {
-  if (options.length <= 32) return { count: options.length, leaders: options, groupOf: null, members: null };
-  const ids = new Map(), leaders = [];
-  const groupOf = new Uint32Array(options.length);
+  const key = sequence ? sequence.join(',') : `${options.length}:${first}`;
+  const known = profiles.get(key);
+  if (known) return known;
+  const ids = [], groups = new Map();
+  if (!sequence) ids.push(first);
+  else for (const code of sequence) if (!groups.has(code)) groups.set(code, ids.push(code) - 1);
+  const members = new Uint32Array(ids.length * width);
   for (let i = 0; i < options.length; i++) {
-    const signature = socketSignature(options[i], d);
-    let id = ids.get(signature);
-    if (id === undefined) {
-      ids.set(signature, id = leaders.length);
-      leaders.push(options[i]);
-    }
-    groupOf[i] = id;
+    const group = sequence ? groups.get(sequence[i]) : 0;
+    members[group * width + (i >>> 5)] |= 1 << (i & 31);
   }
-  const members = new Uint32Array(leaders.length * words);
-  for (let i = 0; i < options.length; i++) members[groupOf[i] * words + (i >>> 5)] |= 1 << (i & 31);
-  return { count: leaders.length, leaders, groupOf, members };
+  const result = { id: profiles.size, ids, members, width };
+  profiles.set(key, result);
+  return result;
 }
 
-function addGroup(dest, begin, groups, id, width) {
-  if (!groups.members) { dest[begin] |= 1 << id; return; }
-  const offset = id * width;
-  for (let w = 0; w < width; w++) dest[begin + w] |= groups.members[offset + w];
+function compilePair(a, b, band) {
+  const from = new Uint32Array(a.ids.length * b.width), to = new Uint32Array(b.ids.length * a.width);
+  let matches = 0;
+  for (let i = 0; i < a.ids.length; i++) for (let j = 0; j < b.ids.length; j++) {
+    if (!(band < 0 ? sidesFit(a.ids[i], b.ids[j]) : stackFits(a.ids[i], b.ids[j], band))) continue;
+    matches++;
+    for (let w = 0; w < b.width; w++) from[i * b.width + w] |= b.members[j * b.width + w];
+    for (let w = 0; w < a.width; w++) to[j * a.width + w] |= a.members[i * a.width + w];
+  }
+  if (matches === a.ids.length * b.ids.length) return null;
+  return { from, to };
 }
 
-function* compile(slots, boundary, yOffset) {
+function* compile(slots, boundary, yOffset, stats) {
   if (slots.length !== VOLUME) throw new RangeError(`WFC expected ${VOLUME} domains, received ${slots.length}`);
   const offsets = new Uint32Array(VOLUME + 1), active = [], logs = new Array(VOLUME);
   let maxDomain = 0, optionsTotal = 0;
   for (let i = 0; i < VOLUME; i++) {
     const options = slots[i];
-    if (!options?.length) throw new RangeError(`WFC empty domain at ${locationOf(i)}`);
+    if (!options?.length) throw new RangeError(`WFC empty domain at ${locationOf(i, yOffset)}`);
     maxDomain = Math.max(maxDomain, options.length);
     optionsTotal += options.length;
     offsets[i + 1] = offsets[i] + Math.ceil(options.length / 32);
     if (options.length > 1) {
       active.push(i);
-      logs[i] = Float64Array.from(options, ({ weight }) => {
-        if (!(weight > 0) || !Number.isFinite(weight)) throw new RangeError(`WFC invalid weight at ${locationOf(i)}`);
+      logs[i] = Float64Array.from(options, ({ weight } = {}) => {
+        const limit = Number.MAX_VALUE / (1024 * options.length);
+        if (!(weight > 0 && weight <= limit)) throw new RangeError(`WFC invalid weight at ${locationOf(i, yOffset)}`);
         return weight * Math.log(weight);
       });
     }
   }
   const wave = new Uint32Array(offsets[VOLUME]), support = new Array(VOLUME * 6), work = new Uint8Array(VOLUME);
+  const pairs = new Map(), profiles = new Map();
   for (let i = 0; i < VOLUME; i++) {
     if (i && (i & 127) === 0) yield;
     const options = slots[i], start = offsets[i], words = offsets[i + 1] - start;
-    wave.fill(0xffffffff, start, start + words);
-    const tail = options.length & 31;
-    if (tail) wave[start + words - 1] = 0xffffffff >>> (32 - tail);
-    if (boundary && outside[i].length) {
-      for (const d of outside[i]) {
-        const socket = boundary(i, d);
-        for (let a = 0; a < options.length; a++) if (!fitsFace(options[a], d, socket)) {
-          wave[start + (a >>> 5)] &= ~(1 << (a & 31));
-        }
-      }
-      let nonempty = 0;
-      for (let w = start; w < start + words; w++) nonempty |= wave[w];
-      if (!nonempty) throw new Error(`WFC no boundary match at ${locationOf(i)}`);
+    if (options.length > 1) work[i] = 1;
+    for (let a = 0; a < options.length; a++) {
+      if (validModule(options[a]) && fitsBoundary(options[a], i, boundary)) wave[start + (a >>> 5)] |= 1 << (a & 31);
     }
+    let nonempty = 0;
+    for (let w = start; w < start + words; w++) nonempty |= wave[w];
+    if (!nonempty) throw new Error(`WFC no valid boundary/domain match at ${locationOf(i, yOffset)}`);
     const y = coordinates[i].y + yOffset;
     for (const d of forwardFaces) {
       const edge = i * 6 + d, j = neighbors[edge];
       if (j < 0) continue;
       const other = slots[j], back = oppositeFace[d];
       if (options.length === 1 && other.length === 1) {
-        if (!compatible(options[0], other[0], d, y)) throw new Error(`WFC incompatible fixed face ${d} at ${locationOf(i)}`);
+        if (!compatible(options[0], other[0], d, y)) throw new Error(`WFC incompatible fixed face ${d} at ${locationOf(i, yOffset)}`);
         continue;
       }
-      const targetWords = offsets[j + 1] - offsets[j];
-      if (words === 1 && targetWords === 1) {
-        const from = new Uint32Array(options.length), to = new Uint32Array(other.length);
-        for (let a = 0; a < options.length; a++) for (let b = 0; b < other.length; b++) {
-          if (!compatible(options[a], other[b], d, y)) continue;
-          from[a] |= 1 << b;
-          to[b] |= 1 << a;
-        }
-        support[edge] = from;
-        support[j * 6 + back] = to;
-        work[i] = work[j] = 1;
-        continue;
-      }
-      const from = faceGroups(options, d, words), to = faceGroups(other, back, targetWords);
-      const rows = new Uint32Array(from.count * targetWords), reverse = new Uint32Array(to.count * words);
-      for (let a = 0; a < from.count; a++) for (let b = 0; b < to.count; b++) {
-        if (!compatible(from.leaders[a], to.leaders[b], d, y)) continue;
-        addGroup(rows, a * targetWords, to, b, targetWords);
-        addGroup(reverse, b * words, from, a, words);
-      }
-      support[edge] = { rows, groupOf: from.groupOf, target: j, width: targetWords };
-      support[j * 6 + back] = { rows: reverse, groupOf: to.groupOf, target: i, width: words };
+      const from = faceGroups(options, d, words, profiles);
+      const to = faceGroups(other, back, offsets[j + 1] - offsets[j], profiles);
+      const band = d === 4 ? stackBand(y) : -1;
+      const key = `${band}:${from.id}/${to.id}`;
+      let rows = pairs.get(key);
+      if (rows === undefined) {
+        rows = compilePair(from, to, band);
+        pairs.set(key, rows);
+        stats.compiledPairs++;
+      } else stats.reusedPairs++;
+      if (!rows) continue;
+      support[edge] = { rows: rows.from, source: from, target: j, width: to.width };
+      support[j * 6 + back] = { rows: rows.to, source: to, target: i, width: from.width };
       work[i] = work[j] = 1;
     }
   }
@@ -209,25 +170,33 @@ class EntropyQueue {
   first() { return this.size ? this.heap[0] : -1; }
 }
 
-const locationOf = i => {
+const locationOf = (i, yOffset = 0) => {
   const { x, y, z } = coordinates[i];
-  return `${x},${y},${z}`;
+  return `${x},${y + yOffset},${z}`;
 };
 
-export function* solveVolumeSteps(slots, random, budget = VOLUME, boundary, yOffset = 0) {
-  const stats = { maxDomain: 0, observations: 0, propagations: 0, backtracks: 0, fallback: null };
+// A planner may supply a known legal assembly and a global (non-local) rule.
+// A recovered result must satisfy the same full contract as a normal result.
+export function* solveVolumeSteps(slots, random, budget = VOLUME, boundary, yOffset = 0, { witness, validate } = {}) {
+  const stats = { maxDomain: 0, observations: 0, propagations: 0, backtracks: 0, fallback: null,
+    compiledPairs: 0, reusedPairs: 0, firstConflict: null };
+  const confirm = modules => diagnoseVolume(modules, boundary, yOffset) ?? validate?.(modules) ?? null;
   const fallback = reason => {
-    // The first fitting option in each planner domain is its legal witness.
-    const modules = slots.map((options, i) => options.find(option => fitsBoundary(option, i, boundary)));
-    const problem = diagnoseVolume(modules, boundary, yOffset);
+    const modules = witness ? witness.slice() : slots.map((options, i) =>
+      options.find(option => validModule(option) && fitsBoundary(option, i, boundary)));
+    const bad = modules.findIndex((option, i) => !slots[i]?.includes(option));
+    const problem = confirm(modules) ?? (bad >= 0 ? { type: 'witness-outside-domain', cell: locationOf(bad, yOffset) } : null);
     if (problem) throw new Error(`WFC invalid fallback (${reason}): ${JSON.stringify(problem)}`);
     stats.fallback = reason;
     return { modules, recovered: true, stats };
   };
-  if (budget <= 0) return fallback('observation-budget');
-  const { offsets, wave, support, active, logs, work: queued, maxDomain, optionsTotal } = yield* compile(slots, boundary, yOffset);
+  if (budget <= 0) {
+    stats.maxDomain = slots.reduce((max, domain) => Math.max(max, domain?.length ?? 0), 0);
+    return fallback('observation-budget');
+  }
+  const { offsets, wave, support, active, logs, work: queued, maxDomain, optionsTotal } = yield* compile(slots, boundary, yOffset, stats);
   stats.maxDomain = maxDomain;
-  const needsScratch = maxDomain > 32 ? new Uint32Array(Math.ceil(maxDomain / 32)) : null;
+  const needsScratch = new Uint32Array(Math.ceil(maxDomain / 32));
   const jitter = new Float64Array(VOLUME), entropy = new EntropyQueue();
   const pending = [], trail = [], frames = [], touched = [];
   for (let i = 0; i < VOLUME; i++) if (queued[i]) pending.push(i);
@@ -262,29 +231,29 @@ export function* solveVolumeSteps(slots, random, budget = VOLUME, boundary, yOff
       const i = pending.pop();
       queued[i] = 0;
       score(i);
-      const a = offsets[i], end = offsets[i + 1], startEdge = i * 6;
+      const a = offsets[i], startEdge = i * 6;
       for (let edge = startEdge; edge < startEdge + 6; edge++) {
         const allowed = support[edge];
         if (!allowed) continue;
-        if (allowed instanceof Uint32Array) {
-          const j = neighbors[edge], begin = offsets[j];
-          let next = 0;
-          for (let left = wave[a]; left; left &= left - 1) next |= allowed[firstIndex(left)];
-          next = (next & wave[begin]) >>> 0;
-          if (!next) return false;
-          if (next !== wave[begin]) update(j, begin, next);
-          continue;
-        }
-        const { target: j, width, rows, groupOf } = allowed, begin = offsets[j];
+        const { target: j, width, rows, source } = allowed, begin = offsets[j];
+        const { ids, members, width: sourceWidth } = source;
         needsScratch.fill(0, 0, width);
-        for (let w = a; w < end; w++) for (let left = wave[w]; left; left &= left - 1) {
-          const option = (w - a) * 32 + firstIndex(left);
-          const row = (groupOf ? groupOf[option] : option) * width;
-          for (let k = 0; k < width; k++) needsScratch[k] |= rows[row + k];
+        for (let g = 0; g < ids.length; g++) {
+          const group = g * sourceWidth;
+          for (let w = 0; w < sourceWidth; w++) {
+            if (!(wave[a + w] & members[group + w])) continue;
+            const row = g * width;
+            for (let k = 0; k < width; k++) needsScratch[k] |= rows[row + k];
+            break;
+          }
         }
         let nonempty = 0;
         for (let k = 0; k < width; k++) nonempty |= needsScratch[k] &= wave[begin + k];
-        if (!nonempty) return false;
+        if (!nonempty) {
+          stats.firstConflict ??= { type: 'no-support', cell: locationOf(i, yOffset), face: edge - startEdge,
+            neighbor: locationOf(j, yOffset) };
+          return false;
+        }
         for (let k = 0; k < width; k++) if (needsScratch[k] !== wave[begin + k]) update(j, begin + k, needsScratch[k]);
       }
     }
@@ -334,40 +303,50 @@ export function* solveVolumeSteps(slots, random, budget = VOLUME, boundary, yOff
     return false;
   }
 
-  if (!(yield* propagate())) return fallback(stats.propagations > changeBudget ? 'propagation-budget' : 'no-support');
+  let stable = yield* propagate();
+  if (!stable) return fallback(stats.propagations > changeBudget ? 'propagation-budget' : 'no-support');
   while (true) {
+    if (!stable) {
+      if (stats.propagations > changeBudget) return fallback('propagation-budget');
+      if (stats.observations >= budget) return fallback('observation-budget');
+      if (!rewind()) return fallback(frames.length ? 'backtrack-budget' : 'no-solution');
+      stable = yield* propagate();
+      continue;
+    }
     const i = entropy.first();
     if (i < 0) {
       const modules = slots.map((options, i) => {
         let w = offsets[i];
-        while (!wave[w]) w++;
-        return options[(w - offsets[i]) * 32 + firstIndex(wave[w])];
+        while (w < offsets[i + 1] && !wave[w]) w++;
+        return w < offsets[i + 1] ? options[(w - offsets[i]) * 32 + firstIndex(wave[w])] : undefined;
       });
-      return { modules, recovered: false, stats };
+      const problem = confirm(modules);
+      if (!problem) return { modules, recovered: false, stats };
+      stats.firstConflict ??= problem;
+      stable = false;
+      continue;
     }
     if (stats.observations >= budget) return fallback('observation-budget');
     const a = offsets[i], b = offsets[i + 1];
     const frame = { i, remaining: b === a + 1 ? wave[a] : wave.slice(a, b), save: trail.length };
     frames.push(frame);
     tryChoice(frame);
-    while (!(yield* propagate())) {
-      if (stats.propagations > changeBudget) return fallback('propagation-budget');
-      if (stats.observations >= budget) return fallback('observation-budget');
-      if (!rewind()) return fallback('backtrack-budget');
-    }
+    stable = yield* propagate();
   }
 }
 
-export function solveVolume(slots, random, budget, boundary, yOffset) {
-  const steps = solveVolumeSteps(slots, random, budget, boundary, yOffset);
+export function solveVolume(slots, random, budget, boundary, yOffset, rules) {
+  const steps = solveVolumeSteps(slots, random, budget, boundary, yOffset, rules);
   for (let step = steps.next(); ; step = steps.next()) if (step.done) return step.value;
 }
 
 export function diagnoseVolume(modules, boundary, yOffset = 0) {
+  if (modules.length !== VOLUME) return { type: 'volume-size', expected: VOLUME, actual: modules.length };
   for (let i = 0; i < VOLUME; i++) {
     const location = () => ({ ...coordinates[i], y: coordinates[i].y + yOffset });
     const module = modules[i];
     if (!module) return { type: 'missing-module', cell: location() };
+    if (!validModule(module)) return { type: 'module-contract', cell: location(), module };
     if (boundary) for (const face of outside[i]) {
       const expected = boundary(i, face);
       if (!fitsFace(module, face, expected)) return { type: 'boundary', cell: location(), face, module, expected };
@@ -384,4 +363,34 @@ export function diagnoseVolume(modules, boundary, yOffset = 0) {
 
 export function validateVolume(modules, boundary, yOffset = 0) {
   return diagnoseVolume(modules, boundary, yOffset) === null;
+}
+
+// Only structural sockets that actually carry foot traffic are graph edges.
+// A landing is a ramp head, not an ordinary floor that can be entered sideways.
+export function diagnoseCirculation(modules, start, yOffset = 0) {
+  const cellAt = i => ({ ...coordinates[i], y: coordinates[i].y + yOffset });
+  if (!traversable(modules[start])) return { type: 'invalid-spawn', cell: cellAt(start) };
+  const seen = new Uint8Array(VOLUME), queue = [start];
+  seen[start] = 1;
+  for (let n = 0; n < queue.length; n++) {
+    const i = queue[n], here = modules[i];
+    for (let face = 0; face < 6; face++) {
+      if (face < 4 && !(here.ports & bit(face))) continue;
+      if (face === 4 && here.kind !== K.stair && (here.kind !== K.core || here.cap)) continue;
+      if (face === 5 && here.kind !== K.landing && here.kind !== K.core) continue;
+      const j = adjacent(i, face), there = modules[j];
+      if (j < 0 || seen[j] || !traversable(there)) continue;
+      if (face < 4) {
+        if (!compatible(here, there, face)) continue;
+      } else {
+        const target = here.kind === K.core ? K.core : face === 4 ? K.landing : K.stair;
+        if (there.kind !== target || !compatible(here, there, face, coordinates[i].y + yOffset)) continue;
+      }
+      seen[j] = 1;
+      queue.push(j);
+    }
+  }
+  const first = modules.findIndex((module, i) => traversable(module) && !seen[i]);
+  return first < 0 ? null : { type: 'disconnected-circulation', cell: cellAt(first), kind: modules[first].kind,
+    reachable: queue.length };
 }

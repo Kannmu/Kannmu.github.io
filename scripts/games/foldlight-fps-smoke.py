@@ -37,6 +37,12 @@ def assert_atlas(page, opened):
         expect(atlas).to_be_hidden()
 
 
+def assert_unlocked(page):
+    expect(page.locator('#game')).to_have_attribute('data-locked', 'false')
+    assert page.evaluate('document.pointerLockElement === null && !window.testPointerLockRequests'), (
+        'Native Pointer Lock was attempted')
+
+
 def scene_pixels(page):
     box = page.locator('#city').bounding_box()
     assert box and box['width'] > 0 and box['height'] > 0, 'City canvas has no layout box'
@@ -62,6 +68,13 @@ def main(base, chromium, shots):
 
         def context(**options):
             ctx = browser.new_context(service_workers="block", **options)
+            # Block the native API before navigation, even if the build under test regresses.
+            ctx.add_init_script('''
+              Object.defineProperty(Element.prototype, 'requestPointerLock', { value() {
+                window.testPointerLockRequests = (window.testPointerLockRequests ?? 0) + 1;
+                return Promise.reject(new DOMException('Blocked by smoke test', 'NotAllowedError'));
+              }});
+            ''')
             ctx.route("**/site-locale", lambda req: req.fulfill(json={"language": "en"}))
             page = ctx.new_page()
             page.on("pageerror", lambda error: errors.append(str(error)))
@@ -90,7 +103,7 @@ def main(base, chromium, shots):
         default_city = scene_pixels(page)
         page.locator('#start-game').click()
         expect(page.locator('#game')).to_have_attribute('data-session', 'playing')
-        expect(page.locator('#game')).to_have_attribute('data-locked', 'true', timeout=5000)
+        assert_unlocked(page)
         expect(page.locator('#city')).to_be_focused()
         assert_atlas(page, False)
         assert_full_viewport(page)
@@ -106,12 +119,11 @@ def main(base, chromium, shots):
         assert_first_person_only(page)
         assert_atlas(page, False)
         expect(altitude).to_have_text('Street level')
-        # Headless Chromium does not send the browser-chrome Escape gesture through CDP.
-        page.evaluate('document.exitPointerLock()')
+        page.keyboard.press('Escape')
         expect(page.locator('#pause-menu')).to_be_visible()
         expect(page.locator('#resume-game')).to_be_focused()
         expect(page.locator('#game')).to_have_attribute('data-session', 'paused')
-        expect(page.locator('#game')).to_have_attribute('data-locked', 'false')
+        assert_unlocked(page)
         assert_full_viewport(page)
         assert_first_person_only(page)
         inspect = page.get_by_role('checkbox', name='Mesh inspection')
@@ -124,19 +136,21 @@ def main(base, chromium, shots):
         expect(layer).to_have_value('2')
         shot(page, 'desktop-pause')
         page.locator('#resume-game').click()
-        expect(page.locator('#game')).to_have_attribute('data-locked', 'true', timeout=5000)
+        expect(page.locator('#game')).to_have_attribute('data-session', 'playing')
+        assert_unlocked(page)
         expect(page.locator('#city')).to_be_focused()
         assert_atlas(page, True)
         expect(layer).to_have_value('2')
         page.wait_for_function("before => document.querySelector('#map').toDataURL() !== before", arg=street_plan)
         shot(page, 'mesh-inspection')
-        page.evaluate('document.exitPointerLock()')
+        page.keyboard.press('Escape')
         inspect.uncheck()
         page.locator('#reset-position').click()
         expect(altitude).to_have_text('Street level')
         expect(layer).to_have_value('')
-        expect(page.locator('#game')).to_have_attribute('data-locked', 'true')
-        page.evaluate('document.exitPointerLock()')
+        expect(page.locator('#game')).to_have_attribute('data-session', 'playing')
+        assert_unlocked(page)
+        page.keyboard.press('Escape')
         page.locator('#return-menu').click()
         page.locator('#seed-options summary').click()
         page.locator('#seed').fill('stone bridge 214')
@@ -149,7 +163,6 @@ def main(base, chromium, shots):
         desk.close()
 
         fallback, drag = context(viewport={"width": 900, "height": 640})
-        drag.add_init_script("Object.defineProperty(HTMLCanvasElement.prototype, 'requestPointerLock', {value: undefined})")
         drag.goto(route)
         expect(drag.locator("#game")).to_have_attribute("data-state", "ready", timeout=45000)
         # The hint can expire while a slow software renderer is processing the click.
@@ -164,7 +177,7 @@ def main(base, chromium, shots):
         }''')
         drag.locator("#start-game").click()
         expect(drag.locator("#game")).to_have_attribute("data-session", "playing")
-        expect(drag.locator("#game")).to_have_attribute("data-locked", "false")
+        assert_unlocked(drag)
         expect(drag.locator("#control-hint")).to_have_attribute("data-test-drag-hint", "seen")
         drag.keyboard.press('m')
         assert_atlas(drag, True)
@@ -201,7 +214,7 @@ def main(base, chromium, shots):
         shot(phone, 'mobile-title-zh')
         phone.locator('#start-game').tap()
         expect(phone.locator('#game')).to_have_attribute('data-session', 'playing')
-        expect(phone.locator('#game')).to_have_attribute('data-locked', 'false')
+        assert_unlocked(phone)
         assert_atlas(phone, False)
         for control in ['#jump', '#crouch', '#sprint', '#pause-game', '#toggle-map']:
             expect(phone.locator(control)).to_be_visible()
@@ -346,7 +359,8 @@ def main(base, chromium, shots):
         browser.close()
 
     assert not errors, errors
-    print('Passed: bilingual first-person UI, full-viewport canvas, Pointer Lock, pause and resize, atlas, touch, gamepad, WebGL and drag fallbacks, and seeds.')
+    print('Passed: bilingual first-person UI, full-viewport canvas, zero native Pointer Lock requests, '
+          'pause and resize, atlas, touch, gamepad, WebGL and drag fallbacks, and seeds.')
 
 
 if __name__ == "__main__":

@@ -24,6 +24,20 @@ groups:
         name: 社交推理
         en: Social Deduction
 games:
+  - id: infinite-castle
+    group: exploration
+    subgroup: sandbox
+    name: 无限城
+    updated_at: '2026-12-01'
+    tags: [3D, exploration, sandbox, WFC, procedural, architecture, first-person, 无限城, 鬼灭之刃, 探索]
+    copy:
+      name: Infinite Castle
+      description: Walk or glide through a lantern-lit castle that stretches in every direction.
+      access: Play in your browser
+      zh:
+        name: 无限城
+        description: 在暖灯、悬桥和倒悬楼阁之间步行或浮游，探索一座向四周与上下不断延伸的城。
+        access: 打开浏览器即可游玩
   - id: foldlight
     group: exploration
     subgroup: sandbox

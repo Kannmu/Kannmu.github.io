@@ -17,8 +17,11 @@ export function cityMaterial(interior = { value: 0 }, inspection = false) {
     shader.fragmentShader = 'varying float vCityAmbient; uniform float interior;\n' + shader.fragmentShader
       .replace('#include <aomap_fragment>', `
         float cityDistance = length(vViewPosition);
-        float bounce = mix(1.0, mix(1.15, .41, smoothstep(1.2, 15.0, cityDistance)), interior);
-        reflectedLight.indirectDiffuse *= bounce * mix(.48, 1.0, vCityAmbient);
+        // Keep contact visibility out of the direct beam. Open corners catch
+        // bounce; recesses retain a readable white-on-white profile in shade.
+        float bounce = mix(1.0, mix(1.08, .39, smoothstep(1.2, 17.0, cityDistance)), interior);
+        float contact = mix(.34, 1.0, vCityAmbient * vCityAmbient);
+        reflectedLight.indirectDiffuse *= bounce * contact;
       `)
       .replace('#include <fog_fragment>', `
         #ifdef USE_FOG
@@ -44,7 +47,11 @@ export function skyMaterial(sun, horizon) {
     vertexShader: `varying vec3 direction;
       void main() {
         direction = transpose(mat3(viewMatrix)) * vec3(position.x / projectionMatrix[0][0], position.y / projectionMatrix[1][1], -1.0);
-        gl_Position = vec4(position.xy, 1.0, 1.0);
+        #ifdef USE_REVERSED_DEPTH_BUFFER
+          gl_Position = vec4(position.xy, 0.0, 1.0);
+        #else
+          gl_Position = vec4(position.xy, 1.0, 1.0);
+        #endif
       }`,
     fragmentShader: `varying vec3 direction;
       uniform vec3 sun, horizon, zenith;

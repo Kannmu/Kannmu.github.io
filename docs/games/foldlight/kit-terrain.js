@@ -18,8 +18,9 @@ function outlines(x, z, v, profile) {
   return profile.map(([r, h, rough = 0]) => ring.map(([u, w], i) => [x + r * u, h + rough * jitter(i + 14, v), z + r * w]));
 }
 
-function rings(mesh, x, z, v, profile, cap) {
+function rings(mesh, x, z, v, profile, cap, underside = false) {
   const levels = outlines(x, z, v, profile), n = levels[0].length;
+  if (underside) mesh.face(levels[0], [0, -1, 0]);
   for (let j = 0; j < levels.length - 1; j++) for (let i = 0; i < n; i++) {
     const a = levels[j][i], b = levels[j + 1][i], k = (i + 1) % n;
     const d = levels[j][k], c = levels[j + 1][k];
@@ -48,7 +49,8 @@ function grove(mesh, x, y, z, v, tree) {
   rings(mesh, x, z, v, [[.99, y + .17], [.70, y + .28, .10], [.24, y + .31]], true);
   if (tree) {
     lathe(mesh, x, z, [[.145, y + .26], [.124, y + .9], [.088, y + 1.83]], 5);
-    rings(mesh, x, z, v, [[.41, y + 1.08], [.85, y + 1.54, .23], [.63, y + 2.26, .21], [.16, y + 2.57]], true);
+    // This ring floats above the trunk base: both the canopy top and its underside are visible.
+    rings(mesh, x, z, v, [[.41, y + 1.08], [.85, y + 1.54, .23], [.63, y + 2.26, .21], [.16, y + 2.57]], true, true);
     mesh.obstruction(x - .14, y + .1, z - .14, x + .14, y + 1.65, z + .14);
     mesh.obstruction(x - .56, y + 1.25, z - .45, x + .56, y + 2.35, z + .45);
   }

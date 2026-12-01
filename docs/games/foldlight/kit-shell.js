@@ -14,9 +14,9 @@ export function faceFrame(x, z, dir) {
   return (u, y, v) => [x + v, y, z + TILE - u];
 }
 
-export function doorway(mesh, cell, dir, frame, top, y, v0, v1, { trim, frontOnly, pointed = 0, wide = false, topCap = true, ends } = {}) {
+export function doorway(mesh, cell, dir, frame, top, y, v0, v1, { trim, frontOnly, pointed = 0, wide = false, topCap = true, bottomCap = false, ends } = {}) {
   const profile = cell.typed & (1 << dir) ? PORTALS[cell.frontage] : PORTALS[wide ? LOGGIA : ARCH];
-  const options = { ...profile, a: 0, b: TILE, center: HALF, base: y, top, v0, v1, trim, frontOnly, pointed, topCap, ends };
+  const options = { ...profile, a: 0, b: TILE, center: HALF, base: y, top, v0, v1, trim, frontOnly, pointed, topCap, bottomCap, ends };
   if (options.rise) options.rise = Math.min(options.rise, top - y - options.spring - .10);
   (profile.rise ? archWall : lintelWall)(mesh, frame, options);
 }

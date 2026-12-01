@@ -33,7 +33,7 @@ export class MeshWriter {
     this.lamps = [];
   }
 
-  face(points, outward, strip = false, ambient = this.ambientBase, triangles) {
+  face(points, outward, strip = false, ambient = this.ambientBase, triangles, shading) {
     const a = points[triangles?.[0] ?? 0], b = points[triangles?.[1] ?? 1], c = points[triangles?.[2] ?? 2];
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
     const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
@@ -67,9 +67,10 @@ export class MeshWriter {
       this.positions[j] = x;
       this.positions[j + 1] = y;
       this.positions[j + 2] = z;
-      this.normals[j] = normalX;
-      this.normals[j + 1] = normalY;
-      this.normals[j + 2] = normalZ;
+      const shade = shading?.[i];
+      this.normals[j] = shade?.[0] ?? normalX;
+      this.normals[j + 1] = shade?.[1] ?? normalY;
+      this.normals[j + 2] = shade?.[2] ?? normalZ;
       this.ambient[start + i] = typeof ambient === 'number' ? ambient : ambient[i];
     }
     for (let i = 0; i < count; i += 3) {
@@ -216,18 +217,28 @@ export function stairSolid(mesh, point, left, right, length, y, rise, dir, apron
   }
 }
 
-// CCW profile in (u, height), extruded along the frame's local depth.
+// Convex profile in (u, height); explicit local normals work through reflections.
 export function extrude(mesh, frame, profile, v0, v1, caps = 3, skipEdges = 0) {
   const front = profile.map(([u, y]) => frame(u, y, v0));
   const back = profile.map(([u, y]) => frame(u, y, v1));
-  const p = frame(0, 0, -1), q = frame(0, 0, 0);
-  const outward = [p[0] - q[0], 0, p[2] - q[2]];
+  const q = frame(0, 0, 0), v = frame(0, 0, -1);
+  const outward = [v[0] - q[0], 0, v[2] - q[2]];
   if (caps & 1) mesh.face(front, outward);
   if (caps & 2) mesh.face(back, [-outward[0], 0, -outward[2]]);
+  const allEdges = (1 << front.length) - 1;
+  if ((skipEdges & allEdges) === allEdges) return;
+  let area = 0;
+  for (let i = 0; i < front.length; i++) {
+    const [a, b] = profile[i], [c, d] = profile[(i + 1) % front.length];
+    area += a * d - b * c;
+  }
+  const u = frame(1, 0, 0), sign = Math.sign(area), ux = u[0] - q[0], uz = u[2] - q[2];
   for (let i = 0; i < front.length; i++) {
     if (skipEdges & (1 << i)) continue;
     const j = (i + 1) % front.length;
-    mesh.face([front[i], front[j], back[j], back[i]]);
+    const dx = (profile[j][0] - profile[i][0]) * sign;
+    const dy = (profile[j][1] - profile[i][1]) * sign;
+    mesh.face([front[i], front[j], back[j], back[i]], [dy * ux, -dx, dy * uz]);
   }
 }
 
@@ -240,18 +251,36 @@ function circle(sides) {
   return circles.get(sides);
 }
 
-// Profile entries are radius and absolute height; repeated heights make crisp moulding breaks.
-export function lathe(mesh, x, z, profile, sides, { caps = 0 } = {}) {
+// Profile entries are radius and absolute height. Open ends must be owned by an adjoining piece.
+export function lathe(mesh, x, z, profile, sides, { caps = 3, smooth = false } = {}) {
   const ring = circle(sides);
   const levels = profile.map(([radius, y]) => radius === 0 ? null : ring.map(([u, v]) => [x + radius * u, y, z + radius * v]));
+  // Analytic normals keep the original silhouette. Blend small angles along
+  // the profile, but leave the ledges and capitals as distinct hard edges.
+  const directions = smooth ? profile.slice(1).map(([r, y], i) => {
+    const dr = profile[i][0] - r, dy = y - profile[i][1], l = Math.hypot(dr, dy) || 1;
+    return [dy / l, dr / l];
+  }) : null;
+  function shade(j, neighbor) {
+    let [a, b] = directions[j];
+    const next = directions[neighbor];
+    if (next && a * next[0] + b * next[1] > .91) { a += next[0]; b += next[1]; }
+    const scale = 127 / (Math.hypot(a, b) || 1), ny = Math.round(b * scale);
+    return ring.map(([u, v]) => [Math.round(a * scale * u), ny, Math.round(a * scale * v)]);
+  }
   for (let j = 0; j < levels.length - 1; j++) {
     const lower = levels[j], upper = levels[j + 1];
     if (!lower && !upper) continue;
+    const lo = smooth && lower ? shade(j, j - 1) : null;
+    const hi = smooth && upper ? shade(j, j + 1) : null;
     for (let i = 0; i < sides; i++) {
       const k = (i + 1) % sides;
-      if (!lower) mesh.face([[x, profile[j][1], z], upper[i], upper[k]]);
-      else if (!upper) mesh.face([lower[i], [x, profile[j + 1][1], z], lower[k]]);
-      else mesh.face([lower[i], upper[i], upper[k], lower[k]]);
+      if (!lower) mesh.face([[x, profile[j][1], z], upper[i], upper[k]], undefined, false, undefined, undefined,
+        hi ? [undefined, hi[i], hi[k]] : undefined);
+      else if (!upper) mesh.face([lower[i], [x, profile[j + 1][1], z], lower[k]], undefined, false, undefined, undefined,
+        lo ? [lo[i], directions[j][1] > .5 ? [0,127,0] : undefined, lo[k]] : undefined);
+      else mesh.face([lower[i], upper[i], upper[k], lower[k]], undefined, false, undefined, undefined,
+        lo ? [lo[i], hi[i], hi[k], lo[k]] : undefined);
     }
   }
   if ((caps & 1) && levels[0]) mesh.face(levels[0], [0, -1, 0]);

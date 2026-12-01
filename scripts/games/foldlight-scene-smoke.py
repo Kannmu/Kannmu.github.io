@@ -108,11 +108,6 @@ def monitor(page):
         ''')
     page.route('**/games/foldlight/app.js*', instrument)
     page.add_init_script('''
-      // Real Pointer Lock stays active; raw test-host mouse events must not
-      // steer the scripted camera while the player uses keyboard movement.
-      window.addEventListener('mousemove', e => {
-        if (document.pointerLockElement) e.stopImmediatePropagation();
-      }, true);
       const readiness = new MutationObserver(() => {
         if (document.querySelector('#game')?.dataset.state === 'ready') {
           window.sceneReady = performance.now();
@@ -177,6 +172,20 @@ def advance(page, condition, *, sprint=False, timeout=60000):
 
 
 def spatial_views(page, shot):
+    # The walkable center port is 3.56 m wide; the full tile used to be open.
+    for z in [8.72, 15.28]:
+        place(page, 25.2, 0, z, pi / 2, -.24)
+        page.keyboard.down('w')
+        try:
+            page.wait_for_function('review.pose().x < 24.7')
+            page.keyboard.press('Space')
+            page.wait_for_timeout(650)
+            result = page.evaluate('review.pose()')
+            assert result['x'] >= 24.4 and result['foot'] >= -.02, result
+        finally:
+            page.keyboard.up('w')
+        page.evaluate('review.stop()')
+    shot(page, 'stair-mouth-guard')
     place(page, 24.8, 0, 12, pi / 2, -.22, also=[(15.6, 12, -4.2)])
     advance(page, 'review.pose().x < 21.3')
     shot(page, 'descent')
@@ -201,6 +210,7 @@ def spatial_views(page, shot):
         expect(page.locator('#altitude')).to_have_text(label)
         assert abs(page.evaluate('review.pose().foot') - level * 4.2) < .02
         shot(page, name)
+    page.evaluate('review.turn(-1.28, .23)')
     assert ImageStat.Stat(ImageChops.difference(vault, pixels(page))).mean[0] > 5
 
 
@@ -310,6 +320,13 @@ def main(argv=None):
 
         def context(**options):
             ctx = browser.new_context(service_workers='block', **options)
+            # Block the native API before navigation, even if the build under test regresses.
+            ctx.add_init_script('''
+              Object.defineProperty(Element.prototype, 'requestPointerLock', { value() {
+                window.testPointerLockRequests = (window.testPointerLockRequests ?? 0) + 1;
+                return Promise.reject(new DOMException('Blocked by smoke test', 'NotAllowedError'));
+              }});
+            ''')
             ctx.route('**/site-locale', lambda route: route.fulfill(json={'language': 'en'}))
             page = ctx.new_page()
             page.on('pageerror', lambda error: errors.append(str(error)))
@@ -331,7 +348,9 @@ def main(argv=None):
         shot(page, 'city-title')
         page.locator('#start-game').click()
         expect(page.locator('#game')).to_have_attribute('data-session', 'playing')
-        expect(page.locator('#game')).to_have_attribute('data-locked', 'true')
+        expect(page.locator('#game')).to_have_attribute('data-locked', 'false')
+        assert page.evaluate('document.pointerLockElement === null && !window.testPointerLockRequests'), (
+            'Native Pointer Lock was attempted')
         if args.profile_only:
             streaming_walk(page, shot)
             assert not errors, errors
@@ -387,6 +406,8 @@ def main(argv=None):
         expect(fallback.locator('#game')).to_have_attribute('data-state', 'ready', timeout=45000)
         fallback.locator('#start-game').click()
         expect(fallback.locator('#game')).to_have_attribute('data-session', 'playing')
+        assert fallback.evaluate('document.pointerLockElement === null && !window.testPointerLockRequests'), (
+            'Native Pointer Lock was attempted')
         pixels(fallback)
         ctx.close()
         browser.close()

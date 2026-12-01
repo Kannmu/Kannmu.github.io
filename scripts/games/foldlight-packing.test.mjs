@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from '../../docs/assets/vendor/three/three.module.js';
-import { CityView } from '../../docs/games/foldlight/city-view.js';
+import { CityView, playerNearPlane } from '../../docs/games/foldlight/city-view.js';
 import { generate } from '../../docs/games/foldlight/district-mesh.js';
 import { BAND_HEIGHT, LEVEL, TILE, WIDTH } from '../../docs/games/foldlight/grid.js';
 import { MeshWriter, POSITION_SCALE } from '../../docs/games/foldlight/kit-mesh.js';
@@ -31,7 +31,9 @@ test('both worker LODs halve position bytes without changing collision or other 
     }
     assert.ok(error <= .5 / POSITION_SCALE + 5e-6, 'max error is half a quantization step plus Float32 rounding');
     assert.deepEqual(geometry.bounds, Float32Array.from(bounds));
-    for (const field of ['index', 'normal', 'ambient', 'lamps']) assert.deepEqual(geometry[field], raw[field]);
+    for (const field of ['normal', 'ambient', 'lamps']) assert.deepEqual(geometry[field], raw[field]);
+    if (!geometry.sections) assert.deepEqual(geometry.index, raw.index);
+    else assert.equal(geometry.index.length, raw.index.length);
     if (detail) {
       assert.deepEqual(chunk.floors, raw.floors);
       assert.deepEqual(chunk.boxes, raw.boxes);
@@ -69,6 +71,7 @@ test('tile edges and switchback landings retain identical encoded coordinates be
 
 test('packed coordinates stay on the GPU path; camera and shadow cull in meters', () => {
   const { geometry, chunk } = generate({ seed, cx: -(2 ** 35), cz: 2 ** 40, cy: 0, detail: false });
+  delete geometry.sections; // Exercise the non-sectioned render path too.
   const camera = new T.OrthographicCamera(-58, 58, 58, -58, 1, 180);
   camera.position.set(WIDTH / 2, 55, WIDTH / 2);
   camera.lookAt(WIDTH / 2, 0, WIDTH / 2);
@@ -115,6 +118,47 @@ test('packed coordinates stay on the GPU path; camera and shadow cull in meters'
   assert.equal(frustum.intersectsObject(mesh), false);
   CityView.prototype.drop.call(view, chunk);
   assert.equal(shadowMap.needsUpdate, false, 'dropping offscreen packed geometry leaves the cached shadow intact');
+});
+
+test('grade sections share GPU buffers and only reorder complete triangles', () => {
+  const { geometry, chunk } = generate({ seed, cx: 0, cz: 0, detail: true });
+  const raw = buildGeometry(generateDistrict(seed, 0, 0), { detail: true, packed: true });
+  const { sections, index, position } = geometry;
+  assert.equal(sections.length, 32);
+  assert.equal(index.length, raw.index.length);
+  const cursor = Int32Array.from({ length: 4 }, (_, q) => sections[q * 8]);
+  const split = WIDTH * POSITION_SCALE * 1.5;
+  for (let i = 0; i < raw.index.length; i += 3) {
+    const [a, b, c] = [raw.index[i] * 3, raw.index[i + 1] * 3, raw.index[i + 2] * 3];
+    const q = Number(position[a] + position[b] + position[c] >= split) |
+      (Number(position[a + 2] + position[b + 2] + position[c + 2] >= split) << 1);
+    for (let j = 0; j < 3; j++) if (index[cursor[q]++] !== raw.index[i + j]) assert.fail(`changed triangle ${i / 3}`);
+  }
+  const view = { cx: 0, cy: 0, cz: 0, city: new T.Group(), position: CityView.prototype.position,
+    renderer: { shadowMap: { needsUpdate: false } } };
+  CityView.prototype.install.call(view, chunk, geometry);
+  const parts = chunk.mesh.children;
+  assert.equal(parts.length, 4);
+  const shared = parts[0].geometry;
+  for (const [q, part] of parts.entries()) {
+    const g = part.geometry, offset = sections[q * 8], count = sections[q * 8 + 1];
+    assert.equal(cursor[q], offset + count);
+    assert.deepEqual(g.drawRange, { start: offset, count });
+    assert.equal(g.getAttribute('position'), shared.getAttribute('position'));
+    assert.equal(g.getIndex(), shared.getIndex());
+    assert.ok(g.boundingBox.getSize(new T.Vector3()).x < WIDTH * .75);
+    assert.equal(part.castShadow, true);
+  }
+  CityView.prototype.drop.call(view, chunk);
+  assert.equal(view.city.children.length, 0);
+});
+
+test('near-plane corners cannot extend beyond the eye clearance', () => {
+  for (const [fov, aspect] of [[53, 16 / 10], [53, 32 / 9], [82, 9 / 16]]) {
+    const near = playerNearPlane(fov, aspect), tangent = Math.tan(fov * Math.PI / 360);
+    assert.ok(near > .05 && near < .14);
+    assert.ok(near * Math.hypot(1, tangent, tangent * aspect) + .02 < .15);
+  }
 });
 
 test('packed writer refuses overflow instead of wrapping a render vertex', () => {

@@ -34,18 +34,33 @@ function decodePackedPositions(material) {
   return material;
 }
 
-function invalidateShadow(view, mesh) {
+function invalidateShadow(view, part, position = part.position) {
   const { shadowMap } = view.renderer, shadow = view.sun?.shadow;
-  if (!mesh.castShadow || shadowMap.needsUpdate) return;
+  if (!part.castShadow || shadowMap.needsUpdate) return;
   if (!shadow?.map || shadow.getFrustum().intersectsSphere(
-    view.shadowBounds.copy(mesh.geometry.boundingSphere).translate(mesh.position)
+    view.shadowBounds.copy(part.geometry.boundingSphere).translate(position)
   )) shadowMap.needsUpdate = true;
+}
+
+const makeBounds = (b, i = 0) => new T.Box3(new T.Vector3(b[i], b[i + 1], b[i + 2]),
+  new T.Vector3(b[i + 3], b[i + 4], b[i + 5]));
+const renderParts = root => root.foldlightParts;
+
+// Keep the near-plane corners inside the player's collision envelope even on
+// ultrawide displays. A wide near plane can otherwise section a wall in view.
+export function playerNearPlane(fov, aspect) {
+  const tangent = Math.tan(fov * Math.PI / 360);
+  return .128 / Math.sqrt(1 + tangent * tangent * (1 + aspect * aspect));
 }
 
 export class CityView {
   constructor(canvas, coarse) {
     this.canvas = canvas;
-    this.renderer = new T.WebGLRenderer({ canvas, antialias: !coarse, alpha: false, powerPreference: 'high-performance' });
+    const attributes = { antialias: !coarse, alpha: false, powerPreference: 'high-performance' };
+    const context = canvas.getContext('webgl2', attributes);
+    if (!context) throw new Error('WebGL 2 unavailable');
+    this.renderer = new T.WebGLRenderer({ ...attributes, canvas, context,
+      reversedDepthBuffer: Boolean(context.getExtension('EXT_clip_control')) });
     const r = this.renderer;
     r.outputColorSpace = T.SRGBColorSpace;
     r.toneMapping = T.ACESFilmicToneMapping;
@@ -61,17 +76,17 @@ export class CityView {
     this.scene.fog = new T.Fog(this.daylight, coarse ? 61 : 74, coarse ? 146 : 176);
     this.dayNear = this.scene.fog.near;
     this.dayFar = this.scene.fog.far;
-    this.camera = new T.PerspectiveCamera(55, 1, .20, 214);
+    this.camera = new T.PerspectiveCamera(55, 1, .12, 208);
     this.camera.rotation.order = 'YXZ';
     this.city = new T.Group();
     this.scene.add(this.city);
 
     this.interior = { value: 0 };
     this.material = cityMaterial(this.interior);
-    this.hemisphere = new T.HemisphereLight(0xe9f1ff, 0xcec6ba, 1.17);
+    this.hemisphere = new T.HemisphereLight(0xf1f6ff, 0xb5b3ad, 1.17);
     this.scene.add(this.hemisphere);
-    // One light slot in both kernels keeps programs stable across bands.
-    this.vaultLights = [new T.PointLight(0xffeed9, 0, 5.2, 2)];
+    // Fixed slots avoid shader recompilation when crossing into the vaults.
+    this.vaultLights = Array.from({ length: coarse ? 1 : 2 }, () => new T.PointLight(0xffeed9, 0, 6.1, 2));
     this.lampDistances = new Float32Array(this.vaultLights.length);
     this.lampMeshes = new Set();
     this.scene.add(...this.vaultLights);
@@ -118,6 +133,7 @@ export class CityView {
       this.height = h;
       this.camera.aspect = w / h;
       this.camera.fov = pitchFov(w, h);
+      this.camera.near = playerNearPlane(this.camera.fov, this.camera.aspect);
       this.camera.updateProjectionMatrix();
       this.dirty = true;
     }
@@ -138,24 +154,39 @@ export class CityView {
       this.packedMaterial = decodePackedPositions(cityMaterial(this.interior));
       this.packedDepthMaterial = decodePackedPositions(new T.MeshDepthMaterial());
     }
-    const geometry = new T.BufferGeometry();
-    geometry.setAttribute('position', new T.BufferAttribute(data.position, 3));
-    geometry.setAttribute('normal', new T.BufferAttribute(data.normal, 3, true));
-    geometry.setAttribute('ambient', new T.BufferAttribute(data.ambient ?? new Uint8Array(data.position.length / 3).fill(255), 1, true));
-    geometry.setIndex(new T.BufferAttribute(data.index, 1));
-    const b = data.bounds;
-    geometry.boundingBox = new T.Box3(new T.Vector3(b[0], b[1], b[2]), new T.Vector3(b[3], b[4], b[5]));
-    geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new T.Sphere());
-    const mesh = new T.Mesh(geometry, packed ? this.packedMaterial : this.material);
-    if (packed) mesh.customDepthMaterial = this.packedDepthMaterial;
-    const cy = chunk.cy ?? 0;
-    mesh.userData = { cx: chunk.cx, cy, cz: chunk.cz, lamps: data.lamps, baseMaterial: mesh.material };
-    mesh.castShadow = mesh.receiveShadow = cy >= 0;
-    this.position(mesh);
-    this.city.add(mesh);
-    if (data.lamps?.length) this.lampMeshes?.add(mesh);
-    chunk.mesh = mesh;
-    invalidateShadow(this, mesh);
+    const position = new T.BufferAttribute(data.position, 3), normal = new T.BufferAttribute(data.normal, 3, true);
+    const ambient = new T.BufferAttribute(data.ambient ?? new Uint8Array(position.count).fill(255), 1, true);
+    const index = new T.BufferAttribute(data.index, 1), bounds = makeBounds(data.bounds);
+    const material = packed ? this.packedMaterial : this.material, cy = chunk.cy ?? 0;
+    const part = (box, start = 0, count = index.count) => {
+      const geometry = new T.BufferGeometry();
+      geometry.setAttribute('position', position);
+      geometry.setAttribute('normal', normal);
+      geometry.setAttribute('ambient', ambient);
+      geometry.setIndex(index);
+      geometry.setDrawRange(start, count);
+      geometry.boundingBox = box;
+      geometry.boundingSphere = box.getBoundingSphere(new T.Sphere());
+      const mesh = new T.Mesh(geometry, material);
+      if (packed) mesh.customDepthMaterial = this.packedDepthMaterial;
+      mesh.userData.baseMaterial = material;
+      mesh.castShadow = mesh.receiveShadow = cy >= 0;
+      return mesh;
+    };
+    const parts = [];
+    const root = data.sections ? new T.Group() : part(bounds);
+    if (data.sections) for (let i = 0; i < data.sections.length; i += 8) {
+      parts.push(part(makeBounds(data.sections, i + 2), data.sections[i], data.sections[i + 1]));
+      root.add(parts.at(-1));
+    }
+    else parts.push(root);
+    root.foldlightParts = parts;
+    Object.assign(root.userData, { cx: chunk.cx, cy, cz: chunk.cz, lamps: data.lamps, bounds });
+    this.position(root);
+    this.city.add(root);
+    if (data.lamps?.length) this.lampMeshes?.add(root);
+    chunk.mesh = root;
+    for (const mesh of parts) invalidateShadow(this, mesh, root.position);
     this.dirty = true;
   }
 
@@ -165,11 +196,14 @@ export class CityView {
   }
 
   drop(chunk) {
-    if (!chunk.mesh) return;
-    invalidateShadow(this, chunk.mesh);
-    this.city.remove(chunk.mesh);
-    this.lampMeshes?.delete(chunk.mesh);
-    chunk.mesh.geometry.dispose();
+    const root = chunk.mesh;
+    if (!root) return;
+    for (const mesh of renderParts(root)) {
+      invalidateShadow(this, mesh, root.position);
+      mesh.geometry.dispose();
+    }
+    this.city.remove(root);
+    this.lampMeshes?.delete(root);
     chunk.mesh = null;
     this.dirty = true;
   }
@@ -204,7 +238,8 @@ export class CityView {
       for (const mesh of this.lampMeshes ?? this.city.children) {
         const lamps = mesh.userData.lamps, base = mesh.position;
         if (!lamps?.length) continue;
-        if (mesh.geometry?.boundingBox && !withinHaze(mesh.geometry.boundingBox, base, p, 13)) continue;
+        const box = mesh.userData.bounds ?? mesh.geometry?.boundingBox;
+        if (box && !withinHaze(box, base, p, 13)) continue;
         for (let i = 0; i < lamps.length; i += 3) {
           const y = lamps[i + 1] + base.y, dy = p.y - y;
           if (Math.abs(dy) > 2.15) continue;
@@ -223,7 +258,10 @@ export class CityView {
         }
       }
     }
-    for (let i = 0; i < lights.length; i++) lights[i].intensity = 8.5 * (1 - T.MathUtils.smoothstep(distances[i], 9 ** 2, far));
+    for (let i = 0; i < lights.length; i++) {
+      // Weight by distance instead of rank; when fixtures swap slots the sum is unchanged.
+      lights[i].intensity = 9.2 * (1 - T.MathUtils.smoothstep(distances[i], 5.5 ** 2, far));
+    }
   }
 
   setInspection(enabled) {
@@ -270,19 +308,23 @@ export class CityView {
     const fog = this.scene.fog;
     this.sky.visible = !deep;
     this.interior.value = 1 - T.MathUtils.smoothstep(this.worldY, -8, -.4);
-    this.sun.intensity = T.MathUtils.lerp(2.77, .31, this.interior.value);
-    this.hemisphere.intensity = T.MathUtils.lerp(1.17, .83, this.interior.value);
+    this.sun.intensity = T.MathUtils.lerp(2.77, .22, this.interior.value);
+    this.hemisphere.intensity = T.MathUtils.lerp(1.17, 1.02, this.interior.value);
     this.scene.background.copy(deep ? this.deepFog : this.daylight);
     fog.color.copy(this.scene.background);
     fog.near = deep ? 16 : this.dayNear;
     fog.far = deep ? 76 : this.dayFar;
-    for (const mesh of this.city.children) {
-      // Preserve distant casters within the sun's reach. In deep bands no
-      // distant mesh can contribute a shadow or any pixel beyond full haze.
-      const limit = mesh.castShadow && !deep ? Math.max(fog.far, 158) : fog.far;
-      mesh.visible = withinHaze(mesh.geometry.boundingBox, mesh.position, p, limit);
-      if (this.inspection || mesh.userData.wire?.visible) this.inspectMesh(mesh, this.inspection === true &&
-        mesh.visible && withinHaze(mesh.geometry.boundingBox, mesh.position, p, 16));
+    for (const root of this.city.children) {
+      // Three culls each section independently for both eye and light. The
+      // haze test is conservative and never removes a nearby offscreen caster.
+      const limit = root.userData.cy >= 0 && !deep ? Math.max(fog.far, 158) : fog.far;
+      const visible = withinHaze(root.userData.bounds, root.position, p, limit);
+      for (const mesh of renderParts(root)) {
+        const bounds = mesh.geometry.boundingBox;
+        mesh.visible = visible && withinHaze(bounds, root.position, p, limit);
+        if (this.inspection || mesh.userData.wire?.visible) this.inspectMesh(mesh, this.inspection === true &&
+          mesh.visible && withinHaze(bounds, root.position, p, 16));
+      }
     }
     const focus = this.shadowFocus;
     if (!deep && (Math.abs(focus.x - p.x) > 7 || Math.abs(focus.y - p.y) > 4 || Math.abs(focus.z - p.z) > 7)) {
@@ -317,7 +359,7 @@ export class CityView {
   }
 
   dispose() {
-    for (const mesh of this.city.children) mesh.geometry.dispose();
+    for (const root of this.city.children) for (const mesh of renderParts(root)) mesh.geometry.dispose();
     this.lampMeshes.clear();
     this.material.dispose();
     this.packedMaterial?.dispose();
