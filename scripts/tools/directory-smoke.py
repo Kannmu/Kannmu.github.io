@@ -212,6 +212,8 @@ def main():
         check_jumps(desktop, ("Back to top", "Jump to bottom"), lambda link: link.press("Enter"))
         catalog = desktop.request.get(f"{base}/tools/catalog.json").json()
         expect(desktop.locator("[data-tool-card]:visible")).to_have_count(len(catalog['tools']))
+        merger = desktop.locator("#tool-text-file-merger").get_by_role("link", name="Text File Merger", exact=True)
+        expect(merger).to_have_attribute("href", "/tools/text-file-merger/")
 
         toc = desktop.get_by_role("navigation", name="Categories")
         toc.get_by_role("link", name="AI Models & Services").click()
@@ -335,6 +337,10 @@ def main():
         assert not urlsplit(mobile.url).fragment
         search_zh.fill("照片排版")
         expect(mobile.locator("#tool-pholo")).to_be_visible()
+        search_zh.fill("文本文件合并器")
+        merger_zh = mobile.locator("#tool-text-file-merger").get_by_role("link", name="文本文件合并器", exact=True)
+        expect(merger_zh).to_be_visible()
+        expect(merger_zh).to_have_attribute("href", "/tools/text-file-merger/zh/")
         search_zh.fill("不存在的工具987654321")
         expect(mobile.get_by_role("status")).to_have_text("没有找到工具")
         expect(toggle).to_be_visible()

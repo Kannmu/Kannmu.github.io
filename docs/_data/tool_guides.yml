@@ -341,3 +341,17 @@ undercover-pair-lab:
       - 选「玩一局」。轮流传手机，每个人只看自己的词。
       - 每人说一条线索，不要念出自己的词。投票后记录出局的人，平票就重投。
       - 想制作词包，选「组词包」。展开词对查看主持人线索，也可以下载整个词包。
+
+text-file-merger:
+  en:
+    intro: Combine notes or source files into one document without uploading them.
+    steps:
+      - Add your text files and arrange the cards in the order you want to read them.
+      - Choose Markdown or TXT. Set whether to include filenames and use smart formatting.
+      - Download the merged file.
+  zh-CN:
+    intro: 把多份笔记或源代码合成一个文件，内容无需上传。
+    steps:
+      - 添加文本文件，按希望的阅读顺序排列文件卡片。
+      - 选择 Markdown 或 TXT，再决定是否加入文件名、是否使用智能格式。
+      - 下载合并后的文件。

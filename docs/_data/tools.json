@@ -21,7 +21,8 @@
     ] },
     { "id": "developer", "name": "开发与开源", "en": "Development & Open Source", "icon": "code", "subgroups": [
       { "id": "sdk-packages", "name": "SDK 与软件包", "en": "SDKs & Packages" },
-      { "id": "open-source", "name": "开源项目", "en": "Open Source Projects" }
+      { "id": "open-source", "name": "开源项目", "en": "Open Source Projects" },
+      { "id": "text-files", "name": "文本与文件", "en": "Text & Files" }
     ] },
     { "id": "research", "name": "学术与出版", "en": "Research & Publishing", "icon": "book-open", "subgroups": [
       { "id": "journals", "name": "期刊与发表费用", "en": "Journals & Publishing Fees" },
@@ -276,6 +277,12 @@
       "id": "spatial-soundfield", "name": "Spatial Soundfield", "group": "generative", "subgroup": "procedural-design", "category": "Spatial audio", "mark": "SS",
       "description": "Drag rain, noise and soft instruments around your headphones. Save the mix or set a focus timer.",
       "tags": ["spatial audio", "focus sound", "binaural beats", "white noise", "空间音频", "专注声音"], "access": "Runs in your browser", "localized_urls": { "zh-CN": "/tools/spatial-soundfield/zh/" }, "ads": true
+    },
+    {
+      "id": "text-file-merger", "name": "Text File Merger", "group": "developer", "subgroup": "text-files", "category": "文本文件合并", "mark": "TM",
+      "description": "调整文件卡片的顺序，将文本合并成一个 Markdown 或 TXT 文件。可选择是否加入文件名、是否使用智能格式。",
+      "tags": ["Markdown", "TXT", "merge text files", "文本合并", "文件排序"], "access": "浏览器本地运行",
+      "machine": { "summary": "Merge text files locally in card order. The format guide lists Markdown and plain text output, optional filenames and smart formatting.", "context": "llms.txt", "data": "data.json" }
     }
   ],
   "unlisted": [

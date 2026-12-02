@@ -1,0 +1,15 @@
+{
+  "id": "text-file-merger",
+  "name": { "en": "Text File Merger", "zh-CN": "文本文件合并器" },
+  "processing": "local-browser",
+  "input": { "content": "text", "accepts_any_extension": true },
+  "ordering": "file-card-order",
+  "output_formats": [
+    { "name": "Markdown", "extension": ".md" },
+    { "name": "Plain text", "extension": ".txt" }
+  ],
+  "options": [
+    { "id": "include_filenames", "type": "boolean" },
+    { "id": "smart_formatting", "type": "boolean" }
+  ]
+}
