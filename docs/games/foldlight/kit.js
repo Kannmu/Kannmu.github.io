@@ -1,10 +1,10 @@
 import { DIRECTIONS, SIZE, TILE, LEVEL, WIDTH, ROCK_DEPTH, SLAB_DEPTH } from './grid.js';
 import { MeshWriter, TOP, SIDE_FACES, BOTTOM, bounds, extrude, lathe, moulding, stairSolid } from './kit-mesh.js';
 import { MIN_Y, fieldAt, seedHash } from './world-grid.js';
-import { canFenestrate, doorway, excavation, faceFrame as frameFor, isRoom } from './kit-shell.js';
-import { frameBox, wallBox, frameObstacle, belt, column, archWall, windowWall, barrel, dome, pavilion, pilaster } from './kit-architecture.js';
-import { pocket } from './kit-terrain.js';
-import { buildCore, buildDeck, buildCanopy, WALK_HALF } from './kit-stratum.js';
+import { canFenestrate, doorway, excavation, faceFrame as frameFor, isInterior, isRoom, sharedPartition } from './kit-shell.js';
+import { frameBox, wallBox, frameObstacle, belt, column, archWall, windowWall, barrel, dome, pavilion, pilaster, kitInstance, SURFACE } from './kit-architecture.js';
+import { pocket, stoneBasin, waterfall } from './kit-terrain.js';
+import { buildCore, buildDeck, buildCanopy, buildOffsetAlley, buildSpiral, WALK_HALF } from './kit-stratum.js';
 
 const HALF = TILE / 2;
 const ARCADE_INSET = .82, ARCADE_RADIUS = .30;
@@ -14,8 +14,15 @@ const SLAB_KINDS = new Set(['street', 'court', 'room', 'gallery', 'bridge', 'ter
 const STAIR_HALF = 1.78, BRIDGE_HALF = 2.37;
 const has = (mask, d) => Boolean(mask & (1 << d));
 const opposite = d => (d + 2) & 3;
-const key = (x, y, z) => (y * SIZE + z) * SIZE + x;
-const lookup = (cells, x, y, z) => x >= 0 && x < SIZE && z >= 0 && z < SIZE ? cells.get(key(x, y, z)) : undefined;
+const key = (x, y, z) => ((y + 3) * (SIZE + 2) + z + 1) * (SIZE + 2) + x + 1;
+const lookup = (cells, x, y, z) => x >= -1 && x <= SIZE && z >= -1 && z <= SIZE ? cells.get(key(x, y, z)) : undefined;
+const isOffset = cell => cell?.form === 'offset-left' || cell?.form === 'offset-right';
+const socket = (cell, d) => cell?.sockets?.[d];
+const joined = (cell, other, d) => has(cell.ports, d) && has(other?.ports, opposite(d));
+const waterSocket = (cell, d) => ['water', 'water-in', 'water-out'].includes(socket(cell, d));
+const canalJoin = (cell, other, d) => cell?.kind === 'canal' && other?.kind === 'canal' &&
+  ((cell.water ?? 0) & (1 << d) || !cell.sockets || waterSocket(cell, d)) &&
+  ((other.water ?? 0) & (1 << opposite(d)) || !other.sockets || waterSocket(other, opposite(d)));
 
 function hash(x, y, z, seed) {
   let h = Math.imul(x + 1, 0x1f123bb5) ^ Math.imul(y + 19, 0x6d2b79f5) ^ Math.imul(z + 1, 0x119de1f3) ^ seed;
@@ -32,33 +39,40 @@ const isPlantedLintel = (cell, below, cy) => cy === 0 && cell.y === 1 && cell.ki
 
 function slabFor(cell, below) {
   if (!SLAB_KINDS.has(cell?.kind)) return null;
-  if (isRoom(cell)) return { full: true, depth: cell.y === 0 && !below ? .54 : .26 };
-  if (cell.kind === 'roof') return { full: true, depth: SLAB_DEPTH };
-  if (cell.kind === 'deck') return { full: false, depth: SLAB_DEPTH, arms: cell.ports };
+  if (isOffset(cell)) return { full: false, depth: SLAB_DEPTH, arms: cell.ports, half: WALK_HALF };
+  if (cell.kind === 'deck') return { full: false, depth: SLAB_DEPTH, arms: cell.ports, half: WALK_HALF };
   if (cell.kind === 'bridge') {
     const axis = cell.dir & 1;
-    return { full: Boolean(cell.ports & (axis === 0 ? 10 : 5)) || isRoom(below), depth: .39, axis };
+    return { full: Boolean(cell.ports & (axis === 0 ? 10 : 5)) || isRoom(below), depth: SLAB_DEPTH, axis, half: BRIDGE_HALF };
   }
-  return { full: true, depth: below ? .26 : cell.y === 0 ? .7 : .39 };
+  return { full: true, depth: SLAB_DEPTH };
+}
+
+function slabHalf(slab, d) {
+  return slab?.full ? HALF : has(slab?.arms, d) || slab?.axis === (d & 1) ? slab.half : 0;
 }
 
 function slabSides(mesh, x, z, y, context) {
   let mask = SIDE_FACES | BOTTOM;
-  if (context.slab.full) for (let d = 0; d < 4; d++) {
-    const neighbor = context.neighborSlabs[d];
-    const width = neighbor?.full ? HALF : has(neighbor?.arms, opposite(d)) ? WALK_HALF : 0;
-    if (!width) continue;
+  for (let d = 0; d < 4; d++) {
+    const width = slabHalf(context.slab, d), other = slabHalf(context.neighborSlabs[d], opposite(d));
+    if (!width || !other) continue;
     mask &= ~(1 << d);
-    const frame = frameFor(x, z, d), bottom = y - context.slab.depth;
-    if (width < HALF) {
-      frameBox(mesh, frame, 0, bottom, 0, HALF - width, y, .004, 1);
-      frameBox(mesh, frame, HALF + width, bottom, 0, TILE, y, .004, 1);
-    }
-    if (neighbor.depth < context.slab.depth) {
-      frameBox(mesh, frame, HALF - width, bottom, 0, HALF + width, y - neighbor.depth, .004, 1);
+    if (other < width) {
+      const frame = frameFor(x, z, d), bottom = y - SLAB_DEPTH;
+      frameBox(mesh, frame, HALF - width, bottom, 0, HALF - other, y, .004, 1);
+      frameBox(mesh, frame, HALF + other, bottom, 0, HALF + width, y, .004, 1);
     }
   }
   return mask;
+}
+
+function needsRail(cell, context, d) {
+  const adjacent = context.neighbors[d];
+  if (!has(cell.rails, d) || joined(cell, adjacent, d)) return false;
+  if (isInterior(adjacent) || adjacent?.kind === 'solid' || context.neighborSlabs[d]?.full ||
+    slabHalf(context.neighborSlabs[d], opposite(d)) >= slabHalf(context.slab, d) && slabHalf(context.slab, d)) return false;
+  return true;
 }
 
 function flatSlab(mesh, x0, z0, x1, z1, y, depth, walkable = true, mask = SIDE_FACES | BOTTOM) {
@@ -74,33 +88,33 @@ function placeRoom(mesh, cell, origin, context) {
   const tower = cell.kind === 'tower';
   flatSlab(mesh, x, z, x + TILE, z + TILE, y, slab.depth,
     true, slabSides(mesh, x, z, y, context));
-  const ownCeiling = !aboveSlab && above?.kind !== 'solid';
+  const ownCeiling = !aboveSlab && above?.kind !== 'solid' && cell.cap !== false && cell.form !== 'atrium';
   if (!buried && ownCeiling) {
     let mask = SIDE_FACES | BOTTOM;
-    for (let d = 0; d < 4; d++) if (isRoom(neighbors[d]) &&
-      (upperSlabs[d]?.depth === SLAB_DEPTH || !context.upperNeighbors[d])) mask &= ~(1 << d);
+    for (let d = 0; d < 4; d++) if (upperSlabs[d]?.full ||
+      isRoom(neighbors[d]) && !context.upperNeighbors[d] && neighbors[d].cap !== false) mask &= ~(1 << d);
     flatSlab(mesh, x, z, x + TILE, z + TILE, y + LEVEL, SLAB_DEPTH, false, mask);
   }
-  const underside = y + LEVEL - (aboveSlab?.depth ?? (ownCeiling ? SLAB_DEPTH : 0));
+  const underside = y + context.wallHeight(cell, above, aboveSlab);
   for (let d = 0; !buried && d < 4; d++) {
     const adjacent = neighbors[d];
-    const shared = isRoom(adjacent);
-    if (shared && !(d === 1 || d === 2)) continue;
+    if (isInterior(adjacent)) {
+      if (cell.form === 'atrium' && adjacent.form === 'atrium') continue;
+      sharedPartition(mesh, cell, origin, context, d);
+      continue;
+    }
     const frame = frameFor(x, z, d);
     const passage = has(cell.ports, d);
-    if (passage && adjacent?.kind === 'core') continue;
-    const top = shared ? Math.max(underside, y + LEVEL - (upperSlabs[d]?.depth ??
-      (context.upperNeighbors[d]?.kind === 'solid' ? 0 : SLAB_DEPTH))) : underside;
-    // At district edges leave the socket profile invariant and keep trim inboard.
-    const v0 = shared ? -.26 : 0;
-    const v1 = shared ? .26 : .55;
-    const exterior = !shared && adjacent?.kind !== 'solid' && adjacent?.kind !== 'core';
+    const top = underside;
+    const v0 = 0, v1 = .52;
+    const exterior = adjacent?.kind !== 'solid';
     const trim = !context.edge[d] && (exterior || cell.feature === 'vault');
+    const ends = 0;
     if (passage) {
-      const wide = gallery && !shared && !context.edge[d] && adjacent?.kind !== 'stair' && adjacent?.kind !== 'landing';
+      const wide = gallery && !context.edge[d] && adjacent?.kind !== 'stair' && adjacent?.kind !== 'landing';
       doorway(mesh, cell, d, frame, top, y, v0, v1, { wide, trim, frontOnly: exterior,
-        pointed: style === 1 && !context.edge[d] ? .44 : 0, topCap: false, ends: 0 });
-      if (gallery && exterior && mesh.detail && !context.edge[d] && variation > .3) {
+        pointed: style === 1 && !context.edge[d] ? .44 : 0, topCap: top >= y + LEVEL, ends });
+      if (gallery && exterior && !context.edge[d] && variation > .3) {
         for (const u of [1.16, TILE - 1.16]) {
           const [px, , pz] = frame(u, y, v0 - .005);
           column(mesh, px, pz, y, top - y - .19, .215, true, (style + (cell.variant ?? 0)) & 3);
@@ -137,7 +151,7 @@ function placeRoom(mesh, cell, origin, context) {
     barrel(mesh, frame, HALF, y + 2.53, HALF - .59, 1.28, .49, TILE - .49);
     if (cell.feature === 'vault') {
       for (const [dx, dz] of [[1.03, 1.03], [TILE - 1.03, TILE - 1.03]]) {
-        lanternPost(mesh, x + dx, z + dz, y, 1.22, buried);
+        lanternPost(mesh, x + dx, z + dz, y, 1.22);
       }
     }
   }
@@ -149,8 +163,9 @@ function placeRoom(mesh, cell, origin, context) {
     moulding(mesh, cx, cz, 2.68, 2.68, [[-.30,top], [-.18,top - .19], [.17,top - .15], [.22,top]]);
     if (cell.form === 'chamber') {
       moulding(mesh, cx, cz, .43, .43, [[-.11,top - .28], [.12,top - .14], [.04,top]], 1);
+      mesh.material = SURFACE.EMISSIVE;
       mesh.box(cx - .28, top - .38, cz - .28, cx + .28, top - .23, cz + .28, SIDE_FACES | BOTTOM);
-      if (mesh.detail) mesh.lamps.push(cx, top - .34, cz);
+      mesh.material = SURFACE.STONE;
     }
   }
   if (tower && !above) {
@@ -206,17 +221,14 @@ function guardrail(mesh, frame, a, b, y0, y1, v, style = 0, clippedEnds = false,
   } else {
     beam(mesh, frame, a, b, y0 + h, y1 + h, v, .12, .14);
   }
-  const n = Math.max(2, Math.ceil(length / (mesh.detail ? (iron ? .74 : style === 1 ? 1.16 : .96) : 3.2)));
+  const targetSpacing = iron ? .74 : style === 1 ? 1.16 : .96;
+  const n = Math.max(2, Math.ceil(length / targetSpacing));
   for (let i = 1; i < n; i++) {
     const u = a + length * i / n;
     const [px, py, pz] = frame(u, base(u), v);
-    if (mesh.detail && !iron) {
-      lathe(mesh, px, pz, [[.104,py + .11],[.059,py + .27],[.105,py + .47],
-        [.061,py + .70],[.089,py + .87]], 4, { caps: 0 });
-    } else {
-      const r = iron ? .031 : .07;
-      mesh.box(px - r, py + .015, pz - r, px + r, py + h - .075, pz + r);
-    }
+    const r = iron ? .074 : .205;
+    const shape = `${iron ? 'iron-baluster' : 'baluster'}${mesh.detail ? '' : '-outline'}`;
+    kitInstance(mesh, shape, px, py + .112, pz, 0, r, .765, r, 1, 1);
   }
   const endPosts = [];
   if (!clippedEnds && !(corners & 1)) endPosts.push(a + .15);
@@ -238,7 +250,7 @@ function guardrail(mesh, frame, a, b, y0, y1, v, style = 0, clippedEnds = false,
 
 const STAIR_APRON = .46, CHEEK_TOP = 1.14;
 
-function stairCheek(mesh, frame, edge, sign, y) {
+function stairCheek(mesh, frame, edge, sign, y, joinLow) {
   const across = (s, h, v) => frame(edge + v * sign, h, s);
   const inner = -.022, outer = .24;
   const stations = [[0, y], [STAIR_APRON, y], [TILE - STAIR_APRON, y + LEVEL], [TILE, y + LEVEL]];
@@ -247,7 +259,7 @@ function stairCheek(mesh, frame, edge, sign, y) {
     const base = .17;
     // The parapet laps into the stair body, including over the flat aprons.
     // Only the two exposed ends need caps; adjacent prisms share their sides.
-    const skip = (i > 1 ? 8 : 0) | (i < stations.length - 1 ? 2 : 0);
+    const skip = (i > 1 || joinLow ? 8 : 0) | (i < stations.length - 1 ? 2 : 0);
     extrude(mesh, across, [[a, lo - base], [b, hi - base], [b, hi + CHEEK_TOP], [a, lo + CHEEK_TOP]],
       inner, outer, 3, skip);
     if (!mesh.collision) continue;
@@ -283,8 +295,10 @@ function stairs(mesh, cell, origin, context) {
     }
   }
   stairSolid(mesh, frame, l, r, TILE, y, LEVEL, d, STAIR_APRON, grounded ? .42 : .31, grounded);
-  stairCheek(mesh, frame, l, -1, y);
-  stairCheek(mesh, frame, r, 1, y);
+  const back = opposite(d), next = context.neighbors[back];
+  const joinLow = next?.kind === 'stair' && next.form !== 'spiral' && (next.dir & 3) === back && joined(cell, next, back);
+  stairCheek(mesh, frame, l, -1, y, joinLow);
+  stairCheek(mesh, frame, r, 1, y, joinLow);
 }
 
 // A port opens only onto the flight width. The approach slab owns the two
@@ -337,32 +351,15 @@ function bridge(mesh, cell, origin, context) {
   }
 }
 
-function lanternPost(mesh, x, z, y, height = 2.11, buried = y < -1) {
-  mesh.box(x - .19, y, z - .19, x + .19, y + .15, z + .19);
-  mesh.box(x - .046, y + .11, z - .046, x + .046, y + height - .18, z + .046);
-  const h = y + height - .26;
-  mesh.box(x - .14, h, z - .14, x + .14, h + .32, z + .14);
-  if (mesh.detail && buried) mesh.lamps.push(x, h + .16, z);
-  moulding(mesh, x, z, .18, .18, [[0,h + .29],[-.04,h + .36],[-.16,h + .48]], 3);
-  mesh.obstruction(x - .16, y, z - .16, x + .16, y + height, z + .16);
+function lanternPost(mesh, x, z, y, height = 2.11) {
+  kitInstance(mesh, 'lamp', x, y, z, 0, .38, height, .38);
+  mesh.obstruction(x - .19, y, z - .19, x + .19, y + height * .94, z + .19);
 }
 
-function planter(mesh, x, y, z, leafy) {
-  const n = mesh.detail ? 8 : 4;
-  lathe(mesh, x, z, [[.45,y],[.49,y + .11],[.62,y + .46],[.70,y + .49],[.70,y + .57],
-    [.57,y + .57],[.54,y + .47]], n);
-  lathe(mesh, x, z, [[.548,y + .48],[0,y + .48]], n);
-  if (leafy) {
-    const canopy = mesh.detail ? [[0,0,.55,.96],[.32,.04,.37,.70],[-.27,.25,.39,.66]] : [[0,0,.69,1.02]];
-    mesh.box(x - .08, y + .45, z - .08, x + .08, y + 1.09, z + .08);
-    for (const [dx, dz, r, h] of canopy) {
-      lathe(mesh, x + dx, z + dz, [[0,y + .84],[r * .87,y + .88 + h * .15],[r,y + .88 + h * .40],
-        [r * .62,y + .88 + h * .78],[0,y + .88 + h]], n);
-    }
-  } else {
-    lathe(mesh, x, z, [[.23,y + .52],[.55,y + .65],[.46,y + .83],[0,y + 1.08]], n);
-  }
-  mesh.obstruction(x - .58, y, z - .58, x + .58, y + .58, z + .58);
+function planter(mesh, x, y, z) {
+  kitInstance(mesh, 'pot', x, y, z, 0, 1.22, .58, 1.22);
+  kitInstance(mesh, 'topiary', x, y + .46, z, 0, .90, .85, .90);
+  mesh.obstruction(x - .61, y, z - .61, x + .61, y + .59, z + .61);
 }
 
 function bench(mesh, x, y, z) {
@@ -401,9 +398,17 @@ function outdoors(mesh, cell, origin, context) {
   const { x, y, z, variation } = origin;
   const court = cell.kind === 'court', terrace = cell.kind === 'terrace';
   flatSlab(mesh, x, z, x + TILE, z + TILE, y, context.slab.depth, true, slabSides(mesh, x, z, y, context));
-  const rail = d => has(cell.rails, d) && !has(cell.ports, d);
+  const rail = d => needsRail(cell, context, d);
   for (let d = 0; d < 4; d++) {
-    if (has(cell.ports, d)) continue;
+    if (has(cell.ports, d)) {
+      const width = slabHalf(context.neighborSlabs[d], opposite(d));
+      if (width > 0 && width < HALF) {
+        const frame = frameFor(x, z, d);
+        guardrail(mesh, frame, .04, HALF-width, y, y, RAIL_OFFSET, context.style, true);
+        guardrail(mesh, frame, HALF+width, TILE-.04, y, y, RAIL_OFFSET, context.style, true);
+      }
+      continue;
+    }
     const outside = !context.neighbors[d];
     if (terrace && outside && y >= LEVEL * .5) {
       belt(mesh, frameFor(x, z, d), .02, TILE - .02, y - .22, .15, 0);
@@ -441,16 +446,36 @@ function outdoors(mesh, cell, origin, context) {
 
 function canal(mesh, cell, origin, context) {
   const { x, y, z } = origin;
-  const connected = context.neighbors.map(next => next?.kind === 'canal');
+  const connected = context.neighbors.map((next, d) => canalJoin(cell, next, d));
   const bankWidth = .56;
   const [north, east, south, west] = connected.map(open => open ? 0 : bankWidth);
   const [cn, ce, cs, cw] = connected.map(open => open ? 0 : .47);
   const bx0 = x + west, bx1 = x + TILE - east, bz0 = z + north, bz1 = z + TILE - south;
-  // The collision bed overlaps the bank; its visible top and bottom meet it exactly.
-  mesh.box(bx0, y - .85, bz0, bx1, y + BASIN_BED, bz1, TOP | BOTTOM);
-  mesh.obstruction(x + cw, y - .85, z + cn, x + TILE - ce, y + BASIN_BED, z + TILE - cs);
-  mesh.floor(x + cw, z + cn, x + TILE - ce, z + TILE - cs, y + BASIN_BED);
-  mesh.box(bx0, y - .43, bz0, bx1, y + BASIN_WATER, bz1, TOP);
+  const drop = cell.waterDown && context.below?.waterUp && cell.dir === context.below.dir;
+  const waterEnd = drop ? HALF + .12 : TILE;
+  const bedFrame = frameFor(x, z, cell.dir & 3);
+  const extent = drop ? bounds(bedFrame(0, y, waterEnd), bedFrame(TILE, y, TILE)) : [bx0, y, bz0, bx1, y, bz1];
+  const x0 = Math.max(bx0, extent[0]), z0 = Math.max(bz0, extent[2]);
+  const x1 = Math.min(bx1, extent[3]), z1 = Math.min(bz1, extent[5]);
+  // Upper channels terminate at the lip rather than laying a full slab over the drop.
+  mesh.box(x0, y - .85, z0, x1, y + BASIN_BED, z1, TOP | BOTTOM | (drop ? 1 << (cell.dir & 3) : 0));
+  if (drop) {
+    mesh.obstruction(x0,y-.85,z0,x1,y+BASIN_BED,z1);
+    mesh.floor(x0,z0,x1,z1,y+BASIN_BED);
+    const [wx, , wz] = bedFrame(HALF, y, waterEnd);
+    waterfall(mesh, wx, y+BASIN_WATER, wz, cell.dir, LEVEL);
+    for (const [a,b] of [[bankWidth, HALF-1.20],[HALF+1.20,TILE-bankWidth]]) {
+      const lip = y+BASIN_BED;
+      frameBox(mesh,bedFrame,a,lip,waterEnd-.04,b,lip+1.08,waterEnd+.21,SIDE_FACES|TOP);
+      frameObstacle(mesh,bedFrame,a,lip,waterEnd-.04,b,lip+1.08,waterEnd+.21);
+    }
+  } else {
+    mesh.obstruction(x+cw,y-.85,z+cn,x+TILE-ce,y+BASIN_BED,z+TILE-cs);
+    mesh.floor(x+cw,z+cn,x+TILE-ce,z+TILE-cs,y+BASIN_BED);
+  }
+  mesh.material = SURFACE.WATER;
+  mesh.box(x0,y-.43,z0,x1,y+BASIN_WATER,z1,TOP);
+  mesh.material = SURFACE.STONE;
   for (let d = 0; d < 4; d++) {
     if (connected[d]) continue;
     const f = frameFor(x, z, d);
@@ -480,17 +505,13 @@ function canal(mesh, cell, origin, context) {
   }
   if (cell.feature === 'basin') {
     const cx = x + HALF, cz = z + HALF;
-    const n = mesh.detail ? 16 : 8;
-    lathe(mesh, cx, cz, [[1.24,y - .68],[1.24,y - .37],[1.02,y - .23],[.75,y + .29],
-      [.92,y + .40],[.99,y + .58],[.81,y + .58],[.71,y + .41]], n);
-    lathe(mesh, cx, cz, [[.815,y + .50],[0,y + .50]], n);
-    lathe(mesh, cx, cz, [[.20,y + .41],[.16,y + .71],[.29,y + .78],[.12,y + .95],[0,y + 1.03]],
-      8);
+    moulding(mesh, cx, cz, .92, .92, [[.26,y+BASIN_BED], [.26,y-.55], [.12,y-.42], [0,y+.04], [.14,y+.12]], 2);
+    stoneBasin(mesh, cx, y+.115, cz, 1.14, 1.14);
     for (const [dx, dz] of [[BASIN_LAMP_INSET,BASIN_LAMP_INSET],[TILE - BASIN_LAMP_INSET,TILE - BASIN_LAMP_INSET]]) {
       const px = x + dx, pz = z + dz, r = BASIN_PLINTH;
       mesh.box(px - r, y + BASIN_BED, pz - r, px + r, y + BASIN_WATER + .025, pz + r, SIDE_FACES | TOP);
       mesh.obstruction(px - r, y + BASIN_BED, pz - r, px + r, y + BASIN_WATER + .025, pz + r);
-      lanternPost(mesh, px, pz, y + BASIN_WATER, 1.1);
+      lanternPost(mesh, px, pz, y + BASIN_WATER + .025, 1.1);
     }
     mesh.obstruction(cx - 1.02, y - .7, cz - 1.02, cx + 1.02, y + .58, cz + 1.02);
   }
@@ -542,7 +563,9 @@ function roof(mesh, cell, origin, context) {
   } else if (hero || form === 'cupola') {
     dome(mesh, cx, y + .46, cz, hero ? 3.47 : 2.74, hero ? 2.24 : 1.54, hero);
   } else if (form === 'hip' || form === 'copper-hip') {
+    if (form === 'copper-hip') mesh.material = SURFACE.COPPER;
     hipRoof(mesh, cx, y + .445, cz, axis, form === 'copper-hip');
+    mesh.material = SURFACE.STONE;
   } else if (form === 'gable') {
     gableRoof(mesh, cx, y + .445, cz, axis);
   } else if (form === 'monitor') {
@@ -612,16 +635,56 @@ export function* geometryFootingSites(district) {
 
 // Mesh positions and collision are in local meters. No dependency on Three.js or browser APIs.
 // Normals are signed-normalized bytes; ambient stores local contact visibility.
-export function* buildGeometrySteps(district, { detail = true, collision = detail, packed = false, skyline = false } = {}) {
+function wallHeight(cell, above, slab, buried) {
+  const canal = buried && above?.kind === 'canal';
+  const shaft = cell.kind === 'stair' && above?.kind === 'landing';
+  const cap = cell.kind === 'core' ? cell.cap : !shaft && cell.form !== 'atrium' &&
+    (buried ? !cell.openSky || Boolean(above) : isRoom(cell) && cell.cap !== false);
+  return LEVEL - (canal ? .85 : 0) - (slab?.full || cap && above?.kind !== 'solid' ? SLAB_DEPTH : 0);
+}
+
+// Deterministic socket-local fixture coordinates, also consumed by halo lighting.
+export function lampSitesForCell(cell) {
+  const { x, y, z, kind, feature, form, dir = 0 } = cell;
+  const X = x * TILE, Y = y * LEVEL, Z = z * TILE;
+  if (kind === 'canal' && feature === 'basin') return [BASIN_LAMP_INSET, TILE - BASIN_LAMP_INSET].map(v =>
+    [X + v, Y + BASIN_WATER + .025 + 1.1 * .882, Z + v, 14]);
+  if (kind === 'gallery' && feature === 'vault') return [1.03, TILE - 1.03].map(v => [X + v, Y + 1.22 * .882, Z + v, 15]);
+  if (kind === 'core') return [[...frameFor(X, Z, dir)(HALF - .62, Y + 2.08, .57), 15]];
+  if (form === 'chamber') return [[X + HALF, Y + LEVEL - SLAB_DEPTH - .34, Z + HALF, 14]];
+  return [];
+}
+
+export function* buildGeometrySteps(district, { detail = true, collision = detail, packed = false, skyline = false, light } = {}) {
   const supplied = district.cells;
-  const cells = new Map();
-  for (const cell of supplied) {
-    if (!cell || cell.kind === 'air') continue;
-    cells.set(key(cell.x, cell.y, cell.z), cell);
+  const cells = new Map(), adjacentCells = new Map();
+  for (const cell of district.halo ?? []) {
+    if (!cell || cell.kind === 'air' || cell.hidden) continue;
+    adjacentCells.set(key(cell.x, cell.y, cell.z), cell);
   }
-  const mesh = new MeshWriter(detail, collision, cells.size, packed);
+  for (const cell of supplied) {
+    if (!cell || cell.kind === 'air' || cell.hidden) continue;
+    const id = key(cell.x, cell.y, cell.z);
+    cells.set(id, cell);
+    adjacentCells.set(id, cell);
+  }
+  const mesh = new MeshWriter(detail, collision, cells.size, packed, light);
   mesh.skyline = skyline && !detail;
   const cy = district.cy ?? 0;
+  // Reveal the solved bedrock only in empty grade columns. Atrium voids and
+  // stairs have their own geology and must never be capped by this surface.
+  if (district.gradeEarth) {
+    for (let i = 0; i < district.gradeEarth.length; i++) {
+      if (!district.gradeEarth[i]) continue;
+      const x = i % SIZE, z = (i / SIZE) | 0;
+      const px = x * TILE, pz = z * TILE;
+      mesh.setCell({ x, z });
+      const ledge = -.18;
+      mesh.box(px, -LEVEL, pz, px + TILE, ledge, pz + TILE, TOP);
+      mesh.obstruction(px, -LEVEL, pz, px + TILE, ledge, pz + TILE);
+    }
+    yield;
+  }
   // Standalone kit fixtures have no neighboring bands. Streamed bands stay open at the core.
   if (district.cy == null) {
     const bedrock = Math.min(MIN_Y, ...supplied.map(cell => cell?.y ?? 0)) * LEVEL - ROCK_DEPTH;
@@ -636,34 +699,43 @@ export function* buildGeometrySteps(district, { detail = true, collision = detai
     const { x, y, z } = cell;
     const variation = variationAt(cell, seed);
     const origin = { x: x * TILE, y: y * LEVEL, z: z * TILE, variation };
-    const above = lookup(cells, x, y + 1, z), below = lookup(cells, x, y - 1, z);
-    const neighbors = DIRECTIONS.map(([dx, dz]) => lookup(cells, x + dx, y, z + dz));
-    const upperNeighbors = DIRECTIONS.map(([dx, dz]) => lookup(cells, x + dx, y + 1, z + dz));
+    mesh.setCell?.(cell);
+    for (const [lx, ly, lz, level] of lampSitesForCell(cell)) {
+      if (mesh.emitLamp) mesh.emitLamp(lx, ly, lz, level);
+      else mesh.lamps.push(lx, ly, lz);
+    }
+    const at = (u, v, w) => lookup(adjacentCells, u, v, w);
+    const above = at(x, y + 1, z), below = at(x, y - 1, z);
+    const neighbors = DIRECTIONS.map(([dx, dz]) => at(x + dx, y, z + dz));
+    const upperNeighbors = DIRECTIONS.map(([dx, dz]) => at(x + dx, y + 1, z + dz));
+    const buried = cy < 0 || (cy === 0 && y < 0);
     const context = {
-      above, below, neighbors, upperNeighbors, style,
+      cell, above, below, neighbors, upperNeighbors, style: cell.style ?? style, buried,
       grade: cy === 0,
       edge: [z === 0, x === SIZE - 1, z === SIZE - 1, x === 0],
-      buried: cy < 0 || (cy === 0 && y < 0),
+      wallHeight: (part, upper, slab) => wallHeight(part, upper, slab, buried),
       slab: slabFor(cell, below), aboveSlab: slabFor(above, cell),
       neighborSlabs: neighbors.map((neighbor, d) => {
         const [dx, dz] = DIRECTIONS[d];
-        return slabFor(neighbor, lookup(cells, x + dx, y - 1, z + dz));
+        return slabFor(neighbor, at(x + dx, y - 1, z + dz));
       }),
       upperSlabs: upperNeighbors.map((neighbor, d) => slabFor(neighbor, neighbors[d])),
-      canalContinuations: cell.kind === 'canal' ? DIRECTIONS.map(([dx, dz]) => DIRECTIONS.map(([u, v]) =>
-        lookup(cells, x + dx + u, y, z + dz + v)?.kind === 'canal')) : null,
+      lowerNeighbors: DIRECTIONS.map(([dx, dz]) => at(x + dx, y - 1, z + dz)),
+      canalContinuations: cell.kind === 'canal' ? DIRECTIONS.map(([dx, dz], d) => DIRECTIONS.map(([u, v], j) =>
+        canalJoin(neighbors[d], at(x + dx + u, y, z + dz + v), j))) : null,
     };
     if (context.buried && !['solid', 'roof', 'canal', 'core', 'deck', 'canopy'].includes(cell.kind)) {
       excavation(mesh, cell, origin, context);
     } else if (cell.kind === 'court' || cell.kind === 'terrace') {
       context.green = fieldAt(regionSeed, (district.cx ?? 0) * SIZE + x, (district.cz ?? 0) * SIZE + z, 7, 0x85e74acf);
     }
-    if (context.slab && cell.kind !== 'roof' && cell.kind !== 'deck') stairMouths(mesh, cell, origin, context);
-    switch (cell.kind) {
+    if (context.slab && cell.kind !== 'roof' && cell.kind !== 'deck' && !isOffset(cell)) stairMouths(mesh, cell, origin, context);
+    if (isOffset(cell)) buildOffsetAlley(mesh, cell, origin, context);
+    else switch (cell.kind) {
       case 'room': case 'gallery': case 'tower': placeRoom(mesh, cell, origin, context); break;
       case 'street': case 'court': case 'terrace': outdoors(mesh, cell, origin, context); break;
       case 'bridge': bridge(mesh, cell, origin, context); break;
-      case 'stair': stairs(mesh, cell, origin, context); break;
+      case 'stair': cell.form === 'spiral' ? buildSpiral(mesh, cell, origin, context) : stairs(mesh, cell, origin, context); break;
       case 'landing': break; // the connected ramp reaches the edge without a horizontal obstructing slab
       case 'canal': canal(mesh, cell, origin, context); break;
       case 'roof': roof(mesh, cell, origin, context); break;

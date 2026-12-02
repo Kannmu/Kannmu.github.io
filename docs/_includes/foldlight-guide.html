@@ -2,7 +2,7 @@
 {%- assign back = page.url | remove: 'guide/' -%}
 {%- if page.lang == 'zh-CN' -%}
 <p><a id="back-to-city" href="{{ back | relative_url }}">{% include ui-icon.html name='arrow-left' %} 返回城市</a></p>
-<p>选择「{{ t.start | escape }}」进入白模世界。按 <kbd>M</kbd> 或点按平面图按钮打开地图，双箭头标出通往其他楼层的楼梯。暂停时可查看其他层。</p>
+<p>选择「{{ t.start | escape }}」进入城市。按 <kbd>M</kbd> 查看平面图：淡金色线是你走过的路线，双箭头指向楼梯。暂停时可以换楼层或关闭城市声音。</p>
 <p>在暂停菜单勾选「{{ t.inspect | escape }}」，即可查看三角边线；从背面看到的面用红色标出。</p>
 <h2>键盘和鼠标</h2>
 <dl>
@@ -18,7 +18,7 @@
 <p>在主菜单打开「{{ t.seedOptions | escape }}」，输入短词即可探索另一座城市。分享网址，别人就能打开同一座城市。</p>
 {%- else -%}
 <p><a id="back-to-city" href="{{ back | relative_url }}">{% include ui-icon.html name='arrow-left' %} Back to the city</a></p>
-<p>Choose <strong>{{ t.start | escape }}</strong> to explore on foot. Press <kbd>M</kbd> or tap the plan button to open the map. Double arrows mark stairs to other levels. Pause to select a different floor.</p>
+<p>Choose <strong>{{ t.start | escape }}</strong> to explore on foot. Press <kbd>M</kbd> to see the plan. The pale gold trail is your route, and double arrows mark stairs. Pause to change floors or mute city sounds.</p>
 <p>Turn on <strong>{{ t.inspect | escape }}</strong> in the pause menu to see triangle edges. Faces seen from behind appear in red.</p>
 <h2>Keyboard and mouse</h2>
 <dl>

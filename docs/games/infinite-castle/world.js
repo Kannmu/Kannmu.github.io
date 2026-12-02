@@ -1,6 +1,6 @@
 import { K, MIN_Y, MAX_Y, SIZE, TILE, VOLUME, adjacent, coordinates, index, randomFrom, seedHash } from '../foldlight/world-grid.js';
 import { BAND_LEVELS, DIRECTIONS, LEVEL, WIDTH } from '../foldlight/grid.js';
-import { diagnoseCirculation, solveVolumeSteps } from '../foldlight/world-wfc.js';
+import { diagnoseCirculation, solveVolumeSteps } from './circulation-wave.js';
 import { castleFieldAt, wellAt } from './castle-field.js';
 import { circulationDomains, gateIndex } from './circulation.js';
 import { collapseArchitecture } from './architecture.js';

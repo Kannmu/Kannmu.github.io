@@ -1,16 +1,20 @@
-import { TILE, LEVEL, SLAB_DEPTH } from './grid.js';
+import { DIRECTIONS, TILE, LEVEL, SLAB_DEPTH } from './grid.js';
 import { ARCH, LOGGIA, PORTALS } from './world-grammar.js';
-import { archWall, lintelWall, frameBox, wallBox, frameObstacle, belt } from './kit-architecture.js';
+import { archWall, lintelWall, frameBox, wallBox, frameObstacle, belt, kitInstance } from './kit-architecture.js';
 
 const HALF = TILE * .5;
+export const WALL_HALF = .26;
 export const isRoom = cell => cell?.kind === 'room' || cell?.kind === 'tower' || cell?.kind === 'gallery';
+export const isInterior = cell => isRoom(cell) || cell?.kind === 'core';
 export const port = (cell, dir) => Boolean(cell?.ports & (1 << dir));
-const OPEN_EXTERIOR = new Set(['street', 'court', 'canal', 'terrace', 'bridge', 'deck']);
+const OPEN_EXTERIOR = new Set(['air', 'street', 'court', 'canal', 'terrace', 'bridge', 'deck']);
+const isExcavated = cell => cell && !['air', 'solid', 'roof', 'canal', 'canopy', 'deck'].includes(cell.kind);
+export const isPartitionNeighbor = (cell, buried) => buried ? isExcavated(cell) : isInterior(cell);
 
-// A district cannot promise an unobstructed view into an unseen neighbor.
-export function canFenestrate({ edge, neighbors }, dir) {
+export function canFenestrate({ neighbors, cell }, dir) {
   const adjacent = neighbors[dir];
-  return !edge[dir] && (!adjacent || OPEN_EXTERIOR.has(adjacent.kind));
+  return (cell?.window === undefined || Boolean(cell.window & (1 << dir))) &&
+    (!adjacent || OPEN_EXTERIOR.has(adjacent.kind));
 }
 
 // u follows the clockwise boundary; v points into the tile.
@@ -21,73 +25,90 @@ export function faceFrame(x, z, dir) {
   return (u, y, v) => [x + v, y, z + TILE - u];
 }
 
-export function doorway(mesh, cell, dir, frame, top, y, v0, v1, { trim, frontOnly, pointed = 0, wide = false, topCap = true, bottomCap = false, ends } = {}) {
-  const profile = cell.typed & (1 << dir) ? PORTALS[cell.frontage] : PORTALS[wide ? LOGGIA : ARCH];
-  const options = { ...profile, a: 0, b: TILE, center: HALF, base: y, top, v0, v1, trim, frontOnly, pointed, topCap, bottomCap, ends };
-  if (options.rise) options.rise = Math.min(options.rise, top - y - options.spring - .10);
-  (profile.rise ? archWall : lintelWall)(mesh, frame, options);
+export function doorway(mesh, cell, dir, frame, top, y, v0, v1, { trim, frontOnly, pointed = 0, wide = false, topCap = true, bottomCap = false, ends, collide = true } = {}) {
+  const profile = (cell.typed & (1 << dir) ? PORTALS[cell.frontage] : null) ?? PORTALS[wide ? LOGGIA : ARCH];
+  const options = { ...profile, a: 0, b: TILE, center: HALF, base: y, top, v0, v1, trim, frontOnly, pointed, topCap, bottomCap, ends, collide };
+  if (options.rise) options.rise = Math.max(0, Math.min(options.rise, top - y - options.spring - .10));
+  (options.rise ? archWall : lintelWall)(mesh, frame, options);
 }
 
-function sconce(mesh, frame, u, y, v) {
-  frameBox(mesh, frame, u - .18, y - .26, v - .11, u + .18, y + .24, v + .04);
-  frameBox(mesh, frame, u - .15, y - .18, v + .05, u + .15, y + .16, v + .29);
-  frameBox(mesh, frame, u - .19, y + .16, v + .015, u + .19, y + .24, v + .33);
-  frameBox(mesh, frame, u - .17, y - .22, v + .016, u + .17, y - .17, v + .3);
-  frameObstacle(mesh, frame, u - .18, y - .25, v, u + .18, y + .24, v + .31);
-  if (mesh.detail) mesh.lamps.push(...frame(u, y, v + .19));
+// East/south owns the complete visual partition. Both chunks clip its collision
+// to their half at a chunk edge so neither side relies on a neighboring tile bin.
+export function sharedPartition(mesh, cell, { x, y, z }, context, d) {
+  const other = context.neighbors[d], backward = (d + 2) & 3;
+  const owner = d === 1 || d === 2;
+  const split = context.edge[d];
+  if (!owner && (!split || !mesh.collision)) return;
+  if (cell.form === 'atrium' && other.form === 'atrium' && cell.sockets?.[d] === 'atrium-link') return;
+  const closed = !port(cell, d) || !port(other, backward);
+  if (!closed && !isInterior(cell) && !isInterior(other)) return;
+  const [dx, dz] = DIRECTIONS[d];
+  const dir = owner ? d : backward;
+  const frame = owner ? faceFrame(x, z, d) : faceFrame(x + dx * TILE, z + dz * TILE, dir);
+  const ownerCell = owner ? cell : other, otherCell = owner ? other : cell;
+  // Consistent fallback even for standalone fixtures with a one-sided typed flag.
+  const portal = ownerCell.typed & (1 << dir) ? ownerCell : otherCell.typed & (1 << ((dir + 2) & 3)) ?
+    { ...otherCell, typed: 1 << dir } : ownerCell;
+  const localTop = context.wallHeight(cell, context.above, context.aboveSlab);
+  const remoteTop = context.wallHeight(other, context.upperNeighbors[d], context.upperSlabs[d]);
+  const top = y + Math.max(localTop, remoteTop);
+  const topCap = top >= y + LEVEL - 1e-6;
+  if (owner) {
+    if (closed) wallBox(mesh, frame, 0, y, -WALL_HALF, TILE, top, WALL_HALF, { top: topCap, ends: 0 });
+    else doorway(mesh, portal, dir, frame, top, y, -WALL_HALF, WALL_HALF, { topCap, ends: 0, collide: false });
+  }
+  if (mesh.collision) {
+    const near = owner && split ? 0 : -WALL_HALF;
+    const far = !owner && split ? 0 : WALL_HALF;
+    if (closed) frameObstacle(mesh, frame, 0, y, near, TILE, top, far);
+    else doorway({ collision: true, face() {}, obstruction: mesh.obstruction.bind(mesh) }, portal, dir,
+      frame, top, y, near, far, { topCap: false, ends: 0 });
+  }
 }
 
-// Carve the playable volume, not the surrounding mass. Empty neighbors below
-// grade are earth. Only exposed rock/masonry faces need geometry and collision.
-export function excavation(mesh, cell, { x, y, z, variation }, context) {
+export function sconce(mesh, frame, u, y, v) {
+  const [x, , z] = frame(u, y, v + .14), [a, , b] = frame(u + 1, y, v + .14);
+  kitInstance(mesh, 'sconce', x, y - .25, z, Math.atan2(z - b, a - x), .37, .49, .30);
+  frameObstacle(mesh, frame, u - .183, y - .25, v, u + .183, y + .24, v + .29);
+}
+
+// Empty neighbors below grade are earth. Only exposed rock/masonry faces
+// need geometry; walls between excavations use the ordinary shared partition.
+export function excavation(mesh, cell, origin, context, sconceDir = -1) {
+  const { x, y, z } = origin;
   const { above, neighbors, aboveSlab, upperNeighbors, upperSlabs } = context;
-  const canal = above?.kind === 'canal';
-  const lid = y + LEVEL - (canal ? .85 : 0);
+  const lid = y + LEVEL - (above?.kind === 'canal' ? .85 : 0);
   const shaft = cell.kind === 'stair' && above?.kind === 'landing';
-  const open = shaft || (cell.openSky && !above);
+  const open = shaft || cell.form === 'atrium' || (cell.openSky && !above);
   const ownLid = !open && !aboveSlab && above?.kind !== 'solid';
   if (ownLid) {
-    mesh.box(x, lid - SLAB_DEPTH, z, x + TILE, lid, z + TILE);
+    let mask = 48;
+    for (let d = 0; d < 4; d++) {
+      const cap = upperSlabs[d]?.full || (isExcavated(neighbors[d]) && !neighbors[d].openSky &&
+        neighbors[d].form !== 'atrium' && !upperNeighbors[d]);
+      if (!cap || lid !== y + LEVEL) mask |= 1 << d;
+    }
+    mesh.box(x, lid - SLAB_DEPTH, z, x + TILE, lid, z + TILE, mask);
     mesh.obstruction(x, lid - SLAB_DEPTH, z, x + TILE, lid, z + TILE);
   }
-  let lamp = false;
-  for (let k = 0; k < 4; k++) {
-    const d = (k + (cell.variant ?? 0)) & 3;
+  for (let d = 0; d < 4; d++) {
     const neighbor = neighbors[d];
-    const passage = port(cell, d);
-    if (passage && neighbor?.kind === 'core') continue;
-    const shared = neighbor && neighbor.kind !== 'solid' && neighbor.kind !== 'canal';
-    if (shared && (d === 0 || d === 3)) continue;
-    const frame = faceFrame(x, z, d);
-    // Both districts terminate their half at the same lattice plane. The
-    // edge socket has an invariant shape even when the district styles differ.
-    const stairTop = cell.kind === 'stair' && cell.dir === d;
-    const otherStairTop = neighbor?.kind === 'stair' && neighbor.dir === ((d + 2) & 3);
-    const v0 = shared ? (otherStairTop ? -.10 : -.22) : 0;
-    const v1 = stairTop ? .10 : shared ? .22 : .48;
-    const capY = shared && canal && upperNeighbors[d]?.kind !== 'canal' ? y + LEVEL : lid;
-    const cover = capY === lid ? (aboveSlab?.full ? aboveSlab.depth : ownLid ? SLAB_DEPTH : 0) : 0;
-    // At a shared partition each cell may have a different overhead slab. Its
-    // underside sets the local face height; the thinner side owns any step.
-    const otherCover = !shared ? cover : upperSlabs[d]?.full ? upperSlabs[d].depth :
-      !neighbor.openSky && !upperNeighbors[d] ? SLAB_DEPTH : 0;
-    const top = capY - Math.min(cover, otherCover);
-    if (passage) {
-      if ((!isRoom(cell) && !isRoom(neighbor)) || cell.openSky && !isRoom(neighbor)) continue;
-      doorway(mesh, cell, d, frame, top, y, v0, v1, { trim: shared, frontOnly: !shared, topCap: !cover, ends: shared ? 0 : 10 });
+    if (isPartitionNeighbor(neighbor, true)) {
+      sharedPartition(mesh, cell, origin, context, d);
       continue;
     }
-    wallBox(mesh, frame, 0, y, v0, TILE, top, v1, { top: !cover, ends: shared ? 0 : 10 });
-    frameObstacle(mesh, frame, 0, y, v0, TILE, capY, v1);
-    if (mesh.detail && !shared) {
-      belt(mesh, frame, .04, TILE - .04, y + .12, v1 - v0, v0 + .03);
-      if (cell.openSky) belt(mesh, frame, .05, TILE - .05, top - .18, v1, v0);
-    }
-    if (!lamp && cell.feature !== 'vault' && cell.kind !== 'stair' && (!cell.openSky || variation > .66)) {
-      const { x: nx, z: nz } = cell;
-      // Shared partitions can be seen from both sides; keep the lamp on the owning side.
-      sconce(mesh, frame, (nx + nz) % 2 ? 1.39 : TILE - 1.39, y + 1.94, v1);
-      lamp = true;
+    const frame = faceFrame(x, z, d);
+    const cover = aboveSlab?.full || ownLid;
+    const top = lid - (cover ? SLAB_DEPTH : 0);
+    const thickness = cell.kind === 'stair' && cell.dir === d ? .10 : .52;
+    if (port(cell, d)) {
+      if (!isRoom(cell) && !isRoom(neighbor)) continue;
+      doorway(mesh, cell, d, frame, top, y, 0, thickness, { frontOnly: true, topCap: !cover });
+    } else {
+      wallBox(mesh, frame, 0, y, 0, TILE, top, thickness, { top: !cover });
+      frameObstacle(mesh, frame, 0, y, 0, TILE, top, thickness);
+      belt(mesh, frame, .04, TILE - .04, y + .12, thickness, .03);
+      if (sconceDir === d) sconce(mesh, frame, HALF - .62, y + 1.94, thickness);
     }
   }
 }

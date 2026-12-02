@@ -24,10 +24,11 @@ en:
     triangles: Triangles
     calls: Draw calls
   mapCanvas: Local city plan
-  mapDescription: The center arrow is you. Gold lines mark bridges. Double arrows mark stairs between levels.
+  mapDescription: The center arrow is you. The pale gold trail is your route. Double arrows mark stairs between levels.
   mapLayer: Plan level
   planFollow: Auto
   inspect: Mesh inspection
+  soundscape: City sounds
   mouseFallback: Pointer lock is unavailable. Drag to look around.
   compass: Heading
   altitude: Level
@@ -70,10 +71,11 @@ zh-CN:
     triangles: 三角面
     calls: 绘制调用
   mapCanvas: 城市局部平面图
-  mapDescription: 中央箭头是你。金线是连桥，双箭头是跨层楼梯。
+  mapDescription: 中央箭头是你。淡金色线是你走过的路线，双箭头是跨层楼梯。
   mapLayer: 平面图层位
   planFollow: 自动
   inspect: 网格检视
+  soundscape: 城市声音
   mouseFallback: 无法锁定鼠标。拖动鼠标可转动视角。
   compass: 朝向
   altitude: 层位

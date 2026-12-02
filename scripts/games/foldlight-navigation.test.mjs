@@ -3,6 +3,9 @@ import { test } from 'node:test';
 import { Explorer, Land, EYE } from '../../docs/games/foldlight/spatial.js';
 import { BAND_HEIGHT, DIRECTIONS, LEVEL, TILE, WIDTH, bandBase, coord } from '../../docs/games/foldlight/grid.js';
 import { buildGeometry } from '../../docs/games/foldlight/kit.js';
+import { faceFrame } from '../../docs/games/foldlight/kit-shell.js';
+import { MIN_Y, seedHash } from '../../docs/games/foldlight/world-grid.js';
+import { coreSite } from '../../docs/games/foldlight/world-sky.js';
 import { generateDistrict } from '../../docs/games/foldlight/world.js';
 
 const idle = { side: 0, forward: 0, turn: 0, tilt: 0, run: false };
@@ -19,6 +22,31 @@ const built = (land, cells, cx = 0, cz = 0) =>
 const simulate = (explorer, seconds, input, hz = 60) => {
   for (let i = 0; i < Math.round(seconds * hz); i++) explorer.update(1 / hz, { ...idle, ...input });
 };
+
+const seed = 'sun-court';
+const install = (land, district) => land.put({ ...district, detail: true, geometry: buildGeometry(district) });
+const gateCenter = (home, gate, offset = 0) => {
+  const [dx, dz] = DIRECTIONS[gate.dir];
+  return [home.cx * WIDTH + (gate.x + .5) * TILE + dx * offset,
+    home.cy * BAND_HEIGHT + gate.y * LEVEL,
+    home.cz * WIDTH + (gate.z + .5) * TILE + dz * offset];
+};
+
+function generatedGate(cy) {
+  const home = generateDistrict(seed, -1, -1, cy);
+  const gate = home.gates.find(candidate => candidate.dir === 1);
+  assert.ok(gate, `expected a generated east gate in band ${cy}`);
+  const neighbor = generateDistrict(seed, home.cx + 1, home.cz, cy);
+  assert.ok(neighbor.gates.some(other => other.dir === 3 && other.z === gate.z && other.y === gate.y));
+  return { home, gate, neighbor };
+}
+
+function raisedGate() {
+  const gate = { x: WIDTH / TILE - 1, y: 2, z: 1, dir: 1 };
+  const district = (cx, x, dir) => ({ cx, cz: -1, cy: 0, seed,
+    cells: [cell('terrace', x, gate.y, gate.z, 1 << dir)] });
+  return { gate, home: district(-1, gate.x, gate.dir), neighbor: district(0, 0, 3) };
+}
 
 test('real geometry climbs and descends stairs, including basement approaches in all orientations', () => {
   for (const [dir, [dx, dz]] of DIRECTIONS.entries()) {
@@ -78,36 +106,26 @@ test('near an unloaded diagonal district, the circular body only blocks at the c
   assert.ok(walker.x > 0 && walker.z > 0);
 });
 
-test('generated districts support walking across a real raised boundary', () => {
-  const seed = 'sun-court';
-  const home = generateDistrict(seed, -1, -1);
-  const gate = home.gates.find(candidate => candidate.y === 2);
-  assert.ok(gate, 'expected an elevated gate at the seeded district edge');
-  const [dx, dz] = DIRECTIONS[gate.dir];
-  const neighbor = generateDistrict(seed, home.cx + dx, home.cz + dz);
-  const land = new Land();
-  for (const district of [home, neighbor]) {
-    land.put({ ...district, detail: true, geometry: buildGeometry(district) });
+test('real collision supports walking across generated grade and buried gates and a raised boundary', () => {
+  for (const { home, gate, neighbor } of [generatedGate(0), generatedGate(-1), raisedGate()]) {
+    const [dx, dz] = DIRECTIONS[gate.dir];
+    const land = new Land();
+    for (const district of [home, neighbor]) install(land, district);
+    const [x, y, z] = gateCenter(home, gate);
+    const explorer = new Explorer(land, pose(x, y, z, Math.atan2(-dx, -dz)));
+    assert.ok(explorer.grounded);
+    simulate(explorer, 2, { forward: 1 });
+    assert.equal(land.at(explorer.x, explorer.z, y).cx, neighbor.cx);
+    assert.equal(land.at(explorer.x, explorer.z, y).cz, neighbor.cz);
+    assert.ok(explorer.grounded && !explorer.recovered);
+    close(explorer.y, y + EYE);
   }
-  const x = home.cx * WIDTH + (gate.x + .5) * TILE;
-  const z = home.cz * WIDTH + (gate.z + .5) * TILE;
-  const explorer = new Explorer(land, pose(x, gate.y * LEVEL, z, Math.atan2(-dx, -dz)));
-  simulate(explorer, 2, { forward: 1 });
-  assert.equal(land.at(explorer.x, explorer.z).cx, neighbor.cx);
-  assert.equal(land.at(explorer.x, explorer.z).cz, neighbor.cz);
-  close(explorer.y, gate.y * LEVEL + EYE);
 });
 
 test('a saved foothold at an elevated district edge can be restored after its neighbor unloads', () => {
-  const land = new Land(), seed = 'sun-court';
-  const home = generateDistrict(seed, -1, -1);
-  const gate = home.gates.find(candidate => candidate.y === 2);
-  const [dx, dz] = DIRECTIONS[gate.dir];
-  const neighbor = generateDistrict(seed, home.cx + dx, home.cz + dz);
-  for (const district of [home, neighbor]) land.put({ ...district, detail: true, geometry: buildGeometry(district) });
-  const y = gate.y * LEVEL, edge = TILE * .5 + .11;
-  const x = home.cx * WIDTH + (gate.x + .5) * TILE + dx * edge;
-  const z = home.cz * WIDTH + (gate.z + .5) * TILE + dz * edge;
+  const land = new Land(), { home, neighbor, gate } = raisedGate();
+  for (const district of [home, neighbor]) install(land, district);
+  const [x, y, z] = gateCenter(home, gate, TILE * .5 + .11);
   assert.ok(land.clear(x, y, z));
   land.drop(coord(home.cx, home.cz));
   assert.equal(land.clear(x, y, z), false);
@@ -339,46 +357,55 @@ test('a fall past the deepest playable level recovers instead of standing on bed
 });
 
 test('descending a generated switchback waits at a non-detailed vertical block and then resumes in place', () => {
-  for (const cy of [-1, 0]) {
-    const land = new Land(), seam = bandBase(cy), seed = 'sun-court';
-    const upper = generateDistrict(seed, 0, 0, cy), lower = generateDistrict(seed, 0, 0, cy - 1);
-    land.put({ ...upper, detail: true, geometry: buildGeometry(upper) });
+  const sites = new Map(), word = seedHash(seed);
+  for (let cx = 0; cx < 5; cx++) for (let cz = 0; cz < 5; cz++) {
+    const site = coreSite(word, cx, cz);
+    if (site && !sites.has(site.dir)) sites.set(site.dir, { cx, cz });
+  }
+  assert.ok(sites.size >= 2, 'exercise more than one generated orientation');
+  for (const [cy, { cx, cz }] of [-1, 0].map((band, i) => [band, [...sites.values()][i]])) {
+    const land = new Land(), seam = bandBase(cy);
+    const upper = generateDistrict(seed, cx, cz, cy), lower = generateDistrict(seed, cx, cz, cy - 1);
+    const core = upper.cells.find(({ kind, y }) => kind === 'core' && y === MIN_Y);
+    assert.ok(core, 'the generated floor has a switchback landing at the band join');
+    const frame = faceFrame(cx * WIDTH + core.x * TILE, cz * WIDTH + core.z * TILE, core.dir);
+    const [dx, dz] = DIRECTIONS[core.dir], yaw = Math.atan2(dx, dz);
+    const [x0, , z0] = frame(5.86, seam, 0);
+    const depth = ({ x, z }) => (x0 - x) * dx + (z0 - z) * dz;
+    const [x, , z] = frame(5.86, seam, 1.65);
+    install(land, upper);
     land.put({ ...lower, detail: false });
-    const walker = new Explorer(land, pose(6.35, seam, 5.86, Math.PI / 2));
+    const walker = new Explorer(land, pose(x, seam, z, yaw));
     assert.ok(walker.grounded);
     simulate(walker, 1, { forward: 1 }, 120);
-    assert.ok(walker.x < 5.54 && walker.x > 4.8, 'reached the stair opening, then stopped');
+    assert.ok(depth(walker) > 2.46 && depth(walker) < 3.2, 'reached the stair opening, then stopped');
     close(walker.footY, seam);
     assert.equal(walker.grounded, false, 'unknown collision does not create a floor');
     assert.equal(walker.pending, true);
-    const x = walker.x;
+    const stoppedAt = depth(walker);
     simulate(walker, 1, { forward: 1 }, 120);
-    close(walker.x, x);
+    close(depth(walker), stoppedAt);
     close(walker.footY, seam);
 
-    land.put({ ...lower, detail: true, geometry: buildGeometry(lower) });
+    install(land, lower);
     let crossed = false;
     for (let frame = 0; frame < 140; frame++) {
-      walker.update(1 / 120, { ...idle, forward: Number(walker.x > 1.15) });
+      walker.update(1 / 120, { ...idle, forward: Number(depth(walker) < 6.85) });
       assert.equal(walker.recovered, false, 'no checkpoint teleport');
       assert.ok(land.clear(walker.x, walker.footY, walker.z));
       crossed ||= land.at(walker.x, walker.z, walker.footY).cy === cy - 1;
     }
-    assert.ok(crossed && walker.grounded && walker.x < 1.6);
+    assert.ok(crossed && walker.grounded && depth(walker) > 6.4);
     close(walker.footY, seam - LEVEL / 2);
   }
 });
 
 test('a spawn at a generated gate waits for its own detail instead of moving back to a loaded neighbor', () => {
-  const seed = 'sun-court', home = generateDistrict(seed, -1, -1);
-  const gate = home.gates.find(candidate => candidate.y === 2);
+  const { home, gate, neighbor: next } = generatedGate(-1);
   const [dx, dz] = DIRECTIONS[gate.dir];
-  const next = generateDistrict(seed, home.cx + dx, home.cz + dz);
-  const foot = gate.y * LEVEL, reach = TILE / 2 + .7;
-  const x = home.cx * WIDTH + (gate.x + .5) * TILE + dx * reach;
-  const z = home.cz * WIDTH + (gate.z + .5) * TILE + dz * reach;
+  const [x, foot, z] = gateCenter(home, gate, TILE / 2 + .7);
   const land = new Land();
-  land.put({ ...home, detail: true, geometry: buildGeometry(home) });
+  install(land, home);
   const walker = new Explorer(land, pose(x, foot, z, Math.atan2(-dx, -dz)));
   simulate(walker, .5, { forward: 1 });
   land.put({ ...next, detail: false });
@@ -388,7 +415,7 @@ test('a spawn at a generated gate waits for its own detail instead of moving bac
   close(walker.z, z);
   close(walker.footY, foot);
 
-  land.put({ ...next, detail: true, geometry: buildGeometry(next) });
+  install(land, next);
   simulate(walker, .1, {});
   assert.equal(walker.pending, false);
   assert.equal(walker.grounded, true);

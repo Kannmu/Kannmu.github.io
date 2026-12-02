@@ -1,7 +1,7 @@
 import { DIRECTIONS, LEVEL, SLAB_DEPTH, TILE } from './grid.js';
 import { BOTTOM, SIDE_FACES, TOP, bounds, extrude, moulding, stairSolid } from './kit-mesh.js';
-import { canFenestrate, doorway, faceFrame, port } from './kit-shell.js';
-import { frameBox, frameObstacle, windowWall, column } from './kit-architecture.js';
+import { canFenestrate, doorway, faceFrame, isInterior, port, sharedPartition, sconce } from './kit-shell.js';
+import { frameBox, frameObstacle, windowWall, column, kitInstance, SURFACE } from './kit-architecture.js';
 
 const HALF = TILE / 2;
 const WALL = .43;
@@ -10,9 +10,9 @@ const LEFT = 3.75, RIGHT = 4.25;
 const RISE = LEVEL / 2;
 const opposite = dir => (dir + 2) & 3;
 
-function slab(mesh, frame, u0, v0, u1, v1, y) {
+function slab(mesh, frame, u0, v0, u1, v1, y, mask = SIDE_FACES) {
   const [x0, , z0, x1, , z1] = bounds(frame(u0, y, v0), frame(u1, y, v1));
-  mesh.box(x0, y - SLAB_DEPTH, z0, x1, y, z1, SIDE_FACES | TOP | BOTTOM);
+  frameBox(mesh, frame, u0, y - SLAB_DEPTH, v0, u1, y, v1, mask | TOP | BOTTOM);
   mesh.obstruction(x0, y - SLAB_DEPTH, z0, x1, y, z1);
   mesh.floor(x0, z0, x1, z1, y);
 }
@@ -23,6 +23,94 @@ function stairFlight(mesh, frame, left, right, start, end, y, dir) {
   stairSolid(mesh, point, left, right, length, y, RISE, dir, .32, .30);
 }
 
+export function buildSpiral(mesh, cell, { x, y, z }, context) {
+  const dir = cell.dir & 3;
+  const frame = faceFrame(x, z, opposite(dir));
+  const middle = y + .39, upper = y + 3.34, exit = y + LEVEL;
+  const guard = (a,b,baseA,baseB,u,v,thickness) => {
+    const p = (s,h,w) => u ? frame(s,h,v+w) : frame(v+w,h,s);
+    extrude(mesh,p,[[a,baseA-.14],[b,baseB-.14],[b,baseB+1.16],[a,baseA+1.16]],0,thickness);
+    if (!mesh.collision) return;
+    const count = Math.max(1,Math.ceil(Math.abs(baseB-baseA)/.16));
+    for (let i=0;i<count;i++) {
+      const h0 = baseA+(baseB-baseA)*i/count, h1 = baseA+(baseB-baseA)*(i+1)/count;
+      mesh.obstruction(...bounds(p(a+(b-a)*i/count,Math.min(h0,h1)-.14,0),
+        p(a+(b-a)*(i+1)/count,Math.max(h0,h1)+1.16,thickness)));
+    }
+  };
+  const railU = (a,b,v,h0,h1=h0,side=1) => guard(a,b,h0,h1,true,v,.19*side);
+  const railV = (a,b,u,h0,h1=h0,side=1) => guard(a,b,h0,h1,false,u,.19*side);
+  const land = (a,v,b,w,h,joined) => slab(mesh,frame,a,v,b,w,h,SIDE_FACES & ~joined);
+  const flight = (point,length,wide,h,to,d,apron=.22) => stairSolid(mesh,point,0,wide,length,h,to-h,d,apron,SLAB_DEPTH);
+  // Wind around the newel on three orthogonal flights; only the outer edges
+  // receive guards. All slabs/ramps are ordinary axis-aligned physics shapes.
+  land(2.84,0,5.78,2.24,y,12);
+  railV(0,.42,2.84,y,y,-1);
+  railV(0,2.24,5.78,y);
+  railU(2.84,5.78,2.24,y);
+  flight((u,h,s) => frame(2.84-s,h,.42+u),1.04,1.82,y,middle,(dir+1)&3);
+  railU(1.80,2.84,.42,middle,y,-1);
+  railU(1.80,2.84,2.24,middle,y);
+  land(.46,.42,1.80,2.24,middle,6);
+  railU(.46,1.80,.42,middle,middle,-1);
+  railV(.42,2.24,.46,middle,middle,-1);
+  flight((u,h,s) => frame(.46+u,h,2.24+s),3.12,1.34,middle,upper,dir,.48);
+  railV(2.24,5.36,.46,middle,upper,-1);
+  railV(2.24,5.36,1.80,middle,upper);
+  land(.46,5.36,1.80,7.40,upper,3);
+  railV(5.36,7.40,.46,upper,upper,-1);
+  railU(.46,1.80,7.40,upper);
+  flight((u,h,s) => frame(1.80+s,h,5.36+u),1.76,2.04,upper,exit,(dir+3)&3);
+  railU(1.80,3.56,5.36,upper,exit,-1);
+  railU(1.80,3.56,7.40,upper,exit);
+  land(3.56,5.36,5.78,TILE,exit,12);
+  land(2.22,7.40,3.56,TILE,exit,6);
+  railU(3.56,5.78,5.36,exit,exit,-1);
+  railU(2.22,3.56,7.40,exit,exit,-1);
+  railV(5.36,TILE,5.78,exit);
+  railV(7.40,TILE,2.22,exit,exit,-1);
+  if (!port(context.neighbors[opposite(dir)],dir)) railU(2.84,5.78,0,y,y,-1);
+  const [nx, , nz] = frame(2.53,y,3.83);
+  column(mesh,nx,nz,y,LEVEL+.89,.37,true,2);
+}
+
+export function buildOffsetAlley(mesh, cell, { x, y, z }, context) {
+  const shift = cell.form === 'offset-left' ? -1.32 : 1.32;
+  const dir = cell.dir & 3;
+  const frame = faceFrame(x, z, dir);
+  const stations = [0,1.28,2.62,5.38,6.72,TILE];
+  const centers = [HALF,HALF+shift*.5,HALF+shift,HALF+shift*.5,HALF];
+  const half = WALK_HALF;
+  const guard = (a,b,v,w) => {
+    frameBox(mesh,frame,a,y,v,b,y+1.04,w,SIDE_FACES|TOP);
+    frameObstacle(mesh,frame,a,y,v,b,y+1.04,w);
+  };
+  for (let i=0;i<centers.length;i++) {
+    const a=centers[i]-half,b=centers[i]+half,v=stations[i],w=stations[i+1];
+    const [x0, , z0, x1, , z1] = bounds(frame(a,y,v),frame(b,y,w));
+    frameBox(mesh,frame,a,y-SLAB_DEPTH,v,b,y,w,TOP|BOTTOM|10);
+    mesh.obstruction(x0,y-SLAB_DEPTH,z0,x1,y,z1);
+    mesh.floor(x0,z0,x1,z1,y);
+    guard(a,a+.19,v+.008,w-.008);
+    guard(b-.19,b,v+.008,w-.008);
+    for (const [j,d,boundary,side] of [[i-1,dir,v,1],[i+1,opposite(dir),w,4]]) {
+      const interior = j>=0 && j<centers.length;
+      const neighbor = context.neighbors[d];
+      const footing = context.neighborSlabs[d];
+      const nextHalf = footing?.full ? HALF : port(neighbor,opposite(d)) || footing?.axis===(d&1) ? footing?.half ?? 0 : 0;
+      const lo = interior ? centers[j]-half : HALF-nextHalf;
+      const hi = interior ? centers[j]+half : HALF+nextHalf;
+      const v0 = side===1 ? boundary : boundary-.004;
+      const v1 = v0+.004;
+      for (const [l,r] of nextHalf || interior ? [[a,Math.min(lo,b)],[Math.max(hi,a),b]] : [[a,b]]) {
+        if (r-l<.005) continue;
+        frameBox(mesh,frame,l,y-SLAB_DEPTH,v0,r,y,v1,side);
+        if (!interior && neighbor?.kind==='landing' || !interior && neighbor?.kind==='stair') continue;
+        guard(l,r,side===1 ? boundary+.024 : boundary-.20,side===1 ? boundary+.20 : boundary-.024);
+      }
+    }
+  }
+}
 // Through cores rise to the next tile's landing; a terminal core keeps only
 // its incoming landing and the open stairwell over the flight below.
 export function buildCore(mesh, cell, { x, y, z }, context) {
@@ -52,6 +140,11 @@ export function buildCore(mesh, cell, { x, y, z }, context) {
 
   for (let d = 0; d < 4; d++) {
     const frame = faceFrame(x, z, d), inset = (d & 1) === (dir & 1) ? 0 : WALL;
+    if (context.buried ? context.neighbors[d] && !['canal', 'deck', 'roof', 'canopy', 'solid'].includes(context.neighbors[d].kind) :
+      isInterior(context.neighbors[d])) {
+      sharedPartition(mesh, cell, { x, y, z }, context, d);
+      continue;
+    }
     const topCap = !cell.cap, bottomCap = context.below?.kind !== 'core' && !context.buried;
     // The full-length walls own the corners; the returning walls butt into them.
     const ends = inset ? 0 : 10;
@@ -67,12 +160,7 @@ export function buildCore(mesh, cell, { x, y, z }, context) {
       frameObstacle(mesh, frame, inset, y, 0, TILE - inset, wallTop, WALL);
     }
   }
-  if (context.buried || mesh.detail) {
-    const u = HALF - .62, h = y + 2.08;
-    frameBox(mesh, landingFrame, u - .145, h - .18, WALL + .015, u + .145, h + .19, WALL + .32);
-    frameBox(mesh, landingFrame, u - .20, h + .17, WALL + .004, u + .20, h + .245, WALL + .38);
-    if (context.buried && mesh.detail) mesh.lamps.push(...landingFrame(u, h, WALL + .27));
-  }
+  sconce(mesh, landingFrame, HALF - .62, y + 2.08, WALL);
 }
 
 function rail(mesh, frame, length, y, stone) {

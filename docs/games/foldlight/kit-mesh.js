@@ -6,6 +6,12 @@ export const BOTTOM = 32;
 // Tiles, levels and band offsets all fall on the same 4 mm lattice.
 export const POSITION_SCALE = 250;
 const POSITION_MIN = -32768, POSITION_MAX = 32767;
+export const SURFACE = Object.freeze({ STONE: 0, WATER: 1, COPPER: 2, FOLIAGE: 3, EMISSIVE: 4, IRON: 5, WOOD: 6, SOIL: 7 });
+
+// Mesh attributes stay scalar bytes; the shader decodes the two nibbles
+// before interpolation. Instance transforms retain meters and radians.
+export const INSTANCE_TRANSFORM_STRIDE = 8;
+export const INSTANCE_APPEARANCE_STRIDE = 3;
 
 function grow(array, length) {
   if (length <= array.length) return array;
@@ -16,13 +22,19 @@ function grow(array, length) {
 
 // Indexed per face for sharp edges; every chunk owns transferable buffers.
 export class MeshWriter {
-  constructor(detail, collision, cellCount, packed = false) {
+  constructor(detail, collision, cellCount, packed = false, lighting) {
     const capacity = Math.max(128, cellCount * (detail ? 640 : 250));
     this.packed = packed;
     this.positions = packed ? new Int16Array(capacity * 3) : new Float32Array(capacity * 3);
     this.normals = new Int8Array(capacity * 3);
     this.ambient = new Uint8Array(capacity);
+    this.light = lighting ? new Uint8Array(capacity) : null;
+    this.materials = lighting ? new Uint8Array(capacity) : null;
+    this.material = SURFACE.STONE;
+    this.rock = 0;
     this.ambientBase = 255;
+    this.lighting = lighting;
+    this.instanceBatches = new Map();
     this.indices = new (capacity <= 65536 ? Uint16Array : Uint32Array)(capacity * 2);
     this.vertices = 0;
     this.elements = 0;
@@ -31,6 +43,28 @@ export class MeshWriter {
     this.boxes = [];
     this.floors = [];
     this.lamps = [];
+  }
+
+  setCell(cell) {
+    this.rock = this.lighting?.materialAt(cell.x, cell.z) ?? 0;
+  }
+
+  emitLamp(x, y, z) {
+    this.lamps.push(x, y, z);
+  }
+
+  instance(id, x, y, z, yaw, sx, sy, sz, tint = 1, material, fade = 0) {
+    // One static batch per reusable shape and fade policy. A collision-bearing
+    // object stays full-sized and may cast; ornamental instances never cast.
+    if (this.skyline && fade) return;
+    const key = `${id}/${Number(Boolean(fade))}`;
+    let batch = this.instanceBatches.get(key);
+    if (!batch) this.instanceBatches.set(key, batch = { id, fade: Boolean(fade), transform: [], appearance: [] });
+    const rock = this.rock;
+    batch.transform.push(x, y, z, yaw, sx, sy, sz, tint);
+    const sample = this.lighting?.sample(x, y + sy * .5, z) ?? 0xff0f;
+    const instanceMaterial = material == null ? rock : 128 + (rock << 4) + material;
+    batch.appearance.push(sample & 255, instanceMaterial, sample >>> 8);
   }
 
   face(points, outward, strip = false, ambient = this.ambientBase, triangles, shading) {
@@ -48,6 +82,13 @@ export class MeshWriter {
     this.positions = grow(this.positions, end * 3);
     this.normals = grow(this.normals, end * 3);
     this.ambient = grow(this.ambient, end);
+    const materials = this.materials;
+    if (this.lighting) {
+      this.light = grow(this.light, end);
+      this.materials = grow(materials, end);
+      if (this.material === SURFACE.WATER) this.hasWater = true;
+    }
+    const material = (this.rock << 4) | this.material;
     if (end > 65536 && this.indices instanceof Uint16Array) {
       const wide = new Uint32Array(Math.max(this.indices.length, this.elements + count));
       wide.set(this.indices.subarray(0, this.elements));
@@ -71,7 +112,13 @@ export class MeshWriter {
       this.normals[j] = shade?.[0] ?? normalX;
       this.normals[j + 1] = shade?.[1] ?? normalY;
       this.normals[j + 2] = shade?.[2] ?? normalZ;
-      this.ambient[start + i] = typeof ambient === 'number' ? ambient : ambient[i];
+      const ao = typeof ambient === 'number' ? ambient : ambient[i];
+      if (this.lighting) {
+        const baked = this.lighting.sample(points[i][0], points[i][1], points[i][2], normalX / 127, normalY / 127, normalZ / 127);
+        this.ambient[start + i] = Math.round(ao * (baked >>> 8) / 255);
+        this.light[start + i] = baked & 255;
+        this.materials[start + i] = material;
+      } else this.ambient[start + i] = ao;
     }
     for (let i = 0; i < count; i += 3) {
       const face = i / 3;
@@ -122,16 +169,34 @@ export class MeshWriter {
       lamps: new Float32Array(this.lamps),
       bounds,
     };
+    const waterBounds = this.hasWater ? new Float32Array(bounds) : null;
+    if (this.lighting) {
+      result.light = new Uint8Array(this.vertices);
+      result.material = new Uint8Array(this.vertices);
+      if (waterBounds) result.waterBounds = waterBounds;
+    }
+    if (this.instanceBatches.size) result.instances = Array.from(this.instanceBatches.values(), batch => ({
+      id: batch.id, fade: batch.fade,
+      transform: new Float32Array(batch.transform), appearance: new Uint8Array(batch.appearance),
+    }));
     const batch = 8192;
     for (let i = 0; i < this.vertices; i += batch) {
       const end = Math.min(this.vertices, i + batch);
       result.position.set(this.positions.subarray(i * 3, end * 3), i * 3);
       result.normal.set(this.normals.subarray(i * 3, end * 3), i * 3);
       result.ambient.set(this.ambient.subarray(i, end), i);
+      if (result.light) {
+        result.light.set(this.light.subarray(i, end), i);
+        result.material.set(this.materials.subarray(i, end), i);
+      }
       for (let n = i * 3; n < end * 3; n += 3) for (let j = 0; j < 3; j++) {
         const v = result.position[n + j];
         if (v < bounds[j]) bounds[j] = v;
         if (v > bounds[j + 3]) bounds[j + 3] = v;
+        if (waterBounds && (result.material[n / 3] & 15) === SURFACE.WATER) {
+          if (v < waterBounds[j]) waterBounds[j] = v;
+          if (v > waterBounds[j + 3]) waterBounds[j + 3] = v;
+        }
       }
       if (end < this.vertices) yield;
     }
@@ -140,7 +205,10 @@ export class MeshWriter {
       if (i + batch * 3 < this.elements) yield;
     }
     if (!this.vertices) bounds.fill(0);
-    else if (this.packed) for (let i = 0; i < bounds.length; i++) bounds[i] /= POSITION_SCALE;
+    else if (this.packed) for (let i = 0; i < bounds.length; i++) {
+      bounds[i] /= POSITION_SCALE;
+      if (waterBounds) waterBounds[i] /= POSITION_SCALE;
+    }
     return result;
   }
 }

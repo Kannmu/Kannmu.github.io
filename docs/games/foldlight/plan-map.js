@@ -7,6 +7,7 @@ const fills = {
 };
 const walkable = new Set(['street', 'court', 'room', 'tower', 'gallery', 'bridge', 'stair', 'landing', 'terrace', 'core', 'deck']);
 const mark = level => (level < 0 ? `B${-level}` : level > 0 ? `L${level}` : 'G');
+const TRAIL_SIZE = 2048;
 
 export class PlanMap {
   constructor(canvas, north, picker, follow) {
@@ -15,6 +16,24 @@ export class PlanMap {
     this.north = north;
     this.picker = picker;
     this.follow = follow;
+  }
+
+  trail = Array(TRAIL_SIZE);
+  steps = 0;
+  segmentStart = true;
+
+  breakTrail() { this.segmentStart = true; }
+
+  record({ x, z, footY }) {
+    const level = Math.round(footY / LEVEL), last = this.trail[(this.steps - 1) & (TRAIL_SIZE - 1)];
+    const gap = last ? Math.hypot(x - last.x, z - last.z) : Infinity;
+    if (!this.segmentStart && level === last?.level && gap < 1.15) return;
+    this.trail[this.steps++ & (TRAIL_SIZE - 1)] = { x, z, level, join: !this.segmentStart && gap < 10 };
+    this.segmentStart = false;
+  }
+
+  *trailAt() {
+    for (let i = Math.max(0, this.steps - TRAIL_SIZE); i < this.steps; i++) yield this.trail[i & (TRAIL_SIZE - 1)];
   }
 
   layerAt(land, pose) {
@@ -49,7 +68,7 @@ export class PlanMap {
     const width = canvas.clientWidth, height = canvas.clientHeight;
     if (!width || !height) return;
     const { level, layer } = this.layerAt(land, pose);
-    const signature = `${land.revision}/${layer}/${level}/${pose.x.toFixed(1)}/${pose.z.toFixed(1)}/${pose.yaw.toFixed(2)}/${width}/${height}`;
+    const signature = `${land.revision}/${layer}/${level}/${pose.x.toFixed(1)}/${pose.z.toFixed(1)}/${pose.yaw.toFixed(2)}/${width}/${height}/${this.steps}`;
     if (signature === this.signature) return;
     this.signature = signature;
     const scale = Math.min(2, devicePixelRatio || 1);
@@ -122,6 +141,23 @@ export class PlanMap {
         ctx.beginPath(); ctx.moveTo(x, z - 3); ctx.lineTo(x + 3, z); ctx.lineTo(x, z + 3); ctx.lineTo(x - 3, z); ctx.fill();
       }
     }
+
+    ctx.beginPath();
+    ctx.strokeStyle = '#f6dfaa9e';
+    ctx.lineWidth = Math.max(1.05, tile * .115);
+    ctx.lineCap = ctx.lineJoin = 'round';
+    let previous;
+    for (const point of this.trailAt()) {
+      if (point.level !== layer) { previous = undefined; continue; }
+      const x = toX(point.x), z = toZ(point.z);
+      if (previous && point.join && Math.max(x, previous.x) >= 0 && Math.min(x, previous.x) <= width &&
+          Math.max(z, previous.z) >= 0 && Math.min(z, previous.z) <= height) {
+        ctx.moveTo(previous.x, previous.z);
+        ctx.lineTo(x, z);
+      }
+      previous = { x, z };
+    }
+    ctx.stroke();
 
     ctx.save();
     ctx.translate(width / 2, height / 2);

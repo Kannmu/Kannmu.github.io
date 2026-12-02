@@ -1,17 +1,8 @@
 import { K, KIND_NAMES, bit, isEnclosed, isWalkable, opposite } from './world-grid.js';
+import { atriumParts, stairParts, turns } from './world-folds.js';
+import { WALK } from './world-connect.js';
 
-// Regional weights, not district layouts. The same oriented assemblies are
-// available to every district; relief and the wave decide which ones fit.
-export const DISTRICT_FAMILIES = [
-  { name: 'garden', landmark: 'fountain', plaza: 11, span: 2, green: .63 },
-  { name: 'watercourt', landmark: 'basin', plaza: 8, span: 3, green: .68, water: true },
-  { name: 'lightwell', landmark: 'vault', plaza: 9, span: 3, green: .68, well: true },
-  { name: 'ridge', landmark: 'belfry', plaza: 7, span: 2, green: .74, crown: true },
-];
-
-// A socket on an optional annex edge is a continuation of its architecture,
-// not just a door. Long apertures stay with open loggias; arches continue
-// through enclosed rooms. The transition into the fixed circulation is neutral.
+// Shared portal profiles also used by the legacy diagnostic helpers.
 export const ARCH = 1;
 export const LOGGIA = 2;
 export const LINTEL = 3;
@@ -102,4 +93,146 @@ export function validModule({ kind, dir, ports, cap, typed, frontage, lintel }) 
 export function ornamentCorners(kind, word) {
   if (!isEnclosed(kind) && kind !== K.roof && kind !== K.deck && kind !== K.canopy) return undefined;
   return word & 15;
+}
+
+// Horizontal signature: exact compound link, walk profile, directed span role,
+// or hydrology. Closed faces deliberately distinguish facade from open air.
+export const H = Object.freeze({ AIR: 0, WALL: 1, STREET: 2, ARCH: 3, LOGGIA: 4, JAMB: 5,
+  WATER_IN: 6, WATER_OUT: 7, BANK: 8, ABUT: 16, SPAN_IN: 20, SPAN_OUT: 24, ATRIUM: 32, ALLEY: 72 });
+export const Z = Object.freeze({ AIR: 0, MASON: 1, LEDGE: 2, GROUND: 3, LOAD: 4,
+  FREE: 5, SPAN: 6, HEAD: 7, CORE: 8, CAP: 9, CAVERN: 13,
+  STAIR: 16, ATRIUM: 24, WATER: 40 });
+export const MODE = Object.freeze({ ROCK: 0, STACK: 1, GRADE: 2 });
+const entry = state => isWalkable(state.kind) || state.kind === K.landing;
+const openKind = kind => !isEnclosed(kind) && kind !== K.solid && kind !== K.core;
+const plugs = (state, set = H.ARCH) => Object.assign(state, { typed: set === H.STREET ? 0 : state.ports,
+  frontage: set === H.LOGGIA ? LOGGIA : set === H.JAMB ? LINTEL : ARCH });
+
+export function microState(source) {
+  const state = { ports: 0, dir: 0, weight: 1, ...source };
+  const { kind, ports, dir, form, part } = state;
+  const footing = kind === K.air ? Z.AIR : kind === K.core ? Z.CORE :
+    kind === K.bridge || kind === K.deck && state.span !== undefined ? Z.SPAN : Z.LOAD;
+  const walk = entry(state) ? WALK | ports : 0;
+  state.flags = walk | (kind === K.stair || kind === K.core && !state.cap ? bit(4) : 0) |
+    (kind === K.landing || kind === K.core ? bit(5) : 0);
+  state.h = [0, 1, 2, 3].map(d => {
+    if (source.h?.[d]) return source.h[d];
+    if (!(ports & bit(d))) return kind === K.canal ? H.BANK : openKind(kind) ? H.AIR : H.WALL;
+    if (source.span !== undefined) return d === dir ? H.SPAN_OUT + source.span : H.SPAN_IN + source.span;
+    const profile = state.typed & bit(d) ? state.frontage === LOGGIA ? H.LOGGIA :
+      state.frontage === LINTEL ? H.JAMB : H.ARCH : H.STREET;
+    return source.abut ? H.ABUT + profile - H.STREET : profile;
+  });
+  const stair = Z.STAIR + (form === 'spiral' ? 4 : 0) + dir;
+  const atrium = part ? Z.ATRIUM + part[2] * 2 + part[0] : 0;
+  state.up = source.up ?? (kind === K.core ? state.cap ? Z.CAP : Z.CORE : kind === K.stair ? stair :
+    part ? part[1] ? Z.CAVERN : atrium : isEnclosed(kind) || kind === K.solid || kind === K.deck && state.span === undefined ? Z.MASON :
+      kind === K.roof || kind === K.canopy ? Z.CAP : kind === K.air ? Z.AIR : Z.LEDGE);
+  state.down = source.down ?? (kind === K.landing ? stair : part?.[1] ? atrium : footing);
+  return state;
+}
+
+export const microSignature = (state, d) => d < 4 ? state.h[d] : d === 4 ? state.up : state.down;
+const spanEndpoint = a => a >= H.ABUT && a < H.SPAN_IN;
+const spanIn = a => a >= H.SPAN_IN && a < H.SPAN_OUT;
+const spanOut = a => a >= H.SPAN_OUT && a < H.ATRIUM;
+
+function horizontalFits(a, b, d) {
+  if (a >= H.ALLEY || b >= H.ALLEY) {
+    if (a < H.ALLEY || b < H.ALLEY) return false;
+    const code = a - H.ALLEY;
+    return d === (code & 4 ? opposite(code & 3) : code & 3) && b === H.ALLEY + (code ^ 4);
+  }
+  if (a >= H.ATRIUM || b >= H.ATRIUM) {
+    if (a < H.ATRIUM || b < H.ATRIUM) return false;
+    const part = (a - H.ATRIUM) >>> 2;
+    return ((a - H.ATRIUM) & 3) === d &&
+      b === H.ATRIUM + (part ^ (d & 1 ? 1 : 2)) * 4 + opposite(d);
+  }
+  if (a === H.WATER_IN || a === H.WATER_OUT || b === H.WATER_IN || b === H.WATER_OUT)
+    return a === H.WATER_IN && b === H.WATER_OUT || a === H.WATER_OUT && b === H.WATER_IN;
+  if (spanEndpoint(a) || spanEndpoint(b)) {
+    const end = spanEndpoint(a) ? a : b, other = spanEndpoint(a) ? b : a;
+    return other === H.SPAN_IN || spanOut(other) || other === H.STREET + end - H.ABUT ||
+      other === end || other === H.STREET || end === H.ABUT && (other === H.ARCH || other === H.LOGGIA);
+  }
+  if (a >= H.SPAN_IN || b >= H.SPAN_IN) return spanIn(a) && spanOut(b) && a - H.SPAN_IN === b - H.SPAN_OUT + 1 ||
+    spanOut(a) && spanIn(b) && b - H.SPAN_IN === a - H.SPAN_OUT + 1;
+  if (a >= H.STREET && a <= H.JAMB || b >= H.STREET && b <= H.JAMB)
+    return a === b || a === H.STREET && b >= H.ARCH && b <= H.JAMB || b === H.STREET && a >= H.ARCH && a <= H.JAMB;
+  return true;
+}
+
+export function bears(lower, upper, mode) {
+  if (lower >= Z.WATER || upper >= Z.WATER) return lower === upper;
+  if (lower >= Z.ATRIUM || upper >= Z.ATRIUM) return lower === upper;
+  if (lower >= Z.STAIR || upper >= Z.STAIR) return lower === upper;
+  if (upper === Z.CORE || lower === Z.CORE) return upper === Z.CORE && lower === Z.CORE;
+  if (lower === Z.CAP) return upper === Z.AIR;
+  if (upper === Z.AIR) return true;
+  if (upper === Z.HEAD) return lower === Z.AIR || lower === Z.LEDGE;
+  if (upper === Z.SPAN) return lower === Z.AIR || lower === Z.LEDGE || lower === Z.MASON;
+  if (upper === Z.FREE) return lower !== Z.CAP;
+  if (upper === Z.GROUND) return lower === Z.MASON || mode === MODE.GRADE && lower === Z.AIR;
+  return lower === Z.MASON || mode === MODE.ROCK && lower === Z.LEDGE ||
+    mode === MODE.GRADE && (lower === Z.AIR || lower === Z.LEDGE);
+}
+
+export function microFits(a, b, d, mode) {
+  if (d < 4) return horizontalFits(a, b, d);
+  const lower = d === 4 ? a : b, upper = d === 4 ? b : a;
+  return bears(lower, upper, mode);
+}
+
+export function flatStates(kind, style, form, weight = 1, extras = {}) {
+  return [[1, 'F'], [5, 'I'], [3, 'L'], [7, 'T'], [15, 'X']].flatMap(([base, shape]) =>
+    turns(base, (src, rotate, mask) => microState(plugs({ kind, ports: mask(src), shape, form,
+      weight: weight * (shape === 'F' ? .61 : shape === 'T' ? 1.05 : shape === 'X' ? .67 : 1), ...extras }, style))));
+}
+
+export const AIR = microState({ kind: K.air, weight: 3.2 });
+export const EARTH = microState({ kind: K.solid, form: 'bedrock', hidden: true, up: Z.MASON,
+  down: Z.FREE, weight: 4.2 });
+export const MASONRY = microState({ kind: K.solid, weight: .85 });
+export const STAIRS = stairParts(microState);
+export const ATRIA = atriumParts(microState, H.ATRIUM);
+export const SPANS = [K.bridge, K.deck].flatMap(kind => [0, 1, 2].flatMap(span => [0, 1, 2, 3].map(dir =>
+  microState({ kind, dir, span, ports: bit(dir) | bit(opposite(dir)), form: kind === K.deck ? 'truss' : 'stone',
+    weight: span ? .10 : .31, up: Z.LEDGE, down: Z.SPAN }))));
+export const OFFSETS = [false, true].flatMap(end => turns(10, (src, rotate, mask, hand) => {
+  const dir = rotate(1), h = [0, 0, 0, 0];
+  h[end ? opposite(dir) : dir] = H.ALLEY + (hand << 3) + (Number(end) << 2) + dir;
+  return microState({ kind: K.deck, dir, ports: mask(src), shape: 'I', h,
+    form: Boolean(hand) === end ? 'offset-left' : 'offset-right', weight: .69 });
+}, true));
+
+export const WATER = [0, 1, 2, 3].flatMap(dir => {
+  const pass = (d, signal) => [0, 1, 2, 3].map(face => face === d ? signal : 0);
+  const column = Z.WATER + dir;
+  return [
+    microState({ kind: K.canal, dir, form: 'waterfall', h: pass(opposite(dir), H.WATER_IN),
+      down: column, waterDown: true, weight: .22 }),
+    microState({ kind: K.canal, dir, form: 'waterfall', h: pass(dir, H.WATER_OUT),
+      up: column, waterUp: true, weight: .25 }),
+    microState({ kind: K.canal, dir, form: 'waterfall', up: column, down: column,
+      waterDown: true, waterUp: true, weight: .20 }),
+    microState({ kind: K.canal, dir, form: 'spring', h: pass(dir, H.WATER_OUT), weight: .38 }),
+    microState({ kind: K.canal, dir, form: 'pool', h: pass(opposite(dir), H.WATER_IN), weight: .44 }),
+  ];
+});
+
+export function socketLabel(state, d) {
+  const n = microSignature(state, d);
+  if (d < 4) {
+    if (n >= H.ALLEY) return 'alley-joint';
+    if (n >= H.ATRIUM) return 'atrium-link';
+    if (n >= H.ABUT) return 'span-socket';
+    return ['open', 'wall', 'street', 'arch', 'loggia', 'jamb', 'water-in', 'water-out', 'bank'][n];
+  }
+  if (n >= Z.WATER) return d === 5 ? 'water-down' : 'water-up';
+  if (n >= Z.ATRIUM) return 'atrium-link';
+  if (n >= Z.STAIR) return d === 4 ? 'stair-up' : 'stair-down';
+  if (n === Z.CAVERN) return 'headroom';
+  return ['air', 'bearing', 'headroom', 'bearing', 'load', 'air', 'headroom', 'headroom', 'core', 'ceiling'][n];
 }

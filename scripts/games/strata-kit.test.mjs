@@ -1,16 +1,21 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Color, Fog, Vector3, PointLight } from '../../docs/assets/vendor/three/three.module.js';
+import { Box3, Color, Fog, Group, Matrix4, Vector3 } from '../../docs/assets/vendor/three/three.module.js';
 import { TILE, LEVEL, WIDTH, generateDistrict } from '../../docs/games/foldlight/world.js';
-import { buildGeometry, buildGeometrySteps } from '../../docs/games/foldlight/kit.js';
-import { MeshWriter } from '../../docs/games/foldlight/kit-mesh.js';
-import { windowWall } from '../../docs/games/foldlight/kit-architecture.js';
+import { buildGeometry, buildGeometrySteps, lampSitesForCell } from '../../docs/games/foldlight/kit.js';
+import { INSTANCE_TRANSFORM_STRIDE, MeshWriter, SURFACE } from '../../docs/games/foldlight/kit-mesh.js';
+import { KitInstances } from '../../docs/games/foldlight/kit-instances.js';
+import { emitInstanceShape, windowWall } from '../../docs/games/foldlight/kit-architecture.js';
+import { buildWorldLight } from '../../docs/games/foldlight/world-light.js';
+import { cityMaterial } from '../../docs/games/foldlight/city-material.js';
+import { generate, packetBuffers } from '../../docs/games/foldlight/district-mesh.js';
 import { CityView, FrameQuality, resolutionCap, resolutionScale } from '../../docs/games/foldlight/city-view.js';
 import { LINTEL, ROOFS } from '../../docs/games/foldlight/world-grammar.js';
 
 const cell = (kind, x, y, z, ports = 0, rails = 0, dir = 0, feature) => ({kind,x,y,z,ports,rails,dir,feature});
 const district = (cells, style = 0) => ({ cells, style, seed: 'Strata kit test' });
-const byteSize = mesh => Object.values(mesh).reduce((total, array) => total + array.byteLength, 0);
+const meshArrays = mesh => [...Object.values(mesh).filter(ArrayBuffer.isView),
+  ...(mesh.instances ?? []).flatMap(({ transform, appearance }) => [transform, appearance])];
 const at = (mesh, index) => mesh.position.subarray(index * 3, index * 3 + 3);
 const minus = (a, b) => [a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
@@ -46,10 +51,10 @@ test('a queued resize and a quality change can only resize before a completed dr
   const events = [];
   const daylight = new Color(0xd6e0e8);
   const view = Object.assign(Object.create(CityView.prototype), {
-    canvas, camera, bufferLimit: 8192, worldY: 0, coarse: false, daylight,
+    canvas, camera, bufferLimit: 8192, worldY: 0, coarse: false, daylight, deepFog: new Color(0x454c54),
     scene: { background: daylight.clone(), fog: new Fog(daylight, 74, 176) }, dayNear: 74, dayFar: 176,
-    sky: {}, interior: { value: 0 }, sun: {}, hemisphere: {}, city: { children: [] },
-    vaultLights: [], lampDistances: new Float32Array(0),
+    sky: {}, city: { children: [] }, environmentSky: 0,
+    lighting: { time: { value: 0 }, skyEnabled: { value: false } },
     visibilityFrom: new Vector3(Infinity, 0, 0), shadowFocus: new Vector3(), quality: new FrameQuality(),
     renderer: { shadowMap: {}, setDrawingBufferSize(w, h) { events.push('size'); Object.assign(canvas, { width: w, height: h }); },
       render() { events.push('render'); } },
@@ -213,13 +218,17 @@ test('typed lintels and roof variants have geometric silhouettes, not color-only
   }
 });
 
-test('typed outputs transfer, use correct winding and carry contact visibility without material channels', () => {
+test('typed outputs transfer with correct winding and scalar contact, light and material channels', () => {
   const scene = district([cell('court',1,0,1,15,0,0,'fountain'),cell('room',2,0,1),cell('roof',2,1,1),
     cell('canal',1,0,2,0,0,0,'basin'),cell('gallery',2,-1,2,15,0,0,'vault')],0);
-  const g = buildGeometry(scene);
-  assert.ok(g.position instanceof Float32Array && g.normal instanceof Int8Array && g.ambient instanceof Uint8Array);
+  const options = { light: buildWorldLight(scene, lampSitesForCell) };
+  const g = buildGeometry(scene, options);
+  assert.ok(g.position instanceof Float32Array && g.normal instanceof Int8Array);
   assert.ok(g.index instanceof Uint16Array);
-  assert.equal(g.ambient.length * 3, g.position.length);
+  for (const attr of [g.ambient, g.light, g.material]) {
+    assert.ok(attr instanceof Uint8Array);
+    assert.equal(attr.length * 3, g.position.length);
+  }
   assert.ok(!Object.hasOwn(g, 'surface') && !Object.hasOwn(g, 'tint'));
   for (let i = 0; i < g.index.length; i += 3) {
     const j = g.index[i], a = at(g,j), b = at(g,g.index[i+1]), c = at(g,g.index[i+2]);
@@ -228,10 +237,10 @@ test('typed outputs transfer, use correct winding and carry contact visibility w
     assert.ok(dot(measured,g.normal.subarray(j*3,j*3+3))>1e-9,`bad winding or area at triangle ${i/3}`);
   }
   for (const [x0,y0,z0,x1,y1,z1] of row(g.boxes,6)) assert.ok(x0 < x1 && y0 < y1 && z0 < z1);
-  const buffers = Object.values(g).map(a => a.buffer);
+  const buffers = meshArrays(g).map(a => a.buffer);
   const copied = structuredClone(g,{ transfer: buffers });
   assert.ok(buffers.every(b => b.byteLength === 0));
-  assert.deepEqual(copied,buildGeometry(scene));
+  assert.deepEqual(copied, buildGeometry(scene, options));
 });
 
 test('arched apertures preserve their through opening, solid sill and collision in both LODs', () => {
@@ -266,68 +275,123 @@ test('deep and tall modules fit the actual render bounds; progressive output is 
   assert.equal(hit(g, [3, -2 * LEVEL, 3], [0, -1, 0], 1.01), true, 'bedrock sits under the deepest playable level');
 
   const chunk = { cx: 0, cz: 0, detail: true };
-  const view = { position() {}, city: { add() {} }, renderer: { shadowMap: {} } };
+  const view = { cx: 0, cy: 0, cz: 0, position: CityView.prototype.position, city: new Group(),
+    material: cityMaterial(), ornamentMaterial: cityMaterial({}, false, true), renderer: { shadowMap: {} } };
   CityView.prototype.install.call(view, chunk, g);
-  const { boundingSphere, boundingBox } = chunk.mesh.geometry;
+  const parts = chunk.mesh.foldlightParts;
+  const { boundingSphere, boundingBox } = parts.find(part => !part.isInstancedMesh).geometry;
+  for (const part of parts) assert.ok(chunk.mesh.userData.bounds.containsBox(part.boundingBox ?? part.geometry.boundingBox));
   assert.ok(boundingBox.max.y > 30 * LEVEL);
   assert.ok(boundingBox.min.y < -2 * LEVEL - .85);
   for (const [x, y, z] of row(g.position, 3)) {
     const { center, radius } = boundingSphere;
     assert.ok(Math.hypot(x - center.x, y - center.y, z - center.z) <= radius + 1e-5);
   }
-  chunk.mesh.geometry.dispose();
-  chunk.mesh.material.dispose();
+  CityView.prototype.drop.call(view, chunk);
+  view.instances?.dispose();
+  view.material.dispose();
+  view.ornamentMaterial.dispose();
 });
 
-test('vault lights originate inside actual lanterns and follow the current underground level', () => {
+test('baked vault light sources sit inside their rendered lanterns on each floor and in both LODs', () => {
   const input = district([cell('gallery', 1, -2, 1, 0, 0, 0, 'vault'),
     cell('gallery', 1, -1, 1, 0, 0, 0, 'vault'), cell('gallery', 1, 0, 1, 0, 0, 0, 'vault')]);
-  const g = buildGeometry(input);
-  assert.ok(g.lamps instanceof Float32Array);
-  assert.equal(g.lamps.byteLength, 48, 'four underground emitters at 12 bytes each');
-  assert.equal(buildGeometry(input, { detail: false }).lamps.length, 0);
-  for (const [x, y, z] of row(g.lamps, 3)) {
-    let corners = 0;
-    for (let i = 0; i < g.position.length / 3; i++) {
-      const [px, py, pz] = at(g, i);
-      if (ties(Math.abs(px - x), .14) && ties(Math.abs(py - y), .16) && ties(Math.abs(pz - z), .14)) corners++;
+  const sites = input.cells.flatMap(floor => {
+    const sources = lampSitesForCell(floor);
+    assert.equal(sources.length, 2);
+    assert.ok(sources.every(([, y, , strength]) => Math.floor(y / LEVEL) === floor.y && strength === 15));
+    return sources;
+  });
+  const light = buildWorldLight(input, lampSitesForCell);
+  const templates = new KitInstances(), material = cityMaterial();
+  const batches = [];
+  for (const detail of [true, false]) {
+    const g = buildGeometry(input, { detail, light });
+    const batch = g.instances.find(({ id }) => id === 'lamp');
+    assert.ok(batch && !batch.fade, 'collision-bearing fixtures keep their full silhouette');
+    const lamps = templates.create(batch, material);
+    batches.push(lamps);
+    assert.equal(lamps.count, sites.length);
+    assert.equal(g.material.some(value => (value & 15) === SURFACE.EMISSIVE), false, 'the lanterns are not duplicated in the static mesh');
+    const p = lamps.geometry.getAttribute('position'), m = lamps.geometry.getAttribute('packedMaterial');
+    const bounds = new Box3(), mat = new Matrix4(), point = new Vector3();
+    for (let i = 0; i < p.count; i++) if ((m.getX(i) & 15) === SURFACE.EMISSIVE) bounds.expandByPoint(point.fromBufferAttribute(p, i));
+    assert.ok(!bounds.isEmpty());
+    const unmatched = sites.map(([x, y, z]) => new Vector3(x, y, z));
+    for (let i = 0; i < lamps.count; i++) {
+      lamps.getMatrixAt(i, mat);
+      const worldGlow = bounds.clone().applyMatrix4(mat), center = worldGlow.getCenter(point);
+      const match = unmatched.findIndex(source => source.distanceTo(center) < 1e-5);
+      assert.notEqual(match, -1, 'each baked source is at the center of a distinct glowing box');
+      unmatched.splice(match, 1);
     }
-    assert.equal(corners, 24, 'emitter is exactly centered within the glow box');
+    assert.equal(unmatched.length, 0);
   }
-  const vaultLights = [new PointLight(), new PointLight()];
-  const mesh = { userData: { lamps: g.lamps }, position: new Vector3(-WIDTH, 0, WIDTH) };
-  const view = { vaultLights, lampDistances: new Float32Array(2), city: { children: [mesh] } };
-  const p = new Vector3(-WIDTH + TILE + 1, -2 * LEVEL + 1.65, WIDTH + TILE + 1);
-  const update = () => CityView.prototype.lightVault.call(view, p);
-  update();
-  assert.ok(ties(vaultLights[0].position.x, mesh.position.x + g.lamps[0]));
-  assert.ok(ties(vaultLights[0].position.z, mesh.position.z + g.lamps[2]));
-  assert.ok(vaultLights.every(light => light.intensity > 0 && ties(light.position.y, g.lamps[1])));
-  p.y = -.1;
-  update();
-  assert.ok(vaultLights.every(light => light.intensity === 0));
-  p.set(4, -2 * LEVEL + 1.65, 4);
-  update();
-  assert.ok(vaultLights.every(light => light.intensity === 0));
+  assert.equal(batches[0].geometry, batches[1].geometry, 'the GPU template is shared across LODs');
+  for (const batch of batches) batch.dispose();
+  templates.dispose();
+  material.dispose();
+});
+
+test('near and outline keep the same load-bearing skeleton while rendering repeated kit pieces as instances', () => {
+  const cells = [cell('room', 1, 0, 1, 2), cell('room', 2, 0, 1, 8),
+    cell('roof', 1, 1, 1), cell('roof', 2, 1, 1), cell('terrace', 3, 1, 1, 0, 5)];
+  const input = { ...district(cells), cx: 0, cz: 0, cy: 0 };
+  const light = buildWorldLight(input, lampSitesForCell);
+  const near = buildGeometry(input, { detail: true, light, collision: true });
+  const outline = buildGeometry(input, { detail: false, light, collision: true });
+  for (const mesh of [near, outline]) {
+    assert.equal(hit(mesh, [12, 1.7, 12], [1, 0, 0], 8), false, 'the masonry portal stays open');
+    assert.equal(hit(mesh, [12, 3.8, 12], [1, 0, 0], 8), true, 'the lintel remains');
+    assert.equal(hit(mesh, [12, 2.5, 12], [0, 1, 0], 2), true, 'the deck remains');
+    assert.equal(blocked(mesh, 16, 12, 0), false);
+    assert.equal(blocked(mesh, 16, 9.5, 0), true);
+    assert.equal(hit(mesh, [28, LEVEL + .94, 7.5], [0, 0, 1], 1), true, 'the top rail remains');
+    assert.equal(blocked(mesh, 28, 8.2, LEVEL), true, 'the rail blocks independently of decorative instances');
+  }
+  const instanceSize = mesh => mesh.instances?.find(({ id }) => id === 'baluster')?.transform.length ?? 0;
+  assert.ok(instanceSize(near) > INSTANCE_TRANSFORM_STRIDE);
+  assert.ok(instanceSize(outline) <= instanceSize(near));
 });
 
 test('generated styles keep bounded district mesh budgets and useful far silhouettes', t => {
-  const seeds = new Map();
-  for (let x = -12; seeds.size < 4 && x < 12; x++) {
+  const templateTriangles = new Map();
+  function triangles(geometry) {
+    let count = geometry.index.length / 3;
+    // Sharing template buffers saves transfer bytes, not the triangles drawn for each instance.
+    for (const { id, transform } of geometry.instances ?? []) {
+      if (!templateTriangles.has(id)) {
+        const writer = new MeshWriter(false, false, 1);
+        emitInstanceShape(writer, id);
+        templateTriangles.set(id, writer.finish().index.length / 3);
+      }
+      count += templateTriangles.get(id) * transform.length / INSTANCE_TRANSFORM_STRIDE;
+    }
+    return count;
+  }
+  const measure = packet => packetBuffers(packet).reduce((sum, buffer) => sum + buffer.byteLength, 0);
+  const styles = new Map();
+  for (let x = -12; styles.size < 4 && x < 12; x++) {
     const d = generateDistrict('Strata Courts',x,0);
-    seeds.set(d.style,d);
+    styles.set(d.style, d);
   }
-  assert.equal(seeds.size,4);
-  for (const d of seeds.values()) {
-    const start = performance.now(), near = buildGeometry(d), nearMs = performance.now() - start;
-    const farStart = performance.now(), far = buildGeometry(d, {detail:false}), farMs = performance.now() - farStart;
-    assert.ok(near.boxes.length > 0 && near.floors.length > 0);
-    assert.equal(far.boxes.length + far.floors.length,0);
-    assert.ok(near.index.length/3 < 108000 && byteSize(near)<4_600_000);
-    assert.ok(far.index.length/3 < 37500 && byteSize(far) < 1_450_000);
-    assert.ok(byteSize(far) < byteSize(near)*.43);
-    assert.ok(far.position.length/3 > 10000);
-    t.diagnostic(JSON.stringify({style:d.style,cells:d.cells.length,near:{triangles:near.index.length/3,bytes:byteSize(near),ms:+nearMs.toFixed(1)},
-      far:{triangles:far.index.length/3,bytes:byteSize(far),ms:+farMs.toFixed(1)}}));
+  assert.equal(styles.size, 4);
+  const overBudget = [];
+  for (const d of styles.values()) {
+    const submit = detail => generate({ seed: d.seed, cx: d.cx, cz: d.cz, detail }, { *get() { return d; } });
+    const start = performance.now(), near = submit(true), nearMs = performance.now() - start;
+    const farStart = performance.now(), far = submit(false), farMs = performance.now() - farStart;
+    const nearBytes = measure(near), farBytes = measure(far);
+    const nearTriangles = triangles(near.geometry), farTriangles = triangles(far.geometry);
+    const stats = JSON.stringify({ style: d.style, cells: d.cells.length, near: { triangles: nearTriangles, bytes: nearBytes, ms: +nearMs.toFixed(1) },
+      far: { triangles: farTriangles, bytes: farBytes, ms: +farMs.toFixed(1) } });
+    t.diagnostic(stats);
+    assert.ok(near.chunk.boxes.length > 0 && near.chunk.floors.length > 0);
+    assert.equal(far.chunk.boxes, undefined);
+    assert.equal(far.chunk.floors, undefined);
+    if (nearTriangles >= 108_000 || nearBytes >= 4_600_000 ||
+      farTriangles >= 37_500 || farBytes >= 1_450_000 || farBytes >= nearBytes * .43) overBudget.push(stats);
+    assert.ok(far.geometry.position.length / 3 > 10000, stats);
   }
+  assert.equal(overBudget.length, 0, `District mesh budgets exceeded:\n${overBudget.join('\n')}`);
 });

@@ -1,9 +1,10 @@
 import { pathToFileURL } from 'node:url';
 import { BAND_HEIGHT, DIRECTIONS, LEVEL, TILE, WIDTH } from '../../docs/games/foldlight/grid.js';
 import { buildGeometry, geometryFootingSites } from '../../docs/games/foldlight/kit.js';
-import { POSITION_SCALE } from '../../docs/games/foldlight/kit-mesh.js';
+import { INSTANCE_TRANSFORM_STRIDE, MeshWriter, POSITION_SCALE } from '../../docs/games/foldlight/kit-mesh.js';
+import { emitInstanceShape } from '../../docs/games/foldlight/kit-architecture.js';
 import { EYE, Explorer, Land } from '../../docs/games/foldlight/spatial.js';
-import { generateDistrict } from '../../docs/games/foldlight/world.js';
+import { generateDistrict, skyBandPresent, TOP_BAND } from '../../docs/games/foldlight/world.js';
 
 const SCAN_BIN = TILE / 2 * POSITION_SCALE;
 const ENCLOSED = new Set(['room', 'gallery', 'tower']);
@@ -13,6 +14,32 @@ const spans = [0.09, 0.29, 0.5, 0.71, 0.91];
 const approach = .58, beyond = .68, maxFall = .8;
 const idle = { side: 0, forward: 0, turn: 0, tilt: 0, run: false };
 const lerp = (a, b, t) => a + (b - a) * t;
+
+const templates = new Map();
+export function auditInstances(mesh) {
+  if (!mesh.instances?.length) return mesh;
+  const positions = Array.from(mesh.position), indices = Array.from(mesh.index);
+  for (const { id, transform, fade } of mesh.instances) {
+    if (fade) continue; // Only the structural kit can own a footing or wall.
+    if (!templates.has(id)) {
+      const writer = new MeshWriter(false, false, 1);
+      emitInstanceShape(writer, id);
+      templates.set(id, writer.finish());
+    }
+    const shape = templates.get(id);
+    for (let i = 0; i < transform.length; i += INSTANCE_TRANSFORM_STRIDE) {
+      const [x,y,z,turn,sx,sy,sz] = transform.subarray(i,i+7), sin = Math.sin(turn), cos = Math.cos(turn);
+      const base = positions.length / 3;
+      for (let n = 0; n < shape.position.length; n += 3) {
+        const px = shape.position[n] * sx, pz = shape.position[n + 2] * sz;
+        positions.push(Math.round((x + px*cos + pz*sin)*POSITION_SCALE),
+          Math.round((y + shape.position[n+1]*sy)*POSITION_SCALE), Math.round((z - px*sin + pz*cos)*POSITION_SCALE));
+      }
+      for (const j of shape.index) indices.push(base+j);
+    }
+  }
+  return { ...mesh, position: Int16Array.from(positions), index: Uint32Array.from(indices), instances: [] };
+}
 
 // Offline, axis-projected ray index over the actual GPU packet. It works in
 // block-local lattice units so the same test can inspect deeply buried bands.
@@ -145,7 +172,7 @@ export function examineFootings(block, skins, report) {
 function examineFloors(block, land, mesh, farMesh, report, { perimeter = true, jump = true } = {}) {
   const { cx, cz, cy } = block;
   const ox = cx * WIDTH, oz = cz * WIDTH, oy = cy * BAND_HEIGHT;
-  const near = new PackedSurface(mesh), far = farMesh && new PackedSurface(farMesh), f = mesh.floors;
+  const near = new PackedSurface(auditInstances(mesh)), far = farMesh && new PackedSurface(auditInstances(farMesh)), f = mesh.floors;
   const skins = [[true, near], [false, far]];
   examineWalls(block, land, skins, report);
   examineFootings(block, skins, report);
@@ -222,7 +249,7 @@ export function scanWorld(seed, centers, { far = true, perimeter = true, jump = 
         const d = generateDistrict(seed, cx + dx, cz + dz, cy);
         land.put({ ...d, detail: true, geometry: make(d) });
       }
-      for (const by of [cy - 1, cy + 1]) if (by <= 0) {
+      for (const by of [cy - 1, cy + 1]) if (by <= TOP_BAND) {
         const d = generateDistrict(seed, cx, cz, by);
         land.put({ ...d, detail: true, geometry: make(d) });
       }
@@ -242,22 +269,27 @@ export function auditMatrix() {
     ['strata-regression/edge', [[-11,0,12], [-11,-1,12], [65536,-16384,-65536]]]];
 }
 
-// Sample the production validators without paying for tessellation and ray
-// queries. A reported seed and XYZ can be replayed with the full mesh audit.
+// Replay the collapsed socket, rooted bearing and graph audits without building a mesh.
+// Failing seeds and coordinates can be passed directly to the full geometry audit.
 function scanSupport(count) {
   const issues = [];
-  let failures = 0, recovered = 0;
+  let failures = 0, retries = 0, blocks = 0;
   for (let n = 0; n < count; n++) {
     const seed = `plots:${n}`, cx = n % 451 - 225, cz = n * 17 - 41107;
-    for (const cy of [0, -1 - n % 83]) {
-      try { recovered += Number(generateDistrict(seed, cx, cz, cy).recovered); }
+    for (const cy of [0, -1 - n % 83, ...(skyBandPresent(seed,cx,cz) ? [TOP_BAND] : [])]) {
+      blocks++;
+      try {
+        const district = generateDistrict(seed, cx, cz, cy, { audit: true });
+        retries += district.solve.attempts - 1;
+        if (district.audit.faults.length) throw new Error(JSON.stringify(district.audit.faults[0]));
+      }
       catch (error) {
         failures++;
         if (issues.length < 60) issues.push({ seed, block: [cx, cy, cz], error: error.message });
       }
     }
   }
-  return { blocks: count * 2, recovered, failures, issues };
+  return { blocks, retries, failures, issues };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -267,7 +299,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log(JSON.stringify(result, null, 2));
     if (result.failures) process.exitCode = 1;
   } else if (args.length && (args[0] === '--support-sample' || args.length !== 4 ||
-      !args.slice(1).every(n => Number.isSafeInteger(Number(n))) || Number(args[2]) > 0)) {
+      !args.slice(1).every(n => Number.isSafeInteger(Number(n))) || Number(args[2]) > TOP_BAND)) {
     console.error('Usage: node scripts/games/foldlight-world-audit.mjs [SEED CX CY CZ | --support-sample COUNT]');
     process.exitCode = 2;
   } else {

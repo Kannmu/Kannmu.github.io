@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { VISTA_FAR, WIDTH, coord } from '../../docs/games/foldlight/grid.js';
+import { BAND_LEVELS, LOWEST_LEVEL, SIZE, TILE, VISTA_FAR, WIDTH, coord } from '../../docs/games/foldlight/grid.js';
+import { generate } from '../../docs/games/foldlight/district-mesh.js';
 import { DistrictStream, districtJobs } from '../../docs/games/foldlight/district-stream.js';
 import { Land } from '../../docs/games/foldlight/spatial.js';
-import { POSITION_SCALE } from '../../docs/games/foldlight/kit-mesh.js';
+import { INSTANCE_APPEARANCE_STRIDE, INSTANCE_TRANSFORM_STRIDE, POSITION_SCALE, SURFACE } from '../../docs/games/foldlight/kit-mesh.js';
 
 const middle = WIDTH / 2;
 
@@ -295,6 +296,24 @@ function checkPacket({ chunk, geometry }) {
   assert.ok(chunk.floors instanceof Float32Array && chunk.boxes instanceof Float32Array);
   assert.ok(geometry.position instanceof Int16Array && geometry.position.length && geometry.index.length);
   assert.ok(geometry.bounds instanceof Float32Array);
+  const vertices = geometry.position.length / 3;
+  assert.ok(geometry.normal instanceof Int8Array);
+  assert.equal(geometry.normal.length, vertices * 3);
+  for (const channel of [geometry.ambient, geometry.light, geometry.material]) {
+    assert.ok(channel instanceof Uint8Array);
+    assert.equal(channel.length, vertices);
+  }
+  const { y0, light, water, material } = chunk.environment;
+  assert.equal(y0, (chunk.cy ?? 0) * BAND_LEVELS + LOWEST_LEVEL);
+  for (const field of [light, water, material]) {
+    assert.ok(field instanceof Uint8Array);
+    assert.equal(field.length, BAND_LEVELS * SIZE ** 2);
+  }
+  assert.ok(material.every(code => code < 4));
+  for (const { transform, appearance } of geometry.instances ?? []) {
+    assert.ok(transform instanceof Float32Array && appearance instanceof Uint8Array);
+    assert.equal(transform.length / INSTANCE_TRANSFORM_STRIDE, appearance.length / INSTANCE_APPEARANCE_STRIDE);
+  }
   const bounds = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
   for (let i = 0; i < geometry.position.length; i++) {
     const axis = i % 3, n = Math.fround(geometry.position[i] / POSITION_SCALE);
@@ -306,21 +325,80 @@ function checkPacket({ chunk, geometry }) {
 }
 
 test('an actual worker packet transfers geometry and usable collision with its request id', { timeout: 5000 }, async t => {
-  let complete;
-  const reply = new Promise(resolve => { complete = resolve; });
-  const self = { postMessage(data, transfer) { complete({ data: structuredClone(data, { transfer }), count: transfer?.length }); } };
+  const pending = new Map();
+  const self = { postMessage(data, transfer = []) {
+    const { resolve, reject } = pending.get(data.id);
+    try {
+      pending.delete(data.id);
+      if (data.result) {
+        const { geometry, chunk } = data.result;
+        const arrays = [...Object.values(geometry).filter(ArrayBuffer.isView),
+          ...(geometry.instances ?? []).flatMap(({ transform, appearance }) => [transform, appearance]),
+          chunk.environment.light, chunk.environment.water, chunk.environment.material,
+          chunk.floors, chunk.boxes, chunk.floorBins, chunk.boxBins];
+        assert.deepEqual(new Set(transfer), new Set(arrays.map(array => array.buffer)),
+          'every render, instance, environment and collision buffer has ownership transferred');
+        assert.equal(transfer.length, new Set(transfer).size);
+      }
+      const copy = structuredClone(data, { transfer });
+      assert.ok(transfer.every(buffer => buffer.detached));
+      resolve(copy);
+    } catch (error) { reject(error); }
+  } };
   stubGlobal(t, 'self', self);
   await import('../../docs/games/foldlight/district.worker.js');
-  self.onmessage({ data: { id: 17, seed: 'sun-court', cx: -1, cz: 0, detail: true } });
-  const { data: { id, result, error }, count } = await reply;
+  const request = data => {
+    const gate = Promise.withResolvers();
+    pending.set(data.id, gate);
+    self.onmessage({ data });
+    return gate.promise;
+  };
+  const { id, result, error } = await request({ id: 17, seed: 'sun-court', cx: -1, cz: 0, detail: true });
   assert.equal(error, undefined);
   assert.equal(id, 17);
   assert.equal(result.chunk.cx, -1);
-  assert.equal(count, Object.values(result.geometry).filter(ArrayBuffer.isView).length + 4);
+  assert.ok(result.geometry.instances?.length > 0);
+  assert.ok(result.chunk.environment.light.some(value => value >> 4), 'generated fixtures light the packet');
   assert.ok(result.chunk.floorBins instanceof Uint32Array && result.chunk.boxBins instanceof Uint32Array);
   checkPacket(result);
   const land = new Land(), { spawn } = land.install(result.chunk);
   assert.ok(Math.abs(land.floor(spawn.x - WIDTH, spawn.z, spawn.y + .1) - spawn.y) < .001);
+
+  const obsolete = request({ id: 18, seed: 'sun-court/cancel', cx: 9, cz: -3, detail: true });
+  self.onmessage({ data: { cancel: 18 } });
+  assert.deepEqual(await obsolete, { id: 18, cancelled: true });
+});
+
+test('the worker bake transmits lamp and sky through sockets but not through closed basement walls', () => {
+  const part = (kind, x, z, extra) => ({ kind, x, y: -1, z, ports: 0, dir: 0, ...extra });
+  const blueprint = { seed: 'light fixture', cx: 0, cz: 0, cy: 0, cells: [
+    part('gallery', 2, 2, { feature: 'vault', ports: 2, cap: true }),
+    part('gallery', 3, 2, { ports: 10, cap: true }),
+    part('gallery', 4, 2, { ports: 8, cap: true }),
+    part('gallery', 5, 2, { cap: true }),
+    part('court', 6, 6, { openSky: true, ports: 2 }),
+    part('gallery', 7, 6, { ports: 8, cap: true, sockets: ['wall', 'wall', 'wall', 'jamb'] }),
+    part('gallery', 8, 6, { cap: true }),
+    part('canal', 1, 6, {}),
+  ] };
+  const make = detail => generate({ ...blueprint, detail }, { *get() { return blueprint; } });
+  const near = make(true), outline = make(false);
+  const { light, water } = near.chunk.environment;
+  const index = (x, z) => (-1 - LOWEST_LEVEL) * SIZE ** 2 + z * SIZE + x;
+  const at = (x, z) => light[index(x, z)];
+  assert.deepEqual([2, 3, 4, 5].map(x => at(x, 2)), [15 << 4, 13 << 4, 11 << 4, 0]);
+  assert.deepEqual([6, 7, 8].map(x => at(x, 6)), [15, 12, 0]);
+  assert.equal(water[index(1, 6)], 1);
+  assert.deepEqual(outline.chunk.environment, near.chunk.environment, 'the light field is independent of LOD');
+  for (const { geometry } of [near, outline]) {
+    assert.ok(geometry.light.some(value => value >> 4));
+    assert.ok(geometry.light.some(value => value & 15));
+    assert.ok(geometry.light.some(value => value === 0));
+    const [, , , xMax, , zMax] = geometry.waterBounds;
+    assert.ok(xMax <= 2 * TILE && zMax <= 7 * TILE);
+    assert.ok(geometry.material.some(value => (value & 15) === SURFACE.WATER));
+    assert.ok(geometry.material.some(value => (value & 15) === SURFACE.STONE));
+  }
 });
 
 test('worker startup failure still yields and stages one real local result', { timeout: 5000 }, async t => {

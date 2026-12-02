@@ -3,18 +3,21 @@ import { POSITION_SCALE } from './kit-mesh.js';
 
 // Four broad render cells balance culling against WebGL draw overhead. Reorder
 // only triangles; all sections reference the same packed vertex and index VBOs.
-const SPLIT = WIDTH * POSITION_SCALE / 2;
 const STRIDE = 8; // index offset, index count, min XYZ, max XYZ
 const BATCH = 8_192;
 
 export function* partitionGradeMesh(mesh) {
   const { position: p, index } = mesh;
+  // Position, normal, AO, packed light and material all share the same vertex
+  // IDs. We permute only triangle indices; instance batches retain ownership.
+  const scale = p instanceof Int16Array ? POSITION_SCALE : 1;
+  const split = WIDTH * scale / 2;
   if (index.length < 72_000) return mesh;
   const quadrants = new Uint8Array(index.length / 3), sizes = new Uint32Array(4);
   for (let i = 0, t = 0; i < index.length; i += 3, t++) {
     const a = 3 * index[i], b = 3 * index[i + 1], c = 3 * index[i + 2];
-    const q = Number(p[a] + p[b] + p[c] >= 3 * SPLIT) |
-      (Number(p[a + 2] + p[b + 2] + p[c + 2] >= 3 * SPLIT) << 1);
+    const q = Number(p[a] + p[b] + p[c] >= 3 * split) |
+      (Number(p[a + 2] + p[b + 2] + p[c + 2] >= 3 * split) << 1);
     quadrants[t] = q;
     sizes[q] += 3;
     if ((t & (BATCH - 1)) === BATCH - 1) yield;
@@ -45,7 +48,7 @@ export function* partitionGradeMesh(mesh) {
     }
     if ((t & (BATCH - 1)) === BATCH - 1) yield;
   }
-  for (let i = 0; i < sections.length; i += STRIDE) for (let d = 2; d < STRIDE; d++) sections[i + d] /= POSITION_SCALE;
+  for (let i = 0; i < sections.length; i += STRIDE) for (let d = 2; d < STRIDE; d++) sections[i + d] /= scale;
   mesh.index = ordered;
   mesh.sections = sections;
   return mesh;

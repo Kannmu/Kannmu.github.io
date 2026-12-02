@@ -25,6 +25,7 @@
 - **目录与进程卫生：** 临时文件统一写入系统 `TEMP` 目录，勿向 `.tooling` 堆积杂物；Git 仅跟踪最终发布产物及必要配置/脚本，中间文件、小红书本地素材与 Cookie 均入 `.gitignore`。任务结束后清理本次启动的临时后台进程（保留 `xiaohongshu-mcp` 等常驻服务）。
 - **Worktree 隔离：** 每次写入任务先 `git fetch origin`，执行 `git worktree add --no-track -b task/<ID> <系统 TEMP 目录> origin/master` 并将 DSH 工作目录切至该 worktree。主工作树仅用于发布；共享文件同一时间仅由单个 Agent 修改。严禁 `git push --force`、严禁 `stash` 或清理他人工作树。
 - **提交与加锁发布：** 按路径暂存，检查 `git diff --cached --name-status` 且验证通过后提交；多个已就绪的 tool 更新尽量合批为一次 push，但不为等未就绪任务阻塞。发布必须持有 Windows 互斥锁 `Global\KannmuSite-master-release`：持锁后 fetch，确认主工作树干净且可 fast-forward；在专用发布工作树基于最新 `origin/master` 合入、验证并普通 push；成功后在主工作树执行 `git pull --ff-only origin master`。冲突回任务分支解决，远端抢先则重走 fetch/合入/验证。
+- **任务收尾：** 同一任务只用一个分支和 worktree；验证通过即合并发布，确认已合入且无未保存文件后删除两者。中断时先提交可恢复的进度并标明未发布，续做用原分支。
 
 ## 4. 前端设计、内容与商业化（涉及站点页面时适用）
 

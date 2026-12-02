@@ -1,6 +1,82 @@
-import { BOTTOM, TOP, SIDE_FACES, bounds, extrude, lathe, moulding } from './kit-mesh.js';
+import { BOTTOM, TOP, SIDE_FACES, bounds, extrude, lathe, moulding, SURFACE } from './kit-mesh.js';
 
+export { SURFACE };
+export const INSTANCE_SHAPES = Object.freeze(['baluster', 'baluster-outline', 'iron-baluster', 'iron-baluster-outline', 'column', 'square-column', 'pilaster', 'lamp', 'sconce', 'pot', 'topiary']);
 
+// Templates are centered in XZ and set on Y=0. Only non-structural ornaments may fade.
+export function emitInstanceShape(mesh, id) {
+  const material = mesh.material;
+  switch (id) {
+    case 'baluster':
+      lathe(mesh, 0, 0, [[.44,0],[.5,.075],[.29,.24],[.47,.49],[.27,.77],[.45,1]], 6);
+      break;
+    case 'baluster-outline':
+      moulding(mesh, 0, 0, .34, .34, [[.16,0],[.09,1]], 3);
+      break;
+    case 'iron-baluster-outline':
+      mesh.material = SURFACE.IRON;
+      mesh.box(-.38,0,-.38,.38,1,.38);
+      break;
+    case 'iron-baluster':
+      mesh.material = SURFACE.IRON;
+      moulding(mesh, 0, 0, .35, .35, [[.15,0],[-.06,.08],[-.06,.46],[.14,.50],[-.06,.54],[-.06,.92],[.15,1]], 3);
+      break;
+    case 'column': case 'square-column':
+      lathe(mesh, 0, 0, [[.5,0],[.5,.034],[.45,.034],[.35,.067],[.30,.86],
+        [.39,.914],[.46,.948],[.5,.948],[.5,1]], id === 'square-column' ? 4 : 8, { smooth: id === 'column' });
+      break;
+    case 'pilaster':
+      moulding(mesh, 0, 0, .31, .31, [[.19,0],[.19,.065],[0,.09],[0,.86],[.18,.92],[.18,1]], 3);
+      break;
+    case 'lamp':
+      mesh.material = SURFACE.IRON;
+      moulding(mesh, 0, 0, .30, .30, [[.20,0],[.20,.043],[.13,.070],[-.18,.093],[-.18,.771],
+        [.06,.790],[.06,.824]], 1);
+      mesh.material = SURFACE.EMISSIVE;
+      mesh.box(-.29,.824,-.29,.29,.94,.29, SIDE_FACES);
+      mesh.material = SURFACE.IRON;
+      moulding(mesh, 0, 0, .29, .29, [[0,.94],[.17,.94],[.17,.961],[-.22,1]], 2);
+      break;
+    case 'sconce':
+      mesh.material = SURFACE.IRON;
+      mesh.box(-.36,0,-.5,.36,.91,-.25);
+      mesh.box(-.5,0,-.29,.5,.18,.5);
+      mesh.material = SURFACE.EMISSIVE;
+      mesh.box(-.32,.18,-.21,.32,.80,.36, SIDE_FACES);
+      mesh.material = SURFACE.IRON;
+      mesh.box(-.48,.8,-.25,.48,1,.48, SIDE_FACES | TOP);
+      break;
+    case 'pot':
+      moulding(mesh, 0, 0, .36, .36, [[-.04,0],[-.04,.15],[.06,.82],[.14,.86],[.14,1],
+        [-.015,1],[-.045,.76]], 1);
+      mesh.material = SURFACE.FOLIAGE;
+      mesh.box(-.324,.75,-.324,.324,.781,.324, TOP);
+      break;
+    case 'topiary':
+      mesh.material = SURFACE.FOLIAGE;
+      moulding(mesh, 0, 0, .37, .37, [[-.135,0],[.075,.20],[.13,.46],[.074,.89],[-.04,1]], 3);
+      break;
+  }
+  mesh.material = material;
+}
+
+export function kitInstance(mesh, id, x, y, z, yaw, sx, sy, sz, tint = 1, fade = 0) {
+    if (mesh.instance) {
+    mesh.instance(id, x, y, z, yaw, sx, sy, sz, tint, undefined, fade);
+    return;
+  }
+  const sin = Math.sin(yaw), cos = Math.cos(yaw);
+  const transform = ([a, b, c]) => [x + a * sx * cos + c * sz * sin, y + b * sy, z - a * sx * sin + c * sz * cos];
+  const direction = ([a, b, c]) => [a * cos + c * sin, b, -a * sin + c * cos];
+  const adapter = Object.create(mesh);
+  adapter.face = (points, normal, strip, ambient, indices) => {
+    const material = mesh.material;
+    mesh.material = adapter.material;
+    mesh.face(points.map(transform), normal && direction(normal), strip, ambient, indices);
+    mesh.material = material;
+  };
+  emitInstanceShape(adapter, id);
+}
 
 export function frameBox(mesh, frame, u0, y0, v0, u1, y1, v1, mask) {
   if (mask === undefined) {
@@ -39,9 +115,10 @@ const archPoint = (center, base, spring, rise, radius, t, pointed = 0, rim = 0) 
 };
 
 export function pilaster(mesh, frame, u, base, top, v, width) {
-  for (const [y, scale, h, lip] of [[base, 1.49, .19, .16], [base + .19, 1, top - base - .48, .098], [top - .29, 1.48, .29, .17]]) {
-    frameBox(mesh, frame, u - width * scale, y, v - lip, u + width * scale, y + h, v + .025);
-  }
+  const [x, , z] = frame(u, base, v - .070);
+  const [a, , b] = frame(u + 1, base, v);
+  const [c, , d] = frame(u, base, v);
+  kitInstance(mesh, 'pilaster', x, base, z, Math.atan2(d - b, a - c), width * 2.98, top - base, .198, 1, 1);
 }
 
 // Extrude the whole weather edge; the ends remain visible at window jambs and free corners.
@@ -54,17 +131,7 @@ export function belt(mesh, frame, u0, u1, y, depth, v) {
 
 export function column(mesh, x, z, y, h, r, collision = false, family = 0) {
   const plinth = r * 1.42;
-  mesh.box(x - plinth, y, z - plinth, x + plinth, y + .13, z + plinth);
-  if (mesh.detail) {
-    const round = family !== 2;
-    const waist = family === 1 ? .75 : family === 3 ? 1 : .84;
-    const collar = family === 3 ? 1.21 : 1.05;
-    lathe(mesh, x, z, [[r * 1.27,y + .13],[r * .99,y + .26],[r * waist,y + h - .40],
-      [r * collar,y + h - .22],[r * 1.29,y + h - .15]], round ? 8 : 4, { caps: 0, smooth: round });
-  } else {
-    lathe(mesh, x, z, [[r,y + .12],[r * .84,y + h - .15]], 4, { caps: 0 });
-  }
-  mesh.box(x - plinth, y + h - .15, z - plinth, x + plinth, y + h, z + plinth);
+  kitInstance(mesh, family === 2 ? 'square-column' : 'column', x, y, z, 0, plinth * 2.16, h, plinth * 2.16);
   if (collision) mesh.obstruction(x - plinth, y, z - plinth, x + plinth, y + h, z + plinth);
 }
 

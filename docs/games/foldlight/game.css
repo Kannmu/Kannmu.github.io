@@ -341,13 +341,13 @@ body { margin: 0; background: #172521; }
   text-wrap: balance;
 }
 #resume-game { inline-size: 100%; }
-#resume-game { inline-size: 100%; }
 .pause-actions { display: grid; gap: var(--gap); margin-block: var(--gap) 0.875rem; }
 .pause-actions .action { justify-content: flex-start; }
 .plan-setting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gap); font-size: 0.875rem; }
 #map-layer { inline-size: min(8.5rem, 100%); }
 .inspect-setting { display: flex; align-items: center; gap: .625rem; min-block-size: 44px; cursor: pointer; font-size: .875rem; }
-#inspect-mesh { accent-color: var(--gold); inline-size: 1.125em; block-size: 1.125em; margin: 0; cursor: pointer; }
+.inspect-setting input { accent-color: var(--gold); inline-size: 1.125em; block-size: 1.125em; margin: 0; cursor: inherit; }
+.inspect-setting:has(:disabled) { opacity: .6; cursor: not-allowed; }
 
 @media (max-width: 46rem) {
   .stage { --edge: 0.75rem; --atlas-size: 6.5rem; }

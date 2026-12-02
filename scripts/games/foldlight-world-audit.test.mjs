@@ -5,7 +5,7 @@ import { MeshWriter, POSITION_SCALE } from '../../docs/games/foldlight/kit-mesh.
 import { BAND_LEVELS, LEVEL, TILE } from '../../docs/games/foldlight/grid.js';
 import { bit, index, K, MIN_Y, VOLUME } from '../../docs/games/foldlight/world-grid.js';
 import { diagnoseSupport, supportIssues } from '../../docs/games/foldlight/world-support.js';
-import { auditMatrix, examineFootings, PackedSurface, scanWorld } from './foldlight-world-audit.mjs';
+import { auditInstances, auditMatrix, examineFootings, PackedSurface, scanWorld } from './foldlight-world-audit.mjs';
 
 test('world audit rays reject backward faces and detect exposed sides', () => {
   const mesh = new MeshWriter(false, false, 1, true);
@@ -131,8 +131,8 @@ test('actual near and far artwork has arcade piers, a pavilion drum, and basin l
     }
     return { ...mesh, index: Uint32Array.from(kept) };
   };
-  const near = buildGeometry(block, { packed: true, detail: true });
-  const far = buildGeometry(block, { packed: true, detail: false });
+  const near = auditInstances(buildGeometry(block, { packed: true, detail: true }));
+  const far = auditInstances(buildGeometry(block, { packed: true, detail: false }));
   assert.deepEqual(scan([[true, new PackedSurface(near)], [false, new PackedSurface(far)]]), { checked: 14, issues: [] });
   for (const [detail, raw] of [[true, near], [false, far]]) {
     const damaged = cut(raw, [[TILE + .82, 0, TILE + .82, .46, LEVEL + .03],
