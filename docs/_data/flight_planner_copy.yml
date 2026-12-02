@@ -1,7 +1,7 @@
 en:
   title: Flight Planner
-  eyebrow: Global airport atlas
-  globe: Interactive airport globe
+  map: Airport map
+  map_fallback: The interactive map is unavailable. Use the airport search below.
   airports: airports
   origin: From
   destination: To
@@ -21,6 +21,7 @@ en:
   round_trip: Round trip
   depart: Depart
   return: Return
+  date_hint: Use the calendar to pick dates.
   travelers: Adults
   radius: Nearby radius
   exact_only: Exact only
@@ -30,8 +31,9 @@ en:
   results: Route options
   exact: Exact match
   nearby: Nearby airports
-  loading: Loading airport data…
-  noscript: Turn on JavaScript to select airports and build routes.
+  unavailable: Airport search is unavailable.
+  retry: Reload planner
+  direct_search: Search on Skyscanner
   credit_airports: Airport data
   credit_map: Map
   ui:
@@ -41,7 +43,9 @@ en:
     pickBoth: Choose a city or airport for each end.
     distinct: Choose two different places.
     badDate: Choose valid travel dates.
-    failed: Airport data could not load. Reload to try again.
+    loading: Loading airport data…
+    failed: Could not load airport data.
+    timedOut: Airport data took too long to load.
     matchEmpty: One selected city has no scheduled airport. Check nearby airports.
     nearbyEmpty: No alternate airports in this radius.
     nearbyOff: Choose a nearby radius to list alternatives.
@@ -61,8 +65,8 @@ en:
     placePicked: "Selected {place}"
 zh-CN:
   title: 全球机票规划器
-  eyebrow: 全球机场图谱
-  globe: 可交互的全球机场地球仪
+  map: 全球机场地图
+  map_fallback: 暂时无法在地图上选点，请使用下方的机场搜索。
   airports: 个机场
   origin: 出发地
   destination: 目的地
@@ -82,6 +86,7 @@ zh-CN:
   round_trip: 往返
   depart: 出发日期
   return: 返回日期
+  date_hint: 点击日历图标选择日期。
   travelers: 成人
   radius: 周边半径
   exact_only: 仅精确匹配
@@ -91,8 +96,9 @@ zh-CN:
   results: 航线选项
   exact: 精确匹配
   nearby: 周边机场
-  loading: 正在加载机场数据…
-  noscript: 启用 JavaScript 后可选机场并搜索航线。
+  unavailable: 暂时无法搜索机场。
+  retry: 重新加载规划器
+  direct_search: 前往 Skyscanner 查票
   credit_airports: 机场数据
   credit_map: 底图
   ui:
@@ -102,7 +108,9 @@ zh-CN:
     pickBoth: 请分别选择出发地和目的地。
     distinct: 请选择两个不同地点。
     badDate: 请选择有效的出行日期。
-    failed: 机场数据加载失败，请刷新重试。
+    loading: 正在加载机场数据…
+    failed: 无法加载机场数据。
+    timedOut: 机场数据加载超时。
     matchEmpty: 所选城市有一端没有定期航班机场。请查看周边机场。
     nearbyEmpty: 此半径内没有其他候选机场。
     nearbyOff: 选择一个周边半径即可查看备选。

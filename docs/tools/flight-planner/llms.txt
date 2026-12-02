@@ -1,6 +1,6 @@
 # Flight Planner
 
-> An interactive airport globe and route planner. Exact matches use the selected airports or city airport groups; the nearby tab uses an alternate airport at either or both ends.
+> A route planner with city and airport-code search and an airport map. Exact matches use the selected airports or city airport groups; the nearby tab uses an alternate airport at either or both ends.
 
 - [English flight planner](https://kannmu.top/tools/flight-planner/)
 - [全球机票规划器](https://kannmu.top/tools/flight-planner/zh/)

@@ -3,7 +3,6 @@
 <div class="upl" data-upl data-icon-url="{{ site.tool_icon_path | relative_url }}">
   <header class="upl-title">
     <h1>{{ c.title | escape }}</h1>
-    <a class="upl-paper" href="{{ upl_base | append: 'sps-dc.pdf' | relative_url }}" type="application/pdf">{% include ui-icon.html name='book-open' %}{{ c.paper | escape }}</a>
   </header>
   <fieldset class="upl-mode" data-upl-mode disabled>
     <legend class="kt-visually-hidden">{{ c.mode | escape }}</legend>
@@ -117,7 +116,6 @@
   "inLanguage": {{ page.lang | jsonify }},
   "applicationCategory": "GameApplication",
   "operatingSystem": "Web browser",
-  "isAccessibleForFree": true,
-  "isBasedOn": {{ upl_base | append: 'sps-dc.pdf' | absolute_url | jsonify }}
+  "isAccessibleForFree": true
 }
 </script>

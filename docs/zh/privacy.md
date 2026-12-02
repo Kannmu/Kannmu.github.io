@@ -8,13 +8,14 @@ permalink: /zh/privacy/
 ads: false
 ---
 
-这份政策适用于 `kannmu.top` 上的博客和浏览器工具。有问题可发邮件到 [{{ site.email }}](mailto:{{ site.email }})。
+这份政策适用于 kannmu.top 上的博客和浏览器工具。
+
+如有疑问，请[发邮件至 {{ site.email }}](mailto:{{ site.email }})，或[查看联系方式]({{ '/zh/about/#contact' | relative_url }})。
 
 ## 托管与浏览器存储
 
-- GitHub Pages 和内容分发网络负责提供网页。出于交付和安全需要，服务商可能收到 IP 地址、请求地址、浏览器信息、访问来源和时间。参阅 [GitHub 隐私声明](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)和 [Cloudflare 隐私政策](https://www.cloudflare.com/privacypolicy/)。本站不设账号。
+- GitHub Pages 和内容分发网络负责提供网页。出于交付和安全需要，服务商可能收到 IP 地址、请求地址、浏览器信息、访问来源和时间。参阅[GitHub 隐私声明](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)和[Cloudflare 隐私政策](https://www.cloudflare.com/privacypolicy/)。本站不设账号。
 - 部分工具在浏览器中保存偏好、API 设置或草稿。PhoLo 在你的设备上处理所选照片，CalcFlow 在你的设备上计算。清除站点数据时可能一并清除已保存的工作；分享导出文件前请先检查。
-
 - 你选择的语言保存在当前浏览器。未手动选择时，网站根据 Cloudflare 识别的访问地区设置默认语言。
 
 ## 外部服务
@@ -25,10 +26,10 @@ ads: false
 
 ## Google AdSense 与广告选择
 
-部分页面可能展示 Google AdSense 广告。Google 等供应商使用广告 Cookie，根据你在本站及其他网站上的访问记录投放广告。它们也可能使用 Cookie、网络信标、IP 地址和其他标识符来投放和衡量广告。参阅 [Google 如何使用来自合作网站的数据](https://policies.google.com/technologies/partner-sites?hl=zh-CN)。
+部分页面可能展示 Google AdSense 广告。Google 等供应商使用广告 Cookie，根据你在本站及其他网站上的访问记录投放广告。它们也可能使用 Cookie、网络信标、IP 地址和其他标识符来投放和衡量广告。参阅[Google 如何使用来自合作网站的数据](https://policies.google.com/technologies/partner-sites?hl=zh-CN)。
 
 如果页面显示隐私选项，可以接受、拒绝或撤回同意。拒绝后，广告可能受限或停止展示，具体取决于地区、适用要求和设置。非个性化广告仍可能使用 Cookie 来控制展示次数、防止欺诈和汇总报告；如有适用要求，仍需征求同意。
 
-- 在 [Google 广告中心](https://myadcenter.google.com/)或 [YourAdChoices](https://optout.aboutads.info/)管理广告个性化。
+- 通过 [Google 广告中心](https://myadcenter.google.com/) 或 [YourAdChoices](https://optout.aboutads.info/) 管理广告个性化。
 - 在浏览器设置中拦截第三方 Cookie 或清除本站数据。
-- 在 [ads.txt]({{ '/ads.txt' | relative_url }})中查看发布商信息。
+- 前往 [<code>ads.txt</code>]({{ '/ads.txt' | relative_url }}) 查看发布商信息。

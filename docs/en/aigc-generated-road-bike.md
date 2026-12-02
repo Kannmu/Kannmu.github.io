@@ -4,7 +4,7 @@ title: Designing a road bike with generative AI
 description: A road-bike concept moves from a design brief and rough sketches to a finished presentation.
 lang: en
 note_summary: true
-original_post: /2024/04/26/AIGC-Generated-Road-Bike/
+original_post: /zh/2024/04/26/AIGC-Generated-Road-Bike/
 date: 2024-04-26
 permalink: /en/aigc-generated-road-bike/
 ads: false

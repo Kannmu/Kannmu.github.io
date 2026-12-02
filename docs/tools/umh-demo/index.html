@@ -1,6 +1,8 @@
 ---
 layout: null
 permalink: /tools/umh-demo/
+lang: zh-CN
+tool_id: umh-demo
 sitemap: true
 ---
 <!doctype html>
@@ -8,10 +10,7 @@ sitemap: true
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
-    <link rel="icon" href="../../favicon.ico" type="image/x-icon" sizes="16x16" />
-    <meta name="theme-color" content="#F2F1EB" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#131714" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#fafafa" />
     <meta
       name="description"
       content="UMH Demo v3.0.0 是 UMH v7 超声相控阵的浏览器演示台：84 路 40 kHz 阵列的聚焦触觉（50–4000 Hz、单向锯齿 ULM）与定向音频，经 Web Serial 连接控制器，无需安装。"
@@ -48,11 +47,12 @@ sitemap: true
     </style>
     <script type="module" crossorigin src="./assets/index-113ea9a9.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-BHd0Tdi7.css">
-    {% include tool-guide-assets.html %}
-    {% include site-palette.html %}
-    <link rel="canonical" href="https://kannmu.top/tools/umh-demo/">
-</head>
-  <body class="kt-umh-demo">
+    <link rel="stylesheet" href="../shared/tool-guide.css">
+    <link rel="stylesheet" href="{{ '/tools/shared/tool-header.css' | relative_url }}?v={{ site.asset_versions.tool_header_css }}">
+    <link rel="canonical" href="{{ page.url | absolute_url }}">
+  </head>
+  <body>
+    {% include tool-header.html single_locale=true %}
     <div class="demo-guide">
       {% include tool-guide.html tool_id='umh-demo' lang='en' %}
       {% include tool-guide.html tool_id='umh-demo' lang='zh-CN' %}

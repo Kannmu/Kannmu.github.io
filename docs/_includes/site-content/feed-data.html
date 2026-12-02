@@ -1,0 +1,6 @@
+{%- assign feed_copy = site.data.feeds[page.lang] -%}
+{%- if page.lang == 'en' -%}
+  {%- assign feed_posts = site.pages | where: 'lang', 'en' | where_exp: 'entry', 'entry.original_post != nil' | where_exp: 'entry', 'entry.noindex != true' | sort: 'date' | reverse -%}
+{%- else -%}
+  {%- assign feed_posts = site.posts | where: 'lang', 'zh-CN' | where_exp: 'entry', 'entry.noindex != true' -%}
+{%- endif -%}

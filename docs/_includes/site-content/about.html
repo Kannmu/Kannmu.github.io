@@ -28,8 +28,13 @@
       </p>
 
       <h1 id="linhan-fan">
+        {% if about_zh %}
+        {{ P.name.zh | escape }}
+        <span class="about-hero__zh" lang="en">{{ P.name.en | escape }}</span>
+        {% else %}
         Linhan <em>Fan</em>
-        <span class="about-hero__zh"><span data-zh>范林涵</span><span data-en>Kannmu</span></span>
+        <span class="about-hero__zh">{{ P.handle | escape }}</span>
+        {% endif %}
       </h1>
 
       <p class="about-hero__role">
@@ -110,8 +115,8 @@
             <span data-en>Research topics</span>
           </h2>
           <p class="sec-lede">
-            <span data-zh>各主题下链接的是我担任第一或共同第一作者的论文。</span>
-            <span data-en>Links by topic open papers I first-authored or co-first-authored.</span>
+            <span data-zh>部分主题链接到我担任第一作者或共同第一作者的代表性论文。</span>
+            <span data-en>Some topics link to selected papers where I’m first or co-first author.</span>
           </p>
         </div>
 
@@ -123,29 +128,23 @@
               <h3>
                 <span data-zh>{{ area.title.zh }}</span>
                 <span data-en>{{ area.title.en }}</span>
-                <span class="area__tag" lang="en" aria-hidden="true">
-                  {%- case area.key -%}
-                  {%- when 'haptics' -%}Haptics
-                  {%- when 'gaze' -%}Gaze
-                  {%- when 'bci' -%}BCI
-                  {%- when 'method' -%}Methods
-                  {%- endcase -%}
-                </span>
+                <span class="area__tag" aria-hidden="true">{{ area.tag[about_lang] | escape }}</span>
               </h3>
               <p data-zh>{{ area.summary.zh }}</p>
               <p data-en>{{ area.summary.en }}</p>
               <div class="area__foot">
-                {%- for kw in area.keywords -%}
-                <span class="chip">{{ kw }}</span>
+                {%- for kw in area.keywords[about_lang] -%}
+                <span class="chip">{{ kw | escape }}</span>
                 {%- endfor -%}
-                {%- if area.related.size > 0 -%}
                 {%- for rel in area.related -%}
-                {%- assign rel_pub = site.data.publications | where: "id", rel | first -%}
-                {%- if rel_pub -%}
-                <a class="chip chip--teal" href="https://doi.org/{{ rel_pub.doi | escape }}" title="{{ rel_pub.title | escape }}"><span aria-hidden="true">↗</span> {{ rel_pub.venue_short | default: rel | escape }}</a>
+                {%- assign rel_pub = pubs | where: 'id', rel | first -%}
+                {%- unless rel_pub.doi -%}{%- continue -%}{%- endunless -%}
+                {%- if rel_pub.author_role == 'first' or rel_pub.author_role == 'cofirst' -%}
+                {%- assign rel_venue = rel_pub.venue_short | default: rel_pub.venue -%}
+                <a class="chip chip--teal" lang="en" href="https://doi.org/{{ rel_pub.doi | escape }}"
+                  aria-label="{{ rel_venue | escape }}: {{ rel_pub.title | escape }}" title="{{ rel_pub.title | escape }}"><span aria-hidden="true">↗</span> {{ rel_venue | escape }}</a>
                 {%- endif -%}
                 {%- endfor -%}
-                {%- endif -%}
               </div>
             </div>
           </article>
@@ -520,14 +519,14 @@
 <!-- ======================================================================
      Contact
      ====================================================================== -->
-<section id="contact" class="band band--ink band--tight" tabindex="-1">
+<section id="sp-about-contact" class="band band--ink band--tight" aria-labelledby="contact">
   <div class="shell">
     <div class="contact-block">
       <div>
         <p class="sec-label" style="color:rgba(255,255,255,.42);margin-bottom:16px">
           <b>08</b> <span data-zh>联系</span><span data-en>Contact</span>
         </p>
-        <h2>
+        <h2 id="contact" tabindex="-1">
           <span data-zh>联系合作</span>
           <span data-en>Work with me</span>
         </h2>

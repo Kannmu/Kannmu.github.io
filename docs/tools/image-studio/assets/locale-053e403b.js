@@ -183,10 +183,9 @@ const english = {
   " Kannmu · ZenMux 与 GPT Image 2 双提供商 ": " Kannmu · ZenMux and GPT Image 2 ",
 };
 
-export const chinese = /^zh(?:-|$)/i.test(new URLSearchParams(location.search).get('lang') || '');
+export const chinese = /^zh(?:-|$)/i.test(document.documentElement.lang);
 export const text = key => chinese ? key : (english[key] ?? key);
 
-document.documentElement.lang = chinese ? 'zh-CN' : 'en';
 for (const el of document.querySelectorAll('[data-zh]')) {
   if (chinese) el.textContent = el.dataset.zh;
 }
@@ -194,13 +193,4 @@ for (const attr of ['aria-label', 'data-tooltip', 'placeholder', 'content']) {
   for (const el of document.querySelectorAll(`[data-zh-${attr}]`)) {
     if (chinese) el.setAttribute(attr, el.getAttribute(`data-zh-${attr}`));
   }
-}
-
-const language = document.getElementById('tool-language');
-if (language) {
-  const url = new URL(location.href);
-  url.searchParams.set('lang', chinese ? 'en' : 'zh-CN');
-  language.href = url.href;
-  language.lang = language.hreflang = chinese ? 'en' : 'zh-CN';
-  language.querySelector('span').textContent = chinese ? 'English' : '简体中文';
 }

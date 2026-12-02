@@ -87,6 +87,22 @@ test('scaffold and publish multiple native tools, keeping workspaces private', (
   run(['check']);
 });
 
+test('publishing does not replace a localized app or discard either route', (t) => {
+  const { app, web, run, metadata } = fixture(t);
+  run(['new', 'path-tool']);
+  metadata('path-tool');
+  run(['publish', 'path-tool']);
+  const english = join(web('path-tool'), 'index.html');
+  const chinese = join(web('path-tool'), 'zh/index.html');
+  put(english, '---\nlayout: localized-app\nlang: en\n---\n');
+  put(chinese, '---\nlayout: localized-app\nlang: zh-CN\n---\n');
+  put(join(app('path-tool'), 'main.js'), 'export const mount = () => {};');
+  assert.match(run(['publish', 'path-tool'], 1).stderr, /managed Jekyll shell: path-tool/);
+  assert.match(read(english), /lang: en/);
+  assert.match(read(chinese), /lang: zh-CN/);
+  run(['check']);
+});
+
 test('an invalid staged build cannot overwrite a working release or publish drafts', (t) => {
   const { catalog, app, web, run, metadata } = fixture(t);
   run(['new', 'stable-tool', 'new-tool']);

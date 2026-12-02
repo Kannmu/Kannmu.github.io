@@ -21,8 +21,9 @@
     <span>{{ name | escape }}</span>{% include ui-icon.html name='arrow-up-right' %}
   </a></h4>
   <p>{{ visible_copy.description | default: tool.description | escape }}</p>
-  {% if external or tool.notes or updated %}
+  {% if include.section == 'games' or external or tool.notes or updated %}
   <div class="toolbox-card-foot" lang="{{ include.locale | escape }}">
+    {% if include.section == 'games' %}<span class="toolbox-access toolbox-game-badge">{{ include.common.browser_play | escape }}</span>{% endif %}
     {% if external %}<span class="toolbox-access">{{ visible_copy.access | default: tool.access | escape }}</span>{% endif %}
     {% if tool.notes %}<a class="toolbox-note" href="{{ url | escape }}#tool-notes" aria-label="{{ include.common.example_for | replace: '%name%', name | escape }}">{{ include.common.example | escape }}</a>{% endif %}
     {% if updated %}<time class="toolbox-updated" datetime="{{ updated | escape }}"><span class="sr-only">{{ include.common.updated | escape }}: </span>{{ updated | slice: 0, 10 | escape }}</time>{% endif %}

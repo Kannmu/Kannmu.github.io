@@ -4,7 +4,7 @@ title: Calling Python from Unity C#
 description: Start Python from Unity, pass commands over UDP, and read results from the process output.
 lang: en
 note_summary: true
-original_post: /2023/06/10/Unity-Python-Interaction/
+original_post: /zh/2023/06/10/Unity-Python-Interaction/
 date: 2023-06-10
 permalink: /en/unity-python-interaction/
 ads: false

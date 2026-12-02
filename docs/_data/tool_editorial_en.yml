@@ -61,6 +61,8 @@ ai-benchmark:
   purpose: AI model comparison
   description: Compare how AI models write and code, and how much they cost to use.
   access: No account required
+  zh:
+    name: AI 模型选型榜
 ai-oss:
   purpose: Open-source adoption leaderboard
   description: Compare GitHub stars, weekly PyPI and npm downloads, and issue closure for open-source Agent, RAG and MCP projects.
@@ -303,10 +305,10 @@ reading-friction:
     purpose: 英文写作可读性
 flight-planner:
   purpose: Airport and fare comparison
-  description: Pick an airport on a 3D globe, compare exact and nearby routes, and open flight searches for your dates.
+  description: Search by city or airport code, or pick a point on the airport map. Compare nearby airports and save fares you find.
   access: No API key or account
   zh:
     name: 全球机票规划器
     purpose: 周边机场比价
-    description: 用 3D 地球仪选机场，比较精确航线与周边机场，一键查票和记录票价。
+    description: 按城市或机场代码搜索，也可在机场地图上选点。比较周边机场，并记录查到的票价。
     access: 无需密钥或账号

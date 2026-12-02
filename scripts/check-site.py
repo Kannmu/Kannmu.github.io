@@ -470,7 +470,7 @@ def check_cloudflare_headers():
         "include": ["/*"],
         "exclude": [
             "/api/*", "/css/*", "/js/*", "/assets/*", "/img/*", "/tools/*/assets/*",
-            "/portfolio/dist/assets/*", "/pwa/*", "/.well-known/*", "/auth.md", "/feed.xml",
+            "/portfolio/dist/assets/*", "/pwa/*", "/.well-known/*", "/auth.md", "/feed.xml", "/en/feed.xml",
             "/ads.txt", "/sw.js", "/robots.txt", "/sitemap.xml", "/tools/catalog.json",
             "/games/catalog.json", "/tools/*/data.json", "/about/profile.json", "/*.json",
         ],
@@ -509,23 +509,25 @@ def check_icon_sprite():
 def check_versioned_assets():
     examples = {
         '/css/site.css': ('/', '/tools/', '/zh/tools/', '/games/', '/zh/games/'),
-        '/css/site-chrome.css': ('/', '/tools/', '/about/', '/archive/', '/zh/Portfolio/', '/zh/games/'),
+        '/css/site-chrome.css': ('/', '/tools/', '/about/', '/archive/', '/zh/portfolio/', '/zh/games/'),
         '/css/readability.css': ('/', '/tools/', '/zh/tools/', '/tools/deepseek-prices/'),
         '/tools/shared/tool.css': ('/tools/ai-benchmark/', '/tools/ai-benchmark/zh/', '/tools/camera-prices/',
                                    '/tools/camera-prices/zh/', '/tools/ai-prices/', '/tools/ai-oss/'),
         '/js/site.js': ('/about/', '/zh/about/'),
-        '/js/site-chrome.js': ('/', '/tools/', '/about/', '/archive/', '/zh/Portfolio/', '/zh/games/'),
-        '/js/site-search.js': ('/', '/tools/', '/about/', '/archive/', '/zh/Portfolio/', '/zh/games/'),
+        '/js/site-chrome.js': ('/', '/tools/', '/about/', '/archive/', '/zh/portfolio/', '/zh/games/'),
+        '/js/site-search.js': ('/', '/tools/', '/about/', '/archive/', '/zh/portfolio/', '/zh/games/'),
         '/js/site-locale.js': ('/tools/pholo/', '/tools/deepseek-prices/', '/tools/rmb-trip-fx/'),
         '/js/academic-sync.js': ('/about/', '/zh/about/'),
-        '/assets/space/css/space.css': ('/archive/', '/Portfolio/', '/en/genplant/'),
-        '/assets/space/css/pages.css': ('/archive/', '/Portfolio/'),
-        '/assets/space/css/prose.css': ('/en/genplant/', '/2025/10/26/GenPlant/'),
+        '/assets/space/css/space.css': ('/archive/', '/portfolio/', '/en/genplant/'),
+        '/assets/space/css/pages.css': ('/archive/', '/portfolio/'),
+        '/css/reading.css': ('/archive/', '/zh/portfolio/', '/zh/privacy/'),
+        '/tools/shared/tool-header.css': ('/tools/ai-benchmark/', '/tools/calcflow/zh/', '/tools/pholo/'),
+        '/assets/space/css/prose.css': ('/en/genplant/', '/zh/2025/10/26/GenPlant/'),
         '/tools/camera-prices/app.js': ('/tools/camera-prices/', '/tools/camera-prices/zh/'),
         '/css/article-archive.css': ('/archive/', '/zh/archive/'),
         '/js/article-archive.mjs': ('/archive/', '/zh/archive/'),
     }
-    for route in ('/', '/tools/', '/about/', '/zh/about/', '/archive/', '/zh/Portfolio/', '/games/', '/zh/games/'):
+    for route in ('/', '/tools/', '/about/', '/zh/about/', '/archive/', '/zh/portfolio/', '/games/', '/zh/games/'):
         doc = document(ORIGIN + route)
         require(doc and doc.early_locale and doc.site_language_links == 1,
                 f'Missing pre-render language switch runtime on {route}')
@@ -556,7 +558,22 @@ def main():
         require(ORIGIN + route not in locs and not output(route).exists(), f"Retired page is still published: {route}")
     require((ROOT / "favicon.ico").is_file(), "Missing root favicon.ico")
     require((ROOT / "llms.txt").is_file(), "Missing llms.txt")
-    ET.parse(ROOT / "feed.xml")
+    for path, lang, prefix, preview in (('/feed.xml', 'zh-cn', '/zh/', '/zh/feed/'),
+                                         ('/en/feed.xml', 'en', '/en/', '/feed/')):
+        feed_source = resource_text(ORIGIN + path)
+        channel = ET.fromstring(feed_source).find('channel')
+        require(channel.findtext('language') == lang and bool(channel.findall('item')),
+                f'Empty or incorrectly localized RSS feed: {path}')
+        require(all(item.findtext('link').startswith(ORIGIN + prefix) for item in channel.findall('item')),
+                f'RSS contains the wrong language URLs: {path}')
+        require('<?xml-stylesheet ' in feed_source and (ROOT / 'assets' / 'feed.xsl').is_file(),
+                f'Missing RSS stylesheet: {path}')
+        reader = document(ORIGIN + preview)
+        require(reader and ORIGIN + path in reader.links, f'Missing browser-readable RSS preview: {preview}')
+    aliases = json.loads(resource_text(ORIGIN + '/redirects.json'))
+    require(len(aliases) > 0 and all(ORIGIN + source not in locs and target.startswith(ORIGIN + '/zh/')
+                                    and output(target).is_file() for source, target in aliases.items()),
+            'Legacy article redirects are missing or indexable')
     catalog = json.loads(resource_text(CATALOG_URL))
     require(catalog["schema_version"] == 1 and catalog["default_language"] == "en", "Unexpected catalog contract")
     titles = {}
@@ -613,7 +630,7 @@ def main():
         require(en and zh and en.lang == "en" and zh.lang == "zh-CN" and
                 "/zh" + path in en.links and path in zh.links,
                 f"Missing reciprocal locale switch: {path}")
-    for path in ("/", "/tools/", "/about/", "/archive/", "/Portfolio/", "/games/", "/privacy/", "/contact/"):
+    for path in ("/", "/tools/", "/about/", "/archive/", "/portfolio/", "/games/", "/privacy/", "/contact/"):
         en, zh = ORIGIN + path, ORIGIN + "/zh" + path
         require(en in locs and zh in locs, f"Missing locale from sitemap: {path}")
         doc = document(en)
@@ -635,7 +652,8 @@ def main():
             require(url in locs and url in links, f"Tool not discoverable from directory and sitemap: {url}")
             localized = tool["localized_urls"]
             if tool_id in {"calcflow", "pholo", "genplant", "image-studio", "t-sim"}:
-                require(localized.get("zh-CN") == url + "?lang=zh-CN", f"Missing Chinese app link: {url}")
+                require(localized.get("zh-CN") == url + "zh/", f"Missing canonical Chinese app link: {url}")
+                require(url + "zh/" in chinese_links, f"Chinese app link is missing from the directory: {url}")
                 app = document(url)
                 require(app and any(urlsplit(src).path == "/js/site-locale.js" for src in app.scripts),
                         f"Missing shared language preference: {url}")
@@ -662,7 +680,17 @@ def main():
     expected = [(source['id'], row['week'], str(row['texts'])) for source in snapshot['sources'] for row in source['weeks']]
     require(bool(expected) and actual == expected, 'Web Slop Index CSV must have one row per published source-week')
     index = json.loads(resource_text(ORIGIN + "/search.json"))
-    notes = [row for row in index if row["lang"] == "en" and row["url"].startswith("/en/")]
+    require({row['type'] for row in index} == {'article', 'tool', 'game', 'portfolio'}, 'Missing site search types')
+    require(len({(row['note'], row['lang']) for row in index}) == len(index), 'Duplicate search results in one language')
+    localized_search_urls = {urljoin(ORIGIN, row['url']) for row in index if row['type'] in {'tool', 'game'}}
+    listed_games = json.loads(resource_text(GAMES_CATALOG_URL))['games']
+    for entry in catalog['tools'] + listed_games:
+        require({entry['url'], *entry['localized_urls'].values()} <= localized_search_urls,
+                f"Catalog entry missing from search: {entry['id']}")
+    for row in index:
+        require(bool(row['title']) and not row['title'].startswith('[Tch]') and output(row['url']).is_file(),
+                f'Invalid search result: {row}')
+    notes = [row for row in index if row['type'] == 'article' and row['lang'] == 'en' and row['url'].startswith('/en/')]
     require(bool(notes) and len({row["note"] for row in notes}) == len(notes), "Missing or duplicate English notes in search")
     for row in notes:
         note_url = ORIGIN + row["url"]

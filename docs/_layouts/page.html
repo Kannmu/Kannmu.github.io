@@ -10,11 +10,6 @@ sp_mode: ambient
   spatial composition should not use this layout — use `layout: space` and
   author stations directly.
 {%- endcomment -%}
-{%- assign reader_locale = page.lang | default: site.lang -%}
-{%- assign reader_prefix = '' -%}
-{%- if reader_locale == 'zh-CN' -%}{%- assign reader_prefix = '/zh' -%}{%- endif -%}
-{%- assign reader_home = '/' | prepend: reader_prefix -%}
-{%- assign reader_archive = '/archive/' | prepend: reader_prefix -%}
 
 <div class="rd-doc">
   <div class="rd-lane">
@@ -30,26 +25,6 @@ sp_mode: ambient
     <article class="rd-article" id="rd-article">
       <div class="rd-prose" id="rd-body">{{ content }}</div>
     </article>
-
-    <footer class="rd-end">
-      <div class="rd-end__foot">
-        <div class="rd-end__links">
-          <a class="sp-link" href="{{ reader_archive | relative_url }}">
-            {% include ui-icon.html name='book-open' %}
-            <span><span data-zh>全部笔记</span><span data-en>All notes</span></span>
-          </a>
-          <a class="sp-link" href="{{ reader_home | relative_url }}">
-            {% include ui-icon.html name='house' %}
-            <span><span data-zh>返回首页</span><span data-en>Home</span></span>
-          </a>
-          <a class="sp-link" href="#rd-title" data-rd-top>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
-            <span><span data-zh>顶部</span><span data-en>Top</span></span>
-          </a>
-        </div>
-        <p class="rd-end__note">© {{ site.time | date: '%Y' }} Kannmu</p>
-      </div>
-    </footer>
 
   </div>
 </div>

@@ -13,6 +13,7 @@
     "/.well-known/*",
     "/auth.md",
     "/feed.xml",
+    "/en/feed.xml",
     "/ads.txt",
     "/sw.js",
     "/robots.txt",

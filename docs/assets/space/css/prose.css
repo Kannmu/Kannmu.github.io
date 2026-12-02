@@ -400,7 +400,7 @@ body[data-sp-page='post'] .sp-track { padding-top: clamp(84px, 9.6vh, 108px); }
 
 /* --- inline code -------------------------------------------------------- */
 .rd-prose code {
-  padding: 2px 6px;
+  padding: .1em .35em;
   font-family: var(--f-mono);
   font-size: .82em;
   line-height: 1.5;
@@ -441,8 +441,7 @@ body[data-sp-page='post'] .sp-track { padding-top: clamp(84px, 9.6vh, 108px); }
 .rd-prose div.highlighter-rouge > div.highlight::-webkit-scrollbar-thumb { background: var(--line-2); }
 
 .rd-prose pre,
-.rd-prose pre.highlight,
-.rd-prose code.highlighter-rouge {
+.rd-prose pre.highlight {
   margin: 0;
   padding: 20px 22px;
   font-family: var(--f-mono);

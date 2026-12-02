@@ -4,7 +4,7 @@ title: Add a glow to 2D UI edges in Unity
 description: A Unity shader finds the edge of a transparent sprite and layers a glow around it.
 lang: en
 note_summary: true
-original_post: /2023/06/05/UnityShader-Edge-Glowing/
+original_post: /zh/2023/06/05/UnityShader-Edge-Glowing/
 date: 2023-06-05
 permalink: /en/unity-shader-edge-glowing/
 ads: false

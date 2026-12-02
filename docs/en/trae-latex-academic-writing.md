@@ -4,7 +4,7 @@ title: Writing a paper with Trae, LaTeX, and Zotero
 description: Organize papers, manage references, and draft a LaTeX manuscript with an AI editor.
 lang: en
 note_summary: true
-original_post: /2025/08/16/Trae-Latex-Academic-Writing/
+original_post: /zh/2025/08/16/Trae-Latex-Academic-Writing/
 date: 2025-08-16
 permalink: /en/trae-latex-academic-writing/
 ads: false

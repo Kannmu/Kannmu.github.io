@@ -4,7 +4,7 @@ title: Building a reflective monitor light
 description: A DIY monitor light redirects LEDs onto the keyboard with a parabolic reflector and adds a USB hub.
 lang: en
 note_summary: true
-original_post: /2024/03/02/Screen-Light/
+original_post: /zh/2024/03/02/Screen-Light/
 date: 2024-03-02
 permalink: /en/screen-light/
 ads: false

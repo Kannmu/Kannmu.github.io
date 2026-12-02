@@ -1,7 +1,7 @@
 ---
 layout: page
 title: Kannmu public data API
-description: Read the tools and games catalogs, article index, research profile, and a GGUF dataset over HTTPS.
+description: Read the tools and games catalogs, site search index, research profile, and a GGUF dataset over HTTPS.
 lang: en
 translation_key: developers
 permalink: /developers/
@@ -16,7 +16,7 @@ Use `GET` to read a full JSON snapshot. No account, API key, or query parameters
 
 - [`/tools/catalog.json`]({{ '/tools/catalog.json' | relative_url }}) returns `groups` and `tools`. Each tool has an `id` and page `url`. Tools that publish data may include `resources.data`.
 - [`/games/catalog.json`]({{ '/games/catalog.json' | relative_url }}) returns `groups` and `games`. Use `localized_urls` for translated game pages when available.
-- [`/search.json`]({{ '/search.json' | relative_url }}) returns an array of article index entries with `title`, `url`, `lang`, and keywords. Use `note` to find the original article for a translated entry. Resolve relative URLs against the site origin.
+- [`/search.json`]({{ '/search.json' | relative_url }}) indexes articles, tools, games, and portfolio projects. Filter by `type` and `lang`, and group translations by `note`. Only article entries use `note` as the original article path.
 - [`/tools/gguf-size-planner/data.json`]({{ '/tools/gguf-size-planner/data.json' | relative_url }}) returns GGUF file sizes and source links. Read `rows[].cells.total_bytes` for package size and `updated_at` for the snapshot time.
 - [`/about/profile.json`]({{ '/about/profile.json' | relative_url }}) returns the research profile, including `research_topics`, `publication_counts`, and `publications`.
 

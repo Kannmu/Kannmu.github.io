@@ -8,8 +8,6 @@ permalink: /contact/
 ads: false
 ---
 
-{% include site-content/icon.html name='mail' %} [{{ site.email }}](mailto:{{ site.email }})
+{% include site-content/contact.md %}
 
-Email Linhan Fan about research, corrections, or privacy. Reporting a tool issue? Include the page link, what you did, and what happened. Leave out API keys and private data.
-
-[Research and publications]({{ '/about/' | relative_url }}) · [Privacy policy]({{ '/privacy/' | relative_url }})
+[Research and publications]({{ '/about/' | relative_url }}) / [Privacy policy]({{ '/privacy/' | relative_url }})

@@ -4,7 +4,7 @@ title: Starting this blog
 description: Why Kannmu started a blog for technical notes, ideas, and moments from daily life.
 lang: en
 translation_key: begin-blog
-original_post: /2023/06/04/Begin-Blog/
+original_post: /zh/2023/06/04/Begin-Blog/
 date: 2023-06-04
 permalink: /en/begin-blog/
 ads: false

@@ -35,12 +35,12 @@
     "/search.json": {
       "get": {
         "operationId": "getArticleIndex",
-        "summary": "Read the article search index",
-        "description": "Returns entry metadata for filtering in your client. Resolve URL paths against the site origin.",
+        "summary": "Read the site search index",
+        "description": "Filter by type and language in your client. Resolve URL paths against the site origin.",
         "responses": {
           "200": {
-            "description": "Index entries for articles and their translations.",
-            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/ArticleIndexEntry" } } } }
+            "description": "Index entries for articles, tools, games, and portfolio projects.",
+            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/SearchIndexEntry" } } } }
           }
         }
       }
@@ -167,17 +167,18 @@
           }
         }
       },
-      "ArticleIndexEntry": {
+      "SearchIndexEntry": {
         "type": "object",
-        "required": ["title", "subtitle", "keywords", "tags", "topics", "url", "note", "lang", "has_translation", "summary"],
+        "required": ["type", "title", "subtitle", "url", "note", "lang"],
         "properties": {
+          "type": { "type": "string", "enum": ["article", "tool", "game", "portfolio"] },
           "title": { "type": "string" },
           "subtitle": { "type": "string" },
           "keywords": { "type": "string" },
           "tags": { "type": "string", "description": "Space-separated tags." },
           "topics": { "type": "string", "description": "Search topic text." },
           "url": { "type": "string", "format": "uri-reference" },
-          "note": { "type": "string", "format": "uri-reference", "description": "Path to the original article." },
+          "note": { "type": "string", "description": "Stable key for language variants. For articles, the original article path." },
           "lang": { "type": "string" },
           "has_translation": { "type": "boolean" },
           "summary": { "type": "boolean", "description": "Whether the entry is a summary of the original." }

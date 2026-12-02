@@ -1,0 +1,4 @@
+{%- assign app_en = page.tool_id | prepend: '/tools/' | append: '/' -%}
+{%- assign app_zh = app_en | append: 'zh/' -%}
+{%- assign app_shell = page.tool_id | prepend: 'static-tools/shells/' | append: '.html' -%}
+{% include {{ app_shell }} %}

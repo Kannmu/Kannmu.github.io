@@ -4,7 +4,7 @@ title: 'GenPlant: Grow a 3D plant from a number'
 description: Generate and explore reproducible 3D plants in the browser with a seed and Three.js.
 lang: en
 translation_key: genplant-note
-original_post: /2025/10/26/GenPlant/
+original_post: /zh/2025/10/26/GenPlant/
 date: 2025-10-26
 permalink: /en/genplant/
 ads: false

@@ -1,6 +1,5 @@
 en:
   name: AI Benchmark Scout
-  heading: Find the right AI model
   lead: Compare real benchmark results and what you'd pay to use each model.
   models: model configurations
   snapshot: Benchmark snapshot
@@ -73,7 +72,6 @@ en:
     noMatch: 'Not available for this exact configuration'
 zh-CN:
   name: AI 模型选型榜
-  heading: 挑一款适合你的 AI
   lead: 看真实测试表现，也看一次任务大概花多少钱。
   models: 个模型配置
   snapshot: 榜单快照

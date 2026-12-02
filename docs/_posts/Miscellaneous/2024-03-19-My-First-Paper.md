@@ -1,4 +1,5 @@
 ---
+redirect_from: /2024/03/19/My-First-Paper/
 layout: post
 lang: zh-CN
 translation_key: blink-interaction-note

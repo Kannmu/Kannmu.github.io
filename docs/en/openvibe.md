@@ -4,7 +4,7 @@ title: Getting started with OpenViBE
 description: Learn how OpenViBE scenarios connect EEG acquisition, signal processing, and data output.
 lang: en
 note_summary: true
-original_post: /2023/12/16/OpenViBE/
+original_post: /zh/2023/12/16/OpenViBE/
 date: 2023-12-16
 permalink: /en/openvibe/
 ads: false

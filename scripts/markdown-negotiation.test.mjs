@@ -72,6 +72,27 @@ test('non-HTML responses pass through unchanged', async () => {
   assert.equal(await response.text(), '{"ok":true}');
 });
 
+test('legacy portfolio, app locale, and article return 301 redirects without dropping parameters', async () => {
+  const paths = [
+    ['/Portfolio?ref=old', '/portfolio/?ref=old'],
+    ['/zh/Portfolio/index.html?ref=old', '/zh/portfolio/?ref=old'],
+    ['/tools/pholo/?lang=zh-CN&ref=old&ref=new', '/tools/pholo/zh/?ref=old&ref=new'],
+    ['/2025/10/26/GenPlant/?ref=old', '/zh/2025/10/26/GenPlant/?ref=old'],
+  ];
+  for (const [source, target] of paths) {
+    const response = await onRequest({
+      request: new Request(`https://kannmu.top${source}`),
+      env: { ASSETS: { fetch: async (url) => {
+        assert.equal(url.pathname, '/redirects.json');
+        return Response.json({ '/2025/10/26/GenPlant/': 'https://kannmu.top/zh/2025/10/26/GenPlant/' });
+      } } },
+      next: () => assert.fail('Legacy redirect must precede asset serving'),
+    });
+    assert.equal(response.status, 301);
+    assert.equal(response.headers.get('Location'), `https://kannmu.top${target}`);
+  }
+});
+
 test('the loader only imports the module when the browser exposes WebMCP', async () => {
   const template = await readFile(new URL('../docs/_includes/site-webmcp.html', import.meta.url), 'utf8');
   assert.match(template, /document\.modelContext/);

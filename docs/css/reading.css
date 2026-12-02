@@ -15,6 +15,23 @@
   --grad-2: var(--grad);
 }
 
+/* Reuse the shared chrome palette when the reader selects light mode. */
+html.sp-flat[data-theme='light'] {
+  --ink-0: var(--chrome-bg);
+  --ink-1: Canvas;
+  --ink-2: var(--chrome-hover);
+  --paper: var(--chrome-ink);
+  --paper-2: var(--chrome-ink);
+  --mute: var(--chrome-muted);
+  --dim: var(--chrome-muted);
+  --g-cyan: var(--chrome-accent);
+  --line-1: var(--chrome-line);
+  --line-2: var(--chrome-line);
+  --line-3: var(--chrome-muted);
+}
+
+html.sp-flat[data-theme='light'] body.sp-body { color-scheme: light; }
+
 body.sp-body .sp-topbar {
   background: var(--ink-0);
 }

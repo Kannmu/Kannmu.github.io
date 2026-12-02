@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="{{ page.lang | escape }}">
+  <head>
+    <meta charset="UTF-8" />
+    {% include static-tools/app-head.html %}
+    <link rel="icon" type="image/svg+xml" href="{{ app_en | append: 'vite.svg' | relative_url }}" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <script type="module" crossorigin src="{{ app_en | append: 'assets/index-d0e12d27.js' | relative_url }}"></script>
+    <link rel="stylesheet" crossorigin href="{{ app_en | append: 'assets/index-ILOddSOu.css' | relative_url }}">
+
+    <meta name="robots" content="max-image-preview:large">
+    <link rel="stylesheet" href="{{ '/tools/shared/editorial.css' | relative_url }}">
+    <link rel="stylesheet" href="{{ app_en | append: 'readability.css' | relative_url }}">
+  </head>
+  <body>
+    {% include tool-header.html lang=page.lang en_url=app_en zh_url=app_zh minimal=true %}
+    {% include static-tools/image-studio-header.html %}
+    <div id="app" tabindex="-1"><noscript><h1>Kannmu Image Studio</h1></noscript></div>
+    {% include static-tools/image-studio.html %}
+  </body>
+</html>

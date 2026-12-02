@@ -12,7 +12,7 @@ STYLE = '''el => {
   return [style.fontFamily, style.fontSize, style.fontWeight, style.letterSpacing,
           style.borderRadius, el.getBoundingClientRect().height];
 }'''
-ROUTES = dict(zip(('/', '/about/', '/archive/', '/tools/', '/games/', '/Portfolio/'),
+ROUTES = dict(zip(('/', '/about/', '/archive/', '/tools/', '/games/', '/portfolio/'),
                   ('Home', 'About', 'Articles', 'Tools', 'Games', 'Portfolio')))
 ZH_LABELS = ('首页', '关于', '文章', '工具', '游戏', '作品')
 
@@ -72,9 +72,9 @@ def check(base, browser):
     page.route('**/search.json', lambda route: route.fulfill(status=503), times=1)
     page.locator('#search-input').fill('zzzz-no-article')
     status = page.locator('#search-status')
-    expect(status).to_have_text('Article search is temporarily unavailable.')
+    expect(status).to_have_text('Site search is temporarily unavailable.')
     page.locator('[data-search-retry]').click()
-    expect(status).to_have_text('No matching articles.')
+    expect(status).to_have_text('No matching results.')
     expect(page.locator('#search-input')).to_be_focused()
     assert requests.count('/js/article-search.mjs') == 1, requests
     assert requests.count('/js/fetch-json.mjs') == 1, requests
@@ -114,7 +114,7 @@ def check(base, browser):
     visit('/tools/')
     expect(page.locator('#themeToggle')).to_have_attribute('aria-pressed', 'true')
 
-    for width, route in ((320, '/zh/games/'), (390, '/about/'), (768, '/archive/'), (960, '/zh/Portfolio/')):
+    for width, route in ((320, '/zh/games/'), (390, '/about/'), (768, '/archive/'), (960, '/zh/portfolio/')):
         page.set_viewport_size({'width': width, 'height': 780})
         visit(route)
         nav = page.locator('#siteNav')
@@ -135,7 +135,7 @@ def check(base, browser):
         expect(nav).to_be_hidden()
         expect(page.locator('#search-input')).to_be_focused()
         page.locator('#search-input').fill('zzzz-no-article')
-        expect(page.locator('#search-status')).to_have_text('没有找到匹配的文章。' if route.startswith('/zh/') else 'No matching articles.')
+        expect(page.locator('#search-status')).to_have_text('没有找到匹配结果。' if route.startswith('/zh/') else 'No matching results.')
         page.keyboard.press('Escape')
         expect(page.locator('#searchPage')).to_be_hidden()
         expect(page.locator('#searchOpen')).to_be_focused()
@@ -144,7 +144,7 @@ def check(base, browser):
     visit('/tools/')
     assert page.locator('#siteNav').bounding_box()['x'] + page.locator('#siteNav').bounding_box()['width'] <= page.locator('.site-tools').bounding_box()['x'], 'Navigation overlaps actions near breakpoint'
     breakpoint_focus(page)
-    visit('/zh/Portfolio/')
+    visit('/zh/portfolio/')
     breakpoint_focus(page)
     assert not errors, errors
     context.close()
@@ -164,7 +164,7 @@ def check(base, browser):
         expect(plain.locator('#navBurger')).to_be_hidden()
         expect(plain.locator('#searchOpen')).to_be_hidden()
         assert urlsplit(plain.locator('[data-site-language]').get_attribute('href')).path != route
-    plain.goto(base + '/Portfolio/#sp-pf-photography', wait_until='domcontentloaded')
+    plain.goto(base + '/portfolio/#sp-pf-photography', wait_until='domcontentloaded')
     expect(plain.locator('#pf-lb')).to_be_hidden()
     plain.locator('[data-pf-photo]').first.click()
     assert urlsplit(plain.url).path.endswith('/Bg_0.jpg'), plain.url
@@ -189,6 +189,32 @@ def check(base, browser):
     expect(first_paint).to_have_url(base + '/about/?ref=early#research')
     assert first_paint.evaluate("localStorage.getItem('kannmu:language')") == 'en'
     early.close()
+
+
+def expanded_search_and_feeds(base, browser):
+    context = browser.new_context(service_workers='block')
+    context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+    page = context.new_page()
+    terms = {
+        '': [('CalcFlow', 'Tool', '/tools/calcflow/'), ('Infinite Castle', 'Game', '/games/infinite-castle/'),
+             ('CAUPA', 'Portfolio', '/portfolio/#pf-caupa'), ('LaTeX', 'Article', '/en/trae-latex-academic-writing/')],
+        '/zh': [('CalcFlow', '工具', '/tools/calcflow/zh/'), ('无限城', '游戏', '/games/infinite-castle/zh/'),
+                ('CAUPA', '作品', '/zh/portfolio/#pf-caupa'), ('LaTeX', '文章', '/zh/2025/08/16/Trae-Latex-Academic-Writing/')],
+    }
+    for prefix, cases in terms.items():
+        page.goto(base + prefix + '/')
+        page.locator('#searchOpen').click()
+        for query, label, href in cases:
+            page.locator('#search-input').fill(query)
+            result = page.locator('#search-results li').filter(has=page.locator(f'a[href="{href}"], a[href^="{href}?"]'))
+            expect(result.locator('.note-card__tag').first).to_have_text(label)
+        page.keyboard.press('Escape')
+        page.locator('.site-footer').get_by_role('link', name='RSS', exact=True).click()
+        expect(page).to_have_url(base + prefix + '/feed/')
+        expect(page.locator('.rd-prose li')).to_have_count(10)
+        expect(page.locator('.rd-prose a').first).to_have_attribute('href',
+            'https://kannmu.top/feed.xml' if prefix else 'https://kannmu.top/en/feed.xml')
+    context.close()
 
 
 def search_timeout(base, browser):
@@ -225,11 +251,11 @@ def search_timeout(base, browser):
         page.locator('#searchOpen').click()
         page.locator('#search-input').fill('zzzz-no-article')
         status = page.locator('#search-status')
-        expect(status).to_have_text('暂时无法搜索文章。' if legacy else 'Article search is temporarily unavailable.')
+        expect(status).to_have_text('暂时无法搜索。' if legacy else 'Site search is temporarily unavailable.')
         results = page.locator('#search-results')
         assert results.get_attribute('aria-busy') is None
         page.locator('[data-search-retry]').click()
-        expect(status).to_have_text('没有找到匹配的文章。' if legacy else 'No matching articles.')
+        expect(status).to_have_text('没有找到匹配结果。' if legacy else 'No matching results.')
         expect(page.locator('#search-input')).to_be_focused()
         context.close()
 
@@ -284,7 +310,7 @@ def portfolio_dialog(base, browser):
         context = browser.new_context(viewport={'width': width, 'height': 850}, service_workers='block')
         context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
         page = context.new_page()
-        page.goto(base + locale + '/Portfolio/#sp-pf-photography')
+        page.goto(base + locale + '/portfolio/#sp-pf-photography')
         opener = page.locator('[data-pf-photo]').first
         dialog = page.locator('#pf-lb')
         close = dialog.get_by_role('button', name=label)
@@ -462,6 +488,7 @@ def main():
         browser = runtime.chromium.launch(channel=args.channel)
         try:
             check(args.url.rstrip('/'), browser)
+            expanded_search_and_feeds(args.url.rstrip('/'), browser)
             search_timeout(args.url.rstrip('/'), browser)
             search_input_updates(args.url.rstrip('/'), browser)
             portfolio_dialog(args.url.rstrip('/'), browser)

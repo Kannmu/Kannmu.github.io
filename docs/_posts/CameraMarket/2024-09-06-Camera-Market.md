@@ -1,4 +1,5 @@
 ---
+redirect_from: /2024/09/06/Camera-Market/
 layout: post
 title: "二手相机历史价格趋势查询"
 subtitle: "Used camera price history"

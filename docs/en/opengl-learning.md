@@ -4,7 +4,7 @@ title: My first OpenGL scene
 description: Build a small 3D rocket scene with OpenGL, Assimp, camera controls, and Blinn–Phong lighting.
 lang: en
 note_summary: true
-original_post: /2023/12/15/OpenGL-Learning/
+original_post: /zh/2023/12/15/OpenGL-Learning/
 date: 2023-12-15
 permalink: /en/opengl-learning/
 ads: false

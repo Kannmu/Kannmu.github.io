@@ -4,7 +4,7 @@ title: GPU driver compatibility on a modified desktop card
 description: A troubleshooting record about a desktop graphics card built around a laptop GPU and missing DLSS options.
 lang: en
 note_summary: true
-original_post: /2024/08/25/Modified-GPU-Driver-Install/
+original_post: /zh/2024/08/25/Modified-GPU-Driver-Install/
 date: 2024-08-25
 permalink: /en/modified-gpu-driver-install/
 ads: false

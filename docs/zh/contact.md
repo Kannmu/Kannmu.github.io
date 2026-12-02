@@ -8,8 +8,6 @@ permalink: /zh/contact/
 ads: false
 ---
 
-{% include site-content/icon.html name='mail' %} [{{ site.email }}](mailto:{{ site.email }})
+{% include site-content/contact.md %}
 
-欢迎给范林涵发邮件，交流研究、提交勘误或询问隐私问题。反馈工具问题时，请附上页面链接、操作步骤和结果，不要附上 API 密钥或私人数据。
-
-[研究与论文]({{ '/zh/about/' | relative_url }}) · [隐私政策]({{ '/zh/privacy/' | relative_url }})
+[研究与论文]({{ '/zh/about/' | relative_url }}) / [隐私政策]({{ '/zh/privacy/' | relative_url }})

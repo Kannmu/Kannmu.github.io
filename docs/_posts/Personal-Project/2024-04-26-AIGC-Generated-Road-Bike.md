@@ -1,6 +1,7 @@
 ---
+redirect_from: /2024/04/26/AIGC-Generated-Road-Bike/
 layout: post
-title: "使用AIGC工具进行概念设计（以自行车设计为例）"
+title: "用 AIGC 做概念设计：以公路自行车为例"
 subtitle: "AI Generated Road Bike"
 description: "以公路自行车为案例展示 AIGC 概念设计流程，从设计定位、文本提示与草图迭代，到产品造型、结构细节、场景图和最终展示版面。"
 author: "Kannmu"

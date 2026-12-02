@@ -13,7 +13,6 @@
   justify-content: space-between;
 }
 .upl-title h1 { font-size: 2rem; font-weight: 760; line-height: 1.15; margin: 0; overflow-wrap: anywhere; }
-.upl-paper { display: inline-flex; align-items: center; gap: .45rem; min-block-size: 2.75rem; font-weight: 650; }
 .upl h2 { font-size: 1.25rem; line-height: 1.25; margin: 0; }
 .upl .kt-button { min-block-size: 2.75rem; font-size: .93rem; font-weight: 650; cursor: pointer; }
 .upl .kt-button:disabled { cursor: default; }

@@ -8,6 +8,11 @@
     <span class="toolbox-group-icon">{% include ui-icon.html name=category.icon %}</span>
     <h2 id="group-{{ category.id }}">{% if include.zh %}{{ category.name | escape }}{% else %}{{ category.en | escape }}{% endif %}</h2>
     <span class="toolbox-group-count" data-group-count aria-hidden="true">{{ entries.size }}</span>
+    {% if include.section == 'tools' and category.id == 'games' %}
+      <a class="toolbox-filter" href="{% if include.zh %}{{ '/zh/games/' | relative_url }}{% else %}{{ '/games/' | relative_url }}{% endif %}">
+        {% if include.zh %}全部游戏{% else %}All games{% endif %}
+      </a>
+    {% endif %}
     {%- if more > 0 %}
       <button class="toolbox-more" type="button" aria-expanded="true" aria-controls="tools-{{ category.id }}" data-more="{{ more }}" hidden>
         <span data-more-text>{{ include.common.fewer | escape }}</span>

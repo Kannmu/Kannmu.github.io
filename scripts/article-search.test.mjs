@@ -18,6 +18,7 @@ const index = buildArticleSearch([chinese, summary, originalOnly]);
 
 test('full-width characters, dashes, casing and whitespace normalize', () => {
   assert.deepEqual(searchTerms('　Ｕｎｉｔｙ\tBrain—Computer　眼动 '), ['unity', 'brain-computer', '眼动']);
+  assert.deepEqual(searchTerms('做Ｔ训练场和Unity2D界面'), ['做', 't', '训练场和', 'unity2d', '界面']);
   assert.deepEqual(searchTerms(' \t　'), []);
 });
 

@@ -4,7 +4,7 @@ title: Building a compact USB 2.0 hub
 description: A hardware build log covering USB-C, schematics, a custom board, and bench testing.
 lang: en
 note_summary: true
-original_post: /2023/06/14/USB-HUB/
+original_post: /zh/2023/06/14/USB-HUB/
 date: 2023-06-14
 permalink: /en/usb-hub/
 ads: false
