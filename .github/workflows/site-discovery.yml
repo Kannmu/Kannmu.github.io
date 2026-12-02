@@ -146,15 +146,7 @@ jobs:
       - name: Check site asset fingerprints
         run: python3 -B scripts/asset-versions.py
       - name: Check Infinite Castle bundles match their sources
-        run: |
-          set -euo pipefail
-          output=$(mktemp -d)
-          trap 'rm -rf "$output"' EXIT
-          for pair in 'app app' 'view view' 'district district.worker'; do
-            read -r source target <<< "$pair"
-            npx --yes esbuild@0.28.2 "docs/games/infinite-castle/$source.js" --bundle --minify --target=es2022 --format=esm --legal-comments=eof --outfile="$output/$target.min.js"
-            cmp "$output/$target.min.js" "docs/games/infinite-castle/$target.min.js"
-          done
+        run: bash scripts/games/infinite-castle-bundles.sh --check
       - name: Check shared toolbox JavaScript syntax
         run: node --check docs/tools/shared/directory.js
       - name: Test Foldlight world rules, geometry, collision and streaming

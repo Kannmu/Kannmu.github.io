@@ -53,11 +53,11 @@ Shared boundary observations reconcile neighboring districts. The circulation wa
 
 The visible title starts the renderer and district worker together. Enter hands the same camera pose, canvas and streamed scene to the player. The worker bundle also runs as a time-sliced fallback on the main thread. The social preview image is not loaded by the game page itself. Resize work is queued and applied immediately before its matching draw, avoiding a cleared WebGL buffer between paints. Castle-specific tests cover shared sockets, preview budget, resize order, worker cancellation and deterministic packed output.
 
-Rebuild the three published bundles from the repository root after changing the game or its shared runtime. CI rebuilds them in a temporary directory and checks byte-for-byte equality with the published bundles:
+Rebuild the three published bundles from the repository root after changing the game or its shared runtime. Run these commands in Bash (Git Bash on Windows):
 
 ```sh
-npx --yes esbuild@0.28.2 docs/games/infinite-castle/app.js --bundle --minify --target=es2022 --format=esm --legal-comments=eof --outfile=docs/games/infinite-castle/app.min.js
-npx --yes esbuild@0.28.2 docs/games/infinite-castle/view.js --bundle --minify --target=es2022 --format=esm --legal-comments=eof --outfile=docs/games/infinite-castle/view.min.js
-npx --yes esbuild@0.28.2 docs/games/infinite-castle/district.js --bundle --minify --target=es2022 --format=esm --legal-comments=eof --outfile=docs/games/infinite-castle/district.worker.min.js
+bash scripts/games/infinite-castle-bundles.sh --write
 python -B scripts/asset-versions.py --write
 ```
+
+Use `bash scripts/games/infinite-castle-bundles.sh --check` to run the same byte-for-byte comparison as CI without changing the published files.

@@ -4,3 +4,4 @@
 # CI compares generated bundles with esbuild output byte for byte.
 /docs/games/infinite-castle/*.min.js text eol=lf
 /docs/games/infinite-castle/view.min.js whitespace=-trailing-space,-space-before-tab
+/scripts/games/infinite-castle-bundles.sh text eol=lf
