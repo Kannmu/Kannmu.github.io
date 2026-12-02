@@ -131,8 +131,16 @@ def check_export(page, base, screenshots, zh=False):
     assert [r["id"] for r in rows] == [p["id"] for p in deck["pairs"]]
     assert [r["word_zh_a"] for r in rows] == [p["words"]["zh-CN"][0] for p in deck["pairs"]]
     assert len(rows) == 3
-    paper = page.locator("a[type='application/pdf']")
-    expect(paper).to_have_attribute("href", PATH + "sps-dc.pdf")
+    resources = page.locator("details.upl-integration")
+    controls = resources.locator("summary")
+    controls.press("Space")
+    for filename, mime in (
+        ("sample-deck.json", "application/json"), ("pairs.json", "application/json"),
+        ("sps-dc.pdf", "application/pdf"),
+    ):
+        link = resources.locator(f'a[href="{PATH}{filename}"][type="{mime}"]')
+        expect(link).to_be_visible()
+    expect(controls).to_be_focused()
     page.locator("#upl-rounds").fill("2")
     expect(page.locator("#upl-downloads")).to_be_hidden()
     return json_bytes, csv_bytes

@@ -1,3 +1,15 @@
+// Use the same versioned sprite URL as the page template for dynamically rendered icons.
+export function createToolIcon(sprite, name) {
+  const namespace = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(namespace, 'svg');
+  const use = document.createElementNS(namespace, 'use');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  use.setAttribute('href', `${sprite}#${name}`);
+  svg.append(use);
+  return svg;
+}
+
 export async function copyText(text) {
   if (!navigator.clipboard) throw new Error('Clipboard is unavailable');
   await navigator.clipboard.writeText(String(text));

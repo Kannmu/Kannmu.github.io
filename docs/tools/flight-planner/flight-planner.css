@@ -22,7 +22,9 @@
 .fp :where(button, select):disabled { cursor: default; }
 .fp-atlas { position: relative; isolation: isolate; color-scheme: dark; color: var(--fp-globe-text); background: var(--fp-atlas); min-height: 330px; overflow: clip; }
 .fp-stage { position: absolute; inset: 0; }
-.fp-stage:not(:has(canvas)) { background: url('./earth.webp') 50% 45% / cover no-repeat; }
+.fp-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; pointer-events: none; }
+.fp-stage:has(canvas) + .fp-poster { display: none; }
+.fp-atlas:not(:has(.fp-poster)) .fp-stage:not(:has(canvas)) { background: url('./earth.webp') 50% 45% / cover no-repeat; }
 .fp-heading .fp-map-status:not(:empty) { max-inline-size: 23rem; margin-block-start: .4rem; }
 .fp-map-status:empty { position: absolute; }
 .fp-atlas-layout { min-height: inherit; position: relative; pointer-events: none; }

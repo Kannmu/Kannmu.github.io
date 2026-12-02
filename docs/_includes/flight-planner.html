@@ -1,10 +1,11 @@
 {%- assign fp = site.data.flight_planner_copy[page.lang] -%}
 {%- assign icons = site.tool_icon_path | relative_url -%}
-<div class="fp" data-flight-planner>
+<div class="fp" data-flight-planner data-icon-url="{{ icons | escape }}">
   <script type="application/json" data-fp-copy>{{ fp.ui | jsonify }}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","applicationCategory":"TravelApplication","operatingSystem":"Any","name":{{ fp.title | jsonify }},"inLanguage":{{ page.lang | jsonify }},"url":{{ page.url | absolute_url | jsonify }},"description":{{ page.description | jsonify }},"offers":{"@type":"Offer","price":0,"priceCurrency":"USD"}}</script>
   <section class="fp-atlas" aria-labelledby="fp-title">
     <div class="fp-stage" data-fp-stage aria-hidden="true"></div>
+    <img class="fp-poster" data-fp-poster src="{{ '/tools/flight-planner/earth.webp' | relative_url }}" alt="" width="2048" height="1024" fetchpriority="high">
     <div class="fp-shell fp-atlas-layout">
       <header class="fp-heading">
         <p><svg aria-hidden="true"><use href="{{ icons }}#compass"></use></svg>{{ fp.map }}</p>

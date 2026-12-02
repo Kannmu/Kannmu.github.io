@@ -203,8 +203,11 @@ function removeMesh(mesh) {
   mesh.material.dispose();
 }
 
-export async function createGlobe(stage, { airports, onPick, describe, describeAirport, avoid = [], signal }) {
-  const texture = await new THREE.TextureLoader().loadAsync(new URL('./earth.webp', import.meta.url).href);
+export async function createGlobe(stage, { airports, onPick, describe, describeAirport, avoid = [], signal, image }) {
+  // When the page already loaded the poster, upload that same image to WebGL.
+  const texture = image ? new THREE.Texture(image)
+    : await new THREE.TextureLoader().loadAsync(new URL('./earth.webp', import.meta.url).href);
+  if (image) texture.needsUpdate = true;
   let renderer;
   try {
     // Do not create a WebGL context after the planner has shown its fallback.

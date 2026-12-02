@@ -1,4 +1,4 @@
-import { toolStorage } from '../shared/runtime.js';
+import { createToolIcon, toolStorage } from '../shared/runtime.js?v=2';
 import { CURRENCIES, RADII, createIndex, externalSearch, fareKey, findPlaces, getPlan, localDate, placeName, sortByFare, validFare } from './planner.mjs';
 
 const root = document.querySelector('[data-flight-planner]');
@@ -11,7 +11,8 @@ const number = new Intl.NumberFormat(lang);
 const dateFormat = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 const region = new Intl.DisplayNames([lang], { type: 'region' });
 const storage = toolStorage('flight-planner');
-const icons = new URL('../shared/icons.svg?v=3', import.meta.url).href;
+const icons = root.dataset.iconUrl || $('svg use').getAttribute('href').split('#')[0];
+const icon = (name) => createToolIcon(icons, name);
 const form = $('[data-fp-form]');
 const controls = form.elements;
 const results = $('[data-fp-results]');
@@ -31,15 +32,6 @@ const node = (tag, className, content) => {
   if (content !== undefined) el.textContent = content;
   return el;
 };
-
-function icon(name) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  const use = document.createElementNS(svg.namespaceURI, 'use');
-  svg.setAttribute('aria-hidden', 'true');
-  use.setAttribute('href', `${icons}#${name}`);
-  svg.append(use);
-  return svg;
-}
 
 function link(href, label, className) {
   const anchor = node('a', className);
@@ -422,6 +414,7 @@ function deadline() {
 
 async function mountGlobe() {
   const stage = $('[data-fp-stage]');
+  const image = $('[data-fp-poster]');
   const status = $('[data-fp-map-status]');
   const { signal, clear } = deadline();
   const showFallback = () => {
@@ -432,10 +425,11 @@ async function mountGlobe() {
   };
   signal.addEventListener('abort', showFallback, { once: true });
   try {
-    const { createGlobe } = await import('./globe.mjs');
+    const [{ createGlobe }] = await Promise.all([import('./globe.mjs?v=2'), image?.decode()]);
     if (signal.aborted) return;
     globe = await createGlobe(stage, {
       signal,
+      image,
       airports: index.airports,
       describe: (place) => placeName(place, lang),
       describeAirport: (airport) => placeName(airport, lang),

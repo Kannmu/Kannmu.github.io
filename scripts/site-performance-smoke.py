@@ -244,6 +244,38 @@ def tool_style_layers(browser, base):
     context.close()
 
 
+def flight_planner_assets(browser, base):
+    root = '/tools/flight-planner/'
+    atlas = root + 'earth.webp'
+    sprite = '/tools/shared/icons.svg'
+    for suffix, width, fallback in (('', 1280, False), ('zh/', 390, False), ('zh/', 390, True)):
+        context = browser.new_context(viewport={'width': width, 'height': 850}, service_workers='block')
+        context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+        page = context.new_page()
+        requests = []
+        page.on('request', lambda request: requests.append(urlsplit(request.url).path))
+        if fallback:
+            page.route(re.compile(r'/flight-planner/globe\.mjs(?:\?|$)'), lambda route: route.abort())
+        response = page.goto(base + root + suffix)
+        assert response and response.ok, page.url
+        poster = page.locator('[data-fp-poster]')
+        expect(poster).to_have_attribute('alt', '')
+        expect(poster).to_have_attribute('fetchpriority', 'high')
+        assert poster.evaluate('image => image.complete && image.naturalWidth === 2048')
+        expect(page.locator('[data-fp-form] button[type="submit"]')).to_be_enabled()
+        if fallback:
+            expect(page.locator('[data-fp-map-status]')).not_to_be_empty()
+            expect(poster).to_be_visible()
+        else:
+            expect(page.locator('[data-fp-zoom="1"]')).to_be_visible()
+            expect(page.locator('[data-fp-stage] canvas')).to_be_visible()
+            expect(poster).to_be_hidden()
+        icon = page.locator('.fp-route-row svg use').first
+        expect(icon).to_have_attribute('href', page.locator('[data-flight-planner]').get_attribute('data-icon-url') + '#plane')
+        assert requests.count(atlas) == requests.count(sprite) == 1, (suffix, requests)
+        context.close()
+
+
 def publication_refresh(browser, base):
     context = browser.new_context(service_workers='block')
     context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
@@ -340,17 +372,18 @@ def main():
     args = parser.parse_args()
     base = args.url.rstrip('/')
     with sync_playwright() as runtime:
-        browser = runtime.chromium.launch(channel=args.channel)
+        browser = runtime.chromium.launch(channel=args.channel, args=['--enable-unsafe-swiftshader'])
         try:
             asset_boundaries(browser, base)
             directory_assets(browser, base)
             gallery_asset_boundaries(browser, base)
             tool_style_layers(browser, base)
             camera_chart_loading(browser, base)
+            flight_planner_assets(browser, base)
             publication_refresh(browser, base)
         finally:
             browser.close()
-    print('Performance checks passed: scoped assets, parallel tool CSS, gallery thumbnails, lazy camera chart, and on-demand publication refresh.')
+    print('Performance checks passed: scoped assets, gallery thumbnails, lazy camera chart, shared flight map assets, and on-demand publication refresh.')
 
 
 if __name__ == '__main__':

@@ -1,12 +1,12 @@
-import { downloadFile } from '../shared/runtime.js';
+import { createToolIcon, downloadFile } from '../shared/runtime.js?v=2';
 import { dealRound, deckCsv, eligiblePairs, eliminatePlayer, makeDeck, maxUndercover, playerWord, readPool } from './engine.mjs';
 
 const root = document.querySelector('[data-upl]');
 const lang = document.documentElement.lang === 'zh-CN' ? 'zh-CN' : 'en';
 const copy = JSON.parse(root.querySelector('#upl-copy').textContent);
 const q = (selector) => root.querySelector(selector);
+const icon = (name) => createToolIcon(root.dataset.iconUrl, name);
 const t = (key, values = {}) => copy[key].replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '');
-const svgns = 'http://www.w3.org/2000/svg';
 const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
 const newSeed = () => [...crypto.getRandomValues(new Uint32Array(2))].map((n) => n.toString(16).padStart(8, '0')).join('');
 
@@ -15,16 +15,6 @@ function el(tag, className, text) {
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
-}
-
-function icon(name) {
-  const svg = document.createElementNS(svgns, 'svg');
-  const use = document.createElementNS(svgns, 'use');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('focusable', 'false');
-  use.setAttribute('href', `${root.dataset.iconUrl}#${name}`);
-  svg.append(use);
-  return svg;
 }
 
 function button(text, onClick, iconName, className = 'kt-button upl-stage-button') {

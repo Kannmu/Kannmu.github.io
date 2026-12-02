@@ -482,13 +482,19 @@ def check_cloudflare_headers():
     require("/sw.js\n  Cache-Control: no-cache" in headers, "The worker URL must revalidate")
     immutable = "\n  Cache-Control: public, max-age=31536000, immutable"
     directory_patterns = {"/tools/:tool/assets/*": "tools/*/assets", "/portfolio/dist/assets/*": "portfolio/dist/assets"}
+    chunk_reference = re.compile(r'''(?<=[`"'])(?:\./|assets/)?([A-Za-z0-9._-]+-[A-Za-z0-9_-]{8}\.m?js)(?=[`"'])''')
     for url_pattern, glob in directory_patterns.items():
         require(url_pattern + immutable in headers, f"Missing immutable cache header for {url_pattern}")
         for folder in ROOT.glob(glob):
             for asset in folder.rglob("*"):
                 if asset.is_file():
+                    relative = asset.relative_to(ROOT)
                     require(re.search(r"-[A-Za-z0-9_-]{8}\.[a-z0-9]+$", asset.name),
-                            f"Unversioned file covered by immutable cache: {asset.relative_to(ROOT)}")
+                            f"Unversioned file covered by immutable cache: {relative}")
+                    if asset.suffix in {".js", ".mjs"}:
+                        # Bundled imports, preload lists and worker URLs refer to sibling chunks.
+                        for chunk in sorted(set(chunk_reference.findall(asset.read_text(encoding="utf-8")))):
+                            require(asset.with_name(chunk).is_file(), f"Missing bundle chunk {chunk} referenced by {relative}")
 
 
 def check_icon_sprite():
