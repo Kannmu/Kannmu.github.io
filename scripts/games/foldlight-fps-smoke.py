@@ -6,6 +6,21 @@ from urllib.parse import parse_qs, urljoin, urlsplit
 from PIL import Image, ImageChops, ImageStat
 from playwright.sync_api import expect, sync_playwright
 
+# Input is polled separately from the rendered HUD. Software WebGL can take
+# longer than Playwright's default assertion timeout to publish a new frame.
+HUD_TIMEOUT = 30000
+
+
+def read_bearing(page):
+    label = page.locator('#bearing-value')
+    expect(label).to_contain_text('°', timeout=HUD_TIMEOUT)
+    return label.inner_text()
+
+
+def assert_turned(page, before):
+    changed = page.locator('#bearing-value').filter(has_not_text=before)
+    expect(changed).to_contain_text('°', timeout=HUD_TIMEOUT)
+
 
 def assert_full_viewport(page):
     layout = page.evaluate('''() => {
@@ -185,13 +200,12 @@ def main(base, chromium, shots):
         expect(drag.locator("#control-hint")).to_have_attribute("data-test-drag-hint", "seen")
         drag.keyboard.press('m')
         assert_atlas(drag, True)
-        expect(drag.locator('#bearing-value')).not_to_have_text('')
-        before = drag.locator("#bearing-value").inner_text()
+        before = read_bearing(drag)
         drag.mouse.move(420, 340)
         drag.mouse.down()
         drag.mouse.move(510, 360, steps=6)
         drag.mouse.up()
-        expect(drag.locator("#bearing-value")).not_to_have_text(before)
+        assert_turned(drag, before)
         drag.keyboard.press('m')
         assert_atlas(drag, False)
         drag.locator('#toggle-map').focus()
@@ -240,7 +254,7 @@ def main(base, chromium, shots):
 
         cdp = phone_ctx.new_cdp_session(phone)
         height = phone.evaluate('innerHeight')
-        bearing = phone.locator('#bearing-value').inner_text()
+        bearing = read_bearing(phone)
         cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [
             {'id': 1, 'x': 64, 'y': int(height * .69)},
             {'id': 2, 'x': 326, 'y': int(height * .66)},
@@ -251,7 +265,7 @@ def main(base, chromium, shots):
                 {'id': 2, 'x': 280, 'y': int(height * .68)},
             ]})
             expect(phone.locator('#stick.drag')).to_be_visible()
-            expect(phone.locator('#bearing-value')).not_to_have_text(bearing)
+            assert_turned(phone, bearing)
         finally:
             cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
         expect(phone.locator('#stick.drag')).to_have_count(0)
@@ -291,6 +305,13 @@ def main(base, chromium, shots):
             }''', [index, pressed])
             pad.wait_for_function('previous => window.testPadPolls > previous', arg=previous)
 
+        def set_turn(value, samples=1):
+            previous = pad.evaluate('''value => {
+              testPad.axes[2] = value;
+              return testPadPolls;
+            }''', value)
+            pad.wait_for_function('target => testPadPolls >= target', arg=previous + samples)
+
         pad.goto(route)
         expect(pad.locator("#game")).to_have_attribute("data-state", "ready", timeout=45000)
         assert_full_viewport(pad)
@@ -305,22 +326,12 @@ def main(base, chromium, shots):
         set_pad_button(3, True)
         assert_atlas(pad, True)
         set_pad_button(3, False)
-        bearing_label = pad.locator('#bearing-value')
-        expect(bearing_label).not_to_have_text('')
-        bearing = bearing_label.inner_text()
-        polls = pad.evaluate('''() => {
-          testPad.axes[2] = .05;
-          return testPadPolls;
-        }''')
-        pad.wait_for_function('previous => testPadPolls >= previous + 2', arg=polls)
-        expect(bearing_label).to_have_text(bearing)
-        pad.evaluate('testPad.axes[2] = .86')
-        expect(bearing_label).not_to_have_text(bearing)
-        polls = pad.evaluate('''() => {
-          testPad.axes[2] = 0;
-          return testPadPolls;
-        }''')
-        pad.wait_for_function('previous => testPadPolls > previous', arg=polls)
+        bearing = read_bearing(pad)
+        set_turn(.05, samples=2)
+        expect(pad.locator('#bearing-value')).to_have_text(bearing)
+        set_turn(.86)
+        assert_turned(pad, bearing)
+        set_turn(0)
         set_pad_button(3, True)
         assert_atlas(pad, False)
         set_pad_button(3, False)

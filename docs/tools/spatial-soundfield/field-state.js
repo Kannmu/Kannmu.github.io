@@ -20,10 +20,12 @@ export function position(x, y) {
 
 export function newTrack(soundId, overrides = {}) {
   const definition = SOUND_BY_ID.get(soundId);
+  const { z: _legacyDepth, beatNoise, ...settings } = overrides;
   return {
-    uid: uid(), soundId, x: 0, y: 0, z: 0, volume: 0.22, tone: 0.65, drift: true,
+    uid: uid(), soundId, x: 0, y: 0, volume: 0.22, tone: 0.65, drift: true,
     motion: 'still', density: 0.35, elevation: 0, muted: false, mood: 'calm',
-    carrier: definition?.pitch ?? 220, beat: definition?.beat ?? 10, ...overrides,
+    carrier: definition?.pitch ?? 220, beat: definition?.beat ?? 10, ...settings,
+    beatNoise: number(beatNoise, 0.12),
   };
 }
 
@@ -31,7 +33,7 @@ function cleanTracks(value, allowLocal = true) {
   if (!Array.isArray(value)) return null;
   const used = new Set();
   return value.slice(0, MAX_TRACKS).flatMap((track) => {
-    if (!track || typeof track !== 'object') return [];
+    if (!track || typeof track !== 'object' || (!allowLocal && track.custom)) return [];
     const custom = allowLocal && track.custom === true && typeof track.audioKey === 'string' && !!track.audioKey && track.audioKey.length <= 512;
     if (!custom && !SOUND_BY_ID.has(track.soundId)) return [];
     const defaults = newTrack(track.soundId);
@@ -41,7 +43,7 @@ function cleanTracks(value, allowLocal = true) {
     const names = custom ? { custom, audioKey: track.audioKey, en: localName, zh: text(track.zh, localName, 120) } : {};
     return [{
       ...defaults, ...names, uid: trackUid, soundId: custom ? `local-${track.audioKey}` : defaults.soundId,
-      ...position(number(track.x, 0, -1, 1), number(track.y, 0, -1, 1)), z: number(track.z, 0, -1, 1),
+      ...position(number(track.x, 0, -1, 1), number(track.y, 0, -1, 1)), beatNoise: number(track.beatNoise, defaults.beatNoise),
       volume: number(track.volume, defaults.volume), tone: number(track.tone, defaults.tone),
       drift: track.drift !== false, motion: MOTIONS.includes(track.motion) ? track.motion : 'still',
       density: number(track.density, defaults.density), elevation: number(track.elevation, 0, -1, 1),
@@ -55,10 +57,7 @@ function cleanMix(input, fallback = {}, allowLocal = true) {
   const tracks = cleanTracks(input?.tracks, allowLocal) ?? fallback.tracks ?? [];
   return {
     tracks, name: text(input?.name, fallback.name || ''), sceneId: text(input?.sceneId, '', 100),
-    volume: number(input?.volume, fallback.volume ?? 0.45), warmth: number(input?.warmth, fallback.warmth ?? 0.25),
-    shelter: number(input?.shelter, fallback.shelter ?? 0.10),
-    spatialMode: ['hrtf', 'stereo'].includes(input?.spatialMode) ? input.spatialMode : (fallback.spatialMode ?? 'hrtf'),
-    masterMuted: input?.masterMuted === true,
+    warmth: number(input?.warmth, fallback.warmth ?? 0.25), shelter: number(input?.shelter, fallback.shelter ?? 0.10),
     soloUid: tracks.some(({ uid: id }) => id === input?.soloUid) ? input.soloUid : null,
   };
 }
@@ -89,13 +88,21 @@ export function timerSettings(input = {}) {
   };
 }
 
+// Output and master gain/mute belong to the listener, not to the scene.
+function deviceSettings(local) {
+  return {
+    volume: number(local?.volume, 0.45), spatialMode: local?.spatialMode === 'stereo' ? 'stereo' : 'hrtf',
+    masterMuted: local?.masterMuted === true,
+  };
+}
+
 export function loadState() {
   let local = {};
   try { local = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* Start with defaults. */ }
   const mix = cleanMix(local, { tracks: initialTracks() });
   const shared = readShare(location.hash);
   return {
-    ...mix, ...(shared || {}),
+    ...mix, ...(shared || {}), ...deviceSettings(local),
     savedPresets: cleanPresets(local.savedPresets),
     playing: false, resume: !!shared || Array.isArray(local.tracks),
     theme: local.theme === 'day' ? 'day' : 'dusk', zen: local.zen === true,
@@ -104,8 +111,14 @@ export function loadState() {
   };
 }
 
+let lastSave;
 export function persist(state) {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch { return false; }
+  try {
+    const json = JSON.stringify({ ...state, ...cleanMix(state), ...deviceSettings(state), savedPresets: cleanPresets(state.savedPresets) });
+    localStorage.setItem(KEY, json);
+    lastSave = { state, json };
+    return true;
+  } catch { lastSave = null; return false; }
 }
 
 // A paused countdown belongs to this tab, not to the mix link or another listener.
@@ -131,44 +144,50 @@ export function saveMix(state) {
 
 export function exportLibrary(state) {
   // Private backups keep IndexedDB references, never the audio bytes. Public links omit both.
-  return { version: 2, field: cleanMix(state), savedPresets: cleanPresets(state.savedPresets) };
+  return { version: 3, field: cleanMix(state), savedPresets: cleanPresets(state.savedPresets) };
 }
 
 export function importLibrary(input) {
-  const field = input?.version === 2 ? input.field : input;
+  const library = input?.version === 2 || input?.version === 3;
+  const field = library ? input.field : input;
   if (!Array.isArray(field?.tracks)) throw new TypeError('Invalid sound field');
-  if (input.version === 2 && !Array.isArray(input.savedPresets)) throw new TypeError('Invalid preset library');
+  if (library && !Array.isArray(input.savedPresets)) throw new TypeError('Invalid preset library');
   return { field: cleanMix(field), presets: cleanPresets(input.savedPresets) };
 }
 
 // A versioned compact tuple preserves slider precision without repeating keys or including local file names.
 export function shareHash(state) {
   const round = (value) => Math.round(value * 1000);
-  const builtIn = state.tracks.filter((track) => !track.custom);
-  const packed = [state.name, state.sceneId, round(state.volume), round(state.warmth), round(state.shelter),
-    state.spatialMode === 'stereo' ? 1 : 0, builtIn.findIndex((track) => track.uid === state.soloUid), +state.masterMuted,
-    builtIn.map((track) => [ids.indexOf(track.soundId), ...['x', 'y', 'z', 'volume', 'tone', 'density', 'elevation'].map((key) => round(track[key])), MOODS.indexOf(track.mood),
-      MOTIONS.indexOf(track.motion) | (track.drift ? 4 : 0) | (track.muted ? 8 : 0), track.carrier, track.beat])];
+  const mix = cleanMix(state, {}, false);
+  const builtIn = mix.tracks;
+  const packed = [mix.name, mix.sceneId, round(mix.warmth), round(mix.shelter), builtIn.findIndex((track) => track.uid === mix.soloUid),
+    builtIn.map((track) => [ids.indexOf(track.soundId), ...['x', 'y', 'volume', 'tone', 'density', 'elevation'].map((key) => round(track[key])), MOODS.indexOf(track.mood),
+      MOTIONS.indexOf(track.motion) | (track.drift ? 4 : 0) | (track.muted ? 8 : 0), track.carrier, track.beat, round(track.beatNoise)])];
   const bytes = new TextEncoder().encode(JSON.stringify(packed));
-  return `#s=2.${btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')}`;
+  return `#s=3.${btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')}`;
 }
 
 export function readShare(hash) {
   if (!hash.startsWith('#s=') || hash.length > 24000) return null;
   try {
     const value = decodeURIComponent(hash.slice(3));
-    const compact = value.startsWith('2.');
-    const binary = atob(compact ? value.slice(2).replaceAll('-', '+').replaceAll('_', '/') : value);
+    const version = value.startsWith('3.') ? 3 : value.startsWith('2.') ? 2 : 1;
+    const binary = atob(version > 1 ? value.slice(2).replaceAll('-', '+').replaceAll('_', '/') : value);
     const data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(binary, (char) => char.charCodeAt(0))));
-    if (!compact) return Array.isArray(data?.tracks) ? cleanMix(data, {}, false) : null;
-    const [name, sceneId, volume, warmth, shelter, stereo, solo, masterMuted, rows] = data;
+    if (version === 1) return Array.isArray(data?.tracks) ? cleanMix(data, {}, false) : null;
+    if (!Array.isArray(data) || data.length !== (version === 2 ? 9 : 6)) return null;
+    // V2 had master volume, output and mute in the header, and depth at row[3].
+    const [name, sceneId, warmth, shelter, solo, rows] = version === 2 ? [data[0], data[1], data[3], data[4], data[6], data[8]] : data;
     if (!Array.isArray(rows) || rows.length > MAX_TRACKS || rows.some((row) => !Array.isArray(row) || row.length !== 12 || !Number.isInteger(row[0]) || !ids[row[0]])) return null;
-    const tracks = rows.map(([index, x, y, z, gain, tone, density, elevation, mood, flags, carrier, beat]) => newTrack(ids[index], {
-      x: x / 1000, y: y / 1000, z: z / 1000, volume: gain / 1000, tone: tone / 1000, density: density / 1000,
-      elevation: elevation / 1000, mood: MOODS[mood], motion: MOTIONS[flags & 3], drift: !!(flags & 4), muted: !!(flags & 8), carrier, beat,
-    }));
-    return cleanMix({ name, sceneId, tracks, volume: volume / 1000, warmth: warmth / 1000, shelter: shelter / 1000,
-      spatialMode: stereo ? 'stereo' : 'hrtf', soloUid: tracks[solo]?.uid, masterMuted: masterMuted === 1 }, {}, false);
+    const tracks = rows.map((row) => {
+      const [index, x, y, gain, tone, density, elevation, mood, flags, carrier, beat, noise] = version === 2 ? [...row.slice(0, 3), ...row.slice(4)] : row;
+      return newTrack(ids[index], {
+        x: x / 1000, y: y / 1000, volume: gain / 1000, tone: tone / 1000, density: density / 1000,
+        elevation: elevation / 1000, mood: MOODS[mood], motion: MOTIONS[flags & 3], drift: !!(flags & 4), muted: !!(flags & 8), carrier, beat,
+        beatNoise: typeof noise === 'number' ? noise / 1000 : undefined,
+      });
+    });
+    return cleanMix({ name, sceneId, tracks, warmth: warmth / 1000, shelter: shelter / 1000, soloUid: tracks[solo]?.uid }, {}, false);
   } catch { return null; }
 }
 
@@ -179,6 +198,81 @@ function database() {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
+}
+
+// All tabs register before loading their roots. Registration briefly shares the gate;
+// a sweep takes it exclusively so a new tab cannot load an older field mid-sweep.
+const GC_GATE = `${DB_NAME}:gc`;
+const TAB_LOCK = `${DB_NAME}:open-tab`;
+let registration, sweep, activeImports = 0;
+
+export function registerAudioTab() {
+  return registration ??= (async () => {
+    const locks = globalThis.navigator?.locks;
+    if (!locks?.request || !locks.query) return false;
+    return locks.request(GC_GATE, { mode: 'shared' }, () => new Promise((ready) => {
+      locks.request(TAB_LOCK, { mode: 'shared' }, () => {
+        ready(true);
+        // Held until document teardown, including while hidden. No heartbeats to expire.
+        return new Promise(() => {});
+      }).catch(() => ready(false));
+    }));
+  })().catch(() => false);
+}
+
+// Cover the whole operation, until the new key is installed in memory or abandoned.
+export async function withAudioImport(operation) {
+  activeImports++;
+  try { if (sweep) await sweep; return await operation(); }
+  finally { activeImports--; }
+}
+
+function audioRoots(state) {
+  const keys = new Set();
+  for (const mix of [state, ...state.savedPresets]) {
+    for (const track of mix.tracks) if (track.custom) keys.add(track.audioKey);
+  }
+  return keys;
+}
+
+// Best effort: call only after persist(state) succeeds. No locks, multiple tabs,
+// an in-flight import/relink or a changed durable snapshot => delete nothing.
+export function collectOrphanAudio(state) {
+  if (!registration || !lastSave || lastSave.state !== state || activeImports) return Promise.resolve(0);
+  if (sweep) return sweep;
+  sweep = (async () => {
+    if (!await registration) return 0;
+    const locks = navigator.locks;
+    return locks.request(GC_GATE, { ifAvailable: true }, async (lock) => {
+      if (!lock || activeImports || (await locks.query()).held.filter(({ name }) => name === TAB_LOCK).length !== 1) return 0;
+      if (lastSave?.state !== state || localStorage.getItem(KEY) !== lastSave.json) return 0;
+      const db = await database();
+      try {
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE, 'readwrite');
+          const store = tx.objectStore(STORE);
+          const request = store.getAllKeys(); // Never materialize the audio blobs.
+          let deleted = 0;
+          request.onsuccess = () => {
+            try {
+              const saved = lastSave; // A coalesced request may have successfully saved again.
+              if (activeImports || !saved || saved.state !== state || localStorage.getItem(KEY) !== saved.json) return;
+              const persistedKeys = audioRoots(JSON.parse(saved.json));
+              const liveKeys = audioRoots(state);
+              for (const key of request.result) {
+                if (persistedKeys.has(key) || liveKeys.has(key)) continue;
+                store.delete(key);
+                deleted++;
+              }
+            } catch { tx.abort(); }
+          };
+          tx.oncomplete = () => resolve(deleted);
+          tx.onabort = () => reject(tx.error);
+        });
+      } finally { db.close(); }
+    });
+  })().catch(() => 0).finally(() => { sweep = null; });
+  return sweep;
 }
 
 export async function storeAudio(key, blob) {

@@ -181,7 +181,7 @@ body.soundfield-body[data-theme='day'] {
 #sf-timer { font-variant-numeric: tabular-nums; }
 .sf-range { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: .13rem .5rem; min-inline-size: 0; font-size: .8rem; color: var(--sf-muted); }
 .sf-range input { grid-column: 1 / -1; inline-size: 100%; block-size: 24px; margin: 0; accent-color: var(--sf-accent); }
-.sf-range output { font-variant-numeric: tabular-nums; }
+.sf-range output { color: var(--sf-text); font-variant-numeric: tabular-nums; text-align: end; }
 .sf-label { display: grid; gap: .25rem; font-size: .86rem; }
 .sf-label :is(input, select) { inline-size: 100%; min-block-size: 40px; padding: .4rem .6rem; border: 1px solid var(--sf-line); border-radius: 7px; color: var(--sf-text); background: var(--sf-field); }
 .sf-check { display: flex; align-items: center; min-block-size: 29px; gap: .4rem; font-size: .85rem; }
@@ -196,7 +196,15 @@ body.soundfield-body[data-theme='day'] {
   box-shadow: 0 14px 35px #0f19192b;
   backdrop-filter: blur(15px);
 }
-.source-inspector { z-index: 4; position: absolute; top: var(--panel-y, 12px); left: var(--panel-x, 12px); inline-size: min(260px, calc(100% - 24px)); max-block-size: calc(100% - 24px); overflow: auto; }
+.source-inspector {
+  z-index: 4; position: absolute;
+  top: var(--panel-y, 12px); left: var(--panel-x, 12px);
+  inline-size: min(280px, calc(100% - 24px));
+  max-block-size: calc(100% - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
 .sf-panel-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-block-end: .65rem; }
 .sf-panel-head h2 { margin: 0; font-size: 1.1rem; font-weight: 620; overflow-wrap: anywhere; }
 .sf-panel-head .sf-button { flex: none; }
@@ -216,6 +224,7 @@ body.soundfield-body[data-theme='day'] {
 .sf-library-items ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
 .sf-library-sound { display: grid; grid-template-columns: auto 1fr auto; width: 100%; min-block-size: 45px; align-items: center; gap: .45rem; padding: .35rem; background: transparent; color: var(--sf-text); border: 1px solid var(--sf-line); border-radius: 7px; text-align: start; font-size: .85rem !important; overflow-wrap: anywhere; }
 .sf-library-sound:hover { background: var(--sf-hover); }
+.sf-library-count { display: block; color: var(--sf-accent); font-size: .75rem; font-variant-numeric: tabular-nums; }
 .sf-library-sound > .sf-icon { inline-size: 15px; color: var(--sf-muted); }
 .sf-swatch { display: grid; place-items: center; inline-size: 28px; aspect-ratio: 1; border-radius: 50%; color: #15241f; background: hsl(var(--hue) 28% 66%); }
 .sf-swatch .sf-icon { inline-size: 16px; }
@@ -241,6 +250,7 @@ body.soundfield-body[data-theme='day'] {
 @media (prefers-reduced-motion: no-preference) {
   .source-orb { transition: transform var(--morph-ms) cubic-bezier(.22,.85,.39,1), opacity var(--morph-ms) ease; }
   .source-orb.is-dragging { transition: transform 75ms cubic-bezier(.18,.84,.42,1); }
+  .source-orb.is-roaming { transition-property: opacity; }
   .orb-face { transition: transform var(--morph-ms) ease, filter var(--morph-ms) ease; }
   .is-dragging .orb-face { transition: none; }
   .is-playing .orb-face { animation: sf-breathe 7s var(--delay, 0s) ease-in-out infinite alternate; }
@@ -252,6 +262,12 @@ body.soundfield-body[data-theme='day'] {
 .soundfield-body :is(.soundfield-topline, .soundfield-dock, .kt-header, .soundfield-editorial, .field-direction, .listener span, .source-orb small) { transition: opacity .8s ease; }
 .is-zen :is(.soundfield-topline, .soundfield-dock, .kt-header, .soundfield-editorial, .field-direction, .listener span, .source-orb small) { opacity: .07; }
 .is-zen :is(.soundfield-topline, .soundfield-dock, .kt-header, .soundfield-editorial):has(:focus-visible) { opacity: 1; }
+@media (hover: hover) {
+  .is-zen :is(.soundfield-topline, .soundfield-dock, .kt-header, .soundfield-editorial):hover { opacity: 1; }
+}
+@media (hover: none) {
+  .is-zen :is(.soundfield-topline, .soundfield-dock, .kt-header, .soundfield-editorial) { opacity: 1; }
+}
 .is-zen .source-orb:is(:hover, :focus-within) small { opacity: 1; }
 .is-zen .field-side { opacity: .07; }
 
@@ -268,7 +284,7 @@ body.soundfield-body[data-theme='day'] {
   .soundfield-dock { grid-template-columns: 1fr 1fr; }
   .dock-audio { grid-column: 1 / -1; grid-row: 1; justify-content: flex-start; }
   .dock-audio .sf-range { max-inline-size: none; }
-  .source-inspector { position: fixed; inset: auto .65rem max(.65rem, env(safe-area-inset-bottom)); inline-size: auto; max-block-size: 64dvh; overscroll-behavior: contain; }
+  .source-inspector { position: fixed; inset: auto .65rem max(.65rem, env(safe-area-inset-bottom)); inline-size: auto; max-block-size: 64dvh; }
   .source-orb small { max-inline-size: 4.7rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 }
 @media (max-width: 460px) {

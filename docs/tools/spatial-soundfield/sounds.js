@@ -3,6 +3,8 @@ const sound = (id, category, en, zh, kind, color, cutoff, event, hue, rate = 0.1
   beat: { 'binaural-alpha': 10, 'binaural-theta': 6, 'binaural-beta': 16, 'binaural-gamma': 40 }[id],
 });
 
+const recording = (...args) => ({ ...sound(...args), recordingOnly: true });
+
 export const CATEGORIES = [
   { id: 'music', en: 'Soft tones', zh: '柔和乐音' },
   { id: 'water', en: 'Rain & water', zh: '雨雪与水' },
@@ -21,7 +23,7 @@ export const SOUNDS = [
   sound('singing-bowl', 'music', 'Singing bowl', '颂钵', 'tone', 'brown', 2100, 'bowl', 290, 0.035, 220),
   sound('music-box', 'music', 'Music box', '八音盒轻音', 'tone', 'pink', 5100, 'note', 330, 0.07, 520),
   sound('warm-drone', 'music', 'Warm analog drone', '温暖模拟低频', 'drone', 'brown', 600, '', 14, 0, 68),
-  sound('vinyl', 'room', 'Vinyl crackle', '黑胶底噪', 'noise', 'white', 7600, 'vinyl-pop', 45, 0.32),
+  recording('vinyl', 'room', 'Vinyl crackle', '黑胶底噪', 'noise', 'white', 7600, 'vinyl-pop', 45, 0.32),
 
   sound('drizzle', 'water', 'Window drizzle', '窗外细雨', 'noise', 'pink', 6200, 'drop', 205, 0.15),
   sound('forest-rain', 'water', 'Forest rain', '林间中雨', 'noise', 'pink', 4900, 'drop', 178, 0.21),
@@ -43,14 +45,14 @@ export const SOUNDS = [
   sound('forest-birds', 'nature', 'Morning forest birds', '清晨林鸟', 'noise', 'pink', 5200, 'bird', 98, 0.12),
   sound('crickets', 'nature', 'Summer crickets', '夏夜虫鸣', 'noise', 'white', 4700, 'cricket', 272, 0.22),
   sound('frogs', 'nature', 'Rainy evening frogs', '雨后蛙声', 'noise', 'brown', 1500, 'frog', 126, 0.09),
-  sound('snow', 'nature', 'Footsteps in snow', '踩雪轻响', 'noise', 'pink', 3200, 'step', 196, 0.05),
+  recording('snow', 'nature', 'Footsteps in snow', '踩雪轻响', 'noise', 'pink', 3200, 'step', 196, 0.05),
 
   sound('cafe', 'room', 'Quiet cafe voices', '咖啡馆轻语', 'noise', 'pink', 3000, 'cup', 245, 0.06),
   sound('espresso', 'room', 'Espresso steam', '意式咖啡机蒸汽', 'noise', 'white', 3000, 'steam', 31, 0.1),
   sound('library', 'room', 'Library pages', '图书馆翻书', 'noise', 'pink', 4200, 'page', 42, 0.09),
   sound('writing', 'room', 'Pen on paper', '笔尖沙沙书写', 'noise', 'white', 5500, 'scratch', 20, 0.12),
-  sound('keyboard', 'room', 'Soft mechanical keys', '轻柔机械键盘', 'noise', 'white', 3600, 'tap', 193, 0.18),
-  sound('clock', 'room', 'Old clock', '老式挂钟滴答', 'tone', 'brown', 1200, 'clock', 220, 0.47, 720),
+  recording('keyboard', 'room', 'Soft mechanical keys', '轻柔机械键盘', 'noise', 'white', 3600, 'tap', 193, 0.18),
+  recording('clock', 'room', 'Old clock', '老式挂钟滴答', 'tone', 'brown', 1200, 'clock', 220, 0.47, 720),
   sound('purr', 'room', 'Cat purring', '猫咪呼噜声', 'drone', 'brown', 600, 'purr', 29, 0.1, 62),
   sound('fan', 'room', 'Ceiling fan', '吊扇微鸣', 'noise', 'brown', 950, '', 205, 0),
   sound('heater', 'room', 'Soft heater hum', '暖气微鸣', 'noise', 'brown', 740, '', 6, 0),

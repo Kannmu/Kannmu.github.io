@@ -1,4 +1,5 @@
 import { SOUND_BY_ID } from './sounds.js';
+import { CV, radialLevel, wideBed } from './audio-space.js';
 
 const ASSET_CACHE = 'kannmu-soundfield-assets-v1';
 // Separate ownership without keeping a second PCM copy. The render thread owns
@@ -14,10 +15,12 @@ const number = (value, fallback, min, max) => Number.isFinite(value) ? clamp(val
 const identity = (track) => track.custom ? `local:${track.audioKey ?? track.uid}` : track.soundId;
 const errorWithCode = (message, code) => Object.assign(new Error(message), { code });
 
+const sampleErrorCode = (error) => error?.code === 'sample-budget' ? 'sample-budget' : 'sample-failed';
+
 function trackSettings(track, state, seconds) {
   return {
     x: number(track.x, 0, -1.5, 1.5), y: number(track.y, 0, -1.5, 1.5),
-    z: number(track.z, 0, -1.5, 1.5), elevation: number(track.elevation, 0, -1, 1),
+    elevation: number(track.elevation, 0, -1, 1),
     motion: track.motion === 'orbit' || track.motion === 'sway' ? track.motion : 'still',
     drift: Boolean(track.drift), density: number(track.density, .3, 0, 1),
     mood: typeof track.mood === 'string' ? track.mood : typeof state.mood === 'string' ? state.mood : 'calm',
@@ -25,16 +28,18 @@ function trackSettings(track, state, seconds) {
   };
 }
 
-function roomImpulse(context) {
-  const size = Math.floor(context.sampleRate * 1.8);
+function roomImpulse(context, musical = false) {
+  const duration = musical ? 4.4 : 1.8;
+  const size = Math.floor(context.sampleRate * duration);
   const buffer = context.createBuffer(2, size, context.sampleRate);
   for (let channel = 0; channel < 2; channel += 1) {
     const data = buffer.getChannelData(channel);
     let previous = 0;
     for (let i = 0; i < size; i += 1) {
-      previous = previous * .67 + (Math.random() * 2 - 1) * .33;
       const time = i / context.sampleRate;
-      data[i] = previous * Math.min(1, time * 38) * Math.exp(-5.4 * time);
+      const pole = musical ? Math.exp(-2 * Math.PI * (720 + 7700 * Math.exp(-time * .94)) / context.sampleRate) : .67;
+      previous = previous * pole + (Math.random() * 2 - 1) * (1 - pole);
+      data[i] = previous * Math.min(1, time * 38) * Math.exp(-(musical ? 1.65 : 5.4) * time);
     }
     for (const [seconds, gain] of [[.016, .32], [.038, .24], [.062, .16], [.089, .14]]) {
       data[Math.floor(context.sampleRate * (seconds + .006 * channel))] += gain;
@@ -104,13 +109,18 @@ export class SpatialAudioEngine {
     const reverbReturn = context.createGain();
     reverbReturn.gain.value = .57;
     this.reverb.connect(reverbReturn).connect(this.mix);
+    this.musicRoom = context.createConvolver();
+    this.musicRoom.buffer = roomImpulse(context, true);
+    this.musicRoom.connect(reverbReturn);
+    const subsonic = context.createBiquadFilter();
+    subsonic.type = 'highpass';
+    subsonic.frequency.value = 35;
+    subsonic.Q.value = Math.SQRT1_2;
+    this.headroom = context.createGain();
     this.warmth = context.createBiquadFilter();
-    this.warmth.type = 'highshelf';
-    this.warmth.frequency.value = 4000;
-    this.bass = context.createBiquadFilter();
-    this.bass.type = 'lowshelf';
-    this.bass.frequency.value = 230;
-    this.bass.gain.value = 0;
+    this.warmth.type = 'peaking';
+    this.warmth.frequency.value = 3450;
+    this.warmth.Q.value = .88;
     const compressor = context.createDynamicsCompressor();
     compressor.threshold.value = -15;
     compressor.knee.value = 15;
@@ -122,7 +132,7 @@ export class SpatialAudioEngine {
     this.playback = context.createGain();
     this.timerLevel = context.createGain();
     this.playback.gain.value = 0;
-    this.mix.connect(this.bass).connect(this.warmth).connect(compressor)
+    this.mix.connect(subsonic).connect(this.warmth).connect(this.headroom).connect(compressor)
       .connect(this.mastering).connect(this.level).connect(this.playback).connect(this.timerLevel).connect(context.destination);
     this.silentBus = context.createGain();
     this.silentBus.gain.value = 0;
@@ -133,15 +143,15 @@ export class SpatialAudioEngine {
       const request = this.sampleReplies.get(id);
       if (!request) return;
       this.sampleReplies.delete(id);
-      if (reason) request.reject(errorWithCode('The short-event PCM pool is full.', 'sample-memory'));
+      if (reason) request.reject(errorWithCode('The short-event PCM pool is full.', 'sample-budget'));
       else request.resolve(true);
     };
     this.sampleBank.onprocessorerror = () => {
-      const error = errorWithCode('The decoded audio cache could not run.', 'sample-memory');
+      const error = errorWithCode('The decoded audio cache could not run.', 'sample-failed');
       this.sampleBankError = error;
       for (const request of this.sampleReplies.values()) request.reject(error);
       this.sampleReplies.clear();
-      this.report(error, 'sample-memory');
+      this.report(error, 'sample-failed');
     };
     if (globalThis.navigator?.audioSession) {
       try { globalThis.navigator.audioSession.type = 'ambient'; } catch { /* leave browser default */ }
@@ -258,8 +268,7 @@ export class SpatialAudioEngine {
     const time = this.context.currentTime;
     const morph = number(morphSeconds, 0, 0, 12);
     const warmth = number(state.warmth, .2, 0, 1);
-    this.ramp(this.warmth.gain, -warmth * 10, time, morph || .19);
-    this.ramp(this.bass.gain, warmth * 3.8, time, morph || .19);
+    this.ramp(this.warmth.gain, -warmth * 6.5, time, morph || .19);
     const muteChanged = this.masterMuted !== Boolean(state.masterMuted);
     this.masterMuted = Boolean(state.masterMuted);
     this.ramp(this.level.gain, this.masterMuted ? 0 : number(state.volume, .72, 0, 1), time, morph || (muteChanged ? .9 : .08));
@@ -276,13 +285,17 @@ export class SpatialAudioEngine {
 
   updateMastering(state) {
     const active = (state.tracks || []).filter(t => !t.muted && (!state.soloUid || t.uid === state.soloUid) && t.volume !== 0);
-    const meanGain = active.reduce((sum, t) => sum + number(t.volume, .22, 0, 1), 0) / Math.max(1, active.length);
+    const contributors = active.reduce((sum, t) => sum + Math.min(1, number(t.volume, .22, 0, 1) / .16), 0);
+    // Two full tracks at unity; reclaim headroom gradually from the third.
+    this.ramp(this.headroom.gain, (2 / Math.max(2, contributors)) ** .32, this.context.currentTime, .85);
+    const meanGain = active.reduce((sum, t) => sum + number(t.volume, .22, 0, 1) * radialLevel(Math.hypot(t.x || 0, t.y || 0)), 0) / Math.max(1, active.length);
     // Mastering precedes the user's master fader. Lowering all the track faders
     // also lowers the reference, so the leveler never undoes deliberate fades.
-    const target = active.length >= 8 ? Math.min(1, meanGain / .28) ** 2 * 10 ** ((-15 + .691) / 10) : 0;
-    if (this.masterReference !== target) {
-      this.masterReference = target;
-      this.mastering.port.postMessage(target);
+    const strength = clamp((contributors - 2) / 6, 0, 1);
+    const target = Math.min(1, meanGain / .28) ** 2 * 10 ** ((-15 + .691) / 10);
+    if (this.masterReference !== target || this.masterStrength !== strength) {
+      this.masterReference = target; this.masterStrength = strength;
+      this.mastering.port.postMessage({ target, strength });
     }
   }
 
@@ -331,8 +344,20 @@ export class SpatialAudioEngine {
     right.frequency.value = carrier + difference;
     left.connect(merger, 0, 0);
     right.connect(merger, 0, 1);
-    // No panner, mono node, reverb send, or crossfeed is in this path.
-    merger.connect(tone).connect(entry.gain).connect(entry.gate).connect(entry.analyser);
+    const floor = new AudioWorkletNode(context, 'soundfield-beat-floor', {
+      numberOfInputs: 0, numberOfOutputs: 2, outputChannelCount: [2, 1],
+    });
+    const floorLevel = context.createGain();
+    floorLevel.gain.value = 0;
+    const breath = context.createGain();
+    breath.gain.value = 1;
+    floor.connect(floorLevel, 0).connect(tone);
+    floor.connect(breath.gain, 1);
+    // Tone and floor remain dual-mono throughout this path, without send or crossfeed.
+    merger.connect(tone).connect(breath).connect(entry.gain).connect(entry.gate).connect(entry.analyser);
+    entry.floorLevel = floorLevel;
+    entry.stop.push(() => floor.port.postMessage('dispose'));
+    entry.nodes.push(floor, floorLevel, breath);
     for (const oscillator of [left, right]) {
       oscillator.start(now + .01);
       entry.stop.push(() => oscillator.stop());
@@ -346,13 +371,15 @@ export class SpatialAudioEngine {
   buildSpatial(entry, track, state) {
     const context = this.context;
     const source = new AudioWorkletNode(context, 'soundfield-source', {
-      numberOfInputs: 0, numberOfOutputs: 3, outputChannelCount: [1, entry.definition.event ? 11 : 5, 2],
+      numberOfInputs: 0, numberOfOutputs: 4, outputChannelCount: [2, CV.count, 2, 2],
       processorOptions: { definition: entry.definition, settings: trackSettings(track, state, .08) },
     });
     source.port.onmessage = ({ data }) => {
       if (data.type === 'sample') {
         entry.replies.get(data.id)?.(data.found);
         entry.replies.delete(data.id);
+      } else if (data.type === 'position') {
+        if (entry.active && this.dragUid !== entry.uid) entry.renderPosition = { x: data.x, y: data.y };
       } else if (data.type === 'disposed') source.port.close();
     };
     source.onprocessorerror = () => {
@@ -363,68 +390,84 @@ export class SpatialAudioEngine {
       this.report(errorWithCode('A spatial sound processor stopped.', 'worklet'), 'worklet', { uid: entry.uid, soundId: entry.definition.id });
     };
     entry.source = source;
-    const tone = context.createBiquadFilter();
-    tone.type = 'lowpass';
-    tone.frequency.value = Math.min(context.sampleRate * .47, entry.definition.cutoff || 12000);
-    tone.Q.value = .31;
-    const hrtf = context.createPanner();
-    hrtf.panningModel = 'HRTF';
-    hrtf.rolloffFactor = 0;
-    hrtf.positionX.value = hrtf.positionY.value = hrtf.positionZ.value = 0;
-    const stereo = context.createStereoPanner();
-    const stereoMix = context.createGain();
-    const hrtfMix = context.createGain();
-    stereoMix.gain.value = state.spatialMode === 'stereo' ? 1 : 0;
-    hrtfMix.gain.value = 1 - stereoMix.gain.value;
-    const wet = context.createGain();
-    wet.gain.value = 0;
-    const position = context.createChannelSplitter(entry.definition.event ? 11 : 5);
-    const fallback = context.createGain();
-    source.connect(fallback, 0);
-    fallback.connect(tone);
+    const def = entry.definition;
+    const remember = (...nodes) => entry.nodes.push(...nodes);
+    const filter = (type, frequency, q) => {
+      const node = context.createBiquadFilter();
+      node.type = type; node.frequency.value = frequency; node.Q.value = q;
+      remember(node);
+      return node;
+    };
+    const gain = (value) => {
+      const node = context.createGain();
+      node.gain.value = value; remember(node); return node;
+    };
+    const position = context.createChannelSplitter(CV.count);
     source.connect(position, 1);
-    position.connect(hrtf.positionX, 0);
-    position.connect(hrtf.positionY, 1);
-    position.connect(hrtf.positionZ, 2);
-    position.connect(stereo.pan, 3);
-    tone.connect(entry.gain).connect(entry.gate);
-    entry.gate.connect(hrtf).connect(hrtfMix).connect(entry.analyser);
-    entry.gate.connect(stereo).connect(stereoMix).connect(entry.analyser);
-    hrtfMix.connect(wet);
-    stereoMix.connect(wet);
-    wet.connect(this.reverb);
-    // The musical and sampled strikes occupy two virtual emitters, not the two ears.
-    // Share the bed's output-mode faders so the entire scene switches together.
-    if (entry.definition.event) {
-      entry.eventTone = context.createBiquadFilter();
-      entry.eventTone.Q.value = tone.Q.value;
-      entry.eventGain = context.createGain();
-      entry.eventGain.gain.value = 0;
-      entry.eventGate = context.createGain();
-      entry.eventGate.gain.value = entry.gate.gain.value;
-      source.connect(entry.eventTone, 2);
-      entry.eventTone.connect(entry.eventGain).connect(entry.eventGate);
-      const strikes = context.createChannelSplitter(2);
-      entry.eventGate.connect(strikes);
-      entry.nodes.push(strikes);
-      for (let lane = 0; lane < 2; lane++) {
-        const emitter = context.createPanner();
-        emitter.panningModel = 'HRTF';
-        emitter.rolloffFactor = 0;
-        const speaker = context.createStereoPanner();
-        const offset = 5 + lane * 3;
-        position.connect(emitter.positionX, offset);
-        position.connect(emitter.positionY, 1);
-        position.connect(emitter.positionZ, offset + 1);
-        position.connect(speaker.pan, offset + 2);
-        strikes.connect(emitter, lane).connect(hrtfMix);
-        strikes.connect(speaker, lane).connect(stereoMix);
-        entry.nodes.push(emitter, speaker);
-      }
-      entry.nodes.push(entry.eventTone, entry.eventGain, entry.eventGate);
+    const control = (param, lane) => position.connect(param, lane);
+    const stereoMix = gain(state.spatialMode === 'stereo' ? 1 : 0);
+    const hrtfMix = gain(1 - stereoMix.gain.value);
+    const emitter = (input, channel, lane, level = 1) => {
+      const feed = gain(level);
+      input.connect(feed, channel);
+      const hrtf = context.createPanner();
+      hrtf.panningModel = 'HRTF'; hrtf.rolloffFactor = 0;
+      hrtf.positionX.value = hrtf.positionY.value = hrtf.positionZ.value = 0;
+      const speaker = context.createStereoPanner();
+      control(hrtf.positionX, lane); control(hrtf.positionY, CV.height);
+      control(hrtf.positionZ, lane + 1); control(speaker.pan, lane + 2);
+      feed.connect(hrtf).connect(hrtfMix);
+      feed.connect(speaker).connect(stereoMix);
+      remember(hrtf, speaker);
+    };
+    const fallback = gain(1), bedInput = gain(1);
+    source.connect(fallback, 0).connect(bedInput);
+    if (wideBed(def)) {
+      // Preserve actual recording channels. Mono is upmixed before splitting;
+      // a small phase-only side component widens it without a slapback echo.
+      bedInput.channelCount = 2; bedInput.channelCountMode = 'explicit';
+      const split = context.createChannelSplitter(2);
+      bedInput.connect(split);
+      const side = gain(1), dry = gain(.77), diffuse = gain(.23);
+      const allpass = filter('allpass', 770, .65);
+      split.connect(dry, 1).connect(side);
+      split.connect(allpass, 1).connect(diffuse).connect(side);
+      emitter(split, 0, CV.bedL, .5); emitter(side, 0, CV.bedR, .5);
+      remember(split);
+    } else emitter(bedInput, 0, CV.bedL);
+    if (def.event) {
+      const events = context.createChannelSplitter(2);
+      source.connect(events, 2);
+      emitter(events, 0, CV.eventL); emitter(events, 1, CV.eventR);
+      remember(events);
     }
-    Object.assign(entry, { tone, stereoMix, hrtfMix, wet, position, fallback });
-    entry.nodes.push(source, tone, hrtf, stereo, stereoMix, hrtfMix, wet, position, fallback);
+    const tone = filter('lowpass', def.cutoff || 12000, .63);
+    const pane = filter('lowpass', context.sampleRate * .49, Math.SQRT1_2);
+    const rear = filter('peaking', 4300, 1.05);
+    const focus = filter('peaking', 0, .62);
+    focus.gain.value = def.kind === 'noise' || def.custom ? 1.25 : 0;
+    const lightHP = { bird: 165, bell: 135, note: 92, page: 145 }[def.event] || 12;
+    const clear = filter('highpass', lightHP, Math.SQRT1_2);
+    const spatialLevel = gain(0), wet = gain(0);
+    control(tone.detune, CV.air); control(rear.gain, CV.rear); control(focus.frequency, CV.focus);
+    control(spatialLevel.gain, CV.level); control(wet.gain, CV.wet);
+    const room = def.category === 'music' ? this.musicRoom : this.reverb;
+    stereoMix.connect(clear); hrtfMix.connect(clear);
+    clear.connect(focus).connect(tone).connect(pane).connect(rear).connect(spatialLevel)
+      .connect(entry.gain).connect(entry.gate).connect(entry.analyser);
+    entry.gate.connect(wet).connect(room);
+    if (def.event) {
+      // Individual strikes carry an independent diffuse send, under the same
+      // user gain, gate, distance and filtering as the dry event.
+      const eventTone = filter('lowpass', def.cutoff || 12000, .63);
+      const eventPane = filter('lowpass', context.sampleRate * .49, Math.SQRT1_2);
+      const eventGain = gain(0), eventGate = gain(entry.gate.gain.value), eventRange = gain(0);
+      control(eventTone.detune, CV.air); control(eventRange.gain, CV.level);
+      source.connect(eventTone, 3).connect(eventPane).connect(eventRange).connect(eventGain).connect(eventGate).connect(room);
+      Object.assign(entry, { eventTone, eventPane, eventGain, eventGate });
+    }
+    Object.assign(entry, { tone, pane, stereoMix, hrtfMix, position, fallback, bedInput });
+    remember(source, position);
   }
 
   updateTrack(track, durationSeconds = .08, state = this.getState()) {
@@ -443,38 +486,60 @@ export class SpatialAudioEngine {
     const audible = track.muted || (state.soloUid && state.soloUid !== track.uid) ? 0 : 1;
     const gateFade = audible ? .92 : .72;
     this.ramp(entry.gate.gain, audible, time, gateFade);
-    const distance = Math.min(2.7, Math.hypot(settings.x, settings.y, settings.z * .65, settings.elevation * .38));
+    const def = entry.definition;
+    const outside = !INDOOR_IDS.has(def.id) && (OUTSIDE.has(def.category) || OUTDOOR_IDS.has(def.id));
+    settings.shelter = outside ? number(state.shelter, .15, 0, 1) : 0;
+    settings.dragging = this.dragUid === track.uid;
+    const distance = Math.min(1, Math.hypot(settings.x, settings.y));
     if (entry.ears) {
       const carrier = number(track.carrier, entry.definition.pitch, 40, 1000);
       const difference = number(track.difference ?? track.beat, BEATS[entry.definition.id], .1, 80);
       this.ramp(entry.ears[0].frequency, carrier, time, duration);
       this.ramp(entry.ears[1].frequency, carrier + difference, time, duration);
       this.ramp(entry.tone.frequency, 260 + tone ** 1.7 * 7200, time, duration);
-      this.ramp(entry.gain.gain, volume * .41 / (1 + distance * .65), time, duration);
+      this.ramp(entry.gain.gain, volume * .41 * radialLevel(distance), time, duration);
+      this.ramp(entry.floorLevel.gain, number(track.beatNoise, .12, 0, 1) * .085, time, duration);
     } else {
       if (!prior || Object.keys(settings).some((key) => key !== 'seconds' && prior[key] !== settings[key])) {
         entry.source.port.postMessage({ type: 'settings', settings });
       }
-      const def = entry.definition;
-      const outside = !INDOOR_IDS.has(def.id) && (OUTSIDE.has(def.category) || OUTDOOR_IDS.has(def.id));
-      const shelter = outside ? number(state.shelter, .15, 0, 1) : 0;
-      const spatialCut = 1 - Math.min(.38, distance * .19);
-      const cutoff = (def.cutoff || 12000) * (0.32 + tone * 1.06) * spatialCut * (1 - shelter * .78);
-      const hz = clamp(cutoff, 140, this.context.sampleRate * .47);
-      const gain = volume * (1 - shelter * .32) / (1 + distance * .65);
+      const gain = volume * (1 - settings.shelter * .13);
+      const hz = clamp((def.cutoff || 12000) * (.32 + tone * 1.06), 140, this.context.sampleRate * .47);
+      // A second two-pole filter closes like glass without suppressing the low mids.
+      const pane = this.context.sampleRate * .49 * (1650 / (this.context.sampleRate * .49)) ** settings.shelter;
       this.ramp(entry.tone.frequency, hz, time, duration);
+      this.ramp(entry.pane.frequency, pane, time, duration);
       this.ramp(entry.gain.gain, gain, time, duration);
       if (entry.eventGain) {
         this.ramp(entry.eventTone.frequency, hz, time, duration);
+        this.ramp(entry.eventPane.frequency, pane, time, duration);
         this.ramp(entry.eventGain.gain, gain, time, duration);
         this.ramp(entry.eventGate.gain, audible, time, gateFade);
       }
-      this.ramp(entry.wet.gain, .05 + Math.min(.26, distance * .083) + shelter * .075, time, duration);
       const stereo = state.spatialMode === 'stereo' ? 1 : 0;
       this.ramp(entry.stereoMix.gain, stereo, time, .15);
       this.ramp(entry.hrtfMix.gain, 1 - stereo, time, .15);
     }
     entry.settings = settings;
+  }
+
+  motionPosition(uid) {
+    const entry = this.tracks.get(uid);
+    if (!this.wanted || this.context?.state !== 'running' || this.dragUid === uid || !entry?.settings || entry.settings.motion === 'still') return null;
+    return entry.renderPosition || null;
+  }
+
+  setDragging(uid = null) {
+    const previous = this.dragUid;
+    if (previous === uid) return;
+    this.dragUid = uid;
+    const state = this.getState();
+    for (const track of state.tracks || []) {
+      if (track.uid !== uid && track.uid !== previous) continue;
+      const entry = this.tracks.get(track.uid);
+      if (entry) entry.renderPosition = null;
+      this.updateTrack(track, .035, state);
+    }
   }
 
   removeTrack(uid, fadeSeconds = .72) {
@@ -529,7 +594,7 @@ export class SpatialAudioEngine {
       await this.getLoop(`local:${key}`, () => bytes, true);
       return true;
     } catch (error) {
-      this.report(error, error.code || 'local-audio', { key });
+      this.report(error, sampleErrorCode(error), { key, cause: error.code });
       throw error;
     }
   }
@@ -553,12 +618,12 @@ export class SpatialAudioEngine {
     const pending = (async () => {
       const buffer = await this.decode(load);
       const bytes = 4 * buffer.length * buffer.numberOfChannels;
-      if (!bytes || bytes > LOOP_LIMIT) throw errorWithCode('The loop exceeds the 72 MB loop pool.', 'sample-memory');
+      if (!bytes || bytes > LOOP_LIMIT) throw errorWithCode('The loop exceeds the 72 MB loop pool.', 'sample-budget');
       for (const [oldKey, old] of this.loops) {
         if (this.loopBytes + bytes <= LOOP_LIMIT) break;
         if (!old.pins) { this.loops.delete(oldKey); this.loopBytes -= old.bytes; }
       }
-      if (this.loopBytes + bytes > LOOP_LIMIT) throw errorWithCode('The active scene fills the loop pool.', 'sample-memory');
+      if (this.loopBytes + bytes > LOOP_LIMIT) throw errorWithCode('The active scene fills the loop pool.', 'sample-budget');
       const overlap = Math.min(buffer.length >> 2, Math.floor(buffer.sampleRate * (local ? .95 : 2.45)));
       // Preblend the tail in-place, then loop from the sample following the
       // blended head. The native source needs no JS scheduling or second buffer.
@@ -592,23 +657,21 @@ export class SpatialAudioEngine {
       loop.loop = true;
       loop.loopStart = clip.loopStart;
       loop.loopEnd = clip.buffer.duration;
-      const breath = context.createGain();
-      breath.gain.value = 0;
-      entry.position.connect(breath.gain, 4);
       const blend = context.createGain();
       blend.gain.value = 0;
-      loop.connect(breath).connect(blend).connect(entry.tone);
+      loop.connect(blend).connect(entry.bedInput);
+      if (!entry.definition.custom) entry.position.connect(loop.playbackRate, CV.rate);
       const time = context.currentTime;
       blend.gain.setValueAtTime(0, time);
       blend.gain.linearRampToValueAtTime(1, time + .85);
       this.ramp(entry.fallback.gain, 0, time, .85);
       loop.start(time, entry.definition.custom ? 0 : clip.loopStart + Math.random() * (clip.buffer.duration - clip.loopStart));
       entry.source.port.postMessage({ type: 'recording', fade: .86 });
-      entry.nodes.push(loop, breath, blend);
+      entry.nodes.push(loop, blend);
       entry.stop.push(() => loop.stop());
       entry.nativeLoop = loop;
     } catch (error) {
-      if (entry.active) this.report(error, error.code || 'sample-unavailable', { uid: entry.uid, soundId: entry.definition.id, slot: 'loop', fallback: !entry.definition.custom });
+      if (entry.active) this.report(error, sampleErrorCode(error), { uid: entry.uid, soundId: entry.definition.id, cause: error.code, slot: 'loop', fallback: !entry.definition.custom });
     }
   }
 
@@ -618,7 +681,7 @@ export class SpatialAudioEngine {
       const decoded = await this.decode(load);
       const count = Math.min(2, decoded.numberOfChannels);
       if (!count || decoded.length * count * Float32Array.BYTES_PER_ELEMENT > EVENT_LIMIT) {
-        throw errorWithCode('The sample exceeds the 8 MB event pool.', 'sample-memory');
+        throw errorWithCode('The sample exceeds the 8 MB event pool.', 'sample-budget');
       }
       if (this.sampleBankError) throw this.sampleBankError;
       const channels = Array.from({ length: count }, (_, index) => decoded.getChannelData(index).slice());
@@ -648,10 +711,10 @@ export class SpatialAudioEngine {
       if (await this.attach(entry, slot, key) || !entry.active || entry.failed) return;
       await this.loadDecoded(key, load);
       if (entry.active && !entry.failed && !(await this.attach(entry, slot, key))) {
-        throw errorWithCode('The decoded clip was evicted before it could be used.', 'sample-memory');
+        throw errorWithCode('The decoded clip was evicted before it could be used.', 'sample-budget');
       }
     } catch (error) {
-      if (entry.active) this.report(error, error.code || 'sample-unavailable', { uid: entry.uid, soundId: entry.definition.id, slot, fallback: !entry.definition.custom });
+      if (entry.active) this.report(error, sampleErrorCode(error), { uid: entry.uid, soundId: entry.definition.id, cause: error.code, slot, fallback: true });
     }
   }
 
@@ -662,16 +725,21 @@ export class SpatialAudioEngine {
     }
     if (entry.definition.category === 'color') return;
     this.manifest ??= import('./samples.js').catch((error) => {
-      this.report(error, 'sample-manifest', { fallback: true });
       this.manifest = null;
-      return {};
+      throw error;
     });
-    const { LOOP_SAMPLES, EVENT_SAMPLES } = await this.manifest;
-    if (!entry.active) return;
-    const loop = LOOP_SAMPLES?.[entry.definition.id];
-    const event = EVENT_SAMPLES?.[entry.definition.event];
-    if (loop) void this.useLoop(entry, loop, () => this.fetchSample(loop));
-    if (event) void this.useSample(entry, 'event', event, () => this.fetchSample(event));
+    try {
+      const { LOOP_SAMPLES, EVENT_SAMPLES } = await this.manifest;
+      if (!entry.active) return;
+      const def = entry.definition;
+      const loop = LOOP_SAMPLES[def.id];
+      const event = !def.recordingOnly && EVENT_SAMPLES[def.event];
+      if (def.recordingOnly && !loop) throw new Error(`Missing recording mapping for ${def.id}.`);
+      if (loop) void this.useLoop(entry, loop, () => this.fetchSample(loop));
+      if (event) void this.useSample(entry, 'event', event, () => this.fetchSample(event));
+    } catch (error) {
+      if (entry.active) this.report(error, 'sample-failed', { uid: entry.uid, soundId: entry.definition.id, slot: 'manifest', fallback: true });
+    }
   }
 
   async fetchSample(url) {
@@ -689,7 +757,7 @@ export class SpatialAudioEngine {
     if (!Number.isFinite(seconds) || seconds <= 0) { this.cancelTimer(); return; }
     this.timer?.cancelEnd?.();
     this.timer?.cancelChime?.();
-    const fade = Number.isFinite(fadeSeconds) && fadeSeconds > 0 ? clamp(fadeSeconds, 15, 180) : 0;
+    const fade = !continuePlaying && Number.isFinite(fadeSeconds) && fadeSeconds > 0 ? clamp(fadeSeconds, 15, 180) : 0;
     this.timer = { duration: Math.max(.05, seconds), fade, chime, continuePlaying, end: null };
     if (this.timerLevel) this.scheduleTimer(this.timer);
   }
