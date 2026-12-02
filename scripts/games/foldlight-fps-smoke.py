@@ -194,6 +194,7 @@ def main(base, chromium, shots):
         page.wait_for_url('**/?seed=*', wait_until='commit', timeout=60000)
         expect(page.locator('#game')).to_have_attribute('data-state', 'ready', timeout=45000)
         assert parse_qs(urlsplit(page.url).query).get('seed') == ['stone bridge 214']
+        page.wait_for_timeout(500)
         changed_city = scene_pixels(page)
         assert ImageStat.Stat(ImageChops.difference(default_city, changed_city)).mean[0] > 3, 'A different seed did not change the view'
         desk.close()
