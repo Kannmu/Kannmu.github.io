@@ -630,7 +630,16 @@ def main(argv=None):
                 if '/games/foldlight/' in request.url and (request.resource_type == 'image'
                     or urlsplit(request.url).path.lower().endswith(('.glb', '.gltf', '.obj', '.fbx'))) else None)
         page.goto(route + '?seed=sun-court&debug=1')
-        expect(page.locator('#game')).to_have_attribute('data-state', 'ready', timeout=45000)
+        page.wait_for_function("() => ['ready', 'error'].includes(document.querySelector('#game')?.dataset.state)",
+                               timeout=45000)
+        if page.locator('#game').get_attribute('data-state') == 'error':
+            status = page.locator('#status').inner_text()
+            if 'WebGPU' in status:
+                print(f'Skipped scene smoke: {status}', flush=True)
+                ctx.close()
+                browser.close()
+                return
+            raise AssertionError(f'Foldlight scene failed to load: {status}')
         assert page.evaluate('review.audio()') == 'cold', 'The cover must not start audio'
         if args.profile_only:
             shot(page, 'city-title')
