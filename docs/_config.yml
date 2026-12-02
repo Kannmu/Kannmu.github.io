@@ -20,7 +20,7 @@ asset_versions:
   site_chrome_css: 'ba5cbb1b97f0'
   site_js: '44795ddc5fb6'
   site_chrome_js: '9139ac05347b'
-  site_search_js: '7b3cc672dfc1'
+  site_search_js: 'f3846a7667bc'
   site_webmcp_js: '5a898a1df64c'
   fetch_json_js: 'ae72217b8ca3'
   manual_ads_js: 'b5ecb6d889e2'

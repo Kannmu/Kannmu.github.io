@@ -72,9 +72,9 @@ def check(base, browser):
     page.route('**/search.json', lambda route: route.fulfill(status=503), times=1)
     page.locator('#search-input').fill('zzzz-no-article')
     status = page.locator('#search-status')
-    expect(status).to_have_text('Site search is temporarily unavailable.')
+    expect(status).to_have_text('Article search is temporarily unavailable.')
     page.locator('[data-search-retry]').click()
-    expect(status).to_have_text('No matching results.')
+    expect(status).to_have_text('No matching articles.')
     expect(page.locator('#search-input')).to_be_focused()
     assert requests.count('/js/article-search.mjs') == 1, requests
     assert requests.count('/js/fetch-json.mjs') == 1, requests
@@ -135,7 +135,7 @@ def check(base, browser):
         expect(nav).to_be_hidden()
         expect(page.locator('#search-input')).to_be_focused()
         page.locator('#search-input').fill('zzzz-no-article')
-        expect(page.locator('#search-status')).to_have_text('没有找到匹配结果。' if route.startswith('/zh/') else 'No matching results.')
+        expect(page.locator('#search-status')).to_have_text('没有找到匹配的文章。' if route.startswith('/zh/') else 'No matching articles.')
         page.keyboard.press('Escape')
         expect(page.locator('#searchPage')).to_be_hidden()
         expect(page.locator('#searchOpen')).to_be_focused()
@@ -199,15 +199,15 @@ def expanded_search_and_feeds(base, browser):
         '': [('CalcFlow', 'Tool', '/tools/calcflow/'), ('Infinite Castle', 'Game', '/games/infinite-castle/'),
              ('CAUPA', 'Portfolio', '/portfolio/#pf-caupa'), ('LaTeX', 'Article', '/en/trae-latex-academic-writing/')],
         '/zh': [('CalcFlow', '工具', '/tools/calcflow/zh/'), ('无限城', '游戏', '/games/infinite-castle/zh/'),
-                ('CAUPA', '作品', '/zh/portfolio/#pf-caupa'), ('LaTeX', '文章', '/zh/2025/08/16/Trae-Latex-Academic-Writing/')],
+                ('CAUPA', '作品', '/zh/portfolio/#pf-caupa'), ('LaTeX', '文章', '/2025/08/16/Trae-Latex-Academic-Writing/')],
     }
     for prefix, cases in terms.items():
         page.goto(base + prefix + '/')
         page.locator('#searchOpen').click()
         for query, label, href in cases:
             page.locator('#search-input').fill(query)
-            result = page.locator('#search-results li').filter(has=page.locator(f'a[href="{href}"], a[href^="{href}?"]'))
-            expect(result.locator('.note-card__tag').first).to_have_text(label)
+            result = page.locator('#search-results .search-result').filter(has=page.locator(f'a[href="{href}"], a[href^="{href}?"]'))
+            expect(result.locator('.search-result__meta .note-card__tag').first).to_have_text(label)
         page.keyboard.press('Escape')
         page.locator('.site-footer').get_by_role('link', name='RSS', exact=True).click()
         expect(page).to_have_url(base + prefix + '/feed/')
@@ -251,11 +251,11 @@ def search_timeout(base, browser):
         page.locator('#searchOpen').click()
         page.locator('#search-input').fill('zzzz-no-article')
         status = page.locator('#search-status')
-        expect(status).to_have_text('暂时无法搜索。' if legacy else 'Site search is temporarily unavailable.')
+        expect(status).to_have_text('暂时无法搜索文章。' if legacy else 'Article search is temporarily unavailable.')
         results = page.locator('#search-results')
         assert results.get_attribute('aria-busy') is None
         page.locator('[data-search-retry]').click()
-        expect(status).to_have_text('没有找到匹配结果。' if legacy else 'No matching results.')
+        expect(status).to_have_text('没有找到匹配的文章。' if legacy else 'No matching articles.')
         expect(page.locator('#search-input')).to_be_focused()
         context.close()
 

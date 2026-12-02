@@ -11,6 +11,8 @@ function setupSearch(dialog) {
   const archiveURL = new URL(archive.href);
   const lang = document.documentElement.lang;
   const zh = lang === 'zh-CN';
+  const types = zh ? { article: '文章', tool: '工具', game: '游戏', portfolio: '作品' } :
+    { article: 'Article', tool: 'Tool', game: 'Game', portfolio: 'Portfolio' };
   let lookup, request, failed = false, opener, composing = false;
   let updateFrame = null, renderedQuery, renderedState;
 
@@ -100,6 +102,13 @@ function setupSearch(dialog) {
           entry.lang === 'zh-CN' ? 'Chinese original' : '英文原文';
         link.append(badge);
       }
+      const meta = document.createElement('div');
+      meta.className = 'search-result__meta';
+      const type = document.createElement('span');
+      type.className = 'note-card__tag';
+      type.textContent = types[entry.type] || types.article;
+      meta.append(type);
+      link.append(meta);
       item.append(link);
       fragment.append(item);
     }

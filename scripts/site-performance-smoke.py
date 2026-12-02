@@ -231,7 +231,9 @@ def tool_style_layers(browser, base):
         for suffix in ('', 'zh/'):
             check_styles(f'/tools/{slug}/{suffix}', [shared, f'/tools/{slug}/{file}'])
     for slug in ('calcflow', 'image-studio', 'pholo'):
-        check_styles(f'/tools/{slug}/', ['/tools/shared/tool-guide.css', '/tools/shared/editorial.css'])
+        check_styles(f'/tools/{slug}/', ['/tools/shared/editorial.css'])
+    for slug in ('genplant', 't-sim', 'umh-display'):
+        check_styles(f'/tools/{slug}/', ['/tools/shared/tool-guide.css'])
     for suffix in ('', 'zh/'):
         check_styles(f'/tools/zenmux-balance/{suffix}', [
             '/tools/zenmux-balance/assets/index-nbi4Qka9.css',
