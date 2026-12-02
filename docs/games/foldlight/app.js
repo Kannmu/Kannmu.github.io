@@ -25,13 +25,18 @@ const land = new Land(), mapLayer = $('map-layer');
 const plan = new PlanMap($('map'), words.dirs[0], mapLayer, words.planFollow);
 const hint = $('control-hint');
 const altitudeLabel = $('altitude'), bearingLabel = $('bearing-value');
+const fps = $('render-fps'), triangles = $('render-triangles'), drawCalls = $('render-calls');
+const formatCount = new Intl.NumberFormat(document.documentElement.lang || 'en');
 const HUD_PERIOD = 85;
+const PERF_PERIOD = 250, PERF_IDLE = 600;
+const EMPTY_FPS = '\u2013';
 const ORIGIN = coord(0, 0);
 const COVER_PERIOD = 1000 / 30;
 let view, stream, explorer, start;
 let state = 'loading', session = 'title', frame = 0, last = 0, hintTimer = 0;
 let hudPending = true, lastHud = -Infinity, hudTimer = 0, lastPointerType = '';
 let coverMotion = true, coverAngle = 0, lastCover = 0;
+let lastDraw = 0, perfStart = 0, perfFrames = 0, perfPaint = -Infinity, perfTimer = 0;
 let graphicsLost = false, restoreTimer = 0;
 const animateCover = () => session === 'title' && coverMotion && !coarsePointer.matches &&
   !reducedMotion.matches && document.hasFocus();
@@ -49,6 +54,10 @@ function status(next, message = '') {
   input.menu(next === 'ready' && session !== 'playing');
 }
 
+function syncStreamPause() {
+  stream?.setPaused(session === 'paused' || document.hidden || graphicsLost);
+}
+
 function setSession(next) {
   session = next;
   stage.dataset.session = next;
@@ -56,7 +65,8 @@ function setSession(next) {
   playHud.inert = next !== 'playing';
   input.menu(state === 'ready' && next !== 'playing');
   input.enable(next === 'playing');
-  stream?.setPaused(next === 'paused');
+  syncStreamPause();
+  resetPerf();
 }
 
 function fail(error, message = words.status.failed) {
@@ -96,6 +106,7 @@ function play(event, reset = false) {
     setMap(false);
   }
   setSession('playing');
+  publishRenderCounts();
   if (pauseMenu.open) pauseMenu.close();
   canvas.focus({ preventScroll: true });
   // Pointer lock relies on the trusted Start/Resume gesture.
@@ -174,6 +185,41 @@ function text(node, value) {
   if (node.textContent !== value) node.textContent = value;
 }
 
+function resetPerf() {
+  clearTimeout(perfTimer);
+  perfTimer = lastDraw = perfFrames = 0;
+  perfPaint = -Infinity;
+  text(fps, EMPTY_FPS);
+}
+
+function publishRenderCounts() {
+  const { calls, triangles: faces } = view.renderStats;
+  text(drawCalls, formatCount.format(calls));
+  text(triangles, formatCount.format(faces));
+}
+
+function samplePerf(now) {
+  if (!lastDraw || now - lastDraw >= PERF_IDLE) { perfStart = now; perfFrames = 0; }
+  else perfFrames++;
+  lastDraw = now;
+  if (now - perfPaint < PERF_PERIOD) return;
+  perfPaint = now;
+  const elapsed = now - perfStart;
+  if (elapsed >= PERF_PERIOD) {
+    text(fps, formatCount.format(Math.round(1000 * perfFrames / elapsed)));
+    perfStart = now;
+    perfFrames = 0;
+  }
+  publishRenderCounts();
+}
+
+function settlePerf() {
+  const remaining = PERF_IDLE - (performance.now() - lastDraw);
+  if (remaining > 0) { perfTimer = setTimeout(settlePerf, remaining + 1); return; }
+  publishRenderCounts();
+  resetPerf();
+}
+
 function hud(now, moving) {
   if (atlas.hidden && !debug) { hudPending = false; return; }
   const wait = HUD_PERIOD - (now - lastHud);
@@ -196,20 +242,23 @@ function hud(now, moving) {
   }
   if (debug) {
     const { x, z, footY } = explorer, cy = bandAt(footY + .0001), chunk = land.at(x, z, footY);
-    const solve = chunk?.solve, r = view.renderer.info.render;
+    const solve = chunk?.solve, r = view.renderStats;
     text(debugOutput, `${Math.floor(x / WIDTH)}, ${cy}, ${Math.floor(z / WIDTH)} | ${x.toFixed(2)}, ${footY.toFixed(2)}, ${z.toFixed(2)}\n` +
       `chunks ${land.chunks.size} | jobs ${stream.inFlight.size} | ${r.calls} draws | ${r.triangles.toLocaleString()} tris\n` +
       `WFC ${solve ? `${solve.maxDomain} options / ${solve.observations} choices / ${solve.fallback ?? 'ok'}` : '-'}${explorer.pending ? ' | collision pending' : ''}`);
   }
 }
 
-function streamMotion(axes) {
+function streamMotion(axes, extended) {
   const { yaw, vx, vy, vz, footY: y } = explorer;
-  if (!axes || (!axes.side && !axes.forward)) return { yaw, vx, vy, vz, y };
+  const motion = { yaw, vx, vy, vz, y, extended, falling: vy < -2 && !explorer.grounded };
+  if (!axes || (!axes.side && !axes.forward)) return motion;
   // Intent leads actual velocity on reversals and when an unloaded edge blocks walking.
   const speed = (axes.run ? 7 : 4) / Math.max(1, Math.hypot(axes.side, axes.forward));
   const sin = Math.sin(yaw), cos = Math.cos(yaw);
-  return { yaw, y, vy, vx: (axes.side * cos - axes.forward * sin) * speed, vz: (-axes.forward * cos - axes.side * sin) * speed };
+  motion.vx = (axes.side * cos - axes.forward * sin) * speed;
+  motion.vz = (-axes.forward * cos - axes.side * sin) * speed;
+  return motion;
 }
 
 function tick(now) {
@@ -243,7 +292,7 @@ function tick(now) {
       else moving = Boolean(axes.side || axes.forward || axes.turn || axes.tilt || explorer.moving());
     }
     if (session !== 'paused') {
-      stream.focus(explorer.x, explorer.z, streamMotion(axes));
+      stream.focus(explorer.x, explorer.z, streamMotion(axes, playing));
       if (!booting) {
         const collisionRevision = land.revision;
         stream.pump();
@@ -256,10 +305,14 @@ function tick(now) {
     if (view.draw(now, playing)) {
       if (stage.dataset.graphics === 'lost') delete stage.dataset.graphics;
       if (state === 'loading') status('ready');
+      if (playing) samplePerf(now);
     }
     if (playing && hudPending) hud(now, moving);
     if (moving || view.dirty || cover) wake();
-    if (!frame) last = 0;
+    if (!frame) {
+      last = 0;
+      if (playing && lastDraw && !perfTimer) perfTimer = setTimeout(settlePerf, PERF_IDLE);
+    }
   } catch (error) {
     fail(error);
   }
@@ -275,6 +328,7 @@ async function boot() {
     catch (error) { fail(error, words.status.unsupported); return; }
     view.setInspection(meshInspection.checked);
     stream = new DistrictStream(seed, land, view, () => { if (session !== 'paused') wake(); }, fail, coarse, release);
+    syncStreamPause();
     stream.setPins(ORIGIN);
     stream.focus(WIDTH * .5, WIDTH * .5);
     stream.pump();
@@ -331,9 +385,13 @@ function suspend() {
   else input.cancel();
   cancelAnimationFrame(frame);
   frame = last = lastCover = 0;
+  syncStreamPause();
   view?.quality.reset();
 }
-document.addEventListener('visibilitychange', () => document.hidden ? suspend() : wake());
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) suspend();
+  else { syncStreamPause(); wake(); }
+});
 window.addEventListener('blur', suspend);
 window.addEventListener('focus', wake);
 window.addEventListener('pageshow', wake);
@@ -362,6 +420,7 @@ canvas.addEventListener('webglcontextrestored', () => {
   if (!graphicsLost || state === 'error') return;
   clearTimeout(restoreTimer);
   graphicsLost = false;
+  syncStreamPause();
   view.restore();
   wake();
 });

@@ -1,6 +1,6 @@
 import { DIRECTIONS, LEVEL, SLAB_DEPTH, TILE } from './grid.js';
 import { BOTTOM, SIDE_FACES, TOP, bounds, extrude, moulding, stairSolid } from './kit-mesh.js';
-import { doorway, faceFrame, port } from './kit-shell.js';
+import { canFenestrate, doorway, faceFrame, port } from './kit-shell.js';
 import { frameBox, frameObstacle, windowWall, column } from './kit-architecture.js';
 
 const HALF = TILE / 2;
@@ -12,8 +12,7 @@ const opposite = dir => (dir + 2) & 3;
 
 function slab(mesh, frame, u0, v0, u1, v1, y) {
   const [x0, , z0, x1, , z1] = bounds(frame(u0, y, v0), frame(u1, y, v1));
-  mesh.box(x0, y - SLAB_DEPTH, z0, x1, y, z1, SIDE_FACES | BOTTOM);
-  mesh.box(x0, y - SLAB_DEPTH, z0, x1, y, z1, TOP);
+  mesh.box(x0, y - SLAB_DEPTH, z0, x1, y, z1, SIDE_FACES | TOP | BOTTOM);
   mesh.obstruction(x0, y - SLAB_DEPTH, z0, x1, y, z1);
   mesh.floor(x0, z0, x1, z1, y);
 }
@@ -26,7 +25,7 @@ function stairFlight(mesh, frame, left, right, start, end, y, dir) {
 
 // Through cores rise to the next tile's landing; a terminal core keeps only
 // its incoming landing and the open stairwell over the flight below.
-export function buildCore(mesh, cell, { x, y, z, variation }, context) {
+export function buildCore(mesh, cell, { x, y, z }, context) {
   const dir = cell.dir;
   const landingFrame = faceFrame(x, z, dir);
   const cap = y + LEVEL;
@@ -58,9 +57,10 @@ export function buildCore(mesh, cell, { x, y, z, variation }, context) {
     const ends = inset ? 0 : 10;
     if (port(cell, d)) {
       doorway(mesh, cell, d, frame, wallTop, y, 0, WALL, { trim: true, frontOnly: true, topCap, bottomCap, ends });
-    } else if (!context.buried && d !== opposite(dir)) {
-      windowWall(mesh, frame, inset, TILE - inset, y, wallTop, 0, WALL, context.style, variation, false,
-        { topCap, bottomCap, ends });
+    } else if (!context.buried && d === dir && canFenestrate(context, d)) {
+      // Only this face has level footing behind its sill. The other walls
+      // retain the rising switchback and its landings.
+      windowWall(mesh, frame, inset, TILE - inset, y, wallTop, 0, WALL, context.style, { topCap, bottomCap, ends });
     } else {
       frameBox(mesh, frame, inset, y, 0, TILE - inset, wallTop, WALL,
         5 | ends | (topCap ? TOP : 0) | (bottomCap ? BOTTOM : 0));

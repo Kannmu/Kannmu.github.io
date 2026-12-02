@@ -39,8 +39,8 @@ asset_versions:
   article_archive_js: 'ca61ecb3798c'
   article_reader_js: '7bf03d9f883e'
   post_contents_css: 'cfefecee5270'
-  foldlight_css: '57d2b269a60b'
-  foldlight_runtime: 'eecb23ff636d'
+  foldlight_css: '1aee2014af9b'
+  foldlight_runtime: '3da1199af1a6'
   infinite_castle_css: 'cf997f8ffc88'
   infinite_castle_runtime: '42b98bd200e6'
 # Keep the publisher in sync with ads.txt and the standalone tools' Vite builds.

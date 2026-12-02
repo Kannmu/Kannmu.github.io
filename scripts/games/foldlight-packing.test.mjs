@@ -93,8 +93,12 @@ test('packed coordinates stay on the GPU path; camera and shadow cull in meters'
   assert.equal(mesh.geometry.getAttribute('surface'), undefined);
   assert.deepEqual([...mesh.geometry.boundingBox.min.toArray(), ...mesh.geometry.boundingBox.max.toArray()], [...geometry.bounds]);
   assert.equal(frustum.intersectsObject(mesh), true);
+  assert.equal(mesh.intersectsFrustum(frustum), true);
+  mesh.userData.inHaze = false;
+  assert.equal(mesh.intersectsFrustum(frustum), true, 'camera haze cannot remove a caster from the light frustum');
+  assert.equal(mesh.intersectsFrustum(frustum.clone()), false, 'the same bounds are excluded from the color pass');
   assert.equal(shadowMap.needsUpdate, true);
-  for (const [material, shader] of [[mesh.material, T.ShaderLib.lambert], [mesh.customDepthMaterial, T.ShaderLib.depth]]) {
+  for (const [material, shader] of [[mesh.material, T.ShaderLib.standard], [mesh.customDepthMaterial, T.ShaderLib.depth]]) {
     const compiled = { ...shader, uniforms: {} };
     material.onBeforeCompile(compiled, {});
     assert.ok(compiled.vertexShader.includes(`transformed /= ${POSITION_SCALE.toFixed(1)};`));
@@ -103,9 +107,11 @@ test('packed coordinates stay on the GPU path; camera and shadow cull in meters'
   const base = mesh.material;
   CityView.prototype.inspectMesh.call(view, mesh, true);
   assert.equal(mesh.material.side, T.DoubleSide);
-  const shader = { ...T.ShaderLib.lambert, uniforms: {} };
+  const shader = { ...T.ShaderLib.standard, uniforms: {} };
   mesh.material.onBeforeCompile(shader, {});
   assert.match(shader.fragmentShader, /if \(!gl_FrontFacing\)/);
+  assert.match(shader.fragmentShader, /float reference = q\.z - bias;/, 'reverse the reference bias with the depth comparison');
+  assert.match(shader.fragmentShader, /citySunVisibility = receiveShadow \? cityShadow\(/);
   assert.equal(mesh.children[0].material.wireframe, true);
   assert.equal(mesh.children[0].geometry, mesh.geometry);
   CityView.prototype.inspectMesh.call(view, mesh, false);
@@ -118,6 +124,24 @@ test('packed coordinates stay on the GPU path; camera and shadow cull in meters'
   assert.equal(frustum.intersectsObject(mesh), false);
   CityView.prototype.drop.call(view, chunk);
   assert.equal(shadowMap.needsUpdate, false, 'dropping offscreen packed geometry leaves the cached shadow intact');
+  const skyline = { cx: view.cx, cy: view.cy, cz: view.cz, skyline: true };
+  CityView.prototype.install.call(view, skyline, geometry);
+  assert.equal(skyline.mesh.castShadow, false);
+  assert.equal(shadowMap.needsUpdate, false, 'skyline geometry never invalidates the nearby shadow map');
+  CityView.prototype.drop.call(view, skyline);
+});
+
+test('vista range is capped and falls back to the preview range', () => {
+  const view = Object.assign(Object.create(CityView.prototype), { dayFar: 146, maxDayFar: 270 });
+  view.setVista(999);
+  assert.equal(view.vistaFar, 270);
+  assert.equal(view.dirty, true);
+  view.sceneChanged = view.dirty = false;
+  view.setVista(270);
+  assert.equal(view.dirty, false, 'same fog range does not request another draw');
+  view.setVista(0);
+  assert.equal(view.vistaFar, 146);
+  assert.equal(view.sceneChanged, true);
 });
 
 test('grade sections share GPU buffers and only reorder complete triangles', () => {

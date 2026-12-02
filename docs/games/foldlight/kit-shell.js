@@ -5,6 +5,13 @@ import { archWall, lintelWall, frameBox, wallBox, frameObstacle, belt } from './
 const HALF = TILE * .5;
 export const isRoom = cell => cell?.kind === 'room' || cell?.kind === 'tower' || cell?.kind === 'gallery';
 export const port = (cell, dir) => Boolean(cell?.ports & (1 << dir));
+const OPEN_EXTERIOR = new Set(['street', 'court', 'canal', 'terrace', 'bridge', 'deck']);
+
+// A district cannot promise an unobstructed view into an unseen neighbor.
+export function canFenestrate({ edge, neighbors }, dir) {
+  const adjacent = neighbors[dir];
+  return !edge[dir] && (!adjacent || OPEN_EXTERIOR.has(adjacent.kind));
+}
 
 // u follows the clockwise boundary; v points into the tile.
 export function faceFrame(x, z, dir) {

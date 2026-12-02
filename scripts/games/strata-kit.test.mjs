@@ -234,18 +234,21 @@ test('typed outputs transfer, use correct winding and carry contact visibility w
   assert.deepEqual(copied,buildGeometry(scene));
 });
 
-test('arched apertures preserve silhouette and depth in both LODs, even with no glazing', () => {
+test('arched apertures preserve their through opening, solid sill and collision in both LODs', () => {
   const frame = (u, y, v) => [u, y, v];
   for (const detail of [true, false]) {
     const writer = new MeshWriter(detail, true, 1);
-    windowWall(writer, frame, 0, TILE, 0, LEVEL - .26, .05, .58, 0, .7, true);
+    windowWall(writer, frame, 0, TILE, 0, LEVEL - .26, .05, .58, 0);
     const g = writer.finish();
     const through = (x, y, reach = 2) => hit(g, [x, y, -.5], [0, 0, 1], reach);
     assert.equal(through(2, 2.67), false, 'arch heart remains open');
+    assert.equal(hit(g, [2, 2.67, .9], [0, 0, -1], 2), false, 'opening is clear from the back too');
     assert.equal(through(2.62, 2.67), true, 'arch shoulders have real mass');
     assert.equal(through(2, .75), true, 'sill is solid');
     assert.equal(hit(g, [2, 1.55, .4], [1, 0, 0], 1), true, 'reveal extends into the wall');
     assert.equal(blocked(g, 2, .32, 0), true, 'window is not a new walkable portal');
+    assert.equal(blocked(g, 2, .32, 1.25, 1.30), false, 'no collision pane blocks the actual opening');
+    assert.equal(blocked(g, 2.62, .32, 2.60, .12), true, 'collision follows the real shoulder');
   }
 });
 

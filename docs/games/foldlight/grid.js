@@ -5,6 +5,7 @@ export const SLAB_DEPTH = .28;
 export const LOWEST_LEVEL = -2;
 export const ROCK_DEPTH = .99;
 export const WIDTH = SIZE * TILE;
+export const VISTA_FAR = { desktop: 340, coarse: 270 };
 export const BAND_LEVELS = 8;
 export const BAND_HEIGHT = BAND_LEVELS * LEVEL;
 export const BAND_BOTTOM = LOWEST_LEVEL * LEVEL;

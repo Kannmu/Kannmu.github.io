@@ -1,25 +1,32 @@
-import { BAND_HEIGHT, LEVEL, WIDTH, bandAt, bandBase, coord } from './grid.js';
+import { BAND_HEIGHT, LEVEL, VISTA_FAR, WIDTH, bandAt, bandBase, coord } from './grid.js';
 
 const SECTOR = WIDTH / 12, HEADING = Math.PI / 4;
 const BODY_MARGIN = .32, VERTICAL_PREFETCH = 6.6;
 const MIN_DETAIL_CAPACITY = 8; // Keep room for overlapping joins without retaining a full skyline.
-const deviceMemory = () => Number(globalThis.navigator?.deviceMemory) || 8;
+const previewCount = coarse => coarse ? 39 : 51;
 const capacities = coarse => {
-  const memory = deviceMemory();
-  if (coarse) return memory <= 2 ? { chunks: 28, detail: 7 } : memory <= 4 ? { chunks: 34, detail: 8 } : { chunks: 40, detail: 9 };
-  if (memory <= 2) return { chunks: 32, detail: 7 };
-  if (memory <= 4) return { chunks: 42, detail: 9 };
-  return { chunks: 52, detail: 11 };
+  const memory = Number(globalThis.navigator?.deviceMemory) || 8;
+  const tier = memory <= 2 ? 0 : memory <= 4 ? 1 : 2;
+  const maxRange = coarse ? VISTA_FAR.coarse : VISTA_FAR.desktop;
+  return {
+    chunks: (coarse ? [28, 34, 40] : [32, 42, 52])[tier],
+    detail: (coarse ? [7, 8, 9] : [7, 9, 11])[tier],
+    vista: (coarse ? [68, 80, 94] : [88, 104, 126])[tier],
+    far: Math.round(maxRange * [.79, .9, 1][tier]),
+  };
 };
 const outlineRadius = coarse => WIDTH * (coarse ? 2.2 : 2.65);
 const nearCount = coarse => coarse ? 5 : 7;
+const lod = chunk => chunk?.detail ? 0 : chunk?.skyline ? 2 : 1;
+const activeRange = ({ extended, cy, topBand }, budget) =>
+  extended && cy === topBand ? budget.far : 0;
 const yieldToBrowser = () => globalThis.scheduler?.yield?.() ?? new Promise(resolve => setTimeout(resolve, 0));
 const gapTo = (x, z, left, top) => Math.hypot(Math.max(0, left - x, x - left - WIDTH),
   Math.max(0, top - z, z - top - WIDTH));
 const riseTo = (y, cy) => Math.max(0, bandBase(cy) - y, y - bandBase(cy) - BAND_HEIGHT);
 const compareJobs = (a, b) => a.distance - b.distance || a.cz - b.cz || a.cx - b.cx || a.cy - b.cy;
 
-function sampleFocus(x, z, { y, vx = 0, vy = 0, vz = 0, yaw = 0, topBand = 0, falling = false }) {
+function sampleFocus(x, z, { y, vx = 0, vy = 0, vz = 0, yaw = 0, topBand = 0, falling = false, extended = false }) {
   const speed = Math.hypot(vx, vz);
   const lead = Math.min(WIDTH * .92, speed * 2.6);
   const sx = Math.floor(x / SECTOR), sz = Math.floor(z / SECTOR);
@@ -31,16 +38,19 @@ function sampleFocus(x, z, { y, vx = 0, vy = 0, vz = 0, yaw = 0, topBand = 0, fa
   const cy = threeD ? Math.min(topBand, bandAt(y + .0001)) : 0;
   const cx0 = Math.floor((x - BODY_MARGIN) / WIDTH), cx1 = Math.floor((x + BODY_MARGIN) / WIDTH);
   const cz0 = Math.floor((z - BODY_MARGIN) / WIDTH), cz1 = Math.floor((z + BODY_MARGIN) / WIDTH);
-  // Look a full band ahead of a fall so collision arrives before the fast descent.
-  const cy0 = threeD ? Math.min(topBand, bandAt(y - (falling ? BAND_HEIGHT : VERTICAL_PREFETCH))) : cy;
+  // Collision reserve only spans the actual join. A falling body gets an
+  // earlier candidate via its velocity, without requiring three bands at once.
+  const cy0 = threeD ? Math.min(topBand, bandAt(y - VERTICAL_PREFETCH)) : cy;
   const cy1 = threeD ? Math.min(topBand, bandAt(y + VERTICAL_PREFETCH)) : cy;
-  return { key: `${sx},${sz},${sy},${cy},${dx},${dz},${dy},${heading},${cx0},${cx1},${cz0},${cz1},${cy0},${cy1},${threeD},${topBand}`,
+  const landingBand = falling ? Math.min(topBand, bandAt(y + dy * LEVEL)) : cy;
+  return { key: `${sx},${sz},${sy},${cy},${dx},${dz},${dy},${heading},${cx0},${cx1},${cz0},${cz1},${cy0},${cy1},${landingBand},${threeD},${topBand},${extended}`,
     x: (sx + .5) * SECTOR, y: threeD ? (sy + .5) * LEVEL : 0, z: (sz + .5) * SECTOR,
-    dx: dx * SECTOR, dy: dy * LEVEL, dz: dz * SECTOR, yaw: heading * HEADING, cy, threeD, topBand,
-    cx0, cx1, cz0, cz1, cy0, cy1 };
+    dx: dx * SECTOR, dy: dy * LEVEL, dz: dz * SECTOR, yaw: heading * HEADING, cy, threeD, topBand, extended,
+    cx0, cx1, cz0, cz1, cy0, cy1, landingBand };
 }
 
-function planJobs({ x, y, z, dx, dy, dz, yaw, cy, threeD, topBand, cx0, cx1, cz0, cz1, cy0, cy1 }, coarse, previous) {
+function planJobs({ x, y, z, dx, dy, dz, yaw, cy, threeD, topBand, cx0, cx1, cz0, cz1, cy0, cy1, landingBand },
+    coarse, previous, range, capacity) {
   const cx = Math.floor(x / WIDTH), cz = Math.floor(z / WIDTH);
   const maxGap = outlineRadius(coarse);
   const enter = WIDTH * (coarse ? .43 : .56), leave = enter + WIDTH * .27;
@@ -50,9 +60,15 @@ function planJobs({ x, y, z, dx, dy, dz, yaw, cy, threeD, topBand, cx0, cx1, cz0
   const span = threeD ? 3 : 0;
   for (let iy = cy - span; iy <= Math.min(topBand, cy + span); iy++) {
     const vertical = riseTo(y, iy);
-    const reach = iy === topBand || iy === cy ? maxGap : WIDTH * (coarse ? 1.37 : 1.72);
-    if (vertical > reach * .57) continue;
-    for (let iz = cz - 3; iz <= cz + 3; iz++) for (let ix = cx - 3; ix <= cx + 3; ix++) {
+    // Only the sky-facing band needs a long horizon. Preserve nearby tunnels
+    // and all body-overlapping chunks before spending memory on the vista.
+    const reach = range && iy === topBand ? range + SECTOR * 2 :
+      iy === topBand || iy === cy ? maxGap :
+      WIDTH * (range && cy === topBand ? (y >= 0 ? .8 : 1.16) : coarse ? 1.37 : 1.72);
+    if (vertical > reach * .57 && !(iy >= cy0 && iy <= cy1)) continue;
+    const x0 = Math.floor((x - reach) / WIDTH), x1 = Math.floor((x + reach) / WIDTH);
+    const z0 = Math.floor((z - reach) / WIDTH), z1 = Math.floor((z + reach) / WIDTH);
+    for (let iz = z0; iz <= z1; iz++) for (let ix = x0; ix <= x1; ix++) {
       const left = ix * WIDTH, top = iz * WIDTH, key = coord(ix, iz, iy);
       const horizontal = gapTo(x, z, left, top);
       const gap = Math.hypot(horizontal, vertical * 1.7);
@@ -64,7 +80,8 @@ function planJobs({ x, y, z, dx, dy, dz, yaw, cy, threeD, topBand, cx0, cx1, cz0
         Math.hypot(gapTo(x + dx, z + dz, left, top), riseTo(y + dy, iy) * 1.7));
       const soon = Math.hypot(gapTo(x + dx * .4, z + dz * .4, left, top), riseTo(y + dy * .4, iy) * 1.7);
       const u = left + WIDTH / 2 - x, v = top + WIDTH / 2 - z;
-      const landing = ix === cx && iz === cz && iy !== cy && (vertical < VERTICAL_PREFETCH || riseTo(y + dy * .45, iy) < 3.2);
+      const landing = ix === cx && iz === cz && iy !== cy &&
+        (iy === landingBand || vertical < VERTICAL_PREFETCH || riseTo(y + dy * .45, iy) < 3.2);
       const urgent = required || center || landing || (iy === cy && Math.min(gap, soon) < WIDTH * .18);
       const distance = gap * .57 + approach * .43 + .06 * Math.hypot(u, v) - .08 * (u * forwardX + v * forwardZ) +
         Math.abs(iy - cy) * 7 - (landing ? WIDTH * .32 : 0);
@@ -73,20 +90,24 @@ function planJobs({ x, y, z, dx, dy, dz, yaw, cy, threeD, topBand, cx0, cx1, cz0
       const detailRank = (center ? -1e3 : required ? -500 : landing ? -WIDTH * 1.6 : urgent ? -WIDTH : 0) +
         gap * .45 + approach * .55 - (retained ? WIDTH * .25 : 0);
       requiredCount += Number(required);
+      const skyline = Boolean(range && iy === topBand && gap > WIDTH * (previous?.get(key)?.skyline ? 1.94 : 2.26));
       jobs.push({ key, cx: ix, cz: iz, cy: iy, distance: center ? -1e3 : required ? -500 + distance : distance,
-        urgent, inDetailRange, detailRank, detail: false });
+        urgent, inDetailRange, detailRank, detail: false, skyline });
     }
   }
   const detail = jobs.filter(job => job.inDetailRange).sort((a, b) => a.detailRank - b.detailRank || compareJobs(a, b));
-  for (const job of detail.slice(0, Math.max(nearCount(coarse), requiredCount))) job.detail = true;
-  // Leave one spare slot for an anchor or a retained neighbor.
-  const capacity = coarse ? 39 : 51;
+  for (const job of detail.slice(0, Math.max(nearCount(coarse), requiredCount))) {
+    job.detail = true;
+    job.skyline = false;
+  }
   if (jobs.length > capacity) jobs.sort((a, b) => Number(b.detail) - Number(a.detail) || compareJobs(a, b)).length = capacity;
   return jobs.sort(compareJobs);
 }
 
 export function districtJobs(x, z, coarse, motion = {}) {
-  return planJobs(sampleFocus(x, z, motion), coarse);
+  const sample = sampleFocus(x, z, motion), budget = capacities(coarse);
+  const range = activeRange(sample, budget);
+  return planJobs(sample, coarse, undefined, range, range ? budget.vista - 1 : previewCount(coarse));
 }
 
 export class DistrictStream {
@@ -98,9 +119,9 @@ export class DistrictStream {
     this.ready = [];
     this.pins = [];
     this.request = 0;
-    const budget = capacities(coarse);
-    this.detailCapacity = Math.max(MIN_DETAIL_CAPACITY, budget.detail);
-    this.chunkCapacity = budget.chunks;
+    this.budget = capacities(coarse);
+    this.detailCapacity = Math.max(MIN_DETAIL_CAPACITY, this.budget.detail);
+    this.chunkCapacity = this.budget.chunks;
     const workers = coarse || (globalThis.navigator?.hardwareConcurrency ?? 4) < 4 ? 1 : 2;
     try {
       for (let i = 0; i < workers; i++) {
@@ -146,11 +167,15 @@ export class DistrictStream {
     this.y = sample.y;
     this.z = sample.z;
     this.center = coord(Math.floor(x / WIDTH), Math.floor(z / WIDTH), sample.cy);
-    const jobs = planJobs(sample, this.coarse, this.wanted);
+    this.topBand = sample.topBand;
+    const range = this.horizonRange = activeRange(sample, this.budget);
+    this.chunkCapacity = range ? this.budget.vista : this.budget.chunks;
+    const jobs = planJobs(sample, this.coarse, this.wanted, range,
+      range ? this.chunkCapacity - 1 : previewCount(this.coarse));
     this.wanted = new Map(jobs.map(job => [job.key, job]));
     for (const key of this.pins) {
       const existing = this.wanted.get(key);
-      if (existing) { existing.detail = true; continue; }
+      if (existing) { existing.detail = true; existing.skyline = false; continue; }
       const [cx, cz, cy = 0] = key.split(',').map(Number);
       this.wanted.set(key, { key, cx, cz, cy, distance: Infinity, detail: true });
     }
@@ -173,7 +198,26 @@ export class DistrictStream {
       }
       if (this.local && !this.wanted.get(this.local.key)?.urgent) this.local.cancelled = true;
     }
+    this.updateVista();
     this.notify();
+  }
+
+  updateVista() {
+    const range = this.horizonRange;
+    if (!range) { this.view?.setVista?.(0); return; }
+    const { x, z, topBand } = this;
+    const reach = range + SECTOR;
+    let nearest = reach;
+    for (let iz = Math.floor((z - reach) / WIDTH); iz <= Math.floor((z + reach) / WIDTH); iz++) {
+      for (let ix = Math.floor((x - reach) / WIDTH); ix <= Math.floor((x + reach) / WIDTH); ix++) {
+        if (this.land.chunks.has(coord(ix, iz, topBand))) continue;
+        nearest = Math.min(nearest, gapTo(x, z, ix * WIDTH, iz * WIDTH));
+      }
+    }
+    // Leave room for movement within the focus sector. Coarsen changes while
+    // filling rings so a single distant publication doesn't animate the haze.
+    const shown = nearest >= reach ? range : Math.floor((nearest - SECTOR) / 12) * 12;
+    this.view?.setVista?.(Math.max(0, shown));
   }
 
   cancel(slot) {
@@ -185,8 +229,8 @@ export class DistrictStream {
 
   relevant(job) {
     const wanted = this.wanted.get(job.key);
-    return !job.cancelled && wanted && (job.detail === wanted.detail ||
-      (!job.detail && !wanted.urgent && !this.land.chunks.has(job.key)));
+    return !job.cancelled && wanted && (lod(job) === lod(wanted) ||
+      (lod(job) > lod(wanted) && !wanted.urgent && !this.land.chunks.has(job.key)));
   }
 
   release(job) {
@@ -226,7 +270,7 @@ export class DistrictStream {
     let best, priority = Infinity;
     for (const [key, job] of this.wanted) {
       const chunk = this.land.chunks.get(key);
-      if (this.inFlight.has(key) || chunk?.detail === job.detail || (atCapacity && job.detail)) continue;
+      if (this.inFlight.has(key) || (chunk && lod(chunk) === lod(job)) || (atCapacity && job.detail)) continue;
       const score = this.priority(job, atCapacity);
       if (!best || score < priority) { best = job; priority = score; }
     }
@@ -238,12 +282,13 @@ export class DistrictStream {
   }
 
   eviction(force) {
-    let key, farthest = force ? -Infinity : outlineRadius(this.coarse) + WIDTH * .34;
+    let key, farthest = force ? -Infinity : WIDTH * .34;
     for (const [id, chunk] of this.land.chunks) {
       if (this.wanted.has(id)) continue;
       const dy = riseTo(this.y, chunk.cy ?? 0) * 1.7;
-      const gap = Math.hypot(gapTo(this.x, this.z, chunk.cx * WIDTH, chunk.cz * WIDTH), dy);
-      if (gap > farthest) { key = id; farthest = gap; }
+      const radius = this.horizonRange && chunk.cy === this.topBand ? this.horizonRange + SECTOR * 2 : outlineRadius(this.coarse);
+      const excess = Math.hypot(gapTo(this.x, this.z, chunk.cx * WIDTH, chunk.cz * WIDTH), dy) - radius;
+      if (excess > farthest) { key = id; farthest = excess; }
     }
     return key;
   }
@@ -280,9 +325,12 @@ export class DistrictStream {
       this.view.install(result.chunk, result.geometry);
       this.land.install(result.chunk);
       if (previous) this.view.drop(previous);
+      else if (result.chunk.cy === this.topBand && this.horizonRange) this.updateVista();
     } else if (evict !== undefined) {
-      this.view.drop(this.land.chunks.get(evict));
+      const chunk = this.land.chunks.get(evict);
+      this.view.drop(chunk);
       this.land.drop(evict);
+      if (chunk.cy === this.topBand && this.horizonRange) this.updateVista();
     }
     for (const slot of this.pool) {
       if (slot.job) continue;
@@ -295,13 +343,15 @@ export class DistrictStream {
       const job = this.take();
       if (job) this.runLocal(job);
     }
-    if (this.ready.length || this.eviction(false) !== undefined) this.notify();
+    if (this.ready.length || (evict !== undefined && this.land.chunks.size > this.chunkCapacity) ||
+      this.eviction(false) !== undefined) this.notify();
   }
 
   dispatch(slot, job) {
     if (!job) return;
     slot.job = job;
-    try { slot.worker.postMessage({ id: job.id, seed: this.seed, cx: job.cx, cz: job.cz, cy: job.cy, detail: job.detail }); }
+    try { slot.worker.postMessage({ id: job.id, seed: this.seed, cx: job.cx, cz: job.cz, cy: job.cy,
+      detail: job.detail, skyline: job.skyline }); }
     catch { this.fallback(); }
   }
 

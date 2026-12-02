@@ -1,7 +1,7 @@
 import { DIRECTIONS, SIZE, TILE, LEVEL, WIDTH, ROCK_DEPTH, SLAB_DEPTH } from './grid.js';
-import { MeshWriter, TOP, SIDE_FACES, BOTTOM, bounds, lathe, moulding, stairSolid } from './kit-mesh.js';
+import { MeshWriter, TOP, SIDE_FACES, BOTTOM, bounds, extrude, lathe, moulding, stairSolid } from './kit-mesh.js';
 import { MIN_Y, fieldAt, seedHash } from './world-grid.js';
-import { doorway, excavation, faceFrame as frameFor, isRoom } from './kit-shell.js';
+import { canFenestrate, doorway, excavation, faceFrame as frameFor, isRoom } from './kit-shell.js';
 import { frameBox, wallBox, frameObstacle, belt, column, archWall, windowWall, barrel, dome, pavilion, pilaster } from './kit-architecture.js';
 import { pocket } from './kit-terrain.js';
 import { buildCore, buildDeck, buildCanopy, WALK_HALF } from './kit-stratum.js';
@@ -91,41 +91,38 @@ function placeRoom(mesh, cell, origin, context) {
     if (passage && adjacent?.kind === 'core') continue;
     const top = shared ? Math.max(underside, y + LEVEL - (upperSlabs[d]?.depth ??
       (context.upperNeighbors[d]?.kind === 'solid' ? 0 : SLAB_DEPTH))) : underside;
-    const guard = gallery && !passage && has(cell.rails, d);
-    // Keep facade trim within this district, including when a second, closed
-    // facade is generated independently on the other side of the border.
-    const v0 = shared ? -.26 : context.edge[d] ? .32 : 0;
+    // At district edges leave the socket profile invariant and keep trim inboard.
+    const v0 = shared ? -.26 : 0;
     const v1 = shared ? .26 : .55;
-    const isExterior = !shared && adjacent?.kind !== 'solid';
-    const fancy = isExterior || cell.feature === 'vault';
-    if (passage || guard) {
-      const wide = gallery && (guard || !shared);
-      doorway(mesh, cell, d, frame, top, y, v0, v1, { wide, trim: fancy, frontOnly: isExterior, pointed: style === 1 ? .44 : 0, topCap: false, ends: 0 });
-      if (guard) guardrail(mesh, frame, HALF - 1.78, HALF + 1.78, y, y, v1 + .055, context.style);
-      if (gallery && isExterior && mesh.detail && (guard || variation > .3)) {
+    const exterior = !shared && adjacent?.kind !== 'solid' && adjacent?.kind !== 'core';
+    const trim = !context.edge[d] && (exterior || cell.feature === 'vault');
+    if (passage) {
+      const wide = gallery && !shared && !context.edge[d] && adjacent?.kind !== 'stair' && adjacent?.kind !== 'landing';
+      doorway(mesh, cell, d, frame, top, y, v0, v1, { wide, trim, frontOnly: exterior,
+        pointed: style === 1 && !context.edge[d] ? .44 : 0, topCap: false, ends: 0 });
+      if (gallery && exterior && mesh.detail && !context.edge[d] && variation > .3) {
         for (const u of [1.16, TILE - 1.16]) {
           const [px, , pz] = frame(u, y, v0 - .005);
           column(mesh, px, pz, y, top - y - .19, .215, true, (style + (cell.variant ?? 0)) & 3);
         }
       }
-    } else if (isExterior) {
+    } else if (canFenestrate(context, d)) {
       const family = tower ? (style + 1) & 3 : style;
       // Perpendicular walls provide the return at the facade corner, not each window bay.
-      windowWall(mesh, frame, 0, TILE, y, top, v0, v1, family, variation, gallery && y >= 0 && variation > .63,
-        { ends: 0 });
+      windowWall(mesh, frame, 0, TILE, y, top, v0, v1, family, { ends: 0 });
       if (mesh.detail && (tower || variation < .36)) {
         for (const u of [.55, TILE - .55]) pilaster(mesh, frame, u, y + .02, top - .19, v0, .13);
       }
     } else {
-      wallBox(mesh, frame, 0, y, v0, TILE, top, v1);
+      wallBox(mesh, frame, 0, y, v0, TILE, top, v1, { ends: 0 });
       frameObstacle(mesh, frame, 0, y, v0, TILE, top, v1);
     }
-    if (isExterior) {
+    if (exterior && !context.edge[d] && !mesh.skyline) {
       belt(mesh, frame, .015, TILE - .015, top - .16, v1 - v0, v0);
       if (mesh.detail) belt(mesh, frame, .055, TILE - .055, top - .34, v1 - v0, v0 + .035);
     }
   }
-  if (!buried && cell.corners) for (const [i, dx, dz, a, b] of [[0, 1, 1, 3, 0], [1, -1, 1, 0, 1], [2, -1, -1, 1, 2], [3, 1, -1, 2, 3]]) {
+  if (!buried && !mesh.skyline && cell.corners) for (const [i, dx, dz, a, b] of [[0, 1, 1, 3, 0], [1, -1, 1, 0, 1], [2, -1, -1, 1, 2], [3, 1, -1, 2, 3]]) {
     if (!(cell.corners & (1 << i)) || isRoom(neighbors[a]) || isRoom(neighbors[b])) continue;
     // High inboard corbels mark selected exterior turns without narrowing the floor or port.
     const u = x + (dx < 0 ? TILE : 0) + dx * .47, v = z + (dz < 0 ? TILE : 0) + dz * .47;
@@ -135,7 +132,7 @@ function placeRoom(mesh, cell, origin, context) {
       [[-.11, ceiling - .48], [.13, ceiling - .15], [.13, ceiling]];
     moulding(mesh, u, v, .25, .25, profile, 3);
   }
-  if (gallery && (cell.feature === 'vault' || (!buried && variation > .73))) {
+  if (gallery && (cell.feature === 'vault' || (!buried && !mesh.skyline && variation > .73))) {
     const frame = frameFor(x, z, cell.dir & 1);
     barrel(mesh, frame, HALF, y + 2.53, HALF - .59, 1.28, .49, TILE - .49);
     if (cell.feature === 'vault') {
@@ -215,7 +212,7 @@ function guardrail(mesh, frame, a, b, y0, y1, v, style = 0, clippedEnds = false,
     const [px, py, pz] = frame(u, base(u), v);
     if (mesh.detail && !iron) {
       lathe(mesh, px, pz, [[.104,py + .11],[.059,py + .27],[.105,py + .47],
-        [.061,py + .70],[.089,py + .87]], 4);
+        [.061,py + .70],[.089,py + .87]], 4, { caps: 0 });
     } else {
       const r = iron ? .031 : .07;
       mesh.box(px - r, py + .015, pz - r, px + r, py + h - .075, pz + r);
@@ -239,6 +236,30 @@ function guardrail(mesh, frame, a, b, y0, y1, v, style = 0, clippedEnds = false,
   }
 }
 
+const STAIR_APRON = .46, CHEEK_TOP = 1.14;
+
+function stairCheek(mesh, frame, edge, sign, y) {
+  const across = (s, h, v) => frame(edge + v * sign, h, s);
+  const inner = -.022, outer = .24;
+  const stations = [[0, y], [STAIR_APRON, y], [TILE - STAIR_APRON, y + LEVEL], [TILE, y + LEVEL]];
+  for (let i = 1; i < stations.length; i++) {
+    const [a, lo] = stations[i - 1], [b, hi] = stations[i];
+    const base = .17;
+    // The parapet laps into the stair body, including over the flat aprons.
+    // Only the two exposed ends need caps; adjacent prisms share their sides.
+    const skip = (i > 1 ? 8 : 0) | (i < stations.length - 1 ? 2 : 0);
+    extrude(mesh, across, [[a, lo - base], [b, hi - base], [b, hi + CHEEK_TOP], [a, lo + CHEEK_TOP]],
+      inner, outer, 3, skip);
+    if (!mesh.collision) continue;
+    const count = Math.max(1, Math.ceil((hi - lo) / .12));
+    for (let j = 0; j < count; j++) {
+      const t0 = j / count, t1 = (j + 1) / count;
+      frameObstacle(mesh, across, a + (b - a) * t0, lo + (hi - lo) * t0 - base, inner,
+        a + (b - a) * t1, lo + (hi - lo) * t1 + CHEEK_TOP, outer);
+    }
+  }
+}
+
 function stairs(mesh, cell, origin, context) {
   const { x, y, z } = origin;
   const d = cell.dir & 3;
@@ -252,19 +273,18 @@ function stairs(mesh, cell, origin, context) {
     // Only the solid, rectangular foundation covers the whole filler cheek.
     const mask = (SIDE_FACES | BOTTOM) & ~(grounded ? 1 << towardFlight : 0);
     flatSlab(mesh, x0, z0, x1, z1, y - .022, .25, true, mask);
-  }
-  stairSolid(mesh, frame, l, r, TILE, y, LEVEL, d, .46, grounded ? .42 : .31, grounded);
-  for (const [edge, sign] of [[l,-1],[r,1]]) {
-    const stringer = (s, h, v) => frame(edge + v * sign, h, s);
-    // Both handed stringers follow the support's flat aprons at the ends.
-    const width = .106 + ((cell.variant ?? 0) & 1) * .014;
-    beam(mesh, stringer, 0, TILE, y + .12, y + LEVEL + .12, 0, width, .43);
-    const lateral = (d + (sign === -1 ? 1 : 3)) & 3;
-    const head = context.above?.kind === 'landing' ? context.above : null;
-    if (!atGrade || has(cell.rails, lateral) || has(head?.rails, lateral)) {
-      guardrail(mesh, stringer, .055, TILE - .055, y + .037, y + LEVEL - .037, 0, context.style);
+    const lateral = opposite(towardFlight);
+    const next = context.neighbors[lateral];
+    // Grade wings can continue onto paving but must not end in a light well.
+    if (!context.neighborSlabs[lateral]?.full && next?.kind !== 'solid' && next?.kind !== 'core') {
+      const edgeFrame = frameFor(x, z, lateral);
+      frameBox(mesh, edgeFrame, 0, y - .022, .016, TILE, y + CHEEK_TOP, .23, SIDE_FACES | TOP);
+      frameObstacle(mesh, edgeFrame, 0, y - .022, .016, TILE, y + CHEEK_TOP, .23);
     }
   }
+  stairSolid(mesh, frame, l, r, TILE, y, LEVEL, d, STAIR_APRON, grounded ? .42 : .31, grounded);
+  stairCheek(mesh, frame, l, -1, y);
+  stairCheek(mesh, frame, r, 1, y);
 }
 
 // A port opens only onto the flight width. The approach slab owns the two
@@ -281,8 +301,8 @@ function stairMouths(mesh, cell, { x, y, z }, { slab, neighbors }) {
     for (const [a, b] of [[HALF - half, HALF - STAIR_HALF], [HALF + STAIR_HALF, HALF + half]]) {
       if (b <= a) continue;
       // The slab owns the underside; the coping is inset from the walkable socket.
-      frameBox(mesh, frame, a, y, .018, b, y + 1.06, .25, SIDE_FACES | TOP);
-      frameObstacle(mesh, frame, a, y, .018, b, y + 1.06, .25);
+      frameBox(mesh, frame, a, y, .018, b, y + CHEEK_TOP, .25, SIDE_FACES | TOP);
+      frameObstacle(mesh, frame, a, y, .018, b, y + CHEEK_TOP, .25);
     }
   }
 }
@@ -545,7 +565,7 @@ function roof(mesh, cell, origin, context) {
 }
 
 function solid(mesh, cell, origin, context) {
-  const { x, y, z, variation } = origin;
+  const { x, y, z } = origin;
   if (isPlantedLintel(cell, context.below, context.grade ? 0 : -1)) {
     for (const a of [ARCADE_INSET, TILE - ARCADE_INSET]) for (const b of [ARCADE_INSET, TILE - ARCADE_INSET]) {
       column(mesh, x + a, z + b, y - LEVEL, LEVEL + .024, ARCADE_RADIUS, true, context.style);
@@ -553,23 +573,13 @@ function solid(mesh, cell, origin, context) {
   }
   const renderingTop = y + LEVEL - (context.aboveSlab?.full ? context.aboveSlab.depth : 0);
   let mask = (context.below?.kind !== 'solid' ? BOTTOM : 0) | (context.above ? 0 : TOP);
-  const high = y >= LEVEL && (context.below?.kind === 'solid' || context.above?.kind === 'solid');
-  const bay = !context.buried && (high || (mesh.detail && variation > .36));
   for (let d = 0; d < 4; d++) {
     const adjacent = context.neighbors[d];
     if (adjacent?.kind === 'solid') continue;
-    if (!bay || isRoom(adjacent) || context.edge[d]) {
-      mask |= 1 << d;
-      continue;
-    }
-    const f = frameFor(x, z, d);
-    const base = y + .33, spring = 1.71, rise = .83;
-    const r = high ? 1.67 : 1.24, inset = high ? .29 : .205;
-    archWall(mesh, f, { a: 0, b: TILE, center: HALF, base, top: renderingTop, spring, rise, radius: r,
-      v0: 0, v1: inset, collide: false, trim: mesh.detail, frontOnly: true,
-      window: true, blind: true, topCap: false, ends: 0, pointed: context.style === 1 ? .57 : 0 });
-    frameBox(mesh, f, 0, y, 0, TILE, base, inset, 5);
-    if (mesh.detail) for (const u of [1.01, TILE - 1.01]) pilaster(mesh, f, u, y + .02, renderingTop - .13, 0, .185);
+    mask |= 1 << d;
+    if (context.buried || context.edge[d] || !canFenestrate(context, d) || mesh.skyline) continue;
+    // A continuous belt identifies load-bearing masonry without a fake aperture.
+    belt(mesh, frameFor(x, z, d), .12, TILE - .12, renderingTop - .23, .08, 0);
   }
   mesh.box(x, y, z, x + TILE, renderingTop, z + TILE, mask);
   mesh.obstruction(x, y, z, x + TILE, renderingTop, z + TILE);
@@ -602,7 +612,7 @@ export function* geometryFootingSites(district) {
 
 // Mesh positions and collision are in local meters. No dependency on Three.js or browser APIs.
 // Normals are signed-normalized bytes; ambient stores local contact visibility.
-export function* buildGeometrySteps(district, { detail = true, collision = detail, packed = false } = {}) {
+export function* buildGeometrySteps(district, { detail = true, collision = detail, packed = false, skyline = false } = {}) {
   const supplied = district.cells;
   const cells = new Map();
   for (const cell of supplied) {
@@ -610,6 +620,7 @@ export function* buildGeometrySteps(district, { detail = true, collision = detai
     cells.set(key(cell.x, cell.y, cell.z), cell);
   }
   const mesh = new MeshWriter(detail, collision, cells.size, packed);
+  mesh.skyline = skyline && !detail;
   const cy = district.cy ?? 0;
   // Standalone kit fixtures have no neighboring bands. Streamed bands stay open at the core.
   if (district.cy == null) {

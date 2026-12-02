@@ -55,18 +55,25 @@
       </button>
     </div>
 
-    <aside id="stage-atlas" class="atlas glass" aria-labelledby="atlas-name" hidden>
-      <div class="atlas-head">
-        <h2 id="atlas-name">{{ t.map | escape }}</h2>
-        <div class="bearing">
-          <span class="sr-only">{{ t.compass | escape }}:</span>
-          <span id="bearing-value"></span>
+    <div class="hud-left">
+      <dl class="render-perf glass" id="render-perf" aria-label="{{ t.performance.title | escape }}">
+        <dt>FPS</dt><dd id="render-fps">&ndash;</dd>
+        <dt>{{ t.performance.triangles | escape }}</dt><dd id="render-triangles">&ndash;</dd>
+        <dt>{{ t.performance.calls | escape }}</dt><dd id="render-calls">&ndash;</dd>
+      </dl>
+      <aside id="stage-atlas" class="atlas glass" aria-labelledby="atlas-name" hidden>
+        <div class="atlas-head">
+          <h2 id="atlas-name">{{ t.map | escape }}</h2>
+          <div class="bearing">
+            <span class="sr-only">{{ t.compass | escape }}:</span>
+            <span id="bearing-value"></span>
+          </div>
         </div>
-      </div>
-      <canvas id="map" width="150" height="150" role="img" aria-label="{{ t.mapCanvas | escape }}" aria-describedby="plan-description">{{ t.mapCanvas | escape }}</canvas>
-      <p class="sr-only" id="plan-description">{{ t.mapDescription | escape }}</p>
-      <dl class="location"><dt class="sr-only">{{ t.altitude | escape }}</dt><dd id="altitude"></dd></dl>
-    </aside>
+        <canvas id="map" width="150" height="150" role="img" aria-label="{{ t.mapCanvas | escape }}" aria-describedby="plan-description">{{ t.mapCanvas | escape }}</canvas>
+        <p class="sr-only" id="plan-description">{{ t.mapDescription | escape }}</p>
+        <dl class="location"><dt class="sr-only">{{ t.altitude | escape }}</dt><dd id="altitude"></dd></dl>
+      </aside>
+    </div>
     <pre id="game-debug" class="game-debug glass" hidden></pre>
 
     <p id="control-hint" class="control-hint" role="status"></p>

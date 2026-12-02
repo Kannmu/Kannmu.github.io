@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { WIDTH, coord } from '../../docs/games/foldlight/grid.js';
+import { VISTA_FAR, WIDTH, coord } from '../../docs/games/foldlight/grid.js';
 import { DistrictStream, districtJobs } from '../../docs/games/foldlight/district-stream.js';
 import { Land } from '../../docs/games/foldlight/spatial.js';
 import { POSITION_SCALE } from '../../docs/games/foldlight/kit-mesh.js';
@@ -38,10 +38,10 @@ class WorkerStub {
   }
   complete(error) {
     if (!this.pending) return;
-    const { id, cx, cz, cy, detail } = this.pending;
+    const { id, cx, cz, cy, detail, skyline } = this.pending;
     this.pending = undefined;
     const data = error ? { id, error } : id === this.cancelled ? { id, cancelled: true } :
-      { id, result: { chunk: { cx, cz, cy, detail }, geometry: {} } };
+      { id, result: { chunk: { cx, cz, cy, detail, skyline }, geometry: {} } };
     this.onmessage({ data });
     return data;
   }
@@ -62,19 +62,21 @@ function fixture(t, coarse) {
   stubGlobal(t, 'navigator', { hardwareConcurrency: 8 });
   const land = new Land();
   let wakes = 0;
-  const plotted = new Set(), errors = [];
-  const view = { install(chunk) { plotted.add(chunk); }, drop(chunk) { plotted.delete(chunk); } };
+  const plotted = new Set(), errors = [], ranges = [];
+  const view = { install(chunk) { plotted.add(chunk); }, drop(chunk) { plotted.delete(chunk); },
+    setVista(range) { if (ranges.at(-1) !== range) ranges.push(range); } };
   const stream = new DistrictStream('stream-fixture', land, view, () => { wakes++; }, error => errors.push(error), coarse);
   t.after(() => stream.dispose());
-  return { stream, land, plotted, errors, get wakes() { return wakes; } };
+  return { stream, land, plotted, errors, ranges, get wakes() { return wakes; } };
 }
 
 function settle({ stream, land, plotted, errors }) {
-  for (let frame = 0; frame < 110; frame++) {
+  for (let frame = 0; frame < stream.chunkCapacity * 2 + 20; frame++) {
     const previous = new Map(land.chunks);
     stream.pump();
     assert.ok([...land.chunks.values()].filter(c => c.detail).length <= stream.detailCapacity);
-    assert.ok(land.chunks.size <= stream.chunkCapacity);
+    assert.ok(land.chunks.size <= Math.max(previous.size, stream.chunkCapacity),
+      'an over-budget transition never allocates another district');
     assert.equal(plotted.size, land.chunks.size);
     assert.ok(stream.inFlight.size <= stream.pool.length + 1);
     const changed = [...land.chunks].filter(([key, chunk]) => previous.get(key) !== chunk).length +
@@ -85,8 +87,36 @@ function settle({ stream, land, plotted, errors }) {
   }
   assert.deepEqual(errors, []);
   assert.equal(stream.inFlight.size, 0);
-  for (const job of stream.wanted.values()) assert.equal(land.chunks.get(job.key)?.detail, job.detail, job.key);
+  assert.ok(land.chunks.size <= stream.chunkCapacity);
+  for (const job of stream.wanted.values()) {
+    const chunk = land.chunks.get(job.key);
+    assert.equal(chunk?.detail, job.detail, job.key);
+    assert.equal(Boolean(chunk.skyline), Boolean(job.skyline), job.key);
+  }
 }
+
+for (const coarse of [false, true]) test(`wider LOD fill extends haze only with continuous coverage (${coarse ? 'coarse' : 'desktop'})`, t => {
+  const sim = fixture(t, coarse), { stream, land, ranges } = sim;
+  stream.focus(middle, middle, { y: 0 });
+  settle(sim);
+  const previewSize = land.chunks.size;
+  assert.equal(ranges.at(-1), 0);
+  stream.focus(middle, middle, { y: 0, extended: true });
+  assert.ok(ranges.at(-1) < 190, 'a distant ring is not visible before it arrives');
+  settle(sim);
+  assert.equal(ranges.at(-1), coarse ? VISTA_FAR.coarse : VISTA_FAR.desktop);
+  assert.ok(land.chunks.size > 1.65 * previewSize);
+  assert.ok([...land.chunks.values()].filter(c => c.skyline).length >= 25);
+  assert.equal(land.at(middle, middle).detail, true);
+  stream.focus(30 * WIDTH, 0, { y: 0, extended: true });
+  assert.equal(ranges.at(-1), 0, 'leaving the loaded disk immediately restores the preview haze');
+  settle(sim);
+  assert.equal(ranges.at(-1), coarse ? VISTA_FAR.coarse : VISTA_FAR.desktop);
+  stream.focus(30 * WIDTH, 0, { y: -11, extended: true });
+  settle(sim);
+  assert.equal(ranges.at(-1), 0);
+  assert.ok(land.chunks.size <= previewSize + 1);
+});
 
 test('distant detail is downgraded and travel cannot accumulate geometry', t => {
   const sim = fixture(t, false);

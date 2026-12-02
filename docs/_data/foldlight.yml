@@ -19,6 +19,10 @@ en:
   seedLabel: World seed
   open: Open
   map: Plan
+  performance:
+    title: Rendering performance
+    triangles: Triangles
+    calls: Draw calls
   mapCanvas: Local city plan
   mapDescription: The center arrow is you. Gold lines mark bridges. Double arrows mark stairs between levels.
   mapLayer: Plan level
@@ -61,6 +65,10 @@ zh-CN:
   seedLabel: 世界种子
   open: 打开
   map: 平面图
+  performance:
+    title: 渲染性能
+    triangles: 三角面
+    calls: 绘制调用
   mapCanvas: 城市局部平面图
   mapDescription: 中央箭头是你。金线是连桥，双箭头是跨层楼梯。
   mapLayer: 平面图层位

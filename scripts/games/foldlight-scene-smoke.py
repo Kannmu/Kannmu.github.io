@@ -4,6 +4,7 @@ from io import BytesIO
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 from math import pi
+import re
 
 from PIL import Image, ImageChops, ImageStat
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError, expect, sync_playwright
@@ -212,6 +213,9 @@ def monitor(page):
               const gl = view.renderer.getContext(), debug = gl.getExtension('WEBGL_debug_renderer_info');
               return {districts: land.chunks.size, bands: new Set([...land.chunks.values()].map(c => c.cy ?? 0)).size,
                 detail: [...land.chunks.values()].filter(c => c.detail).length,
+                skyline: [...land.chunks.values()].filter(c => c.skyline).length,
+                horizon: view.scene.fog.far,
+                shadows: view.renderStats?.shadowCalls ?? 0,
                 readyMs: Math.round(window.sceneReady ?? 0),
                 draws: view.renderer.info.render.calls, triangles: view.renderer.info.render.triangles,
                 scale: +view.scale.toFixed(2), renderer: debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : 'unreported'};
@@ -254,8 +258,8 @@ def pixels(page, *, neutral=True):
     luminance = region.convert('L')
     assert ImageStat.Stat(luminance).stddev[0] > 7, 'The rendered city is blank or has too little contrast'
     if neutral:
-        # White geometry still picks up the sky, sun and local light colors.
-        colored = sum(max(rgb) - min(rgb) > 30 for rgb in region.getdata())
+        # Count strongly saturated pixels, not the warm cast from indirect light.
+        colored = sum(max(rgb) - min(rgb) > 48 for rgb in region.getdata())
         assert colored < luminance.width * luminance.height * .025, f'{colored} colored samples in the white city'
     return luminance
 
@@ -525,7 +529,8 @@ def streaming_walk(page, shot):
       rawJS: performance.getEntriesByType('resource').filter(r => /[.]js$/.test(new URL(r.name).pathname) && r.name.includes('/games/foldlight/'))
         .reduce((n,r) => n+r.decodedBodySize, 0)})''')
     shot(page, 'streaming-street')
-    assert profile['districts'] <= 52 and profile['detail'] <= 11, profile
+    assert profile['districts'] <= 126 and profile['detail'] <= 11, profile
+    assert profile['skyline'] > 0 and profile['horizon'] > 176, profile
     assert profile['samples'] > 15, profile
     print(f'First-person profile, two street boundary crossings: {profile}', flush=True)
 
@@ -643,6 +648,9 @@ def main(argv=None):
             start_from_live_cover(page, shot)
             viewport_frames(page)
         expect(page.locator('#game')).to_have_attribute('data-locked', 'false')
+        expect(page.locator('#render-perf')).to_be_visible()
+        expect(page.locator('#render-calls')).to_have_text(re.compile(r'^\d'))
+        expect(page.locator('#render-triangles')).to_have_text(re.compile(r'^\d'))
         assert page.evaluate('document.pointerLockElement === null && !window.testPointerLockRequests'), (
             'Native Pointer Lock was attempted')
         if args.profile_only:
@@ -685,6 +693,10 @@ def main(argv=None):
         mobile.locator('#toggle-map').tap()
         expect(mobile.locator('#stage-atlas')).to_be_visible()
         expect(mobile.locator('#bearing-value')).not_to_have_text('')
+        expect(mobile.locator('#render-perf')).to_be_visible()
+        expect(mobile.locator('#render-triangles')).to_have_text(re.compile(r'^\d'))
+        panel, atlas = (mobile.locator(selector).bounding_box() for selector in ('#render-perf', '#stage-atlas'))
+        assert panel['y'] + panel['height'] <= atlas['y'], (panel, atlas)
         before = pixels(mobile)
         shot(mobile, 'mobile-street-zh')
         bearing = mobile.locator('#bearing-value').inner_text()

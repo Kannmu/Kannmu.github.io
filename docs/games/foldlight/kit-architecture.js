@@ -60,7 +60,7 @@ export function column(mesh, x, z, y, h, r, collision = false, family = 0) {
     const waist = family === 1 ? .75 : family === 3 ? 1 : .84;
     const collar = family === 3 ? 1.21 : 1.05;
     lathe(mesh, x, z, [[r * 1.27,y + .13],[r * .99,y + .26],[r * waist,y + h - .40],
-      [r * collar,y + h - .22],[r * 1.29,y + h - .15]], round ? 8 : 4, { smooth: round });
+      [r * collar,y + h - .22],[r * 1.29,y + h - .15]], round ? 8 : 4, { caps: 0, smooth: round });
   } else {
     lathe(mesh, x, z, [[r,y + .12],[r * .84,y + h - .15]], 4, { caps: 0 });
   }
@@ -68,14 +68,19 @@ export function column(mesh, x, z, y, h, r, collision = false, family = 0) {
   if (collision) mesh.obstruction(x - plinth, y, z - plinth, x + plinth, y + h, z + plinth);
 }
 
-// The arch's backing owns the actual opening. Cut stone follows the exact intrados, with
-// shallow radial joints in the extra facade layer so seams never turn into collision holes.
+function curveNormal(du, dy, along, sign = 1) {
+  const scale = 127 * sign / Math.hypot(du, dy);
+  return [Math.round(scale * dy * along[0]), Math.round(-scale * du), Math.round(scale * dy * along[2])];
+}
+
+// The masonry web, reveal and collision are built from the same aperture.
+// Projecting trim stays outside the opening.
 export function archWall(mesh, frame, options) {
   const { a, b, center, base, top, spring, rise, radius, v0, v1, collide = true,
-    trim = true, frontOnly = false, window = false, blind = false, pointed = 0, topCap = true, bottomCap = false, ends = 10 } = options;
-  // Shared perimeter coordinates keep the aperture intact across LODs.
-  const steps = rise ? (window ? 4 : 8) : 1;
-  const rim = window ? .133 : .27;
+    trim = true, frontOnly = false, window = false, pointed = 0, topCap = true, bottomCap = false, ends = 10 } = options;
+  // Use the same reveal, clearance and silhouette in both render levels.
+  const steps = rise ? (window && pointed > .5 ? 4 : 8) : 1;
+  const rim = .27;
   const openLeft = center - radius, openRight = center + radius;
   const shoulder = (t, extra = 0) => archPoint(center, base, spring, rise, radius, t, pointed, extra);
   const web = Array.from({ length: steps + 1 }, (_, i) => shoulder(i / steps));
@@ -85,11 +90,7 @@ export function archWall(mesh, frame, options) {
   const [ux, , uz] = frame(1, 0, 0);
   const alongU = [ux - inside, 0, uz - along];
   const springY = base + spring;
-  if (blind) {
-    mesh.face([[openLeft, base], [openRight, base], ...web.toReversed()].map(p => frame(...p, v1)), front);
-    mesh.face([frame(openLeft, base, v0), frame(openRight, base, v0), frame(openRight, base, v1), frame(openLeft, base, v1)], [0, 1, 0]);
-  }
-  for (const [v, normal] of blind ? [[v0, front]] : [[v0, front], [v1, back]]) {
+  for (const [v, normal] of [[v0, front], [v1, back]]) {
     mesh.face([[a, base], [openLeft, base], [openLeft, springY], [openLeft, top], [a, top]].map(p => frame(...p, v)),
       normal, false, undefined, [0, 1, 2, 0, 2, 3, 0, 3, 4]);
     mesh.face([[b, base], [openRight, base], [openRight, springY], [openRight, top], [b, top]].map(p => frame(...p, v)),
@@ -118,15 +119,38 @@ export function archWall(mesh, frame, options) {
     mesh.face([frame(edge, base, v0), frame(edge, base, v1), frame(edge, springY, v1), frame(edge, springY, v0)],
       [alongU[0] * sign, 0, alongU[2] * sign], false, jambAmbient);
   }
+  const smooth = rise > 0 && pointed < .5;
+  if (smooth) {
+    const points = [], light = [], normals = [];
+    for (let i = 0; i <= steps; i++) {
+      const before = web[Math.max(0, i - 1)], after = web[Math.min(steps, i + 1)];
+      const n = curveNormal(after[0] - before[0], after[1] - before[1], alongU);
+      points.push(frame(...web[i], v0), frame(...web[i], v1));
+      light.push(255, 219);
+      normals.push(n, n);
+    }
+    mesh.face(points, [0, -1, 0], true, light, undefined, normals);
+  }
   for (let i = 0; i < steps; i++) {
     const left = web[i], right = web[i + 1];
-    mesh.face([frame(...left, v0), frame(...right, v0), frame(...right, v1), frame(...left, v1)], [0, -1, 0], false, soffitAmbient);
-    if (collide) frameObstacle(mesh, frame, left[0], Math.min(left[1], right[1]), v0, right[0], top, v1);
+    if (!smooth) mesh.face([frame(...left, v0), frame(...right, v0), frame(...right, v1), frame(...left, v1)],
+      [0, -1, 0], false, soffitAmbient);
+    if (collide) {
+      // Collision boxes follow each visible straight reveal segment. Narrow
+      // vertical steps keep a low box from closing the top of the aperture.
+      const count = Math.ceil(Math.abs(right[1] - left[1]) / .075) || 1;
+      for (let j = 0; j < count; j++) {
+        const a = j / count, b = (j + 1) / count;
+        frameObstacle(mesh, frame, left[0] + (right[0] - left[0]) * a,
+          left[1] + (right[1] - left[1]) * (right[1] > left[1] ? a : b), v0,
+          left[0] + (right[0] - left[0]) * b, top, v1);
+      }
+    }
   }
   // One continuous projecting arch band. Segment joints share their vertices
   // instead of putting narrow grooves into the white surface.
   const band = mesh.detail && trim ? web.map((_, i) => [shoulder(i / steps, .014), shoulder(i / steps, rim)]) : null;
-  if (band) for (const [v, normal, width] of frontOnly || window ? [[v0, front, window ? .062 : .108]] : [[v0, front, .108], [v1, back, .04]]) {
+  if (band) for (const [v, normal, width] of frontOnly ? [[v0, front, .108]] : [[v0, front, .108], [v1, back, .04]]) {
     const offset = v === v0 ? v - width : v + width;
     mesh.face(band.flatMap(pair => pair.map(p => frame(...p, offset))), normal, true);
     for (let i = 0; i < steps; i++) for (const edge of [0, 1]) {
@@ -142,7 +166,7 @@ export function archWall(mesh, frame, options) {
   if (!trim || window) return;
   const depth = v1 - v0;
   if (mesh.detail) {
-    for (const u of [openLeft - .13, openRight + .13]) {
+    for (const u of [openLeft - .20, openRight + .20]) {
       frameBox(mesh, frame, u - .17, base, v0 - .12, u + .17, base + .22, v1 + .09);
       frameBox(mesh, frame, u - .112, base + .22, v0 - .055, u + .112, base + spring - .09, v1 + .055);
       belt(mesh, frame, u - .195, u + .195, base + spring - .115, depth, v0);
@@ -150,50 +174,35 @@ export function archWall(mesh, frame, options) {
   }
 }
 
-// [bay count, half-width, sill, spring, rise, pointedness]. Both LODs keep these apertures.
+// [bay count, half-width, sill, spring, rise, pointedness].
 const WINDOWS = [
-  [2, .78, 1.03, 1.14, .63, 0], [3, .46, .97, 1.06, .94, .72],
-  [2, .97, 1.13, 1.52, 0, 0], [2, .65, .93, 1.37, .68, .18],
+  [2, .78, 1.13, 1.14, .63, 0], [3, .46, 1.13, 1.06, .94, .72],
+  [2, .97, 1.17, 1.43, 0, 0], [2, .65, 1.13, 1.37, .68, .18],
 ];
 
-export function windowWall(mesh, frame, a, b, y, top, v0, v1, style, variation, open = false,
+export function windowWall(mesh, frame, a, b, y, top, v0, v1, style,
   { topCap = false, bottomCap = false, ends = 10 } = {}) {
   const [count, radius, sill, spring, rise, pointed] = WINDOWS[style] ?? WINDOWS[0];
   const low = y + sill, high = low + spring, depth = v1 - v0, bay = (b - a) / count;
+  // The continuous stone sill is the guard. Above it only the real jambs and
+  // crown collide, so the aperture is equally open to sight and physics.
   wallBox(mesh, frame, a, y, v0, b, low, v1, { bottom: bottomCap, ends });
+  frameObstacle(mesh, frame, a, y, v0, b, low, v1);
   for (let i = 0; i < count; i++) {
     const start = a + i * bay, end = start + bay;
     const u = (start + end) / 2, l = u - radius, r = u + radius;
-    const recessed = v0 + depth * .78;
     archWall(mesh, frame, { a: start, b: end, center: u, base: low, top, spring, rise, radius, v0, v1,
-      collide: false, trim: Boolean(rise) && style !== 1, pointed, window: true, frontOnly: true, topCap,
+      trim: false, pointed, window: true, topCap,
       ends: (i === 0 ? ends & 8 : 0) | (i === count - 1 ? ends & 2 : 0) });
-    if (!rise) frameBox(mesh, frame, l - .16, high, v0 - .105, r + .16, high + .15, v0 + .025);
-    const isOpen = open || (variation + i * .37) % 1 < .23;
-    if (!isOpen) {
-      const profile = [[l, low], [r, low]];
-      if (rise) {
-        const n = 4;
-        for (let j = n; j >= 0; j--) profile.push(archPoint(u, low, spring, rise, radius, j / n, pointed));
-      } else profile.push([r, high], [l, high]);
-      // Glazing can never be reached. Two inset faces are enough; the reveals hide the edge.
-      extrude(mesh, frame, profile, recessed - .01, recessed + .012, 3, 511);
-    }
-    if (mesh.detail) belt(mesh, frame, l - .16, r + .16, low - .14, depth, v0);
-    mesh.face([frame(l, low, v0), frame(r, low, v0), frame(r, low, v1), frame(l, low, v1)],
-      [0, 1, 0]);
-    if (mesh.detail && style !== 1 && !isOpen) {
-      frameBox(mesh, frame, u - .032, low, recessed - .071, u + .032, high + rise,
-        recessed + .066);
-      frameBox(mesh, frame, l, high - .09, recessed - .055, r, high - .05, recessed + .05);
-    }
+    if (!rise && mesh.detail) frameBox(mesh, frame, l - .16, high, v0 - .105, r + .16, high + .15, v0 + .025,
+      11 | TOP | BOTTOM);
+    if (mesh.detail) belt(mesh, frame, l - .16, r + .16, low - .16, depth, v0);
+    mesh.face([frame(l, low, v0), frame(r, low, v0), frame(r, low, v1), frame(l, low, v1)], [0, 1, 0]);
   }
-  // Sills and glazing are impassable; openings provide sightlines, not new routes.
-  frameObstacle(mesh, frame, a, y, v0, b, top, v1);
 }
 
 export function barrel(mesh, frame, center, spring, radius, rise, v0, v1) {
-  const n = mesh.detail ? 8 : 5;
+  const n = mesh.detail ? 10 : 5;
   const shell = .048;
   const [ox, , oz] = frame(0, 0, v0), [ix, , iz] = frame(0, 0, v0 + 1);
   const front = [ox - ix, 0, oz - iz], rear = [-front[0], 0, -front[2]];
@@ -202,15 +211,20 @@ export function barrel(mesh, frame, center, spring, radius, rise, v0, v1) {
     const a = i * Math.PI / n, b = (i + 1) * Math.PI / n;
     const [x0, y0, x1, y1] = [center - Math.cos(a) * radius, spring + Math.sin(a) * rise,
       center - Math.cos(b) * radius, spring + Math.sin(b) * rise];
-    mesh.face([frame(x0, y0, v0), frame(x1, y1, v0), frame(x1, y1, v1), frame(x0, y0, v1)]);
+    const normal = (t, sign) => curveNormal(radius * Math.sin(t), rise * Math.cos(t), right, sign);
+    const under0 = normal(a, 1), under1 = normal(b, 1);
+    const over0 = normal(a, -1), over1 = normal(b, -1);
+    mesh.face([frame(x0, y0, v0), frame(x1, y1, v0), frame(x1, y1, v1), frame(x0, y0, v1)],
+      [0, -1, 0], false, undefined, undefined, [under0, under1, under1, under0]);
     mesh.face([frame(x0, y0 + shell, v0), frame(x1, y1 + shell, v0),
-      frame(x1, y1 + shell, v1), frame(x0, y0 + shell, v1)], [0, 1, 0]);
+      frame(x1, y1 + shell, v1), frame(x0, y0 + shell, v1)], [0, 1, 0], false, undefined, undefined, [over0, over1, over1, over0]);
     for (const [v, normal] of [[v0, front], [v1, rear]]) {
       mesh.face([frame(x0, y0, v), frame(x1, y1, v), frame(x1, y1 + shell, v), frame(x0, y0 + shell, v)], normal);
     }
     if (mesh.detail) {
       for (const v of [v0 + .14, (v0 + v1) * .5 - .11, v1 - .25]) {
-        mesh.face([frame(x0, y0 - .085, v), frame(x1, y1 - .085, v), frame(x1, y1 - .085, v + .21), frame(x0, y0 - .085, v + .21)]);
+        mesh.face([frame(x0, y0 - .085, v), frame(x1, y1 - .085, v), frame(x1, y1 - .085, v + .21), frame(x0, y0 - .085, v + .21)],
+          [0, -1, 0], false, undefined, undefined, [under0, under1, under1, under0]);
         mesh.face([frame(x1, y1, v), frame(x1, y1 - .085, v), frame(x0, y0 - .085, v), frame(x0, y0, v)]);
         mesh.face([frame(x0, y0, v + .21), frame(x0, y0 - .085, v + .21), frame(x1, y1 - .085, v + .21), frame(x1, y1, v + .21)]);
       }

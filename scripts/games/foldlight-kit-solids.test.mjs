@@ -5,6 +5,7 @@ import { archWall, belt, lintelWall } from '../../docs/games/foldlight/kit-archi
 import { MeshWriter, POSITION_SCALE, extrude, lathe } from '../../docs/games/foldlight/kit-mesh.js';
 import { faceFrame } from '../../docs/games/foldlight/kit-shell.js';
 import { buildGeometry } from '../../docs/games/foldlight/kit.js';
+import { Land } from '../../docs/games/foldlight/spatial.js';
 
 const sub = (a, b) => a.map((v, i) => v - b[i]);
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -101,11 +102,49 @@ test('turned profiles smooth lighting without changing the solid or its index co
   checkSolid(smooth);
 });
 
-test('straight approaches have solid shoulders, not a gate across the actual stair route', () => {
-  const flight = build([cell('stair', 1, 1, 1, 8), cell('landing', 1, 2, 1, 2),
-    cell('terrace', 0, 1, 1, 2), cell('terrace', 2, 2, 1, 8)], true);
-  for (const [start, dir, y] of [[7.5, 1, LEVEL], [16.5, -1, 2 * LEVEL]]) {
-    for (const z of [8.72, 15.28]) assert.ok(hit(flight, [start, y + .60, z], [dir, 0, 0], 1));
-    assert.equal(hit(flight, [start, y + .60, 12], [dir, 0, 0], 1), false);
+const tiers = [{ detail: true }, { detail: false }, { detail: false, skyline: true }];
+
+test('straight stairs guard both sides and both mouths without filling the underflight', () => {
+  for (const tier of tiers) {
+    const flight = buildGeometry({ cy: 0, cells: [cell('stair', 1, 1, 1, 8), cell('landing', 1, 2, 1, 2),
+      cell('terrace', 0, 1, 1, 2), cell('terrace', 2, 2, 1, 8)] }, { ...tier, packed: true, collision: true });
+    const land = new Land();
+    land.put({ cx: 0, cy: 0, cz: 0, detail: true, geometry: flight, cells: [] });
+    for (const [start, dir, y] of [[7.5, 1, LEVEL], [16.5, -1, 2 * LEVEL]]) {
+      for (const z of [8.72, 15.28]) assert.ok(hit(flight, [start, y + .60, z], [dir, 0, 0], 1));
+      assert.equal(hit(flight, [start, y + .60, 12], [dir, 0, 0], 1), false);
+    }
+    for (const x of [8.13, 8.44, 9.11, 12, 14.85, 15.58, 15.88]) {
+      const foot = land.floor(x, 12);
+      assert.ok(Number.isFinite(foot));
+      assert.ok(land.clear(x, foot, 12));
+      for (const sign of [-1, 1]) {
+        assert.ok(hit(flight, [x, foot + .99, 12], [0, 0, sign], 2.1), 'each cheek is real, including flat aprons');
+        assert.ok(land.trace(x, 12, 0, 2.1 * sign, foot + .99, foot + 2.79) < 1, 'a jump cannot clear either cheek');
+      }
+    }
+    assert.equal(hit(flight, [14, LEVEL + 1.1, 9], [0, 0, 1], 6), false, 'no full-height wall below the raised flight');
+    assert.equal(land.trace(14, 9, 0, 6, LEVEL + .05, LEVEL + 1.85), 1, 'standing clearance underneath remains');
+  }
+});
+
+test('exposed gallery bays are through windows and bearing faces are visibly solid at every tier', () => {
+  const gallery = { ...cell('gallery', 1, 0, 1), rails: 15 };
+  const pier = [cell('solid', 1, 0, 0), cell('solid', 1, 1, 0)];
+  for (const tier of tiers) {
+    const make = cells => buildGeometry({ cy: 0, style: 0, cells }, { ...tier, collision: true, packed: true });
+    const open = make([gallery]);
+    const closed = make([gallery, ...pier]);
+    const land = new Land();
+    land.put({ cx: 0, cy: 0, cz: 0, detail: true, geometry: open, cells: [] });
+    for (const x of [10, 14]) {
+      assert.equal(hit(open, [x, 1.65, 7.5], [0, 0, 1], 2), false, 'no glazing or backing in an exposed bay');
+      assert.equal(hit(open, [x, 1.65, 9], [0, 0, -1], 2), false, 'window can be seen through from indoors');
+      assert.ok(hit(open, [x, .70, 9], [0, 0, -1], 2), 'its visible sill prevents walking out');
+      assert.ok(land.trace(x, 9, 0, -1.5, .99, 2.79) < 1, 'the sill also blocks a standing jump');
+      assert.equal(land.trace(x, 9, 0, -1.5, 1.29, 2.15), 1, 'the opening has no solid collision pane');
+      assert.ok(hit(closed, [x, 1.65, 9], [0, 0, -1], .75), 'actual wall on the room side of the pier');
+    }
+    assert.ok(hit(closed, [7.9, LEVEL + 1.65, 4], [1, 0, 0], .2), 'support masonry is a flat, solid face');
   }
 });
