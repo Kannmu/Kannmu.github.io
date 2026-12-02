@@ -135,3 +135,56 @@ export function diagnoseSupport(modules, boundary, yOffset = 0, { openSky } = {}
 export function supportIssues(modules, boundary, yOffset = 0, { openSky } = {}) {
   return [...findSupportIssues(modules, boundary, yOffset, openSky)];
 }
+
+// Independently trace actual load paths, rather than treating a pair of legal
+// sockets as proof that either cell is founded. A span can depend on two
+// already-founded abutments but may not root itself or another span.
+export function auditMicroSupport(modules, cy, contact) {
+  const rooted = new Uint8Array(VOLUME), bad = new Set(), faults = [];
+  const mark = (i, type) => { if (!bad.has(i)) { bad.add(i); faults.push({ type, cell: coordinates[i] }); } };
+  const load = i => i >= 0 && rooted[i];
+  const port = (i, d, j) => j >= 0 && modules[i].ports & bit(d) && modules[j].ports & bit(opposite(d));
+  const supportedMass = state => state && (state.hidden || isEnclosed(state.kind) || state.kind === K.solid ||
+    state.kind === K.deck && state.span === undefined);
+  const runs = [];
+  for (let i = 0; i < VOLUME; i++) {
+    const state = modules[i];
+    if (state.hidden) { rooted[i] = 1; continue; }
+    if (state.span === undefined || state.span !== 0) continue;
+    const { dir } = state, reverse = opposite(dir);
+    const a = adjacent(i, reverse), run = [i];
+    let last = i, b = adjacent(last, dir);
+    while (b >= 0 && modules[b].span === run.length && modules[b].dir === dir && port(last, dir, b)) {
+      run.push(b); last = b; b = adjacent(last, dir);
+    }
+    if (run.length > SPAN_LIMIT || !port(i, reverse, a) || !port(last, dir, b) ||
+      modules[a].span !== undefined || modules[b].span !== undefined) { mark(i, 'span-abutment'); continue; }
+    runs.push({ a, b, run });
+  }
+  let changed;
+  do {
+    changed = false;
+    for (let i = 0; i < VOLUME; i++) {
+      const state = modules[i], { kind, dir } = state;
+      if (rooted[i] || kind === K.air || state.span !== undefined || bad.has(i)) continue;
+      const j = adjacent(i, DOWN), below = j < 0 ? contact(i) : modules[j];
+      if (!below) continue;
+      const bearing = j < 0 || load(j);
+      let rootedHere;
+      if (kind === K.core) rootedHere = below.kind === K.core && below.dir === dir && !below.cap && bearing;
+      else if (kind === K.landing) rootedHere = below.kind === K.stair && below.dir === dir && below.form === state.form && bearing;
+      else if (state.waterDown) rootedHere = below.kind === K.canal && below.waterUp && bearing;
+      else if (kind === K.canopy) rootedHere = below.kind === K.deck && bearing;
+      else rootedHere = bearing && (supportedMass(below) || (cy < 0 || cy === 0 && coordinates[i].y === 0) &&
+        !below.part && [K.street, K.court, K.landing, K.canal, K.terrace].includes(below.kind));
+      if (rootedHere) { rooted[i] = 1; changed = true; }
+    }
+    for (const { a, b, run } of runs) if (!rooted[run[0]] && load(a) && load(b)) {
+      for (const i of run) rooted[i] = 1;
+      changed = true;
+    }
+  } while (changed);
+  for (let i = 0; i < VOLUME; i++) if (modules[i].kind !== K.air && !rooted[i])
+    mark(i, modules[i].span !== undefined ? 'unsupported-span' : 'unsupported-mass');
+  return faults;
+}

@@ -10,6 +10,8 @@ export const DZ = DIRECTIONS.map(([, dz]) => dz);
 export const opposite = (dir) => (dir + 2) & 3;
 export const oppositeFace = Object.freeze([2, 3, 0, 1, 5, 4]);
 export const forwardFaces = Object.freeze([1, 2, 4]);
+export const UP = 4, DOWN = 5;
+export const isEdge = (x, z) => x === 0 || z === 0 || x === SIZE - 1 || z === SIZE - 1;
 export const bit = (dir) => 1 << dir;
 export const index = (x, y, z) => (y - MIN_Y) * AREA + z * SIZE + x;
 export const inBounds = (x, y, z) => x >= 0 && x < SIZE && z >= 0 && z < SIZE && y >= MIN_Y && y <= MAX_Y;

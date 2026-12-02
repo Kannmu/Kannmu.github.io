@@ -1,11 +1,12 @@
 import {
-  Box3, BufferAttribute, BufferGeometry, Color, DirectionalLight, Float32BufferAttribute,
+  Box3, BufferGeometry, Color, DirectionalLight, Float32BufferAttribute,
   Fog, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial,
-  MeshDepthMaterial, PerspectiveCamera, PCFShadowMap, PointLight, Scene, Sphere, SRGBColorSpace,
+  MeshDepthMaterial, PerspectiveCamera, PCFShadowMap, Scene, Sphere, SRGBColorSpace,
   ACESFilmicToneMapping, Vector3, Vector4, WebGLRenderer,
 } from '../../assets/vendor/three/three.module.js';
 import { BAND_HEIGHT, VISTA_FAR, WIDTH, bandAt } from './grid.js';
 import { cityMaterial, skyMaterial } from './city-material.js';
+import { KitInstances, createCityAttributes, setCityAttributes } from './kit-instances.js';
 import { POSITION_SCALE } from './kit-mesh.js';
 
 const pitchFov = (width, height) => Math.max(53, Math.min(82, 2 * Math.atan(.76 * height / width) * 180 / Math.PI));
@@ -16,7 +17,6 @@ const visibilityStep = 2.4;
 // so no surface is culled before it is completely in haze.
 const hazeGuard = Math.sqrt(3) * visibilityStep + .1;
 const undergroundFogFar = 76;
-const shadowHeightCutoff = -8.1 - undergroundFogFar;
 const stonePhase = v => v % 256;
 
 export function resolutionCap(w, h, dpr, coarse, limit) {
@@ -131,17 +131,16 @@ export class CityView {
     this.scene.add(this.city);
 
     const reach = coarse ? 43 : 56;
-    this.lighting = { origin: { value: new Vector4() }, shadowRange: { value: reach - 11 } };
+    this.lighting = { origin: { value: new Vector4() }, time: { value: 0 }, shadowRange: { value: reach - 11 } };
     this.material = cityMaterial(this.lighting);
-    this.hemisphere = new HemisphereLight(0xebf3ff, 0xb8ac96, 1.06);
+    this.ornamentMaterial = cityMaterial(this.lighting, false, true);
+    this.instances = new KitInstances();
+    this.environmentSky = 15;
+    this.hasVisibleWater = false;
+    this.hemisphere = new HemisphereLight(0xebf3ff, 0xbcbbb4, 1.06);
     this.scene.add(this.hemisphere);
-    // Fixed slots avoid shader recompilation when crossing into the vaults.
-    this.vaultLights = Array.from({ length: coarse ? 1 : 2 }, () => new PointLight(0xffeed9, 0, 6.1, 2));
-    this.lampDistances = new Float32Array(this.vaultLights.length);
-    this.lampMeshes = new Set();
-    this.scene.add(...this.vaultLights);
     this.direction = new Vector3(.61, .71, .35).normalize();
-    this.sun = new DirectionalLight(0xfff6e8, 2.77);
+    this.sun = new DirectionalLight(0xfffaf3, 2.77);
     this.sun.castShadow = true;
     const shadow = this.sun.shadow;
     shadow.mapSize.setScalar(coarse ? 1024 : 2048);
@@ -175,6 +174,13 @@ export class CityView {
     this.sceneChanged = true;
     this.visibilityFrom = new Vector3(Infinity, 0, 0);
     this.resize();
+  }
+
+  setEnvironment({ sky = this.environmentSky } = {}) {
+    const next = MathUtils.clamp(sky, 0, 15);
+    if (next === this.environmentSky) return;
+    this.environmentSky = next;
+    this.sceneChanged = this.dirty = true;
   }
 
   setVista(range) {
@@ -227,17 +233,13 @@ export class CityView {
       this.packedMaterial = decodePackedPositions(cityMaterial(this.lighting));
       this.packedDepthMaterial = decodePackedPositions(new MeshDepthMaterial());
     }
-    const position = new BufferAttribute(data.position, 3), normal = new BufferAttribute(data.normal, 3, true);
-    const ambient = new BufferAttribute(data.ambient ?? new Uint8Array(position.count).fill(255), 1, true);
-    const index = new BufferAttribute(data.index, 1), bounds = makeBounds(data.bounds);
+    const bounds = makeBounds(data.bounds);
     const material = packed ? this.packedMaterial : this.material, cy = chunk.cy ?? 0;
-    const casts = cy >= 0 && chunk.skyline !== true && index.count > 0;
-    const part = (box, start = 0, count = index.count) => {
+    const casts = cy >= 0 && chunk.skyline !== true;
+    const sharedAttributes = createCityAttributes(data);
+    const part = (box, start = 0, count = sharedAttributes.index.count) => {
       const geometry = new BufferGeometry();
-      geometry.setAttribute('position', position);
-      geometry.setAttribute('normal', normal);
-      geometry.setAttribute('ambient', ambient);
-      geometry.setIndex(index);
+      setCityAttributes(geometry, sharedAttributes);
       geometry.setDrawRange(start, count);
       geometry.boundingBox = box;
       geometry.boundingSphere = box.getBoundingSphere(new Sphere());
@@ -252,19 +254,42 @@ export class CityView {
       if (mesh.castShadow && this.renderStats) mesh.onAfterShadow = recordShadowDraws;
       return mesh;
     };
+    const sections = data.sections;
+    const batches = data.instances ?? [];
+    const root = sections || batches.length ? new Group() : part(bounds);
     const parts = [];
-    const root = data.sections ? new Group() : part(bounds);
-    if (data.sections) for (let i = 0; i < data.sections.length; i += 8) {
-      parts.push(part(makeBounds(data.sections, i + 2), data.sections[i], data.sections[i + 1]));
-      root.add(parts.at(-1));
+    if (sections) for (let i = 0; i < sections.length; i += 8) {
+      const mesh = part(makeBounds(sections, i + 2), sections[i], sections[i + 1]);
+      parts.push(mesh);
+      root.add(mesh);
     }
-    else parts.push(root);
+    else if (batches.length) {
+      const base = part(bounds);
+      parts.push(base);
+      root.add(base);
+    } else parts.push(root);
+    for (const batch of batches) {
+      const mesh = (this.instances ??= new KitInstances()).create(batch,
+        batch.fade ? this.ornamentMaterial : this.material);
+      const box = mesh.boundingBox ?? bounds;
+      Object.assign(mesh.userData, { baseMaterial: mesh.material, worldBounds: box.clone(), inHaze: true,
+        shadowFrustum: this.sun?.shadow?.getFrustum(), renderStats: this.renderStats, faded: batch.fade });
+      mesh.intersectsFrustum = intersectsPart;
+      mesh.matrixAutoUpdate = false;
+      mesh.frustumCulled = true;
+      mesh.castShadow = mesh.receiveShadow = casts && !batch.fade && mesh.count > 0;
+      if (mesh.castShadow && this.renderStats) mesh.onAfterShadow = recordShadowDraws;
+      parts.push(mesh);
+      root.add(mesh);
+    }
+    if (data.waterBounds) root.userData.waterBounds = makeBounds(data.waterBounds);
     root.matrixAutoUpdate = false;
     root.foldlightParts = parts;
-    Object.assign(root.userData, { cx: chunk.cx, cy, cz: chunk.cz, lamps: data.lamps, bounds, casts });
+    const chunkBounds = bounds.clone();
+    if (root.isGroup) for (const mesh of parts) chunkBounds.union(mesh.boundingBox ?? mesh.geometry.boundingBox);
+    Object.assign(root.userData, { cx: chunk.cx, cy, cz: chunk.cz, bounds: chunkBounds, casts });
     this.position(root);
     this.city.add(root);
-    if (data.lamps?.length) this.lampMeshes?.add(root);
     chunk.mesh = root;
     for (const mesh of parts) invalidateShadow(this, mesh);
     this.sceneChanged = this.dirty = true;
@@ -274,7 +299,10 @@ export class CityView {
     const { cx, cy, cz } = root.userData;
     root.position.set((cx - this.cx) * WIDTH, (cy - this.cy) * BAND_HEIGHT, (cz - this.cz) * WIDTH);
     root.updateMatrix();
-    for (const mesh of renderParts(root)) mesh.userData.worldBounds.copy(mesh.geometry.boundingBox).translate(root.position);
+    for (const mesh of renderParts(root)) {
+      const box = mesh.isInstancedMesh ? mesh.boundingBox : mesh.geometry.boundingBox;
+      mesh.userData.worldBounds.copy(box ?? root.userData.bounds).translate(root.position);
+    }
   }
 
   drop(chunk) {
@@ -282,10 +310,10 @@ export class CityView {
     if (!root) return;
     for (const mesh of renderParts(root)) {
       invalidateShadow(this, mesh);
-      mesh.geometry.dispose();
+      if (mesh.isInstancedMesh) mesh.dispose?.();
+      else mesh.geometry.dispose();
     }
     this.city.remove(root);
-    this.lampMeshes?.delete(root);
     chunk.mesh = null;
     this.sceneChanged = this.dirty = true;
   }
@@ -312,39 +340,6 @@ export class CityView {
       e.set(pitch, yaw, 0, 'YXZ');
       this.poseChanged = true;
       this.dirty = true;
-    }
-  }
-
-  lightVault(p) {
-    const lights = this.vaultLights, distances = this.lampDistances, far = 13 ** 2;
-    distances.fill(far);
-    if ((this.worldY ?? p.y) < 0) {
-      for (const mesh of this.lampMeshes ?? this.city.children) {
-        const lamps = mesh.userData.lamps, base = mesh.position;
-        if (!lamps?.length) continue;
-        const box = mesh.userData.bounds ?? mesh.geometry?.boundingBox;
-        if (box && !withinHaze(box, base, p, 13)) continue;
-        for (let i = 0; i < lamps.length; i += 3) {
-          const y = lamps[i + 1] + base.y, dy = p.y - y;
-          if (Math.abs(dy) > 2.15) continue;
-          const x = lamps[i] + base.x, z = lamps[i + 2] + base.z;
-          const d = (p.x - x) ** 2 + dy ** 2 + (p.z - z) ** 2;
-          for (let slot = 0; slot < lights.length; slot++) {
-            if (d >= distances[slot]) continue;
-            for (let j = lights.length - 1; j > slot; j--) {
-              distances[j] = distances[j - 1];
-              lights[j].position.copy(lights[j - 1].position);
-            }
-            distances[slot] = d;
-            lights[slot].position.set(x, y, z);
-            break;
-          }
-        }
-      }
-    }
-    for (let i = 0; i < lights.length; i++) {
-      // Weight by distance instead of rank; when fixtures swap slots the sum is unchanged.
-      lights[i].intensity = 9.2 * (1 - MathUtils.smoothstep(distances[i], 5.5 ** 2, far));
     }
   }
 
@@ -392,37 +387,43 @@ export class CityView {
     const resized = this.syncBuffer();
     if (resized === null) { this.dirty = false; return false; }
     const p = this.camera.position;
-    const deep = this.worldY < -14;
+    const skyVisible = (this.environmentSky ?? 15) >= 8;
+    const deep = !skyVisible;
     const fog = this.scene.fog;
     const needsVisibility = this.sceneChanged || this.deep !== deep || !Number.isFinite(this.visibilityFrom.x) ||
       Math.abs(p.x - this.visibilityFrom.x) > visibilityStep || Math.abs(p.y - this.visibilityFrom.y) > visibilityStep ||
       Math.abs(p.z - this.visibilityFrom.z) > visibilityStep;
     if (needsVisibility) {
       this.deep = deep;
+      this.lastSkyVisible = skyVisible;
       this.sceneChanged = false;
       this.visibilityFrom.copy(p);
-      this.lightVault(p);
-      this.sky.visible = !deep;
-      if (this.lighting) this.lighting.skyEnabled.value = !deep;
-      this.scene.background.copy(deep ? this.deepFog : this.daylight);
+      this.sky.visible = skyVisible;
+      if (this.lighting?.skyEnabled) this.lighting.skyEnabled.value = skyVisible;
+      this.scene.background.copy(deep && !skyVisible ? this.deepFog : this.daylight);
       fog.color.copy(this.scene.background);
       const far = this.vistaFar ?? this.dayFar;
       fog.near = deep ? 16 : this.dayNear + .26 * (far - this.dayFar);
       fog.far = deep ? undergroundFogFar : far;
       const limit = fog.far + hazeGuard;
+      this.hasVisibleWater = false;
       for (const root of this.city.children) {
         const visible = withinHaze(root.userData.bounds, root.position, p, limit);
         if (root.isGroup) root.visible = visible || root.userData.casts;
+        const water = root.userData.waterBounds;
+        if (visible && water && withinHaze(water, root.position, p, Math.min(limit, 32))) this.hasVisibleWater = true;
         for (const mesh of renderParts(root)) {
-          const bounds = mesh.geometry.boundingBox;
-          mesh.userData.inHaze = visible && withinHaze(bounds, root.position, p, limit);
-          if (this.inspection || mesh.userData.wire?.visible) this.inspectMesh(mesh, this.inspection === true &&
-            mesh.userData.inHaze && withinHaze(bounds, root.position, p, 16));
+          const bounds = mesh.isInstancedMesh ? mesh.boundingBox : mesh.geometry.boundingBox;
+          const reach = mesh.userData.faded ? Math.min(limit, 66 + hazeGuard) : limit;
+          mesh.userData.inHaze = visible && withinHaze(bounds ?? root.userData.bounds, root.position, p, reach);
+          if (!mesh.isInstancedMesh && (this.inspection || mesh.userData.wire?.visible)) this.inspectMesh(mesh,
+            this.inspection === true && mesh.userData.inHaze && withinHaze(bounds ?? root.userData.bounds, root.position, p, 16));
         }
       }
     }
+    if (this.lighting?.time) this.lighting.time.value = now / 1000;
     const focus = this.shadowFocus, shadowMap = this.renderer.shadowMap;
-    const canSeeSunlitGeometry = this.worldY >= shadowHeightCutoff;
+    const canSeeSunlitGeometry = (this.environmentSky ?? 15) >= 4;
     if (canSeeSunlitGeometry && (Math.abs(focus.x - p.x) > 7 || Math.abs(focus.y - p.y) > 4 || Math.abs(focus.z - p.z) > 7)) {
       focus.copy(p);
       const target = this.sun.target.position.copy(p);
@@ -457,9 +458,13 @@ export class CityView {
   }
 
   dispose() {
-    for (const root of this.city.children) for (const mesh of renderParts(root)) mesh.geometry.dispose();
-    this.lampMeshes.clear();
+    for (const root of this.city.children) for (const mesh of renderParts(root)) {
+      if (mesh.isInstancedMesh) mesh.dispose?.();
+      else mesh.geometry.dispose();
+    }
     this.material.dispose();
+    this.ornamentMaterial.dispose();
+    this.instances.dispose();
     this.packedMaterial?.dispose();
     this.packedDepthMaterial?.dispose();
     for (const pair of this.inspectCache?.values() ?? []) for (const material of pair) material.dispose();

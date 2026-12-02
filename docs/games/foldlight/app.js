@@ -3,6 +3,8 @@ import { EYE, Explorer, Land } from './spatial.js';
 import { DistrictStream } from './district-stream.js';
 import { navigation } from './navigation.js';
 import { PlanMap } from './plan-map.js';
+import { Soundscape, sampleSoundscape, soundAvailable } from './soundscape.js';
+import { TOP_BAND, skyBandPresent } from './world-sky.js';
 
 const $ = id => document.getElementById(id);
 const stage = $('game'), canvas = $('city'), seedForm = $('seed-form');
@@ -11,7 +13,7 @@ const coarsePointer = matchMedia('(pointer: coarse)'), reducedMotion = matchMedi
 const startButton = $('start-game'), pauseMenu = $('pause-menu'), playHud = $('play-hud');
 const startScreen = $('start-screen'), coverButton = $('cover-motion');
 const atlas = $('stage-atlas'), mapButton = $('toggle-map'), debugOutput = $('game-debug');
-const meshInspection = $('inspect-mesh');
+const meshInspection = $('inspect-mesh'), soundSwitch = $('soundscape'), sound = new Soundscape();
 const normalizeSeed = value => (value || '').trim().slice(0, 48) || '0';
 const search = new URLSearchParams(location.search);
 const seed = normalizeSeed(search.get('seed'));
@@ -38,6 +40,7 @@ let hudPending = true, lastHud = -Infinity, hudTimer = 0, lastPointerType = '';
 let coverMotion = true, coverAngle = 0, lastCover = 0;
 let lastDraw = 0, perfStart = 0, perfFrames = 0, perfPaint = -Infinity, perfTimer = 0;
 let graphicsLost = false, restoreTimer = 0;
+let environment, nextEnvironment = 0, waterFrame = 0, waterTimer = 0;
 const animateCover = () => session === 'title' && coverMotion && !coarsePointer.matches &&
   !reducedMotion.matches && document.hasFocus();
 
@@ -60,6 +63,12 @@ function syncStreamPause() {
 
 function setSession(next) {
   session = next;
+  if (next !== 'playing') {
+    sound.pause();
+    plan.breakTrail();
+    clearTimeout(waterTimer);
+    waterTimer = 0;
+  }
   stage.dataset.session = next;
   startScreen.inert = next !== 'title';
   playHud.inert = next !== 'playing';
@@ -81,6 +90,7 @@ function fail(error, message = words.status.failed) {
   clearTimeout(hudTimer);
   showHint('');
   stream?.dispose();
+  sound.close();
   view?.dispose();
 }
 
@@ -101,11 +111,13 @@ function play(event, reset = false) {
   if (state !== 'ready' || session === 'playing' || graphicsLost) return;
   if (session === 'title' || reset) {
     // The title camera is the player at the spawn. Take over the last pose as-is.
-    if (reset) explorer.place(start);
+    if (reset) { explorer.place(start); plan.breakTrail(); }
     mapLayer.value = '';
     setMap(false);
   }
   setSession('playing');
+  if (event?.isTrusted && soundSwitch.checked) sound.enable();
+  nextEnvironment = 0;
   publishRenderCounts();
   if (pauseMenu.open) pauseMenu.close();
   canvas.focus({ preventScroll: true });
@@ -245,8 +257,24 @@ function hud(now, moving) {
     const solve = chunk?.solve, r = view.renderStats;
     text(debugOutput, `${Math.floor(x / WIDTH)}, ${cy}, ${Math.floor(z / WIDTH)} | ${x.toFixed(2)}, ${footY.toFixed(2)}, ${z.toFixed(2)}\n` +
       `chunks ${land.chunks.size} | jobs ${stream.inFlight.size} | ${r.calls} draws | ${r.triangles.toLocaleString()} tris\n` +
-      `WFC ${solve ? `${solve.maxDomain} options / ${solve.observations} choices / ${solve.fallback ?? 'ok'}` : '-'}${explorer.pending ? ' | collision pending' : ''}`);
+      `WFC ${solve ? `${solve.maxDomain} options / ${solve.observations} choices / ${solve.backtracks} rewinds` : '-'}${explorer.pending ? ' | collision pending' : ''}`);
   }
+}
+
+function updateEnvironment(now, playing) {
+  if (now >= nextEnvironment) {
+    environment = sampleSoundscape(land, explorer, playing);
+    nextEnvironment = now + (environment ? 130 : 50);
+    if (environment) view.setEnvironment?.({ sky: environment.sky });
+  }
+  if (playing && soundSwitch.checked) sound.update(explorer, environment);
+  if (!playing || reducedMotion.matches || (environment?.water ?? 0) < .02 || !view.hasVisibleWater) return;
+  const delay = 85 - (now - waterFrame);
+  if (delay <= 0) {
+    waterFrame = now;
+    view.dirty = true;
+  }
+  if (!waterTimer) waterTimer = setTimeout(() => { waterTimer = 0; wake(); }, Math.max(0, delay) || 85);
 }
 
 function streamMotion(axes, extended) {
@@ -274,6 +302,7 @@ function tick(now) {
       if (!origin?.detail) { last = 0; return; }
       start = streetPose(origin);
       explorer = new Explorer(land, start);
+      nextEnvironment = 0;
     }
     const playing = session === 'playing';
     const cover = animateCover();
@@ -288,8 +317,11 @@ function tick(now) {
       input.flushLook();
       axes = input.axes();
       explorer.update(dt, axes);
-      if (explorer.recovered) { input.clear(); axes = undefined; }
-      else moving = Boolean(axes.side || axes.forward || axes.turn || axes.tilt || explorer.moving());
+      if (explorer.recovered) { input.clear(); axes = undefined; plan.breakTrail(); nextEnvironment = 0; }
+      else {
+        moving = Boolean(axes.side || axes.forward || axes.turn || axes.tilt || explorer.moving());
+        if (explorer.grounded) plan.record(explorer);
+      }
     }
     if (session !== 'paused') {
       stream.focus(explorer.x, explorer.z, streamMotion(axes, playing));
@@ -301,6 +333,7 @@ function tick(now) {
     }
     const { cameraX: x, cameraY: y, cameraZ: z, yaw, pitch } = explorer;
     view.pose({ x, y, z, yaw, pitch });
+    updateEnvironment(now, playing);
     hudPending ||= view.dirty;
     if (view.draw(now, playing)) {
       if (stage.dataset.graphics === 'lost') delete stage.dataset.graphics;
@@ -327,7 +360,10 @@ async function boot() {
     try { view = new CityView(canvas, coarse); }
     catch (error) { fail(error, words.status.unsupported); return; }
     view.setInspection(meshInspection.checked);
-    stream = new DistrictStream(seed, land, view, () => { if (session !== 'paused') wake(); }, fail, coarse, release);
+    stream = new DistrictStream(seed, land, view, () => { if (session !== 'paused') wake(); }, fail, coarse, release, {
+      topBand: TOP_BAND, surfaceBand: 0, detailExtra: 1,
+      present: (cx, cz, cy) => cy <= 0 || skyBandPresent(seed, cx, cz),
+    });
     syncStreamPause();
     stream.setPins(ORIGIN);
     stream.focus(WIDTH * .5, WIDTH * .5);
@@ -346,6 +382,18 @@ if (debug) debugOutput.hidden = false;
 coarsePointer.addEventListener('change', touchLayout);
 stage.addEventListener('pointerdown', event => { lastPointerType = event.pointerType; touchLayout(); }, true);
 startButton.addEventListener('click', play);
+soundSwitch.disabled = !soundAvailable;
+try { soundSwitch.checked = soundAvailable && localStorage.getItem('strata-courts:sound') !== 'off'; }
+catch { soundSwitch.checked = soundAvailable; }
+soundSwitch.addEventListener('change', () => {
+  try { localStorage.setItem('strata-courts:sound', soundSwitch.checked ? 'on' : 'off'); } catch { /* Optional preference. */ }
+  if (!soundSwitch.checked) sound.pause();
+});
+function unlockSound(event) {
+  if (event.isTrusted && session === 'playing' && soundSwitch.checked) sound.enable();
+}
+stage.addEventListener('pointerdown', unlockSound);
+stage.addEventListener('keydown', unlockSound);
 coverButton.addEventListener('click', () => {
   coverMotion = !coverMotion;
   lastCover = 0;
@@ -397,7 +445,7 @@ window.addEventListener('focus', wake);
 window.addEventListener('pageshow', wake);
 window.addEventListener('pagehide', event => {
   suspend();
-  if (!event.persisted) { stream?.dispose(); view?.dispose(); }
+  if (!event.persisted) { sound.close(); stream?.dispose(); view?.dispose(); }
 });
 function resizeView() {
   if (view && state !== 'error') { view.resize(); wake(); }

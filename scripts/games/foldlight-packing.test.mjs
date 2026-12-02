@@ -2,20 +2,28 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from '../../docs/assets/vendor/three/three.module.js';
 import { CityView, playerNearPlane } from '../../docs/games/foldlight/city-view.js';
+import { cityMaterial } from '../../docs/games/foldlight/city-material.js';
 import { generate } from '../../docs/games/foldlight/district-mesh.js';
-import { BAND_HEIGHT, LEVEL, TILE, WIDTH } from '../../docs/games/foldlight/grid.js';
+import { BAND_HEIGHT, LEVEL, SIZE, TILE, WIDTH } from '../../docs/games/foldlight/grid.js';
 import { MeshWriter, POSITION_SCALE } from '../../docs/games/foldlight/kit-mesh.js';
-import { buildGeometry } from '../../docs/games/foldlight/kit.js';
+import { buildGeometry, lampSitesForCell } from '../../docs/games/foldlight/kit.js';
 import { MAX_Y, MIN_Y } from '../../docs/games/foldlight/world-grid.js';
+import { buildWorldLight } from '../../docs/games/foldlight/world-light.js';
 import { generateDistrict } from '../../docs/games/foldlight/world.js';
 
 const seed = 'sun-court';
 const unpack = code => code / POSITION_SCALE;
-const bytes = entries => entries.reduce((sum, array) => sum + array.byteLength, 0);
+function renderBytes(mesh) {
+  return [...Object.values(mesh).filter(ArrayBuffer.isView),
+    ...(mesh.instances ?? []).flatMap(batch => [batch.transform, batch.appearance])]
+    .reduce((sum, array) => sum + array.byteLength, 0);
+}
+const rawMesh = (district, options) => buildGeometry(district, { light: buildWorldLight(district, lampSitesForCell), ...options });
 
 test('both worker LODs halve position bytes without changing collision or other render data', t => {
+  assert.equal(1 / POSITION_SCALE, .004);
   for (const [cx, cz, cy] of [[-1, 0, 0], [0, 0, -37], [24, -23, -72]]) for (const detail of [true, false]) {
-    const raw = buildGeometry(generateDistrict(seed, cx, cz, cy), { detail });
+    const raw = rawMesh(generateDistrict(seed, cx, cz, cy), { detail });
     const { geometry, chunk } = generate({ seed, cx, cz, cy, detail });
     assert.ok(raw.position instanceof Float32Array);
     assert.ok(geometry.position instanceof Int16Array);
@@ -31,14 +39,18 @@ test('both worker LODs halve position bytes without changing collision or other 
     }
     assert.ok(error <= .5 / POSITION_SCALE + 5e-6, 'max error is half a quantization step plus Float32 rounding');
     assert.deepEqual(geometry.bounds, Float32Array.from(bounds));
-    for (const field of ['normal', 'ambient', 'lamps']) assert.deepEqual(geometry[field], raw[field]);
+    assert.ok(geometry.normal instanceof Int8Array);
+    for (const field of ['normal', 'ambient', 'light', 'material', 'instances']) assert.deepEqual(geometry[field], raw[field], field);
     if (!geometry.sections) assert.deepEqual(geometry.index, raw.index);
     else assert.equal(geometry.index.length, raw.index.length);
     if (detail) {
       assert.deepEqual(chunk.floors, raw.floors);
       assert.deepEqual(chunk.boxes, raw.boxes);
-    } else assert.equal(chunk.floors, undefined);
-    const packedBytes = bytes(Object.values(geometry));
+    } else {
+      assert.equal(chunk.floors, undefined);
+      assert.equal(chunk.boxes, undefined);
+    }
+    const packedBytes = renderBytes(geometry);
     const rawBytes = packedBytes + raw.position.byteLength - geometry.position.byteLength;
     assert.ok(packedBytes < .8 * rawBytes);
     t.diagnostic(`cy=${cy} ${detail ? 'near' : 'far'}: ${rawBytes} -> ${packedBytes} bytes, max position error ${(error * 1000).toFixed(2)} mm`);
@@ -70,8 +82,7 @@ test('tile edges and switchback landings retain identical encoded coordinates be
 });
 
 test('packed coordinates stay on the GPU path; camera and shadow cull in meters', () => {
-  const { geometry, chunk } = generate({ seed, cx: -(2 ** 35), cz: 2 ** 40, cy: 0, detail: false });
-  delete geometry.sections; // Exercise the non-sectioned render path too.
+  const { geometry: { sections, ...geometry }, chunk } = generate({ seed, cx: -(2 ** 35), cz: 2 ** 40, cy: 0, detail: false });
   const camera = new T.OrthographicCamera(-58, 58, 58, -58, 1, 180);
   camera.position.set(WIDTH / 2, 55, WIDTH / 2);
   camera.lookAt(WIDTH / 2, 0, WIDTH / 2);
@@ -80,15 +91,24 @@ test('packed coordinates stay on the GPU path; camera and shadow cull in meters'
   const shadowMap = { needsUpdate: false };
   const view = { cx: chunk.cx, cz: chunk.cz, cy: chunk.cy, interior: { value: 0 }, city: new T.Group(),
     renderer: { shadowMap }, sun: { shadow: { map: {}, getFrustum: () => frustum } },
-    shadowBounds: new T.Sphere(), position: CityView.prototype.position };
+    material: cityMaterial(), ornamentMaterial: cityMaterial({}, false, true), position: CityView.prototype.position };
   CityView.prototype.install.call(view, chunk, geometry);
-  const mesh = chunk.mesh;
+  const mesh = chunk.mesh.foldlightParts[0];
   view.city.updateMatrixWorld(true);
   assert.equal(mesh.geometry.getAttribute('position').array, geometry.position, 'same signed worker array goes to WebGL');
   assert.equal(mesh.geometry.getAttribute('position').normalized, false);
+  const normal = mesh.geometry.getAttribute('normal');
+  assert.equal(normal.array, geometry.normal);
+  assert.equal(normal.normalized, true);
   const ambient = mesh.geometry.getAttribute('ambient');
   assert.equal(ambient.array, geometry.ambient);
   assert.equal(ambient.normalized, true);
+  for (const [name, field] of [['packedLight', 'light'], ['packedMaterial', 'material']]) {
+    const attr = mesh.geometry.getAttribute(name);
+    assert.equal(attr.array, geometry[field]);
+    assert.equal(attr.itemSize, 1);
+    assert.equal(attr.normalized, false);
+  }
   assert.equal(mesh.geometry.getAttribute('color'), undefined);
   assert.equal(mesh.geometry.getAttribute('surface'), undefined);
   assert.deepEqual([...mesh.geometry.boundingBox.min.toArray(), ...mesh.geometry.boundingBox.max.toArray()], [...geometry.bounds]);
@@ -103,6 +123,11 @@ test('packed coordinates stay on the GPU path; camera and shadow cull in meters'
     material.onBeforeCompile(compiled, {});
     assert.ok(compiled.vertexShader.includes(`transformed /= ${POSITION_SCALE.toFixed(1)};`));
     assert.match(material.customProgramCacheKey(), /:packed$/);
+    if (shader === T.ShaderLib.standard) {
+      assert.match(compiled.vertexShader, /mod\(lightByte, 16\.0\).*floor\(lightByte \/ 16\.0\)/);
+      assert.match(compiled.vertexShader, /flat out vec2 vCityMaterial/);
+      assert.match(compiled.fragmentShader, /flat in vec2 vCityMaterial/);
+    }
   }
   const base = mesh.material;
   CityView.prototype.inspectMesh.call(view, mesh, true);
@@ -119,16 +144,17 @@ test('packed coordinates stay on the GPU path; camera and shadow cull in meters'
   assert.equal(mesh.material, base);
   shadowMap.needsUpdate = false;
   view.cx += 13;
-  view.position(mesh);
+  view.position(chunk.mesh);
   view.city.updateMatrixWorld(true);
   assert.equal(frustum.intersectsObject(mesh), false);
   CityView.prototype.drop.call(view, chunk);
   assert.equal(shadowMap.needsUpdate, false, 'dropping offscreen packed geometry leaves the cached shadow intact');
   const skyline = { cx: view.cx, cy: view.cy, cz: view.cz, skyline: true };
   CityView.prototype.install.call(view, skyline, geometry);
-  assert.equal(skyline.mesh.castShadow, false);
+  assert.ok(skyline.mesh.foldlightParts.every(part => !part.castShadow));
   assert.equal(shadowMap.needsUpdate, false, 'skyline geometry never invalidates the nearby shadow map');
   CityView.prototype.drop.call(view, skyline);
+  view.instances?.dispose();
 });
 
 test('vista range is capped and falls back to the preview range', () => {
@@ -145,10 +171,14 @@ test('vista range is capped and falls back to the preview range', () => {
 });
 
 test('grade sections share GPU buffers and only reorder complete triangles', () => {
-  const { geometry, chunk } = generate({ seed, cx: 0, cz: 0, detail: true });
-  const raw = buildGeometry(generateDistrict(seed, 0, 0), { detail: true, packed: true });
+  // Dense facades supply all four quadrants without depending on a particular WFC layout.
+  const district = { seed, cx: 0, cz: 0, cy: 0, cells: Array.from({ length: 5 * SIZE ** 2 }, (_, i) =>
+    ({ kind: 'room', x: i % SIZE, y: Math.floor(i / SIZE ** 2), z: Math.floor(i / SIZE) % SIZE, ports: 0, dir: 0 }))
+    .filter(c => !((c.x + c.z) & 1)) };
+  const { geometry, chunk } = generate({ seed, cx: 0, cz: 0, detail: true }, { *get() { return district; } });
+  const raw = rawMesh(district, { detail: true, packed: true });
   const { sections, index, position } = geometry;
-  assert.equal(sections.length, 32);
+  assert.equal(sections?.length, 32, 'one section per populated quadrant');
   assert.equal(index.length, raw.index.length);
   const cursor = Int32Array.from({ length: 4 }, (_, q) => sections[q * 8]);
   const split = WIDTH * POSITION_SCALE * 1.5;
@@ -159,22 +189,26 @@ test('grade sections share GPU buffers and only reorder complete triangles', () 
     for (let j = 0; j < 3; j++) if (index[cursor[q]++] !== raw.index[i + j]) assert.fail(`changed triangle ${i / 3}`);
   }
   const view = { cx: 0, cy: 0, cz: 0, city: new T.Group(), position: CityView.prototype.position,
-    renderer: { shadowMap: { needsUpdate: false } } };
+    material: cityMaterial(), ornamentMaterial: cityMaterial({}, false, true), renderer: { shadowMap: { needsUpdate: false } } };
   CityView.prototype.install.call(view, chunk, geometry);
-  const parts = chunk.mesh.children;
+  const parts = chunk.mesh.foldlightParts.filter(part => !part.isInstancedMesh);
   assert.equal(parts.length, 4);
   const shared = parts[0].geometry;
   for (const [q, part] of parts.entries()) {
     const g = part.geometry, offset = sections[q * 8], count = sections[q * 8 + 1];
     assert.equal(cursor[q], offset + count);
     assert.deepEqual(g.drawRange, { start: offset, count });
-    assert.equal(g.getAttribute('position'), shared.getAttribute('position'));
+    for (const name of ['position', 'normal', 'ambient', 'packedLight', 'packedMaterial']) {
+      assert.ok(g.getAttribute(name));
+      assert.equal(g.getAttribute(name), shared.getAttribute(name));
+    }
     assert.equal(g.getIndex(), shared.getIndex());
     assert.ok(g.boundingBox.getSize(new T.Vector3()).x < WIDTH * .75);
     assert.equal(part.castShadow, true);
   }
   CityView.prototype.drop.call(view, chunk);
   assert.equal(view.city.children.length, 0);
+  view.instances?.dispose();
 });
 
 test('near-plane corners cannot extend beyond the eye clearance', () => {
@@ -188,4 +222,23 @@ test('near-plane corners cannot extend beyond the eye clearance', () => {
 test('packed writer refuses overflow instead of wrapping a render vertex', () => {
   const writer = new MeshWriter(false, false, 1, true);
   assert.throws(() => writer.box(140, 0, 0, 141, 1, 1), /outside packed range/);
+});
+
+test('the shared packed writer stays opt-in for Foldlight lighting and instances', () => {
+  // Infinite Castle uses this constructor shape and writes its own palette/lamp metadata.
+  const writer = new MeshWriter(true, true, 1, true);
+  writer.materials = new Uint8Array(24).fill(25);
+  writer.lamps.push(1, 2, 3, 1);
+  writer.box(0, 0, 0, 2, 1, 2);
+  writer.floor(0, 0, 2, 2, 1);
+  writer.obstruction(0, 0, 0, 2, 1, 2);
+  const mesh = writer.finish();
+  assert.ok(mesh.position instanceof Int16Array && mesh.normal instanceof Int8Array && mesh.index instanceof Uint16Array);
+  assert.ok(writer.materials.every(code => code === 25));
+  assert.ok(mesh.ambient.every(value => value === 255));
+  assert.deepEqual([...mesh.bounds], [0, 0, 0, 2, 1, 2]);
+  assert.deepEqual([...mesh.floors], [0, 0, 2, 2, 1, 1, 0]);
+  assert.deepEqual([...mesh.boxes], [0, 0, 0, 2, 1, 2]);
+  assert.deepEqual([...mesh.lamps], [1, 2, 3, 1]);
+  for (const field of ['light', 'material', 'instances', 'waterBounds']) assert.equal(Object.hasOwn(mesh, field), false);
 });

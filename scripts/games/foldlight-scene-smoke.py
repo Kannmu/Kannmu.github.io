@@ -31,8 +31,6 @@ def monitor(page):
           };
           const canPlace = (x, floor, z) => land.clear(x, floor * LEVEL, z) &&
             Math.abs((land.floor(x, z, floor * LEVEL + .1) ?? Infinity) - floor * LEVEL) <= .05;
-          const cellAt = (chunk, level, x, z) => x >= 0 && x < SIZE && z >= 0 && z < SIZE
-            ? chunk.map.get(level)?.[z * SIZE + x] : null;
           const centerOf = (chunk, {x, z}) => [chunk.cx * WIDTH + (x + .5) * TILE, chunk.cz * WIDTH + (z + .5) * TILE];
           const coverPose = () => {
             const {x, y, z, yaw, pitch, cameraX, cameraY, cameraZ} = explorer;
@@ -74,74 +72,31 @@ def monitor(page):
                   Math.floor(z / WIDTH) * WIDTH + (gate.z + .5) * TILE];
               }
             },
-            gradeStair() {
-              const chunk = land.at(WIDTH / 2, WIDTH / 2, 0);
-              for (const step of chunk.map.get(-1) ?? []) {
-                if (step?.kind !== 'stair') continue;
-                const {x, z, dir} = step, [dx, dz] = DIRECTIONS[dir], back = (dir + 2) & 3;
-                const head = cellAt(chunk, 0, x, z), approach = cellAt(chunk, 0, x + dx, z + dz);
-                const foot = cellAt(chunk, -1, x - dx, z - dz);
-                if (head?.kind !== 'landing' || !(head.ports & (1 << dir)) || !(approach?.ports & (1 << back)) ||
-                    !(step.ports & (1 << back)) || !(foot?.ports & (1 << dir))) continue;
-                const [sx, sz] = centerOf(chunk, step);
-                const mx = sx + dx * TILE / 2, mz = sz + dz * TILE / 2;
-                // Starting clearance can vary with the two approach walls. Don't probe the guard itself here.
-                const flanks = [-1, 1].map(side => [3.28, 2.9, 2.55].map(n => side * n)
-                  .find(offset => canPlace(mx + dx * 1.2 - dz * offset, 0, mz + dz * 1.2 + dx * offset)));
-                if (flanks.some(offset => offset === undefined) || !canPlace(mx + dx * .8, 0, mz + dz * .8) ||
-                    !canPlace(mx - dx * (TILE + .5), -1, mz - dz * (TILE + .5))) continue;
-                return {x: mx, z: mz, dx, dz, dir: back, flanks};
-              }
-              return null;
-            },
-            lightwell(x, z) {
-              const chunk = land.at(x, z, 0), lower = chunk.map.get(-2) ?? [], upper = chunk.map.get(-1) ?? [];
-              const vault = lower.find(c => c?.feature === 'vault') ?? lower.find(c => c?.kind === 'gallery');
-              const well = upper.find(c => {
-                if (!c?.openSky || c.kind !== 'court') return false;
-                const [wx, wz] = centerOf(chunk, c);
-                return canPlace(wx, -1, wz);
-              });
-              if (!vault || !well) return null;
-              // Some generated vaults open only onto the stair; then look out from the vault itself.
-              const [vx, vz] = centerOf(chunk, vault), wellPoint = centerOf(chunk, well);
-              for (const [dir, [dx, dz]] of DIRECTIONS.entries()) {
-                if (!(vault.ports & (1 << dir))) continue;
-                const next = cellAt(chunk, -2, vault.x + dx, vault.z + dz);
-                if (!next) continue;
-                const [nx, nz] = centerOf(chunk, next);
-                if (next.kind !== 'stair' && canPlace(nx, -2, nz)) {
-                  return {vault: [nx, nz, -((dir + 2) & 3) * Math.PI / 2], well: wellPoint};
-                }
-                if (canPlace(vx, -2, vz)) return {vault: [vx, vz, -dir * Math.PI / 2], well: wellPoint};
-              }
-              return null;
-            },
-            fold(y) {
-              const bands = land.at(4, 4, y)?.map;
-              if (!bands) return null;
-              for (const [level, cells] of bands) for (const stair of cells) {
-                if (stair?.kind !== 'stair') continue;
-                const {x, z, dir} = stair, [dx, dz] = DIRECTIONS[dir];
-                const crest = bands.get(level + 1);
-                const a = crest?.[(z + dz) * SIZE + x + dx];
-                if (!a) continue;
-                for (const side of [(dir + 1) & 3, (dir + 3) & 3]) {
-                  const [sx, sz] = DIRECTIONS[side];
-                  let top = a;
-                  for (let n = 1; n <= 3 && top?.ports & (1 << side); n++) {
-                    const bx = x + sx * n, bz = z + sz * n;
-                    top = crest[(bz + dz) * SIZE + bx + dx];
-                    const b = cells[bz * SIZE + bx];
-                    if (top?.ports & (1 << ((dir + 2) & 3)) && b?.kind === 'stair' && b.dir === dir) {
-                      return {level, dir, side, dx, dz, sx, sz, n, x: (x + .5) * TILE, z: (z + .5) * TILE};
-                    }
-                  }
-                }
-              }
-              return null;
-            },
             mapLevel() { return plan.layerAt(land, explorer).level; },
+            audio() { return sound.ctx?.state ?? 'cold'; },
+            trail() { return plan.steps; },
+            skySite() {
+              for (let ring = 0; ring < 6; ring++) for (let cz = -ring; cz <= ring; cz++) for (let cx = -ring; cx <= ring; cx++) {
+                if (Math.max(Math.abs(cx), Math.abs(cz)) === ring && skyBandPresent(seed, cx, cz)) return [cx, cz];
+              }
+              return null;
+            },
+            coreRoute(cx, cz, floor) {
+              const chunk = land.at((cx + .5) * WIDTH, (cz + .5) * WIDTH, floor * LEVEL);
+              const core = chunk?.map.get(floor)?.find(c => c?.kind === 'core' && !c.cap);
+              if (!core) return null;
+              const [x, z] = centerOf(chunk, core), [dx, dz] = DIRECTIONS[core.dir];
+              return [[2.12,1.65],[2.12,6.86],[5.86,6.86],[5.86,1.65]].map(([u,v]) =>
+                [x - dz * (u - 4) - dx * (v - 4), z + dx * (u - 4) - dz * (v - 4)]);
+            },
+            environment() { return sampleSoundscape(land, explorer); },
+            skyDeck(cx, cz) {
+              const chunk = land.chunks.get(coord(cx, cz, 1));
+              for (const [level, cells] of chunk?.map ?? []) for (const c of cells) {
+                if (c?.kind === 'deck' && canPlace(...[centerOf(chunk,c)[0], level, centerOf(chunk,c)[1]])) return [...centerOf(chunk,c), level];
+              }
+              return null;
+            },
             loadedBands() { return [...installedBands].sort((a,b) => a-b); },
             pose() { return {x: explorer.x, y: explorer.y, z: explorer.z, yaw: explorer.yaw, foot: explorer.footY}; },
             stop() { explorer.stop(); wake(); },
@@ -434,77 +389,6 @@ def advance(page, condition, *, sprint=False, timeout=60000):
     page.evaluate('review.stop()')
 
 
-def spatial_views(page, shot):
-    grid = page.evaluate('review.grid()')
-    width, tile, level_height = (grid[k] for k in ('width', 'tile', 'level'))
-    mid = width / 2
-    loaded_checkpoint(page, mid, 0, mid, 0)
-    stair = page.evaluate('review.gradeStair()')
-    assert stair, 'No clear grade-to-B1 stair with both flanks accessible'
-    x, z, dx, dz = (stair[key] for key in ('x', 'z', 'dx', 'dz'))
-    yaw = -stair['dir'] * pi / 2
-    projection = f'({dx} * (review.pose().x - {x}) + {dz} * (review.pose().z - {z}))'
-    # The walkable center port is 3.56 m wide; the full tile used to be open.
-    for offset in stair['flanks']:
-        place(page, x + dx * 1.2 - dz * offset, 0, z + dz * 1.2 + dx * offset, yaw, -.24)
-        page.locator('#city').focus()
-        page.keyboard.down('w')
-        try:
-            page.wait_for_function(f'{projection} < .7', timeout=45000)
-            page.keyboard.press('Space')
-            page.wait_for_timeout(650)
-            wait_frames(page, 8)
-            result = page.evaluate('review.pose()')
-            reached = dx * (result['x'] - x) + dz * (result['z'] - z)
-            assert reached >= .4 and result['foot'] >= -.02, (stair, result)
-        finally:
-            page.keyboard.up('w')
-        page.evaluate('review.stop()')
-    shot(page, 'stair-mouth-guard')
-    place(page, x + dx * .8, 0, z + dz * .8, yaw, -.22)
-    advance(page, f'{projection} < {-tile / 3}')
-    shot(page, 'descent')
-    advance(page, f'{projection} < {-tile - .4}')
-    assert abs(page.evaluate('review.pose().foot') + level_height) < .02
-    expect(page.locator('#altitude')).to_have_text('Below street')
-
-    loaded_checkpoint(page, -mid, -2 * level_height, mid, 0)
-    views = page.evaluate('args => review.lightwell(...args)', [-mid, mid])
-    assert views, 'No connected B2 vault and open B1 lightwell in the seeded lightwell district'
-    vx, vz, yaw = views['vault']
-    place(page, vx, -2, vz, yaw, .06)
-    expect(page.locator('#altitude')).to_have_text('Below street 2')
-    shot(page, 'vault')
-    vault = pixels(page)
-    wx, wz = views['well']
-    place(page, wx, -1, wz, -2.35, .29)
-    shot(page, 'lightwell')
-
-    # These two seeded district pairs have an east-facing B1 and L2 socket, respectively.
-    # Get both port centers from the generated chunks, then walk across the actual boundary.
-    for level, cx, label, name in [
-        (-1, 0, 'Below street', 'underpass'),
-        (2, -1, 'Above street 2', 'rooted-bridge'),
-    ]:
-        y = level * level_height
-        here, there = (cx + .5) * width, (cx + 1.5) * width
-        loaded_checkpoint(page, here, y, mid, -pi / 2, also=[(there, mid, y)])
-        gate, opposite = page.evaluate('''([here, there, mid, y, level]) =>
-          [review.gate(here, mid, y, 1, level), review.gate(there, mid, y, 3, level)]''',
-                                       [here, there, mid, y, level])
-        assert gate and opposite and gate[2] == opposite[2] and opposite[0] - gate[0] == tile, (gate, opposite)
-        x, _, z = gate
-        target = opposite[0] - .8
-        place(page, x + 1.5, level, z, -pi / 2, .02, also=[(target, z, y)])
-        shot(page, name + '-approach')
-        advance(page, f'review.pose().x > {target}')
-        expect(page.locator('#altitude')).to_have_text(label)
-        assert abs(page.evaluate('review.pose().foot') - y) < .02
-        shot(page, name)
-    page.evaluate('review.turn(-1.28, .23)')
-    assert ImageStat.Stat(ImageChops.difference(vault, pixels(page))).mean[0] > 5
-
-
 def streaming_walk(page, shot):
     # Use the same seeded street gate walks on both builds. Placement only
     # sets the starting checkpoints; a real Shift+W traverses each boundary.
@@ -535,58 +419,45 @@ def streaming_walk(page, shot):
     print(f'First-person profile, two street boundary crossings: {profile}', flush=True)
 
 
-def vertical_views(page, shot):
-    # B3 and B2 lie in different chunks even at the same X/Z coordinates.
-    place(page, 6.35, -3, 2.12, pi / 2, -.15, also=[(4, 4, -8.4)])
-    expect(page.locator('#altitude')).to_have_text('Below street 3')
-    pixels(page)
-    shot(page, 'basement-switchback')
-    advance(page, 'review.pose().x < 1.18')
-    page.evaluate('review.turn(Math.PI, .02)')
-    advance(page, 'review.pose().z > 5.83')
-    page.evaluate('review.turn(-Math.PI/2, .08)')
-    advance(page, 'review.pose().x > 6.10')
-    assert abs(page.evaluate('review.pose().foot') + 8.4) < .02
-    expect(page.locator('#altitude')).to_have_text('Below street 2')
-    assert page.evaluate('review.mapLevel()') == -2
-
-    band_y = -33.6
-    loaded_checkpoint(page, 68, band_y, 36, -pi / 2, also=[(76, 36, band_y)])
-    gate = page.evaluate(f'review.gate(4, 4, {band_y}, 1)')
-    assert gate, 'No eastern gate in the deep gallery'
+def emergent_routes(page, shot):
+    # The blueprint gives a start checkpoint. A real keyboard walk crosses both seams.
+    grid = page.evaluate('review.grid()')
+    width, tile, level_height = (grid[k] for k in ('width', 'tile', 'level'))
+    mid = width / 2
+    y = -8 * level_height
+    loaded_checkpoint(page, mid, y, mid, -pi / 2, also=[(1.5 * width, mid, y)])
+    gate = page.evaluate('args => review.gate(...args)', [mid, mid, y, 1])
+    assert gate, 'No port on the deep eastern boundary'
     x, floor, z = gate
-    place(page, x, floor, z, -pi / 2, -.02, also=[(76, z, floor * 4.2)])
-    pixels(page)
+    place(page, x + 1.5, floor, z, -pi / 2, -.02, also=[(width + .7, z, floor * level_height)])
     shot(page, 'deep-gallery')
-    advance(page, 'review.pose().x > 73.3')
-    assert abs(page.evaluate('review.pose().foot') - floor * 4.2) < .02
+    assert page.evaluate('review.environment().sky') < 10
+    advance(page, f'review.pose().x > {width + 1}')
+    assert abs(page.evaluate('review.pose().foot') - floor * level_height) < .02
 
-
-def folded_views(page, shot):
-    def toward(x, z, dx, dz):
-        advance(page, f'{dx} * (review.pose().x - {x}) + {dz} * (review.pose().z - {z}) > -.13')
-
-    band_y = -33.6
-    loaded_checkpoint(page, 36, band_y, 36, 0)
-    fold = page.evaluate(f'review.fold({band_y})')
-    assert fold, 'No two-flight circuit in the deep vault'
-    x, z, level, dx, dz, sx, sz, n = (fold[key] for key in ('x', 'z', 'level', 'dx', 'dz', 'sx', 'sz', 'n'))
-    turn = -fold['dir'] * pi / 2
-    assert page.evaluate(f'review.place({x - dx * 5.4}, {level}, {z - dz * 5.4}, {turn}, .21)')
-    before = pixels(page)
-    shot(page, 'vault-fold-approach')
-    toward(x + dx * 8, z + dz * 8, dx, dz)
-    assert abs(page.evaluate('review.pose().foot') - (level + 1) * 4.2) < .02
-    assert page.evaluate('review.mapLevel()') == level + 1
-    page.evaluate(f'review.turn({-fold["side"] * pi / 2}, -.11)')
-    assert ImageStat.Stat(ImageChops.difference(before, pixels(page))).mean[0] > 4
-    shot(page, 'vault-fold-crest')
-    toward(x + dx * 8 + sx * 8 * n, z + dz * 8 + sz * 8 * n, sx, sz)
-    page.evaluate(f'review.turn({turn + pi}, -.23)')
-    shot(page, 'vault-fold-descent')
-    toward(x - dx * 5.4 + sx * 8 * n, z - dz * 5.4 + sz * 8 * n, -dx, -dz)
-    assert abs(page.evaluate('review.pose().foot') - level * 4.2) < .02
-    assert page.evaluate('review.mapLevel()') == level
+    site = page.evaluate('review.skySite()')
+    assert site, 'No sparse sky district in the seed sample'
+    cx, cz = site
+    floor = 5
+    bx, bz = (cx + .5) * width, (cz + .5) * width
+    loaded_checkpoint(page, bx, floor * level_height, bz, 0, also=[(bx, bz, (floor + 1) * level_height)])
+    route = page.evaluate('args => review.coreRoute(...args)', [cx, cz, floor])
+    assert route, 'The sky connection did not expose a through core'
+    from math import atan2, hypot
+    start = route[0]
+    place(page, start[0], floor, start[1], 0, -.10, also=[(start[0], start[1], (floor + 1) * level_height)])
+    for (px, pz), (tx, tz) in zip(route, route[1:]):
+        dx, dz = tx - px, tz - pz
+        distance = hypot(dx, dz)
+        page.evaluate('yaw => review.turn(yaw, .05)', atan2(-dx, -dz))
+        advance(page, f'{dx} * (review.pose().x - {tx}) + {dz} * (review.pose().z - {tz}) > {-distance * .11}')
+    assert abs(page.evaluate('review.pose().foot') - (floor + 1) * level_height) < .02
+    deck = page.evaluate('args => review.skyDeck(...args)', [cx, cz])
+    assert deck, 'The upper band needs a traversable deck'
+    x, z, floor = deck
+    place(page, x, floor, z, .46, .14)
+    pixels(page, neutral=False)
+    shot(page, 'sky-deck')
 
 
 def main(argv=None):
@@ -640,6 +511,7 @@ def main(argv=None):
                     or urlsplit(request.url).path.lower().endswith(('.glb', '.gltf', '.obj', '.fbx'))) else None)
         page.goto(route + '?seed=sun-court')
         expect(page.locator('#game')).to_have_attribute('data-state', 'ready', timeout=45000)
+        assert page.evaluate('review.audio()') == 'cold', 'The cover must not start audio'
         if args.profile_only:
             shot(page, 'city-title')
             page.locator('#start-game').click()
@@ -667,13 +539,17 @@ def main(argv=None):
         origin = page.evaluate('review.pose()')
         advance(page, f'Math.hypot(review.pose().x - {origin["x"]}, review.pose().z - {origin["z"]}) > 1')
         assert ImageStat.Stat(ImageChops.difference(street, pixels(page))).mean[0] > 1
+        page.wait_for_function('review.trail() > 1 && review.audio() === "running"')
+        page.keyboard.press('Escape')
+        page.wait_for_function('review.audio() === "suspended"')
+        page.get_by_role('checkbox', name='City sounds').uncheck()
+        page.locator('#resume-game').click()
+        assert page.evaluate('review.audio()') == 'suspended'
         adaptive_frame(page)
-        spatial_views(page, shot)
-        vertical_views(page, shot)
-        folded_views(page, shot)
+        emergent_routes(page, shot)
         streaming_walk(page, shot)
         bands = page.evaluate('review.loadedBands()')
-        assert 0 in bands and -1 in bands and max(bands) == 0, f'Unexpected streamed bands: {bands}'
+        assert {-1, 0, 1} <= set(bands) and max(bands) == 1, f'Unexpected streamed bands: {bands}'
         assert not image_requests, image_requests
         ctx.close()
 
@@ -722,13 +598,13 @@ def main(argv=None):
         expect(fallback.locator('#game')).to_have_attribute('data-session', 'playing')
         assert fallback.evaluate('document.pointerLockElement === null && !window.testPointerLockRequests'), (
             'Native Pointer Lock was attempted')
-        pixels(fallback)
+        pixels(fallback, neutral=False)
         ctx.close()
         browser.close()
     assert not errors, errors
     print('Passed: live title and Start continuity, frame-ordered buffers and mobile cap, '
-          'B3/B2 switchback, deep gallery and vault fold walks, B1/L2 crossings, '
-          'street and basement streaming, and local fallback.')
+          'audio lifecycle and plan trail, grade and basement crossings, '
+          'walk up a live sky connection, and local fallback.')
 
 
 if __name__ == '__main__':

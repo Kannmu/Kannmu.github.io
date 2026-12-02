@@ -38,7 +38,7 @@ ASSETS = {
     'foldlight_css': 'games/foldlight/game.css',
     'foldlight_runtime': tuple('games/foldlight/' + path for path in (
         'app.js', 'district-stream.js', 'grid.js', 'navigation.js', 'plan-map.js', 'spatial.js',
-        'district.worker.min.js', 'city-render.min.js')),
+        'soundscape.js', 'world-sky.js', 'world-grid.js', 'district.worker.min.js', 'city-render.min.js')),
     'infinite_castle_css': 'games/infinite-castle/game.css',
     'infinite_castle_runtime': tuple('games/infinite-castle/' + path for path in (
         'app.min.js', 'view.min.js', 'district.worker.min.js', 'surface.webp')),
