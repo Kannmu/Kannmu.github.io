@@ -15,13 +15,11 @@
 * **基础设施复用：** 请你每次开发工具型网页时，尽可能复用现有已经做好的基础设施，尽量少写重复代码。并且还能保持各页面之间风格统一。
 * **公共能力沉淀：** 如果本次开发中涉及一些后续其他类型的网页也有可能使用到的功能，则将对应功能也加入到现有的基础共用、可复用基础设施中。
 * **目录整洁：** 保证工作区下文件干净整齐，每个文件都放在它该有的位置目录里。不要把.tooling 目录当成垃圾场。所有临时文件都写入系统的 TEMP 路径下。
-* **多进程协同：** 有时候我会让多个进程同时进行 Tools 的开发，注意协调工作，不要冲突。
+* **隔离：** 每个写入任务先 `git fetch origin`，再 `git worktree add --no-track -b task/<ID> <OneDrive外目录> origin/master`，并把 DSH 工作目录切过去。主工作树只用于发布；共享文件同一时间只交给一个 Agent 修改。
+* **交付：** 按路径暂存，检查 `git diff --cached --name-status`，测试后提交。就绪即排队，已就绪可合批，不等其他任务。
+* **发布：** 只有持有 Windows 互斥锁 `Global\KannmuSite-master-release` 的进程可发布。持锁 fetch，确认主工作树干净且可快进；在专用发布工作树基于最新 `origin/master` 合入、测试、普通 push；成功后在主工作树执行 `git pull --ff-only origin master`。冲突回任务分支解决；远端抢先则重新 fetch、合入、测试。不强推，不 stash 或清理他人的工作树。
 * **子 Agent 配置：** 子 Agent 的模型使用 `jisuanyun-gpt/gpt-6.2-sol`。思考强度使用`xhigh`或者`max`.
 * **Git 仓库干净：** Git 以及 Github 仓库里只保留网站最终 publish 发布的内容，所有中间文件、临时文件、代码脚本文件都不上传，都不添加到 git 仓库中，都 gitignore 掉。
-  * 每次开工前，以及其他任务发布后，在工作区干净的本地 master 上执行 git pull --ff-only origin master。如果两边各有新提交，这条命令会停下，让你来进行显式合并。
-  * 并行工作的 Agent 从最新 origin/master 建各自的任务分支，由一个发布入口统一合入 master，避免多个工作树直接推同一分支。
-  * 提交前用 git diff --cached --name-only 看一眼准备上传的文件。原始代码、训练、采集和调参产物不需要保留在 git 仓库中。
-
 
 需要高性能计算/仿真计算时使用我局域网内的高性能GPU服务器 Niu-Lab，SSH 信息如下：
 

@@ -4,6 +4,7 @@ permalink: /redirects.json
 sitemap: false
 ---
 {
+  "/2026/12/01/non-euclidean-dimension/": "/zh/2026/12/01/non-euclidean-dimension/",
 {%- assign redirect_posts = site.posts | where_exp: 'entry', 'entry.redirect_from != nil' -%}
 {%- for post in redirect_posts -%}
   {{ post.redirect_from | jsonify }}: {{ post.url | jsonify }}{% unless forloop.last %},{% endunless %}

@@ -29,7 +29,7 @@
 <link rel="stylesheet" href="{{ '/assets/space/css/prose.css' | relative_url }}?v={{ site.asset_versions.prose_css }}">
 {% endif %}
 {% if page.extra_css %}<link rel="stylesheet" href="{{ page.extra_css | relative_url }}">{% endif %}
-<link rel="stylesheet" href="{{ '/css/reading.css' | relative_url }}">
+<link rel="stylesheet" href="{{ '/css/reading.css' | relative_url }}?v={{ site.asset_versions.reading_css }}">
 <link rel="stylesheet" href="{{ '/css/readability.css' | relative_url }}?v={{ site.asset_versions.readability_css }}">
 {% include ad-styles.html %}
 {% include site-chrome-assets.html %}
