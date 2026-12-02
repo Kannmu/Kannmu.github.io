@@ -41,7 +41,7 @@ en:
   status:
     loading: Building the city…
     failed: The city could not load.
-    unsupported: WebGL is unavailable. Try turning on graphics acceleration or opening the city in another browser.
+    unsupported: WebGPU is unavailable. Turn on graphics acceleration or open the city in a WebGPU browser.
     lost: The 3D view stopped.
     retry: Reload city
 
@@ -88,6 +88,6 @@ zh-CN:
   status:
     loading: 正在建造城市…
     failed: 城市未能加载。
-    unsupported: 此浏览器无法使用 WebGL。请尝试开启图形加速，或换一个浏览器。
+    unsupported: 无法使用 WebGPU。请开启图形加速，或用支持 WebGPU 的浏览器打开游戏。
     lost: 三维画面中断了。
     retry: 重新加载城市

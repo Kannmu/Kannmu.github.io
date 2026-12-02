@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import * as T from '../../docs/assets/vendor/three/three.module.js';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { CityView, playerNearPlane } from '../../docs/games/foldlight/city-view.js';
-import { cityMaterial } from '../../docs/games/foldlight/city-material.js';
+import { makeAtlas, SMALL, LARGE } from '../../docs/games/foldlight/gpu-raster-atlas.js';
+import { decodeKitAtlas, decodeKitMeshes } from '../../docs/games/foldlight/kit-assets.js';
 import { generate } from '../../docs/games/foldlight/district-mesh.js';
 import { BAND_HEIGHT, LEVEL, SIZE, TILE, WIDTH } from '../../docs/games/foldlight/grid.js';
 import { MeshWriter, POSITION_SCALE } from '../../docs/games/foldlight/kit-mesh.js';
@@ -81,101 +83,81 @@ test('tile edges and switchback landings retain identical encoded coordinates be
   }
 });
 
-test('packed coordinates stay on the GPU path; camera and shadow cull in meters', () => {
-  const { geometry: { sections, ...geometry }, chunk } = generate({ seed, cx: -(2 ** 35), cz: 2 ** 40, cy: 0, detail: false });
-  const camera = new T.OrthographicCamera(-58, 58, 58, -58, 1, 180);
-  camera.position.set(WIDTH / 2, 55, WIDTH / 2);
-  camera.lookAt(WIDTH / 2, 0, WIDTH / 2);
-  camera.updateMatrixWorld();
-  const frustum = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-  const shadowMap = { needsUpdate: false };
-  const view = { cx: chunk.cx, cz: chunk.cz, cy: chunk.cy, interior: { value: 0 }, city: new T.Group(),
-    renderer: { shadowMap }, sun: { shadow: { map: {}, getFrustum: () => frustum } },
-    material: cityMaterial(), ornamentMaterial: cityMaterial({}, false, true), position: CityView.prototype.position };
-  CityView.prototype.install.call(view, chunk, geometry);
-  const mesh = chunk.mesh.foldlightParts[0];
-  view.city.updateMatrixWorld(true);
-  assert.equal(mesh.geometry.getAttribute('position').array, geometry.position, 'same signed worker array goes to WebGL');
-  assert.equal(mesh.geometry.getAttribute('position').normalized, false);
-  const normal = mesh.geometry.getAttribute('normal');
-  assert.equal(normal.array, geometry.normal);
-  assert.equal(normal.normalized, true);
-  const ambient = mesh.geometry.getAttribute('ambient');
-  assert.equal(ambient.array, geometry.ambient);
-  assert.equal(ambient.normalized, true);
-  for (const [name, field] of [['packedLight', 'light'], ['packedMaterial', 'material']]) {
-    const attr = mesh.geometry.getAttribute(name);
-    assert.equal(attr.array, geometry[field]);
-    assert.equal(attr.itemSize, 1);
-    assert.equal(attr.normalized, false);
+// Capture the exact mapped buffers written by the production atlas uploader. The
+// browser suite separately verifies real compute culling, draws and pixel output.
+const captureDevice = {
+  createBuffer({size}) {
+    const data = new ArrayBuffer(size);
+    return {getMappedRange: () => data, unmap() {}, destroy() { this.destroyed = true; }, data};
+  },
+};
+
+test('native GPU pages preserve all packed vertex channels and complete triangles at every LOD', t => {
+  if (!globalThis.GPUBufferUsage) {
+    globalThis.GPUBufferUsage = { STORAGE: 128 };
+    t.after(() => { delete globalThis.GPUBufferUsage; });
   }
-  assert.equal(mesh.geometry.getAttribute('color'), undefined);
-  assert.equal(mesh.geometry.getAttribute('surface'), undefined);
-  assert.deepEqual([...mesh.geometry.boundingBox.min.toArray(), ...mesh.geometry.boundingBox.max.toArray()], [...geometry.bounds]);
-  assert.equal(frustum.intersectsObject(mesh), true);
-  assert.equal(mesh.intersectsFrustum(frustum), true);
-  mesh.userData.inHaze = false;
-  assert.equal(mesh.intersectsFrustum(frustum), true, 'camera haze cannot remove a caster from the light frustum');
-  assert.equal(mesh.intersectsFrustum(frustum.clone()), false, 'the same bounds are excluded from the color pass');
-  assert.equal(shadowMap.needsUpdate, true);
-  for (const [material, shader] of [[mesh.material, T.ShaderLib.standard], [mesh.customDepthMaterial, T.ShaderLib.depth]]) {
-    const compiled = { ...shader, uniforms: {} };
-    material.onBeforeCompile(compiled, {});
-    assert.ok(compiled.vertexShader.includes(`transformed /= ${POSITION_SCALE.toFixed(1)};`));
-    assert.match(material.customProgramCacheKey(), /:packed$/);
-    if (shader === T.ShaderLib.standard) {
-      assert.match(compiled.vertexShader, /mod\(lightByte, 16\.0\).*floor\(lightByte \/ 16\.0\)/);
-      assert.match(compiled.vertexShader, /flat out vec2 vCityMaterial/);
-      assert.match(compiled.fragmentShader, /flat in vec2 vCityMaterial/);
+  for (const archive of ['architecture-preview.fkm', 'architecture.fkm']) {
+    const payload = gunzipSync(readFileSync(new URL(`../../docs/games/foldlight/assets/${archive}`, import.meta.url)));
+    const bytes = payload.buffer.slice(payload.byteOffset, payload.byteOffset + payload.byteLength);
+    const {modules} = decodeKitMeshes(bytes), input = decodeKitAtlas(bytes);
+    const atlas = makeAtlas(captureDevice, input, modules);
+    const xyz = new Float32Array(atlas.vtx.data), channels = new Uint32Array(atlas.vtx.data);
+    const indices = new Uint32Array(atlas.idx.data), pages = new Uint32Array(atlas.page.data), lod = new Uint32Array(atlas.lod.data);
+    assert.deepEqual(channels, input.vertices);
+    assert.deepEqual(indices, input.indices);
+    const costs = [0, 0, 0];
+    for (const asset of modules) for (const [level, mesh] of asset.lods.entries()) {
+      const slot = (asset.id * 3 + level) * 4;
+      const [first, large, small, faces] = lod.subarray(slot, slot + 4);
+      assert.equal(faces * 3, mesh.index.length);
+      costs[level] += faces;
+      let consumed = 0;
+      for (let j = 0; j < large + small; j++) {
+        const [start, count] = pages.subarray(2*(first+j), 2*(first+j+1));
+        assert.equal(start, pages[2*first] + consumed);
+        assert.ok(count > 0 && count % 3 === 0 && count <= 3 * (j < large ? LARGE : SMALL));
+        for (let k=0; k<count; k++) {
+          const i=indices[start+k]*4, v=mesh.index[consumed+k];
+          for (let d=0; d<3; d++) {
+            assert.equal(xyz[i+d], mesh.position[v*3+d]);
+            assert.equal(channels[i+3] >>> (8*d) & 255, mesh.normal[v*3+d] & 255);
+            assert.ok(xyz[i+d] >= -.0001 && xyz[i+d] <= 4.0001, `${asset.name}: local bounds`);
+          }
+          assert.equal(channels[i+3] >>> 24, mesh.material[v]);
+        }
+        consumed += count;
+      }
+      assert.equal(consumed, mesh.index.length);
     }
+    assert.ok(costs.every(n => n > 0));
+    if (archive === 'architecture.fkm') assert.ok(costs[0] > costs[1] && costs[1] > costs[2], `LOD triangle totals: ${costs}`);
+    atlas.destroy();
+    assert.ok([atlas.vtx, atlas.idx, atlas.page, atlas.lod].every(b => b.destroyed));
   }
-  const base = mesh.material;
-  CityView.prototype.inspectMesh.call(view, mesh, true);
-  assert.equal(mesh.material.side, T.DoubleSide);
-  const shader = { ...T.ShaderLib.standard, uniforms: {} };
-  mesh.material.onBeforeCompile(shader, {});
-  assert.match(shader.fragmentShader, /if \(!gl_FrontFacing\)/);
-  assert.match(shader.fragmentShader, /float reference = q\.z - bias;/, 'reverse the reference bias with the depth comparison');
-  assert.match(shader.fragmentShader, /citySunVisibility = receiveShadow \? cityShadow\(/);
-  assert.equal(mesh.children[0].material.wireframe, true);
-  assert.equal(mesh.children[0].geometry, mesh.geometry);
-  CityView.prototype.inspectMesh.call(view, mesh, false);
-  assert.equal(mesh.children[0].visible, false);
-  assert.equal(mesh.material, base);
-  shadowMap.needsUpdate = false;
-  view.cx += 13;
-  view.position(chunk.mesh);
-  view.city.updateMatrixWorld(true);
-  assert.equal(frustum.intersectsObject(mesh), false);
-  CityView.prototype.drop.call(view, chunk);
-  assert.equal(shadowMap.needsUpdate, false, 'dropping offscreen packed geometry leaves the cached shadow intact');
-  const skyline = { cx: view.cx, cy: view.cy, cz: view.cz, skyline: true };
-  CityView.prototype.install.call(view, skyline, geometry);
-  assert.ok(skyline.mesh.foldlightParts.every(part => !part.castShadow));
-  assert.equal(shadowMap.needsUpdate, false, 'skyline geometry never invalidates the nearby shadow map');
-  CityView.prototype.drop.call(view, skyline);
-  view.instances?.dispose();
 });
 
-test('vista range is capped and falls back to the preview range', () => {
-  const view = Object.assign(Object.create(CityView.prototype), { dayFar: 146, maxDayFar: 270 });
+test('native vista changes invalidate draws and floating origins preserve local metres', () => {
+  const view = Object.create(CityView.prototype);
   view.setVista(999);
-  assert.equal(view.vistaFar, 270);
+  assert.equal(view.fogFar, 360);
   assert.equal(view.dirty, true);
-  view.sceneChanged = view.dirty = false;
-  view.setVista(270);
-  assert.equal(view.dirty, false, 'same fog range does not request another draw');
-  view.setVista(0);
-  assert.equal(view.vistaFar, 146);
-  assert.equal(view.sceneChanged, true);
+  view.dirty = false;
+  view.setVista(360);
+  assert.equal(view.dirty, false);
+  view.setVista(NaN);
+  assert.equal(view.fogFar, 128);
+  view.raster = {width: 800, height: 600};
+  view.pose({x: -(2**38) + 2.25, y: 1.75, z: 2**40 + 3.5, pitch: 0, yaw: 0});
+  assert.deepEqual(view.frame(0).eye, [2.25, 1.75, 3.5]);
 });
 
-test('grade sections share GPU buffers and only reorder complete triangles', () => {
+test('grade sections reference the same packed vertices and only reorder complete triangles', () => {
   // Dense facades supply all four quadrants without depending on a particular WFC layout.
   const district = { seed, cx: 0, cz: 0, cy: 0, cells: Array.from({ length: 5 * SIZE ** 2 }, (_, i) =>
     ({ kind: 'room', x: i % SIZE, y: Math.floor(i / SIZE ** 2), z: Math.floor(i / SIZE) % SIZE, ports: 0, dir: 0 }))
     .filter(c => !((c.x + c.z) & 1)) };
-  const { geometry, chunk } = generate({ seed, cx: 0, cz: 0, detail: true }, { *get() { return district; } });
+  const { geometry } = generate({ seed, cx: 0, cz: 0, detail: true }, { *get() { return district; } });
   const raw = rawMesh(district, { detail: true, packed: true });
   const { sections, index, position } = geometry;
   assert.equal(sections?.length, 32, 'one section per populated quadrant');
@@ -188,27 +170,11 @@ test('grade sections share GPU buffers and only reorder complete triangles', () 
       (Number(position[a + 2] + position[b + 2] + position[c + 2] >= split) << 1);
     for (let j = 0; j < 3; j++) if (index[cursor[q]++] !== raw.index[i + j]) assert.fail(`changed triangle ${i / 3}`);
   }
-  const view = { cx: 0, cy: 0, cz: 0, city: new T.Group(), position: CityView.prototype.position,
-    material: cityMaterial(), ornamentMaterial: cityMaterial({}, false, true), renderer: { shadowMap: { needsUpdate: false } } };
-  CityView.prototype.install.call(view, chunk, geometry);
-  const parts = chunk.mesh.foldlightParts.filter(part => !part.isInstancedMesh);
-  assert.equal(parts.length, 4);
-  const shared = parts[0].geometry;
-  for (const [q, part] of parts.entries()) {
-    const g = part.geometry, offset = sections[q * 8], count = sections[q * 8 + 1];
+  for (let q = 0; q < 4; q++) {
+    const [offset, count, minX,,, maxX] = sections.subarray(q * 8, (q + 1) * 8);
     assert.equal(cursor[q], offset + count);
-    assert.deepEqual(g.drawRange, { start: offset, count });
-    for (const name of ['position', 'normal', 'ambient', 'packedLight', 'packedMaterial']) {
-      assert.ok(g.getAttribute(name));
-      assert.equal(g.getAttribute(name), shared.getAttribute(name));
-    }
-    assert.equal(g.getIndex(), shared.getIndex());
-    assert.ok(g.boundingBox.getSize(new T.Vector3()).x < WIDTH * .75);
-    assert.equal(part.castShadow, true);
+    assert.ok(maxX - minX < WIDTH * .75);
   }
-  CityView.prototype.drop.call(view, chunk);
-  assert.equal(view.city.children.length, 0);
-  view.instances?.dispose();
 });
 
 test('near-plane corners cannot extend beyond the eye clearance', () => {

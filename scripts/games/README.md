@@ -8,12 +8,12 @@ First-person exploration at `/games/foldlight/` and `/games/foldlight/zh/`. The 
 
 ### Add a module / 扩展模块
 
-1. Define shapes and face semantics in [world-grammar.js](../../docs/games/foldlight/world-grammar.js). [The macro wave](../../docs/games/foldlight/world-macro.js) supplies massing and climate weights; it places no rooms or paths. The [micro domains](../../docs/games/foldlight/world-plan.js) expand turns, mirrors and compound parts over the 9 × 9 × 8 grid. [Shared contact strips](../../docs/games/foldlight/world-strip.js) depend only on the world seed and the boundary plane, and carry the exact neighbor tile descriptors into the mesh and light builders.
-2. [The volume wave](../../docs/games/foldlight/world-wfc.js) maintains AC-4 support counts by face signature. Its [connectivity pass](../../docs/games/foldlight/world-connect.js) eliminates unreachable options and forces exits through cut vertices before observing the next slot. Local bearing, span and compound socket contracts apply throughout collapse. Cardinality rules keep several sites eligible for rare structures. Retries resample the same constrained wave; an exhausted wave reports the seed and district instead of returning a prebuilt layout.
-3. In [kit.js](../../docs/games/foldlight/kit.js) and [kit-stratum.js](../../docs/games/foldlight/kit-stratum.js), emit near/far shapes from common floor, wall and aperture datums. Assign one owner to touching faces. Use [kit-mesh.js](../../docs/games/foldlight/kit-mesh.js) for closed treads, risers, sides and underside from the same profile as the collision slope. A wide approach owns both protective wings when joining a narrower stair; add the visual solid and collider together. Keep purely decorative detail out of collision.
-4. Extend [solid tests](foldlight-kit-solids.test.mjs), [face ownership tests](strata-surfaces.test.mjs) and [movement tests](foldlight-navigation.test.mjs) with the failing seed and pose. Audit isolated watertight solids by welding packed coordinates and checking oriented edge pairs. Audit assembled blocks with shared ports intact: cast front-facing rays at floors and walls, and sweep the player near unsupported edges against the surrounding generated blocks.
+1. Define the canonical 4 m module, ports, contact patches and load footprint in the [catalog](../../docs/games/foldlight/kit-catalog.js). The [macro wave](../../docs/games/foldlight/world-native-macro.js) observes five states at 32 m spacing. Its probabilities influence the [structural and trim observations](../../docs/games/foldlight/world-native.js); the macro wave does not place rooms.
+2. Extend the [six-direction rules](../../docs/games/foldlight/world-native-rules.js) and test the [dependency-ordered wave](../../docs/games/foldlight/world-native-support.js). Every observation must admit a completion at its neighbors. Do not retry a failing district, impose a tile count, or reserve an entrance at a chunk boundary. One 32 m chunk contains 512 little-endian 16-bit cells: asset ID, turn and microstate. Zero is air.
+3. Use the [offline model builder](foldlight-author/) to create a closed solid for each LOD. Bake the GPU vertex/index atlases, meshlet table and 32³ signed-distance bricks from the same shapes. Add physical floors and obstacle sections in [kit-navigation.js](../../docs/games/foldlight/kit-navigation.js). Rebuild and validate the assets with `npm ci`, `npm run bake` and `npm test` in the authoring directory. No modeling library runs in the browser.
+4. Verify the [native renderer](../../docs/games/foldlight/city-view.js) and [probe/lighting pass](../../docs/games/foldlight/gpu-light.js) with real pixels and GPU readback. Test all rotation classes, negative coordinates, both stair mouths, and old vs. newly installed tiles. Mesh inspection should show face edges, never an opening through a solid.
 
-The worker retains solved blueprints, not mesh packets. Positions still use 4 mm quantization, normals use signed bytes, and vertices carry AO, material, and two packed light levels. The [voxel light pass](../../docs/games/foldlight/world-light.js) sends skylight through actual openings and warm light from actual lamps. The [micro-kit](../../docs/games/foldlight/kit-instances.js) reuses geometry for ornaments and fades small pieces by distance. Near and outline share structural shapes; collision chunks take priority at XYZ joins. The [soundscape](../../docs/games/foldlight/soundscape.js) uses the same environmental data and starts only after a player gesture. The plan retains a bounded local walking trail.
+The HTML starts the district worker and device request in parallel. The first raster submission uses the real home district. The full-detail atlas, distance field, lighting and surrounding districts arrive independently. [Streaming](../../docs/games/foldlight/stream-native.js) prioritizes collision at XYZ joins. The plan and [soundscape](../../docs/games/foldlight/soundscape.js) read the same modules as the GPU. Sound starts only after a player gesture. `foldlight-origin-ready`, `foldlight-first-submit` and `foldlight-first-gpu-frame` distinguish worker completion, submission and GPU completion in browser performance traces.
 
 ### Cursor-safe QA / 浏览器测试防抢鼠标
 
@@ -27,15 +27,14 @@ On 2026-12-01, background Chromium tests for Foldlight locked the real Windows c
 
 ### Build and Check / 编译与检查
 
-The checked-in static bundles need no Node build on GitHub Pages or Cloudflare. Rebuild both and update their shared fingerprint after runtime changes:
+The checked-in static bundles need no build on the hosting service. Rebuild all four modules and refresh their shared fingerprint after changing the game, shaders or kit:
 
 ```sh
-npx --yes esbuild@0.27.3 docs/games/foldlight/city-view.js --bundle --minify --target=es2022 --format=esm --legal-comments=eof --outfile=docs/games/foldlight/city-render.min.js
-npx --yes esbuild@0.27.3 docs/games/foldlight/district.worker.js --bundle --minify --target=es2022 --format=esm --legal-comments=eof --outfile=docs/games/foldlight/district.worker.min.js
+python -B scripts/games/foldlight-bundles.py --write
 python -B scripts/asset-versions.py --write
+python -B scripts/games/foldlight-bundles.py --check
 node --test scripts/games/*.test.mjs
-node scripts/games/foldlight-world-audit.mjs --support-sample 1000
-node scripts/games/foldlight-world-audit.mjs sun-court 0 0 0
+python -B scripts/games/foldlight-gpu-light-test.py
 jekyll build --source docs --destination "${TMPDIR:-/tmp}/foldlight-site" --disable-disk-cache
 python -m http.server 44198 --bind 127.0.0.1 --directory "${TMPDIR:-/tmp}/foldlight-site"
 # In another terminal, with Playwright, Chromium and Pillow installed:
@@ -43,9 +42,7 @@ python -B scripts/games/foldlight-smoke.py http://127.0.0.1:44198
 python -B scripts/games/foldlight-scene-smoke.py http://127.0.0.1:44198 --context-loss
 ```
 
-The support sample audits one grade and one deep district per seed, plus the sky band where present. It reports exact seeds and XYZ coordinates on failure. The full audit also probes packed near/outline geometry for floor and wall surfaces, planted details, and guarded drops.
-
-The scene test verifies live cover pixels, Start pose continuity, frame-ordered resize, procedural audio, plan trails, and generated street, basement and sky routes. It checks the mobile pixel budget and the no-Worker path. Use `--profile-only` for two seeded street crossings, `--angle d3d11` for supported Windows hardware, and `--shots DIRECTORY` for captures outside the repository. Compare on the same renderer, viewport and resolution scale. Three.js is distributed under the [MIT license](../../docs/games/foldlight/THREE-LICENSE.txt).
+The scene test verifies live cover pixels, Start pose continuity, frame-ordered resize, audio, plan trails, generated routes, mobile resolution and the no-Worker path. Keep viewport, resolution scale, scene pose and adapter fixed when comparing performance. The previous generator and its regression fixtures are not part of Foldlight's browser bundles; some of their helper modules are also used by Infinite Castle.
 
 ## Infinite Castle / 无限城
 

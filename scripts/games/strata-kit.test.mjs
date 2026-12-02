@@ -1,15 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Box3, Color, Fog, Group, Matrix4, Vector3 } from '../../docs/assets/vendor/three/three.module.js';
 import { TILE, LEVEL, WIDTH, generateDistrict } from '../../docs/games/foldlight/world.js';
 import { buildGeometry, buildGeometrySteps, lampSitesForCell } from '../../docs/games/foldlight/kit.js';
 import { INSTANCE_TRANSFORM_STRIDE, MeshWriter, SURFACE } from '../../docs/games/foldlight/kit-mesh.js';
-import { KitInstances } from '../../docs/games/foldlight/kit-instances.js';
 import { emitInstanceShape, windowWall } from '../../docs/games/foldlight/kit-architecture.js';
 import { buildWorldLight } from '../../docs/games/foldlight/world-light.js';
-import { cityMaterial } from '../../docs/games/foldlight/city-material.js';
 import { generate, packetBuffers } from '../../docs/games/foldlight/district-mesh.js';
-import { CityView, FrameQuality, resolutionCap, resolutionScale } from '../../docs/games/foldlight/city-view.js';
+import { FrameQuality, resolutionCap, resolutionScale } from '../../docs/games/foldlight/city-view.js';
 import { LINTEL, ROOFS } from '../../docs/games/foldlight/world-grammar.js';
 
 const cell = (kind, x, y, z, ports = 0, rails = 0, dir = 0, feature) => ({kind,x,y,z,ports,rails,dir,feature});
@@ -23,10 +20,11 @@ const cross = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b
 const row = function* (array, stride) { for (let i = 0; i < array.length; i += stride) yield array.subarray(i, i + stride); };
 const ties = (a,b) => Math.abs(a-b) < 1e-5;
 
-test('resolution preserves full 4K and phone pixels where they fit and has a sharpness floor', () => {
-  assert.equal(resolutionCap(3840, 2160, 1, false, 8192), 1);
+test('native resolution respects the landscape/portrait 1440p cap and the maximum texture dimension', () => {
+  for (const [w, h] of [[3840, 2160], [2160, 3840]]) assert.equal(resolutionCap(w, h, 1, false, 8192), 2 / 3);
   assert.equal(resolutionCap(390, 844, 3, true, 8192), 3);
-  assert.equal(resolutionCap(1600, 1200, 2, false, 2048), 1.28);
+  assert.equal(resolutionCap(1600, 1200, 2, false, 2048), 1.2);
+  assert.equal(resolutionCap(1600, 900, 2, false, 2048), 1.28);
   assert.equal(resolutionScale(1, 3), 1);
   assert.equal(resolutionScale(.8, 3), .8);
   assert.equal(resolutionScale(2, 1), 1.84);
@@ -45,36 +43,7 @@ test('adaptive resolution ignores isolated stalls and recovers after a sustained
   push(30, 16); assert.equal(quality.tier, 0);
 });
 
-test('a queued resize and a quality change can only resize before a completed draw', () => {
-  const camera = { position: new Vector3(), updateProjectionMatrix() {} };
-  const canvas = { width: 300, height: 150, clientWidth: 800, clientHeight: 450 };
-  const events = [];
-  const daylight = new Color(0xd6e0e8);
-  const view = Object.assign(Object.create(CityView.prototype), {
-    canvas, camera, bufferLimit: 8192, worldY: 0, coarse: false, daylight, deepFog: new Color(0x454c54),
-    scene: { background: daylight.clone(), fog: new Fog(daylight, 74, 176) }, dayNear: 74, dayFar: 176,
-    sky: {}, city: { children: [] }, environmentSky: 0,
-    lighting: { time: { value: 0 }, skyEnabled: { value: false } },
-    visibilityFrom: new Vector3(Infinity, 0, 0), shadowFocus: new Vector3(), quality: new FrameQuality(),
-    renderer: { shadowMap: {}, setDrawingBufferSize(w, h) { events.push('size'); Object.assign(canvas, { width: w, height: h }); },
-      render() { events.push('render'); } },
-  });
-  view.resize();
-  assert.deepEqual(events, []);
-  view.draw(1);
-  assert.deepEqual(events, ['size', 'render']);
-  events.length = 0;
-  view.quality.observe = () => { view.quality.tier = 1; return true; };
-  view.cap = 2;
-  view.draw(2);
-  view.dirty = true;
-  view.draw(3);
-  assert.deepEqual(events, ['size', 'render']);
-  assert.equal(view.dirty, true);
-  view.draw(4);
-  assert.deepEqual(events, ['size', 'render', 'size', 'render']);
-});
-
+// Actual resize/quality ordering is asserted at the WebGPU swapchain in the scene browser suite.
 function hit(mesh, origin, direction, reach) {
   // Double-sided Moller-Trumbore detects any stray stone in the swept opening.
   for (let i = 0; i < mesh.index.length; i += 3) {
@@ -274,23 +243,11 @@ test('deep and tall modules fit the actual render bounds; progressive output is 
   assert.deepEqual(g, buildGeometry(input));
   assert.equal(hit(g, [3, -2 * LEVEL, 3], [0, -1, 0], 1.01), true, 'bedrock sits under the deepest playable level');
 
-  const chunk = { cx: 0, cz: 0, detail: true };
-  const view = { cx: 0, cy: 0, cz: 0, position: CityView.prototype.position, city: new Group(),
-    material: cityMaterial(), ornamentMaterial: cityMaterial({}, false, true), renderer: { shadowMap: {} } };
-  CityView.prototype.install.call(view, chunk, g);
-  const parts = chunk.mesh.foldlightParts;
-  const { boundingSphere, boundingBox } = parts.find(part => !part.isInstancedMesh).geometry;
-  for (const part of parts) assert.ok(chunk.mesh.userData.bounds.containsBox(part.boundingBox ?? part.geometry.boundingBox));
-  assert.ok(boundingBox.max.y > 30 * LEVEL);
-  assert.ok(boundingBox.min.y < -2 * LEVEL - .85);
-  for (const [x, y, z] of row(g.position, 3)) {
-    const { center, radius } = boundingSphere;
-    assert.ok(Math.hypot(x - center.x, y - center.y, z - center.z) <= radius + 1e-5);
+  assert.ok(g.bounds[4] > 30 * LEVEL);
+  assert.ok(g.bounds[1] < -2 * LEVEL - .85);
+  for (const point of row(g.position, 3)) for (let d=0; d<3; d++) {
+    assert.ok(point[d] >= g.bounds[d] && point[d] <= g.bounds[d+3]);
   }
-  CityView.prototype.drop.call(view, chunk);
-  view.instances?.dispose();
-  view.material.dispose();
-  view.ornamentMaterial.dispose();
 });
 
 test('baked vault light sources sit inside their rendered lanterns on each floor and in both LODs', () => {
@@ -303,34 +260,30 @@ test('baked vault light sources sit inside their rendered lanterns on each floor
     return sources;
   });
   const light = buildWorldLight(input, lampSitesForCell);
-  const templates = new KitInstances(), material = cityMaterial();
-  const batches = [];
+  const template = new MeshWriter(false, false, 1, false, { sample: () => 0xff0f });
+  emitInstanceShape(template, 'lamp');
+  const lamp = template.finish(), lo = [Infinity, Infinity, Infinity], hi = lo.map(x => -x);
+  for (let i=0; i<lamp.material.length; i++) if ((lamp.material[i] & 15) === SURFACE.EMISSIVE) {
+    for (let d=0; d<3; d++) { lo[d] = Math.min(lo[d], lamp.position[3*i+d]); hi[d] = Math.max(hi[d], lamp.position[3*i+d]); }
+  }
+  const center = lo.map((v, d) => (v + hi[d]) / 2);
+  assert.ok(center.every(Number.isFinite));
   for (const detail of [true, false]) {
     const g = buildGeometry(input, { detail, light });
     const batch = g.instances.find(({ id }) => id === 'lamp');
     assert.ok(batch && !batch.fade, 'collision-bearing fixtures keep their full silhouette');
-    const lamps = templates.create(batch, material);
-    batches.push(lamps);
-    assert.equal(lamps.count, sites.length);
-    assert.equal(g.material.some(value => (value & 15) === SURFACE.EMISSIVE), false, 'the lanterns are not duplicated in the static mesh');
-    const p = lamps.geometry.getAttribute('position'), m = lamps.geometry.getAttribute('packedMaterial');
-    const bounds = new Box3(), mat = new Matrix4(), point = new Vector3();
-    for (let i = 0; i < p.count; i++) if ((m.getX(i) & 15) === SURFACE.EMISSIVE) bounds.expandByPoint(point.fromBufferAttribute(p, i));
-    assert.ok(!bounds.isEmpty());
-    const unmatched = sites.map(([x, y, z]) => new Vector3(x, y, z));
-    for (let i = 0; i < lamps.count; i++) {
-      lamps.getMatrixAt(i, mat);
-      const worldGlow = bounds.clone().applyMatrix4(mat), center = worldGlow.getCenter(point);
-      const match = unmatched.findIndex(source => source.distanceTo(center) < 1e-5);
-      assert.notEqual(match, -1, 'each baked source is at the center of a distinct glowing box');
+    assert.equal(batch.transform.length / INSTANCE_TRANSFORM_STRIDE, sites.length);
+    assert.equal(g.material.some(value => (value & 15) === SURFACE.EMISSIVE), false, 'no static duplicate lamps');
+    const unmatched = [...sites];
+    for (const [x,y,z,yaw,sx,sy,sz] of row(batch.transform, INSTANCE_TRANSFORM_STRIDE)) {
+      const a = center[0] * sx, b = center[1] * sy, c = center[2] * sz;
+      const cx = x + a*Math.cos(yaw) + c*Math.sin(yaw), cz = z - a*Math.sin(yaw) + c*Math.cos(yaw);
+      const match = unmatched.findIndex(([u,v,w]) => Math.hypot(u-cx, v-y-b, w-cz) < 1e-5);
+      assert.notEqual(match, -1, 'each baked source lies at the center of a distinct glowing box');
       unmatched.splice(match, 1);
     }
     assert.equal(unmatched.length, 0);
   }
-  assert.equal(batches[0].geometry, batches[1].geometry, 'the GPU template is shared across LODs');
-  for (const batch of batches) batch.dispose();
-  templates.dispose();
-  material.dispose();
 });
 
 test('near and outline keep the same load-bearing skeleton while rendering repeated kit pieces as instances', () => {

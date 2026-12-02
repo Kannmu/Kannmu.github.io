@@ -1,38 +1,15 @@
-import { generateSteps, packetBuffers } from './district-mesh.js';
+import { generate } from './district-native-job.js';
+export { generate };
 
-let active;
-
-self.onmessage = ({ data }) => {
-  if ('cancel' in data) {
-    if (active?.id === data.cancel) active.cancelled = true;
-    return;
-  }
-  active = { id: data.id, cancelled: false };
-  void run(data, active);
-};
-
-async function run(data, task) {
-  const { id } = task;
-  try {
-    const steps = generateSteps(data);
-    let deadline = performance.now() + 8;
-    while (!task.cancelled) {
-      const step = steps.next();
-      if (step.done) {
-        const result = step.value;
-        self.postMessage({ id, result }, packetBuffers(result));
-        return;
-      }
-      if (performance.now() >= deadline) {
-        // Let incoming cancellation messages overtake generation on the worker.
-        await new Promise(resolve => setTimeout(resolve, 0));
-        deadline = performance.now() + 8;
-      }
+// Also importable as the no-Worker fallback. Each message completes one chunk;
+// consumers reject stale jobs by id, so workers never sleep mid-collapse.
+if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
+  self.onmessage = ({ data }) => {
+    try {
+      const chunk = generate(data);
+      self.postMessage({ id: data.id, chunk }, [chunk.tiles.buffer]);
+    } catch (error) {
+      self.postMessage({ id: data.id, error: String(error) });
     }
-    self.postMessage({ id, cancelled: true });
-  } catch (error) {
-    self.postMessage({ id, error: String(error) });
-  } finally {
-    if (active === task) active = undefined;
-  }
+  };
 }

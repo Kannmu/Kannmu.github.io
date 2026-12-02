@@ -1,10 +1,9 @@
-import { DIRECTIONS, LEVEL, SIZE, TILE, WIDTH, bandAt, coord } from './grid.js';
-import { EYE, Explorer, Land } from './spatial.js';
-import { DistrictStream } from './district-stream.js';
+import { LEVEL, WIDTH, bandAt } from './world-native-grid.js';
+import { EYE, NativeExplorer as Explorer, NativeLand } from './spatial-native.js';
+import { NativeStream } from './stream-native.js';
 import { navigation } from './navigation.js';
 import { PlanMap } from './plan-map.js';
 import { Soundscape, sampleSoundscape, soundAvailable } from './soundscape.js';
-import { TOP_BAND, skyBandPresent } from './world-sky.js';
 
 const $ = id => document.getElementById(id);
 const stage = $('game'), canvas = $('city'), seedForm = $('seed-form');
@@ -23,7 +22,7 @@ const localHost = location.protocol === 'file:' || location.hostname === 'localh
   /^127(?:\.\d{1,3}){3}$/.test(location.hostname);
 const nativePointerLock = !localHost && navigator.webdriver !== true && !search.has('no-pointer-lock');
 const debug = search.get('debug') === '1';
-const land = new Land(), mapLayer = $('map-layer');
+const land = new NativeLand(), mapLayer = $('map-layer');
 const plan = new PlanMap($('map'), words.dirs[0], mapLayer, words.planFollow);
 const hint = $('control-hint');
 const altitudeLabel = $('altitude'), bearingLabel = $('bearing-value');
@@ -32,14 +31,13 @@ const formatCount = new Intl.NumberFormat(document.documentElement.lang || 'en')
 const HUD_PERIOD = 85;
 const PERF_PERIOD = 250, PERF_IDLE = 600;
 const EMPTY_FPS = '\u2013';
-const ORIGIN = coord(0, 0);
 const COVER_PERIOD = 1000 / 30;
 let view, stream, explorer, start;
 let state = 'loading', session = 'title', frame = 0, last = 0, hintTimer = 0;
 let hudPending = true, lastHud = -Infinity, hudTimer = 0, lastPointerType = '';
 let coverMotion = true, coverAngle = 0, lastCover = 0;
 let lastDraw = 0, perfStart = 0, perfFrames = 0, perfPaint = -Infinity, perfTimer = 0;
-let graphicsLost = false, restoreTimer = 0;
+let graphicsLost = false, closed = false;
 let environment, nextEnvironment = 0, waterFrame = 0, waterTimer = 0;
 const animateCover = () => session === 'title' && coverMotion && !coarsePointer.matches &&
   !reducedMotion.matches && document.hasFocus();
@@ -86,7 +84,6 @@ function fail(error, message = words.status.failed) {
   if (pauseMenu.open) pauseMenu.close();
   cancelAnimationFrame(frame);
   frame = 0;
-  clearTimeout(restoreTimer);
   clearTimeout(hudTimer);
   showHint('');
   stream?.dispose();
@@ -169,23 +166,11 @@ function streetPose(chunk) {
   const { y, yaw } = chunk.spawn;
   const x = chunk.cx * WIDTH + chunk.spawn.x, z = chunk.cz * WIDTH + chunk.spawn.z;
   const point = land.landing(x, z, y) || { x, y: y + EYE, z };
-  const slots = chunk.map.get(Math.round(y / LEVEL));
-  const row = Math.floor(chunk.spawn.z / TILE), column = Math.floor(chunk.spawn.x / TILE);
-  let heading = yaw, best = -Infinity;
-  for (const [dir, [dx, dz]] of DIRECTIONS.entries()) {
-    const facing = -dir * Math.PI / 2;
-    let score = .8 * Math.cos(facing - yaw), reach = 0;
-    for (let step = 0; step < 5; step++) {
-      const u = column + dx * step, v = row + dz * step;
-      if (u < 0 || u >= SIZE || v < 0 || v >= SIZE) break;
-      const tile = slots?.[v * SIZE + u];
-      if (!(tile?.ports & (1 << dir))) break;
-      score += tile.kind === 'court' ? 1.4 : 1;
-      reach++;
-    }
-    if (reach && score > best) { best = score; heading = facing; }
-  }
-  return { ...point, yaw: heading, pitch: .025 };
+  return { ...point, yaw, pitch: chunk.spawn.pitch ?? .025 };
+}
+
+function markFirstSubmission() {
+  performance.mark('foldlight-first-submit');
 }
 
 function refreshHud() {
@@ -257,7 +242,7 @@ function hud(now, moving) {
     const solve = chunk?.solve, r = view.renderStats;
     text(debugOutput, `${Math.floor(x / WIDTH)}, ${cy}, ${Math.floor(z / WIDTH)} | ${x.toFixed(2)}, ${footY.toFixed(2)}, ${z.toFixed(2)}\n` +
       `chunks ${land.chunks.size} | jobs ${stream.inFlight.size} | ${r.calls} draws | ${r.triangles.toLocaleString()} tris\n` +
-      `WFC ${solve ? `${solve.maxDomain} options / ${solve.observations} choices / ${solve.backtracks} rewinds` : '-'}${explorer.pending ? ' | collision pending' : ''}`);
+      `WFC ${solve ? `${solve.states} states / ${solve.observations} choices / ${solve.domainIntersections} intersections` : '-'}${explorer.pending ? ' | collision pending' : ''}`);
   }
 }
 
@@ -265,7 +250,6 @@ function updateEnvironment(now, playing) {
   if (now >= nextEnvironment) {
     environment = sampleSoundscape(land, explorer, playing);
     nextEnvironment = now + (environment ? 130 : 50);
-    if (environment) view.setEnvironment?.({ sky: environment.sky });
   }
   if (playing && soundSwitch.checked) sound.update(explorer, environment);
   if (!playing || reducedMotion.matches || (environment?.water ?? 0) < .02 || !view.hasVisibleWater) return;
@@ -297,8 +281,7 @@ function tick(now) {
   try {
     const booting = !explorer;
     if (booting) {
-      stream.pump();
-      const origin = land.chunks.get(ORIGIN);
+      const origin = land.chunks.get(stream.home.key);
       if (!origin?.detail) { last = 0; return; }
       start = streetPose(origin);
       explorer = new Explorer(land, start);
@@ -323,13 +306,11 @@ function tick(now) {
         if (explorer.grounded) plan.record(explorer);
       }
     }
-    if (session !== 'paused') {
+    if (!booting && session !== 'paused') {
       stream.focus(explorer.x, explorer.z, streamMotion(axes, playing));
-      if (!booting) {
-        const collisionRevision = land.revision;
-        stream.pump();
-        if (playing && explorer.pending && land.revision !== collisionRevision) wake();
-      }
+      const collisionRevision = land.revision;
+      stream.pump();
+      if (playing && explorer.pending && land.revision !== collisionRevision) wake();
     }
     const { cameraX: x, cameraY: y, cameraZ: z, yaw, pitch } = explorer;
     view.pose({ x, y, z, yaw, pitch });
@@ -337,11 +318,14 @@ function tick(now) {
     hudPending ||= view.dirty;
     if (view.draw(now, playing)) {
       if (stage.dataset.graphics === 'lost') delete stage.dataset.graphics;
-      if (state === 'loading') status('ready');
+      if (state === 'loading') {
+        markFirstSubmission();
+        status('ready');
+      }
       if (playing) samplePerf(now);
     }
     if (playing && hudPending) hud(now, moving);
-    if (moving || view.dirty || cover) wake();
+    if (booting || moving || view.dirty || cover) wake();
     if (!frame) {
       last = 0;
       if (playing && lastDraw && !perfTimer) perfTimer = setTimeout(settlePerf, PERF_IDLE);
@@ -351,27 +335,68 @@ function tick(now) {
   }
 }
 
-async function boot() {
+export async function boot(core, gpu) {
   status('loading', words.status.loading);
+  if (core.status !== 'fulfilled') {
+    if (gpu.status === 'fulfilled') gpu.value.prepared.device.destroy();
+    fail(core.reason);
+    return;
+  }
+  if (gpu.status !== 'fulfilled') {
+    core.value.worker?.terminate();
+    fail(gpu.reason, gpu.reason?.unavailable ? words.status.unsupported : words.status.failed);
+    return;
+  }
   try {
-    const coarse = coarsePointer.matches;
-    const { CityView } = await import(`./city-render.min.js${release}`);
-    if (state === 'error') return;
-    try { view = new CityView(canvas, coarse); }
-    catch (error) { fail(error, words.status.unsupported); return; }
-    view.setInspection(meshInspection.checked);
-    stream = new DistrictStream(seed, land, view, () => { if (session !== 'paused') wake(); }, fail, coarse, release, {
-      topBand: TOP_BAND, surfaceBand: 0, detailExtra: 1,
-      present: (cx, cz, cy) => cy <= 0 || skyBandPresent(seed, cx, cz),
-    });
+    const { CityView, prepared } = gpu.value;
+    view = await CityView.create(canvas, coarsePointer.matches, prepared);
+    bindView(view);
+    stream = new NativeStream(core.value, land, view, () => { if (session !== 'paused') wake(); }, fail, coarsePointer.matches);
+    // The survey already picked a clear, supported eye position. Submit the real
+    // tile volume first; derive the CPU plan and collision bins while it draws.
+    const home = core.value.chunk, pose = home.spawn;
+    view.install(home);
+    view.pose({ x: home.cx * WIDTH + pose.x, y: pose.y + EYE, z: home.cz * WIDTH + pose.z,
+      yaw: pose.yaw, pitch: pose.pitch ?? .025 });
+    const submitted = !document.hidden && view.draw(performance.now(), false);
+    if (submitted) markFirstSubmission();
+    land.install(home);
+    if (submitted) {
+      start = streetPose(home);
+      explorer = new Explorer(land, start);
+      status('ready');
+    }
     syncStreamPause();
-    stream.setPins(ORIGIN);
-    stream.focus(WIDTH * .5, WIDTH * .5);
-    stream.pump();
     wake();
   } catch (error) {
+    if (!stream) core.value.worker?.terminate();
     fail(error);
   }
+}
+
+function bindView(current) {
+  if (state === 'loading') current.onFirstGPUFrame = () => performance.mark('foldlight-first-gpu-frame');
+  current.onWake = wake;
+  current.onError = error => { if (current === view && !closed) fail(error); };
+  current.setInspection(meshInspection.checked);
+  current.device.lost.then(async info => {
+    if (closed || current !== view || state === 'error' || info.reason === 'destroyed') return;
+    graphicsLost = true;
+    stage.dataset.graphics = 'lost';
+    suspend();
+    try {
+      const { CityView, prepareCityView } = await import(`./city-render.min.js${release}`);
+      current.dispose();
+      const next = await CityView.create(canvas, coarsePointer.matches, await prepareCityView());
+      if (closed) { next.dispose(); return; }
+      view = stream.view = next;
+      bindView(next);
+      for (const chunk of land.chunks.values()) next.install(chunk);
+      graphicsLost = false;
+      syncStreamPause();
+      wake();
+    } catch (error) { fail(error, words.status.lost); }
+  });
 }
 
 function touchLayout() {
@@ -445,7 +470,7 @@ window.addEventListener('focus', wake);
 window.addEventListener('pageshow', wake);
 window.addEventListener('pagehide', event => {
   suspend();
-  if (!event.persisted) { sound.close(); stream?.dispose(); view?.dispose(); }
+  if (!event.persisted) { closed = true; sound.close(); stream?.dispose(); view?.dispose(); }
 });
 function resizeView() {
   if (view && state !== 'error') { view.resize(); wake(); }
@@ -456,21 +481,3 @@ function watchDensity() {
   query.addEventListener('change', () => { resizeView(); watchDensity(); }, { once: true });
 }
 watchDensity();
-canvas.addEventListener('webglcontextlost', event => {
-  event.preventDefault();
-  if (!view || state === 'error') return;
-  graphicsLost = true;
-  stage.dataset.graphics = 'lost';
-  suspend();
-  restoreTimer = setTimeout(() => fail(new Error('WebGL context did not restore'), words.status.lost), 12000);
-});
-canvas.addEventListener('webglcontextrestored', () => {
-  if (!graphicsLost || state === 'error') return;
-  clearTimeout(restoreTimer);
-  graphicsLost = false;
-  syncStreamPause();
-  view.restore();
-  wake();
-});
-// Paint title controls before importing WebGL and starting the worker.
-requestAnimationFrame(() => { setTimeout(boot, 0); });

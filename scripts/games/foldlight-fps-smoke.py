@@ -1,5 +1,6 @@
 """Exercise the Foldlight FPS menus and controls in Chromium."""
 from io import BytesIO
+from importlib import import_module
 from pathlib import Path
 from urllib.parse import parse_qs, urljoin, urlsplit
 
@@ -77,9 +78,7 @@ def main(base, chromium, shots):
 
     errors = []
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=chromium, args=[
-            "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"
-        ])
+        browser = import_module('foldlight-smoke').launch_chromium(p, chromium)
 
         def context(**options):
             # The scene suite tests the animated cover; keep controls on a still cover.
@@ -103,6 +102,18 @@ def main(base, chromium, shots):
         catalog = urljoin(base.rstrip("/") + "/", "games/")
         route = urljoin(catalog, "foldlight/")
         desk, page = context(viewport={"width": 1024, "height": 640})
+        # WFC chooses its own spawn deck. Independently read the original worker
+        # packet, not the HUD text we're testing or a fixed street-level fixture.
+        page.add_init_script('''
+          window.Worker = class extends Worker {
+            constructor(...args) {
+              super(...args);
+              this.addEventListener('message', ({data}) => {
+                if (data.id === 0 && data.chunk?.spawn) window.originDeck = data.chunk.spawn.y;
+              });
+            }
+          };
+        ''')
         page.goto(catalog)
         page.locator('#game-foldlight a.toolbox-open').click()
         expect(page).to_have_url(route)
@@ -114,7 +125,8 @@ def main(base, chromium, shots):
         assert_full_viewport(page)
         shot(page, 'desktop-title')
         resources = page.evaluate("performance.getEntriesByType('resource').map(r => new URL(r.name).pathname)")
-        assert any(path.endswith('/city-render.min.js') for path in resources)
+        for module in ('app.min.js', 'city-render.min.js', 'assets/architecture-preview.fkm'):
+            assert any(path.endswith('/' + module) for path in resources), (module, resources)
         assert not any(path.endswith('/cover.webp') or '/vendor/three/' in path for path in resources)
         default_city = scene_pixels(page)
         page.locator('#start-game').click()
@@ -124,9 +136,13 @@ def main(base, chromium, shots):
         assert_atlas(page, False)
         assert_full_viewport(page)
         altitude = page.locator('#altitude')
+        floor = page.evaluate('Math.round(window.originDeck / 4)')
+        assert isinstance(floor, int), 'Origin worker did not report a real spawn deck'
+        height_label = ('Street level' if floor == 0 else ('Below street' if floor < 0 else 'Above street') +
+                        (f' {abs(floor)}' if abs(floor) > 1 else ''))
         page.keyboard.press('m')
         assert_atlas(page, True)
-        expect(altitude).to_have_text('Street level')
+        expect(altitude).to_have_text(height_label)
         street_plan = page.locator('#map').evaluate('canvas => canvas.toDataURL()')
         shot(page, 'desktop-atlas')
         page.keyboard.press('m')
@@ -134,7 +150,7 @@ def main(base, chromium, shots):
         page.keyboard.press('v')
         assert_first_person_only(page)
         assert_atlas(page, False)
-        expect(altitude).to_have_text('Street level')
+        expect(altitude).to_have_text(height_label)
         page.keyboard.press('Escape')
         expect(page.locator('#pause-menu')).to_be_visible()
         expect(page.locator('#resume-game')).to_be_focused()
@@ -147,8 +163,9 @@ def main(base, chromium, shots):
         inspect.check()
         expect(inspect).to_be_checked()
         layer = page.locator('#map-layer')
-        expect(layer.locator('option').first).to_have_text('Auto (G)')
-        levels = layer.locator('option').evaluate_all('(options) => options.map(o => o.value).filter(v => v && v !== "0")')
+        mark = 'G' if floor == 0 else (f'B{-floor}' if floor < 0 else f'L{floor}')
+        expect(layer.locator('option').first).to_have_text(f'Auto ({mark})')
+        levels = layer.locator('option').evaluate_all('(options,floor) => options.map(o => o.value).filter(v => v && +v !== floor)', floor)
         assert levels, 'No second walkable floor on the generated plan'
         layer.select_option(levels[0])
         expect(layer).to_have_value(levels[0])
@@ -164,7 +181,7 @@ def main(base, chromium, shots):
         page.keyboard.press('Escape')
         inspect.uncheck()
         page.locator('#reset-position').click()
-        expect(altitude).to_have_text('Street level')
+        expect(altitude).to_have_text(height_label)
         expect(layer).to_have_value('')
         expect(page.locator('#game')).to_have_attribute('data-session', 'playing')
         assert_unlocked(page)
@@ -172,7 +189,7 @@ def main(base, chromium, shots):
         page.locator('#return-menu').click()
         page.locator('#seed-options summary').click()
         page.locator('#seed').fill('stone bridge 214')
-        # Wait for the seed navigation explicitly; software WebGL can delay the click's auto-wait.
+        # Wait for the seed navigation explicitly; software rendering can delay the click's auto-wait.
         page.locator('#seed-form button').click(no_wait_after=True)
         page.wait_for_url('**/?seed=*', wait_until='commit', timeout=60000)
         expect(page.locator('#game')).to_have_attribute('data-state', 'ready', timeout=45000)
@@ -344,15 +361,12 @@ def main(base, chromium, shots):
 
         blocked_ctx, blocked = context()
         blocked.add_init_script('''
-          const getContext = HTMLCanvasElement.prototype.getContext;
-          HTMLCanvasElement.prototype.getContext = function(kind, ...args) {
-            return kind === 'webgl2' ? null : getContext.call(this, kind, ...args);
-          };
+          Object.defineProperty(navigator, 'gpu', {value: undefined});
         ''')
         blocked.goto(route)
         expect(blocked.locator('#game')).to_have_attribute('data-state', 'error')
         expect(blocked.locator('#start-game')).to_be_disabled()
-        expect(blocked.locator('#status')).to_contain_text('WebGL')
+        expect(blocked.locator('#status')).to_contain_text('WebGPU')
         expect(blocked.locator('#retry')).to_be_visible()
         assert_first_person_only(blocked)
         assert not blocked.evaluate("performance.getEntriesByType('resource').some(r => new URL(r.name).pathname.endsWith('/cover.webp'))")
@@ -367,6 +381,7 @@ def main(base, chromium, shots):
         blocked.locator('a[data-site-language]').click()
         expect(blocked.locator('html')).to_have_attribute('lang', 'zh-CN')
         expect(blocked.locator('#game')).to_have_attribute('data-state', 'error')
+        expect(blocked.locator('#status')).to_contain_text('无法使用 WebGPU')
         blocked.locator('#manual').click()
         blocked.locator('#back-to-city').click()
         assert parse_qs(urlsplit(blocked.url).query).get('seed') == [seed]
@@ -375,7 +390,7 @@ def main(base, chromium, shots):
 
     assert not errors, errors
     print('Passed: bilingual first-person UI, full-viewport canvas, zero native Pointer Lock requests, '
-          'pause and resize, atlas, touch, gamepad, WebGL and drag fallbacks, and seeds.')
+          'pause and resize, atlas, touch, gamepad, WebGPU error, drag fallback, and seeds.')
 
 
 if __name__ == "__main__":

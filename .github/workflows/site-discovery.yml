@@ -96,7 +96,7 @@ jobs:
               run_foldlight=true
               run_infinite_castle=true
             fi
-            if grep -Eq '^(docs/games/foldlight/|docs/_includes/foldlight(-guide)?\.html$|docs/_data/foldlight\.yml$|scripts/games/[^/]*foldlight[^/]*\.py$)' <<< "$changed"; then
+            if grep -Eq '^(docs/games/foldlight/|docs/_includes/foldlight(-guide|-boot)?\.html$|docs/_data/foldlight\.yml$|scripts/games/[^/]*foldlight[^/]*\.py$)' <<< "$changed"; then
               run_foldlight=true
             fi
             if grep -Eq '^(docs/games/infinite-castle/|docs/games/foldlight/(district-stream|grid|navigation|spatial|world-grid|kit-mesh)\.js$|docs/assets/vendor/three/(three\.module|three\.core)\.js$|docs/_includes/infinite-castle(-guide)?\.html$|docs/_data/infinite_castle\.yml$|scripts/games/infinite-castle-smoke\.py$)' <<< "$changed"; then
@@ -148,6 +148,8 @@ jobs:
         run: python3 -B scripts/asset-versions.py
       - name: Check Infinite Castle bundles match their sources
         run: bash scripts/games/infinite-castle-bundles.sh --check
+      - name: Check Foldlight native browser bundles
+        run: python3 -B scripts/games/foldlight-bundles.py --check
       - name: Check shared toolbox JavaScript syntax
         run: node --check docs/tools/shared/directory.js
       - name: Test Foldlight world rules, geometry, collision and streaming
