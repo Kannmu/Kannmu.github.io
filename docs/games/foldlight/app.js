@@ -168,7 +168,7 @@ function streetPose(chunk) {
   const { y, yaw } = chunk.spawn;
   const x = chunk.cx * WIDTH + chunk.spawn.x, z = chunk.cz * WIDTH + chunk.spawn.z;
   const point = land.landing(x, z, y) || { x, y: y + EYE, z };
-  return { ...point, yaw, pitch: chunk.spawn.pitch ?? .025 };
+  return { ...point, yaw: yaw + seedViewOffset, pitch: chunk.spawn.pitch ?? .025 };
 }
 
 function markFirstSubmission() {
@@ -295,7 +295,7 @@ function tick(now) {
       // Pan from the actual spawn, leaving navigation and collisions unchanged.
       if (lastCover) coverAngle += Math.min(120, now - lastCover) * .0004;
       lastCover = now;
-      explorer.yaw = start.yaw + seedViewOffset + .63 * Math.sin(coverAngle);
+      explorer.yaw = start.yaw + .63 * Math.sin(coverAngle);
     } else if (!cover) lastCover = 0;
     let moving = false, axes;
     if (playing) {
