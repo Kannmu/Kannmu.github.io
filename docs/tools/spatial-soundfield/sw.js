@@ -1,0 +1,64 @@
+const CACHE = 'spatial-soundfield-v6';
+const BASE = new URL('./', self.location.href);
+const SHELL = [
+  './', './zh/', './spatial-soundfield.css', './spatial-soundfield.js', './field-state.js', './field-view.js',
+  './audio-engine.js', './audio-worklet.js', './sounds.js', './samples.js', './manifest.webmanifest', './soundfield-mark.svg',
+  '../shared/icons.svg', '../shared/tool-header.css', '../shared/localized-app.css', '../shared/copy-feedback.mjs', '../shared/runtime.js',
+  './soundfield-192.png', './soundfield-512.png', './samples/credits.html', '../../js/site-locale.js',
+].map((path) => new URL(path, BASE).href);
+const documents = new Set([SHELL[0], SHELL[1]]);
+const shellPaths = new Set(SHELL);
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    // Leave connections free for the first user gesture and its audio buffers.
+    for (let index = 0; index < SHELL.length; index += 3) {
+      const batch = SHELL.slice(index, index + 3);
+      await cache.addAll(batch.map((url) => new Request(url, { cache: 'reload' })));
+    }
+  })());
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    await Promise.all(names.filter((name) => name.startsWith('spatial-soundfield-v') && name !== CACHE).map((name) => caches.delete(name)));
+    await self.clients.claim();
+  })());
+});
+
+async function navigate(request, key) {
+  const cache = await caches.open(CACHE);
+  try {
+    const response = await fetch(request);
+    if (!response.ok) return await cache.match(key) || response;
+    await cache.put(key, response.clone()).catch(() => {});
+    return response;
+  } catch {
+    return await cache.match(key) || Response.error();
+  }
+}
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin !== BASE.origin) return;
+  const key = url.origin + url.pathname;
+  if (event.request.mode === 'navigate') {
+    const page = key.endsWith('/index.html') ? key.slice(0, -'index.html'.length) : key;
+    if (documents.has(page) || shellPaths.has(key)) event.respondWith(navigate(event.request, page));
+  } else if (shellPaths.has(key)) {
+    event.respondWith(caches.open(CACHE).then(async (cache) => {
+      // Versioned shared assets must update independently of this tool's service worker.
+      if (url.search) {
+        try {
+          const response = await fetch(event.request);
+          if (response.ok) await cache.put(key, response.clone()).catch(() => {});
+          return response;
+        } catch { return await cache.match(key) || Response.error(); }
+      }
+      return await cache.match(key) || fetch(event.request);
+    }));
+  }
+});

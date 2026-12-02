@@ -49,3 +49,6 @@ https://kannmu-github-io.pages.dev/*
 # The service worker URL does not change between releases.
 /sw.js
   Cache-Control: no-cache
+
+/tools/spatial-soundfield/sw.js
+  Cache-Control: no-cache

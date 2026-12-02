@@ -1,0 +1,16 @@
+{
+  "name": "Spatial Soundfield",
+  "short_name": "Soundfield",
+  "id": "./",
+  "scope": "./",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#101720",
+  "theme_color": "#101720",
+  "description": "Mix recordings, noise and ambient music in a spatial headphone field.",
+  "icons": [
+    { "src": "./soundfield-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./soundfield-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./soundfield-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

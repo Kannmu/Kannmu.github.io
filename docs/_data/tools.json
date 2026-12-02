@@ -271,6 +271,11 @@
       "tags": ["undercover", "word pairs", "party game", "SPS-DC", "谁是卧底", "双语词库", "派对游戏"], "access": "浏览器本地运行", "ads": true,
       "update_paths": ["docs/_data/undercover_pair_lab.yml", "docs/_includes/undercover-pair-lab.html"],
       "machine": { "summary": "English and Simplified Chinese Undercover word pairs with shared clues, contrasts for both words and editorial difficulty tiers. Play on one device or build a reproducible deck for JSON or CSV export.", "context": "llms.txt", "data": "pairs.json" }
+    },
+    {
+      "id": "spatial-soundfield", "name": "Spatial Soundfield", "group": "generative", "subgroup": "procedural-design", "category": "Spatial audio", "mark": "SS",
+      "description": "Drag rain, noise and soft instruments around your headphones. Save the mix or set a focus timer.",
+      "tags": ["spatial audio", "focus sound", "binaural beats", "white noise", "空间音频", "专注声音"], "access": "Runs in your browser", "localized_urls": { "zh-CN": "/tools/spatial-soundfield/zh/" }, "ads": true
     }
   ],
   "unlisted": [

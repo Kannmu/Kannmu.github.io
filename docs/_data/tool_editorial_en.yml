@@ -312,3 +312,12 @@ flight-planner:
     purpose: 周边机场比价
     description: 按城市或机场代码搜索，也可在机场地图上选点。比较周边机场，并记录查到的票价。
     access: 无需密钥或账号
+spatial-soundfield:
+  purpose: Spatial focus audio
+  description: Drag rain, noise and soft instruments around your headphones. Save the mix or set a focus timer.
+  access: Runs in your browser
+  zh:
+    name: 空间声场专注合成器
+    purpose: 空间专注声音
+    description: 拖动雨声、噪声和乐器，调整它们在耳机里的方向和远近。可保存混音，或设定专注计时。
+    access: 浏览器本地运行

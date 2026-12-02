@@ -1,0 +1,45 @@
+// Local edits of CC0 field recordings. Only the selected tracks are fetched.
+const sample = (file) => new URL(`./samples/${file}`, import.meta.url).href;
+export const SAMPLE_CREDITS_URL = sample('credits.html');
+
+export const LOOP_SAMPLES = Object.freeze({
+  'drizzle': sample('loop-drizzle.opus'),
+  'window-rain': sample('loop-window-rain.opus'),
+  'forest-rain': sample('loop-forest-rain.opus'),
+  'downpour': sample('loop-downpour.opus'),
+  'tin-rain': sample('loop-tin-rain.opus'),
+  'ocean': sample('loop-ocean.opus'),
+  'creek': sample('loop-creek.opus'),
+  'breeze': sample('loop-breeze.opus'),
+  'bamboo-wind': sample('loop-bamboo-wind.opus'),
+  'fireplace': sample('loop-fireplace.opus'),
+  'crickets': sample('loop-crickets.opus'),
+  'frogs': sample('loop-frogs.opus'),
+  'writing': sample('loop-writing.opus'),
+  'cafe': sample('loop-cafe.opus'),
+  'aircraft': sample('loop-aircraft.opus'),
+  'night-train': sample('loop-night-train.opus'),
+  'high-speed': sample('loop-high-speed.opus'),
+  'tram': sample('loop-tram.opus'),
+  'metro': sample('loop-metro.opus'),
+  'traffic': sample('loop-traffic.opus'),
+  'purr': sample('loop-purr.opus'),
+  'forest-birds': sample('loop-forest-birds.opus'),
+  'fan': sample('loop-fan.opus'),
+  'campfire': sample('loop-campfire.opus'),
+});
+
+export const EVENT_SAMPLES = Object.freeze({
+  'wave': sample('event-wave.opus'),
+  'bubble': sample('event-bubble.opus'),
+  'gust': sample('event-gust.opus'),
+  'crackle': sample('event-crackle.opus'),
+  'page': sample('event-page.opus'),
+  'cup': sample('event-cup.opus'),
+  'passby': sample('event-passby.opus'),
+  'bird': sample('event-bird.opus'),
+  'thunder': sample('event-thunder.opus'),
+  'drop': sample('event-drop.opus'),
+  'steam': sample('event-steam.opus'),
+  'horn': sample('event-horn.opus'),
+});

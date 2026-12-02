@@ -5,5 +5,7 @@
   "/tools/gguf-size-planner/zh/": "tool_end",
   "/tools/journal-apc-compare/": "tool_end",
   "/tools/journal-apc-compare/zh/": "tool_end",
+  "/tools/spatial-soundfield/": "tool_end",
+  "/tools/spatial-soundfield/zh/": "tool_end",
   "/zh/2024/08/16/Python-Efficiency/": "article_end"
 }

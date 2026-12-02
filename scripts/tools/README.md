@@ -40,6 +40,12 @@ node scripts/tools/cli.mjs check
 - 用 `tool_shared_styles` 声明需要的公共样式（站内路径列表），可在 `docs/_config.yml` 为中英页面统一配置。布局先链接公共样式，再链接 `tool_css`，不用在 CSS 中写 `@import`。
 - 对外公开的数据工具可在清单加 `machine`：包含英文 `summary`，以及工具目录内的 `context`（引用说明）与 `data`（结构化 JSON）。站点的 [llms.txt](../../docs/llms.txt) 会收录这些入口，独立双语布局也会添加页面的备用资源链接。
 
+## 空间声场离线验收
+
+更新声场模块或样式后，递增 [Service Worker](../../docs/tools/spatial-soundfield/sw.js) 的 `CACHE` 版本。新增运行时模块也需列入 `SHELL`；录音不放入该列表，只在实际播放时缓存。替换已发布的录音时使用新文件名，同时更新声源映射及署名页。
+
+用 HTTPS 或 localhost 打开已构建的站点。在安装 Playwright 和 Chromium 的环境中执行 `python -B scripts/tools/spatial-soundfield-smoke.py http://127.0.0.1:4000`，也可加 `--channel msedge` 使用本机 Edge。测试会检查播放前不下载录音，再切断网络，从另一语言的页面恢复混音并验证录音解码与音轨输出。
+
 ## 公用复制反馈
 
 独立工具使用 [`createCopyFeedback`](../../docs/tools/shared/copy-feedback.mjs)。传入常驻的 `role="status"` 节点和一个有无障碍名称、初始隐藏的只读文本框。按钮点击时调用 `feedback.copy(value)`，列表或筛选变化时调用 `feedback.reset()`。浏览器允许复制时保留原焦点；权限不可用时显示可选中的原文。链接反馈默认有中英文文案，其它用途可配置 `copied` 和 `manual`。可参考[会议论文集](../../docs/tools/conference-proceedings/app.mjs)和[开放获取期刊查找](../../docs/tools/oa-journal-finder/app.mjs)的用法。
