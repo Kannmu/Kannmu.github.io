@@ -115,7 +115,7 @@ def gallery_asset_boundaries(browser, base):
     page = context.new_page()
     requested = []
     page.on('request', lambda request: requested.append(urlsplit(request.url).path))
-    page.goto(base + '/Portfolio/#sp-pf-photography')
+    page.goto(base + '/portfolio/#sp-pf-photography')
     thumbnails = page.locator('[data-pf-photo] img')
     assert thumbnails.count() > 0
     for image in thumbnails.all():
