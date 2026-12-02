@@ -1,12 +1,16 @@
-import { AREA, MAX_Y, MIN_Y, SIZE, VOLUME, adjacent, coordinates, hashAt, index,
+import { AREA, K, MAX_Y, MIN_Y, SIZE, VOLUME, adjacent, coordinates, hashAt, index,
   randomFrom } from '../foldlight/world-grid.js';
-import { DECKS, DRESSING, FINISHES, KEEPS } from './palace-catalog.js';
+import { DECKS, DRESSING, FINISHES, KEEPS, SOFFITS } from './palace-catalog.js';
 
 const bit = n => 1 << n;
 const pick = mask => 31 - Math.clz32(mask & -mask);
 const multiple = mask => (mask & (mask - 1)) !== 0;
 const maskOf = (options, allow) => options.reduce((mask, option, n) => mask | (allow(option, n) ? bit(n) : 0), 0);
 const finishMask = maskOf(FINISHES, () => true);
+const soffitMask = maskOf(SOFFITS, () => true);
+const commonLamp = ({ type }) => type === 'pair' || type === 'lantern';
+const litRoles = new Set(['boundary', 'stair-gate', 'stair-porch', 'catch']);
+const shallowRoles = new Set(['drop', 'catch', 'boundary', 'open-boundary']);
 
 function relation(a, b, allowed) {
   const forward = new Uint32Array(a.length), backward = new Uint32Array(b.length);
@@ -20,7 +24,7 @@ function relation(a, b, allowed) {
 const deckDressing = relation(DECKS, DRESSING, (form, { type }) => {
   if (type === 'none') return true;
   if (form.frame === 'unrailed') return false;
-  if (form.name.endsWith('shaft') || form.name.endsWith('flight')) return type === 'lantern' || type === 'pair';
+  if (!form.half) return commonLamp({ type });
   if (type === 'eaves' || type === 'bell') return form.roof !== 'none' || !!form.portal;
   if (type === 'brazier' || type === 'store' || type === 'standard') return form.half >= 2.45;
   if (type === 'tatami') return form.roof !== 'none';
@@ -35,20 +39,33 @@ const finishDressing = relation(FINISHES, DRESSING,
 const DECK_NEAR = relation(DECKS, DECKS, (a, b) => !(a.crown && b.crown));
 const DECK_UP = relation(DECKS, DECKS, (lower, upper) => !lower.crown &&
   (!lower.name.endsWith('flight') || !upper.roof || upper.roof === 'none'));
+const DECK_SOFFIT = relation(DECKS, SOFFITS,
+  (form, soffit) => !soffit.mirror || (form.half && !form.launch && !form.crown && form.frame !== 'unrailed'));
+const BELOW_SOFFIT = relation(DECKS, SOFFITS, (lower, soffit) => !soffit.mirror || !lower.crown);
 const TONES_NEAR = relation(FINISHES, FINISHES, (_a, _b, i, j) => Math.abs(i - j) <= 1);
 const DRESSING_NEAR = [1, 2].map(d => relation(DRESSING, DRESSING, (a, b) => {
   if (!a.group || a.group !== b.group) return true;
   if (a.group === 'sound' || a.group === 'fire') return false;
-  return !(a.exits & bit(d) && b.exits & bit((d + 2) & 3));
+  // Single fixtures may light both sides of a crossing; avoid opposing double eaves.
+  return a.type !== 'eaves' || b.type !== 'eaves' || !(a.exits & bit(d) && b.exits & bit((d + 2) & 3));
 }));
 const KEEP_NEAR = relation(KEEPS, KEEPS, (a, b) => !(a.big && b.big));
 const KEEP_UP = relation(KEEPS, KEEPS, (below, above) => below.upper === above.lower);
 const KEEP_FINISH = relation(KEEPS, FINISHES, (form, finish) => form.name !== 'air' || finish.paper === 'warm');
 const KEEP_DECK = relation(KEEPS, DECKS, (keep, deck) => !(keep.big && deck.crown));
+const KEEP_SOFFIT = relation(KEEPS, SOFFITS,
+  (form, soffit) => !soffit.mirror || (form.hx && !form.lower && !form.upper && !form.flip));
+const KEEP_BELOW_SOFFIT = relation(KEEPS, SOFFITS, (below, soffit) => !soffit.mirror || !below.hx);
+const KEEP_DRESSING = relation(KEEPS, DRESSING, (form, dressing) =>
+  !form.hx ? dressing.type === 'none' : dressing.type === 'none' || commonLamp(dressing));
+const keepPropMask = maskOf(DRESSING, dressing => dressing.type === 'none' || commonLamp(dressing));
 
-const WEIGHTS = new Map([DECKS, DRESSING, FINISHES, KEEPS].map(options => {
+const WEIGHTS = new Map([DECKS, DRESSING, FINISHES, KEEPS, SOFFITS].map(options => {
   const weight = Float64Array.from(options, option => option.weight);
-  return [options, { weight, log: weight.map(w => w * Math.log(w)) }];
+  // Observe mass and air first. Surface choices can propagate in both directions,
+  // but must not build structures simply to give an ornament somewhere to go.
+  const phase = options === DECKS || options === KEEPS ? 0 : 4;
+  return [options, { weight, phase, log: weight.map(w => w * Math.log(w)) }];
 }));
 
 function formDomain({ kind, role, ports, y }, hasAbove) {
@@ -71,12 +88,13 @@ function formDomain({ kind, role, ports, y }, hasAbove) {
 }
 
 function dressingDomain({ kind, role, drop, ports, runway = 0 }) {
-  return maskOf(DRESSING, ({ type, exits }) => {
+  return maskOf(DRESSING, dressing => {
+    const { type, dir, exits } = dressing;
+    if (kind !== 'deck') return commonLamp(dressing);
+    if (role === 'drop') return type === 'pair' && dir === (drop.dir & 1);
+    if (litRoles.has(role)) return commonLamp(dressing) && !(exits & runway);
     if (type === 'none') return true;
-    if (kind !== 'deck') return type === 'lantern' || type === 'pair';
-    if (role === 'catch') return (type === 'lantern' || type === 'pair') && !(exits & runway);
-    if (role === 'drop') return type !== 'tatami' && type !== 'eaves' &&
-      (type !== 'bell' || !!(exits & bit(drop.dir)));
+    if (role === 'open-boundary') return false;
     return type !== 'eaves' || !!(ports & exits);
   });
 }
@@ -122,13 +140,13 @@ function entropyOrder(domains, weights, jitter) {
       if (pos < count) down(up(pos));
       return;
     }
-    const { weight, log } = weights[n];
+    const { weight, log, phase } = weights[n];
     let total = 0, weightedLog = 0;
     for (let set = domain; set; set &= set - 1) {
       const i = pick(set);
       total += weight[i]; weightedLog += log[i];
     }
-    score[n] = Math.log(total) - weightedLog / total + jitter[n];
+    score[n] = phase + Math.log(total) - weightedLog / total + jitter[n];
     if (pos >= 0) down(up(pos));
     else { heap[count] = n; positions[n] = count; up(count++); }
   }
@@ -148,13 +166,9 @@ function observe(mask, weights, random) {
 }
 
 function* solve(initial, arcs, weights, seed) {
-  // A bounded second attempt retains all topology, but restricts optional
-  // fixtures and ornaments if an unusually dense wave exhausts its search.
-  for (let attempt = 0; attempt < 2; attempt++) {
+  // A retry changes the observations, never the legal set of modules.
+  for (let attempt = 0; attempt < 3; attempt++) {
     const domains = Uint32Array.from(initial);
-    if (attempt) for (let i = 0; i < domains.length; i++) {
-      if (weights[i] === WEIGHTS.get(DRESSING) || weights[i] === WEIGHTS.get(KEEPS)) domains[i] = 1;
-    }
     const random = randomFrom((seed + attempt) >>> 0);
     const jitter = Float64Array.from(domains, () => random() * 1e-8);
     const { change, first } = entropyOrder(domains, weights, jitter);
@@ -220,14 +234,13 @@ function* solve(initial, arcs, weights, seed) {
 }
 
 /** Complete the visual WFC without mutating stage one's circulation cells. */
-export function* collapseArchitecture(cells, seed, cx, cz, cy, blocked = new Set()) {
+export function* collapseArchitecture(cells, seed, cx, cz, cy, blocked = new Set(), modules) {
   const inTile = new Array(VOLUME), reserved = new Set(blocked);
   for (const cell of cells) {
     inTile[index(cell.x, cell.y, cell.z)] = cell;
     reserved.add(cell.z * SIZE + cell.x);
   }
-  const structure = new Int16Array(VOLUME), tone = structure.slice(), prop = structure.slice();
-  structure.fill(-1); tone.fill(-1); prop.fill(-1);
+  const structure = new Int16Array(VOLUME).fill(-1), tone = structure.slice(), prop = structure.slice(), soffit = structure.slice();
   const initial = [], arcs = [], weights = [];
   function node(mask, options) {
     const id = initial.length;
@@ -246,10 +259,20 @@ export function* collapseArchitecture(cells, seed, cx, cz, cy, blocked = new Set
       connect(structure[i], tone[i], deckFinish);
       connect(structure[i], prop[i], deckDressing);
       connect(tone[i], prop[i], finishDressing);
+      const below = adjacent(i, 5);
+      if (cell.kind === 'deck' && below >= 0 && !inTile[below] && (!modules || modules[below].kind === K.air) &&
+          !blocked.has(i % AREA) && !shallowRoles.has(cell.role)) {
+        soffit[i] = node(soffitMask, SOFFITS);
+        connect(structure[i], soffit[i], DECK_SOFFIT);
+      }
     } else if (y > MIN_Y && !reserved.has(i % AREA)) {
       structure[i] = node(maskOf(KEEPS, f => (y > MIN_Y + 1 || !f.lower) && (y < MAX_Y || !f.upper)), KEEPS);
       tone[i] = node(finishMask, FINISHES);
+      prop[i] = node(keepPropMask, DRESSING);
+      soffit[i] = node(soffitMask, SOFFITS);
       connect(structure[i], tone[i], KEEP_FINISH);
+      connect(structure[i], prop[i], KEEP_DRESSING);
+      connect(structure[i], soffit[i], KEEP_SOFFIT);
     }
     if (i % AREA === AREA - 1) yield;
   }
@@ -264,20 +287,26 @@ export function* collapseArchitecture(cells, seed, cx, cz, cy, blocked = new Set
       } else if (!inTile[i] && !inTile[j]) {
         connect(structure[i], structure[j], d === 4 ? KEEP_UP : KEEP_NEAR);
         connect(tone[i], tone[j], TONES_NEAR);
+        if (d === 4) connect(structure[i], soffit[j], KEEP_BELOW_SOFFIT);
       } else if (d !== 4) {
         const keep = inTile[i] ? j : i, deck = inTile[i] ? i : j;
         connect(structure[keep], structure[deck], KEEP_DECK);
       }
     }
+    // At a two-course gap, an ordinary roof and its reflection fit, but the
+    // taller upper tier on a crowned roof would meet the underside above it.
+    const below = i - 2 * AREA;
+    if (inTile[i] && soffit[i] >= 0 && inTile[below]) connect(structure[below], soffit[i], BELOW_SOFFIT);
     if (i % AREA === AREA - 1) yield;
   }
 
   const domains = yield* solve(initial, arcs, weights, hashAt(hashAt(seed, cy, 0, 0xcb4f42c5), cx, cz, 0xf81d45d7));
+  const undersideAt = i => soffit[i] < 0 ? SOFFITS[0].name : SOFFITS[pick(domains[soffit[i]])].name;
   const result = cells.map(cell => {
     const i = index(cell.x, cell.y, cell.z), form = DECKS[pick(domains[structure[i]])];
     const finish = FINISHES[pick(domains[tone[i]])], dressing = DRESSING[pick(domains[prop[i]])];
     const { type, dir, exits } = dressing;
-    return { ...cell, form: form.name, variation: finish.shade,
+    return { ...cell, form: form.name, variation: finish.shade, underside: undersideAt(i),
       lighting: { paper: finish.paper, exits: dressing.group === 'light' ? exits : 0 },
       fixture: { type, dir }, ...(cell.drop && { drop: { ...cell.drop, style: form.launch } }) };
   });
@@ -286,8 +315,9 @@ export function* collapseArchitecture(cells, seed, cx, cz, cy, blocked = new Set
     const form = KEEPS[pick(domains[structure[i]])];
     if (!form.hx) continue;
     const finish = FINISHES[pick(domains[tone[i]])];
-    result.push({ ...coordinates[i], kind: 'keep', form: form.name, variation: finish.shade,
-      lighting: { paper: finish.paper, exits: finish.paper === 'bright' ? 5 : 0 } });
+    const dressing = DRESSING[pick(domains[prop[i]])];
+    result.push({ ...coordinates[i], kind: 'keep', form: form.name, variation: finish.shade, underside: undersideAt(i),
+      lighting: { paper: finish.paper, exits: dressing.exits } });
   }
   return result;
 }

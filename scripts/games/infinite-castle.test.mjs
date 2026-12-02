@@ -3,7 +3,9 @@ import { test } from 'node:test';
 import { PalaceStream } from '../../docs/games/infinite-castle/stream.js';
 import { PalaceView } from '../../docs/games/infinite-castle/view.js';
 import { WIDTH } from '../../docs/games/foldlight/grid.js';
-import { sockets } from '../../docs/games/infinite-castle/world.js';
+import { K, adjacent, index, seedHash } from '../../docs/games/foldlight/world-grid.js';
+import { buildCastleSteps, connectivity, sockets, walkLevels } from '../../docs/games/infinite-castle/world.js';
+import { DECK_BY_NAME, KEEP_BY_NAME } from '../../docs/games/infinite-castle/palace-catalog.js';
 
 const scope = { messages: [], postMessage(message) { this.messages.push(message); } };
 class WorkerGlobalScope {}
@@ -17,21 +19,58 @@ else globalThis.self = priorSelf;
 if (priorWorkerScope === undefined) delete globalThis.WorkerGlobalScope;
 else globalThis.WorkerGlobalScope = priorWorkerScope;
 
-function solve(job) {
-  const steps = buildDistrict(job);
+function finish(steps) {
   let result;
   do result = steps.next(); while (!result.done);
   return result.value;
 }
+const solve = job => finish(buildDistrict(job));
 
 const sameArray = (a, b) => assert.deepEqual(a, b);
 
-test('shared castle gates agree across all four neighboring district faces', () => {
-  const seed = 'ember-terrace', cx = -7, cz = 12, cy = 3;
-  const neighbors = [[0, -1, 0, 2], [1, 0, 1, 3], [0, 1, 2, 0], [-1, 0, 3, 1]];
-  for (const [dx, dz, face, reciprocal] of neighbors) {
-    sameArray(sockets(seed, cx, cz, cy, face), sockets(seed, cx + dx, cz + dz, cy, reciprocal));
+test('shared castle gates and shafts agree across all six district faces', () => {
+  const seed = seedHash('ember-terrace'), cx = -7, cz = 12, cy = 3;
+  const neighbors = [[0, -1, 0, 0, 2], [1, 0, 0, 1, 3], [0, 1, 0, 2, 0], [-1, 0, 0, 3, 1],
+    [0, 0, 1, 4, 5], [0, 0, -1, 5, 4]];
+  for (const [dx, dz, dy, face, reciprocal] of neighbors) {
+    sameArray(sockets(seed, cx, cz, cy, face), sockets(seed, cx + dx, cz + dz, cy + dy, reciprocal));
   }
+});
+
+test('each deck gap has two independent arrivals and clearance constrains mirror modules', () => {
+  let mirrored = 0;
+  for (const seedText of ['lantern-court', 'ember-well', 'night-bridge']) for (const cy of [-1, 0, 1]) {
+    const seed = seedHash(seedText), levels = walkLevels(seed, cy);
+    const { modules, blocked, stats } = finish(connectivity(seed, 0, 0, cy));
+    const { cells } = finish(buildCastleSteps(seedText, 0, 0, cy));
+    assert.equal(stats.flights, 4);
+    assert.equal(cells.filter(cell => cell.kind === 'stair').length, 8);
+    for (const level of levels.slice(0, -1)) for (const y of [level, level + 1]) {
+      const flights = cells.filter(cell => cell.kind === 'stair' && cell.y === y);
+      assert.equal(flights.length, 2);
+      for (const cell of flights) {
+        assert.equal(modules[adjacent(index(cell.x, y, cell.z), 4)].kind, K.landing);
+        assert.match(cell.fixture.type, /^(lantern|pair)$/);
+      }
+    }
+    const placed = new Map(cells.map(cell => [index(cell.x, cell.y, cell.z), cell]));
+    for (const cell of cells) {
+      if (cell.role === 'drop') assert.equal(cell.fixture.type, 'pair');
+      if (cell.underside !== 'mirror') continue;
+      mirrored++;
+      const at = index(cell.x, cell.y, cell.z), below = adjacent(at, 5);
+      assert.equal(modules[below].kind, K.air);
+      assert.ok(!placed.has(below));
+      if (cell.kind === 'keep') {
+        const { lower, upper, flip } = KEEP_BY_NAME[cell.form];
+        assert.ok(!lower && !upper && !flip);
+      } else {
+        assert.equal(cell.kind, 'deck');
+        assert.ok(!blocked.has(index(cell.x, -2, cell.z)) && !DECK_BY_NAME[cell.form].crown);
+      }
+    }
+  }
+  assert.ok(mirrored > 10);
 });
 
 test('preview streaming keeps a compact neighborhood and expands when play begins', () => {
@@ -45,6 +84,21 @@ test('preview streaming keeps a compact neighborhood and expands when play begin
   const playing = stream.wanted.size;
   assert.ok(preview > 0 && preview <= 12, `preview requested ${preview} districts`);
   assert.ok(playing > preview && playing <= 46, `play requested ${playing} districts`);
+  stream.dispose();
+});
+
+test('looking up favors the upper outline without evicting detailed districts', () => {
+  const stream = new PalaceStream('lantern-court', { chunks: new Map() }, false, () => {}, () => {}, '');
+  stream.setPreview(true);
+  const pose = { x: WIDTH / 2, y: 0, z: WIDTH / 2, yaw: 0 };
+  const detail = () => [...stream.wanted.values()].filter(job => job.detail).map(job => job.key);
+  const above = () => [...stream.wanted.values()].filter(job => job.cy > 0).length;
+  stream.focus(pose);
+  const before = above(), required = detail();
+  stream.focus({ ...pose, pitch: 1.3 });
+  assert.deepEqual(detail(), required);
+  assert.ok(above() > before);
+  assert.equal(stream.wanted.size, 12);
   stream.dispose();
 });
 
@@ -160,7 +214,11 @@ test('WFC districts remain deterministic and keep bounded packed geometry', () =
     sameArray(first.geometry[key], second.geometry[key]);
   }
   assert.ok(first.geometry.position instanceof Int16Array);
-  assert.ok(first.geometry.index instanceof Uint32Array);
-  assert.ok(first.geometry.index.length / 3 < 60_000);
-  assert.ok(Object.values(first.geometry).reduce((bytes, value) => bytes + value.byteLength, 0) < 2_200_000);
+  const IndexArray = first.geometry.position.length / 3 <= 65_536 ? Uint16Array : Uint32Array;
+  assert.ok(first.geometry.index instanceof IndexArray);
+  assert.ok(first.geometry.index.length / 3 < 45_000);
+  assert.ok(Object.values(first.geometry).reduce((bytes, value) => bytes + value.byteLength, 0) < 1_500_000);
+  const near = solve({ ...job, detail: true });
+  sameArray(first.geometry.lamps, near.geometry.lamps);
+  assert.ok(first.geometry.lamps.length / 4 >= 150);
 });

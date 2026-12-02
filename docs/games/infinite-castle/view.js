@@ -8,10 +8,41 @@ const gap = (p, min, max) => Math.max(min - p, p - max, 0);
 const quality = [1, .86, .71, .58];
 const LAMP_REACH_SQ = 44;
 
+function reliefTexture() {
+  const size = 128, pixels = new Uint8Array(size * size * 4);
+  let state = 0x7d45ac4d;
+  const noise = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296;
+  function field(nx, ny) {
+    const values = Float32Array.from({ length: nx * ny }, noise);
+    return (x, y) => {
+      const u = x * nx / size, v = y * ny / size, i = u | 0, j = v | 0;
+      const k = (i + 1) % nx, l = (j + 1) % ny;
+      const s = u - i, t = v - j;
+      const a = values[j * nx + i] * (1 - s) + values[j * nx + k] * s;
+      const b = values[l * nx + i] * (1 - s) + values[l * nx + k] * s;
+      return a * (1 - t) + b * t;
+    };
+  }
+  const cedar = field(4, 51), fiber = field(21, 33), clay = field(25, 29);
+  for (let y = 0, i = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const fleck = noise() - .5;
+    pixels[i++] = 128 + (cedar(x, y) - .5) * 207 + fleck * 33;
+    pixels[i++] = 128 + (fiber(x, y) - .5) * 116 + fleck * 65;
+    pixels[i++] = 128 + (clay(x, y) - .5) * 186 + fleck * 39;
+    pixels[i++] = 255;
+  }
+  const texture = new T.DataTexture(pixels, size, size);
+  texture.wrapS = texture.wrapT = T.RepeatWrapping;
+  texture.magFilter = T.LinearFilter;
+  texture.minFilter = T.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 export class PalaceView {
-  constructor(canvas, coarse, wake) {
+  constructor(canvas, coarse) {
     this.canvas = canvas;
-    this.wake = wake;
     this.coarse = coarse;
     this.renderer = new T.WebGLRenderer({ canvas, antialias: !coarse, alpha: false, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = T.SRGBColorSpace;
@@ -28,11 +59,11 @@ export class PalaceView {
     this.chunks = new Set();
     this.cx = this.cy = this.cz = 0;
     this.sampleCamera = new T.Vector3(Infinity, Infinity, Infinity);
-    this.dummy = new T.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
-    this.dummy.needsUpdate = true;
+    this.surface = reliefTexture();
+    this.surface.anisotropy = Math.min(coarse ? 2 : 4, this.renderer.capabilities.getMaxAnisotropy());
     this.lamps = Array.from({ length: coarse ? 2 : 3 }, () => new T.Vector4());
     this.scores = new Float64Array(this.lamps.length);
-    const uSurface = { value: this.dummy };
+    const uSurface = { value: this.surface };
     const uRange = this.fogRange = { value: this.range };
     const local = { uSurface, uLamp: { value: this.lamps }, uRange };
     const nearDefines = { NEAR_DETAIL: 1, LAMP_COUNT: this.lamps.length };
@@ -41,16 +72,6 @@ export class PalaceView {
     this.fixtureMaterial = new T.ShaderMaterial({ vertexShader: palaceVertex, fragmentShader: palaceFragment,
       defines: { ...nearDefines, FIXTURE: 1 }, uniforms: local });
     this.fixtures = new PalaceFixtures(this.scene, this.fixtureMaterial, coarse);
-    const relief = new URL('./surface.webp', import.meta.url);
-    relief.search = new URL(import.meta.url).search;
-    new T.TextureLoader().load(relief.href, texture => {
-      if (this.dead) { texture.dispose(); return; }
-      texture.wrapS = texture.wrapT = T.RepeatWrapping;
-      texture.anisotropy = Math.min(coarse ? 2 : 4, this.renderer.capabilities.getMaxAnisotropy());
-      this.surface = uSurface.value = texture;
-      this.dirty = true;
-      this.wake();
-    }, undefined, () => { /* Keep the flat material when the relief texture fails. */ });
     this.glow = new T.ShaderMaterial({ vertexShader: glowVertex, fragmentShader: glowFragment,
       uniforms: { uPixels: { value: 1 }, uGlowRange: { value: this.glowRange } },
       transparent: true, depthWrite: false, blending: T.AdditiveBlending });
@@ -243,11 +264,9 @@ export class PalaceView {
   }
 
   dispose() {
-    this.dead = true;
     for (const chunk of this.chunks) this.drop(chunk);
     this.fixtures.dispose();
-    this.dummy.dispose();
-    this.surface?.dispose();
+    this.surface.dispose();
     this.near.dispose();
     this.far.dispose();
     this.fixtureMaterial.dispose();

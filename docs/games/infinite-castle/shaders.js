@@ -8,7 +8,7 @@ vec3 atmosphere(vec3 d) {
   float shaft = axis * axis * axis;
   float ribbon = 1. - smoothstep(.02, .76, abs(d.y + .32));
   float coolCeiling = smoothstep(.04, .82, d.y);
-  vec3 soot = mix(vec3(.010,.006,.005), vec3(.020,.024,.052), coolCeiling);
+  vec3 soot = mix(vec3(.010,.007,.008), vec3(.018,.026,.045), coolCeiling);
   float embers = shaft * shaft * depth;
   vec3 horizon = vec3(.047,.017,.008) * depth;
   vec3 fire = vec3(.145,.044,.014) * embers + vec3(.053,.017,.007) * shaft * ribbon * .35;
@@ -93,6 +93,9 @@ void main() {
       base *= (.91 + .095 * cos(row * 2.0944)) * (1. + grain * .35);
       cavity = 1. - joint * .53 - end * .30;
       polish = .51 * (1. - joint * .8) * (1. + grain * .31);
+    #else
+      // Wide joints read from below even after the geometry and texture LODs change.
+      if (n.y < -.55) base *= 1. - .31 * groove(uv.y * 1.25, .038) - .18 * groove(uv.x * .25, .025);
     #endif
   } else if (mat == 2.) {
     base = vec3(.153,.035,.025);
@@ -101,7 +104,7 @@ void main() {
       polish = .77 + grain * .16;
     #endif
   } else if (mat == 3.) {
-    base = vec3(.047,.031,.024);
+    base = vec3(.039,.035,.043);
     #ifdef NEAR_DETAIL
       vec2 roof = abs(n.x) > abs(n.z) ? vLocal.zx : vLocal.xz;
       float rib = groove(roof.x * 4.5, .15);
@@ -177,13 +180,14 @@ void main() {
     #endif
   }
   float upper = max(n.y, 0.);
+  float lower = max(-n.y, 0.);
   float edgeLight = max(0., dot(n, vec3(-.337,.83,.443)));
-  vec3 light = vec3(.42,.32,.28) + vec3(.76,.52,.33) * edgeLight + vec3(.19,.066,.029) * max(0., -n.y);
+  vec3 light = vec3(.44,.355,.34) + vec3(.73,.53,.36) * edgeLight + vec3(.21,.22,.33) * lower;
   vec3 reflection = vec3(0.);
   #ifdef NEAR_DETAIL
     float floorHeight = fract(vLocal.y / ${LEVEL.toFixed(1)} + .003);
     float join = smoothstep(0., .15, floorHeight) * smoothstep(0., .12, 1. - floorHeight);
-    cavity *= upright ? .77 + .23 * join : .91 + .09 * upper;
+    cavity *= upright ? .77 + .23 * join : .94 + .06 * upper;
     for (int i = 0; i < LAMP_COUNT; i++) {
       vec3 toward = uLamp[i].xyz - vPoint;
       float d = dot(toward, toward);
@@ -231,18 +235,24 @@ attribute float radius;
 uniform float uPixels;
 uniform float uGlowRange;
 varying float vFade;
+varying float vCore;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.);
   float d = max(-mv.z, .5);
+  // Pull the halo to the face of the lamp, not past the surrounding floor.
+  mv.xyz *= 1. - .18 * radius / d;
   gl_Position = projectionMatrix * mv;
-  gl_Position.z -= min(.045, .07 / d);
-  gl_PointSize = clamp(uPixels * radius * 1.58 / d, 1., 72.);
+  gl_PointSize = clamp(uPixels * radius * 1.58 / d, 1., 64.);
   vFade = smoothstep(.65, 2.2, d) * (1. - smoothstep(uGlowRange * .58, uGlowRange, d));
+  vCore = smoothstep(14., 32., d);
 }`;
 export const glowFragment = /* glsl */`
 varying float vFade;
+varying float vCore;
 void main() {
   vec2 offset = gl_PointCoord - .5;
   float skirt = max(0., 1. - dot(offset, offset) * 4.);
-  gl_FragColor = vec4(vec3(.98,.52,.245), skirt * skirt * skirt * .26 * vFade);
+  float paper = (1. - smoothstep(.09, .18, max(abs(offset.x) * 1.33, abs(offset.y)))) * vCore;
+  gl_FragColor = vec4(mix(vec3(.99,.50,.23), vec3(1.,.79,.44), paper),
+    (skirt * skirt * skirt * .23 + paper * .46) * vFade);
 }`;

@@ -29,13 +29,16 @@ export const DECKS = [
   { name: 'lacquer-flight', weight: 3.1, frame: 'open' },
   { name: 'timber-flight', weight: 2.4, frame: 'timber' },
   { name: 'braced-flight', weight: 2.1, frame: 'truss' },
+  deck('lantern-loggia', 2.6, 3.29, 'gate', 'lean'),
+  deck('screen-bridge', 1.9, 2.49, 'shoji', 'long', { straight: true }),
+  deck('open-teahouse', 2.3, 2.84, 'engawa', 'pyramid'),
 ];
 
 const keep = (name, weight, lower, upper, hx, hz, height, pitch, extra = {}) =>
   ({ name, weight, lower, upper, hx, hz, height, pitch, ...extra });
 
 export const KEEPS = [
-  keep('air', 78, 0, 0, 0, 0, 0, 0),
+  keep('air', 67, 0, 0, 0, 0, 0, 0),
   keep('kura', 1.82, 0, 0, 2.62, 2.47, 2.68, .68, { hip: .70 }),
   keep('watch-keep', 1.58, 0, 0, 3.42, 3.13, 2.72, .89, { hip: .45, big: true }),
   keep('shrine', 1.42, 0, 0, 2.65, 2.15, 2.42, .94, { hip: .72, turn: true }),
@@ -46,6 +49,7 @@ export const KEEPS = [
   keep('hanging-tail', 1.32, 0, 2, 2.62, 2.50, 2.38, .80, { hip: .45, flip: true }),
   keep('inverted-shrine', 1.97, 0, 0, 2.74, 2.41, 2.19, .87, { hip: .72, flip: true }),
   keep('bell-pavilion', 1.40, 0, 0, 2.38, 2.36, 2.71, .61, { hip: .38, open: true }),
+  keep('lantern-temple', 1.48, 0, 0, 3.07, 2.47, 2.66, .90, { hip: .62, open: true, turn: true }),
 ];
 
 export const FINISHES = [
@@ -54,18 +58,23 @@ export const FINISHES = [
   { weight: 2.9, shade: 6, paper: 'bright' },
 ];
 
+export const SOFFITS = [
+  { name: 'coffer', weight: 2.1 },
+  { name: 'mirror', weight: 4.8, mirror: true },
+];
+
 const oriented = (type, weight, group = '', count = 4) => Array.from({ length: count }, (_, dir) =>
   ({ type, weight, dir, group, exits: count === 2 ? (5 << dir) : 1 << dir }));
 export const DRESSING = [
-  { type: 'none', weight: 1.25, dir: 0, group: '', exits: 0 },
-  ...oriented('lantern', .78, 'light'),
-  ...oriented('pair', .62, 'light', 2),
+  { type: 'none', weight: .93, dir: 0, group: '', exits: 0 },
+  ...oriented('lantern', 1.02, 'light'),
+  ...oriented('pair', 1.88, 'light', 2),
   ...oriented('bell', .37, 'sound'),
   ...oriented('brazier', .43, 'fire'),
   ...oriented('tatami', .52),
   ...oriented('store', .46),
-  ...oriented('standard', .50, 'light'),
-  ...oriented('eaves', .58, 'light', 2),
+  ...oriented('standard', .59, 'light'),
+  ...oriented('eaves', 1.36, 'light', 2),
 ];
 
 export const DECK_BY_NAME = Object.fromEntries(DECKS.map(module => [module.name, module]));

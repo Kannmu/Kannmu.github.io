@@ -81,7 +81,8 @@ export function* buildCastleSteps(seedText, cx, cz, cy) {
     const { dir, ports, role, drop, runway } = mod;
     cells.push({ ...coordinates[i], kind, dir, ports, ...(role && { role }), ...(drop && { drop }), ...(runway && { runway }) });
   }
-  const dressed = yield* collapseArchitecture(cells, seed, cx, cz, cy, blocked);
+  // Keep the landing clearance even though the flight renders the landing itself.
+  const dressed = yield* collapseArchitecture(cells, seed, cx, cz, cy, blocked, modules);
   const { x, y, z } = coordinates[spawn], [dx, dz] = DIRECTIONS[launch];
   const pose = { x: (x + .5) * TILE, y: y * LEVEL, z: (z + .5) * TILE, yaw: Math.atan2(-dx, -dz), pitch: -.23 };
   return { cx, cz, cy, cells: dressed, spawn: pose, solve: stats };

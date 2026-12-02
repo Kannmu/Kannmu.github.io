@@ -1,4 +1,4 @@
-import { BAND_HEIGHT, WIDTH, LEVEL, bandAt, coord } from '../foldlight/grid.js';
+import { BAND_HEIGHT, WIDTH, LEVEL, bandAt, bandBase, coord } from '../foldlight/grid.js';
 import { districtJobs } from '../foldlight/district-stream.js';
 
 const postpone = () => globalThis.scheduler?.yield?.() ?? new Promise(resolve => setTimeout(resolve, 0));
@@ -14,7 +14,7 @@ export class PalaceStream {
     this.scheduled = true;
     this.preview = false;
     this.request = 0;
-    this.focusKey = new Int32Array(13).fill(-2147483648);
+    this.focusKey = new Int32Array(14).fill(-2147483648);
     try {
       const count = coarse || (navigator.hardwareConcurrency || 2) < 4 ? 1 : 2;
       for (let n = 0; n < count; n++) {
@@ -60,20 +60,33 @@ export class PalaceStream {
     this.scheduled = true;
   }
 
-  focus({ x, y, z, yaw, vx, vy, vz, fly, grounded }) {
+  focus({ x, y, z, yaw, pitch = 0, vx, vy, vz, fly, grounded }) {
     const falling = !fly && grounded === false && vy < 0;
+    const look = Math.round(pitch * 4 / Math.PI);
     const next = [Math.floor(x / 6), Math.floor(y / LEVEL), Math.floor(z / 6), Math.round(yaw * 4 / Math.PI),
       Math.round((vx || 0) / 3), Math.round((vy || 0) / 2), Math.round((vz || 0) / 3),
       Math.floor((x - .32) / WIDTH), Math.floor((x + .32) / WIDTH), Math.floor((z - .32) / WIDTH),
-      Math.floor((z + .32) / WIDTH), bandAt(y - (falling ? BAND_HEIGHT : 6.6)), bandAt(y + 6.6)];
+      Math.floor((z + .32) / WIDTH), bandAt(y - (falling ? BAND_HEIGHT : 6.6)), bandAt(y + 6.6), look];
     let same = true;
     for (let i = 0; i < next.length; i++) if (next[i] !== this.focusKey[i]) { same = false; break; }
     if (same) return;
     this.focusKey.set(next);
     const motion = { y, yaw, vx, vy, vz, topBand: Infinity, falling };
     const limit = this.preview ? (this.coarse ? 8 : 12) : (this.coarse ? 32 : 46);
-    const jobs = districtJobs(x, z, this.coarse, motion).slice(0, limit);
-    this.wanted = new Map(jobs.map(job => [job.key, job]));
+    const jobs = districtJobs(x, z, this.coarse, motion);
+    if (look) {
+      const tilt = look * Math.PI / 4, cosine = Math.cos(tilt);
+      const fx = -Math.sin(yaw) * cosine, fy = Math.sin(tilt), fz = -Math.cos(yaw) * cosine;
+      for (const job of jobs) {
+        const dx = (job.cx + .5) * WIDTH - x, dy = bandBase(job.cy) + BAND_HEIGHT / 2 - y;
+        const dz = (job.cz + .5) * WIDTH - z;
+        const facing = (dx * fx + dy * fy + dz * fz) / Math.max(1, Math.hypot(dx, dy, dz));
+        job.sightRank = job.distance - (job.detail ? 0 : 26 * facing);
+      }
+      // The visible stack has priority over other outlines, not over playable joins.
+      jobs.sort((a, b) => Number(b.detail) - Number(a.detail) || a.sightRank - b.sightRank);
+    }
+    this.wanted = new Map(jobs.slice(0, limit).map(job => [job.key, job]));
     for (let i = this.ready.length - 1; i >= 0; i--) {
       const { job } = this.ready[i];
       if (this.relevant(job)) continue;
@@ -122,8 +135,12 @@ export class PalaceStream {
   }
 
   setPaused(paused) {
+    if (this.paused === paused) return;
     this.paused = paused;
-    if (paused) for (const slot of this.workers) this.cancel(slot);
+    if (!paused) { this.scheduled = true; return; }
+    for (const slot of this.workers) this.cancel(slot);
+    for (const { job } of this.ready) this.active.delete(job.key);
+    this.ready.length = 0;
   }
 
   pump() {

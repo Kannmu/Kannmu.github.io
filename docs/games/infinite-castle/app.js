@@ -173,7 +173,7 @@ async function prepare(seed) {
     try { ({ PalaceView } = await import(rendererURL.href)); }
     catch (error) { if (request === revision) fail(words.error, error); return; }
     if (request !== revision) return;
-    try { view = new PalaceView(canvas, coarse, wake); }
+    try { view = new PalaceView(canvas, coarse); }
     catch (error) { fail(words.unsupported, error); return; }
   }
   stream.view = view;
