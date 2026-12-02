@@ -1,6 +1,9 @@
 import { AREA, K, MAX_Y, MIN_Y, SIZE, VOLUME, adjacent, coordinates, hashAt, index,
   randomFrom } from '../foldlight/world-grid.js';
 import { DECKS, DRESSING, FINISHES, KEEPS, SOFFITS } from './palace-catalog.js';
+import { castleFieldAt } from './castle-field.js';
+import { assembleStructure } from './castle-structure.js';
+import { LEVEL, TILE } from '../foldlight/grid.js';
 
 const bit = n => 1 << n;
 const pick = mask => 31 - Math.clz32(mask & -mask);
@@ -51,6 +54,12 @@ const DRESSING_NEAR = [1, 2].map(d => relation(DRESSING, DRESSING, (a, b) => {
 }));
 const KEEP_NEAR = relation(KEEPS, KEEPS, (a, b) => !(a.big && b.big));
 const KEEP_UP = relation(KEEPS, KEEPS, (below, above) => below.upper === above.lower);
+const FACES = [0, 1, 2, 3, 4, 5];
+const UPRIGHT = 4, allFaces = (1 << FACES.length) - 1;
+const KEEP_FACE = relation(KEEPS, FACES, (form, face) => face === UPRIGHT ||
+  (form.hx && !form.lower && !form.upper && !form.flip));
+const FACE_CLEARANCE = relation(FACES, KEEPS, (face, neighbor) => face === UPRIGHT || !neighbor.hx);
+const FACE_SOFFIT = relation(FACES, SOFFITS, (face, soffit) => face === UPRIGHT || !soffit.mirror);
 const KEEP_FINISH = relation(KEEPS, FINISHES, (form, finish) => form.name !== 'air' || finish.paper === 'warm');
 const KEEP_DECK = relation(KEEPS, DECKS, (keep, deck) => !(keep.big && deck.crown));
 const KEEP_SOFFIT = relation(KEEPS, SOFFITS,
@@ -82,6 +91,8 @@ function formDomain({ kind, role, ports, y }, hasAbove) {
       case 'stair-gate': return form.name === 'stair-gate' || form.name === 'stair-pavilion';
       case 'open-boundary': return form.name === 'open-bridge';
       case 'boundary': return form.name === 'bridge' || form.name === 'stone-walk';
+      case 'great-hall': case 'hall-boundary': return form.name === 'shoji-gallery';
+      case 'overlook': case 'bridgehead': return form.name === 'court';
       default: return !form.launch && !form.name.startsWith('stair-') && !form.name.startsWith('catch-');
     }
   });
@@ -90,6 +101,7 @@ function formDomain({ kind, role, ports, y }, hasAbove) {
 function dressingDomain({ kind, role, drop, ports, runway = 0 }) {
   return maskOf(DRESSING, dressing => {
     const { type, dir, exits } = dressing;
+    if (role === 'bridgehead' || role === 'overlook' || role === 'great-hall') return type === 'none';
     if (kind !== 'deck') return commonLamp(dressing);
     if (role === 'drop') return type === 'pair' && dir === (drop.dir & 1);
     if (litRoles.has(role)) return commonLamp(dressing) && !(exits & runway);
@@ -234,42 +246,88 @@ function* solve(initial, arcs, weights, seed) {
 }
 
 /** Complete the visual WFC without mutating stage one's circulation cells. */
-export function* collapseArchitecture(cells, seed, cx, cz, cy, blocked = new Set(), modules) {
-  const inTile = new Array(VOLUME), reserved = new Set(blocked);
+export function* collapseArchitecture(cells, seed, cx, cz, cy, reserved = new Set(), modules, fields, keeps) {
+  const inTile = new Array(VOLUME);
+  fields ??= coordinates.map(({ x, y, z }) => castleFieldAt(seed, (cx * SIZE + x + .5) * TILE,
+    (cy * (MAX_Y - MIN_Y + 1) + y + .5) * LEVEL, (cz * SIZE + z + .5) * TILE));
   for (const cell of cells) {
-    inTile[index(cell.x, cell.y, cell.z)] = cell;
-    reserved.add(cell.z * SIZE + cell.x);
+    const i = index(cell.x, cell.y, cell.z);
+    inTile[i] = cell;
+  }
+  const joins = new Map(), run = keeps?.run;
+  const setJoin = (i, socket, form) => {
+    if (inTile[i] || reserved.has(i)) throw new Error(`Protected pagoda socket: ${socket.id}`);
+    joins.set(i, { socket, form });
+  };
+  if (run) {
+    for (let y = MIN_Y; y <= MAX_Y; y++) {
+      const form = cy === run.first && y === MIN_Y ? 'pagoda-base' :
+        cy === run.last && y === MAX_Y ? 'pagoda-cap' : 'pagoda-stage';
+      setJoin(index(run.x,y,run.z), run, form);
+    }
+  } else {
+    for (const [face, sockets] of Object.entries(keeps ?? {})) {
+      if (face === 'run') continue;
+      const bottom = face === 'bottom';
+      for (const socket of sockets) setJoin(index(socket.x, bottom ? MIN_Y : MAX_Y, socket.z), socket,
+        bottom ? 'pagoda-cap' : 'pagoda-base');
+    }
   }
   const structure = new Int16Array(VOLUME).fill(-1), tone = structure.slice(), prop = structure.slice(), soffit = structure.slice();
+  const orientation = structure.slice();
   const initial = [], arcs = [], weights = [];
-  function node(mask, options) {
+  // Quantize only the weight table cache, never coordinates or field inputs.
+  const massTables = Array.from({ length: 10 }, (_, bin) => {
+    const weight = Float64Array.from(KEEPS, f => f.weight * (f.hx ? .12 + (bin / 9) ** 2 * 3.2 : 1));
+    return { weight, phase: 0, log: weight.map(w => w * Math.log(w)) };
+  });
+  const toneTables = FINISHES.map((_, preferred) => {
+    const weight = Float64Array.from(FINISHES, (f, n) => f.weight * (n === preferred ? 3.2 : .7));
+    return { weight, phase: 4, log: weight.map(w => w * Math.log(w)) };
+  });
+  const massAllowed = i => i >= 0 && (joins.has(i) || coordinates[i].y > MIN_Y && !inTile[i] && !reserved.has(i) &&
+    fields[i].density > .22 && fields[i].abyss < .76);
+  function node(mask, options, distribution = WEIGHTS.get(options)) {
     const id = initial.length;
-    initial.push(mask); arcs.push([]); weights.push(WEIGHTS.get(options));
+    initial.push(mask); arcs.push([]); weights.push(distribution);
     return id;
   }
   function connect(a, b, pair) {
     arcs[a].push([b, pair[0]]); arcs[b].push([a, pair[1]]);
   }
   for (let i = 0; i < VOLUME; i++) {
-    const cell = inTile[i], { y } = coordinates[i];
+    const cell = inTile[i], join = joins.get(i);
+    const shade = cell?.contract?.palette ?? cell?.hall?.palette ?? join?.socket.palette ?? Math.min(2, Math.floor(fields[i].mood * 3));
     if (cell) {
       structure[i] = node(formDomain(cell, !!inTile[adjacent(i, 4)]), DECKS);
-      tone[i] = node(finishMask, FINISHES);
+      tone[i] = node(cell.contract || cell.hall ? bit(shade) : finishMask, FINISHES, toneTables[shade]);
       prop[i] = node(dressingDomain(cell), DRESSING);
       connect(structure[i], tone[i], deckFinish);
       connect(structure[i], prop[i], deckDressing);
       connect(tone[i], prop[i], finishDressing);
       const below = adjacent(i, 5);
       if (cell.kind === 'deck' && below >= 0 && !inTile[below] && (!modules || modules[below].kind === K.air) &&
-          !blocked.has(i % AREA) && !shallowRoles.has(cell.role)) {
+          !reserved.has(below) && !shallowRoles.has(cell.role)) {
         soffit[i] = node(soffitMask, SOFFITS);
         connect(structure[i], soffit[i], DECK_SOFFIT);
       }
-    } else if (y > MIN_Y && !reserved.has(i % AREA)) {
-      structure[i] = node(maskOf(KEEPS, f => (y > MIN_Y + 1 || !f.lower) && (y < MAX_Y || !f.upper)), KEEPS);
-      tone[i] = node(finishMask, FINISHES);
+    } else if (massAllowed(i)) {
+      const vertical = [adjacent(i, 5), adjacent(i, 4)];
+      const [lower, upper] = vertical.map(massAllowed);
+      const valid = maskOf(KEEPS, f => join ? f.name === join.form : (lower || !f.lower) && (upper || !f.upper));
+      structure[i] = node(valid, KEEPS, massTables[Math.min(9, Math.floor(fields[i].density * 10))]);
+      tone[i] = node(join ? bit(shade) : finishMask, FINISHES, toneTables[shade]);
       prop[i] = node(keepPropMask, DRESSING);
       soffit[i] = node(soffitMask, SOFFITS);
+      // A rotated roof projects into the two neighboring courses. Keep its
+      // orientation inside the same wave as the two occupancy choices.
+      if (!join && vertical.every(j => j >= 0 && !inTile[j] && !reserved.has(j))) {
+        const [x,y,z] = fields[i].axis, field = [-z,x,z,-x,y,-y];
+        const weight = Float64Array.from(field, (force,d) => (d === UPRIGHT ? .8 : .13) + 6 * Math.max(0,force) ** 4);
+        orientation[i] = node(allFaces, FACES, { weight, phase: 2, log: weight.map(w => w * Math.log(w)) });
+        connect(structure[i], orientation[i], KEEP_FACE);
+        connect(orientation[i], soffit[i], FACE_SOFFIT);
+      }
       connect(structure[i], tone[i], KEEP_FINISH);
       connect(structure[i], prop[i], KEEP_DRESSING);
       connect(structure[i], soffit[i], KEEP_SOFFIT);
@@ -282,12 +340,16 @@ export function* collapseArchitecture(cells, seed, cx, cz, cy, blocked = new Set
       if (j < 0 || structure[j] < 0) continue;
       if (inTile[i] && inTile[j]) {
         connect(structure[i], structure[j], d === 4 ? DECK_UP : DECK_NEAR);
-        connect(tone[i], tone[j], TONES_NEAR);
+        if (!inTile[i].contract && !inTile[j].contract) connect(tone[i], tone[j], TONES_NEAR);
         if (d !== 4) connect(prop[i], prop[j], DRESSING_NEAR[d - 1]);
       } else if (!inTile[i] && !inTile[j]) {
         connect(structure[i], structure[j], d === 4 ? KEEP_UP : KEEP_NEAR);
         connect(tone[i], tone[j], TONES_NEAR);
-        if (d === 4) connect(structure[i], soffit[j], KEEP_BELOW_SOFFIT);
+        if (d === 4) {
+          connect(structure[i], soffit[j], KEEP_BELOW_SOFFIT);
+          if (orientation[i] >= 0) connect(orientation[i], structure[j], FACE_CLEARANCE);
+          if (orientation[j] >= 0) connect(orientation[j], structure[i], FACE_CLEARANCE);
+        }
       } else if (d !== 4) {
         const keep = inTile[i] ? j : i, deck = inTile[i] ? i : j;
         connect(structure[keep], structure[deck], KEEP_DECK);
@@ -302,13 +364,17 @@ export function* collapseArchitecture(cells, seed, cx, cz, cy, blocked = new Set
 
   const domains = yield* solve(initial, arcs, weights, hashAt(hashAt(seed, cy, 0, 0xcb4f42c5), cx, cz, 0xf81d45d7));
   const undersideAt = i => soffit[i] < 0 ? SOFFITS[0].name : SOFFITS[pick(domains[soffit[i]])].name;
+  const dress = (cell, form, finish, dressing, underside) => {
+    const { type, dir, exits } = dressing;
+    return { ...cell,
+      form: form.name, variation: finish.shade, underside,
+      lighting: { paper: finish.paper, exits: dressing.group === 'light' ? exits : 0 },
+      fixture: { type, dir }, ...(cell.drop && { drop: { ...cell.drop, style: form.launch } }) };
+  };
   const result = cells.map(cell => {
     const i = index(cell.x, cell.y, cell.z), form = DECKS[pick(domains[structure[i]])];
     const finish = FINISHES[pick(domains[tone[i]])], dressing = DRESSING[pick(domains[prop[i]])];
-    const { type, dir, exits } = dressing;
-    return { ...cell, form: form.name, variation: finish.shade, underside: undersideAt(i),
-      lighting: { paper: finish.paper, exits: dressing.group === 'light' ? exits : 0 },
-      fixture: { type, dir }, ...(cell.drop && { drop: { ...cell.drop, style: form.launch } }) };
+    return dress(cell, form, finish, dressing, undersideAt(i));
   });
   for (let i = 0; i < VOLUME; i++) {
     if (structure[i] < 0 || inTile[i]) continue;
@@ -316,8 +382,11 @@ export function* collapseArchitecture(cells, seed, cx, cz, cy, blocked = new Set
     if (!form.hx) continue;
     const finish = FINISHES[pick(domains[tone[i]])];
     const dressing = DRESSING[pick(domains[prop[i]])];
-    result.push({ ...coordinates[i], kind: 'keep', form: form.name, variation: finish.shade, underside: undersideAt(i),
+    result.push({ ...coordinates[i], kind: 'keep',
+      form: form.name, variation: finish.shade, underside: undersideAt(i),
+      orientation: orientation[i] < 0 ? UPRIGHT : pick(domains[orientation[i]]),
+      ...(joins.has(i) && { keepSocket: joins.get(i).socket }),
       lighting: { paper: finish.paper, exits: dressing.exits } });
   }
-  return result;
+  return assembleStructure(result, fields, reserved, cy);
 }

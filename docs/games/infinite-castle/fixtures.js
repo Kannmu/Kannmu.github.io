@@ -1,5 +1,6 @@
 import * as T from '../../assets/vendor/three/three.module.js';
 import { MeshWriter } from '../foldlight/kit-mesh.js';
+import { LEAF, SHOJI, leafBox, leafOffset } from './shoji.js';
 
 const STONE = 8, BRONZE = 7, WOOD = 0, PAPER = 11, LACQUER = 2, EMBER = 12;
 const WARMING = 0, CHIME = 1;
@@ -75,39 +76,59 @@ export function unpackFixtures(values) {
   if (!values) return entries;
   for (let i = 0; i < values.length; i += 5) {
     const [x, y, z, kind, dir] = values.subarray(i, i + 5);
-    entries.push({ x, y, z, kind, yaw: -(dir & 3) * Math.PI / 2,
+    entries.push({ x, y, z, kind, dir:dir & 3, boxIndex:kind === SHOJI ? dir >>> 2 : -1, yaw: -(dir & 3) * Math.PI / 2,
       phase: (x * .81 + z * 1.21) % (2 * Math.PI), signal: 0, target: 0, swing: 0, close: false });
   }
   return entries;
 }
+
+const shojiLeaf = () => fixtureGeometry(box => {
+  const {half:w,height:h,thick:d} = LEAF, border=.044;
+  box(-w+border, border, -.028, w-border, h-border, .028, 4);
+  for (const x of [-w,w-border]) box(x,0,-d,x+border,h,d,LACQUER);
+  for (const y of [0,h-border]) box(-w+border,y,-d,w-border,y+border,d,LACQUER);
+  for (const y of [.48,1.42]) box(-w+border,y,-.040,w-border,y+.024,.040,WOOD);
+  box(-.014,border,-.042,.014,h-border,.042,WOOD);
+  box(-w+.10,.80,-.058,-w+.14,1.01,-.030,BRONZE);
+});
 
 export class PalaceFixtures {
   constructor(scene, material, coarse) {
     this.capacity = coarse ? 16 : 28;
     this.options = matchMedia('(prefers-reduced-motion: reduce)');
     this.dummy = new T.Object3D();
-    this.batches = [brazier(), windBell()].map(geometry => {
-      const response = new T.InstancedBufferAttribute(new Float32Array(this.capacity), 1).setUsage(T.DynamicDrawUsage);
+    this.batches = [brazier(), windBell(), shojiLeaf()].map((geometry,kind) => {
+      const capacity=kind===SHOJI ? 1024 : this.capacity;
+      const response = new T.InstancedBufferAttribute(new Float32Array(capacity), 1).setUsage(T.DynamicDrawUsage);
       geometry.setAttribute('response', response);
-      const mesh = new T.InstancedMesh(geometry, material, this.capacity);
+      const mesh = new T.InstancedMesh(geometry, material, capacity);
       mesh.frustumCulled = false;
       mesh.matrixAutoUpdate = false;
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
       mesh.count = 0;
       scene.add(mesh);
-      return { mesh, response, entries: [] };
+      return { mesh, response, capacity, entries: [] };
     });
   }
 
   sample(chunks, p) {
     for (const { entries } of this.batches) entries.length = 0;
-    for (const { view: { pos, minD, fixtures } } of chunks) {
-      if (minD > REACH_SQ) continue;
+    for (const { boxes, view: { pos, minD, fixtures } } of chunks) {
       for (const item of fixtures) {
+        if (item.kind !== SHOJI && minD > REACH_SQ) continue;
         const x = item.wx = item.x + pos.x, y = item.wy = item.y + pos.y, z = item.wz = item.z + pos.z;
         const horizontal = (x - p.x) ** 2 + (z - p.z) ** 2;
-        const vertical = y + (item.kind === WARMING ? .79 : -.54) - p.y;
+        const vertical = y + (item.kind === SHOJI ? LEAF.height*.5 : item.kind === WARMING ? .79 : -.54) - p.y;
         const d = item.distance = horizontal + vertical ** 2;
+        if (item.kind === SHOJI) {
+          item.boxes = boxes;
+          item.target = Number(d < (item.target ? 6.0 : 4.8)**2);
+          // Even a sprinting glider cannot outrun the leaf when approaching
+          // from a freshly streamed district. It closes only after departure.
+          if (d < 1.8**2) item.signal=1;
+          this.batches[SHOJI].entries.push(item);
+          continue;
+        }
         if (d >= REACH_SQ) {
           item.target = item.signal = item.swing = 0;
           item.close = false;
@@ -124,10 +145,10 @@ export class PalaceFixtures {
         this.batches[item.kind].entries.push(item);
       }
     }
-    for (const { entries } of this.batches) {
-      if (entries.length > this.capacity) {
+    for (const { entries, capacity } of this.batches) {
+      if (entries.length > capacity) {
         entries.sort((a, b) => a.distance - b.distance);
-        entries.length = this.capacity;
+        entries.length = capacity;
       }
     }
   }
@@ -143,7 +164,8 @@ export class PalaceFixtures {
       for (let i = 0; i < entries.length; i++) {
         const item = entries[i];
         let swaying = false, angle = 0;
-        if (kind === WARMING && item.signal !== item.target) {
+        const changed = item.target !== item.signal;
+        if ((kind === WARMING || kind === SHOJI) && changed) {
           const delta = item.target - item.signal;
           item.signal = reduced || Math.abs(delta) < .008 ? item.target : item.signal + delta * blend;
         } else if (kind === CHIME && item.swing > 0) {
@@ -157,10 +179,17 @@ export class PalaceFixtures {
           response.array[i] = item.signal;
           values = true;
         }
-        if (resampled || swaying) {
+        if (resampled || swaying || (kind === SHOJI && changed)) {
           const dummy = this.dummy;
-          dummy.position.set(item.wx, item.wy, item.wz);
-          dummy.rotation.set(angle * .63, item.yaw + item.phase * .25 + angle * .33, angle, 'YXZ');
+          if(kind===SHOJI) {
+            const [dx,dz] = leafOffset(item.dir,item.signal);
+            dummy.position.set(item.wx+dx,item.wy,item.wz+dz);
+            dummy.rotation.set(0,item.yaw,0);
+            if(item.boxes) item.boxes.set(leafBox(item.x,item.y,item.z,item.dir,item.signal),item.boxIndex*6);
+          } else {
+            dummy.position.set(item.wx, item.wy, item.wz);
+            dummy.rotation.set(angle * .63, item.yaw + item.phase * .25 + angle * .33, angle, 'YXZ');
+          }
           dummy.updateMatrix();
           mesh.setMatrixAt(i, dummy.matrix);
           transforms = true;
@@ -179,6 +208,10 @@ export class PalaceFixtures {
   }
 
   lights(visit) {
+    for (const item of this.batches[SHOJI].entries) if(item.distance<REACH_SQ) {
+      const [dx,dz] = leafOffset(item.dir,item.signal);
+      visit(item.wx+dx,item.wy+LEAF.height*.5,item.wz+dz,.68);
+    }
     for (const item of this.batches[WARMING].entries) {
       if (item.signal > .004) visit(item.wx, item.wy + .78, item.wz, item.signal * 1.55);
     }
