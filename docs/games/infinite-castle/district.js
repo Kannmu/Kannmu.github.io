@@ -1,12 +1,14 @@
 import { prepareChunkSteps } from '../foldlight/spatial.js';
 import { buildCastleSteps } from './world.js';
 import { buildPalaceMesh } from './palace-mesh.js';
+import { buildLightingPacket } from './district-light.js';
+import { buildVistaPacket } from './vista-proxy.js';
 
 // Reuse a solved floor plan when an outline is promoted to a collision district.
 const plans = new Map();
 const PLAN_LIMIT = 12;
 
-export function* buildDistrict({ seed, cx, cz, cy, detail }) {
+export function* buildDistrict({ seed, cx, cz, cy, detail, rayScene = false }) {
   const key = `${seed}\0${cx},${cz},${cy}`;
   let plan = plans.get(key);
   if (plan) plans.delete(key);
@@ -16,7 +18,10 @@ export function* buildDistrict({ seed, cx, cz, cy, detail }) {
   const { cells, spawn } = plan;
   const geometry = yield* buildPalaceMesh(cells, detail);
   const chunk = yield* prepareChunkSteps({ cx, cz, cy, detail, cells: [], spawn, geometry });
-  const { boxes, floors, ...mesh } = geometry;
+  if (plan.overlook) chunk.overlook = plan.overlook;
+  const { boxes, floors, flightFaces, flightBins, flightSkip, ...mesh } = geometry;
+  if (detail) Object.assign(chunk, { flightFaces, flightBins, flightSkip });
+  Object.assign(mesh, yield* buildLightingPacket(geometry, detail && rayScene, cy));
   return { chunk, geometry: mesh };
 }
 
@@ -30,6 +35,11 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
     const { id } = data;
     running.add(id);
     try {
+      if (data.vistaBatch) {
+        const vistaPackets = data.vistaBatch.map(buildVistaPacket);
+        self.postMessage({ id, vistaPackets }, vistaPackets.map(packet => packet.buffer));
+        return;
+      }
       const steps = buildDistrict(data);
       let step, deadline = performance.now() + 6;
       while (!step?.done) {
@@ -42,8 +52,8 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
       }
       if (cancelled.has(id)) { self.postMessage({ id, cancelled: true }); return; }
       const { chunk, geometry } = step.value;
-      const { boxes, floors, boxBins, floorBins } = chunk;
-      const buffers = [...Object.values(geometry), boxes, floors, boxBins, floorBins].filter(ArrayBuffer.isView).map(a => a.buffer);
+      const arrays = [...Object.values(geometry), ...Object.values(chunk)].filter(ArrayBuffer.isView);
+      const buffers = [...new Set(arrays.map(a => a.buffer))];
       self.postMessage({ id, ...step.value }, buffers);
     } catch (error) {
       self.postMessage({ id, error: String(error) });

@@ -1,7 +1,9 @@
 import { LEVEL } from '../foldlight/grid.js';
 import { POSITION_SCALE } from '../foldlight/kit-mesh.js';
+import { radianceGLSL } from './radiance.js';
+import { ddgiGLSL } from './ddgi.js';
 
-const haze = /* glsl */`
+export const castleAtmosphere = /* glsl */`
 vec3 atmosphere(vec3 d) {
   float depth = smoothstep(.07, .93, -d.y);
   float axis = max(0., dot(d, vec3(.89, -.34, -.306)));
@@ -13,6 +15,16 @@ vec3 atmosphere(vec3 d) {
   vec3 horizon = vec3(.047,.017,.008) * depth;
   vec3 fire = vec3(.145,.044,.014) * embers + vec3(.053,.017,.007) * shaft * ribbon * .35;
   return soot + horizon + fire;
+}
+
+// Integrate layered density along the ray. Match the absolute phase across bands.
+float castleOpticalDepth(vec3 gaze, float distance, float eyeY, float pointY, float phase, float range) {
+  float mist=max(distance-7.,0.)/range;
+  float depth=mist*(1.55+max(-gaze.y,0.)*.6)+mist*mist*1.35;
+  float halfSpan=(pointY-eyeY)*.5*6.2831853/44.;
+  float midHeight=(pointY+eyeY)*.5+phase;
+  float layer=.5+.5*cos(midHeight*6.2831853/44.)*(abs(halfSpan)<.001?1.:sin(halfSpan)/halfSpan);
+  return depth*(.8+.38*layer);
 }`;
 
 export const palaceVertex = /* glsl */`
@@ -43,10 +55,12 @@ void main() {
 }`;
 
 export const palaceFragment = /* glsl */`
-uniform float uRange;
+uniform float uRange, uHazePhase;
 #ifdef NEAR_DETAIL
   uniform sampler2D uSurface;
-  uniform vec4 uLamp[LAMP_COUNT];
+  uniform highp usampler3D uCluster,uClusterEdges;
+  uniform vec3 uClusterOrigin;
+  uniform sampler2D uLamps;
 #endif
 #ifdef FIXTURE
   varying float vResponse;
@@ -55,7 +69,35 @@ varying vec3 vLocal;
 varying vec3 vPoint;
 varying vec3 vNormal;
 varying float vPalette;
-${haze}
+${castleAtmosphere}
+uniform vec2 uCoverage;
+#ifdef NEAR_DETAIL
+${ddgiGLSL}
+${radianceGLSL}
+vec3 surfaceNormal(vec3 n, float height) {
+  vec3 dx=dFdx(vPoint), dy=dFdy(vPoint);
+  vec3 r1=cross(dy,n), r2=cross(n,dx);
+  float det=dot(dx,r1);
+  vec3 grad=(dFdx(height)*r1+dFdy(height)*r2)*sign(det)/max(abs(det),1e-8);
+  return normalize(n-grad/max(1.,length(grad)*2.5));
+}
+float schlickWeight(float cosTheta) {
+  float m = clamp(1. - cosTheta, 0., 1.);
+  return m * m * m * m * m;
+}
+vec3 ggxSpecular(vec3 n, vec3 v, vec3 l, float roughness, vec3 f0) {
+  vec3 h = normalize(v + l);
+  float NoV = max(dot(n, v), .001), NoL = max(dot(n, l), 0.);
+  float NoH = max(dot(n, h), .001), VoH = max(dot(v, h), .001);
+  float a = roughness * roughness, a2 = a * a;
+  float d = NoH * NoH * (a2 - 1.) + 1.;
+  float D = a2 / max(3.14159265 * d * d, .001);
+  float k = (roughness + 1.) * (roughness + 1.) * .125;
+  float Gv = NoV / (NoV * (1. - k) + k), Gl = NoL / (NoL * (1. - k) + k);
+  return D * Gv * Gl * mix(f0, vec3(1.), schlickWeight(VoH)) / (4. * NoV);
+}
+#endif
+
 float groove(float x, float width) {
   float footprint = max(fwidth(x), .008);
   float band = abs(fract(x + .5) - .5);
@@ -63,7 +105,10 @@ float groove(float x, float width) {
   return mix(line, width * 2., smoothstep(.30, .87, footprint));
 }
 void main() {
-  vec3 n = normalize(vNormal);
+  float coverage=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+  if(coverage < uCoverage.x || coverage >= uCoverage.y) discard;
+  vec3 geometricNormal = normalize(vNormal);
+  vec3 n = geometricNormal;
   vec3 ray = vPoint - cameraPosition;
   float eyeDistance = length(ray);
   vec3 gaze = ray / max(eyeDistance, .0001);
@@ -83,6 +128,7 @@ void main() {
     if (mat == 4. || mat == 5. || mat == 11.) sampleAt = wall * .833333;
     vec3 surface = texture2D(uSurface, sampleAt).rgb;
     float grain = (surface.r - .5) * 2.;
+    float relief = (mat==3. || mat==8.) ? surface.b*.018 : (mat==4. || mat==5. || mat==6. || mat==9.) ? surface.g*.003 : surface.r*.010;
   #endif
   if (mat == 1.) {
     base = vec3(.130,.066,.037);
@@ -90,6 +136,7 @@ void main() {
       float row = floor(uv.y * 4.);
       float joint = groove(uv.y * 4., .026);
       float end = groove(uv.x * .50 + fract(row * .333333), .010);
+      relief -= joint * .009 + end * .004;
       base *= (.91 + .095 * cos(row * 2.0944)) * (1. + grain * .35);
       cavity = 1. - joint * .53 - end * .30;
       polish = .51 * (1. - joint * .8) * (1. + grain * .31);
@@ -110,6 +157,7 @@ void main() {
       float rib = groove(roof.x * 4.5, .15);
       float lap = groove(roof.y * 2.25, .040);
       float crest = groove(roof.x * 4.5 - .13, .07);
+      relief += rib * .018 + crest * .008 - lap * .008;
       base *= (.80 + rib * .48 + crest * .15) * (.79 + surface.b * .46);
       cavity = 1. - lap * .36;
       polish = .19 + crest * .38;
@@ -153,6 +201,7 @@ void main() {
     #ifdef NEAR_DETAIL
       float edge = max(groove(uv.x * .666667, .024), groove(uv.y * 1.25, .034));
       float weave = groove(uv.y * 38., .16);
+      relief += weave * .001 - edge * .004;
       base *= (.82 + surface.g * .36) * (1. - .12 * weave);
       cavity = 1. - edge * .66;
       polish = .04;
@@ -179,6 +228,9 @@ void main() {
       base *= 1. + grain * .34;
     #endif
   }
+  #ifdef NEAR_DETAIL
+    n=surfaceNormal(geometricNormal,relief);
+  #endif
   float upper = max(n.y, 0.);
   float lower = max(-n.y, 0.);
   float edgeLight = max(0., dot(n, vec3(-.337,.83,.443)));
@@ -188,29 +240,44 @@ void main() {
     float floorHeight = fract(vLocal.y / ${LEVEL.toFixed(1)} + .003);
     float join = smoothstep(0., .15, floorHeight) * smoothstep(0., .12, 1. - floorHeight);
     cavity *= upright ? .77 + .23 * join : .94 + .06 * upper;
-    for (int i = 0; i < LAMP_COUNT; i++) {
-      vec3 toward = uLamp[i].xyz - vPoint;
+    vec3 clusterPoint=(vPoint-uClusterOrigin)/4.;
+    ivec3 cell=ivec3(floor(clusterPoint));
+    bool inside=all(greaterThanEqual(cell,ivec3(0))) && all(lessThan(cell,ivec3(32,16,32)));
+    uvec4 ids=texelFetch(uCluster,clamp(cell,ivec3(0),ivec3(31,15,31)),0);
+    // At cluster boundaries only unshared IDs fade. A shared lamp therefore
+    // retains its power even when two adjacent cells rank it differently.
+    vec3 side=fract(clusterPoint)-.5;
+    vec3 blend=smoothstep(vec3(0.),vec3(.20),.5-abs(side));
+    uvec4 edgeMask=texelFetch(uClusterEdges,clamp(cell,ivec3(0),ivec3(31,15,31)),0);
+    for (int i = 0; i < 4; i++) {
+      if(!inside || ids[i]==65535u) break;
+      vec4 source=texelFetch(uLamps,ivec2(int(ids[i]),0),0);
+      vec3 toward = source.xyz - vPoint;
       float d = dot(toward, toward);
-      float lamp = uLamp[i].w * (1. - smoothstep(10., 44., d)) / (1. + d * .64);
+      if(d>=256. || source.w<=0. || dot(geometricNormal,toward)<=0.) continue;
+      uint mask=edgeMask[i];
+      float influence=((mask & (side.x<0.?1u:2u))!=0u?1.:blend.x)
+        *((mask & (side.y<0.?4u:8u))!=0u?1.:blend.y)*((mask & (side.z<0.?16u:32u))!=0u?1.:blend.z);
+      float lamp = influence * source.w * (1. - smoothstep(120., 256., d)) / (1. + d * .32);
+      if(lamp<=0.) continue;
       vec3 l = toward * inversesqrt(max(d, .001));
       float diffuse = max(dot(n,l), 0.);
-      light += vec3(3.20,1.56,.60) * lamp * (.095 + .905 * diffuse);
-      vec3 halfVector = l - gaze;
-      halfVector *= inversesqrt(max(dot(halfVector,halfVector), .001));
-      float gleam = max(0., dot(n, halfVector));
-      gleam *= gleam; gleam *= gleam; gleam *= gleam; gleam *= gleam;
-      reflection += vec3(.74,.37,.126) * lamp * gleam * diffuse;
+      float visibility = lampVisibility(vPoint,geometricNormal,source.xyz);
+      light += vec3(3.20,1.56,.60) * lamp * diffuse * visibility;
+      vec3 f0=mat==7. ? vec3(.63,.35,.15) : vec3(.045);
+      reflection += vec3(1.6,.81,.36)*lamp*visibility*ggxSpecular(n,-gaze,l,.23+(1.-polish)*.58,f0);
     }
     base *= cavity;
     reflection *= polish;
   #endif
-  vec3 color = (base * light + emit) * shade + reflection;
-  color = color / (1. + color * .67);
-  float mist = max(eyeDistance - 9., 0.) / uRange;
-  float falloff = mist * mist * (3.4 + max(-gaze.y, 0.) * 1.35);
-  color = mix(atmosphere(gaze), color, exp(-falloff));
-  gl_FragColor = vec4(color, 1.);
-  #include <colorspace_fragment>
+  #ifdef NEAR_DETAIL
+    vec3 indirect = indirectDiffuse(vPoint, n);
+    light += sampleCastleDDGI(vPoint, n, indirect);
+    if(polish>.4) reflection += traceReflection(vPoint,n,reflect(gaze,n))*polish*(.07+.22*schlickWeight(max(0.,dot(n,-gaze))));
+  #endif
+  float optical=castleOpticalDepth(gaze, eyeDistance, cameraPosition.y, vPoint.y, uHazePhase, uRange);
+  vec3 solid=(base*light)*shade+reflection;
+  gl_FragColor=vec4(mix(atmosphere(gaze),solid,exp(-optical))+emit*shade*exp(-optical*.5),1.);
 }`;
 
 export const skyVertex = /* glsl */`
@@ -223,11 +290,10 @@ export const skyFragment = /* glsl */`
 uniform mat4 uCamera;
 uniform vec2 uLens;
 varying vec2 vRay;
-${haze}
+${castleAtmosphere}
 void main() {
   vec3 ray = normalize(vec3(vRay * uLens, -1.));
   gl_FragColor = vec4(atmosphere(normalize(mat3(uCamera) * ray)), 1.);
-  #include <colorspace_fragment>
 }`;
 
 export const glowVertex = /* glsl */`

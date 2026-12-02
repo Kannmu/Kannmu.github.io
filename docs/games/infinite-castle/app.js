@@ -1,6 +1,7 @@
 import { navigation } from '../foldlight/navigation.js';
 import { EYE, Explorer, Land } from '../foldlight/spatial.js';
-import { WIDTH } from '../foldlight/grid.js';
+import { BAND_HEIGHT, WIDTH } from '../foldlight/grid.js';
+import { overlookAt } from './castle-topology.js';
 import { cleanSeed } from './seed.js';
 import { PalaceStream, districtAt } from './stream.js';
 import { Glider, liftControls } from './flight.js';
@@ -16,8 +17,8 @@ const coarse = matchMedia('(pointer: coarse)').matches;
 const locale = document.documentElement.lang;
 const integer = new Intl.NumberFormat(locale, { maximumFractionDigits: 0, useGrouping: false });
 const release = new URL(import.meta.url).search;
-const origin = { x: WIDTH / 2, y: 0, z: WIDTH / 2, yaw: 0 };
-const titleDistrict = districtAt(origin);
+const wellEntry = new URLSearchParams(location.search).get('vista') === 'well';
+let origin, titleDistrict;
 const previewInterval = coarse ? 50 : 34;
 const walkRules = { recoverFromFall: false };
 let session = 'title', player, land, view, stream, frame = 0, last = 0, revision = 0;
@@ -51,6 +52,7 @@ function syncSeed(seed) {
   for (const link of root.querySelectorAll('[data-site-language], [data-guide-link]')) {
     const target = new URL(link.href);
     target.searchParams.set('seed', seed);
+    if (wellEntry) target.searchParams.set('vista', 'well');
     link.href = target.href;
   }
 }
@@ -160,6 +162,9 @@ async function prepare(seed) {
   clearWorld(false);
   seedInView = seed;
   const request = revision;
+  const start = wellEntry ? overlookAt(seed) : { cx: 0, cy: 0, cz: 0 };
+  origin = { x: (start.cx + .5) * WIDTH, y: start.cy * BAND_HEIGHT, z: (start.cz + .5) * WIDTH, yaw: 0 };
+  titleDistrict = districtAt(origin);
   land = new Land();
   stream = new PalaceStream(seed, land, coarse, wake, error => { if (request === revision) fail(words.error, error); }, release);
   stream.setPreview(true);
@@ -173,7 +178,7 @@ async function prepare(seed) {
     try { ({ PalaceView } = await import(rendererURL.href)); }
     catch (error) { if (request === revision) fail(words.error, error); return; }
     if (request !== revision) return;
-    try { view = new PalaceView(canvas, coarse); }
+    try { view = new PalaceView(canvas, coarse, wake); }
     catch (error) { fail(words.unsupported, error); return; }
   }
   stream.view = view;
@@ -249,10 +254,18 @@ function schedulePreview(now) {
   previewTimer = setTimeout(() => { previewTimer = 0; wake(); }, Math.max(0, previewInterval - (performance.now() - now)));
 }
 
-function drawPreview(now, dt) {
-  const center = land.chunks.get(titleDistrict);
-  if (!center?.detail) return false;
-  const { x, y, z, yaw, pitch } = center.spawn;
+function titleSpawn() {
+  const chunk = land.chunks.get(titleDistrict);
+  if (!chunk?.detail) return null;
+  const pose = wellEntry && chunk.overlook || chunk.spawn;
+  if (!pose) return null;
+  return { ...pose, x: pose.x + chunk.cx * WIDTH, y: pose.y + chunk.cy * BAND_HEIGHT,
+    z: pose.z + chunk.cz * WIDTH };
+}
+
+function drawPreview(now, dt, spawn) {
+  if (!spawn) return false;
+  const { x, y, z, yaw, pitch } = spawn;
   const turning = !motion.matches && !panPaused;
   if (turning && previewLast && session !== 'loading') previewTime += Math.min(.13, (now - previewLast) * .001);
   previewLast = turning ? now : 0;
@@ -275,11 +288,11 @@ function tick(now) {
   const dt = last ? Math.min((now - last) * .001, .075) : 1 / 60;
   last = now;
   try {
-    const spawn = onTitle() ? land.chunks.get(titleDistrict)?.spawn : null;
+    const spawn = onTitle() ? titleSpawn() : null;
     stream.focus(player ?? (spawn ? { ...spawn, y: spawn.y + EYE } : origin));
     const rest = stream.pump();
     if (onTitle()) {
-      const animate = drawPreview(now, dt);
+      const animate = drawPreview(now, dt, spawn);
       if (rest || animate) schedulePreview(now);
       else if (onTitle()) last = 0;
       return;

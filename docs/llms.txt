@@ -12,6 +12,7 @@ Use the linked pages for original text, dates, methodology and limitations. Engl
 
 - [Tools]({{ '/tools/' | absolute_url }}): Browser calculators, photo layouts, image generation, model comparisons and travel planners.
 - [工具箱]({{ '/zh/tools/' | absolute_url }}): Simplified Chinese tool directory.
+- [Spatial Soundfield]({{ '/tools/spatial-soundfield/' | absolute_url }}): Create a headphone sound field with a two-dimensional mixer, field recordings, generated noise, ambient tones, binaural beats and a focus timer. [空间声场]({{ '/tools/spatial-soundfield/zh/' | absolute_url }}).
 - [Browser games]({{ '/games/' | absolute_url }}): Explore sandboxes, simulations and word games. [游戏目录]({{ '/zh/games/' | absolute_url }}).
 - [Infinite Castle]({{ '/games/infinite-castle/' | absolute_url }}): A first-person browser game with lantern-lit timber halls, suspended bridges, and a seeded 3D castle that extends horizontally and vertically. [无限城]({{ '/games/infinite-castle/zh/' | absolute_url }}).
 - [Strata Courts]({{ '/games/foldlight/' | absolute_url }}): Explore a seeded, endless first-person 3D world of white courtyards, stairs and bridges. [叠庭之城]({{ '/games/foldlight/zh/' | absolute_url }}) · [Field guide]({{ '/games/foldlight/guide/' | absolute_url }}) · [探索指南]({{ '/games/foldlight/zh/guide/' | absolute_url }}).
