@@ -1,3 +1,5 @@
+import { CV, radialAir, radialLevel, wideBed } from './audio-space.js';
+
 const TAU = 2 * Math.PI;
 const SAMPLE_LIMIT = 8_000_000; // other 72 MB: native looping AudioBuffers
 const samples = new Map();
@@ -165,6 +167,11 @@ class SoundfieldSource extends AudioWorkletProcessor {
     this.age = 0;
     this.dead = false;
     this.noise = new Noise(def.color);
+    this.wide = wideBed(def);
+    this.sideNoise = this.wide ? new Noise(def.color) : null;
+    this.controlLast = new Float64Array(CV.count).fill(NaN);
+    this.shelter = settings.shelter || 0;
+    this.nextPosition = 0;
     this.texture = new Noise('green');
     this.bed = BEDS[def.id];
     if (this.bed) this.texture.band(this.bed[0], 0.75);
@@ -188,7 +195,10 @@ class SoundfieldSource extends AudioWorkletProcessor {
     this.port.onmessage = ({ data }) => {
       if (data.type === 'settings') this.configure(data.settings);
       if (data.type === 'sample') this.attach(data);
-      if (data.type === 'recording') this.bedUntil = this.age + data.fade;
+      if (data.type === 'recording') {
+        this.handoff = data.fade;
+        this.bedUntil = this.age + data.fade;
+      }
       if (data.type === 'dispose') {
         this.dead = true;
         if (this.eventSample) this.eventSample.pins -= 1;
@@ -214,11 +224,21 @@ class SoundfieldSource extends AudioWorkletProcessor {
       this.positionTime = settings.seconds;
       this.positionProgress = this.initialized ? 0 : 1;
     }
-    if (this.motion !== settings.motion) {
-      this.motion = settings.motion;
+    const motion = settings.dragging ? 'still' : settings.motion;
+    if (this.dragging !== Boolean(settings.dragging) || this.motion !== motion) {
+      if (settings.dragging) {
+        this.fromAngle = this.angle + this.motionAngle;
+        this.toAngle = this.fromAngle + angleDelta(this.fromAngle, angle);
+        this.positionProgress = 0;
+        this.motionAngle = 0;
+      }
+      this.motion = motion;
       this.motionOffset = this.motionAngle;
       this.motionAge = this.age;
     }
+    this.dragging = Boolean(settings.dragging);
+    this.shelterTarget = settings.shelter || 0;
+    this.shelterTau = Math.max(.035, settings.seconds / 6);
     this.drift = settings.drift;
     this.mode = MODES[settings.mood] || MODES[MOOD_ALIASES[settings.mood]] || MODES.calm;
     this.density = (this.def.rate || 0) * (settings.density ** 1.25) * 4.6;
@@ -309,6 +329,24 @@ class SoundfieldSource extends AudioWorkletProcessor {
     return (texture * (1 - tonal) + resonance * tonal) * envelope * pattern * v.level * end;
   }
 
+  control(outputs, lane, target) {
+    const data = outputs[lane];
+    const from = this.controlLast[lane];
+    if (!Number.isFinite(from) || Math.abs(target - from) < 1e-9) data.fill(target);
+    else {
+      const slope = (target - from) / data.length;
+      for (let i = 0; i < data.length; i++) data[i] = from + (i + 1) * slope;
+    }
+    this.controlLast[lane] = target;
+  }
+
+  emitter(outputs, lane, azimuth, distance, panRadius) {
+    const side = Math.sin(azimuth);
+    this.control(outputs, lane, side * distance);
+    this.control(outputs, lane + 1, -Math.cos(azimuth) * distance);
+    this.control(outputs, lane + 2, side * panRadius);
+  }
+
   position(outputs, size) {
     const seconds = size / sampleRate;
     this.positionProgress = Math.min(1, this.positionProgress + seconds / this.positionTime);
@@ -319,23 +357,38 @@ class SoundfieldSource extends AudioWorkletProcessor {
     const age = this.age;
     const motionTime = age - (this.motionAge || 0);
     const target = this.motion === 'orbit' ? (this.motionOffset || 0) + TAU * motionTime / 52
-      : this.motion === 'sway' ? Math.sin(age * .38 + this.seed * TAU) * .28 : 0;
+      : this.motion === 'sway' ? .28 * Math.sin(motionTime * .38) : 0;
     this.motionAngle += angleDelta(this.motionAngle, target) * Math.min(1, seconds * 2.8);
     const angle = this.angle + this.motionAngle;
-    const distance = .29 + this.radius * 1.8;
-    const pan = Math.sin(angle);
-    if (outputs[0]) outputs[0].fill(pan * distance);
-    if (outputs[1]) outputs[1].fill(this.height * 1.25);
-    if (outputs[2]) outputs[2].fill(-Math.cos(angle) * distance);
-    if (outputs[3]) outputs[3].fill(pan * Math.min(.94, this.radius * 1.4));
-    // Two virtual emitters flank the track: random strikes have width without
-    // losing front/back or elevation when the listener selects headphones.
-    for (let lane = 0; lane < 2 && outputs[5 + lane * 3]; lane++) {
-      const azimuth = angle + (lane ? .42 : -.42);
-      const offset = 5 + lane * 3;
-      outputs[offset].fill(Math.sin(azimuth) * distance);
-      outputs[offset + 1].fill(-Math.cos(azimuth) * distance);
-      outputs[offset + 2].fill(Math.sin(azimuth) * Math.min(.94, this.radius * 1.4));
+    const r = Math.min(1, this.radius);
+    const distance = .29 + r * 1.8;
+    this.shelter += (this.shelterTarget - this.shelter) * (1 - Math.exp(-seconds / this.shelterTau));
+    const halfWidth = this.wide ? (34 * Math.PI / 180) * (1 - r) ** 1.18 * (1 - .77 * this.shelter) : 0;
+    // Pan near-centre beds apart even when their shared anchor is dead centre.
+    const bedPan = this.wide ? .96 : Math.min(.96, r * 1.7);
+    this.emitter(outputs, CV.bedL, angle - halfWidth, distance, bedPan);
+    if (this.wide) this.emitter(outputs, CV.bedR, angle + halfWidth, distance, bedPan);
+    if (this.def.event) {
+      const spread = ['thunder', 'bird', 'drop'].includes(this.def.event) ? .91 : .53;
+      this.emitter(outputs, CV.eventL, angle - spread, distance, .94);
+      this.emitter(outputs, CV.eventR, angle + spread, distance, .94);
+    }
+    this.control(outputs, CV.height, this.height * 1.25);
+    const rear = Math.max(0, -Math.cos(angle)) * Math.min(1, r * 4);
+    const phase = this.seed * TAU;
+    const wave = .50 * Math.sin(TAU * age / 22.7 + phase) + .32 * Math.sin(TAU * age / 34.9 - phase) + .18 * Math.sin(TAU * age / 47.3 + phase * .71);
+    this.driftBlend += ((this.drift ? 1 : 0) - this.driftBlend) * (1 - Math.exp(-seconds * 2.8));
+    const breathing = this.driftBlend * wave;
+    const pad = this.def.id === 'ambient-pad' ? 230 * Math.sin(TAU * age / 27.1 + phase) : 0;
+    this.control(outputs, CV.level, radialLevel(r) * (1 + .22 * breathing));
+    this.control(outputs, CV.air, radialAir(r) + 230 * breathing + pad - this.shelter * 420);
+    this.control(outputs, CV.rear, -3.4 * rear);
+    this.control(outputs, CV.wet, .035 + .48 * r ** 1.2 + .09 * rear + .08 * this.shelter + (this.def.category === 'music' ? .19 : 0));
+    this.control(outputs, CV.rate, (.0075 * Math.sin(TAU * age / 36.7 + phase) + .0035 * Math.sin(TAU * age / 62.3 - phase)));
+    this.control(outputs, CV.focus, 540 * 2 ** (.65 * Math.sin(TAU * age / 43.1 + phase)));
+    if (this.motion !== 'still' && !this.dragging && age >= this.nextPosition) {
+      this.nextPosition = age + 1 / 30;
+      this.port.postMessage({ type: 'position', x: Math.sin(angle) * r, y: Math.cos(angle) * r });
     }
   }
 
@@ -355,9 +408,12 @@ class SoundfieldSource extends AudioWorkletProcessor {
       const p = phase * midi(38);
       return .18 * Math.sin(p) + .058 * Math.sin(p * 1.5 + .24 * Math.sin(phase * .095)) + .035 * Math.sin(p * 2.003) + .019 * Math.sin(p * 3);
     }
-    const chord = this.mode.chords[Math.floor(t / 16) % this.mode.chords.length];
-    const prev = this.mode.chords[(Math.floor(t / 16) + this.mode.chords.length - 1) % this.mode.chords.length];
-    const transition = t < 16 ? 1 : Math.min(1, (t % 16) / 3.5);
+    const chordSpan = id === 'ambient-pad' ? 23 : 16;
+    const chordIndex = Math.floor(t / chordSpan);
+    const chord = this.mode.chords[chordIndex % this.mode.chords.length];
+    const prev = this.mode.chords[(chordIndex + this.mode.chords.length - 1) % this.mode.chords.length];
+    const blend = t < chordSpan ? 1 : Math.min(1, (t % chordSpan) / (id === 'ambient-pad' ? 9 : 3.5));
+    const transition = blend * blend * (3 - 2 * blend);
     let value = 0;
     const base = id === 'aurora' ? 62 : id === 'nebula' ? 38 : 50;
     for (let i = 0; i < chord.length; i += 1) {
@@ -372,17 +428,17 @@ class SoundfieldSource extends AudioWorkletProcessor {
 
   process(_inputs, outputs) {
     if (this.dead || !outputs[0]?.[0]) return false;
-    const [left] = outputs[0];
+    const [left, right] = outputs[0];
     const length = left.length;
     this.position(outputs[1], length);
     const dt = 1 / sampleRate;
-    this.driftBlend += ((this.drift ? 1 : 0) - this.driftBlend) * length * dt * 2.8;
-    const swell = 1 + this.driftBlend * (.069 * Math.sin(this.age * .63 + this.seed * TAU) + .034 * Math.sin(this.age * 1.13));
-    if (outputs[1][4]) outputs[1][4].fill(swell);
-    const eventOut = outputs[2];
+    const eventOut = outputs[2], eventWet = outputs[3];
     const def = this.def;
     const hasBed = this.age < this.bedUntil && (def.kind === 'drone' || def.kind === 'noise');
-    const eventStep = this.density * dt;
+    const handoff = def.recordingOnly && this.handoff;
+    const eventStep = handoff ? 0 : this.density * dt;
+    if (handoff && this.age >= this.bedUntil) this.voices.length = 0;
+    const eventLevel = handoff ? clamp((this.bedUntil - this.age) / handoff, 0, 1) : 1;
     const bed = this.bed;
     const voices = this.voices;
     if (!hasBed && !eventStep && !voices.length) return this.advance(length * dt);
@@ -396,8 +452,15 @@ class SoundfieldSource extends AudioWorkletProcessor {
           this.addEvent();
           // Place each strike independently around the source's current azimuth.
           for (let j = before; j < voices.length; j++) {
+            const voice = voices[j];
+            // Equal-power placement within the two emitter bearings; each hit
+            // also has its own diffuse send and a velocity/colour lowpass.
             const a = Math.random() * Math.PI / 2;
-            voices[j].l = Math.cos(a); voices[j].r = Math.sin(a);
+            voice.l = Math.cos(a); voice.r = Math.sin(a);
+            voice.wet = .04 + .36 * Math.random() ** 1.4;
+            const cutoff = voice.type === 'note' ? 1000 + 8500 * voice.volume ** 2 : 1550 * 5 ** Math.random();
+            voice.brightness = 1 - Math.exp(-TAU * cutoff / sampleRate);
+            voice.filtered = 0;
           }
           this.hazard += poissonStep();
         }
@@ -410,19 +473,23 @@ class SoundfieldSource extends AudioWorkletProcessor {
           if (bed) base = (base * .60 + this.texture.filtered(white) * .32) * bedLevel;
         }
       }
-      let eventL = 0, eventR = 0;
+      let eventL = 0, eventR = 0, wetL = 0, wetR = 0;
       for (let v = voices.length - 1; v >= 0; v -= 1) {
         const voice = voices[v];
         if (voice.age >= voice.length) { voices[v] = voices[voices.length - 1]; voices.pop(); }
         else {
-          const value = this.renderVoice(voice, white);
-          eventL += value * voice.l;
-          eventR += value * voice.r;
+          voice.filtered += voice.brightness * (this.renderVoice(voice, white) - voice.filtered);
+          const l = voice.filtered * voice.l, r = voice.filtered * voice.r;
+          eventL += l; eventR += r;
+          wetL += l * voice.wet; wetR += r * voice.wet;
           voice.age += dt;
         }
       }
-      left[i] = base * swell;
-      if (eventOut?.[0]) { eventOut[0][i] = eventL * swell; eventOut[1][i] = eventR * swell; }
+      const side = hasBed && this.sideNoise ? this.sideNoise.step(random()) * .23 * (bed ? bedLevel * .60 : 1) : 0;
+      left[i] = base + side;
+      right[i] = base - side;
+      eventOut[0][i] = eventL * eventLevel; eventOut[1][i] = eventR * eventLevel;
+      eventWet[0][i] = wetL * eventLevel; eventWet[1][i] = wetR * eventLevel;
     }
     return this.advance(length * dt);
   }
@@ -433,6 +500,31 @@ class SoundfieldSource extends AudioWorkletProcessor {
   }
 }
 
+// Independent warm floors for the two ears. No ear signal ever enters this node.
+class BeatFloor extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.pink = [new Noise('pink'), new Noise('pink')];
+    this.brown = [new Noise('brown'), new Noise('brown')];
+    this.age = 0;
+    this.port.onmessage = ({ data }) => { this.dead = data === 'dispose'; };
+  }
+  process(_inputs, outputs) {
+    if (this.dead) return false;
+    const [ears, control] = outputs;
+    for (let ch = 0; ch < ears.length; ch++) {
+      const out = ears[ch];
+      for (let i = 0; i < out.length; i++) {
+        const white = random();
+        out[i] = .65 * this.pink[ch].step(white) + .35 * this.brown[ch].step(white);
+      }
+    }
+    control[0].fill(.012 * Math.sin(TAU * this.age / 37.7) + .005 * Math.sin(TAU * this.age / 49.1));
+    this.age += control[0].length / sampleRate;
+    return true;
+  }
+}
+registerProcessor('soundfield-beat-floor', BeatFloor);
 registerProcessor('soundfield-bank', SampleBank);
 registerProcessor('soundfield-source', SoundfieldSource);
 
@@ -449,14 +541,14 @@ const bassK = weighting(38.135470876, .500327037323877);
 class SoundfieldMaster extends AudioWorkletProcessor {
   constructor() {
     super(); this.filters = new Float64Array(8); this.power = 0; this.gain = 1; this.target = 0;
-    this.port.onmessage = ({ data }) => { this.target = data; };
+    this.port.onmessage = ({ data }) => { this.target = data.target; this.strength = data.strength; };
   }
   process(inputs, outputs) {
     const channels = inputs[0], out = outputs[0];
     if (!channels?.length || !out.length) return true;
     const frames = out[0].length, dt = frames / sampleRate;
     let power = 0;
-    if (this.target) {
+    if (this.strength && this.target) {
       for (let c = 0; c < channels.length; c++) {
         const x = channels[c], at = c * 4;
         let s1 = this.filters[at], s2 = this.filters[at + 1], b1 = this.filters[at + 2], b2 = this.filters[at + 3];
@@ -472,7 +564,7 @@ class SoundfieldMaster extends AudioWorkletProcessor {
     }
     this.power += (power / frames - this.power) * (1 - Math.exp(-dt / .65));
     // The gate prevents makeup gain from chasing silence between sparse events.
-    const want = this.target && this.power > .00008 ? clamp(Math.sqrt(this.target / this.power), .45, 4) : 1;
+    const want = this.strength && this.power > .00008 ? mix(1, clamp(Math.sqrt(this.target / this.power), .45, 1.25), this.strength) : 1;
     const from = this.gain;
     this.gain += (want - from) * (1 - Math.exp(-dt / (want < from ? .45 : 1.1)));
     const step = (this.gain - from) / frames;

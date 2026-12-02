@@ -1,10 +1,11 @@
 import { SpatialAudioEngine } from './audio-engine.js';
 import { PRESETS, SOUND_BY_ID } from './sounds.js';
-import { MAX_PRESETS, MAX_TRACKS, clamp, exportLibrary, importLibrary, loadAudio, loadSession, loadState, newTrack, persist, position, readShare, saveMix, saveSession, shareHash, storeAudio, timerSettings, uid } from './field-state.js';
-import { copy, definitionOf, editNameBody, esc, icon, inspector as inspectorView, libraryBody, libraryItems, manageBody, nameOf, panel, sceneBody, settingsBody, shell, sourceIcon, timerBody } from './field-view.js';
+import { MAX_PRESETS, MAX_TRACKS, clamp, collectOrphanAudio, exportLibrary, importLibrary, loadAudio, loadSession, loadState, newTrack, persist, position, readShare, registerAudioTab, saveMix, saveSession, shareHash, storeAudio, timerSettings, uid, withAudioImport } from './field-state.js';
+import { copy, definitionOf, editNameBody, esc, icon, inspector as inspectorView, libraryBody, libraryItems, manageBody, nameOf, panel, sceneBody, settingsBody, shell, sourceIcon, syncRange, syncTimerControls, timerBody } from './field-view.js';
 import { createCopyFeedback } from '../shared/copy-feedback.mjs';
 import { downloadFile } from '../shared/runtime.js';
 
+await registerAudioTab();
 const state = loadState();
 const root = document.querySelector('#soundfield-root');
 root.innerHTML = shell();
@@ -27,6 +28,7 @@ let showResume = state.resume;
 let saveJob, toastJob, zenJob, inactiveZen = false, drag, suppressClick = null, visualFrame = 0, lastSample = 0;
 let session = loadSession(), starting = null, startingAttempt = null, desiredPlaying = false, audioLoading = false, pendingUploads = 0;
 let detachShared = false, dirty = false, storageFailed = false, lastAnnouncement = '', unsupported = false;
+let audioRootsChanged = true;
 const unsupportedMessage = () => copy('Open this tool over HTTPS in a browser that supports AudioWorklet, such as a current version of Chrome, Firefox or Safari.', '请通过 HTTPS 并使用支持 AudioWorklet 的浏览器打开，例如新版 Chrome、Firefox 或 Safari。');
 
 const audio = new SpatialAudioEngine({
@@ -35,7 +37,12 @@ const audio = new SpatialAudioEngine({
   onError: (error, details) => {
     console.warn('Spatial Soundfield:', error, details);
     if (details?.code === 'unsupported') unsupported = true;
-    if (details?.code === 'local-missing') announce(copy('A local sound is unavailable on this device.', '此设备无法读取一个本地声源。'));
+    if (details?.code === 'local-missing' || details?.cause === 'local-missing') {
+      announce(copy('Local audio is missing. Open its settings to link the file.', '本地录音缺失，请打开声源设置重新关联文件。'));
+    } else if (details?.code === 'sample-failed') {
+      announce(details.fallback ? copy('Recording unavailable. Using the generated sound.', '实录未能加载，已改用生成声音。') : copy('A recording could not be played.', '一份录音未能播放。'));
+    }
+    if (details?.code === 'sample-budget') announce(copy('Audio memory is full. Remove a sound to load more recordings.', '音频内存已满，请移除部分声源后再加载实录。'));
   },
   onTimerEnd: finishTimer,
 });
@@ -50,7 +57,12 @@ function announce(message) {
 
 function flush(force = false) {
   clearTimeout(saveJob);
-  const saved = (!dirty && !force) || persist(state);
+  const shouldPersist = dirty || force;
+  const saved = !shouldPersist || persist(state);
+  if (shouldPersist && saved && audioRootsChanged) {
+    audioRootsChanged = false;
+    void collectOrphanAudio(state);
+  }
   dirty = !saved;
   if (!saved && !storageFailed) announce(copy('Browser storage is unavailable. Export your mix to keep it.', '浏览器无法保存，请导出混音以保留配置。'));
   storageFailed = !saved;
@@ -83,6 +95,16 @@ function updateHeader() {
   themeButton.setAttribute('aria-pressed', String(state.theme === 'day'));
   document.body.dataset.theme = state.theme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', state.theme === 'day' ? '#e5e9e3' : '#171f22');
+}
+
+function markFieldEdited() {
+  if (state.sceneId) {
+    state.sceneId = '';
+    state.name = '';
+    updateHeader();
+    updatePlayback();
+  }
+  save(true);
 }
 
 function setZen() {
@@ -222,13 +244,16 @@ function moveTrack(track, x, y, { announceMove = false, syncInputs = true } = {}
   const element = orbNodes.get(track.uid);
   if (element) setPosition(element, track);
   if (syncInputs && track.uid === selected) {
-    $('[data-track="x"]').value = track.x;
-    $('[data-track="y"]').value = track.y;
+    for (const axis of ['x', 'y']) {
+      const input = $(`[data-track="${axis}"]`);
+      input.value = track[axis];
+      syncRange(input);
+    }
     positionInspector();
   }
   audio.updateTrack(track);
   updateTint();
-  save(true);
+  markFieldEdited();
   if (announceMove) {
     const horizontal = track.x < -0.15 ? copy('left', '左侧') : track.x > 0.15 ? copy('right', '右侧') : '';
     const depth = track.y > 0.15 ? copy('front', '前方') : track.y < -0.15 ? copy('behind', '后方') : '';
@@ -260,6 +285,8 @@ function pointerMove(event) {
   if (!drag.moved && Math.hypot(dx, dy) < 4) return;
   if (!drag.moved) {
     drag.moved = true;
+    audio.setDragging(drag.track.uid);
+    drag.element.classList.remove('is-roaming');
     drag.element.classList.add('is-dragging');
     if (selected) selectTrack(null);
   }
@@ -273,8 +300,18 @@ function pointerEnd(event) {
     suppressClick = drag.track.uid;
     drag.element.classList.remove('is-dragging');
     if (event.type === 'pointerup') moveTrack(drag.track, drag.track.x, drag.track.y, { announceMove: true });
+    audio.setDragging(null);
   }
   drag = null;
+}
+
+function resetRoaming() {
+  for (const track of state.tracks) {
+    const element = orbNodes.get(track.uid);
+    if (!element?.classList.contains('is-roaming')) continue;
+    setPosition(element, track);
+    element.classList.remove('is-roaming');
+  }
 }
 
 function requestVisuals() {
@@ -284,6 +321,18 @@ function requestVisuals() {
 function visualTick(time) {
   visualFrame = 0;
   if (!state.playing || !fieldVisible || document.hidden || motionPreference.matches) return;
+  for (const track of state.tracks) {
+    const element = orbNodes.get(track.uid);
+    if (!element || drag?.moved && drag.track === track) continue;
+    const point = track.motion !== 'still' && audio.motionPosition(track.uid);
+    if (point) {
+      element.classList.add('is-roaming');
+      setPosition(element, point);
+    } else if (element.classList.contains('is-roaming')) {
+      setPosition(element, track);
+      element.classList.remove('is-roaming');
+    }
+  }
   if (time - lastSample >= 66) {
     lastSample = time;
     for (const [id, element] of orbNodes) {
@@ -300,7 +349,7 @@ function visualTick(time) {
 function setMasterControls() {
   for (const control of root.querySelectorAll('[data-master]')) {
     control.value = state[control.dataset.master];
-    control.parentElement.querySelector('output').textContent = `${Math.round(control.value * 100)}%`;
+    syncRange(control);
   }
 }
 
@@ -312,6 +361,7 @@ function play(wanted) {
       starting = startingAttempt = null;
       audioLoading = false;
       audio.pause({ fadeSeconds: 0.95 });
+      resetRoaming();
       updatePlayback();
       save();
     }
@@ -353,7 +403,7 @@ function openPanel(key, focus = true) {
   panelName = key;
   const scene = state.savedPresets.find(({ id }) => id === managed);
   const content = {
-    library: () => panel(copy('Add a sound', '添加声源'), libraryBody(category)),
+    library: () => panel(copy('Add a sound', '添加声源'), libraryBody(category, state.tracks)),
     scenes: () => panel(copy('Scenes', '场景'), sceneBody(state)),
     settings: () => panel(copy('Audio settings', '声音设置'), settingsBody(state)),
     timer: () => panel(copy('Focus timer', '专注计时'), timerBody(state, !!session)),
@@ -391,11 +441,13 @@ function addSound(id, options = {}) {
   state.tracks.push(track);
   updateOrbs();
   audio.sync();
-  save(true);
+  markFieldEdited();
+  void play(true);
   return track;
 }
 
-function applyMix(mix) {
+function applyMix(mix, { audition = false } = {}) {
+  audioRootsChanged ||= state.tracks.some(track => track.custom) || mix.tracks.some(track => track.custom);
   const unused = [...state.tracks];
   const targetSolo = mix.soloUid;
   let soloUid = null;
@@ -406,23 +458,25 @@ function applyMix(mix) {
     return { ...track, uid: id };
   });
   Object.assign(state, mix, { tracks, soloUid });
+  if (audition) state.masterMuted = false;
   selectTrack(null);
   updateHeader();
   setMasterControls();
   updatePlayback();
   updateOrbs({ morph: true });
   audio.sync({ morphSeconds: 3 });
+  if (audition) void play(true);
   save(true);
 }
 
-function applyScene(id) {
+function applyScene(id, options) {
   const saved = state.savedPresets.find((item) => item.id === id);
-  if (saved) return applyMix({ ...saveMix(saved), sceneId: saved.id });
+  if (saved) return applyMix({ ...saveMix(saved), sceneId: saved.id }, options);
   const preset = PRESETS.find((item) => item.id === id);
   if (preset) applyMix({
     name: '', sceneId: id, soloUid: null,
     tracks: preset.tracks.map(([soundId, x, y], i) => newTrack(soundId, { x, y, volume: i === 0 ? 0.29 : 0.19, density: 0.27 + i * 0.07, motion: i === 1 ? 'sway' : 'still' })),
-  });
+  }, options);
 }
 
 const pick = (items) => items[Math.floor(Math.random() * items.length)];
@@ -442,7 +496,7 @@ function randomize() {
     const angle = phase + i * 2.399963;
     const radius = i ? 0.44 + i * 0.085 : 0.24;
     return newTrack(soundId, { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius, volume: i ? 0.19 : 0.27, tone: 0.51 + Math.random() * 0.17, density: 0.23 + Math.random() * 0.16, motion: i === 1 ? 'sway' : 'still' });
-  }) });
+  }) }, { audition: true });
 }
 
 function storeScene(name, replaceId = null, mix = saveMix(state)) {
@@ -453,6 +507,7 @@ function storeScene(name, replaceId = null, mix = saveMix(state)) {
   const entry = { ...mix, id: replaceId || uid(), name };
   if (replaceId) state.savedPresets = state.savedPresets.map((item) => item.id === replaceId ? entry : item);
   else state.savedPresets.push(entry);
+  if (replaceId) audioRootsChanged = true;
   save();
   announce(copy('Scene saved', '场景已保存'));
   return true;
@@ -478,9 +533,11 @@ async function relinkFile(oldKey, file) {
       orb.setAttribute('aria-label', source.en);
       orb.querySelector('small').textContent = source.en;
     }
-    selectTrack(selected); audio.sync(); save(true);
+    selectTrack(selected); audio.sync(); markFieldEdited();
     announce(copy('Local file linked', '已关联本地文件'));
-  } catch { announce(copy('Could not link that audio file.', '无法关联这份音频文件。')); }
+  } catch (error) {
+    if (error.code !== 'sample-budget') announce(copy('Could not link that audio file.', '无法关联这份音频文件。'));
+  }
 }
 
 async function importSounds(files, point) {
@@ -489,6 +546,7 @@ async function importSounds(files, point) {
   const accepted = files.slice(0, available);
   pendingUploads += accepted.length;
   let loaded = 0;
+  let overBudget = false;
   let failed = files.length > accepted.length;
   for (const file of accepted) {
     try {
@@ -497,11 +555,12 @@ async function importSounds(files, point) {
       else failed = true;
     } catch (error) {
       console.warn('Spatial Soundfield import:', error);
+      overBudget ||= error.code === 'sample-budget';
       failed = true;
     } finally { pendingUploads--; }
   }
-  if (loaded && dialog.open) dialog.close();
-  if (failed) announce(unsupported ? unsupportedMessage() : copy('Some audio could not be added. Check the format, size (60 MB), and available space.', '部分音频无法添加，请检查格式、大小（60 MB）和可用空间。'));
+  if (overBudget) announce(copy('Audio memory is full. Remove a sound or try a shorter file.', '音频内存已满，请移除部分声源或改用较短的文件。'));
+  else if (failed) announce(unsupported ? unsupportedMessage() : copy('Some audio could not be added. Check the format, size (60 MB), and available space.', '部分音频无法添加，请检查格式、大小（60 MB）和可用空间。'));
   else if (loaded) announce(copy('Local audio added', '已添加本地音频'));
 }
 
@@ -522,12 +581,17 @@ async function importConfig(file) {
   } catch { announce(copy('This JSON is not a sound field.', '这个 JSON 不是有效的声场配置。')); }
 }
 
+// Persist after the last in-flight operation installs (or abandons) its keys.
+function audioImport(operation) {
+  void withAudioImport(operation).finally(() => { audioRootsChanged = true; save(); });
+}
+
 function exportConfig() {
   downloadFile(JSON.stringify(exportLibrary(state), null, 2), 'spatial-soundfield.json', 'application/json');
 }
 
 function armTimer(seconds) {
-  const fade = session.timerFinish === 'chime' ? 0 : session.timerFade;
+  const fade = session.timerMode === 'pomodoro' || session.timerFinish === 'chime' ? 0 : session.timerFade;
   audio.setTimer(seconds, fade, { chime: session.timerFinish !== 'fade', continuePlaying: session.timerMode === 'pomodoro' });
   delete session.remaining;
   updateTimer();
@@ -558,6 +622,7 @@ function finishTimer() {
   }
   if (session.timerFinish !== 'chime') {
     state.playing = desiredPlaying = false;
+    resetRoaming();
     updatePlayback();
   }
   session = null;
@@ -583,7 +648,7 @@ function toggleMasterMute() {
   state.masterMuted = !state.masterMuted;
   $('[data-action="master-mute"]')?.setAttribute('aria-pressed', String(state.masterMuted));
   audio.sync();
-  save(true);
+  save();
   announce(state.masterMuted ? copy('All sounds muted', '已全局静音') : copy('All sounds unmuted', '已解除全局静音'));
 }
 
@@ -606,20 +671,21 @@ function handleAction(key) {
     case 'master-mute': toggleMasterMute(); break;
     case 'mute-track': {
       const track = currentTrack();
-      if (track) { track.muted = !track.muted; audio.sync(); updateOrbs(); refreshInspectorActions(); save(true); }
+      if (track) { track.muted = !track.muted; audio.sync(); updateOrbs(); refreshInspectorActions(); markFieldEdited(); }
       break;
     }
     case 'solo':
       state.soloUid = state.soloUid === selected ? null : selected;
-      audio.sync(); updateOrbs(); refreshInspectorActions(); save(true);
+      audio.sync(); updateOrbs(); refreshInspectorActions(); markFieldEdited();
       break;
     case 'remove': {
       const track = currentTrack();
       if (!track) break;
       state.tracks = state.tracks.filter(({ uid: id }) => id !== track.uid);
+      audioRootsChanged ||= !!track.custom;
       if (state.soloUid === track.uid) state.soloUid = null;
       selectTrack(null);
-      updateOrbs(); audio.sync(); save(true); updatePlayback();
+      updateOrbs(); audio.sync(); markFieldEdited(); updatePlayback();
       (orbNodes.values().next().value || $('[data-action="library"]')).focus();
       break;
     }
@@ -639,8 +705,9 @@ function handleAction(key) {
       break;
     }
     case 'delete-confirm':
+      audioRootsChanged = true;
       state.savedPresets = state.savedPresets.filter(({ id }) => id !== managed);
-      if (state.sceneId === managed) state.sceneId = '';
+      if (state.sceneId === managed) { state.sceneId = ''; state.name = ''; updateHeader(); updatePlayback(); }
       for (const key of ['focusScene', 'breakScene']) if (state[key] === managed) state[key] = '';
       save(); openPanel('scenes');
       break;
@@ -665,13 +732,16 @@ root.addEventListener('click', (event) => {
   if (button?.dataset.category) {
     category = button.dataset.category;
     for (const tab of dialog.querySelectorAll('[data-category]')) tab.setAttribute('aria-pressed', String(tab.dataset.category === category));
-    $('.sf-library-items ul').innerHTML = libraryItems(category);
+    $('.sf-library-items ul').innerHTML = libraryItems(category, state.tracks);
   }
   if (button?.dataset.add && SOUND_BY_ID.has(button.dataset.add)) {
     const track = addSound(button.dataset.add);
-    if (track) { dialog.close(); orbNodes.get(track.uid)?.focus(); }
+    if (track) {
+      $('.sf-library-items ul').innerHTML = libraryItems(category, state.tracks);
+      dialog.querySelector(`[data-add="${track.soundId}"]`)?.focus({ preventScroll: true });
+    }
   }
-  if (button?.dataset.scene) { applyScene(button.dataset.scene); dialog.close(); }
+  if (button?.dataset.scene) { applyScene(button.dataset.scene, { audition: true }); dialog.close(); }
   if (button?.dataset.manage) { managed = button.dataset.manage; openPanel('manage'); }
   if (button?.dataset.minutes) {
     state.focusDuration = Number(button.dataset.minutes);
@@ -690,7 +760,8 @@ root.addEventListener('input', ({ target }) => {
   if (target.dataset.master) {
     state[target.dataset.master] = Number(target.value);
     setMasterControls();
-    audio.sync(); save(true);
+    audio.sync();
+    if (target.dataset.master === 'volume') save(); else markFieldEdited();
   } else if (target.dataset.track) {
     const track = currentTrack();
     if (!track) return;
@@ -698,23 +769,30 @@ root.addEventListener('input', ({ target }) => {
     const value = target.type === 'checkbox' ? target.checked : target.type === 'range' ? Number(target.value) : target.value;
     if (key === 'x' || key === 'y') { moveTrack(track, key === 'x' ? value : track.x, key === 'y' ? value : track.y); return; }
     track[key] = value;
+    if (target.type === 'range') syncRange(target);
     audio.updateTrack(track);
-    updateTint(); save(true);
+    updateTint(); markFieldEdited();
   }
 });
 
 root.addEventListener('change', ({ target }) => {
-  if (target.id === 'sf-relink-file') { void relinkFile(relinkKey, target.files[0]); target.value = ''; relinkKey = null; }
-  if (target.id === 'sf-audio-file') { void importSounds([...target.files]); target.value = ''; }
-  if (target.id === 'sf-config-file') { void importConfig(target.files[0]); target.value = ''; }
+  if (target.type === 'file') {
+    const files = [...target.files];
+    const key = relinkKey;
+    target.value = '';
+    if (!files.length) return;
+    if (target.id === 'sf-relink-file') { relinkKey = null; audioImport(() => relinkFile(key, files[0])); }
+    if (target.id === 'sf-audio-file') audioImport(() => importSounds(files));
+    if (target.id === 'sf-config-file') audioImport(() => importConfig(files[0]));
+    return;
+  }
   const fieldName = target.dataset.setting;
   if (!fieldName || !target.validity.valid) return;
   state[fieldName] = target.type === 'number' ? Number(target.value) : target.value;
   if (fieldName === 'spatialMode') audio.sync();
-  if (fieldName === 'timerMode') $('[data-pomodoro]').hidden = state.timerMode !== 'pomodoro';
-  if (fieldName === 'timerFinish') $('[data-fade]').hidden = state.timerFinish === 'chime';
+  if (fieldName === 'timerMode' || fieldName === 'timerFinish') syncTimerControls(target.form, state);
   if (fieldName === 'focusDuration') for (const button of dialog.querySelectorAll('[data-minutes]')) button.setAttribute('aria-pressed', String(Number(button.dataset.minutes) === state.focusDuration));
-  activity(); save(fieldName === 'spatialMode');
+  activity(); save();
 });
 
 root.addEventListener('submit', (event) => {
@@ -724,6 +802,7 @@ root.addEventListener('submit', (event) => {
   const name = new FormData(event.target).get('field-name')?.trim();
   if (!name) return;
   if (panelName === 'name') {
+    state.sceneId = '';
     state.name = name;
     updateHeader(); updatePlayback(); save(true); dialog.close();
   } else if (panelName === 'save-scene') {
@@ -775,10 +854,14 @@ field.addEventListener('drop', (event) => {
   event.preventDefault(); $('.field-drop').hidden = true;
   const rect = plane.getBoundingClientRect();
   const point = position((event.clientX - rect.left - rect.width / 2) / (rect.width * .47), (rect.top + rect.height / 2 - event.clientY) / (rect.width * .47));
-  void importSounds([...event.dataTransfer.files], point);
+  const files = [...event.dataTransfer.files];
+  audioImport(() => importSounds(files, point));
 });
 dialog.addEventListener('close', activity);
-new ResizeObserver(positionInspector).observe(field);
+const inspectorLayout = new ResizeObserver(positionInspector);
+inspectorLayout.observe(field);
+inspectorLayout.observe(inspector);
+inspector.addEventListener('toggle', positionInspector, true);
 new IntersectionObserver(([entry]) => {
   fieldVisible = entry.isIntersecting;
   field.classList.toggle('is-offscreen', !fieldVisible);
@@ -804,7 +887,10 @@ document.addEventListener('visibilitychange', () => {
   activity();
 });
 for (const type of ['pointermove', 'pointerdown', 'keydown', 'focusin']) document.addEventListener(type, activity, { passive: true });
-motionPreference.addEventListener('change', requestVisuals);
+motionPreference.addEventListener('change', () => {
+  if (motionPreference.matches) resetRoaming();
+  else requestVisuals();
+});
 setInterval(updateTimer, 1000);
 
 if ('mediaSession' in navigator) {

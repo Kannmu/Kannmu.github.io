@@ -16,10 +16,36 @@ const headphones = '<svg class="sf-icon" aria-hidden="true" viewBox="0 0 24 24" 
 const categoryIcons = { music: 'music', water: 'water', nature: 'compass', room: 'house', journey: 'plane', color: 'activity', dream: 'sparkles' };
 const button = (action, symbol, label, { text = true, attrs = '' } = {}) => `<button type="button" class="sf-button${text ? '' : ' sf-icon-button'}" data-action="${action}" ${text ? '' : `aria-label="${esc(label)}" title="${esc(label)}"`} ${attrs}>${symbol ? icon(symbol) : ''}${text ? `<span>${esc(label)}</span>` : ''}</button>`;
 const option = (value, label, selected) => `<option value="${esc(value)}"${value === selected ? ' selected' : ''}>${esc(label)}</option>`;
-const range = (key, label, value, { min = 0, max = 1, step = 0.01, field = 'track', output = false } = {}) => `<label class="sf-range"><span>${esc(label)}</span>${output ? `<output>${Math.round(value * 100)}%</output>` : ''}<input type="range" data-${field}="${key}" min="${min}" max="${max}" step="${step}" value="${value}"></label>`;
+const directions = {
+  x: [copy('Left', '左'), copy('Right', '右')],
+  y: [copy('Behind', '后'), copy('Front', '前')],
+  elevation: [copy('Below', '下'), copy('Above', '上')],
+};
+function rangeText(key, value) {
+  if (key === 'carrier' || key === 'beat') return `${value} Hz`;
+  if (directions[key]) {
+    const coordinate = Number(value.toFixed(2));
+    const direction = coordinate === 0 ? copy('Center', '居中') : directions[key][Number(coordinate > 0)];
+    return `${direction} ${coordinate > 0 ? '+' : ''}${coordinate.toFixed(2)}`;
+  }
+  return `${Math.round(value * 100)}%`;
+}
+function range(key, label, value, { min = 0, max = 1, step = 0.01, field = 'track' } = {}) {
+  const id = `sf-${field}-${key}`;
+  // Match the native thumb's step even when imported values have extra precision.
+  const stepped = Number((min + Math.round((value - min) / step) * step).toFixed(2));
+  const text = rangeText(key, stepped);
+  return `<div class="sf-range"><label for="${id}">${esc(label)}</label><output for="${id}" aria-live="off">${esc(text)}</output><input type="range" id="${id}" data-${field}="${key}" min="${min}" max="${max}" step="${step}" value="${stepped}" aria-valuetext="${esc(text)}"></div>`;
+}
+export function syncRange(input) {
+  if (input?.type !== 'range') return;
+  const text = rangeText(input.dataset.track || input.dataset.master, input.valueAsNumber);
+  input.parentElement.querySelector('output').value = text;
+  input.setAttribute('aria-valuetext', text);
+}
 const checkbox = (key, label, checked) => `<label class="sf-check"><input type="checkbox" data-track="${key}"${checked ? ' checked' : ''}><span>${esc(label)}</span></label>`;
 const select = (key, label, options, selected, field = 'setting') => `<div class="sf-label"><label for="sf-${key}">${esc(label)}</label><select id="sf-${key}" data-${field}="${key}">${options.map(([value, name]) => option(value, name, selected)).join('')}</select></div>`;
-const duration = (key, label, value, min, max) => `<label class="sf-label"><span>${esc(label)}</span><input type="number" data-setting="${key}" required min="${min}" max="${max}" step="1" value="${value}" inputmode="numeric"></label>`;
+const duration = (key, label, value, min, max, disabled = false) => `<label class="sf-label"><span>${esc(label)}</span><input type="number" data-setting="${key}" required min="${min}" max="${max}" step="1" value="${value}" inputmode="numeric"${disabled ? ' disabled' : ''}></label>`;
 const close = () => button('close-panel', 'x', copy('Close', '关闭'), { text: false });
 
 export function shell() {
@@ -27,7 +53,7 @@ export function shell() {
     <h1>${copy('Spatial Soundfield', '空间声场')}</h1>
     <div class="soundfield-actions">
       ${button('name', 'pen-line', '', { attrs: 'id="sf-name" aria-haspopup="dialog"' })}
-      ${range('shelter', copy('Window shelter', '隔窗程度'), 0.1, { field: 'master', output: true })}
+      ${range('shelter', copy('Window shelter', '隔窗程度'), 0.1, { field: 'master' })}
       ${button('theme', 'palette', copy('Light theme', '浅色主题'), { text: false, attrs: 'aria-pressed="false"' })}
       ${button('share', 'link', copy('Share', '分享'))}
     </div>
@@ -59,7 +85,7 @@ export function shell() {
     </div>
     <div class="dock-group dock-audio">
       ${button('play', 'play', copy('Play sound field', '播放声场'), { text: false, attrs: 'id="sf-play" aria-keyshortcuts="Space"' })}
-      ${range('volume', copy('Volume', '总音量'), 0.45, { field: 'master', output: true })}
+      ${range('volume', copy('Volume', '总音量'), 0.45, { field: 'master' })}
     </div>
     <div class="dock-group dock-end">
       ${button('settings', 'activity', copy('Audio settings', '声音设置'), { text: false, attrs: 'aria-haspopup="dialog"' })}
@@ -81,20 +107,21 @@ export function inspector(track, state) {
   const def = definitionOf(track);
   const binaural = def?.kind === 'binaural';
   const soundMood = ['note', 'bell', 'bowl'].includes(def?.event) || def?.id === 'ambient-pad';
+  const densityLabel = def?.recordingOnly ? copy('Fallback event density', '回退事件密度') : copy('Event density', '偶发密度');
   return `<div class="sf-panel-head"><h2 id="sf-inspector-title">${esc(nameOf(def))}</h2>${button('close-inspector', 'x', copy('Close source settings', '关闭声源设置'), { text: false })}</div>
   <div class="sf-panel-body">
+    ${range('volume', copy('Source volume', '声源音量'), track.volume)}
     ${range('tone', copy('Tone / behind glass', '明暗 / 隔窗'), track.tone)}
-     ${track.custom ? button('relink', 'link', copy('Link a local file', '重新关联本地文件')) : ''}
+    ${track.custom ? button('relink', 'link', copy('Link a local file', '重新关联本地文件')) : ''}
     ${binaural ? '' : checkbox('drift', copy('Gentle breathing', '呼吸起伏'), track.drift)}
     ${binaural ? '' : select('motion', copy('Motion', '空间漫游'), MOTIONS.map((mode, i) => [mode, [copy('Still', '静止'), copy('Gentle sway', '轻柔摆动'), copy('Slow orbit', '缓慢环绕')][i]]), track.motion, 'track')}
-    ${def?.event ? range('density', copy('Event density', '偶发密度'), track.density) : ''}
+    ${def?.event ? range('density', densityLabel, track.density) : ''}
     ${soundMood && !binaural ? select('mood', copy('Tonal mood', '调性'), MOODS.map((value, i) => [value, [copy('Calm', '平静'), copy('Bright', '明亮'), copy('Dreamy', '梦幻'), copy('Melancholy', '沉静')][i]]), track.mood, 'track') : ''}
-    ${binaural ? `${range('carrier', copy('Carrier frequency (Hz)', '载波频率（Hz）'), track.carrier, { min: 80, max: 600, step: 1 })}${range('beat', copy('Beat frequency (Hz)', '双耳差频（Hz）'), track.beat, { min: 1, max: 45, step: 0.5 })}` : ''}
-    <details class="sf-disclosure"><summary>${copy('Position & gain', '位置与增益')}</summary><div>
+    ${binaural ? `${range('carrier', copy('Carrier frequency', '载波频率'), track.carrier, { min: 80, max: 600, step: 1 })}${range('beat', copy('Beat frequency', '双耳差频'), track.beat, { min: 1, max: 45, step: 0.5 })}${range('beatNoise', copy('Warm background noise', '暖底噪'), track.beatNoise ?? 0.12)}` : ''}
+    <details class="sf-disclosure"><summary>${copy('Precise position', '精确位置')}</summary><div>
       ${range('x', copy('Left / right', '左 / 右'), track.x, { min: -1, max: 1 })}
       ${range('y', copy('Behind / in front', '后 / 前'), track.y, { min: -1, max: 1 })}
       ${!binaural ? range('elevation', copy('Elevation', '垂直高度'), track.elevation, { min: -1, max: 1 }) : ''}
-      ${range('volume', copy('Source gain', '声源音量'), track.volume)}
     </div></details>
   </div>
   <div class="sf-row sf-inspector-actions">
@@ -104,18 +131,29 @@ export function inspector(track, state) {
   </div>`;
 }
 
-export function libraryBody(category) {
+export function libraryBody(category, tracks = []) {
   return `<div class="sf-tabs" role="group" aria-label="${copy('Sound categories', '声源分类')}">
     ${CATEGORIES.map((item) => `<button type="button" class="sf-button" data-category="${item.id}" aria-pressed="${item.id === category}">${nameOf(item)}</button>`).join('')}
   </div>
-  <div class="sf-library-items"><ul>${libraryItems(category)}</ul></div>
+  <div class="sf-library-items"><ul role="list">${libraryItems(category, tracks)}</ul></div>
   <div class="sf-panel-footer">${button('import-audio', 'arrow-up-to-line', copy('Import audio', '导入音频'))}</div>`;
 }
 
-export function libraryItems(category) {
-  return SOUNDS.filter((sound) => sound.category === category).map((sound) => `<li>
-    <button type="button" class="sf-library-sound" data-add="${sound.id}"><span class="sf-swatch" style="--hue:${sound.hue}">${icon(categoryIcons[sound.category])}</span><span>${esc(nameOf(sound))}</span>${icon('plus')}</button>
-  </li>`).join('');
+export function libraryItems(category, tracks = []) {
+  const counts = new Map();
+  for (const track of tracks) {
+    if (!track.custom) counts.set(track.soundId, (counts.get(track.soundId) || 0) + 1);
+  }
+  return SOUNDS.filter((sound) => sound.category === category).map((sound) => {
+    const name = nameOf(sound);
+    const count = counts.get(sound.id) || 0;
+    const existing = copy(`${count} in field`, `已有 ${count} 个`);
+    const add = copy(`Add ${name}`, `添加${name}`);
+    return `<li><button type="button" class="sf-library-sound" data-add="${sound.id}" aria-label="${esc(count ? `${add}, ${existing}` : add)}">
+      <span class="sf-swatch" style="--hue:${sound.hue}">${icon(categoryIcons[sound.category])}</span>
+      <span>${esc(name)}${count ? `<small class="sf-library-count">${existing}</small>` : ''}</span>${icon('plus')}
+    </button></li>`;
+  }).join('');
 }
 
 const builtinCount = (scene) => copy(`${scene.tracks.length} sounds`, `${scene.tracks.length} 个声源`);
@@ -135,8 +173,41 @@ export function sceneBody(state) {
   </div>`;
 }
 
+function finishControl(state) {
+  if (state.timerMode === 'pomodoro') {
+    // Keep saved finish values compatible: both and chime ring; fade is silent.
+    return {
+      label: copy('Between intervals', '时段切换时'),
+      choices: [['fade', copy('No chime', '无提示音')], ['chime', copy('Quiet singing bowl', '轻声颂钵')]],
+      selected: state.timerFinish === 'fade' ? 'fade' : 'chime',
+    };
+  }
+  return {
+    label: copy('When the session ends', '时段结束时'),
+    choices: [['fade', copy('Soft fade', '柔和淡出')], ['chime', copy('Quiet singing bowl', '轻声颂钵')], ['both', copy('Fade and singing bowl', '淡出并播放颂钵')]],
+    selected: state.timerFinish,
+  };
+}
+
+export function syncTimerControls(form, state) {
+  const continuous = state.timerMode === 'pomodoro';
+  const { label, choices, selected } = finishControl(state);
+  const finish = form.querySelector('[data-setting="timerFinish"]');
+  finish.labels[0].textContent = label;
+  if (finish.options.length !== choices.length) {
+    finish.replaceChildren(...choices.map(([value, name]) => new Option(name, value)));
+  }
+  finish.value = selected;
+  form.querySelector('[data-pomodoro]').hidden = !continuous;
+  const fade = form.querySelector('[data-fade]');
+  fade.hidden = continuous || selected === 'chime';
+  fade.querySelector('input').disabled = fade.hidden;
+}
+
 export function timerBody(state, active) {
   const scenes = [['', copy('Keep current field', '保留当前声场')], ...PRESETS.map((item) => [item.id, nameOf(item)]), ...state.savedPresets.map((item) => [item.id, item.name])];
+  const finish = finishControl(state);
+  const showFade = state.timerMode !== 'pomodoro' && finish.selected !== 'chime';
   return `<form class="sf-settings" data-form="timer">
     <div class="sf-row">${[25, 45, 60, 90].map((n) => `<button type="button" class="sf-button" data-minutes="${n}" aria-pressed="${n === state.focusDuration}">${n} ${copy('min', '分钟')}</button>`).join('')}</div>
     ${duration('focusDuration', copy('Focus minutes', '专注分钟数'), state.focusDuration, 1, 240)}
@@ -146,8 +217,8 @@ export function timerBody(state, active) {
       ${select('focusScene', copy('Focus scene', '专注声场'), scenes, state.focusScene)}
       ${select('breakScene', copy('Break scene', '休息声场'), scenes, state.breakScene)}
     </div>
-    ${select('timerFinish', copy('When the session ends', '时段结束时'), [['fade', copy('Soft fade', '柔和淡出')], ['chime', copy('Quiet singing bowl', '轻声颂钵')], ['both', copy('Fade and singing bowl', '淡出并播放颂钵')]], state.timerFinish)}
-    <div data-fade${state.timerFinish === 'chime' ? ' hidden' : ''}>${duration('timerFade', copy('Fade seconds', '淡出秒数'), state.timerFade, 15, 180)}</div>
+    ${select('timerFinish', finish.label, finish.choices, finish.selected)}
+    <div data-fade${showFade ? '' : ' hidden'}>${duration('timerFade', copy('Fade seconds', '淡出秒数'), state.timerFade, 15, 180, !showFade)}</div>
     <div class="sf-row"><button type="submit" class="sf-button sf-primary">${icon('play')}${active ? copy('Restart timer', '重新开始') : copy('Start timer', '开始计时')}</button>
     ${active ? button('cancel-timer', 'x', copy('Stop timer', '停止计时')) : ''}</div>
   </form>`;
@@ -156,8 +227,7 @@ export function timerBody(state, active) {
 export function settingsBody(state) {
   return `<div class="sf-settings">
     ${select('spatialMode', copy('Output', '输出方式'), [['hrtf', copy('Headphones (3D)', '耳机（3D）')], ['stereo', copy('Speakers (stereo)', '扬声器（立体声）')]], state.spatialMode)}
-    ${range('warmth', copy('Warmth / night EQ', '暖音 / 夜间 EQ'), state.warmth, { field: 'master', output: true })}
-    ${range('shelter', copy('Shelter / close the window', '庇护感 / 关窗'), state.shelter, { field: 'master', output: true })}
+    ${range('warmth', copy('Warmth / night EQ', '暖音 / 夜间 EQ'), state.warmth, { field: 'master' })}
     ${button('master-mute', null, copy('Mute all sounds', '全局静音'), { attrs: `aria-pressed="${state.masterMuted}" aria-keyshortcuts="M"` })}
     ${duration('zenIdle', copy('Auto-Zen seconds (0 = off)', '自动禅模式等待秒数（0 为关闭）'), state.zenIdle, 0, 300)}
   </div>`;
