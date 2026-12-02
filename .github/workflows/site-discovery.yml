@@ -75,7 +75,8 @@ permissions:
 jobs:
   discovery:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The full game and tool browser suite can take more than 20 minutes on hosted runners.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - id: game-smoke
