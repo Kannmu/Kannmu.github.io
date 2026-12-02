@@ -1,4 +1,5 @@
 import { LEVEL, WIDTH, bandAt } from './world-native-grid.js';
+import { seedWord } from './world-native-hash.js';
 import { EYE, NativeExplorer as Explorer, NativeLand } from './spatial-native.js';
 import { NativeStream } from './stream-native.js';
 import { navigation } from './navigation.js';
@@ -16,6 +17,7 @@ const meshInspection = $('inspect-mesh'), soundSwitch = $('soundscape'), sound =
 const normalizeSeed = value => (value || '').trim().slice(0, 48) || '0';
 const search = new URLSearchParams(location.search);
 const seed = normalizeSeed(search.get('seed'));
+const seedViewOffset = ((seedWord(seed) / 0x100000000) - .5) * .9;
 const release = new URL(import.meta.url).search;
 const localHost = location.protocol === 'file:' || location.hostname === 'localhost' ||
   location.hostname.endsWith('.localhost') || location.hostname === '[::1]' ||
@@ -293,7 +295,7 @@ function tick(now) {
       // Pan from the actual spawn, leaving navigation and collisions unchanged.
       if (lastCover) coverAngle += Math.min(120, now - lastCover) * .0004;
       lastCover = now;
-      explorer.yaw = start.yaw + .63 * Math.sin(coverAngle);
+      explorer.yaw = start.yaw + seedViewOffset + .63 * Math.sin(coverAngle);
     } else if (!cover) lastCover = 0;
     let moving = false, axes;
     if (playing) {
