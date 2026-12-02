@@ -156,8 +156,9 @@ def main(base, chromium, shots):
         page.locator('#return-menu').click()
         page.locator('#seed-options summary').click()
         page.locator('#seed').fill('stone bridge 214')
-        page.locator('#seed-form button').click()
-        page.wait_for_url('**/?seed=*')
+        # Wait for the seed navigation explicitly; software WebGL can delay the click's auto-wait.
+        page.locator('#seed-form button').click(no_wait_after=True)
+        page.wait_for_url('**/?seed=*', wait_until='commit', timeout=60000)
         expect(page.locator('#game')).to_have_attribute('data-state', 'ready', timeout=45000)
         assert parse_qs(urlsplit(page.url).query).get('seed') == ['stone bridge 214']
         changed_city = scene_pixels(page)
