@@ -31,6 +31,8 @@ ASSETS = {
     'tool_directory_js': 'tools/shared/directory.js',
     'article_archive_css': 'css/article-archive.css',
     'article_archive_js': 'js/article-archive.mjs',
+    'article_reader_js': 'js/article-reader.js',
+    'post_contents_css': 'assets/space/css/post-contents.css',
     'foldlight_css': 'games/foldlight/game.css',
     'foldlight_runtime': tuple('games/foldlight/' + path for path in (
         'app.js', 'district-stream.js', 'grid.js', 'navigation.js', 'plan-map.js', 'spatial.js',
