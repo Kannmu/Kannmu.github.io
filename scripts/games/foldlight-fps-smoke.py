@@ -67,7 +67,8 @@ def main(base, chromium, shots):
         ])
 
         def context(**options):
-            ctx = browser.new_context(service_workers="block", **options)
+            # The scene suite tests the animated cover; keep controls on a still cover.
+            ctx = browser.new_context(service_workers="block", reduced_motion="reduce", **options)
             # Block the native API before navigation, even if the build under test regresses.
             ctx.add_init_script('''
               Object.defineProperty(Element.prototype, 'requestPointerLock', { value() {
@@ -86,7 +87,7 @@ def main(base, chromium, shots):
 
         catalog = urljoin(base.rstrip("/") + "/", "games/")
         route = urljoin(catalog, "foldlight/")
-        desk, page = context(viewport={"width": 1440, "height": 900})
+        desk, page = context(viewport={"width": 1024, "height": 640})
         page.goto(catalog)
         page.locator('#game-foldlight a.toolbox-open').click()
         expect(page).to_have_url(route)
