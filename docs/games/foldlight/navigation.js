@@ -29,12 +29,7 @@ const padChanged = (a, b) => a.side !== b.side || a.forward !== b.forward ||
   a.turn !== b.turn || a.tilt !== b.tilt || a.run !== b.run || a.crouch !== b.crouch;
 
 function nativePointerLockAllowed(win) {
-  // Headless Chromium can still confine the real Windows desktop cursor.
-  const { hostname, protocol, search } = win.location;
-  const host = hostname.replace(/\.$/, '');
-  const local = protocol === 'file:' || host === 'localhost' || host.endsWith('.localhost') ||
-    host === '[::1]' || /^127(?:\.\d{1,3}){3}$/.test(host);
-  return !local && win.navigator.webdriver !== true && !new URLSearchParams(search).has('no-pointer-lock');
+  return win.navigator.webdriver !== true && !new URLSearchParams(win.location.search).has('no-pointer-lock');
 }
 
 export function navigation(canvas, stick, { jump, crouch, sprint }, actions) {
@@ -182,9 +177,9 @@ export function navigation(canvas, stick, { jump, crouch, sprint }, actions) {
     }
     request.raw = raw;
     request.promised = false;
-    function reject(error) {
+    function reject() {
       if (request !== lockRequest) return;
-      if (raw && error?.name === 'NotSupportedError' && !request.cancelled && world()) requestLock(request, false);
+      if (raw && !request.cancelled) requestLock(request, false);
       else lockError(request);
     }
     try {
@@ -299,17 +294,18 @@ export function navigation(canvas, stick, { jump, crouch, sprint }, actions) {
     // Promise implementations can also emit this event; use their request-specific rejection.
     const request = lockRequest;
     if (!request || request.promised) return;
-    if (request.raw && !request.cancelled && world()) requestLock(request, false);
+    if (request.raw && !request.cancelled) requestLock(request, false);
     else lockError(request);
   });
   doc.addEventListener('mousemove', event => {
     if (!world() || !reportedLock || !ownsMouse() || event.sourceCapabilities?.firesTouchEvents) return;
     const { movementX: dx, movementY: dy } = event;
-    const distance2 = dx * dx + dy * dy;
-    if (!(distance2 > 0 && distance2 <= MAX_MOUSE_SAMPLE ** 2)) return;
+    const distance = Math.hypot(dx, dy);
+    if (!Number.isFinite(distance) || distance === 0) return;
+    const scale = Math.min(1, MAX_MOUSE_SAMPLE / distance);
     if (!mouseX && !mouseY) actions.wake();
-    mouseX += dx;
-    mouseY += dy;
+    mouseX += dx * scale;
+    mouseY += dy * scale;
   }, { passive: true });
 
   canvas.addEventListener('pointerdown', event => {
