@@ -19,7 +19,7 @@ def asset_boundaries(browser, base):
     page = context.new_page()
     for route, reader, directory in (
         ('/archive/', False, True), ('/zh/archive/', False, True),
-        ('/Portfolio/', False, True),
+        ('/portfolio/', False, True),
         ('/en/genplant/', True, False), ('/zh/2025/10/26/GenPlant/', True, False), ('/404.html', False, True),
     ):
         response = page.goto(base + route, wait_until='domcontentloaded')
