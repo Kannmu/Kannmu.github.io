@@ -359,7 +359,7 @@ export async function boot(core, gpu) {
     const home = core.value.chunk, pose = home.spawn;
     view.install(home);
     view.pose({ x: home.cx * WIDTH + pose.x, y: pose.y + EYE, z: home.cz * WIDTH + pose.z,
-      yaw: pose.yaw, pitch: pose.pitch ?? .025 });
+      yaw: pose.yaw + seedViewOffset, pitch: pose.pitch ?? .025 });
     const submitted = !document.hidden && view.draw(performance.now(), false);
     if (submitted) markFirstSubmission();
     land.install(home);
