@@ -159,6 +159,7 @@ export class Glider {
       const length = Math.hypot(mx, my, mz) || 1;
       const advance = Math.max(0, fraction - EPSILON / length);
       this.x += mx * advance; this.y += my * advance; this.z += mz * advance;
+      [this.vx,this.vy,this.vz] = slide([this.vx,this.vy,this.vz],normal);
       displacement = slide([mx * (1 - fraction), my * (1 - fraction), mz * (1 - fraction)], normal);
     }
   }

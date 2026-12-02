@@ -1,6 +1,8 @@
 import * as T from '../../assets/vendor/three/three.module.js';
-import { MeshWriter } from '../foldlight/kit-mesh.js';
-import { LEAF, SHOJI, leafBox, leafOffset } from './shoji.js';
+import { MeshWriter, POSITION_SCALE } from '../foldlight/kit-mesh.js';
+import { LEAF, SHOJI, fixtureBasis, leafCenter, leafOffset } from './shoji.js';
+import { triangleDistance } from './flight-contact.js';
+import { CAMERA_RADIUS } from './collision-camera.js';
 
 const STONE = 8, BRONZE = 7, WOOD = 0, PAPER = 11, LACQUER = 2, EMBER = 12;
 const WARMING = 0, CHIME = 1;
@@ -71,13 +73,38 @@ const windBell = () => fixtureGeometry((box, turn) => {
   box(-.025, -.642, -.010, .021, -.594, .010, LACQUER);
 });
 
+const fixtureTemplates = [];
+const swingMatrix = new T.Matrix4(), swingEuler = new T.Euler();
+function fixtureMatrix(out,item,angle,x,y,z) {
+  const [r,u,f]=fixtureBasis(item.dir);
+  out.set(r[0],u[0],f[0],0,r[1],u[1],f[1],0,r[2],u[2],f[2],0,0,0,0,1);
+  if (item.kind===SHOJI) {
+    const [dx,dy,dz]=leafOffset(item.dir,item.door?.signal ?? 0);
+    out.setPosition(x+dx,y+dy,z+dz);
+  } else {
+    swingEuler.set(angle*.63,item.phase*.25+angle*.33,angle,'YXZ');
+    out.multiply(swingMatrix.makeRotationFromEuler(swingEuler)).setPosition(x,y,z);
+  }
+  return out;
+}
+function instanceFaces(item,angle,visit) {
+  const geometry = fixtureTemplates[item.kind] ??= [brazier, windBell, shojiLeaf][item.kind]();
+  const positions=geometry.attributes.position.array, ids=geometry.index.array;
+  const transform=fixtureMatrix(new T.Matrix4(),item,angle,item.x,item.y,item.z);
+  const vertices=[];
+  const vertex=i=>vertices[i] ??= new T.Vector3().fromArray(positions,i*3).multiplyScalar(1/POSITION_SCALE).applyMatrix4(transform).toArray();
+  for (let i=0;i<ids.length;i+=3) if (visit(vertex(ids[i]),vertex(ids[i+1]),vertex(ids[i+2]))===false) break;
+}
+
 export function unpackFixtures(values) {
   const entries = [];
   if (!values) return entries;
   for (let i = 0; i < values.length; i += 5) {
     const [x, y, z, kind, dir] = values.subarray(i, i + 5);
-    entries.push({ x, y, z, kind, dir:dir & 3, boxIndex:kind === SHOJI ? dir >>> 2 : -1, yaw: -(dir & 3) * Math.PI / 2,
-      phase: (x * .81 + z * 1.21) % (2 * Math.PI), signal: 0, target: 0, swing: 0, close: false });
+    const item = { x, y, z, kind, dir,
+      phase: (x * .81 + z * 1.21) % (2 * Math.PI), signal: 0, target: 0, swing: 0, angle: 0, close: false };
+    item.cameraShape = (p,tri) => instanceFaces(item,item.angle,(a,b,c)=>{ tri(p,a,b,c); });
+    entries.push(item);
   }
   return entries;
 }
@@ -96,7 +123,9 @@ export class PalaceFixtures {
   constructor(scene, material, coarse) {
     this.capacity = coarse ? 16 : 28;
     this.options = matchMedia('(prefers-reduced-motion: reduce)');
-    this.dummy = new T.Object3D();
+    this.matrix = new T.Matrix4();
+    // Reflected districts may mix both winding orders in one instanced draw.
+    material.side = T.DoubleSide;
     this.batches = [brazier(), windBell(), shojiLeaf()].map((geometry,kind) => {
       const capacity=kind===SHOJI ? 1024 : this.capacity;
       const response = new T.InstancedBufferAttribute(new Float32Array(capacity), 1).setUsage(T.DynamicDrawUsage);
@@ -113,19 +142,17 @@ export class PalaceFixtures {
 
   sample(chunks, p) {
     for (const { entries } of this.batches) entries.length = 0;
-    for (const { boxes, view: { pos, minD, fixtures } } of chunks) {
+    this.eye = p;
+    for (const { doors, view: { pos, minD, fixtures } } of chunks) {
+      let leaf = 0;
       for (const item of fixtures) {
         if (item.kind !== SHOJI && minD > REACH_SQ) continue;
         const x = item.wx = item.x + pos.x, y = item.wy = item.y + pos.y, z = item.wz = item.z + pos.z;
-        const horizontal = (x - p.x) ** 2 + (z - p.z) ** 2;
-        const vertical = y + (item.kind === SHOJI ? LEAF.height*.5 : item.kind === WARMING ? .79 : -.54) - p.y;
-        const d = item.distance = horizontal + vertical ** 2;
+        const up = fixtureBasis(item.dir)[1];
+        const h = item.kind===SHOJI ? LEAF.height*.5 : item.kind===WARMING ? .79 : -.54;
+        const d = item.distance = (x+h*up[0]-p.x)**2 + (y+h*up[1]-p.y)**2 + (z+h*up[2]-p.z)**2;
         if (item.kind === SHOJI) {
-          item.boxes = boxes;
-          item.target = Number(d < (item.target ? 6.0 : 4.8)**2);
-          // Even a sprinting glider cannot outrun the leaf when approaching
-          // from a freshly streamed district. It closes only after departure.
-          if (d < 1.8**2) item.signal=1;
+          item.door = doors?.[leaf++];
           this.batches[SHOJI].entries.push(item);
           continue;
         }
@@ -164,8 +191,9 @@ export class PalaceFixtures {
       for (let i = 0; i < entries.length; i++) {
         const item = entries[i];
         let swaying = false, angle = 0;
-        const changed = item.target !== item.signal;
-        if ((kind === WARMING || kind === SHOJI) && changed) {
+        const changed = kind===SHOJI ? item.signal!==(item.door?.signal ?? 0) : item.target !== item.signal;
+        if (kind===SHOJI) item.signal=item.door?.signal ?? 0;
+        if (kind === WARMING && changed) {
           const delta = item.target - item.signal;
           item.signal = reduced || Math.abs(delta) < .008 ? item.target : item.signal + delta * blend;
         } else if (kind === CHIME && item.swing > 0) {
@@ -174,24 +202,25 @@ export class PalaceFixtures {
           const remaining = item.swing / 1.75;
           angle = .62 * remaining * remaining * Math.sin((1 - remaining) * 17.5);
         }
-        moving ||= item.swing > 0 || item.signal !== item.target;
+        if (kind === CHIME && (swaying || item.angle !== angle)) {
+          const eye = [this.eye.x-item.wx+item.x, this.eye.y-item.wy+item.y, this.eye.z-item.wz+item.z];
+          if (Math.hypot(eye[0]-item.x,eye[1]-item.y,eye[2]-item.z)<1.02) {
+            instanceFaces(item,angle,(a,b,c)=>{
+              if (Math.hypot(...triangleDistance(a,b,c)(eye)) >= CAMERA_RADIUS+.00015) return;
+              angle=item.angle;
+              return false;
+            });
+          }
+          swaying ||= angle !== item.angle;
+          item.angle = angle;
+        }
+        moving ||= item.swing > 0 || (kind===SHOJI ? changed : item.signal !== item.target);
         if (response.array[i] !== Math.fround(item.signal)) {
           response.array[i] = item.signal;
           values = true;
         }
         if (resampled || swaying || (kind === SHOJI && changed)) {
-          const dummy = this.dummy;
-          if(kind===SHOJI) {
-            const [dx,dz] = leafOffset(item.dir,item.signal);
-            dummy.position.set(item.wx+dx,item.wy,item.wz+dz);
-            dummy.rotation.set(0,item.yaw,0);
-            if(item.boxes) item.boxes.set(leafBox(item.x,item.y,item.z,item.dir,item.signal),item.boxIndex*6);
-          } else {
-            dummy.position.set(item.wx, item.wy, item.wz);
-            dummy.rotation.set(angle * .63, item.yaw + item.phase * .25 + angle * .33, angle, 'YXZ');
-          }
-          dummy.updateMatrix();
-          mesh.setMatrixAt(i, dummy.matrix);
+          mesh.setMatrixAt(i, fixtureMatrix(this.matrix,item,angle,item.wx,item.wy,item.wz));
           transforms = true;
         }
       }
@@ -209,11 +238,11 @@ export class PalaceFixtures {
 
   lights(visit) {
     for (const item of this.batches[SHOJI].entries) if(item.distance<REACH_SQ) {
-      const [dx,dz] = leafOffset(item.dir,item.signal);
-      visit(item.wx+dx,item.wy+LEAF.height*.5,item.wz+dz,.68);
+      visit(...leafCenter(item.wx,item.wy,item.wz,item.dir,item.signal),.68);
     }
     for (const item of this.batches[WARMING].entries) {
-      if (item.signal > .004) visit(item.wx, item.wy + .78, item.wz, item.signal * 1.55);
+      const up=fixtureBasis(item.dir)[1];
+      if (item.signal > .004) visit(item.wx+.78*up[0],item.wy+.78*up[1],item.wz+.78*up[2],item.signal*1.55);
     }
   }
 

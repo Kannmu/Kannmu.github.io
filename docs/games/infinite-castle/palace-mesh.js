@@ -1,9 +1,11 @@
 import { DIRECTIONS, LEVEL, TILE } from '../foldlight/grid.js';
 import { MeshWriter, POSITION_SCALE, SIDE_FACES, TOP, BOTTOM, extrude, lathe, moulding } from '../foldlight/kit-mesh.js';
 import { DECK_BY_NAME, KEEP_BY_NAME } from './palace-catalog.js';
-import { mountRotation, packFlightFaces, reflectedMesh, rigidWriter, roofFooting, structuralTimber } from './palace-solids.js';
+import { mountRotation, packFlightFaces, reflectedMesh, rigidWriter, roofFooting, structuralTimber, trimmedHandrail } from './palace-solids.js';
 import { LEAF, SHOJI, leafBox } from './shoji.js';
 import { suspensionBridge } from './suspension-bridge.js';
+import { CELL_BOTTOM, CELL_TOP, EAVE_HEIGHT, PLANK_DEPTH, RAIL, paperLantern } from './palace-geometry.js';
+import { buildMacroGeometry } from './palace-macro-geometry.js';
 
 // The palette index travels with the packed mesh; window mullions and grain are
 // shaded in world units so near and distant versions share the same facade.
@@ -20,19 +22,8 @@ const hasDirection = (mask, direction) => Boolean(mask & (1 << direction));
 // Only free-standing decorative keeps use a separate six-face mount frame.
 
 function mechanicalSupports(mesh, cx, cz, y, cell, shade) {
-  if (cell.drop) return;
-  if (cell.floating) {
-    if (cell.kind === 'keep') mesh = keepFrame(mesh, cx, cz, y, cell);
-    // Keep this entirely within the reserved shallow soffit. It reads as a
-    // suspended counterweight, not a pillar cut off halfway through the air.
-    const r = .22, bottom = y - .60;
-    painted(mesh, S.lacquer, shade, () => moulding(mesh, cx, cz, r, r,
-      [[-.11, bottom+.19], [.04,bottom+.25], [0,bottom+.28], [.14,y-.21]], 1));
-    if(mesh.detail) painted(mesh,S.brass,shade,()=>lathe(mesh,cx,cz,
-      [[.10,bottom], [.11,bottom+.035], [.055,bottom+.12], [.024,bottom+.14], [.024,bottom+.20]],8,{caps:1}));
-    mesh.obstruction(cx-r,bottom,cz-r,cx+r,y-.20,cz+r);
-    return;
-  }
+  // Only WFC-declared physical connections carry load. A dangling ornament
+  // is neither a bearing nor a substitute for an unresolved support socket.
   for (const [parts, width] of [[cell.supports, .135], [cell.struts, .087]]) {
     for (const { from, to } of parts ?? []) {
       structuralTimber(mesh, [cx + from[0], y + from[1], cz + from[2]],
@@ -48,6 +39,9 @@ export class PalaceMesh extends MeshWriter {
     this.fixtures = [];
     this.flightFaces = [];
     this.walkOnly = [];
+    this.macroBoxes = [];
+    this.macroFaces = [];
+    this.railPosts = new Set();
     this.timberInstances = [];
     this.ornate = detail;
   }
@@ -57,6 +51,18 @@ export class PalaceMesh extends MeshWriter {
     for (let i = 1; i < p.length - 1; i++) this.flightFaces.push(...p[0], ...p[i], ...p[i + 1]);
   }
   roofFooting(surfaces) { roofFooting(this,surfaces); }
+  macroBox(...box) { this.macroBoxes.push(...box); }
+  macroSkin(ps) {
+    for(let i=1;i<ps.length-1;i++) this.macroFaces.push(...ps[0],...ps[i],...ps[i+1]);
+  }
+  claimPost(p) {
+    const key=p.map(v=>Math.round(v*POSITION_SCALE)).join(',');
+    if(this.railPosts.has(key)) return false;
+    this.railPosts.add(key); return true;
+  }
+  vertexTones(first,material,tones) {
+    tones.forEach((v,i)=>{ this.materials[first+i]=material*8+v; });
+  }
   obstruction(x, y, z, X, Y, Z, walkOnly = false) {
     if (this.detail && walkOnly) this.walkOnly.push(this.boxes.length / 6);
     super.obstruction(x, y, z, X, Y, Z);
@@ -106,27 +112,28 @@ function painted(mesh, material, shade, write) {
   mesh.tag?.(first, material, shade);
 }
 
-function beam(mesh, view, u0, y0, v0, u1, y1, v1, surface, shade, solid = false, mask = 63) {
+function beam(mesh, view, u0, y0, v0, u1, y1, v1, surface, shade, solid = false) {
   const box = area(view(u0, y0, v0), view(u1, y1, v1));
-  mesh.block(...box, surface, shade, mask);
+  mesh.block(...box, surface, shade);
   if (solid) mesh.obstruction(...box);
 }
 
 function timberColumn(mesh, view, u, v, y, h, shade) {
   const [x,,z] = view(u,y,v), r = .136;
+  mesh.macroBox(x-r,y,z-r,x+r,y+h,z+r);
   if (!mesh.detail) {
     beam(mesh, view, u-r,y,v-r,u+r,y+h,v+r,S.lacquer,shade,true);
     return;
   }
   if (mesh.ornate) {
-    painted(mesh,S.stone,shade,()=>lathe(mesh,x,z,[[.20,y],[.21,y+.045],[.175,y+.09],[.165,y+.15]],8,{caps:2}));
-    painted(mesh,S.lacquer,shade,()=>lathe(mesh,x,z,[[r,y+.15],[r,y+.23],[r*.89,y+h-.28]],8,{caps:0,smooth:true}));
+    painted(mesh,S.stone,shade,()=>lathe(mesh,x,z,[[.20,y],[.21,y+.045],[.175,y+.09],[.165,y+.15]],8,{caps:3}));
+    painted(mesh,S.lacquer,shade,()=>lathe(mesh,x,z,[[r,y+.15],[r,y+.23],[r*.89,y+h-.28]],8,{caps:3,smooth:true}));
     painted(mesh,S.beam,shade,()=>moulding(mesh,x,z,.15,.15,[[0,y+h-.30],[.05,y+h-.22],
       [.035,y+h-.19],[.13,y+h-.12],[.13,y+h]],3));
   } else {
-    mesh.block(x-.20,y,z-.20,x+.20,y+.15,z+.20,S.stone,shade,SIDE_FACES|TOP);
-    mesh.block(x-r,y+.15,z-r,x+r,y+h-.19,z+r,S.lacquer,shade,SIDE_FACES);
-    painted(mesh,S.beam,shade,()=>moulding(mesh,x,z,.20,.20,[[0,y+h-.20],[.08,y+h]],1));
+    mesh.block(x-.20,y,z-.20,x+.20,y+.15,z+.20,S.stone,shade);
+    mesh.block(x-r,y+.15,z-r,x+r,y+h-.19,z+r,S.lacquer,shade);
+    painted(mesh,S.beam,shade,()=>moulding(mesh,x,z,.20,.20,[[0,y+h-.20],[.08,y+h]],3));
   }
   mesh.obstruction(x-r,y,z-r,x+r,y+h,z+r);
   mesh.obstruction(x-.20,y,z-.20,x+.20,y+.15,z+.20);
@@ -134,25 +141,51 @@ function timberColumn(mesh, view, u, v, y, h, shade) {
 }
 
 function plank(mesh, x0, z0, x1, z1, y, shade, depth, sides = SIDE_FACES, coffered = false) {
+  mesh.macroBox(x0,y-depth,z0,x1,y,z1);
   mesh.block(x0, y - depth, z0, x1, y, z1, S.beam, shade, sides);
   mesh.block(x0, y - depth, z0, x1, y, z1, S.board, shade, TOP | (coffered ? 0 : BOTTOM));
   mesh.obstruction(x0, y - depth, z0, x1, y, z1);
   mesh.floor(x0, z0, x1, z1, y);
 }
 
-function hallPaving(mesh, cx, cz, y, shade, depth, sides, shared) {
-  const h=TILE/2, trim=.085, x0=cx-h, z0=cz-h, x1=cx+h, z1=cz+h;
-  const l=x0+((shared&8)?0:trim), r=x1-((shared&2)?0:trim);
-  const n=z0+((shared&1)?0:trim), s=z1-((shared&4)?0:trim);
-  mesh.block(x0,y-depth,z0,x1,y,z1,S.beam,shade,sides);
-  const panel=(a,b,c,d,material)=>{
-    if(c>a && d>b) mesh.block(a,y-depth,b,c,y,d,material,5,TOP);
+function deckSlab(mesh,cx,cz,y,half,cell,shade) {
+  const outer=TILE/2, bottom=y-PLANK_DEPTH, ports=cell.ports|cell.hallMask;
+  const gap=d=>hasDirection(cell.runway,d)?half:GAP;
+  const cuts=new Set([-outer,-half,half,outer]);
+  if(cell.hallId){cuts.add(-outer+.084);cuts.add(outer-.084);}
+  for(let d=0;d<4;d++) if(hasDirection(ports,d)) {cuts.add(-gap(d));cuts.add(gap(d));}
+  const axis=[...cuts].sort((a,b)=>a-b), segments=axis.length-1;
+  const occupied=(i,j)=>{
+    if(i<0||j<0||i>=segments||j>=segments) return false;
+    const x=(axis[i]+axis[i+1])/2,z=(axis[j]+axis[j+1])/2;
+    if(Math.abs(x)<half && Math.abs(z)<half) return true;
+    const d=Math.abs(x)>Math.abs(z)?(x>0?1:3):(z>0?2:0);
+    return cell.drop?.dir!==d && hasDirection(ports,d) && Math.abs(d&1?z:x)<gap(d);
   };
-  panel(l,n,r,s,S.tatami);
-  panel(x0,z0,x1,n,S.lacquer); panel(x0,s,x1,z1,S.lacquer);
-  panel(x0,n,l,s,S.lacquer); panel(r,n,x1,s,S.lacquer);
-  mesh.obstruction(x0,y-depth,z0,x1,y,z1);
-  mesh.floor(x0,z0,x1,z1,y);
+  for(let j=0;j<segments;j++) for(let i=0;i<segments;i++) {
+    if(!occupied(i,j)) continue;
+    const x0=cx+axis[i],z0=cz+axis[j],x1=cx+axis[i+1],z1=cz+axis[j+1];
+    const top=[[x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1]],low=top.map(([x,,z])=>[x,bottom,z]);
+    const border=cell.hallId&&[j===0,i===segments-1,j===segments-1,i===0].some((on,d)=>on&&!hasDirection(cell.hallMask,d));
+    mesh.quad(top,cell.hallId?(border?S.lacquer:S.tatami):S.board,shade,UP);
+    mesh.quad(low,S.board,shade,DOWN);
+    for(let d=0;d<4;d++) {
+      const [dx,dz]=DIRECTIONS[d],k=(d+1)&3;
+      if(occupied(i+dx,j+dz)) continue;
+      const edge=[j===0,i===segments-1,j===segments-1,i===0][d];
+      if(edge && hasDirection(cell.flushMask,d)) continue;
+      mesh.quad([top[d],top[k],low[k],low[d]],S.beam,shade,[dx,0,dz]);
+    }
+  }
+  function solid(x0,z0,x1,z1) {
+    mesh.macroBox(x0,bottom,z0,x1,y,z1);mesh.obstruction(x0,bottom,z0,x1,y,z1);
+    mesh.floor(x0,z0,x1,z1,y);
+  }
+  solid(cx-half,cz-half,cx+half,cz+half);
+  if(half<outer) for(let d=0;d<4;d++) if(hasDirection(ports,d)&&cell.drop?.dir!==d) {
+    const at=frame(cx,cz,half,half,d),[x,,z,X,,Z]=area(at(-gap(d),y,half-outer),at(gap(d),y,0));
+    solid(x,z,X,Z);
+  }
 }
 
 function coffer(mesh, cx, cz, hx, y, depth, shade, along, hz = hx, limit = .444) {
@@ -160,6 +193,7 @@ function coffer(mesh, cx, cz, hx, y, depth, shade, along, hz = hx, limit = .444)
   const panel = Math.max(low + .045, lip - .066);
   const corner = (x, z, h) => [[cx - x, h, cz - z], [cx + x, h, cz - z], [cx + x, h, cz + z], [cx - x, h, cz + z]];
   const rim = corner(hx, hz, lip), inner = corner(innerX, innerZ, panel);
+  mesh.quad(rim,S.beam,shade,UP);
   for (let d = 0; d < 4; d++) {
     const next = (d + 1) & 3;
     mesh.quad([rim[d], rim[next], inner[next], inner[d]], S.lacquer, shade, DOWN);
@@ -182,29 +216,7 @@ function coffer(mesh, cx, cz, hx, y, depth, shade, along, hz = hx, limit = .444)
 }
 
 function lantern(mesh, x, y, z, size = 1, shade = 5, hanging = false, anchor) {
-  const r = .15 * size, h = .46 * size;
-  mesh.lamps.push(x, y + h * .53, z, size);
-  if (!mesh.detail) return;
-  mesh.block(x - r, y, z - r, x + r, y + h, z + r, S.flame, shade, SIDE_FACES);
-  // Two turned bezels; a continuous brass cylinder would hide the luminous paper.
-  if (mesh.ornate) for (const [low, high] of [[y - .035 * size, y + .060 * size], [y + h - .055 * size, y + h + .025 * size]]) {
-    painted(mesh, S.brass, 5, () => lathe(mesh, x, z, [[r * 1.24, low], [r * 1.31, low + .025 * size],
-      [r * 1.14, high]], 8, { caps: 0, smooth: true }));
-  }
-  for (const [yy, cap] of [[y - .045 * size, BOTTOM], [y + h, TOP]]) {
-    mesh.block(x - r * 1.27, yy, z - r * 1.27, x + r * 1.27, yy + .056 * size, z + r * 1.27, S.beam, 5, SIDE_FACES | cap);
-  }
-  if (size >= 1 && mesh.ornate) {
-    const w = .022 * size;
-    for (const i of [-1, 1]) for (const j of [-1, 1]) {
-      const cx = x + i * r, cz = z + j * r;
-      const outerSides = (i < 0 ? 8 : 2) | (j < 0 ? 1 : 4);
-      mesh.block(cx - w, y, cz - w, cx + w, y + h, cz + w, S.beam, 5, outerSides);
-    }
-  }
-  const base = hanging ? y + h + .05 * size : y - .042 * size;
-  const mount = anchor ?? base + (hanging ? .17 : -.16) * size;
-  mesh.block(x - .03, Math.min(base, mount), z - .03, x + .03, Math.max(base, mount), z + .03, S.brass, 4, SIDE_FACES);
+  paperLantern(mesh,x,y,z,size,hanging,anchor,S);
 }
 
 function eaveLantern(mesh, view, u, v, y, size, shade) {
@@ -218,48 +230,39 @@ function eaveLantern(mesh, view, u, v, y, size, shade) {
   lantern(mesh, x, h, z, size, shade, true, mount);
 }
 
-function rails(mesh, view, a, b, y, shade) {
-  if (b - a < .22) return;
-  const r = .055, h = .96, v = .08;
-  const length = b - a;
-  const sides = longSides(view);
-  if (!mesh.detail) {
-    beam(mesh, view, a, y + h, v - r, b, y + h + .103, v + r, S.lacquer, shade, false, sides | TOP);
-    for (const t of length < .45 ? [] : length < 2.8 ? [.5] : [.18, .82]) {
-      const u = a + t * length;
-      beam(mesh, view, u - .07, y, v - .070, u + .07, y + h, v + .070, S.lacquer, shade, false, sides);
-    }
-    mesh.obstruction(...area(view(a, y, v - r), view(b, y + h + .1, v + r)));
-    return;
+function rails(mesh, view, a, b, y, shade, socket) {
+  if (b-a < 2*RAIL.inset) return;
+  const {post:r,inset:v,radius,top,depth}=RAIL;
+  const u0=a+v, u1=b-(socket?.flush?r:v);
+  const posts=[], count=Math.max(1,Math.ceil((u1-u0)/(mesh.detail?1.72:2.6)));
+  for(let i=0;i<=count;i++) {
+    const shared=i===count&&socket?.flush;
+    if(shared&&!socket.owner) continue;
+    const u=u0+(u1-u0)*i/count, w=i===0||i===count?r:.044;
+    posts.push([u,w]);
+    if(mesh.claimPost(view(u,y,v))) beam(mesh,view,u-w,y,v-w,u+w,y+top,v+w,S.lacquer,shade,true);
   }
-  beam(mesh, view, a, y + h, v - r, b, y + h + .103, v + r, S.lacquer, shade, true);
-  if (!mesh.inverted) beam(mesh, view, a, y + .389, v - .038, b, y + .468, v + .038, S.beam, shade, true);
-  // Walking is intentionally guarded from stepping through a balustrade.
-  // Flight and lighting use only the real timbers and gaps above and below.
-  mesh.obstruction(...area(view(a, y, v - r), view(b, y + h + .103, v + r)), true);
-  const posts = Math.ceil(length / (mesh.inverted ? 2.25 : 1.65));
-  for (let i = 0; i <= posts; i++) {
-    const u = a + length * i / posts;
-    const w = i === 0 || i === posts ? .071 : .041;
-    beam(mesh, view, u - w, y, v - w, u + w, y + h + .09, v + w, S.lacquer, shade, true,
-      SIDE_FACES | (w > r ? TOP : 0));
-    if (mesh.ornate && !mesh.inverted && length > 2.4 && i === 0) {
-      const [x,,z]=view(u,y,v), base=y+h+.093;
-      painted(mesh,S.brass,5,()=>lathe(mesh,x,z,[[.066,base],[.077,base+.029],[.057,base+.054],
-        [.079,base+.098],[.048,base+.15],[0,base+.20]],8,{caps:0,smooth:true}));
-    }
+  function horizontal(from,to) {
+    if(to-from<.002) return;
+    beam(mesh,view,from,y+top-depth,v-radius,to,y+top,v+radius,S.lacquer,shade,true);
+    if(!mesh.inverted) beam(mesh,view,from,y+.39,v-.038,to,y+.47,v+.038,S.beam,shade,true);
   }
+  let from=u0;
+  for(const [u,w] of posts) { horizontal(from,u-w); from=u+w; }
+  horizontal(from,socket?.flush&&!socket.owner?b:u1);
+  mesh.obstruction(...area(view(a,y,v-radius),view(b,y+top,v+radius)),true);
 }
 
 function screens(mesh, view, a, b, y, h, shade, lit) {
   const d = .19;
   if (b - a < .16) return;
   const material = lit ? S.paper : S.dimPaper;
+  mesh.macroBox(...area(view(a,y,.045),view(b,y+h,.115)));
   if (!mesh.detail) {
     beam(mesh, view, a, y, 0, b, y+h, d, material, shade);
     return;
   }
-  const trim = mesh.inverted ? longSides(view) : SIDE_FACES;
+  const trim = SIDE_FACES;
   beam(mesh, view, a, y, 0, b, y + .27, d, S.lacquer, shade, false, trim | TOP);
   beam(mesh, view, a, y + h - .18, 0, b, y + h, d, S.beam, shade, false, trim | BOTTOM);
   // One sealed paper panel owns both faces, with no overlapping interior skins.
@@ -268,7 +271,7 @@ function screens(mesh, view, a, b, y, h, shade, lit) {
     const bays = Math.ceil((b - a) / 2.1);
     for (let i = 1; i < bays; i++) {
       const u = a + (b - a) * i / bays;
-      beam(mesh, view, u - .034, y, -.015, u + .048, y + h, .215, S.beam, shade);
+      beam(mesh, view, u - .034, y, .002, u + .048, y + h, .215, S.beam, shade);
     }
   }
   mesh.obstruction(...area(view(a, y, .01), view(b, y + h, d)));
@@ -288,12 +291,16 @@ function hipTile(mesh, path, shade) {
   const rings=path.map(([x,y,z])=>[[-.067,-.007],[-.045,.043],[0,.061],[.045,.043],[.067,-.007]]
     .map(([u,h])=>[x+ux*u,y+h,z+uz*u]));
   mesh.quad(rings[0],S.roof,shade,[-dx,0,-dz]);
+  mesh.quad(rings.at(-1),S.roof,shade,[dx,0,dz]);
+  for(let i=1;i<rings.length;i++) mesh.quad([rings[i-1][0],rings[i][0],rings[i][4],rings[i-1][4]],S.roof,shade,DOWN);
   for(let i=1;i<rings.length;i++) for(let j=0;j<4;j++) {
     mesh.quad([rings[i-1][j],rings[i][j],rings[i][j+1],rings[i-1][j+1]], S.roof, shade, UP);
   }
 }
 
-function roof(mesh, cx, cz, hx, hz, y, height, shade, { turn = false, hip = .47, roofMask = 0 } = {}) {
+function roof(mesh, cx, cz, hx, hz, y, height, shade, { turn = false, hip = .47, roofMask = 0, capY = Infinity } = {}) {
+  // Fit the pitch in design space, reserving room for the curled ridge ends.
+  height = Math.min(height,capY-y-.54);
   const slope = [
     [hx + .37, hz + .37, y + .065, .24],
     [hx + .08, hz + .08, y + .09, .09],
@@ -308,7 +315,7 @@ function roof(mesh, cx, cz, hx, hz, y, height, shade, { turn = false, hip = .47,
     point(-a, h + curl, b), point(-a, h, 0),
   ];
   const rims = (mesh.detail ? slope : [slope[0], slope[3]]).map(ring);
-  const eave = mesh.detail ? rims[0].map(([x, h, z]) => [x, h - .14, z]) : rims[0];
+  const eave = rims[0].map(([x, h, z]) => [x, h - .14, z]);
   const ceiling = ring([hx, hz, y - .18, 0]);
   const surfaces = [];
   for (let j = 0; j < rims.length - 1; j++) for (let i = 0; i < 8; i++) {
@@ -316,6 +323,7 @@ function roof(mesh, cx, cz, hx, hz, y, height, shade, { turn = false, hip = .47,
     if (hasDirection(roofMask, side)) continue;
     const k = (i + 1) & 7;
     const a = rims[j][i], b = rims[j][k], c = rims[j + 1][k], d = rims[j + 1][i];
+    mesh.macroSkin([a,b,c,d]);
     if (mesh.detail) {
       const material = j ? S.roof : S.lacquer;
       mesh.quad([a, b, c], material, shade, UP);
@@ -324,9 +332,9 @@ function roof(mesh, cx, cz, hx, hz, y, height, shade, { turn = false, hip = .47,
       surfaces.push([[a,b,c,d],UP]);
     } else mesh.quad([a, b, c, d], S.roof, shade, UP);
     if (j === 0) {
+      const [nx,nz] = DIRECTIONS[side];
+      mesh.quad([a, b, eave[k], eave[i]], S.lacquer, shade, [nx,0,nz]);
       if (mesh.detail) {
-        const [nx,nz] = DIRECTIONS[side];
-        mesh.quad([a, b, eave[k], eave[i]], S.lacquer, shade, [nx,0,nz]);
         mesh.skin([a,b,eave[k],eave[i]]);
         mesh.skin([eave[i],eave[k],ceiling[k],ceiling[i]]);
         surfaces.push([[eave[i],eave[k],ceiling[k],ceiling[i]],DOWN]);
@@ -335,6 +343,11 @@ function roof(mesh, cx, cz, hx, hz, y, height, shade, { turn = false, hip = .47,
     }
   }
   const ridge = hx * (hip + .025), xR = turn ? .124 : ridge, zR = turn ? ridge : .124;
+  const crest=rims.at(-1), peak=point(0,y+height+.07,0);
+  for(let j=0;j<8;j++) {
+    const t=[crest[j],crest[(j+1)&7],peak];
+    mesh.quad(t,S.roof,shade,UP); mesh.macroSkin(t); mesh.skin(t);
+  }
   if (mesh.detail) {
     const across=(u,h,v)=>point(v,h,u), top=y+height;
     painted(mesh,S.roof,5,()=>extrude(mesh,across,[[-.124,top-.012],[-.124,top+.088],[-.085,top+.16],
@@ -343,9 +356,9 @@ function roof(mesh, cx, cz, hx, hz, y, height, shade, { turn = false, hip = .47,
       const side=((i>>1)+Number(turn))&3;
       if(!hasDirection(roofMask,side) && !hasDirection(roofMask,(side+3)&3)) hipTile(mesh,rims.map(r=>r[i]),shade);
     }
-  } else mesh.block(cx-xR,y+height-.018,cz-zR,cx+xR,y+height+.20,cz+zR,S.roof,5,SIDE_FACES|TOP);
+  } else mesh.block(cx-xR,y+height-.018,cz-zR,cx+xR,y+height+.20,cz+zR,S.roof,5);
   const x = turn ? hz : hx, z = turn ? hx : hz;
-  mesh.block(cx - x, y - .18, cz - z, cx + x, y, cz + z, S.beam, shade, BOTTOM);
+  for(let i=0;i<8;i++) mesh.quad([ceiling[i],ceiling[(i+1)&7],[cx,y-.18,cz]],S.beam,shade,DOWN);
   mesh.obstruction(cx - x, y - .18, cz - z, cx + x, y, cz + z);
   if (mesh.detail) {
     surfaces.push([[ceiling[0], ceiling[2], ceiling[4], ceiling[6]],DOWN]);
@@ -356,15 +369,15 @@ function roof(mesh, cx, cz, hx, hz, y, height, shade, { turn = false, hip = .47,
       const end=sign*ridge;
       // Short ridge-end tiles flare out and turn up at the tip. Use two
       // convex sections so the back of the tail never fans over its notch.
-      const fin=(profile)=>{
-        painted(mesh,S.roof,shade,()=>extrude(mesh,crest,profile.map(([u,h])=>[end+sign*u,base+h]),-.098,.098));
+      const fin=(profile,sharedEdge)=>{
+        painted(mesh,S.roof,shade,()=>extrude(mesh,crest,profile.map(([u,h])=>[end+sign*u,base+h]),-.098,.098,3,1<<sharedEdge));
         const front=profile.map(([u,h])=>crest(end+sign*u,base+h,-.098));
         const back=profile.map(([u,h])=>crest(end+sign*u,base+h,.098));
         mesh.skin(front); mesh.skin(back);
-        for(let i=0;i<profile.length;i++) { const k=(i+1)%profile.length; mesh.skin([front[i],front[k],back[k],back[i]]); }
+        for(let i=0;i<profile.length;i++) if(i!==sharedEdge) { const k=(i+1)%profile.length; mesh.skin([front[i],front[k],back[k],back[i]]); }
       };
-      fin([[-.20,-.04],[.06,-.04],[.17,.10],[-.12,.13]]);
-      fin([[-.12,.13],[.17,.10],[.23,.32],[.13,.37]]);
+      fin([[-.20,-.04],[.06,-.04],[.17,.10],[-.12,.13]],2);
+      fin([[-.12,.13],[.17,.10],[.23,.32],[.13,.37]],0);
     }
   }
   // Only walking uses these inscribed solids. The glider uses the curved skin.
@@ -419,50 +432,36 @@ function paperOn(cell, d) {
   return paper === 'bright' || paper === 'warm' && (d === passageAxis(cell.ports) || OPEN(cell, d));
 }
 
-const wallHeight = style => style === 'gate' ? 3.06 : style === 'arcade' ? 2.96 : 2.79;
+const wallHeight = () => EAVE_HEIGHT;
 
 // Shared edges use the same height and packed XY endpoints in every tile.
 // Only the perimeter gets an eave, including each reentrant courtyard edge.
 function joinedHallRoof(mesh, cx, cz, y, mask, shade) {
-  const half = TILE / 2, under = y - .18, datum = y + .44;
-  const crown = [cx, datum + (mask === 15 ? 0 : .19), cz], bottom = [cx, under, cz];
-  const panel = (ps, material, outward) => { mesh.quad(ps, material, shade, outward); mesh.skin(ps); };
-  const roofSurfaces = [];
-  for (let d = 0; d < 4; d++) {
-    const at = frame(cx, cz, half, half, d), [dx, dz] = DIRECTIONS[d];
-    const left = [at(-half,datum,0), at(-half,under,0)], right = [at(half,datum,0), at(half,under,0)];
-    const joins = hasDirection(mask, d);
-    const mid = [at(0,datum,0), at(0,under,0)];
-    const spans = joins ? [[left,right]] : [[left,mid],[mid,right]];
-    for (const [a,b] of spans) {
-      const slope = [a[0], b[0], crown];
-      panel(slope, S.roof, UP);
-      roofSurfaces.push([slope, UP]);
-      panel([a[1], b[1], bottom], S.beam, DOWN);
-    }
-    if (joins) continue;
-    const joinLeft = hasDirection(mask, (d + 3) & 3), joinRight = hasDirection(mask, (d + 1) & 3);
-    const lo = -half - (joinLeft ? 0 : .28), hi = half + (joinRight ? 0 : .28);
-    const wing = (u,h) => at(u,y+h,-.28);
-    const low = [wing(lo,.16),wing(0,.075),wing(hi,.16)];
-    const top = [wing(lo,.29),wing(0,.205),wing(hi,.29)];
-    const edgeTop = at(0,datum,0), edgeBottom = at(0,under,0);
-    // Half-panels meet the matching half on an exposed convex corner.
-    for (const [j,a,b] of [[0,left,[edgeTop,edgeBottom]],[1,[edgeTop,edgeBottom],right]]) {
-      const slope = [a[0],b[0],top[j+1],top[j]];
-      panel(slope,S.roof,UP); roofSurfaces.push([slope,UP]);
-      panel([a[1],b[1],low[j+1],low[j]],S.beam,DOWN);
-      panel([top[j],top[j+1],low[j+1],low[j]],S.lacquer,[dx,0,dz]);
+  // Both ends of a shared edge have identical positions AND segmentation.
+  // Only a declared hall joint omits its vertical face; perimeter fascia and
+  // soffit terminate at the cell boundary (also at concave courtyard corners).
+  const half=TILE/2, bottom=y-.18, rim=y+.29, hub=[cx,y+.62,cz], under=[cx,bottom,cz];
+  const surfaces=[];
+  for(let d=0;d<4;d++) {
+    const at=frame(cx,cz,half,half,d),[dx,dz]=DIRECTIONS[d];
+    for (const [a,b] of [[-half,0],[0,half]]) {
+      const top=[at(a,rim,0),at(b,rim,0),hub], low=[at(a,bottom,0),at(b,bottom,0),under];
+      mesh.quad(top,S.roof,shade,UP); mesh.skin(top); mesh.macroSkin(top); surfaces.push([top,UP]);
+      mesh.quad(low,S.beam,shade,DOWN); mesh.skin(low);
+      if (!hasDirection(mask,d)) {
+        const face=[top[0],top[1],low[1],low[0]];
+        mesh.quad(face,S.lacquer,shade,[dx,0,dz]); mesh.skin(face); mesh.macroSkin(face);
+      }
     }
   }
-  mesh.roofFooting(roofSurfaces);
-  mesh.obstruction(cx-half,under,cz-half,cx+half,y,cz+half,true);
+  mesh.roofFooting(surfaces);
+  mesh.obstruction(cx-half,bottom,cz-half,cx+half,y,cz+half,true);
 }
 
 function house(mesh, cx, cz, y, module, cell, shade) {
   const axis = passageAxis(cell.ports), ridgeAxis = cell.ridgeAxis ?? axis, { roof: profile, frame: style } = module;
   const arcade = style === 'arcade', eave = style === 'engawa';
-  const edge = module.half - .27, h = cell.role==='great-hall' ? 2.99 : wallHeight(style);
+  const edge = module.half - .30, h = EAVE_HEIGHT;
   // Only free-facing galleries get this secondary sliding leaf. The centre
   // remains at least 2.32 m wide even with the leaf in its closed position.
   const door = !mesh.inverted && !cell.hallId && !cell.role && edge >= 2.78 &&
@@ -485,9 +484,7 @@ function house(mesh, cx, cz, y, module, cell, shade) {
         const [x,,z] = frame(cx,cz,edge,edge,d)(u,y,v);
         const bounds = leafBox(x, y+.018, z, d);
         if (mesh.detail) {
-          const index = mesh.boxes.length / 6;
-          mesh.obstruction(...bounds);
-          mesh.fixtures.push(x,y+.018,z,SHOJI,index*4+d);
+          mesh.fixtures.push(x,y+.018,z,SHOJI,d);
         } else mesh.block(...bounds,S.paper,shade);
         const wall=frame(cx,cz,edge,edge,d);
         beam(mesh,wall,u-LEAF.half-.02,y+LEAF.height+.014,v-.066,
@@ -515,13 +512,14 @@ function house(mesh, cx, cz, y, module, cell, shade) {
     }
   }
   if (cell.hallRoof === false) {
-    if (cell.hallMask && cell.role !== 'great-hall') joinedHallRoof(mesh,cx,cz,y+h,cell.hallMask,shade);
+    if (cell.hallMask && cell.role !== 'great-hall') joinedHallRoof(mesh,cx,cz,y+h,cell.flushMask & cell.hallMask,shade);
     return;
   }
+  const capY=y+(cell.clearance?.above ? LEVEL+CELL_TOP : CELL_TOP);
   const pitch = profile === 'lean' ? .48 : profile === 'long' ? .62 : profile === 'pyramid' ? .85 : .68;
   const hip = profile === 'pyramid' ? .31 : profile === 'long' ? .72 : .54;
-  roof(mesh, cx, cz, edge + (arcade ? .19 : 0), edge, y + h, pitch, shade, { turn: ridgeAxis === 0, hip, roofMask: cell.roofMask });
-  if (profile === 'twin') {
+  roof(mesh, cx, cz, Math.min(3.55,edge + (arcade ? .19 : 0)), Math.min(3.55,edge), y + h, pitch, shade, { turn: ridgeAxis === 0, hip, capY });
+  if (profile === 'twin' && cell.clearance?.above) {
     const v = frame(cx, cz, 0, 0, axis);
     beam(mesh, v, -1.30, y + h + .27, -.55, 1.30, y + h + .70, .55, S.lattice, shade);
     roof(mesh, cx, cz, 1.44, .68, y + h + .70, .59, shade, { turn: ridgeAxis === 1, hip: .74, roofMask: cell.roofMask });
@@ -530,25 +528,29 @@ function house(mesh, cx, cz, y, module, cell, shade) {
 
 function dropEdge(mesh, view, half, y, shade, module) {
   const { span } = module;
-  const reach = TILE / 2 - half + .66;
+  const reach = TILE / 2 - half;
   const [x0, , z0, x1, , z1] = area(view(-span, y, -reach), view(span, y, 0));
-  mesh.block(x0,y-.30,z0,x1,y,z1,S.beam,shade,SIDE_FACES|BOTTOM);
-  mesh.obstruction(x0,y-.30,z0,x1,y,z1);
+  mesh.obstruction(x0,y-PLANK_DEPTH,z0,x1,y,z1);
+  mesh.macroBox(x0,y-PLANK_DEPTH,z0,x1,y,z1);
   mesh.floor(x0,z0,x1,z1,y);
   rails(mesh, view, -half, -span, y, shade);
   rails(mesh, view, span, half, y, shade);
-  beam(mesh, view, -span, y - .20, -reach - .024, span, y - .034, -reach + .021, S.brass, 7);
+  beam(mesh, view, -span, y - .20, -reach, span, y - .034, -reach + .045, S.brass, 7);
   // The brass inlay and wood partition the same top face. No hovering decals,
   // depth offset or competing coplanar triangles at either viewing distance.
   const scale=Math.min(1,reach/1.65);
-  for (const sign of [-1,1]) {
-    const row=(u,v)=>view(sign*u,y,-reach+v*scale);
-    const end=reach/scale, bands=[[0,0],[.17,.54],[.32,.69],[.85,1.22],[1.00,1.37],[end,end]];
-    for(let i=1;i<bands.length;i++) {
-      const [a,b]=bands[i-1],[c,d]=bands[i], inlay=i===2 || i===4;
-      mesh.quad([row(0,a),row(.64,b),row(.64,d),row(0,c)],inlay?S.brass:S.board,inlay?7:shade,UP);
+  const end=reach/scale, bands=[[0,0],[.17,.54],[.32,.69],[.85,1.22],[1.00,1.37],[end,end]];
+  const lanes=[-span,-.64,0,.64,span];
+  const row=(i,j,h)=>view(lanes[i],h,-reach+scale*bands[j][Number(lanes[i]!==0)]);
+  for(let i=0;i<4;i++) for(let j=0;j<5;j++) {
+    const corners=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]];
+    const hi=corners.map(([a,b])=>row(a,b,y)),lo=corners.map(([a,b])=>row(a,b,y-PLANK_DEPTH));
+    const inlay=(i===1||i===2)&&(j===1||j===3);
+    mesh.quad(hi,inlay?S.brass:S.board,inlay?7:shade,UP); mesh.quad(lo,S.board,shade,DOWN);
+    for(let d=0;d<4;d++) if([j===0,i===3,j===4,i===0][d]) {
+      const k=(d+1)&3, dx=hi[k][0]-hi[d][0],dz=hi[k][2]-hi[d][2];
+      mesh.quad([hi[d],hi[k],lo[k],lo[d]],S.beam,shade,[dz,0,-dx]);
     }
-    mesh.quad([row(.64,0),row(span,0),row(span,end),row(.64,end)],S.board,shade,UP);
   }
   for (const sign of [-1, 1]) {
     const rail = (u, h, v) => view(sign * (span - v), h, -u);
@@ -586,8 +588,8 @@ function dressDeck(mesh, cx, cz, y, module, cell, shade) {
       lantern(mesh, x, h, z, size, shade, false, y + 1.063);
     }
     if (cell.drop && type === 'pair') {
-      const v = frame(cx, cz, half, half, cell.drop.dir), reach = TILE / 2 - half + .66;
-      for (const sign of [-1, 1]) railLamp(v, sign * (module.span - .08), -reach + .18, 1.13);
+      const v = frame(cx, cz, half, half, cell.drop.dir), reach = TILE / 2 - half;
+      for (const sign of [-1, 1]) railLamp(v, sign * (module.span - .08), -reach + .23, 1.13);
       return;
     }
     const covered = profile !== 'none';
@@ -603,7 +605,7 @@ function dressDeck(mesh, cx, cz, y, module, cell, shade) {
         const free = module.frame === 'unrailed' || cell.hallId;
         const u = open ? gap - .08 : Math.min(half - .18, 1.87);
         // Keep a mirrored sconce above its reflected connector rail, away from the tile edge.
-        const inset = open ? -Math.min(.43, (TILE / 2 - half) * .52) : .08;
+        const inset = open ? Math.max(.21-(TILE/2-half),-Math.min(.43,(TILE/2-half)*.52)) : .08;
         if (free) beam(mesh, v, u - .073, y, inset - .077, u + .073, y + 1.063, inset + .077,
           S.lacquer, shade, true, SIDE_FACES | TOP);
         railLamp(v, u, inset, 1.05);
@@ -635,16 +637,12 @@ function walkDeck(mesh, cx, cz, y, cell, shade, module) {
   const { half, frame: style } = module;
   const covered = module.roof !== 'none', guarded = !covered || style === 'engawa';
   const openSpan = style === 'unrailed';
-  const depth = cell.role === 'catch' ? .38 : .24;
-  const mirror = cell.underside === 'mirror' && !cell.drop && cell.role !== 'catch' ? reflectedMesh(mesh, y - depth * .5) : null;
+  const depth = PLANK_DEPTH;
+  const mirror = cell.underside === 'mirror' && cell.clearance?.below && !cell.drop && cell.role !== 'catch' ? reflectedMesh(mesh, y - depth * .5) : null;
   const shallow = !mirror || openSpan;
-  const portSides = (cell.ports | cell.hallMask) & SIDE_FACES & ~(cell.drop ? 1 << cell.drop.dir : 0);
-  // Forward plank owns TOP only: a coffer closes the soffit, or the mirrored
-  // upper skin closes it once at y-depth without a coplanar forward BOTTOM.
-  if(cell.hallId) hallPaving(mesh,cx,cz,y,shade,depth,SIDE_FACES^portSides,cell.hallMask);
-  else plank(mesh,cx-half,cz-half,cx+half,cz+half,y,shade,depth,SIDE_FACES^portSides,true);
-  if(mirror && !shallow) mirror.block(cx-half,y-depth,cz-half,cx+half,y,cz+half,S.board,shade,TOP);
-  if (shallow) coffer(mesh, cx, cz, half, y, depth, shade, passageAxis(cell.ports));
+  const portSides = (cell.flushMask ?? 0) & SIDE_FACES;
+  deckSlab(mesh,cx,cz,y,half,cell,shade);
+  if (shallow) coffer(mesh,cx,cz,half-.036,y,depth-.012,shade,passageAxis(cell.ports));
   function trimRails(view, a, b) {
     rails(mesh, view, a, b, y, shade);
     if (mirror) rails(mirror, view, a, b, y, shade);
@@ -666,17 +664,15 @@ function walkDeck(mesh, cx, cz, y, cell, shade, module) {
     const gap = (cell.runway & (1 << d)) ? half : GAP;
     if (half > gap) {
       for (const [a, b] of [[-half, -gap], [gap, half]]) {
-        beam(mesh, v, a, y - depth, 0, b, y, .01, S.beam, shade, false, 1 << d);
-        if (hasRail && guarded) trimRails(v, a, b);
+        if (hasRail && guarded) trimRails(v, a===gap?a-2*RAIL.inset:a, b===-gap?b+2*RAIL.inset:b);
       }
     }
     if (end < .001) continue;
-    const [x0, , z0, x1, , z1] = area(v(-gap, y, -end), v(gap, y, 0));
-    plank(mesh, x0, z0, x1, z1, y, shade, depth, SIDE_FACES & ~((1 << d) | (1 << opposite(d))));
     if (hasRail && !openSpan) for (const side of [-1, 1]) {
       const view = (u, h, w) => v(side * (gap - w), h, -u);
-      rails(mesh, view, 0, end, y, shade);
-      if (mirror) rails(mirror, view, 0, end, y, shade);
+      const socket={flush:hasDirection(portSides,d),owner:d===0||d===3};
+      rails(mesh, view, -2*RAIL.inset, end, y, shade,socket);
+      if (mirror) rails(mirror, view,-2*RAIL.inset,end,y,shade,socket);
     }
     if (shallow && end > .6 && mesh.detail) {
       const t = Math.min(end * .55, end - .26);
@@ -758,44 +754,22 @@ function skyFlight(mesh, cx, cz, y, cell, shade, module) {
   const railMaterial = timber ? S.beam : S.lacquer;
   const half = TILE / 2, apron = .84;
   const point = frame(cx, cz, half, half, opposite(dir));
-  const depth = .38;
-  const rise = steps(mesh, point, -GAP, GAP, TILE, y, LEVEL, dir, apron, depth, shade, .24);
-  const stations = [0, apron, TILE - apron, TILE];
-  const [dx, dz] = DIRECTIONS[dir];
-  const normals = [[0, -1, 0], [dz, 0, -dx], [0, 1, 0], [-dz, 0, dx]];
-  function ribbon(u, a, b, low, high, width, material) {
-    const rim = s => [point(u - width, rise(s) + low, s), point(u + width, rise(s) + low, s),
-      point(u + width, rise(s) + high, s), point(u - width, rise(s) + high, s)];
-    const start = rim(a), end = rim(b);
-    const face = (ps, normal) => { mesh.quad(ps, material, shade, normal); mesh.skin(ps); };
-    for (let i = 0; i < 4; i++) {
-      const j = (i + 1) & 3;
-      face([start[i], start[j], end[j], end[i]], normals[i]);
-    }
-    if (a === 0) face(start, [-dx, 0, -dz]);
-    if (b === TILE) face(end, [dx, 0, dz]);
-  }
-  for (let i = 1; i < stations.length; i++) {
-    const a = stations[i - 1], b = stations[i];
-    for (const sign of [-1, 1]) {
-      const u = sign * (GAP - .08);
-      ribbon(u, a, b, .96, 1.063, .056, railMaterial);
-      if (mesh.detail) {
-        ribbon(u, a, b, .387, .462, .039, S.beam);
-        const div = Math.ceil((b - a) / .86);
-        for (let j = 0; j < div; j++) {
-          const s = a + (b - a) * j / div, t = a + (b - a) * (j + 1) / div;
-          mesh.obstruction(...area(point(u - .056, rise(s), s), point(u + .056, rise(t) + 1.05, t)), true);
-        }
+  const depth=PLANK_DEPTH;
+  const rise=steps(mesh,point,-GAP,GAP,TILE,y,LEVEL,dir,apron,depth,shade,0);
+  const stations=[0,.24,apron,...[1,2,3,4].map(t=>apron+(TILE-2*apron)*t/5),TILE-apron,TILE-.24,TILE];
+  for(const sign of [-1,1]) {
+    const u=sign*(GAP-RAIL.inset);
+    for(let i=0;i<stations.length;i++) {
+      const s=stations[i], end=i===0||i===stations.length-1, r=end?0:RAIL.post, h=rise(s);
+      if(!end) {
+        beam(mesh,point,u-r,h-.135,s-r,u+r,h+RAIL.top,s+r,railMaterial,shade,true);
+        if(truss) beam(mesh,point,u-.12,h-.43,s-.10,u+.12,h-.06,s+.10,S.beam,shade,true);
       }
-    }
-  }
-  for (const sign of [-1, 1]) {
-    const u = sign * (GAP - .08), count = mesh.detail ? 7 : 3;
-    for (let j = 0; j < count; j++) {
-      const s = .24 + (TILE - .48) * j / (count - 1), h = rise(s);
-      beam(mesh, point, u - .059, h - .135, s - .057, u + .059, h + 1.04, s + .057, railMaterial, shade, true, SIDE_FACES);
-      if (truss && (mesh.detail || j === 1)) beam(mesh, point, u - .12, h - .43, s - .10, u + .12, h - .06, s + .10, S.beam, shade, true);
+      if(i===0) continue;
+      const t=stations[i-1],prev=i===1?0:RAIL.post;
+      for(const [top,w,depth,mat] of [[RAIL.top,RAIL.radius,RAIL.depth,railMaterial],[.47,.038,.08,S.beam]])
+        trimmedHandrail(mesh,point(u,rise(t)+top,t),point(u,h+top,s),prev,r,w,depth,mat,shade);
+      mesh.obstruction(...area(point(u-RAIL.radius,rise(t),t),point(u+RAIL.radius,h+RAIL.top,s)),true);
     }
     const pair = type === 'pair' || type === 'eaves';
     if (pair || type === 'lantern' && sign === (lampDir & 1 ? 1 : -1)) {
@@ -812,15 +786,40 @@ function skyFlight(mesh, cx, cz, y, cell, shade, module) {
   }
 }
 
+function cascadeStair(mesh,span,shade) {
+  let {from,to,width=5.6,platformHalf=2.8}=span;
+  if(from[1]>to[1]) [from,to]=[to,from];
+  const dir=DIRECTIONS.findIndex(([dx,dz])=>dx===Math.sign(to[0]-from[0])&&dz===Math.sign(to[2]-from[2]));
+  if(dir<0) throw new RangeError('Cascade sockets must align with a cardinal grid axis');
+  const [dx,dz]=DIRECTIONS[dir],length=Math.hypot(to[0]-from[0],to[2]-from[2])-2*platformHalf;
+  if(length<=0) throw new RangeError('Cascade has overlapping platforms');
+  const point=frame(from[0]+dx*platformHalf,from[2]+dz*platformHalf,0,0,opposite(dir));
+  const height=to[1]-from[1], flights=Math.max(1,Math.round(height/(LEVEL*.8))),run=length/flights;
+  for(let f=0;f<flights;f++) {
+    const at=(u,h,s)=>point(u,h,s+f*run),y=from[1]+f*height/flights, apron=Math.min(.92,run*.15);
+    const rise=steps(mesh,at,-width/2,width/2,run,y,height/flights,dir,apron,PLANK_DEPTH,shade);
+    const count=Math.max(1,Math.ceil((run-2*apron)/1.6));
+    const knots=[0,...Array.from({length:count+1},(_,i)=>apron+i*(run-2*apron)/count),run];
+    for (const sign of [-1,1]) {
+      const u=sign*(width/2-RAIL.inset);
+      for(let j=0;j<knots.length;j++) {
+        const s=knots[j], h=rise(s),post=j>0&&j<knots.length-1;
+        if(post) beam(mesh,at,u-RAIL.post,h-.12,s-RAIL.post,u+RAIL.post,h+RAIL.top,s+RAIL.post,S.lacquer,shade,true);
+        if(j){const t=knots[j-1];trimmedHandrail(mesh,at(u,rise(t)+RAIL.top,t),at(u,h+RAIL.top,s),j===1?0:RAIL.post,post?RAIL.post:0,RAIL.radius,RAIL.depth,S.lacquer,shade);}
+      }
+    }
+  }
+}
+
 function stairTower(mesh, cx, cz, y, cell, shade, module) {
   const half = TILE / 2, f = frame(cx, cz, half, half, cell.dir);
   const front = 2.10, back = 6.35, wall = .26, middle = .17;
   for (const [a, b, h] of [[0, front, y], [back, TILE - wall, y + LEVEL / 2]]) {
     const [x0, , z0, x1, , z1] = area(f(-half + wall, h, a), f(half - wall, h, b));
-    plank(mesh, x0, z0, x1, z1, h, shade, .19);
+    plank(mesh, x0, z0, x1, z1, h, shade, PLANK_DEPTH);
   }
   steps(mesh, (u, h, s) => f(u, h, front + s), -half + wall, -middle, back - front,
-    y, LEVEL / 2, opposite(cell.dir), .30, .34, shade, .19, mesh.detail ? 1 : 0);
+    y, LEVEL / 2, opposite(cell.dir), .30, PLANK_DEPTH, shade);
   if (cell.shaftTop) {
     // The upper socket is sealed for this band. End at the half landing;
     // spanning across the inactive second lane would expose a false exit.
@@ -830,7 +829,7 @@ function stairTower(mesh, cx, cz, y, cell, shade, module) {
     rails(mesh, (u,h,v) => f(-half + wall + u,h,back + v), -.04, .16, landingY, shade);
   } else {
     steps(mesh, (u, h, s) => f(u, h, back - s), middle, half - wall, back - front,
-      y + LEVEL / 2, LEVEL / 2, cell.dir, .30, .34, shade, .19, mesh.detail ? 2 : 0);
+      y + LEVEL / 2, LEVEL / 2, cell.dir, .30, PLANK_DEPTH, shade);
   }
   beam(mesh, f, -middle, y - .17, front, middle, cell.shaftTop ? y + LEVEL / 2 + 1.063 : y + LEVEL, back, S.lacquer, shade, true);
   // Both flights share the door-side landing, with a lane for each direction.
@@ -845,37 +844,46 @@ function stairTower(mesh, cx, cz, y, cell, shade, module) {
       beam(mesh, v, -half + .02, y, .01, half - .02, y + LEVEL, .19, S.lattice, shade, true);
     } else {
       screens(mesh, v, -half + .02, half - .02, y, LEVEL, shade, lit);
-      if (module.frame === 'court') beam(mesh, v, -half + .05, y, -.04, half - .05, y + .69, .16, S.lacquer, shade);
+      if (module.frame === 'court') beam(mesh, v, -half + .05, y, 0, half - .05, y + .69, .16, S.lacquer, shade);
     }
     // Continuous corner posts also conceal the junction of the screen walls.
     beam(mesh, v, -half, y - .12, 0, -half + wall, y + LEVEL - .12, wall, S.lacquer, shade, true);
-    beam(mesh, v, -half + wall, y - .14, -.06, half - wall, y + .033, wall, S.beam, shade);
+    beam(mesh, v, -half + wall, y - .14, 0, half - wall, y + .033, wall, S.beam, shade);
   }
   const { type, dir } = cell.fixture;
   if (type !== 'none') for (const d of type === 'pair' || type === 'eaves' ? [dir, opposite(dir)] : [dir]) {
     const v = frame(cx, cz, half, half, d);
-    eaveLantern(mesh, v, -2.87, -.19, y + 2.82, 1.13, shade);
+    eaveLantern(mesh, v, -2.87, .28, y + 2.82, 1.13, shade);
   }
 }
 
 function keepFrame(mesh,cx,cz,y,cell) {
   const { flip } = KEEP_BY_NAME[cell.form];
   const face = cell.orientation ?? (flip ? 5 : 4);
-  if (face !== 4) mesh = rigidWriter(mesh, [cx, y + LEVEL * .5, cz], mountRotation[face]);
+  const pivot=y+(CELL_TOP+CELL_BOTTOM)/2;
+  if (face !== 4) mesh = rigidWriter(mesh, [cx, pivot, cz], mountRotation[face]);
   // Legacy catalog sockets join a hanging tail to its head independently of
   // free-standing decoration. Its reflection stays within the old socket datum.
-  if (flip && face === 4) mesh = reflectedMesh(mesh, y + 1.91);
+  if (flip && face === 4) mesh = reflectedMesh(mesh,pivot);
   return mesh;
 }
 
 function keep(mesh, cx, cz, y, cell, shade) {
-  const module = KEEP_BY_NAME[cell.form], { hx, hz, lower, upper, finial, flip } = module;
-  const depth = .23, pair = cell.underside === 'mirror' && lower === 0 && upper === 0 && !flip;
+  const catalog=KEEP_BY_NAME[cell.form], {lower,upper,finial,flip}=catalog;
+  const face=cell.orientation??(flip?5:4), ceiling=cell.clearance?.above ? LEVEL+CELL_TOP : CELL_TOP;
+  // A horizontal shrine swaps a plan axis into the short vertical bay. Size
+  // the timber plan before building it, not by clipping a completed roof.
+  const narrow=(CELL_TOP-CELL_BOTTOM)/2-.46;
+  const hx=face===1||face===3?Math.min(catalog.hx,narrow):catalog.hx;
+  const hz=face===0||face===2?Math.min(catalog.hz,narrow):catalog.hz;
+  const module={...catalog,hx,hz,pitch:Math.min(catalog.pitch,ceiling-catalog.height-(finial?.75:.54))};
+  const depth=PLANK_DEPTH, pair=cell.clearance?.below && cell.underside==='mirror' && lower===0 && upper===0 && !flip && face===4;
   mesh = keepFrame(mesh,cx,cz,y,cell);
   const a = hx + .17, b = hz + .17;
-  mesh.block(cx - a, y - depth, cz - b, cx + a, y, cz + b, S.lacquer, shade, SIDE_FACES | TOP | (pair ? BOTTOM : 0));
+  mesh.block(cx - a, y - depth, cz - b, cx + a, y, cz + b, S.lacquer, shade);
   mesh.obstruction(cx - a, y - depth, cz - b, cx + a, y, cz + b);
-  if (!pair) coffer(mesh, cx, cz, a, y, depth, shade, Number(module.turn ?? false), b, .36);
+  mesh.macroBox(cx-a,y-depth,cz-b,cx+a,y,cz+b);
+  if (!pair) coffer(mesh,cx,cz,a-.036,y,depth-.012,shade,Number(module.turn??false),b-.036,.36);
   function shape(writer) {
     pavilion(writer, cx, cz, hx, hz, y, shade, module, cell.lighting, cell);
     if (writer.detail && pair) for (const d of [0, 2]) {
@@ -887,24 +895,24 @@ function keep(mesh, cx, cz, y, cell, shade) {
       const peak = y + module.height + module.pitch;
       writer.block(cx - .062, peak + .12, cz - .062, cx + .062, peak + .65, cz + .062, S.brass, shade);
       painted(writer, S.brass, shade, () => lathe(writer, cx, cz, [[.19, peak + .29], [.23, peak + .35], [.12, peak + .43],
-        [.09, peak + .57], [0, peak + .72]], 8, { caps: 2, smooth: true }));
+        [.09, peak + .57], [0, peak + .72]], 8, { caps: 3, smooth: true }));
       writer.obstruction(cx - .22, peak + .28, cz - .22, cx + .22, peak + .74, cz + .22);
     }
   }
   shape(mesh);
   if (pair) shape(reflectedMesh(mesh, y - depth * .5));
   if (upper === 1) {
-    const high = y + LEVEL - .21;
+    const high = y + (cell.clearance?.above ? LEVEL-PLANK_DEPTH : CELL_TOP-.01);
     mesh.block(cx - .47, y + module.height + module.pitch - .04, cz - .42, cx + .47, high, cz + .42, S.beam, shade);
     mesh.obstruction(cx-.47,y+module.height+module.pitch-.04,cz-.42,cx+.47,high,cz+.42);
     // The upper pagoda drum flares into a bracket capital at the base of
     // the next tier; four knee braces carry its corners back to the drum.
     const root = y + module.height + module.pitch;
     painted(mesh,S.lacquer,shade,()=>moulding(mesh,cx,cz,.48,.43,
-      [[0,root+.06],[.12,root+.18],[.10,high-.12],[.32,high]],0));
+      [[0,root+.06],[.12,root+.18],[.10,high-.12],[.32,high]],3));
     for (const [dx,dz] of [[1,1],[1,-1],[-1,1],[-1,-1]]) {
       structuralTimber(mesh,[cx+dx*.42,root+.10,cz+dz*.38],
-        [cx+dx*1.10,high-.04,cz+dz*.99],.095,S.beam,shade);
+        [cx+dx*1.10,high-.145,cz+dz*.99],.095,S.beam,shade);
     }
   }
   if (lower === 2) {
@@ -913,7 +921,23 @@ function keep(mesh, cx, cz, y, cell, shade) {
   }
 }
 
-export function* buildPalaceMesh(cells, detail) {
+function mountedGallery(mesh,cx,cz,y,cell,shade,face) {
+  // A full-length bay along the unrotated horizontal tangent. Its narrow
+  // transverse plan sits wholly within the 4.2 m vertical bay after rotation.
+  const alongZ=face===1||face===3,hx=alongZ?1.82:TILE/2,hz=alongZ?TILE/2:1.82;
+  plank(mesh,cx-hx,cz-hz,cx+hx,cz+hz,y,shade,PLANK_DEPTH,SIDE_FACES & ~(cell.flushMask??0));
+  for(let d=0;d<4;d++) {
+    const at=frame(cx,cz,hx,hz,d), extent=d&1?hz:hx;
+    if(OPEN(cell,d)) continue;
+    rails(mesh,at,-extent,extent,y,shade);
+    if(extent!==TILE/2) continue;
+    for(const u of [-2.9,0,2.9]) timberColumn(mesh,at,u,.30,y,EAVE_HEIGHT,shade);
+    eaveLantern(mesh,at,1.52,.23,y+EAVE_HEIGHT,1.05,shade);
+  }
+  roof(mesh,cx,cz,3.54,1.64,y+EAVE_HEIGHT,.52,shade,{turn:alongZ,hip:.74,capY:y+CELL_TOP});
+}
+
+export function* buildPalaceMesh(cells, detail, macro = {}) {
   const mesh = new PalaceMesh(detail, cells.length);
   // Concentrate fine carving on selected bays in dense palaces. Main roof
   // profiles, rail silhouettes, lighting and collision stay independent of it.
@@ -922,22 +946,39 @@ export function* buildPalaceMesh(cells, detail) {
     mesh.ornate = detail && Math.abs(7*cell.x + 17*cell.y + 13*cell.z) % carvingPeriod === 0;
     const x = (cell.x + .5) * TILE, z = (cell.z + .5) * TILE, y = cell.y * LEVEL;
     const shade = cell.variation, module = DECK_BY_NAME[cell.form];
-    if (cell.kind === 'core') stairTower(mesh, x, z, y, cell, shade, module);
-    else if (cell.kind === 'stair') skyFlight(mesh, x, z, y, cell, shade, module);
+    if(cell.macroMember) {
+      mechanicalSupports(mesh,x,z,y,cell,shade);
+      continue;
+    }
+    const face=cell.mountFace??cell.orientation??4;
+    const mounted=cell.kind!=='keep'&&face!==4;
+    const writer=mounted?rigidWriter(mesh,[x,y+(CELL_BOTTOM+CELL_TOP)/2,z],mountRotation[face],false,true):mesh;
+    if (cell.kind === 'core') stairTower(writer, x, z, y, cell, shade, module);
+    else if (cell.kind === 'stair') skyFlight(writer, x, z, y, cell, shade, module);
     else if (cell.kind === 'keep') keep(mesh, x, z, y, cell, shade);
-    else walkDeck(mesh, x, z, y, cell, shade, module);
+    else if(mounted && face<4 && !(cell.clearance?.above&&cell.clearance?.below)) mountedGallery(writer,x,z,y,cell,shade,face);
+    else walkDeck(writer, x, z, y, cell, shade, module);
     mechanicalSupports(mesh, x, z, y, cell, shade);
-    if (cell.bridgeSpan) suspensionBridge(mesh,cell.bridgeSpan,shade,S);
+    const span=cell.span??cell.bridgeSpan;
+    // A macro ownership tag alone is not a second bridge. Only an explicit
+    // local span supplies endpoints; reserved macro bridges use their parts.
+    if(span?.from && span?.to) {
+      if(span.type==='cascade') cascadeStair(writer,span,shade);
+      else suspensionBridge(writer,span,shade,S);
+    }
     if (cell.hallCanopy) {
       const {center:[cx,cz],half:[hx,hz],ridgeAxis}=cell.hallCanopy, turn=ridgeAxis===0;
-      roof(mesh,cx,cz,turn?hz:hx,turn?hx:hz,y+2.99,.44,shade,{turn,hip:.60});
+      roof(writer,cx,cz,(turn?hz:hx)-.19,(turn?hx:hz)-.19,y+EAVE_HEIGHT,.44,shade,{turn,hip:.60,capY:y+CELL_TOP});
     }
     if ((i & 3) === 3) yield;
   }
+  if(macro.parts?.length) yield* buildMacroGeometry(mesh,macro.parts,macro.origin,S);
   const geometry = yield* mesh.finishSteps();
   const { ambient, tint, surface, ...packed } = geometry;
   packed.palette = mesh.materials.slice(0, mesh.vertices);
   packed.fixtures = new Float32Array(mesh.fixtures);
+  packed.macroBoxes = Float32Array.from(mesh.macroBoxes);
+  packed.macroFaces = Float32Array.from(mesh.macroFaces);
   if (detail) Object.assign(packed, yield* packFlightFaces(mesh));
   else packed.timberInstances = Float32Array.from(mesh.timberInstances);
   return packed;

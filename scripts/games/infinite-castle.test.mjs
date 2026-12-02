@@ -3,25 +3,28 @@ import { test } from 'node:test';
 import { once } from 'node:events';
 import { Worker as NodeWorker } from 'node:worker_threads';
 import { PalaceStream } from '../../docs/games/infinite-castle/stream.js';
-import { PalaceView } from '../../docs/games/infinite-castle/view.js';
-import { BAND_HEIGHT, DIRECTIONS, LEVEL, SIZE, TILE, WIDTH, bandBase, coord } from '../../docs/games/foldlight/grid.js';
-import { K, MIN_Y, MAX_Y, adjacent, bit, coordinates, index, oppositeFace, seedHash } from '../../docs/games/foldlight/world-grid.js';
+import { BAND_HEIGHT, DIRECTIONS, LEVEL, SIZE, TILE, WIDTH, bandAt, bandBase, coord } from '../../docs/games/foldlight/grid.js';
+import { MIN_Y, MAX_Y, adjacent, bit, index, oppositeFace, seedHash } from '../../docs/games/foldlight/world-grid.js';
 import { EYE, Explorer, Land, prepareChunkSteps } from '../../docs/games/foldlight/spatial.js';
 import { POSITION_SCALE } from '../../docs/games/foldlight/kit-mesh.js';
-import { buildCastleSteps, connectivity, overlookAt, sockets } from '../../docs/games/infinite-castle/world.js';
+import { sockets } from '../../docs/games/infinite-castle/world.js';
 import { Glider, traceSphere } from '../../docs/games/infinite-castle/flight.js';
+import { CastleLand } from '../../docs/games/infinite-castle/collision.js';
+import { buildCameraPacket } from '../../docs/games/infinite-castle/collision-packet.js';
 import { buildPalaceMesh } from '../../docs/games/infinite-castle/palace-mesh.js';
-import { buildVistaPacket, VISTA_STRIDE } from '../../docs/games/infinite-castle/vista-proxy.js';
-import { wellAt } from '../../docs/games/infinite-castle/castle-field.js';
+import { buildVistaPacket, vistaTemplateParts, VISTA_STRIDE } from '../../docs/games/infinite-castle/vista-proxy.js';
+import { macroEntry, macroVolumeParts } from '../../docs/games/infinite-castle/macro-wfc.js';
 import { PalaceFixtures, unpackFixtures } from '../../docs/games/infinite-castle/fixtures.js';
 import { Matrix4, Scene, ShaderMaterial, Vector3 } from '../../docs/assets/vendor/three/three.module.js';
-import { DECK_BY_NAME, KEEP_BY_NAME } from '../../docs/games/infinite-castle/palace-catalog.js';
 import { voxelHeightOffset } from '../../docs/games/infinite-castle/district-light.js';
-import { keepSockets } from '../../docs/games/infinite-castle/castle-topology.js';
 
+function packetBuffers(value, result = new Set()) {
+  if (ArrayBuffer.isView(value)) result.add(value.buffer);
+  else if (value && typeof value === 'object') for(const child of Object.values(value)) packetBuffers(child,result);
+  return result;
+}
 const scope = { messages: [], postMessage(message, transfer = []) {
-  const arrays = message.vistaPackets ?? [...Object.values(message.chunk ?? {}), ...Object.values(message.geometry ?? {})];
-  const expected = new Set(arrays.filter(ArrayBuffer.isView).map(a => a.buffer));
+  const expected = packetBuffers(message);
   assert.deepEqual(new Set(transfer), expected, 'Worker must transfer every packet buffer');
   assert.equal(transfer.length, expected.size, 'aliased buffers may only be transferred once');
   this.messages.push(structuredClone(message, { transfer }));
@@ -55,22 +58,10 @@ test('shared castle gates and shafts agree across all six district faces', () =>
   }
 });
 
-test('a density-driven closed face keeps the other three edges of the square open', () => {
-  const name = 'lantern-court', seed = seedHash(name), cx = 4, cz = -5, cy = -8;
-  assert.deepEqual(sockets(seed,cx,cz,cy,2), []);
-  assert.deepEqual(sockets(seed,cx,cz+1,cy,0), []);
-  assert.ok(!plan(name,cx,cz,cy).cells.some(c => c.role === 'overlook'));
-  const x = cx - ((cx - (seed & 1)) & 1), z = cz - ((cz - (seed >>> 1 & 1)) & 1);
-  const edges = [[x,z,1],[x,z+1,1],[x,z,2],[x+1,z,2]];
-  for (const [a,b,d] of edges) {
-    const [dx,dz] = DIRECTIONS[d], link = sockets(seed,a,b,cy,d);
-    assert.deepEqual(link,sockets(seed,a+dx,b+dz,cy,oppositeFace[d]));
-    assert.equal(link.length, Number(a !== cx || b !== cz || d !== 2));
-  }
-});
+// Macro socket reciprocity and negative-coordinate closed faces are tested
+// against the generated sectors in the companion contracts suite.
 
 const near = (a, b, tolerance = .0001) => assert.ok(Math.abs(a - b) <= tolerance, `${a} != ${b} (+/-${tolerance})`);
-const plan = (seed, cx, cz, cy) => finish(buildCastleSteps(seed, cx, cz, cy));
 const addr = c => index(c.x, c.y, c.z);
 const tileCentre = n => (n + .5) * TILE;
 
@@ -79,6 +70,7 @@ function installCells(land, p, cells = p.cells) {
   const geometry = finish(buildPalaceMesh(cells, true));
   const chunk = finish(prepareChunkSteps({ ...p, detail: true, cells: [], geometry }));
   Object.assign(chunk, { flightFaces: geometry.flightFaces, flightBins: geometry.flightBins, flightSkip: geometry.flightSkip });
+  if (land instanceof CastleLand) Object.assign(chunk, finish(buildCameraPacket(geometry)));
   land.install(chunk);
   return geometry;
 }
@@ -88,38 +80,32 @@ function footing(land, x, z, y) {
   assert.ok(land.clear(x, floor + .04, z, floor + 1.8), `blocked walker at ${x},${floor},${z}`);
 }
 
-test('all six district joins carry a continuous physical path, including tower switchbacks', () => {
-  const seed = 'ember-well', p = plan(seed, 0, 0, 0), land = new Land();
-  installCells(land, p);
-  const styles = new Set();
-  for (const [d, [dx, dz]] of DIRECTIONS.entries()) {
-    const other = plan(seed, dx, dz, 0);
-    installCells(land, other);
-    for (const g of p.topology.gates[d]) {
-      assert.deepEqual(g, other.topology.gates[oppositeFace[d]].find(s => s.lane === g.lane));
-      styles.add(g.style);
-      const x = dx ? dx > 0 ? WIDTH : 0 : tileCentre(g.lane);
-      const z = dz ? dz > 0 ? WIDTH : 0 : tileCentre(g.lane);
-      const y = g.y * LEVEL;
-      for (let t = -TILE / 2; t <= TILE / 2; t += .25) footing(land, x + t * dx, z + t * dz, y);
-      assert.equal(land.trace(x - dx * 4, z - dz * 4, dx * 8, dz * 8, y + .08, y + 1.8), 1);
-      for (const [side, f] of [[p, d], [other, oppositeFace[d]]]) {
-        const c = side.cells.find(c => c.contract?.lane === g.lane && c.y === g.y &&
-          (f === 0 ? c.z === 0 : f === 2 ? c.z === SIZE - 1 : f === 1 ? c.x === SIZE - 1 : c.x === 0));
-        assert.ok(c && c.ports & bit(f));
-        assert.deepEqual(c.contract, g);
-        if (g.style === 'hall') {
-          assert.equal(c.hallId, g.hallId);
-          assert.equal(c.ridgeAxis, g.ridgeAxis);
-          for (const mask of [c.hallMask, c.roofMask, c.railMask]) assert.ok(mask & bit(f));
-        }
-      }
+// Test the physical assembly independently of where a WFC seed places it.
+// A single core must join both adjacent bands without an implicit elevator.
+const cell = (x,y,z,kind,form,ports=0,dir=0) => ({x,y,z,kind,form,ports,dir,variation:4,
+  mountFace:4,fixture:{type:'none'},lighting:{paper:'warm'},underside:'coffer'});
+
+test('lateral connectors carry walking feet through real adjacent district meshes', () => {
+  for(const [d,[dx,dz]] of DIRECTIONS.entries()) for(const form of ['bridge','shoji-gallery']) {
+    const land=new Land();
+    const [x,z]=[dx>0?SIZE-1:dx<0?0:4,dz>0?SIZE-1:dz<0?0:4];
+    for(const [cx,cz,xx,zz] of [[0,0,x,z],[dx,dz,x-dx*(SIZE-1),z-dz*(SIZE-1)]]) {
+      installCells(land,{cx,cy:0,cz,cells:[cell(xx,0,zz,'deck',form,bit(d)|bit(oppositeFace[d]))]});
     }
+    const sx=tileCentre(x), sz=tileCentre(z);
+    for(let i=0;i<=TILE;i+=.25) footing(land,sx+i*dx,sz+i*dz,0);
+    assert.equal(land.trace(sx,sz,dx*TILE,dz*TILE,.08,1.8),1);
   }
-  assert.deepEqual(styles, new Set(['hall', 'bridge']));
-  for (const cy of [-1, 1]) installCells(land, plan(seed, 0, 0, cy));
-  assert.ok(p.topology.shafts.length);
-  for (const { x, z, dir } of p.topology.shafts) {
+});
+
+test('tower switchbacks carry feet up through the top and bottom band boundaries', () => {
+  const land=new Land(),x=4,z=4,dir=0;
+  for(const cy of [-1,0,1]) {
+    const cells=[];
+    for(let y=MIN_Y;y<=MAX_Y;y++) cells.push(cell(x,y,z,'core','paper-shaft',1,dir));
+    installCells(land,{cx:0,cz:0,cy,cells});
+  }
+  {
     const [dx, dz] = DIRECTIONS[dir];
     const at = (u, depth) => [tileCentre(x) + dx * (4 - depth) - dz * u, tileCentre(z) + dz * (4 - depth) + dx * u];
     // Trace the two actual lanes instead of treating a shaft as an elevator.
@@ -140,14 +126,10 @@ test('all six district joins carry a continuous physical path, including tower s
   }
 });
 
-test('terminal stair towers close and decorative pagoda tiers share a different band contract', () => {
-  const name = 'lantern-court', seed = seedHash(name);
-  const p = plan(name, -3, -3, -2);
-  const terminal = p.cells.find(c => c.kind === 'core' && c.shaftTop);
-  assert.ok(terminal && terminal.y === MAX_Y);
-  assert.ok(!sockets(seed, p.cx, p.cz, p.cy, 4).some(s => s.axisId === terminal.contract.axisId));
-  const land = new Land();
-  installCells(land, p, [terminal]);
+test('terminal stair tower closes the uphill run instead of exposing a phantom upper floor', () => {
+  const terminal={...cell(3,MAX_Y,4,'core','paper-shaft',1),shaftTop:true};
+  const p={cx:-3,cy:-2,cz:-3,cells:[terminal]},land=new Land();
+  installCells(land,p);
   const { x, y, z, dir } = terminal, [dx, dz] = DIRECTIONS[dir];
   const point = (u, depth) => [p.cx*WIDTH + tileCentre(x) + dx*(4-depth) - dz*u,
     p.cz*WIDTH + tileCentre(z) + dz*(4-depth) + dx*u];
@@ -156,217 +138,63 @@ test('terminal stair towers close and decorative pagoda tiers share a different 
   const [ax, az] = point(1.6, 3.3);
   assert.equal(land.floor(ax, az, base+LEVEL, 0, base+1.6), undefined);
 
-  const cx = -6, cz = -4, cy = -18;
-  const socket = keepSockets(seed,cx,cz,cy,4)[0];
-  assert.ok(socket);
-  assert.deepEqual(keepSockets(seed,cx,cz,cy+1,5), [socket]);
-  const lower = plan(name,cx,cz,cy), upper = plan(name,cx,cz,cy+1);
-  const a = lower.cells.find(c => c.keepSocket?.id === socket.id);
-  const b = upper.cells.find(c => c.keepSocket?.id === socket.id);
-  assert.equal(a?.form, 'pagoda-base');
-  assert.equal(b?.form, 'pagoda-cap');
-  assert.equal(a.variation, b.variation);
-  assert.equal(b.supportSocket, socket.id);
-  for (const [plan, cell] of [[lower,a],[upper,b]]) installCells(land,plan,[cell]);
-  const px = cx*WIDTH + tileCentre(a.x), pz = cz*WIDTH + tileCentre(a.z), seam = bandBase(cy+1);
-  for (const y of [seam-.25,seam-.215,seam-.12]) {
-    assert.ok(traceSphere(land,px-3.85,y,pz,3.85,0,0,{radius:.008}).hit, `open pagoda drum at ${y}`);
-  }
 });
 
-test('a 400m pagoda shares its structural axis, material and support across every band', () => {
-  const name = 'lantern-court', seed = seedHash(name), cx = -10, cz = -7;
-  const run = keepSockets(seed,cx,cz,-15,4)[0];
-  assert.ok(run?.first === -15 && run.last === -2);
-  assert.ok((run.last - run.first + 1) * BAND_HEIGHT > 400);
-  assert.deepEqual(keepSockets(seed,cx,cz,run.first,5), []);
-  assert.deepEqual(keepSockets(seed,cx,cz,run.last,4), []);
-  let finish;
-  for (let cy = run.first; cy <= run.last; cy++) {
-    const p = plan(name,cx,cz,cy), cells = p.cells.filter(c => c.keepSocket?.id === run.id);
-    assert.equal(cells.length, MAX_Y - MIN_Y + 1);
-    const variants = new Set(cells.map(c => c.form));
-    const last = cy === run.last;
-    assert.deepEqual(variants, cy === run.first ? new Set(['pagoda-base','pagoda-stage']) :
-      last ? new Set(['pagoda-stage','pagoda-cap']) : new Set(['pagoda-stage']));
-    finish ??= cells[0].variation;
-    for (const c of cells) {
-      assert.deepEqual([c.x,c.z,c.variation,c.ridgeAxis],[run.x,run.z,finish,run.ridgeAxis]);
-      if (c.y === MIN_Y && cy !== run.first) assert.equal(c.supportSocket, run.id);
-    }
-    if (!last) sameArray(keepSockets(seed,cx,cz,cy,4), keepSockets(seed,cx,cz,cy+1,5));
-  }
-});
+// The old 400m pagoda and square circulation witness were a different grammar.
+// The contracts suite checks the actual five-tier pagoda, compound footprints,
+// physical load graph, rendered envelopes and every adjoining macro face.
 
-test('solved route graph reaches each gate, ramp, landing and tower across bands', () => {
-  const shaftCounts = new Set(), floorCounts = new Set();
-  for (const name of ['lantern-court', 'ember-well', 'night-bridge']) {
-    const nodes = new Map(), seed = seedHash(name);
-    const key = (x, y, z) => `${x},${y},${z}`;
-    for (const cy of [-1, 0, 1]) for (const cx of [0, 1]) for (const cz of [0, 1]) {
-      const { modules, topology } = finish(connectivity(seed, cx, cz, cy));
-      const levels = new Set();
-      shaftCounts.add(topology.shafts.length);
-      for (const [i, m] of modules.entries()) {
-        if (m.kind === K.air) continue;
-        const c = coordinates[i], x = cx * SIZE + c.x, y = cy * (MAX_Y - MIN_Y + 1) + c.y, z = cz * SIZE + c.z;
-        nodes.set(key(x, y, z), { x, y, z, m });
-        if (m.kind === K.deck) levels.add(c.y);
-      }
-      floorCounts.add(levels.size);
-      for (const axis of topology.shafts) for (let h = MIN_Y; h <= MAX_Y; h++) {
-        const m = modules[index(axis.x, h, axis.z)];
-        assert.equal(m.kind, K.core);
-        assert.equal(m.contract.axisId, axis.axisId);
-        assert.equal(m.dir, axis.dir);
+test('both generated starts stand on the real gallery; the well view opens onto unobstructed depth', () => {
+  for(const name of ['lantern-court','night-bridge']) {
+    const ordinary=macroEntry(name,false),well=macroEntry(name,true),land=new Land();
+    const [wx,wy,wz]=well.voidTarget;
+    assert.ok(well.y>ordinary.y+2*LEVEL && well.depth>32);
+    // Install *actual district packets* across the vertical query, including
+    // both sides of any horizontal district boundary at the rim.
+    const blocks=new Set();
+    for(const start of [ordinary,well]) blocks.add(`${start.cx},${start.cz}`);
+    blocks.add(`${Math.floor(wx/WIDTH)},${Math.floor(wz/WIDTH)}`);
+    for(const key of blocks) {
+      const [cx,cz]=key.split(',').map(Number);
+      for(let cy=bandAt(wy);cy<=well.cy;cy++) {
+        const {chunk}=solve({seed:name,cx,cz,cy,detail:true});land.install(chunk);
       }
     }
-    const seen = new Set(), queue = [nodes.values().next().value];
-    for (const n of queue) {
-      if (seen.has(n)) continue;
-      seen.add(n);
-      const { x, y, z, m } = n;
-      for (const [d, [dx, dz]] of DIRECTIONS.entries()) if (m.ports & bit(d)) {
-        const other = nodes.get(key(x + dx, y, z + dz));
-        if (x + dx >= 0 && x + dx < 2 * SIZE && z + dz >= 0 && z + dz < 2 * SIZE) {
-          assert.ok(other, `opening onto air at ${x},${y},${z} face ${d}`);
-        }
-        if (other) { assert.ok(other.m.ports & bit(oppositeFace[d])); queue.push(other); }
-      }
-      for (const dy of [-1, 1]) {
-        const other = nodes.get(key(x, y + dy, z));
-        if (!other) continue;
-        const sameTower = m.kind === K.core && other.m.kind === K.core && other.m.contract.axisId === m.contract.axisId;
-        const [low, high] = dy > 0 ? [m, other.m] : [other.m, m];
-        const flight = low.kind === K.stair && high.kind === K.landing && low.dir === high.dir;
-        if (sameTower || flight) queue.push(other);
-      }
+    for(const {x,y,z,partId} of [ordinary,well]) {
+      const parts=macroVolumeParts(name,[x-.1,y-.2,z-.1],[x+.1,y+.01,z+.1]);
+      assert.ok(parts.some(p=>p.id===partId && p.role==='gallery'));
+      footing(land,x,z,y);
     }
-    assert.equal(seen.size, nodes.size, `${name}: disconnected route voxels`);
-  }
-  assert.ok(shaftCounts.has(0) && shaftCounts.has(1) && shaftCounts.has(2));
-  assert.ok(floorCounts.size > 1 && Math.max(...floorCounts) >= 5, `level counts: ${[...floorCounts]}`);
-});
-
-test('mirrors and load paths leave walkways, headroom and launch volumes clear', () => {
-  let mirrors = 0, piers = 0, braces = 0, drops = 0;
-  const mounts = new Set();
-  for (const seed of ['lantern-court', 'ember-well', 'night-bridge']) for (const cy of [-1, 0, 1]) {
-    const { cells, reserved } = plan(seed, 0, 0, cy);
-    const placed = new Map(cells.map(c => [addr(c), c])), keepOut = new Set(reserved);
-    for (const c of cells) {
-      if (c.kind === 'keep') mounts.add(c.orientation);
-      if (c.orientation !== 4) {
-        assert.equal(c.kind, 'keep');
-        for (const face of [4, 5]) {
-          const i = adjacent(addr(c), face);
-          assert.ok(i >= 0 && !placed.has(i) && !keepOut.has(i), 'rotated keep intrudes on occupied course');
-        }
+    assert.equal(land.floor(wx,wz,well.y,0,wy),undefined,'unexpected floor at courtyard centre');
+    assert.equal(traceSphere(land,wx,well.y-.5,wz,0,wy-well.y+1,0).hit,false);
+    const yaw=Math.atan2(well.x-wx,well.z-wz);
+    near(Math.cos(yaw-well.yaw),1);
+    const part=buildVistaPacket({seed:name,lod:2,worldX:wx,worldY:(well.y+wy)/2,worldZ:wz,step:5,height:well.y-wy});
+    assert.equal(part.length,VISTA_STRIDE,'expected the hollow atrium template centred on the void');
+    const template=part[8], turns=Math.round(part[6]/(Math.PI/2));
+    assert.equal(template,4);near(part[7],0);
+    for(const lod of [2,3]) {
+      const faces=vistaTemplateParts(template,lod);
+      for(let i=0;i<faces.length;i+=10) {
+        const [u,,v,w,,d]=faces.subarray(i,i+6);
+        assert.ok(Math.abs(u)>w/2+.18 || Math.abs(v)>d/2+.18,`LOD${lod}: floor seals courtyard shaft`);
       }
-      if (c.role === 'drop') { drops++; assert.equal(c.fixture.type, 'pair'); }
-      if (c.kind === 'stair') assert.match(c.fixture.type, /^(lantern|pair)$/);
-      if (c.underside === 'mirror') {
-        mirrors++;
-        const below = adjacent(addr(c), 5);
-        assert.ok(below >= 0 && !placed.has(below) && !keepOut.has(below));
-        assert.equal(c.orientation, 4);
-        if (c.kind === 'keep') {
-          const { lower, upper, flip } = KEEP_BY_NAME[c.form];
-          assert.ok(!lower && !upper && !flip);
-        } else assert.ok(c.kind === 'deck' && !DECK_BY_NAME[c.form].crown);
-      }
-      for (const s of [...c.supports, ...c.struts]) {
-        const anchor = placed.get(s.anchor);
-        assert.ok(anchor && anchor !== c, 'dangling support');
-        if (s.depth > 0) { piers++; assert.equal(c.y - anchor.y, s.depth); assert.equal(anchor.kind, 'keep'); }
-        else braces++;
-        const length = Math.hypot(...s.to.map((v, k) => v - s.from[k])), count = Math.ceil(length / .14);
-        for (let j = 0; j <= count; j++) {
-          const [x, y, z] = s.from.map((v, k) => v + (s.to[k] - v) * j / count);
-          const i = index(c.x + Math.floor(.5 + x / TILE), c.y + Math.floor(y / LEVEL), c.z + Math.floor(.5 + z / TILE));
-          if (i !== addr(c) && i !== s.anchor) assert.ok(!placed.has(i) && !keepOut.has(i), `support crosses voxel ${i}`);
-        }
-      }
+      near(Math.cos(turns*Math.PI/2-part[6]),1);
     }
   }
-  assert.ok(mirrors > 10 && piers > 0 && braces > 0 && drops > 0, 'unexercised architecture case');
-  assert.deepEqual(mounts, new Set([0, 1, 2, 3, 4, 5]));
-});
-
-test('a giant well has no fake spawn, silhouette, geometry or collision, and walkable routes surround it', () => {
-  const name = 'lantern-court', seed = seedHash(name), w = wellAt(seed, -4.5 * WIDTH, 0, 4.5 * WIDTH), land = new Land();
-  assert.ok(w.top - w.bottom > 1000);
-  const wx = (w.cx + .5) * WIDTH, wz = (w.cz + .5) * WIDTH;
-  for (let cy = w.low; cy < w.high; cy++) {
-    for (const dx of [-1, 0, 1]) for (const dz of [-1, 0, 1]) {
-      const cx = w.cx + dx, cz = w.cz + dz, p = plan(name, cx, cz, cy);
-      assert.equal(p.spawn, null);
-      assert.equal(p.cells.length, 0);
-      assert.equal(p.topology.gates.flat().length + p.topology.shafts.length, 0);
-      const proxy = buildVistaPacket({ seed, lod: 2, ix: cx, iy: cy, iz: cz,
-        worldX: (cx + .5) * WIDTH, worldY: (cy + .5) * BAND_HEIGHT, worldZ: (cz + .5) * WIDTH });
-      assert.equal(proxy.length, 0);
-    }
-    for (const detail of [false, true]) {
-      const { chunk, geometry } = solve({ seed: name, cx: w.cx, cz: w.cz, cy, detail, rayScene: true });
-      assert.equal(chunk.spawn, null);
-      assert.ok(geometry.bounds.every(Number.isFinite));
-      assert.ok(['position','index','palette','lamps','fixtures','lightVoxels'].every(k => !geometry[k].length));
-      if (detail) {
-        assert.ok(['floors','boxes','flightFaces'].every(k => !chunk[k].length));
-        land.install(chunk);
-      }
-    }
-  }
-  for (const cy of [w.low - 1, w.high]) assert.ok(plan(name, w.cx, w.cz, cy).cells.length, 'well must have bounded height');
-  assert.equal(land.floor(wx, wz), undefined);
-  assert.equal(traceSphere(land, wx, w.bottom + 1, wz, 0, w.top - w.bottom - 2, 0).hit, false);
-
-  // Traverse around the hole through the fitted gates of the real solved rim;
-  // never infer an edge merely from adjacent district coordinates.
-  const rim = new Map(), reached = new Set();
-  for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) {
-    const cx = w.cx + dx, cz = w.cz + dz, p = plan(name, cx, cz, 0);
-    if (p.spawn) rim.set(coord(cx, cz), p);
-  }
-  let closedFaces = 0;
-  const stack = [rim.values().next().value];
-  for (const p of stack) {
-    if (reached.has(p)) continue;
-    reached.add(p);
-    for (const [d, [dx, dz]] of DIRECTIONS.entries()) {
-      const other = rim.get(coord(p.cx + dx, p.cz + dz));
-      const crossing = c => (c.ports & bit(d)) && (dx === -1 ? c.x === 0 : dx === 1 ? c.x === SIZE-1 : dz === -1 ? c.z === 0 : c.z === SIZE-1);
-      const outward = p.cells.filter(crossing);
-      assert.equal(outward.length, p.topology.gates[d].length);
-      if (!outward.length) { closedFaces++; continue; }
-      if (!other) continue;
-      assert.deepEqual(p.topology.gates[d], other.topology.gates[oppositeFace[d]]);
-      stack.push(other);
-    }
-  }
-  assert.ok(closedFaces >= 12);
-  assert.equal(reached.size, rim.size);
-  const start = overlookAt(name), packet = solve({ seed: name, ...start, detail: true });
-  const overlook = packet.chunk.overlook;
-  assert.ok(overlook);
-  land.install(packet.chunk);
-  const x = start.cx * WIDTH + overlook.x, z = start.cz * WIDTH + overlook.z;
-  footing(land, x, z, overlook.y + start.cy * BAND_HEIGHT);
-  assert.ok(wellAt(seed, x - Math.sin(overlook.yaw) * WIDTH, 0, z - Math.cos(overlook.yaw) * WIDTH).inside,
-    'overlook must face the real well');
 });
 
 test('one continuous six-bay hall has an unobstructed floor beneath its shared canopy', () => {
-  const seed = 'castle-volume-0', cx = -8, cz = -5, cy = -4;
-  const p = plan(seed, cx, cz, cy), hall = p.cells.filter(c => c.role === 'great-hall');
-  const byCell = new Map(hall.map(c => [addr(c), c]));
-  assert.equal(hall.length, 6);
-  assert.equal(new Set(hall.map(c => c.hallId)).size, 1);
-  assert.equal(new Set(hall.map(c => c.ridgeAxis)).size, 1);
-  assert.equal(hall.filter(c => c.hallCanopy).length, 1);
-  const land = new Land();
-  land.install(solve({ seed, cx, cz, cy, detail: true }).chunk);
+  const cx=0,cy=0,cz=0,land=new Land(),hall=[];
+  for(let x=2;x<5;x++) for(let z=2;z<4;z++) {
+    const mask=(x>2?8:0)|(x<4?2:0)|(z>2?1:0)|(z<3?4:0);
+    const c={...cell(x,0,z,'deck','shoji-gallery',mask),hallId:'open-hall',hallRoof:false,hallMask:mask,
+      railMask:mask,roofMask:mask};
+    if(x===2&&z===2) c.hallCanopy={center:[28,24],half:[12,8],ridgeAxis:1};
+    hall.push(c);
+  }
+  const byCell=new Map(hall.map(c=>[addr(c),c]));
+  installCells(land,{cx,cy,cz,cells:hall});
   let joins = 0;
   for (const c of hall) for (const d of [1, 2]) {
     const neighbor = byCell.get(adjacent(addr(c), d));
@@ -402,44 +230,54 @@ test('a corner hall joins floor and roof across districts without covering its o
     footing(land,x,z,0);
     const ceiling = traceSphere(land,x,2.2,z,0,1.5,0,{radius:.025});
     assert.ok(ceiling.hit && ceiling.normal[1] < -.96);
-    near(2.2 + 1.5 * ceiling.fraction, 2.79 - .18 - .025, .009);
+    near(2.2 + 1.5 * ceiling.fraction, 2.96 - .18 - .025, .009);
   }
   assert.equal(traceSphere(land, WIDTH+12, 2.2, 44, 0,1.5,0,{radius:.025}).hit,false);
 });
 
 test('a sliding shoji moves its visible leaf, local light and collider together', () => {
-  const land = new Land(), p = { cx: 0, cz: 0, cy: 0, cells: [{ x: 2, z: 2, y: 0, kind: 'deck',
+  const land = new CastleLand(), p = { cx: 0, cz: 0, cy: 0, cells: [{ x: 2, z: 2, y: 0, kind: 'deck',
     form: 'shoji-gallery', ports: 5, variation: 5, fixture: { type: 'none' }, lighting: { paper: 'warm', exits: 0 } }] };
   const geo = installCells(land, p), chunk = land.at(tileCentre(2), tileCentre(2));
   chunk.view = { pos: new Vector3(), minD: 0, fixtures: unpackFixtures(geo.fixtures) };
   const door = chunk.view.fixtures.find(i => i.kind === 2);
   assert.ok(door);
-  const box = chunk.boxes.subarray(door.boxIndex * 6, door.boxIndex * 6 + 6);
+  assert.equal(chunk.doors.length, 1);
+  const original = chunk.boxes.slice(), bins = chunk.boxBins.slice();
   const previous = globalThis.matchMedia, material = new ShaderMaterial();
   globalThis.matchMedia = () => ({ matches: false });
   let fixtures;
   try {
     fixtures = new PalaceFixtures(new Scene(), material, false);
-    const pose = x => new Vector3(x, door.y + 1, door.z);
-    const aim = () => traceSphere(land, door.x, door.y + 1, door.z + .2, 0, 0, -.4, { radius: .04 }).hit;
+    const pose = x => new Vector3(x, door.y + 1, door.z + 1);
+    const aim = (x, z) => traceSphere(land, x, door.y + 1, z + .35, 0, 0, -.7, { radius: .04 }).hit;
+    const walk = (x, z) => land.trace(x, z + .22, 0, -.44, door.y + .1, door.y + 1.8) < 1;
     const check = () => {
       const matrix = new Matrix4();
       fixtures.batches[2].mesh.getMatrixAt(0, matrix);
+      const box = chunk.doors[0].box;
       const center = [0, 1, 2].map(k => (box[k] + box[k + 3]) / 2);
       const lights = [];
       fixtures.lights((x, y, z) => lights.push([x, y, z]));
       assert.equal(lights.length, 1);
       for (let k = 0; k < 3; k++) near(lights[0][k], center[k]);
       near(matrix.elements[12], center[0]); near(matrix.elements[14], center[2]);
-      return center[0];
+      assert.ok(aim(center[0], center[2]) && walk(center[0], center[2]));
+      return center;
     };
-    fixtures.sample([chunk], pose(door.x + 12)); fixtures.update(.1, true);
-    const closed = check(); assert.ok(aim());
-    fixtures.sample([chunk], pose(door.x)); fixtures.update(.1, true);
-    assert.ok(check() > closed + .5); assert.equal(aim(), false);
-    fixtures.sample([chunk], pose(door.x + 12));
-    for (let i = 0; i < 50; i++) fixtures.update(.05, !i);
-    near(check(), closed); assert.ok(aim());
+    const sample = x => {
+      const observer = pose(x);
+      land.updateDoors(.1, observer, true);
+      fixtures.sample([chunk], observer); fixtures.update(.1, true);
+      return check();
+    };
+    const closed = sample(door.x + 12), open = sample(door.x);
+    assert.ok(Math.hypot(open[0]-closed[0], open[2]-closed[2]) >= 1);
+    assert.equal(aim(closed[0], closed[2]), false);
+    assert.equal(walk(closed[0], closed[2]), false);
+    assert.deepEqual(sample(door.x + 12), closed);
+    assert.deepEqual(chunk.boxes, original);
+    assert.deepEqual(chunk.boxBins, bins, 'moving leaves must not update static collision bins');
   } finally {
     fixtures?.dispose(); material.dispose();
     if (previous === undefined) delete globalThis.matchMedia; else globalThis.matchMedia = previous;
@@ -447,17 +285,16 @@ test('a sliding shoji moves its visible leaf, local light and collider together'
 });
 
 test('a walker crosses flat and sloped diagonal bridges in both directions without phantom flooring', () => {
-  for (const [seed, cx, cz, sloped] of [['lantern-court', 1, -2, true], ['ember-well', -1, -2, false]]) {
-    const p = plan(seed, cx, cz, 0), land = new Land(), [bridge] = p.topology.bridges;
-    assert.ok(bridge);
-    const heads = p.cells.filter(c => c.role === 'bridgehead');
-    assert.equal(heads.length, 2);
-    assert.equal(heads.filter(c => c.bridgeSpan?.id === bridge.id).length, 1);
+  for (const sloped of [true,false]) {
+    const cx=1,cz=-2,seed='diagonal geometry';
+    const bridge={id:'span',from:[20,0,20],to:[52,sloped?LEVEL:0,52],width:2.4,platformHalf:3.24};
+    const heads=[{...cell(2,0,2,'deck','court',15),railMask:15,bridgeSpan:bridge},
+      {...cell(6,Number(sloped),6,'deck','court',15),railMask:15}];
+    const land=new Land();installCells(land,{cx,cy:0,cz,cells:heads});
     const { from, to } = bridge;
     const dx = to[0] - from[0], dz = to[2] - from[2], run = Math.hypot(dx, dz);
     assert.ok(Math.min(Math.abs(dx), Math.abs(dz)) > 2 * TILE);
     assert.equal(Math.abs(to[1] - from[1]) >= LEVEL - .001, sloped);
-    land.install(solve({ seed, cx, cz, cy: 0, detail: true }).chunk);
     const mx = cx * WIDTH + (from[0] + to[0]) / 2, mz = cz * WIDTH + (from[2] + to[2]) / 2;
     const my = (from[1] + to[1]) / 2;
     for (const lane of [-.6, 0, .6]) {
@@ -486,33 +323,43 @@ test('a walker crosses flat and sloped diagonal bridges in both directions witho
   }
 });
 
-test('preview streaming keeps a compact neighborhood and expands when play begins', () => {
-  const stream = new PalaceStream('lantern-court', { chunks: new Map(), drop() {} }, false, () => {}, () => {}, '');
-  const pose = { x: WIDTH / 2, y: 0, z: WIDTH / 2, yaw: 0 };
-  stream.setPreview(true);
-  stream.focus(pose);
-  const preview = stream.wanted.size;
-  stream.setPreview(false);
-  stream.focus(pose);
-  const playing = stream.wanted.size;
-  assert.ok(preview > 0 && preview <= 12, `preview requested ${preview} districts`);
-  assert.ok(playing > preview && playing <= 46, `play requested ${playing} districts`);
-  stream.dispose();
-});
-
-test('looking up favors the upper outline without evicting detailed districts', () => {
-  const stream = new PalaceStream('lantern-court', { chunks: new Map() }, false, () => {}, () => {}, '');
-  stream.setPreview(true);
-  const pose = { x: WIDTH / 2, y: 0, z: WIDTH / 2, yaw: 0 };
-  const detail = () => [...stream.wanted.values()].filter(job => job.detail).map(job => job.key);
-  const above = () => [...stream.wanted.values()].filter(job => job.cy > 0).length;
-  stream.focus(pose);
-  const before = above(), required = detail();
-  stream.focus({ ...pose, pitch: 1.3 });
-  assert.deepEqual(detail(), required);
-  assert.ok(above() > before);
-  assert.equal(stream.wanted.size, 12);
-  stream.dispose();
+test('entry waits for the complete collision ring and last omnidirectional proxy to install', () => {
+  const s=new PalaceStream('lantern-court',new Land(),false,()=>{},assert.fail,'');
+  const pose={x:WIDTH/2,y:0,z:WIDTH/2,yaw:0};
+  try {
+    const installed=new Set();
+    s.view={vista:{pending:0,isReady:key=>installed.has(key)},drop(){},dropProxy(){}};
+    s.setPreview(true);s.focus(pose);
+    const fine=[...s.wanted.values()].filter(j=>j.detail), far=[...s.vistaWanted.keys()];
+    assert.ok(fine.length>1 && far.length>0, 'preview must request real collision neighbours and scenery');
+    s.focus({...pose,yaw:Math.PI,pitch:1.3});
+    for(const job of fine) assert.ok(s.wanted.get(job.key)?.detail, 'turn evicted a collision reserve');
+    assert.ok(far.every(k=>s.vistaWanted.has(k)),'turn evicted the warmup shell');
+    for(const job of s.wanted.values()) if(job.detail) s.land.install({...job});
+    s.updateWarmupReady(); assert.equal(s.entryReady,false,'collision alone opened entry');
+    for(const key of s.vistaWanted.keys()) {s.proxies.set(key,{key});installed.add(key);}
+    const missing=fine[0]; s.land.drop(missing.key);
+    s.updateWarmupReady(); assert.equal(s.entryReady,false,'proxy-only collision neighbour opened entry');
+    s.land.install({...missing,detail:false});
+    s.updateWarmupReady(); assert.equal(s.entryReady,false,'outline must not count as a collision district');
+    s.land.install({...missing});
+    const key=far.at(-1), delivered=s.proxies.get(key);
+    s.proxies.delete(key);s.vistaReady.set(key,delivered);
+    s.updateWarmupReady();assert.equal(s.entryReady,false,'queued, uninstalled last proxy opened entry');
+    installed.delete(key);
+    s.local=true; // No more worker replies; only the render upload can unblock entry.
+    let mayUpload=false;
+    s.view.installProxy=job=>{assert.equal(job.key,key);s.view.vista.pending=1;};
+    s.view.vista.advance=()=>{
+      if(mayUpload && s.view.vista.pending){installed.add(key);s.view.vista.pending=0;}
+    };
+    s.scheduled=true;
+    assert.equal(s.pump(),true,'deferred upload must request the next frame, without another worker packet');
+    assert.equal(s.entryReady,false,'deferred GPU install opened entry');
+    assert.ok(s.proxies.has(key));
+    mayUpload=true;s.pump();
+    assert.equal(s.entryReady,true,'last GPU completion alone must automatically unlock entry');
+  } finally {s.dispose();}
 });
 
 test('four LODs preserve eight collision neighbors, middle depth bands and the distant horizon', () => {
@@ -533,9 +380,16 @@ test('four LODs preserve eight collision neighbors, middle depth bands and the d
         assert.ok(byLod(0).length <= 9 && byLod(0).every(j => j.detail && !j.proxy));
         assert.ok(byLod(1).every(j => !j.detail && !j.proxy && j.distance <= 220));
         assert.ok(byLod(1).some(j => j.distance > 146));
-        for (const [lod, count, lo, hi] of [[2, coarse ? 156 : 228, 200, 632], [3, coarse ? 54 : 102, 564, 1600]]) {
+        for (const [lod, lo, hi] of [[2,0,652],[3,555,1600]]) {
           const jobs = byLod(lod);
-          assert.ok(jobs.length <= count && jobs.every(j => j.proxy && !j.detail && j.distance >= lo && j.distance <= hi));
+          assert.ok(jobs.length && jobs.every(j => j.proxy && !j.detail));
+          for(const j of jobs) {
+            const gaps=[j.worldX-pose.x,j.worldY-pose.y,j.worldZ-pose.z].map(Math.abs);
+            const half=[j.step/2,j.height/2,j.step/2];
+            const nearest=Math.hypot(...gaps.map((v,k)=>Math.max(0,v-half[k])));
+            const farthest=Math.hypot(...gaps.map((v,k)=>v+half[k]));
+            assert.ok(nearest<=hi+1e-5 && farthest>=lo-1e-5,`LOD${lod}: job nowhere near its shell`);
+          }
           assert.ok(jobs.some(j => j.distance > hi * .9), `LOD${lod} horizon lost`);
           assert.ok(jobs.some(j => j.worldY > pose.y + 2 * BAND_HEIGHT), 'vertical visibility lost');
           if (lod === 3) assert.ok(jobs.some(j => j.distance > 1500 && buildVistaPacket({ ...j, seed: stream.seedWord }).length), 'no actual horizon instances');
@@ -552,9 +406,7 @@ test('completed and in-flight proxy packets share a cap; stale results are disca
     s.focus({ x: 0, y: 1, z: 0 });
     const batches = [s.takeVista(), s.takeVista(), s.takeVista()];
     assert.ok(batches.every(b => b.vistaBatch.length === 8));
-    const first = batches[0].vistaBatch;
-    assert.deepEqual(new Set(first.map(job => job.lod)), new Set([2, 3]));
-    assert.ok(first.some(job => job.lod === 3 && job.distance > 1266));
+    assert.ok(batches.every(b=>b.vistaBatch.every(j=>s.vistaWanted.has(j.key)&&j.proxy)));
     assert.equal(new Set(batches.flatMap(b => b.vistaBatch.map(j => j.key))).size, 24);
     const response = b => ({ vistaPackets: b.vistaBatch.map(buildVistaPacket) });
     s.receive(batches[0], response(batches[0]));
@@ -663,7 +515,8 @@ test('pausing the stream cooperatively cancels every active worker job', () => {
   }
 });
 
-test('renderer queues layout changes and resizes before drawing in the same callback', () => {
+test('renderer queues layout changes and resizes before drawing in the same callback', async () => {
+  const {PalaceView} = await import('../../docs/games/infinite-castle/view.js');
   const events = [];
   const canvas = { width: 300, height: 150, clientWidth: 800, clientHeight: 450 };
   const camera = { aspect: 1, fov: 52, far: 0, position: { x: 0, y: 0, z: 0 },
@@ -741,7 +594,7 @@ test('rail gaps remain open to a flying sweep without opening the walking barrie
 test('visible roof slopes agree with flight contacts, walking heights and mirrored undersides', () => {
   const land = new Land();
   const cell = { kind: 'keep', form: 'kura', orientation: 4, underside: 'mirror', lighting: { paper: 'warm' },
-    variation: 4, x: 4, z: 4, y: 0, ridgeAxis: 1 };
+    variation: 4, x: 4, z: 4, y: 0, ridgeAxis: 1, clearance:{below:true}, composite:{id:'two-storey'} };
   const g = installCells(land, { cx: 0, cy: 0, cz: 0, cells: [cell] });
   const seen = new Set();
   for (let i = 0; i < g.index.length; i += 3) {
@@ -812,8 +665,7 @@ test('cold Worker transfers reproducible render, collision, light and silhouette
     globalThis.WorkerGlobalScope = class {};
     globalThis.self = new WorkerGlobalScope();
     self.postMessage = (data, transfer = []) => {
-      const arrays = data.vistaPackets ?? [...Object.values(data.chunk ?? {}), ...Object.values(data.geometry ?? {})];
-      const expected = new Set(arrays.filter(ArrayBuffer.isView).map(a => a.buffer));
+      const expected = (${packetBuffers.toString()})(data);
       const complete = expected.size === transfer.length && [...expected].every(b => transfer.includes(b));
       parentPort.postMessage({ data, complete }, transfer);
     };
@@ -839,13 +691,23 @@ test('cold Worker transfers reproducible render, collision, light and silhouette
   }
   try {
     const job = { seed: 'night-bridge', cx: -1, cz: 1, cy: 1 };
-    for (const detail of [true, false]) {
-      const input = { ...job, detail, rayScene: true, id: detail ? 1 : 2 };
+    for(const [id,well] of [[11,false],[12,true]]) {
+      const {entry}=await request({id,type:'entry',seed:job.seed,well});
+      assert.deepEqual(entry,macroEntry(job.seed,well),'entry must use the same cold-worker macro solution');
+    }
+    for (const [detail,rayScene,id] of [[true,true,1],[false,true,2],[false,false,4]]) {
+      const input = { ...job, detail, rayScene, id };
       const pending = request(input), expected = solve(input), data = await pending;
       compare(data.geometry, expected.geometry);
       compare(data.chunk, expected.chunk);
       for (const field of ['flightFaces', 'flightBins', 'flightSkip', 'floorBins', 'boxBins']) assert.equal(!!data.chunk[field]?.length, detail, field);
-      assert.equal(!!data.geometry.lightTriangles?.length, detail);
+      assert.equal(!!data.geometry.lightBVH?.nodes.length, rayScene);
+      assert.equal(!!data.geometry.lightBVH?.triangles.length, rayScene);
+      assert.equal(data.geometry.lightTriangles,undefined,'raw triangles redundantly cloned to UI');
+      if(detail) {
+        assert.strictEqual(data.chunk.cameraPosition.buffer,data.geometry.position.buffer);
+        assert.strictEqual(data.chunk.cameraIndex.buffer,data.geometry.index.buffer);
+      }
       assert.ok(data.geometry.lightVoxels.length && data.geometry.lightVoxels.length % 4 === 0);
     }
     const vistaBatch = [2, 3].map(lod => {

@@ -2,15 +2,17 @@ import { BAND_HEIGHT, WIDTH, LEVEL, bandAt, bandBase, coord } from '../foldlight
 import { districtJobs } from '../foldlight/district-stream.js';
 import { seedHash } from '../foldlight/world-grid.js';
 import { playableJobs, vistaJobs } from './vista-plan.js';
-import { buildVistaPacket } from './vista-proxy.js';
-
-const postpone = () => globalThis.scheduler?.yield?.() ?? new Promise(resolve => setTimeout(resolve, 0));
+const affinityHash = key => {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  return h >>> 0;
+};
 
 export class PalaceStream {
   constructor(seed, land, coarse, wake, fail, release) {
     Object.assign(this, { seed, land, coarse, wake, fail });
     this.workerPath = `./district.worker.min.js${release}`;
-    this.rayScene = Boolean(!coarse && globalThis.isSecureContext && globalThis.navigator?.gpu);
+    this.rayScene = false;
     this.workers = [];
     this.wanted = new Map();
     this.vistaWanted = new Map();
@@ -27,6 +29,9 @@ export class PalaceStream {
     this.ready = [];
     this.scheduled = true;
     this.preview = false;
+    this.warmup = { started: false, coarse: false, fine: false, vista: false, ready: false };
+    this.entryWaiters = new Map();
+    this.entryRequest = 0;
     this.request = 0;
     this.focusKey = new Float64Array(15).fill(NaN);
     try {
@@ -34,7 +39,7 @@ export class PalaceStream {
       const count = Math.max(1, Math.min(coarse ? 2 : 4, hardware - 1));
       for (let n = 0; n < count; n++) {
         const worker = new Worker(new URL(this.workerPath, import.meta.url), { type: 'module' });
-        const slot = { worker, job: null };
+        const slot = { worker, job: null, index: n };
         this.workers.push(slot);
         worker.onmessage = ({ data }) => {
           const job = slot.job;
@@ -50,16 +55,26 @@ export class PalaceStream {
     } catch { this.stopWorkers(); }
   }
 
+  reindexWorkers() {
+    this.workers.sort((a, b) => a.index - b.index);
+    this.workers.forEach((slot, index) => { slot.index = index; });
+  }
+
   retire(slot) {
     if (!slot.worker) return;
     clearTimeout(slot.timer);
     slot.timer = 0;
     slot.worker.terminate();
     slot.worker = null;
+    if (slot.job?.type === 'entry') {
+      this.entryWaiters.get(slot.job.id)?.reject(new Error('Entry worker stopped'));
+      this.entryWaiters.delete(slot.job.id);
+    }
     if (slot.job?.vistaBatch) for (const job of slot.job.vistaBatch) this.vistaActive.delete(job.key);
     else if (slot.job) this.active.delete(slot.job.key);
     slot.job = null;
     this.workers = this.workers.filter(item => item !== slot);
+    this.reindexWorkers();
     this.scheduled = true;
   }
 
@@ -68,10 +83,70 @@ export class PalaceStream {
     this.scheduled = true;
   }
 
+  dispatchEntry() {
+    if (!this.entryJob || this.dead) return false;
+    const slot = this.workers.find(item => !item.job);
+    if (!slot) return false;
+    const job = this.entryJob;
+    this.entryJob = null;
+    slot.job = job;
+    slot.timer = setTimeout(() => {
+      if (slot.job?.id !== job.id) return;
+      this.retire(slot);
+      const waiter = this.entryWaiters.get(job.id);
+      this.entryWaiters.delete(job.id);
+      waiter?.reject(new Error('Entry worker timeout'));
+      this.wake();
+    }, 30000);
+    try { slot.worker.postMessage(job); return true; }
+    catch (error) {
+      this.retire(slot);
+      this.entryWaiters.get(job.id)?.reject(error);
+      this.entryWaiters.delete(job.id);
+      return false;
+    }
+  }
+
+  entryPoint(well = false) {
+    if (this.dead) return Promise.reject(new Error('Stream disposed'));
+    if (!this.workers.length) return Promise.reject(new Error('District workers unavailable'));
+    const id = ++this.entryRequest;
+    return new Promise((resolve, reject) => {
+      this.entryWaiters.set(id, { resolve, reject });
+      this.entryJob = { type: 'entry', id, seed: this.seed, well };
+      this.scheduled = true;
+      this.dispatchEntry();
+      this.wake();
+    });
+  }
+
+  get entryReady() {
+    return Boolean(this.warmup.ready);
+  }
+
+  setRendererCapabilities({ webgpu = false } = {}) {
+    this.rayScene = Boolean(webgpu && globalThis.isSecureContext && globalThis.navigator?.gpu);
+    this.scheduled = true;
+  }
+
+  updateWarmupReady() {
+    if (!this.warmup.started) return;
+    this.warmup.fine = this.wanted.size > 0 && [...this.wanted.values()].filter(job => job.detail).every(job => this.land.chunks.get(job.key)?.detail);
+    const vista = this.view?.vista;
+    if (this.vistaWanted.size > 0 && vista?.pending > 0) {
+      this.warmup.vista = false;
+    } else {
+      this.warmup.vista = this.vistaWanted.size > 0 && [...this.vistaWanted.keys()].every(key =>
+        this.proxies.has(key) && (!vista?.isReady || vista.isReady(key)));
+    }
+    this.warmup.ready = this.warmup.fine && this.warmup.vista;
+  }
+
   setPreview(preview) {
     preview = Boolean(preview);
     if (preview === this.preview) return;
     this.preview = preview;
+    if (preview) this.warmup.started = true;
     this.focusKey.fill(NaN);
     this.scheduled = true;
   }
@@ -89,7 +164,7 @@ export class PalaceStream {
     if (same) return;
     this.focusKey.set(next);
     const motion = { y, yaw, vx, vy, vz, topBand: Infinity, falling };
-    const limit = this.preview ? (this.coarse ? 8 : 12) : Math.floor((this.coarse ? 26 : 40) * (1 - .11 * tier));
+    const limit = Math.floor((this.coarse ? 26 : 40) * (1 - .11 * tier));
     const jobs = districtJobs(x, z, this.coarse, motion);
     for (const job of jobs) {
       job.lod = job.detail ? 0 : job.skyline ? 2 : 1;
@@ -106,13 +181,13 @@ export class PalaceStream {
       }
       jobs.sort((a, b) => a.lod - b.lod || a.sightRank - b.sightRank);
     } else jobs.sort((a, b) => a.lod - b.lod || a.distance - b.distance);
-    const playable = this.preview ? jobs.slice(0, limit) : playableJobs(jobs, { x,y,z,yaw,pitch }, limit, this.wanted, this.coarse);
+    const playable = playableJobs(jobs, { x,y,z,yaw,pitch }, limit, this.wanted, this.coarse);
     this.wanted = new Map(playable.map(job => [job.key, job]));
     for (const key of this.deferred.keys()) if (!this.wanted.has(key)) this.deferred.delete(key);
     const vistaKey = [Math.floor(x / 20), Math.floor(y / 16), Math.floor(z / 20), next[3], look, tier, this.preview].join('/');
     if (vistaKey !== this.vistaKey) {
       this.vistaKey = vistaKey;
-      const vista = this.preview ? [] : vistaJobs({ x, y, z, yaw, pitch }, this.coarse, this.vistaWanted, tier);
+      const vista = this.preview && !this.warmup.started ? [] : vistaJobs({ x, y, z, yaw, pitch, warmup: this.warmup.started && !this.warmup.vista, omnidirectional: this.warmup.started && !this.warmup.vista }, this.coarse, this.vistaWanted, tier);
       this.vistaWanted = new Map(vista.map(job => [job.key, job]));
       for (const key of this.vistaReady.keys()) if (!this.vistaWanted.has(key)) this.vistaReady.delete(key);
       this.retiringVista = [...this.proxies.keys()].filter(key => !this.vistaWanted.has(key));
@@ -129,6 +204,8 @@ export class PalaceStream {
       const slot = this.workers.find(slot => !slot.job.detail && !slot.job.cancelled);
       if (slot) this.cancel(slot);
     }
+    this.warmup.started = true;
+    this.updateWarmupReady();
     this.sweep = this.scheduled = true;
   }
 
@@ -148,27 +225,35 @@ export class PalaceStream {
     return wanted.detail === job.detail;
   }
 
-  take(allowVista = false) {
-    for (const job of this.wanted.values()) {
+  take(allowVista = false, workerIndex = -1) {
+    const workerCount = Math.max(1, this.workers.length);
+    const candidates = [...this.wanted.values()].filter(job =>
+      workerIndex < 0 || affinityHash(job.key) % workerCount === workerIndex);
+    for (const job of candidates) {
       const known = this.land.chunks.get(job.key);
+      const needsRay = this.rayScene && (job.detail || job.lod === 1 && job.distance <= 160);
+      const hasRay = !needsRay || known?.rayReady;
       if (this.active.has(job.key) || !job.detail && this.middleBytes + (this.deferred.get(job.key) ?? 1) > this.byteBudget) continue;
-      if (known?.detail === job.detail) continue;
+      if (known?.detail === job.detail && hasRay) continue;
       if (!job.detail && allowVista) {
-        const batch = this.takeVista();
+        const batch = this.takeVista(workerIndex);
         if (batch) return batch;
         allowVista = false;
       }
       this.active.add(job.key);
-      return { ...job, id: ++this.request, seed: this.seed, rayScene: job.detail && this.rayScene };
+      return { ...job, id: ++this.request, seed: this.seed, rayScene: needsRay };
     }
-    return this.takeVista();
+    return this.takeVista(workerIndex);
   }
 
-  takeVista() {
-    const capacity = Math.min(8,24-this.vistaReady.size-this.vistaActive.size);
+  takeVista(workerIndex = -1) {
+    const capacity = this.preview ? Math.min(32,128-this.vistaReady.size-this.vistaActive.size) :
+      Math.min(8,24-this.vistaReady.size-this.vistaActive.size);
     if (!this.view || capacity <= 0) return;
+    const workerCount = Math.max(1, this.workers.length);
     const vistaBatch = [];
     for (const job of this.vistaWanted.values()) {
+      if (workerIndex >= 0 && affinityHash(job.key) % workerCount !== workerIndex) continue;
       if (this.proxies.has(job.key) || this.vistaReady.has(job.key) || this.vistaActive.has(job.key)) continue;
       this.vistaActive.add(job.key);
       vistaBatch.push({ ...job, seed: this.seedWord });
@@ -179,6 +264,14 @@ export class PalaceStream {
 
   receive(job, packet) {
     if (this.dead) return;
+    if (job.type === 'entry') {
+      const waiter = this.entryWaiters.get(job.id);
+      this.entryWaiters.delete(job.id);
+      if (waiter) packet.error ? waiter.reject(new Error(packet.error)) : waiter.resolve(packet.entry);
+      this.scheduled = Boolean(this.entryJob);
+      this.wake();
+      return;
+    }
     if (job.vistaBatch) {
       job.vistaBatch.forEach((item, i) => {
         this.vistaActive.delete(item.key);
@@ -194,7 +287,20 @@ export class PalaceStream {
       this.fail(new Error(packet.error));
     } else this.ready.push({ job, ...packet });
     this.scheduled = true;
+    this.prewarm();
     this.wake();
+  }
+
+  prewarm() {
+    if (!this.preview || !this.view || this.dead || this.paused || this.warmTimer) return;
+    this.warmTimer = setTimeout(() => {
+      this.warmTimer = 0;
+      if (this.dead || this.paused || !this.preview) return;
+      try {
+        if (this.pump()) this.prewarm();
+        if (this.entryReady) this.wake();
+      } catch (error) { this.fail(error); }
+    }, 0);
   }
 
   setPaused(paused) {
@@ -208,9 +314,14 @@ export class PalaceStream {
   }
 
   pump() {
-    if (this.dead || this.paused || (!this.scheduled && !this.ready.length)) return false;
+    if (this.dead || this.paused) return false;
+    if (!this.scheduled && !this.ready.length && !this.view?.vista?.pending) {
+      if (this.preview && !this.entryReady) this.updateWarmupReady();
+      return false;
+    }
     this.scheduled = false;
     const deadline = performance.now() + 2.5;
+    if (this.view?.vista?.advance) this.view.vista.advance(deadline);
     while (this.view && this.ready.length && performance.now() < deadline) {
       this.ready.sort((a, b) => Number(b.job.detail) - Number(a.job.detail) || a.job.distance - b.job.distance);
       const { job, chunk, geometry } = this.ready.shift();
@@ -218,6 +329,7 @@ export class PalaceStream {
       if (this.relevant(job)) {
         const previous = this.land.chunks.get(job.key);
         chunk.lod = job.lod;
+        chunk.rayReady = Boolean(job.rayScene); // An empty abyss has a valid empty BLAS.
         chunk.streamBytes = [...Object.values(chunk), ...Object.values(geometry)].reduce((bytes, attr) =>
           bytes + (ArrayBuffer.isView(attr) ? attr.byteLength : 0), 0);
         if (!chunk.detail && this.middleBytes + chunk.streamBytes > this.byteBudget) {
@@ -253,11 +365,12 @@ export class PalaceStream {
       }
     }
     let occupied = this.workers.filter(slot => slot.job).length;
+    if (this.dispatchEntry()) occupied++;
     for (const slot of this.workers) {
       const packageLimit = this.view ? this.workers.length : Math.min(2,this.workers.length);
       if (slot.job || occupied + this.ready.length >= packageLimit) continue;
-      const job = this.take(!this.workers.some(slot => slot.job?.vistaBatch));
-      if (!job) break;
+      const job = this.take(!this.workers.some(slot => slot.job?.vistaBatch), slot.index);
+      if (!job) continue;
       slot.job = job;
       slot.timer = setTimeout(() => {
         if (slot.job?.id !== job.id) return;
@@ -269,44 +382,10 @@ export class PalaceStream {
         occupied++;
       } catch { this.retire(slot); break; }
     }
-    if (!this.workers.length && !this.local && !this.ready.length) {
-      const job = this.take(this.request % 3 === 0);
-      if (job) void this.runLocal(job);
-    }
-    this.scheduled = Boolean(this.sweep || this.ready.length || this.vistaReady.size || this.view && this.retiringVista?.length);
+    if (!this.workers.length && typeof window !== 'undefined') throw new Error('All district workers stopped');
+    this.updateWarmupReady();
+    this.scheduled = Boolean(this.sweep || this.ready.length || this.vistaReady.size || this.view?.vista?.pending || this.view && this.retiringVista?.length);
     return this.scheduled;
-  }
-
-  async runLocal(job) {
-    this.local = true;
-    try {
-      if (job.vistaBatch) {
-        const vistaPackets = [];
-        for (const item of job.vistaBatch) {
-          await postpone();
-          if (this.dead || this.paused || !this.relevant(job)) break;
-          vistaPackets.push(buildVistaPacket(item));
-        }
-        this.receive(job, { vistaPackets });
-        return;
-      }
-      const { buildDistrict } = await import(this.workerPath);
-      const steps = buildDistrict(job);
-      await postpone();
-      let budget = performance.now() + 4;
-      while (!this.dead && !this.paused && this.relevant(job)) {
-        const step = steps.next();
-        if (step.done) { this.receive(job, { id: job.id, ...step.value }); return; }
-        if (performance.now() > budget) { await postpone(); budget = performance.now() + 4; }
-      }
-      this.active.delete(job.key);
-    } catch (error) {
-      this.receive(job, { error: String(error) });
-    } finally {
-      this.local = false;
-      this.scheduled = true;
-      if (!this.dead) this.wake();
-    }
   }
 
   remove(key) {
@@ -321,6 +400,9 @@ export class PalaceStream {
 
   dispose() {
     this.dead = true;
+    clearTimeout(this.warmTimer);
+    for (const { reject } of this.entryWaiters.values()) reject(new Error('Stream disposed'));
+    this.entryWaiters.clear();
     this.stopWorkers();
     this.ready.length = 0;
     this.active.clear();

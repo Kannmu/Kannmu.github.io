@@ -1,4 +1,5 @@
 import { SIZE, TILE } from '../foldlight/grid.js';
+import { transformFixtureFrame } from './shoji.js';
 
 // Triangles use local metres, like the walker's box list. Both arrays stay in
 // the worker packet, not in the GPU buffers. CSR entries are float offsets.
@@ -47,7 +48,7 @@ const bounds = (a, b) => [
 
 // These are rigid signed axis permutations. Positions, winding, analytic
 // lathe normals, colliders and lamps must all follow the same local frame.
-export function rigidWriter(mesh, center, rotate, reflected = false) {
+export function rigidWriter(mesh, center, rotate, reflected = false, mounted = false) {
   const point = p => rotate([p[0] - center[0], p[1] - center[1], p[2] - center[2]]).map((v, i) => v + center[i]);
   const bits = normals.map(n => {
     const d = rotate(n);
@@ -62,6 +63,9 @@ export function rigidWriter(mesh, center, rotate, reflected = false) {
     },
     get ambientBase() {
       return mesh.ambientBase;
+    },
+    vertexTones(start, material, tones) {
+      mesh.vertexTones(start, material, reflected ? [...tones].reverse() : tones);
     },
     tag(...args) {
       mesh.tag(...args);
@@ -91,14 +95,22 @@ export function rigidWriter(mesh, center, rotate, reflected = false) {
       this.face(ps, n, false, mesh.ambientBase, indices);
       mesh.tag(i, m, s);
     },
+    macroBox(x,y,z,X,Y,Z) { mesh.macroBox(...bounds(point([x,y,z]),point([X,Y,Z]))); },
+    macroSkin(ps) { mesh.macroSkin(ps.map(point)); },
+    claimPost(p) { return mesh.claimPost(point(p)); },
     skin(ps) {
-      mesh.skin(ps.map(point));
+      const p=ps.map(point); mesh.skin(p);
+      // The world-up walker can alight on horizontal faces of a wall mount;
+      // its original local walk plane is now vertical and must not survive.
+      if(mounted && p.every(v=>Math.abs(v[1]-p[0][1])<.001)) mesh.roofFooting([[p,[0,1,0]]]);
     },
     roofFooting(surfaces) {
       mesh.roofFooting(surfaces.map(([ps, n]) => [ps.map(point), rotate(n)]));
     },
     obstruction(x, y, z, X, Y, Z, walkOnly = false) {
-      mesh.obstruction(...bounds(point([x, y, z]), point([X, Y, Z])), walkOnly);
+      const b=bounds(point([x,y,z]),point([X,Y,Z]));
+      mesh.obstruction(...b,walkOnly);
+      if(mounted&&!walkOnly) mesh.floor(b[0],b[2],b[3],b[5],b[4]);
     },
     // The local deck of a mirror is a ceiling; never register a walkable floor there.
     floor() {},
@@ -109,7 +121,7 @@ export function rigidWriter(mesh, center, rotate, reflected = false) {
     },
     fixtures: {
       push(x, y, z, kind, dir) {
-        mesh.fixtures.push(...point([x, y, z]), kind, dir);
+        mesh.fixtures.push(...point([x, y, z]), kind, transformFixtureFrame(dir,rotate));
       },
     },
   };
@@ -181,6 +193,8 @@ export function roofFooting(mesh, surfaces) {
 }
 
 export function structuralTimber(mesh, from, to, width, material, shade) {
+  // Moments and gravity are resolved in the planner: these are the two
+  // actual bearing points, including a diagonal brace or hanging tie.
   const axis = to.map((v, i) => v - from[i]);
   const length = Math.hypot(...axis);
   if (length < 0.01) return;
@@ -217,6 +231,24 @@ export function structuralTimber(mesh, from, to, width, material, shade) {
     const lo = from.map((v, i) => v + (axis[i] * j) / pieces),
       hi = from.map((v, i) => v + (axis[i] * (j + 1)) / pieces);
     const box = bounds(lo, hi);
-    mesh.obstruction(...box.map((v, i) => v + (i < 3 ? -width : width)), true);
+    mesh.obstruction(...box.map((v, i) => v + (i < 3 ? -1 : 1) * width *
+      (Math.abs(a[i % 3]) + Math.abs(b[i % 3]))), true);
   }
+}
+
+// Vertical end cuts and constant height (not a square prism tilted around
+// its centre): both ends seat exactly against the newel at the tread datum.
+export function trimmedHandrail(mesh, from, to, left, right, radius, depth, material, shade) {
+  const dx=to[0]-from[0], dz=to[2]-from[2], run=Math.hypot(dx,dz);
+  if(run<=left+right+.001) return;
+  const nx=-dz/run, nz=dx/run;
+  const corners=s=>{
+    const t=s/run, x=from[0]+t*dx,y=from[1]+t*(to[1]-from[1]),z=from[2]+t*dz;
+    return [[-radius,-depth],[radius,-depth],[radius,0],[-radius,0]].map(([u,h])=>[x+nx*u,y+h,z+nz*u]);
+  };
+  const a=corners(left), b=corners(run-right);
+  const face=(ps,n)=>{mesh.quad(ps,material,shade,n);mesh.skin(ps);};
+  face(a,[-dx,0,-dz]); face(b,[dx,0,dz]);
+  const normals=[[0,-1,0],[nx,0,nz],[0,1,0],[-nx,0,-nz]];
+  for(let i=0;i<4;i++){const j=(i+1)&3;face([a[i],a[j],b[j],b[i]],normals[i]);}
 }

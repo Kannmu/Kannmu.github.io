@@ -37,63 +37,49 @@ function raster(a, b, c, flag, mark) {
 }
 
 export function* buildLightingPacket(g, rayScene, cy = 0) {
-  const vox = new Map(), { boxes, position, palette, flightFaces, flightSkip } = g;
-  const yShift=voxelHeightOffset(cy), shifted = ([x,y,z]) => [x,y+yShift,z];
-  const mark = (x,y,z,flags) => { const k=key(x,y,z); vox.set(k,(vox.get(k) || 0) | flags); };
-  const doors = new Set();
-  for (let i=0; i<(g.fixtures?.length||0); i+=5) {
-    if (g.fixtures[i+3]===2) doors.add(g.fixtures[i+4]>>>2);
-  }
-  // A sliding panel owns its live collider and light. Baking its closed pose
-  // here would leave a dark, immovable wall across the opened doorway.
-  const skip = i => doors.has(i) || Boolean(flightSkip?.[i>>>5] & (1 << (i&31)));
-  let boxCount=0, emitCount=0;
-  for (let i=0; rayScene && i<boxes.length; i+=6) if (!skip(i/6)) boxCount++;
-  const material = i => palette[g.index[i]] >>> 3;
-  const source = m => m===4 ? 2 : m===5 ? 8 : m===6 ? 4 : 0;
-  if (rayScene) for (let i=0;i<g.index.length;i+=3) if (source(material(i))) emitCount++;
-  const rays = rayScene ? new Float32Array(12 * (12*boxCount+(flightFaces?.length||0)/9+emitCount)) : null;
-  let cursor=0;
-  function ray(a,b,c,flags=0) {
-    if (!rays) return;
-    rays.set(a,cursor); rays.set(b,cursor+3); rays.set(c,cursor+6);
-    if (flags) rays.set(colors[flags],cursor+9);
-    cursor+=12;
-  }
-  for (let i=0; i<(boxes?.length||0); i+=6) {
-    if (skip(i/6)) continue; // true sloping skin follows below
+  const {macroBoxes: boxes=[], macroFaces: faces=[], position, palette, index, timberInstances: timbers=[]}=g;
+  const vox = new Map(), yShift=voxelHeightOffset(cy), shifted=([x,y,z])=>[x,y+yShift,z];
+  const mark=(x,y,z,flags)=>{const k=key(x,y,z); vox.set(k,(vox.get(k)||0)|flags);};
+  // Only the structural writer knows whether a solid is a wall or a thin rail.
+  // In particular, never infer macro occupancy from collision or emissive faces.
+  for(let i=0;i<boxes.length;i+=6) {
     const [x,y,z,X,Y,Z]=boxes.subarray(i,i+6);
     for(let k=Math.floor(z);k<Math.ceil(Z);k++) for(let j=Math.floor(y+yShift);j<Math.ceil(Y+yShift);j++)
       for(let h=Math.floor(x);h<Math.ceil(X);h++) mark(h,j,k,1);
-    if (rays) {
-      const p=Array.from({length:8},(_,k)=>[k&1?X:x,k&2?Y:y,k&4?Z:z]);
-      for (const [a,b,c,d] of cubeFaces) { ray(p[a],p[b],p[c]); ray(p[a],p[c],p[d]); }
+    if((i/6&255)===255) yield;
+  }
+  for(let i=0;i<faces.length;i+=9) {
+    const p=k=>shifted(faces.subarray(i+k,i+k+3));
+    raster(p(0),p(3),p(6),1,mark);
+    if((i/9&255)===255) yield;
+  }
+  // Ray queries, unlike the voxel macro mask, see the actual visible triangles.
+  const count=index.length/3+12*timbers.length/7;
+  const rays=rayScene ? new Float32Array(count*12) : null;
+  const materials=rayScene ? new Uint8Array(count) : null;
+  const source=m=>m===4 ? 2 : m===5 ? 8 : m===6 ? 4 : 0;
+  let cursor=0;
+  function ray(a,b,c,material,flags) {
+    if(!rays) return;
+    rays.set(a,cursor); rays.set(b,cursor+3); rays.set(c,cursor+6);
+    if(flags) rays.set(colors[flags],cursor+9);
+    materials[cursor/12]=material; cursor+=12;
+  }
+  const vertex=id=>[position[3*id]/POSITION_SCALE,position[3*id+1]/POSITION_SCALE,position[3*id+2]/POSITION_SCALE];
+  for(let i=0;i<index.length;i+=3) {
+    const emit=source(palette[index[i]]>>>3);
+    if(emit || rays) {
+      const a=vertex(index[i]),b=vertex(index[i+1]),c=vertex(index[i+2]);
+      if(emit) raster(shifted(a),shifted(b),shifted(c),emit,mark);
+      ray(a,b,c,Math.round((palette[index[i]]+palette[index[i+1]]+palette[index[i+2]])/3),emit);
     }
-    if ((i/6&255)===255) yield;
+    if((i/3&1023)===1023) yield;
   }
-  for(let i=0; i<(flightFaces?.length||0); i+=9) {
-    const p=k=>Array.from(flightFaces.subarray(i+k,i+k+3));
-    const a=p(0),b=p(3),c=p(6);
-    raster(shifted(a),shifted(b),shifted(c),1,mark); ray(a,b,c);
-    if ((i/9&255)===255) yield;
-  }
-  const readVertex = id => [position[id*3]/POSITION_SCALE,position[id*3+1]/POSITION_SCALE,position[id*3+2]/POSITION_SCALE];
-  for(let i=0; i<g.index.length; i+=3) {
-    const emit=source(material(i));
-    // Outlines have no collision packet. Rasterize the actual shell for their GI shadows.
-    if (emit || !boxes?.length) {
-      const a=readVertex(g.index[i]),b=readVertex(g.index[i+1]),c=readVertex(g.index[i+2]);
-      raster(shifted(a),shifted(b),shifted(c),emit|1,mark);
-      if (emit) ray(a,b,c,emit);
-    }
-    if ((i/3&1023)===1023) yield;
-  }
-  const timbers=g.timberInstances;
-  for(let i=0;i<(timbers?.length||0);i+=7) {
-    const [x,y,z,w,h,d]=timbers.subarray(i,i+6);
-    for(let k=Math.floor(z-d/2);k<Math.ceil(z+d/2);k++) for(let j=Math.floor(y+yShift-h/2);j<Math.ceil(y+yShift+h/2);j++)
-      for(let s=Math.floor(x-w/2);s<Math.ceil(x+w/2);s++) mark(s,j,k,1);
-    if ((i/7&255)===255) yield;
+  if(rays) for(let i=0;i<timbers.length;i+=7) {
+    const [x,y,z,w,h,d,m]=timbers.subarray(i,i+7);
+    const p=Array.from({length:8},(_,k)=>[x+(k&1?.5:-.5)*w,y+(k&2?.5:-.5)*h,z+(k&4?.5:-.5)*d]);
+    for(const [a,b,c,e] of cubeFaces) {ray(p[a],p[b],p[c],m,0); ray(p[a],p[c],p[e],m,0);}
+    if((i/7&255)===255) yield;
   }
   for(let i=0;i<g.lamps.length;i+=4) mark(Math.floor(g.lamps[i]),Math.floor(g.lamps[i+1]+yShift),Math.floor(g.lamps[i+2]),4);
   const lightVoxels=new Int16Array(vox.size*4);
@@ -102,5 +88,5 @@ export function* buildLightingPacket(g, rayScene, cy = 0) {
     lightVoxels[j++]=(k&511)-256; lightVoxels[j++]=((k>>>9)&511)-256; lightVoxels[j++]=(k>>>18)-256; lightVoxels[j++]=flags;
     if ((j&16383)===0) yield;
   }
-  return rays ? {lightVoxels,lightTriangles:rays} : {lightVoxels};
+  return rays ? {lightVoxels,lightTriangles:rays,lightMaterials:materials} : {lightVoxels};
 }

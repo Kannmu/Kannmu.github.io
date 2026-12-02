@@ -1,90 +1,109 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import { test } from 'node:test';
-import { DataUtils } from '../../docs/assets/vendor/three/three.module.js';
-import { buildLightingPacket } from '../../docs/games/infinite-castle/district-light.js';
-import { CastleRadiance } from '../../docs/games/infinite-castle/radiance.js';
-import { CastleLights } from '../../docs/games/infinite-castle/cluster-lights.js';
+import { Worker } from 'node:worker_threads';
 import { BAND_HEIGHT } from '../../docs/games/foldlight/grid.js';
+import { buildLightingPacket } from '../../docs/games/infinite-castle/district-light.js';
+import { buildMortonLBVH } from '../../docs/games/infinite-castle/ddgi-bvh.js';
+import { CastleLights, buildClusters } from '../../docs/games/infinite-castle/cluster-lights.js';
 
 function finish(iterator) {
   let step;
   do step = iterator.next(); while (!step.done);
   return step.value;
 }
+const empty = () => ({index:new Uint16Array(), palette:new Uint8Array(), position:new Int16Array(), lamps:new Float32Array()});
 
-test('worker ray hull and voxel field exclude moving shoji and include sloping paper emitters', () => {
-  const packet = finish(buildLightingPacket({
+test('only macro walls occlude voxels; sloping paper and thin timbers retain distinct ray materials', () => {
+  const packet = finish(buildLightingPacket({...empty(),
     position: Int16Array.of(0,0,0, 1000,500,0, 0,0,1000),
-    palette: Uint8Array.of(32,32,32), index: Uint16Array.of(0,1,2),
+    palette: Uint8Array.of(34,34,34), index: Uint16Array.of(0,1,2),
+    macroBoxes: Float32Array.of(8,0,2, 9,3,3),
     boxes: Float32Array.of(8,0,2, 9,3,3, 10,0,2, 11,3,3),
-    fixtures: Float32Array.of(10.5,0,2.5, 2,4), lamps: new Float32Array(),
+    fixtures: Float32Array.of(12.5,0,2.5, 2,0),
+    timberInstances: Float32Array.of(10.5,1.5,2.5, .15,.15,3, 17),
   }, true));
   const cells = new Map(), vox = packet.lightVoxels;
-  for (let j = 0; j < vox.length; j += 4) cells.set(`${vox[j]},${vox[j+1]},${vox[j+2]}`, vox[j+3]);
+  for (let j=0; j<vox.length; j+=4) cells.set(vox.subarray(j,j+3).join(), vox[j+3]);
   assert.equal(cells.get('8,1,2'), 1);
-  assert.equal(cells.has('10,1,2'), false);
-  assert.equal(cells.get('1,0,1'), 3);
-  const tris = packet.lightTriangles;
-  assert.equal(tris.length, (12 + 1) * 12);
-  assert.deepEqual(Array.from(tris.slice(-12,-3)), [0,0,0,4,2,0,0,0,4]);
-  assert.ok(tris.at(-3) > tris.at(-2) && tris.at(-2) > tris.at(-1));
+  assert.equal(cells.has('10,1,2'), false, 'thin rail baked into macro occlusion');
+  assert.equal(cells.has('12,1,2'), false, 'moving leaf baked into macro occlusion');
+  assert.equal(cells.get('1,0,1'), 2, 'emissive paper is not a bulkhead');
+  const tris = packet.lightTriangles, materials = packet.lightMaterials;
+  assert.deepEqual([...tris.subarray(0,9)], [0,0,0,4,2,0,0,0,4]);
+  assert.ok(tris[9] > tris[10] && tris[10] > tris[11]);
+  assert.deepEqual([...materials], [34,...Array(12).fill(17)]);
+  const {triangles, nodes} = finish(buildMortonLBVH(tris, materials));
+  const words = new Uint32Array(triangles.buffer,triangles.byteOffset,triangles.length);
+  assert.ok(nodes.length > 8, 'expected a branching BLAS');
+  for (let j=0; j<words.length; j+=12) {
+    assert.equal(words[j+3], triangles[j] < 5 ? 34 : 17, 'material lost when reordering Morton leaves');
+  }
 });
 
-test('cluster cells distinguish empty space from light zero and admit more than 256 lights', () => {
-  const lights = new CastleLights();
-  const p = { x: 0, y: 0, z: 0 };
-  try {
-    lights.update(p, [], { lights(offer) { offer(0, 0, 0, 1); } });
-    const center = 4 * ((16 * 16 + 8) * 32 + 16);
-    assert.deepEqual([...lights.ids.subarray(center, center + 4)], [0, 65535, 65535, 65535]);
-    assert.equal(lights.ids[0], 65535);
-    lights.update(p, [], { lights(offer) {
-      for (let z = -44; z <= 44; z += 8) for (let x = -44; x <= 44; x += 8)
-        for (const y of [-20, 0, 20]) offer(x, y, z, 1);
-    } });
-    assert.equal(lights.count, 432);
-    assert.ok(lights.ids.some(id => id >= 256 && id < lights.count));
-  } finally { lights.dispose(); }
+test('district packets rasterize a 12cm wall at the same absolute metre in adjoining bands', () => {
+  for (const cy of [-1,0,1]) {
+    const packet=finish(buildLightingPacket({...empty(),
+      macroBoxes:Float32Array.of(0,33.94-cy*BAND_HEIGHT,0,1,34.06-cy*BAND_HEIGHT,1),
+    }, false, cy));
+    const heights=[];
+    for (let i=0; i<packet.lightVoxels.length; i+=4) {
+      const [x,y,z,flags]=packet.lightVoxels.subarray(i,i+4);
+      assert.deepEqual([x,z,flags],[0,0,1]);
+      heights.push(y + Math.floor(cy*BAND_HEIGHT));
+    }
+    assert.deepEqual(heights.sort((a,b)=>a-b), [33,34]);
+  }
 });
 
-test('adjacent bands inject their walls on an unchanged absolute voxel lattice', () => {
-  // The same 12cm wall at y=34m in the overlap of two district packets.
-  const packet = cy => finish(buildLightingPacket({
-    index: new Uint16Array(), palette: new Uint8Array(), position: new Int16Array(), lamps: new Float32Array(),
-    boxes: Float32Array.of(0, 33.94 - cy*BAND_HEIGHT, 0, 1, 34.06 - cy*BAND_HEIGHT, 1),
-  }, false, cy));
-  const field = new CastleRadiance();
-  function sample(cy, anchor) {
-    field.chunks.clear();
-    field.install({cx:0, cy, cz:0}, packet(cy));
-    while (field.update({x:0, y:34-anchor*BAND_HEIGHT, z:0}, 0, anchor)) { /* advance frame slices */ }
-    const l=field.levels[0], y0 = l.o[1] + anchor*BAND_HEIGHT;
-    function mask(y) { return l.mask[-l.o[0] + 64*(y-y0) - 4096*l.o[2]]; }
-    return [y0, mask(32), mask(33), mask(34), mask(35)];
+test('cold clustering Worker transfers all four buffers; sentinel and 16-bit ids survive transport', async () => {
+  const url = new URL('../../docs/games/infinite-castle/cluster-lights.worker.js', import.meta.url).href;
+  const worker = new Worker(`
+    const {parentPort,workerData}=require('node:worker_threads');
+    globalThis.self={postMessage(data,transfer){
+      const complete=['ids','edges','data','origin'].every(k=>transfer.includes(data[k].buffer));
+      parentPort.postMessage({data,complete},transfer);
+    }};
+    import(workerData).then(()=>parentPort.on('message', data=>self.onmessage({data})));
+  `,{eval:true,workerData:url});
+  async function cluster(source,id) {
+    const wait=once(worker,'message');
+    worker.postMessage({source,id,x:0,y:0,z:0},[source.buffer]);
+    const [{data,complete}]=await wait;
+    assert.equal(data.error, undefined); assert.equal(data.id,id); assert.ok(complete);
+    return data;
   }
   try {
-    const expected = [0, 0, 1, 1, 0];
-    assert.deepEqual(sample(0, 0), expected);
-    assert.deepEqual(sample(1, 0), expected);
-    assert.deepEqual(sample(1, 1), expected);
-  } finally { field.dispose(); }
+    const first=await cluster(Float32Array.of(0,0,0,1),1);
+    const center=4*((16*16+8)*32+16);
+    assert.deepEqual([...first.ids.subarray(center,center+4)], [0,65535,65535,65535]);
+    assert.equal(first.ids[0],65535);
+    const points=[];
+    for(let z=-44;z<=44;z+=8) for(let x=-44;x<=44;x+=8) for(const y of [-20,0,20]) points.push(x,y,z,1);
+    const many=await cluster(Float32Array.from(points),2);
+    assert.equal(many.count,432);
+    assert.ok(many.ids.some(id=>id>=256 && id<many.count));
+  } finally { await worker.terminate(); }
 });
 
-test('cascade diffuses radiance into air, but a non-emissive bulkhead blocks the same path', () => {
-  const field = new CastleRadiance(), p = {x:0, y:0, z:0};
-  const chunk = {cx:0, cy:0, cz:0}, lit = [0,0,0,4];
-  function sample(mask) {
-    field.install(chunk, {lightVoxels:Int16Array.from(mask), lamps:new Float32Array()});
-    while (field.update(p)) { /* advance the same slices as the frame loop */ }
-    const level = field.levels[0], origin = level.o;
-    const i = (2-origin[0])-64*origin[1]-4096*origin[2];
-    return DataUtils.fromHalfFloat(level.pixels[4*i]);
-  }
+test('sub-cell camera motion does not reassign lights; cell crossing and actual source changes do', () => {
+  const previous=globalThis.Worker, sent=[];
+  globalThis.Worker=class {postMessage(packet){sent.push(packet);} terminate(){}};
+  const lights=new CastleLights();
+  let enabled=true;
+  const fixture={lights(offer){if(enabled) offer(1,0,1,1);}};
+  const update=x=>lights.update({x,y:0,z:0},[],fixture);
   try {
-    const open = sample(lit), blocked = [...lit];
-    for (let y=-4; y<=4; y++) for (let z=-4; z<=4; z++) blocked.push(1,y,z,1);
-    assert.ok(open > .05);
-    assert.equal(sample(blocked), 0);
-    assert.equal(field.levels.reduce((sum,l) => sum+l.pixels.byteLength,0), 4*1024**2);
-  } finally { field.dispose(); }
+    update(.01); update(1); update(3.99);
+    assert.equal(sent.length,1);
+    update(4.01); assert.equal(sent.length,2);
+    enabled=false; lights.invalidate(); update(4.02); update(4.1); assert.equal(sent.length,3);
+    enabled=true; lights.invalidate(); update(4.2); assert.equal(sent.length,4);
+    lights.worker.onmessage({data:{id:sent[1].id,...buildClusters(sent[1])}});
+    assert.equal(lights.version,0,'stale worker result published over later camera/source state');
+    lights.worker.onmessage({data:{id:sent[3].id,...buildClusters(sent[3])}});
+    assert.equal(lights.version,1); assert.equal(lights.count,1);
+    lights.invalidate(); update(4.3);
+    assert.equal(sent.length,4,'a no-op invalidation must not rebuild unchanged lights');
+  } finally { lights.dispose(); if(previous===undefined) delete globalThis.Worker; else globalThis.Worker=previous; }
 });

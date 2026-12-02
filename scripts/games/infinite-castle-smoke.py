@@ -18,8 +18,12 @@ def frame_stats(page, output=None, name='castle'):
     return image.size, round(pstdev(values), 2)
 
 
-def new_context(browser, **options):
+def new_context(browser, *, native_mouse=False, **options):
     context = browser.new_context(service_workers='block', **options)
+    if native_mouse:
+        # Exercise the native decision branch on a touch-capable machine. Actual
+        # capture is deliberately denied below, so dragging must still work.
+        context.add_init_script("Object.defineProperty(navigator, 'webdriver', {value: false});")
     context.route('**/site-locale', lambda route: route.fulfill(json={'language': 'en'}))
     context.add_init_script('''
       const BrowserWorker = window.Worker;
@@ -27,13 +31,23 @@ def new_context(browser, **options):
       window.Worker = class extends BrowserWorker {
         constructor(...args) {
           super(...args);
-          this.addEventListener('message', ({data}) => {
+          this.addEventListener('message', event => {
+            const data = event.data;
+            if (data.entry && new URL(location.href).searchParams.has('smoke-hold-entry') && !window.testEntryReleased) {
+              event.stopImmediatePropagation();
+              window.testReleaseEntry = () => {
+                window.testEntryReleased = true;
+                this.dispatchEvent(new MessageEvent('message', {data}));
+              };
+              return;
+            }
             window.testVistaPackets += data.vistaPackets?.length ?? 0;
           });
         }
       };
-      Object.defineProperty(Element.prototype, 'requestPointerLock', {value() {
-        window.testPointerLockRequests = (window.testPointerLockRequests ?? 0) + 1;
+      window.testPointerLockRequests = [];
+      Object.defineProperty(Element.prototype, 'requestPointerLock', {value(options) {
+        window.testPointerLockRequests.push(Boolean(options?.unadjustedMovement));
         return Promise.reject(new DOMException('Blocked by smoke test', 'NotAllowedError'));
       }});
     ''')
@@ -77,15 +91,15 @@ def check_voxel_shadow(page):
       if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
       gl.useProgram(program);
       gl.uniform1f(gl.getUniformLocation(program, 'uCastleVoxelEnabled'), 1);
-      gl.uniform4f(gl.getUniformLocation(program, 'uCastleVoxelNearOrigin'), 0, 0, 0, 1);
-      gl.uniform4f(gl.getUniformLocation(program, 'uCastleVoxelFarOrigin'), 0, 0, 0, 4);
+      gl.uniform4f(gl.getUniformLocation(program, 'uCastleVoxelNearOrigin'), -32, -32, -32, 1);
+      gl.uniform4f(gl.getUniformLocation(program, 'uCastleVoxelFarOrigin'), -128, -128, -128, 4);
       const levels = ['uCastleVoxelNear', 'uCastleVoxelFar'].map((name, i) => {
         gl.activeTexture(gl.TEXTURE0 + i);
         const t = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_3D, t);
         gl.texStorage3D(gl.TEXTURE_3D, 1, gl.RGBA8, 64, 64, 64);
-        gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-        gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         gl.uniform1i(gl.getUniformLocation(program, name), i);
         return t;
       });
@@ -100,18 +114,68 @@ def check_voxel_shadow(page):
       gl.bindTexture(gl.TEXTURE_3D, levels[0]);
       const wall = new Uint8Array(64 * 64 * 4);
       for (let i = 3; i < wall.length; i += 4) wall[i] = 255;
-      gl.texSubImage3D(gl.TEXTURE_3D, 0, 3, 0, 0, 1, 64, 64, gl.RGBA, gl.UNSIGNED_BYTE, wall);
+      gl.texSubImage3D(gl.TEXTURE_3D, 0, 35, 0, 0, 1, 64, 64, gl.RGBA, gl.UNSIGNED_BYTE, wall);
       const blocked = draw(), error = gl.getError();
       gl.getExtension('WEBGL_lose_context')?.loseContext();
       return {open, blocked, error};
     }''')
-    assert result == {'open': [255, 255], 'blocked': [0, 0], 'error': 0}, result
+    assert result['error'] == 0 and result['open'] == [255, 255], result
+    assert max(result['blocked']) < 32, result  # integrated opacity, not a binary DDA hit
+
+
+def check_gpu_propagation(page, require_webgpu):
+    # Read a diagnostic copy of the actual published textures. Production frames
+    # must never round-trip these results through a CPU lighting implementation.
+    samples = page.evaluate('''async requireGPU => {
+      const T = await import('/assets/vendor/three/three.module.js');
+      const {CastleRadiance} = await import('/games/infinite-castle/radiance.js');
+      const src = [0,0,0,4], wall = [...src];
+      for (let z=-4; z<=4; z++) for (let y=-4; y<=4; y++) wall.push(1,y,z,1);
+      const canvas=document.createElement('canvas'), renderer=new T.WebGLRenderer({canvas});
+      const gl=renderer.getContext(), field=new CastleRadiance(renderer), chunk={cx:0,cy:0,cz:0};
+      const result={webgl2:[]};
+      try {
+        for (const data of [src,wall]) {
+          field.install(chunk,{lightVoxels:Int16Array.from(data)});
+          while(field.update({x:0,y:0,z:0})) { /* advance real render slices */ }
+          const l=field.levels[0], pixel=new Float32Array(4);
+          renderer.setRenderTarget(l.published,-l.o[2]);
+          gl.readPixels(2-l.o[0],-l.o[1],1,1,gl.RGBA,gl.FLOAT,pixel);
+          if(gl.getError()!==gl.NO_ERROR) throw Error('Could not read published radiance');
+          result.webgl2.push(pixel[0]);
+          renderer.setRenderTarget(null);
+        }
+      } finally {field.dispose();renderer.dispose();renderer.forceContextLoss();}
+      const adapter = await navigator.gpu?.requestAdapter();
+      if (!adapter) {if(requireGPU) throw Error('WebGPU adapter required for this run'); return result;}
+      const device=await adapter.requestDevice();
+      const {GPUVoxels}=await import('/games/infinite-castle/webgpu-voxels.js');
+      const vox=await GPUVoxels.create(device);
+      const sector={cx:0,cy:0,cz:0,view:{pos:{x:0,y:0,z:0}}};
+      result.webgpu=[];
+      try {
+        for(const data of [src,wall]) {
+          vox.drop(sector);vox.install(sector,{lightVoxels:Int16Array.from(data)});
+          const encoder=device.createCommandEncoder();vox.encode(encoder,[0,0,0],[0,0,0]);
+          const l=vox.levels[0], out=device.createBuffer({size:256,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
+          encoder.copyTextureToBuffer({texture:l.texture,origin:l.origin.map((v,k)=>(k===0?2:0)-v)}, {buffer:out,bytesPerRow:256},[1,1,1]);
+          device.queue.submit([encoder.finish()]);await out.mapAsync(GPUMapMode.READ);
+          result.webgpu.push(T.DataUtils.fromHalfFloat(new Uint16Array(out.getMappedRange())[0]));out.unmap();out.destroy();
+        }
+      } finally {vox.dispose();device.destroy();}
+      return result;
+    }''', require_webgpu)
+    for backend, (open_path, blocked_path) in samples.items():
+        assert open_path > .05 and abs(blocked_path) < 1e-5, (backend, open_path, blocked_path)
+    print('GPU propagation (open, blocked):', samples)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('base', help='base URL of a built site')
     parser.add_argument('--screenshots', type=Path, help='retain the actual browser frames in this directory')
+    parser.add_argument('--channel', help='Chromium channel, e.g. msedge')
+    parser.add_argument('--require-webgpu', action='store_true', help='fail on fallback; require and test the WebGPU backend')
     args = parser.parse_args()
     if args.screenshots:
         args.screenshots.mkdir(parents=True, exist_ok=True)
@@ -119,7 +183,8 @@ def main():
     errors, workers = [], []
 
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=True)
+        browser = playwright.chromium.launch(headless=True, channel=args.channel,
+                                             args=['--enable-unsafe-webgpu', '--disable-gpu-blocklist'] if args.require_webgpu else [])
         desktop = new_context(browser, viewport={'width': 1100, 'height': 700}, device_scale_factor=1)
         page = desktop.new_page()
         check_page(page, errors)
@@ -129,14 +194,19 @@ def main():
         expect(page.locator('#enter')).to_be_enabled()
         title_size, title_contrast = frame_stats(page, args.screenshots, 'title')
         assert title_contrast > 6, (title_size, title_contrast)
-        assert page.evaluate('document.pointerLockElement === null && !window.testPointerLockRequests')
+        assert page.evaluate('document.pointerLockElement === null && !window.testPointerLockRequests.length')
         check_voxel_shadow(page)
+        check_gpu_propagation(page, args.require_webgpu)
+        if args.require_webgpu:
+            expect(page.locator('#castle')).to_have_attribute('data-backend', 'webgpu')
 
         page.locator('#enter').click()
         expect(page.locator('#castle')).to_have_attribute('data-session', 'playing', timeout=60000)
         playing_size, playing_contrast = frame_stats(page, args.screenshots, 'walk')
+        page.wait_for_function("!document.querySelector('#altitude').textContent.includes('—')")
+        walk_height = page.locator('#altitude').inner_text()
         assert playing_contrast > 6, (playing_size, playing_contrast)
-        assert page.evaluate('document.pointerLockElement === null && !window.testPointerLockRequests')
+        assert page.evaluate('document.pointerLockElement === null && !window.testPointerLockRequests.length')
         page.keyboard.press('v')
         expect(page.locator('#castle')).to_have_attribute('data-mode', 'fly')
         page.keyboard.down('ArrowLeft')
@@ -156,17 +226,22 @@ def main():
         assert resized_contrast > 6, (resized_size, resized_contrast)
         assert any('/games/infinite-castle/district.worker.min.js' in url for url in workers), workers
 
-        page.goto(f'{base}/games/infinite-castle/?seed=lantern-court&vista=well', wait_until='domcontentloaded')
-        expect(page.locator('#castle')).to_have_attribute('data-preview', 'true', timeout=60000)
+        page.goto(f'{base}/games/infinite-castle/?seed=lantern-court&vista=well&smoke-hold-entry', wait_until='domcontentloaded')
+        # A cold entry click must be retained while the collision ring warms;
+        # do not wait for preview here or click a second time to get in.
+        page.wait_for_function("typeof testReleaseEntry === 'function'", timeout=60000)
         page.locator('#enter').click()
+        expect(page.locator('#castle')).to_have_attribute('data-session', 'loading')
+        page.evaluate('testReleaseEntry()')
         expect(page.locator('#castle')).to_have_attribute('data-session', 'playing', timeout=60000)
-        expect(page.locator('#position')).not_to_have_text('X 0 / Z 0')
+        page.wait_for_function("!document.querySelector('#altitude').textContent.includes('—')")
+        assert page.locator('#altitude').inner_text() != walk_height, 'well must enter a different gallery level'
         page.wait_for_function('window.testVistaPackets >= 24', timeout=30000)
         well_size, well_contrast = frame_stats(page, args.screenshots, 'well')
         assert well_contrast > 6, (well_size, well_contrast)
         desktop.close()
 
-        mobile = new_context(browser, viewport={'width': 430, 'height': 900}, is_mobile=True,
+        mobile = new_context(browser, native_mouse=True, viewport={'width': 430, 'height': 900}, is_mobile=True,
                              has_touch=True, device_scale_factor=2, reduced_motion='reduce')
         page = mobile.new_page()
         check_page(page, errors)
@@ -176,6 +251,23 @@ def main():
         expect(page.locator('#castle')).to_have_attribute('data-session', 'playing', timeout=60000)
         page.locator('#toggle-mode').tap()
         expect(page.locator('#castle')).to_have_attribute('data-mode', 'fly')
+        canvas = page.locator('#city')
+        before = page.evaluate('testPointerLockRequests.length')
+        canvas.tap(position={'x': 300, 'y': 300})
+        assert page.evaluate('testPointerLockRequests.length') == before, 'touch requested native mouse capture'
+        page.mouse.move(300, 300)
+        page.mouse.down()
+        try:
+            page.wait_for_function('n => testPointerLockRequests.length >= n+2', arg=before, timeout=3000)
+            assert page.evaluate('n => testPointerLockRequests.slice(n)', before) == [True, False]
+            page.mouse.move(325, 315, steps=4)  # denied capture still permits drag-look
+        finally:
+            page.mouse.up()
+        expect(canvas).to_be_focused()
+        page.keyboard.press('Escape')
+        expect(page.locator('#pause-menu')).to_have_attribute('open', '')
+        page.locator('#resume').tap()
+        expect(page.locator('#castle')).to_have_attribute('data-session', 'playing')
         mobile_size, mobile_contrast = frame_stats(page, args.screenshots, 'touch')
         assert mobile_contrast > 5, (mobile_size, mobile_contrast)
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')

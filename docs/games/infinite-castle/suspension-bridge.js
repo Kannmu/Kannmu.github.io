@@ -1,4 +1,5 @@
-import { structuralTimber } from './palace-solids.js';
+import { structuralTimber, trimmedHandrail } from './palace-solids.js';
+import { PLANK_DEPTH, RAIL } from './palace-geometry.js';
 
 const up = [0, 1, 0],
   down = [0, -1, 0];
@@ -39,7 +40,7 @@ function walkSurface(mesh, polygon, direction, floorAt) {
       const h0 = floorAt(u === 0 ? x0 : (x0 + x1) / 2, u === 2 ? z0 : (z0 + z1) / 2);
       const h1 = floorAt(u === 0 ? x1 : (x0 + x1) / 2, u === 2 ? z1 : (z0 + z1) / 2);
       mesh.floor(x0, z0, x1, z1, h0, h1, u === 0 ? 1 : 2);
-      mesh.obstruction(x0, Math.min(h0, h1) - 0.25, z0, x1, Math.min(h0, h1) - 0.09, z1, true);
+      mesh.obstruction(x0, Math.min(h0, h1) - PLANK_DEPTH, z0, x1, Math.min(h0, h1) - 0.09, z1, true);
     }
   }
 }
@@ -87,12 +88,18 @@ export function suspensionBridge(mesh, bridge, shade, surface) {
       ...stations.map(s => [s, s]),
       [length - cut(left, -1), length - cut(right, -1)],
     ];
+    for (const [k,d] of [[0,-1],[sections.length-1,1]]) {
+      const [a,b]=sections[k],pa=pos(left,a),pb=pos(right,b);
+      face([pa,pb,pos(right,b,-PLANK_DEPTH),pos(left,a,-PLANK_DEPTH)],surface.beam,shade,[dx*d,0,dz*d]);
+    }
     for (let i = 1; i < sections.length; i++) {
       const [a, b] = sections[i - 1],
         [c, d] = sections[i];
       if (Math.max(c - a, d - b) < 0.003) continue;
       const top = [pos(left, a), pos(right, b), pos(right, d), pos(left, c)];
-      const low = top.map(([x, y, z]) => [x, y - 0.25, z]);
+      const low = top.map(([x, y, z]) => [x, y - PLANK_DEPTH, z]);
+      mesh.macroSkin(top); mesh.macroSkin(low);
+
       // At diagonal pier corners an apron can terminate in one point.
       for (const k of [0, 2]) {
         const ids = k === 0 ? [0, 1, 2] : [0, 2, 3];
@@ -119,19 +126,26 @@ export function suspensionBridge(mesh, bridge, shade, surface) {
       a = cut(u, 1),
       b = length - cut(u, -1);
     const count = Math.max(3, Math.ceil((b - a) / 2.1));
-    let prev, previousMast;
+    let prev, previousMast, previousRadius;
     for (let i = 0; i <= count; i++) {
       const t = i / count,
         s = a + (b - a) * t;
-      const rail = pos(u, s, 1.0),
+      const rail = pos(u, s, RAIL.top),
         mast = pos(u, s, 1.14 + 1.15 * (2 * t - 1) ** 2);
-      structuralTimber(mesh, pos(u, s, -0.18), mast, i === 0 || i === count ? 0.09 : 0.035, surface.lacquer, shade);
+      const radius=i===0||i===count?RAIL.post:.042;
+      // Match the post's faces to the local span axis, including diagonals.
+      const rim=h=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([p,q])=>[mast[0]+radius*(p*dx+q*nx),h,mast[2]+radius*(p*dz+q*nz)]);
+      const foot=rim(rise(s)-PLANK_DEPTH), head=rim(mast[1]);
+      face(foot,surface.lacquer,shade,down); face(head,surface.lacquer,shade,up);
+      for(let j=0;j<4;j++){const k=(j+1)&3;face([foot[j],head[j],head[k],foot[k]],surface.lacquer,shade);}
+      mesh.obstruction(mast[0]-radius,foot[0][1],mast[2]-radius,mast[0]+radius,mast[1],mast[2]+radius,true);
       if (prev) {
-        structuralTimber(mesh, prev, rail, 0.049, surface.lacquer, shade);
+        trimmedHandrail(mesh,prev,rail,previousRadius,radius,RAIL.radius,RAIL.depth,surface.lacquer,shade);
         structuralTimber(mesh, previousMast, mast, 0.034, surface.brass, shade);
       }
       prev = rail;
       previousMast = mast;
+      previousRadius=radius;
     }
   }
 }
