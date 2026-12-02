@@ -7,7 +7,7 @@ translation_key: non-euclidean-dimension
 original_post: /2026/12/01/non-euclidean-dimension/
 title: Non-Euclidean Dimension
 description: "An original science-fiction short story by Kannmu. A failed jump strands space explorer Cooper in an unknown star system."
-date: 2026-12-01 20:55:51 +0800
+date: 2026-12-01
 permalink: /en/non-euclidean-dimension/
 author: Kannmu
 tags: [Science Fiction]

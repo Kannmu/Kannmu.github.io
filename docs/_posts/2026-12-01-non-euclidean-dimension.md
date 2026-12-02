@@ -6,7 +6,7 @@ lang: zh-CN
 translation_key: non-euclidean-dimension
 title: 非欧维度
 description: "涵无的原创短篇科幻小说。一次跃迁故障，把太空探索员库珀甩进了一个未知的恒星系。"
-date: 2026-12-01 20:55:51 +0800
+date: 2026-12-01
 permalink: /2026/12/01/non-euclidean-dimension/
 author: Kannmu
 tags: [Science Fiction]
