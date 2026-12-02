@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-sdk-release-gap",
-  "updated_at": "2026-11-30T17:27:35.322Z",
+  "updated_at": "2026-12-02T00:21:37.105Z",
   "sources": [
     {
       "name": "npm: replicate",
@@ -12,20 +12,20 @@
       "url": "https://pypi.org/pypi/replicate/1.0.7/json"
     },
     {
+      "name": "npm: ollama",
+      "url": "https://registry.npmjs.org/ollama"
+    },
+    {
+      "name": "PyPI: ollama",
+      "url": "https://pypi.org/pypi/ollama/0.6.4/json"
+    },
+    {
       "name": "npm: cohere-ai",
       "url": "https://registry.npmjs.org/cohere-ai"
     },
     {
       "name": "PyPI: cohere",
       "url": "https://pypi.org/pypi/cohere/7.3.2/json"
-    },
-    {
-      "name": "npm: together-ai",
-      "url": "https://registry.npmjs.org/together-ai"
-    },
-    {
-      "name": "PyPI: together",
-      "url": "https://pypi.org/pypi/together/3.5.0/json"
     },
     {
       "name": "npm: @pinecone-database/pinecone",
@@ -36,6 +36,22 @@
       "url": "https://pypi.org/pypi/pinecone/10.3.0/json"
     },
     {
+      "name": "npm: @mistralai/mistralai",
+      "url": "https://registry.npmjs.org/%40mistralai%2Fmistralai"
+    },
+    {
+      "name": "PyPI: mistralai",
+      "url": "https://pypi.org/pypi/mistralai/3.11.0/json"
+    },
+    {
+      "name": "npm: together-ai",
+      "url": "https://registry.npmjs.org/together-ai"
+    },
+    {
+      "name": "PyPI: together",
+      "url": "https://pypi.org/pypi/together/3.6.0/json"
+    },
+    {
       "name": "npm: @qdrant/js-client-rest",
       "url": "https://registry.npmjs.org/%40qdrant%2Fjs-client-rest"
     },
@@ -44,28 +60,12 @@
       "url": "https://pypi.org/pypi/qdrant-client/1.20.0/json"
     },
     {
-      "name": "npm: @mistralai/mistralai",
-      "url": "https://registry.npmjs.org/%40mistralai%2Fmistralai"
-    },
-    {
-      "name": "PyPI: mistralai",
-      "url": "https://pypi.org/pypi/mistralai/3.10.0/json"
-    },
-    {
-      "name": "npm: ollama",
-      "url": "https://registry.npmjs.org/ollama"
-    },
-    {
-      "name": "PyPI: ollama",
-      "url": "https://pypi.org/pypi/ollama/0.6.3/json"
-    },
-    {
       "name": "npm: openai",
       "url": "https://registry.npmjs.org/openai"
     },
     {
       "name": "PyPI: openai",
-      "url": "https://pypi.org/pypi/openai/3.60.0/json"
+      "url": "https://pypi.org/pypi/openai/3.62.0/json"
     },
     {
       "name": "npm: @anthropic-ai/sdk",
@@ -73,7 +73,7 @@
     },
     {
       "name": "PyPI: anthropic",
-      "url": "https://pypi.org/pypi/anthropic/2.14.0/json"
+      "url": "https://pypi.org/pypi/anthropic/2.16.0/json"
     },
     {
       "name": "npm: @google/genai",
@@ -99,15 +99,15 @@
     },
     {
       "key": "js_leading",
-      "value": 8
+      "value": 6
     },
     {
       "key": "python_leading",
-      "value": 3
+      "value": 5
     },
     {
       "key": "median_gap_days",
-      "value": 0.01128158
+      "value": 0.1827167
     }
   ],
   "chart": [
@@ -116,36 +116,36 @@
       "value": 173.9819
     },
     {
-      "label": "Cohere",
-      "value": 14.75525
+      "label": "Ollama",
+      "value": 63.71388
     },
     {
-      "label": "Together AI",
-      "value": 8.888351
+      "label": "Cohere",
+      "value": 14.75525
     },
     {
       "label": "Pinecone",
       "value": 2.729696
     },
     {
+      "label": "Mistral AI",
+      "value": 1.283391
+    },
+    {
+      "label": "Together AI",
+      "value": 0.1827167
+    },
+    {
       "label": "Qdrant",
       "value": 0.05810489
     },
     {
-      "label": "Mistral AI",
-      "value": 0.01128158
-    },
-    {
-      "label": "Ollama",
-      "value": 0.01108259
-    },
-    {
       "label": "OpenAI",
-      "value": 0.009613155
+      "value": 0.00914698
     },
     {
       "label": "Anthropic",
-      "value": 0.003977402
+      "value": 0.004250392
     },
     {
       "label": "Google Gen AI",
@@ -173,6 +173,21 @@
       }
     },
     {
+      "id": "ollama",
+      "url": "https://www.npmjs.com/package/ollama/v/0.6.4",
+      "cells": {
+        "provider": "Ollama",
+        "js_package": "ollama",
+        "js_version": "0.6.4",
+        "js_published": "2026-09-29T01:42:47.987Z",
+        "python_package": "ollama",
+        "python_version": "0.6.4",
+        "python_published": "2026-12-01T18:50:47.276248Z",
+        "leading": "Python",
+        "gap_days": 63.71388
+      }
+    },
+    {
       "id": "cohere",
       "url": "https://www.npmjs.com/package/cohere-ai/v/8.3.1",
       "cells": {
@@ -185,21 +200,6 @@
         "python_published": "2026-11-19T15:31:58.832624Z",
         "leading": "Python",
         "gap_days": 14.75525
-      }
-    },
-    {
-      "id": "together",
-      "url": "https://www.npmjs.com/package/together-ai/v/1.2.0",
-      "cells": {
-        "provider": "Together AI",
-        "js_package": "together-ai",
-        "js_version": "1.2.0",
-        "js_published": "2026-11-16T20:29:12.141Z",
-        "python_package": "together",
-        "python_version": "3.5.0",
-        "python_published": "2026-11-25T17:48:25.680762Z",
-        "leading": "Python",
-        "gap_days": 8.888351
       }
     },
     {
@@ -218,6 +218,36 @@
       }
     },
     {
+      "id": "mistral",
+      "url": "https://www.npmjs.com/package/@mistralai/mistralai/v/4.0.0",
+      "cells": {
+        "provider": "Mistral AI",
+        "js_package": "@mistralai/mistralai",
+        "js_version": "4.0.0",
+        "js_published": "2026-11-30T15:04:06.374Z",
+        "python_package": "mistralai",
+        "python_version": "3.11.0",
+        "python_published": "2026-12-01T21:52:11.314811Z",
+        "leading": "Python",
+        "gap_days": 1.283391
+      }
+    },
+    {
+      "id": "together",
+      "url": "https://www.npmjs.com/package/together-ai/v/1.3.0",
+      "cells": {
+        "provider": "Together AI",
+        "js_package": "together-ai",
+        "js_version": "1.3.0",
+        "js_published": "2026-12-01T16:49:49.853Z",
+        "python_package": "together",
+        "python_version": "3.6.0",
+        "python_published": "2026-12-01T21:12:56.579133Z",
+        "leading": "Python",
+        "gap_days": 0.1827167
+      }
+    },
+    {
       "id": "qdrant",
       "url": "https://www.npmjs.com/package/@qdrant/js-client-rest/v/1.20.0",
       "cells": {
@@ -233,63 +263,33 @@
       }
     },
     {
-      "id": "mistral",
-      "url": "https://www.npmjs.com/package/@mistralai/mistralai/v/4.0.0",
-      "cells": {
-        "provider": "Mistral AI",
-        "js_package": "@mistralai/mistralai",
-        "js_version": "4.0.0",
-        "js_published": "2026-11-30T15:04:06.374Z",
-        "python_package": "mistralai",
-        "python_version": "3.10.0",
-        "python_published": "2026-11-30T14:47:51.645503Z",
-        "leading": "JavaScript",
-        "gap_days": 0.01128158
-      }
-    },
-    {
-      "id": "ollama",
-      "url": "https://www.npmjs.com/package/ollama/v/0.6.4",
-      "cells": {
-        "provider": "Ollama",
-        "js_package": "ollama",
-        "js_version": "0.6.4",
-        "js_published": "2026-09-29T01:42:47.987Z",
-        "python_package": "ollama",
-        "python_version": "0.6.3",
-        "python_published": "2026-09-29T01:26:50.451319Z",
-        "leading": "JavaScript",
-        "gap_days": 0.01108259
-      }
-    },
-    {
       "id": "openai",
-      "url": "https://www.npmjs.com/package/openai/v/7.65.0",
+      "url": "https://www.npmjs.com/package/openai/v/7.67.0",
       "cells": {
         "provider": "OpenAI",
         "js_package": "openai",
-        "js_version": "7.65.0",
-        "js_published": "2026-11-26T07:24:26.357Z",
+        "js_version": "7.67.0",
+        "js_published": "2026-12-01T23:10:55.069Z",
         "python_package": "openai",
-        "python_version": "3.60.0",
-        "python_published": "2026-11-26T07:10:35.780373Z",
+        "python_version": "3.62.0",
+        "python_published": "2026-12-01T22:57:44.769916Z",
         "leading": "JavaScript",
-        "gap_days": 0.009613155
+        "gap_days": 0.00914698
       }
     },
     {
       "id": "anthropic",
-      "url": "https://www.npmjs.com/package/@anthropic-ai/sdk/v/1.14.0",
+      "url": "https://www.npmjs.com/package/@anthropic-ai/sdk/v/1.16.0",
       "cells": {
         "provider": "Anthropic",
         "js_package": "@anthropic-ai/sdk",
-        "js_version": "1.14.0",
-        "js_published": "2026-11-24T21:07:30.509Z",
+        "js_version": "1.16.0",
+        "js_published": "2026-12-01T16:45:47.204Z",
         "python_package": "anthropic",
-        "python_version": "2.14.0",
-        "python_published": "2026-11-24T21:01:46.861494Z",
+        "python_version": "2.16.0",
+        "python_published": "2026-12-01T16:39:39.970094Z",
         "leading": "JavaScript",
-        "gap_days": 0.003977402
+        "gap_days": 0.004250392
       }
     },
     {

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-29T14:47:18Z",
+  "generated_at": "2026-12-02T00:21:22Z",
   "start": "2022-01-03",
-  "through": "2026-11-16",
+  "through": "2026-11-23",
   "markers": [
     "advancements",
     "aligns",
@@ -6004,6 +6004,28 @@
             "groundbreaking": 1,
             "realm": 2
           }
+        },
+        {
+          "week": "2026-11-23",
+          "texts": 398,
+          "words": 19240,
+          "matches": 0,
+          "pairs": 17922,
+          "unseen": 7847,
+          "rate": 0.0,
+          "index": 0.0,
+          "unseen_rate": 43.784176,
+          "rolling": {
+            "texts": 1595,
+            "words": 84192,
+            "matches": 4,
+            "pairs": 78519,
+            "unseen": 34218,
+            "rate": 0.475104523,
+            "index": 130.1,
+            "unseen_rate": 43.579261
+          },
+          "term_counts": {}
         }
       ]
     },

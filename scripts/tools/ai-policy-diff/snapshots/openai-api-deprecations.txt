@@ -8,15 +8,12 @@ For deprecation notice periods and help migrating to a replacement model, see th
 See feature and endpoint deprecations for other upcoming API shutdowns.
 Upcoming deprecations
 Shutdown date | Affected model | Status | Recommended replacement | Notice date
-Dec 1, 2026 | gpt-image-1-mini | Deprecated | gpt-image-2.6-sunburst or gpt-image-2.6-flare | Jun 2, 2026
-Dec 1, 2026 | gpt-image-1.5, gpt-image-1.5-2025-12-16 | Deprecated | gpt-image-2.6-sunburst or gpt-image-2.6-flare | Jun 2, 2026
-Dec 1, 2026 | chatgpt-image-latest | Deprecated | gpt-image-2.6-sunburst or gpt-image-2.6-flare | Jun 2, 2026
-Dec 11, 2026 | gpt-5, gpt-5-2025-08-07 | Deprecated | gpt-6.1-sol | Jun 11, 2026
+Dec 11, 2026 | gpt-5, gpt-5-2025-08-07 | Deprecated | gpt-6.2-sol | Jun 11, 2026
 Dec 11, 2026 | gpt-5-mini, gpt-5-mini-2025-08-07 | Deprecated | gpt-6.1-terra | Jun 11, 2026
 Dec 11, 2026 | gpt-5-nano, gpt-5-nano-2025-08-07 | Deprecated | gpt-6-luna | Jun 11, 2026
-Dec 11, 2026 | gpt-5-pro, gpt-5-pro-2025-10-06 | Deprecated | gpt-6.1-sol (reasoning.mode: pro) in the Responses API | Jun 11, 2026
-Dec 11, 2026 | o3, o3-2025-04-16 | Deprecated | gpt-6.1-sol | Jun 11, 2026
-Dec 11, 2026 | o3-pro, o3-pro-2025-06-10 | Deprecated | gpt-6.1-sol (reasoning.mode: pro) in the Responses API | Jun 11, 2026
+Dec 11, 2026 | gpt-5-pro, gpt-5-pro-2025-10-06 | Deprecated | gpt-6.2-sol (reasoning.mode: pro) in the Responses API | Jun 11, 2026
+Dec 11, 2026 | o3, o3-2025-04-16 | Deprecated | gpt-6.2-sol | Jun 11, 2026
+Dec 11, 2026 | o3-pro, o3-pro-2025-06-10 | Deprecated | gpt-6.2-sol (reasoning.mode: pro) in the Responses API | Jun 11, 2026
 Jan 6, 2027 | tts-1 | Deprecated | gpt-realtime-2.1-mini | Oct 1, 2026
 Jan 6, 2027 | tts-1-hd | Deprecated | gpt-realtime-2.1-mini | Oct 1, 2026
 Jan 6, 2027 | gpt-4o-mini-tts, gpt-4o-mini-tts-2025-03-20, gpt-4o-mini-tts-2025-12-15 | Deprecated | gpt-realtime-2.1-mini | Oct 1, 2026
@@ -39,11 +36,13 @@ Feb 26, 2027 | whisper-1 | Deprecated | gpt-live-transcribe or gpt-transcribe | 
 Feb 26, 2027 | gpt-4o-transcribe | Deprecated | gpt-live-transcribe or gpt-transcribe | Aug 26, 2026
 Feb 26, 2027 | gpt-4o-mini-transcribe, gpt-4o-mini-transcribe-2025-12-15 | Deprecated | gpt-live-transcribe or gpt-transcribe | Aug 26, 2026
 Feb 26, 2027 | gpt-4o-transcribe-diarize | Deprecated | gpt-live-transcribe or gpt-transcribe | Aug 26, 2026
-Apr 1, 2027 | gpt-5.3-codex | Deprecated | gpt-6-sol | Oct 1, 2026
+Apr 1, 2027 | gpt-5.3-codex | Deprecated | gpt-6.2-sol | Oct 1, 2026
 Apr 1, 2027 | gpt-5.4-nano, gpt-5.4-nano-2026-03-17 | Deprecated | gpt-6-luna | Oct 1, 2026
-Apr 1, 2027 | gpt-5.1, gpt-5.1-2025-11-13 | Deprecated | gpt-6-sol | Oct 1, 2026
+Apr 1, 2027 | gpt-5.1, gpt-5.1-2025-11-13 | Deprecated | gpt-6.2-sol | Oct 1, 2026
+Jun 1, 2027 | gpt-realtime-2 | Deprecated | gpt-realtime-2.1 | Dec 1, 2026
+Jun 1, 2027 | gpt-live-1 | Deprecated | gpt-live-1.1 | Dec 1, 2026
 Fine-tuned versions of the models listed above follow the same shutdown schedule as their underlying base models.
-For speech migrations, see the Realtime API guide and the transcription guide.
+For speech migrations, see the Realtime API guide, the GPT-Live guide, and the transcription guide.
 Feature and endpoint deprecations
 Shutdown date | Affected feature or endpoint | Status | Recommended replacement | Notice date
 Dec 15, 2026 | Self-serve fine-tuning job creation | Restricted access | See the fine-tuning timeline. | May 7, 2026
@@ -71,6 +70,9 @@ May 7, 2026 | Organizations that have never run a fine-tuning job can no longer 
 July 2, 2026 | Organizations that haven’t run inference on a fine-tuned model in the past 60 days can no longer create training jobs.
 Dec 15, 2026 | Starting on this date, no organization can create new self-serve fine-tuning jobs.
 Shutdown date | Affected model or feature | Listed replacement | Notice date
+Dec 1, 2026 | gpt-image-1-mini | gpt-image-2.6-sunburst or gpt-image-2.6-flare | Jun 2, 2026
+Dec 1, 2026 | gpt-image-1.5, gpt-image-1.5-2025-12-16 | gpt-image-2.6-sunburst or gpt-image-2.6-flare | Jun 2, 2026
+Dec 1, 2026 | chatgpt-image-latest | gpt-image-2.6-sunburst or gpt-image-2.6-flare | Jun 2, 2026
 Nov 30, 2026 | /v1/prompts and reusable prompt objects | Move prompts into code | Jun 3, 2026
 Nov 30, 2026 | Evals API and dashboard, Datasets, prompt optimizer, and graders for eval workflows | Promptfoo. Fine-tuning | Jun 3, 2026
 Nov 30, 2026 | Agent Builder | Agents SDK or ChatGPT Workspace Agents | Jun 3, 2026
@@ -114,8 +116,8 @@ Jul 23, 2026 | gpt-realtime-mini-2025-10-06 | gpt-realtime-2.1-mini | Apr 22, 20
 Jul 23, 2026 | o3-deep-research-2025-06-26, o3-deep-research | gpt-5.6-sol | Apr 22, 2026
 Jul 23, 2026 | o4-mini-deep-research-2025-06-26, o4-mini-deep-research | gpt-5.6-sol | Apr 22, 2026
 Jul 23, 2026 | gpt-5.2-codex | gpt-5.6-sol | Apr 22, 2026
-May 12, 2026 | dall-e-2 | gpt-image-2, gpt-image-1, or gpt-image-1-mini | Nov 14, 2025
-May 12, 2026 | dall-e-3 | gpt-image-2, gpt-image-1, or gpt-image-1-mini | Nov 14, 2025
+May 12, 2026 | dall-e-2 | Image generation guide | Nov 14, 2025
+May 12, 2026 | dall-e-3 | Image generation guide | Nov 14, 2025
 May 12, 2026 | OpenAI-Beta: realtime=v1 | Realtime API migration guide | Sep 15, 2025
 May 7, 2026 | gpt-4o-realtime-preview | gpt-realtime-1.5 | Sep 15, 2025
 May 7, 2026 | gpt-4o-realtime-preview-2025-06-03 | gpt-realtime-1.5 | Sep 15, 2025

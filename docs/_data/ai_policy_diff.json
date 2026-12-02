@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "cadenceHours": 6,
-  "snapshotAt": "2026-12-01T00:21:16Z",
+  "snapshotAt": "2026-12-02T00:21:15Z",
   "providers": [
     {
       "id": "openai",
@@ -58,8 +58,8 @@
         "zh": "API 弃用时间表"
       },
       "url": "https://developers.openai.com/api/docs/deprecations/",
-      "snapshotAt": "2026-12-01T00:21:16Z",
-      "sha256": "77088aa958aef28f8d55f705224e682a9c82c309bd621df652016d4f519aff05"
+      "snapshotAt": "2026-12-02T00:21:15Z",
+      "sha256": "b936395f8d9e3e52d1c7e7d95fb2d238b838549c3aa716ab346b10014488a22d"
     },
     {
       "id": "anthropic-privacy",
@@ -195,6 +195,329 @@
     }
   ],
   "events": [
+    {
+      "id": "openai-api-deprecations-2026-12-02-26462c79fded",
+      "documentId": "openai-api-deprecations",
+      "providerId": "openai",
+      "category": "deprecations",
+      "observedAt": "2026-12-02T00:21:15Z",
+      "kind": "observed",
+      "sourceUrl": "https://developers.openai.com/api/docs/deprecations/",
+      "previousSourceUrl": null,
+      "beforeSha256": "77088aa958aef28f8d55f705224e682a9c82c309bd621df652016d4f519aff05",
+      "afterSha256": "b936395f8d9e3e52d1c7e7d95fb2d238b838549c3aa716ab346b10014488a22d",
+      "counts": {
+        "added": 14,
+        "removed": 12
+      },
+      "hunks": [
+        {
+          "oldStart": 9,
+          "newStart": 9,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Upcoming deprecations",
+              "oldNumber": 9,
+              "newNumber": 9
+            },
+            {
+              "type": "context",
+              "text": "Shutdown date | Affected model | Status | Recommended replacement | Notice date",
+              "oldNumber": 10,
+              "newNumber": 10
+            },
+            {
+              "type": "remove",
+              "text": "Dec 1, 2026 | gpt-image-1-mini | Deprecated | gpt-image-2.6-sunburst or gpt-image-2.6-flare | Jun 2, 2026",
+              "oldNumber": 11,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "Dec 1, 2026 | gpt-image-1.5, gpt-image-1.5-2025-12-16 | Deprecated | gpt-image-2.6-sunburst or gpt-image-2.6-flare | Jun 2, 2026",
+              "oldNumber": 12,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "Dec 1, 2026 | chatgpt-image-latest | Deprecated | gpt-image-2.6-sunburst or gpt-image-2.6-flare | Jun 2, 2026",
+              "oldNumber": 13,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "Dec 11, 2026 | gpt-5, gpt-5-2025-08-07 | Deprecated | gpt-6.1-sol | Jun 11, 2026",
+              "oldNumber": 14,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Dec 11, 2026 | gpt-5, gpt-5-2025-08-07 | Deprecated | gpt-6.2-sol | Jun 11, 2026",
+              "oldNumber": null,
+              "newNumber": 11
+            },
+            {
+              "type": "context",
+              "text": "Dec 11, 2026 | gpt-5-mini, gpt-5-mini-2025-08-07 | Deprecated | gpt-6.1-terra | Jun 11, 2026",
+              "oldNumber": 15,
+              "newNumber": 12
+            },
+            {
+              "type": "context",
+              "text": "Dec 11, 2026 | gpt-5-nano, gpt-5-nano-2025-08-07 | Deprecated | gpt-6-luna | Jun 11, 2026",
+              "oldNumber": 16,
+              "newNumber": 13
+            },
+            {
+              "type": "remove",
+              "text": "Dec 11, 2026 | gpt-5-pro, gpt-5-pro-2025-10-06 | Deprecated | gpt-6.1-sol (reasoning.mode: pro) in the Responses API | Jun 11, 2026",
+              "oldNumber": 17,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "Dec 11, 2026 | o3, o3-2025-04-16 | Deprecated | gpt-6.1-sol | Jun 11, 2026",
+              "oldNumber": 18,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "Dec 11, 2026 | o3-pro, o3-pro-2025-06-10 | Deprecated | gpt-6.1-sol (reasoning.mode: pro) in the Responses API | Jun 11, 2026",
+              "oldNumber": 19,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Dec 11, 2026 | gpt-5-pro, gpt-5-pro-2025-10-06 | Deprecated | gpt-6.2-sol (reasoning.mode: pro) in the Responses API | Jun 11, 2026",
+              "oldNumber": null,
+              "newNumber": 14
+            },
+            {
+              "type": "add",
+              "text": "Dec 11, 2026 | o3, o3-2025-04-16 | Deprecated | gpt-6.2-sol | Jun 11, 2026",
+              "oldNumber": null,
+              "newNumber": 15
+            },
+            {
+              "type": "add",
+              "text": "Dec 11, 2026 | o3-pro, o3-pro-2025-06-10 | Deprecated | gpt-6.2-sol (reasoning.mode: pro) in the Responses API | Jun 11, 2026",
+              "oldNumber": null,
+              "newNumber": 16
+            },
+            {
+              "type": "context",
+              "text": "Jan 6, 2027 | tts-1 | Deprecated | gpt-realtime-2.1-mini | Oct 1, 2026",
+              "oldNumber": 20,
+              "newNumber": 17
+            },
+            {
+              "type": "context",
+              "text": "Jan 6, 2027 | tts-1-hd | Deprecated | gpt-realtime-2.1-mini | Oct 1, 2026",
+              "oldNumber": 21,
+              "newNumber": 18
+            }
+          ]
+        },
+        {
+          "oldStart": 40,
+          "newStart": 37,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Feb 26, 2027 | gpt-4o-mini-transcribe, gpt-4o-mini-transcribe-2025-12-15 | Deprecated | gpt-live-transcribe or gpt-transcribe | Aug 26, 2026",
+              "oldNumber": 40,
+              "newNumber": 37
+            },
+            {
+              "type": "context",
+              "text": "Feb 26, 2027 | gpt-4o-transcribe-diarize | Deprecated | gpt-live-transcribe or gpt-transcribe | Aug 26, 2026",
+              "oldNumber": 41,
+              "newNumber": 38
+            },
+            {
+              "type": "remove",
+              "text": "Apr 1, 2027 | gpt-5.3-codex | Deprecated | gpt-6-sol | Oct 1, 2026",
+              "oldNumber": 42,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Apr 1, 2027 | gpt-5.3-codex | Deprecated | gpt-6.2-sol | Oct 1, 2026",
+              "oldNumber": null,
+              "newNumber": 39
+            },
+            {
+              "type": "context",
+              "text": "Apr 1, 2027 | gpt-5.4-nano, gpt-5.4-nano-2026-03-17 | Deprecated | gpt-6-luna | Oct 1, 2026",
+              "oldNumber": 43,
+              "newNumber": 40
+            },
+            {
+              "type": "remove",
+              "text": "Apr 1, 2027 | gpt-5.1, gpt-5.1-2025-11-13 | Deprecated | gpt-6-sol | Oct 1, 2026",
+              "oldNumber": 44,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Apr 1, 2027 | gpt-5.1, gpt-5.1-2025-11-13 | Deprecated | gpt-6.2-sol | Oct 1, 2026",
+              "oldNumber": null,
+              "newNumber": 41
+            },
+            {
+              "type": "add",
+              "text": "Jun 1, 2027 | gpt-realtime-2 | Deprecated | gpt-realtime-2.1 | Dec 1, 2026",
+              "oldNumber": null,
+              "newNumber": 42
+            },
+            {
+              "type": "add",
+              "text": "Jun 1, 2027 | gpt-live-1 | Deprecated | gpt-live-1.1 | Dec 1, 2026",
+              "oldNumber": null,
+              "newNumber": 43
+            },
+            {
+              "type": "context",
+              "text": "Fine-tuned versions of the models listed above follow the same shutdown schedule as their underlying base models.",
+              "oldNumber": 45,
+              "newNumber": 44
+            },
+            {
+              "type": "remove",
+              "text": "For speech migrations, see the Realtime API guide and the transcription guide.",
+              "oldNumber": 46,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "For speech migrations, see the Realtime API guide, the GPT-Live guide, and the transcription guide.",
+              "oldNumber": null,
+              "newNumber": 45
+            },
+            {
+              "type": "context",
+              "text": "Feature and endpoint deprecations",
+              "oldNumber": 47,
+              "newNumber": 46
+            },
+            {
+              "type": "context",
+              "text": "Shutdown date | Affected feature or endpoint | Status | Recommended replacement | Notice date",
+              "oldNumber": 48,
+              "newNumber": 47
+            }
+          ]
+        },
+        {
+          "oldStart": 72,
+          "newStart": 71,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Dec 15, 2026 | Starting on this date, no organization can create new self-serve fine-tuning jobs.",
+              "oldNumber": 72,
+              "newNumber": 71
+            },
+            {
+              "type": "context",
+              "text": "Shutdown date | Affected model or feature | Listed replacement | Notice date",
+              "oldNumber": 73,
+              "newNumber": 72
+            },
+            {
+              "type": "add",
+              "text": "Dec 1, 2026 | gpt-image-1-mini | gpt-image-2.6-sunburst or gpt-image-2.6-flare | Jun 2, 2026",
+              "oldNumber": null,
+              "newNumber": 73
+            },
+            {
+              "type": "add",
+              "text": "Dec 1, 2026 | gpt-image-1.5, gpt-image-1.5-2025-12-16 | gpt-image-2.6-sunburst or gpt-image-2.6-flare | Jun 2, 2026",
+              "oldNumber": null,
+              "newNumber": 74
+            },
+            {
+              "type": "add",
+              "text": "Dec 1, 2026 | chatgpt-image-latest | gpt-image-2.6-sunburst or gpt-image-2.6-flare | Jun 2, 2026",
+              "oldNumber": null,
+              "newNumber": 75
+            },
+            {
+              "type": "context",
+              "text": "Nov 30, 2026 | /v1/prompts and reusable prompt objects | Move prompts into code | Jun 3, 2026",
+              "oldNumber": 74,
+              "newNumber": 76
+            },
+            {
+              "type": "context",
+              "text": "Nov 30, 2026 | Evals API and dashboard, Datasets, prompt optimizer, and graders for eval workflows | Promptfoo. Fine-tuning | Jun 3, 2026",
+              "oldNumber": 75,
+              "newNumber": 77
+            }
+          ]
+        },
+        {
+          "oldStart": 115,
+          "newStart": 117,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Jul 23, 2026 | o4-mini-deep-research-2025-06-26, o4-mini-deep-research | gpt-5.6-sol | Apr 22, 2026",
+              "oldNumber": 115,
+              "newNumber": 117
+            },
+            {
+              "type": "context",
+              "text": "Jul 23, 2026 | gpt-5.2-codex | gpt-5.6-sol | Apr 22, 2026",
+              "oldNumber": 116,
+              "newNumber": 118
+            },
+            {
+              "type": "remove",
+              "text": "May 12, 2026 | dall-e-2 | gpt-image-2, gpt-image-1, or gpt-image-1-mini | Nov 14, 2025",
+              "oldNumber": 117,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "May 12, 2026 | dall-e-3 | gpt-image-2, gpt-image-1, or gpt-image-1-mini | Nov 14, 2025",
+              "oldNumber": 118,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "May 12, 2026 | dall-e-2 | Image generation guide | Nov 14, 2025",
+              "oldNumber": null,
+              "newNumber": 119
+            },
+            {
+              "type": "add",
+              "text": "May 12, 2026 | dall-e-3 | Image generation guide | Nov 14, 2025",
+              "oldNumber": null,
+              "newNumber": 120
+            },
+            {
+              "type": "context",
+              "text": "May 12, 2026 | OpenAI-Beta: realtime=v1 | Realtime API migration guide | Sep 15, 2025",
+              "oldNumber": 119,
+              "newNumber": 121
+            },
+            {
+              "type": "context",
+              "text": "May 7, 2026 | gpt-4o-realtime-preview | gpt-realtime-1.5 | Sep 15, 2025",
+              "oldNumber": 120,
+              "newNumber": 122
+            }
+          ]
+        }
+      ],
+      "summary": {
+        "en": "Text about deprecation or shutdown changed.",
+        "zh": "更新了涉及弃用或下线的文字。"
+      },
+      "summaryMethod": "diff"
+    },
     {
       "id": "anthropic-api-deprecations-2026-12-01-0c003fbbd1ea",
       "documentId": "anthropic-api-deprecations",
