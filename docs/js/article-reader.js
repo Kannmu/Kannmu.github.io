@@ -7,6 +7,7 @@
   if (!body || !icon) return;
 
   const zh = document.documentElement.lang === 'zh-CN';
+  const isPost = document.body.dataset.spPage === 'post';
   const anchorLabel = zh ? '链接到本节' : 'Link to section';
   const progress = document.querySelector('.rd-prog i');
   const percent = document.getElementById('rd-pct');
@@ -18,18 +19,20 @@
   const cjk = /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef\u3000-\u303f]/;
   let section = 0;
 
-  for (const element of body.querySelectorAll('p, li, blockquote, dd')) {
-    const text = element.textContent;
-    if (text.trim() && !cjk.test(text)) element.lang = 'en';
-  }
-  for (const table of body.querySelectorAll('table:not(.rouge-table)')) {
-    const wrapper = document.createElement('div');
-    wrapper.className = 'rd-tablewrap';
-    wrapper.tabIndex = 0;
-    wrapper.setAttribute('role', 'region');
-    wrapper.setAttribute('aria-label', zh ? '可滚动表格' : 'Scrollable table');
-    table.before(wrapper);
-    wrapper.append(table);
+  if (isPost) {
+    for (const element of body.querySelectorAll('p, li, blockquote, dd')) {
+      const text = element.textContent;
+      if (text.trim() && !cjk.test(text)) element.lang = 'en';
+    }
+    for (const table of body.querySelectorAll('table:not(.rouge-table)')) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'rd-tablewrap';
+      wrapper.tabIndex = 0;
+      wrapper.setAttribute('role', 'region');
+      wrapper.setAttribute('aria-label', zh ? '可滚动表格' : 'Scrollable table');
+      table.before(wrapper);
+      wrapper.append(table);
+    }
   }
 
   body.querySelectorAll('h2, h3').forEach((heading, index) => {

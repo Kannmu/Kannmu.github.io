@@ -37,6 +37,8 @@ def asset_boundaries(browser, base):
             expect(page.locator('script[src*="/js/article-reader.js"]')).to_have_count(1)
             expect(page.locator('#rd-heading-icon')).to_have_count(1)
             expect(page.locator('.rd-prose .rd-anchor').first).to_be_visible()
+            if route == '/en/genplant/':
+                assert page.locator('#rd-body p[lang], #rd-body li[lang], #rd-body blockquote[lang], #rd-body dd[lang]').count() == 0
         if route == '/2025/10/26/GenPlant/':
             expect(page.locator('link[href*="post-contents.css"]')).to_have_attribute('href', re.compile(r'post-contents\.css\?v=[0-9a-f]{12}$'))
             expect(page.locator('#rd-toc[data-empty="0"] .rd-toc__a').first).to_be_visible()
