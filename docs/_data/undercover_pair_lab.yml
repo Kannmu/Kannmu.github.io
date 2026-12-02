@@ -27,6 +27,7 @@ en:
   download_json: Download JSON
   download_csv: Download CSV
   data: Word pool (JSON)
+  paper: SPS-DC paper (PDF)
   sample: Starter deck (JSON)
   game_integration: Use in your game
   integration_text: CSV has one row per round. JSON also includes host clues in both languages. Choose one language for all players in a round.
@@ -94,6 +95,7 @@ zh-CN:
   download_json: 下载 JSON
   download_csv: 下载 CSV
   data: 完整词库（JSON）
+  paper: SPS-DC 论文（PDF）
   sample: 示例词包（JSON）
   game_integration: 接入自己的游戏
   integration_text: CSV 每行是一轮；JSON 还包括中英双语主持人线索。同一轮所有玩家使用同一种语言。
