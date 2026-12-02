@@ -1,7 +1,6 @@
 import { LEVEL } from '../foldlight/grid.js';
 import { POSITION_SCALE } from '../foldlight/kit-mesh.js';
 import { radianceGLSL } from './radiance.js';
-import { ddgiGLSL } from './ddgi.js';
 
 export const castleAtmosphere = /* glsl */`
 vec3 atmosphere(vec3 d) {
@@ -17,14 +16,29 @@ vec3 atmosphere(vec3 d) {
   return soot + horizon + fire;
 }
 
-// Integrate layered density along the ray. Match the absolute phase across bands.
+// Antiderivative of exp(-clamp(height/H,-1.5,1.5)); the tails remain
+// finite across an unlimited vertical world, including horizontal sight lines.
+float fogPrimitive(float h) {
+  float c=clamp(h,-1.5,1.5);
+  return -exp(-c)+(h-c)*exp(-c);
+}
+float fogIntegral(float a,float b,float y,float slope,float height) {
+  if(b<=a) return 0.;
+  float lo=(y+slope*a)/height, hi=(y+slope*b)/height;
+  float span=hi-lo;
+  float average=abs(span)<.002 ? exp(-clamp(.5*(lo+hi),-1.5,1.5))
+    : (fogPrimitive(hi)-fogPrimitive(lo))*sign(span)/max(abs(span),.002);
+  return (b-a)*average;
+}
+vec3 castleFogColor(vec3 ray,float distance,float eyeY,float phase) {
+  float alt=eyeY+phase+ray.y*min(distance,1600.)*.65;
+  vec3 deep=mix(vec3(.077,.018,.012),vec3(.024,.033,.081),smoothstep(-70.,90.,alt));
+  return mix(vec3(.058,.046,.054),deep,smoothstep(300.,820.,distance));
+}
 float castleOpticalDepth(vec3 gaze, float distance, float eyeY, float pointY, float phase, float range) {
-  float mist=max(distance-7.,0.)/range;
-  float depth=mist*(1.55+max(-gaze.y,0.)*.6)+mist*mist*1.35;
-  float halfSpan=(pointY-eyeY)*.5*6.2831853/44.;
-  float midHeight=(pointY+eyeY)*.5+phase;
-  float layer=.5+.5*cos(midHeight*6.2831853/44.)*(abs(halfSpan)<.001?1.:sin(halfSpan)/halfSpan);
-  return depth*(.8+.38*layer);
+  float d=min(distance,range), y=eyeY+phase;
+  return .00057*fogIntegral(40.,min(d,300.),y,gaze.y,110.)
+    +.00165*fogIntegral(300.,min(d,1600.),y,gaze.y,360.);
 }`;
 
 export const palaceVertex = /* glsl */`
@@ -36,11 +50,13 @@ attribute float palette;
 varying vec3 vLocal;
 varying vec3 vPoint;
 varying vec3 vNormal;
+varying vec3 vPatternNormal;
 varying float vPalette;
 void main() {
   vec4 point = vec4(position / ${POSITION_SCALE.toFixed(1)}, 1.);
   vLocal = point.xyz;
   vNormal = normal;
+  vPatternNormal = normal;
   #ifdef USE_INSTANCING
     point = instanceMatrix * point;
     vNormal = mat3(instanceMatrix) * vNormal;
@@ -55,25 +71,27 @@ void main() {
 }`;
 
 export const palaceFragment = /* glsl */`
-uniform float uRange, uHazePhase;
+uniform float uRange, uHazePhase, uCastleTime;
 #ifdef NEAR_DETAIL
   uniform sampler2D uSurface;
-  uniform highp usampler3D uCluster,uClusterEdges;
-  uniform vec3 uClusterOrigin;
-  uniform sampler2D uLamps;
 #endif
+uniform highp usampler3D uCluster,uClusterEdges;
+uniform vec3 uClusterOrigin;
+uniform sampler2D uLamps;
 #ifdef FIXTURE
   varying float vResponse;
 #endif
 varying vec3 vLocal;
 varying vec3 vPoint;
 varying vec3 vNormal;
+varying vec3 vPatternNormal;
 varying float vPalette;
 ${castleAtmosphere}
-uniform vec2 uCoverage;
-#ifdef NEAR_DETAIL
-${ddgiGLSL}
+#ifdef CASTLE_TRANSITION
+  uniform vec2 uCoverage;
+#endif
 ${radianceGLSL}
+#ifdef NEAR_DETAIL
 vec3 surfaceNormal(vec3 n, float height) {
   vec3 dx=dFdx(vPoint), dy=dFdy(vPoint);
   vec3 r1=cross(dy,n), r2=cross(n,dx);
@@ -98,24 +116,30 @@ vec3 ggxSpecular(vec3 n, vec3 v, vec3 l, float roughness, vec3 f0) {
 }
 #endif
 
-float groove(float x, float width) {
-  float footprint = max(fwidth(x), .008);
-  float band = abs(fract(x + .5) - .5);
-  float line = 1. - smoothstep(width - footprint * .45, width + footprint * .45, band);
-  return mix(line, width * 2., smoothstep(.30, .87, footprint));
+float lineIntegral(float x,float duty) {
+  return floor(x)*duty+min(fract(x),duty);
+}
+float groove(float x,float width) {
+  float f=max(fwidth(x),.001),u=x+width;
+  return clamp((lineIntegral(u+.5*f,2.*width)-lineIntegral(u-.5*f,2.*width))/f,0.,1.);
 }
 void main() {
+  #ifdef CASTLE_TRANSITION
   float coverage=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
   if(coverage < uCoverage.x || coverage >= uCoverage.y) discard;
+  #endif
   vec3 geometricNormal = normalize(vNormal);
   vec3 n = geometricNormal;
   vec3 ray = vPoint - cameraPosition;
   float eyeDistance = length(ray);
   vec3 gaze = ray / max(eyeDistance, .0001);
-  float mat = floor(vPalette * .125 + .01);
-  float shade = .73 + mod(vPalette, 8.) * .056;
-  vec2 wall = vec2(abs(n.x) > .5 ? vLocal.z : vLocal.x, vLocal.y);
-  bool upright = abs(n.y) < .55;
+  float mat = floor((vPalette+.001)*.125);
+  float shadeCode=clamp(vPalette-mat*8.,0.,7.);
+  float shade = .73 + shadeCode * .056;
+  // Texture axes live in object space, including rotated sliding leaves.
+  vec3 axes=abs(normalize(vPatternNormal));
+  vec2 wall=axes.y>max(axes.x,axes.z) ? vLocal.xz : axes.x>axes.z ? vLocal.zy : vLocal.xy;
+  bool upright = axes.y < .55;
   vec2 uv = upright ? wall : vLocal.xz;
   vec3 base = vec3(.069,.034,.022);
   vec3 emit = vec3(0.);
@@ -168,19 +192,25 @@ void main() {
     float casing = groove(wall.x * .833333, .039);
     float pane = 1. - max(max(bar, rail), casing);
     float bay = floor(wall.x * .833333);
-    float varied = .60 + .40 * fract(bay * .618034 + vPalette * .371);
-    float diffusion = .72 + .28 * (1. - abs(fract(wall.y * .47619) * 2. - 1.));
+    float seed=fract(sin(bay*83.21+floor(vPalette+.01)*1.71)*4375.13);
+    vec2 candle=vec2(fract(wall.x*.833333)-(.28+.40*seed),fract(wall.y*.47619)-.35);
+    float flicker=.90+.064*sin(uCastleTime*2.7+seed*32.)+.036*sin(uCastleTime*4.3+seed*51.);
+    float diffusion=(.24+.92*exp(-dot(candle*vec2(2.6,2.1),candle*vec2(2.6,2.1))))*flicker;
+    float varied=.57+.43*seed;
     #ifdef NEAR_DETAIL
-      diffusion *= .78 + surface.g * .44;
-      diffusion *= 1. - groove(wall.x * 2.5, .12) * .19;
+      float fibers=groove(wall.x*167.+.25*sin(wall.y*13.),.13)+groove(wall.y*119.+.18*sin(wall.x*21.),.10);
+      diffusion *= (.76+surface.g*.46)*(1.-.18*fibers);
+      float seam=max(groove(wall.x*2.5,.090),groove(wall.y*2.380952,.074));
+      diffusion*=1.-.52*seam;
+      relief+=(1.-pane)*.015-.011*seam;
       polish = .07;
     #endif
     emit = vec3(1.02,.58,.256) * pane * varied * diffusion * (mat == 4. ? .84 : .036);
-    base = mix(vec3(.044,.018,.012), vec3(.116,.073,.043), pane);
+    base = mix(vec3(.023,.009,.005), vec3(.116,.073,.043), pane);
   } else if (mat == 6.) {
     base = vec3(.18,.077,.029);
     float paperShade = .83 + .17 * (1. - abs(fract(vLocal.y * 1.19) * 2. - 1.));
-    emit = vec3(2.22,1.30,.53) * paperShade;
+    emit = mix(vec3(.48,.225,.040),vec3(3.35,1.05,.20),smoothstep(0.,1.,shadeCode/7.))*paperShade;
     #ifdef NEAR_DETAIL
       emit *= .85 + surface.g * .27;
     #endif
@@ -232,14 +262,14 @@ void main() {
     n=surfaceNormal(geometricNormal,relief);
   #endif
   float upper = max(n.y, 0.);
-  float lower = max(-n.y, 0.);
-  float edgeLight = max(0., dot(n, vec3(-.337,.83,.443)));
-  vec3 light = vec3(.44,.355,.34) + vec3(.73,.53,.36) * edgeLight + vec3(.21,.22,.33) * lower;
+  vec3 light=vec3(.03,.025,.035);
+  vec3 dominantDirect=vec3(0.);
   vec3 reflection = vec3(0.);
   #ifdef NEAR_DETAIL
     float floorHeight = fract(vLocal.y / ${LEVEL.toFixed(1)} + .003);
     float join = smoothstep(0., .15, floorHeight) * smoothstep(0., .12, 1. - floorHeight);
     cavity *= upright ? .77 + .23 * join : .94 + .06 * upper;
+  #endif
     vec3 clusterPoint=(vPoint-uClusterOrigin)/4.;
     ivec3 cell=ivec3(floor(clusterPoint));
     bool inside=all(greaterThanEqual(cell,ivec3(0))) && all(lessThan(cell,ivec3(32,16,32)));
@@ -263,21 +293,29 @@ void main() {
       vec3 l = toward * inversesqrt(max(d, .001));
       float diffuse = max(dot(n,l), 0.);
       float visibility = lampVisibility(vPoint,geometricNormal,source.xyz);
-      light += vec3(3.20,1.56,.60) * lamp * diffuse * visibility;
+      vec3 direct=vec3(3.20,1.56,.60)*lamp*diffuse*visibility;
+      light+=direct;
+      if(i==0) dominantDirect=direct;
+      #ifdef NEAR_DETAIL
       vec3 f0=mat==7. ? vec3(.63,.35,.15) : vec3(.045);
       reflection += vec3(1.6,.81,.36)*lamp*visibility*ggxSpecular(n,-gaze,l,.23+(1.-polish)*.58,f0);
+      #endif
     }
+  #ifdef NEAR_DETAIL
     base *= cavity;
     reflection *= polish;
   #endif
+  light+=indirectDiffuse(vPoint,n);
   #ifdef NEAR_DETAIL
-    vec3 indirect = indirectDiffuse(vPoint, n);
-    light += sampleCastleDDGI(vPoint, n, indirect);
     if(polish>.4) reflection += traceReflection(vPoint,n,reflect(gaze,n))*polish*(.07+.22*schlickWeight(max(0.,dot(n,-gaze))));
   #endif
   float optical=castleOpticalDepth(gaze, eyeDistance, cameraPosition.y, vPoint.y, uHazePhase, uRange);
   vec3 solid=(base*light)*shade+reflection;
-  gl_FragColor=vec4(mix(atmosphere(gaze),solid,exp(-optical))+emit*shade*exp(-optical*.5),1.);
+  float trans=exp(-optical);
+  vec3 hdr=mix(castleFogColor(gaze,eyeDistance,cameraPosition.y,uHazePhase),solid,trans)+emit*shade*sqrt(trans);
+  vec3 lum=vec3(.2126,.7152,.0722);
+  float directShare=clamp(dot(base*shade*dominantDirect*trans,lum)/max(.0001,dot(hdr,lum)),0.,1.);
+  gl_FragColor=vec4(hdr,directShare);
 }`;
 
 export const skyVertex = /* glsl */`
@@ -289,11 +327,14 @@ void main() {
 export const skyFragment = /* glsl */`
 uniform mat4 uCamera;
 uniform vec2 uLens;
+uniform float uHazePhase;
 varying vec2 vRay;
 ${castleAtmosphere}
 void main() {
   vec3 ray = normalize(vec3(vRay * uLens, -1.));
-  gl_FragColor = vec4(atmosphere(normalize(mat3(uCamera) * ray)), 1.);
+  vec3 d=normalize(mat3(uCamera)*ray);
+  float tau=castleOpticalDepth(d,1600.,cameraPosition.y,cameraPosition.y+d.y*1600.,uHazePhase,1600.);
+  gl_FragColor=vec4(mix(castleFogColor(d,1600.,cameraPosition.y,uHazePhase),atmosphere(d),exp(-tau)),0.);
 }`;
 
 export const glowVertex = /* glsl */`
@@ -319,6 +360,6 @@ void main() {
   vec2 offset = gl_PointCoord - .5;
   float skirt = max(0., 1. - dot(offset, offset) * 4.);
   float paper = (1. - smoothstep(.09, .18, max(abs(offset.x) * 1.33, abs(offset.y)))) * vCore;
-  gl_FragColor = vec4(mix(vec3(.99,.50,.23), vec3(1.,.79,.44), paper),
+  gl_FragColor = vec4(mix(vec3(.56,.24,.055), vec3(1.48,.53,.105), paper),
     (skirt * skirt * skirt * .23 + paper * .46) * vFade);
 }`;

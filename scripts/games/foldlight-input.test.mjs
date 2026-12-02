@@ -143,14 +143,21 @@ test('unlocked Escape pauses from the HUD once and consumes held or queued input
   assert.equal(input.axes().jump, false);
 });
 
-test('automation, local previews and the explicit opt-out keep native pointer lock off', () => {
+test('local debug origins request raw mouse input like a published page', () => {
+  for (const url of ['http://127.0.0.1/', 'http://127.0.0.2/', 'http://[::1]/',
+    'http://localhost:44198/', 'http://games.localhost./', 'file:///site/index.html']) {
+    const { canvas, input } = fixture({ url });
+    const calls = [];
+    canvas.requestPointerLock = options => { calls.push(options); };
+    input.enable(true);
+    input.capture();
+    assert.deepEqual(calls, [{ unadjustedMovement: true }], url);
+  }
+});
+
+test('automation and the explicit opt-out keep native pointer lock off', () => {
   const modes = [
     ['automated public site', { webdriver: true }],
-    ['IPv4 preview', { url: 'http://127.0.0.2:44198/games/foldlight/' }],
-    ['IPv6 preview', { url: 'http://[::1]:44198/games/foldlight/' }],
-    ['localhost preview', { url: 'http://localhost:44198/games/foldlight/' }],
-    ['localhost subdomain', { url: 'http://games.localhost.:44198/games/foldlight/' }],
-    ['local file', { url: 'file:///site/games/foldlight/index.html' }],
     ['explicit opt-out', { url: 'https://kannmu.top/games/foldlight/?seed=sun-court&no-pointer-lock' }],
   ];
   for (const [mode, options] of modes) {
@@ -211,6 +218,7 @@ test('Promise rejection, legacy error and unsupported APIs report once; free dra
   send(doc, 'pointerlockerror');
   await Promise.resolve();
   send(doc, 'pointerlockerror');
+  await Promise.resolve();
   assert.equal(history.errors, 2);
   const legacyRequests = [];
   canvas.requestPointerLock = options => { legacyRequests.push(options); };
@@ -231,7 +239,7 @@ test('Promise rejection, legacy error and unsupported APIs report once; free dra
 test('raw pointer lock retries standard lock on unsupported platforms and keeps one lock lifecycle', async () => {
   const { input, canvas, doc, history, setLock } = fixture();
   const requests = [];
-  const unsupported = new DOMException('Raw mouse input is unavailable', 'NotSupportedError');
+  const unsupported = new DOMException('Raw input permission denied', 'NotAllowedError');
   canvas.requestPointerLock = options => {
     requests.push(options);
     if (options) return Promise.reject(unsupported);
@@ -273,29 +281,34 @@ test('the explicit opt-out is checked again before an asynchronous fallback', as
   assert.deepEqual(requests, [{ unadjustedMovement: true }]);
 });
 
-test('locked look preserves fast continuous motion, filters spikes and clears pending motion on unlock', () => {
+test('locked look caps fast samples without losing direction and clears pending motion on unlock', () => {
   const { input, doc, history, setLock } = fixture();
   const move = (movementX, movementY) => send(doc, 'mousemove', { movementX, movementY, buttons: 0 });
   input.enable(true);
   setLock(true, false);
   move(30, -20);
   setLock(true);
-  move(34, -17); move(42, -21); move(0, 1700); move(Infinity, 1); move(900, -900);
+  move(34, -17); move(42, -21); move(Infinity, 1);
   assert.equal(history.wakes, 1);
   assert.equal(history.looks.length, 0, 'each frame flushes the batch exactly once');
   input.flushLook();
   close(history.looks[0][0], 76 * .00225);
   close(history.looks[0][1], -38 * .00225);
 
+  move(900, -900);
+  input.flushLook();
+  close(history.looks[1][0], .48 / Math.sqrt(2));
+  close(history.looks[1][1], -.48 / Math.sqrt(2));
+
   move(-100, 100); move(-160, 160); move(-140, 140);
   input.flushLook();
-  const [dx, dy] = history.looks[1];
+  const [dx, dy] = history.looks[2];
   assert.ok(dx < -.25 && dy > .25 && Math.hypot(dx, dy) < .5);
   input.flushLook();
   move(12, -24);
   setLock(false);
   input.flushLook();
-  assert.equal(history.looks.length, 2);
+  assert.equal(history.looks.length, 3);
 });
 
 test('Promise acquisition, proactive exits and late lock after cancellation do not pause', async () => {

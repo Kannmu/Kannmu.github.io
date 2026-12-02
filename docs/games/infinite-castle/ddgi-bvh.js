@@ -6,15 +6,15 @@ function spread10(v) {
   return (v | v << 2) & 0x09249249;
 }
 
-// CPU scratch budget. The packed leaf format reserves 24 bits for the first
-// triangle. A real device may impose a tighter storage-binding limit.
-export const MAX_TRIANGLES = Math.min(524288, 0x1000000);
+// Low 24 bits address a triangle. Do not retain the old collision-hull demo's
+// 524288 triangle cap: a single full-detail, render-identical district exceeds it.
+export const MAX_TRIANGLES = 0x1000000;
 export const BRANCH = 0xffffffff;
 
 // Input: ABC + linear outgoing radiance, four xyz triples per triangle.
 // Output: depth-first, threaded radix tree. A miss jumps over the subtree;
 // a leaf holds up to four contiguous triangles in Morton order. No GPU stack.
-export function* buildMortonLBVH(input) {
+export function* buildMortonLBVH(input, materials) {
   const n = input.length / 12;
   if (!Number.isInteger(n) || !n || n > MAX_TRIANGLES) throw new RangeError('DDGI triangle count');
   const lo = [Infinity, Infinity, Infinity], hi = lo.map(x => -x);
@@ -59,7 +59,9 @@ export function* buildMortonLBVH(input) {
     [sorted, scratch] = [scratch, sorted];
   }
 
+  if (materials && (!(materials instanceof Uint8Array) || materials.length !== n)) throw new RangeError('DDGI material count');
   const triangles = new Float32Array(input.length);
+  const packed = new Uint32Array(triangles.buffer);
   // Four-triangle leaves normally need fewer than n nodes. Grow only for a
   // particularly skewed radix distribution; publish only the used prefix.
   let words = new Float32Array(Math.min(n, 2*n-1) * 8), uint = new Uint32Array(words.buffer);
@@ -82,7 +84,10 @@ export function* buildMortonLBVH(input) {
           triangles[j * 12 + k] = a;
           triangles[j * 12 + 4 + k] = b - a;
           triangles[j * 12 + 8 + k] = c - a;
-          triangles[j * 12 + k * 4 + 3] = Math.max(0, input[v + 9]);
+          if (materials) {
+            // Exactly one byte of the first padding word; no float conversion on GPU.
+            if (k === 0) packed[j * 12 + 3] = materials[sorted[j]];
+          } else triangles[j * 12 + k * 4 + 3] = Math.max(0, input[v + 9]);
         }
         words[base + k] = min - .0001;
         words[base + k + 4] = max + .0001;

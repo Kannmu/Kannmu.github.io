@@ -1,7 +1,7 @@
 import { navigation } from '../foldlight/navigation.js';
-import { EYE, Explorer, Land } from '../foldlight/spatial.js';
+import { EYE, Explorer } from '../foldlight/spatial.js';
+import { CastleLand } from './collision.js';
 import { BAND_HEIGHT, WIDTH } from '../foldlight/grid.js';
-import { overlookAt } from './castle-topology.js';
 import { cleanSeed } from './seed.js';
 import { PalaceStream, districtAt } from './stream.js';
 import { Glider, liftControls } from './flight.js';
@@ -22,7 +22,8 @@ let origin, titleDistrict;
 const previewInterval = coarse ? 50 : 34;
 const walkRules = { recoverFromFall: false };
 let session = 'title', player, land, view, stream, frame = 0, last = 0, revision = 0;
-let skipped = false, inPage = true, noticeTimer, pressed, dragNotice = false;
+let initializingView, cameraEye;
+let skipped = false, inPage = true, noticeTimer, dragNotice = false;
 let seedInView, previewPose, previewTime = 0, previewTimer = 0, previewLast = 0;
 let panPaused = false;
 let lastReadout = -Infinity, shownY, shownX, shownZ;
@@ -100,6 +101,7 @@ function toggleMode() {
     player = new Glider(player);
   }
   setMode();
+  cameraEye = undefined;
   lift.clear();
   nav.clear();
   wake();
@@ -124,8 +126,10 @@ function clearWorld(releaseView = true) {
   stopFrame();
   nav.enable(false);
   stream?.dispose();
-  if (releaseView) { view?.dispose(); view = undefined; }
+  if (releaseView) { view?.dispose(); view = initializingView = undefined; }
+  cameraEye = undefined;
   stream = land = player = seedInView = previewPose = undefined;
+  origin = titleDistrict = undefined;
   previewTime = 0;
   delete root.dataset.preview;
   showPanorama();
@@ -147,6 +151,7 @@ function setTitle() {
   state('title');
   if (pauseMenu.open) pauseMenu.close();
   player = previewPose = undefined;
+  cameraEye = undefined;
   previewTime = 0;
   stream?.setPreview(true);
   nav.enable(false);
@@ -162,27 +167,29 @@ async function prepare(seed) {
   clearWorld(false);
   seedInView = seed;
   const request = revision;
-  const start = wellEntry ? overlookAt(seed) : { cx: 0, cy: 0, cz: 0 };
-  origin = { x: (start.cx + .5) * WIDTH, y: start.cy * BAND_HEIGHT, z: (start.cz + .5) * WIDTH, yaw: 0 };
-  titleDistrict = districtAt(origin);
-  land = new Land();
+  land = new CastleLand();
   stream = new PalaceStream(seed, land, coarse, wake, error => { if (request === revision) fail(words.error, error); }, release);
   stream.setPreview(true);
-  stream.focus(origin);
-  activity();
-  stream.pump();
-  if (!view) {
+  try {
     const rendererURL = new URL('./view.min.js', import.meta.url);
     rendererURL.search = release;
-    let PalaceView;
-    try { ({ PalaceView } = await import(rendererURL.href)); }
-    catch (error) { if (request === revision) fail(words.error, error); return; }
+    if (!initializingView) {
+      const owner = import(rendererURL.href).then(({ createPalaceView }) =>
+        createPalaceView(canvas, coarse, wake, error => { if (inPage && view) fail(words.context, error); }));
+      initializingView = owner;
+      owner.then(result => { if (initializingView !== owner) result.dispose(); }, () => {});
+    }
+    const [readyView, start] = await Promise.all([initializingView, stream.entryPoint(wellEntry)]);
     if (request !== revision) return;
-    try { view = new PalaceView(canvas, coarse, wake); }
-    catch (error) { fail(words.unsupported, error); return; }
-  }
-  stream.view = view;
-  activity();
+    view = readyView;
+    root.dataset.backend = view.backend;
+    origin = { x: start.x, y: start.y, z: start.z, yaw: start.yaw, pitch: start.pitch };
+    titleDistrict = districtAt(origin);
+    stream.setRendererCapabilities({ webgpu: view.backend === 'webgpu' });
+    stream.view = view;
+    stream.focus(origin);
+    activity();
+  } catch (error) { if (request === revision) fail(words.error, error); }
 }
 
 function enterWorld() {
@@ -200,7 +207,11 @@ function enterWorld() {
 function openCastle(seed) {
   if (session !== 'title' && session !== 'error') return;
   syncSeed(seed);
-  if (stream && seedInView === seed && previewPose) { enterWorld(); return; }
+  if (stream?.entryReady && seedInView === seed && previewPose) {
+    enterWorld();
+    nav.capture();
+    return;
+  }
   state('loading');
   writeStatus(words.loading);
   if (seedInView !== seed || !stream) void prepare(seed);
@@ -222,7 +233,7 @@ function resume(capture) {
   state('playing');
   nav.enable(true);
   canvas.focus({ preventScroll: true });
-  if (capture && !coarse && root.dataset.touch !== 'true') nav.capture();
+  if (capture) nav.capture();
   activity();
 }
 
@@ -243,7 +254,7 @@ const onTitle = () => session === 'title' || session === 'loading';
 const activePage = () => inPage && !document.hidden && !skipped;
 
 function wake() {
-  if (view && stream && !frame && activePage() && (session === 'playing' || onTitle())) {
+  if (view && stream && origin && !frame && activePage() && (session === 'playing' || onTitle())) {
     if (previewTimer) { clearTimeout(previewTimer); previewTimer = 0; }
     frame = requestAnimationFrame(tick);
   }
@@ -257,14 +268,21 @@ function schedulePreview(now) {
 function titleSpawn() {
   const chunk = land.chunks.get(titleDistrict);
   if (!chunk?.detail) return null;
-  const pose = wellEntry && chunk.overlook || chunk.spawn;
-  if (!pose) return null;
-  return { ...pose, x: pose.x + chunk.cx * WIDTH, y: pose.y + chunk.cy * BAND_HEIGHT,
-    z: pose.z + chunk.cz * WIDTH };
+  const { x, y, z } = origin;
+  const floor = land.floor(x, z, y + .05, 0, y - .05);
+  if (floor === undefined || !land.clear(x, floor + .01, z)) {
+    if (stream.entryReady) throw new Error('Entry gallery has no matching clear collision surface');
+    return null;
+  }
+  return { ...origin, y: floor };
 }
 
 function drawPreview(now, dt, spawn) {
   if (!spawn) return false;
+  if (session === 'loading' && previewPose) {
+    if (stream.entryReady) enterWorld();
+    return false;
+  }
   const { x, y, z, yaw, pitch } = spawn;
   const turning = !motion.matches && !panPaused;
   if (turning && previewLast && session !== 'loading') previewTime += Math.min(.13, (now - previewLast) * .001);
@@ -272,14 +290,17 @@ function drawPreview(now, dt, spawn) {
   const turn = Math.sin(previewTime * .39) * .16;
   const tilt = (1 - Math.cos(previewTime * .26)) * .055;
   previewPose = { x, y: y + EYE, z, yaw: yaw + turn, pitch: pitch + tilt };
-  view.pose(x, y + EYE, z, previewPose.yaw, previewPose.pitch);
+  const doorsMoving = land.updateDoors(dt, previewPose, motion.matches);
+  if (doorsMoving) view.dirty = true;
+  cameraEye = land.cameraPosition([x, y + EYE, z], cameraEye);
+  view.pose(...cameraEye, previewPose.yaw, previewPose.pitch);
   const animating = view.draw(dt, false);
   if (!root.dataset.preview) {
     root.dataset.preview = 'true';
     showPanorama();
   }
-  if (session === 'loading') { enterWorld(); return false; }
-  return turning || animating;
+  if (session === 'loading' && stream.entryReady) { enterWorld(); return false; }
+  return turning || animating || doorsMoving;
 }
 
 function tick(now) {
@@ -301,13 +322,16 @@ function tick(now) {
     nav.flushLook();
     const axes = nav.axes();
     const vertical = player.fly ? lift.axis() : 0;
+    const doorsMoving = land.updateDoors(dt, player, motion.matches);
+    if (doorsMoving) view.dirty = true;
     player.update(dt, { ...axes, vertical });
     if (player.recovered) tell(words.returned);
-    view.pose(player.cameraX, player.cameraY, player.cameraZ, player.yaw, player.pitch);
+    cameraEye = land.cameraPosition([player.cameraX, player.cameraY, player.cameraZ], cameraEye);
+    view.pose(...cameraEye, player.yaw, player.pitch);
     const moving = player.moving() || axes.side || axes.forward || vertical || axes.turn || axes.tilt;
     const animating = view.draw(dt, moving);
     readout(now, !moving);
-    if (rest || moving || animating) wake();
+    if (rest || moving || animating || doorsMoving) wake();
     else last = 0;
   } catch (error) { fail(words.error, error); }
 }
@@ -381,14 +405,9 @@ full.addEventListener('click', async () => {
   if (session === 'playing') canvas.focus({ preventScroll: true });
 });
 document.addEventListener('fullscreenchange', () => full.setAttribute('aria-pressed', String(document.fullscreenElement === root)));
-// A tap on the view opts into mouse capture; dragging is always available as a fallback.
+// Request capture while the mouse gesture is still active, including on hybrid devices.
 canvas.addEventListener('pointerdown', event => {
-  if (event.pointerType === 'mouse') pressed = [event.clientX, event.clientY];
-});
-canvas.addEventListener('click', event => {
-  if (pressed && Math.hypot(event.clientX - pressed[0], event.clientY - pressed[1]) < 4 &&
-      event.pointerType !== 'touch' && !document.pointerLockElement && !coarse) nav.capture();
-  pressed = undefined;
+  if (event.pointerType === 'mouse' && !document.pointerLockElement) nav.capture();
 });
 canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); if (view) fail(words.context); });
 new ResizeObserver(() => {

@@ -47,7 +47,7 @@ function edgeVector(p, height, a, b) {
   return [p[0] - q[0], clamp(q[1], low, high) - q[1], p[2] - q[2]];
 }
 
-function triangleDistance(a, b, c, span) {
+export function triangleDistance(a, b, c, span = 0) {
   const ab = sub(b, a),
     ac = sub(c, a),
     normal = cross(ab, ac);
@@ -80,7 +80,7 @@ function triangleDistance(a, b, c, span) {
 // Conservative advancement projects onto the current separating normal. It
 // cannot step across the first contact of two convex primitives. Rounded edge
 // and corner normals are retained for the subsequent sliding displacement.
-function sweep(p, v, radius, distance, hit) {
+export function sweep(p, v, radius, distance, hit) {
   let t = 0,
     normal;
   for (let i = 0; i < 32 && t < hit.fraction; i++) {
@@ -100,7 +100,7 @@ function sweep(p, v, radius, distance, hit) {
   }
 }
 
-function boxDistance(x0, y0, z0, x1, y1, z1, span) {
+export function boxDistance(x0, y0, z0, x1, y1, z1, span = 0) {
   return p => [p[0] - clamp(p[0], x0, x1), p[1] - clamp(p[1], y0 - span, y1 + span), p[2] - clamp(p[2], z0, z1)];
 }
 
@@ -123,7 +123,7 @@ function visit(bins, data, stride, ax, az, bx, bz, test) {
     }
 }
 
-export function sweepLand(land, p, v, radius, halfHeight) {
+export function visitLand(land, p, v, radius, halfHeight, box, triangle, nearChunk, holdUnloaded = true) {
   const span = Math.max(0, halfHeight - radius),
     extent = span + radius;
   const xmin = Math.min(p[0], p[0] + v[0]) - radius,
@@ -132,11 +132,11 @@ export function sweepLand(land, p, v, radius, halfHeight) {
     ymax = Math.max(p[1], p[1] + v[1]) + extent;
   const zmin = Math.min(p[2], p[2] + v[2]) - radius,
     zmax = Math.max(p[2], p[2] + v[2]) + radius;
-  const hit = { fraction: 1, normal: null };
   // Long braces and wall-mounted keeps can project beyond the owning tile.
   // Include adjacent districts; their clamped edge bins still own the geometry.
-  for (let cz = Math.floor((zmin - TILE) / WIDTH); cz <= Math.floor((zmax + TILE) / WIDTH); cz++) {
-    for (let cx = Math.floor((xmin - TILE) / WIDTH); cx <= Math.floor((xmax + TILE) / WIDTH); cx++) {
+  const halo = land.collisionHalo ?? TILE;
+  for (let cz = Math.floor((zmin - halo) / WIDTH); cz <= Math.floor((zmax + halo) / WIDTH); cz++) {
+    for (let cx = Math.floor((xmin - halo) / WIDTH); cx <= Math.floor((xmax + halo) / WIDTH); cx++) {
       const ox = cx * WIDTH,
         oz = cz * WIDTH,
         stack = land.columns.get(coord(cx, cz));
@@ -148,10 +148,10 @@ export function sweepLand(land, p, v, radius, halfHeight) {
         bx = bin(x1),
         az = bin(z0),
         bz = bin(z1);
-      if (x0 < WIDTH && x1 > 0 && z0 < WIDTH && z1 > 0) {
+      if (holdUnloaded && x0 < WIDTH && x1 > 0 && z0 < WIDTH && z1 > 0) {
         for (let cy = bandAt(ymin); cy <= bandAt(ymax); cy++)
           if (!stack?.get(cy)?.detail) {
-            sweep(p, v, radius, boxDistance(ox, bandBase(cy), oz, ox + WIDTH, bandBase(cy + 1), oz + WIDTH, span), hit);
+            box(p, [ox, bandBase(cy), oz, ox + WIDTH, bandBase(cy + 1), oz + WIDTH]);
           }
       }
       if (!stack) continue;
@@ -163,6 +163,11 @@ export function sweepLand(land, p, v, radius, halfHeight) {
           y1 = ymax - oy,
           b = chunk.boxes,
           f = chunk.flightFaces;
+        nearChunk?.(chunk, local, [x0, y0, z0, x1, y1, z1]);
+        for (const door of chunk.doors ?? []) {
+          const d = door.box;
+          if (d[0] <= x1 && d[3] >= x0 && d[1] <= y1 && d[4] >= y0 && d[2] <= z1 && d[5] >= z0) box(local,d);
+        }
         visit(chunk.boxBins, b, 6, ax, az, bx, bz, i => {
           const n = i / 6;
           if (
@@ -175,7 +180,7 @@ export function sweepLand(land, p, v, radius, halfHeight) {
             b[i + 5] < z0
           )
             return;
-          sweep(local, v, radius, boxDistance(b[i], b[i + 1], b[i + 2], b[i + 3], b[i + 4], b[i + 5], span), hit);
+          box(local, b.subarray(i, i + 6));
         });
         visit(chunk.flightBins, f, 9, ax, az, bx, bz, i => {
           if (
@@ -188,10 +193,17 @@ export function sweepLand(land, p, v, radius, halfHeight) {
           )
             return;
           const vertex = j => [f[j], f[j + 1], f[j + 2]];
-          sweep(local, v, radius, triangleDistance(vertex(i), vertex(i + 3), vertex(i + 6), span), hit);
+          triangle(local, vertex(i), vertex(i + 3), vertex(i + 6));
         });
       }
     }
   }
+}
+
+export function sweepLand(land, p, v, radius, halfHeight) {
+  const hit = { fraction: 1, normal: null }, span = Math.max(0, halfHeight - radius);
+  visitLand(land, p, v, radius, halfHeight,
+    (local,b) => sweep(local,v,radius,boxDistance(...b,span),hit),
+    (local,a,b,c) => sweep(local,v,radius,triangleDistance(a,b,c,span),hit));
   return hit;
 }

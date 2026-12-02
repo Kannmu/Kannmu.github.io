@@ -1,95 +1,68 @@
 import { BAND_HEIGHT, WIDTH, bandAt, bandBase, coord } from '../foldlight/grid.js';
 
-export const VISTA_RANGE = 1600;
-export const VISTA_JOIN = 600;
+export const VISTA_RANGE=1600, VISTA_JOIN=600;
+const squaredGap=(delta,half)=>Math.max(0,Math.abs(delta)-half)**2;
 
-export function playableJobs(shared, pose, limit, previous, coarse) {
-  const { x, y, z, yaw = 0, pitch = 0 } = pose;
-  const cp = Math.cos(pitch), fx = -Math.sin(yaw) * cp, fy = Math.sin(pitch), fz = -Math.cos(yaw) * cp;
-  const cy = bandAt(y), cx = Math.floor(x/WIDTH), cz = Math.floor(z/WIDTH);
-  const detail = shared.filter(job => job.detail), keys = new Set(detail.map(job => job.key));
-  const near = [], rings = [[],[],[]];
-  for (let iy = cy - 7; iy <= cy + 7; iy++) for (let iz = cz - 4; iz <= cz + 4; iz++) {
-    for (let ix = cx - 4; ix <= cx + 4; ix++) {
-      const dx = (ix+.5)*WIDTH-x, dy = bandBase(iy)+BAND_HEIGHT*.5-y, dz = (iz+.5)*WIDTH-z;
-      const d = Math.hypot(dx,dy,dz);
-      if (d > 248) continue;
-      const key = coord(ix,iz,iy);
-      if (keys.has(key)) continue;
-      const depth = dx*fx + dy*fy + dz*fz;
-      const distance = Math.hypot(Math.max(0,Math.abs(dx)-WIDTH*.5), Math.max(0,Math.abs(dy)-BAND_HEIGHT*.5),
-        Math.max(0,Math.abs(dz)-WIDTH*.5));
-      if (distance > 220) continue;
-      const retained = previous.has(key) ? 5 : 0;
-      const job = { key,cx:ix,cy:iy,cz:iz,lod:1,detail:false,skyline:false,proxy:false,distance,
-        score: (d-depth)*.81 + Math.abs(dy)*.10 + distance*.11 - retained };
-      if (distance <= WIDTH) near.push(job);
-      if (depth + 45 > .27*d || distance < 45) rings[Math.min(2,Math.floor(distance / 73.34))].push(job);
+// Collision reservations precede the visual district budget. Select the rest
+// by distance within octants, then use heading only to order worker requests.
+export function playableJobs(shared,pose,limit,previous,coarse) {
+  const {x,y,z,yaw=0,pitch=0}=pose,cx=Math.floor(x/WIDTH),cy=bandAt(y),cz=Math.floor(z/WIDTH);
+  const cp=Math.cos(pitch),fx=-Math.sin(yaw)*cp,fy=Math.sin(pitch),fz=-Math.cos(yaw)*cp;
+  const detail=shared.filter(j=>j.detail), keys=new Set(detail.map(j=>j.key));
+  const candidates=[];
+  for(let iy=cy-7;iy<=cy+7;iy++) for(let iz=cz-4;iz<=cz+4;iz++) for(let ix=cx-4;ix<=cx+4;ix++) {
+    const dx=(ix+.5)*WIDTH-x,dy=bandBase(iy)+BAND_HEIGHT*.5-y,dz=(iz+.5)*WIDTH-z;
+    const g2=squaredGap(dx,WIDTH/2)+squaredGap(dy,BAND_HEIGHT/2)+squaredGap(dz,WIDTH/2);
+    if(g2>220**2) continue;
+    const key=coord(ix,iz,iy); if(keys.has(key)) continue;
+    const distance=Math.sqrt(g2), d=Math.hypot(dx,dy,dz),depth=dx*fx+dy*fy+dz*fz;
+    candidates.push({key,cx:ix,cy:iy,cz:iz,lod:1,detail:false,skyline:false,proxy:false,distance,
+      sector:(dx>=0?1:0)|(dz>=0?2:0)|(dy>=0?4:0), rank:distance+.02*d,score:distance-.17*depth});
+  }
+  candidates.sort((a,b)=>a.rank-b.rank || a.cy-b.cy || a.cz-b.cz || a.cx-b.cx);
+  for(const j of candidates) {
+    if(detail.length>=(coarse?7:9) || j.distance>WIDTH) break;
+    j.detail=true;j.lod=0;detail.push(j);keys.add(j.key);
+  }
+  const rings=Array.from({length:3},()=>Array.from({length:8},()=>[]));
+  for(const j of candidates) if(!keys.has(j.key)) rings[Math.min(2,Math.floor(j.distance/(220/3)))][j.sector].push(j);
+  const outline=[];
+  for(let ring=0;ring<rings.length;ring++) {
+    const sectors=rings[ring],stop=outline.length+Math.ceil((limit-detail.length-outline.length)/(rings.length-ring));
+    for(let i=0;outline.length<stop;i++) {
+      let found=false;
+      for(const sector of sectors) if(sector[i]) {
+        found=true;outline.push(sector[i]);if(outline.length===stop) break;
+      }
+      if(!found) break;
     }
   }
-  // Keep the shared planner's predictive collision reserves first, including
-  // all eight districts at a three-axis join. Fill remaining slots in 3D.
-  near.sort((a,b) => a.distance-b.distance || a.score-b.score);
-  for (const job of near) {
-    if (detail.length >= (coarse ? 7 : 9)) break;
-    job.lod = 0; job.detail = true;
-    detail.push(job); keys.add(job.key);
-  }
-  const jobs = [...detail];
-  for (let n = 0; n < rings.length; n++) {
-    const ring = rings[n].filter(job => !keys.has(job.key)).sort((a,b) => a.score-b.score);
-    const count = Math.ceil((limit-jobs.length)/(rings.length-n));
-    jobs.push(...ring.slice(0,count));
-  }
-  return jobs;
+  return [...detail,...outline.sort((a,b)=>a.score-b.score)];
 }
 
-// Render cells enclose many district silhouettes. Their keys never depend on the
-// camera; only the selected cells and their priority change as the player turns.
-export function vistaJobs(pose, coarse, previous, tier = 0) {
-  const { x, y, z, yaw = 0, pitch = 0 } = pose;
-  const c = Math.cos(pitch), fx = -Math.sin(yaw) * c, fy = Math.sin(pitch), fz = -Math.cos(yaw) * c;
-  const layers = [];
-  for (const lod of [2, 3]) {
-    const far = lod === 3;
-    const step = far ? WIDTH * 4 : WIDTH;
-    const height = far ? BAND_HEIGHT * 8 : BAND_HEIGHT;
-    const start = far ? VISTA_JOIN : 220;
-    const end = far ? VISTA_RANGE : VISTA_JOIN;
-    const radius = Math.hypot(step, height, step) * .5;
-    const reach = end + radius;
-    const rings = [[], [], []];
-    for (let iz = Math.floor((z - reach) / step); iz <= Math.floor((z + reach) / step); iz++) {
-      const wz = (iz + .5) * step, dz = wz - z;
-      for (let iy = Math.floor((y - reach) / height); iy <= Math.floor((y + reach) / height); iy++) {
-        const wy = (iy + .5) * height, dy = wy - y;
-        const yz = dy * dy + dz * dz;
-        if (yz >= reach * reach) continue;
-        for (let ix = Math.floor((x - reach) / step); ix <= Math.floor((x + reach) / step); ix++) {
-          const wx = (ix + .5) * step, dx = wx - x, d = Math.sqrt(dx * dx + yz);
-          if (d < start - (far ? 36 : 20) || d > end + (far ? 0 : 32)) continue;
-          const depth = dx * fx + dy * fy + dz * fz;
-          // Padded view cone while streaming; the renderer applies the exact frustum.
-          if (depth + radius < .36 * d) continue;
-          const key = `vista:${lod}:${ix},${iy},${iz}`;
-          const norm = Math.min(.999, Math.max(0, (d - start) / (end - start)));
-          const ring = Math.floor(norm * rings.length);
-          const score = (d - depth) / Math.max(d, 1) + .11 * norm - (previous.has(key) ? .09 : 0);
-          rings[ring].push({ key, lod, proxy: true, ix, iy, iz, worldX: wx, worldY: wy, worldZ: wz,
-            step, height, radius, distance: d, score });
+// Cells are aligned to the 128m macro solve sectors. A centre-only test loses
+// buildings along the inside/outside boundary; both box distances are exact.
+// Heading, device and quality tier cannot remove an occupied cell from the shell.
+export function vistaJobs({x,y,z,yaw=0,pitch=0}) {
+  const cp=Math.cos(pitch),fx=-Math.sin(yaw)*cp,fy=Math.sin(pitch),fz=-Math.cos(yaw)*cp;
+  const jobs=[];
+  for(const [lod,step,inner,outer] of [[2,128,0,652],[3,256,555,VISTA_RANGE]]) {
+    const h=step*.5,radius=h*Math.sqrt(3),inner2=inner*inner,outer2=outer*outer;
+    for(let iy=Math.floor((y-outer)/step);iy<=Math.floor((y+outer)/step);iy++) {
+      const wy=(iy+.5)*step,dy=wy-y,gy=squaredGap(dy,h);
+      for(let iz=Math.floor((z-outer)/step);iz<=Math.floor((z+outer)/step);iz++) {
+        const wz=(iz+.5)*step,dz=wz-z,gyz=gy+squaredGap(dz,h);
+        if(gyz>outer2) continue;
+        for(let ix=Math.floor((x-outer)/step);ix<=Math.floor((x+outer)/step);ix++) {
+          const wx=(ix+.5)*step,dx=wx-x,near2=gyz+squaredGap(dx,h);
+          if(near2>outer2 || (Math.abs(dx)+h)**2+(Math.abs(dy)+h)**2+(Math.abs(dz)+h)**2<inner2) continue;
+          const distance=Math.hypot(dx,dy,dz),facing=(dx*fx+dy*fy+dz*fz)/Math.max(1,distance);
+          const score=Math.sqrt(near2)/outer-.18*facing;
+          jobs.push({key:`vista:${lod}:${ix},${iy},${iz}`,lod,proxy:true,ix,iy,iz,worldX:wx,worldY:wy,worldZ:wz,
+            step,height:step,radius,distance,score});
         }
       }
     }
-    const count = Math.floor((far ? (coarse ? 18 : 34) : (coarse ? 52 : 76)) * (1 - .08 * tier));
-    for (const ring of rings) layers.push(ring.sort((a, b) => a.score - b.score).slice(0, count));
   }
-  // Interleave bands so the first worker packet includes the horizon and the
-  // near skyline; neither can make the other wait for a whole ring to build.
-  const jobs = [];
-  const order = [0, 5, 1, 4, 2, 3];
-  const longest = Math.max(...layers.map(layer => layer.length));
-  for (let i = 0; i < longest; i++) for (const layer of order) {
-    if (i < layers[layer].length) jobs.push(layers[layer][i]);
-  }
-  return jobs;
+  return jobs.sort((a,b)=>a.score-b.score);
 }

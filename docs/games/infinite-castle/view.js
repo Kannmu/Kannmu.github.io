@@ -2,7 +2,7 @@ import * as T from '../../assets/vendor/three/three.module.js';
 import { BAND_HEIGHT, WIDTH, bandAt } from '../foldlight/grid.js';
 import { PalaceFixtures, unpackFixtures } from './fixtures.js';
 import { CastleRadiance } from './radiance.js';
-import { CastleDDGI } from './ddgi.js';
+import { createWebGPUView } from './webgpu-view.js';
 import { CastleLights } from './cluster-lights.js';
 import { CastleDust, CastlePost } from './palace-post.js';
 import { CastleVista, makeTimberInstances } from './vista-view.js';
@@ -11,6 +11,16 @@ import { glowFragment, glowVertex, palaceFragment, palaceVertex, skyFragment, sk
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const gap = (p, min, max) => Math.max(min - p, p - max, 0);
 const quality = [1, .86, .71, .58];
+
+export async function createPalaceView(canvas, coarse, wake, onError) {
+  if (globalThis.isSecureContext && navigator.gpu) {
+    try { return await createWebGPUView(canvas, coarse, wake, onError); }
+    catch (error) { console.warn('Infinite Castle: WebGPU initialization failed; trying WebGL2.', error); }
+  }
+  const view = new PalaceView(canvas, coarse, wake);
+  try { await view.precompile(); return view; }
+  catch (error) { view.dispose(); throw error; }
+}
 
 function reliefTexture() {
   const size = 128, pixels = new Uint8Array(size * size * 4);
@@ -46,6 +56,7 @@ function reliefTexture() {
 
 export class PalaceView {
   constructor(canvas, coarse, onWake) {
+    this.backend = 'webgl2';
     this.canvas = canvas;
     this.coarse = coarse;
     this.onWake=onWake;
@@ -73,22 +84,27 @@ export class PalaceView {
     this.sampleCamera = new T.Vector3(Infinity, Infinity, Infinity);
     this.surface = reliefTexture();
     this.surface.anisotropy = Math.min(coarse ? 2 : 8, this.renderer.capabilities.getMaxAnisotropy());
-    this.lights = new CastleLights();
-    this.radiance = new CastleRadiance();
-    this.ddgi = new CastleDDGI({ enabled: !coarse, directions: 64, onUpdate: () => { this.dirty = true; onWake?.(); } });
+    this.lights = new CastleLights({ onUpdate: () => { this.dirty = true; this.onWake?.(); },
+      onFailure: error => console.warn('Infinite Castle: clustered lighting worker failed.', error) });
+    this.radiance = new CastleRadiance(this.renderer);
     const uSurface = { value: this.surface };
     const uRange = this.fogRange = { value: this.range };
     const uHazePhase = this.hazePhase = { value: 0 };
     const uCoverage={value:new T.Vector2(0,1)};
-    const local = { uSurface, uRange, uHazePhase, uCoverage, ...this.lights.uniforms,
-      ...this.radiance.uniforms, ...this.ddgi.uniforms };
+    this.clock = { value: 0 };
+    const local = { uSurface, uRange, uHazePhase, uCoverage, uCastleTime: this.clock, ...this.lights.uniforms,
+      ...this.radiance.uniforms };
     const nearDefines = { NEAR_DETAIL: 1, LOD_LEVEL: 0 };
     const midDefines = { LOD_LEVEL: 1 };
     const skylineDefines = { LOD_LEVEL: 2 };
     this.near = new T.ShaderMaterial({ vertexShader: palaceVertex, fragmentShader: palaceFragment, defines: nearDefines, uniforms: local,
       toneMapped: false });
-    this.mid = new T.ShaderMaterial({ vertexShader: palaceVertex, fragmentShader: palaceFragment, defines: midDefines, uniforms: { uRange,uHazePhase,uCoverage },toneMapped:false });
-    this.far = new T.ShaderMaterial({ vertexShader: palaceVertex, fragmentShader: palaceFragment, defines: skylineDefines, uniforms: { uRange,uHazePhase,uCoverage },toneMapped:false });
+    this.mid = new T.ShaderMaterial({ vertexShader: palaceVertex, fragmentShader: palaceFragment, defines: midDefines, uniforms: local,toneMapped:false });
+    this.far = new T.ShaderMaterial({ vertexShader: palaceVertex, fragmentShader: palaceFragment, defines: skylineDefines, uniforms: local,toneMapped:false });
+    this.transitionMaterials = new Map([this.near, this.mid, this.far].map(material => [material,
+      new T.ShaderMaterial({ vertexShader: palaceVertex, fragmentShader: palaceFragment,
+        defines: { ...material.defines, CASTLE_TRANSITION: 1 }, uniforms: { ...material.uniforms,
+          uCoverage: { value: new T.Vector2(0, 1) } }, toneMapped: false })]));
     this.fixtureMaterial = new T.ShaderMaterial({ vertexShader: palaceVertex, fragmentShader: palaceFragment,
       defines: { ...nearDefines, FIXTURE: 1 }, uniforms: {...local,uCoverage:{value:new T.Vector2(0,1)}},toneMapped:false });
     this.fixtures = new PalaceFixtures(this.scene, this.fixtureMaterial, coarse);
@@ -97,18 +113,41 @@ export class PalaceView {
       transparent: true, depthWrite: false, blending: T.AdditiveBlending });
     const sky = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
     this.sky = new T.Mesh(sky, new T.ShaderMaterial({ vertexShader: skyVertex, fragmentShader: skyFragment, depthWrite: false,
-      uniforms: { uCamera: { value: this.camera.matrixWorld }, uLens: { value: new T.Vector2() } }, }));
+      uniforms: { uCamera: { value: this.camera.matrixWorld }, uLens: { value: new T.Vector2() }, uHazePhase } }));
     this.sky.renderOrder = 100;
     this.sky.frustumCulled = false;
     this.sky.matrixAutoUpdate = false;
     this.scene.add(this.sky);
     this.vista = new CastleVista(this.city, coarse, uHazePhase);
-    this.post = new CastlePost(this.renderer);
+    this.post = new CastlePost(this.renderer, this.lights.uniforms);
     this.dust = new CastleDust(this.scene,this.lights.uniforms);
     this.dirty = this.localDirty = true;
     this.tier = this.slow = this.fast = this.qualityDelay = 0;
     this.layoutDirty = true;
     this.resize();
+  }
+
+  async precompile() {
+    // Streaming has not installed any chunks yet. Compile the exact instanced and
+    // non-instanced program variants against their HDR target before first paint.
+    const variants = new T.Group(), geometry = new T.BufferGeometry();
+    variants.add(new T.Points(geometry, this.glow));
+    for (const material of [this.near, this.mid, this.far, ...this.transitionMaterials.values()]) {
+      variants.add(new T.Mesh(geometry, material));
+    }
+    const timber = [this.mid, this.transitionMaterials.get(this.mid)].map(m => new T.InstancedMesh(geometry, m, 0));
+    variants.add(...timber);
+    this.renderer.setRenderTarget(this.post.color);
+    try {
+      await Promise.all([this.renderer.compileAsync(this.scene, this.camera),
+        this.renderer.compileAsync(variants, this.camera, this.scene)]);
+      await this.post.precompile(this.renderer);
+      await this.radiance.precompile();
+    } finally {
+      this.renderer.setRenderTarget(null);
+      for (const mesh of timber) mesh.dispose();
+      geometry.dispose();
+    }
   }
 
   resize() {
@@ -126,8 +165,10 @@ export class PalaceView {
       this.height = h;
       this.camera.aspect = w / h;
       this.camera.fov = clamp(2 * Math.atan(.75 / this.camera.aspect) * 180 / Math.PI, 51, 82);
-      this.camera.updateProjectionMatrix();
       const lens = Math.tan(this.camera.fov * Math.PI / 360);
+      // Protect the near plane's corners, not only its center, on ultrawide displays.
+      this.camera.near = Math.min(.1, .17 / Math.hypot(1, lens, lens * this.camera.aspect));
+      this.camera.updateProjectionMatrix();
       this.sky.material.uniforms.uLens.value.set(lens * this.camera.aspect, lens);
     }
     const reach = this.range;
@@ -179,24 +220,40 @@ export class PalaceView {
       group.add(glow);
     }
     chunk.view = { group, box, solid, glow, timber, lamps, pos: group.position, minD: Infinity, fixtures: unpackFixtures(packet.fixtures),coverage:new T.Vector2(0,1) };
-    const v=chunk.view;
-    const beforeDraw=(_renderer,_scene,_camera,_geometry,material)=>{
-      material.uniforms.uCoverage.value.copy(v.coverage); material.uniformsNeedUpdate=true;
-    };
-    solid.onBeforeRender=beforeDraw;
-    if(timber) timber.onBeforeRender=beforeDraw;
-    if(old) {
-      v.coverage.y=0;
+    if(old && Number.isFinite(old.minD) && old.minD >= 300 ** 2) {
+      chunk.view.coverage.y=0;
       if(old.glow) old.glow.visible=false;
+      this.transition(old, true);
+      this.transition(chunk.view, true);
       this.fades.add({old:previous,next:chunk,elapsed:0});
-    }
+    } else if (old) this.release(previous);
     chunk.lod = chunk.lod ?? (chunk.detail ? 0 : chunk.skyline ? 2 : 1);
     this.radiance.install(chunk, packet);
-    if (packet.lightTriangles) this.ddgi.setChunk(chunk.cx, chunk.cy ?? 0, chunk.cz, packet.lightTriangles);
     this.offset(chunk);
     this.chunks.add(chunk);
+    this.vista.setDistrict(chunk.cx,chunk.cy??0,chunk.cz,true);
+    if (lamps.length || chunk.view.fixtures.length) this.lights.invalidate();
     this.city.add(group);
     this.localDirty = this.dirty = true;
+  }
+
+  transition(view, enabled) {
+    view.transitioning = enabled;
+    for (const part of [view.solid, view.timber]) {
+      if (!part) continue;
+      if (enabled) {
+        part.baseMaterial = part.material;
+        part.material = this.transitionMaterials.get(part.material);
+        part.onBeforeRender = (_renderer, _scene, _camera, _geometry, material) => {
+          material.uniforms.uCoverage.value.copy(view.coverage);
+          material.uniformsNeedUpdate = true;
+        };
+      } else {
+        part.material = part.baseMaterial;
+        delete part.baseMaterial;
+        delete part.onBeforeRender;
+      }
+    }
   }
 
   installProxy(job) {
@@ -214,22 +271,30 @@ export class PalaceView {
 
 
   detach(chunk) {
+    if (chunk.view.lamps.length || chunk.view.fixtures.length) this.lights.invalidate();
     this.chunks.delete(chunk);
     this.radiance.drop(chunk);
-    this.ddgi.dropChunk(chunk.cx, chunk.cy ?? 0, chunk.cz);
-    for(const f of this.fades) if(f.next===chunk) { this.release(f.old); this.fades.delete(f); }
+    for(const f of this.fades) if(f.next===chunk) {
+      this.release(f.old); this.transition(chunk.view, false); this.fades.delete(f);
+    }
   }
 
   release(chunk) {
     const group=chunk.view.group;
     group.removeFromParent();
-    for(const part of group.children) { part.geometry.dispose(); if(part.isInstancedMesh) part.dispose(); }
+    for(const part of group.children) {
+      // Instanced geometry wrappers release their private palette and VAO,
+      // not the unit box's shared vertex buffers.
+      part.geometry.dispose();
+      if(part.isInstancedMesh) part.dispose();
+    }
     delete chunk.view;
   }
 
   drop(chunk) {
     if(!chunk.view) return;
     this.detach(chunk); this.release(chunk);
+    this.vista.setDistrict(chunk.cx,chunk.cy??0,chunk.cz,false);
     this.localDirty = this.dirty = true;
   }
 
@@ -237,11 +302,11 @@ export class PalaceView {
     const cx = Math.floor(x / WIDTH), cy = bandAt(y), cz = Math.floor(z / WIDTH);
     if (cx !== this.cx || cy !== this.cy || cz !== this.cz) {
       this.cx = cx; this.cy = cy; this.cz = cz;
-      this.hazePhase.value = cy * BAND_HEIGHT % 44;
+      this.hazePhase.value = cy * BAND_HEIGHT;
       for (const chunk of this.chunks) this.offset(chunk);
       for(const f of this.fades) this.offset(f.old);
       this.vista.anchor(cx,cy,cz);
-      this.ddgi.setAnchor(cx, cy, cz);
+      this.lights.invalidate();
       this.localDirty = this.dirty = true;
     }
     const p = this.camera.position, r = this.camera.rotation;
@@ -265,7 +330,7 @@ export class PalaceView {
         gap(p.z - pos.z, box.min.z, box.max.z) ** 2;
       group.visible = d < this.fogRange.value ** 2;
       if (glow) glow.visible = d < glowReach ** 2;
-      solid.material = (lod??(detail?0:1))===0 && d < near ** 2 ? this.near : lod >= 2 ? this.far : this.mid;
+      if (!v.transitioning) solid.material = (lod??(detail?0:1))===0 && d < near ** 2 ? this.near : lod >= 2 ? this.far : this.mid;
     }
     this.fixtures.sample(this.chunks, p);
   }
@@ -299,24 +364,19 @@ export class PalaceView {
     if (resized === null) { this.dirty = false; return false; }
     const p = this.camera.position;
     const now = typeof performance !== 'undefined' ? performance.now() : 0;
-    this.ddgi?.update(now);
+    if (this.clock) this.clock.value = now * .001;
     const giBusy=this.radiance?.update(p,this.cx,this.cy,this.cz);
     const vistaBusy=this.vista?.update(dt,this.camera,this.fogRange.value);
     for(const f of this.fades??[]) {
       const t=Math.min(1,(f.elapsed+=dt)/.30);
       f.old.view.coverage.x=f.next.view.coverage.y=t;
-      if(t===1) { this.release(f.old); this.fades.delete(f); }
+      if(t===1) { this.release(f.old); this.transition(f.next.view, false); this.fades.delete(f); }
     }
     const resample = this.localDirty || resized || this.sampleCamera.distanceToSquared(p) > .0225;
     if (resample) this.sample(p);
     const fixtureBusy=this.fixtures.update(dt,resample);
-    this.animating=!!(fixtureBusy||giBusy||vistaBusy||this.fades?.size||this.ddgi?.warming);
-    if(resample || fixtureBusy || this.lastFixtureBusy) this.needsLights=true;
-    if(this.needsLights && (!this.nextLights || now>=this.nextLights || resized)) {
-      this.light(p); this.nextLights=now+95; this.needsLights=false;
-    }
-    this.lastFixtureBusy=fixtureBusy;
-    this.animating ||= !!this.needsLights;
+    this.animating=!!(fixtureBusy||giBusy||vistaBusy||this.fades?.size);
+    this.light(p);
     this.dust?.update(this.lastDust ? Math.min(.25,(now-this.lastDust)*.001) : dt,this.canvas.height,this.cx*WIDTH,this.cy*BAND_HEIGHT,this.cz*WIDTH);
     this.lastDust=now;
     if(this.post) this.post.render(this.renderer,this.scene,this.camera); else this.renderer.render(this.scene,this.camera);
@@ -342,7 +402,7 @@ export class PalaceView {
     for(const f of this.fades) this.release(f.old);
     this.fades.clear(); this.lights.dispose(); this.post.dispose(); this.dust.dispose(); this.vista.dispose();
     this.radiance.dispose();
-    this.ddgi.dispose();
+    for (const material of this.transitionMaterials.values()) material.dispose();
     this.sky.material.dispose();
     this.sky.geometry.dispose();
     this.renderer.dispose();

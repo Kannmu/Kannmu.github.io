@@ -41,7 +41,7 @@ ASSETS = {
         'soundscape.js', 'world-sky.js', 'world-grid.js', 'district.worker.min.js', 'city-render.min.js')),
     'infinite_castle_css': 'games/infinite-castle/game.css',
     'infinite_castle_runtime': tuple('games/infinite-castle/' + path for path in (
-        'app.min.js', 'view.min.js', 'district.worker.min.js')),
+        'app.min.js', 'view.min.js', 'district.worker.min.js', 'cluster-lights.worker.min.js')),
 }
 
 

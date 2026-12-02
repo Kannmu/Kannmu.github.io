@@ -10,7 +10,7 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 castle=docs/games/infinite-castle
 output=$(mktemp -d)
 trap 'rm -r -- "$output"' EXIT
-entries=('app app' 'view view' 'district district.worker')
+entries=('app app' 'view view' 'district district.worker' 'cluster-lights.worker cluster-lights.worker')
 bundles=()
 
 for entry in "${entries[@]}"; do
