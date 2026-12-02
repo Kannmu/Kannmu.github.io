@@ -1,3 +1,9 @@
+text-file-merger:
+  purpose: Text file merging
+  description: Arrange the files in the order you want, then merge them into one Markdown or TXT file. Choose whether to include filenames and use smart formatting.
+  access: Runs in your browser
+  zh:
+    name: 文本文件合并器
 undercover-pair-lab:
   purpose: Word game and deck builder
   description: Pass one device to play Undercover, or build word-pair decks and export them as JSON or CSV.

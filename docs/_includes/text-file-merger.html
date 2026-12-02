@@ -1,0 +1,39 @@
+{% assign ui = page.ui %}
+<header class="kt-title"><h1>{{ page.title }}</h1></header>
+<div class="tm-workspace">
+  <section id="tm-board" aria-labelledby="tm-order">
+    <header class="tm-bar"><h2 id="tm-order">{% include ui-icon.html name='layout-grid' %}{{ ui.order }}</h2><span id="tm-count">0</span></header>
+    <div id="tm-drop">
+      <span class="tm-stack" aria-hidden="true"><span></span></span>
+      <strong>{{ ui.drop }}</strong>
+      <input id="tm-files" class="kt-visually-hidden" type="file" multiple>
+      <label class="kt-button tm-choose" for="tm-files">{% include ui-icon.html name='plus' %}{{ ui.choose }}</label>
+    </div>
+    <ol id="tm-list" aria-labelledby="tm-order"></ol>
+    <p id="tm-errors" role="status" hidden></p>
+    <p id="tm-status" class="kt-visually-hidden" role="status"></p>
+  </section>
+  <form id="tm-export" aria-labelledby="tm-settings">
+    <header class="tm-bar"><h2 id="tm-settings">{% include ui-icon.html name='download' %}{{ ui.export }}</h2></header>
+    <fieldset class="tm-formats"><legend>{{ ui.format }}</legend>
+      <div><input id="tm-md" type="radio" name="format" value="md" checked><label for="tm-md">Markdown</label>
+      <input id="tm-txt" type="radio" name="format" value="txt"><label for="tm-txt">TXT</label></div>
+    </fieldset>
+    <div class="tm-switch"><input id="tm-smart" name="smart" type="checkbox" role="switch" checked><label for="tm-smart">{{ ui.smart }}</label></div>
+    <div class="tm-switch"><input id="tm-names" name="names" type="checkbox" role="switch" checked><label for="tm-names">{{ ui.names }}</label></div>
+    <button id="tm-download" class="kt-button kt-button--primary" type="submit" disabled>{% include ui-icon.html name='download' %}{{ ui.download }} <span id="tm-ext">.md</span></button>
+  </form>
+</div>
+<details id="tm-output" hidden><summary>{% include ui-icon.html name='code' %}{{ ui.preview }}</summary><div id="tm-preview" tabindex="0"></div></details>
+<template id="tm-card-template">
+  <li class="tm-card">
+    <div class="tm-handle" title="{{ ui.drag }}"><span class="tm-pos"></span><span class="tm-type"></span><span class="tm-grip" aria-hidden="true">⠿</span></div>
+    <strong class="tm-name" dir="auto"></strong><div class="tm-snippet" aria-hidden="true"></div>
+    <div class="tm-actions"><span class="tm-size"></span>
+      <button type="button" data-action="earlier" title="{{ ui.earlier }}">{% include ui-icon.html name='arrow-left' %}</button>
+      <button type="button" data-action="later" title="{{ ui.later }}">{% include ui-icon.html name='arrow-left' class='tm-flip' %}</button>
+      <button type="button" data-action="remove" title="{{ ui.remove }}">{% include ui-icon.html name='x' %}</button>
+    </div>
+  </li>
+</template>
+{% include tool-guide.html %}

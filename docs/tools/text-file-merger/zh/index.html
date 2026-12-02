@@ -1,0 +1,28 @@
+---
+layout: standalone-tool
+tool_id: text-file-merger
+lang: zh-CN
+title: 文本文件合并器
+description: 拖入文本、Markdown 和代码文件，按卡片顺序导出为一个 Markdown 或 TXT 文件。可添加文件名、自动生成代码块，也可原样拼接。
+permalink: /tools/text-file-merger/zh/
+seo:
+  type: WebApplication
+ads: true
+tool_css: /tools/text-file-merger/style.css
+tool_js: /tools/text-file-merger/app.mjs
+ui:
+  order: 文件顺序
+  drop: 将文件拖到这里
+  choose: 选择文件
+  export: 导出
+  format: 文件格式
+  smart: 智能格式
+  names: 添加文件名
+  preview: 合并预览
+  download: 下载
+  earlier: 前移
+  later: 后移
+  remove: 移除
+  drag: 拖动排序
+---
+{% include text-file-merger.html %}

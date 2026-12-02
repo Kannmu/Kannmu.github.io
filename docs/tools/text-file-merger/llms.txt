@@ -1,0 +1,14 @@
+---
+layout: null
+sitemap: false
+permalink: /tools/text-file-merger/llms.txt
+---
+# Text File Merger | 文本文件合并器
+
+Use Text File Merger to combine local text files into a single Markdown or plain text document. Arrange the file cards in the order the contents should appear. Choose the output format, whether to include filenames, and whether to apply smart formatting.
+
+- [English tool]({{ '/tools/text-file-merger/' | absolute_url }})
+- [简体中文工具]({{ '/tools/text-file-merger/zh/' | absolute_url }})
+- [Output formats and merge options (JSON)]({{ '/tools/text-file-merger/data.json' | absolute_url }})
+
+File contents are processed in the browser. The public JSON describes the tool’s options; it does not contain input files or merged documents.
