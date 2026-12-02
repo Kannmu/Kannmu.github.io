@@ -181,11 +181,13 @@ def changed_routes(changes, sitemap):
 
 
 def indexnow_key(site):
-    keys = [file for file in site.glob("*.txt") if KEY_FILE.fullmatch(file.name)]
-    need(len(keys) == 1, "Expected one IndexNow verification file in the site root")
+    # Other services also publish hex-named files. An IndexNow key matches its own filename.
+    keys = [file for file in site.glob("*.txt")
+            if KEY_FILE.fullmatch(file.name) and file.is_file()
+            and file.read_bytes().strip() == file.stem.encode("ascii")]
+    need(len(keys) == 1, "Expected one self-matching IndexNow verification file in the site root")
     key_file = keys[0]
-    key = key_file.read_text(encoding="utf-8").strip()
-    need(key == key_file.stem, "IndexNow verification file does not match its name")
+    key = key_file.stem
     live = get("/" + key_file.name, {"text/plain"})[0].decode("utf-8").strip()
     need(live == key, "Public IndexNow verification file does not match")
     return key
