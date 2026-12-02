@@ -12,7 +12,15 @@ const slotOf = (x, y, z) => mod(x, SIDE) + SIDE * (mod(z, SIDE) + SIDE * mod(y, 
 const binding = (binding, resource) => ({ binding, resource });
 const buf = (n, buffer) => binding(n, { buffer });
 
-async function compile(device, format) {
+async function shaderSource() {
+  const entry = new URL(import.meta.url);
+  if (entry.pathname.endsWith('.min.js')) {
+    const url = new URL('./assets/lighting.wgs', entry);
+    url.search = entry.search;
+    const response = await fetch(url);
+    if (!response.ok) throw Error(`Lighting archive: HTTP ${response.status}`);
+    return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).text();
+  }
   const parts = await Promise.all(WGSL.map(async name => {
     const url = new URL(`./gpu-light-${name}.wgsl`, import.meta.url);
     url.search = new URL(import.meta.url).search;
@@ -20,7 +28,11 @@ async function compile(device, format) {
     if (!response.ok) throw Error(`Foldlight lighting ${name}: HTTP ${response.status}`);
     return response.text();
   }));
-  const module = device.createShaderModule({ label: 'Foldlight lighting', code: parts.join('\n') });
+  return parts.join('\n');
+}
+
+async function compile(device, format) {
+  const module = device.createShaderModule({ label: 'Foldlight lighting', code: await shaderSource() });
   const info = await module.getCompilationInfo();
   const errors = info.messages.filter(m => m.type === 'error');
   if (errors.length) throw Error(errors.map(m => `lighting WGSL ${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));

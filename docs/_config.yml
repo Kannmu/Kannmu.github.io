@@ -40,9 +40,9 @@ asset_versions:
   article_reader_js: '7bf03d9f883e'
   post_contents_css: 'cfefecee5270'
   foldlight_css: 'affc2151a8a7'
-  foldlight_runtime: '9f8bb6a06ccb'
+  foldlight_runtime: '3e11eff015e0'
   infinite_castle_css: 'cf997f8ffc88'
-  infinite_castle_runtime: '310ef28dc9d7'
+  infinite_castle_runtime: 'a3a138355ae6'
 # Keep the publisher in sync with ads.txt and the standalone tools' Vite builds.
 adsense_publisher: ca-pub-7629675373716127
 
@@ -102,6 +102,26 @@ exclude:
     "portfolio/package-lock.json",
     "portfolio/vite.config.js",
     "package-lock.json",
+    # Retired Foldlight generation/meshing code is exercised by historical
+    # regression fixtures, not a second game engine to publish. Shared Castle
+    # grid, socket and physics modules are intentionally kept available.
+    "games/foldlight/district-mesh.js",
+    "games/foldlight/mesh-sections.js",
+    "games/foldlight/kit.js",
+    "games/foldlight/kit-architecture.js",
+    "games/foldlight/kit-shell.js",
+    "games/foldlight/kit-stratum.js",
+    "games/foldlight/kit-terrain.js",
+    "games/foldlight/world.js",
+    "games/foldlight/world-light.js",
+    "games/foldlight/world-macro.js",
+    "games/foldlight/world-plan.js",
+    "games/foldlight/world-seams.js",
+    "games/foldlight/world-sky.js",
+    "games/foldlight/world-stratum.js",
+    "games/foldlight/world-strip.js",
+    "games/foldlight/world-support.js",
+    "games/foldlight/world-wfc.js",
     # Publish the WebP derivatives, not the local full-size source images.
     "img/Tch/GenPlant/9 random samples.png",
     "img/Tch/GenPlant/Main Page.png",

@@ -1,0 +1,84 @@
+<link rel="modulepreload" href="{{ '/games/foldlight/city-render.min.js' | relative_url }}?v={{ site.asset_versions.foldlight_runtime }}">
+<link rel="modulepreload" href="{{ '/games/foldlight/app.min.js' | relative_url }}?v={{ site.asset_versions.foldlight_runtime }}">
+<link rel="preload" as="fetch" crossorigin href="{{ '/games/foldlight/assets/architecture-preview.fkm' | relative_url }}?v={{ site.asset_versions.foldlight_runtime }}">
+<script>
+(async function () {
+const [origin, graphics, interfaceModule] = [warmOrigin(), prepareGraphics(earlyDevice()), interfaceReady()];
+
+function versioned(file) {
+  return new URL({{ '/games/foldlight/' | relative_url | jsonify }} + file + '?v={{ site.asset_versions.foldlight_runtime }}', location.href);
+}
+
+async function earlyDevice() {
+  try {
+    const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
+    if (!adapter) throw new Error('No WebGPU adapter');
+    const multi = 'chromium-experimental-multi-draw-indirect';
+    return await adapter.requestDevice({ requiredFeatures: adapter.features.has(multi) ? [multi] : [] });
+  } catch (cause) {
+    throw Object.assign(new Error('WebGPU device unavailable', { cause }), { unavailable: true });
+  }
+}
+
+async function interfaceReady() {
+  if (document.readyState === 'loading') await new Promise(done => document.addEventListener('DOMContentLoaded', done, { once: true }));
+  return load('app.min.js');
+}
+
+function load(file) {
+  return import(versioned(file));
+}
+
+async function prepareGraphics(device) {
+  // Observe early rejection even on an unsupported browser while the ESM loads.
+  const module = load('city-render.min.js');
+  try {
+    const [view, prepared] = await Promise.all([module, module.then(m => m.prepareCityView(device)), device]);
+    return { CityView: view.CityView, prepared };
+  } catch (error) {
+    device.then(d => d.destroy(), () => {});
+    throw error;
+  }
+}
+
+async function warmOrigin() {
+  const seed = new URL(location.href).searchParams.get('seed')?.trim().slice(0, 48) || '0';
+  const job = { id: 0, cx: 0, cz: 0, cy: 0, detail: true, home: true, seed };
+  const workerURL = versioned('district.worker.min.js');
+  let worker, result;
+  try {
+    worker = new Worker(workerURL, { type: 'module', name: 'Foldlight districts' });
+    result = await new Promise((resolve, reject) => {
+      worker.onmessage = ({ data }) => resolve(data);
+      worker.onmessageerror = reject;
+      worker.onerror = event => { event.preventDefault(); reject(new Error(event.message)); };
+      worker.postMessage(job);
+    });
+  } catch {
+    worker?.terminate();
+    worker = null;
+    const { generate } = await import(workerURL);
+    result = { chunk: generate(job) };
+  }
+  if (result.error) { worker?.terminate(); throw new Error(result.error); }
+  performance.mark('foldlight-origin-ready');
+  return { seed, worker, workerURL, chunk: result.chunk };
+}
+
+// GPU/worker initialization may fail before the parser has reached the error UI.
+const settled = Promise.allSettled([origin, graphics, interfaceModule]);
+const [core, gpu, ui] = await settled;
+if (ui.status === 'fulfilled') ui.value.boot(core, gpu);
+else {
+  if (core.status === 'fulfilled') core.value.worker?.terminate();
+  if (gpu.status === 'fulfilled') gpu.value.prepared.device.destroy();
+  const words = JSON.parse(document.getElementById('words').textContent);
+  document.getElementById('game').dataset.state = 'error';
+  document.getElementById('status').textContent = words.status.failed;
+  const retry = document.getElementById('retry');
+  retry.hidden = false;
+  retry.onclick = () => location.reload();
+  console.error('Foldlight interface:', ui.reason);
+}
+})();
+</script>

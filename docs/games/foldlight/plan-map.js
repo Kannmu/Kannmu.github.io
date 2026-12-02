@@ -1,4 +1,4 @@
-import { DIRECTIONS, LEVEL, SIZE, TILE, WIDTH } from './grid.js';
+import { DIRECTIONS, LEVEL, SIZE, TILE, WIDTH } from './world-native-grid.js';
 
 const fills = {
   street: '#78828b', court: '#acb1b5', canal: '#344751', room: '#46545d', gallery: '#69757e',

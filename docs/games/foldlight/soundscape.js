@@ -1,41 +1,41 @@
-import { BAND_LEVELS, LEVEL, SIZE, TILE, WIDTH } from './grid.js';
+import { LEVEL, SIZE, TILE, WIDTH } from './world-native-grid.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const enclosedKinds = new Set(['room', 'gallery', 'tower', 'core', 'atrium']);
+const enclosedKinds = new Set(['room', 'gallery', 'tower', 'hall', 'arcade', 'stair', 'landing']);
 const Audio = globalThis.AudioContext ?? globalThis.webkitAudioContext;
 export const soundAvailable = Boolean(Audio);
 
 function sampleAt(land, x, z, level) {
-  const chunk = land.at(x, z, level * LEVEL), data = chunk?.environment;
-  if (!data) return;
-  const y = level - data.y0;
-  if (y < 0 || y >= BAND_LEVELS) return;
+  const chunk = land.at(x, z, level * LEVEL);
+  if (!chunk) return;
   const xi = Math.floor((x - chunk.cx * WIDTH) / TILE), zi = Math.floor((z - chunk.cz * WIDTH) / TILE);
-  return { chunk, data, i: (y * SIZE + zi) * SIZE + xi, local: zi * SIZE + xi };
+  return chunk.map.get(level)?.[zi * SIZE + xi];
 }
 
 export function sampleSoundscape(land, pose, water = true) {
   const { x, z, footY } = pose, level = Math.floor((footY + .025) / LEVEL);
-  const here = sampleAt(land, x, z, level);
-  if (!here) return;
-  const cell = here.chunk.map.get(level)?.[here.local];
+  const cell = sampleAt(land, x, z, level);
+  if (!cell) return;
   const result = {
-    sky: here.data.light[here.i] & 15, lamp: here.data.light[here.i] >>> 4,
-    stone: here.data.material[here.i], enclosure: 0, water: 0, dx: 0, dz: 0,
+    sky: 15, stone: cell.kind === 'bridge' ? 1 : 0, enclosure: 0, water: 0, dx: 0, dz: 0,
   };
   if (enclosedKinds.has(cell?.kind)) {
     const p = cell.ports ?? 0;
     result.enclosure = 1 - ((p & 1) + ((p >>> 1) & 1) + ((p >>> 2) & 1) + ((p >>> 3) & 1)) * .13;
-  } else if (cell?.form?.startsWith('offset')) result.enclosure = .56;
+  }
+  // Wind and room echo depend on enclosure, independently of GPU illumination.
+  const roof = sampleAt(land, x, z, level + 1);
+  if (roof && roof.kind !== 'air') result.enclosure = Math.max(.45, result.enclosure);
+  result.sky = Math.round(15 * (1 - result.enclosure));
   if (!water) return result;
   const centerX = (Math.floor(x / TILE) + .5) * TILE, centerZ = (Math.floor(z / TILE) + .5) * TILE;
   for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) for (let dy = -1; dy <= 1; dy++) {
     const wx = centerX + dx * TILE, wz = centerZ + dz * TILE;
-    const point = sampleAt(land, wx, wz, level + dy), kind = point?.data.water[point.i];
-    if (!kind) continue;
+    const point = sampleAt(land, wx, wz, level + dy);
+    if (point?.kind !== 'canal' && point?.kind !== 'water') continue;
     const dist = Math.hypot(wx - x, (dy * LEVEL) * 2.2, wz - z);
     const intensity = Math.max(0, 1 - dist / 20) ** 2 * (dy ? .42 : 1);
-    const strength = intensity * (kind === 1 ? .9 : 1);
+    const strength = intensity;
     if (strength <= result.water) continue;
     Object.assign(result, { water: strength, dx: wx - x, dz: wz - z });
   }

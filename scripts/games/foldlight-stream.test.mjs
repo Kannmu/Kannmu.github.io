@@ -324,27 +324,24 @@ function checkPacket({ chunk, geometry }) {
   assert.equal('floors' in geometry, false);
 }
 
-test('an actual worker packet transfers geometry and usable collision with its request id', { timeout: 5000 }, async t => {
+test('the native worker transfers one tile volume, sufficient for rendering and collision', { timeout: 5000 }, async t => {
   const pending = new Map();
-  const self = { postMessage(data, transfer = []) {
+  class Scope { postMessage(data, transfer = []) {
     const { resolve, reject } = pending.get(data.id);
     try {
       pending.delete(data.id);
-      if (data.result) {
-        const { geometry, chunk } = data.result;
-        const arrays = [...Object.values(geometry).filter(ArrayBuffer.isView),
-          ...(geometry.instances ?? []).flatMap(({ transform, appearance }) => [transform, appearance]),
-          chunk.environment.light, chunk.environment.water, chunk.environment.material,
-          chunk.floors, chunk.boxes, chunk.floorBins, chunk.boxBins];
-        assert.deepEqual(new Set(transfer), new Set(arrays.map(array => array.buffer)),
-          'every render, instance, environment and collision buffer has ownership transferred');
-        assert.equal(transfer.length, new Set(transfer).size);
+      if (data.chunk) {
+        assert.deepEqual(transfer, [data.chunk.tiles.buffer]);
+        assert.equal(data.chunk.tiles.byteLength, 1024);
+        assert.deepEqual(Object.keys(data.chunk).sort(), ['cx','cy','cz','detail','solve','spawn','tiles']);
       }
       const copy = structuredClone(data, { transfer });
       assert.ok(transfer.every(buffer => buffer.detached));
       resolve(copy);
     } catch (error) { reject(error); }
-  } };
+  } }
+  const self = new Scope();
+  stubGlobal(t, 'WorkerGlobalScope', Scope);
   stubGlobal(t, 'self', self);
   await import('../../docs/games/foldlight/district.worker.js');
   const request = data => {
@@ -353,20 +350,15 @@ test('an actual worker packet transfers geometry and usable collision with its r
     self.onmessage({ data });
     return gate.promise;
   };
-  const { id, result, error } = await request({ id: 17, seed: 'sun-court', cx: -1, cz: 0, detail: true });
+  const { id, chunk, error } = await request({ id: 17, seed: 'sun-court', cx: 0, cz: 0, cy: 0, detail: true, home: true });
   assert.equal(error, undefined);
   assert.equal(id, 17);
-  assert.equal(result.chunk.cx, -1);
-  assert.ok(result.geometry.instances?.length > 0);
-  assert.ok(result.chunk.environment.light.some(value => value >> 4), 'generated fixtures light the packet');
-  assert.ok(result.chunk.floorBins instanceof Uint32Array && result.chunk.boxBins instanceof Uint32Array);
-  checkPacket(result);
-  const land = new Land(), { spawn } = land.install(result.chunk);
-  assert.ok(Math.abs(land.floor(spawn.x - WIDTH, spawn.z, spawn.y + .1) - spawn.y) < .001);
-
-  const obsolete = request({ id: 18, seed: 'sun-court/cancel', cx: 9, cz: -3, detail: true });
-  self.onmessage({ data: { cancel: 18 } });
-  assert.deepEqual(await obsolete, { id: 18, cancelled: true });
+  assert.ok(chunk.tiles.some(Boolean));
+  const { NativeLand } = await import('../../docs/games/foldlight/spatial-native.js');
+  const land = new NativeLand(), { spawn } = land.install(chunk);
+  assert.ok(Math.abs(land.floor(spawn.x, spawn.z, spawn.y + .1) - spawn.y) < .001);
+  const next = await request({ id: 18, seed: 'sun-court', cx: 0, cz: 0, cy: 0, detail: false });
+  assert.deepEqual(chunk.tiles, next.chunk.tiles, 'detail and transfer do not change the WFC solution');
 });
 
 test('the worker bake transmits lamp and sky through sockets but not through closed basement walls', () => {

@@ -1,5 +1,6 @@
 """Check Foldlight's live rendering and walk real routes through the city."""
 import argparse
+from importlib import import_module
 from io import BytesIO
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
@@ -13,24 +14,31 @@ from playwright.sync_api import TimeoutError as PlaywrightTimeoutError, expect, 
 def monitor(page):
     # Test-only pose and measurement hooks. The production game has no teleport API.
     def instrument(route):
-        response = route.fetch()
+        response = route.fetch(url=urljoin(route.request.url, 'app.js'))
+        assert response.ok, f'Cannot instrument the deployed source: {response.url} ({response.status})'
         route.fulfill(response=response, body=response.text() + '''
+          import { KIT_DECK } from './kit-catalog.js';
+          import { decodeTile } from './world-native-codec.js';
+          import * as reviewGrid from './world-native-grid.js';
+          {
+          const { SIZE, TILE, LEVEL, WIDTH, DIRECTIONS, coord } = reviewGrid;
           // A deterministic checkpoint may be outside the streamed neighborhood.
           // Keep focus on its feet until collision geometry arrives, then place the player.
-          const installedBands = new Set(), install = Land.prototype.install;
-          Land.prototype.install = function(chunk) {
+          const installedBands = new Set(), install = NativeLand.prototype.install;
+          NativeLand.prototype.install = function(chunk) {
             const result = install.call(this, chunk);
             installedBands.add(chunk.cy ?? 0);
             return result;
           };
-          const follow = DistrictStream.prototype.focus;
+          const follow = NativeStream.prototype.focus;
           let checkpoint;
-          DistrictStream.prototype.focus = function(x, z, motion) {
-            if (checkpoint) return follow.call(this, checkpoint.x, checkpoint.z, {y: checkpoint.y, yaw: checkpoint.yaw});
+          NativeStream.prototype.focus = function(x, z, motion) {
+            if (checkpoint) return follow.call(this, checkpoint.x, checkpoint.z, {...motion, y: checkpoint.y, yaw: checkpoint.yaw});
             return follow.call(this, x, z, motion);
           };
-          const canPlace = (x, floor, z) => land.clear(x, floor * LEVEL, z) &&
-            Math.abs((land.floor(x, z, floor * LEVEL + .1) ?? Infinity) - floor * LEVEL) <= .05;
+          const datum = floor => floor * LEVEL + KIT_DECK;
+          const canPlace = (x, floor, z) => land.clear(x, datum(floor), z) &&
+            Math.abs((land.floor(x, z, datum(floor) + .05) ?? Infinity) - datum(floor)) <= .05;
           const centerOf = (chunk, {x, z}) => [chunk.cx * WIDTH + (x + .5) * TILE, chunk.cz * WIDTH + (z + .5) * TILE];
           const coverPose = () => {
             const {x, y, z, yaw, pitch, cameraX, cameraY, cameraZ} = explorer;
@@ -47,7 +55,89 @@ def monitor(page):
             }
             return false;
           };
-          let trace, loseContext;
+          let trace, lastSize, acquiredFrame, frameTimes, loss;
+          const record = (method, size) => {
+            if (trace?.active) trace.events.push({method, frame: window.reviewFrame ?? null, tier: view.quality.tier, size});
+          };
+          let lightStage = 0, litFrames = 0;
+          let benchmark;
+          let apiCalls = 0, logicalDraws = 0, worldCalls = 0;
+          const passAPI = GPURenderPassEncoder.prototype;
+          for (const method of ['drawIndirect', 'multiDrawIndirect']) {
+            const original = passAPI[method];
+            if (!original) continue;
+            passAPI[method] = function(...args) {
+              const result = original.apply(this, args);
+              apiCalls++;
+              worldCalls++;
+              logicalDraws += method === 'multiDrawIndirect' ? args[2] : 1;
+              return result;
+            };
+          }
+          let inspectedDraws = 0;
+          const setPipeline = GPURenderPassEncoder.prototype.setPipeline;
+          GPURenderPassEncoder.prototype.setPipeline = function(pipeline) {
+            if (pipeline === view?.raster?.p.inspect) inspectedDraws++;
+            return setPipeline.call(this, pipeline);
+          };
+          const peaks = {lod0:0, lod1:0, lod2:0, horizon:0, frustumCulled:0};
+          const dispatch = GPUComputePassEncoder.prototype.dispatchWorkgroups;
+          GPUComputePassEncoder.prototype.dispatchWorkgroups = function(x, ...rest) {
+            const result = dispatch.call(this, x, ...rest);
+            if (this.label === 'Scroll and integrate DDGI' && x > 0) lightStage = 1;
+            if (this.label === 'Half-resolution sun, SSGI and GTAO' && lightStage === 1 && x > 0 && rest[0] > 0) lightStage = 2;
+            return result;
+          };
+          const draw = GPURenderPassEncoder.prototype.draw;
+          GPURenderPassEncoder.prototype.draw = function(n, ...rest) {
+            const result = draw.call(this, n, ...rest);
+            apiCalls++;
+            logicalDraws++;
+            if (this.label === 'Bilateral lighting composite' && n === 3 && lightStage === 2) lightStage = 3;
+            return result;
+          };
+          // Observe the browser's real presentation texture and GPU submission;
+          // resize notifications and rAF callbacks aren't evidence of a rendered frame.
+          const acquire = GPUCanvasContext.prototype.getCurrentTexture;
+          GPUCanvasContext.prototype.getCurrentTexture = function(...args) {
+            const texture = acquire.apply(this, args);
+            if (this.canvas === canvas) {
+              apiCalls = logicalDraws = worldCalls = 0;
+              acquiredFrame = window.reviewFrame;
+              record('acquire', lastSize = [texture.width, texture.height]);
+            }
+            return texture;
+          };
+          const submit = GPUQueue.prototype.submit;
+          GPUQueue.prototype.submit = function(...args) {
+            const result = submit.apply(this, args);
+            if (this === view?.device.queue && window.reviewFrame && acquiredFrame === window.reviewFrame) {
+              acquiredFrame = null;
+              if (lightStage === 3) litFrames++;
+              if (view.fullDetail && lightStage === 3) {
+                for (const key of ['lod0','lod1','lod2','frustumCulled']) peaks[key] = Math.max(peaks[key],view.renderStats[key]);
+                peaks.horizon = Math.max(peaks.horizon, view.fogFar);
+                if (benchmark && benchmark.count < 32) {
+                  const b = benchmark, count = ++b.count;
+                  b.batches.add([apiCalls,logicalDraws,worldCalls].join('/'));
+                  if (count === 1 || count === 32) this.onSubmittedWorkDone().then(() => {
+                    b[count === 1 ? 'start' : 'end'] = performance.now();
+                  });
+                }
+              }
+              lightStage = 0;
+              record('render', lastSize);
+              frameTimes?.push(window.reviewTime);
+            }
+            return result;
+          };
+          for (const key of ['width','height']) {
+            const descriptor = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, key);
+            Object.defineProperty(HTMLCanvasElement.prototype, key, {...descriptor, set(value) {
+              descriptor.set.call(this, value);
+              if (this === canvas) record('size', [this.width,this.height]);
+            }});
+          }
           window.review = {
             prepare(x, y, z, yaw) {
               checkpoint = { x, y, z, yaw };
@@ -57,43 +147,64 @@ def monitor(page):
               if (!canPlace(x, floor, z)) return false;
               checkpoint = undefined;
               input.clear();
-              explorer.place({x, y: floor * LEVEL + EYE, z, yaw, pitch});
+              explorer.place({x, y: datum(floor) + EYE, z, yaw, pitch});
               refreshHud(); wake(); return true;
             },
             turn(yaw, pitch) { input.clear(); explorer.yaw = yaw; explorer.pitch = pitch; wake(); },
             loaded(x, z, y) { return land.at(x, z, y)?.detail === true; },
-            grid() { return {width: WIDTH, tile: TILE, level: LEVEL}; },
-            gate(x, z, y, d, floor) {
-              const edge = (d === 1 || d === 2) ? SIZE - 1 : 0;
-              for (const [level, cells] of land.at(x, z, y)?.map ?? []) {
-                if (floor !== undefined && level !== floor) continue;
-                const gate = cells.find(c => c && (d & 1 ? c.x : c.z) === edge && c.ports & (1 << d));
-                if (gate) return [Math.floor(x / WIDTH) * WIDTH + (gate.x + .5) * TILE, level,
-                  Math.floor(z / WIDTH) * WIDTH + (gate.z + .5) * TILE];
+            grid() { return {width: WIDTH, tile: TILE, level: LEVEL, deck: KIT_DECK, size: SIZE}; },
+            async locate(cx, cz, cy, kind) {
+              // Inspect compact, reproducible worker packets to select starting
+              // coordinates only. These chunks are never installed in the game.
+              const { generate } = await import(stream.workerURL);
+              for (let ring=0; ring<=4; ring++) for (let dz=-ring; dz<=ring; dz++) for (let dx=-ring; dx<=ring; dx++) {
+                if (Math.max(Math.abs(dx),Math.abs(dz)) !== ring) continue;
+                const chunk = generate({seed, cx:cx+dx, cz:cz+dz, cy, detail:false});
+                for (let i=0; i<chunk.tiles.length; i++) {
+                  const c = decodeTile(chunk.tiles[i], i%SIZE, Math.floor(i/(SIZE*SIZE)), Math.floor(i/SIZE)%SIZE);
+                  if (!c?.ports) continue;
+                  const floor = cy*SIZE + c.y;
+                  if (kind === 'flight') {
+                    if (c.role !== 'stair' || c.y !== SIZE-1) continue;
+                    const [u,v] = DIRECTIONS[c.dir];
+                    if (c.x+u < 0 || c.x-u < 0 || c.x+u >= SIZE || c.x-u >= SIZE ||
+                        c.z+v < 0 || c.z-v < 0 || c.z+v >= SIZE || c.z-v >= SIZE) continue;
+                  } else {
+                    const dir = kind === 'west' ? 3 : 1;
+                    if (c.x !== (dir === 3 ? 0 : SIZE-1) || !(c.ports & (1<<dir)) || ['stair','landing'].includes(c.role)) continue;
+                    if (kind === 'deep' ? !['room','gallery','arcade'].includes(c.role) : floor !== 0) continue;
+                    if (kind === 'west' && chunk.cx === 1 && chunk.cz === 0) continue;
+                  }
+                  const [x,z] = centerOf(chunk,c);
+                  return {cx:chunk.cx,cz:chunk.cz,x,z,floor};
+                }
               }
+              throw Error(`Missing ${kind} checkpoint in seeded 9x9 sample`);
             },
             mapLevel() { return plan.layerAt(land, explorer).level; },
             audio() { return sound.ctx?.state ?? 'cold'; },
             trail() { return plan.steps; },
-            skySite() {
-              for (let ring = 0; ring < 6; ring++) for (let cz = -ring; cz <= ring; cz++) for (let cx = -ring; cx <= ring; cx++) {
-                if (Math.max(Math.abs(cx), Math.abs(cz)) === ring && skyBandPresent(seed, cx, cz)) return [cx, cz];
+            flight(cx, cz, floor) {
+              const chunk = land.at((cx+.5)*WIDTH, (cz+.5)*WIDTH, datum(floor));
+              for (const cell of chunk?.map.get(floor) ?? []) {
+                if (cell?.role !== 'stair') continue;
+                const [x,z] = centerOf(chunk,cell), [dx,dz] = DIRECTIONS[cell.dir];
+                // Approach and exit on the adjacent flat decks. The entire
+                // flight between them must be traversed by the physics engine.
+                const reach = TILE / 2 + .75;
+                const start = [x-dx*reach,z-dz*reach], end = [x+dx*reach,z+dz*reach];
+                if (canPlace(start[0], floor, start[1]) && canPlace(end[0], floor+1, end[1]))
+                  return {start,end,dx,dz,dir:cell.dir};
               }
               return null;
             },
-            coreRoute(cx, cz, floor) {
-              const chunk = land.at((cx + .5) * WIDTH, (cz + .5) * WIDTH, floor * LEVEL);
-              const core = chunk?.map.get(floor)?.find(c => c?.kind === 'core' && !c.cap);
-              if (!core) return null;
-              const [x, z] = centerOf(chunk, core), [dx, dz] = DIRECTIONS[core.dir];
-              return [[2.12,1.65],[2.12,6.86],[5.86,6.86],[5.86,1.65]].map(([u,v]) =>
-                [x - dz * (u - 4) - dx * (v - 4), z + dx * (u - 4) - dz * (v - 4)]);
-            },
             environment() { return sampleSoundscape(land, explorer); },
-            skyDeck(cx, cz) {
-              const chunk = land.chunks.get(coord(cx, cz, 1));
+            upperDeck(cx, cz, cy) {
+              const chunk = land.chunks.get(coord(cx, cz, cy));
               for (const [level, cells] of chunk?.map ?? []) for (const c of cells) {
-                if (c?.kind === 'deck' && canPlace(...[centerOf(chunk,c)[0], level, centerOf(chunk,c)[1]])) return [...centerOf(chunk,c), level];
+                if (!['court','terrace','bridge'].includes(c?.role)) continue;
+                const [x,z] = centerOf(chunk,c);
+                if (canPlace(x, level, z)) return [x,z,level];
               }
               return null;
             },
@@ -109,9 +220,8 @@ def monitor(page):
               }, {once: true});
             },
             buffer() {
-              const gl = view.renderer.getContext();
               return {css: [canvas.clientWidth, canvas.clientHeight], size: [canvas.width, canvas.height],
-                drawing: [gl.drawingBufferWidth, gl.drawingBufferHeight], dpr: devicePixelRatio,
+                 drawing: lastSize, dpr: devicePixelRatio,
                 tier: view.quality.tier, sameCanvas: $('city') === canvas, opacity: opacity()};
             },
             traceDraws(step = 0) {
@@ -125,65 +235,60 @@ def monitor(page):
                     return original.apply(this, args);
                   };
                 }
-                for (const method of ['setDrawingBufferSize', 'render']) {
-                  const original = view.renderer[method];
-                  view.renderer[method] = function(...args) {
-                    const result = original.apply(this, args);
-                    if (trace.active) trace.events.push({method, frame: window.reviewFrame ?? null, tier: view.quality.tier,
-                      size: [canvas.width, canvas.height]});
-                    return result;
-                  };
-                }
               }
               trace = {active: true, step, events: [], startTier: view.quality.tier};
               wake();
             },
             traceState() { return trace; },
             endTrace() { trace.active = false; return trace; },
-            loseGraphics() {
-              loseContext = view.renderer.getContext().getExtension('WEBGL_lose_context');
-              if (!loseContext) return false;
-              loseContext.loseContext();
-              return true;
-            },
-            restoreGraphics() { loseContext.restoreContext(); },
-            sample() {
-              this.frames = [];
-              cancelAnimationFrame(this.frame);
-              let previous;
-              const tick = now => {
-                if (previous !== undefined) this.frames.push(now - previous);
-                previous = now;
-                this.frame = requestAnimationFrame(tick);
-              };
-              this.frame = requestAnimationFrame(tick);
-            },
+             watchLoss() {
+                loss = {device:view.device, canvas, sawLost:false};
+               view.device.lost.then(info => {loss.reason=info.reason});
+               new MutationObserver((changes, observer) => {
+                 if (stage.dataset.graphics === 'lost' || changes.some(m => m.oldValue === 'lost')) {
+                   loss.sawLost = true; observer.disconnect();
+                 }
+               }).observe(stage, {attributes:true, attributeOldValue:true, attributeFilter:['data-graphics']});
+               frameTimes = [];
+             },
+             restored() { return loss.sawLost && loss.reason === 'unknown' && view.device !== loss.device &&
+               stage.dataset.graphics !== 'lost' && canvas === loss.canvas && frameTimes.length > 0; },
+             sample() { frameTimes = []; },
+             litFrames() { return litFrames; },
+              inspectedDraws() { return inspectedDraws; },
+              benchmark() { benchmark = {count:0, batches:new Set()}; },
+              batches() { return [...benchmark.batches]; },
+              throughput() { return benchmark?.end > benchmark?.start ? (benchmark.count-1)*1000/(benchmark.end-benchmark.start) : 0; },
+             fence() { return view.device.queue.onSubmittedWorkDone(); },
             endSample() {
-              cancelAnimationFrame(this.frame);
-              const sorted = this.frames.toSorted((a,b) => a-b);
+               const sorted = frameTimes.slice(1).map((now,i) => now-frameTimes[i]).sort((a,b) => a-b);
+               const fps = 1000 * sorted.length / (frameTimes.at(-1) - frameTimes[0]);
               const p = q => +(sorted[Math.min(sorted.length - 1, Math.round(q * sorted.length))] || 0).toFixed(1);
-              return {samples: sorted.length, medianMs: p(.5), p95Ms: p(.95), maxMs: p(1)};
+               frameTimes = null;
+               return {samples: sorted.length, renderedFPS: +fps.toFixed(2), medianMs: p(.5), p95Ms: p(.95), maxMs: p(1)};
             },
             report() {
-              const gl = view.renderer.getContext(), debug = gl.getExtension('WEBGL_debug_renderer_info');
-              return {districts: land.chunks.size, bands: new Set([...land.chunks.values()].map(c => c.cy ?? 0)).size,
+               const info = view.device.adapterInfo;
+                 return {...view.renderStats, peaks, litFrames, districts: land.chunks.size, wanted: stream.wanted.size,
+                 regularWanted: [...stream.wanted.values()].filter(c => !c.skyline).length,
+                 skyline: [...land.chunks.values()].filter(c => c.skyline).length,
                 detail: [...land.chunks.values()].filter(c => c.detail).length,
-                skyline: [...land.chunks.values()].filter(c => c.skyline).length,
-                horizon: view.scene.fog.far,
-                shadows: view.renderStats?.shadowCalls ?? 0,
-                readyMs: Math.round(window.sceneReady ?? 0),
-                draws: view.renderer.info.render.calls, triangles: view.renderer.info.render.triangles,
-                scale: +view.scale.toFixed(2), renderer: debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : 'unreported'};
+                 distant: [...land.chunks.values()].filter(c => !c.detail).length,
+                 horizon: view.fogFar, fullDetail: view.fullDetail === true,
+                 readyMs: Math.round(window.sceneReady ?? 0),
+                 renderer: [info.vendor, info.architecture, info.description].filter(Boolean).join(' ')};
             }
           };
+          }
         ''')
-    page.route('**/games/foldlight/app.js*', instrument)
+    page.route('**/games/foldlight/app.min.js*', instrument)
     page.add_init_script('''
       // Identify each callback, rather than sharing a timestamp among unrelated rAF callbacks.
       const requestFrame = window.requestAnimationFrame.bind(window);
       let nextFrame = 0;
       window.requestAnimationFrame = callback => requestFrame(now => {
         window.reviewFrame = ++nextFrame;
+        window.reviewTime = now;
         try { callback(now); }
         finally { window.reviewFrame = null; }
       });
@@ -271,14 +376,16 @@ def start_from_live_cover(page, shot):
 
 def assert_draw_order(trace):
     events = trace['events']
-    resizes = [event for event in events if event['method'] == 'setDrawingBufferSize']
+    resizes = [event for event in events if event['method'] == 'size']
     assert resizes, f'No drawing buffer change was observed: {trace}'
     for event in resizes:
         tick = [e for e in events if e['frame'] == event['frame']]
         methods = [e['method'] for e in tick]
-        assert event['frame'] is not None and methods == ['draw', 'setDrawingBufferSize', 'render'], tick
-        assert tick[1]['size'] == tick[2]['size'], tick
-    return resizes
+        assert event['frame'] is not None and methods[0] == 'draw' and methods[-2:] == ['acquire', 'render'], tick
+        assert set(methods[1:-2]) == {'size'}, tick
+        assert tick[-3]['size'] == tick[-2]['size'] == tick[-1]['size'], tick
+    return [event for event in events if event['method'] == 'render' and
+            any(size['frame'] == event['frame'] for size in resizes)]
 
 
 def viewport_frames(page):
@@ -335,27 +442,25 @@ def mobile_cover(page):
     buffer = page.evaluate('review.buffer()')
     w, h = buffer['css']
     bw, bh = buffer['size']
-    assert buffer['dpr'] > 3 and w * h * 9 > 3_145_728, buffer
+    assert buffer['dpr'] > 3 and h * 3 > 2560, buffer
     assert buffer['drawing'] == [bw, bh] and w <= bw <= w * 3 and h <= bh <= h * 3, buffer
-    assert bw * bh <= 3_145_728, buffer
+    assert max(bw, bh) <= 2560 and min(bw,bh) <= 1440, buffer
     print(f'Reduced-motion mobile: CSS {w}x{h}, device DPR {buffer["dpr"]}, buffer {bw}x{bh} '
           f'({bw * bh:,} pixels)', flush=True)
 
 
-def restore_graphics(page):
-    if not page.evaluate('review.loseGraphics()'):
-        print('Skipped WebGL restoration: WEBGL_lose_context is unavailable.', flush=True)
-        return
-    game = page.locator('#game')
-    expect(game).to_have_attribute('data-graphics', 'lost', timeout=30000)
-    page.evaluate('review.traceDraws()')
-    page.evaluate('review.restoreGraphics()')
-    expect(game).not_to_have_attribute('data-graphics', 'lost', timeout=45000)
-    trace = page.evaluate('review.endTrace()')
-    assert any(event['method'] == 'render' for event in trace['events']), trace
+def restore_graphics(browser, page):
+    page.evaluate('review.watchLoss()')
+    cdp = browser.new_browser_cdp_session()
+    try:
+        cdp.send('Browser.crashGpuProcess')
+        page.wait_for_function('review.restored()', timeout=90000)
+    finally:
+        cdp.detach()
+    page.evaluate('review.fence()')
     assert page.evaluate('review.buffer().sameCanvas'), 'Restoration replaced the city canvas'
     pixels(page, neutral=False)
-    print('Restored the original WebGL canvas and verified nonblank pixels.', flush=True)
+    print('GPU process lost and a new device presented on the same canvas.', flush=True)
 
 
 def loaded_checkpoint(page, x, y, z, yaw, *, also=()):
@@ -365,13 +470,13 @@ def loaded_checkpoint(page, x, y, z, yaw, *, also=()):
 
 
 def place(page, x, floor, z, yaw, pitch, *, also=()):
-    loaded_checkpoint(page, x, floor * 4.2, z, yaw, also=also)
+    loaded_checkpoint(page, x, floor * page.evaluate('review.grid().level'), z, yaw, also=also)
     pose = [x, floor, z, yaw, pitch]
     assert page.evaluate('args => review.place(...args)', pose), f'No safe floor at {pose}'
 
 
 def advance(page, condition, *, sprint=False, timeout=60000):
-    # Software WebGL can take several seconds of wall time per second of simulation.
+    # Software rendering can take several seconds of wall time per second of simulation.
     page.locator('#city').focus()
     if sprint:
         page.keyboard.down('Shift')
@@ -392,68 +497,88 @@ def advance(page, condition, *, sprint=False, timeout=60000):
 def streaming_walk(page, shot):
     # Use the same seeded street gate walks on both builds. Placement only
     # sets the starting checkpoints; a real Shift+W traverses each boundary.
-    width = page.evaluate('review.grid().width')
-    route = [(0, 1, 1), (2, 3, -1)]  # district X, gate direction, sign of travel
-    for index, (district, direction, sign) in enumerate(route):
+    grid = page.evaluate('review.grid()')
+    route = [page.evaluate('review.locate(0,0,0,"east")'), page.evaluate('review.locate(2,0,0,"west")')]
+    assert (route[0]['cx'] + 1, route[0]['cz']) != (route[1]['cx'], route[1]['cz']), route
+    for index, gate in enumerate(route):
+        direction, sign = (1, 1) if index == 0 else (3, -1)
         yaw = -direction * pi / 2
-        x, z = (district + .5) * width, width / 2
-        loaded_checkpoint(page, x, 0, z, yaw)
-        gate = page.evaluate('args => review.gate(...args)', [x, z, 0, direction, 0])
-        assert gate, f'No street gate in district {district} toward {direction}'
-        x, floor, z = gate
-        target = x + sign * 6.5
-        place(page, x - sign * 2.5, floor, z, yaw, .01, also=[(target, z, 0)])
+        x, floor, z = (gate[k] for k in ('x','floor','z'))
+        target = x + sign * (grid['tile'] / 2 + 1.15)
+        place(page, x - sign * 1.15, floor, z, yaw, .01, also=[(target, z, 0)])
         if index == 0:
             page.evaluate('longFrames.length = 0; review.sample()')
         advance(page, f'{sign} * (review.pose().x - {target}) > 0', sprint=True)
-        assert abs(page.evaluate('review.pose().foot')) < .02
+        assert abs(page.evaluate('review.pose().foot') - grid['deck']) < .02
     profile = page.evaluate('''() => ({...review.report(), ...review.endSample(), longFrames: longFrames.length,
       longest: Math.round(Math.max(0, ...longFrames.map(f => f.duration))),
       heaviestGameScript: +Math.max(0, ...longFrames.flatMap(f => f.scripts)).toFixed(1),
       rawJS: performance.getEntriesByType('resource').filter(r => /[.]js$/.test(new URL(r.name).pathname) && r.name.includes('/games/foldlight/'))
         .reduce((n,r) => n+r.decodedBodySize, 0)})''')
     shot(page, 'streaming-street')
-    assert profile['districts'] <= 126 and profile['detail'] <= 11, profile
-    assert profile['skyline'] > 0 and profile['horizon'] > 176, profile
-    assert profile['samples'] > 15, profile
+    assert 0 < profile['detail'] <= profile['districts'] <= profile['wanted'], profile
+    assert profile['regularWanted'] <= 146 and profile['wanted'] - profile['regularWanted'] <= 13**2, profile
+    assert profile['samples'] > 15 and profile['renderedFPS'] > 0, profile
     print(f'First-person profile, two street boundary crossings: {profile}', flush=True)
+    # A stationary camera facing one wall need not choose a distant LOD. Turn
+    # through the live city and measure GPU-complete frames between two fences.
+    page.locator('#city').focus()
+    page.keyboard.down('l')
+    try:
+        page.wait_for_function('review.litFrames() >= 16 && review.report().fullDetail', timeout=120000)
+        page.evaluate('review.benchmark()')
+        page.wait_for_function('review.throughput() > 0', timeout=180000)
+        fps = page.evaluate('review.throughput()')
+        measured = page.evaluate('({batches:review.batches(), stats:review.report()})')
+        stats = measured['stats']
+        assert stats['source'] == 'gpu-readback' and stats['calls'] == 3, measured
+        assert (stats['apiCalls'], stats['worldSubmissions']) in ((2, 1), (3, 2)), measured
+        assert measured['batches'] == [f"{stats['apiCalls']}/3/{stats['worldSubmissions']}"], measured
+    except PlaywrightTimeoutError as error:
+        raise AssertionError(f'Native frame/visibility contract not met: {page.evaluate("review.report()")}, '
+                             f'GPU-complete FPS: {page.evaluate("review.throughput()"):.2f}') from error
+    finally:
+        page.keyboard.up('l')
+    print(f'32 fully lit submissions: {fps:.2f} GPU-complete FPS.', flush=True)
+    # Keep focus fixed until the entire horizon has streamed. Continuous
+    # camera input would reprioritize jobs while the CPU Vulkan ICD is drawing.
+    try:
+        page.wait_for_function('''() => {const r=review.report(); return r.peaks.lod0>0 && r.peaks.lod2>0 &&
+          r.peaks.frustumCulled>0 && r.skyline>0 && r.distant>0 && r.horizon>176}''', timeout=300000)
+    except PlaywrightTimeoutError as error:
+        raise AssertionError(f'Native horizon/LOD contract not met: {page.evaluate("review.report()")})') from error
+    print(f'Loaded horizon: {page.evaluate("review.report()")}', flush=True)
 
 
 def emergent_routes(page, shot):
     # The blueprint gives a start checkpoint. A real keyboard walk crosses both seams.
     grid = page.evaluate('review.grid()')
     width, tile, level_height = (grid[k] for k in ('width', 'tile', 'level'))
-    mid = width / 2
-    y = -8 * level_height
-    loaded_checkpoint(page, mid, y, mid, -pi / 2, also=[(1.5 * width, mid, y)])
-    gate = page.evaluate('args => review.gate(...args)', [mid, mid, y, 1])
-    assert gate, 'No port on the deep eastern boundary'
-    x, floor, z = gate
-    place(page, x + 1.5, floor, z, -pi / 2, -.02, also=[(width + .7, z, floor * level_height)])
+    gate = page.evaluate('review.locate(0,0,-1,"deep")')
+    x, floor, z = (gate[k] for k in ('x','floor','z'))
+    boundary = (gate['cx']+1)*width
+    place(page, x, floor, z, -pi / 2, -.02, also=[(boundary + .7, z, floor * level_height)])
     shot(page, 'deep-gallery')
     assert page.evaluate('review.environment().sky') < 10
-    advance(page, f'review.pose().x > {width + 1}')
-    assert abs(page.evaluate('review.pose().foot') - floor * level_height) < .02
+    advance(page, f'review.pose().x > {boundary + 1}')
+    assert abs(page.evaluate('review.pose().foot') - (floor * level_height + grid['deck'])) < .02
 
-    site = page.evaluate('review.skySite()')
-    assert site, 'No sparse sky district in the seed sample'
-    cx, cz = site
-    floor = 5
+    # The upper landing is in the next vertical chunk. No teleport or injected
+    # vertical velocity between the approach deck and the top of the flight.
+    site = page.evaluate('review.locate(0,0,0,"flight")')
+    cx, cz, floor = (site[k] for k in ('cx','cz','floor'))
     bx, bz = (cx + .5) * width, (cz + .5) * width
-    loaded_checkpoint(page, bx, floor * level_height, bz, 0, also=[(bx, bz, (floor + 1) * level_height)])
-    route = page.evaluate('args => review.coreRoute(...args)', [cx, cz, floor])
-    assert route, 'The sky connection did not expose a through core'
-    from math import atan2, hypot
-    start = route[0]
-    place(page, start[0], floor, start[1], 0, -.10, also=[(start[0], start[1], (floor + 1) * level_height)])
-    for (px, pz), (tx, tz) in zip(route, route[1:]):
-        dx, dz = tx - px, tz - pz
-        distance = hypot(dx, dz)
-        page.evaluate('yaw => review.turn(yaw, .05)', atan2(-dx, -dz))
-        advance(page, f'{dx} * (review.pose().x - {tx}) + {dz} * (review.pose().z - {tz}) > {-distance * .11}')
-    assert abs(page.evaluate('review.pose().foot') - (floor + 1) * level_height) < .02
-    deck = page.evaluate('args => review.skyDeck(...args)', [cx, cz])
-    assert deck, 'The upper band needs a traversable deck'
+    loaded_checkpoint(page, bx, floor * level_height, bz, 0, also=[(bx, bz, (floor+1)*level_height)])
+    flight = page.evaluate('args => review.flight(...args)', [cx, cz, floor])
+    assert flight, f'No paired walkable flight across bands at {(cx,cz,floor)}'
+    sx, sz = flight['start']
+    tx, tz = flight['end']
+    place(page, sx, floor, sz, -flight['dir'] * pi / 2, -.05, also=[(tx,tz,(floor+1)*level_height)])
+    advance(page, f'{flight["dx"]} * (review.pose().x - {tx}) + {flight["dz"]} * (review.pose().z - {tz}) > 0')
+    assert abs(page.evaluate('review.pose().foot') - ((floor+1)*level_height + grid['deck'])) < .02
+    assert page.evaluate('review.mapLevel()') == floor + 1
+    deck = page.evaluate('args => review.upperDeck(...args)', [cx, cz, 1])
+    assert deck, 'The upper band needs a traversable open deck'
     x, z, floor = deck
     place(page, x, floor, z, .46, .14)
     pixels(page, neutral=False)
@@ -466,7 +591,7 @@ def main(argv=None):
     parser.add_argument('--chromium')
     parser.add_argument('--shots', type=Path)
     parser.add_argument('--profile-only', action='store_true')
-    parser.add_argument('--context-loss', action='store_true', help='also exercise WebGL context restoration')
+    parser.add_argument('--context-loss', action='store_true', help='device loss is always exercised in the full suite')
     parser.add_argument('--angle', help='force a graphics backend, e.g. d3d11 on Windows')
     args = parser.parse_args(argv)
     if args.shots:
@@ -478,11 +603,7 @@ def main(argv=None):
 
     errors = []
     with sync_playwright() as pw:
-        chromeargs = ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
-        if args.angle:
-            chromeargs.extend(['--enable-gpu', f'--use-angle={args.angle}'])
-        chromium = args.chromium or (pw.chromium.executable_path if args.angle else None)
-        browser = pw.chromium.launch(executable_path=chromium, args=chromeargs)
+        browser = import_module('foldlight-smoke').launch_chromium(pw, args.chromium, args.angle)
 
         def context(**options):
             ctx = browser.new_context(service_workers='block', **options)
@@ -509,7 +630,7 @@ def main(argv=None):
         page.on('request', lambda request: image_requests.append(request.url)
                 if '/games/foldlight/' in request.url and (request.resource_type == 'image'
                     or urlsplit(request.url).path.lower().endswith(('.glb', '.gltf', '.obj', '.fbx'))) else None)
-        page.goto(route + '?seed=sun-court')
+        page.goto(route + '?seed=sun-court&debug=1')
         expect(page.locator('#game')).to_have_attribute('data-state', 'ready', timeout=45000)
         assert page.evaluate('review.audio()') == 'cold', 'The cover must not start audio'
         if args.profile_only:
@@ -521,6 +642,7 @@ def main(argv=None):
             viewport_frames(page)
         expect(page.locator('#game')).to_have_attribute('data-locked', 'false')
         expect(page.locator('#render-perf')).to_be_visible()
+        expect(page.locator('#game-debug')).to_contain_text('WFC')
         expect(page.locator('#render-calls')).to_have_text(re.compile(r'^\d'))
         expect(page.locator('#render-triangles')).to_have_text(re.compile(r'^\d'))
         assert page.evaluate('document.pointerLockElement === null && !window.testPointerLockRequests'), (
@@ -537,19 +659,28 @@ def main(argv=None):
         shot(page, 'street')
         assert any(urlsplit(url).path.endswith('/district.worker.min.js') for url in worker_urls), worker_urls
         origin = page.evaluate('review.pose()')
-        advance(page, f'Math.hypot(review.pose().x - {origin["x"]}, review.pose().z - {origin["z"]}) > 1')
+        advance(page, f'Math.hypot(review.pose().x - {origin["x"]}, review.pose().z - {origin["z"]}) > 1.3 && review.trail() > 1')
         assert ImageStat.Stat(ImageChops.difference(street, pixels(page))).mean[0] > 1
         page.wait_for_function('review.trail() > 1 && review.audio() === "running"')
+        normal = pixels(page)
         page.keyboard.press('Escape')
         page.wait_for_function('review.audio() === "suspended"')
         page.get_by_role('checkbox', name='City sounds').uncheck()
+        inspector = page.get_by_role('checkbox', name='Mesh inspection')
+        inspector.check()
+        page.locator('#resume-game').click()
+        page.wait_for_function('review.inspectedDraws() > 0')
+        page.evaluate('review.fence()')
+        assert ImageStat.Stat(ImageChops.difference(normal, pixels(page, neutral=False))).mean[0] > 1, 'Mesh inspection did not change the rendered scene'
+        page.keyboard.press('Escape')
+        inspector.uncheck()
         page.locator('#resume-game').click()
         assert page.evaluate('review.audio()') == 'suspended'
         adaptive_frame(page)
         emergent_routes(page, shot)
         streaming_walk(page, shot)
         bands = page.evaluate('review.loadedBands()')
-        assert {-1, 0, 1} <= set(bands) and max(bands) == 1, f'Unexpected streamed bands: {bands}'
+        assert {-1, 0, 1} <= set(bands), f'Expected detail across deep, grade and upper bands: {bands}'
         assert not image_requests, image_requests
         ctx.close()
 
@@ -560,9 +691,8 @@ def main(argv=None):
         expect(mobile.locator('#game')).to_have_attribute('data-state', 'ready', timeout=45000)
         mobile_cover(mobile)
         shot(mobile, 'mobile-title-reduced')
-        if args.context_loss:
-            restore_graphics(mobile)
-            shot(mobile, 'mobile-context-restored')
+        restore_graphics(browser, mobile)
+        shot(mobile, 'mobile-device-restored')
         mobile.locator('#start-game').tap()
         expect(mobile.locator('#game')).to_have_attribute('data-session', 'playing')
         expect(mobile.locator('#game')).to_have_attribute('data-touch', 'true')
@@ -588,8 +718,9 @@ def main(argv=None):
         ctx.close()
 
         ctx, fallback = context(viewport={'width': 800, 'height': 540})
+        monitor(fallback)
         fallback.add_init_script('''
-          window.Worker = class { constructor() { throw Error('Worker unavailable in test'); } };
+          window.Worker = class { constructor() { window.workerAttempts = (window.workerAttempts || 0)+1; throw Error('Worker unavailable in test'); } };
           Object.defineProperty(window, 'scheduler', {value: undefined});
         ''')
         fallback.goto(route + '?seed=fallback')
@@ -598,6 +729,10 @@ def main(argv=None):
         expect(fallback.locator('#game')).to_have_attribute('data-session', 'playing')
         assert fallback.evaluate('document.pointerLockElement === null && !window.testPointerLockRequests'), (
             'Native Pointer Lock was attempted')
+        assert fallback.evaluate('window.workerAttempts > 0')
+        origin = fallback.evaluate('review.pose()')
+        advance(fallback, f'Math.hypot(review.pose().x - {origin["x"]}, review.pose().z - {origin["z"]}) > 1.3 && review.trail() > 1')
+        fallback.wait_for_function('review.report().districts > 1 && review.trail() > 1')
         pixels(fallback, neutral=False)
         ctx.close()
         browser.close()

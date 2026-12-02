@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  {% if page.game_bootstrap %}{% include foldlight-boot.html %}{% endif %}
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="{{ page.theme_color | default: '#F2F1EB' }}" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="{{ page.theme_color | default: '#131714' }}" media="(prefers-color-scheme: dark)">
@@ -21,6 +22,6 @@
 </head>
 <body>
   {{ content }}
-  <script type="module" src="{{ game_base | append: game_entry | relative_url }}{% if site.asset_versions[runtime_key] %}?v={{ site.asset_versions[runtime_key] }}{% endif %}"></script>
+  {% unless page.game_bootstrap %}<script type="module" src="{{ game_base | append: game_entry | relative_url }}{% if site.asset_versions[runtime_key] %}?v={{ site.asset_versions[runtime_key] }}{% endif %}"></script>{% endunless %}
 </body>
 </html>
