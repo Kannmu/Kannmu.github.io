@@ -37,3 +37,10 @@
 <link rel="stylesheet" href="{{ '/css/article-archive.css' | relative_url }}?v={{ site.asset_versions.article_archive_css }}">
 {% endif %}
 {% include site-palette.html %}
+{% if page.layout == 'post' or page.layout == 'page' %}
+  {% if page.layout == 'post' %}{% unless page.no-catalog %}
+  <link rel="stylesheet" href="{{ '/assets/space/css/post-contents.css' | relative_url }}?v={{ site.asset_versions.post_contents_css }}">
+  {% endunless %}{% endif %}
+  <template id="rd-heading-icon">{% include ui-icon.html name='link' %}</template>
+  <script defer src="{{ '/js/article-reader.js' | relative_url }}?v={{ site.asset_versions.article_reader_js }}"></script>
+{% endif %}

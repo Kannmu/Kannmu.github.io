@@ -20,7 +20,7 @@ def asset_boundaries(browser, base):
     for route, reader, directory in (
         ('/archive/', False, True), ('/zh/archive/', False, True),
         ('/Portfolio/', False, True),
-        ('/en/genplant/', True, False), ('/404.html', False, True),
+        ('/en/genplant/', True, False), ('/2025/10/26/GenPlant/', True, False), ('/404.html', False, True),
     ):
         response = page.goto(base + route, wait_until='domcontentloaded')
         assert response and response.ok, route
@@ -33,6 +33,13 @@ def asset_boundaries(browser, base):
             assert archive_sheet.evaluate('link => link.parentElement === document.head && Boolean(link.sheet)')
             expect(archive_sheet).to_have_attribute('href', re.compile(r'article-archive\.css\?v=[0-9a-f]{12}$'))
         expect(page.locator('h1')).to_be_visible()
+        if reader:
+            expect(page.locator('script[src*="/js/article-reader.js"]')).to_have_count(1)
+            expect(page.locator('#rd-heading-icon')).to_have_count(1)
+            expect(page.locator('.rd-prose .rd-anchor').first).to_be_visible()
+        if route == '/2025/10/26/GenPlant/':
+            expect(page.locator('link[href*="post-contents.css"]')).to_have_attribute('href', re.compile(r'post-contents\.css\?v=[0-9a-f]{12}$'))
+            expect(page.locator('#rd-toc[data-empty="0"] .rd-toc__a').first).to_be_visible()
         if route == '/en/genplant/':
             illustrations = page.locator('.rd-prose img')
             expect(illustrations).to_have_count(3)

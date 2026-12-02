@@ -1,0 +1,184 @@
+/* Shared by the article and plain-page reading layouts. */
+(() => {
+  'use strict';
+
+  const body = document.getElementById('rd-body');
+  const icon = document.getElementById('rd-heading-icon');
+  if (!body || !icon) return;
+
+  const zh = document.documentElement.lang === 'zh-CN';
+  const anchorLabel = zh ? '链接到本节' : 'Link to section';
+  const progress = document.querySelector('.rd-prog i');
+  const percent = document.getElementById('rd-pct');
+  const toc = document.getElementById('rd-toc');
+  const list = document.getElementById('rd-toc-list');
+  const mobile = document.getElementById('rd-toc-mobile');
+  const items = [];
+  const entries = document.createDocumentFragment();
+  const cjk = /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef\u3000-\u303f]/;
+  let section = 0;
+
+  for (const element of body.querySelectorAll('p, li, blockquote, dd')) {
+    const text = element.textContent;
+    if (text.trim() && !cjk.test(text)) element.lang = 'en';
+  }
+  for (const table of body.querySelectorAll('table:not(.rouge-table)')) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'rd-tablewrap';
+    wrapper.tabIndex = 0;
+    wrapper.setAttribute('role', 'region');
+    wrapper.setAttribute('aria-label', zh ? '可滚动表格' : 'Scrollable table');
+    table.before(wrapper);
+    wrapper.append(table);
+  }
+
+  body.querySelectorAll('h2, h3').forEach((heading, index) => {
+    const label = heading.textContent.trim();
+    if (!heading.id) {
+      const base = label.toLowerCase().replace(/\s+/g, '-').replace(/[^\w\u4e00-\u9fff-]/g, '') || `section-${index}`;
+      let id = base;
+      for (let suffix = 2; document.getElementById(id); suffix++) id = `${base}-${suffix}`;
+      heading.id = id;
+    }
+    if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1;
+    const href = '#' + encodeURIComponent(heading.id);
+    const anchor = document.createElement('a');
+    anchor.className = 'rd-anchor';
+    anchor.href = href;
+    if (progress) anchor.title = anchorLabel;
+    anchor.setAttribute('aria-label', anchorLabel);
+    anchor.append(icon.content.cloneNode(true));
+    heading.append(anchor);
+
+    if (!toc || !list) return;
+    const depth = heading.tagName === 'H2' ? 2 : 3;
+    if (depth === 2) section++;
+    const item = document.createElement('li');
+    item.className = `rd-toc__li rd-toc__li--h${depth}`;
+    const link = document.createElement('a');
+    link.className = 'rd-toc__a';
+    link.href = href;
+    const number = document.createElement('span');
+    number.className = 'rd-toc__no';
+    number.setAttribute('aria-hidden', 'true');
+    number.textContent = ('0' + section).slice(-2);
+    const title = document.createElement('span');
+    title.className = 'rd-toc__t';
+    title.textContent = label;
+    link.append(number, title);
+    item.append(link);
+    entries.append(item);
+    items.push({ heading, links: [link] });
+  });
+
+  if (items.length) {
+    list.append(entries);
+    toc.dataset.empty = '0';
+    if (mobile) {
+      const mobileList = list.cloneNode(true);
+      mobileList.removeAttribute('id');
+      items.forEach((item, index) => item.links.push(mobileList.children[index].firstElementChild));
+      mobile.append(mobileList);
+      mobile.hidden = false;
+    }
+  }
+
+  if (progress) trackReading(progress, percent, items);
+  const comments = document.getElementById('rd-comments-mount');
+  if (comments) prepareComments(comments);
+
+  function trackReading(bar, percent, items) {
+    const article = document.getElementById('rd-article') || body;
+    let pending = false;
+    let current = -1;
+    let lastProgress;
+    let lastPercent;
+
+    function update() {
+      pending = false;
+      const { top, height } = article.getBoundingClientRect();
+      const viewport = window.innerHeight || 800;
+      const span = Math.max(1, height - viewport * 0.9);
+      const fraction = Math.min(1, Math.max(0, -top / span));
+      const value = fraction.toFixed(4);
+      const label = Math.round(fraction * 100) + '%';
+      let active = items.length - 1;
+      // Read heading geometry before updating the bar or the active links.
+      for (; active >= 0; active--) {
+        const rect = items[active].heading.getClientRects()[0];
+        if (rect && rect.top <= viewport * 0.28) break;
+      }
+
+      if (value !== lastProgress) {
+        bar.style.setProperty('--rd-p', value);
+        lastProgress = value;
+      }
+      if (percent && label !== lastPercent) {
+        percent.textContent = label;
+        lastPercent = label;
+      }
+      if (active !== current) {
+        if (current >= 0) items[current].links.forEach(link => link.removeAttribute('aria-current'));
+        if (active >= 0) items[active].links.forEach(link => link.setAttribute('aria-current', 'location'));
+        current = active;
+      }
+    }
+
+    function schedule() {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(update);
+    }
+
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    if ('ResizeObserver' in window) new ResizeObserver(schedule).observe(article);
+    else window.addEventListener('load', schedule, { once: true });
+    schedule();
+  }
+
+  function prepareComments(mount) {
+    const host = document.getElementById('rd-comments');
+    if (!host) return;
+    let started = false;
+
+    function load() {
+      if (started) return;
+      started = true;
+      const reveal = () => { mount.dataset.loaded = '1'; };
+      const frames = new MutationObserver(() => {
+        const frame = host.querySelector('iframe');
+        if (!frame) return;
+        frames.disconnect();
+        frame.addEventListener('load', reveal, { once: true });
+        if (frame.contentDocument) reveal();
+      });
+      frames.observe(host, { childList: true, subtree: true });
+
+      const script = document.createElement('script');
+      script.src = 'https://giscus.app/client.js';
+      script.async = true;
+      script.fetchPriority = 'low';
+      script.crossOrigin = 'anonymous';
+      for (const { name, value } of mount.attributes) {
+        if (name.startsWith('data-') && name !== 'data-loaded') script.setAttribute(name, value);
+      }
+      if (!script.dataset.loading) script.dataset.loading = 'lazy';
+      script.addEventListener('error', () => frames.disconnect(), { once: true });
+      host.append(script);
+    }
+
+    if ('IntersectionObserver' in window) {
+      const nearby = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        nearby.disconnect();
+        load();
+      }, { rootMargin: '600px 0px' });
+      nearby.observe(mount);
+    } else if (document.readyState === 'complete') {
+      load();
+    } else {
+      window.addEventListener('load', load, { once: true });
+    }
+  }
+})();
