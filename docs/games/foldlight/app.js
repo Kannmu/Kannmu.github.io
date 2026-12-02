@@ -1,5 +1,4 @@
 import { LEVEL, WIDTH, bandAt } from './world-native-grid.js';
-import { seedWord } from './world-native-hash.js';
 import { EYE, NativeExplorer as Explorer, NativeLand } from './spatial-native.js';
 import { NativeStream } from './stream-native.js';
 import { navigation } from './navigation.js';
@@ -17,7 +16,6 @@ const meshInspection = $('inspect-mesh'), soundSwitch = $('soundscape'), sound =
 const normalizeSeed = value => (value || '').trim().slice(0, 48) || '0';
 const search = new URLSearchParams(location.search);
 const seed = normalizeSeed(search.get('seed'));
-const seedViewOffset = ((seedWord(seed) / 0x100000000) - .5) * .9;
 const release = new URL(import.meta.url).search;
 const localHost = location.protocol === 'file:' || location.hostname === 'localhost' ||
   location.hostname.endsWith('.localhost') || location.hostname === '[::1]' ||
@@ -168,7 +166,7 @@ function streetPose(chunk) {
   const { y, yaw } = chunk.spawn;
   const x = chunk.cx * WIDTH + chunk.spawn.x, z = chunk.cz * WIDTH + chunk.spawn.z;
   const point = land.landing(x, z, y) || { x, y: y + EYE, z };
-  return { ...point, yaw: yaw + seedViewOffset, pitch: chunk.spawn.pitch ?? .025 };
+  return { ...point, yaw, pitch: chunk.spawn.pitch ?? .025 };
 }
 
 function markFirstSubmission() {
@@ -359,7 +357,7 @@ export async function boot(core, gpu) {
     const home = core.value.chunk, pose = home.spawn;
     view.install(home);
     view.pose({ x: home.cx * WIDTH + pose.x, y: pose.y + EYE, z: home.cz * WIDTH + pose.z,
-      yaw: pose.yaw + seedViewOffset, pitch: pose.pitch ?? .025 });
+      yaw: pose.yaw, pitch: pose.pitch ?? .025 });
     const submitted = !document.hidden && view.draw(performance.now(), false);
     if (submitted) markFirstSubmission();
     land.install(home);
