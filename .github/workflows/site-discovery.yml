@@ -200,7 +200,7 @@ jobs:
           python -B scripts/site-performance-smoke.py "$origin" --channel chromium
           python -B scripts/tools/directory-smoke.py "$origin"
           if [[ "$RUN_FOLDLIGHT" == 'true' ]]; then python -B scripts/games/foldlight-fps-smoke.py "$origin"; fi
-          if [[ "$RUN_FOLDLIGHT" == 'true' ]]; then sleep 10; python -B scripts/games/foldlight-scene-smoke.py "$origin"; fi
+          if [[ "$RUN_FOLDLIGHT" == 'true' ]]; then sleep 60; python -B scripts/games/foldlight-scene-smoke.py "$origin"; fi
           if [[ "$RUN_INFINITE_CASTLE" == 'true' ]]; then python -B scripts/games/infinite-castle-smoke.py "$origin"; fi
           python -B scripts/tools/guide-smoke.py "$origin"
           python -B scripts/tools/undercover-pair-lab-smoke.py "$origin"
