@@ -199,7 +199,7 @@ def expanded_search_and_feeds(base, browser):
         '': [('CalcFlow', 'Tool', '/tools/calcflow/'), ('Infinite Castle', 'Game', '/games/infinite-castle/'),
              ('CAUPA', 'Portfolio', '/portfolio/#pf-caupa'), ('LaTeX', 'Article', '/en/trae-latex-academic-writing/')],
         '/zh': [('CalcFlow', '工具', '/tools/calcflow/zh/'), ('无限城', '游戏', '/games/infinite-castle/zh/'),
-                ('CAUPA', '作品', '/zh/portfolio/#pf-caupa'), ('LaTeX', '文章', '/2025/08/16/Trae-Latex-Academic-Writing/')],
+                ('CAUPA', '作品', '/zh/portfolio/#pf-caupa'), ('LaTeX', '文章', '/zh/2025/08/16/Trae-Latex-Academic-Writing/')],
     }
     for prefix, cases in terms.items():
         page.goto(base + prefix + '/')
