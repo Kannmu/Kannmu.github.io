@@ -31,7 +31,7 @@ put('mass', 0, 0, 'solid');
 for (let style = 0; style < 5; style++) put('roof', 0, style, 'solid', 'free');
 for (const water of masks) for (let style = 0; style < 2; style++) put('water', 0, style, 'solid', 'free', 'load', water);
 // Appended so that existing district codes do not move. These handed clerestories
-// have identical N-S ports; chirality is baked into the static mesh and its brick.
+// have identical N-S ports; chirality is represented by the analytic roof opening.
 put('hall', 5, 3, 'arch');
 put('hall', 5, 4, 'arch');
 // One rotated NW bay and one quarter-shell make an 8 m hall. The old 113
@@ -53,7 +53,7 @@ export const KIT_MODULES = Object.freeze(list);
 export const KIT_CATALOG = KIT_MODULES;
 export const KIT_DECK = .25;
 export const KIT_CELL = 4;
-export const KIT_SDF_SIZE = 32;
+
 
 export const KIT_WATER = .29, KIT_WATER_BED = KIT_WATER - .25, KIT_WATER_BANK = .30, KIT_WATER_HALF = 1.04;
 export const waterHalfFor = asset => asset.style === 2 ? 1.48 : KIT_WATER_HALF;

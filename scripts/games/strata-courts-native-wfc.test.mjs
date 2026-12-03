@@ -45,20 +45,12 @@ test('every real window and every exposed corbel face accepts only an exterior v
   for(const a of STATES.filter(s=>s.skylight)) for(const b of STATES) assert.equal(fits(a.id,b.id,4),b.role==='air');
 });
 
-test('six-face visibility is measured per connected component, not from walking or occupancy alone',()=>{
-  const tiles=new Uint16Array(512),mass=packTile(KIT_MODULES.find(a=>a.role==='mass').id,0,0);
-  const empty=summarizeDistrict(tiles);
-  assert.equal(empty.connectivity,32767);assert.ok(empty.portalCells.every(m=>m===63));assert.deepEqual([...empty.bounds],[0,0,0,0,0,0]);
-  for(let y=0;y<8;y++)for(let z=0;z<8;z++) tiles[cellIndex(3,y,z)]=mass;
-  const slab=summarizeDistrict(tiles);
-  assert.equal(slab.indices.length,64);assert.deepEqual([...slab.bounds],[3,0,0,4,8,8]);
-  assert.deepEqual([...slab.indices],Array.from({length:512},(_,i)=>i).filter(i=>tiles[i]));
-  assert.equal(slab.portalCells[cellIndex(3,3,3)],0);
-  assert.equal(slab.portalCells[cellIndex(0,3,3)],63^2);assert.equal(slab.portalCells[cellIndex(7,3,3)],63^8);
-  assert.equal(slab.connectivity,32767^(1<<6)); // (E,W) is pair 6.
-  tiles[cellIndex(3,3,3)]=packTile(KIT_MODULES.find(a=>a.role==='room').id,0,0);
-  assert.equal(summarizeDistrict(tiles).connectivity,32767,'a recessed, windowed room is not a full occluder');
-  tiles.fill(mass); assert.equal(summarizeDistrict(tiles).connectivity,0);
+test('occupancy octants match worker tile order on all three axes',()=>{
+  const tiles=new Uint16Array(512);assert.equal(summarizeDistrict(tiles).octants,0);
+  for(let oct=0;oct<8;oct++){
+    const i=cellIndex((oct&1)*4,(oct>>2)*4,(oct>>1&1)*4);tiles[i]=2;
+    const {indices,octants}=summarizeDistrict(tiles);assert.deepEqual([...indices],[i]);assert.equal(octants,1<<oct);tiles[i]=0;
+  }
 });
 
 test('split compounds refer to one seeded observation across independently regenerated signed districts',()=>{

@@ -34,7 +34,7 @@
     <div class="hud-left">
       <dl class="render-perf glass" id="render-perf" aria-label="{{ t.performance.title | escape }}">
         <dt>FPS</dt><dd id="render-fps">&ndash;</dd>
-        <dt>{{ t.performance.triangles | escape }}</dt><dd id="render-triangles">&ndash;</dd>
+        <dt>{{ t.performance.modules | escape }}</dt><dd id="render-modules">&ndash;</dd>
         <dt>{{ t.performance.calls | escape }}</dt><dd id="render-calls">&ndash;</dd>
       </dl>
       <aside id="stage-atlas" class="atlas glass" aria-labelledby="atlas-name" hidden>
@@ -83,7 +83,7 @@
       <label for="map-layer">{{ t.mapLayer | escape }}</label>
       <select id="map-layer"><option value="">{{ t.planFollow | escape }}</option></select>
     </div>
-    <label class="inspect-setting"><input type="checkbox" id="inspect-mesh"> {{ t.inspect | escape }}</label>
+    <label class="inspect-setting"><input type="checkbox" id="inspect-sdf"> {{ t.inspect | escape }}</label>
     <label class="inspect-setting"><input type="checkbox" id="soundscape"> {{ t.soundscape | escape }}</label>
   </dialog>
   </div>

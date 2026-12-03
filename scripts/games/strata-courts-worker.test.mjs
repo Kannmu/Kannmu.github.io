@@ -17,8 +17,8 @@ test('the native worker transfers one tile volume, sufficient for rendering and 
     try {
       pending.delete(data.id);
       if (data.chunk) {
-        const { tiles, indices, bounds, portalCells } = data.chunk;
-        assert.deepEqual(transfer, [tiles.buffer, indices.buffer, bounds.buffer, portalCells.buffer]);
+        const { tiles, indices } = data.chunk;
+        assert.deepEqual(transfer, [tiles.buffer, indices.buffer]);
         assert.equal(tiles.byteLength, 1024);
         for (const field of ['cells', 'map', 'floors', 'boxes', 'floorBins', 'boxBins']) assert.equal(field in data.chunk,false,field);
       }

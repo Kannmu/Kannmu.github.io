@@ -4,16 +4,15 @@ Games and Tools are separate catalogs. Add a native game under `docs/games/<id>/
 
 ## Strata Courts / 叠庭之城
 
-First-person exploration at `/games/strata-courts/` and `/games/strata-courts/zh/`. The title overlays the stationary live spawn view; clicking hands the same camera and canvas to the player. There are no imported models or surface textures. The static WebP is a social preview, not a runtime asset. Use **Pause → Mesh inspection** to see nearby triangles and mark back-facing triangles in red. `?seed=sun-court` reproduces the test world. `?seed=sun-court&debug=1` shows block and player coordinates, streaming requests, draws, triangle counts and WFC decisions.
+First-person exploration at `/games/strata-courts/` and `/games/strata-courts/zh/`. The title overlays the stationary live spawn view; clicking hands the same camera and canvas to the player. There are no imported models or surface textures. The static WebP is a social preview, not a runtime asset. `?seed=sun-court` reproduces the test world. `?seed=sun-court&debug=1` shows block and player coordinates, streaming requests, rendered modules and WFC decisions.
 
 ### Add a module / 扩展模块
 
 1. Define the canonical 4 m module, ports, contact patches and load footprint in the [catalog](../../docs/games/strata-courts/kit-catalog.js). The [macro wave](../../docs/games/strata-courts/world-native-macro.js) observes five states at 32 m spacing. Its probabilities influence the [structural observations](../../docs/games/strata-courts/world-native.js); the macro wave does not place rooms.
 2. Extend the [six-direction rules](../../docs/games/strata-courts/world-native-rules.js) and test the [dependency-ordered wave](../../docs/games/strata-courts/world-native-support.js). Every observation must admit a completion at its neighbors. Do not retry a failing district, impose a tile count, or reserve an entrance at a chunk boundary. One 32 m chunk contains 512 little-endian 16-bit cells: asset ID, turn and microstate. Zero is air.
-3. Use the [offline model builder](strata-courts-author/) to create a closed solid for each LOD. Bake the GPU vertex/index atlases, meshlet table and 32³ signed-distance bricks from the same shapes. Add physical floors and obstacle sections in [kit-navigation.js](../../docs/games/strata-courts/kit-navigation.js). Rebuild and validate the assets with `npm ci`, `npm run bake` and `npm test` in the authoring directory. No modeling library runs in the browser.
-4. Verify the [native renderer](../../docs/games/strata-courts/city-view.js) and [hybrid lighting passes](../../docs/games/strata-courts/gpu-light.js) with real pixels and GPU readback. Test all rotation classes, negative coordinates, both stair mouths, and old vs. newly installed tiles. Mesh inspection should show face edges, never an opening through a solid.
+3. Update the [SDF shader](../../docs/games/strata-courts/sdf-gpu.js) and [navigation profile](../../docs/games/strata-courts/kit-navigation.js) together when changing a module. The browser does not load a baked architecture archive.
 
-The HTML starts the district worker and device request in parallel. The first raster submission uses the real home district. A single geometry stream delivers the skyline LOD first and then both finer LODs. Lighting loads its distance fields and prototype BVHs separately. [Streaming](../../docs/games/strata-courts/stream-native.js) prioritizes collision at XYZ joins. The plan and [soundscape](../../docs/games/strata-courts/soundscape.js) read the same modules as the GPU. Sound starts only after a player gesture. `strata-courts-origin-ready`, `strata-courts-first-submit` and `strata-courts-first-gpu-frame` distinguish worker completion, submission and GPU completion in browser performance traces.
+The HTML starts the district worker and device request in parallel. [Streaming](../../docs/games/strata-courts/stream-native.js) prioritizes collision at XYZ joins. The plan and [soundscape](../../docs/games/strata-courts/soundscape.js) read the same modules as the GPU. Sound starts only after a player gesture. `strata-courts-origin-ready`, `strata-courts-first-submit` and `strata-courts-first-gpu-frame` distinguish worker completion, submission and GPU completion in browser performance traces.
 
 ### Cursor-safe QA / 浏览器测试防抢鼠标
 
@@ -27,14 +26,14 @@ On 2026-12-01, background Chromium tests for Strata Courts locked the real Windo
 
 ### Build and Check / 编译与检查
 
-The checked-in static bundles need no build on the hosting service. Rebuild all four modules and refresh their shared fingerprint after changing the game, shaders or kit:
+The checked-in static bundles need no build on the hosting service. Rebuild the three ESM bundles and refresh their shared fingerprint after changing the game or shaders. External `sdf-*.wgsl` files are served unchanged; their URLs are relative to the renderer bundle and use the same fingerprint.
 
 ```sh
 python -B scripts/games/strata-courts-bundles.py --write
 python -B scripts/asset-versions.py --write
 python -B scripts/games/strata-courts-bundles.py --check
+python -B scripts/asset-versions.py
 node --test scripts/games/strata-courts*.test.mjs
-python -B scripts/games/strata-courts-gpu-light-test.py
 jekyll build --source docs --destination "${TMPDIR:-/tmp}/strata-courts-site" --disable-disk-cache
 python -m http.server 44198 --bind 127.0.0.1 --directory "${TMPDIR:-/tmp}/strata-courts-site"
 # In another terminal, with Playwright, Chromium and Pillow installed:

@@ -21,32 +21,6 @@ export function distanceSquared(x, z, x0, z0, x1, z1) {
   return dx * dx + dz * dz;
 }
 
-// A moving disk first meets a side or one of the rounded corners of the expanded box.
-// Separate the cheap slab test from the quadratic, which is only needed near corners.
-export function diskHit(x, z, dx, dz, x0, z0, x1, z1, end) {
-  if (distanceSquared(x, z, x0, z0, x1, z1) < RADIUS_SQUARED - SWEEP_EPSILON) return 0;
-  const l = x0 - BODY_RADIUS, r = x1 + BODY_RADIUS;
-  const n = z0 - BODY_RADIUS, s = z1 + BODY_RADIUS;
-  if ((!dx && (x <= l || x >= r)) || (!dz && (z <= n || z >= s)) || (!dx && !dz)) return end;
-  const enter = Math.max(0, dx ? ((dx > 0 ? l : r) - x) / dx : 0, dz ? ((dz > 0 ? n : s) - z) / dz : 0);
-  const exit = Math.min(end, dx ? ((dx > 0 ? r : l) - x) / dx : end, dz ? ((dz > 0 ? s : n) - z) / dz : end);
-  if (enter >= exit) return end;
-  const px = x + dx * enter, pz = z + dz * enter;
-  const vx = px - clamp(px, x0, x1), vz = pz - clamp(pz, z0, z1);
-  if (vx * vx + vz * vz <= RADIUS_SQUARED + SWEEP_EPSILON && vx * dx + vz * dz < -SWEEP_EPSILON) return enter;
-  const a = dx * dx + dz * dz;
-  for (let j = 0; j < 4; j++) {
-    const u = x - (j & 1 ? x1 : x0), v = z - (j & 2 ? z1 : z0);
-    const b = u * dx + v * dz;
-    const c = u * u + v * v - RADIUS_SQUARED;
-    const discriminant = b * b - a * c;
-    if (b >= 0 || discriminant <= 0) continue;
-    const t = c / (Math.sqrt(discriminant) - b);
-    if (t >= -SWEEP_EPSILON && t <= exit && t < end) end = Math.max(0, t);
-  }
-  return end;
-}
-
 const bandOfFoot = y => bandAt(y + GEOMETRY_EPSILON);
 const bandOfHead = y => bandAt(y - GEOMETRY_EPSILON);
 
@@ -257,15 +231,12 @@ export class Explorer {
 
     const tx = this.x + this.vx * dt, tz = this.z + this.vz * dt;
     if (!this.walk(tx - this.x, tz - this.z)) {
-      // Advance to the contact first, then use the remaining distance to slide.
-      const dx = tx - this.x, dz = tz - this.z;
-      if (Math.abs(dx) >= Math.abs(dz)) {
-        if (!this.walk(dx, 0)) this.vx = 0;
-        if (!this.walk(0, dz)) this.vz = 0;
-      } else {
-        if (!this.walk(0, dz)) this.vz = 0;
-        if (!this.walk(dx, 0)) this.vx = 0;
-      }
+      // Project residual travel onto the SDF tangent, without changing up or gravity.
+      const rx=tx-this.x,rz=tz-this.z,e=.001,lo=this.footY,hi=lo+this.collisionHeight;
+      const nx=this.land.clearance(this.x+e,this.z,lo,hi)-this.land.clearance(this.x-e,this.z,lo,hi);
+      const nz=this.land.clearance(this.x,this.z+e,lo,hi)-this.land.clearance(this.x,this.z-e,lo,hi);
+      const inward=Math.min(0,rx*nx+rz*nz)/Math.max(1e-12,nx*nx+nz*nz);
+      if(!this.walk(rx-inward*nx,rz-inward*nz)){this.vx=0;this.vz=0;}
     }
     if (!this.grounded) this.vertical(dt);
     this.y = this.footY + EYE + (this.height - HEAD);

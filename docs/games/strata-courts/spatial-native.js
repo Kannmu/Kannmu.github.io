@@ -1,147 +1,79 @@
-import * as grid from './world-native-grid.js';
-import { KIT_MODULES, KIT_WATER, waterHalfFor, KIT_WATER_BED } from './kit-catalog.js';
-import { kitNavigation, turnPoint } from './kit-navigation.js';
-import { WalkingLand, Explorer, diskHit, distanceSquared, RADIUS, RADIUS_SQUARED, SWEEP_EPSILON, GEOMETRY_EPSILON as EPS } from './walking.js';
+import { SIZE, cellIndex, coord } from './world-native-grid.js';
+import { modules, ops, primitives, primitiveDistance, distance } from './sdf-kit.js';
+import { KIT_WATER } from './kit-catalog.js';
+import { WalkingLand, Explorer, RADIUS } from './walking.js';
 export { EYE } from './walking.js';
 export { Explorer as NativeExplorer };
-const { SIZE, TILE, cellIndex, tileId, tileTurn, coord } = grid;
-const cell = metres => Math.floor(metres / TILE);
-const chunkOf = tile => Math.floor(tile / SIZE);
-const local = tile => tile - chunkOf(tile) * SIZE;
-
-function shape(word) { return kitNavigation(tileId(word), tileTurn(word)); }
-
-// Narrow the z interval to the portion of the sweep intersecting each x slab.
-// A long diagonal therefore visits O(length) tile columns, not its bounding rectangle.
-function sweptColumns(x, z, dx, dz, visit) {
-  const end = cell(Math.max(x, x + dx) + RADIUS);
-  for (let gx = cell(Math.min(x, x + dx) - RADIUS); gx <= end; gx++) {
-    const a = (gx * TILE - RADIUS - x) / dx, b = ((gx + 1) * TILE + RADIUS - x) / dx;
-    const z0 = dx ? z + dz * Math.max(0, Math.min(a, b)) : z;
-    const z1 = dx ? z + dz * Math.min(1, Math.max(a, b)) : z + dz;
-    const last = cell(Math.max(z0, z1) + RADIUS);
-    for (let gz = cell(Math.min(z0, z1) - RADIUS); gz <= last; gz++) if (visit(gx, gz) === false) return;
-  }
-}
-
+const cell=v=>Math.floor(v/4), chunk=v=>Math.floor(v/8), EPS=.00001;
+const offsets=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[.707,.707],[-.707,.707],[.707,-.707],[-.707,-.707]];
 export class NativeLand extends WalkingLand {
-  install(chunk) {
-    if (!(chunk.tiles instanceof Uint16Array) || chunk.tiles.length !== SIZE ** 3) throw new RangeError('Expected 512 native tile words');
-    return super.install(chunk.cy === undefined ? { ...chunk, cy: 0 } : chunk);
-  }
-
-  waterSurface(x, footY, z) {
-    const gx=cell(x), gy=cell(footY+EPS), gz=cell(z);
-    const chunk=this.chunks.get(coord(chunkOf(gx),chunkOf(gz),chunkOf(gy)));
-    const word=chunk?.tiles[cellIndex(local(gx),local(gy),local(gz))];
-    if (!word) return;
-    const asset=KIT_MODULES[tileId(word)], water=asset.water, surface=gy*TILE+KIT_WATER;
-    if (!water || footY>=surface || footY<gy*TILE+KIT_WATER_BED-EPS) return;
-    const [u,v]=turnPoint(x-gx*TILE,z-gz*TILE,-tileTurn(word));
-    const half=waterHalfFor(asset), ix=Math.abs(u-2)<half, iz=Math.abs(v-2)<half;
-    if ((ix && (iz || water & (v<2?1:4))) || (iz && (water & (u<2?8:2)))) return surface;
-  }
-
-  floor(x, z, limit = Infinity, radius = 0, bottom = -Infinity) {
-    const reach = radius || EPS, high = limit + EPS, low = bottom - EPS;
-    let highest = -Infinity;
-    for (let gx = cell(x - reach); gx <= cell(x + reach); gx++) for (let gz = cell(z - reach); gz <= cell(z + reach); gz++) {
-      const stack = this.columns.get(coord(chunkOf(gx), chunkOf(gz)));
-      if (!stack) continue;
-      const u = x - gx * TILE, v = z - gz * TILE, i = cellIndex(local(gx), 0, local(gz));
-      // An unbounded landing search still only visits resident bands in this column.
-      for (const chunk of stack.values()) {
-        if (!chunk.detail) continue;
-        const base = chunk.cy * SIZE, first = Math.max(0, cell(low) - base), last = Math.min(SIZE - 1, cell(high) - base);
-        for (let y = last; y >= first; y--) {
-          const origin = (base + y) * TILE;
-          if (origin + TILE < highest) break;
-          const word = chunk.tiles[i + y * SIZE * SIZE];
-          if (!word) continue;
-          const f = shape(word).floors;
-          for (let n = 0; n < f.length; n += 7) {
-            const h = origin + f[n + 4]; // Each native tread is its own horizontal slab.
-            if (h >= low && h <= high && h > highest && distanceSquared(u, v, f[n], f[n + 1], f[n + 2], f[n + 3]) <= reach * reach) highest = h;
-          }
-        }
-      }
+  install(c){if(!(c.tiles instanceof Uint16Array)||c.tiles.length!==SIZE**3)throw RangeError('Invalid tile volume');return super.install(c);}
+  word(x,y,z,detail){const c=this.chunks.get(coord(chunk(x),chunk(z),chunk(y)));return c&&(!detail||c.detail)?c.tiles[cellIndex(x&7,y&7,z&7)]:-1;}
+  waterSurface(x,foot,z){const i=cell(x),j=cell(foot+EPS),k=cell(z),word=this.word(i,j,k,true),surface=j*4+KIT_WATER;
+    if(word>0&&foot<surface&&distance(word,x-i*4,KIT_WATER-.001,z-k*4,1)<=0)return surface;}
+  // Walk tile faces in ray order. Inside a tile, only the shared analytic field advances t.
+  raycast(x,y,z,dx,dy,dz,range,stopAtMissing=false){
+    const len=Math.hypot(dx,dy,dz);if(!len||!Number.isFinite(range))return;
+    dx/=len;dy/=len;dz/=len;let t=0;
+    for(let n=0;n<2048&&t<=range+EPS;n++){
+      const a=x+t*dx,b=y+t*dy,c=z+t*dz,i=cell(a+dx*EPS),j=cell(b+dy*EPS),k=cell(c+dz*EPS);
+      const word=this.word(i,j,k,!stopAtMissing);if(word<0)return stopAtMissing?{distance:t,unknown:true}:undefined;
+      const u=a-i*4,v=b-j*4,w=c-k*4;
+      const f=word?distance(word,u,v,w):Infinity;
+      if(f<EPS)return {distance:t,gx:i,gy:j,gz:k,word};
+      const edge=Math.min(dx?((dx>0?4:0)-u)/dx:Infinity,dy?((dy>0?4:0)-v)/dy:Infinity,dz?((dz>0?4:0)-w)/dz:Infinity);
+      t+=Math.max(EPS,Math.min(f,edge));
     }
-    return highest === -Infinity ? undefined : highest;
   }
-
-  trace(x, z, dx, dz, low, high, vertical = 0) {
-    let hit = vertical > 0 ? Infinity : vertical < 0 ? -Infinity : 1;
-    const first = cell(low - EPS), last = cell(high + EPS);
-    const walkingBand = grid.bandAt(low + EPS), headBand = Math.max(walkingBand, grid.bandAt(high - EPS));
-    sweptColumns(x, z, dx, dz, (gx, gz) => {
-      const stack = this.columns.get(coord(chunkOf(gx), chunkOf(gz)));
-      const u = x - gx * TILE, v = z - gz * TILE, i = cellIndex(local(gx), 0, local(gz));
-      if (!vertical) for (let cy = walkingBand; cy <= headBand; cy++) {
-        if (stack?.get(cy)?.detail) continue;
-        hit = diskHit(u, v, dx, dz, 0, 0, TILE, TILE, hit);
-        if (!hit) return false;
-        break;
+  floor(x,z,high=Infinity,r=0,low=-Infinity){
+    let best=-Infinity;
+    for(let s=0;s<(r?offsets.length:1);s++){
+      const u=x+r*offsets[s][0],v=z+r*offsets[s][1],i=cell(u),k=cell(v);
+      const stack=this.columns.get(coord(chunk(i),chunk(k)));if(!stack)continue;
+      for(const c of stack.values()){
+        if(!c.detail)continue;const a=Math.min(high+EPS*4,(c.cy??0)*32+32-EPS),b=Math.max(low-EPS*4,(c.cy??0)*32,best);
+        if(b>a)continue;const w=this.word(i,cell(a),k,true);
+        if(w>0&&distance(w,u-i*4,a-cell(a)*4,v-k*4)<-EPS)continue;
+        const h=this.raycast(u,a,v,0,-1,0,a-b);
+        if(h){const height=a-h.distance;
+          // Reject grazing vertical sides: a floor must have an upward gradient.
+          const ly=height-h.gy*4,lx=u-h.gx*4,lz=v-h.gz*4;
+          if(distance(h.word,lx,ly+.001,lz)-distance(h.word,lx,ly-.001,lz)>.0005)best=Math.max(best,height);}
       }
-      if (!stack) return;
-      for (let gy = first; gy <= last; gy++) {
-        const chunk = stack.get(chunkOf(gy));
-        if (!chunk?.detail) continue;
-        const word = chunk.tiles[i + local(gy) * SIZE * SIZE];
-        if (!word) continue;
-        const b = shape(word).boxes, origin = gy * TILE;
-        for (let n = 0; n < b.length; n += 6) {
-          if (vertical) {
-            const edge = origin + b[n + (vertical > 0 ? 1 : 4)];
-            if (edge < low - EPS || edge > high + EPS || (vertical > 0 ? edge >= hit : edge <= hit)) continue;
-            if (distanceSquared(u, v, b[n], b[n + 2], b[n + 3], b[n + 5]) < RADIUS_SQUARED - SWEEP_EPSILON) hit = edge;
-          } else if (origin + b[n + 4] > low + EPS && origin + b[n + 1] < high - EPS) {
-            hit = diskHit(u, v, dx, dz, b[n], b[n + 2], b[n + 3], b[n + 5], hit);
-            if (!hit) return false;
-          }
-        }
-      }
-    });
-    return hit;
+    }return best===-Infinity?undefined:best;
   }
-
-  // Finite metre ray. Traverse grid faces in parametric order, testing local
-  // boxes only inside the current tile. An outline/missing tile ends visibility.
-  raycast(x, y, z, dx, dy, dz, range, stopAtMissing = false) {
-    const length = Math.hypot(dx, dy, dz);
-    if (!(length > 0 && Number.isFinite(length) && Number.isFinite(range) && range >= 0)) return;
-    dx /= length; dy /= length; dz /= length;
-    // At a face the ray starts in the cell it enters. In particular a leftward
-    // ray from x=0 can hit loaded negative coordinates when chunk zero is absent.
-    const startCell = (value, direction) => direction < 0 ? Math.ceil(value / TILE) - 1 : cell(value);
-    let gx = startCell(x, dx), gy = startCell(y, dy), gz = startCell(z, dz), entry = 0;
-    const step = d => d ? TILE / Math.abs(d) : Infinity;
-    const face = (o, g, d) => d ? ((g + Number(d > 0)) * TILE - o) / d : Infinity;
-    const sx = step(dx), sy = step(dy), sz = step(dz);
-    let tx = face(x, gx, dx), ty = face(y, gy, dy), tz = face(z, gz, dz);
-    while (entry <= range) {
-      const chunk = this.chunks.get(coord(chunkOf(gx), chunkOf(gz), chunkOf(gy)));
-      if (!chunk) return stopAtMissing ? { distance: entry, unknown: true } : undefined;
-      if (!chunk.detail && !stopAtMissing) return;
-      const word = chunk.tiles[cellIndex(local(gx), local(gy), local(gz))], exit = Math.min(tx, ty, tz, range);
-      if (word) {
-        const boxes = shape(word).boxes, origin = [x - gx*TILE, y - gy*TILE, z - gz*TILE], direction = [dx,dy,dz];
-        let nearest = Infinity;
-        for (let i = 0; i < boxes.length; i += 6) {
-          let a = entry, b = exit;
-          for (let k = 0; k < 3 && a <= b; k++) {
-            const lo = boxes[i+k] - origin[k], hi = boxes[i+k+3] - origin[k], d = direction[k];
-            if (!d) { if (lo > 0 || hi < 0) a = Infinity; }
-            else { a = Math.max(a, (d > 0 ? lo : hi) / d); b = Math.min(b, (d > 0 ? hi : lo) / d); }
-          }
-          if (a <= b) nearest = Math.min(nearest, a);
-        }
-        if (Number.isFinite(nearest)) return { distance: nearest, gx, gy, gz, word };
+  support(x,z,lo,hi){return this.floor(x,z,hi,RADIUS-.001,lo)??-Infinity;}
+  // Distance from the upright capsule's spine to nearby instructions. Clip the
+  // spine to each primitive's vertical extent before measuring its radial clearance.
+  clearance(x,z,lo,hi,reach=RADIUS+.04){
+    const r=Math.min(RADIUS,(hi-lo)/2),bottom=lo+r,top=hi-r;let best=reach;
+    for(let y=cell(lo);y<=cell(hi);y++)for(let k=cell(z-reach);k<=cell(z+reach);k++)for(let i=cell(x-reach);i<=cell(x+reach);i++){
+      const word=this.word(i,y,k,true),X=x-4*i,Z=z-4*k;
+      if(word<0){const d=Math.hypot(Math.max(-X,X-4,0),Math.max(-Z,Z-4,0));best=Math.min(best,d);continue;}
+      if(!word)continue;const id=((word&255)-1)*4,t=word>>8&3,u=t===1?Z:t===2?4-X:t===3?4-Z:X,v=t===1?4-X:t===2?4-Z:t===3?X:Z;
+      const l=bottom-4*y,h=top-4*y;
+      for(let n=modules[id],end=n+modules[id+1];n<end;n++){
+        const op=ops[n],a=op*8,type=primitives[a+3],cy=primitives[a+1],half=primitives[a+5];
+        if(type===7||Math.abs(u-primitives[a])-primitives[a+4]>best||Math.abs(v-primitives[a+2])-primitives[a+6]>best)continue;
+        // A tangent floor/ceiling should not consume the horizontal sweep budget.
+        if(cy+half<=lo-4*y+EPS*8||cy-half>=hi-4*y-EPS*8)continue;
+        const q=Math.max(l,Math.min(h,cy));let d=primitiveDistance(op,u,q,v);
+        if(type!==0&&type!==8&&type!==9)d=Math.min(d,primitiveDistance(op,u,l,v),primitiveDistance(op,u,h,v));
+        best=Math.min(best,d);
       }
-      if (exit === range) return;
-      if (tx === exit) { gx += Math.sign(dx); tx += sx; }
-      if (ty === exit) { gy += Math.sign(dy); ty += sy; }
-      if (tz === exit) { gz += Math.sign(dz); tz += sz; }
-      entry = exit;
-    }
+    }return best-r;
+  }
+  trace(x,z,dx,dz,lo,hi,vertical=0){
+    if(vertical<0)return this.support(x,z,lo,hi);
+    if(vertical>0){const h=this.raycast(x,lo,z,0,1,0,hi-lo);return h?lo+h.distance:Infinity;}
+    const len=Math.hypot(dx,dz);let t=0;
+    for(let n=0;n<256;n++){
+      const d=this.clearance(x+dx*t,z+dz*t,lo,hi,Math.min(4,RADIUS+.04+len*(1-t)));
+      if(d<-.00008)return t;
+      if(!len||t>=1)return 1;
+      const next=Math.min(1,t+Math.max(.0001,d)/len);
+      if(d<.0001&&this.clearance(x+dx*next,z+dz*next,lo,hi)<d-EPS)return t;
+      t=next;
+    }return t;
   }
 }

@@ -54,7 +54,7 @@ test('six native acoustic rays separate a closed room from a tall open shaft', (
   const pose = { x:14, y:13.9, z:14 };
   const quiet=sampleSoundscape(cave,pose), outside=sampleSoundscape(shaft,pose);
   assert.equal(quiet.distances.length,6);
-  assert.equal(quiet.wind,0);
-  assert.ok(outside.wind>0 && outside.decay>quiet.decay);
+  assert.ok(!('wind' in quiet) && !('wind' in outside));
+  assert.ok(outside.openness>quiet.openness && outside.decay>quiet.decay);
   assert.ok(outside.decay<=2.5);
 });

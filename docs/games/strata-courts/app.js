@@ -14,7 +14,7 @@ const mobileBudget = () => coarsePointer.matches || navigator.userAgentData?.mob
 const startButton = $('start-game'), pauseMenu = $('pause-menu'), playHud = $('play-hud');
 const startScreen = $('start-screen');
 const atlas = $('stage-atlas'), mapButton = $('toggle-map'), debugOutput = $('game-debug');
-const meshInspection = $('inspect-mesh'), soundSwitch = $('soundscape'), sound = new Soundscape();
+const sdfInspection = $('inspect-sdf'), soundSwitch = $('soundscape'), sound = new Soundscape();
 const normalizeSeed = value => (value || '').trim().slice(0, 48) || '0';
 const search = new URLSearchParams(location.search);
 const seed = normalizeSeed(search.get('seed'));
@@ -28,19 +28,41 @@ const land = new NativeLand(), mapLayer = $('map-layer');
 const plan = new PlanMap($('map'), words.dirs[0], mapLayer, words.planFollow);
 const hint = $('control-hint');
 const altitudeLabel = $('altitude'), bearingLabel = $('bearing-value');
-const fps = $('render-fps'), triangles = $('render-triangles'), drawCalls = $('render-calls');
+const fps = $('render-fps'), modules = $('render-modules'), drawCalls = $('render-calls');
 const formatCount = new Intl.NumberFormat(document.documentElement.lang || 'en');
-const HUD_PERIOD = 85;
+const HUD_PERIOD = 85, RIPPLE_PERIOD = 85, RIPPLE_TAIL = 3500;
 const PERF_PERIOD = 250, PERF_IDLE = 600;
 const EMPTY_FPS = '\u2013';
-let view, stream, explorer, start, initialChunk;
-let state = 'loading', session = 'title', frame = 0, last = 0, hintTimer = 0;
+let view, stream, explorer, initialChunk;
+let state = 'loading', session = 'title', frame = null, last = 0, hintTimer = 0;
 let hudPending = true, lastHud = -Infinity, hudTimer = 0, lastPointerType = '';
 let lastDraw = 0, perfStart = 0, perfFrames = 0, perfPaint = -Infinity, perfTimer = 0;
-let graphicsLost = false, closed = false, skipped = false;
-let environment, nextEnvironment = 0, waterFrame = 0, waterTimer = 0;
+let graphicsLost = false, closed = false, skipped = false, foreground = true, pageActive = true;
+let environmentPending = false, nextEnvironment = 0, environmentTimer = 0;
+let rippleUntil = 0, nextRipple = 0, rippleTimer = 0;
+
+function unavailable() {
+  return closed || !pageActive || !foreground || skipped || document.hidden || graphicsLost;
+}
+
 function wake() {
-  if (!frame && !skipped && !document.hidden && state !== 'error' && !graphicsLost) frame = requestAnimationFrame(tick);
+  if (frame === null && view && stream && !unavailable() && state !== 'error') frame = requestAnimationFrame(tick);
+}
+
+function stopScheduling() {
+  if (frame !== null) cancelAnimationFrame(frame);
+  frame = null;
+  last = 0;
+  clearTimeout(hudTimer);
+  clearTimeout(rippleTimer);
+  hudTimer = rippleTimer = 0;
+}
+
+function pauseSound() {
+  clearTimeout(environmentTimer);
+  environmentPending = false;
+  environmentTimer = nextEnvironment = 0;
+  sound.pause();
 }
 
 function status(next, message = '') {
@@ -53,16 +75,14 @@ function status(next, message = '') {
 }
 
 function syncStreamPause() {
-  stream?.setPaused(session === 'paused' || document.hidden || skipped || graphicsLost);
+  stream?.setPaused(session === 'paused' || unavailable());
 }
 
 function setSession(next) {
   session = next;
   if (next !== 'playing') {
-    sound.pause();
+    pauseSound();
     plan.breakTrail();
-    clearTimeout(waterTimer);
-    waterTimer = 0;
   }
   stage.dataset.session = next;
   startScreen.inert = next !== 'title';
@@ -71,6 +91,7 @@ function setSession(next) {
   input.enable(next === 'playing');
   syncStreamPause();
   resetPerf();
+  if (next !== 'playing') stopScheduling();
 }
 
 function fail(error, message = words.status.failed) {
@@ -79,9 +100,6 @@ function fail(error, message = words.status.failed) {
   status('error', message);
   setSession('title');
   if (pauseMenu.open) pauseMenu.close();
-  cancelAnimationFrame(frame);
-  frame = 0;
-  clearTimeout(hudTimer);
   showHint('');
   stream?.dispose();
   sound.close();
@@ -103,10 +121,10 @@ function setMap(open) {
 }
 
 function play(event) {
-  if (state !== 'ready' || session === 'playing' || graphicsLost) return;
+  if (state !== 'ready' || session === 'playing' || unavailable()) return;
   setSession('playing');
-  if (event?.isTrusted && soundSwitch.checked) sound.enable();
-  nextEnvironment = 0;
+  unlockSound(event);
+  requestEnvironment();
   if (debug) publishRenderCounts();
   if (pauseMenu.open) pauseMenu.close();
   canvas.focus({ preventScroll: true });
@@ -125,15 +143,16 @@ function pause() {
   showHint('');
   if (debug) plan.layerAt(land, explorer);
   pauseMenu.showModal();
-  last = 0;
-  clearTimeout(hudTimer);
-  hudTimer = 0;
 }
 
 const input = navigation(canvas, $('stick'), Object.fromEntries(['crouch', 'sprint'].map(id => [id, $(id)])), {
   wake,
   map: () => setMap(atlas.hidden),
-  look(dx, dy) { if (session === 'playing') explorer.look(dx, dy); },
+  look(dx, dy) {
+    if (session !== 'playing') return;
+    explorer.look(dx, dy);
+    requestEnvironment();
+  },
   pause,
   menu: () => play(),
   touch: () => { stage.dataset.touch = 'true'; },
@@ -146,10 +165,15 @@ const input = navigation(canvas, $('stick'), Object.fromEntries(['crouch', 'spri
 });
 
 function setupExplorer(pose) {
-  const body=new Explorer(land,pose);
-  body.onStep=(p,w)=>{
-    if(p.waterY!==undefined) view.ripple(p.x,p.waterY,p.z,performance.now()/1000);
-    if(soundSwitch.checked) sound.footstep(p,w);
+  const body = new Explorer(land, pose);
+  body.onStep = (p, wetness) => {
+    if (p.waterY !== undefined) {
+      const at = performance.now();
+      view.ripple(p.x, p.waterY, p.z, at / 1000);
+      if (!rippleUntil) nextRipple = at + RIPPLE_PERIOD;
+      rippleUntil = at + RIPPLE_TAIL;
+    }
+    if (soundSwitch.checked) sound.footstep(p, wetness);
   };
   return body;
 }
@@ -182,9 +206,9 @@ function resetPerf() {
 }
 
 function publishRenderCounts() {
-  const { calls, triangles: faces } = view.renderStats;
+  const { calls, modules: resident } = view.renderStats;
   text(drawCalls, formatCount.format(calls));
-  text(triangles, formatCount.format(faces));
+  text(modules, formatCount.format(resident));
 }
 
 function samplePerf(now) {
@@ -233,24 +257,48 @@ function hud(now, moving) {
     const { x, z, footY } = explorer, cy = bandAt(footY + .0001), chunk = land.at(x, z, footY);
     const solve = chunk?.solve, r = view.renderStats;
     text(debugOutput, `${Math.floor(x / WIDTH)}, ${cy}, ${Math.floor(z / WIDTH)} | ${x.toFixed(2)}, ${footY.toFixed(2)}, ${z.toFixed(2)}\n` +
-      `chunks ${land.chunks.size} | jobs ${stream.inFlight.size} | ${r.calls} draws | ${r.triangles.toLocaleString()} tris\n` +
+      `chunks ${land.chunks.size} | jobs ${stream.inFlight.size} | ${formatCount.format(r.modules)} modules | ${r.calls} passes\n` +
       `WFC ${solve ? `${solve.states} states / ${solve.observations} choices / ${solve.domainIntersections} intersections` : '-'}${explorer.pending ? ' | collision pending' : ''}`);
   }
 }
 
-function updateEnvironment(now, playing) {
-  if (now >= nextEnvironment) {
-    environment = sampleSoundscape(land, explorer);
-    nextEnvironment = now + (environment ? 130 : 50);
+function requestEnvironment() {
+  if (session === 'playing' && soundSwitch.checked) environmentPending = true;
+}
+
+function updateEnvironment(now) {
+  if (!environmentPending) return;
+  if (now < nextEnvironment) {
+    if (!environmentTimer) {
+      environmentTimer = setTimeout(() => { environmentTimer = 0; wake(); }, nextEnvironment - now);
+    }
+    return;
   }
-  if (playing && soundSwitch.checked) sound.update(environment);
-  if (!playing || (view.coarse && !view.poseChanged) || reducedMotion.matches || !view.hasVisibleWater) return;
-  const delay = 85 - (now - waterFrame);
-  if (delay <= 0) {
-    waterFrame = now;
+  clearTimeout(environmentTimer);
+  environmentTimer = 0;
+  environmentPending = false;
+  const environment = sampleSoundscape(land, explorer);
+  nextEnvironment = now + (environment ? 130 : 50);
+  sound.update(environment);
+}
+
+function updateRipples(now) {
+  if (session !== 'playing' || !rippleUntil) return;
+  if (now >= rippleUntil) {
+    rippleUntil = 0;
+    clearTimeout(rippleTimer);
+    rippleTimer = 0;
+    view.dirty = true; // Submit the expired state before sleeping.
+    return;
+  }
+  if (!reducedMotion.matches && now >= nextRipple) {
+    nextRipple = now + RIPPLE_PERIOD;
     view.dirty = true;
   }
-  if (!waterTimer) waterTimer = setTimeout(() => { waterTimer = 0; wake(); }, Math.max(0, delay) || 85);
+  if (!rippleTimer) {
+    const next = reducedMotion.matches ? rippleUntil : Math.min(rippleUntil, nextRipple);
+    rippleTimer = setTimeout(() => { rippleTimer = 0; wake(); }, next - now);
+  }
 }
 
 function streamMotion(axes, extended) {
@@ -266,8 +314,8 @@ function streamMotion(axes, extended) {
 }
 
 function tick(now) {
-  frame = 0;
-  if (!view || !stream || skipped || document.hidden || state === 'error' || graphicsLost) return;
+  frame = null;
+  if (unavailable() || state === 'error') return;
   const dt = last ? Math.min(.075, Math.max(0, (now - last) / 1000)) : 1 / 120;
   last = now;
   try {
@@ -275,9 +323,7 @@ function tick(now) {
     if (booting) {
       const origin = initialChunk;
       if (!origin?.detail) { last = 0; return; }
-      start = streetPose(origin);
-      explorer = setupExplorer(start);
-      nextEnvironment = 0;
+      explorer = setupExplorer(streetPose(origin));
     }
     const playing = session === 'playing';
     let moving = false, axes;
@@ -286,16 +332,21 @@ function tick(now) {
       axes = input.axes();
       explorer.update(dt, axes);
       moving = Boolean(axes.side || axes.forward || axes.turn || axes.tilt || explorer.moving());
+      if (moving) requestEnvironment();
     }
     if (!booting && session !== 'paused') {
       stream.focus(explorer.x, explorer.z, streamMotion(axes, playing));
       const collisionRevision = land.revision;
       stream.pump();
-      if (playing && explorer.pending && land.revision !== collisionRevision) wake();
+      if (playing && land.revision !== collisionRevision) {
+        requestEnvironment();
+        if (explorer.pending) wake();
+      }
     }
     const { cameraX: x, cameraY: y, cameraZ: z, yaw, pitch } = explorer;
     view.pose({ x, y, z, yaw, pitch });
-    updateEnvironment(now, playing);
+    updateEnvironment(now);
+    updateRipples(now);
     hudPending ||= view.dirty;
     if (view.draw(now, playing)) {
       if (stage.dataset.graphics === 'lost') delete stage.dataset.graphics;
@@ -307,7 +358,7 @@ function tick(now) {
     }
     if (playing && hudPending) hud(now, moving);
     if (booting || moving || view.dirty) wake();
-    if (!frame) {
+    if (frame === null) {
       last = 0;
       if (playing && debug && lastDraw && !perfTimer) perfTimer = setTimeout(settlePerf, PERF_IDLE);
     }
@@ -330,7 +381,18 @@ export async function boot(core, gpu) {
   }
   try {
     const { CityView, prepared } = gpu.value;
-    view = await CityView.create(canvas, mobileBudget(), prepared);
+    if (closed) {
+      core.value.worker?.terminate();
+      prepared.device.destroy();
+      return;
+    }
+    const current = await CityView.create(canvas, mobileBudget(), prepared);
+    if (closed) {
+      core.value.worker?.terminate();
+      current.dispose();
+      return;
+    }
+    view = current;
     bindView(view);
     stream = new NativeStream(core.value, land, view, () => { if (session !== 'paused') wake(); }, fail, mobileBudget());
     // The survey already picked a clear, supported eye position. Submit the real
@@ -339,19 +401,18 @@ export async function boot(core, gpu) {
     view.install(home);
     view.pose({ x: home.cx * WIDTH + pose.x, y: pose.y + EYE, z: home.cz * WIDTH + pose.z,
       yaw: pose.yaw, pitch: pose.pitch ?? .025 });
-    const submitted = !document.hidden && view.draw(performance.now(), false);
+    const submitted = !unavailable() && view.draw(performance.now(), false);
     if (submitted) markFirstSubmission();
     land.install(home);
     if (submitted) {
-      start = streetPose(home);
-      explorer = setupExplorer(start);
+      explorer = setupExplorer(streetPose(home));
       status('ready');
     }
     syncStreamPause();
     wake();
   } catch (error) {
     if (!stream) core.value.worker?.terminate();
-    fail(error);
+    if (!closed) fail(error);
   }
 }
 
@@ -359,10 +420,11 @@ function bindView(current) {
   if (state === 'loading') current.onFirstGPUFrame = () => performance.mark('strata-courts-first-gpu-frame');
   current.onWake = wake;
   current.onError = error => { if (current === view && !closed) fail(error); };
-  current.setInspection(meshInspection.checked);
+  current.setInspection(sdfInspection.checked);
   current.device.lost.then(async info => {
     if (closed || current !== view || state === 'error' || info.reason === 'destroyed') return;
     graphicsLost = true;
+    rippleUntil = 0;
     stage.dataset.graphics = 'lost';
     suspend();
     try {
@@ -376,7 +438,7 @@ function bindView(current) {
       graphicsLost = false;
       syncStreamPause();
       wake();
-    } catch (error) { fail(error, words.status.lost); }
+    } catch (error) { if (!closed) fail(error, words.status.lost); }
   });
 }
 
@@ -391,12 +453,17 @@ startButton.addEventListener('click', play);
 soundSwitch.disabled = !soundAvailable;
 try { soundSwitch.checked = soundAvailable && localStorage.getItem('strata-courts:sound') !== 'off'; }
 catch { soundSwitch.checked = soundAvailable; }
-soundSwitch.addEventListener('change', () => {
+soundSwitch.addEventListener('change', event => {
   try { localStorage.setItem('strata-courts:sound', soundSwitch.checked ? 'on' : 'off'); } catch { /* Optional preference. */ }
-  if (!soundSwitch.checked) sound.pause();
+  if (!soundSwitch.checked) pauseSound();
+  else if (session === 'playing') {
+    unlockSound(event);
+    requestEnvironment();
+    wake();
+  }
 });
 function unlockSound(event) {
-  if (event.isTrusted && session === 'playing' && soundSwitch.checked) sound.enable();
+  if (event?.isTrusted && session === 'playing' && soundSwitch.checked && !unavailable()) sound.enable();
 }
 stage.addEventListener('pointerdown', unlockSound);
 stage.addEventListener('keydown', unlockSound);
@@ -407,7 +474,7 @@ mapButton.addEventListener('click', event => {
   if (event.detail) canvas.focus({ preventScroll: true });
 });
 mapLayer.addEventListener('change', () => setMap(true));
-meshInspection.addEventListener('change', () => { view?.setInspection(meshInspection.checked); wake(); });
+sdfInspection.addEventListener('change', () => { view?.setInspection(sdfInspection.checked); wake(); });
 pauseMenu.addEventListener('cancel', event => event.preventDefault());
 $('retry').addEventListener('click', () => location.reload());
 for (const el of document.querySelectorAll('a[data-guide-link], a[data-site-language]')) {
@@ -427,28 +494,44 @@ seedForm.addEventListener('submit', event => {
 
 function suspend() {
   if (session === 'playing') pause();
-  else input.cancel();
-  cancelAnimationFrame(frame);
-  frame = last = 0;
-  syncStreamPause();
+  else {
+    input.cancel();
+    pauseSound();
+    stopScheduling();
+    syncStreamPause();
+  }
   view?.quality.reset();
+}
+function resumeScheduling() {
+  syncStreamPause();
+  wake();
 }
 // The browser can skip a rendered game in an off-screen embed independently of tab visibility.
 stage.addEventListener('contentvisibilityautostatechange', event => {
   skipped = event.skipped;
   if (skipped) suspend();
-  else { syncStreamPause(); wake(); }
+  else resumeScheduling();
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) suspend();
-  else { syncStreamPause(); wake(); }
+  else resumeScheduling();
 });
-window.addEventListener('blur', suspend);
-window.addEventListener('focus', wake);
-window.addEventListener('pageshow', wake);
+window.addEventListener('blur', () => { foreground = false; suspend(); });
+window.addEventListener('focus', () => { foreground = true; resumeScheduling(); });
+window.addEventListener('pageshow', event => {
+  pageActive = true;
+  if (event.persisted) foreground = document.hasFocus();
+  resumeScheduling();
+});
 window.addEventListener('pagehide', event => {
+  pageActive = false;
   suspend();
   if (!event.persisted) { closed = true; sound.close(); stream?.dispose(); view?.dispose(); }
+});
+reducedMotion.addEventListener('change', () => {
+  clearTimeout(rippleTimer);
+  rippleTimer = 0;
+  if (session === 'playing' && rippleUntil) wake();
 });
 function resizeView() {
   if (view && state !== 'error') { view.resize(); wake(); }

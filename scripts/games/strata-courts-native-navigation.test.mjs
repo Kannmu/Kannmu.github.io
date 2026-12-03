@@ -4,7 +4,7 @@ import { NativeLand, NativeExplorer, EYE } from '../../docs/games/strata-courts/
 import { generateDistrict, decodeTile } from '../../docs/games/strata-courts/world-native.js';
 import { FACE, SIZE, TILE, coord, cellIndex, packTile } from '../../docs/games/strata-courts/world-native-grid.js';
 import { KIT_DECK, KIT_MODULES } from '../../docs/games/strata-courts/kit-catalog.js';
-import { kitNavigation, profileFor, stairInset } from '../../docs/games/strata-courts/kit-navigation.js';
+import { distance, modules, ops, primitives } from '../../docs/games/strata-courts/sdf-kit.js';
 const move = (walker, n, input = {}) => { for (let i = 0; i < n; i++) walker.update(1/120, { side:0, forward:1, ...input }); };
 const pose = (x,y,z,yaw) => ({ x,y:y+EYE,z,yaw,pitch:0 });
 const word = (role,turn=0,ports) => packTile(KIT_MODULES.find(a => a.role===role && (ports===undefined || a.ports===ports)).id,turn,0);
@@ -126,21 +126,9 @@ test('spawn survey never modifies the WFC solution or returns an obstructed pose
 });
 
 test('all module rotations share tile-local geometry; the lookout sill stops a walker while its aperture passes an eye ray',()=>{
-  for(const a of KIT_MODULES) {
-    assert.equal(profileFor(a),profileFor(KIT_MODULES[0]),`changed seam for ${a.name}`);
-    assert.equal(stairInset(a.style),.52);
-  }
-  const profiles=new Set();let bytes=0;
-  for(const a of KIT_MODULES) for(let turn=0;turn<4;turn++) {
-    const profile=kitNavigation(a.id,turn);
-    assert.equal(profile,kitNavigation(a.id,turn));profiles.add(profile);
-    for(const [name,stride] of [['boxes',6],['floors',7]]) {
-      const data=profile[name];bytes+=data.byteLength;assert.equal(data.length%stride,0);
-      assert.ok(data.every(v=>Number.isFinite(v)&&v>=0&&v<=TILE),`${a.name}/${turn}/${name}`);
-    }
-  }
-  assert.equal(profiles.size,KIT_MODULES.length*4);
-  assert.ok(bytes>0);
+  assert.equal(modules.length,4*KIT_MODULES.length);
+  assert.ok(primitives.byteLength+ops.byteLength+modules.byteLength<30000);
+  for(const a of KIT_MODULES) assert.ok(modules[a.id*4+1]<=24);
   const land=new NativeLand(),tiles=new Uint16Array(512);
   tiles[cellIndex(1,0,1)]=word('hall',0,1);
   land.install({cx:0,cy:0,cz:0,tiles,detail:true});
@@ -189,14 +177,13 @@ test('horizontal sweeps and 3D DDA rays hit the rotated local slab even across s
   const land=new NativeLand(),tiles=new Uint16Array(512),mass=word('mass'),bridge=word('bridge',1);
   tiles[cellIndex(7,0,1)]=mass;tiles[cellIndex(6,0,2)]=bridge;
   land.install({tiles,cx:-1,cy:0,cz:0,detail:true});
-  const a=kitNavigation((bridge&255)-1,1);
-  assert.equal(a,kitNavigation((bridge&255)-1,5));
+  assert.ok(Math.abs(distance(bridge,2,.25,2))<.00001);
   assert.equal(land.raycast(0,2,6,-1,0,0,4)?.distance,0);
   assert.equal(land.raycast(-22,2,6,3,0,0,30).distance,18);
   assert.equal(land.raycast(-22,2,6,3,0,0,17),undefined);
   assert.equal(land.raycast(-6,3,10,0,-1,0,10).distance,2.75);
-  assert.ok(Math.abs(land.trace(-22,6,20,0,.25,2.05)-(18-.2399)/20)<1e-6);
-  assert.equal(land.floor(-6,10,3),.25); assert.equal(land.floor(-6,8.1,3),undefined);
+  assert.ok(Math.abs(land.trace(-22,6,20,0,.25,2.05)-(18-.24)/20)<1e-6);
+  assert.ok(Math.abs(land.floor(-6,10,3)-.25)<.0001); assert.equal(land.floor(-6,8.1,3),undefined);
   // Step diagonally through a simultaneous X/Y/Z tile boundary.
   const diag=land.raycast(-10,10,14,1,-1,-1,30);
   assert.equal(diag?.word,mass);assert.ok(Math.abs(diag.distance-6*Math.sqrt(3))<1e-8);

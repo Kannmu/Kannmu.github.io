@@ -1,7 +1,5 @@
 <link rel="modulepreload" href="{{ '/games/strata-courts/city-render.min.js' | relative_url }}?v={{ site.asset_versions.strata_courts_runtime }}">
 <link rel="modulepreload" href="{{ '/games/strata-courts/app.min.js' | relative_url }}?v={{ site.asset_versions.strata_courts_runtime }}">
-<link rel="preload" as="fetch" crossorigin href="{{ '/games/strata-courts/assets/architecture.fkm' | relative_url }}?v={{ site.asset_versions.strata_courts_runtime }}">
-<link rel="preload" as="fetch" crossorigin href="{{ '/games/strata-courts/assets/raster.wgs' | relative_url }}?v={{ site.asset_versions.strata_courts_runtime }}">
 <script>
 (async function () {
 const [origin, graphics, interfaceModule] = [warmOrigin(), prepareGraphics(earlyDevice()), interfaceReady()];
@@ -14,8 +12,7 @@ async function earlyDevice() {
   try {
     const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
     if (!adapter) throw new Error('No WebGPU adapter');
-    const multi = 'chromium-experimental-multi-draw-indirect';
-    return await adapter.requestDevice({ requiredFeatures: [multi, 'shader-f16', 'texture-formats-tier1'].filter(feature => adapter.features.has(feature)) });
+    return await adapter.requestDevice({ requiredFeatures: adapter.features.has('shader-f16') ? ['shader-f16'] : [] });
   } catch (cause) {
     throw Object.assign(new Error('WebGPU device unavailable', { cause }), { unavailable: true });
   }

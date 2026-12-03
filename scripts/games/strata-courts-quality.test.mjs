@@ -2,46 +2,19 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CityView, FrameQuality, resolutionCap, resolutionScale } from '../../docs/games/strata-courts/city-view.js';
 
-// DPR, orientation and the adapter each impose an independent upper bound.
-test('mobile pixel budgets apply in portrait and landscape before texture allocation', () => {
-  for (const [width,height] of [[393,852],[852,393],[430,932],[932,430],[1024,768]]) {
-    const cap = resolutionCap(width,height,3,true);
-    assert.ok(cap <= 1.5);
-    assert.ok(Math.max(width,height)*cap <= 1280);
-    assert.equal(resolutionScale(cap,5),cap*.55);
+test('device size and DPR budgets precede every allocation',()=>{
+  for(const [w,h] of [[393,852],[852,393],[430,932],[932,430],[1024,768]]){
+    const cap=resolutionCap(w,h,3,true);assert.ok(cap<=1.25&&Math.max(w,h)*cap<=1024);assert.equal(resolutionScale(cap,5),cap*.55);
   }
-  assert.equal(resolutionCap(393,852,3,true),1.5);
-  assert.equal(resolutionCap(360,740,1,true),1);
-  assert.equal(resolutionCap(1600,900,2,false,2048),1.28);
-  assert.equal(resolutionCap(2160,3840,1,false),2/3);
+  assert.equal(resolutionCap(360,740,3,true),1.25);assert.equal(resolutionCap(1600,900,2,false),1.2);
+  assert.equal(resolutionCap(2160,3840,1,false),.5);assert.equal(resolutionCap(1600,900,2,false,800),.5);
 });
-
-test('sustained 24 ms frames reduce resolution, isolated stalls do not', () => {
-  const q = new FrameQuality();
-  let now = 1;
-  function push(n, dt) { for(let i=0;i<n;i++) q.observe(now+=dt,true); }
-  push(40,16); push(1,90); push(40,16);
-  assert.equal(q.tier,0);
-  push(120,24);
-  assert.ok(q.tier > 0);
-  push(650,16);
-  assert.equal(q.tier,0);
+test('sustained slow frames downshift to the device floor, not a single stall',()=>{
+  for(const mobile of [false,true]){const q=new FrameQuality(mobile);let now=1;const push=(n,dt)=>{while(n--)q.observe(now+=dt,true);};
+    push(40,16);push(1,90);push(40,16);assert.equal(q.tier,0);push(250,24);assert.equal(q.tier,mobile?5:4);push(250,16);assert.equal(q.tier,0);}
 });
-
-test('fog moves continuously toward streamed coverage without restarting lighting convergence',()=>{
-  const view = Object.assign(Object.create(CityView.prototype), {
-    position:[0,0,0],origin:[0,0,0],yaw:0,pitch:0,raster:{width:640,height:480},
-    fogFar:32,vistaTarget:32,frameTime:0,warmup:4,
-  });
-  view.setVista(100);
-  let last=32;
-  for(let n=1;n<=12;n++) {
-    const distance=view.frame(n*16).fogFar;
-    assert.ok(distance>last && distance<100);
-    last=distance;
-  }
-  assert.equal(view.warmup,4);
-  view.setVista(25.6);
-  const next=view.frame(208).fogFar;
-  assert.ok(next>25.6 && next<last && last-next<8);
+test('streaming view range eases, with camera right horizontal at every pitch and signed altitude',()=>{
+  const view=Object.assign(Object.create(CityView.prototype),{position:[-641,129,-65],chunk:[-21,4,-3],yaw:.8,pitch:1.04,canvas:{width:640,height:480},fogFar:32,vistaTarget:32,warmup:4});
+  view.setVista(100);let prev=32;for(let i=0;i<8;i++){const f=view.frame(i*16);assert.ok(prev<view.fogFar&&view.fogFar<100);prev=view.fogFar;assert.equal(f.right[1],0);assert.ok(f.up[1]>0);assert.deepEqual(f.eye,[31,1,31]);}
+  view.setVista(25);view.frame(150);assert.ok(view.fogFar<prev&&view.fogFar>25);assert.equal(view.warmup,4);
 });

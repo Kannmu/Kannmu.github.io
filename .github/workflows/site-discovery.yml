@@ -107,7 +107,7 @@ jobs:
             docs/_layouts/standalone-game.html docs/_data/infinite_castle.yml scripts/serve-site.py \
             ':(glob)scripts/games/infinite-castle*'
           select_check strata_courts docs/games/strata-courts \
-            ':(glob)scripts/games/strata-courts*' scripts/games/strata-courts-author
+            ':(glob)scripts/games/strata-courts*' ':(glob)docs/_includes/strata-courts*.html' docs/_data/strata-courts.yml scripts/asset-versions.py
           select_check browser .github/workflows/site-discovery.yml scripts/serve-site.py \
             scripts/site-chrome-smoke.py scripts/site-performance-smoke.py scripts/tools/directory-smoke.py \
             docs/_layouts docs/_includes docs/_config.yml docs/css docs/js docs/assets/space/css \

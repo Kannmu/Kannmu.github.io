@@ -13,102 +13,213 @@ export function sampleSoundscape(land, pose) {
   const openness=distances.filter(d=>d>=reach-.01).length/6;
   const range=clamp(Math.cbrt(volume),2,35);
   const decay=clamp(.24+(range-2)*.077,.24,2.5);
-  return { openness, decay, distances, wind: openness ? .021*openness**1.5 : 0 };
+  return { openness, decay, distances };
 }
 
-// One generated noise buffer is shared by wind and one-shot footsteps.
+const profiles = [
+  { length: .35, onset: .009, tone: 3400, taps: [[.013,.32], [.026,-.20], [.041,.14]] },
+  { length: 1.1, onset: .017, tone: 2600, taps: [[.023,.28], [.058,-.22], [.097,.14], [.153,-.08]] },
+  { length: 2.2, onset: .025, tone: 1900, taps: [[.038,.23], [.083,-.18], [.137,.15], [.201,-.11]] },
+];
+const level = .55, pauseFade = .016;
+
+function random(seed) {
+  return () => {
+    seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
+    return (seed >>> 0) / 0x80000000 - 1;
+  };
+}
+
 function noise(ctx) {
   const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-  const band = buffer.getChannelData(0);
-  let word = 0xc13fa9a9;
-  for (let i = 0; i < band.length; i++) {
-    word ^= word << 13; word ^= word >>> 17; word ^= word << 5;
-    band[i] = (word >>> 0) / 0x80000000 - 1;
+  const band = buffer.getChannelData(0), next = random(0xc13fa9a9);
+  for (let i = 0; i < band.length; i++) band[i] = next();
+  return buffer;
+}
+
+function impulse(ctx, { length, onset, tone, taps }, profile) {
+  const rate = ctx.sampleRate, buffer = ctx.createBuffer(2, Math.round(rate * length), rate);
+  const lowpass = 1 - Math.exp(-2 * Math.PI * tone / rate);
+  const fadeIn = rate * .023, fadeOut = rate * .025;
+  for (let channel = 0; channel < 2; channel++) {
+    const band = buffer.getChannelData(channel), next = random(0x1f123bb5 ^ (profile * 2 + channel + 1) * 0x45d9f3b);
+    const start = Math.round(rate * (onset + channel * .003));
+    const falloff = Math.exp(-Math.log(1000) / (band.length - start));
+    // Sparse wall reflections lead into diffuse, progressively damped stereo decay.
+    let envelope = 1, low = 0, bass = 0;
+    for (let i = start; i < band.length; i++) {
+      low += (next() - low) * lowpass;
+      bass += (low - bass) * .014;
+      band[i] = (low - bass) * envelope * Math.min(1, (i - start) / fadeIn, (band.length - 1 - i) / fadeOut);
+      envelope *= falloff;
+    }
+    let power = 0;
+    for (const sample of band) power += sample * sample;
+    const scale = .94 / Math.sqrt(power);
+    for (let i = start; i < band.length; i++) band[i] *= scale;
+    for (const [time, amount] of taps) {
+      const at = Math.round(rate * (time + channel * .004));
+      band[at] += amount;
+    }
   }
   return buffer;
 }
 
+function sends(environment) {
+  const openness = clamp(environment?.openness ?? 1, 0, 1);
+  const decay = environment?.decay ?? .24;
+  const total = .52 * (1 - openness) ** 1.5;
+  const hall = clamp((decay - .52) / .63, 0, 1);
+  const shaft = clamp((decay - 1.15) / .85, 0, 1);
+  return [total * (1 - hall), total * hall * (1 - shaft), total * shaft];
+}
+
 export class Soundscape {
-  #build() {
-    const ctx = this.ctx = new Audio(), buffer = this.noise = noise(ctx);
-    const master = this.master = ctx.createGain();
-    master.gain.value = .45;
-    master.connect(ctx.destination);
-    const wet = this.wet = ctx.createGain();
-    wet.gain.value = .25;
-    this.taps = Array.from({length:6}, (_, i) => {
-      const delay=ctx.createDelay(.4), feedback=ctx.createGain(), blend=ctx.createGain(), tone=ctx.createBiquadFilter();
-      delay.delayTime.value=.026+i*.011;
-      feedback.gain.value=.2;
-      blend.gain.value=.23-i*.019;
-      tone.type='lowpass';tone.frequency.value=1800;
-      wet.connect(delay).connect(tone).connect(feedback).connect(delay);
-      tone.connect(blend).connect(master);
-      return {delay,feedback};
+  #enabled = false;
+  #pauseTimer = 0;
+  #stopper;
+  #mix;
+  #noise;
+  #impulses;
+  #shots = new Map();
+  #sends = sends();
+  #step = 0;
+
+  #buildMix(ctx) {
+    const master = ctx.createGain(), direct = ctx.createGain();
+    master.gain.value = level;
+    direct.connect(master).connect(ctx.destination);
+    this.#noise ??= noise(ctx);
+    this.#impulses ??= profiles.map((profile, i) => impulse(ctx, profile, i));
+    const rooms = this.#impulses.map((buffer, i) => {
+      const send = ctx.createGain(), convolution = ctx.createConvolver();
+      convolution.normalize = false;
+      convolution.buffer = buffer;
+      send.gain.value = this.#sends[i];
+      direct.connect(send).connect(convolution).connect(master);
+      return send.gain;
     });
-    const source=ctx.createBufferSource(), tone=ctx.createBiquadFilter(), volume=ctx.createGain();
-    source.buffer=buffer;source.loop=true;
-    tone.type='lowpass';tone.frequency.value=300;
-    volume.gain.value=0;
-    source.connect(tone).connect(volume).connect(master);
-    source.start();
-    this.wind={tone,volume};
+    return this.#mix = { master, direct, rooms };
+  }
+
+  #dropMix() {
+    clearTimeout(this.#pauseTimer);
+    this.#pauseTimer = 0;
+    if (this.#stopper) {
+      this.#stopper.onended = null;
+      this.#stopper.disconnect();
+      this.#stopper = null;
+    }
+    if (!this.#mix) return;
+    // Discard the old convolution graph, not just its input, so it cannot resume a tail.
+    this.#mix.master.disconnect();
+    this.#mix.direct.disconnect();
+    this.#mix = null;
+    for (const [shot, release] of this.#shots) {
+      shot.stop();
+      release();
+    }
   }
 
   enable() {
     if (!Audio || this.failed) return;
     try {
-      if (!this.ctx) this.#build();
-      if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+      const ctx = this.ctx ??= new Audio();
+      const restart = !this.#enabled;
+      if (restart) this.#dropMix();
+      this.#enabled = true;
+      // A suspend request may still be queued even when ctx.state says "running".
+      if (restart || ctx.state !== 'running') ctx.resume().catch(() => {});
     } catch { this.failed = true; }
   }
 
   pause() {
-    if (this.ctx && this.ctx.state !== 'closed') this.ctx.suspend().catch(() => {});
+    if (!this.#enabled) return;
+    this.#enabled = false;
+    const { ctx } = this, mix = this.#mix;
+    if (!ctx || ctx.state === 'closed') return;
+    const finish = () => {
+      if (this.#enabled || this.ctx !== ctx || this.#mix !== mix) return;
+      this.#dropMix();
+      ctx.suspend().catch(() => {});
+    };
+    if (ctx.state !== 'running' || !mix) { finish(); return; }
+
+    const now = ctx.currentTime, end = now + pauseFade;
+    const { master } = mix;
+    master.gain.setValueAtTime(level, now);
+    master.gain.linearRampToValueAtTime(0, end);
+    // Finish on the audio clock even if a hidden tab throttles JS timers.
+    this.#pauseTimer = setTimeout(finish, 60);
+    const stopper = this.#stopper = ctx.createConstantSource();
+    stopper.offset.value = 0;
+    stopper.connect(master);
+    stopper.onended = finish;
+    stopper.start(now);
+    stopper.stop(end);
   }
 
   close() {
-    if (this.ctx && this.ctx.state !== 'closed') this.ctx.close().catch(() => {});
-    this.ctx = null;
+    this.#enabled = false;
+    this.#dropMix();
+    const { ctx } = this;
+    this.ctx = this.#noise = this.#impulses = null;
+    this.#sends = sends();
+    if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {});
   }
 
   update(environment) {
-    const { ctx } = this;
-    if (!ctx || ctx.state !== 'running' || this.failed) return;
-    const now=ctx.currentTime;
-    if(now<(this.nextMix??0)) return;
-    this.nextMix=now+.10;
-    const {openness=0,wind=0,decay=.25,distances=[]}=environment??{};
-    this.wind.volume.gain.setTargetAtTime(wind,now,.16);
-    this.wind.tone.frequency.setTargetAtTime(190+300*openness,now,.2);
-    this.wet.gain.setTargetAtTime(.32-.21*openness,now,.2);
-    for (const [i,{delay,feedback}] of this.taps.entries()) {
-      const length=.022+(distances[i]??1)*2/343+i*.007;
-      delay.delayTime.setTargetAtTime(length,now,.22);
-      feedback.gain.setTargetAtTime(10**(-3*length/decay),now,.22);
+    const next = sends(environment);
+    const { ctx } = this, rooms = this.#mix?.rooms;
+    if (this.#enabled && rooms) {
+      for (let i = 0; i < rooms.length; i++) {
+        if (next[i] !== this.#sends[i]) rooms[i].setTargetAtTime(next[i], ctx.currentTime, .085);
+      }
     }
+    this.#sends = next;
   }
 
-  footstep(pose, wetness) {
-    const { ctx }=this;
-    if(!ctx || ctx.state!=='running' || this.failed) return;
-    const now=ctx.currentTime, next=this.step=((this.step??0)+1)%17;
-    const play=(frequency, amplitude, decay, offset)=>{
-      if(amplitude<.005) return;
-      const shot=ctx.createBufferSource(), filter=ctx.createBiquadFilter(), gain=ctx.createGain();
-      shot.buffer=this.noise;
-      shot.playbackRate.value=.88+(next%5)*.056;
-      filter.type='bandpass';filter.frequency.value=frequency;filter.Q.value=.74;
-      gain.gain.setValueAtTime(0,now);
-      gain.gain.linearRampToValueAtTime(amplitude,now+.011);
-      gain.gain.exponentialRampToValueAtTime(.001,now+decay);
-      shot.connect(filter).connect(gain).connect(this.master);
-      gain.connect(this.wet);
-      shot.start(now,next*.079+offset,decay+.02);
-      shot.onended=()=>{filter.disconnect();gain.disconnect();};
+  footstep(pose, wetness = 0) {
+    const { ctx } = this;
+    if (!this.#enabled || !ctx || ctx.state !== 'running' || this.failed) return;
+    const { direct } = this.#mix ?? this.#buildMix(ctx);
+    const now = ctx.currentTime, step = this.#step = (this.#step + 1) % 17;
+    const weight = pose.crouched ? .53 : 1;
+    const wet = Number.isFinite(wetness) ? clamp(wetness, 0, 1) : 0;
+    const play = (frequency, q, amount, attack, decay, offset, delay = 0) => {
+      const amplitude = amount * weight;
+      if (amplitude < .003) return;
+      const shot = ctx.createBufferSource(), tone = ctx.createBiquadFilter(), volume = ctx.createGain();
+      const start = now + delay;
+      shot.buffer = this.#noise;
+      shot.playbackRate.value = .89 + (step % 5) * .053;
+      tone.type = 'bandpass';
+      tone.frequency.value = frequency;
+      tone.Q.value = q;
+      volume.gain.setValueAtTime(0, start);
+      volume.gain.linearRampToValueAtTime(amplitude, start + attack);
+      volume.gain.exponentialRampToValueAtTime(.0003, start + decay);
+      shot.connect(tone).connect(volume).connect(direct);
+      const release = () => {
+        this.#shots.delete(shot);
+        shot.onended = null;
+        shot.disconnect();
+        tone.disconnect();
+        volume.disconnect();
+      };
+      this.#shots.set(shot, release);
+      shot.onended = release;
+      shot.start(start, step * .079 + offset);
+      shot.stop(start + decay + .012);
     };
-    const level=pose.crouched?.53:1;
-    play(654,level*(.18-.09*wetness),.112,0);
-    play(2160,level*.18*wetness,.21,.23);
+    if (pose.waterY !== undefined) {
+      play(475, .92, .23, .017, .14, 0);
+      play(2430, .63, .28, .011, .23, .19, .018);
+      play(3450, .90, .10, .016, .21, .29, .046);
+    } else {
+      play(535 - wet * 80, .83, .39 - wet * .10, .006, .09 + wet * .02, 0);
+      play(1800, .76, .13 * (1 - wet), .0025, .047, .13);
+      play(2580, .67, .21 * wet, .009, .15, .24, .011);
+    }
   }
 }
