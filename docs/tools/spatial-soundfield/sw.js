@@ -1,8 +1,8 @@
-const CACHE = 'spatial-soundfield-v8';
+const CACHE = 'spatial-soundfield-v9';
 const BASE = new URL('./', self.location.href);
 const SHELL = [
-  './', './zh/', './spatial-soundfield.css', './spatial-soundfield.js', './field-state.js', './field-view.js', './field-map.js',
-  './audio-engine.js', './audio-worklet.js', './audio-space.js', './audio-dsp.js', './sounds.js', './samples.js', './manifest.webmanifest', './soundfield-mark.svg',
+  './', './zh/', './spatial-soundfield.css', './spatial-soundfield.js?v=9', './field-state.js', './field-view.js', './field-map.js',
+  './audio-engine.js?v=9', './audio-worklet.js?v=9', './audio-space.js', './audio-dsp.js?v=9', './sounds.js', './samples.js', './manifest.webmanifest', './soundfield-mark.svg',
   '../shared/icons.svg', '../shared/tool.css', '../shared/tool-guide.css', '../shared/tool-header.css', '../shared/localized-app.css', '../shared/copy-feedback.mjs', '../shared/runtime.js',
   './soundfield-192.png', './soundfield-512.png', './samples/credits.html', '../../js/site-locale.js',
 ].map((path) => new URL(path, BASE).href);
@@ -48,6 +48,9 @@ self.addEventListener('fetch', (event) => {
   if (event.request.mode === 'navigate') {
     const page = key.endsWith('/index.html') ? key.slice(0, -'index.html'.length) : key;
     if (documents.has(page) || shellPaths.has(key)) event.respondWith(navigate(event.request, page));
+  } else if (url.search && shellPaths.has(url.href)) {
+    // Keep each editor/worklet version under its own key through a deployment.
+    event.respondWith(caches.open(CACHE).then(async (cache) => await cache.match(url.href) || fetch(event.request)));
   } else if (shellPaths.has(key)) {
     event.respondWith(caches.open(CACHE).then(async (cache) => {
       // Versioned shared assets must update independently of this tool's service worker.

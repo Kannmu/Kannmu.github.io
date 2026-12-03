@@ -106,6 +106,15 @@ def editor_checks(browser, tool):
 
 def real_sound_checks(browser, tool):
     context = browser.new_context(locale="en-US", viewport={"width": 1280, "height": 860}, color_scheme="dark")
+    context.add_init_script("""(() => {
+      window.cafeDecoded = [];
+      const decode = BaseAudioContext.prototype.decodeAudioData;
+      BaseAudioContext.prototype.decodeAudioData = function (...args) {
+        const result = decode.apply(this, args);
+        result.then(buffer => window.cafeDecoded.push(buffer.duration), () => {});
+        return result;
+      };
+    })()""")
     page = context.new_page()
     errors, voice_requests = [], set()
     page.on('pageerror', lambda exc: errors.append(str(exc)))
@@ -117,6 +126,9 @@ def real_sound_checks(browser, tool):
     first = page.get_by_role('button', name='Café Murmur', exact=True)
     expect(first).to_be_visible()
     expect(page.get_by_role('button', name='Café Conversation', exact=True)).to_be_visible()
+    page.wait_for_function("""() => [31, 29.3].every(expected =>
+      window.cafeDecoded.some(duration => Math.abs(duration - expected) < 3)) &&
+      window.cafeDecoded.filter(duration => duration > 26).length >= 2""")
     page.wait_for_function("""() => {
       const canvas = document.querySelector('#sf-live-map');
       return canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
@@ -129,13 +141,22 @@ def real_sound_checks(browser, tool):
     set_range(spread, '1')
     expect(spread).to_have_attribute('aria-valuetext', '360°')
     page.locator('[data-track="outside"]').check()
+    page.locator('[data-action="solo"]').click()
     page.locator('[data-action="close-inspector"]').click()
+    page.wait_for_function("""() => {
+      const c = document.querySelector('#sf-live-map');
+      return c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((a,i) => i % 4 === 3 && a > 20);
+    }""")
     first.hover()
     page.mouse.wheel(0, 84)
     page.wait_for_function("""() => Array.from(document.querySelectorAll('.source-orb')).some(
       el => el.getAttribute('aria-label') === 'Café Murmur' && +el.style.getPropertyValue('--spread') < 1)""")
     first.dblclick()
     expect(page.get_by_role('button', name='Café Murmur (muted)', exact=True)).to_be_visible()
+    page.wait_for_function("""() => {
+      const c = document.querySelector('#sf-live-map');
+      return !c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((a,i) => i % 4 === 3 && a > 5);
+    }""")
     controls = page.locator('[data-action="field-visual"]')
     controls.click()
     expect(page.locator('#sf-live-map')).to_be_hidden()

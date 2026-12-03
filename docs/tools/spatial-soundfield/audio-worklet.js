@@ -1,5 +1,5 @@
 import { TAU, clamp, mix, environmentFamily, responseEnvelope, wideBed } from './audio-space.js';
-import { RoomNetwork, SourceAcoustics } from './audio-dsp.js';
+import { HeadTiming, RoomNetwork, SourceAcoustics } from './audio-dsp.js?v=9';
 const SAMPLE_LIMIT = 8_000_000; // other 72 MB: native looping AudioBuffers
 const samples = new Map();
 let sampleBytes = 0;
@@ -128,6 +128,16 @@ const MODES = {
 };
 const MOOD_ALIASES = { warm: 'calm', sleep: 'calm', focus: 'calm', minor: 'melancholy', major: 'bright', soft: 'calm' };
 const HARMONY_PERIOD = 19;
+const sharedHarmonySeed = Math.floor(Math.random() * 0x100000000);
+
+// A phrase index gives all synced instruments the same weighted chord draw.
+function phraseChord(mode, phrase, seed) {
+  if (phrase <= 0) return mode.chords[0];
+  let word = Math.imul(phrase ^ seed, 0x9e3779b1);
+  word = Math.imul(word ^ (word >>> 16), 0x85ebca6b);
+  const choice = ((word ^ (word >>> 13)) >>> 0) / 0x100000000;
+  return mode.chords[choice < .35 ? 0 : 1 + Math.floor((choice - .35) * (mode.chords.length - 1) / .65)];
+}
 const PITCHES = Array.from({ length: 128 }, (_, note) => midi(note));
 const padPitch = (base, chord, index) => PITCHES[base + chord[index % chord.length] + (index >= chord.length ? 12 : 0)];
 
@@ -173,11 +183,13 @@ class SoundfieldSource extends AudioWorkletProcessor {
     const { definition: def, settings, seed = Math.random() } = processorOptions;
     this.def = def;
     this.seed = seed;
+    this.harmonySeed = Math.floor(seed * 0x100000000);
     this.age = 0;
     this.dead = false;
     this.noise = new Noise(def.color);
     this.wide = wideBed(def);
     this.sideNoise = this.wide ? new Noise(def.color) : null;
+    this.generate = processorOptions.generate !== false;
     this.acoustics = new SourceAcoustics(sampleRate); this.weather = {}; this.acousticState = {};
     this.shelter = settings.shelter || 0;
     this.nextPosition = 0;
@@ -274,7 +286,8 @@ class SoundfieldSource extends AudioWorkletProcessor {
       return;
     }
     if (kind === 'note' || kind === 'bell' || kind === 'bowl') {
-      const chord = this.mode.chords[Math.floor((this.settings.harmony ? currentTime : this.age) / HARMONY_PERIOD) % this.mode.chords.length];
+      const ensemble = this.settings.harmony;
+      const chord = phraseChord(this.mode, Math.floor((ensemble ? currentTime : this.age) / HARMONY_PERIOD), ensemble ? sharedHarmonySeed : this.harmonySeed);
       const palette = this.settings.harmony ? chord : this.mode.melody;
       const step = Math.random() < .18 ? Math.floor(Math.random() * palette.length) : this.lastNote + (Math.random() < .5 ? 1 : -1);
       this.lastNote = (step + palette.length) % palette.length;
@@ -401,23 +414,23 @@ class SoundfieldSource extends AudioWorkletProcessor {
     if (id === 'purr') return (.58 + .42 * Math.sin(phase * 23.2) ** 2) * (.17 * Math.sin(phase * pitch) + this.noise.step(white) * .38);
     if (id === 'foghorn') return Math.sin(phase * pitch) * .034 + this.noise.step(white) * .045;
     if (id === 'spaceship') return (.15 * Math.sin(phase * pitch) + .054 * Math.sin(phase * pitch * 2.013) + this.noise.step(white) * .39) * (.83 + .17 * Math.sin(.16 * phase));
+    const ensemble = this.settings.harmony;
+    const transition = Math.min(1, this.chordBlend + (t - this.age) * this.chordSlope);
+    const eased = transition * transition * (3 - 2 * transition);
     if (id === 'cello') {
       const vibrato = .13 * Math.sin(phase * 4.83);
-      const p = phase * midi(38) + vibrato;
-      return (.18 * Math.sin(p) + .098 * Math.sin(p * 2) + .035 * Math.sin(p * 3) + .017 * Math.sin(p * 4) + this.noise.step(white) * .09) * (.78 + .19 * Math.sin(phase * .13));
+      const p = phase * (ensemble ? padPitch(38, this.chord, 0) : PITCHES[38]) + vibrato;
+      const before = phase * padPitch(38, this.lastChord, 0) + vibrato;
+      const bow = (angle) => .18 * Math.sin(angle) + .098 * Math.sin(angle * 2) + .035 * Math.sin(angle * 3) + .017 * Math.sin(angle * 4);
+      const tone = ensemble && eased !== 1 ? mix(bow(before), bow(p), eased) : bow(p);
+      return (tone + this.noise.step(white) * .09) * (.78 + .19 * Math.sin(phase * .13));
     }
     if (id === 'warm-drone') {
       const p = phase * midi(38);
       return .18 * Math.sin(p) + .058 * Math.sin(p * 1.5 + .24 * Math.sin(phase * .095)) + .035 * Math.sin(p * 2.003) + .019 * Math.sin(p * 3);
     }
     const isPad = id === 'ambient-pad';
-    const chordSpan = this.settings.harmony ? HARMONY_PERIOD : isPad ? 23 : 16;
-    const clock = this.settings.harmony ? this.harmonyTime + t : t;
-    const chordIndex = Math.floor(clock / chordSpan);
-    const chord = this.mode.chords[chordIndex % this.mode.chords.length];
-    const prev = this.mode.chords[(chordIndex + this.mode.chords.length - 1) % this.mode.chords.length];
-    const blend = clock < chordSpan ? 1 : Math.min(1, (clock % chordSpan) / (isPad ? 9 : 3.5));
-    const transition = blend * blend * (3 - 2 * blend);
+    const chord = this.chord, prev = this.lastChord;
     let value = 0;
     const base = id === 'aurora' ? 62 : id === 'nebula' ? 38 : 50;
     const count = isPad ? 4 : chord.length;
@@ -426,9 +439,22 @@ class SoundfieldSource extends AudioWorkletProcessor {
       const amplitude = (.095 - i * .018) * (.73 + .26 * Math.sin(phase * (.081 + i * .017) + i * 1.7));
       const p = phase * padPitch(base, chord, i) + detune;
       const note = isPad ? .84 * Math.sin(p) + .21 * Math.sin(p * 1.0037 + detune) + .13 * Math.sin(p * 2.003) : Math.sin(p) + .21 * Math.sin(p * 2.003);
-      value += amplitude * (transition === 1 ? note : mix(Math.sin(phase * padPitch(base, prev, i) + detune), note, transition));
+      value += amplitude * (eased === 1 ? note : mix(Math.sin(phase * padPitch(base, prev, i) + detune), note, eased));
     }
     return value * (isPad ? .77 : .86);
+  }
+
+  updateDroneChord() {
+    const ensemble = this.settings.harmony;
+    const pad = this.def.id === 'ambient-pad';
+    const chordSpan = ensemble ? HARMONY_PERIOD : pad ? 23 : 16;
+    const clock = ensemble ? currentTime : this.age;
+    const phrase = Math.floor(clock / chordSpan);
+    const seed = ensemble ? sharedHarmonySeed : this.harmonySeed;
+    this.chord = phraseChord(this.mode, phrase, seed);
+    this.lastChord = phraseChord(this.mode, phrase - 1, seed);
+    this.chordSlope = 1 / (pad ? 9 : 3.5);
+    this.chordBlend = phrase <= 0 || this.chord === this.lastChord ? 1 : Math.min(1, (clock % chordSpan) * this.chordSlope);
   }
 
   process(inputs, outputs) {
@@ -436,16 +462,16 @@ class SoundfieldSource extends AudioWorkletProcessor {
     const length = outputs[0][0].length;
     this.buffers(length);
     const [left, right] = this.bedBus;
-    this.harmonyTime = currentTime - this.age;
+    if (this.def.kind === 'drone') this.updateDroneChord();
     const recording = inputs[0] || [], recordL = recording[0], recordR = recording[1] || recordL;
     const a = this.position(length);
     const dt = 1 / sampleRate;
     const eventOut = this.eventBus;
     const def = this.def;
-    const hasBed = this.age < this.bedUntil && (def.kind === 'drone' || def.kind === 'noise');
+    const hasBed = this.generate && this.age < this.bedUntil && (def.kind === 'drone' || def.kind === 'noise');
     const handoff = def.recordingOnly && this.handoff;
     const response = this.settings.respond ? 1 + (this.weather.wind || 0) * .85 : 1;
-    const eventStep = handoff ? 0 : this.density * dt * response;
+    const eventStep = handoff || !this.generate ? 0 : this.density * dt * response;
     if (handoff && this.age >= this.bedUntil) this.voices.length = 0;
     const eventLevel = handoff ? clamp((this.bedUntil - this.age) / handoff, 0, 1) : 1;
     const bed = this.bed;
@@ -553,6 +579,20 @@ class SoundfieldRoom extends AudioWorkletProcessor {
   process(inputs, outputs) { this.network.process(inputs[0], outputs[0]); return true; }
 }
 registerProcessor('soundfield-room', SoundfieldRoom);
+
+class SoundfieldHeadTiming extends AudioWorkletProcessor {
+  static get parameterDescriptors() {
+    return [{ name: 'width', defaultValue: .5, minValue: 0, maxValue: 1, automationRate: 'k-rate' }];
+  }
+
+  constructor() { super(); this.timing = new HeadTiming(sampleRate); }
+
+  process(inputs, outputs, parameters) {
+    this.timing.process(inputs, outputs[0], parameters.width[0]);
+    return true;
+  }
+}
+registerProcessor('soundfield-head-timing', SoundfieldHeadTiming);
 
 class SoundfieldAir extends AudioWorkletProcessor {
   constructor() {
