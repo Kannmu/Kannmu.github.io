@@ -63,10 +63,18 @@ on:
       - '.github/workflows/site-discovery.yml'
   workflow_dispatch:
     inputs:
+      full_browser:
+        description: 'Run the extended browser suite (GPU checks are local)'
+        type: boolean
+        default: false
       routes:
         description: 'IndexNow replay: space-separated canonical paths on the default branch (up to 50 URLs)'
         type: string
         required: false
+
+concurrency:
+  group: site-discovery-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -75,67 +83,39 @@ permissions:
 jobs:
   discovery:
     runs-on: ubuntu-latest
-    # The full game and tool browser suite can take more than 20 minutes on hosted runners.
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - id: game-smoke
-        name: Select affected game browser regressions
+      - id: changes
+        name: Select affected checks
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           set -euo pipefail
-          run_strata_courts=false
-          run_infinite_castle=false
-          if [[ "$GITHUB_EVENT_NAME" == 'workflow_dispatch' || ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ || "$BASE_SHA" == '0000000000000000000000000000000000000000' ]]; then
-            run_strata_courts=true
-            run_infinite_castle=true
-          elif git fetch --no-tags --depth=1 origin "$BASE_SHA" && git cat-file -e "$BASE_SHA^{commit}"; then
-            changed=$(git diff --name-only "$BASE_SHA" "$GITHUB_SHA")
-            if grep -Eq '^(docs/(css/site-palette\.css|js/site-locale\.js|tools/shared/icons\.svg|_layouts/standalone-game\.html|_includes/(seo-head\.html|site-icons\.html|site-palette\.html|site-locale\.html|site-locale-runtime\.js|ui-icon\.html))|\.github/workflows/site-discovery\.yml)$' <<< "$changed"; then
-              run_strata_courts=true
-              run_infinite_castle=true
-            fi
-            if grep -Eq '^(docs/games/strata-courts/|docs/_includes/strata-courts(-guide|-boot)?\.html$|docs/_data/strata-courts\.yml$|scripts/games/[^/]*strata-courts[^/]*\.py$)' <<< "$changed"; then
-              run_strata_courts=true
-            fi
-            if grep -Eq '^(docs/games/infinite-castle/|docs/assets/vendor/three/(three\.module|three\.core)\.js$|docs/_includes/infinite-castle(-guide)?\.html$|docs/_data/infinite_castle\.yml$|scripts/games/infinite-castle-smoke\.py$)' <<< "$changed"; then
-              run_infinite_castle=true
-            fi
-          else
-            run_strata_courts=true
-            run_infinite_castle=true
+          compare=false
+          if [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != '0000000000000000000000000000000000000000' ]]; then
+            if git fetch --no-tags --depth=1 origin "$BASE_SHA"; then compare=true; fi
           fi
-          if [[ "$GITHUB_EVENT_NAME" != 'workflow_dispatch' && -n "$BASE_SHA" && "$BASE_SHA" != 'null' && "$BASE_SHA" != '0000000000000000000000000000000000000000' ]] && ! git diff --quiet "$BASE_SHA" "$GITHUB_SHA" -- docs/_config.yml; then
-            config_value() {
-              ruby -ryaml -rjson -e '
-                config = YAML.safe_load(STDIN.read, aliases: true)
-                if ARGV[0] == "settings"
-                  config.delete("asset_versions")
-                  puts JSON.generate(config)
-                else
-                  versions = config.fetch("asset_versions", {})
-                  keys = ["site_palette", "#{ARGV[0]}_css", "#{ARGV[0]}_runtime"]
-                  puts JSON.generate(versions.select { |key, _| keys.include?(key) })
-                end
-              ' "$1"
-            }
-            config_changed() {
-              local before after
-              before=$(git show "$BASE_SHA:docs/_config.yml" | config_value "$1") || return 0
-              after=$(config_value "$1" < docs/_config.yml) || return 0
-              [[ "$before" != "$after" ]]
-            }
-            if config_changed settings; then
-              run_strata_courts=true
-              run_infinite_castle=true
-            else
-              if config_changed strata_courts; then run_strata_courts=true; fi
-              if config_changed infinite_castle; then run_infinite_castle=true; fi
+          select_check() {
+            local name=$1
+            shift
+            if [[ "$compare" == false ]] || ! git diff --quiet "$BASE_SHA" HEAD -- "$@"; then
+              echo "$name=true" >> "$GITHUB_OUTPUT"
             fi
-          fi
-          echo "strata-courts=$run_strata_courts" >> "$GITHUB_OUTPUT"
-          echo "infinite-castle=$run_infinite_castle" >> "$GITHUB_OUTPUT"
+          }
+          select_check infinite_castle docs/games/infinite-castle docs/assets/vendor/three \
+            ':(glob)scripts/games/infinite-castle*'
+          select_check strata_courts docs/games/strata-courts \
+            ':(glob)scripts/games/strata-courts*' scripts/games/strata-courts-author
+          select_check browser .github/workflows/site-discovery.yml scripts/serve-site.py \
+            scripts/site-chrome-smoke.py scripts/site-performance-smoke.py scripts/tools/directory-smoke.py \
+            docs/_layouts docs/_includes docs/_config.yml docs/css docs/js docs/assets/space/css \
+            docs/tools/shared docs/_data/games.yml docs/_data/tools.json docs/_data/catalog_ui.yml \
+            docs/_data/tool_editorial_en.yml ':(glob)docs/*.html' ':(glob)docs/zh/*.html' \
+            ':(glob)docs/games/**/index.html' ':(glob)docs/tools/**/*.*' \
+            ':(exclude,glob)docs/tools/**/*.json' ':(exclude,glob)docs/tools/**/*.csv' \
+            ':(exclude,glob)docs/tools/**/*.json.gz' ':(exclude,glob)docs/tools/**/llms.txt'
+          echo "compare=$compare" >> "$GITHUB_OUTPUT"
       - name: Reject unresolved Git merge markers
         run: |
           result=0
@@ -146,54 +126,53 @@ jobs:
           node-version: '22'
       - name: Check site asset fingerprints
         run: python3 -B scripts/asset-versions.py
-      - name: Check Infinite Castle bundles match their sources
-        run: bash scripts/games/infinite-castle-bundles.sh --check
-      - name: Check Strata Courts native browser bundles
-        run: python3 -B scripts/games/strata-courts-bundles.py --check
-      - name: Check shared toolbox JavaScript syntax
-        run: node --check docs/tools/shared/directory.js
-      - name: Test native games independently
+      - name: Check Infinite Castle bundles and engine tests
+        if: steps.changes.outputs.infinite_castle == 'true'
         run: |
+          bash scripts/games/infinite-castle-bundles.sh --check
           node --test scripts/games/infinite-castle*.test.mjs
+      - name: Check Strata Courts bundles and engine tests
+        if: steps.changes.outputs.strata_courts == 'true'
+        run: |
+          python3 -B scripts/games/strata-courts-bundles.py --check
           node --test scripts/games/strata-courts*.test.mjs
-      - name: Test language selection and bilingual article search
-        run: node --test scripts/site-locale.test.mjs scripts/article-search.test.mjs
-      - name: Test Undercover word-disjoint decks and game rules
-        run: node --test scripts/tools/undercover-pair-lab.test.mjs
-      - name: Test agent discovery contracts
-        run: node --test scripts/site-webmcp.test.mjs scripts/markdown-negotiation.test.mjs scripts/site-mcp.test.mjs scripts/agent-discovery.test.mjs
       - name: Build with the GitHub Pages Jekyll image
         uses: actions/jekyll-build-pages@v1
         with:
           source: ./docs
           destination: ./_site
-      - name: Check sitemap, locale links and catalog
-        run: python3 scripts/check-site.py _site
-      - name: Validate built agent discovery resources
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check sitemap, locale links, catalog and ads
         run: |
-          AGENT_DISCOVERY_SITE_DIR=_site node --test scripts/agent-discovery.test.mjs
-          SITE_MCP_BUILD_DIR=_site node --test scripts/site-mcp.test.mjs
+          python -m pip install PyYAML==6.0.3
+          python3 -B scripts/check-site.py _site
+          python3 -B scripts/check-manual-ads.py _site
+      - name: Test site contracts and built discovery resources
+        env:
+          AGENT_DISCOVERY_SITE_DIR: _site
+          SITE_MCP_BUILD_DIR: _site
+        run: |
+          node --test scripts/site-locale.test.mjs scripts/article-search.test.mjs scripts/site-sw.test.mjs \
+            scripts/site-webmcp.test.mjs scripts/markdown-negotiation.test.mjs \
+            scripts/site-mcp.test.mjs scripts/agent-discovery.test.mjs \
+            scripts/tools/undercover-pair-lab.test.mjs
       - name: Check repository and Pages artifact
         run: python3 -B scripts/repository-budget.py --site _site --top 3
       - name: Check research snapshots and built pages
         run: python3 -B scripts/tools/research/check.py --site _site
-      - name: Test the site service worker
-        run: node --test scripts/site-sw.test.mjs
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
       - name: Install Chromium for browser regressions
+        if: steps.changes.outputs.browser == 'true' || inputs.full_browser
         run: |
-          python -m pip install playwright==1.62.0 PyYAML==6.0.3 Pillow==11.3.0
+          python -m pip install playwright==1.62.0
           python -m playwright install --with-deps chromium
-      - name: Check manual AdSense placements
-        run: python -B scripts/check-manual-ads.py _site
-      - name: Test site navigation, performance and tools in Chromium
+      - name: Test shared site and toolbox in Chromium
+        if: steps.changes.outputs.browser == 'true' || inputs.full_browser
         env:
-          RUN_STRATA_COURTS: ${{ steps.game-smoke.outputs.strata-courts }}
-          RUN_INFINITE_CASTLE: ${{ steps.game-smoke.outputs.infinite-castle }}
+          FULL_BROWSER: ${{ inputs.full_browser }}
         run: |
-          python -u -B scripts/serve-site.py _site &
+          python -u -B scripts/serve-site.py _site > "$RUNNER_TEMP/site-server.log" 2>&1 &
           server=$!
           trap 'kill "$server"' EXIT
           origin=http://127.0.0.1:4188
@@ -201,27 +180,26 @@ jobs:
           python -B scripts/site-chrome-smoke.py "$origin" --channel chromium
           python -B scripts/site-performance-smoke.py "$origin" --channel chromium
           python -B scripts/tools/directory-smoke.py "$origin"
-          if [[ "$RUN_STRATA_COURTS" == 'true' ]]; then python -B scripts/games/strata-courts-fps-smoke.py "$origin"; fi
-          if [[ "$RUN_STRATA_COURTS" == 'true' ]]; then sleep 60; python -B scripts/games/strata-courts-scene-smoke.py "$origin" --profile-only; fi
-          if [[ "$RUN_INFINITE_CASTLE" == 'true' ]]; then python -B scripts/games/infinite-castle-smoke.py "$origin"; fi
-          python -B scripts/tools/guide-smoke.py "$origin"
-          python -B scripts/tools/undercover-pair-lab-smoke.py "$origin"
-          python -B scripts/tools/tool-feedback-smoke.py "$origin" --channel chromium
-          python -B scripts/tools/pholo-import-smoke.py "$origin"
-          python -B scripts/tools/pholo-picker-smoke.py "$origin"
-          python -B scripts/tools/pholo-photo-save-smoke.py "$origin"
+          if [[ "$FULL_BROWSER" == true ]]; then
+            python -B scripts/tools/guide-smoke.py "$origin"
+            python -B scripts/tools/undercover-pair-lab-smoke.py "$origin"
+            python -B scripts/tools/tool-feedback-smoke.py "$origin" --channel chromium
+            python -B scripts/tools/pholo-import-smoke.py "$origin"
+            python -B scripts/tools/pholo-picker-smoke.py "$origin"
+            python -B scripts/tools/pholo-photo-save-smoke.py "$origin"
+          fi
       - name: Verify deployed site and notify IndexNow about editorial changes
         if: >-
           github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
-          github.run_attempt == 1 && github.event.before != '0000000000000000000000000000000000000000'
+          github.run_attempt == 1 && steps.changes.outputs.compare == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           BASE_SHA: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          git fetch --no-tags --depth=1 origin "$BASE_SHA"
-          if git diff --quiet "$BASE_SHA" "$GITHUB_SHA" -- docs/; then
-            python3 -B scripts/search-discovery.py --site _site --wait-seconds 120
+          routes=$(python3 -B scripts/search-discovery.py --site _site --since "$BASE_SHA" --list-routes)
+          if [[ -z "$routes" ]]; then
+            echo 'No changed canonical URLs; no deployment wait or IndexNow request.'
             exit 0
           fi
           # The Cloudflare GitHub app reports production deployments on the pushed SHA.

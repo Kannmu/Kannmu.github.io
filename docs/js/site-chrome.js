@@ -7,7 +7,8 @@
     const scheme = matchMedia('(prefers-color-scheme: dark)');
     const systemTheme = () => scheme.matches ? 'dark' : 'light';
     const asOverride = (value) => value === 'light' || value === 'dark' ? value : null;
-    let override = asOverride(schemeMeta.content);
+    const chromeOnly = schemeMeta.hasAttribute('data-site-chrome-only');
+    let override = chromeOnly ? null : asOverride(schemeMeta.content);
     let storage;
     function readOverride() {
       try {
@@ -19,7 +20,7 @@
     function updateTheme() {
       const theme = override || systemTheme();
       const changed = root.dataset.theme !== theme;
-      schemeMeta.content = override || 'light dark';
+      if (!chromeOnly) schemeMeta.content = override || 'light dark';
       root.dataset.theme = theme;
       themeButton?.setAttribute('aria-pressed', String(theme === 'dark'));
       if (changed) window.dispatchEvent(new CustomEvent('themechange', { detail: { theme } }));

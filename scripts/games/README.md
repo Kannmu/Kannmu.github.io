@@ -42,6 +42,8 @@ python -B scripts/games/strata-courts-smoke.py http://127.0.0.1:44198
 python -B scripts/games/strata-courts-scene-smoke.py http://127.0.0.1:44198 --context-loss
 ```
 
+Routine GitHub Actions only runs the affected games' deterministic bundle and engine tests. Run GPU first-frame, screenshot and performance checks locally or on a machine with a known graphics backend; hosted software rendering is not a release baseline.
+
 The scene test verifies live cover pixels, Start pose continuity, frame-ordered resize, audio, plan trails, generated routes, mobile resolution and the no-Worker path. Keep viewport, resolution scale, scene pose and adapter fixed when comparing performance. Strata Courts owns its input, physics, world solver, renderer and baked assets under its own game directory.
 
 ## Infinite Castle / 无限城
@@ -59,3 +61,4 @@ python -B scripts/asset-versions.py --write
 ```
 
 Use `bash scripts/games/infinite-castle-bundles.sh --check` to run the same byte-for-byte comparison as CI without changing the published files.
+Run the [browser smoke test](infinite-castle-smoke.py) against a local site preview to validate real rendering and controls.

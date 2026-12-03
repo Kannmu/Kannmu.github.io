@@ -2,33 +2,39 @@ name: Check toolbox release
 
 on:
   push:
-    paths:
-      - 'docs/**'
-      - '!docs/css/**'
-      - '!docs/assets/space/css/**'
-      - '!docs/_config.yml'
-      - '!docs/games/**'
-      - '!docs/_layouts/standalone-game.html'
-      - '!docs/favicon.ico'
+    paths: &tool_paths
+      - 'docs/tools/**'
+      - 'docs/_data/ai_*'
+      - 'docs/_data/ai_radar/**'
+      - 'docs/_data/ai_radar_tools/**'
+      - 'docs/_data/china_*'
+      - 'docs/_data/deepseek_prices*'
+      - 'docs/_data/flight_planner*'
+      - 'docs/_data/livecrop*'
+      - 'docs/_data/met_chinese_art*'
+      - 'docs/_data/reading_friction*'
+      - 'docs/_data/research/**'
+      - 'docs/_data/rmb_trip_fx*'
+      - 'docs/_data/seu_charging*'
+      - 'docs/_data/tool*'
+      - 'docs/_data/web_slop_index*'
+      - 'docs/_includes/static-tools/**'
+      - 'docs/_includes/tool-*.html'
+      - 'docs/_layouts/localized-app.html'
+      - 'docs/_layouts/standalone-tool.html'
+      - 'docs/_redirects'
       - 'scripts/tools/**'
       - 'tool-workspace/**'
       - '.gitignore'
       - '.github/workflows/refresh-tool-data.yml'
       - '.github/workflows/tools-check.yml'
   pull_request:
-    paths:
-      - 'docs/**'
-      - '!docs/css/**'
-      - '!docs/assets/space/css/**'
-      - '!docs/_config.yml'
-      - '!docs/games/**'
-      - '!docs/_layouts/standalone-game.html'
-      - '!docs/favicon.ico'
-      - 'scripts/tools/**'
-      - 'tool-workspace/**'
-      - '.gitignore'
-      - '.github/workflows/refresh-tool-data.yml'
-      - '.github/workflows/tools-check.yml'
+    paths: *tool_paths
+  workflow_dispatch:
+
+concurrency:
+  group: toolbox-check-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -42,6 +48,39 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - id: changes
+        name: Select affected tool suites
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          compare=false
+          if [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != '0000000000000000000000000000000000000000' ]]; then
+            if git fetch --no-tags --depth=1 origin "$BASE_SHA"; then compare=true; fi
+          fi
+          select_check() {
+            local name=$1
+            shift
+            if [[ "$compare" == false ]] || ! git diff --quiet "$BASE_SHA" HEAD -- "$@"; then
+              echo "$name=true" >> "$GITHUB_OUTPUT"
+            fi
+          }
+          select_check benchmark scripts/tools/ai-benchmark docs/tools/ai-benchmark ':(glob)docs/_data/ai_benchmark*'
+          select_check livecrop scripts/tools/livecrop docs/tools/livecrop docs/_includes/livecrop.html ':(glob)docs/_data/livecrop*'
+          select_check oss scripts/tools/ai-oss docs/tools/ai-oss ':(glob)docs/_data/ai_oss*' .github/workflows/refresh-tool-data.yml
+          select_check charging scripts/tools/seu-charging docs/tools/seu-charging ':(glob)docs/_data/seu_charging*'
+          select_check radar scripts/tools/ai-radar ':(glob)docs/_data/ai_radar*/**' \
+            docs/tools/shared/ai-radar.mjs docs/_includes/ai-radar.html .github/workflows/refresh-tool-data.yml
+          select_check reading scripts/tools/reading-friction docs/tools/reading-friction ':(glob)docs/_data/reading_friction*'
+          select_check slop scripts/tools/web-slop-index scripts/tools/web-slop-index.test.mjs docs/tools/web-slop-index ':(glob)docs/_data/web_slop_index*' .github/workflows/refresh-tool-data.yml
+          select_check travel ':(glob)scripts/tools/china-*/**' scripts/tools/flight-planner scripts/tools/rmb-trip-fx scripts/tools/met-chinese-art \
+            ':(glob)docs/tools/china-*/**' docs/tools/flight-planner docs/tools/rmb-trip-fx docs/tools/met-chinese-art \
+            ':(glob)docs/_data/china_*' ':(glob)docs/_data/flight_planner*' ':(glob)docs/_data/rmb_trip_fx*' ':(glob)docs/_data/met_chinese_art*' .github/workflows/refresh-tool-data.yml
+          select_check research scripts/tools/research docs/_data/research docs/_includes/research docs/tools/shared/research \
+            docs/tools/oa-journal-finder docs/tools/journal-apc-compare docs/tools/conference-proceedings docs/tools/journal-output-trends docs/tools/paper-status-lookup .github/workflows/refresh-tool-data.yml
+          select_check deepseek scripts/tools/deepseek-prices docs/tools/deepseek-prices ':(glob)docs/_data/deepseek_prices*' .github/workflows/refresh-tool-data.yml
+          select_check prices scripts/tools/ai-prices docs/tools/ai-prices ':(glob)docs/_data/ai_prices*' .github/workflows/refresh-tool-data.yml
+          select_check policy scripts/tools/ai-policy-diff docs/tools/ai-policy-diff ':(glob)docs/_data/ai_policy_diff*' .github/workflows/refresh-tool-data.yml
       - name: Ensure development files are not tracked
         run: |
           if [ -n "$(git ls-files -- tool-workspace/)" ]; then
@@ -53,32 +92,46 @@ jobs:
             printf '%s\n' 'These LiveCrop files must stay local:' "$ignored_livecrop" >&2
             exit 1
           fi
-      - run: node --test scripts/tools/cli.test.mjs scripts/tools/ai-benchmark/ranking.test.mjs
-      - run: node --test scripts/tools/directory-dates.test.mjs
-      - run: node --test scripts/tools/livecrop/*.test.mjs
-      - run: node --test scripts/tools/ai-oss/dashboard.test.mjs
-      - run: node --test scripts/tools/seu-charging/core.test.mjs
-      - name: Test AI Radar core and collectors
+      - name: Validate toolbox release files and shared CLI
         run: |
-          radar_tests=(scripts/tools/ai-radar/*.test.mjs)
-          printf 'Testing %s\n' "${radar_tests[@]}"
-          node --test "${radar_tests[@]}"
-      - name: Verify AI Radar snapshots offline
-        run: node scripts/tools/ai-radar/refresh.mjs --check
-      - run: node scripts/tools/cli.mjs check
+          node --test scripts/tools/cli.test.mjs scripts/tools/directory-dates.test.mjs
+          node scripts/tools/cli.mjs check
+      - if: steps.changes.outputs.benchmark == 'true'
+        run: node --test scripts/tools/ai-benchmark/ranking.test.mjs
+      - if: steps.changes.outputs.livecrop == 'true'
+        run: node --test scripts/tools/livecrop/*.test.mjs
+      - if: steps.changes.outputs.charging == 'true'
+        run: node --test scripts/tools/seu-charging/core.test.mjs
+      - name: Test AI Radar core and collectors
+        if: steps.changes.outputs.radar == 'true'
+        run: |
+          node --test scripts/tools/ai-radar/*.test.mjs
+          node scripts/tools/ai-radar/refresh.mjs --check
       - uses: actions/setup-python@v5
+        if: >-
+          steps.changes.outputs.oss == 'true' || steps.changes.outputs.reading == 'true' ||
+          steps.changes.outputs.slop == 'true' || steps.changes.outputs.travel == 'true' || steps.changes.outputs.research == 'true'
         with:
           python-version: '3.12'
-      - run: python -B -m unittest discover -s scripts/tools/ai-oss
-      - run: python -B scripts/tools/ai-oss/refresh.py --check
+      - name: Test AI OSS dashboard and snapshot
+        if: steps.changes.outputs.oss == 'true'
+        run: |
+          node --test scripts/tools/ai-oss/dashboard.test.mjs
+          python -B -m unittest discover -s scripts/tools/ai-oss
+          python -B scripts/tools/ai-oss/refresh.py --check
       - name: Test readability annotations, evidence and pinned arXiv fixtures
+        if: steps.changes.outputs.reading == 'true'
         run: |
           node --test scripts/tools/reading-friction/*.test.mjs
           python -B scripts/tools/reading-friction/verify-arxiv-corpus.py
-      - run: node --test scripts/tools/web-slop-index.test.mjs
-      - run: python -B -m unittest discover -s scripts/tools/web-slop-index
-      - run: python -B scripts/tools/web-slop-index/refresh.py --check
-      - name: Test travel and culture collectors
+      - name: Test Web Slop Index and snapshot
+        if: steps.changes.outputs.slop == 'true'
+        run: |
+          node --test scripts/tools/web-slop-index.test.mjs
+          python -B -m unittest discover -s scripts/tools/web-slop-index
+          python -B scripts/tools/web-slop-index/refresh.py --check
+      - name: Test travel and culture collectors and snapshots
+        if: steps.changes.outputs.travel == 'true'
         run: |
           node --test \
             scripts/tools/china-life-data/*.test.mjs \
@@ -90,8 +143,6 @@ jobs:
           python -B -m unittest discover -s scripts/tools/china-trip-weather
           python -B -m unittest discover -s scripts/tools/rmb-trip-fx -p 'test_*.py'
           python -B -m unittest discover -s scripts/tools/met-chinese-art -p 'test_*.py'
-      - name: Verify travel and culture snapshots offline
-        run: |
           node scripts/tools/china-life-data/validate.mjs
           node scripts/tools/china-holiday-planner/refresh.mjs --check
           python -B scripts/tools/china-trip-weather/refresh.py --check
@@ -99,6 +150,7 @@ jobs:
           python -B scripts/tools/rmb-trip-fx/refresh.py --check
           python -B scripts/tools/met-chinese-art/refresh.py --check
       - name: Test research tools and verify snapshots offline
+        if: steps.changes.outputs.research == 'true'
         run: |
           node --test \
             scripts/tools/research/doaj/journal-finder.test.mjs \
@@ -112,13 +164,20 @@ jobs:
           done
           python -B scripts/tools/research/check.py
       - name: Test DeepSeek price collectors and published snapshot
+        if: steps.changes.outputs.deepseek == 'true'
         run: |
           npm ci --prefix scripts/tools/deepseek-prices --ignore-scripts
           node --test scripts/tools/deepseek-prices/*.test.mjs
           node scripts/tools/deepseek-prices/refresh.mjs --check
-      - run: npm ci --prefix scripts/tools/ai-prices --ignore-scripts
-      - run: node --test scripts/tools/ai-prices/prices.test.mjs
-      - run: node scripts/tools/ai-prices/refresh.mjs --check
-      - run: npm ci --prefix scripts/tools/ai-policy-diff --ignore-scripts
-      - run: node --test scripts/tools/ai-policy-diff/*.test.mjs
-      - run: node scripts/tools/ai-policy-diff/refresh.mjs --check
+      - name: Test AI subscription prices and published snapshot
+        if: steps.changes.outputs.prices == 'true'
+        run: |
+          npm ci --prefix scripts/tools/ai-prices --ignore-scripts
+          node --test scripts/tools/ai-prices/prices.test.mjs
+          node scripts/tools/ai-prices/refresh.mjs --check
+      - name: Test AI policies and published snapshot
+        if: steps.changes.outputs.policy == 'true'
+        run: |
+          npm ci --prefix scripts/tools/ai-policy-diff --ignore-scripts
+          node --test scripts/tools/ai-policy-diff/*.test.mjs
+          node scripts/tools/ai-policy-diff/refresh.mjs --check

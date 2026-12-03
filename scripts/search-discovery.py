@@ -237,7 +237,9 @@ def main():
     source.add_argument("--since", help="Select live canonical pages whose editorial source recently changed")
     source.add_argument("--route", action="append", default=[], help="Select an explicitly updated canonical path")
     parser.add_argument("--wait-seconds", type=int, default=0, help="Allow time for the public GET checks to pass after deploy")
-    parser.add_argument("--submit", action="store_true", help="POST the verified selection to IndexNow")
+    operation = parser.add_mutually_exclusive_group()
+    operation.add_argument("--submit", action="store_true", help="POST the verified selection to IndexNow")
+    operation.add_argument("--list-routes", action="store_true", help="Print selected URLs without contacting the live site")
     args = parser.parse_args()
     if not 0 <= args.wait_seconds <= 180:
         parser.error("--wait-seconds must be between 0 and 180")
@@ -251,6 +253,10 @@ def main():
         routes = sorted({ORIGIN + path for path in args.route})
         need(set(routes) <= sitemap, "Selected route is not a built canonical URL")
     need(len(routes) <= MAX_BATCH, f"Limit a release to {MAX_BATCH} notified URLs")
+    if args.list_routes:
+        for route in routes:
+            print(route)
+        return
     wait_for_release(args.site, routes, args.wait_seconds)
     if not routes:
         print("No canonical changes selected; nothing sent to IndexNow.")

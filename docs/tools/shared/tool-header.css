@@ -1,9 +1,31 @@
 .kt-header { border-bottom: 1px solid var(--kt-line, currentColor); background: var(--kt-panel, transparent); }
+.kt-header--site-theme {
+  --kt-panel: #f8f7f3;
+  --kt-line: #778477;
+  --kt-accent: #35543e;
+  --kt-tint: #dfe6dd;
+}
+html[data-theme='dark'] .kt-header--site-theme {
+  --kt-panel: #1a201b;
+  --kt-line: #6a7b6e;
+  --kt-accent: #a8c0ac;
+  --kt-tint: #222e25;
+}
 .kt-header .kt-shell { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; min-block-size: 3.25rem; inline-size: min(100% - 2rem, 980px); margin-inline: auto; padding-block: .2rem; gap: .15rem .65rem; }
 .kt-header-links { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .65rem; }
 .kt-header :is(.kt-nav-link, .kt-brand, .kt-language) { display: inline-flex; align-items: center; gap: .375rem; min-block-size: 44px; color: var(--kt-accent, currentColor); font: 650 .9375rem/1.2 system-ui, sans-serif; text-decoration: none; }
 .kt-header :is(a, summary):hover { text-decoration: underline; }
-.kt-header :is(a, summary):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.kt-header :is(a, summary, .kt-theme-toggle):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.kt-header .kt-theme-toggle:not([hidden]) {
+  display: inline-grid; place-items: center; box-sizing: border-box;
+  inline-size: 44px; block-size: 44px; padding: 0;
+  border: 1px solid var(--border-control, var(--kt-line)); border-radius: 6px;
+  color: var(--kt-accent, currentColor); background: var(--kt-panel, transparent); cursor: pointer;
+}
+.kt-header .kt-theme-toggle[hidden],
+.kt-theme-toggle[aria-pressed='false'] .icon-sun, .kt-theme-toggle[aria-pressed='true'] .icon-moon { display: none; }
+.kt-header .kt-theme-toggle:hover { background: var(--kt-tint); }
+.kt-theme-toggle svg { inline-size: 18px; block-size: 18px; }
 .kt-header .ui-icon { inline-size: 1rem; block-size: 1rem; flex: none; }
 .kt-header .kt-brand > span { display: grid; flex: none; place-items: center; inline-size: 1.65em; block-size: 1.65em; border: 1px solid currentColor; border-radius: 50%; }
 .kt-header .kt-language { padding-inline: .48rem; white-space: nowrap; }

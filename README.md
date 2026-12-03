@@ -91,6 +91,8 @@ Use the [catalog JSON](https://kannmu.top/tools/catalog.json) to find tool IDs, 
 
 修改共享样式或脚本后，从仓库根目录运行 `python -B scripts/asset-versions.py --write`，更新 Liquid 引用的内容指纹。用 `python -B scripts/check-site.py <构建目录>` 验证索引和语言链接，再用 `python -B scripts/repository-budget.py --site <构建目录>` 检查部署包是否误带源码、构建清单或缓存。[站点回归工作流](.github/workflows/site-discovery.yml)会在 Chromium 验证导航、目录、论文更新和工具。工具页面的公用组件见[工具开发与发布](scripts/tools/README.md)。
 
+CI 按改动范围运行工具与游戏检查。页面和公共组件变动会触发基础浏览器回归；可在 Actions 手动运行 **Check site discovery** 并开启 **Run the extended browser suite** 验证更多工具流程。[游戏 GPU 检查](scripts/games/README.md)在有可用显卡的环境单独运行，不占用日常发布队列。
+
 ## ✍️ 更新内容（无需改 HTML）
 
 站点把「内容」和「呈现」分开了。日常维护可编辑 `_data/` 下的文件：

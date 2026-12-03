@@ -438,6 +438,9 @@ def games_and_tool_themes(base, browser):
     page.locator('.kt-language').click()
     expect(page.locator('html')).to_have_attribute('data-theme', 'light')
     expect(page.locator('.ap')).to_have_css('--ap-strong', '#114e38')
+    toggle = page.get_by_role('button', name='深色模式')
+    expect(toggle).to_have_attribute('aria-pressed', 'false')
+    expect(toggle.locator('.icon-moon')).to_be_visible()
 
     second.goto(base + '/zh/tools/')
     second.locator('#themeToggle').click()  # Follow the system again, including an already-open tool.
@@ -445,11 +448,29 @@ def games_and_tool_themes(base, browser):
     expect(page.locator('body')).to_have_css('background-color', 'rgb(19, 23, 20)')
     expect(page.locator('.ap')).to_have_css('--ap-strong', '#a1efd0')
     expect(page.locator('body')).to_have_css('--kt-error', '#f09a91')
+    expect(toggle.locator('.icon-sun')).to_be_visible()
+    toggle.press('Space')
+    expect(toggle).to_have_attribute('aria-pressed', 'false')
+    expect(second.locator('html')).to_have_css('color-scheme', 'light')
+    page.locator('.kt-nav-link').click()
+    expect(page).to_have_url(base + '/zh/tools/')
+    expect(page.locator('#themeToggle')).to_have_attribute('aria-pressed', 'false')
+
+    page.goto(base + '/tools/pholo/zh/')
+    fixed_toggle = page.get_by_role('button', name='站点深色模式')
+    expect(fixed_toggle).to_have_attribute('aria-pressed', 'false')
+    fixed_toggle.press('Enter')
+    expect(fixed_toggle).to_have_attribute('aria-pressed', 'true')
+    expect(page.locator('.kt-header')).to_have_css('background-color', 'rgb(26, 32, 27)')
+    expect(page.locator('meta[name="color-scheme"]')).to_have_attribute('content', 'normal')
+    expect(second.locator('#themeToggle')).to_have_attribute('aria-pressed', 'true')
+
     page.route('**/js/site-chrome.js*', lambda route: route.abort())
     second.locator('#themeToggle').click()
     for tool in ('text-file-merger', 'calcflow', 'spatial-soundfield'):
         page.goto(f'{base}/tools/{tool}/zh/')
         expect(page.locator('html')).to_have_css('color-scheme', 'light')
+        expect(page.locator('#themeToggle')).to_be_hidden()
         expect(page.locator('body')).to_have_css('background-color', 'rgb(242, 241, 235)')
     context.close()
 

@@ -9,6 +9,8 @@ sitemap: true
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
+    {% include site-theme.html chrome_only=true scheme='normal' %}
+    {% include site-theme-runtime.html %}
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#fafafa" />
     <meta
@@ -52,7 +54,7 @@ sitemap: true
     <link rel="canonical" href="{{ page.url | absolute_url }}">
   </head>
   <body>
-    {% include tool-header.html single_locale=true %}
+    {% include tool-header.html single_locale=true chrome_only=true %}
     <div class="demo-guide">
       {% include tool-guide.html tool_id='umh-demo' lang='en' %}
       {% include tool-guide.html tool_id='umh-demo' lang='zh-CN' %}

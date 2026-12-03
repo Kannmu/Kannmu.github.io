@@ -1,3 +1,11 @@
+{% if page.tool_id == 'calcflow' or page.tool_id == 'spatial-soundfield' %}
+  {% include site-theme.html %}
+{% elsif page.tool_id == 'umh-display' %}
+  {% include site-theme.html chrome_only=true scheme='dark' %}
+{% else %}
+  {% include site-theme.html chrome_only=true scheme='normal' %}
+{% endif %}
+{% include site-theme-runtime.html %}
 <title>{{ page.title | escape }}</title>
 <meta name="description" content="{{ page.description | escape }}">
 <link rel="canonical" href="{{ page.url | absolute_url }}">

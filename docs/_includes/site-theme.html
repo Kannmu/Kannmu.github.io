@@ -1,4 +1,4 @@
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="{{ include.scheme | default: 'light dark' }}"{% if include.chrome_only %} data-site-chrome-only{% endif %}>
 <script>
   (() => {
     const root = document.documentElement;
@@ -6,7 +6,8 @@
     let theme;
     try { theme = localStorage.getItem('theme'); } catch { /* Storage can be blocked. */ }
     if (theme === 'light' || theme === 'dark') {
-      document.querySelector('meta[name="color-scheme"]').content = theme;
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      if (!meta.hasAttribute('data-site-chrome-only')) meta.content = theme;
     } else {
       theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     }
