@@ -1,12 +1,11 @@
-// Spatial buses carry mono signals to shared, fixed HRTF directions.
+// Only image-source reflections use fixed bearings; dry emitters are continuous.
 export const BEARINGS = 8;
-export const HEIGHTS = [-.52, 0, .52];
-export const BUS_CHANNELS = BEARINGS * HEIGHTS.length;
+export const BUS_CHANNELS = BEARINGS + 2; // horizontal ring, floor, ceiling
 export const TAU = 2 * Math.PI;
 export const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
 export const mix = (a, b, t) => a + (b - a) * t;
-export const radialLevel = (r) => 10 ** (-14 * clamp(r, 0, 1) ** 1.15 / 20);
-export const radialAir = (r) => -2400 * clamp(r, 0, 1) ** 1.25;
+export const radialLevel = (r) => 1 / (1 + 3.8 * clamp(r, 0, 1));
+export const radialAir = (r) => -1850 * clamp(r, 0, 1);
 
 // Wall coordinates are in metres relative to the listener. Each surface is
 // [Cartesian axis, plane coordinate, reflection coefficient, low-pass Hz].
@@ -21,9 +20,6 @@ export const ROOMS = Object.freeze({
     delays: [31, 43, 53, 61, 73, 89, 101, 113], decay: 2.65, damp: 5100, wet: .84 },
 });
 export const roomFor = (id) => Object.hasOwn(ROOMS, id) ? ROOMS[id] : ROOMS.outdoor;
-
-const POINT_SOUNDS = new Set(['distant-thunder', 'deep-bubbles', 'forest-birds', 'frogs', 'snow', 'campfire', 'fireplace']);
-export const wideBed = (def) => def.custom || def.kind === 'noise' && !POINT_SOUNDS.has(def.id) && ['color', 'water', 'nature'].includes(def.category) || def.id === 'cyber-rain';
 
 export const environmentFamily = (def) => /thunder|rain|drizzle|downpour/.test(def.id) ? 'rain' : /wind|breeze|chime/.test(def.id) ? 'wind' : '';
 

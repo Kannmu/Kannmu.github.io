@@ -1,4 +1,4 @@
-import { SOUNDS, SOUND_BY_ID } from './sounds.js';
+import { SOUNDS, SOUND_BY_ID } from './sounds.js?v=10';
 
 export const MAX_TRACKS = 16;
 export const MAX_PRESETS = 24;
@@ -26,11 +26,7 @@ export function newTrack(soundId, overrides = {}) {
   const definition = SOUND_BY_ID.get(soundId);
   const { z: _legacyDepth, beatNoise, ...settings } = overrides;
   const breathe = BREATHS.includes(settings.breathMode) ? settings.breathMode : settings.drift === false ? 'off' : 'natural';
-  const outside = !['fireplace', 'spaceship'].includes(soundId) && (['water', 'nature', 'dream'].includes(definition?.category) || ['traffic', 'foghorn', 'tram', 'wind-chime'].includes(soundId));
-  const point = ['distant-thunder', 'deep-bubbles', 'forest-birds', 'frogs', 'snow', 'campfire', 'fireplace'].includes(soundId);
-  const wide = !point && definition?.kind === 'noise' && ['water', 'nature', 'color', 'dream'].includes(definition?.category);
-  const elevation = { 'forest-birds': .4, 'wind-chime': .3, 'tin-rain': .48 }[soundId] ?? 0;
-  const spread = definition?.kind === 'binaural' ? 0 : soundId === 'cafe' ? .38 : wide ? .64 : .06;
+  const { outside = false, elevation = 0, spread = .35 } = definition ?? {};
   return {
     uid: uid(), soundId, x: 0, y: 0, volume: 0.22, tone: 0.65,
     motion: 'still', density: 0.35, elevation, muted: false, mood: 'calm',
@@ -74,7 +70,7 @@ function cleanMix(input, fallback = {}, allowLocal = true) {
     tracks, name: text(input?.name, fallback.name || ''), sceneId: text(input?.sceneId, '', 100),
     warmth: number(input?.warmth, fallback.warmth ?? 0.25), shelter: number(input?.shelter, fallback.shelter ?? 0.10),
     room: ROOMS.includes(input?.room) ? input.room : roomFor(input?.sceneId),
-    respond: input?.respond === true, harmony: input?.harmony === true,
+    respond: input?.respond !== false, harmony: input?.harmony !== false,
     soloUid: tracks.some(({ uid: id }) => id === input?.soloUid) ? input.soloUid : null,
   };
 }

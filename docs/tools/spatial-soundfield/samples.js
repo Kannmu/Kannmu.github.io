@@ -1,8 +1,9 @@
-// Local edits of CC0 field recordings. Only the selected tracks are fetched.
+// Locally licensed excerpts (see credits.html). Only selected recordings are fetched.
 const sample = (file) => new URL(`./samples/${file}`, import.meta.url).href;
 export const SAMPLE_CREDITS_URL = sample('credits.html');
 
 export const LOOP_SAMPLES = Object.freeze({
+  'study-room': sample('room-tone.opus'),
   'drizzle': sample('loop-drizzle.opus'),
   'window-rain': sample('loop-window-rain.opus'),
   'forest-rain': sample('loop-forest-rain.opus'),
@@ -21,8 +22,8 @@ export const LOOP_SAMPLES = Object.freeze({
   'clock': sample('loop-clock.opus'),
   'snow': sample('loop-snow.opus'),
   // Keep saved track IDs working while bypassing cached copies of the old recording.
-  'cafe': sample('loop-cafe.opus?v=2'),
-  'cafe-conversation': sample('loop-cafe-conversation.opus'),
+  'cafe': sample('loop-cafe.opus?v=3'),
+  'cafe-conversation': sample('loop-cafe-conversation.opus?v=2'),
   'aircraft': sample('loop-aircraft.opus'),
   'night-train': sample('loop-night-train.opus'),
   'high-speed': sample('loop-high-speed.opus'),

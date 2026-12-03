@@ -1,5 +1,9 @@
 const sound = (id, category, en, zh, kind, color, cutoff, event, hue, rate = 0.1, pitch = 220) => ({
   id, category, en, zh, kind, color, cutoff, event, hue, rate, pitch,
+  outside: !['fireplace', 'spaceship'].includes(id) && (['water', 'nature', 'dream'].includes(category) || ['traffic', 'foghorn', 'tram', 'wind-chime'].includes(id)),
+  elevation: ({ 'forest-birds': .4, 'wind-chime': .3, 'tin-rain': .48, 'tent-rain': .4 })[id] ?? 0,
+  spread: kind === 'binaural' ? 0 : ['cafe', 'cafe-conversation', 'study-room'].includes(id) ? .38
+    : kind === 'noise' && ['water', 'nature', 'color', 'dream'].includes(category) && !['distant-thunder', 'deep-bubbles', 'forest-birds', 'frogs', 'snow', 'campfire', 'fireplace'].includes(id) ? .35 : event ? .06 : 0,
   beat: { 'binaural-alpha': 10, 'binaural-theta': 6, 'binaural-beta': 16, 'binaural-gamma': 40 }[id],
 });
 
@@ -82,6 +86,17 @@ export const SOUNDS = [
 
   // Append new entries: links from v2 and v3 use the original array indices.
   recording('cafe-conversation', 'room', 'Café Conversation', '咖啡馆交谈', 'noise', 'pink', 7200, '', 270, 0),
+  sound('tent-rain', 'water', 'Rain on canvas', '雨打帐篷', 'noise', 'brown', 2400, 'canvas', 118, .6),
+  sound('waterfall', 'water', 'Distant waterfall', '远方瀑布', 'noise', 'pink', 4100, '', 186, 0),
+  sound('underwater', 'water', 'Deep underwater', '深海静谧', 'noise', 'brown', 620, 'bubble', 209, .044),
+  sound('snowstorm', 'nature', 'Snow beyond the window', '窗外风雪', 'noise', 'pink', 3700, 'gust', 218, .04),
+  sound('tea-kettle', 'room', 'Simmering kettle', '煮水微沸', 'noise', 'white', 4600, 'bubble', 36, .34),
+  sound('wood-creak', 'room', 'Creaking floorboards', '木板轻响', 'tone', 'brown', 2600, 'creak', 26, .08),
+  sound('study-room', 'room', 'Quiet study room', '安静自习室', 'noise', 'pink', 2800, 'page', 148, .048),
+  sound('dryer', 'room', 'Distant tumble dryer', '远处烘干机', 'noise', 'brown', 830, '', 44, 0),
+  sound('kalimba', 'music', 'Kalimba', '卡林巴拇指琴', 'tone', 'pink', 5600, 'note', 106, .16),
+  sound('harp', 'music', 'Soft harp', '柔和竖琴', 'tone', 'pink', 5400, 'note', 166, .13),
+  sound('rhodes', 'music', 'Tine electric piano', '柔和电钢琴', 'tone', 'pink', 3800, 'note', 263, .12),
 ];
 
 export const PRESETS = [

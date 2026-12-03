@@ -1,39 +1,23 @@
-import { BEARINGS, BUS_CHANNELS, HEIGHTS, TAU, clamp, mix, radialAir, radialLevel, roomFor } from './audio-space.js';
+import { BEARINGS, BUS_CHANNELS, TAU, clamp, mix, radialAir, radialLevel, roomFor } from './audio-space.js?v=10';
 
 const cp = (cut, rate) => 1 - Math.exp(-TAU * cut / rate);
-const MODES = [-.78, .78, -2.35, 2.35];
-const HEAD_RADIUS = .09;
 const MIN_NORMAL = 1e-20;
 
-function route(tap, azimuth, elevation, output, forceMiddle) {
-  const step = BEARINGS / TAU;
-  const a = (azimuth * step + BEARINGS * 2) % BEARINGS;
+function route(tap, azimuth, elevation, output) {
+  const raw = azimuth * (BEARINGS / TAU);
+  const a = ((raw % BEARINGS) + BEARINGS) % BEARINGS;
   const n = Math.floor(a), next = (n + 1) % BEARINGS;
-  const h = forceMiddle ? 1 : 1 + clamp(elevation / .52, -1, 1);
-  const row = Math.min(1, Math.floor(h)), k = n + row * BEARINGS, j = next + row * BEARINGS;
-  const az = a - n, up = h - row;
-  tap.a = output[k]; tap.b = output[j]; tap.c = output[k + BEARINGS]; tap.d = output[j + BEARINGS];
-  tap.wa = (1 - az) * (1 - up); tap.wb = az * (1 - up); tap.wc = (1 - az) * up; tap.wd = az * up;
+  const az = (a - n) * Math.PI / 2, horizontal = Math.cos(elevation);
+  tap.a = output[n]; tap.b = output[next]; tap.c = output[BEARINGS + Number(elevation > 0)];
+  tap.wa = horizontal * Math.cos(az); tap.wb = horizontal * Math.sin(az); tap.wc = Math.abs(Math.sin(elevation));
 }
 
 function send(tap, i, v) {
   tap.a[i] += v * tap.wa; tap.b[i] += v * tap.wb;
   if (tap.wc) tap.c[i] += v * tap.wc;
-  if (tap.wd) tap.d[i] += v * tap.wd;
 }
 
-class Diffuser {
-  constructor(size, feedback) { this.delay = new Float32Array(size); this.feedback = feedback; this.index = 0; }
-  step(input) {
-    const i = this.index, delayed = this.delay[i];
-    const output = delayed - input * this.feedback;
-    this.delay[i] = input + this.feedback * output;
-    this.index = i + 1 === this.delay.length ? 0 : i + 1;
-    return output;
-  }
-}
-
-class BandPeak {
+export class BandPeak {
   constructor(hz, q, rate) {
     const angle = Math.min(.92 * Math.PI, TAU * hz / rate);
     const alpha = Math.sin(angle) / (2 * q);
@@ -59,26 +43,19 @@ export class SourceAcoustics {
     this.mask = size - 1;
     this.i = 0;
     this.taps = Array.from({ length: 6 }, () => ({ delay: 0, level: 0, color: 0, low: 0, angle: 0, elev: 0 }));
-    this.point = {};
-    this.direct = Array.from({ length: 4 }, (_, i) => ({
-      first: new Diffuser(Math.round(rate * [.0023, .0037, .0053, .0071][i]), [.48, -.51, .55, -.57][i]),
-      second: new Diffuser(Math.round(rate * [.0131, .0173, .0197, .0239][i]), [-.59, -.64, .62, .60][i]),
-    }));
     this.hp = cp(25, rate); this.lo = cp(180, rate); this.mid = cp(2400, rate);
-    this.windowFrame = new BandPeak(195, 1.25, rate);
-    this.rearBody = new BandPeak(1200, .9, rate);
-    this.rearEdge = new BandPeak(5600, 1, rate);
-    this.rearAir = new BandPeak(10800, 1.3, rate);
-    this.filters = new Float64Array(16);
+    this.channels = Array.from({ length: 2 }, () => ({ hp: 0, tone: 0, glass: 0, air: 0, bass: 0, pane: 0,
+      frame: new BandPeak(195, 1.25, rate), notch: new BandPeak(5600, 1, rate) }));
+    this.filters = new Float64Array(2);
     this.power = new Float64Array(4);
     this.meterFrames = 0;
     this.spread = 0; this.yaw = 0; this.shelter = 0;
   }
 
-  process(body, events, out, near, wet, state, report) {
+  process(body, events, out, dry, wet, coords, state, report) {
     const length = body[0].length, dt = length / this.rate;
     const k = 1 - Math.exp(-dt / .065), controls = 1 - Math.exp(-dt / .11);
-    const { angle, radius, elevation, breathing, tone, room, frontBack, mode, space, sampleBlend } = state;
+    const { angle, radius, elevation, breathing, tone, room, frontBack, mode, space } = state;
     const surround = roomFor(room);
     if (!this.initialized) {
       this.spread = state.spread; this.yaw = state.yaw; this.shelter = state.shelter;
@@ -86,7 +63,7 @@ export class SourceAcoustics {
     }
     this.spread += (state.spread - this.spread) * controls;
     this.shelter += (state.shelter - this.shelter) * controls;
-    this.yaw += Math.atan2(Math.sin(state.yaw - this.yaw), Math.cos(state.yaw - this.yaw)) * k;
+    this.yaw += Math.atan2(Math.sin(state.yaw - this.yaw), Math.cos(state.yaw - this.yaw)) * (1 - Math.exp(-dt / .025));
     this.space += (space - this.space) * controls;
     const levelFrom = this.level;
     this.level += (state.level - this.level) * (1 - Math.exp(-dt / state.fade));
@@ -96,28 +73,22 @@ export class SourceAcoustics {
     const rear = Math.max(0, -Math.cos(headAngle)) * Math.min(1, radius * 7);
     const backContrast = .42 + frontBack * 1.16;
     const shelter = this.shelter;
-    const brightness = cp(clamp(tone * 2 ** ((radialAir(radius) + 360 * breathing) / 1200), 110, this.rate * .46), this.rate);
+    const brightness = cp(clamp(tone * 2 ** (.3 * breathing), 110, this.rate * .46), this.rate);
+    const air = cp(Math.min(20000, this.rate * .46) * 2 ** (radialAir(radius) / 1200), this.rate);
     const glass = cp(16900 * (.079 ** shelter), this.rate);
     const behind = rear * backContrast;
-    const rearWidth = 1 - behind * .32;
-    const direction = Math.sin(headAngle);
     const proximity = (1 - Math.min(1, radius * 2.7)) ** 1.4;
-    // Supplement HRTF with a quiet, frequency-dependent near-ear correction.
-    const nearSide = mode === 'stereo' ? 0 : direction * proximity * HEAD_RADIUS / distance * .84;
     const nearBass = 1 + proximity * .31 + rear * .06;
     const positional = radialLevel(radius) * (1 + .26 * breathing) * (1 - shelter * .28) * state.weather;
-    const inputsL = body[0], inputsR = body[1] || inputsL, evL = events[0], evR = events[1] || evL;
-    const dryGains = this.direct;
     const imageX = Math.sin(angle) * distance, imageZ = Math.cos(angle) * distance, imageY = elevation * .96;
     const distance3d = Math.hypot(distance, imageY);
-    const stereo = mode === 'stereo';
-    const actualSpread = this.spread;
-    const widthBlend = actualSpread * actualSpread * (3 - 2 * actualSpread);
-    const pointGain = Math.cos(widthBlend * Math.PI / 2);
-    const diffuserGain = Math.sin(widthBlend * Math.PI / 2) * .5;
-    route(this.point, headAngle, elevation * .71, out, stereo);
-    for (let d = 0; d < 4; d++) {
-      route(dryGains[d], headAngle + MODES[d] * actualSpread, elevation * .71 * (1 - .3 * actualSpread), out, stereo);
+    // Audio-rate control buses share the dry signal's clock, even in a background tab.
+    for (let c = 0; c < 2; c++) {
+      const bearing = headAngle + (c ? 1 : -1) * this.spread * Math.PI / 2;
+      const lateral = (c ? 1 : -1) * this.spread * .12 * proximity;
+      coords[3*c].fill((Math.sin(bearing) * radius + lateral) * (mode === 'stereo' ? 1 : .75 + .5 * this.space));
+      coords[3*c+1].fill(elevation * .55);
+      coords[3*c+2].fill(-Math.cos(bearing) * radius - .015 * proximity);
     }
     for (let t = 0; t < 6; t++) {
       const wall = surround.walls[t], tap = this.taps[t];
@@ -127,59 +98,41 @@ export class SourceAcoustics {
         const y = wall[0] === 1 ? 2 * wall[1] - imageY : imageY;
         const z = wall[0] === 2 ? 2 * wall[1] - imageZ : imageZ;
         const path = Math.hypot(x, y, z);
-        const delay = Math.min(this.mask - 1, (path - distance3d) * this.rate / 343);
+        const delay = clamp((path - distance3d) * this.rate / 343, 1, this.mask - 2);
         const bearing = Math.atan2(x, z);
         const elev = Math.atan2(y, Math.hypot(x, z));
-        gain = wall[2] * this.space * (1.25 / (1.45 + path * .34)) * (1 + state.music * .21);
+        gain = wall[2] * (1.25 / (1.45 + path * .34));
         tap.color = cp(wall[3] * (1 - shelter * .48), this.rate);
         if (!tap.delay) { tap.delay = delay; tap.angle = bearing; tap.elev = elev; }
         // Bound read-head speed so drag/room changes cannot jump samples.
         const travel = clamp((delay - tap.delay) * k, -length * .24, length * .24);
         tap.step = travel / length;
-        tap.angle += Math.atan2(Math.sin(bearing - tap.angle), Math.cos(bearing - tap.angle)) * k;
+        tap.angle = bearing - Math.atan2(Math.sin(bearing - tap.angle), Math.cos(bearing - tap.angle)) * (1 - k);
         tap.elev += (elev - tap.elev) * k;
       } else tap.step = 0;
       tap.level += (gain - tap.level) * controls;
-      route(tap, tap.angle - this.yaw, tap.elev, out, stereo);
+      route(tap, tap.angle - this.yaw, tap.elev, out);
     }
-    const sendLevel = surround.wet * this.space * (.15 + .54 * radius + state.music * .22 + shelter * .17);
-    const mark = report || this.meterFrames < this.rate / 16;
+    const sendLevel = surround.wet * .45;
+    const mark = state.meter;
     let power = 0, lowPower = 0, midPower = 0, highPower = 0;
     let index = this.i;
     const f = this.filters;
     for (let i = 0, level = levelFrom; i < length; i++, level += levelStep) {
-      const sampleL = (inputsL[i] + (evL ? evL[i] : 0)) * sampleBlend;
-      const sampleR = (inputsR[i] + (evR ? evR[i] : 0)) * sampleBlend;
-      const mono = .5 * (sampleL + sampleR), side = .5 * (sampleL - sampleR);
-      f[0] += this.hp * (mono - f[0]);
-      f[1] += brightness * (mono - f[0] - f[1]);
-      f[2] += glass * (f[1] - f[2]);
-      f[3] += glass * (f[2] - f[3]);
-      f[4] += glass * (f[3] - f[4]);
-      f[5] += glass * (f[4] - f[5]);
-      const pane = mix(f[1], f[5], Math.min(1, shelter * 2.4)) + shelter * .32 * this.windowFrame.step(f[5]);
-      f[6] += this.lo * (pane - f[6]);
-      f[8] += brightness * (side - f[8]);
-      f[9] += glass * (f[8] - f[9]);
-      const g = level * positional;
-      const pinna = .12 * this.rearBody.step(pane) - .43 * this.rearEdge.step(pane) + .12 * this.rearAir.step(pane);
-      const center = (pane + f[6] * (nearBass - 1) + behind * pinna) * g;
-      const width = mix(f[8], f[9], shelter) * g * rearWidth * actualSpread * .71;
-      const pressure = f[6] * g * nearSide;
-      const shadow = (pane - f[6]) * g * nearSide * .24;
-      near[0][i] = (-pressure - (nearSide > 0 ? shadow : 0)) * pointGain;
-      near[1][i] = (pressure + (nearSide < 0 ? shadow : 0)) * pointGain;
-      this.echo[index] = center;
-      const peak = center * pointGain;
-      send(this.point, i, peak);
-      let reflected = 0, sum = peak, contribution = peak * peak;
-      for (let d = 0; d < 4; d++) {
-        const tap = dryGains[d];
-        const signal = center + (d & 1 ? width : -width);
-        const v = tap.second.step(tap.first.step(signal)) * diffuserGain;
-        if (diffuserGain > .0001) send(tap, i, v);
-        sum += v; contribution += v * v;
+      let sum = 0, contribution = 0;
+      for (let c = 0; c < 2; c++) {
+        const ch = this.channels[c], input = body[c][i] + events[c][i];
+        ch.hp += this.hp * (input - ch.hp);
+        ch.tone += brightness * (input - ch.hp - ch.tone);
+        ch.glass += glass * (ch.tone - ch.glass);
+        ch.pane = mix(ch.tone, ch.glass, shelter) + shelter * .24 * ch.frame.step(ch.glass);
+        wet[c][i] = ch.pane * level * sendLevel;
+        ch.air += air * (ch.pane - ch.air);
+        ch.bass += this.lo * (ch.air - ch.bass);
+        const v = (ch.air + ch.bass * (nearBass - 1) - behind * .29 * ch.notch.step(ch.air)) * level * positional * .5;
+        dry[c][i] = v; sum += v; contribution += 2 * v * v;
       }
+      this.echo[index] = (this.channels[0].pane + this.channels[1].pane) * level * .5;
       for (let t = 0; t < 6; t++) {
         const tap = this.taps[t];
         if (tap.level < .00004 && !tap.step) continue;
@@ -190,15 +143,13 @@ export class SourceAcoustics {
         tap.low += tap.color * (mix(this.echo[j & this.mask], this.echo[(j + 1) & this.mask], read - j) - tap.low);
         const v = tap.low * tap.level;
         send(tap, i, v);
-        reflected += v * ((t & 1) ? -1 : 1); sum += v; contribution += v * v;
+        sum += v; contribution += v * v;
       }
       index = (index + 1) & this.mask;
-      wet[0][i] = (center + width + reflected * .44) * sendLevel;
-      wet[1][i] = (center - width - reflected * .44) * sendLevel;
       if (mark) {
         power += (contribution * .78 + sum * sum * .22);
-        f[10] += this.lo * (sum - f[10]); f[11] += this.mid * (sum - f[11]);
-        const low = f[10], mid = f[11] - low, high = sum - f[11];
+        f[0] += this.lo * (sum - f[0]); f[1] += this.mid * (sum - f[1]);
+        const low = f[0], mid = f[1] - low, high = sum - f[1];
         lowPower += low * low; midPower += mid * mid; highPower += high * high;
       }
     }
@@ -226,7 +177,7 @@ export class HeadTiming {
     this.mask = this.size - 1;
     this.lines = Array.from({ length: BUS_CHANNELS * 2 }, () => new Float32Array(this.size));
     this.lateral = Array.from({ length: BUS_CHANNELS }, (_, i) =>
-      Math.sin(TAU * (i % BEARINGS) / BEARINGS) * Math.cos(HEIGHTS[Math.floor(i / BEARINGS)]));
+      i < BEARINGS ? Math.sin(TAU * i / BEARINGS) : 0);
     this.index = 0;
     this.width = .5;
   }

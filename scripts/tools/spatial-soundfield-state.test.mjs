@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { HeadTiming, RoomNetwork } from '../../docs/tools/spatial-soundfield/audio-dsp.js';
-import { BUS_CHANNELS, responseEnvelope } from '../../docs/tools/spatial-soundfield/audio-space.js';
+import { HeadTiming, RoomNetwork, SourceAcoustics } from '../../docs/tools/spatial-soundfield/audio-dsp.js';
+import { BEARINGS, BUS_CHANNELS, responseEnvelope } from '../../docs/tools/spatial-soundfield/audio-space.js';
 import { collectOrphanAudio, exportLibrary, importLibrary, loadState, newTrack, persist, readShare, registerAudioTab, saveMix, shareHash } from '../../docs/tools/spatial-soundfield/field-state.js';
 
 const legacyDevices = { volume: .96, spatialMode: 'stereo', masterMuted: true };
@@ -167,7 +167,7 @@ test('calibration adjusts the ear timing for a side source around the neutral HR
     const output = [new Float32Array(128), new Float32Array(128)];
     for (let step = 0; step < 240; step++) timing.process(inputs, output, width);
     signal[0] = 1;
-    inputs[10] = [signal, signal]; // Right at ear height.
+    inputs[BEARINGS / 4] = [signal, signal]; // Right at ear height.
     timing.process(inputs, output, width);
     const arrival = output.map(ear => ear.reduce((sum, sample, index) => sum + sample * index, 0));
     return arrival[0] - arrival[1];
@@ -175,6 +175,32 @@ test('calibration adjusts the ear timing for a side source around the neutral HR
   assert.equal(difference(.5), 0);
   assert.ok(difference(1) > 14);
   assert.ok(difference(0) < -14);
+});
+
+test('dry stereo stays separated and distance does not attenuate the room send', () => {
+  const block = n => Array.from({ length: n }, () => new Float32Array(128));
+  function render(radius) {
+    const dsp = new SourceAcoustics(48000), input = block(2), events = block(2);
+    const dry = block(2), wet = block(2), room = block(BUS_CHANNELS), pose = block(6);
+    const s = { angle: 0, yaw: -345, radius, elevation: -.8, breathing: 0, tone: 7000, room: 'cabin', space: .5,
+      frontBack: .5, spread: 1, shelter: .2, level: .4, fade: .015, weather: 1, meter: true };
+    for (let b = 0; b < 260; b++) {
+      s.angle = -b * .9; s.yaw = (b % 2 ? 1 : -1) * 700;
+      input[0].forEach((_, i, arr) => { arr[i] = Math.sin((b * 128 + i) * .096); });
+      room.forEach(arr => arr.fill(0));
+      const m = dsp.process(input, events, room, dry, wet, pose, s, true);
+      assert.ok(m.rms > 0 && Number.isFinite(m.rms));
+      assert.ok(room.every(arr => arr.every(Number.isFinite)));
+      assert.ok(dsp.taps.every(t => t.delay >= 1 && t.delay <= dsp.mask - 2));
+    }
+    assert.ok(dry[1].every(v => v === 0));
+    assert.ok(wet[1].every(v => v === 0));
+    const energy = arr => arr.reduce((sum, v) => sum + v*v, 0);
+    return [energy(dry[0]), energy(wet[0])];
+  }
+  const near = render(.05), far = render(.95);
+  assert.ok(near[0] > far[0] * 8);
+  assert.equal(near[1], far[1]);
 });
 
 test('a thunder response peaks after four seconds and ends after sixteen', () => {
