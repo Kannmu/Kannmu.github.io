@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-modality-map",
-  "updated_at": "2026-12-02T00:21:37.105Z",
+  "updated_at": "2026-12-03T05:36:06.852Z",
   "sources": [
     {
       "name": "OpenRouter Models API",
@@ -15,7 +15,7 @@
   "metrics": [
     {
       "key": "routes",
-      "value": 730
+      "value": 736
     },
     {
       "key": "output_modalities",
@@ -23,37 +23,37 @@
     },
     {
       "key": "tool_routes",
-      "value": 411
+      "value": 410
     },
     {
       "key": "structured_routes",
-      "value": 414
+      "value": 409
     }
   ],
   "chart": [
     {
       "label": "text",
-      "value": 469
+      "value": 468
     },
     {
       "label": "image",
-      "value": 69
+      "value": 68
     },
     {
       "label": "decisions",
-      "value": 46
+      "value": 48
+    },
+    {
+      "label": "speech",
+      "value": 47
     },
     {
       "label": "embeddings",
       "value": 45
     },
     {
-      "label": "speech",
-      "value": 43
-    },
-    {
       "label": "transcription",
-      "value": 30
+      "value": 32
     },
     {
       "label": "video",
@@ -1162,6 +1162,20 @@
       }
     },
     {
+      "id": "bytedance-seed/seed-audio-1-5",
+      "url": "https://openrouter.ai/bytedance-seed/seed-audio-1-5",
+      "cells": {
+        "route": "bytedance-seed/seed-audio-1-5",
+        "input_modalities": "text",
+        "output_modalities": "speech",
+        "context_tokens": null,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "bytedance-seed/seed-tts-3-0",
       "url": "https://openrouter.ai/bytedance-seed/seed-tts-3-0",
       "cells": {
@@ -1848,6 +1862,20 @@
       }
     },
     {
+      "id": "deepseek/deepseek-v4.1-flash-1017:tee",
+      "url": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017:tee",
+      "cells": {
+        "route": "deepseek/deepseek-v4.1-flash-1017:tee",
+        "input_modalities": "image|text",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "deepseek/deepseek-v4.1-flash:batch",
       "url": "https://openrouter.ai/deepseek/deepseek-v4.1-flash:batch",
       "cells": {
@@ -2114,6 +2142,20 @@
       }
     },
     {
+      "id": "fish-audio/s3-pro:free",
+      "url": "https://openrouter.ai/fish-audio/s3-pro:free",
+      "cells": {
+        "route": "fish-audio/s3-pro:free",
+        "input_modalities": "text",
+        "output_modalities": "speech",
+        "context_tokens": null,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "fish-audio/transcribe-1",
       "url": "https://openrouter.ai/fish-audio/transcribe-1",
       "cells": {
@@ -2132,6 +2174,20 @@
       "url": "https://openrouter.ai/fish-audio/transcribe-1-pro",
       "cells": {
         "route": "fish-audio/transcribe-1-pro",
+        "input_modalities": "audio",
+        "output_modalities": "transcription",
+        "context_tokens": null,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "fish-audio/transcribe-2-pro:free",
+      "url": "https://openrouter.ai/fish-audio/transcribe-2-pro:free",
+      "cells": {
+        "route": "fish-audio/transcribe-2-pro:free",
         "input_modalities": "audio",
         "output_modalities": "transcription",
         "context_tokens": null,
@@ -3248,20 +3304,6 @@
       }
     },
     {
-      "id": "inclusionai/ling-3.2-flash",
-      "url": "https://openrouter.ai/inclusionai/ling-3.2-flash",
-      "cells": {
-        "route": "inclusionai/ling-3.2-flash",
-        "input_modalities": "image|text",
-        "output_modalities": "text",
-        "context_tokens": 1048576,
-        "tool_calling": "tools",
-        "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "listed",
-        "expires_on": null
-      }
-    },
-    {
       "id": "inclusionai/lingsante-3.1-air-vl",
       "url": "https://openrouter.ai/inclusionai/lingsante-3.1-air-vl",
       "cells": {
@@ -3803,6 +3845,20 @@
         "context_tokens": 1048576,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "microsoft/azure-llm-speech",
+      "url": "https://openrouter.ai/microsoft/azure-llm-speech",
+      "cells": {
+        "route": "microsoft/azure-llm-speech",
+        "input_modalities": "audio",
+        "output_modalities": "transcription",
+        "context_tokens": null,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
         "catalog_status": "listed",
         "expires_on": null
       }
@@ -4760,20 +4816,6 @@
       }
     },
     {
-      "id": "moonshotai/kimi-k2-0905",
-      "url": "https://openrouter.ai/moonshotai/kimi-k2-0905",
-      "cells": {
-        "route": "moonshotai/kimi-k2-0905",
-        "input_modalities": "text",
-        "output_modalities": "text",
-        "context_tokens": 262144,
-        "tool_calling": "tools",
-        "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-12-31"
-      }
-    },
-    {
       "id": "moonshotai/kimi-k2.5",
       "url": "https://openrouter.ai/moonshotai/kimi-k2.5",
       "cells": {
@@ -5306,20 +5348,6 @@
       }
     },
     {
-      "id": "openai/gpt-4-turbo:batch",
-      "url": "https://openrouter.ai/openai/gpt-4-turbo:batch",
-      "cells": {
-        "route": "openai/gpt-4-turbo:batch",
-        "input_modalities": "image|text",
-        "output_modalities": "text",
-        "context_tokens": 128000,
-        "tool_calling": "tools",
-        "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "listed",
-        "expires_on": null
-      }
-    },
-    {
       "id": "openai/gpt-4.1",
       "url": "https://openrouter.ai/openai/gpt-4.1",
       "cells": {
@@ -5366,20 +5394,6 @@
       "url": "https://openrouter.ai/openai/gpt-4.1-nano",
       "cells": {
         "route": "openai/gpt-4.1-nano",
-        "input_modalities": "file|image|text",
-        "output_modalities": "text",
-        "context_tokens": 1047576,
-        "tool_calling": "tools",
-        "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "listed",
-        "expires_on": null
-      }
-    },
-    {
-      "id": "openai/gpt-4.1-nano:batch",
-      "url": "https://openrouter.ai/openai/gpt-4.1-nano:batch",
-      "cells": {
-        "route": "openai/gpt-4.1-nano:batch",
         "input_modalities": "file|image|text",
         "output_modalities": "text",
         "context_tokens": 1047576,
@@ -6636,20 +6650,6 @@
       }
     },
     {
-      "id": "openai/gpt-image-1",
-      "url": "https://openrouter.ai/openai/gpt-image-1",
-      "cells": {
-        "route": "openai/gpt-image-1",
-        "input_modalities": "image|text",
-        "output_modalities": "image",
-        "context_tokens": 400000,
-        "tool_calling": "not_listed",
-        "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "listed",
-        "expires_on": null
-      }
-    },
-    {
       "id": "openai/gpt-image-2",
       "url": "https://openrouter.ai/openai/gpt-image-2",
       "cells": {
@@ -6818,20 +6818,6 @@
       }
     },
     {
-      "id": "openai/o3-mini:batch",
-      "url": "https://openrouter.ai/openai/o3-mini:batch",
-      "cells": {
-        "route": "openai/o3-mini:batch",
-        "input_modalities": "file|text",
-        "output_modalities": "text",
-        "context_tokens": 200000,
-        "tool_calling": "tools",
-        "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "listed",
-        "expires_on": null
-      }
-    },
-    {
       "id": "openai/o3-pro",
       "url": "https://openrouter.ai/openai/o3-pro",
       "cells": {
@@ -6857,20 +6843,6 @@
         "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "expiry_listed",
         "expires_on": "2026-12-11"
-      }
-    },
-    {
-      "id": "openai/o4-mini:batch",
-      "url": "https://openrouter.ai/openai/o4-mini:batch",
-      "cells": {
-        "route": "openai/o4-mini:batch",
-        "input_modalities": "file|image|text",
-        "output_modalities": "text",
-        "context_tokens": 200000,
-        "tool_calling": "tools",
-        "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "listed",
-        "expires_on": null
       }
     },
     {
@@ -7116,6 +7088,20 @@
       "url": "https://openrouter.ai/particle-ai/particle-1",
       "cells": {
         "route": "particle-ai/particle-1",
+        "input_modalities": "image|text",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "particle-ai/particle-1:free",
+      "url": "https://openrouter.ai/particle-ai/particle-1:free",
+      "cells": {
+        "route": "particle-ai/particle-1:free",
         "input_modalities": "image|text",
         "output_modalities": "text",
         "context_tokens": 1048576,
@@ -7410,6 +7396,34 @@
       "url": "https://openrouter.ai/qwen/qwen-audio-3.0-tts-plus",
       "cells": {
         "route": "qwen/qwen-audio-3.0-tts-plus",
+        "input_modalities": "text",
+        "output_modalities": "speech",
+        "context_tokens": null,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "qwen/qwen-audio-3.1-tts-flash",
+      "url": "https://openrouter.ai/qwen/qwen-audio-3.1-tts-flash",
+      "cells": {
+        "route": "qwen/qwen-audio-3.1-tts-flash",
+        "input_modalities": "text",
+        "output_modalities": "speech",
+        "context_tokens": null,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "qwen/qwen-audio-3.1-tts-plus",
+      "url": "https://openrouter.ai/qwen/qwen-audio-3.1-tts-plus",
+      "cells": {
+        "route": "qwen/qwen-audio-3.1-tts-plus",
         "input_modalities": "text",
         "output_modalities": "speech",
         "context_tokens": null,
@@ -8386,10 +8400,10 @@
       }
     },
     {
-      "id": "recursive/flint-v1.0:free",
-      "url": "https://openrouter.ai/recursive/flint-v1.0:free",
+      "id": "recursive/flint-v1.1:free",
+      "url": "https://openrouter.ai/recursive/flint-v1.1:free",
       "cells": {
-        "route": "recursive/flint-v1.0:free",
+        "route": "recursive/flint-v1.1:free",
         "input_modalities": "text",
         "output_modalities": "text",
         "context_tokens": 262144,
@@ -8890,20 +8904,6 @@
       }
     },
     {
-      "id": "stepfun/step-5-preview",
-      "url": "https://openrouter.ai/stepfun/step-5-preview",
-      "cells": {
-        "route": "stepfun/step-5-preview",
-        "input_modalities": "image|text|video",
-        "output_modalities": "text",
-        "context_tokens": 262144,
-        "tool_calling": "tools",
-        "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "listed",
-        "expires_on": null
-      }
-    },
-    {
       "id": "tbc/mischief-1",
       "url": "https://openrouter.ai/tbc/mischief-1",
       "cells": {
@@ -9192,7 +9192,7 @@
         "output_modalities": "text",
         "context_tokens": 131072,
         "tool_calling": "not_listed",
-        "structured_parameters": "structured_outputs|response_format",
+        "structured_parameters": "not_listed",
         "catalog_status": "listed",
         "expires_on": null
       }
@@ -9307,20 +9307,6 @@
         "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
         "expires_on": null
-      }
-    },
-    {
-      "id": "upstage/solar-mini4",
-      "url": "https://openrouter.ai/upstage/solar-mini4",
-      "cells": {
-        "route": "upstage/solar-mini4",
-        "input_modalities": "text",
-        "output_modalities": "text",
-        "context_tokens": 524288,
-        "tool_calling": "tools",
-        "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-12-03"
       }
     },
     {
@@ -9598,7 +9584,7 @@
         "output_modalities": "text",
         "context_tokens": 1048576,
         "tool_calling": "tools",
-        "structured_parameters": "structured_outputs|response_format",
+        "structured_parameters": "not_listed",
         "catalog_status": "listed",
         "expires_on": null
       }
@@ -9708,7 +9694,7 @@
         "route": "z-ai/glm-4.7",
         "input_modalities": "text",
         "output_modalities": "text",
-        "context_tokens": 204800,
+        "context_tokens": 202752,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
@@ -9828,6 +9814,20 @@
       }
     },
     {
+      "id": "z-ai/glm-5.3-flash:tee",
+      "url": "https://openrouter.ai/z-ai/glm-5.3-flash:tee",
+      "cells": {
+        "route": "z-ai/glm-5.3-flash:tee",
+        "input_modalities": "image|text|video",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "z-ai/glm-5.3-flashx",
       "url": "https://openrouter.ai/z-ai/glm-5.3-flashx",
       "cells": {
@@ -9875,6 +9875,20 @@
       "cells": {
         "route": "z-ai/glm-5.3:batch",
         "input_modalities": "text",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "z-ai/glm-5.4",
+      "url": "https://openrouter.ai/z-ai/glm-5.4",
+      "cells": {
+        "route": "z-ai/glm-5.4",
+        "input_modalities": "image|text|video",
         "output_modalities": "text",
         "context_tokens": 1048576,
         "tool_calling": "tools",
@@ -9958,6 +9972,20 @@
       "url": "https://openrouter.ai/~deepseek/deepseek-flash-latest",
       "cells": {
         "route": "~deepseek/deepseek-flash-latest",
+        "input_modalities": "image|text",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "~deepseek/deepseek-flash-latest:tee",
+      "url": "https://openrouter.ai/~deepseek/deepseek-flash-latest:tee",
+      "cells": {
+        "route": "~deepseek/deepseek-flash-latest:tee",
         "input_modalities": "image|text",
         "output_modalities": "text",
         "context_tokens": 1048576,
@@ -10206,6 +10234,20 @@
       }
     },
     {
+      "id": "~perplexity/pplx-decider-flash-latest:free",
+      "url": "https://openrouter.ai/~perplexity/pplx-decider-flash-latest:free",
+      "cells": {
+        "route": "~perplexity/pplx-decider-flash-latest:free",
+        "input_modalities": "image|text",
+        "output_modalities": "decisions",
+        "context_tokens": 262144,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "~perplexity/pplx-decider-latest",
       "url": "https://openrouter.ai/~perplexity/pplx-decider-latest",
       "cells": {
@@ -10215,6 +10257,34 @@
         "context_tokens": 262144,
         "tool_calling": "not_listed",
         "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "~perplexity/pplx-decider-latest:free",
+      "url": "https://openrouter.ai/~perplexity/pplx-decider-latest:free",
+      "cells": {
+        "route": "~perplexity/pplx-decider-latest:free",
+        "input_modalities": "image|text",
+        "output_modalities": "decisions",
+        "context_tokens": 262144,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "~recursive/flint-latest:free",
+      "url": "https://openrouter.ai/~recursive/flint-latest:free",
+      "cells": {
+        "route": "~recursive/flint-latest:free",
+        "input_modalities": "text",
+        "output_modalities": "text",
+        "context_tokens": 262144,
+        "tool_calling": "tools",
+        "structured_parameters": "response_format",
         "catalog_status": "listed",
         "expires_on": null
       }
@@ -10276,11 +10346,25 @@
       }
     },
     {
+      "id": "~z-ai/glm-flash-latest:tee",
+      "url": "https://openrouter.ai/~z-ai/glm-flash-latest:tee",
+      "cells": {
+        "route": "~z-ai/glm-flash-latest:tee",
+        "input_modalities": "image|text|video",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "~z-ai/glm-latest",
       "url": "https://openrouter.ai/~z-ai/glm-latest",
       "cells": {
         "route": "~z-ai/glm-latest",
-        "input_modalities": "text",
+        "input_modalities": "image|text|video",
         "output_modalities": "text",
         "context_tokens": 1048576,
         "tool_calling": "tools",
