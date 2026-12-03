@@ -1,4 +1,4 @@
-import { BAND_HEIGHT,WIDTH } from '../foldlight/grid.js';
+import { BAND_HEIGHT,WIDTH } from './legacy/grid.js';
 import { visitMacroPlacements } from './macro-wfc.js';
 import { DIRECTIONS,SHAPES,buildingOffset,constructParts,makeComposite } from './macro-buildings.js';
 

@@ -1,4 +1,4 @@
-import { prepareChunkSteps } from '../foldlight/spatial.js';
+import { prepareChunkSteps } from './legacy/spatial.js';
 import { buildCastleSteps } from './world.js';
 import { buildPalaceMesh } from './palace-mesh.js';
 import { buildLightingPacket } from './district-light.js';
@@ -6,9 +6,9 @@ import { buildVistaPacket } from './vista-proxy.js';
 import { buildCameraPacket } from './collision-packet.js';
 import { buildMortonLBVH } from './ddgi-bvh.js';
 import { macroEntry } from './macro-wfc.js';
-import { WIDTH, BAND_HEIGHT } from '../foldlight/grid.js';
+import { WIDTH, BAND_HEIGHT } from './legacy/grid.js';
 import { cleanSeed } from './seed.js';
-import { seedHash } from '../foldlight/world-grid.js';
+import { seedHash } from './legacy/world-grid.js';
 
 // Reuse a solved floor plan when an outline is promoted to a collision district.
 const plans = new Map();

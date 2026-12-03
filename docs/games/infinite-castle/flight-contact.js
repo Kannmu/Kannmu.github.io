@@ -1,4 +1,4 @@
-import { BAND_HEIGHT, SIZE, TILE, WIDTH, bandAt, bandBase, coord } from '../foldlight/grid.js';
+import { BAND_HEIGHT, SIZE, TILE, WIDTH, bandAt, bandBase, coord } from './legacy/grid.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

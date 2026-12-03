@@ -1,5 +1,5 @@
-import { Land } from '../foldlight/spatial.js';
-import { BAND_HEIGHT, TILE, WIDTH, coord } from '../foldlight/grid.js';
+import { Land } from './legacy/spatial.js';
+import { BAND_HEIGHT, TILE, WIDTH, coord } from './legacy/grid.js';
 import { createDoor, leafBox, leafOffset, SHOJI } from './shoji.js';
 import { boxDistance, sweep } from './flight-contact.js';
 import { protectCamera } from './collision-camera.js';

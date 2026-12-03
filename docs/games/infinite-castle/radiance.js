@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three/three.module.js';
-import { BAND_HEIGHT, WIDTH } from '../foldlight/grid.js';
+import { BAND_HEIGHT, WIDTH } from './legacy/grid.js';
 import { voxelHeightOffset } from './district-light.js';
 
 const N=64, V=N*N*N, half=T.DataUtils.toHalfFloat;

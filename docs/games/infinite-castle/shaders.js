@@ -1,5 +1,5 @@
-import { LEVEL } from '../foldlight/grid.js';
-import { POSITION_SCALE } from '../foldlight/kit-mesh.js';
+import { LEVEL } from './legacy/grid.js';
+import { POSITION_SCALE } from './legacy/kit-mesh.js';
 import { radianceGLSL } from './radiance.js';
 
 export const castleAtmosphere = /* glsl */`

@@ -1,5 +1,5 @@
-import { BAND_HEIGHT, LEVEL, TILE, WIDTH, bandBase } from '../foldlight/grid.js';
-import { K, VOLUME, adjacent, coordinates, hashAt, oppositeFace, randomFrom } from '../foldlight/world-grid.js';
+import { BAND_HEIGHT, LEVEL, TILE, WIDTH, bandBase } from './legacy/grid.js';
+import { K, VOLUME, adjacent, coordinates, hashAt, oppositeFace, randomFrom } from './legacy/world-grid.js';
 import { macroAt, macroVolumeParts } from './macro-wfc.js';
 import { DIRECTIONS } from './macro-buildings.js';
 import { collapseMicro } from './micro-collapse.js';

@@ -1,5 +1,5 @@
-import { WIDTH,bandAt } from '../foldlight/grid.js';
-import { hashAt,randomFrom,seedHash } from '../foldlight/world-grid.js';
+import { WIDTH,bandAt } from './legacy/grid.js';
+import { hashAt,randomFrom,seedHash } from './legacy/world-grid.js';
 import { castleFieldAt } from './castle-field.js';
 import { packedSectors } from './macro-sector-atlas.js';
 import { DIRECTIONS,OPPOSITE,SHAPES,constructParts,macroFrame,makeComposite,worldSize } from './macro-buildings.js';

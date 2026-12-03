@@ -17,7 +17,8 @@ for entry in "${entries[@]}"; do
   read -r source target <<< "$entry"
   bundle="$target.min.js"
   npx --yes esbuild@0.28.2 "$castle/$source.js" --bundle --minify --target=es2022 \
-    --format=esm --legal-comments=eof "--outfile=$output/$bundle"
+    --format=esm --legal-comments=eof "--metafile=$output/inputs.json" "--outfile=$output/$bundle"
+  node -e 'const files = Object.keys(require(process.argv[1]).inputs); for (const path of files) if (!path.startsWith("docs/games/infinite-castle/") && !path.startsWith("docs/assets/vendor/three/")) throw Error(`Infinite Castle imports unexpected dependency ${path}`)' "$output/inputs.json"
   bundles+=("$bundle")
 done
 

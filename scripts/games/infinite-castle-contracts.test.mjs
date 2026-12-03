@@ -7,9 +7,9 @@ import {CastleLand} from '../../docs/games/infinite-castle/collision.js';
 import {buildCameraPacket} from '../../docs/games/infinite-castle/collision-packet.js';
 import {buildCastleSteps} from '../../docs/games/infinite-castle/world.js';
 import {buildPalaceMesh} from '../../docs/games/infinite-castle/palace-mesh.js';
-import {POSITION_SCALE} from '../../docs/games/foldlight/kit-mesh.js';
-import {BAND_HEIGHT,LEVEL,TILE,WIDTH} from '../../docs/games/foldlight/grid.js';
-import {index,seedHash,MIN_Y,MAX_Y} from '../../docs/games/foldlight/world-grid.js';
+import {POSITION_SCALE} from '../../docs/games/infinite-castle/legacy/kit-mesh.js';
+import {BAND_HEIGHT,LEVEL,TILE,WIDTH} from '../../docs/games/infinite-castle/legacy/grid.js';
+import {index,seedHash,MIN_Y,MAX_Y} from '../../docs/games/infinite-castle/legacy/world-grid.js';
 import {constructParts} from '../../docs/games/infinite-castle/macro-buildings.js';
 import {collapseMicro} from '../../docs/games/infinite-castle/micro-collapse.js';
 

@@ -1,4 +1,4 @@
-import { hashAt } from '../foldlight/world-grid.js';
+import { hashAt } from './legacy/world-grid.js';
 import { FINISHES } from './palace-catalog.js';
 
 const accessible = cell => (cell.ports ?? 0) !== 0 && cell.kind !== 'core';

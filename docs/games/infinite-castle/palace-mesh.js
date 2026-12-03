@@ -1,5 +1,5 @@
-import { DIRECTIONS, LEVEL, TILE } from '../foldlight/grid.js';
-import { MeshWriter, POSITION_SCALE, SIDE_FACES, TOP, BOTTOM, extrude, lathe, moulding } from '../foldlight/kit-mesh.js';
+import { DIRECTIONS, LEVEL, TILE } from './legacy/grid.js';
+import { MeshWriter, POSITION_SCALE, SIDE_FACES, TOP, BOTTOM, extrude, lathe, moulding } from './legacy/kit-mesh.js';
 import { DECK_BY_NAME, KEEP_BY_NAME } from './palace-catalog.js';
 import { mountRotation, packFlightFaces, reflectedMesh, rigidWriter, roofFooting, structuralTimber, trimmedHandrail } from './palace-solids.js';
 import { LEAF, SHOJI, leafBox } from './shoji.js';

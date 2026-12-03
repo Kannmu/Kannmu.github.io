@@ -1,5 +1,5 @@
-import { POSITION_SCALE } from '../foldlight/kit-mesh.js';
-import { BAND_HEIGHT } from '../foldlight/grid.js';
+import { POSITION_SCALE } from './legacy/kit-mesh.js';
+import { BAND_HEIGHT } from './legacy/grid.js';
 
 // A district's Y origin falls on a decimetre, not necessarily a metre.
 // Rasterize every packet on the same global 1m lattice before downsampling it.
