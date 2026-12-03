@@ -1,17 +1,14 @@
 {% if page.tool_id == 'calcflow' or page.tool_id == 'spatial-soundfield' %}
-  {% include site-theme.html %}
+  {% include tool-shell-assets.html %}
 {% elsif page.tool_id == 'umh-display' %}
-  {% include site-theme.html chrome_only=true scheme='dark' %}
+  {% include tool-shell-assets.html chrome_only=true scheme='dark' %}
 {% else %}
-  {% include site-theme.html chrome_only=true scheme='normal' %}
+  {% include tool-shell-assets.html chrome_only=true scheme='normal' %}
 {% endif %}
-{% include site-theme-runtime.html %}
 <title>{{ page.title | escape }}</title>
 <meta name="description" content="{{ page.description | escape }}">
 <link rel="canonical" href="{{ page.url | absolute_url }}">
 <link rel="alternate" hreflang="en" href="{{ app_en | absolute_url }}">
 <link rel="alternate" hreflang="zh-CN" href="{{ app_zh | absolute_url }}">
 <link rel="alternate" hreflang="x-default" href="{{ app_en | absolute_url }}">
-<link rel="stylesheet" href="{{ '/tools/shared/tool-header.css' | relative_url }}?v={{ site.asset_versions.tool_header_css }}">
 <link rel="stylesheet" href="{{ '/tools/shared/localized-app.css' | relative_url }}">
-{% include site-locale.html %}

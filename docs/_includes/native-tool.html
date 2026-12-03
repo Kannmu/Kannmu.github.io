@@ -1,0 +1,9 @@
+<header class="kt-title">
+  <h1>{{ page.title | escape }}</h1>
+  <p>{{ page.description | escape }}</p>
+</header>
+{% include tool-guide.html guide=tool_meta.guide %}
+<section id="tool-app" data-tool-id="{{ page.tool_id | escape }}" data-tool-entry="{{ tool_base | append: 'app.js' | relative_url }}" data-tool-icons="{{ site.tool_icon_path | relative_url }}" aria-label="{% if page.lang == 'zh-CN' %}工具工作区{% else %}Tool workspace{% endif %}">
+  <noscript><p>{% if page.lang == 'zh-CN' %}请启用 JavaScript 使用此工具。{% else %}Enable JavaScript to use this tool.{% endif %}</p></noscript>
+</section>
+<p class="kt-status" id="tool-status" role="status"></p>

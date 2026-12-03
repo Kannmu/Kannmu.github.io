@@ -37,6 +37,17 @@ export function validateCatalog(catalog) {
       || !/^[A-Z0-9]{1,4}$/.test(mark || '') || !Array.isArray(tags) || !tags.every(text)) {
       throw new Error(`Invalid or duplicate tool: ${id}. Check its id, group, subgroup, name, category, description, mark, tags and access.`);
     }
+    if (tool.copy !== undefined && ![tool.copy, tool.copy?.zh].every((copy) => copy && text(copy.name) && text(copy.description))) {
+      throw new Error(`Tool copy must include an English and Simplified Chinese name and description: ${id}`);
+    }
+    if (tool.guide !== undefined) {
+      const validGuide = ['en', 'zh-CN'].every((lang) => {
+        const guide = tool.guide?.[lang];
+        return guide && text(guide.intro) && Array.isArray(guide.steps)
+          && guide.steps.length >= 1 && guide.steps.length <= 3 && guide.steps.every(text);
+      });
+      if (!validGuide) throw new Error(`Tool guide must have a short introduction and one to three steps in both languages: ${id}`);
+    }
     if (updatePaths !== undefined && (!Array.isArray(updatePaths) || new Set(updatePaths).size !== updatePaths.length
       || !updatePaths.every((path) => typeof path === 'string' && /^docs\/(?:[\w-][\w.-]*\/)+[\w-][\w.-]*\/?$/.test(path)))) {
       throw new Error(`Invalid update_paths: ${id}. Use literal, relative paths under docs/.`);

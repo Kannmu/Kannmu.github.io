@@ -24,8 +24,10 @@ const fail = (message) => { throw new Error(message); };
 const fileAt = (route) => join(docs, route.slice(1), 'index.html');
 const write = (path, value) => { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, value); };
 const text = (path) => readFileSync(path, 'utf8');
-const usesLocalizedApp = (path) => existsSync(path)
-  && /^---\r?\n(?:(?!---\r?$)[^\n]*\n)*layout: localized-app\r?$/m.test(text(path));
+const frontMatter = (path) => existsSync(path) ? text(path).match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/)?.[1] ?? '' : '';
+const layoutOf = (path) => frontMatter(path).match(/^layout: (\S+)\s*$/m)?.[1];
+const nativePage = (path) => /^tool_native: true\s*$/m.test(frontMatter(path));
+const nativeLocales = [['en', ''], ['zh-CN', 'zh/']];
 
 function selected(ids) {
   if (!ids.length || ids.some((id) => !idPattern.test(id)) || new Set(ids).size !== ids.length) {
@@ -115,14 +117,20 @@ function npmBuild(app, output) {
 }
 
 function nativeBuild(app, output, tool) {
-  const values = {
-    name: tool.name, description: tool.description, category: tool.category,
-    canonical: new URL(toolUrl(tool), site).href,
-  };
   const style = existsSync(join(app, 'style.css'));
-  const html = text(join(templates, 'shell.html')).replace(/\{\{(\w+)\}\}/g, (_, key) =>
-    key === 'style' ? (style ? '<link rel="stylesheet" href="./style.css">' : '') : h(values[key] ?? ''));
-  write(join(output, 'index.html'), html);
+  const base = toolUrl(tool);
+  if (!tool.copy || !tool.guide) fail(`Native tool requires bilingual copy and guide in tool.json: ${tool.id}`);
+  for (const [lang, suffix] of nativeLocales) {
+    const copy = lang === 'en' ? tool.copy : tool.copy.zh;
+    const fields = {
+      layout: 'standalone-tool', tool_native: true, tool_id: tool.id, lang,
+      permalink: base + suffix, title: copy.name, description: copy.description,
+      tool_js: '/tools/shared/boot.js', tool_js_version: 'tool_boot_js',
+      ...(style ? { tool_css: base + 'style.css' } : {}),
+    };
+    const yaml = Object.entries(fields).map(([key, value]) => `${key}: ${key === 'layout' ? value : JSON.stringify(value)}`).join('\n');
+    write(join(output, suffix, 'index.html'), `---\n${yaml}\n---\n`);
+  }
   copyFileSync(join(app, 'main.js'), join(output, 'app.js'));
   if (style) copyFileSync(join(app, 'style.css'), join(output, 'style.css'));
   const assets = join(app, 'assets');
@@ -134,6 +142,11 @@ function build(app, output, tool) {
   const driver = existsSync(config) ? readJson(config).driver
     : existsSync(join(app, 'main.js')) ? 'native'
       : existsSync(join(app, 'package.json')) ? 'vite' : 'prebuilt';
+  const existing = join(published, tool.id, 'index.html');
+  if (driver !== 'native' && nativePage(existing)) fail(`Cannot replace a shared native shell with a custom build: ${tool.id}`);
+  if (driver !== 'native' && !existsSync(existing) && (!existsSync(config) || readJson(config).shell !== 'custom')) {
+    fail(`New tools use the shared native shell. For a reviewed custom app, set shell: "custom" with its driver in build.json: ${tool.id}`);
+  }
   if (driver === 'native') nativeBuild(app, output, tool);
   else if (driver === 'vite') npmBuild(app, output);
   else if (driver === 'prebuilt') cpSync(join(app, 'dist'), output, { recursive: true });
@@ -146,6 +159,7 @@ function build(app, output, tool) {
   const pagesMarker = join(output, '.nojekyll');
   if (existsSync(pagesMarker) && lstatSync(pagesMarker).isFile()) rmSync(pagesMarker);
   assertOutput(output);
+  if (driver === 'native') return;
   const index = join(output, 'index.html');
   const canonical = `<link rel="canonical" href="${h(new URL(toolUrl(tool), site).href)}">`;
   const html = text(index).replace(/\r+\n/g, '\n');
@@ -206,7 +220,11 @@ function create(catalog, args) {
   const registered = new Set(publishedTools(catalog).map(({ id }) => id));
   for (const { id, app } of paths) if (existsSync(app) || registered.has(id)) fail(`Tool already exists: ${id}`);
   for (const { id, app } of paths) {
-    const metadata = { name: id, group, subgroup, category: shelf.name, mark: id.slice(0, 2).toUpperCase(), description: '', tags: [], access: '浏览器本地运行' };
+    const metadata = {
+      name: id, group, subgroup, category: shelf.name, mark: id.slice(0, 2).toUpperCase(), description: '', tags: [], access: '浏览器本地运行',
+      copy: { name: id, description: '', zh: { name: '', description: '' } },
+      guide: Object.fromEntries(nativeLocales.map(([lang]) => [lang, { intro: '', steps: [''] }])),
+    };
     write(join(app, 'tool.json'), JSON.stringify(metadata, null, 2) + '\n');
     copyFileSync(join(templates, 'starter.js'), join(app, 'main.js'));
     console.log(`Created ${relative(root, app)}. Edit tool.json and main.js before publishing.`);
@@ -223,8 +241,9 @@ function publish(catalog, args) {
   let catalogChanged = false;
   for (const id of ids) {
     const existing = join(published, id);
-    if (usesLocalizedApp(join(existing, 'index.html')) || usesLocalizedApp(join(existing, 'zh', 'index.html'))) {
-      fail(`Localized app has a managed Jekyll shell: ${id}. Update its public assets and shell together; see scripts/tools/README.md.`);
+    const routes = nativeLocales.map(([, suffix]) => join(existing, suffix, 'index.html'));
+    if (routes.some((path) => ['localized-app', 'standalone-tool'].includes(layoutOf(path)) && !nativePage(path))) {
+      fail(`Tool has a managed Jekyll shell: ${id}. Update its public assets and shell together; see scripts/tools/README.md.`);
     }
     const app = join(apps, id);
     if (!existsSync(app) || !lstatSync(app).isDirectory()) fail(`Missing local workspace: ${app}`);
@@ -287,10 +306,22 @@ function check(catalog) {
   for (const tool of publishedTools(catalog)) {
     if (tool.url) continue;
     expected.add(tool.id);
-    assertOutput(join(published, tool.id), { allowLocalMedia: true });
+    const folder = join(published, tool.id);
+    assertOutput(folder, { allowLocalMedia: true });
+    const routes = nativeLocales.map(([, suffix]) => join(folder, suffix, 'index.html'));
+    if ((tool.copy && tool.guide) || routes.some(nativePage)) {
+      for (const [index, [lang, suffix]] of nativeLocales.entries()) {
+        const path = routes[index];
+        const fields = new Set(frontMatter(path).split(/\r?\n/));
+        const required = ['layout: standalone-tool', 'tool_native: true', `tool_id: ${JSON.stringify(tool.id)}`,
+          `lang: ${JSON.stringify(lang)}`, `permalink: ${JSON.stringify(toolUrl(tool) + suffix)}`,
+          'tool_js: "/tools/shared/boot.js"', 'tool_js_version: "tool_boot_js"'];
+        if (!required.every((field) => fields.has(field))) fail(`Native tool lost its shared shell or locale route: ${path}`);
+      }
+    }
   }
   assertOutput(join(published, 'shared'), { requireIndex: false });
-  for (const file of ['boot.js', 'copy-feedback.mjs', 'directory.js', 'directory.css', 'icons.svg', 'redirect.js', 'runtime.js', 'tool.css']) {
+  for (const file of ['boot.js', 'copy-feedback.mjs', 'directory.js', 'directory.css', 'icons.svg', 'redirect.js', 'runtime.js', 'tool.css', 'tool-header.css']) {
     if (!existsSync(join(published, 'shared', file))) fail(`Missing shared asset: ${file}`);
   }
   for (const name of readdirSync(published)) {

@@ -411,6 +411,33 @@ def theme_preferences(base, browser):
     plain.close()
 
 
+def shared_locale_control(base, browser):
+    geometry = '''el => {
+      const s = getComputedStyle(el);
+      return [s.fontSize, s.fontWeight, s.lineHeight, s.borderStyle, s.borderRadius, s.gap,
+              el.getBoundingClientRect().height, el.querySelector('svg').getBoundingClientRect().width];
+    }'''
+    for theme in ('light', 'dark'):
+        context = browser.new_context(viewport={'width': 390, 'height': 820}, color_scheme=theme,
+                                      java_script_enabled=False, service_workers='block')
+        page = context.new_page()
+        page.goto(base + '/zh/', wait_until='load')
+        control = page.locator('.site-header .locale-control')
+        expect(control).to_have_accessible_name('English')
+        expected = control.evaluate(geometry)
+        assert expected[-2:] == [44, 18], expected
+        for route in ('/en/genplant/', '/games/strata-courts/zh/guide/',
+                      '/tools/ai-prices/zh/', '/tools/spatial-soundfield/zh/',
+                      '/tools/pholo/zh/', '/tools/seu-charging/zh/'):
+            response = page.goto(base + route, wait_until='load')
+            assert response and response.ok, route
+            control = page.locator(':is(.site-header, .kt-header) .locale-control')
+            expect(control).to_be_visible()
+            assert control.evaluate(geometry) == expected, route
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), route
+        context.close()
+
+
 def games_and_tool_themes(base, browser):
     context = browser.new_context(viewport={'width': 390, 'height': 780}, color_scheme='dark',
                                   reduced_motion='reduce', service_workers='block')
@@ -607,6 +634,7 @@ def main():
             search_input_updates(args.url.rstrip('/'), browser)
             portfolio_dialog(args.url.rstrip('/'), browser)
             theme_preferences(args.url.rstrip('/'), browser)
+            shared_locale_control(args.url.rstrip('/'), browser)
             games_and_tool_themes(args.url.rstrip('/'), browser)
             readable_game_guides(args.url.rstrip('/'), browser)
             scrollable_tool_tables(args.url.rstrip('/'), browser)

@@ -1,0 +1,5 @@
+{% include site-theme.html chrome_only=include.chrome_only scheme=include.scheme %}
+{% include site-theme-runtime.html %}
+<link rel="stylesheet" href="{{ '/tools/shared/tool-header.css' | relative_url }}?v={{ site.asset_versions.tool_header_css }}">
+{% include locale-control-assets.html %}
+{% include site-locale.html %}

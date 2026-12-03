@@ -18,7 +18,7 @@
     <div class="site-tools">
       {% include theme-toggle.html lang=document_lang class='tool-btn' %}
 
-      {% include locale-switch.html class='tool-btn locale-link' %}
+      {% include locale-switch.html %}
 
       <button class="tool-btn" id="searchOpen" type="button" hidden aria-label="{% if document_lang == 'zh-CN' %}站内搜索{% else %}Search site{% endif %}" title="{% if document_lang == 'zh-CN' %}站内搜索{% else %}Search site{% endif %}" aria-haspopup="dialog" aria-controls="searchPage">
         {% include ui-icon.html name='search' %}

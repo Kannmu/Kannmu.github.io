@@ -37,20 +37,6 @@ body, body.sp-body { font-size: 1.125rem; letter-spacing: 0; -webkit-font-smooth
 .kt .kt-title p:first-child, .kt .kt-footer { font-size: .9375rem; }
 .kt-nav-link, .kt-brand { min-height: 44px; }
 .kt-brand > span { display: grid; place-items: center; width: 1.65em; height: 1.65em; border: 1px solid currentColor; border-radius: 50%; }
-.locale-link, .kt .kt-language {
-  display: inline-flex;
-  align-items: center;
-  gap: .375rem;
-  min-height: 44px;
-  padding-inline: .48rem;
-  border: 1px solid var(--chrome-line, var(--kt-line));
-  border-radius: 6px;
-  font: 600 .9375rem/1.25 var(--ui-sans);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.kt .kt-language:is(:hover, :focus-visible) { background: var(--kt-tint); }
-.kt .kt-language svg:first-child { width: 18px; height: 18px; }
 .kt-footer > div { flex-wrap: wrap; justify-content: flex-start; gap: .3rem 1rem; }
 .kt .kt-button { min-height: 44px; font: 600 1rem/1.25 var(--ui-sans); }
 .kt .kt-field { font-size: 1rem; }

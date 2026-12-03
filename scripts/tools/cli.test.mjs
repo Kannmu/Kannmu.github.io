@@ -35,9 +35,17 @@ function fixture(t) {
   };
   const metadata = (id, extra = {}) => put(join(app(id), 'tool.json'), {
     name: `${id} & <Example>`, group: 'data', subgroup: 'general', category: 'Test', description: 'Example tool',
-    mark: id.slice(0, 2).toUpperCase(), tags: ['example'], access: 'Local', ...extra,
+    mark: id.slice(0, 2).toUpperCase(), tags: ['example'], access: 'Local',
+    ...(existsSync(join(app(id), 'main.js')) ? {
+      copy: { name: `${id} & <Example>`, description: 'Example tool', zh: { name: '工具示例', description: '示例说明' } },
+      guide: { en: { intro: 'Try the example.', steps: ['Enter text.'] }, 'zh-CN': { intro: '试用示例。', steps: ['输入文本。'] } },
+    } : {}), ...extra,
   });
-  return { root, catalog, app, web, run, metadata };
+  const publishCustom = (id, driver = 'prebuilt') => {
+    put(join(app(id), 'build.json'), { driver, shell: 'custom' });
+    return run(['publish', id]);
+  };
+  return { root, catalog, app, web, run, metadata, publishCustom };
 }
 
 test('scaffold and publish multiple native tools, keeping workspaces private', (t) => {
@@ -52,8 +60,14 @@ test('scaffold and publish multiple native tools, keeping workspaces private', (
   put(join(app('text-count'), '.env.local'), 'PRIVATE_EXAMPLE=not-published');
   run(['publish', '--all']);
   for (const id of ['text-count', 'json-format']) {
-    assert.match(read(join(web(id), 'index.html')), /&amp; &lt;Example&gt;/);
-    assert.match(read(join(web(id), 'index.html')), /\.\.\/shared\/boot\.js/);
+    const english = read(join(web(id), 'index.html'));
+    const chinese = read(join(web(id), 'zh/index.html'));
+    assert.match(english, /lang: "en"/);
+    assert.match(chinese, /lang: "zh-CN"/);
+    for (const route of [english, chinese]) {
+      assert.match(route, /layout: standalone-tool[\s\S]*tool_js: "\/tools\/shared\/boot\.js"/);
+      assert.doesNotMatch(route, /<html|kt-header/);
+    }
     assert.ok(existsSync(join(web(id), 'app.js')));
     assert.equal(existsSync(join(web(id), '.env.local')), false);
     assert.equal(existsSync(join(web(id), 'tool.json')), false);
@@ -88,10 +102,10 @@ test('scaffold and publish multiple native tools, keeping workspaces private', (
 });
 
 test('publishing does not replace a localized app or discard either route', (t) => {
-  const { app, web, run, metadata } = fixture(t);
-  run(['new', 'path-tool']);
+  const { app, web, run, metadata, publishCustom } = fixture(t);
   metadata('path-tool');
-  run(['publish', 'path-tool']);
+  put(join(app('path-tool'), 'dist/index.html'), '<html><head></head><body></body></html>');
+  publishCustom('path-tool');
   const english = join(web('path-tool'), 'index.html');
   const chinese = join(web('path-tool'), 'zh/index.html');
   put(english, '---\nlayout: localized-app\nlang: en\n---\n');
@@ -166,7 +180,7 @@ test('protects unmanaged redirects and rejects traversal and duplicate routes', 
 });
 
 test('passes the isolated output path through an npm build, including spaces', (t) => {
-  const { app, web, run, metadata } = fixture(t);
+  const { app, web, metadata, publishCustom } = fixture(t);
   metadata('npm-tool');
   put(join(app('npm-tool'), 'package.json'), { scripts: { build: 'node build.cjs' } });
   put(join(app('npm-tool'), 'build.cjs'), `
@@ -177,18 +191,19 @@ test('passes the isolated output path through an npm build, including spaces', (
     fs.mkdirSync(output, { recursive: true });
     fs.writeFileSync(path.join(output, 'index.html'), '<html>\\r\\n<head></head>\\r\\n<body>Example</body></html>');
   `);
-  run(['publish', 'npm-tool']);
+  publishCustom('npm-tool', 'vite');
   const published = read(join(web('npm-tool'), 'index.html'));
   assert.match(published, /kannmu\.top\/tools\/npm-tool\//);
   assert.doesNotMatch(published, /\r/);
 });
 
 test('preserves verification without reintroducing the ad runtime and renders editorial notes through Jekyll', (t) => {
-  const { root, app, web, run, metadata } = fixture(t);
+  const { root, app, web, run, metadata, publishCustom } = fixture(t);
   metadata('notes-tool');
   put(join(app('notes-tool'), 'dist/index.html'), '<html><head><link rel="alternate" type="application/json" href="/api/catalog.json"><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-123"></script></head><body><div id="app"></div></body></html>');
   put(join(root, 'docs/_includes/static-tools/notes-tool.html'), '<section><h1>Worked example</h1></section>');
-  run(['publish', 'notes-tool']);
+  assert.match(run(['publish', 'notes-tool'], 1).stderr, /New tools use the shared native shell/);
+  publishCustom('notes-tool');
   const page = read(join(web('notes-tool'), 'index.html'));
   assert.match(page, /^---\nlayout: null\npermalink: \/tools\/notes-tool\/\nsitemap: true/);
   assert.match(page, /<meta name="google-adsense-account" content="ca-pub-123">/);
@@ -207,6 +222,7 @@ test('keeps verified static tools ad-free even with the legacy catalog flag', (t
   for (const id of ['with-notes', 'without-notes']) {
     metadata(id, { ads: true });
     put(join(app(id), 'dist/index.html'), html);
+    put(join(app(id), 'build.json'), { driver: 'prebuilt', shell: 'custom' });
   }
   put(join(root, 'docs/_includes/static-tools/with-notes.html'), '<section id="tool-notes">Worked example</section>');
   run(['publish', 'with-notes', 'without-notes']);
@@ -223,11 +239,11 @@ test('keeps verified static tools ad-free even with the legacy catalog flag', (t
 });
 
 test('publishes an optional header before the tool without duplicating the footer', (t) => {
-  const { root, app, web, run, metadata } = fixture(t);
+  const { root, app, web, metadata, publishCustom } = fixture(t);
   metadata('with-header', { localized_urls: { 'zh-CN': '/tools/with-header/?lang=zh-CN' } });
   put(join(app('with-header'), 'dist/index.html'), '<html><head></head><body class="example"><div id="app"></div></body></html>');
   put(join(root, 'docs/_includes/static-tools/with-header-header.html'), '<details>Quick start</details>');
-  run(['publish', 'with-header']);
+  publishCustom('with-header');
   const page = read(join(web('with-header'), 'index.html'));
   assert.match(page, /<body class="example">\s*\{% include static-tools\/with-header-header\.html %\}\s*<div id="app">/);
   assert.match(page, /\{% include tool-guide-assets\.html editorial=true %\}/);
@@ -235,10 +251,10 @@ test('publishes an optional header before the tool without duplicating the foote
 });
 
 test('republishing a query-localized tool keeps the shared language script', (t) => {
-  const { app, web, run, metadata } = fixture(t);
+  const { app, web, metadata, publishCustom } = fixture(t);
   metadata('bilingual-tool', { localized_urls: { 'zh-CN': '/tools/bilingual-tool/?lang=zh-CN' } });
   put(join(app('bilingual-tool'), 'dist/index.html'), '<html><head><title>Example</title></head><body>Example</body></html>');
-  run(['publish', 'bilingual-tool']);
+  publishCustom('bilingual-tool');
   const page = read(join(web('bilingual-tool'), 'index.html'));
   assert.match(page, /^---\nlayout: null\npermalink: \/tools\/bilingual-tool\/\nsitemap: true\n---\n<html>/);
   assert.match(page, /<head>\s*\{% include site-locale.html query=true %\}/);
@@ -255,7 +271,7 @@ test('appends new releases and preserves visibility and order when republishing'
   const { group, subgroup, ...unlisted } = manifest.tools.pop();
   manifest.unlisted = [unlisted];
   put(catalog, manifest);
-  put(join(app('lab-tool'), 'tool.json'), { description: 'New lab copy' });
+  put(join(app('lab-tool'), 'tool.json'), { description: 'New lab copy', copy: { ...unlisted.copy, description: 'New lab copy' } });
   run(['new', 'third-tool']);
   metadata('third-tool');
   metadata('first-tool', { description: 'New first tool copy' });
@@ -269,4 +285,13 @@ test('appends new releases and preserves visibility and order when republishing'
   run(['check']);
   metadata('third-tool', { legacy: ['/Old Lab/'] });
   assert.match(run(['publish', 'third-tool'], 1).stderr, /duplicate route/);
+});
+
+test('check rejects a missing locale on a generated tool', (t) => {
+  const { web, run, metadata } = fixture(t);
+  run(['new', 'shared-tool']);
+  metadata('shared-tool');
+  run(['publish', 'shared-tool']);
+  rmSync(join(web('shared-tool'), 'zh/index.html'));
+  assert.match(run(['check'], 1).stderr, /Native tool lost its shared shell or locale route/);
 });
