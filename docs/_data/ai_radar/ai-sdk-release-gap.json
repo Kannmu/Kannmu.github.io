@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-sdk-release-gap",
-  "updated_at": "2026-12-02T00:21:37.105Z",
+  "updated_at": "2026-12-03T05:36:06.852Z",
   "sources": [
     {
       "name": "npm: replicate",
@@ -60,12 +60,20 @@
       "url": "https://pypi.org/pypi/qdrant-client/1.20.0/json"
     },
     {
+      "name": "npm: @google/genai",
+      "url": "https://registry.npmjs.org/%40google%2Fgenai"
+    },
+    {
+      "name": "PyPI: google-genai",
+      "url": "https://pypi.org/pypi/google-genai/3.7.0/json"
+    },
+    {
       "name": "npm: openai",
       "url": "https://registry.npmjs.org/openai"
     },
     {
       "name": "PyPI: openai",
-      "url": "https://pypi.org/pypi/openai/3.62.0/json"
+      "url": "https://pypi.org/pypi/openai/3.62.2/json"
     },
     {
       "name": "npm: @anthropic-ai/sdk",
@@ -74,14 +82,6 @@
     {
       "name": "PyPI: anthropic",
       "url": "https://pypi.org/pypi/anthropic/2.16.0/json"
-    },
-    {
-      "name": "npm: @google/genai",
-      "url": "https://registry.npmjs.org/%40google%2Fgenai"
-    },
-    {
-      "name": "PyPI: google-genai",
-      "url": "https://pypi.org/pypi/google-genai/3.6.1/json"
     },
     {
       "name": "npm: groq-sdk",
@@ -99,11 +99,11 @@
     },
     {
       "key": "js_leading",
-      "value": 6
+      "value": 7
     },
     {
       "key": "python_leading",
-      "value": 5
+      "value": 4
     },
     {
       "key": "median_gap_days",
@@ -129,7 +129,7 @@
     },
     {
       "label": "Mistral AI",
-      "value": 1.283391
+      "value": 0.4229962
     },
     {
       "label": "Together AI",
@@ -140,16 +140,16 @@
       "value": 0.05810489
     },
     {
+      "label": "Google Gen AI",
+      "value": 0.03118463
+    },
+    {
       "label": "OpenAI",
-      "value": 0.00914698
+      "value": 0.0082115
     },
     {
       "label": "Anthropic",
       "value": 0.004250392
-    },
-    {
-      "label": "Google Gen AI",
-      "value": 0.003772321
     },
     {
       "label": "Groq",
@@ -219,17 +219,17 @@
     },
     {
       "id": "mistral",
-      "url": "https://www.npmjs.com/package/@mistralai/mistralai/v/4.0.0",
+      "url": "https://www.npmjs.com/package/@mistralai/mistralai/v/4.1.0",
       "cells": {
         "provider": "Mistral AI",
         "js_package": "@mistralai/mistralai",
-        "js_version": "4.0.0",
-        "js_published": "2026-11-30T15:04:06.374Z",
+        "js_version": "4.1.0",
+        "js_published": "2026-12-02T08:01:18.186Z",
         "python_package": "mistralai",
         "python_version": "3.11.0",
         "python_published": "2026-12-01T21:52:11.314811Z",
-        "leading": "Python",
-        "gap_days": 1.283391
+        "leading": "JavaScript",
+        "gap_days": 0.4229962
       }
     },
     {
@@ -263,18 +263,33 @@
       }
     },
     {
+      "id": "google-gen-ai",
+      "url": "https://www.npmjs.com/package/@google/genai/v/3.7.0",
+      "cells": {
+        "provider": "Google Gen AI",
+        "js_package": "@google/genai",
+        "js_version": "3.7.0",
+        "js_published": "2026-12-03T00:38:21.457Z",
+        "python_package": "google-genai",
+        "python_version": "3.7.0",
+        "python_published": "2026-12-02T23:53:27.105399Z",
+        "leading": "JavaScript",
+        "gap_days": 0.03118463
+      }
+    },
+    {
       "id": "openai",
-      "url": "https://www.npmjs.com/package/openai/v/7.67.0",
+      "url": "https://www.npmjs.com/package/openai/v/7.68.0",
       "cells": {
         "provider": "OpenAI",
         "js_package": "openai",
-        "js_version": "7.67.0",
-        "js_published": "2026-12-01T23:10:55.069Z",
+        "js_version": "7.68.0",
+        "js_published": "2026-12-02T02:47:48.830Z",
         "python_package": "openai",
-        "python_version": "3.62.0",
-        "python_published": "2026-12-01T22:57:44.769916Z",
+        "python_version": "3.62.2",
+        "python_published": "2026-12-02T02:35:59.356391Z",
         "leading": "JavaScript",
-        "gap_days": 0.00914698
+        "gap_days": 0.0082115
       }
     },
     {
@@ -290,21 +305,6 @@
         "python_published": "2026-12-01T16:39:39.970094Z",
         "leading": "JavaScript",
         "gap_days": 0.004250392
-      }
-    },
-    {
-      "id": "google-gen-ai",
-      "url": "https://www.npmjs.com/package/@google/genai/v/3.6.1",
-      "cells": {
-        "provider": "Google Gen AI",
-        "js_package": "@google/genai",
-        "js_version": "3.6.1",
-        "js_published": "2026-11-18T22:24:12.732Z",
-        "python_package": "google-genai",
-        "python_version": "3.6.1",
-        "python_published": "2026-11-18T22:18:46.803441Z",
-        "leading": "JavaScript",
-        "gap_days": 0.003772321
       }
     },
     {

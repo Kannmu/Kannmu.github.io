@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-02T00:21:22Z",
+  "generated_at": "2026-12-03T05:36:04Z",
   "start": "2022-01-03",
   "through": "2026-11-23",
   "markers": [
@@ -14399,6 +14399,33 @@
             "surpasses": 3,
             "surpassing": 1,
             "underscores": 1
+          }
+        },
+        {
+          "week": "2026-11-23",
+          "texts": 240,
+          "words": 48801,
+          "matches": 7,
+          "pairs": 46744,
+          "unseen": 27029,
+          "rate": 1.434396836,
+          "index": 72.2,
+          "unseen_rate": 57.823464,
+          "rolling": {
+            "texts": 960,
+            "words": 196533,
+            "matches": 32,
+            "pairs": 188254,
+            "unseen": 109261,
+            "rate": 1.628225285,
+            "index": 81.9,
+            "unseen_rate": 58.039139
+          },
+          "term_counts": {
+            "aligns": 3,
+            "emphasizing": 1,
+            "surpasses": 2,
+            "surpassing": 1
           }
         }
       ]
