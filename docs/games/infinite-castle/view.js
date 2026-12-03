@@ -182,7 +182,8 @@ export class PalaceView {
     if(this.camera.far!==reach+8) { this.camera.far=reach+8; this.camera.updateProjectionMatrix(); }
     this.fogRange.value = reach;
     const lens = Math.tan(this.camera.fov * Math.PI / 360);
-    const budget = this.coarse ? 920000 : 2550000;
+    // Software rasterizers shade every HDR pixel on the CPU, even on a large desktop display.
+    const budget = this.occlusion ? 160000 : this.coarse ? 920000 : 2550000;
     const pixelRatio = Math.min(globalThis.devicePixelRatio || 1, this.coarse ? 1.15 : 1.5,
       Math.sqrt(budget / (this.width * this.height))) * quality[this.tier];
     const width = Math.max(1, Math.floor(this.width * pixelRatio));

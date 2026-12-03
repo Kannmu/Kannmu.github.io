@@ -9,7 +9,10 @@ from playwright.sync_api import expect, sync_playwright
 
 
 def frame_stats(page, output=None, name='castle'):
-    image = Image.open(BytesIO(page.locator('#city').screenshot())).convert('RGB')
+    # Capture the composited canvas region without waiting for element actionability.
+    bounds = page.locator('#city').bounding_box()
+    assert bounds and bounds['width'] > 0 and bounds['height'] > 0, bounds
+    image = Image.open(BytesIO(page.screenshot(clip=bounds, timeout=90000))).convert('RGB')
     if output:
         image.save(output / (name + '.png'))
     w, h = image.size
@@ -189,14 +192,16 @@ def main():
         page = desktop.new_page()
         check_page(page, errors)
         page.on('worker', lambda worker: workers.append(worker.url))
+        # Run the independent lighting probes before the streamed world occupies the GPU.
+        page.goto(f'{base}/robots.txt', wait_until='domcontentloaded')
+        check_voxel_shadow(page)
+        check_gpu_propagation(page, args.require_webgpu)
         page.goto(f'{base}/games/infinite-castle/?seed=lantern-court', wait_until='domcontentloaded')
         expect(page.locator('#castle')).to_have_attribute('data-preview', 'true', timeout=60000)
         expect(page.locator('#enter')).to_be_enabled()
         title_size, title_contrast = frame_stats(page, args.screenshots, 'title')
         assert title_contrast > 6, (title_size, title_contrast)
         assert page.evaluate('document.pointerLockElement === null && !window.testPointerLockRequests.length')
-        check_voxel_shadow(page)
-        check_gpu_propagation(page, args.require_webgpu)
         if args.require_webgpu:
             expect(page.locator('#castle')).to_have_attribute('data-backend', 'webgpu')
 
