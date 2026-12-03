@@ -99,7 +99,7 @@ jobs:
             if grep -Eq '^(docs/games/strata-courts/|docs/_includes/strata-courts(-guide|-boot)?\.html$|docs/_data/strata-courts\.yml$|scripts/games/[^/]*strata-courts[^/]*\.py$)' <<< "$changed"; then
               run_strata_courts=true
             fi
-            if grep -Eq '^(docs/games/infinite-castle/|docs/assets/vendor/three/(three\.module|three\.core)\.js$|docs/_includes/infinite-castle(-guide)?\.html$|docs/_data/infinite_castle\.yml$|scripts/games/infinite-castle-smoke\.py$)' <<< "$changed"; then
+            if grep -Eq '^(docs/games/infinite-castle/|docs/_headers$|docs/_includes/infinite-castle(-guide)?\.html$|docs/_data/infinite_castle\.yml$|scripts/(games/infinite-castle-smoke|serve-site)\.py$)' <<< "$changed"; then
               run_infinite_castle=true
             fi
           else
@@ -146,8 +146,6 @@ jobs:
           node-version: '22'
       - name: Check site asset fingerprints
         run: python3 -B scripts/asset-versions.py
-      - name: Check Infinite Castle bundles match their sources
-        run: bash scripts/games/infinite-castle-bundles.sh --check
       - name: Check Strata Courts native browser bundles
         run: python3 -B scripts/games/strata-courts-bundles.py --check
       - name: Check shared toolbox JavaScript syntax
@@ -203,7 +201,7 @@ jobs:
           python -B scripts/tools/directory-smoke.py "$origin"
           if [[ "$RUN_STRATA_COURTS" == 'true' ]]; then python -B scripts/games/strata-courts-fps-smoke.py "$origin"; fi
           if [[ "$RUN_STRATA_COURTS" == 'true' ]]; then sleep 60; python -B scripts/games/strata-courts-scene-smoke.py "$origin" --profile-only; fi
-          if [[ "$RUN_INFINITE_CASTLE" == 'true' ]]; then python -B scripts/games/infinite-castle-smoke.py "$origin"; fi
+          if [[ "$RUN_INFINITE_CASTLE" == 'true' ]]; then python -B scripts/games/infinite-castle-smoke.py "$origin" --channel chromium; fi
           python -B scripts/tools/guide-smoke.py "$origin"
           python -B scripts/tools/undercover-pair-lab-smoke.py "$origin"
           python -B scripts/tools/tool-feedback-smoke.py "$origin" --channel chromium

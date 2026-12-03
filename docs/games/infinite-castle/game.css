@@ -65,6 +65,9 @@ body {
   visibility: hidden;
   inline-size: 100%;
   block-size: 100%;
+}
+
+#castle[data-session='playing'] #city {
   touch-action: none;
 }
 
@@ -288,6 +291,8 @@ body {
   text-wrap: pretty;
 }
 
+#status:empty { margin: 0; }
+
 #castle[data-session='error'] #status {
   color: #ffd1bc;
 }
@@ -369,6 +374,10 @@ body {
   padding: 0.33rem 0.6rem;
   min-block-size: 1.75rem;
   color: #ffe4ab;
+}
+
+@media (pointer: coarse) {
+  .castle-performance summary { min-block-size: 2.75rem; }
 }
 
 .castle-performance pre {

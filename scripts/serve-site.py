@@ -8,7 +8,11 @@ from pathlib import Path
 
 class SiteHandler(SimpleHTTPRequestHandler):
     # Windows file associations can otherwise serve modules as text/plain.
-    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".mjs": "text/javascript"}
+    extensions_map = {
+        **SimpleHTTPRequestHandler.extensions_map,
+        ".js": "text/javascript",
+        ".mjs": "text/javascript",
+    }
 
 
 def main():

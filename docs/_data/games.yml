@@ -32,11 +32,11 @@ games:
     tags: [3D, exploration, sandbox, WFC, procedural, architecture, first-person, 无限城, 鬼灭之刃, 探索]
     copy:
       name: Infinite Castle
-      description: Walk or glide through a lantern-lit castle that stretches in every direction.
+      description: Walk or fly through a lantern-lit castle that stretches in every direction.
       access: Play in your browser
       zh:
         name: 无限城
-        description: 在暖灯、悬桥和倒悬楼阁之间步行或浮游，探索一座向四周与上下不断延伸的城。
+        description: 在灯火通明的无限城步行或飞行，探索一座向四面八方延伸的城。
         access: 打开浏览器即可游玩
   - id: strata-courts
     group: exploration

@@ -8,6 +8,8 @@ from pathlib import Path
 
 
 DOCS = Path(__file__).resolve().parents[1] / 'docs'
+CASTLE = DOCS / 'games/infinite-castle'
+CASTLE_ENTRY = CASTLE / 'app.js'
 ASSETS = {
     'site_css': 'css/site.css',
     'site_palette': 'css/site-palette.css',
@@ -41,8 +43,11 @@ ASSETS = {
         *(p.name for p in sorted((DOCS / 'games/strata-courts').glob('gpu-light-*.wgsl'))),
         *(p.relative_to(DOCS / 'games/strata-courts').as_posix() for p in sorted((DOCS / 'games/strata-courts/assets').glob('*'))))),
     'infinite_castle_css': 'games/infinite-castle/game.css',
-    'infinite_castle_runtime': tuple('games/infinite-castle/' + path for path in (
-        'app.min.js', 'view.min.js', 'district.worker.min.js', 'cluster-lights.worker.min.js')),
+    'infinite_castle_runtime': (
+        CASTLE_ENTRY.relative_to(DOCS).as_posix(),
+        *(p.relative_to(DOCS).as_posix() for p in
+          sorted(CASTLE.rglob('*'), key=lambda p: p.as_posix())
+          if p.suffix in {'.js', '.mjs', '.wgsl'} and p != CASTLE_ENTRY and p.is_file())),
 }
 
 
