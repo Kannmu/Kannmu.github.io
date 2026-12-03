@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { RoomNetwork } from '../../docs/tools/spatial-soundfield/audio-dsp.js';
-import { responseEnvelope } from '../../docs/tools/spatial-soundfield/audio-space.js';
+import { HeadTiming, RoomNetwork } from '../../docs/tools/spatial-soundfield/audio-dsp.js';
+import { BUS_CHANNELS, responseEnvelope } from '../../docs/tools/spatial-soundfield/audio-space.js';
 import { collectOrphanAudio, exportLibrary, importLibrary, loadState, newTrack, persist, readShare, registerAudioTab, saveMix, shareHash } from '../../docs/tools/spatial-soundfield/field-state.js';
 
 const legacyDevices = { volume: .96, spatialMode: 'stereo', masterMuted: true };
@@ -157,6 +157,24 @@ test('mono sources produce a late tail in both ears and the hall outlasts the st
   const hall = lateEnergy('hall');
   assert.ok(study.every(energy => energy > 0 && Number.isFinite(energy)));
   assert.ok(hall.every((energy, ear) => Number.isFinite(energy) && energy > study[ear]));
+});
+
+test('calibration adjusts the ear timing for a side source around the neutral HRTF', () => {
+  function difference(width) {
+    const timing = new HeadTiming(48000);
+    const inputs = Array.from({ length: BUS_CHANNELS }, () => []);
+    const signal = new Float32Array(128);
+    const output = [new Float32Array(128), new Float32Array(128)];
+    for (let step = 0; step < 240; step++) timing.process(inputs, output, width);
+    signal[0] = 1;
+    inputs[10] = [signal, signal]; // Right at ear height.
+    timing.process(inputs, output, width);
+    const arrival = output.map(ear => ear.reduce((sum, sample, index) => sum + sample * index, 0));
+    return arrival[0] - arrival[1];
+  }
+  assert.equal(difference(.5), 0);
+  assert.ok(difference(1) > 14);
+  assert.ok(difference(0) < -14);
 });
 
 test('a thunder response peaks after four seconds and ends after sixteen', () => {

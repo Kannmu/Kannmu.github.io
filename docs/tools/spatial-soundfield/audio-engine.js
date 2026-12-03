@@ -24,6 +24,7 @@ const identity = (track) => track.custom ? `local:${track.audioKey ?? track.uid}
 const errorWithCode = (message, code) => Object.assign(new Error(message), { code });
 
 const sampleErrorCode = (error) => error?.code === 'sample-budget' ? 'sample-budget' : 'sample-failed';
+const canSynthesize = (definition) => !definition.custom && (!definition.recordingOnly || Boolean(definition.event));
 
 function trackSettings(track, state, seconds) {
   const scene = state.scene || state, device = state.device || state;
@@ -95,7 +96,7 @@ export class SpatialAudioEngine {
 
   async setup(context) {
     if (!context.audioWorklet) throw errorWithCode('AudioWorklet requires a secure context.', 'unsupported');
-    await context.audioWorklet.addModule(new URL('./audio-worklet.js', import.meta.url));
+    await context.audioWorklet.addModule(new URL('./audio-worklet.js?v=9', import.meta.url));
     this.mix = context.createGain();
     this.reverb = new AudioWorkletNode(context, 'soundfield-room', { channelCount: 2, channelCountMode: 'explicit', outputChannelCount: [2] });
     this.reverb.connect(this.mix);
@@ -103,12 +104,18 @@ export class SpatialAudioEngine {
     this.spatialBus = context.createChannelSplitter(BUS_CHANNELS);
     this.hrtfMix = context.createGain(); this.stereoMix = context.createGain();
     this.hrtfMix.connect(this.mix); this.stereoMix.connect(this.mix);
+    const timing = new AudioWorkletNode(context, 'soundfield-head-timing', {
+      numberOfInputs: BUS_CHANNELS, channelCount: 2, channelCountMode: 'explicit', outputChannelCount: [2],
+    });
+    this.headWidth = timing.parameters.get('width');
+    timing.connect(this.hrtfMix);
+    timing.onprocessorerror = () => this.report(errorWithCode('The headphone timing processor stopped.', 'worklet'), 'worklet');
     for (let lane = 0; lane < BUS_CHANNELS; lane++) {
       const a = TAU * (lane % BEARINGS) / BEARINGS, h = HEIGHTS[Math.floor(lane / BEARINGS)];
       const panner = context.createPanner();
       panner.rolloffFactor = 0; panner.panningModel = 'HRTF';
       panner.positionX.value = Math.sin(a); panner.positionZ.value = -Math.cos(a); panner.positionY.value = Math.tan(h);
-      this.spatialBus.connect(panner, lane).connect(this.hrtfMix);
+      this.spatialBus.connect(panner, lane).connect(timing, 0, lane);
       if (h === 0) {
         const speaker = context.createStereoPanner(); speaker.pan.value = Math.sin(a);
         this.spatialBus.connect(speaker, lane).connect(this.stereoMix);
@@ -290,6 +297,7 @@ export class SpatialAudioEngine {
     const stereo = device.spatialMode === 'stereo' ? 1 : 0;
     this.ramp(this.stereoMix.gain, stereo, time, .15);
     this.ramp(this.hrtfMix.gain, 1 - stereo, time, .15);
+    this.ramp(this.headWidth, number(device.space, .5, 0, 1), time, .15);
     const muteChanged = this.masterMuted !== Boolean(device.masterMuted);
     this.masterMuted = Boolean(device.masterMuted);
     const level = this.masterMuted ? 0 : number(device.volume, .72, 0, 1);
@@ -414,7 +422,8 @@ export class SpatialAudioEngine {
     const settings = { ...this.spatialSettings(track, state, .08, entry.definition), level: 0 };
     const source = new AudioWorkletNode(this.context, 'soundfield-source', {
       numberOfInputs: 1, numberOfOutputs: 3, outputChannelCount: [BUS_CHANNELS, 2, 2],
-      channelCount: 2, channelCountMode: 'explicit', processorOptions: { definition: entry.definition, settings },
+      channelCount: 2, channelCountMode: 'explicit',
+      processorOptions: { definition: entry.definition, generate: canSynthesize(entry.definition), settings },
     });
     source.port.onmessage = ({ data }) => {
       if (data.type === 'sample') {
@@ -704,7 +713,7 @@ export class SpatialAudioEngine {
     if (fadeIn === JUMP_FADE) gain.gain.setValueCurveAtTime(FADE_IN, when, fadeIn);
     else gain.gain.linearRampToValueAtTime(1, when + fadeIn);
     loop.connect(gain).connect(entry.source);
-    const head = { gain, stop: () => { try { loop.stop(); } catch { /* ended */ } clean(); } };
+    const head = { gain, offset, stop: () => { try { loop.stop(); } catch { /* ended */ } clean(); } };
     const clean = () => { loop.disconnect(); gain.disconnect(); entry.recordingHeads.delete(head); };
     entry.recordingHeads.add(head);
     loop.onended = clean;
@@ -720,7 +729,11 @@ export class SpatialAudioEngine {
       if (!entry.active || entry.failed) return;
       const jump = Math.max(target, this.context.currentTime + .045);
       const span = clip.buffer.duration - clip.loopStart;
-      const offset = clip.loopStart + Math.random() * span;
+      const played = Math.min(jump - previousStart, span - 2);
+      const available = span - played;
+      const margin = Math.min(JUMP_FADE, available * .5);
+      const next = previous.offset - clip.loopStart + jump - previousStart + margin + Math.random() * (available - 2 * margin);
+      const offset = clip.loopStart + next % span;
       const fresh = this.recordingHead(entry, clip, jump, offset, JUMP_FADE);
       previous.gain.gain.setValueCurveAtTime(FADE_OUT, jump, JUMP_FADE);
       previous.endAt(jump + JUMP_FADE + .025);
@@ -748,7 +761,7 @@ export class SpatialAudioEngine {
         this.scheduleRecordingJump(entry, clip, initial, time);
       }
     } catch (error) {
-      if (entry.active) this.report(error, sampleErrorCode(error), { uid: entry.uid, soundId: entry.definition.id, cause: error.code, slot: 'loop', fallback: !entry.definition.custom });
+      if (entry.active) this.report(error, sampleErrorCode(error), { uid: entry.uid, soundId: entry.definition.id, cause: error.code, slot: 'loop', fallback: canSynthesize(entry.definition) });
     }
   }
 
@@ -815,7 +828,7 @@ export class SpatialAudioEngine {
       if (loop) void this.useLoop(entry, loop, () => this.fetchSample(loop));
       if (event) void this.useSample(entry, 'event', event, () => this.fetchSample(event));
     } catch (error) {
-      if (entry.active) this.report(error, 'sample-failed', { uid: entry.uid, soundId: entry.definition.id, slot: 'manifest', fallback: true });
+      if (entry.active) this.report(error, 'sample-failed', { uid: entry.uid, soundId: entry.definition.id, slot: 'manifest', fallback: canSynthesize(entry.definition) });
     }
   }
 

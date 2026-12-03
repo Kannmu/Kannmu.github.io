@@ -1,4 +1,4 @@
-import { BEARINGS, TAU, clamp, mix, radialAir, radialLevel, roomFor } from './audio-space.js';
+import { BEARINGS, BUS_CHANNELS, HEIGHTS, TAU, clamp, mix, radialAir, radialLevel, roomFor } from './audio-space.js';
 
 const cp = (cut, rate) => 1 - Math.exp(-TAU * cut / rate);
 const MODES = [-.78, .78, -2.35, 2.35];
@@ -33,6 +33,24 @@ class Diffuser {
   }
 }
 
+class BandPeak {
+  constructor(hz, q, rate) {
+    const angle = Math.min(.92 * Math.PI, TAU * hz / rate);
+    const alpha = Math.sin(angle) / (2 * q);
+    this.b = alpha / (1 + alpha);
+    this.a1 = -2 * Math.cos(angle) / (1 + alpha);
+    this.a2 = (1 - alpha) / (1 + alpha);
+    this.z1 = this.z2 = 0;
+  }
+
+  step(x) {
+    const y = this.b * x + this.z1;
+    this.z1 = this.z2 - this.a1 * y;
+    this.z2 = -this.b * x - this.a2 * y;
+    return y;
+  }
+}
+
 export class SourceAcoustics {
   constructor(rate) {
     this.rate = rate;
@@ -46,7 +64,11 @@ export class SourceAcoustics {
       first: new Diffuser(Math.round(rate * [.0023, .0037, .0053, .0071][i]), [.48, -.51, .55, -.57][i]),
       second: new Diffuser(Math.round(rate * [.0131, .0173, .0197, .0239][i]), [-.59, -.64, .62, .60][i]),
     }));
-    this.hp = cp(25, rate); this.lo = cp(240, rate); this.mid = cp(2200, rate); this.cavityLo = cp(115, rate); this.cavityHi = cp(580, rate);
+    this.hp = cp(25, rate); this.lo = cp(180, rate); this.mid = cp(2400, rate);
+    this.windowFrame = new BandPeak(195, 1.25, rate);
+    this.rearBody = new BandPeak(1200, .9, rate);
+    this.rearEdge = new BandPeak(5600, 1, rate);
+    this.rearAir = new BandPeak(10800, 1.3, rate);
     this.filters = new Float64Array(16);
     this.power = new Float64Array(4);
     this.meterFrames = 0;
@@ -75,14 +97,12 @@ export class SourceAcoustics {
     const backContrast = .42 + frontBack * 1.16;
     const shelter = this.shelter;
     const brightness = cp(clamp(tone * 2 ** ((radialAir(radius) + 360 * breathing) / 1200), 110, this.rate * .46), this.rate);
-    const glass = cp(15300 * (.066 ** shelter), this.rate);
-    const wood = cp(17800 * (.092 ** shelter), this.rate);
-    const rearMid = 1 - rear * .21 * backContrast;
-    const rearHigh = 1 - rear * .65 * backContrast;
+    const glass = cp(16900 * (.079 ** shelter), this.rate);
+    const behind = rear * backContrast;
+    const rearWidth = 1 - behind * .32;
     const direction = Math.sin(headAngle);
     const proximity = (1 - Math.min(1, radius * 2.7)) ** 1.4;
-    // Native HRTF models far-field ILD. Add only a low-band, zero-sum near-ear
-    // pressure difference, which far-field impulse responses do not reproduce.
+    // Supplement HRTF with a quiet, frequency-dependent near-ear correction.
     const nearSide = mode === 'stereo' ? 0 : direction * proximity * HEAD_RADIUS / distance * .84;
     const nearBass = 1 + proximity * .31 + rear * .06;
     const positional = radialLevel(radius) * (1 + .26 * breathing) * (1 - shelter * .28) * state.weather;
@@ -134,17 +154,17 @@ export class SourceAcoustics {
       f[0] += this.hp * (mono - f[0]);
       f[1] += brightness * (mono - f[0] - f[1]);
       f[2] += glass * (f[1] - f[2]);
-      f[3] += wood * (f[2] - f[3]);
-      f[4] += this.cavityLo * (f[3] - f[4]);
-      f[5] += this.cavityHi * (f[3] - f[5]);
-      const pane = mix(f[1], f[3], Math.min(1, shelter * 2.4)) + shelter * (.58 * f[4] + .23 * (f[5] - f[4]));
+      f[3] += glass * (f[2] - f[3]);
+      f[4] += glass * (f[3] - f[4]);
+      f[5] += glass * (f[4] - f[5]);
+      const pane = mix(f[1], f[5], Math.min(1, shelter * 2.4)) + shelter * .32 * this.windowFrame.step(f[5]);
       f[6] += this.lo * (pane - f[6]);
-      f[7] += this.mid * (pane - f[7]);
       f[8] += brightness * (side - f[8]);
       f[9] += glass * (f[8] - f[9]);
       const g = level * positional;
-      const center = (f[6] * nearBass + (f[7] - f[6]) * rearMid + (pane - f[7]) * rearHigh) * g;
-      const width = mix(f[8], f[9], shelter) * g * rearHigh * actualSpread * .71;
+      const pinna = .12 * this.rearBody.step(pane) - .43 * this.rearEdge.step(pane) + .12 * this.rearAir.step(pane);
+      const center = (pane + f[6] * (nearBass - 1) + behind * pinna) * g;
+      const width = mix(f[8], f[9], shelter) * g * rearWidth * actualSpread * .71;
       const pressure = f[6] * g * nearSide;
       const shadow = (pane - f[6]) * g * nearSide * .24;
       near[0][i] = (-pressure - (nearSide > 0 ? shadow : 0)) * pointGain;
@@ -194,6 +214,45 @@ export class SourceAcoustics {
     const result = { rms: Math.sqrt(p[0] / n), low: Math.sqrt(p[1] / n), mid: Math.sqrt(p[2] / n), high: Math.sqrt(p[3] / n) };
     p.fill(0); this.meterFrames = 0;
     return result;
+  }
+}
+
+// Trim the browser HRTF's ear arrival times by direction. A common base delay
+// lets the width setting move in either direction without advancing the signal.
+export class HeadTiming {
+  constructor(rate) {
+    this.rate = rate;
+    this.size = 2 ** Math.ceil(Math.log2(rate * .001 + 2));
+    this.mask = this.size - 1;
+    this.lines = Array.from({ length: BUS_CHANNELS * 2 }, () => new Float32Array(this.size));
+    this.lateral = Array.from({ length: BUS_CHANNELS }, (_, i) =>
+      Math.sin(TAU * (i % BEARINGS) / BEARINGS) * Math.cos(HEIGHTS[Math.floor(i / BEARINGS)]));
+    this.index = 0;
+    this.width = .5;
+  }
+
+  process(inputs, output, width) {
+    const frames = output[0].length;
+    const step = (width - this.width) * (1 - Math.exp(-frames / (this.rate * .085))) / frames;
+    for (let lane = 0; lane < BUS_CHANNELS; lane++) {
+      for (let ear = 0; ear < 2; ear++) {
+        const signal = inputs[lane]?.[ear];
+        const line = this.lines[lane * 2 + ear];
+        const result = output[ear];
+        const signed = this.rate * .00032 * this.lateral[lane] * (ear ? -1 : 1);
+        let delay = this.rate * .00028 + (this.width - .5) * signed;
+        const delta = step * signed;
+        for (let i = 0; i < frames; i++, delay += delta) {
+          const at = this.index + i;
+          line[at & this.mask] = signal ? signal[i] : 0;
+          const read = at - delay;
+          const n = Math.floor(read);
+          result[i] += mix(line[n & this.mask], line[(n + 1) & this.mask], read - n);
+        }
+      }
+    }
+    this.width += step * frames;
+    this.index = (this.index + frames) & this.mask;
   }
 }
 
