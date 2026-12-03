@@ -45,6 +45,23 @@ test('every real window and every exposed corbel face accepts only an exterior v
   for(const a of STATES.filter(s=>s.skylight)) for(const b of STATES) assert.equal(fits(a.id,b.id,4),b.role==='air');
 });
 
+test('single-port enclosed bays cannot pair off; only compound cores are pinned',()=>{
+  const single=STATES.filter(s=>['room','hall','arcade','gallery'].includes(s.role)&&s.ports&&!(s.ports&(s.ports-1)));
+  for(const a of single){
+    const d=Math.log2(a.ports);
+    for(const b of single)if(b.ports===1<<OPPOSITE[d])assert.equal(fits(a.id,b.id,d),false);
+    assert.ok(STATES.some(b=>b.ports&&(b.ports&(b.ports-1))&&fits(a.id,b.id,d)));
+  }
+  const seed=seedWord('unpinned routes'),model=scaffold(seed,macroField(seed));
+  let pins=0;
+  for(let x=-16;x<16;x++)for(let z=-16;z<16;z++){
+    const pinned=Boolean(model.pinned(x,0,z));
+    assert.equal(pinned,Boolean(model.layout(x,0,z)));
+    pins+=+pinned;
+  }
+  assert.ok(pins>0&&pins<32*32/8);
+});
+
 test('occupancy octants match worker tile order on all three axes',()=>{
   const tiles=new Uint16Array(512);assert.equal(summarizeDistrict(tiles).octants,0);
   for(let oct=0;oct<8;oct++){

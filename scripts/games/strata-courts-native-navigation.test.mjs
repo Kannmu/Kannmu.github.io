@@ -203,6 +203,36 @@ test('horizontal sweeps and 3D DDA rays hit the rotated local slab even across s
 });
 
 
+test('an oblique pier contact neither climbs the rings nor locks out retreat',()=>{
+  const land=new NativeLand(),tiles=new Uint16Array(512);
+  tiles[cellIndex(1,0,1)]=word('terrace',0,15);
+  land.install({tiles,cx:0,cy:0,cz:0,detail:true});
+  const a=5*Math.PI/16,dx=Math.cos(a),dz=Math.sin(a),x=4.5,z=4.5;
+  const walker=new NativeExplorer(land,pose(x+dx*1.4,.25,z+dz*1.4,Math.atan2(dx,dz)));
+  move(walker,100);
+  assert.ok(Math.abs(walker.footY-.25)<.001);
+  assert.ok(Math.hypot(walker.x-x,walker.z-z)<.65);
+  move(walker,60,{forward:-1});
+  assert.ok(Math.hypot(walker.x-x,walker.z-z)>1.4);
+  const px=x+dx*.566,pz=z+dz*.566;
+  assert.ok(land.clearance(px,pz,.25,2.05)<-.005);
+  assert.equal(land.trace(px,pz,-dx*.07,-dz*.07,.25,2.05),0);
+  assert.equal(land.trace(px,pz,dx*.07,dz*.07,.25,2.05),1);
+  const embedded=new NativeExplorer(land,pose(px,.25,pz,0));
+  move(embedded,1,{forward:0});
+  assert.ok(land.clearance(embedded.x,embedded.z,embedded.footY,embedded.footY+1.8)>=0);
+
+  const edge=new NativeExplorer(land,pose(px,.45,pz,0));
+  assert.ok(land.clear(px,.45,pz));
+  land.support=()=>.25;
+  edge.grounded=true;
+  edge.walk(dx*.0005,dz*.0005);
+  assert.equal(edge.grounded,false);
+  assert.ok(edge.footY>.44);
+  edge.vertical(1/120);
+  assert.ok(land.clear(edge.x,edge.footY,edge.z));
+});
+
 test('wading reaches the optical pool bed and slows the body before climbing the bank',()=>{
   const land=new NativeLand(),tiles=new Uint16Array(512);
   tiles[cellIndex(1,0,1)]=word('water',0);

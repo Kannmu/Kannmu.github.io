@@ -151,7 +151,8 @@ export class Explorer {
 
   ground() {
     const support = this.land.support(this.x, this.z, this.footY, this.footY);
-    this.grounded = support >= this.footY - GEOMETRY_EPSILON;
+    this.grounded = support >= this.footY - GEOMETRY_EPSILON &&
+      this.land.clear(this.x, support, this.z, support + this.collisionHeight);
     if (this.grounded) {
       this.footY = support;
       this.vy = 0;
@@ -230,6 +231,12 @@ export class Explorer {
     this.vx = accelerate(this.vx, (input.side * c - input.forward * s) * speed, blend);
     this.vz = accelerate(this.vz, (-input.forward * c - input.side * s) * speed, blend);
 
+    const corrected = this.land.depenetrate?.(this.x, this.z, this.footY, this.footY + this.collisionHeight);
+    if (corrected && (corrected.x !== this.x || corrected.z !== this.z)) {
+      this.x = corrected.x;
+      this.z = corrected.z;
+      if (this.grounded) this.ground();
+    }
     const tx = this.x + this.vx * dt, tz = this.z + this.vz * dt;
     if (!this.walk(tx - this.x, tz - this.z)) {
       // Project residual travel onto the SDF tangent, without changing up or gravity.
@@ -266,12 +273,13 @@ export class Explorer {
       if (ceiling !== Infinity || top < target + height || target < goal) this.vy = 0;
     } else {
       const support = this.land.support(x, z, target, foot);
-      if (support >= target - GEOMETRY_EPSILON) {
+      if (support >= target - GEOMETRY_EPSILON && this.land.clear(x, support, z, support + height)) {
         this.footY = support;
         this.grounded = true;
         this.vy = 0;
       } else {
-        this.footY = target;
+        if (this.land.clear(x, target, z, target + height)) this.footY = target;
+        else if (target === goal) this.vy = 0;
         if (target > goal) {
           this.waitingForBand = bandOfFoot(goal);
           this.pending = true;
@@ -287,10 +295,12 @@ export class Explorer {
     const hit = land.trace(x, z, dx, dz, foot, foot + height);
     let floor;
     if (this.grounded) {
-      floor = land.floor(x + dx, z + dz, foot + STEP, 0, foot);
+      const tread = (u,v) => land.stepFloor ? land.stepFloor(u,v,foot + STEP,foot) : land.floor(u,v,foot + STEP,0,foot);
+      floor = tread(x + dx, z + dz);
       if (hit < 1 && !(floor > foot + GEOMETRY_EPSILON)) {
-        // Catch a real step under the leading edge, not the top of an arbitrary obstruction.
-        floor = land.floor(x + dx, z + dz, foot + STEP, BODY_RADIUS, foot);
+        // A riser first touches the capsule nose, before its centre reaches the tread.
+        const lead = BODY_RADIUS / Math.hypot(dx, dz);
+        floor = tread(x + dx * (1 + lead), z + dz * (1 + lead));
       }
       if (floor > foot + GEOMETRY_EPSILON) {
         // Stay on the loaded part of a flight until the next band has headroom data.
@@ -310,7 +320,8 @@ export class Explorer {
     if (this.grounded && t && !(hit === 1 && Math.abs(floor - foot) <= GEOMETRY_EPSILON)) {
       const support = land.support(this.x, this.z, foot - STEP, foot);
       if (support >= foot - STEP - GEOMETRY_EPSILON &&
-          land.limitVertical(this.x, this.z, foot, support) === support) this.footY = support;
+           land.limitVertical(this.x, this.z, foot, support) === support &&
+           land.clear(this.x, support, this.z, support + height)) this.footY = support;
       else this.grounded = false;
     }
     if (this.grounded) this.y = this.footY + EYE + (this.height - HEAD);
