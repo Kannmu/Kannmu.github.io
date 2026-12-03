@@ -178,6 +178,8 @@ export class Explorer {
   update(dt, input) {
     dt = clamp(dt, 0, .075);
     this.wantsCrouch = Boolean(input.crouch);
+    // Look input responds on every animation frame, even when no physics tick is due.
+    if (input.turn || input.tilt) this.look(input.turn * dt * 2.45, -input.tilt * dt * 1.95);
     this.lag += dt;
     while (this.lag + 1e-10 >= TIMESTEP) {
       this.lag = Math.max(0, this.lag - TIMESTEP);
@@ -200,7 +202,6 @@ export class Explorer {
 
   step(input) {
     const dt = TIMESTEP;
-    if (input.turn || input.tilt) this.look(input.turn * dt * 2.45, -input.tilt * dt * 1.95);
     if (this.pending && this.checkedRevision !== this.land.revision) {
       this.checkedRevision = this.land.revision;
       const waiting = this.waitingForBand;

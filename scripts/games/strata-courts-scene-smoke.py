@@ -53,8 +53,8 @@ def main():
             page.wait_for_function('framesSDF>0&&performance.now()-lastSDF>1400',timeout=90000)
             count=page.evaluate('framesSDF');page.wait_for_timeout(550);assert page.evaluate('framesSDF')==count,'idle scene still submits frames'
             data=page.evaluate('({stages:[...new Set(presentations)], completionMs:timings.slice(-10), fpsFrames:framesSDF})')
-            tail='pretrace/primary/indirect/filter1/filter2/illuminate/meter/present'
-            assert all(stages in (tail,'probe/commitProbe/'+tail) for stages in data['stages']),data
+            tail='primary/present'
+            assert all(stages in (tail,'probe/'+tail) for stages in data['stages']),data
             print(('core-only / no worker' if fallback else 'published SDF'),data,flush=True)
             page.keyboard.press('Escape');expect(page.locator('#pause-menu')).to_be_visible();ctx.close()
         browser.close()

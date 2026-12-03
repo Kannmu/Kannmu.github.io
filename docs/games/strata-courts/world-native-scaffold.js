@@ -24,14 +24,17 @@ export function scaffold(seed,macro) {
   });
   const band=(x,y,z)=>{const a=age(x,y,z);return (y-(a===7?0:a))*8+a;};
   const column=integerCache(13,Uint8Array,true).memo((x,_,z)=>{
-    const bx=rx(x),bz=rz(z),h=at(seed,bx,0,bz,3413);
-    const u=x-offsetX-range*bx+2*(1-(h&1)),v=z-offsetZ-range*bz+2*(1-((h>>1)&1));
+    const bx=rx(x),bz=rz(z);
+    // Shared row and column observations keep routes reciprocal at district edges.
+    const u=x-offsetX-range*bx+2*(at(seed,bx,0,0,3413)&1),v=z-offsetZ-range*bz+2*(at(seed,0,0,bz,8317)&1);
     return u+16*v;
   });
   const u=c=>c&15,v=c=>c>>4;
   const inCore=c=>u(c)>=4&&u(c)<=5&&v(c)>=4&&v(c)<=5;
   const inRing=c=>u(c)>=3&&u(c)<=6&&v(c)>=3&&v(c)<=6;
-  const pinned=(x,y,z)=>Number(inCore(column(x,0,z)));
+  const street=c=>u(c)===3||v(c)===3;
+  const promenade=(x,y,z,c)=>street(c)||(inRing(c)&&age(rx(x),y,rz(z))<=2);
+  const pinned=(x,y,z)=>{const c=column(x,0,z);return Number(inCore(c)||promenade(x,y,z,c));};
   const decision=integerCache(12,Uint8Array).memo((x,y,z)=>{
     const h=at(seed,x,y,z,7717),m=macro.get(Math.floor(x*range/8),Math.floor(y/8),Math.floor(z*range/8));
     const color=rank(x,y,z);let vault=1,flight=1;
@@ -44,7 +47,7 @@ export function scaffold(seed,macro) {
       if(d>=4&&other===1) flight=0;
       if(d<4&&other===0) vault=0;
     }
-    const wv=vault*(m===3?.7:1.8),wf=flight*(m===4?2.1:1.4),ww=m===0?1.5:.85,wc=m===3?.7:.16,p=unit(h)*(wv+wf+ww+wc);
+    const wv=vault*(m===3?.7:1.8),wf=flight*(m===4?6:3.8),ww=m===0?1.5:.85,wc=m===3?.7:.32,p=unit(h)*(wv+wf+ww+wc);
     return (p<wv?0:p<wv+wf?1:p<wv+wf+ww?2:3)|(((h>>>11)&3)<<2);
   });
   // Every pair keeps a bearing bay. Its location changes with 3D macro and
@@ -53,6 +56,7 @@ export function scaffold(seed,macro) {
   const seat=integerCache(15,Uint8Array).memo((x,y,z)=>{
     const c=column(x,0,z);
     if(inCore(c)) return 0;
+    if(promenade(x,y,z,c))return 1;
     const half=mod(x-offsetX,2), px=x-half;
     const offset=mod(Math.floor((px-offsetX)/2)+z,2);
     const height=y-mod(y+offset,2);
@@ -91,7 +95,7 @@ export function scaffold(seed,macro) {
     for(let d=0;d<4;d++) {
       const f=FACE[d],nx=x+f[0],nz=z+f[2],other=shape(nx,y,nz);
       if(!open(other,OPPOSITE[d])) continue;
-      if(s===DECK||other!==BAY||inRing(column(x,0,z))||inRing(column(nx,0,nz))||
+       if(s===DECK||other!==BAY||street(column(x,0,z))&&street(column(nx,0,nz))||inRing(column(x,0,z))||inRing(column(nx,0,nz))||
         (Math.floor(x/2)===Math.floor(nx/2)&&Math.floor(z/2)===Math.floor(nz/2))||
         unit(at(seed,Math.min(x,nx),y,Math.min(z,nz),f[0]?59813:89521))<.68) ports|=1<<d;
     }

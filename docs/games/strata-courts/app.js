@@ -35,6 +35,7 @@ const PERF_PERIOD = 250, PERF_IDLE = 600;
 const EMPTY_FPS = '\u2013';
 let view, stream, explorer, initialChunk;
 let state = 'loading', session = 'title', frame = null, last = 0, hintTimer = 0;
+let streamQueued = false, streamAxes;
 let hudPending = true, lastHud = -Infinity, hudTimer = 0, lastPointerType = '';
 let lastDraw = 0, perfStart = 0, perfFrames = 0, perfPaint = -Infinity, perfTimer = 0;
 let graphicsLost = false, closed = false, skipped = false, foreground = true, pageActive = true;
@@ -53,6 +54,7 @@ function stopScheduling() {
   if (frame !== null) cancelAnimationFrame(frame);
   frame = null;
   last = 0;
+  streamAxes = undefined;
   clearTimeout(hudTimer);
   clearTimeout(rippleTimer);
   hudTimer = rippleTimer = 0;
@@ -313,6 +315,27 @@ function streamMotion(axes, extended) {
   return motion;
 }
 
+function queueStream() {
+  if (streamQueued || state !== 'ready' || session === 'paused') return;
+  streamQueued = true;
+  const run = () => {
+    streamQueued = false;
+    if (unavailable() || state !== 'ready' || session === 'paused') return;
+    try {
+      const playing = session === 'playing';
+      const revision = land.revision;
+      stream.focus(explorer.x, explorer.z, streamMotion(playing ? streamAxes : undefined, playing));
+      stream.pump();
+      const changed = land.revision !== revision;
+      if (playing && changed) requestEnvironment();
+      if (view.dirty || (playing && changed)) wake();
+    } catch (error) { fail(error); }
+  };
+  // Keep data maintenance out of the input and rendering callback.
+  if (globalThis.scheduler?.postTask) scheduler.postTask(run, { priority: 'background' }).catch(fail);
+  else setTimeout(run, 0);
+}
+
 function tick(now) {
   frame = null;
   if (unavailable() || state === 'error') return;
@@ -326,22 +349,13 @@ function tick(now) {
       explorer = setupExplorer(streetPose(origin));
     }
     const playing = session === 'playing';
-    let moving = false, axes;
+    let moving = false;
     if (playing) {
       input.flushLook();
-      axes = input.axes();
+      const axes = streamAxes = input.axes();
       explorer.update(dt, axes);
       moving = Boolean(axes.side || axes.forward || axes.turn || axes.tilt || explorer.moving());
       if (moving) requestEnvironment();
-    }
-    if (!booting && session !== 'paused') {
-      stream.focus(explorer.x, explorer.z, streamMotion(axes, playing));
-      const collisionRevision = land.revision;
-      stream.pump();
-      if (playing && land.revision !== collisionRevision) {
-        requestEnvironment();
-        if (explorer.pending) wake();
-      }
     }
     const { cameraX: x, cameraY: y, cameraZ: z, yaw, pitch } = explorer;
     view.pose({ x, y, z, yaw, pitch });
@@ -357,6 +371,7 @@ function tick(now) {
       if (playing && debug) samplePerf(now);
     }
     if (playing && hudPending) hud(now, moving);
+    queueStream();
     if (booting || moving || view.dirty) wake();
     if (frame === null) {
       last = 0;

@@ -7,6 +7,7 @@ export class NativeStream {
     Object.assign(this, { seed, workerURL, land, view, notify, fail, coarse });
     this.inFlight = new Map();
     this.ready = [];
+    this.readyHead = 0;
     this.workers = [];
     this.wanted = new Map();
     this.serial = 0;
@@ -85,6 +86,7 @@ export class NativeStream {
       for(const job of selected){job.skyline=true;job.detail=false;resident.push(job);}
     }
     this.wanted=new Map(resident.map(job=>[job.key,job]));
+    this.pendingReconcile = this.reconcile();
     // Certify concentric spheres around the sampled position. Every chunk
     // touching a sphere must be resident, including chunks above and below.
     this.shells = jobs.sort((a,b)=>a.distance-b.distance);
@@ -92,7 +94,6 @@ export class NativeStream {
     if (origin !== this.vistaOrigin) this.vistaRadius=0;
     this.vistaOrigin=origin;
     this.updateVista();
-    this.notify();
   }
 
   updateVista() {
@@ -113,12 +114,50 @@ export class NativeStream {
     this.view.install(this.land.install(chunk));
   }
 
+  // Rebuild this iterator on a focus change. A partial slice then resumes
+  // against the newest wanted set instead of applying obsolete residency work.
+  *reconcile() {
+    for (const [key, chunk] of this.land.chunks) {
+      if (!this.wanted.has(key)) {
+        this.view.drop(chunk);
+        this.land.drop(key);
+        yield;
+      }
+    }
+    // Detail upgrades keep using the exact same cells, without another job.
+    for (const [key, wanted] of this.wanted) {
+      const chunk = this.land.chunks.get(key);
+      if (!chunk) continue;
+      const skylineChanged = Boolean(chunk.skyline) !== Boolean(wanted.skyline);
+      const detailChanged = wanted.detail && !chunk.detail;
+      if (!skylineChanged && !detailChanged) continue;
+      if (skylineChanged) {
+        this.view.drop(chunk);
+        chunk.skyline = Boolean(wanted.skyline);
+        this.view.install(chunk);
+      }
+      if (detailChanged) {
+        chunk.detail = true;
+        this.land.install(chunk);
+      }
+      yield;
+    }
+  }
+
   pump() {
     if (this.dead || this.paused) return;
-    const start = performance.now();
+    const deadline = performance.now() + 2;
     let changed = false;
-    while (this.ready.length) {
-      const { job, chunk } = this.ready.shift();
+    // Retire outdated residents before installing their replacements.
+    while (this.pendingReconcile) {
+      if (this.pendingReconcile.next().done) this.pendingReconcile = null;
+      else {
+        changed = true;
+        if (performance.now() >= deadline) break;
+      }
+    }
+    while (!this.pendingReconcile && this.readyHead < this.ready.length) {
+      const { job, chunk } = this.ready[this.readyHead++];
       this.inFlight.delete(job.key);
       const wanted = this.wanted.get(job.key);
       if (!wanted) continue;
@@ -126,26 +165,12 @@ export class NativeStream {
       chunk.skyline = wanted.skyline === true;
       this.install(chunk);
       changed = true;
-      if (performance.now() - start > 2) break;
-    }
-    for (const [key, chunk] of this.land.chunks) {
-      if (!this.wanted.has(key)) { this.view.drop(chunk); this.land.drop(key); changed = true; }
+      if (performance.now() >= deadline) break;
     }
     if (changed) this.updateVista();
-    // No resubmission or new WFC solution on a detail upgrade; collision comes
-    // from the exact cells which were already on the GPU at outline distance.
-    for (const [key, wanted] of this.wanted) {
-      const chunk = this.land.chunks.get(key);
-      if (!chunk) continue;
-      if (Boolean(chunk.skyline) !== Boolean(wanted.skyline)) {
-        this.view.drop(chunk);
-        chunk.skyline = Boolean(wanted.skyline);
-        this.view.install(chunk);
-      }
-      if (wanted.detail && !chunk.detail) {
-        chunk.detail = true;
-        this.land.install(chunk);
-      }
+    if (this.readyHead === this.ready.length) {
+      this.ready.length = 0;
+      this.readyHead = 0;
     }
     if (!this.localOnly && !this.expanded && this.wanted.size) {
       this.expanded = true;
@@ -163,7 +188,7 @@ export class NativeStream {
       if (!slot.worker) this.runLocal(slot);
       else try { slot.worker.postMessage(slot.job); } catch { this.retire(slot); }
     }
-    if (this.ready.length) this.notify();
+    if (this.readyHead < this.ready.length || this.pendingReconcile) this.notify();
   }
 
   async runLocal(slot) {
@@ -185,5 +210,6 @@ export class NativeStream {
     for (const { worker } of this.workers) worker.terminate();
     this.inFlight.clear();
     this.ready.length = 0;
+    this.readyHead = 0;
   }
 }

@@ -7,6 +7,19 @@ import { KIT_DECK, KIT_MODULES } from '../../docs/games/strata-courts/kit-catalo
 import { distance, modules, ops, primitives } from '../../docs/games/strata-courts/sdf-kit.js';
 const move = (walker, n, input = {}) => { for (let i = 0; i < n; i++) walker.update(1/120, { side:0, forward:1, ...input }); };
 const pose = (x,y,z,yaw) => ({ x,y:y+EYE,z,yaw,pitch:0 });
+
+test('look input takes effect before the next fixed physics tick', () => {
+  const land = { clear: () => true, support: () => 0, revision: 0 };
+  const walker = new NativeExplorer(land, pose(0,0,0,0));
+  const input = { turn: 1, tilt: .5, side: 0, forward: 0 };
+  const dt = 1 / 240;
+  walker.update(dt, input);
+  assert.ok(Math.abs(walker.yaw + dt * 2.45) < 1e-12);
+  assert.ok(Math.abs(walker.pitch - dt * .5 * 1.95) < 1e-12);
+  walker.update(dt, { ...input, turn: 0, tilt: 0 });
+  assert.ok(Math.abs(walker.yaw + dt * 2.45) < 1e-12);
+  assert.ok(Math.abs(walker.pitch - dt * .5 * 1.95) < 1e-12);
+});
 const word = (role,turn=0,ports) => packTile(KIT_MODULES.find(a => a.role===role && (ports===undefined || a.ports===ports)).id,turn,0);
 function world(seed) {
   const land = new NativeLand();
