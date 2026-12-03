@@ -9,9 +9,10 @@
 
 ## 2. 工程规范与代码复用
 
-* **基础设施复用：** 请你每次开发工具型网页时，尽可能复用现有已经做好的基础设施，尽量少写重复代码。并且还能保持各页面之间风格统一。
-* **复用默认入口：** 新工具先用 `node scripts/tools/cli.mjs new` 或选择现有 Jekyll 布局，按[共用能力入口](scripts/tools/README.md#共用能力入口)复用导航、语言、主题、复制反馈、导出、存储和请求模块。应用代码只管业务。独立外壳需说明原因；新增能力在脚手架或布局接入，并用构建检查或浏览器用例覆盖，不复制一份页面私有实现。
-* **公共能力沉淀：** 如果本次开发中涉及一些后续其他类型的网页也有可能使用到的功能，则将对应功能也加入到现有的基础共用、可复用基础设施中。
+* **新工具：** 从 `node scripts/tools/cli.mjs new <id>` 起步，填写双语 `copy`、`guide`，在 `mount()` 里写业务，发布器复用 `standalone-tool` 布局。需要独立构建的应用用 [localized-app](docs/_layouts/localized-app.html)；按[共用能力入口](scripts/tools/README.md#共用能力入口)复用请求、复制反馈、导出和存储。
+* **新游戏：** 参考[游戏开发指南](scripts/games/README.md)和[现有游戏入口](docs/games/infinite-castle/index.html)，在 `docs/games/<id>/` 用 `standalone-game` 布局，中英文共用一份游戏模块，指南用 `layout: page`。登记到[游戏清单](docs/_data/games.yml)；已收录的工具游戏用 `tool_id` 复用入口。
+* **新文章：** 用 Markdown，中文稿放 `docs/_posts/`、用 `layout: post`；英文版放 `docs/en/`，参考 [GenPlant 英文页](docs/en/genplant.md)的 `layout: page`。双语页面用相同的 `translation_key`，分别标记 `lang: en` 和 `lang: zh-CN`，由布局生成导航、排版和切换链接。
+* **复用原则：** 三类内容都先用站点共用的配色变量、图标、导航、主题和语言组件，不复制外壳或重写已有功能。跨页面的能力归入现有共用模块，接入布局或脚手架并加校验；自定义外壳需说明原因。
 * **目录整洁：** 保证工作区下文件干净整齐，每个文件都放在它该有的位置目录里。不要把.tooling 目录当成垃圾场。所有临时文件都写入系统的 TEMP 路径下。
 * **隔离：** 每个写入任务先 `git fetch origin`，再 `git worktree add --no-track -b task/<ID> <系统 TEMP 目录> origin/master`，并把 DSH 工作目录切过去。主工作树只用于发布；共享文件同一时间只交给一个 Agent 修改。
 * **交付：** 按路径暂存，检查 `git diff --cached --name-status`，测试后提交。就绪即排队，已就绪可合批，不等其他任务。
