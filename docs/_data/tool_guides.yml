@@ -362,10 +362,10 @@ spatial-soundfield:
     steps:
       - Press Play, or pick a ready-made mix under Scenes. Headphones help you hear where sounds come from.
       - Drag a sound around you. Pull it closer to hear it more clearly. Tap it to change its volume or spread.
-      - Add sounds to make it yours. Double-click a sound to mute it. With a keyboard, use the arrow keys to move it.
+      - Drag You to turn your head. Double-click You to face front, or double-click a sound to mute it. Arrow keys move the focused control.
   zh-CN:
     intro: 搭一个想听的地方，比如下雨的木屋，或是有人聊天的咖啡馆。
     steps:
       - 点播放，或在「场景」里选一套。戴上耳机能听出声音从哪里来。
       - 把声音拖到你周围，拉近就听得更清楚。点一下声源，可以调音量和范围。
-      - 用「添加声音」搭自己的场景。双击声源可以静音，也可以用键盘方向键移动声源。
+      - 拖动「你」转头，双击「你」回正。双击声源可静音，方向键也能移动声源或转头。

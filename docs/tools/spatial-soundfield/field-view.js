@@ -1,5 +1,5 @@
-import { CATEGORIES, PRESETS, SOUNDS, SOUND_BY_ID } from './sounds.js';
-import { BREATHS, MOODS, MOTIONS, ROOMS } from './field-state.js';
+import { CATEGORIES, PRESETS, SOUNDS, SOUND_BY_ID } from './sounds.js?v=10';
+import { MOTIONS, ROOMS } from './field-state.js?v=10';
 
 export const isZh = document.documentElement.lang.startsWith('zh');
 export const copy = (en, zh) => isZh ? zh : en;
@@ -24,7 +24,7 @@ const directions = {
 function rangeText(key, value) {
   if (key === 'carrier' || key === 'beat') return `${value} Hz`;
   if (key === 'turn') return `${value > 0 ? '+' : ''}${value}°`;
-  if (key === 'spread') return value ? `${Math.round(value * 360)}°` : copy('One spot', '定点');
+  if (key === 'spread' && !value) return copy('One spot', '定点');
   if (key === 'motionSpeed') return `${value.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')}×`;
   if (directions[key]) {
     const coordinate = Number(value.toFixed(2));
@@ -77,7 +77,6 @@ export function shell() {
   </section>
   <section class="soundfield-stage" aria-labelledby="sf-field-title">
     <h2 id="sf-field-title" class="sf-sr-only">${copy('Sound field', '声场画布')}</h2>
-    <p class="sf-start-hint">${copy('Press Play, then drag the sounds around you.', '点播放，再把声音拖到你周围。')}</p>
     <p id="sf-keyboard" class="sf-sr-only">${copy('Arrow keys move a source. Press Enter to edit it.', '用方向键移动声源，按回车打开微调。')}</p>
     <div class="soundfield-field" id="soundfield-field">
       <div class="field-tint" aria-hidden="true"></div>
@@ -85,15 +84,10 @@ export function shell() {
       ${button('field-visual', 'activity', copy('Live map', '实时声场'), { attrs: 'aria-pressed="true" aria-controls="sf-live-map"' })}
       <div class="field-plane">
         <div class="field-ring ring-one"></div><div class="field-ring ring-two"></div><div class="field-ring ring-three"></div>
-        <button type="button" class="listener" data-action="turn" aria-expanded="false" aria-controls="sf-turn-controls" aria-label="${copy('You: turn to listen', '你：转头听一听')}">${headphones}<span>${copy('You', '你')}</span></button>
+        <button type="button" class="listener" aria-label="${copy('You: drag or use arrow keys to turn, double-click to face front', '你：拖动或按方向键转头，双击回正')}" title="${copy('Drag to turn. Double-click to face front.', '拖动转头，双击回正。')}">${headphones}<span>${copy('You', '你')}</span></button>
         <div class="field-orbs"></div>
-      </div>
-      <span class="field-direction" aria-hidden="true">${copy('Front', '前方')}</span>
-      <span class="field-side side-left" aria-hidden="true">${copy('L', '左')}</span><span class="field-side side-right" aria-hidden="true">${copy('R', '右')}</span>
-      <div class="sf-turn-controls kt-panel" id="sf-turn-controls" hidden>
-        ${range('turn', copy('Turn to listen', '转头听一听'), 0, { field: 'listener', min: -90, max: 90, step: 1 })}
-        ${button('center-head', null, copy('Face front', '回到正前方'))}
-        ${button('device-turn', 'compass', copy('Follow phone turns', '跟随手机转动'), { attrs: 'hidden aria-pressed="false"' })}
+        <span class="field-direction" aria-hidden="true">${copy('Front', '前方')}</span>
+        <span class="field-side side-left" aria-hidden="true">${copy('L', '左')}</span><span class="field-side side-right" aria-hidden="true">${copy('R', '右')}</span>
       </div>
       <div class="field-empty" hidden>${button('library', 'plus', copy('Add your first sound', '添加第一个声源'), { attrs: 'aria-haspopup="dialog"' })}</div>
       <time class="field-timer" hidden></time>
@@ -114,7 +108,6 @@ export const sourceIcon = (track) => track.custom ? 'activity' : categoryIcons[d
 export function inspector(track, state) {
   const def = definitionOf(track);
   const binaural = def?.kind === 'binaural';
-  const soundMood = ['note', 'bell', 'bowl'].includes(def?.event) || def?.id === 'ambient-pad';
   const densityLabel = copy('How often sounds happen', '声音出现频率');
   return `<div class="sf-panel-head"><h2 id="sf-inspector-title">${esc(nameOf(def))}</h2>${button('close-inspector', 'x', copy('Close source settings', '关闭声源设置'), { text: false })}</div>
   <div class="sf-panel-body">
@@ -124,13 +117,11 @@ export function inspector(track, state) {
     ${track.custom ? button('relink', 'link', copy('Link a local file', '重新关联本地文件')) : ''}
     ${binaural ? '' : `<details class="sf-disclosure"><summary>${copy('Tone and motion', '音色与运动')}</summary><div>
       ${range('tone', copy('Brightness', '音色明暗'), track.tone)}
-      ${select('breathMode', copy('Rise and fall', '起伏节奏'), BREATHS.map((mode, i) => [mode, [copy('Off', '关闭'), copy('Natural', '自然'), copy('Slow breathing', '缓慢呼吸')][i]]), track.breathMode, 'track')}
       ${select('motion', copy('Move the sound', '让声源动起来'), MOTIONS.map((mode, i) => [mode, [copy('Still', '静止'), copy('Gentle sway', '轻柔摆动'), copy('Orbit', '环绕'), copy('Wander', '自由漫步')][i]]), track.motion, 'track')}
       <div data-motion-speed${track.motion === 'still' ? ' hidden' : ''}>${range('motionSpeed', copy('Speed', '运动速度'), track.motionSpeed, { min: .25, max: 2 })}</div>
     </div></details>`}
     ${binaural ? range('tone', copy('Brightness', '音色明暗'), track.tone) : ''}
     ${def?.event && !def.recordingOnly ? range('density', densityLabel, track.density) : ''}
-    ${soundMood && !binaural ? select('mood', copy('Tonal mood', '调性'), MOODS.map((value, i) => [value, [copy('Calm', '平静'), copy('Bright', '明亮'), copy('Dreamy', '梦幻'), copy('Melancholy', '沉静')][i]]), track.mood, 'track') : ''}
     ${binaural ? `${range('carrier', copy('Carrier frequency', '载波频率'), track.carrier, { min: 80, max: 600, step: 1 })}${range('beat', copy('Beat frequency', '双耳差频'), track.beat, { min: 1, max: 45, step: 0.5 })}${range('beatNoise', copy('Warm background noise', '暖底噪'), track.beatNoise ?? 0.12)}` : ''}
     <details class="sf-disclosure" data-position><summary>${copy('Precise position', '精确位置')}</summary><div>
       ${range('x', copy('Left / right', '左 / 右'), track.x, { min: -1, max: 1 })}
@@ -247,7 +238,7 @@ export function timerBody(state, active) {
   </form>`;
 }
 
-export function settingsBody(state) {
+export function settingsBody(state, turn, deviceTurn) {
   return `<div class="sf-settings">
     ${select('room', copy('Where are you?', '你在哪里？'), ROOMS.map((room, i) => [room, [copy('Open outdoors', '开阔户外'), copy('Wood cabin', '温馨木屋'), copy('Small room / café', '书房 / 咖啡馆'), copy('Large hall', '宽阔厅堂')][i]]), state.room)}
     ${select('spatialMode', copy('Output', '输出方式'), [['hrtf', copy('Headphones (3D)', '耳机（3D）')], ['stereo', copy('Speakers (stereo)', '扬声器（立体声）')]], state.spatialMode)}
@@ -256,12 +247,12 @@ export function settingsBody(state) {
     <details class="sf-disclosure"><summary>${copy('Headphone comfort', '耳机听感')}</summary><div>
       ${range('warmth', copy('Softer highs', '高频更柔和'), state.warmth, { field: 'master' })}
       ${range('voiceMask', copy('Mask nearby conversations', '遮蔽周围人声'), state.voiceMask, { field: 'master' })}
-      ${checkbox('air', copy('Soft low air sound', '柔和空气底噪'), state.air, 'setting')}
+      ${checkbox('air', copy('Quiet room air', '室内空气底噪'), state.air, 'setting')}
+      ${range('turn', copy('Head direction', '朝向'), turn, { field: 'listener', min: -90, max: 90, step: 1 })}
+      ${'DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches ? button('device-turn', 'compass', copy('Follow phone turns', '跟随手机转动'), { attrs: `aria-pressed="${deviceTurn}"` }) : ''}
       ${button('calibration', 'compass', copy('Fit the 3D sound to your ears', '校准耳机空间感'))}
     </div></details>
     <details class="sf-disclosure"><summary>${copy('Scene behavior', '场景变化')}</summary><div>
-      ${checkbox('respond', copy('Sounds react to wind and thunder', '让声源随风声与雷声变化'), state.respond, 'setting')}
-      ${checkbox('harmony', copy('Keep instruments in tune together', '让乐器用同一个调'), state.harmony, 'setting')}
       ${duration('zenIdle', copy('Auto-Zen seconds (0 = off)', '自动禅模式等待秒数（0 为关闭）'), state.zenIdle, 0, 300)}
     </div></details>
   </div>`;

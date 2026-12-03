@@ -31,7 +31,6 @@ body.soundfield-body {
 #sf-play[aria-busy='true'] { opacity: .7; }
 
 .soundfield-stage { position: relative; }
-.sf-start-hint { margin: 0 0 .6rem; color: var(--kt-muted); font-size: .875rem; }
 .soundfield-field {
   --board: min(65dvh, 590px);
   --ambient: var(--kt-tint);
@@ -60,7 +59,6 @@ body.soundfield-body {
 .field-visual-layer { content-visibility: auto; contain-intrinsic-size: auto none auto 510px; }
 .soundfield-field::after { content: ''; background: var(--time-tint, transparent); }
 .soundfield-field [data-action='field-visual'] { position: absolute; z-index: 1; inset-block-start: .55rem; inset-inline-end: .65rem; min-block-size: 36px; font-size: .78rem; }
-.sf-turn-controls { display: grid; gap: .35rem; position: absolute; z-index: 3; inset-inline-start: .65rem; inset-block-end: .65rem; inline-size: min(15rem, 80%); padding: .55rem; }
 .field-plane { position: relative; inline-size: min(100% - 2.4rem, var(--board) - 4.2rem); aspect-ratio: 1; container-type: inline-size; }
 .field-ring { position: absolute; top: 50%; left: 50%; border: 1px solid var(--sf-line); border-radius: 50%; translate: -50% -50%; aspect-ratio: 1; pointer-events: none; }
 .ring-one { inline-size: 30%; }
@@ -79,7 +77,9 @@ body.soundfield-body {
   background: color-mix(in srgb, var(--sf-field) 52%, transparent);
   box-shadow: 0 0 18px var(--sf-line);
   z-index: 1; padding: 0;
+  touch-action: none; -webkit-user-select: none; user-select: none; cursor: grab !important;
 }
+.listener:active { cursor: grabbing !important; }
 .listener::before { content: ''; position: absolute; inset: -.35rem; border: 2px solid transparent; border-block-start-color: currentColor; border-radius: 50%; rotate: var(--head-turn, 0deg); }
 .listener span { position: absolute; top: calc(100% + .26rem); font-size: .75rem; color: var(--sf-muted); }
 .listener .sf-icon { inline-size: 25px; block-size: 25px; }
@@ -133,10 +133,10 @@ body.soundfield-body {
 .source-orb.is-exiting { opacity: 0; pointer-events: none; transition-duration: var(--morph-ms); }
 .source-orb.is-entering { opacity: 0; }
 .field-direction, .field-timer { position: absolute; color: var(--sf-muted); font-size: .75rem; }
-.field-direction { inset-block-start: .55rem; }
+.field-direction { top: 3%; left: 50%; translate: -50% -110%; pointer-events: none; }
 .field-side { position: absolute; top: 50%; translate: 0 -50%; font-size: .73rem; color: var(--sf-muted); pointer-events: none; }
-.side-left { left: 1.1rem; }
-.side-right { right: 1.1rem; }
+.side-left { right: 98%; }
+.side-right { left: 98%; }
 .field-timer { inset-inline-end: .85rem; inset-block-end: .55rem; font-variant-numeric: tabular-nums; }
 .field-empty, .field-drop { position: absolute; z-index: 3; }
 .field-empty { inset-block-end: 1rem; }
@@ -219,7 +219,7 @@ body.soundfield-body {
 
 @media (prefers-reduced-motion: no-preference) {
   .source-orb { transition: transform var(--morph-ms) cubic-bezier(.22,.85,.39,1), opacity var(--morph-ms) ease; }
-  .source-orb.is-dragging { transition: transform 75ms cubic-bezier(.18,.84,.42,1); }
+  .source-orb.is-dragging { transition: none; }
   .source-orb.is-roaming { transition-property: opacity; }
   .orb-face { transition: transform var(--morph-ms) ease, filter var(--morph-ms) ease; }
   .is-dragging .orb-face { transition: none; }

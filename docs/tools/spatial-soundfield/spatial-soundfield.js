@@ -1,8 +1,8 @@
-import { SpatialAudioEngine } from './audio-engine.js?v=9';
-import { PRESETS, SOUND_BY_ID } from './sounds.js';
-import { MAX_PRESETS, MAX_TRACKS, clamp, collectOrphanAudio, exportLibrary, importLibrary, loadAudio, loadSession, loadState, newTrack, persist, position, readShare, registerAudioTab, roomFor, saveMix, saveSession, shareHash, storeAudio, timerSettings, uid, withAudioImport } from './field-state.js';
-import { createLiveMap } from './field-map.js';
-import { calibrationBody, copy, definitionOf, editNameBody, esc, icon, inspector as inspectorView, libraryBody, libraryItems, manageBody, nameOf, panel, sceneBody, settingsBody, shell, sourceIcon, syncRange, syncTimerControls, timerBody } from './field-view.js';
+import { SpatialAudioEngine } from './audio-engine.js?v=10';
+import { PRESETS, SOUND_BY_ID } from './sounds.js?v=10';
+import { MAX_PRESETS, MAX_TRACKS, clamp, collectOrphanAudio, exportLibrary, importLibrary, loadAudio, loadSession, loadState, newTrack, persist, position, readShare, registerAudioTab, roomFor, saveMix, saveSession, shareHash, storeAudio, timerSettings, uid, withAudioImport } from './field-state.js?v=10';
+import { createLiveMap } from './field-map.js?v=10';
+import { calibrationBody, copy, definitionOf, editNameBody, esc, icon, inspector as inspectorView, libraryBody, libraryItems, manageBody, nameOf, panel, sceneBody, settingsBody, shell, sourceIcon, syncRange, syncTimerControls, timerBody } from './field-view.js?v=10';
 import { createCopyFeedback } from '../shared/copy-feedback.mjs';
 import { downloadFile } from '../shared/runtime.js';
 
@@ -28,7 +28,7 @@ const share = createCopyFeedback({ status: $('.soundfield-toast'), field: $('.sf
 let selected, category = 'water', panelName, managed;
 let relinkKey = null, fieldVisible = true;
 let headTurn = 0, deviceTurnGeneration = 0, deviceTurn = false, deviceNeutral, pinch, calibrationRun = 0, calibrating = false, weather;
-let saveJob, toastJob, zenJob, inactiveZen = false, drag, suppressClick = null, visualFrame = 0, lastSample = 0;
+let saveJob, toastJob, zenJob, inactiveZen = false, drag, suppressClick = null, visualFrame = 0, dragFrame = 0, clickJob;
 let session = loadSession(), starting = null, startingAttempt = null, desiredPlaying = false, audioLoading = false, pendingUploads = 0;
 let detachShared = false, dirty = false, storageFailed = false, lastAnnouncement = '', unsupported = false;
 let audioRootsChanged = true;
@@ -126,7 +126,7 @@ function updatePlayback() {
   play.innerHTML = `${icon(state.playing ? 'pause' : 'play')}<span>${state.playing ? copy('Pause', '暂停') : state.resume ? copy('Resume', '继续') : copy('Play', '播放')}</span>`;
   play.setAttribute('aria-busy', String(audioLoading));
   root.classList.toggle('is-playing', state.playing);
-  updateMapHint();
+  syncMeterTraffic();
   if (!state.playing) liveMap.clear();
   if ('mediaSession' in navigator) {
     navigator.mediaSession.playbackState = state.playing ? 'playing' : 'paused';
@@ -252,7 +252,7 @@ function moveTrack(track, x, y, { announceMove = false, syncInputs = true } = {}
     }
     positionInspector();
   }
-  audio.updateTrack(track);
+  audio.moveTrack(track);
   updateTint();
   markFieldEdited();
   if (announceMove) {
@@ -291,7 +291,13 @@ function pointerMove(event) {
     drag.element.classList.add('is-dragging');
     if (selected) selectTrack(null);
   }
-  moveTrack(drag.track, drag.startX + dx / drag.scale, drag.startY - dy / drag.scale);
+  drag.nextX = drag.startX + dx / drag.scale; drag.nextY = drag.startY - dy / drag.scale;
+  if (!dragFrame) dragFrame = requestAnimationFrame(commitDrag);
+}
+
+function commitDrag(announceMove = false) {
+  dragFrame = 0;
+  if (drag?.moved) moveTrack(drag.track, drag.nextX, drag.nextY, { announceMove: announceMove === true });
 }
 
 function pointerEnd(event) {
@@ -299,8 +305,8 @@ function pointerEnd(event) {
   if (event.type === 'pointerup') pointerMove(event);
   if (drag.moved) {
     suppressClick = drag.track.uid;
+    cancelAnimationFrame(dragFrame); commitDrag(event.type === 'pointerup');
     drag.element.classList.remove('is-dragging');
-    if (event.type === 'pointerup') moveTrack(drag.track, drag.track.x, drag.track.y, { announceMove: true });
     audio.setDragging(null);
   }
   drag = null;
@@ -322,15 +328,13 @@ function requestVisuals() {
   }
 }
 
-function updateMapHint() {
-  $('.sf-start-hint').textContent = !state.playing
-    ? copy('Press Play, then drag the sounds around you.', '点播放，再把声音拖到你周围。')
-    : state.showField && !motionPreference.matches ? copy('Brighter areas show louder sounds.', '越亮的地方，声音越响。')
-      : copy('Drag a sound to hear it from a different spot.', '拖动声源，就能从不同位置听到它。');
+function syncMeterTraffic() {
+  const visible = fieldVisible && state.playing && !document.hidden && !motionPreference.matches;
+  audio.setVisuals(visible && state.showField, visible);
 }
 
 function syncVisualPreference() {
-  updateMapHint();
+  syncMeterTraffic();
   const enabled = state.showField && !motionPreference.matches;
   liveCanvas.hidden = !enabled;
   const control = $('[data-action="field-visual"]');
@@ -355,13 +359,18 @@ function visualTick(time) {
       element.classList.remove('is-roaming');
     }
   }
-  if (state.showField && time - lastSample >= 48) {
-    lastSample = time;
-    const tracks = new Map((weather?.effective?.tracks ?? state.tracks).map(track => [track.uid, track]));
-    const sources = audio.readMeters().map(meter => {
-      const track = tracks.get(meter.uid);
-      return { meter, track, hue: definitionOf(track)?.hue ?? 158 };
-    });
+  if (state.showField) {
+    const board = plane.getBoundingClientRect(), scale = board.width * .47;
+    const sources = [];
+    for (const track of state.tracks) {
+      const meter = audio.readMeter(track.uid), orb = orbNodes.get(track.uid);
+      if (!meter || !orb || !scale) continue;
+      // Include in-flight CSS scene transitions, not just their target coordinates.
+      const r = orb.getBoundingClientRect();
+      const x = (r.left - board.left + (r.width - board.width) / 2) / scale;
+      const y = (board.top - r.top + (board.height - r.height) / 2) / scale;
+      sources.push({ meter, track, x, y, hue: definitionOf(track)?.hue ?? 158 });
+    }
     liveMap.draw(time, sources, state.masterMuted ? 0 : state.volume);
   }
   requestVisuals();
@@ -371,8 +380,7 @@ function setHeadTurn(degrees) {
   headTurn = clamp(degrees, -90, 90);
   field.style.setProperty('--head-turn', `${headTurn}deg`);
   const input = $('[data-listener="turn"]');
-  input.value = headTurn;
-  syncRange(input);
+  if (input) { input.value = headTurn; syncRange(input); }
   audio.setYaw(headTurn * Math.PI / 180);
 }
 
@@ -389,7 +397,7 @@ function disableDeviceTurn() {
   deviceTurn = false;
   deviceNeutral = undefined;
   window.removeEventListener('deviceorientation', handleOrientation);
-  $('[data-action="device-turn"]').setAttribute('aria-pressed', 'false');
+  $('[data-action="device-turn"]')?.setAttribute('aria-pressed', 'false');
 }
 
 async function toggleDeviceTurn() {
@@ -411,7 +419,7 @@ async function toggleDeviceTurn() {
   deviceTurn = true;
   deviceNeutral = undefined;
   setHeadTurn(0);
-  $('[data-action="device-turn"]').setAttribute('aria-pressed', 'true');
+  $('[data-action="device-turn"]')?.setAttribute('aria-pressed', 'true');
   window.addEventListener('deviceorientation', handleOrientation);
 }
 
@@ -496,7 +504,7 @@ function openPanel(key, focus = true) {
   const content = {
     library: () => panel(copy('Add a sound', '添加声源'), libraryBody(category, state.tracks)),
     scenes: () => panel(copy('Scenes', '场景'), sceneBody(state)),
-    settings: () => panel(copy('Sound settings', '声音设置'), settingsBody(state)),
+    settings: () => panel(copy('Sound settings', '声音设置'), settingsBody(state, headTurn, deviceTurn)),
     calibration: () => panel(copy('Headphone test', '耳机校准'), calibrationBody(state)),
     timer: () => panel(copy('Focus timer', '专注计时'), timerBody(state, !!session)),
     name: () => panel(copy('Name this sound field', '给声场命名'), editNameBody(currentName(), copy('Field name', '声场名称'))),
@@ -855,15 +863,7 @@ function handleAction(key) {
   switch (key) {
     case 'play': void play(!(state.playing && desiredPlaying)); break;
     case 'field-visual': state.showField = !state.showField; syncVisualPreference(); save(); break;
-    case 'turn': {
-      const controls = $('#sf-turn-controls');
-      controls.hidden = !controls.hidden;
-      $('.listener').setAttribute('aria-expanded', String(!controls.hidden));
-      if (!controls.hidden) $('[data-listener="turn"]').focus();
-      break;
-    }
     case 'device-turn': void toggleDeviceTurn(); break;
-    case 'center-head': deviceNeutral = undefined; setHeadTurn(0); break;
     case 'start-calibration': void toggleCalibration(); break;
     case 'share':
       clearTimeout(toastJob);
@@ -930,7 +930,10 @@ root.addEventListener('click', (event) => {
   if (button?.dataset.source) {
     const id = button.dataset.source;
     if (suppressClick === id && event.detail) { suppressClick = null; return; }
-    if (event.detail < 2) selectTrack(id, event.detail === 0);
+    clearTimeout(clickJob);
+    const toggle = () => selectTrack(selected === id ? null : id, event.detail === 0);
+    if (!event.detail) toggle();
+    else if (event.detail === 1) clickJob = setTimeout(toggle, 300);
     return;
   }
   if (button?.dataset.category) {
@@ -957,6 +960,7 @@ root.addEventListener('click', (event) => {
 });
 
 document.addEventListener('pointerdown', (event) => {
+  clearTimeout(clickJob);
   if (selected && !inspector.contains(event.target) && !event.target.closest('.source-orb')) selectTrack(null);
 }, { passive: true });
 
@@ -1042,10 +1046,10 @@ root.addEventListener('submit', (event) => {
 
 document.addEventListener('keydown', (event) => {
   if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey) return;
-  if (event.altKey && event.target.closest?.('.listener') && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+  if (event.target.closest?.('.listener') && ['ArrowLeft', 'ArrowRight', 'Home'].includes(event.key)) {
     event.preventDefault();
     disableDeviceTurn();
-    setHeadTurn(headTurn + (event.key === 'ArrowRight' ? 5 : -5));
+    setHeadTurn(event.key === 'Home' ? 0 : headTurn + (event.key === 'ArrowRight' ? 5 : -5));
     return;
   }
   if (event.altKey) return;
@@ -1061,7 +1065,6 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   if (dialog.open || event.repeat) return;
-  if (event.key === 'Escape' && !$('#sf-turn-controls').hidden) { handleAction('turn'); $('.listener').focus(); return; }
   if (event.key === 'Escape' && selected) { selectTrack(null, false, true); return; }
   if (event.key === 'Escape' && !$('.sf-share-fallback').hidden) { handleAction('close-share'); return; }
   if (event.key === 'Escape' && (state.zen || inactiveZen)) { handleAction('zen'); return; }
@@ -1076,6 +1079,27 @@ document.addEventListener('keydown', (event) => {
 });
 
 const trackForOrb = (orb) => orb && state.tracks.find(track => track.uid === orb.dataset.source);
+const listener = $('.listener');
+let turnDrag, turnFrame = 0;
+listener.addEventListener('pointerdown', e => {
+  if (!e.isPrimary || e.button !== 0) return;
+  cancelAnimationFrame(turnFrame); disableDeviceTurn();
+  turnDrag = { id: e.pointerId, x: e.clientX, start: headTurn }; listener.setPointerCapture(e.pointerId);
+});
+listener.addEventListener('pointermove', e => {
+  if (turnDrag?.id === e.pointerId) setHeadTurn(turnDrag.start + (e.clientX - turnDrag.x) * .8);
+});
+listener.addEventListener('lostpointercapture', () => { turnDrag = null; });
+listener.addEventListener('dblclick', () => {
+  disableDeviceTurn(); cancelAnimationFrame(turnFrame);
+  const start = headTurn, since = performance.now();
+  const reset = now => {
+    const t = motionPreference.matches ? 1 : Math.min(1, (now - since) / 220);
+    setHeadTurn(start * (1 - t) ** 2);
+    if (t < 1) turnFrame = requestAnimationFrame(reset);
+  };
+  turnFrame = requestAnimationFrame(reset);
+});
 orbs.addEventListener('wheel', (event) => {
   const track = trackForOrb(event.target.closest('.source-orb'));
   if (!track || definitionOf(track)?.kind === 'binaural' || event.ctrlKey || event.metaKey || !event.deltaY) return;
@@ -1132,6 +1156,7 @@ inspectorLayout.observe(inspector);
 inspector.addEventListener('toggle', positionInspector, true);
 function setFieldVisible(visible) {
   fieldVisible = visible;
+  syncMeterTraffic();
   if (visible) {
     if (state.showField && !motionPreference.matches) liveMap.resize();
     requestVisuals();
@@ -1155,6 +1180,7 @@ window.addEventListener('hashchange', () => {
   updateTimer();
 });
 document.addEventListener('visibilitychange', () => {
+  syncMeterTraffic();
   document.body.classList.toggle('is-background', document.hidden);
   if (document.hidden) flush();
   else { updateTimer(); requestVisuals(); }
@@ -1182,5 +1208,4 @@ language?.addEventListener('click', () => {
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register(new URL('./sw.js', import.meta.url)).catch((error) => console.warn('Soundfield offline cache:', error));
 
-if ('DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches) $('[data-action="device-turn"]').hidden = false;
 updateHeader(); updatePlayback(); setMasterControls(); setZen(); updateOrbs({ instant: true }); syncVisualPreference(); updateTimer();

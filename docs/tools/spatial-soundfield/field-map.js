@@ -35,9 +35,9 @@ export function createLiveMap(canvas, plane) {
     lastTime = time;
     context.clearRect(0, 0, canvas.width, canvas.height);
     const previousIds = new Set(signals.keys());
-    for (const { meter, track, hue } of sources) {
+    for (const { meter, track, hue, x, y } of sources) {
       if (!meter) continue;
-      const { uid, rms, bands, x, y } = meter;
+      const { uid, rms, bands } = meter;
       previousIds.delete(uid);
       const signal = signals.get(uid) ?? { level: 0, pulseTime: -Infinity };
       const listeningRms = Math.max(0, rms || 0) * masterLevel;
