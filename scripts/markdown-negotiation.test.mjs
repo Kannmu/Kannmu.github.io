@@ -32,6 +32,22 @@ test('text/markdown negotiation returns Markdown with token metadata and Vary', 
   assert.match(await response.text(), /^# Public tools/m);
 });
 
+test('Markdown links and images are resolved against the requested page', async () => {
+  const response = await onRequest(context('text/markdown', new Response(`
+    <main><p><a href="#jump">Read</a> <a href="guide/">Guide</a>
+    <a href="/archive/">Archive</a> <img src="cover.webp" alt="Cover"></p></main>
+  `, { headers: { 'Content-Type': 'text/html' } })));
+  const markdown = await response.text();
+  for (const link of [
+    '[Read](https://kannmu.top/tools/#jump)',
+    '[Guide](https://kannmu.top/tools/guide/)',
+    '[Archive](https://kannmu.top/archive/)',
+    '![Cover](https://kannmu.top/tools/cover.webp)',
+  ]) {
+    assert.ok(markdown.includes(link), `Missing ${link} in ${markdown}`);
+  }
+});
+
 test('HTML remains the default for browser navigation, wildcards and ties', async () => {
   const htmlAccepts = [
     undefined,

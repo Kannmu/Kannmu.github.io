@@ -138,7 +138,7 @@ export async function onRequest(context) {
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   }
 
-  const markdown = htmlToMarkdown(await response.text(), new URL(context.request.url).origin);
+  const markdown = htmlToMarkdown(await response.text(), context.request.url);
   headers.set('Content-Type', 'text/markdown; charset=utf-8');
   headers.set('X-Markdown-Tokens', String(Math.ceil(markdown.length / MARKDOWN_TOKEN_DIVISOR)));
   headers.delete('Content-Length');

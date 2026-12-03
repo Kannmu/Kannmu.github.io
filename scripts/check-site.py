@@ -578,7 +578,12 @@ def main():
     for route in RETIRED_ROUTES:
         require(ORIGIN + route not in locs and not output(route).exists(), f"Retired page is still published: {route}")
     require((ROOT / "favicon.ico").is_file(), "Missing root favicon.ico")
-    require((ROOT / "llms.txt").is_file(), "Missing llms.txt")
+    context = resource_text(ORIGIN + "/llms.txt")
+    featured = context.partition("## Start here\n")[2].split("\n## ", 1)[0]
+    featured_links = re.findall(r"\]\(([^)]+)\)", featured)
+    require(bool(featured_links), "Missing featured links in llms.txt")
+    for link in featured_links:
+        require(link in locs, f"Featured llms.txt link is not a canonical sitemap URL: {link}")
     for path, lang, prefix, preview in (('/feed.xml', 'zh-cn', '/zh/', '/zh/feed/'),
                                          ('/en/feed.xml', 'en', '/en/', '/feed/')):
         feed_source = resource_text(ORIGIN + path)

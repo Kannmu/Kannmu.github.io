@@ -445,6 +445,15 @@ def games_and_tool_themes(base, browser):
     page = context.new_page()
     second = context.new_page()
     for prefix, suffix in (('', ''), ('/zh', 'zh/')):
+        for game in ('infinite-castle', 'strata-courts'):
+            route = f'/games/{game}/{suffix}guide/'
+            response = page.goto(base + route, wait_until='domcontentloaded')
+            assert response and response.ok, route
+            link = page.locator(f'#siteNav a[href="{prefix}/games/"]')
+            expect(link).to_have_attribute('aria-current', 'location')
+            page.locator('#navBurger').click()
+            link.click()
+            expect(page).to_have_url(base + prefix + '/games/')
         page.goto(base + prefix + '/')
         games = page.locator('#home-games')
         expect(games.locator('h2')).to_have_text('浏览器游戏' if prefix else 'Browser games')
