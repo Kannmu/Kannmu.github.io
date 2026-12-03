@@ -37,7 +37,7 @@ def wait_shape(page, originals=4):
 
 
 def assert_inside_polygon(page):
-    assert page.evaluate("""() => {
+    outside = page.evaluate("""() => {
         const world = document.querySelector('.polygon-plane').getBoundingClientRect();
         const svg = document.querySelector('.polygon-outline');
         const points = svg.querySelector('polygon').points;
@@ -49,14 +49,16 @@ def assert_inside_polygon(page):
           if (i === 0) canvas.moveTo(x, y); else canvas.lineTo(x, y);
         }
         canvas.closePath();
-        return [...document.querySelectorAll('.shape-photo')].every(photo => {
+        return [...document.querySelectorAll('.shape-photo')].flatMap(photo => {
           const box = photo.getBoundingClientRect();
           const xs = [box.left + .04, box.right - .04];
           const ys = [box.top + .04, box.bottom - .04];
-          return xs.every(x => ys.every(y => canvas.isPointInPath(
-            (x - world.left) * width / world.width, (y - world.top) * height / world.height, 'evenodd')));
-        });
+          return xs.flatMap(x => ys.flatMap(y => canvas.isPointInPath(
+             (x - world.left) * width / world.width, (y - world.top) * height / world.height, 'evenodd') ? [] :
+              [[x, y, photo.parentElement.style.cssText]]));
+        }).slice(0, 3);
     }""")
+    assert not outside, outside
 
 
 def download(page):
@@ -181,7 +183,15 @@ def desktop(browser, base):
     handle = handles.first.bounding_box()
     page.mouse.move(handle['x'] + handle['width']/2, handle['y'] + handle['height']/2)
     page.mouse.down()
+    page.mouse.move(world['x'] + world['width'] * .70, world['y'] + world['height'] * .45, steps=4)
+    expect(handles.first).to_have_class(re.compile(r'\bdragging\b'))
+    assert page.locator(PHOTOS).count() > 0
+    assert_inside_polygon(page)
+    before_live = page.locator(PHOTOS).evaluate_all('photos => photos.map(p => p.parentElement.style.cssText)')
     page.mouse.move(world['x'] + world['width'] * .56, world['y'] + world['height'] * .43, steps=8)
+    assert page.locator(PHOTOS).count() > 0
+    assert_inside_polygon(page)
+    assert page.locator(PHOTOS).evaluate_all('photos => photos.map(p => p.parentElement.style.cssText)') != before_live
     page.mouse.up()
     wait_shape(page)
     assert_inside_polygon(page)
