@@ -344,14 +344,14 @@ undercover-pair-lab:
 
 text-file-merger:
   en:
-    intro: Combine notes or source files into one document without uploading them.
+    intro: Combine text, Word documents, code and JSON on your device.
     steps:
-      - Add your text files and arrange the cards in the order you want to read them.
-      - Choose Markdown or TXT. Set whether to include filenames and use smart formatting.
-      - Download the merged file.
+      - Add files, a folder or pasted text. Click a card to read it, then arrange the cards in order.
+      - Pick a format and choose your headings and separator. Preview the whole merge before downloading.
+      - To work without a connection later, select Enable offline use while online.
   zh-CN:
-    intro: 把多份笔记或源代码合成一个文件，内容无需上传。
+    intro: 在本机合并文本、Word 文档、代码和 JSON。
     steps:
-      - 添加文本文件，按希望的阅读顺序排列文件卡片。
-      - 选择 Markdown 或 TXT，再决定是否加入文件名、是否使用智能格式。
-      - 下载合并后的文件。
+      - 添加文件、文件夹或粘贴文本。点击卡片查看内容，再调整顺序。
+      - 选择导出格式、标题和分隔符。预览完整结果后下载。
+      - 想在断网时使用，请先联网点「启用离线」。
