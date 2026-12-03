@@ -6,7 +6,7 @@
   {%- assign catalog_item_section = 'tools' -%}
 {%- endif -%}
 {%- if catalog_item_section == 'tools' -%}
-  {%- assign catalog_item_copy = site.data.tool_editorial_en[catalog_item.id] -%}
+  {%- assign catalog_item_copy = catalog_item.copy | default: site.data.tool_editorial_en[catalog_item.id] -%}
   {%- assign catalog_item_updated = site.data.tool_updates[catalog_item.id] -%}
 {%- else -%}
   {%- assign catalog_item_copy = catalog_item.copy -%}

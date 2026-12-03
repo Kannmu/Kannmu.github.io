@@ -27,10 +27,11 @@ node scripts/tools/cli.mjs publish interest-calc compound-calc
 node scripts/tools/cli.mjs check
 ```
 
-在 `new` 和 `publish` 之间，填写各工具的 `tool.json`（尤其是 `name`、`description`、`tags`），在 `main.js` 的 `mount()` 写业务。可添加 `style.css` 和 `assets/`；小的其他 JS 模块也可以放在 `assets/` 并以相对路径导入。示例实现了可用的文本统计、复制和下载；换掉示例逻辑即可。发布前填写真实描述，避免草稿出现在目录中。
+在 `new` 和 `publish` 之间，在 `tool.json` 填写中英文 `copy`（名称和说明）和 `guide`（一句用途、一至三步），在 `main.js` 的 `mount()` 写业务。可添加 `style.css` 和 `assets/`；其他小模块可放在 `assets/` 并以相对路径导入。示例的复制、下载和图标已经用共用模块。不要从旧页面复制页眉或主题脚本。
 
-- 页面标题、说明、返回工具箱、SEO、移动端布局和错误提示由模板统一生成。
-- `mount({ root, report, copyText, downloadFile, storage })` 能直接使用共用能力。`storage` 按工具 ID 隔离，适合记住选项，不得存放密钥。
+- 默认生成英文 `/tools/<id>/` 和中文 `/tools/<id>/zh/`，共用 [standalone-tool](../../docs/_layouts/standalone-tool.html) 和一份业务模块。语言、主题、键盘跳转、SEO 与指南不由各工具实现。目录简称和用途仍可通过 `name`、`category`、`tags` 等字段配置。
+- `mount({ root, lang, report, copyText, createCopyFeedback, downloadFile, storage, icon })` 直接使用共用能力。`storage` 按工具 ID 隔离，只存普通偏好，不存密钥。
+- 新 Vite 或预构建工具优先接入 [localized-app](../../docs/_layouts/localized-app.html)；确实无法套用时，须显式设置 `{"driver":"prebuilt","shell":"custom"}`（或 `vite`），说明例外，并复用能复用的站点控件和服务。普通 `publish` 不覆盖受管外壳。
 - 通用交互和 CSS 放到 `docs/tools/shared/`；应用私有逻辑放在各自目录。工具按需加载自身代码，不从目录页拉取 Vue、Three.js 等大包。
 - `groups` 按主题排列大类；`subgroups` 定义各大类下的二级分类。为公开工具指定所属 `group` 和 `subgroup`（都是 ID），`category` 仍只是卡片上的用途标签。空分类不会出现在页面目录里。
 - 同一目录模板渲染工具与游戏。各类按更新时间挑出最近八项供「收起」控件使用；首次访问保留完整列表，站内筛选和浏览器查找都能看到所有条目。`tools` 仍按首次收录顺序排列，首页从末尾取最近发布的六项；重发已有工具不改变首次收录顺序。
@@ -86,9 +87,22 @@ node --test scripts/tools/undercover-pair-lab.test.mjs
 
 只为需要上手指引的工具添加 [双语文案](../../docs/_data/tool_guides.yml)：一句用途、两三步，使用页面上的按钮名。用 `{% include tool-guide.html %}` 在标题或对应控件旁放置默认展开、可手动收起的指南。独立双语页用 `page.lang` 渲染当前语言；通过 `?lang=` 切换的工具传入 `tool_id` 和 `query=true`。纯展示页和普通搜索、筛选表无需添加。
 
+## 共用能力入口
+
+| 要做的事 | 优先复用 | 留在业务模块 |
+| --- | --- | --- |
+| 布局、主题、语言、返回与键盘导航 | [工具布局](../../docs/_layouts/standalone-tool.html)、[外壳资源入口](../../docs/_includes/tool-shell-assets.html)、[语言控件](../../docs/_includes/locale-control.html) | 编辑器、画布、沉浸模式等布局变体 |
+| 复制、导出、浏览器偏好 | [复制反馈](../../docs/tools/shared/copy-feedback.mjs)、[工具运行时](../../docs/tools/shared/runtime.js) | 导出格式、字段校验、旧存储键迁移 |
+| 读取 JSON、分享 URL、限流 | [JSON 请求](../../docs/js/fetch-json.mjs)、[语言链接状态](../../docs/tools/shared/runtime.js#L46)、[请求预算](../../docs/tools/shared/request-budget.mjs) | 数据结构校验、允许分享的参数、特定服务的限流策略 |
+| 文档输入输出 | [文档读取](../../docs/tools/shared/document-text.mjs)、[Word 导出](../../docs/tools/shared/document-word-output.mjs) | 格式识别提示、编辑规则、业务序列化 |
+
+公共模块只承载多个页面需要的稳定契约；页面层通过参数传入文案、数据格式或允许保留的 URL 状态。改已有模块应保留调用方兼容性；离线工具增加依赖时，核对预缓存及断网重载。不要把每个工具独有的使用逻辑、数据校验或性能预算塞进一个全局库。
+
+成品检查逐页对比有正式译本的外壳语言链接与 `hreflang`，浏览器回归验证中文主页、双语文章、指南和不同工具外壳的控件几何。英文摘要只有原文链接、四语电桩工具使用语言菜单、全屏游戏和固定配色画布均是有意的变体，不要求整个页面长得相同。
+
 ## 校验与上线
 
-1. 执行 `node --test scripts/tools/cli.test.mjs` 和 `node scripts/tools/cli.mjs check`。
+1. 执行 `node --test scripts/tools/cli.test.mjs` 和 `node scripts/tools/cli.mjs check`；新建工具的双语路由和共享启动入口由这两项校验守住。构建后再运行 `python -B scripts/check-site.py <构建目录>` 验证成品。
 2. 按博客的 Jekyll 预览流程确认 `/tools/`、工具入口和旧链接。已安装 Playwright 和 Chromium 时，可运行 `python -B scripts/tools/directory-smoke.py http://127.0.0.1:4000` 检查目录；再装 PyYAML 后，可运行 `python -B scripts/tools/guide-smoke.py http://127.0.0.1:4000` 核对工具的双语指南。涉及 Web Serial 的页面应在 HTTPS 或 localhost 使用，API 请求仍遵循原应用的凭证和代理配置。
 3. 用 `git status --short` 检查迁移/发布差异。只提交公开产物、清单、兼容跳转和站点维护文件。GitHub Pages 继续使用原分支的 `/docs`，无需在 Actions 中构建应用。
 

@@ -148,12 +148,6 @@ html.sp-flat { scroll-padding-top: var(--nav-h); }
 
 .tool-btn svg, .site-dialog__close svg { width: 18px; height: 18px; }
 
-.site-header .locale-link {
-  width: auto;
-  padding-inline: .48rem;
-  border-color: var(--chrome-line);
-}
-
 .tool-btn:is(:hover, :focus-visible),
 .site-header .site-nav a:is(:hover, :focus-visible),
 .site-dialog__close:is(:hover, :focus-visible) {
@@ -390,7 +384,7 @@ body.no-scroll { overflow: hidden; }
 }
 
 @media (forced-colors: active) {
-  .site-header .locale-link, .site-dialog__close, .search-page [data-search-retry],
+  .site-dialog__close, .search-page [data-search-retry],
   .page-home .hero__actions .btn { border-color: ButtonText; }
   .site-header .site-nav a[aria-current], .site-footer__links a[aria-current] { color: LinkText; }
   .search-page #search-input { border-color: CanvasText; }

@@ -4,7 +4,7 @@
   {%- assign language_pages = language_entries | where: 'translation_key', page.translation_key -%}
   {%- for language_page in language_pages -%}
     {%- if language_page.lang != lang_here -%}
-<a class="{{ include.class }}" href="{{ language_page.url | relative_url }}" lang="{{ language_page.lang }}" hreflang="{{ language_page.lang }}" data-site-language>{% include ui-icon.html name='globe' %}<span>{% if language_page.lang == 'en' %}English{% else %}简体中文{% endif %}</span></a>
+      {% include locale-control.html href=language_page.url lang=language_page.lang class=include.class %}
     {%- endif -%}
   {%- endfor -%}
 {%- endif -%}

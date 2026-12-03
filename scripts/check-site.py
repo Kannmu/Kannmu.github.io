@@ -55,6 +55,10 @@ class Document(HTMLParser):
         self.scripts = set()
         self.early_locale = False
         self.site_language_links = 0
+        self.shells = set()
+        self.shell_locale_controls = 0
+        self.shell_locale_links = set()
+        self.tool_locale_options = set()
         self.stylesheets = set()
         self.entry_files = set()
         self.times = set()
@@ -128,6 +132,17 @@ class Document(HTMLParser):
         elif tag == "th" and "data-radar-key" in attr:
             self.radar_columns.append(attr["data-radar-key"])
         classes = attr.get("class", "").split()
+        if tag == "header" and attr.get("id") == "siteHeader":
+            self.shells.add("site")
+        if tag == "header" and "kt-header" in classes:
+            self.shells.add("tool")
+        if tag in ("a", "summary") and "locale-control" in classes and "sp-locale-link" not in classes:
+            self.shell_locale_controls += 1
+            if tag == "a":
+                self.shell_locale_links.add((attr.get("hreflang"), attr.get("href")))
+        if tag == "a" and "data-tool-locale" in attr:
+            self.tool_locale_options.add((attr.get("hreflang"), attr.get("href")))
+
         if tag == "section":
             if attr.get("id") in ("recent-posts", "recent-tools"):
                 self._recent_section = self.recent_sections[attr["id"]] = {"classes": classes, "cards": []}
@@ -598,6 +613,17 @@ def main():
             continue
         require(doc.canonicals == [url], f"Expected one exact self-canonical: {url} ({doc.canonicals})")
         require("noindex" not in doc.meta.get("robots", "").lower(), f"noindex in sitemap: {url}")
+        if doc.shells and doc.alternates:
+            alternatives = {lang: target for lang, target in doc.alternates if lang not in (doc.lang, "x-default")}
+            if alternatives:
+                require(doc.shell_locale_controls == 1, f"Expected one shared language control: {url}")
+                require(any(urlsplit(href).path == "/css/locale-control.css" and urlsplit(href).query
+                            for href in doc.stylesheets), f"Missing versioned language control stylesheet: {url}")
+                links = {(lang, urljoin(url, href)) for lang, href in doc.shell_locale_links | doc.tool_locale_options if lang and href}
+                require(set(alternatives.items()) <= links, f"Language control does not match hreflang targets: {url}")
+        if parsed.path.startswith("/tools/") and parsed.path not in ("/tools/", "/tools/datasets/") and doc.alternates:
+            require("tool" in doc.shells, f"Localized tool is missing the shared tool header: {url}")
+
         require(bool(doc.title.strip()) and bool(doc.meta.get("description", "").strip()), f"Missing title or description: {url}")
         if doc.title in titles:
             require(False, f"Duplicate title: {url} and {titles[doc.title]}")

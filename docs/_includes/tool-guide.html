@@ -1,5 +1,5 @@
 {%- assign guide_id = include.tool_id | default: page.tool_id -%}
-{%- assign guide = site.data.tool_guides[guide_id] -%}
+{%- assign guide = include.guide | default: site.data.tool_guides[guide_id] -%}
 {%- assign guide_lang = include.lang | default: page.lang | default: 'en' -%}
 {%- if include.query -%}
   {%- assign guide_languages = 'en,zh-CN' | split: ',' -%}
