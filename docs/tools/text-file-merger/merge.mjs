@@ -68,13 +68,17 @@ const specialNames = new Map(Object.entries({
   '.prettierrc': 'json', '.babelrc': 'json', '.eslintrc': 'json',
 }));
 
-function languageFor(name) {
+function languageFor(name, text) {
   const base = name.split(/[\\/]/u).at(-1).toLowerCase();
   if (specialNames.has(base)) return specialNames.get(base);
   if (base === '.env' || base.startsWith('.env.')) return 'dotenv';
   if (/^(dockerfile|containerfile)\./u.test(base)) return 'dockerfile';
   const dot = base.lastIndexOf('.');
-  return dot >= 0 ? extensions.get(base.slice(dot + 1)) : undefined;
+  if (dot >= 0) return extensions.get(base.slice(dot + 1));
+  const interpreter = /^#![ \t]*(?:\/(?:[^\s/]+\/)*env[ \t]+(?:-S[ \t]+)?|\/(?:[^\s/]+\/)*)(python(?:[23](?:\.\d+)?)?|bash|sh|zsh|fish|node|ruby|perl|php|deno|bun)(?=\s|$)/u.exec(text.slice(0, 256))?.[1];
+  if (interpreter?.startsWith('python')) return 'python';
+  if (['node', 'deno', 'bun'].includes(interpreter)) return 'javascript';
+  return interpreter === 'sh' || interpreter === 'zsh' ? 'bash' : interpreter;
 }
 
 function singleLine(name) {
@@ -113,7 +117,7 @@ export function* mergeParts(files, { format = 'md', smart = true, names = true }
     if (names) {
       yield smart && format === 'md' ? `## ${heading(name)}\n\n` : `${singleLine(name)}\n`;
     }
-    const language = smart && format === 'md' && languageFor(name);
+    const language = smart && format === 'md' && languageFor(name, text);
     if (language) {
       const fence = fenceFor(text);
       yield `${fence}${language}\n`;

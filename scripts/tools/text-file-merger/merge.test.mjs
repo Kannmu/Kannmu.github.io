@@ -75,6 +75,15 @@ test('smart Markdown recognizes extensions, dotfiles and extensionless config na
   }
 });
 
+test('extensionless scripts use only the interpreter on their first line', () => {
+  const options = { format: 'md', smart: true, names: false };
+  for (const [line, lang] of [['#!/usr/bin/env -S python3.12 -u', 'python'], ['#!/bin/sh', 'bash'], ['#!/usr/bin/env node', 'javascript']]) {
+    assert.equal(merged([file('run', line)], options), `\`\`\`${lang}\n${line}\n\`\`\``);
+  }
+  for (const body of ['#!/bin/echo node', 'notes\n#!/bin/sh']) assert.equal(merged([file('notes', body)], options), body);
+  assert.equal(merged([file('notes.md', '#!/bin/sh')], options), '#!/bin/sh');
+});
+
 test('nested, mixed fences and bare CR cannot close the outer code block', () => {
   const body = 'a\r  ``````\r\n~~~\n```js\nend';
   const result = merged([file('nested.js', body)], { format: 'md', smart: true, names: false });

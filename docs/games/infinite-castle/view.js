@@ -6,6 +6,7 @@ import { createWebGPUView } from './webgpu-view.js';
 import { CastleLights } from './cluster-lights.js';
 import { CastleDust, CastlePost } from './palace-post.js';
 import { CastleVista, makeTimberInstances } from './vista-view.js';
+import { VistaOcclusion } from './vista-occlusion.js';
 import { glowFragment, glowVertex, palaceFragment, palaceVertex, skyFragment, skyVertex } from './shaders.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -119,6 +120,12 @@ export class PalaceView {
     this.sky.matrixAutoUpdate = false;
     this.scene.add(this.sky);
     this.vista = new CastleVista(this.city, coarse, uHazePhase);
+    const debug=context.getExtension('WEBGL_debug_renderer_info');
+    const driver=debug ? context.getParameter(debug.UNMASKED_RENDERER_WEBGL) : context.getParameter(context.RENDERER);
+    if(/swiftshader|llvmpipe|softpipe|software rasterizer/i.test(driver)) {
+      this.occlusion=new VistaOcclusion(this.vista);
+      this.vista.onBatchAdded=b=>b.mesh.layers.set(2);
+    }
     this.post = new CastlePost(this.renderer, this.lights.uniforms);
     this.dust = new CastleDust(this.scene,this.lights.uniforms);
     this.dirty = this.localDirty = true;
@@ -231,6 +238,7 @@ export class PalaceView {
     this.radiance.install(chunk, packet);
     this.offset(chunk);
     this.chunks.add(chunk);
+    this.occlusion?.install(chunk,packet);
     this.vista.setDistrict(chunk.cx,chunk.cy??0,chunk.cz,true);
     if (lamps.length || chunk.view.fixtures.length) this.lights.invalidate();
     this.city.add(group);
@@ -271,6 +279,7 @@ export class PalaceView {
 
 
   detach(chunk) {
+    this.occlusion?.drop(chunk);
     if (chunk.view.lamps.length || chunk.view.fixtures.length) this.lights.invalidate();
     this.chunks.delete(chunk);
     this.radiance.drop(chunk);
@@ -367,6 +376,10 @@ export class PalaceView {
     if (this.clock) this.clock.value = now * .001;
     const giBusy=this.radiance?.update(p,this.cx,this.cy,this.cz);
     const vistaBusy=this.vista?.update(dt,this.camera,this.fogRange.value);
+    if(this.occlusion) {
+      this.occlusion.update(this.camera);
+      this.vista.softwareStats=this.occlusion.stats;
+    }
     for(const f of this.fades??[]) {
       const t=Math.min(1,(f.elapsed+=dt)/.30);
       f.old.view.coverage.x=f.next.view.coverage.y=t;
@@ -400,7 +413,7 @@ export class PalaceView {
     this.fixtureMaterial.dispose();
     this.glow.dispose();
     for(const f of this.fades) this.release(f.old);
-    this.fades.clear(); this.lights.dispose(); this.post.dispose(); this.dust.dispose(); this.vista.dispose();
+    this.fades.clear(); this.lights.dispose(); this.post.dispose(); this.dust.dispose(); this.occlusion?.dispose(); this.vista.dispose();
     this.radiance.dispose();
     for (const material of this.transitionMaterials.values()) material.dispose();
     this.sky.material.dispose();

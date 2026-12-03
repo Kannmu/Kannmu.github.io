@@ -1,5 +1,5 @@
 import { BAND_HEIGHT,WIDTH } from '../foldlight/grid.js';
-import { macroComposites } from './macro-wfc.js';
+import { visitMacroPlacements } from './macro-wfc.js';
 import { DIRECTIONS,SHAPES,buildingOffset,constructParts,makeComposite } from './macro-buildings.js';
 
 // Primitives 0/1/2 are timber, roof, and emissive ribbon. A packet record
@@ -81,12 +81,13 @@ export function buildVistaPacket(job) {
   const low=[worldX-width/2,worldY-height/2,worldZ-width/2];
   const high=[worldX+width/2,worldY+height/2,worldZ+width/2];
   const out=[];
-  for(const c of macroComposites(seed,low,high)) {
-    if(c.type==='abyss') continue;
-    const offset=buildingOffset(c), pos=c.origin.map((v,k)=>(v+c.size[k]/2)*32+
-      offset[0]*c.basis[0][k]+offset[2]*c.basis[2][k]);
-    if(pos.some((v,i)=>v<low[i]||v>=high[i])) continue;
-    out.push(pos[0]-worldX,pos[1]-worldY,pos[2]-worldZ,1,1,1,c.yaw,c.roll,templateId(c),.28+(c.word&255)/512);
-  }
+  visitMacroPlacements(seed,low,high,(ox,oy,oz,shape,size,frame,word,crossing)=>{
+    const {basis,yaw,roll}=frame, offset=buildingOffset({role:shape.role,word});
+    const x=(ox+size[0]*.5)*32+offset[0]*basis[0][0]+offset[2]*basis[2][0];
+    const y=(oy+size[1]*.5)*32+offset[0]*basis[0][1]+offset[2]*basis[2][1];
+    const z=(oz+size[2]*.5)*32+offset[0]*basis[0][2]+offset[2]*basis[2][2];
+    if(x<low[0]||x>=high[0]||y<low[1]||y>=high[1]||z<low[2]||z>=high[2]) return;
+    out.push(x-worldX,y-worldY,z-worldZ,1,1,1,yaw,roll,templateId({role:shape.role,basis,crossing}),.28+(word&255)/512);
+  });
   return Float32Array.from(out);
 }

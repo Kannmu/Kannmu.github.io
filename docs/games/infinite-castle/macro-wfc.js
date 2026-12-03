@@ -1,6 +1,7 @@
 import { WIDTH,bandAt } from '../foldlight/grid.js';
 import { hashAt,randomFrom,seedHash } from '../foldlight/world-grid.js';
 import { castleFieldAt } from './castle-field.js';
+import { packedSectors } from './macro-sector-atlas.js';
 import { DIRECTIONS,OPPOSITE,SHAPES,constructParts,macroFrame,makeComposite,worldSize } from './macro-buildings.js';
 
 export const MACRO_SIZE=4, MACRO_WIDTH=32, MACRO_HEIGHT=32;
@@ -73,9 +74,9 @@ function catalogue(up,turn) {
   const result={options,domains,placements};catalogues.set(key,result);return result;
 }
 
-function solveSector(seed,sx,sy,sz) {
+function solveSector(seed,sx,sy,sz,library) {
   const sc=[sx,sy,sz], word=hash3(seed,sx,sy,sz,0x5d39e4a1), random=randomFrom(word);
-  const up=gravityPlate(seed,sx,sy,sz),turn=up>=4?(word>>>24)&3:0;
+  const up=library?4:gravityPlate(seed,sx,sy,sz),turn=library?0:up>=4?(word>>>24)&3:0;
   const {options,domains,placements}=catalogue(up,turn), world=cells.map(c=>c.map((v,k)=>v+sc[k]*N));
   const field=castleFieldAt(seed,(sx+.5)*128,(sy+.5)*128,(sz+.5)*128);
   const weights=SHAPES.map(shape=>{
@@ -83,8 +84,8 @@ function solveSector(seed,sx,sy,sz) {
       shape.role==='span'||shape.role==='tower'?.6+1.6*field.spine:.8+.6*field.terrace;
     return shape.weight*prior;
   });
-  const crossing=new Int8Array(COUNT).fill(-1);
-  for(let f=0;f<6;f++) {const n=crossingCell(seed,sc,f,up);if(n>=0) crossing[n]=f;}
+  const crossing=library?.crossing??new Int8Array(COUNT).fill(-1);
+  if(!library) for(let f=0;f<6;f++) {const n=crossingCell(seed,sc,f,up);if(n>=0) crossing[n]=f;}
   const live=new Uint8Array(options.length), count=new Uint16Array(COUNT), mass=new Float64Array(COUNT),
     weightedLog=new Float64Array(COUNT), logs=weights.map(w=>w*Math.log(w));
   const entryNode=sx===0 && sy===0 && sz===0 ? ix(1,1,1) : -1;
@@ -124,7 +125,7 @@ function solveSector(seed,sx,sy,sz) {
   // compete for it, subject to all six neighbours and shared bridge landings.
   const entrySector=entryNode>=0;
   let featureNode=entryNode;
-  if(!entrySector && (word&255)<42+field.abyss*106) {
+  if(!entrySector && (library ? library.landmark : (word&255)<42+field.abyss*106)) {
     const start=(word>>>10)%COUNT;
     for(let i=0;i<COUNT;i++) {
       const n=(start+i)%COUNT;
@@ -167,11 +168,138 @@ function solveSector(seed,sx,sy,sz) {
   });
   return {seed,up,owners,crossing,field,stats,plans:new Array(COUNT),parts:null};
 }
+// In the local gravity frame floor and ceiling are closed. Each of four
+// side faces is closed or has one of four passage positions: 5^4 signatures.
+const variants=8, rowBytes=37;
+function portNode(face,slot) {
+  const side=1+(slot&1),y=1+(slot>>1);
+  return ix(face===1?3:face===3?0:side,y,face===0?0:face===2?3:side);
+}
+// Executable provenance of the published atlas. Rebuild whenever the tile
+// grammar changes; the browser never runs this loop at startup.
+export function bakeMacroSectors() {
+  const rows=new Uint8Array(625*variants*rowBytes);
+  for(let signature=0;signature<625;signature++) {
+    const crossing=new Int8Array(COUNT).fill(-1);
+    let digits=signature;
+    for(let f=0;f<4;f++,digits=Math.floor(digits/5)) {
+      const slot=digits%5-1;if(slot>=0) crossing[portNode(f,slot)]=f;
+    }
+    for(let v=0;v<variants;v++) {
+      const seed=hashAt(0x71ac5283,signature,v,0x3179f1a3);
+      const solved=solveSector(seed,1,1,1,{crossing,landmark:v<2});
+      const offset=(signature*variants+v)*rowBytes;
+      for(let n=0;n<COUNT;n++) {
+        const c=solved.owners[n],origin=c.origin;
+        const at=ix(origin[0]-4,origin[1]-4,origin[2]-4);
+        const kind=at===n?SHAPES.findIndex(s=>s.role===c.role):15;
+        rows[offset+(n>>1)]|=kind<<((n&1)*4);
+      }
+      const {observations,reductions,arcVisits}=solved.stats;
+      rows.set([observations,reductions&255,reductions>>>8,arcVisits&255,arcVisits>>>8],offset+32);
+    }
+  }
+  return rows;
+}
+let decodedAtlas;
+function atlasData() {
+  // Template-only renderers never decode (or retain) the simulation table.
+  if(!decodedAtlas) {
+    decodedAtlas=typeof Uint8Array.fromBase64==='function' ? Uint8Array.fromBase64(packedSectors) :
+      Uint8Array.from(atob(packedSectors),ch=>ch.charCodeAt(0));
+    if(decodedAtlas.length!==625*variants*rowBytes) throw Error('Invalid macro WFC atlas');
+  }
+  return decodedAtlas;
+}
+const frames=new Map();
+function atlasFrame(up,turn) {
+  const key=up*4+turn;
+  if(frames.has(key)) return frames.get(key);
+  const frame=macroFrame(up,turn), {basis}=frame;
+  const mapOrigin=(p,size)=>[0,1,2].map(d=>{
+    const a=basis.findIndex(col=>col[d]);return basis[a][d]>0?p[a]:N-p[a]-size[a];
+  });
+  const descriptors=new Array(16*COUNT),portDigit=new Uint16Array(COUNT);
+  for(let n=0;n<COUNT;n++) for(let shapeIndex=0;shapeIndex<SHAPES.length;shapeIndex++) {
+    const shape=SHAPES[shapeIndex],origin=mapOrigin(cells[n],shape.size),size=worldSize(shape.size,basis);
+    if(origin.some((v,i)=>v<0 || v+size[i]>N)) continue;
+    const crossingFace=shape.role!=='crossing'?-1:[0,1,2,3].find(f=>{
+      const a=axis[f];return cells[n][a]===(positive[f]?3:0);
+    });
+    const worldFace=crossingFace==null||crossingFace<0?-1:DIRECTIONS.findIndex(dir=>{
+      const a=axis[crossingFace],sign=positive[crossingFace]?1:-1;
+      return dir.every((v,k)=>v===basis[a][k]*sign);
+    });
+    const members=[];
+    for(let y=origin[1];y<origin[1]+size[1];y++) for(let z=origin[2];z<origin[2]+size[2];z++)
+      for(let x=origin[0];x<origin[0]+size[0];x++) members.push(ix(x,y,z));
+    descriptors[n*16+shapeIndex]={shape,origin,size,worldFace,members};
+  }
+  for(let f=0;f<4;f++) for(let slot=0;slot<4;slot++) {
+    const node=portNode(f,slot), world=mapOrigin(cells[node],[1,1,1]);
+    portDigit[ix(...world)]=(slot+1)*5**f;
+  }
+  const result={...frame,up,turn,portDigit,descriptors};frames.set(key,result);return result;
+}
+const packedCache=new Map();
+function packedSector(seed,x,y,z) {
+  const key=`${seed}:${x},${y},${z}`;
+  let value=packedCache.get(key);if(value) return value;
+  const word=hash3(seed,x,y,z,0x5d39e4a1),up=gravityPlate(seed,x,y,z),turn=up>=4?(word>>>24)&3:0;
+  const frame=atlasFrame(up,turn),sc=[x,y,z];let signature=0;
+  for(let f=0;f<6;f++) {
+    const n=crossingCell(seed,sc,f,up);
+    if(n>=0) signature+=frame.portDigit[n];
+  }
+  const field=castleFieldAt(seed,(x+.5)*128,(y+.5)*128,(z+.5)*128);
+  const v=(word&255)<42+field.abyss*106 ? (word>>>9)&1 : 2+((word>>>10)%6);
+  const row=(signature*variants+v)*rowBytes;
+  value={row,signature,frame,field,x,y,z};return remember(packedCache,key,value,1024);
+}
+function forRow(s,visit) {
+  const {row,frame}=s, atlasBytes=atlasData();
+  for(let n=0;n<COUNT;n++) {
+    const shape=(atlasBytes[row+(n>>1)]>>((n&1)*4))&15;
+    if(shape!==15) visit(frame.descriptors[n*16+shape]);
+  }
+}
+function unpackSector(seed,sx,sy,sz) {
+  const s=packedSector(seed,sx,sy,sz),{frame,field,row}=s,atlasBytes=atlasData();
+  const owners=new Array(COUNT),crossing=new Int8Array(COUNT).fill(-1);
+  forRow(s,d=>{
+    const origin=[4*sx+d.origin[0],4*sy+d.origin[1],4*sz+d.origin[2]];
+    const c=makeComposite(seed,origin,d.shape,frame.up,frame.turn,hash3(seed,...origin,0x229f61c3),d.worldFace);
+    for(const n of d.members) owners[n]=c;
+    if(d.worldFace>=0) crossing[d.members[0]]=d.worldFace;
+  });
+  const stats={observations:atlasBytes[row+32],reductions:atlasBytes[row+33]+256*atlasBytes[row+34],
+    arcVisits:atlasBytes[row+35]+256*atlasBytes[row+36],backtracks:0,precollapsed:true,signature:s.signature};
+  return {seed,up:frame.up,owners,crossing,field,stats,plans:new Array(COUNT),parts:null};
+}
+// A vista needs only placement, frame and material word, not 64 near plans,
+// their faces, string IDs or detailed building parts. Both paths decode the
+// exact SAME row (the starting landmark is the one live-solved exception).
+export function visitMacroPlacements(seedText,min,max,visit) {
+  const seed=rootOf(seedText),lo=min.map(v=>Math.floor(v/128)),hi=max.map(v=>Math.ceil(v/128));
+  for(let y=lo[1];y<hi[1];y++) for(let z=lo[2];z<hi[2];z++) for(let x=lo[0];x<hi[0];x++) {
+    if(x===0 && y===0 && z===0) {
+      for(const c of new Set(sectorAt(seed,x,y,z).owners)) if(c.type!=='abyss')
+        visit(...c.origin,c,c.size,c,c.word,c.crossing);
+      continue;
+    }
+    const s=packedSector(seed,x,y,z);
+    forRow(s,d=>{
+      if(d.shape.type==='abyss') return;
+      const ox=x*4+d.origin[0],oy=y*4+d.origin[1],oz=z*4+d.origin[2];
+      visit(ox,oy,oz,d.shape,d.size,s.frame,hash3(seed,ox,oy,oz,0x229f61c3),d.worldFace);
+    });
+  }
+}
 function sectorAt(seed,sx,sy,sz) {
   const key=`${seed}:${sx},${sy},${sz}`;
-  // Packet caches belong to the stream; don't retain a second 1600m shell of
-  // expanded JavaScript part objects on every worker.
-  return sectors.get(key)??remember(sectors,key,solveSector(seed,sx,sy,sz),48);
+  let s=sectors.get(key);if(s) return s;
+  s=sx===0 && sy===0 && sz===0 ? solveSector(seed,sx,sy,sz) : unpackSector(seed,sx,sy,sz);
+  return remember(sectors,key,s,48);
 }
 function faceData(s,n,c,coord,f) {
   const neighbor=coord.map((v,k)=>v+DIRECTIONS[f][k]), to=adjacent[n][f];

@@ -148,6 +148,7 @@ export function* solveMicroDistrict(seed,cx,cz,cy,topology) {
   });
   function compatible(a,b,f) {
     const back=oppositeFace[f];
+    if (a.faces[f] !== b.faces[back]) return false;
     if(Boolean(a.accepts&(1<<f))!==Boolean(b.requires&(1<<back)) ||
       Boolean(a.requires&(1<<f))!==Boolean(b.accepts&(1<<back)))return false;
     if(f===4 && (a.level===1)!==(b.level===-1) || f===5 && (a.level===-1)!==(b.level===1))return false;

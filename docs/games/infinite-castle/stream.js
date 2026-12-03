@@ -58,6 +58,7 @@ export class PalaceStream {
   reindexWorkers() {
     this.workers.sort((a, b) => a.index - b.index);
     this.workers.forEach((slot, index) => { slot.index = index; });
+    this.vistaQueueMap = null;
   }
 
   retire(slot) {
@@ -187,7 +188,7 @@ export class PalaceStream {
     const vistaKey = [Math.floor(x / 20), Math.floor(y / 16), Math.floor(z / 20), next[3], look, tier, this.preview].join('/');
     if (vistaKey !== this.vistaKey) {
       this.vistaKey = vistaKey;
-      const vista = this.preview && !this.warmup.started ? [] : vistaJobs({ x, y, z, yaw, pitch, warmup: this.warmup.started && !this.warmup.vista, omnidirectional: this.warmup.started && !this.warmup.vista }, this.coarse, this.vistaWanted, tier);
+      const vista = vistaJobs({ x, y, z, yaw, pitch });
       this.vistaWanted = new Map(vista.map(job => [job.key, job]));
       for (const key of this.vistaReady.keys()) if (!this.vistaWanted.has(key)) this.vistaReady.delete(key);
       this.retiringVista = [...this.proxies.keys()].filter(key => !this.vistaWanted.has(key));
@@ -251,13 +252,20 @@ export class PalaceStream {
       Math.min(8,24-this.vistaReady.size-this.vistaActive.size);
     if (!this.view || capacity <= 0) return;
     const workerCount = Math.max(1, this.workers.length);
+    if (this.vistaQueueMap !== this.vistaWanted || this.vistaQueues?.length !== workerCount) {
+      this.vistaQueueMap = this.vistaWanted;
+      this.vistaQueues = Array.from({length:workerCount}, () => ({jobs:[], cursor:0}));
+      for (const job of this.vistaWanted.values()) this.vistaQueues[affinityHash(job.key) % workerCount].jobs.push(job);
+    }
     const vistaBatch = [];
-    for (const job of this.vistaWanted.values()) {
-      if (workerIndex >= 0 && affinityHash(job.key) % workerCount !== workerIndex) continue;
-      if (this.proxies.has(job.key) || this.vistaReady.has(job.key) || this.vistaActive.has(job.key)) continue;
-      this.vistaActive.add(job.key);
-      vistaBatch.push({ ...job, seed: this.seedWord });
-      if (vistaBatch.length === capacity) break;
+    for (const queue of workerIndex<0 ? this.vistaQueues : [this.vistaQueues[workerIndex]]) {
+      while (queue.cursor < queue.jobs.length && vistaBatch.length < capacity) {
+        const job = queue.jobs[queue.cursor++];
+        if (this.proxies.has(job.key) || this.vistaReady.has(job.key) || this.vistaActive.has(job.key)) continue;
+        this.vistaActive.add(job.key);
+        vistaBatch.push({ ...job, seed: this.seedWord });
+      }
+      if (vistaBatch.length >= capacity) break;
     }
     if (vistaBatch.length) return { id: ++this.request, vistaBatch };
   }
@@ -273,6 +281,7 @@ export class PalaceStream {
       return;
     }
     if (job.vistaBatch) {
+      if (job.cancelled || packet.cancelled) this.vistaQueueMap = null;
       job.vistaBatch.forEach((item, i) => {
         this.vistaActive.delete(item.key);
         if (!job.cancelled && !this.paused && this.vistaWanted.has(item.key) && packet.vistaPackets?.[i]) {
@@ -311,6 +320,7 @@ export class PalaceStream {
     for (const { job } of this.ready) this.active.delete(job.key);
     this.ready.length = 0;
     this.vistaReady.clear();
+    this.vistaQueueMap = null;
   }
 
   pump() {
@@ -330,8 +340,9 @@ export class PalaceStream {
         const previous = this.land.chunks.get(job.key);
         chunk.lod = job.lod;
         chunk.rayReady = Boolean(job.rayScene); // An empty abyss has a valid empty BLAS.
-        chunk.streamBytes = [...Object.values(chunk), ...Object.values(geometry)].reduce((bytes, attr) =>
-          bytes + (ArrayBuffer.isView(attr) ? attr.byteLength : 0), 0);
+        const buffers = new Set([...Object.values(chunk), ...Object.values(geometry), ...Object.values(geometry.lightBVH ?? {})]
+          .filter(ArrayBuffer.isView).map(a => a.buffer));
+        chunk.streamBytes = [...buffers].reduce((sum,b) => sum+b.byteLength, 0);
         if (!chunk.detail && this.middleBytes + chunk.streamBytes > this.byteBudget) {
           this.deferred.set(job.key,chunk.streamBytes);
           if (previous?.detail) this.remove(job.key);

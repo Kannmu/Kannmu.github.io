@@ -117,12 +117,14 @@ export const reflectionWGSL =
 @group(1) @binding(4) var scene:texture_2d<f32>;
 @fragment fn reflectScene(@builtin(position) pixel:vec4f)->@location(0) vec4f {
  let id=vec2i(pixel.xy);let base=textureLoad(scene,id,0).rgb;let depth=textureLoad(depthTex,id,0);let mat=u32(round(textureLoad(baseTex,id,0).a));let polish=textureLoad(emitTex,id,0).a;
- if(depth.w<=0.||depth.w>105.||(mat!=1u&&mat!=2u&&mat!=7u)){return vec4f(base,1.);}let dir=direction(pixel.xy);let n=normalize(depth.xyz);let p=cam.eye.xyz+dir*depth.w+n*.035;let ray=reflect(dir,n);let hit=castRay(p,ray,64.);
+ if(depth.w<=0.||depth.w>105.||dot(depth.xyz,depth.xyz)<.36||(mat!=1u&&mat!=2u&&mat!=7u)){return vec4f(base,1.);}let dir=direction(pixel.xy);let n=normalize(depth.xyz);let p=cam.eye.xyz+dir*depth.w+n*.035;let ray=reflect(dir,n);
+ let f=.055+.52*pow(1.-max(0.,dot(n,-dir)),5.);
+ // A valid screen-space crossing also sees animated geometry not present in static BLAS pages.
+ var prev=0.;for(var i=1;i<=24;i++){let t=.04*f32(i*i);let q=p+ray*t;let uv=project(q);if(!visibleUV(uv)){break;}let px=vec2i(uv.xy*cam.screen.xy);let surface=textureLoad(depthTex,px,0);let delta=length(q-cam.eye.xyz)-surface.w;
+ if(i>2&&prev<=0.&&delta>.015&&delta<.18+.012*t&&surface.w>0.&&dot(surface.xyz,ray)<-.05){return vec4f(base+textureLoad(scene,px,0).rgb*polish*f,1.);}prev=delta;}
+ let hit=castRay(p,ray,64.);
  var r=sky(ray);if(hit.id!=0xffffffffu){let q=p+ray*hit.distance;let hn=hitNormal(hit,ray);let uv=project(q);let px=vec2i(clamp(uv.xy*cam.screen.xy,vec2f(0.),cam.screen.xy-1.));let z=textureLoad(depthTex,px,0).w;
  if(visibleUV(uv)&&abs(z-length(q-cam.eye.xyz))<max(.09,z*.002)){r=textureLoad(scene,px,0).rgb;}
  else {r=emission(hit.id>>3u,f32(hit.id&7u),q-districts[hit.pad].offset,hn)+albedo(hit.id)*(vec3f(.03,.025,.035)+probeLight(q+hn*.08,hn,vec3f(0.)));}}
- // Screen-space intersections before the static BLAS hit also capture moving doors and fixtures.
- var prev=0.;for(var i=1;i<=24;i++){let t=.04*f32(i*i);if(t>=hit.distance){break;}let q=p+ray*t;let uv=project(q);if(!visibleUV(uv)){break;}let px=vec2i(uv.xy*cam.screen.xy);let depthAt=textureLoad(depthTex,px,0).w;let delta=length(q-cam.eye.xyz)-depthAt;
- if(i>2&&prev<=0.&&delta>.015&&delta<.18+.012*t&&depthAt>0.){r=textureLoad(scene,px,0).rgb;break;}prev=delta;}
- let f=.055+.52*pow(1.-max(0.,dot(n,-dir)),5.);return vec4f(base+r*polish*f,1.);
+ return vec4f(base+r*polish*f,1.);
 }`;

@@ -295,6 +295,8 @@ class WebGPUView {
     this.dirty = true;
     this.time = 0;
     this.frameNumber = 0;
+    this.inFlight = 0;
+    this.flightLimit = 2;
   }
   resize() {
     this.dirty = true;
@@ -517,7 +519,7 @@ class WebGPUView {
   draw(dt, moving) {
     if (this.error) throw this.error;
     if (this.disposed) return false;
-    if(this.inFlight){this.deferredDraw=true;return true;}
+    if (this.inFlight >= this.flightLimit) { this.deferredDraw = true; return true; }
     clearTimeout(this.idle);
     if (moving) this.adapt(dt);
     if (!this.size()) return false;
@@ -679,8 +681,14 @@ class WebGPUView {
     for (const pass of this.chain)
       blit(pass.pipeline, [pass.group], pass.output ?? this.context.getCurrentTexture().createView());
     d.queue.submit([en.finish()]);
-    this.inFlight=true;
-    d.queue.onSubmittedWorkDone().then(()=>{this.inFlight=false;if(this.deferredDraw&&!this.disposed){this.deferredDraw=false;this.onWake?.();}},()=>{this.inFlight=false;});
+    const submittedAt=performance.now();this.inFlight++;
+    // Keep a second frame available for normal CPU/GPU overlap. If the device
+    // falls behind, coalesce poses instead of queuing stale camera transforms.
+    d.queue.onSubmittedWorkDone().then(()=>{
+      this.inFlight--;const elapsed=performance.now()-submittedAt;
+      if(elapsed>55)this.flightLimit=1;else if(elapsed<25)this.flightLimit=2;
+      if(this.deferredDraw&&!this.disposed){this.deferredDraw=false;this.onWake?.();}
+    },()=>{this.inFlight--;});
     this.dirty = this.localDirty = false;
     this.frameNumber++;
     const animating = !!(warming || fixtures || vista || this.fades.size || this.needLights || this.lights.pending);

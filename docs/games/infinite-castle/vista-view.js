@@ -39,6 +39,7 @@ varying float vShape;
 varying vec3 vWorld;
 varying vec3 vLocal;
 varying vec3 vStyle;
+varying vec3 vNormal;
 void main() {
   vStyle = vistaStyle;
   vLocal = position;
@@ -47,6 +48,9 @@ void main() {
     vShape=palette*.125;
   #endif
   vWorld = (modelMatrix * instanceMatrix * vec4(position,1.)).xyz;
+  mat3 frame=mat3(instanceMatrix);
+  vec3 norm=frame*(normal/max(vec3(dot(frame[0],frame[0]),dot(frame[1],frame[1]),dot(frame[2],frame[2])),vec3(.000001)));
+  vNormal=norm*inversesqrt(max(dot(norm,norm),.000001));
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld,1.);
 }`;
 const fragment = /* glsl */`
@@ -58,6 +62,7 @@ uniform highp usampler3D uDistricts;
 varying vec3 vWorld;
 varying vec3 vLocal;
 varying vec3 vStyle;
+varying vec3 vNormal;
 #ifdef COMPOUND
 varying float vShape;
 #endif
@@ -82,8 +87,8 @@ void main() {
 #ifdef OUTER
   pattern = 1.-pattern;
 #endif
-  if (opacity <= pattern) discard;
-  vec3 n = normalize(cross(dFdx(vWorld),dFdy(vWorld)));
+  if (opacity < 1. && opacity <= pattern) discard;
+  vec3 n=vNormal*inversesqrt(max(dot(vNormal,vNormal),.000001));
   vec3 color=vec3(.048,.020,.013)*vec3(.03,.025,.035);
   vec3 emit = vec3(0.);
   float shape=0.;
@@ -230,7 +235,7 @@ export class CastleVista {
     districts.minFilter=districts.magFilter=T.NearestFilter;districts.needsUpdate=true;
     this.uniforms={uTime:{value:0},uRange:{value:1600},uHazePhase,uDistricts:{value:districts}};
     this.roofs=[eaveGeometry(),roofGeometry()];this.roofs[0].computeVertexNormals();
-    this.metrics={records:0,ready:0,buildMs:0,peakSliceMs:0};
+    this.revision=0;this.metrics={records:0,ready:0,buildMs:0,peakSliceMs:0};
     // These are also actual program variants for Three's precompile before any
     // worker packets arrive; they own no persistent element or instance buffers.
     this.prototypes=[];
@@ -335,7 +340,7 @@ export class CastleVista {
     if(b.mesh.count===b.capacity) b.bank.space.delete(b);
     this.touch(b,n); this.metrics.records++;
   }
-  touch(b,n) { b.lo=Math.min(b.lo,n); b.hi=Math.max(b.hi,n+1);this.modified.add(b);this.cullDirty=true; }
+  touch(b,n) { b.lo=Math.min(b.lo,n); b.hi=Math.max(b.hi,n+1);this.modified.add(b);this.cullDirty=true;this.revision++; }
   retirePage(b) {
     this.modified.delete(b);this.batches.delete(b);b.bank.space.delete(b);b.bank.pages.delete(b);
     if(!b.bank.pages.size) b.region.banks.delete(b.bank.type);
@@ -350,7 +355,7 @@ export class CastleVista {
       const owner=b.owners[last],back=b.back[last];owner.slots.get(b)[back]=n;b.owners[n]=owner;b.back[n]=back;
       this.touch(b,n);
     }
-    b.owners[last]=null;this.metrics.records--;
+    b.owners[last]=null;this.metrics.records--;this.revision++;
     if(!indices.length) e.slots.delete(b);
     if(!last) this.retirePage(b);else b.bank.space.add(b);
   }
