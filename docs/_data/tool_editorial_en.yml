@@ -1,6 +1,6 @@
 text-file-merger:
   purpose: Text file merging
-  description: Arrange the files in the order you want, then merge them into one Markdown or TXT file. Choose whether to include filenames and use smart formatting.
+  description: Arrange and preview text, Word, code and JSON files, then export one Markdown, TXT, DOCX, JSON or JSONL file.
   access: Runs in your browser
   zh:
     name: 文本文件合并器

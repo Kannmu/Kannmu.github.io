@@ -280,9 +280,9 @@
     },
     {
       "id": "text-file-merger", "name": "Text File Merger", "group": "developer", "subgroup": "text-files", "category": "文本文件合并", "mark": "TM",
-      "description": "调整文件卡片的顺序，将文本合并成一个 Markdown 或 TXT 文件。可选择是否加入文件名、是否使用智能格式。",
-      "tags": ["Markdown", "TXT", "merge text files", "文本合并", "文件排序"], "access": "浏览器本地运行",
-      "machine": { "summary": "Merge text files locally in card order. The format guide lists Markdown and plain text output, optional filenames and smart formatting.", "context": "llms.txt", "data": "data.json" }
+      "description": "在本地排序、预览和合并文本、Word、代码与 JSON 文件，支持 Markdown、TXT、DOCX、JSON 和 JSONL 导出。",
+      "tags": ["Markdown", "TXT", "DOCX", "JSON", "JSONL", "merge text files", "文本合并", "文件排序"], "access": "浏览器本地运行",
+      "machine": { "summary": "Sort and merge text, source code, DOCX, JSON and JSON Lines in the browser. Full line-numbered previews, clipboard import, heading and separator options, and optional offline use.", "context": "llms.txt", "data": "data.json" }
     }
   ],
   "unlisted": [

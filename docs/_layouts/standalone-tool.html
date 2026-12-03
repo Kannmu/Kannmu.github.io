@@ -42,6 +42,7 @@
   {% if tool_meta.machine.context %}<link rel="alternate" type="text/plain" href="{{ tool_base | append: tool_meta.machine.context | absolute_url | escape }}">{% endif %}
   {% if tool_meta.machine.data %}<link rel="alternate" type="application/json" href="{{ tool_base | append: tool_meta.machine.data | absolute_url | escape }}">{% endif %}
   {% include site-icons.html %}
+  {% if page.tool_manifest %}<link rel="manifest" href="{{ page.tool_manifest | relative_url }}">{% endif %}
   <link rel="stylesheet" href="{{ '/tools/shared/tool.css' | relative_url }}?v={{ site.asset_versions.tool_css }}">
   <link rel="stylesheet" href="{{ '/tools/shared/tool-header.css' | relative_url }}?v={{ site.asset_versions.tool_header_css }}">
   {% include ad-styles.html %}

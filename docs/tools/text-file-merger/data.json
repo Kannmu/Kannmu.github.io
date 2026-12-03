@@ -2,14 +2,22 @@
   "id": "text-file-merger",
   "name": { "en": "Text File Merger", "zh-CN": "文本文件合并器" },
   "processing": "local-browser",
-  "input": { "content": "text", "accepts_any_extension": true },
+  "offline": "opt-in after first online visit",
+  "input": { "formats": ["plain text", "source code", "Markdown", "DOCX", "JSON", "JSONL"], "methods": ["files", "folders", "drag-and-drop", "clipboard"] },
   "ordering": "file-card-order",
   "output_formats": [
     { "name": "Markdown", "extension": ".md" },
-    { "name": "Plain text", "extension": ".txt" }
+    { "name": "Plain text", "extension": ".txt" },
+    { "name": "Word", "extension": ".docx" },
+    { "name": "JSON", "extension": ".json", "structure": "array of {name, content} records" },
+    { "name": "JSON Lines", "extension": ".jsonl", "structure": "one {name, content} record per line" }
   ],
   "options": [
-    { "id": "include_filenames", "type": "boolean" },
-    { "id": "smart_formatting", "type": "boolean" }
+    { "id": "filename_heading", "values": ["none", "H1", "H2", "H3"] },
+    { "id": "normalize_headings", "type": "boolean" },
+    { "id": "separator", "values": ["none", "blank line", "filename", "comment", "code fence", "custom"] },
+    { "id": "template_placeholders", "values": ["{name}", "{path}", "{index}", "{ext}", "{lang}"] },
+    { "id": "export_line_endings", "values": ["LF", "CRLF"] },
+    { "id": "utf8_bom", "type": "boolean", "formats": ["Markdown", "TXT"] }
   ]
 }
