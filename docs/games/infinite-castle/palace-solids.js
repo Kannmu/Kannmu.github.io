@@ -1,4 +1,4 @@
-import { SIZE, TILE } from '../foldlight/grid.js';
+import { SIZE, TILE } from './legacy/grid.js';
 import { transformFixtureFrame } from './shoji.js';
 
 // Triangles use local metres, like the walker's box list. Both arrays stay in

@@ -1,5 +1,5 @@
-import { BAND_HEIGHT, LEVEL, TILE, WIDTH, bandBase } from '../foldlight/grid.js';
-import { K, seedHash } from '../foldlight/world-grid.js';
+import { BAND_HEIGHT, LEVEL, TILE, WIDTH, bandBase } from './legacy/grid.js';
+import { K, seedHash } from './legacy/world-grid.js';
 import { macroAt, macroEntry, macroVolumeParts } from './macro-wfc.js';
 import { cleanSeed } from './seed.js';
 

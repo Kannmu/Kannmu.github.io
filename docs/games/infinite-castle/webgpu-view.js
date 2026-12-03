@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three/three.module.js';
-import { BAND_HEIGHT, WIDTH, bandAt } from '../foldlight/grid.js';
+import { BAND_HEIGHT, WIDTH, bandAt } from './legacy/grid.js';
 import { CastleLights } from './cluster-lights.js';
 import { PalaceFixtures, unpackFixtures } from './fixtures.js';
 import { CastleVista } from './vista-view.js';

@@ -1,4 +1,4 @@
-import { BAND_HEIGHT, WIDTH, bandAt, bandBase, coord } from '../foldlight/grid.js';
+import { BAND_HEIGHT, WIDTH, bandAt, bandBase, coord } from './legacy/grid.js';
 
 export const VISTA_RANGE=1600, VISTA_JOIN=600;
 const squaredGap=(delta,half)=>Math.max(0,Math.abs(delta)-half)**2;

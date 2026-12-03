@@ -38,10 +38,10 @@ games:
         name: 无限城
         description: 在暖灯、悬桥和倒悬楼阁之间步行或浮游，探索一座向四周与上下不断延伸的城。
         access: 打开浏览器即可游玩
-  - id: foldlight
+  - id: strata-courts
     group: exploration
     subgroup: sandbox
-    name: 叠庭之城
+    name: Strata Courts
     updated_at: '2026-12-01'
     tags: [3D, exploration, sandbox, WFC, architecture, first-person, 探索, 建筑, 沙盒]
     copy:
@@ -49,7 +49,7 @@ games:
       description: Walk through an endless 3D world of white courtyards, stairs and bridges.
       access: Play in your browser
       zh:
-        name: 叠庭之城
+        name: Strata Courts
         description: 用第一人称探索不断生成的三维白模世界，沿楼梯、拱廊和连桥穿越不同层位。
         access: 打开浏览器即可游玩
   - id: t-sim

@@ -1,5 +1,5 @@
-import { WIDTH } from '../foldlight/grid.js';
-import { POSITION_SCALE } from '../foldlight/kit-mesh.js';
+import { WIDTH } from './legacy/grid.js';
+import { POSITION_SCALE } from './legacy/kit-mesh.js';
 
 // The index references the exact packed draw triangles; no copy of their vertex
 // positions is needed. A 3D grid avoids visiting all floors in a tall gallery.

@@ -1,4 +1,4 @@
-import { POSITION_SCALE } from '../foldlight/kit-mesh.js';
+import { POSITION_SCALE } from './legacy/kit-mesh.js';
 import { cameraCell } from './collision-packet.js';
 import { boxDistance, sweep, triangleDistance, visitLand } from './flight-contact.js';
 

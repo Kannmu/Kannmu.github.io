@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three/three.module.js';
-import { MeshWriter, POSITION_SCALE } from '../foldlight/kit-mesh.js';
+import { MeshWriter, POSITION_SCALE } from './legacy/kit-mesh.js';
 import { LEAF, SHOJI, fixtureBasis, leafCenter, leafOffset } from './shoji.js';
 import { triangleDistance } from './flight-contact.js';
 import { CAMERA_RADIUS } from './collision-camera.js';

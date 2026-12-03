@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { test } from 'node:test';
 import { Worker } from 'node:worker_threads';
-import { BAND_HEIGHT } from '../../docs/games/foldlight/grid.js';
+import { BAND_HEIGHT } from '../../docs/games/infinite-castle/legacy/grid.js';
 import { buildLightingPacket } from '../../docs/games/infinite-castle/district-light.js';
 import { buildMortonLBVH } from '../../docs/games/infinite-castle/ddgi-bvh.js';
 import { CastleLights, buildClusters } from '../../docs/games/infinite-castle/cluster-lights.js';

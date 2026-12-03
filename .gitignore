@@ -60,5 +60,5 @@ __pycache__/
 # Keep public bundles in docs/portfolio/dist/ and docs/tools/ tracked.
 
 # Local source snapshots, not public downloads.
-/docs/games/foldlight/foldlight.zip
+/docs/games/strata-courts/strata-courts.zip
 /docs/tools/spatial-soundfield/spatial-soundfield.zip

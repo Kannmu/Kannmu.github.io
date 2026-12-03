@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three/three.module.js';
-import {BAND_BOTTOM,BAND_HEIGHT,WIDTH} from '../foldlight/grid.js';
+import {BAND_BOTTOM,BAND_HEIGHT,WIDTH} from './legacy/grid.js';
 import {vistaTemplateParts} from './vista-proxy.js';
 
 const NX=96,NY=64,SLOTS=512;

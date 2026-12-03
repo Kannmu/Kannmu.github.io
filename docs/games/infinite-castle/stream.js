@@ -1,6 +1,6 @@
-import { BAND_HEIGHT, WIDTH, LEVEL, bandAt, bandBase, coord } from '../foldlight/grid.js';
-import { districtJobs } from '../foldlight/district-stream.js';
-import { seedHash } from '../foldlight/world-grid.js';
+import { BAND_HEIGHT, WIDTH, LEVEL, bandAt, bandBase, coord } from './legacy/grid.js';
+import { districtJobs } from './legacy/district-jobs.js';
+import { seedHash } from './legacy/world-grid.js';
 import { playableJobs, vistaJobs } from './vista-plan.js';
 const affinityHash = key => {
   let h = 2166136261;

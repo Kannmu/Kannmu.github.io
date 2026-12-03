@@ -1,6 +1,6 @@
 import * as T from '../../assets/vendor/three/three.module.js';
-import { BAND_BOTTOM, BAND_HEIGHT, WIDTH } from '../foldlight/grid.js';
-import { POSITION_SCALE } from '../foldlight/kit-mesh.js';
+import { BAND_BOTTOM, BAND_HEIGHT, WIDTH } from './legacy/grid.js';
+import { POSITION_SCALE } from './legacy/kit-mesh.js';
 import {VISTA_STRIDE,vistaTemplateParts} from './vista-proxy.js';
 import { castleAtmosphere } from './shaders.js';
 

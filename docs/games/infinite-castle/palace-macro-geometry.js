@@ -1,4 +1,4 @@
-import { BAND_BOTTOM, BAND_HEIGHT, WIDTH } from '../foldlight/grid.js';
+import { BAND_BOTTOM, BAND_HEIGHT, WIDTH } from './legacy/grid.js';
 import { EAVE_HEIGHT, PLANK_DEPTH, RAIL, paperLantern } from './palace-geometry.js';
 import { rigidWriter } from './palace-solids.js';
 

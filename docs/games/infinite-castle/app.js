@@ -1,7 +1,7 @@
-import { navigation } from '../foldlight/navigation.js';
-import { EYE, Explorer } from '../foldlight/spatial.js';
+import { navigation } from './navigation.js';
+import { EYE, Explorer } from './legacy/spatial.js';
 import { CastleLand } from './collision.js';
-import { BAND_HEIGHT, WIDTH } from '../foldlight/grid.js';
+import { BAND_HEIGHT, WIDTH } from './legacy/grid.js';
 import { cleanSeed } from './seed.js';
 import { PalaceStream, districtAt } from './stream.js';
 import { Glider, liftControls } from './flight.js';
