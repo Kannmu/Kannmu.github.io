@@ -275,8 +275,9 @@
     },
     {
       "id": "spatial-soundfield", "name": "Spatial Soundfield", "group": "generative", "subgroup": "procedural-design", "category": "Spatial audio", "mark": "SS",
-      "description": "Drag rain, noise and soft instruments around your headphones. Save the mix or set a focus timer.",
-      "tags": ["spatial audio", "focus sound", "binaural beats", "white noise", "空间音频", "专注声音"], "access": "Runs in your browser", "localized_urls": { "zh-CN": "/tools/spatial-soundfield/zh/" }, "ads": true
+      "description": "Drag rain, café conversations and instruments around you. Watch the live sound map, then save the mix or set a focus timer.",
+      "tags": ["spatial audio", "focus sound", "café ambience", "white noise", "空间音频", "专注声音"], "access": "Runs in your browser", "localized_urls": { "zh-CN": "/tools/spatial-soundfield/zh/" }, "ads": true,
+      "machine": { "summary": "A bilingual 3D headphone sound mixer with a live sound map, real café recordings, room choices, a focus timer and shareable scenes.", "context": "llms.txt" }
     },
     {
       "id": "text-file-merger", "name": "Text File Merger", "group": "developer", "subgroup": "text-files", "category": "文本文件合并", "mark": "TM",

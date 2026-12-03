@@ -1,0 +1,15 @@
+---
+layout: null
+sitemap: false
+permalink: /tools/spatial-soundfield/llms.txt
+---
+# Spatial Soundfield | 空间声场
+
+Spatial Soundfield is a browser tool for creating a headphone sound scene. Drag sounds closer or farther away, choose a room, adjust how far each sound spreads, and see its changing output level on the live map. The library includes two separately recorded café ambiences, rain, noise, and gentle instruments.
+
+The tool supports English and Simplified Chinese, a focus timer, local audio imports, saved scenes, and share links for built-in sounds. The share format is v4 and can read earlier links. Headphone calibration is stored on the listening device.
+
+- [English tool]({{ '/tools/spatial-soundfield/' | absolute_url }})
+- [简体中文工具]({{ '/tools/spatial-soundfield/zh/' | absolute_url }})
+- [Recording credits and licenses]({{ '/tools/spatial-soundfield/samples/credits.html' | absolute_url }})
+- [Tools catalog (JSON)]({{ site.tool_catalog_path | absolute_url }})

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { RoomNetwork } from '../../docs/tools/spatial-soundfield/audio-dsp.js';
+import { responseEnvelope } from '../../docs/tools/spatial-soundfield/audio-space.js';
 import { collectOrphanAudio, exportLibrary, importLibrary, loadState, newTrack, persist, readShare, registerAudioTab, saveMix, shareHash } from '../../docs/tools/spatial-soundfield/field-state.js';
 
 const legacyDevices = { volume: .96, spatialMode: 'stereo', masterMuted: true };
@@ -10,9 +12,13 @@ const legacyMix = { ...legacyDevices, name: '旧场景', tracks: [legacyTrack], 
 const legacyV1 = '#s=' + encodeURIComponent(Buffer.from(JSON.stringify(legacyMix)).toString('base64'));
 const legacyV2 = '#s=2.' + Buffer.from(JSON.stringify(['旧场景', '', 960, 170, 630, 1, 0, 1,
   [[0, 200, -300, 900, 310, 650, 350, -250, 1, 13, 330, 10]]])).toString('base64url');
+const legacyV3 = '#s=3.' + Buffer.from(JSON.stringify(['旧场景', '', 170, 630, 0,
+  [[0, 200, -300, 310, 650, 350, -250, 1, 13, 330, 10, 425]]])).toString('base64url');
+
+const localControls = { voiceMask: .7, air: true, space: .82, frontBack: .34, showField: false };
 
 function checkSceneOnly(mix) {
-  for (const key of Object.keys(legacyDevices)) assert.ok(!Object.hasOwn(mix, key), key);
+  for (const key of Object.keys({ ...legacyDevices, ...localControls })) assert.ok(!Object.hasOwn(mix, key), key);
   for (const track of mix.tracks) assert.ok(!Object.hasOwn(track, 'z'));
 }
 
@@ -39,13 +45,14 @@ test('public links omit local recordings but preserve built-in sound controls an
   assert.equal(field.shelter, .92);
   assert.equal(shareHash({ ...state, ...legacyDevices }), shareHash(state));
   const payload = Buffer.from(shareHash(state).slice(5), 'base64url').toString();
-  assert.equal(JSON.parse(payload).length, 6);
+  assert.match(shareHash(state), /^#s=4\./);
+  assert.equal(JSON.parse(payload).length, 8);
   assert.doesNotMatch(payload, /private\.wav|local-clip/);
 });
 
-test('v1/v2 links and configuration backups keep their old track and scene controls', () => {
+test('v1/v2/v3 links and configuration backups keep their old track and scene controls', () => {
   const preset = { ...legacyMix, id: 'my-old-preset' };
-  const inputs = [legacyV1, legacyV2].map(readShare);
+  const inputs = [legacyV1, legacyV2, legacyV3].map(readShare);
   for (const backup of [{ version: 1, ...legacyMix }, { version: 2, field: legacyMix, savedPresets: [preset] }]) {
     const { field, presets } = importLibrary(backup);
     inputs.push(field, ...presets);
@@ -55,11 +62,27 @@ test('v1/v2 links and configuration backups keep their old track and scene contr
     assert.equal(mix.soloUid, mix.tracks[0].uid);
     const [track] = mix.tracks;
     assert.deepEqual([mix.name, mix.warmth, mix.shelter, track.x, track.y, track.volume, track.muted, track.beatNoise],
-      ['旧场景', .17, .63, .2, -.3, .31, true, .12]);
+      ['旧场景', .17, .63, .2, -.3, .31, true, mix === inputs[2] ? .425 : .12]);
   }
   const [track] = inputs[1].tracks;
   assert.deepEqual([track.elevation, track.mood, track.motion, track.drift, track.carrier, track.beat], [-.25, 'bright', 'sway', true, 330, 10]);
+  // Binaural beta's index postdates the café tracks in the old catalog.
+  const indexed = ['Beta', '', 250, 100, -1, [[51, 0, 0, 220, 650, 350, 0, 0, 0, 220, 16, 120]]];
+  assert.equal(readShare('#s=3.' + Buffer.from(JSON.stringify(indexed)).toString('base64url')).tracks[0].soundId, 'binaural-beta');
   assert.equal(readShare('#s=3.invalid'), null);
+});
+
+test('v4 preserves the room, ambient controls and source settings without headphone calibration', () => {
+  const state = { ...localControls, sceneId: 'cafe', room: 'cabin', respond: true, harmony: true, tracks: [
+    newTrack('cafe-conversation', { spread: .825, outside: true, motion: 'wander', motionSpeed: 1.37, breathMode: 'slow' }),
+  ] };
+  const expected = saveMix(state);
+  const hash = shareHash(state);
+  assert.equal(hash, shareHash({ ...state, frontBack: .08, air: false }));
+  for (const mix of [readShare(hash), importLibrary(exportLibrary(state)).field]) {
+    checkSceneOnly(mix);
+    assert.deepEqual({ ...mix, tracks: mix.tracks.map((track, index) => ({ ...track, uid: expected.tracks[index].uid })) }, expected);
+  }
 });
 
 test('beat noise accepts silence, clamps endpoints, defaults invalid values, and survives a backup', () => {
@@ -84,7 +107,7 @@ test('shared fields respect the listening device and persist migrated scenes wit
     Object.defineProperty(globalThis, key, { configurable: true, value });
     t.after(() => previous ? Object.defineProperty(globalThis, key, previous) : delete globalThis[key]);
   }
-  const device = { volume: 0, spatialMode: 'hrtf', masterMuted: false };
+  const device = { volume: 0, spatialMode: 'hrtf', masterMuted: false, ...localControls };
   const state = { ...legacyMix, ...device, savedPresets: [{ ...legacyMix, id: 'my-old-preset' }] };
   assert.ok(persist(state));
   const [saved] = [...data.values()].map(JSON.parse);
@@ -110,6 +133,40 @@ test('no successful save or no tab coordination never authorizes garbage collect
   t.after(() => previous ? Object.defineProperty(globalThis, 'navigator', previous) : delete globalThis.navigator);
   assert.equal(await registerAudioTab(), false);
   assert.equal(await collectOrphanAudio({ tracks: [], savedPresets: [] }), 0);
+});
+
+test('mono sources produce a late tail in both ears and the hall outlasts the study', () => {
+  function lateEnergy(room) {
+    const reverb = new RoomNetwork(48000);
+    reverb.setRoom(room, true);
+    const mono = new Float32Array(128);
+    const output = [new Float32Array(128), new Float32Array(128)];
+    const late = [0, 0];
+    mono[0] = 1;
+    for (let frame = 0; frame < 600; frame++) {
+      reverb.process([mono, mono], output);
+      mono[0] = 0;
+      if (frame < 250) continue;
+      for (let ear = 0; ear < output.length; ear++) {
+        for (const sample of output[ear]) late[ear] += sample * sample;
+      }
+    }
+    return late;
+  }
+  const study = lateEnergy('studio');
+  const hall = lateEnergy('hall');
+  assert.ok(study.every(energy => energy > 0 && Number.isFinite(energy)));
+  assert.ok(hall.every((energy, ear) => Number.isFinite(energy) && energy > study[ear]));
+});
+
+test('a thunder response peaks after four seconds and ends after sixteen', () => {
+  const storm = [{ at: 10, strength: .7 }];
+  assert.equal(responseEnvelope(14, [], 4, 12), 0);
+  assert.equal(responseEnvelope(9, storm, 4, 12), 0);
+  assert.equal(responseEnvelope(12, storm, 4, 12), .35);
+  assert.equal(responseEnvelope(14, storm, 4, 12), .7);
+  assert.equal(responseEnvelope(20, storm, 4, 12), .35);
+  assert.equal(responseEnvelope(26, storm, 4, 12), 0);
 });
 
 // Set PLAYWRIGHT_CORE to an installed playwright-core package path to run real IDB + cross-document locks.

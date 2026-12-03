@@ -1,27 +1,7 @@
 <section class="soundfield-editorial" aria-label="{% if page.lang == 'zh-CN' %}使用指南{% else %}Tool guide{% endif %}">
-  {% if page.lang != 'zh-CN' %}
-  <div data-tool-lang="en" lang="en">
-    <details class="soundfield-guide">
-      <summary>How to shape a sound field</summary>
-      <div class="soundfield-guide__body">
-        <p>Press play to wake the audio engine. Drag a glowing source closer to your head to make it clearer and louder. Move it around the field to place it in your headphones.</p>
-        <p>Click a source to change its tone or motion. With a keyboard, use the arrow keys to move it and Enter to open its settings.</p>
-        <p>Save a mix under Scenes, or share a link to its built-in sounds. A JSON backup keeps local track settings, not the recordings. On another device, select the track and choose Link a local file. <a href="{{ app_en | append: 'samples/credits.html' | relative_url }}">Recording credits</a></p>
-      </div>
-    </details>
-    <nav aria-label="Spatial Soundfield links"><a href="#soundfield-root">Back to the sound field</a><a href="{{ '/tools/' | relative_url }}">All tools</a></nav>
-  </div>
-  {% else %}
-  <div data-tool-lang="zh-CN" lang="zh-CN">
-    <details class="soundfield-guide">
-      <summary>怎样搭建声场</summary>
-      <div class="soundfield-guide__body">
-        <p>点播放启动声音。把发光声源拖近头像，声音会更清晰、更近。拖到四周，就能在耳机里改变它的位置。</p>
-        <p>点声源可以调节明暗或移动方式。使用键盘时，按方向键移动声源，按回车打开微调。</p>
-        <p>在「场景」中保存混音，或用链接分享内置声源。JSON 备份保留本地声轨的位置和设置，不包含录音。换设备后，点对应光球，选择「重新关联本地文件」。<a href="{{ app_en | append: 'samples/credits.html' | relative_url }}">录音来源</a></p>
-      </div>
-    </details>
-    <nav aria-label="空间声场相关链接"><a href="#soundfield-root">返回声场</a><a href="{{ '/zh/tools/' | relative_url }}">全部工具</a></nav>
-  </div>
-  {% endif %}
+  {% include tool-guide.html %}
+  <nav aria-label="{% if page.lang == 'zh-CN' %}空间声场链接{% else %}Spatial Soundfield links{% endif %}">
+    <a href="{{ app_en | append: 'samples/credits.html' | relative_url }}">{% if page.lang == 'zh-CN' %}录音来源{% else %}Recording credits{% endif %}</a>
+    {% if page.lang == 'zh-CN' %}<a href="{{ '/zh/tools/' | relative_url }}">全部工具</a>{% else %}<a href="{{ '/tools/' | relative_url }}">All tools</a>{% endif %}
+  </nav>
 </section>

@@ -20,7 +20,9 @@ export const LOOP_SAMPLES = Object.freeze({
   'vinyl': sample('loop-vinyl.opus'),
   'clock': sample('loop-clock.opus'),
   'snow': sample('loop-snow.opus'),
-  'cafe': sample('loop-cafe.opus'),
+  // Keep saved track IDs working while bypassing cached copies of the old recording.
+  'cafe': sample('loop-cafe.opus?v=2'),
+  'cafe-conversation': sample('loop-cafe-conversation.opus'),
   'aircraft': sample('loop-aircraft.opus'),
   'night-train': sample('loop-night-train.opus'),
   'high-speed': sample('loop-high-speed.opus'),

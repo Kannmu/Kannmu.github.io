@@ -1,7 +1,8 @@
 import { SpatialAudioEngine } from './audio-engine.js';
 import { PRESETS, SOUND_BY_ID } from './sounds.js';
-import { MAX_PRESETS, MAX_TRACKS, clamp, collectOrphanAudio, exportLibrary, importLibrary, loadAudio, loadSession, loadState, newTrack, persist, position, readShare, registerAudioTab, saveMix, saveSession, shareHash, storeAudio, timerSettings, uid, withAudioImport } from './field-state.js';
-import { copy, definitionOf, editNameBody, esc, icon, inspector as inspectorView, libraryBody, libraryItems, manageBody, nameOf, panel, sceneBody, settingsBody, shell, sourceIcon, syncRange, syncTimerControls, timerBody } from './field-view.js';
+import { MAX_PRESETS, MAX_TRACKS, clamp, collectOrphanAudio, exportLibrary, importLibrary, loadAudio, loadSession, loadState, newTrack, persist, position, readShare, registerAudioTab, roomFor, saveMix, saveSession, shareHash, storeAudio, timerSettings, uid, withAudioImport } from './field-state.js';
+import { createLiveMap } from './field-map.js';
+import { calibrationBody, copy, definitionOf, editNameBody, esc, icon, inspector as inspectorView, libraryBody, libraryItems, manageBody, nameOf, panel, sceneBody, settingsBody, shell, sourceIcon, syncRange, syncTimerControls, timerBody } from './field-view.js';
 import { createCopyFeedback } from '../shared/copy-feedback.mjs';
 import { downloadFile } from '../shared/runtime.js';
 
@@ -15,6 +16,8 @@ const plane = $('.field-plane');
 const orbs = $('.field-orbs');
 const inspector = $('.source-inspector');
 const dialog = $('.sf-dialog');
+const liveCanvas = $('.field-heat');
+const liveMap = createLiveMap(liveCanvas, plane);
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 const orbNodes = new Map();
 const currentTrack = () => state.tracks.find(({ uid: id }) => id === selected);
@@ -24,7 +27,7 @@ const share = createCopyFeedback({ status: $('.soundfield-toast'), field: $('.sf
   copied: () => state.tracks.some((track) => track.custom) ? copy('Link copied. Local audio stays on this device.', '已复制链接。本地音频仅保存在此设备。') : copy('Link copied.', '已复制链接。') });
 let selected, category = 'water', panelName, managed;
 let relinkKey = null, fieldVisible = true;
-let showResume = state.resume;
+let headTurn = 0, deviceTurnGeneration = 0, deviceTurn = false, deviceNeutral, pinch, calibrationRun = 0, calibrating = false, weather;
 let saveJob, toastJob, zenJob, inactiveZen = false, drag, suppressClick = null, visualFrame = 0, lastSample = 0;
 let session = loadSession(), starting = null, startingAttempt = null, desiredPlaying = false, audioLoading = false, pendingUploads = 0;
 let detachShared = false, dirty = false, storageFailed = false, lastAnnouncement = '', unsupported = false;
@@ -32,7 +35,7 @@ let audioRootsChanged = true;
 const unsupportedMessage = () => copy('Open this tool over HTTPS in a browser that supports AudioWorklet, such as a current version of Chrome, Firefox or Safari.', '请通过 HTTPS 并使用支持 AudioWorklet 的浏览器打开，例如新版 Chrome、Firefox 或 Safari。');
 
 const audio = new SpatialAudioEngine({
-  getState: () => state,
+  getState: () => weather?.effective ?? state,
   loadLocal: loadAudio,
   onError: (error, details) => {
     console.warn('Spatial Soundfield:', error, details);
@@ -88,16 +91,11 @@ function save(mixChanged = false) {
 
 function updateHeader() {
   $('#sf-name span').textContent = currentName();
-  const theme = state.theme === 'day' ? copy('Dark theme', '深色主题') : copy('Light theme', '浅色主题');
-  const themeButton = $('[data-action="theme"]');
-  themeButton.setAttribute('aria-label', theme);
-  themeButton.title = theme;
-  themeButton.setAttribute('aria-pressed', String(state.theme === 'day'));
-  document.body.dataset.theme = state.theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', state.theme === 'day' ? '#e5e9e3' : '#171f22');
+
 }
 
 function markFieldEdited() {
+  stopWeather();
   if (state.sceneId) {
     state.sceneId = '';
     state.name = '';
@@ -122,14 +120,14 @@ function activity() {
 
 function updatePlayback() {
   const play = $('#sf-play');
-  const label = state.playing ? copy('Pause sound field', '暂停声场') : copy('Play sound field', '播放声场');
+  const label = state.playing ? copy('Pause sound field', '暂停声场') : state.resume ? copy('Resume sound field', '继续播放声场') : copy('Play sound field', '播放声场');
   play.setAttribute('aria-label', label);
   play.title = label;
-  play.innerHTML = icon(state.playing ? 'pause' : 'play');
+  play.innerHTML = `${icon(state.playing ? 'pause' : 'play')}<span>${state.playing ? copy('Pause', '暂停') : state.resume ? copy('Resume', '继续') : copy('Play', '播放')}</span>`;
   play.setAttribute('aria-busy', String(audioLoading));
   root.classList.toggle('is-playing', state.playing);
-  $('.resume-button').hidden = !showResume || state.playing || !state.tracks.length;
-  $('.resume-button').setAttribute('aria-busy', String(audioLoading));
+  updateMapHint();
+  if (!state.playing) liveMap.clear();
   if ('mediaSession' in navigator) {
     navigator.mediaSession.playbackState = state.playing ? 'playing' : 'paused';
     if ('MediaMetadata' in window) navigator.mediaSession.metadata = new MediaMetadata({ title: currentName(), artist: copy('Spatial Soundfield', '空间声场') });
@@ -141,6 +139,8 @@ function updatePlayback() {
 function setPosition(element, track) {
   element.style.setProperty('--dx', `${track.x * 47}cqw`);
   element.style.setProperty('--dy', `${-track.y * 47}cqw`);
+  if (typeof track.spread === 'number') element.style.setProperty('--spread', track.spread.toFixed(3));
+  if (typeof track.elevation === 'number') element.style.setProperty('--height', track.elevation.toFixed(3));
   element.style.setProperty('--near', (1 - Math.min(1, Math.hypot(track.x, track.y))).toFixed(3));
 }
 
@@ -148,7 +148,7 @@ function updateTint() {
   const weight = (track) => track.volume * (1 - 0.6 * Math.hypot(track.x, track.y));
   const dominant = state.tracks.filter((track) => !track.muted && (!state.soloUid || state.soloUid === track.uid)).reduce((best, track) => !best || weight(track) > weight(best) ? track : best, null);
   const hue = definitionOf(dominant)?.hue;
-  field.style.setProperty('--ambient', hue === undefined ? '#799a90' : `hsl(${hue} 24% 49%)`);
+  field.style.setProperty('--ambient', hue === undefined ? 'var(--kt-tint)' : `hsl(${hue} 31% 53%)`);
 }
 
 function updateOrbs({ morph = false, instant = false } = {}) {
@@ -178,7 +178,6 @@ function updateOrbs({ morph = false, instant = false } = {}) {
       element.innerHTML = `<span class="orb-face">${icon(sourceIcon(track))}</span><small>${esc(label)}</small>`;
       const hue = definitionOf(track)?.hue ?? 169;
       element.style.setProperty('--hue', hue);
-      element.style.setProperty('--delay', `${-Math.random() * 5}s`);
       if (!instant && !motionPreference.matches) {
         element.classList.add('is-entering');
         setPosition(element, { x: track.x * 0.82, y: track.y * 0.82 });
@@ -188,6 +187,8 @@ function updateOrbs({ morph = false, instant = false } = {}) {
     }
     element.style.setProperty('--morph-ms', `${instant ? 0 : morph ? 3000 : 850}ms`);
     element.classList.toggle('is-muted', track.muted || !!state.soloUid && state.soloUid !== track.uid);
+    const muted = track.muted || !!state.soloUid && state.soloUid !== track.uid;
+    element.setAttribute('aria-label', muted ? `${nameOf(definitionOf(track))} ${copy('(muted)', '（静音）')}` : nameOf(definitionOf(track)));
     element.classList.toggle('is-solo', state.soloUid === track.uid);
     element.setAttribute('aria-expanded', String(track.uid === selected));
     if (entering && element.classList.contains('is-entering')) requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -279,7 +280,7 @@ function pointerDown(event) {
 }
 
 function pointerMove(event) {
-  if (drag?.pointer !== event.pointerId) return;
+  if (drag?.pointer !== event.pointerId || pinch) return;
   const dx = event.clientX - drag.x;
   const dy = event.clientY - drag.y;
   if (!drag.moved && Math.hypot(dx, dy) < 4) return;
@@ -315,7 +316,28 @@ function resetRoaming() {
 }
 
 function requestVisuals() {
-  if (!visualFrame && state.playing && fieldVisible && !document.hidden && !motionPreference.matches) visualFrame = requestAnimationFrame(visualTick);
+  const movingSource = state.tracks.some(({ motion }) => motion !== 'still');
+  if (!visualFrame && state.playing && fieldVisible && !document.hidden && !motionPreference.matches && (state.showField || movingSource)) {
+    visualFrame = requestAnimationFrame(visualTick);
+  }
+}
+
+function updateMapHint() {
+  $('.sf-start-hint').textContent = !state.playing
+    ? copy('Press Play, then drag the sounds around you.', '点播放，再把声音拖到你周围。')
+    : state.showField && !motionPreference.matches ? copy('Brighter areas show louder sounds.', '越亮的地方，声音越响。')
+      : copy('Drag a sound to hear it from a different spot.', '拖动声源，就能从不同位置听到它。');
+}
+
+function syncVisualPreference() {
+  updateMapHint();
+  const enabled = state.showField && !motionPreference.matches;
+  liveCanvas.hidden = !enabled;
+  const control = $('[data-action="field-visual"]');
+  control.hidden = motionPreference.matches;
+  control.setAttribute('aria-pressed', String(enabled));
+  liveMap.clear();
+  if (enabled) { liveMap.resize(); requestVisuals(); }
 }
 
 function visualTick(time) {
@@ -333,17 +355,86 @@ function visualTick(time) {
       element.classList.remove('is-roaming');
     }
   }
-  if (time - lastSample >= 66) {
+  if (state.showField && time - lastSample >= 48) {
     lastSample = time;
-    for (const [id, element] of orbNodes) {
-      const target = audio.readLowFrequency(id) || 0;
-      const previous = Number(element.dataset.energy || 0);
-      const energy = previous * 0.8 + target * 0.2;
-      element.dataset.energy = energy;
-      element.style.setProperty('--energy', energy.toFixed(3));
-    }
+    const tracks = new Map((weather?.effective?.tracks ?? state.tracks).map(track => [track.uid, track]));
+    const sources = audio.readMeters().map(meter => {
+      const track = tracks.get(meter.uid);
+      return { meter, track, hue: definitionOf(track)?.hue ?? 158 };
+    });
+    liveMap.draw(time, sources, state.masterMuted ? 0 : state.volume);
   }
   requestVisuals();
+}
+
+function setHeadTurn(degrees) {
+  headTurn = clamp(degrees, -90, 90);
+  field.style.setProperty('--head-turn', `${headTurn}deg`);
+  const input = $('[data-listener="turn"]');
+  input.value = headTurn;
+  syncRange(input);
+  audio.setYaw(headTurn * Math.PI / 180);
+}
+
+function handleOrientation(event) {
+  if (document.hidden || !Number.isFinite(event.alpha)) return;
+  deviceNeutral ??= event.alpha;
+  const degrees = ((deviceNeutral - event.alpha + 540) % 360) - 180;
+  const target = clamp(degrees, -90, 90);
+  if (Math.abs(target - headTurn) >= 1) setHeadTurn(headTurn + (target - headTurn) * .42);
+}
+
+function disableDeviceTurn() {
+  deviceTurnGeneration++;
+  deviceTurn = false;
+  deviceNeutral = undefined;
+  window.removeEventListener('deviceorientation', handleOrientation);
+  $('[data-action="device-turn"]').setAttribute('aria-pressed', 'false');
+}
+
+async function toggleDeviceTurn() {
+  if (deviceTurn) {
+    disableDeviceTurn();
+    return;
+  }
+  const generation = ++deviceTurnGeneration;
+  try {
+    if (typeof DeviceOrientationEvent.requestPermission === 'function' && await DeviceOrientationEvent.requestPermission() !== 'granted') {
+      announce(copy('Phone motion access is off. You can still turn with the slider.', '未开启手机动作权限，可以用滑块转头。'));
+      return;
+    }
+  } catch {
+    announce(copy('Use the slider to turn on this device.', '此设备可用滑块转头。'));
+    return;
+  }
+  if (generation !== deviceTurnGeneration) return;
+  deviceTurn = true;
+  deviceNeutral = undefined;
+  setHeadTurn(0);
+  $('[data-action="device-turn"]').setAttribute('aria-pressed', 'true');
+  window.addEventListener('deviceorientation', handleOrientation);
+}
+
+function adjustSpread(track, value) {
+  if (!track || definitionOf(track)?.kind === 'binaural') return;
+  track.spread = Math.round(clamp(value, 0, 1) * 100) / 100;
+  const orb = orbNodes.get(track.uid);
+  orb?.style.setProperty('--spread', track.spread);
+  const input = currentTrack() === track && $('[data-track="spread"]');
+  if (input) { input.value = track.spread; syncRange(input); }
+  audio.updateTrack(track);
+  markFieldEdited();
+}
+
+function toggleTrackMute(track) {
+  if (!track) return;
+  track.muted = !track.muted;
+  audio.sync();
+  updateOrbs();
+  refreshInspectorActions();
+  markFieldEdited();
+  const name = nameOf(definitionOf(track));
+  announce(track.muted ? copy(`${name} muted`, `已静音：${name}`) : copy(`${name} unmuted`, `已恢复：${name}`));
 }
 
 function setMasterControls() {
@@ -371,7 +462,6 @@ function play(wanted) {
   if (state.playing) return Promise.resolve(true);
   audioLoading = true;
   state.playing = true;
-  showResume = false;
   updatePlayback();
   const attempt = audio.start({ fadeSeconds: state.resume ? 1.5 : 1.15 });
   starting = attempt.then((ready) => {
@@ -379,7 +469,7 @@ function play(wanted) {
     if (!desiredPlaying) return false;
     if (!ready) throw new Error('Audio start failed');
     state.playing = state.resume = true;
-    if (session?.remaining != null) armTimer(session.remaining);
+    if (session?.remaining != null) { armTimer(session.remaining); if (!weather) beginWeather(); }
     return true;
   }).catch((error) => {
     if (attempt === startingAttempt && desiredPlaying) {
@@ -400,12 +490,14 @@ function play(wanted) {
 }
 
 function openPanel(key, focus = true) {
+  if (panelName === 'calibration' && key !== 'calibration') stopCalibration();
   panelName = key;
   const scene = state.savedPresets.find(({ id }) => id === managed);
   const content = {
     library: () => panel(copy('Add a sound', '添加声源'), libraryBody(category, state.tracks)),
     scenes: () => panel(copy('Scenes', '场景'), sceneBody(state)),
-    settings: () => panel(copy('Audio settings', '声音设置'), settingsBody(state)),
+    settings: () => panel(copy('Sound settings', '声音设置'), settingsBody(state)),
+    calibration: () => panel(copy('Headphone test', '耳机校准'), calibrationBody(state)),
     timer: () => panel(copy('Focus timer', '专注计时'), timerBody(state, !!session)),
     name: () => panel(copy('Name this sound field', '给声场命名'), editNameBody(currentName(), copy('Field name', '声场名称'))),
     'save-scene': () => panel(copy('Save current field', '保存当前声场'), editNameBody(currentName(), copy('Scene name', '场景名称'))),
@@ -446,14 +538,15 @@ function addSound(id, options = {}) {
   return track;
 }
 
-function applyMix(mix, { audition = false } = {}) {
+function applyMix(mix, { audition = false, morphSeconds = 3, useTrackIds = false } = {}) {
+  stopWeather(false);
   audioRootsChanged ||= state.tracks.some(track => track.custom) || mix.tracks.some(track => track.custom);
   const unused = [...state.tracks];
   const targetSolo = mix.soloUid;
   let soloUid = null;
   const tracks = mix.tracks.map((track) => {
     const index = unused.findIndex((previous) => previous.soundId === track.soundId && previous.custom === track.custom);
-    const id = index >= 0 ? unused.splice(index, 1)[0].uid : uid();
+    const id = useTrackIds ? track.uid : index >= 0 ? unused.splice(index, 1)[0].uid : uid();
     if (targetSolo === track.uid) soloUid = id;
     return { ...track, uid: id };
   });
@@ -464,19 +557,29 @@ function applyMix(mix, { audition = false } = {}) {
   setMasterControls();
   updatePlayback();
   updateOrbs({ morph: true });
-  audio.sync({ morphSeconds: 3 });
+  audio.sync({ morphSeconds });
   if (audition) void play(true);
   save(true);
 }
 
-function applyScene(id, options) {
+function mixForScene(id) {
   const saved = state.savedPresets.find((item) => item.id === id);
-  if (saved) return applyMix({ ...saveMix(saved), sceneId: saved.id }, options);
+  if (saved) return { ...saveMix(saved), sceneId: saved.id };
   const preset = PRESETS.find((item) => item.id === id);
-  if (preset) applyMix({
-    name: '', sceneId: id, soloUid: null,
-    tracks: preset.tracks.map(([soundId, x, y], i) => newTrack(soundId, { x, y, volume: i === 0 ? 0.29 : 0.19, density: 0.27 + i * 0.07, motion: i === 1 ? 'sway' : 'still' })),
-  }, options);
+  if (!preset) return null;
+  return saveMix({
+    name: '', sceneId: id, soloUid: null, room: roomFor(id),
+    warmth: state.warmth, shelter: state.shelter, respond: state.respond, harmony: state.harmony,
+    tracks: preset.tracks.map(([soundId, x, y], i) => newTrack(soundId, { x, y,
+      volume: id === 'cafe' ? (soundId === 'cafe' ? .42 : soundId === 'cafe-conversation' ? .29 : .10) : i === 0 ? .29 : .19,
+      density: .27 + i * .07, motion: i === 1 && id !== 'cafe' ? 'sway' : 'still',
+    })),
+  });
+}
+
+function applyScene(id, options) {
+  const mix = mixForScene(id);
+  if (mix) applyMix(mix, options);
 }
 
 const pick = (items) => items[Math.floor(Math.random() * items.length)];
@@ -492,7 +595,7 @@ function randomize() {
   if (Math.random() < 0.64) chosen.push(pick(recipe[1]));
   if (Math.random() < 0.62) chosen.push(pick(recipe[2]));
   const phase = Math.random() * 2 * Math.PI;
-  applyMix({ name: '', sceneId: 'random', soloUid: null, tracks: chosen.map((soundId, i) => {
+  applyMix({ name: '', sceneId: 'random', soloUid: null, room: pick(['outdoor', 'cabin', 'studio', 'hall']), tracks: chosen.map((soundId, i) => {
     const angle = phase + i * 2.399963;
     const radius = i ? 0.44 + i * 0.085 : 0.24;
     return newTrack(soundId, { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius, volume: i ? 0.19 : 0.27, tone: 0.51 + Math.random() * 0.17, density: 0.23 + Math.random() * 0.16, motion: i === 1 ? 'sway' : 'still' });
@@ -606,8 +709,10 @@ function timerPhase(phase) {
 
 async function startTimer() {
   if (!await play(true) || !dialog.open || panelName !== 'timer') return;
+  stopWeather();
   session = timerSettings(state);
   timerPhase('focus');
+  beginWeather();
   dialog.close();
   save(true);
 }
@@ -632,6 +737,7 @@ function finishTimer() {
 }
 
 function updateTimer() {
+  stepWeather();
   if (document.hidden) return;
   const seconds = session ? Math.max(0, Math.ceil(session.remaining ?? audio.timerRemaining() ?? 0)) : null;
   const display = $('.field-timer');
@@ -644,9 +750,102 @@ function updateTimer() {
   if ($('#sf-timer span').textContent !== label) $('#sf-timer span').textContent = label;
 }
 
+function beginWeather() {
+  const target = mixForScene(session?.weatherScene);
+  if (!target) return;
+  const trackIds = new Map(target.tracks.map(track => [track.uid, uid()]));
+  target.tracks = target.tracks.map(track => ({ ...track, uid: trackIds.get(track.uid) }));
+  target.soloUid = trackIds.get(target.soloUid) ?? null;
+  // Preserve the editor and its saved settings while the two scenes crossfade.
+  // Give target copies distinct tracks, even when both scenes use the same sound.
+  if (session.weatherProgress === 1) return;
+  weather = { target, progress: session.weatherProgress ?? 0, lastTime: audio.context.currentTime, seconds: session.weatherMinutes * 60 };
+  stepWeather();
+}
+
+function stopWeather(resync = true) {
+  if (!weather) return;
+  if (session && resync) session.weatherProgress = 1;
+  weather = undefined;
+  field.style.removeProperty('--time-tint');
+  if (resync) audio.sync({ morphSeconds: 1 });
+}
+
+function stepWeather() {
+  if (!weather || !audio.context) return;
+  const now = audio.context.currentTime;
+  const elapsed = now - weather.lastTime;
+  weather.lastTime = now;
+  if (!state.playing) return;
+  weather.progress = clamp(weather.progress + elapsed / weather.seconds, 0, 1);
+  const { progress, target } = weather;
+  if (session) session.weatherProgress = progress;
+  if (progress === 1) {
+    applyMix(target, { morphSeconds: 1, useTrackIds: true });
+    return;
+  }
+  const from = state.tracks.filter(track => !state.soloUid || track.uid === state.soloUid);
+  const to = target.tracks.filter(track => !target.soloUid || track.uid === target.soloUid);
+  // Grow and fade each side in place. At the track cap, release the old tracks
+  // near the midpoint so there is still room to preload the whole new scene.
+  const crowded = from.length + to.length > MAX_TRACKS;
+  const oldProgress = crowded ? Math.min(1, 2 * progress) : progress;
+  const newProgress = crowded ? Math.max(0, 2 * progress - 1) : progress;
+  const oldGain = Math.cos(oldProgress * Math.PI / 2);
+  const newGain = Math.sin(newProgress * Math.PI / 2);
+  weather.effective = { ...state, soloUid: null, room: progress < .5 ? state.room : target.room,
+    warmth: state.warmth + (target.warmth - state.warmth) * progress,
+    shelter: state.shelter + (target.shelter - state.shelter) * progress,
+    tracks: [
+      ...(oldProgress < 1 ? from.map(track => ({ ...track, volume: track.volume * oldGain })) : []),
+      ...(!crowded || progress >= .5 ? to.map(track => ({ ...track, volume: track.volume * newGain })) : []),
+    ],
+  };
+  const hue = definitionOf(to.find(track => !track.muted))?.hue;
+  if (hue != null) field.style.setProperty('--time-tint', `hsl(${hue} 31% 53% / ${.28 * progress})`);
+  audio.sync({ morphSeconds: 1.4 });
+}
+
+function updateCalibrationButton() {
+  const control = $('[data-action="start-calibration"]');
+  if (!control) return;
+  control.innerHTML = `${icon(calibrating ? 'pause' : 'play')}<span>${calibrating ? copy('Stop test', '停止测试') : copy('Play test', '播放测试')}</span>`;
+}
+
+function stopCalibration() {
+  calibrationRun++;
+  if (!calibrating) return;
+  calibrating = false;
+  audio.stopCalibration();
+  updateCalibrationButton();
+}
+
+async function toggleCalibration() {
+  if (calibrating) { stopCalibration(); return; }
+  calibrating = true;
+  const run = ++calibrationRun;
+  updateCalibrationButton();
+  const status = $('.sf-calibration-status');
+  const direction = { front: copy('Front', '前方'), back: copy('Behind', '后方'), left: copy('Left', '左侧'), right: copy('Right', '右侧') };
+  const ready = await audio.runCalibration({
+    onStep: (step) => { if (run === calibrationRun) status.textContent = direction[step] ?? ''; },
+    onEnd: () => {
+      if (run !== calibrationRun) return;
+      calibrating = false;
+      status.textContent = copy('Test complete', '测试完成');
+      updateCalibrationButton();
+    },
+  }).catch(() => false);
+  if (run === calibrationRun && !ready) {
+    stopCalibration();
+    status.textContent = copy('Could not play the test. Try again.', '未能播放测试，请重试。');
+  }
+}
+
 function toggleMasterMute() {
   state.masterMuted = !state.masterMuted;
   $('[data-action="master-mute"]')?.setAttribute('aria-pressed', String(state.masterMuted));
+  if (weather) weather.effective.masterMuted = state.masterMuted;
   audio.sync();
   save();
   announce(state.masterMuted ? copy('All sounds muted', '已全局静音') : copy('All sounds unmuted', '已解除全局静音'));
@@ -655,7 +854,17 @@ function toggleMasterMute() {
 function handleAction(key) {
   switch (key) {
     case 'play': void play(!(state.playing && desiredPlaying)); break;
-    case 'theme': state.theme = state.theme === 'day' ? 'dusk' : 'day'; updateHeader(); save(); break;
+    case 'field-visual': state.showField = !state.showField; syncVisualPreference(); save(); break;
+    case 'turn': {
+      const controls = $('#sf-turn-controls');
+      controls.hidden = !controls.hidden;
+      $('.listener').setAttribute('aria-expanded', String(!controls.hidden));
+      if (!controls.hidden) $('[data-listener="turn"]').focus();
+      break;
+    }
+    case 'device-turn': void toggleDeviceTurn(); break;
+    case 'center-head': deviceNeutral = undefined; setHeadTurn(0); break;
+    case 'start-calibration': void toggleCalibration(); break;
     case 'share':
       clearTimeout(toastJob);
       if (state.tracks.length && state.tracks.every((track) => track.custom)) {
@@ -664,16 +873,12 @@ function handleAction(key) {
       break;
     case 'close-share': share.reset(); $('[data-action="share"]').focus(); break;
     case 'zen': state.zen = !(state.zen || inactiveZen); inactiveZen = false; setZen(); activity(); save(); break;
-    case 'name': case 'library': case 'scenes': case 'settings': case 'timer': case 'save-scene': case 'rename-scene': case 'delete-scene': openPanel(key); break;
+    case 'name': case 'library': case 'scenes': case 'settings': case 'calibration': case 'timer': case 'save-scene': case 'rename-scene': case 'delete-scene': openPanel(key); break;
     case 'close-panel': dialog.close(); break;
     case 'close-inspector': selectTrack(null, false, true); break;
     case 'random': randomize(); break;
     case 'master-mute': toggleMasterMute(); break;
-    case 'mute-track': {
-      const track = currentTrack();
-      if (track) { track.muted = !track.muted; audio.sync(); updateOrbs(); refreshInspectorActions(); markFieldEdited(); }
-      break;
-    }
+    case 'mute-track': toggleTrackMute(currentTrack()); break;
     case 'solo':
       state.soloUid = state.soloUid === selected ? null : selected;
       audio.sync(); updateOrbs(); refreshInspectorActions(); markFieldEdited();
@@ -693,7 +898,7 @@ function handleAction(key) {
     case 'relink': relinkKey = currentTrack()?.audioKey; $('#sf-relink-file').click(); break;
     case 'import-config': $('#sf-config-file').click(); break;
     case 'export-config': exportConfig(); break;
-    case 'cancel-timer': session = null; audio.cancelTimer(); updateTimer(); save(); dialog.close(); break;
+    case 'cancel-timer': session = null; stopWeather(); audio.cancelTimer(); updateTimer(); save(); dialog.close(); break;
     case 'duplicate-scene': {
       const entry = state.savedPresets.find(({ id }) => id === managed);
       if (storeScene(`${entry.name.slice(0, 53)}${copy(' (copy)', '（副本）')}`, null, saveMix(entry))) openPanel('scenes');
@@ -708,7 +913,7 @@ function handleAction(key) {
       audioRootsChanged = true;
       state.savedPresets = state.savedPresets.filter(({ id }) => id !== managed);
       if (state.sceneId === managed) { state.sceneId = ''; state.name = ''; updateHeader(); updatePlayback(); }
-      for (const key of ['focusScene', 'breakScene']) if (state[key] === managed) state[key] = '';
+      for (const key of ['focusScene', 'breakScene', 'weatherScene']) if (state[key] === managed) state[key] = '';
       save(); openPanel('scenes');
       break;
   }
@@ -722,11 +927,10 @@ root.addEventListener('click', (event) => {
     return;
   }
   if (button?.dataset.action) { handleAction(button.dataset.action); return; }
-  if (showResume && !drag && !suppressClick && field.contains(event.target) && !inspector.contains(event.target) && state.tracks.length) void play(true);
   if (button?.dataset.source) {
     const id = button.dataset.source;
     if (suppressClick === id && event.detail) { suppressClick = null; return; }
-    selectTrack(selected === id ? null : id, event.detail === 0);
+    if (event.detail < 2) selectTrack(id, event.detail === 0);
     return;
   }
   if (button?.dataset.category) {
@@ -757,18 +961,29 @@ document.addEventListener('pointerdown', (event) => {
 }, { passive: true });
 
 root.addEventListener('input', ({ target }) => {
-  if (target.dataset.master) {
+  if (target.dataset.listener === 'turn') {
+    disableDeviceTurn();
+    setHeadTurn(target.valueAsNumber);
+  } else if (target.dataset.master) {
     state[target.dataset.master] = Number(target.value);
     setMasterControls();
+    if (weather) weather.effective[target.dataset.master] = state[target.dataset.master];
     audio.sync();
-    if (target.dataset.master === 'volume') save(); else markFieldEdited();
+    if (['warmth', 'shelter'].includes(target.dataset.master)) markFieldEdited(); else { stepWeather(); save(); }
   } else if (target.dataset.track) {
     const track = currentTrack();
     if (!track) return;
     const key = target.dataset.track;
     const value = target.type === 'checkbox' ? target.checked : target.type === 'range' ? Number(target.value) : target.value;
     if (key === 'x' || key === 'y') { moveTrack(track, key === 'x' ? value : track.x, key === 'y' ? value : track.y); return; }
+    if (key === 'spread') { adjustSpread(track, value); return; }
     track[key] = value;
+    if (key === 'breathMode') track.drift = value !== 'off';
+    if (key === 'motion') {
+      $('[data-motion-speed]').hidden = value === 'still';
+      requestVisuals();
+    }
+    if (key === 'elevation') orbNodes.get(track.uid)?.style.setProperty('--height', value);
     if (target.type === 'range') syncRange(target);
     audio.updateTrack(track);
     updateTint(); markFieldEdited();
@@ -788,8 +1003,17 @@ root.addEventListener('change', ({ target }) => {
   }
   const fieldName = target.dataset.setting;
   if (!fieldName || !target.validity.valid) return;
-  state[fieldName] = target.type === 'number' ? Number(target.value) : target.value;
-  if (fieldName === 'spatialMode') audio.sync();
+  state[fieldName] = target.type === 'checkbox' ? target.checked : target.type === 'number' ? target.valueAsNumber : target.value;
+  if (['room', 'respond', 'harmony'].includes(fieldName)) { markFieldEdited(); audio.sync(); }
+  if (['air', 'spatialMode'].includes(fieldName)) {
+    if (weather) weather.effective[fieldName] = state[fieldName];
+    audio.sync();
+  }
+  if (fieldName === 'weatherScene') {
+    const duration = $('[data-weather-duration]');
+    duration.hidden = !target.value;
+    duration.querySelector('input').disabled = !target.value;
+  }
   if (fieldName === 'timerMode' || fieldName === 'timerFinish') syncTimerControls(target.form, state);
   if (fieldName === 'focusDuration') for (const button of dialog.querySelectorAll('[data-minutes]')) button.setAttribute('aria-pressed', String(Number(button.dataset.minutes) === state.focusDuration));
   activity(); save();
@@ -817,7 +1041,14 @@ root.addEventListener('submit', (event) => {
 });
 
 document.addEventListener('keydown', (event) => {
-  if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey) return;
+  if (event.altKey && event.target.closest?.('.listener') && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+    event.preventDefault();
+    disableDeviceTurn();
+    setHeadTurn(headTurn + (event.key === 'ArrowRight' ? 5 : -5));
+    return;
+  }
+  if (event.altKey) return;
   const orb = event.target.closest?.('.source-orb');
   const vectors = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
   if (orb && vectors[event.key]) {
@@ -830,16 +1061,53 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   if (dialog.open || event.repeat) return;
+  if (event.key === 'Escape' && !$('#sf-turn-controls').hidden) { handleAction('turn'); $('.listener').focus(); return; }
   if (event.key === 'Escape' && selected) { selectTrack(null, false, true); return; }
   if (event.key === 'Escape' && !$('.sf-share-fallback').hidden) { handleAction('close-share'); return; }
   if (event.key === 'Escape' && (state.zen || inactiveZen)) { handleAction('zen'); return; }
   if (event.target.closest?.('input,select,textarea,[contenteditable]')) return;
   if (event.code === 'Space' && !event.target.closest?.('button,a,summary')) { event.preventDefault(); handleAction('play'); }
-  if (event.key.toLowerCase() === 'm') toggleMasterMute();
+  if (event.key.toLowerCase() === 'm') {
+    if (orb) toggleTrackMute(state.tracks.find(track => track.uid === orb.dataset.source));
+    else toggleMasterMute();
+  }
   if (event.key.toLowerCase() === 'z') handleAction('zen');
   if (event.key.toLowerCase() === 'r') randomize();
 });
 
+const trackForOrb = (orb) => orb && state.tracks.find(track => track.uid === orb.dataset.source);
+orbs.addEventListener('wheel', (event) => {
+  const track = trackForOrb(event.target.closest('.source-orb'));
+  if (!track || definitionOf(track)?.kind === 'binaural' || event.ctrlKey || event.metaKey || !event.deltaY) return;
+  event.preventDefault();
+  const multiplier = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 100 : 1;
+  const delta = clamp(-event.deltaY * multiplier / 660, -.12, .12);
+  adjustSpread(track, track.spread + delta);
+}, { passive: false });
+orbs.addEventListener('dblclick', (event) => {
+  const track = trackForOrb(event.target.closest('.source-orb'));
+  if (track) { event.preventDefault(); toggleTrackMute(track); }
+});
+
+// A pinch starts on a source, with the second finger close to it. Elsewhere
+// the browser keeps its regular scroll and zoom gestures.
+field.addEventListener('touchstart', (event) => {
+  if (!drag || event.touches.length !== 2 || definitionOf(drag.track)?.kind === 'binaural') return;
+  const [a, b] = Array.from(event.touches);
+  if (!field.contains(a.target) || !field.contains(b.target)) return;
+  const distance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  if (distance < 8 || distance > 145 || !event.cancelable) return;
+  event.preventDefault();
+  pinch = { track: drag.track, spread: drag.track.spread, distance };
+  suppressClick = drag.track.uid;
+}, { passive: false });
+field.addEventListener('touchmove', (event) => {
+  if (!pinch || event.touches.length !== 2) return;
+  event.preventDefault();
+  const [a, b] = Array.from(event.touches);
+  adjustSpread(pinch.track, pinch.spread + (Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) - pinch.distance) / 180);
+}, { passive: false });
+for (const type of ['touchend', 'touchcancel']) field.addEventListener(type, () => { pinch = null; }, { passive: true });
 orbs.addEventListener('pointerdown', pointerDown);
 orbs.addEventListener('pointermove', pointerMove);
 for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) orbs.addEventListener(type, pointerEnd);
@@ -857,24 +1125,30 @@ field.addEventListener('drop', (event) => {
   const files = [...event.dataTransfer.files];
   audioImport(() => importSounds(files, point));
 });
-dialog.addEventListener('close', activity);
+dialog.addEventListener('close', () => { stopCalibration(); activity(); });
 const inspectorLayout = new ResizeObserver(positionInspector);
 inspectorLayout.observe(field);
 inspectorLayout.observe(inspector);
 inspector.addEventListener('toggle', positionInspector, true);
-new IntersectionObserver(([entry]) => {
-  fieldVisible = entry.isIntersecting;
-  field.classList.toggle('is-offscreen', !fieldVisible);
-  if (fieldVisible) requestVisuals();
-}).observe(field);
-window.addEventListener('pagehide', () => flush());
+function setFieldVisible(visible) {
+  fieldVisible = visible;
+  if (visible) {
+    if (state.showField && !motionPreference.matches) liveMap.resize();
+    requestVisuals();
+  } else liveMap.clear();
+}
+const visualLayer = $('.field-visual-layer');
+if ('ContentVisibilityAutoStateChangeEvent' in window) visualLayer.addEventListener('contentvisibilityautostatechange', event => setFieldVisible(!event.skipped));
+else new IntersectionObserver(([entry]) => setFieldVisible(entry.isIntersecting)).observe(visualLayer);
+new ResizeObserver(() => { if (state.showField && !motionPreference.matches) liveMap.resize(); }).observe(field);
+window.addEventListener('pagehide', () => { disableDeviceTurn(); flush(); });
 window.addEventListener('hashchange', () => {
   const shared = readShare(location.hash);
   if (!shared) return;
   session = null;
   audio.cancelTimer();
   void play(false);
-  showResume = true;
+  state.resume = true;
   if (dialog.open) dialog.close();
   applyMix(shared);
   detachShared = false;
@@ -888,8 +1162,8 @@ document.addEventListener('visibilitychange', () => {
 });
 for (const type of ['pointermove', 'pointerdown', 'keydown', 'focusin']) document.addEventListener(type, activity, { passive: true });
 motionPreference.addEventListener('change', () => {
+  syncVisualPreference();
   if (motionPreference.matches) resetRoaming();
-  else requestVisuals();
 });
 setInterval(updateTimer, 1000);
 
@@ -908,4 +1182,5 @@ language?.addEventListener('click', () => {
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register(new URL('./sw.js', import.meta.url)).catch((error) => console.warn('Soundfield offline cache:', error));
 
-updateHeader(); updatePlayback(); setMasterControls(); setZen(); updateOrbs({ instant: true }); updateTimer();
+if ('DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches) $('[data-action="device-turn"]').hidden = false;
+updateHeader(); updatePlayback(); setMasterControls(); setZen(); updateOrbs({ instant: true }); syncVisualPreference(); updateTimer();
