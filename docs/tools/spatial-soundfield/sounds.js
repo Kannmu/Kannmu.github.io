@@ -47,7 +47,7 @@ export const SOUNDS = [
   sound('frogs', 'nature', 'Rainy evening frogs', '雨后蛙声', 'noise', 'brown', 1500, 'frog', 126, 0.09),
   recording('snow', 'nature', 'Footsteps in snow', '踩雪轻响', 'noise', 'pink', 3200, 'step', 196, 0.05),
 
-  sound('cafe', 'room', 'Quiet cafe voices', '咖啡馆轻语', 'noise', 'pink', 3000, 'cup', 245, 0.06),
+  recording('cafe', 'room', 'Café Murmur', '咖啡馆轻语', 'noise', 'pink', 6800, '', 245, 0),
   sound('espresso', 'room', 'Espresso steam', '意式咖啡机蒸汽', 'noise', 'white', 3000, 'steam', 31, 0.1),
   sound('library', 'room', 'Library pages', '图书馆翻书', 'noise', 'pink', 4200, 'page', 42, 0.09),
   sound('writing', 'room', 'Pen on paper', '笔尖沙沙书写', 'noise', 'white', 5500, 'scratch', 20, 0.12),
@@ -79,11 +79,14 @@ export const SOUNDS = [
   sound('nebula', 'dream', 'Distant nebula', '深空星云回响', 'drone', 'pink', 1300, 'bowl', 284, 0.012, 130),
   sound('aurora', 'dream', 'Aurora hum', '极光电磁微声', 'drone', 'pink', 2800, 'bell', 164, 0.025, 440),
   sound('cyber-rain', 'dream', 'Rainy cyber street', '雨夜赛博街角', 'noise', 'pink', 3300, 'passby', 325, 0.05),
+
+  // Append new entries: links from v2 and v3 use the original array indices.
+  recording('cafe-conversation', 'room', 'Café Conversation', '咖啡馆交谈', 'noise', 'pink', 7200, '', 270, 0),
 ];
 
 export const PRESETS = [
   { id: 'cabin-rain', en: 'Rain & fire cabin', zh: '雨夜壁炉木屋', color: '#e9a976', tracks: [['window-rain', -0.66, -0.34], ['fireplace', 0.52, 0.34], ['warm-drone', 0.02, 0.86]] },
-  { id: 'cafe', en: 'Quiet afternoon cafe', zh: '午后安静咖啡馆', color: '#d9a970', tracks: [['cafe', -0.56, 0.08], ['espresso', 0.65, -0.32], ['felt-piano', 0.43, 0.6]] },
+  { id: 'cafe', en: 'Café Conversations', zh: '午后咖啡馆', color: '#d9a970', tracks: [['cafe', -0.4, 0.25], ['cafe-conversation', 0.48, -0.05], ['espresso', 0.3, 0.72]] },
   { id: 'night-train', en: 'Midnight train', zh: '午夜列车', color: '#8eb2ac', tracks: [['night-train', -0.46, -0.14], ['pink-noise', 0.12, 0.5], ['foghorn', 0.73, -0.48]] },
   { id: 'forest-mist', en: 'Misty morning forest', zh: '雪山森林晨雾', color: '#9bb99a', tracks: [['pine-wind', -0.4, -0.55], ['forest-rain', 0.37, 0.26], ['forest-birds', 0.68, -0.23]] },
   { id: 'deep-space', en: 'Deep space focus', zh: '深空专注舱', color: '#9c9bd5', tracks: [['brown-noise', 0, 0.2], ['spaceship', 0.56, -0.2], ['binaural-alpha', -0.55, -0.34]] },

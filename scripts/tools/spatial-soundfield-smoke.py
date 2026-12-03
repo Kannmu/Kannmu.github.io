@@ -24,7 +24,7 @@ def editor_checks(browser, tool):
     action('settings').click()
     page.locator('[data-setting="spatialMode"]').select_option('stereo')
     action('master-mute').click()
-    expect(dialog.locator('[data-master="shelter"]')).to_have_count(0)
+    expect(dialog.locator('[data-master="shelter"]')).to_be_visible()
     action('close-panel').click()
     action('scenes').click()
     scene = page.locator('[data-scene]').first
@@ -61,7 +61,7 @@ def editor_checks(browser, tool):
     gain.press('ArrowRight')
     expect(gain).to_have_attribute('aria-valuetext', '47%')
     expect(panel.locator('output').first).to_have_text('47%')
-    panel.locator('summary').click()
+    panel.locator('[data-position] summary').click()
     set_range(panel.locator('[data-track="x"]'), '0.56')
     set_range(panel.locator('[data-track="y"]'), '-0.42')
     page.wait_for_function("""() => {
@@ -69,7 +69,9 @@ def editor_checks(browser, tool):
       const f = document.querySelector('.soundfield-field').getBoundingClientRect();
       return p.top >= f.top && p.bottom <= f.bottom;
     }""")
-    panel.locator('[data-track="motion"]').select_option('orbit')
+    panel.get_by_text('Tone and motion', exact=True).click()
+    panel.locator('[data-track="motion"]').select_option('wander')
+    expect(panel.locator('[data-track="motionSpeed"]')).to_be_visible()
     action('close-inspector').click()
     element = orb.element_handle()
     page.wait_for_function("orb => orb.classList.contains('is-roaming')", arg=element)
@@ -102,6 +104,69 @@ def editor_checks(browser, tool):
     print('Scene, device preferences, library, slider, position, roaming, drag and timer checks passed.')
 
 
+def real_sound_checks(browser, tool):
+    context = browser.new_context(locale="en-US", viewport={"width": 1280, "height": 860}, color_scheme="dark")
+    page = context.new_page()
+    errors, voice_requests = [], set()
+    page.on('pageerror', lambda exc: errors.append(str(exc)))
+    page.on('request', lambda req: voice_requests.add(req.url.split('?', 1)[0].rsplit('/', 1)[-1])
+            if '/loop-cafe' in req.url else None)
+    page.goto(tool, wait_until='domcontentloaded')
+    page.locator('[data-action="scenes"]').click()
+    page.locator('[data-scene="cafe"]').click()
+    first = page.get_by_role('button', name='Café Murmur', exact=True)
+    expect(first).to_be_visible()
+    expect(page.get_by_role('button', name='Café Conversation', exact=True)).to_be_visible()
+    page.wait_for_function("""() => {
+      const canvas = document.querySelector('#sf-live-map');
+      return canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+        .some((a, i) => i % 4 === 3 && a > 20);
+    }""")
+    assert voice_requests == {'loop-cafe.opus', 'loop-cafe-conversation.opus'}, voice_requests
+    first.click()
+    spread = page.locator('[data-track="spread"]')
+    expect(spread).to_be_visible()
+    set_range(spread, '1')
+    expect(spread).to_have_attribute('aria-valuetext', '360°')
+    page.locator('[data-track="outside"]').check()
+    page.locator('[data-action="close-inspector"]').click()
+    first.hover()
+    page.mouse.wheel(0, 84)
+    page.wait_for_function("""() => Array.from(document.querySelectorAll('.source-orb')).some(
+      el => el.getAttribute('aria-label') === 'Café Murmur' && +el.style.getPropertyValue('--spread') < 1)""")
+    first.dblclick()
+    expect(page.get_by_role('button', name='Café Murmur (muted)', exact=True)).to_be_visible()
+    controls = page.locator('[data-action="field-visual"]')
+    controls.click()
+    expect(page.locator('#sf-live-map')).to_be_hidden()
+    controls.click()
+    expect(page.locator('#sf-live-map')).to_be_visible()
+    page.emulate_media(reduced_motion='reduce')
+    expect(page.locator('#sf-live-map')).to_be_hidden()
+    page.emulate_media(reduced_motion='no-preference')
+    expect(page.locator('#sf-live-map')).to_be_visible()
+    page.locator('[data-action="turn"]').click()
+    set_range(page.locator('[data-listener="turn"]'), '25')
+    expect(page.locator('[data-listener="turn"]')).to_have_attribute('aria-valuetext', '+25°')
+    page.keyboard.press('Escape')
+    page.locator('[data-action="settings"]').click()
+    page.locator('[data-setting="room"]').select_option('hall')
+    page.get_by_text('Headphone comfort', exact=True).click()
+    page.locator('[data-action="calibration"]').click()
+    page.locator('[data-action="start-calibration"]').click()
+    expect(page.get_by_role('button', name='Stop test')).to_be_visible()
+    expect(page.locator('.sf-calibration-status')).to_have_text(re.compile('Front|Behind|Left|Right'), timeout=12000)
+    page.keyboard.press('Escape')
+    expect(page.locator('.sf-dialog')).to_be_hidden()
+    page.locator('[data-action="timer"]').click()
+    page.get_by_text('Slow scene change', exact=True).click()
+    page.locator('[data-setting="weatherScene"]').select_option('forest-mist')
+    expect(page.locator('[data-setting="weatherMinutes"]')).to_be_visible()
+    assert not errors, errors
+    context.close()
+    print('Café recordings, live canvas, spread, mute, reduced motion, room, turn and calibration checks passed.')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("origin", help="Origin serving the built Jekyll site")
@@ -122,11 +187,16 @@ def main():
           };
         })()""")
         page = context.new_page()
-        errors, audio_requests = [], []
+        errors, audio_requests, failed_requests = [], [], []
         page.on("pageerror", lambda error: errors.append(str(error)))
-        page.on("request", lambda req: audio_requests.append(req.url) if req.url.endswith(".opus") else None)
+        page.on("console", lambda message: failed_requests.append(message.text) if message.type == 'error' else None)
+        page.on("requestfailed", lambda req: failed_requests.append(f'{req.url}: {req.failure}'))
+        page.on("request", lambda req: audio_requests.append(req.url) if req.url.split("?", 1)[0].endswith(".opus") else None)
         page.goto(tool, wait_until="domcontentloaded")
-        expect(page.get_by_role("button", name="Rain on glass", exact=True)).to_be_visible(timeout=15000)
+        try:
+            expect(page.get_by_role("button", name="Rain on glass", exact=True)).to_be_visible(timeout=15000)
+        except AssertionError as error:
+            raise AssertionError(f'Editor failed to initialize: {errors}, {failed_requests}') from error
         page.wait_for_function("!!navigator.serviceWorker.controller")
         assert not audio_requests, "Downloading recordings before Play"
         page.get_by_role("button", name="Play sound field", exact=True).click()
@@ -138,14 +208,18 @@ def main():
         context.set_offline(True)
         page.goto(tool + "zh/", wait_until="domcontentloaded")
         expect(page.get_by_role("heading", name="空间声场", exact=True)).to_be_visible()
-        page.get_by_role("button", name="恢复你的专注声场").click()
+        page.get_by_role("button", name="继续播放声场", exact=True).click()
         page.wait_for_function("window.decodedRecordings.some(duration => duration > 1)")
-        rain = page.get_by_role("button", name="雨打玻璃窗", exact=True)
-        page.wait_for_function("orb => Number(orb.dataset.energy) > 0", arg=rain.element_handle())
+        expect(page.get_by_role("button", name="雨打玻璃窗", exact=True)).to_be_visible()
+        page.wait_for_function("""() => {
+          const c = document.querySelector('#sf-live-map');
+          return c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((a,i) => i % 4 === 3 && a > 15);
+        }""")
         assert not errors, errors
         print("Recording stayed off the network before Play and decoded with audible track energy offline.")
         context.close()
         editor_checks(browser, tool)
+        real_sound_checks(browser, tool)
         browser.close()
 
 
