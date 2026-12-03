@@ -48,17 +48,21 @@ The scene test verifies live cover pixels, Start pose continuity, frame-ordered 
 
 ## Infinite Castle / 无限城
 
-Shared boundary observations reconcile neighboring districts. The circulation wave collapses compatible door masks and prunes states that would separate required exits. The architecture wave collapses structural forms, finishes and dressing; its catalog defines sockets and module-local geometry, not world positions. Near and distant meshes share the solved modules. Each solver step remains deterministic for a seed and XYZ district, and obsolete worker jobs yield to cancellation; hiding or pausing the page also cancels in-flight work. The title preview requests only a small nearby neighborhood, while play expands to the full movement and collision budget.
+The English and Simplified Chinese entries load the same native ES modules. No Castle bundle is generated. After editing JavaScript, shaders, or CSS, refresh the fingerprints and run the non-visual checks from the repository root:
 
-The visible title starts the renderer and district worker together. Enter hands the same camera pose, canvas and streamed scene to the player. The worker bundle also runs as a time-sliced fallback on the main thread. The social preview image is not loaded by the game page itself. Resize work is queued and applied immediately before its matching draw, avoiding a cleared WebGL buffer between paints. Castle-specific tests cover shared sockets, preview budget, resize order, worker cancellation and deterministic packed output.
-
-Infinite Castle owns its input, physics, generator and renderer. Rebuild its four published bundles from the repository root after changing its runtime. Run these commands in Bash (Git Bash on Windows):
-
-```sh
-node --test scripts/games/infinite-castle*.test.mjs
-bash scripts/games/infinite-castle-bundles.sh --write
+```powershell
 python -B scripts/asset-versions.py --write
+node --test scripts/games/infinite-castle-*.test.mjs
+$preview = Join-Path $env:TEMP ('kannmu-castle-' + [guid]::NewGuid().ToString('N'))
+jekyll build --source docs --destination $preview --disable-disk-cache
+python -u -B scripts/serve-site.py $preview --port 0
 ```
 
-Use `bash scripts/games/infinite-castle-bundles.sh --check` to run the same byte-for-byte comparison as CI without changing the published files.
-Run the [browser smoke test](infinite-castle-smoke.py) against a local site preview to validate real rendering and controls.
+The preview server prints `http://127.0.0.1:<port>` for the port it actually bound. Append `/games/infinite-castle/?seed=lantern-court&no-pointer-lock` or `/games/infinite-castle/zh/?seed=lantern-court&vista=well&no-pointer-lock` and open the URL in Chrome or Edge. Stop the server with Ctrl+C. Build again after changes and reload the page; the server serves the last Jekyll build.
+
+From another terminal, pass the printed origin to the browser smoke. It uses the two published pages and the real module graph. The default run replaces only the engine factory to control asynchronous session transitions without a GPU; `--live` requires a real WebGPU adapter and checks the live title-to-play handoff. Neither mode compares images or evaluates the world design.
+
+```powershell
+python -B scripts/games/infinite-castle-smoke.py http://127.0.0.1:<port> --channel chrome
+python -B scripts/games/infinite-castle-smoke.py http://127.0.0.1:<port> --channel msedge --live
+```

@@ -32,9 +32,10 @@ function nativePointerLockAllowed(win) {
   return win.navigator.webdriver !== true && !new URLSearchParams(win.location.search).has('no-pointer-lock');
 }
 
-export function navigation(canvas, stick, { jump, crouch, sprint }, actions) {
+export function navigation(canvas, stick, { jump, crouch, sprint, rise, sink }, actions, { signal } = {}) {
   const doc = canvas.ownerDocument, win = doc.defaultView, knob = stick.firstElementChild;
-  const buttons = new Set([jump, crouch, sprint].filter(Boolean));
+  const listen = (target, type, fn, options) => target.addEventListener(type, fn, { ...options, signal });
+  const buttons = new Set([jump, crouch, sprint, rise, sink].filter(Boolean));
   const keys = new Set(), taps = new Map();
   let enabled = false, menuEnabled = false, pauseRequested = false;
   let inPage = true, foreground = doc.hasFocus();
@@ -258,7 +259,7 @@ export function navigation(canvas, stick, { jump, crouch, sprint }, actions) {
     if (timer === undefined) schedulePoll(next ? (enabled ? (drives(pad) ? 16 : 32) : 80) : 180);
   }
 
-  doc.addEventListener('keydown', event => {
+  listen(doc, 'keydown', event => {
     if (!world() || event.defaultPrevented || event.isComposing || event.altKey) return;
     const { code } = event;
     const focused = focusInGame() || ownsMouse();
@@ -286,18 +287,18 @@ export function navigation(canvas, stick, { jump, crouch, sprint }, actions) {
     else if (code === 'Space') queueJump();
     else actions.wake();
   }, { capture: true });
-  doc.addEventListener('keyup', event => {
+  listen(doc, 'keyup', event => {
     if (keys.delete(event.code) && movement.has(event.code)) actions.wake();
   });
-  doc.addEventListener('pointerlockchange', syncLock);
-  doc.addEventListener('pointerlockerror', () => {
+  listen(doc, 'pointerlockchange', syncLock);
+  listen(doc, 'pointerlockerror', () => {
     // Promise implementations can also emit this event; use their request-specific rejection.
     const request = lockRequest;
     if (!request || request.promised) return;
     if (request.raw && !request.cancelled) requestLock(request, false);
     else lockError(request);
   });
-  doc.addEventListener('mousemove', event => {
+  listen(doc, 'mousemove', event => {
     if (!world() || !reportedLock || !ownsMouse() || event.sourceCapabilities?.firesTouchEvents) return;
     const { movementX: dx, movementY: dy } = event;
     const distance = Math.hypot(dx, dy);
@@ -308,7 +309,7 @@ export function navigation(canvas, stick, { jump, crouch, sprint }, actions) {
     mouseY += dy * scale;
   }, { passive: true });
 
-  canvas.addEventListener('pointerdown', event => {
+  listen(canvas, 'pointerdown', event => {
     if (!world() || event.button !== 0) return;
     const type = event.pointerType, touch = type === 'touch';
     if (!touch && locked()) return;
@@ -329,7 +330,7 @@ export function navigation(canvas, stick, { jump, crouch, sprint }, actions) {
     } else drag = { id, x, y, type };
     capturePointer(canvas, id);
   });
-  canvas.addEventListener('pointermove', event => {
+  listen(canvas, 'pointermove', event => {
     if (!world()) return;
     const { pointerId: id, clientX: x, clientY: y } = event;
     if (joystick?.id === id) {
@@ -365,9 +366,9 @@ export function navigation(canvas, stick, { jump, crouch, sprint }, actions) {
     const { left, right, top, bottom } = tap.button.getBoundingClientRect();
     if (event.clientX >= left && event.clientX <= right && event.clientY >= top && event.clientY <= bottom) tap.activate();
   }
-  for (const type of ['pointerup', 'pointercancel']) doc.addEventListener(type, endPointer, true);
+  for (const type of ['pointerup', 'pointercancel']) listen(doc, type, endPointer, true);
   for (const element of [canvas, ...buttons]) {
-    element.addEventListener('lostpointercapture', endPointer);
+    listen(element, 'lostpointercapture', endPointer);
   }
 
   for (const [button, activate] of [[jump, queueJump], [crouch, () => {
@@ -378,7 +379,7 @@ export function navigation(canvas, stick, { jump, crouch, sprint }, actions) {
     actions.wake();
   }]]) {
     if (!button) continue;
-    button.addEventListener('pointerdown', event => {
+    listen(button, 'pointerdown', event => {
       if (!world() || event.button !== 0) return;
       if (event.pointerType === 'touch') actions.touch?.();
       if (button === jump) queueJump();
@@ -387,22 +388,22 @@ export function navigation(canvas, stick, { jump, crouch, sprint }, actions) {
         capturePointer(button, event.pointerId);
       }
     });
-    button.addEventListener('click', event => {
+    listen(button, 'click', event => {
       // Non-primary fingers need not produce click; keep native keyboard/AT activation.
       if (world() && event.detail === 0) activate();
     });
   }
 
-  doc.addEventListener('focusin', () => {
+  listen(doc, 'focusin', () => {
     if (world() && !focusInGame()) cancel();
   });
-  doc.addEventListener('visibilitychange', () => { if (doc.hidden) cancel(); schedulePoll(); });
-  win.addEventListener('blur', () => { foreground = false; schedulePoll(); cancel(); });
-  win.addEventListener('focus', () => { foreground = true; schedulePoll(); });
-  win.addEventListener('pagehide', () => { inPage = false; schedulePoll(); cancel(); });
-  win.addEventListener('pageshow', () => { inPage = true; foreground = doc.hasFocus(); schedulePoll(); });
-  win.addEventListener('gamepadconnected', () => schedulePoll());
-  win.addEventListener('gamepaddisconnected', event => {
+  listen(doc, 'visibilitychange', () => { if (doc.hidden) cancel(); schedulePoll(); });
+  listen(win, 'blur', () => { foreground = false; schedulePoll(); cancel(); });
+  listen(win, 'focus', () => { foreground = true; schedulePoll(); });
+  listen(win, 'pagehide', () => { inPage = false; schedulePoll(); cancel(); });
+  listen(win, 'pageshow', () => { inPage = true; foreground = doc.hasFocus(); schedulePoll(); });
+  listen(win, 'gamepadconnected', () => schedulePoll());
+  listen(win, 'gamepaddisconnected', event => {
     if (event.gamepad.index === controller?.index) {
       const active = drives(pad);
       controller = undefined;

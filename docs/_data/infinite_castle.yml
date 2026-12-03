@@ -16,20 +16,20 @@ en:
   keyboard: Keyboard & mouse
   controls: Controls
   back_to_castle: Back to the castle
-  drop_tip: Follow the floor arrows between the paired lanterns. Walk or jump off the open edge to reach a lower deck. Switch to Glide to stop falling.
-  fixture_tip: Walk past a stone brazier to warm its coals, or under a copper wind bell to set it swinging.
+  seed_tip: Enter the castle to explore. Use the same seed to return to the same world.
   move: Move
   look: Look
-  mouse: Mouse
-  joystick: Drag the stick
-  swipe: Drag the view
+  mouse: Move or drag the mouse
+  joystick: Drag on the left
+  swipe: Drag on the right
   run: Sprint
   crouch: Crouch
   jump: Jump
   rise: Rise
   sink: Descend
   switch_mode: Switch mode
-  mode_switch_name: Walk / Glide
+  mode_switch_name: Walk / Fly
+  performance: Performance
   arrows: Arrow keys
   space: Space
   javascript: Enable JavaScript to enter the castle.
@@ -38,30 +38,23 @@ en:
     resume_view: Play panorama
     loading: Opening the castle…
     error: Couldn’t open the castle. Try again.
-    wait: Still opening the castle…
     walk: Walk
-    fly: Glide
-    land: Move into open space.
-    returned: Back on solid ground.
+    fly: Fly
+    land: Move into open space to walk.
     drag: Drag to look.
-    context: Connection to the 3D view was lost. Try again.
-    unsupported: This browser couldn’t start the 3D view.
+    context: The castle view was interrupted. Try again.
+    unsupported: WebGPU is unavailable. Try a browser with hardware acceleration enabled.
     altitude: Altitude
     position: Position
     performance:
       name: Performance
       low: 1% low
       frame: Frame
-      backend: Backend
-      draws: Draw calls / Triangles
-      instances: Instances / Lights
-      buffer: Buffer
-      chunks: Chunks N / M / F / Vista
-      stream: Stream
-      workers: workers
-      queue: queued
-      memory: Memory
-      objects: Geometry / Textures
+      buffer: Resolution
+      chunks: Chunks / Memory
+      steps: Ray cell budget
+      cascades: Cascades
+      atlas: Atlas
 zh-CN:
   title_lead: 无限城
   games: Kannmu 游戏
@@ -79,20 +72,20 @@ zh-CN:
   keyboard: 键盘和鼠标
   controls: 操作指南
   back_to_castle: 返回无限城
-  drop_tip: 沿着地面的箭头穿过一对灯笼，从无栏边缘走下去或跳到下层。下落时可随时切换到浮游。
-  fixture_tip: 走近石火钵，炭火会慢慢亮起；经过檐下，铜风铃会轻摆。
+  seed_tip: 进入无限城后即可探索。想重游同一座城，输入同一个种子即可。
   move: 移动
   look: 转动视角
-  mouse: 移动鼠标
-  joystick: 拖动摇杆
-  swipe: 拖动画面
+  mouse: 移动鼠标或拖动画面
+  joystick: 在左侧拖动
+  swipe: 在右侧拖动
   run: 冲刺
   crouch: 蹲下
   jump: 跳跃
   rise: 上升
   sink: 下降
   switch_mode: 切换模式
-  mode_switch_name: 步行 / 浮游
+  mode_switch_name: 步行 / 飞行
+  performance: 性能读数
   arrows: 方向键
   space: 空格
   javascript: 启用 JavaScript 后即可进入无限城。
@@ -101,27 +94,20 @@ zh-CN:
     resume_view: 播放环视
     loading: 正在开启城门…
     error: 无法开启城门，请重试。
-    wait: 城门还在开启…
     walk: 步行
-    fly: 浮游
-    land: 先浮游到没有障碍的地方。
-    returned: 已返回安全地面。
+    fly: 飞行
+    land: 先飞到空旷处，再切换为步行。
     drag: 拖动画面转动视角。
-    context: 三维画面已中断，请重试。
-    unsupported: 此浏览器无法启动三维画面。
+    context: 游戏画面已中断，请重试。
+    unsupported: WebGPU 不可用，请使用支持 WebGPU 的浏览器并开启硬件加速。
     altitude: 高度
     position: 位置
     performance:
-      name: 性能监控
+      name: 性能读数
       low: 1% 低帧
       frame: 帧耗时
-      backend: 渲染后端
-      draws: 绘制 / 三角形
-      instances: 实例 / 光源
       buffer: 分辨率
-      chunks: 近 / 中 / 远 / 远景代理
-      stream: 流式
-      workers: 工作者
-      queue: 排队
-      memory: 流式内存
-      objects: 几何体 / 纹理
+      chunks: 区块 / 内存
+      steps: 单条光线晶格上限
+      cascades: 层级数
+      atlas: 图集

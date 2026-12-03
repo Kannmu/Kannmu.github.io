@@ -103,7 +103,8 @@ jobs:
               echo "$name=true" >> "$GITHUB_OUTPUT"
             fi
           }
-          select_check infinite_castle docs/games/infinite-castle docs/assets/vendor/three \
+          select_check infinite_castle docs/games/infinite-castle docs/_headers docs/_includes/infinite-castle.html \
+            docs/_layouts/standalone-game.html docs/_data/infinite_castle.yml scripts/serve-site.py \
             ':(glob)scripts/games/infinite-castle*'
           select_check strata_courts docs/games/strata-courts \
             ':(glob)scripts/games/strata-courts*' scripts/games/strata-courts-author
@@ -126,11 +127,9 @@ jobs:
           node-version: '22'
       - name: Check site asset fingerprints
         run: python3 -B scripts/asset-versions.py
-      - name: Check Infinite Castle bundles and engine tests
+      - name: Test Infinite Castle engine
         if: steps.changes.outputs.infinite_castle == 'true'
-        run: |
-          bash scripts/games/infinite-castle-bundles.sh --check
-          node --test scripts/games/infinite-castle*.test.mjs
+        run: node --test scripts/games/infinite-castle-*.test.mjs
       - name: Check Strata Courts bundles and engine tests
         if: steps.changes.outputs.strata_courts == 'true'
         run: |
@@ -163,23 +162,30 @@ jobs:
       - name: Check research snapshots and built pages
         run: python3 -B scripts/tools/research/check.py --site _site
       - name: Install Chromium for browser regressions
-        if: steps.changes.outputs.browser == 'true' || inputs.full_browser
+        if: steps.changes.outputs.browser == 'true' || steps.changes.outputs.infinite_castle == 'true' || inputs.full_browser
         run: |
           python -m pip install playwright==1.62.0
           python -m playwright install --with-deps chromium
       - name: Test shared site and toolbox in Chromium
-        if: steps.changes.outputs.browser == 'true' || inputs.full_browser
+        if: steps.changes.outputs.browser == 'true' || steps.changes.outputs.infinite_castle == 'true' || inputs.full_browser
         env:
           FULL_BROWSER: ${{ inputs.full_browser }}
+          SITE_BROWSER: ${{ steps.changes.outputs.browser }}
+          CASTLE_BROWSER: ${{ steps.changes.outputs.infinite_castle }}
         run: |
           python -u -B scripts/serve-site.py _site > "$RUNNER_TEMP/site-server.log" 2>&1 &
           server=$!
           trap 'kill "$server"' EXIT
           origin=http://127.0.0.1:4188
           curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "$origin/" -o /dev/null
-          python -B scripts/site-chrome-smoke.py "$origin" --channel chromium
-          python -B scripts/site-performance-smoke.py "$origin" --channel chromium
-          python -B scripts/tools/directory-smoke.py "$origin"
+          if [[ "$SITE_BROWSER" == true || "$FULL_BROWSER" == true ]]; then
+            python -B scripts/site-chrome-smoke.py "$origin" --channel chromium
+            python -B scripts/site-performance-smoke.py "$origin" --channel chromium
+            python -B scripts/tools/directory-smoke.py "$origin"
+          fi
+          if [[ "$CASTLE_BROWSER" == true ]]; then
+            python -B scripts/games/infinite-castle-smoke.py "$origin" --channel chromium
+          fi
           if [[ "$FULL_BROWSER" == true ]]; then
             python -B scripts/tools/guide-smoke.py "$origin"
             python -B scripts/tools/undercover-pair-lab-smoke.py "$origin"
