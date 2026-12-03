@@ -1,4 +1,4 @@
-import {FACE,CELL,FLOOR,horizontal,byWord,fieldAt,waves,hash} from './sdf-lattice.js';
+import {ATRIUM,FACE,CELL,FLOOR,horizontal,byWord,fieldAt,waves,hash} from './sdf-lattice.js';
 const key=p=>p.join(',');
 export const pageSlot=p=>{const a=p.map(v=>(v%7+7)%7);return a[0]+7*a[1]+49*a[2];};
 const indexOf=(x,y,z)=>(x&7)+8*(y&7)+64*(z&7);
@@ -14,9 +14,11 @@ function entryOnPage(chunk,page,field,seed){
     const connected=[i];visited[i]=1;let stairs=false,forks=0;
     for(let n=0;n<connected.length;n++){
       const j=connected[n],cell=coords(j),state=stateOf(chunk[j]);
-      if(state.ports.filter(Boolean).length>2)forks++;
+      const walkable=state.ports.filter(label=>label&&label!==ATRIUM).length;
+      if(walkable>2)forks++;
       for(let f=0;f<6;f++){
-        if(!state.ports[f])continue;
+        const label=state.ports[f];
+        if(!label||label===ATRIUM)continue;
         const p=cell.map((v,k)=>v+FACE[f][k]);
         if(p.some(v=>v<0||v>=8))continue;
         const next=indexOf(...p);

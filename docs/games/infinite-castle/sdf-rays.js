@@ -1,238 +1,427 @@
-import {common,pagesWGSL} from './sdf-cascade.js';
-import {shapeWGSL} from './sdf-shape.js';
-import {intersections} from './sdf-intersections.js';
+import { common, pagesWGSL } from './sdf-cascade.js';
+import { shapeWGSL } from './sdf-shape.js';
+import { intersections } from './sdf-intersections.js';
 
-export const screen=`@vertex fn vertex(@builtin(vertex_index) i:u32)->@builtin(position) vec4f {
-  return vec4f(vec2f(f32((i<<1)&2),f32(i&2))*2.-1.,0.,1.);
+const screen = `
+@vertex fn vertex(@builtin(vertex_index) index:u32)->@builtin(position) vec4f {
+  let corner=vec2f(f32((index<<1)&2u),f32(index&2u));
+  return vec4f(corner*2.-1.,0.,1.);
 }`;
-const camera=`fn ray(uv:vec2f)->vec3f {
-  let xy=(uv*2.-1.)*vec2f(sc.screen.x/sc.screen.y,-1.)*sc.screen.z;
+const camera = `
+const jitterSamples=array<vec2f,8>(vec2f(-.4375,.0556),vec2f(-.3125,-.2778),
+  vec2f(-.1875,.3889),vec2f(-.0625,-.3889),vec2f(.0625,.2778),
+  vec2f(.1875,-.0556),vec2f(.3125,-.1667),vec2f(.4375,.1667));
+fn jitter(frame:u32)->vec2f { return jitterSamples[(frame*5u)&7u]; }
+fn ray(pixel:vec2f)->vec3f {
+  let uv=(pixel+jitter(sc.tick.x))/sc.screen.xy;
+  let xy=(2.*uv-1.)*vec2f(sc.screen.x/sc.screen.y,-1.)*sc.screen.z;
   return normalize(sc.forward.xyz+xy.x*sc.right.xyz+xy.y*sc.top.xyz);
 }`;
-const field=common+camera+shapeWGSL+pagesWGSL+intersections+`
-@group(0) @binding(6) var<storage,read> nodes:array<vec4u>;
-fn directional(node:vec4u,d:vec3f)->vec2f {
-  let a=d*d;
-  return a.x*bytePair(node,u32(d.x>0.))+a.y*bytePair(node,2+u32(d.y>0.))+a.z*bytePair(node,4+u32(d.z>0.));
+const field = common + camera + shapeWGSL + pagesWGSL + intersections + `
+fn hitCell(word:u32,cell:vec3i,eye:vec3f,direction:vec3f,start:f32,end:f32,fixtures:bool)->vec2f {
+  let rotation=(word>>6)&3u;
+  return intersectModule(word&63u,toLocal(rotation,eye-(vec3f(cell)+.5)*6.),
+    toLocal(rotation,direction),start,end,fixtures&&((word>>11)&255u)!=0u);
 }
-fn sky(d:vec3f)->vec3f {return mix(vec3f(.008,.010,.018),vec3f(.030,.019,.016),.5+.45*d.y);}
-fn hitCell(word:u32,cell:vec3i,eye:vec3f,d:vec3f,start:f32,end:f32)->vec2f {
-  let r=(word>>6)&3u;
-  return intersectModule(word&63u,toLocal(r,eye-(vec3f(cell)+.5)*6.),toLocal(r,d),start,end);
+fn atmosphere(direction:vec3f)->vec3f {
+  return mix(vec3f(.008,.006,.009),vec3f(.027,.016,.012),smoothstep(-.75,.9,direction.y));
 }
-`;
-export const primary=field+screen+`
+fn sky(direction:vec3f)->vec3f {return atmosphere(direction)*.43;}
+fn cascadeUV(point:vec3f,level:u32)->vec3f {
+  let size=6.*f32(1u<<level);
+  let coordinate=point/size-vec3f(sc.origins[level].xyz);
+  return (clamp(coordinate,vec3f(.5),vec3f(31.5))+vec3f(0.,0.,32.*f32(level)))/vec3f(32.,32.,224.);
+}`;
+
+const materials = `
+fn partPoint(part:Prim,point:vec3f)->vec3f {
+  let offset=point-part.c.xyz;
+  var p=vec3f(dot(offset,part.x.xyz),dot(offset,part.y.xyz),dot(offset,part.z.xyz));
+  if(part.m.z>0.){p.x-=clamp(round(p.x/part.m.z),-part.m.w,part.m.w)*part.m.z;}
+  return p;
+}
+fn surfaceNormal(part:Prim,point:vec3f)->vec3f {
+  let p=partPoint(part,point);
+  let edge=abs(p)-vec3f(part.x.w,part.y.w,part.z.w);
+  if((u32(part.c.w)&1u)!=0u){
+    let radial=length(p.xz);
+    if(radial-part.x.w>edge.y){return vec3f(p.x,0.,p.z)/max(radial,.001);}
+    return vec3f(0.,sign(p.y),0.);
+  }
+  if(edge.x>=max(edge.y,edge.z)){return part.x.xyz*sign(p.x);}
+  if(edge.y>=edge.z){return part.y.xyz*sign(p.y);}
+  return part.z.xyz*sign(p.z);
+}
+fn noise2(p:vec2f,salt:i32)->f32 {
+  let cell=vec2i(floor(p));
+  let fractional=fract(p);
+  let blend=fractional*fractional*(3.-2.*fractional);
+  let base=vec3i(cell,salt);
+  let lower=mix(noiseCorner(base),noiseCorner(base+vec3i(1,0,0)),blend.x);
+  let upper=mix(noiseCorner(base+vec3i(0,1,0)),noiseCorner(base+vec3i(1,1,0)),blend.x);
+  return mix(lower,upper,blend.y);
+}
+fn material(part:Prim,point:vec3f,world:vec3f,normal:vec3f,distance:f32,word:u32)->vec4f {
+  let kind=u32(part.m.x);
+  let footprint=max(.0004,distance*sc.screen.z*2./sc.screen.y);
+  let variation=f32(word>>19)/8192.;
+  let power=f32((word>>11)&255u)/255.;
+  let localPoint=partPoint(part,point);
+  if(kind==6u){
+    let edge=1.-smoothstep(.19,.30,abs(localPoint.y));
+    let rib=cos(atan2(localPoint.z,localPoint.x)*14.);
+    let paper=1.-.08*rib*rib*max(0.,1.-footprint*16.);
+    let candle=1./(1.+8.*pow(localPoint.y+.10,2.));
+    return vec4f(vec3f(1.,.77,.48)*paper*(.72+.28*candle),(.7+1.35*power)*mix(.38,1.,edge));
+  }
+  if(kind==3u){
+    let border=min(part.x.w-abs(localPoint.x),part.y.w-abs(localPoint.y));
+    let lattice=min(abs(fract(localPoint.x/.266+.5)-.5)*.266,abs(localPoint.y-.21));
+    let edge=mix(.62,1.,smoothstep(.012,.19,border))*mix(.75,1.,smoothstep(.015,.065,lattice));
+    let fibers=noise2(localPoint.xy*vec2f(58.,8.),7)*max(0.,1.-footprint*28.);
+    return vec4f(vec3f(.88,.71,.49)*(1.+.045*fibers),edge*(.065+.21*power));
+  }
+  let horizontal=abs(normal.y)>.65;
+  let along=select(world.y,world.z,horizontal);
+  let across=select(world.x+world.z,world.x,horizontal);
+  let board=floor(across/.34);
+  let lengthwise=along+noiseCorner(vec3i(i32(board),19,0))*2.;
+  let broad=noise2(vec2f(across*1.6,lengthwise*.55),7);
+  var grain=0.;
+  if(footprint<.045){
+    let drift=noise2(vec2f(across*1.5,lengthwise*2.4),11)*.036;
+    grain=noise2(vec2f((across+drift)*38.,lengthwise*2.8),19)*(1.-footprint/.045);
+  }
+  if(kind==1u){
+    let plank=noiseCorner(vec3i(i32(board),i32(floor(lengthwise*.64)),37));
+    let seam=abs(fract(across/.34+.5)-.5)*.34;
+    let join=abs(fract(lengthwise*.64+.5)-.5)*1.5625;
+    let dust=mix(.65,1.,smoothstep(.002,.023+footprint,min(seam,join)));
+    return vec4f(vec3f(.29,.149,.078)*dust*(.85+.17*broad+.12*grain+.14*plank),-.55);
+  }
+  if(kind==2u){return vec4f(vec3f(.143,.024,.015)*(.86+.19*broad+.052*grain),-(.24+.045*broad));}
+  if(kind==4u){return vec4f(vec3f(.045,.052,.062)*(.87+.17*broad+.07*grain),-.57);}
+  if(kind==5u){return vec4f(vec3f(.46,.27,.10)*(.81+.18*broad),-1.28);}
+  if(kind==7u){return vec4f(vec3f(.18,.171,.154)*(.87+.20*broad+.11*grain),-.87);}
+  let edge=min(abs(fract(world.x/1.5+.5)-.5),abs(fract(world.z/3.+.5)-.5));
+  let straw=vec3f(.36,.275,.145)*(.88+.10*broad+.10*grain);
+  return vec4f(straw*mix(.57,1.,smoothstep(.008,.029+footprint,edge)),-.82);
+}`;
+
+export const PRIMARY_STEPS = 64;
+export const primary = field + screen + materials + `
 @group(0) @binding(19) var distantField:texture_3d<f32>;
-@group(0) @binding(9) var distantSampler:sampler;
-struct Surface {@location(0) color:vec4f,@location(1) geo:vec4f};
-fn timberNormal(a:Prim,q:vec3f)->vec3f {
-  var p=vec3f(dot(q-a.c.xyz,a.x.xyz),dot(q-a.c.xyz,a.y.xyz),dot(q-a.c.xyz,a.z.xyz));
-  if(a.m.z>0.){p.x-=clamp(round(p.x/a.m.z),-a.m.w,a.m.w)*a.m.z;}
-  if(a.c.w>0.){
-    let radial=length(p.xz);let edge=normalize(max(vec2f(radial-a.x.w,abs(p.y)-a.y.w)+a.m.y,vec2f(.00001)));
-    return normalize(vec3f(p.x/max(radial,.001)*edge.x,sign(p.y)*edge.y,p.z/max(radial,.001)*edge.x));
-  }
-  let blend=max(abs(p)-vec3f(a.x.w,a.y.w,a.z.w)+max(.0008,a.m.y),vec3f(0.));
-  let localN=normalize(blend+vec3f(.000001))*sign(p);
-  return normalize(a.x.xyz*localN.x+a.y.xyz*localN.y+a.z.xyz*localN.z);
-}
-fn material(a:Prim,q:vec3f,n:vec3f,t:f32,word:u32)->vec4f {
-  let footprint=max(.0004,t*sc.screen.z*2./sc.screen.y);
-  let variation=f32(word>>19)/8192.;let energy=.35+.65*f32((word>>11)&255)/255.;
-  let coord=select(q.zy,q.xz,abs(n.y)>.6);let lane=floor((coord.x+3.)*3.);
-  let seam=abs(fract((coord.x+3.)*3.)-.5);
-  let drift=sin(coord.y*2.+lane)+.6*sin(coord.y*.9+variation*8.);
-  let ring=sin(coord.x*86.+drift*2.)*exp(-footprint*32.);
-  let fine=sin(coord.x*290.+drift*4.)*exp(-footprint*120.);
-  let tone=fract(sin(lane*13.143+variation)*472.7);
-  let timber=vec3f(.33,.145,.062)*(.77+.27*tone+.10*ring+.045*fine);
-  let kind=u32(a.m.x);
-  if(kind==1){return vec4f(timber*mix(1.,.62,(1.-smoothstep(.007,.032+footprint,seam))*exp(-footprint*20.)),-(.48+.13*tone));}
-  if(kind==2){return vec4f(vec3f(.168,.033,.014)*(.79+.29*variation+.05*ring),-.24);}
-  if(kind==3){
-    let fiber=sin(q.y*302.+2.*sin(q.x*83.+q.z*75.))*exp(-footprint*115.);
-    let margin=abs(fract((q.y+.5)/.74)-.5);
-    return vec4f(mix(vec3f(.74,.37,.135),vec3f(.99,.74,.46),variation)*(.93+.026*fiber),energy*(.36+.20*smoothstep(.02,.23,margin)));
-  }
-  if(kind==4){return vec4f(vec3f(.058,.075,.092)*(.88+.15*tone),-.37);}
-  if(kind==5){return vec4f(.63,.35,.095,-1.23);}
-  if(kind==7){return vec4f(vec3f(.19,.178,.166)*(.9+.08*fine),-.82);}
-  let p=q-a.c.xyz;
-  let rib=pow(.5+.5*cos(atan2(p.z,p.x)*12.),14.);
-  let paper=1.-(.20*rib+.040*cos(p.y*184.))*exp(-footprint*45.);
-  return vec4f(vec3f(1.,.54,.195)*paper,1.55*energy+.64);
-}
-fn farField(origin:vec3f,d:vec3f,start:f32)->vec3f {
-  var sum=vec3f(0.);var tr=1.;var t=start;
+@group(0) @binding(9) var linearS:sampler;
+struct Surface { @location(0) color:vec4f, @location(1) geo:vec4f };
+fn farField(origin:vec3f,direction:vec3f,start:f32)->vec3f {
+  var sum=vec3f(0.);
+  var transmission=1.;
+  var travel=start;
+  let inverse=reciprocal(direction);
   for(var level=1u;level<7u;level++){
     let size=6.*f32(1u<<level);
-    let lo=vec3f(sc.origins[level].xyz)*size;
-    let range=interval(origin,reciprocal(d),lo,lo+32.*size);
-    if(range.y<=t||range.x>t+.01){continue;}
-    for(var step=0;step<50;step++){
-      let dt=min(size*1.35,range.y-t);if(dt<=0.){break;}
-      let coord=clamp((origin+d*(t+dt*.5)-lo)/size,vec3f(.5),vec3f(31.5));
-      let uv=(coord+vec3f(0.,0.,f32(level)*32.))/vec3f(32.,32.,224.);
-      let sample=textureSampleLevel(distantField,distantSampler,uv,0.);
-      let opacity=1.-exp(-dot(sample.rgb,d*d)*dt/size*.36);
-      let lit=vec3f(.013,.015,.022)+vec3f(.29,.104,.031)*sample.a/(1.+.42*f32(level));
-      sum+=tr*opacity*lit;tr*=1.-opacity;
-      t+=dt;if(tr<.035){return sum+tr*sky(d);}
+    let lower=vec3f(sc.origins[level].xyz)*size;
+    let range=interval(origin,inverse,lower,lower+32.*size);
+    if(range.y<=travel||range.x>travel+.01){continue;}
+    let stepSize=max(size,(range.y-travel)/12.);
+    for(var step=0;step<13;step++){
+      let length=min(stepSize,range.y-travel);
+      if(length<=0.){break;}
+      let midpoint=travel+.5*length;
+      let sample=textureSampleLevel(distantField,linearS,cascadeUV(origin+direction*midpoint,level),0.);
+      let opacity=1.-exp(-dot(sample.rgb,direction*direction)*length/size*.42);
+      let muted=vec3f(.012,.009,.009)+vec3f(.67,.32,.13)*sample.a;
+      let haze=1.-exp(-midpoint*.00125);
+      sum+=transmission*opacity*mix(muted,atmosphere(direction),haze);
+      transmission*=1.-opacity;
+      travel+=length;
+      if(transmission<.024){return sum+transmission*sky(direction);}
     }
   }
-  return sum+tr*sky(d);
+  return sum+transmission*sky(direction);
 }
 @fragment fn main(@builtin(position) pixel:vec4f)->Surface {
-  let eye=sc.eye.xyz;let d=ray(pixel.xy/sc.screen.xy);var grid=gridRay(eye,d,6.);
-  var t=.012;var opacity=0.;var distant=vec3f(0.);
-  for(var step=0;step<64;step++){
-    let end=gridExit(grid);let word=resident(grid.cell);
-    if(word==0xffffffffu||t>153.){break;}
-    if(word!=0u){
-      let hit=hitCell(word,grid.cell,eye,d,t,end+.00001);
-      if(hit.y>=0.){
-        let r=(word>>6)&3u;let q=toLocal(r,eye+d*hit.x-(vec3f(grid.cell)+.5)*6.);
-        let part=prims[u32(hit.y)];let n=timberNormal(part,q);
-        let color=material(part,q,n,hit.x,word);
-        if(hit.x<94.){
-          var shading=n;
-          if(part.m.x==1.&&abs(n.y)>.9){
-            let coord=(q.x+3.)*3.;let groove=fract(coord)-.5;
-            shading=normalize(n+vec3f(.13*sign(groove)*exp(-abs(groove)*90.)+.018*cos(q.x*86.+sin(q.z*2.)),0.,0.)*exp(-hit.x*.06));
-          }
-          return Surface(color,vec4f(toWorld(r,shading),hit.x));
+  let eye=sc.eye.xyz;
+  let direction=ray(pixel.xy);
+  var grid=gridRay(eye,direction,6.);
+  var travel=.012;
+  for(var step=0;step<${PRIMARY_STEPS};step++){
+    if(travel>=153.){break;}
+    let word=resident(grid.cell);
+    if(word==0xffffffffu){break;}
+    let exit=gridExit(grid);
+    if(word==0u){
+      let block=emptyBlockSize(grid.cell);
+      if(block>0.){
+        let cell=vec3i(floor(vec3f(grid.cell)*(6./block)));
+        let wall=(vec3f(cell)+select(vec3f(0.),vec3f(1.),grid.step>vec3i(0)))*block;
+        let axes=select((wall-eye)*reciprocal(direction),vec3f(1e20),grid.step==vec3i(0));
+        let skip=min(axes.x,min(axes.y,axes.z));
+        if(skip>exit+.001){
+          // Resume at the boundary, not epsilon past the next solid's front face.
+          let count=max(vec3f(0.),floor((vec3f(skip+.0001)-grid.boundary)/grid.stride)+1.);
+          grid=GridRay(grid.cell+vec3i(count)*grid.step,grid.step,grid.boundary+count*grid.stride,grid.stride);
+          travel=skip;
+          continue;
         }
-        let weight=(1.-smoothstep(94.,153.,hit.x))*(1.-opacity);
-        distant+=weight*color.rgb*(.25+max(0.,color.a));opacity+=weight;
-        if(opacity>.99){break;}
+      }
+    }else{
+      let hit=hitCell(word,grid.cell,eye,direction,travel,min(153.,exit+.00001),true);
+      if(hit.y>=0.){
+        let rotation=(word>>6)&3u;
+        let world=eye+direction*hit.x;
+        let local=toLocal(rotation,world-(vec3f(grid.cell)+.5)*6.);
+        let part=prims[u32(hit.y)];
+        let normal=surfaceNormal(part,local);
+        let color=material(part,local,world,normal,hit.x,word);
+        return Surface(color,vec4f(toWorld(rotation,normal),hit.x));
       }
     }
-    t=end;grid=advance(grid,end);
+    travel=exit;
+    grid=advance(grid,exit);
   }
-  let tail=farField(eye,d,max(t,0.));
-  return Surface(vec4f(distant+(1.-opacity)*tail,0.),vec4f(0.,0.,0.,-1.));
+  return Surface(vec4f(farField(eye,direction,min(travel,153.)),0.),vec4f(0.,0.,0.,-1.));
 }`;
-export const lighting=field+screen+`
+
+export const lighting = field + screen + `
 @group(0) @binding(8) var brick:texture_3d<f32>;
 @group(0) @binding(9) var linearS:sampler;
-@group(0) @binding(10) var<storage,read> bounceLight:array<u32>;
 @group(0) @binding(13) var geo:texture_2d<f32>;
 @group(0) @binding(14) var albedo:texture_2d<f32>;
-fn radiation(p:vec3f,d:vec3f,level:u32)->vec3f {
-  let sample=p/(6.*f32(1u<<level))-.5;let corner=vec3i(floor(sample));let blend=fract(sample);
-  var flux=vec3f(0.);
-  for(var k=0;k<8;k++){
-    let bit=vec3i(k&1,(k>>1)&1,k>>2);let c=corner+bit;
-    if(!valid(c-sc.origins[level].xyz)){continue;}
-    let w=select(1.-blend,blend,bit!=vec3i(0));let i=address(c,level);
-    let pair=directional(nodes[i],d);
-    flux+=w.x*w.y*w.z*(vec3f(.8,.57,.35)*pair.y+unpack4x8unorm(bounceLight[i]).rgb*2.7);
-  }
-  return flux;
+@group(0) @binding(20) var radiance:texture_3d<f32>;
+fn radiation(point:vec3f,level:u32)->vec3f {
+  let coordinate=point/(6.*f32(1u<<level))-vec3f(sc.origins[level].xyz);
+  if(any(coordinate<vec3f(0.))||any(coordinate>=vec3f(32.))){return vec3f(0.);}
+  let local=clamp(coordinate,vec3f(.5),vec3f(31.5));
+  let uv=(local+vec3f(0.,0.,32.*f32(level)))/vec3f(textureDimensions(radiance));
+  return textureSampleLevel(radiance,linearS,uv,0.).rgb*4.;
 }
-fn brickDistance(p:vec3f)->f32 {
-  let cell=vec3i(floor(p/6.));let word=resident(cell);
-  if(word==0||word==0xffffffffu){return 1.1;}
-  let q=toLocal((word>>6)&3u,p-(vec3f(cell)+.5)*6.);
-  let uv=(vec3f(atlasBase(word&63u))+clamp((q+3.)/.1875,vec3f(.5),vec3f(31.5)))/vec3f(textureDimensions(brick));
-  return dot(textureSampleLevel(brick,linearS,uv,0.).rg,vec2f(65280.,255.))*12./65535.-3.;
+fn brickDistance(point:vec3f)->f32 {
+  let cell=vec3i(floor(point/6.));
+  let word=resident(cell);
+  if(word==0u||word==0xffffffffu){return 1.1;}
+  let local=toLocal((word>>6)&3u,point-(vec3f(cell)+.5)*6.);
+  let coordinate=vec3f(atlasBase(word&63u))+clamp((local+3.)/.1875,vec3f(.5),vec3f(31.5));
+  let sample=textureSampleLevel(brick,linearS,coordinate/vec3f(textureDimensions(brick)),0.);
+  return dot(sample.rg,vec2f(65280.,255.))*12./65535.-3.;
 }
-fn traceLocal(p:vec3f,d:vec3f,limit:f32)->vec2f {
-  var grid=gridRay(p,d,6.);var t=.003;
-  for(var j=0;j<7;j++){
-    let end=min(limit,gridExit(grid));let w=resident(grid.cell);
-    if(w!=0&&w!=0xffffffffu){let hit=hitCell(w,grid.cell,p,d,t,end);if(hit.y>=0.){return vec2f(hit.x,prims[u32(hit.y)].m.x);}}
-    if(end>=limit){break;}t=end;grid=advance(grid,end);
+fn traceLocal(point:vec3f,direction:vec3f,limit:f32,fixtures:bool)->vec2f {
+  var grid=gridRay(point,direction,6.);
+  var travel=.006;
+  for(var step=0;step<8;step++){
+    let end=min(limit,gridExit(grid));
+    let word=resident(grid.cell);
+    if(word!=0u&&word!=0xffffffffu){
+      let hit=hitCell(word,grid.cell,point,direction,travel,end,fixtures);
+      if(hit.y>=0.){return hit;}
+    }
+    if(end>=limit){break;}
+    travel=end;
+    grid=advance(grid,end);
   }
-  return vec2f(limit,0.);
+  return vec2f(limit,-1.);
+}
+fn fresnel(grazing:f32)->f32 {
+  let squared=grazing*grazing;
+  return squared*squared*grazing;
 }
 @fragment fn main(@builtin(position) pixel:vec4f)->@location(0) vec4f {
-  let px=min(vec2i(sc.screen.xy)-1,vec2i(pixel.xy)*2);let surface=textureLoad(geo,px,0);
-  if(surface.w<0.){return vec4f(.28,.22,.18,0.);}
-  let d=ray((vec2f(px)+.5)/sc.screen.xy);let n=normalize(surface.xyz);let p=sc.eye.xyz+d*surface.w+n*.018;
-  let coating=textureLoad(albedo,px,0).a;let metal=coating< -1.;let rough=clamp(abs(coating)-select(0.,1.,metal),.17,.9);
-  let blend=fract(p/6.-.5);let corner=vec3i(floor(p/6.-.5));var direct=vec3f(0.);var glossy=0.;var flux=vec3f(0.);
-  for(var k=0;k<8;k++){
-    let bit=vec3i(k&1,(k>>1)&1,k>>2);let cell=corner+bit;let word=resident(cell);let id=word&63u;
-    if(word==0xffffffffu||id==0u||id>=34u){continue;}
-    let weight=select(1.-blend,blend,bit!=vec3i(0));
-    let lamp=(vec3f(cell)+.5)*6.+toWorld((word>>6)&3u,vec3f(.92,.74,1.));
-    let delta=lamp-p;let dist2=max(.02,dot(delta,delta));let l=delta*inverseSqrt(dist2);
-    let power=32.*weight.x*weight.y*weight.z*(.6+f32((word>>11)&255u)/255.)/(1.+dist2);
-    let nl=max(0.,dot(n,l));let nv=max(.035,dot(n,-d));let h=normalize(l-d);let nh=max(0.,dot(n,h));
-    let alpha2=pow(rough,4.);let denom=1.+nh*nh*(alpha2-1.);
-    let ggx=alpha2/(3.14159*denom*denom);let visibility=.5/max(.03,nl*(nv*(1.-rough)+rough)+nv*(nl*(1.-rough)+rough));
-    let f0=select(.045,.72,metal);let fresnel=f0+(1.-f0)*pow(1.-max(0.,dot(h,-d)),5.);
-    glossy+=min(3.,ggx*visibility*fresnel)*nl*power;
-    direct+=mix(vec3f(1.,.49,.21),vec3f(1.,.72,.45),f32((word>>19)&255u)/255.)*nl*power;
-    flux+=delta*power/(1.+sqrt(dist2));
+  let pixelIndex=min(vec2i(sc.screen.xy)-1,vec2i(pixel.xy)*2);
+  let surface=textureLoad(geo,pixelIndex,0);
+  if(surface.w<0.){return vec4f(0.);}
+  let direction=ray(vec2f(pixelIndex)+.5);
+  let normal=normalize(surface.xyz);
+  let point=sc.eye.xyz+direction*surface.w+normal*.028;
+  let coating=textureLoad(albedo,pixelIndex,0).a;
+  let metal=coating< -1.;
+  let roughness=clamp(abs(coating)-select(0.,1.,metal),.18,.9);
+  let nearWeight=1.-smoothstep(44.,144.,surface.w);
+  let irradiance=radiation(point+normal*1.0,0u)+.42*radiation(point+normal*8.,2u);
+  var indirect=vec3f(.047,.044,.052)+irradiance*.68;
+  if(surface.w<40.){
+    let gap=brickDistance(point+normal*.31);
+    indirect*=mix(.24+.76*smoothstep(-.04,.31,gap),1.,smoothstep(25.,40.,surface.w));
   }
-  let gi=radiation(p+n*1.6,n,0u)+.62*radiation(p+n*8.,n,2u);
-  let ambient=vec3f(.061,.083,.132)+gi*.48;
-  let direction=normalize(flux+n*.004);var shadow=1.;
-  for(var j=1;j<=4;j++){let t=.14*f32(j*j);shadow=min(shadow,clamp(4.*brickDistance(p+direction*t)/t,.16,1.));}
-  let close=traceLocal(p,n,.55).x;
-  let ao=.54+.46*min(close/.55,clamp((brickDistance(p+n*.43)+.055)/.42,0.,1.));
-  var reflected=vec3f(0.);
-  if(coating<0.&&rough<.5&&surface.w<28.){
-    let r=reflect(d,n);let hit=traceLocal(p,r,8.);let gain=.045+.38*pow(1.-max(0.,dot(n,-d)),5.);
-    let env=radiation(p+r*6.,r,1u);
-    reflected=(vec3f(.10,.12,.17)+env)*gain;
-    if(hit.y==3.||hit.y==6.){reflected+=vec3f(1.,.57,.25)*gain*exp(-hit.x*.10);}
+  let corner=vec3i(floor(point/6.-.5));
+  var strongest=0.;
+  var lampDirection=normal;
+  var lampDistance=0.;
+  var lampColor=vec3f(1.,.68,.39);
+  if(nearWeight>.01){
+    for(var k=0; k<8; k++){
+      let cell=corner+vec3i(k&1,(k>>1)&1,k>>2);
+      let word=resident(cell);
+      let power=(word>>11)&255u;
+      if(word==0xffffffffu||power==0u){continue;}
+      let center=(vec3f(cell)+.5)*6.+toWorld((word>>6)&3u,vec3f(.92,.74,1.));
+      let delta=center-point;
+      let squaredDistance=max(.018,dot(delta,delta));
+      let incoming=delta*inverseSqrt(squaredDistance);
+      let energy=(2.+17.*f32(power)/255.)*max(0.,dot(normal,incoming))/(1.+squaredDistance);
+      if(energy>strongest){
+        strongest=energy;
+        lampDirection=incoming;
+        lampDistance=sqrt(squaredDistance);
+        lampColor=mix(vec3f(1.,.59,.29),vec3f(1.,.78,.53),f32((word>>19)&255u)/255.);
+      }
+    }
   }
-  return vec4f((ambient+direct*(.15+.85*shadow))*ao+reflected,glossy*shadow);
+  var specular=0.;
+  var direct=vec3f(0.);
+  let facing=max(.025,dot(normal,-direction));
+  let f0=select(.04,.56,metal);
+  if(strongest>.006&&lampDistance>.03){
+    // Trace toward the actual emitter, ignoring the lamp paper. A second
+    // emitter sample is only needed in the shadow, where it can form penumbra.
+    let blocked=traceLocal(point,lampDirection,max(.018,lampDistance-.17),false).y>=0.;
+    var visibility=1.;
+    if(blocked){
+      let tangent=normalize(cross(lampDirection,select(vec3f(0.,1.,0.),vec3f(1.,0.,0.),abs(lampDirection.y)>.85)));
+      let delta=lampDirection*lampDistance+tangent*.16;
+      let occluded=traceLocal(point,normalize(delta),max(.018,length(delta)-.12),false).y>=0.;
+      visibility=select(.40,.0,occluded);
+    }
+    let halfVector=normalize(lampDirection-direction);
+    let nh=max(0.,dot(normal,halfVector));
+    let nl=max(.01,dot(normal,lampDirection));
+    let alpha=roughness*roughness+.025;
+    let a2=alpha*alpha;
+    let denominator=1.+nh*nh*(a2-1.);
+    let distribution=a2/(3.141593*denominator*denominator);
+    let geometry=.5/max(.04,nl*(facing*(1.-alpha)+alpha)+facing*(nl*(1.-alpha)+alpha));
+    let reflectance=f0+(1.-f0)*fresnel(1.-max(0.,dot(halfVector,-direction)));
+    direct=lampColor*strongest*visibility*nearWeight;
+    specular=min(distribution*geometry*reflectance,1.8)*strongest*visibility*nearWeight;
+  }
+  if(coating<0.&&roughness<.34&&surface.w<45.){
+    let reflected=reflect(direction,normal);
+    let gain=(f0+(1.-f0)*fresnel(1.-facing))*(1.-smoothstep(30.,45.,surface.w));
+    let reflectedPoint=point+reflected*4.;
+    var environment=radiation(reflectedPoint,1u)*2.9;
+    if(roughness<.30&&surface.w<15.&&gain>.065){
+      let hit=traceLocal(point,reflected,7.,true);
+      if(hit.y>=0.){
+        let kind=u32(prims[u32(hit.y)].m.x);
+        let localLight=radiation(point+reflected*hit.x,0u)*2.2;
+        let glazed=kind==3u||kind==6u;
+        environment=localLight*select(vec3f(.40,.29,.21),vec3f(1.,.77,.52),glazed);
+        if(glazed){environment+=vec3f(.46,.29,.13)*exp(-hit.x*.15);}
+      }
+    }
+    specular+=gain*dot(environment,vec3f(.42,.42,.16));
+  }
+  return vec4f(indirect+direct,specular);
 }`;
-export const resolve=common+camera+screen+`
+
+export const resolve = common + camera + screen + `
 @group(0) @binding(13) var geo:texture_2d<f32>;
+@group(0) @binding(14) var albedo:texture_2d<f32>;
 @group(0) @binding(15) var low:texture_2d<f32>;
 @group(0) @binding(16) var history:texture_2d<f32>;
 @group(0) @binding(17) var pastGeo:texture_2d<f32>;
-@fragment fn main(@builtin(position) px:vec4f)->@location(0) vec4f {
-  let i=vec2i(px.xy);let s=textureLoad(geo,i,0);if(s.w<0.){return vec4f(0.);}
-  let sample=vec2f(i)*.5;let origin=vec2i(floor(sample));let blend=fract(sample);
-  var light=vec4f(0.);var total=0.;var lo=vec4f(1e4);var hi=vec4f(-1e4);
-  for(var k=0;k<4;k++){
-    let bit=vec2i(k&1,k>>1);let j=clamp(origin+bit,vec2i(0),vec2i(textureDimensions(low))-1);
-    let neighbor=textureLoad(geo,j*2,0);let w=select(1.-blend,blend,bit!=vec2i(0));
-    let agreement=pow(max(0.,dot(s.xyz,neighbor.xyz)),8.)/(1.+8.*abs(neighbor.w-s.w));
-    let weight=(w.x*w.y+.003)*agreement;let value=textureLoad(low,j,0);
-    light+=weight*value;total+=weight;
-    if(agreement>.01){lo=min(lo,value);hi=max(hi,value);}
+fn luma(color:vec3f)->f32 {return dot(color,vec3f(.2126,.7152,.0722));}
+@fragment fn main(@builtin(position) pixel:vec4f)->@location(0) vec4f {
+  let index=vec2i(pixel.xy);
+  let surface=textureLoad(geo,index,0);
+  let albedoColor=textureLoad(albedo,index,0);
+  var color=albedoColor.rgb;
+  let direction=ray(pixel.xy);
+  if(surface.w>=0.){
+    let halfPixel=vec2f(index)*.5;
+    let corner=vec2i(floor(halfPixel));
+    let blend=fract(halfPixel);
+    var light=vec4f(0.);
+    var total=0.;
+    for(var tap=0;tap<4;tap++){
+      let offset=vec2i(tap&1,tap>>1);
+      let neighbor=clamp(corner+offset,vec2i(0),vec2i(textureDimensions(low))-1);
+      let sample=textureLoad(geo,neighbor*2,0);
+      if(sample.w<0.){continue;}
+      let facing=max(0.,dot(surface.xyz,sample.xyz));
+      let weights=select(1.-blend,blend,offset!=vec2i(0));
+      let weight=(weights.x*weights.y+.006)*facing*facing/(1.+15.*abs(surface.w-sample.w));
+      light+=textureLoad(low,neighbor,0)*weight;
+      total+=weight;
+    }
+    let illumination=select(vec4f(.086,.064,.049,0.),light/max(total,.0001),total>.0001);
+    let specular=select(vec3f(1.,.77,.53),albedoColor.rgb,albedoColor.a< -1.);
+    let diffuse=select(1.,.28,albedoColor.a< -1.);
+    color=albedoColor.rgb*(diffuse*illumination.rgb+max(0.,albedoColor.a))+specular*illumination.a;
+    let haze=1.-exp(-surface.w*.0024);
+    let fog=mix(vec3f(.012,.010,.012),vec3f(.034,.019,.013),smoothstep(-.75,.9,direction.y));
+    color=mix(color,fog,haze);
   }
-  if(total<.00015){return vec4f(.27,.225,.19,0.);}
-  light/=total;
-  let delta=sc.eye.xyz-sc.prevEye.xyz+ray(px.xy/sc.screen.xy)*s.w;let z=dot(delta,sc.prevForward.xyz);
-  if(sc.tick.z==0||z<=0.){return light;}
-  let uv=.5+.5*vec2f(dot(delta,sc.prevRight.xyz)/(sc.screen.x/sc.screen.y),-dot(delta,sc.prevTop.xyz))/(z*sc.screen.z);
-  let coord=uv*sc.screen.xy-.5;let prev=vec2i(floor(coord));let f=fract(coord);
-  var sum=0.;var old=vec4f(0.);
-  for(var k=0;k<4;k++){
-    let bit=vec2i(k&1,k>>1);let j=prev+bit;
-    if(any(j<vec2i(0))||any(j>=vec2i(sc.screen.xy))){continue;}
-    let g=textureLoad(pastGeo,j,0);
-    if(dot(g.xyz,s.xyz)<.92||abs(g.w-length(delta))>max(.055,s.w*.004)){continue;}
-    let w=select(1.-f,f,bit!=vec2i(0));sum+=w.x*w.y;old+=w.x*w.y*textureLoad(history,j,0);
+  if(sc.tick.z==0u){return vec4f(color,1.);}
+  let stationary=length(sc.eye.xyz-sc.prevEye.xyz)<.0001&&dot(sc.forward.xyz,sc.prevForward.xyz)>.9999999;
+  var delta=direction;
+  if(surface.w>0.){delta=sc.eye.xyz-sc.prevEye.xyz+direction*surface.w;}
+  let depth=dot(delta,sc.prevForward.xyz);
+  if(depth<=0.){return vec4f(color,1.);}
+  let uv=.5+.5*vec2f(dot(delta,sc.prevRight.xyz)/(sc.screen.x/sc.screen.y),-dot(delta,sc.prevTop.xyz))/(depth*sc.screen.z);
+  let oldPosition=uv*sc.screen.xy-jitter(sc.tick.x-1u)-.5;
+  let oldIndex=select(vec2i(round(oldPosition)),index,stationary);
+  let bounds=vec2i(sc.screen.xy)-1;
+  if(any(oldIndex<vec2i(0))||any(oldIndex>bounds)){return vec4f(color,1.);}
+  let oldSurface=textureLoad(pastGeo,oldIndex,0);
+  let priorIsBackground=oldSurface.w<0.;
+  let priorIsSurface=oldSurface.w>=0.&&dot(oldSurface.xyz,surface.xyz)>.85&&
+    abs(oldSurface.w-length(delta))<max(.095,surface.w*.009);
+  let sameSurface=select(priorIsBackground,priorIsSurface,surface.w>=0.);
+  if(!stationary&&!sameSurface){return vec4f(color,1.);}
+  let prior=textureLoad(history,oldIndex,0);
+  // Bound history by the current edge's albedo range. Disoccluded moving pixels
+  // reject history entirely; stationary subpixel coverage can accumulate.
+  let side=vec2i(1,0);
+  let vertical=vec2i(0,1);
+  var lowLuma=luma(albedoColor.rgb);
+  var highLuma=lowLuma;
+  for(var tap=0;tap<4;tap++){
+    let offset=select(side,vertical,tap>=2)*select(-1,1,(tap&1)!=0);
+    let adjacent=luma(textureLoad(albedo,clamp(index+offset,vec2i(0),bounds),0).rgb);
+    lowLuma=min(lowLuma,adjacent);
+    highLuma=max(highLuma,adjacent);
   }
-  if(sum>.45&&all(hi>=lo)){light=mix(light,clamp(old/sum,lo,hi),.62*sum);}
-  return light;
+  let previousLuma=max(.0001,luma(prior.rgb));
+  let currentLuma=luma(color);
+  let allowance=.065+.95*(highLuma-lowLuma);
+  let constrained=prior.rgb*(clamp(previousLuma,max(0.,currentLuma-allowance),currentLuma+allowance)/previousLuma);
+  let motion=length(oldPosition-vec2f(index));
+  let weight=select(.50*exp(-motion*.062),.80,stationary);
+  return vec4f(mix(color,constrained,weight),1.);
 }`;
-export const present=common+screen+`
-@group(0) @binding(13) var geo:texture_2d<f32>;
-@group(0) @binding(14) var albedo:texture_2d<f32>;
-@group(0) @binding(16) var img:texture_2d<f32>;
-@fragment fn main(@builtin(position) px:vec4f)->@location(0) vec4f {
-  let i=vec2i(px.xy);let a=textureLoad(albedo,i,0);let t=textureLoad(geo,i,0).w;var c=a.rgb;
-  if(t>0.){
-    let light=textureLoad(img,i,0);let spec=select(vec3f(1.,.72,.46),a.rgb,a.a< -1.);
-    c=a.rgb*(light.rgb+max(0.,a.a)*1.16)+spec*light.a;
-    c=mix(c,a.rgb*(.25+max(0.,a.a)),smoothstep(72.,94.,t));
-    c=mix(c,vec3f(.033,.023,.020),.26*(1.-exp(-t*.006)));
+
+export const bloom = screen + `
+@group(0) @binding(9) var linearS:sampler;
+@group(0) @binding(16) var image:texture_2d<f32>;
+@fragment fn main(@builtin(position) pixel:vec4f)->@location(0) vec4f {
+  let size=vec2f(textureDimensions(image));
+  let center=pixel.xy*4.;
+  var bloomColor=vec3f(0.);
+  for(var y=-1;y<=1;y++){
+    for(var x=-1;x<=1;x++){
+      let uv=(center+vec2f(f32(x),f32(y))*2.)/size;
+      let rgb=textureSampleLevel(image,linearS,uv,0.).rgb;
+      let peak=max(rgb.r,max(rgb.g,rgb.b));
+      let weight=f32((2-abs(x))*(2-abs(y)))/16.;
+      bloomColor+=rgb*(max(0.,peak-.58)/max(.001,peak))*weight;
+    }
   }
-  var bloom=vec3f(0.);
-  for(var k=0;k<4;k++){
-    let j=clamp(i+vec2i(select(-3,3,k%2==0),select(-3,3,k<2)),vec2i(0),vec2i(sc.screen.xy)-1);
-    let e=textureLoad(albedo,j,0);bloom+=e.rgb*max(0.,e.a-.75);
+  return vec4f(bloomColor,1.);
+}`;
+
+export const present = screen + `
+@group(0) @binding(9) var linearS:sampler;
+@group(0) @binding(16) var image:texture_2d<f32>;
+@group(0) @binding(21) var glow:texture_2d<f32>;
+@fragment fn main(@builtin(position) pixel:vec4f)->@location(0) vec4f {
+  let uv=pixel.xy/(4.*vec2f(textureDimensions(glow)));
+  let step=1./vec2f(textureDimensions(glow));
+  var halo=vec3f(0.);
+  for(var tap=0;tap<4;tap++){
+    let offset=vec2f(f32(tap&1),f32(tap>>1))*2.-1.;
+    halo+=textureSampleLevel(glow,linearS,uv+offset*step*.85,0.).rgb;
   }
-  c=max(c+bloom*.029,vec3f(0.));let tone=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);
+  let color=max(vec3f(0.),textureLoad(image,vec2i(pixel.xy),0).rgb+halo*.0575);
+  let tone=color*(2.51*color+.03)/(color*(2.43*color+.59)+.14);
   return vec4f(pow(clamp(tone,vec3f(0.),vec3f(1.)),vec3f(.4545)),1.);
 }`;

@@ -2,8 +2,8 @@ import { CELL, ROT, seedNumber, waves, modules } from './sdf-lattice.js';
 import { primitiveBuffer, spans, bvhBuffer } from './sdf-shape.js';
 import { Pages, pageSlot, cameraFrame } from './sdf-pages.js';
 import { Traveller } from './sdf-traveller.js';
-import { D, L, bake, profile, reduce, bounce } from './sdf-cascade.js';
-import { primary, lighting, resolve, present } from './sdf-rays.js';
+import { D, L, BOUNCE_LEVELS, bake, profile, reduce, bounce } from './sdf-cascade.js';
+import { PRIMARY_STEPS, primary, lighting, resolve, bloom, present } from './sdf-rays.js';
 import { GpuFrameTiming } from './frame-timing.js';
 
 const ATLAS_COLUMNS = 5;
@@ -17,10 +17,29 @@ const PAGE_BYTES = 8 ** 3 * Uint32Array.BYTES_PER_ELEMENT;
 const PAGE_TAG_BYTES = 4 * Int32Array.BYTES_PER_ELEMENT;
 const TICK_OFFSET = 36;
 const ORIGIN_OFFSET = 40;
-const WAVE_OFFSET = ORIGIN_OFFSET + 4 * L;
+const FIELD_OFFSET = ORIGIN_OFFSET + 4 * L;
+
+function pageOccupancy(chunk) {
+  // The low bit marks a resident page. The next eight cover its 4³ octants.
+  let result = 1;
+  for (let i = 0; i < chunk.length; i++) {
+    if (!chunk[i]) continue;
+    const x = i & 7, y = (i >> 3) & 7, z = i >> 6;
+    result |= 2 << ((x >> 2) | ((y >> 2) << 1) | ((z >> 2) << 2));
+  }
+  return result;
+}
 const RGBA16 = 'rgba16float';
 const CLEAR = { r: 0, g: 0, b: 0, a: 0 };
 const MAX_IN_FLIGHT = 2;
+// Cap the full-resolution ray and history buffers at a 1080p-equivalent area.
+const MAX_RENDER_PIXELS = 1920 * 1080;
+const RESOLUTION_QUALITY = [1, .9, .8, .7, .6];
+const GPU_SAMPLE_COUNT = 6;
+const GPU_SAMPLE_MAX_AGE_MS = 2500;
+const RESOLUTION_SETTLE_MS = 1000;
+const GPU_SLOW_MS = 18;
+const GPU_FAST_MS = 12;
 
 const errorWithCode = (code, message) => Object.assign(Error(message), { code });
 const positionOf = ({ x, y, z }) => [x, y, z];
@@ -62,11 +81,13 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
   const owned = [];
   let pages, context, timer, targets;
   let disposed = false, paused = false, ready = false;
-  let inFlight = 0, redrawPending = false, lastPose, bounceIndex = 0;
+  let inFlight = 0, redrawPending = false, lastPose, bounceIndex = 0, bounceRemaining = 16;
   const stats = {
     frames: 0, gpuMs: null, cpuMs: null, chunks: 0, bytes: 0,
-    width: 0, height: 0, scale: 1, steps: 64, cascades: L, atlasMiB: 0,
+    width: 0, height: 0, scale: 1, steps: PRIMARY_STEPS, cascades: L, atlasMiB: 0,
+    gpuResourceBytes: 0, cascadeUpdates: 0, bounceUpdates: 0,
   };
+  let persistentBytes = 0;
 
   let rejectStartup;
   const startupError = new Promise((_, reject) => { rejectStartup = reject; });
@@ -105,8 +126,10 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
 
   function buffer(label, data, usage = U.STORAGE) {
     const upload = typeof data !== 'number';
-    const resource = device.createBuffer({ label, size: upload ? data.byteLength : data, usage });
+    const size = upload ? data.byteLength : data;
+    const resource = device.createBuffer({ label, size, usage });
     owned.push(resource);
+    persistentBytes += size;
     if (upload) queue.writeBuffer(resource, 0, data);
     return resource;
   }
@@ -142,15 +165,16 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
       ['bounce', 'Diffuse transport', bounce],
       ['primary', 'Primary SDF rays', primary, [RGBA16, RGBA16]],
       ['lighting', 'Half resolution light', lighting, [RGBA16]],
-      ['resolve', 'Reproject and filter light', resolve, [RGBA16]],
+      ['resolve', 'Reconstruct and accumulate color', resolve, [RGBA16]],
+      ['bloom', 'Downsample highlights', bloom, [RGBA16]],
       ['present', 'Display', present, [format]],
     ].map(async ([name, label, code, formats]) => [name, await createPipeline(device, label, code, formats)]))));
 
-    const wave = waves(seed).flat();
-    const uniforms = new Float32Array(WAVE_OFFSET + wave.length);
+    const fieldOffsets = waves(seed).flat();
+    const uniforms = new Float32Array(FIELD_OFFSET + fieldOffsets.length);
     const ui = new Uint32Array(uniforms.buffer);
     const si = new Int32Array(uniforms.buffer);
-    uniforms.set(wave, WAVE_OFFSET);
+    uniforms.set(fieldOffsets, FIELD_OFFSET);
     ui[TICK_OFFSET + 1] = seed;
 
     const scene = buffer('Scene', uniforms.byteLength, U.UNIFORM | U.COPY_DST);
@@ -161,7 +185,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
     const tags = buffer('Resident page tags', PAGE_COUNT * PAGE_TAG_BYTES, U.STORAGE | U.COPY_DST);
     const nodes = buffer('Cascade nodes', D ** 3 * L * 16);
     const profiles = buffer('Surface profiles', modules.length * 6 * 4);
-    const diffuse = [0, 1].map(i => buffer(`RGB bounce ${i}`, BOUNCE_LEVEL_BYTES * L, U.STORAGE | U.COPY_DST));
+    const diffuse = [0, 1].map(i => buffer(`RGB bounce ${i}`, BOUNCE_LEVEL_BYTES * BOUNCE_LEVELS, U.STORAGE | U.COPY_DST));
     const bvh = buffer('Primitive BVH', bvhBuffer, U.STORAGE | U.COPY_DST);
     const atlas = device.createTexture({
       label: 'Module brick atlas', size: [atlasWidth, atlasHeight, BRICK_SIZE], dimension: '3d',
@@ -172,15 +196,21 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
       label: 'Filterable distant radiance', size: [D, D, D * L], dimension: '3d',
       format: 'rgba8unorm', usage: T.STORAGE_BINDING | T.TEXTURE_BINDING,
     });
-    owned.push(farField);
-    stats.atlasMiB = atlasWidth * atlasHeight * BRICK_SIZE * 4 / 1048576;
+    const radiance = device.createTexture({
+      label: 'Filterable bounce radiance', size: [D, D, D * BOUNCE_LEVELS], dimension: '3d',
+      format: 'rgba8unorm', usage: T.STORAGE_BINDING | T.TEXTURE_BINDING,
+    });
+    owned.push(farField, radiance);
+    const atlasBytes = atlasWidth * atlasHeight * BRICK_SIZE * 4;
+    persistentBytes += atlasBytes + D ** 3 * (L + BOUNCE_LEVELS) * 4;
+    stats.atlasMiB = atlasBytes / 1048576;
 
     const asBuffer = buffer => ({ buffer });
     const resources = {
       0: asBuffer(scene), 1: asBuffer(prims), 2: asBuffer(ranges), 3: asBuffer(bases),
       4: asBuffer(cells), 5: asBuffer(tags), 6: asBuffer(nodes), 7: asBuffer(profiles),
       8: atlas.createView(), 9: device.createSampler({ minFilter: 'linear', magFilter: 'linear' }),
-      18: asBuffer(bvh), 19: farField.createView(),
+      18: asBuffer(bvh), 19: farField.createView(), 20: radiance.createView(),
     };
 
     function bind(pass, slots, overrides = {}) {
@@ -196,7 +226,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
       const selector = buffer(`Cascade level ${level}`, new Uint32Array([level, 0, 0, 0]), U.UNIFORM | U.COPY_DST);
       return bind('reduce', [0, 3, 4, 5, 6, 7, 12, 19], { 12: asBuffer(selector) });
     });
-    const bounceGroups = diffuse.map((input, i) => bind('bounce', [0, 6, 10, 11], {
+    const bounceGroups = diffuse.map((input, i) => bind('bounce', [0, 6, 10, 11, 20], {
       10: asBuffer(input), 11: asBuffer(diffuse[1 - i]),
     }));
     const primaryGroup = bind('primary', [0, 1, 2, 3, 4, 5, 9, 18, 19]);
@@ -231,7 +261,8 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
       try {
         const slot = pageSlot(p);
         queue.writeBuffer(cells, slot * PAGE_BYTES, chunk);
-        queue.writeBuffer(tags, slot * PAGE_TAG_BYTES, new Int32Array([...p, 1]));
+        const tag = new Int32Array([...p, pageOccupancy(chunk)]);
+        queue.writeBuffer(tags, slot * PAGE_TAG_BYTES, tag);
         sweepRequested = true;
       } catch (error) { fail(error); }
     }, wake, fail);
@@ -257,18 +288,52 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
     context.configure({ device, format, alphaMode: 'opaque' });
     if (device.features.has('timestamp-query')) timer = new GpuFrameTiming(device);
 
-    function resize() {
+    const gpuSampleMs = timer && new Float64Array(GPU_SAMPLE_COUNT);
+    let qualityLevel = 0, resolutionSince = 0, lastTimingSample;
+
+    function adaptResolution(now, latestSample) {
+      if (!latestSample || latestSample === lastTimingSample || now - resolutionSince < RESOLUTION_SETTLE_MS) return;
+      lastTimingSample = latestSample;
+
+      // Read at most the timer's bounded history. Ignore stale and pre-resize measurements.
+      const since = Math.max(resolutionSince, now - GPU_SAMPLE_MAX_AGE_MS);
+      let count = 0;
+      for (let i = timer.samples.length - 1; i >= 0 && count < GPU_SAMPLE_COUNT; i--) {
+        const { time, ms } = timer.samples[i];
+        if (time >= since && Number.isFinite(ms) && ms > 0) gpuSampleMs[count++] = ms;
+      }
+      if (count < GPU_SAMPLE_COUNT) return;
+
+      // The median ignores occasional expensive cascade updates; separate thresholds avoid flapping.
+      gpuSampleMs.sort();
+      const median = (gpuSampleMs[GPU_SAMPLE_COUNT / 2 - 1] + gpuSampleMs[GPU_SAMPLE_COUNT / 2]) / 2;
+      if (median > GPU_SLOW_MS && qualityLevel < RESOLUTION_QUALITY.length - 1) qualityLevel++;
+      else if (median < GPU_FAST_MS && qualityLevel > 0) qualityLevel--;
+      else return;
+      resolutionSince = now;
+    }
+
+    function resize(now) {
       const cssWidth = canvas.clientWidth;
       const cssHeight = canvas.clientHeight;
       const dpr = globalThis.devicePixelRatio || 1;
       const limit = device.limits.maxTextureDimension2D;
-      // Preserve aspect ratio if a native-DPR dimension exceeds the device limit.
-      const pixelRatio = Math.min(dpr, limit / Math.max(cssWidth, cssHeight, 1));
-      const width = Math.max(1, Math.round(cssWidth * pixelRatio));
-      const height = Math.max(1, Math.round(cssHeight * pixelRatio));
+      const nativeRatio = Math.min(dpr, limit / Math.max(cssWidth, cssHeight, 1));
+      const nativeWidth = Math.max(1, Math.round(cssWidth * nativeRatio));
+      const nativeHeight = Math.max(1, Math.round(cssHeight * nativeRatio));
+      const overBudget = nativeWidth * nativeHeight > MAX_RENDER_PIXELS;
+      const baseRatio = overBudget
+        ? Math.min(nativeRatio, Math.sqrt(MAX_RENDER_PIXELS / (Math.max(cssWidth, 1) * Math.max(cssHeight, 1))))
+        : nativeRatio;
+      // A single ratio preserves aspect ratio. Round capped dimensions down to stay within budget.
+      const pixelRatio = baseRatio * RESOLUTION_QUALITY[qualityLevel];
+      const round = overBudget ? Math.floor : Math.round;
+      const width = Math.max(1, round(cssWidth * pixelRatio));
+      const height = Math.max(1, round(cssHeight * pixelRatio));
       stats.scale = pixelRatio / dpr;
       if (targets?.width === width && targets.height === height && canvas.width === width && canvas.height === height) return;
 
+      resolutionSince = now;
       targets?.textures.forEach(texture => texture.destroy());
       const textures = [];
       targets = { width, height, textures };
@@ -285,17 +350,19 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
       const geo = [attachment('Geometry A'), attachment('Geometry B')];
       const low = attachment('Half-resolution light', Math.ceil(width / 2), Math.ceil(height / 2));
       const hist = [attachment('Light history A'), attachment('Light history B')];
-      const lightingGroups = geo.map(view => diffuse.map(light => bind('lighting', [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 13, 14, 18], {
-        10: asBuffer(light), 13: view, 14: color,
-      })));
-      const resolveGroups = geo.map((view, i) => bind('resolve', [0, 13, 15, 16, 17], {
-        13: view, 15: low, 16: hist[1 - i], 17: geo[1 - i],
+      const glow = attachment('Quarter-resolution glow', Math.ceil(width / 4), Math.ceil(height / 4));
+      const lightingGroups = geo.map(view => bind('lighting', [0, 1, 2, 3, 4, 5, 8, 9, 13, 14, 18, 20], {
+        13: view, 14: color,
       }));
-      const presentGroups = geo.map((view, i) => bind('present', [0, 13, 14, 16], {
-        13: view, 14: color, 16: hist[i],
+      const resolveGroups = geo.map((view, i) => bind('resolve', [0, 13, 14, 15, 16, 17], {
+        13: view, 14: color, 15: low, 16: hist[1 - i], 17: geo[1 - i],
       }));
-      Object.assign(targets, { color, geo, low, hist, lightingGroups, resolveGroups, presentGroups });
-      Object.assign(stats, { width, height });
+      const bloomGroups = hist.map(view => bind('bloom', [9, 16], { 16: view }));
+      const presentGroups = hist.map(view => bind('present', [9, 16, 21], { 16: view, 21: glow }));
+      Object.assign(targets, { color, geo, low, hist, glow, lightingGroups, resolveGroups, bloomGroups, presentGroups });
+      const targetPixels = 5 * width * height + Math.ceil(width / 2) * Math.ceil(height / 2) +
+        Math.ceil(width / 4) * Math.ceil(height / 4);
+      Object.assign(stats, { width, height, gpuResourceBytes: persistentBytes + 8 * targetPixels });
       lastPose = null;
     }
 
@@ -327,8 +394,11 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
       const origin = originFor(sweepPosition, level);
       if (origin.some((v, i) => v !== si[offset + i])) {
         si.set(origin, offset);
-        for (const light of diffuse) encoder.clearBuffer(light, level * BOUNCE_LEVEL_BYTES, BOUNCE_LEVEL_BYTES);
+        if (level < BOUNCE_LEVELS) {
+          for (const light of diffuse) encoder.clearBuffer(light, level * BOUNCE_LEVEL_BYTES, BOUNCE_LEVEL_BYTES);
+        }
       }
+      if (level < BOUNCE_LEVELS) bounceRemaining = 12;
       reduceLevel(encoder, level);
     }
 
@@ -352,13 +422,13 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
       }
 
       try {
-        resize();
+        resize(cpuStart);
         const pos = positionOf(pose);
         pages.focus(pos);
         const cam = cameraFrame(pose);
         const prev = lastPose ?? { ...cam, pos };
         const frame = stats.frames;
-        const { width, height, color, geo, low, hist, lightingGroups, resolveGroups, presentGroups } = targets;
+        const { width, height, color, geo, low, hist, glow, lightingGroups, resolveGroups, bloomGroups, presentGroups } = targets;
         uniforms.set([
           ...pos, time, ...cam.right, 0, ...cam.top, 0, ...cam.forward, 0,
           ...prev.pos, 0, ...prev.right, 0, ...prev.top, 0, ...prev.forward, 0,
@@ -370,17 +440,22 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
         const encoder = device.createCommandEncoder();
         const stamp = timer?.begin(encoder, cpuStart);
         const level = takeNextLevel(pos);
-        if (level !== -1) updateCascade(encoder, level);
-        // A sliced reduce sweep must not trigger extra full-volume bounce passes.
-        if (frame < 12 || frame % 4 === 0) {
-          dispatch(encoder, 'bounce', bounceGroups[bounceIndex], CASCADE_GROUPS, CASCADE_GROUPS, CASCADE_GROUPS * L);
+        if (level !== -1) {
+          updateCascade(encoder, level);
+          stats.cascadeUpdates++;
+        }
+        if (bounceRemaining > 0) {
+          dispatch(encoder, 'bounce', bounceGroups[bounceIndex], CASCADE_GROUPS, CASCADE_GROUPS, CASCADE_GROUPS * BOUNCE_LEVELS);
           bounceIndex = 1 - bounceIndex;
+          bounceRemaining--;
+          stats.bounceUpdates++;
         }
 
         const k = frame & 1;
         render(encoder, 'primary', primaryGroup, [color, geo[k]]);
-        render(encoder, 'lighting', lightingGroups[k][bounceIndex], [low]);
+        render(encoder, 'lighting', lightingGroups[k], [low]);
         render(encoder, 'resolve', resolveGroups[k], [hist[k]]);
+        render(encoder, 'bloom', bloomGroups[k], [glow]);
         render(encoder, 'present', presentGroups[k], [context.getCurrentTexture().createView()], stamp);
         timer?.finish(encoder, stamp);
         queue.writeBuffer(scene, 0, uniforms);
@@ -393,7 +468,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
         inFlight++;
         queue.onSubmittedWorkDone().then(() => {
           inFlight--;
-          const needsFrame = redrawPending || nextLevel < L || sweepRequested;
+          const needsFrame = redrawPending || nextLevel < L || sweepRequested || bounceRemaining > 0;
           redrawPending = false;
           if (needsFrame) wake();
         }, error => {
@@ -402,7 +477,9 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
         });
         stats.chunks = pages.cache.size;
         stats.bytes = stats.chunks * PAGE_BYTES;
-        stats.gpuMs = timer?.samples.at(-1)?.ms ?? null;
+        const latestSample = timer?.samples.at(-1);
+        stats.gpuMs = latestSample?.ms ?? null;
+        adaptResolution(cpuStart, latestSample);
         // Synchronous draw entry through submission and bookkeeping; never GPU wait time.
         stats.cpuMs = performance.now() - cpuStart;
       } catch (error) { fail(error); }

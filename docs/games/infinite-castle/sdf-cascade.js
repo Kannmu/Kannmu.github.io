@@ -1,23 +1,53 @@
 import {shapeWGSL} from './sdf-shape.js';
-export const D=32,L=7;
+export const D=32,L=7,BOUNCE_LEVELS=3;
 export const common=`
-struct Scene { eye:vec4f, right:vec4f, top:vec4f, forward:vec4f, prevEye:vec4f, prevRight:vec4f, prevTop:vec4f, prevForward:vec4f, screen:vec4f, tick:vec4u, origins:array<vec4i,7>, waves:array<vec4f,12> };
+struct Scene {
+  eye:vec4f, right:vec4f, top:vec4f, forward:vec4f,
+  prevEye:vec4f, prevRight:vec4f, prevTop:vec4f, prevForward:vec4f,
+  screen:vec4f, tick:vec4u, origins:array<vec4i,7>, fieldOffsets:array<vec4f,3>
+};
 @group(0) @binding(0) var<uniform> sc:Scene;
 @group(0) @binding(3) var<storage,read> bases:array<vec4f>;
 fn toLocal(r:u32,p:vec3f)->vec3f{return vec3f(dot(bases[r*3].xyz,p),dot(bases[r*3+1].xyz,p),dot(bases[r*3+2].xyz,p));}
 fn toWorld(r:u32,p:vec3f)->vec3f{return bases[r*3].xyz*p.x+bases[r*3+1].xyz*p.y+bases[r*3+2].xyz*p.z;}
-fn hash3(c:vec3i)->u32{let p=vec3u(c);var h=(p.x*0x1f123bb5u)^(p.y*0x5f356495u)^(p.z*0x2c1b3c6du)^sc.tick.y;h=(h^(h>>16))*0x7feb352du;h=(h^(h>>15))*0x846ca68bu;return h^(h>>16);}
-fn wave(p:vec3f,i:u32)->f32{return sin(dot(sc.waves[i].xyz,p)+sc.waves[i].w);}
+fn spatialHash(c:vec3i,seed:u32)->u32 {
+  let p=vec3u(c);
+  var h=(p.x*0x1f123bb5u)^(p.y*0x5f356495u)^(p.z*0x2c1b3c6du)^seed;
+  h=(h^(h>>16))*0x7feb352du;
+  h=(h^(h>>15))*0x846ca68bu;
+  return h^(h>>16);
+}
+fn hash3(c:vec3i)->u32 { return spatialHash(c,sc.tick.y); }
+fn noiseCorner(cell:vec3i)->f32 {
+  return f32(spatialHash(cell,0u)>>8)*(1./8388608.)-1.;
+}
+fn valueNoise(p:vec3f)->f32 {
+  let cell=vec3i(floor(p));
+  let t=fract(p);
+  let blend=t*t*(3.-2.*t);
+  let z0=mix(mix(noiseCorner(cell),noiseCorner(cell+vec3i(1,0,0)),blend.x),
+    mix(noiseCorner(cell+vec3i(0,1,0)),noiseCorner(cell+vec3i(1,1,0)),blend.x),blend.y);
+  let z1=mix(mix(noiseCorner(cell+vec3i(0,0,1)),noiseCorner(cell+vec3i(1,0,1)),blend.x),
+    mix(noiseCorner(cell+vec3i(0,1,1)),noiseCorner(cell+vec3i(1,1,1)),blend.x),blend.y);
+  return mix(z0,z1,blend.z);
+}
 fn broad(p:vec3f)->f32 {
-  let vein=.55*wave(p,0)+.34*wave(p,1)+.22*wave(p,2);
-  let rib=max(cos(.91*p.x+.87*wave(p,4)+p.y*.57),cos(.86*p.z+.94*wave(p,5)-p.y*.48));
-  return .34-abs(vein)+.19*cos(p.y*1.67+.8*wave(p,3))+.19*rib;
+  let main=sc.fieldOffsets[0].xyz;
+  let detail=sc.fieldOffsets[1].xyz;
+  let warp=sc.fieldOffsets[2].xyz;
+  let bend=valueNoise(p*vec3f(.028,.018,.035)+warp);
+  let mass=valueNoise((p+vec3f(7.,0.,-9.)*bend)*vec3f(.066,.022,.058)+main);
+  let style=valueNoise(p*vec3f(.16,.091,.13)+detail);
+  let ledge=valueNoise(p*vec3f(.082,.21,.089)+warp.zxy);
+  return .12+.79*mass+.22*style+.16*ledge;
 }
 fn estimate(c:vec3i)->u32 {
-  let h=hash3(c);let density=broad(vec3f(c));
+  let h=hash3(c);
+  let density=broad(vec3f(c));
   if(density<0.){return 0;}
   let id=select(7u+(h%5u),13u+(h%20u),density>.29);
-  return id|(((h>>22)&3u)<<6)|(h&0xfffff800u);
+  let light=select(0u,96u+((h>>11)&127u),(h&7u)<3u);
+  return id|(((h>>22)&3u)<<6)|(light<<11)|(h&0xfff80000u);
 }
 fn face(i:u32)->vec3i{var a=vec3i(0);a[i/2]=select(1,-1,(i&1)==1);return a;}
 fn faceId(n:vec3f)->u32{var a=0u;if(abs(n.y)>.5){a=1;}if(abs(n.z)>.5){a=2;}return 2*a+u32(n[a]<0.);}
@@ -41,7 +71,27 @@ export const profile=common+`
 const pages=`
 @group(0) @binding(4) var<storage,read> cells:array<u32>;
 @group(0) @binding(5) var<storage,read> tags:array<vec4i>;
-fn resident(c:vec3i)->u32{let b=c>>vec3u(3);let s=vec3u(((b%7)+7)%7);let slot=s.x+7*s.y+49*s.z;let tag=tags[slot];if(tag.w==0||any(tag.xyz!=b)){return 0xffffffffu;}let q=vec3u(c)&vec3u(7);return cells[slot*512+q.x+8*q.y+64*q.z];}
+fn pageSlot(page:vec3i)->u32 {
+  let wrapped=vec3u(((page%7)+7)%7);
+  return wrapped.x+7u*wrapped.y+49u*wrapped.z;
+}
+fn resident(c:vec3i)->u32 {
+  let page=c>>vec3u(3);
+  let slot=pageSlot(page);
+  let tag=tags[slot];
+  if(tag.w==0||any(tag.xyz!=page)){return 0xffffffffu;}
+  let q=vec3u(c)&vec3u(7);
+  return cells[slot*512u+q.x+8u*q.y+64u*q.z];
+}
+fn emptyBlockSize(c:vec3i)->f32 {
+  let page=c>>vec3u(3);
+  let tag=tags[pageSlot(page)];
+  if(tag.w==0||any(tag.xyz!=page)){return 0.;}
+  if(tag.w==1){return 48.;}
+  let halfPage=(vec3u(c)>>vec3u(2))&vec3u(1);
+  let octant=halfPage.x+2u*halfPage.y+4u*halfPage.z;
+  return select(0.,24.,(u32(tag.w)&(2u<<octant))==0u);
+}
 `;
 export const reduce=common+pages+`
 @group(0) @binding(6) var<storage,read_write> nodes:array<vec4u>;
@@ -71,6 +121,7 @@ export const bounce=common+`
 @group(0) @binding(6) var<storage,read> nodes:array<vec4u>;
 @group(0) @binding(10) var<storage,read> old:array<u32>;
 @group(0) @binding(11) var<storage,read_write> next:array<u32>;
+@group(0) @binding(20) var radiance:texture_storage_3d<rgba8unorm,write>;
 @compute @workgroup_size(4,4,4) fn main(@builtin(global_invocation_id) g:vec3u){
   let level=g.z/32;let cell=vec3i(vec3u(g.x,g.y,g.z%32))+sc.origins[level].xyz;
   var energy=vec3f(0.);
@@ -81,6 +132,8 @@ export const bounce=common+`
     let reflected=unpack4x8unorm(old[j]).rgb*4.*(.77-.35*surface.x)*vec3f(.98,.92,.84);
     energy+=surface.y*3.*temperature+reflected;
   }
-  next[address(cell,level)]=pack4x8unorm(vec4f(energy/24.,0.));
+  let flux=clamp(energy/24.,vec3f(0.),vec3f(1.));
+  next[address(cell,level)]=pack4x8unorm(vec4f(flux,0.));
+  textureStore(radiance,vec3i(g),vec4f(flux,0.));
 }`;
 export {pages as pagesWGSL};
