@@ -35,11 +35,11 @@ ASSETS = {
     'article_archive_js': 'js/article-archive.mjs',
     'article_reader_js': 'js/article-reader.js',
     'post_contents_css': 'assets/space/css/post-contents.css',
-    'foldlight_css': 'games/foldlight/game.css',
-    'foldlight_runtime': tuple('games/foldlight/' + path for path in (
+    'strata_courts_css': 'games/strata-courts/game.css',
+    'strata_courts_runtime': tuple('games/strata-courts/' + path for path in (
         'app.min.js', 'district.worker.min.js', 'city-render.min.js', 'gpu-light.min.js',
-        'gpu-light-scene.wgsl', 'gpu-light-probes.wgsl', 'gpu-light-screen.wgsl',
-        *(p.relative_to(DOCS / 'games/foldlight').as_posix() for p in sorted((DOCS / 'games/foldlight/assets').glob('*'))))),
+        *(p.name for p in sorted((DOCS / 'games/strata-courts').glob('gpu-light-*.wgsl'))),
+        *(p.relative_to(DOCS / 'games/strata-courts').as_posix() for p in sorted((DOCS / 'games/strata-courts/assets').glob('*'))))),
     'infinite_castle_css': 'games/infinite-castle/game.css',
     'infinite_castle_runtime': tuple('games/infinite-castle/' + path for path in (
         'app.min.js', 'view.min.js', 'district.worker.min.js', 'cluster-lights.worker.min.js')),

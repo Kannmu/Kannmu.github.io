@@ -404,7 +404,7 @@ html.sp-flat body.sp-body :is(.sp-body-copy a, .rd-prose a) { color: var(--accen
 /* The photo remains intact while its overlay takes the pine-ink tone. */
 .page-home .hero__veil { background: linear-gradient(to top, rgb(20 27 22 / .88), rgb(20 27 22 / .55) 78%); }
 
-/* Foldlight and Infinite Castle HUDs; canvas and WebGL data colors are untouched. */
+/* Strata Courts and Infinite Castle HUDs; canvas and WebGL data colors are untouched. */
 html:has(.stage), html:has(#castle) { color-scheme: light; }
 html:has(.stage) body, html:has(#castle) body { background: var(--bg-canvas); }
 .stage {

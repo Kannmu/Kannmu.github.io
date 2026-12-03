@@ -1,0 +1,7 @@
+{
+  "name": "strata-courts-asset-authoring",
+  "private": true,
+  "type": "module",
+  "scripts": { "bake": "node bake.mjs", "test": "node --test verify.test.mjs" },
+  "dependencies": { "manifold-3d": "3.5.5", "three": "0.186.0", "three-mesh-bvh": "0.10.0" }
+}
