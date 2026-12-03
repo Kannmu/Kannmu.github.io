@@ -23,7 +23,7 @@ function remember(map,key,value,limit) {
 const plates=new Map(), sectors=new Map(), geometry=new WeakMap();
 function gravityPlate(seed,sx,sy,sz) {
   // One equality-constrained orientation variable shared by every tile on a
-  // plate. A passage across a plate joint is legal only for matching gravity.
+  // plate. Tangential joints admit separate gravity transition sockets.
   const x=Math.floor(sx/2),y=Math.floor(sy/2),z=Math.floor(sz/2),key=`${seed}:${x},${y},${z}`;
   // The starting palace is a navigable, upright plate. Its atrium landmark
   // below remains a domain of legal placements, not a pre-drawn set of rooms.
@@ -38,12 +38,18 @@ function gravityPlate(seed,sx,sy,sz) {
 function crossingCell(seed,sc,face,up) {
   const a=axis[face];if(DIRECTIONS[up][a]) return -1;
   const neighbor=sc.map((v,k)=>v+DIRECTIONS[face][k]);
-  if(gravityPlate(seed,...neighbor)!==up) return -1;
+  const otherUp=gravityPlate(seed,...neighbor);
+  if(DIRECTIONS[otherUp][a]) return -1;
   const plane=sc.slice();if(positive[face]) plane[a]++;
   const word=hash3(seed,...plane,0x60370953+a), other=[0,1,2].filter(k=>k!==a);
+  if (otherUp!==up && (word>>>12)%5===0) return -1;
   const cell=[0,0,0];cell[a]=positive[face]?N-1:0;
   cell[other[0]]=1+(word&1);cell[other[1]]=1+(word>>>1&1);
   return ix(...cell);
+}
+
+function turnsGravity(seed, sc, face, up) {
+  return face >= 0 && gravityPlate(seed, ...sc.map((v,k)=>v+DIRECTIONS[face][k])) !== up;
 }
 
 // A candidate is a particular member of an oriented compound tile. A welded
@@ -162,7 +168,7 @@ function solveSector(seed,sx,sy,sz,library) {
     const p=options[d.find(id=>live[id])].p;
     if(!compositeMap.has(p)) {
       const origin=p.origin.map((v,k)=>v+sc[k]*N), shape=SHAPES[p.shapeIndex];
-      compositeMap.set(p,makeComposite(seed,origin,shape,up,turn,hash3(seed,...origin,0x229f61c3),crossing[n]));
+      compositeMap.set(p,makeComposite(seed,origin,shape,up,turn,hash3(seed,...origin,0x229f61c3),crossing[n],!library && turnsGravity(seed,sc,crossing[n],up)));
     }
     return compositeMap.get(p);
   });
@@ -268,7 +274,7 @@ function unpackSector(seed,sx,sy,sz) {
   const owners=new Array(COUNT),crossing=new Int8Array(COUNT).fill(-1);
   forRow(s,d=>{
     const origin=[4*sx+d.origin[0],4*sy+d.origin[1],4*sz+d.origin[2]];
-    const c=makeComposite(seed,origin,d.shape,frame.up,frame.turn,hash3(seed,...origin,0x229f61c3),d.worldFace);
+    const c=makeComposite(seed,origin,d.shape,frame.up,frame.turn,hash3(seed,...origin,0x229f61c3),d.worldFace,turnsGravity(seed,[sx,sy,sz],d.worldFace,frame.up));
     for(const n of d.members) owners[n]=c;
     if(d.worldFace>=0) crossing[d.members[0]]=d.worldFace;
   });
@@ -284,14 +290,14 @@ export function visitMacroPlacements(seedText,min,max,visit) {
   for(let y=lo[1];y<hi[1];y++) for(let z=lo[2];z<hi[2];z++) for(let x=lo[0];x<hi[0];x++) {
     if(x===0 && y===0 && z===0) {
       for(const c of new Set(sectorAt(seed,x,y,z).owners)) if(c.type!=='abyss')
-        visit(...c.origin,c,c.size,c,c.word,c.crossing);
+        visit(...c.origin,c,c.size,c,c.word,c.crossing,c.transition);
       continue;
     }
     const s=packedSector(seed,x,y,z);
     forRow(s,d=>{
       if(d.shape.type==='abyss') return;
       const ox=x*4+d.origin[0],oy=y*4+d.origin[1],oz=z*4+d.origin[2];
-      visit(ox,oy,oz,d.shape,d.size,s.frame,hash3(seed,ox,oy,oz,0x229f61c3),d.worldFace);
+      visit(ox,oy,oz,d.shape,d.size,s.frame,hash3(seed,ox,oy,oz,0x229f61c3),d.worldFace,turnsGravity(seed,[x,y,z],d.worldFace,s.frame.up));
     });
   }
 }
@@ -304,13 +310,13 @@ function sectorAt(seed,sx,sy,sz) {
 function faceData(s,n,c,coord,f) {
   const neighbor=coord.map((v,k)=>v+DIRECTIONS[f][k]), to=adjacent[n][f];
   const joined=to>=0&&s.owners[to]===c, passage=s.crossing[n]===f;
-  const kind=passage?'bridge':!joined||c.type==='abyss'?'void':c.role==='tower'?'shaft':c.role==='span'?'bridge':
+  const kind=passage ? (c.transition ? 'turn' : 'bridge') :!joined||c.type==='abyss'?'void':c.role==='tower'?'shaft':c.role==='span'?'bridge':
     c.role==='stair'?'stair':c.role==='atrium'?'court':'hall';
   const plane=coord.slice();if(positive[f]) plane[axis[f]]++;
   const socketId=`${axis[f]}:${plane}`;
-  // A sealed joint carries no orientation. Both sides report identical shared
-  // data even when the adjoining gravity plates point in opposite directions.
-  return {face:f,opposite:OPPOSITE[f],neighbor,kind,lanes:kind==='void'?[]:[2],gravity:kind==='void'?-1:s.up,
+  // A shared hinge carries both frames, instead of assigning one gravity to both sides.
+  const gravity = kind==='void'||kind==='turn' ? -1 : s.up;
+  return {face:f,opposite:OPPOSITE[f],neighbor,kind,lanes:kind==='void'?[]:[2],gravity,
     socketId,compositeId:joined?c.id:null};
 }
 export function macroPlan(seedText,mx,my,mz) {

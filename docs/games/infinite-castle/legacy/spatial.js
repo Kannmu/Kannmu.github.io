@@ -1,5 +1,6 @@
 import * as grid from './grid.js';
 import { WalkingLand, Explorer, RADIUS, GEOMETRY_EPSILON, RADIUS_SQUARED, SWEEP_EPSILON, distanceSquared, diskHit } from '../walking.js';
+import { bridgeFloors } from '../bridge-support.js';
 export { EYE } from '../walking.js';
 export { Explorer };
 const { BAND_HEIGHT, BAND_LEVELS, LEVEL, LOWEST_LEVEL, ROCK_DEPTH, SIZE, TILE, WIDTH, bandAt, coord } = grid;
@@ -61,6 +62,7 @@ export function* prepareChunkSteps(data) {
   if (detail) {
     chunk.floors = geometry.floors;
     chunk.boxes = geometry.boxes;
+    chunk.bridgeFloors = geometry.bridgeFloors;
     chunk.floorBins = yield* binsFor(chunk.floors, 7, 1, 2, 3);
     chunk.boxBins = yield* binsFor(chunk.boxes, 6, 2, 3, 5);
   }
@@ -82,6 +84,19 @@ function detailedSpan(stack, first, last) {
 }
 
 export class Land extends WalkingLand {
+  bridgeChunks = new Set();
+  install(chunk) {
+    this.bridgeChunks.delete(this.chunks.get(coord(chunk.cx,chunk.cz,chunk.cy)));
+    if (chunk.bridgeFloors?.length) {
+      chunk.bridgeOrigin = [chunk.cx*WIDTH, (chunk.cy??0)*BAND_HEIGHT, chunk.cz*WIDTH];
+      this.bridgeChunks.add(chunk);
+    }
+    return super.install(chunk);
+  }
+  drop(key) {
+    this.bridgeChunks.delete(this.chunks.get(key));
+    super.drop(key);
+  }
   detailed(stack, cy) { return detailed(stack, cy); }
   fallLimit(x, z, checkpoint) { return this.at(x, z)?.legacy ? LEGACY_FLOOR : super.fallLimit(x, z, checkpoint); }
   put(data) {
@@ -135,6 +150,8 @@ export class Land extends WalkingLand {
         }
       }
     }
+    for (const [height] of bridgeFloors(this, x, z, reach))
+      if (height >= minY && height <= maxY) highest = Math.max(highest, height);
     return highest === -Infinity ? undefined : highest;
   }
 
@@ -189,6 +206,11 @@ export class Land extends WalkingLand {
           }
         }
       }
+    }
+    if (vertical) for (const [height,depth] of bridgeFloors(this,x,z,RADIUS)) {
+      const edge = upward ? height-depth : height;
+      if (edge >= low-GEOMETRY_EPSILON && edge <= high+GEOMETRY_EPSILON)
+        hit = upward ? Math.min(hit,edge) : Math.max(hit,edge);
     }
     return hit;
   }

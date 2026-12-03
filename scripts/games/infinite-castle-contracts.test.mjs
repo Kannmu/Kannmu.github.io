@@ -32,6 +32,7 @@ test('a contradictory observation backtracks to a real solution; impossible micr
 
 test('32m macro sectors collapse coherent compounds with reciprocal vertical and horizontal sockets',()=>{
   const gravity=new Set(), types=new Set();
+  let gravityTurns=0;
   for(const seed of seeds) for(const [ox,oy,oz] of [[-4,-4,-4],[0,0,0],[8,0,-8],[16,-8,8]]) {
     for(let y=oy;y<oy+4;y++) for(let z=oz;z<oz+4;z++) for(let x=ox;x<ox+4;x++) {
       const m=macroPlan(seed,x,y,z), c=m.composites[0];
@@ -44,7 +45,12 @@ test('32m macro sectors collapse coherent compounds with reciprocal vertical and
         const n=macroPlan(seed,x+dx,y+dy,z+dz), a=m.faces[f], b=n.faces[opposite[f]];
         assert.deepEqual(a.neighbor,[x+dx,y+dy,z+dz]);
         for(const k of ['kind','lanes','socketId','gravity','compositeId']) assert.deepEqual(a[k],b[k],`${seed} ${x},${y},${z}/${f} ${k}`);
-        if(a.kind!=='void') assert.equal(m.gravityFace,n.gravityFace);
+        if(a.kind==='turn') {
+          assert.notEqual(m.gravityFace,n.gravityFace);
+          assert.equal(a.gravity,-1);
+          assert.ok(constructParts(c).some(p=>p.role==='roof'));
+          gravityTurns++;
+        } else if(a.kind!=='void') assert.equal(m.gravityFace,n.gravityFace);
       }
     }
   }
@@ -55,6 +61,7 @@ test('32m macro sectors collapse coherent compounds with reciprocal vertical and
     for(let z=-32;z<=32 && gravity.size<6;z+=8) gravity.add(macroPlan(seeds[0],x,y,z).gravityFace);
   }
   assert.equal(gravity.size,6);
+  assert.ok(gravityTurns>0);
 });
 
 test('solved five-tier pagodas descend in width; bridge stock bears on two physical portal frames',()=>{
@@ -251,9 +258,10 @@ test('eye sphere resolves initial penetration and cannot cross a visible wall ab
   const g={position:Int16Array.from([32,0,20,32,8,20,32,0,30,32,8,30],v=>v*POSITION_SCALE),index:Uint16Array.of(0,1,2,2,1,3)};
   const land=new CastleLand();land.install({cx:0,cy:0,cz:0,detail:true,...finish(buildCameraPacket(g))});
   const close=land.cameraPosition([32.1,3,24]);
-  assert.ok(close[0]>=32.179 && close[0]<32.182);
+  const radius = .25;
+  assert.ok(Math.abs(close[0] - (32 + radius)) < .002);
   const swept=land.cameraPosition([42,4,25],[28,3,24]);
-  assert.ok(swept[0]<31.821 && swept[0]>31.818);
+  assert.ok(Math.abs(swept[0] - (32 - radius)) < .002);
   assert.ok(Math.abs(swept[1]-4)<.002 && Math.abs(swept[2]-25)<.002);
 });
 

@@ -2,7 +2,7 @@ import * as T from '../../assets/vendor/three/three.module.js';
 import {BAND_BOTTOM,BAND_HEIGHT,WIDTH} from './legacy/grid.js';
 import {vistaTemplateParts} from './vista-proxy.js';
 
-const NX=96,NY=64,SLOTS=512;
+const NX=96,NY=64;
 const CUBE=[[0,4,6,2],[1,3,7,5],[0,1,5,4],[2,6,7,3],[0,2,3,1],[4,5,7,6]];
 const partsCache=new Map();
 function boxes(type,lod) {
@@ -20,7 +20,8 @@ function boxes(type,lod) {
 // Every cell depth is an upper bound on the furthest point of a single opaque
 // quad covering all four cell corners. Partial occlusion never removes geometry.
 export class VistaOcclusion {
-  constructor(vista) {
+  constructor(vista, software = false) {
+    this.software = software;
     this.v=vista;this.depth=new Float32Array(NX*NY);this.points=new Float64Array(8*3);
     this.pools=new Map();this.vp=new T.Matrix4();this.last=new T.Matrix4();this.jobs=[];
     this.bounds=new Float64Array(6);this.stats={submitted:0,tested:0,occluded:0,calls:0};
@@ -91,7 +92,7 @@ export class VistaOcclusion {
     const dx=Math.abs(m[0])*hx+Math.abs(m[4])*hy+Math.abs(m[8])*hz;
     const dy=Math.abs(m[1])*hx+Math.abs(m[5])*hy+Math.abs(m[9])*hz;
     if(this.x-dx>w+dw || this.x+dx<-(w+dw) || this.y-dy>w+dw || this.y+dy<-(w+dw)) return true;
-    if(w-dw<.12) return false;
+    if(!this.software || w-dw<.12) return false;
     const near=w-dw,far=w+dw;
     const loX=this.x-dx,hiX=this.x+dx,loY=this.y-dy,hiY=this.y+dy;
     const l=Math.max(0,Math.floor((1+loX/(loX<0?near:far))*NX/2-.001));
@@ -127,27 +128,56 @@ export class VistaOcclusion {
       }
     }
   }
-  emit(b,n,ox,oy,oz) {
-    const type=b.bank.type,key=type*16+b.kind;
-    let pool=this.pools.get(key);if(!pool){pool={count:0,pages:[]};this.pools.set(key,pool);}
-    const id=pool.count++,index=Math.floor(id/SLOTS),slot=id%SLOTS;
-    let page=pool.pages[index];
-    if(!page){
-      const style=new T.InstancedBufferAttribute(new Float32Array(SLOTS*3),3).setUsage(T.DynamicDrawUsage);
-      const geometry=new T.BufferGeometry();for(const [name,attr] of Object.entries(b.mesh.geometry.attributes)) if(name!=='vistaStyle') geometry.setAttribute(name,attr);
-      geometry.setIndex(b.mesh.geometry.index);geometry.setAttribute('vistaStyle',style);
-      const mesh=new T.InstancedMesh(geometry,b.mesh.material,SLOTS);mesh.count=0;mesh.frustumCulled=mesh.matrixAutoUpdate=false;
-      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);this.v.scene.add(mesh);pool.pages.push(page={mesh,style});
+  reserve(pool, type, capacity) {
+    const base = this.v.geometry(type, true);
+    const style = new T.InstancedBufferAttribute(new Float32Array(capacity * 3), 3).setUsage(T.DynamicDrawUsage);
+    const geometry = new T.BufferGeometry();
+    for (const [name, attr] of Object.entries(base.attributes)) geometry.setAttribute(name, attr);
+    geometry.setIndex(base.index);
+    geometry.setAttribute('vistaStyle', style);
+    const kind = type < 3 ? 3 + type : 9;
+    const mesh = new T.InstancedMesh(geometry, this.v.materials.get(kind), capacity);
+    mesh.count = 0;
+    mesh.frustumCulled = mesh.matrixAutoUpdate = false;
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    if (pool.mesh) {
+      mesh.instanceMatrix.array.set(pool.mesh.instanceMatrix.array);
+      style.array.set(pool.style.array);
+      this.release(pool);
     }
-    const out=page.mesh.instanceMatrix.array,src=b.mesh.instanceMatrix.array,i=n*16,j=slot*16;
-    for(let k=0;k<16;k++) out[j+k]=src[i+k];out[j+12]+=ox;out[j+13]+=oy;out[j+14]+=oz;
-    const a=b.style.array;page.style.setXYZ(slot,a[n*3],a[n*3+1],a[n*3+2]);
+    const batch = { mesh, style, kind, capacity };
+    Object.assign(pool, batch);
+    this.v.scene.add(mesh);
+    this.v.onDrawBatchAdded?.(batch);
+  }
+  release(pool) {
+    const { mesh } = pool;
+    this.v.onDrawBatchRemoved?.(pool);
+    mesh.removeFromParent();
+    mesh.dispose();
+    for (const name of Object.keys(mesh.geometry.attributes)) if (name !== 'vistaStyle') mesh.geometry.deleteAttribute(name);
+    mesh.geometry.setIndex(null);
+    mesh.geometry.dispose();
+  }
+  emit(b,n,ox,oy,oz,far) {
+    const type = b.bank.type;
+    let pool = this.pools.get(type);
+    if (!pool) this.pools.set(type, pool = { count: 0, capacity: 0 });
+    if (pool.count === pool.capacity) this.reserve(pool, type, Math.max(256, pool.capacity * 2));
+    const slot = pool.count++, out = pool.mesh.instanceMatrix.array, src = b.mesh.instanceMatrix.array;
+    const i = n * 16, j = slot * 16;
+    for (let k=0;k<16;k++) out[j+k]=src[i+k];
+    out[j+12]+=ox; out[j+13]+=oy; out[j+14]+=oz;
+    const a=b.style.array;
+    pool.style.setXYZ(slot,far?-a[n*3]:a[n*3],a[n*3+1],a[n*3+2]);
   }
   update(camera) {
-    this.collect();const v=this.v;this.vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    if (this.software) this.collect();
+    const v=this.v;this.vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     const dirty=this.rev!==v.revision || this.cover!==v.coverageVersion || this.nearVersion!==this.districtRev || !this.last.equals(this.vp) || v.expiring.size>0;
     if(!dirty) return;
-    this.rev=v.revision;this.cover=v.coverageVersion;this.nearVersion=this.districtRev;this.last.copy(this.vp);this.depth.fill(Infinity);this.nearDepth(camera.position);
+    this.rev=v.revision;this.cover=v.coverageVersion;this.nearVersion=this.districtRev;this.last.copy(this.vp);
+    if (this.software) { this.depth.fill(Infinity); this.nearDepth(camera.position); }
     for(const pool of this.pools.values()) pool.count=0;
     const eye=camera.position,jobs=this.jobs; jobs.length=0;
     for(const e of v.jobs.values()) {
@@ -156,7 +186,7 @@ export class VistaOcclusion {
       if(this.hidden(x,y,z,h,h,h)) continue;
       e.sortKey=(x-eye.x)**2+(y-eye.y)**2+(z-eye.z)**2;jobs.push(e);
     }
-    jobs.sort((a,b)=>a.sortKey-b.sortKey);
+    if (this.software) jobs.sort((a,b)=>a.sortKey-b.sortKey);
     let submitted=0,tested=0,occluded=0;
     for(const e of jobs) {
       const j=e.job,h=j.step/2,px=j.worldX-v.origin.x,py=j.worldY-v.origin.y,pz=j.worldZ-v.origin.z;
@@ -165,7 +195,7 @@ export class VistaOcclusion {
       for(const [b,slots] of e.slots) {
         if(!b.mesh.visible) continue;
         const type=b.bank.type,a=b.mesh.instanceMatrix.array,c=b.center,half=b.half,far=j.lod===3;
-        const occluders=boxes(type,j.lod);
+        const occluders=this.software ? boxes(type,j.lod) : null;
         for(const n of slots) {
           const i=n*16,mx=a[i+12]+ox,my=a[i+13]+oy,mz=a[i+14]+oz;
           const x=mx+a[i]*c.x+a[i+4]*c.y+a[i+8]*c.z,y=my+a[i+1]*c.x+a[i+5]*c.y+a[i+9]*c.z,z=mz+a[i+2]*c.x+a[i+6]*c.y+a[i+10]*c.z;
@@ -184,8 +214,8 @@ export class VistaOcclusion {
             partial||=ready;full&&=ready;
           }
           if(full) continue;
-          this.emit(b,n,ox,oy,oz);submitted++;
-          if(partial || Number.isFinite(e.end) || v.time<e.start+.32 || (!far?dmax>573**2:dmin<640**2||dmax>1440**2)) continue;
+          this.emit(b,n,ox,oy,oz,far);submitted++;
+          if(!occluders || partial || Number.isFinite(e.end) || v.time<e.start+.32 || (!far?dmax>573**2:dmin<640**2||dmax>1440**2)) continue;
           for(const p of occluders) {
             // Screen-area bound avoids rasterizing stock smaller than a depth cell.
             if(p.area*NX*NY < dmin*.3) break;
@@ -203,17 +233,21 @@ export class VistaOcclusion {
       }
     }
     let calls=0;
-    for(const pool of this.pools.values()) for(let k=0;k<pool.pages.length;k++) {
-      const {mesh,style}=pool.pages[k];mesh.count=Math.min(SLOTS,Math.max(0,pool.count-SLOTS*k));mesh.visible=mesh.count>0;
-      if(!mesh.visible) continue;calls++;
-      for(const a of [mesh.instanceMatrix,style]) {a.clearUpdateRanges();a.addUpdateRange(0,mesh.count*a.itemSize);a.needsUpdate=true;}
+    for (const { mesh, style, count } of this.pools.values()) {
+      mesh.count = count;
+      mesh.visible = count > 0;
+      if (!count) continue;
+      calls++;
+      for (const attribute of [mesh.instanceMatrix, style]) {
+        attribute.clearUpdateRanges();
+        attribute.addUpdateRange(0, count * attribute.itemSize);
+        attribute.needsUpdate = true;
+      }
     }
     this.stats={submitted,tested,occluded,calls};
   }
   dispose() {
-    for(const pool of this.pools.values())for(const {mesh} of pool.pages){mesh.removeFromParent();mesh.dispose();
-      for(const name of Object.keys(mesh.geometry.attributes)) if(name!=='vistaStyle') mesh.geometry.deleteAttribute(name);
-      mesh.geometry.setIndex(null);mesh.geometry.dispose();}
+    for (const pool of this.pools.values()) this.release(pool);
     this.pools.clear();this.occluders.clear();this.sampling.clear();
   }
 }

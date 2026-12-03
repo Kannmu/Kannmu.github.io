@@ -74,6 +74,7 @@ const windBell = () => fixtureGeometry((box, turn) => {
 });
 
 const fixtureTemplates = [];
+const mirrorZ = new T.Vector3(1,1,-1);
 const swingMatrix = new T.Matrix4(), swingEuler = new T.Euler();
 function fixtureMatrix(out,item,angle,x,y,z) {
   const [r,u,f]=fixtureBasis(item.dir);
@@ -87,13 +88,24 @@ function fixtureMatrix(out,item,angle,x,y,z) {
   }
   return out;
 }
+function reflectedGeometry(source) {
+  const geometry = source.clone();
+  const position = geometry.attributes.position.array, normal = geometry.attributes.normal.array;
+  const index = geometry.index.array;
+  for (let i=2;i<position.length;i+=3) { position[i] *= -1; normal[i] *= -1; }
+  for (let i=0;i<index.length;i+=3) [index[i+1],index[i+2]]=[index[i+2],index[i+1]];
+  return geometry;
+}
+const isMirrored = item => item.dir >= 24;
+
 function instanceFaces(item,angle,visit) {
   const geometry = fixtureTemplates[item.kind] ??= [brazier, windBell, shojiLeaf][item.kind]();
   const positions=geometry.attributes.position.array, ids=geometry.index.array;
   const transform=fixtureMatrix(new T.Matrix4(),item,angle,item.x,item.y,item.z);
   const vertices=[];
   const vertex=i=>vertices[i] ??= new T.Vector3().fromArray(positions,i*3).multiplyScalar(1/POSITION_SCALE).applyMatrix4(transform).toArray();
-  for (let i=0;i<ids.length;i+=3) if (visit(vertex(ids[i]),vertex(ids[i+1]),vertex(ids[i+2]))===false) break;
+  const mirrored = isMirrored(item);
+  for (let i=0;i<ids.length;i+=3) if (visit(vertex(ids[i]),vertex(ids[i+(mirrored?2:1)]),vertex(ids[i+(mirrored?1:2)]))===false) break;
 }
 
 export function unpackFixtures(values) {
@@ -124,9 +136,10 @@ export class PalaceFixtures {
     this.capacity = coarse ? 16 : 28;
     this.options = matchMedia('(prefers-reduced-motion: reduce)');
     this.matrix = new T.Matrix4();
-    // Reflected districts may mix both winding orders in one instanced draw.
-    material.side = T.DoubleSide;
-    this.batches = [brazier(), windBell(), shojiLeaf()].map((geometry,kind) => {
+    const originals = [brazier(), windBell(), shojiLeaf()];
+    const all = [...originals, ...originals.map(reflectedGeometry)];
+    this.batches = all.map((geometry, index) => {
+      const kind = index % originals.length;
       const capacity=kind===SHOJI ? 1024 : this.capacity;
       const response = new T.InstancedBufferAttribute(new Float32Array(capacity), 1).setUsage(T.DynamicDrawUsage);
       geometry.setAttribute('response', response);
@@ -136,7 +149,7 @@ export class PalaceFixtures {
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
       mesh.count = 0;
       scene.add(mesh);
-      return { mesh, response, capacity, entries: [] };
+      return { mesh, response, capacity, kind, mirrored: index >= originals.length, entries: [] };
     });
   }
 
@@ -148,12 +161,12 @@ export class PalaceFixtures {
       for (const item of fixtures) {
         if (item.kind !== SHOJI && minD > REACH_SQ) continue;
         const x = item.wx = item.x + pos.x, y = item.wy = item.y + pos.y, z = item.wz = item.z + pos.z;
-        const up = fixtureBasis(item.dir)[1];
+        const up = fixtureBasis(item.dir)[1], batch = this.batches[item.kind + (isMirrored(item) ? 3 : 0)];
         const h = item.kind===SHOJI ? LEAF.height*.5 : item.kind===WARMING ? .79 : -.54;
         const d = item.distance = (x+h*up[0]-p.x)**2 + (y+h*up[1]-p.y)**2 + (z+h*up[2]-p.z)**2;
         if (item.kind === SHOJI) {
           item.door = doors?.[leaf++];
-          this.batches[SHOJI].entries.push(item);
+          batch.entries.push(item);
           continue;
         }
         if (d >= REACH_SQ) {
@@ -169,7 +182,7 @@ export class PalaceFixtures {
           if (near && !item.close && !this.options.matches) item.swing = 1.75;
           item.close = near;
         }
-        this.batches[item.kind].entries.push(item);
+        batch.entries.push(item);
       }
     }
     for (const { entries, capacity } of this.batches) {
@@ -184,7 +197,7 @@ export class PalaceFixtures {
     let moving = false;
     const reduced = this.options.matches;
     const blend = 1 - Math.exp(-dt * 8);
-    for (const [kind, { entries, mesh, response }] of this.batches.entries()) {
+    for (const { kind, entries, mesh, response, mirrored } of this.batches) {
       mesh.count = entries.length;
       mesh.visible = mesh.count > 0;
       let transforms = false, values = false;
@@ -220,7 +233,9 @@ export class PalaceFixtures {
           values = true;
         }
         if (resampled || swaying || (kind === SHOJI && changed)) {
-          mesh.setMatrixAt(i, fixtureMatrix(this.matrix,item,angle,item.wx,item.wy,item.wz));
+          fixtureMatrix(this.matrix,item,angle,item.wx,item.wy,item.wz);
+          if (mirrored) this.matrix.scale(mirrorZ);
+          mesh.setMatrixAt(i,this.matrix);
           transforms = true;
         }
       }
@@ -237,12 +252,14 @@ export class PalaceFixtures {
   }
 
   lights(visit) {
-    for (const item of this.batches[SHOJI].entries) if(item.distance<REACH_SQ) {
-      visit(...leafCenter(item.wx,item.wy,item.wz,item.dir,item.signal),.68);
-    }
-    for (const item of this.batches[WARMING].entries) {
-      const up=fixtureBasis(item.dir)[1];
-      if (item.signal > .004) visit(item.wx+.78*up[0],item.wy+.78*up[1],item.wz+.78*up[2],item.signal*1.55);
+    for (const { kind, entries } of this.batches) {
+      if (kind === SHOJI) for (const item of entries) {
+        if (item.distance < REACH_SQ) visit(...leafCenter(item.wx,item.wy,item.wz,item.dir,item.signal),.68);
+      }
+      if (kind === WARMING) for (const item of entries) {
+        const up=fixtureBasis(item.dir)[1];
+        if (item.signal > .004) visit(item.wx+.78*up[0],item.wy+.78*up[1],item.wz+.78*up[2],item.signal*1.55);
+      }
     }
   }
 

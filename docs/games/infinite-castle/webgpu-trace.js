@@ -1,4 +1,4 @@
-// Spatial and material functions shared verbatim by probe tracing and reflection.
+// Palace surface materials and directional irradiance sampling.
 export const materialWGSL = /* wgsl */ `
 const ALBEDO = array<vec3f,13>(vec3f(.069,.034,.022),vec3f(.130,.066,.037),vec3f(.153,.035,.025),
  vec3f(.039,.035,.043),vec3f(.116,.073,.043),vec3f(.116,.073,.043),vec3f(.18,.077,.029),
@@ -20,42 +20,6 @@ fn sky(d:vec3f)->vec3f {
  let depth=smoothstep(.07,.93,-d.y); let a=pow(max(0.,dot(d,vec3f(.89,-.34,-.306))),6.);
  return mix(vec3f(.010,.007,.008),vec3f(.018,.026,.045),smoothstep(.04,.82,d.y))+depth*(vec3f(.047,.017,.008)+vec3f(.145,.044,.014)*a);
 }`;
-
-export const sceneWGSL = /* wgsl */ `
-struct Node {low:vec3f,escape:u32,high:vec3f,leaf:u32};
-struct Tri {a:vec3f,material:u32,e1:vec4f,e2:vec4f};
-struct District {offset:vec3f,root:u32,first:u32,count:u32,pad:vec2u,low:vec4f,high:vec4f};
-struct Hit {distance:f32,id:u32,index:u32,pad:u32};
-@group(0) @binding(0) var nodes:texture_2d_array<u32>;
-@group(0) @binding(1) var tris:texture_2d_array<u32>;
-@group(0) @binding(2) var<storage,read> districts:array<District>;
-fn texel(v:texture_2d_array<u32>,i:u32)->vec4u{return textureLoad(v,vec2u(i%1024u,(i/1024u)%512u),i/(1024u*512u),0);}
-fn getNode(i:u32)->Node{let a=texel(nodes,i);let b=texel(nodes,i+1u);return Node(bitcast<vec3f>(a.xyz),a.w,bitcast<vec3f>(b.xyz),b.w);}
-fn triangle(i:u32)->Tri{let a=texel(tris,i);return Tri(bitcast<vec3f>(a.xyz),a.w,bitcast<vec4f>(texel(tris,i+1u)),bitcast<vec4f>(texel(tris,i+2u)));}
-fn castRay(o:vec3f,d:vec3f,reach:f32)->Hit {
- var hit=Hit(reach,0xffffffffu,0u,0u);
- if(!(dot(d,d)>.9&&dot(d,d)<1.1&&all(abs(o)<vec3f(1e8)))){return hit;}
- let inv=select(vec3f(-1.),vec3f(1.),d>=vec3f(0.))/max(abs(d),vec3f(1e-8));
- for(var k=0u;k<arrayLength(&districts);k++) {
-   let s=districts[k]; let origin=o-s.offset; var i=0u;
-   let a0=(s.low.xyz-origin)*inv;let b0=(s.high.xyz-origin)*inv;let lo0=min(a0,b0);let hi0=max(a0,b0);
-   if(max(0.,max(lo0.x,max(lo0.y,lo0.z)))>min(hit.distance,min(hi0.x,min(hi0.y,hi0.z)))){continue;}
-   while(i<s.count){let node=getNode(s.root+2u*i); let a=(node.low-origin)*inv;let b=(node.high-origin)*inv;
-     let lo=min(a,b);let hi=max(a,b);
-     if(max(0.,max(lo.x,max(lo.y,lo.z)))>min(hit.distance,min(hi.x,min(hi.y,hi.z)))){i=max(i+1u,node.escape);continue;}
-     i++;if(node.leaf==0xffffffffu){continue;}
-     let first=s.first+3u*(node.leaf&0xffffffu);let last=first+3u*(node.leaf>>24u);
-     for(var j=first;j<=last;j+=3u){let t=triangle(j);let h=cross(d,t.e2.xyz);let det=dot(t.e1.xyz,h);
-       if(abs(det)<1e-8){continue;} let rel=origin-t.a;let u=dot(rel,h)/det;let q=cross(rel,t.e1.xyz);
-       let v=dot(d,q)/det;let distance=dot(t.e2.xyz,q)/det;
-       if(u>=0.&&v>=0.&&u+v<=1.&&distance>.015&&distance<hit.distance){hit=Hit(distance,t.material&255u,j,k);}
-     }
-   }
- }
- return hit;
-}
-fn hitNormal(hit:Hit,d:vec3f)->vec3f {let t=triangle(hit.index);let n=normalize(cross(t.e1.xyz,t.e2.xyz));return select(n,-n,dot(n,d)>0.);}
-`;
 
 export const probesWGSL = /* wgsl */ `
 struct Grid {origin:vec3f,spacing:f32,ring:vec3i,unused:i32};

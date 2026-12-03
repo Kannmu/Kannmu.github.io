@@ -43,7 +43,24 @@ export class PalaceMesh extends MeshWriter {
     this.macroFaces = [];
     this.railPosts = new Set();
     this.timberInstances = [];
+    this.orientedTimbers = [];
+    this.bridgeFloors = [];
+    this.timberBounds = [Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity];
     this.ornate = detail;
+  }
+  bridgeFloor(...record) { if (this.detail) this.bridgeFloors.push(...record); }
+  orientedBox(center, axes, material, shade, contact = true) {
+    this.orientedTimbers.push(...center, ...axes.flat(), material * 8 + shade);
+    for (let k = 0; k < 3; k++) {
+      const r = (Math.abs(axes[0][k])+Math.abs(axes[1][k])+Math.abs(axes[2][k]))*.5;
+      this.timberBounds[k] = Math.min(this.timberBounds[k], center[k]-r);
+      this.timberBounds[k+3] = Math.max(this.timberBounds[k+3], center[k]+r);
+    }
+    if (!this.detail || !contact) return;
+    const vertices = Array.from({ length: 8 }, (_, m) => center.map((v,k) =>
+      v + axes[0][k]*(m&1 ? .5 : -.5) + axes[1][k]*(m&2 ? .5 : -.5) + axes[2][k]*(m&4 ? .5 : -.5)));
+    for (const face of [[0,4,6,2],[1,3,7,5],[0,1,5,4],[2,6,7,3],[0,2,3,1],[4,5,7,6]])
+      this.skin(face.map(i => vertices[i]));
   }
   skin(points) {
     if (!this.detail) return;
@@ -77,7 +94,7 @@ export class PalaceMesh extends MeshWriter {
   }
   block(x0, y0, z0, x1, y1, z1, material, shade = 4, mask = 63) {
     const w=x1-x0, h=y1-y0, d=z1-z0;
-    if (!this.detail && (material === S.beam || material === S.lacquer) &&
+    if (!this.detail && mask === 63 && (material === S.beam || material === S.lacquer) &&
         Math.min(w,h,d) > .015 && ((h > .65 && w < .42 && d < .42) ||
         (h < .31 && Math.min(w,d) < .55 && Math.max(w,d) > .65))) {
       this.timberInstances.push((x0+x1)/2,(y0+y1)/2,(z0+z1)/2,w,h,d,material*8+shade);
@@ -980,6 +997,12 @@ export function* buildPalaceMesh(cells, detail, macro = {}) {
   packed.macroBoxes = Float32Array.from(mesh.macroBoxes);
   packed.macroFaces = Float32Array.from(mesh.macroFaces);
   if (detail) Object.assign(packed, yield* packFlightFaces(mesh));
-  else packed.timberInstances = Float32Array.from(mesh.timberInstances);
+  packed.timberInstances = Float32Array.from(mesh.timberInstances);
+  packed.orientedTimbers = Float32Array.from(mesh.orientedTimbers);
+  packed.bridgeFloors = Float32Array.from(mesh.bridgeFloors);
+  if (packed.orientedTimbers.length) for (let k=0;k<3;k++) {
+    packed.bounds[k] = Math.min(packed.bounds[k], mesh.timberBounds[k]);
+    packed.bounds[k+3] = Math.max(packed.bounds[k+3], mesh.timberBounds[k+3]);
+  }
   return packed;
 }

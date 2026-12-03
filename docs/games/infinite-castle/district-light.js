@@ -8,8 +8,6 @@ export const voxelHeightOffset = cy => (Math.round((cy ?? 0) * BAND_HEIGHT * 10)
 // Chunk-local metre coordinates fit in signed nine bits (packed render vertices
 // are Int16 / 250). No absolute world coordinate enters this key.
 const key = (x, y, z) => (x + 256) | ((y + 256) << 9) | ((z + 256) << 18);
-const colors = { 2: [1.12, .53, .18], 4: [4.1, 1.8, .42], 8: [.07, .033, .018] };
-const cubeFaces = [[0, 4, 6, 2], [1, 3, 7, 5], [0, 1, 5, 4], [2, 6, 7, 3], [0, 2, 3, 1], [4, 5, 7, 6]];
 
 // Conservative triangle raster on its dominant plane. Projected edge tests
 // include each voxel's footprint, so a thin eave or paper screen cannot vanish
@@ -36,8 +34,8 @@ function raster(a, b, c, flag, mark) {
   }
 }
 
-export function* buildLightingPacket(g, rayScene, cy = 0) {
-  const {macroBoxes: boxes=[], macroFaces: faces=[], position, palette, index, timberInstances: timbers=[]}=g;
+export function* buildLightingPacket(g, cy = 0) {
+  const {macroBoxes: boxes=[], macroFaces: faces=[], position, palette, index}=g;
   const vox = new Map(), yShift=voxelHeightOffset(cy), shifted=([x,y,z])=>[x,y+yShift,z];
   const mark=(x,y,z,flags)=>{const k=key(x,y,z); vox.set(k,(vox.get(k)||0)|flags);};
   // Only the structural writer knows whether a solid is a wall or a thin rail.
@@ -53,33 +51,12 @@ export function* buildLightingPacket(g, rayScene, cy = 0) {
     raster(p(0),p(3),p(6),1,mark);
     if((i/9&255)===255) yield;
   }
-  // Ray queries, unlike the voxel macro mask, see the actual visible triangles.
-  const count=index.length/3+12*timbers.length/7;
-  const rays=rayScene ? new Float32Array(count*12) : null;
-  const materials=rayScene ? new Uint8Array(count) : null;
   const source=m=>m===4 ? 2 : m===5 ? 8 : m===6 ? 4 : 0;
-  let cursor=0;
-  function ray(a,b,c,material,flags) {
-    if(!rays) return;
-    rays.set(a,cursor); rays.set(b,cursor+3); rays.set(c,cursor+6);
-    if(flags) rays.set(colors[flags],cursor+9);
-    materials[cursor/12]=material; cursor+=12;
-  }
   const vertex=id=>[position[3*id]/POSITION_SCALE,position[3*id+1]/POSITION_SCALE,position[3*id+2]/POSITION_SCALE];
   for(let i=0;i<index.length;i+=3) {
     const emit=source(palette[index[i]]>>>3);
-    if(emit || rays) {
-      const a=vertex(index[i]),b=vertex(index[i+1]),c=vertex(index[i+2]);
-      if(emit) raster(shifted(a),shifted(b),shifted(c),emit,mark);
-      ray(a,b,c,Math.round((palette[index[i]]+palette[index[i+1]]+palette[index[i+2]])/3),emit);
-    }
+    if (emit) raster(shifted(vertex(index[i])), shifted(vertex(index[i+1])), shifted(vertex(index[i+2])), emit, mark);
     if((i/3&1023)===1023) yield;
-  }
-  if(rays) for(let i=0;i<timbers.length;i+=7) {
-    const [x,y,z,w,h,d,m]=timbers.subarray(i,i+7);
-    const p=Array.from({length:8},(_,k)=>[x+(k&1?.5:-.5)*w,y+(k&2?.5:-.5)*h,z+(k&4?.5:-.5)*d]);
-    for(const [a,b,c,e] of cubeFaces) {ray(p[a],p[b],p[c],m,0); ray(p[a],p[c],p[e],m,0);}
-    if((i/7&255)===255) yield;
   }
   for(let i=0;i<g.lamps.length;i+=4) mark(Math.floor(g.lamps[i]),Math.floor(g.lamps[i+1]+yShift),Math.floor(g.lamps[i+2]),4);
   const lightVoxels=new Int16Array(vox.size*4);
@@ -88,5 +65,5 @@ export function* buildLightingPacket(g, rayScene, cy = 0) {
     lightVoxels[j++]=(k&511)-256; lightVoxels[j++]=((k>>>9)&511)-256; lightVoxels[j++]=(k>>>18)-256; lightVoxels[j++]=flags;
     if ((j&16383)===0) yield;
   }
-  return rays ? {lightVoxels,lightTriangles:rays,lightMaterials:materials} : {lightVoxels};
+  return { lightVoxels };
 }
