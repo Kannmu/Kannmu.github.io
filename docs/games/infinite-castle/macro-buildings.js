@@ -29,12 +29,12 @@ export const SHAPES = [
 
 // A composite's minimum occupied lattice corner is not necessarily its local
 // origin: for a negative basis column the local origin is on the far face.
-export function makeComposite(seed, origin, shape, up, turn, word, crossing = -1) {
+export function makeComposite(seed, origin, shape, up, turn, word, crossing = -1, transition = false) {
   const { basis, yaw, roll } = macroFrame(up, turn), size = worldSize(shape.size,basis);
   const localSize = shape.size.map(n => n*32);
   const anchor = origin.map((n,d) => 32*n - basis.reduce((v,col,j) => v + Math.min(0,col[d]*localSize[j]),0));
   return { id:`${seed}:${origin}:${shape.role}:${up}:${turn}`, type:shape.type,role:shape.role,origin,size,
-    up,turn,basis,yaw,roll,anchor,localSize,word,crossing };
+    up,turn,basis,yaw,roll,anchor,localSize,word,crossing,transition };
 }
 
 // This is the single structural bill of materials, not a second skyline
@@ -64,15 +64,19 @@ export function constructParts(c,centered=false) {
   function storey(x,bottom,z,sx,sy,sz) {
     for (const side of [-1,1]) put('bearing',x,bottom+.26,z+side*sz*.35,sx+2,.52,.52);
     put('floor',x,bottom+.64,z,sx+2,.24,sz+2);
-    put('body',x,bottom+.76+sy/2,z,sx,sy,sz);
+    put('body',x,bottom+.76+sy/2,z,sx,sy,sz,2);
     put('roof',x,bottom+.76+sy+1.6,z,sx+4.4,3.2,sz+4.4,1);
   }
   if (role === 'tower') {
     for (let i=0;i<5;i++) {
       const width=23-i*2.7;
-      storey(w/2,4+i*16,d/2,width,12.1,width*.94);
+      const bottom=4+i*16;
+      storey(w/2,bottom,d/2,width,12.1,width*.94);
+      if (i<4) for (const x of [-1,1]) for (const z of [-1,1])
+        put('column',w/2+x*2.25,bottom+8.64,d/2+z*2.25,.33,16.24,.33);
     }
     put('spire',w/2,88.25,d/2,.85,8.5,.85);
+    put('bearing',w/2,84.03,d/2,1.5,1.05,1.5);
   } else if (role === 'hall') {
     for (let i=0;i<3;i++) storey(w/2,2.4+i*9.25,d/2,47-i*3.4,5.25,34-i*3.3);
   } else if (role === 'atrium') {
@@ -99,6 +103,17 @@ export function constructParts(c,centered=false) {
         cross('landing',u,top-stock/2,side*(width/2+1.1),7,stock,2.2);
         cross('column',u,8.05,v,2,12.1,1.6);
         cross('footing',u,1.5,v,3,1,2.7);
+      }
+    }
+    if (c.transition) {
+      // The shared bridge slot forces a pavilion on both sides of a gravity
+      // joint. Its hinge is centred in the open lane and both roof halves
+      // are carried by the same portal stock as the deck.
+      for (const sign of [-1,1]) {
+        const u=sign*(length*.5-3.5);
+        cross('roof',u,21.68,0,6.9,1.8,width+2.8);
+        for (const side of [-1,1]) cross('column',u,18.42,side*(width/2+.5),.56,4.84,.56);
+        cross('bearing',u,20.78,0,2.3,.42,width+2.6);
       }
     }
     // Open the rails onto both end platforms. Rail stock terminates flush

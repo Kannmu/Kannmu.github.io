@@ -1,5 +1,6 @@
 import * as T from '../../assets/vendor/three/three.module.js';
 
+import { BAND_HEIGHT, WIDTH } from './legacy/grid.js';
 import { NX, NY, NZ, CELL, LIMIT, EMPTY, buildClusters } from './cluster-grid.js';
 
 const WORKER_URL = './cluster-lights.worker.min.js';
@@ -46,6 +47,8 @@ export class CastleLights {
     this.lastCell = '';
     this.lastSource = null;
     this.version = 0;
+    this.pages = new Map();
+    this.changedPages = new Map();
     this.localTest = typeof Worker === 'undefined' && typeof process !== 'undefined';
     try {
       if (typeof Worker !== 'undefined') {
@@ -55,6 +58,13 @@ export class CastleLights {
         this.worker.onmessage = ({ data }) => {
           if (data.id !== this.pending || this.disposed) return;
           this.pending = 0;
+          const received = this.sentAnchor;
+          if (data.anchor && received && this.anchor !== received) {
+            // The previous grid stays valid in the new local frame until the worker catches up.
+            const delta = received.map((v,k) => (v-this.anchor[k])*(k===1?BAND_HEIGHT:WIDTH));
+            for (let k=0;k<3;k++) data.origin[k] += delta[k];
+            for (let i=0;i<data.count*4;i+=4) for (let k=0;k<3;k++) data.data[i+k] += delta[k];
+          }
           this.apply(data);
         };
         this.worker.onerror = event => { event.preventDefault(); this.worker?.terminate(); this.worker = null; this.pending = 0; };
@@ -76,14 +86,78 @@ export class CastleLights {
     this.origin.fromArray(result.origin);
     this.count = result.count;
     this.version++;
-    this.dirty = false;
     this.table.needsUpdate = this.grid.needsUpdate = this.edges.needsUpdate = true;
     this.onUpdate?.();
   }
 
   invalidate() { this.dirty = true; }
 
+  install(chunk, lamps) {
+    if (!lamps?.length) return;
+    const { cx, cy = 0, cz } = chunk, key = `${cx}/${cy}/${cz}`;
+    const page = { key, at: [cx, cy, cz], lamps };
+    this.pages.set(chunk, page);
+    this.changedPages.set(key, page);
+    this.invalidate();
+  }
+
+  drop(chunk) {
+    const page = this.pages.get(chunk);
+    if (!page) return;
+    this.pages.delete(chunk);
+    this.changedPages.set(page.key, { key: page.key });
+    this.invalidate();
+  }
+
+  rebase(x, y, z) {
+    const previous = this.anchor;
+    this.anchor = [x, y, z];
+    if (!previous) return;
+    const dx = (previous[0] - x) * WIDTH, dy = (previous[1] - y) * BAND_HEIGHT, dz = (previous[2] - z) * WIDTH;
+    this.origin.x += dx;
+    this.origin.y += dy;
+    this.origin.z += dz;
+    for (let i = 0; i < (this.count ?? 0) * 4; i += 4) {
+      this.data[i] += dx;
+      this.data[i + 1] += dy;
+      this.data[i + 2] += dz;
+    }
+    this.table.needsUpdate = true;
+    this.version++;
+    this.invalidate();
+  }
+
+  updateResident(p, fixtures, anchorY) {
+    const anchor = this.anchor;
+    const cell = `${Math.floor(p.x/CELL)+anchor[0]*(WIDTH/CELL)},${Math.floor((p.y+anchorY)/CELL)},${Math.floor(p.z/CELL)+anchor[2]*(WIDTH/CELL)}`;
+    if (!this.dirty && cell === this.lastCell) return;
+    if (this.pending || !this.worker) return;
+    const values = [];
+    fixtures.lights((x,y,z,power) => { if (power > 0) values.push(x,y,z,power); });
+    const hash = sourceHash(values);
+    if (hash === this.lastHash && cell === this.lastCell && !this.changedPages.size && this.sentAnchor === anchor) {
+      this.dirty = false;
+      return;
+    }
+    const source = new Float32Array(values);
+    const pages = [...this.changedPages.values()].map(page => page.lamps ? { ...page, lamps: page.lamps.slice() } : page);
+    this.lastCell = cell;
+    this.lastHash = hash;
+    this.sentAnchor = anchor;
+    this.dirty = false;
+    this.pending = ++this.request;
+    try {
+      this.worker.postMessage({ id: this.pending, source, x:p.x, y:p.y, z:p.z, anchorY, anchor, pages },
+        [source.buffer, ...pages.flatMap(page => page.lamps ? [page.lamps.buffer] : [])]);
+      this.changedPages.clear();
+    } catch (error) {
+      this.pending = 0;
+      this.onFailure?.(error);
+    }
+  }
+
   update(p, chunks, fixtures, anchorY = 0) {
+    if (this.anchor && !this.localTest) return this.updateResident(p, fixtures, anchorY);
     const cell = `${Math.floor(p.x / CELL)},${Math.floor((p.y + anchorY) / CELL)},${Math.floor(p.z / CELL)}`;
     if (!this.dirty && cell === this.lastCell) return;
     let packed = this.lastSource;

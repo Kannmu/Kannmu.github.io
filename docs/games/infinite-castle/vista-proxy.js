@@ -1,17 +1,17 @@
-import { BAND_HEIGHT,WIDTH } from '../foldlight/grid.js';
+import { BAND_HEIGHT,WIDTH } from './legacy/grid.js';
 import { visitMacroPlacements } from './macro-wfc.js';
 import { DIRECTIONS,SHAPES,buildingOffset,constructParts,makeComposite } from './macro-buildings.js';
 
 // Primitives 0/1/2 are timber, roof, and emissive ribbon. A packet record
-// 3..11 is an instance of a fixed metre-space template, NOT a bounding box.
+// 3..13 is an instance of a fixed metre-space template, NOT a bounding box.
 export const VISTA_STRIDE=10;
-const roles=['gallery','atrium','hall','tower','span','stair','cluster','crossing','crossing'];
-export const VISTA_TEMPLATE_FIRST=3,VISTA_TEMPLATE_LAST=11;
+const roles=['gallery','atrium','hall','tower','span','stair','cluster','crossing','crossing','crossing','crossing'];
+export const VISTA_TEMPLATE_FIRST=3,VISTA_TEMPLATE_LAST=13;
 const byRole=new Map(roles.slice(0,8).map((role,i)=>[role,3+i]));
 const templates=new Map();
 function templateId(c) {
   const alongZ=c.role==='crossing' && c.basis[2].some((v,i)=>v && DIRECTIONS[c.crossing][i]);
-  return alongZ?11:byRole.get(c.role);
+  return c.transition ? (alongZ ? 13 : 12) : alongZ ? 11 : byRole.get(c.role);
 }
 
 // Fit the sloping LOD profile of one flight to the exact min/max tread
@@ -34,11 +34,11 @@ function flightProfile(treads) {
 // directly for ALL buildings of this type. Five discrete pagoda eaves and the
 // atrium's 45m open core survive all the way to the outermost shell.
 export function vistaTemplateParts(id,lod) {
-  if(id<3 || id>11 || !Number.isInteger(id)) throw RangeError(`Unknown vista template ${id}`);
+  if(id<3 || id>VISTA_TEMPLATE_LAST || !Number.isInteger(id)) throw RangeError(`Unknown vista template ${id}`);
   const key=id*4+lod;
   if(templates.has(key)) return templates.get(key);
   const role=roles[id-3],shape=SHAPES.find(s=>s.role===role);
-  const c=makeComposite(0,[0,0,0],shape,4,0,0,id===11?2:1),center=c.localSize.map(v=>v*.5);
+  const c=makeComposite(0,[0,0,0],shape,4,0,0,id===11||id===13?2:1,id>=12),center=c.localSize.map(v=>v*.5);
   const raw=constructParts(c,true),parts=[],railGroups=new Map();
   let flight=[];
   const bridge=role==='span' || role==='crossing';
@@ -81,13 +81,13 @@ export function buildVistaPacket(job) {
   const low=[worldX-width/2,worldY-height/2,worldZ-width/2];
   const high=[worldX+width/2,worldY+height/2,worldZ+width/2];
   const out=[];
-  visitMacroPlacements(seed,low,high,(ox,oy,oz,shape,size,frame,word,crossing)=>{
+  visitMacroPlacements(seed,low,high,(ox,oy,oz,shape,size,frame,word,crossing,transition)=>{
     const {basis,yaw,roll}=frame, offset=buildingOffset({role:shape.role,word});
     const x=(ox+size[0]*.5)*32+offset[0]*basis[0][0]+offset[2]*basis[2][0];
     const y=(oy+size[1]*.5)*32+offset[0]*basis[0][1]+offset[2]*basis[2][1];
     const z=(oz+size[2]*.5)*32+offset[0]*basis[0][2]+offset[2]*basis[2][2];
     if(x<low[0]||x>=high[0]||y<low[1]||y>=high[1]||z<low[2]||z>=high[2]) return;
-    out.push(x-worldX,y-worldY,z-worldZ,1,1,1,yaw,roll,templateId({role:shape.role,basis,crossing}),.28+(word&255)/512);
+    out.push(x-worldX,y-worldY,z-worldZ,1,1,1,yaw,roll,templateId({role:shape.role,basis,crossing,transition}),.28+(word&255)/512);
   });
   return Float32Array.from(out);
 }

@@ -1,10 +1,11 @@
-import { navigation } from '../foldlight/navigation.js';
-import { EYE, Explorer } from '../foldlight/spatial.js';
+import { navigation } from './navigation.js';
+import { EYE, Explorer } from './legacy/spatial.js';
 import { CastleLand } from './collision.js';
-import { BAND_HEIGHT, WIDTH } from '../foldlight/grid.js';
+import { BAND_HEIGHT, WIDTH } from './legacy/grid.js';
 import { cleanSeed } from './seed.js';
 import { PalaceStream, districtAt } from './stream.js';
 import { Glider, liftControls } from './flight.js';
+import { CastlePerformanceHud } from './performance-hud.js';
 
 const $ = id => document.getElementById(id);
 const root = $('castle'), scene = $('scene'), canvas = $('city'), pauseMenu = $('pause-menu');
@@ -13,6 +14,7 @@ const altitude = $('altitude'), position = $('position');
 const title = $('title-screen'), panorama = $('panorama');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const words = JSON.parse($('words').textContent);
+const perf = new CastlePerformanceHud($('performance'), words.performance);
 const coarse = matchMedia('(pointer: coarse)').matches;
 const locale = document.documentElement.lang;
 const integer = new Intl.NumberFormat(locale, { maximumFractionDigits: 0, useGrouping: false });
@@ -58,12 +60,16 @@ function syncSeed(seed) {
   }
 }
 
+perf.details.addEventListener('toggle', () => { if (view) view.measureGpu = perf.details.open; wake(); });
+
 const lift = liftControls(canvas, $('rise'), $('sink'), () => session === 'playing' && player?.fly, wake);
 document.addEventListener('keydown', event => {
-  if (event.code !== 'KeyV' || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.isComposing ||
+  if (!['KeyV', 'KeyP'].includes(event.code) || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.isComposing ||
       session !== 'playing' || document.activeElement !== canvas && document.pointerLockElement !== canvas) return;
   event.preventDefault();
-  if (!event.repeat) toggleMode();
+  if (event.repeat) return;
+  if (event.code === 'KeyP') perf.details.open = !perf.details.open;
+  else toggleMode();
 }, { capture: true });
 
 const nav = navigation(canvas, $('stick'), Object.fromEntries(['jump', 'crouch', 'sprint'].map(id => [id, $(id)])), {
@@ -111,6 +117,7 @@ function stopFrame() {
   cancelAnimationFrame(frame);
   clearTimeout(previewTimer);
   frame = last = previewTimer = previewLast = 0;
+  perf.reset();
 }
 
 function showPanorama() {
@@ -182,10 +189,10 @@ async function prepare(seed) {
     const [readyView, start] = await Promise.all([initializingView, stream.entryPoint(wellEntry)]);
     if (request !== revision) return;
     view = readyView;
+    view.measureGpu = perf.details.open;
     root.dataset.backend = view.backend;
     origin = { x: start.x, y: start.y, z: start.z, yaw: start.yaw, pitch: start.pitch };
     titleDistrict = districtAt(origin);
-    stream.setRendererCapabilities({ webgpu: view.backend === 'webgpu' });
     stream.view = view;
     stream.focus(origin);
     activity();
@@ -306,6 +313,7 @@ function drawPreview(now, dt, spawn) {
 function tick(now) {
   frame = 0;
   if (!view || !stream || !activePage()) { last = previewLast = 0; return; }
+  const start = performance.now();
   const dt = last ? Math.min((now - last) * .001, .075) : 1 / 60;
   last = now;
   try {
@@ -329,7 +337,9 @@ function tick(now) {
     cameraEye = land.cameraPosition([player.cameraX, player.cameraY, player.cameraZ], cameraEye);
     view.pose(...cameraEye, player.yaw, player.pitch);
     const moving = player.moving() || axes.side || axes.forward || vertical || axes.turn || axes.tilt;
+    const frameNumber = view.frameNumber;
     const animating = view.draw(dt, moving);
+    if (view.frameNumber !== frameNumber) perf.record(now, performance.now() - start, view, stream);
     readout(now, !moving);
     if (rest || moving || animating || doorsMoving) wake();
     else last = 0;

@@ -48,10 +48,16 @@
   </div>
 
   <div id="state-hud">
+    <div class="castle-telemetry">
     <dl class="castle-readout">
       <div><dt>{{ t.words.altitude | escape }}</dt><dd id="altitude">— m</dd></div>
       <div><dt>{{ t.words.position | escape }}</dt><dd id="position">X — / Z —</dd></div>
     </dl>
+    <details id="performance" class="castle-performance">
+      <summary aria-keyshortcuts="P">— FPS</summary>
+      <pre aria-label="{{ t.words.performance.name | escape }}"><code></code></pre>
+    </details>
+    </div>
     <div class="castle-hud-actions">
       <button id="toggle-mode" class="castle-action castle-mode" type="button" aria-label="{{ t.mode_switch_name | escape }}" aria-pressed="false" aria-keyshortcuts="V M">
         {% include ui-icon.html name='focus' class='castle-mode-walk' %}{% include ui-icon.html name='plane' class='castle-mode-fly' %}<span id="mode-label">{{ t.words.walk | escape }}</span>

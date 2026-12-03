@@ -1,22 +1,23 @@
 import * as T from '../../assets/vendor/three/three.module.js';
-import { BAND_HEIGHT, WIDTH } from '../foldlight/grid.js';
+import { BAND_HEIGHT, WIDTH } from './legacy/grid.js';
 import { voxelHeightOffset } from './district-light.js';
 
-const N=64, V=N*N*N, half=T.DataUtils.toHalfFloat;
+const N=64, TILE_COUNT=8, SIDE=N*TILE_COUNT, V=N*N*N, half=T.DataUtils.toHalfFloat;
+const atlasIndex=(x,y,z) => x+(z%TILE_COUNT)*N+(y+Math.floor(z/TILE_COUNT)*N)*SIDE;
 
 export function createCascade(scale) {
   const pixels=new Uint16Array(V*4);
-  const source=new T.Data3DTexture(pixels,N,N,N);
+  const source=new T.DataTexture(pixels,SIDE,SIDE,T.RGBAFormat,T.HalfFloatType);
   source.format=T.RGBAFormat; source.type=T.HalfFloatType;
   source.minFilter=source.magFilter=T.NearestFilter;
-  const target=()=>new T.WebGL3DRenderTarget(N,N,N,{type:T.HalfFloatType,format:T.RGBAFormat,
+  const target=()=>new T.WebGLRenderTarget(SIDE,SIDE,{type:T.HalfFloatType,format:T.RGBAFormat,
     minFilter:T.LinearFilter,magFilter:T.LinearFilter,generateMipmaps:false,depthBuffer:false,stencilBuffer:false});
   // One published volume stays readable while the two work volumes alternate.
   return {scale,o:[0,0,0],pixels,source,published:target(),ping:target(),pong:target()};
 }
 function index(l,x,y,z) {
   x=Math.floor((x-l.o[0])/l.scale); y=Math.floor((y-l.o[1])/l.scale); z=Math.floor((z-l.o[2])/l.scale);
-  return x<0 || y<0 || z<0 || x>=N || y>=N || z>=N ? -1 : 4*(x+N*y+N*N*z);
+  return x<0 || y<0 || z<0 || x>=N || y>=N || z>=N ? -1 : 4*atlasIndex(x,y,z);
 }
 function inject(p,i,r,g,b) {
   // Positive half-floats retain unsigned ordering.
@@ -50,19 +51,24 @@ export function* prepareCascade(l,chunks,point,cx=0,cy=0,cz=0) {
   }
   l.source.needsUpdate=true;
 }
-const propagation=`uniform highp sampler3D uSource,uPrevious;
-  uniform int uLayer;
+const atlasGLSL = `
+ivec2 radianceAddress(ivec3 p) {
+  return p.xy + ivec2(p.z & 7,p.z >> 3)*64;
+}`;
+const propagation=`uniform highp sampler2D uSource,uPrevious;
+  ${atlasGLSL}
   const ivec3 adj[6]=ivec3[6](ivec3(-1,0,0),ivec3(1,0,0),ivec3(0,-1,0),ivec3(0,1,0),ivec3(0,0,-1),ivec3(0,0,1));
   void main(){
-    ivec3 p=ivec3(gl_FragCoord.xy,uLayer);
-    vec4 seed=texelFetch(uSource,p,0);
+    ivec2 uv=ivec2(gl_FragCoord.xy), tile=uv/64;
+    ivec3 p=ivec3(uv%64,tile.x+tile.y*8);
+    vec4 seed=texelFetch(uSource,uv,0);
     vec3 incoming=vec3(0.);
     if(seed.a<.5){
-      vec3 self=texelFetch(uPrevious,p,0).rgb;
+      vec3 self=texelFetch(uPrevious,uv,0).rgb;
       for(int k=0;k<6;k++) {
         ivec3 q=p+adj[k];
         if(any(lessThan(q,ivec3(0))) || any(greaterThanEqual(q,ivec3(64)))) continue;
-        vec4 v=texelFetch(uPrevious,q,0);
+        vec4 v=texelFetch(uPrevious,radianceAddress(q),0);
         incoming+=v.rgb+self*v.a*vec3(.44,.27,.16);
       }
     }
@@ -71,19 +77,22 @@ const propagation=`uniform highp sampler3D uSource,uPrevious;
 
 export class CastleRadiance {
   constructor(renderer) {
-    this.renderer=renderer; this.levels=[createCascade(1),createCascade(4)]; this.chunks=new Map(); this.dirty=true;
+    this.renderer=renderer;
+    this.supported=renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
+    this.levels=[createCascade(1),createCascade(4)]; this.chunks=new Map(); this.dirty=true;
     this.uniforms={uCastleVoxelNear:{value:this.levels[0].published.texture},uCastleVoxelFar:{value:this.levels[1].published.texture},
       uCastleVoxelNearOrigin:{value:new T.Vector4(0,0,0,1)},uCastleVoxelFarOrigin:{value:new T.Vector4(0,0,0,4)},uCastleVoxelEnabled:{value:0}};
-    const material=new T.ShaderMaterial({uniforms:{uSource:{value:null},uPrevious:{value:null},uLayer:{value:0}},
+    const material=new T.ShaderMaterial({uniforms:{uSource:{value:null},uPrevious:{value:null}},
       vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:propagation,
       depthTest:false,depthWrite:false,blending:T.NoBlending,toneMapped:false});
-    this.scene=new T.Scene(); this.camera=new T.Camera();
+    this.scene=new T.Scene(); this.camera=new T.OrthographicCamera(-1,1,1,-1,0,1);
     this.triangle=new T.Mesh(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3)),material);
     this.triangle.frustumCulled=false; this.scene.add(this.triangle);
   }
   async precompile() {
+    if (!this.supported) return;
     const r=this.renderer, saved=r.getRenderTarget();
-    r.setRenderTarget(this.levels[0].ping,0);
+    r.setRenderTarget(this.levels[0].ping);
     try { await r.compileAsync(this.scene,this.camera); } finally { r.setRenderTarget(saved); }
   }
   install(chunk,{bounds,lightVoxels,lamps}) { this.chunks.set(chunk,{bounds,lightVoxels,lamps}); this.dirty=true; }
@@ -95,17 +104,15 @@ export class CastleRadiance {
       for(let pass=0;pass<3;pass++) {
         const target=pass===1 ? l.pong : l.ping;
         const previous=pass===0 ? l.source : pass===1 ? l.ping.texture : l.pong.texture;
-        for(let base=0;base<N;base+=8) {
-          const saved=r.getRenderTarget(),layer=r.getActiveCubeFace(),mip=r.getActiveMipmapLevel();
-          try {
-            for(let z=base;z<base+8;z++) {
-              u.uSource.value=l.source; u.uPrevious.value=previous; u.uLayer.value=z;
-              this.triangle.material.uniformsNeedUpdate=true;
-              r.setRenderTarget(target,z); r.render(this.scene,this.camera);
-            }
-          } finally { r.setRenderTarget(saved,layer,mip); }
-          yield;
-        }
+        const saved=r.getRenderTarget(),layer=r.getActiveCubeFace(),mip=r.getActiveMipmapLevel();
+        try {
+          u.uSource.value=l.source;
+          u.uPrevious.value=previous;
+          this.triangle.material.uniformsNeedUpdate=true;
+          r.setRenderTarget(target);
+          r.render(this.scene,this.camera);
+        } finally { r.setRenderTarget(saved,layer,mip); }
+        yield;
       }
     }
     for(const [i,l] of this.levels.entries()) {
@@ -116,6 +123,7 @@ export class CastleRadiance {
     this.uniforms.uCastleVoxelEnabled.value=1;
   }
   update(p,cx=0,cy=0,cz=0) {
+    if (!this.supported) return false;
     const pos=[p.x,p.y,p.z];
     const cell=[p.x+cx*WIDTH,p.y+cy*BAND_HEIGHT,p.z+cz*WIDTH].map(v=>Math.floor(v/8)).join(',');
     if(!this.anchor || cx!==this.anchor[0] || cy!==this.anchor[1] || cz!==this.anchor[2]) {
@@ -145,7 +153,16 @@ export class CastleRadiance {
 }
 
 export const radianceGLSL = /* glsl */`
-uniform highp sampler3D uCastleVoxelNear, uCastleVoxelFar;
+uniform highp sampler2D uCastleVoxelNear, uCastleVoxelFar;
+${atlasGLSL}
+vec4 sampleRadiance(sampler2D voxels,vec3 q) {
+  vec3 p=clamp(q*64.-.5,vec3(0.),vec3(63.));
+  int lo=int(p.z),hi=min(63,lo+1);
+  vec2 uv=p.xy+.5;
+  vec4 a=textureLod(voxels,(vec2(radianceAddress(ivec3(0,0,lo)))+uv)/512.,0.);
+  vec4 b=textureLod(voxels,(vec2(radianceAddress(ivec3(0,0,hi)))+uv)/512.,0.);
+  return mix(a,b,fract(p.z));
+}
 uniform vec4 uCastleVoxelNearOrigin, uCastleVoxelFarOrigin;
 uniform float uCastleVoxelEnabled;
 vec4 castleVoxelAt(vec3 p) {
@@ -153,10 +170,10 @@ vec4 castleVoxelAt(vec3 p) {
   vec3 f=(p-uCastleVoxelFarOrigin.xyz)/256.;
   float edge=max(max(abs(n.x-.5),abs(n.y-.5)),abs(n.z-.5));
   vec4 value=vec4(0.);
-  if(edge<.41) value=textureLod(uCastleVoxelNear,n,0.);
+  if(edge<.41) value=sampleRadiance(uCastleVoxelNear,n);
   else if(all(greaterThanEqual(f,vec3(0.))) && all(lessThanEqual(f,vec3(1.)))) {
-    value=textureLod(uCastleVoxelFar,f,0.);
-    if(edge<.5) value=mix(textureLod(uCastleVoxelNear,n,0.),value,smoothstep(.41,.5,edge));
+    value=sampleRadiance(uCastleVoxelFar,f);
+    if(edge<.5) value=mix(sampleRadiance(uCastleVoxelNear,n),value,smoothstep(.41,.5,edge));
   }
   return value;
 }
@@ -172,7 +189,7 @@ vec3 indirectDiffuse(vec3 p, vec3 n) {
     float width=.65*t;
     vec3 wide=(q-uCastleVoxelFarOrigin.xyz)/256.;
     if(width>1. && all(greaterThanEqual(wide,vec3(0.))) && all(lessThanEqual(wide,vec3(1.)))) {
-      v=mix(v,textureLod(uCastleVoxelFar,wide,0.),smoothstep(1.,4.,width));
+      v=mix(v,sampleRadiance(uCastleVoxelFar,wide),smoothstep(1.,4.,width));
     }
     sum+=trans*v.rgb/(1.+float(i)); trans*=1.-v.a*.86;
   }

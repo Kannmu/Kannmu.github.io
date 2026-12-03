@@ -11,7 +11,7 @@ const encode = (c) => c[0] + D[0] * (c[1] + D[1] * c[2]);
 export class CastleDDGI {
   static async create(device) {
     const shaders = await Promise.all([
-      compute(device, 'DDGI 64-ray sweep', updateWGSL, 'update'),
+      compute(device, 'SDF radiance probe sweep', updateWGSL, 'update'),
       compute(device, 'DDGI commit', commitWGSL, 'commit'),
       compute(device, 'DDGI incoming slices', commitWGSL, 'invalidate'),
     ]);
@@ -43,7 +43,7 @@ export class CastleDDGI {
   refresh() {
     this.remaining = COUNT * 2 * 4;
   }
-  encode(encoder, forest, eye, anchor) {
+  encode(encoder, sdf, eye, anchor) {
     const f = new Float32Array(16),
       i32 = new Int32Array(f.buffer),
       clear = [];
@@ -80,7 +80,6 @@ export class CastleDDGI {
       // do not restart a full sweep or overwrite the overlap's accumulated GI.
       if (this.invalidated === COUNT * 2) this.remaining = 0;
     }
-    if (!forest.entries.size) return false;
     const tasks = [];
     const added = new Set(), retries = [];
     const append = (idx) => {
@@ -102,7 +101,7 @@ export class CastleDDGI {
     const count = added.size;
     if (!count) return false;
     this.device.queue.writeBuffer(this.tasks, 0, Int32Array.from(tasks));
-    const trace = bind(this.device, this.update, 0, forest.nodes, forest.tris, forest.desc, this.params, this.atlas);
+    const trace = bind(this.device, this.update, 0, sdf.atlasView, sdf.tableView, sdf.params, this.params, this.atlas, sdf.lobes);
     dispatch(encoder, this.update, [trace, this.traceOutput], count);
     dispatch(encoder, this.commit, [this.doCommit], count);
     return this.remaining > 0 || this.priority.size > 0;

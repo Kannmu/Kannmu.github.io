@@ -1,5 +1,5 @@
-import { K, coordinates, seedHash } from '../foldlight/world-grid.js';
-import { BAND_HEIGHT, WIDTH, bandBase } from '../foldlight/grid.js';
+import { K, coordinates, seedHash } from './legacy/world-grid.js';
+import { BAND_HEIGHT, WIDTH, bandBase } from './legacy/grid.js';
 import { solveMicroDistrict } from './micro-wfc.js';
 import { decorateMicroCells } from './architecture.js';
 import { districtTopology, sockets, towerAxes } from './castle-topology.js';

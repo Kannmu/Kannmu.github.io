@@ -1,4 +1,6 @@
-import { materialWGSL, probesWGSL, sceneWGSL } from './webgpu-trace.js';
+import { materialWGSL, probesWGSL } from './webgpu-trace.js';
+import { sdfWGSL } from './webgpu-sdf.js';
+import { facadeLobes } from './module-sdf.js';
 
 export const cameraWGSL = /* wgsl */ `
 struct Camera {vp:mat4x4f,invVP:mat4x4f,eye:vec4f,nearGrid:vec4f,farGrid:vec4f,cluster:vec4f,screen:vec4f,shift:vec4f};
@@ -24,7 +26,7 @@ fn normal(i:u32)->f32{return f32(i32(normals[i/4u]<<((3u-i%4u)*8u))>>24)/127.;}
 struct Vertex {@builtin(position) clip:vec4f,@location(0) p:vec3f,@location(1) local:vec3f,@location(2) n:vec3f,@location(3) @interpolate(flat) mat:u32,@location(4) shade:f32,@location(5) style:vec3f,@location(6) patternNormal:vec3f};
 @vertex fn geometry(@builtin(vertex_index) i:u32,@location(0) m0:vec4f,@location(1) m1:vec4f,@location(2) m2:vec4f,@location(3) m3:vec4f,@location(4) style:vec3f)->Vertex {
  var v:Vertex;let k=i*3u;let p=vec3f(pos(k),pos(k+1u),pos(k+2u));let matrix=mat4x4f(m0,m1,m2,m3);v.local=p;if(obj.kind>=9u){v.local=vec3f(unit(k),unit(k+1u),unit(k+2u));}v.p=(matrix*vec4f(p,1.)).xyz+obj.offset;
- let n=vec3f(normal(k),normal(k+1u),normal(k+2u));v.n=normalize(m0.xyz*n.x/max(dot(m0.xyz,m0.xyz),.00001)+m1.xyz*n.y/max(dot(m1.xyz,m1.xyz),.00001)+m2.xyz*n.z/max(dot(m2.xyz,m2.xyz),.00001));
+ let n=vec3f(normal(k),normal(k+1u),normal(k+2u));v.n=normalize(cross(m1.xyz,m2.xyz)*n.x+cross(m2.xyz,m0.xyz)*n.y+cross(m0.xyz,m1.xyz)*n.z);
  let color=select((palette[i/4u]>>((i%4u)*8u))&255u,u32(style.x),obj.kind==2u);v.mat=color>>3u;v.shade=f32(color&7u);v.style=style;v.patternNormal=n;v.clip=cam.vp*vec4f(v.p,1.);return v;
 }
 struct GBuffer {@location(0) surface:vec4f,@location(1) normalDepth:vec4f,@location(2) emitter:vec4f};
@@ -48,16 +50,22 @@ fn groove(x:f32,w:f32,width:f32)->f32 {let aa=max(.00001,width);return clamp((pu
  emit=vec3f(1.02,.58,.256)*(1.-bar)*(.57+.43*seed)*(.24+.92*exp(-dot(q,q)))*flicker*(1.-.18*fibers)*(1.-.52*seam)*select(.036,.84,mat==4u);polish=.07;}
  case 6u:{polish=.09;}case 7u:{polish=.91;}case 8u:{base*=.90+.13*grain*grainAA;}case 9u:{let edge=max(groove(uv.x*.667,.024,du.x*.667),groove(uv.y*1.25,.034,du.y*1.25));h=groove(uv.y*38.,.16,du.y*38.)*.001-edge*.004;base*=1.-edge*.65;}
  case 12u:{emit=vec3f(2.4,.74,.12)*(.024+.94*v.style.x);}default:{} }
- if(obj.kind>=3u){let shape=select((obj.kind-3u)%3u,v.mat,obj.kind>=9u);let far=(obj.kind>=6u&&obj.kind<=8u)||obj.kind==10u;
+ if(obj.kind>=3u){let shape=select((obj.kind-3u)%3u,v.mat,obj.kind>=9u);let far=v.style.x<0.;
  let fade=smoothstep(v.style.y,v.style.y+.32,cam.eye.w)*(1.-smoothstep(v.style.z,v.style.z+.32,cam.eye.w));
  let district=vec3i(floor((v.p+vec3f(0.,8.4,0.))/vec3f(72.,33.6,72.)))+8;
  let installed=all(district>=vec3i(0))&&all(district<vec3i(16))&&textureLoad(resident,clamp(district,vec3i(0),vec3i(15)),0).r!=0u;
  let vis=select(select(1.-smoothstep(573.,652.,distance),0.,installed),smoothstep(555.,640.,distance)*(1.-smoothstep(1440.,1600.,distance)),far);
- coverage=vec2f(0.,fade*vis);polish=0.;h=0.;base=select(vec3f(.084,.04,.021),vec3f(.045,.041,.055),shape==1u);
- let windows=(1.-abs(n.y))*(1.-groove((v.local.x+v.local.z)*8.,.08,(dl.x+dl.z)*8.));let stripe=1.-smoothstep(.04,.12,abs(fract((v.local.y+.5)*5.)-.46));
- emit=vec3f(.62,.27,.078)*windows*v.style.x*select(stripe,1.,shape==2u)*f32(shape!=1u);mat=14u;}
+ coverage=select(vec2f(0.,fade*vis),vec2f(1.-fade*vis,1.),far);polish=0.;h=0.;base=select(vec3f(.084,.04,.021),vec3f(.045,.041,.055),shape==1u);
+ let responses=array<vec4f,6>(${facadeLobes('wgsl')});let a=abs(n);let axis=select(select(2u,1u,a.y>=a.z),0u,a.x>=max(a.y,a.z));
+ let paper=responses[axis*2u+u32(n[axis]<0.)];let windows=1.-groove((v.local.x+v.local.z)*7.,.09,(dl.x+dl.z)*7.);
+ let screen=smoothstep(-.40,-.28,v.local.y)*(1.-smoothstep(.20,.35,v.local.y));
+ base=select(base,paper.rgb,shape==2u);emit=vec3f(.78,.38,.15)*paper.a*windows*screen*(.3+.7*abs(v.style.x))*(1.-abs(n.y))*f32(shape==2u);mat=14u;}
  let dx=dpdx(v.p);let dy=dpdy(v.p);let r1=cross(dy,n);let r2=cross(n,dx);let det=dot(dx,r1);let grad=(dpdx(h)*r1+dpdy(h)*r2)*sign(det)/max(abs(det),1e-8);
- let shaded=normalize(n-grad/max(1.,length(grad)*2.5));if(pattern<coverage.x||pattern>=coverage.y){discard;}
+ let shaded=normalize(n-grad/max(1.,length(grad)*3.2));
+  let geometricVariance=dot(dpdx(n),dpdx(n))+dot(dpdy(n),dpdy(n));
+  let footprint=max(du.x,du.y);
+  polish*=1.-.72*max(smoothstep(.02,.24,footprint),smoothstep(.005,.15,geometricVariance));
+  if(pattern<coverage.x||pattern>=coverage.y){discard;}
  return GBuffer(vec4f(base,f32(mat)),vec4f(shaded,distance),vec4f(emit,polish));
 }`;
 
@@ -73,58 +81,99 @@ fn direction(pixel:vec2f)->vec3f{let uv=pixel/cam.screen.xy;let w=cam.invVP*vec4
 fn project(p:vec3f)->vec3f{let clip=cam.vp*vec4f(p,1.);return vec3f(clip.xy/clip.w*vec2f(.5,-.5)+.5,clip.w);}
 fn visibleUV(uv:vec3f)->bool{return uv.z>0.&&all(uv.xy>=vec2f(0.))&&all(uv.xy<vec2f(1.));}
 `;
-export const lightWGSL =
-  materialWGSL +
-  probesWGSL +
-  screenCommon +
-  /* wgsl */ `
+export const lightWGSL = materialWGSL + probesWGSL + sdfWGSL + screenCommon + /* wgsl */ `
 @group(1) @binding(4) var cluster:texture_3d<u32>;
 @group(1) @binding(5) var<storage,read> lamps:array<vec4f>;
 @group(1) @binding(6) var fine:texture_3d<f32>;
 @group(1) @binding(7) var coarse:texture_3d<f32>;
-@group(1) @binding(8) var linear:sampler; @group(1) @binding(9) var edges:texture_3d<u32>;
-@group(1) @binding(10) var surfaces:texture_multisampled_2d<f32>;
-@group(1) @binding(11) var geometric:texture_multisampled_2d<f32>;
-@group(1) @binding(12) var emitters:texture_multisampled_2d<f32>;
-fn voxel(p:vec3f)->vec4f{let a=(p-cam.nearGrid.xyz)/64.;let b=(p-cam.farGrid.xyz)/256.;let edge=max(abs(a.x-.5),max(abs(a.y-.5),abs(a.z-.5)));
- var v=vec4f(0.);if(all(b>=vec3f(0.))&&all(b<vec3f(1.))){v=textureSampleLevel(coarse,linear,b,0.);}if(edge<.5){v=mix(textureSampleLevel(fine,linear,a,0.),v,smoothstep(.41,.5,edge));}return v;}
-fn fogPrimitive(h:f32)->f32{let c=clamp(h,-1.5,1.5);return (h-c-1.)*exp(-c);}
-fn fogIntegral(a:f32,b:f32,y:f32,slope:f32,height:f32)->f32{if(b<=a){return 0.;}let lo=(y+slope*a)/height;let hi=(y+slope*b)/height;if(abs(hi-lo)<.002){return (b-a)*exp(-clamp(.5*(lo+hi),-1.5,1.5));}return (b-a)*(fogPrimitive(hi)-fogPrimitive(lo))/(hi-lo);}
-fn contact(p:vec3f,n:vec3f,l:vec3f)->f32 {for(var i=1;i<=6;i++){let q=p+n*.025+l*(f32(i)*.055);let uv=project(q);if(!visibleUV(uv)){continue;}
- let depth=textureLoad(depthTex,vec2i(uv.xy*cam.screen.xy),0).w;let delta=length(q-cam.eye.xyz)-depth;if(depth>0.&&delta>.035&&delta<.24){return .28;}}return 1.;}
-fn ggx(n:vec3f,v:vec3f,l:vec3f,r:f32,f0:vec3f)->vec3f{let h=normalize(v+l);let nv=max(.001,dot(n,v));let nl=max(0.,dot(n,l));let nh=max(.001,dot(n,h));let a=pow(r,4.);let k=(r+1.)*(r+1.)*.125;let den=nh*nh*(a-1.)+1.;let d=a/max(.001,3.14159*den*den);
- return d*nl*mix(f0,vec3f(1.),pow(1.-max(0.,dot(v,h)),5.))/max(.001,4.*(nv*(1.-k)+k)*(nl*(1.-k)+k));}
-@fragment fn illuminate(@builtin(position) pixel:vec4f,@builtin(sample_index) sample:u32)->@location(0) vec4f {
- let id=vec2i(pixel.xy);let depth=textureLoad(geometric,id,sample);let gaze=direction(pixel.xy);if(depth.w<=0.){return vec4f(sky(gaze),1.);}let n=normalize(depth.xyz);let p=cam.eye.xyz+depth.w*gaze;let b=textureLoad(surfaces,id,sample);let e=textureLoad(emitters,id,sample);
- var light=vec3f(.03,.025,.035);var spec=vec3f(0.);let cell=vec3i(floor((p-cam.cluster.xyz)/4.));
- if(all(cell>=vec3i(0))&&all(cell<vec3i(32,16,32))){let ids=textureLoad(cluster,cell,0);let masks=textureLoad(edges,cell,0);let side=fract((p-cam.cluster.xyz)/4.)-.5;let fade=smoothstep(vec3f(0.),vec3f(.2),.5-abs(side));for(var i=0;i<4;i++){let j=ids[i];if(j==65535u){break;}let lamp=lamps[j];let d=lamp.xyz-p;let d2=dot(d,d);let len=sqrt(max(.0001,d2));let l=d/len;
- let nl=max(0.,dot(n,l));if(nl<=0.||d2>256.){continue;}var trans=1.;for(var t=.65;t<len-.55;t+=.7){trans*=1.-.88*voxel(p+n*.4+l*t).a;if(trans<.025){break;}}
- if(i==0){trans*=contact(p,n,l);}let mask=masks[i];let edgeBits=vec3u(select(2u,1u,side.x<0.),select(8u,4u,side.y<0.),select(32u,16u,side.z<0.));let edge=select(fade,vec3f(1.),(vec3u(mask)&edgeBits)!=vec3u(0));let power=edge.x*edge.y*edge.z*lamp.w*trans*(1.-smoothstep(120.,256.,d2))/(1.+.32*d2);light+=vec3f(3.2,1.56,.60)*power*nl;
- spec+=vec3f(1.6,.81,.36)*power*e.w*ggx(n,-gaze,l,.23+(1.-e.w)*.58,select(vec3f(.045),vec3f(.63,.35,.15),b.w==7.));}}
- var indirect=vec3f(0.);var trans=1.;for(var i=0;i<4;i++){let v=voxel(p+n*(.7*exp2(f32(i))));indirect+=trans*v.rgb/(1.+f32(i));trans*=1.-v.a*.86;}
- light+=probeLight(p,n,indirect*.62);
- let y=cam.eye.y+cam.shift.w;let d=depth.w;let optical=.00057*fogIntegral(40.,min(d,300.),y,gaze.y,110.)+.00165*fogIntegral(300.,min(d,1600.),y,gaze.y,360.);
- let transmit=exp(-optical);let deep=mix(vec3f(.077,.018,.012),vec3f(.024,.033,.081),smoothstep(-70.,90.,y+gaze.y*min(d,1600.)*.65));let fog=mix(vec3f(.058,.046,.054),deep,smoothstep(300.,820.,d));
- return vec4f(mix(fog,b.rgb*light+spec,transmit)+e.rgb*sqrt(transmit),1.);
+@group(1) @binding(8) var linear:sampler;
+@group(1) @binding(9) var edges:texture_3d<u32>;
+fn voxel(p:vec3f)->vec4f {
+  let a=(p-cam.nearGrid.xyz)/64.;let b=(p-cam.farGrid.xyz)/256.;
+  let edge=max(abs(a.x-.5),max(abs(a.y-.5),abs(a.z-.5)));
+  var v=vec4f(0.);
+  if(all(b>=vec3f(0.))&&all(b<vec3f(1.))){v=textureSampleLevel(coarse,linear,b,0.);}
+  if(edge<.5){v=mix(textureSampleLevel(fine,linear,a,0.),v,smoothstep(.41,.5,edge));}
+  return v;
+}
+fn ggx(n:vec3f,v:vec3f,l:vec3f,r:f32,f0:vec3f)->vec3f {
+  let h=normalize(v+l);let nv=max(.001,dot(n,v));let nl=max(0.,dot(n,l));let nh=max(.001,dot(n,h));
+  let a=pow(r,4.);let k=(r+1.)*(r+1.)*.125;let den=nh*nh*(a-1.)+1.;let d=a/max(.001,3.14159*den*den);
+  return d*nl*mix(f0,vec3f(1.),pow(1.-max(0.,dot(v,h)),5.))/max(.001,4.*(nv*(1.-k)+k)*(nl*(1.-k)+k));
+}
+struct Light { @location(0) diffuse:vec4f, @location(1) specular:vec4f };
+@fragment fn illuminate(@builtin(position) pixel:vec4f)->Light {
+  let id=min(vec2i(pixel.xy)*2+1,vec2i(cam.screen.xy)-1);
+  let depth=textureLoad(depthTex,id,0);if(depth.w<=0.){return Light(vec4f(0.),vec4f(0.));}
+  let gaze=direction(vec2f(id)+.5);let n=normalize(depth.xyz);let p=cam.eye.xyz+depth.w*gaze;
+  let b=textureLoad(baseTex,id,0);let e=textureLoad(emitTex,id,0);
+  var light=vec3f(0.);var spec=vec3f(0.);let cell=vec3i(floor((p-cam.cluster.xyz)/4.));
+  if(all(cell>=vec3i(0))&&all(cell<vec3i(32,16,32))){
+    let ids=textureLoad(cluster,cell,0);let masks=textureLoad(edges,cell,0);let side=fract((p-cam.cluster.xyz)/4.)-.5;
+    let fade=smoothstep(vec3f(0.),vec3f(.2),.5-abs(side));
+    for(var i=0;i<4;i++){
+      let j=ids[i];if(j==65535u){break;}
+      let lamp=lamps[j];let d=lamp.xyz-p;let d2=dot(d,d);let len=sqrt(max(.0001,d2));let l=d/len;
+      let nl=max(0.,dot(n,l));if(nl<=0.||d2>256.){continue;}
+      var trans=1.;
+      if(i==0){trans=sdfShadow(p+n*.32,l,max(.4,len-.35));}
+      let occlusion=max(voxel(p+n*.28+l*len*.35).a,voxel(p+n*.28+l*len*.67).a);
+      trans*=1.-.72*occlusion;
+      let mask=masks[i];let edgeBits=vec3u(select(2u,1u,side.x<0.),select(8u,4u,side.y<0.),select(32u,16u,side.z<0.));
+      let edge=select(fade,vec3f(1.),(vec3u(mask)&edgeBits)!=vec3u(0));
+      let power=edge.x*edge.y*edge.z*lamp.w*trans*(1.-smoothstep(120.,256.,d2))/(1.+.32*d2);
+      light+=vec3f(3.2,1.56,.60)*power*nl;
+      spec+=vec3f(1.6,.81,.36)*power*e.w*ggx(n,-gaze,l,.36+(1.-e.w)*.46,select(vec3f(.045),vec3f(.63,.35,.15),b.w==7.));
+    }
+  }
+  var indirect=vec3f(0.);var trans=1.;
+  if(depth.w<240.){
+    for(var i=0;i<4;i++){
+      let v=voxel(p+n*(.7*exp2(f32(i))));indirect+=trans*v.rgb/(1.+f32(i));trans*=1.-v.a*.68;
+    }
+    let nearFade=1.-smoothstep(150.,240.,depth.w);
+    let ao=select(1.,.62,sdfTrace(p+n*.32,n,2.1).cell!=0u);
+    light+=nearFade*(probeLight(p,n,indirect*.69)*mix(.66,1.,ao)+indirect*.23);
+    if(depth.w<80.&&e.w>.10){
+      let ray=reflect(gaze,n);let hit=sdfTrace(p+n*.25,ray,12.);
+      var reflection=sky(ray);if(hit.cell!=0u){let avg=sdfMaterial(hit,-ray);reflection=avg.rgb*.35+vec3f(.36,.14,.044)*avg.a;}
+      let fresnel=.03+.29*pow(1.-max(0.,dot(n,-gaze)),5.);
+      spec+=reflection*e.w*fresnel*(1.-smoothstep(48.,80.,depth.w));
+    }
+  }
+  return Light(vec4f(light,1.),vec4f(spec,1.));
 }`;
 
-export const reflectionWGSL =
-  materialWGSL +
-  sceneWGSL +
-  probesWGSL +
-  screenCommon +
-  /* wgsl */ `
-@group(1) @binding(4) var scene:texture_2d<f32>;
-@fragment fn reflectScene(@builtin(position) pixel:vec4f)->@location(0) vec4f {
- let id=vec2i(pixel.xy);let base=textureLoad(scene,id,0).rgb;let depth=textureLoad(depthTex,id,0);let mat=u32(round(textureLoad(baseTex,id,0).a));let polish=textureLoad(emitTex,id,0).a;
- if(depth.w<=0.||depth.w>105.||dot(depth.xyz,depth.xyz)<.36||(mat!=1u&&mat!=2u&&mat!=7u)){return vec4f(base,1.);}let dir=direction(pixel.xy);let n=normalize(depth.xyz);let p=cam.eye.xyz+dir*depth.w+n*.035;let ray=reflect(dir,n);
- let f=.055+.52*pow(1.-max(0.,dot(n,-dir)),5.);
- // A valid screen-space crossing also sees animated geometry not present in static BLAS pages.
- var prev=0.;for(var i=1;i<=24;i++){let t=.04*f32(i*i);let q=p+ray*t;let uv=project(q);if(!visibleUV(uv)){break;}let px=vec2i(uv.xy*cam.screen.xy);let surface=textureLoad(depthTex,px,0);let delta=length(q-cam.eye.xyz)-surface.w;
- if(i>2&&prev<=0.&&delta>.015&&delta<.18+.012*t&&surface.w>0.&&dot(surface.xyz,ray)<-.05){return vec4f(base+textureLoad(scene,px,0).rgb*polish*f,1.);}prev=delta;}
- let hit=castRay(p,ray,64.);
- var r=sky(ray);if(hit.id!=0xffffffffu){let q=p+ray*hit.distance;let hn=hitNormal(hit,ray);let uv=project(q);let px=vec2i(clamp(uv.xy*cam.screen.xy,vec2f(0.),cam.screen.xy-1.));let z=textureLoad(depthTex,px,0).w;
- if(visibleUV(uv)&&abs(z-length(q-cam.eye.xyz))<max(.09,z*.002)){r=textureLoad(scene,px,0).rgb;}
- else {r=emission(hit.id>>3u,f32(hit.id&7u),q-districts[hit.pad].offset,hn)+albedo(hit.id)*(vec3f(.03,.025,.035)+probeLight(q+hn*.08,hn,vec3f(0.)));}}
- return vec4f(base+r*polish*f,1.);
+export const composeWGSL = materialWGSL + screenCommon + /* wgsl */ `
+@group(1) @binding(4) var lightTex:texture_2d<f32>;
+@group(1) @binding(5) var specTex:texture_2d<f32>;
+fn fogPrimitive(h:f32)->f32{let c=clamp(h,-1.5,1.5);return (h-c-1.)*exp(-c);}
+fn fogIntegral(a:f32,b:f32,y:f32,slope:f32,height:f32)->f32{
+  if(b<=a){return 0.;}let lo=(y+slope*a)/height;let hi=(y+slope*b)/height;
+  if(abs(hi-lo)<.002){return (b-a)*exp(-clamp(.5*(lo+hi),-1.5,1.5));}
+  return (b-a)*(fogPrimitive(hi)-fogPrimitive(lo))/(hi-lo);
+}
+@fragment fn compose(@builtin(position) pixel:vec4f)->@location(0) vec4f {
+  let id=vec2i(pixel.xy);let depth=textureLoad(depthTex,id,0);let gaze=direction(pixel.xy);
+  if(depth.w<=0.){return vec4f(sky(gaze),1.);}
+  let n=normalize(depth.xyz);let b=textureLoad(baseTex,id,0);let e=textureLoad(emitTex,id,0);
+  let low=(pixel.xy-1.5)*.5;let cell=vec2i(floor(low));let f=fract(low);
+  var diffuse=vec3f(0.);var spec=vec3f(0.);var total=0.;
+  for(var i=0;i<4;i++){
+    let offset=vec2i(i&1,i>>1);let px=clamp(cell+offset,vec2i(0),vec2i(textureDimensions(lightTex))-1);
+    let neighbor=textureLoad(depthTex,min(px*2+1,vec2i(cam.screen.xy)-1),0);
+    let bilinear=mix(1.-f,f,vec2f(offset));
+    let w=bilinear.x*bilinear.y*max(0.,dot(n,neighbor.xyz))*exp(-abs(depth.w-neighbor.w)/(.18+.023*depth.w));
+    if(neighbor.w<=0.){continue;}
+    diffuse+=textureLoad(lightTex,px,0).rgb*w;spec+=textureLoad(specTex,px,0).rgb*w;total+=w;
+  }
+  let y=cam.eye.y+cam.shift.w;let d=depth.w;
+  let optical=.00057*fogIntegral(40.,min(d,300.),y,gaze.y,110.)+.00165*fogIntegral(300.,min(d,1600.),y,gaze.y,360.);
+  let transmit=exp(-optical);
+  let deep=mix(vec3f(.077,.018,.012),vec3f(.024,.043,.073),smoothstep(-70.,90.,y+gaze.y*min(d,1600.)*.65));
+  let fog=mix(vec3f(.058,.046,.054),deep,smoothstep(300.,820.,d));
+  let ambient=mix(vec3f(.083,.108,.14),vec3f(.16,.132,.107),n.y*.5+.5);
+  let warm=vec3f(.14,.069,.025)*(.45+.55*abs(n.y));
+  let color=b.rgb*(ambient+warm+diffuse/max(total,.10))+spec/max(total,.10);
+  return vec4f(mix(fog,color,transmit)+e.rgb*sqrt(transmit),1.);
 }`;

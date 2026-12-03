@@ -1,8 +1,10 @@
-import { POSITION_SCALE } from '../foldlight/kit-mesh.js';
+import { POSITION_SCALE } from './legacy/kit-mesh.js';
 import { cameraCell } from './collision-packet.js';
 import { boxDistance, sweep, triangleDistance, visitLand } from './flight-contact.js';
 
-export const CAMERA_RADIUS = .18;
+import { boxField } from './distance-field.js';
+
+export const CAMERA_RADIUS = .25;
 const SKIN = .00015;
 const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const sub = (a,b) => a.map((n,k)=>n-b[k]);
@@ -61,14 +63,9 @@ function query(land,p,v,overlap) {
   }
   function box(local,b) {
     const distance=boxDistance(...b);
-    if (overlap && local.every((n,k)=>n>=b[k]&&n<=b[k+3])) {
-      let depth=Infinity, normal;
-      for (let k=0;k<3;k++) for (const sign of [-1,1]) {
-        const gap=sign<0 ? local[k]-b[k] : b[k+3]-local[k];
-        if (gap<depth) { depth=gap; normal=[0,0,0]; normal[k]=sign; }
-      }
-      record(radius+depth,normal);
-    } else inspect(local,distance,()=>null);
+    if (!overlap) return inspect(local,distance,()=>null);
+    const contact = boxField(local,b);
+    if (contact.distance < radius) record(radius-contact.distance,contact.normal);
   }
   function triangle(local,a,b,c) {
     const ab=sub(b,a), ac=sub(c,a);

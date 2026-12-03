@@ -1,20 +1,20 @@
-import { prepareChunkSteps } from '../foldlight/spatial.js';
+import { prepareChunkSteps } from './legacy/spatial.js';
 import { buildCastleSteps } from './world.js';
 import { buildPalaceMesh } from './palace-mesh.js';
 import { buildLightingPacket } from './district-light.js';
 import { buildVistaPacket } from './vista-proxy.js';
 import { buildCameraPacket } from './collision-packet.js';
-import { buildMortonLBVH } from './ddgi-bvh.js';
+import { encodeModuleCells } from './module-sdf.js';
 import { macroEntry } from './macro-wfc.js';
-import { WIDTH, BAND_HEIGHT } from '../foldlight/grid.js';
+import { WIDTH, BAND_HEIGHT } from './legacy/grid.js';
 import { cleanSeed } from './seed.js';
-import { seedHash } from '../foldlight/world-grid.js';
+import { seedHash } from './legacy/world-grid.js';
 
 // Reuse a solved floor plan when an outline is promoted to a collision district.
 const plans = new Map();
 const PLAN_LIMIT = 32;
 
-export function* buildDistrict({ seed, cx, cz, cy, detail, rayScene = false }) {
+export function* buildDistrict({ seed, cx, cz, cy, detail }) {
   const key = `${seed}\0${cx},${cz},${cy}`;
   let plan = plans.get(key);
   if (plan) plans.delete(key);
@@ -27,16 +27,11 @@ export function* buildDistrict({ seed, cx, cz, cy, detail, rayScene = false }) {
   });
   const chunk = yield* prepareChunkSteps({ cx, cz, cy, detail, cells: [], spawn, geometry });
   if (plan.overlook) chunk.overlook = plan.overlook;
-  const { boxes, floors, flightFaces, flightBins, flightSkip, macroBoxes, macroFaces, ...mesh } = geometry;
+  const { boxes, floors, flightFaces, flightBins, flightSkip, bridgeFloors, macroBoxes, macroFaces, ...mesh } = geometry;
   if (detail) Object.assign(chunk, { flightFaces, flightBins, flightSkip });
-  Object.assign(mesh, yield* buildLightingPacket(geometry, rayScene, cy));
+  Object.assign(mesh, yield* buildLightingPacket(geometry, cy));
+  mesh.sdfCells = encodeModuleCells(cells);
   if (detail) Object.assign(chunk, yield* buildCameraPacket(geometry));
-  if (mesh.lightTriangles?.length && mesh.lightMaterials?.length) {
-    const bvh = yield* buildMortonLBVH(mesh.lightTriangles, mesh.lightMaterials);
-    mesh.lightBVH = { nodes: bvh.nodes, triangles: bvh.triangles };
-  }
-  delete mesh.lightTriangles;
-  delete mesh.lightMaterials;
   return { chunk, geometry: mesh };
 }
 
@@ -72,8 +67,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
       }
       if (cancelled.has(id)) { self.postMessage({ id, cancelled: true }); return; }
       const { chunk, geometry } = step.value;
-      const arrays = [...Object.values(geometry), ...Object.values(chunk),
-        ...Object.values(geometry.lightBVH ?? {})].filter(ArrayBuffer.isView);
+      const arrays = [...Object.values(geometry), ...Object.values(chunk)].filter(ArrayBuffer.isView);
       const buffers = [...new Set(arrays.map(a => a.buffer))];
       self.postMessage({ id, ...step.value }, buffers);
     } catch (error) {

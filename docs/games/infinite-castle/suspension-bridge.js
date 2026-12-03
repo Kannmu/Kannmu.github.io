@@ -1,49 +1,8 @@
-import { structuralTimber, trimmedHandrail } from './palace-solids.js';
 import { PLANK_DEPTH, RAIL } from './palace-geometry.js';
 
 const up = [0, 1, 0],
   down = [0, -1, 0];
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-
-// The walker accepts axis-aligned rectangular supports. Scan thin strips of
-// the actual rotated polygon rather than filling the AABB of the whole span.
-function walkSurface(mesh, polygon, direction, floorAt) {
-  if (!mesh.detail) return;
-  const u = Math.abs(direction[0]) > Math.abs(direction[1]) ? 0 : 2,
-    v = 2 - u;
-  const edges = polygon.map((p, i) => [p, polygon[(i + 1) % polygon.length]]);
-  const start = Math.min(...polygon.map(p => p[u])),
-    end = Math.max(...polygon.map(p => p[u]));
-  const steps = Math.ceil((end - start) / 0.25);
-  for (let i = 0; i < steps; i++) {
-    const lo = start + ((end - start) * i) / steps,
-      hi = start + ((end - start) * (i + 1)) / steps,
-      mid = (lo + hi) * 0.5;
-    const intersections = [];
-    for (const [a, b] of edges)
-      if (mid >= Math.min(a[u], b[u]) && mid < Math.max(a[u], b[u])) {
-        intersections.push(a[v] + ((mid - a[u]) * (b[v] - a[v])) / (b[u] - a[u]));
-      }
-    if (intersections.length < 2) continue;
-    const first = Math.min(...intersections),
-      last = Math.max(...intersections);
-    const across = Math.max(1, Math.ceil((last - first) / 0.45));
-    for (let k = 0; k < across; k++) {
-      const a = first + ((last - first) * k) / across,
-        b = first + ((last - first) * (k + 1)) / across;
-      const x0 = u === 0 ? lo : a,
-        x1 = u === 0 ? hi : b,
-        z0 = u === 2 ? lo : a,
-        z1 = u === 2 ? hi : b;
-      // Both ends of the plank land in the same or adjacent course. Small
-      // rectangles retain the cross-slope term within a few centimetres.
-      const h0 = floorAt(u === 0 ? x0 : (x0 + x1) / 2, u === 2 ? z0 : (z0 + z1) / 2);
-      const h1 = floorAt(u === 0 ? x1 : (x0 + x1) / 2, u === 2 ? z1 : (z0 + z1) / 2);
-      mesh.floor(x0, z0, x1, z1, h0, h1, u === 0 ? 1 : 2);
-      mesh.obstruction(x0, Math.min(h0, h1) - PLANK_DEPTH, z0, x1, Math.min(h0, h1) - 0.09, z1, true);
-    }
-  }
-}
 
 export function suspensionBridge(mesh, bridge, shade, surface) {
   const { from, to, width = 2.4, platformHalf = 3.24 } = bridge;
@@ -63,19 +22,35 @@ export function suspensionBridge(mesh, bridge, shade, surface) {
   const shoulder = (platformHalf + r * Math.min(Math.abs(dx), Math.abs(dz))) / Math.max(Math.abs(dx), Math.abs(dz));
   const rise = s => from[1] + (to[1] - from[1]) * clamp((s - shoulder) / (length - 2 * shoulder), 0, 1);
   const pos = (u, s, h = 0) => [from[0] + dx * s + nx * u, rise(s) + h, from[2] + dz * s + nz * u];
-  const floorAt = (x, z) => rise((x - from[0]) * dx + (z - from[2]) * dz);
-  // Rasterize the entire bed once. Sampling separately at each plank or
-  // longitudinal seam can leave alternating sub-centimetre cracks at 45 deg.
-  walkSurface(mesh, [pos(-r, 0), pos(r, 0), pos(r, length), pos(-r, length)], [dx, dz], floorAt);
+  mesh.bridgeFloor(...from, dx, dz, length, r, shoulder, to[1] - from[1], PLANK_DEPTH);
+  const member = (from, to, depth, width, material, tint, contact = true) => {
+    const run = to.map((v,k) => v - from[k]);
+    if (Math.hypot(...run) < .002) return;
+    const center = from.map((v,k) => v + run[k]*.5 - (k===1 ? depth*.5 : 0));
+    mesh.orientedBox(center, [run, [0,depth,0], [nx*width,0,nz*width]], material, tint, contact);
+  };
   const lanes = [-r, r];
   for (const sign of [-1, 1]) {
     const corner = sign * platformHalf * (Math.sign(dx) * nx + Math.sign(dz) * nz);
     if (corner > -r + 0.005 && corner < r - 0.005 && !lanes.some(v => Math.abs(v - corner) < 0.005)) lanes.push(corner);
   }
   lanes.sort((a, b) => a - b);
-  const stations = [shoulder];
-  const n = Math.max(1, Math.ceil((length - 2 * shoulder) / (mesh.detail ? 0.95 : 1.9)));
-  for (let i = 1; i <= n; i++) stations.push(shoulder + ((length - 2 * shoulder) * i) / n);
+  const n = Math.max(1, Math.ceil((length - 2 * shoulder) / (mesh.detail ? .95 : 1.9)));
+  const end = length - shoulder;
+  for (let i=0;i<n;i++) {
+    const a=shoulder+(end-shoulder)*i/n, b=shoulder+(end-shoulder)*(i+1)/n;
+    member(pos(0,a),pos(0,b),PLANK_DEPTH,width,surface.board,Math.min(7,shade+(i%3===0?1:0)),false);
+  }
+  // The whole centre span is one contact prism. The corner aprons below
+  // provide the only extra pieces needed to meet the square landings.
+  if (mesh.detail) {
+    const top=[pos(-r,shoulder),pos(r,shoulder),pos(r,end),pos(-r,end)];
+    const bottom=top.map(([x,y,z])=>[x,y-PLANK_DEPTH,z]);
+    mesh.skin(top);mesh.skin([...bottom].reverse());
+    mesh.skin([top[0],bottom[0],bottom[3],top[3]]);
+    mesh.skin([top[2],bottom[2],bottom[1],top[1]]);
+    mesh.macroSkin(top);mesh.macroSkin([...bottom].reverse());
+  }
   const face = (p, m, s, n) => {
     mesh.quad(p, m, s, n);
     mesh.skin(p);
@@ -85,14 +60,14 @@ export function suspensionBridge(mesh, bridge, shade, surface) {
       right = lanes[j];
     const sections = [
       [cut(left, 1), cut(right, 1)],
-      ...stations.map(s => [s, s]),
+      [shoulder, shoulder], [end, end],
       [length - cut(left, -1), length - cut(right, -1)],
     ];
     for (const [k,d] of [[0,-1],[sections.length-1,1]]) {
       const [a,b]=sections[k],pa=pos(left,a),pb=pos(right,b);
       face([pa,pb,pos(right,b,-PLANK_DEPTH),pos(left,a,-PLANK_DEPTH)],surface.beam,shade,[dx*d,0,dz*d]);
     }
-    for (let i = 1; i < sections.length; i++) {
+    for (const i of [1, sections.length - 1]) {
       const [a, b] = sections[i - 1],
         [c, d] = sections[i];
       if (Math.max(c - a, d - b) < 0.003) continue;
@@ -111,7 +86,7 @@ export function suspensionBridge(mesh, bridge, shade, surface) {
           up,
         );
         face(
-          ids.map(v => low[v]),
+          [...ids].reverse().map(v => low[v]),
           surface.beam,
           shade,
           down,
@@ -133,15 +108,19 @@ export function suspensionBridge(mesh, bridge, shade, surface) {
       const rail = pos(u, s, RAIL.top),
         mast = pos(u, s, 1.14 + 1.15 * (2 * t - 1) ** 2);
       const radius=i===0||i===count?RAIL.post:.042;
-      // Match the post's faces to the local span axis, including diagonals.
-      const rim=h=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([p,q])=>[mast[0]+radius*(p*dx+q*nx),h,mast[2]+radius*(p*dz+q*nz)]);
-      const foot=rim(rise(s)-PLANK_DEPTH), head=rim(mast[1]);
-      face(foot,surface.lacquer,shade,down); face(head,surface.lacquer,shade,up);
-      for(let j=0;j<4;j++){const k=(j+1)&3;face([foot[j],head[j],head[k],foot[k]],surface.lacquer,shade);}
-      mesh.obstruction(mast[0]-radius,foot[0][1],mast[2]-radius,mast[0]+radius,mast[1],mast[2]+radius,true);
+      const foot=rise(s)-PLANK_DEPTH;
+      mesh.orientedBox([mast[0],(mast[1]+foot)*.5,mast[2]],
+        [[dx*2*radius,0,dz*2*radius],[0,mast[1]-foot,0],[nx*2*radius,0,nz*2*radius]],surface.lacquer,shade);
+      mesh.obstruction(mast[0]-radius,foot,mast[2]-radius,mast[0]+radius,mast[1],mast[2]+radius,true);
       if (prev) {
-        trimmedHandrail(mesh,prev,rail,previousRadius,radius,RAIL.radius,RAIL.depth,surface.lacquer,shade);
-        structuralTimber(mesh, previousMast, mast, 0.034, surface.brass, shade);
+        const trimmed = (a,b,l,r) => {
+          const run=Math.hypot(b[0]-a[0],b[2]-a[2]);
+          if(run<=l+r) return null;
+          return [a.map((v,k) => v+(b[k]-v)*l/run), b.map((v,k) => v+(a[k]-v)*r/run)];
+        };
+        const f=trimmed(prev,rail,previousRadius,radius);
+        if(f) member(...f,RAIL.depth,RAIL.radius*2,surface.lacquer,shade);
+        member(previousMast,mast,.056,.055,surface.brass,shade);
       }
       prev = rail;
       previousMast = mast;

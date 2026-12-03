@@ -1,4 +1,4 @@
-import { BAND_HEIGHT, WIDTH, bandAt, bandBase, coord } from '../foldlight/grid.js';
+import { BAND_HEIGHT, WIDTH, bandAt, bandBase, coord } from './legacy/grid.js';
 
 export const VISTA_RANGE=1600, VISTA_JOIN=600;
 const squaredGap=(delta,half)=>Math.max(0,Math.abs(delta)-half)**2;
@@ -17,7 +17,7 @@ export function playableJobs(shared,pose,limit,previous,coarse) {
     const key=coord(ix,iz,iy); if(keys.has(key)) continue;
     const distance=Math.sqrt(g2), d=Math.hypot(dx,dy,dz),depth=dx*fx+dy*fy+dz*fz;
     candidates.push({key,cx:ix,cy:iy,cz:iz,lod:1,detail:false,skyline:false,proxy:false,distance,
-      sector:(dx>=0?1:0)|(dz>=0?2:0)|(dy>=0?4:0), rank:distance+.02*d,score:distance-.17*depth});
+      sector:(dx>=0?1:0)|(dz>=0?2:0)|(dy>=0?4:0), rank:distance+.02*d-(previous?.has(key)?16:0),score:distance-.17*depth});
   }
   candidates.sort((a,b)=>a.rank-b.rank || a.cy-b.cy || a.cz-b.cz || a.cx-b.cx);
   for(const j of candidates) {

@@ -1,12 +1,17 @@
+import { CAMERA_RADIUS } from './collision-camera.js';
 import * as T from '../../assets/vendor/three/three.module.js';
-import { BAND_HEIGHT, WIDTH, bandAt } from '../foldlight/grid.js';
+import { BAND_HEIGHT, WIDTH, bandAt } from './legacy/grid.js';
 import { CastleLights } from './cluster-lights.js';
 import { PalaceFixtures, unpackFixtures } from './fixtures.js';
-import { CastleVista } from './vista-view.js';
+import { CastleVista, collectDistrictTimbers, timberTransforms } from './vista-view.js';
 import { CastleDDGI } from './ddgi.js';
 import { GPUVoxels } from './webgpu-voxels.js';
-import { bind, Forest, gpuBuffer } from './webgpu-resources.js';
-import { geometryWGSL, lightWGSL, reflectionWGSL } from './webgpu-shading.js';
+import { bind, gpuBuffer } from './webgpu-resources.js';
+import { GPUModuleSdf } from './webgpu-sdf.js';
+import { GpuFrameTiming } from './frame-timing.js';
+import { StructureBatches } from './structure-batches.js';
+import { VistaOcclusion } from './vista-occlusion.js';
+import { geometryWGSL, lightWGSL, composeWGSL } from './webgpu-shading.js';
 import { postWGSL, effectsWGSL } from './webgpu-post.js';
 
 const G = 'rgba16float',
@@ -41,36 +46,33 @@ export async function createWebGPUView(canvas, coarse = false, onWake, onError) 
   if (!globalThis.isSecureContext || !navigator.gpu) throw Error('WebGPU unavailable');
   const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
   if (!adapter) throw Error('No WebGPU adapter');
-  const device = await adapter.requestDevice({
-    label: 'Infinite Castle graphics and compute',
-    requiredLimits: {
-      maxStorageBufferBindingSize: adapter.limits.maxStorageBufferBindingSize,
-      maxBufferSize: adapter.limits.maxBufferSize,
-    },
-  });
+  const label = 'Infinite Castle graphics and compute';
+  let device;
+  if (adapter.features.has('timestamp-query')) {
+    try { device = await adapter.requestDevice({ label, requiredFeatures: ['timestamp-query'] }); }
+    catch { /* Timestamps are optional. */ }
+  }
+  device ??= await adapter.requestDevice({ label });
   try {
     const format = navigator.gpu.getPreferredCanvasFormat();
     const target = [{ format: G }],
       v = 'screenVertex';
-    const [geometry, light, reflection, particles, down, up, resolve, ddgi, voxels] = await Promise.all([
+    const [geometry, light, compose, particles, down, up, resolve, ddgi, voxels] = await Promise.all([
       passPipeline(
         device,
-        'Palace surfaces, four samples',
+        'Palace surfaces',
         geometryWGSL,
         'geometry',
         'surface',
         [...target, ...target, ...target],
         {
-          samples: 4,
           buffers: [matrixLayout, styleLayout],
-          cull: 'none',
-          depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' },
+          cull: 'back',
+          depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater' },
         }
       ),
-      passPipeline(device, 'Clustered lighting and live probe atlas', lightWGSL, v, 'illuminate', target, {
-        samples: 4,
-      }),
-      passPipeline(device, 'Screen and BVH reflections', reflectionWGSL, v, 'reflectScene', target),
+      passPipeline(device, 'Half-resolution SDF lighting', lightWGSL, v, 'illuminate', [...target, ...target]),
+      passPipeline(device, 'Bilateral lighting composite', composeWGSL, v, 'compose', target),
       passPipeline(device, 'Dust and paper lamp halos', effectsWGSL, 'particle', 'glow', [
         {
           format: G,
@@ -87,7 +89,7 @@ export async function createWebGPUView(canvas, coarse = false, onWake, onError) 
       format,
       geometry,
       light,
-      reflection,
+      compose,
       particles,
       down,
       up,
@@ -160,6 +162,7 @@ class Mesh {
         unit: p.unitPosition ? gpuBuffer(d, 'primitive coordinates', p.unitPosition, U.STORAGE) : null,
       };
       view.buffers.set(p, shared);
+      view.geometryCount++;
     }
     this.shared = shared;
     shared.refs++;
@@ -207,12 +210,17 @@ class Mesh {
     pass.setVertexBuffer(0, this.matrix);
     pass.setVertexBuffer(1, this.style);
     pass.drawIndexed(this.count, this.instances);
+    const { stats } = this.view;
+    stats.calls++;
+    stats.triangles += this.count / 3 * this.instances;
+    if (this.kind) stats.instances += this.instances;
   }
   dispose() {
     if (!this.shared) return;
     const s = this.shared;
     this.shared = null;
     if (!--s.refs) {
+      this.view.geometryCount--;
       for (const b of [...s.attributes, s.index, s.unit]) b?.destroy();
     }
     for (const b of [this.params, this.matrix, this.style]) b.destroy();
@@ -223,26 +231,35 @@ class WebGPUView {
   constructor(canvas, coarse, onWake, device, resources) {
     Object.assign(this, { canvas, coarse, onWake, device }, resources);
     this.backend = 'webgpu';
+    this.geometryCount = 0;
+    this.timing = device.features.has('timestamp-query') ? new GpuFrameTiming(device) : null;
     this.tier = 0;
     this.slow = 0;
     this.fast = 0;
     this.chunks = new Set();
-    this.fades = new Set();
     this.cx = this.cy = this.cz = 0;
-    this.camera = new T.PerspectiveCamera(52, 1, 0.1, 1608);
+    this.camera = new T.PerspectiveCamera(52, 1, 0.18, 1608);
     this.camera.rotation.order = 'YXZ';
     this.camera.updateMatrixWorld();
     this.vp = new T.Matrix4();
     this.inv = new T.Matrix4();
     this.frustum = new T.Frustum();
     this.tmp = new T.Box3();
-    this.clip = new T.Matrix4().set(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+    // Map OpenGL near/far [-1,1] to WebGPU reversed [1,0].
+    this.clip = new T.Matrix4().set(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -0.5, 0.5, 0, 0, 0, 1);
     this.scene = new T.Scene();
     this.fixtureMaterial = new T.MeshBasicMaterial();
     this.fixtures = new PalaceFixtures(this.scene, this.fixtureMaterial, coarse);
     this.vista = new CastleVista(this.scene, coarse);
+    this.vistaCull = new VistaOcclusion(this.vista);
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
     this.buffers = new WeakMap();
+    this.structures = new StructureBatches(packet => ({
+      mesh: new Mesh(this, packet, 0), pos: new T.Vector3(),
+      box: new T.Box3(new T.Vector3().fromArray(packet.bounds), new T.Vector3().fromArray(packet.bounds,3)),
+    }), handle => handle.mesh.dispose(),
+    (chunk, merged) => { if (chunk.view) chunk.view.merged = merged; },
+    (handle, pos) => { handle.pos.fromArray(pos); handle.mesh.setObject(...pos); });
     this.batches = new Map();
     const add = ({ mesh, style, kind }) => {
       this.batches.set(mesh, {
@@ -253,16 +270,14 @@ class WebGPUView {
       });
     };
     for (const { mesh, response } of this.fixtures.batches) add({ mesh, style: response, kind: 1 });
-    let initialKind = 3;
-    for (const b of this.vista.batches) add({ ...b, kind: b.kind ?? initialKind++ });
-    this.vista.onBatchAdded = add;
-    this.vista.onBatchRemoved = ({ mesh }) => {
+    this.vista.onDrawBatchAdded = add;
+    this.vista.onDrawBatchRemoved = ({ mesh }) => {
       this.batches.get(mesh)?.gpu.dispose();
       this.batches.delete(mesh);
     };
     this.unit = new T.BoxGeometry(1, 1, 1);
     this.unitPacket = threePacket(this.unit, true);
-    this.forest = new Forest(device);
+    this.sdf = new GPUModuleSdf(device);
     this.cameraBuffer = gpuBuffer(device, 'camera and floating origin', 224, GPUBufferUsage.UNIFORM);
     this.resident = device.createTexture({label:'Installed playable districts',dimension:'3d',size:[16,16,16],format:'r8uint',usage:GPUTextureUsage.COPY_DST|GPUTextureUsage.TEXTURE_BINDING});
     this.cameraGroup = bind(device, this.geometry, 0, this.cameraBuffer,this.resident.createView());
@@ -276,6 +291,7 @@ class WebGPUView {
         this.onWake?.();
       },
     });
+    this.lights.rebase(0, 0, 0);
     this.lampBytes = gpuBuffer(device, 'worker lamp table', 512 * 16, GPUBufferUsage.STORAGE);
     const grid = (label, format) =>
       device.createTexture({
@@ -308,39 +324,16 @@ class WebGPUView {
     this.coverage(v);
   }
   coverage(v) {
-    for (const m of v.meshes) m.setObject(v.pos.x, v.pos.y, v.pos.z, v.min, v.max);
+    v.solid.setObject(v.pos.x, v.pos.y, v.pos.z, v.min, v.max);
   }
   install(chunk, p, previous) {
-    const old = previous?.view;
-    const fade = old && old.minD >= 300 ** 2;
-    if (old) {
-      this.detach(previous);
-      if (fade) this.fades.add({ old: previous, next: chunk, elapsed: 0 });
-      else this.release(previous);
-    }
-    const meshes = [new Mesh(this, p, 0)];
-    const timbers = p.timberInstances;
-    if (timbers?.length) {
-      const count = timbers.length / 7,
-        m = new Mesh(this, this.unitPacket, 2, count),
-        mat = new T.Matrix4(),
-        transforms = new Float32Array(count * 16);
-      for (let k = 0; k < count; k++) {
-        const i = k * 7;
-        mat
-          .makeScale(timbers[i + 3], timbers[i + 4], timbers[i + 5])
-          .setPosition(timbers[i], timbers[i + 1], timbers[i + 2])
-          .toArray(transforms, k * 16);
-        m.styles[k * 3] = timbers[i + 6];
-      }
-      m.instances = count;
-      this.device.queue.writeBuffer(m.matrix, 0, transforms);
-      this.device.queue.writeBuffer(m.style, 0, m.styles);
-      meshes.push(m);
-    }
+    if (previous?.view) { this.detach(previous); this.release(previous); }
+    const solid = new Mesh(this, p, 0);
+    const timberData = timberTransforms(p.timberInstances, p.orientedTimbers);
     const bounds = p.bounds ?? [0, -10, 0, WIDTH, BAND_HEIGHT, WIDTH];
     chunk.view = {
-      meshes,
+      solid,
+      timberData,
       pos: new T.Vector3(),
       minD: Infinity,
       lamps: p.lamps ?? [],
@@ -348,14 +341,16 @@ class WebGPUView {
       bounds,
       box: new T.Box3(new T.Vector3().fromArray(bounds), new T.Vector3().fromArray(bounds, 3)),
       min: 0,
-      max: fade ? 0 : 1,
+      max: 1,
     };
     this.chunks.add(chunk);
+    this.structures.install(chunk, p);
+    this.timbersDirty = true;
     this.vista.setDistrict?.(chunk.cx,chunk.cy??0,chunk.cz,true);
     this.offset(chunk);
     this.voxels.install(chunk, p);
-    this.forest.install(chunk, p.lightBVH);
-    this.lights.invalidate();
+    this.sdf.install(chunk, p.sdfCells);
+    this.lights.install(chunk, p.lamps);
     this.ddgi.refresh();
     this.localDirty = this.dirty = true;
   }
@@ -371,16 +366,13 @@ class WebGPUView {
     this.chunks.delete(chunk);
     this.vista.setDistrict?.(chunk.cx,chunk.cy??0,chunk.cz,false);
     this.voxels.drop(chunk);
-    this.forest.drop(chunk);
-    this.lights.invalidate();
-    for (const f of this.fades)
-      if (f.next === chunk) {
-        this.release(f.old);
-        this.fades.delete(f);
-      }
+    this.sdf.drop(chunk);
+    this.lights.drop(chunk);
+    this.structures.drop(chunk);
+    this.timbersDirty = true;
   }
   release(chunk) {
-    chunk.view?.meshes.forEach((m) => m.dispose());
+    chunk.view?.solid.dispose();
     delete chunk.view;
   }
   drop(chunk) {
@@ -400,9 +392,10 @@ class WebGPUView {
     if (cx !== this.cx || cy !== this.cy || cz !== this.cz) {
       Object.assign(this, { cx, cy, cz });
       for (const c of this.chunks) this.offset(c);
-      for (const f of this.fades) this.offset(f.old);
+      this.structures.rebase([cx,cy,cz]);
+      this.timbersDirty = true;
       this.vista.anchor(cx, cy, cz);
-      this.lights.invalidate();
+      this.lights.rebase(cx, cy, cz);
       this.nextLights = 0;
       this.localDirty = true;
     }
@@ -447,9 +440,10 @@ class WebGPUView {
     const ratio =
       Math.min(
         devicePixelRatio || 1,
-        this.coarse ? 1.15 : 1.5,
-        Math.sqrt((this.coarse ? 920000 : 2550000) / (w * h))
+        this.coarse ? 1 : 1.25,
+        Math.sqrt((this.coarse ? 460000 : 1350000) / (w * h))
       ) * quality[this.tier];
+    this.pixelRatio = ratio;
     const x = Math.max(1, Math.floor(w * ratio)),
       y = Math.max(1, Math.floor(h * ratio));
     if (this.width === x && this.height === y && !this.layoutDirty) return true;
@@ -458,19 +452,27 @@ class WebGPUView {
     this.height = c.height = y;
     this.camera.aspect = w / h;
     this.camera.fov = clamp((2 * Math.atan(0.75 / this.camera.aspect) * 180) / Math.PI, 51, 82);
-    const tan = Math.tan((this.camera.fov * Math.PI) / 360);
-    this.camera.near = Math.min(0.1, 0.17 / Math.hypot(1, tan, this.camera.aspect * tan));
+    const lens = Math.tan(this.camera.fov * Math.PI / 360);
+    this.camera.near = Math.min(.18, (CAMERA_RADIUS-.002) / Math.hypot(1,lens,lens*this.camera.aspect));
     this.camera.updateProjectionMatrix();
     this.targets.forEach((t) => t.destroy());
     this.targets = [];
     this.postBuffers.forEach((b) => b.destroy());
     this.postBuffers = [];
-    this.msaa = [0, 1, 2].map((i) => this.target('MSAA geometry ' + i, x, y, 4));
-    this.gbuf = [0, 1, 2].map((i) => this.target('resolved material ' + i, x, y));
-    this.depth = this.target('scene depth', x, y, 4, 'depth24plus');
-    this.hdrSamples = this.target('4x HDR before resolve', x, y, 4);
-    this.lit = this.target('diffuse lighting', x, y);
-    this.reflected = this.target('reflection composition', x, y);
+    this.gbuf = [0, 1, 2].map((i) => this.target('G-buffer ' + i, x, y));
+    this.depth = this.target('reverse-Z scene depth', x, y, 1, 'depth32float');
+    const w2 = Math.ceil(x / 2), h2 = Math.ceil(y / 2);
+    this.lit = this.target('half-resolution diffuse', w2, h2);
+    this.spec = this.target('half-resolution specular', w2, h2);
+    this.reflected = this.target('HDR composite', x, y);
+    this.lightGroups = [
+      bind(this.device, this.light, 0, this.sdf.atlasView, this.sdf.tableView, this.sdf.params,
+        this.ddgi.params, this.ddgi.atlas, this.sdf.lobes),
+      bind(this.device, this.light, 1, this.cameraBuffer, ...this.gbuf, this.gridView, this.lampBytes,
+        this.voxels.levels[0].view, this.voxels.levels[1].view, this.linear, this.edgeView),
+    ];
+    this.composeGroup = bind(this.device, this.compose, 1, this.cameraBuffer, ...this.gbuf, this.lit, this.spec);
+    this.particleGroup = bind(this.device, this.particles, 0, this.cameraBuffer, this.lampBytes, this.gridView, this.gbuf[1]);
     let src = this.reflected;
     this.chain = [];
     let width = x,
@@ -489,7 +491,7 @@ class WebGPUView {
       items.push([2, this.linear], [3, u]);
       this.chain.push({ pipeline, output, group: bind(this.device, pipeline, 0, ...items) });
     };
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 2; i++) {
       width = Math.max(1, Math.ceil(width / 2));
       height = Math.max(1, Math.ceil(height / 2));
       const output = this.target('bloom ' + i, width, height);
@@ -497,7 +499,7 @@ class WebGPUView {
       add(this.down, src, null, output, width, height, i === 0 ? 1 : 0);
       src = output;
     }
-    for (let i = 2; i >= 0; i--) {
+    for (let i = 0; i >= 0; i--) {
       const l = levels[i],
         out = this.target('bloom up ' + i, l.width, l.height);
       add(this.up, src, l.output, out, l.width, l.height);
@@ -506,13 +508,33 @@ class WebGPUView {
     add(this.resolve, this.reflected, src, null, x, y);
     return true;
   }
+  updateTimbers() {
+    if (!this.timbersDirty) return;
+    this.timbersDirty = false;
+    const {count,transforms,palette} = collectDistrictTimbers(this.chunks);
+    if (count > (this.timberCapacity ?? 0)) {
+      this.timberBatch?.dispose();
+      this.timberCapacity = Math.max(256, 2 ** Math.ceil(Math.log2(count)));
+      this.timberBatch = new Mesh(this, this.unitPacket, 2, this.timberCapacity);
+    }
+    const batch = this.timberBatch;
+    if (!batch) return;
+    batch.instances = count;
+    if (!count) return;
+    for (let i = 0; i < count; i++) batch.styles[i*3] = palette[i];
+    this.device.queue.writeBuffer(batch.matrix, 0, transforms);
+    this.device.queue.writeBuffer(batch.style, 0, batch.styles, 0, count * 3);
+  }
   uploadClusters() {
     const l = this.lights;
-    if (this.lastIds === l.ids) return;
-    this.lastIds = l.ids;
+    if (this.lightVersion === l.version) return;
+    this.lightVersion = l.version;
     const q = this.device.queue;
-    q.writeTexture({ texture: this.grid }, l.ids, { bytesPerRow: 256, rowsPerImage: 16 }, [32, 16, 32]);
-    q.writeTexture({ texture: this.edges }, l.edgeBytes, { bytesPerRow: 128, rowsPerImage: 16 }, [32, 16, 32]);
+    if (this.lastIds !== l.ids) {
+      this.lastIds = l.ids;
+      q.writeTexture({ texture: this.grid }, l.ids, { bytesPerRow: 256, rowsPerImage: 16 }, [32, 16, 32]);
+      q.writeTexture({ texture: this.edges }, l.edgeBytes, { bytesPerRow: 128, rowsPerImage: 16 }, [32, 16, 32]);
+    }
     q.writeBuffer(this.lampBytes, 0, l.data);
     this.clusterInfo = [...l.origin.toArray(), l.count ?? 0];
   }
@@ -526,6 +548,8 @@ class WebGPUView {
     const d = this.device,
       en = d.createCommandEncoder({ label: 'Castle frame' }),
       p = this.camera.position;
+    const timestamp = this.measureGpu ? this.timing?.begin(en, performance.now()) : null;
+    this.stats = { calls: 0, triangles: 0, instances: 0, lights: 0, geometries: 0, textures: 0 };
     const world = [this.cx * WIDTH, this.cy * BAND_HEIGHT, this.cz * WIDTH],
       eye = p.toArray();
     const camera = this.camera;
@@ -543,22 +567,15 @@ class WebGPUView {
     const fixtures = this.fixtures.update(dt, local);
     if (fixtures || this.lastFixtures) this.lights.invalidate();
     const vista = this.vista.update(dt, camera, 1600);
+    this.vistaCull.update(camera);
     if(this.vista.coverage && this.coverageVersion!==this.vista.coverageVersion){
       d.queue.writeTexture({texture:this.resident},this.vista.coverage,{bytesPerRow:16,rowsPerImage:16},[16,16,16]);
       this.coverageVersion=this.vista.coverageVersion;
     }
-    for (const f of this.fades) {
-      const t = Math.min(1, (f.elapsed += dt) / 0.3);
-      f.old.view.min = f.next.view.max = t;
-      this.coverage(f.old.view);
-      this.coverage(f.next.view);
-      if (t === 1) {
-        this.release(f.old);
-        this.fades.delete(f);
-      }
-    }
-    this.forest.update(eye);
-    const warming = this.ddgi.encode(en, this.forest, eye, world);
+    const batchBusy = this.structures.advance([this.cx,this.cy,this.cz]);
+    this.updateTimbers();
+    this.sdf.upload([this.cx, this.cy, this.cz]);
+    const warming = this.ddgi.encode(en, this.sdf, eye, world);
     this.voxels.encode(en, eye, world);
     const now = performance.now();
     if (!this.reduced.matches) this.time += Math.min(0.25, dt);
@@ -566,7 +583,7 @@ class WebGPUView {
     if (this.needLights && (!this.nextLights || now >= this.nextLights)) {
       this.lights.update(p, this.chunks, this.fixtures, world[1]);
       this.nextLights = now + 95;
-      this.needLights = false;
+      this.needLights = this.lights.dirty;
     }
     this.uploadClusters();
     this.lastFixtures = fixtures;
@@ -584,17 +601,16 @@ class WebGPUView {
     f[55] = world[1];
     d.queue.writeBuffer(this.cameraBuffer, 0, f);
     const geom = en.beginRenderPass({
-      label: '4x MSAA structure, fixtures and vistas',
-      colorAttachments: this.msaa.map((view, i) => ({
+      label: 'Structure, fixtures and vistas',
+      colorAttachments: this.gbuf.map(view => ({
         view,
-        resolveTarget: this.gbuf[i],
         loadOp: 'clear',
         storeOp: 'store',
         clearValue: [0, 0, 0, 0],
       })),
       depthStencilAttachment: {
         view: this.depth,
-        depthClearValue: 1,
+        depthClearValue: 0,
         depthLoadOp: 'clear',
         depthStoreOp: 'discard',
       },
@@ -603,10 +619,12 @@ class WebGPUView {
     geom.setBindGroup(0, this.cameraGroup);
     const drawChunk = (c) => {
       const v = c.view;
-      if (this.frustum.intersectsBox(this.tmp.copy(v.box).translate(v.pos))) v.meshes.forEach((m) => m.draw(geom));
+      if (!v.merged && this.frustum.intersectsBox(this.tmp.copy(v.box).translate(v.pos))) v.solid.draw(geom);
     };
     this.chunks.forEach(drawChunk);
-    for (const f of this.fades) drawChunk(f.old);
+    this.timberBatch?.draw(geom);
+    for (const { handle } of this.structures.active)
+      if (this.frustum.intersectsBox(this.tmp.copy(handle.box).translate(handle.pos))) handle.mesh.draw(geom);
     for (const b of this.batches.values()) {
       if (!b.mesh.visible || !b.mesh.count) continue;
       if (b.kind >= 3) {
@@ -617,70 +635,46 @@ class WebGPUView {
       b.gpu.draw(geom);
     }
     geom.end();
-    const blit = (pipe, groups, target, resolveTarget) => {
+    const blit = (pipe, groups, targets, end = false) => {
       const pass = en.beginRenderPass({
         label: pipe.label,
-        colorAttachments: [
-          {
-            view: target,
-            resolveTarget,
-            loadOp: 'clear',
-            storeOp: resolveTarget ? 'discard' : 'store',
-            clearValue: [0, 0, 0, 1],
-          },
-        ],
+        timestampWrites: end && timestamp ? { querySet: timestamp.queries, endOfPassWriteIndex: 1 } : undefined,
+        colorAttachments: targets.map(view => ({ view, loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 1] })),
       });
       pass.setPipeline(pipe);
-      groups.forEach((g, i) => pass.setBindGroup(i, g));
+      groups.forEach((g, i) => { if (g) pass.setBindGroup(i, g); });
       pass.draw(3);
+      this.stats.calls++;
+      this.stats.triangles++;
       pass.end();
     };
-    const probes = this.ddgi,
-      forest = this.forest;
-    blit(
-      this.light,
-      [
-        bind(d, this.light, 0, [3, probes.params], [4, probes.atlas]),
-        bind(
-          d,
-          this.light,
-          1,
-          this.cameraBuffer,
-          [2, this.gbuf[1]],
-          [4, this.gridView],
-          [5, this.lampBytes],
-          [6, this.voxels.levels[0].view],
-          [7, this.voxels.levels[1].view],
-          [8, this.linear],
-          [9, this.edgeView],
-          ...this.msaa.map((v, i) => [10 + i, v])
-        ),
-      ],
-      this.hdrSamples,
-      this.lit
-    );
-    blit(
-      this.reflection,
-      [
-        bind(d, this.reflection, 0, forest.nodes, forest.tris, forest.desc, probes.params, probes.atlas),
-        bind(d, this.reflection, 1, this.cameraBuffer, ...this.gbuf, this.lit),
-      ],
-      this.reflected
-    );
+    blit(this.light, this.lightGroups, [this.lit, this.spec]);
+    blit(this.compose, [null, this.composeGroup], [this.reflected]);
     const particles = en.beginRenderPass({
       label: 'depth tested lights and dust',
       colorAttachments: [{ view: this.reflected, loadOp: 'load', storeOp: 'store' }],
     });
     particles.setPipeline(this.particles);
-    particles.setBindGroup(
-      0,
-      bind(d, this.particles, 0, this.cameraBuffer, this.lampBytes, this.gridView, this.gbuf[1])
-    );
-    particles.draw(6, this.clusterInfo[3] + 1500);
+    particles.setBindGroup(0, this.particleGroup);
+    const dustCount = this.reduced.matches ? 0 : (this.coarse ? 140 : 480) >> this.tier;
+    const particlesCount = this.clusterInfo[3] + dustCount;
+    if (particlesCount) {
+      particles.draw(6, particlesCount);
+      this.stats.calls++;
+      this.stats.instances += particlesCount;
+      this.stats.triangles += 2 * particlesCount;
+    }
     particles.end();
-    for (const pass of this.chain)
-      blit(pass.pipeline, [pass.group], pass.output ?? this.context.getCurrentTexture().createView());
+    for (const pass of this.chain) {
+      const end = !pass.output;
+      blit(pass.pipeline, [pass.group], [pass.output ?? this.context.getCurrentTexture().createView()], end);
+    }
+    this.stats.lights = this.clusterInfo[3];
+    this.stats.geometries = this.geometryCount;
+    this.stats.textures = this.targets.length + 6 + this.voxels.levels.reduce((n, level) => n + level.textures.length, 0);
+    this.timing?.finish(en, timestamp);
     d.queue.submit([en.finish()]);
+    this.timing?.read(timestamp);
     const submittedAt=performance.now();this.inFlight++;
     // Keep a second frame available for normal CPU/GPU overlap. If the device
     // falls behind, coalesce poses instead of queuing stale camera transforms.
@@ -691,7 +685,7 @@ class WebGPUView {
     },()=>{this.inFlight--;});
     this.dirty = this.localDirty = false;
     this.frameNumber++;
-    const animating = !!(warming || fixtures || vista || this.fades.size || this.needLights || this.lights.pending);
+    const animating = !!(warming || fixtures || vista || batchBusy || this.needLights || this.lights.pending);
     if (!animating && !this.reduced.matches && this.onWake)
       this.idle = setTimeout(
         () => {
@@ -707,8 +701,9 @@ class WebGPUView {
     this.disposed = true;
     clearTimeout(this.idle);
     for (const c of this.chunks) this.drop(c);
-    for (const f of this.fades) this.release(f.old);
-    this.fades.clear();
+    this.structures.dispose();
+    this.timberBatch?.dispose();
+    this.vistaCull.dispose();
     this.batches.forEach((b) => b.gpu.dispose());
     this.fixtures.dispose();
     this.vista.dispose();
@@ -717,10 +712,11 @@ class WebGPUView {
     this.unit.dispose();
     this.ddgi.dispose();
     this.voxels.dispose();
-    this.forest.dispose();
+    this.sdf.dispose();
     this.resident.destroy();
     for (const t of [...this.targets, ...this.postBuffers, this.cameraBuffer, this.lampBytes, this.grid, this.edges])
       t.destroy();
+    this.timing?.dispose();
     this.context?.unconfigure();
     this.device.destroy();
   }

@@ -1,5 +1,5 @@
-import { hashAt, seedHash } from '../foldlight/world-grid.js';
-import { BAND_BOTTOM, BAND_HEIGHT, WIDTH, bandAt } from '../foldlight/grid.js';
+import { hashAt, seedHash } from './legacy/world-grid.js';
+import { BAND_BOTTOM, BAND_HEIGHT, WIDTH, bandAt } from './legacy/grid.js';
 
 const clamp = x => Math.max(0, Math.min(1, x));
 const smooth = t => t * t * (3 - 2 * t);
