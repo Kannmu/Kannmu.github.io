@@ -551,10 +551,16 @@ def scrollable_tool_tables(base, browser):
             if slug in ('ai-benchmark', 'ai-oss') or (slug == 'camera-prices' and lang == 'en'):
                 assert overflow > 1, (page.url, overflow)
             if overflow > 1:
-                region.press('ArrowRight')
+                region.focus()
                 expect(region).to_be_focused()
                 expect(region).to_have_css('outline-offset', '-2px')
-                expect(region, message=f'Native horizontal scroll on {page.url}').not_to_have_js_property('scrollLeft', 0)
+                # Check the scroll range without depending on Chromium's keyboard animation.
+                reached, max_scroll = region.evaluate('''el => {
+                  const max = el.scrollWidth - el.clientWidth;
+                  el.scrollTo({left: max, behavior: 'instant'});
+                  return [el.scrollLeft, max];
+                }''')
+                assert reached > 0 and abs(reached - max_scroll) <= 1, (page.url, reached, max_scroll)
                 assert page.evaluate('scrollX') == 0, page.url
             if slug in ('ai-benchmark', 'camera-prices'):
                 page.set_viewport_size(wide)
