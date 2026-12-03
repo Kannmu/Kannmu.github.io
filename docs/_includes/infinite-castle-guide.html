@@ -1,6 +1,6 @@
 {%- assign t = site.data.infinite_castle[page.lang] -%}
 {%- assign back = page.url | remove: 'guide/' -%}
-<p><a id="back-to-castle" href="{{ back | relative_url }}">{% include ui-icon.html name='arrow-left' %} {{ t.back_to_castle | escape }}</a></p>
+<p><a class="rd-game-back" id="back-to-castle" href="{{ back | relative_url }}">{% include ui-icon.html name='arrow-left' %} {{ t.back_to_castle | escape }}</a></p>
 <p>{{ t.drop_tip | escape }}</p>
 <p>{{ t.fixture_tip | escape }}</p>
 

@@ -3791,6 +3791,7 @@ body::after,
 
 #recent-posts,
 #recent-tools,
+#home-games,
 .about-main :is(h2[id], .pub[id]) {
   scroll-margin-top: calc(var(--nav-h) + 24px);
 }

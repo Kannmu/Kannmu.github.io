@@ -1,32 +1,34 @@
 (() => {
   'use strict';
   const root = document.documentElement;
-  if (!document.getElementById('siteHeader')) return;
-
   const themeButton = document.getElementById('themeToggle');
   const schemeMeta = document.querySelector('meta[name="color-scheme"]');
-  if (themeButton && schemeMeta) {
+  if (schemeMeta) {
     const scheme = matchMedia('(prefers-color-scheme: dark)');
     const systemTheme = () => scheme.matches ? 'dark' : 'light';
     const asOverride = (value) => value === 'light' || value === 'dark' ? value : null;
     let override = asOverride(schemeMeta.content);
     let storage;
-    try {
-      storage = localStorage;
-      override = asOverride(storage.getItem('theme'));
-    } catch { /* Keep the current preference in memory. */ }
+    function readOverride() {
+      try {
+        storage = localStorage;
+        override = asOverride(storage.getItem('theme'));
+      } catch { /* Keep the current preference in memory. */ }
+    }
 
     function updateTheme() {
       const theme = override || systemTheme();
+      const changed = root.dataset.theme !== theme;
       schemeMeta.content = override || 'light dark';
       root.dataset.theme = theme;
-      themeButton.setAttribute('aria-pressed', String(theme === 'dark'));
-      window.dispatchEvent(new CustomEvent('themechange', { detail: { theme } }));
+      themeButton?.setAttribute('aria-pressed', String(theme === 'dark'));
+      if (changed) window.dispatchEvent(new CustomEvent('themechange', { detail: { theme } }));
     }
 
+    readOverride();
     updateTheme();
-    themeButton.hidden = false;
-    themeButton.addEventListener('click', () => {
+    if (themeButton) themeButton.hidden = false;
+    themeButton?.addEventListener('click', () => {
       const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
       override = next === systemTheme() ? null : next;
       try {
@@ -40,7 +42,12 @@
     else scheme.addListener(updateSystemTheme);
     window.addEventListener('storage', (event) => {
       if (event.storageArea !== storage || (event.key !== 'theme' && event.key !== null)) return;
-      override = asOverride(event.newValue);
+      readOverride();
+      updateTheme();
+    });
+    window.addEventListener('pageshow', (event) => {
+      if (!event.persisted) return;
+      readOverride();
       updateTheme();
     });
   }

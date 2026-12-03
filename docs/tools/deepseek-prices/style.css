@@ -7,9 +7,11 @@
   gap: 32px;
   font-variant-numeric: tabular-nums;
 }
+:where(html[data-theme="dark"]) .dp { --dp-brand: #a8bfff; --dp-brand-bg: #23324f; --dp-head: #202e26; --dp-link: #adc5ff; }
+:where(html[data-theme="dark"]) .dp-heading-icon img { filter: invert(1) grayscale(1); }
 @media (prefers-color-scheme: dark) {
-  .dp { --dp-brand: #a8bfff; --dp-brand-bg: #23324f; --dp-head: #202e26; --dp-link: #adc5ff; }
-  .dp-heading-icon img { filter: invert(1) grayscale(1); }
+  :where(html:not([data-theme])) .dp { --dp-brand: #a8bfff; --dp-brand-bg: #23324f; --dp-head: #202e26; --dp-link: #adc5ff; }
+  :where(html:not([data-theme])) .dp-heading-icon img { filter: invert(1) grayscale(1); }
 }
 .dp a { color: var(--dp-link); text-underline-offset: .18em; }
 .dp-heading {

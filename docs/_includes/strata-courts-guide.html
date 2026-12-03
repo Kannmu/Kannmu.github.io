@@ -1,7 +1,6 @@
-{%- assign t = site.data['strata-courts'][page.lang] -%}
 {%- assign back = page.url | remove: 'guide/' -%}
 {%- if page.lang == 'zh-CN' -%}
-<p><a id="back-to-city" href="{{ back | relative_url }}">{% include ui-icon.html name='arrow-left' %} 返回 Strata Courts</a></p>
+<p><a class="rd-game-back" id="back-to-city" href="{{ back | relative_url }}">{% include ui-icon.html name='arrow-left' %} 返回叠庭之城</a></p>
 <p>点击实时画面进入。暂停后可调整声音、输入新的世界种子或打开网格检视。</p>
 <h2>键盘和鼠标</h2>
 <p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 或方向键移动。按住 <kbd>Shift</kbd> 快步，按住 <kbd>C</kbd> 下蹲。移动鼠标转动视角，无法锁定鼠标时可拖动画面。按 <kbd>Esc</kbd> 暂停。</p>
@@ -10,7 +9,7 @@
 <h2>触屏</h2>
 <p>在左半屏拖动以行走，在右半屏滑动以转动视角。轻点右上角暂停。</p>
 {%- else -%}
-<p><a id="back-to-city" href="{{ back | relative_url }}">{% include ui-icon.html name='arrow-left' %} Back to Strata Courts</a></p>
+<p><a class="rd-game-back" id="back-to-city" href="{{ back | relative_url }}">{% include ui-icon.html name='arrow-left' %} Back to Strata Courts</a></p>
 <p>Click the live scene to enter. Pause to change the sound, enter a new world seed, or inspect the mesh.</p>
 <h2>Keyboard and mouse</h2>
 <p>Move with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrow keys. Hold <kbd>Shift</kbd> to walk quickly and <kbd>C</kbd> to crouch. Move the mouse to look around, or drag if pointer lock is unavailable. Press <kbd>Esc</kbd> to pause.</p>

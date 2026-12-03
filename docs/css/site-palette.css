@@ -21,6 +21,8 @@
   --footer-muted: #a4aea5;
   --footer-muted-color: #a4aea5;
 
+  --tool-error: #9b302a;
+
   /* The editorial theme's existing public tokens. */
   --paper: var(--bg-canvas);
   --paper-2: var(--bg-surface);
@@ -58,6 +60,10 @@
   --chrome-hover: var(--accent-soft);
 }
 
+:root:has(> head > meta[name='color-scheme'][content='light']) { color-scheme: light; }
+@supports not selector(:has(meta)) {
+  :root[data-theme='light'] { color-scheme: light; }
+}
 :root[data-theme='dark'] {
   color-scheme: dark;
   --bg-canvas: #131714;
@@ -76,6 +82,7 @@
   --footer-bg: #0e120f;
   --footer-text: #e3e6dd;
   --footer-muted: #919b93;
+  --tool-error: #f09a91;
   --footer-muted-color: #919b93;
   --paper: var(--bg-canvas);
   --paper-2: var(--bg-surface);
@@ -115,6 +122,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
+    --tool-error: #f09a91;
     --bg-canvas: #131714;
     --bg-surface: #1a201b;
     --bg-subtle: #232b25;
@@ -213,22 +221,8 @@ html {
   --kt-line: var(--border-hairline);
   --kt-accent: var(--accent-primary);
   --kt-tint: var(--accent-soft);
-  --kt-error: #9b302a;
-  color-scheme: light;
-}
-[data-theme='dark'] .kt { color-scheme: dark; }
-@media (prefers-color-scheme: dark) {
-  html:not([data-theme]) .kt {
-    --kt-bg: var(--bg-canvas);
-    --kt-panel: var(--bg-surface);
-    --kt-text: var(--text-primary);
-    --kt-muted: var(--text-secondary);
-    --kt-line: var(--border-hairline);
-    --kt-accent: var(--accent-primary);
-    --kt-tint: var(--accent-soft);
-    --kt-error: #f09a91;
-    color-scheme: dark;
-  }
+  --kt-error: var(--tool-error);
+  color-scheme: inherit;
 }
 
 .toolbox {
@@ -334,8 +328,8 @@ html {
 .kt-livecrop .lc-stage, .kt-livecrop .lc-list canvas { background: var(--bg-subtle); }
 .kt-livecrop .kt-button--primary { background: var(--accent-primary); border-color: var(--accent-primary); color: var(--bg-surface); }
 
-/* Spatial documents keep their text and surface tokens distinct. */
-html.sp-flat {
+/* Scope reading aliases below the root so neither theme can overwrite them. */
+html.sp-flat body.sp-body {
   --chrome-bg: var(--bg-surface);
   --chrome-ink: var(--text-primary);
   --chrome-muted: var(--text-secondary);
@@ -376,14 +370,10 @@ html.sp-flat {
   --grad-vent: linear-gradient(180deg, color-mix(in srgb, var(--bg-surface) 76%, transparent), transparent 62%);
   --grad-sheen: linear-gradient(112deg, color-mix(in srgb, var(--bg-surface) 72%, transparent), transparent 62%, color-mix(in srgb, var(--accent-primary) 8%, transparent));
   --grad-cold: linear-gradient(168deg, var(--bg-subtle), var(--bg-canvas));
-}
-html.sp-flat body.sp-body {
-  color-scheme: light dark;
+  color-scheme: inherit;
   background: var(--bg-canvas);
   color: var(--text-secondary);
 }
-html[data-theme='dark'].sp-flat body.sp-body { color-scheme: dark; }
-html[data-theme='light'].sp-flat body.sp-body { color-scheme: light; }
 html.sp-flat body.sp-body .sp-plate { background: var(--bg-canvas); }
 html.sp-flat body.sp-body .sp-track {
   background: linear-gradient(180deg, color-mix(in srgb, var(--bg-canvas) 92%, transparent), color-mix(in srgb, var(--bg-canvas) 97%, transparent));

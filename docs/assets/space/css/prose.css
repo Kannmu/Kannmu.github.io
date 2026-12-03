@@ -43,6 +43,7 @@
 /* the title block starts just below the top bar: no dead air above the kicker
    (the lane enters at ~120–150px under the 64px header) */
 body[data-sp-page='post'] .sp-track { padding-top: clamp(84px, 9.6vh, 108px); }
+.sp-flat .sp-track:has(.rd-game-back) { padding-block-start: 0; }
 
 .rd-lane {
   position: relative;
@@ -223,6 +224,16 @@ body[data-sp-page='post'] .sp-track { padding-top: clamp(84px, 9.6vh, 108px); }
 .rd-prose a:focus-visible {
   color: var(--paper);
   border-bottom-color: var(--paper);
+}
+
+.rd-prose .rd-game-back {
+  display: inline-flex;
+  align-items: center;
+  gap: .4em;
+  min-block-size: 44px;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  border-bottom: 0;
 }
 
 /* --- headings ----------------------------------------------------------- */

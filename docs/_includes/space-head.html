@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
+{% include site-theme.html %}
 <meta name="theme-color" content="#F2F1EB" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#131714" media="(prefers-color-scheme: dark)">
 {% include site-verification.html %}
@@ -9,7 +9,6 @@
 {%- comment -%} Run locale and page setup before any blocking stylesheets. {%- endcomment %}
 {% if page.translation_key %}{% include site-locale.html early=true %}{% endif %}
 <script>
-  document.documentElement.classList.add('js');
   document.addEventListener('DOMContentLoaded', function () {
     var floor = Number(new URLSearchParams(location.search).get('sp'));
     if (!Number.isInteger(floor) || floor < 1 || location.hash) return;

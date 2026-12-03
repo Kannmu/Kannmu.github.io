@@ -14,8 +14,23 @@
   --oss-lens-bg: #edf3f0;
   --oss-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
 }
+:where(html[data-theme="dark"]) .kt-ai-oss {
+  --kt-bg: #151b19;
+  --kt-panel: #1b2421;
+  --kt-text: #ebf3ee;
+  --kt-muted: #abbbb4;
+  --kt-line: #3c4e47;
+  --kt-accent: #8cd2b5;
+  --kt-tint: #243c32;
+  --oss-usage: #65d7ac;
+  --oss-stars: #ffa18e;
+  --oss-balanced: #afbfdf;
+  --oss-grid: #2f3e38;
+  --oss-reference: #98aaa3;
+  --oss-lens-bg: #202d28;
+}
 @media (prefers-color-scheme: dark) {
-  .kt-ai-oss {
+  :where(html:not([data-theme])) .kt-ai-oss {
     --kt-bg: #151b19;
     --kt-panel: #1b2421;
     --kt-text: #ebf3ee;

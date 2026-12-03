@@ -21,8 +21,24 @@
   --ab-hover: #f1f6f3;
   font-family: Benchmark Inter, Inter, system-ui, sans-serif;
 }
+:where(html[data-theme="dark"]) .kt-ai-benchmark {
+  --kt-bg: #101715;
+  --kt-panel: #17221d;
+  --kt-text: #ebf2ee;
+  --kt-muted: #adbbb3;
+  --kt-line: #304039;
+  --kt-accent: #92d9b6;
+  --kt-tint: #263d32;
+  --ab-writing: #b4cbfc;
+  --ab-writing-bg: #243751;
+  --ab-coding: #a7dcc2;
+  --ab-coding-bg: #263d32;
+  --ab-value: #f4ce90;
+  --ab-value-bg: #403422;
+  --ab-hover: #1d2c25;
+}
 @media (prefers-color-scheme: dark) {
-  .kt-ai-benchmark {
+  :where(html:not([data-theme])) .kt-ai-benchmark {
     --kt-bg: #101715;
     --kt-panel: #17221d;
     --kt-text: #ebf2ee;

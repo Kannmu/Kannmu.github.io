@@ -27,7 +27,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
+  {% include site-theme.html %}
+  {% include site-theme-runtime.html %}
   {% seo %}
   {% if tool_locale %}
     {% for entry in tool_locales %}

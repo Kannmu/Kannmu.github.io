@@ -4,8 +4,9 @@
   --ctw-rain: #338482;
 }
 
+:where(html[data-theme="dark"]) .ctw { --ctw-a: #9dd5f5; --ctw-b: #f2ca79; --ctw-rain: #83d0c8; }
 @media (prefers-color-scheme: dark) {
-  .ctw { --ctw-a: #9dd5f5; --ctw-b: #f2ca79; --ctw-rain: #83d0c8; }
+  :where(html:not([data-theme])) .ctw { --ctw-a: #9dd5f5; --ctw-b: #f2ca79; --ctw-rain: #83d0c8; }
 }
 
 .ctw-title { margin-block-end: 1rem; }

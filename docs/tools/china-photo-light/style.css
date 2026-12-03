@@ -7,8 +7,16 @@
   --photo-blue-wash: #e7f2ff;
 }
 
+:where(html[data-theme="dark"]) .photo-tool {
+  --photo-night: #242b3d;
+  --photo-day: #9da68f;
+  --photo-gold: #f2ad4f;
+  --photo-blue: #81b5f0;
+  --photo-gold-wash: #352d20;
+  --photo-blue-wash: #1c2f42;
+}
 @media (prefers-color-scheme: dark) {
-  .photo-tool {
+  :where(html:not([data-theme])) .photo-tool {
     --photo-night: #242b3d;
     --photo-day: #9da68f;
     --photo-gold: #f2ad4f;

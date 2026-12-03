@@ -12,8 +12,23 @@
   --cp-warn-bg: #fdf1d9;
   --cp-off: #eef1f4;
 }
+:where(html[data-theme="dark"]) .kt-camera-prices {
+  --kt-bg: #121918;
+  --kt-panel: #1a2322;
+  --kt-line: #3c4b49;
+  --kt-text: #eef4f1;
+  --kt-muted: #bac7c2;
+  --kt-accent: #94debd;
+  --kt-tint: #203a32;
+  --cp-chart: #7de1b5;
+  --cp-range: #a5c8ef;
+  --cp-fill: rgba(139, 178, 210, .27);
+  --cp-warn: #f1c47e;
+  --cp-warn-bg: #392c18;
+  --cp-off: #293431;
+}
 @media (prefers-color-scheme: dark) {
-  .kt-camera-prices {
+  :where(html:not([data-theme])) .kt-camera-prices {
     --kt-bg: #121918;
     --kt-panel: #1a2322;
     --kt-line: #3c4b49;

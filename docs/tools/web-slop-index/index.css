@@ -7,8 +7,17 @@
   --ws-hn-wash: #087a6411;
   --ws-arxiv-wash: #ae4c2210;
 }
+:where(html[data-theme="dark"]) .kt-web-slop-index {
+  --ws-hn: #73d9b7;
+  --ws-arxiv: #f7ac82;
+  --ws-grid: #34463c;
+  --ws-axis: #b5c7ba;
+  --ws-crosshair: #91a79a;
+  --ws-hn-wash: #73d9b712;
+  --ws-arxiv-wash: #f7ac8211;
+}
 @media (prefers-color-scheme: dark) {
-  .kt-web-slop-index {
+  :where(html:not([data-theme])) .kt-web-slop-index {
     --ws-hn: #73d9b7;
     --ws-arxiv: #f7ac82;
     --ws-grid: #34463c;

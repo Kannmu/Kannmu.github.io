@@ -8,8 +8,16 @@
   --pd-history-bg: #edf0f8;
   --pd-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
+:where(html[data-theme="dark"]) .pd {
+  --pd-add: #9ce6b4;
+  --pd-add-bg: #213d2c;
+  --pd-remove: #ffb4a7;
+  --pd-remove-bg: #482b28;
+  --pd-history: #c1cae9;
+  --pd-history-bg: #30374d;
+}
 @media (prefers-color-scheme: dark) {
-  .pd {
+  :where(html:not([data-theme])) .pd {
     --pd-add: #9ce6b4;
     --pd-add-bg: #213d2c;
     --pd-remove: #ffb4a7;

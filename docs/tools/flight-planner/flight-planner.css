@@ -11,8 +11,9 @@
   --fp-active: #0f533b;
   --fp-strong: #126247;
 }
+:where(html[data-theme="dark"]) .kt-flight-planner { --fp-ink-from: #a8edcc; --fp-ink-to: #f2bf79; --fp-active: #a5ebc9; --fp-strong: #99e1ba; }
 @media (prefers-color-scheme: dark) {
-  .kt-flight-planner { --fp-ink-from: #a8edcc; --fp-ink-to: #f2bf79; --fp-active: #a5ebc9; --fp-strong: #99e1ba; }
+  :where(html:not([data-theme])) .kt-flight-planner { --fp-ink-from: #a8edcc; --fp-ink-to: #f2bf79; --fp-active: #a5ebc9; --fp-strong: #99e1ba; }
 }
 .kt-flight-planner .kt-header .kt-shell, .fp-shell { width: min(100% - 40px, var(--fp-max)); margin-inline: auto; }
 .kt-flight-planner .kt-main { width: 100%; padding: 0 0 28px; }

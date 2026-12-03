@@ -106,7 +106,7 @@ Use the [catalog JSON](https://kannmu.top/tools/catalog.json) to find tool IDs, 
 
 页面结构：
 
-- `/` — 首页（博客简介、最近文章、最新工具）
+- `/` — 首页（博客简介、最近文章、最新工具、浏览器游戏）
 - `/about/` — 学术主页（研究主题、论文与引用数、筛选、摘要展开、BibTeX 复制、履历）
 - `/Portfolio/` — 作品集（原型、专利、摄影）
 - `/archive/` — 全部文章，按年份分组 + 主题标签筛选

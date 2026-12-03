@@ -14,8 +14,19 @@
   --seu-unknown-bg: var(--kt-bg);
   --seu-unknown-bar: var(--kt-line);
 }
+:where(html[data-theme="dark"]) .seu-board {
+  --seu-free: #a9efd4;
+  --seu-free-bg: #203f34;
+  --seu-free-bar: #6ac5a6;
+  --seu-busy: #c9d6e7;
+  --seu-busy-bg: #293441;
+  --seu-busy-bar: #8091a9;
+  --seu-fault: #ffd0a1;
+  --seu-fault-bg: #453124;
+  --seu-fault-bar: #e7a665;
+}
 @media (prefers-color-scheme: dark) {
-  .seu-board {
+  :where(html:not([data-theme])) .seu-board {
     --seu-free: #a9efd4;
     --seu-free-bg: #203f34;
     --seu-free-bar: #6ac5a6;

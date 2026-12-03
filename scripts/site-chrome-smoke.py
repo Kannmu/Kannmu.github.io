@@ -411,6 +411,93 @@ def theme_preferences(base, browser):
     plain.close()
 
 
+def games_and_tool_themes(base, browser):
+    context = browser.new_context(viewport={'width': 390, 'height': 780}, color_scheme='dark',
+                                  reduced_motion='reduce', service_workers='block')
+    context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+    page = context.new_page()
+    second = context.new_page()
+    for prefix, suffix in (('', ''), ('/zh', 'zh/')):
+        page.goto(base + prefix + '/')
+        games = page.locator('#home-games')
+        expect(games.locator('h2')).to_have_text('浏览器游戏' if prefix else 'Browser games')
+        for game in ('infinite-castle', 'strata-courts', 't-sim', 'undercover-pair-lab'):
+            directory = 'games' if game in ('infinite-castle', 'strata-courts') else 'tools'
+            expect(games.locator(f'a[aria-labelledby="home-game-{game}"]')).to_have_attribute(
+                'href', f'/{directory}/{game}/{suffix}')
+        expect(games.locator('.link-arrow')).to_have_attribute('href', prefix + '/games/')
+        expect(page.locator('.hero__actions a[href$="/games/"]')).to_be_visible()
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), page.url
+
+    page.goto(base + '/tools/')
+    page.locator('#themeToggle').click()  # Explicit light, against a dark OS.
+    page.locator('.toolbox-open[href="/tools/ai-prices/"]').click()
+    expect(page.locator('html')).to_have_css('color-scheme', 'light')
+    expect(page.locator('body')).to_have_css('background-color', 'rgb(242, 241, 235)')
+    expect(page.locator('.kt-language')).to_have_attribute('href', re.compile(r'/tools/ai-prices/zh/$'))
+    page.locator('.kt-language').click()
+    expect(page.locator('html')).to_have_attribute('data-theme', 'light')
+    expect(page.locator('.ap')).to_have_css('--ap-strong', '#114e38')
+
+    second.goto(base + '/zh/tools/')
+    second.locator('#themeToggle').click()  # Follow the system again, including an already-open tool.
+    expect(page.locator('html')).to_have_css('color-scheme', 'dark')
+    expect(page.locator('body')).to_have_css('background-color', 'rgb(19, 23, 20)')
+    expect(page.locator('.ap')).to_have_css('--ap-strong', '#a1efd0')
+    expect(page.locator('body')).to_have_css('--kt-error', '#f09a91')
+    page.route('**/js/site-chrome.js*', lambda route: route.abort())
+    second.locator('#themeToggle').click()
+    for tool in ('text-file-merger', 'calcflow', 'spatial-soundfield'):
+        page.goto(f'{base}/tools/{tool}/zh/')
+        expect(page.locator('html')).to_have_css('color-scheme', 'light')
+        expect(page.locator('body')).to_have_css('background-color', 'rgb(242, 241, 235)')
+    context.close()
+
+
+def readable_game_guides(base, browser):
+    contrast = '''el => {
+      const lane = el.closest('.rd-lane');
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('2d');
+      const rgb = color => {
+        context.clearRect(0, 0, 1, 1);
+        context.fillStyle = color;
+        context.fillRect(0, 0, 1, 1);
+        return Array.from(context.getImageData(0, 0, 1, 1).data).slice(0, 3);
+      };
+      const luminance = color => rgb(color).map(x => x / 255)
+        .map(x => x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)
+        .reduce((l, x, i) => l + x * [0.2126, 0.7152, 0.0722][i], 0);
+      const style = getComputedStyle(el);
+      const background = el.matches('kbd') ? style.backgroundColor : getComputedStyle(lane).backgroundColor;
+      const a = luminance(style.color), b = luminance(background);
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    }'''
+    for theme, js in (('dark', True), ('light', True), ('dark', False)):
+        context = browser.new_context(viewport={'width': 390, 'height': 780}, color_scheme=theme,
+                                      java_script_enabled=js, service_workers='block')
+        context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+        page = context.new_page()
+        for game in ('strata-courts', 'infinite-castle'):
+            for locale in ('', 'zh/'):
+                root = f'/games/{game}/{locale}'
+                route = root + 'guide/?seed=qa-7'
+                response = page.goto(base + route, wait_until='load')
+                assert response and response.ok, route
+                back = page.locator('.rd-game-back')
+                expect(back).to_have_attribute('href', root if not js else base + root + '?seed=qa-7')
+                for selector in ('.rd-title', '.rd-prose h2', '.rd-prose p:nth-of-type(2)',
+                                 '.rd-game-back', '.rd-prose kbd'):
+                    ratio = page.locator(selector).first.evaluate(contrast)
+                    assert ratio >= 4.5, (route, theme, js, selector, ratio)
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), route
+                if js:
+                    page.locator('[data-site-language]').click()
+                    other = '' if locale else 'zh/'
+                    expect(page).to_have_url(f'{base}/games/{game}/{other}guide/?seed=qa-7')
+        context.close()
+
+
 def scrollable_tool_tables(base, browser):
     narrow = {'width': 320, 'height': 820}
     wide = {'width': 1280, 'height': 820}
@@ -493,6 +580,8 @@ def main():
             search_input_updates(args.url.rstrip('/'), browser)
             portfolio_dialog(args.url.rstrip('/'), browser)
             theme_preferences(args.url.rstrip('/'), browser)
+            games_and_tool_themes(args.url.rstrip('/'), browser)
+            readable_game_guides(args.url.rstrip('/'), browser)
             scrollable_tool_tables(args.url.rstrip('/'), browser)
             benchmark_dialog(args.url.rstrip('/'), browser)
         finally:

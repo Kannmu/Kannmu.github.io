@@ -359,8 +359,7 @@ async function start() {
       : [model.id, market, currencyFor(market), row.date, '', row.low, row.median, row.high, row.count, '', '', sourceLabels[row.source], data.sourceInfo[row.source].url]);
     downloadFile([columns, ...csv].map((record) => record.map(escape).join(',')).join('\r\n') + '\r\n', `${model.id}-${market}.csv`, 'text/csv;charset=utf-8');
   });
-  const media = matchMedia('(prefers-color-scheme: dark)');
-  media.addEventListener('change', renderChart);
+  window.addEventListener('themechange', renderChart);
 
   for (const element of $$('[data-interactive]')) element.hidden = false;
   refreshUrl();
