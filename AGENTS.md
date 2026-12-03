@@ -18,7 +18,7 @@
 * **Git 仓库干净：** Git 以及 Github 仓库里只保留网站最终 publish 发布的内容，所有中间文件、临时文件、代码脚本文件都不上传，都不添加到 git 仓库中，都 gitignore 掉。
 任务收尾： 同一任务只用一个分支和 worktree；验证通过即合并发布，确认已合入且无未保存文件后删除两者。中断时先提交可恢复的进度并标明未发布，续做用原分支。
 ss
-* **子 Agent 配置：** 子 Agent 和主任务 leader 使用同样`jisuanyun-gpt`提供商的同样型号(`gpt-6.2-astra` or `gpt-6.2-sol`)的模型。思考强度使用`high`(astra)或者`xhigh`(sol)，不用 `max`.
+* **子 Agent 配置：** 子 Agent 和主任务 leader 使用`jisuanyun-gpt/gpt-6.2-sol` 模型。思考强度使用`xhigh`(sol)，不用 `max`.如果主任务 leader 当前模型为 gpt-6.2-astra，则不使用任何子 Agent.
 
 需要高性能计算/仿真计算时使用我局域网内的高性能GPU服务器 Niu-Lab，SSH 信息如下：
 
