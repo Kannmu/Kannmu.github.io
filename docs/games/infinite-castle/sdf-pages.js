@@ -1,43 +1,128 @@
-import {FACE,ROT,CELL,modules,global,dot,cross,unit,unpack,hash} from './sdf-lattice.js';
+import {FACE,CELL,FLOOR,horizontal,byWord,fieldAt,waves,hash} from './sdf-lattice.js';
 const key=p=>p.join(',');
 export const pageSlot=p=>{const a=p.map(v=>(v%7+7)%7);return a[0]+7*a[1]+49*a[2];};
+const indexOf=(x,y,z)=>(x&7)+8*(y&7)+64*(z&7);
+const coords=i=>[i&7,(i>>3)&7,i>>6];
+const stateOf=word=>byWord.get(word&255);
+
+function entryOnPage(chunk,page,field,seed){
+  const visited=new Uint8Array(512);
+  let best=null,highest=-Infinity;
+  for(let i=0;i<512;i++){
+    const initial=stateOf(chunk[i]);
+    if(visited[i]||!chunk[i]||initial.family==='pillar')continue;
+    const connected=[i];visited[i]=1;let stairs=false,forks=0;
+    for(let n=0;n<connected.length;n++){
+      const j=connected[n],cell=coords(j),state=stateOf(chunk[j]);
+      if(state.ports.filter(Boolean).length>2)forks++;
+      for(let f=0;f<6;f++){
+        if(!state.ports[f])continue;
+        const p=cell.map((v,k)=>v+FACE[f][k]);
+        if(p.some(v=>v<0||v>=8))continue;
+        const next=indexOf(...p);
+        if(stateOf(chunk[next]).ports[f^1]!==state.ports[f])continue;
+        if(f===2||f===3)stairs=true;
+        if(!visited[next]){visited[next]=1;connected.push(next);}
+      }
+    }
+    if(!stairs||forks<2||connected.length<24)continue;
+    for(const j of connected){
+      const state=stateOf(chunk[j]);
+      if(state.family!=='bridge'||state.ports.filter(Boolean).length<2)continue;
+      const cell=coords(j).map((v,k)=>v+page[k]*8);
+      for(const f of horizontal){
+        const face=FACE[f];
+        const dx=face[0]+.37*face[2],dz=face[2]-.37*face[0];
+        let score=0;
+        for(const depth of [1,2,4,8,15,24]){
+          for(const spread of [-.38,0,.38]){
+            const tx=Math.round(cell[0]+depth*(dx+spread*dz));
+            const tz=Math.round(cell[2]+depth*(dz-spread*dx));
+            const ty=Math.round(cell[1]-.19*depth);
+            const solid=fieldAt(field,tx,ty,tz).density;
+            score+=(solid<0?1:-1)*Math.min(1.6,3/depth)-.4*solid;
+          }
+        }
+        // A deep view also needs negative space below the observer.
+        for(const depth of [1,2,4])score+=fieldAt(field,cell[0]+dx*depth,cell[1]-depth,cell[2]+dz*depth).density<0?.65:-.65;
+        score+=.10*state.ports.filter(Boolean).length+(hash(j,f,9,seed)&255)/3000;
+        if(score<=highest)continue;
+        highest=score;
+        best={x:(cell[0]+.5)*CELL,y:(cell[1]+.5)*CELL+FLOOR+1.647,z:(cell[2]+.5)*CELL,yaw:Math.atan2(-dx,-dz),pitch:-.105};
+      }
+    }
+  }
+  return best;
+}
 export class Pages {
-  constructor(seed,onPage,onWake,onError){Object.assign(this,{seed,onPage,onWake,onError});this.pending=[];this.jobs=new Map();this.cache=new Map();this.workers=Array.from({length:Math.min(4,Math.max(1,(navigator.hardwareConcurrency||4)-1))},()=>{
-    const w=new Worker(new URL('./sdf-sector.worker.js',import.meta.url),{type:'module'});w.onmessage=({data})=>{w.busy=false;const job=this.jobs.get(data.id);if(!job||this.closed)return;
-      this.jobs.delete(data.id);if(data.error){job.reject(Error(data.error));this.onError(Error(data.error));return;}
-      if(!this.center||this.inRange(data.p)){this.cache.set(data.id,data.chunk);this.onPage(data.p,data.chunk);}
-      job.resolve(data.chunk);this.pump();this.onWake();};w.onerror=e=>{const err=Error(e.message||'World worker stopped');this.dispose(err);onError(err);};return w;});}
+  constructor(seed,onPage,onWake,onError){
+    Object.assign(this,{seed,onPage,onWake,onError});this.pending=[];this.jobs=new Map();this.cache=new Map();
+    this.workers=Array.from({length:Math.min(4,Math.max(1,(navigator.hardwareConcurrency||4)-1))},()=>{
+      const worker=new Worker(new URL('./sdf-sector.worker.js',import.meta.url),{type:'module'});
+      worker.onmessage=({data})=>{
+        worker.busy=false;const job=this.jobs.get(data.id);
+        if(!job||this.closed)return;
+        this.jobs.delete(data.id);
+        if(data.error){const error=Error(data.error);job.reject(error);this.dispose(error);onError(error);return;}
+        if(!this.center||this.inRange(data.p)){this.cache.set(data.id,data.chunk);onPage(data.p,data.chunk);}
+        job.resolve(data.chunk);this.pump();onWake();
+      };
+      worker.onerror=e=>{const error=Error(e.message||'World worker stopped');this.dispose(error);onError(error);};
+      return worker;
+    });
+  }
   inRange(p){return p.every((v,i)=>Math.abs(v-this.center[i])<=3);}
-  get(p){const id=key(p);if(this.cache.has(id))return Promise.resolve(this.cache.get(id));if(this.jobs.has(id))return this.jobs.get(id).promise;
-    let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});const job={p,id,resolve,reject,promise};this.jobs.set(id,job);this.pending.push(job);this.pump();return promise;}
-  pump(){if(this.paused||this.closed)return;for(const w of this.workers){if(w.busy)continue;const job=this.pending.shift();if(!job)break;w.busy=true;w.postMessage({seed:this.seed,p:job.p,id:job.id});}}
-  focus(pos){const c=pos.map(v=>Math.floor(v/48));if(this.center&&key(c)===key(this.center))return;this.center=c;
+  get(p){
+    const id=key(p);if(this.cache.has(id))return Promise.resolve(this.cache.get(id));
+    if(this.jobs.has(id))return this.jobs.get(id).promise;
+    const job={p,id};job.promise=new Promise((resolve,reject)=>Object.assign(job,{resolve,reject}));
+    this.jobs.set(id,job);this.pending.push(job);this.pump();return job.promise;
+  }
+  pump(){
+    if(this.paused||this.closed)return;
+    for(const worker of this.workers){
+      if(worker.busy)continue;
+      const job=this.pending.shift();if(!job)break;
+      const borders=[];
+      for(let f=0;f<6;f++){
+        const axis=f>>1,step=FACE[f][axis],adjacent=job.p.map((v,k)=>v+FACE[f][k]);
+        const neighbor=this.cache.get(key(adjacent));if(!neighbor)continue;
+        for(let u=0;u<8;u++)for(let v=0;v<8;v++){
+          const q=[0,0,0];q[axis]=step>0?7:0;q[(axis+1)%3]=u;q[(axis+2)%3]=v;
+          const i=indexOf(...q);q[axis]=7-q[axis];borders.push([i,f,neighbor[indexOf(...q)]]);
+        }
+      }
+      worker.busy=true;worker.postMessage({seed:this.seed,p:job.p,id:job.id,borders});
+    }
+  }
+  focus(pos){
+    const c=pos.map(v=>Math.floor(v/48));if(this.center&&key(c)===key(this.center))return;
+    this.center=c;
     for(const id of this.cache.keys())if(!this.inRange(id.split(',').map(Number)))this.cache.delete(id);
     this.pending=this.pending.filter(j=>{if(this.inRange(j.p))return true;this.jobs.delete(j.id);j.resolve(null);return false;});
-    const queue=[];for(let z=-3;z<=3;z++)for(let y=-3;y<=3;y++)for(let x=-3;x<=3;x++)queue.push([x+c[0],y+c[1],z+c[2]]);
-    const colour=p=>(p[0]&1)+2*(p[1]&1)+4*(p[2]&1);const rank=p=>Math.max(...p.map((v,i)=>Math.abs(v-c[i])))*16+colour(p);
+    const queue=[];
+    for(let z=-3;z<=3;z++)for(let y=-3;y<=3;y++)for(let x=-3;x<=3;x++)queue.push([x+c[0],y+c[1],z+c[2]]);
+    const rank=p=>Math.max(...p.map((v,i)=>Math.abs(v-c[i])))*16+Math.hypot(...p.map((v,i)=>v-c[i]));
     queue.sort((a,b)=>rank(a)-rank(b));for(const p of queue)this.get(p).catch(()=>{});
   }
-  word(x,y,z){const chunk=this.cache.get(`${x>>3},${y>>3},${z>>3}`);return chunk?.[(x&7)+8*(y&7)+64*(z&7)];}
-  async entry(well){const {waves,fieldAt}=await import('./sdf-lattice.js');const field=waves(this.seed);
-    // Choose the observation point, never alter the world to suit the entrance.
-    const candidates=[];for(let bz=-2;bz<=2;bz++)for(let by=-2;by<=2;by++)for(let bx=-2;bx<=2;bx++){
-      const p=[bx,by,bz],c=p.map(v=>8*v+4),here=fieldAt(field,...c);let grade=-10;
-      for(let f=0;f<6;f++){if((f>>1)===(here.up>>1))continue;const d=FACE[f];const ahead=t=>fieldAt(field,...c.map((v,k)=>v+d[k]*t)).density;
-        grade=Math.max(grade,.75*Math.min(.55,ahead(-5))-.6*ahead(4)-1.4*ahead(10)-ahead(17)+.25*ahead(32)-.25*Math.abs(here.density-.21));}
-      candidates.push({p,grade:grade-.012*Math.hypot(...p)});
-    }candidates.sort((a,b)=>b.grade-a.grade);
-    if(!well)candidates.unshift({p:[0,0,0]});
-    for(let j=0;j<candidates.length;j++){const p=candidates[j].p;const a=await this.get(p);let best,score=-Infinity;
-    for(let i=0;i<512;i++){const {id,rot}=unpack(a[i]);if(!id||id>=36)continue;const b=ROT[rot],cell=[(i&7)+8*p[0],((i>>3)&7)+8*p[1],(i>>6)+8*p[2]], up=b[1];
-      for(const [f] of modules[id].ports){const forward=global(b,FACE[f]),next=cell.map((v,k)=>v+forward[k]);const frame=basisFor(up),heading=unit(forward.map((v,k)=>v+(well?.88:.51)*cross(forward,up)[k]));
-        const outlook=[3,7,13,22].reduce((v,t)=>v+fieldAt(field,...cell.map((c,k)=>c+heading[k]*t)).density,0);
-        const s=(this.word(...next)>0?1:0)+modules[id].ports.length*.09+((id<=5||id>=11&&id<=15)?1.7:0)-1.9*outlook+(hash(i,f,9,this.seed)&255)/768;
-        if(s<=score)continue;score=s;const centre=cell.map((v,k)=>(v+.5)*CELL+up[k]*.13);
-        best={x:centre[0],y:centre[1],z:centre[2],up:[...up],yaw:Math.atan2(-dot(heading,frame[0]),dot(heading,frame[1])),pitch:well?-.21:.015};}
-    }if(best){this.focus([best.x,best.y,best.z]);return best;}this.cache.delete(key(p));}throw Error('No open landing found');}
+  word(x,y,z){return this.cache.get(`${x>>3},${y>>3},${z>>3}`)?.[indexOf(x,y,z)];}
+  async entry(well){
+    const field=waves(this.seed),candidates=[];
+    for(let z=-2;z<=2;z++)for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){
+      const p=[x,y,z],c=p.map(v=>v*8+4),d=fieldAt(field,...c).density;
+      candidates.push({p,score:Math.abs(d-.18)+Math.hypot(x,y,z)*(well?.012:.035)});
+    }
+    candidates.sort((a,b)=>a.score-b.score);
+    for(const {p} of candidates){
+      const spawn=entryOnPage(await this.get(p),p,field,this.seed);
+      if(spawn){this.focus([spawn.x,spawn.y,spawn.z]);return spawn;}
+      this.cache.delete(key(p));
+    }
+    throw Error('No connected entrance with stairs found');
+  }
   dispose(err=Error('World closed')){this.closed=true;for(const w of this.workers)w.terminate();for(const j of this.jobs.values())j.reject(err);this.jobs.clear();this.cache.clear();this.pending=[];}
 }
-export function basisFor(up){const r=Math.abs(up[2])<.9?unit(cross(up,[0,0,1])):unit(cross(up,[0,1,0]));return [r,cross(up,r)];}
-export function cameraFrame(p){const up=p.up||[0,1,0], [a,b]=p.frame||basisFor(up),c=Math.cos(p.yaw),s=Math.sin(p.yaw),t=Math.cos(p.pitch),u=Math.sin(p.pitch);
- const right=a.map((v,i)=>v*c+b[i]*s),flat=b.map((v,i)=>v*c-a[i]*s),forward=flat.map((v,i)=>v*t+up[i]*u);return {right,forward,top:cross(right,forward),flat};}
+export function cameraFrame({yaw,pitch}){
+  const c=Math.cos(yaw),s=Math.sin(yaw),t=Math.cos(pitch),u=Math.sin(pitch);
+  return {right:[c,0,-s],flat:[-s,0,-c],forward:[-s*t,u,-c*t],top:[s*u,t,c*u]};
+}

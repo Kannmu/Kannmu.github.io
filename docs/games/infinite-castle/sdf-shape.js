@@ -1,83 +1,111 @@
-import {FACE,modules,cross,global,local,unit} from './sdf-lattice.js';
-// Five vec4 rows per primitive. Bounded repetition folds a lattice into one
-// rounded solid, so a paper screen need not allocate forty individual laths.
-export const WOOD=1,LACQUER=2,PAPER=3,TILE=4,BRASS=5,LAMP=6;
-const I=[[1,0,0],[0,1,0],[0,0,1]];
+import {FACE, modules, horizontal, FLOOR, WALK, cross, global} from './sdf-lattice.js';
+
+export const WOOD=1,LACQUER=2,PAPER=3,TILE=4,BRASS=5,LAMP=6,STONE=7;
+const axes=[[1,0,0],[0,1,0],[0,0,1]];
 export const spans=[],primitives=[];
-for(const {family,ports} of modules){
-  const start=primitives.length;
-  function solid(basis,c,h,m,r=.035,rep=0,count=0,kind=0){
-    primitives.push([...global(basis,c),kind,...basis[0],h[0],...basis[1],h[1],...basis[2],h[2],m,r,rep,count]);
-  }
-  const box=(c,h,m,r,rep,count,kind)=>solid(I,c,h,m,r,rep,count,kind);
-  if(ports.length){
-    if(ports.every(([,up])=>up===2))box([0,-1.69,0],[1.22,.16,1.22],WOOD,.025);
-    // All exits have the same section at +/-3. Their interiors can vary.
-    for(const [f,u] of ports){const b=[cross(FACE[u],FACE[f]),FACE[u],FACE[f]];
-      solid(b,[0,-1.69,2.1],[1.22,.16,.925],WOOD,.022);
-      for(const x of [-1.14,1.14]){
-        solid(b,[x,-.60,2.1],[.076,.071,.93],LACQUER,.038);
-        solid(b,[x,-1.08,2.1],[.037,.041,.93],WOOD,.017);
-        solid(b,[x,-1.09,2.44],[.068,.49,.068],LACQUER,.025);
+const collisionOnly=[],visualTreads=new Set();
+function primitive(center,half,material,bevel,basis=axes,pitch=0,count=0,cylinder=0){
+  return [...center,cylinder,...basis[0],half[0],...basis[1],half[1],...basis[2],half[2],material,bevel,pitch,count];
+}
+for(const {family,sockets} of modules){
+  const start=primitives.length,ramps=[];
+  const box=(c,h,m,r=.008,b=axes,rep=0,n=0,kind=0)=>primitives.push(primitive(c,h,m,r,b,rep,n,kind));
+  if(family==='pillar'){
+    box([0,0,0],[.49,3,.49],LACQUER,.018);
+    for(const y of [-1.7,1.8])box([0,y,0],[.56,.055,.56],BRASS);
+    for(const sign of [-1,1]){
+      box([sign*.50,0,0],[.045,3,.33],WOOD);
+      box([0,0,sign*.50],[.33,3,.045],WOOD);
+    }
+  }else if(family.startsWith('stair')){
+    // Two flights and a common landing climb one storey. Split both the
+    // visible treads and their continuous collision envelopes at the cell lid.
+    const base=family==='stair-foot'?0:6;
+    function plank(x,z,top,width,depth,tread=false){
+      const hi=Math.min(3,top-base),lo=Math.max(-3,top-base-.18);
+      if(hi<=lo)return;
+      if(tread)visualTreads.add(primitives.length);
+      box([x,(lo+hi)/2,z],[width,(hi-lo)/2,depth],WOOD,.004);
+    }
+    for(const sign of [-1,1]){
+      const startHeight=sign<0?FLOOR:FLOOR+3;
+      const zAt=t=>sign<0?-2.25+4.5*t:2.25-4.5*t;
+      for(let j=0;j<16;j++)plank(sign*.82,zAt((j+.5)/16),startHeight+3*(j+.5)/16,.80,4.5/32,true);
+      const t0=Math.max(0,(-3+base-startHeight)/3),t1=Math.min(1,(3+base-startHeight)/3);
+      if(t1>t0){
+        const middle=(t0+t1)*.5,angle=Math.atan2(3,4.5)*-sign,c=Math.cos(angle),s=Math.sin(angle);
+        const basis=[[1,0,0],[0,c,-s],[0,s,c]];
+        ramps.push(primitive([sign*.82,startHeight+3*middle-base-.09/c,zAt(middle)], [.8,.09,Math.hypot(4.5,3)*(t1-t0)/2+.06],WOOD,.003,basis));
       }
     }
-    if(['turnstair','twist','inversion'].includes(family)){
-      const [inlet,outlet]=ports;const n0=FACE[inlet[1]],n1=FACE[outlet[1]],d0=FACE[inlet[0]],d1=FACE[outlet[0]];
-      // A sequence of overlapping treads parallel-transports the deck across
-      // the turn. Opposite ups turn around the corridor axis, not world Y.
-      const opposite=n0.every((v,k)=>v===-n1[k]);const normal=t=>opposite?n0.map((v,k)=>v*Math.cos(t*Math.PI)+cross(d1,n0)[k]*Math.sin(t*Math.PI)):n0.map((v,k)=>v*Math.cos(t*Math.PI/2)+n1[k]*Math.sin(t*Math.PI/2));
-      for(let j=0;j<=16;j++){const t=j/16,up=normal(t),inward=d0.map((v,k)=>-v*(1-t)+d1[k]*t),side=unit(cross(up,inward)),along=cross(side,up),basis=[side,up,along];
-        const centre=up.map((v,k)=>-1.69*v+1.23*((1-t)*d0[k]+t*d1[k]));
-        solid(basis,local(basis,centre),[1.20,.135,.26],WOOD,.022);
-      }
-    }else{
-      const taller=['shoji','tea-room','roofed','colonnade','gallery'].includes(family);
-      const roof=['shoji','tea-room','roofed','gallery'].includes(family);
-      for(const x of [-1.13,1.13])for(const z of [-1.13,1.13]){
-        box([x,-1.45,z],[.16,.14,.16],BRASS,.032);
-        box([x,taller?.24:-1.04,z],[taller?.13:.079,taller?1.83:.53,taller?.13:.079],LACQUER,.036);
-        if(taller)box([x,1.83,z],[.23,.14,.23],WOOD,.028);
-      }
-      for(const f of [0,1,4,5]){const b=[cross(I[1],FACE[f]),I[1],FACE[f]],open=ports.some(([a])=>a===f);
-        if(!open){
-          solid(b,[0,-1.07,1.15],[1.16,.049,.048],WOOD);
-          solid(b,[0,-.60,1.15],[1.18,.075,.075],LACQUER);
-          if(family==='gallery'){
-            solid(b,[0,1.45,1.15],[1.11,.046,.071],WOOD,.016);
-            solid(b,[0,1.72,1.15],[.032,.22,.049],WOOD,.015,.25,4);
-          }
-          if(['shoji','tea-room'].includes(family)){
-            solid(b,[0,.38,1.15],[1.07,1.31,.048],PAPER,.018);
-            solid(b,[0,.38,1.15],[.026,1.33,.069],WOOD,.012,.345,3);
-            for(const y of [-.85,-.35,.17,.69,1.22,1.68])solid(b,[0,y,1.15],[1.09,.028,.072],WOOD,.01);
-          }
+    plank(0,2.625,FLOOR+3,1.62,.375);
+    plank(0,-2.625,FLOOR+base,1.64,.375);
+    for(const x of [-1.69,1.69])box([x,0,2.64],[.105,3,.105],LACQUER);
+  }else if(family!=='void'){
+    const hall=family==='hall',covered=family!=='bridge',half=hall?3:1.42;
+    box([0,FLOOR-.105,0],[half,.105,half],WOOD,.004);
+    for(const f of horizontal){
+      const b=[cross(axes[1],FACE[f]),axes[1],FACE[f]];
+      const timber=(c,h,m,r=.008,rep=0,n=0)=>box(global(b,c),h,m,r,b,rep,n);
+      const label=sockets[f];
+      if(!hall&&label){
+        timber([0,FLOOR-.105,2.21],[half,.105,.79],WOOD,.003);
+        for(const x of [-1.36,1.36]){
+          timber([x,-.55,2.2],[.045,.055,.80],LACQUER);
+          timber([x,-1.06,2.2],[.032,.035,.80],WOOD);
+          timber([x,-1.0,2.58],[.056,.51,.056],LACQUER);
         }
-        if(taller)solid(b,[0,1.96,1.13],[1.48,.13,.14],WOOD,.025);
       }
-      if(roof){
-        box([0,2.12,0],[2.25,.093,2.16],LACQUER,.04);
-        solid(I,[0,2.015,0],[.043,.056,2.20],WOOD,.016,.32,6);
-        for(const sign of [-1,1]){
-          for(let band=0;band<3;band++){const a=sign*(.39-band*.15),c=Math.cos(a),s=Math.sin(a),b=[[1,0,0],[0,c,s],[0,-s,c]];
-            const z=.38+band*.73,y=[2.67,2.44,2.33][band];solid(b,local(b,[0,y,sign*z]),[2.30+band*.055,.08,.42],TILE,.05);
-            solid(b,local(b,[0,y+.078,sign*z]),[.044,.034,.42],TILE,.027,.265,8);
+      if(!label||hall&&label===WALK){
+        const z=half-.085;
+        if(hall && label===WALK){
+          for(const side of [-1,1]){
+            timber([side*2.18,.18,z],[.78,1.66,.044],PAPER,.003);
+            timber([side*2.18,.18,z],[.019,1.68,.065],WOOD,.003,.26,2);
+            timber([side*2.18,.37,z],[.78,.033,.068],WOOD);
           }
-        }box([0,2.85,0],[2.41,.096,.112],TILE,.075);
+        }else if(covered){
+          timber([0,.16,z],[half-.13,1.64,.045],PAPER,.003);
+          const count=hall?10:4;
+          timber([0,.16,z],[.019,1.66,.067],WOOD,.003,(half-.24)/count,count);
+          for(const y of [-1.18,-.50,.24,.98,1.72])timber([0,y,z],[half-.12,.028,.069],WOOD,.004);
+        }else{
+          timber([0,-.55,z],[half,.052,.045],LACQUER);
+          timber([0,-.99,z],[half,.031,.034],WOOD);
+        }
       }
-      if(family==='tea-room'){
-        box([0,-1.498,0],[1.04,.032,1.04],WOOD,.019);
-        for(const z of [-.54,.54])box([.83,-1.27,z],[.19,.18,.30],LACQUER,.025);
-      }
-      if(taller||family==='veranda'){
-        const x=1.12,z=1.12;box([x,1.43,z],[.48,.063,.071],WOOD);
-        box([.72,1.13,z],[.026,.28,.026],BRASS,.014);
-        box([.72,.79,z],[.193,.29,.193],LAMP,.13,0,0,1);
-        for(const y of [.5,.63,.94,1.07])box([.72,y,z],[.192,.022,.192],WOOD,.015,0,0,1);
-        if(!taller)box([x,-.03,z],[.081,1.54,.081],LACQUER,.03);
+      if(covered)timber([0,1.93,half-.16],[half,.125,.11],WOOD);
+    }
+    const post=half-.19;
+    for(const x of [-post,post])for(const z of [-post,post]){
+      box([x,-1.409,z],[.143,.091,.143],STONE,.012);
+      box([x,covered?.27:-.98,z],[.096,covered?1.67:.45,.096],LACQUER,.008);
+      if(covered)box([x,1.76,z],[.21,.085,.20],WOOD);
+    }
+    if(covered){
+      const width=hall?3:2.26;
+      box([0,2.13,0],[width,.095,width],WOOD,.008);
+      // Modular halls use a shared ceiling plane; the articulated eave is
+      // reserved for the narrow galleries, not repeated inside the hall.
+      if(!hall){
+        for(const side of [-1,1]){
+          const a=side*.205,c=Math.cos(a),s=Math.sin(a),b=[[1,0,0],[0,c,s],[0,-s,c]];
+          box([0,2.50,side*1.14],[2.32,.066,1.18],TILE,.013,b);
+          box([0,2.56,side*1.14],[.039,.031,1.18],TILE,.015,b,.248,9);
+        }
+        box([0,2.81,0],[2.36,.063,.078],TILE,.015);
       }
     }
+    if(!covered){
+      box([1.18,.03,1.18],[.052,1.50,.052],LACQUER);
+      box([1.05,1.53,1.18],[.16,.045,.045],WOOD);
+    }
+    box([.92,1.54,1.18],[.035,.035,.29],BRASS);
+    box([.92,1.28,1.0],[.012,.26,.012],BRASS,.003);
+    box([.92,.74,1.0],[.194,.30,.194],LAMP,.037,axes,0,0,1);
+    for(const y of [.445,.49,1.015,1.045])box([.92,y,1.0],[.20,.018,.20],WOOD,.005,axes,0,0,1);
   }
-  spans.push([start,primitives.length-start]);
+  spans.push([start,primitives.length-start]);collisionOnly.push(ramps);
 }
 export const primitiveBuffer=Float32Array.from(primitives.flat());
 export function primitiveDistance(a,x,y,z){
@@ -86,20 +114,54 @@ export function primitiveDistance(a,x,y,z){
   const r=a[17],dx=(a[3]?Math.hypot(u,w):Math.abs(u))-a[7]+r,dy=Math.abs(v)-a[11]+r,dz=a[3]?-1e3:Math.abs(w)-a[15]+r;
   return Math.hypot(Math.max(0,dx),Math.max(0,dy),Math.max(0,dz))+Math.min(0,Math.max(dx,dy,dz))-r;
 }
-export function moduleDistance(id,x,y,z){let d=1e3;const [first,n]=spans[id];for(let j=first;j<first+n;j++)d=Math.min(d,primitiveDistance(primitives[j],x,y,z));return d;}
+// Threaded AABB tree: miss -> first node after subtree, hit -> next node.
+// Headers occupy one node per module; no GPU stack or per-ray allocation.
+const nodes=modules.map(()=>Array(8).fill(0));
+const bounds=primitives.map(a=>{
+  const extent=[0,1,2].map(k=>Math.abs(a[4+k])*(a[7]+a[18]*a[19])+Math.abs(a[8+k])*a[11]+Math.abs(a[12+k])*a[15]+.00003);
+  return [...extent.map((v,k)=>a[k]-v),...extent.map((v,k)=>a[k]+v)];
+});
+function build(indices){
+  const index=nodes.length, lo=[0,1,2].map(k=>Math.min(...indices.map(i=>bounds[i][k]))),hi=[0,1,2].map(k=>Math.max(...indices.map(i=>bounds[i][k+3])));
+  const row=[...lo,indices.length===1?indices[0]+1:0,...hi,0];nodes.push(row);
+  if(indices.length>1){
+    const span=hi.map((v,k)=>v-lo[k]),axis=span.indexOf(Math.max(...span));
+    indices.sort((a,b)=>primitives[a][axis]-primitives[b][axis]);
+    const split=indices.length>>1;build(indices.slice(0,split));build(indices.slice(split));
+  }
+  row[7]=nodes.length;return index;
+}
+spans.forEach(([start,n],id)=>{nodes[id][3]=nodes.length;if(n)build(Array.from({length:n},(_,i)=>start+i));nodes[id][7]=nodes.length;});
+export const bvhBuffer=Float32Array.from(nodes.flat());
+export function moduleDistance(id,x,y,z,limit=1e3){
+  let best=limit;
+  for(let j=nodes[id][3];j<nodes[id][7];){
+    const node=nodes[j];
+    if(Math.max(node[0]-x,node[1]-y,node[2]-z,x-node[4],y-node[5],z-node[6])>=best){j=node[7];continue;}
+    const i=node[3]-1;
+    if(i>=0&&!visualTreads.has(i))best=Math.min(best,primitiveDistance(primitives[i],x,y,z));
+    j++;
+  }
+  for(const a of collisionOnly[id])best=Math.min(best,primitiveDistance(a,x,y,z));
+  return best;
+}
 export const shapeWGSL=`
 struct Prim { c:vec4f, x:vec4f, y:vec4f, z:vec4f, m:vec4f };
 @group(0) @binding(1) var<storage,read> prims:array<Prim>;
 @group(0) @binding(2) var<storage,read> spans:array<vec2u>;
-fn oneShape(a:Prim,p:vec3f)->f32 {let q=p-a.c.xyz;
- var u=dot(q,a.x.xyz);let v=dot(q,a.y.xyz);let w=dot(q,a.z.xyz);
- if(a.m.z>0.){u-=clamp(round(u/a.m.z),-a.m.w,a.m.w)*a.m.z;}
- var h=abs(vec3f(u,v,w))-vec3f(a.x.w,a.y.w,a.z.w)+a.m.y;
- if(a.c.w>0.){h.x=length(vec2f(u,w))-a.x.w+a.m.y;h.z=-1000.;}
- return length(max(h,vec3f(0.)))+min(0.,max(h.x,max(h.y,h.z)))-a.m.y;}
+fn oneShape(a:Prim,p:vec3f)->f32 {
+  let q=p-a.c.xyz;
+  var u=dot(q,a.x.xyz);let v=dot(q,a.y.xyz);let w=dot(q,a.z.xyz);
+  if(a.m.z>0.){u-=clamp(round(u/a.m.z),-a.m.w,a.m.w)*a.m.z;}
+  var h=abs(vec3f(u,v,w))-vec3f(a.x.w,a.y.w,a.z.w)+a.m.y;
+  if(a.c.w>0.){h.x=length(vec2f(u,w))-a.x.w+a.m.y;h.z=-1000.;}
+  return length(max(h,vec3f(0.)))+min(0.,max(h.x,max(h.y,h.z)))-a.m.y;
+}
 fn shape(id:u32,p:vec3f)->vec2f {
- var best=vec2f(1000.,0.);let span=spans[id];
- for(var j=span.x;j<span.x+span.y;j++){let d=oneShape(prims[j],p);
- if(d<best.x){best=vec2f(d,f32(j));}}
- return best;}
-`;
+  var best=vec2f(1000.,0.);let span=spans[id];
+  for(var j=span.x;j<span.x+span.y;j++){
+    let distance=oneShape(prims[j],p);
+    if(distance<best.x){best=vec2f(distance,f32(j));}
+  }
+  return best;
+}`;

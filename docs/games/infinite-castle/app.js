@@ -23,6 +23,7 @@ let session = 'title', selected, pending, game, player, gamePaused;
 let inPage = true, skipped = false, disposed = false;
 let frame, frameTime, previewTimer, previewTime = 0, elapsed = 0, panPaused = false;
 let noticeTimer, dragNotice = false, lastReadout = -Infinity;
+let submittedFrames = 0, pendingCpuMs = 0;
 let intersection;
 
 const onTitle = () => session === 'title' || session === 'loading';
@@ -116,6 +117,7 @@ function stopFrame() {
   if (frame !== undefined) cancelAnimationFrame(frame);
   clearTimeout(previewTimer);
   frame = frameTime = previewTimer = undefined;
+  submittedFrames = pendingCpuMs = 0;
   perf.reset();
 }
 
@@ -272,10 +274,18 @@ function tick(now) {
     } else {
       nav.flushLook();
       const axes = nav.axes();
+      const previousSubmission = game.stats.frames ?? 0;
+      const start = performance.now();
       player.update(dt, { ...axes, vertical: player.fly ? lift.axis() : 0 });
       game.draw(player, elapsed);
       if (session !== 'playing') return;
-      perf.record(now, game.stats);
+      const end = performance.now();
+      pendingCpuMs += end - start;
+      // A busy renderer may skip this draw, but the update still cost CPU time.
+      if (game.stats.frames > previousSubmission) {
+        perf.record(end, ++submittedFrames, game.stats, pendingCpuMs);
+        pendingCpuMs = 0;
+      }
       readout(now);
       wake();
     }

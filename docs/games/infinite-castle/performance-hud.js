@@ -12,25 +12,18 @@ export class CastlePerformanceHud {
     this.decimal = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     this.percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
     this.frames = [];
+    this.reset();
   }
   reset() {
     this.frames.length = 0;
-    this.lastPoll = this.lastSubmitted = this.lastFrame = this.lastWrite = this.stats = undefined;
+    this.lastSubmitted = 0;
+    this.lastFrame = this.lastWrite = this.stats = undefined;
   }
-  record(now, stats) {
-    const submitted = stats?.frames;
-    const hasCounter = Number.isSafeInteger(submitted) && submitted >= 0;
-    if (this.lastPoll !== undefined && (now - this.lastPoll > 500 ||
-        hasCounter !== (this.lastSubmitted !== undefined) || submitted < this.lastSubmitted)) this.reset();
-    this.lastPoll = now;
+  record(now, submitted, stats, cpuMs) {
+    if (!Number.isSafeInteger(submitted) || submitted <= this.lastSubmitted) return;
+    this.lastSubmitted = submitted;
     this.stats = stats;
-    // The animation callback can run while the previous GPU frame is still in flight.
-    if (hasCounter) {
-      if (submitted === this.lastSubmitted) return;
-      this.lastSubmitted = submitted;
-      if (submitted === 0) return;
-    }
-    if (this.lastFrame !== undefined && now > this.lastFrame) this.frames.push({ time: now, dt: now - this.lastFrame });
+    if (this.lastFrame !== undefined && now > this.lastFrame) this.frames.push({ time: now, dt: now - this.lastFrame, cpuMs });
     this.lastFrame = now;
     while (this.frames.length > 1 && this.frames[0].time < now - WINDOW_MS) this.frames.shift();
     if (now - (this.lastWrite ?? -Infinity) < WINDOW_MS || !this.frames.length) return;
@@ -51,7 +44,8 @@ export class CastlePerformanceHud {
     const number = value => finite(value) ? this.integer.format(value) : '—';
     const unit = (value, suffix) => finite(value) ? `${this.decimal.format(value)} ${suffix}` : '—';
     const t = this.labels;
-    const { gpuMs, cpuMs, chunks, bytes, scale, width, height, steps, cascades, atlasMiB } = this.stats ?? {};
+    const cpuMs = mean(this.frames.map(item => item.cpuMs));
+    const { gpuMs, chunks, bytes, scale, width, height, steps, cascades, atlasMiB } = this.stats ?? {};
     const lines = [
       `FPS  ${fps} / ${low} (${t.low})`,
       `${t.frame}  ${unit(frame, 'ms')}`,
