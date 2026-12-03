@@ -95,6 +95,12 @@ export function rigidWriter(mesh, center, rotate, reflected = false, mounted = f
       this.face(ps, n, false, mesh.ambientBase, indices);
       mesh.tag(i, m, s);
     },
+    bridgeFloor() {},
+    orientedBox(center, axes, material, shade, contact) {
+      const basis = axes.map(rotate);
+      if (reflected) basis[2] = basis[2].map(v => -v);
+      mesh.orientedBox(point(center), basis, material, shade, contact);
+    },
     macroBox(x,y,z,X,Y,Z) { mesh.macroBox(...bounds(point([x,y,z]),point([X,Y,Z]))); },
     macroSkin(ps) { mesh.macroSkin(ps.map(point)); },
     claimPost(p) { return mesh.claimPost(point(p)); },

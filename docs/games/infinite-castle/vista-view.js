@@ -3,6 +3,7 @@ import { BAND_BOTTOM, BAND_HEIGHT, WIDTH } from './legacy/grid.js';
 import { POSITION_SCALE } from './legacy/kit-mesh.js';
 import {VISTA_STRIDE,vistaTemplateParts} from './vista-proxy.js';
 import { castleAtmosphere } from './shaders.js';
+import { facadeLobes } from './module-sdf.js';
 
 const FADE = .32;
 const SHARED_BOX = new T.BoxGeometry(1, 1, 1);
@@ -56,9 +57,7 @@ void main() {
 const fragment = /* glsl */`
 uniform float uTime;
 uniform float uRange, uHazePhase;
-#ifndef OUTER
 uniform highp usampler3D uDistricts;
-#endif
 varying vec3 vWorld;
 varying vec3 vLocal;
 varying vec3 vStyle;
@@ -72,24 +71,23 @@ void main() {
   float d = length(ray);
   float opacity = smoothstep(vStyle.y, vStyle.y + .32, uTime) *
     (1.-smoothstep(vStyle.z, vStyle.z + .32, uTime));
-#ifdef OUTER
-  opacity *= smoothstep(555.,640.,d) * (1.-smoothstep(uRange*.9,uRange,d));
-#else
+  bool outer = vStyle.x < 0.;
+  float mood = abs(vStyle.x);
+  if (outer) opacity *= smoothstep(555.,640.,d) * (1.-smoothstep(uRange*.9,uRange,d));
+  else {
   ivec3 cell=ivec3(floor((vWorld-vec3(0.,${BAND_BOTTOM},0.))/vec3(${WIDTH}.,${BAND_HEIGHT},${WIDTH}.)))+ivec3(8);
   if(all(greaterThanEqual(cell,ivec3(0))) && all(lessThan(cell,ivec3(16)))) {
     if(texelFetch(uDistricts,cell,0).r!=0u) discard;
   }
   opacity *= 1.-smoothstep(573.,652.,d);
-#endif
+  }
   // Screen-space coverage crossfades without blending/depth-sorting thousands
   // of intersecting roofs. The stable pattern does not shimmer at rest.
   float pattern = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
-#ifdef OUTER
-  pattern = 1.-pattern;
-#endif
+  if (outer) pattern = 1.-pattern;
   if (opacity < 1. && opacity <= pattern) discard;
   vec3 n=vNormal*inversesqrt(max(dot(vNormal,vNormal),.000001));
-  vec3 color=vec3(.048,.020,.013)*vec3(.03,.025,.035);
+  vec3 color=vec3(.084,.040,.021)*castleAmbient(n);
   vec3 emit = vec3(0.);
   float shape=0.;
 #ifdef COMPOUND
@@ -100,26 +98,17 @@ void main() {
   shape=2.;
 #endif
   if(shape>.5 && shape<1.5) {
-    color=vec3(.039,.035,.043)*vec3(.03,.025,.035);
+    color=vec3(.045,.041,.055)*castleAmbient(n);
   } else if(shape>1.5) {
-  float panes = smoothstep(.08,.27,abs(fract((vLocal.x+vLocal.z)*11.)-.5));
-  color = mix(vec3(.066,.035,.017),vec3(.18,.08,.029),panes);
-  emit = vec3(.91,.42,.13)*panes*(.43+.42*vStyle.x);
-  } else {
-#ifdef OUTER
-  float row = abs(fract((vLocal.y+.5)*5.)-.46);
-  float pane = smoothstep(.1,.24,abs(fract((vLocal.x+vLocal.z)*7.)-.5));
-  emit = vec3(.38,.17,.047) * (1.-smoothstep(.055,.13,row))*pane*(1.-abs(n.y))*vStyle.x;
-#else
-  // Local facade windows and cedar uprights are baked into the same opaque
-  // silhouette. Limit their contrast when the projected panes are subpixel.
-  float u = (vLocal.x+vLocal.z+1.) * 6.;
-  float aa = clamp(fwidth(u),.015,.24);
-  float slats = smoothstep(.08-aa,.18+aa,abs(fract(u)-.5));
-  float screen = smoothstep(-.24,-.15,vLocal.y)*(1.-smoothstep(.12,.22,vLocal.y));
-  float glow = screen * mix(slats,.65,smoothstep(.15,.55,fwidth(u))) * smoothstep(.2,.8,vStyle.x);
-  emit = vec3(.38,.17,.065)*glow*(1.-abs(n.y));
-#endif
+    const vec4 response[6]=vec4[6](${facadeLobes('glsl')});
+    vec3 a=abs(n);
+    int axis=a.x>=max(a.y,a.z)?0:(a.y>=a.z?1:2);
+    vec4 paper=response[2*axis+int(n[axis]<0.)];
+    float u=(vLocal.x+vLocal.z+1.)*7.;
+    float panes=mix(smoothstep(.09,.24,abs(fract(u)-.5)),.67,smoothstep(.15,.55,fwidth(u)));
+    float screen=smoothstep(-.40,-.28,vLocal.y)*(1.-smoothstep(.20,.35,vLocal.y));
+    color=paper.rgb*castleAmbient(n);
+    emit=vec3(.78,.38,.15)*paper.a*panes*screen*(.3+.7*mood)*(1.-abs(n.y));
   }
   vec3 gaze = ray/max(d,1.);
   float depth = castleOpticalDepth(gaze,d,cameraPosition.y,vWorld.y,uHazePhase,uRange);
@@ -161,17 +150,54 @@ function eaveGeometry() {
   return g;
 }
 
-export function makeTimberInstances(records, material) {
-  if (!records?.length) return null;
-  const count = records.length / 7, palette = new Uint8Array(count), matrix = new T.Matrix4();
+export function timberTransforms(records, oriented) {
+  const plain = (records?.length ?? 0) / 7, count = plain + (oriented?.length ?? 0) / 13;
+  if (!count) return null;
+  const palette = new Uint8Array(count), transforms = new Float32Array(16 * count), matrix = new T.Matrix4();
+  for (let n=0;n<plain;n++) {
+    const i=n*7;
+    matrix.makeScale(records[i+3], records[i+4], records[i+5]).setPosition(records[i], records[i+1], records[i+2]);
+    matrix.toArray(transforms,16*n);
+    palette[n]=records[i+6];
+  }
+  for (let n=plain;n<count;n++) {
+    const i=(n-plain)*13, j=16*n;
+    for (let k=0;k<3;k++) {
+      for (let axis=0;axis<3;axis++) transforms[j+4*axis+k]=oriented[i+3+3*axis+k];
+      transforms[j+12+k]=oriented[i+k];
+    }
+    transforms[j+15]=1;
+    palette[n]=oriented[i+12];
+  }
+  return { count, palette, transforms };
+}
+
+export function collectDistrictTimbers(chunks) {
+  const arrays = [...chunks].map(({ view }) => view.timberData).filter(Boolean);
+  const count = arrays.reduce((sum, data) => sum + data.count, 0);
+  const palette = new Uint8Array(count), transforms = new Float32Array(count * 16);
+  let n = 0;
+  for (const { view: { timberData: data, pos } } of chunks) {
+    if (!data) continue;
+    palette.set(data.palette, n);
+    transforms.set(data.transforms, n * 16);
+    for (let i = 0; i < data.count; i++) {
+      const at = (n + i) * 16 + 12;
+      transforms[at] += pos.x;
+      transforms[at + 1] += pos.y;
+      transforms[at + 2] += pos.z;
+    }
+    n += data.count;
+  }
+  return { count, palette, transforms };
+}
+
+export function makeTimberInstances(data, material) {
+  if (!data?.count) return null;
+  const { count, palette, transforms } = data;
   const unit = sharedBoxGeometry('palette', new T.InstancedBufferAttribute(palette, 1), SHARED_UNIT);
   const mesh = new T.InstancedMesh(unit, material, count);
-  for (let n = 0, i = 0; n < count; n++, i += 7) {
-    matrix.makeScale(records[i+3], records[i+4], records[i+5]).setPosition(records[i], records[i+1], records[i+2]);
-    mesh.setMatrixAt(n, matrix);
-    palette[n] = records[i+6];
-  }
-  unit.setAttribute('palette', new T.InstancedBufferAttribute(palette,1));
+  mesh.instanceMatrix.array.set(transforms);
   // Actual geometry is packed in metres*POSITION_SCALE and unpacked by the
   // palace vertex shader. Three's default bounds would overestimate by 250x.
   unit.boundingBox = new T.Box3(new T.Vector3(-.5,-.5,-.5), new T.Vector3(.5,.5,.5));
@@ -327,7 +353,7 @@ export class CastleVista {
     const b={mesh,style,kind,capacity,region,bank,owners:new Array(capacity),back:new Uint32Array(capacity),lo:Infinity,hi:0,
       center:base.boundingBox.getCenter(new T.Vector3()),half:base.boundingBox.getSize(new T.Vector3()).multiplyScalar(.5),
       localMin:[Infinity,Infinity,Infinity],localMax:[-Infinity,-Infinity,-Infinity],inner2:(far?555:0)**2,outer2:(far?1600:652)**2};
-    bank.pages.add(b);bank.space.add(b);this.batches.add(b);this.scene.add(mesh);this.onBatchAdded?.(b);return b;
+    bank.pages.add(b);bank.space.add(b);this.batches.add(b);return b;
   }
   write(e,i) {
     const {job,slots}=e,p=job.packet,region=e.region??=this.region(job),b=this.page(region,p[i+8],job.lod===3);
@@ -345,7 +371,7 @@ export class CastleVista {
     this.modified.delete(b);this.batches.delete(b);b.bank.space.delete(b);b.bank.pages.delete(b);
     if(!b.bank.pages.size) b.region.banks.delete(b.bank.type);
     if(!b.region.banks.size) this.regions.delete(b.region.key);
-    this.onBatchRemoved?.(b);b.mesh.removeFromParent();b.mesh.dispose();b.mesh.geometry.dispose();
+    b.mesh.dispose();b.mesh.geometry.dispose();
   }
   erase(e,b,indices) {
     const n=indices.pop(),last=--b.mesh.count;
@@ -420,7 +446,7 @@ export class CastleVista {
     this.scratch.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     const animating=this.pending>0 || this.expiring.size>0 || this.time<this.nextFade;
     if(!this.rebased && !this.cullDirty && this.projection.equals(this.scratch)) return animating;
-    this.cullDirty=false;this.projection.copy(this.scratch);this.frustum.setFromProjectionMatrix(this.projection);
+    this.cullDirty=false;this.projection.copy(this.scratch);this.frustum.setFromProjectionMatrix(this.projection,camera.coordinateSystem,camera.reversedDepth);
     for(const r of this.regions.values()) {
       if(this.rebased) this.locate(r);
       const visible=this.frustum.intersectsBox(r.bounds);

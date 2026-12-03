@@ -48,6 +48,20 @@ en:
     unsupported: This browser couldn’t start the 3D view.
     altitude: Altitude
     position: Position
+    performance:
+      name: Performance
+      low: 1% low
+      frame: Frame
+      backend: Backend
+      draws: Draw calls / Triangles
+      instances: Instances / Lights
+      buffer: Buffer
+      chunks: Chunks N / M / F / Vista
+      stream: Stream
+      workers: workers
+      queue: queued
+      memory: Memory
+      objects: Geometry / Textures
 zh-CN:
   title_lead: 无限城
   games: Kannmu 游戏
@@ -97,3 +111,17 @@ zh-CN:
     unsupported: 此浏览器无法启动三维画面。
     altitude: 高度
     position: 位置
+    performance:
+      name: 性能监控
+      low: 1% 低帧
+      frame: 帧耗时
+      backend: 渲染后端
+      draws: 绘制 / 三角形
+      instances: 实例 / 光源
+      buffer: 分辨率
+      chunks: 近 / 中 / 远 / 远景代理
+      stream: 流式
+      workers: 工作者
+      queue: 排队
+      memory: 流式内存
+      objects: 几何体 / 纹理

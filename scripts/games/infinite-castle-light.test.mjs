@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import { Worker } from 'node:worker_threads';
 import { BAND_HEIGHT } from '../../docs/games/infinite-castle/legacy/grid.js';
 import { buildLightingPacket } from '../../docs/games/infinite-castle/district-light.js';
-import { buildMortonLBVH } from '../../docs/games/infinite-castle/ddgi-bvh.js';
+import { encodeModuleCells, moduleSdfAtlas, ModuleSdfIndex } from '../../docs/games/infinite-castle/module-sdf.js';
+import { signedBox } from '../../docs/games/infinite-castle/distance-field.js';
 import { CastleLights, buildClusters } from '../../docs/games/infinite-castle/cluster-lights.js';
 
 function finish(iterator) {
@@ -14,7 +15,7 @@ function finish(iterator) {
 }
 const empty = () => ({index:new Uint16Array(), palette:new Uint8Array(), position:new Int16Array(), lamps:new Float32Array()});
 
-test('only macro walls occlude voxels; sloping paper and thin timbers retain distinct ray materials', () => {
+test('macro radiance packets retain structural occupancy and emissive paper', () => {
   const packet = finish(buildLightingPacket({...empty(),
     position: Int16Array.of(0,0,0, 1000,500,0, 0,0,1000),
     palette: Uint8Array.of(34,34,34), index: Uint16Array.of(0,1,2),
@@ -22,30 +23,50 @@ test('only macro walls occlude voxels; sloping paper and thin timbers retain dis
     boxes: Float32Array.of(8,0,2, 9,3,3, 10,0,2, 11,3,3),
     fixtures: Float32Array.of(12.5,0,2.5, 2,0),
     timberInstances: Float32Array.of(10.5,1.5,2.5, .15,.15,3, 17),
-  }, true));
+  }));
   const cells = new Map(), vox = packet.lightVoxels;
   for (let j=0; j<vox.length; j+=4) cells.set(vox.subarray(j,j+3).join(), vox[j+3]);
   assert.equal(cells.get('8,1,2'), 1);
   assert.equal(cells.has('10,1,2'), false, 'thin rail baked into macro occlusion');
   assert.equal(cells.has('12,1,2'), false, 'moving leaf baked into macro occlusion');
   assert.equal(cells.get('1,0,1'), 2, 'emissive paper is not a bulkhead');
-  const tris = packet.lightTriangles, materials = packet.lightMaterials;
-  assert.deepEqual([...tris.subarray(0,9)], [0,0,0,4,2,0,0,0,4]);
-  assert.ok(tris[9] > tris[10] && tris[10] > tris[11]);
-  assert.deepEqual([...materials], [34,...Array(12).fill(17)]);
-  const {triangles, nodes} = finish(buildMortonLBVH(tris, materials));
-  const words = new Uint32Array(triangles.buffer,triangles.byteOffset,triangles.length);
-  assert.ok(nodes.length > 8, 'expected a branching BLAS');
-  for (let j=0; j<words.length; j+=12) {
-    assert.equal(words[j+3], triangles[j] < 5 ? 34 : 17, 'material lost when reordering Morton leaves');
-  }
+  assert.deepEqual(Object.keys(packet), ['lightVoxels']);
+});
+
+test('module atlas keeps signed interiors and directional reflectance with compact pose indices', () => {
+  const first = moduleSdfAtlas();
+  assert.strictEqual(first, moduleSdfAtlas());
+  assert.ok(first.modules >= 30 && first.modules <= 50);
+  assert.equal(first.lobes.length, (first.modules + 1) * 24);
+  assert.ok(first.lobes.some(v => v > .4));
+  assert.ok(first.data.some((v, i) => i % 4 === 0 && v < 128));
+  assert.equal(signedBox(0, 0, 0, 1, 2, 3), -1);
+  assert.equal(signedBox(4, 2, 3, 1, 2, 3), 3);
+  const a = encodeModuleCells([{ x:0, y:-2, z:0, form:'shoji-gallery', mountFace:2, ports:5, lighting:{paper:'dim'} }]);
+  assert.equal(a.byteLength, 1296);
+  assert.ok(a[0] & 63);
+  assert.equal((a[0] >> 6) & 7, 2);
+  assert.equal((a[0] >> 9) & 15, 5);
+  assert.equal(a[0] & 8192, 0);
+});
+
+test('SDF texture updates only changed pages across negative rebases', () => {
+  const index = new ModuleSdfIndex(), writes = [], moved = [];
+  const chunk = {cx:-1, cy:0, cz:0}, data = Uint16Array.of(123);
+  const update = x => index.update([x,0,0], (p,d) => writes.push([p,d[0]]), p => moved.push(p));
+  index.install(chunk,data);
+  update(0); update(0); update(-1);
+  assert.deepEqual(writes, [[[45,0,0],123]]);
+  assert.deepEqual(moved, [[0,0,0],[5,0,0]]);
+  index.drop(chunk); update(-1);
+  assert.deepEqual(writes.at(-1), [[45,0,0],0]);
 });
 
 test('district packets rasterize a 12cm wall at the same absolute metre in adjoining bands', () => {
   for (const cy of [-1,0,1]) {
     const packet=finish(buildLightingPacket({...empty(),
       macroBoxes:Float32Array.of(0,33.94-cy*BAND_HEIGHT,0,1,34.06-cy*BAND_HEIGHT,1),
-    }, false, cy));
+    }, cy));
     const heights=[];
     for (let i=0; i<packet.lightVoxels.length; i+=4) {
       const [x,y,z,flags]=packet.lightVoxels.subarray(i,i+4);

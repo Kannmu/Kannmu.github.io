@@ -323,42 +323,23 @@ test('a walker crosses flat and sloped diagonal bridges in both directions witho
   }
 });
 
-test('entry waits for the complete collision ring and last omnidirectional proxy to install', () => {
+test('entry reserves the body footprint while distant scenery continues loading', () => {
   const s=new PalaceStream('lantern-court',new Land(),false,()=>{},assert.fail,'');
   const pose={x:WIDTH/2,y:0,z:WIDTH/2,yaw:0};
   try {
-    const installed=new Set();
-    s.view={vista:{pending:0,isReady:key=>installed.has(key)},drop(){},dropProxy(){}};
     s.setPreview(true);s.focus(pose);
-    const fine=[...s.wanted.values()].filter(j=>j.detail), far=[...s.vistaWanted.keys()];
-    assert.ok(fine.length>1 && far.length>0, 'preview must request real collision neighbours and scenery');
+    const wanted=s.wanted, far=s.vistaWanted;
+    assert.equal(s.entryKeys.length,1);
+    assert.ok(wanted.size>1 && far.size>0);
+    const job=wanted.get(s.entryKeys[0]);
+    s.land.install({...job,detail:false});
+    s.updateWarmupReady(); assert.equal(s.entryReady,false,'outline cannot open entry');
     s.focus({...pose,yaw:Math.PI,pitch:1.3});
-    for(const job of fine) assert.ok(s.wanted.get(job.key)?.detail, 'turn evicted a collision reserve');
-    assert.ok(far.every(k=>s.vistaWanted.has(k)),'turn evicted the warmup shell');
-    for(const job of s.wanted.values()) if(job.detail) s.land.install({...job});
-    s.updateWarmupReady(); assert.equal(s.entryReady,false,'collision alone opened entry');
-    for(const key of s.vistaWanted.keys()) {s.proxies.set(key,{key});installed.add(key);}
-    const missing=fine[0]; s.land.drop(missing.key);
-    s.updateWarmupReady(); assert.equal(s.entryReady,false,'proxy-only collision neighbour opened entry');
-    s.land.install({...missing,detail:false});
-    s.updateWarmupReady(); assert.equal(s.entryReady,false,'outline must not count as a collision district');
-    s.land.install({...missing});
-    const key=far.at(-1), delivered=s.proxies.get(key);
-    s.proxies.delete(key);s.vistaReady.set(key,delivered);
-    s.updateWarmupReady();assert.equal(s.entryReady,false,'queued, uninstalled last proxy opened entry');
-    installed.delete(key);
-    s.local=true; // No more worker replies; only the render upload can unblock entry.
-    let mayUpload=false;
-    s.view.installProxy=job=>{assert.equal(job.key,key);s.view.vista.pending=1;};
-    s.view.vista.advance=()=>{
-      if(mayUpload && s.view.vista.pending){installed.add(key);s.view.vista.pending=0;}
-    };
-    s.scheduled=true;
-    assert.equal(s.pump(),true,'deferred upload must request the next frame, without another worker packet');
-    assert.equal(s.entryReady,false,'deferred GPU install opened entry');
-    assert.ok(s.proxies.has(key));
-    mayUpload=true;s.pump();
-    assert.equal(s.entryReady,true,'last GPU completion alone must automatically unlock entry');
+    assert.strictEqual(s.wanted,wanted);
+    assert.strictEqual(s.vistaWanted,far);
+    s.land.install({...job});
+    s.updateWarmupReady();assert.equal(s.entryReady,true);
+    assert.equal(s.proxies.size,0);
   } finally {s.dispose();}
 });
 
@@ -528,7 +509,7 @@ test('renderer queues layout changes and resizes before drawing in the same call
     renderer: { setDrawingBufferSize(w, h) { events.push('resize'); canvas.width = w; canvas.height = h; },
       render() { events.push('render'); } },
     scene: {}, localDirty: true, dirty: true, sampleCamera: { distanceToSquared: () => 0 },
-    fixtures: { update: () => false }, sample() {}, light() {}, adapt() {},
+    fixtures: { update: () => false }, lights: {invalidate() {}}, sample() {}, light() {}, adapt() {},
   });
   view.resize();
   assert.deepEqual(events, []);
@@ -695,15 +676,19 @@ test('cold Worker transfers reproducible render, collision, light and silhouette
       const {entry}=await request({id,type:'entry',seed:job.seed,well});
       assert.deepEqual(entry,macroEntry(job.seed,well),'entry must use the same cold-worker macro solution');
     }
-    for (const [detail,rayScene,id] of [[true,true,1],[false,true,2],[false,false,4]]) {
-      const input = { ...job, detail, rayScene, id };
+    let modules;
+    for (const [detail,id] of [[true,1],[false,2],[false,4]]) {
+      const input = { ...job, detail, id };
       const pending = request(input), expected = solve(input), data = await pending;
       compare(data.geometry, expected.geometry);
       compare(data.chunk, expected.chunk);
       for (const field of ['flightFaces', 'flightBins', 'flightSkip', 'floorBins', 'boxBins']) assert.equal(!!data.chunk[field]?.length, detail, field);
-      assert.equal(!!data.geometry.lightBVH?.nodes.length, rayScene);
-      assert.equal(!!data.geometry.lightBVH?.triangles.length, rayScene);
-      assert.equal(data.geometry.lightTriangles,undefined,'raw triangles redundantly cloned to UI');
+      assert.ok(data.geometry.sdfCells instanceof Uint16Array);
+      assert.ok(data.geometry.sdfCells.some(Boolean));
+      assert.equal(data.geometry.lightBVH, undefined);
+      assert.equal(data.geometry.lightTriangles, undefined);
+      if (modules) assert.deepEqual(data.geometry.sdfCells, modules);
+      modules = data.geometry.sdfCells;
       if(detail) {
         assert.strictEqual(data.chunk.cameraPosition.buffer,data.geometry.position.buffer);
         assert.strictEqual(data.chunk.cameraIndex.buffer,data.geometry.index.buffer);

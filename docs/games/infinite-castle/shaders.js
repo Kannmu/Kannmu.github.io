@@ -1,8 +1,12 @@
 import { LEVEL } from './legacy/grid.js';
 import { POSITION_SCALE } from './legacy/kit-mesh.js';
 import { radianceGLSL } from './radiance.js';
+import { sdfGLSL } from './webgl-sdf.js';
 
 export const castleAtmosphere = /* glsl */`
+vec3 castleAmbient(vec3 n) {
+  return mix(vec3(.083,.108,.14),vec3(.16,.132,.107),n.y*.5+.5)+vec3(.14,.069,.025)*(.45+.55*abs(n.y));
+}
 vec3 atmosphere(vec3 d) {
   float depth = smoothstep(.07, .93, -d.y);
   float axis = max(0., dot(d, vec3(.89, -.34, -.306)));
@@ -32,7 +36,7 @@ float fogIntegral(float a,float b,float y,float slope,float height) {
 }
 vec3 castleFogColor(vec3 ray,float distance,float eyeY,float phase) {
   float alt=eyeY+phase+ray.y*min(distance,1600.)*.65;
-  vec3 deep=mix(vec3(.077,.018,.012),vec3(.024,.033,.081),smoothstep(-70.,90.,alt));
+  vec3 deep=mix(vec3(.077,.018,.012),vec3(.024,.043,.073),smoothstep(-70.,90.,alt));
   return mix(vec3(.058,.046,.054),deep,smoothstep(300.,820.,distance));
 }
 float castleOpticalDepth(vec3 gaze, float distance, float eyeY, float pointY, float phase, float range) {
@@ -59,7 +63,8 @@ void main() {
   vPatternNormal = normal;
   #ifdef USE_INSTANCING
     point = instanceMatrix * point;
-    vNormal = mat3(instanceMatrix) * vNormal;
+    mat3 basis=mat3(instanceMatrix);
+    vNormal = cross(basis[1],basis[2])*vNormal.x + cross(basis[2],basis[0])*vNormal.y + cross(basis[0],basis[1])*vNormal.z;
   #endif
   #ifdef FIXTURE
     vResponse = response;
@@ -91,13 +96,14 @@ ${castleAtmosphere}
   uniform vec2 uCoverage;
 #endif
 ${radianceGLSL}
+${sdfGLSL}
 #ifdef NEAR_DETAIL
 vec3 surfaceNormal(vec3 n, float height) {
   vec3 dx=dFdx(vPoint), dy=dFdy(vPoint);
   vec3 r1=cross(dy,n), r2=cross(n,dx);
   float det=dot(dx,r1);
   vec3 grad=(dFdx(height)*r1+dFdy(height)*r2)*sign(det)/max(abs(det),1e-8);
-  return normalize(n-grad/max(1.,length(grad)*2.5));
+  return normalize(n-grad/max(1.,length(grad)*3.2));
 }
 float schlickWeight(float cosTheta) {
   float m = clamp(1. - cosTheta, 0., 1.);
@@ -259,10 +265,15 @@ void main() {
     #endif
   }
   #ifdef NEAR_DETAIL
-    n=surfaceNormal(geometricNormal,relief);
+    float detail=1.-smoothstep(43.,105.,eyeDistance);
+    float footprint=max(fwidth(uv.x),fwidth(uv.y));
+    float variance=dot(dFdx(geometricNormal),dFdx(geometricNormal))+dot(dFdy(geometricNormal),dFdy(geometricNormal));
+    float specAA=max(smoothstep(.02,.24,footprint),smoothstep(.005,.15,variance));
+    n=surfaceNormal(geometricNormal,relief*detail*(1.-.55*specAA));
+    polish*=detail*(1.-.72*specAA);
   #endif
   float upper = max(n.y, 0.);
-  vec3 light=vec3(.03,.025,.035);
+  vec3 light=castleAmbient(n);
   vec3 dominantDirect=vec3(0.);
   vec3 reflection = vec3(0.);
   #ifdef NEAR_DETAIL
@@ -292,20 +303,25 @@ void main() {
       if(lamp<=0.) continue;
       vec3 l = toward * inversesqrt(max(d, .001));
       float diffuse = max(dot(n,l), 0.);
-      float visibility = lampVisibility(vPoint,geometricNormal,source.xyz);
+      float visibility=1.;
+      if(i==0) visibility=sdfVisibility(vPoint+geometricNormal*.32,l,max(.4,sqrt(d)-.35));
+      float opacity=max(castleVoxelAt(vPoint+geometricNormal*.28+toward*.35).a,
+                        castleVoxelAt(vPoint+geometricNormal*.28+toward*.67).a);
+      visibility*=1.-.72*opacity*uCastleVoxelEnabled;
       vec3 direct=vec3(3.20,1.56,.60)*lamp*diffuse*visibility;
       light+=direct;
       if(i==0) dominantDirect=direct;
       #ifdef NEAR_DETAIL
       vec3 f0=mat==7. ? vec3(.63,.35,.15) : vec3(.045);
-      reflection += vec3(1.6,.81,.36)*lamp*visibility*ggxSpecular(n,-gaze,l,.23+(1.-polish)*.58,f0);
+      reflection += vec3(1.6,.81,.36)*lamp*visibility*ggxSpecular(n,-gaze,l,.36+(1.-polish)*.46,f0);
       #endif
     }
   #ifdef NEAR_DETAIL
     base *= cavity;
     reflection *= polish;
   #endif
-  light+=indirectDiffuse(vPoint,n);
+  float ambientOcclusion=sdfVisibility(vPoint+geometricNormal*.32,geometricNormal,2.1);
+  light+=indirectDiffuse(vPoint,n)*mix(.66,1.,ambientOcclusion);
   #ifdef NEAR_DETAIL
     if(polish>.4) reflection += traceReflection(vPoint,n,reflect(gaze,n))*polish*(.07+.22*schlickWeight(max(0.,dot(n,-gaze))));
   #endif
@@ -322,7 +338,11 @@ export const skyVertex = /* glsl */`
 varying vec2 vRay;
 void main() {
   vRay = position.xy;
-  gl_Position = vec4(position.xy, 1., 1.);
+  #ifdef USE_REVERSED_DEPTH_BUFFER
+    gl_Position = vec4(position.xy, 0., 1.);
+  #else
+    gl_Position = vec4(position.xy, 1., 1.);
+  #endif
 }`;
 export const skyFragment = /* glsl */`
 uniform mat4 uCamera;

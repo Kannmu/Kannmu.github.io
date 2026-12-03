@@ -41,8 +41,8 @@ asset_versions:
   post_contents_css: 'cfefecee5270'
   foldlight_css: 'affc2151a8a7'
   foldlight_runtime: '6faf567c8aa6'
-  infinite_castle_css: 'cf997f8ffc88'
-  infinite_castle_runtime: 'df5e381f8205'
+  infinite_castle_css: '1c0b146a8cb2'
+  infinite_castle_runtime: '490945d181d8'
 # Keep the publisher in sync with ads.txt and the standalone tools' Vite builds.
 adsense_publisher: ca-pub-7629675373716127
 

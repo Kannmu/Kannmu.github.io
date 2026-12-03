@@ -105,8 +105,8 @@ function planJobs({ x, y, z, dx, dy, dz, yaw, cy, threeD, topBand, surfaceBand, 
   return jobs.sort(compareJobs);
 }
 
-export function districtJobs(x, z, coarse, motion = {}) {
+export function districtJobs(x, z, coarse, motion = {}, previous) {
   const sample = sampleFocus(x, z, motion), budget = capacities(coarse);
   const range = activeRange(sample, budget);
-  return planJobs(sample, coarse, undefined, range, range ? budget.vista - 1 : previewCount(coarse));
+  return planJobs(sample, coarse, previous, range, range ? budget.vista - 1 : previewCount(coarse));
 }

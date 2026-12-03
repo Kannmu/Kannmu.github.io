@@ -308,7 +308,7 @@ body {
   pointer-events: auto;
 }
 
-.castle-readout,
+.castle-telemetry,
 .castle-hud-actions {
   position: absolute;
   inset-block-start: var(--top);
@@ -318,11 +318,19 @@ body {
   margin: 0;
 }
 
-.castle-readout {
+.castle-telemetry {
   inset-inline-start: var(--left);
   display: grid;
-  gap: 0.125rem 0.875rem;
+  align-content: start;
+  justify-items: start;
   max-inline-size: calc(53% - var(--left));
+}
+
+.castle-readout {
+  margin: 0;
+  display: grid;
+  gap: 0.125rem 0.875rem;
+  max-inline-size: 100%;
   padding: 0.5rem 0.625rem;
   border-inline-start: 2px solid var(--gold);
   background: rgb(var(--shade) / 94%);
@@ -343,6 +351,37 @@ body {
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+.castle-performance {
+  contain: layout style;
+  justify-self: start;
+  margin: 0;
+  border-inline-start: 2px solid var(--gold);
+  background: rgb(19 14 12 / 89%);
+  color: #fff3dc;
+  font: 0.6875rem/1.45 ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.castle-performance summary {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 0.33rem 0.6rem;
+  min-block-size: 1.75rem;
+  color: #ffe4ab;
+}
+
+.castle-performance pre {
+  inline-size: max-content;
+  max-inline-size: min(22rem, calc(100vw - var(--left) - var(--right)));
+  margin: 0;
+  padding: 0.125rem 0.6rem 0.6rem;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.castle-performance code { font: inherit; }
 
 .castle-hud-actions {
   justify-content: end;
@@ -509,7 +548,7 @@ body {
   }
   .castle-entry { flex-direction: column; align-items: stretch; }
   .castle-seed { flex-basis: auto; }
-  .castle-readout { max-inline-size: calc(40% - var(--left) - 0.75rem); }
+  .castle-telemetry { max-inline-size: calc(40% - var(--left) - 0.75rem); }
   .castle-hud-actions { max-inline-size: calc(60% - var(--right)); }
 }
 
