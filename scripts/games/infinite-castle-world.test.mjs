@@ -6,10 +6,16 @@ import {moduleDistance} from '../../docs/games/infinite-castle/sdf-shape.js';
 import {cameraFrame} from '../../docs/games/infinite-castle/sdf-pages.js';
 import {Traveller} from '../../docs/games/infinite-castle/sdf-traveller.js';
 
-test('all 24 orientations and six camera frames are proper orthonormal bases',()=>{
-  assert.equal(new Set(ROT.map(String)).size,24);
+test('four yaw bases preserve world up, including a pitched camera',()=>{
+  assert.equal(new Set(ROT.map(String)).size,4);
+  for(const basis of ROT)assert.deepEqual(basis[1],[0,1,0]);
   for(const b of ROT){assert.equal(dot(cross(b[0],b[1]),b[2]),1);assert.deepEqual(local(b,global(b,[1,7,5])),[1,7,5]);}
-  for(const up of FACE){const {right,top,forward}=cameraFrame({up,yaw:.71,pitch:-.27});for(const v of [right,top,forward])assert.ok(Math.abs(dot(v,v)-1)<1e-8);assert.ok(Math.abs(dot(top,right))+Math.abs(dot(right,forward))<1e-8);}
+  for(const yaw of [0,.71,2.1,4.7]){
+    const {right,top,forward}=cameraFrame({yaw,pitch:-.27});
+    assert.equal(right[1],0);
+    for(const v of [right,top,forward])assert.ok(Math.abs(dot(v,v)-1)<1e-8);
+    assert.ok(Math.abs(dot(top,right))+Math.abs(dot(right,forward))<1e-8);
+  }
 });
 
 test('rotated sockets match on internal faces and independently solved negative-coordinate chunks',()=>{
@@ -24,7 +30,10 @@ test('rotated sockets match on internal faces and independently solved negative-
 });
 
 test('walking rests on the same deck the SDF describes; fast flight cannot tunnel through it',()=>{
-  for(const up of FACE){const state=states.find(s=>s.id===2&&dot(ROT[s.r][1],up)===1);const pages={word(x,y,z){return (x||y||z)?0:state.word;}};
+  for(const rotation of [0,1,2,3]){
+    const up=[0,1,0];
+    const state={word:2|(rotation<<6)};
+    const pages={word(x,y,z){return (x||y||z)?0:state.word;}};
     const pos=up.map(v=>3+v*.18);const player=new Traveller(pages,{x:pos[0],y:pos[1],z:pos[2],yaw:0,pitch:0,up});
     for(let i=0;i<80;i++)player.update(1/60,{});assert.ok(player.onGround);
     const eye=[player.x,player.y,player.z],height=dot(eye.map(v=>v-3),up);assert.ok(height>-.06&&height<.18);

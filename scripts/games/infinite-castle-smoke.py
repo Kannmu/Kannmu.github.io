@@ -37,8 +37,9 @@ export function createGame(canvas, seed, options) {
       draw() {
         if (call.throwOnDraw) throw new Error('Smoke: failed draw');
         call.draws++;
+        this.stats.frames++;
       },
-      stats: {gpuMs: 1, cpuMs: 2, chunks: 1, bytes: 1048576, scale: 1,
+      stats: {frames: 0, gpuMs: 1, cpuMs: 2, chunks: 1, bytes: 1048576, scale: 1,
               width: 640, height: 480, steps: 20, cascades: 2, atlasMiB: 1},
       dispose() { call.disposals++; },
       setPaused(value) { call.pauses.push(value); },
