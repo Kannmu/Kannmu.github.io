@@ -945,25 +945,6 @@
       "default_high": 0.4307
     },
     {
-      "id": "openrouter-live-featherless--fp8",
-      "name": "Featherless",
-      "route": "featherless/fp8",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "currency": "USD",
-      "mode": "live",
-      "quantization": "fp8",
-      "rates": {
-        "input": 0.225,
-        "output": 0.9,
-        "cachedInput": 0.006
-      },
-      "source": "openrouter",
-      "publisher": "OpenRouter",
-      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.45,
-      "default_high": 0.45
-    },
-    {
       "id": "openrouter-live-primalabs",
       "name": "PrimaLabs",
       "route": "primalabs",
@@ -1877,5 +1858,5 @@
     }
   ],
   "default_winner_id": "openrouter-live-sail-research--fp4",
-  "updated_at": "2026-12-04T06:21:02Z"
+  "updated_at": "2026-12-04T09:18:35Z"
 }
