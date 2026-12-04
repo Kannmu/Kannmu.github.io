@@ -1,7 +1,7 @@
 import { common, pagesWGSL } from './sdf-cascade.js';
 import { shapeWGSL } from './sdf-shape.js';
 import { intersections } from './sdf-intersections.js';
-import { CHAMFER, FRAME, FLIGHT, HANDRAIL } from './sdf-joinery.js';
+import { CHAMFER, FRAME, FLIGHT, HANDRAIL, GABLE, TREAD_HALF, TREAD_RISE, TREAD_RUN } from './sdf-joinery.js';
 
 const screen = `
 @vertex fn vertex(@builtin(vertex_index) index:u32)->@builtin(position) vec4f {
@@ -14,7 +14,8 @@ const jitterSamples=array<vec2f,8>(vec2f(-.4375,.0556),vec2f(-.3125,-.2778),
   vec2f(.1875,-.0556),vec2f(.3125,-.1667),vec2f(.4375,.1667));
 fn jitter(frame:u32)->vec2f { return jitterSamples[(frame*5u)&7u]; }
 fn ray(pixel:vec2f)->vec3f {
-  let uv=(pixel+jitter(sc.tick.x))/sc.screen.xy;
+  let offset=select(jitter(sc.tick.x),vec2f(0.),sc.tick.w!=0u);
+  let uv=(pixel+offset)/sc.screen.xy;
   let xy=(2.*uv-1.)*vec2f(sc.screen.x/sc.screen.y,-1.)*sc.screen.z;
   return normalize(sc.forward.xyz+xy.x*sc.right.xyz+xy.y*sc.top.xyz);
 }`;
@@ -51,12 +52,13 @@ fn surfaceNormal(part:Prim,point:vec3f)->vec3f {
     }else{p.z-=sign(p.z)*part.m.z;h.z=part.m.w;}
   }
   if(k==${FLIGHT}u){
-    let count=part.m.w;let coord=(p.z*part.m.z+h.z)/.28125;
+    let count=part.m.w;let coord=(p.z*part.m.z+h.z)/${TREAD_RUN};
     // At a riser boundary choose the tread whose vertical span contains p.
     let near=round(coord);var i=floor(coord);
-    if(abs(coord-near)<.0002){i=near-select(0.,1.,p.y<(near-count*.5)*.1875);}
+    let lowerTop=(near-(count+1.)*.5)*${TREAD_RISE}+${TREAD_HALF};
+    if(abs(coord-near)<.0002){i=near-select(0.,1.,p.y<=lowerTop);}
     let j=clamp(i,0.,count-1.)-(count-1.)*.5;
-    p-=vec3f(0.,j*.1875,part.m.z*j*.28125);h=vec3f(h.x,.09,.140625);
+    p-=vec3f(0.,j*${TREAD_RISE},part.m.z*j*${TREAD_RUN});h=vec3f(h.x,${TREAD_HALF},${TREAD_RUN/2});
   }
   if(k==${HANDRAIL}u){
     let slant=p.y-part.m.z*p.z;
@@ -65,6 +67,10 @@ fn surfaceNormal(part:Prim,point:vec3f)->vec3f {
     }
   }
   let edge=abs(p)-h;
+  if(k==${GABLE}u){
+    let slope=part.m.z;
+    if((p.y+slope*abs(p.z)-h.y)*inverseSqrt(1.+slope*slope)>=max(edge.x,max(edge.y,edge.z))){return normalize(vec3f(0.,1.,slope*sign(p.z)));}
+  }
   if(k==${CHAMFER}u&&(edge.x+edge.z+part.m.y)*.70710678>max(edge.y,max(edge.x,edge.z))){
     return normalize(part.x.xyz*sign(p.x)+part.z.xyz*sign(p.z));
   }
@@ -139,6 +145,16 @@ export const primary = field + screen + materials + `
 @group(0) @binding(19) var distantField:texture_3d<f32>;
 @group(0) @binding(9) var linearS:sampler;
 struct Surface { @location(0) color:vec4f, @location(1) geo:vec4f };
+// Diagnostic swatches use the exact hit material and geometric normal, not light.
+const swatches=array<vec3f,8>(vec3f(.79,.65,.49),vec3f(.55,.30,.27),
+  vec3f(.96,.90,.76),vec3f(.44,.52,.63),vec3f(.95,.69,.22),
+  vec3f(.98,.84,.46),vec3f(.53,.62,.61),vec3f(.64,.72,.48));
+fn inspectColor(part:Prim,normal:vec3f)->vec3f {
+  let kind=select(u32(part.m.x),1u,part.m.x==8.&&normal.y<.5);
+  let n=abs(normal);
+  let tone=.68+dot(n,vec3f(.02,.28,.15))+.055*normal.y;
+  return swatches[kind-1u]*min(1.,tone);
+}
 fn farField(origin:vec3f,direction:vec3f,start:f32)->vec3f {
   var sum=vec3f(0.);
   var transmission=1.;
@@ -199,13 +215,16 @@ fn farField(origin:vec3f,direction:vec3f,start:f32)->vec3f {
         let local=toLocal(rotation,world-(vec3f(grid.cell)+.5)*6.);
         let part=prims[u32(hit.y)];
         let normal=surfaceNormal(part,local);
+        let worldNormal=toWorld(rotation,normal);
+        if(sc.tick.w!=0u){return Surface(vec4f(inspectColor(part,worldNormal),1.),vec4f(worldNormal,hit.x));}
         let color=material(part,local,world,normal,hit.x,word.y);
-        return Surface(color,vec4f(toWorld(rotation,normal),hit.x));
+        return Surface(color,vec4f(worldNormal,hit.x));
       }
     }
     travel=exit;
     grid=advance(grid,exit);
   }
+  if(sc.tick.w!=0u){return Surface(vec4f(.09,.11,.14,1.),vec4f(0.,0.,0.,-1.));}
   return Surface(vec4f(farField(eye,direction,min(travel,153.)),0.),vec4f(0.,0.,0.,-1.));
 }`;
 
@@ -435,11 +454,13 @@ export const bloom = screen + `
   return vec4f(bloomColor,1.);
 }`;
 
-export const present = screen + `
+export const present = common + screen + `
 @group(0) @binding(9) var linearS:sampler;
 @group(0) @binding(16) var image:texture_2d<f32>;
 @group(0) @binding(21) var glow:texture_2d<f32>;
 @fragment fn main(@builtin(position) pixel:vec4f)->@location(0) vec4f {
+  let pixelColor=textureLoad(image,vec2i(pixel.xy),0).rgb;
+  if(sc.tick.w!=0u){return vec4f(pixelColor,1.);}
   let uv=pixel.xy/(4.*vec2f(textureDimensions(glow)));
   let step=1./vec2f(textureDimensions(glow));
   var halo=vec3f(0.);
@@ -447,7 +468,7 @@ export const present = screen + `
     let offset=vec2f(f32(tap&1),f32(tap>>1))*2.-1.;
     halo+=textureSampleLevel(glow,linearS,uv+offset*step*.85,0.).rgb;
   }
-  let color=max(vec3f(0.),textureLoad(image,vec2i(pixel.xy),0).rgb+halo*.0575);
+  let color=max(vec3f(0.),pixelColor+halo*.0575);
   let tone=color*(2.51*color+.03)/(color*(2.43*color+.59)+.14);
   return vec4f(pow(clamp(tone,vec3f(0.),vec3f(1.)),vec3f(.4545)),1.);
 }`;

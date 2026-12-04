@@ -1,5 +1,5 @@
 import {FACE, horizontal, FLOOR, WALK, HALL, cross, global} from './sdf-lattice.js';
-import {atriumGuard, walkGuard, boxDistance, frameDistance, WALK_HALF, WALK_RAILS, RAIL_AXIS, SCREEN_INSET, CHAMFER, FRAME, FLIGHT, HANDRAIL} from './sdf-joinery.js';
+import {atriumGuard, walkGuard, boxDistance, frameDistance, WALK_HALF, WALK_RAILS, RAIL_AXIS, SCREEN_INSET, CHAMFER, FRAME, FLIGHT, HANDRAIL, GABLE, TREAD_RISE, TREAD_RUN, TREAD_HALF} from './sdf-joinery.js';
 import { shapes } from './sdf-assembly.js';
 
 export const WOOD=1,LACQUER=2,PAPER=3,TILE=4,BRASS=5,LAMP=6,STONE=7,TATAMI=8;
@@ -48,7 +48,7 @@ for(const {family,sockets,cap,base:soffit} of shapes){
     // visible treads and their continuous collision envelopes at the cell lid.
     const base=family==='stair-foot'?0:6;
     function plank(x,z,top,width,depth,tread=false){
-      const hi=Math.min(3,top-base),lo=Math.max(-3,top-base-.18);
+      const hi=Math.min(3,top-base),lo=Math.max(-3,top-base-(tread?2*TREAD_HALF:.21));
       if(hi<=lo)return;
       if(tread)visualTreads.add(primitives.length);
       box([x,(lo+hi)/2,z],[width,(hi-lo)/2,depth],WOOD,.004);
@@ -59,14 +59,14 @@ for(const {family,sockets,cap,base:soffit} of shapes){
       const full=[];
       for(let j=0;j<16;j++){
         const t=(j+.5)/16,top=startHeight+3*t;
-        if(top-base-.18>=-3 && top-base<=3)full.push(t);
-        else plank(sign*.82,zAt(t),top,.80,4.5/32,true);
+        if(top-base-2*TREAD_HALF>=-3 && top-base<=3)full.push(t);
+        else plank(sign*.82,zAt(t),top,.80,TREAD_RUN/2,true);
       }
       if(full.length){
         const t=(full[0]+full.at(-1))*.5;
         visualTreads.add(primitives.length);
-        box([sign*.82,startHeight+3*t-base-.09,zAt(t)],
-          [.80,.09+(full.length-1)*3/32,full.length*4.5/32],WOOD,0,axes,-sign,full.length,FLIGHT);
+        box([sign*.82,startHeight+3*t-base-TREAD_HALF,zAt(t)],
+           [.80,TREAD_HALF+(full.length-1)*TREAD_RISE/2,full.length*TREAD_RUN/2],WOOD,0,axes,-sign,full.length,FLIGHT);
       }
       const mid=startHeight+1.5-base,slope=-sign*3/4.5;
       for(const [x,y,hw,hy,m] of [[1.36,mid+.95,.045,.055,LACQUER],[1.58,mid-.27,.045,.09,WOOD]]){
@@ -89,12 +89,13 @@ for(const {family,sockets,cap,base:soffit} of shapes){
     plank(0,2.625,FLOOR+3,1.62,.375);
     box([0,FLOOR-.105,-2.625],[WALK_HALF,.105,.375],WOOD,0);
     for(const [y,hy,w,m] of WALK_RAILS)pair(axes,RAIL_AXIS,y,-2.625,[w,hy,.375],m);
-    // The rear newels bear on the landing. Butt the return rail into their
-    // inner faces; its two ends meet the sloping rails at their centreline.
-    const newel=.105,back=3-newel,inner=back-newel;
-    pair(axes,RAIL_AXIS,0,back,[newel,3,newel],LACQUER);
+    railPost(axes,-2.30,.055,true);
     if(!base){
+      // The return guard belongs to the half-landing, not to the shaft lid.
       const [y,hy,w,m]=WALK_RAILS[0];
+      const newel=.105,back=3-newel,inner=back-newel;
+      const foot=FLOOR+3-.21,head=y+3+hy;
+      pair(axes,RAIL_AXIS,(foot+head)/2,back,[newel,(head-foot)/2,newel],LACQUER);
       pair(axes,RAIL_AXIS,y+3,(2.25+inner)/2,[w,hy,(inner-2.25)/2],m);
       box([0,y+3,back],[RAIL_AXIS-newel,hy,w],m,0);
     }
@@ -137,9 +138,23 @@ for(const {family,sockets,cap,base:soffit} of shapes){
           }
         }else if(covered){
           const count=hall?10:4;
-          const edge=half-SCREEN_INSET;
+          const edge=half-(hall?.10:SCREEN_INSET);
           screen(0,edge,.045,(edge-.019)/count,count);
-          for(const y of [-1.18,-.50,.24,.98,1.72])timber([0,y,z],[half-.12,.028,.069],WOOD,.004);
+          for(const y of [-1.18,-.50,.24,.98,1.72])timber([0,y,z],[hall?edge:half-.12,.028,.069],WOOD,.004);
+        }
+        if(hall){
+          // At an open HALL edge a half stile terminates the screen and its
+          // mirror in the next cell can complete it. Closed returns share
+          // a single square corner stile; neither screen leaves a slit.
+          const y=(FLOOR+lintel)/2,hy=(lintel-FLOOR)/2;
+          for(const side of [-1,1]){
+            const corner=horizontal.find(g=>FACE[g].every((v,k)=>v===side*b[0][k]));
+            if(sockets[corner]===HALL){
+              timber([side*(half-.055),y,z],[.055,hy,.069],WOOD,0);
+            }else if(f<corner){
+              timber([side*z,y,z],[.085,hy,.085],WOOD,0);
+            }
+          }
         }
       }
       if(covered && label!==HALL)timber([0,1.93,half-.16],[half,.125,.11],WOOD);
@@ -161,14 +176,18 @@ for(const {family,sockets,cap,base:soffit} of shapes){
       box([0,2.13,0],[straight?3:width,.095,width],WOOD,.008);
       if(cap)box([0,(2.225+3)*.5,0],[half,(3-2.225)*.5,half],WOOD,0);
       else if(!hall){
-        const ridge=straight?3:2.36;
+        const ridge=straight?3:2.36,panelEnd=straight?3:2.32;
+        const slope=Math.tan(.205),gableTop=2.50+slope*1.14-.045/Math.cos(.205),bottom=2.18;
         for(const side of [-1,1]){
           const angle=side*.205,cosine=Math.cos(angle),sine=Math.sin(angle);
           const basis=[[1,0,0],[0,cosine,sine],[0,-sine,cosine]];
-          box([0,2.50,side*1.14],[straight?3:2.32,.066,1.18],TILE,.013,basis);
+          box([0,2.50,side*1.14],[panelEnd,.066,1.18],TILE,.013,basis);
           box([0,2.56,side*1.14],[.039,.031,1.18],TILE,.015,basis,straight?.246:.248,straight?12:9);
         }
         box([0,2.81,0],[ridge,.063,.078],TILE,.015);
+        // House each end in the eave and close it against both tile plates.
+        for(const side of [-1,1])box([side*(panelEnd-.07),(gableTop+bottom)/2,0],
+          [.045,(gableTop-bottom)/2,2.20],WOOD,0,axes,slope,0,GABLE);
       }
     }
     if(court){
@@ -199,12 +218,14 @@ export function primitiveDistance(a,x,y,z){
     let best=Infinity;
     for(let i=0;i<a[19];i++){
       const j=i-(a[19]-1)*.5;
-      best=Math.min(best,boxDistance(Math.abs(u)-a[7],Math.abs(v-j*3/16)-.09,Math.abs(w-a[18]*j*4.5/16)-4.5/32));
+      best=Math.min(best,boxDistance(Math.abs(u)-a[7],Math.abs(v-j*TREAD_RISE)-TREAD_HALF,Math.abs(w-a[18]*j*TREAD_RUN)-TREAD_RUN/2));
     }
     return best;
   }
   if(kind===HANDRAIL)return Math.max(Math.abs(u)-a[7],Math.abs(w)-a[15],Math.abs(v+a[1])-3,
     (Math.abs(v-a[18]*w)-a[19])/Math.hypot(1,a[18]));
+  if(kind===GABLE)return Math.max(boxDistance(Math.abs(u)-a[7],Math.abs(v)-a[11],Math.abs(w)-a[15]),
+    (v+a[18]*Math.abs(w)-a[11])/Math.hypot(1,a[18]));
   if(a[18]>0)u-=(Math.max(0,Math.min(2*a[19],Math.round(u/a[18]+a[19])))-a[19])*a[18];
   if(kind===CHAMFER)return Math.max(boxDistance(Math.abs(u)-a[7],Math.abs(v)-a[11],Math.abs(w)-a[15]),
     (Math.abs(u)+Math.abs(w)-a[7]-a[15]+a[17])*Math.SQRT1_2);
@@ -261,13 +282,15 @@ fn oneShape(a:Prim,p:vec3f)->f32 {
   }
   if(k==${FLIGHT}u){var best=1000.;for(var i=0u;i<u32(a.m.w);i++){
     let j=f32(i)-(a.m.w-1.)*.5;
-    best=min(best,boxD(abs(vec3f(u,v-j*.1875,w-a.m.z*j*.28125))-vec3f(a.x.w,.09,.140625)));
+    best=min(best,boxD(abs(vec3f(u,v-j*${TREAD_RISE},w-a.m.z*j*${TREAD_RUN}))-vec3f(a.x.w,${TREAD_HALF},${TREAD_RUN/2})));
   }return best;}
   if(k==${HANDRAIL}u){return max(max(abs(u)-a.x.w,abs(w)-a.z.w),max(abs(v+a.c.y)-3.,(abs(v-a.m.z*w)-a.m.w)*inverseSqrt(1.+a.m.z*a.m.z)));}
   if(a.m.z>0.){u=repeatLocal(u,a.m.z,a.m.w);}
   var h=abs(vec3f(u,v,w))-vec3f(a.x.w,a.y.w,a.z.w);
   if(k==${CHAMFER}u){return max(boxD(h),(h.x+h.z+a.m.y)*.70710678);}
   if((k&1u)!=0u){h.x=length(vec2f(u,w))-a.x.w;h.z=-1000.;}
+  if(k==${GABLE}u){return max(boxD(abs(vec3f(u,v,w))-vec3f(a.x.w,a.y.w,a.z.w)),
+    (v+a.m.z*abs(w)-a.y.w)*inverseSqrt(1.+a.m.z*a.m.z));}
   return boxD(h);
 }
 fn shape(id:u32,p:vec3f)->vec2f {

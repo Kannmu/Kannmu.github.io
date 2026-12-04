@@ -550,6 +550,12 @@ body {
   justify-content: start;
 }
 
+#castle #inspect[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--ink);
+}
+
 @media (max-width: 36rem) {
   #title-screen {
     background:

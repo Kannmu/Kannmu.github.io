@@ -27,7 +27,8 @@ export function walkGuard(sockets,box,screened=false){
     }
   }
 }
-export const CHAMFER = 4, FRAME = 8, FLIGHT = 16, HANDRAIL = 32;
+export const CHAMFER = 4, FRAME = 8, FLIGHT = 16, HANDRAIL = 32, GABLE = 64;
+export const TREAD_RISE = 3 / 16, TREAD_RUN = 4.5 / 16, TREAD_HALF = .10;
 
 function subtractBox(box, cutter) {
   const lo = box[0].map((v, k) => Math.max(v, cutter[0][k]));

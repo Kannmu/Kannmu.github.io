@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {FRAME, FLIGHT, HANDRAIL, WALK_HALF} from '../../docs/games/infinite-castle/sdf-joinery.js';
+import {FRAME, FLIGHT, HANDRAIL, GABLE, WALK_HALF} from '../../docs/games/infinite-castle/sdf-joinery.js';
 import {orientations, shapes, shapeWord, assembleRows} from '../../docs/games/infinite-castle/sdf-assembly.js';
 import {modules,local,global,ROT,FACE,horizontal,FLOOR,WALK,HALL,TIMBER,ATRIUM} from '../../docs/games/infinite-castle/sdf-lattice.js';
 import {primitives,spans,primitiveDistance,moduleDistance} from '../../docs/games/infinite-castle/sdf-shape.js';
@@ -97,6 +97,62 @@ test('paper has a sill, hanging lamps reach the soffit, and each landing rail se
     }
     if(m.family==='gallery'||m.family==='hall')for(const y of [1.065,1.55,2.034,2.036])assert.ok(moduleDistance(id,.92,y,1)<0);
     if(m.family==='stair-foot')for(const sign of [-1,1])for(const z of [2.249,2.251,2.789,2.791,2.895])assert.ok(moduleDistance(id,sign*1.36,2.45,z)<0);
+  }
+});
+
+test('perimeter screens seat in their shared half stiles without blocking a HALL opening',()=>{
+  let count=0;
+  for(const [id,m] of shapes.entries()){
+    if(m.family!=='hall'&&!m.family.startsWith('atrium-'))continue;
+    for(const face of horizontal){
+      if(m.sockets[face]===HALL)continue;
+      for(const edge of horizontal){
+        if((edge>>1)===(face>>1))continue;
+        for(const turn of ROT){
+          const side=global(turn,FACE[face]),across=global(turn,FACE[edge]);
+          const sample=(u,y,v)=>moduleDistance(id,...local(turn,side.map((s,i)=>s*v+across[i]*u+(i===1?y:0))),1,false);
+          for(const y of [-1.499,-1.41,.61,1.802]){
+            assert.ok(sample(2.9999,y,2.915)<0,`unsealed screen edge ${id}:${face}:${edge}`);
+            assert.ok(sample(2.89,y,2.915)<0,`unseated screen ${id}:${face}:${edge}`);
+          }
+          if(m.sockets[edge]===HALL)assert.ok(sample(2.9999,.61,2.78)>.05,`obstructed HALL edge ${id}:${edge}`);
+          count++;
+        }
+      }
+    }
+  }
+  assert.ok(count>1000);
+});
+
+test('sixteen treads meet under each riser and the rear newels bear on the landing',()=>{
+  const foot=parts(34),head=parts(35);
+  for(const sign of [-1,1])for(let j=1;j<16;j++){
+    const z=sign*(2.25-j*4.5/16),top=FLOOR+(sign>0?3:0)+(j-.5)*3/16;
+    const module=top<3?foot:head,y=top-(module===foot?0:6)-.006;
+    for(const delta of [-.0001,.0001]){
+      assert.ok(module.some(a=>a[16]===1&&primitiveDistance(a,sign*.82,y,z+delta)<0),`riser gap ${sign}:${j}`);
+    }
+  }
+  for(const sign of [-1,1]){
+    const dx=sign*1.36;
+    assert.ok(moduleDistance(34,dx,1.32,2.895)<0);
+    assert.ok(moduleDistance(34,dx,1.10,2.895)>.15);
+    assert.ok(moduleDistance(35,dx,-2.9,2.895)>.15);
+  }
+});
+
+test('gallery gable ends contact both slopes without protruding above the roof',()=>{
+  for(const [id,m] of shapes.entries()){
+    if(m.family!=='gallery'||m.cap)continue;
+    const solids=parts(id),gable=solids.filter(a=>a[3]===GABLE);
+    const tile=solids.filter(a=>a[16]===4);
+    assert.equal(gable.length,2);
+    for(const end of gable)for(const z of [-2.16,-1,0,1,2.16]){
+      const top=end[1]+end[11]-end[18]*Math.abs(z);
+      assert.ok(primitiveDistance(end,end[0],top-.005,z)<0);
+      assert.ok(primitiveDistance(end,end[0],top+.005,z)>0);
+      assert.ok(tile.some(a=>primitiveDistance(a,end[0],top-.005,z)<0),`loose gable ${id}:${z}`);
+    }
   }
 });
 

@@ -64,7 +64,7 @@ async function createPipeline(device, label, code, formats) {
   }
 }
 
-export async function createGame(canvas, seedText, { wellEntry = false, onError = () => {}, onWake = () => {} } = {}) {
+export async function createGame(canvas, seedText, { wellEntry = false, inspection = false, onError = () => {}, onWake = () => {} } = {}) {
   const gpu = navigator.gpu;
   const adapter = await gpu?.requestAdapter();
   if (!adapter) throw errorWithCode('unsupported', 'WebGPU adapter unavailable');
@@ -326,7 +326,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
         ? Math.min(nativeRatio, Math.sqrt(MAX_RENDER_PIXELS / (Math.max(cssWidth, 1) * Math.max(cssHeight, 1))))
         : nativeRatio;
       // A single ratio preserves aspect ratio. Round capped dimensions down to stay within budget.
-      const pixelRatio = baseRatio * RESOLUTION_QUALITY[qualityLevel];
+      const pixelRatio = baseRatio * (inspection ? 1 : RESOLUTION_QUALITY[qualityLevel]);
       const round = overBudget ? Math.floor : Math.round;
       const width = Math.max(1, round(cssWidth * pixelRatio));
       const height = Math.max(1, round(cssHeight * pixelRatio));
@@ -358,8 +358,9 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
         13: view, 14: color, 15: low, 16: hist[1 - i], 17: geo[1 - i],
       }));
       const bloomGroups = hist.map(view => bind('bloom', [9, 16], { 16: view }));
-      const presentGroups = hist.map(view => bind('present', [9, 16, 21], { 16: view, 21: glow }));
-      Object.assign(targets, { color, geo, low, hist, glow, lightingGroups, resolveGroups, bloomGroups, presentGroups });
+      const presentGroups = hist.map(view => bind('present', [0, 9, 16, 21], { 16: view, 21: glow }));
+      const inspectGroup = bind('present', [0, 9, 16, 21], { 16: color, 21: glow });
+      Object.assign(targets, { color, geo, low, hist, glow, lightingGroups, resolveGroups, bloomGroups, presentGroups, inspectGroup });
       const targetPixels = 5 * width * height + Math.ceil(width / 2) * Math.ceil(height / 2) +
         Math.ceil(width / 4) * Math.ceil(height / 4);
       Object.assign(stats, { width, height, gpuResourceBytes: persistentBytes + 8 * targetPixels });
@@ -428,7 +429,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
         const cam = cameraFrame(pose);
         const prev = lastPose ?? { ...cam, pos };
         const frame = stats.frames;
-        const { width, height, color, geo, low, hist, glow, lightingGroups, resolveGroups, bloomGroups, presentGroups } = targets;
+        const { width, height, color, geo, low, hist, glow, lightingGroups, resolveGroups, bloomGroups, presentGroups, inspectGroup } = targets;
         uniforms.set([
           ...pos, time, ...cam.right, 0, ...cam.top, 0, ...cam.forward, 0,
           ...prev.pos, 0, ...prev.right, 0, ...prev.top, 0, ...prev.forward, 0,
@@ -436,15 +437,16 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
         ]);
         ui[TICK_OFFSET] = frame;
         ui[TICK_OFFSET + 2] = +!!lastPose;
+        ui[TICK_OFFSET + 3] = +inspection;
 
         const encoder = device.createCommandEncoder();
         const stamp = timer?.begin(encoder, cpuStart);
-        const level = takeNextLevel(pos);
+        const level = inspection ? -1 : takeNextLevel(pos);
         if (level !== -1) {
           updateCascade(encoder, level);
           stats.cascadeUpdates++;
         }
-        if (bounceRemaining > 0) {
+        if (!inspection && bounceRemaining > 0) {
           dispatch(encoder, 'bounce', bounceGroups[bounceIndex], CASCADE_GROUPS, CASCADE_GROUPS, CASCADE_GROUPS * BOUNCE_LEVELS);
           bounceIndex = 1 - bounceIndex;
           bounceRemaining--;
@@ -453,10 +455,12 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
 
         const k = frame & 1;
         render(encoder, 'primary', primaryGroup, [color, geo[k]]);
-        render(encoder, 'lighting', lightingGroups[k], [low]);
-        render(encoder, 'resolve', resolveGroups[k], [hist[k]]);
-        render(encoder, 'bloom', bloomGroups[k], [glow]);
-        render(encoder, 'present', presentGroups[k], [context.getCurrentTexture().createView()], stamp);
+        if (!inspection) {
+          render(encoder, 'lighting', lightingGroups[k], [low]);
+          render(encoder, 'resolve', resolveGroups[k], [hist[k]]);
+          render(encoder, 'bloom', bloomGroups[k], [glow]);
+        }
+        render(encoder, 'present', inspection ? inspectGroup : presentGroups[k], [context.getCurrentTexture().createView()], stamp);
         timer?.finish(encoder, stamp);
         queue.writeBuffer(scene, 0, uniforms);
         queue.submit([encoder.finish()]);
@@ -468,7 +472,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
         inFlight++;
         queue.onSubmittedWorkDone().then(() => {
           inFlight--;
-          const needsFrame = redrawPending || nextLevel < L || sweepRequested || bounceRemaining > 0;
+          const needsFrame = redrawPending || (!inspection && (nextLevel < L || sweepRequested || bounceRemaining > 0));
           redrawPending = false;
           if (needsFrame) wake();
         }, error => {
@@ -479,7 +483,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
         stats.bytes = stats.chunks * PAGE_BYTES;
         const latestSample = timer?.samples.at(-1);
         stats.gpuMs = latestSample?.ms ?? null;
-        adaptResolution(cpuStart, latestSample);
+        if (!inspection) adaptResolution(cpuStart, latestSample);
         // Synchronous draw entry through submission and bookkeeping; never GPU wait time.
         stats.cpuMs = performance.now() - cpuStart;
       } catch (error) { fail(error); }
@@ -488,6 +492,13 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
     return {
       spawn, stats, draw, dispose,
       createPlayer(pose) { return new Traveller(pages, { ...spawn, ...pose }); },
+      setInspection(flag) {
+        if (disposed || inspection === flag) return;
+        inspection = flag;
+        lastPose = null;
+        resolutionSince = performance.now();
+        wake();
+      },
       setPaused(flag) {
         if (disposed || paused === flag) return;
         paused = pages.paused = flag;

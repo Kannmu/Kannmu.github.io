@@ -43,6 +43,7 @@ export function createGame(canvas, seed, options) {
               width: 640, height: 480, steps: 20, cascades: 2, atlasMiB: 1},
       dispose() { call.disposals++; },
       setPaused(value) { call.pauses.push(value); },
+      setInspection(value) { call.inspection = value; },
     });
   });
 }
@@ -118,6 +119,14 @@ def check_controls(page):
     page.locator('#pause').click()
     session(page, 'paused')
     expect(page.locator('#pause-menu')).to_have_attribute('open', '')
+    inspect = page.locator('#inspect')
+    expect(inspect).to_have_attribute('aria-pressed', 'false')
+    inspect.press('Space')
+    expect(inspect).to_have_attribute('aria-pressed', 'true')
+    assert parse_qs(urlsplit(page.url).query)['inspect'] == ['1']
+    inspect.press('Enter')
+    expect(inspect).to_have_attribute('aria-pressed', 'false')
+    assert 'inspect' not in parse_qs(urlsplit(page.url).query)
     page.locator('#resume').click()
     session(page, 'playing')
     expect(page.locator('#pause-menu')).not_to_have_attribute('open', '')
