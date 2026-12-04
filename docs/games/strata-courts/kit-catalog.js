@@ -60,5 +60,29 @@ export function hasWindow(a, d) {
      a.lookout && d === 2 && ['hall', 'room', 'gallery', 'arcade'].includes(a.role));
 }
 
+// The solver and the SDF compiler use the same unrotated face. WIDE is a
+// receiver, not a third arch: it must clear the entire broad arch profile.
+export const SOCKET = Object.freeze({ WALL:0, VOID:1, ARCH:2, WIDE:3, RAIL:4, CLOSED_FLIGHT:5, OPEN_FLIGHT:6, CANAL:7, CORNICE:8, WINDOW:9, COURT:10, BANK:11, BROAD_ARCH:12, HALF_LEFT:13, HALF_RIGHT:14, WADE:15 });
+export const ARCH_RADIUS=1.18, BROAD_RADIUS=1.40, ARCH_SPRING=2.02, WINDOW_SILL=1.38, FLIGHT_GUARD=.91;
+export function sideSocket(a, d) {
+  const s=SOCKET, port=a.ports & (1<<d);
+  switch(a.role){
+    case 'air': return s.VOID;
+    case 'water': return a.water & (1<<d) ? a.style===2?s.WADE:s.CANAL : s.BANK;
+    case 'roof': case 'vault-crown': return s.CORNICE;
+    case 'vault-bay': return d===0||d===3?s.ARCH:s.WIDE;
+    case 'flight-low': return d===0?s.HALF_LEFT:d===2?s.OPEN_FLIGHT:s.RAIL;
+    case 'flight-mid': return d===2?s.HALF_RIGHT:d===1?s.HALF_LEFT:s.RAIL;
+    case 'flight-high': return d===2?s.HALF_RIGHT:s.RAIL;
+    case 'flight-cap': return d===0?s.OPEN_FLIGHT:s.RAIL;
+    case 'stair': case 'landing': return a.style&1 ? port?s.OPEN_FLIGHT:s.RAIL : port?s.CLOSED_FLIGHT:s.WALL;
+    case 'bridge': return port?s.WIDE:s.RAIL;
+    case 'terrace': case 'court': return port?s.WIDE:s.COURT;
+    default: return port ? a.role==='gallery'||a.role==='arcade'?s.WIDE:a.style===2?s.BROAD_ARCH:s.ARCH : hasWindow(a,d)?s.WINDOW:s.WALL;
+  }
+}
+export const archRadius = socket => socket===SOCKET.BROAD_ARCH ? BROAD_RADIUS :
+  socket===SOCKET.ARCH||socket===SOCKET.CLOSED_FLIGHT||socket===SOCKET.WINDOW ? ARCH_RADIUS : 0;
+
 export const KIT_WATER = .29, KIT_WATER_BED = KIT_WATER - .25, KIT_WATER_BANK = .30, KIT_WATER_HALF = 1.04;
 export const waterHalfFor = asset => asset.style === 2 ? 1.48 : KIT_WATER_HALF;

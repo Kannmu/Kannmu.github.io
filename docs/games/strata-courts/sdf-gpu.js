@@ -1,17 +1,18 @@
 import { summarizeDistrict } from './world-native-summary.js';
 import { modules, ops, primitives } from './sdf-kit.js';
+import { ARCH_SPRING, WINDOW_SILL, FLIGHT_GUARD } from './kit-catalog.js';
 const mod=(v,n)=>(v%n+n)%n,groups=n=>Math.ceil(n/8);
 const bindings={
   probe:[0,1,2,4,5,6,8,9],publishProbes:[0,7,8,9],
   primary:[0,1,2,4,5,6,12,14],occlusion:[0,1,2,4,5,6,10,13,15,16],meter:[0,13,19],
-  present:[0,1,2,4,5,6,13,15,17,18,19]
+  present:[0,1,2,4,5,6,13,15,17,18,19],inspect:[0,1,2,4,5,18]
 };
 // Periodic 16x16 void-and-cluster rank tile. Packed as bytes for the AO rotation.
 const BLUE_RANKS='zS3ZBFU8qPRBFGKcMa3EEqF7q/KS3xBpw4y4SPYDdEP+EWQvdrqHLFLmJdVni+VaJsJL0hdE+dGbB3mkG8o2k7KF7ZauXAxvOrP8V0K2Dd0+AWgg3IHHouFfK43pdZ9gfM+gVDjxKE4afs4LxiJJ868p6r0JbbSK9bw9pmaG1hhTcT9/mddAngJs20/uNbmVDt7FE/hdH+hYLpAenQVj/ao0kVCsMr940LH3c8DiRX3Yau8hctOOFkaCD1YwicgqTQa3hOMKZf+jJ8znp14VmnfLWzelTLsz4GuUSgj7teSpHPqYGeuAWQCwOcGDbiQ7YYhHvnDJI5fUevAd2lGP7A==';
 export async function compileSDF(device){
   const url=new URL(import.meta.url),files=['sdf-scene.wgsl','sdf-light.wgsl','sdf-frame.wgsl'];
   const parts=await Promise.all(files.map(async f=>{const r=await fetch(new URL(f+url.search,url));if(!r.ok)throw Error(`${f}: HTTP ${r.status}`);return r.text();}));
-  const module=device.createShaderModule({label:'Analytic city',code:parts.join('\n')});
+  const module=device.createShaderModule({label:'Analytic city',code:`const ARCH_SPRING=${ARCH_SPRING}; const WINDOW_SILL=${WINDOW_SILL}; const FLIGHT_GUARD=${FLIGHT_GUARD};\n`+parts.join('\n')});
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error');
   if(errors.length)throw Error(errors.map(e=>`${e.lineNum}:${e.linePos} ${e.message}`).join('\n'));
   return Object.fromEntries(await Promise.all(Object.keys(bindings).map(async name=>[name,await device.createComputePipelineAsync({label:name,layout:'auto',compute:{module,entryPoint:name}})])));
@@ -30,9 +31,10 @@ export class SDFWorld {
     buf(10,'Spatial blue noise',256,B.STORAGE,Uint8Array.from(atob(BLUE_RANKS),c=>c.charCodeAt(0)));
     buf(19,'Auto exposure',4,B.STORAGE);this.zeroDistrict=new Uint32Array(8**3*3);
   }
-  pass(enc,name,x,y,z=1){let group=this.cache.get(name),p=this.p[name];if(!group){group=this.d.createBindGroup({layout:p.getBindGroupLayout(0),entries:bindings[name].map(binding=>({binding,resource:this.res[binding]}))});if(name!=='present')this.cache.set(name,group);}const pass=enc.beginComputePass({label:name});pass.setPipeline(p);pass.setBindGroup(0,group);pass.dispatchWorkgroups(x,y,z);pass.end();}
-  resize(w,h,mobile=false){
-    if(w===this.w&&h===this.h&&mobile===this.mobile)return;this.w=w;this.h=h;this.mobile=mobile;this.cache.clear();
+  pass(enc,name,x,y,z=1){let group=this.cache.get(name),p=this.p[name];if(!group){group=this.d.createBindGroup({layout:p.getBindGroupLayout(0),entries:bindings[name].map(binding=>({binding,resource:this.res[binding]}))});if(!bindings[name].includes(18))this.cache.set(name,group);}const pass=enc.beginComputePass({label:name});pass.setPipeline(p);pass.setBindGroup(0,group);pass.dispatchWorkgroups(x,y,z);pass.end();}
+  resize(w,h,mobile=false,inspect=0){
+    this.w=w;this.h=h;if(inspect||w===this.surface?.width&&h===this.surface.height&&mobile===this.mobile)return;
+    this.mobile=mobile;this.cache.clear();
     this.aw=mobile?Math.ceil(w/2):w;this.ah=mobile?Math.ceil(h/2):h;
     const surface=(old,k,label,size)=>{old?.destroy();const t=this.d.createTexture({label,size,format:'rgba16float',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.STORAGE_BINDING});this.res[k]=this.res[k+1]=t.createView();return t;};
     this.surface=surface(this.surface,12,'Luminance, depth and normal',[w,h]);
@@ -59,11 +61,13 @@ export class SDFWorld {
     this.baking=this.pending.size>0;return jobs.length;
   }
   draw(frame,target){
-    const {f,u,i,w,h}=this;f.set([...frame.eye,frame.far,...frame.right,frame.tx,...frame.up,frame.ty,...frame.front,frame.time]);i.set(frame.chunk.map(v=>mod(v,589824)),16);u.set([w,h,this.serial,0],20);for(let n=0;n<4;n++){const r=frame.ripples[n];f.set(r?[r[0]-frame.chunk[0]*32,r[1]-frame.chunk[1]*32,r[2]-frame.chunk[2]*32,r[3]]:[0,0,0,-100000],24+n*4);}f.set([+Boolean(frame.inspect),+frame.mobile,0,0],40);this.d.queue.writeBuffer(this.uniform,0,this.poseData);
-    const enc=this.d.createCommandEncoder({label:'SDF city frame'}),jobs=this.probeJobs(frame);
+    const {f,u,i,w,h}=this;f.set([...frame.eye,frame.far,...frame.right,frame.tx,...frame.up,frame.ty,...frame.front,frame.time]);i.set(frame.chunk.map(v=>mod(v,589824)),16);u.set([w,h,this.serial,0],20);for(let n=0;n<4;n++){const r=frame.ripples[n];f.set(r?[r[0]-frame.chunk[0]*32,r[1]-frame.chunk[1]*32,r[2]-frame.chunk[2]*32,r[3]]:[0,0,0,-100000],24+n*4);}f.set([frame.inspect||0,+frame.mobile,0,0],40);this.d.queue.writeBuffer(this.uniform,0,this.poseData);
+    const enc=this.d.createCommandEncoder({label:'SDF city frame'});this.res[18]=target;
+    if(frame.inspect){this.baking=false;this.pass(enc,'inspect',groups(w),groups(h));this.d.queue.submit([enc.finish()]);this.serial++;return 1;}
+    const jobs=this.probeJobs(frame);
     // Stage every probe result before publishing any; a workgroup never reads partial updates.
     if(jobs){this.pass(enc,'probe',2,2,2*jobs);this.pass(enc,'publishProbes',2,2,2*jobs);}
-    this.pass(enc,'primary',groups(w),groups(h));this.pass(enc,'occlusion',groups(this.aw),groups(this.ah));this.pass(enc,'meter',1,1);this.res[18]=target;this.pass(enc,'present',groups(w),groups(h));this.d.queue.submit([enc.finish()]);this.serial++;return jobs?6:4;
+    this.pass(enc,'primary',groups(w),groups(h));this.pass(enc,'occlusion',groups(this.aw),groups(this.ah));this.pass(enc,'meter',1,1);this.pass(enc,'present',groups(w),groups(h));this.d.queue.submit([enc.finish()]);this.serial++;return jobs?6:4;
   }
   destroy(){for(const t of [...this.buffers,...this.textures,this.surface,this.terms,this.ao])t?.destroy();this.cache.clear();this.resident.clear();this.pending.clear();}
 }

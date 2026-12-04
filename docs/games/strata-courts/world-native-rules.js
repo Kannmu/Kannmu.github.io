@@ -1,10 +1,10 @@
-import { KIT_MODULES, hasWindow } from './kit-catalog.js';
+import { KIT_MODULES, SOCKET, sideSocket } from './kit-catalog.js';
+export { SOCKET };
 import { FACE, OPPOSITE, rotateMask } from './world-native-grid.js';
 
 // A socket describes the exposed part of a face, not just its walkable bit.
 // A wide arcade has no jamb at the opening: it can receive either arch. Two
 // dressed arches must have the same section. Flight sockets include headroom.
-export const SOCKET = Object.freeze({ WALL:0, VOID:1, ARCH:2, WIDE:3, RAIL:4, CLOSED_FLIGHT:5, OPEN_FLIGHT:6, CANAL:7, CORNICE:8, WINDOW:9, COURT:10, BANK:11, BROAD_ARCH:12, HALF_LEFT:13, HALF_RIGHT:14, WADE:15 });
 const { WALL,VOID,ARCH,WIDE,RAIL,CLOSED_FLIGHT,OPEN_FLIGHT,CANAL,CORNICE,WINDOW,COURT,BANK,BROAD_ARCH } = SOCKET;
 const accepts = new Uint16Array(16);
 function couple(a,b) { accepts[a] |= 1<<b; accepts[b] |= 1<<a; }
@@ -20,27 +20,6 @@ export const socketFits = (a,b) => Boolean(accepts[a] & (1<<b));
 const enclosed = new Set(['room','hall','arcade','gallery']);
 const exterior = new Set(['air','terrace','court','water']);
 const vault = s => s.role==='vault-bay'||s.role==='vault-crown';
-function sideSocket(a, local) {
-  if (a.role==='air') return VOID;
-  if (a.role==='water') return a.water & (1<<local) ? (a.style===2?SOCKET.WADE:CANAL) : BANK;
-  if (a.role==='roof') return CORNICE;
-  if (a.role==='vault-crown') return CORNICE;
-  if (a.role==='vault-bay') return local===0||local===3 ? ARCH : WIDE;
-  if(a.role==='flight-low') return local===0?SOCKET.HALF_LEFT:local===2?OPEN_FLIGHT:RAIL;
-  if(a.role==='flight-mid') return local===2?SOCKET.HALF_RIGHT:local===1?SOCKET.HALF_LEFT:RAIL;
-  if(a.role==='flight-high') return local===2?SOCKET.HALF_RIGHT:RAIL;
-  if(a.role==='flight-cap') return local===0?OPEN_FLIGHT:RAIL;
-  if (a.ports & (1<<local)) {
-    if (a.role==='stair'||a.role==='landing') return a.style&1 ? OPEN_FLIGHT : CLOSED_FLIGHT;
-    if (['gallery','arcade','court','terrace','bridge'].includes(a.role)) return WIDE;
-    return a.style===2 ? BROAD_ARCH : ARCH;
-  }
-  if (hasWindow(a, local)) return WINDOW;
-  if (a.role==='bridge') return RAIL;
-  if (a.role==='court'||a.role==='terrace') return COURT;
-  if ((a.role==='stair'||a.role==='landing') && a.style&1) return RAIL;
-  return WALL;
-}
 const compiled = new Map();
 const stateOf = new Uint16Array(KIT_MODULES.length*4);
 function turnPatch(bits,turn) {
