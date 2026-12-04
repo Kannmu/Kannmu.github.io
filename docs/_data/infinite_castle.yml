@@ -10,6 +10,7 @@ en:
   pause: Pause
   paused: Paused
   resume: Resume
+  inspect: Geometry inspection
   return_title: Return to title
   fullscreen: Fullscreen
   touch: Touch controls
@@ -66,6 +67,7 @@ zh-CN:
   pause: 暂停
   paused: 已暂停
   resume: 继续探索
+  inspect: 结构检查
   return_title: 返回标题
   fullscreen: 全屏
   touch: 触屏操作

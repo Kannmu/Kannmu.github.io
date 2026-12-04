@@ -1,6 +1,34 @@
 // Rectilinear joinery is compiled once, not tested against other cells per ray.
-export const WALK_HALF = 1.42;
-export const CHAMFER = 4, FRAME = 8, FLIGHT = 16, HANDRAIL = 32;
+import {CELL, FLOOR} from './sdf-lattice.js';
+
+export const WALK_HALF = 1.42, RAIL_AXIS = 1.36, SCREEN_INSET = .13;
+// [height, vertical half-size, lateral half-size, material] at every WALK face.
+export const WALK_RAILS = [[FLOOR+.95,.055,.045,2],[FLOOR+.44,.035,.032,1]];
+
+// Trace the boundary of the inset walk footprint. In each direction there
+// are at most three collinear intervals; a straight run is one timber even
+// through the middle of a junction. At turns the X bar owns the corner.
+export function walkGuard(sockets,box,screened=false){
+  const cuts=[-CELL/2,-RAIL_AXIS,RAIL_AXIS,CELL/2];
+  for(const axis of [0,2])for(const side of [-1,1]){
+    const sideAxis=2-axis,wall=!sockets[2*sideAxis+Number(side<0)];
+    const runs=[sockets[2*axis+1],wall&&!screened,sockets[2*axis]];
+    for(let i=0;i<3;i++){
+      if(!runs[i])continue;
+      const first=i;while(i<2&&runs[i+1])i++;
+      for(const [y,hy,w,material] of WALK_RAILS){
+        // Screened returns terminate in the end stile, not in another bar.
+        const lap=screened&&wall?RAIL_AXIS-(WALK_HALF-SCREEN_INSET):axis===0?w:-w;
+        const lo=cuts[first]-(first>0?lap:0),hi=cuts[i+1]+(i<2?lap:0);
+        const c=[0,y,0],h=[w,hy,w];
+        c[sideAxis]=side*RAIL_AXIS;c[axis]=(lo+hi)/2;h[axis]=(hi-lo)/2;
+        box(c,h,material,0);
+      }
+    }
+  }
+}
+export const CHAMFER = 4, FRAME = 8, FLIGHT = 16, HANDRAIL = 32, GABLE = 64;
+export const TREAD_RISE = 3 / 16, TREAD_RUN = 4.5 / 16, TREAD_HALF = .10;
 
 function subtractBox(box, cutter) {
   const lo = box[0].map((v, k) => Math.max(v, cutter[0][k]));

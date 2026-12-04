@@ -1,6 +1,6 @@
 // An oriented slab interval is exact even when the ray travels along a floor.
 // Bounded repeats share Y/Z slabs, so only the first intersected X slat matters.
-import {CHAMFER, FRAME, FLIGHT, HANDRAIL} from './sdf-joinery.js';
+import {CHAMFER, FRAME, FLIGHT, HANDRAIL, GABLE, TREAD_HALF, TREAD_RISE, TREAD_RUN} from './sdf-joinery.js';
 export const intersections=`
 struct BvhNode { low:vec4f, high:vec4f };
 @group(0) @binding(18) var<storage,read> tree:array<BvhNode>;
@@ -9,7 +9,11 @@ fn reciprocal(d:vec3f)->vec3f {
 }
 fn interval(origin:vec3f,inv:vec3f,lo:vec3f,hi:vec3f)->vec2f {
   let a=(lo-origin)*inv;let b=(hi-origin)*inv;
-  let entry=min(a,b);let exit=max(a,b);
+  let near=min(a,b);let far=max(a,b);
+  // A stationary axis on either slab face must be unbounded, not end at t=0.
+  let stationary=abs(inv)>vec3f(1e19);
+  let entry=select(near,vec3f(-1e20),select(vec3<bool>(false),near==vec3f(0.),stationary));
+  let exit=select(far,vec3f(1e20),select(vec3<bool>(false),far==vec3f(0.),stationary));
   return vec2f(max(entry.x,max(entry.y,entry.z)),min(exit.x,min(exit.y,exit.z)));
 }
 fn surfaceT(s:vec2f,start:f32,end:f32)->f32 {
@@ -21,6 +25,11 @@ fn band(o:f32,d:f32,half:f32)->vec2f {
   let a=(-half-o)/d;let b=(half-o)/d;return vec2f(min(a,b),max(a,b));
 }
 fn clipSpan(a:vec2f,b:vec2f)->vec2f{return vec2f(max(a.x,b.x),min(a.y,b.y));}
+fn below(o:f32,d:f32,limit:f32)->vec2f {
+  if(abs(d)<1e-20){if(o>limit){return vec2f(1e20,-1e20);}return vec2f(-1e20,1e20);}
+  let t=(limit-o)/d;
+  return select(vec2f(t,1e20),vec2f(-1e20,t),d>0.);
+}
 fn frameHit(a:Prim,o:vec3f,d:vec3f,inv:vec3f,start:f32,end:f32)->f32 {
   let half=vec3f(a.x.w,a.y.w,a.z.w);let s=interval(o,inv,-half,half);
   if(s.y<max(s.x,start)||s.x>end){return end;}
@@ -50,12 +59,12 @@ fn frameHit(a:Prim,o:vec3f,d:vec3f,inv:vec3f,start:f32,end:f32)->f32 {
 fn flightHit(a:Prim,o:vec3f,d:vec3f,inv:vec3f,start:f32,end:f32)->f32 {
   let half=vec3f(a.x.w,a.y.w,a.z.w);let s=interval(o,inv,-half,half);
   let enter=max(s.x,start);let exit=min(s.y,end);if(exit<enter){return end;}
-  let count=i32(a.m.w);let pitch=.28125;let vz=d.z*a.m.z;
+  let count=i32(a.m.w);let pitch=${TREAD_RUN};let vz=d.z*a.m.z;
   let at=(o.z+d.z*enter)*a.m.z;
   var i=clamp(i32(floor((at+half.z)/pitch)),0,count-1);
   for(var j=0;j<count;j++){
     let offset=f32(i)-(a.m.w-1.)*.5;
-    let center=vec3f(0.,offset*.1875,offset*pitch*a.m.z);let tread=vec3f(a.x.w,.09,.140625);
+    let center=vec3f(0.,offset*${TREAD_RISE},offset*pitch*a.m.z);let tread=vec3f(a.x.w,${TREAD_HALF},${TREAD_RUN/2});
     let t=surfaceT(interval(o-center,inv,-tread,tread),start,end);
     if(t<end){return t;}if(vz==0.){break;}
     i+=select(-1,1,vz>0.);if(i<0||i>=count){break;}
@@ -74,11 +83,18 @@ fn solidHit(a:Prim,base:vec3f,dir:vec3f,start:f32,end:f32)->f32 {
     let s=clipSpan(interval(o,inv,-half,half),band(o.y-a.m.z*o.z,d.y-a.m.z*d.z,a.m.w));
     return surfaceT(clipSpan(s,band(base.y,dir.y,3.)),start,end);
   }
+  if(kind==${GABLE}u){
+    var span=interval(o,inv,-half,half);
+    span=clipSpan(span,below(o.y+a.m.z*o.z,d.y+a.m.z*d.z,half.y));
+    span=clipSpan(span,below(o.y-a.m.z*o.z,d.y-a.m.z*d.z,half.y));
+    return surfaceT(span,start,end);
+  }
   if(a.m.z>0.){
     let yz=interval(o,inv,vec3f(-10000.,-half.y,-half.z),vec3f(10000.,half.y,half.z));
-    let x=o.x+d.x*max(start,yz.x);
-    let slat=select(floor((x+half.x)/a.m.z),ceil((x-half.x)/a.m.z),d.x>=0.);
-    o.x-=clamp(slat,-a.m.w,a.m.w)*a.m.z;
+    let x=(o.x+d.x*max(start,yz.x))/a.m.z+a.m.w;
+    let width=half.x/a.m.z;
+    let slat=select(floor(x+width),ceil(x-width),d.x>=0.);
+    o.x-=(clamp(slat,0.,2.*a.m.w)-a.m.w)*a.m.z;
   }
   var span=interval(o,inv,-half,half);
   if(kind==${CHAMFER}u){let h=half.x+half.z-a.m.y;

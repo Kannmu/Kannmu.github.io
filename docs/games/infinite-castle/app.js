@@ -9,6 +9,7 @@ const root = $('castle'), scene = $('scene'), canvas = $('city'), pauseMenu = $(
 const entry = $('enter'), input = $('seed'), form = $('seed-form'), status = $('status'), notice = $('notice');
 const altitude = $('altitude'), position = $('position'), mode = $('toggle-mode');
 const title = $('title-screen'), panorama = $('panorama');
+const inspect = $('inspect');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const words = JSON.parse($('words').textContent);
 const perf = new CastlePerformanceHud($('performance'), words.performance, document.documentElement.lang);
@@ -16,6 +17,7 @@ const coarse = matchMedia('(pointer: coarse)').matches;
 const integer = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 0, useGrouping: false });
 const params = new URLSearchParams(location.search);
 const wellEntry = params.get('vista') === 'well';
+let inspecting = params.get('inspect') === '1';
 const previewInterval = coarse ? 50 : 34;
 const listeners = new AbortController();
 const listen = (target, type, fn, options) => target.addEventListener(type, fn, { ...options, signal: listeners.signal });
@@ -65,8 +67,23 @@ function syncLinks(seed) {
     const target = new URL(link.href);
     if (seed) target.searchParams.set('seed', seed);
     if (wellEntry) target.searchParams.set('vista', 'well');
+    if (link.hasAttribute('data-site-language')) {
+      if (inspecting) target.searchParams.set('inspect', '1');
+      else target.searchParams.delete('inspect');
+    }
     link.href = target.href;
   }
+}
+
+function toggleInspection() {
+  inspecting = !inspecting;
+  inspect.setAttribute('aria-pressed', String(inspecting));
+  game.setInspection(inspecting);
+  const url = new URL(location.href);
+  if (inspecting) url.searchParams.set('inspect', '1');
+  else url.searchParams.delete('inspect');
+  try { history.replaceState(history.state, '', url); } catch { /* Keep the current view. */ }
+  syncLinks();
 }
 
 const lift = liftControls(canvas, $('rise'), $('sink'), () => session === 'playing' && activePage() && player?.fly,
@@ -173,7 +190,7 @@ async function prepare() {
   const request = pending = selected;
   try {
     const ready = await createGame(canvas, request.seed, {
-      coarse, wellEntry,
+      coarse, wellEntry, inspection: inspecting,
       onError(error) { if (selected === request && !disposed) fail(error); },
       onWake() { if (selected === request && !disposed) wake(); },
     });
@@ -385,6 +402,8 @@ actionButton($('pause'), pause);
 actionButton($('resume'), () => resume(true));
 actionButton($('return-title'), setTitle);
 listen(pauseMenu, 'close', () => { if (!pauseMenu.open && session === 'paused') resume(false); });
+inspect.setAttribute('aria-pressed', String(inspecting));
+listen(inspect, 'click', toggleInspection);
 listen(perf.details, 'toggle', () => perf.refresh());
 nav.menu(true);
 
