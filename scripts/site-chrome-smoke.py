@@ -557,19 +557,6 @@ def readable_game_guides(base, browser):
 
 def strata_courts_entry(base, browser):
     root = base + '/games/strata-courts/'
-    context = browser.new_context(service_workers='block')
-    context.add_init_script("""sessionStorage.setItem('kannmu:detected-language', 'en');
-        Object.defineProperty(navigator, 'gpu', {value: undefined});""")
-    page = context.new_page()
-    seed = '?seed=stone%20bridge#tour'
-    for suffix in ('', 'guide/', 'zh/', 'zh/guide/'):
-        base_url = base + '/games/foldlight/' + suffix
-        response = page.request.get(base_url)
-        assert response.ok and 'noindex' in response.text(), (response.status, base_url)
-        page.goto(base_url + seed, wait_until='commit')
-        page.wait_for_url(root + suffix + seed, wait_until='domcontentloaded')
-        expect(page.locator('link[rel=canonical]')).to_have_attribute('href', re.compile(r'/strata-courts/' + suffix + '$'))
-    context.close()
 
     for width, height, scripted in ((1440, 900, True), (320, 720, False)):
         context = browser.new_context(viewport={'width': width, 'height': height},

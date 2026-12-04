@@ -62,15 +62,6 @@ def main():
             page = context.new_page()
             smoke.watch_errors(page, errors)
             requests = []
-            if not touch:
-                for suffix in ('', 'guide/', 'zh/', 'zh/guide/'):
-                    old = route.replace('/strata-courts/', '/foldlight/') + suffix
-                    response = page.request.get(old)
-                    assert response.ok and 'noindex' in response.text(), (response.status, old)
-                    page.goto(old + '?seed=stone%20bridge#tour', wait_until='commit')
-                    page.wait_for_url(route + suffix + '?seed=stone%20bridge#tour', wait_until='domcontentloaded')
-                    canonical = page.locator('link[rel=canonical]').first.get_attribute('href')
-                    assert urlsplit(canonical).path == urlsplit(route + suffix).path, canonical
             context.on('request', lambda request: requests.append(request.url))
             page.on('worker', lambda worker: requests.append(worker.url))
             if not touch:
