@@ -109,6 +109,24 @@ test('legacy portfolio, app locale, and article return 301 redirects without dro
   }
 });
 
+test('retired game routes return 410 before the Pages asset cache is consulted', async () => {
+  for (const [method, path] of [['GET', '/games/foldlight'], ['GET', '/games/foldlight/zh/guide/?seed=7'],
+    ['GET', '/games/foldlight/app.js'], ['HEAD', '/games/foldlight/']]) {
+    const response = await onRequest({
+      request: new Request(`https://kannmu.top${path}`, { method }),
+      next: () => assert.fail('Deleted content must not be served by the asset cache'),
+    });
+    assert.equal(response.status, 410);
+    assert.equal(response.headers.get('Cache-Control'), 'no-store');
+    assert.equal(await response.text(), method === 'HEAD' ? '' : 'Gone');
+  }
+  for (const path of ['/games/strata-courts/', '/games/foldlight-example/']) {
+    const response = await onRequest({ request: new Request(`https://kannmu.top${path}`),
+      next: () => new Response('Current content') });
+    assert.equal(await response.text(), 'Current content');
+  }
+});
+
 test('the loader only imports the module when the browser exposes WebMCP', async () => {
   const template = await readFile(new URL('../docs/_includes/site-webmcp.html', import.meta.url), 'utf8');
   assert.match(template, /document\.modelContext/);

@@ -125,6 +125,14 @@ async function legacyDestination({ request, env }) {
 }
 
 export async function onRequest(context) {
+  // Pages can still return deleted files from its internal asset cache.
+  if (/^\/games\/foldlight(?:\/|$)/i.test(new URL(context.request.url).pathname)) {
+    return new Response(context.request.method === 'HEAD' ? null : 'Gone', {
+      status: 410,
+      headers: { 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8' },
+    });
+  }
+
   const destination = await legacyDestination(context);
   if (destination) return Response.redirect(destination, 301);
   const response = await context.next();
