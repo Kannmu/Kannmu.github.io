@@ -1,6 +1,7 @@
 import { common, pagesWGSL } from './sdf-cascade.js';
 import { shapeWGSL } from './sdf-shape.js';
 import { intersections } from './sdf-intersections.js';
+import { CHAMFER, FRAME, FLIGHT, HANDRAIL } from './sdf-joinery.js';
 
 const screen = `
 @vertex fn vertex(@builtin(vertex_index) index:u32)->@builtin(position) vec4f {
@@ -18,10 +19,10 @@ fn ray(pixel:vec2f)->vec3f {
   return normalize(sc.forward.xyz+xy.x*sc.right.xyz+xy.y*sc.top.xyz);
 }`;
 const field = common + camera + shapeWGSL + pagesWGSL + intersections + `
-fn hitCell(word:u32,cell:vec3i,eye:vec3f,direction:vec3f,start:f32,end:f32,fixtures:bool)->vec2f {
-  let rotation=(word>>6)&3u;
-  return intersectModule(word&63u,toLocal(rotation,eye-(vec3f(cell)+.5)*6.),
-    toLocal(rotation,direction),start,end,fixtures&&((word>>11)&255u)!=0u);
+fn hitCell(word:vec2u,cell:vec3i,eye:vec3f,direction:vec3f,start:f32,end:f32,fixtures:bool)->vec2f {
+  let rotation=(word.x>>16)&31u;
+  return intersectModule(word.x&65535u,toLocal(rotation,eye-(vec3f(cell)+.5)*6.),
+    toLocal(rotation,direction),start,end,fixtures&&((word.y>>11)&255u)!=0u);
 }
 fn atmosphere(direction:vec3f)->vec3f {
   return mix(vec3f(.008,.006,.009),vec3f(.027,.016,.012),smoothstep(-.75,.9,direction.y));
@@ -37,12 +38,36 @@ const materials = `
 fn partPoint(part:Prim,point:vec3f)->vec3f {
   let offset=point-part.c.xyz;
   var p=vec3f(dot(offset,part.x.xyz),dot(offset,part.y.xyz),dot(offset,part.z.xyz));
-  if(part.m.z>0.){p.x-=clamp(round(p.x/part.m.z),-part.m.w,part.m.w)*part.m.z;}
+  if(part.c.w<4.&&part.m.z>0.){p.x-=clamp(round(p.x/part.m.z),-part.m.w,part.m.w)*part.m.z;}
   return p;
 }
 fn surfaceNormal(part:Prim,point:vec3f)->vec3f {
-  let p=partPoint(part,point);
-  let edge=abs(p)-vec3f(part.x.w,part.y.w,part.z.w);
+  var p=partPoint(part,point);
+  var h=vec3f(part.x.w,part.y.w,part.z.w);let k=u32(part.c.w);
+  if(k==${FRAME}u){
+    let b=abs(p.xz);let bands=abs(b-part.m.z)-part.m.w;
+    if(max(bands.x,b.y-h.z)<max(bands.y,b.x-h.x)){
+      p.x-=sign(p.x)*part.m.z;h.x=part.m.w;
+    }else{p.z-=sign(p.z)*part.m.z;h.z=part.m.w;}
+  }
+  if(k==${FLIGHT}u){
+    let count=part.m.w;let coord=(p.z*part.m.z+h.z)/.28125;
+    // At a riser boundary choose the tread whose vertical span contains p.
+    let near=round(coord);var i=floor(coord);
+    if(abs(coord-near)<.0002){i=near-select(0.,1.,p.y<(near-count*.5)*.1875);}
+    let j=clamp(i,0.,count-1.)-(count-1.)*.5;
+    p-=vec3f(0.,j*.1875,part.m.z*j*.28125);h=vec3f(h.x,.09,.140625);
+  }
+  if(k==${HANDRAIL}u){
+    let slant=p.y-part.m.z*p.z;
+    if(abs(slant)-part.m.w>=max(abs(p.x)-h.x,abs(p.z)-h.z)){
+      return normalize(vec3f(0.,1.,-part.m.z))*sign(slant);
+    }
+  }
+  let edge=abs(p)-h;
+  if(k==${CHAMFER}u&&(edge.x+edge.z+part.m.y)*.70710678>max(edge.y,max(edge.x,edge.z))){
+    return normalize(part.x.xyz*sign(p.x)+part.z.xyz*sign(p.z));
+  }
   if((u32(part.c.w)&1u)!=0u){
     let radial=length(p.xz);
     if(radial-part.x.w>edge.y){return vec3f(p.x,0.,p.z)/max(radial,.001);}
@@ -62,7 +87,8 @@ fn noise2(p:vec2f,salt:i32)->f32 {
   return mix(lower,upper,blend.y);
 }
 fn material(part:Prim,point:vec3f,world:vec3f,normal:vec3f,distance:f32,word:u32)->vec4f {
-  let kind=u32(part.m.x);
+  // Only the upper walking face is tatami; the slab below it is timber.
+  let kind=select(u32(part.m.x),1u,part.m.x==8.&&normal.y<.5);
   let footprint=max(.0004,distance*sc.screen.z*2./sc.screen.y);
   let variation=f32(word>>19)/8192.;
   let power=f32((word>>11)&255u)/255.;
@@ -84,7 +110,7 @@ fn material(part:Prim,point:vec3f,world:vec3f,normal:vec3f,distance:f32,word:u32
   let horizontal=abs(normal.y)>.65;
   let along=select(world.y,world.z,horizontal);
   let across=select(world.x+world.z,world.x,horizontal);
-  let board=floor(across/.34);
+  let board=floor(across/.375);
   let lengthwise=along+noiseCorner(vec3i(i32(board),19,0))*2.;
   let broad=noise2(vec2f(across*1.6,lengthwise*.55),7);
   var grain=0.;
@@ -94,7 +120,7 @@ fn material(part:Prim,point:vec3f,world:vec3f,normal:vec3f,distance:f32,word:u32
   }
   if(kind==1u){
     let plank=noiseCorner(vec3i(i32(board),i32(floor(lengthwise*.64)),37));
-    let seam=abs(fract(across/.34+.5)-.5)*.34;
+    let seam=abs(fract(across/.375+.5)-.5)*.375;
     let join=abs(fract(lengthwise*.64+.5)-.5)*1.5625;
     let dust=mix(.65,1.,smoothstep(.002,.023+footprint,min(seam,join)));
     return vec4f(vec3f(.29,.149,.078)*dust*(.85+.17*broad+.12*grain+.14*plank),-.55);
@@ -148,9 +174,9 @@ fn farField(origin:vec3f,direction:vec3f,start:f32)->vec3f {
   for(var step=0;step<${PRIMARY_STEPS};step++){
     if(travel>=153.){break;}
     let word=resident(grid.cell);
-    if(word==0xffffffffu){break;}
+    if(word.x==0xffffffffu){break;}
     let exit=gridExit(grid);
-    if(word==0u){
+    if(word.x==0u){
       let block=emptyBlockSize(grid.cell);
       if(block>0.){
         let cell=vec3i(floor(vec3f(grid.cell)*(6./block)));
@@ -168,12 +194,12 @@ fn farField(origin:vec3f,direction:vec3f,start:f32)->vec3f {
     }else{
       let hit=hitCell(word,grid.cell,eye,direction,travel,min(153.,exit+.00001),true);
       if(hit.y>=0.){
-        let rotation=(word>>6)&3u;
+        let rotation=(word.x>>16)&31u;
         let world=eye+direction*hit.x;
         let local=toLocal(rotation,world-(vec3f(grid.cell)+.5)*6.);
         let part=prims[u32(hit.y)];
         let normal=surfaceNormal(part,local);
-        let color=material(part,local,world,normal,hit.x,word);
+        let color=material(part,local,world,normal,hit.x,word.y);
         return Surface(color,vec4f(toWorld(rotation,normal),hit.x));
       }
     }
@@ -199,9 +225,9 @@ fn radiation(point:vec3f,level:u32)->vec3f {
 fn brickDistance(point:vec3f)->f32 {
   let cell=vec3i(floor(point/6.));
   let word=resident(cell);
-  if(word==0u||word==0xffffffffu){return 1.1;}
-  let local=toLocal((word>>6)&3u,point-(vec3f(cell)+.5)*6.);
-  let coordinate=vec3f(atlasBase(word&63u))+clamp((local+3.)/.1875,vec3f(.5),vec3f(31.5));
+  if(word.x==0u||word.x==0xffffffffu){return 1.1;}
+  let local=toLocal((word.x>>16)&31u,point-(vec3f(cell)+.5)*6.);
+  let coordinate=vec3f(atlasBase(word.x&65535u))+clamp((local+3.)/.1875,vec3f(.5),vec3f(31.5));
   let sample=textureSampleLevel(brick,linearS,coordinate/vec3f(textureDimensions(brick)),0.);
   return dot(sample.rg,vec2f(65280.,255.))*12./65535.-3.;
 }
@@ -211,7 +237,7 @@ fn traceLocal(point:vec3f,direction:vec3f,limit:f32,fixtures:bool)->vec2f {
   for(var step=0;step<8;step++){
     let end=min(limit,gridExit(grid));
     let word=resident(grid.cell);
-    if(word!=0u&&word!=0xffffffffu){
+    if(word.x!=0u&&word.x!=0xffffffffu){
       let hit=hitCell(word,grid.cell,point,direction,travel,end,fixtures);
       if(hit.y>=0.){return hit;}
     }
@@ -251,9 +277,9 @@ fn fresnel(grazing:f32)->f32 {
     for(var k=0; k<8; k++){
       let cell=corner+vec3i(k&1,(k>>1)&1,k>>2);
       let word=resident(cell);
-      let power=(word>>11)&255u;
-      if(word==0xffffffffu||power==0u){continue;}
-      let center=(vec3f(cell)+.5)*6.+toWorld((word>>6)&3u,vec3f(.92,.74,1.));
+      let power=(word.y>>11)&255u;
+      if(word.x==0xffffffffu||power==0u){continue;}
+      let center=(vec3f(cell)+.5)*6.+toWorld((word.x>>16)&31u,vec3f(.92,.74,1.));
       let delta=center-point;
       let squaredDistance=max(.018,dot(delta,delta));
       let incoming=delta*inverseSqrt(squaredDistance);
@@ -262,7 +288,7 @@ fn fresnel(grazing:f32)->f32 {
         strongest=energy;
         lampDirection=incoming;
         lampDistance=sqrt(squaredDistance);
-        lampColor=mix(vec3f(1.,.59,.29),vec3f(1.,.78,.53),f32((word>>19)&255u)/255.);
+        lampColor=mix(vec3f(1.,.59,.29),vec3f(1.,.78,.53),f32((word.y>>19)&255u)/255.);
       }
     }
   }

@@ -1,5 +1,6 @@
-import {ROT,CELL,local,unit,unpack} from './sdf-lattice.js';
+import {CELL,local,unit,unpack} from './sdf-lattice.js';
 import {moduleDistance} from './sdf-shape.js';
+import {orientations} from './sdf-assembly.js';
 import {cameraFrame} from './sdf-pages.js';
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
 export function clearance(pages,p,limit=.65){
@@ -12,7 +13,8 @@ export function clearance(pages,p,limit=.65){
     if(bound>=nearest)continue;
     if(word===undefined){nearest=Math.min(nearest,bound);continue;}
     const {id,rot,light}=unpack(word);
-    nearest=moduleDistance(id,...local(ROT[rot],q),nearest,light!==0);
+    const shape=pages.geometry?.(x,y,z)??(id|(rot<<16));
+    nearest=moduleDistance(shape&65535,...local(orientations[(shape>>>16)&31],q),nearest,light!==0);
   }
   return nearest;
 }

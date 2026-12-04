@@ -51,6 +51,12 @@ for (const mode of ['atrium-floor', 'atrium-ring']) {
     add(mode, sockets);
   }
 }
+// Reuse every nonempty WALK ring. A bracket may carry a corridor without
+// ever turning the vertical TIMBER joint into a walkable shaft.
+for(const m of modules.filter(m=>m.family==='bridge')){
+  const sockets=m.sockets.slice();sockets[2]=sockets[3]=TIMBER;
+  add('pillar',sockets);
+}
 export const unpack=word=>({id:word&63,rot:(word>>>6)&3,light:(word>>>11)&255,variation:word>>>19});
 export function hash(x,y,z,seed=0){
   let h=Math.imul(x,0x1f123bb5)^Math.imul(y,0x5f356495)^Math.imul(z,0x2c1b3c6d)^seed;

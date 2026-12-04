@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {ATRIUM, FACE, FLOOR, HALL, ROT, dot, cross, local, global, states, labels, waves, unpack} from '../../docs/games/infinite-castle/sdf-lattice.js';
+import {ATRIUM, FACE, FLOOR, HALL, ROT, SHAFT, SIDE, TIMBER, WALK, byWord, dot, cross, local, global, states, labels, waves, unpack} from '../../docs/games/infinite-castle/sdf-lattice.js';
 import {solveChunk} from '../../docs/games/infinite-castle/sdf-world.js';
+import {planWalkable} from '../../docs/games/infinite-castle/sdf-world-routes.js';
 import {moduleDistance} from '../../docs/games/infinite-castle/sdf-shape.js';
 import {cameraFrame} from '../../docs/games/infinite-castle/sdf-pages.js';
 import {Traveller} from '../../docs/games/infinite-castle/sdf-traveller.js';
@@ -27,6 +28,86 @@ test('rotated sockets match on internal faces and independently solved negative-
       packet.forEach((v,i)=>cells.set([x*8+(i&7),y*8+((i>>3)&7),z*8+(i>>6)].join(),signatures.get(v&2047)));}
     for(const [k,s] of cells){const p=k.split(',').map(Number);for(const f of [0,2,4]){const other=cells.get(p.map((v,i)=>v+FACE[f][i]).join());if(other)assert.equal(s[f],other[f^1],`${k}, face ${f}`);}}
   }
+});
+
+test('shared HALL and stair sockets survive negative-coordinate replay with loaded neighbours', () => {
+  const seed = 73293, page = [-1, -1, -1];
+  const packet = solveChunk(seed, waves(seed), ...page);
+  const borders = [];
+  const stride = [1, SIDE, SIDE * SIDE];
+  const stateAt = (words, i) => byWord.get(words[i] & 255);
+  for (const f of [0, 2, 4]) {
+    const axis = f >> 1;
+    const other = solveChunk(seed, waves(seed), ...page.map((p, a) => p + FACE[f][a]));
+    let openings = 0;
+    for (let i = 0; i < packet.length; i++) {
+      if (Math.floor(i / stride[axis]) % SIDE !== SIDE - 1) continue;
+      const j = i - (SIDE - 1) * stride[axis];
+      borders.push([i, f, other[j]]);
+      const first = stateAt(packet, i), second = stateAt(other, j);
+      const label = first.ports[f];
+      assert.equal(label, second.ports[f ^ 1]);
+      if (f !== 2) { openings += Number(label === HALL); continue; }
+      if (label < SHAFT || label >= SHAFT + ROT.length) continue;
+      openings++;
+      assert.equal(first.family, 'stair-foot');
+      assert.equal(second.family, 'stair-head');
+      assert.equal(first.r, second.r);
+      const approach = first.ports.indexOf(WALK);
+      assert.equal(second.ports[approach], WALK);
+      const step = FACE[approach][approach >> 1] * stride[approach >> 1];
+      assert.equal(stateAt(packet, i + step).ports[approach ^ 1], WALK);
+      assert.equal(stateAt(other, j + step).ports[approach ^ 1], WALK);
+    }
+    if (f === 2) assert.equal(openings, 1);
+    else assert.ok(openings > 0);
+  }
+  assert.deepEqual(solveChunk(seed, waves(seed), ...page, borders), packet);
+});
+
+test('a pillar WALK can cross a horizontal page edge without changing the TIMBER column', () => {
+  const seed = 8981265;
+  const packet = solveChunk(seed, waves(seed), 0, 0, 0);
+  const neighbor = solveChunk(seed, waves(seed), 0, 0, 1);
+  const below = solveChunk(seed, waves(seed), 0, -1, 0);
+  let connections = 0;
+  for (let i = (SIDE - 1) * SIDE * SIDE; i < packet.length; i++) {
+    const state = byWord.get(packet[i] & 255);
+    if (state.family !== 'pillar' || state.ports[4] !== WALK) continue;
+    const iBelow = i % SIDE + Math.floor(i / (SIDE * SIDE)) * SIDE * SIDE + (SIDE - 1) * SIDE;
+    assert.equal(state.ports[2], TIMBER);
+    assert.equal(state.ports[3], TIMBER);
+    assert.equal(byWord.get(below[iBelow] & 255).ports[2], TIMBER);
+    assert.equal(byWord.get(neighbor[i - (SIDE - 1) * SIDE * SIDE] & 255).ports[5], WALK);
+    connections++;
+  }
+  assert.ok(connections > 0);
+});
+
+test('route repair links a short gap without changing exterior sockets or carving long gaps', () => {
+  const end = f => states.findIndex(s => s.family === 'bridge' && s.ports[f] === WALK && s.ports.filter(Boolean).length === 1);
+  function repair(size, lowDensity = -1, blocked = -1) {
+    const picks = new Int32Array(size);
+    const density = new Float64Array(size).fill(.2), locks = new Uint8Array(size);
+    if (lowDensity >= 0) density[lowDensity] = -.5;
+    if (blocked >= 0) locks[blocked] = 1;
+    picks[0] = end(1);
+    picks[size - 1] = end(0);
+    const links = Array.from({ length: size }, (_, i) => {
+      const row = [];
+      if (i > 0) row.push([1, i - 1, 0]);
+      if (i + 1 < size) row.push([0, i + 1, 1]);
+      return row;
+    });
+    const ports = planWalkable({ links }, [], picks, density, locks);
+    assert.deepEqual([...picks], [end(1), ...Array(size - 2).fill(0), end(0)]);
+    return ports;
+  }
+  const endPorts = (...gap) => [labels[end(1)], ...gap.map(i => labels[i]), labels[end(0)]];
+  assert.ok(repair(6).every(row => row[0] === WALK && row[1] === WALK));
+  assert.deepEqual(repair(7), endPorts(0, 0, 0, 0, 0));
+  assert.deepEqual(repair(3, 1), endPorts(0));
+  assert.deepEqual(repair(3, -1, 1), endPorts(0));
 });
 
 test('walking rests on the same deck the SDF describes; fast flight cannot tunnel through it',()=>{

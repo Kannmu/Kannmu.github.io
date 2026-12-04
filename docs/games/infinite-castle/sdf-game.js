@@ -1,4 +1,4 @@
-import { CELL, ROT, seedNumber, waves, modules } from './sdf-lattice.js';
+import { CELL, seedNumber, waves } from './sdf-lattice.js';
 import { primitiveBuffer, spans, bvhBuffer } from './sdf-shape.js';
 import { Pages, pageSlot, cameraFrame } from './sdf-pages.js';
 import { Traveller } from './sdf-traveller.js';
@@ -6,14 +6,14 @@ import { D, L, BOUNCE_LEVELS, bake, profile, reduce, bounce } from './sdf-cascad
 import { PRIMARY_STEPS, primary, lighting, resolve, bloom, present } from './sdf-rays.js';
 import { GpuFrameTiming } from './frame-timing.js';
 
-const ATLAS_COLUMNS = 5;
+import { shapes, orientations, atlasGrid } from './sdf-assembly.js';
 const BRICK_SIZE = 32;
 const WORKGROUP_SIZE = 4;
 const CASCADE_GROUPS = D / WORKGROUP_SIZE;
 const BOUNCE_LEVEL_BYTES = D ** 3 * Float32Array.BYTES_PER_ELEMENT;
 const RECENTER_DISTANCE = 24;
 const PAGE_COUNT = 7 ** 3;
-const PAGE_BYTES = 8 ** 3 * Uint32Array.BYTES_PER_ELEMENT;
+const PAGE_BYTES = 8 ** 3 * 2 * Uint32Array.BYTES_PER_ELEMENT;
 const PAGE_TAG_BYTES = 4 * Int32Array.BYTES_PER_ELEMENT;
 const TICK_OFFSET = 36;
 const ORIGIN_OFFSET = 40;
@@ -151,13 +151,30 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
 
     const format = gpu.getPreferredCanvasFormat();
     const seed = seedNumber(seedText);
-    const atlasRows = Math.ceil(modules.length / ATLAS_COLUMNS);
-    const atlasWidth = BRICK_SIZE * ATLAS_COLUMNS;
-    const atlasHeight = BRICK_SIZE * atlasRows;
-    if (Math.max(atlasWidth, atlasHeight, BRICK_SIZE) > device.limits.maxTextureDimension3D) {
+    const [atlasWidth,atlasHeight,atlasDepth]=atlasGrid.map(n=>n*BRICK_SIZE);
+    if (Math.max(atlasWidth, atlasHeight, atlasDepth) > device.limits.maxTextureDimension3D) {
       throw errorWithCode('unsupported', 'Module atlas exceeds the WebGPU 3D texture limit');
     }
 
+    const cells = buffer('Resident cells', PAGE_COUNT * PAGE_BYTES, U.STORAGE | U.COPY_DST);
+    const tags = buffer('Resident page tags', PAGE_COUNT * PAGE_TAG_BYTES, U.STORAGE | U.COPY_DST);
+    let sweepRequested = false;
+    pages = new Pages(seed, (p, chunk) => {
+      if(disposed)return;
+      try {
+        const slot=pageSlot(p);
+        queue.writeBuffer(cells,slot*PAGE_BYTES,chunk.assembly);
+        queue.writeBuffer(tags,slot*PAGE_TAG_BYTES,new Int32Array([...p,pageOccupancy(chunk)]));
+        sweepRequested=true;
+      }catch(error){fail(error);}
+    },wake,fail);
+    // Let workers find and populate the entrance during GPU pipeline compilation.
+    const entrance=pages.entry(wellEntry).then(async spawn=>{
+      const page=positionOf(spawn).map(v=>Math.floor(v/(8*CELL)));
+      await Promise.all(Array.from({length:27},(_,i)=>pages.get(page.map((c,k)=>c+Math.floor(i/3**k)%3-1))));
+      return spawn;
+    });
+    entrance.catch(fail);
     const pipes = Object.fromEntries(await duringStartup(Promise.all([
       ['bake', 'Distance bricks', bake],
       ['profile', 'Directional surface integrals', profile],
@@ -180,15 +197,13 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
     const scene = buffer('Scene', uniforms.byteLength, U.UNIFORM | U.COPY_DST);
     const prims = buffer('Primitives', primitiveBuffer, U.STORAGE | U.COPY_DST);
     const ranges = buffer('Primitive spans', Uint32Array.from(spans.flat()), U.STORAGE | U.COPY_DST);
-    const bases = buffer('Orientation bases', Float32Array.from(ROT.flatMap(b => b.flatMap(v => [...v, 0]))), U.STORAGE | U.COPY_DST);
-    const cells = buffer('Resident cells', PAGE_COUNT * PAGE_BYTES, U.STORAGE | U.COPY_DST);
-    const tags = buffer('Resident page tags', PAGE_COUNT * PAGE_TAG_BYTES, U.STORAGE | U.COPY_DST);
+    const bases = buffer('Orientation bases', Float32Array.from(orientations.flatMap(b => b.flatMap(v => [...v, 0]))), U.STORAGE | U.COPY_DST);
     const nodes = buffer('Cascade nodes', D ** 3 * L * 16);
-    const profiles = buffer('Surface profiles', modules.length * 6 * 4);
+    const profiles = buffer('Surface profiles', shapes.length * 6 * 4);
     const diffuse = [0, 1].map(i => buffer(`RGB bounce ${i}`, BOUNCE_LEVEL_BYTES * BOUNCE_LEVELS, U.STORAGE | U.COPY_DST));
     const bvh = buffer('Primitive BVH', bvhBuffer, U.STORAGE | U.COPY_DST);
     const atlas = device.createTexture({
-      label: 'Module brick atlas', size: [atlasWidth, atlasHeight, BRICK_SIZE], dimension: '3d',
+      label: 'Module brick atlas', size: [atlasWidth, atlasHeight, atlasDepth], dimension: '3d',
       format: 'rgba8unorm', usage: T.STORAGE_BINDING | T.TEXTURE_BINDING,
     });
     owned.push(atlas);
@@ -201,7 +216,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
       format: 'rgba8unorm', usage: T.STORAGE_BINDING | T.TEXTURE_BINDING,
     });
     owned.push(farField, radiance);
-    const atlasBytes = atlasWidth * atlasHeight * BRICK_SIZE * 4;
+    const atlasBytes = atlasWidth * atlasHeight * atlasDepth * 4;
     persistentBytes += atlasBytes + D ** 3 * (L + BOUNCE_LEVELS) * 4;
     stats.atlasMiB = atlasBytes / 1048576;
 
@@ -221,7 +236,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
     }
 
     const bakeGroup = bind('bake', [1, 2, 8]);
-    const profileGroup = bind('profile', [7, 8]);
+    const profileGroup = bind('profile', [1, 2, 7, 18]);
     const reduceGroups = Array.from({ length: L }, (_, level) => {
       const selector = buffer(`Cascade level ${level}`, new Uint32Array([level, 0, 0, 0]), U.UNIFORM | U.COPY_DST);
       return bind('reduce', [0, 3, 4, 5, 6, 7, 12, 19], { 12: asBuffer(selector) });
@@ -249,29 +264,14 @@ export async function createGame(canvas, seedText, { wellEntry = false, onError 
     }
 
     const atlasCommands = device.createCommandEncoder();
-    dispatch(atlasCommands, 'bake', bakeGroup, atlasWidth / WORKGROUP_SIZE, atlasHeight / WORKGROUP_SIZE, BRICK_SIZE / WORKGROUP_SIZE);
-    dispatch(atlasCommands, 'profile', profileGroup, modules.length, 6);
+    dispatch(atlasCommands, 'bake', bakeGroup, atlasWidth / WORKGROUP_SIZE, atlasHeight / WORKGROUP_SIZE, atlasDepth / WORKGROUP_SIZE);
+    dispatch(atlasCommands, 'profile', profileGroup, shapes.length, 6);
     queue.submit([atlasCommands.finish()]);
 
-    let sweepRequested = false;
     let nextLevel = L;
     let sweepPosition;
-    pages = new Pages(seed, (p, chunk) => {
-      if (disposed) return;
-      try {
-        const slot = pageSlot(p);
-        queue.writeBuffer(cells, slot * PAGE_BYTES, chunk);
-        const tag = new Int32Array([...p, pageOccupancy(chunk)]);
-        queue.writeBuffer(tags, slot * PAGE_TAG_BYTES, tag);
-        sweepRequested = true;
-      } catch (error) { fail(error); }
-    }, wake, fail);
-
-    const spawn = await duringStartup(pages.entry(wellEntry));
+    const spawn = await duringStartup(entrance);
     const spawnPos = positionOf(spawn);
-    const entry = spawnPos.map(v => Math.floor(v / (8 * CELL)));
-    await duringStartup(Promise.all(Array.from({ length: 27 }, (_, i) =>
-      pages.get(entry.map((c, k) => c + Math.floor(i / 3 ** k) % 3 - 1)))));
 
     // Seed every origin before the first frame; fresh bounce buffers are already zero.
     let requestedCenter = recenterKey(spawnPos);

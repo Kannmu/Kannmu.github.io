@@ -1,5 +1,6 @@
 // An oriented slab interval is exact even when the ray travels along a floor.
 // Bounded repeats share Y/Z slabs, so only the first intersected X slat matters.
+import {CHAMFER, FRAME, FLIGHT, HANDRAIL} from './sdf-joinery.js';
 export const intersections=`
 struct BvhNode { low:vec4f, high:vec4f };
 @group(0) @binding(18) var<storage,read> tree:array<BvhNode>;
@@ -11,11 +12,68 @@ fn interval(origin:vec3f,inv:vec3f,lo:vec3f,hi:vec3f)->vec2f {
   let entry=min(a,b);let exit=max(a,b);
   return vec2f(max(entry.x,max(entry.y,entry.z)),min(exit.x,min(exit.y,exit.z)));
 }
+fn surfaceT(s:vec2f,start:f32,end:f32)->f32 {
+  if(s.y<max(start,s.x)){return end;}
+  return min(end,select(s.y,max(start,s.x),s.x>=start-.00001));
+}
+fn band(o:f32,d:f32,half:f32)->vec2f {
+  if(abs(d)<1e-20){if(abs(o)>half){return vec2f(1e20,-1e20);}return vec2f(-1e20,1e20);}
+  let a=(-half-o)/d;let b=(half-o)/d;return vec2f(min(a,b),max(a,b));
+}
+fn clipSpan(a:vec2f,b:vec2f)->vec2f{return vec2f(max(a.x,b.x),min(a.y,b.y));}
+fn frameHit(a:Prim,o:vec3f,d:vec3f,inv:vec3f,start:f32,end:f32)->f32 {
+  let half=vec3f(a.x.w,a.y.w,a.z.w);let s=interval(o,inv,-half,half);
+  if(s.y<max(s.x,start)||s.x>end){return end;}
+  if(a.x.w>a.m.z+a.m.w+.00001){
+    var bars:array<vec2f,4>;
+    var first=end;var reach=-1e20;
+    for(var i=0u;i<4u;i++){
+      let ax=(i/2u)*2u;let c=select(-a.m.z,a.m.z,(i&1u)!=0u);
+      let bar=clipSpan(s,band(o[ax]-c,d[ax],a.m.w));bars[i]=bar;
+      if(bar.y<max(start,bar.x)){continue;}
+      if(bar.x<start-.00001){reach=max(reach,bar.y);}else{first=min(first,max(start,bar.x));}
+    }
+    if(reach<start){return first;}
+    // Inside a welded corner: exit the union, not the first internal bar face.
+    for(var j=0;j<3;j++){for(var i=0;i<4;i++){if(bars[i].x<=reach){reach=max(reach,bars[i].y);}}}
+    return min(end,reach);
+  }
+  // Flush-ended frame: outer deck interval minus the square through-well.
+  let radius=a.m.z-a.m.w;let inner=clipSpan(band(o.x,d.x,radius),band(o.z,d.z,radius));
+  var t=max(start,s.x);var exit=s.y;
+  if(inner.y>t && inner.x<=t){t=inner.y;}else if(inner.x>t){exit=min(exit,inner.x);}
+
+  if(t>exit||t>end){return end;}
+  if(s.x<start-.00001 && t==start){return min(end,exit);}
+  return min(t,end);
+}
+fn flightHit(a:Prim,o:vec3f,d:vec3f,inv:vec3f,start:f32,end:f32)->f32 {
+  let half=vec3f(a.x.w,a.y.w,a.z.w);let s=interval(o,inv,-half,half);
+  let enter=max(s.x,start);let exit=min(s.y,end);if(exit<enter){return end;}
+  let count=i32(a.m.w);let pitch=.28125;let vz=d.z*a.m.z;
+  let at=(o.z+d.z*enter)*a.m.z;
+  var i=clamp(i32(floor((at+half.z)/pitch)),0,count-1);
+  for(var j=0;j<count;j++){
+    let offset=f32(i)-(a.m.w-1.)*.5;
+    let center=vec3f(0.,offset*.1875,offset*pitch*a.m.z);let tread=vec3f(a.x.w,.09,.140625);
+    let t=surfaceT(interval(o-center,inv,-tread,tread),start,end);
+    if(t<end){return t;}if(vz==0.){break;}
+    i+=select(-1,1,vz>0.);if(i<0||i>=count){break;}
+  }
+  return end;
+}
 fn solidHit(a:Prim,base:vec3f,dir:vec3f,start:f32,end:f32)->f32 {
   let offset=base-a.c.xyz;
   var o=vec3f(dot(offset,a.x.xyz),dot(offset,a.y.xyz),dot(offset,a.z.xyz));
   let d=vec3f(dot(dir,a.x.xyz),dot(dir,a.y.xyz),dot(dir,a.z.xyz));
   let inv=reciprocal(d);let half=vec3f(a.x.w,a.y.w,a.z.w);
+  let kind=u32(a.c.w);
+  if(kind==${FRAME}u){return frameHit(a,o,d,inv,start,end);}
+  if(kind==${FLIGHT}u){return flightHit(a,o,d,inv,start,end);}
+  if(kind==${HANDRAIL}u){
+    let s=clipSpan(interval(o,inv,-half,half),band(o.y-a.m.z*o.z,d.y-a.m.z*d.z,a.m.w));
+    return surfaceT(clipSpan(s,band(base.y,dir.y,3.)),start,end);
+  }
   if(a.m.z>0.){
     let yz=interval(o,inv,vec3f(-10000.,-half.y,-half.z),vec3f(10000.,half.y,half.z));
     let x=o.x+d.x*max(start,yz.x);
@@ -23,6 +81,10 @@ fn solidHit(a:Prim,base:vec3f,dir:vec3f,start:f32,end:f32)->f32 {
     o.x-=clamp(slat,-a.m.w,a.m.w)*a.m.z;
   }
   var span=interval(o,inv,-half,half);
+  if(kind==${CHAMFER}u){let h=half.x+half.z-a.m.y;
+    span=clipSpan(span,band(o.x+o.z,d.x+d.z,h));
+    span=clipSpan(span,band(o.x-o.z,d.x-d.z,h));
+  }
   if((u32(a.c.w)&1u)!=0u){
     let aa=dot(d.xz,d.xz);let b=dot(o.xz,d.xz);let c=dot(o.xz,o.xz)-half.x*half.x;
     if(aa>1e-12){
@@ -30,8 +92,7 @@ fn solidHit(a:Prim,base:vec3f,dir:vec3f,start:f32,end:f32)->f32 {
       let root=sqrt(discriminant);span=vec2f(max(span.x,(-b-root)/aa),min(span.y,(-b+root)/aa));
     }else if(c>0.){return end;}
   }
-  if(span.y<max(start,span.x)){return end;}
-  return min(end,max(start,span.x));
+  return surfaceT(span,start,end);
 }
 fn intersectModule(id:u32,origin:vec3f,dir:vec3f,start:f32,end:f32,fixtures:bool)->vec2f {
   var best=vec2f(end,-1.);

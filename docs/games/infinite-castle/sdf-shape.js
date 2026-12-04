@@ -1,4 +1,6 @@
-import {FACE, modules, horizontal, FLOOR, WALK, HALL, cross, global} from './sdf-lattice.js';
+import {FACE, horizontal, FLOOR, WALK, HALL, cross, global} from './sdf-lattice.js';
+import {atriumGuard, boxDistance, frameDistance, WALK_HALF, CHAMFER, FRAME, FLIGHT, HANDRAIL} from './sdf-joinery.js';
+import { shapes } from './sdf-assembly.js';
 
 export const WOOD=1,LACQUER=2,PAPER=3,TILE=4,BRASS=5,LAMP=6,STONE=7,TATAMI=8;
 const axes=[[1,0,0],[0,1,0],[0,0,1]];
@@ -7,10 +9,33 @@ const collisionOnly=[],visualTreads=new Set();
 function primitive(center,half,material,bevel,basis=axes,pitch=0,count=0,cylinder=0){
   return [...center,cylinder,...basis[0],half[0],...basis[1],half[1],...basis[2],half[2],material,bevel,pitch,count];
 }
-for(const {family,sockets} of modules){
+for(const {family,sockets,cap,base:soffit} of shapes){
   const start=primitives.length,ramps=[];
   const box=(c,h,m,r=.008,b=axes,rep=0,n=0,kind=0)=>primitives.push(primitive(c,h,m,r,b,rep,n,kind));
+  const frame=(y,hy,axis,width,end,m)=>box([0,y,0],[end,hy,end],m,0,axes,axis,width,FRAME);
   if(family==='pillar'){
+    if(horizontal.some(f=>sockets[f]===WALK)){
+      const core=.56;
+      frame(FLOOR-.105,.105,(WALK_HALF+core)*.5,(WALK_HALF-core)*.5,WALK_HALF,WOOD);
+      for(const f of horizontal){
+        const basis=[cross(axes[1],FACE[f]),axes[1],FACE[f]];
+        const beam=(c,h,m)=>box(global(basis,c),h,m,0,basis);
+        if(sockets[f]===WALK){
+          beam([0,FLOOR-.105,2.21],[WALK_HALF,.105,.79],WOOD);
+          beam([0,FLOOR-.33,1.67],[.25,.12,1.11],LACQUER);
+          beam([0,FLOOR-.55,1.14],[.29,.10,.58],WOOD);
+          for(const x of [-1.36,1.36]){
+            beam([x,-.55,2.21],[.045,.055,.79],LACQUER);
+            beam([x,-1.06,2.21],[.032,.035,.79],WOOD);
+            beam([x,-1.055,2.58],[.045,.445,.045],LACQUER);
+          }
+        }else{
+          beam([0,-.55,1.36],[1.315,.055,.045],LACQUER);
+          beam([0,-1.06,1.36],[1.315,.035,.032],WOOD);
+          beam([0,-1.055,1.36],[.045,.445,.045],LACQUER);
+        }
+      }
+    }
     box([0,0,0],[.49,3,.49],LACQUER,.018);
     for(const y of [-1.7,1.8])box([0,y,0],[.56,.055,.56],BRASS);
     for(const sign of [-1,1]){
@@ -30,7 +55,28 @@ for(const {family,sockets} of modules){
     for(const sign of [-1,1]){
       const startHeight=sign<0?FLOOR:FLOOR+3;
       const zAt=t=>sign<0?-2.25+4.5*t:2.25-4.5*t;
-      for(let j=0;j<16;j++)plank(sign*.82,zAt((j+.5)/16),startHeight+3*(j+.5)/16,.80,4.5/32,true);
+      const full=[];
+      for(let j=0;j<16;j++){
+        const t=(j+.5)/16,top=startHeight+3*t;
+        if(top-base-.18>=-3 && top-base<=3)full.push(t);
+        else plank(sign*.82,zAt(t),top,.80,4.5/32,true);
+      }
+      if(full.length){
+        const t=(full[0]+full.at(-1))*.5;
+        visualTreads.add(primitives.length);
+        box([sign*.82,startHeight+3*t-base-.09,zAt(t)],
+          [.80,.09+(full.length-1)*3/32,full.length*4.5/32],WOOD,0,axes,-sign,full.length,FLIGHT);
+      }
+      const mid=startHeight+1.5-base,slope=-sign*3/4.5;
+      for(const [x,y,hw,hy,m] of [[1.36,mid+.95,.045,.055,LACQUER],[1.58,mid-.27,.045,.09,WOOD]]){
+        if(y+1.5+hy>=-3 && y-1.5-hy<=3)
+          box([sign*x,y,0],[hw,1.5+hy,2.25],m,0,axes,slope,hy,HANDRAIL);
+      }
+      for(const j of [1,5,10,14]){
+        const t=(j+.5)/16,z=zAt(t),lo=Math.max(-3,startHeight+3*t-base);
+        const hi=Math.min(3,startHeight+3*t-base+.95-.055-Math.abs(slope)*.032);
+        if(hi>lo)box([sign*1.36,(lo+hi)*.5,z],[.032,(hi-lo)*.5,.032],LACQUER,0);
+      }
       const t0=Math.max(0,(-3+base-startHeight)/3),t1=Math.min(1,(3+base-startHeight)/3);
       if(t1>t0){
         const middle=(t0+t1)*.5,angle=Math.atan2(3,4.5)*-sign,c=Math.cos(angle),s=Math.sin(angle);
@@ -39,21 +85,24 @@ for(const {family,sockets} of modules){
       }
     }
     plank(0,2.625,FLOOR+3,1.62,.375);
-    plank(0,-2.625,FLOOR+base,1.64,.375);
-    for(const x of [-1.69,1.69])box([x,0,2.64],[.105,3,.105],LACQUER);
+    box([0,FLOOR-.105,-2.625],[WALK_HALF,.105,.375],WOOD,0);
+    for(const x of [-1.36,1.36]){
+      box([x,-.55,-2.625],[.045,.055,.375],LACQUER,0);
+      box([x,-1.06,-2.625],[.032,.035,.375],WOOD,0);
+    }
+    for(const x of [-1.74,1.74])box([x,0,2.64],[.105,3,.105],LACQUER);
   }else if(family!=='void'){
     const court=family.startsWith('atrium-');
     const upperWalk=family==='atrium-ring';
     const hall=family==='hall'||court;
-    const covered=family!=='bridge',half=hall?3:1.42;
-    if(!upperWalk)box([0,FLOOR-.105,0],[half,.105,half],hall?TATAMI:WOOD,.004);
-    else for(const face of horizontal){
-      const basis=[cross(axes[1],FACE[face]),axes[1],FACE[face]];
-      const border=(c,h,m)=>box(global(basis,c),h,m,.008,basis);
-      border([0,FLOOR-.105,2.38],[3,.105,.62],WOOD);
-      border([0,FLOOR+.99,1.79],[1.84,.048,.045],LACQUER);
-      border([0,FLOOR+.49,1.79],[1.84,.031,.033],WOOD);
-      for(const x of [-1.77,0,1.77])border([x,FLOOR+.51,1.79],[.047,.51,.047],LACQUER);
+    const covered=family!=='bridge',half=hall?3:WALK_HALF;
+    if(!upperWalk){
+      box([0,FLOOR-.105,0],[half,.105,half],hall?TATAMI:WOOD,0);
+      if(soffit)box([0,(-3+FLOOR-.21)*.5,0],[half,(3+FLOOR-.21)*.5,half],WOOD,0);
+      else if(hall)for(const x of [-2.7,0,2.7])box([x,FLOOR-.32,0],[.115,.11,3],WOOD,0);
+    }else{
+      frame(FLOOR-.105,.105,2.38,.62,3,WOOD);
+      atriumGuard(frame,(c,h)=>box(c,h,LACQUER,0),FLOOR);
     }
     for(const f of horizontal){
       const b=[cross(axes[1],FACE[f]),axes[1],FACE[f]];
@@ -70,6 +119,10 @@ for(const {family,sockets} of modules){
       if(!label||hall&&label===WALK){
         const z=half-.085;
         if(hall && label===WALK){
+          for(const x of [-1.36,1.36]){
+            timber([x,-.55,2.955],[.045,.055,.045],LACQUER,0);
+            timber([x,-1.06,2.955],[.032,.035,.045],WOOD,0);
+          }
           for(const side of [-1,1]){
             timber([side*2.18,.18,z],[.78,1.66,.044],PAPER,.003);
             timber([side*2.18,.18,z],[.019,1.68,.065],WOOD,.003,.26,2);
@@ -96,15 +149,16 @@ for(const {family,sockets} of modules){
     }
     const post=half-.19;
     if(!hall)for(const x of [-post,post])for(const z of [-post,post]){
-      box([x,-1.409,z],[.143,.091,.143],STONE,.012);
-      box([x,covered?.27:-.98,z],[.096,covered?1.67:.45,.096],LACQUER,.008);
+      box([x,-1.409,z],[.143,.091,.143],STONE,.012,axes,0,0,CHAMFER);
+      box([x,covered?.27:-.98,z],[.096,covered?1.67:.45,.096],LACQUER,.008,axes,0,0,CHAMFER);
       if(covered)box([x,1.76,z],[.21,.085,.20],WOOD);
     }
     if(covered && family!=='atrium-floor'){
       const straight=!hall&&sockets[0]===WALK&&sockets[1]===WALK&&!sockets[4]&&!sockets[5];
       const width=hall?3:2.26;
       box([0,2.13,0],[straight?3:width,.095,width],WOOD,.008);
-      if(!hall){
+      if(cap)box([0,(2.225+3)*.5,0],[half,(3-2.225)*.5,half],WOOD,0);
+      else if(!hall){
         const ridge=straight?3:2.36;
         for(const side of [-1,1]){
           const angle=side*.205,cosine=Math.cos(angle),sine=Math.sin(angle);
@@ -136,16 +190,30 @@ for(const {family,sockets} of modules){
 export const primitiveBuffer=Float32Array.from(primitives.flat());
 export function primitiveDistance(a,x,y,z){
   x-=a[0];y-=a[1];z-=a[2];let u=x*a[4]+y*a[5]+z*a[6];const v=x*a[8]+y*a[9]+z*a[10],w=x*a[12]+y*a[13]+z*a[14];
-  if(a[18])u-=Math.max(-a[19],Math.min(a[19],Math.round(u/a[18])))*a[18];
+  const kind=a[3];
+  if(kind===FRAME)return frameDistance(u,v,w,a[7],a[11],a[18],a[19]);
+  if(kind===FLIGHT){
+    let best=Infinity;
+    for(let i=0;i<a[19];i++){
+      const j=i-(a[19]-1)*.5;
+      best=Math.min(best,boxDistance(Math.abs(u)-a[7],Math.abs(v-j*3/16)-.09,Math.abs(w-a[18]*j*4.5/16)-4.5/32));
+    }
+    return best;
+  }
+  if(kind===HANDRAIL)return Math.max(Math.abs(u)-a[7],Math.abs(w)-a[15],Math.abs(v+a[1])-3,
+    (Math.abs(v-a[18]*w)-a[19])/Math.hypot(1,a[18]));
+  if(a[18]>0)u-=Math.max(-a[19],Math.min(a[19],Math.round(u/a[18])))*a[18];
+  if(kind===CHAMFER)return Math.max(boxDistance(Math.abs(u)-a[7],Math.abs(v)-a[11],Math.abs(w)-a[15]),
+    (Math.abs(u)+Math.abs(w)-a[7]-a[15]+a[17])*Math.SQRT1_2);
   const cylinder=(a[3]&1)!==0;
-  const r=a[17],dx=(cylinder?Math.hypot(u,w):Math.abs(u))-a[7]+r,dy=Math.abs(v)-a[11]+r,dz=cylinder?-1e3:Math.abs(w)-a[15]+r;
-  return Math.hypot(Math.max(0,dx),Math.max(0,dy),Math.max(0,dz))+Math.min(0,Math.max(dx,dy,dz))-r;
+  return boxDistance((cylinder?Math.hypot(u,w):Math.abs(u))-a[7],Math.abs(v)-a[11],cylinder?-1e3:Math.abs(w)-a[15]);
 }
 // Threaded AABB tree: miss -> first node after subtree, hit -> next node.
 // Headers occupy one node per module; no GPU stack or per-ray allocation.
-const nodes=modules.map(()=>Array(8).fill(0));
+const nodes=shapes.map(()=>Array(8).fill(0));
 const bounds=primitives.map(a=>{
-  const extent=[0,1,2].map(k=>Math.abs(a[4+k])*(a[7]+a[18]*a[19])+Math.abs(a[8+k])*a[11]+Math.abs(a[12+k])*a[15]+.00003);
+  const repeat=a[3]<4?a[18]*a[19]:0;
+  const extent=[0,1,2].map(k=>Math.abs(a[4+k])*(a[7]+repeat)+Math.abs(a[8+k])*a[11]+Math.abs(a[12+k])*a[15]+.00003);
   return [...extent.map((v,k)=>a[k]-v),...extent.map((v,k)=>a[k]+v)];
 });
 function build(indices){
@@ -176,13 +244,25 @@ export const shapeWGSL=`
 struct Prim { c:vec4f, x:vec4f, y:vec4f, z:vec4f, m:vec4f };
 @group(0) @binding(1) var<storage,read> prims:array<Prim>;
 @group(0) @binding(2) var<storage,read> spans:array<vec2u>;
+fn boxD(e:vec3f)->f32{return length(max(e,vec3f(0.)))+min(0.,max(e.x,max(e.y,e.z)));}
 fn oneShape(a:Prim,p:vec3f)->f32 {
   let q=p-a.c.xyz;
   var u=dot(q,a.x.xyz);let v=dot(q,a.y.xyz);let w=dot(q,a.z.xyz);
+  let k=u32(a.c.w);
+  if(k==${FRAME}u){
+    let b=abs(vec2f(u,w));let y=abs(v)-a.y.w;
+    return min(boxD(vec3f(b.x-a.x.w,y,abs(b.y-a.m.z)-a.m.w)),boxD(vec3f(abs(b.x-a.m.z)-a.m.w,y,b.y-a.x.w)));
+  }
+  if(k==${FLIGHT}u){var best=1000.;for(var i=0u;i<u32(a.m.w);i++){
+    let j=f32(i)-(a.m.w-1.)*.5;
+    best=min(best,boxD(abs(vec3f(u,v-j*.1875,w-a.m.z*j*.28125))-vec3f(a.x.w,.09,.140625)));
+  }return best;}
+  if(k==${HANDRAIL}u){return max(max(abs(u)-a.x.w,abs(w)-a.z.w),max(abs(v+a.c.y)-3.,(abs(v-a.m.z*w)-a.m.w)*inverseSqrt(1.+a.m.z*a.m.z)));}
   if(a.m.z>0.){u-=clamp(round(u/a.m.z),-a.m.w,a.m.w)*a.m.z;}
-  var h=abs(vec3f(u,v,w))-vec3f(a.x.w,a.y.w,a.z.w)+a.m.y;
-  if((u32(a.c.w)&1u)!=0u){h.x=length(vec2f(u,w))-a.x.w+a.m.y;h.z=-1000.;}
-  return length(max(h,vec3f(0.)))+min(0.,max(h.x,max(h.y,h.z)))-a.m.y;
+  var h=abs(vec3f(u,v,w))-vec3f(a.x.w,a.y.w,a.z.w);
+  if(k==${CHAMFER}u){return max(boxD(h),(h.x+h.z+a.m.y)*.70710678);}
+  if((k&1u)!=0u){h.x=length(vec2f(u,w))-a.x.w;h.z=-1000.;}
+  return boxD(h);
 }
 fn shape(id:u32,p:vec3f)->vec2f {
   var best=vec2f(1000.,0.);let span=spans[id];

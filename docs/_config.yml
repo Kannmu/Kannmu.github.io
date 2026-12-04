@@ -44,7 +44,7 @@ asset_versions:
   strata_courts_css: 'ffee53cec745'
   strata_courts_runtime: '3699b321931e'
   infinite_castle_css: '75c9c689f9fa'
-  infinite_castle_runtime: '5129aad4f6dc'
+  infinite_castle_runtime: 'd2c1866ee0d7'
 # Keep the publisher in sync with ads.txt and the standalone tools' Vite builds.
 adsense_publisher: ca-pub-7629675373716127
 

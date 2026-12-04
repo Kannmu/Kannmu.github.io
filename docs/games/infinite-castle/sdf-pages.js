@@ -1,4 +1,5 @@
-import {ATRIUM,FACE,CELL,FLOOR,horizontal,byWord,fieldAt,waves,hash} from './sdf-lattice.js';
+import {ATRIUM,TIMBER,FACE,CELL,FLOOR,horizontal,byWord,fieldAt,waves,hash} from './sdf-lattice.js';
+import { assembleRows } from './sdf-assembly.js';
 const key=p=>p.join(',');
 export const pageSlot=p=>{const a=p.map(v=>(v%7+7)%7);return a[0]+7*a[1]+49*a[2];};
 const indexOf=(x,y,z)=>(x&7)+8*(y&7)+64*(z&7);
@@ -14,11 +15,11 @@ function entryOnPage(chunk,page,field,seed){
     const connected=[i];visited[i]=1;let stairs=false,forks=0;
     for(let n=0;n<connected.length;n++){
       const j=connected[n],cell=coords(j),state=stateOf(chunk[j]);
-      const walkable=state.ports.filter(label=>label&&label!==ATRIUM).length;
+      const walkable=state.ports.filter(label=>label&&label!==ATRIUM&&label!==TIMBER).length;
       if(walkable>2)forks++;
       for(let f=0;f<6;f++){
         const label=state.ports[f];
-        if(!label||label===ATRIUM)continue;
+        if(!label||label===ATRIUM||label===TIMBER)continue;
         const p=cell.map((v,k)=>v+FACE[f][k]);
         if(p.some(v=>v<0||v>=8))continue;
         const next=indexOf(...p);
@@ -66,7 +67,7 @@ export class Pages {
         if(!job||this.closed)return;
         this.jobs.delete(data.id);
         if(data.error){const error=Error(data.error);job.reject(error);this.dispose(error);onError(error);return;}
-        if(!this.center||this.inRange(data.p)){this.cache.set(data.id,data.chunk);onPage(data.p,data.chunk);}
+        if(!this.center||this.inRange(data.p))this.accept(data.p,data.chunk);
         job.resolve(data.chunk);this.pump();onWake();
       };
       worker.onerror=e=>{const error=Error(e.message||'World worker stopped');this.dispose(error);onError(error);};
@@ -74,6 +75,21 @@ export class Pages {
     });
   }
   inRange(p){return p.every((v,i)=>Math.abs(v-this.center[i])<=3);}
+  accept(p,chunk){
+    const [x,y,z]=p;
+    const neighbor=dy=>this.cache.get(`${x},${y+dy},${z}`);
+    const above=neighbor(1),below=neighbor(-1);
+    this.cache.set(key(p),chunk);
+    chunk.assembly=assembleRows(chunk,above,below);
+    this.onPage(p,chunk);
+    // At most the two already-resident boundary rows change, never 26 neighbors per ray.
+    for(const dy of [-1,1]){
+      const other=dy>0?above:below;if(!other)continue;
+      if(assembleRows(other,dy<0?chunk:null,dy>0?chunk:null,other.assembly,dy>0?0:7)){
+        this.onPage([x,y+dy,z],other);
+      }
+    }
+  }
   get(p){
     const id=key(p);if(this.cache.has(id))return Promise.resolve(this.cache.get(id));
     if(this.jobs.has(id))return this.jobs.get(id).promise;
@@ -108,6 +124,7 @@ export class Pages {
     queue.sort((a,b)=>rank(a)-rank(b));for(const p of queue)this.get(p).catch(()=>{});
   }
   word(x,y,z){return this.cache.get(`${x>>3},${y>>3},${z>>3}`)?.[indexOf(x,y,z)];}
+  geometry(x,y,z){return this.cache.get(`${x>>3},${y>>3},${z>>3}`)?.assembly?.[2*indexOf(x,y,z)];}
   async entry(well){
     const field=waves(this.seed),candidates=[];
     for(let z=-2;z<=2;z++)for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){
