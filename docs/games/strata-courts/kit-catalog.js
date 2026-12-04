@@ -2,14 +2,14 @@
 // A port opens at the horizontal face midpoint; walk decks lie at y = .25 m.
 const list = [];
 const masks = [1, 3, 5, 7, 15];
-function put(role, ports, style, support, up = 'bearing', down = 'load', water = 0) {
+function put(role, ports, style, support, up = 'bearing', down = 'load', water = 0, form) {
   const id = list.length;
   // Bit x+4*z samples the centre of each 1 m bearing patch on a horizontal face.
   const contactTop=up!=='bearing'?0:['mass','room','support'].includes(role)?0xffff:
     ['terrace','court'].includes(role)?0x9009:0xf99f;
   const loadFoot=down!=='load'?0:role==='mass'||role==='water'||role==='support'&&style===0?0xffff:
     role==='room'?0xf99f:0x9009;
-  list.push(Object.freeze({ id, name: `${role}-${ports}-${style}${water ? `-w${water}` : ''}`,
+  list.push(Object.freeze({ id, name: form ?? `${role}-${ports}-${style}${water ? `-w${water}` : ''}`, ...(form && {form}),
     role, ports, style, support, up, down, water, contactTop, loadFoot,
     hand:role==='hall'&&style>=3?(style===3?'left':'right'):null,
     lookout:ports===1 && ['hall','room','gallery','arcade','terrace'].includes(role) }));
@@ -49,6 +49,10 @@ for (const [role, ports] of [['flight-low', 5], ['flight-mid', 6], ['flight-high
 put('room', 0, 2, 'solid');
 put('water', 1, 2, 'solid', 'free', 'load', 1);
 put('roof', 0, 5, 'solid', 'free');
+// New interior sections inherit existing face states; a detail observation selects
+// the form without adding another structural state or moving a released tile ID.
+put('hall', 5, 0, 'arch', 'bearing', 'load', 0, 'barrel-vault');
+put('hall', 15, 0, 'arch', 'bearing', 'load', 0, 'groin-vault');
 export const KIT_MODULES = Object.freeze(list);
 export const KIT_CATALOG = KIT_MODULES;
 export const KIT_DECK = .25;

@@ -5,7 +5,7 @@ from io import BytesIO
 from pathlib import Path
 from urllib.parse import urljoin
 
-from PIL import Image, ImageChops, ImageDraw, ImageStat
+from PIL import Image, ImageChops, ImageStat
 from playwright.sync_api import expect, sync_playwright
 
 MONITOR = '''
@@ -21,6 +21,124 @@ GPUQueue.prototype.submit = function(...args) {
 GPURenderPassEncoder.prototype.draw = () => { throw Error('Unexpected mesh draw'); };
 Element.prototype.requestPointerLock = () => { throw Error('Unexpected pointer lock'); };
 '''
+READBACK = r'''async (route) => {
+  const load = file => import(new URL(file,route));
+  const [{SDFWorld}, kit, {cellIndex, packTile}] = await Promise.all([
+    load('sdf-gpu.js'), load('kit-catalog.js'), load('world-native-grid.js')]);
+  const adapter = await navigator.gpu.requestAdapter();
+  if(!adapter) throw Error('No WebGPU adapter');
+  const device = await adapter.requestDevice();
+  const world = new SDFWorld(device, {});
+  const B = GPUBufferUsage, rays = [], expected = [];
+  const fixture = (asset, x, z=0, turn=0, y=0) => {
+    if(!asset) throw Error('Missing readback module');
+    const cx=x>>3, cy=y>>3, cz=z>>3, key=`${cx},${cy},${cz}`;
+    if(!chunks.has(key)) chunks.set(key,{cx,cy,cz,tiles:new Uint16Array(512)});
+    chunks.get(key).tiles[cellIndex(x&7,y&7,z&7)]=packTile(asset.id,turn,0);
+    return (name, ro, rd, t, kind, n, far=4, solid=true) => {
+      rays.push(ro[0]+4*x,ro[1]+4*y,ro[2]+4*z,far,...rd,+solid);
+      expected.push({name,t,kind,n});
+    };
+  };
+  const chunks = new Map(), find = match => kit.KIT_MODULES.find(match);
+  const asset = (role,style) => find(a=>a.role===role&&a.style===style);
+  const snap = x => Math.round(x*65536)/65536;
+  const roof = style => asset('roof',style);
+  const dome = fixture(roof(2),0);
+  dome('unbored dome axis',[2,2,2],[0,-1,0],.42,5,[0,1,0]);
+  const bored = fixture(roof(3),2);
+  const innerExit = .6*1.37+Math.sqrt(1.27**2-.8**2*1.37**2);
+  bored('overlapping dome cuts',[2,1.55,2],[.8,-.6,0],innerExit,5,
+    [-.8*innerExit/1.27,(-1.37+.6*innerExit)/1.27,0]);
+  bored('empty bored axis',[2,2,2],[0,-1,0],4,-1,null);
+  const slot = fixture(roof(5),4), seam = Math.round(1.90*65536)/65536;
+  slot('coplanar same-cell slot slab',[seam,2,.16],[0,-1,0],1.75,9,[0,1,0]);
+  slot('true slot wall',[2,.125,2],[-1,0,0],2-seam,9,[1,0,0]);
+  slot('exposed slot lip',[2,.25,2],[-1,0,0],2-seam,9,[Math.SQRT1_2,Math.SQRT1_2,0]);
+  const turned = fixture(roof(5),6,0,1);
+  turned('rotated coplanar slot slab',[3.84,2,seam],[0,-1,0],1.75,9,[0,1,0]);
+  const groin = fixture(find(a=>a.form==='groin-vault'),0,2);
+  const barrel = fixture(find(a=>a.form==='barrel-vault'),2,2);
+  groin('groin Z passage',[2,1,-.5],[0,0,1],5,-1,null,5);
+  groin('groin X passage',[-.5,1,2],[1,0,0],5,-1,null,5);
+  barrel('barrel Z passage',[2,1,-.5],[0,0,1],5,-1,null,5);
+  barrel('barrel side remains closed',[-.5,1,2],[1,0,0],.5,1,[-1,0,0]);
+  const {ARCH_RADIUS:r, ARCH_SPRING:s}=kit, diag=[Math.SQRT1_2,0,Math.SQRT1_2];
+  const cut = y => Math.sqrt(r*r-(y-s)**2);
+  for(const [y,x,z] of [[2.5,.3,1],[2.8,.05,2.15]]) {
+    const a=cut(y), joined=z-x<2*a, t=(2+a-(joined?x:z))*Math.SQRT2;
+    const n=joined?[-a/r,(s-y)/r,0]:[0,(s-y)/r,-a/r];
+    for(const reverse of [false,true]) {
+      groin(`groin ${joined?'overlapping voids':'solid between voids'} ${reverse?'XZ':'ZX'}`,
+        reverse?[z,y,x]:[x,y,z],diag,t,19,reverse?[n[2],n[1],n[0]]:n);
+    }
+  }
+  const landing = fixture(asset('landing',1),4,2);
+  const nose=snap(.72), z=.96, grade=4/(4-.72), unit=Math.hypot(1,grade);
+  landing('flipped corbel top',[.46,2,z],[0,-1,0],2-(.25+kit.FLIGHT_GUARD-grade*(z-nose)),
+    11,[0,1/unit,grade/unit]);
+  const stair = fixture(asset('stair',1),-2);
+  const bits = new ArrayBuffer(4), ulp = new Uint32Array(bits), meter = new Float32Array(bits);
+  const run=(4-nose)/19;
+  for(let j=1;j<19;j++) for(const offset of [-16,-2,-1,0,1,2,16]) {
+    meter[0]=4-j*run; ulp[0]+=offset;
+    const top=4.25-j*3.75/18, bottom=top+3.75/18;
+    // Rounded geometry can put a ray on either adjoining tread, never in a gap.
+    const t=Math.abs(offset)<16?[top,bottom]:offset<0?top:bottom;
+    stair(`stair riser ${j} ulp ${offset}`,[2,4.5,meter[0]],[0,-1,0],t,14,null,5);
+  }
+  const canal=fixture(find(a=>a.role==='water'&&a.style===0&&a.water===15),6,2);
+  const bank=snap(2+1.04), level=snap(kit.KIT_WATER);
+  canal('coplanar same-cell water reaches',[bank,1,2],[0,-1,0],1-level,7,[0,1,0],4,false);
+  canal('water does not weld the stone bank',[3.5,level-.001,bank-.0004],[.6,0,.8],.0005,9,[0,0,-1]);
+  const bridge=fixture(asset('bridge',0),0,4);
+  bridge('open bridge rail bay',[2,.8,1],[-1,0,0],2,-1,null,2);
+  bridge('exposed bridge post face',[2,.8,2],[-1,0,0],2-snap(2-kit.BROAD_RADIUS-.02),0,[1,0,0],2);
+  const flight=fixture(asset('flight-high',0),0,6);
+  const cap=fixture(asset('flight-cap',0),0,6,0,1);
+  const exposed=fixture(asset('flight-high',0),2,6);
+  flight('welded flight below storey plane',[1.939094,3.999986,-1],[0,0,1],1,4,[0,0,-1]);
+  flight('welded flight on storey plane',[2,5,-1],[0,-1,1],Math.SQRT2,4,[0,0,-1]);
+  cap('landing above storey plane',[1.939094,.000014,-1],[0,0,1],1,9,[0,0,-1]);
+  exposed('flight lip with empty upper cell',[2,5,-1],[0,-1,1],Math.SQRT2,4,[0,Math.SQRT1_2,-Math.SQRT1_2]);
+  for(const c of chunks.values()) world.install(c);
+  const bindings = [0,1,2,4,5,20,21];
+  const buffer = (size,usage) => device.createBuffer({size,usage});
+  const size = expected.length*8*4;
+  const input = buffer(size,B.STORAGE|B.COPY_DST);
+  const output = buffer(size,B.STORAGE|B.COPY_SRC);
+  const read = buffer(size,B.COPY_DST|B.MAP_READ);
+  world.res[20]={buffer:input}; world.res[21]={buffer:output};
+  device.queue.writeBuffer(input,0,new Float32Array(rays));
+  const source = await (await fetch(new URL('sdf-scene.wgsl',route))).text();
+  const module = device.createShaderModule({code:`
+    const ARCH_SPRING=${kit.ARCH_SPRING}; const WINDOW_SILL=${kit.WINDOW_SILL};
+    const FLIGHT_GUARD=${kit.FLIGHT_GUARD};
+    ${source}
+    struct Ray { o:vec4f, d:vec4f }
+    struct Result { hit:vec4f, n:vec4f }
+    @group(0) @binding(20) var<storage,read> rays:array<Ray>;
+    @group(0) @binding(21) var<storage,read_write> results:array<Result>;
+    @compute @workgroup_size(1) fn check(@builtin(global_invocation_id) id:vec3u){
+      let a=rays[id.x]; let d=normalize(a.d.xyz); let h=trace(a.o.xyz,d,a.o.w,a.d.w!=0.);
+      if(h.word==0u){results[id.x].hit=vec4f(h.t,-1.,0.,0.);return;}
+      let s=dressed(shapes[h.op],h.word);
+      results[id.x].hit=vec4f(h.t,s.c.w,density(s,h.q,vec3<bool>(false)),0.);
+      results[id.x].n=vec4f(normal(h,d),0.);
+    }`});
+  const pipeline = await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'check'}});
+  const group = device.createBindGroup({layout:pipeline.getBindGroupLayout(0),
+    entries:bindings.map(binding=>({binding,resource:world.res[binding]}))});
+  const encoder = device.createCommandEncoder(), pass = encoder.beginComputePass({label:'ray readback'});
+  pass.setPipeline(pipeline); pass.setBindGroup(0,group); pass.dispatchWorkgroups(expected.length); pass.end();
+  encoder.copyBufferToBuffer(output,0,read,0,size);
+  device.queue.submit([encoder.finish()]);
+  await read.mapAsync(GPUMapMode.READ);
+  const raw = new Float32Array(read.getMappedRange());
+  const cases = expected.map((want,i)=>({want,got:Array.from(raw.slice(8*i,8*i+7))}));
+  read.unmap(); device.destroy();
+  return cases;
+}'''
 FIXTURES = '''async (route) => {
   const load = file => import(new URL(file,route));
   const { CityView, prepareCityView } = await load('city-render.min.js');
@@ -81,16 +199,10 @@ def shot(page):
 
 
 def report(images, target):
-    width, height = 365, 226
-    sheet = Image.new('RGB', (2 * width, ((len(images)+1)//2) * (height + 22)), '#161616')
-    labels = ImageDraw.Draw(sheet)
-    for i, (name, image) in enumerate(images.items()):
-        x, y = (i % 2) * width, (i // 2) * (height + 22)
-        image.thumbnail((width, height))
-        sheet.paste(image, (x, y + 22))
-        labels.text((x + 8, y + 5), name, fill='white')
     target.mkdir(parents=True, exist_ok=True)
-    sheet.save(target / 'strata-joints.png')
+    for name, image in images.items():
+        slug = '-'.join(name.lower().replace(':', '').split())
+        image.save(target / f'{slug}.png')
 
 
 def main():
@@ -98,6 +210,7 @@ def main():
     parser.add_argument('base')
     parser.add_argument('--chromium')
     parser.add_argument('--shots', type=Path)
+    parser.add_argument('--readback-only', action='store_true')
     args = parser.parse_args()
     route = urljoin(args.base.rstrip('/')+'/', 'games/strata-courts/')
     smoke = import_module('strata-courts-smoke')
@@ -111,6 +224,28 @@ def main():
         page.route('**/__strata-joints', lambda r: r.fulfill(content_type='text/html', body='''
             <style>body{margin:0}canvas{display:block;width:100vw;height:100vh}</style><canvas></canvas>'''))
         page.goto(urljoin(args.base, '/__strata-joints'))
+        failures = []
+        stairs = 0
+        for case in page.evaluate(READBACK, route):
+            want, got = case['want'], case['got']
+            t, kind, density, _, *normal = got
+            depths = want['t'] if isinstance(want['t'], list) else [want['t']]
+            good = (any(abs(t-d) < .0001 for d in depths) and kind == want['kind'] and abs(density) < .0001
+                    and (want['n'] is None or all(abs(a-b) < .003 for a, b in zip(normal, want['n']))))
+            if not good or not want['name'].startswith('stair riser '):
+                print(f"{'PASS' if good else 'FAIL'} {want['name']}: "
+                      f"t={t:.7f}, op={kind:.0f}, d={density:.7f}, n={tuple(round(n, 5) for n in normal)}",
+                      flush=True)
+            elif good:
+                stairs += 1
+            if not good:
+                failures.append(case)
+        print(f'WebGPU: {stairs}/126 stair riser readbacks hit one of the adjoining treads.', flush=True)
+        assert not failures, failures
+        assert not errors, errors
+        if args.readback_only:
+            browser.close()
+            return
         page.evaluate(FIXTURES, route)
         for name in ('deck', 'vault', 'switchback', 'canal', 'arcade', 'pier'):
             page.evaluate('([name,mode])=>drawJoint(name,mode)', [name, 2 if name == 'deck' else 1])

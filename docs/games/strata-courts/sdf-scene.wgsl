@@ -22,24 +22,33 @@ fn ball(q:vec3f,v:vec3f,r:f32)->vec2f{let a=dot(v,v);let c=dot(q,q)-r*r;if(a<1e-
 fn below(x:f32,v:f32)->vec2f{if(abs(v)<1e-8){return select(NONE,ENTIRE,x<=0.);}let t=-x/v;return select(vec2f(t,INF),vec2f(-INF,t),v>0.);}
 fn first(a:vec2f)->f32{return select(INF,a.x,a.y>=a.x);}
 fn minus(a:vec2f,b:vec2f)->vec2f{if(a.x>=b.x&&a.x<b.y){return vec2f(b.y,a.y);}return a;}
+// Advancing out of one void can land in the other. Keep any solid gap.
+fn minus2(a:vec2f,b:vec2f,c:vec2f)->vec2f{
+  let order=b.x<=c.x;return minus(minus(a,select(c,b,order)),select(b,c,order));}
+fn archSpan(x:f32,y:f32,dx:f32,dy:f32,r:f32)->vec2f{
+  let door=both(slab(x,dx,r),below(y,dy));let cap=ball(vec3f(x,y,0),vec3f(dx,dy,0),r);
+  return select(cap,vec2f(min(door.x,cap.x),max(door.y,cap.y)),door.x<=door.y);}
+fn corbel(q:vec3f,h:vec3f,arg:f32)->f32{return abs(arg)*(q.z+h.z)+select(q.y,-q.y,arg>=0.)-h.y;}
 fn dressed(s:Shape,w:u32)->Shape{
   var p=s;
   if(s.c.w==12.){let corner=u32(s.c.x==4.)+2u*u32(s.c.z==4.);p.h.w+=.020*f32((w>>(10u+corner))&1u);}
   else if(s.h.w<0.&&(s.c.w==1.||s.c.w==2.)){p.h.w=abs(s.h.w)+.024*f32(w>>14u);}
   return p;
 }
-fn pierBands(s:Shape)->vec2f{
-  if(s.c.w==12.){return vec2f(.25,min(s.c.y+s.h.y,3.72))-s.c.yy;}
-  return vec2f(-s.h.y,s.h.y);
-}
-fn cheekGrade(s:Shape)->f32{return (select(2.25,4.,s.h.y==2.)-abs(s.h.w))/(2.*s.h.z);}
+fn pierBands(s:Shape)->vec2f{return vec2f(-s.h.y,s.h.y);}
+fn cheekGrade(s:Shape)->f32{return (select(2.25,4.25,s.h.y==2.)-abs(s.h.w))/(2.*s.h.z);}
 fn cheekHeight(s:Shape,z:f32,grade:f32)->f32{return abs(s.h.w)+grade*(s.h.z-z);}
+// Use one shared riser coordinate for both steps; centre +/- half can leave an f32 gap.
+fn treadEdge(h:f32,run:f32,j:f32,n:f32)->f32{return select(fma(-j,run,h),-h,j==n);}
+fn treadAt(z:f32,h:f32,run:f32,n:f32)->f32{
+  let j=clamp(floor((h-z)/run),0.,n-1.);
+  return clamp(j+f32(z<=treadEdge(h,run,j+1.,n))-f32(z>treadEdge(h,run,j,n)),0.,n-1.);}
 fn section(s:Shape,q:vec3f,v:vec3f,ab:vec2f)->f32{
   let h=s.h.xyz;let k=u32(s.c.w);let arg=s.h.w;
   switch k {
-  case 1u,2u,16u,17u:{let crossZ=k==2u||k==17u;let x=select(q.x,q.z,crossZ);let dx=select(v.x,v.z,crossZ);let y=q.y+s.c.y-ARCH_SPRING;
-  let door=both(slab(x,dx,arg),below(y,v.y));let arch=ball(vec3f(x,y,0),vec3f(dx,v.y,0),arg);var hole=arch;
-  if(door.x<=door.y){hole=vec2f(min(door.x,arch.x),max(door.y,arch.y));}
+  case 1u,2u,16u,17u,19u:{let crossZ=k==2u||k==17u;let y=q.y+s.c.y-ARCH_SPRING;
+  var hole=archSpan(select(q.x,q.z,crossZ),y,select(v.x,v.z,crossZ),v.y,arg);
+  if(k==19u){return first(minus2(ab,hole,archSpan(q.z,y,v.z,v.y,arg)));}
   if(k>=16u){hole=both(hole,below(WINDOW_SILL-q.y-s.c.y,-v.y));}return first(minus(ab,hole));}
   case 15u:{return first(minus(ab,both(slab(q.x,v.x,arg),slab(q.z,v.z,arg))));}
   case 3u,12u:{let x=vec3f(q.x,0,q.z);let d=vec3f(v.x,0,v.z);var hit=first(both(ab,ball(x,d,arg)));let band=pierBands(s);
@@ -47,15 +56,19 @@ fn section(s:Shape,q:vec3f,v:vec3f,ab:vec2f)->f32{
   hit=min(hit,min(first(both(ring,slab(q.y-band.y+y,v.y,y))),first(both(ring,slab(q.y-band.x-y,v.y,y)))));}return hit;}
   case 4u,14u:{let count=select(10.,19.,h.z<1.9);let run=2.*h.z/count;let rise=(2.*h.y-arg)/(count-1.);let y=q.y+s.c.y;
   var span=ab;if(k==14u){let slope=(2.*h.y-arg)/(2.*h.z);span=both(span,below(arg+slope*(h.z-q.z)-.70-y,-slope*v.z-v.y));if(span.y<span.x){return INF;}}
-  var best=INF;let lo=clamp(floor((h.z-q.z-v.z*span.x)/run),0.,count-1.);let hi=clamp(floor((h.z-q.z-v.z*span.y)/run),0.,count-1.);
-  for(var j=min(lo,hi);j<=max(lo,hi);j+=1.){let step=both(slab(q.z-h.z+(j+.5)*run,v.z,run*.5),below(y-arg-j*rise,v.y));best=min(best,first(both(span,step)));}return best;}
+  var best=INF;let lo=treadAt(fma(v.z,span.x,q.z),h.z,run,count);let hi=treadAt(fma(v.z,span.y,q.z),h.z,run,count);
+  for(var j=min(lo,hi);j<=max(lo,hi);j+=1.){
+    let z=both(below(q.z-treadEdge(h.z,run,j,count),v.z),below(treadEdge(h.z,run,j+1.,count)-q.z,-v.z));
+    best=min(best,first(both(both(span,z),below(y-arg-j*rise,v.y))));}return best;}
   case 18u:{let grade=cheekGrade(s);let y=q.y+s.c.y-cheekHeight(s,q.z,grade);let dy=v.y+grade*v.z;
   let upper=both(ab,below(y-FLIGHT_GUARD,dy));return first(select(upper,both(upper,below(-y-.70,-dy)),arg<0.));}
-  case 5u:{let shell=both(both(ab,below(-q.y,-v.y)),ball(q,v,h.x));let cap=minus(shell,ball(q,v,h.x-.13));return first(minus(cap,ball(vec3f(q.x,0,q.z),vec3f(v.x,0,v.z),arg)));}
+  case 5u:{let shell=both(both(ab,below(-q.y,-v.y)),ball(q,v,h.x));let inner=ball(q,v,h.x-.13);
+  if(arg<=0.){return first(minus(shell,inner));}
+  return first(minus2(shell,inner,ball(vec3f(q.x,0,q.z),vec3f(v.x,0,v.z),arg)));}
   case 6u:{return first(minus(ab,ball(vec3f(q.x,0,q.z),vec3f(v.x,0,v.z),arg)));}
   case 10u:{let p=q+s.c.xyz;let a=vec3f(p.x-4.,p.y+.26,0);let b=vec3f(p.z-4.,p.y+.26,0);let u=vec3f(v.xy,0);let w=vec3f(v.z,v.y,0);
   let outer=both(ball(a,u,4.),ball(b,w,4.));let inner=both(ball(a,u,3.74),ball(b,w,3.74));return first(minus(both(ab,outer),inner));}
-  case 11u:{return first(both(ab,below(arg*(q.z+h.z)-q.y-h.y,arg*v.z-v.y)));}
+  case 11u:{return first(both(ab,below(corbel(q,h,arg),corbel(v,vec3f(0.),arg))));}
   case 13u:{let x=select(q.z,q.x,arg>0.);let dx=select(v.z,v.x,arg>0.);let a=select(h.z,h.x,arg>0.);
   return first(both(both(ab,below(x+q.y-a-h.y+.024,dx+v.y)),below(-x+q.y-a-h.y+.024,-dx+v.y)));}
   default:{return ab.x;}}
@@ -72,7 +85,7 @@ fn trace(ro:vec3f,rd:vec3f,far:f32,solid:bool)->Hit{
   if(word>=2u){let id=((word&255u)-1u)*4u;let start=table[id];let end=start+table[id+1u];let u=turn(local,word);let v=spin(rd,word);let movingLocal=abs(v)>vec3f(1e-8);let iv=1./select(vec3f(1.),v,movingLocal);var best=stop+.000004;var found=0u;
   for(var m=start;m<end;m++){let op=table[m];let s=shapes[op];if(solid&&s.c.w==7.){continue;}let q=u-s.c.xyz;let h=s.h.xyz;
   if(any((abs(q)>h)&!movingLocal)){continue;}let a=(-h-q)*iv;let b=(h-q)*iv;let lo=select(vec3f(-INF),min(a,b),movingLocal);let hi=select(vec3f(INF),max(a,b),movingLocal);
-  let ab=vec2f(max(0.,max(lo.x,max(lo.y,lo.z))),min(best,min(hi.x,min(hi.y,hi.z))));if(ab.y<ab.x){continue;}let d=section(dressed(s,word),q,v,ab);if(d<best){best=d;found=op+1u;}}
+  let ab=vec2f(max(0.,max(lo.x,max(lo.y,lo.z))),min(best,min(hi.x,min(hi.y,hi.z))));if(ab.y<ab.x){continue;}let d=section(dressed(s,word),q,v,ab);if(d<best){best=d;found=op+1u;if(d==0.){break;}}}
   if(found!=0u){return Hit(t+best,found-1u,word,fma(v,vec3f(best),u-shapes[found-1u].c.xyz),g);}}
   if(exitT>=far){break;}t=exitT;let width=i32(span*.25);let base=cell*width;let at=(ro+rd*t)*.25;
   let inside=clamp(vec3i(select(floor(at),ceil(at)-1.,rd<vec3f(0.))),base,base+width-1);
@@ -80,28 +93,34 @@ fn trace(ro:vec3f,rd:vec3f,far:f32,solid:bool)->Hit{
   return Hit(far,0u,0u,vec3f(0),vec3i(0));}
 fn sdCyl(r:f32,y:f32,rad:f32,half:f32)->f32{let d=vec2f(r-rad,abs(y)-half);return length(max(d,vec2f(0.)))+min(max(d.x,d.y),0.);}
 fn density(s:Shape,q:vec3f,weld:vec3<bool>)->f32{let h=s.h.xyz;let b=abs(q)-h;let clip=select(b,vec3f(-INF),weld);let outer=max(clip.x,max(clip.y,clip.z));let arg=s.h.w;let p=q+s.c.xyz;
-  switch u32(s.c.w){case 1u,2u,16u,17u:{
-    let opening=arg-length(vec2f(select(q.x,q.z,s.c.w==2.||s.c.w==17.),max(p.y-ARCH_SPRING,0.)));
-    return max(outer,select(opening,min(opening,p.y-WINDOW_SILL),s.c.w>=16.));}
+  switch u32(s.c.w){case 1u,2u,16u,17u,19u:{
+    let x=select(q.x,q.z,s.c.w==2.||s.c.w==17.);
+    let opening=arg-length(vec2f(select(x,min(abs(x),abs(q.z)),s.c.w==19.),max(p.y-ARCH_SPRING,0.)));
+    return max(outer,select(opening,min(opening,p.y-WINDOW_SILL),s.c.w==16.||s.c.w==17.));}
    case 15u:{return max(outer,arg-max(abs(q.x),abs(q.z)));}
   case 3u,12u:{let r=length(q.xz);let b=pierBands(s);let body=sdCyl(r,q.y,arg,h.y);let lower=sdCyl(r,q.y-b.x-.10,.34,.10);let upper=sdCyl(r,q.y-b.y+.10,.34,.10);let lower2=sdCyl(r,q.y-b.x-.16,.275,.16);let upper2=sdCyl(r,q.y-b.y+.16,.275,.16);let d=min(body,min(min(lower,upper),min(lower2,upper2)));
    if(s.c.w!=12.){return d;}let quadrant=select(-p.xz,p.xz-4.,s.c.xz==vec2f(4.));
    let bounds=select(quadrant,vec2f(-INF),weld.xz);return max(d,max(bounds.x,bounds.y));}
-  case 4u,14u:{let n=select(10.,19.,h.z<1.9);let run=2.*h.z/n;let a=(h.z-q.z)/run;let j=clamp(floor(a),0.,n-1.);let rise=(2.*h.y-arg)/(n-1.);let top=p.y-arg-j*rise;
-  let tread=max(outer,min(max(top,(j-a)*run),max(top-rise,(j+1.-a)*run)));
+  case 4u,14u:{let n=select(10.,19.,h.z<1.9);let run=2.*h.z/n;let z=q.z;let j=treadAt(z,h.z,run,n);let rise=(2.*h.y-arg)/(n-1.);let top=p.y-arg-j*rise;
+  // The last tread repeats the cap when the flight starts at y=0.
+    let joined=weld.y&&q.y>0.&&s.c.y==h.y;
+    let current=max(select(top,-INF,joined&&j==n-1.),select(z-treadEdge(h.z,run,j,n),-INF,j==0.));
+   let prev=select(INF,max(top+rise,z-treadEdge(h.z,run,j-1.,n)),j>0.);
+   let next=select(INF,max(select(top-rise,-INF,joined&&j==n-2.),z-treadEdge(h.z,run,j+1.,n)),j+1.<n);
+   let tread=max(outer,min(current,min(prev,next)));
   if(s.c.w!=14.){return tread;}let slope=(2.*h.y-arg)/(2.*h.z);return max(tread,(arg+slope*(h.z-q.z)-.70-p.y)*inverseSqrt(1.+slope*slope));}
   case 18u:{let grade=cheekGrade(s);let y=p.y-cheekHeight(s,q.z,grade);
     let field=select(y-FLIGHT_GUARD,max(y-FLIGHT_GUARD,-y-.70),arg<0.);
     return max(outer,field*inverseSqrt(1.+grade*grade));}
-   case 5u:{return max(max(abs(length(q)-h.x+.065)-.065,-q.y),arg-length(q.xz));}case 6u:{return max(outer,arg-length(q.xz));}
+   case 5u:{let shell=max(abs(length(q)-h.x+.065)-.065,-q.y);return select(shell,max(shell,arg-length(q.xz)),arg>0.);}
+   case 6u:{return max(outer,arg-length(q.xz));}
   case 10u:{let shell=max(length(p.xy-vec2f(4,-.26)),length(p.zy-vec2f(4,-.26)));return max(outer,abs(shell-3.87)-.13);}
-  case 11u:{return max(outer,(arg*(q.z+h.z)-q.y-h.y)*inverseSqrt(1.+arg*arg));}
+  case 11u:{return max(outer,corbel(q,h,arg)*inverseSqrt(1.+arg*arg));}
   case 13u:{let side=select(b.z,b.x,arg>0.);return max(outer,(side+q.y-h.y+.024)*.70710678);}
   default:{return outer;}}}
-fn solidAt(g:vec3i,p:vec3f,water:bool)->bool{
-  let cc=g>>vec3u(3);if(!chunkValid(chunkTex(cc),cc)){return false;}
-  let w=tileAt(g);if((w&255u)<2u){return false;}
-  let id=((w&255u)-1u)*4u;let start=table[id];let end=start+table[id+1u];let u=turn(p,w);
+fn occupied(w:u32,u:vec3f,water:bool)->bool{
+  if((w&255u)<2u){return false;}
+  let id=((w&255u)-1u)*4u;let start=table[id];let end=start+table[id+1u];
   for(var i=start;i<end;i++){
     let s=shapes[table[i]];let q=u-s.c.xyz;
     if((s.c.w==7.)!=water||any(abs(q)>s.h.xyz+.00016)){continue;}
@@ -112,18 +131,29 @@ fn solidAt(g:vec3i,p:vec3f,water:bool)->bool{
 fn normal(h:Hit,rd:vec3f)->vec3f{
   let s=dressed(shapes[h.op],h.word);let q=h.q;let e=vec2f(.0004,0);
   let reverse=(4u-((h.word>>8u)&3u))<<8u;let p=q+s.c.xyz;
-  // Cell clipping partitions the solid for tracing, but is not a surface
-  // wherever the adjacent cell carries the same occupancy across the plane.
+  // A clipping face is internal when the same solid continues across it.
+  let edge=min(p,4.-p)<vec3f(.0008);
   let quadrant=select(vec3<bool>(false),vec3<bool>(true,false,true),s.c.w==12.);
-  let clip=(abs(abs(q)-s.h.xyz)<vec3f(.0008))|quadrant;
-  let atFace=clip&(min(p,4.-p)<vec3f(.0008));var weld=vec3<bool>(false);
-  if(any(atFace)){
-    let u=turn(p,reverse);
+  let clip=(abs(abs(q)-s.h.xyz)<vec3f(.0008))|(edge&quadrant);
+  let k=u32(s.c.w);
+  if((k==0u||k==7u||k==8u||k==9u)&&h.t>.0012&&!any(clip&edge)){
+    let axis=select(vec3f(0.),sign(q),clip);let n=spin(axis,reverse);
+    // A single exposed box face has no competing constraint to differentiate.
+    if(dot(axis,axis)==1.&&dot(n,rd)<-.0001){return n;}
+  }
+  var weld=vec3<bool>(false);
+  if(any(clip)){
+    let water=s.c.w==7.;let u=turn(p,reverse);
     for(var i=0u;i<3u;i++){
-      if(!atFace[i]){continue;}
-      var side=vec3f(0.);side[i]=select(-1.,1.,p[i]>2.);
-      let step=spin(side,reverse);let next=clamp(u-3.9988*step,vec3f(0.),vec3f(4.));
-      weld[i]=solidAt(h.cell+vec3i(step),next,s.c.w==7.);
+      if(!clip[i]){continue;}
+      var side=vec3f(0.);
+      if(!edge[i]){side[i]=select(-1.,1.,q[i]>0.);weld[i]=occupied(h.word,p+.0012*side,water);continue;}
+      side[i]=select(-1.,1.,p[i]>2.);let step=spin(side,reverse);
+      let g=h.cell+vec3i(step);let cc=g>>vec3u(3);
+      if(chunkValid(chunkTex(cc),cc)){
+        let w=tileAt(g);let next=clamp(u-3.9988*step,vec3f(0.),vec3f(4.));
+        weld[i]=occupied(w,turn(next,w),water);
+      }
     }
   }
   let g=vec3f(density(s,q+e.xyy,weld)-density(s,q-e.xyy,weld),density(s,q+e.yxy,weld)-density(s,q-e.yxy,weld),density(s,q+e.yyx,weld)-density(s,q-e.yyx,weld));

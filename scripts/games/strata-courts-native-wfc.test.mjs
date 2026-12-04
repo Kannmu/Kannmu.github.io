@@ -12,8 +12,8 @@ import { generateDistrict, stateForTile } from '../../docs/games/strata-courts/w
 import { summarizeDistrict } from '../../docs/games/strata-courts/world-native-summary.js';
 
 test('all released ids retain their complete ABI; appended pieces have directional private joins',()=>{
-  assert.equal(createHash('sha256').update(JSON.stringify(KIT_MODULES.slice(0,113))).digest('hex'),
-    'a1d9a4d5f45476de11fc05ff39bb99eab32549cc348f69faf8bcef23015149e3');
+  assert.equal(createHash('sha256').update(JSON.stringify(KIT_MODULES.slice(0,122))).digest('hex'),
+    '34b78a9b6433818e70cf682f168e275dcbdd13494f3997d56d17848f3236faa5');
   assert.deepEqual(KIT_MODULES.slice(113,119).map(a=>a.role),['vault-bay','vault-crown','flight-low','flight-mid','flight-high','flight-cap']);
   assert.equal(STATES.length,197);
   assert.equal(CERTIFICATE,126);
