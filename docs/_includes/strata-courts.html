@@ -7,6 +7,11 @@
   <canvas id="city" tabindex="-1" aria-label="{{ t.canvas | escape }}">{{ t.canvas | escape }}</canvas>
 
   <div id="start-screen" class="title-screen">
+    <nav class="site-links" aria-label="{{ t.title | escape }}">
+      <a class="action glass" href="{{ games_path | relative_url }}">{% include ui-icon.html name='arrow-left' %}{{ t.games | escape }}</a>
+      <a class="action glass" href="{{ guide_path }}" data-guide-link>{% include ui-icon.html name='book-open' %}{{ t.controls | escape }}</a>
+      {% include locale-switch.html class='action glass locale' %}
+    </nav>
     <div class="title-panel">
       <h1 id="game-name" class="brand">{{ t.title | escape }}</h1>
       <div class="start-actions">

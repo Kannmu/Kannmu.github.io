@@ -109,7 +109,6 @@ body { margin: 0; background: #181818; }
   overscroll-behavior: contain;
   padding: var(--top) var(--right) var(--edge) var(--left);
   place-items: center;
-  grid-template-rows: 1fr;
 }
 
 .stage:not([data-session="title"], [data-state="error"]) .title-screen { opacity: 0; visibility: hidden; pointer-events: none; }
@@ -117,6 +116,9 @@ body { margin: 0; background: #181818; }
   .title-screen { transition: opacity 180ms ease-out, visibility 180ms; }
 }
 .site-links {
+  position: relative;
+  z-index: 1;
+  justify-self: stretch;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;

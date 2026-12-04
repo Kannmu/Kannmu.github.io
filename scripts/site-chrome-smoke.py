@@ -555,6 +555,47 @@ def readable_game_guides(base, browser):
         context.close()
 
 
+def strata_courts_entry(base, browser):
+    root = base + '/games/strata-courts/'
+    context = browser.new_context(service_workers='block')
+    context.add_init_script("""sessionStorage.setItem('kannmu:detected-language', 'en');
+        Object.defineProperty(navigator, 'gpu', {value: undefined});""")
+    page = context.new_page()
+    seed = '?seed=stone%20bridge#tour'
+    for suffix in ('', 'guide/', 'zh/', 'zh/guide/'):
+        base_url = base + '/games/foldlight/' + suffix
+        response = page.request.get(base_url)
+        assert response.ok and 'noindex' in response.text(), (response.status, base_url)
+        page.goto(base_url + seed, wait_until='commit')
+        page.wait_for_url(root + suffix + seed, wait_until='domcontentloaded')
+        expect(page.locator('link[rel=canonical]')).to_have_attribute('href', re.compile(r'/strata-courts/' + suffix + '$'))
+    context.close()
+
+    for width, height, scripted in ((1440, 900, True), (320, 720, False)):
+        context = browser.new_context(viewport={'width': width, 'height': height},
+                                      java_script_enabled=scripted, service_workers='block')
+        context.add_init_script("""sessionStorage.setItem('kannmu:detected-language', 'en');
+            Object.defineProperty(navigator, 'gpu', {value: undefined});""")
+        page = context.new_page()
+        for suffix, other, games in (('', 'zh/', '/games/'), ('zh/', '', '/zh/games/')):
+            query = '?seed=bridge-7' if scripted else ''
+            page.goto(root + suffix + query, wait_until='load')
+            if scripted:
+                expect(page.locator('#game')).to_have_attribute('data-state', 'error')
+            nav = page.locator('#start-screen nav')
+            for link in nav.get_by_role('link').all():
+                box = link.bounding_box()
+                assert box and 0 <= box['x'] and box['x'] + box['width'] <= width + 1 and box['height'] >= 44, box
+            expect(nav.locator('a[href="' + games + '"]')).to_be_visible()
+            nav.locator('[data-guide-link]').click()
+            expect(page).to_have_url(root + suffix + 'guide/' + query)
+            page.go_back()
+            nav.locator('[data-site-language]').click()
+            expect(page).to_have_url(root + other + query)
+            expect(nav.get_by_role('link')).to_have_count(3)
+        context.close()
+
+
 def scrollable_tool_tables(base, browser):
     narrow = {'width': 320, 'height': 820}
     wide = {'width': 1280, 'height': 820}
@@ -646,6 +687,7 @@ def main():
             shared_locale_control(args.url.rstrip('/'), browser)
             games_and_tool_themes(args.url.rstrip('/'), browser)
             readable_game_guides(args.url.rstrip('/'), browser)
+            strata_courts_entry(args.url.rstrip('/'), browser)
             scrollable_tool_tables(args.url.rstrip('/'), browser)
             benchmark_dialog(args.url.rstrip('/'), browser)
         finally:
