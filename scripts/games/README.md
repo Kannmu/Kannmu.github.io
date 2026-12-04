@@ -10,7 +10,7 @@ First-person exploration at `/games/strata-courts/` and `/games/strata-courts/zh
 
 - **Render view** groups geometry, assembly, world and lighting views. Press `B` / `Shift+B` to cycle, or `V` to compare with lit. Use stable `inspect=` values, for example `weld` (actual analytic join status), `coverage` (missing districts vs. clear rays) or `edges` (the gameplay supersample mask). The existing `geometry`, `normals`, `cells`, `zebra`, `modules`, `solids` and `depth` values still work. Lighting views isolate the named term rather than applying the final image's tone map.
 - **Diagnostics** in Pause or `?seed=sun-court&debug=1` enables the compact HUD and detailed audit. Aim, pause, and select **Sample center** to read the renderer's actual ray hit and compare the GPU and CPU tile words. **Export JSON** records the camera pose, seed, view and audits. Unloaded faces are unchecked, not mismatches. Generation timings are available only for new jobs while diagnostics is enabled; use the URL flag to measure the spawn district. Queue completion includes queueing and callback time, not just GPU execution.
-- **Column assembly** (`inspect=column-assembly`) flags three quarters with an open fourth in red, a shaft filled by a solid in blue, profile differences in yellow, and missing pages in pink. **Column ownership** (`inspect=column-quadrants`) colors only the actual lattice parts by world quadrant. In **Column quadrants**, inspect the four tile recipes and WFC checks or select a flagged vertex from the district scan. For `sun-court`, `[3,0,5]` is an open three-quarter column with four compatible WFC interfaces. This audit measures lattice shafts; a wall that fills the shaft need not reproduce the capital or plinth.
+- **Column owners** (`inspect=column-assembly`) colors each entire column by its owner cell. **Column section** (`inspect=column-quadrants`) separates base, shaft and capital. The Columns pane reads the same analytic recipe as the renderer. The World pane compares the four, two or one shared corner values for each resident face, edge or vertex neighbor, including diagonals whose intervening pages have not loaded.
 
 ### Fixed-pose capture / 固定视角采集
 
@@ -49,9 +49,9 @@ Run the [CLI tests](strata-courts-capture-test.py) with `python -B scripts/games
 
 ### Add a module / 扩展模块
 
-1. Define the canonical 4 m module, ports, contact patches and load footprint in the [catalog](../../docs/games/strata-courts/kit-catalog.js). The [macro wave](../../docs/games/strata-courts/world-native-macro.js) observes five states at 32 m spacing. Its probabilities influence the [structural observations](../../docs/games/strata-courts/world-native.js); the macro wave does not place rooms.
-2. Extend the [six-direction rules](../../docs/games/strata-courts/world-native-rules.js) and test the [dependency-ordered wave](../../docs/games/strata-courts/world-native-support.js). Every observation must admit a completion at its neighbors. Do not retry a failing district, impose a tile count, or reserve an entrance at a chunk boundary. One 32 m chunk contains 512 little-endian 16-bit cells: asset ID, turn and microstate. Zero is air.
-3. Update the [SDF shader](../../docs/games/strata-courts/sdf-gpu.js) and [navigation profile](../../docs/games/strata-courts/kit-navigation.js) together when changing a module. The browser does not load a baked architecture archive.
+1. Define the canonical 4 m module's lower and upper corner signatures, walk ports and bearing contacts in the [catalog](../../docs/games/strata-courts/kit-catalog.js). Corner order is `x + 2*z + 4*y`. The [macro field](../../docs/games/strata-courts/world-native-macro.js) weights observations; it never places rooms.
+2. Extend the [six-direction rules](../../docs/games/strata-courts/world-native-rules.js) and test the [boundary-first wave](../../docs/games/strata-courts/world-native-support.js). Do not impose a quota or reserve an entrance at a chunk boundary. A 32 m chunk contains 512 little-endian 16-bit words: prototype, quarter turn, reflection and local variant. Zero is outdoor air. Cell `(i,j,k)` is centered at `(4i,4j,4k)` metres on every axis.
+3. Keep the CPU [distance function](../../docs/games/strata-courts/sdf-kit.js) and [shader](../../docs/games/strata-courts/sdf-scene.wgsl) in agreement. The physics and renderer share compact primitive, instruction and module tables.
 
 The HTML starts the district worker and device request in parallel. [Streaming](../../docs/games/strata-courts/stream-native.js) prioritizes collision at XYZ joins. The plan and [soundscape](../../docs/games/strata-courts/soundscape.js) read the same modules as the GPU. Sound starts only after a player gesture. `strata-courts-origin-ready`, `strata-courts-first-submit` and `strata-courts-first-gpu-frame` distinguish worker completion, submission and GPU completion in browser performance traces.
 
@@ -67,7 +67,7 @@ On 2026-12-01, background Chromium tests for Strata Courts locked the real Windo
 
 ### Build and Check / 编译与检查
 
-The checked-in static bundles need no build on the hosting service. Rebuild the four ESM bundles and refresh their shared fingerprint after changing the game or shaders. The diagnostics bundle is imported only when its panel is opened or browser automation is enabled. External `sdf-*.wgsl` files are served unchanged; their URLs are relative to the renderer bundle and use the same fingerprint.
+The checked-in static bundles need no build on the hosting service. Rebuild the four ESM bundles and refresh their shared fingerprint after changing the game or shaders. The diagnostics bundle is imported only when its panel is opened or browser automation is enabled. The renderer bundle embeds the WGSL; the source entry reads the three separate shaders for development and readback tests.
 
 ```sh
 python -B scripts/games/strata-courts-bundles.py --write

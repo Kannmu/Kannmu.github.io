@@ -1,0 +1,49 @@
+import { FACE,OPPOSITE,SIZE,cellIndex } from './world-native-grid.js';
+import { FACE_CORNERS } from './kit-catalog.js';
+
+const V=SIZE**3, boundary=-2;
+export const walkPorts=s=>s.walkPorts;
+export const faceLane=(mask,d)=>((mask>>FACE_CORNERS[d][0])&1)|(((mask>>FACE_CORNERS[d][1])&1)<<1);
+
+// Node = two times the cell index + floor component. Diagonally opposite
+// ledges with solid between them cannot be joined at a mathematical point.
+export function walkGraph(states,compatible) {
+  const mask=new Uint8Array(2*V),arcs=new Int16Array(mask.length*6).fill(-1);
+  const labels=new Int16Array(mask.length).fill(-1),groups=[],queue=new Uint16Array(mask.length);
+  let cells=0,links=0,isolated=0;
+  for(let i=0;i<V;i++) {
+    const parts=states[i]?.floorComponents;
+    if(!parts?.length)continue;
+    mask.set(parts,i*2);cells++;
+  }
+  for(let n=0;n<mask.length;n++) if(mask[n]) {
+    const i=n>>1,s=states[i]; let degree=0;
+    for(let d=0;d<6;d++) if(s.walkPorts & 1<<d) {
+      const lane=d<4?faceLane(mask[n],d)&s.lanes[d]:mask[n];if(!lane)continue;
+      const [dx,dy,dz]=FACE[d],x=(i&7)+dx,y=(i>>6)+dy,z=(i>>3&7)+dz;
+      if((x|y|z)>>>3){arcs[n*6+d]=boundary;continue;}
+      const j=cellIndex(x,y,z),t=states[j],back=OPPOSITE[d];
+      if(!t||!(t.walkPorts&1<<back)||compatible&&!compatible(s.id,t.id,d))continue;
+      for(let h=2*j;h<2*j+2;h++) if(mask[h] && lane & (d<4?faceLane(mask[h],back)&t.lanes[back]:mask[h])) {
+        arcs[n*6+d]=h;degree++;if(n<h)links++;break;
+      }
+    }
+    if(!degree)isolated++;
+  }
+  let largest=0;
+  for(let n=0;n<mask.length;n++) if(mask[n]&&labels[n]===-1) {
+    const group=groups.length;queue[0]=n;labels[n]=group;
+    let tail=1, exits=0, floors=0;
+    for(let p=0;p<tail;p++) {
+      const k=queue[p];floors|=1<<(k>>7);
+      for(let d=0;d<6;d++) {
+        const h=arcs[k*6+d];
+        if(h===boundary)exits++;
+        else if(h>=0&&labels[h]<0){labels[h]=group;queue[tail++]=h;}
+      }
+    }
+    let levels=0;for(;floors;floors&=floors-1)levels++;
+    largest=Math.max(largest,tail);groups.push({size:tail,levels,exits});
+  }
+  return {mask,arcs,labels,groups,census:{cells,links,components:groups.length,largest,isolated}};
+}

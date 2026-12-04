@@ -1,5 +1,5 @@
 import { createWorldDiagnostics } from './world-diagnostics.js';
-import { TILE, WIDTH, coord } from './world-native-grid.js';
+import { TILE, WIDTH, bandAt, coord } from './world-native-grid.js';
 
 const MAX_DISTRICT = Math.floor((Number.MAX_SAFE_INTEGER - 4096) / WIDTH);
 const compareDistrict = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
@@ -25,7 +25,7 @@ function sceneSpec(options, live) {
   if (!triple(position, n => Number.isFinite(n) && Math.abs(n) <= MAX_DISTRICT * WIDTH) ||
       !Number.isFinite(yaw) || !Number.isFinite(pitch) || Math.abs(pitch) > Math.PI / 2) throw RangeError('Invalid camera');
   const camera = { position: [...position], yaw, pitch };
-  const origin = position.map(v => Math.floor(v / WIDTH));
+  const origin = position.map(bandAt);
   const radius = source === 'live' || options.districts ? null : integer('radius', options.radius ?? 1, 0, 2);
   const far = options.far ?? (source === 'live' ? live.view.diagnostics().farDistance ?? 32 : Math.max(32, (radius ?? 2) * WIDTH));
   if (!Number.isFinite(far) || far < 8 || far > 146) throw RangeError('far must be 8 to 146 metres');
@@ -67,12 +67,10 @@ async function generatePages(url, seed, districts) {
       });
     } finally { worker.terminate(); }
   }
-  const { generate } = await import(url);
+  const { generateCooperatively } = await import(url);
   const chunks = [];
   for (const job of jobs) {
-    if (globalThis.scheduler?.yield) await scheduler.yield();
-    else await new Promise(resolve => setTimeout(resolve, 0));
-    chunks.push(generate(job));
+    chunks.push(await generateCooperatively(job));
   }
   return chunks;
 }

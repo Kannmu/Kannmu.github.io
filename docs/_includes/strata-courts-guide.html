@@ -11,7 +11,7 @@
 <h2>诊断</h2>
 <p>暂停后打开<strong>渲染视图</strong>，按图例查看模型接缝、区块覆盖或光照。游玩时按 <kbd>B</kbd> 或 <kbd>Shift</kbd> + <kbd>B</kbd> 切换视图，按 <kbd>V</kbd> 在最近的检视视图和世界光照之间对照。</p>
 <p>开启<strong>诊断面板</strong>（也可用 <code>?seed=sun-court&amp;debug=1</code>）。先把准星对准可疑表面，再暂停并选择<strong>取样画面中心</strong>。<strong>导出 JSON</strong>保存这次命中、区块审计和当前相机位置。想测出生区块的构建用时，从带 <code>debug=1</code> 的链接进入。</p>
-<p>查缺块时，选择<strong>柱体拼装状态</strong>，取样后看<strong>柱体象限</strong>。四格会显示该位置实际放了什么；红色表示三块柱体，第四格没有柱体或足以补足柱身的实体。</p>
+<p>取样一根柱子后，打开<strong>柱体</strong>查看它属于哪个单元、柱身有多粗、柱顶有多高。<strong>世界</strong>会分别核对相邻单元的共享面、棱和角点。</p>
 {%- else -%}
 <p><a class="rd-game-back" id="back-to-city" href="{{ back | relative_url }}">{% include ui-icon.html name='arrow-left' %} Back to Strata Courts</a></p>
 <p>Click the live scene to enter. Pause to change the sound, enter a new world seed, or inspect surface normals.</p>
@@ -24,7 +24,7 @@
 <h2>Diagnostics</h2>
 <p>Pause and choose a <strong>Render view</strong>. Use the color key to read joints, district coverage, or lighting. Press <kbd>B</kbd> or <kbd>Shift</kbd> + <kbd>B</kbd> while playing to cycle views. Press <kbd>V</kbd> to compare the last inspection view with normal lighting.</p>
 <p>Enable <strong>Diagnostics</strong> in Pause or enter with <code>?seed=sun-court&amp;debug=1</code>. Aim at a surface, pause, then select <strong>Sample center</strong>. <strong>Export JSON</strong> saves the hit, district audit, and camera pose. Enter with <code>debug=1</code> to time the spawn district.</p>
-<p>To check a missing column part, select <strong>Column assembly</strong>, sample the surface, then open <strong>Column quadrants</strong>. The four cells show what was actually placed. Red means three parts and no column or shaft-filling solid in the fourth cell.</p>
+<p>Sample a column and open <strong>Columns</strong> to see its owner cell, radius, and height. <strong>World</strong> checks shared faces, edges, and vertices between loaded cells.</p>
 {%- endif %}
 <script>
   (() => {

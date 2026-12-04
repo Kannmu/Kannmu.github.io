@@ -9,22 +9,15 @@ const labels = {
   cell: ['Cell XYZ', '单元 XYZ'], local: ['Local XYZ', '区块内 XYZ'], district: ['District XYZ', '区块 XYZ'],
   resident: ['Residency', '加载状态'], tile: ['Packed tile', '单元编码'], asset: ['Kit module', '构件原型'],
   rotation: ['Rotation', '旋转'], profile: ['Support profile', '支撑轮廓'], variant: ['Variation bits', '变体位'],
-  trim: ['Trim expansion', '线脚加宽'], pier: ['Corner radii (local XZ)', '角柱半径（局部 XZ）'],
+  corners: ['Lower / upper corners', '下层／上层角点'], mirror: ['Mirror X', '水平镜像'],
   recipe: ['Analytic recipe', '解析体配方'], kinds: ['Primitive families', '解析体种类'],
   support: ['Support check', '承重检查'], patches: ['Needed / bearing / missing', '所需／已有／缺失承重位'],
   anchors: ['Side anchors', '侧向支点'], faces: ['Six interfaces', '六向接口'], cross: ['cross-district', '跨区块'],
-  columnVertex: ['Grid vertex XYZ', '柱体网格顶点 XYZ'], columnWorld: ['World position', '世界坐标'],
-  columnState: ['Assembly', '拼装状态'], columnQuarters: ['Lattice parts', '柱体象限数'],
-  'open-three-quarter': ['Three quarters, one open', '三块柱体，第四格敞开'],
-  'profile-mismatch': ['Profile mismatch', '柱身尺寸不一致'], complete: ['Four matching quarters', '四个象限齐全'],
-  'wall-substitution': ['Solid backs the shaft', '墙或实体补足柱身'], partial: ['Other partial column', '其他未拼满的柱体'],
-  'no-column': ['No lattice column', '没有组合柱'], 'non-participating': ['Different module', '其他模块'],
-  noColumn: ['No lattice column near the sample.', '取样点附近没有组合柱。'], lattice: ['Column part', '柱体象限'],
-  nw: ['Northwest', '西北'], ne: ['Northeast', '东北'], sw: ['Southwest', '西南'], se: ['Southeast', '东南'],
-  shaft: ['Radius / base / top', '半径／柱底／柱顶'], radiusDiff: ['Radius differs', '半径不同'],
-  heightDiff: ['Height differs', '柱底或柱顶高度不同'], columnDistrict: ['District scan', '区块柱体扫描'],
-  columnCount: ['Vertices checked', '已检查顶点'], columnCandidates: ['Inspect a vertex', '选择顶点检查'],
-  columnInterfaces: ['Compatible / checked interfaces', '匹配／已核对的接口'],
+  columnVertex: ['Owner cell', '所属单元'], columnWorld: ['Column center', '柱体中心'],
+  columnState: ['Ownership', '归属'], complete: ['Single cell', '单元内完整柱体'],
+  'no-column': ['No column', '无柱体'], noColumn: ['No column near the sample.', '取样点附近没有柱体。'],
+  shaft: ['Radius / base / top', '半径／柱底／柱顶'], columnDistrict: ['District scan', '区块柱体扫描'],
+  columnCount: ['Columns', '柱体总数'], columnCandidates: ['Inspect a column', '选择柱体检查'],
   ray: ['Center-ray readback', '中心射线读回'], rayStatus: ['Result', '结果'], hit: ['Hit', '命中'], miss: ['No hit', '未命中'],
   sampled: ['Center ray sampled.', '已取样中心射线。'], sampleError: ['Center-ray sample unavailable.', '未能取样中心射线。'],
   position: ['Hit position', '命中坐标'], distance: ['Ray distance', '射线距离'], normal: ['World normal', '世界法线'],
@@ -41,12 +34,15 @@ const labels = {
   exits: ['Verified / unchecked exits', '已核对／待核对出口'],
   interfaces: ['Interface audit', '接口审计'], invalid: ['Invalid tile words', '无效单元编码'],
   mismatches: ['Local / cross-district mismatches', '区内／跨区块不匹配'],
-  unchecked: ['Unchecked boundary faces', '待核对边界面'], themeMismatch: ['Mismatched theme neighbors', '主题不匹配的邻区'],
+  unchecked: ['Unchecked boundary faces', '待核对边界面'],
+  topology: ['Disagreements / comparisons', '不一致数／已核对数'],
+  sharedFaces: ['Shared faces', '共享面'], sharedEdges: ['Shared edges', '共享棱'], sharedCorners: ['Shared vertices', '共享角点'],
   loads: ['Mismatched / unchecked loads', '承重不匹配／待核对'],
-  generation: ['Generation', '生成'], variantEvaluations: ['New variant evaluations', '新求值的变体'],
+  generation: ['Generation', '生成'], observations: ['Entropy observations', '最小熵坍缩'],
+  propagations: ['Arc revisions', '弧一致性传播'], backtracks: ['Backtracks / retries', '局部回溯／重解'],
   macroMisses: ['Macro cache misses', '宏观求解缓存未命中'], solverHits: ['Solver cache hits', '结构求解缓存命中'],
   timing: ['Build time', '构建用时'], unmeasured: ['Not measured', '未测量'], setup: ['Setup', '初始化'],
-  tiles: ['Solve and dress tiles', '结构求解与细节生成'], spawn: ['Spawn survey', '出生点勘测'],
+  tiles: ['Solve cells', '单元坍缩'], spawn: ['Spawn survey', '出生点勘测'],
   themeLookup: ['Theme lookup', '主题查询'], summary: ['Occupancy summary', '占用摘要'],
   streaming: ['Streaming', '区块流式加载'], backend: ['Generator', '生成方式'],
   worker: ['Workers', '后台线程'], localThread: ['Main thread fallback', '回退到主线程'],
@@ -126,10 +122,9 @@ function modelView({ model: item, ray, tileMatch }) {
   const rows = [['cell', xyz(item.cell)], ['district', xyz(item.district)], ['local', xyz(item.local)],
     ['resident', verdict(item.status)], ['tile', hex(item.packedWord)]];
   if (asset) {
-    rows.push(['asset', `${asset.name} #${asset.id}${asset.hand ? ` (${asset.hand})` : ''}`],
-      ['rotation', `${asset.rotationDegrees}°`], ['profile', asset.profile], ['variant', hex(asset.micro, 2)]);
-    if (shape.trimInstructions) rows.push(['trim', mm(asset.trimVariant * .024)]);
-    if (shape.cornerPiers.length) rows.push(['pier', shape.cornerPiers.map(p => `${p.x}/${p.z}: ${mm(p.radius)}`).join(', ')]);
+    rows.push(['asset', `${asset.name} #${asset.id}`], ['rotation', `${asset.rotationDegrees}°`],
+      ['mirror',yesNo(asset.mirror)], ['corners',`${asset.corners.slice(0,4).join('')} / ${asset.corners.slice(4).join('')}`],
+      ['profile', asset.profile], ['variant', hex(asset.micro, 2)]);
     rows.push(['recipe', `${shape.signature} (${count(shape.instructionCount)})`],
       ['kinds', Object.entries(shape.kindCounts).map(([name, n]) => `${name} ×${n}`).join(', ')],
       ['support', `${verdict(support.status)} (${support.mode})`, support.status === 'mismatch']);
@@ -164,17 +159,21 @@ function worldView({ world, ray }) {
   if (r) parts.push(...metrics('routes', [['routeNodes', sum(r.cells, r.links)],
     ['routeComponents', sum(r.components, r.largest, r.isolated)], ['exits', sum(r.verifiedExits, r.unverifiedExits)]]));
   if (q) {
-    const themes = d.interfaces.byDirection.filter(f => f.macroStatus === 'mismatch').map(f => label(f.direction));
+    const {local,boundary}=d.interfaces.topology;
     parts.push(...metrics('interfaces', [['invalid', count(q.invalidWords), q.invalidWords],
       ['mismatches', sum(q.localSocketMismatches, q.crossDistrictSocketMismatches), q.localSocketMismatches + q.crossDistrictSocketMismatches],
-      ['unchecked', count(q.unverifiedInterfaces)], ['loads', sum(q.loadMismatches, q.unverifiedLoads), q.loadMismatches],
-      ['themeMismatch', themes.join(', ') || count(0), themes.length]]));
+      ['unchecked', count(q.unverifiedInterfaces)], ['loads', sum(q.loadMismatches, q.unverifiedLoads), q.loadMismatches]]));
+    parts.push(...metrics('topology', [['faces','sharedFaces'],['edges','sharedEdges'],['vertices','sharedCorners']].map(([key,title])=>{
+      const bad=local[key].mismatches+boundary[key].mismatches;
+      return [title,sum(bad,local[key].checked+boundary[key].checked),bad];
+    })));
   }
   if (g) {
     const t = g.timingMs;
     const measurements = t ? [['timing', ms(t.total)], ...['setup', 'tiles', 'spawn', 'themeLookup', 'summary']
       .filter(key => t[key] !== null).map(key => [key, ms(t[key])])] : [['timing', label('unmeasured')]];
-    parts.push(...metrics('generation', [...measurements, ['variantEvaluations', count(g.variantSelections)],
+    parts.push(...metrics('generation', [...measurements, ['observations',count(g.observations)],
+      ['propagations',count(g.propagations)], ['backtracks',sum(g.backtracks,g.restarts)],
       ['macroMisses', count(g.macroCacheMisses)], ['solverHits', count(g.solverCacheHits)]]));
   }
   if (s) parts.push(...metrics('streaming', [['backend', label(s.mode === 'worker' ? 'worker' : 'localThread')],
@@ -191,42 +190,12 @@ function columnView({ columns }, vertex) {
   const { selected, nearby, district } = columns;
   const nodes = [];
   if (selected) {
-    const { status, profileMismatch, quarters } = selected;
-    const differences = [profileMismatch.radius && label('radiusDiff'), profileMismatch.vertical && label('heightDiff')].filter(Boolean);
-    const compatible = selected.faces.filter(f => f.status === 'compatible').length;
-    const mismatched = selected.faces.filter(f => f.status === 'mismatch').length;
-    nodes.push(...metrics(null, [['columnState', [verdict(status), ...differences].join(' / '), status === 'open-three-quarter' || status === 'profile-mismatch'],
-      ['columnQuarters', `${selected.counts.lattice} / 4`], ['columnInterfaces', sum(compatible, compatible + mismatched), mismatched],
-      ['columnVertex', xyz(selected.vertex)], ['columnWorld', `${xyz(selected.world)} m`]]));
-    const grid = element('ul');
-    grid.className = 'column-grid';
-    grid.setAttribute('role', 'list');
-    for (const q of quarters) {
-      const li = element('li'), direction = element('strong'), chip = element('span');
-      li.dataset.quarter = q.key;
-      chip.className = 'inspect-swatch';
-      chip.setAttribute('aria-hidden', 'true');
-      direction.append(chip, label(q.key));
-      li.append(direction, element('span', verdict(q.status)));
-      if (q.asset) li.append(element('span', `${q.asset.name} #${q.asset.id}`));
-      li.append(element('span', xyz(q.cell)));
-      if (q.profile) {
-        const { radius, base, top } = q.profile;
-        const dimensions = element('span', [mm(radius), units(base, 'm'), units(top, 'm')].join(' / '));
-        const prefix = element('span', `${label('shaft')}: `);
-        prefix.className = 'sr-only';
-        dimensions.prepend(prefix);
-        dimensions.title = label('shaft');
-        li.append(dimensions);
-      }
-      grid.append(li);
-    }
-    nodes.push(grid);
+    nodes.push(...metrics(null, [['columnState',verdict(selected.status)],['columnVertex',xyz(selected.cell)],
+      ...selected.columns.flatMap(p=>[['columnWorld',`${xyz(p.center)} m`],
+        ['shaft',[mm(p.radius),units(p.base,'m'),units(p.top,'m')].join(' / ')]])]));
   } else nodes.push(element('p', label('noColumn')));
   if (district.status === 'resident') {
-    const order = ['open-three-quarter', 'profile-mismatch', 'unverified', 'wall-substitution', 'partial', 'complete'];
-    nodes.push(...metrics('columnDistrict', [['columnCount', count(district.total)], ...order.map(s => [s, count(district.byStatus[s]),
-      district.byStatus[s] && (s === 'open-three-quarter' || s === 'profile-mismatch')])]));
+    nodes.push(...metrics('columnDistrict', [['columnCount', count(district.total)]]));
   }
   const candidates = new Map([...nearby.slice(0, 3), ...district.examples.slice(0, 5)].map(candidate => [candidate.vertex.join(','), candidate]));
   if (candidates.size) {

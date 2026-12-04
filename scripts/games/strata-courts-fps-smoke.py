@@ -11,7 +11,6 @@ from playwright.sync_api import expect, sync_playwright
 
 
 MODULES = {'app.min.js', 'city-render.min.js', 'district.worker.min.js'}
-SHADERS = {'sdf-scene.wgsl', 'sdf-light.wgsl', 'sdf-frame.wgsl'}
 
 
 def verify_runtime(route, requests):
@@ -23,7 +22,7 @@ def verify_runtime(route, requests):
         name = parts.path
         assert not name.startswith('assets/') and name != 'cover.webp', url
         if name.endswith(('.js', '.mjs', '.wgsl')):
-            assert name in MODULES | SHADERS, url
+            assert name in MODULES, url
             runtime.append(parts)
     assert {parts.path for parts in runtime} & MODULES == MODULES, runtime
     versions = {parts.query for parts in runtime}

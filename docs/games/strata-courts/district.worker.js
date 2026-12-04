@@ -1,5 +1,5 @@
 import { generate } from './district-native-job.js';
-export { generate };
+export { generate, generateCooperatively } from './district-native-job.js';
 
 // Also importable as the no-Worker fallback. Each message completes one chunk;
 // consumers reject stale jobs by id, so workers never sleep mid-collapse.

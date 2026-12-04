@@ -1,4 +1,4 @@
-import { LEVEL, WIDTH, bandAt } from './world-native-grid.js';
+import { WIDTH, bandAt, cellAt } from './world-native-grid.js';
 import { EYE, NativeExplorer as Explorer, NativeLand } from './spatial-native.js';
 import { NativeStream } from './stream-native.js';
 import { navigation } from './navigation.js';
@@ -285,7 +285,7 @@ function setupExplorer(pose) {
 }
 
 function streetPose(chunk) {
-  const { y, yaw } = chunk.spawn;
+  const { yaw } = chunk.spawn, y = chunk.cy * WIDTH + chunk.spawn.y;
   const x = chunk.cx * WIDTH + chunk.spawn.x, z = chunk.cz * WIDTH + chunk.spawn.z;
   const point = land.landing(x, z, y) || { x, y: y + EYE, z };
   return { ...point, yaw, pitch: chunk.spawn.pitch ?? .025 };
@@ -352,7 +352,7 @@ function hud(now, moving) {
   lastHud = now;
   if (!atlas.hidden) {
     const bearing = ((Math.round(-explorer.yaw * 180 / Math.PI) % 360) + 360) % 360;
-    const level = Math.round(explorer.footY / LEVEL);
+    const level = cellAt(explorer.footY);
     const heightLabel = level === 0 ? words.levels.street :
       `${level < 0 ? words.levels.below : words.levels.above}${Math.abs(level) > 1 ? ` ${Math.abs(level)}` : ''}`;
     text(altitudeLabel, heightLabel);
@@ -362,9 +362,9 @@ function hud(now, moving) {
   if (debug) {
     const { x, z, footY } = explorer, cy = bandAt(footY + .0001), chunk = land.at(x, z, footY);
     const solve = chunk?.solve, r = view.renderStats;
-    text(debugOutput, `${Math.floor(x / WIDTH)}, ${cy}, ${Math.floor(z / WIDTH)} | ${x.toFixed(2)}, ${footY.toFixed(2)}, ${z.toFixed(2)}\n` +
+    text(debugOutput, `${bandAt(x)}, ${cy}, ${bandAt(z)} | ${x.toFixed(2)}, ${footY.toFixed(2)}, ${z.toFixed(2)}\n` +
       `chunks ${land.chunks.size} | jobs ${stream.inFlight.size} | ${formatCount.format(r.modules)} modules | ${r.calls} passes\n` +
-      `WFC ${solve ? `${solve.states} states / ${solve.observations} choices / ${solve.domainIntersections} intersections` : '-'}${explorer.pending ? ' | collision pending' : ''}`);
+      `WFC ${solve ? `${solve.observations} choices / ${solve.propagations} arcs / ${solve.backtracks} backtracks` : '-'}${explorer.pending ? ' | collision pending' : ''}`);
   }
 }
 
@@ -409,7 +409,7 @@ function updateRipples(now) {
 
 function streamMotion(axes, extended) {
   const { yaw, vx, vy, vz, footY: y } = explorer;
-  const motion = { yaw, vx, vy, vz, y, extended, falling: vy < -2 && !explorer.grounded };
+  const motion = { yaw, pitch: explorer.pitch, vx, vy, vz, y, extended };
   if (!axes || (!axes.side && !axes.forward)) return motion;
   // Intent leads actual velocity on reversals and when an unloaded edge blocks walking.
   const speed = (axes.run ? 3.9 : 2.6) / Math.max(1, Math.hypot(axes.side, axes.forward));
@@ -522,7 +522,7 @@ export async function boot(core, gpu) {
     // tile volume first; navigation samples those same cells directly.
     const home = initialChunk = core.value.chunk, pose = home.spawn;
     view.install(home);
-    view.pose({ x: home.cx * WIDTH + pose.x, y: pose.y + EYE, z: home.cz * WIDTH + pose.z,
+    view.pose({ x: home.cx * WIDTH + pose.x, y: home.cy * WIDTH + pose.y + EYE, z: home.cz * WIDTH + pose.z,
       yaw: pose.yaw, pitch: pose.pitch ?? .025 });
     const submitted = !unavailable() && view.draw(performance.now(), false);
     if (submitted) markFirstSubmission();

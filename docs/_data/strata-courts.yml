@@ -29,7 +29,7 @@ en:
     title: Diagnostics
     sample: Sample center
     export: Export JSON
-    sections: {model: Model, columns: Column quadrants, world: World, render: Render}
+    sections: {model: Model, columns: Columns, world: World, render: Render}
     loadError: Diagnostics could not load. Turn them off and on to retry.
   soundscape: City sounds
   mouseFallback: Pointer lock is unavailable. Drag to look around.
@@ -79,7 +79,7 @@ zh-CN:
     title: 诊断面板
     sample: 取样画面中心
     export: 导出 JSON
-    sections: {model: 模型, columns: 柱体象限, world: 世界, render: 渲染}
+    sections: {model: 模型, columns: 柱体, world: 世界, render: 渲染}
     loadError: 诊断面板加载失败。关闭后重新开启可重试。
   soundscape: 城市声音
   mouseFallback: 无法锁定鼠标。拖动鼠标可转动视角。
@@ -146,33 +146,18 @@ renderViews:
           - ['#f6ae4b', Arch, 拱券]
           - ['#3fcddb', Circular pier, 圆柱]
           - ['#f87399', Treads, 踏步]
-          - ['#8a90f5', Dome, 穹顶]
-          - ['#51cea1', Oculus, 圆孔]
-          - ['#f3e06c', Quarter vault, 四分拱顶]
-          - ['#c57bed', Corbel, 托座]
-          - ['#7dbaea', Chamfer, 倒角]
-          - ['#c9eb82', Ring beam, 环梁]
-          - ['#f07c56', Sill window, 带窗台的拱窗]
+          - ['#c57bed', Coved wall, 圆角墙脚]
+          - ['#7dbaea', Coped rail, 带压顶栏杆]
           - ['#78af58', Stair cheek, 楼梯侧板]
-          - ['#db91ac', Crossed arch, 交叉拱]
       - key: turn
         id: 9
         name: {en: Placement rotation, zh-CN: 放置旋转}
+        note: {en: Dark shades indicate a mirrored module., zh-CN: 深色表示水平镜像。}
         chips: [['#b9c9d9', '0°', '0°'], ['#3fcddb', '90°', '90°'], ['#f6ae4b', '180°', '180°'], ['#c57bed', '270°', '270°']]
       - key: microstate
         id: 10
-        name: {en: Corner and trim variants, zh-CN: 角柱与线脚变体}
-        note: {en: 'Corner dim / bright = +0 / +0.020 m in local XZ.', zh-CN: 按局部 XZ 标记角柱，暗色不加宽，亮色加宽 0.020 米。}
-        chips:
-          - ['#f87399', Corner 0/0, 角柱 0/0]
-          - ['#f6ae4b', Corner 4/0, 角柱 4/0]
-          - ['#3fcddb', Corner 0/4, 角柱 0/4]
-          - ['#c57bed', Corner 4/4, 角柱 4/4]
-          - ['#2a572f', 'Trim +0 m', '线脚 +0 米']
-          - ['#51a551', 'Trim +0.024 m', '线脚 +0.024 米']
-          - ['#93db70', 'Trim +0.048 m', '线脚 +0.048 米']
-          - ['#d9f6a2', 'Trim +0.072 m', '线脚 +0.072 米']
-          - ['#30343b', Not varied, 不受变体影响]
+        name: {en: Shape variation, zh-CN: 局部形态变体}
+        note: {en: Identical local variant bits share one color., zh-CN: 同色表示局部形态变体位相同。}
       - key: weld
         id: 12
         name: {en: Solid joins, zh-CN: 解析体接缝}
@@ -195,19 +180,12 @@ renderViews:
           - ['#f35b54', 'Field > +1 mm', '场值 > +1 毫米']
       - key: column-assembly
         id: 22
-        name: {en: Column assembly, zh-CN: 柱体拼装状态}
-        chips:
-          - ['#22dfb1', '4 matching quarters', 四个象限齐全]
-          - ['#ff665c', '3 quarters, 1 open', 三块柱体，第四格敞开]
-          - ['#658cff', Shaft backed by solid, 柱身由墙或实体补足]
-          - ['#ffd166', Radius or height differs, 半径或高度不一致]
-          - ['#f05abb', Unverified neighbor, 相邻单元待核对]
-          - ['#a391eb', Other partial column, 其他未拼满的柱体]
-          - ['#30343b', Other geometry, 其他几何]
+        name: {en: Column owners, zh-CN: 柱体所属单元}
+        note: {en: Each color identifies one owner cell., zh-CN: 每种颜色标记一个所属单元。}
       - key: column-quadrants
         id: 23
-        name: {en: Column ownership, zh-CN: 柱体象限归属}
-        chips: [['#f87399', Northwest, 西北], ['#f6ae4b', Northeast, 东北], ['#3fcddb', Southwest, 西南], ['#c57bed', Southeast, 东南], ['#30343b', Not a column segment, 非柱体象限]]
+        name: {en: Column section, zh-CN: 柱体断面}
+        chips: [['#658cff', Base, 柱础], ['#22dfb1', Shaft, 柱身], ['#ffd166', Capital, 柱头], ['#30343b', Other geometry, 其他几何]]
   - group: world
     modes:
       - key: boundary

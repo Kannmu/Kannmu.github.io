@@ -9,7 +9,6 @@ from pathlib import Path
 
 DOCS = Path(__file__).resolve().parents[1] / 'docs'
 STRATA = DOCS / 'games/strata-courts'
-STRATA_SHADERS = ('sdf-scene.wgsl', 'sdf-light.wgsl', 'sdf-frame.wgsl')
 CASTLE = DOCS / 'games/infinite-castle'
 CASTLE_ENTRY = CASTLE / 'app.js'
 ASSETS = {
@@ -43,8 +42,7 @@ ASSETS = {
     'post_contents_css': 'assets/space/css/post-contents.css',
     'strata_courts_css': 'games/strata-courts/game.css',
     'strata_courts_runtime': tuple((STRATA / name).relative_to(DOCS).as_posix() for name in (
-        'app.min.js', 'district.worker.min.js', 'city-render.min.js', 'diagnostics.min.js',
-        *(name for name in STRATA_SHADERS if (STRATA / name).is_file()))),
+        'app.min.js', 'district.worker.min.js', 'city-render.min.js', 'diagnostics.min.js')),
     'infinite_castle_css': 'games/infinite-castle/game.css',
     'infinite_castle_runtime': (
         CASTLE_ENTRY.relative_to(DOCS).as_posix(),

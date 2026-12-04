@@ -1,17 +1,13 @@
-import { KIT_MODULES, SOCKET } from './kit-catalog.js';
-import { modules, ops, primitives } from './sdf-kit.js';
-import { latticePiers, nearbyColumns, scanColumns } from './column-audit.js';
-import { FACE, OPPOSITE, LEVEL, SIZE, TILE, WIDTH, bandAt, cellIndex, coord, tileId, tileMicro, tileTurn } from './world-native-grid.js';
-import { STATES, fits, socketFits, stateForAsset } from './world-native-rules.js';
-import { MACRO_COMPAT, MACRO_NAMES } from './world-native-macro.js';
-import { walkPorts } from './world-native-spawn.js';
+import { KIT_MODULES } from './kit-catalog.js';
+import { modules, ops, primitives, PRIMITIVE_NAMES } from './sdf-kit.js';
+import { nearbyColumns, scanColumns } from './column-audit.js';
+import { FACE, OPPOSITE, SIZE, WIDTH, bandAt, bandBase, cellAt, cellIndex, coord, tileId, tileMirror, tileMicro, tileTurn } from './world-native-grid.js';
+import { STATES, fits, stateForAsset } from './world-native-rules.js';
+import { auditCorners, neighborPages } from './dual-audit.js';
+import { walkPorts, walkGraph, faceLane } from './walk-graph.js';
 import { GEOMETRY_EPSILON, HEAD, RADIUS, RADIUS_SQUARED, SWEEP_EPSILON, distanceSquared } from './walking.js';
 
 const DIRECTIONS = ['north', 'east', 'south', 'west', 'up', 'down'];
-const SOCKET_NAMES = Object.keys(SOCKET).map(name => name.toLowerCase().replaceAll('_', '-'));
-const PRIMITIVE_NAMES = ['box', 'arch-x', 'arch-z', 'turned-pier', 'steps', 'dome', 'oculus', 'water', 'luminaire',
-  'slab', 'quarter-vault', 'corbel', 'lattice-pier', 'chamfered-cap', 'stair-soffit', 'ring-beam', 'window-x',
-  'window-z', 'stair-cheek', 'groin-vault'];
 const VOLUME = SIZE ** 3;
 const POSITIVE_FACES = [1, 2, 4];
 const ROUTE_BITS = Uint8Array.from(STATES, walkPorts);
@@ -25,11 +21,11 @@ const primitiveBits = new Uint32Array(primitives.buffer, primitives.byteOffset, 
 function stateOf(word) {
   if (word === 0) return STATES[stateForAsset(0, 0)];
   const id = tileId(word);
-  return word > 0 && id > 0 && id < KIT_MODULES.length ? STATES[stateForAsset(id, tileTurn(word))] : null;
+  return word > 0 && id > 0 && id < KIT_MODULES.length ? STATES[stateForAsset(id, tileTurn(word), tileMirror(word))] : null;
 }
 
 const wordStatus = (word, state) => word === null ? 'missing' : !state ? 'invalid' : word === 0 ? 'air' : 'occupied';
-const worldCell = ({ x, footY, z }) => ({ x: Math.floor(x / TILE), y: Math.floor((footY + GEOMETRY_EPSILON) / LEVEL), z: Math.floor(z / TILE) });
+const worldCell = ({ x, footY, z }) => ({ x: cellAt(x), y: cellAt(footY + GEOMETRY_EPSILON), z: cellAt(z) });
 const position = (cx, cy, cz) => ({ key: coord(cx, cz, cy), cx, cy, cz });
 const districtAt = ({ x, y, z }) => position(Math.floor(x / SIZE), Math.floor(y / SIZE), Math.floor(z / SIZE));
 const localAt = ({ x, y, z }, { cx, cy, cz }) => ({ x: x - cx * SIZE, y: y - cy * SIZE, z: z - cz * SIZE });
@@ -43,14 +39,13 @@ function lookup(land, cell, district = districtAt(cell), local = localAt(cell, d
   return { cell, district, local, word, state, status: wordStatus(word, state) };
 }
 
-function primitiveProfile(asset, word) {
+function primitiveProfile(asset) {
   const header = asset.id * 4;
   const first = modules[header], count = modules[header + 1];
   const counts = new Uint8Array(PRIMITIVE_NAMES.length), unique = new Set();
-  const cornerPiers = latticePiers(word).map(({ worldCorner: [x, z], radius }) => ({ x, z, radius }));
-  let hash = FNV_OFFSET, trimInstructions = 0;
+  let hash = FNV_OFFSET;
   for (let n = first; n < first + count; n++) {
-    const op = ops[n], p = op * 8, type = primitives[p + 3], arg = primitives[p + 7];
+    const op = ops[n], p = op * 8, type = primitives[p + 3];
     unique.add(op);
     // Hash the actual unrotated f32 recipe, independent of global interning order.
     for (let k = p; k < p + 8; k++) {
@@ -58,12 +53,10 @@ function primitiveProfile(asset, word) {
       hash = hashWord(hashWord(hash, bits & 0xffff), bits >>> 16);
     }
     counts[type]++;
-    if ((type === 1 || type === 2) && arg < 0) trimInstructions++;
   }
   return { signature: checksum(hash), instructionCount: count, uniqueInstructions: unique.size,
     solidInstructions: count - counts[7], waterInstructions: counts[7], luminaire: Boolean(modules[header + 2]),
-    kindCounts: Object.fromEntries(PRIMITIVE_NAMES.flatMap((name, i) => counts[i] ? [[name, counts[i]]] : [])),
-    cornerPiers, trimInstructions };
+    kindCounts: Object.fromEntries(PRIMITIVE_NAMES.flatMap((name, i) => counts[i] ? [[name, counts[i]]] : [])) };
 }
 
 const hasRoute = (s, d) => Boolean(ROUTE_BITS[s.id] & (1 << d));
@@ -71,12 +64,10 @@ function connection(a, b, d) {
   const back = OPPOSITE[d];
   if (hasRoute(a, d) && hasRoute(b, back)) return 'walk';
   if (d >= 4) return null;
-  const first = a.faces[d], second = b.faces[back];
-  if (first === SOCKET.CANAL && second === SOCKET.CANAL) return 'water';
-  return first === SOCKET.WADE || second === SOCKET.WADE ? 'wade' : null;
+  return faceLane(a.wetMask,d) & faceLane(b.wetMask,back) ? 'water' : null;
 }
 
-const socketAt = (s, d) => !s ? null : d < 4 ? SOCKET_NAMES[s.faces[d]] : d === 4 ? s.up : s.down;
+const socketAt = (s, d) => !s ? null : d < 4 ? s.faces[d] : d === 4 ? s.up : s.down;
 
 function modelSnapshot(land, cell) {
   const here = lookup(land, cell), { state, status, word, district, local } = here;
@@ -87,8 +78,7 @@ function modelSnapshot(land, cell) {
       fits(state.id, there.id, d) ? 'compatible' : 'mismatch';
     return { direction: DIRECTIONS[d], socket: socketAt(state, d), neighborSocket: socketAt(there, back),
       neighborStatus: neighbor.status, neighborRole: there?.role ?? null, crossDistrict: district.key !== neighbor.district.key,
-      status: verdict, connection: verdict === 'compatible' ? connection(state, there, d) : null,
-      sideProfileFits: d < 4 && state && there ? socketFits(state.faces[d], there.faces[back]) : null };
+      status: verdict, connection: verdict === 'compatible' ? connection(state, there, d) : null };
   });
   const base = { cell, district, local, status, packedWord: word, asset: null, primitive: null, faces, paths: null, support: null };
   if (status !== 'occupied') return base;
@@ -99,15 +89,14 @@ function modelSnapshot(land, cell) {
   const oppositePairs = [0, 1, 4].filter(d => faces[d].connection === 'walk' && faces[OPPOSITE[d]].connection === 'walk')
     .map(d => [DIRECTIONS[d], DIRECTIONS[OPPOSITE[d]]]);
   const below = neighbors[5].state;
-  const anchors = state.down === 'span' ? faces.filter((_, d) => d < 4 &&
-    (state.anchor === d || state.role === 'bridge' && Boolean(state.ports & (1 << d)))) : [];
+  const anchors = state.down === 'span' ? faces.filter((_,d)=>d<4 && state.anchorMask&1<<d) : [];
   const loadFace = state.down === 'load' ? [faces[5]] : anchors;
   const supportStatus = !loadFace.length ? 'not-required' : loadFace.some(f => f.status === 'mismatch') ? 'mismatch' :
     loadFace.some(f => f.status === 'unavailable') ? 'unavailable' : loadFace.some(f => f.status === 'unverified') ? 'unverified' : 'matched';
   const bearingPatch = below?.contactTop ?? null;
   return { ...base, asset: { id: asset.id, name: asset.name, role: asset.role, style: asset.style, form: asset.form ?? null,
-    hand: asset.hand, turn, rotationDegrees: turn * 90, profile: asset.support, micro, cornerMask: micro & 15, trimVariant: micro >>> 4 },
-    primitive: primitiveProfile(asset, word), paths: { declared, verified, unverified, oppositePairs },
+    mirror: Boolean(tileMirror(word)), turn, rotationDegrees: turn * 90, profile: asset.support, micro, corners: Array.from(state.corners) },
+    primitive: primitiveProfile(asset), paths: { declared, verified, unverified, oppositePairs },
     support: { profile: asset.support, mode: state.down, status: supportStatus, requiredPatch: state.loadFoot, bearingPatch,
       missingPatch: bearingPatch === null ? null : state.loadFoot & ~bearingPatch,
       anchorFaces: anchors.map(f => ({ direction: f.direction, status: f.status })) } };
@@ -141,8 +130,6 @@ function districtCore(tiles) {
   const assembly = { distinctAssets: 0, distinctProfiles: 0, distinctOrientations: 0, primitiveInstructions: 0,
     waterInstructions: 0, emissiveCells: 0, bearingCells: 0, loadCells: 0, spanCells: 0 };
   const occupancy = { total: VOLUME, occupied: 0, air: 0, invalid: 0, fraction: 0, byLayer, byRole };
-  const degree = new Uint8Array(VOLUME), parent = new Int16Array(VOLUME).fill(-1), areas = new Uint16Array(VOLUME);
-  const routes = { cells: 0, links: 0, components: 0, largest: 0, isolated: 0 };
   let hash = FNV_OFFSET;
   for (let y = 0; y < SIZE; y++) {
     const layer = { y, occupied: 0, air: 0, invalid: 0, routeCells: 0 };
@@ -158,45 +145,30 @@ function districtCore(tiles) {
       byRole[asset.role] = (byRole[asset.role] ?? 0) + 1;
       assets.add(id);
       profiles.add(asset.support);
-      orientations.add(word & 1023);
+      orientations.add((id*4+tileTurn(word))*2+tileMirror(word));
       if (s.up === 'bearing') assembly.bearingCells++;
       if (s.down === 'load') assembly.loadCells++;
       if (s.down === 'span') assembly.spanCells++;
       assembly.primitiveInstructions += modules[h + 1];
       assembly.emissiveCells += Number(Boolean(modules[h + 2]));
-      if (asset.role === 'water') for (let n = modules[h], end = n + modules[h + 1]; n < end; n++) {
+      if (modules[h+3]) for (let n = modules[h], end = n + modules[h + 1]; n < end; n++) {
         if (primitives[ops[n] * 8 + 3] === 7) assembly.waterInstructions++;
       }
       if (ROUTE_BITS[s.id]) {
-        routes.cells++;
         layer.routeCells++;
-        parent[i] = i;
       }
     }
   }
-  const root = i => {
-    while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; }
-    return i;
-  };
   for (let y = 0; y < SIZE; y++) for (let z = 0; z < SIZE; z++) for (let x = 0; x < SIZE; x++) {
     const i = cellIndex(x, y, z);
     for (const d of POSITIVE_FACES) {
       const neighbor = offset({ x, y, z }, d);
       if (!inside(neighbor)) continue;
       const j = localIndex(neighbor);
-      if (recordEdge(internal, states[i], states[j], d) !== 'walk') continue;
-      degree[i]++;
-      degree[j]++;
-      parent[root(i)] = root(j);
+      recordEdge(internal, states[i], states[j], d);
     }
   }
-  routes.links = internal.walk;
-  for (let i = 0; i < VOLUME; i++) if (parent[i] >= 0) {
-    const group = root(i);
-    if (!areas[group]) routes.components++;
-    routes.largest = Math.max(routes.largest, ++areas[group]);
-    if (!degree[i]) routes.isolated++;
-  }
+  const routes=walkGraph(states,fits).census;
   occupancy.fraction = occupancy.occupied / VOLUME;
   assembly.distinctAssets = assets.size;
   assembly.distinctProfiles = profiles.size;
@@ -204,8 +176,8 @@ function districtCore(tiles) {
   return { states, checksum: checksum(hash), occupancy, assembly, internal, routes };
 }
 
-function boundarySnapshot(core, neighbors, macro) {
-  const boundary = edgeCounts(), theme = MACRO_NAMES.indexOf(macro);
+function boundarySnapshot(core, neighbors, halo) {
+  const boundary = edgeCounts();
   const byDirection = neighbors.map((chunk, d) => {
     const edges = edgeCounts(), tiles = chunk?.tiles;
     const side = d === 0 || d === 3 || d === 5 ? 0 : SIZE - 1;
@@ -216,12 +188,9 @@ function boundarySnapshot(core, neighbors, macro) {
       recordEdge(edges, core.states[cellIndex(x, y, z)], tiles ? stateOf(tiles[j]) : null, d, !tiles);
     }
     for (const name of Object.keys(boundary)) boundary[name] += edges[name];
-    const otherTheme = MACRO_NAMES.indexOf(chunk?.macro);
-    const macroStatus = !chunk ? 'unverified' : theme < 0 || otherTheme < 0 ? 'unavailable' :
-      MACRO_COMPAT[d][theme] & (1 << otherTheme) ? 'compatible' : 'mismatch';
-    return { direction: DIRECTIONS[d], resident: Boolean(chunk), neighborMacro: chunk?.macro ?? null, macroStatus, ...edges };
+    return { direction: DIRECTIONS[d], resident: Boolean(chunk), neighborMacro: chunk?.macro ?? null, ...edges };
   });
-  return { boundary, byDirection };
+  return { boundary, byDirection, topology: auditCorners(core.states,halo,stateOf) };
 }
 
 const optionalMetric = n => Number.isFinite(n) ? n : null;
@@ -230,18 +199,19 @@ const generationTiming = timing => timing ? Object.fromEntries(TIMING_PHASES.map
 const blankDistrict = place => ({ ...place, status: 'missing', macro: null, checksum: null,
   occupancy: null, assembly: null, interfaces: null, routes: null, quality: null, generation: null });
 
-function districtSnapshot(place, chunk, core, { boundary, byDirection }) {
+function districtSnapshot(place, chunk, core, { boundary, byDirection, topology }) {
   const { internal } = core, solve = chunk.solve;
   return { ...place, status: chunk.detail ? 'detail' : chunk.skyline ? 'skyline' : 'outline', macro: chunk.macro ?? null,
     checksum: core.checksum, occupancy: core.occupancy, assembly: core.assembly,
-    interfaces: { internal, boundary, byDirection },
+    interfaces: { internal, boundary, byDirection, topology },
     routes: { ...core.routes, verifiedExits: boundary.walk, unverifiedExits: boundary.unverifiedPortFaces },
     quality: { invalidWords: core.occupancy.invalid, localSocketMismatches: internal.mismatches,
       crossDistrictSocketMismatches: boundary.mismatches, unverifiedInterfaces: boundary.unverified,
       unverifiedPortFaces: boundary.unverifiedPortFaces, loadMismatches: internal.loadMismatches + boundary.loadMismatches,
       unverifiedLoads: boundary.unverifiedLoads },
     // These are actual generator-job deltas, not timings or a measure of output complexity.
-    generation: solve || chunk.generationTimings ? { variantSelections: optionalMetric(solve?.detailObservations),
+    generation: solve || chunk.generationTimings ? { observations: optionalMetric(solve?.observations),
+      propagations: optionalMetric(solve?.propagations), backtracks: optionalMetric(solve?.backtracks), restarts: optionalMetric(solve?.restarts),
       macroCacheMisses: optionalMetric(solve?.macroObservations), solverCacheHits: optionalMetric(solve?.boundaryHits),
       timingMs: generationTiming(chunk.generationTimings) } : null };
 }
@@ -281,9 +251,9 @@ function collisionSnapshot(land, explorer) {
     required: 0, ready: 0, missing: 0, outlineOnly: 0, missingPages: [] };
   // Match WalkingLand.hasCollision's strict capsule-footprint intersection; the
   // waiting band may be outside the current foot-to-head span while falling.
-  for (const cy of bands) for (let cz = Math.floor((z - RADIUS) / WIDTH); cz <= Math.floor((z + RADIUS) / WIDTH); cz++) {
-    for (let cx = Math.floor((x - RADIUS) / WIDTH); cx <= Math.floor((x + RADIUS) / WIDTH); cx++) {
-      if (distanceSquared(x - cx * WIDTH, z - cz * WIDTH, 0, 0, WIDTH, WIDTH) >= RADIUS_SQUARED - SWEEP_EPSILON) continue;
+  for (const cy of bands) for (let cz = bandAt(z - RADIUS); cz <= bandAt(z + RADIUS); cz++) {
+    for (let cx = bandAt(x - RADIUS); cx <= bandAt(x + RADIUS); cx++) {
+      if (distanceSquared(x - bandBase(cx), z - bandBase(cz), 0, 0, WIDTH, WIDTH) >= RADIUS_SQUARED - SWEEP_EPSILON) continue;
       const page = position(cx, cy, cz), loaded = land.chunks.get(page.key);
       result.required++;
       if (loaded?.detail) { result.ready++; continue; }
@@ -314,17 +284,14 @@ export function createWorldDiagnostics() {
       cores.set(tiles, core);
       if (cores.size > CAPACITY) cores.delete(cores.keys().next().value);
       const neighbors = FACE.map(([dx, dy, dz]) => land.chunks.get(coord(place.cx + dx, place.cz + dz, place.cy + dy)));
-      if (lastBoundary?.core !== core || lastBoundary.macro !== chunk.macro ||
-          neighbors.some((page, d) => page?.tiles !== lastBoundary.tiles[d] || page?.macro !== lastBoundary.themes[d])) {
-        lastBoundary = { core, macro: chunk.macro, tiles: neighbors.map(page => page?.tiles), themes: neighbors.map(page => page?.macro),
-          snapshot: boundarySnapshot(core, neighbors, chunk.macro) };
+      const halo=neighborPages(land.chunks,place.cx,place.cy,place.cz,coord);
+      if (lastBoundary?.core !== core || halo.some((page,i)=>page!==lastBoundary.halo[i])) {
+        lastBoundary = { core, halo, snapshot: boundarySnapshot(core, neighbors, halo) };
       }
       district = districtSnapshot(place, chunk, core, lastBoundary.snapshot);
     }
-    // A vertex at a district edge can depend on the diagonal page as well.
-    const halo = [-1, 0, 1].flatMap(dz => [-1, 0, 1].map(dx => land.chunks.get(coord(place.cx + dx, place.cz + dz, place.cy))));
-    if (lastColumnScan?.key !== place.key || halo.some((page, i) => page !== lastColumnScan.halo[i])) {
-      lastColumnScan = { key: place.key, halo, snapshot: scanColumns(land, place) };
+    if (lastColumnScan?.key !== place.key || lastColumnScan.tiles!==chunk?.tiles) {
+      lastColumnScan = { key: place.key, tiles:chunk?.tiles, snapshot: scanColumns(land, place) };
     }
     const columns = { ...nearbyColumns(land, [focused.x, focused.y, focused.z], { vertex, position: hitPosition }),
       district: lastColumnScan.snapshot };

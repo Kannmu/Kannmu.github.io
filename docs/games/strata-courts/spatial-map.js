@@ -12,10 +12,15 @@ export function cellAtLevel(chunk, x, level, z) {
 export function mapLayer(chunk, level) {
   const y = level - chunk.cy * SIZE;
   if (y < 0 || y >= SIZE || (chunk.skyline && !chunk.detail)) return;
+  let layers = plans.get(chunk.tiles);
+  if (!layers) plans.set(chunk.tiles, layers = []);
+  if (y in layers) return layers[y];
   let slots;
   for (let z = 0; z < SIZE; z++) for (let x = 0; x < SIZE; x++) {
     const word = chunk.tiles[cellIndex(x, y, z)];
     if (word) (slots ??= []).push(decodeTile(word, x, y, z));
   }
-  return slots;
+  return layers[y] = slots;
 }
+
+const plans = new WeakMap();

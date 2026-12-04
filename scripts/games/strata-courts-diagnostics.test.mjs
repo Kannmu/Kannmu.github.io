@@ -7,14 +7,14 @@ import { generate } from '../../docs/games/strata-courts/district-native-job.js'
 import { KIT_MODULES } from '../../docs/games/strata-courts/kit-catalog.js';
 import { cellIndex, coord, packTile, SIZE } from '../../docs/games/strata-courts/world-native-grid.js';
 
-const asset = (role, ports, style) => KIT_MODULES.find(a => a.role === role && a.ports === ports && a.style === style);
-const gallery = asset('gallery', 5, 0), mass = asset('mass', 0, 0);
+const asset = role => KIT_MODULES.find(a => a.signature===0x5555 && a.role===role);
+const gallery = asset('room');
 const page = (cx, cy, cz, entries = [], options = {}) => {
   const tiles = new Uint16Array(SIZE ** 3);
   for (const [x, y, z, word] of entries) tiles[cellIndex(x, y, z)] = word;
   return { cx, cy, cz, tiles, detail: true, macro: 'skylight', ...options };
 };
-const player = { x: -2, footY: -27.75, z: -14, grounded: true };
+const player = { x: -4, footY: -28, z: -16, grounded: true };
 const face = (model, direction) => model.faces.find(f => f.direction === direction);
 
 function probe(land, explorer = player) {
@@ -24,8 +24,8 @@ function probe(land, explorer = player) {
 
 test('reads a negative XYZ tile, its resolved recipe, joined ports and bearing patch', () => {
   const land = new NativeLand();
-  const word = packTile(gallery.id, 1, 0x35);
-  const lower = packTile(mass.id, 0, 0);
+  const word = packTile(gallery.id, 1, 5, 1);
+  const lower = packTile(gallery.id, 0, 0);
   const chunk = page(-1, -1, -1, [[7, 1, 4, word], [6, 1, 4, word], [7, 0, 4, lower]]);
   land.install(chunk);
   const revision = land.revision;
@@ -40,13 +40,14 @@ test('reads a negative XYZ tile, its resolved recipe, joined ports and bearing p
   assert.equal(model.packedWord, word);
   assert.equal(model.asset.name, gallery.name);
   assert.equal(model.asset.rotationDegrees, 90);
-  assert.equal(model.asset.cornerMask, 5);
-  assert.equal(model.asset.trimVariant, 3);
+  assert.deepEqual(model.asset.corners, Array(8).fill(1));
+  assert.equal(model.asset.mirror, true);
+  assert.equal(model.asset.micro, 5);
   assert.equal(model.primitive.waterInstructions, 0);
   assert.equal(model.primitive.solidInstructions, model.primitive.instructionCount);
   assert.match(model.primitive.signature, /^[0-9a-f]{8}$/);
   assert.equal(Object.values(model.primitive.kindCounts).reduce((a, n) => a + n, 0), model.primitive.instructionCount);
-  assert.deepEqual(model.paths, { declared: ['east', 'west'], verified: ['west'], unverified: ['east'], oppositePairs: [] });
+  assert.deepEqual(model.paths, { declared: ['north','east','south','west'], verified: ['west'], unverified: ['east'], oppositePairs: [] });
   assert.equal(face(model, 'west').connection, 'walk');
   assert.equal(face(model, 'east').status, 'unverified');
   assert.equal(face(model, 'east').neighborStatus, 'missing');
@@ -55,9 +56,9 @@ test('reads a negative XYZ tile, its resolved recipe, joined ports and bearing p
   assert.equal(model.support.status, 'matched');
   assert.equal(model.support.missingPatch, 0);
   assert.deepEqual([world.district.occupancy.occupied, world.district.occupancy.air], [3, 509]);
-  assert.equal(world.district.routes.cells, 2);
-  assert.equal(world.district.routes.components, 1);
-  assert.equal(world.district.routes.unverifiedExits, 1);
+  assert.equal(world.district.routes.cells, 3);
+  assert.equal(world.district.routes.components, 2);
+  assert.equal(world.district.routes.unverifiedExits, 2);
   assert.equal(world.district.quality.unverifiedInterfaces, 384);
   assert.equal(world.district.quality.crossDistrictSocketMismatches, 0);
   assert.deepEqual(JSON.parse(JSON.stringify({ model, world })), { model, world });
@@ -74,22 +75,22 @@ test('reads a negative XYZ tile, its resolved recipe, joined ports and bearing p
   assert.deepEqual(aimed.world.district.key, empty.model.district.key);
   assert.deepEqual(aimed.world.collision, empty.world.collision);
   assert.equal(face(sample().model, 'east').status, 'mismatch');
-  assert.equal(sample().world.district.quality.crossDistrictSocketMismatches, 1);
+  assert.equal(sample().world.district.quality.crossDistrictSocketMismatches, 2);
   assert.equal(sample().world.district.quality.unverifiedInterfaces, 320);
-  assert.equal(sample().world.district.interfaces.byDirection[1].macroStatus, 'mismatch');
+  assert.equal(sample().world.district.interfaces.topology.boundary.faces.mismatches,2);
 
-  land.install(page(0, -1, -1, [[0, 1, 4, word]], { macro: 'colonnade' }));
+  land.install(page(0, -1, -1, [[0, 1, 4, word],[0,0,4,lower]], { macro: 'colonnade' }));
   const connected = sample();
   assert.deepEqual(connected.model.paths.oppositePairs, [['east', 'west']]);
-  assert.equal(connected.world.district.routes.verifiedExits, 1);
+  assert.equal(connected.world.district.routes.verifiedExits, 2);
   assert.equal(connected.world.district.quality.crossDistrictSocketMismatches, 0);
-  assert.equal(connected.world.district.interfaces.byDirection[1].macroStatus, 'compatible');
+  assert.equal(connected.world.district.interfaces.topology.boundary.faces.mismatches,0);
   assert.equal(connected.world.district.checksum, world.district.checksum);
 });
 
 test('counts each local and district interface once and keeps invalid packing distinct from air', () => {
   const land = new NativeLand();
-  const sample = probe(land, { x: 2, z: 2, footY: 0 });
+  const sample = probe(land, { x: 0, z: 0, footY: 0 });
   assert.equal(sample().world.district.status, 'missing');
   land.install(page(0, 0, 0));
   const plain = sample();
@@ -120,23 +121,21 @@ test('counts each local and district interface once and keeps invalid packing di
   assert.equal(changed.model.primitive.signature, item.model.primitive.signature);
 });
 
-test('full assembly rules reject matching profiles that would form a sealed pocket', () => {
-  const land = new NativeLand(), room = asset('room', 1, 0), hall = asset('hall', 1, 0);
-  land.install(page(0, 0, 0, [[3, 3, 3, packTile(room.id, 0, 0)], [3, 3, 2, packTile(hall.id, 2, 0)]]));
-  const { model } = probe(land, { x: 14, z: 14, footY: 12.25 })();
-  const north = face(model, 'north');
-  assert.equal(north.socket, 'arch');
-  assert.equal(north.neighborSocket, 'arch');
-  assert.equal(north.sideProfileFits, true);
-  assert.equal(north.status, 'mismatch');
-  assert.equal(north.connection, null);
+test('identical eight corners do not license a stair below an uncut floor', () => {
+  const land = new NativeLand(), stair = asset('stair'), upper = asset('room');
+  land.install(page(0, 0, 0, [[3,3,3,packTile(stair.id)], [3,4,3,packTile(upper.id)]]));
+  const sample=probe(land,{x:12,z:12,footY:12});
+  const lower=sample().model, top=sample([3,4,3]).model;
+  assert.deepEqual(lower.asset.corners,top.asset.corners);
+  assert.equal(face(lower,'up').status,'mismatch');
+  assert.equal(face(lower,'up').connection,null);
 });
 
 test('reports actual load requirements across negative horizontal bounds and a waiting band', () => {
   const land = new NativeLand();
   land.install(page(-1, 0, -1));
   land.install(page(0, 1, -1, [], { detail: false }));
-  const explorer = { x: -.05, z: -.05, footY: 31.7, collisionHeight: 1.8, waitingForBand: -1, pending: true };
+  const explorer = { x: -2.05, z: -2.05, footY: 29.7, collisionHeight: 1.8, waitingForBand: -1, pending: true };
   const { world: { collision } } = probe(land, explorer)();
   assert.equal(collision.required, 12);
   assert.equal(collision.ready, 1);

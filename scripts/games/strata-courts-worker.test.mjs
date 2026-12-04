@@ -47,3 +47,14 @@ test('the native worker transfers one tile volume, sufficient for rendering and 
   const next = await request({ id: 18, seed: 'sun-court', cx: 0, cz: 0, cy: 0, detail: false });
   assert.deepEqual(chunk.tiles, next.chunk.tiles, 'detail and transfer do not change the WFC solution');
 });
+
+test('cooperative cancellation never installs a half-solved district', async()=>{
+  const {generate,generateCooperatively}=await import('../../docs/games/strata-courts/district-native-job.js');
+  const job={cx:2,cy:-1,cz:1,seed:'cooperative',detail:true};
+  let slices=0;
+  assert.equal(await generateCooperatively(job,()=>++slices<2),undefined);
+  assert.ok(slices>=2);
+  const completed=await generateCooperatively(job);
+  generate({...job,seed:'evict-cooperative'});
+  assert.deepEqual(completed.tiles,generate(job).tiles,'discarding speculative work cannot alter the cold solution');
+});

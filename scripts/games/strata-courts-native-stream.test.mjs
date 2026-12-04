@@ -40,7 +40,7 @@ test('all eight chunks at an XYZ join get collision; an existing far chunk upgra
     for(let i=0;i<180;i++){stream.pump();if(!worker.pending)break;worker.complete();}
     assert.equal(stream.inFlight.size,0);
   }
-  stream.focus(-.1,-.1,{y:-.1,extended:true}); settle();
+  stream.focus(-2.1,-2.1,{y:-2.1,extended:true}); settle();
   for(const x of [-1,0])for(const y of [-1,0])for(const z of [-1,0]){
     assert.ok(land.chunks.get(coord(x,z,y))?.detail);
   }
@@ -73,7 +73,7 @@ test('separately budgets nearby and distant slots even at signed world positions
 
 test('vista advances after three-dimensional coverage and prioritizes actual fall velocity',()=>{
   const {stream,land,ranges,worker}=fixture();
-  stream.focus(16,16,{y:16,extended:true});
+  stream.focus(14,14,{y:14,extended:true});
   const initial=ranges.at(-1);
   for(const [x,y,z] of [[-1,0,0],[1,0,0],[0,1,0],[0,0,-1],[0,0,1]]) land.install({cx:x,cz:z,cy:y});
   stream.updateVista(); assert.equal(ranges.at(-1),initial);
@@ -82,5 +82,15 @@ test('vista advances after three-dimensional coverage and prioritizes actual fal
   stream.focus(16,16,{y:2,vy:-15,extended:true});
   const firstVertical=[...stream.wanted.values()].find(c=>c.cy!==0);
   assert.equal(firstVertical.cy,-1);assert.ok(firstVertical.detail);
+  stream.dispose();
+});
+
+test('turning in place reprioritizes the forward neighborhood without displacing collision pages',()=>{
+  const {stream}=fixture();
+  stream.focus(14,14,{y:14,yaw:0,extended:true});
+  const rank=z=>[...stream.wanted.keys()].indexOf(coord(0,z));
+  assert.ok(rank(-1)<rank(1));assert.ok(stream.wanted.get(coord(0,0)).detail);
+  stream.focus(14,14,{y:14,yaw:Math.PI,extended:true});
+  assert.ok(rank(1)<rank(-1));assert.ok(stream.wanted.get(coord(0,0)).detail);
   stream.dispose();
 });

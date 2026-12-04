@@ -1,6 +1,6 @@
 import { mapLayer } from './spatial-map.js';
 import { KIT_MODULES } from './kit-catalog.js';
-import { DIRECTIONS, LEVEL, SIZE, TILE, WIDTH, tileId } from './world-native-grid.js';
+import { DIRECTIONS, SIZE, TILE, bandAt, bandBase, cellAt, tileId } from './world-native-grid.js';
 
 const fills = {
   street: '#78828b', court: '#acb1b5', canal: '#344751', room: '#46545d', gallery: '#69757e',
@@ -26,7 +26,7 @@ export class PlanMap {
   breakTrail() { this.segmentStart = true; }
 
   record({ x, z, footY }) {
-    const level = Math.round(footY / LEVEL), last = this.trail[(this.steps - 1) & (TRAIL_SIZE - 1)];
+    const level = cellAt(footY), last = this.trail[(this.steps - 1) & (TRAIL_SIZE - 1)];
     const gap = last ? Math.hypot(x - last.x, z - last.z) : Infinity;
     if (!this.segmentStart && level === last?.level && gap < 1.15) return;
     this.trail[this.steps++ & (TRAIL_SIZE - 1)] = { x, z, level, join: !this.segmentStart && gap < 10 };
@@ -38,8 +38,8 @@ export class PlanMap {
   }
 
   layerAt(land, pose) {
-    const height = Math.round(pose.footY / LEVEL);
-    const cx = Math.floor(pose.x / WIDTH), cz = Math.floor(pose.z / WIDTH);
+    const height = cellAt(pose.footY);
+    const cx = bandAt(pose.x), cz = bandAt(pose.z);
     const nearby = `${land.revision}/${cx}/${cz}/${height}`;
     const picker = this.picker;
     if (nearby !== this.nearby) {
@@ -89,20 +89,17 @@ export class PlanMap {
     const toZ = z => (z - pose.z) * unit + height / 2;
 
     for (const c of land.chunks.values()) {
-      const ox = toX(c.cx * WIDTH), oz = toZ(c.cz * WIDTH);
+      const ox = toX(bandBase(c.cx)), oz = toZ(bandBase(c.cz));
       if (ox > width || oz > height || ox + SIZE * tile < 0 || oz + SIZE * tile < 0) continue;
-      if (layer !== 0) {
-        ctx.fillStyle = '#24383b';
-        // A faint neighboring floor gives context to stacked paths without
-        // marking that floor as an exit or a route on the selected layer.
-        const reference = mapLayer(c, layer - 1) ?? mapLayer(c, layer + 1) ?? mapLayer(c, 0);
-        reference?.forEach(cell => ctx.fillRect(ox + cell.x * tile, oz + cell.z * tile, tile + .2, tile + .2));
-      }
       const slots = mapLayer(c, layer);
       slots?.forEach(cell => {
         const x = ox + cell.x * tile, z = oz + cell.z * tile;
-        ctx.fillStyle = fills[cell.kind] ?? '#324550';
-        ctx.fillRect(x, z, tile + .2, tile + .2);
+        for (let q = 0; q < 4; q++) {
+          const bit=1<<q, floor=cell.floorMask&bit, wall=cell.corners[q+4]===2;
+          if(!floor&&!wall) continue;
+          ctx.fillStyle = wall ? fills.solid : cell.wetMask&bit ? fills.canal : cell.kind==='canal' ? fills.terrace : fills[cell.kind] ?? fills.street;
+          ctx.fillRect(x + (q & 1)*tile/2, z + (q >> 1)*tile/2, tile/2+.15, tile/2+.15);
+        }
       });
       slots?.forEach(cell => {
         if (!cell.ports) return;
@@ -114,8 +111,11 @@ export class PlanMap {
         for (let d = 0; d < 4; d++) {
           if (!(cell.ports & (1 << d))) continue;
           const [dx, dz] = DIRECTIONS[d];
-          ctx.moveTo(x, z);
-          ctx.lineTo(x + dx * tile * .51, z + dz * tile * .51);
+          // A half-width port is centered on its open half-face, not the wall edge.
+          const lane=cell.lanes[d], skew=lane===3?0:lane===1?-.25:.25;
+          const u=x+Math.abs(dz)*tile*skew, v=z+Math.abs(dx)*tile*skew;
+          ctx.moveTo(u, v);
+          ctx.lineTo(u + dx * tile * .5, v + dz * tile * .5);
         }
         ctx.stroke();
         if (stairs) {

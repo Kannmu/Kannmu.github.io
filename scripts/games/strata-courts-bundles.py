@@ -2,6 +2,7 @@
 import argparse
 import gzip
 import json
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -46,6 +47,13 @@ def build(write):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, target)
         (source / 'package.json').write_text('{"type":"module"}', encoding='utf-8')
+        # WGSL has no string literals; remove line comments and whitespace
+        # around single delimiters without joining identifiers or operators.
+        shader = '\n'.join((GAME / name).read_text(encoding='utf-8') for name in SHADERS)
+        shader = re.sub(r'//[^\n]*', '', shader)
+        shader = re.sub(r'\s*([,;:{}()\[\]])\s*', r'\1', shader)
+        shader = re.sub(r'\s+', ' ', shader).strip()
+        (source / 'shader-source.js').write_text('export const shaderSource=()=>'+json.dumps(shader), encoding='utf-8')
         for entry, target in ENTRIES.items():
             output = base / (target + '.min.js')
             meta = output.with_suffix('.json')
@@ -58,12 +66,10 @@ def build(write):
                 raise SystemExit(f'Unexpected Three.js runtime in {output.name}')
             products[output.name] = data
 
-    # Inline WGSL is already counted in the renderer; fetched WGSL is served as-is.
+    # Includes the actual shader code sent to createShaderModule, not just its JS loader.
     renderer = {RENDER_BUNDLE: products[RENDER_BUNDLE]}
-    for name in SHADERS:
-        path = GAME / name
-        if path.is_file():
-            renderer[name] = path.read_bytes()
+    if b'@compute' not in renderer[RENDER_BUNDLE] or b'sdf-scene.wgsl' in renderer[RENDER_BUNDLE]:
+        raise SystemExit('Renderer must embed its shader library.')
     total = sum(map(len, renderer.values()))
     wire = sum(len(gzip.compress(data, compresslevel=9, mtime=0)) for data in renderer.values())
     print('Renderer bytes: ' + ', '.join(f'{name} {len(data):,}' for name, data in renderer.items()))
