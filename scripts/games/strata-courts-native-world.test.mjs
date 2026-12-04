@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { generateDistrict, decodeTile, stateForTile } from '../../docs/games/strata-courts/world-native.js';
-import { FACE, OPPOSITE, cellIndex, tileId } from '../../docs/games/strata-courts/world-native-grid.js';
+import { FACE, OPPOSITE, cellIndex, tileId, tileMicro, tileTurn } from '../../docs/games/strata-courts/world-native-grid.js';
 import { STATES, COMPAT, fits, socketFits } from '../../docs/games/strata-courts/world-native-rules.js';
 import { macroField, MACRO_COMPAT } from '../../docs/games/strata-courts/world-native-macro.js';
 import { seedWord } from '../../docs/games/strata-courts/world-native-hash.js';
@@ -77,6 +77,28 @@ test('independent 3D windows match in randomized order and preserve real travers
   for(const kind of ['air','water','bridge','stair','landing','roof','room','mass','court']) assert.ok(roles[kind]>0);
   ms.sort((a,b)=>a-b);
   t.diagnostic(JSON.stringify({districts:ms.length,cells:ms.length*512,faces,interdistrict,ids:ids.size,roles,stairHeights:columns.size,routes,p50_ms:ms[40],p95_ms:ms[76]}));
+});
+
+test('rotated, independently loaded column quadrants agree on their shared lattice profile',()=>{
+  const corners=new Map();let shared=0,crossings=0;const profiles=new Set();
+  for(const cx of [0,-1])for(const cz of [0,-1]){
+    const chunk=generateDistrict('seam-audit',cx,cz,0,{home:false});
+    visit(chunk,(w,x,y,z)=>{
+      if(!w) return;
+      const a=KIT_MODULES[tileId(w)];
+      if(!(['terrace','court','flight-mid'].includes(a.role)||a.role==='support'&&a.style===1))return;
+      for(let j=0;j<4;j++){
+        let dx=j&1,dz=j>>1;
+        for(let r=0;r<tileTurn(w);r++) [dx,dz]=[1-dz,dx];
+        const key=pos(x+dx,y,z+dz),profile=(tileMicro(w)>>j)&1,old=corners.get(key);
+        if(old){assert.equal(old.profile,profile,key);shared++;if(old.cx!==cx||old.cz!==cz)crossings++;}
+        else corners.set(key,{profile,cx,cz});
+        profiles.add(profile);
+      }
+    });
+  }
+  assert.ok(shared>100&&crossings>10);
+  assert.equal(profiles.size,2);
 });
 
 test('large signed coordinates use the high word on all three axes and match remote neighbors',()=>{

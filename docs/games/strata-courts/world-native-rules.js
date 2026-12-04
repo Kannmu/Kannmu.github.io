@@ -1,4 +1,4 @@
-import { KIT_MODULES } from './kit-catalog.js';
+import { KIT_MODULES, hasWindow } from './kit-catalog.js';
 import { FACE, OPPOSITE, rotateMask } from './world-native-grid.js';
 
 // A socket describes the exposed part of a face, not just its walkable bit.
@@ -35,7 +35,7 @@ function sideSocket(a, local) {
     if (['gallery','arcade','court','terrace','bridge'].includes(a.role)) return WIDE;
     return a.style===2 ? BROAD_ARCH : ARCH;
   }
-  if (enclosed.has(a.role) || (a.role==='landing' || a.role==='stair' && (local&1)) && !(a.style&1)) return WINDOW;
+  if (hasWindow(a, local)) return WINDOW;
   if (a.role==='bridge') return RAIL;
   if (a.role==='court'||a.role==='terrace') return COURT;
   if ((a.role==='stair'||a.role==='landing') && a.style&1) return RAIL;
@@ -69,36 +69,58 @@ export const WORDS=Math.ceil(STATES.length/32);
 export const bitset = () => new Uint32Array(WORDS);
 const setBit = (bits,i) => {bits[i>>>5] |= 1<<(i&31);};
 export const hasBit = (bits,i) => Boolean(bits[i>>>5] & 1<<(i&31));
-function pair(a,b,d) {
-  if (d===5) return pair(b,a,4);
-  if (d===4) {
-    if(a.skylight) return b.role==='air';
-    if(a.role==='vault-bay'||b.role==='vault-crown') return a.role==='vault-bay'&&b.role==='vault-crown'&&a.quarter===b.quarter;
-    if(a.up==='half-flight'||b.down==='half-flight') return a.up==='half-flight'&&b.down==='half-flight'&&a.subturn===b.subturn;
-    if (a.up==='flight' || b.down==='flight') return a.up==='flight' && b.down==='flight' && a.flight===b.flight && rotateMask(a.ports,2)===b.ports;
-    return b.down!=='load' || (a.up==='bearing' && (a.contactTop & b.loadFoot)===b.loadFoot);
-  }
-  const back=OPPOSITE[d], side=1<<d, other=1<<back;
-  for(const [s,n,dir] of [[a,b,d],[b,a,back]]) if(s.quarter>=0) {
-    const local=(dir-s.quarter)&3;
-    if((local===1||local===2) && (n.role!==s.role || n.quarter!==((s.quarter+(local===1?1:3))&3))) return false;
-  }
-  if (!socketFits(a.faces[d],b.faces[back])) return false;
-  if(a.faces[d]===SOCKET.WADE && b.role!=='stair' || b.faces[back]===SOCKET.WADE && a.role!=='stair') return false;
-  // Do not join two one-port rooms into an isolated two-bay pocket. Compound
-  // flights use their own height sockets and can continue through one side port.
-  if((a.ports&side)&&(b.ports&other)&&enclosed.has(a.role)&&enclosed.has(b.role)&&
-     !(a.ports&(a.ports-1))&&!(b.ports&(b.ports-1)))return false;
-
-  if((a.scenic&side) && !(exterior.has(b.role)||b.openPier) || (b.scenic&other) && !(exterior.has(a.role)||a.openPier)) return false;
-  // A projecting span is seated at its butt; a bridge needs both abutments.
-  const needsAbut = (s,dir,bit) => s.anchor===dir || (s.role==='bridge' && Boolean(s.ports & bit));
-  const seated=s=>s.up==='bearing' && s.down==='load';
-  return !(needsAbut(a,d,side) && !seated(b) || needsAbut(b,back,other) && !seated(a));
+function describeFaces(s) {
+  const {role,ports,up,down,quarter,subturn}=s;
+  const exposed=exterior.has(role)||s.openPier;
+  const seated=up==='bearing'&&down==='load';
+  const singleDoor=enclosed.has(role)&&!(ports&(ports-1));
+  const sides=s.faces.map((socket,d)=>{
+    const bit=1<<d,local=(d-quarter)&3;
+    return {
+      socket, exposed, seated, acceptsWade:role==='stair',
+      needsView:socket===WINDOW||Boolean(s.scenic&bit),
+      pocketDoor:singleDoor&&Boolean(ports&bit),
+      needsAbutment:s.anchor===d||role==='bridge'&&Boolean(ports&bit),
+      vaultPart:quarter>=0?role:null, quarter,
+      mateQuarter:quarter>=0&&(local===1||local===2)?(quarter+(local===1?1:3))&3:-1,
+    };
+  });
+  return [...sides,{
+    skylight:s.skylight, vault:role==='vault-bay'?quarter:-1,
+    halfFlight:up==='half-flight'?subturn:-1,
+    fullFlight:up==='flight'?(s.flight<<4)|rotateMask(ports,2):-1,
+    bearing:up==='bearing', contact:s.contactTop,
+  },{
+    air:role==='air', vault:role==='vault-crown'?quarter:-1,
+    halfFlight:down==='half-flight'?subturn:-1,
+    fullFlight:down==='flight'?(s.flight<<4)|ports:-1,
+    load:down==='load', foot:s.loadFoot,
+  }];
 }
-export const COMPAT = STATES.map(a=>OPPOSITE.map((_,d)=>{
+function sideRequirementsMet(a,b) {
+  return (a.mateQuarter<0 || (a.vaultPart===b.vaultPart && a.mateQuarter===b.quarter)) &&
+    (a.socket!==SOCKET.WADE || b.acceptsWade) &&
+    (!a.needsView || b.exposed) && (!a.needsAbutment || b.seated);
+}
+function sideFits(a,b) {
+  // Do not join two one-port enclosed bays into an isolated pocket.
+  return socketFits(a.socket,b.socket) && !(a.pocketDoor&&b.pocketDoor) &&
+    sideRequirementsMet(a,b) && sideRequirementsMet(b,a);
+}
+function stackFits(top,bottom) {
+  if (top.skylight) return bottom.air;
+  if (top.vault>=0||bottom.vault>=0) return top.vault===bottom.vault;
+  if (top.halfFlight>=0||bottom.halfFlight>=0) return top.halfFlight===bottom.halfFlight;
+  if (top.fullFlight>=0||bottom.fullFlight>=0) return top.fullFlight===bottom.fullFlight;
+  return !bottom.load || (top.bearing && (top.contact&bottom.foot)===bottom.foot);
+}
+const faceDescriptors=STATES.map(describeFaces);
+const matchFace=[sideFits,sideFits,sideFits,sideFits,stackFits,(a,b)=>stackFits(b,a)];
+export const COMPAT = faceDescriptors.map(faces=>OPPOSITE.map((back,d)=>{
   const bits=bitset();
-  for (const b of STATES) if (pair(a,b,d)) setBit(bits,b.id);
+  for (let b=0;b<faceDescriptors.length;b++) {
+    if (matchFace[d](faces[d],faceDescriptors[b][back])) setBit(bits,b);
+  }
   return bits;
 }));
 export const fits=(a,b,d)=>hasBit(COMPAT[a][d],b);

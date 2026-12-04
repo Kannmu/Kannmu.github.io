@@ -1,12 +1,11 @@
 import { SIZE, cellIndex, coord } from './world-native-grid.js';
-import { modules, ops, primitives, primitiveDistance, distance, PIER_RINGS, sdCyl } from './sdf-kit.js';
+import { modules, ops, primitives, primitiveDistance, distance, pierDistance, pierRadius, soffitY } from './sdf-kit.js';
 import { KIT_WATER } from './kit-catalog.js';
 import { WalkingLand, Explorer, RADIUS } from './walking.js';
 export { EYE } from './walking.js';
 export { Explorer as NativeExplorer };
 const cell=v=>Math.floor(v/4), chunk=v=>Math.floor(v/8), EPS=.00001;
 const offsets=[[0,0],...Array.from({length:16},(_,i)=>[Math.cos(i*Math.PI/8),Math.sin(i*Math.PI/8)])];
-const segmentCylinder=(r,lo,hi,cy,half,rad)=>sdCyl(r,Math.max(lo-cy,cy-hi,0),rad,half);
 export class NativeLand extends WalkingLand {
   install(c){if(!(c.tiles instanceof Uint16Array)||c.tiles.length!==SIZE**3)throw RangeError('Invalid tile volume');return super.install(c);}
   word(x,y,z,detail){const c=this.chunks.get(coord(chunk(x),chunk(z),chunk(y)));return c&&(!detail||c.detail)?c.tiles[cellIndex(x&7,y&7,z&7)]:-1;}
@@ -69,16 +68,20 @@ export class NativeLand extends WalkingLand {
         // A tangent floor/ceiling should not consume the horizontal sweep budget.
         if(cy+half<=lo-4*y+EPS*8||cy-half>=hi-4*y-EPS*8)continue;
         const q=Math.max(l,Math.min(h,cy));let d;
-        if(type===3){
-          const radius=Math.hypot(u-primitives[a],v-primitives[a+2]),arg=primitives[a+7];
-          d=segmentCylinder(radius,l,h,cy,half,arg);
-          for(const [end,rad] of PIER_RINGS){
-            d=Math.min(d,segmentCylinder(radius,l,h,cy+half-end/2,end/2,rad));
-            d=Math.min(d,segmentCylinder(radius,l,h,cy-half+end/2,end/2,rad));
-          }
+        if(type===14){
+          // A thin flight can sit between all three generic capsule sample heights.
+          const depth=primitives[a+6],z=v-primitives[a+2],base=primitives[a+7];
+          const tread=Math.max(0,Math.min(18,Math.floor((depth-z)*19/(2*depth))));
+          const top=base+tread*(2*half-base)/18;
+          const middle=(top+Math.max(0,soffitY(z,half,depth,base)))*.5;
+          d=primitiveDistance(op,u,Math.max(l,Math.min(h,middle)),v,word);
+        }else if(type===3||type===12){
+          const px=primitives[a],pz=primitives[a+2];
+          const rad=type===12?pierRadius(px,pz,primitives[a+7],word):primitives[a+7];
+          d=pierDistance(u-px,v-pz,l,h,cy,half,rad,type===12?(px===0?1:-1):0,type===12?(pz===0?1:-1):0);
         }else{
-          d=primitiveDistance(op,u,q,v);
-          if(type!==0&&type!==8&&type!==9)d=Math.min(d,primitiveDistance(op,u,l,v),primitiveDistance(op,u,h,v));
+          d=primitiveDistance(op,u,q,v,word);
+          if(type!==0&&type!==8&&type!==9)d=Math.min(d,primitiveDistance(op,u,l,v,word),primitiveDistance(op,u,h,v,word));
         }
         best=Math.min(best,d);
       }

@@ -65,7 +65,14 @@ function world(word) {
         if(score<best){best=score;v=candidate;}
       }
     }
-    stats.detailObservations++; return packTile(v.id,v.turn,at(word,x,y,z,28873)>>>26);
+    // A vertex belongs to the lattice, not to the tile or its rotation.
+    let corners=0;
+    if(v.support==='four-column' || s.role==='flight-mid') for(let j=0;j<4;j++) {
+      let dx=j&1,dz=j>>1;
+      for(let r=0;r<v.turn;r++) [dx,dz]=[1-dz,dx];
+      corners|=(at(word,x+dx,y,z+dz,73249)>>>31)<<j;
+    }
+    stats.detailObservations++; return packTile(v.id,v.turn,corners|(at(word,x,y,z,28873)>>>30)<<4);
   });
   active={word,solve,detail,cells,macro,stats};return active;
 }

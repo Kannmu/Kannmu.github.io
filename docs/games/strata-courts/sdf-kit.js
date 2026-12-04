@@ -1,6 +1,6 @@
 // All coordinates are metres in the unrotated WFC socket. Instructions are interned:
 // each module owns a short list of indices, not a copy of every wall or pier.
-import { KIT_MODULES, KIT_WATER, KIT_WATER_BED, KIT_WATER_BANK, waterHalfFor } from './kit-catalog.js';
+import { KIT_MODULES, KIT_WATER, KIT_WATER_BED, KIT_WATER_BANK, waterHalfFor, hasWindow } from './kit-catalog.js';
 const shapes=[], references=[], headers=[], intern=new Map();
 const put=(kind,x,y,z,hx,hy,hz,arg=0)=>{
   const row=[x,y,z,kind,hx,hy,hz,arg], key=row.join(':');
@@ -9,17 +9,18 @@ const put=(kind,x,y,z,hx,hy,hz,arg=0)=>{
 };
 // 0 box, 1/2 arched wall, 3 turned pier, 4 repeated steps, 5 dome,
 // 6 oculus, 7 water, 8 luminaire, 9 square-cut slab, 10 quarter vault.
+// 11 corbel, 12 lattice pier quadrant, 13 chamfered cap, 14 open stair soffit.
 for(const a of KIT_MODULES){
   const first=references.length,{role:r,ports,style:s}=a;
   const box=(x0,y0,z0,x1,y1,z1,k=0,v=0)=>put(k,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2,(x1-x0)/2,(y1-y0)/2,(z1-z0)/2,v);
   const deck=(y=.25)=>box(0,0,0,4,y,4,9);
-  const edge=(d,y0,y1,width=.28,arch=0)=>{
-    const k=arch?1+(d&1):0;
-    if(d&1) box(d===1?4-width:0,y0,0,d===1?4:width,y1,4,k,arch);
-    else box(0,y0,d===2?4-width:0,4,y1,d===2?4:width,k,arch);
+  const edge=(d,y0,y1,width=.28,arch=0,cap=false)=>{
+    const k=cap?13:arch?1+(d&1):0,arg=cap?(d&1?1:-1):arch;
+    if(d&1) box(d===1?4-width:0,y0,0,d===1?4:width,y1,4,k,arg);
+    else box(0,y0,d===2?4-width:0,4,y1,d===2?4:width,k,arg);
   };
   const pier=(x,z,top=4,base=0)=>put(3,x,(top+base)/2,z,.34,(top-base)/2,.34,.197+.019*(s%3));
-  const posts=(base=0,top=4)=>{for(const x of [.5,3.5])for(const z of [.5,3.5])pier(x,z,top,base);};
+  const posts=(base=0,top=4)=>{for(const x of [0,4])for(const z of [0,4])put(12,x,(top+base)/2,z,.34,(top-base)/2,.34,.197);};
   // The full width of every capital bears on a ring beam. The bay behind
   // the beam is recessed; adjacent decks meet on square (unbevelled) faces.
   const cornice=()=>{for(const z of [0,3.14])box(0,3.72,z,4,4,z+.86,9);for(const x of [0,3.14])box(x,3.72,.86,x+.86,4,3.14,9);};
@@ -40,7 +41,7 @@ for(const a of KIT_MODULES){
     const full=r==='stair', high=r==='flight-high', z0=full?.72:0;
     const base=high?2.25:.25, top=high||full?4:2.25;
     // arg is the first tread height. n follows from the length of the run.
-    box(.52,0,z0,3.48,top,4,4,base);
+    box(.52,0,z0,3.48,top,4,full&&(s&1)?14:4,base);
     for(const x of [.40,3.48])box(x,0,z0,x+.12,Math.min(top+.75,4),4,4,base+.75);
     if(full){edge(0,0,4);if(!(s&1)){edge(1,0,4);edge(3,0,4);edge(2,0,4,.28,1.18);}}
   }else if(r==='landing'||r==='flight-cap'){
@@ -64,12 +65,13 @@ for(const a of KIT_MODULES){
     for(let d=0;d<4;d++){
       const open=ports&(1<<d);
       if(enclosed){
-        const window=!open&&(a.lookout&&d===2||r==='room'&&ports===0);
+        const window=hasWindow(a,d);
         edge(d,.25,4,.28,open||window?1.18:0);
         if(window)edge(d,.25,1.38);
         if(r!=='room')edge(d,3.72,4,.86);
-        if(open&&s%3===2)edge(d,2.05,3.64,.36,1.18);
-      }else if(!open){edge(d,.25,1.08,.14);edge(d,1.08,1.18,.16);}
+        // Only the inset arch lining varies; the opening through the wall stays fixed.
+        if(open&&s%3===2)edge(d,2.05,3.64,.36,-1.18);
+      }else if(!open){edge(d,.25,1.08,.14);edge(d,1.08,1.18,.16,0,true);}
     }
     if(r==='room'){box(0,3.75,0,4,4,4,9);if(s!==0||ports===0){lamp=1;box(1.35,3.718,1.83,2.65,3.75,2.17,8);}}
     if(a.hand){const x=a.hand==='left'?.8:2.32;box(0,3.56,0,4,4,.81);box(0,3.56,2.02,4,4,4);box(0,3.56,.81,x,4,2.02);box(x+.88,3.56,.81,4,4,2.02);}
@@ -83,24 +85,40 @@ export const primitives=new Float32Array(shapes), ops=new Uint32Array(references
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const boxDistance=(a,b,c)=>Math.min(Math.max(a,b,c),0)+Math.sqrt(Math.max(a,0)**2+Math.max(b,0)**2+Math.max(c,0)**2);
 export const PIER_RINGS=[[.20,.34],[.32,.275]];
-export function sdCyl(r,dy,rad,half){
-  const dr=r-rad,vertical=Math.abs(dy)-half;
+function cylindrical(dr,vertical){
   return Math.hypot(Math.max(dr,0),Math.max(vertical,0))+Math.min(Math.max(dr,vertical),0);
 }
-export function primitiveDistance(i,x,y,z){
+export function pierRadius(x,z,base,word){
+  return base+.020*((word>>>(10+(x===4?1:0)+(z===4?2:0)))&1);
+}
+// Signed distance from a vertical segment to the disk sector and its caps.
+export function pierDistance(x,z,lo,hi,cy,half,rad,cx=0,cz=0){
+  const u=x*cx,v=z*cz,clip=cx!==0;
+  const gap=clip&&(u<0||v<0)?Math.hypot(Math.min(u,0),Math.min(v,0)):0;
+  const r=gap?Math.hypot(Math.max(u,0),Math.max(v,0)):Math.hypot(x,z);
+  const section=(radius,y,h)=>{
+    const d=r-radius;
+    const radial=!clip?d:gap?Math.hypot(gap,Math.max(d,0)):Math.max(d,-u,-v);
+    return cylindrical(radial,Math.max(lo-y,y-hi,0)-h);
+  };
+  let d=section(rad,cy,half);
+  const base=clip?.25:cy-half,top=clip?Math.min(cy+half,3.72):cy+half;
+  for(const [end,radius] of PIER_RINGS)
+    d=Math.min(d,section(radius,base+end/2,end/2),section(radius,top-end/2,end/2));
+  return d;
+}
+export const soffitSlope=(half,run,first)=>(2*half-first)/(2*run);
+export const soffitY=(z,half,run,first)=>first+soffitSlope(half,run,first)*(run-z)-.70;
+export function primitiveDistance(i,x,y,z,word=0){
   const p=primitives; i*=8;
   const X=x-p[i],Y=y-p[i+1],Z=z-p[i+2],k=p[i+3],a=p[i+4],b=p[i+5],c=p[i+6],v=p[i+7];
   const outer=boxDistance(Math.abs(X)-a,Math.abs(Y)-b,Math.abs(Z)-c);
   switch(k){
-    case 1:case 2:return Math.max(outer,v-Math.hypot(k===1?X:Z,Math.max(y-2.02,0)));
-    case 3:{
-      const r=Math.hypot(X,Z),y0=Math.abs(Y);
-      let d=sdCyl(r,y0,v,b);
-      for(const [end,rad] of PIER_RINGS)
-        d=Math.min(d,sdCyl(r,y0-(b-end/2),rad,end/2));
-      return d;
-    }
-    case 4:{const n=c<1.9?19:10,run=2*c/n,rise=(2*b-v)/(n-1),q=c-Z;
+    case 1:case 2:return Math.max(outer,Math.abs(v)+(v<0?.024*(word>>>14):0)-Math.hypot(k===1?X:Z,Math.max(y-2.02,0)));
+    case 3:return pierDistance(X,Z,y,y,p[i+1],b,v);
+    case 12:return pierDistance(X,Z,y,y,p[i+1],b,pierRadius(p[i],p[i+2],v,word),p[i]===0?1:-1,p[i+2]===0?1:-1);
+    case 13:return Math.max(outer,((v>0?Math.abs(X)-a:Math.abs(Z)-c)+Y-b+.024)*.707106781);
+    case 4:case 14:{const n=c<1.9?19:10,run=2*c/n,rise=(2*b-v)/(n-1),q=c-Z;
       const j=clamp(Math.round((q*run+(y-v)*rise)/(run*run+rise*rise)),0,n-1);
       let ds=Infinity;
       for(let m=Math.max(0,j-1);m<=Math.min(n-1,j+1);m++){
@@ -108,7 +126,8 @@ export function primitiveDistance(i,x,y,z){
         ds=Math.min(ds,Math.hypot(u-clamp(u,0,run),w));
         if(m>0)ds=Math.min(ds,Math.hypot(u,w-clamp(w,-rise,0)));
       }
-      return Math.max(outer,ds*(y>v+clamp(Math.floor(q/run),0,n-1)*rise?1:-1));}
+      const step=ds*(y>v+clamp(Math.floor(q/run),0,n-1)*rise?1:-1);
+      return k===14?Math.max(outer,step,(soffitY(Z,b,c,v)-y)/Math.hypot(1,soffitSlope(b,c,v))):Math.max(outer,step);}
     case 5:return Math.max(Math.abs(Math.hypot(X,Y,Z)-a+.065)-.065,-Y,v-Math.hypot(X,Z));
     case 6:return Math.max(outer,v-Math.hypot(X,Z));
     case 10:{const shell=Math.max(Math.hypot(x-4,y+.26),Math.hypot(z-4,y+.26));return Math.max(outer,Math.abs(shell-3.87)-.13);}
@@ -120,7 +139,7 @@ export function distance(word,x,y,z,water=0,skipPiers=false){
   const id=(word&255)-1;if(id<1)return Infinity;
   const t=(word>>8)&3,u=t===1?z:t===2?4-x:t===3?4-z:x,v=t===1?4-x:t===2?4-z:t===3?x:z;
   let best=Infinity;const h=id*4,end=modules[h]+modules[h+1];
-  for(let n=modules[h];n<end;n++){const op=ops[n],kind=primitives[op*8+3];if((kind===7)!==Boolean(water)||skipPiers&&kind===3)continue;
-    best=Math.min(best,primitiveDistance(op,u,y,v));}
+  for(let n=modules[h];n<end;n++){const op=ops[n],kind=primitives[op*8+3];if((kind===7)!==Boolean(water)||skipPiers&&(kind===3||kind===12))continue;
+    best=Math.min(best,primitiveDistance(op,u,y,v,word));}
   return best;
 }

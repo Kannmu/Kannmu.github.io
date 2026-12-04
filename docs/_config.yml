@@ -42,7 +42,7 @@ asset_versions:
   article_reader_js: '7bf03d9f883e'
   post_contents_css: 'cfefecee5270'
   strata_courts_css: 'ffee53cec745'
-  strata_courts_runtime: '3699b321931e'
+  strata_courts_runtime: '7fb03c79ccf1'
   infinite_castle_css: '75c9c689f9fa'
   infinite_castle_runtime: 'd2c1866ee0d7'
 # Keep the publisher in sync with ads.txt and the standalone tools' Vite builds.

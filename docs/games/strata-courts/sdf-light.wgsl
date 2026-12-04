@@ -74,7 +74,7 @@ fn solidProbe(g:vec3i)->bool{
   let word=tileAt(g);if(word<2u){return false;}
   let id=((word&255u)-1u)*4u;let start=table[id];let end=start+table[id+1u];
   for(var j=start;j<end;j++){
-    let s=shapes[table[j]];if(s.c.w!=7.&&density(s,turn(PROBE_CENTER,word)-s.c.xyz)<-.0001){return true;}
+    let s=dressed(shapes[table[j]],word);if(s.c.w!=7.&&density(s,turn(PROBE_CENTER,word)-s.c.xyz)<-.0001){return true;}
   }
   return false;
 }

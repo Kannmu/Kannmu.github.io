@@ -54,6 +54,11 @@ export const KIT_CATALOG = KIT_MODULES;
 export const KIT_DECK = .25;
 export const KIT_CELL = 4;
 
+export function hasWindow(a, d) {
+  return d >= 0 && d < 4 && !(a.ports & (1 << d)) &&
+    (a.role === 'room' && a.ports === 0 ||
+     a.lookout && d === 2 && ['hall', 'room', 'gallery', 'arcade'].includes(a.role));
+}
 
 export const KIT_WATER = .29, KIT_WATER_BED = KIT_WATER - .25, KIT_WATER_BANK = .30, KIT_WATER_HALF = 1.04;
 export const waterHalfFor = asset => asset.style === 2 ? 1.48 : KIT_WATER_HALF;

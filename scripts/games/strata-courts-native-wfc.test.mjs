@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
-import { KIT_MODULES } from '../../docs/games/strata-courts/kit-catalog.js';
+import { KIT_MODULES, hasWindow } from '../../docs/games/strata-courts/kit-catalog.js';
 import { FACE, OPPOSITE, cellIndex, packTile } from '../../docs/games/strata-courts/world-native-grid.js';
 import { integerCache } from '../../docs/games/strata-courts/world-native-cache.js';
-import { COMPOUNDS, MOTIFS, STATES, SOCKET, fits, stateForAsset } from '../../docs/games/strata-courts/world-native-rules.js';
+import { ALL, CERTIFICATE, COMPOUNDS, MOTIFS, STATES, SOCKET, fits, hasBit, stateForAsset } from '../../docs/games/strata-courts/world-native-rules.js';
 import { scaffold } from '../../docs/games/strata-courts/world-native-scaffold.js';
 import { seedWord } from '../../docs/games/strata-courts/world-native-hash.js';
 import { macroField } from '../../docs/games/strata-courts/world-native-macro.js';
@@ -15,6 +15,12 @@ test('all released ids retain their complete ABI; appended pieces have direction
   assert.equal(createHash('sha256').update(JSON.stringify(KIT_MODULES.slice(0,113))).digest('hex'),
     'a1d9a4d5f45476de11fc05ff39bb99eab32549cc348f69faf8bcef23015149e3');
   assert.deepEqual(KIT_MODULES.slice(113,119).map(a=>a.role),['vault-bay','vault-crown','flight-low','flight-mid','flight-high','flight-cap']);
+  assert.equal(STATES.length,197);
+  assert.equal(CERTIFICATE,126);
+  for(const state of STATES) {
+    const privateRole=state.role.startsWith('vault-')||state.role.startsWith('flight-');
+    assert.equal(hasBit(ALL,state.id),!privateRole);
+  }
   const all=new Set();
   for(const rotated of COMPOUNDS) for(const slots of rotated) {
     const pins=new Set();
@@ -34,14 +40,39 @@ test('all released ids retain their complete ABI; appended pieces have direction
   assert.ok(!fits(stateForAsset(117,2),stateForAsset(118,0),4));
 });
 
+test('rotated lookouts and blind rooms use real window sockets, not ordinary walls',()=>{
+  for(const a of KIT_MODULES) for(let turn=0;turn<4;turn++) {
+    const state=STATES[stateForAsset(a.id,turn)];
+    for(let d=0;d<4;d++) assert.equal(state.faces[d]===SOCKET.WINDOW,hasWindow(a,(d-turn)&3),`${a.name} turn ${turn}, face ${d}`);
+  }
+  const asset=(role,style=0)=>KIT_MODULES.find(a=>a.role===role&&a.style===style);
+  const hall=stateForAsset(asset('hall',1).id,0),mass=stateForAsset(asset('mass').id,0);
+  assert.equal(STATES[hall].faces[1],SOCKET.WALL);
+  assert.equal(STATES[hall].faces[2],SOCKET.WINDOW);
+  assert.ok(fits(hall,mass,1));
+  assert.ok(!fits(hall,mass,2));
+  assert.ok(fits(hall,0,2));
+  for(const role of ['stair','landing']) {
+    const state=stateForAsset(asset(role).id,0);
+    assert.equal(STATES[state].faces[1],SOCKET.WALL);
+    assert.ok(fits(state,mass,1));
+  }
+  const blind=KIT_MODULES.find(a=>a.role==='room'&&!a.ports);
+  assert.ok(STATES[stateForAsset(blind.id,0)].faces.every(socket=>socket===SOCKET.WINDOW));
+  assert.ok(!hasWindow(asset('terrace'),2));
+});
+
 test('every real window and every exposed corbel face accepts only an exterior volume',()=>{
   const view=new Set(['air','terrace','court','water']);let windows=0,brackets=0;
   for(const a of STATES) for(let d=0;d<4;d++) {
-    if(a.faces[d]!==SOCKET.WINDOW && !(a.scenic&(1<<d))) continue;
-    if(a.anchor>=0) brackets++;else windows++;
+    const window=a.faces[d]===SOCKET.WINDOW,scenic=Boolean(a.scenic&(1<<d));
+    if(!window&&!scenic) continue;
+    if(window) windows++;
+    if(scenic&&a.anchor>=0) brackets++;
+    assert.ok(fits(a.id,0,d));
     for(const b of STATES) if(fits(a.id,b.id,d)) assert.ok(view.has(b.role)||b.openPier,`${a.role}/${b.role} on ${d}`);
   }
-  assert.ok(windows>100); assert.equal(brackets,12);
+  assert.equal(windows,28); assert.equal(brackets,12);
   for(const a of STATES.filter(s=>s.skylight)) for(const b of STATES) assert.equal(fits(a.id,b.id,4),b.role==='air');
 });
 

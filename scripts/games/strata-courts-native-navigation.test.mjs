@@ -207,7 +207,7 @@ test('an oblique pier contact neither climbs the rings nor locks out retreat',()
   const land=new NativeLand(),tiles=new Uint16Array(512);
   tiles[cellIndex(1,0,1)]=word('terrace',0,15);
   land.install({tiles,cx:0,cy:0,cz:0,detail:true});
-  const a=5*Math.PI/16,dx=Math.cos(a),dz=Math.sin(a),x=4.5,z=4.5;
+  const a=5*Math.PI/16,dx=Math.cos(a),dz=Math.sin(a),x=4,z=4;
   const walker=new NativeExplorer(land,pose(x+dx*1.4,.25,z+dz*1.4,Math.atan2(dx,dz)));
   move(walker,100);
   assert.ok(Math.abs(walker.footY-.25)<.001);
@@ -231,6 +231,36 @@ test('an oblique pier contact neither climbs the rings nor locks out retreat',()
   assert.ok(edge.footY>.44);
   edge.vertical(1/120);
   assert.ok(land.clear(edge.x,edge.footY,edge.z));
+});
+
+test('a lattice pier quadrant neither leaves a hole along its own face nor blocks an empty quadrant',()=>{
+  const land=new NativeLand(),tiles=new Uint16Array(512),id=KIT_MODULES.find(a=>a.role==='terrace'&&a.ports===15).id;
+  tiles[cellIndex(3,0,3)]=packTile(id,0,8);
+  land.install({tiles,cx:0,cy:0,cz:0,detail:true});
+  assert.ok(Math.abs(land.clearance(16.25,16.25,1,2.8,.5)-(Math.hypot(.25,.25)-.24))<1e-6);
+  assert.ok(land.clear(16.25,1,16.25));
+  assert.ok(!land.clear(15.75,1,15.75));
+  const ray=land.raycast(16.5,2,15.90,-1,0,0,2);
+  assert.ok(ray&&Math.abs(ray.distance-.5)<.0001);
+  assert.ok(distance(tiles[cellIndex(3,0,3)],3.8,2,3.98)<0);
+  assert.ok(distance(packTile(id,0,0),3.8,2,3.98)>0);
+});
+
+test('an open flight retains the tread silhouette and frees space below its soffit',()=>{
+  const land=new NativeLand(),tiles=new Uint16Array(512),a=KIT_MODULES.find(a=>a.role==='stair'&&a.style===1);
+  const w=packTile(a.id,0,0),closed=word('stair');
+  tiles[cellIndex(1,0,1)]=w;
+  land.install({tiles,cx:0,cy:0,cz:0,detail:true});
+  const reference=new NativeLand(),solid=new Uint16Array(512);
+  solid[cellIndex(1,0,1)]=closed;
+  reference.install({tiles:solid,cx:0,cy:0,cz:0,detail:true});
+  for(const z of [.85,1.3,1.95,2.6,3.2,3.6])
+    assert.ok(Math.abs(land.floor(6,4+z,4)-reference.floor(6,4+z,4))<1e-4);
+  assert.ok(distance(w,2,1.6,1)>0&&distance(closed,2,1.6,1)<0);
+  assert.ok(land.clear(6,.25,5));
+  assert.equal(land.clear(6,2.8,5),false);
+  const h=land.raycast(6,1,5,0,1,0,3);
+  assert.ok(h&&h.distance>1.8&&h.distance<2.1);
 });
 
 test('wading reaches the optical pool bed and slows the body before climbing the bank',()=>{
