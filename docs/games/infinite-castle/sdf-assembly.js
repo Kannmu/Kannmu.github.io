@@ -1,40 +1,27 @@
-import { modules, ROT, FACE, cross, dot } from './sdf-lattice.js';
+import { modules, ROT, FACE, cross, dot, SIDE, unpack } from './sdf-lattice.js';
 
-// WFC words are compact socket catalogue entries. Resident geometry is a
-// separate ABI: geometry id + orientation, then the untouched appearance word.
+// The renderer consumes a geometry ID and orientation, then the untouched
+// appearance word. A collapsed module already owns its geometry on all faces.
 export const orientations = [...ROT];
 for (const up of FACE) for (const right of FACE) {
   if (dot(right,up) || up[1]===1) continue;
   orientations.push([right,up,cross(right,up)]);
 }
-export const shapes = modules.map(m=>({...m,cap:false,base:false}));
-const ids = modules.map((m,id)=>{
-  const row=[id,id,id,id];
-  if(m.family==='hall'||m.family==='gallery')for(let mask=1;mask<4;mask++){
-    row[mask]=shapes.length;
-    shapes.push({...m,cap:!!(mask&1),base:!!(mask&2)});
-  }
-  return row;
-});
+export const shapes = modules;
 
-export function shapeWord(word,above,below) {
-  if(!word)return 0;
-  const id=word&63;
-  // Only like footprints seal together. Atrium wells and stairs must stay open.
-  const family=modules[id].family;
-  const matches=w=>!!w && modules[w&63].family===family;
-  const mask=Number(matches(above)) | (Number(matches(below))<<1);
-  return ids[id][mask] | (((word>>>6)&3)<<16);
+export function shapeWord(word) {
+  const { id, rot } = unpack(word);
+  return id | (rot << 16);
 }
 
-export function assembleRows(topology,above,below,packet=new Uint32Array(1024),row=-1) {
+// Keep the packet and row-update API. Neighbor words no longer affect it.
+export function assembleRows(topology, _above, _below, packet=new Uint32Array(2*SIDE**3), row=-1) {
   let changed=false;
-  for(let z=0;z<8;z++)for(let y=row<0?0:row;y<=(row<0?7:row);y++)for(let x=0;x<8;x++){
-    const i=x+y*8+z*64, w=topology[i];
-    const shape=shapeWord(w,y===7?above?.[i-56]:topology[i+8],y===0?below?.[i+56]:topology[i-8]);
-    if(packet[i*2]!==shape)changed=true;
+  for(let z=0;z<SIDE;z++)for(let y=row<0?0:row;y<=(row<0?SIDE-1:row);y++)for(let x=0;x<SIDE;x++){
+    const i=x+y*SIDE+z*SIDE**2, word=topology[i], shape=shapeWord(word);
+    if(packet[i*2]!==shape||packet[i*2+1]!==word)changed=true;
     packet[i*2]=shape;
-    packet[i*2+1]=w;
+    packet[i*2+1]=word;
   }
   return row<0?packet:changed;
 }

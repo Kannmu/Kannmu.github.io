@@ -1,11 +1,11 @@
-import { ATRIUM, HALL, TIMBER, WALK } from './sdf-lattice.js';
+import { ATRIUM, HALL, TIMBER, OPEN_WALK, COVERED_WALK, FLOOR_JOIN } from './sdf-lattice.js';
 import { inspectionPalettes, moduleFamilies, parseInspection, primitiveKinds, rayEnds } from './sdf-inspection.js';
 
 const missing = '—';
 const faces = ['+X', '−X', '+Y', '−Y', '+Z', '−Z'];
 const pageStates = ['resident', 'queued', 'working', 'unavailable'];
 const materialKeys = ['wood', 'lacquer', 'paper', 'tile', 'brass', 'lamp', 'stone', 'tatami'];
-const socketIndex = port => port === 0 ? 1 : port === WALK ? 2 : port === HALL ? 3 : port === TIMBER ? 5 : port === ATRIUM ? 6 : 4;
+const socketIndex = port => port === 0 ? 1 : port === OPEN_WALK ? 2 : port === HALL ? 3 : port === TIMBER ? 5 : port === ATRIUM ? 6 : port === COVERED_WALK ? 9 : port === FLOOR_JOIN ? 10 : 4;
 
 export class CastleDebugHud {
   constructor(root, copy, lang) {
@@ -221,8 +221,8 @@ export class CastleDebugHud {
       rows.push(['part', `${this.value(slot)} / #${this.value(index)} (${this.words.primitives[kind] ?? kind})`], ['material', this.words.legends.clay[materialKeys.indexOf(material)] ?? material], ['fixture', fixture]);
     }
     if (m.module) {
-      const { shape, family, rotation, cap, base, partCount, word, assembly, lamp } = m.module;
-      rows.push(['module', shape], ['family', this.words.families[family] ?? family], ['rotation', this.unit(rotation == null ? null : rotation * 90, '°')], ['variant', this.words.legends.variants[Number(!!cap) + 2 * Number(!!base)]], ['partCount', partCount], ['topology', word], ['assembly', assembly], ['lamp', lamp]);
+      const { shape, family, rotation, upperJoin, lowerJoin, partCount, word, assembly, lamp } = m.module;
+      rows.push(['module', shape], ['family', this.words.families[family] ?? family], ['rotation', this.unit(rotation == null ? null : rotation * 90, '°')], ['variant', this.words.legends.variants[Number(!!upperJoin) + 2 * Number(!!lowerJoin)]], ['partCount', partCount], ['topology', word], ['assembly', assembly], ['lamp', lamp]);
     }
     if (m.samples) {
       const sample = m.samples;
@@ -274,15 +274,12 @@ export class CastleDebugHud {
   pageContent(page, title) {
     const borders = page.borders && `${this.value(page.borders.total)} (${page.borders.faces.map((count, i) => `${faces[i]} ${this.value(count)}`).join(', ')})`;
     const rows = [['state', this.words.states[page.state]], ['solveMs', this.unit(page.solveMs, 'ms')],
-      ['roundTripMs', this.unit(page.roundTripMs, 'ms')], ['borders', borders],
-      ['editedCells', page.route?.editedCells], ['editedSockets', page.route?.editedSockets]];
+      ['roundTripMs', this.unit(page.roundTripMs, 'ms')], ['borders', borders]];
     if (title === 'pickedPage') rows.unshift(['pagePosition', page.position]);
     const stats = this.group(title, this.fields(rows));
     if (page.wfc) {
       const keys = ['solves', 'decisions', 'backtracks', 'contradictions'];
-      const phases = ['columns', 'initial', 'routed'].filter(key => page.wfc[key]);
-      stats.append(this.table('wfc', ['phase', ...keys], phases.map(key =>
-        [this.words.labels[key], ...keys.map(metric => page.wfc[key][metric])])));
+      stats.append(this.fields(keys.map(key=>[key,page.wfc.topology?.[key]])));
     }
     return stats;
   }
@@ -302,9 +299,8 @@ export class CastleDebugHud {
     }
     if (cell) {
       const port = value => value == null ? missing : this.words.legends.sockets[socketIndex(value)] + (value > HALL && value < TIMBER ? ` ${value}` : '');
-      const route = cell.route ? `${this.value(cell.route.beforeWord)} → ${this.value(cell.word)} (${cell.route.changedFaces.map(face => faces[face]).join(', ')})` : this.words.states.none;
-      result.push(this.group('pickedCell', this.fields([['cell', cell.position], ['topology', cell.word], ['geometry', cell.geometry], ['family', family(cell.family)], ['route', route]])));
-      if (cell.neighbors?.length) result.push(this.table('neighbors', ['face', 'pair', 'state', 'borderSocket'], cell.neighbors.map(n => [faces[n.face], `${port(n.port)} → ${port(n.oppositePort)}`, state(n.status), port(n.borderSocket)])));
+      result.push(this.group('pickedCell', this.fields([['cell', cell.position], ['topology', cell.word], ['geometry', cell.geometry], ['family', family(cell.family)]])));
+      if (cell.neighbors?.length) result.push(this.table('neighbors', ['face', 'pair', 'state', 'borderSocket'], cell.neighbors.map(n => [faces[n.face], `${port(n.port)} → ${port(n.oppositePort)}`, state(n.status), port(n.expectedSocket ?? n.borderSocket)])));
     }
     return result;
   }

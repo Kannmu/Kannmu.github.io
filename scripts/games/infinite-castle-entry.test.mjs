@@ -3,7 +3,7 @@ import { readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { INSPECTION, inspectionNames, inspectionPalettes, lightingView, parseInspection, rayEnds } from '../../docs/games/infinite-castle/sdf-inspection.js';
 import { decodeProbe } from '../../docs/games/infinite-castle/sdf-debug-model.js';
-import { modules, waves } from '../../docs/games/infinite-castle/sdf-lattice.js';
+import { FLOOR_JOIN, modules, topologyWord, waves } from '../../docs/games/infinite-castle/sdf-lattice.js';
 import { PROBE_BYTES } from '../../docs/games/infinite-castle/sdf-rays.js';
 import { spans } from '../../docs/games/infinite-castle/sdf-shape.js';
 import { captureSettings, packedPixels, withCaptureAbort } from '../../docs/games/infinite-castle/capture-frame.js';
@@ -34,7 +34,7 @@ test('reticle record preserves signed coordinates and unrounded model data', () 
   const words = new Uint32Array(buffer), ints = new Int32Array(buffer), floats = new Float32Array(buffer);
   const id = modules.findIndex(module => module.family === 'bridge');
   const [start, count] = spans[id];
-  const assembly = id | (3 << 16), word = id | (3 << 6) | (127 << 11);
+  const assembly = id | (3 << 16), word = topologyWord(id, 3) | (127 << 11);
   ints.set([-9, 0, -17]);
   words.set([assembly, word, 5, start], 4);
   floats.set([-52, 2, -102, 3.125, 0, 1, 0, .5, 2, -1.5, 0, 1], 8);
@@ -46,7 +46,7 @@ test('reticle record preserves signed coordinates and unrounded model data', () 
   assert.deepEqual(model.cell, [-9, 0, -17]);
   assert.deepEqual(model.pixel, [321, 240]);
   assert.deepEqual(model.part, { index: start, slot: 0, kind: 'box', fixture: false, material: 'wood' });
-  assert.deepEqual(model.module, { shape: id, family: 'bridge', rotation: 3, cap: false, base: false, partCount: count, word, assembly, lamp: 127 });
+  assert.deepEqual(model.module, { shape: id, family: 'bridge', rotation: 3, upperJoin: false, lowerJoin: false, partCount: count, word, assembly, lamp: 127 });
   assert.deepEqual(model.samples.albedo, [.125, .25, .375]);
   assert.equal(model.samples.atlasDistance, -.0625);
   assert.ok(Number.isFinite(model.samples.collisionDistance) && model.samples.collisionDistance <= .65);
@@ -57,6 +57,12 @@ test('reticle record preserves signed coordinates and unrounded model data', () 
   assert.equal(model.samples.overlapOutside, 1);
   assert.equal(model.samples.ambientFactor, .25);
   assert.equal(model.distance, 3.125);
+  const joined = modules.findIndex(module => module.sockets[2] === FLOOR_JOIN && module.sockets[3] === FLOOR_JOIN);
+  assert.ok(joined >= 64);
+  const joinedWord = topologyWord(joined, 2) | (127 << 11), joinedShape = joined | (2 << 16);
+  words.set([joinedShape, joinedWord, 5, spans[joined][0]], 4);
+  assert.deepEqual(decodeProbe(buffer, [321, 240], waves(57)).module, {shape: joined, family: 'hall', rotation: 2,
+    upperJoin: true, lowerJoin: true, partCount: spans[joined][1], word: joinedWord, assembly: joinedShape, lamp: 127});
   for (let stop = 1; stop < rayEnds.length; stop++) {
     words[3] = stop;
     const miss = decodeProbe(buffer, [321, 240], waves(57));

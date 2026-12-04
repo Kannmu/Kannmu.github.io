@@ -498,7 +498,8 @@ def check_live_sample(page, data, mode):
         normal = model['normal']
         assert len(normal) == 3 and abs(sum(value ** 2 for value in normal) - 1) < .02, model
         assert 0 <= model['part']['slot'] < model['module']['partCount'], model
-        assert model['part']['kind'] in {'box', 'cylinder', 'repeat', 'chamfer', 'frame', 'flight', 'handrail', 'gable'}, model
+        assert model['part']['kind'] in {'box', 'cylinder', 'repeat', 'chamfer', 'frame', 'flight', 'handrail', 'gable',
+                                         'roof', 'turned', 'difference', 'blend'}, model
         assert all(isfinite(value) for value in model['samples']['albedo']), model
         assert world['page']['state'] == 'resident' and world['cell']['position'] == model['cell'], world
         assert len(world['cell']['neighbors']) == 6, world['cell']
@@ -530,7 +531,7 @@ def canvas_patch(page):
 def check_live_session(page, root):
     from PIL import ImageChops, ImageStat
 
-    open_entry(page, root, debug=True, inspection='normals')
+    open_entry(page, root, debug=True)
     assert page.evaluate('async () => !!(await navigator.gpu?.requestAdapter())'), 'WebGPU adapter unavailable'
     preview(page, timeout=LIVE_TIMEOUT)
     page.locator('#enter').click()
@@ -558,10 +559,9 @@ def check_live_session(page, root):
     hits, patches = [], {}
     for mode in ('normals', 'parts', 'density', 'steps', 'ray-end', 'direct'):
         page.evaluate("view => { globalThis.castlePresentation = {view, state:'armed'}; }", mode)
-        if mode != 'normals':
-            pause_for_view(page).select_option(mode)
-            page.locator('#resume').click()
-            session(page, 'playing')
+        pause_for_view(page).select_option(mode)
+        page.locator('#resume').click()
+        session(page, 'playing')
         check_view(page, mode)
         page.wait_for_function("() => ['ready', 'failed'].includes(castlePresentation.state)", timeout=LIVE_TIMEOUT)
         assert page.evaluate('castlePresentation.state') == 'ready', f'{mode} presentation failed'

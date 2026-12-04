@@ -1,6 +1,13 @@
 import {shapeWGSL} from './sdf-shape.js';
-import {intersections} from './sdf-intersections.js';
 import {atlasGrid} from './sdf-assembly.js';
+import {modules} from './sdf-lattice.js';
+const stock = family => modules.flatMap((m,i)=>m.family===family&&!m.sockets[2]&&!m.sockets[3]?[`${i}u`]:[]);
+const narrow=stock('bridge'),wide=stock('hall');
+export const transferWGSL=`
+struct DiffusePatch { position:vec4f, normal:vec4f, flux:vec4f };
+const lampPosition=vec3f(.92,.74,1.);
+const reflectance=array<vec3f,9>(vec3f(0.),vec3f(.29,.149,.078),vec3f(.143,.024,.015),vec3f(.88,.71,.49),vec3f(.045,.052,.062),vec3f(.46,.27,.10),vec3f(1.,.77,.48),vec3f(.18,.171,.154),vec3f(.36,.275,.145));
+`;
 export const D=32,L=7,BOUNCE_LEVELS=3;
 export const common=`
 struct Scene {
@@ -47,7 +54,8 @@ fn estimate(c:vec3i)->vec2u {
   let h=hash3(c);
   let density=broad(vec3f(c));
   if(density<0.){return vec2u(0);}
-  let id=select(7u+(h%5u),13u+(h%20u),density>.29);
+  let narrow=array<u32,${narrow.length}>(${narrow});let wide=array<u32,${wide.length}>(${wide});
+  let id=select(narrow[h%${narrow.length}u],wide[h%${wide.length}u],density>.29);
   let light=select(0u,96u+((h>>11)&127u),(h&7u)<3u);
   return vec2u(id|(((h>>22)&3u)<<16),(light<<11)|(h&0xfff80000u));
 }
@@ -62,24 +70,8 @@ fn atlasBase(id:u32)->vec3i{return vec3i(vec3u(id%brickX,(id/brickX)%brickY,id/(
 `;
 export const bake=common+shapeWGSL+`
 @group(0) @binding(8) var brick:texture_storage_3d<rgba8unorm,write>;
-@compute @workgroup_size(4,4,4) fn main(@builtin(global_invocation_id) g:vec3u){let id=g.x/32+brickX*(g.y/32)+brickX*brickY*(g.z/32);if(id>=arrayLength(&spans)){return;}let p=(vec3f(g%32)+.5)*.1875-3.;let a=shape(id,p);let d=u32(round(clamp((a.x+3.)/12.,0.,1.)*65535.));
+@compute @workgroup_size(4,4,4) fn main(@builtin(global_invocation_id) g:vec3u){let id=g.x/32+brickX*(g.y/32)+brickX*brickY*(g.z/32);if(id>=arrayLength(&spans)){return;}let p=(vec3f(g%32)+.5)*.1875-3.;let a=closestShape(id,p,9.,true);let d=u32(round(clamp((a.x+3.)/12.,0.,1.)*65535.));
  textureStore(brick,g,vec4f(f32(d>>8),f32(d&255),prims[u32(a.y)].m.x,f32(u32(a.y)-spans[id].x))/255.);}`;
-export const profile=common+shapeWGSL+intersections+`
-@group(0) @binding(7) var<storage,read_write> profiles:array<u32>;
-var<workgroup> integrals:array<vec2u,64>;
-@compute @workgroup_size(64) fn main(@builtin(workgroup_id) g:vec3u,@builtin(local_invocation_index) v:u32){
-  let axis=g.y/2u;let dir=vec3f(face(g.y));var sums=vec2u(0);
-  for(var u=0u;u<64u;u++){
-    // Both marginal projections visit 4096 distinct strata, not 64 lines.
-    let ix=64u*u+((37u*v+19u*u)&63u);let iy=64u*v+((29u*u+13u*v)&63u);
-    var p=dir*3.01;p[(axis+1u)%3u]=(f32(ix)+.5)*6./4096.-3.;p[(axis+2u)%3u]=(f32(iy)+.5)*6./4096.-3.;
-    let h=intersectModule(g.x,p,-dir,0.,6.02,true);
-    if(h.y>=0.){let m=u32(prims[u32(h.y)].m.x);sums+=vec2u(1u,u32(m==3u||m==6u));}
-  }
-  integrals[v]=sums;workgroupBarrier();
-  if(v==0u){var total=vec2u(0);for(var j=0u;j<64u;j++){total+=integrals[j];}
-    profiles[g.x*6u+g.y]=packPair(vec2f(total)/4096.);}
-}`;
 const pages=`
 @group(0) @binding(4) var<storage,read> cells:array<vec2u>;
 @group(0) @binding(5) var<storage,read> tags:array<vec4i>;

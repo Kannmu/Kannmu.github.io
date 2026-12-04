@@ -1,6 +1,7 @@
-import { ATRIUM, HALL, TIMBER, WALK, byWord, hash, modules } from './sdf-lattice.js';
+import { ATRIUM, HALL, TIMBER, OPEN_WALK, COVERED_WALK, FLOOR_JOIN, SHAFT, hash, modules } from './sdf-lattice.js';
 import { shapes } from './sdf-assembly.js';
 import { CHAMFER, FRAME, FLIGHT, HANDRAIL, GABLE } from './sdf-joinery.js';
+import {ROOF, TURNED, EAVE} from './sdf-kernel.js';
 
 // Keep the original URL and shader IDs stable. Later views are grouped by source.
 export const INSPECTION = Object.freeze({ lit: 0, clay: 1, zebra: 2, normals: 3, cells: 4, depth: 5,
@@ -11,7 +12,7 @@ export const INSPECTION = Object.freeze({ lit: 0, clay: 1, zebra: 2, normals: 3,
 export const inspectionNames = Object.keys(INSPECTION);
 export const lightingView = mode => mode >= INSPECTION.direct && mode <= INSPECTION.shadow;
 export const rayEnds = Object.freeze(['hit', 'unloaded', 'range', 'budget']);
-export const primitiveKinds = Object.freeze(['box', 'cylinder', 'repeat', 'chamfer', 'frame', 'flight', 'handrail', 'gable']);
+export const primitiveKinds = Object.freeze(['box', 'cylinder', 'repeat', 'chamfer', 'frame', 'flight', 'handrail', 'gable', 'roof', 'turned', 'difference', 'blend']);
 export const moduleFamilies = Object.freeze([...new Set(modules.map(m => m.family))]);
 
 const heat = ['#253568', '#467bdb', '#4ad4ba', '#f4da6c', '#f36f64'];
@@ -19,13 +20,13 @@ const signed = ['#4f9ef5', '#282c35', '#f2ab4f'];
 const materials = ['#c9a67d', '#8c4d45', '#f5e6c2', '#7085a1', '#f2b038', '#fad675', '#879e9c', '#a3b87a'];
 const finishes = ['#ff4bb0', ...heat];
 const depth = ['#ffde3b', '#fa5c2e', '#b83dc4', '#3382f7', '#21cfa8'];
-const solids = ['#6bafea', '#a690fb', '#52d1bd', '#f1c257', '#ec8858', '#f58fb1', '#b7df56', '#f06e7a'];
+const solids = ['#6bafea', '#a690fb', '#52d1bd', '#f1c257', '#ec8858', '#f58fb1', '#b7df56', '#f06e7a', '#b9c9de', '#fbab4c', '#ce7bf0', '#43c1d9'];
 const facing = ['#fb55a7', '#eac65c', '#47c9c4'];
 const overlap = ['#29344a', '#f1c75b', '#fa548c'];
-const families = ['#25304a', '#4ed3be', '#f7be57', '#c19af7', '#6fa6f3', '#f67881', '#ef965a', '#eb91c1', '#b3dd70', '#e2e8f4'];
+const families = ['#25304a', '#4ed3be', '#f7be57', '#c19af7', '#6fa6f3', '#f67881', '#ef965a', '#eb91c1', '#b3dd70', '#e2e8f4', '#91beef', '#dbb991'];
 const orientation = ['#57c6df', '#f6c350', '#d289f0', '#80d68d', '#ff4bb0'];
 const variants = ['#6d87aa', '#f9bd51', '#52d8bd', '#ef7a9e'];
-const sockets = ['#212938', '#617899', '#58cce4', '#efc158', '#a992f5', '#dd8755', '#7ed791', '#8f557c', '#ff4c89'];
+const sockets = ['#212938', '#617899', '#58cce4', '#efc158', '#a992f5', '#dd8755', '#7ed791', '#8f557c', '#ff4c89', '#a1b6ff', '#e7e2c0'];
 const ends = ['#55cbb2', '#8f557c', '#405a7c', '#f5be56'];
 const shadows = ['#222938', '#4f63ca', '#e9a34f', '#73e2b9'];
 const background = '#171c24';
@@ -82,18 +83,23 @@ ${palette('variantColors', variants)}
 ${palette('socketColors', sockets)}
 ${palette('endColors', ends)}
 const familyOf=array<u32,${modules.length}>(${modules.map(m => `${moduleFamilies.indexOf(m.family)}u`).join(',')});
-const variantOf=array<u32,${shapes.length}>(${shapes.map(m => `${+m.cap + 2 * +m.base}u`).join(',')});
-// Packed WFC socket labels, in world face order, indexed by the original topology word.
-const socketOf=array<u32,256>(${Array.from({ length: 256 }, (_, word) =>
-  `${byWord.get(word)?.ports.reduce((n, socket, i) => n | (socket << (4 * i)), 0) ?? 0}u`).join(',')});
-fn socket(word:u32,f:u32)->u32 {return (socketOf[word&255u]>>(4u*f))&15u;}
-fn solidKind(part:Prim)->u32 {
-  switch u32(part.c.w) {
+const variantOf=array<u32,${shapes.length}>(${shapes.map(m => `${+(m.sockets[2]===FLOOR_JOIN)+2*+(m.sockets[3]===FLOOR_JOIN)}u`).join(',')});
+const socketOf=array<u32,${modules.length}>(${modules.map(m=>`${m.sockets.reduce((n,s,i)=>n|(s<<(4*i)),0)}u`).join(',')});
+fn socket(word:u32,f:u32)->u32 {
+  let rot=(word>>6)&3u;let id=(word&63u)|((word>>2)&448u);let local=faceId(toLocal(rot,vec3f(face(f))));
+  let label=(socketOf[id]>>(4u*local))&15u;return select(label,label+rot,label==${SHAFT}u);
+}
+fn solidKind(index:u32,part:Prim,p:vec3f)->u32 {
+  if(operands(part)>0u){let d=oneShape(part,p);if(expression(index,p)>d+.0001){return 10u;}if(expression(index,p)<d-.0001){return 11u;}}
+  switch primKind(part) {
     case ${CHAMFER}u:{return 3u;}
     case ${FRAME}u:{return 4u;}
     case ${FLIGHT}u:{return 5u;}
     case ${HANDRAIL}u:{return 6u;}
     case ${GABLE}u:{return 7u;}
+    case ${EAVE}u:{return 7u;}
+    case ${ROOF}u:{return 8u;}
+    case ${TURNED}u:{return 9u;}
     default:{return select(u32(part.c.w)&1u,2u,part.m.z>0.);}
   }
 }
@@ -117,7 +123,9 @@ fn socketColor(trace:Trace,offset:vec3f)->vec3f {
   if(socket(neighbor.y,f^1u)!=label){return socketColors[8];}
   switch label {
     case 0u:{return socketColors[1];}
-    case ${WALK}u:{return socketColors[2];}
+    case ${OPEN_WALK}u:{return socketColors[2];}
+    case ${COVERED_WALK}u:{return socketColors[9];}
+    case ${FLOOR_JOIN}u:{return socketColors[10];}
     case ${HALL}u:{return socketColors[3];}
     case ${TIMBER}u:{return socketColors[5];}
     case ${ATRIUM}u:{return socketColors[6];}
@@ -125,16 +133,17 @@ fn socketColor(trace:Trace,offset:vec3f)->vec3f {
   }
 }
 fn coverCounts(id:u32,index:u32,p:vec3f,normal:vec3f,fixtures:bool)->vec2u {
-  // Probe the same module only. A watertight join with the next cell is not an overlap.
-  let inside=p-normal*.015;let outside=p+normal*.015;
+  // Both solids must contain the same point. An adjacent shoulder or thin
+  // sheet on the far side of the winning member is not a penetration.
+  let inside=p-normal*.003;let inOwner=expression(index,inside)<-.0001;
   let header=tree[id];var j=u32(header.low.w);var counts=vec2u(0);
   while(j<u32(header.high.w)){
     let node=tree[j];
-    if(any(p<node.low.xyz-vec3f(.015))||any(p>node.high.xyz+vec3f(.015))){j=u32(node.high.w);continue;}
+    if(any(p<nodeMin(node)-vec3f(.003))||any(p>nodeMax(node)+vec3f(.003))){j=nextNode(node,j);continue;}
     if(node.low.w>0.){
-      let i=u32(node.low.w)-1u;let other=prims[i];
+      let i=leafIndex(node);let other=prims[i];
       if(i!=index&&(fixtures||(u32(other.c.w)&2u)==0u)){
-        counts+=vec2u(u32(oneShape(other,inside)<-.0001),u32(oneShape(other,outside)<-.0001));
+        counts+=vec2u(u32(inOwner&&expression(i,inside)<-.0001),u32(expression(i,p)<-.0001));
       }
     }
     j++;
@@ -179,7 +188,7 @@ fn inspectColor(trace:Trace,part:Prim,local:vec3f,localNormal:vec3f,normal:vec3f
       return mix(depthColors[i],depthColors[i+1u],level-f32(i));
     }
     case ${INSPECTION.parts}u:{return idColor(u32(trace.hit.y)-spans[id].x)*tone;}
-    case ${INSPECTION.solids}u:{return solidColors[solidKind(part)]*tone;}
+    case ${INSPECTION.solids}u:{return solidColors[solidKind(u32(trace.hit.y),part,local)]*tone;}
     case ${INSPECTION.facing}u:{
       let angle=dot(normal,-direction);
       if(angle<-.035){return facingColors[0];}
@@ -191,7 +200,7 @@ fn inspectColor(trace:Trace,part:Prim,local:vec3f,localNormal:vec3f,normal:vec3f
       return overlapColors[select(u32(counts.x>0u),2u,counts.y>0u)]*tone;
     }
     case ${INSPECTION.atlas}u:{return signedHeat(atlasAt(id,local),.15,.15);}
-    case ${INSPECTION.modules}u:{return familyColors[familyOf[trace.word.y&63u]]*tone;}
+    case ${INSPECTION.modules}u:{return familyColors[familyOf[id]]*tone;}
     case ${INSPECTION.orientation}u:{return orientationColors[min(orientation,4u)]*tone;}
     case ${INSPECTION.variants}u:{return variantColors[variantOf[id]]*tone;}
     case ${INSPECTION.sockets}u:{return socketColor(trace,world-(vec3f(trace.cell)+.5)*6.);}
@@ -200,7 +209,7 @@ fn inspectColor(trace:Trace,part:Prim,local:vec3f,localNormal:vec3f,normal:vec3f
       var degree=0u;
       for(var f=0u;f<6u;f++){
         let kind=socket(trace.word.y,f);
-        if(kind>0u&&kind<${TIMBER}u){degree++;}
+        if((kind>0u&&kind<${TIMBER}u)||kind==${COVERED_WALK}u){degree++;}
       }
       if(degree==0u){return vec3f(.141,.173,.259);}
       return heat(f32(degree-1u)*.25)*tone;
@@ -217,7 +226,7 @@ fn inspectColor(trace:Trace,part:Prim,local:vec3f,localNormal:vec3f,normal:vec3f
       return heat((roughnessOf(coat)-.18)/.72);
     }
     case ${INSPECTION.emission}u:{return heat(material(part,local,world,localNormal,distance,trace.word.y).w/2.05);}
-    case ${INSPECTION.occlusion}u:{return heat(ambientFactor(world+normal*.028,normal,distance));}
+    case ${INSPECTION.occlusion}u:{return heat(ambientFactor(world,normal,distance));}
     default:{return swatches[materialKind(part,localNormal)-1u]*tone;}
   }
 }

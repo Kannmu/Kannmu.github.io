@@ -2,7 +2,8 @@ import { CELL, seedNumber, waves } from './sdf-lattice.js';
 import { primitiveBuffer, spans, bvhBuffer } from './sdf-shape.js';
 import { Pages, pageSlot, cameraFrame } from './sdf-pages.js';
 import { Traveller } from './sdf-traveller.js';
-import { D, L, BOUNCE_LEVELS, bake, profile, reduce, bounce } from './sdf-cascade.js';
+import { D, L, BOUNCE_LEVELS, bake, reduce, bounce } from './sdf-cascade.js';
+import { loadTransport } from './sdf-transport.js';
 import { PRIMARY_STEPS, PRIMARY_RANGE, PROBE_BYTES, primary, inspectPrimary, probe, lighting, resolve, bloom, present } from './sdf-rays.js';
 import { INSPECTION, inspectionNames, lightingView } from './sdf-inspection.js';
 import { decodeProbe } from './sdf-debug-model.js';
@@ -47,6 +48,7 @@ const GPU_FAST_MS = 12;
 const errorWithCode = (code, message) => Object.assign(Error(message), { code });
 const positionOf = ({ x, y, z }) => [x, y, z];
 const recenterKey = pos => pos.map(v => Math.floor(v / RECENTER_DISTANCE)).join(',');
+const geometryView = mode => mode !== INSPECTION.lit && mode !== INSPECTION.reconstruct && !lightingView(mode);
 
 async function createPipeline(device, label, code, formats) {
   const module = device.createShaderModule({ label, code });
@@ -86,6 +88,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
   let disposed = false, paused = false, ready = false;
   let inFlight = 0, redrawPending = false, lastPose, bounceIndex = 0, bounceRemaining = 16;
   let probeRequest, probeResources, lastRenderedView = inspection, lastHistory = false;
+  let requestedInspection = inspection;
   let captureAbort;
   let skippedDraws = 0;
   const stats = {
@@ -96,12 +99,14 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
   let persistentBytes = 0;
 
   let rejectStartup;
+  const transportAbort = new AbortController();
   const startupError = new Promise((_, reject) => { rejectStartup = reject; });
   const duringStartup = work => Promise.race([work, startupError]);
 
   function dispose() {
     if (disposed) return;
     disposed = true;
+    transportAbort.abort();
     captureAbort?.abort(Error('Renderer closed'));
     probeRequest?.reject(Error('Renderer closed'));
     probeRequest = null;
@@ -184,18 +189,21 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
       return spawn;
     });
     entrance.catch(fail);
-    const pipes = Object.fromEntries(await duringStartup(Promise.all([
+    const compileInspection = () => createPipeline(device, 'Analytic inspection', inspectPrimary, [RGBA16, RGBA16]);
+    const transportReady = loadTransport(transportAbort.signal);
+    const startupPipelines = [
       ['bake', 'Distance bricks', bake],
-      ['profile', 'Directional surface integrals', profile],
       ['reduce', 'Radiance hierarchy', reduce],
       ['bounce', 'Diffuse transport', bounce],
       ['primary', 'Primary SDF rays', primary, [RGBA16, RGBA16]],
-      ['inspectPrimary', 'Analytic inspection', inspectPrimary, [RGBA16, RGBA16]],
       ['lighting', 'Half resolution light', lighting, [RGBA16]],
       ['resolve', 'Reconstruct and accumulate color', resolve, [RGBA16]],
       ['bloom', 'Downsample highlights', bloom, [RGBA16]],
       ['present', 'Display', present, [format]],
-    ].map(async ([name, label, code, formats]) => [name, await createPipeline(device, label, code, formats)]))));
+    ].map(async ([name, label, code, formats]) => [name, await createPipeline(device, label, code, formats)]);
+    if (geometryView(inspection)) startupPipelines.push(compileInspection().then(pipeline => ['inspectPrimary', pipeline]));
+    const [pipelineEntries, transport] = await duringStartup(Promise.all([Promise.all(startupPipelines), transportReady]));
+    const pipes = Object.fromEntries(pipelineEntries);
 
     const worldField = waves(seed);
     const fieldOffsets = worldField.flat();
@@ -210,7 +218,8 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
     const ranges = buffer('Primitive spans', Uint32Array.from(spans.flat()), U.STORAGE | U.COPY_DST);
     const bases = buffer('Orientation bases', Float32Array.from(orientations.flatMap(b => b.flatMap(v => [...v, 0]))), U.STORAGE | U.COPY_DST);
     const nodes = buffer('Cascade nodes', D ** 3 * L * 16);
-    const profiles = buffer('Surface profiles', shapes.length * 6 * 4);
+    const profiles = buffer('Surface profiles', transport.profiles, U.STORAGE | U.COPY_DST);
+    const bouncePatches = buffer('First-bounce patches', transport.patches, U.STORAGE | U.COPY_DST);
     const diffuse = [0, 1].map(i => buffer(`RGB bounce ${i}`, BOUNCE_LEVEL_BYTES * BOUNCE_LEVELS, U.STORAGE | U.COPY_DST));
     const bvh = buffer('Primitive BVH', bvhBuffer, U.STORAGE | U.COPY_DST);
     const atlas = device.createTexture({
@@ -236,7 +245,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
       0: asBuffer(scene), 1: asBuffer(prims), 2: asBuffer(ranges), 3: asBuffer(bases),
       4: asBuffer(cells), 5: asBuffer(tags), 6: asBuffer(nodes), 7: asBuffer(profiles),
       8: atlas.createView(), 9: device.createSampler({ minFilter: 'linear', magFilter: 'linear' }),
-      18: asBuffer(bvh), 19: farField.createView(), 20: radiance.createView(),
+      18: asBuffer(bvh), 19: farField.createView(), 20: radiance.createView(), 23: asBuffer(bouncePatches),
     };
 
     function bind(pass, slots, overrides = {}) {
@@ -246,8 +255,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
       });
     }
 
-    const bakeGroup = bind('bake', [1, 2, 8]);
-    const profileGroup = bind('profile', [1, 2, 7, 18]);
+    const bakeGroup = bind('bake', [1, 2, 8, 18]);
     const reduceGroups = Array.from({ length: L }, (_, level) => {
       const selector = buffer(`Cascade level ${level}`, new Uint32Array([level, 0, 0, 0]), U.UNIFORM | U.COPY_DST);
       return bind('reduce', [0, 3, 4, 5, 6, 7, 12, 19], { 12: asBuffer(selector) });
@@ -256,7 +264,17 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
       10: asBuffer(input), 11: asBuffer(diffuse[1 - i]),
     }));
     const primaryGroup = bind('primary', [0, 1, 2, 3, 4, 5, 9, 18, 19]);
-    const inspectPrimaryGroup = bind('inspectPrimary', [0, 1, 2, 3, 4, 5, 8, 9, 18]);
+    const bindInspection = () => bind('inspectPrimary', [0, 1, 2, 3, 4, 5, 8, 9, 18]);
+    let inspectPrimaryGroup = pipes.inspectPrimary ? bindInspection() : null;
+    let inspectionCompile;
+    function ensureInspectionPipeline() {
+      if (inspectPrimaryGroup) return Promise.resolve();
+      return inspectionCompile ??= compileInspection().then(pipeline => {
+        if (disposed) return;
+        pipes.inspectPrimary = pipeline;
+        inspectPrimaryGroup = bindInspection();
+      }).finally(() => { inspectionCompile = undefined; });
+    }
 
     function dispatch(encoder, pass, group, x, y = 1, z = 1) {
       const compute = encoder.beginComputePass();
@@ -277,7 +295,6 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
 
     const atlasCommands = device.createCommandEncoder();
     dispatch(atlasCommands, 'bake', bakeGroup, atlasWidth / WORKGROUP_SIZE, atlasHeight / WORKGROUP_SIZE, atlasDepth / WORKGROUP_SIZE);
-    dispatch(atlasCommands, 'profile', profileGroup, shapes.length, 6);
     queue.submit([atlasCommands.finish()]);
 
     let nextLevel = L;
@@ -370,7 +387,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
       const low = attachment('Half-resolution light', Math.ceil(width / 2), Math.ceil(height / 2));
       const hist = [attachment('Light history A'), attachment('Light history B')];
       const glow = attachment('Quarter-resolution glow', Math.ceil(width / 4), Math.ceil(height / 4));
-      const lightingGroups = geo.map(view => bind('lighting', [0, 1, 2, 3, 4, 5, 8, 9, 13, 14, 18, 20], {
+      const lightingGroups = geo.map(view => bind('lighting', [0, 1, 2, 3, 4, 5, 8, 9, 13, 14, 18, 20, 23], {
         13: view, 14: color,
       }));
       const resolveGroups = geo.map((view, i) => bind('resolve', [0, 13, 14, 15, 16, 17], {
@@ -443,7 +460,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
     function drawPasses(encoder, mode, k, target, output, stamp) {
       const { color, geo, low, hist, glow, lightingGroups, resolveGroups, bloomGroups, presentGroups, inspectGroup } = target;
       const runLight = mode === INSPECTION.lit || lightingView(mode);
-      const runResolve = runLight || mode === INSPECTION.reconstruct;
+      const runResolve = !geometryView(mode);
       render(encoder, runResolve ? 'primary' : 'inspectPrimary', runResolve ? primaryGroup : inspectPrimaryGroup, [color, geo[k]]);
       if (runLight) render(encoder, 'lighting', lightingGroups[k], [low]);
       if (runResolve) render(encoder, 'resolve', resolveGroups[k], [hist[k]]);
@@ -514,7 +531,9 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
         const [width, height] = viewport;
         const iterations = modes.some(name => name === 'lit' || lightingView(INSPECTION[name])) ? api.CAPTURE_BOUNCES : 0;
         const pos = positionOf(pose), cam = cameraFrame(pose), previous = { ...cam, pos };
-        await settleCaptureWorld(pos, signal, progress, api.withCaptureAbort);
+        const inspectionReady = modes.some(name => geometryView(INSPECTION[name]))
+          ? api.withCaptureAbort(ensureInspectionPipeline(), signal) : undefined;
+        await Promise.all([settleCaptureWorld(pos, signal, progress, api.withCaptureAbort), inspectionReady]);
         signal.throwIfAborted();
         if (targets?.width === width && targets.height === height) captureTargets = targets;
         else captureTargets = makeTargets(width, height);
@@ -558,6 +577,8 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
             jitter: false, history: false, lightIterations: iterations },
         };
       } finally {
+        // Stop any parallel stream/compile wait before restoring the live focus.
+        abort.abort();
         image?.destroy();
         read?.destroy();
         if (captureTargets !== targets) captureTargets?.textures.forEach(texture => texture.destroy());
@@ -684,7 +705,8 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
 
         drawPasses(encoder, inspection, frame & 1, targets, context.getCurrentTexture().createView(), stamp);
         timer?.finish(encoder, stamp);
-        const request = probeRequest?.resources && !probeRequest.encoded ? probeRequest : null;
+        // A probe requested during compilation must match the newly selected view.
+        const request = requestedInspection === inspection && probeRequest?.resources && !probeRequest.encoded ? probeRequest : null;
         if (request) {
           const { record, read, group } = request.resources;
           dispatch(encoder, 'probe', group, 1);
@@ -721,17 +743,32 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
       } catch (error) { fail(error); }
     }
 
+    function applyInspection(mode) {
+      if (disposed || inspection === mode) return;
+      const changedPath = !inspection !== !mode;
+      inspection = mode;
+      lastPose = null;
+      if (changedPath) resolutionSince = performance.now();
+      wake();
+    }
+
     return {
       spawn, stats, draw, dispose, sampleDebug, captureFrames,
       debugState() { return { world: pages.debugSnapshot(), render: renderDebug() }; },
       createPlayer(pose) { return new Traveller(pages, { ...spawn, ...pose }); },
       setInspection(mode) {
-        if (disposed || inspection === mode) return;
-        const changedPath = !inspection !== !mode;
-        inspection = mode;
-        lastPose = null;
-        if (changedPath) resolutionSince = performance.now();
-        wake();
+        if (disposed || requestedInspection === mode) return;
+        requestedInspection = mode;
+        if (!geometryView(mode) || inspectPrimaryGroup) {
+          applyInspection(mode);
+          return;
+        }
+        // Keep rendering the current view until the requested pipeline is usable.
+        void ensureInspectionPipeline().then(() => {
+          if (requestedInspection === mode) applyInspection(mode);
+        }, error => {
+          if (requestedInspection === mode) fail(error);
+        });
       },
       setPaused(flag) {
         if (disposed || paused === flag) return;

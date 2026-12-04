@@ -1,376 +1,482 @@
-import {FACE, horizontal, FLOOR, WALK, HALL, ATRIUM, cross, global} from './sdf-lattice.js';
-import {atriumGuard, walkGuard, boxDistance, frameDistance, WALK_HALF, WALK_RAILS, RAIL_AXIS, SCREEN_AXIS, SCREEN_STILE, CHAMFER, FRAME, FLIGHT, HANDRAIL, GABLE, TREAD_RISE, TREAD_RUN, TREAD_HALF} from './sdf-joinery.js';
+import {FACE, CELL, horizontal, FLOOR, COVERED_WALK, HALL, TIMBER, ATRIUM, FLOOR_JOIN, cross, global} from './sdf-lattice.js';
+import {sectionFor, stockSize, stockBounds, walkGuard, walkPort, WALK_HALF, WALK_RAILS, RAIL_AXIS,
+  HALL_HALF, WELL_HALF, SCREEN_AXIS, DECK_DEPTH, HEADER_BOTTOM, HEADER_TOP, ROOF_Y, ROOF_HALF, ROOF_PITCH,
+  ROOF_THICK, CHAMFER, FLIGHT, HANDRAIL,
+  TREAD_RISE, TREAD_RUN, TREAD_HALF, FLIGHT_HALF, FLIGHT_AXIS, RUN_HALF, STAIR_INNER, STAIR_OUTER, STAIR_RAIL_RISE,
+  STAIR_RAIL_HALF, STAIR_RAIL_WIDTH, STAIR_POSTS, STAIR_POST_HALF, STAIR_STRINGER_DROP, STAIR_STRINGER_X, STAIR_STRINGER_HALF,
+  STAIR_STRINGER_WIDTH, STAIR_SLOPE} from './sdf-joinery.js';
+import {ROOF, EAVE, TURNED, DIFFERENCE, SMOOTH_UNION} from './sdf-kernel.js';
 import { shapes } from './sdf-assembly.js';
 
 export const WOOD=1,LACQUER=2,PAPER=3,TILE=4,BRASS=5,LAMP=6,STONE=7,TATAMI=8;
-const axes=[[1,0,0],[0,1,0],[0,0,1]];
-const invPitch2=1/(TREAD_RISE*TREAD_RISE+TREAD_RUN*TREAD_RUN);
+const HALF=CELL/2;
+const axes=FACE.filter((_,i)=>!(i&1));
+const sideBasis=f=>[cross(axes[1],FACE[f]),axes[1],FACE[f]];
+const finishRadius=(h,limit=.026)=>Math.min(limit,.24*Math.min(...h));
+const mat={deck:WOOD,header:WOOD,'cap-rail':LACQUER,'mid-rail':WOOD,core:LACQUER,rib:WOOD,bearing:LACQUER};
 export const spans=[],primitives=[];
-const collisionOnly=[],visualTreads=new Set();
-function primitive(center,half,material,bevel,basis=axes,pitch=0,count=0,cylinder=0){
-  return [...center,cylinder,...basis[0],half[0],...basis[1],half[1],...basis[2],half[2],material,bevel,pitch,count];
+function primitive(c,h,m,r=0,b=axes,p=0,n=0,k=0){
+  return [...c,k,...b[0],h[0],...b[1],h[1],...b[2],h[2],m,r,p,n];
 }
-for(const {family,sockets,cap,base:soffit} of shapes){
-  const start=primitives.length,ramps=[];
-  const box=(c,h,m,r=.008,b=axes,rep=0,n=0,kind=0)=>primitives.push(primitive(c,h,m,r,b,rep,n,kind));
-  const frame=(y,hy,axis,width,end,m)=>box([0,y,0],[end,hy,end],m,0,axes,axis,width,FRAME);
-  // A half-integer repeat extent is a mirrored pair with no centre copy.
-  const pair=(basis,offset,y,z,h,m)=>box(global(basis,[0,y,z]),h,m,0,basis,2*offset,.5);
-  const railPost=(basis,z,width,paired)=>{
-    const top=WALK_RAILS[0][0]-WALK_RAILS[0][1],y=(top+FLOOR)/2;
-    const h=[width,(top-FLOOR)/2,width];
-    if(paired)pair(basis,RAIL_AXIS,y,z,h,LACQUER);
-    else box(global(basis,[0,y,z]),h,LACQUER,0,basis);
-  };
-  const acrossZ=[axes[2],axes[1],FACE[1]];
-  // The end grain and the four raised ribs must match at every TIMBER face.
-  const spine=(lo,hi)=>{
-    const y=(hi+lo)/2,h=(hi-lo)/2;
-    box([0,y,0],[.49,h,.49],LACQUER,.018);
-    for(const b of [axes,acrossZ])pair(b,.50,y,0,[.045,h,.33],WOOD);
-  };
-  if(family==='timber-gate'){
-    const deck=FLOOR-.21,head=1.86,crown=2.24;
-    box([0,FLOOR-.105,0],[3,.105,3],WOOD,0);
-    // A transverse bent diverts the column load around the passage, then
-    // gathers it back into exactly the same shaft above and below the deck.
-    spine(-3,deck-.28);spine(crown,3);
-    box([0,deck-.14,0],[.56,.14,2.24],WOOD,0);
-    box([0,(head+crown)/2,0],[.56,(crown-head)/2,2.24],WOOD,0);
-    pair(acrossZ,1.89,(FLOOR+head)/2,0,[.16,(head-FLOOR)/2,.19],LACQUER);
-    for(const z of [-2.91,2.91]){
-      for(const [y,hy,w,m] of WALK_RAILS)box([0,y,z],[2.90,hy,w],m,0);
-      pair(axes,2.95,(FLOOR+WALK_RAILS[0][0]+.055)/2,z,[.05,(WALK_RAILS[0][0]+.055-FLOOR)/2,.06],LACQUER);
-      railPost(axes,z,.045,false);
+function compound(root,...children){
+  root[3]|=children.length<<8;
+  primitives.push(root,...children);
+}
+
+for(const {family,sockets} of shapes){
+  const start=primitives.length,owned=[],columns=[];
+  const box=(...args)=>primitives.push(primitive(...args));
+  const pitched=(c,h,m,k,p=0,n=0,b=axes)=>primitive(global(b,c),h,m,0,b,p,n,k);
+  const stock=(c,h,m,b=axes,r=0)=>{
+    const worldH=axes.map((_,k)=>h.reduce((sum,v,i)=>sum+Math.abs(b[i][k])*v,0));
+    const volume=stockBounds(global(b,c),worldH),cuts=[];
+    for(const {volume:cutter,row} of owned){
+      if(cutter[0].some((v,k)=>v>=volume[1][k]-1e-8||cutter[1][k]<=volume[0][k]+1e-8))continue;
+      if(!row[17]&&cutter[0].every((v,k)=>v<=volume[0][k]+1e-8&&cutter[1][k]>=volume[1][k]-1e-8))return;
+      const cut=[...row];cut[3]=DIFFERENCE;cuts.push(cut);
     }
-  }else if(family==='pillar'){
-    if(horizontal.some(f=>sockets[f]===WALK)){
-      const core=.49;
-      frame(FLOOR-.105,.105,(WALK_HALF+core)*.5,(WALK_HALF-core)*.5,WALK_HALF,WOOD);
+    const row=primitive(global(b,c),h,m,r,b);
+    owned.push({volume,row});
+    compound([...row],...cuts);
+  };
+  const finish=(lo,hi,m,b=axes,limit)=>{
+    const [c,h]=stockSize([lo,hi]);
+    box(global(b,c),h,m,finishRadius(h,limit),b);
+  };
+  const range=(lo,hi,m,b=axes)=>stock(...stockSize([lo,hi]),m,b);
+  const prism=(part,lo,hi,b=axes)=>range([part.u0,part.v0,lo],[part.u1,part.v1,hi],mat[part.role],b);
+  const vertical=(label,lo,hi)=>{
+    for(const part of sectionFor(label))range([part.u0,lo,part.v0],[part.u1,hi,part.v1],mat[part.role]);
+  };
+  const flat=(x,z,lo,hi,hx,hz,m)=>range([x-hx,lo,z-hz],[x+hx,hi,z+hz],m);
+  const post=(x,z,base,top,r,b=axes)=>{
+    const root=global(b,[x,0,z]);
+    columns.push([root[0],root[2],r]);
+    const foot=[r+.045,.045,r+.045],collar=[r+.036,.05,r+.036];
+    stock([x,base+.045,z],foot,STONE,b,finishRadius(foot));
+    box(global(b,[x,(base+.09+top-.10)*.5,z]),[r,(top-.10-base-.09)*.5,r],LACQUER,0,b,0,0,TURNED);
+    stock([x,top-.05,z],collar,WOOD,b,finishRadius(collar));
+  };
+  const newel=(x,z,b=axes,top=WALK_RAILS[0][0]+WALK_RAILS[0][1])=>{
+    const h=[.058,(top-FLOOR)*.5,.058];
+    stock([x,(FLOOR+top)*.5,z],h,LACQUER,b,finishRadius(h,.010));
+    const neck=[.043,.009,.043];
+    box(global(b,[x,top+neck[1],z]),neck,BRASS,finishRadius(neck),b,0,0,1);
+    box(global(b,[x,top+.049,z]),[.053,.031,.053],BRASS,0,b,0,0,TURNED);
+  };
+  const faceStock=(f,near,rails=true)=>{
+    const b=sideBasis(f);
+    for(const p of sectionFor(sockets[f]))if(p.kind==='rect'&&(rails||!p.role.endsWith('rail'))){
+      const inner=p.role==='header'?(sockets[f]===COVERED_WALK?WALK_HALF:Math.min(near,2.38)):near;
+      prism(p,inner,HALF,b);
+    }
+  };
+  const guard=(screened=false)=>walkGuard(sockets,(c,h,m)=>{
+    const axis=h[0]>h[2]?0:2,lo=c[axis]-h[axis],hi=c[axis]+h[axis],end=HALF-.14;
+    const a=lo<-HALF+1e-8?-end:lo,z=hi>HALF-1e-8?end:hi;
+    const piece=(from,to,round)=>{
+      if(to<=from)return;
+      const p=[...c],q=[...h];p[axis]=(from+to)*.5;q[axis]=(to-from)*.5;
+      stock(p,q,m,axes,round?finishRadius(q,.012):0);
+    };
+    piece(lo,a,false);piece(a,z,true);piece(z,hi,false);
+  },screened);
+  const walkDeck=()=>{
+    const h=[WALK_HALF,DECK_DEPTH*.5,WALK_HALF];
+    stock([0,FLOOR-DECK_DEPTH*.5,0],h,WOOD,axes,finishRadius(h,.018));
+  };
+  const header=(x,z,hw,hd,b=axes)=>stock([x,(HEADER_BOTTOM+HEADER_TOP)*.5,z],[hw,(HEADER_TOP-HEADER_BOTTOM)*.5,hd],WOOD,b);
+  const brackets=(x,z,b=axes,edge=HALF,narrow=false)=>{
+    const clip=(v)=>Math.max(-edge,Math.min(edge,v));
+    const across=narrow?clip:v=>v;
+    for(const [lo,hi,width,reach,m] of [[1.50,1.63,.153,.106,LACQUER],[1.63,1.75,.113,.208,WOOD],
+      [1.75,1.85,.218,.173,LACQUER],[1.85,HEADER_BOTTOM,.282,.242,WOOD]]){
+      const [c,h]=stockSize([[across(x-width),lo,clip(z-reach)],[across(x+width),hi,clip(z+reach)]]);
+      stock(c,h,m,b,finishRadius(h));
+    }
+  };
+
+  const screens=(u0,u1,z,b)=>{
+    const sill=FLOOR+.10,waist=-.65,waistTop=-.515,w=.047,paper=.017;
+    if(u1-u0<.19)return;
+    const beam=(x0,x1,y0,y1,d,m=WOOD)=>range([x0,y0,z-d],[x1,y1,z+d],m,b);
+    beam(u0,u1,FLOOR,sill,.070);
+    beam(u0,u1,waist,waistTop,.058);
+    beam(u0,u0+w,sill,HEADER_BOTTOM,.070);
+    beam(u1-w,u1,sill,HEADER_BOTTOM,.070);
+    beam(u0+w,u1-w,sill,waist,.051,LACQUER);
+    const n=Math.max(2,Math.round((u1-u0)/.29)),pitch=(u1-u0-2*w-.030)/n,u=(u0+u1)*.5;
+    // The thin paper is framed on both sides. Horizontal slats stop at each
+    // upright, so the complete assembly takes one row per repeated pattern.
+    beam(u0+w,u1-w,waistTop,HEADER_BOTTOM,paper,PAPER);
+    for(const s of [-1,1]){
+      const centerZ=z+s*(paper+.016),above=(HEADER_BOTTOM+waistTop)*.5;
+      const upright=[.015,(HEADER_BOTTOM-waistTop)*.5,.016],rail=[pitch*.5-.015,.019,.016];
+      box(global(b,[u,above,centerZ]),upright,WOOD,finishRadius(upright),b,pitch,n*.5);
+      for(const y of [.29,1.09,1.73])
+        box(global(b,[u,y,centerZ]),rail,WOOD,finishRadius(rail),b,pitch,(n-1)*.5);
+    }
+  };
+
+  const roof=(hall=false)=>{
+    const covered=horizontal.filter(f=>sockets[f]===COVERED_WALK);
+    const patch=ROOF_HALF+.12;
+    const roofPart=sectionFor(COVERED_WALK).find(p=>p.kind==='roof');
+    const run=f=>covered.includes(f)?HALF:patch;
+    const shell=(lo,hi,b,hip)=>{
+      const {half,center,pitch,thickness}=roofPart;
+      box(global(b,[0,center,(lo+hi)*.5]),[half,.28,(hi-lo)*.5],TILE,0,b,hip?pitch:-pitch,thickness,ROOF);
+    };
+    // A solid gable closes the volume between the soffit and the exact
+    // underside of the curved tile, even at the low eaves and high ridges.
+    const fascia=(z,b,out=1)=>{
+      const hz=.044,floorBase=hall?2.27:2.22,top=2.78,center=(top+floorBase)*.5;
+      if(!hall)stock([0,(HEADER_TOP+floorBase)*.5,z],[ROOF_HALF,(floorBase-HEADER_TOP)*.5,hz],WOOD,b);
+      box(global(b,[0,center,z]),[ROOF_HALF,(top-floorBase)*.5,hz],WOOD,0,b,ROOF_PITCH,ROOF_Y-ROOF_THICK-center,EAVE);
+      const front=z+out*hz,bandTop=floorBase+.026,depth=.028;
+      const lip=(x0,x1,y0,y1,m)=>{
+        const end=front+out*depth;
+        finish([x0,y0,Math.min(front,end)],[x1,y1,Math.max(front,end)],m,b);
+      };
+      lip(-ROOF_HALF,ROOF_HALF,floorBase,bandTop,LACQUER);
+      lip(-.092,.092,bandTop,2.60,LACQUER);
+      const holes=[b[0],b[2],b[1]],stud=[.010,.007,.010];
+      box(global(b,[0,(floorBase+bandTop)*.5,front+out*(depth+stud[1])]),stud,BRASS,finishRadius(stud),holes,1.05,1,1);
+    };
+    if(covered.length&&new Set(covered.map(f=>f>>1)).size===1){
+      const f=covered[0],b=sideBasis(f),lo=-run(f^1),hi=run(f);
+      shell(lo,hi,b,false);
+      fascia(lo+(covered.includes(f^1)?.18:.078),b,-1);
+      fascia(hi-(covered.includes(f)?.18:.078),b);
+    }else{
       for(const f of horizontal){
-        const basis=[cross(axes[1],FACE[f]),axes[1],FACE[f]];
-        const beam=(c,h,m)=>box(global(basis,c),h,m,0,basis);
-        if(sockets[f]===WALK){
-          beam([0,FLOOR-.105,2.21],[WALK_HALF,.105,.79],WOOD);
-          const shoulder=.50+.045;
-          for(const [drop,reach,w,hy,m] of [[.33,2.78,.25,.12,LACQUER],[.55,1.72,.29,.10,WOOD]])
-            beam([0,FLOOR-drop,(reach+shoulder)/2],[w,hy,(reach-shoulder)/2],m);
-          railPost(basis,2.58,.045,true);
-        }else railPost(basis,RAIL_AXIS,.045,false);
+        const b=sideBasis(f),end=hall?2.54:run(f);
+        shell(0,end,b,true);
+        fascia(end-(covered.includes(f)?.18:.074),b);
       }
-      walkGuard(sockets,box);
     }
-    spine(-3,3);
-    for(const y of [-1.7,1.8])box([0,y,0],[.56,.055,.56],BRASS);
-  }else if(family.startsWith('stair')){
-    // Two flights and a common landing climb one storey. Split both the
-    // visible treads and their continuous collision envelopes at the cell lid.
-    const base=family==='stair-foot'?0:6;
-    function plank(x,z,top,width,depth,tread=false){
-      const hi=Math.min(3,top-base),lo=Math.max(-3,top-base-(tread?2*TREAD_HALF:.21));
-      if(hi<=lo)return;
-      if(tread)visualTreads.add(primitives.length);
-      box([x,(lo+hi)/2,z],[width,(hi-lo)/2,depth],WOOD,.004);
+  };
+
+  const lantern=stem=>{
+    const fixture=(c,h,m,r=0,k=0)=>box(c,h,m,r,axes,0,0,k|2);
+    if(stem===1.55){
+      fixture([1.19,(FLOOR+1.55)*.5,1.10],[.047,(1.55-FLOOR)*.5,.047],LACQUER);
+      fixture([1.048,(1.55+1.62)*.5,1.10],[.129,.035,.047],WOOD);
+      fixture([.92,(1.55+1.62)*.5,1.0265],[.030,.035,.0265],BRASS);
     }
+    fixture([.92,(stem+1.083)*.5,1.0],[.012,(stem-1.083)*.5,.012],BRASS,0,1);
+    const rim=Math.min(.197,...columns.map(([x,z,r])=>Math.hypot(x-.92,z-1)-r-.002));
+    for(const [lo,hi,r,m] of [[.435,.48,.175,WOOD],[.48,.515,rim,LACQUER],[.515,.965,.172,LAMP],
+      [.965,1.014,rim,LACQUER],[1.014,1.055,.173,WOOD],[1.055,1.083,.099,BRASS]])
+      fixture([.92,(lo+hi)*.5,1.0],[r,(hi-lo)*.5,r],m,0,m===LAMP?TURNED:1);
+  };
+
+  if(family.startsWith('stair')){
+    const base=family==='stair-foot'?0:CELL;
+    const plank=(x,z,top,width,depth,thick=DECK_DEPTH)=>{
+      const lo=Math.max(-HALF,top-base-thick),hi=Math.min(HALF,top-base);
+      if(hi>lo)flat(x,z,lo,hi,width,depth,WOOD);
+    };
+    faceStock(5,RUN_HALF);
+    const landingBack=2.985,landingZ=(RUN_HALF+landingBack)*.5,landingHalf=(landingBack-RUN_HALF)*.5;
+    plank(0,landingZ,FLOOR+3,1.62,landingHalf);
     for(const sign of [-1,1]){
-      const startHeight=sign<0?FLOOR:FLOOR+3;
-      const zAt=t=>sign<0?-2.25+4.5*t:2.25-4.5*t;
+      const foot=FLOOR+(sign>0?3:0),zAt=t=>sign*(RUN_HALF-2*RUN_HALF*t);
       const full=[];
       for(let j=0;j<16;j++){
-        const t=(j+.5)/16,top=startHeight+3*t;
-        if(top-base-2*TREAD_HALF>=-3 && top-base<=3)full.push(t);
-        else plank(sign*.82,zAt(t),top,.80,TREAD_RUN/2,true);
+        const t=(j+.5)/16,top=foot+3*t;
+        if(top-base-2*TREAD_HALF>=-HALF&&top-base<=HALF)full.push(t);
+        else plank(sign*FLIGHT_AXIS,zAt(t),top,FLIGHT_HALF,TREAD_RUN/2,2*TREAD_HALF);
       }
       if(full.length){
         const t=(full[0]+full.at(-1))*.5;
-        visualTreads.add(primitives.length);
-        box([sign*.82,startHeight+3*t-base-TREAD_HALF,zAt(t)],
-           [.80,TREAD_HALF+(full.length-1)*TREAD_RISE/2,full.length*TREAD_RUN/2],WOOD,0,axes,-sign,full.length,FLIGHT);
+        box([sign*FLIGHT_AXIS,foot+3*t-base-TREAD_HALF,zAt(t)],
+          [FLIGHT_HALF,TREAD_HALF+(full.length-1)*TREAD_RISE/2,full.length*TREAD_RUN/2],WOOD,finishRadius([FLIGHT_HALF,TREAD_HALF,TREAD_RUN/2],.013),axes,-sign,full.length,FLIGHT);
       }
-      const mid=startHeight+1.5-base,slope=-sign*3/4.5;
-      // Both sides follow the flight. The stringer crown meets even the high
-      // corner of each tread underside (half a rise above the centre line).
-      const inner=.12,stringerDrop=2*TREAD_HALF-TREAD_RISE/2+.09;
-      for(const [x,y,hw,hy,m] of [[1.36,mid+.95,.045,.055,LACQUER],[inner,mid+.95,.045,.055,LACQUER],[1.58,mid-stringerDrop,.045,.09,WOOD]]){
-        if(y+1.5+hy>=-3 && y-1.5-hy<=3)
-          box([sign*x,y,0],[hw,1.5+hy,2.25],m,0,axes,slope,hy,HANDRAIL);
-      }
-      for(const j of [1,5,10,14]){
-        const t=(j+.5)/16,z=zAt(t),lo=Math.max(-3,startHeight+3*t-base);
-        // Bury the high corner of the post in the rail, not its low corner.
-        const hi=Math.min(3,startHeight+3*t-base+.95-.055+Math.abs(slope)*.032);
-        if(hi>lo)box([sign*(1.36+inner)/2,(lo+hi)*.5,z],[.032,(hi-lo)*.5,.032],LACQUER,0,axes,1.36-inner,.5);
-      }
-      const t0=Math.max(0,(-3+base-startHeight)/3),t1=Math.min(1,(3+base-startHeight)/3);
-      if(t1>t0){
-        const middle=(t0+t1)*.5,angle=Math.atan2(3,4.5)*-sign,c=Math.cos(angle),s=Math.sin(angle);
-        const basis=[[1,0,0],[0,c,-s],[0,s,c]];
-        ramps.push(primitive([sign*.82,startHeight+3*middle-base-.09/c,zAt(middle)], [.8,.09,Math.hypot(4.5,3)*(t1-t0)/2+.06],WOOD,.003,basis));
+      const mid=foot+1.5-base,slope=-sign*STAIR_SLOPE;
+      const sloped=(x,y,w,hy,m,k=0)=>pitched([sign*x,y,0],[w,1.5+hy,RUN_HALF],m,HANDRAIL|k,slope,hy);
+      for(const [x,y,w,hy,m] of [[STAIR_OUTER,mid+STAIR_RAIL_RISE,STAIR_RAIL_WIDTH,STAIR_RAIL_HALF,LACQUER],
+        [STAIR_INNER,mid+STAIR_RAIL_RISE,STAIR_RAIL_WIDTH,STAIR_RAIL_HALF,LACQUER],
+        [STAIR_STRINGER_X,mid-STAIR_STRINGER_DROP,STAIR_STRINGER_WIDTH,STAIR_STRINGER_HALF,WOOD]])if(y+1.5+hy>-HALF&&y-1.5-hy<HALF)
+        primitives.push(sloped(x,y,w,hy,m));
+      for(const j of STAIR_POSTS){
+        const t=(j+.5)/16,z=zAt(t),lo=Math.max(-HALF,foot+3*t-base);
+        const hi=Math.min(HALF,foot+3*t-base+STAIR_RAIL_RISE-STAIR_RAIL_HALF+Math.abs(slope)*STAIR_POST_HALF);
+        if(hi<=lo)continue;
+        for(const x of [STAIR_INNER,STAIR_OUTER])compound(primitive([sign*x,(hi+lo)*.5,z],[STAIR_POST_HALF,(hi-lo)*.5,STAIR_POST_HALF],LACQUER),
+          sloped(x,mid+STAIR_RAIL_RISE,STAIR_RAIL_WIDTH,STAIR_RAIL_HALF,LACQUER,DIFFERENCE));
       }
     }
-    plank(0,2.625,FLOOR+3,1.62,.375);
-    box([0,FLOOR-.105,-2.625],[WALK_HALF,.105,.375],WOOD,0);
-    for(const [y,hy,w,m] of WALK_RAILS)pair(axes,RAIL_AXIS,y,-2.625,[w,hy,.375],m);
-    railPost(axes,-2.30,.055,true);
-    // Only one half of each WALK landing leads onto a tread. Close the other
-    // lip back to the inner flight rail, without narrowing the shared socket.
-    const side=base?-1:1,inner=-side*.12,lip=-2.30,head=WALK_RAILS[0][0]+WALK_RAILS[0][1];
-    box([inner,(FLOOR+head)/2,lip],[.055,(head-FLOOR)/2,.055],LACQUER,0);
-    const startRail=inner+side*.055;
+    for(const x of [-RAIL_AXIS,RAIL_AXIS])newel(x,-2.61);
+    const inactive=base?-1:1;
     for(const [y,hy,w,m] of WALK_RAILS){
-      const endRail=side*(RAIL_AXIS-(m===LACQUER?w:.055)); // cap meets the bar, midrail meets the post
-      box([(startRail+endRail)/2,y,lip],[Math.abs(endRail-startRail)/2,hy,w],m,0);
+      const a=-inactive*STAIR_INNER,b=inactive*RAIL_AXIS;
+      range([Math.min(a,b),y-hy,-RUN_HALF-2*w],[Math.max(a,b),y+hy,-RUN_HALF],m);
     }
     if(!base){
-      box([0,WALK_RAILS[0][0]+3,2.25],[.12,WALK_RAILS[0][1],.045],LACQUER,0);
-      // The return guard belongs to the half-landing, not to the shaft lid.
-      const [y,hy,w,m]=WALK_RAILS[0];
-      const newel=.105,back=3-newel,inner=back-newel;
-      const foot=FLOOR+3-.21,head=y+3+hy;
-      pair(axes,RAIL_AXIS,(foot+head)/2,back,[newel,(head-foot)/2,newel],LACQUER);
-      pair(axes,RAIL_AXIS,y+3,(2.25+inner)/2,[w,hy,(inner-2.25)/2],m);
-      box([0,y+3,back],[RAIL_AXIS-newel,hy,w],m,0);
+      for(const [y,hy,w,m] of WALK_RAILS){
+        for(const x of [-RAIL_AXIS,RAIL_AXIS])stock([x,y+3,landingZ],[w,hy,landingHalf],m);
+        stock([0,y+3,landingBack-.045],[RAIL_AXIS,hy,w],m);
+      }
+      for(const x of [-RAIL_AXIS,RAIL_AXIS])flat(x,landingBack-.065,FLOOR+3,WALK_RAILS[0][0]+3+.055,.065,.065,LACQUER);
+      stock([0,FLOOR+3+STAIR_RAIL_RISE,RUN_HALF-.045],[STAIR_INNER-.045,.055,.045],LACQUER);
     }
-  }else if(family!=='void'){
-    const court=family.startsWith('atrium-');
-    const upperWalk=sockets[3]===ATRIUM;
-    const hall=family==='hall'||court;
-    const covered=family!=='bridge',half=hall?3:WALK_HALF;
-    if(!upperWalk){
-      const underside=soffit?-3:FLOOR-.21;
-      box([0,(FLOOR+underside)/2,0],[half,(FLOOR-underside)/2,half],hall?TATAMI:WOOD,0);
-      if(hall&&!soffit)box([0,FLOOR-.32,0],[.115,.11,3],WOOD,0,axes,2.7,1);
-      if(!hall)walkGuard(sockets,box,covered);
-    }else{
-      frame(FLOOR-.105,.105,2.38,.62,3,WOOD);
-      atriumGuard(frame,(c,h)=>box(c,h,LACQUER,0),FLOOR);
+  }else if(family==='pillar'){
+    const lo=sockets[3]===TIMBER?-HALF:-2.70,hi=sockets[2]===TIMBER?HALF:2.70;
+    vertical(TIMBER,lo,hi);
+    if(lo>-HALF)flat(0,0,lo-.18,lo,.62,.62,STONE);
+    if(hi<HALF)flat(0,0,hi,hi+.18,.595,.595,WOOD);
+    for(const y of [-2.35,1.82])stock([0,y,0],[.578,.045,.578],BRASS);
+    if(horizontal.some(f=>walkPort(sockets[f]))){
+      for(const f of horizontal)if(walkPort(sockets[f]))faceStock(f,WALK_HALF,false);
+      walkDeck();
+      guard();
+      for(const f of horizontal)if(walkPort(sockets[f])){
+        const b=sideBasis(f);
+        for(const x of [-RAIL_AXIS,RAIL_AXIS])newel(x,2.55,b);
+        range([-.30,FLOOR-.69,.545],[.30,FLOOR-.49,1.57],WOOD,b);
+        const root=primitive(global(b,[0,FLOOR-.34,1.53]),[.238,.13,.985],LACQUER,0,b);
+        const horn=primitive(global(b,[0,FLOOR-.34,2.48]),[.151,.13,.237],LACQUER,.025,b,0,0,SMOOTH_UNION);
+        compound(root,horn,pitched([0,FLOOR-.105,1.6],[WALK_HALF,.105,1.2],WOOD,DIFFERENCE,0,0,b));
+      }
+    }
+  }else if(family==='gallery'||family==='bridge'||family==='porch'){
+    const covered=family!=='bridge';
+    for(const f of horizontal)if(walkPort(sockets[f]))faceStock(f,WALK_HALF,false);
+    walkDeck();
+    guard(covered);
+    const order=horizontal.filter(f=>!walkPort(sockets[f]));
+    if(covered)for(const x of [-1,1])for(const z of [-1,1]){
+      if(order.includes(Number(x<0))||order.includes(4+Number(z<0)))
+        flat(x*SCREEN_AXIS,z*SCREEN_AXIS,FLOOR,HEADER_BOTTOM,.073,.073,WOOD);
     }
     for(const f of horizontal){
-      const b=[cross(axes[1],FACE[f]),axes[1],FACE[f]];
-      const timber=(c,h,m,r=.008,rep=0,n=0)=>box(global(b,c),h,m,r,b,rep,n);
-      const label=sockets[f];
-      if(!hall&&label){
-        timber([0,FLOOR-.105,2.21],[half,.105,.79],WOOD,.003);
-        railPost(b,2.58,.056,true);
+      const b=sideBasis(f);
+      if(walkPort(sockets[f])){
+        for(const x of [-RAIL_AXIS,RAIL_AXIS])newel(x,2.53,b);
+        range([-.17,FLOOR-.34,1.24],[.17,FLOOR-DECK_DEPTH,2.82],LACQUER,b);
+        for(const x of [-RAIL_AXIS,RAIL_AXIS])
+          finish([x-.043,FLOOR-.312,1.48],[x+.043,FLOOR-DECK_DEPTH,2.78],WOOD,b);
+      }else if(covered){
+        const edge=SCREEN_AXIS-.073;
+        screens(-edge,edge,SCREEN_AXIS,b);
+        header(0,SCREEN_AXIS,1.40,.085,b);
       }
-      if(!label||hall&&label===WALK){
-        const z=hall?half-.085:SCREEN_AXIS;
-        const sillTop=FLOOR+.09, lintel=1.93-.125;
-        const screen=(x,hw,depth,pitch,count)=>{
-          timber([x,(FLOOR+sillTop)/2,z],[hw,.045,.069],WOOD,0);
-          const y=(sillTop+lintel)/2,hy=(lintel-sillTop)/2;
-          timber([x,y,z],[hw,hy,depth],PAPER);
-          timber([x,y,z],[.019,hy,.067],WOOD,.003,pitch,count);
-        };
-        if(hall && label===WALK){
-          for(const [y,hy,w,m] of WALK_RAILS)pair(b,RAIL_AXIS,y,2.955,[w,hy,.045],m);
-          for(const side of [-1,1]){
-            screen(side*2.18,.78,.044,.26,2);
-            timber([side*2.18,.37,z],[.78,.033,.068],WOOD);
+    }
+    if(!covered)for(const x of [-1,1])for(const z of [-1,1]){
+      if(order.includes(Number(x<0))||order.includes(4+Number(z<0)))newel(x*RAIL_AXIS,z*RAIL_AXIS);
+    }
+    for(const x of [-1.15,1.15])for(const z of [-1.15,1.15]){
+      if(covered){
+        post(x,z,FLOOR,1.50,.083);
+        brackets(x,z,axes,SCREEN_AXIS-.049,true);
+      }else{
+        box([x,FLOOR-.34,z],[.18,.13,.18],STONE,.016,axes,0,0,CHAMFER);
+        flat(x,z,FLOOR-.67,FLOOR-.47,.109,.109,LACQUER);
+        flat(x,z,FLOOR-.21,FLOOR-.075,.10,.10,LACQUER);
+      }
+    }
+    if(covered){
+      header(0,0,WALK_HALF,WALK_HALF);
+      flat(0,0,HEADER_TOP,2.22,WALK_HALF,WALK_HALF,WOOD);
+      for(const f of horizontal)if(sockets[f]===COVERED_WALK)
+        range([-WALK_HALF,HEADER_TOP,WALK_HALF],[WALK_HALF,2.22,HALF-.14],WOOD,sideBasis(f));
+      roof();
+    }
+    lantern(covered?1.85:1.55);
+  }else if(family==='hall'||family.startsWith('atrium-')||family==='timber-gate'){
+    const gate=family==='timber-gate',well=sockets[3]===ATRIUM,openTop=sockets[2]===ATRIUM;
+    const stacked=sockets[2]===FLOOR_JOIN;
+    for(const f of horizontal)if(walkPort(sockets[f])||sockets[f]===HALL)faceStock(f,HALL_HALF);
+    const deck=(x0,x1,z0,z1)=>{
+      range([x0,FLOOR-DECK_DEPTH,z0],[x1,FLOOR-.032,z1],WOOD);
+      if(!gate)for(const x of [-1.89,-.63,.63,1.89])for(const z of [-1.89,-.63,.63,1.89]){
+        const lo=[Math.max(x0,x-.613),FLOOR-.032,Math.max(z0,z-.609)],hi=[Math.min(x1,x+.613),FLOOR,Math.min(z1,z+.609)];
+        if(lo[0]<hi[0]&&lo[2]<hi[2])range(lo,hi,TATAMI);
+      }
+      range([x0,FLOOR-.032,z0],[x1,FLOOR,z1],WOOD);
+    };
+    if(well){
+      deck(-HALL_HALF,HALL_HALF,WELL_HALF,HALL_HALF);
+      deck(-HALL_HALF,HALL_HALF,-HALL_HALF,-WELL_HALF);
+      deck(-HALL_HALF,-WELL_HALF,-WELL_HALF,WELL_HALF);
+      deck(WELL_HALF,HALL_HALF,-WELL_HALF,WELL_HALF);
+      const a=1.825;
+      for(const f of horizontal){
+        const b=sideBasis(f);
+        for(const [y,hy,w,m] of [[FLOOR+.99,.048,.045,LACQUER],[FLOOR+.49,.031,.033,WOOD]])
+          stock([0,y,a],[a+w,hy,w],m,b);
+      }
+      for(const x of [-a,0,a])for(const z of [-a,0,a])if(x||z)newel(x,z,axes,FLOOR+.99+.048);
+    }else deck(-HALL_HALF,HALL_HALF,-HALL_HALF,HALL_HALF);
+    const wall=2.60;
+    for(const x of [-1,1])for(const z of [-1,1])if(sockets[Number(x<0)]!==HALL||sockets[4+Number(z<0)]!==HALL)
+      flat(x*wall,z*wall,FLOOR,HEADER_BOTTOM,.070,.070,WOOD);
+    for(const f of horizontal){
+      const b=sideBasis(f),label=sockets[f];
+      if(label!==HALL){
+        header(0,wall,HALL_HALF,.084,b);
+        if(walkPort(label)){
+          for(const s of [-1,1]){
+            screens(Math.min(s*1.435,s*(wall-.070)),Math.max(s*1.435,s*(wall-.070)),wall,b);
+            newel(s*RAIL_AXIS,2.72,b);
           }
-        }else if(covered){
-          const count=hall?10:4;
-          const edge=hall?half-.10:z-SCREEN_STILE;
-          screen(0,edge,.045,(edge-.019)/count,count);
-          timber([0,-1.18,z],[edge,.028,.069],WOOD,.004);
-          const vertical=[b[1],b[0].map(v=>-v),b[2]];
-          box(global(b,[0,.61,z]),[.028,edge,.069],WOOD,.004,vertical,.74,1.5);
-          if(!hall)for(const side of [-1,1]){
-            const neighbor=horizontal.find(g=>FACE[g].every((v,k)=>v===side*b[0][k]));
-            if(sockets[neighbor]||f<neighbor){
-              const y=(FLOOR+lintel)/2;
-              timber([side*z,y,z],[SCREEN_STILE,(lintel-FLOOR)/2,SCREEN_STILE],WOOD,0);
-            }
-          }
-        }
-        if(hall){
-          // At an open HALL edge a half stile terminates the screen and its
-          // mirror in the next cell can complete it. Closed returns share
-          // a single square corner stile; neither screen leaves a slit.
-          const y=(FLOOR+lintel)/2,hy=(lintel-FLOOR)/2;
-          for(const side of [-1,1]){
-            const corner=horizontal.find(g=>FACE[g].every((v,k)=>v===side*b[0][k]));
-            if(sockets[corner]===HALL){
-              timber([side*(half-.055),y,z],[.055,hy,.069],WOOD,0);
-            }else if(f<corner){
-              timber([side*z,y,z],[.085,hy,.085],WOOD,0);
-            }
-          }
-        }
+        }else screens(-wall+.070,wall-.070,wall,b);
       }
-      if(covered && label!==HALL)timber([0,1.93,half-.16],[half,.125,.11],WOOD);
-      if(hall && label!==HALL){
-        pair(b,1.48,-1.409,half-.19,[.16,.091,.15],STONE);
-        pair(b,1.48,.27,half-.19,[.108,1.67,.10],LACQUER);
-        pair(b,1.48,1.76,half-.19,[.22,.085,.19],WOOD);
+      if(!gate)for(const x of [-1.26,1.26]){
+        if(label===HALL)continue;
+        const z=2.32;
+        post(x,z,FLOOR,1.50,.088,b);
+        brackets(x,z,b,wall-.049);
       }
+      range([-2.63,FLOOR-.37,2.31],[2.63,FLOOR-DECK_DEPTH,2.52],LACQUER,b);
     }
-    const post=half-.19;
-    if(!hall)for(const x of [-post,post])for(const z of [-post,post]){
-      box([x,-1.409,z],[.143,.091,.143],STONE,.012,axes,0,0,CHAMFER);
-      box([x,covered?.27:-.98,z],[.096,covered?1.67:.45,.096],LACQUER,.008,axes,0,0,CHAMFER);
-      if(covered)box([x,1.76,z],[.21,.085,.20],WOOD);
-    }
-    if(court){
-      // Four rotationally invariant bearing patches carry a ring (and its
-      // roof) across an ATRIUM joint regardless of either room's entrances.
-      const top=sockets[2]===ATRIUM?3:2.035;
-      for(const z of [-2.70,2.70]){
-        pair(axes,2.70,(FLOOR+top)/2,z,[.085,(top-FLOOR)/2,.085],LACQUER);
-        if(upperWalk)pair(axes,2.70,(-3+FLOOR-.21)/2,z,[.085,(FLOOR-.21+3)/2,.085],LACQUER);
+    if(!gate){
+      if(sockets[3]===ATRIUM)vertical(ATRIUM,-HALF,FLOOR-DECK_DEPTH);
+      if(sockets[3]===FLOOR_JOIN)vertical(FLOOR_JOIN,-HALF,FLOOR-DECK_DEPTH);
+      if(openTop)vertical(ATRIUM,FLOOR,HALF);
+      if(stacked)vertical(FLOOR_JOIN,2.27,HALF);
+      if(!openTop){
+        for(const x of [-2.64,-1.30,0,1.30,2.64])flat(x,0,HEADER_TOP,2.27,.064,2.58,WOOD);
+        for(const z of [-2.64,-1.30,0,1.30,2.64])flat(0,z,HEADER_TOP,2.27,2.58,.064,WOOD);
+        flat(0,0,2.18,2.27,2.58,2.58,LACQUER);
+        if(!stacked)roof(true);
+      }else{
+        for(const f of horizontal)header(0,2.46,2.53,.115,sideBasis(f));
+      }
+      if(family==='hall')lantern(2.18);
+    }else{
+      const underside=FLOOR-DECK_DEPTH,cap=2.37,foot=-2.07;
+      if(sockets[3]===FLOOR_JOIN)vertical(FLOOR_JOIN,-HALF,underside);
+      else vertical(TIMBER,sockets[3]===TIMBER?-HALF:-2.78,foot);
+      if(stacked)vertical(FLOOR_JOIN,cap,HALF);
+      else vertical(TIMBER,cap,sockets[2]===TIMBER?HALF:2.78);
+      flat(0,0,foot,underside,.55,2.21,WOOD);
+      flat(0,0,HEADER_BOTTOM,cap,.55,2.21,WOOD);
+      for(const z of [-1.86,1.86]){
+        post(0,z,FLOOR,1.50,.138);
+        brackets(0,z);
+        flat(0,z,HEADER_BOTTOM,cap,.36,.19,LACQUER);
       }
     }
-    if(covered && sockets[2]!==ATRIUM){
-      const straight=!hall&&sockets[0]===WALK&&sockets[1]===WALK&&!sockets[4]&&!sockets[5];
-      const width=hall?3:2.26;
-      box([0,2.13,0],[straight?3:width,.095,width],WOOD,.008);
-      if(cap)box([0,(2.225+3)*.5,0],[half,(3-2.225)*.5,half],WOOD,0);
-      else if(!hall){
-        const ridge=straight?3:2.36,panelEnd=straight?3:2.32;
-        const slope=Math.tan(.205),gableTop=2.50+slope*1.14-.045/Math.cos(.205),bottom=2.18;
-        for(const side of [-1,1]){
-          const angle=side*.205,cosine=Math.cos(angle),sine=Math.sin(angle);
-          const basis=[[1,0,0],[0,cosine,sine],[0,-sine,cosine]];
-          box([0,2.50,side*1.14],[panelEnd,.066,1.18],TILE,.013,basis);
-          box([0,2.56,side*1.14],[.039,.031,1.18],TILE,.015,basis,straight?.246:.248,straight?12:9);
-        }
-        box([0,2.81,0],[ridge,.063,.078],TILE,.015);
-        // House each end in the eave and close it against both tile plates.
-        for(const side of [-1,1])box([side*(panelEnd-.07),(gableTop+bottom)/2,0],
-          [.045,(gableTop-bottom)/2,2.20],WOOD,0,axes,slope,0,GABLE);
-      }
-    }
-    if(court){
-      spans.push([start,primitives.length-start]);
-      collisionOnly.push(ramps);
-      continue;
-    }
-    // Bit zero marks cylinders; bit one marks optional fixture geometry.
-    const fixture=(c,h,m,bevel=.008,cylinder=false)=>box(c,h,m,bevel,axes,0,0,cylinder?3:2);
-    const hook=covered?2.13-.095:1.54,collar=1.045+.018;
-    if(!covered){
-      fixture([1.18,(1.53+FLOOR)/2,1.18],[.052,(1.53-FLOOR)/2,.052],LACQUER);
-      fixture([1.05,1.53,1.18],[.16,.045,.045],WOOD);
-      fixture([.92,hook,1.18],[.035,.035,.29],BRASS);
-    }
-    fixture([.92,(hook+collar)/2,1.0],[.012,(hook-collar)/2,.012],BRASS,.003);
-    fixture([.92,.74,1.0],[.194,.30,.194],LAMP,.016,true);
-    for(const y of [.445,.49,1.015,1.045])fixture([.92,y,1.0],[.20,.018,.20],WOOD,.005,true);
   }
-  spans.push([start,primitives.length-start]);collisionOnly.push(ramps);
+  spans.push([start,primitives.length-start]);
 }
-export const primitiveBuffer=Float32Array.from(primitives.flat());
-export function primitiveDistance(a,x,y,z){
-  x-=a[0];y-=a[1];z-=a[2];let u=x*a[4]+y*a[5]+z*a[6];const v=x*a[8]+y*a[9]+z*a[10],w=x*a[12]+y*a[13]+z*a[14];
-  const kind=a[3];
-  if(kind===FRAME)return frameDistance(u,v,w,a[7],a[11],a[18],a[19]);
-  if(kind===FLIGHT){
-    // A tread projects just over half a pitch onto the line of centres.
-    // Past the two neighbours the entire box recedes along that line.
-    const half=(a[19]-1)*.5;
-    const nearest=Math.max(0,Math.min(a[19]-1,Math.round((v*TREAD_RISE+w*a[18]*TREAD_RUN)*invPitch2+half)));
-    let best=Infinity;
-    for(let i=Math.max(0,nearest-1);i<=Math.min(a[19]-1,nearest+1);i++){
-      const j=i-half;
-      best=Math.min(best,boxDistance(Math.abs(u)-a[7],Math.abs(v-j*TREAD_RISE)-TREAD_HALF,Math.abs(w-a[18]*j*TREAD_RUN)-TREAD_RUN/2));
-    }
-    return best;
-  }
-  if(kind===HANDRAIL)return Math.max(Math.abs(u)-a[7],Math.abs(w)-a[15],Math.abs(v+a[1])-3,
-    (Math.abs(v-a[18]*w)-a[19])/Math.hypot(1,a[18]));
-  if(kind===GABLE)return Math.max(boxDistance(Math.abs(u)-a[7],Math.abs(v)-a[11],Math.abs(w)-a[15]),
-    (v+a[18]*Math.abs(w)-a[11])/Math.hypot(1,a[18]));
-  if(a[18]>0)u-=(Math.max(0,Math.min(2*a[19],Math.round(u/a[18]+a[19])))-a[19])*a[18];
-  if(kind===CHAMFER)return Math.max(boxDistance(Math.abs(u)-a[7],Math.abs(v)-a[11],Math.abs(w)-a[15]),
-    (Math.abs(u)+Math.abs(w)-a[7]-a[15]+a[17])*Math.SQRT1_2);
-  const cylinder=(a[3]&1)!==0;
-  return boxDistance((cylinder?Math.hypot(u,w):Math.abs(u))-a[7],Math.abs(v)-a[11],cylinder?-1e3:Math.abs(w)-a[15]);
-}
-// Threaded AABB tree: miss -> first node after subtree, hit -> next node.
-// Headers occupy one node per module; no GPU stack or per-ray allocation.
+import { packIntersectionPrimitives } from './sdf-intersections.js';
+export const primitiveBuffer=packIntersectionPrimitives(primitives);
+import { solidBounds, solidDistance, kernelWGSL, operandCount, primitiveKind } from './sdf-kernel.js';
+export { primitiveDistance } from './sdf-kernel.js';
+// Only owning solids enter the threaded BVH. Operands stay contiguous with
+// their owner so surface, shadow, collision and brick queries use the same tree.
 const nodes=shapes.map(()=>Array(8).fill(0));
-const bounds=primitives.map(a=>{
-  const repeat=a[3]<4?a[18]*a[19]:0;
-  const extent=[0,1,2].map(k=>Math.abs(a[4+k])*(a[7]+repeat)+Math.abs(a[8+k])*a[11]+Math.abs(a[12+k])*a[15]+.00003);
-  return [...extent.map((v,k)=>a[k]-v),...extent.map((v,k)=>a[k]+v)];
-});
+const bounds=primitives.map((a,i)=>solidBounds(primitives,i).map((v,k)=>v+(k<3?-1:1)*.00003));
 const emptyBounds=()=>[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity];
 function include(b,p){
   for(let k=0;k<3;k++){b[k]=Math.min(b[k],p[k]);b[k+3]=Math.max(b[k+3],p[k+3]);}
 }
 function area(b){const x=b[3]-b[0],y=b[4]-b[1],z=b[5]-b[2];return x*y+x*z+y*z;}
-// A span-wide lintel must not force its thin screen and opposing wall into
-// overlapping median boxes. Cost three spatial cuts once, never per ray.
+// Evaluate binned surface-area costs on envelope centres. Reuse scratch
+// across nodes: a split is finished before either child starts building.
+const splitBins=Array.from({length:8},emptyBounds),splitCounts=new Uint32Array(8),splitSuffix=new Float64Array(8);
+function splitRoots(indices){
+  const n=indices.length,left=[],right=[];
+  let best=Infinity,axis=-1,mid=0;
+  for(let k=0;k<3;k++){
+    const center=i=>(bounds[i][k]+bounds[i][k+3])*.5;
+    let lo=Infinity,hi=-Infinity;
+    for(const i of indices){const v=center(i);lo=Math.min(lo,v);hi=Math.max(hi,v);}
+    if(!(hi>lo))continue;
+    const step=(hi-lo)/splitBins.length;
+    for(const b of splitBins){b[0]=b[1]=b[2]=Infinity;b[3]=b[4]=b[5]=-Infinity;}
+    splitCounts.fill(0);
+    for(const i of indices){
+      const j=Math.min(splitBins.length-1,Math.floor((center(i)-lo)/step));
+      splitCounts[j]++;include(splitBins[j],bounds[i]);
+    }
+    const suffix=emptyBounds(),prefix=emptyBounds();
+    let count=0;
+    for(let j=splitBins.length-1;j>0;j--){
+      if(splitCounts[j])include(suffix,splitBins[j]);
+      count+=splitCounts[j];splitSuffix[j]=count?count*area(suffix):Infinity;
+    }
+    count=0;
+    for(let j=0;j<splitBins.length-1;j++){
+      if(!splitCounts[j])continue;
+      include(prefix,splitBins[j]);count+=splitCounts[j];
+      const cost=count*area(prefix)+splitSuffix[j+1];
+      if(cost<best){best=cost;axis=k;mid=lo+step*(j+1);}
+    }
+  }
+  for(let j=0;j<n;j++){
+    const i=indices[j],b=bounds[i];
+    ((axis<0?j<(n>>1):(b[axis]+b[axis+3])*.5<mid)?left:right).push(i);
+  }
+  return left.length&&right.length?[left,right]:[indices.slice(0,n>>1),indices.slice(n>>1)];
+}
 function build(indices){
   const n=indices.length,first=indices[0],box=n===1?bounds[first]:emptyBounds();
   if(n>1)for(const i of indices)include(box,bounds[i]);
   const row=[box[0],box[1],box[2],n===1?first+1:0,box[3],box[4],box[5],0];nodes.push(row);
   if(n>1){
-    let best=Infinity,axis=-1,mid=0;
-    for(let k=0;k<3;k++){
-      const cut=(box[k]+box[k+3])/2,left=emptyBounds(),right=emptyBounds();let count=0;
-      for(const i of indices){const low=primitives[i][k]<cut;include(low?left:right,bounds[i]);if(low)count++;}
-      if(!count||count===n)continue;
-      const cost=count*area(left)+(n-count)*area(right);
-      if(cost<best){best=cost;axis=k;mid=cut;}
-    }
-    const left=[],right=[];
-    for(let j=0;j<n;j++)((axis<0?j<(n>>1):primitives[indices[j]][axis]<mid)?left:right).push(indices[j]);
+    const [left,right]=splitRoots(indices);
     build(left);build(right);
   }
   row[7]=nodes.length;
 }
-spans.forEach(([start,n],id)=>{nodes[id][3]=nodes.length;if(n)build(Array.from({length:n},(_,i)=>start+i));nodes[id][7]=nodes.length;});
-export const bvhBuffer=Float32Array.from(nodes.flat());
+spans.forEach(([start,n],id)=>{
+  const roots=[];
+  for(let i=start;i<start+n;i+=1+operandCount(primitives[i]))roots.push(i);
+  nodes[id][3]=nodes.length;if(roots.length)build(roots);nodes[id][7]=nodes.length;
+});
+// Float32 represents all 23 bits exactly. Box leaves carry the original
+// center/half sizes rather than rounded sums, so the ray slab is unchanged.
+const LEAF_BOX=1<<21, LEAF_FIXTURE=1<<22;
+if(primitives.length>=LEAF_BOX)throw new RangeError('BVH primitive index exceeds its packed field');
+export const bvhBuffer=Float32Array.from(nodes.flatMap((row,j)=>{
+  const partIndex=row[3]-1;
+  if(j<shapes.length||partIndex<0)return row;
+  const a=primitives[partIndex], marked=row[3]|((a[3]&2)?LEAF_FIXTURE:0);
+  if(operandCount(a)||primitiveKind(a)!==0||a[18]!==0)return [row[0],row[1],row[2],marked,...row.slice(4)];
+  const half=[0,0,0];
+  for(const axis of [4,8,12]){
+    const kind=a.slice(axis,axis+3).findIndex(v=>Math.abs(v)===1);
+    if(kind<0||half[kind]!==0||a.slice(axis,axis+3).some((v,k)=>k!==kind&&v!==0))
+      return [row[0],row[1],row[2],marked,...row.slice(4)];
+    half[kind]=a[axis+3];
+  }
+  return [a[0],a[1],a[2],marked|LEAF_BOX,...half,Math.min(a[17],...half)];
+}));
 export function moduleDistance(id,x,y,z,limit=1e3,fixtures=true){
   let best=limit;
   for(let j=nodes[id][3];j<nodes[id][7];){
     const node=nodes[j];
     if(Math.max(node[0]-x,node[1]-y,node[2]-z,x-node[4],y-node[5],z-node[6])>=best){j=node[7];continue;}
     const i=node[3]-1;
-    if(i>=0&&!visualTreads.has(i)&&(fixtures||(primitives[i][3]&2)===0))best=Math.min(best,primitiveDistance(primitives[i],x,y,z));
+    if(i>=0&&(fixtures||(primitives[i][3]&2)===0))best=Math.min(best,solidDistance(primitives,i,x,y,z));
     j++;
   }
-  for(const a of collisionOnly[id])best=Math.min(best,primitiveDistance(a,x,y,z));
   return best;
 }
-export const shapeWGSL=`
-struct Prim { c:vec4f, x:vec4f, y:vec4f, z:vec4f, m:vec4f };
-@group(0) @binding(1) var<storage,read> prims:array<Prim>;
-@group(0) @binding(2) var<storage,read> spans:array<vec2u>;
-fn boxD(e:vec3f)->f32{return length(max(e,vec3f(0.)))+min(0.,max(e.x,max(e.y,e.z)));}
-fn repeatLocal(u:f32,pitch:f32,extent:f32)->f32 {
-  return u-(clamp(round(u/pitch+extent),0.,2.*extent)-extent)*pitch;
+export const shapeWGSL=kernelWGSL+`
+struct BvhNode { low:vec4f, high:vec4f };
+@group(0) @binding(18) var<storage,read> tree:array<BvhNode>;
+fn leafIndex(node:BvhNode)->u32{return (u32(node.low.w)&${LEAF_BOX-1}u)-1u;}
+fn boxLeaf(node:BvhNode)->bool{return (u32(node.low.w)&${LEAF_BOX}u)!=0u;}
+fn fixtureLeaf(node:BvhNode)->bool{return (u32(node.low.w)&${LEAF_FIXTURE}u)!=0u;}
+fn nextNode(node:BvhNode,j:u32)->u32{return select(u32(node.high.w),j+1u,node.low.w>0.);}
+fn nodeMin(node:BvhNode)->vec3f{return select(node.low.xyz,node.low.xyz-node.high.xyz-.000031,boxLeaf(node));}
+fn nodeMax(node:BvhNode)->vec3f{return select(node.high.xyz,node.low.xyz+node.high.xyz+.000031,boxLeaf(node));}
+fn closestShape(id:u32,p:vec3f,limit:f32,fixtures:bool)->vec2f {
+  var best=vec2f(limit,0.);let header=tree[id];var j=u32(header.low.w);
+  while(j<u32(header.high.w)){
+    let node=tree[j];let e=max(nodeMin(node)-p,p-nodeMax(node));
+    if(max(e.x,max(e.y,e.z))>=best.x){j=nextNode(node,j);continue;}
+    if(node.low.w>0.){let i=leafIndex(node);
+      if(fixtures||!fixtureLeaf(node)){let d=expression(i,p);if(d<best.x){best=vec2f(d,f32(i));}}
+    }j++;
+  }return best;
 }
-fn oneShape(a:Prim,p:vec3f)->f32 {
-  let q=p-a.c.xyz;
-  var u=dot(q,a.x.xyz);let v=dot(q,a.y.xyz);let w=dot(q,a.z.xyz);
-  let k=u32(a.c.w);
-  if(k==${FRAME}u){
-    let b=abs(vec2f(u,w));let y=abs(v)-a.y.w;
-    return min(boxD(vec3f(b.x-a.x.w,y,abs(b.y-a.m.z)-a.m.w)),boxD(vec3f(abs(b.x-a.m.z)-a.m.w,y,b.y-a.x.w)));
-  }
-  if(k==${FLIGHT}u){
-    let half=(a.m.w-1.)*.5;
-    let nearest=i32(clamp(round((v*${TREAD_RISE}+w*a.m.z*${TREAD_RUN})*${invPitch2}+half),0.,a.m.w-1.));
-    var best=1000.;for(var i=max(0,nearest-1);i<=min(i32(a.m.w)-1,nearest+1);i++){
-    let j=f32(i)-half;
-    best=min(best,boxD(abs(vec3f(u,v-j*${TREAD_RISE},w-a.m.z*j*${TREAD_RUN}))-vec3f(a.x.w,${TREAD_HALF},${TREAD_RUN/2})));
-  }return best;}
-  if(k==${HANDRAIL}u){return max(max(abs(u)-a.x.w,abs(w)-a.z.w),max(abs(v+a.c.y)-3.,(abs(v-a.m.z*w)-a.m.w)*inverseSqrt(1.+a.m.z*a.m.z)));}
-  if(a.m.z>0.){u=repeatLocal(u,a.m.z,a.m.w);}
-  var h=abs(vec3f(u,v,w))-vec3f(a.x.w,a.y.w,a.z.w);
-  if(k==${CHAMFER}u){return max(boxD(h),(h.x+h.z+a.m.y)*.70710678);}
-  if((k&1u)!=0u){h.x=length(vec2f(u,w))-a.x.w;h.z=-1000.;}
-  if(k==${GABLE}u){return max(boxD(abs(vec3f(u,v,w))-vec3f(a.x.w,a.y.w,a.z.w)),
-    (v+a.m.z*abs(w)-a.y.w)*inverseSqrt(1.+a.m.z*a.m.z));}
-  return boxD(h);
-}
-fn shape(id:u32,p:vec3f)->vec2f {
-  var best=vec2f(1000.,0.);let span=spans[id];
-  for(var j=span.x;j<span.x+span.y;j++){
-    let distance=oneShape(prims[j],p);
-    if(distance<best.x){best=vec2f(distance,f32(j));}
-  }
-  return best;
-}`;
+`;
+
+// Read-only threaded CPU bounds; GPU leaves have a different packed layout.
+export const collisionTree = nodes;

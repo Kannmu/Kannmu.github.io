@@ -8,60 +8,83 @@ export const local = (basis,v) => basis.map(axis=>dot(axis,v));
 export const global = (basis,v) => [0,1,2].map(i=>basis[0][i]*v[0]+basis[1][i]*v[1]+basis[2][i]*v[2]);
 export const ROT = [FACE[0],FACE[4],FACE[1],FACE[5]].map(right=>[right,FACE[2],cross(right,FACE[2])]);
 export const horizontal = [0,4,1,5];
-export const WALK=1, HALL=2, SHAFT=3, TIMBER=7, ATRIUM=8;
+// Matching sockets agree on the physical face section, not just occupancy.
+export const CLOSED=0, OPEN_WALK=1, HALL=2, SHAFT=3, TIMBER=7, ATRIUM=8, FLOOR_JOIN=9, COVERED_WALK=10;
+export const WALK=OPEN_WALK;
+export const socketKind = label => Number.isInteger(label) && label >= SHAFT && label < TIMBER ? SHAFT : label;
+export const isWalkPort = (label, face) => (face >> 1) === 1 ? socketKind(label) === SHAFT :
+  label === OPEN_WALK || label === COVERED_WALK || label === HALL;
+export const socketFitsFace = (label, face) => label === CLOSED || isWalkPort(label, face) ||
+  ((face >> 1) === 1 && (label === TIMBER || label === ATRIUM || label === FLOOR_JOIN));
+
+// Yaw remains at bits 6-7; the three former reserve bits extend the module ID.
+export const TOPOLOGY_MASK = 2047;
+export const topologyWord = (id, rot) => (id & 63) | (rot << 6) | ((id & 448) << 2);
 export const modules=[], states=[], labels=[], byWord=new Map();
+export const stateOf = word => byWord.get(word & TOPOLOGY_MASK);
 function add(family, sockets){
   const id=modules.length, ports=sockets.flatMap((label,f)=>label?[[f,label]]:[]);
+  if(id>=512 || !sockets.every(socketFitsFace))throw Error(`Invalid module sockets: ${family}`);
   modules.push({family,ports,sockets});
   const seen=new Set();
   for(let r=0;r<4;r++){
-    const row=Array(6).fill(0);
+    const row=Array(6).fill(CLOSED);
     for(const [f,label] of ports){
       const world=global(ROT[r],FACE[f]);
       row[FACE.findIndex(axis=>dot(world,axis)===1)]=label===SHAFT?SHAFT+r:label;
     }
-    const word=id|(r<<6), key=row.join(',');
+    const word=topologyWord(id,r), key=row.join(',');
     const state={id,r,word,ports:row,family};
     byWord.set(word,state);
     if(!seen.has(key)){seen.add(key);states.push(state);labels.push(row);}
   }
 }
-add('void',[0,0,0,0,0,0]);
-// Generate rotational equivalence classes of four edge labels, not room plans.
-for(const family of ['gallery','bridge','hall']){
-  const radix=family==='hall'?3:2, seen=new Set();
+function* rings(alphabet, accept = () => true){
+  const radix=alphabet.length;
   for(let code=1;code<radix**4;code++){
     const ring=horizontal.map((_,i)=>Math.floor(code/radix**i)%radix);
     const key=Math.min(...ring.map((_,turn)=>ring.reduce((n,v,i)=>n+v*radix**((i+turn)%4),0)));
-    if(seen.has(key))continue;
-    seen.add(key);
-    const sockets=Array(6).fill(0);
-    horizontal.forEach((f,i)=>{sockets[f]=ring[i];});
-    add(family,sockets);
+    if(code!==key)continue;
+    const sockets=Array(6).fill(CLOSED);
+    horizontal.forEach((f,i)=>{sockets[f]=alphabet[ring[i]];});
+    if(accept(sockets))yield sockets;
   }
 }
-add('stair-foot',[0,0,SHAFT,0,0,WALK]);
-add('stair-head',[0,0,0,SHAFT,0,WALK]);
+function vertical(family, sockets, up, down){
+  add(family, [sockets[0],sockets[1],up,down,sockets[4],sockets[5]]);
+}
+
+add('void',[0,0,0,0,0,0]);
+const openRings=[...rings([CLOSED,OPEN_WALK])];
+for(const sockets of rings([CLOSED,COVERED_WALK])) add('gallery',sockets);
+for(const sockets of openRings) add('bridge',sockets);
+for(const sockets of rings([CLOSED,OPEN_WALK,HALL])) add('hall',sockets);
+add('stair-foot',[0,0,SHAFT,0,0,OPEN_WALK]);
+add('stair-head',[0,0,0,SHAFT,0,OPEN_WALK]);
 add('pillar',[0,0,TIMBER,TIMBER,0,0]);
-// Matching vertical sockets remove both the lower ceiling and upper deck center.
-for (const mode of ['atrium-floor', 'atrium-ring']) {
-  for (const ring of [[HALL,0,HALL,0],[HALL,HALL,HALL,0],[WALK,HALL,HALL,0],[HALL,HALL,HALL,HALL]]) {
-    const sockets = [ring[0],ring[2],0,0,ring[1],ring[3]];
-    sockets[mode === 'atrium-floor' ? 2 : 3] = ATRIUM;
-    add(mode, sockets);
-  }
+const atriumRings=[[HALL,0,HALL,0],[HALL,HALL,HALL,0],[OPEN_WALK,HALL,HALL,0],[HALL,HALL,HALL,HALL]];
+for(const [family,up,down] of [['atrium-floor',ATRIUM,CLOSED],['atrium-ring',CLOSED,ATRIUM]]){
+  for(const [a,b,c,d] of atriumRings)vertical(family,[a,c,0,0,b,d],up,down);
 }
-// Reuse every nonempty WALK ring. A bracket may carry a corridor without
-// ever turning the vertical TIMBER joint into a walkable shaft.
-for(const m of modules.filter(m=>m.family==='bridge')){
-  const sockets=m.sockets.slice();sockets[2]=sockets[3]=TIMBER;
-  add('pillar',sockets);
-}
-// Keep existing packed IDs stable. Unlike a capped ring this gallery can pass
-// the well through; the bent carries a TIMBER column across two HALL openings.
+for(const sockets of openRings) vertical('pillar',sockets,TIMBER,TIMBER);
 add('atrium-through',[HALL,HALL,ATRIUM,ATRIUM,0,0]);
 add('timber-gate',[HALL,HALL,TIMBER,TIMBER,0,0]);
-export const unpack=word=>({id:word&63,rot:(word>>>6)&3,light:(word>>>11)&255,variation:word>>>19});
+
+// Cross horizontal and vertical profiles only where the family can build them.
+for(const sockets of rings([CLOSED,OPEN_WALK,COVERED_WALK],s=>s.includes(OPEN_WALK)&&s.includes(COVERED_WALK))) add('porch',sockets);
+for(const [up,down] of [[TIMBER,CLOSED],[CLOSED,TIMBER]]){
+  for(const sockets of [modules[0].sockets,...openRings]) vertical('pillar',sockets,up,down);
+  vertical('timber-gate',[HALL,HALL,0,0,0,0],up,down);
+}
+for(const [up,down] of [[FLOOR_JOIN,CLOSED],[CLOSED,FLOOR_JOIN],[FLOOR_JOIN,FLOOR_JOIN]]){
+  for(const sockets of rings([CLOSED,HALL])) vertical('hall',sockets,up,down);
+}
+const straightHall=[HALL,HALL,0,0,0,0];
+vertical('atrium-floor',straightHall,ATRIUM,FLOOR_JOIN);
+vertical('atrium-ring',straightHall,FLOOR_JOIN,ATRIUM);
+vertical('timber-gate',straightHall,TIMBER,FLOOR_JOIN);
+vertical('timber-gate',straightHall,FLOOR_JOIN,TIMBER);
+export const unpack=word=>({id:(word&63)|((word>>>2)&448),rot:(word>>>6)&3,light:(word>>>11)&255,variation:word>>>19});
 export function hash(x,y,z,seed=0){
   let h=Math.imul(x,0x1f123bb5)^Math.imul(y,0x5f356495)^Math.imul(z,0x2c1b3c6d)^seed;
   h=Math.imul(h^(h>>>16),0x7feb352d); h=Math.imul(h^(h>>>15),0x846ca68b);return (h^(h>>>16))>>>0;

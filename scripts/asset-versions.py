@@ -48,7 +48,7 @@ ASSETS = {
         CASTLE_ENTRY.relative_to(DOCS).as_posix(),
         *(p.relative_to(DOCS).as_posix() for p in
           sorted(CASTLE.rglob('*'), key=lambda p: p.as_posix())
-          if p.suffix in {'.js', '.mjs', '.wgsl'} and p != CASTLE_ENTRY and p.is_file())),
+           if p.suffix in {'.js', '.mjs', '.wgsl', '.bin'} and p != CASTLE_ENTRY and p.name != 'sdf-verify.js' and p.is_file())),
 }
 
 
@@ -66,7 +66,10 @@ def main():
     expected = ['asset_versions:']
     for key, paths in ASSETS.items():
         chunks = [paths] if isinstance(paths, str) else paths
-        payload = b'\0'.join((DOCS / path).read_bytes().replace(b'\r\n', b'\n') for path in chunks)
+        def asset_bytes(path):
+            data = (DOCS / path).read_bytes()
+            return data if path.endswith('.bin') else data.replace(b'\r\n', b'\n')
+        payload = b'\0'.join(asset_bytes(path) for path in chunks)
         expected.append(f"  {key}: '{hashlib.sha256(payload).hexdigest()[:12]}'")
     block = newline.join(line.encode('ascii') for line in expected) + newline
     if block != match[0]:

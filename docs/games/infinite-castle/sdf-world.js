@@ -1,64 +1,40 @@
-import { FACE, SIDE, WALK, HALL, TIMBER, ATRIUM, horizontal, states, labels, byWord, hash, fieldAt } from './sdf-lattice.js';
+import {
+  FACE, SIDE, CLOSED, OPEN_WALK, COVERED_WALK, HALL, TIMBER, ATRIUM, FLOOR_JOIN, SHAFT,
+  horizontal, states, labels, stateOf, hash, fieldAt, isWalkPort, socketKind,
+} from './sdf-lattice.js';
 import { collapse } from './sdf-collapse.js';
-import { planWalkable, stairPairs } from './sdf-world-routes.js';
 
-const offset = (p, d) => p.map((v, axis) => v + d[axis]);
-const uint32Range = 0x100000000;
-const anySocket = -1;
+const SIDE2 = SIDE * SIDE, COUNT = SIDE2 * SIDE, UINT32 = 0x100000000;
+const bits = label => 1 << label;
+const horizMask = bits(CLOSED) | bits(OPEN_WALK) | bits(COVERED_WALK) | bits(HALL);
+const coords = i => [i % SIDE, Math.floor(i / SIDE) % SIDE, Math.floor(i / SIDE2)];
+const stride = [1, SIDE, SIDE2];
+const cells = Array.from({ length: COUNT }, (_, i) => coords(i));
+const pageLinks = cells.map((p, i) => FACE.flatMap((d, f) => {
+  const axis = f >> 1, step = d[axis], next = p[axis] + step;
+  return next >= 0 && next < SIDE ? [[f, i + step * stride[axis], f ^ 1]] : [];
+}));
+const borderFaces = pageLinks.map(row => FACE.flatMap((_, f) => row.some(e => e[0] === f) ? [] : [f]));
+const approaches = states.filter(s => s.family === 'stair-foot').map(s => [s.ports[2], s.ports.indexOf(OPEN_WALK)]);
+const degreeWeights = [.88, .092, 1.75, 4.1, 6.7];
+const degrees = labels.map(ports => degreeWeights[ports.filter(isWalkPort).length]);
+const verticalDomains = new Map(), domainsByMask = new Map();
+const domainLimit = 1024;
 
-function grid(height) {
-  const size = [SIDE, height, SIDE];
-  const steps = [1, SIDE, SIDE * height];
-  const cells = [];
-  for (let z = 0; z < SIDE; z++) {
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < SIDE; x++) cells.push([x, y, z]);
-    }
+function domainFor(masks) {
+  const key = masks.join(',');
+  let domain = domainsByMask.get(key);
+  if (domain) return domain;
+  const verticalKey = (masks[2] << 11) | masks[3];
+  let pool = verticalDomains.get(verticalKey);
+  if (!pool) {
+    pool = labels.flatMap((row, i) => (masks[2] & bits(row[2])) && (masks[3] & bits(row[3])) ? [i] : []);
+    verticalDomains.set(verticalKey, pool);
   }
-  const edges = cells.map(p => FACE.map((d, f) => {
-    const axis = f >> 1;
-    const next = p[axis] + d[axis];
-    return next >= 0 && next < size[axis];
-  }));
-  const links = edges.map((row, i) => row.flatMap((inside, f) => {
-    const axis = f >> 1;
-    return inside ? [[f, i + FACE[f][axis] * steps[axis], f ^ 1]] : [];
-  }));
-  return { cells, edges, links };
-}
-
-const chunk = grid(SIDE);
-const footprint = grid(1);
-const chunkStairs = [...stairPairs(chunk)];
-const columnIndex = ([x, , z]) => x + SIDE * z;
-const interfaceWells = chunkStairs.flatMap(({ lower, lowLanding, f, foot }) =>
-  chunk.cells[lower][1] === 0 && horizontal.every(g => chunk.edges[lower][g]) ?
-    [[columnIndex(chunk.cells[lower]), columnIndex(chunk.cells[lowLanding]), f, labels[foot][2]]] : []);
-const allStates = states.map((_, i) => i);
-const pillar = states.findIndex(state => state.family === 'pillar');
-const pillarDomain = allStates.filter(i => labels[i][2] === TIMBER);
-const floorDomain = allStates.filter(i => labels[i][2] !== TIMBER);
-const pillarHasWalk = pillarDomain.some(i => horizontal.some(f => labels[i][f] === WALK));
-const columnDomain = allStates.filter(i => i === 0 || i === pillar || states[i].family === 'bridge');
-const degrees = labels.map(ports => ports.filter(Boolean).length);
-const domainCache = new Map();
-
-function domainFor(sockets, pool = allStates) {
-  const kind = pool === allStates ? 'all' : pool === pillarDomain ? 'pillar' : 'floor';
-  const key = `${kind}:${sockets.join(',')}`;
-  let domain = domainCache.get(key);
-  if (!domain) {
-    domain = pool.filter(s => sockets.every((v, f) => v === anySocket || v === labels[s][f]));
-    domainCache.set(key, domain);
-  }
+  domain = pool.filter(i => horizontal.every(f => masks[f] & bits(labels[i][f])));
+  if (domainsByMask.size >= domainLimit) domainsByMask.delete(domainsByMask.keys().next().value);
+  domainsByMask.set(key, domain);
   return domain;
-}
-
-function replay(seed) {
-  return () => {
-    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-    return seed / uint32Range;
-  };
 }
 
 function smooth(low, high, value) {
@@ -66,250 +42,180 @@ function smooth(low, high, value) {
   return t * t * (3 - 2 * t);
 }
 
-const worldCaches = new WeakMap();
-function worldCache(w, seed) {
-  let cache = worldCaches.get(w);
-  if (cache?.seed !== seed) {
-    cache = { seed, columns: new Map(), seams: new Map() };
-    worldCaches.set(w, cache);
-  }
-  return cache;
+function replay(seed) {
+  return () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / UINT32;
 }
 
-function memoizePage(cache, key, solve) {
-  if (cache.has(key)) return cache.get(key);
-  const result = solve();
-  if (cache.size >= 128) cache.delete(cache.keys().next().value);
-  cache.set(key, result);
-  return result;
-}
-
-function columnFootprint(field, seed, cache, bx, bz, counts) {
-  // The catalogue has no TIMBER caps, so a pillar must extend through every
-  // page above and below it. Resolve these shared sockets on a horizontal WFC
-  // graph. Bridge masks give the graph real WALK constraints between columns.
-  return memoizePage(cache, `${bx},${bz}`, () => {
-    const densities = footprint.cells.map(([x, , z]) => field([bx * SIDE + x, 0, bz * SIDE + z]).density);
-    return observedCollapse({
-      domains: densities.map(() => columnDomain), links: footprint.links, labels,
-      random: replay(hash(bx, 0, bz, seed ^ 0x3e87b24b)),
-      weight(i, s) {
-        if (s === pillar) return .037 + .26 * smooth(-.15, .45, densities[i]);
-        if (!s) return .85;
-        return [0, .27, .24, .16, .09][degrees[s]];
-      },
-    }, counts);
-  });
-}
-
-function cellWeights(field, position) {
-  const { density } = field(position);
-  const open = [], hall = [], bracket = [];
-  for (const f of horizontal) {
-    const edge = Math.min(density, field(offset(position, FACE[f])).density);
-    open[f] = .28 + 2.65 * smooth(-.12, .26, edge);
-    hall[f] = .16 + 1.45 * smooth(.17, .58, edge);
-    bracket[f] = .025 + .50 * smooth(.04, .48, edge);
-  }
-  const stair = f => {
-    const edge = Math.min(density, field(offset(position, FACE[f])).density);
-    return .03 + 4.8 * smooth(-.10, .24, edge);
+function fieldCache(w, [ox, oy, oz]) {
+  const side = SIDE + 2, samples = new Array(side ** 3);
+  return (x, y, z) => {
+    const i = x - ox + 1 + side * (y - oy + 1 + side * (z - oz + 1));
+    return samples[i] ??= fieldAt(w, x, y, z);
   };
+}
+
+const verticalTypes = [CLOSED, TIMBER, ATRIUM, FLOOR_JOIN, ...approaches.map(([label]) => label)];
+const vertMask = verticalTypes.reduce((mask, label) => mask | bits(label), 0);
+const priority = { [SHAFT]: 900, [ATRIUM]: 46, [FLOOR_JOIN]: 6, [TIMBER]: 2.8 };
+
+function horizontalSocket(seed, field, p, f) {
+  const [dx, , dz] = FACE[f];
+  const [x, y, z] = p, qx = x + dx, qz = z + dz;
+  const across = (f < 2 ? z : x) & (SIDE - 1);
+  if (across === 0 || across === SIDE - 1) return CLOSED;
+  const a = field(x, y, z), b = field(qx, y, qz), mass = Math.min(a.density, b.density);
+  const lo = [Math.min(x, qx), y, Math.min(z, qz)], salt = f < 2 ? 0x5418ae51 : 0x7b9335e7;
+  if (hash(...lo, seed ^ salt) / UINT32 >= .73 * smooth(-.06, .40, mass)) return CLOSED;
+  const draw = hash(...lo, seed ^ salt ^ 0x1042eab3) / UINT32;
+  if (draw < .45 * smooth(.09, .55, mass)) return HALL;
+  const style = (a.style + b.style) * .5;
+  return draw > .72 - .15 * style ? COVERED_WALK : OPEN_WALK;
+}
+
+function verticalFace(seed, field, bx, bz, edgeY) {
+  const boundary = (edgeY & (SIDE - 1)) === 0;
+  const masks = new Uint16Array(SIDE2).fill(boundary ? bits(CLOSED) : vertMask);
+  const favored = new Int8Array(SIDE2);
+  const masses = new Float64Array(SIDE2);
+  const at = (x, z) => x + z * SIDE;
+  const inside = (x, z) => x > 0 && x < SIDE - 1 && z > 0 && z < SIDE - 1;
+  const baseX = bx * SIDE, baseZ = bz * SIDE;
+  const candidates = [];
+  for (let z = 0; z < SIDE; z++) for (let x = 0; x < SIDE; x++) {
+    masses[at(x, z)] = Math.min(field(baseX + x, edgeY - 1, baseZ + z).density, field(baseX + x, edgeY, baseZ + z).density);
+  }
+  for (let z = 1; z < SIDE - 1; z++) for (let x = 1; x < SIDE - 1; x++) {
+    const i = at(x, z), wx = baseX + x, wz = baseZ + z;
+    function add(label, footprint, low, high, chance, salt, slowY = edgeY) {
+      const mass = Math.min(...footprint.map(j => masses[j]));
+      const draw = hash(wx, slowY, wz, seed ^ salt) / UINT32;
+      if (draw < chance * smooth(low, high, mass)) {
+        const rank = hash(wx, edgeY, wz, seed ^ salt ^ 0x4ca80217) / UINT32;
+        candidates.push({ i, label, footprint, score: rank + .25 * mass });
+      }
+    }
+    const hallY = Math.floor(edgeY / 3);
+    for (const f of [0, 4]) {
+      const [dx, , dz] = FACE[f];
+      if (!inside(x + dx, z + dz) || !inside(x - dx, z - dz)) continue;
+      const footprint = [i, at(x + dx, z + dz), at(x - dx, z - dz)];
+      add(ATRIUM, footprint, .04, .36, .14, 0x7d596a3b ^ f, hallY);
+      add(FLOOR_JOIN, footprint, .10, .45, .19, 0x2a88f491 ^ f, hallY);
+    }
+    for (const [label, f] of approaches) {
+      const [dx, , dz] = FACE[f];
+      if (inside(x + dx, z + dz)) add(label, [i, at(x + dx, z + dz)],
+        .015, .40, .095, Math.imul(f + 1, 0x049c455d));
+    }
+    add(TIMBER, [i], -.22, .45, .16, 0x311a5fa3, Math.floor(edgeY / 4));
+  }
+  // Pin only interfaces shared by chunks. Disjoint footprints prove the
+  // selected ports have simultaneous witnesses: stairs get their approach,
+  // wide wells get two hall shoulders, and columns can simply terminate.
+  const occupied = new Uint8Array(SIDE2);
+  candidates.sort((a, b) => b.score - a.score);
+  for (const { i, label, footprint } of candidates) {
+    if (favored[i] || (boundary && footprint.some(j => occupied[j]))) continue;
+    favored[i] = label;
+    if (!boundary) continue;
+    masks[i] = bits(label);
+    for (const j of footprint) occupied[j] = 1;
+  }
+  return { masks, favored };
+}
+
+function cellWeights(field, [x, y, z]) {
+  const { density, style } = field(x, y, z);
+  const open = [], halls = [], cover = [];
+  for (const f of horizontal) {
+    const [dx, , dz] = FACE[f], edge = Math.min(density, field(x + dx, y, z + dz).density);
+    open[f] = .07 + 2.85 * smooth(-.11, .33, edge);
+    halls[f] = .12 + 1.65 * smooth(.08, .55, edge);
+    cover[f] = .45 + .62 * smooth(-.35, .50, style);
+  }
   return {
-    open, hall, bracket,
-    void: 7 * Math.exp(-24 * density),
-    bridge: 1.4 - .75 * smooth(.02, .49, density),
-    gallery: .50 + 1.25 * smooth(.03, .51, density),
-    hallWeight: .45 + 1.10 * smooth(.21, .55, density),
-    generic: .55 + 1.1 * smooth(.02, .51, density),
-    foot: stair(2), head: stair(3),
+    open, halls, cover,
+    void: 3.8 * Math.exp(-19 * density),
+    gallery: .53 + .77 * smooth(.03, .5, density),
+    hall: .30 + 1.4 * smooth(.16, .55, density),
+    bridge: .84,
+    porch: .44 + .55 * smooth(-.08, .31, density),
   };
 }
 
 function stateWeight(preference, s) {
-  const { family, ports } = states[s];
   if (!s) return preference.void;
-  if (s === pillar) return 1;
-  if (ports[2] === TIMBER) {
-    let value = 1;
-    for (const f of horizontal) if (ports[f]) {
-      value *= preference.bracket[f];
-      if (ports[f] === HALL) value *= preference.hall[f];
-    }
-    return value;
-  }
-  const familyWeight = ports[2] === ATRIUM || ports[3] === ATRIUM ? preference.hallWeight * .48 : {
-    bridge: preference.bridge,
-    gallery: preference.gallery,
-    hall: preference.hallWeight,
-    'stair-foot': preference.foot,
-    'stair-head': preference.head,
-  }[family] ?? preference.generic;
-  let value = (.23 + .48 * degrees[s]) * familyWeight;
+  const { family, ports } = states[s];
+  const weight = preference[family] ?? 1;
+  let value = degrees[s] * weight;
+  const up = ports[2], down = ports[3];
+  if (up !== CLOSED) value *= up === preference.up ? priority[socketKind(up)] : .014;
+  if (down !== CLOSED) value *= down === preference.down ? priority[socketKind(down)] : .014;
   for (const f of horizontal) {
-    if (ports[f]) value *= preference.open[f];
-    if (ports[f] === HALL) value *= preference.hall[f];
+    const label = ports[f];
+    if (label === CLOSED) continue;
+    value *= preference.open[f];
+    if (label === HALL) value *= preference.halls[f];
+    if (label === COVERED_WALK) value *= preference.cover[f];
   }
   return value;
 }
 
-function pageProblem(layout, origin, field, horizontalSocket, verticalSocket, columns) {
-  const positions = layout.cells.map(p => offset(p, origin));
-  const preferences = positions.map(p => cellWeights(field, p));
-  // TIMBER has no cap, so the column footprint fixes its occupancy on all
-  // levels. Its horizontal openings still participate in the page WFC.
-  const domains = positions.map((p, i) => domainFor(layout.edges[i].map((inside, f) => {
-    if (inside) return anySocket;
-    return f === 2 || f === 3 ? verticalSocket(p, f) : horizontalSocket(p, f);
-  }), columns[columnIndex(layout.cells[i])] === pillar ? pillarDomain : floorDomain));
-  return { positions, domains, links: layout.links, labels, weight: (i, s) => stateWeight(preferences[i], s) };
-}
-
-const lampChance = {
-  hall: .54,
-  gallery: .25,
-  bridge: .14,
-};
-
+const lampChance = { hall: .54, gallery: .35, porch: .24, bridge: .14 };
 function packCell(s, position, field, seed) {
   if (!s) return 0;
   const state = states[s];
-  const solid = smooth(-.12, .50, field(position).density);
+  const solid = smooth(-.12, .50, field(...position).density);
   const chance = (lampChance[state.family] ?? 0) * (.58 + .65 * solid);
-  const draw = hash(...position, seed ^ 0x61d9e4b7) / uint32Range;
-  const strength = hash(...position, seed ^ 0x9b4e3c11) / uint32Range;
+  const draw = hash(...position, seed ^ 0x61d9e4b7) / UINT32;
+  const strength = hash(...position, seed ^ 0x9b4e3c11) / UINT32;
   const light = draw < chance ? 48 + Math.floor(208 * strength * (.55 + .45 * solid)) : 0;
   const variation = hash(...position, seed + 89) & 8191;
   return (state.word | (light << 11) | (variation << 19)) >>> 0;
 }
 
-function packPage(picks, positions, field, seed) {
-  return Uint32Array.from(picks, (s, i) => packCell(s, positions[i], field, seed));
-}
-
-const passCounts = () => ({ solves: 0, decisions: 0, backtracks: 0, contradictions: 0 });
-
 export function createSolveObservation() {
   return {
-    wfc: { columns: passCounts(), initial: passCounts(), routed: passCounts() },
+    wfc: { topology: { solves: 0, decisions: 0, backtracks: 0, contradictions: 0 } },
     borderSockets: null,
-    route: { editedCells: 0, editedSockets: 0 },
-    routeEdits: null,
+    expectedSockets: null,
   };
 }
 
-function observedCollapse(problem, counts) {
-  if (counts) counts.solves++;
-  return collapse(problem, counts);
-}
-
-// Supply fresh observation storage to collect diagnostics without changing the chunk.
+// Resident border words are assertions, never another source of constraints.
 export function solveChunk(seed, w, bx, by, bz, borders = [], observation) {
-  const origin = [bx * SIDE, by * SIDE, bz * SIDE];
-  const cache = worldCache(w, seed);
-  const samples = new Map();
-  function field(position) {
-    const key = position.join(',');
-    let sample = samples.get(key);
-    if (!sample) {
-      sample = fieldAt(w, ...position);
-      samples.set(key, sample);
+    const origin = [bx * SIDE, by * SIDE, bz * SIDE], field = fieldCache(w, origin);
+  const positions = cells.map(p => p.map((v, axis) => v + origin[axis]));
+  const vertical = Array.from({ length: SIDE + 1 }, (_, y) => verticalFace(seed, field, bx, bz, origin[1] + y));
+  const expected = observation ? new Uint8Array(COUNT * FACE.length).fill(255) : null;
+  const masks = cells.map(([x, y, z], i) => {
+    const j = x + z * SIDE, row = [horizMask,horizMask,vertical[y + 1].masks[j],vertical[y].masks[j],horizMask,horizMask];
+    for (const f of borderFaces[i]) {
+      if (f !== 2 && f !== 3) row[f] = bits(horizontalSocket(seed, field, positions[i], f));
+      if (expected) expected[i * FACE.length + f] = Math.log2(row[f]);
     }
-    return sample;
-  }
-
-  const columnCounts = observation?.wfc.columns;
-  const columns = columnFootprint(field, seed, cache.columns, bx, bz, columnCounts);
-  function hasPillar([x, , z]) {
-    const cx = Math.floor(x / SIDE), cz = Math.floor(z / SIDE);
-    const footprint = cx === bx && cz === bz ? columns : columnFootprint(field, seed, cache.columns, cx, cz, columnCounts);
-    return footprint[x - cx * SIDE + SIDE * (z - cz * SIDE)] === pillar;
-  }
-
-  function horizontalSocket(p, f) {
-    const other = offset(p, FACE[f]);
-    const density = Math.min(field(p).density, field(other).density);
-    // Either side uses the lower endpoint and the same axis-specific salt.
-    const start = f & 1 ? other : p;
-    const salt = f < 2 ? 0x5418ae51 : 0x7b9335e7;
-    const draw = hash(...start, seed ^ salt) / uint32Range;
-    if (hasPillar(p) || hasPillar(other)) {
-      return pillarHasWalk && draw < .27 * smooth(.12, .48, density) ? WALK : 0;
-    }
-    if (draw >= smooth(.015, .29, density)) return 0;
-    const hallDraw = hash(...start, seed ^ salt ^ 0x4c33907b) / uint32Range;
-    return hallDraw < .56 * smooth(.18, .51, density) ? HALL : WALK;
-  }
-
-  function verticalInterface(pageY) {
-    return memoizePage(cache.seams, `${bx},${pageY},${bz}`, () => {
-      const sockets = Uint8Array.from(columns, s => s === pillar ? TIMBER : 0);
-      const y = pageY * SIDE - 1;
-      const density = footprint.cells.map(([x, , z]) => {
-        const cellX = origin[0] + x, cellZ = origin[2] + z;
-        return Math.min(field([cellX, y, cellZ]).density, field([cellX, y + 1, cellZ]).density);
-      });
-      // Each side reconstructs the stair orientation from one shared label.
-      // The well is inside the page, and its landing cannot overlap TIMBER.
-      let best = -1, socket = 0, highest = -Infinity;
-      for (const [well, landing, f, label] of interfaceWells) {
-        if (sockets[well] || sockets[landing]) continue;
-        const mass = Math.min(density[well], density[landing]);
-        if (mass < .04) continue;
-        const [x, , z] = footprint.cells[well];
-        const draw = hash(origin[0] + x, y, origin[2] + z, seed ^ Math.imul(f + 1, 0x31a50be7)) / uint32Range;
-        const score = mass + .22 * draw;
-        if (score > highest) { highest = score; best = well; socket = label; }
-      }
-      if (best >= 0) sockets[best] = socket;
-      return sockets;
-    });
-  }
-
-  const bottom = verticalInterface(by), top = verticalInterface(by + 1);
-  const problem = pageProblem(chunk, origin, field, horizontalSocket, ([x, , z], f) =>
-    (f === 2 ? top : bottom)[x - origin[0] + SIDE * (z - origin[2])], columns);
-  const locks = new Uint8Array(problem.domains.length);
-  // Record exactly the labels the solver consumes, in dispatch order. Zero is
-  // a closed socket, so absence is represented by no input row, not label 0.
-  const inputSockets = observation && borders.length ? new Uint8Array(borders.length) : null;
-  if (observation) observation.borderSockets = inputSockets;
-  let borderIndex = 0;
-  for (const [i, face, oppositeWord] of borders) {
-    const socket = byWord.get(oppositeWord & 255).ports[face ^ 1];
-    if (inputSockets) inputSockets[borderIndex++] = socket;
-    problem.domains[i] = problem.domains[i].filter(s => labels[s][face] === socket);
-    locks[i] |= 1 << face;
-  }
-
-  const picks = observedCollapse({ ...problem, random: replay(hash(bx, by, bz, seed)) }, observation?.wfc.initial);
-  if (!picks) throw Error(`Incompatible sockets at page ${bx},${by},${bz}`);
-  const density = problem.positions.map(p => field(p).density);
-  const ports = planWalkable(chunk, chunkStairs, picks, density, locks);
-  if (ports.every((row, i) => row === labels[picks[i]])) return packPage(picks, problem.positions, field, seed);
-
-  // Re-run the socket solver with the proposed routes as constraints. Untouched
-  // cells keep their picks, while edited cells draw from their original domain.
-  const edits = observation ? [] : null;
-  const domains = ports.map((row, i) => {
-    const before = labels[picks[i]];
-    if (row === before) return [picks[i]];
-    if (edits) {
-      let changed = 0;
-      for (let f = 0; f < 6; f++) if (row[f] !== before[f]) changed++;
-      if (changed) {
-        observation.route.editedSockets += changed;
-        edits.push(i, packCell(picks[i], problem.positions[i], field, seed));
-      }
-    }
-    return domainFor(row).filter(s => problem.domains[i].includes(s));
+    return row;
   });
-  if (edits?.length) {
-    observation.route.editedCells = edits.length / 2;
-    observation.routeEdits = Uint32Array.from(edits);
+  if (observation) {
+    observation.expectedSockets = expected;
+    observation.borderSockets = borders.length ? new Uint8Array(borders.length) : null;
   }
-  const routed = observedCollapse({ ...problem, domains, random: replay(hash(bx, by, bz, seed ^ 0xc98d78a1)) },
-    observation?.wfc.routed);
-  if (!routed) throw Error(`Incompatible route sockets at page ${bx},${by},${bz}`);
-  return packPage(routed, problem.positions, field, seed);
+  for (let n = 0; n < borders.length; n++) {
+    const [i, f, word] = borders[n], socket = stateOf(word)?.ports[f ^ 1];
+    if (!borderFaces[i]?.includes(f) || socket === undefined || masks[i][f] !== bits(socket)) {
+      throw Error(`Incompatible observed socket at page ${bx},${by},${bz}, cell ${i}, face ${f}`);
+    }
+    if (observation) observation.borderSockets[n] = socket;
+  }
+  const preferences = positions.map((p, i) => {
+    const [x, y, z] = cells[i], j = x + z * SIDE;
+    return { ...cellWeights(field, p), up: vertical[y + 1].favored[j], down: vertical[y].favored[j] };
+  });
+  const domains = masks.map(domainFor);
+  const counts = observation?.wfc.topology;
+  if (counts) counts.solves++;
+  const picks = collapse({ domains, links: pageLinks, labels, random: replay(hash(bx, by, bz, seed)),
+    weight: (i, s) => stateWeight(preferences[i], s) }, counts);
+  if (!picks) throw Error(`Incompatible sockets at page ${bx},${by},${bz}`);
+  return Uint32Array.from(picks, (s, i) => packCell(s, positions[i], field, seed));
 }

@@ -1,8 +1,8 @@
-import { common, pagesWGSL } from './sdf-cascade.js';
+import { common, pagesWGSL, transferWGSL } from './sdf-cascade.js';
 import { shapeWGSL } from './sdf-shape.js';
 import { intersections } from './sdf-intersections.js';
 import { INSPECTION, debugPalettesWGSL, inspectionWGSL } from './sdf-inspection.js';
-import { CHAMFER, FRAME, FLIGHT, HANDRAIL, GABLE, TREAD_HALF, TREAD_RISE, TREAD_RUN } from './sdf-joinery.js';
+import { HANDRAIL, FLIGHT } from './sdf-joinery.js';
 
 const screen = `
 @vertex fn vertex(@builtin(vertex_index) index:u32)->@builtin(position) vec4f {
@@ -23,8 +23,12 @@ fn ray(pixel:vec2f)->vec3f {
 const field = common + camera + shapeWGSL + pagesWGSL + intersections + `
 fn hitCell(word:vec2u,cell:vec3i,eye:vec3f,direction:vec3f,start:f32,end:f32,fixtures:bool)->vec2f {
   let rotation=(word.x>>16)&31u;
-  return intersectModule(word.x&65535u,toLocal(rotation,eye-(vec3f(cell)+.5)*6.),
-    toLocal(rotation,direction),start,end,fixtures&&((word.y>>11)&255u)!=0u);
+  // Rebase at the DDA entrance. Millimetre joinery and rounded edges then
+  // receive a short local ray even when the camera is a hundred metres away.
+  let origin=fma(direction,vec3f(start),eye-(vec3f(cell)+.5)*6.);
+  let hit=intersectModule(word.x&65535u,toLocal(rotation,origin),toLocal(rotation,direction),
+    0.,end-start,fixtures&&((word.y>>11)&255u)!=0u);
+  return vec2f(start+hit.x,hit.y);
 }
 fn atmosphere(direction:vec3f)->vec3f {
   return mix(vec3f(.008,.006,.009),vec3f(.027,.016,.012),smoothstep(-.75,.9,direction.y));
@@ -37,52 +41,35 @@ fn cascadeUV(point:vec3f,level:u32)->vec3f {
 }`;
 
 const materials = `
-fn partPoint(part:Prim,point:vec3f)->vec3f {
-  let offset=point-part.c.xyz;
-  var p=vec3f(dot(offset,part.x.xyz),dot(offset,part.y.xyz),dot(offset,part.z.xyz));
-  if(part.c.w<4.&&part.m.z>0.){p.x=repeatLocal(p.x,part.m.z,part.m.w);}
-  return p;
+fn partPoint(a:Prim,point:vec3f)->vec3f {
+  var p=primPoint(a,point);
+  if(primKind(a)<=1u&&a.m.z>0.){p.x=repeatLocal(p.x,a.m.z,a.m.w);}return p;
 }
-fn surfaceNormal(part:Prim,point:vec3f)->vec3f {
-  var p=partPoint(part,point);
-  var h=vec3f(part.x.w,part.y.w,part.z.w);let k=u32(part.c.w);
-  if(k==${FRAME}u){
-    let b=abs(p.xz);let bands=abs(b-part.m.z)-part.m.w;
-    if(max(bands.x,b.y-h.z)<max(bands.y,b.x-h.x)){
-      p.x-=sign(p.x)*part.m.z;h.x=part.m.w;
-    }else{p.z-=sign(p.z)*part.m.z;h.z=part.m.w;}
+fn surfaceNormal(index:u32,part:Prim,p:vec3f,incident:vec3f)->vec3f {
+  if(primKind(part)==${HANDRAIL}u&&operands(part)==0u){
+    let q=primPoint(part,p);let e=abs(q)-vec3f(part.x.w,part.y.w,part.z.w);
+    let pitch=part.m.z;let ramp=q.y-pitch*q.z;let inv=inverseSqrt(1.+pitch*pitch);
+    let values=array<f32,5>(e.x,e.y,e.z,(abs(ramp)-part.m.w)*inv,abs(p.y)-3.);
+    let planes=array<vec3f,5>(sign(q.x)*part.x.xyz,sign(q.y)*part.y.xyz,sign(q.z)*part.z.xyz,
+      sign(ramp)*(part.y.xyz-pitch*part.z.xyz)*inv,vec3f(0.,sign(p.y),0.));
+    // At a clipped edge the entering support plane is the last half-space
+    // crossed. Resolve floating-point ties by intersecting the planes again.
+    var latest=-1e20;var n=planes[0];
+    for(var j=0u;j<5u;j++){let slope=dot(planes[j],incident);if(slope<0.){
+      let entry=-values[j]/slope;if(entry>latest){latest=entry;n=planes[j];}
+    }}return n;
   }
-  if(k==${FLIGHT}u){
-    let count=part.m.w;let coord=(p.z*part.m.z+h.z)/${TREAD_RUN};
-    // At a riser boundary choose the tread whose vertical span contains p.
-    let near=round(coord);var i=floor(coord);
-    let lowerTop=(near-(count+1.)*.5)*${TREAD_RISE}+${TREAD_HALF};
-    if(abs(coord-near)<.0002){i=near-select(0.,1.,p.y<=lowerTop);}
-    let j=clamp(i,0.,count-1.)-(count-1.)*.5;
-    p-=vec3f(0.,j*${TREAD_RISE},part.m.z*j*${TREAD_RUN});h=vec3f(h.x,${TREAD_HALF},${TREAD_RUN/2});
+  if(primKind(part)==0u&&operands(part)==0u){
+    let q=partPoint(part,p);let e=abs(q)-vec3f(part.x.w,part.y.w,part.z.w);
+    if(part.m.y>0.){let radius=min(part.m.y,min(part.x.w,min(part.y.w,part.z.w)));
+      let g=max(e+radius,vec3f(0.))*sign(q);if(dot(g,g)>1e-14){return normalize(g.x*part.x.xyz+g.y*part.y.xyz+g.z*part.z.xyz);}}
+    if(e.x>=max(e.y,e.z)){return part.x.xyz*sign(q.x);}
+    if(e.y>=e.z){return part.y.xyz*sign(q.y);}return part.z.xyz*sign(q.z);
   }
-  if(k==${HANDRAIL}u){
-    let slant=p.y-part.m.z*p.z;
-    if(abs(slant)-part.m.w>=max(abs(p.x)-h.x,abs(p.z)-h.z)){
-      return normalize(vec3f(0.,1.,-part.m.z))*sign(slant);
-    }
-  }
-  let edge=abs(p)-h;
-  if(k==${GABLE}u){
-    let slope=part.m.z;
-    if((p.y+slope*abs(p.z)-h.y)*inverseSqrt(1.+slope*slope)>=max(edge.x,max(edge.y,edge.z))){return normalize(vec3f(0.,1.,slope*sign(p.z)));}
-  }
-  if(k==${CHAMFER}u&&(edge.x+edge.z+part.m.y)*.70710678>max(edge.y,max(edge.x,edge.z))){
-    return normalize(part.x.xyz*sign(p.x)+part.z.xyz*sign(p.z));
-  }
-  if((u32(part.c.w)&1u)!=0u){
-    let radial=length(p.xz);
-    if(radial-part.x.w>edge.y){return vec3f(p.x,0.,p.z)/max(radial,.001);}
-    return vec3f(0.,sign(p.y),0.);
-  }
-  if(edge.x>=max(edge.y,edge.z)){return part.x.xyz*sign(p.x);}
-  if(edge.y>=edge.z){return part.y.xyz*sign(p.y);}
-  return part.z.xyz*sign(p.z);
+  // The completed expression includes cut walls, beveled edges and cell lids.
+  let t=vec2f(1.,-1.);let axes=array<vec3f,4>(t.xyy,t.yyx,t.yxy,t.xxx);var g=vec3f(0.);
+  for(var j=0u;j<4u;j++){let v=axes[j];g+=v*expression(index,p+.00025*v);}
+  return g*inverseSqrt(max(1e-20,dot(g,g)));
 }
 fn noise2(p:vec2f,salt:i32)->f32 {
   let cell=vec2i(floor(p));
@@ -98,9 +85,27 @@ fn materialKind(part:Prim,normal:vec3f)->u32 {
   return select(u32(part.m.x),1u,part.m.x==8.&&normal.y<.5);
 }
 fn roughnessOf(coating:f32)->f32 {
+  if(coating>=0.){return .86;} // Translucent paper is diffuse, not a polished emitter.
   return clamp(abs(coating)-select(0.,1.,coating< -1.),.18,.9);
 }
 fn luma(color:vec3f)->f32 {return dot(color,vec3f(.2126,.7152,.0722));}
+// Pick a grain direction from the actual stock, not the cell or world axes.
+fn stockFrame(a:Prim,n:vec3f)->mat2x3f {
+  var along=a.x.xyz;var b=a.y.xyz;var c=a.z.xyz;
+  if(primKind(a)==${HANDRAIL}u){along=normalize(a.z.xyz+a.m.z*a.y.xyz);b=a.x.xyz;c=normalize(cross(along,b));}
+  else if(primKind(a)==${FLIGHT}u){along=a.x.xyz;}
+  else if(a.y.w>a.x.w&&a.y.w>=a.z.w){along=a.y.xyz;b=a.x.xyz;}
+  else if(a.z.w>a.x.w){along=a.z.xyz;c=a.x.xyz;}
+  return mat2x3f(along,select(b,c,abs(dot(b,n))>abs(dot(c,n))));
+}
+fn finishNormal(a:Prim,p:vec3f,n:vec3f,d:f32)->vec3f {
+  let k=materialKind(a,n);if(k!=1u&&k!=2u&&k!=3u&&k!=8u){return n;}
+  let grain=stockFrame(a,n);let q=p-a.c.xyz;
+  let freq=select(32.,90.,k==3u||k==8u);let px=d*sc.screen.z*2./sc.screen.y;
+  let weight=1.-smoothstep(.20,.50,px*freq);if(weight<=0.){return n;}
+  let phase=dot(grain[1],q)*freq*6.2831853+sin(dot(grain[0],q)*4.);
+  return normalize(n+.036*weight*cos(phase)*(grain[1]-n*dot(n,grain[1])));
+}
 fn material(part:Prim,point:vec3f,world:vec3f,normal:vec3f,distance:f32,word:u32)->vec4f {
   let kind=materialKind(part,normal);
   let footprint=max(.0004,distance*sc.screen.z*2./sc.screen.y);
@@ -108,24 +113,24 @@ fn material(part:Prim,point:vec3f,world:vec3f,normal:vec3f,distance:f32,word:u32
   let power=f32((word>>11)&255u)/255.;
   let localPoint=partPoint(part,point);
   if(kind==6u){
-    let edge=1.-smoothstep(.19,.30,abs(localPoint.y));
-    let rib=cos(atan2(localPoint.z,localPoint.x)*14.);
-    let paper=1.-.08*rib*rib*max(0.,1.-footprint*16.);
-    let candle=1./(1.+8.*pow(localPoint.y+.10,2.));
-    return vec4f(vec3f(1.,.77,.48)*paper*(.72+.28*candle),(.7+1.35*power)*mix(.38,1.,edge));
+    let t=localPoint.y/part.y.w;let edge=1.-smoothstep(.65,1.,abs(t));
+    let rib=.5+.5*cos(atan2(localPoint.z,localPoint.x)*12.);
+    let wire=smoothstep(.81,1.,cos((t+.5)*31.41593))*(1.-smoothstep(.006,.014,footprint));
+    let paper=(1.-.15*rib*rib)*(1.-.22*wire);let flame=1./(1.+1.8*(t+.18)*(t+.18));
+    return vec4f(vec3f(1.,.72,.39)*paper,(.7+1.35*power)*(.45+.55*flame)*mix(.52,1.,edge));
   }
   if(kind==3u){
     let border=min(part.x.w-abs(localPoint.x),part.y.w-abs(localPoint.y));
     // The physical slats already cast shadows; a painted grid drifts out of phase.
     let edge=mix(.62,1.,smoothstep(.012,.19,border));
     let fibers=noise2(localPoint.xy*vec2f(58.,8.),7)*max(0.,1.-footprint*28.);
-    return vec4f(vec3f(.88,.71,.49)*(1.+.045*fibers),edge*(.065+.21*power));
+    let pulp=noise2(localPoint.xy*8.+variation,21);
+    return vec4f(vec3f(.88,.75,.56)*(1.+.085*fibers+.04*pulp),edge*(.065+.21*power));
   }
-  let horizontal=abs(normal.y)>.65;
-  let along=select(world.y,world.z,horizontal);
-  let across=select(world.x+world.z,world.x,horizontal);
-  let board=floor(across/.375);
-  let lengthwise=along+noiseCorner(vec3i(i32(board),19,0))*2.;
+  let grainFrame=stockFrame(part,normal);let q=point-part.c.xyz;
+  let along=dot(q,grainFrame[0]);let across=dot(q,grainFrame[1]);
+  let board=floor(across/.375);let plankFace=primKind(part)==0u&&part.y.w<.24&&min(part.x.w,part.z.w)>.36&&abs(normal.y)>.70;
+  let lengthwise=along+variation*3.+select(0.,noiseCorner(vec3i(i32(board),19,0))*2.,plankFace);
   let broad=noise2(vec2f(across*1.6,lengthwise*.55),7);
   var grain=0.;
   if(footprint<.045){
@@ -133,19 +138,22 @@ fn material(part:Prim,point:vec3f,world:vec3f,normal:vec3f,distance:f32,word:u32
     grain=noise2(vec2f((across+drift)*38.,lengthwise*2.8),19)*(1.-footprint/.045);
   }
   if(kind==1u){
-    let plank=noiseCorner(vec3i(i32(board),i32(floor(lengthwise*.64)),37));
-    let seam=abs(fract(across/.375+.5)-.5)*.375;
-    let join=abs(fract(lengthwise*.64+.5)-.5)*1.5625;
-    let dust=mix(.65,1.,smoothstep(.002,.023+footprint,min(seam,join)));
-    return vec4f(vec3f(.29,.149,.078)*dust*(.85+.17*broad+.12*grain+.14*plank),-.55);
+    let cut=abs(dot(normal,grainFrame[0]));let radius=length(q-grainFrame[0]*along);
+    let rings=cos(230.*radius+3.*broad)*(1.-smoothstep(.005,.015,footprint));
+    var tone=1.+.15*broad+.12*grain+.07*rings*cut;
+    if(plankFace){let seam=abs(fract(across/.375+.5)-.5)*.375;let join=abs(fract(lengthwise*.64+.5)-.5)*1.5625;
+      let width=max(.001,footprint);let groove=(1.-smoothstep(.001,.001+width,min(seam,join)))*min(1.,.005/width);
+      tone*=1.-.24*groove+.08*noiseCorner(vec3i(i32(board),i32(floor(lengthwise*.64)),37));}
+    return vec4f(vec3f(.29,.149,.078)*tone,-.55);
   }
   if(kind==2u){return vec4f(vec3f(.143,.024,.015)*(.86+.19*broad+.052*grain),-(.24+.045*broad));}
-  if(kind==4u){return vec4f(vec3f(.045,.052,.062)*(.87+.17*broad+.07*grain),-.57);}
+  if(kind==4u){let glaze=noise2(localPoint.xz*4.8,29);return vec4f(vec3f(.067,.080,.095)*(.94+.16*glaze),-(.34+.055*glaze));}
   if(kind==5u){return vec4f(vec3f(.46,.27,.10)*(.81+.18*broad),-1.28);}
   if(kind==7u){return vec4f(vec3f(.18,.171,.154)*(.87+.20*broad+.11*grain),-.87);}
-  let edge=min(abs(fract(world.x/1.5+.5)-.5),abs(fract(world.z/3.+.5)-.5));
-  let straw=vec3f(.36,.275,.145)*(.88+.10*broad+.10*grain);
-  return vec4f(straw*mix(.57,1.,smoothstep(.008,.029+footprint,edge)),-.82);
+  let edge=min(part.x.w-abs(localPoint.x),part.z.w-abs(localPoint.z));
+  let reeds=cos(870.*across+cos(66.*along))*(1.-smoothstep(.001,.0035,footprint));
+  let straw=vec3f(.37,.32,.182)*(.96+.10*broad+.07*grain+.09*reeds);
+  return vec4f(mix(vec3f(.127,.146,.114),straw,smoothstep(.014-footprint,.018+footprint,edge)),-.82);
 }`;
 
 export const PRIMARY_STEPS = 64;
@@ -193,9 +201,9 @@ struct HitSurface { world:vec3f, local:vec3f, part:Prim, normal:vec3f, localNorm
 fn hitSurface(trace:Trace,eye:vec3f,direction:vec3f)->HitSurface {
   let rotation=(trace.word.x>>16)&31u;
   let world=eye+direction*trace.hit.x;
-  let local=toLocal(rotation,world-(vec3f(trace.cell)+.5)*6.);
+  let local=toLocal(rotation,fma(direction,vec3f(trace.hit.x),eye-(vec3f(trace.cell)+.5)*6.));
   let part=prims[u32(trace.hit.y)];
-  let normal=surfaceNormal(part,local);
+  let normal=surfaceNormal(u32(trace.hit.y),part,local,toLocal(rotation,direction));
   return HitSurface(world,local,part,toWorld(rotation,normal),normal);
 }
 `;
@@ -218,7 +226,19 @@ fn brickDistance(point:vec3f)->f32 {
 fn ambientFactor(point:vec3f,normal:vec3f,distance:f32)->f32 {
   if(distance>=40.){return 1.;}
   let gap=brickDistance(point+normal*.31);
-  return mix(.24+.76*smoothstep(-.04,.31,gap),1.,smoothstep(25.,40.,distance));
+  var ao=.24+.76*smoothstep(-.04,.31,gap);
+  if(distance<12.){
+    var occlusion=0.;
+    for(var i=0u;i<2u;i++){
+      let radius=select(.045,.15,i!=0u);let q=point+normal*radius;
+      let cell=vec3i(floor(q/6.));let word=resident(cell);if(word.x==0u||word.x==0xffffffffu){continue;}
+      let local=toLocal((word.x>>16)&31u,q-(vec3f(cell)+.5)*6.);
+      let s=closestShape(word.x&65535u,local,radius,hasFixtures(word.y)).x;
+      occlusion+=clamp(1.-s/radius,0.,1.);
+    }
+    ao=mix(ao,1.-occlusion*.32,1.-smoothstep(8.,12.,distance));
+  }
+  return mix(ao,1.,smoothstep(25.,40.,distance));
 }
 `;
 
@@ -260,7 +280,8 @@ fn farField(origin:vec3f,direction:vec3f,start:f32)->vec3f {
   if(trace.stop==0u){
     let hit=hitSurface(trace,eye,direction);
     let color=material(hit.part,hit.local,hit.world,hit.localNormal,trace.hit.x,trace.word.y);
-    return Surface(color,vec4f(hit.normal,trace.hit.x));
+    let shading=finishNormal(hit.part,hit.local,hit.localNormal,trace.hit.x);
+    return Surface(color,vec4f(toWorld((trace.word.x>>16)&31u,shading),trace.hit.x));
   }
   if(sc.tick.w!=0u){return Surface(vec4f(0.),vec4f(0.,0.,0.,-1.));}
   return Surface(vec4f(farField(eye,direction,trace.hit.x),0.),vec4f(0.,0.,0.,-1.));
@@ -296,13 +317,14 @@ export const probe = analytic + sampleAtlas + inspectionWGSL + `
   record[3]=bitcast<vec4u>(vec4f(hit.normal,dot(hit.normal,-direction)));
   record[4]=bitcast<vec4u>(vec4f(hit.local,f32(materialKind(hit.part,hit.localNormal))));
   record[5]=bitcast<vec4u>(values);
-  record[6]=vec4u(bitcast<u32>(atlasAt(id,hit.local)),counts,bitcast<u32>(ambientFactor(hit.world+hit.normal*.028,hit.normal,trace.hit.x)));
+   record[6]=vec4u(bitcast<u32>(atlasAt(id,hit.local)),counts,bitcast<u32>(ambientFactor(hit.world,hit.normal,trace.hit.x)));
 }`;
 
-export const lighting = analytic + sampleAtlas + screen + `
+export const lighting = analytic + sampleAtlas + screen + transferWGSL + `
 @group(0) @binding(13) var geo:texture_2d<f32>;
 @group(0) @binding(14) var albedo:texture_2d<f32>;
 @group(0) @binding(20) var radiance:texture_3d<f32>;
+@group(0) @binding(23) var<storage,read> patches:array<DiffusePatch>;
 fn radiation(point:vec3f,level:u32)->vec3f {
   let coordinate=point/(6.*f32(1u<<level))-vec3f(sc.origins[level].xyz);
   if(any(coordinate<vec3f(0.))||any(coordinate>=vec3f(32.))){return vec3f(0.);}
@@ -312,7 +334,7 @@ fn radiation(point:vec3f,level:u32)->vec3f {
 }
 fn traceLocal(point:vec3f,direction:vec3f,limit:f32,fixtures:bool)->vec2f {
   var grid=gridRay(point,direction,6.);
-  var travel=.006;
+  var travel=0.;
   for(var step=0;step<8;step++){
     let end=min(limit,gridExit(grid));
     let word=resident(grid.cell);
@@ -330,20 +352,55 @@ fn fresnel(grazing:f32)->f32 {
   let squared=grazing*grazing;
   return squared*squared*grazing;
 }
+fn discCDF(x:vec4f)->vec4f {
+  let t=clamp(x,vec4f(-1.),vec4f(1.));return .5+(asin(t)+t*sqrt(max(vec4f(0.),1.-t*t)))/3.14159265;
+}
+// Orthographic silhouette of a box is the intersection of three strips in
+// the light plane. Integrate each strip over the projected paper lantern;
+// thin kumiko then cast partial shadows, not solid two-pixel staircases.
+fn boxShadow(a:Prim,q:vec3f,d:vec3f,across:vec3f,up:vec3f,r:f32)->vec4f {
+  let h=vec3f(a.x.w,a.y.w,a.z.w);var cover=vec4f(1.);
+  for(var k=0u;k<3u;k++){
+    var ax=vec3f(0.);ax[k]=1.;let v=cross(ax,d);let len=length(v);if(len<.0001){continue;}
+    let m=v/len;let extent=dot(abs(m),h);let x=dot(across,m)*r*.4244132;let y=dot(up,m)*r*.4244132;
+    let centers=dot(q,m)+vec4f(-x-y,x-y,-x+y,x+y);let inv=2./max(r,.0001);
+    cover=min(cover,discCDF((extent-centers)*inv)-discCDF((-extent-centers)*inv));
+  }return cover;
+}
+fn firstBounce(cell:vec3i,word:vec2u,receiver:vec3f,n:vec3f)->vec3f {
+  let r=(word.x>>16)&31u;let id=word.x&65535u;let offset=(vec3f(cell)+.5)*6.;
+  let local=toLocal(r,receiver-offset);let normal=toLocal(r,n);var light=vec3f(0.);
+  for(var f=0u;f<6u;f++){let p=patches[6u*id+f];if(p.flux.w==0.){continue;}
+    let delta=p.position.xyz-local;let d2=max(.0001,dot(delta,delta));let incoming=delta*inverseSqrt(d2);
+    let cosine=dot(normal,incoming)*max(0.,-dot(p.normal.xyz,incoming));if(cosine<=0.){continue;}
+    // This is a finite diffuse patch, not a second point lamp. Its visibility
+    // is a low-frequency cone; the fine contact and direct paths stay analytic.
+    var visibility=1.;let radius=sqrt(p.position.w);
+    for(var step=1u;step<4u;step++){
+      let t=f32(step)*.25;let cone=max(.094,t*radius);
+      let gap=brickDistance(receiver+toWorld(r,delta)*t);
+      visibility=min(visibility,smoothstep(-cone,cone,gap));
+    }
+    light+=p.flux.rgb*cosine*visibility/(d2+p.position.w);
+  }return light;
+}
 @fragment fn main(@builtin(position) pixel:vec4f)->@location(0) vec4f {
   let pixelIndex=min(vec2i(sc.screen.xy)-1,vec2i(pixel.xy)*2);
   let surface=textureLoad(geo,pixelIndex,0);
   if(surface.w<0.){return vec4f(0.);}
   let direction=ray(vec2f(pixelIndex)+.5);
   let normal=normalize(surface.xyz);
-  let point=sc.eye.xyz+direction*surface.w+normal*.028;
+  // The depth buffer stores binary16: compensate its half-ULP along the
+  // incident ray instead of jumping 28 mm through thin neighboring slats.
+  let rayError=max(.0004,exp2(floor(log2(max(.001,surface.w)))-11.));
+  let world=sc.eye.xyz+direction*surface.w;
+  let point=world+normal*(.0007+rayError*abs(dot(direction,normal)));
   let coating=textureLoad(albedo,pixelIndex,0).a;
   let metal=coating< -1.;
   let roughness=roughnessOf(coating);
   let nearWeight=1.-smoothstep(44.,144.,surface.w);
   let irradiance=radiation(point+normal*1.0,0u)+.42*radiation(point+normal*8.,2u);
-  let indirect=(vec3f(.047,.044,.052)+irradiance*.68)*ambientFactor(point,normal,surface.w);
-  if(sc.tick.w==${INSPECTION.indirect}u){return vec4f(indirect,0.);}
+  var indirect=vec3f(.047,.044,.052)+irradiance*.68;
   let corner=vec3i(floor(point/6.-.5));
   var strongest=0.;
   var lampDirection=normal;
@@ -355,36 +412,64 @@ fn fresnel(grazing:f32)->f32 {
       let word=resident(cell);
       let power=(word.y>>11)&255u;
       if(word.x==0xffffffffu||power==0u){continue;}
-      let center=(vec3f(cell)+.5)*6.+toWorld((word.x>>16)&31u,vec3f(.92,.74,1.));
+      let center=(vec3f(cell)+.5)*6.+toWorld((word.x>>16)&31u,lampPosition);
       let delta=center-point;
       let squaredDistance=max(.018,dot(delta,delta));
       let incoming=delta*inverseSqrt(squaredDistance);
-      let energy=(2.+17.*f32(power)/255.)*max(0.,dot(normal,incoming))/(1.+squaredDistance);
+      let intensity=2.+17.*f32(power)/255.;let color=mix(vec3f(1.,.59,.29),vec3f(1.,.78,.53),f32((word.y>>19)&255u)/255.);
+      let energy=intensity*max(0.,dot(normal,incoming))/(1.+squaredDistance);
+      if(surface.w<12.){
+        // The narrow kernel complements the coarse radiance cascade. Its
+        // footprint vanishes continuously when a lamp leaves the stencil.
+        let weight=max(vec3f(0.),1.-abs(point/6.-vec3f(cell)-.5));
+        indirect+=color*(intensity/3.14159265*weight.x*weight.y*weight.z*(1.-smoothstep(8.,12.,surface.w)))*firstBounce(cell,word,point,normal);
+      }
       if(energy>strongest){
         strongest=energy;
         lampDirection=incoming;
         lampDistance=sqrt(squaredDistance);
-        lampColor=mix(vec3f(1.,.59,.29),vec3f(1.,.78,.53),f32((word.y>>19)&255u)/255.);
+        lampColor=color;
       }
     }
   }
+  indirect*=ambientFactor(world,normal,surface.w);
+  if(sc.tick.w==${INSPECTION.indirect}u){return vec4f(indirect,0.);}
   var specular=0.;
   var direct=vec3f(0.);
   let facing=max(.025,dot(normal,-direction));
   let f0=select(.04,.56,metal);
+  let reflected=reflect(direction,normal);
+  let mirrorWeight=(1.-smoothstep(.20,.34,roughness))*(1.-smoothstep(5.,15.,surface.w));
+  let useMirror=coating<0.&&mirrorWeight>0.&&(sc.tick.w==0u||sc.tick.w==${INSPECTION.specular}u);
+  let useLamp=strongest>.006&&lampDistance>.03;var cover=vec4f(0.);var mirrorHit=vec2f(7.,-1.);
+  let area=surface.w<18.;let lamps=select(0u,select(1u,4u,area),useLamp);
+  let side=normalize(cross(lampDirection,select(vec3f(0.,1.,0.),vec3f(1.,0.,0.),abs(lampDirection.y)>.85)));
+  let vertical=cross(lampDirection,side);
+  // Keep a single traversal callsite: some drivers inline an entire copy of
+  // DDA, BVH and CSG for each shadow and reflection otherwise.
+  let jobs=lamps+u32(useMirror);
+  for(var job=0u;job<jobs;job++){
+    var dir=lampDirection;var limit=max(.018,lampDistance-.17);
+    let mirror=job==lamps;
+    if(mirror){dir=reflected;limit=7.;}else if(area){
+      if(all(cover>vec4f(.999))){continue;}
+      let disk=select(vec2f(-1.),vec2f(1.),(vec2u(job,job>>1)&vec2u(1))==vec2u(1));
+      dir=normalize(dir*lampDistance+.11*(side*disk.x+vertical*disk.y));}
+    let hit=traceLocal(point,dir,limit,mirror);
+    if(mirror){mirrorHit=hit;continue;}if(hit.y<0.){continue;}
+    if(!area){cover=vec4f(1.);continue;}
+    let a=prims[u32(hit.y)];
+    if(primKind(a)!=0u||operands(a)!=0u){cover[job]=1.;continue;}
+    let worldHit=point+dir*hit.x;let cell=vec3i(floor((worldHit+dir*.0001)/6.));let word=resident(cell);
+    if(word.x==0u||word.x==0xffffffffu){cover[job]=1.;continue;}
+    let rot=(word.x>>16)&31u;let p=toLocal(rot,worldHit-(vec3f(cell)+.5)*6.);
+    let d=rayVector(a,toLocal(rot,lampDirection));let shift=rayVector(a,toLocal(rot,(lampDirection-dir)*hit.x));
+    cover=max(cover,boxShadow(a,partPoint(a,p)+shift,d,rayVector(a,toLocal(rot,side)),rayVector(a,toLocal(rot,vertical)),.172*hit.x/lampDistance));
+  }
+  let visibility=1.-dot(cover,vec4f(.25));
   if(strongest>.006&&lampDistance>.03){
-    // Trace toward the actual emitter, ignoring the lamp paper. A second
-    // emitter sample is only needed in the shadow, where it can form penumbra.
-    let blocked=traceLocal(point,lampDirection,max(.018,lampDistance-.17),false).y>=0.;
-    var visibility=1.;
-    if(blocked){
-      let tangent=normalize(cross(lampDirection,select(vec3f(0.,1.,0.),vec3f(1.,0.,0.),abs(lampDirection.y)>.85)));
-      let delta=lampDirection*lampDistance+tangent*.16;
-      let occluded=traceLocal(point,normalize(delta),max(.018,length(delta)-.12),false).y>=0.;
-      visibility=select(.40,.0,occluded);
-    }
     if(sc.tick.w==${INSPECTION.shadow}u){return vec4f(visibility,1.,0.,0.);}
-    direct=lampColor*strongest*visibility*nearWeight;
+    direct=lampColor*(strongest/3.14159265)*visibility*nearWeight;
     if(sc.tick.w==${INSPECTION.direct}u){return vec4f(direct,0.);}
     let halfVector=normalize(lampDirection-direction);
     let nh=max(0.,dot(normal,halfVector));
@@ -399,18 +484,22 @@ fn fresnel(grazing:f32)->f32 {
   }
   if(sc.tick.w==${INSPECTION.direct}u||sc.tick.w==${INSPECTION.shadow}u){return vec4f(0.);}
   if(coating<0.&&roughness<.34&&surface.w<45.){
-    let reflected=reflect(direction,normal);
-    let gain=(f0+(1.-f0)*fresnel(1.-facing))*(1.-smoothstep(30.,45.,surface.w));
+    let gain=(f0+(max(1.-roughness,f0)-f0)*fresnel(1.-facing))*(1.-smoothstep(30.,45.,surface.w));
     let reflectedPoint=point+reflected*4.;
-    var environment=radiation(reflectedPoint,1u)*2.9;
-    if(roughness<.30&&surface.w<15.&&gain>.065){
-      let hit=traceLocal(point,reflected,7.,true);
+    var environment=radiation(reflectedPoint,1u)/3.14159265;
+    let weight=mirrorWeight;
+    if(useMirror){
+      let hit=mirrorHit;
       if(hit.y>=0.){
         let kind=u32(prims[u32(hit.y)].m.x);
-        let localLight=radiation(point+reflected*hit.x,0u)*2.2;
+        let localLight=radiation(point+reflected*hit.x,0u)/3.14159265;
         let glazed=kind==3u||kind==6u;
-        environment=localLight*select(vec3f(.40,.29,.21),vec3f(1.,.77,.52),glazed);
-        if(glazed){environment+=vec3f(.46,.29,.13)*exp(-hit.x*.15);}
+        let part=prims[u32(hit.y)];let h=vec3f(part.x.w,part.y.w,part.z.w);
+        let width=max(min(h.x,h.y),min(h.z,max(h.x,h.y)));let cone=roughness*roughness*hit.x;
+        let coverage=width*width/(width*width+cone*cone);
+        var radianceAtHit=localLight*reflectance[kind];
+        if(glazed){radianceAtHit+=select(vec3f(.10,.076,.056),vec3f(1.,.73,.43),kind==6u);}
+        environment=mix(environment,radianceAtHit,weight*coverage);
       }
     }
     specular+=gain*dot(environment,vec3f(.42,.42,.16));

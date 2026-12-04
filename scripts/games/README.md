@@ -96,7 +96,7 @@ The scene test verifies live cover pixels, Start pose continuity, frame-ordered 
 
 ## Infinite Castle / 无限城
 
-The English and Simplified Chinese entries load the same native ES modules. No Castle bundle is generated. After editing JavaScript, shaders, or CSS, refresh the fingerprints and run the non-visual checks from the repository root:
+The English and Simplified Chinese entries load the same native ES modules. No Castle bundle or scene mesh is generated. Geometry or transport changes require regenerating the small directional-light cache with `python -B scripts/games/infinite-castle-bake-transport.py` on a WebGPU machine. After editing the runtime, refresh the fingerprints and run the non-visual checks from the repository root:
 
 ```powershell
 python -B scripts/asset-versions.py --write
@@ -112,11 +112,13 @@ Choose **Render view** from Pause, or cycle with `B` / `Shift+B`. Set `inspect=<
 
 | Investigate | Views |
 | --- | --- |
-| Surface and joinery | `clay`, `zebra`, `normals`, `parts` (winning primitive slot), `solids` (analytic primitive type), `facing` (back or grazing hits), `overlap` (same-module solids 15 mm either side), `atlas` (baked distance at the analytic hit) |
-| Generation and assembly | `cells`, `modules` (family), `orientation` (assembly rotation), `variants` (cap/base), `sockets` (label and neighbor agreement near a face), `density` (generation prior, not occupancy), `degree` (walkable exits) |
+| Surface and joinery | `clay`, `zebra`, `normals`, `parts` (winning primitive slot), `solids` (analytic primitive type), `facing` (back or grazing hits), `overlap` (buried hit or shared volume 3 mm inside the hit solid), `atlas` (baked distance at the analytic hit) |
+| Generation and assembly | `cells`, `modules` (family), `orientation` (assembly rotation), `variants` (up/down floor joints), `sockets` (typed section and neighbor agreement near a face), `density` (generation prior, not occupancy), `degree` (walkable exits) |
 | Ray traversal and shading | `depth`, `steps` (actual grid visits with empty-block skipping), `ray-end` (hit, unloaded, range or budget), `albedo`, `roughness`, `emission`, `occlusion`, `direct`, `indirect`, `specular`, `shadow`, `reconstruct` (bilateral tap weights) |
 
-Open **Debug** with `G`, the HUD button or `?debug=1`. Aim at a surface, then press `O` or **Sample crosshair**. **Copy report** exports versioned JSON with the seed, entry, camera, selected view, GPU hit, CPU topology and rendering path. For example: `?seed=lantern-court&debug=1&inspect=sockets`. A sample stays frozen while its camera moves or the selected view changes. The world pane includes the focus-height page slice, queue states, worker solve time, dispatch-to-receipt time, WFC passes and exact neighbor socket inputs. Collision distance describes the sampled module's CPU hull; the atlas distance describes the separate bake used by the renderer. The latter can include disabled fixtures. An unloaded page is not an assembled void.
+Open **Debug** with `G`, the HUD button or `?debug=1`. Aim at a surface, then press `O` or **Sample crosshair**. **Copy report** exports the seed, entry, camera, view, GPU hit, topology and render path. For example: `?seed=lantern-court&debug=1&inspect=sockets`. The world pane records one WFC solve per chunk, shared face contracts and any loaded-neighbor assertions. Sampling does not change the world. The collision reading uses the same analytic solid as the GPU. The separate filtered distance atlas can include disabled fixtures. An unloaded page is not an assembled void.
+
+Run `node --test scripts/games/infinite-castle-verify.test.mjs` for the full catalogue and multi-seed boundary audit. It compares occupied cross-sections and material in the shared plane, not distances from exterior points to unrelated interior details. It also checks component overlap and bounds, including CSG operands. The full audit rejects unresolved volume pairs. `python -B scripts/games/infinite-castle-kernel-gpu.py` checks the CPU distances and known ray intersections directly on WebGPU.
 
 ### Batch capture / 批量截图
 
