@@ -681,11 +681,26 @@ body {
 
 #castle .castle-debug-actions .castle-action:disabled { cursor: default; }
 
+#castle :is(#debug-capture, #capture-cancel)[aria-disabled='true'] {
+  background: var(--panel);
+  opacity: 0.7;
+  cursor: wait;
+}
+
+#capture-progress {
+  inline-size: 100%;
+  margin-block-start: 0.375rem;
+  accent-color: var(--gold);
+  vertical-align: middle;
+}
+
+#capture-status,
 #debug-status {
   margin: 0;
   color: var(--gold-light);
 }
 
+#capture-status:not(:empty),
 #debug-status:not(:empty) { margin-block-start: 0.5rem; }
 
 .castle-debug-export {

@@ -34,6 +34,7 @@ function pageOccupancy(chunk) {
 const RGBA16 = 'rgba16float';
 const CLEAR = { r: 0, g: 0, b: 0, a: 0 };
 const MAX_IN_FLIGHT = 2;
+const SCREEN_TAN = .71;
 // Cap the full-resolution ray and history buffers at a 1080p-equivalent area.
 const MAX_RENDER_PIXELS = 1920 * 1080;
 const RESOLUTION_QUALITY = [1, .9, .8, .7, .6];
@@ -85,6 +86,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
   let disposed = false, paused = false, ready = false;
   let inFlight = 0, redrawPending = false, lastPose, bounceIndex = 0, bounceRemaining = 16;
   let probeRequest, probeResources, lastRenderedView = inspection, lastHistory = false;
+  let captureAbort;
   let skippedDraws = 0;
   const stats = {
     frames: 0, gpuMs: null, cpuMs: null, chunks: 0, bytes: 0,
@@ -100,6 +102,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
   function dispose() {
     if (disposed) return;
     disposed = true;
+    captureAbort?.abort(Error('Renderer closed'));
     probeRequest?.reject(Error('Renderer closed'));
     probeRequest = null;
     device.removeEventListener('uncapturederror', onGpuError);
@@ -344,10 +347,17 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
 
       resolutionSince = now;
       targets?.textures.forEach(texture => texture.destroy());
-      const textures = [];
-      targets = { width, height, textures };
       canvas.width = width;
       canvas.height = height;
+      targets = makeTargets(width, height);
+      const targetPixels = 5 * width * height + Math.ceil(width / 2) * Math.ceil(height / 2) +
+        Math.ceil(width / 4) * Math.ceil(height / 4);
+      Object.assign(stats, { width, height, gpuResourceBytes: persistentBytes + 8 * targetPixels });
+      lastPose = null;
+    }
+
+    function makeTargets(width, height) {
+      const textures = [];
       function attachment(label, w = width, h = height) {
         const texture = device.createTexture({
           label, size: [w, h], format: RGBA16, usage: T.RENDER_ATTACHMENT | T.TEXTURE_BINDING,
@@ -369,11 +379,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
       const bloomGroups = hist.map(view => bind('bloom', [9, 16], { 16: view }));
       const presentGroups = hist.map(view => bind('present', [0, 9, 16, 21], { 16: view, 21: glow }));
       const inspectGroup = bind('present', [0, 9, 16, 21], { 16: color, 21: glow });
-      Object.assign(targets, { color, geo, low, hist, glow, lightingGroups, resolveGroups, bloomGroups, presentGroups, inspectGroup });
-      const targetPixels = 5 * width * height + Math.ceil(width / 2) * Math.ceil(height / 2) +
-        Math.ceil(width / 4) * Math.ceil(height / 4);
-      Object.assign(stats, { width, height, gpuResourceBytes: persistentBytes + 8 * targetPixels });
-      lastPose = null;
+      return { width, height, textures, color, geo, low, hist, glow, lightingGroups, resolveGroups, bloomGroups, presentGroups, inspectGroup };
     }
 
     await duringStartup(Promise.all(popStartupScopes()).then(errors => {
@@ -421,6 +427,156 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
       draw.setBindGroup(0, group);
       draw.draw(3);
       draw.end();
+    }
+
+    function setScene(pos, cam, prev, { width, height }, { time, frame, history, mode, capture = false }) {
+      uniforms.set([
+        ...pos, time, ...cam.right, 0, ...cam.top, 0, ...cam.forward, 0,
+        ...prev.pos, 0, ...prev.right, 0, ...prev.top, 0, ...prev.forward, 0,
+        width, height, SCREEN_TAN, +capture,
+      ]);
+      ui[TICK_OFFSET] = frame;
+      ui[TICK_OFFSET + 2] = +history;
+      ui[TICK_OFFSET + 3] = mode;
+    }
+
+    function drawPasses(encoder, mode, k, target, output, stamp) {
+      const { color, geo, low, hist, glow, lightingGroups, resolveGroups, bloomGroups, presentGroups, inspectGroup } = target;
+      const runLight = mode === INSPECTION.lit || lightingView(mode);
+      const runResolve = runLight || mode === INSPECTION.reconstruct;
+      render(encoder, runResolve ? 'primary' : 'inspectPrimary', runResolve ? primaryGroup : inspectPrimaryGroup, [color, geo[k]]);
+      if (runLight) render(encoder, 'lighting', lightingGroups[k], [low]);
+      if (runResolve) render(encoder, 'resolve', resolveGroups[k], [hist[k]]);
+      if (!mode) render(encoder, 'bloom', bloomGroups[k], [glow]);
+      render(encoder, 'present', runResolve ? presentGroups[k] : inspectGroup, [output], stamp);
+    }
+
+    async function settleCaptureWorld(pos, signal, progress, withCaptureAbort) {
+      pages.paused = false;
+      pages.focus(pos);
+      pages.pump();
+      // A full ring replaces any stale GPU slots. No page can change between views.
+      const waiting = [...pages.jobs.values()].filter(job => pages.inRange(job.p));
+      progress('stream', pages.cache.size, PAGE_COUNT);
+      const settled = Promise.all(waiting.map(async job => {
+        await job.promise;
+        if (!signal.aborted) progress('stream', pages.cache.size, PAGE_COUNT);
+      }));
+      await withCaptureAbort(settled, signal);
+      if (disposed || pages.cache.size !== PAGE_COUNT) throw Error('Capture world did not finish loading');
+    }
+
+    async function warmCaptureLighting(pos, iterations, signal, progress) {
+      const total = L + iterations;
+      progress('light', 0, total);
+      const encoder = device.createCommandEncoder({ label: 'Capture radiance hierarchy' });
+      for (let level = 0; level < L; level++) si.set(originFor(pos, level), ORIGIN_OFFSET + 4 * level);
+      for (const light of diffuse) encoder.clearBuffer(light);
+      for (let level = 0; level < L; level++) reduceLevel(encoder, level);
+      queue.writeBuffer(scene, 0, uniforms);
+      queue.submit([encoder.finish()]);
+      await queue.onSubmittedWorkDone();
+      progress('light', L, total);
+      bounceIndex = 0;
+      for (let i = 0; i < iterations; i += 4) {
+        signal.throwIfAborted();
+        const commands = device.createCommandEncoder({ label: 'Capture diffuse transport' });
+        for (let j = i; j < Math.min(i + 4, iterations); j++) {
+          dispatch(commands, 'bounce', bounceGroups[bounceIndex], CASCADE_GROUPS, CASCADE_GROUPS, CASCADE_GROUPS * BOUNCE_LEVELS);
+          bounceIndex = 1 - bounceIndex;
+        }
+        queue.submit([commands.finish()]);
+        await queue.onSubmittedWorkDone();
+        progress('light', L + Math.min(i + 4, iterations), total);
+      }
+      requestedCenter = recenterKey(pos);
+      nextLevel = L;
+      sweepRequested = false;
+      bounceRemaining = 0;
+    }
+
+    async function captureFrames(options = {}, onFrame, onProgress) {
+      if (disposed || captureAbort) throw Error('Capture renderer is busy or closed');
+      if (typeof onFrame !== 'function') throw new TypeError('Expected an image callback');
+      if (onProgress !== undefined && typeof onProgress !== 'function') throw new TypeError('Expected a progress callback');
+      const abort = captureAbort = new AbortController();
+      const progress = (phase, done, total) => onProgress?.({ phase, done, total });
+      const previousFocus = pages.center;
+      let captureTargets, image, read, lightStarted, lightFinished;
+      try {
+        const signal = options.signal ? AbortSignal.any([abort.signal, options.signal]) : abort.signal;
+        signal.throwIfAborted();
+        const api = await import('./capture-frame.js');
+        signal.throwIfAborted();
+        const dpr = globalThis.devicePixelRatio || 1;
+        const size = [canvas.clientWidth, canvas.clientHeight].map(side => Math.max(1, Math.round(side * dpr)));
+        const { pose, modes, viewport } = api.captureSettings(options, spawn, size, device.limits.maxTextureDimension2D);
+        const [width, height] = viewport;
+        const iterations = modes.some(name => name === 'lit' || lightingView(INSPECTION[name])) ? api.CAPTURE_BOUNCES : 0;
+        const pos = positionOf(pose), cam = cameraFrame(pose), previous = { ...cam, pos };
+        await settleCaptureWorld(pos, signal, progress, api.withCaptureAbort);
+        signal.throwIfAborted();
+        if (targets?.width === width && targets.height === height) captureTargets = targets;
+        else captureTargets = makeTargets(width, height);
+        image = device.createTexture({ label: 'Capture pixels', size: viewport, format, usage: T.RENDER_ATTACHMENT | T.COPY_SRC });
+        const output = image.createView();
+        const bytesPerRow = Math.ceil(width * 4 / 256) * 256;
+        read = device.createBuffer({ label: 'Capture readback', size: bytesPerRow * height, usage: U.COPY_DST | U.MAP_READ });
+        if (iterations) {
+          lightStarted = true;
+          await warmCaptureLighting(pos, iterations, signal, progress);
+          lightFinished = true;
+        }
+        const frames = [];
+        progress('frames', 0, modes.length);
+        for (const name of modes) {
+          signal.throwIfAborted();
+          const mode = INSPECTION[name];
+          const encoder = device.createCommandEncoder({ label: `Capture ${name}` });
+          setScene(pos, cam, previous, captureTargets, { time: 0, frame: 0, history: false, mode, capture: true });
+          drawPasses(encoder, mode, 0, captureTargets, output);
+          encoder.copyTextureToBuffer({ texture: image }, { buffer: read, bytesPerRow }, viewport);
+          queue.writeBuffer(scene, 0, uniforms);
+          queue.submit([encoder.finish()]);
+          await read.mapAsync(GPUMapMode.READ);
+          let pixels;
+          try {
+            signal.throwIfAborted();
+            pixels = api.packedPixels(new Uint8Array(read.getMappedRange()), width, height, bytesPerRow, format === 'bgra8unorm');
+          } finally { read.unmap(); }
+          const blob = await api.encodeCapturePng(pixels, width, height);
+          signal.throwIfAborted();
+          const frame = { mode: name, filename: `${name}.png`, width, height };
+          await onFrame({ ...frame }, blob);
+          signal.throwIfAborted();
+          frames.push(frame);
+          progress('frames', frames.length, modes.length);
+        }
+        return {
+          pose, viewport, frames, world: { center: [...pages.center], resident: PAGE_COUNT },
+          render: { fovYRadians: 2 * Math.atan(SCREEN_TAN), primaryRange: PRIMARY_RANGE, rayBudget: PRIMARY_STEPS,
+            jitter: false, history: false, lightIterations: iterations },
+        };
+      } finally {
+        image?.destroy();
+        read?.destroy();
+        if (captureTargets !== targets) captureTargets?.textures.forEach(texture => texture.destroy());
+        captureAbort = null;
+        if (!disposed) {
+          // The capture may have used both the live attachments and lighting volumes.
+          lastPose = null;
+          resolutionSince = performance.now();
+          pages.paused = paused;
+          if (previousFocus && pages.center !== previousFocus) pages.focus(previousFocus.map(value => value * 8 * CELL));
+          if (lightStarted && !lightFinished) {
+            requestedCenter = null;
+            nextLevel = L;
+            sweepRequested = true;
+          }
+          if (!paused) pages.pump();
+          wake();
+        }
+      }
     }
 
     function renderDebug() {
@@ -495,7 +651,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
 
     function draw(pose, time) {
       const cpuStart = performance.now();
-      if (paused || disposed) return;
+      if (paused || disposed || captureAbort) return;
       if (inFlight >= MAX_IN_FLIGHT) {
         skippedDraws++;
         redrawPending = true;
@@ -509,20 +665,11 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
         const cam = cameraFrame(pose);
         const prev = lastPose ?? { ...cam, pos };
         const frame = stats.frames;
-        const { width, height, color, geo, low, hist, glow, lightingGroups, resolveGroups, bloomGroups, presentGroups, inspectGroup } = targets;
-        uniforms.set([
-          ...pos, time, ...cam.right, 0, ...cam.top, 0, ...cam.forward, 0,
-          ...prev.pos, 0, ...prev.right, 0, ...prev.top, 0, ...prev.forward, 0,
-          width, height, .71, 0,
-        ]);
-        ui[TICK_OFFSET] = frame;
-        ui[TICK_OFFSET + 2] = +!!lastPose;
-        ui[TICK_OFFSET + 3] = inspection;
+        setScene(pos, cam, prev, targets, { time, frame, history: !!lastPose, mode: inspection });
 
         const encoder = device.createCommandEncoder();
         const stamp = timer?.begin(encoder, cpuStart);
         const runLight = !inspection || lightingView(inspection);
-        const runResolve = runLight || inspection === INSPECTION.reconstruct;
         const level = runLight ? takeNextLevel(pos) : -1;
         if (level !== -1) {
           updateCascade(encoder, level);
@@ -535,12 +682,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
           stats.bounceUpdates++;
         }
 
-        const k = frame & 1;
-        render(encoder, runResolve ? 'primary' : 'inspectPrimary', runResolve ? primaryGroup : inspectPrimaryGroup, [color, geo[k]]);
-        if (runLight) render(encoder, 'lighting', lightingGroups[k], [low]);
-        if (runResolve) render(encoder, 'resolve', resolveGroups[k], [hist[k]]);
-        if (!inspection) render(encoder, 'bloom', bloomGroups[k], [glow]);
-        render(encoder, 'present', runResolve ? presentGroups[k] : inspectGroup, [context.getCurrentTexture().createView()], stamp);
+        drawPasses(encoder, inspection, frame & 1, targets, context.getCurrentTexture().createView(), stamp);
         timer?.finish(encoder, stamp);
         const request = probeRequest?.resources && !probeRequest.encoded ? probeRequest : null;
         if (request) {
@@ -580,7 +722,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
     }
 
     return {
-      spawn, stats, draw, dispose, sampleDebug,
+      spawn, stats, draw, dispose, sampleDebug, captureFrames,
       debugState() { return { world: pages.debugSnapshot(), render: renderDebug() }; },
       createPlayer(pose) { return new Traveller(pages, { ...spawn, ...pose }); },
       setInspection(mode) {

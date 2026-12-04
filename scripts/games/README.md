@@ -110,6 +110,32 @@ Choose **Render view** from Pause, or cycle with `B` / `Shift+B`. Set `inspect=<
 
 Open **Debug** with `G`, the HUD button or `?debug=1`. Aim at a surface, then press `O` or **Sample crosshair**. **Copy report** exports versioned JSON with the seed, entry, camera, selected view, GPU hit, CPU topology and rendering path. For example: `?seed=lantern-court&debug=1&inspect=sockets`. A sample stays frozen while its camera moves or the selected view changes. The world pane includes the focus-height page slice, queue states, worker solve time, dispatch-to-receipt time, WFC passes and exact neighbor socket inputs. Collision distance describes the sampled module's CPU hull; the atlas distance describes the separate bake used by the renderer. The latter can include disabled fixtures. An unloaded page is not an assembled void.
 
+### Batch capture / 批量截图
+
+In **Debug → Save views**, choose a folder to save one PNG per view from the same camera pose. Without folder access, the browser downloads a ZIP containing the same PNGs and `manifest.json`.
+
+For agents and local scripts, install Playwright once (`python -m pip install playwright`, then `python -m playwright install chromium`). From the repository root:
+
+```powershell
+python -B scripts/games/infinite-castle-capture.py --out "$env:TEMP/pc-castle"
+python -B scripts/games/infinite-castle-capture.py --out "$env:TEMP/pc-castle-joinery" --seed lantern-court --modes lit,parts,normals,sockets,atlas --size 1280x720
+python -B scripts/games/infinite-castle-capture.py --report "$env:TEMP/pc-castle-joinery/manifest.json" --out "$env:TEMP/pc-castle-replay"
+python -B scripts/games/infinite-castle-capture.py --list-modes
+```
+
+The default is the published site, the seed's entrance camera, all views, and 1280×720. Use `--local` to build the current checkout into a temporary Jekyll site, `--base http://127.0.0.1:<port>` for an existing preview, or `--channel msedge` for an installed Edge. Set `--vista well` to choose the well, or `--pose X Y Z YAW PITCH` for an exact pose in meters/radians. `--report` accepts either a capture manifest or a copied crosshair report; it restores the seed, entry, pose and available size. A capture manifest replays its recorded modes unless `--modes` overrides them. `--modes all` requests every view. Use a new output directory to avoid conflicts with existing PNGs or a manifest.
+
+The command writes progress to stderr and one JSON result to stdout. The versioned manifest records the seed, camera, runtime fingerprint, dimensions, and output files in capture order. Every image uses the same fixed size and fully loaded page neighborhood. Formal lighting keeps bloom and tone mapping but disables camera jitter and temporal accumulation for alignment with the inspection views. Cross-adapter pixel identity is not assumed.
+
+Browser automation can use the same API on a URL with `?capture=1` (and `&no-pointer-lock=1` for automation). No game entry click is required:
+
+```js
+const api = window.castleCapture; // version, modes, ready(), capture()
+const { spawn } = await api.ready();
+const manifest = await api.capture({ pose: spawn, modes: ['lit', 'parts'], width: 640, height: 360 },
+  async (frame, pngBlob) => { /* Store frame.filename and pngBlob. */ });
+```
+
 From another terminal, pass the printed origin to the browser smoke. The default run controls the engine factory for deterministic session and UI checks in both languages and separately loads the real worker and module graph. `--live` requires WebGPU and Pillow, reads actual GPU probe records, and checks that representative mode frames differ at the same camera pose. Both runs guard native Pointer Lock before navigation.
 
 ```powershell

@@ -6,12 +6,13 @@ import { decodeProbe } from '../../docs/games/infinite-castle/sdf-debug-model.js
 import { modules, waves } from '../../docs/games/infinite-castle/sdf-lattice.js';
 import { PROBE_BYTES } from '../../docs/games/infinite-castle/sdf-rays.js';
 import { spans } from '../../docs/games/infinite-castle/sdf-shape.js';
+import { captureSettings, packedPixels, withCaptureAbort } from '../../docs/games/infinite-castle/capture-frame.js';
 
 const game = new URL('../../docs/games/infinite-castle/', import.meta.url);
 
 test('publishes the module entry, engine and worker without old bundle artifacts', () => {
   const files = readdirSync(game, { recursive: true }).map(path => path.replaceAll('\\', '/'));
-  for (const entry of ['app.js', 'sdf-game.js', 'sdf-sector.worker.js']) {
+  for (const entry of ['app.js', 'sdf-game.js', 'sdf-sector.worker.js', 'capture-ui.js', 'capture-frame.js']) {
     assert.ok(files.includes(entry), `Missing module: ${entry}`);
   }
   assert.deepEqual(files.filter(path => path.endsWith('.min.js') || /^legacy(?:\/|$)/.test(path)), []);
@@ -63,4 +64,44 @@ test('reticle record preserves signed coordinates and unrounded model data', () 
     assert.equal(miss.travel, 3.125);
     for (const name of ['distance', 'point', 'normal', 'part', 'module', 'samples']) assert.equal(miss[name], null);
   }
+});
+
+const captureCamera = { x: -9.75, y: 1.125, z: 17, yaw: -2, pitch: -.72 };
+
+test('capture validates and snapshots ordered view IDs, camera, and fixed pixel size', () => {
+  const options = { modes: ['atlas', 'lit'], pose: { ...captureCamera, extra: true }, width: 337, height: 251 };
+  const capture = captureSettings(options, captureCamera, [640, 480], 8192);
+  options.pose.x = 999;
+  options.modes.reverse();
+  assert.deepEqual(capture, { pose: captureCamera, modes: ['atlas', 'lit'], viewport: [337, 251] });
+  assert.deepEqual(captureSettings({}, captureCamera, [3840, 2160], 8192).viewport, [1920, 1080]);
+  assert.deepEqual(captureSettings({}, captureCamera, [640, 480], 8192).modes, inspectionNames);
+  for (const bad of [{ modes: [] }, { modes: Array(1) }, { modes: ['__proto__'] }, { modes: ['atlas', 'atlas'] },
+    { width: 0, height: 200 }, { width: 300 }, { width: 2000, height: 2000 },
+    { pose: { ...captureCamera, x: Infinity } }, { pose: { ...captureCamera, pitch: Math.PI } }]) {
+    assert.throws(() => captureSettings(bad, captureCamera, [640, 480], 8192), RangeError);
+  }
+});
+
+test('capture readback strips row padding and converts native BGRA into opaque PNG channel order', () => {
+  const padded = new Uint8Array(512).fill(222);
+  padded.set([1, 2, 3, 255, 4, 5, 6, 255, 7, 8, 9, 255]);
+  padded.set([11, 12, 13, 255, 14, 15, 16, 255, 17, 18, 19, 255], 256);
+  assert.deepEqual([...packedPixels(padded, 3, 2, 256, false)], [
+    1, 2, 3, 255, 4, 5, 6, 255, 7, 8, 9, 255, 11, 12, 13, 255, 14, 15, 16, 255, 17, 18, 19, 255,
+  ]);
+  assert.deepEqual([...packedPixels(padded, 3, 2, 256, true)], [
+    3, 2, 1, 255, 6, 5, 4, 255, 9, 8, 7, 255, 13, 12, 11, 255, 16, 15, 14, 255, 19, 18, 17, 255,
+  ]);
+});
+
+test('cancellation stops waiting on streaming but consumes deferred job errors', async () => {
+  const controller = new AbortController();
+  const job = Promise.withResolvers();
+  const wait = withCaptureAbort(job.promise, controller.signal);
+  controller.abort();
+  await assert.rejects(wait, { name: 'AbortError' });
+  job.reject(Error('Late worker error'));
+  await assert.rejects(withCaptureAbort(Promise.reject(Error('Worker closed')), controller.signal), { name: 'AbortError' });
+  assert.equal(await withCaptureAbort(Promise.resolve(343), new AbortController().signal), 343);
 });

@@ -129,7 +129,9 @@ jobs:
         run: python3 -B scripts/asset-versions.py
       - name: Test Infinite Castle engine
         if: steps.changes.outputs.infinite_castle == 'true'
-        run: node --test scripts/games/infinite-castle-*.test.mjs
+        run: |
+          node --test scripts/games/infinite-castle-*.test.mjs
+          python3 -B scripts/games/infinite-castle-capture-test.py
       - name: Check Strata Courts bundles and engine tests
         if: steps.changes.outputs.strata_courts == 'true'
         run: |

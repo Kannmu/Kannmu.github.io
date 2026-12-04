@@ -7,6 +7,7 @@ from io import BytesIO
 from itertools import combinations
 from math import isfinite
 from urllib.parse import parse_qs, urlencode, urlsplit
+from zipfile import ZipFile
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -104,6 +105,19 @@ export function createGame(canvas, seed, options) {
       setPaused(value) { call.pauses.push(value); },
       setInspection(value) { call.inspection = value; },
       debugState,
+      async captureFrames({modes: requested = modes, pose, width = 1, height = 1, signal}, onFrame, progress) {
+        const frames = [];
+        const data = atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aC7sAAAAASUVORK5CYII=');
+        const blob = new Blob([Uint8Array.from(data, c => c.charCodeAt(0))], {type:'image/png'});
+        progress?.({phase:'frames',done:0,total:requested.length});
+        for (const mode of requested) {
+          signal?.throwIfAborted();
+          const entry = {mode,filename:`${mode}.png`,width,height};
+          await onFrame(entry, blob);
+          frames.push(entry);
+        }
+        return {pose,viewport:[width,height],frames};
+      },
       async sampleDebug() {
         call.samples = (call.samples ?? 0) + 1;
         return {
@@ -306,6 +320,27 @@ def check_debug_controls(page):
     session(page, 'playing')
 
 
+
+
+def check_browser_capture(page):
+    # Run the real ZIP path in CI without opening a native file picker.
+    page.evaluate("Object.defineProperty(window, 'showDirectoryPicker', {value:undefined,configurable:true})")
+    page.locator('#debug-toggle').click()
+    view_url = page.url
+    expect(page.locator('#debug-capture')).to_have_role('button')
+    with page.expect_download() as downloaded:
+        page.locator('#debug-capture').click()
+    with ZipFile(downloaded.value.path()) as archive:
+        assert archive.testzip() is None
+        assert archive.namelist() == [f'{mode}.png' for mode in MODES] + ['manifest.json']
+        manifest = json.loads(archive.read('manifest.json'))
+        assert manifest['game'] == 'infinite-castle' and manifest['version'] == 1
+        assert manifest['seed'] == 'latest-seed' and manifest['viewport'] == [1, 1]
+        assert [frame['mode'] for frame in manifest['frames']] == MODES
+        assert all(archive.read(frame['filename']).startswith(b'\x89PNG\r\n\x1a\n') for frame in manifest['frames'])
+    expect(page.locator('#capture-progress')).to_be_hidden()
+    assert page.url == view_url and page.evaluate('typeof window.castleCapture') == 'undefined'
+    page.locator('#debug-toggle').click()
 def check_native_worker(page, root):
     result = page.evaluate("""async url => {
       const worker = new Worker(url, {type: 'module'});
@@ -364,6 +399,7 @@ def check_controlled_session(page, root):
     check_controls(page)
     check_view_controls(page)
     check_debug_controls(page)
+    check_browser_capture(page)
     page.locator('#performance summary').click()
     expect(page.locator('#performance code')).to_contain_text(re.compile(r'\bCPU\b'))
     page.locator('#pause').click()

@@ -99,6 +99,24 @@ en:
       title: Debug
       sample: Sample crosshair
       copy: Copy report
+      capture:
+        save: Save views
+        cancel: Cancel
+        progress: View capture progress
+        picking: Choose a folder…
+        stream: Loading the scene…
+        light: Preparing lighting…
+        frames: Capturing views…
+        finishing: Finishing save…
+        packing: Creating ZIP…
+        cancelling: Canceling…
+        saved: Views saved to a new folder.
+        download: ZIP download requested.
+        downloadPartial: ZIP download requested. The folder may be incomplete.
+        cancelled: Capture canceled.
+        cancelledPartial: Capture canceled. The folder may be incomplete.
+        failed: Couldn’t save views. Try again.
+        failedPartial: Couldn’t finish saving. The folder may be incomplete.
       report: Debug report (JSON)
       sections: {sample: Last sample, world: World, render: Renderer}
       status:
@@ -346,6 +364,24 @@ zh-CN:
       title: 调试
       sample: 采样准星
       copy: 复制报告
+      capture:
+        save: 保存视图
+        cancel: 取消
+        progress: 视图保存进度
+        picking: 请选择文件夹…
+        stream: 正在加载场景…
+        light: 正在准备光照…
+        frames: 正在生成视图…
+        finishing: 正在完成保存…
+        packing: 正在打包 ZIP…
+        cancelling: 正在取消…
+        saved: 视图已保存到新文件夹。
+        download: 已请求浏览器下载 ZIP。
+        downloadPartial: 已请求浏览器下载 ZIP，文件夹可能不完整。
+        cancelled: 已取消保存。
+        cancelledPartial: 已取消保存，文件夹可能不完整。
+        failed: 无法保存视图，请重试。
+        failedPartial: 保存未完成，文件夹可能不完整。
       report: 调试报告（JSON）
       sections: {sample: 上次采样, world: 世界, render: 渲染器}
       status:

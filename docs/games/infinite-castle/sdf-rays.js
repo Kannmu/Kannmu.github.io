@@ -15,7 +15,7 @@ const jitterSamples=array<vec2f,8>(vec2f(-.4375,.0556),vec2f(-.3125,-.2778),
   vec2f(.1875,-.0556),vec2f(.3125,-.1667),vec2f(.4375,.1667));
 fn jitter(frame:u32)->vec2f { return jitterSamples[(frame*5u)&7u]; }
 fn ray(pixel:vec2f)->vec3f {
-  let offset=select(jitter(sc.tick.x),vec2f(0.),sc.tick.w!=0u);
+  let offset=select(jitter(sc.tick.x),vec2f(0.),sc.tick.w!=0u||sc.screen.w!=0.);
   let uv=(pixel+offset)/sc.screen.xy;
   let xy=(2.*uv-1.)*vec2f(sc.screen.x/sc.screen.y,-1.)*sc.screen.z;
   return normalize(sc.forward.xyz+xy.x*sc.right.xyz+xy.y*sc.top.xyz);

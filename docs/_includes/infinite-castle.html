@@ -79,7 +79,11 @@
       <div class="castle-debug-actions">
         <button id="debug-sample" class="castle-action" type="button" aria-keyshortcuts="O">{% include ui-icon.html name='focus' %}{{ debug.sample | escape }}</button>
         <button id="debug-copy" class="castle-action" type="button" disabled>{% include ui-icon.html name='copy' %}{{ debug.copy | escape }}</button>
+        <button id="debug-capture" class="castle-action" type="button">{% include ui-icon.html name='download' %}{{ debug.capture.save | escape }}</button>
+        <button id="capture-cancel" class="castle-action" type="button" hidden>{{ debug.capture.cancel | escape }}</button>
       </div>
+      <progress id="capture-progress" aria-label="{{ debug.capture.progress | escape }}" hidden></progress>
+      <p id="capture-status" role="status"></p>
       <p id="debug-status" role="status"></p>
       <div class="castle-debug-export" hidden>
         <label for="debug-report">{{ debug.report | escape }}</label>

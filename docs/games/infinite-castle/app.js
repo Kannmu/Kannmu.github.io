@@ -4,8 +4,9 @@ import { cleanSeed } from './seed.js';
 import { CastlePerformanceHud } from './performance-hud.js';
 import { CastleDebugHud } from './debug-ui.js';
 import { createGame } from './sdf-game.js';
-import { INSPECTION, parseInspection } from './sdf-inspection.js';
+import { INSPECTION, inspectionNames, parseInspection } from './sdf-inspection.js';
 import { copyText } from '../../tools/shared/runtime.js';
+import { installCaptureUi } from './capture-ui.js';
 
 const $ = id => document.getElementById(id);
 const root = $('castle'), scene = $('scene'), canvas = $('city'), pauseMenu = $('pause-menu');
@@ -22,6 +23,10 @@ const coarse = matchMedia('(pointer: coarse)').matches;
 const integer = new Intl.NumberFormat(language, { maximumFractionDigits: 0, useGrouping: false });
 const params = new URLSearchParams(location.search);
 const wellEntry = params.get('vista') === 'well';
+const automation = params.get('capture') === '1';
+const firstReady = automation ? Promise.withResolvers() : null;
+firstReady?.promise.catch(() => {}); // The caller may attach after an early startup failure.
+let capturing = false, displayedPose;
 let inspection = parseInspection(params.get('inspect'));
 let debugOpen = params.get('debug') === '1';
 let report, sampling, lastDebugReadout = -Infinity;
@@ -37,7 +42,7 @@ let intersection;
 
 const onTitle = () => session === 'title' || session === 'loading';
 const activePage = () => inPage && !document.hidden && !skipped;
-const renderable = () => game && activePage() && (onTitle() || session === 'playing');
+const renderable = () => game && !capturing && activePage() && (onTitle() || session === 'playing');
 
 function state(next) {
   session = root.dataset.session = next;
@@ -98,7 +103,7 @@ function setInspection(next) {
 }
 
 function setDebugOpen(open) {
-  if (debugOpen === open) return;
+  if (debugOpen === open || (capturing && !open)) return;
   debugOpen = open;
   debugHud.setOpen(open);
   if (open) {
@@ -121,7 +126,7 @@ function clearDebugSample() {
 }
 
 async function sampleDebug() {
-  if (session !== 'playing' || !game || sampling) return;
+  if (session !== 'playing' || !game || sampling || capturing) return;
   setDebugOpen(true);
   const active = game, seed = selected.seed;
   const request = sampling = {};
@@ -154,6 +159,39 @@ async function copyDebug() {
   }
 }
 
+function viewPose({ x, y, z, yaw, pitch }) {
+  return { x, y, z, yaw, pitch };
+}
+
+function currentCapturePose() {
+  if (player && displayedPose) return { ...displayedPose };
+  if (player || game) return viewPose(player ?? game.spawn);
+}
+
+async function captureViews(options = {}, onFrame, onProgress) {
+  if (capturing || !game || sampling) throw Error('Castle is not ready to capture');
+  const active = game, seed = selected.seed;
+  const pose = options.pose ?? currentCapturePose();
+  capturing = true;
+  stopFrame();
+  nav.enable(false);
+  try {
+    const batch = await active.captureFrames({ ...options, pose }, onFrame, onProgress);
+    return { version: 1, game: 'infinite-castle', seed, entry: wellEntry ? 'well' : 'default',
+      runtime: new URL(import.meta.url).searchParams.get('v'), ...batch };
+  } finally {
+    capturing = false;
+    if (session === 'playing' && document.hidden) pause();
+    activity();
+  }
+}
+
+async function captureReady() {
+  if (!game) await firstReady.promise;
+  if (!game || !selected) throw Error('Castle renderer is unavailable');
+  return { seed: selected.seed, entry: wellEntry ? 'well' : 'default', spawn: viewPose(game.spawn) };
+}
+
 const lift = liftControls(canvas, $('rise'), $('sink'), () => session === 'playing' && activePage() && player?.fly,
   { wake, signal: listeners.signal });
 const nav = navigation(canvas, $('stick'), Object.fromEntries(['jump', 'crouch', 'sprint', 'rise', 'sink'].map(id => [id, $(id)])), {
@@ -180,7 +218,7 @@ function setMode() {
 }
 
 function toggleMode() {
-  if (session !== 'playing' || !player) return;
+  if (capturing || session !== 'playing' || !player) return;
   const flying = !player.fly;
   player.setFly(flying);
   if (player.fly !== flying) { tell(words.land); return; }
@@ -210,7 +248,7 @@ function releaseGame() {
   stopFrame();
   nav.enable(false);
   const oldGame = game;
-  game = player = gamePaused = undefined;
+  game = player = gamePaused = displayedPose = undefined;
   oldGame?.dispose();
   previewTime = elapsed = 0;
   delete root.dataset.preview;
@@ -222,6 +260,7 @@ function releaseGame() {
 
 function fail(error) {
   if (disposed || session === 'error') return;
+  firstReady?.reject(error);
   const focusEntry = session === 'playing' || session === 'paused' || session === 'loading';
   console.warn('Infinite Castle:', error);
   selected = undefined;
@@ -235,10 +274,11 @@ function fail(error) {
 }
 
 function setTitle() {
+  if (capturing) return;
   state('title');
   if (pauseMenu.open) pauseMenu.close();
   nav.enable(false);
-  player = undefined;
+  player = displayedPose = undefined;
   previewTime = 0;
   if (document.fullscreenElement === root) document.exitFullscreen().catch(() => {});
   writeStatus('');
@@ -265,6 +305,7 @@ async function prepare() {
     });
     if (selected !== request || disposed) { ready.dispose(); return; }
     game = ready;
+    firstReady?.resolve();
     activity();
   } catch (error) {
     if (selected === request && !disposed) fail(error);
@@ -278,6 +319,7 @@ function enterWorld(capture) {
   if (!game || !activePage()) return;
   stopFrame();
   player = game.createPlayer({ ...game.spawn });
+  displayedPose = undefined;
   lastReadout = -Infinity;
   state('playing');
   writeStatus('');
@@ -289,7 +331,7 @@ function enterWorld(capture) {
 }
 
 function openCastle(seed) {
-  if (session !== 'title' && session !== 'error') return;
+  if (capturing || (session !== 'title' && session !== 'error')) return;
   syncSeed(seed);
   selectSeed(seed);
   if (game && activePage()) {
@@ -302,14 +344,14 @@ function openCastle(seed) {
 }
 
 function pause() {
-  if (session !== 'playing' || !player) return;
+  if (capturing || session !== 'playing' || !player) return;
   state('paused');
   activity();
   if (session === 'paused') pauseMenu.showModal();
 }
 
 function resume(capture) {
-  if (session !== 'paused' || !player) return;
+  if (capturing || session !== 'paused' || !player) return;
   state('playing');
   if (pauseMenu.open) pauseMenu.close();
   activity();
@@ -369,6 +411,7 @@ function tick(now) {
       pendingCpuMs += end - start;
       // A busy renderer may skip this draw, but the update still cost CPU time.
       if (game.stats.frames > previousSubmission) {
+        displayedPose = viewPose(player);
         perf.record(end, ++submittedFrames, game.stats, pendingCpuMs);
         pendingCpuMs = 0;
       }
@@ -391,7 +434,7 @@ function tick(now) {
 }
 
 function activity() {
-  if (disposed) return;
+  if (disposed || capturing) return;
   if (game && session === 'loading' && activePage()) { enterWorld(false); return; }
   nav.enable(session === 'playing' && activePage());
   if (!game) {
@@ -414,6 +457,7 @@ if (params.has('seed')) syncSeed(seed);
 else syncLinks();
 listen(form, 'submit', event => { event.preventDefault(); openCastle(cleanSeed(input.value)); });
 function reviseSeed(seed) {
+  if (capturing) { input.value = selected?.seed ?? ''; return; }
   syncSeed(seed);
   if (session === 'error') { state('title'); writeStatus(''); }
   selectSeed(seed);
@@ -426,7 +470,7 @@ listen($('shuffle'), 'click', () => {
 });
 
 listen(document, 'keydown', event => {
-  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+  if (capturing || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
   if (event.code === 'Escape' && session === 'loading' && !event.repeat) {
     event.preventDefault();
     setTitle();
@@ -488,6 +532,13 @@ debugHud.setOpen(debugOpen);
 actionButton($('debug-toggle'), () => setDebugOpen(!debugOpen));
 listen($('debug-sample'), 'click', () => void sampleDebug());
 listen($('debug-copy'), 'click', () => void copyDebug());
+installCaptureUi(root, words.debug.capture, captureViews, { getPose: currentCapturePose, signal: listeners.signal });
+if (automation) globalThis.castleCapture = Object.freeze({
+  version: 1,
+  modes: Object.freeze([...inspectionNames]),
+  ready: captureReady,
+  async capture(options, onFrame, onProgress) { await captureReady(); return captureViews(options, onFrame, onProgress); },
+});
 listen(inspect, 'change', () => setInspection(inspect.value));
 listen(perf.details, 'toggle', () => perf.refresh());
 nav.menu(true);
