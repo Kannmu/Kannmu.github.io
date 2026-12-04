@@ -18,6 +18,38 @@ en:
     normals: World normals
     cells: WFC cell colors
     depth: Distance colors
+  inspect_groups:
+    model:
+      label: Model
+      views:
+        parts: Primitive slots
+        solids: Solid types
+        facing: Surface facing
+        overlap: Solid overlap
+        atlas: Baked distance
+    world:
+      label: World
+      views:
+        modules: Module families
+        orientation: Module rotation
+        variants: Cap and base
+        sockets: Face sockets
+        density: Density prior
+        degree: Walk socket count
+    render:
+      label: Render
+      views:
+        steps: Primary ray visits
+        ray-end: Ray termination
+        albedo: Albedo
+        roughness: Roughness
+        emission: Emission
+        occlusion: Ambient occlusion
+        direct: Direct light
+        indirect: Indirect light
+        specular: Specular light
+        shadow: Shadow visibility
+        reconstruct: Bilateral weights
   return_title: Return to title
   fullscreen: Fullscreen
   touch: Touch controls
@@ -63,6 +95,157 @@ en:
       steps: Ray cell budget
       cascades: Cascades
       atlas: Atlas
+    debug:
+      title: Debug
+      sample: Sample crosshair
+      copy: Copy report
+      report: Debug report (JSON)
+      sections: {sample: Last sample, world: World, render: Renderer}
+      status:
+        sampling: Sampling the crosshair…
+        sampled: Sample captured.
+        miss: No surface under the crosshair. Ray details captured.
+        unavailable: Sample unavailable. Try again.
+        copied: Report copied.
+        copyFallback: Clipboard unavailable. Copy from the field below.
+      empty: No sample yet.
+      changedSample: The cell changed between the GPU and CPU reads.
+      passes: {primary: Primary rays, lighting: Lighting, resolve: Resolve, bloom: Bloom, present: Present}
+      legends:
+        clay: [Timber, Lacquer, Paper, Dark trim, Brass, Lantern, Stone, Tatami]
+        zebra: [Dark band, Light band]
+        normals: [X in red, Y in green, Z in blue]
+        cells: [Cell color varies by location, Unloaded]
+        depth: [Near, Far]
+        parts: Part-slot hues repeat across shapes.
+        facing: [Back (<−0.035), Edge (±0.035), Front (>+0.035)]
+        overlap: [Clear, Inside covered, Outside covered]
+        overlapNote: 1.5 cm either side, within the same module.
+        atlas: [−0.15 m, 0 m, +0.15 m]
+        atlasNote: Baked distance at the analytic surface; the bake can include optional fixtures.
+        orientation: [0°, 90°, 180°, 270°, Other]
+        variants: [None, Cap, Base, Both]
+        sockets: [Interior (>0.6 m from face), Sealed, Walk, Hall, Stair, Timber, Atrium, Unloaded, Mismatch]
+        density: [−0.5, 0, +0.65]
+        degree: [0, 1, 2, 3, 4, 5+]
+        steps: [0, 32, 64]
+        albedo: Surface base color without lighting.
+        roughness: [Emissive, '0.18', '0.90']
+        emission: [0, '2.05']
+        occlusion: [0, 1]
+        occlusionNote: Ambient multiplier after distance fade.
+        direct: [0, '1.0']
+        indirect: [0, '0.8']
+        specular: [0, '0.4']
+        lightNote: Isolated contribution, luma.
+        shadow: [No contributor, Fully blocked, Penumbra, Visible]
+        shadowNote: Mixed taps can blend these colors.
+        reconstruct: [0, 1]
+        reconstructNote: Sum of tap weights; zero uses the default.
+      primitives: {box: Box, cylinder: Cylinder, repeat: Repeat, chamfer: Chamfer, frame: Frame, flight: Stair flight, handrail: Rail, gable: Gable}
+      families: {void: Void, gallery: Gallery, bridge: Bridge, hall: Hall, stair-foot: Stair foot, stair-head: Stair head, pillar: Pillar, atrium-floor: Atrium floor, atrium-ring: Atrium ring, atrium-through: Open atrium, timber-gate: Timber gate}
+      rayEnds: {hit: Hit, unloaded: Unloaded, range: 153 m range, budget: 64-visit budget}
+      states: {resident: Resident, queued: Queued, working: In progress, unavailable: Unavailable, failed: Failed, match: Match, mismatch: Mismatch, sealed: Sealed, unloaded: Unloaded, none: None}
+      markers: {resident: R, queued: Q, working: W, unavailable: '–'}
+      paths: {game: Game lighting, geometry: Geometry, lighting: Lighting, reconstruction: Reconstruction}
+      toggles: ['Off', 'On']
+      labels:
+        rayEnd: Ray ended
+        steps: Grid visits
+        distance: Hit distance
+        travel: Ray travel
+        pixel: Buffer pixel
+        point: World point
+        cell: Cell
+        local: Module point
+        normal: World normal
+        facing: Facing dot
+        part: Primitive slot
+        fixture: Optional fixture
+        material: Material
+        module: Module shape
+        rotation: Rotation
+        variant: Variant
+        partCount: Part count
+        topology: Topology word
+        assembly: Assembly
+        lamp: Lamp
+        atlasDistance: Baked distance
+        collisionDistance: Collision hull distance
+        overlapInside: Inside overlaps
+        overlapOutside: Outside overlaps
+        density: Density prior
+        albedo: Albedo
+        emission: Emission
+        roughness: Roughness
+        ambientFactor: Ambient multiplier
+        sampledView: Sampled view
+        streaming: Page streaming
+        center: Focus page
+        resident: Resident
+        workers: Workers
+        queued: Queued
+        working: In progress
+        completed: Completed
+        discarded: Discarded
+        evicted: Evicted
+        canceled: Canceled
+        failed: Failed
+        slice: 'Page slice · Y = {y}'
+        focus: Focus page
+        page: Focus page solve
+        pickedPage: Sampled page solve
+        pagePosition: Page coordinate
+        state: State
+        borders: Border sockets
+        solveMs: Worker solve
+        roundTripMs: Round trip
+        columns: Columns
+        wfc: WFC solver
+        phase: Phase
+        initial: Initial
+        routed: After routing
+        solves: Solves
+        decisions: Choices
+        backtracks: Backtracks
+        contradictions: Conflicts
+        editedCells: Rerouted cells
+        editedSockets: Rerouted sockets
+        pickedCell: Sampled topology
+        geometry: Geometry word
+        family: Family
+        route: Route
+        neighbors: Neighbor sockets
+        face: Face
+        pair: Here → Neighbor
+        borderSocket: Page border
+        path: Active path
+        viewport: Render buffer
+        halfLight: Light buffer
+        passes: Active passes
+        history: History
+        jitter: Jitter
+        bloom: Bloom
+        adaptive: Dynamic resolution
+        queuedDraws: Queued draws
+        skippedDraws: Skipped draws
+        range: Ray range
+        budget: Ray visit limit
+        yaw: Camera yaw
+        pitch: Camera pitch
+        sweep: Sweep queued
+        bake: Model bake
+        variants: Baked variants
+        parts: Baked parts
+        atlasDimensions: Atlas size
+        brickSize: Atlas brick
+        bvhNodes: BVH nodes
+        cascade: Light cascades
+        levels: Levels
+        gridSize: Grid size
+        nextLevel: Next level
+        bounceRemaining: Bounce updates left
+        origins: Origins
 zh-CN:
   title_lead: 无限城
   games: Kannmu 游戏
@@ -82,6 +265,38 @@ zh-CN:
     normals: 世界法线
     cells: WFC 单元伪彩
     depth: 距离伪彩
+  inspect_groups:
+    model:
+      label: 模型
+      views:
+        parts: 图元槽位
+        solids: 实体类型
+        facing: 表面朝向
+        overlap: 实体重叠
+        atlas: 烘焙距离
+    world:
+      label: 世界
+      views:
+        modules: 模块类别
+        orientation: 模块旋转
+        variants: 顶盖与底座
+        sockets: 面接口
+        density: 密度先验
+        degree: 可通行接口数
+    render:
+      label: 渲染
+      views:
+        steps: 主射线访问数
+        ray-end: 射线终止原因
+        albedo: 表面底色
+        roughness: 粗糙度
+        emission: 自发光
+        occlusion: 环境遮蔽
+        direct: 直接光
+        indirect: 间接光
+        specular: 镜面反射
+        shadow: 阴影可见度
+        reconstruct: 双边重建权重
   return_title: 返回标题
   fullscreen: 全屏
   touch: 触屏操作
@@ -127,3 +342,154 @@ zh-CN:
       steps: 单条光线晶格上限
       cascades: 层级数
       atlas: 图集
+    debug:
+      title: 调试
+      sample: 采样准星
+      copy: 复制报告
+      report: 调试报告（JSON）
+      sections: {sample: 上次采样, world: 世界, render: 渲染器}
+      status:
+        sampling: 正在采样准星…
+        sampled: 已记录采样。
+        miss: 准星未击中表面。已记录射线数据。
+        unavailable: 无法采样，请重试。
+        copied: 已复制报告。
+        copyFallback: 无法使用剪贴板，请从下方手动复制。
+      empty: 尚未采样。
+      changedSample: 单元在 GPU 与 CPU 两次读取之间发生了变化。
+      passes: {primary: 主射线, lighting: 光照, resolve: 重建, bloom: 泛光, present: 输出}
+      legends:
+        clay: [木材, 漆木, 纸, 深色饰条, 黄铜, 灯笼, 石材, 榻榻米]
+        zebra: [暗纹, 亮纹]
+        normals: [红色为 X, 绿色为 Y, 蓝色为 Z]
+        cells: [颜色随单元位置变化, 未加载]
+        depth: [近, 远]
+        parts: 不同形状的图元槽位复用同一组颜色。
+        facing: [背面（<−0.035）, 边缘（±0.035）, 正面（>+0.035）]
+        overlap: [无重叠, 内侧重叠, 外侧重叠]
+        overlapNote: 仅检查同一模块，表面内外各 1.5 cm。
+        atlas: [−0.15 m, 0 m, +0.15 m]
+        atlasNote: 在解析表面读取烘焙距离；烘焙可能包含可选装饰。
+        orientation: [0°, 90°, 180°, 270°, 其他]
+        variants: [无, 顶盖, 底座, 两者都有]
+        sockets: [内部（距接口面 >0.6 m）, 封闭, 步道, 大厅, 楼梯, 木构, 中庭, 未加载, 不匹配]
+        density: [−0.5, 0, +0.65]
+        degree: [0, 1, 2, 3, 4, 5+]
+        steps: [0, 32, 64]
+        albedo: 不含光照的表面底色。
+        roughness: [自发光, '0.18', '0.90']
+        emission: [0, '2.05']
+        occlusion: [0, 1]
+        occlusionNote: 经过距离渐隐后的环境光系数。
+        direct: [0, '1.0']
+        indirect: [0, '0.8']
+        specular: [0, '0.4']
+        lightNote: 单项光照贡献的亮度。
+        shadow: [无光照贡献, 完全遮挡, 半影, 可见]
+        shadowNote: 混合采样点时颜色可过渡。
+        reconstruct: [0, 1]
+        reconstructNote: 采样权重之和；为零时用默认值。
+      primitives: {box: 盒体, cylinder: 圆柱, repeat: 重复体, chamfer: 倒角, frame: 框架, flight: 梯段, handrail: 扶栏, gable: 山墙}
+      families: {void: 空, gallery: 回廊, bridge: 桥, hall: 大厅, stair-foot: 楼梯下口, stair-head: 楼梯上口, pillar: 柱架, atrium-floor: 中庭底层, atrium-ring: 中庭环廊, atrium-through: 贯通中庭, timber-gate: 木构门厅}
+      rayEnds: {hit: 击中, unloaded: 未加载, range: 153 m 距离上限, budget: 64 次访问上限}
+      states: {resident: 已加载, queued: 待处理, working: 求解中, unavailable: 暂不可用, failed: 失败, match: 匹配, mismatch: 不匹配, sealed: 封闭, unloaded: 未加载, none: 无}
+      markers: {resident: 已, queued: 待, working: 算, unavailable: '–'}
+      paths: {game: 正式光照, geometry: 几何, lighting: 光照, reconstruction: 重建}
+      toggles: [关, 开]
+      labels:
+        rayEnd: 射线终止
+        steps: 晶格访问数
+        distance: 击中距离
+        travel: 射线行程
+        pixel: 缓冲像素
+        point: 世界坐标
+        cell: 单元
+        local: 模块坐标
+        normal: 世界法线
+        facing: 朝向点积
+        part: 图元槽位
+        fixture: 可选装饰
+        material: 材质
+        module: 模块形状
+        rotation: 旋转
+        variant: 变体
+        partCount: 图元数量
+        topology: 拓扑字
+        assembly: 构件
+        lamp: 灯具
+        atlasDistance: 烘焙距离
+        collisionDistance: 碰撞体距离
+        overlapInside: 内侧重叠数
+        overlapOutside: 外侧重叠数
+        density: 密度先验
+        albedo: 表面底色
+        emission: 自发光
+        roughness: 粗糙度
+        ambientFactor: 环境光系数
+        sampledView: 采样视图
+        streaming: 区块加载
+        center: 焦点区块
+        resident: 已加载
+        workers: 工作线程
+        queued: 待处理
+        working: 求解中
+        completed: 已完成
+        discarded: 已丢弃
+        evicted: 已移除
+        canceled: 已取消
+        failed: 失败
+        slice: '区块切片（Y = {y}）'
+        focus: 焦点区块
+        page: 焦点区块求解
+        pickedPage: 取样区块求解
+        pagePosition: 区块坐标
+        state: 状态
+        borders: 边界接口
+        solveMs: 线程求解耗时
+        roundTripMs: 请求总耗时
+        columns: 列数
+        wfc: WFC 求解
+        phase: 阶段
+        initial: 初次
+        routed: 寻路后
+        solves: 求解次数
+        decisions: 选择次数
+        backtracks: 回溯次数
+        contradictions: 冲突次数
+        editedCells: 修改单元数
+        editedSockets: 修改接口数
+        pickedCell: 采样单元拓扑
+        geometry: 几何字
+        family: 类别
+        route: 路径
+        neighbors: 相邻接口
+        face: 面
+        pair: 当前 → 相邻
+        borderSocket: 区块边界
+        path: 渲染路径
+        viewport: 渲染缓冲区
+        halfLight: 光照缓冲区
+        passes: 渲染阶段
+        history: 历史累积
+        jitter: 抖动采样
+        bloom: 泛光
+        adaptive: 动态分辨率
+        queuedDraws: 已提交帧
+        skippedDraws: 已跳过帧
+        range: 射线距离上限
+        budget: 射线访问上限
+        yaw: 镜头偏航角
+        pitch: 镜头俯仰角
+        sweep: 等待层级刷新
+        bake: 模型烘焙
+        variants: 烘焙变体数
+        parts: 烘焙图元数
+        atlasDimensions: 图集尺寸
+        brickSize: 图集子块
+        bvhNodes: BVH 节点数
+        cascade: 光照层级
+        levels: 层数
+        gridSize: 网格尺寸
+        nextLevel: 下一层
+        bounceRemaining: 剩余反弹更新次数
+        origins: 层级原点

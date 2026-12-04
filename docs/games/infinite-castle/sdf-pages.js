@@ -5,6 +5,29 @@ export const pageSlot=p=>{const a=p.map(v=>(v%7+7)%7);return a[0]+7*a[1]+49*a[2]
 const indexOf=(x,y,z)=>(x&7)+8*(y&7)+64*(z&7);
 const coords=i=>[i&7,(i>>3)&7,i>>6];
 const stateOf=word=>byWord.get(word&255);
+const pageOf=cell=>cell.map(v=>Math.floor(v/8));
+const adjacent=(p,f)=>p.map((v,k)=>v+FACE[f][k]);
+
+// Dispatch sends complete faces in FACE order; within each face, the last
+// cyclic axis varies fastest. Position uses world cells, including negatives.
+function borderOffset(position,face,borders){
+  if(!borders?.faces[face])return -1;
+  const axis=face>>1,local=position.map(v=>v&7);
+  if(local[axis]!==((face&1)?0:7))return -1;
+  let offset=8*local[(axis+1)%3]+local[(axis+2)%3];
+  for(let f=0;f<face;f++)offset+=borders.faces[f];
+  return offset;
+}
+
+function routeAt(edits,i,state){
+  for(let k=0;edits&&k<edits.length&&edits[k]<=i;k+=2){
+    if(edits[k]!==i)continue;
+    const beforeWord=edits[k+1],before=stateOf(beforeWord);
+    const changedFaces=before.ports.flatMap((port,f)=>port===state.ports[f]?[]:[f]);
+    return {beforeWord,changedFaces};
+  }
+  return null;
+}
 
 function entryOnPage(chunk,page,field,seed){
   const visited=new Uint8Array(512);
@@ -58,6 +81,9 @@ function entryOnPage(chunk,page,field,seed){
   return best;
 }
 export class Pages {
+  #observations=new WeakMap();
+  #counts={completed:0,discarded:0,evicted:0,canceled:0,failed:0};
+
   constructor(seed,onPage,onWake,onError){
     Object.assign(this,{seed,onPage,onWake,onError});this.pending=[];this.jobs=new Map();this.cache=new Map();
     this.workers=Array.from({length:Math.min(4,Math.max(1,(navigator.hardwareConcurrency||4)-1))},()=>{
@@ -66,11 +92,25 @@ export class Pages {
         worker.busy=false;const job=this.jobs.get(data.id);
         if(!job||this.closed)return;
         this.jobs.delete(data.id);
-        if(data.error){const error=Error(data.error);job.reject(error);this.dispose(error);onError(error);return;}
-        if(!this.center||this.inRange(data.p))this.accept(data.p,data.chunk);
+        if(data.error){
+          this.#counts.failed++;
+          const error=Error(data.error);job.reject(error);this.dispose(error);onError(error);return;
+        }
+        if(!this.center||this.inRange(data.p)){
+          this.#counts.completed++;
+          this.#observations.set(data.chunk,{
+            solveMs:data.solveMs,roundTripMs:performance.now()-job.startedAt,
+            borders:job.borders,...data.observation,
+          });
+          this.accept(data.p,data.chunk);
+        }else this.#counts.discarded++;
         job.resolve(data.chunk);this.pump();onWake();
       };
-      worker.onerror=e=>{const error=Error(e.message||'World worker stopped');this.dispose(error);onError(error);};
+      worker.onerror=e=>{
+        if(this.closed)return;
+        this.#counts.failed++;
+        const error=Error(e.message||'World worker stopped');this.dispose(error);onError(error);
+      };
       return worker;
     });
   }
@@ -101,23 +141,29 @@ export class Pages {
     for(const worker of this.workers){
       if(worker.busy)continue;
       const job=this.pending.shift();if(!job)break;
-      const borders=[];
+      const borders=[],faces=Array(6).fill(0);
       for(let f=0;f<6;f++){
-        const axis=f>>1,step=FACE[f][axis],adjacent=job.p.map((v,k)=>v+FACE[f][k]);
-        const neighbor=this.cache.get(key(adjacent));if(!neighbor)continue;
+        const axis=f>>1,step=FACE[f][axis];
+        const neighbor=this.cache.get(key(adjacent(job.p,f)));if(!neighbor)continue;
+        faces[f]=64;
         for(let u=0;u<8;u++)for(let v=0;v<8;v++){
           const q=[0,0,0];q[axis]=step>0?7:0;q[(axis+1)%3]=u;q[(axis+2)%3]=v;
           const i=indexOf(...q);q[axis]=7-q[axis];borders.push([i,f,neighbor[indexOf(...q)]]);
         }
       }
-      worker.busy=true;worker.postMessage({seed:this.seed,p:job.p,id:job.id,borders});
+      job.borders={total:borders.length,faces};job.borderRows=borders;
+      worker.busy=true;job.startedAt=performance.now();worker.postMessage({seed:this.seed,p:job.p,id:job.id,borders});
     }
   }
+  #evict(id){if(this.cache.delete(id))this.#counts.evicted++;}
   focus(pos){
     const c=pos.map(v=>Math.floor(v/48));if(this.center&&key(c)===key(this.center))return;
     this.center=c;
-    for(const id of this.cache.keys())if(!this.inRange(id.split(',').map(Number)))this.cache.delete(id);
-    this.pending=this.pending.filter(j=>{if(this.inRange(j.p))return true;this.jobs.delete(j.id);j.resolve(null);return false;});
+    for(const id of this.cache.keys())if(!this.inRange(id.split(',').map(Number)))this.#evict(id);
+    this.pending=this.pending.filter(j=>{
+      if(this.inRange(j.p))return true;
+      this.#counts.canceled++;this.jobs.delete(j.id);j.resolve(null);return false;
+    });
     const queue=[];
     for(let z=-3;z<=3;z++)for(let y=-3;y<=3;y++)for(let x=-3;x<=3;x++)queue.push([x+c[0],y+c[1],z+c[2]]);
     const rank=p=>Math.max(...p.map((v,i)=>Math.abs(v-c[i])))*16+Math.hypot(...p.map((v,i)=>v-c[i]));
@@ -125,6 +171,62 @@ export class Pages {
   }
   word(x,y,z){return this.cache.get(`${x>>3},${y>>3},${z>>3}`)?.[indexOf(x,y,z)];}
   geometry(x,y,z){return this.cache.get(`${x>>3},${y>>3},${z>>3}`)?.assembly?.[2*indexOf(x,y,z)];}
+  #state(id){
+    if(this.cache.has(id))return 'resident';
+    const job=this.jobs.get(id);
+    return !job?'unavailable':job.startedAt===undefined?'queued':'working';
+  }
+  #debugCell(position){
+    const id=key(pageOf(position)),chunk=this.cache.get(id),i=indexOf(...position);
+    const observation=chunk&&this.#observations.get(chunk),job=this.jobs.get(id);
+    const word=chunk?.[i]??null,state=word===null?null:stateOf(word);
+    const neighbors=FACE.map((_,face)=>{
+      const p=adjacent(position,face),other=this.cache.get(key(pageOf(p))),j=indexOf(...p);
+      const otherWord=other?.[j]??null,otherState=otherWord===null?null:stateOf(otherWord);
+      const port=state?.ports[face]??null,oppositePort=otherState?.ports[face^1]??null;
+      const offset=borderOffset(position,face,observation?.borders??job?.borders);
+      const input=job?.borderRows?.[offset];
+      const borderSocket=observation?.borderSockets?.[offset]??(input?stateOf(input[2]).ports[face^1]:null);
+      return {face,position:p,word:otherWord,geometry:other?.assembly?.[2*j]??null,family:otherState?.family??null,
+        port,oppositePort,status:port===null||oppositePort===null?'unavailable':port===oppositePort?'match':'mismatch',borderSocket};
+    });
+    return {position:[...position],word,geometry:chunk?.assembly?.[2*i]??null,family:state?.family??null,
+      ports:state?.ports.slice()??null,route:routeAt(observation?.routeEdits,i,state),neighbors};
+  }
+  /**
+   * Detached, read-only-in-effect diagnostics (no requests or generation).
+   * Pages use page coordinates; position/neighbor inputs use integer world cells.
+   * The 7x7 slice is at center Y, increasing X first, then Z. Null means missing
+   * data; 0 is a real void word or closed socket, not an unavailable cell.
+   * All stream counters are totals for this Pages lifetime: accepted results,
+   * out-of-range results, cache evictions and queued focus cancellations. Failed
+   * counts terminal worker errors; shutdown itself is not a streaming event.
+   * Times are elapsed milliseconds: solveMs around solveChunk in the worker;
+   * roundTripMs from dispatch to receipt on the main thread (before assembly).
+   * WFC passes count only actual work (column cache hits do not count). Route
+   * counts are changed cells and directed sockets, so a link edited on both
+   * ends counts twice. Border sockets reflect what was dispatched, even if a
+   * neighboring page was loaded or evicted after the solve.
+   */
+  debugSnapshot(position=null){
+    if(position!==null&&(!Array.isArray(position)||position.length!==3||![...position].every(Number.isSafeInteger))){
+      throw new TypeError('Expected three integer world cell coordinates');
+    }
+    const center=this.center?.slice()??null,selected=position?pageOf(position):center;
+    const queued=this.pending.length;
+    const stream={center,resident:this.cache.size,queued,working:this.jobs.size-queued,
+      workers:this.closed?0:this.workers.length,...this.#counts};
+    let page=null;
+    if(selected){
+      const id=key(selected),chunk=this.cache.get(id),observation=chunk&&this.#observations.get(chunk),job=this.jobs.get(id);
+      page={position:selected.slice(),state:this.#state(id),solveMs:observation?.solveMs??null,
+        roundTripMs:observation?.roundTripMs??null,...structuredClone({borders:observation?.borders??job?.borders??null,
+          wfc:observation?.wfc??null,route:observation?.route??null})};
+    }
+    const origin=center?[center[0]-3,center[1],center[2]-3]:null,cells=[];
+    if(origin)for(let z=0;z<7;z++)for(let x=0;x<7;x++)cells.push(this.#state(`${origin[0]+x},${origin[1]},${origin[2]+z}`));
+    return {stream,page,slice:{origin,side:7,cells},cell:position?this.#debugCell(position):null};
+  }
   async entry(well){
     const field=waves(this.seed),candidates=[];
     for(let z=-2;z<=2;z++)for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){
@@ -135,7 +237,7 @@ export class Pages {
     for(const {p} of candidates){
       const spawn=entryOnPage(await this.get(p),p,field,this.seed);
       if(spawn){this.focus([spawn.x,spawn.y,spawn.z]);return spawn;}
-      this.cache.delete(key(p));
+      this.#evict(key(p));
     }
     throw Error('No connected entrance with stairs found');
   }

@@ -64,9 +64,17 @@ python -u -B scripts/serve-site.py $preview --port 0
 
 The preview server prints `http://127.0.0.1:<port>` for the port it actually bound. Append `/games/infinite-castle/?seed=lantern-court&no-pointer-lock` or `/games/infinite-castle/zh/?seed=lantern-court&vista=well&no-pointer-lock` and open the URL in Chrome or Edge. Stop the server with Ctrl+C. Build again after changes and reload the page; the server serves the last Jekyll build.
 
-Choose **Render view** from Pause, or cycle in place with `B` / `Shift+B`. All inspection views use the gameplay ray hits without lighting, fog, bloom, or temporal accumulation. Use `inspect=clay` (or legacy `inspect=1`) for flat materials, `inspect=zebra` for breaks in reflected bands, `inspect=normals` for signed world-space XYZ in RGB, `inspect=cells` for stable cell IDs (muted purple indicates an unstreamed page), or `inspect=depth` for logarithmic ray distance. Omit `inspect` for gameplay lighting.
+Choose **Render view** from Pause, or cycle with `B` / `Shift+B`. Set `inspect=<view>` in a link (`inspect=1` still means `clay`), or omit it for the original game view. All 27 inspections use the gameplay intersection routine. They remove fog, bloom, camera jitter, and temporal accumulation; lighting views still execute the actual lighting pass.
 
-From another terminal, pass the printed origin to the browser smoke. It uses the two published pages and the real module graph. The default run replaces only the engine factory to control asynchronous session transitions without a GPU; `--live` requires a real WebGPU adapter and checks the live title-to-play handoff. Neither mode compares images or evaluates the world design.
+| Investigate | Views |
+| --- | --- |
+| Surface and joinery | `clay`, `zebra`, `normals`, `parts` (winning primitive slot), `solids` (analytic primitive type), `facing` (back or grazing hits), `overlap` (same-module solids 15 mm either side), `atlas` (baked distance at the analytic hit) |
+| Generation and assembly | `cells`, `modules` (family), `orientation` (assembly rotation), `variants` (cap/base), `sockets` (label and neighbor agreement near a face), `density` (generation prior, not occupancy), `degree` (walkable exits) |
+| Ray traversal and shading | `depth`, `steps` (actual grid visits with empty-block skipping), `ray-end` (hit, unloaded, range or budget), `albedo`, `roughness`, `emission`, `occlusion`, `direct`, `indirect`, `specular`, `shadow`, `reconstruct` (bilateral tap weights) |
+
+Open **Debug** with `G`, the HUD button or `?debug=1`. Aim at a surface, then press `O` or **Sample crosshair**. **Copy report** exports versioned JSON with the seed, entry, camera, selected view, GPU hit, CPU topology and rendering path. For example: `?seed=lantern-court&debug=1&inspect=sockets`. A sample stays frozen while its camera moves or the selected view changes. The world pane includes the focus-height page slice, queue states, worker solve time, dispatch-to-receipt time, WFC passes and exact neighbor socket inputs. Collision distance describes the sampled module's CPU hull; the atlas distance describes the separate bake used by the renderer. The latter can include disabled fixtures. An unloaded page is not an assembled void.
+
+From another terminal, pass the printed origin to the browser smoke. The default run controls the engine factory for deterministic session and UI checks in both languages and separately loads the real worker and module graph. `--live` requires WebGPU and Pillow, reads actual GPU probe records, and checks that representative mode frames differ at the same camera pose. Both runs guard native Pointer Lock before navigation.
 
 ```powershell
 python -B scripts/games/infinite-castle-smoke.py http://127.0.0.1:<port> --channel chrome

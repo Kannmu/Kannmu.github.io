@@ -23,6 +23,33 @@ test('backtracks to the supported assignment without mutating its input', () => 
   assert.deepEqual([problem.domains, problem.links, problem.labels], original);
 });
 
+test('observing WFC reports real backtracks without consuming extra randomness', () => {
+  const counts = { decisions: 0, backtracks: 0, contradictions: 0 };
+  function run(observation) {
+    const draws = [], weights = [], problem = cycle();
+    const picks = collapse({ ...problem,
+      random() { draws.push(problem.random()); return draws.at(-1); },
+      weight(...args) { weights.push(args); return problem.weight(...args); },
+    }, observation);
+    return { picks, draws, weights };
+  }
+  assert.deepEqual(run(counts), run());
+  assert.deepEqual(counts, { decisions: 1, backtracks: 1, contradictions: 1 });
+
+  const noSearch = { decisions: 0, backtracks: 0, contradictions: 0 };
+  assert.equal(collapse({ ...cycle(), domains: [[]] }, noSearch), null);
+  assert.equal(collapse({ domains: [[0], [1]], links: [[[0, 1, 0]], []], labels: [[0], [1]],
+    weight: uniform, random: first }, noSearch), null);
+  assert.deepEqual(noSearch, { decisions: 0, backtracks: 0, contradictions: 2 });
+
+  const decorative = { decisions: 0, backtracks: 0, contradictions: 0 };
+  let draws = 0;
+  assert.deepEqual(collapse({ domains: [[0, 1]], links: [[]], labels: [[], []],
+    weight: uniform, random: () => { draws++; return 0; } }, decorative), Int32Array.of(0));
+  assert.equal(draws, 1);
+  assert.deepEqual(decorative, { decisions: 0, backtracks: 0, contradictions: 0 });
+});
+
 test('reports unsatisfiable and empty-domain problems without fabricating a result', () => {
   const problem = cycle();
   problem.domains[2].pop();

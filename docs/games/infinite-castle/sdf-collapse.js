@@ -178,12 +178,18 @@ function portBuckets(profile, port) {
  * signed 32-bit integers. Weights must be finite and positive. Replaying the
  * same random stream gives the same result; entropy ties use vertex order.
  * Returns one state ID per vertex, or null if no assignment exists.
+ * Optional counters (initialized to zero by the caller) accumulate socket
+ * choices, undone choices, and failed consistency checks, not decoration draws.
  */
-export function collapse({ domains, links, labels, weight, random }) {
+export function collapse({ domains, links, labels, weight, random }, counts) {
+  function contradiction() {
+    if (counts) counts.contradictions++;
+    return null;
+  }
   const vertexCount = domains.length;
   let allSingleton = true;
   for (const domain of domains) {
-    if (domain.length === 0) return null;
+    if (domain.length === 0) return contradiction();
     if (domain.length !== 1) allSingleton = false;
   }
   const result = new Int32Array(vertexCount);
@@ -193,7 +199,7 @@ export function collapse({ domains, links, labels, weight, random }) {
       checkWeight(weight(vertex, state));
       result[vertex] = state;
     }
-    return checkLinks(result, links, labels);
+    return checkLinks(result, links, labels) ?? contradiction();
   }
 
   const incidences = collectIncidences(links, vertexCount);
@@ -214,7 +220,7 @@ export function collapse({ domains, links, labels, weight, random }) {
     let profile;
     if (domain.length === 1) {
       const state = domain[0];
-      if (!matchesSelf(labels[state], incident)) return null;
+      if (!matchesSelf(labels[state], incident)) return contradiction();
       profile = singletons.get(state);
       if (!profile) singletons.set(state, profile = makeProfile(domain, [], labels, tagIds));
     } else {
@@ -241,7 +247,7 @@ export function collapse({ domains, links, labels, weight, random }) {
       }
     }
     const count = profile.classes.length;
-    if (count === 0) return null;
+    if (count === 0) return contradiction();
     profiles[vertex] = profile;
     starts[vertex + 1] = starts[vertex] + count;
     const decorated = profile.eligible.length !== count;
@@ -298,9 +304,9 @@ export function collapse({ domains, links, labels, weight, random }) {
       const { row } = profiles[vertex].classes[0];
       for (const { group, port } of incidences[vertex]) {
         const tag = row[port];
-        if (Number.isNaN(tag)) return null;
+        if (Number.isNaN(tag)) return contradiction();
         if (!group.firstBuckets) group.firstBuckets = portBuckets(profiles[vertex], port);
-        else if (group.firstBuckets[0][0] !== tag) return null;
+        else if (group.firstBuckets[0][0] !== tag) return contradiction();
       }
     }
     for (let vertex = 0; vertex < vertexCount; vertex++) result[vertex] = decorate(vertex, starts[vertex]);
@@ -490,7 +496,7 @@ export function collapse({ domains, links, labels, weight, random }) {
   for (let label = 0; label < labelBlocked.length; label++) {
     if (labelBlocked[label] > 0) queue.push(label);
   }
-  if (!propagate()) return null;
+  if (!propagate()) return contradiction();
 
   let components;
   const searches = new Map();
@@ -514,16 +520,19 @@ export function collapse({ domains, links, labels, weight, random }) {
     trail = search.trail;
     const { decisions } = search;
     const chosen = chooseSocket(vertex);
+    if (counts) counts.decisions++;
     decisions.push({ chosen, mark: trail.length });
     for (let i = starts[vertex]; i < starts[vertex + 1]; i++) {
       if (i !== chosen) remove(i);
     }
     let consistent = propagate();
     while (!consistent) {
+      if (counts) counts.contradictions++;
       const decision = decisions.pop();
       if (!decision) return null;
       // A failed signature cannot work under the earlier decisions. If its
       // exclusion also contradicts them, keep unwinding this component.
+      if (counts) counts.backtracks++;
       undo(decision.mark);
       consistent = remove(decision.chosen) && propagate();
     }
@@ -537,5 +546,5 @@ export function collapse({ domains, links, labels, weight, random }) {
       }
     }
   }
-  return checkLinks(result, links, labels);
+  return checkLinks(result, links, labels) ?? contradiction();
 }

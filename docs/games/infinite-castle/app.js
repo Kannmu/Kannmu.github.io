@@ -2,8 +2,10 @@ import { navigation } from './navigation.js';
 import { liftControls } from './lift-controls.js';
 import { cleanSeed } from './seed.js';
 import { CastlePerformanceHud } from './performance-hud.js';
+import { CastleDebugHud } from './debug-ui.js';
 import { createGame } from './sdf-game.js';
 import { INSPECTION, parseInspection } from './sdf-inspection.js';
+import { copyText } from '../../tools/shared/runtime.js';
 
 const $ = id => document.getElementById(id);
 const root = $('castle'), scene = $('scene'), canvas = $('city'), pauseMenu = $('pause-menu');
@@ -13,12 +15,16 @@ const title = $('title-screen'), panorama = $('panorama');
 const inspect = $('inspect');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const words = JSON.parse($('words').textContent);
-const perf = new CastlePerformanceHud($('performance'), words.performance, document.documentElement.lang);
+const language = document.documentElement.lang;
+const perf = new CastlePerformanceHud($('performance'), words.performance, language);
+const debugHud = new CastleDebugHud(root, words.debug, language);
 const coarse = matchMedia('(pointer: coarse)').matches;
-const integer = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 0, useGrouping: false });
+const integer = new Intl.NumberFormat(language, { maximumFractionDigits: 0, useGrouping: false });
 const params = new URLSearchParams(location.search);
 const wellEntry = params.get('vista') === 'well';
 let inspection = parseInspection(params.get('inspect'));
+let debugOpen = params.get('debug') === '1';
+let report, sampling, lastDebugReadout = -Infinity;
 const previewInterval = coarse ? 50 : 34;
 const listeners = new AbortController();
 const listen = (target, type, fn, options) => target.addEventListener(type, fn, { ...options, signal: listeners.signal });
@@ -71,6 +77,8 @@ function syncLinks(seed) {
     if (link.hasAttribute('data-site-language')) {
       if (inspection !== 'lit') target.searchParams.set('inspect', inspection);
       else target.searchParams.delete('inspect');
+      if (debugOpen) target.searchParams.set('debug', '1');
+      else target.searchParams.delete('debug');
     }
     link.href = target.href;
   }
@@ -80,13 +88,70 @@ function setInspection(next) {
   next = parseInspection(next);
   if (inspection === next) return;
   inspection = next;
-  inspect.value = next;
-  game.setInspection(INSPECTION[next]);
+  debugHud.setView(next);
+  game?.setInspection(INSPECTION[next]);
   const url = new URL(location.href);
   if (next !== 'lit') url.searchParams.set('inspect', next);
   else url.searchParams.delete('inspect');
   try { history.replaceState(history.state, '', url); } catch { /* Keep the current view. */ }
   syncLinks();
+}
+
+function setDebugOpen(open) {
+  if (debugOpen === open) return;
+  debugOpen = open;
+  debugHud.setOpen(open);
+  if (open) {
+    nav.cancel(); // Release native mouse look so the panel can be used without pausing.
+    lastDebugReadout = -Infinity;
+    wake();
+  }
+  const url = new URL(location.href);
+  if (open) url.searchParams.set('debug', '1');
+  else url.searchParams.delete('debug');
+  try { history.replaceState(history.state, '', url); } catch { /* The panel still works. */ }
+  syncLinks();
+}
+
+function clearDebugSample() {
+  report = sampling = null;
+  debugHud.setSample(null);
+  debugHud.setStatus(null);
+  lastDebugReadout = -Infinity;
+}
+
+async function sampleDebug() {
+  if (session !== 'playing' || !game || sampling) return;
+  setDebugOpen(true);
+  const active = game, seed = selected.seed;
+  const request = sampling = {};
+  debugHud.setStatus('sampling');
+  try {
+    const snapshot = await active.sampleDebug();
+    if (sampling !== request) return;
+    report = { version: 1, seed, entry: wellEntry ? 'well' : 'default', ...snapshot };
+    debugHud.setSample(report);
+    debugHud.setStatus(snapshot.model.termination === 'hit' ? 'sampled' : 'miss');
+  } catch (error) {
+    if (sampling !== request) return;
+    console.warn('Infinite Castle probe:', error);
+    debugHud.setStatus('unavailable');
+  } finally { if (sampling === request) sampling = null; }
+}
+
+async function copyDebug() {
+  const captured = report;
+  if (!captured) return;
+  const text = JSON.stringify(captured, null, 2);
+  try {
+    await copyText(text);
+    if (report !== captured) return;
+    debugHud.setStatus('copied');
+  } catch {
+    if (report !== captured) return;
+    debugHud.showReport(text);
+    debugHud.setStatus('copyFallback');
+  }
 }
 
 const lift = liftControls(canvas, $('rise'), $('sink'), () => session === 'playing' && activePage() && player?.fly,
@@ -151,6 +216,7 @@ function releaseGame() {
   delete root.dataset.preview;
   updatePanorama();
   lastReadout = -Infinity;
+  clearDebugSample();
   clearNotice();
 }
 
@@ -218,7 +284,7 @@ function enterWorld(capture) {
   setMode();
   nav.enable(true);
   if (root.dataset.preview) canvas.focus({ preventScroll: true });
-  if (capture && !coarse && root.dataset.preview) nav.capture();
+  if (capture && !debugOpen && !coarse && root.dataset.preview) nav.capture();
   activity();
 }
 
@@ -248,7 +314,7 @@ function resume(capture) {
   if (pauseMenu.open) pauseMenu.close();
   activity();
   canvas.focus({ preventScroll: true });
-  if (capture && !coarse) nav.capture();
+  if (capture && !debugOpen && !coarse) nav.capture();
 }
 
 function readout(now) {
@@ -307,6 +373,11 @@ function tick(now) {
         pendingCpuMs = 0;
       }
       readout(now);
+      if (debugOpen && now - lastDebugReadout >= 250) {
+        lastDebugReadout = now;
+        const { x, y, z, yaw, pitch } = player;
+        debugHud.update({ ...game.debugState(), pose: { x, y, z, yaw, pitch } });
+      }
       wake();
     }
     if (!renderable()) return;
@@ -361,11 +432,13 @@ listen(document, 'keydown', event => {
     setTitle();
     return;
   }
-  if (session !== 'playing' || !['KeyV', 'KeyP', 'KeyB'].includes(event.code) ||
+  if (session !== 'playing' || !['KeyV', 'KeyP', 'KeyB', 'KeyG', 'KeyO'].includes(event.code) ||
       document.activeElement !== canvas && document.pointerLockElement !== canvas) return;
   event.preventDefault();
   if (event.repeat) return;
   if (event.code === 'KeyP') perf.details.open = !perf.details.open;
+  else if (event.code === 'KeyG') setDebugOpen(!debugOpen);
+  else if (event.code === 'KeyO') void sampleDebug();
   else if (event.code === 'KeyB') {
     const length = inspect.length, step = event.shiftKey ? -1 : 1;
     setInspection(inspect.options[(inspect.selectedIndex + length + step) % length].value);
@@ -410,7 +483,11 @@ actionButton($('pause'), pause);
 actionButton($('resume'), () => resume(true));
 actionButton($('return-title'), setTitle);
 listen(pauseMenu, 'close', () => { if (!pauseMenu.open && session === 'paused') resume(false); });
-inspect.value = inspection;
+debugHud.setView(inspection);
+debugHud.setOpen(debugOpen);
+actionButton($('debug-toggle'), () => setDebugOpen(!debugOpen));
+listen($('debug-sample'), 'click', () => void sampleDebug());
+listen($('debug-copy'), 'click', () => void copyDebug());
 listen(inspect, 'change', () => setInspection(inspect.value));
 listen(perf.details, 'toggle', () => perf.refresh());
 nav.menu(true);
@@ -426,7 +503,7 @@ listen(full, 'click', async () => {
 });
 listen(document, 'fullscreenchange', () => full.setAttribute('aria-pressed', String(document.fullscreenElement === root)));
 listen(canvas, 'pointerdown', event => {
-  if (event.pointerType === 'mouse' && event.button === 0 && !document.pointerLockElement) nav.capture();
+  if (!debugOpen && event.pointerType === 'mouse' && event.button === 0 && !document.pointerLockElement) nav.capture();
 });
 
 const resize = new ResizeObserver(wake);

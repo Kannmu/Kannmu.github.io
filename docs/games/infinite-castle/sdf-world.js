@@ -84,13 +84,13 @@ function memoizePage(cache, key, solve) {
   return result;
 }
 
-function columnFootprint(field, seed, cache, bx, bz) {
+function columnFootprint(field, seed, cache, bx, bz, counts) {
   // The catalogue has no TIMBER caps, so a pillar must extend through every
   // page above and below it. Resolve these shared sockets on a horizontal WFC
   // graph. Bridge masks give the graph real WALK constraints between columns.
   return memoizePage(cache, `${bx},${bz}`, () => {
     const densities = footprint.cells.map(([x, , z]) => field([bx * SIDE + x, 0, bz * SIDE + z]).density);
-    return collapse({
+    return observedCollapse({
       domains: densities.map(() => columnDomain), links: footprint.links, labels,
       random: replay(hash(bx, 0, bz, seed ^ 0x3e87b24b)),
       weight(i, s) {
@@ -98,7 +98,7 @@ function columnFootprint(field, seed, cache, bx, bz) {
         if (!s) return .85;
         return [0, .27, .24, .16, .09][degrees[s]];
       },
-    });
+    }, counts);
   });
 }
 
@@ -171,22 +171,40 @@ const lampChance = {
   bridge: .14,
 };
 
-function packPage(picks, positions, field, seed) {
-  return Uint32Array.from(picks, (s, i) => {
-    if (!s) return 0;
-    const position = positions[i];
-    const state = states[s];
-    const solid = smooth(-.12, .50, field(position).density);
-    const chance = (lampChance[state.family] ?? 0) * (.58 + .65 * solid);
-    const draw = hash(...position, seed ^ 0x61d9e4b7) / uint32Range;
-    const strength = hash(...position, seed ^ 0x9b4e3c11) / uint32Range;
-    const light = draw < chance ? 48 + Math.floor(208 * strength * (.55 + .45 * solid)) : 0;
-    const variation = hash(...position, seed + 89) & 8191;
-    return state.word | (light << 11) | (variation << 19);
-  });
+function packCell(s, position, field, seed) {
+  if (!s) return 0;
+  const state = states[s];
+  const solid = smooth(-.12, .50, field(position).density);
+  const chance = (lampChance[state.family] ?? 0) * (.58 + .65 * solid);
+  const draw = hash(...position, seed ^ 0x61d9e4b7) / uint32Range;
+  const strength = hash(...position, seed ^ 0x9b4e3c11) / uint32Range;
+  const light = draw < chance ? 48 + Math.floor(208 * strength * (.55 + .45 * solid)) : 0;
+  const variation = hash(...position, seed + 89) & 8191;
+  return (state.word | (light << 11) | (variation << 19)) >>> 0;
 }
 
-export function solveChunk(seed, w, bx, by, bz, borders = []) {
+function packPage(picks, positions, field, seed) {
+  return Uint32Array.from(picks, (s, i) => packCell(s, positions[i], field, seed));
+}
+
+const passCounts = () => ({ solves: 0, decisions: 0, backtracks: 0, contradictions: 0 });
+
+export function createSolveObservation() {
+  return {
+    wfc: { columns: passCounts(), initial: passCounts(), routed: passCounts() },
+    borderSockets: null,
+    route: { editedCells: 0, editedSockets: 0 },
+    routeEdits: null,
+  };
+}
+
+function observedCollapse(problem, counts) {
+  if (counts) counts.solves++;
+  return collapse(problem, counts);
+}
+
+// Supply fresh observation storage to collect diagnostics without changing the chunk.
+export function solveChunk(seed, w, bx, by, bz, borders = [], observation) {
   const origin = [bx * SIDE, by * SIDE, bz * SIDE];
   const cache = worldCache(w, seed);
   const samples = new Map();
@@ -200,10 +218,11 @@ export function solveChunk(seed, w, bx, by, bz, borders = []) {
     return sample;
   }
 
-  const columns = columnFootprint(field, seed, cache.columns, bx, bz);
+  const columnCounts = observation?.wfc.columns;
+  const columns = columnFootprint(field, seed, cache.columns, bx, bz, columnCounts);
   function hasPillar([x, , z]) {
     const cx = Math.floor(x / SIDE), cz = Math.floor(z / SIDE);
-    const footprint = cx === bx && cz === bz ? columns : columnFootprint(field, seed, cache.columns, cx, cz);
+    const footprint = cx === bx && cz === bz ? columns : columnFootprint(field, seed, cache.columns, cx, cz, columnCounts);
     return footprint[x - cx * SIDE + SIDE * (z - cz * SIDE)] === pillar;
   }
 
@@ -251,13 +270,19 @@ export function solveChunk(seed, w, bx, by, bz, borders = []) {
   const problem = pageProblem(chunk, origin, field, horizontalSocket, ([x, , z], f) =>
     (f === 2 ? top : bottom)[x - origin[0] + SIDE * (z - origin[2])], columns);
   const locks = new Uint8Array(problem.domains.length);
+  // Record exactly the labels the solver consumes, in dispatch order. Zero is
+  // a closed socket, so absence is represented by no input row, not label 0.
+  const inputSockets = observation && borders.length ? new Uint8Array(borders.length) : null;
+  if (observation) observation.borderSockets = inputSockets;
+  let borderIndex = 0;
   for (const [i, face, oppositeWord] of borders) {
     const socket = byWord.get(oppositeWord & 255).ports[face ^ 1];
+    if (inputSockets) inputSockets[borderIndex++] = socket;
     problem.domains[i] = problem.domains[i].filter(s => labels[s][face] === socket);
     locks[i] |= 1 << face;
   }
 
-  const picks = collapse({ ...problem, random: replay(hash(bx, by, bz, seed)) });
+  const picks = observedCollapse({ ...problem, random: replay(hash(bx, by, bz, seed)) }, observation?.wfc.initial);
   if (!picks) throw Error(`Incompatible sockets at page ${bx},${by},${bz}`);
   const density = problem.positions.map(p => field(p).density);
   const ports = planWalkable(chunk, chunkStairs, picks, density, locks);
@@ -265,9 +290,26 @@ export function solveChunk(seed, w, bx, by, bz, borders = []) {
 
   // Re-run the socket solver with the proposed routes as constraints. Untouched
   // cells keep their picks, while edited cells draw from their original domain.
-  const domains = ports.map((row, i) => row === labels[picks[i]] ? [picks[i]] :
-    domainFor(row).filter(s => problem.domains[i].includes(s)));
-  const routed = collapse({ ...problem, domains, random: replay(hash(bx, by, bz, seed ^ 0xc98d78a1)) });
+  const edits = observation ? [] : null;
+  const domains = ports.map((row, i) => {
+    const before = labels[picks[i]];
+    if (row === before) return [picks[i]];
+    if (edits) {
+      let changed = 0;
+      for (let f = 0; f < 6; f++) if (row[f] !== before[f]) changed++;
+      if (changed) {
+        observation.route.editedSockets += changed;
+        edits.push(i, packCell(picks[i], problem.positions[i], field, seed));
+      }
+    }
+    return domainFor(row).filter(s => problem.domains[i].includes(s));
+  });
+  if (edits?.length) {
+    observation.route.editedCells = edits.length / 2;
+    observation.routeEdits = Uint32Array.from(edits);
+  }
+  const routed = observedCollapse({ ...problem, domains, random: replay(hash(bx, by, bz, seed ^ 0xc98d78a1)) },
+    observation?.wfc.routed);
   if (!routed) throw Error(`Incompatible route sockets at page ${bx},${by},${bz}`);
   return packPage(routed, problem.positions, field, seed);
 }

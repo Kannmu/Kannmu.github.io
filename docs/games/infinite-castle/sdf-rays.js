@@ -1,7 +1,7 @@
 import { common, pagesWGSL } from './sdf-cascade.js';
 import { shapeWGSL } from './sdf-shape.js';
 import { intersections } from './sdf-intersections.js';
-import { INSPECTION, inspectionWGSL } from './sdf-inspection.js';
+import { INSPECTION, debugPalettesWGSL, inspectionWGSL } from './sdf-inspection.js';
 import { CHAMFER, FRAME, FLIGHT, HANDRAIL, GABLE, TREAD_HALF, TREAD_RISE, TREAD_RUN } from './sdf-joinery.js';
 
 const screen = `
@@ -93,9 +93,16 @@ fn noise2(p:vec2f,salt:i32)->f32 {
   let upper=mix(noiseCorner(base+vec3i(0,1,0)),noiseCorner(base+vec3i(1,1,0)),blend.x);
   return mix(lower,upper,blend.y);
 }
-fn material(part:Prim,point:vec3f,world:vec3f,normal:vec3f,distance:f32,word:u32)->vec4f {
+fn materialKind(part:Prim,normal:vec3f)->u32 {
   // Only the upper walking face is tatami; the slab below it is timber.
-  let kind=select(u32(part.m.x),1u,part.m.x==8.&&normal.y<.5);
+  return select(u32(part.m.x),1u,part.m.x==8.&&normal.y<.5);
+}
+fn roughnessOf(coating:f32)->f32 {
+  return clamp(abs(coating)-select(0.,1.,coating< -1.),.18,.9);
+}
+fn luma(color:vec3f)->f32 {return dot(color,vec3f(.2126,.7152,.0722));}
+fn material(part:Prim,point:vec3f,world:vec3f,normal:vec3f,distance:f32,word:u32)->vec4f {
+  let kind=materialKind(part,normal);
   let footprint=max(.0004,distance*sc.screen.z*2./sc.screen.y);
   let variation=f32(word>>19)/8192.;
   let power=f32((word>>11)&255u)/255.;
@@ -142,10 +149,83 @@ fn material(part:Prim,point:vec3f,world:vec3f,normal:vec3f,distance:f32,word:u32
 }`;
 
 export const PRIMARY_STEPS = 64;
-export const primary = field + screen + materials + inspectionWGSL + `
+export const PRIMARY_RANGE = 153;
+const analytic = field + materials + `
+const PRIMARY_STEPS=${PRIMARY_STEPS}u;
+struct Trace { cell:vec3i, word:vec2u, hit:vec2f, visits:u32, stop:u32 };
+fn hasFixtures(word:u32)->bool {return ((word>>11)&255u)!=0u;}
+fn tracePrimary(eye:vec3f,direction:vec3f)->Trace {
+  var grid=gridRay(eye,direction,6.);
+  var travel=.012;
+  var visits=0u;
+  for(var step=0u;step<PRIMARY_STEPS;step++){
+    if(travel>=${PRIMARY_RANGE}.){break;}
+    visits++;
+    let word=resident(grid.cell);
+    if(word.x==0xffffffffu){return Trace(grid.cell,word,vec2f(travel,-1.),visits,1u);}
+    let exit=gridExit(grid);
+    if(word.x==0u){
+      let block=emptyBlockSize(grid.cell);
+      if(block>0.){
+        let cell=vec3i(floor(vec3f(grid.cell)*(6./block)));
+        let wall=(vec3f(cell)+select(vec3f(0.),vec3f(1.),grid.step>vec3i(0)))*block;
+        let axes=select((wall-eye)*reciprocal(direction),vec3f(1e20),grid.step==vec3i(0));
+        let skip=min(axes.x,min(axes.y,axes.z));
+        if(skip>exit+.001){
+          // Resume at the boundary, not epsilon past the next solid's front face.
+          let count=max(vec3f(0.),floor((vec3f(skip+.0001)-grid.boundary)/grid.stride)+1.);
+          grid=GridRay(grid.cell+vec3i(count)*grid.step,grid.step,grid.boundary+count*grid.stride,grid.stride);
+          travel=skip;
+          continue;
+        }
+      }
+    }else{
+      let hit=hitCell(word,grid.cell,eye,direction,travel,min(${PRIMARY_RANGE}.,exit+.00001),true);
+      if(hit.y>=0.){return Trace(grid.cell,word,hit,visits,0u);}
+    }
+    travel=exit;
+    grid=advance(grid,exit);
+  }
+  let stop=select(3u,2u,travel>=${PRIMARY_RANGE}.);
+  return Trace(grid.cell,vec2u(0xffffffffu,0u),vec2f(min(travel,${PRIMARY_RANGE}.),-1.),visits,stop);
+}
+struct HitSurface { world:vec3f, local:vec3f, part:Prim, normal:vec3f, localNormal:vec3f };
+fn hitSurface(trace:Trace,eye:vec3f,direction:vec3f)->HitSurface {
+  let rotation=(trace.word.x>>16)&31u;
+  let world=eye+direction*trace.hit.x;
+  let local=toLocal(rotation,world-(vec3f(trace.cell)+.5)*6.);
+  let part=prims[u32(trace.hit.y)];
+  let normal=surfaceNormal(part,local);
+  return HitSurface(world,local,part,toWorld(rotation,normal),normal);
+}
+`;
+
+const sampleAtlas = `
+@group(0) @binding(8) var brick:texture_3d<f32>;
+@group(0) @binding(9) var linearS:sampler;
+fn atlasAt(id:u32,local:vec3f)->f32 {
+  let coordinate=vec3f(atlasBase(id))+clamp((local+3.)/.1875,vec3f(.5),vec3f(31.5));
+  let sample=textureSampleLevel(brick,linearS,coordinate/vec3f(textureDimensions(brick)),0.);
+  return dot(sample.rg,vec2f(65280.,255.))*12./65535.-3.;
+}
+fn brickDistance(point:vec3f)->f32 {
+  let cell=vec3i(floor(point/6.));
+  let word=resident(cell);
+  if(word.x==0u||word.x==0xffffffffu){return 1.1;}
+  let local=toLocal((word.x>>16)&31u,point-(vec3f(cell)+.5)*6.);
+  return atlasAt(word.x&65535u,local);
+}
+fn ambientFactor(point:vec3f,normal:vec3f,distance:f32)->f32 {
+  if(distance>=40.){return 1.;}
+  let gap=brickDistance(point+normal*.31);
+  return mix(.24+.76*smoothstep(-.04,.31,gap),1.,smoothstep(25.,40.,distance));
+}
+`;
+
+const surfaceOutputs = `struct Surface { @location(0) color:vec4f, @location(1) geo:vec4f };`;
+export const primary = analytic + screen + surfaceOutputs + `
 @group(0) @binding(19) var distantField:texture_3d<f32>;
 @group(0) @binding(9) var linearS:sampler;
-struct Surface { @location(0) color:vec4f, @location(1) geo:vec4f };
 fn farField(origin:vec3f,direction:vec3f,start:f32)->vec3f {
   var sum=vec3f(0.);
   var transmission=1.;
@@ -176,59 +256,50 @@ fn farField(origin:vec3f,direction:vec3f,start:f32)->vec3f {
 @fragment fn main(@builtin(position) pixel:vec4f)->Surface {
   let eye=sc.eye.xyz;
   let direction=ray(pixel.xy);
-  var grid=gridRay(eye,direction,6.);
-  var travel=.012;
-  for(var step=0;step<${PRIMARY_STEPS};step++){
-    if(travel>=153.){break;}
-    let word=resident(grid.cell);
-    if(word.x==0xffffffffu){
-      // A non-resident page is not a gap in the assembled geometry.
-      if(sc.tick.w==${INSPECTION.cells}u){return Surface(vec4f(.32,.16,.31,1.),vec4f(0.,0.,0.,-1.));}
-      break;
-    }
-    let exit=gridExit(grid);
-    if(word.x==0u){
-      let block=emptyBlockSize(grid.cell);
-      if(block>0.){
-        let cell=vec3i(floor(vec3f(grid.cell)*(6./block)));
-        let wall=(vec3f(cell)+select(vec3f(0.),vec3f(1.),grid.step>vec3i(0)))*block;
-        let axes=select((wall-eye)*reciprocal(direction),vec3f(1e20),grid.step==vec3i(0));
-        let skip=min(axes.x,min(axes.y,axes.z));
-        if(skip>exit+.001){
-          // Resume at the boundary, not epsilon past the next solid's front face.
-          let count=max(vec3f(0.),floor((vec3f(skip+.0001)-grid.boundary)/grid.stride)+1.);
-          grid=GridRay(grid.cell+vec3i(count)*grid.step,grid.step,grid.boundary+count*grid.stride,grid.stride);
-          travel=skip;
-          continue;
-        }
-      }
-    }else{
-      let hit=hitCell(word,grid.cell,eye,direction,travel,min(153.,exit+.00001),true);
-      if(hit.y>=0.){
-        let rotation=(word.x>>16)&31u;
-        let world=eye+direction*hit.x;
-        let local=toLocal(rotation,world-(vec3f(grid.cell)+.5)*6.);
-        let part=prims[u32(hit.y)];
-        let normal=surfaceNormal(part,local);
-        let worldNormal=toWorld(rotation,normal);
-        if(sc.tick.w!=0u){
-          let debugColor=inspectColor(part,worldNormal,world,direction,hit.x,grid.cell,word.x);
-          return Surface(vec4f(debugColor,1.),vec4f(worldNormal,hit.x));
-        }
-        let color=material(part,local,world,normal,hit.x,word.y);
-        return Surface(color,vec4f(worldNormal,hit.x));
-      }
-    }
-    travel=exit;
-    grid=advance(grid,exit);
+  let trace=tracePrimary(eye,direction);
+  if(trace.stop==0u){
+    let hit=hitSurface(trace,eye,direction);
+    let color=material(hit.part,hit.local,hit.world,hit.localNormal,trace.hit.x,trace.word.y);
+    return Surface(color,vec4f(hit.normal,trace.hit.x));
   }
-  if(sc.tick.w!=0u){return Surface(vec4f(.09,.11,.14,1.),vec4f(0.,0.,0.,-1.));}
-  return Surface(vec4f(farField(eye,direction,min(travel,153.)),0.),vec4f(0.,0.,0.,-1.));
+  if(sc.tick.w!=0u){return Surface(vec4f(0.),vec4f(0.,0.,0.,-1.));}
+  return Surface(vec4f(farField(eye,direction,trace.hit.x),0.),vec4f(0.,0.,0.,-1.));
 }`;
 
-export const lighting = field + screen + `
-@group(0) @binding(8) var brick:texture_3d<f32>;
-@group(0) @binding(9) var linearS:sampler;
+export const inspectPrimary = analytic + sampleAtlas + screen + surfaceOutputs + inspectionWGSL + `
+@fragment fn main(@builtin(position) pixel:vec4f)->Surface {
+  let eye=sc.eye.xyz;
+  let direction=ray(pixel.xy);
+  let trace=tracePrimary(eye,direction);
+  if(trace.stop!=0u){return Surface(vec4f(inspectMiss(trace),1.),vec4f(0.,0.,0.,-1.));}
+  let hit=hitSurface(trace,eye,direction);
+  let color=inspectColor(trace,hit.part,hit.local,hit.localNormal,hit.normal,hit.world,direction);
+  return Surface(vec4f(color,1.),vec4f(hit.normal,trace.hit.x));
+}`;
+
+export const PROBE_BYTES = 7 * 16;
+export const probe = analytic + sampleAtlas + inspectionWGSL + `
+@group(0) @binding(22) var<storage,read_write> record:array<vec4u,7>;
+@compute @workgroup_size(1) fn main() {
+  let eye=sc.eye.xyz;
+  let direction=ray(floor(sc.screen.xy*.5)+.5);
+  let trace=tracePrimary(eye,direction);
+  record[0]=vec4u(bitcast<vec3u>(trace.cell),trace.stop);
+  record[1]=vec4u(trace.word,trace.visits,bitcast<u32>(i32(trace.hit.y)));
+  record[2]=bitcast<vec4u>(vec4f(vec3f(0.),trace.hit.x));
+  if(trace.stop!=0u){return;}
+  let id=trace.word.x&65535u;
+  let hit=hitSurface(trace,eye,direction);
+  let values=material(hit.part,hit.local,hit.world,hit.localNormal,trace.hit.x,trace.word.y);
+  let counts=coverCounts(id,u32(trace.hit.y),hit.local,hit.localNormal,hasFixtures(trace.word.y));
+  record[2]=bitcast<vec4u>(vec4f(hit.world,trace.hit.x));
+  record[3]=bitcast<vec4u>(vec4f(hit.normal,dot(hit.normal,-direction)));
+  record[4]=bitcast<vec4u>(vec4f(hit.local,f32(materialKind(hit.part,hit.localNormal))));
+  record[5]=bitcast<vec4u>(values);
+  record[6]=vec4u(bitcast<u32>(atlasAt(id,hit.local)),counts,bitcast<u32>(ambientFactor(hit.world+hit.normal*.028,hit.normal,trace.hit.x)));
+}`;
+
+export const lighting = analytic + sampleAtlas + screen + `
 @group(0) @binding(13) var geo:texture_2d<f32>;
 @group(0) @binding(14) var albedo:texture_2d<f32>;
 @group(0) @binding(20) var radiance:texture_3d<f32>;
@@ -238,15 +309,6 @@ fn radiation(point:vec3f,level:u32)->vec3f {
   let local=clamp(coordinate,vec3f(.5),vec3f(31.5));
   let uv=(local+vec3f(0.,0.,32.*f32(level)))/vec3f(textureDimensions(radiance));
   return textureSampleLevel(radiance,linearS,uv,0.).rgb*4.;
-}
-fn brickDistance(point:vec3f)->f32 {
-  let cell=vec3i(floor(point/6.));
-  let word=resident(cell);
-  if(word.x==0u||word.x==0xffffffffu){return 1.1;}
-  let local=toLocal((word.x>>16)&31u,point-(vec3f(cell)+.5)*6.);
-  let coordinate=vec3f(atlasBase(word.x&65535u))+clamp((local+3.)/.1875,vec3f(.5),vec3f(31.5));
-  let sample=textureSampleLevel(brick,linearS,coordinate/vec3f(textureDimensions(brick)),0.);
-  return dot(sample.rg,vec2f(65280.,255.))*12./65535.-3.;
 }
 fn traceLocal(point:vec3f,direction:vec3f,limit:f32,fixtures:bool)->vec2f {
   var grid=gridRay(point,direction,6.);
@@ -277,14 +339,11 @@ fn fresnel(grazing:f32)->f32 {
   let point=sc.eye.xyz+direction*surface.w+normal*.028;
   let coating=textureLoad(albedo,pixelIndex,0).a;
   let metal=coating< -1.;
-  let roughness=clamp(abs(coating)-select(0.,1.,metal),.18,.9);
+  let roughness=roughnessOf(coating);
   let nearWeight=1.-smoothstep(44.,144.,surface.w);
   let irradiance=radiation(point+normal*1.0,0u)+.42*radiation(point+normal*8.,2u);
-  var indirect=vec3f(.047,.044,.052)+irradiance*.68;
-  if(surface.w<40.){
-    let gap=brickDistance(point+normal*.31);
-    indirect*=mix(.24+.76*smoothstep(-.04,.31,gap),1.,smoothstep(25.,40.,surface.w));
-  }
+  let indirect=(vec3f(.047,.044,.052)+irradiance*.68)*ambientFactor(point,normal,surface.w);
+  if(sc.tick.w==${INSPECTION.indirect}u){return vec4f(indirect,0.);}
   let corner=vec3i(floor(point/6.-.5));
   var strongest=0.;
   var lampDirection=normal;
@@ -324,6 +383,9 @@ fn fresnel(grazing:f32)->f32 {
       let occluded=traceLocal(point,normalize(delta),max(.018,length(delta)-.12),false).y>=0.;
       visibility=select(.40,.0,occluded);
     }
+    if(sc.tick.w==${INSPECTION.shadow}u){return vec4f(visibility,1.,0.,0.);}
+    direct=lampColor*strongest*visibility*nearWeight;
+    if(sc.tick.w==${INSPECTION.direct}u){return vec4f(direct,0.);}
     let halfVector=normalize(lampDirection-direction);
     let nh=max(0.,dot(normal,halfVector));
     let nl=max(.01,dot(normal,lampDirection));
@@ -333,9 +395,9 @@ fn fresnel(grazing:f32)->f32 {
     let distribution=a2/(3.141593*denominator*denominator);
     let geometry=.5/max(.04,nl*(facing*(1.-alpha)+alpha)+facing*(nl*(1.-alpha)+alpha));
     let reflectance=f0+(1.-f0)*fresnel(1.-max(0.,dot(halfVector,-direction)));
-    direct=lampColor*strongest*visibility*nearWeight;
     specular=min(distribution*geometry*reflectance,1.8)*strongest*visibility*nearWeight;
   }
+  if(sc.tick.w==${INSPECTION.direct}u||sc.tick.w==${INSPECTION.shadow}u){return vec4f(0.);}
   if(coating<0.&&roughness<.34&&surface.w<45.){
     let reflected=reflect(direction,normal);
     let gain=(f0+(1.-f0)*fresnel(1.-facing))*(1.-smoothstep(30.,45.,surface.w));
@@ -353,10 +415,11 @@ fn fresnel(grazing:f32)->f32 {
     }
     specular+=gain*dot(environment,vec3f(.42,.42,.16));
   }
+  if(sc.tick.w==${INSPECTION.specular}u){return vec4f(specular,0.,0.,0.);}
   return vec4f(indirect+direct,specular);
 }`;
 
-export const resolve = common + camera + screen + `
+export const resolve = common + camera + screen + debugPalettesWGSL + `
 @group(0) @binding(13) var geo:texture_2d<f32>;
 @group(0) @binding(14) var albedo:texture_2d<f32>;
 @group(0) @binding(15) var low:texture_2d<f32>;
@@ -369,6 +432,8 @@ fn luma(color:vec3f)->f32 {return dot(color,vec3f(.2126,.7152,.0722));}
   let albedoColor=textureLoad(albedo,index,0);
   var color=albedoColor.rgb;
   let direction=ray(pixel.xy);
+  let view=sc.tick.w;
+  if(view!=0u&&surface.w<0.){return vec4f(inspectBackground,1.);}
   if(surface.w>=0.){
     let halfPixel=vec2f(index)*.5;
     let corner=vec2i(floor(halfPixel));
@@ -383,10 +448,23 @@ fn luma(color:vec3f)->f32 {return dot(color,vec3f(.2126,.7152,.0722));}
       let facing=max(0.,dot(surface.xyz,sample.xyz));
       let weights=select(1.-blend,blend,offset!=vec2i(0));
       let weight=(weights.x*weights.y+.006)*facing*facing/(1.+15.*abs(surface.w-sample.w));
-      light+=textureLoad(low,neighbor,0)*weight;
+      if(view!=${INSPECTION.reconstruct}u){light+=textureLoad(low,neighbor,0)*weight;}
       total+=weight;
     }
     let illumination=select(vec4f(.086,.064,.049,0.),light/max(total,.0001),total>.0001);
+    switch view {
+      case ${INSPECTION.reconstruct}u:{return vec4f(heat(total),1.);}
+      case ${INSPECTION.direct}u:{return vec4f(heat(luma(light.rgb/max(total,.0001))),1.);}
+      case ${INSPECTION.indirect}u:{return vec4f(heat(luma(illumination.rgb)/.8),1.);}
+      case ${INSPECTION.specular}u:{return vec4f(heat(illumination.r*2.5*select(0.,1.,total>.0001)),1.);}
+      case ${INSPECTION.shadow}u:{
+        if(light.y<=.0001){return vec4f(shadowColors[0],1.);}
+        let visibility=clamp(light.x/light.y,0.,1.);
+        let blocked=mix(shadowColors[1],shadowColors[2],min(1.,visibility/.4));
+        return vec4f(mix(blocked,shadowColors[3],max(0.,(visibility-.4)/.6)),1.);
+      }
+      default:{}
+    }
     let specular=select(vec3f(1.,.77,.53),albedoColor.rgb,albedoColor.a< -1.);
     let diffuse=select(1.,.28,albedoColor.a< -1.);
     color=albedoColor.rgb*(diffuse*illumination.rgb+max(0.,albedoColor.a))+specular*illumination.a;

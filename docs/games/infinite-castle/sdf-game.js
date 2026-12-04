@@ -3,7 +3,9 @@ import { primitiveBuffer, spans, bvhBuffer } from './sdf-shape.js';
 import { Pages, pageSlot, cameraFrame } from './sdf-pages.js';
 import { Traveller } from './sdf-traveller.js';
 import { D, L, BOUNCE_LEVELS, bake, profile, reduce, bounce } from './sdf-cascade.js';
-import { PRIMARY_STEPS, primary, lighting, resolve, bloom, present } from './sdf-rays.js';
+import { PRIMARY_STEPS, PRIMARY_RANGE, PROBE_BYTES, primary, inspectPrimary, probe, lighting, resolve, bloom, present } from './sdf-rays.js';
+import { INSPECTION, inspectionNames, lightingView } from './sdf-inspection.js';
+import { decodeProbe } from './sdf-debug-model.js';
 import { GpuFrameTiming } from './frame-timing.js';
 
 import { shapes, orientations, atlasGrid } from './sdf-assembly.js';
@@ -82,6 +84,8 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
   let pages, context, timer, targets;
   let disposed = false, paused = false, ready = false;
   let inFlight = 0, redrawPending = false, lastPose, bounceIndex = 0, bounceRemaining = 16;
+  let probeRequest, probeResources, lastRenderedView = inspection, lastHistory = false;
+  let skippedDraws = 0;
   const stats = {
     frames: 0, gpuMs: null, cpuMs: null, chunks: 0, bytes: 0,
     width: 0, height: 0, scale: 1, steps: PRIMARY_STEPS, cascades: L, atlasMiB: 0,
@@ -96,6 +100,8 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
   function dispose() {
     if (disposed) return;
     disposed = true;
+    probeRequest?.reject(Error('Renderer closed'));
+    probeRequest = null;
     device.removeEventListener('uncapturederror', onGpuError);
     pages?.dispose();
     timer?.dispose();
@@ -181,13 +187,15 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
       ['reduce', 'Radiance hierarchy', reduce],
       ['bounce', 'Diffuse transport', bounce],
       ['primary', 'Primary SDF rays', primary, [RGBA16, RGBA16]],
+      ['inspectPrimary', 'Analytic inspection', inspectPrimary, [RGBA16, RGBA16]],
       ['lighting', 'Half resolution light', lighting, [RGBA16]],
       ['resolve', 'Reconstruct and accumulate color', resolve, [RGBA16]],
       ['bloom', 'Downsample highlights', bloom, [RGBA16]],
       ['present', 'Display', present, [format]],
     ].map(async ([name, label, code, formats]) => [name, await createPipeline(device, label, code, formats)]))));
 
-    const fieldOffsets = waves(seed).flat();
+    const worldField = waves(seed);
+    const fieldOffsets = worldField.flat();
     const uniforms = new Float32Array(FIELD_OFFSET + fieldOffsets.length);
     const ui = new Uint32Array(uniforms.buffer);
     const si = new Int32Array(uniforms.buffer);
@@ -245,6 +253,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
       10: asBuffer(input), 11: asBuffer(diffuse[1 - i]),
     }));
     const primaryGroup = bind('primary', [0, 1, 2, 3, 4, 5, 9, 18, 19]);
+    const inspectPrimaryGroup = bind('inspectPrimary', [0, 1, 2, 3, 4, 5, 8, 9, 18]);
 
     function dispatch(encoder, pass, group, x, y = 1, z = 1) {
       const compute = encoder.beginComputePass();
@@ -414,10 +423,81 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
       draw.end();
     }
 
+    function renderDebug() {
+      const mode = lastRenderedView;
+      const game = mode === INSPECTION.lit, light = game || lightingView(mode);
+      const reconstruction = mode === INSPECTION.reconstruct;
+      const { width, height, frames } = stats;
+      return {
+        path: game ? 'game' : light ? 'lighting' : reconstruction ? 'reconstruction' : 'geometry',
+        frame: frames, viewport: [width, height], halfLight: light ? [Math.ceil(width / 2), Math.ceil(height / 2)] : null,
+        history: lastHistory, jitter: game, bloom: game, adaptive: game && !!timer,
+        passes: ['primary', ...(light ? ['lighting'] : []), ...(light || reconstruction ? ['resolve'] : []),
+          ...(game ? ['bloom'] : []), 'present'],
+        queuedDraws: inFlight, skippedDraws, range: PRIMARY_RANGE, budget: PRIMARY_STEPS,
+        bake: { variants: shapes.length - 1, parts: primitiveBuffer.length / 20,
+          atlasDimensions: [atlasWidth, atlasHeight, atlasDepth], brickSize: BRICK_SIZE, bvhNodes: bvhBuffer.length / 8 },
+        cascade: { levels: L, gridSize: D, nextLevel: nextLevel < L ? nextLevel : null, queued: sweepRequested,
+          bounceRemaining, origins: Array.from({ length: L }, (_, level) =>
+            [...si.subarray(ORIGIN_OFFSET + level * 4, ORIGIN_OFFSET + level * 4 + 3)]) },
+      };
+    }
+
+    async function createProbeResources() {
+      pipes.probe = await createPipeline(device, 'Reticle probe', probe);
+      if (disposed) return null;
+      const record = buffer('Reticle probe data', PROBE_BYTES, U.STORAGE | U.COPY_SRC);
+      const read = buffer('Reticle probe readback', PROBE_BYTES, U.MAP_READ | U.COPY_DST);
+      const group = bind('probe', [0, 1, 2, 3, 4, 5, 8, 9, 18, 22], { 22: asBuffer(record) });
+      return { record, read, group };
+    }
+
+    function sampleDebug() {
+      if (paused || disposed) return Promise.reject(Error('Renderer inactive'));
+      if (probeRequest) return probeRequest.promise;
+      const request = {};
+      request.promise = new Promise((resolve, reject) => Object.assign(request, { resolve, reject }));
+      probeRequest = request;
+      (probeResources ??= createProbeResources()).then(resources => {
+        if (probeRequest !== request) return;
+        request.resources = resources;
+        wake();
+      }, error => {
+        if (probeRequest !== request) return;
+        probeRequest = null;
+        probeResources = null;
+        request.reject(error);
+      });
+      return request.promise;
+    }
+
+    async function readProbe(request, mode, pose) {
+      const { read } = request.resources;
+      const render = renderDebug();
+      try {
+        await read.mapAsync(GPUMapMode.READ);
+        if (disposed) return;
+        const pixel = render.viewport.map(n => Math.floor(n / 2));
+        let model;
+        try { model = decodeProbe(read.getMappedRange(), pixel, worldField); }
+        finally { read.unmap(); }
+        const hasCell = model.termination === 'hit' || model.termination === 'unloaded';
+        const world = pages.debugSnapshot(hasCell ? model.cell : null);
+        if (hasCell) {
+          // A worker can upload a page while the GPU record is being read.
+          world.matchesSample = world.cell?.geometry === (model.module?.assembly ?? null) &&
+            world.cell?.word === (model.module?.word ?? null);
+        }
+        request.resolve({ view: inspectionNames[mode], pose, model, world, render });
+      } catch (error) { request.reject(error); }
+      finally { if (probeRequest === request) probeRequest = null; }
+    }
+
     function draw(pose, time) {
       const cpuStart = performance.now();
       if (paused || disposed) return;
       if (inFlight >= MAX_IN_FLIGHT) {
+        skippedDraws++;
         redrawPending = true;
         return;
       }
@@ -441,12 +521,14 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
 
         const encoder = device.createCommandEncoder();
         const stamp = timer?.begin(encoder, cpuStart);
-        const level = inspection ? -1 : takeNextLevel(pos);
+        const runLight = !inspection || lightingView(inspection);
+        const runResolve = runLight || inspection === INSPECTION.reconstruct;
+        const level = runLight ? takeNextLevel(pos) : -1;
         if (level !== -1) {
           updateCascade(encoder, level);
           stats.cascadeUpdates++;
         }
-        if (!inspection && bounceRemaining > 0) {
+        if (runLight && bounceRemaining > 0) {
           dispatch(encoder, 'bounce', bounceGroups[bounceIndex], CASCADE_GROUPS, CASCADE_GROUPS, CASCADE_GROUPS * BOUNCE_LEVELS);
           bounceIndex = 1 - bounceIndex;
           bounceRemaining--;
@@ -454,17 +536,24 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
         }
 
         const k = frame & 1;
-        render(encoder, 'primary', primaryGroup, [color, geo[k]]);
-        if (!inspection) {
-          render(encoder, 'lighting', lightingGroups[k], [low]);
-          render(encoder, 'resolve', resolveGroups[k], [hist[k]]);
-          render(encoder, 'bloom', bloomGroups[k], [glow]);
-        }
-        render(encoder, 'present', inspection ? inspectGroup : presentGroups[k], [context.getCurrentTexture().createView()], stamp);
+        render(encoder, runResolve ? 'primary' : 'inspectPrimary', runResolve ? primaryGroup : inspectPrimaryGroup, [color, geo[k]]);
+        if (runLight) render(encoder, 'lighting', lightingGroups[k], [low]);
+        if (runResolve) render(encoder, 'resolve', resolveGroups[k], [hist[k]]);
+        if (!inspection) render(encoder, 'bloom', bloomGroups[k], [glow]);
+        render(encoder, 'present', runResolve ? presentGroups[k] : inspectGroup, [context.getCurrentTexture().createView()], stamp);
         timer?.finish(encoder, stamp);
+        const request = probeRequest?.resources && !probeRequest.encoded ? probeRequest : null;
+        if (request) {
+          const { record, read, group } = request.resources;
+          dispatch(encoder, 'probe', group, 1);
+          encoder.copyBufferToBuffer(record, 0, read, 0, PROBE_BYTES);
+          request.encoded = true;
+        }
         queue.writeBuffer(scene, 0, uniforms);
         queue.submit([encoder.finish()]);
         stats.frames = frame + 1;
+        lastRenderedView = inspection;
+        lastHistory = !inspection && !!lastPose;
         lastPose = { ...cam, pos };
         timer?.read(stamp);
 
@@ -472,7 +561,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
         inFlight++;
         queue.onSubmittedWorkDone().then(() => {
           inFlight--;
-          const needsFrame = redrawPending || (!inspection && (nextLevel < L || sweepRequested || bounceRemaining > 0));
+          const needsFrame = redrawPending || (runLight && (nextLevel < L || sweepRequested || bounceRemaining > 0));
           redrawPending = false;
           if (needsFrame) wake();
         }, error => {
@@ -486,11 +575,13 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
         if (!inspection) adaptResolution(cpuStart, latestSample);
         // Synchronous draw entry through submission and bookkeeping; never GPU wait time.
         stats.cpuMs = performance.now() - cpuStart;
+        if (request) void readProbe(request, inspection, { x: pose.x, y: pose.y, z: pose.z, yaw: pose.yaw, pitch: pose.pitch });
       } catch (error) { fail(error); }
     }
 
     return {
-      spawn, stats, draw, dispose,
+      spawn, stats, draw, dispose, sampleDebug,
+      debugState() { return { world: pages.debugSnapshot(), render: renderDebug() }; },
       createPlayer(pose) { return new Traveller(pages, { ...spawn, ...pose }); },
       setInspection(mode) {
         if (disposed || inspection === mode) return;

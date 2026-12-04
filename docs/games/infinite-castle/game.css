@@ -324,10 +324,12 @@ body {
 }
 
 .castle-telemetry {
+  inset-block-end: 0;
   inset-inline-start: var(--left);
   display: grid;
   align-content: start;
   justify-items: start;
+  inline-size: calc(53% - var(--left));
   max-inline-size: calc(53% - var(--left));
 }
 
@@ -622,7 +624,284 @@ body {
   .castle-name > span { display: inline; }
 }
 
+#castle {
+  --debug-top: calc(var(--top) + var(--control) + 0.5rem);
+  --debug-legend-bottom: calc(var(--bottom) + 1.5rem);
+}
+
+#castle #debug-toggle[aria-expanded='true'] {
+  border-color: var(--gold);
+  color: var(--ivory);
+  background: var(--panel);
+  background: color-mix(in oklab, var(--gold) 16%, var(--panel));
+}
+
+#castle[data-session='playing'][data-debug='true'] .castle-reticle {
+  display: block;
+}
+
+#debug-panel,
+.castle-inspect-legend {
+  box-sizing: border-box;
+  border: 1px solid var(--frame);
+  border-inline-start: 2px solid var(--gold);
+  background: var(--panel);
+  background: color-mix(in srgb, var(--panel) 98%, transparent);
+  color: var(--ivory);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+#debug-panel {
+  position: absolute;
+  inset-block-start: var(--debug-top);
+  inset-inline-end: var(--right);
+  inline-size: min(25rem, calc(50% - var(--right) - 0.75rem));
+  max-block-size: calc(100% - var(--debug-top) - var(--bottom) - 3.75rem);
+  overflow: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  padding: 0.75rem;
+  font-size: 0.8125rem;
+}
+
+#debug-title {
+  margin: 0 0 0.5rem;
+  color: var(--gold-light);
+  font-weight: 650;
+  font-size: 1rem;
+}
+
+.castle-debug-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+#castle .castle-debug-actions .castle-action:disabled { cursor: default; }
+
+#debug-status {
+  margin: 0;
+  color: var(--gold-light);
+}
+
+#debug-status:not(:empty) { margin-block-start: 0.5rem; }
+
+.castle-debug-export {
+  display: grid;
+  gap: 0.25rem;
+  margin-block-start: 0.5rem;
+}
+
+#debug-report {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  resize: vertical;
+  padding: 0.375rem;
+  border: 1px solid var(--stroke);
+  background: var(--panel);
+  color: var(--ivory);
+  font: 1rem/1.35 ui-monospace, monospace;
+}
+
+#debug-panel details {
+  margin-block-start: 0.375rem;
+  border-block-start: 1px solid var(--frame);
+}
+
+#debug-panel summary {
+  box-sizing: border-box;
+  min-block-size: 1.75rem;
+  align-content: center;
+  padding: 0.375rem 0.25rem;
+  cursor: pointer;
+  color: var(--gold-light);
+  font-weight: 650;
+}
+
+#castle :is(#debug-panel summary, #debug-report):focus-visible {
+  outline: 2px solid var(--gold-light);
+  outline-offset: 1px;
+}
+
+.castle-debug-detail > * { margin-block: 0 0.625rem; }
+
+.castle-debug-detail h3 {
+  margin-block: 0 0.25rem;
+  color: var(--gold-light);
+  font-size: inherit;
+  font-weight: 650;
+}
+
+.castle-debug-fields { margin: 0; }
+
+.castle-debug-fields > div {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 0.5rem;
+  padding: 0.125rem 0.25rem;
+}
+
+.castle-debug-fields > div:nth-child(odd) { background: color-mix(in srgb, var(--ivory) 6%, transparent); }
+.castle-debug-fields dt { color: var(--muted); }
+.castle-debug-fields dd { margin: 0; }
+
+.castle-debug-table,
+.castle-debug-map {
+  inline-size: 100%;
+  border-spacing: 0;
+  text-align: center;
+}
+
+.castle-debug-table caption,
+.castle-debug-slice figcaption {
+  margin-block: 0.25rem;
+  color: var(--gold-light);
+  text-align: start;
+  font-weight: 650;
+}
+
+.castle-debug-table :is(th, td),
+.castle-debug-map :is(th, td) { padding: 0.1875rem; }
+
+.castle-debug-table th,
+.castle-debug-map th { color: var(--muted); font-weight: 600; }
+
+.castle-debug-table tbody tr + tr > *,
+.castle-debug-table tbody tr:first-child > * { border-block-start: 1px solid var(--frame); }
+
+.castle-debug-map {
+  table-layout: fixed;
+  border-spacing: 2px;
+  line-height: 1.1;
+}
+
+.castle-debug-map td[data-state] {
+  block-size: 1.25rem;
+  padding: 0;
+  background: var(--page-color, #2c2627);
+  color: #fff3dc;
+}
+
+.castle-debug-map [data-state='resident'] { --page-color: #204e46; }
+.castle-debug-map [data-state='queued'] { --page-color: #293d68; }
+.castle-debug-map [data-state='working'] { --page-color: #654624; }
+.castle-debug-map [data-focus] { outline: 2px solid #fff3dc; outline-offset: -2px; }
+.castle-debug-slice { margin-inline: 0; }
+.castle-debug-slice .castle-debug-swatches { margin-block-start: 0.25rem; }
+
+.castle-inspect-legend {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.375rem 0.625rem;
+  font-size: 0.75rem;
+}
+
+#inspect-legend {
+  position: absolute;
+  inset-block-end: var(--debug-legend-bottom);
+  inset-inline-start: 0;
+  inline-size: max-content;
+  max-inline-size: min(23rem, 100%);
+}
+
+#castle[data-session='paused'] #inspect-legend { display: none; }
+
+.castle-legend-title { color: var(--gold-light); font-weight: 650; }
+.castle-debug-note { margin: 0; color: var(--muted); }
+
+.castle-debug-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.625rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.castle-debug-swatches li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+
+.castle-debug-swatch {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 1em;
+  min-block-size: 1em;
+  outline: 1px solid var(--frame);
+  background: var(--swatch, transparent);
+  text-align: center;
+  line-height: 1;
+}
+
+.castle-debug-scale {
+  inline-size: min(100%, 12rem);
+  min-inline-size: min(8rem, 100%);
+}
+
+.castle-debug-ramp {
+  display: block;
+  block-size: 0.55rem;
+  border: 1px solid var(--frame);
+  background: linear-gradient(90deg, var(--stops));
+}
+
+.castle-debug-ticks {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.375rem;
+}
+
+@media (pointer: coarse) {
+  #debug-panel summary { min-block-size: 3rem; }
+  #castle { --debug-legend-bottom: calc(var(--bottom) + var(--control) + 1rem); }
+}
+
+@media (max-width: 40rem) {
+  #castle { --debug-top: calc(var(--top) + 2 * var(--control) + 0.875rem); }
+}
+
+@media (max-width: 36rem) and (orientation: portrait) {
+  #castle .castle-telemetry {
+    inset-block-end: auto;
+    inline-size: calc(100% - var(--left) - var(--right));
+    max-inline-size: none;
+  }
+  #castle .castle-readout { max-inline-size: calc(40% - 0.75rem); }
+  #inspect-legend {
+    position: static;
+    max-inline-size: min(22rem, 100%);
+  }
+  #debug-panel {
+    --debug-panel-bottom: 0.75rem;
+    inset-block-start: calc(50% + 0.75rem);
+    inline-size: min(25rem, calc(100% - var(--left) - var(--right)));
+    max-block-size: calc(50% - var(--debug-panel-bottom) - 0.75rem);
+  }
+  #castle[data-touch='true'] #debug-panel { --debug-panel-bottom: calc(var(--bottom) + var(--control) + 0.5rem); }
+}
+
+@media (max-width: 36rem) and (orientation: portrait) and (pointer: coarse) {
+  #debug-panel { --debug-panel-bottom: calc(var(--bottom) + var(--control) + 0.5rem); }
+}
+
+@media (max-width: 22rem) and (orientation: portrait) {
+  #castle[data-touch='true'] #debug-panel { --debug-panel-bottom: calc(var(--bottom) + 2 * var(--control) + 0.875rem); }
+}
+
 @media (forced-colors: active) {
+  #debug-panel,
+  .castle-inspect-legend { border-color: CanvasText; }
+  #castle :is(#debug-panel summary, #debug-report):focus-visible { outline-color: Highlight; }
+  .castle-debug-map [data-focus] { outline-color: Highlight; }
+  .castle-debug-swatch,
+  .castle-debug-ramp { border-color: CanvasText; forced-color-adjust: none; }
   #title-screen { background: Canvas; }
   #castle .castle-action { border-color: ButtonText; }
   #castle :where(a, button, input):focus-visible { outline-color: Highlight; }

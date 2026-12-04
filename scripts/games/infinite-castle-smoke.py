@@ -1,20 +1,69 @@
-"""Check the built Infinite Castle module entry and browser session, without pixel assertions."""
+"""Check Infinite Castle sessions and diagnostics, with pixel assertions in live WebGPU mode."""
 
 import argparse
+import json
 import re
+from io import BytesIO
+from itertools import combinations
+from math import isfinite
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
 
-# The real app still runs. Delay only the engine factory so that cold Start,<
+MODES = ('lit clay zebra normals cells depth parts solids facing overlap atlas modules orientation '
+         'variants sockets density degree steps ray-end albedo roughness emission occlusion direct '
+         'indirect specular shadow reconstruct').split()
+LIVE_TIMEOUT = 90000
+CURSOR_AND_CLIPBOARD_GUARD = """
+globalThis.castleLockCalls = 0;
+Object.defineProperty(Element.prototype, 'requestPointerLock', {value() {
+  castleLockCalls++;
+  return Promise.reject(new DOMException('Pointer lock blocked in test', 'NotAllowedError'));
+}});
+Object.defineProperty(navigator, 'clipboard', {value: {async writeText(text) {
+  if (globalThis.castleDenyClipboard) throw new DOMException('Clipboard blocked in test', 'NotAllowedError');
+  globalThis.castleClipboard = text;
+}}});
+"""
+
+# A sample can finish on a different submission from the visible canvas. Wait
+# once per tested view for a new presentation, without changing the GPU work.
+PRESENTATION_PROBE = """
+globalThis.castlePresentation = null;
+if (typeof GPUCanvasContext !== 'undefined') {
+  let pending;
+  const {getCurrentTexture} = GPUCanvasContext.prototype;
+  GPUCanvasContext.prototype.getCurrentTexture = function() {
+    const request = globalThis.castlePresentation;
+    if (request?.state === 'armed' && new URLSearchParams(location.search).get('inspect') === request.view) {
+      pending = request;
+    }
+    return getCurrentTexture.call(this);
+  };
+  const {submit} = GPUQueue.prototype;
+  GPUQueue.prototype.submit = function(commands) {
+    const request = pending;
+    pending = undefined;
+    const result = submit.call(this, commands);
+    if (request) {
+      request.state = 'pending';
+      this.onSubmittedWorkDone().then(() => { request.state = 'ready'; }, () => { request.state = 'failed'; });
+    }
+    return result;
+  };
+}
+"""
+
+
+# The real app still runs. Delay only the engine factory so that cold Start,
 # cancellation, and errors can be checked even on a runner without WebGPU.
-CONTROLLED_ENGINE = """
+CONTROLLED_ENGINE = 'const modes = ' + json.dumps(MODES) + ';\n' + """
 const calls = globalThis.castleSmoke = [];
 export function createGame(canvas, seed, options) {
   return new Promise((resolve, reject) => {
     const call = {
-      seed, well: options.wellEntry, rejected: false,
+      seed, well: options.wellEntry, rejected: false, inspection: options.inspection,
       draws: 0, players: 0, stops: 0, disposals: 0, pauses: [],
     };
     calls.push(call);
@@ -24,8 +73,18 @@ export function createGame(canvas, seed, options) {
     };
     call.failDraw = () => { call.throwOnDraw = true; };
     call.lose = () => options.onError(new Error('Smoke: active engine error'));
+    const spawn = {x: 0, y: 1, z: 0, yaw: 0, pitch: 0};
+    function debugState() {
+      const cells = Array(49).fill('unavailable');
+      cells[24] = 'resident';
+      return {
+        world: {stream: {center: [0, 0, 0], resident: 1}, page: null, cell: null,
+                slice: {origin: [-3, 0, -3], side: 7, cells}},
+        render: {path: 'geometry', viewport: [640, 480], passes: ['primary', 'present']},
+      };
+    }
     call.ready = () => resolve({
-      spawn: {x: 0, y: 1, z: 0, yaw: 0, pitch: 0},
+      spawn,
       createPlayer(pose) {
         call.players++;
         return {
@@ -44,6 +103,16 @@ export function createGame(canvas, seed, options) {
       dispose() { call.disposals++; },
       setPaused(value) { call.pauses.push(value); },
       setInspection(value) { call.inspection = value; },
+      debugState,
+      async sampleDebug() {
+        call.samples = (call.samples ?? 0) + 1;
+        return {
+          view: modes[call.inspection], pose: {...spawn},
+          model: {termination: 'range', cell: [0, 0, 0], pixel: [320, 240], distance: null,
+                  point: null, normal: null},
+          ...debugState(),
+        };
+      },
     });
   });
 }
@@ -64,11 +133,15 @@ def preview(page, timeout=10000):
     expect(page.locator('#castle')).to_have_attribute('data-preview', 'true')
 
 
-def open_entry(page, root, *, language='en', seed='lantern-court', well=False):
+def open_entry(page, root, *, language='en', seed='lantern-court', well=False, debug=False, inspection=None):
     suffix = 'zh/' if language != 'en' else ''
     params = {'seed': seed, 'no-pointer-lock': '1'}
     if well:
         params['vista'] = 'well'
+    if debug:
+        params['debug'] = '1'
+    if inspection is not None:
+        params['inspect'] = inspection
     response = page.goto(root + suffix + '?' + urlencode(params), wait_until='domcontentloaded')
     assert response and response.ok, page.url
     expect(page.locator('html')).to_have_attribute('lang', language)
@@ -84,7 +157,10 @@ def open_entry(page, root, *, language='en', seed='lantern-court', well=False):
 
 
 def check_guide_link(page, url, seed):
-    actual = urlsplit(page.locator('#manual').evaluate('(link) => link.href'))
+    link = page.locator('#manual')
+    # The translated document can appear before its deferred app module updates the link.
+    expect(link).to_have_attribute('href', re.compile(r'[?&]seed='))
+    actual = urlsplit(link.evaluate('(link) => link.href'))
     assert actual.path == urlsplit(url).path, actual
     assert parse_qs(actual.query).get('seed') == [seed], actual
 
@@ -116,28 +192,118 @@ def check_controls(page):
     expect(page.locator('#title-screen')).to_be_hidden()
     page.locator('#toggle-mode').click()
     expect(page.locator('#castle')).to_have_attribute('data-mode', 'fly')
-    page.locator('#pause').click()
+    expect(page.locator('#city')).to_be_focused()
+
+
+def pause_for_view(page, *, touch=False):
+    pause = page.locator('#pause')
+    (pause.tap if touch else pause.click)()
     session(page, 'paused')
-    expect(page.locator('#pause-menu')).to_have_attribute('open', '')
-    inspect = page.get_by_role('combobox', name='Render view')
-    expect(inspect).to_have_value('lit')
-    assert inspect.locator('option').evaluate_all('(options) => options.map(option => option.value)') == [
-        'lit', 'clay', 'zebra', 'normals', 'cells', 'depth',
-    ]
+    dialog = page.locator('#pause-menu')
+    expect(dialog).to_have_role('dialog')
+    expect(dialog).to_have_attribute('open', '')
+    assert dialog.evaluate("dialog => dialog.matches(':modal')")
+    if not touch:
+        expect(page.locator('#resume')).to_be_focused()
+    return dialog.get_by_role('combobox')
+
+
+def check_view(page, mode, *, paused=False):
+    expect(page.locator('#inspect')).to_have_value(mode)
+    view = parse_qs(urlsplit(page.url).query).get('inspect')
+    assert view == (None if mode == 'lit' else [mode]), page.url
+    label = page.locator('#inspect-legend-paused' if paused else '#inspect-legend')
+    if mode == 'lit':
+        expect(label).to_be_hidden()
+        return ''
+    expect(label).to_have_attribute('data-mode', mode)
+    expect(label).to_be_visible()
+    expect(label).to_contain_text(re.compile(r'\S'))
+    return label.inner_text().strip()
+
+
+def check_view_controls(page):
+    inspect = pause_for_view(page)
+    expect(inspect).to_have_accessible_name('Render view')
+    check_view(page, 'lit', paused=True)
+    modes = inspect.locator('option').evaluate_all('(options) => options.map(option => option.value)')
+    assert modes == MODES, modes
+    groups = inspect.locator('optgroup').evaluate_all('(groups) => groups.map(group => group.label.trim())')
+    assert len(set(groups)) >= 3 and all(groups), groups
     inspect.press('ArrowDown')
-    expect(inspect).to_have_value('clay')
-    for mode in ['zebra', 'normals', 'cells', 'depth']:
+    check_view(page, 'clay', paused=True)
+    for mode in ['parts', 'orientation', 'steps', 'occlusion', 'lit']:
         inspect.select_option(mode)
-        assert parse_qs(urlsplit(page.url).query)['inspect'] == [mode]
-    page.locator('#resume').click()
+        check_view(page, mode, paused=True)
+    page.locator('#resume').press('Escape')
     session(page, 'playing')
-    expect(page.locator('#pause-menu')).not_to_have_attribute('open', '')
-    page.locator('#city').press('b')
-    assert 'inspect' not in parse_qs(urlsplit(page.url).query)
-    page.locator('#city').press('Shift+b')
-    assert parse_qs(urlsplit(page.url).query)['inspect'] == ['depth']
-    page.locator('#city').press('b')
-    assert 'inspect' not in parse_qs(urlsplit(page.url).query)
+    expect(page.locator('#pause-menu')).to_be_hidden()
+    canvas = page.locator('#city')
+    expect(canvas).to_be_focused()
+    labels = {}
+    for key, order in (('b', modes[1:] + modes[:1]), ('Shift+b', list(reversed(modes)))):
+        for mode in order:
+            canvas.press(key)
+            labels[mode] = check_view(page, mode)
+            assert page.evaluate('castleSmoke.at(-1).inspection') == modes.index(mode), mode
+    assert len(set(labels.values())) == len(modes), labels
+    params = parse_qs(urlsplit(page.url).query)
+    assert params['seed'] == ['latest-seed'] and params['vista'] == ['well']
+    session(page, 'playing')
+
+
+def check_debug_open(page, opened):
+    expect(page.locator('#debug-toggle')).to_have_attribute('aria-expanded', str(opened).lower())
+    panel = expect(page.locator('#debug-panel'))
+    (panel.to_be_visible if opened else panel.to_be_hidden)()
+
+
+def check_panel_fit(page):
+    bounds = page.locator('#debug-panel').evaluate('panel => { const r = panel.getBoundingClientRect(); '
+        'return {left:r.left, top:r.top, right:r.right, bottom:r.bottom, width:innerWidth, height:innerHeight, '
+        'content:panel.scrollWidth, client:panel.clientWidth}; }')
+    assert bounds['left'] >= -1 and bounds['top'] >= -1, bounds
+    assert bounds['right'] <= bounds['width'] + 1 and bounds['bottom'] <= bounds['height'] + 1, bounds
+    assert bounds['content'] <= bounds['client'] + 1, bounds
+
+
+def copy_debug(page, *, timeout=10000):
+    page.evaluate('delete globalThis.castleClipboard')
+    copy = page.locator('#debug-copy')
+    expect(copy).to_be_enabled(timeout=timeout)
+    copy.click(timeout=timeout)
+    page.wait_for_function("typeof globalThis.castleClipboard === 'string'", timeout=timeout)
+    return json.loads(page.evaluate('globalThis.castleClipboard'))
+
+
+def check_debug_controls(page):
+    canvas, toggle = page.locator('#city'), page.locator('#debug-toggle')
+    check_debug_open(page, False)
+    expect(toggle).to_have_role('button')
+    expect(toggle).to_have_attribute('aria-controls', 'debug-panel')
+    canvas.press('g')
+    check_debug_open(page, True)
+    check_panel_fit(page)
+    expect(page.locator('#debug-copy')).to_be_disabled()
+    canvas.press('o')
+    data = copy_debug(page)
+    assert (data['version'], data['seed'], data['view']) == (1, 'latest-seed', 'lit'), data
+    assert {'model', 'world', 'render'} <= data.keys(), data
+    assert page.evaluate('castleSmoke.at(-1).samples') == 1, 'O did not request exactly one sample'
+    expect(page.locator('#debug-status')).to_contain_text(re.compile(r'\S'))
+    expect(page.locator('#debug-report')).to_be_hidden()
+    page.evaluate('globalThis.castleDenyClipboard = true')
+    page.locator('#debug-copy').click()
+    fallback = page.locator('#debug-report')
+    expect(fallback).to_be_visible()
+    assert json.loads(fallback.input_value()) == data
+    canvas.press('g')
+    check_debug_open(page, False)
+    toggle.press('Enter')
+    check_debug_open(page, True)
+    toggle.press('Enter')
+    check_debug_open(page, False)
+    session(page, 'playing')
 
 
 def check_native_worker(page, root):
@@ -196,6 +362,8 @@ def check_controlled_session(page, root):
     preview(page)
     assert page.evaluate('castleSmoke.length === 2 && castleSmoke[1].players === 1')
     check_controls(page)
+    check_view_controls(page)
+    check_debug_controls(page)
     page.locator('#performance summary').click()
     expect(page.locator('#performance code')).to_contain_text(re.compile(r'\bCPU\b'))
     page.locator('#pause').click()
@@ -231,50 +399,205 @@ def check_controlled_session(page, root):
     expect(page.locator('#castle')).not_to_have_attribute('data-preview', 'true')
 
 
+def check_mobile(page, root):
+    open_entry(page, root, language='zh-CN', debug=True, inspection='1')
+    page.wait_for_function('globalThis.castleSmoke?.length === 1')
+    expect(page.locator('#debug-panel')).to_be_hidden()
+    assert page.evaluate('castleSmoke[0].inspection') == MODES.index('clay')
+    page.evaluate('castleSmoke[0].ready()')
+    preview(page)
+    page.locator('#enter').tap()
+    session(page, 'playing')
+    check_debug_open(page, True)
+    check_panel_fit(page)
+    expect(page.locator('#inspect-legend')).to_have_attribute('data-mode', 'clay')
+    expect(page.locator('#inspect-legend')).to_be_visible()
+    page.locator('#debug-sample').tap()
+    data = copy_debug(page)
+    assert (data['seed'], data['view']) == ('lantern-court', 'clay'), data
+    assert page.evaluate('castleSmoke[0].samples') == 1, 'a tap should not double-sample'
+    check_panel_fit(page)
+    page.locator('#debug-world summary').tap()
+    expect(page.locator('#debug-world table td[data-state]')).to_have_count(49)
+    expect(page.locator('#debug-world table [data-focus]')).to_have_count(1)
+    check_panel_fit(page)
+    page.locator('#debug-world summary').tap()
+    page.locator('#debug-render summary').tap()
+    expect(page.locator('#debug-render')).to_contain_text('640 \u00d7 480')
+    toggle = page.locator('#debug-toggle')
+    toggle.tap()
+    check_debug_open(page, False)
+    inspect = pause_for_view(page, touch=True)
+    expect(inspect).to_have_value('clay')
+    inspect.select_option('sockets')
+    page.locator('#resume').tap()
+    session(page, 'playing')
+    check_view(page, 'sockets')
+
+
+def check_live_sample(page, data, mode):
+    assert (data['version'], data['seed'], data['view']) == (1, 'lantern-court', mode), data
+    pose, model, world, render = (data[key] for key in ('pose', 'model', 'world', 'render'))
+    assert all(isfinite(pose[key]) for key in ('x', 'y', 'z', 'yaw', 'pitch')), pose
+    viewport = page.locator('#city').evaluate('c => [c.width, c.height]')
+    assert render['viewport'] == viewport and render['frame'] > 0, render
+    uses_light = mode == 'direct'
+    assert render['path'] == ('lighting' if uses_light else 'geometry'), render
+    assert render['passes'] == (['primary', 'lighting', 'resolve', 'present'] if uses_light
+                                else ['primary', 'present']), render
+    assert render['halfLight'] == ([(size + 1) // 2 for size in viewport] if uses_light else None), render
+    assert not any(render[key] for key in ('jitter', 'bloom', 'adaptive', 'history')), render
+    assert model['pixel'] == [size // 2 for size in viewport], model
+    assert model['termination'] in {'hit', 'unloaded', 'range', 'budget'}, model
+    assert 0 < model['steps'] <= render['budget'] and 0 <= model['travel'] <= render['range'], model
+    stream, grid = world['stream'], world['slice']
+    assert stream['resident'] > 0 and stream['failed'] == 0, stream
+    assert grid['side'] == 7 and len(grid['cells']) == 49, grid
+    assert grid['cells'][24] == 'resident', grid
+    if model['termination'] == 'hit':
+        assert isfinite(model['distance']) and model['distance'] > 0, model
+        assert len(model['point']) == 3 and all(isfinite(value) for value in model['point']), model
+        radius_squared = sum((point - pose[axis]) ** 2 for point, axis in zip(model['point'], 'xyz'))
+        assert abs(radius_squared ** .5 - model['distance']) < .005, model
+        normal = model['normal']
+        assert len(normal) == 3 and abs(sum(value ** 2 for value in normal) - 1) < .02, model
+        assert 0 <= model['part']['slot'] < model['module']['partCount'], model
+        assert model['part']['kind'] in {'box', 'cylinder', 'repeat', 'chamfer', 'frame', 'flight', 'handrail', 'gable'}, model
+        assert all(isfinite(value) for value in model['samples']['albedo']), model
+        assert world['page']['state'] == 'resident' and world['cell']['position'] == model['cell'], world
+        assert len(world['cell']['neighbors']) == 6, world['cell']
+        if world['matchesSample']:
+            assert world['cell']['word'] == model['module']['word'], world['cell']
+    else:
+        assert all(model[key] is None for key in ('part', 'module', 'samples', 'point', 'normal', 'distance')), model
+        if model['termination'] == 'unloaded':
+            assert world['cell']['position'] == model['cell'], world
+            if world['matchesSample']:
+                assert world['cell']['word'] is None, world['cell']
+        else:
+            assert world['cell'] is None and world['page']['position'] == stream['center'], world
+
+
+def canvas_patch(page):
+    from PIL import Image
+
+    box = page.locator('#city').bounding_box()
+    assert box and min(box['width'], box['height']) >= 96, box
+    clip = {'x': int(box['x'] + box['width'] / 2) - 36, 'y': int(box['y'] + box['height'] / 2) - 36,
+            'width': 72, 'height': 72}
+    # Exclude UI pixels (including the reticle) from the render-path comparison.
+    png = page.screenshot(clip=clip, style='#state-hud { opacity: 0 !important }', timeout=LIVE_TIMEOUT)
+    with Image.open(BytesIO(png)) as image:
+        return image.convert('RGB')
+
+
 def check_live_session(page, root):
-    open_entry(page, root)
+    from PIL import ImageChops, ImageStat
+
+    open_entry(page, root, debug=True, inspection='normals')
     assert page.evaluate('async () => !!(await navigator.gpu?.requestAdapter())'), 'WebGPU adapter unavailable'
-    preview(page, timeout=90000)
+    preview(page, timeout=LIVE_TIMEOUT)
     page.locator('#enter').click()
-    session(page, 'playing', timeout=90000)
+    session(page, 'playing', timeout=LIVE_TIMEOUT)
     check_controls(page)
+    check_debug_open(page, True)
+    check_panel_fit(page)
+
+    # Aim down at the entrance bridge, without moving the observer or using native lock.
+    canvas = page.locator('#city')
+    canvas.press('g')
+    check_debug_open(page, False)
+    box = canvas.bounding_box()
+    x, y = box['x'] + box['width'] * .45, box['y']
+    page.mouse.move(x, y + box['height'] * .35)
+    page.mouse.down()
+    try:
+        page.mouse.move(x, y + box['height'] * .92)
+    finally:
+        page.mouse.up()
+    canvas.press('g')
+    check_debug_open(page, True)
+
+    pose = None
+    hits, patches = [], {}
+    for mode in ('normals', 'parts', 'density', 'steps', 'ray-end', 'direct'):
+        page.evaluate("view => { globalThis.castlePresentation = {view, state:'armed'}; }", mode)
+        if mode != 'normals':
+            pause_for_view(page).select_option(mode)
+            page.locator('#resume').click()
+            session(page, 'playing')
+        check_view(page, mode)
+        page.wait_for_function("() => ['ready', 'failed'].includes(castlePresentation.state)", timeout=LIVE_TIMEOUT)
+        assert page.evaluate('castlePresentation.state') == 'ready', f'{mode} presentation failed'
+        if page.locator('#debug-panel').is_hidden():
+            canvas.press('g')
+        page.locator('#debug-sample').click()
+        data = copy_debug(page, timeout=LIVE_TIMEOUT)
+        check_live_sample(page, data, mode)
+        if pose is None:
+            pose = data['pose']
+            assert pose['pitch'] < -.5, pose
+        else:
+            assert data['pose'] == pose, f'{mode} moved the camera: {pose} -> {data["pose"]}'
+        patches[mode] = canvas_patch(page)
+        if data['model']['termination'] == 'hit':
+            hits.append(mode)
+
+    # Miss-only pixels can be the same background in model/world/light views;
+    # stepping work and termination explicitly visualize misses as well as hits.
+    miss_views = ('normals', 'steps', 'ray-end')
+    distinct = (*miss_views, *(mode for mode in hits if mode not in miss_views))
+    differences = {f'{a}/{b}': round(max(ImageStat.Stat(ImageChops.difference(patches[a], patches[b])).mean), 1)
+                   for a, b in combinations(distinct, 2)}
+    assert min(differences.values()) > 4, differences
+    print(f'WebGPU crosshair hits: {", ".join(hits) or "none"}; minimum pairwise patch difference: '
+          f'{min(differences.values())} / 255 ({len(differences)} pairs)', flush=True)
+
+
+def run_page(browser, root, check, *, live=False, **settings):
+    context = browser.new_context(service_workers='block', reduced_motion='reduce', **settings)
+    context.add_init_script(CURSOR_AND_CLIPBOARD_GUARD + (PRESENTATION_PROBE if live else ''))
+    context.route('**/site-locale', lambda route: route.fulfill(json={'language': 'en'}))
+    if not live:
+        context.route(re.compile(re.escape(root + 'sdf-game.js') + r'$'), lambda route: route.fulfill(
+            body=CONTROLLED_ENGINE, content_type='text/javascript'))
+    page = context.new_page()
+    diagnostics = []
+    page.on('console', lambda message: diagnostics.append(message.text)
+            if message.type in {'warning', 'error'} else None)
+    requests, failures = guard_requests(page, root)
+    try:
+        check(page, root)
+        check_requests(page, requests, failures)
+    except Exception as error:
+        error.add_note(f'{check.__name__} ({page.url})')
+        if diagnostics:
+            error.add_note('Browser diagnostics:\n' + '\n'.join(diagnostics))
+        raise
+    finally:
+        context.close()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('base', help='base URL of a built site (include baseurl if set)')
     parser.add_argument('--channel', default='chromium', choices=['chromium', 'chrome', 'msedge'])
-    parser.add_argument('--live', action='store_true', help='require real WebGPU instead of controlling engine timing')
+    parser.add_argument('--live', action='store_true', help='check WebGPU diagnostics and canvas pixels (requires Pillow)')
     args = parser.parse_args()
     root = args.base.rstrip('/') + '/games/infinite-castle/'
     flags = ['--enable-unsafe-webgpu'] if args.live else []
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel=args.channel, headless=True, args=flags)
-        context = browser.new_context(service_workers='block', reduced_motion='reduce')
-        context.route('**/site-locale', lambda route: route.fulfill(json={'language': 'en'}))
-        context.add_init_script("""globalThis.castleLockCalls = 0;
-          Object.defineProperty(Element.prototype, 'requestPointerLock', {value() {
-            castleLockCalls++;
-            return Promise.reject(new DOMException('Pointer lock blocked in test', 'NotAllowedError'));
-          }});
-        """)
-        if not args.live:
-            context.route(re.compile(re.escape(root + 'sdf-game.js') + r'$'), lambda route: route.fulfill(
-                body=CONTROLLED_ENGINE, content_type='text/javascript'))
-        page = context.new_page()
-        diagnostics = []
-        page.on('console', lambda message: diagnostics.append(message.text)
-                if message.type in {'warning', 'error'} else None)
-        requests, failures = guard_requests(page, root)
-        try:
-            (check_live_session if args.live else check_controlled_session)(page, root)
-            check_requests(page, requests, failures)
-        except Exception as error:
-            if diagnostics:
-                error.add_note('Browser diagnostics:\n' + '\n'.join(diagnostics))
-            raise
-        print(f'Infinite Castle {"real WebGPU" if args.live else "controlled session + native module"} '
+        if args.live:
+            # A small backing buffer keeps this smoke practical on software adapters.
+            run_page(browser, root, check_live_session, live=True, viewport={'width': 560, 'height': 420})
+        else:
+            run_page(browser, root, check_controlled_session, viewport={'width': 1000, 'height': 720})
+            run_page(browser, root, check_mobile, viewport={'width': 390, 'height': 844},
+                     is_mobile=True, has_touch=True, device_scale_factor=3)
+        print(f'Infinite Castle {"real WebGPU + pixels" if args.live else "controlled desktop + touch + native module"} '
               f'smoke passed ({args.channel} {browser.version})')
+        browser.close()
 
 
 if __name__ == '__main__':

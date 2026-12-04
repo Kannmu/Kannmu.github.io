@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {ATRIUM, FACE, FLOOR, HALL, ROT, SHAFT, SIDE, TIMBER, WALK, byWord, dot, cross, local, global, states, labels, waves, unpack} from '../../docs/games/infinite-castle/sdf-lattice.js';
-import {solveChunk} from '../../docs/games/infinite-castle/sdf-world.js';
+import {createSolveObservation, solveChunk} from '../../docs/games/infinite-castle/sdf-world.js';
 import {planWalkable} from '../../docs/games/infinite-castle/sdf-world-routes.js';
 import {moduleDistance} from '../../docs/games/infinite-castle/sdf-shape.js';
-import {cameraFrame} from '../../docs/games/infinite-castle/sdf-pages.js';
+import {Pages, cameraFrame} from '../../docs/games/infinite-castle/sdf-pages.js';
 import {Traveller} from '../../docs/games/infinite-castle/sdf-traveller.js';
 
 test('four yaw bases preserve world up, including a pitched camera',()=>{
@@ -66,7 +66,157 @@ test('shared HALL and stair sockets survive negative-coordinate replay with load
     if (f === 2) assert.equal(openings, 1);
     else assert.ok(openings > 0);
   }
-  assert.deepEqual(solveChunk(seed, waves(seed), ...page, borders), packet);
+  const field = waves(seed), observation = createSolveObservation();
+  const observed = solveChunk(seed, field, ...page, borders, observation);
+  assert.deepEqual(observed, packet);
+  assert.deepEqual([...observation.borderSockets], borders.map(([, f, word]) => stateAt([word], 0).ports[f ^ 1]));
+  assert.equal(observation.wfc.columns.solves, 5);
+  assert.equal(observation.wfc.initial.solves, 1);
+  assert.ok(observation.wfc.initial.decisions > 0);
+  assert.equal(observation.wfc.routed.solves, 1);
+  assert.ok(observation.route.editedCells > 0);
+  let editedSockets = 0;
+  assert.equal(observation.routeEdits.length, 2 * observation.route.editedCells);
+  for (let k = 0; k < observation.routeEdits.length; k += 2) {
+    const [i, beforeWord] = observation.routeEdits.subarray(k, k + 2);
+    const changed = stateAt([beforeWord], 0).ports.filter((port, f) => port !== stateAt(packet, i).ports[f]);
+    assert.ok(changed.length > 0);
+    editedSockets += changed.length;
+  }
+  assert.equal(observation.route.editedSockets, editedSockets);
+
+  const replay = createSolveObservation();
+  assert.deepEqual(solveChunk(seed, field, ...page, borders, replay), packet);
+  assert.deepEqual(replay.wfc.columns, { solves: 0, decisions: 0, backtracks: 0, contradictions: 0 });
+  assert.deepEqual(replay.wfc.initial, observation.wfc.initial);
+  assert.deepEqual(replay.routeEdits, observation.routeEdits);
+});
+
+test('stream snapshots observe worker input, CPU sockets, and residency without changing any work', async t => {
+  const scope = {}, requests = [];
+  let dispatches = 0;
+  class TestWorker {
+    postMessage(data) { dispatches++; requests.push({ worker: this, data: structuredClone(data) }); }
+    terminate() {}
+  }
+  for (const [name, value] of Object.entries({ self: scope, navigator: { hardwareConcurrency: 2 }, Worker: TestWorker })) {
+    const prior = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { configurable: true, value });
+    t.after(() => prior ? Object.defineProperty(globalThis, name, prior) : delete globalThis[name]);
+  }
+  await import('../../docs/games/infinite-castle/sdf-sector.worker.js');
+  function finish(expectedPage) {
+    const { worker, data } = requests.shift();
+    assert.deepEqual(data.p, expectedPage);
+    let reply;
+    scope.postMessage = (payload, transfer) => {
+      assert.equal(transfer?.[0], payload.chunk?.buffer, payload.error);
+      reply = structuredClone(payload, { transfer });
+    };
+    scope.onmessage({ data });
+    assert.ok(reply?.chunk, reply?.error);
+    worker.onmessage({ data: reply });
+    return reply;
+  }
+
+  const seed = 73293, center = [-1, -1, -1], left = [-2, -1, -1];
+  const pages = new Pages(seed, () => {}, () => {}, assert.fail);
+  t.after(() => pages.dispose());
+  const idle = pages.debugSnapshot();
+  assert.deepEqual(idle, {
+    stream: { center: null, resident: 0, queued: 0, working: 0, workers: 1,
+      completed: 0, discarded: 0, evicted: 0, canceled: 0, failed: 0 },
+    page: null, slice: { origin: null, side: 7, cells: [] }, cell: null,
+  });
+  const centerRequest = pages.get(center), first = finish(center), centerChunk = await centerRequest;
+  assert.deepEqual([...centerChunk], [...solveChunk(seed, waves(seed), ...center)]);
+  const [routeIndex, beforeWord] = first.observation.routeEdits;
+  const routeCell = [routeIndex & 7, (routeIndex >> 3) & 7, routeIndex >> 6].map((v, k) => v + 8 * center[k]);
+  const route = pages.debugSnapshot(routeCell).cell.route;
+  const before = byWord.get(beforeWord & 255), after = byWord.get(centerChunk[routeIndex] & 255);
+  assert.deepEqual(route, { beforeWord, changedFaces: [0, 1, 2, 3, 4, 5].filter(f => before.ports[f] !== after.ports[f]) });
+
+  const opening = centerChunk.findIndex((word, i) => (i & 7) === 0 && byWord.get(word & 255).ports[1]);
+  assert.ok(opening >= 0);
+  const cell = [-9, -8 + ((opening >> 3) & 7), -8 + (opening >> 6)];
+  const borderLabel = byWord.get(centerChunk[opening] & 255).ports[1];
+  const leftRequest = pages.get(left);
+  const abandonedPage = [-1, -1, -2];
+  const abandoned = pages.get(abandonedPage), canceled = pages.get([-1, -1, 1]);
+  pages.focus([-48, -48, -48]);
+  const working = pages.debugSnapshot(cell);
+  assert.equal(working.stream.working, 1);
+  assert.equal(working.stream.queued, 341);
+  assert.equal(working.page.state, 'working');
+  assert.equal(working.page.solveMs, null);
+  assert.deepEqual(working.page.borders, { total: 64, faces: [64, 0, 0, 0, 0, 0] });
+  assert.deepEqual(working.slice.origin, [-4, -1, -4]);
+  assert.equal(working.slice.cells.length, 49);
+  assert.deepEqual(working.slice.cells.slice(22, 25), ['queued', 'working', 'resident']);
+  assert.equal(working.cell.word, null);
+  assert.equal(working.cell.neighbors[0].oppositePort, borderLabel);
+  assert.equal(working.cell.neighbors[0].borderSocket, borderLabel);
+  assert.equal(working.cell.neighbors[0].status, 'unavailable');
+  assert.equal(dispatches, 2);
+
+  pages.paused = true;
+  finish(left);
+  const leftChunk = await leftRequest;
+  const snapshot = pages.debugSnapshot(cell), { word, geometry, family, ports, neighbors } = snapshot.cell;
+  assert.deepEqual(snapshot, JSON.parse(JSON.stringify(snapshot)));
+  assert.equal(snapshot.page.state, 'resident');
+  assert.equal(snapshot.stream.completed, 2);
+  assert.equal(snapshot.stream.working, 0);
+  assert.ok(snapshot.page.solveMs >= 0 && Number.isFinite(snapshot.page.solveMs));
+  assert.ok(snapshot.page.roundTripMs >= 0 && Number.isFinite(snapshot.page.roundTripMs));
+  assert.deepEqual([...leftChunk], [...solveChunk(seed, waves(seed), ...left)]);
+  assert.equal(word, pages.word(...cell));
+  assert.equal(geometry, pages.geometry(...cell));
+  assert.equal(family, byWord.get(word & 255).family);
+  assert.deepEqual(ports, byWord.get(word & 255).ports);
+  assert.deepEqual(neighbors[0], { face: 0, position: [-8, cell[1], cell[2]], word: centerChunk[opening],
+    geometry: pages.geometry(-8, cell[1], cell[2]), family: byWord.get(centerChunk[opening] & 255).family,
+    port: borderLabel, oppositePort: borderLabel, status: 'match', borderSocket: borderLabel });
+  const detached = pages.debugSnapshot(cell);
+  detached.page.borders.faces[0] = 0;
+  detached.page.wfc.initial.solves = 999;
+  detached.stream.center[0] = 99;
+  detached.cell.neighbors[0].position[0] = 99;
+  detached.cell.ports[0] = 99;
+  detached.slice.cells.fill('unavailable');
+  assert.deepEqual(pages.debugSnapshot(cell), snapshot);
+  assert.equal(dispatches, 2);
+
+  pages.accept(center, new Uint32Array(512));
+  const mismatch = pages.debugSnapshot(cell).cell.neighbors[0];
+  assert.equal(mismatch.word, 0);
+  assert.equal(mismatch.family, 'void');
+  assert.equal(mismatch.oppositePort, 0);
+  assert.equal(mismatch.status, 'mismatch');
+  assert.equal(mismatch.borderSocket, borderLabel);
+
+  pages.accept(center, centerChunk);
+  pages.paused = false;
+  pages.pump();
+  pages.paused = true;
+  pages.focus([-240, -48, -48]);
+  assert.equal(await canceled, null);
+  finish(abandonedPage);
+  assert.ok((await abandoned) instanceof Uint32Array);
+  const swept = pages.debugSnapshot(cell);
+  assert.deepEqual(swept.stream.center, [-5, -1, -1]);
+  assert.equal(swept.stream.resident, 1);
+  assert.equal(swept.stream.completed, 2);
+  assert.equal(swept.stream.discarded, 1);
+  assert.equal(swept.stream.evicted, 1);
+  assert.ok(swept.stream.canceled > 0);
+  assert.equal(swept.slice.cells[27], 'resident');
+  assert.equal(swept.cell.neighbors[0].status, 'unavailable');
+  assert.equal(swept.cell.neighbors[0].word, null);
+  assert.equal(swept.cell.neighbors[0].borderSocket, borderLabel);
+  assert.equal(pages.debugSnapshot([-8, -8, -16]).page.state, 'unavailable');
+  assert.throws(() => pages.debugSnapshot([1, 2, 3.5]), TypeError);
+  assert.equal(dispatches, 3);
 });
 
 test('a pillar WALK can cross a horizontal page edge without changing the TIMBER column', () => {
