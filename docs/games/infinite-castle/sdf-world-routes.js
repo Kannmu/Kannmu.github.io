@@ -22,7 +22,7 @@ export function* stairPairs({ links }) {
 }
 
 const ordinary = row => !row[2] && !row[3];
-const walkable = row => row !== labels[0] && (row[2] !== TIMBER || horizontal.some(f => row[f] === WALK));
+const walkable = row => row !== labels[0] && (row[2] !== TIMBER || horizontal.some(f => row[f] === WALK || row[f] === HALL));
 const walkEdge = (label, f) => f === 2 || f === 3 ? label !== 0 && label !== ATRIUM && label !== TIMBER : label === WALK || label === HALL;
 const carveDensity = -.12;
 const maxNewCells = 4;

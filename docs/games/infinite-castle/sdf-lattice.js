@@ -57,6 +57,10 @@ for(const m of modules.filter(m=>m.family==='bridge')){
   const sockets=m.sockets.slice();sockets[2]=sockets[3]=TIMBER;
   add('pillar',sockets);
 }
+// Keep existing packed IDs stable. Unlike a capped ring this gallery can pass
+// the well through; the bent carries a TIMBER column across two HALL openings.
+add('atrium-through',[HALL,HALL,ATRIUM,ATRIUM,0,0]);
+add('timber-gate',[HALL,HALL,TIMBER,TIMBER,0,0]);
 export const unpack=word=>({id:word&63,rot:(word>>>6)&3,light:(word>>>11)&255,variation:word>>>19});
 export function hash(x,y,z,seed=0){
   let h=Math.imul(x,0x1f123bb5)^Math.imul(y,0x5f356495)^Math.imul(z,0x2c1b3c6d)^seed;

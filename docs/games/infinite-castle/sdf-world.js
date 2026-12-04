@@ -1,4 +1,4 @@
-import { FACE, SIDE, WALK, HALL, TIMBER, horizontal, states, labels, byWord, hash, fieldAt } from './sdf-lattice.js';
+import { FACE, SIDE, WALK, HALL, TIMBER, ATRIUM, horizontal, states, labels, byWord, hash, fieldAt } from './sdf-lattice.js';
 import { collapse } from './sdf-collapse.js';
 import { planWalkable, stairPairs } from './sdf-world-routes.js';
 
@@ -36,8 +36,8 @@ const interfaceWells = chunkStairs.flatMap(({ lower, lowLanding, f, foot }) =>
     [[columnIndex(chunk.cells[lower]), columnIndex(chunk.cells[lowLanding]), f, labels[foot][2]]] : []);
 const allStates = states.map((_, i) => i);
 const pillar = states.findIndex(state => state.family === 'pillar');
-const pillarDomain = allStates.filter(i => states[i].family === 'pillar');
-const floorDomain = allStates.filter(i => states[i].family !== 'pillar');
+const pillarDomain = allStates.filter(i => labels[i][2] === TIMBER);
+const floorDomain = allStates.filter(i => labels[i][2] !== TIMBER);
 const pillarHasWalk = pillarDomain.some(i => horizontal.some(f => labels[i][f] === WALK));
 const columnDomain = allStates.filter(i => i === 0 || i === pillar || states[i].family === 'bridge');
 const degrees = labels.map(ports => ports.filter(Boolean).length);
@@ -130,19 +130,20 @@ function stateWeight(preference, s) {
   const { family, ports } = states[s];
   if (!s) return preference.void;
   if (s === pillar) return 1;
-  if (family === 'pillar') {
+  if (ports[2] === TIMBER) {
     let value = 1;
-    for (const f of horizontal) if (ports[f] === WALK) value *= preference.bracket[f];
+    for (const f of horizontal) if (ports[f]) {
+      value *= preference.bracket[f];
+      if (ports[f] === HALL) value *= preference.hall[f];
+    }
     return value;
   }
-  const familyWeight = {
+  const familyWeight = ports[2] === ATRIUM || ports[3] === ATRIUM ? preference.hallWeight * .48 : {
     bridge: preference.bridge,
     gallery: preference.gallery,
     hall: preference.hallWeight,
     'stair-foot': preference.foot,
     'stair-head': preference.head,
-    'atrium-floor': preference.hallWeight * .48,
-    'atrium-ring': preference.hallWeight * .48,
   }[family] ?? preference.generic;
   let value = (.23 + .48 * degrees[s]) * familyWeight;
   for (const f of horizontal) {
@@ -168,11 +169,6 @@ const lampChance = {
   hall: .54,
   gallery: .25,
   bridge: .14,
-  'stair-foot': 0,
-  'stair-head': 0,
-  pillar: 0,
-  'atrium-floor': 0,
-  'atrium-ring': 0,
 };
 
 function packPage(picks, positions, field, seed) {
@@ -181,7 +177,7 @@ function packPage(picks, positions, field, seed) {
     const position = positions[i];
     const state = states[s];
     const solid = smooth(-.12, .50, field(position).density);
-    const chance = (lampChance[state.family] ?? .19) * (.58 + .65 * solid);
+    const chance = (lampChance[state.family] ?? 0) * (.58 + .65 * solid);
     const draw = hash(...position, seed ^ 0x61d9e4b7) / uint32Range;
     const strength = hash(...position, seed ^ 0x9b4e3c11) / uint32Range;
     const light = draw < chance ? 48 + Math.floor(208 * strength * (.55 + .45 * solid)) : 0;

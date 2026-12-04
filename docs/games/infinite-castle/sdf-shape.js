@@ -1,9 +1,10 @@
-import {FACE, horizontal, FLOOR, WALK, HALL, cross, global} from './sdf-lattice.js';
-import {atriumGuard, walkGuard, boxDistance, frameDistance, WALK_HALF, WALK_RAILS, RAIL_AXIS, SCREEN_INSET, CHAMFER, FRAME, FLIGHT, HANDRAIL, GABLE, TREAD_RISE, TREAD_RUN, TREAD_HALF} from './sdf-joinery.js';
+import {FACE, horizontal, FLOOR, WALK, HALL, ATRIUM, cross, global} from './sdf-lattice.js';
+import {atriumGuard, walkGuard, boxDistance, frameDistance, WALK_HALF, WALK_RAILS, RAIL_AXIS, SCREEN_AXIS, SCREEN_STILE, CHAMFER, FRAME, FLIGHT, HANDRAIL, GABLE, TREAD_RISE, TREAD_RUN, TREAD_HALF} from './sdf-joinery.js';
 import { shapes } from './sdf-assembly.js';
 
 export const WOOD=1,LACQUER=2,PAPER=3,TILE=4,BRASS=5,LAMP=6,STONE=7,TATAMI=8;
 const axes=[[1,0,0],[0,1,0],[0,0,1]];
+const invPitch2=1/(TREAD_RISE*TREAD_RISE+TREAD_RUN*TREAD_RUN);
 export const spans=[],primitives=[];
 const collisionOnly=[],visualTreads=new Set();
 function primitive(center,half,material,bevel,basis=axes,pitch=0,count=0,cylinder=0){
@@ -21,7 +22,28 @@ for(const {family,sockets,cap,base:soffit} of shapes){
     if(paired)pair(basis,RAIL_AXIS,y,z,h,LACQUER);
     else box(global(basis,[0,y,z]),h,LACQUER,0,basis);
   };
-  if(family==='pillar'){
+  const acrossZ=[axes[2],axes[1],FACE[1]];
+  // The end grain and the four raised ribs must match at every TIMBER face.
+  const spine=(lo,hi)=>{
+    const y=(hi+lo)/2,h=(hi-lo)/2;
+    box([0,y,0],[.49,h,.49],LACQUER,.018);
+    for(const b of [axes,acrossZ])pair(b,.50,y,0,[.045,h,.33],WOOD);
+  };
+  if(family==='timber-gate'){
+    const deck=FLOOR-.21,head=1.86,crown=2.24;
+    box([0,FLOOR-.105,0],[3,.105,3],WOOD,0);
+    // A transverse bent diverts the column load around the passage, then
+    // gathers it back into exactly the same shaft above and below the deck.
+    spine(-3,deck-.28);spine(crown,3);
+    box([0,deck-.14,0],[.56,.14,2.24],WOOD,0);
+    box([0,(head+crown)/2,0],[.56,(crown-head)/2,2.24],WOOD,0);
+    pair(acrossZ,1.89,(FLOOR+head)/2,0,[.16,(head-FLOOR)/2,.19],LACQUER);
+    for(const z of [-2.91,2.91]){
+      for(const [y,hy,w,m] of WALK_RAILS)box([0,y,z],[2.90,hy,w],m,0);
+      pair(axes,2.95,(FLOOR+WALK_RAILS[0][0]+.055)/2,z,[.05,(WALK_RAILS[0][0]+.055-FLOOR)/2,.06],LACQUER);
+      railPost(axes,z,.045,false);
+    }
+  }else if(family==='pillar'){
     if(horizontal.some(f=>sockets[f]===WALK)){
       const core=.49;
       frame(FLOOR-.105,.105,(WALK_HALF+core)*.5,(WALK_HALF-core)*.5,WALK_HALF,WOOD);
@@ -30,19 +52,16 @@ for(const {family,sockets,cap,base:soffit} of shapes){
         const beam=(c,h,m)=>box(global(basis,c),h,m,0,basis);
         if(sockets[f]===WALK){
           beam([0,FLOOR-.105,2.21],[WALK_HALF,.105,.79],WOOD);
-          beam([0,FLOOR-.33,1.67],[.25,.12,1.11],LACQUER);
-          beam([0,FLOOR-.55,1.14],[.29,.10,.58],WOOD);
+          const shoulder=.50+.045;
+          for(const [drop,reach,w,hy,m] of [[.33,2.78,.25,.12,LACQUER],[.55,1.72,.29,.10,WOOD]])
+            beam([0,FLOOR-drop,(reach+shoulder)/2],[w,hy,(reach-shoulder)/2],m);
           railPost(basis,2.58,.045,true);
         }else railPost(basis,RAIL_AXIS,.045,false);
       }
       walkGuard(sockets,box);
     }
-    box([0,0,0],[.49,3,.49],LACQUER,.018);
+    spine(-3,3);
     for(const y of [-1.7,1.8])box([0,y,0],[.56,.055,.56],BRASS);
-    for(const sign of [-1,1]){
-      box([sign*.50,0,0],[.045,3,.33],WOOD);
-      box([0,0,sign*.50],[.33,3,.045],WOOD);
-    }
   }else if(family.startsWith('stair')){
     // Two flights and a common landing climb one storey. Split both the
     // visible treads and their continuous collision envelopes at the cell lid.
@@ -69,7 +88,10 @@ for(const {family,sockets,cap,base:soffit} of shapes){
            [.80,TREAD_HALF+(full.length-1)*TREAD_RISE/2,full.length*TREAD_RUN/2],WOOD,0,axes,-sign,full.length,FLIGHT);
       }
       const mid=startHeight+1.5-base,slope=-sign*3/4.5;
-      for(const [x,y,hw,hy,m] of [[1.36,mid+.95,.045,.055,LACQUER],[1.58,mid-.27,.045,.09,WOOD]]){
+      // Both sides follow the flight. The stringer crown meets even the high
+      // corner of each tread underside (half a rise above the centre line).
+      const inner=.12,stringerDrop=2*TREAD_HALF-TREAD_RISE/2+.09;
+      for(const [x,y,hw,hy,m] of [[1.36,mid+.95,.045,.055,LACQUER],[inner,mid+.95,.045,.055,LACQUER],[1.58,mid-stringerDrop,.045,.09,WOOD]]){
         if(y+1.5+hy>=-3 && y-1.5-hy<=3)
           box([sign*x,y,0],[hw,1.5+hy,2.25],m,0,axes,slope,hy,HANDRAIL);
       }
@@ -77,7 +99,7 @@ for(const {family,sockets,cap,base:soffit} of shapes){
         const t=(j+.5)/16,z=zAt(t),lo=Math.max(-3,startHeight+3*t-base);
         // Bury the high corner of the post in the rail, not its low corner.
         const hi=Math.min(3,startHeight+3*t-base+.95-.055+Math.abs(slope)*.032);
-        if(hi>lo)box([sign*1.36,(lo+hi)*.5,z],[.032,(hi-lo)*.5,.032],LACQUER,0);
+        if(hi>lo)box([sign*(1.36+inner)/2,(lo+hi)*.5,z],[.032,(hi-lo)*.5,.032],LACQUER,0,axes,1.36-inner,.5);
       }
       const t0=Math.max(0,(-3+base-startHeight)/3),t1=Math.min(1,(3+base-startHeight)/3);
       if(t1>t0){
@@ -90,7 +112,17 @@ for(const {family,sockets,cap,base:soffit} of shapes){
     box([0,FLOOR-.105,-2.625],[WALK_HALF,.105,.375],WOOD,0);
     for(const [y,hy,w,m] of WALK_RAILS)pair(axes,RAIL_AXIS,y,-2.625,[w,hy,.375],m);
     railPost(axes,-2.30,.055,true);
+    // Only one half of each WALK landing leads onto a tread. Close the other
+    // lip back to the inner flight rail, without narrowing the shared socket.
+    const side=base?-1:1,inner=-side*.12,lip=-2.30,head=WALK_RAILS[0][0]+WALK_RAILS[0][1];
+    box([inner,(FLOOR+head)/2,lip],[.055,(head-FLOOR)/2,.055],LACQUER,0);
+    const startRail=inner+side*.055;
+    for(const [y,hy,w,m] of WALK_RAILS){
+      const endRail=side*(RAIL_AXIS-(m===LACQUER?w:.055)); // cap meets the bar, midrail meets the post
+      box([(startRail+endRail)/2,y,lip],[Math.abs(endRail-startRail)/2,hy,w],m,0);
+    }
     if(!base){
+      box([0,WALK_RAILS[0][0]+3,2.25],[.12,WALK_RAILS[0][1],.045],LACQUER,0);
       // The return guard belongs to the half-landing, not to the shaft lid.
       const [y,hy,w,m]=WALK_RAILS[0];
       const newel=.105,back=3-newel,inner=back-newel;
@@ -101,7 +133,7 @@ for(const {family,sockets,cap,base:soffit} of shapes){
     }
   }else if(family!=='void'){
     const court=family.startsWith('atrium-');
-    const upperWalk=family==='atrium-ring';
+    const upperWalk=sockets[3]===ATRIUM;
     const hall=family==='hall'||court;
     const covered=family!=='bridge',half=hall?3:WALK_HALF;
     if(!upperWalk){
@@ -122,7 +154,7 @@ for(const {family,sockets,cap,base:soffit} of shapes){
         railPost(b,2.58,.056,true);
       }
       if(!label||hall&&label===WALK){
-        const z=half-.085;
+        const z=hall?half-.085:SCREEN_AXIS;
         const sillTop=FLOOR+.09, lintel=1.93-.125;
         const screen=(x,hw,depth,pitch,count)=>{
           timber([x,(FLOOR+sillTop)/2,z],[hw,.045,.069],WOOD,0);
@@ -138,9 +170,18 @@ for(const {family,sockets,cap,base:soffit} of shapes){
           }
         }else if(covered){
           const count=hall?10:4;
-          const edge=half-(hall?.10:SCREEN_INSET);
+          const edge=hall?half-.10:z-SCREEN_STILE;
           screen(0,edge,.045,(edge-.019)/count,count);
-          for(const y of [-1.18,-.50,.24,.98,1.72])timber([0,y,z],[hall?edge:half-.12,.028,.069],WOOD,.004);
+          timber([0,-1.18,z],[edge,.028,.069],WOOD,.004);
+          const vertical=[b[1],b[0].map(v=>-v),b[2]];
+          box(global(b,[0,.61,z]),[.028,edge,.069],WOOD,.004,vertical,.74,1.5);
+          if(!hall)for(const side of [-1,1]){
+            const neighbor=horizontal.find(g=>FACE[g].every((v,k)=>v===side*b[0][k]));
+            if(sockets[neighbor]||f<neighbor){
+              const y=(FLOOR+lintel)/2;
+              timber([side*z,y,z],[SCREEN_STILE,(lintel-FLOOR)/2,SCREEN_STILE],WOOD,0);
+            }
+          }
         }
         if(hall){
           // At an open HALL edge a half stile terminates the screen and its
@@ -170,7 +211,16 @@ for(const {family,sockets,cap,base:soffit} of shapes){
       box([x,covered?.27:-.98,z],[.096,covered?1.67:.45,.096],LACQUER,.008,axes,0,0,CHAMFER);
       if(covered)box([x,1.76,z],[.21,.085,.20],WOOD);
     }
-    if(covered && family!=='atrium-floor'){
+    if(court){
+      // Four rotationally invariant bearing patches carry a ring (and its
+      // roof) across an ATRIUM joint regardless of either room's entrances.
+      const top=sockets[2]===ATRIUM?3:2.035;
+      for(const z of [-2.70,2.70]){
+        pair(axes,2.70,(FLOOR+top)/2,z,[.085,(top-FLOOR)/2,.085],LACQUER);
+        if(upperWalk)pair(axes,2.70,(-3+FLOOR-.21)/2,z,[.085,(FLOOR-.21+3)/2,.085],LACQUER);
+      }
+    }
+    if(covered && sockets[2]!==ATRIUM){
       const straight=!hall&&sockets[0]===WALK&&sockets[1]===WALK&&!sockets[4]&&!sockets[5];
       const width=hall?3:2.26;
       box([0,2.13,0],[straight?3:width,.095,width],WOOD,.008);
@@ -215,9 +265,13 @@ export function primitiveDistance(a,x,y,z){
   const kind=a[3];
   if(kind===FRAME)return frameDistance(u,v,w,a[7],a[11],a[18],a[19]);
   if(kind===FLIGHT){
+    // A tread projects just over half a pitch onto the line of centres.
+    // Past the two neighbours the entire box recedes along that line.
+    const half=(a[19]-1)*.5;
+    const nearest=Math.max(0,Math.min(a[19]-1,Math.round((v*TREAD_RISE+w*a[18]*TREAD_RUN)*invPitch2+half)));
     let best=Infinity;
-    for(let i=0;i<a[19];i++){
-      const j=i-(a[19]-1)*.5;
+    for(let i=Math.max(0,nearest-1);i<=Math.min(a[19]-1,nearest+1);i++){
+      const j=i-half;
       best=Math.min(best,boxDistance(Math.abs(u)-a[7],Math.abs(v-j*TREAD_RISE)-TREAD_HALF,Math.abs(w-a[18]*j*TREAD_RUN)-TREAD_RUN/2));
     }
     return best;
@@ -240,15 +294,31 @@ const bounds=primitives.map(a=>{
   const extent=[0,1,2].map(k=>Math.abs(a[4+k])*(a[7]+repeat)+Math.abs(a[8+k])*a[11]+Math.abs(a[12+k])*a[15]+.00003);
   return [...extent.map((v,k)=>a[k]-v),...extent.map((v,k)=>a[k]+v)];
 });
+const emptyBounds=()=>[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity];
+function include(b,p){
+  for(let k=0;k<3;k++){b[k]=Math.min(b[k],p[k]);b[k+3]=Math.max(b[k+3],p[k+3]);}
+}
+function area(b){const x=b[3]-b[0],y=b[4]-b[1],z=b[5]-b[2];return x*y+x*z+y*z;}
+// A span-wide lintel must not force its thin screen and opposing wall into
+// overlapping median boxes. Cost three spatial cuts once, never per ray.
 function build(indices){
-  const index=nodes.length, lo=[0,1,2].map(k=>Math.min(...indices.map(i=>bounds[i][k]))),hi=[0,1,2].map(k=>Math.max(...indices.map(i=>bounds[i][k+3])));
-  const row=[...lo,indices.length===1?indices[0]+1:0,...hi,0];nodes.push(row);
-  if(indices.length>1){
-    const span=hi.map((v,k)=>v-lo[k]),axis=span.indexOf(Math.max(...span));
-    indices.sort((a,b)=>primitives[a][axis]-primitives[b][axis]);
-    const split=indices.length>>1;build(indices.slice(0,split));build(indices.slice(split));
+  const n=indices.length,first=indices[0],box=n===1?bounds[first]:emptyBounds();
+  if(n>1)for(const i of indices)include(box,bounds[i]);
+  const row=[box[0],box[1],box[2],n===1?first+1:0,box[3],box[4],box[5],0];nodes.push(row);
+  if(n>1){
+    let best=Infinity,axis=-1,mid=0;
+    for(let k=0;k<3;k++){
+      const cut=(box[k]+box[k+3])/2,left=emptyBounds(),right=emptyBounds();let count=0;
+      for(const i of indices){const low=primitives[i][k]<cut;include(low?left:right,bounds[i]);if(low)count++;}
+      if(!count||count===n)continue;
+      const cost=count*area(left)+(n-count)*area(right);
+      if(cost<best){best=cost;axis=k;mid=cut;}
+    }
+    const left=[],right=[];
+    for(let j=0;j<n;j++)((axis<0?j<(n>>1):primitives[indices[j]][axis]<mid)?left:right).push(indices[j]);
+    build(left);build(right);
   }
-  row[7]=nodes.length;return index;
+  row[7]=nodes.length;
 }
 spans.forEach(([start,n],id)=>{nodes[id][3]=nodes.length;if(n)build(Array.from({length:n},(_,i)=>start+i));nodes[id][7]=nodes.length;});
 export const bvhBuffer=Float32Array.from(nodes.flat());
@@ -280,8 +350,11 @@ fn oneShape(a:Prim,p:vec3f)->f32 {
     let b=abs(vec2f(u,w));let y=abs(v)-a.y.w;
     return min(boxD(vec3f(b.x-a.x.w,y,abs(b.y-a.m.z)-a.m.w)),boxD(vec3f(abs(b.x-a.m.z)-a.m.w,y,b.y-a.x.w)));
   }
-  if(k==${FLIGHT}u){var best=1000.;for(var i=0u;i<u32(a.m.w);i++){
-    let j=f32(i)-(a.m.w-1.)*.5;
+  if(k==${FLIGHT}u){
+    let half=(a.m.w-1.)*.5;
+    let nearest=i32(clamp(round((v*${TREAD_RISE}+w*a.m.z*${TREAD_RUN})*${invPitch2}+half),0.,a.m.w-1.));
+    var best=1000.;for(var i=max(0,nearest-1);i<=min(i32(a.m.w)-1,nearest+1);i++){
+    let j=f32(i)-half;
     best=min(best,boxD(abs(vec3f(u,v-j*${TREAD_RISE},w-a.m.z*j*${TREAD_RUN}))-vec3f(a.x.w,${TREAD_HALF},${TREAD_RUN/2})));
   }return best;}
   if(k==${HANDRAIL}u){return max(max(abs(u)-a.x.w,abs(w)-a.z.w),max(abs(v+a.c.y)-3.,(abs(v-a.m.z*w)-a.m.w)*inverseSqrt(1.+a.m.z*a.m.z)));}

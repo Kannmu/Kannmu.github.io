@@ -1,7 +1,8 @@
 // Rectilinear joinery is compiled once, not tested against other cells per ray.
 import {CELL, FLOOR} from './sdf-lattice.js';
 
-export const WALK_HALF = 1.42, RAIL_AXIS = 1.36, SCREEN_INSET = .13;
+export const WALK_HALF = 1.42, RAIL_AXIS = 1.36;
+export const SCREEN_AXIS = WALK_HALF-.085, SCREEN_STILE = .073;
 // [height, vertical half-size, lateral half-size, material] at every WALK face.
 export const WALK_RAILS = [[FLOOR+.95,.055,.045,2],[FLOOR+.44,.035,.032,1]];
 
@@ -18,7 +19,7 @@ export function walkGuard(sockets,box,screened=false){
       const first=i;while(i<2&&runs[i+1])i++;
       for(const [y,hy,w,material] of WALK_RAILS){
         // Screened returns terminate in the end stile, not in another bar.
-        const lap=screened&&wall?RAIL_AXIS-(WALK_HALF-SCREEN_INSET):axis===0?w:-w;
+        const lap=screened&&wall?RAIL_AXIS-(SCREEN_AXIS+SCREEN_STILE):axis===0?w:-w;
         const lo=cuts[first]-(first>0?lap:0),hi=cuts[i+1]+(i<2?lap:0);
         const c=[0,y,0],h=[w,hy,w];
         c[sideAxis]=side*RAIL_AXIS;c[axis]=(lo+hi)/2;h[axis]=(hi-lo)/2;

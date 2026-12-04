@@ -20,14 +20,18 @@ test('four yaw bases preserve world up, including a pitched camera',()=>{
 });
 
 test('rotated sockets match on internal faces and independently solved negative-coordinate chunks',()=>{
-  const signatures=new Map(states.map((s,i)=>[s.word,labels[i]]));
+  const signatures=new Map(states.map((s,i)=>[s.word,labels[i]])),observed=new Set();
   for(const seed of [0,8745,8981265,73293]){const field=waves(seed),cells=new Map();
     for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){
       const packet=solveChunk(seed,field,x,y,z);assert.equal(packet.byteLength,2048);
       if(x===0&&z===0)assert.deepEqual(packet,solveChunk(seed,field,x,y,z));
-      packet.forEach((v,i)=>cells.set([x*8+(i&7),y*8+((i>>3)&7),z*8+(i>>6)].join(),signatures.get(v&2047)));}
+      packet.forEach((v,i)=>{
+        const word=v&255;observed.add(byWord.get(word).family);
+        cells.set([x*8+(i&7),y*8+((i>>3)&7),z*8+(i>>6)].join(),signatures.get(word));
+      });}
     for(const [k,s] of cells){const p=k.split(',').map(Number);for(const f of [0,2,4]){const other=cells.get(p.map((v,i)=>v+FACE[f][i]).join());if(other)assert.equal(s[f],other[f^1],`${k}, face ${f}`);}}
   }
+  for(const family of ['atrium-through','timber-gate'])assert.ok(observed.has(family),`unreachable ${family}`);
 });
 
 test('shared HALL and stair sockets survive negative-coordinate replay with loaded neighbours', () => {
