@@ -16,7 +16,17 @@ GPUQueue.prototype.submit=function(...args){const result=submit.apply(this,args)
  framesSDF++;lastSDF=performance.now();presentations.push(sequence.join('/'));if(presentations.length>80)presentations.shift();
  const t=lastSDF;this.onSubmittedWorkDone().then(()=>{timings.push(performance.now()-t)});
 }sequence.length=0;return result;};
-const draw=GPURenderPassEncoder.prototype.draw;GPURenderPassEncoder.prototype.draw=function(){throw Error('Unexpected mesh draw')};
+// Even a fullscreen triangle or a prepared-but-unused mesh pipeline violates
+// this renderer's contract: presentation is a compute storage-texture write.
+for (const [type,names] of [[GPUDevice,['createRenderPipeline','createRenderPipelineAsync','createRenderBundleEncoder']],
+  [GPUCommandEncoder,['beginRenderPass']], [GPURenderPassEncoder,['draw','drawIndexed','drawIndirect','drawIndexedIndirect']]]) {
+  for(const name of names) type.prototype[name]=()=>{throw Error('Unexpected raster operation: '+name)};
+}
+const buffer=GPUDevice.prototype.createBuffer;
+GPUDevice.prototype.createBuffer=function(desc){
+  if(desc.usage & (GPUBufferUsage.VERTEX|GPUBufferUsage.INDEX))throw Error('Unexpected mesh buffer: '+desc.label);
+  return buffer.call(this,desc);
+};
 '''
 
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CityView, FrameQuality, resolutionCap, resolutionScale } from '../../docs/games/strata-courts/city-view.js';
+import { CityView, FrameQuality, resolutionCap, resolutionScale, renderBudget } from '../../docs/games/strata-courts/city-view.js';
 
 test('device size and DPR budgets precede every allocation',()=>{
   for(const [w,h] of [[393,852],[852,393],[430,932],[932,430],[1024,768]]){
@@ -10,8 +10,12 @@ test('device size and DPR budgets precede every allocation',()=>{
   assert.equal(resolutionCap(2160,3840,1,false),.5);assert.equal(resolutionCap(1600,900,2,false,800),.5);
 });
 test('sustained slow frames downshift to the device floor, not a single stall',()=>{
-  for(const mobile of [false,true]){const q=new FrameQuality(mobile);let now=1;const push=(n,dt)=>{while(n--)q.observe(now+=dt,true);};
-    push(40,16);push(1,90);push(40,16);assert.equal(q.tier,0);push(250,24);assert.equal(q.tier,mobile?5:4);push(250,16);assert.equal(q.tier,0);}
+  const q=new FrameQuality(),push=(n,dt)=>{while(n--)q.observe(dt,true);};
+  push(40,16);push(1,90);push(40,16);assert.equal(q.tier,0);push(250,24);assert.equal(q.tier,5);push(250,9);assert.equal(q.tier,0);
+  assert.deepEqual(renderBudget(0,false),{halfLight:false,pixelTier:0});
+  assert.deepEqual(renderBudget(1,false),{halfLight:true,pixelTier:0});
+  assert.deepEqual(renderBudget(2,false),{halfLight:true,pixelTier:1});
+  assert.deepEqual(renderBudget(5,true),{halfLight:true,pixelTier:5});
 });
 test('streaming view range eases, with camera right horizontal at every pitch and signed altitude',()=>{
   const view=Object.assign(Object.create(CityView.prototype),{position:[-641,129,-65],chunk:[-21,4,-3],yaw:.8,pitch:1.04,canvas:{width:640,height:480},fogFar:32,vistaTarget:32,warmup:4});

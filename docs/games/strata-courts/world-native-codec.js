@@ -1,12 +1,11 @@
-import { KIT_MODULES } from './kit-catalog.js';
-import { tileId,tileTurn,tileMicro,rotateMask } from './world-native-grid.js';
-const kinds={ hall:'street',arcade:'gallery',mass:'solid',support:'solid',water:'canal',air:'air','vault-bay':'gallery','vault-crown':'roof',
-  'flight-low':'stair','flight-mid':'landing','flight-high':'stair','flight-cap':'landing' };
-export function decodeTile(code,x,y,z) {
-  if (!code) return;
-  const id=tileId(code), turn=tileTurn(code), a=KIT_MODULES[id];
-  if (!a || a.role==='air') throw new RangeError(`Unknown Strata Courts tile ${code}`);
-  return {x,y,z,id,turn,variant:tileMicro(code),style:a.style,role:a.role,kind:kinds[a.role]??a.role,
-    ports:rotateMask(a.ports,turn),water:rotateMask(a.water,turn),dir:turn,
-    up:a.up,down:a.down,support:a.support};
+import {KIT_MODULES,KIT_WATER,describe,transformSignature,transformDir,transformPorts} from './kit-catalog.js';
+import {tileId,tileTurn,tileMirror,tileMicro} from './world-native-grid.js';
+const kinds={passage:'street',hall:'street',arcade:'gallery',mass:'solid',corbel:'solid',vault:'gallery',lightwell:'court',water:'canal',skylight:'court',lantern:'gallery'};
+const library=[];
+// Geometry, maps and collision inspection never import the constraint tables.
+export function decodeTile(word,x,y,z){
+  const id=tileId(word),turn=tileTurn(word),mirror=tileMirror(word),key=id*8+turn+mirror*4;
+  if(!Number.isInteger(word)||word<0||word>65535||!KIT_MODULES[id]||word!==0&&id===0)throw RangeError(`Unknown dual tile ${word}`);
+  let s=library[key];if(!s){const a=KIT_MODULES[id];s=describe(transformSignature(a.signature,turn,mirror),a.role,transformDir(0,turn,mirror));s.anchorMask=transformPorts(a.anchorMask,turn,mirror);library[key]=s;}
+  return {...s,x,y,z,id,turn,mirror,variant:tileMicro(word),waterLevel:s.wetMask?KIT_WATER:null,kind:kinds[s.role]??s.role};
 }

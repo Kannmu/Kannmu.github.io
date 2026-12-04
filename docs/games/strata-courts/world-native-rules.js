@@ -1,146 +1,48 @@
-import { KIT_MODULES, SOCKET, sideSocket } from './kit-catalog.js';
-export { SOCKET };
-import { FACE, OPPOSITE, rotateMask } from './world-native-grid.js';
-
-// A socket describes the exposed part of a face, not just its walkable bit.
-// A wide arcade has no jamb at the opening: it can receive either arch. Two
-// dressed arches must have the same section. Flight sockets include headroom.
-const { WALL,VOID,ARCH,WIDE,RAIL,CLOSED_FLIGHT,OPEN_FLIGHT,CANAL,CORNICE,WINDOW,COURT,BANK,BROAD_ARCH } = SOCKET;
-const accepts = new Uint16Array(16);
-function couple(a,b) { accepts[a] |= 1<<b; accepts[b] |= 1<<a; }
-for (const a of [WALL,VOID,RAIL,CORNICE,COURT,BANK]) for (const b of [WALL,VOID,RAIL,CORNICE,COURT,BANK]) couple(a,b);
-for (const b of [VOID,COURT,BANK]) couple(WINDOW,b);
-couple(CANAL,CANAL);couple(SOCKET.WADE,OPEN_FLIGHT);
-couple(SOCKET.HALF_LEFT,SOCKET.HALF_RIGHT);
-for (const a of [ARCH,BROAD_ARCH,WIDE,CLOSED_FLIGHT,OPEN_FLIGHT]) {
-  couple(a,a); couple(a,WIDE);
+import {KIT_MODULES,describe,transformSignature,transformDir,transformPorts,FACE_CORNERS} from './kit-catalog.js';
+import {OPPOSITE} from './world-native-grid.js';
+export const STATES=[];
+const lookup=new Uint16Array(KIT_MODULES.length*8),intern=new Map();
+for(const a of KIT_MODULES)for(let mirror=0;mirror<2;mirror++)for(let turn=0;turn<4;turn++){
+  const sig=transformSignature(a.signature,turn,mirror),dir=transformDir(0,turn,mirror),s=describe(sig,a.role,dir);
+  s.anchorMask=transformPorts(a.anchorMask,turn,mirror);
+  const key=sig+':'+s.role+':'+s.anchorMask+':'+s.faces.join('/');let id=intern.get(key);
+  if(id===undefined){id=STATES.length;intern.set(key,id);STATES.push({...s,id,variants:[]});}
+  STATES[id].variants.push({id:a.id,turn,mirror});lookup[8*a.id+turn+4*mirror]=id;
 }
-couple(ARCH,CLOSED_FLIGHT); couple(BROAD_ARCH,OPEN_FLIGHT);
-export const socketFits = (a,b) => Boolean(accepts[a] & (1<<b));
-const enclosed = new Set(['room','hall','arcade','gallery']);
-const exterior = new Set(['air','terrace','court','water']);
-const vault = s => s.role==='vault-bay'||s.role==='vault-crown';
-const compiled = new Map();
-const stateOf = new Uint16Array(KIT_MODULES.length*4);
-function turnPatch(bits,turn) {
-  for(let n=0;n<turn;n++) {let b=0;for(let i=0;i<16;i++) if(bits&(1<<i)) b|=1<<(3-(i>>2)+4*(i&3));bits=b;}
-  return bits;
+export const stateForAsset=(id,turn=0,mirror=0)=>lookup[8*id+turn+4*(+mirror)];
+export const WORDS=Math.ceil(STATES.length/32),bitset=()=>new Uint32Array(WORDS);
+export const hasBit=(bits,i)=>Boolean(bits[i>>>5]&(1<<(i&31)));
+export const ALL=bitset().fill(0xffffffff);if(STATES.length%32)ALL[WORDS-1]=(2**(STATES.length%32)-1)>>>0;
+// At a separator with an unresolved upper storey, only a throat with
+// intrinsic headroom can issue an upward demand. A full inner volume can
+// propagate the ordinary dry flight against its actual landing instead.
+export const OPEN_CEILING=ALL.slice();for(const s of STATES)if(s.role==='stair'&&s.faceCorners[4]===85)OPEN_CEILING[s.id>>>5]&=~(1<<(s.id&31));
+// Only a loaded transfer beam needs side bearings. An unloaded air or light
+// shaft can continue in any direction, without an artificial courtyard width.
+const rows=STATES.map(s=>s.faces.map((f,d)=>{let run=0;if(d<4){const dx=d&1?1:2;for(let i=0;i<4;i++){const q=FACE_CORNERS[d][i],a=s.corners[q],b=s.corners[q^dx];if((a===0||a===3)&&(b===0||b===3))run|=1<<i;}}return {sig:f&255,form:f>>>8,run,seat:!!s.loadFoot,anchor:!!(s.anchorMask&(1<<d)),vault:s.role==='vault'};}));
+function accepts(a,b,d){
+  if(a.sig!==b.sig)return false;
+  if(d>=4)return a.form===b.form;
+  return (!a.anchor||b.seat)&&(!b.anchor||a.seat)&&(!a.vault||!b.vault||a.form===b.form);
 }
-for (const asset of KIT_MODULES) for (let turn=0;turn<4;turn++) {
-  const {role,up,down,support}=asset,contactTop=turnPatch(asset.contactTop,turn),loadFoot=turnPatch(asset.loadFoot,turn);
-  const ports=rotateMask(asset.ports,turn), water=rotateMask(asset.water,turn);
-  const faces=Array.from({length:4},(_,d)=>sideSocket(asset,(d-turn)&3));
-  const anchor = role==='support' && down==='span' ? turn : -1;
-  const scenic=rotateMask((anchor>=0 ? 14 : 0) | (asset.lookout && enclosed.has(role) ? 4 : 0),turn);
-  const quarter=vault(asset)?turn:-1,subturn=asset.support==='switchback'?turn:-1;
-  const skylight=Boolean(asset.hand)||role==='roof'&&asset.style===5;
-  const flight = role==='stair'||role==='landing' ? asset.style : -1;
-  const openPier = role==='support' && support==='four-column';
-  const key=[role,ports,water,...faces,up,down,anchor,contactTop,loadFoot,flight,openPier,scenic,quarter,subturn,skylight].join('/');
-  if (!compiled.has(key)) compiled.set(key,{id:compiled.size,role,ports,water,faces,up,down,anchor,contactTop,loadFoot,flight,openPier,scenic,quarter,subturn,skylight,variants:[]});
-  const state=compiled.get(key);
-  state.variants.push({id:asset.id,turn,style:asset.style,support});
-  stateOf[asset.id*4+turn]=state.id;
-}
-export const STATES=[...compiled.values()];
-export const stateForAsset=(id,turn)=>stateOf[id*4+turn];
-export const WORDS=Math.ceil(STATES.length/32);
-export const bitset = () => new Uint32Array(WORDS);
-const setBit = (bits,i) => {bits[i>>>5] |= 1<<(i&31);};
-export const hasBit = (bits,i) => Boolean(bits[i>>>5] & 1<<(i&31));
-function describeFaces(s) {
-  const {role,ports,up,down,quarter,subturn}=s;
-  const exposed=exterior.has(role)||s.openPier;
-  const seated=up==='bearing'&&down==='load';
-  const singleDoor=enclosed.has(role)&&!(ports&(ports-1));
-  const sides=s.faces.map((socket,d)=>{
-    const bit=1<<d,local=(d-quarter)&3;
-    return {
-      socket, exposed, seated, acceptsWade:role==='stair',
-      needsView:socket===WINDOW||Boolean(s.scenic&bit),
-      pocketDoor:singleDoor&&Boolean(ports&bit),
-      needsAbutment:s.anchor===d||role==='bridge'&&Boolean(ports&bit),
-      vaultPart:quarter>=0?role:null, quarter,
-      mateQuarter:quarter>=0&&(local===1||local===2)?(quarter+(local===1?1:3))&3:-1,
-    };
-  });
-  return [...sides,{
-    skylight:s.skylight, vault:role==='vault-bay'?quarter:-1,
-    halfFlight:up==='half-flight'?subturn:-1,
-    fullFlight:up==='flight'?(s.flight<<4)|rotateMask(ports,2):-1,
-    bearing:up==='bearing', contact:s.contactTop,
-  },{
-    air:role==='air', vault:role==='vault-crown'?quarter:-1,
-    halfFlight:down==='half-flight'?subturn:-1,
-    fullFlight:down==='flight'?(s.flight<<4)|ports:-1,
-    load:down==='load', foot:s.loadFoot,
-  }];
-}
-function sideRequirementsMet(a,b) {
-  return (a.mateQuarter<0 || (a.vaultPart===b.vaultPart && a.mateQuarter===b.quarter)) &&
-    (a.socket!==SOCKET.WADE || b.acceptsWade) &&
-    (!a.needsView || b.exposed) && (!a.needsAbutment || b.seated);
-}
-function sideFits(a,b) {
-  // Do not join two one-port enclosed bays into an isolated pocket.
-  return socketFits(a.socket,b.socket) && !(a.pocketDoor&&b.pocketDoor) &&
-    sideRequirementsMet(a,b) && sideRequirementsMet(b,a);
-}
-function stackFits(top,bottom) {
-  if (top.skylight) return bottom.air;
-  if (top.vault>=0||bottom.vault>=0) return top.vault===bottom.vault;
-  if (top.halfFlight>=0||bottom.halfFlight>=0) return top.halfFlight===bottom.halfFlight;
-  if (top.fullFlight>=0||bottom.fullFlight>=0) return top.fullFlight===bottom.fullFlight;
-  return !bottom.load || (top.bearing && (top.contact&bottom.foot)===bottom.foot);
-}
-const faceDescriptors=STATES.map(describeFaces);
-const matchFace=[sideFits,sideFits,sideFits,sideFits,stackFits,(a,b)=>stackFits(b,a)];
-export const COMPAT = faceDescriptors.map(faces=>OPPOSITE.map((back,d)=>{
-  const bits=bitset();
-  for (let b=0;b<faceDescriptors.length;b++) {
-    if (matchFace[d](faces[d],faceDescriptors[b][back])) setBit(bits,b);
-  }
-  return bits;
+const compiled=[new Uint32Array(WORDS)], rowKey=new Map();
+function rowId(bits){const key=bits.join(',');let id=rowKey.get(key);if(id===undefined){id=compiled.length;rowKey.set(key,id);compiled.push(bits);}return id;}
+const ids=STATES.map(()=>new Uint16Array(10)),seen=new Map();
+const directions=[0,1,2,3,4,5,0,1,2,3];
+export const ARC_ROWS=STATES.map((s,i)=>directions.map((d,k)=>{
+  const a=rows[i][d],strict=k>=6,key=[k,a.sig,a.form,+a.seat,+a.anchor,+a.vault,strict?a.run:0].join('/');let id=seen.get(key);
+  if(id===undefined){const bits=bitset();for(let j=0;j<rows.length;j++){const b=rows[j][OPPOSITE[d]];if(accepts(a,b,d)&&(!strict||!(a.run&b.run)))bits[j>>>5]|=1<<(j&31);}id=rowId(bits);seen.set(key,id);}
+  ids[i][k]=id;return compiled[id];
 }));
+export const COMPAT=ARC_ROWS.map(r=>r.slice(0,6));
 export const fits=(a,b,d)=>hasBit(COMPAT[a][d],b);
-export const BYTE_ROWS=OPPOSITE.map((_,d)=>Array.from({length:Math.ceil(STATES.length/8)},(_,g)=>{
-  const table=new Uint32Array(256*WORDS);
-  for(let subset=1;subset<256;subset++) {
-    const low=subset & -subset, previous=(subset^low)*WORDS;
-    const row=COMPAT[g*8+31-Math.clz32(low)]?.[d];
-    for(let w=0;w<WORDS;w++) table[subset*WORDS+w]=table[previous+w] | (row?.[w]??0);
-  }
-  return table;
+// Collapse equal interface rows *before* projecting each input byte. The
+// lookup gives the canonical representatives of that subset; only their
+// compact rows need OR'ing, even when many variants expose an identical face.
+export const BYTE_ROWS=directions.map((_,d)=>Array.from({length:Math.ceil(STATES.length/8)},(_,g)=>{
+  const row=Uint16Array.from({length:8},(_,k)=>ids[g*8+k]?.[d]??0),rep=Array.from(row,(v,k)=>1<<row.indexOf(v));
+  const lut=new Uint8Array(256);for(let n=1;n<256;n++){const l=n&-n;lut[n]=lut[n^l]|rep[31-Math.clz32(l)];}return {row,lut};
 }));
-export const ALL=bitset();
-for (const s of STATES) if(s.quarter<0 && s.subturn<0) setBit(ALL,s.id);
-export const CERTIFICATE=STATES.find(s=>s.openPier).id;
-
-// Clockwise quarters NW, NE, SE, SW. Private pins distinguish even identical
-// meshes (the well is four air cells wide); they cannot mate with a different
-// corner, level or rotated observation. Only certified whole stamps enter the
-// seven-colour macro domain. Their perimeter still uses the ordinary sockets.
-export const MOTIFS=['vault','switchback','lightwell','cistern'];
-const waterCorner=KIT_MODULES.find(a=>a.role==='water'&&a.water===3).id;
-export const COMPOUNDS=MOTIFS.map((_,kind)=>FACE.slice(0,4).map((_,turn)=>{
-  const slots=Array.from({length:8},(_,i)=>{
-    const q=i&3,upper=i>=4,local=(q-turn)&3;
-    let state=0;
-    if(kind===0) state=stateForAsset(upper?114:113,q);
-    if(kind===1) {
-      if(!upper) state=stateForAsset([116,116,117,115][local],(turn+[0,1,2,0][local])&3);
-      else if(local===2) state=stateForAsset(118,(turn+2)&3);
-    }
-    if(kind===3) state=upper?stateForAsset(waterCorner,(q+1)&3):CERTIFICATE;
-    return {state,privateFaces:new Uint16Array(6)};
-  });
-  let connector=2+(kind*4+turn)*32;
-  for(let i=0;i<8;i++) for(const d of [1,2,4]) {
-    const q=i&3,step=FACE[d],x=Number(q===1||q===2)+step[0],y=(i>>2)+step[1],z=Number(q>=2)+step[2];
-    if(x>=2||y>=2||z>=2) continue;
-    const j=(y<<2)+(z?3-x:x);
-    if(!fits(slots[i].state,slots[j].state,d)) throw Error(`Invalid ${MOTIFS[kind]} join ${i}:${d}`);
-    slots[i].privateFaces[d]=connector; slots[j].privateFaces[OPPOSITE[d]]=connector+1;connector+=2;
-  }
-  return slots;
-}));
+export const SPARSE_ROWS=compiled.map(a=>{const out=[];for(let i=0;i<WORDS;i++)if(a[i])out.push(i,a[i]);return Uint32Array.from(out);});
+export const RULE_STATS={states:STATES.length,words:WORDS,profiles:seen.size,unionRows:compiled.length,byteTableBytes:directions.length*Math.ceil(STATES.length/8)*272+compiled.length*WORDS*4+SPARSE_ROWS.reduce((n,x)=>n+x.byteLength,0)};
+seen.clear();rowKey.clear();

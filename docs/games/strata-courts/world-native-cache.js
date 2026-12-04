@@ -1,6 +1,10 @@
 // A hit requires all three complete signed coordinates. Hash collisions only
 // evict entries, never alias answers. Float64 tags keep exact integers beyond
 // the signed 32-bit world, including negative districts. Seed owns the tables.
+// Regions are variable-sized; retain hot shared faces as the player travels.
+export function regionCache(capacity){
+  const map=new Map();return {capacity,get size(){return map.size;},get(key){const v=map.get(key);if(v!==undefined){map.delete(key);map.set(key,v);}return v;},put(key,v){map.delete(key);map.set(key,v);if(map.size>capacity)map.delete(map.keys().next().value);return v;}};
+}
 export function integerCache(power, ArrayType = Uint16Array, flat=false) {
   const size = 1 << power;
   // Preserve locality in the entire dependency cone. XOR spatial hashes cause

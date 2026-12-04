@@ -44,11 +44,15 @@ export class NativeStream {
     this.notify();
   }
 
-  focus(x, z, { y = 0, vx = 0, vy = 0, vz = 0, yaw, pitch = 0, extended = false } = {}) {
+  focus(x, z, { y = 0, eyeY = y, vx = 0, vy = 0, vz = 0, yaw, pitch = 0, extended = false } = {}) {
     const viewDir = Number.isFinite(yaw) ? [-Math.sin(yaw)*Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw)*Math.cos(pitch)] : [0,0,0];
     const signature = [x,y,z].map(cellAt).concat([vx,vy,vz].map(v => Math.round(v / 2)),
       viewDir.map(v=>Math.round(4*v)), extended).join(',');
-    if (signature === this.signature) return;
+    this.eye=[x,eyeY,z];
+    if (signature === this.signature) {
+      if(this.shellOrigin) this.publishVista();
+      return;
+    }
     this.signature = signature;
     const cx = bandAt(x), cy = bandAt(y), cz = bandAt(z);
     const cap = this.coarse ? 28 : 80;
@@ -58,11 +62,12 @@ export class NativeStream {
     const gap = d => Math.max(0, Math.abs(d) - WIDTH / 2);
     for (let dy=-radius; dy<=radius; dy++) for (let dz=-radius; dz<=radius; dz++) for (let dx=-radius; dx<=radius; dx++) {
       const ix=cx+dx, iy=cy+dy, iz=cz+dz;
-       const u=bandBase(ix)+WIDTH/2-x, v=bandBase(iy)+WIDTH/2-y, w=bandBase(iz)+WIDTH/2-z;
+      const u=bandBase(ix)+WIDTH/2-x, v=bandBase(iy)+WIDTH/2-y, w=bandBase(iz)+WIDTH/2-z;
       const distance=Math.hypot(gap(u),gap(v),gap(w));
       if (distance > radius*WIDTH) continue;
       const lead=Math.hypot(u-vx*1.8-viewDir[0]*WIDTH/2,v-vy*1.8-viewDir[1]*WIDTH/2,w-vz*1.8-viewDir[2]*WIDTH/2);
-      jobs.push({cx:ix,cy:iy,cz:iz,key:coord(ix,iz,iy),distance,score:distance+.32*lead});
+      const eyeDistance=Math.hypot(gap(u),gap(v+y-eyeY),gap(w));
+      jobs.push({cx:ix,cy:iy,cz:iz,key:coord(ix,iz,iy),distance,eyeDistance,score:distance+.32*lead});
     }
     jobs.sort((a,b)=>a.score-b.score);
     const resident=jobs.slice(0,near);
@@ -90,19 +95,26 @@ export class NativeStream {
     this.pendingReconcile = this.reconcile();
     // Certify concentric spheres around the sampled position. Every chunk
     // touching a sphere must be resident, including chunks above and below.
-    this.shells = jobs.sort((a,b)=>a.distance-b.distance);
-    const origin=coord(cx,cz,cy);
-    if (origin !== this.vistaOrigin) this.vistaRadius=0;
-    this.vistaOrigin=origin;
+    this.shells = jobs.sort((a,b)=>a.eyeDistance-b.eyeDistance);
+    this.shellOrigin=this.eye;
     this.updateVista();
   }
 
   updateVista() {
     if (!this.shells || !this.view.setVista) return;
     const missing=this.shells.find(job=>!this.land.chunks.has(job.key));
-    const certified=Math.floor((missing?.distance ?? WIDTH*3)/4)*4;
-    this.vistaRadius=Math.max(this.vistaRadius,certified,12);
-    this.view.setVista(this.vistaRadius);
+    this.shellRadius=missing?.eyeDistance ?? WIDTH*3;
+    this.publishVista();
+  }
+
+  publishVista() {
+    if(!this.view.setVista||this.shellRadius===undefined)return;
+    const [x,y,z]=this.shellOrigin, p=this.eye;
+    const drift=Math.hypot(p[0]-x,p[1]-y,p[2]-z);
+    // Distance to any missing closed box is 1-Lipschitz. Between full focus
+    // updates shrink the certified sphere, even while still in the same cell.
+    const r=Math.max(0,Math.floor((this.shellRadius-drift)/4)*4);
+    if(r!==this.vistaRadius){this.vistaRadius=r;this.view.setVista(r);}
   }
 
   setPaused(value) {

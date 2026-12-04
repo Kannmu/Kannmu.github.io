@@ -62,8 +62,10 @@ def build(write):
                             '--metafile=' + str(meta), '--outfile=' + str(output)], cwd=source, check=True)
             check_closure(meta, source)
             data = output.read_bytes().replace(b'\r\n', b'\n')
-            if b'WebGLRenderer' in data or b'@license Three.js' in data:
-                raise SystemExit(f'Unexpected Three.js runtime in {output.name}')
+            for raster in (b'WebGLRenderer', b'@vertex', b'@fragment', b'createRenderPipeline', b'beginRenderPass',
+                           b'setVertexBuffer', b'setIndexBuffer', b'drawElements'):
+                if raster in data:
+                    raise SystemExit(f'Unexpected raster stage {raster!r} in {output.name}')
             products[output.name] = data
 
     # Includes the actual shader code sent to createShaderModule, not just its JS loader.

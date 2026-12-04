@@ -40,6 +40,7 @@ const labels = {
   loads: ['Mismatched / unchecked loads', '承重不匹配／待核对'],
   generation: ['Generation', '生成'], observations: ['Entropy observations', '最小熵坍缩'],
   propagations: ['Arc revisions', '弧一致性传播'], backtracks: ['Backtracks / retries', '局部回溯／重解'],
+  regions: ['Corner / edge / face / interior solves', '角／棱／面／体求解数'],
   macroMisses: ['Macro cache misses', '宏观求解缓存未命中'], solverHits: ['Solver cache hits', '结构求解缓存命中'],
   timing: ['Build time', '构建用时'], unmeasured: ['Not measured', '未测量'], setup: ['Setup', '初始化'],
   tiles: ['Solve cells', '单元坍缩'], spawn: ['Spawn survey', '出生点勘测'],
@@ -174,7 +175,7 @@ function worldView({ world, ray }) {
       .filter(key => t[key] !== null).map(key => [key, ms(t[key])])] : [['timing', label('unmeasured')]];
     parts.push(...metrics('generation', [...measurements, ['observations',count(g.observations)],
       ['propagations',count(g.propagations)], ['backtracks',sum(g.backtracks,g.restarts)],
-      ['macroMisses', count(g.macroCacheMisses)], ['solverHits', count(g.solverCacheHits)]]));
+      ['regions',g.regionsByDimension?.map(count).join(' / ')], ['macroMisses', count(g.macroCacheMisses)], ['solverHits', count(g.solverCacheHits)]]));
   }
   if (s) parts.push(...metrics('streaming', [['backend', label(s.mode === 'worker' ? 'worker' : 'localThread')],
     ['waiting', count(s.waitingToStart)], ['generating', count(s.generating)], ['install', count(s.queuedForInstall)],

@@ -52,7 +52,7 @@ test('all eight chunks at an XYZ join get collision; an existing far chunk upgra
   assert.equal(land.chunks.get(key).detail,true);
   assert.equal(land.chunks.get(key).tiles,draws.get(key));
   assert.notEqual(worker.pending?.key,key);
-  assert.ok(ranges.every(r=>r>=12 && Number.isFinite(r)));
+   assert.ok(ranges.every(r=>r>=0 && Number.isFinite(r)));
   stream.dispose();
 });
 
@@ -92,5 +92,13 @@ test('turning in place reprioritizes the forward neighborhood without displacing
   assert.ok(rank(-1)<rank(1));assert.ok(stream.wanted.get(coord(0,0)).detail);
   stream.focus(14,14,{y:14,yaw:Math.PI,extended:true});
   assert.ok(rank(1)<rank(-1));assert.ok(stream.wanted.get(coord(0,0)).detail);
+  stream.dispose();
+});
+
+test('certified vista shrinks towards missing data and measures from the eye',()=>{
+  const {stream,ranges}=fixture();
+  stream.focus(14,14,{y:14,eyeY:14});assert.equal(ranges.at(-1),16);
+  stream.focus(14,14,{y:14,eyeY:15.6});assert.equal(ranges.at(-1),12);
+  stream.focus(-2,14,{y:14,eyeY:15.6});assert.equal(ranges.at(-1),0);
   stream.dispose();
 });

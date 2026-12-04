@@ -1,10 +1,14 @@
-"""Render certified joints with the shipped WebGPU kernel and inspect canvas pixels."""
+"""Check the dual kit on real WebGPU and against CPU drawing/collision geometry."""
+
 import argparse
-import json
+from base64 import b64decode
+from collections import Counter
 from importlib import import_module
 from io import BytesIO
+import json
+from math import isfinite, sqrt
 from pathlib import Path
-from urllib.parse import urljoin
+from urllib.parse import urlencode, urljoin
 
 from PIL import Image, ImageChops, ImageStat
 from playwright.sync_api import expect, sync_playwright
@@ -13,189 +17,288 @@ MONITOR = '''
 window.passes = []; let events = [];
 const begin = GPUCommandEncoder.prototype.beginComputePass;
 GPUCommandEncoder.prototype.beginComputePass = function(d) {
-  events.push(d.label); return begin.call(this, d);
+  events.push(d?.label || '?'); return begin.call(this, d);
 };
 const submit = GPUQueue.prototype.submit;
 GPUQueue.prototype.submit = function(...args) {
   const value = submit.apply(this, args); passes.push(events.join('/')); events = []; return value;
 };
-GPURenderPassEncoder.prototype.draw = () => { throw Error('Unexpected mesh draw'); };
+GPURenderPassEncoder.prototype.draw = GPURenderPassEncoder.prototype.drawIndexed =
+  () => { throw Error('Unexpected mesh draw'); };
 Element.prototype.requestPointerLock = () => { throw Error('Unexpected pointer lock'); };
 '''
-READBACK = r'''async (route) => {
-  const load = file => import(new URL(file,route));
-  const [{SDFWorld}, kit, {cellIndex, packTile}] = await Promise.all([
-    load('sdf-gpu.js'), load('kit-catalog.js'), load('world-native-grid.js')]);
-  const adapter = await navigator.gpu.requestAdapter();
-  if(!adapter) throw Error('No WebGPU adapter');
-  const device = await adapter.requestDevice();
-  const world = new SDFWorld(device, {});
-  const B = GPUBufferUsage, rays = [], expected = [];
-  const fixture = (asset, x, z=0, turn=0, y=0) => {
-    if(!asset) throw Error('Missing readback module');
-    const cx=x>>3, cy=y>>3, cz=z>>3, key=`${cx},${cy},${cz}`;
-    if(!chunks.has(key)) chunks.set(key,{cx,cy,cz,tiles:new Uint16Array(512)});
-    chunks.get(key).tiles[cellIndex(x&7,y&7,z&7)]=packTile(asset.id,turn,0);
-    return (name, ro, rd, t, kind, n, far=4, solid=true) => {
-      rays.push(ro[0]+4*x,ro[1]+4*y,ro[2]+4*z,far,...rd,+solid);
-      expected.push({name,t,kind,n});
+
+# The same fixtures feed the production shader, CPU land and detached renderer.
+# Recipes are discovered by geometry and role, never by asset or operation ID.
+FIXTURES = r'''async (route) => {
+  const load = file => import(new URL(file, route));
+  const [kit, sdf, grid, {NativeLand}, {RADIUS}] = await Promise.all([
+    load('kit-catalog.js'), load('sdf-kit.js'), load('world-native-grid.js'),
+    load('spatial-native.js'), load('walking.js'),
+  ]);
+  const {KIT_MODULES, KIT_DECK, KIT_WATER, KIT_WATER_BED} = kit;
+  const {SHAPE: K, modules, ops, primitives, distance, primitiveDistance} = sdf;
+  const {SIZE, TILE, cellBase, cellIndex, packTile} = grid;
+  const definition = op => {
+    const [x,y,z,kind,hx,hy,hz,arg] = primitives.subarray(op*8,op*8+8);
+    return {op, c:[x,y,z], lo:[x-hx,y-hy,z-hz], hi:[x+hx,y+hy,z+hz], kind, arg};
+  };
+  const recipe = a => [...ops.subarray(modules[4*a.id],modules[4*a.id]+modules[4*a.id+1])].map(definition);
+  function pick(name, kind, test) {
+    const found = KIT_MODULES.flatMap(asset => recipe(asset).filter(p => p.kind===kind)
+      .map(shape => ({asset, shape}))).find(({asset,shape}) => test(asset,shape));
+    if (!found) throw Error(`Missing dual fixture: ${name}`);
+    return found;
+  }
+  const slab = pick('full floor slab', K.SLAB, (a,p) => Math.abs(p.hi[1]-KIT_DECK)<.00002 &&
+    recipe(a).every(s=>s.hi[1]<=p.hi[1]) && p.lo[0]===0 && p.lo[2]===0 && p.hi[0]===TILE && p.hi[2]===TILE);
+  const mass = pick('exposed solid corner', K.BOX, (_,p) =>
+    p.lo[0]===0 && p.lo[2]===0 && p.hi[1]===TILE && p.hi[0]>=2 && p.hi[2]>=2);
+  const allInside = a=>a.corners.every(c=>c===kit.INSIDE);
+  const flight = pick('lower flight', K.STAIR, a => a.role==='stair'&&allInside(a));
+  const landing = pick('upper flight', K.STAIR, a => a.role==='landing'&&allInside(a));
+  const column = pick('whole column with exposed capital', K.COLUMN, (a,p) => p.hi[1]>=3.5 &&
+    p.hi[1]-p.lo[1]>1.5 && recipe(a).filter(s=>s.kind===K.COLUMN).length===1 &&
+    recipe(a).every(s=>s.kind===K.COLUMN||s.kind===K.SLAB&&(s.hi[1]<=p.lo[1]||s.lo[1]>p.hi[1]-.10)));
+  const water = pick('navigable water', K.WATER, (_,p) => p.hi[0]-p.lo[0]>=2 && p.hi[2]-p.lo[2]>=2);
+  const pages = new Map(), scenes = {}, rays = [], physics = [];
+  const add = (a, cell, turn=0, mirror=0, micro=0) => {
+    const [cx,cy,cz] = cell.map(v=>Math.floor(v/SIZE)), key = `${cx},${cy},${cz}`;
+    if (!pages.has(key)) pages.set(key,{cx,cy,cz,detail:true,tiles:new Uint16Array(SIZE**3)});
+    const index = cellIndex(...cell.map(v=>(v%SIZE+SIZE)%SIZE));
+    const page = pages.get(key), word = packTile(a.asset.id,turn,micro,mirror);
+    if (page.tiles[index]) throw Error(`Duplicate fixture at ${cell}`);
+    page.tiles[index] = word;
+    // Use the fixture's explicit forward transform, independently of recipeXZ/spin.
+    const vector = ([x,y,z]) => {
+      if (mirror) x=-x;
+      for (let r=0;r<turn;r++) [x,z]=[-z,x];
+      return [x,y,z];
     };
+    const base=cell.map(cellBase), point=([x,y,z])=>{
+      const [u,v,w]=vector([x-TILE/2,y,z-TILE/2]);
+      return [base[0]+u+TILE/2,base[1]+v,base[2]+w+TILE/2];
+    };
+    return {base, point, vector, word, cell, page, shape:a.shape};
   };
-  const chunks = new Map(), find = match => kit.KIT_MODULES.find(match);
-  const asset = (role,style) => find(a=>a.role===role&&a.style===style);
-  const snap = x => Math.round(x*65536)/65536;
-  const roof = style => asset('roof',style);
-  const dome = fixture(roof(2),0);
-  dome('unbored dome axis',[2,2,2],[0,-1,0],.42,5,[0,1,0]);
-  const bored = fixture(roof(3),2);
-  const innerExit = .6*1.37+Math.sqrt(1.27**2-.8**2*1.37**2);
-  bored('overlapping dome cuts',[2,1.55,2],[.8,-.6,0],innerExit,5,
-    [-.8*innerExit/1.27,(-1.37+.6*innerExit)/1.27,0]);
-  bored('empty bored axis',[2,2,2],[0,-1,0],4,-1,null);
-  const slot = fixture(roof(5),4), seam = Math.round(1.90*65536)/65536;
-  slot('coplanar same-cell slot slab',[seam,2,.16],[0,-1,0],1.75,9,[0,1,0]);
-  slot('true slot wall',[2,.125,2],[-1,0,0],2-seam,9,[1,0,0]);
-  slot('exposed slot lip',[2,.25,2],[-1,0,0],2-seam,9,[Math.SQRT1_2,Math.SQRT1_2,0]);
-  const turned = fixture(roof(5),6,0,1);
-  turned('rotated coplanar slot slab',[3.84,2,seam],[0,-1,0],1.75,9,[0,1,0]);
-  const groin = fixture(find(a=>a.form==='groin-vault'),0,2);
-  const barrel = fixture(find(a=>a.form==='barrel-vault'),2,2);
-  groin('groin Z passage',[2,1,-.5],[0,0,1],5,-1,null,5);
-  groin('groin X passage',[-.5,1,2],[1,0,0],5,-1,null,5);
-  barrel('barrel Z passage',[2,1,-.5],[0,0,1],5,-1,null,5);
-  barrel('barrel side remains closed',[-.5,1,2],[1,0,0],.5,1,[-1,0,0]);
-  const {ARCH_RADIUS:r, ARCH_SPRING:s}=kit, diag=[Math.SQRT1_2,0,Math.SQRT1_2];
-  const cut = y => Math.sqrt(r*r-(y-s)**2);
-  for(const [y,x,z] of [[2.5,.3,1],[2.8,.05,2.15]]) {
-    const a=cut(y), joined=z-x<2*a, t=(2+a-(joined?x:z))*Math.SQRT2;
-    const n=joined?[-a/r,(s-y)/r,0]:[0,(s-y)/r,-a/r];
-    for(const reverse of [false,true]) {
-      groin(`groin ${joined?'overlapping voids':'solid between voids'} ${reverse?'XZ':'ZX'}`,
-        reverse?[z,y,x]:[x,y,z],diag,t,19,reverse?[n[2],n[1],n[0]]:n);
+  const norm = v => { const len=Math.hypot(...v); return v.map(w=>w/len); };
+  const cast = (name, f, local, direction, {t,n,weld,floor=false,solid=true,far=8,owner=f}={}) => {
+    const origin=f.point(local).map(Math.fround), dir=norm(f.vector(direction));
+    const want=owner && {cell:owner.cell,word:owner.word,kind:owner.shape.kind};
+    rays.push({name,origin,dir,solid,far,want,t:t??far,n:n&&f.vector(n),weld,floor});
+  };
+  const camera = (eye,look) => {
+    const [x,y,z]=look.map((v,i)=>v-eye[i]);
+    return {position:eye,yaw:Math.atan2(-x,-z),pitch:Math.atan2(y,Math.hypot(x,z))};
+  };
+  const scene = (name, fixtures, eye, look) => {
+    scenes[name]={pages:[...new Set(fixtures.map(f=>f.page))], camera:camera(eye,look)};
+  };
+
+  // Four signed pages meet at a world-space edge. Sample the exact junction,
+  // both sides of each face, and the same face without an adjoining slab.
+  const decks = [-1,0].flatMap(x=>[-1,0].map(z=>add(slab,[x,0,z])));
+  const d=decks[3], top=d.shape.hi[1];
+  for (const x of [-.03,0,.03,1]) for (const z of [-.03,0,.03,1]) {
+    const own=decks[(x<0?0:2)+(z<0?0:1)];
+    cast(`deck ${x},${z}`,d,[x,top+2.6,z],[0,-1,0],{t:2.6,n:[0,1,0],floor:true,
+      weld:x===0||z===0?3:1,owner:own});
+  }
+  const end=add(slab,[1,0,2]);
+  // Same page but empty neighboring cell: exposed lattice clip, not a weld.
+  cast('exposed slab boundary',end,[0,top+1,2],[0,-1,0],{t:1,weld:4});
+  scene('deck',decks,d.point([0,top+2.6,0]),d.point([0,top,0]));
+
+  for (const [label,cell] of [['negative',[-4,-1,-3]],['positive',[4,1,-3]]]) {
+    const f=add(mass,cell), p=f.shape;
+    for (const [feature,out] of [['face',[-1,0,0]],['edge',[-1,1,0]],['corner',[-1,1,-1]]]) {
+      const hit=out.map((v,i)=>v<0?p.lo[i]:v>0?p.hi[i]:p.c[i]);
+      const normal=norm(out), eye=hit.map((v,i)=>v+normal[i]*1.2);
+      cast(`${label} ${feature}`,f,eye,normal.map(v=>-v),{t:1.2,n:normal});
+    }
+    cast(`${label} clear miss`,f,[p.lo[0]-.2,p.hi[1]+.2,p.c[2]],[1,0,0],{owner:null,far:TILE+.4});
+  }
+
+  const vault = pick('vault', K.ARCH_X, a=>a.role==='vault');
+  const arch = add(vault,[-6,0,-4],3,1);
+  cast('vault longitudinal passage',arch,[2,3,-.4],[0,0,1],{owner:null,far:4.8});
+  cast('vault transverse passage',arch,[-.4,3,2],[1,0,0],{owner:null,far:4.8});
+  cast('vault intrados at crown',arch,[2,3,2],[0,1,0],{t:arch.shape.hi[1]-3-.08,n:[0,-1,0],far:1.2});
+
+  // Both ends of each declared bearing face receive a beam. The same patches
+  // on undeclared faces stay clear, including the ends of a turned, mirrored L.
+  for (const [pattern,cell,turn,mirror] of [['across',[-5,-1,6],0,0],['adjacent',[6,-1,6],1,1]]) {
+    const bridge=pick(`${pattern} transfer beam`,K.SLAB,a=>{
+      const m=a.anchorMask, adjacent=Boolean(m&5)&&Boolean(m&10);
+      return a.role==='corbel'&&a.loadFoot===0&&m!==0&&adjacent===(pattern==='adjacent');
+    });
+    const f=add(bridge,cell,turn,mirror);
+    for (const [face,normal] of grid.FACE.slice(0,4).entries()) for (const s of [.57,3.43]) {
+      const [x,,z]=normal, edge=v=>TILE/2+v*(TILE/2+.08);
+      const start=[x?edge(x):s,KIT_DECK-.25,z?edge(z):s];
+      const carries=Boolean(bridge.asset.anchorMask&(1<<face));
+      cast(`${pattern} transfer beam face ${face}, tangent ${s}`,f,start,normal.map(v=>-v),
+        carries?{far:.18,t:.08,n:normal}:{far:.18,owner:null});
     }
   }
-  const landing = fixture(asset('landing',1),4,2);
-  const nose=snap(.72), z=.96, grade=4/(4-.72), unit=Math.hypot(1,grade);
-  landing('flipped corbel top',[.46,2,z],[0,-1,0],2-(.25+kit.FLIGHT_GUARD-grade*(z-nose)),
-    11,[0,1/unit,grade/unit]);
-  const stair = fixture(asset('stair',1),-2);
-  const bits = new ArrayBuffer(4), ulp = new Uint32Array(bits), meter = new Float32Array(bits);
-  const run=(4-nose)/19;
-  for(let j=1;j<19;j++) for(const offset of [-16,-2,-1,0,1,2,16]) {
-    meter[0]=4-j*run; ulp[0]+=offset;
-    const top=4.25-j*3.75/18, bottom=top+3.75/18;
-    // Rounded geometry can put a ray on either adjoining tread, never in a gap.
-    const t=Math.abs(offset)<16?[top,bottom]:offset<0?top:bottom;
-    stair(`stair riser ${j} ulp ${offset}`,[2,4.5,meter[0]],[0,-1,0],t,14,null,5);
+
+  // Both SDF cells represent a single 25-tread flight. The hand-computed
+  // heights catch a false agreement between CPU and GPU if both become ramps.
+  const placements=[[-3,0,4],[3,0,4],[-3,0,-5],[3,-1,-5]];
+  for (let turn=0;turn<4;turn++) for (const mirror of [0,1]) {
+    // Asymmetry in the mirrored whole-column recipes below checks reflection
+    // separately; both handed stair sweeps still check the encoded word.
+    const [x,y,z]=placements[turn], cell=[x,y,z+mirror*3];
+    const f=add(flight,cell,turn,mirror), upper=add(landing,[cell[0],y+1,cell[2]],turn,mirror);
+    const eye=KIT_DECK+4.7, step=1/6, run=TILE/25;
+    for (let i=0;i<25;i++) {
+      const h=KIT_DECK+i*step, onPlane=Math.abs(h-TILE)<1e-8;
+      cast(`turn=${turn} mirror=${mirror} tread ${i}`,f,[2,eye,TILE-(i+.5)*run],[0,-1,0],
+        {t:eye-h,n:[0,1,0],floor:true,owner:h<TILE?f:upper});
+      // On the storey plane both halves may own the analytic surface.
+      if (onPlane) rays.at(-1).want=[f,upper].map(owner=>({cell:owner.cell,word:owner.word,kind:K.STAIR}));
+    }
+    if (turn===0 && !mirror) {
+      scene('stairs',[f,upper],f.point([2,KIT_DECK+2.7,6.6]),f.point([2,KIT_DECK+1.8,1.9]));
+      for (let i=1;i<25;i++) for (const offset of [-.00012,-.000002,0,.000002,.00012]) {
+        const hi=eye-KIT_DECK-i*step, lo=hi+step;
+        cast(`riser ${i} offset ${offset}`,f,[2,eye,TILE-i*run+offset],[0,-1,0],
+          {t:Math.abs(offset)<.00001?[lo,hi]:offset<0?hi:lo});
+        rays.at(-1).want=[f,upper].map(owner=>({cell:owner.cell,word:owner.word,kind:K.STAIR}));
+      }
+    }
   }
-  const canal=fixture(find(a=>a.role==='water'&&a.style===0&&a.water===15),6,2);
-  const bank=snap(2+1.04), level=snap(kit.KIT_WATER);
-  canal('coplanar same-cell water reaches',[bank,1,2],[0,-1,0],1-level,7,[0,1,0],4,false);
-  canal('water does not weld the stone bank',[3.5,level-.001,bank-.0004],[.6,0,.8],.0005,9,[0,0,-1]);
-  const bridge=fixture(asset('bridge',0),0,4);
-  bridge('open bridge rail bay',[2,.8,1],[-1,0,0],2,-1,null,2);
-  bridge('exposed bridge post face',[2,.8,2],[-1,0,0],2-snap(2-kit.BROAD_RADIUS-.02),0,[1,0,0],2);
-  const flight=fixture(asset('flight-high',0),0,6);
-  const cap=fixture(asset('flight-cap',0),0,6,0,1);
-  const exposed=fixture(asset('flight-high',0),2,6);
-  flight('welded flight below storey plane',[1.939094,3.999986,-1],[0,0,1],1,4,[0,0,-1]);
-  flight('welded flight on storey plane',[2,5,-1],[0,-1,1],Math.SQRT2,4,[0,0,-1]);
-  cap('landing above storey plane',[1.939094,.000014,-1],[0,0,1],1,9,[0,0,-1]);
-  exposed('flight lip with empty upper cell',[2,5,-1],[0,-1,1],Math.SQRT2,4,[0,Math.SQRT1_2,-Math.SQRT1_2]);
-  for(const c of chunks.values()) world.install(c);
-  const bindings = [0,1,2,4,5,20,21];
-  const buffer = (size,usage) => device.createBuffer({size,usage});
-  const size = expected.length*8*4;
-  const input = buffer(size,B.STORAGE|B.COPY_DST);
-  const output = buffer(size,B.STORAGE|B.COPY_SRC);
-  const read = buffer(size,B.COPY_DST|B.MAP_READ);
-  world.res[20]={buffer:input}; world.res[21]={buffer:output};
-  device.queue.writeBuffer(input,0,new Float32Array(rays));
-  const source = await (await fetch(new URL('sdf-scene.wgsl',route))).text();
-  const module = device.createShaderModule({code:`
-    const ARCH_SPRING=${kit.ARCH_SPRING}; const WINDOW_SILL=${kit.WINDOW_SILL};
-    const FLIGHT_GUARD=${kit.FLIGHT_GUARD};
-    ${source}
-    struct Ray { o:vec4f, d:vec4f }
-    struct Result { hit:vec4f, n:vec4f }
-    @group(0) @binding(20) var<storage,read> rays:array<Ray>;
-    @group(0) @binding(21) var<storage,read_write> results:array<Result>;
-    @compute @workgroup_size(1) fn check(@builtin(global_invocation_id) id:vec3u){
-      let a=rays[id.x]; let d=normalize(a.d.xyz); let h=trace(a.o.xyz,d,a.o.w,a.d.w!=0.);
-      if(h.word==0u){results[id.x].hit=vec4f(h.t,-1.,0.,0.);return;}
-      let s=dressed(shapes[h.op],h.word);
-      results[id.x].hit=vec4f(h.t,s.c.w,density(s,h.q,vec3<bool>(false)),0.);
-      results[id.x].n=vec4f(normal(h,d),0.);
-    }`});
-  const pipeline = await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'check'}});
-  const group = device.createBindGroup({layout:pipeline.getBindGroupLayout(0),
-    entries:bindings.map(binding=>({binding,resource:world.res[binding]}))});
-  const encoder = device.createCommandEncoder(), pass = encoder.beginComputePass({label:'ray readback'});
-  pass.setPipeline(pipeline); pass.setBindGroup(0,group); pass.dispatchWorkgroups(expected.length); pass.end();
-  encoder.copyBufferToBuffer(output,0,read,0,size);
-  device.queue.submit([encoder.finish()]);
-  await read.mapAsync(GPUMapMode.READ);
-  const raw = new Float32Array(read.getMappedRange());
-  const cases = expected.map((want,i)=>({want,got:Array.from(raw.slice(8*i,8*i+7))}));
-  read.unmap(); device.destroy();
-  return cases;
+
+  for (const [k,cell,turn,mirror,micro] of [[0,[-5,0,2],0,0,0],[1,[5,-1,1],1,1,3]]) {
+    const f=add(column,cell,turn,mirror,micro), p=f.shape;
+    const [x,,z]=p.c, y=p.lo[1]+.60*(p.hi[1]-p.lo[1]), shaft=p.arg+.006*micro;
+    for (const [name,h,r] of [['base',p.lo[1]+.075,sdf.COLUMN_CAP],['shaft',y,shaft],
+                               ['capital',p.hi[1]-.12,sdf.COLUMN_CAP]]) {
+      cast(`${k} whole column ${name}`,f,[x-.64,h,z],[1,0,0],{t:.64-r,n:[-1,0,0]});
+      if (!k) scene(`column-${name}`,[f],f.point([x-.95,h,z]),f.point([x,h,z]));
+    }
+    for (const [name,dx,hit] of [['blocked',-.026,true],['clear',.026,false]]) {
+      const [u,v,w]=f.point([x-shaft-RADIUS-dx,y,z]);
+      physics.push([`column ${k} capsule ${name}`, land => {
+        const clearance=land.clearance(u,w,v-.28,v+.28);
+        return {ok:Number.isFinite(clearance)&&(hit?clearance<-.015:clearance>.015),clearance};
+      }]);
+    }
+  }
+
+  const pool=add(water,[-5,-1,-1],1,1), [wx,,wz]=pool.shape.c;
+  const bedShape=recipe(water.asset).find(p=>p.kind!==K.WATER&&
+    Math.abs(p.hi[1]-KIT_WATER_BED)<.00002&&wx>p.lo[0]&&wx<p.hi[0]&&wz>p.lo[2]&&wz<p.hi[2]);
+  if (!bedShape) throw Error('Missing solid bed below water');
+  const wet=pool.point([wx,KIT_WATER,wz]), bed=pool.point([wx,KIT_WATER_BED,wz]);
+  cast('water interface',pool,[wx,KIT_WATER+.8,wz],[0,-1,0],{t:.8,solid:false,n:[0,1,0]});
+  cast('solid trace ignores water',pool,[wx,KIT_WATER+.8,wz],[0,-1,0],
+    {t:.8+KIT_WATER-KIT_WATER_BED,n:[0,1,0],floor:true,owner:{...pool,shape:bedShape}});
+  scene('water',[pool],pool.point([wx,KIT_WATER+1.25,wz]),wet);
+  physics.push(['walkable bed and non-solid water', land => {
+    const [x,y,z]=wet, surface=land.waterSurface(x,y-.05,z), floor=land.floor(x,z,y+.7,0,bed[1]-.1);
+    const clear=land.clear(x,y+.01,z,y+.45);
+    return {ok:Math.abs(surface-y)<.0002&&Math.abs(floor-bed[1])<.0002&&clear,surface,floor,clear};
+  }]);
+
+  const wetLantern=pick('wet lantern',K.WATER,a=>a.role==='lantern'&&a.corners.every(c=>c!==kit.SOLID));
+  const well=add(wetLantern,[-6,-1,-5]), [lx,,lz]=well.shape.c;
+  for(const solid of [true,false]) {
+    cast(`wet lantern shaft stays open (${solid?'solid':'visible'})`,well,[2,3.8,2],[0,-1,0],
+      {owner:null,far:4.1,solid});
+  }
+  cast('wet lantern basin remains wet',well,[lx,KIT_WATER+.8,lz],[0,-1,0],{t:.8,solid:false,n:[0,1,0]});
+
+  const land=new NativeLand(); for (const c of pages.values()) land.install(c);
+  const cpu = (a,hit) => {
+    const col=a.solid ? land.raycast(...a.origin,...a.dir,a.far) : null;
+    const floor=a.floor ? land.floor(a.origin[0],a.origin[2],a.origin[1],0,a.origin[1]-a.far) : null;
+    if (!hit.word) return {col,floor};
+    const local=a.origin.map((o,i)=>o+a.dir[i]*hit.t-cellBase(hit.cell[i]));
+    const water=hit.kind===K.WATER, [u,w]=sdf.recipeXZ(local[0],local[2],hit.word);
+    return {col,floor,atHit:distance(hit.word,...local,water),
+      atOp:primitiveDistance(hit.op,u,local[1],w,hit.word)};
+  };
+  window.jointFixtures = {pages,scenes,rays,cpu,physics:physics.map(([name,run])=>({name,...run(land)}))};
 }'''
-FIXTURES = '''async (route) => {
-  const load = file => import(new URL(file,route));
-  const { CityView, prepareCityView } = await load('city-render.min.js');
-  const { KIT_MODULES } = await load('kit-catalog.js');
-  const { cellIndex, packTile } = await load('world-native-grid.js');
-  const { COMPOUNDS, STATES, stateForAsset, fits } = await load('world-native-rules.js');
-  const canvas = document.querySelector('canvas');
-  const view = await CityView.create(canvas,false,await prepareCityView());
-  window.heldChunks = [];
-  window.sampleJoint = () => view.probeCenter();
-  const asset = (role,style=0,ports) => KIT_MODULES.find(a => a.role===role&&a.style===style&&(ports===undefined||a.ports===ports));
-  const packed = (role,style=0,turn=0,ports) => packTile(asset(role,style,ports).id,turn,0);
-  window.drawJoint = async (name, mode=1) => {
-    for(const c of heldChunks) view.drop(c);
-    const chunks = new Map();
-    function put(x,y,z,w) {
-      const cx=x>>3,cy=y>>3,cz=z>>3,k=[cx,cy,cz].join(',');
-      if(!chunks.has(k)) chunks.set(k,{cx,cy,cz,tiles:new Uint16Array(512)});
-      chunks.get(k).tiles[cellIndex(x&7,y&7,z&7)] = w;
+
+READBACK = r'''async (route) => {
+  const {SDFWorld} = await import(new URL('sdf-gpu.js',route));
+  const adapter = await navigator.gpu?.requestAdapter({powerPreference:'high-performance'});
+  if (!adapter) throw Error('No WebGPU adapter');
+  const device = await adapter.requestDevice();
+  const {pages,rays,cpu,physics}=jointFixtures;
+  const world = new SDFWorld(device, {});
+  const B=GPUBufferUsage, make=(size,usage)=>device.createBuffer({size,usage});
+  const count=rays.length, stride=12, size=count*stride*4;
+  const input=make(count*8*4,B.STORAGE|B.COPY_DST), output=make(size,B.STORAGE|B.COPY_SRC);
+  const read=make(size,B.COPY_DST|B.MAP_READ);
+  try {
+    for (const c of pages.values()) world.install(c);
+    device.queue.writeBuffer(input,0,new Float32Array(rays.flatMap(a=>[...a.origin,a.far,...a.dir,+a.solid])));
+    const url=new URL('sdf-scene.wgsl',route);
+    const response=await fetch(url,{signal:AbortSignal.timeout(10000)});
+    if (!response.ok) throw Error(`${url.pathname}: HTTP ${response.status}`);
+    const module=device.createShaderModule({label:'Joint readback',code:`${await response.text()}
+      struct Ray { o:vec4f, d:vec4f }
+      struct Result { hit:vec4f, n:vec4f, cell:vec4i }
+      @group(0) @binding(20) var<storage,read> rays:array<Ray>;
+      @group(0) @binding(21) var<storage,read_write> results:array<Result>;
+      @compute @workgroup_size(32) fn check(@builtin(global_invocation_id) id:vec3u){
+        if(id.x>=arrayLength(&rays)){return;}
+        let a=rays[id.x]; let d=normalize(a.d.xyz); let h=trace(a.o.xyz,d,a.o.w,a.d.w!=0.);
+        if(h.word==0u){results[id.x].hit=vec4f(h.t,-1.,0.,0.);return;}
+        let s=dressed(shapes[h.op],h.word);
+        let p=h.q+s.c.xyz;let edge=min(p,4.-p)<vec3f(.0008);let clip=clipAxes(s,h.q,edge);
+        let reverse=inverseWord(h.word);let u=turn(p,reverse);var weld=0u;
+        for(var i=0u;i<3u;i++){if(clip[i]){weld=max(weld,clipJoin(h,p,u,reverse,s.c.w==7.,i,edge[i]));}}
+        results[id.x].hit=vec4f(h.t,s.c.w,density(s,h.q,vec3<bool>(false)),f32(h.word));
+        results[id.x].n=vec4f(normal(h,d),f32(weld));
+        results[id.x].cell=vec4i(h.cell,i32(h.op));
+      }`});
+    const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error');
+    if(errors.length) throw Error(errors.map(e=>`${e.lineNum}:${e.linePos} ${e.message}`).join('\n'));
+    const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'check'}});
+    const bindings=[0,1,2,4,5].map(binding=>({binding,resource:world.res[binding]}));
+    bindings.push({binding:20,resource:{buffer:input}},{binding:21,resource:{buffer:output}});
+    const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:bindings});
+    const encoder=device.createCommandEncoder(), pass=encoder.beginComputePass({label:'joint readback'});
+    pass.setPipeline(pipeline); pass.setBindGroup(0,group); pass.dispatchWorkgroups(Math.ceil(count/32)); pass.end();
+    encoder.copyBufferToBuffer(output,0,read,0,size); device.queue.submit([encoder.finish()]);
+    await read.mapAsync(GPUMapMode.READ);
+    const raw=read.getMappedRange(), f=new Float32Array(raw), i=new Int32Array(raw);
+    const cases=rays.map((a,n)=>{
+      const j=n*stride, hit={t:f[j],kind:f[j+1],residual:f[j+2],word:f[j+3],
+        n:Array.from(f.subarray(j+4,j+7)),weld:f[j+7],cell:Array.from(i.subarray(j+8,j+11)),op:i[j+11]};
+      return {a,hit,cpu:cpu(a,hit)};
+    });
+    const {vendor,architecture,description}=adapter.info;
+    return {adapter:{vendor,architecture,description},cases,physics};
+  } finally {
+    if (read.mapState==='mapped') read.unmap();
+    world.destroy(); input.destroy(); output.destroy(); read.destroy(); device.destroy();
+  }
+}'''
+
+# Use the shipped render and texture-copy code, not a parallel test renderer.
+CAPTURE = r'''async (route) => {
+  const {createCaptureRenderer}=await import(new URL('city-view.js',route));
+  const renderer=await createCaptureRenderer();
+  let current;
+  window.snapJoint=async (name,mode) => {
+    const {pages,camera}=jointFixtures.scenes[name];
+    const width=161,height=129;
+    if (current!==name) {
+      renderer.load({camera,width,height,far:16,mobile:false},pages);
+      current=name;
     }
-    let eye, look;
-    if(name==='vault'||name==='switchback') {
-      const slots=COMPOUNDS[+(name==='switchback')][0];
-      for(let i=0;i<8;i++) {
-        const {id,turn}=STATES[slots[i].state].variants[0],q=i&3;
-        if(id) put(+ (q===1||q===2)-1,i>>2,+(q>=2),packTile(id,turn,0));
-      }
-      [eye,look] = name==='vault' ? [[-2.7,2.1,6.7],[.9,6.5,3.4]] : [[-.9,2.04,7.75],[-2,2.4,2.5]];
-    } else if(name==='canal') {
-      const canal=KIT_MODULES.find(a=>a.role==='water'&&a.water===5&&a.style===0).id;
-      if(!fits(stateForAsset(canal,1),stateForAsset(canal,3),1)) throw Error('Illegal canal fixture');
-      put(-1,0,0,packTile(canal,1,0)); put(0,0,0,packTile(canal,3,0));
-      eye=[-3.4,1.9,.25];look=[.1,.28,2.2];
-    } else if(name==='arcade') {
-      const gallery=asset('gallery',0,5).id,hall=asset('hall',2,5).id;
-      if(!fits(stateForAsset(gallery,0),stateForAsset(hall,0),2)) throw Error('Illegal arch fixture');
-      put(0,0,-1,packTile(gallery,0,0));put(0,0,0,packTile(hall,0,0));
-      eye=[2.13,1.77,-2.8];look=[1.94,1.9,2.7];
-    } else if(name==='deck') {
-      for(const x of [-1,0]) for(const z of [-1,0]) put(x,-1,z,packed('roof'));
-      eye=[0,3,0];look=[0,-3.75,0];
-    } else {
-      for(const x of [-1,0]) for(const z of [-1,0]) {
-        put(x,0,z,name==='pier-3'&&x===-1&&z===-1 ? packed('bridge') : packed('support',1,(x-z)&3));
-      }
-      eye=[1.8,1.35,1.5];look=[0,1.8,0];
-    }
-    heldChunks=[...chunks.values()];for(const c of heldChunks) view.install(c);
-    const dx=look[0]-eye[0],dy=look[1]-eye[1],dz=look[2]-eye[2];
-    view.pose({x:eye[0],y:eye[1],z:eye[2],yaw:Math.atan2(-dx,-dz),pitch:Math.atan2(dy,Math.hypot(dx,dz))});
-    view.setInspection(mode);
-    await view.world.prepareInspection(mode);
-    if(!view.draw(0,false)) throw Error('No fixture frame');
-    await view.device.queue.onSubmittedWorkDone();
-    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const start=passes.length;
+    const {rgba,render}=await renderer.render(mode);
+    const submissions=passes.slice(start);
+    let bytes=''; for (const b of rgba) bytes+=String.fromCharCode(b);
+    return {width,height,rgba:btoa(bytes),render,submissions,ray:await renderer.probe()};
   };
+  window.closeJoints=()=>renderer.close();
 }'''
 
 
@@ -210,201 +313,280 @@ def report(images, target):
         image.save(target / f'{slug}.png')
 
 
+def near(actual, target, epsilon):
+    if not isinstance(actual, (float, int)) or not isfinite(actual):
+        return False
+    return any(abs(actual - value) <= epsilon for value in (target if isinstance(target, list) else [target]))
+
+
+def validate_readbacks(result):
+    failures, groups = [], Counter()
+    error, residual = 0., 0.
+    for case in result['cases']:
+        a, hit, cpu = (case[k] for k in ('a', 'hit', 'cpu'))
+        name = a['name']
+        # Distances include almost tangent hits; density at the hit is much tighter.
+        valid = near(hit['t'], a['t'], .002)
+        owners = a['want'] if isinstance(a['want'], list) else [a['want']] if a['want'] else []
+        if owners:
+            valid &= any(all(hit[k] == owner[k] for k in ('kind', 'word', 'cell')) for owner in owners)
+            valid &= all(near(v, 0, .00015) for v in (hit['residual'], cpu.get('atHit'), cpu.get('atOp')))
+            valid &= near(sqrt(sum(n*n for n in hit['n'])), 1, .003) if all(isinstance(n, (int, float)) for n in hit['n']) else False
+            residual = max(residual, abs(hit['residual'] or 0))
+        else:
+            valid &= hit['word'] == 0 and hit['kind'] == -1
+        if a.get('n') is not None:
+            valid &= all(near(v, n, .003) for v, n in zip(hit['n'], a['n']))
+        if a.get('weld') is not None:
+            valid &= hit['weld'] == a['weld']
+        if a['solid']:
+            col = cpu.get('col')
+            if owners:
+                valid &= bool(col) and near(col['distance'], a['t'], .002)
+                valid &= bool(col) and any(col['word'] == o['word'] and
+                    [col['gx'],col['gy'],col['gz']] == o['cell'] for o in owners)
+                # A ray exactly on a representational tread boundary can hit either tread.
+                if col and not isinstance(a['t'], list):
+                    error = max(error, abs(hit['t'] - col['distance']))
+                    valid &= near(hit['t'], col['distance'], .002)
+            else:
+                valid &= col is None
+        if a['floor']:
+            valid &= near(cpu.get('floor'), a['origin'][1] - hit['t'], .002)
+        if not valid:
+            failures.append(case)
+        groups['stairs' if 'tread' in name or name.startswith('riser') else 'surfaces'] += 1
+    failures.extend(p for p in result['physics'] if not p['ok'])
+    for failure in failures[:20]:
+        print('FAIL', json.dumps(failure, ensure_ascii=True), flush=True)
+    assert not failures, f'{len(failures)} geometry/collision failures'
+    print(f"WebGPU {result['adapter']}: {groups['stairs']} stair rays, {groups['surfaces']} other rays, "
+          f"{len(result['physics'])} collision checks; max CPU/GPU depth delta {error:.6f} m, "
+          f"max GPU residual {residual:.6f} m.", flush=True)
+
+
+def uniform(image, color, tolerance=1):
+    return all(abs(v - c) <= tolerance for values, c in zip(image.getextrema(), color) for v in values)
+
+
+def op_color(op):
+    bits = (op*0x9e3779b1 + 0x85ebca6b) & 0xffffffff
+    bits = ((bits ^ (bits >> 16))*0x7feb352d) & 0xffffffff
+    bits ^= bits >> 15
+    return tuple(round(.23*255 + .71*((bits >> k) & 255)) for k in (0,8,16))
+
+
+def render_fixtures(page, route, images):
+    page.evaluate(CAPTURE, route)
+
+    def grab(name, mode, label=None):
+        r = page.evaluate('([fixture,mode])=>snapJoint(fixture,mode)', [name,mode])
+        pic = Image.frombytes('RGBA', (r['width'],r['height']), b64decode(r['rgba'])).convert('RGB')
+        suffix = ['inspect'] if 0 < mode < 8 else {
+            0: ['primary','occlusion','meter','present'],
+            17: ['inspectSurface','occlusion','inspectScreen'],
+            18: ['inspectSurface','inspectScreen'],
+            19: ['inspectSurface','occlusion','inspectScreen'],
+        }.get(mode, ['inspectDetail'])
+        passes = list(dict.fromkeys('/'.join(r['submissions']).split('/')))
+        assert [p for p in passes if p not in ('','probe','publishProbes')] == suffix, (mode,r['submissions'])
+        assert r['render']['passes'][-1] == suffix[-1], (mode,r['render'])
+        if mode in (0,17,19):
+            assert r['render']['historyReprojected'] and r['render']['historyBytes'] > 80, r['render']
+        assert r['ray']['status'] == 'hit' and abs(r['ray']['residual']) <= .00015, (name,mode,r['ray'])
+        images[label or f'{name} {mode}'] = pic
+        return pic, r['ray']
+
+    def center(pic):
+        return pic.getpixel((pic.width//2,pic.height//2))
+
+    try:
+        normals, ray = grab('deck',2,'deck normals')
+        assert uniform(normals,(128,255,128)), normals.getextrema()
+        assert all(near(v,n,.003) for v,n in zip(ray['normal'],(0,1,0))), ray
+        solids, ray = grab('deck',6,'deck solid IDs')
+        assert uniform(solids,op_color(ray['op']+1)), (ray,solids.getextrema())
+        primitive, _ = grab('deck',8,'deck primitive family')
+        assert uniform(primitive,(170,179,194)), primitive.getextrema()
+        weld, _ = grab('deck',12,'deck weld')
+        colors = set(weld.getdata())
+        assert center(weld) == (34,223,177), center(weld)
+        assert colors == {(34,223,177),(133,143,160)}, colors
+        print(f'WebGPU: all {normals.width*normals.height:,} deck pixels retain the upward normal and slab primitive.', flush=True)
+        deck, _ = grab('deck',1,'deck geometry')
+        cells, _ = grab('deck',3,'deck cell boundaries')
+        assert ImageStat.Stat(ImageChops.difference(deck,cells)).mean[0] > .1
+        ids, _ = grab('deck',5,'deck module IDs')
+        assert len({ids.getpixel((x,y)) for x in (60,100) for y in (45,85)}) == 4
+        for name, target in [('base',(101,140,255)),('shaft',(34,223,177)),('capital',(255,209,102))]:
+            image, hit = grab(f'column-{name}',23)
+            assert center(image) == target, (name,center(image),hit)
+        for mode in (0,4,7,8,9,10,11,13,14,15,16,17,18,19,20,21,22):
+            # Select an on-surface camera; shadow and probe views can be uniformly dark.
+            name = {14:'deck',21:'water',22:'column-shaft'}.get(mode,'stairs')
+            image, hit = grab(name,mode)
+            if mode == 4:
+                lo, hi = image.convert('L').getextrema()
+                assert lo < 35 and hi > 220, (lo,hi)
+            elif mode == 21:
+                assert center(image) != (48,52,59), (center(image),hit)
+        print('WebGPU: all 24 diagnostic pipelines submitted and produced readable surfaces.', flush=True)
+    finally:
+        page.evaluate('closeJoints()')
+
+
+def verify_game(page, route, mobile, images, shots):
+    requests = []
+    page.on('request', lambda req: requests.append(req.url))
+    mode = 'coverage' if mobile else 'geometry'
+    query = {'seed':'sun-court','no-pointer-lock':'','inspect':mode}
+    if not mobile:
+        query['debug'] = '1'
+    page.goto(route + ('zh/' if mobile else '') + '?' + urlencode(query))
+    page.locator('#game:is([data-state=ready],[data-state=error])').wait_for(state='attached',timeout=90000)
+    expect(page.locator('#game')).to_have_attribute('data-state','ready')
+    expect(page.locator('#inspect-sdf')).to_have_value(mode)
+    modes = page.locator('#inspect-sdf option').evaluate_all('o=>Object.fromEntries(o.map(x=>[x.value,+x.dataset.mode]))')
+    assert sorted(modes.values()) == list(range(24)), modes
+    assert {'normals','weld','primitive','coverage','column-assembly'} <= modes.keys(), modes
+    assert not any('diagnostics.min.js' in url for url in requests)
+    assert not page.evaluate('Boolean(window.strataCourtsDiagnostics)')
+    page.locator('#start-game').click()
+    page.wait_for_function('passes.length>0')
+    assert page.evaluate('expected => passes.every(p=>p===expected)', 'inspectDetail' if mobile else 'inspect')
+    pic = shot(page)
+    assert ImageStat.Stat(pic.convert('L')).stddev[0] > 10
+    images['generated world: ' + ('mobile' if mobile else 'desktop')] = pic
+    if not mobile:
+        page.keyboard.press('b')
+        expect(page.locator('#inspect-sdf')).to_have_value('normals')
+        page.keyboard.press('v')
+        expect(page.locator('#inspect-sdf')).to_have_value('lit')
+        page.keyboard.press('v')
+        expect(page.locator('#inspect-sdf')).to_have_value('normals')
+        page.keyboard.press('Shift+b')
+        expect(page.locator('#inspect-sdf')).to_have_value('geometry')
+    page.keyboard.press('Escape')
+    expect(page.locator('#pause-menu')).to_be_visible()
+    if mobile:
+        page.locator('#diagnostics-toggle').check()
+    expect(page.locator('#game-diagnostics')).to_be_visible()
+    expect(page.locator('#diagnostics-export')).to_be_enabled(timeout=30000)
+    assert any('diagnostics.min.js?v=' in url for url in requests)
+    page.locator('#inspect-sdf').select_option('weld')
+    expect(page.locator('#game')).to_have_attribute('data-inspect-view', 'weld')
+    expect(page.locator('#inspect-legend')).to_contain_text('跨单元相接' if mobile else 'Cross-cell continuation')
+    page.locator('#diagnostics-probe').click()
+    expect(page.locator('#diagnostics-status')).to_have_text('已取样中心射线。' if mobile else 'Center ray sampled.')
+    page.locator('#diagnostics-world summary').click()
+    expect(page.locator('#diagnostics-world')).to_contain_text('构建用时' if mobile else 'Build time')
+    page.locator('#diagnostics-render summary').click()
+    expect(page.locator('#diagnostics-render')).to_contain_text('inspectDetail')
+    with page.expect_download() as downloaded:
+        page.locator('#diagnostics-export').click()
+    snapshot = json.loads(downloaded.value.path().read_text(encoding='utf-8'))
+    assert snapshot['seed'] == 'sun-court' and snapshot['view'] == {'key':'weld','id':modes['weld']}, snapshot['view']
+    ray = snapshot['ray']
+    assert ray['status'] in ('hit','miss') and ray['steps'] > 0, ray
+    assert snapshot['render']['mode'] == modes['weld'] and len(snapshot['pose']['cameraMeters']) == 3
+    assert snapshot['scene']['districts']
+    if ray['status'] == 'hit':
+        assert snapshot['tileMatch'] is True and list(snapshot['model']['cell'].values()) == ray['cell'], snapshot['model']
+    timing = snapshot['world']['district']['generation']['timingMs']
+    assert (timing is None if mobile else timing['total'] >= timing['tiles'] >= 0), timing
+    expect(page.locator('#resume-game')).to_be_in_viewport()
+    if shots:
+        shots.mkdir(parents=True,exist_ok=True)
+        page.screenshot(path=shots/('diagnostics-zh-mobile.png' if mobile else 'diagnostics-en-desktop.png'))
+    page.locator('#diagnostics-toggle').uncheck()
+    expect(page.locator('#game-diagnostics')).to_be_hidden()
+    page.locator('#inspect-sdf').select_option('lit')
+    page.locator('#resume-game').click()
+    page.wait_for_function('passes.at(-1).endsWith("primary/occlusion/meter/present")')
+
+
+def verify_capture(page, route):
+    page.goto(route + '?seed=sun-court&debug=1&capture=1&no-pointer-lock')
+    page.wait_for_function("window.strataCourtsDiagnostics && document.querySelector('#game').dataset.state === 'ready'",
+                           timeout=90000)
+    result = page.evaluate('''async () => {
+      const api=window.strataCourtsDiagnostics;
+      const before=await api.describe();
+      try {
+        const camera={...before.camera,pitch:-Math.PI/2};
+        const {sceneId}=await api.prepare({width:161,height:129,radius:0,camera});
+        const options={sceneId,mode:'primitive'};
+        const [first, report, again]=await Promise.all([api.capture(options),api.inspect({sceneId}),api.capture(options)]);
+        return {width:first.width,height:first.height,png:first.png,same:first.png===again.png,
+          unchanged:JSON.stringify(before.camera)===JSON.stringify((await api.describe()).camera),report};
+      } finally { await api.close(); }
+    }''')
+    assert (result['width'],result['height']) == (161,129) and result['same'] and result['unchanged']
+    im = Image.open(BytesIO(b64decode(result['png']))).convert('RGB')
+    assert im.size == (161,129) and im.getpixel((80,64)) != (24,24,24)
+    snapshot = result['report']
+    ray = snapshot['ray']
+    assert ray['status'] == 'hit' and snapshot['tileMatch'] is True, ray
+    assert abs(ray['residual']) <= .00015 and len(snapshot['model']['asset']['corners']) == 8, snapshot['model']
+    assert list(snapshot['model']['cell'].values()) == ray['cell']
+    topology = snapshot['world']['district']['interfaces']['topology']['local']
+    for key in ('faces','edges','vertices'):
+        tally = topology[key]
+        assert tally['checked'] > 0 and tally['invalid'] == tally['mismatches'] == 0, (key,tally)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('base')
-    parser.add_argument('--chromium')
-    parser.add_argument('--shots', type=Path)
-    parser.add_argument('--readback-only', action='store_true')
+    parser.add_argument('--chromium', help='Path to a local Chromium executable')
+    parser.add_argument('--shots', type=Path, help='Directory for screenshots')
+    parser.add_argument('--readback-only', action='store_true', help='Run trace and collision checks only')
     args = parser.parse_args()
-    route = urljoin(args.base.rstrip('/')+'/', 'games/strata-courts/')
+    base = args.base.rstrip('/') + '/'
+    route = urljoin(base, 'games/strata-courts/')
     smoke = import_module('strata-courts-smoke')
     errors, images = [], {}
     with sync_playwright() as pw:
-        browser = smoke.launch_chromium(pw, args.chromium)
-        ctx = browser.new_context(viewport={'width': 721, 'height': 449}, reduced_motion='reduce')
-        ctx.add_init_script(MONITOR)
-        page = ctx.new_page()
-        smoke.watch_errors(page, errors)
-        page.route('**/__strata-joints', lambda r: r.fulfill(content_type='text/html', body='''
-            <style>body{margin:0}canvas{display:block;width:100vw;height:100vh}</style><canvas></canvas>'''))
-        page.goto(urljoin(args.base, '/__strata-joints'))
-        failures = []
-        stairs = 0
-        for case in page.evaluate(READBACK, route):
-            want, got = case['want'], case['got']
-            t, kind, density, _, *normal = got
-            depths = want['t'] if isinstance(want['t'], list) else [want['t']]
-            good = (any(abs(t-d) < .0001 for d in depths) and kind == want['kind'] and abs(density) < .0001
-                    and (want['n'] is None or all(abs(a-b) < .003 for a, b in zip(normal, want['n']))))
-            if not good or not want['name'].startswith('stair riser '):
-                print(f"{'PASS' if good else 'FAIL'} {want['name']}: "
-                      f"t={t:.7f}, op={kind:.0f}, d={density:.7f}, n={tuple(round(n, 5) for n in normal)}",
-                      flush=True)
-            elif good:
-                stairs += 1
-            if not good:
-                failures.append(case)
-        print(f'WebGPU: {stairs}/126 stair riser readbacks hit one of the adjoining treads.', flush=True)
-        assert not failures, failures
-        assert not errors, errors
-        if args.readback_only:
-            browser.close()
-            return
-        page.evaluate(FIXTURES, route)
-        for name in ('deck', 'vault', 'switchback', 'canal', 'arcade', 'pier'):
-            page.evaluate('([name,mode])=>drawJoint(name,mode)', [name, 2 if name == 'deck' else 1])
-            assert page.evaluate('passes.at(-1)') == 'inspect'
-            pic = shot(page)
-            if name == 'deck':
-                crop = pic.crop((290, 155, 431, 294))
-                extents = crop.getextrema()
-                assert all(abs(lo-axis) <= 1 and abs(hi-axis) <= 1
-                           for (lo, hi), axis in zip(extents, (128, 255, 128))), extents
-            else:
-                assert ImageStat.Stat(pic.convert('L')).stddev[0] > 15, name
-                images[name] = pic
-        page.evaluate('drawJoint("vault",3)')
-        cells = shot(page)
-        assert ImageStat.Stat(ImageChops.difference(images['vault'], cells)).mean[0] > .3
-        images['vault: cell boundaries'] = cells
-        for name, fixture, mode in [('RGB normals', 'vault', 2), ('zebra stripes', 'vault', 4),
-                                    ('module IDs', 'deck', 5), ('SDF solid IDs', 'arcade', 6),
-                                    ('depth false color', 'arcade', 7)]:
-            page.evaluate('([name,mode])=>drawJoint(name,mode)', [fixture, mode])
-            assert page.evaluate('passes.at(-1)') == 'inspect'
-            pic = shot(page)
-            if mode == 4:
-                lo, hi = pic.convert('L').getextrema()
-                assert lo < 35 and hi > 220, (lo, hi)
-            else:
-                diff = ImageChops.difference(pic.getchannel('R'), pic.getchannel('B'))
-                assert ImageStat.Stat(diff).mean[0] > 7, name
-            if mode == 5:
-                assert len({pic.getpixel((x, y)) for x in (320, 400) for y in (185, 265)}) == 4
-            images[name] = pic
-        inspection_passes = {17: 'inspectSurface/occlusion/inspectScreen',
-                             18: 'inspectSurface/inspectScreen', 19: 'inspectSurface/occlusion/inspectScreen'}
-        for mode in range(8, 24):
-            fixture = {8: 'deck', 9: 'deck', 20: 'deck', 21: 'canal', 22: 'pier-3', 23: 'pier-3'}.get(mode, 'vault')
-            page.evaluate('([fixture,mode])=>drawJoint(fixture,mode)', [fixture, mode])
-            assert page.evaluate('passes.at(-1)').endswith(inspection_passes.get(mode, 'inspectDetail')), mode
-            pic = shot(page)
-            center = pic.getpixel((pic.width // 2, pic.height // 2))
-            if mode == 8:
-                assert center == (170, 179, 194), center
-            elif mode == 9:
-                assert center == (185, 201, 217), center
-            elif mode == 20:
-                ray = page.evaluate('sampleJoint()')
-                assert ray['status'] == 'hit' and ray['word'] > 1 and ray['primitive'] == 9, ray
-                assert ray['normal'] == [0, 1, 0] and abs(ray['residual']) < .0001, ray
-                t = ray['steps'] / 16
-                assert all(abs(c - (a + (b - a) * t)) <= 1 for c, a, b in zip(center, (35, 36, 68), (22, 199, 174))), (center, ray)
-            elif mode == 21:
-                assert center not in ((24, 24, 24), (48, 52, 59)), center
-            elif mode in (22, 23):
-                assert center == ((255, 102, 92) if mode == 22 else (197, 123, 237)), center
-            images['mode ' + str(mode)] = pic
-        ctx.close()
-        for mobile in (False, True):
-            size = {'width': 390, 'height': 720} if mobile else {'width': 1080, 'height': 768}
-            ctx = browser.new_context(viewport=size, has_touch=mobile, reduced_motion='reduce')
+        browser = smoke.launch_chromium(pw,args.chromium)
+        try:
+            ctx = browser.new_context(viewport={'width':721,'height':449},reduced_motion='reduce')
             ctx.add_init_script(MONITOR)
             page = ctx.new_page()
-            smoke.watch_errors(page, errors)
-            requests = []
-            page.on('request', lambda req: requests.append(req.url))
-            query = '?seed=sun-court&no-pointer-lock' + ('&inspect=coverage' if mobile else '&debug=1&inspect=geometry')
-            page.goto(route + ('zh/' if mobile else '') + query)
-            expect(page.locator('#game')).to_have_attribute('data-state', 'ready', timeout=90000)
-            expect(page.locator('#inspect-sdf')).to_have_value('coverage' if mobile else 'geometry')
-            ids = page.locator('#inspect-sdf option').evaluate_all('options => options.map(o=>+o.dataset.mode)')
-            assert sorted(ids) == list(range(24)), ids
-            assert not any('diagnostics.min.js' in url for url in requests)
-            assert not page.evaluate('Boolean(window.strataCourtsDiagnostics)')
-            page.locator('#start-game').click()
-            page.wait_for_function('passes.length>0')
-            assert page.evaluate('expected => passes.every(p=>p===expected)', 'inspectDetail' if mobile else 'inspect')
-            pic = shot(page)
-            assert ImageStat.Stat(pic.convert('L')).stddev[0] > 10
-            images['generated world: ' + ('mobile' if mobile else 'desktop')] = pic
-            if not mobile:
-                page.keyboard.press('b')
-                expect(page.locator('#inspect-sdf')).to_have_value('normals')
-                page.keyboard.press('v')
-                expect(page.locator('#inspect-sdf')).to_have_value('lit')
-                page.keyboard.press('v')
-                expect(page.locator('#inspect-sdf')).to_have_value('normals')
-                page.keyboard.press('Shift+b')
-                expect(page.locator('#inspect-sdf')).to_have_value('geometry')
-            page.keyboard.press('Escape')
-            expect(page.locator('#pause-menu')).to_be_visible()
-            if mobile:
-                page.locator('#diagnostics-toggle').check()
-            expect(page.locator('#game-diagnostics')).to_be_visible()
-            expect(page.locator('#diagnostics-export')).to_be_enabled(timeout=30000)
-            assert any('diagnostics.min.js?v=' in url for url in requests)
-            page.locator('#inspect-sdf').select_option('column-assembly')
-            expect(page.locator('#inspect-legend')).to_contain_text('第四格敞开' if mobile else '3 quarters, 1 open')
-            page.locator('#diagnostics-probe').click()
-            expect(page.locator('#diagnostics-status')).to_have_text('已取样中心射线。' if mobile else 'Center ray sampled.')
-            expect(page.locator('#diagnostics-columns')).to_have_attribute('open', '')
-            expect(page.locator('#diagnostics-columns')).to_contain_text('已检查顶点' if mobile else 'Vertices checked')
-            page.locator('#diagnostics-world summary').click()
-            expect(page.locator('#diagnostics-world')).to_contain_text('构建用时' if mobile else 'Build time')
-            page.locator('#diagnostics-render summary').click()
-            expect(page.locator('#diagnostics-render')).to_contain_text('inspectDetail')
-            with page.expect_download() as downloaded:
-                page.locator('#diagnostics-export').click()
-            snapshot = json.loads(downloaded.value.path().read_text(encoding='utf-8'))
-            assert snapshot['seed'] == 'sun-court' and snapshot['view'] == {'key': 'column-assembly', 'id': 22}
-            assert snapshot['ray']['status'] in ('hit', 'miss') and snapshot['ray']['steps'] > 0
-            assert snapshot['render']['mode'] == 22 and len(snapshot['pose']['cameraMeters']) == 3
-            assert snapshot['scene']['districts'] and snapshot['columns']['district']['total'] > 0
-            if snapshot['ray']['status'] == 'hit':
-                ray_cell = snapshot['ray']['cell']
-                assert snapshot['tileMatch'] is True and list(snapshot['model']['cell'].values()) == ray_cell, snapshot['model']
-            timing = snapshot['world']['district']['generation']['timingMs']
-            assert (timing is None if mobile else timing['total'] >= timing['tiles'] >= 0), timing
-            expect(page.locator('#resume-game')).to_be_in_viewport()
-            if args.shots:
-                args.shots.mkdir(parents=True, exist_ok=True)
-                page.screenshot(path=args.shots / ('diagnostics-zh-mobile.png' if mobile else 'diagnostics-en-desktop.png'))
-            page.locator('#diagnostics-toggle').uncheck()
-            expect(page.locator('#game-diagnostics')).to_be_hidden()
-            page.locator('#inspect-sdf').select_option('lit')
-            page.locator('#resume-game').click()
-            page.wait_for_function('passes.at(-1).endsWith("primary/occlusion/meter/present")')
+            smoke.watch_errors(page,errors)
+            page.route('**/__strata-joints',lambda r:r.fulfill(content_type='text/html',body='<!doctype html>'))
+            page.goto(urljoin(base,'__strata-joints'))
+            page.evaluate(FIXTURES,route)
+            validate_readbacks(page.evaluate(READBACK,route))
+            assert not errors, errors
+            if args.readback_only:
+                return
+            render_fixtures(page,route,images)
             ctx.close()
-        ctx = browser.new_context(viewport={'width': 390, 'height': 720}, reduced_motion='reduce')
-        ctx.add_init_script(MONITOR)
-        page = ctx.new_page()
-        smoke.watch_errors(page, errors)
-        page.goto(route + '?seed=sun-court&debug=1&capture=1&no-pointer-lock')
-        page.wait_for_function("window.strataCourtsDiagnostics && document.querySelector('#game').dataset.state === 'ready'")
-        assert page.evaluate('''async () => {
-          const api = window.strataCourtsDiagnostics;
-          const before = await api.describe();
-          const {sceneId} = await api.prepare({width:161,height:129,radius:0,
-            camera:{position:[14,2,22],yaw:Math.PI/4,pitch:0}});
-          const options = {sceneId,mode:'column-assembly'};
-          const [first, report, again] = await Promise.all([
-            api.capture(options), api.inspect({sceneId,vertex:[3,0,5]}), api.capture(options)
-          ]);
-          const after = await api.describe();
-          await api.close();
-          return first.width === 161 && first.height === 129 && first.png.startsWith('iVBOR') && first.png === again.png &&
-            report.columns.selected.status === 'open-three-quarter' && report.columns.selected.quarters[0].asset.id === 51 &&
-            report.columns.selected.faces.every(f => f.status === 'compatible') && report.tileMatch &&
-            JSON.stringify(before.camera) === JSON.stringify(after.camera);
-        }''')
-        ctx.close()
-        browser.close()
+            assert not errors, errors
+            for mobile in (False,True):
+                size = {'width':390,'height':720} if mobile else {'width':1080,'height':768}
+                ctx = browser.new_context(viewport=size,has_touch=mobile,reduced_motion='reduce')
+                ctx.add_init_script(MONITOR)
+                page = ctx.new_page()
+                smoke.watch_errors(page,errors)
+                verify_game(page,route,mobile,images,args.shots)
+                ctx.close()
+            ctx = browser.new_context(viewport={'width':390,'height':720},reduced_motion='reduce')
+            ctx.add_init_script(MONITOR)
+            page = ctx.new_page()
+            smoke.watch_errors(page,errors)
+            verify_capture(page,route)
+            ctx.close()
+        except Exception:
+            if errors:
+                print('Browser errors:', *errors, sep='\n', flush=True)
+            raise
+        finally:
+            browser.close()
     assert not errors, errors
     if args.shots:
-        report(images, args.shots)
-    print('WebGPU: certified joints, 24 views, desktop/mobile column inspection, and fixed-pose capture passed.')
+        report(images,args.shots)
+    print('WebGPU: desktop/mobile diagnostics, live export and deterministic detached capture passed.')
 
 
 if __name__ == '__main__':

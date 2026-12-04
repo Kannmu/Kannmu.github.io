@@ -55,6 +55,14 @@ Run the [CLI tests](strata-courts-capture-test.py) with `python -B scripts/games
 
 The HTML starts the district worker and device request in parallel. [Streaming](../../docs/games/strata-courts/stream-native.js) prioritizes collision at XYZ joins. The plan and [soundscape](../../docs/games/strata-courts/soundscape.js) read the same modules as the GPU. Sound starts only after a player gesture. `strata-courts-origin-ready`, `strata-courts-first-submit` and `strata-courts-first-gpu-frame` distinguish worker completion, submission and GPU completion in browser performance traces.
 
+### Compute-only rendering / 纯计算渲染
+
+Primary and secondary rays intersect analytic fields directly, with chunk and octant skipping. No tessellation, triangle BVH, vertex/index buffers, depth attachment, raster shadow maps or fullscreen draw are part of the world renderer. The last compute pass writes to the canvas storage texture. Prototype data and light probes are lookup data, not surface texture maps. The 2D plan and HTML controls are separate from the 3D image.
+
+The first desktop quality step reduces only the AO, bounce and shadow field; depth, silhouette and geometric normals stay full resolution. The light field is reprojected and reconstructed with normal/depth-aware filtering. Subsequent steps can reduce the primary resolution too. The governor measures submission-to-completion during movement, not the display's refresh interval.
+
+To separate a suspected geometry defect from lighting, replay the same camera in `normals`, `weld`, `entry`, `direct`, `indirect`, and `occlusion`. The browser scene smoke rejects raster pipelines, render passes, mesh buffers and draw calls before the game starts. For numerical history/visibility tests set `STRATA_DAWN` to the ESM URL of an installed standalone Dawn `webgpu` package; this is test-only and does not add a browser dependency.
+
 ### Cursor-safe QA / 浏览器测试防抢鼠标
 
 On 2026-12-01, background Chromium tests for Strata Courts locked the real Windows cursor inside their hidden 1280×800 and 1440×900 viewports. Playwright clicks can pass `isTrusted`, and `headless` is not desktop isolation.

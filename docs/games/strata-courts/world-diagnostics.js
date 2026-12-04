@@ -212,6 +212,7 @@ function districtSnapshot(place, chunk, core, { boundary, byDirection, topology 
     // These are actual generator-job deltas, not timings or a measure of output complexity.
     generation: solve || chunk.generationTimings ? { observations: optionalMetric(solve?.observations),
       propagations: optionalMetric(solve?.propagations), backtracks: optionalMetric(solve?.backtracks), restarts: optionalMetric(solve?.restarts),
+      regionsByDimension: solve?.stages ? Array.from(solve.stages) : null,
       macroCacheMisses: optionalMetric(solve?.macroObservations), solverCacheHits: optionalMetric(solve?.boundaryHits),
       timingMs: generationTiming(chunk.generationTimings) } : null };
 }
@@ -264,9 +265,8 @@ function collisionSnapshot(land, explorer) {
   return result;
 }
 
-// A district has 512 words and six 8x8 interfaces. Scan only those pages;
-// installed tile arrays never change in place. Keep a few recent summaries so
-// streaming changes or stepping back across the last edge need not rescan them.
+// Tile arrays are immutable; cache each local summary independently of the
+// 26-page halo used by the face, edge and corner comparisons.
 export function createWorldDiagnostics() {
   const cores = new Map();
   let lastBoundary, lastColumnScan;

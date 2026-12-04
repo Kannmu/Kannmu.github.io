@@ -409,7 +409,7 @@ function updateRipples(now) {
 
 function streamMotion(axes, extended) {
   const { yaw, vx, vy, vz, footY: y } = explorer;
-  const motion = { yaw, pitch: explorer.pitch, vx, vy, vz, y, extended };
+  const motion = { yaw, pitch: explorer.pitch, eyeY:explorer.cameraY, vx, vy, vz, y, extended };
   if (!axes || (!axes.side && !axes.forward)) return motion;
   // Intent leads actual velocity on reversals and when an unloaded edge blocks walking.
   const speed = (axes.run ? 3.9 : 2.6) / Math.max(1, Math.hypot(axes.side, axes.forward));

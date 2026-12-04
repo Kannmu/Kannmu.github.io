@@ -1,115 +1,65 @@
-import { KIT_MODULES } from './kit-catalog.js';
-import { SIZE, FACE, cellIndex, packTile, tileId, tileTurn } from './world-native-grid.js';
-import { at, unit, seedWord } from './world-native-hash.js';
-import { STATES, stateForAsset } from './world-native-rules.js';
-import { macroField, MACRO_NAMES, influence } from './world-native-macro.js';
-import { integerCache } from './world-native-cache.js';
-import { scaffold } from './world-native-scaffold.js';
-import { structuralWave } from './world-native-support.js';
-import { selectSpawn } from './world-native-spawn.js';
-import { summarizeDistrict } from './world-native-summary.js';
-export { decodeTile } from './world-native-codec.js';
-export const stateForTile=word=>stateForAsset(word?tileId(word):0,tileTurn(word));
-const degree=Uint8Array.of(0,1,1,2,1,2,2,3,1,2,2,3,2,3,3,4);
-const sideLight=Uint8Array.from(STATES,s=>s.role==='air'?10:s.openPier||['bridge','terrace','court','water','roof'].includes(s.role)?7:1);
-const roleWeight={air:90,roof:3.5,water:4,stair:28,landing:24,bridge:18,hall:5.8,arcade:5.4,gallery:5.2,terrace:3.5,court:3.2,mass:1.5,support:1.9};
-const connectedRoles=new Set(['hall','arcade','gallery','stair','bridge','landing','court','terrace']);
-const weights=MACRO_NAMES.map((_,macro)=>Float64Array.from(STATES,s=>{
-  const base=roleWeight[s.role]??[1,.12,1.3,1.7,2.1][degree[s.ports]];
-  const ports=degree[s.ports],vertical=s.up==='flight'||s.down==='flight';
-  const connectivity=ports===1&&!vertical?.22:ports>=3?1.32:1;
-  const route=connectedRoles.has(s.role)?1.16:1;
-  return base*connectivity*route*(.82+.18*influence(s.role==='mass'?'solid':s.role,macro));
-}));
-// One fixed-size world cache per worker. Holding an interleaved iterator from
-// a previous seed is harmless: its closure retains its own context until done.
+import {SIZE,FACE,cellIndex,packTile,tileId,tileTurn,tileMirror} from './world-native-grid.js';
+import {at,seedWord} from './world-native-hash.js';
+import {STATES,stateForAsset,RULE_STATS} from './world-native-rules.js';
+import {regionCache} from './world-native-cache.js';
+import {macroField,MACRO_NAMES} from './world-native-macro.js';
+import {structuralWave,prior} from './world-native-support.js';
+import {selectSpawn} from './world-native-spawn.js';
+import {summarizeDistrict} from './world-native-summary.js';
+export {decodeTile} from './world-native-codec.js';
+export const stateForTile=w=>stateForAsset(tileId(w),tileTurn(w),tileMirror(w));
+export const COMPUTE_SIZE=8;
+const K=COMPUTE_SIZE, dim=m=>(m&1)+(m>>1&1)+(m>>2), axisBits=[1,4,2];
 let active;
-function world(word) {
-  if(active?.word===word) return active;
-  const macro=macroField(word), model=scaffold(word,macro);
-  const cells=integerCache(16), codes=integerCache(15), sky=integerCache(14,Uint8Array);
-  const stats={observations:0,domainIntersections:0,detailObservations:0};
-  const macroAt=(x,y,z)=>macro.get(Math.floor(x/8),Math.floor(y/8),Math.floor(z/8));
-  const solveId=structuralWave(cells,(options,x,y,z)=>{
-    const w=weights[macroAt(x,y,z)];let total=0;
-    for(let i=0;i<options.length;i++) for(let b=options[i];b;b&=b-1) total+=w[i*32+31-Math.clz32(b & -b)];
-    if(!total) throw new Error(`Unextendible domain at ${x},${y},${z}`);
-    let pick=unit(at(word,x,y,z,193971))*total;stats.observations++;
-    for(let i=0;i<options.length;i++) for(let b=options[i];b;b&=b-1) {
-      const s=i*32+31-Math.clz32(b & -b);if((pick-=w[s])<=0) return s;
+function world(word){
+  if(active?.word===word)return active;
+  const macro=macroField(word),cache=regionCache(1024);
+  // Each axis alternates a separator and an open interval. An open interval
+  // requests its two endpoints; recursion strictly decreases dimension. One
+  // dual separator contains both primal samples of a length-three support law.
+  function* region(bx,by,bz,mask,stats){
+    const key=`${bx}/${by}/${bz}/${mask}`,hit=cache.get(key);
+    if(hit){if(mask!==7)stats.boundaryHits++;return hit;}
+    const blocks=[bx,by,bz],o=blocks.map((b,a)=>b*K+Number(!!(mask&axisBits[a]))),lengths=axisBits.map(bit=>mask&bit?K-1:1);
+    const sides=new Array(6);
+    for(let d=0;d<6;d++){
+      const a=d===1||d===3?0:d>=4?1:2,bit=axisBits[a];if(!(mask&bit))continue;
+      const b=blocks.slice();if(FACE[d][a]>0)b[a]++;
+      sides[d]=yield*region(b[0],b[1],b[2],mask^bit,stats);
     }
-    throw new Error('Invalid observation weights');
-  },stats,model);
-  const solve=(x,y,z)=>STATES[solveId(x,y,z)];
-  const exposure=sky.memo((x,y,z)=>{
-    let score=0;
-    for(let d=0;d<4;d++) {
-      const step=FACE[d]; score+=sideLight[solveId(x+step[0],y,z+step[2])];
-    }
-    for(let i=1;i<=3 && solve(x,y+i,z).role==='air';i++) score+=16>>i;
-    return score;
-  });
-  const detail=codes.memo((x,y,z)=>{
-    const s=solve(x,y,z); if(s.role==='air') return 0;
-    let v=s.variants.length===1?s.variants[0]:null;
-    if(!v) {
-      // All socket decoration has already propagated. Only interchangeable
-      // meshes remain; lighting cannot change an aperture or a load patch.
-      const light=exposure(x,y,z)/54, salt=at(word,x,y,z,35153831);
-      let best=Infinity;
-      for(let i=0;i<s.variants.length;i++) {
-        const candidate=s.variants[i],asset=KIT_MODULES[candidate.id];
-        let w=1.6-Math.abs((candidate.style%3)/2-light);
-        if(asset.hand) {const step=FACE[(candidate.turn+(asset.hand==='left'?3:1))&3];w*=.7+exposure(x+step[0],y,z+step[2])/54;}
-        const score=-Math.log((at(salt,i,0,0,982737)+1)/4294967297)/w;
-        if(score<best){best=score;v=candidate;}
-      }
-    }
-    // A vertex belongs to the lattice, not to the tile or its rotation.
-    let corners=0;
-    if(v.support==='four-column' || s.role==='flight-mid') for(let j=0;j<4;j++) {
-      let dx=j&1,dz=j>>1;
-      for(let r=0;r<v.turn;r++) [dx,dz]=[1-dz,dx];
-      corners|=(at(word,x+dx,y,z+dz,73249)>>>31)<<j;
-    }
-    stats.detailObservations++; return packTile(v.id,v.turn,corners|(at(word,x,y,z,28873)>>>30)<<4);
-  });
-  active={word,solve,detail,cells,macro,stats};return active;
-}
-export function* generateDistrictSteps(seed,cx,cz,cy=0,{home=true,debug=false}={}) {
-  for(const n of [cx,cy,cz]) if(!Number.isSafeInteger(n) || Math.abs(n)>Math.floor((Number.MAX_SAFE_INTEGER-1024)/32)) throw new RangeError('District exceeds exact world coordinates');
-  let baseline=debug?performance.now():0;
-  const {solve,detail,stats,cells,macro}=world(seedWord(seed));
-  const start={...stats},hits=cells.hits,misses=macro.cache.misses,ox=cx*SIZE,oy=cy*SIZE,oz=cz*SIZE;
-  const tiles=new Uint16Array(SIZE**3),states=home?new Array(tiles.length):null;
-  const setup=debug?performance.now()-baseline:0;
-  let tileMs=0;
-  for(let y=0;y<SIZE;y++) {
-    if(debug) baseline=performance.now();
-    for(let z=0;z<SIZE;z++) for(let x=0;x<SIZE;x++) {
-      const a=ox+x,b=oy+y,c=oz+z,i=cellIndex(x,y,z);if(home) states[i]=solve(a,b,c);tiles[i]=detail(a,b,c);
-    }
-    if(debug) tileMs+=performance.now()-baseline;
-    yield;
+    const locked=(x,y,z,d)=>{
+      const side=sides[d];if(!side)return -1;const f=FACE[d];return side.values[o[0]+x+f[0]-side.o[0]+side.n[0]*(o[2]+z+f[2]-side.o[2]+side.n[2]*(o[1]+y+f[1]-side.o[1]))];
+    };
+    const m=macro.get((o[0]+lengths[0]/2)/K,(o[1]+lengths[1]/2)/K,(o[2]+lengths[2]/2)/K);
+    const values=yield*structuralWave({lengths,locked,seed:word,origin:o,weights:prior(m),stats,boundary:mask!==7});
+    const result={o,n:lengths,values};cache.put(key,result);
+    stats.stages[dim(mask)]++;yield;return result;
   }
-  if(debug) baseline=performance.now();
-  const spawn=home ? selectSpawn(states,(x,y,z)=>solve(ox+x,oy+y,oz+z)) : null;
-  const afterSpawn=debug?performance.now():0;
-  const name=MACRO_NAMES[macro.get(cx,cy,cz)];
-  const afterTheme=debug?performance.now():0;
-  const result={cx,cz,cy,tiles,spawn,macro:name,...summarizeDistrict(tiles),solve:{states:STATES.length,
-    observations:stats.observations-start.observations,detailObservations:stats.detailObservations-start.detailObservations,
-    domainIntersections:stats.domainIntersections-start.domainIntersections,macroObservations:macro.cache.misses-misses,boundaryHits:cells.hits-hits}};
-  if(debug) {
-    // Time only active phases, excluding any suspension at an iterator yield.
-    // The final theme lookup is separate from macro work triggered by tiles.
-    const spawnMs=home?afterSpawn-baseline:null,themeLookup=afterTheme-afterSpawn,summary=performance.now()-afterTheme;
-    result.generationTimings={setup,tiles:tileMs,spawn:spawnMs,themeLookup,summary,total:setup+tileMs+(spawnMs??0)+themeLookup+summary};
+  return active={word,region,macro};
+}
+export function* generateDistrictSteps(seed,cx,cz,cy=0,{home=true,debug=false}={}){
+  for(const n of [cx,cy,cz])if(!Number.isSafeInteger(n)||Math.abs(n)>Math.floor((Number.MAX_SAFE_INTEGER-1024)/32))throw RangeError('District exceeds exact world coordinates');
+  const start=performance.now(),w=world(seedWord(seed)),tiles=new Uint16Array(SIZE**3),states=home?new Array(tiles.length):null;
+  const stats={states:STATES.length,observations:0,propagations:0,backtracks:0,restarts:0,boundaryHits:0,macroObservations:0,stages:[0,0,0,0]},misses=w.macro.cache.misses;
+  const setup=debug?performance.now()-start:0;let tileMs=0;
+  const ox=cx*SIZE,oy=cy*SIZE,oz=cz*SIZE;
+  for(let by=Math.floor(oy/K);by<=Math.floor((oy+SIZE-1)/K);by++)for(let bz=Math.floor(oz/K);bz<=Math.floor((oz+SIZE-1)/K);bz++)for(let bx=Math.floor(ox/K);bx<=Math.floor((ox+SIZE-1)/K);bx++)for(const mask of [0,1,2,4,3,5,6,7]){
+    const gen=w.region(bx,by,bz,mask,stats);let now=debug?performance.now():0,r;
+    while(!(r=gen.next()).done){if(debug)tileMs+=performance.now()-now;yield;now=debug?performance.now():0;}
+    const {o,n,values}=r.value;
+    for(let y=0;y<n[1];y++)for(let z=0;z<n[2];z++)for(let x=0;x<n[0];x++){
+      const ax=o[0]+x,ay=o[1]+y,az=o[2]+z,i=ax-ox,j=ay-oy,k=az-oz;if(i<0||i>=SIZE||j<0||j>=SIZE||k<0||k>=SIZE)continue;
+      const s=STATES[values[x+n[0]*(z+n[2]*y)]],idx=cellIndex(i,j,k);if(states)states[idx]=s;
+      const h=at(w.word,ax,ay,az,37289),v=s.variants[h%s.variants.length];tiles[idx]=packTile(v.id,v.turn,h>>>27,v.mirror);
+    }
+    if(debug)tileMs+=performance.now()-now;
   }
-  return result;
+  let t=debug?performance.now():0;const spawn=home?selectSpawn(states):null,spawnMs=debug&&home?performance.now()-t:null;
+  t=debug?performance.now():0;const fields=w.macro.get(cx,cy,cz),macro=MACRO_NAMES[fields.indexOf(Math.max(...fields))],themeLookup=debug?performance.now()-t:0;
+  stats.macroObservations=w.macro.cache.misses-misses;t=debug?performance.now():0;
+  const p={cx,cy,cz,tiles,spawn,macro,macroField:fields,solve:stats,...summarizeDistrict(tiles)};
+  if(debug){const summary=performance.now()-t;p.generationTimings={setup,tiles:tileMs,spawn:spawnMs,themeLookup,summary,total:setup+tileMs+(spawnMs??0)+themeLookup+summary};}
+  return p;
 }
-export function generateDistrict(...args) {
-  const steps=generateDistrictSteps(...args);
-  for(let r=steps.next();;r=steps.next()) if(r.done) return r.value;
-}
-export {generateDistrict as generateNativeDistrict,generateDistrictSteps as generateNativeDistrictSteps};
+export function generateDistrict(...args){const g=generateDistrictSteps(...args);let r;do{r=g.next();}while(!r.done);return r.value;}
+export {generateDistrict as generateNativeDistrict,generateDistrictSteps as generateNativeDistrictSteps,RULE_STATS};

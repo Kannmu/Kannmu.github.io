@@ -51,7 +51,7 @@ export class WalkingLand {
   }
 
   at(x, z, y = 0) {
-    return this.chunks.get(coord(Math.floor(x / WIDTH), Math.floor(z / WIDTH), bandAt(y + GEOMETRY_EPSILON)));
+    return this.chunks.get(coord(bandAt(x), bandAt(z), bandAt(y + GEOMETRY_EPSILON)));
   }
 
   clear(x, foot, z, head = foot + HEAD) {
@@ -59,10 +59,10 @@ export class WalkingLand {
   }
 
   hasCollision(x, z, cy) {
-    const maxX = Math.floor((x + RADIUS) / WIDTH), maxZ = Math.floor((z + RADIUS) / WIDTH);
-    for (let iz = Math.floor((z - RADIUS) / WIDTH); iz <= maxZ; iz++) {
-      for (let ix = Math.floor((x - RADIUS) / WIDTH); ix <= maxX; ix++) {
-        const u = x - ix * WIDTH, v = z - iz * WIDTH;
+    const maxX = bandAt(x + RADIUS), maxZ = bandAt(z + RADIUS);
+    for (let iz = bandAt(z - RADIUS); iz <= maxZ; iz++) {
+      for (let ix = bandAt(x - RADIUS); ix <= maxX; ix++) {
+        const u = x - bandBase(ix), v = z - bandBase(iz);
         if (distanceSquared(u, v, 0, 0, WIDTH, WIDTH) < RADIUS_SQUARED - SWEEP_EPSILON &&
             !this.detailed(this.columns.get(coord(ix, iz)), cy)) return false;
       }
@@ -297,10 +297,12 @@ export class Explorer {
     if (this.grounded) {
       const tread = (u,v) => land.stepFloor ? land.stepFloor(u,v,foot + STEP,foot) : land.floor(u,v,foot + STEP,0,foot);
       floor = tread(x + dx, z + dz);
-      if (hit < 1 && !(floor > foot + GEOMETRY_EPSILON)) {
-        // A riser first touches the capsule nose, before its centre reaches the tread.
+      if ((hit < 1 || floor === undefined) && !(floor > foot + GEOMETRY_EPSILON)) {
+        // Until the centre reaches a riser, a rounded nosing may support just
+        // the toe. Keep checking that toe after the first successful step.
         const lead = BODY_RADIUS / Math.hypot(dx, dz);
-        floor = tread(x + dx * (1 + lead), z + dz * (1 + lead));
+        const toe = tread(x + dx * (1 + lead), z + dz * (1 + lead));
+        if (toe !== undefined) floor = toe;
       }
       if (floor > foot + GEOMETRY_EPSILON) {
         // Stay on the loaded part of a flight until the next band has headroom data.

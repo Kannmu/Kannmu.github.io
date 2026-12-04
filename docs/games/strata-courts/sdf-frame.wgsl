@@ -7,30 +7,86 @@
 @group(0) @binding(17) var aoField:texture_2d<f32>;
 @group(0) @binding(18) var screen:texture_storage_2d<rgba8unorm,write>;
 @group(0) @binding(19) var<storage,read_write> exposure:array<f32>;
+@group(0) @binding(21) var previousScene:texture_2d<f32>;
+@group(0) @binding(22) var previousField:texture_2d<f32>;
+struct HistoryPose{project:mat4x4f,eye:vec4f}
+@group(0) @binding(23) var<uniform> prev:HistoryPose;
 
 fn signNotZero(v:vec2f)->vec2f{return select(vec2f(-1.),vec2f(1.),v>=vec2f(0.));}
 fn oct(n:vec3f)->vec2f{let p=n.xy/(abs(n.x)+abs(n.y)+abs(n.z));return select((1.-abs(p.yx))*signNotZero(p),p,n.z>=0.);}
 fn unOct(p:vec2f)->vec3f{let n=vec3f(p,1.-abs(p.x)-abs(p.y));return normalize(vec3f(n.xy-signNotZero(n.xy)*max(0.,-n.z),n.z));}
-fn waterNormal(pos:vec3f)->vec3f{var slope=vec2f(0);for(var i=0u;i<4u;i++){let r=cam.ripple[i];let age=cam.front.w-r.w;if(age<0.||age>=3.5||abs(pos.y-r.y)>.10){continue;}let d=pos.xz-r.xz;let len=length(d);let wave=len-age*1.1;slope+=d/max(.01,len)*(.10*cos(18.*wave)*exp(-9.*wave*wave-1.6*age));}return normalize(vec3f(slope.x,1,slope.y));}
+fn waterNormal(pos:vec3f)->vec3f{
+  let uv=(pos.xz+32.*vec2f(cam.ring.xz%4))*.049087385;let t=cam.front.w;
+  var slope=vec2f(.010,.004)*cos(dot(uv,vec2f(37,13))+t*.74)+vec2f(-.004,.008)*sin(dot(uv,vec2f(-21,45))-t*.57);
+  for(var i=0u;i<4u;i++){let r=cam.ripple[i];let age=t-r.w;if(age<0.||age>=3.5||abs(pos.y-r.y)>.10){continue;}let d=pos.xz-r.xz;let len=length(d);let wave=len-age*1.1;slope+=d/max(.01,len)*(.10*cos(18.*wave)*exp(-9.*wave*wave-1.6*age));}
+  return normalize(vec3f(slope.x,1,slope.y));
+}
 fn waterReflectance(rd:vec3f,n:vec3f)->f32{return .035+.965*pow(1.-clamp(dot(-rd,n),0.,1.),5.);}
-fn reflected(ro:vec3f,rd:vec3f)->f32{let h=trace(ro,rd,28.,true);if(h.word==0u){return sky(rd);}if(shapes[h.op].c.w==8.){return 2.2;}return .62*indirect(ro+rd*h.t,normal(h,rd));}
-fn haze(t:f32)->f32{let d=max(t-8.,0.);return 1.-exp(-.00019*d*d);}
-struct Sample {terms:vec2f,n:vec3f,d:f32,kind:f32}
+// Outside the certified sphere, walk chunk tags (not tiles) to the FIRST absent
+// page. A distant resident island must never be visible through unknown space.
+fn knownRange(ro:vec3f,rd:vec3f,far:f32,certified:f32)->f32{
+  if(far<=certified){return far;}
+  let q=worldToLattice(ro)/8.;var cell=vec3i(select(floor(q),ceil(q)-1.,rd<vec3f(0.)));
+  let step=vec3i(sign(rd));let moving=abs(rd)>vec3f(1e-8);let inv=32./select(vec3f(1.),rd,moving);
+  var edges=select(vec3f(INF),(vec3f(cell)+select(vec3f(0.),vec3f(1.),rd>vec3f(0.))-q)*inv,moving);var t=0.;
+  for(var i=0u;i<32u;i++){
+    if(!chunkValid(chunkTex(cell),cell)){return clamp(t,0.,far);}
+    t=min(edges.x,min(edges.y,edges.z));if(t>=far){return far;}
+    let crossAxis=edges==vec3f(t);cell+=select(vec3i(0),step,crossAxis);edges+=select(vec3f(0.),abs(inv),crossAxis);
+  }return min(t,far);
+}
+fn airEnergy(p:vec3f)->f32{
+  // Fog scatters from the entire sphere; it has no receiving surface normal.
+  let q=worldToLattice(p-PROBE_CENTER);let f=fract(q);var sum=0.;var total=0.;
+  for(var j=0;j<8;j++){
+    let off=vec3i(j&1,(j>>1)&1,j>>2);let g=vec3i(floor(q))+off;let cc=g>>vec3u(3);
+    if(!chunkValid(chunkTex(cc),cc)){continue;}let rgb=recordAt(gridIndex(g));if(all(rgb==vec3u(0))){continue;}
+    let w=select(1.-f,f,off==vec3i(1));let weight=w.x*w.y*w.z;
+    let energy=dot(unpack2x16float(rgb.x)+unpack2x16float(rgb.y)+unpack2x16float(rgb.z),vec2f(1./6.));
+    sum+=weight*min(.8,energy);total+=weight;
+  }return sum/max(.2,total);
+}
+fn airLight(ro:vec3f,rd:vec3f,dist:f32)->f32{
+  let end=ro+rd*max(0.,dist-.15);
+  let air=.036+.15*airEnergy(ro+rd*(dist*.83));
+  // An upward ray is evidence for sky only if the endpoint has a clear,
+  // resident overhead and the ray continues in known space beyond it.
+  let elevated=smoothstep(.04,.55,rd.y);if(elevated==0.){return air;}
+  let continuation=knownRange(end,rd,8.,0.);if(continuation<.2){return air;}
+  let up=vec3f(0,1,0);let headroom=knownRange(end,up,12.,0.);
+  let opening=smoothstep(2.,10.,trace(end,up,headroom,true).t)*smoothstep(.2,6.,continuation);
+  return mix(air,sky(rd),elevated*opening);
+}
+fn aerial(l:f32,ro:vec3f,rd:vec3f,t:f32,far:f32,certified:f32)->f32{
+  let d=max(t-12.,0.);let local=mix(.042,l,exp(-.000115*d*d));
+  if(t<=.65*min(far,certified)){return local;}
+  let limit=knownRange(ro,rd,far,certified);let u=clamp((t/max(limit,.001)-.65)/.35,0.,1.);
+  if(u<=0.){return local;}let transmission=exp(-2.*u*u/max(.0001,1.-u));
+  return mix(airLight(ro,rd,limit),local,transmission);
+}
+fn reflected(ro:vec3f,rd:vec3f)->f32{
+  let limit=knownRange(ro,rd,28.,0.);let h=trace(ro,rd,limit,true);if(h.word==0u){return airLight(ro,rd,limit);}if(shapes[h.op].c.w==8.){return aerial(2.2,ro,rd,h.t,limit,limit);}
+  let p=ro+rd*h.t;let n=normal(h,rd);var l=.62*indirect(p,n)+lamps(p,n,vec2f(.5),2u);
+  if(dot(n,SUN)>0.){l+=1.85*orenNayar(n,SUN,-rd)*visible(p+n*.006,SUN,42.);}return aerial(l,ro,rd,h.t,limit,limit);
+}
+struct Sample {terms:vec2f,n:vec3f,d:f32,kind:f32,sun:f32}
 fn sampleView(uv:vec2f)->Sample{
-  let rd=ray(uv);let h=trace(cam.eye.xyz,rd,cam.eye.w,false);
-  if(h.word==0u){return Sample(vec2f(sky(rd),0.),-rd,-h.t,-1.);}
+  let rd=ray(uv);let limit=knownRange(cam.eye.xyz,rd,cam.eye.w,cam.options.z);let h=trace(cam.eye.xyz,rd,limit,false);
+  if(h.word==0u){return Sample(vec2f(airLight(cam.eye.xyz,rd,limit),0.),-rd,-max(.001,limit),-1.,0.);}
   let p=cam.eye.xyz+rd*h.t;let n=normal(h,rd);let kind=shapes[h.op].c.w;
-  if(kind==8.){return Sample(vec2f(mix(2.2,.028,haze(h.t)),0.),n,h.t,kind);}
-  var terms=diffuse(p,n,rd);
+  if(kind==8.){return Sample(vec2f(2.2,0.),n,h.t,kind,0.);}
+  var terms=vec2f(0.,.62*indirect(p,n));var sun=1.85*(orenNayar(n,SUN,-rd)+ggx(n,SUN,-rd));
   if(kind==7.){
     let wn=waterNormal(p);let fres=waterReflectance(rd,wn);
-    terms=terms*.65*(1.-fres)+vec2f(reflected(p+wn*.004,reflect(rd,wn))*fres,0.);
-  }
-  let fog=haze(h.t);return Sample(terms*(1.-fog)+vec2f(.028*fog,0.),n,h.t,kind);
+    let through=refract(rd,wn,.7502);let origin=p+through*.006;let bed=trace(origin,through,1.2,true);
+    if(bed.word!=0u){let bp=origin+through*bed.t;terms.y=.62*indirect(bp,normal(bed,through))*exp(-.38*bed.t);}
+    let scale=.82*(1.-fres);sun*=scale;terms=terms*scale+vec2f(reflected(p+wn*.006,reflect(rd,wn))*fres,0.);
+  }else{terms+=caustic(p,n);}
+  return Sample(terms,n,h.t,kind,sun);
 }
 fn writeSurface(p:vec2u,s:Sample){
   let depth=unpack2x16float(pack2x16float(vec2f(s.d,0.))).x;
-  textureStore(sceneOut,p,vec4f(s.terms.x+s.terms.y,depth,oct(s.n)));
+  textureStore(sceneOut,p,vec4f(s.sun,depth,oct(s.n)));
   // The residual keeps the reconstructed world origin outside the hit surface at distance.
   textureStore(lightTermsOut,p,vec4f(s.terms,s.d-depth,s.kind));
 }
@@ -41,50 +97,85 @@ fn writeSurface(p:vec2u,s:Sample){
 fn aoStep()->i32{return select(1,2,cam.options.y>0.);}
 fn aoPixel(p:vec2i)->vec2i{return min(p*aoStep()+vec2i(aoStep()/2),vec2i(cam.size.xy)-1);}
 fn pixel(p:vec2i)->vec4f{return textureLoad(scene,clamp(p,vec2i(0),vec2i(cam.size.xy)-1),0);}
+fn accumulate(pos:vec3f,n:vec3f,fresh:vec3f)->vec4f{
+  let reset=vec4f(fresh,1.);if(prev.eye.w==0.){return reset;}
+  let v=prev.project*vec4f(pos,1.);if(v.z<=0.){return reset;}
+  let uv=.5+.5*vec2f(v.x,-v.y)/v.z;
+  if(any(uv<vec2f(0.))||any(uv>=vec2f(1.))){return reset;}
+  // The half-resolution sample is recorded at aoPixel(), not at the cell corner.
+  let q=(uv*vec2f(cam.size.xy)-.5-f32(aoStep()/2))/f32(aoStep());
+  let base=vec2i(floor(q));let f=fract(q);let distanceToEye=distance(pos,prev.eye.xyz);
+  var hist=vec4f(0.);var sum=0.;
+  for(var j=0;j<4;j++){
+    let off=vec2i(j&1,j>>1);let id=base+off;
+    if(any(id<vec2i(0))||any(id>=vec2i(textureDimensions(previousField)))){continue;}
+    let s=textureLoad(previousScene,aoPixel(id),0);
+    if(s.y<0.||abs(s.y-distanceToEye)>.045+.002*distanceToEye||dot(n,unOct(s.zw))<.94){continue;}
+    let old=textureLoad(previousField,id,0);if(old.w<1.){continue;}
+    let w=select(1.-f,f,off==vec2i(1));hist+=w.x*w.y*old;sum+=w.x*w.y;
+  }
+  if(sum<.1){return reset;}
+  hist/=sum;let age=min(8.,hist.w+1.);return vec4f(mix(hist.xyz,fresh,1./age),age);
+}
 @compute @workgroup_size(8,8) fn occlusion(@builtin(global_invocation_id) id:vec3u){
   if(any(id.xy>=textureDimensions(aoOut))){return;}
   let pixelId=aoPixel(vec2i(id.xy));let s=pixel(pixelId);let terms=textureLoad(lightTerms,pixelId,0);
-  var occ=0.;var bounce=0.;
+  var value=vec4f(1.,0.,0.,0.);
   if(s.y>=0.&&terms.w!=8.){
     let rd=ray((vec2f(pixelId)+.5)/vec2f(cam.size.xy));let p=cam.eye.xyz+rd*(s.y+terms.z);let n=unOct(s.zw);
     let side=normalize(cross(n,select(vec3f(0.,1.,0.),vec3f(1.,0.,0.),abs(n.y)>.9)));let up=cross(n,side);
     let b=(id.x&15u)+16u*(id.y&15u);let rank=(blue[b/4u]>>(8u*(b%4u)))&255u;
-    let angle=(f32(rank)+.5)*.024543693;
-    for(var j=0u;j<4u;j++){
-      let r=sqrt((f32(j)+.5)*.25);let a=angle+f32(j)*2.399963;
+    let phase=fract((f32(rank)+.5)/256.+f32(cam.size.z%1024u)*.61803399);
+    let angle=phase*6.2831853;let count=select(2u,1u,cam.options.y>0.);var occ=0.;var bounce=0.;
+    let radiusJitter=fract((f32(rank^181u)+.5)/256.+f32(cam.size.z%1024u)*.7548777);
+    for(var j=0u;j<count;j++){
+      let r=sqrt((f32(j)+radiusJitter)/f32(count));let a=angle+f32(j)*2.399963;
       let d=side*(r*cos(a))+up*(r*sin(a))+n*sqrt(1.-r*r);let origin=p+n*.006;
       let h=trace(origin,d,2.8,true);if(h.word==0u||h.t<=.00012){continue;}
-      let w=1.-smoothstep(.07,2.8,h.t);occ+=w*.25;
-      let hp=origin+d*h.t;let hn=normal(h,d);let g=vec3i(floor((hp+hn*.01)*.25));
+      let w=(1.-smoothstep(.07,2.8,h.t))/f32(count);occ+=w;
+      let hp=origin+d*h.t;let hn=normal(h,d);let g=worldToCell(hp+hn*.01);
       let l=select(directional(g,hn),2.2,shapes[h.op].c.w==8.);
-      bounce+=l*w*max(dot(hn,-d),0.)*.025;
+      bounce+=l*w*max(dot(hn,-d),0.)*.1;
     }
+    var direct=0.;if(cam.options.x==0.){
+      let emitter=lamps(p,n,vec2f(phase,radiusJitter),1u);
+      direct=emitter;if(terms.w==7.){direct*=.82*(1.-waterReflectance(rd,waterNormal(p)));}
+      if(s.x>0.){let u=normalize(cross(SUN,vec3f(0,1,0)));let v=cross(SUN,u);
+        let disk=(u*cos(angle)+v*sin(angle))*(.006*sqrt(fract(phase*7.31+.25)));
+        direct+=s.x*visible(p+n*.006,normalize(SUN+disk),42.);}
+    }
+    value=accumulate(p,n,vec3f(1.-occ,bounce,direct));
   }
-  textureStore(aoOut,id.xy,vec4f(1.-occ,bounce,0.,0.));
+  textureStore(aoOut,id.xy,value);
+}
+fn compose(terms:vec2f,field:vec3f,depth:f32,rd:vec3f)->f32{
+  if(depth<0.){return terms.x;}return aerial(terms.x+terms.y*field.x+field.y+field.z,cam.eye.xyz,rd,depth,cam.eye.w,cam.options.z);
 }
 var<workgroup> logL:array<f32,256>;
 @compute @workgroup_size(16,16) fn meter(@builtin(local_invocation_id) id:vec3u,@builtin(local_invocation_index) i:u32){
   let p=vec2i((id.xy*2u+1u)*cam.size.xy/32u);
-  logL[i]=log(max(.0001,pixel(p).x));workgroupBarrier();
+  let at=clamp(p,vec2i(0),vec2i(cam.size.xy)-1);let s=pixel(at);let terms=textureLoad(lightTerms,at,0);
+  var field=vec3f(1.,0.,0.);if(s.y>=0.&&terms.w!=8.){field=textureLoad(aoField,at/aoStep(),0).xyz;}
+  logL[i]=log(max(.0001,compose(terms.xy,field,s.y+terms.z,ray((vec2f(at)+.5)/vec2f(cam.size.xy)))));workgroupBarrier();
   for(var stride=128u;stride>0u;stride/=2u){if(i<stride){logL[i]+=logL[i+stride];}workgroupBarrier();}
   if(i==0u){exposure[0]=clamp(.13/exp(logL[0]/256.),.65,1.45);}
 }
-fn filteredAO(p:vec2i,c:vec4f,n:vec3f)->vec2f{
-  if(c.y<0.){return vec2f(1.,0.);}
+fn filteredAO(p:vec2i,c:vec4f,n:vec3f)->vec3f{
+  if(c.y<0.){return vec3f(1.,0.,0.);}
   let center=p/aoStep();let limit=vec2i(textureDimensions(aoField))-1;
   let kernel=array<f32,5>(1.,4.,6.,4.,1.);
-  var sum=vec2f(0.);var weight=0.;
+  var sum=vec3f(0.);var weight=0.;
   for(var y=0;y<5;y++){
     for(var x=0;x<5;x++){
       let q=clamp(center+vec2i(x-2,y-2),vec2i(0),limit);let s=pixel(aoPixel(q));
       if(s.y<0.){continue;}
-      let align=max(0.,dot(n,unOct(s.zw)));let delta=abs(c.y-s.y)/(.025+.035*c.y);
+      let align=max(0.,dot(n,unOct(s.zw)));let delta=abs(c.y-s.y)/(.035+.012*c.y);
       let w=kernel[x]*kernel[y]*pow(align,16.)*exp(-delta*delta);
       if(w<.0001){continue;}
-      sum+=w*textureLoad(aoField,q,0).xy;weight+=w;
+      sum+=w*textureLoad(aoField,q,0).xyz;weight+=w;
     }
   }
-  if(weight<.0001){return vec2f(1.,0.);}return sum/weight;
+  if(weight<.0001){return vec3f(1.,0.,c.x);}return sum/weight;
 }
 fn discontinuity(c:vec4f,s:vec4f,n:vec3f)->bool{
   if(c.y<0.&&s.y<0.){return false;}
@@ -101,15 +192,18 @@ fn tone(l:f32)->f32{
 @compute @workgroup_size(8,8) fn present(@builtin(global_invocation_id) id:vec3u){
   if(any(id.xy>=cam.size.xy)){return;}
   let p=vec2i(id.xy);let c=pixel(p);let terms=textureLoad(lightTerms,p,0);let n=unOct(c.zw);
-  var ao=vec2f(1.,0.);if(terms.w!=8.){ao=filteredAO(p,c,n);}
-  var lum=terms.x+terms.y*ao.x+ao.y;
+  let neutral=vec3f(1.,0.,0.);var ao=neutral;if(terms.w!=8.){ao=filteredAO(p,c,n);}
+  var lum=compose(terms.xy,ao,c.y+terms.z,ray((vec2f(p)+.5)/vec2f(cam.size.xy)));
   if(extraSamples(p,c,n)){
     let center=vec2f(p)+.5;let size=vec2f(cam.size.xy);
     let offset=vec2f(.30,select(-.27,.27,((id.x^id.y)&1u)==0u));
     for(var i=0u;i<2u;i++){
-      let s=sampleView((center+select(-offset,offset,i==0u))/size);
+      let uv=(center+select(-offset,offset,i==0u))/size;let s=sampleView(uv);
       let same=s.kind==terms.w&&s.d>=0.&&abs(s.d-c.y)<.035+c.y*.045&&dot(s.n,n)>.88;
-      lum+=s.terms.x+s.terms.y*select(1.,ao.x,same)+select(0.,ao.y,same);
+      var field=select(neutral,ao,same);if(!same&&s.d>=0.&&s.kind!=8.){let rd=ray(uv);let point=cam.eye.xyz+rd*s.d;
+        field.z=lamps(point,s.n,vec2f(.5),1u);if(s.kind==7.){field.z*=.82*(1.-waterReflectance(rd,waterNormal(point)));}
+        if(s.sun>0.){field.z+=s.sun*visible(point+s.n*.006,SUN,42.);}}
+      lum+=compose(s.terms,field,s.d,ray(uv));
     }
     lum/=3.;
   }
@@ -125,7 +219,7 @@ fn inspectColor(h:Hit,rd:vec3f)->vec3f{
   let mode=u32(cam.options.x);
   if(mode==5u){
     let g=vec3u(modulo(h.cell+cam.ring.xyz*8,4718592));
-    return idColor((g.x*73856093u)^(g.y*19349663u)^(g.z*83492791u)^(h.word&1023u));
+    return idColor((g.x*73856093u)^(g.y*19349663u)^(g.z*83492791u)^tileId(h.word));
   }
   if(mode==6u){return idColor(h.op+1u);}
   if(mode==7u){
@@ -143,7 +237,7 @@ fn inspectColor(h:Hit,rd:vec3f)->vec3f{
   var gray=.53+.30*dot(n,key)+.10*max(0.,dot(n,-rd));
   if(mode==3u){
     let p=fma(rd,vec3f(h.t),cam.eye.xyz);
-    let gap=abs(p-4.*round(p*.25));
+    let gap=4.*abs(worldToLattice(p)-round(worldToLattice(p)));
     let transverse=select(vec3f(INF),gap,abs(n)<vec3f(.98));
     let width=clamp(h.t*cam.up.w/f32(cam.size.y),.005,.07);
     let line=1.-smoothstep(width*.4,width*1.4,min(transverse.x,min(transverse.y,transverse.z)));
@@ -167,12 +261,10 @@ const FAMILY=array<u32,20>(0xaab3c2u,0xf6ae4bu,0xf6ae4bu,0x3fcddbu,0xf87399u,
   0x8a90f5u,0x51cea1u,0xaab3c2u,0xaab3c2u,0xaab3c2u,0xf3e06cu,0xc57bedu,
   0x3fcddbu,0x7dbaeau,0xf87399u,0xc9eb82u,0xf07c56u,0xf07c56u,0x78af58u,0xdb91acu);
 const TURN_COLORS=array<u32,4>(0xb9c9d9u,0x3fcddbu,0xf6ae4bu,0xc57bedu);
-const CORNER_COLORS=array<u32,4>(0xf87399u,0xf6ae4bu,0x3fcddbu,0xc57bedu);
-const TRIM_COLORS=array<u32,4>(0x2a572fu,0x51a551u,0x93db70u,0xd9f6a2u);
 const WELD_COLORS=array<u32,6>(0x30343bu,0x858fa0u,0x658cffu,0x22dfb1u,0xf6ae4bu,0xf05abbu);
 fn weldColor(h:Hit,s:Shape)->vec3f{
   let p=h.q+s.c.xyz;let edge=min(p,4.-p)<vec3f(.0008);let clip=clipAxes(s,h.q,edge);
-  let reverse=(4u-((h.word>>8u)&3u))<<8u;let u=turn(p,reverse);
+  let reverse=inverseWord(h.word);let u=turn(p,reverse);
   var state=0u;
   for(var i=0u;i<3u;i++){if(clip[i]){state=max(state,clipJoin(h,p,u,reverse,s.c.w==7.,i,edge[i]));}}
   return rgb(WELD_COLORS[state]);
@@ -184,90 +276,6 @@ fn coverageColor(hit:bool)->vec3f{
 }
 fn residual(h:Hit,s:Shape)->f32{return density(dressed(s,h.word),h.q,vec3<bool>(false));}
 
-// Diagnostic-only. A missing page must not read whatever shares its ring slot.
-const COLUMN_MISSING=65536u;
-const COLUMN_COLORS=array<u32,7>(0x30343bu,0x22dfb1u,0xff665cu,0x658cffu,0xffd166u,0xf05abbu,0xa391ebu);
-const COLUMN_EPSILON=.00001;
-fn columnWord(g:vec3i)->u32{
-  let cc=g>>vec3u(3);
-  if(!chunkValid(chunkTex(cc),cc)){return COLUMN_MISSING;}
-  return tileAt(g);
-}
-fn columnWordValid(w:u32)->bool{
-  let id=w&255u;
-  // air's first op is 0; its shifted address gives the header length.
-  return w==0u||(w<COLUMN_MISSING&&id>=2u&&(id-1u)*4u<table[0]);
-}
-fn columnPeerProfile(w:u32,corner:vec3f)->vec3f{
-  let id=((w&255u)-1u)*4u;let start=table[id];let end=start+table[id+1u];
-  for(var i=start;i<end;i++){
-    let s=shapes[table[i]];
-    if(s.c.w==12.&&all(s.c.xz==corner.xz)){
-      return vec3f(dressed(s,w).h.w,s.c.y-s.h.y,s.c.y+s.h.y);
-    }
-  }
-  return vec3f(0.);
-}
-// Match the CPU wall proof using recipe solids, never socket or role labels.
-fn coversColumnShaft(w:u32,corner:vec3f,shaft:vec3f)->bool{
-  let other=select(vec2f(shaft.x),vec2f(4.-shaft.x),corner.xz==vec2f(4.));
-  let nearXZ=min(corner.xz,other);let farXZ=max(corner.xz,other);
-  let near=vec3f(nearXZ.x,shaft.y,nearXZ.y);let far=vec3f(farXZ.x,shaft.z,farXZ.y);
-  let id=((w&255u)-1u)*4u;let start=table[id];let end=start+table[id+1u];
-  for(var i=start;i<end;i++){
-    let s=shapes[table[i]];let k=u32(s.c.w);
-    if(k!=0u&&k!=9u&&k!=1u&&k!=2u&&k!=16u&&k!=17u&&k!=19u){continue;}
-    if(any(near<s.c.xyz-s.h.xyz-COLUMN_EPSILON)||any(far>s.c.xyz+s.h.xyz+COLUMN_EPSILON)){continue;}
-    let window=k==16u||k==17u;
-    if(k==0u||k==9u||(window&&shaft.z<=WINDOW_SILL)){return true;}
-    let gap=max(max(near-s.c.xyz,s.c.xyz-far),vec3f(0.));
-    let cross=select(select(gap.x,gap.z,k==2u||k==17u),min(gap.x,gap.z),k==19u);
-    let bottomOfOpening=select(shaft.y,max(shaft.y,WINDOW_SILL),window);
-    if(length(vec2f(cross,max(bottomOfOpening-ARCH_SPRING,0.)))>=abs(dressed(s,w).h.w)+COLUMN_EPSILON){return true;}
-  }
-  return false;
-}
-fn columnAssembly(vertex:vec3i)->u32{
-  var peers:array<u32,4>;var corners:array<vec3f,4>;var parts=0u;var open=0u;var absent=0u;var unresolved=false;
-  var lo=vec3f(INF);var hi=vec3f(-INF);
-  for(var q=0u;q<4u;q++){
-    let g=vertex+vec3i(i32(q&1u)-1,0,i32(q>>1u)-1);let w=columnWord(g);
-    if(!columnWordValid(w)){unresolved=true;continue;}
-    if(w==0u){open++;continue;}
-    let corner=turn(vec3f((vertex-g)*4),w);let profile=columnPeerProfile(w,corner);
-    if(profile.x>0.){parts++;lo=min(lo,profile);hi=max(hi,profile);}
-    else{peers[q]=w;corners[q]=corner;absent|=1u<<q;}
-  }
-  if(parts==0u){return 0u;}
-  if(unresolved){return 5u;}
-  let shaft=vec3f(hi.x,lo.y,hi.z);
-  for(var q=0u;q<4u;q++){
-    if((absent&(1u<<q))!=0u&&!coversColumnShaft(peers[q],corners[q],shaft)){open++;}
-  }
-  if(parts==3u&&open==1u){return 2u;}
-  if(any(hi-lo>vec3f(COLUMN_EPSILON))){return 4u;}
-  if(parts==4u){return 1u;}
-  return select(6u,3u,open==0u);
-}
-fn columnColor(h:Hit,s:Shape,mode:u32)->vec3f{
-  let lattice=s.c.w==12.;let neutral=rgb(COLUMN_COLORS[0]);
-  if(mode==23u&&!lattice){return neutral;}
-  // Invert the shader's world->recipe turn. For a pier, its recipe centre
-  // gives the exact vertex even on the outside of its base or capital.
-  let reverse=(4u-((h.word>>8u)&3u))<<8u;
-  let u=turn(select(s.c.xyz+h.q,s.c.xyz,lattice),reverse);
-  let corner=round(u.xz*.25);
-  if(!lattice&&distance(u.xz,corner*4.)>.34){return neutral;}
-  let vertex=h.cell+vec3i(i32(corner.x),0,i32(corner.y));
-  if(mode==23u){
-    let quadrant=u32(h.cell.x==vertex.x)+2u*u32(h.cell.z==vertex.z);
-    return rgb(CORNER_COLORS[quadrant]);
-  }
-  let status=columnAssembly(vertex);let color=rgb(COLUMN_COLORS[status]);
-  // Tint nearby surfaces as context without painting a nonexistent quarter.
-  if(!lattice){return mix(neutral,color,select(.55,0.,status==1u));}
-  return color;
-}
 fn detailColor(h:Hit,rd:vec3f,mode:u32)->vec3f{
   if(mode==14u){return coverageColor(h.word!=0u);}
   if(mode==20u){let steps=f32(traceSteps);return band(.5*min(steps/16.,1.)+.5*max(steps-16.,0.)/80.);}
@@ -275,14 +283,9 @@ fn detailColor(h:Hit,rd:vec3f,mode:u32)->vec3f{
   let s=shapes[h.op];let k=u32(s.c.w);let p=fma(rd,vec3f(h.t),cam.eye.xyz);
   switch mode {
     case 8u:{return rgb(FAMILY[k]);}
-    case 9u:{return rgb(TURN_COLORS[(h.word>>8u)&3u]);}
-    case 10u:{
-      if(k==12u){let corner=u32(s.c.x==4.)+2u*u32(s.c.z==4.);let bit=(h.word>>(10u+corner))&1u;
-        return rgb(CORNER_COLORS[corner])*select(.32,1.,bit!=0u);}
-      if((k==1u||k==2u)&&s.h.w<0.){return rgb(TRIM_COLORS[h.word>>14u]);}
-      return rgb(0x30343bu);
-    }
-    case 11u:{let gap=abs(p-32.*round(p/32.));return band(1.-.5*min(gap.x,min(gap.y,gap.z)));}
+    case 9u:{return rgb(TURN_COLORS[tileTurn(h.word)])*select(1.,.53,tileMirror(h.word));}
+    case 10u:{return idColor(tileMicro(h.word));}
+    case 11u:{let q=worldToLattice(p)/8.;let gap=32.*abs(q-round(q));return band(1.-.5*min(gap.x,min(gap.y,gap.z)));}
     case 12u:{return weldColor(h,s);}
     case 13u:{
       if(h.t<=.00012){return rgb(0xf05abbu);}
@@ -293,12 +296,17 @@ fn detailColor(h:Hit,rd:vec3f,mode:u32)->vec3f{
       return rgb(select(0x30343bu,0x3fcddbu,traceEntry<=.00012));
     }
     case 21u:{if(k!=7u){return rgb(0x30343bu);}return band(waterReflectance(rd,waterNormal(p)));}
-    case 22u,23u:{return columnColor(h,s,mode);}
+    case 22u,23u:{
+      if(k!=3u){return rgb(0x30343bu);}
+      if(mode==22u){let g=vec3u(modulo(h.cell+8*cam.ring.xyz,4718592));return idColor((g.x*73856093u)^(g.y*19349663u)^(g.z*83492791u));}
+      return rgb(select(select(0x22dfb1u,0xffd166u,h.q.y>s.h.y-.32),0x658cffu,h.q.y<.32-s.h.y));
+    }
     default:{
       if(k==8u){return band(0.);} // Emission is neither direct nor probe light.
       let n=normal(h,rd);
-      if(mode==15u){return band(directLight(p,n,rd)/1.5);}
-      return band(indirectLight(p,n)/.5);
+      var c=vec2f(0.);if(k!=7u){c=caustic(p,n);}
+      if(mode==15u){return band((sunRadiance(p,n,-rd)+lamps(p,n,vec2f(.5),16u)+c.x)/1.5);}
+      return band((.62*indirect(p,n)+c.y)/.5);
     }
   }
 }
@@ -313,8 +321,8 @@ fn detailColor(h:Hit,rd:vec3f,mode:u32)->vec3f{
   if(any(id.xy>=cam.size.xy)){return;}
   let rd=ray((vec2f(id.xy)+.5)/vec2f(cam.size.xy));
   let h=trace(cam.eye.xyz,rd,cam.eye.w,false);
-  if(h.word==0u){writeSurface(id.xy,Sample(vec2f(0.),-rd,-h.t,-1.));return;}
-  writeSurface(id.xy,Sample(vec2f(0.),normal(h,rd),h.t,shapes[h.op].c.w));
+  if(h.word==0u){writeSurface(id.xy,Sample(vec2f(0.),-rd,-h.t,-1.,0.));return;}
+  writeSurface(id.xy,Sample(vec2f(0.),normal(h,rd),h.t,shapes[h.op].c.w,0.));
 }
 @compute @workgroup_size(8,8) fn inspectScreen(@builtin(global_invocation_id) id:vec3u){
   if(any(id.xy>=cam.size.xy)){return;}
@@ -322,7 +330,7 @@ fn detailColor(h:Hit,rd:vec3f,mode:u32)->vec3f{
   var color=rgb(0x181818u);
   if(mode==18u){color=rgb(select(0x30343bu,0xf6ae4bu,extraSamples(p,c,n)));}
   else if(c.y>=0.){
-    var ao=vec2f(1.,0.);
+    var ao=vec3f(1.,0.,1.);
     if(textureLoad(lightTerms,p,0).w!=8.){ao=filteredAO(p,c,n);}
     color=band(select(1.-ao.x,ao.y/.08,mode==19u));
   }
@@ -332,12 +340,12 @@ fn detailColor(h:Hit,rd:vec3f,mode:u32)->vec3f{
 // One exact optical-center ray, with camera-local f32 data and integer ownership.
 @group(0) @binding(20) var<storage,read_write> center:array<vec4u,5>;
 @compute @workgroup_size(1) fn centerProbe(){
-  let rd=ray(vec2f(.5));let h=trace(cam.eye.xyz,rd,cam.eye.w,false);
+  let rd=ray(vec2f(.5));let limit=knownRange(cam.eye.xyz,rd,cam.eye.w,cam.options.z);let h=trace(cam.eye.xyz,rd,limit,false);
   var kind=0u;var n=vec3f(0.);var d=0.;
   if(h.word!=0u){let s=shapes[h.op];kind=u32(s.c.w);n=normal(h,rd);d=residual(h,s);}
-  center[0]=vec4u(h.word,h.op,kind,traceFlags);
+  center[0]=vec4u(h.word,h.op,kind,traceFlags|u32(h.word==0u&&limit<cam.eye.w));
   center[1]=vec4u(bitcast<vec3u>(h.cell),traceSteps);
   center[2]=bitcast<vec4u>(vec4f(fma(rd,vec3f(h.t),cam.eye.xyz),h.t));
   center[3]=bitcast<vec4u>(vec4f(n,d));
-  center[4]=bitcast<vec4u>(vec4f(traceEntry,cam.eye.w,0.,0.));
+  center[4]=bitcast<vec4u>(vec4f(traceEntry,cam.eye.w,limit,cam.options.z));
 }
