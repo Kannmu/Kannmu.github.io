@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-modality-map",
-  "updated_at": "2026-12-03T05:36:06.852Z",
+  "updated_at": "2026-12-04T06:21:18.405Z",
   "sources": [
     {
       "name": "OpenRouter Models API",
@@ -15,7 +15,7 @@
   "metrics": [
     {
       "key": "routes",
-      "value": 736
+      "value": 743
     },
     {
       "key": "output_modalities",
@@ -27,7 +27,7 @@
     },
     {
       "key": "structured_routes",
-      "value": 409
+      "value": 410
     }
   ],
   "chart": [
@@ -37,10 +37,14 @@
     },
     {
       "label": "image",
-      "value": 68
+      "value": 70
     },
     {
       "label": "decisions",
+      "value": 48
+    },
+    {
+      "label": "embeddings",
       "value": 48
     },
     {
@@ -48,12 +52,8 @@
       "value": 47
     },
     {
-      "label": "embeddings",
-      "value": 45
-    },
-    {
       "label": "transcription",
-      "value": 32
+      "value": 33
     },
     {
       "label": "video",
@@ -61,7 +61,7 @@
     },
     {
       "label": "rerank",
-      "value": 12
+      "value": 13
     },
     {
       "label": "audio",
@@ -288,6 +288,20 @@
         "output_modalities": "text",
         "context_tokens": 300000,
         "tool_calling": "tools",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "amazon/rerank-v1",
+      "url": "https://openrouter.ai/amazon/rerank-v1",
+      "cells": {
+        "route": "amazon/rerank-v1",
+        "input_modalities": "text",
+        "output_modalities": "rerank",
+        "context_tokens": 512,
+        "tool_calling": "not_listed",
         "structured_parameters": "not_listed",
         "catalog_status": "listed",
         "expires_on": null
@@ -980,6 +994,20 @@
       }
     },
     {
+      "id": "black-forest-labs/flux-3-1-image",
+      "url": "https://openrouter.ai/black-forest-labs/flux-3-1-image",
+      "cells": {
+        "route": "black-forest-labs/flux-3-1-image",
+        "input_modalities": "image|text",
+        "output_modalities": "image",
+        "context_tokens": 46864,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "black-forest-labs/flux-3-image",
       "url": "https://openrouter.ai/black-forest-labs/flux-3-image",
       "cells": {
@@ -1516,6 +1544,48 @@
       "url": "https://openrouter.ai/cohere/embed-5-pro",
       "cells": {
         "route": "cohere/embed-5-pro",
+        "input_modalities": "image|text",
+        "output_modalities": "embeddings",
+        "context_tokens": 128000,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "cohere/embed-english-v3.0",
+      "url": "https://openrouter.ai/cohere/embed-english-v3.0",
+      "cells": {
+        "route": "cohere/embed-english-v3.0",
+        "input_modalities": "text",
+        "output_modalities": "embeddings",
+        "context_tokens": 512,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "cohere/embed-multilingual-v3.0",
+      "url": "https://openrouter.ai/cohere/embed-multilingual-v3.0",
+      "cells": {
+        "route": "cohere/embed-multilingual-v3.0",
+        "input_modalities": "text",
+        "output_modalities": "embeddings",
+        "context_tokens": 512,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "cohere/embed-v4",
+      "url": "https://openrouter.ai/cohere/embed-v4",
+      "cells": {
+        "route": "cohere/embed-v4",
         "input_modalities": "image|text",
         "output_modalities": "embeddings",
         "context_tokens": 128000,
@@ -3948,6 +4018,20 @@
       }
     },
     {
+      "id": "microsoft/mai-transcribe-2.5",
+      "url": "https://openrouter.ai/microsoft/mai-transcribe-2.5",
+      "cells": {
+        "route": "microsoft/mai-transcribe-2.5",
+        "input_modalities": "audio",
+        "output_modalities": "transcription",
+        "context_tokens": null,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "microsoft/mai-voice-2",
       "url": "https://openrouter.ai/microsoft/mai-voice-2",
       "cells": {
@@ -4179,6 +4263,20 @@
         "input_modalities": "image|text|video",
         "output_modalities": "text",
         "context_tokens": 524288,
+        "tool_calling": "tools",
+        "structured_parameters": "response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "minimax/minimax-m4",
+      "url": "https://openrouter.ai/minimax/minimax-m4",
+      "cells": {
+        "route": "minimax/minimax-m4",
+        "input_modalities": "image|text|video",
+        "output_modalities": "text",
+        "context_tokens": 1000000,
         "tool_calling": "tools",
         "structured_parameters": "response_format",
         "catalog_status": "listed",
@@ -4433,8 +4531,8 @@
         "context_tokens": 262144,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "listed",
-        "expires_on": null
+        "catalog_status": "expiry_listed",
+        "expires_on": "2027-01-31"
       }
     },
     {
@@ -5200,7 +5298,7 @@
         "route": "nvidia/nemotron-3.5-lightning",
         "input_modalities": "text",
         "output_modalities": "text",
-        "context_tokens": 1048576,
+        "context_tokens": 262144,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
@@ -8162,6 +8260,20 @@
       }
     },
     {
+      "id": "recraft/recraft-v2",
+      "url": "https://openrouter.ai/recraft/recraft-v2",
+      "cells": {
+        "route": "recraft/recraft-v2",
+        "input_modalities": "text",
+        "output_modalities": "image",
+        "context_tokens": 65536,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "recraft/recraft-v3",
       "url": "https://openrouter.ai/recraft/recraft-v3",
       "cells": {
@@ -8546,8 +8658,8 @@
         "route": "ricursiveai/ripple-65b-preview",
         "input_modalities": "text",
         "output_modalities": "text",
-        "context_tokens": 1048576,
-        "tool_calling": "tools",
+        "context_tokens": 131072,
+        "tool_calling": "not_listed",
         "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
         "expires_on": null
@@ -8896,7 +9008,7 @@
         "route": "stepfun/step-5",
         "input_modalities": "image|text|video",
         "output_modalities": "text",
-        "context_tokens": 1000000,
+        "context_tokens": 1048576,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
@@ -9178,20 +9290,6 @@
         "output_modalities": "text",
         "context_tokens": 524288,
         "tool_calling": "tools",
-        "structured_parameters": "not_listed",
-        "catalog_status": "listed",
-        "expires_on": null
-      }
-    },
-    {
-      "id": "tngtech/deepseek-r1t2-chimera",
-      "url": "https://openrouter.ai/tngtech/deepseek-r1t2-chimera",
-      "cells": {
-        "route": "tngtech/deepseek-r1t2-chimera",
-        "input_modalities": "text",
-        "output_modalities": "text",
-        "context_tokens": 131072,
-        "tool_calling": "not_listed",
         "structured_parameters": "not_listed",
         "catalog_status": "listed",
         "expires_on": null
@@ -9584,7 +9682,7 @@
         "output_modalities": "text",
         "context_tokens": 1048576,
         "tool_calling": "tools",
-        "structured_parameters": "not_listed",
+        "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
         "expires_on": null
       }
