@@ -5,8 +5,15 @@ const mod=(v,n)=>(v%n+n)%n,groups=n=>Math.ceil(n/8);
 const bindings={
   probe:[0,1,2,4,5,6,8,9],publishProbes:[0,7,8,9],
   primary:[0,1,2,4,5,6,12,14],occlusion:[0,1,2,4,5,6,10,13,15,16],meter:[0,13,19],
-  present:[0,1,2,4,5,6,13,15,17,18,19],inspect:[0,1,2,4,5,18]
+  present:[0,1,2,4,5,6,13,15,17,18,19],inspect:[0,1,2,4,5,18],
+  inspectDetail:[0,1,2,4,5,6,18],inspectSurface:[0,1,2,4,5,12,14],inspectScreen:[0,13,15,17,18],
+  centerProbe:[0,1,2,4,5,20]
 };
+const lit=['primary','occlusion','meter','present'],probes=['probe','publishProbes'];
+const legacy=['inspect'],detail=['inspectDetail'],surface=['inspectSurface','inspectScreen'];
+const ao=['inspectSurface','occlusion','inspectScreen'];
+const path=mode=>!mode?lit:mode<8?legacy:mode===17||mode===19?ao:mode===18?surface:detail;
+const centerBytes=80;
 // Periodic 16x16 void-and-cluster rank tile. Packed as bytes for the AO rotation.
 const BLUE_RANKS='zS3ZBFU8qPRBFGKcMa3EEqF7q/KS3xBpw4y4SPYDdEP+EWQvdrqHLFLmJdVni+VaJsJL0hdE+dGbB3mkG8o2k7KF7ZauXAxvOrP8V0K2Dd0+AWgg3IHHouFfK43pdZ9gfM+gVDjxKE4afs4LxiJJ868p6r0JbbSK9bw9pmaG1hhTcT9/mddAngJs20/uNbmVDt7FE/hdH+hYLpAenQVj/ao0kVCsMr940LH3c8DiRX3Yau8hctOOFkaCD1YwicgqTQa3hOMKZf+jJ8znp14VmnfLWzelTLsz4GuUSgj7teSpHPqYGeuAWQCwOcGDbiQ7YYhHvnDJI5fUevAd2lGP7A==';
 export async function compileSDF(device){
@@ -15,7 +22,18 @@ export async function compileSDF(device){
   const module=device.createShaderModule({label:'Analytic city',code:`const ARCH_SPRING=${ARCH_SPRING}; const WINDOW_SILL=${WINDOW_SILL}; const FLIGHT_GUARD=${FLIGHT_GUARD};\n`+parts.join('\n')});
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error');
   if(errors.length)throw Error(errors.map(e=>`${e.lineNum}:${e.linePos} ${e.message}`).join('\n'));
-  return Object.fromEntries(await Promise.all(Object.keys(bindings).map(async name=>[name,await device.createComputePipelineAsync({label:name,layout:'auto',compute:{module,entryPoint:name}})])));
+  const pipes={},pending=new Map();
+  pipes.prepare=name=>{
+    if(pipes[name])return;
+    if(!pending.has(name)){
+      const compute={module,entryPoint:name};
+      if(name==='inspectDetail'||name==='centerProbe')compute.constants={TRACK_TRACE:true};
+      pending.set(name,device.createComputePipelineAsync({label:name,layout:'auto',compute}).then(p=>{pipes[name]=p;pending.delete(name);}));
+    }
+    return pending.get(name);
+  };
+  await Promise.all([...probes,...lit,...legacy].map(pipes.prepare));
+  return pipes;
 }
 export class SDFWorld {
   constructor(device,pipes){
@@ -31,9 +49,10 @@ export class SDFWorld {
     buf(10,'Spatial blue noise',256,B.STORAGE,Uint8Array.from(atob(BLUE_RANKS),c=>c.charCodeAt(0)));
     buf(19,'Auto exposure',4,B.STORAGE);this.zeroDistrict=new Uint32Array(8**3*3);
   }
-  pass(enc,name,x,y,z=1){let group=this.cache.get(name),p=this.p[name];if(!group){group=this.d.createBindGroup({layout:p.getBindGroupLayout(0),entries:bindings[name].map(binding=>({binding,resource:this.res[binding]}))});if(!bindings[name].includes(18))this.cache.set(name,group);}const pass=enc.beginComputePass({label:name});pass.setPipeline(p);pass.setBindGroup(0,group);pass.dispatchWorkgroups(x,y,z);pass.end();}
+  pass(enc,name,x,y,z=1,resources=this.res){let group=this.cache.get(name),p=this.p[name];if(!group){group=this.d.createBindGroup({layout:p.getBindGroupLayout(0),entries:bindings[name].map(binding=>({binding,resource:resources[binding]}))});if(!bindings[name].includes(18))this.cache.set(name,group);}const pass=enc.beginComputePass({label:name});pass.setPipeline(p);pass.setBindGroup(0,group);pass.dispatchWorkgroups(x,y,z);pass.end();}
+  prepareInspection(mode){const names=path(mode);if(mode>=8&&names.some(name=>!this.p[name]))return Promise.all(names.map(this.p.prepare));}
   resize(w,h,mobile=false,inspect=0){
-    this.w=w;this.h=h;if(inspect||w===this.surface?.width&&h===this.surface.height&&mobile===this.mobile)return;
+    this.w=w;this.h=h;if(inspect&&inspect<17||w===this.surface?.width&&h===this.surface.height&&mobile===this.mobile)return;
     this.mobile=mobile;this.cache.clear();
     this.aw=mobile?Math.ceil(w/2):w;this.ah=mobile?Math.ceil(h/2):h;
     const surface=(old,k,label,size)=>{old?.destroy();const t=this.d.createTexture({label,size,format:'rgba16float',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.STORAGE_BINDING});this.res[k]=this.res[k+1]=t.createView();return t;};
@@ -62,12 +81,65 @@ export class SDFWorld {
   }
   draw(frame,target){
     const {f,u,i,w,h}=this;f.set([...frame.eye,frame.far,...frame.right,frame.tx,...frame.up,frame.ty,...frame.front,frame.time]);i.set(frame.chunk.map(v=>mod(v,589824)),16);u.set([w,h,this.serial,0],20);for(let n=0;n<4;n++){const r=frame.ripples[n];f.set(r?[r[0]-frame.chunk[0]*32,r[1]-frame.chunk[1]*32,r[2]-frame.chunk[2]*32,r[3]]:[0,0,0,-100000],24+n*4);}f.set([frame.inspect||0,+frame.mobile,0,0],40);this.d.queue.writeBuffer(this.uniform,0,this.poseData);
+    const mode=frame.inspect||0,bake=!mode||mode===16||mode===19;
+    if(!bake)this.baking=false;
+    const jobs=bake?this.probeJobs(frame):0,names=path(mode),start=this.timing?performance.now():null;
     const enc=this.d.createCommandEncoder({label:'SDF city frame'});this.res[18]=target;
-    if(frame.inspect){this.baking=false;this.pass(enc,'inspect',groups(w),groups(h));this.d.queue.submit([enc.finish()]);this.serial++;return 1;}
-    const jobs=this.probeJobs(frame);
     // Stage every probe result before publishing any; a workgroup never reads partial updates.
     if(jobs){this.pass(enc,'probe',2,2,2*jobs);this.pass(enc,'publishProbes',2,2,2*jobs);}
-    this.pass(enc,'primary',groups(w),groups(h));this.pass(enc,'occlusion',groups(this.aw),groups(this.ah));this.pass(enc,'meter',1,1);this.pass(enc,'present',groups(w),groups(h));this.d.queue.submit([enc.finish()]);this.serial++;return jobs?6:4;
+    for(const name of names){
+      if(name==='occlusion')this.pass(enc,name,groups(this.aw),groups(this.ah));
+      else if(name==='meter')this.pass(enc,name,1,1);
+      else this.pass(enc,name,groups(w),groups(h));
+    }
+    const commands=enc.finish();this.cpuEncodeMs=start==null?null:performance.now()-start;
+    this.d.queue.submit([commands]);this.submittedAt=start==null?null:performance.now();
+    this.serial++;this.frameChunk=frame.chunk;this.frameFar=frame.far;this.frameMode=mode;this.framePasses=names;this.frameProbeJobs=jobs;
+    return names.length+(jobs?2:0);
   }
-  destroy(){for(const t of [...this.buffers,...this.textures,this.surface,this.terms,this.ao])t?.destroy();this.cache.clear();this.resident.clear();this.pending.clear();}
+  diagnostics(){
+    const {surface,ao,tiles,tags}=this;
+    const volumeBytes=(t,b)=>t.width*t.height*t.depthOrArrayLayers*b;
+    return {mode:this.frameMode??0,frame:this.serial,internalSize:[this.w??0,this.h??0],aoSize:ao?[ao.width,ao.height]:null,
+      passes:[...(this.frameProbeJobs?probes:[]),...(this.framePasses??[])],farDistance:this.frameFar??null,
+      probeQueue:this.pending.size,probeJobs:this.frameProbeJobs??0,residentChunks:this.resident.size,cpuEncodeMs:this.cpuEncodeMs??null,
+      bufferBytes:this.buffers.reduce((bytes,b)=>bytes+b.size,0),
+      textureBytes:volumeBytes(tiles,2)+volumeBytes(tags,16)+(surface?volumeBytes(surface,16)+volumeBytes(ao,8):0)};
+  }
+  async probeCenter(){
+    if(this.dead||!this.frameChunk)throw Error('No submitted frame to inspect');
+    if(this.probing)throw Error('A center ray is already pending');
+    const pose=this.poseData.slice(0),origin=this.frameChunk;
+    this.probing=true;
+    try{
+      await this.p.prepare('centerProbe');
+      if(this.dead)throw Error('Renderer disposed');
+      if(!this.center){
+        const B=GPUBufferUsage;
+        const buffer=(label,size,usage)=>{const b=this.d.createBuffer({label,size,usage});this.buffers.push(b);return b;};
+        const params=buffer('Center ray pose',pose.byteLength,B.UNIFORM|B.COPY_DST);
+        const result=buffer('Center ray result',centerBytes,B.STORAGE|B.COPY_SRC);
+        const readback=buffer('Center ray readback',centerBytes,B.MAP_READ|B.COPY_DST);
+        this.center={params,result,readback,resources:{0:{buffer:params},1:this.res[1],2:this.res[2],4:this.res[4],5:this.res[5],20:{buffer:result}}};
+      }
+      const {params,result,readback,resources}=this.center;
+      this.d.queue.writeBuffer(params,0,pose);
+      const enc=this.d.createCommandEncoder({label:'Center ray readback'});
+      this.pass(enc,'centerProbe',1,1,1,resources);
+      enc.copyBufferToBuffer(result,0,readback,0,centerBytes);
+      this.d.queue.submit([enc.finish()]);
+      await readback.mapAsync(GPUMapMode.READ);
+      try{
+        const data=readback.getMappedRange(),u=new Uint32Array(data),i=new Int32Array(data),f=new Float32Array(data);
+        const word=u[0],flags=u[3];
+        const info={status:word?'hit':'miss',crossedMissing:!!(flags&1),crossedOccupied:!!(flags&2),steps:u[7],farDistance:f[17]};
+        if(!word)return info;
+        const cell=origin.map((v,k)=>v*8+i[4+k]);
+        return {...info,word,op:u[1],primitive:u[2],cell,chunk:cell.map(v=>Math.floor(v/8)),
+          position:origin.map((v,k)=>v*32+f[8+k]),distance:f[11],normal:[f[12],f[13],f[14]],residual:f[15],entryDistance:f[16]};
+      }finally{readback.unmap();}
+    }catch(error){throw new Error('Center ray readback failed',{cause:error});}
+    finally{this.probing=false;}
+  }
+  destroy(){this.dead=true;for(const t of [...this.buffers,...this.textures,this.surface,this.terms,this.ao])t?.destroy();this.cache.clear();this.resident.clear();this.pending.clear();}
 }

@@ -1,5 +1,6 @@
 """Render certified joints with the shipped WebGPU kernel and inspect canvas pixels."""
 import argparse
+import json
 from importlib import import_module
 from io import BytesIO
 from pathlib import Path
@@ -148,6 +149,7 @@ FIXTURES = '''async (route) => {
   const canvas = document.querySelector('canvas');
   const view = await CityView.create(canvas,false,await prepareCityView());
   window.heldChunks = [];
+  window.sampleJoint = () => view.probeCenter();
   const asset = (role,style=0,ports) => KIT_MODULES.find(a => a.role===role&&a.style===style&&(ports===undefined||a.ports===ports));
   const packed = (role,style=0,turn=0,ports) => packTile(asset(role,style,ports).id,turn,0);
   window.drawJoint = async (name, mode=1) => {
@@ -187,6 +189,7 @@ FIXTURES = '''async (route) => {
     const dx=look[0]-eye[0],dy=look[1]-eye[1],dz=look[2]-eye[2];
     view.pose({x:eye[0],y:eye[1],z:eye[2],yaw:Math.atan2(-dx,-dz),pitch:Math.atan2(dy,Math.hypot(dx,dz))});
     view.setInspection(mode);
+    await view.world.prepareInspection(mode);
     if(!view.draw(0,false)) throw Error('No fixture frame');
     await view.device.queue.onSubmittedWorkDone();
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -278,27 +281,93 @@ def main():
             if mode == 5:
                 assert len({pic.getpixel((x, y)) for x in (320, 400) for y in (185, 265)}) == 4
             images[name] = pic
+        inspection_passes = {17: 'inspectSurface/occlusion/inspectScreen',
+                             18: 'inspectSurface/inspectScreen', 19: 'inspectSurface/occlusion/inspectScreen'}
+        for mode in range(8, 22):
+            fixture = 'deck' if mode in (8, 9, 20) else 'canal' if mode == 21 else 'vault'
+            page.evaluate('([fixture,mode])=>drawJoint(fixture,mode)', [fixture, mode])
+            assert page.evaluate('passes.at(-1)').endswith(inspection_passes.get(mode, 'inspectDetail')), mode
+            pic = shot(page)
+            center = pic.getpixel((pic.width // 2, pic.height // 2))
+            if mode == 8:
+                assert center == (170, 179, 194), center
+            elif mode == 9:
+                assert center == (185, 201, 217), center
+            elif mode == 20:
+                ray = page.evaluate('sampleJoint()')
+                assert ray['status'] == 'hit' and ray['word'] > 1 and ray['primitive'] == 9, ray
+                assert ray['normal'] == [0, 1, 0] and abs(ray['residual']) < .0001, ray
+                t = ray['steps'] / 16
+                assert all(abs(c - (a + (b - a) * t)) <= 1 for c, a, b in zip(center, (35, 36, 68), (22, 199, 174))), (center, ray)
+            elif mode == 21:
+                assert center not in ((24, 24, 24), (48, 52, 59)), center
+            images['mode ' + str(mode)] = pic
         ctx.close()
         for mobile in (False, True):
-            size = {'width': 390, 'height': 720} if mobile else {'width': 721, 'height': 449}
+            size = {'width': 390, 'height': 720} if mobile else {'width': 1080, 'height': 768}
             ctx = browser.new_context(viewport=size, has_touch=mobile, reduced_motion='reduce')
             ctx.add_init_script(MONITOR)
             page = ctx.new_page()
             smoke.watch_errors(page, errors)
-            page.goto(route + ('zh/' if mobile else '') + '?seed=sun-court&inspect=geometry&no-pointer-lock')
+            requests = []
+            page.on('request', lambda req: requests.append(req.url))
+            query = '?seed=sun-court&no-pointer-lock' + ('&inspect=coverage' if mobile else '&debug=1&inspect=geometry')
+            page.goto(route + ('zh/' if mobile else '') + query)
             expect(page.locator('#game')).to_have_attribute('data-state', 'ready', timeout=90000)
-            expect(page.locator('#inspect-sdf')).to_have_value('geometry')
+            expect(page.locator('#inspect-sdf')).to_have_value('coverage' if mobile else 'geometry')
+            ids = page.locator('#inspect-sdf option').evaluate_all('options => options.map(o=>+o.dataset.mode)')
+            assert sorted(ids) == list(range(22)), ids
+            assert not any('diagnostics.min.js' in url for url in requests)
             page.locator('#start-game').click()
             page.wait_for_function('passes.length>0')
-            assert page.evaluate('passes.every(p=>p==="inspect")')
+            assert page.evaluate('expected => passes.every(p=>p===expected)', 'inspectDetail' if mobile else 'inspect')
             pic = shot(page)
             assert ImageStat.Stat(pic.convert('L')).stddev[0] > 10
             images['generated world: ' + ('mobile' if mobile else 'desktop')] = pic
+            if not mobile:
+                page.keyboard.press('b')
+                expect(page.locator('#inspect-sdf')).to_have_value('normals')
+                page.keyboard.press('v')
+                expect(page.locator('#inspect-sdf')).to_have_value('lit')
+                page.keyboard.press('v')
+                expect(page.locator('#inspect-sdf')).to_have_value('normals')
+                page.keyboard.press('Shift+b')
+                expect(page.locator('#inspect-sdf')).to_have_value('geometry')
             page.keyboard.press('Escape')
             expect(page.locator('#pause-menu')).to_be_visible()
+            if mobile:
+                page.locator('#diagnostics-toggle').check()
+            expect(page.locator('#game-diagnostics')).to_be_visible()
+            expect(page.locator('#diagnostics-export')).to_be_enabled(timeout=30000)
+            assert any('diagnostics.min.js?v=' in url for url in requests)
+            page.locator('#inspect-sdf').select_option('weld')
+            expect(page.locator('#inspect-legend')).to_contain_text('未加载' if mobile else 'Neighbor not resident')
+            page.locator('#diagnostics-probe').click()
+            expect(page.locator('#diagnostics-status')).to_have_text('已取样中心射线。' if mobile else 'Center ray sampled.')
+            page.locator('#diagnostics-world summary').click()
+            expect(page.locator('#diagnostics-world')).to_contain_text('构建用时' if mobile else 'Build time')
+            page.locator('#diagnostics-render summary').click()
+            expect(page.locator('#diagnostics-render')).to_contain_text('inspectDetail')
+            with page.expect_download() as downloaded:
+                page.locator('#diagnostics-export').click()
+            snapshot = json.loads(downloaded.value.path().read_text(encoding='utf-8'))
+            assert snapshot['seed'] == 'sun-court' and snapshot['view'] == {'key': 'weld', 'id': 12}
+            assert snapshot['ray']['status'] in ('hit', 'miss') and snapshot['ray']['steps'] > 0
+            assert snapshot['render']['mode'] == 12 and len(snapshot['pose']['cameraMeters']) == 3
+            if snapshot['ray']['status'] == 'hit':
+                ray_cell = snapshot['ray']['cell']
+                assert snapshot['tileMatch'] is True and list(snapshot['model']['cell'].values()) == ray_cell, snapshot['model']
+            timing = snapshot['world']['district']['generation']['timingMs']
+            assert (timing is None if mobile else timing['total'] >= timing['tiles'] >= 0), timing
+            expect(page.locator('#resume-game')).to_be_in_viewport()
+            if args.shots:
+                args.shots.mkdir(parents=True, exist_ok=True)
+                page.screenshot(path=args.shots / ('diagnostics-zh-mobile.png' if mobile else 'diagnostics-en-desktop.png'))
+            page.locator('#diagnostics-toggle').uncheck()
+            expect(page.locator('#game-diagnostics')).to_be_hidden()
             page.locator('#inspect-sdf').select_option('lit')
             page.locator('#resume-game').click()
-            page.wait_for_function('passes.some(p=>p.endsWith("primary/occlusion/meter/present"))')
+            page.wait_for_function('passes.at(-1).endsWith("primary/occlusion/meter/present")')
             ctx.close()
         browser.close()
     assert not errors, errors

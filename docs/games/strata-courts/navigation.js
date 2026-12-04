@@ -278,6 +278,14 @@ export function navigation(canvas, stick, { jump, crouch, sprint }, actions) {
     }
     if (!focused) return;
     if (buttons.has(doc.activeElement) && code === 'Space') return;
+    if ((code === 'KeyB' && actions.inspect) || (code === 'KeyV' && actions.compare)) {
+      event.preventDefault();
+      if (!event.repeat) {
+        if (code === 'KeyB') actions.inspect(event.shiftKey);
+        else actions.compare();
+      }
+      return;
+    }
     if (!movement.has(code)) return;
     event.preventDefault();
     if (event.repeat || keys.has(code)) return;

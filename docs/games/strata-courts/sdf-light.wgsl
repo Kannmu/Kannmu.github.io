@@ -103,4 +103,6 @@ fn probeIndex(id:vec3u)->u32{return 3u*(id.x+8u*(id.y+8u*id.z));}
   let i=probeIndex(id);let j=gridIndex(probeCell(id));
   lightPublish[j]=probeResult[i];lightPublish[j+1u]=probeResult[i+1u];lightPublish[j+2u]=probeResult[i+2u];
 }
-fn diffuse(p:vec3f,n:vec3f,rd:vec3f)->vec2f{return vec2f(sunRadiance(p,n,-rd)+lamps(p,n),.62*indirect(p,n));}
+fn directLight(p:vec3f,n:vec3f,rd:vec3f)->f32{return sunRadiance(p,n,-rd)+lamps(p,n);}
+fn indirectLight(p:vec3f,n:vec3f)->f32{return .62*indirect(p,n);}
+fn diffuse(p:vec3f,n:vec3f,rd:vec3f)->vec2f{return vec2f(directLight(p,n,rd),indirectLight(p,n));}

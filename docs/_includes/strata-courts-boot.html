@@ -40,8 +40,10 @@ async function prepareGraphics(device) {
 }
 
 async function warmOrigin() {
-  const seed = new URL(location.href).searchParams.get('seed')?.trim().slice(0, 48) || '0';
+  const query = new URL(location.href).searchParams;
+  const seed = query.get('seed')?.trim().slice(0, 48) || '0';
   const job = { id: 0, cx: 0, cz: 0, cy: 0, detail: true, home: true, seed };
+  if (query.get('debug') === '1') job.debug = true;
   const workerURL = versioned('district.worker.min.js');
   let worker, result;
   try {

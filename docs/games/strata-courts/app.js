@@ -15,6 +15,9 @@ const startButton = $('start-game'), pauseMenu = $('pause-menu'), playHud = $('p
 const startScreen = $('start-screen');
 const atlas = $('stage-atlas'), mapButton = $('toggle-map'), debugOutput = $('game-debug');
 const sdfInspection = $('inspect-sdf'), soundSwitch = $('soundscape'), sound = new Soundscape();
+const debugToggle = $('diagnostics-toggle'), diagnosticsSection = $('game-diagnostics');
+const viewOptions = new Map(Array.from(sdfInspection.options, option => [option.value, Number(option.dataset.mode)]));
+const viewOrder = [...viewOptions.keys()];
 const normalizeSeed = value => (value || '').trim().slice(0, 48) || '0';
 const search = new URLSearchParams(location.search);
 const seed = normalizeSeed(search.get('seed'));
@@ -23,9 +26,12 @@ const localHost = location.protocol === 'file:' || location.hostname === 'localh
   location.hostname.endsWith('.localhost') || location.hostname === '[::1]' ||
   /^127(?:\.\d{1,3}){3}$/.test(location.hostname);
 const nativePointerLock = !localHost && navigator.webdriver !== true && !search.has('no-pointer-lock');
-const debug = search.get('debug') === '1';
+let debug = search.get('debug') === '1';
 const initialInspection = search.get('inspect');
-sdfInspection.value = Array.from(sdfInspection.options).some(option => option.value === initialInspection) ? initialInspection : 'lit';
+let inspection = viewOptions.has(initialInspection) ? initialInspection : 'lit';
+let lastInspection = inspection === 'lit' ? 'geometry' : inspection;
+let diagnostics, diagnosticsLoading;
+const reproductionLinks = document.querySelectorAll('a[data-guide-link], a[data-site-language]');
 const land = new NativeLand(), mapLayer = $('map-layer');
 const plan = new PlanMap($('map'), words.dirs[0], mapLayer, words.planFollow);
 const hint = $('control-hint');
@@ -95,6 +101,7 @@ function setSession(next) {
   input.enable(next === 'playing');
   syncStreamPause();
   resetPerf();
+  if (next !== 'paused') diagnostics?.clear();
   if (next !== 'playing') stopScheduling();
 }
 
@@ -117,9 +124,78 @@ function showHint(message) {
 }
 
 function setMap(open) {
-  if (!debug) return;
+  if (open && !debug) return;
   atlas.hidden = !open;
   mapButton.setAttribute('aria-expanded', String(open));
+  refreshHud();
+  wake();
+}
+
+function inspectionURL(url) {
+  if (search.has('seed') || debug || inspection !== 'lit') url.searchParams.set('seed', seed);
+  else url.searchParams.delete('seed');
+  if (debug) url.searchParams.set('debug', '1');
+  else url.searchParams.delete('debug');
+  if (inspection === 'lit') url.searchParams.delete('inspect');
+  else url.searchParams.set('inspect', inspection);
+  if (search.has('no-pointer-lock')) url.searchParams.set('no-pointer-lock', '');
+  return url;
+}
+
+function syncInspectionUI() {
+  pauseMenu.toggleAttribute('data-inspecting', debug || inspection !== 'lit');
+  for (const link of reproductionLinks) {
+    if (!search.has('seed') && !debug && inspection === 'lit' && !link.href.includes('?')) continue;
+    link.href = inspectionURL(new URL(link.href)).href;
+  }
+}
+
+function setInspection(key) {
+  if (!viewOptions.has(key)) key = 'lit';
+  inspection = sdfInspection.value = key;
+  if (key !== 'lit') lastInspection = key;
+  stage.dataset.inspectView = key;
+  const legend = $(`legend-${key}`);
+  for (const slot of [$('inspect-live'), $('inspect-legend')]) {
+    slot.hidden = !legend;
+    if (legend) slot.replaceChildren(legend.content.cloneNode(true));
+    else slot.replaceChildren();
+  }
+  view?.setInspection(viewOptions.get(key));
+  syncInspectionUI();
+  wake();
+}
+
+function diagnosticsContext() {
+  if (!debug || !pauseMenu.open || session !== 'paused' || state !== 'ready' || !explorer || unavailable()) return null;
+  return { view, land, explorer, stream, seed, inspection, inspectionId: viewOptions.get(inspection),
+    version: new URLSearchParams(release).get('v'), url: inspectionURL(new URL(location.href)).href };
+}
+
+function loadDiagnostics() {
+  if (!diagnosticsContext()) return;
+  if (diagnostics) { diagnostics.refresh(); return; }
+  if (diagnosticsLoading) return;
+  $('diagnostics-status').textContent = '';
+  diagnosticsLoading = import(new URL('diagnostics.min.js' + release, import.meta.url))
+    .then(({ mountDiagnostics }) => {
+      diagnostics = mountDiagnostics(diagnosticsSection, diagnosticsContext);
+      diagnostics.refresh();
+    }).catch(() => {
+      $('diagnostics-status').textContent = words.diagnostics.loadError;
+    }).finally(() => { diagnosticsLoading = null; });
+}
+
+function setDebug(enabled) {
+  debug = debugToggle.checked = enabled;
+  if (debug) stage.dataset.debug = 'true';
+  else delete stage.dataset.debug;
+  debugOutput.hidden = diagnosticsSection.hidden = !debug;
+  view?.setDiagnostics(debug);
+  stream?.setDiagnostics(debug);
+  if (!debug) { setMap(false); diagnostics?.clear(); }
+  else loadDiagnostics();
+  syncInspectionUI();
   refreshHud();
   wake();
 }
@@ -147,11 +223,14 @@ function pause() {
   showHint('');
   if (debug) plan.layerAt(land, explorer);
   pauseMenu.showModal();
+  loadDiagnostics();
 }
 
 const input = navigation(canvas, $('stick'), Object.fromEntries(['crouch', 'sprint'].map(id => [id, $(id)])), {
   wake,
   map: () => setMap(atlas.hidden),
+  inspect(reverse) { setInspection(viewOrder[(viewOrder.indexOf(inspection) + (reverse ? -1 : 1) + viewOrder.length) % viewOrder.length]); },
+  compare() { setInspection(inspection === 'lit' ? lastInspection : 'lit'); },
   look(dx, dy) {
     if (session !== 'playing') return;
     explorer.look(dx, dy);
@@ -411,7 +490,11 @@ export async function boot(core, gpu) {
     }
     view = current;
     bindView(view);
-    stream = new NativeStream(core.value, land, view, () => { if (session !== 'paused') wake(); }, fail, mobileBudget());
+    stream = new NativeStream(core.value, land, view, () => {
+      if (session === 'paused') diagnostics?.refreshWorld();
+      else wake();
+    }, fail, mobileBudget());
+    stream.setDiagnostics(debug);
     // The survey already picked a clear, supported eye position. Submit the real
     // tile volume first; navigation samples those same cells directly.
     const home = initialChunk = core.value.chunk, pose = home.spawn;
@@ -436,8 +519,10 @@ export async function boot(core, gpu) {
 function bindView(current) {
   if (state === 'loading') current.onFirstGPUFrame = () => performance.mark('strata-courts-first-gpu-frame');
   current.onWake = wake;
+  current.onDiagnosticsFrame = () => { if (view === current) diagnostics?.refreshRender(); };
   current.onError = error => { if (current === view && !closed) fail(error); };
-  current.setInspection(sdfInspection.selectedIndex);
+  current.setInspection(viewOptions.get(inspection));
+  current.setDiagnostics(debug);
   current.device.lost.then(async info => {
     if (closed || current !== view || state === 'error' || info.reason === 'destroyed') return;
     graphicsLost = true;
@@ -463,7 +548,8 @@ function touchLayout() {
   stage.dataset.touch = String(coarsePointer.matches || lastPointerType === 'touch');
 }
 touchLayout();
-if (debug) { stage.dataset.debug = 'true'; debugOutput.hidden = false; }
+setInspection(inspection);
+setDebug(debug);
 coarsePointer.addEventListener('change', touchLayout);
 stage.addEventListener('pointerdown', event => { lastPointerType = event.pointerType; touchLayout(); }, true);
 startButton.addEventListener('click', play);
@@ -491,19 +577,14 @@ mapButton.addEventListener('click', event => {
   if (event.detail) canvas.focus({ preventScroll: true });
 });
 mapLayer.addEventListener('change', () => setMap(true));
-sdfInspection.addEventListener('change', () => { view?.setInspection(sdfInspection.selectedIndex); wake(); });
+sdfInspection.addEventListener('change', () => setInspection(sdfInspection.value));
+debugToggle.addEventListener('change', () => setDebug(debugToggle.checked));
 pauseMenu.addEventListener('cancel', event => event.preventDefault());
 $('retry').addEventListener('click', () => location.reload());
-for (const el of document.querySelectorAll('a[data-guide-link], a[data-site-language]')) {
-  if (!search.has('seed')) continue;
-  const url = new URL(el.href);
-  url.searchParams.set('seed', seed);
-  el.href = url;
-}
 $('seed').value = seed;
 seedForm.addEventListener('submit', event => {
   event.preventDefault();
-  const url = new URL(location.href), next = normalizeSeed($('seed').value);
+  const url = inspectionURL(new URL(location.href)), next = normalizeSeed($('seed').value);
   if (next === seed) { seedForm.closest('details')?.removeAttribute('open'); return; }
   url.searchParams.set('seed', next);
   location.assign(url);
@@ -521,6 +602,7 @@ function suspend() {
 }
 function resumeScheduling() {
   syncStreamPause();
+  loadDiagnostics();
   wake();
 }
 // The browser can skip a rendered game in an off-screen embed independently of tab visibility.

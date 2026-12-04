@@ -20,7 +20,7 @@ export function generate(job) {
 
 function solve(job) {
   const { cx, cz, cy, detail, seed } = job;
-  const steps = generateDistrictSteps(seed, cx, cz, cy, { home: job.home === true });
+  const steps = generateDistrictSteps(seed, cx, cz, cy, { home: job.home === true, debug: job.debug === true });
   let step;
   do step = steps.next(); while (!step.done);
   return { ...step.value, detail };

@@ -8,6 +8,9 @@
 <p>左摇杆移动，右摇杆转动视角。按下左摇杆快步，按 <kbd>B</kbd> 下蹲，按 <kbd>Start</kbd> 暂停。</p>
 <h2>触屏</h2>
 <p>在左半屏拖动以行走，在右半屏滑动以转动视角。轻点右上角暂停。</p>
+<h2>诊断</h2>
+<p>暂停后打开<strong>渲染视图</strong>，按图例查看模型接缝、区块覆盖或光照。游玩时按 <kbd>B</kbd> 或 <kbd>Shift</kbd> + <kbd>B</kbd> 切换视图，按 <kbd>V</kbd> 在最近的检视视图和世界光照之间对照。</p>
+<p>开启<strong>诊断面板</strong>（也可用 <code>?seed=sun-court&amp;debug=1</code>）。先把准星对准可疑表面，再暂停并选择<strong>取样画面中心</strong>。<strong>导出 JSON</strong>保存这次命中、区块审计和当前相机位置。想测出生区块的构建用时，从带 <code>debug=1</code> 的链接进入。</p>
 {%- else -%}
 <p><a class="rd-game-back" id="back-to-city" href="{{ back | relative_url }}">{% include ui-icon.html name='arrow-left' %} Back to Strata Courts</a></p>
 <p>Click the live scene to enter. Pause to change the sound, enter a new world seed, or inspect surface normals.</p>
@@ -17,14 +20,18 @@
 <p>Move with the left stick and look with the right. Press the left stick to walk quickly, <kbd>B</kbd> to crouch, and <kbd>Start</kbd> to pause.</p>
 <h2>Touch</h2>
 <p>Drag on the left to walk and on the right to look. Tap the top-right corner to pause.</p>
+<h2>Diagnostics</h2>
+<p>Pause and choose a <strong>Render view</strong>. Use the color key to read joints, district coverage, or lighting. Press <kbd>B</kbd> or <kbd>Shift</kbd> + <kbd>B</kbd> while playing to cycle views. Press <kbd>V</kbd> to compare the last inspection view with normal lighting.</p>
+<p>Enable <strong>Diagnostics</strong> in Pause or enter with <code>?seed=sun-court&amp;debug=1</code>. Aim at a surface, pause, then select <strong>Sample center</strong>. <strong>Export JSON</strong> saves the hit, district audit, and camera pose. Enter with <code>debug=1</code> to time the spawn district.</p>
 {%- endif %}
 <script>
   (() => {
-    const seed = new URLSearchParams(location.search).get('seed');
-    if (!seed) return;
+    const query = new URLSearchParams(location.search);
     for (const link of document.querySelectorAll('#back-to-city, a[data-site-language]')) {
       const url = new URL(link.href);
-      url.searchParams.set('seed', seed);
+      for (const key of ['seed', 'debug', 'inspect', 'no-pointer-lock']) {
+        if (query.has(key)) url.searchParams.set(key, query.get(key));
+      }
       link.href = url.href;
     }
   })();

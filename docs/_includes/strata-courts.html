@@ -1,4 +1,7 @@
-{%- assign t = site.data[page.game_id][page.lang] -%}
+{%- assign game = site.data[page.game_id] -%}
+{%- assign t = game[page.lang] -%}
+{%- assign chip_label = 1 -%}
+{%- if page.lang == 'zh-CN' -%}{%- assign chip_label = 2 -%}{%- endif -%}
 {%- assign games_path = '/games/' -%}
 {%- if page.lang == 'zh-CN' -%}{%- assign games_path = '/zh/games/' -%}{%- endif -%}
 {%- assign guide_path = page.url | append: 'guide/' | relative_url -%}
@@ -55,7 +58,10 @@
         <dl class="location"><dt class="sr-only">{{ t.altitude | escape }}</dt><dd id="altitude"></dd></dl>
       </aside>
     </div>
-    <pre id="game-debug" class="game-debug glass" hidden>&ndash;</pre>
+    <div class="inspect-strip">
+      <pre id="game-debug" class="game-debug glass" hidden>&ndash;</pre>
+      <div id="inspect-live" class="inspect-live glass" hidden></div>
+    </div>
 
     <p id="control-hint" class="control-hint" role="status"></p>
     <div class="touch-actions walk-actions" role="group" aria-label="{{ t.ground | escape }}">
@@ -65,10 +71,13 @@
   </div>
 
   <dialog id="pause-menu" aria-labelledby="pause-title" closedby="none">
-    <h1 id="pause-title">{{ t.paused | escape }}</h1>
-    <button class="action primary" id="resume-game" type="button" autofocus>
-      {% include ui-icon.html name='play' %}{{ t.resume | escape }}
-    </button>
+    <header class="pause-head">
+      <h1 id="pause-title">{{ t.paused | escape }}</h1>
+      <button class="action primary" id="resume-game" type="button" autofocus>
+        {% include ui-icon.html name='play' %}{{ t.resume | escape }}
+      </button>
+    </header>
+    <div class="pause-body">
     <div class="pause-actions">
       <a class="action glass" id="manual" href="{{ guide_path }}" data-guide-link>{% include ui-icon.html name='book-open' %}{{ t.controls | escape }}</a>
       <a class="action glass" href="{{ games_path | relative_url }}">{% include ui-icon.html name='arrow-left' %}{{ t.games | escape }}</a>
@@ -90,19 +99,62 @@
     </div>
     <div class="inspect-mode">
       <label for="inspect-sdf">{{ t.inspect.label | escape }}</label>
-      <select id="inspect-sdf">
-        <option value="lit">{{ t.inspect.lit | escape }}</option>
-        <option value="geometry">{{ t.inspect.geometry | escape }}</option>
-        <option value="normals">{{ t.inspect.normals | escape }}</option>
-        <option value="cells">{{ t.inspect.cells | escape }}</option>
-        <option value="zebra">{{ t.inspect.zebra | escape }}</option>
-        <option value="modules">{{ t.inspect.modules | escape }}</option>
-        <option value="solids">{{ t.inspect.solids | escape }}</option>
-        <option value="depth">{{ t.inspect.depth | escape }}</option>
+      <select id="inspect-sdf" aria-describedby="inspect-legend">
+        {%- for group in game.renderViews %}
+          {%- if group.modes %}
+            <optgroup label="{{ t.inspect.groups[group.group] | escape }}">
+              {%- for mode in group.modes %}
+                <option value="{{ mode.key }}" data-mode="{{ mode.id }}">{{ mode.name[page.lang] | escape }}</option>
+              {%- endfor %}
+            </optgroup>
+          {%- else %}
+            <option value="{{ group.key }}" data-mode="{{ group.id }}">{{ group.name[page.lang] | escape }}</option>
+          {%- endif %}
+        {%- endfor %}
       </select>
+      <div id="inspect-legend" hidden></div>
     </div>
     <label class="inspect-setting"><input type="checkbox" id="soundscape"> {{ t.soundscape | escape }}</label>
+    <label class="inspect-setting" for="diagnostics-toggle">
+      <input type="checkbox" id="diagnostics-toggle" aria-controls="game-diagnostics">
+      <span id="diagnostics-label">{{ t.diagnostics.title | escape }}</span>
+    </label>
+    <section id="game-diagnostics" class="diagnostics" aria-labelledby="diagnostics-label" hidden>
+      <div class="diagnostics-actions">
+        <button id="diagnostics-probe" class="action glass" type="button" disabled>{% include ui-icon.html name='focus' %}{{ t.diagnostics.sample | escape }}</button>
+        <button id="diagnostics-export" class="action glass" type="button" disabled>{% include ui-icon.html name='download' %}{{ t.diagnostics.export | escape }}</button>
+      </div>
+      <p id="diagnostics-status" role="status"></p>
+      {% assign sections = 'model,world,render' | split: ',' -%}
+      {%- for name in sections %}
+        <details id="diagnostics-{{ name }}"{% if forloop.first %} open{% endif %}>
+          <summary>{{ t.diagnostics.sections[name] | escape }}</summary>
+          <div class="diagnostics-content"></div>
+        </details>
+      {%- endfor %}
+    </section>
+    </div>
   </dialog>
+
+  {%- for group in game.renderViews %}
+    {%- for mode in group.modes %}
+      <template id="legend-{{ mode.key }}">
+        <figure class="inspect-key">
+          <figcaption>{{ mode.name[page.lang] | escape }}</figcaption>
+          {%- if mode.note %}<p>{{ mode.note[page.lang] | escape }}</p>{% endif %}
+          {%- if mode.ramp %}
+            <div class="inspect-ramp" aria-hidden="true" style="--low:{{ mode.ramp[0] }};--mid:{{ mode.ramp[1] }};--high:{{ mode.ramp[2] }}"></div>
+            <ul class="inspect-ticks" role="list">{% for tick in mode.ticks %}<li>{{ tick | escape }}</li>{% endfor %}</ul>
+          {%- endif %}
+          {%- if mode.chips %}
+            <ul class="inspect-chips" role="list">
+              {%- for chip in mode.chips %}<li><span class="inspect-swatch" aria-hidden="true" style="--chip:{{ chip[0] }}"></span>{{ chip[chip_label] | escape }}</li>{% endfor %}
+            </ul>
+          {%- endif %}
+        </figure>
+      </template>
+    {%- endfor %}
+  {%- endfor %}
   </div>
 </main>
 <script type="application/json" id="words">{{ t | jsonify }}</script>

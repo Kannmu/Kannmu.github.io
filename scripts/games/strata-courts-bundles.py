@@ -1,4 +1,4 @@
-"""Build and check the three Strata Courts browser bundles and size the SDF payload."""
+"""Build and check the Strata Courts browser bundles and size the SDF payload."""
 import argparse
 import gzip
 import json
@@ -9,7 +9,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 GAME = ROOT / 'docs/games/strata-courts'
-ENTRIES = {'app': 'app', 'city-view': 'city-render', 'district.worker': 'district.worker'}
+ENTRIES = {'app': 'app', 'city-view': 'city-render', 'district.worker': 'district.worker',
+           'diagnostics': 'diagnostics'}
 RENDER_BUNDLE = 'city-render.min.js'
 SHADERS = ('sdf-scene.wgsl', 'sdf-light.wgsl', 'sdf-frame.wgsl')
 LIMIT = 66_000

@@ -4,7 +4,12 @@ Games and Tools are separate catalogs. Add a native game under `docs/games/<id>/
 
 ## Strata Courts / 叠庭之城
 
-First-person exploration at `/games/strata-courts/` and `/games/strata-courts/zh/`. The title overlays the stationary live spawn view; clicking hands the same camera and canvas to the player. There are no imported models or surface textures. The static WebP is a social preview, not a runtime asset. `?seed=sun-court` reproduces the test world. `?seed=sun-court&debug=1` shows block and player coordinates, streaming requests, rendered modules and WFC decisions. Use **Render view** in the pause menu, or set `inspect=geometry|normals|cells|zebra|modules|solids|depth` in the URL. In **RGB world normals**, the channels encode signed X/Y/Z; abrupt color changes reveal flipped faces or stray edges. **Zebra** maps the reflected view ray to fixed bands: breaks in a band reveal a normal discontinuity. **Modules** colors WFC cells, **SDF solids** colors winning primitive IDs, and **Depth** colors hit distance. All inspection modes trace the same volumes without world lighting, exposure, fog or water reflections; they do not change the world.
+First-person exploration at `/games/strata-courts/` and `/games/strata-courts/zh/`. The title overlays the stationary live spawn view; clicking hands the same camera and canvas to the player. There are no imported models or surface textures. The static WebP is a social preview, not a runtime asset. `?seed=sun-court` reproduces the test world.
+
+### Diagnostics / 诊断
+
+- **Render view** groups geometry, assembly, world and lighting views. Press `B` / `Shift+B` to cycle, or `V` to compare with lit. Use stable `inspect=` values, for example `weld` (actual analytic join status), `coverage` (missing districts vs. clear rays) or `edges` (the gameplay supersample mask). The existing `geometry`, `normals`, `cells`, `zebra`, `modules`, `solids` and `depth` values still work. Lighting views isolate the named term rather than applying the final image's tone map.
+- **Diagnostics** in Pause or `?seed=sun-court&debug=1` enables the compact HUD and detailed audit. Aim, pause, and select **Sample center** to read the renderer's actual ray hit and compare the GPU and CPU tile words. **Export JSON** records the camera pose, seed, view and audits. Unloaded faces are unchecked, not mismatches. Generation timings are available only for new jobs while diagnostics is enabled; use the URL flag to measure the spawn district. Queue completion includes queueing and callback time, not just GPU execution.
 
 ### Add a module / 扩展模块
 
@@ -26,7 +31,7 @@ On 2026-12-01, background Chromium tests for Strata Courts locked the real Windo
 
 ### Build and Check / 编译与检查
 
-The checked-in static bundles need no build on the hosting service. Rebuild the three ESM bundles and refresh their shared fingerprint after changing the game or shaders. External `sdf-*.wgsl` files are served unchanged; their URLs are relative to the renderer bundle and use the same fingerprint.
+The checked-in static bundles need no build on the hosting service. Rebuild the four ESM bundles and refresh their shared fingerprint after changing the game or shaders. The diagnostics bundle is imported only when its panel is opened. External `sdf-*.wgsl` files are served unchanged; their URLs are relative to the renderer bundle and use the same fingerprint.
 
 ```sh
 python -B scripts/games/strata-courts-bundles.py --write

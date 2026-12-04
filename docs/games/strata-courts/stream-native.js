@@ -110,6 +110,10 @@ export class NativeStream {
     if (!value) this.notify();
   }
 
+  setDiagnostics(enabled) {
+    this.diagnostics = Boolean(enabled);
+  }
+
   install(chunk) {
     this.view.install(this.land.install(chunk));
   }
@@ -184,6 +188,7 @@ export class NativeStream {
       if (this.land.chunks.has(job.key) || this.inFlight.has(job.key)) continue;
       const slot = idle.shift();
       slot.job = { ...job, seed: this.seed, id: ++this.serial, epoch: this.epoch };
+      if (this.diagnostics) slot.job.debug = true;
       this.inFlight.set(job.key, slot.job);
       if (!slot.worker) this.runLocal(slot);
       else try { slot.worker.postMessage(slot.job); } catch { this.retire(slot); }

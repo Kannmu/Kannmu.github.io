@@ -74,19 +74,27 @@ fn section(s:Shape,q:vec3f,v:vec3f,ab:vec2f)->f32{
   default:{return ab.x;}}
 }
 struct Hit {t:f32,op:u32,word:u32,q:vec3f,cell:vec3i}
+// Specialize these writes out of gameplay and the secondary lighting rays.
+override TRACK_TRACE:bool=false;
+var<private> traceFlags:u32;
+var<private> traceSteps:u32;
+var<private> traceEntry:f32;
 fn trace(ro:vec3f,rd:vec3f,far:f32,solid:bool)->Hit{
+  let track=TRACK_TRACE&&!solid;
+  if(track){traceFlags=0u;traceSteps=0u;traceEntry=0.;}
   let moving=abs(rd)>vec3f(1e-8);let inv=1./select(vec3f(1.),rd,moving);var t=0.;
   // On a lattice plane the ray owns the cell it enters. Carry that integer
   // across faces; a floating-point nudge can skip a grazing cell or revisit it.
   var g=vec3i(select(floor(ro*.25),ceil(ro*.25)-1.,rd<vec3f(0.)));var entered=vec3<bool>(false);
-  for(var i=0u;i<96u&&t<far;i++){let cc=g>>vec3u(3);let c=chunkTex(cc);var span=32.;var cell=cc;var word=0u;
-  if(chunkValid(c,cc)){span=16.;cell=g>>vec3u(2);let o=vec3u(cell)&vec3u(1);if((u32(c.w)&(1u<<(o.x+2u*o.z+4u*o.y)))!=0u){span=4.;cell=g;word=tileAt(g);}}
+  for(var i=0u;i<96u&&t<far;i++){let cc=g>>vec3u(3);let c=chunkTex(cc);let resident=chunkValid(c,cc);var span=32.;var cell=cc;var word=0u;
+  if(resident){span=16.;cell=g>>vec3u(2);let o=vec3u(cell)&vec3u(1);if((u32(c.w)&(1u<<(o.x+2u*o.z+4u*o.y)))!=0u){span=4.;cell=g;word=tileAt(g);}}
   let origin=vec3f(cell)*span;let local=select(clamp(fma(rd,vec3f(t),ro-origin),vec3f(0.),vec3f(span)),select(vec3f(span),vec3f(0.),rd>vec3f(0.)),entered);let edge=origin+select(vec3f(0.),vec3f(span),rd>vec3f(0.));let edges=select(vec3f(INF),(edge-ro)*inv,moving);let exitT=min(edges.x,min(edges.y,edges.z));let stop=min(far,exitT)-t;
+  if(track){traceSteps++;if(stop>0.){traceFlags|=select(1u,0u,resident)|select(0u,2u,word>=2u);}}
   if(word>=2u){let id=((word&255u)-1u)*4u;let start=table[id];let end=start+table[id+1u];let u=turn(local,word);let v=spin(rd,word);let movingLocal=abs(v)>vec3f(1e-8);let iv=1./select(vec3f(1.),v,movingLocal);var best=stop+.000004;var found=0u;
   for(var m=start;m<end;m++){let op=table[m];let s=shapes[op];if(solid&&s.c.w==7.){continue;}let q=u-s.c.xyz;let h=s.h.xyz;
   if(any((abs(q)>h)&!movingLocal)){continue;}let a=(-h-q)*iv;let b=(h-q)*iv;let lo=select(vec3f(-INF),min(a,b),movingLocal);let hi=select(vec3f(INF),max(a,b),movingLocal);
   let ab=vec2f(max(0.,max(lo.x,max(lo.y,lo.z))),min(best,min(hi.x,min(hi.y,hi.z))));if(ab.y<ab.x){continue;}let d=section(dressed(s,word),q,v,ab);if(d<best){best=d;found=op+1u;if(d==0.){break;}}}
-  if(found!=0u){return Hit(t+best,found-1u,word,fma(v,vec3f(best),u-shapes[found-1u].c.xyz),g);}}
+  if(found!=0u){if(track){traceEntry=best;}return Hit(t+best,found-1u,word,fma(v,vec3f(best),u-shapes[found-1u].c.xyz),g);}}
   if(exitT>=far){break;}t=exitT;let width=i32(span*.25);let base=cell*width;let at=(ro+rd*t)*.25;
   let inside=clamp(vec3i(select(floor(at),ceil(at)-1.,rd<vec3f(0.))),base,base+width-1);
   entered=edges==vec3f(exitT);g=select(inside,select(base-1,base+width,rd>vec3f(0.)),entered);}
@@ -128,13 +136,27 @@ fn occupied(w:u32,u:vec3f,water:bool)->bool{
   }
   return false;
 }
+fn clipAxes(s:Shape,q:vec3f,edge:vec3<bool>)->vec3<bool>{
+  let quadrant=select(vec3<bool>(false),vec3<bool>(true,false,true),s.c.w==12.);
+  return (abs(abs(q)-s.h.xyz)<vec3f(.0008))|(edge&quadrant);
+}
+// Clip state: exposed local face, same-cell overlap, welded neighbor,
+// resident neighbor with no continuation, or unstreamed neighbor.
+fn clipJoin(h:Hit,p:vec3f,u:vec3f,reverse:u32,water:bool,i:u32,edge:bool)->u32{
+  var side=vec3f(0.);
+  if(!edge){side[i]=select(-1.,1.,h.q[i]>0.);return select(1u,2u,occupied(h.word,p+.0012*side,water));}
+  side[i]=select(-1.,1.,p[i]>2.);let step=spin(side,reverse);
+  let g=h.cell+vec3i(step);let cc=g>>vec3u(3);
+  if(!chunkValid(chunkTex(cc),cc)){return 5u;}
+  let w=tileAt(g);let next=clamp(u-3.9988*step,vec3f(0.),vec3f(4.));
+  return select(4u,3u,occupied(w,turn(next,w),water));
+}
 fn normal(h:Hit,rd:vec3f)->vec3f{
   let s=dressed(shapes[h.op],h.word);let q=h.q;let e=vec2f(.0004,0);
   let reverse=(4u-((h.word>>8u)&3u))<<8u;let p=q+s.c.xyz;
   // A clipping face is internal when the same solid continues across it.
   let edge=min(p,4.-p)<vec3f(.0008);
-  let quadrant=select(vec3<bool>(false),vec3<bool>(true,false,true),s.c.w==12.);
-  let clip=(abs(abs(q)-s.h.xyz)<vec3f(.0008))|(edge&quadrant);
+  let clip=clipAxes(s,q,edge);
   let k=u32(s.c.w);
   if((k==0u||k==7u||k==8u||k==9u)&&h.t>.0012&&!any(clip&edge)){
     let axis=select(vec3f(0.),sign(q),clip);let n=spin(axis,reverse);
@@ -143,17 +165,11 @@ fn normal(h:Hit,rd:vec3f)->vec3f{
   }
   var weld=vec3<bool>(false);
   if(any(clip)){
-    let water=s.c.w==7.;let u=turn(p,reverse);
+    let u=turn(p,reverse);
     for(var i=0u;i<3u;i++){
       if(!clip[i]){continue;}
-      var side=vec3f(0.);
-      if(!edge[i]){side[i]=select(-1.,1.,q[i]>0.);weld[i]=occupied(h.word,p+.0012*side,water);continue;}
-      side[i]=select(-1.,1.,p[i]>2.);let step=spin(side,reverse);
-      let g=h.cell+vec3i(step);let cc=g>>vec3u(3);
-      if(chunkValid(chunkTex(cc),cc)){
-        let w=tileAt(g);let next=clamp(u-3.9988*step,vec3f(0.),vec3f(4.));
-        weld[i]=occupied(w,turn(next,w),water);
-      }
+      let join=clipJoin(h,p,u,reverse,k==7u,i,edge[i]);
+      weld[i]=join==2u||join==3u;
     }
   }
   let g=vec3f(density(s,q+e.xyy,weld)-density(s,q-e.xyy,weld),density(s,q+e.yxy,weld)-density(s,q-e.yxy,weld),density(s,q+e.yyx,weld)-density(s,q-e.yyx,weld));

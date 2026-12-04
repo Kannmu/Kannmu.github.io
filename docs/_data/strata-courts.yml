@@ -24,14 +24,13 @@ en:
   planFollow: Auto
   inspect:
     label: Render view
-    lit: World lighting
-    geometry: Geometry
-    normals: RGB world normals
-    cells: WFC boundaries
-    zebra: Zebra stripes
-    modules: Module false color
-    solids: SDF solid false color
-    depth: Depth false color
+    groups: {geometry: Geometry, model: Assembly, world: World, render: Lighting and image}
+  diagnostics:
+    title: Diagnostics
+    sample: Sample center
+    export: Export JSON
+    sections: {model: Model, world: World, render: Render}
+    loadError: Diagnostics could not load. Turn them off and on to retry.
   soundscape: City sounds
   mouseFallback: Pointer lock is unavailable. Drag to look around.
   compass: Heading
@@ -75,14 +74,13 @@ zh-CN:
   planFollow: 自动
   inspect:
     label: 渲染视图
-    lit: 世界光照
-    geometry: 几何白模
-    normals: RGB 世界法线
-    cells: WFC 单元边界
-    zebra: 反射斑马纹
-    modules: 模块假色
-    solids: SDF 解析体假色
-    depth: 深度假色
+    groups: {geometry: 几何, model: 模型装配, world: 世界, render: 光照与成像}
+  diagnostics:
+    title: 诊断面板
+    sample: 取样画面中心
+    export: 导出 JSON
+    sections: {model: 模型, world: 世界, render: 渲染}
+    loadError: 诊断面板加载失败。关闭后重新开启可重试。
   soundscape: 城市声音
   mouseFallback: 无法锁定鼠标。拖动鼠标可转动视角。
   compass: 朝向
@@ -99,3 +97,159 @@ zh-CN:
     unsupported: 无法使用 WebGPU。请开启图形加速，或用支持 WebGPU 的浏览器打开游戏。
     lost: 三维画面中断了。
     retry: 重新加载城市
+
+# Stable GPU mode numbers. Grouping and menu order do not affect saved URLs.
+renderViews:
+  - key: lit
+    id: 0
+    name: {en: World lighting, zh-CN: 世界光照}
+  - group: geometry
+    modes:
+      - key: geometry
+        id: 1
+        name: {en: Geometry, zh-CN: 几何白模}
+        note: {en: Unlit clay with a fixed key light., zh-CN: 用固定方向照亮白模，不取世界光照。}
+      - key: normals
+        id: 2
+        name: {en: RGB world normals, zh-CN: RGB 世界法线}
+        note: {en: 'Each channel encodes −1 to +1.', zh-CN: 每个通道编码 −1 至 +1。}
+        chips: [['#ff8080', 'X → red', 'X → 红'], ['#80ff80', 'Y → green', 'Y → 绿'], ['#8080ff', 'Z → blue', 'Z → 蓝']]
+      - key: cells
+        id: 3
+        name: {en: WFC boundaries, zh-CN: WFC 单元边界}
+        chips: [['#434343', '4 m cell grid', '4 米单元格线']]
+      - key: zebra
+        id: 4
+        name: {en: Zebra stripes, zh-CN: 反射斑马纹}
+        note: {en: Bands break where reflections change abruptly., zh-CN: 反射方向突变处，条纹会断开。}
+      - key: depth
+        id: 7
+        name: {en: Depth false color, zh-CN: 深度伪色}
+        note: {en: Ray distance (log scale), zh-CN: 射线距离（对数刻度）}
+        ramp: ['#2157f2', '#33f0c9', '#ff4d1a']
+        ticks: ['0 m', '10.3 m', '≥127 m']
+  - group: model
+    modes:
+      - key: modules
+        id: 5
+        name: {en: Module false color, zh-CN: 模块伪色}
+        note: {en: One stable color per placed cell., zh-CN: 每个已放置的单元有固定颜色。}
+      - key: solids
+        id: 6
+        name: {en: SDF solid false color, zh-CN: SDF 解析体伪色}
+        note: {en: One stable color per prototype solid instruction., zh-CN: 每条原型解析体指令有固定颜色。}
+      - key: primitive
+        id: 8
+        name: {en: Primitive family, zh-CN: 解析体类别}
+        chips:
+          - ['#aab3c2', 'Box / slab / water / lamp', '盒体／平板／水面／灯具']
+          - ['#f6ae4b', Arch, 拱券]
+          - ['#3fcddb', Circular pier, 圆柱]
+          - ['#f87399', Treads, 踏步]
+          - ['#8a90f5', Dome, 穹顶]
+          - ['#51cea1', Oculus, 圆孔]
+          - ['#f3e06c', Quarter vault, 四分拱顶]
+          - ['#c57bed', Corbel, 托座]
+          - ['#7dbaea', Chamfer, 倒角]
+          - ['#c9eb82', Ring beam, 环梁]
+          - ['#f07c56', Sill window, 带窗台的拱窗]
+          - ['#78af58', Stair cheek, 楼梯侧板]
+          - ['#db91ac', Crossed arch, 交叉拱]
+      - key: turn
+        id: 9
+        name: {en: Placement rotation, zh-CN: 放置旋转}
+        chips: [['#b9c9d9', '0°', '0°'], ['#3fcddb', '90°', '90°'], ['#f6ae4b', '180°', '180°'], ['#c57bed', '270°', '270°']]
+      - key: microstate
+        id: 10
+        name: {en: Corner and trim variants, zh-CN: 角柱与线脚变体}
+        note: {en: 'Corner dim / bright = +0 / +0.020 m in local XZ.', zh-CN: 按局部 XZ 标记角柱，暗色不加宽，亮色加宽 0.020 米。}
+        chips:
+          - ['#f87399', Corner 0/0, 角柱 0/0]
+          - ['#f6ae4b', Corner 4/0, 角柱 4/0]
+          - ['#3fcddb', Corner 0/4, 角柱 0/4]
+          - ['#c57bed', Corner 4/4, 角柱 4/4]
+          - ['#2a572f', 'Trim +0 m', '线脚 +0 米']
+          - ['#51a551', 'Trim +0.024 m', '线脚 +0.024 米']
+          - ['#93db70', 'Trim +0.048 m', '线脚 +0.048 米']
+          - ['#d9f6a2', 'Trim +0.072 m', '线脚 +0.072 米']
+          - ['#30343b', Not varied, 不受变体影响]
+      - key: weld
+        id: 12
+        name: {en: Solid joins, zh-CN: 解析体接缝}
+        chips:
+          - ['#30343b', No clipping face, 无裁切面]
+          - ['#858fa0', Exposed local face, 单元内露出]
+          - ['#658cff', Same-cell continuation, 同单元相接]
+          - ['#22dfb1', Cross-cell continuation, 跨单元相接]
+          - ['#f6ae4b', Resident neighbor ends solid, 邻单元已加载但不相接]
+          - ['#f05abb', Neighbor not resident, 邻单元未加载]
+      - key: entry
+        id: 13
+        name: {en: Ray entry and residual, zh-CN: 射线入射与残差}
+        chips:
+          - ['#30343b', Solved surface, 命中求解表面]
+          - ['#3fcddb', At cell entry, 刚进入单元即命中]
+          - ['#f05abb', At ray origin, 起点即命中]
+          - ['#f6ae4b', Inside solid at cell entry, 进入单元时已在实体内]
+          - ['#c57bed', 'Field < −1 mm', '场值 < −1 毫米']
+          - ['#f35b54', 'Field > +1 mm', '场值 > +1 毫米']
+  - group: world
+    modes:
+      - key: boundary
+        id: 11
+        name: {en: District boundary distance, zh-CN: 区块边界距离}
+        note: {en: Nearest 32 m district plane in XYZ, zh-CN: 到最近的 XYZ 区块边界（区块边长 32 米）}
+        ramp: ['#ffd75e', '#16c7ae', '#232444']
+        ticks: ['0 m', '1 m', '≥2 m']
+      - key: coverage
+        id: 14
+        name: {en: Ray and streaming coverage, zh-CN: 射线加载覆盖}
+        chips:
+          - ['#16c7ae', Hit in loaded space, 加载区域内命中]
+          - ['#f6ae4b', Hit beyond missing district, 穿过未加载区块后命中]
+          - ['#f05abb', Miss through missing district, 穿过未加载区块但未命中]
+          - ['#4565bf', Miss through occupied cell, 穿过有模块的单元但未命中]
+          - ['#181818', Clear loaded ray, 加载区域内无障碍]
+      - key: traversal
+        id: 20
+        name: {en: Ray grid steps, zh-CN: 射线网格步数}
+        note: {en: Grid intervals visited by each camera ray, zh-CN: 每条相机射线经过的网格区间数}
+        ramp: ['#232444', '#16c7ae', '#ffd75e']
+        ticks: ['0', '16', '96']
+  - group: render
+    modes:
+      - key: direct
+        id: 15
+        name: {en: Direct lighting, zh-CN: 直接光}
+        note: {en: Sun and lamps, zh-CN: 日光与灯光的线性亮度}
+        ramp: &lightRamp ['#232444', '#16c7ae', '#ffd75e']
+        ticks: ['0', '0.75', '≥1.5']
+      - key: indirect
+        id: 16
+        name: {en: Indirect lighting, zh-CN: 间接光}
+        note: {en: Probe irradiance contribution, zh-CN: 探针辐照度的线性贡献}
+        ramp: *lightRamp
+        ticks: ['0', '0.25', '≥0.50']
+      - key: occlusion
+        id: 17
+        name: {en: Ambient occlusion, zh-CN: 环境光遮蔽}
+        note: {en: Filtered fraction of ambient light blocked, zh-CN: 滤波后被遮挡的环境光比例}
+        ramp: *lightRamp
+        ticks: ['0%', '50%', '100%']
+      - key: edges
+        id: 18
+        name: {en: Supersample mask, zh-CN: 超采样遮罩}
+        chips: [['#30343b', Single sample, 一个样本], ['#f6ae4b', Two extra rays, 额外两条射线]]
+      - key: bounce
+        id: 19
+        name: {en: Contact bounce, zh-CN: 近处反弹光}
+        note: {en: Filtered bounce from nearby surfaces, zh-CN: 附近表面反射回来并经滤波的线性亮度}
+        ramp: *lightRamp
+        ticks: ['0', '0.04', '≥0.08']
+      - key: reflections
+        id: 21
+        name: {en: Water reflectance, zh-CN: 水面反射权重}
+        note: {en: Reflection weight on water before fog, zh-CN: 雾效之前，反射光在水面上的混合权重}
+        ramp: *lightRamp
+        ticks: ['0%', '50%', '100%']
+        chips: [['#30343b', Other surfaces, 其他表面]]

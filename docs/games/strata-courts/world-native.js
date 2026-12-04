@@ -76,22 +76,37 @@ function world(word) {
   });
   active={word,solve,detail,cells,macro,stats};return active;
 }
-export function* generateDistrictSteps(seed,cx,cz,cy=0,{home=true}={}) {
+export function* generateDistrictSteps(seed,cx,cz,cy=0,{home=true,debug=false}={}) {
   for(const n of [cx,cy,cz]) if(!Number.isSafeInteger(n) || Math.abs(n)>Math.floor((Number.MAX_SAFE_INTEGER-1024)/32)) throw new RangeError('District exceeds exact world coordinates');
+  let baseline=debug?performance.now():0;
   const {solve,detail,stats,cells,macro}=world(seedWord(seed));
   const start={...stats},hits=cells.hits,misses=macro.cache.misses,ox=cx*SIZE,oy=cy*SIZE,oz=cz*SIZE;
   const tiles=new Uint16Array(SIZE**3),states=home?new Array(tiles.length):null;
+  const setup=debug?performance.now()-baseline:0;
+  let tileMs=0;
   for(let y=0;y<SIZE;y++) {
+    if(debug) baseline=performance.now();
     for(let z=0;z<SIZE;z++) for(let x=0;x<SIZE;x++) {
       const a=ox+x,b=oy+y,c=oz+z,i=cellIndex(x,y,z);if(home) states[i]=solve(a,b,c);tiles[i]=detail(a,b,c);
     }
+    if(debug) tileMs+=performance.now()-baseline;
     yield;
   }
+  if(debug) baseline=performance.now();
   const spawn=home ? selectSpawn(states,(x,y,z)=>solve(ox+x,oy+y,oz+z)) : null;
+  const afterSpawn=debug?performance.now():0;
   const name=MACRO_NAMES[macro.get(cx,cy,cz)];
-  return {cx,cz,cy,tiles,spawn,macro:name,...summarizeDistrict(tiles),solve:{states:STATES.length,
+  const afterTheme=debug?performance.now():0;
+  const result={cx,cz,cy,tiles,spawn,macro:name,...summarizeDistrict(tiles),solve:{states:STATES.length,
     observations:stats.observations-start.observations,detailObservations:stats.detailObservations-start.detailObservations,
     domainIntersections:stats.domainIntersections-start.domainIntersections,macroObservations:macro.cache.misses-misses,boundaryHits:cells.hits-hits}};
+  if(debug) {
+    // Time only active phases, excluding any suspension at an iterator yield.
+    // The final theme lookup is separate from macro work triggered by tiles.
+    const spawnMs=home?afterSpawn-baseline:null,themeLookup=afterTheme-afterSpawn,summary=performance.now()-afterTheme;
+    result.generationTimings={setup,tiles:tileMs,spawn:spawnMs,themeLookup,summary,total:setup+tileMs+(spawnMs??0)+themeLookup+summary};
+  }
+  return result;
 }
 export function generateDistrict(...args) {
   const steps=generateDistrictSteps(...args);
