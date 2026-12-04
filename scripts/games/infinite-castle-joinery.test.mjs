@@ -3,7 +3,7 @@ import {test} from 'node:test';
 
 import {FRAME, FLIGHT, HANDRAIL, WALK_HALF} from '../../docs/games/infinite-castle/sdf-joinery.js';
 import {orientations, shapes, shapeWord, assembleRows} from '../../docs/games/infinite-castle/sdf-assembly.js';
-import {modules,local,global} from '../../docs/games/infinite-castle/sdf-lattice.js';
+import {modules,local,global,ROT,FACE,horizontal,FLOOR,WALK,HALL,TIMBER,ATRIUM} from '../../docs/games/infinite-castle/sdf-lattice.js';
 import {primitives,spans,primitiveDistance,moduleDistance} from '../../docs/games/infinite-castle/sdf-shape.js';
 import {Pages} from '../../docs/games/infinite-castle/sdf-pages.js';
 
@@ -52,6 +52,52 @@ test('assembly keeps well and stair vertical holes open and seals stacked hall v
   for(const y of [2.26,2.7,2.999])assert.ok(moduleDistance(lower,0,y,0)<0);
   for(const y of [-2.999,-2.3,-1.72])assert.ok(moduleDistance(upper,0,y,0)<0);
   for(const id of [34,35,41])assert.equal(shapeWord(id,id,id)&65535,id);
+});
+
+test('every assembled yaw presents the same walk profile and keeps wide doors and wells clear',()=>{
+  for(const [id,{sockets}] of shapes.entries())for(const basis of ROT){
+    for(const f of horizontal){
+      const port=sockets[f];if(port!==WALK&&port!==HALL)continue;
+      const [dx,,dz]=global(basis,FACE[f]);
+      const sample=(across,y)=>moduleDistance(id,...local(basis,[2.9999*dx-across*dz,y,2.9999*dz+across*dx]),1,false);
+      const width=port===WALK?1.41:2.99;
+      for(const x of [-width,0,width])assert.ok(sample(x,FLOOR-.01)<0,`deck ${id}:${f}`);
+      assert.ok(sample(0,FLOOR+.15)>.14,`door ${id}:${f}`);
+      if(port===WALK)for(const sign of [-1,1])for(const [y,hw,hy] of [[-.55,.045,.055],[-1.06,.032,.035]]){
+        for(const [u,v] of [[0,0],[-.99,-.99],[.99,.99]])assert.ok(sample(sign*1.36+u*hw,y+v*hy)<0,`rail ${id}:${f}`);
+        assert.ok(sample(sign*1.36,y+hy+.002)>0,`rail crown ${id}:${f}`);
+      }
+    }
+    for(const f of [2,3]){
+      const p=local(basis,[0,FACE[f][1]*2.9999,0]);
+      if(sockets[f]===TIMBER)assert.ok(moduleDistance(id,...p)<0);
+      if(sockets[f]===ATRIUM)assert.ok(moduleDistance(id,...p)>1);
+    }
+  }
+});
+
+test('guard elbows are solid with a single owner and straight rails have no breaks',()=>{
+  for(const [id,m] of shapes.entries()){
+    if(!['bridge','pillar'].includes(m.family)||!horizontal.some(f=>m.sockets[f]===WALK))continue;
+    for(const sx of [-1,1])for(const sz of [-1,1])for(const [y,w] of [[-.55,.045],[-1.06,.032]]){
+      const beams=parts(id).filter(a=>Math.abs(a[1]-y)<1e-7);
+      for(const dx of [-.8,0,.8])for(const dz of [-.8,0,.8]){
+        const p=[sx*1.36+dx*w,y,sz*1.36+dz*w];
+        assert.equal(beams.filter(a=>primitiveDistance(a,...p)<0).length,1,`corner ${id} ${p}`);
+      }
+    }
+  }
+});
+
+test('paper has a sill, hanging lamps reach the soffit, and each landing rail seats in its newel',()=>{
+  for(const [id,m] of shapes.entries()){
+    const solids=parts(id);
+    for(const sheet of solids.filter(a=>a[16]===3)){
+      for(const y of [FLOOR+.001,FLOOR+.089,FLOOR+.091,1.804])assert.ok(moduleDistance(id,sheet[0],y,sheet[2])<0);
+    }
+    if(m.family==='gallery'||m.family==='hall')for(const y of [1.065,1.55,2.034,2.036])assert.ok(moduleDistance(id,.92,y,1)<0);
+    if(m.family==='stair-foot')for(const sign of [-1,1])for(const z of [2.249,2.251,2.789,2.791,2.895])assert.ok(moduleDistance(id,sign*1.36,2.45,z)<0);
+  }
 });
 
 test('packet and multi-page boundary assembly are independent of page arrival order',()=>{

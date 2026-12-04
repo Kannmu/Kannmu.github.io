@@ -76,9 +76,10 @@ fn solidHit(a:Prim,base:vec3f,dir:vec3f,start:f32,end:f32)->f32 {
   }
   if(a.m.z>0.){
     let yz=interval(o,inv,vec3f(-10000.,-half.y,-half.z),vec3f(10000.,half.y,half.z));
-    let x=o.x+d.x*max(start,yz.x);
-    let slat=select(floor((x+half.x)/a.m.z),ceil((x-half.x)/a.m.z),d.x>=0.);
-    o.x-=clamp(slat,-a.m.w,a.m.w)*a.m.z;
+    let x=(o.x+d.x*max(start,yz.x))/a.m.z+a.m.w;
+    let width=half.x/a.m.z;
+    let slat=select(floor(x+width),ceil(x-width),d.x>=0.);
+    o.x-=(clamp(slat,0.,2.*a.m.w)-a.m.w)*a.m.z;
   }
   var span=interval(o,inv,-half,half);
   if(kind==${CHAMFER}u){let h=half.x+half.z-a.m.y;

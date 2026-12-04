@@ -38,7 +38,7 @@ const materials = `
 fn partPoint(part:Prim,point:vec3f)->vec3f {
   let offset=point-part.c.xyz;
   var p=vec3f(dot(offset,part.x.xyz),dot(offset,part.y.xyz),dot(offset,part.z.xyz));
-  if(part.c.w<4.&&part.m.z>0.){p.x-=clamp(round(p.x/part.m.z),-part.m.w,part.m.w)*part.m.z;}
+  if(part.c.w<4.&&part.m.z>0.){p.x=repeatLocal(p.x,part.m.z,part.m.w);}
   return p;
 }
 fn surfaceNormal(part:Prim,point:vec3f)->vec3f {
@@ -102,8 +102,8 @@ fn material(part:Prim,point:vec3f,world:vec3f,normal:vec3f,distance:f32,word:u32
   }
   if(kind==3u){
     let border=min(part.x.w-abs(localPoint.x),part.y.w-abs(localPoint.y));
-    let lattice=min(abs(fract(localPoint.x/.266+.5)-.5)*.266,abs(localPoint.y-.21));
-    let edge=mix(.62,1.,smoothstep(.012,.19,border))*mix(.75,1.,smoothstep(.015,.065,lattice));
+    // The physical slats already cast shadows; a painted grid drifts out of phase.
+    let edge=mix(.62,1.,smoothstep(.012,.19,border));
     let fibers=noise2(localPoint.xy*vec2f(58.,8.),7)*max(0.,1.-footprint*28.);
     return vec4f(vec3f(.88,.71,.49)*(1.+.045*fibers),edge*(.065+.21*power));
   }
