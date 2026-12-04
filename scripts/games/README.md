@@ -59,7 +59,7 @@ python -u -B scripts/serve-site.py $preview --port 0
 
 The preview server prints `http://127.0.0.1:<port>` for the port it actually bound. Append `/games/infinite-castle/?seed=lantern-court&no-pointer-lock` or `/games/infinite-castle/zh/?seed=lantern-court&vista=well&no-pointer-lock` and open the URL in Chrome or Edge. Stop the server with Ctrl+C. Build again after changes and reload the page; the server serves the last Jekyll build.
 
-Add `&inspect=1` for a shareable geometry inspection view, or toggle **Geometry inspection** from Pause without moving the camera. It uses the same analytic hits as gameplay with fixed material swatches and face tones. Lighting, fog, highlights, and temporal accumulation are disabled so panel gaps and rail or tread mismatches are visible at close range.
+Choose **Render view** from Pause, or cycle in place with `B` / `Shift+B`. All inspection views use the gameplay ray hits without lighting, fog, bloom, or temporal accumulation. Use `inspect=clay` (or legacy `inspect=1`) for flat materials, `inspect=zebra` for breaks in reflected bands, `inspect=normals` for signed world-space XYZ in RGB, `inspect=cells` for stable cell IDs (muted purple indicates an unstreamed page), or `inspect=depth` for logarithmic ray distance. Omit `inspect` for gameplay lighting.
 
 From another terminal, pass the printed origin to the browser smoke. It uses the two published pages and the real module graph. The default run replaces only the engine factory to control asynchronous session transitions without a GPU; `--live` requires a real WebGPU adapter and checks the live title-to-play handoff. Neither mode compares images or evaluates the world design.
 

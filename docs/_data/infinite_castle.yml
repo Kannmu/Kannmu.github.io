@@ -10,7 +10,14 @@ en:
   pause: Pause
   paused: Paused
   resume: Resume
-  inspect: Geometry inspection
+  inspect: Render view
+  inspect_views:
+    lit: Game lighting
+    clay: Flat materials
+    zebra: Zebra stripes
+    normals: World normals
+    cells: WFC cell colors
+    depth: Distance colors
   return_title: Return to title
   fullscreen: Fullscreen
   touch: Touch controls
@@ -67,7 +74,14 @@ zh-CN:
   pause: 暂停
   paused: 已暂停
   resume: 继续探索
-  inspect: 结构检查
+  inspect: 渲染视图
+  inspect_views:
+    lit: 正式光照
+    clay: 材质平涂
+    zebra: 斑马纹
+    normals: 世界法线
+    cells: WFC 单元伪彩
+    depth: 距离伪彩
   return_title: 返回标题
   fullscreen: 全屏
   touch: 触屏操作

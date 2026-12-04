@@ -64,7 +64,7 @@ async function createPipeline(device, label, code, formats) {
   }
 }
 
-export async function createGame(canvas, seedText, { wellEntry = false, inspection = false, onError = () => {}, onWake = () => {} } = {}) {
+export async function createGame(canvas, seedText, { wellEntry = false, inspection = 0, onError = () => {}, onWake = () => {} } = {}) {
   const gpu = navigator.gpu;
   const adapter = await gpu?.requestAdapter();
   if (!adapter) throw errorWithCode('unsupported', 'WebGPU adapter unavailable');
@@ -437,7 +437,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
         ]);
         ui[TICK_OFFSET] = frame;
         ui[TICK_OFFSET + 2] = +!!lastPose;
-        ui[TICK_OFFSET + 3] = +inspection;
+        ui[TICK_OFFSET + 3] = inspection;
 
         const encoder = device.createCommandEncoder();
         const stamp = timer?.begin(encoder, cpuStart);
@@ -492,11 +492,12 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
     return {
       spawn, stats, draw, dispose,
       createPlayer(pose) { return new Traveller(pages, { ...spawn, ...pose }); },
-      setInspection(flag) {
-        if (disposed || inspection === flag) return;
-        inspection = flag;
+      setInspection(mode) {
+        if (disposed || inspection === mode) return;
+        const changedPath = !inspection !== !mode;
+        inspection = mode;
         lastPose = null;
-        resolutionSince = performance.now();
+        if (changedPath) resolutionSince = performance.now();
         wake();
       },
       setPaused(flag) {

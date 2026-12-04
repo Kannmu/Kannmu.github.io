@@ -3,6 +3,7 @@ import { liftControls } from './lift-controls.js';
 import { cleanSeed } from './seed.js';
 import { CastlePerformanceHud } from './performance-hud.js';
 import { createGame } from './sdf-game.js';
+import { INSPECTION, parseInspection } from './sdf-inspection.js';
 
 const $ = id => document.getElementById(id);
 const root = $('castle'), scene = $('scene'), canvas = $('city'), pauseMenu = $('pause-menu');
@@ -17,7 +18,7 @@ const coarse = matchMedia('(pointer: coarse)').matches;
 const integer = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 0, useGrouping: false });
 const params = new URLSearchParams(location.search);
 const wellEntry = params.get('vista') === 'well';
-let inspecting = params.get('inspect') === '1';
+let inspection = parseInspection(params.get('inspect'));
 const previewInterval = coarse ? 50 : 34;
 const listeners = new AbortController();
 const listen = (target, type, fn, options) => target.addEventListener(type, fn, { ...options, signal: listeners.signal });
@@ -68,19 +69,21 @@ function syncLinks(seed) {
     if (seed) target.searchParams.set('seed', seed);
     if (wellEntry) target.searchParams.set('vista', 'well');
     if (link.hasAttribute('data-site-language')) {
-      if (inspecting) target.searchParams.set('inspect', '1');
+      if (inspection !== 'lit') target.searchParams.set('inspect', inspection);
       else target.searchParams.delete('inspect');
     }
     link.href = target.href;
   }
 }
 
-function toggleInspection() {
-  inspecting = !inspecting;
-  inspect.setAttribute('aria-pressed', String(inspecting));
-  game.setInspection(inspecting);
+function setInspection(next) {
+  next = parseInspection(next);
+  if (inspection === next) return;
+  inspection = next;
+  inspect.value = next;
+  game.setInspection(INSPECTION[next]);
   const url = new URL(location.href);
-  if (inspecting) url.searchParams.set('inspect', '1');
+  if (next !== 'lit') url.searchParams.set('inspect', next);
   else url.searchParams.delete('inspect');
   try { history.replaceState(history.state, '', url); } catch { /* Keep the current view. */ }
   syncLinks();
@@ -190,7 +193,7 @@ async function prepare() {
   const request = pending = selected;
   try {
     const ready = await createGame(canvas, request.seed, {
-      coarse, wellEntry, inspection: inspecting,
+      coarse, wellEntry, inspection: INSPECTION[inspection],
       onError(error) { if (selected === request && !disposed) fail(error); },
       onWake() { if (selected === request && !disposed) wake(); },
     });
@@ -358,11 +361,16 @@ listen(document, 'keydown', event => {
     setTitle();
     return;
   }
-  if (session !== 'playing' || !['KeyV', 'KeyP'].includes(event.code) ||
+  if (session !== 'playing' || !['KeyV', 'KeyP', 'KeyB'].includes(event.code) ||
       document.activeElement !== canvas && document.pointerLockElement !== canvas) return;
   event.preventDefault();
   if (event.repeat) return;
   if (event.code === 'KeyP') perf.details.open = !perf.details.open;
+  else if (event.code === 'KeyB') {
+    const length = inspect.length, step = event.shiftKey ? -1 : 1;
+    setInspection(inspect.options[(inspect.selectedIndex + length + step) % length].value);
+    tell(inspect.selectedOptions[0].textContent.trim());
+  }
   else toggleMode();
 }, { capture: true });
 
@@ -402,8 +410,8 @@ actionButton($('pause'), pause);
 actionButton($('resume'), () => resume(true));
 actionButton($('return-title'), setTitle);
 listen(pauseMenu, 'close', () => { if (!pauseMenu.open && session === 'paused') resume(false); });
-inspect.setAttribute('aria-pressed', String(inspecting));
-listen(inspect, 'click', toggleInspection);
+inspect.value = inspection;
+listen(inspect, 'change', () => setInspection(inspect.value));
 listen(perf.details, 'toggle', () => perf.refresh());
 nav.menu(true);
 

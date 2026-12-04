@@ -119,17 +119,25 @@ def check_controls(page):
     page.locator('#pause').click()
     session(page, 'paused')
     expect(page.locator('#pause-menu')).to_have_attribute('open', '')
-    inspect = page.locator('#inspect')
-    expect(inspect).to_have_attribute('aria-pressed', 'false')
-    inspect.press('Space')
-    expect(inspect).to_have_attribute('aria-pressed', 'true')
-    assert parse_qs(urlsplit(page.url).query)['inspect'] == ['1']
-    inspect.press('Enter')
-    expect(inspect).to_have_attribute('aria-pressed', 'false')
-    assert 'inspect' not in parse_qs(urlsplit(page.url).query)
+    inspect = page.get_by_role('combobox', name='Render view')
+    expect(inspect).to_have_value('lit')
+    assert inspect.locator('option').evaluate_all('(options) => options.map(option => option.value)') == [
+        'lit', 'clay', 'zebra', 'normals', 'cells', 'depth',
+    ]
+    inspect.press('ArrowDown')
+    expect(inspect).to_have_value('clay')
+    for mode in ['zebra', 'normals', 'cells', 'depth']:
+        inspect.select_option(mode)
+        assert parse_qs(urlsplit(page.url).query)['inspect'] == [mode]
     page.locator('#resume').click()
     session(page, 'playing')
     expect(page.locator('#pause-menu')).not_to_have_attribute('open', '')
+    page.locator('#city').press('b')
+    assert 'inspect' not in parse_qs(urlsplit(page.url).query)
+    page.locator('#city').press('Shift+b')
+    assert parse_qs(urlsplit(page.url).query)['inspect'] == ['depth']
+    page.locator('#city').press('b')
+    assert 'inspect' not in parse_qs(urlsplit(page.url).query)
 
 
 def check_native_worker(page, root):

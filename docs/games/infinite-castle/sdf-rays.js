@@ -1,6 +1,7 @@
 import { common, pagesWGSL } from './sdf-cascade.js';
 import { shapeWGSL } from './sdf-shape.js';
 import { intersections } from './sdf-intersections.js';
+import { INSPECTION, inspectionWGSL } from './sdf-inspection.js';
 import { CHAMFER, FRAME, FLIGHT, HANDRAIL, GABLE, TREAD_HALF, TREAD_RISE, TREAD_RUN } from './sdf-joinery.js';
 
 const screen = `
@@ -141,20 +142,10 @@ fn material(part:Prim,point:vec3f,world:vec3f,normal:vec3f,distance:f32,word:u32
 }`;
 
 export const PRIMARY_STEPS = 64;
-export const primary = field + screen + materials + `
+export const primary = field + screen + materials + inspectionWGSL + `
 @group(0) @binding(19) var distantField:texture_3d<f32>;
 @group(0) @binding(9) var linearS:sampler;
 struct Surface { @location(0) color:vec4f, @location(1) geo:vec4f };
-// Diagnostic swatches use the exact hit material and geometric normal, not light.
-const swatches=array<vec3f,8>(vec3f(.79,.65,.49),vec3f(.55,.30,.27),
-  vec3f(.96,.90,.76),vec3f(.44,.52,.63),vec3f(.95,.69,.22),
-  vec3f(.98,.84,.46),vec3f(.53,.62,.61),vec3f(.64,.72,.48));
-fn inspectColor(part:Prim,normal:vec3f)->vec3f {
-  let kind=select(u32(part.m.x),1u,part.m.x==8.&&normal.y<.5);
-  let n=abs(normal);
-  let tone=.68+dot(n,vec3f(.02,.28,.15))+.055*normal.y;
-  return swatches[kind-1u]*min(1.,tone);
-}
 fn farField(origin:vec3f,direction:vec3f,start:f32)->vec3f {
   var sum=vec3f(0.);
   var transmission=1.;
@@ -190,7 +181,11 @@ fn farField(origin:vec3f,direction:vec3f,start:f32)->vec3f {
   for(var step=0;step<${PRIMARY_STEPS};step++){
     if(travel>=153.){break;}
     let word=resident(grid.cell);
-    if(word.x==0xffffffffu){break;}
+    if(word.x==0xffffffffu){
+      // A non-resident page is not a gap in the assembled geometry.
+      if(sc.tick.w==${INSPECTION.cells}u){return Surface(vec4f(.32,.16,.31,1.),vec4f(0.,0.,0.,-1.));}
+      break;
+    }
     let exit=gridExit(grid);
     if(word.x==0u){
       let block=emptyBlockSize(grid.cell);
@@ -216,7 +211,10 @@ fn farField(origin:vec3f,direction:vec3f,start:f32)->vec3f {
         let part=prims[u32(hit.y)];
         let normal=surfaceNormal(part,local);
         let worldNormal=toWorld(rotation,normal);
-        if(sc.tick.w!=0u){return Surface(vec4f(inspectColor(part,worldNormal),1.),vec4f(worldNormal,hit.x));}
+        if(sc.tick.w!=0u){
+          let debugColor=inspectColor(part,worldNormal,world,direction,hit.x,grid.cell,word.x);
+          return Surface(vec4f(debugColor,1.),vec4f(worldNormal,hit.x));
+        }
         let color=material(part,local,world,normal,hit.x,word.y);
         return Surface(color,vec4f(worldNormal,hit.x));
       }

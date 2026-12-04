@@ -85,7 +85,12 @@
     <h1 id="pause-title">{{ t.paused | escape }}</h1>
     <div class="castle-dialog-actions">
       <button id="resume" class="castle-action castle-primary" type="button" autofocus>{{ t.resume | escape }}</button>
-      <button id="inspect" class="castle-action" type="button" aria-pressed="false">{% include ui-icon.html name='focus' %}{{ t.inspect | escape }}</button>
+      <div class="castle-inspection">
+        <label for="inspect">{% include ui-icon.html name='focus' %}{{ t.inspect | escape }}</label>
+        <select id="inspect" name="inspect" class="castle-action">
+          {% for view in t.inspect_views %}<option value="{{ view[0] | escape }}">{{ view[1] | escape }}</option>{% endfor %}
+        </select>
+      </div>
       <a class="castle-action" id="manual-pause" href="{{ guide_path }}" data-guide-link>{% include ui-icon.html name='book-open' %}{{ t.controls | escape }}</a>
       <button id="return-title" class="castle-action" type="button">{% include ui-icon.html name='arrow-left' %}{{ t.return_title | escape }}</button>
     </div>

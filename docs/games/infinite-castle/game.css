@@ -164,7 +164,7 @@ body {
   cursor: wait;
 }
 
-#castle :where(a, button, input):focus-visible {
+#castle :where(a, button, input, select):focus-visible {
   outline: 2px solid #fff3c7;
   outline-offset: 3px;
   box-shadow: 0 0 0 3px var(--ink);
@@ -550,10 +550,24 @@ body {
   justify-content: start;
 }
 
-#castle #inspect[aria-pressed='true'] {
-  border-color: var(--gold);
-  background: var(--gold);
-  color: var(--ink);
+.castle-inspection {
+  display: grid;
+  gap: 0.375rem;
+  margin-block: 0.25rem;
+}
+
+.castle-inspection label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+#castle #inspect {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 3rem;
+  font-size: 1rem;
 }
 
 @media (max-width: 36rem) {
