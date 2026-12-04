@@ -1,5 +1,6 @@
-import { SOUND_BY_ID } from './sounds.js?v=10';
+import { SOUND_BY_ID } from './sounds.js?v=11';
 import { BEARINGS, BUS_CHANNELS, TAU, environmentFamily, radialLevel } from './audio-space.js?v=10';
+import { binauralGain, levelGain, measureLevel } from './audio-level.js?v=11';
 
 const ASSET_CACHE = 'kannmu-soundfield-assets-v1';
 // Separate ownership without keeping a second PCM copy. The render thread owns
@@ -93,7 +94,7 @@ export class SpatialAudioEngine {
 
   async setup(context) {
     if (!context.audioWorklet) throw errorWithCode('AudioWorklet requires a secure context.', 'unsupported');
-    await context.audioWorklet.addModule(new URL('./audio-worklet.js?v=10', import.meta.url));
+    await context.audioWorklet.addModule(new URL('./audio-worklet.js?v=11', import.meta.url));
     this.mix = context.createGain();
     this.reverb = new AudioWorkletNode(context, 'soundfield-room', { channelCount: 2, channelCountMode: 'explicit', outputChannelCount: [2] });
     this.reverb.connect(this.mix);
@@ -383,9 +384,6 @@ export class SpatialAudioEngine {
     const merger = context.createChannelMerger(2);
     const left = context.createOscillator();
     const right = context.createOscillator();
-    const tone = context.createBiquadFilter();
-    tone.type = 'lowpass';
-    tone.Q.value = .1;
     const now = context.currentTime;
     const carrier = number(track.carrier, entry.definition.pitch, 40, 1000);
     const difference = number(track.difference ?? track.beat, BEATS[entry.definition.id], .1, 80);
@@ -400,10 +398,10 @@ export class SpatialAudioEngine {
     floorLevel.gain.value = 0;
     const breath = context.createGain();
     breath.gain.value = 1;
-    floor.connect(floorLevel, 0).connect(tone);
+    floor.connect(floorLevel, 0).connect(breath);
     floor.connect(breath.gain, 1);
     // Tone and floor remain dual-mono throughout this path, without send or crossfeed.
-    merger.connect(tone).connect(breath).connect(entry.gain).connect(entry.gate).connect(entry.analyser);
+    merger.connect(breath).connect(entry.gain).connect(entry.gate).connect(entry.analyser);
     entry.floorLevel = floorLevel;
     entry.stop.push(() => floor.port.postMessage('dispose'));
     entry.nodes.push(floor, floorLevel, breath);
@@ -412,8 +410,7 @@ export class SpatialAudioEngine {
       entry.stop.push(() => oscillator.stop());
       entry.nodes.push(oscillator);
     }
-    entry.nodes.push(merger, tone);
-    entry.tone = tone;
+    entry.nodes.push(merger);
     entry.ears = [left, right];
   }
 
@@ -421,16 +418,17 @@ export class SpatialAudioEngine {
     const scene = state.scene || state, device = state.device || state;
     const settings = trackSettings(track, state, duration);
     const outside = track.outside ?? def.outside;
-    settings.shelter = outside ? number(scene.shelter, .15, 0, 1) : 0;
+    // The checkbox alone now gives an audible pane; the scene slider adds more.
+    settings.shelter = outside ? .42 + .58 * number(scene.shelter, .10, 0, 1) : 0;
     settings.spread = number(track.spread, def.spread ?? .35, 0, 1);
     settings.meter = this.mapEnabled ?? device.showField !== false;
     settings.pose = (this.poseEnabled ?? true) && settings.motion !== 'still';
     settings.dragging = this.dragUid === track.uid;
-    settings.yaw = this.yaw ?? number(device.yaw, 0, -TAU, TAU);
     settings.family = environmentFamily(def);
     settings.fade = Math.max(.006, duration <= .1 ? duration : duration / 6);
     settings.level = (track.muted || (!ignoreSolo && state.soloUid && state.soloUid !== track.uid)) ? 0 : number(track.volume, .22, 0, 1);
-    settings.tone = clamp((def.cutoff || 12000) * (.32 + number(track.tone, .62, 0, 1) * 1.06), 140, this.context.sampleRate * .47);
+    settings.tone = def.cutoff || 12000;
+    settings.brightness = number(track.tone, .65, 0, 1);
     return settings;
   }
 
@@ -513,13 +511,12 @@ export class SpatialAudioEngine {
     if (entry.ears) {
       const carrier = number(track.carrier, entry.definition.pitch, 40, 1000);
       const difference = number(track.difference ?? track.beat, BEATS[entry.definition.id], .1, 80);
-      const tone = number(track.tone, .62, 0, 1);
       const audible = track.muted || (state.soloUid && state.soloUid !== track.uid) ? 0 : 1;
       this.ramp(entry.gate.gain, audible, time, audible ? .92 : .72);
       this.ramp(entry.ears[0].frequency, carrier, time, duration);
       this.ramp(entry.ears[1].frequency, carrier + difference, time, duration);
-      this.ramp(entry.tone.frequency, 260 + tone ** 1.7 * 7200, time, duration);
-      this.ramp(entry.gain.gain, number(track.volume, .22, 0, 1) * .41 * radialLevel(Math.hypot(settings.x, settings.y)), time, duration);
+      const gain = binauralGain(carrier, carrier + difference, this.context.sampleRate);
+      this.ramp(entry.gain.gain, number(track.volume, .22, 0, 1) * gain * radialLevel(Math.hypot(settings.x, settings.y)), time, duration);
       this.ramp(entry.floorLevel.gain, number(track.beatNoise, .12, 0, 1) * .085, time, duration);
     } else if (!prior || Object.keys(settings).some((key) => key !== 'seconds' && key !== 'fade' && prior[key] !== settings[key])) {
       this.updateEmitters(entry, settings);
@@ -597,7 +594,6 @@ export class SpatialAudioEngine {
     const run = this.calibration;
     if (!run?.entry) return;
     const settings = this.spatialSettings(run.track, state, duration, run.entry.definition, true);
-    settings.yaw = 0;
     this.updateEmitters(run.entry, settings);
     run.entry.source.port.postMessage({ type: 'settings', settings });
     run.entry.settings = settings;
@@ -698,18 +694,6 @@ export class SpatialAudioEngine {
   }
 
   readLowFrequency(uid) { return clamp((this.readMeter(uid)?.bands.low || 0) * 20, 0, 1); }
-
-  setYaw(radians) {
-    if (!Number.isFinite(radians)) return;
-    const yaw = Math.atan2(Math.sin(radians), Math.cos(radians));
-    if (this.yaw === yaw) return;
-    this.yaw = yaw;
-    for (const entry of this.tracks.values()) {
-      if (!entry.active || !entry.source || !entry.settings) continue;
-      entry.settings = { ...entry.settings, yaw };
-      entry.source.port.postMessage({ type: 'yaw', yaw });
-    }
-  }
 
   async prepareLocal(key, bytes) {
     try {
@@ -816,13 +800,19 @@ export class SpatialAudioEngine {
     try {
       const clip = await this.getLoop(key, load, entry.definition.custom);
       if (!entry.active || entry.failed) return;
+      if (clip.gain === undefined) {
+        const buf = clip.buffer;
+        const channels = Array.from({ length: Math.min(2, buf.numberOfChannels) }, (_, c) => buf.getChannelData(c));
+        const { rms } = measureLevel(channels, buf.sampleRate, entry.definition.cutoff);
+        clip.gain = levelGain(rms);
+      }
       clip.pins++;
       entry.loop = clip;
       const time = this.context.currentTime + .035;
       const span = clip.buffer.duration - clip.loopStart;
       entry.recordingHeads = new Set();
       const initial = this.recordingHead(entry, clip, time, entry.definition.custom ? 0 : clip.loopStart + Math.random() * span, .85);
-      entry.source.port.postMessage({ type: 'recording', fade: .88, mono: clip.buffer.numberOfChannels === 1 });
+      entry.source.port.postMessage({ type: 'recording', fade: .88, mono: clip.buffer.numberOfChannels === 1, gain: clip.gain });
       entry.stop.push(() => {
         entry.cancelJump?.();
         entry.cancelJump = null;
@@ -846,10 +836,12 @@ export class SpatialAudioEngine {
       }
       if (this.sampleBankError) throw this.sampleBankError;
       const channels = Array.from({ length: count }, (_, index) => decoded.getChannelData(index).slice());
+      const { rms, peak } = measureLevel(channels, decoded.sampleRate);
+      const gain = levelGain(rms, peak, .07); // Events sit over a bed; keep space for their velocity and overlaps.
       const id = ++this.nextRequest;
       return new Promise((resolve, reject) => {
         this.sampleReplies.set(id, { resolve, reject });
-        try { this.sampleBank.port.postMessage({ id, key, channels }, channels.map((channel) => channel.buffer)); }
+        try { this.sampleBank.port.postMessage({ id, key, channels, gain }, channels.map((channel) => channel.buffer)); }
         catch (error) { this.sampleReplies.delete(id); reject(error); }
       });
     })();

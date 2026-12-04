@@ -1,8 +1,8 @@
-import { SpatialAudioEngine } from './audio-engine.js?v=10';
-import { PRESETS, SOUND_BY_ID } from './sounds.js?v=10';
-import { MAX_PRESETS, MAX_TRACKS, clamp, collectOrphanAudio, exportLibrary, importLibrary, loadAudio, loadSession, loadState, newTrack, persist, position, readShare, registerAudioTab, roomFor, saveMix, saveSession, shareHash, storeAudio, timerSettings, uid, withAudioImport } from './field-state.js?v=10';
+import { SpatialAudioEngine } from './audio-engine.js?v=11';
+import { PRESETS, SOUND_BY_ID } from './sounds.js?v=11';
+import { MAX_PRESETS, MAX_TRACKS, clamp, collectOrphanAudio, exportLibrary, importLibrary, loadAudio, loadSession, loadState, newTrack, persist, position, readShare, registerAudioTab, roomFor, saveMix, saveSession, shareHash, storeAudio, timerSettings, uid, withAudioImport } from './field-state.js?v=11';
 import { createLiveMap } from './field-map.js?v=10';
-import { calibrationBody, copy, definitionOf, editNameBody, esc, icon, inspector as inspectorView, libraryBody, libraryItems, manageBody, nameOf, panel, sceneBody, settingsBody, shell, sourceIcon, syncRange, syncTimerControls, timerBody } from './field-view.js?v=10';
+import { calibrationBody, copy, definitionOf, editNameBody, esc, icon, inspector as inspectorView, libraryBody, libraryItems, manageBody, nameOf, panel, sceneBody, settingsBody, shell, sourceIcon, syncRange, syncTimerControls, timerBody } from './field-view.js?v=11';
 import { createCopyFeedback } from '../shared/copy-feedback.mjs';
 import { downloadFile } from '../shared/runtime.js';
 
@@ -27,9 +27,10 @@ const share = createCopyFeedback({ status: $('.soundfield-toast'), field: $('.sf
   copied: () => state.tracks.some((track) => track.custom) ? copy('Link copied. Local audio stays on this device.', '已复制链接。本地音频仅保存在此设备。') : copy('Link copied.', '已复制链接。') });
 let selected, category = 'water', panelName, managed;
 let relinkKey = null, fieldVisible = true;
-let headTurn = 0, deviceTurnGeneration = 0, deviceTurn = false, deviceNeutral, pinch, calibrationRun = 0, calibrating = false, weather;
+let pinch, calibrationRun = 0, calibrating = false, weather;
 let saveJob, toastJob, zenJob, inactiveZen = false, drag, suppressClick = null, visualFrame = 0, dragFrame = 0, clickJob;
 let session = loadSession(), starting = null, startingAttempt = null, desiredPlaying = false, audioLoading = false, pendingUploads = 0;
+let uploadGeneration = 0;
 let detachShared = false, dirty = false, storageFailed = false, lastAnnouncement = '', unsupported = false;
 let audioRootsChanged = true;
 const unsupportedMessage = () => copy('Open this tool over HTTPS in a browser that supports AudioWorklet, such as a current version of Chrome, Firefox or Safari.', '请通过 HTTPS 并使用支持 AudioWorklet 的浏览器打开，例如新版 Chrome、Firefox 或 Safari。');
@@ -198,6 +199,7 @@ function updateOrbs({ morph = false, instant = false } = {}) {
     else if (!element.classList.contains('is-entering')) setPosition(element, track);
   }
   $('.field-empty').hidden = state.tracks.length > 0;
+  $('[data-action="clear-sources"]').disabled = !state.tracks.length;
   updateTint();
   requestVisuals();
 }
@@ -376,53 +378,6 @@ function visualTick(time) {
   requestVisuals();
 }
 
-function setHeadTurn(degrees) {
-  headTurn = clamp(degrees, -90, 90);
-  field.style.setProperty('--head-turn', `${headTurn}deg`);
-  const input = $('[data-listener="turn"]');
-  if (input) { input.value = headTurn; syncRange(input); }
-  audio.setYaw(headTurn * Math.PI / 180);
-}
-
-function handleOrientation(event) {
-  if (document.hidden || !Number.isFinite(event.alpha)) return;
-  deviceNeutral ??= event.alpha;
-  const degrees = ((deviceNeutral - event.alpha + 540) % 360) - 180;
-  const target = clamp(degrees, -90, 90);
-  if (Math.abs(target - headTurn) >= 1) setHeadTurn(headTurn + (target - headTurn) * .42);
-}
-
-function disableDeviceTurn() {
-  deviceTurnGeneration++;
-  deviceTurn = false;
-  deviceNeutral = undefined;
-  window.removeEventListener('deviceorientation', handleOrientation);
-  $('[data-action="device-turn"]')?.setAttribute('aria-pressed', 'false');
-}
-
-async function toggleDeviceTurn() {
-  if (deviceTurn) {
-    disableDeviceTurn();
-    return;
-  }
-  const generation = ++deviceTurnGeneration;
-  try {
-    if (typeof DeviceOrientationEvent.requestPermission === 'function' && await DeviceOrientationEvent.requestPermission() !== 'granted') {
-      announce(copy('Phone motion access is off. You can still turn with the slider.', '未开启手机动作权限，可以用滑块转头。'));
-      return;
-    }
-  } catch {
-    announce(copy('Use the slider to turn on this device.', '此设备可用滑块转头。'));
-    return;
-  }
-  if (generation !== deviceTurnGeneration) return;
-  deviceTurn = true;
-  deviceNeutral = undefined;
-  setHeadTurn(0);
-  $('[data-action="device-turn"]')?.setAttribute('aria-pressed', 'true');
-  window.addEventListener('deviceorientation', handleOrientation);
-}
-
 function adjustSpread(track, value) {
   if (!track || definitionOf(track)?.kind === 'binaural') return;
   track.spread = Math.round(clamp(value, 0, 1) * 100) / 100;
@@ -504,7 +459,7 @@ function openPanel(key, focus = true) {
   const content = {
     library: () => panel(copy('Add a sound', '添加声源'), libraryBody(category, state.tracks)),
     scenes: () => panel(copy('Scenes', '场景'), sceneBody(state)),
-    settings: () => panel(copy('Sound settings', '声音设置'), settingsBody(state, headTurn, deviceTurn)),
+    settings: () => panel(copy('Sound settings', '声音设置'), settingsBody(state)),
     calibration: () => panel(copy('Headphone test', '耳机校准'), calibrationBody(state)),
     timer: () => panel(copy('Focus timer', '专注计时'), timerBody(state, !!session)),
     name: () => panel(copy('Name this sound field', '给声场命名'), editNameBody(currentName(), copy('Field name', '声场名称'))),
@@ -656,12 +611,15 @@ async function importSounds(files, point) {
   if (available <= 0) { announce(copy('The field is full.', '声场已满。')); return; }
   const accepted = files.slice(0, available);
   pendingUploads += accepted.length;
+  const generation = uploadGeneration;
   let loaded = 0;
   let overBudget = false;
   let failed = files.length > accepted.length;
   for (const file of accepted) {
     try {
+      if (generation !== uploadGeneration) continue;
       const source = await prepareFile(file);
+      if (generation !== uploadGeneration) continue;
       if (addSound(source.soundId, { ...source, ...(!loaded && point), drift: false })) loaded++;
       else failed = true;
     } catch (error) {
@@ -670,6 +628,7 @@ async function importSounds(files, point) {
       failed = true;
     } finally { pendingUploads--; }
   }
+  if (generation !== uploadGeneration) return;
   if (overBudget) announce(copy('Audio memory is full. Remove a sound or try a shorter file.', '音频内存已满，请移除部分声源或改用较短的文件。'));
   else if (failed) announce(unsupported ? unsupportedMessage() : copy('Some audio could not be added. Check the format, size (60 MB), and available space.', '部分音频无法添加，请检查格式、大小（60 MB）和可用空间。'));
   else if (loaded) announce(copy('Local audio added', '已添加本地音频'));
@@ -859,11 +818,30 @@ function toggleMasterMute() {
   announce(state.masterMuted ? copy('All sounds muted', '已全局静音') : copy('All sounds unmuted', '已解除全局静音'));
 }
 
+function removeSources(track = null) {
+  const index = track ? state.tracks.indexOf(track) : 0;
+  if (!state.tracks.length || index < 0) return;
+  clearTimeout(clickJob);
+  const removed = track ? state.tracks.splice(index, 1) : state.tracks.splice(0);
+  if (!track) uploadGeneration++;
+  audioRootsChanged ||= removed.some(({ custom }) => custom);
+  if (removed.some(({ uid }) => uid === state.soloUid)) state.soloUid = null;
+  selectTrack(null);
+  markFieldEdited();
+  updateOrbs({ instant: !track });
+  audio.sync();
+  if (!state.tracks.length && !session) void play(false);
+  const adjacent = state.tracks[Math.min(index, state.tracks.length - 1)];
+  (orbNodes.get(adjacent?.uid) || $('.dock-start [data-action="library"]')).focus();
+  announce(track ? copy(`Removed ${nameOf(definitionOf(track))}`, `已移除：${nameOf(definitionOf(track))}`)
+    : copy('All sounds cleared', '已清空声源'));
+}
+
 function handleAction(key) {
   switch (key) {
     case 'play': void play(!(state.playing && desiredPlaying)); break;
     case 'field-visual': state.showField = !state.showField; syncVisualPreference(); save(); break;
-    case 'device-turn': void toggleDeviceTurn(); break;
+    case 'clear-sources': removeSources(); break;
     case 'start-calibration': void toggleCalibration(); break;
     case 'share':
       clearTimeout(toastJob);
@@ -885,13 +863,7 @@ function handleAction(key) {
       break;
     case 'remove': {
       const track = currentTrack();
-      if (!track) break;
-      state.tracks = state.tracks.filter(({ uid: id }) => id !== track.uid);
-      audioRootsChanged ||= !!track.custom;
-      if (state.soloUid === track.uid) state.soloUid = null;
-      selectTrack(null);
-      updateOrbs(); audio.sync(); markFieldEdited(); updatePlayback();
-      (orbNodes.values().next().value || $('[data-action="library"]')).focus();
+      if (track) removeSources(track);
       break;
     }
     case 'import-audio': $('#sf-audio-file').click(); break;
@@ -931,7 +903,7 @@ root.addEventListener('click', (event) => {
     const id = button.dataset.source;
     if (suppressClick === id && event.detail) { suppressClick = null; return; }
     clearTimeout(clickJob);
-    const toggle = () => selectTrack(selected === id ? null : id, event.detail === 0);
+    const toggle = () => selected === id ? selectTrack(null, false, true) : selectTrack(id, true);
     if (!event.detail) toggle();
     else if (event.detail === 1) clickJob = setTimeout(toggle, 300);
     return;
@@ -965,10 +937,7 @@ document.addEventListener('pointerdown', (event) => {
 }, { passive: true });
 
 root.addEventListener('input', ({ target }) => {
-  if (target.dataset.listener === 'turn') {
-    disableDeviceTurn();
-    setHeadTurn(target.valueAsNumber);
-  } else if (target.dataset.master) {
+  if (target.dataset.master) {
     state[target.dataset.master] = Number(target.value);
     setMasterControls();
     if (weather) weather.effective[target.dataset.master] = state[target.dataset.master];
@@ -1045,15 +1014,15 @@ root.addEventListener('submit', (event) => {
 });
 
 document.addEventListener('keydown', (event) => {
-  if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey) return;
-  if (event.target.closest?.('.listener') && ['ArrowLeft', 'ArrowRight', 'Home'].includes(event.key)) {
-    event.preventDefault();
-    disableDeviceTurn();
-    setHeadTurn(event.key === 'Home' ? 0 : headTurn + (event.key === 'ArrowRight' ? 5 : -5));
+  if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+  const orb = event.target.closest?.('.source-orb');
+  if (event.key === 'Delete' && !event.repeat && !event.shiftKey && !dialog.open && selected &&
+      (inspector.contains(event.target) || orb?.dataset.source === selected) &&
+      !event.target.closest?.('input:not([type="range"], [type="checkbox"]), select, textarea, [contenteditable]')) {
+    const track = currentTrack();
+    if (track) { event.preventDefault(); removeSources(track); }
     return;
   }
-  if (event.altKey) return;
-  const orb = event.target.closest?.('.source-orb');
   const vectors = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
   if (orb && vectors[event.key]) {
     const track = state.tracks.find(({ uid: id }) => id === orb.dataset.source);
@@ -1079,27 +1048,6 @@ document.addEventListener('keydown', (event) => {
 });
 
 const trackForOrb = (orb) => orb && state.tracks.find(track => track.uid === orb.dataset.source);
-const listener = $('.listener');
-let turnDrag, turnFrame = 0;
-listener.addEventListener('pointerdown', e => {
-  if (!e.isPrimary || e.button !== 0) return;
-  cancelAnimationFrame(turnFrame); disableDeviceTurn();
-  turnDrag = { id: e.pointerId, x: e.clientX, start: headTurn }; listener.setPointerCapture(e.pointerId);
-});
-listener.addEventListener('pointermove', e => {
-  if (turnDrag?.id === e.pointerId) setHeadTurn(turnDrag.start + (e.clientX - turnDrag.x) * .8);
-});
-listener.addEventListener('lostpointercapture', () => { turnDrag = null; });
-listener.addEventListener('dblclick', () => {
-  disableDeviceTurn(); cancelAnimationFrame(turnFrame);
-  const start = headTurn, since = performance.now();
-  const reset = now => {
-    const t = motionPreference.matches ? 1 : Math.min(1, (now - since) / 220);
-    setHeadTurn(start * (1 - t) ** 2);
-    if (t < 1) turnFrame = requestAnimationFrame(reset);
-  };
-  turnFrame = requestAnimationFrame(reset);
-});
 orbs.addEventListener('wheel', (event) => {
   const track = trackForOrb(event.target.closest('.source-orb'));
   if (!track || definitionOf(track)?.kind === 'binaural' || event.ctrlKey || event.metaKey || !event.deltaY) return;
@@ -1166,7 +1114,7 @@ const visualLayer = $('.field-visual-layer');
 if ('ContentVisibilityAutoStateChangeEvent' in window) visualLayer.addEventListener('contentvisibilityautostatechange', event => setFieldVisible(!event.skipped));
 else new IntersectionObserver(([entry]) => setFieldVisible(entry.isIntersecting)).observe(visualLayer);
 new ResizeObserver(() => { if (state.showField && !motionPreference.matches) liveMap.resize(); }).observe(field);
-window.addEventListener('pagehide', () => { disableDeviceTurn(); flush(); });
+window.addEventListener('pagehide', () => flush());
 window.addEventListener('hashchange', () => {
   const shared = readShare(location.hash);
   if (!shared) return;

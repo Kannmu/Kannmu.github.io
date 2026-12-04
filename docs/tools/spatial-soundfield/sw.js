@@ -1,8 +1,8 @@
-const CACHE = 'spatial-soundfield-v12';
+const CACHE = 'spatial-soundfield-v13';
 const BASE = new URL('./', self.location.href);
 const SHELL = [
-  './', './zh/', './spatial-soundfield.css?v=10', './spatial-soundfield.js?v=10', './field-state.js?v=10', './field-view.js?v=10', './field-map.js?v=10',
-  './audio-engine.js?v=10', './audio-worklet.js?v=10', './audio-space.js?v=10', './audio-dsp.js?v=10', './sounds.js?v=10', './samples.js?v=10', './manifest.webmanifest', './soundfield-mark.svg',
+  './', './zh/', './spatial-soundfield.css?v=11', './spatial-soundfield.js?v=11', './field-state.js?v=11', './field-view.js?v=11', './field-map.js?v=10',
+  './audio-engine.js?v=11', './audio-worklet.js?v=11', './audio-space.js?v=10', './audio-dsp.js?v=11', './audio-level.js?v=11', './sounds.js?v=11', './samples.js?v=10', './manifest.webmanifest', './soundfield-mark.svg',
   '../shared/icons.svg', '../shared/tool.css', '../shared/tool-guide.css', '../shared/tool-header.css', '../shared/localized-app.css', '../shared/copy-feedback.mjs', '../shared/runtime.js',
   './soundfield-192.png', './soundfield-512.png', './samples/credits.html', '../../js/site-locale.js', '../../js/site-chrome.js', '../../css/site-palette.css', '../../css/locale-control.css',
 ].map((path) => new URL(path, BASE).href);

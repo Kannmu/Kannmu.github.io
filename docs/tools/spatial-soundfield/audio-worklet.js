@@ -1,5 +1,6 @@
 import { TAU, clamp, mix, responseEnvelope } from './audio-space.js?v=10';
-import { BandPeak, HeadTiming, RoomNetwork, SourceAcoustics } from './audio-dsp.js?v=10';
+import { BandPeak, HeadTiming, RoomNetwork, SourceAcoustics } from './audio-dsp.js?v=11';
+import { kWeighting, recordingPeakGain, SYNTH_GAIN } from './audio-level.js?v=11';
 const SAMPLE_LIMIT = 8_000_000; // other 72 MB: native looping AudioBuffers
 const samples = new Map();
 let sampleBytes = 0;
@@ -21,7 +22,7 @@ function getSample(key) {
 class SampleBank extends AudioWorkletProcessor {
   constructor() {
     super();
-    this.port.onmessage = ({ data: { id, key, channels } }) => {
+    this.port.onmessage = ({ data: { id, key, channels, gain } }) => {
       let reason;
       if (!getSample(key)) {
         const bytes = channels.reduce((size, channel) => size + channel.byteLength, 0);
@@ -35,7 +36,7 @@ class SampleBank extends AudioWorkletProcessor {
           }
           if (sampleBytes + bytes > SAMPLE_LIMIT) reason = 'capacity';
           else {
-            samples.set(key, { channels, bytes, pins: 0 });
+            samples.set(key, { channels, bytes, gain, pins: 0 });
             sampleBytes += bytes;
           }
         }
@@ -191,8 +192,9 @@ class SoundfieldSource extends AudioWorkletProcessor {
     this.noise = new Noise(def.color);
     this.sideNoise = def.kind === 'noise' ? new Noise(def.color) : null;
     this.generate = processorOptions.generate !== false;
+    this.synthGain = SYNTH_GAIN[def.id] ?? 1;
+    this.recordingGain = 1;
     this.acoustics = new SourceAcoustics(sampleRate); this.weather = {}; this.acousticState = {};
-    this.shelter = settings.shelter || 0;
     this.nextPosition = 0;
     this.texture = new Noise('green');
     if (def.id === 'cello') {
@@ -217,11 +219,11 @@ class SoundfieldSource extends AudioWorkletProcessor {
       if (data.type === 'settings') this.configure(data.settings);
       if (data.type === 'pos') { this.settings.x = data.x; this.settings.y = data.y; this.positionTime = .015; }
       if (data.type === 'visuals') { this.settings.meter = data.meter; this.settings.pose = data.pose; }
-      if (data.type === 'yaw') this.settings.yaw = data.yaw;
       if (data.type === 'sample') this.attach(data);
       if (data.type === 'recording') {
         this.handoff = data.fade;
         this.monoLoop = data.mono;
+        this.recordingGain = data.gain;
         this.bedUntil = this.age + data.fade;
       }
       if (data.type === 'dispose') {
@@ -275,7 +277,7 @@ class SoundfieldSource extends AudioWorkletProcessor {
     if (this.eventSample) {
       const sample = this.eventSample;
       const step = .97 + Math.random() * .06;
-      this.voices.push({ type: 'sample', sample, frame: 0, step, volume: .52 + Math.random() * .34, age: 0, length: sample.channels[0].length / step / sampleRate });
+      this.voices.push({ type: 'sample', sample, frame: 0, step, volume: .52 + Math.random() * .34, gain: sample.gain, age: 0, length: sample.channels[0].length / step / sampleRate });
       return;
     }
     if (kind === 'note' || kind === 'bell' || kind === 'bowl') {
@@ -481,6 +483,7 @@ class SoundfieldSource extends AudioWorkletProcessor {
             const a = Math.random() * Math.PI / 2;
             voice.l = Math.cos(a); voice.r = Math.sin(a);
             const cutoff = voice.type === 'note' || voice.type === 'piano' ? 1000 + 8500 * voice.volume ** 2 : 1550 * 5 ** Math.random();
+            voice.gain ??= this.synthGain;
             voice.brightness = 1 - Math.exp(-TAU * cutoff / sampleRate);
             voice.filtered = 0;
           }
@@ -501,15 +504,23 @@ class SoundfieldSource extends AudioWorkletProcessor {
         if (voice.age >= voice.length) { voices[v] = voices[voices.length - 1]; voices.pop(); }
         else {
           voice.filtered += voice.brightness * (this.renderVoice(voice, white) - voice.filtered);
-          const l = voice.filtered * voice.l, r = voice.filtered * voice.r;
+          const value = voice.filtered * voice.gain;
+          const l = value * voice.l, r = value * voice.r;
           eventL += l; eventR += r;
           voice.age += dt;
         }
       }
       const side = hasBed && this.sideNoise ? this.sideNoise.step(random()) * .23 * (bed ? bedLevel * .60 : 1) : 0;
-      const fallback = this.handoff ? clamp((this.bedUntil - this.age - i * dt) / this.handoff, 0, 1) : 1;
-      left[i] = (base + side) * fallback + (recordL ? recordL[i] : 0);
-      right[i] = (base - side) * fallback + (recordR ? this.monoLoop ? mix(recordL[i], recordR[i], Math.min(1, this.acoustics.spread * 3)) : recordR[i] : 0);
+      const fallback = this.synthGain * (this.handoff ? clamp((this.bedUntil - this.age - i * dt) / this.handoff, 0, 1) : 1);
+      let l = 0, r = 0;
+      if (recordL) {
+        l = recordL[i] * this.recordingGain;
+        r = (this.monoLoop ? mix(recordL[i], recordR[i], Math.min(1, this.acoustics.spread * 3)) : recordR[i]) * this.recordingGain;
+        const guard = recordingPeakGain(Math.max(Math.abs(l), Math.abs(r)));
+        l *= guard; r *= guard;
+      }
+      left[i] = (base + side) * fallback + l;
+      right[i] = (base - side) * fallback + r;
       eventOut[0][i] = eventL * eventLevel; eventOut[1][i] = eventR * eventLevel;
     }
     const report = (a.meter || a.pose) && this.age >= this.nextPosition;
@@ -580,14 +591,7 @@ registerProcessor('soundfield-head-timing', SoundfieldHeadTiming);
 
 // BS.1770 K-weighting (shelving prefilter + RLB high-pass), derived for the
 // actual device rate. Measure the stereo power sum; never mix the ear signals.
-function weighting(hz, q, shelf = 0) {
-  const k = Math.tan(Math.PI * hz / sampleRate), k2 = k * k, den = 1 + k / q + k2;
-  const h = 10 ** (shelf / 20), mid = h ** .499666774155;
-  return shelf ? [(h + mid * k / q + k2) / den, 2 * (k2 - h) / den, (h - mid * k / q + k2) / den, 2 * (k2 - 1) / den, (1 - k / q + k2) / den]
-    : [1, -2, 1, 2 * (k2 - 1) / den, (1 - k / q + k2) / den];
-}
-const shelfK = weighting(1681.9744509555, .70717523695542, 3.99984385397);
-const bassK = weighting(38.135470876, .500327037323877);
+const [shelfK, bassK] = kWeighting(sampleRate);
 class SoundfieldMaster extends AudioWorkletProcessor {
   constructor() {
     super(); this.filters = new Float64Array(8); this.power = 0; this.gain = 1; this.target = 0;

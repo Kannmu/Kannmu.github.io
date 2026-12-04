@@ -1,6 +1,5 @@
 const sound = (id, category, en, zh, kind, color, cutoff, event, hue, rate = 0.1, pitch = 220) => ({
   id, category, en, zh, kind, color, cutoff, event, hue, rate, pitch,
-  outside: !['fireplace', 'spaceship'].includes(id) && (['water', 'nature', 'dream'].includes(category) || ['traffic', 'foghorn', 'tram', 'wind-chime'].includes(id)),
   elevation: ({ 'forest-birds': .4, 'wind-chime': .3, 'tin-rain': .48, 'tent-rain': .4 })[id] ?? 0,
   spread: kind === 'binaural' ? 0 : ['cafe', 'cafe-conversation', 'study-room'].includes(id) ? .38
     : kind === 'noise' && ['water', 'nature', 'color', 'dream'].includes(category) && !['distant-thunder', 'deep-bubbles', 'forest-birds', 'frogs', 'snow', 'campfire', 'fireplace'].includes(id) ? .35 : event ? .06 : 0,

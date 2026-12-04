@@ -3,6 +3,9 @@ import test from 'node:test';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { HeadTiming, RoomNetwork, SourceAcoustics } from '../../docs/tools/spatial-soundfield/audio-dsp.js';
+import { binauralGain, levelGain, measureLevel, recordingPeakGain, SYNTH_GAIN } from '../../docs/tools/spatial-soundfield/audio-level.js';
+import { SpatialAudioEngine } from '../../docs/tools/spatial-soundfield/audio-engine.js';
+import { SOUNDS } from '../../docs/tools/spatial-soundfield/sounds.js';
 import { BEARINGS, BUS_CHANNELS, responseEnvelope } from '../../docs/tools/spatial-soundfield/audio-space.js';
 import { collectOrphanAudio, exportLibrary, importLibrary, loadState, newTrack, persist, readShare, registerAudioTab, saveMix, shareHash } from '../../docs/tools/spatial-soundfield/field-state.js';
 
@@ -182,10 +185,10 @@ test('dry stereo stays separated and distance does not attenuate the room send',
   function render(radius) {
     const dsp = new SourceAcoustics(48000), input = block(2), events = block(2);
     const dry = block(2), wet = block(2), room = block(BUS_CHANNELS), pose = block(6);
-    const s = { angle: 0, yaw: -345, radius, elevation: -.8, breathing: 0, tone: 7000, room: 'cabin', space: .5,
+    const s = { angle: 0, radius, elevation: -.8, breathing: 0, tone: 7000, room: 'cabin', space: .5,
       frontBack: .5, spread: 1, shelter: .2, level: .4, fade: .015, weather: 1, meter: true };
     for (let b = 0; b < 260; b++) {
-      s.angle = -b * .9; s.yaw = (b % 2 ? 1 : -1) * 700;
+      s.angle = -b * .9;
       input[0].forEach((_, i, arr) => { arr[i] = Math.sin((b * 128 + i) * .096); });
       room.forEach(arr => arr.fill(0));
       const m = dsp.process(input, events, room, dry, wet, pose, s, true);
@@ -201,6 +204,66 @@ test('dry stereo stays separated and distance does not attenuate the room send',
   const near = render(.05), far = render(.95);
   assert.ok(near[0] > far[0] * 8);
   assert.equal(near[1], far[1]);
+});
+
+test('active recording loudness matches across gain, silence, and stereo polarity', () => {
+  const rate = 48000;
+  const signal = (amplitude, seconds = 1, polarity = 1) => Float32Array.from({ length: seconds * rate },
+    (_, i) => i >= rate ? 0 : amplitude * polarity * Math.sin(2 * Math.PI * 440 * i / rate));
+  const quiet = measureLevel([signal(.009, 3), signal(.009, 3, -1)], rate, 8000);
+  const loud = measureLevel([signal(.6)], rate, 8000);
+  assert.ok(levelGain(quiet.rms, quiet.peak) > 10);
+  assert.ok(levelGain(loud.rms, loud.peak) < 1);
+  assert.ok(Math.abs(20 * Math.log10(quiet.rms * levelGain(quiet.rms, quiet.peak) / (loud.rms * levelGain(loud.rms, loud.peak)))) < .1);
+  assert.deepEqual(measureLevel([signal(0)], rate), { rms: 0, peak: 0 });
+  assert.equal(levelGain(0, 0), 1);
+  assert.equal(levelGain(.004, .95), 1);
+  assert.equal(levelGain(.004), 24);
+  assert.equal(recordingPeakGain(.7), 1);
+  assert.ok(recordingPeakGain(12) * 12 < 1.05);
+  assert.ok(recordingPeakGain(12) * 12 > .98);
+  assert.ok(binauralGain(80, 90, rate) > binauralGain(220, 230, rate));
+  assert.ok(SOUNDS.filter(d => d.kind !== 'binaural' && (!d.recordingOnly || d.event)).every(d => SYNTH_GAIN[d.id] > 0));
+});
+
+test('the default window audibly cuts treble across dry, room, and reflection paths', () => {
+  const track = newTrack('window-rain');
+  const def = SOUNDS.find(d => d.id === track.soundId);
+  const engine = new SpatialAudioEngine();
+  assert.equal(track.outside, false);
+  const settings = { ...engine.spatialSettings(track, {}, .08, def), angle: 0, radius: .4, breathing: 0, weather: 1 };
+  const outside = engine.spatialSettings({ ...track, outside: true }, { shelter: 0 }, .08, def).shelter;
+  const fullyClosed = engine.spatialSettings({ ...track, outside: true }, { shelter: 1 }, .08, def).shelter;
+  function render(hz, shelter, brightness) {
+    const block = n => Array.from({ length: n }, () => new Float32Array(128));
+    const dsp = new SourceAcoustics(48000), input = block(2), events = block(2);
+    const dry = block(2), wet = block(2), room = block(BUS_CHANNELS), pose = block(6);
+    const state = { ...settings, shelter, brightness, meter: false };
+    const sum = [0, 0, 0];
+    for (let n = 0; n < 180; n++) {
+      for (let i = 0; i < 128; i++) input[0][i] = Math.sin(2 * Math.PI * (128 * n + i) * hz / 48000);
+      room.forEach(channel => channel.fill(0));
+      dsp.process(input, events, room, dry, wet, pose, state, false);
+      if (n < 90) continue;
+      for (const [index, channels] of [dry, wet, room].entries()) {
+        for (const ch of channels) for (const value of ch) sum[index] += value * value;
+      }
+    }
+    return sum;
+  }
+  const indoors = render(3500, 0, .65);
+  const behindGlass = render(3500, outside, .65);
+  const closed = render(3500, fullyClosed, .65);
+  const bass = render(180, 0, .65);
+  const bassOutside = render(180, outside, .65);
+  const dark = render(3500, 0, 0);
+  const bright = render(3500, 0, 1);
+  for (let i = 0; i < 3; i++) {
+    assert.ok(10 * Math.log10(indoors[i] / behindGlass[i]) > 9);
+    assert.ok(closed[i] < behindGlass[i]);
+    assert.ok(10 * Math.log10(bass[i] / bassOutside[i]) < 4);
+    assert.ok(10 * Math.log10(bright[i] / dark[i]) > 10);
+  }
 });
 
 test('a thunder response peaks after four seconds and ends after sixteen', () => {

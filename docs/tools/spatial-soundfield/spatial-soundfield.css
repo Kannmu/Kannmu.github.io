@@ -58,7 +58,10 @@ body.soundfield-body {
 .field-visual-layer, .field-heat, .soundfield-field::after { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; border-radius: inherit; z-index: -1; pointer-events: none; }
 .field-visual-layer { content-visibility: auto; contain-intrinsic-size: auto none auto 510px; }
 .soundfield-field::after { content: ''; background: var(--time-tint, transparent); }
-.soundfield-field [data-action='field-visual'] { position: absolute; z-index: 1; inset-block-start: .55rem; inset-inline-end: .65rem; min-block-size: 36px; font-size: .78rem; }
+.soundfield-field :is([data-action='clear-sources'], [data-action='field-visual']) { position: absolute; z-index: 3; inset-block-start: .55rem; min-block-size: 36px; font-size: .78rem; }
+.soundfield-field [data-action='clear-sources'] { inset-inline-start: .65rem; }
+.soundfield-field [data-action='clear-sources']:disabled { opacity: .48; cursor: default; }
+.soundfield-field [data-action='field-visual'] { inset-inline-end: .65rem; }
 .field-plane { position: relative; inline-size: min(100% - 2.4rem, var(--board) - 4.2rem); aspect-ratio: 1; container-type: inline-size; }
 .field-ring { position: absolute; top: 50%; left: 50%; border: 1px solid var(--sf-line); border-radius: 50%; translate: -50% -50%; aspect-ratio: 1; pointer-events: none; }
 .ring-one { inline-size: 30%; }
@@ -77,10 +80,9 @@ body.soundfield-body {
   background: color-mix(in srgb, var(--sf-field) 52%, transparent);
   box-shadow: 0 0 18px var(--sf-line);
   z-index: 1; padding: 0;
-  touch-action: none; -webkit-user-select: none; user-select: none; cursor: grab !important;
+  pointer-events: none;
 }
-.listener:active { cursor: grabbing !important; }
-.listener::before { content: ''; position: absolute; inset: -.35rem; border: 2px solid transparent; border-block-start-color: currentColor; border-radius: 50%; rotate: var(--head-turn, 0deg); }
+.listener::before { content: ''; position: absolute; inset: -.35rem; border: 2px solid transparent; border-block-start-color: currentColor; border-radius: 50%; }
 .listener span { position: absolute; top: calc(100% + .26rem); font-size: .75rem; color: var(--sf-muted); }
 .listener .sf-icon { inline-size: 25px; block-size: 25px; }
 .field-orbs { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
@@ -243,7 +245,7 @@ body.soundfield-body {
   body.soundfield-body, .soundfield-body :is(.soundfield-field, .source-orb, .field-tint, .soundfield-topline, .soundfield-dock, .kt-header, .soundfield-editorial, .field-direction, .listener span, .source-orb small) { transition: none; }
 }
 @media (pointer: coarse) {
-  .sf-button, .source-orb { min-inline-size: 44px; min-block-size: 44px; }
+  .sf-button, .source-orb, .soundfield-field :is([data-action='clear-sources'], [data-action='field-visual']) { min-inline-size: 44px; min-block-size: 44px; }
   .sf-range input, .sf-check { min-block-size: 36px; }
 }
 

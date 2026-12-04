@@ -1,4 +1,4 @@
-import { SOUNDS, SOUND_BY_ID } from './sounds.js?v=10';
+import { SOUNDS, SOUND_BY_ID } from './sounds.js?v=11';
 
 export const MAX_TRACKS = 16;
 export const MAX_PRESETS = 24;

@@ -92,6 +92,26 @@ def editor_checks(browser, tool):
     assert not orb.evaluate("el => el.classList.contains('is-roaming')")
     page.mouse.up()
     page.wait_for_function("orb => orb.classList.contains('is-roaming')", arg=element)
+    available = page.locator('.source-orb:not(:disabled)')
+    expect(available).to_have_count(5)
+    orb.click()
+    expect(panel).to_be_visible()
+    gain.focus()
+    page.keyboard.press('Delete')
+    expect(panel).to_be_hidden()
+    expect(available).to_have_count(4)
+    expect(available.last).to_be_focused()
+    page.keyboard.press('Delete')
+    expect(available).to_have_count(4)
+    action('clear-sources').click()
+    expect(available).to_have_count(0)
+    expect(page.locator('.field-empty')).to_be_visible()
+    expect(action('clear-sources')).to_be_disabled()
+    expect(action('library')).to_be_focused()
+    page.wait_for_function("""() => JSON.parse(localStorage.getItem('kannmu-spatial-soundfield-v1')).tracks.length === 0""")
+    page.reload(wait_until='domcontentloaded')
+    expect(action('clear-sources')).to_be_disabled()
+    expect(page.locator('.field-empty')).to_be_visible()
     action('play').click()
     action('random').click()
     expect(page.locator('#sf-play')).to_have_attribute('aria-label', 'Pause sound field')
@@ -101,7 +121,7 @@ def editor_checks(browser, tool):
     expect(page.locator('[data-setting="timerFinish"] option')).to_have_count(2)
     assert not errors, errors
     context.close()
-    print('Scene, device preferences, library, slider, position, roaming, drag and timer checks passed.')
+    print('Scene, device preferences, library, slider, position, drag, Delete, clear, persistence and timer checks passed.')
 
 
 def real_sound_checks(browser, tool):
@@ -166,13 +186,12 @@ def real_sound_checks(browser, tool):
     expect(page.locator('#sf-live-map')).to_be_hidden()
     page.emulate_media(reduced_motion='no-preference')
     expect(page.locator('#sf-live-map')).to_be_visible()
-    page.locator('.listener').press('ArrowRight')
+    listener = page.locator('.listener')
+    assert listener.evaluate("el => el.tabIndex === -1 && getComputedStyle(el).pointerEvents === 'none'")
     page.locator('[data-action="settings"]').click()
     page.locator('[data-setting="room"]').select_option('hall')
     page.get_by_text('Headphone comfort', exact=True).click()
-    expect(page.locator('[data-listener="turn"]')).to_have_value('5')
-    set_range(page.locator('[data-listener="turn"]'), '25')
-    expect(page.locator('[data-listener="turn"]')).to_have_attribute('aria-valuetext', '+25°')
+    expect(page.locator('[data-listener="turn"], [data-action="device-turn"]')).to_have_count(0)
     page.locator('[data-action="calibration"]').click()
     page.locator('[data-action="start-calibration"]').click()
     expect(page.get_by_role('button', name='Stop test')).to_be_visible()
@@ -185,7 +204,7 @@ def real_sound_checks(browser, tool):
     expect(page.locator('[data-setting="weatherMinutes"]')).to_be_visible()
     assert not errors, errors
     context.close()
-    print('Café recordings, live canvas, spread, mute, reduced motion, room, turn and calibration checks passed.')
+    print('Café recordings, live canvas, spread, mute, reduced motion, fixed listener and calibration checks passed.')
 
 
 def main():
