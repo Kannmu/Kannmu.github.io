@@ -82,13 +82,24 @@ for(const a of KIT_MODULES){
 export const primitives=new Float32Array(shapes), ops=new Uint32Array(references), modules=new Uint32Array(headers);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const boxDistance=(a,b,c)=>Math.min(Math.max(a,b,c),0)+Math.sqrt(Math.max(a,0)**2+Math.max(b,0)**2+Math.max(c,0)**2);
+export const PIER_RINGS=[[.20,.34],[.32,.275]];
+export function sdCyl(r,dy,rad,half){
+  const dr=r-rad,vertical=Math.abs(dy)-half;
+  return Math.hypot(Math.max(dr,0),Math.max(vertical,0))+Math.min(Math.max(dr,vertical),0);
+}
 export function primitiveDistance(i,x,y,z){
   const p=primitives; i*=8;
   const X=x-p[i],Y=y-p[i+1],Z=z-p[i+2],k=p[i+3],a=p[i+4],b=p[i+5],c=p[i+6],v=p[i+7];
   const outer=boxDistance(Math.abs(X)-a,Math.abs(Y)-b,Math.abs(Z)-c);
   switch(k){
     case 1:case 2:return Math.max(outer,v-Math.hypot(k===1?X:Z,Math.max(y-2.02,0)));
-    case 3:{const t=b-Math.abs(Y),r=Math.hypot(X,Z);return Math.max(-t,Math.min(r-v,Math.max(r-.275,t-.32),Math.max(r-.34,t-.20)));}
+    case 3:{
+      const r=Math.hypot(X,Z),y0=Math.abs(Y);
+      let d=sdCyl(r,y0,v,b);
+      for(const [end,rad] of PIER_RINGS)
+        d=Math.min(d,sdCyl(r,y0-(b-end/2),rad,end/2));
+      return d;
+    }
     case 4:{const n=c<1.9?19:10,run=2*c/n,rise=(2*b-v)/(n-1),q=c-Z;
       const j=clamp(Math.round((q*run+(y-v)*rise)/(run*run+rise*rise)),0,n-1);
       let ds=Infinity;
@@ -105,11 +116,11 @@ export function primitiveDistance(i,x,y,z){
     default:return outer;
   }
 }
-export function distance(word,x,y,z,water=0){
+export function distance(word,x,y,z,water=0,skipPiers=false){
   const id=(word&255)-1;if(id<1)return Infinity;
   const t=(word>>8)&3,u=t===1?z:t===2?4-x:t===3?4-z:x,v=t===1?4-x:t===2?4-z:t===3?x:z;
   let best=Infinity;const h=id*4,end=modules[h]+modules[h+1];
-  for(let n=modules[h];n<end;n++){const op=ops[n];if((primitives[op*8+3]===7)!==Boolean(water))continue;
+  for(let n=modules[h];n<end;n++){const op=ops[n],kind=primitives[op*8+3];if((kind===7)!==Boolean(water)||skipPiers&&kind===3)continue;
     best=Math.min(best,primitiveDistance(op,u,y,v));}
   return best;
 }

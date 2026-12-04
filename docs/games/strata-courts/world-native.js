@@ -12,10 +12,14 @@ export { decodeTile } from './world-native-codec.js';
 export const stateForTile=word=>stateForAsset(word?tileId(word):0,tileTurn(word));
 const degree=Uint8Array.of(0,1,1,2,1,2,2,3,1,2,2,3,2,3,3,4);
 const sideLight=Uint8Array.from(STATES,s=>s.role==='air'?10:s.openPier||['bridge','terrace','court','water','roof'].includes(s.role)?7:1);
-const roleWeight={air:90, roof:3.5, water:4, stair:20, landing:20, bridge:12, mass:2, support:1.9};
+const roleWeight={air:90,roof:3.5,water:4,stair:28,landing:24,bridge:18,hall:5.8,arcade:5.4,gallery:5.2,terrace:3.5,court:3.2,mass:1.5,support:1.9};
+const connectedRoles=new Set(['hall','arcade','gallery','stair','bridge','landing','court','terrace']);
 const weights=MACRO_NAMES.map((_,macro)=>Float64Array.from(STATES,s=>{
   const base=roleWeight[s.role]??[1,.12,1.3,1.7,2.1][degree[s.ports]];
-  return base*(.82+.18*influence(s.role==='mass'?'solid':s.role,macro));
+  const ports=degree[s.ports],vertical=s.up==='flight'||s.down==='flight';
+  const connectivity=ports===1&&!vertical?.22:ports>=3?1.32:1;
+  const route=connectedRoles.has(s.role)?1.16:1;
+  return base*connectivity*route*(.82+.18*influence(s.role==='mass'?'solid':s.role,macro));
 }));
 // One fixed-size world cache per worker. Holding an interleaved iterator from
 // a previous seed is harmless: its closure retains its own context until done.

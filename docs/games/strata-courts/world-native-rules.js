@@ -85,6 +85,11 @@ function pair(a,b,d) {
   }
   if (!socketFits(a.faces[d],b.faces[back])) return false;
   if(a.faces[d]===SOCKET.WADE && b.role!=='stair' || b.faces[back]===SOCKET.WADE && a.role!=='stair') return false;
+  // Do not join two one-port rooms into an isolated two-bay pocket. Compound
+  // flights use their own height sockets and can continue through one side port.
+  if((a.ports&side)&&(b.ports&other)&&enclosed.has(a.role)&&enclosed.has(b.role)&&
+     !(a.ports&(a.ports-1))&&!(b.ports&(b.ports-1)))return false;
+
   if((a.scenic&side) && !(exterior.has(b.role)||b.openPier) || (b.scenic&other) && !(exterior.has(a.role)||a.openPier)) return false;
   // A projecting span is seated at its butt; a bridge needs both abutments.
   const needsAbut = (s,dir,bit) => s.anchor===dir || (s.role==='bridge' && Boolean(s.ports & bit));

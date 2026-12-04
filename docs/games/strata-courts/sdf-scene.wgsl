@@ -24,42 +24,43 @@ fn first(a:vec2f)->f32{return select(INF,a.x,a.y>=a.x);}
 fn minus(a:vec2f,b:vec2f)->vec2f{if(a.x>=b.x&&a.x<b.y){return vec2f(b.y,a.y);}return a;}
 fn profile(t:f32,b:f32)->f32{return select(select(b,.275,t<.32),.34,t<.20);}
 fn section(s:Shape,q:vec3f,v:vec3f,ab:vec2f)->f32{
- let h=s.h.xyz;let k=u32(s.c.w);let arg=s.h.w;
- switch k {
- case 1u,2u:{let x=select(q.x,q.z,k==2u);let dx=select(v.x,v.z,k==2u);let y=q.y+s.c.y-2.02;
- let door=both(slab(x,dx,arg),below(y,v.y));let arch=ball(vec3f(x,y,0),vec3f(dx,v.y,0),arg);var hole=arch;
- if(door.x<=door.y){hole=vec2f(min(door.x,arch.x),max(door.y,arch.y));}return first(minus(ab,hole));}
- case 3u:{let x=vec3f(q.x,0,q.z);let d=vec3f(v.x,0,v.z);var hit=first(both(ab,ball(x,d,arg)));
- for(var j=0;j<2;j++){let end=select(.20,.32,j==1);let rad=select(.34,.275,j==1);let ring=both(ab,ball(x,d,rad));let y=h.y-end*.5;
- hit=min(hit,min(first(both(ring,slab(q.y-y,v.y,end*.5))),first(both(ring,slab(q.y+y,v.y,end*.5)))));}return hit;}
- case 4u:{let count=select(10.,19.,h.z<1.9);let run=2.*h.z/count;let rise=(2.*h.y-arg)/(count-1.);let y=q.y+s.c.y;
- var best=INF;let lo=clamp(floor((h.z-q.z-v.z*ab.x)/run),0.,count-1.);let hi=clamp(floor((h.z-q.z-v.z*ab.y)/run),0.,count-1.);
- for(var j=min(lo,hi);j<=max(lo,hi);j+=1.){let step=both(slab(q.z-h.z+(j+.5)*run,v.z,run*.5),below(y-arg-j*rise,v.y));best=min(best,first(both(ab,step)));}return best;}
- case 5u:{let shell=both(both(ab,below(-q.y,-v.y)),ball(q,v,h.x));let cap=minus(shell,ball(q,v,h.x-.13));return first(minus(cap,ball(vec3f(q.x,0,q.z),vec3f(v.x,0,v.z),arg)));}
- case 6u:{return first(minus(ab,ball(vec3f(q.x,0,q.z),vec3f(v.x,0,v.z),arg)));}
- case 10u:{let p=q+s.c.xyz;let a=vec3f(p.x-4.,p.y+.26,0);let b=vec3f(p.z-4.,p.y+.26,0);let u=vec3f(v.xy,0);let w=vec3f(v.z,v.y,0);
- let outer=both(ball(a,u,4.),ball(b,w,4.));let inner=both(ball(a,u,3.74),ball(b,w,3.74));return first(minus(both(ab,outer),inner));}
- case 11u:{return first(both(ab,below(.64*(q.z+h.z)-q.y-h.y,.64*v.z-v.y)));}
- default:{return ab.x;}}
+  let h=s.h.xyz;let k=u32(s.c.w);let arg=s.h.w;
+  switch k {
+  case 1u,2u:{let x=select(q.x,q.z,k==2u);let dx=select(v.x,v.z,k==2u);let y=q.y+s.c.y-2.02;
+  let door=both(slab(x,dx,arg),below(y,v.y));let arch=ball(vec3f(x,y,0),vec3f(dx,v.y,0),arg);var hole=arch;
+  if(door.x<=door.y){hole=vec2f(min(door.x,arch.x),max(door.y,arch.y));}return first(minus(ab,hole));}
+  case 3u:{let x=vec3f(q.x,0,q.z);let d=vec3f(v.x,0,v.z);var hit=first(both(ab,ball(x,d,arg)));
+  for(var j=0;j<2;j++){let end=select(.20,.32,j==1);let rad=select(.34,.275,j==1);let ring=both(ab,ball(x,d,rad));let y=h.y-end*.5;
+  hit=min(hit,min(first(both(ring,slab(q.y-y,v.y,end*.5))),first(both(ring,slab(q.y+y,v.y,end*.5)))));}return hit;}
+  case 4u:{let count=select(10.,19.,h.z<1.9);let run=2.*h.z/count;let rise=(2.*h.y-arg)/(count-1.);let y=q.y+s.c.y;
+  var best=INF;let lo=clamp(floor((h.z-q.z-v.z*ab.x)/run),0.,count-1.);let hi=clamp(floor((h.z-q.z-v.z*ab.y)/run),0.,count-1.);
+  for(var j=min(lo,hi);j<=max(lo,hi);j+=1.){let step=both(slab(q.z-h.z+(j+.5)*run,v.z,run*.5),below(y-arg-j*rise,v.y));best=min(best,first(both(ab,step)));}return best;}
+  case 5u:{let shell=both(both(ab,below(-q.y,-v.y)),ball(q,v,h.x));let cap=minus(shell,ball(q,v,h.x-.13));return first(minus(cap,ball(vec3f(q.x,0,q.z),vec3f(v.x,0,v.z),arg)));}
+  case 6u:{return first(minus(ab,ball(vec3f(q.x,0,q.z),vec3f(v.x,0,v.z),arg)));}
+  case 10u:{let p=q+s.c.xyz;let a=vec3f(p.x-4.,p.y+.26,0);let b=vec3f(p.z-4.,p.y+.26,0);let u=vec3f(v.xy,0);let w=vec3f(v.z,v.y,0);
+  let outer=both(ball(a,u,4.),ball(b,w,4.));let inner=both(ball(a,u,3.74),ball(b,w,3.74));return first(minus(both(ab,outer),inner));}
+  case 11u:{return first(both(ab,below(.64*(q.z+h.z)-q.y-h.y,.64*v.z-v.y)));}
+  default:{return ab.x;}}
 }
 struct Hit {t:f32,op:u32,word:u32,q:vec3f}
 fn trace(ro:vec3f,rd:vec3f,far:f32,solid:bool)->Hit{
- var t=0.;let inv=1./select(vec3f(1e-9),rd,abs(rd)>vec3f(1e-9));
- for(var i=0u;i<96u&&t<far;i++){let p=ro+rd*t;let g=vec3i(floor((ro+rd*(t+.00012))*.25));let cc=g>>vec3u(3);let c=chunkTex(cc);var span=32.;var cell=cc;var word=0u;
- if(chunkValid(c,cc)){span=16.;cell=g>>vec3u(2);let o=vec3u(cell)&vec3u(1);if((u32(c.w)&(1u<<(o.x+2u*o.z+4u*o.y)))!=0u){span=4.;cell=g;word=tileAt(g);}}
- let local=p-vec3f(cell)*span;let next=select(-local,span-local,rd>vec3f(0))*inv;let edges=select(vec3f(INF),next,abs(rd)>vec3f(1e-8));let stop=min(far-t,min(edges.x,min(edges.y,edges.z)));
- if(word>=2u){let id=((word&255u)-1u)*4u;let start=table[id];let end=start+table[id+1u];let u=turn(local,word);let v=spin(rd,word);let iv=1./select(vec3f(1e-10),v,abs(v)>vec3f(1e-10));var best=stop+.00004;var found=0u;
- for(var m=start;m<end;m++){let op=table[m];let s=shapes[op];if(solid&&s.c.w==7.){continue;}let q=u-s.c.xyz;let mid=-q*iv;let r=s.h.xyz*abs(iv);let lo=mid-r;let hi=mid+r;
- let ab=vec2f(max(0.,max(lo.x,max(lo.y,lo.z))),min(best,min(hi.x,min(hi.y,hi.z))));if(ab.y<ab.x){continue;}let d=section(s,q,v,ab);if(d<best){best=d;found=op+1u;}}
- if(found!=0u){return Hit(t+best,found-1u,word,u+v*best-shapes[found-1u].c.xyz);}}
- t+=max(.00012,stop);}
- return Hit(far,0u,0u,vec3f(0));}
+  var t=0.;let inv=1./select(vec3f(1e-9),rd,abs(rd)>vec3f(1e-9));
+  for(var i=0u;i<96u&&t<far;i++){let p=ro+rd*t;let g=vec3i(floor((ro+rd*(t+.00012))*.25));let cc=g>>vec3u(3);let c=chunkTex(cc);var span=32.;var cell=cc;var word=0u;
+  if(chunkValid(c,cc)){span=16.;cell=g>>vec3u(2);let o=vec3u(cell)&vec3u(1);if((u32(c.w)&(1u<<(o.x+2u*o.z+4u*o.y)))!=0u){span=4.;cell=g;word=tileAt(g);}}
+  let local=p-vec3f(cell)*span;let next=select(-local,span-local,rd>vec3f(0))*inv;let edges=select(vec3f(INF),next,abs(rd)>vec3f(1e-8));let stop=min(far-t,min(edges.x,min(edges.y,edges.z)));
+  if(word>=2u){let id=((word&255u)-1u)*4u;let start=table[id];let end=start+table[id+1u];let u=turn(local,word);let v=spin(rd,word);let iv=1./select(vec3f(1e-10),v,abs(v)>vec3f(1e-10));var best=stop+.00004;var found=0u;
+  for(var m=start;m<end;m++){let op=table[m];let s=shapes[op];if(solid&&s.c.w==7.){continue;}let q=u-s.c.xyz;let mid=-q*iv;let r=s.h.xyz*abs(iv);let lo=mid-r;let hi=mid+r;
+  let ab=vec2f(max(0.,max(lo.x,max(lo.y,lo.z))),min(best,min(hi.x,min(hi.y,hi.z))));if(ab.y<ab.x){continue;}let d=section(s,q,v,ab);if(d<best){best=d;found=op+1u;}}
+  if(found!=0u){return Hit(t+best,found-1u,word,u+v*best-shapes[found-1u].c.xyz);}}
+  t+=max(.00012,stop);}
+  return Hit(far,0u,0u,vec3f(0));}
+fn sdCyl(r:f32,y:f32,rad:f32,half:f32)->f32{let d=vec2f(r-rad,abs(y)-half);return length(max(d,vec2f(0.)))+min(max(d.x,d.y),0.);}
 fn density(s:Shape,q:vec3f)->f32{let h=s.h.xyz;let b=abs(q)-h;let outer=max(b.x,max(b.y,b.z));let arg=s.h.w;let p=q+s.c.xyz;
- switch u32(s.c.w){case 1u,2u:{return max(outer,arg-length(vec2f(select(q.x,q.z,s.c.w==2.),max(p.y-2.02,0.))));}
- case 3u:{let t=h.y-abs(q.y);let r=length(q.xz);return max(-t,min(r-arg,min(max(r-.275,t-.32),max(r-.34,t-.20))));}
- case 4u:{let n=select(10.,19.,h.z<1.9);let run=2.*h.z/n;let a=(h.z-q.z)/run;let j=clamp(floor(a),0.,n-1.);let rise=(2.*h.y-arg)/(n-1.);let top=p.y-arg-j*rise;return max(outer,min(max(top,(j-a)*run),max(top-rise,(j+1.-a)*run)));}
- case 5u:{return max(max(abs(length(q)-h.x+.065)-.065,-q.y),arg-length(q.xz));}case 6u:{return max(outer,arg-length(q.xz));}
- case 10u:{return max(outer,abs(max(length(p.xy-vec2f(4,-.26)),length(p.zy-vec2f(4,-.26)))-3.87)-.13);}
- case 11u:{return max(outer,(.64*(q.z+h.z)-q.y-h.y)*.842);}
- default:{return outer;}}}
+  switch u32(s.c.w){case 1u,2u:{return max(outer,arg-length(vec2f(select(q.x,q.z,s.c.w==2.),max(p.y-2.02,0.))));}
+  case 3u:{let r=length(q.xz);let body=sdCyl(r,q.y,arg,h.y);let lower=sdCyl(r,q.y+(h.y-.10),.34,.10);let upper=sdCyl(r,q.y-(h.y-.10),.34,.10);let lower2=sdCyl(r,q.y+(h.y-.16),.275,.16);let upper2=sdCyl(r,q.y-(h.y-.16),.275,.16);return min(body,min(min(lower,upper),min(lower2,upper2)));}
+  case 4u:{let n=select(10.,19.,h.z<1.9);let run=2.*h.z/n;let a=(h.z-q.z)/run;let j=clamp(floor(a),0.,n-1.);let rise=(2.*h.y-arg)/(n-1.);let top=p.y-arg-j*rise;return max(outer,min(max(top,(j-a)*run),max(top-rise,(j+1.-a)*run)));}
+  case 5u:{return max(max(abs(length(q)-h.x+.065)-.065,-q.y),arg-length(q.xz));}case 6u:{return max(outer,arg-length(q.xz));}
+  case 10u:{let shell=max(length(p.xy-vec2f(4,-.26)),length(p.zy-vec2f(4,-.26)));return max(outer,abs(shell-3.87)-.13);}
+  case 11u:{return max(outer,(.64*(q.z+h.z)-q.y-h.y)*.842);}
+  default:{return outer;}}}
 fn normal(h:Hit,rd:vec3f)->vec3f{let s=shapes[h.op];let q=h.q;let e=vec2f(.0004,0);let g=vec3f(density(s,q+e.xyy)-density(s,q-e.xyy),density(s,q+e.yxy)-density(s,q-e.yxy),density(s,q+e.yyx)-density(s,q-e.yyx));let n=spin(g,(4u-((h.word>>8u)&3u))<<8u);return select(-rd,normalize(n),dot(n,n)>1e-14);}
