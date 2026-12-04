@@ -147,10 +147,12 @@ function inspectionURL(url) {
 
 function syncInspectionUI() {
   pauseMenu.toggleAttribute('data-inspecting', debug || inspection !== 'lit');
-  for (const link of reproductionLinks) {
-    if (!search.has('seed') && !debug && inspection === 'lit' && !link.href.includes('?')) continue;
-    link.href = inspectionURL(new URL(link.href)).href;
+  // The site language switch copies missing parameters from the current URL.
+  const url = inspectionURL(new URL(location.href));
+  if (url.href !== location.href) {
+    try { history.replaceState(history.state, '', url); } catch { /* The guide and language links still update. */ }
   }
+  for (const link of reproductionLinks) link.href = inspectionURL(new URL(link.href)).href;
 }
 
 function setInspection(key) {

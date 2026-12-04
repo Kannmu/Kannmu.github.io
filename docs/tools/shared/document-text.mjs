@@ -260,7 +260,8 @@ export function createWordDocument(text, { headingLines } = {}) {
       const heading = headingLines ? headingLines.get(index) : (hidden ? undefined : atxHeading(line));
       index++;
       if (Number.isInteger(heading?.level) && heading.level >= 1 && heading.level <= 9 && typeof heading.text === 'string') {
-        yield { level: heading.level, text: normalizeLineEndings(heading.text) };
+        // An explicit map annotates the merged line, which may include text from adjacent files.
+        yield { level: heading.level, text: headingLines ? line : heading.text };
       } else {
         yield { text: line };
       }

@@ -742,6 +742,7 @@ def main():
     require('## Sources and methods' in (slop / 'llms.txt').read_text(encoding='utf-8').splitlines(), 'Web Slop Index citation guide lost line breaks')
     for path in ('/tools/web-slop-index/', '/tools/web-slop-index/zh/'):
         doc = document(ORIGIN + path)
+        require(doc and '/tools/web-slop-index/llms.txt' in doc.links, f'Missing citation guide link: {path}')
         require(doc and doc.meta.get('google-adsense-account') == 'ca-pub-7629675373716127', f'Missing AdSense verification: {path}')
     check_home_and_catalog(catalog, locs)
     check_profile(locs)

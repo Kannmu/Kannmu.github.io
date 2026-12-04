@@ -79,12 +79,11 @@ function syncLinks(seed) {
     const target = new URL(link.href);
     if (seed) target.searchParams.set('seed', seed);
     if (wellEntry) target.searchParams.set('vista', 'well');
-    if (link.hasAttribute('data-site-language')) {
-      if (inspection !== 'lit') target.searchParams.set('inspect', inspection);
-      else target.searchParams.delete('inspect');
-      if (debugOpen) target.searchParams.set('debug', '1');
-      else target.searchParams.delete('debug');
-    }
+    if (inspection !== 'lit') target.searchParams.set('inspect', inspection);
+    else target.searchParams.delete('inspect');
+    if (debugOpen) target.searchParams.set('debug', '1');
+    else target.searchParams.delete('debug');
+    if (params.has('no-pointer-lock')) target.searchParams.set('no-pointer-lock', params.get('no-pointer-lock'));
     link.href = target.href;
   }
 }

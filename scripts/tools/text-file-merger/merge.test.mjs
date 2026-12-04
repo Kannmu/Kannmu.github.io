@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { decodeText, mergeParts } from '../../../docs/tools/text-file-merger/merge.mjs';
+import { createWordDocument } from '../../../docs/tools/shared/document-text.mjs';
+import { buildOutput, decodeText, mergeParts } from '../../../docs/tools/text-file-merger/merge.mjs';
 
 const encoded = text => new TextEncoder().encode(text);
 const file = (name, text) => ({ name, text });
@@ -126,4 +127,20 @@ test('bounded preview stops before later files and agrees with the full output p
     if (preview.length === 42) break;
   }
   assert.equal(preview, ('## big.py\n\n```python\n' + 'print(1)\n'.repeat(3)).slice(0, 42));
+});
+
+test('Word export preserves text joined to a heading without separators', async () => {
+  const { text, headingLines } = buildOutput([
+    file('one.txt', 'ALPHA'), file('two.md', '# BETA'), file('three.txt', 'GAMMA'),
+  ], { format: 'docx', separator: 'none', titleLevel: 0, normalize: true });
+  assert.equal(text, 'ALPHABETAGAMMA');
+  // The Word writer stores its XML parts uncompressed.
+  const contents = new TextDecoder().decode(await createWordDocument(text, { headingLines }).arrayBuffer());
+  assert.match(contents, /<w:pStyle w:val="Heading1"\/><\/w:pPr><w:r><w:t xml:space="preserve">ALPHABETAGAMMA<\/w:t>/u);
+});
+
+test('Word export without explicit headings still strips Markdown heading syntax', async () => {
+  const contents = new TextDecoder().decode(await createWordDocument('# Title ##\n\n```\n# Literal\n```').arrayBuffer());
+  assert.match(contents, /<w:pStyle w:val="Heading1"\/><\/w:pPr><w:r><w:t xml:space="preserve">Title<\/w:t>/u);
+  assert.match(contents, /<w:p><w:r><w:t xml:space="preserve"># Literal<\/w:t>/u);
 });

@@ -546,6 +546,8 @@ body { margin: 0; background: #181818; }
 .stage:not([data-debug]) :is(.hud-left, #toggle-map, .plan-setting, .control-hint, .walk-actions, .stick) {
   display: none;
 }
-/* Escape and controller Start pause anywhere. Touch also has a top-right target. */
-.stage:not([data-debug]) #pause-game:not(:focus-visible) { opacity: 0; }
-.stage:not([data-debug])[data-touch="false"] #pause-game:not(:focus-visible) { pointer-events: none; }
+/* Touch players use the visible pause button; desktop players can press Escape. */
+.stage:not([data-debug])[data-touch="false"] #pause-game:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}

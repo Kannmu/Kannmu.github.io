@@ -41,10 +41,10 @@ asset_versions:
   article_archive_js: 'ca61ecb3798c'
   article_reader_js: '7bf03d9f883e'
   post_contents_css: 'cfefecee5270'
-  strata_courts_css: '3a3732e61c75'
-  strata_courts_runtime: '232cec7f5b7b'
+  strata_courts_css: '1a4c787aabe2'
+  strata_courts_runtime: '2afbec7c96c8'
   infinite_castle_css: 'd0114675f199'
-  infinite_castle_runtime: '99503908b76a'
+  infinite_castle_runtime: '5bc5bf38d0f9'
 # Keep the publisher in sync with ads.txt and the standalone tools' Vite builds.
 adsense_publisher: ca-pub-7629675373716127
 

@@ -3,7 +3,7 @@
 {%- assign base = '/tools/web-slop-index/' -%}
 {%- assign csv = base | append: 'history.csv' | relative_url -%}
 {%- assign json = base | append: 'data.json' | relative_url -%}
-{%- assign guide = base | append: 'llms.txt' | relative_url -%}
+{%- assign citation_url = base | append: 'llms.txt' | relative_url -%}
 {%- assign icons = site.tool_icon_path | relative_url -%}
 {%- assign pair_study = 'https://arxiv.org/abs/2610.29162' -%}
 {%- assign marker_study = 'https://aclanthology.org/2025.coling-main.426/' -%}
@@ -85,7 +85,7 @@
     <ul class="ws-links">
       <li><a href="{{ csv }}" download><svg aria-hidden="true"><use href="{{ icons }}#download"></use></svg>{{ c.read_csv }}</a></li>
       <li><a href="{{ json }}"><svg aria-hidden="true"><use href="{{ icons }}#code"></use></svg>{{ c.read_json }}</a></li>
-      <li><a href="{{ guide }}">{{ c.cite }}</a></li>
+      <li><a href="{{ citation_url }}">{{ c.cite }}</a></li>
     </ul>
     <details class="ws-disclosure" id="ws-readings">
       <summary>{{ c.table }}</summary>

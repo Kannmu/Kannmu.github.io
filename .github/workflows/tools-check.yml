@@ -71,6 +71,7 @@ jobs:
           select_check charging scripts/tools/seu-charging docs/tools/seu-charging ':(glob)docs/_data/seu_charging*'
           select_check radar scripts/tools/ai-radar ':(glob)docs/_data/ai_radar*/**' \
             docs/tools/shared/ai-radar.mjs docs/_includes/ai-radar.html .github/workflows/refresh-tool-data.yml
+          select_check merger scripts/tools/text-file-merger docs/tools/text-file-merger docs/tools/shared/document-text.mjs
           select_check reading scripts/tools/reading-friction docs/tools/reading-friction ':(glob)docs/_data/reading_friction*'
           select_check slop scripts/tools/web-slop-index scripts/tools/web-slop-index.test.mjs docs/tools/web-slop-index ':(glob)docs/_data/web_slop_index*' .github/workflows/refresh-tool-data.yml
           select_check travel ':(glob)scripts/tools/china-*/**' scripts/tools/flight-planner scripts/tools/rmb-trip-fx scripts/tools/met-chinese-art \
@@ -96,6 +97,9 @@ jobs:
         run: |
           node --test scripts/tools/cli.test.mjs scripts/tools/directory-dates.test.mjs
           node scripts/tools/cli.mjs check
+      - name: Test text file merge and Word export
+        if: steps.changes.outputs.merger == 'true'
+        run: node --test scripts/tools/text-file-merger/*.test.mjs
       - if: steps.changes.outputs.benchmark == 'true'
         run: node --test scripts/tools/ai-benchmark/ranking.test.mjs
       - if: steps.changes.outputs.livecrop == 'true'

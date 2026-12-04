@@ -436,7 +436,17 @@ def check_controlled_session(page, root):
 
 
 def check_mobile(page, root):
-    open_entry(page, root, language='zh-CN', debug=True, inspection='1')
+    open_entry(page, root, language='zh-CN', well=True, debug=True, inspection='1')
+    expected = {'seed': ['lantern-court'], 'vista': ['well'], 'inspect': ['clay'],
+                'debug': ['1'], 'no-pointer-lock': ['1']}
+    for link in page.locator('[data-guide-link]').all():
+        assert parse_qs(urlsplit(link.get_attribute('href')).query) == expected
+    page.locator('#manual').tap()
+    expect(page.locator('#back-to-castle')).to_be_visible()
+    for link in page.locator('#back-to-castle, a[data-site-language]').all():
+        assert parse_qs(urlsplit(link.get_attribute('href')).query) == expected
+    page.locator('#back-to-castle').tap()
+    assert parse_qs(urlsplit(page.url).query) == expected, page.url
     page.wait_for_function('globalThis.castleSmoke?.length === 1')
     expect(page.locator('#debug-panel')).to_be_hidden()
     assert page.evaluate('castleSmoke[0].inspection') == MODES.index('clay')

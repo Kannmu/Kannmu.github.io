@@ -28,7 +28,7 @@ games:
     group: exploration
     subgroup: sandbox
     name: 无限城
-    updated_at: '2026-12-01'
+    updated_at: '2026-12-04'
     tags: [3D, exploration, sandbox, WFC, procedural, architecture, first-person, 无限城, 鬼灭之刃, 探索]
     copy:
       name: Infinite Castle
@@ -42,7 +42,7 @@ games:
     group: exploration
     subgroup: sandbox
     name: Strata Courts
-    updated_at: '2026-12-01'
+    updated_at: '2026-12-04'
     tags: [3D, exploration, sandbox, WFC, architecture, first-person, 探索, 建筑, 沙盒]
     copy:
       name: Strata Courts

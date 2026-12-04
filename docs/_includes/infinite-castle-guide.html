@@ -29,7 +29,10 @@
     const params = new URLSearchParams(location.search);
     for (const link of document.querySelectorAll('#back-to-castle, a[data-site-language]')) {
       const target = new URL(link.href);
-      if (params.get('seed')) target.searchParams.set('seed', params.get('seed'));
+      for (const key of ['seed', 'inspect', 'no-pointer-lock']) {
+        if (params.has(key)) target.searchParams.set(key, params.get(key));
+      }
+      if (params.get('debug') === '1') target.searchParams.set('debug', '1');
       if (params.get('vista') === 'well') target.searchParams.set('vista', 'well');
       link.href = target.href;
     }

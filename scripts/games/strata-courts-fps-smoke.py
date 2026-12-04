@@ -87,6 +87,7 @@ def main():
             dims = page.locator('#city').evaluate('c => [c.width, c.height, c.clientWidth, c.clientHeight]')
             if touch:
                 assert max(dims[:2]) <= 1024 and dims[0] / dims[2] <= 1.25, dims
+                expect(page.locator('#pause-game')).to_have_css('opacity', '1')
                 page.locator('#pause-game').tap()
             else:
                 page.keyboard.press('m')

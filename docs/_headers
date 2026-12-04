@@ -57,3 +57,6 @@ https://kannmu-github-io.pages.dev/*
 
 /tools/spatial-soundfield/sw.js
   Cache-Control: no-cache
+
+/tools/text-file-merger/sw.js
+  Cache-Control: no-cache
