@@ -88,7 +88,19 @@
       <label for="map-layer">{{ t.mapLayer | escape }}</label>
       <select id="map-layer"><option value="">{{ t.planFollow | escape }}</option></select>
     </div>
-    <label class="inspect-setting"><input type="checkbox" id="inspect-sdf"> {{ t.inspect | escape }}</label>
+    <div class="inspect-mode">
+      <label for="inspect-sdf">{{ t.inspect.label | escape }}</label>
+      <select id="inspect-sdf">
+        <option value="lit">{{ t.inspect.lit | escape }}</option>
+        <option value="geometry">{{ t.inspect.geometry | escape }}</option>
+        <option value="normals">{{ t.inspect.normals | escape }}</option>
+        <option value="cells">{{ t.inspect.cells | escape }}</option>
+        <option value="zebra">{{ t.inspect.zebra | escape }}</option>
+        <option value="modules">{{ t.inspect.modules | escape }}</option>
+        <option value="solids">{{ t.inspect.solids | escape }}</option>
+        <option value="depth">{{ t.inspect.depth | escape }}</option>
+      </select>
+    </div>
     <label class="inspect-setting"><input type="checkbox" id="soundscape"> {{ t.soundscape | escape }}</label>
   </dialog>
   </div>

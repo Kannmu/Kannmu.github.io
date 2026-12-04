@@ -24,6 +24,8 @@ const localHost = location.protocol === 'file:' || location.hostname === 'localh
   /^127(?:\.\d{1,3}){3}$/.test(location.hostname);
 const nativePointerLock = !localHost && navigator.webdriver !== true && !search.has('no-pointer-lock');
 const debug = search.get('debug') === '1';
+const initialInspection = search.get('inspect');
+sdfInspection.value = Array.from(sdfInspection.options).some(option => option.value === initialInspection) ? initialInspection : 'lit';
 const land = new NativeLand(), mapLayer = $('map-layer');
 const plan = new PlanMap($('map'), words.dirs[0], mapLayer, words.planFollow);
 const hint = $('control-hint');
@@ -435,7 +437,7 @@ function bindView(current) {
   if (state === 'loading') current.onFirstGPUFrame = () => performance.mark('strata-courts-first-gpu-frame');
   current.onWake = wake;
   current.onError = error => { if (current === view && !closed) fail(error); };
-  current.setInspection(sdfInspection.checked);
+  current.setInspection(sdfInspection.selectedIndex);
   current.device.lost.then(async info => {
     if (closed || current !== view || state === 'error' || info.reason === 'destroyed') return;
     graphicsLost = true;
@@ -489,7 +491,7 @@ mapButton.addEventListener('click', event => {
   if (event.detail) canvas.focus({ preventScroll: true });
 });
 mapLayer.addEventListener('change', () => setMap(true));
-sdfInspection.addEventListener('change', () => { view?.setInspection(sdfInspection.checked); wake(); });
+sdfInspection.addEventListener('change', () => { view?.setInspection(sdfInspection.selectedIndex); wake(); });
 pauseMenu.addEventListener('cancel', event => event.preventDefault());
 $('retry').addEventListener('click', () => location.reload());
 for (const el of document.querySelectorAll('a[data-guide-link], a[data-site-language]')) {

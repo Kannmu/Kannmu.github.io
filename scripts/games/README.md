@@ -4,7 +4,7 @@ Games and Tools are separate catalogs. Add a native game under `docs/games/<id>/
 
 ## Strata Courts / 叠庭之城
 
-First-person exploration at `/games/strata-courts/` and `/games/strata-courts/zh/`. The title overlays the stationary live spawn view; clicking hands the same camera and canvas to the player. There are no imported models or surface textures. The static WebP is a social preview, not a runtime asset. `?seed=sun-court` reproduces the test world. `?seed=sun-court&debug=1` shows block and player coordinates, streaming requests, rendered modules and WFC decisions.
+First-person exploration at `/games/strata-courts/` and `/games/strata-courts/zh/`. The title overlays the stationary live spawn view; clicking hands the same camera and canvas to the player. There are no imported models or surface textures. The static WebP is a social preview, not a runtime asset. `?seed=sun-court` reproduces the test world. `?seed=sun-court&debug=1` shows block and player coordinates, streaming requests, rendered modules and WFC decisions. Use **Render view** in the pause menu, or set `inspect=geometry|normals|cells|zebra|modules|solids|depth` in the URL. In **RGB world normals**, the channels encode signed X/Y/Z; abrupt color changes reveal flipped faces or stray edges. **Zebra** maps the reflected view ray to fixed bands: breaks in a band reveal a normal discontinuity. **Modules** colors WFC cells, **SDF solids** colors winning primitive IDs, and **Depth** colors hit distance. All inspection modes trace the same volumes without world lighting, exposure, fog or water reflections; they do not change the world.
 
 ### Add a module / 扩展模块
 
@@ -38,7 +38,7 @@ jekyll build --source docs --destination "${TMPDIR:-/tmp}/strata-courts-site" --
 python -m http.server 44198 --bind 127.0.0.1 --directory "${TMPDIR:-/tmp}/strata-courts-site"
 # In another terminal, with Playwright, Chromium and Pillow installed:
 python -B scripts/games/strata-courts-smoke.py http://127.0.0.1:44198
-python -B scripts/games/strata-courts-scene-smoke.py http://127.0.0.1:44198 --context-loss
+python -B scripts/games/strata-courts-joints-smoke.py http://127.0.0.1:44198 --shots "${TMPDIR:-/tmp}/strata-courts-joints"
 ```
 
 Routine GitHub Actions only runs the affected games' deterministic bundle and engine tests. Run GPU first-frame, screenshot and performance checks locally or on a machine with a known graphics backend; hosted software rendering is not a release baseline.

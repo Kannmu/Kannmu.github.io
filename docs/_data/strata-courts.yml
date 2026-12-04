@@ -22,7 +22,16 @@ en:
   mapDescription: The center arrow is you. The pale gold trail is your route. Double arrows mark stairs between levels.
   mapLayer: Plan level
   planFollow: Auto
-  inspect: Surface normals
+  inspect:
+    label: Render view
+    lit: World lighting
+    geometry: Geometry
+    normals: RGB world normals
+    cells: WFC boundaries
+    zebra: Zebra stripes
+    modules: Module false color
+    solids: SDF solid false color
+    depth: Depth false color
   soundscape: City sounds
   mouseFallback: Pointer lock is unavailable. Drag to look around.
   compass: Heading
@@ -64,7 +73,16 @@ zh-CN:
   mapDescription: 中央箭头是你。淡金色线是你走过的路线，双箭头是跨层楼梯。
   mapLayer: 平面图层位
   planFollow: 自动
-  inspect: 表面法线
+  inspect:
+    label: 渲染视图
+    lit: 世界光照
+    geometry: 几何白模
+    normals: RGB 世界法线
+    cells: WFC 单元边界
+    zebra: 反射斑马纹
+    modules: 模块假色
+    solids: SDF 解析体假色
+    depth: 深度假色
   soundscape: 城市声音
   mouseFallback: 无法锁定鼠标。拖动鼠标可转动视角。
   compass: 朝向

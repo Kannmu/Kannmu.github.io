@@ -20,7 +20,6 @@ fn sampleView(uv:vec2f)->Sample{
   if(h.word==0u){return Sample(vec2f(sky(rd),0.),-rd,-h.t,-1.);}
   let p=cam.eye.xyz+rd*h.t;let n=normal(h,rd);let kind=shapes[h.op].c.w;
   if(kind==8.){return Sample(vec2f(mix(2.2,.028,haze(h.t)),0.),n,h.t,kind);}
-  if(cam.options.x>0.){return Sample(vec2f(.12+.76*abs(dot(n,normalize(vec3f(.4,.8,-.25)))),0.),n,h.t,kind);}
   var terms=diffuse(p,n,rd);
   if(kind==7.){
     let wn=waterNormal(p);let fres=.035+.965*pow(1.-clamp(dot(-rd,wn),0.,1.),5.);
@@ -43,7 +42,7 @@ fn pixel(p:vec2i)->vec4f{return textureLoad(scene,clamp(p,vec2i(0),vec2i(cam.siz
   if(any(id.xy>=textureDimensions(aoOut))){return;}
   let pixelId=aoPixel(vec2i(id.xy));let s=pixel(pixelId);let terms=textureLoad(lightTerms,pixelId,0);
   var occ=0.;var bounce=0.;
-  if(s.y>=0.&&terms.w!=8.&&cam.options.x==0.){
+  if(s.y>=0.&&terms.w!=8.){
     let rd=ray((vec2f(pixelId)+.5)/vec2f(cam.size.xy));let p=cam.eye.xyz+rd*(s.y+terms.z);let n=unOct(s.zw);
     let side=normalize(cross(n,select(vec3f(0.,1.,0.),vec3f(1.,0.,0.),abs(n.y)>.9)));let up=cross(n,side);
     let b=(id.x&15u)+16u*(id.y&15u);let rank=(blue[b/4u]>>(8u*(b%4u)))&255u;
@@ -68,7 +67,7 @@ var<workgroup> logL:array<f32,256>;
   if(i==0u){exposure[0]=clamp(.13/exp(logL[0]/256.),.65,1.45);}
 }
 fn filteredAO(p:vec2i,c:vec4f,n:vec3f)->vec2f{
-  if(c.y<0.||cam.options.x>0.){return vec2f(1.,0.);}
+  if(c.y<0.){return vec2f(1.,0.);}
   let center=p/aoStep();let limit=vec2i(textureDimensions(aoField))-1;
   let kernel=array<f32,5>(1.,4.,6.,4.,1.);
   var sum=vec2f(0.);var weight=0.;
@@ -109,4 +108,46 @@ fn tone(l:f32)->f32{
     lum/=3.;
   }
   textureStore(screen,p,vec4f(vec3f(tone(lum)),1.));
+}
+
+fn idColor(id:u32)->vec3f{
+  var bits=id*0x9e3779b1u+0x85ebca6bu;bits=(bits^(bits>>16u))*0x7feb352du;bits^=bits>>15u;
+  return .23+.71*vec3f(vec3u(bits,bits>>8u,bits>>16u)&vec3u(255u))/255.;
+}
+fn inspectColor(h:Hit,rd:vec3f)->vec3f{
+  if(h.word==0u){return vec3f(.095);}
+  let mode=u32(cam.options.x);
+  if(mode==5u){
+    let g=vec3u(modulo(h.cell+cam.ring.xyz*8,4718592));
+    return idColor((g.x*73856093u)^(g.y*19349663u)^(g.z*83492791u)^(h.word&1023u));
+  }
+  if(mode==6u){return idColor(h.op+1u);}
+  if(mode==7u){
+    let d=clamp(log2(1.+h.t)/7.,0.,1.);
+    let near=mix(vec3f(.13,.34,.95),vec3f(.20,.94,.79),min(1.,d*2.));
+    return mix(near,vec3f(1.,.30,.10),max(0.,d*2.-1.));
+  }
+  let n=normal(h,rd);
+  if(mode==2u){return .5+.5*n;}
+  if(mode==4u){
+    let probe=dot(reflect(rd,n),normalize(vec3f(.30,1.,.17)));
+    return vec3f(mix(.065,.94,smoothstep(-.23,.23,sin(47.124*probe))));
+  }
+  let key=normalize(vec3f(.38,.83,-.41));
+  var gray=.53+.30*dot(n,key)+.10*max(0.,dot(n,-rd));
+  if(mode==3u){
+    let p=fma(rd,vec3f(h.t),cam.eye.xyz);
+    let gap=abs(p-4.*round(p*.25));
+    let transverse=select(vec3f(INF),gap,abs(n)<vec3f(.98));
+    let width=clamp(h.t*cam.up.w/f32(cam.size.y),.005,.07);
+    let line=1.-smoothstep(width*.4,width*1.4,min(transverse.x,min(transverse.y,transverse.z)));
+    gray*=1.-.62*line;
+  }
+  return vec3f(gray);
+}
+@compute @workgroup_size(8,8) fn inspect(@builtin(global_invocation_id) id:vec3u){
+  if(any(id.xy>=cam.size.xy)){return;}
+  let rd=ray((vec2f(id.xy)+.5)/vec2f(cam.size.xy));
+  let h=trace(cam.eye.xyz,rd,cam.eye.w,false);
+  textureStore(screen,id.xy,vec4f(inspectColor(h,rd),1.));
 }
