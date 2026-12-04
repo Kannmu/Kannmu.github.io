@@ -125,7 +125,7 @@
         <button id="diagnostics-export" class="action glass" type="button" disabled>{% include ui-icon.html name='download' %}{{ t.diagnostics.export | escape }}</button>
       </div>
       <p id="diagnostics-status" role="status"></p>
-      {% assign sections = 'model,world,render' | split: ',' -%}
+      {% assign sections = 'model,columns,world,render' | split: ',' -%}
       {%- for name in sections %}
         <details id="diagnostics-{{ name }}"{% if forloop.first %} open{% endif %}>
           <summary>{{ t.diagnostics.sections[name] | escape }}</summary>

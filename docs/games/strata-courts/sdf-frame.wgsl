@@ -183,6 +183,91 @@ fn coverageColor(hit:bool)->vec3f{
   return rgb(select(0x181818u,0x4565bfu,(traceFlags&2u)!=0u));
 }
 fn residual(h:Hit,s:Shape)->f32{return density(dressed(s,h.word),h.q,vec3<bool>(false));}
+
+// Diagnostic-only. A missing page must not read whatever shares its ring slot.
+const COLUMN_MISSING=65536u;
+const COLUMN_COLORS=array<u32,7>(0x30343bu,0x22dfb1u,0xff665cu,0x658cffu,0xffd166u,0xf05abbu,0xa391ebu);
+const COLUMN_EPSILON=.00001;
+fn columnWord(g:vec3i)->u32{
+  let cc=g>>vec3u(3);
+  if(!chunkValid(chunkTex(cc),cc)){return COLUMN_MISSING;}
+  return tileAt(g);
+}
+fn columnWordValid(w:u32)->bool{
+  let id=w&255u;
+  // air's first op is 0; its shifted address gives the header length.
+  return w==0u||(w<COLUMN_MISSING&&id>=2u&&(id-1u)*4u<table[0]);
+}
+fn columnPeerProfile(w:u32,corner:vec3f)->vec3f{
+  let id=((w&255u)-1u)*4u;let start=table[id];let end=start+table[id+1u];
+  for(var i=start;i<end;i++){
+    let s=shapes[table[i]];
+    if(s.c.w==12.&&all(s.c.xz==corner.xz)){
+      return vec3f(dressed(s,w).h.w,s.c.y-s.h.y,s.c.y+s.h.y);
+    }
+  }
+  return vec3f(0.);
+}
+// Match the CPU wall proof using recipe solids, never socket or role labels.
+fn coversColumnShaft(w:u32,corner:vec3f,shaft:vec3f)->bool{
+  let other=select(vec2f(shaft.x),vec2f(4.-shaft.x),corner.xz==vec2f(4.));
+  let nearXZ=min(corner.xz,other);let farXZ=max(corner.xz,other);
+  let near=vec3f(nearXZ.x,shaft.y,nearXZ.y);let far=vec3f(farXZ.x,shaft.z,farXZ.y);
+  let id=((w&255u)-1u)*4u;let start=table[id];let end=start+table[id+1u];
+  for(var i=start;i<end;i++){
+    let s=shapes[table[i]];let k=u32(s.c.w);
+    if(k!=0u&&k!=9u&&k!=1u&&k!=2u&&k!=16u&&k!=17u&&k!=19u){continue;}
+    if(any(near<s.c.xyz-s.h.xyz-COLUMN_EPSILON)||any(far>s.c.xyz+s.h.xyz+COLUMN_EPSILON)){continue;}
+    let window=k==16u||k==17u;
+    if(k==0u||k==9u||(window&&shaft.z<=WINDOW_SILL)){return true;}
+    let gap=max(max(near-s.c.xyz,s.c.xyz-far),vec3f(0.));
+    let cross=select(select(gap.x,gap.z,k==2u||k==17u),min(gap.x,gap.z),k==19u);
+    let bottomOfOpening=select(shaft.y,max(shaft.y,WINDOW_SILL),window);
+    if(length(vec2f(cross,max(bottomOfOpening-ARCH_SPRING,0.)))>=abs(dressed(s,w).h.w)+COLUMN_EPSILON){return true;}
+  }
+  return false;
+}
+fn columnAssembly(vertex:vec3i)->u32{
+  var peers:array<u32,4>;var corners:array<vec3f,4>;var parts=0u;var open=0u;var absent=0u;var unresolved=false;
+  var lo=vec3f(INF);var hi=vec3f(-INF);
+  for(var q=0u;q<4u;q++){
+    let g=vertex+vec3i(i32(q&1u)-1,0,i32(q>>1u)-1);let w=columnWord(g);
+    if(!columnWordValid(w)){unresolved=true;continue;}
+    if(w==0u){open++;continue;}
+    let corner=turn(vec3f((vertex-g)*4),w);let profile=columnPeerProfile(w,corner);
+    if(profile.x>0.){parts++;lo=min(lo,profile);hi=max(hi,profile);}
+    else{peers[q]=w;corners[q]=corner;absent|=1u<<q;}
+  }
+  if(parts==0u){return 0u;}
+  if(unresolved){return 5u;}
+  let shaft=vec3f(hi.x,lo.y,hi.z);
+  for(var q=0u;q<4u;q++){
+    if((absent&(1u<<q))!=0u&&!coversColumnShaft(peers[q],corners[q],shaft)){open++;}
+  }
+  if(parts==3u&&open==1u){return 2u;}
+  if(any(hi-lo>vec3f(COLUMN_EPSILON))){return 4u;}
+  if(parts==4u){return 1u;}
+  return select(6u,3u,open==0u);
+}
+fn columnColor(h:Hit,s:Shape,mode:u32)->vec3f{
+  let lattice=s.c.w==12.;let neutral=rgb(COLUMN_COLORS[0]);
+  if(mode==23u&&!lattice){return neutral;}
+  // Invert the shader's world->recipe turn. For a pier, its recipe centre
+  // gives the exact vertex even on the outside of its base or capital.
+  let reverse=(4u-((h.word>>8u)&3u))<<8u;
+  let u=turn(select(s.c.xyz+h.q,s.c.xyz,lattice),reverse);
+  let corner=round(u.xz*.25);
+  if(!lattice&&distance(u.xz,corner*4.)>.34){return neutral;}
+  let vertex=h.cell+vec3i(i32(corner.x),0,i32(corner.y));
+  if(mode==23u){
+    let quadrant=u32(h.cell.x==vertex.x)+2u*u32(h.cell.z==vertex.z);
+    return rgb(CORNER_COLORS[quadrant]);
+  }
+  let status=columnAssembly(vertex);let color=rgb(COLUMN_COLORS[status]);
+  // Tint nearby surfaces as context without painting a nonexistent quarter.
+  if(!lattice){return mix(neutral,color,select(.55,0.,status==1u));}
+  return color;
+}
 fn detailColor(h:Hit,rd:vec3f,mode:u32)->vec3f{
   if(mode==14u){return coverageColor(h.word!=0u);}
   if(mode==20u){let steps=f32(traceSteps);return band(.5*min(steps/16.,1.)+.5*max(steps-16.,0.)/80.);}
@@ -208,6 +293,7 @@ fn detailColor(h:Hit,rd:vec3f,mode:u32)->vec3f{
       return rgb(select(0x30343bu,0x3fcddbu,traceEntry<=.00012));
     }
     case 21u:{if(k!=7u){return rgb(0x30343bu);}return band(waterReflectance(rd,waterNormal(p)));}
+    case 22u,23u:{return columnColor(h,s,mode);}
     default:{
       if(k==8u){return band(0.);} // Emission is neither direct nor probe light.
       let n=normal(h,rd);

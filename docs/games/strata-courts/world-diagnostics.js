@@ -1,5 +1,6 @@
 import { KIT_MODULES, SOCKET } from './kit-catalog.js';
-import { modules, ops, primitives, pierRadius } from './sdf-kit.js';
+import { modules, ops, primitives } from './sdf-kit.js';
+import { latticePiers, nearbyColumns, scanColumns } from './column-audit.js';
 import { FACE, OPPOSITE, LEVEL, SIZE, TILE, WIDTH, bandAt, cellIndex, coord, tileId, tileMicro, tileTurn } from './world-native-grid.js';
 import { STATES, fits, socketFits, stateForAsset } from './world-native-rules.js';
 import { MACRO_COMPAT, MACRO_NAMES } from './world-native-macro.js';
@@ -45,8 +46,8 @@ function lookup(land, cell, district = districtAt(cell), local = localAt(cell, d
 function primitiveProfile(asset, word) {
   const header = asset.id * 4;
   const first = modules[header], count = modules[header + 1];
-  const counts = new Uint8Array(PRIMITIVE_NAMES.length), unique = new Set(), cornerPiers = [];
-  const turn = tileTurn(word);
+  const counts = new Uint8Array(PRIMITIVE_NAMES.length), unique = new Set();
+  const cornerPiers = latticePiers(word).map(({ worldCorner: [x, z], radius }) => ({ x, z, radius }));
   let hash = FNV_OFFSET, trimInstructions = 0;
   for (let n = first; n < first + count; n++) {
     const op = ops[n], p = op * 8, type = primitives[p + 3], arg = primitives[p + 7];
@@ -58,11 +59,6 @@ function primitiveProfile(asset, word) {
     }
     counts[type]++;
     if ((type === 1 || type === 2) && arg < 0) trimInstructions++;
-    if (type !== 12) continue;
-    const x = primitives[p], z = primitives[p + 2];
-    const worldX = turn === 1 ? TILE-z : turn === 2 ? TILE-x : turn === 3 ? z : x;
-    const worldZ = turn === 1 ? x : turn === 2 ? TILE-z : turn === 3 ? TILE-x : z;
-    cornerPiers.push({ x: worldX, z: worldZ, radius: pierRadius(x, z, arg, word) });
   }
   return { signature: checksum(hash), instructionCount: count, uniqueInstructions: unique.size,
     solidInstructions: count - counts[7], waterInstructions: counts[7], luminaire: Boolean(modules[header + 2]),
@@ -303,8 +299,8 @@ function collisionSnapshot(land, explorer) {
 // streaming changes or stepping back across the last edge need not rescan them.
 export function createWorldDiagnostics() {
   const cores = new Map();
-  let lastBoundary;
-  return { sample(land, explorer, stream, { cell, focusDistrict = false } = {}) {
+  let lastBoundary, lastColumnScan;
+  return { sample(land, explorer, stream, { cell, vertex, position: hitPosition, focusDistrict = false } = {}) {
     const feet = worldCell(explorer);
     const point = Array.isArray(cell) ? { x: cell[0], y: cell[1], z: cell[2] } : cell;
     const focused = point && [point.x, point.y, point.z].every(Number.isSafeInteger) ? { x: point.x, y: point.y, z: point.z } : feet;
@@ -325,6 +321,14 @@ export function createWorldDiagnostics() {
       }
       district = districtSnapshot(place, chunk, core, lastBoundary.snapshot);
     }
-    return { model: modelSnapshot(land, focused), world: { district, streaming: streamingSnapshot(land, stream), collision: collisionSnapshot(land, explorer) } };
+    // A vertex at a district edge can depend on the diagonal page as well.
+    const halo = [-1, 0, 1].flatMap(dz => [-1, 0, 1].map(dx => land.chunks.get(coord(place.cx + dx, place.cz + dz, place.cy))));
+    if (lastColumnScan?.key !== place.key || halo.some((page, i) => page !== lastColumnScan.halo[i])) {
+      lastColumnScan = { key: place.key, halo, snapshot: scanColumns(land, place) };
+    }
+    const columns = { ...nearbyColumns(land, [focused.x, focused.y, focused.z], { vertex, position: hitPosition }),
+      district: lastColumnScan.snapshot };
+    return { model: modelSnapshot(land, focused), columns,
+      world: { district, streaming: streamingSnapshot(land, stream), collision: collisionSnapshot(land, explorer) } };
   } };
 }

@@ -29,7 +29,7 @@ en:
     title: Diagnostics
     sample: Sample center
     export: Export JSON
-    sections: {model: Model, world: World, render: Render}
+    sections: {model: Model, columns: Column quadrants, world: World, render: Render}
     loadError: Diagnostics could not load. Turn them off and on to retry.
   soundscape: City sounds
   mouseFallback: Pointer lock is unavailable. Drag to look around.
@@ -79,7 +79,7 @@ zh-CN:
     title: 诊断面板
     sample: 取样画面中心
     export: 导出 JSON
-    sections: {model: 模型, world: 世界, render: 渲染}
+    sections: {model: 模型, columns: 柱体象限, world: 世界, render: 渲染}
     loadError: 诊断面板加载失败。关闭后重新开启可重试。
   soundscape: 城市声音
   mouseFallback: 无法锁定鼠标。拖动鼠标可转动视角。
@@ -193,6 +193,21 @@ renderViews:
           - ['#f6ae4b', Inside solid at cell entry, 进入单元时已在实体内]
           - ['#c57bed', 'Field < −1 mm', '场值 < −1 毫米']
           - ['#f35b54', 'Field > +1 mm', '场值 > +1 毫米']
+      - key: column-assembly
+        id: 22
+        name: {en: Column assembly, zh-CN: 柱体拼装状态}
+        chips:
+          - ['#22dfb1', '4 matching quarters', 四个象限齐全]
+          - ['#ff665c', '3 quarters, 1 open', 三块柱体，第四格敞开]
+          - ['#658cff', Shaft backed by solid, 柱身由墙或实体补足]
+          - ['#ffd166', Radius or height differs, 半径或高度不一致]
+          - ['#f05abb', Unverified neighbor, 相邻单元待核对]
+          - ['#a391eb', Other partial column, 其他未拼满的柱体]
+          - ['#30343b', Other geometry, 其他几何]
+      - key: column-quadrants
+        id: 23
+        name: {en: Column ownership, zh-CN: 柱体象限归属}
+        chips: [['#f87399', Northwest, 西北], ['#f6ae4b', Northeast, 东北], ['#3fcddb', Southwest, 西南], ['#c57bed', Southeast, 东南], ['#30343b', Not a column segment, 非柱体象限]]
   - group: world
     modes:
       - key: boundary

@@ -52,7 +52,7 @@ export class SDFWorld {
   pass(enc,name,x,y,z=1,resources=this.res){let group=this.cache.get(name),p=this.p[name];if(!group){group=this.d.createBindGroup({layout:p.getBindGroupLayout(0),entries:bindings[name].map(binding=>({binding,resource:resources[binding]}))});if(!bindings[name].includes(18))this.cache.set(name,group);}const pass=enc.beginComputePass({label:name});pass.setPipeline(p);pass.setBindGroup(0,group);pass.dispatchWorkgroups(x,y,z);pass.end();}
   prepareInspection(mode){const names=path(mode);if(mode>=8&&names.some(name=>!this.p[name]))return Promise.all(names.map(this.p.prepare));}
   resize(w,h,mobile=false,inspect=0){
-    this.w=w;this.h=h;if(inspect&&inspect<17||w===this.surface?.width&&h===this.surface.height&&mobile===this.mobile)return;
+    this.w=w;this.h=h;if(inspect&&inspect!==17&&inspect!==18&&inspect!==19||w===this.surface?.width&&h===this.surface.height&&mobile===this.mobile)return;
     this.mobile=mobile;this.cache.clear();
     this.aw=mobile?Math.ceil(w/2):w;this.ah=mobile?Math.ceil(h/2):h;
     const surface=(old,k,label,size)=>{old?.destroy();const t=this.d.createTexture({label,size,format:'rgba16float',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.STORAGE_BINDING});this.res[k]=this.res[k+1]=t.createView();return t;};
@@ -79,14 +79,30 @@ export class SDFWorld {
     if(jobs.length)this.d.queue.writeBuffer(this.work,0,new Int32Array(jobs.flatMap(({c,p,rounds})=>{if(rounds>1)this.pending.set(c,rounds-1);else this.pending.delete(c);return [...p,0];})));
     this.baking=this.pending.size>0;return jobs.length;
   }
+  packFrame(frame){
+    const {f,u,i,w,h}=this;f.set([...frame.eye,frame.far,...frame.right,frame.tx,...frame.up,frame.ty,...frame.front,frame.time]);i.set(frame.chunk.map(v=>mod(v,589824)),16);u.set([w,h,this.serial,0],20);for(let n=0;n<4;n++){const r=frame.ripples[n];f.set(r?[r[0]-frame.chunk[0]*32,r[1]-frame.chunk[1]*32,r[2]-frame.chunk[2]*32,r[3]]:[0,0,0,-100000],24+n*4);}f.set([frame.inspect||0,+frame.mobile,0,0],40);
+  }
+  runProbes(enc,jobs){
+    // Stage every probe result before publishing any; a workgroup never reads partial updates.
+    if(jobs){this.pass(enc,'probe',2,2,2*jobs);this.pass(enc,'publishProbes',2,2,2*jobs);}
+  }
+  async settleLighting(frame){
+    this.packFrame(frame);this.d.queue.writeBuffer(this.uniform,0,this.poseData);
+    let submissions=0;
+    while(this.pending.size){
+      const jobs=this.probeJobs(frame),enc=this.d.createCommandEncoder({label:'Capture light probes'});
+      this.runProbes(enc,jobs);this.d.queue.submit([enc.finish()]);
+      if(++submissions%8===0)await this.d.queue.onSubmittedWorkDone();
+    }
+    await this.d.queue.onSubmittedWorkDone();
+  }
   draw(frame,target){
-    const {f,u,i,w,h}=this;f.set([...frame.eye,frame.far,...frame.right,frame.tx,...frame.up,frame.ty,...frame.front,frame.time]);i.set(frame.chunk.map(v=>mod(v,589824)),16);u.set([w,h,this.serial,0],20);for(let n=0;n<4;n++){const r=frame.ripples[n];f.set(r?[r[0]-frame.chunk[0]*32,r[1]-frame.chunk[1]*32,r[2]-frame.chunk[2]*32,r[3]]:[0,0,0,-100000],24+n*4);}f.set([frame.inspect||0,+frame.mobile,0,0],40);this.d.queue.writeBuffer(this.uniform,0,this.poseData);
+    const {w,h}=this;this.packFrame(frame);this.d.queue.writeBuffer(this.uniform,0,this.poseData);
     const mode=frame.inspect||0,bake=!mode||mode===16||mode===19;
     if(!bake)this.baking=false;
     const jobs=bake?this.probeJobs(frame):0,names=path(mode),start=this.timing?performance.now():null;
     const enc=this.d.createCommandEncoder({label:'SDF city frame'});this.res[18]=target;
-    // Stage every probe result before publishing any; a workgroup never reads partial updates.
-    if(jobs){this.pass(enc,'probe',2,2,2*jobs);this.pass(enc,'publishProbes',2,2,2*jobs);}
+    this.runProbes(enc,jobs);
     for(const name of names){
       if(name==='occlusion')this.pass(enc,name,groups(this.aw),groups(this.ah));
       else if(name==='meter')this.pass(enc,name,1,1);
@@ -106,10 +122,11 @@ export class SDFWorld {
       bufferBytes:this.buffers.reduce((bytes,b)=>bytes+b.size,0),
       textureBytes:volumeBytes(tiles,2)+volumeBytes(tags,16)+(surface?volumeBytes(surface,16)+volumeBytes(ao,8):0)};
   }
-  async probeCenter(){
-    if(this.dead||!this.frameChunk)throw Error('No submitted frame to inspect');
+  async probeCenter(frame){
+    if(this.dead||(!frame&&!this.frameChunk))throw Error('No submitted frame to inspect');
     if(this.probing)throw Error('A center ray is already pending');
-    const pose=this.poseData.slice(0),origin=this.frameChunk;
+    if(frame)this.packFrame(frame);
+    const pose=this.poseData.slice(0),origin=frame?.chunk??this.frameChunk;
     this.probing=true;
     try{
       await this.p.prepare('centerProbe');

@@ -1,4 +1,6 @@
 import { createWorldDiagnostics } from './world-diagnostics.js';
+import { auditRay, launchTiming, residentDistricts } from './capture-api.js';
+export { createCaptureAPI } from './capture-api.js';
 
 // The full audit UI and solver tables are fetched only when the panel is opened.
 const labels = {
@@ -11,6 +13,18 @@ const labels = {
   recipe: ['Analytic recipe', '解析体配方'], kinds: ['Primitive families', '解析体种类'],
   support: ['Support check', '承重检查'], patches: ['Needed / bearing / missing', '所需／已有／缺失承重位'],
   anchors: ['Side anchors', '侧向支点'], faces: ['Six interfaces', '六向接口'], cross: ['cross-district', '跨区块'],
+  columnVertex: ['Grid vertex XYZ', '柱体网格顶点 XYZ'], columnWorld: ['World position', '世界坐标'],
+  columnState: ['Assembly', '拼装状态'], columnQuarters: ['Lattice parts', '柱体象限数'],
+  'open-three-quarter': ['Three quarters, one open', '三块柱体，第四格敞开'],
+  'profile-mismatch': ['Profile mismatch', '柱身尺寸不一致'], complete: ['Four matching quarters', '四个象限齐全'],
+  'wall-substitution': ['Solid backs the shaft', '墙或实体补足柱身'], partial: ['Other partial column', '其他未拼满的柱体'],
+  'no-column': ['No lattice column', '没有组合柱'], 'non-participating': ['Different module', '其他模块'],
+  noColumn: ['No lattice column near the sample.', '取样点附近没有组合柱。'], lattice: ['Column part', '柱体象限'],
+  nw: ['Northwest', '西北'], ne: ['Northeast', '东北'], sw: ['Southwest', '西南'], se: ['Southeast', '东南'],
+  shaft: ['Radius / base / top', '半径／柱底／柱顶'], radiusDiff: ['Radius differs', '半径不同'],
+  heightDiff: ['Height differs', '柱底或柱顶高度不同'], columnDistrict: ['District scan', '区块柱体扫描'],
+  columnCount: ['Vertices checked', '已检查顶点'], columnCandidates: ['Inspect a vertex', '选择顶点检查'],
+  columnInterfaces: ['Compatible / checked interfaces', '匹配／已核对的接口'],
   ray: ['Center-ray readback', '中心射线读回'], rayStatus: ['Result', '结果'], hit: ['Hit', '命中'], miss: ['No hit', '未命中'],
   sampled: ['Center ray sampled.', '已取样中心射线。'], sampleError: ['Center-ray sample unavailable.', '未能取样中心射线。'],
   position: ['Hit position', '命中坐标'], distance: ['Ray distance', '射线距离'], normal: ['World normal', '世界法线'],
@@ -60,7 +74,6 @@ const labels = {
   yes: ['Yes', '是'], no: ['No', '否'],
 };
 
-const bootMarks = { firstDistrict: 'origin-ready', firstSubmit: 'first-submit', firstGpu: 'first-gpu-frame' };
 const lang = document.documentElement.lang;
 const zh = lang === 'zh-CN';
 const label = key => Object.hasOwn(labels, key) ? labels[key][+zh] : key;
@@ -174,9 +187,62 @@ function worldView({ world, ray }) {
   return parts;
 }
 
-function launchTiming() {
-  return Object.fromEntries(Object.entries(bootMarks).map(([key, suffix]) => [key,
-    performance.getEntriesByName(`strata-courts-${suffix}`, 'mark').at(-1)?.startTime ?? null]));
+function columnView({ columns }, vertex) {
+  const { selected, nearby, district } = columns;
+  const nodes = [];
+  if (selected) {
+    const { status, profileMismatch, quarters } = selected;
+    const differences = [profileMismatch.radius && label('radiusDiff'), profileMismatch.vertical && label('heightDiff')].filter(Boolean);
+    const compatible = selected.faces.filter(f => f.status === 'compatible').length;
+    const mismatched = selected.faces.filter(f => f.status === 'mismatch').length;
+    nodes.push(...metrics(null, [['columnState', [verdict(status), ...differences].join(' / '), status === 'open-three-quarter' || status === 'profile-mismatch'],
+      ['columnQuarters', `${selected.counts.lattice} / 4`], ['columnInterfaces', sum(compatible, compatible + mismatched), mismatched],
+      ['columnVertex', xyz(selected.vertex)], ['columnWorld', `${xyz(selected.world)} m`]]));
+    const grid = element('ul');
+    grid.className = 'column-grid';
+    grid.setAttribute('role', 'list');
+    for (const q of quarters) {
+      const li = element('li'), direction = element('strong'), chip = element('span');
+      li.dataset.quarter = q.key;
+      chip.className = 'inspect-swatch';
+      chip.setAttribute('aria-hidden', 'true');
+      direction.append(chip, label(q.key));
+      li.append(direction, element('span', verdict(q.status)));
+      if (q.asset) li.append(element('span', `${q.asset.name} #${q.asset.id}`));
+      li.append(element('span', xyz(q.cell)));
+      if (q.profile) {
+        const { radius, base, top } = q.profile;
+        const dimensions = element('span', [mm(radius), units(base, 'm'), units(top, 'm')].join(' / '));
+        const prefix = element('span', `${label('shaft')}: `);
+        prefix.className = 'sr-only';
+        dimensions.prepend(prefix);
+        dimensions.title = label('shaft');
+        li.append(dimensions);
+      }
+      grid.append(li);
+    }
+    nodes.push(grid);
+  } else nodes.push(element('p', label('noColumn')));
+  if (district.status === 'resident') {
+    const order = ['open-three-quarter', 'profile-mismatch', 'unverified', 'wall-substitution', 'partial', 'complete'];
+    nodes.push(...metrics('columnDistrict', [['columnCount', count(district.total)], ...order.map(s => [s, count(district.byStatus[s]),
+      district.byStatus[s] && (s === 'open-three-quarter' || s === 'profile-mismatch')])]));
+  }
+  const candidates = new Map([...nearby.slice(0, 3), ...district.examples.slice(0, 5)].map(candidate => [candidate.vertex.join(','), candidate]));
+  if (candidates.size) {
+    const buttons = element('div');
+    buttons.className = 'column-candidates';
+    for (const [key, c] of candidates) {
+      const button = element('button', `${xyz(c.vertex)}: ${verdict(c.status)}`);
+      button.className = 'action glass';
+      button.type = 'button';
+      button.dataset.vertex = key;
+      button.setAttribute('aria-pressed', String((vertex ?? selected?.vertex)?.join(',') === key));
+      buttons.append(button);
+    }
+    nodes.push(element('h2', label('columnCandidates')), buttons);
+  }
+  return nodes;
 }
 
 function renderView(r, lookupMode) {
@@ -204,20 +270,17 @@ function download(snapshot) {
 
 export function mountDiagnostics(section, context) {
   const audit = createWorldDiagnostics();
-  const [model, world, renderer] = section.querySelectorAll('details');
+  const [model, columns, world, renderer] = section.querySelectorAll('details');
   const show = (part, nodes) => part.querySelector('.diagnostics-content').replaceChildren(...nodes);
   const probeButton = section.querySelector('#diagnostics-probe');
   const exportButton = section.querySelector('#diagnostics-export');
   const status = section.querySelector('#diagnostics-status');
   const modeName = new Map(Array.from(document.querySelectorAll('#inspect-sdf option'), option => [Number(option.dataset.mode), option.textContent]));
-  let ray = null, rayView, pending = false, token = 0;
+  let ray = null, rayView, vertex, pending = false, token = 0;
 
   function assemble(c) {
     const hit = rayView === c.view ? ray : null;
-    const data = audit.sample(c.land, c.explorer, c.stream, {
-      cell: hit?.status === 'hit' ? hit.cell : undefined, focusDistrict: true,
-    });
-    return { ...data, ray: hit, tileMatch: hit?.status === 'hit' && data.model.packedWord !== null ? data.model.packedWord === hit.word : null };
+    return auditRay(audit, c.land, c.explorer, c.stream, hit, { vertex });
   }
 
   function refreshRender() {
@@ -236,15 +299,24 @@ export function mountDiagnostics(section, context) {
     if (!c) return;
     probeButton.disabled = typeof c.view.probeCenter !== 'function';
     exportButton.disabled = false;
-    if (model.open || world.open) {
+    if (model.open || columns.open || world.open) {
       const data = assemble(c);
       if (model.open) show(model, modelView(data));
+      if (columns.open) show(columns, columnView(data, vertex));
       if (world.open) show(world, worldView(data));
     }
     refreshRender();
   }
 
-  for (const detail of [model, world, renderer]) detail.addEventListener('toggle', () => { if (detail.open) refresh(); });
+  for (const detail of [model, columns, world, renderer]) detail.addEventListener('toggle', () => { if (detail.open) refresh(); });
+  columns.addEventListener('click', event => {
+    const target = event.target.closest('button[data-vertex]'), c = context();
+    if (!target || !c) return;
+    const key = target.dataset.vertex;
+    vertex = key.split(',').map(Number);
+    show(columns, columnView(assemble(c), vertex));
+    [...columns.querySelectorAll('button[data-vertex]')].find(button => button.dataset.vertex === key)?.focus({ preventScroll: true });
+  });
   probeButton.addEventListener('click', async () => {
     const c = context();
     if (!c || pending) return;
@@ -258,7 +330,9 @@ export function mountDiagnostics(section, context) {
       if (!hit) { status.textContent = label('sampleError'); return; }
       ray = hit;
       rayView = c.view;
+      vertex = undefined;
       model.open = true;
+      if (c.inspection === 'column-assembly' || c.inspection === 'column-quadrants') columns.open = true;
       status.textContent = label('sampled');
       refresh();
     } catch {
@@ -274,15 +348,19 @@ export function mountDiagnostics(section, context) {
     const c = context();
     if (!c) return;
     const { cameraX, cameraY, cameraZ, x, footY, z, yaw, pitch } = c.explorer;
+    const render = c.view.diagnostics(), [width, height] = render.internalSize;
     download({ schemaVersion: 1, build: c.version, seed: c.seed, url: c.url,
       view: { key: c.inspection, id: c.inspectionId },
       pose: { cameraMeters: [cameraX, cameraY, cameraZ], feetMeters: [x, footY, z], yawRadians: yaw, pitchRadians: pitch },
-      ...assemble(c), render: c.view.diagnostics(), launchMs: launchTiming() });
+      scene: { source: 'live', camera: { position: [cameraX, cameraY, cameraZ], yaw, pitch }, width, height,
+        far: render.farDistance, mobile: c.view.coarse, districts: residentDistricts(c.land) },
+      ...assemble(c), render, launchMs: launchTiming() });
   });
   return { refresh, refreshRender, refreshWorld, clear() {
     token++;
     pending = false;
     ray = rayView = null;
+    vertex = undefined;
     probeButton.removeAttribute('aria-disabled');
     status.textContent = '';
   } };

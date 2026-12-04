@@ -10,6 +10,42 @@ First-person exploration at `/games/strata-courts/` and `/games/strata-courts/zh
 
 - **Render view** groups geometry, assembly, world and lighting views. Press `B` / `Shift+B` to cycle, or `V` to compare with lit. Use stable `inspect=` values, for example `weld` (actual analytic join status), `coverage` (missing districts vs. clear rays) or `edges` (the gameplay supersample mask). The existing `geometry`, `normals`, `cells`, `zebra`, `modules`, `solids` and `depth` values still work. Lighting views isolate the named term rather than applying the final image's tone map.
 - **Diagnostics** in Pause or `?seed=sun-court&debug=1` enables the compact HUD and detailed audit. Aim, pause, and select **Sample center** to read the renderer's actual ray hit and compare the GPU and CPU tile words. **Export JSON** records the camera pose, seed, view and audits. Unloaded faces are unchecked, not mismatches. Generation timings are available only for new jobs while diagnostics is enabled; use the URL flag to measure the spawn district. Queue completion includes queueing and callback time, not just GPU execution.
+- **Column assembly** (`inspect=column-assembly`) flags three quarters with an open fourth in red, a shaft filled by a solid in blue, profile differences in yellow, and missing pages in pink. **Column ownership** (`inspect=column-quadrants`) colors only the actual lattice parts by world quadrant. In **Column quadrants**, inspect the four tile recipes and WFC checks or select a flagged vertex from the district scan. For `sun-court`, `[3,0,5]` is an open three-quarter column with four compatible WFC interfaces. This audit measures lattice shafts; a wall that fills the shaft need not reproduce the capital or plinth.
+
+### Fixed-pose capture / 固定视角采集
+
+The [capture CLI](strata-courts-capture.py) runs on Python 3.9+ with Playwright and WebGPU-capable Chromium. Run it from the repo root. Use a URL with capture support or `--site <built-site>` to serve a Jekyll build privately on loopback. `--chromium <exe>` selects a local browser executable.
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python -B scripts/games/strata-courts-capture.py https://kannmu.top --list-modes
+python -B scripts/games/strata-courts-capture.py https://kannmu.top --seed sun-court --modes column-assembly,column-quadrants,weld --out <new-dir>
+python -B scripts/games/strata-courts-capture.py --site <built-site> --seed sun-court --inspect-only --vertex 3 0 5 --out <new-dir>
+```
+
+All modes are captured unless `--modes` selects a subset. The default pose is the seed's spawn. Use `--position X Y Z --yaw RAD --pitch RAD`, `--position X Y Z --look-at X Y Z`, or `--replay <diagnostics.json>` to restore the saved seed, camera and available render settings. World positions are in meters. `--inspect` adds a JSON report, and `--inspect-only` skips PNGs. `--vertex VX GY VZ` and `--cell GX GY GZ` are 4 m lattice coordinates; either adds an inspection. `--radius 0`, `1`, or `2` sets 32 m district coverage per axis around the camera. Repeat `--district CX CY CZ` for an explicit list. Use `--width`, `--height`, `--far` and `--mobile` to pin render settings. `--source seed` (default) generates a deterministic scene; `--source live` instead freezes resident districts from the currently open game (spawn only at a fresh CLI entry).
+
+Output goes to a new or empty local directory. Each `<scenario>/<mode>.png` is an independent image without UI; `<scenario>/inspect.json` holds requested diagnostics. On success, the command prints the absolute path to `manifest.json`, which maps relative paths to builds, settings, camera poses and per-image render data. An unsuccessful run has no completed manifest and may leave partial files; use another empty directory on retry.
+
+For several poses or seeds in one invocation, use `--batch <config.json>` instead of repeating the command. Names must be unique lowercase ASCII names (up to 64 characters, letters or digits first, with optional `-` and `_`). Scenarios run in the listed order and their fields override shared flags. A scenario can use `camera: {"position": [X,Y,Z], "yaw": RAD, "pitch": RAD}` instead of `position` and `lookAt`.
+
+```json
+{
+  "schemaVersion": 1,
+  "scenarios": [
+    {"name": "spawn", "seed": "sun-court", "modes": ["column-assembly", "weld"], "inspect": true},
+    {"name": "side", "seed": "sun-court", "position": [14, 2, 20], "lookAt": [12, 2, 20],
+     "radius": 1, "width": 640, "height": 480, "inspectOnly": true, "vertex": [3, 0, 5]}
+  ]
+}
+```
+
+在同一个固定视角下，每种模式各存一张 PNG。`--list-modes` 列出当前版本的模式，`--inspect-only` 只导出诊断，`--batch` 可一次采集多个种子或视角。`--out` 需指向新建或空目录。
+
+For browser automation, open `?debug=1&capture=1&no-pointer-lock` and wait for `#game[data-state=ready]` and `window.strataCourtsDiagnostics`. `describe()` lists mode keys and the current camera. `prepare({camera, width, height, radius, ...})` resolves and pins a scene; pass its `sceneId` to `capture({sceneId, mode})` or `inspect({sceneId, vertex, cell})`. Only the latest prepared scene is retained. The renderer uses the gameplay shaders and a fixed projection and probe field, with no transient player ripples or HUD. `inspectLive()` reads the paused game's actual streaming and collision data. Call `close()` to free the detached renderer. The file paths are chosen by the local CLI, not the browser.
+
+Run the [CLI tests](strata-courts-capture-test.py) with `python -B scripts/games/strata-courts-capture-test.py`. Add `--browser` to verify the Playwright flow against a mock page without needing WebGPU.
 
 ### Add a module / 扩展模块
 
@@ -31,7 +67,7 @@ On 2026-12-01, background Chromium tests for Strata Courts locked the real Windo
 
 ### Build and Check / 编译与检查
 
-The checked-in static bundles need no build on the hosting service. Rebuild the four ESM bundles and refresh their shared fingerprint after changing the game or shaders. The diagnostics bundle is imported only when its panel is opened. External `sdf-*.wgsl` files are served unchanged; their URLs are relative to the renderer bundle and use the same fingerprint.
+The checked-in static bundles need no build on the hosting service. Rebuild the four ESM bundles and refresh their shared fingerprint after changing the game or shaders. The diagnostics bundle is imported only when its panel is opened or browser automation is enabled. External `sdf-*.wgsl` files are served unchanged; their URLs are relative to the renderer bundle and use the same fingerprint.
 
 ```sh
 python -B scripts/games/strata-courts-bundles.py --write

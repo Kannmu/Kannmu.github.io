@@ -21,16 +21,17 @@ const viewOrder = [...viewOptions.keys()];
 const normalizeSeed = value => (value || '').trim().slice(0, 48) || '0';
 const search = new URLSearchParams(location.search);
 const seed = normalizeSeed(search.get('seed'));
+const captureEnabled = search.get('capture') === '1' && search.get('debug') === '1';
 const release = new URL(import.meta.url).search;
 const localHost = location.protocol === 'file:' || location.hostname === 'localhost' ||
   location.hostname.endsWith('.localhost') || location.hostname === '[::1]' ||
   /^127(?:\.\d{1,3}){3}$/.test(location.hostname);
-const nativePointerLock = !localHost && navigator.webdriver !== true && !search.has('no-pointer-lock');
+const nativePointerLock = !captureEnabled && !localHost && navigator.webdriver !== true && !search.has('no-pointer-lock');
 let debug = search.get('debug') === '1';
 const initialInspection = search.get('inspect');
 let inspection = viewOptions.has(initialInspection) ? initialInspection : 'lit';
 let lastInspection = inspection === 'lit' ? 'geometry' : inspection;
-let diagnostics, diagnosticsLoading;
+let diagnostics, diagnosticsLoading, captureAPI;
 const reproductionLinks = document.querySelectorAll('a[data-guide-link], a[data-site-language]');
 const land = new NativeLand(), mapLayer = $('map-layer');
 const plan = new PlanMap($('map'), words.dirs[0], mapLayer, words.planFollow);
@@ -49,6 +50,8 @@ let lastDraw = 0, perfStart = 0, perfFrames = 0, perfPaint = -Infinity, perfTime
 let graphicsLost = false, closed = false, skipped = false, foreground = true, pageActive = true;
 let environmentPending = false, nextEnvironment = 0, environmentTimer = 0;
 let rippleUntil = 0, nextRipple = 0, rippleTimer = 0;
+
+if (captureEnabled) stage.dataset.capture = 'true';
 
 function unavailable() {
   return closed || !pageActive || !foreground || skipped || document.hidden || graphicsLost;
@@ -85,7 +88,7 @@ function status(next, message = '') {
 }
 
 function syncStreamPause() {
-  stream?.setPaused(session === 'paused' || unavailable());
+  stream?.setPaused(captureEnabled && session === 'title' || session === 'paused' || unavailable());
 }
 
 function setSession(next) {
@@ -172,12 +175,32 @@ function diagnosticsContext() {
     version: new URLSearchParams(release).get('v'), url: inspectionURL(new URL(location.href)).href };
 }
 
+const diagnosticsModule = () => import(new URL('diagnostics.min.js' + release, import.meta.url));
+
+async function exposeCapture(workerURL) {
+  try {
+    const { createCaptureAPI } = await diagnosticsModule();
+    if (closed) return;
+    const context = () => {
+      if (state !== 'ready' || !explorer || graphicsLost || closed) throw Error('Strata Courts is not ready');
+      return { land, stream, explorer, view, session, seed, build: new URLSearchParams(release).get('v'),
+        camera: { position: [...view.position], yaw: view.yaw, pitch: view.pitch } };
+    };
+    const modes = Array.from(sdfInspection.options, option => ({ key: option.value, id: Number(option.dataset.mode), label: option.textContent.trim() }));
+    captureAPI = createCaptureAPI({ context, modes, workerURL, rendererURL: new URL('city-render.min.js' + release, import.meta.url) });
+    window.strataCourtsDiagnostics = captureAPI;
+  } catch (error) {
+    stage.dataset.capture = 'error';
+    console.error('Strata Courts capture:', error);
+  }
+}
+
 function loadDiagnostics() {
   if (!diagnosticsContext()) return;
   if (diagnostics) { diagnostics.refresh(); return; }
   if (diagnosticsLoading) return;
   $('diagnostics-status').textContent = '';
-  diagnosticsLoading = import(new URL('diagnostics.min.js' + release, import.meta.url))
+  diagnosticsLoading = diagnosticsModule()
     .then(({ mountDiagnostics }) => {
       diagnostics = mountDiagnostics(diagnosticsSection, diagnosticsContext);
       diagnostics.refresh();
@@ -397,7 +420,7 @@ function streamMotion(axes, extended) {
 }
 
 function queueStream() {
-  if (streamQueued || state !== 'ready' || session === 'paused') return;
+  if (captureEnabled && session === 'title' || streamQueued || state !== 'ready' || session === 'paused') return;
   streamQueued = true;
   const run = () => {
     streamQueued = false;
@@ -509,6 +532,7 @@ export async function boot(core, gpu) {
       status('ready');
     }
     syncStreamPause();
+    if (captureEnabled) exposeCapture(core.value.workerURL);
     wake();
   } catch (error) {
     if (!stream) core.value.worker?.terminate();
@@ -625,7 +649,7 @@ window.addEventListener('pageshow', event => {
 window.addEventListener('pagehide', event => {
   pageActive = false;
   suspend();
-  if (!event.persisted) { closed = true; sound.close(); stream?.dispose(); view?.dispose(); }
+  if (!event.persisted) { closed = true; sound.close(); stream?.dispose(); view?.dispose(); captureAPI?.close(); }
 });
 reducedMotion.addEventListener('change', () => {
   clearTimeout(rippleTimer);

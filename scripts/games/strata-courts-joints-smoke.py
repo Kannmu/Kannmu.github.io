@@ -182,7 +182,9 @@ FIXTURES = '''async (route) => {
       for(const x of [-1,0]) for(const z of [-1,0]) put(x,-1,z,packed('roof'));
       eye=[0,3,0];look=[0,-3.75,0];
     } else {
-      for(const x of [-1,0]) for(const z of [-1,0]) put(x,0,z,packed('support',1,(x-z)&3));
+      for(const x of [-1,0]) for(const z of [-1,0]) {
+        put(x,0,z,name==='pier-3'&&x===-1&&z===-1 ? packed('bridge') : packed('support',1,(x-z)&3));
+      }
       eye=[1.8,1.35,1.5];look=[0,1.8,0];
     }
     heldChunks=[...chunks.values()];for(const c of heldChunks) view.install(c);
@@ -283,8 +285,8 @@ def main():
             images[name] = pic
         inspection_passes = {17: 'inspectSurface/occlusion/inspectScreen',
                              18: 'inspectSurface/inspectScreen', 19: 'inspectSurface/occlusion/inspectScreen'}
-        for mode in range(8, 22):
-            fixture = 'deck' if mode in (8, 9, 20) else 'canal' if mode == 21 else 'vault'
+        for mode in range(8, 24):
+            fixture = {8: 'deck', 9: 'deck', 20: 'deck', 21: 'canal', 22: 'pier-3', 23: 'pier-3'}.get(mode, 'vault')
             page.evaluate('([fixture,mode])=>drawJoint(fixture,mode)', [fixture, mode])
             assert page.evaluate('passes.at(-1)').endswith(inspection_passes.get(mode, 'inspectDetail')), mode
             pic = shot(page)
@@ -301,6 +303,8 @@ def main():
                 assert all(abs(c - (a + (b - a) * t)) <= 1 for c, a, b in zip(center, (35, 36, 68), (22, 199, 174))), (center, ray)
             elif mode == 21:
                 assert center not in ((24, 24, 24), (48, 52, 59)), center
+            elif mode in (22, 23):
+                assert center == ((255, 102, 92) if mode == 22 else (197, 123, 237)), center
             images['mode ' + str(mode)] = pic
         ctx.close()
         for mobile in (False, True):
@@ -316,8 +320,9 @@ def main():
             expect(page.locator('#game')).to_have_attribute('data-state', 'ready', timeout=90000)
             expect(page.locator('#inspect-sdf')).to_have_value('coverage' if mobile else 'geometry')
             ids = page.locator('#inspect-sdf option').evaluate_all('options => options.map(o=>+o.dataset.mode)')
-            assert sorted(ids) == list(range(22)), ids
+            assert sorted(ids) == list(range(24)), ids
             assert not any('diagnostics.min.js' in url for url in requests)
+            assert not page.evaluate('Boolean(window.strataCourtsDiagnostics)')
             page.locator('#start-game').click()
             page.wait_for_function('passes.length>0')
             assert page.evaluate('expected => passes.every(p=>p===expected)', 'inspectDetail' if mobile else 'inspect')
@@ -340,10 +345,12 @@ def main():
             expect(page.locator('#game-diagnostics')).to_be_visible()
             expect(page.locator('#diagnostics-export')).to_be_enabled(timeout=30000)
             assert any('diagnostics.min.js?v=' in url for url in requests)
-            page.locator('#inspect-sdf').select_option('weld')
-            expect(page.locator('#inspect-legend')).to_contain_text('未加载' if mobile else 'Neighbor not resident')
+            page.locator('#inspect-sdf').select_option('column-assembly')
+            expect(page.locator('#inspect-legend')).to_contain_text('第四格敞开' if mobile else '3 quarters, 1 open')
             page.locator('#diagnostics-probe').click()
             expect(page.locator('#diagnostics-status')).to_have_text('已取样中心射线。' if mobile else 'Center ray sampled.')
+            expect(page.locator('#diagnostics-columns')).to_have_attribute('open', '')
+            expect(page.locator('#diagnostics-columns')).to_contain_text('已检查顶点' if mobile else 'Vertices checked')
             page.locator('#diagnostics-world summary').click()
             expect(page.locator('#diagnostics-world')).to_contain_text('构建用时' if mobile else 'Build time')
             page.locator('#diagnostics-render summary').click()
@@ -351,9 +358,10 @@ def main():
             with page.expect_download() as downloaded:
                 page.locator('#diagnostics-export').click()
             snapshot = json.loads(downloaded.value.path().read_text(encoding='utf-8'))
-            assert snapshot['seed'] == 'sun-court' and snapshot['view'] == {'key': 'weld', 'id': 12}
+            assert snapshot['seed'] == 'sun-court' and snapshot['view'] == {'key': 'column-assembly', 'id': 22}
             assert snapshot['ray']['status'] in ('hit', 'miss') and snapshot['ray']['steps'] > 0
-            assert snapshot['render']['mode'] == 12 and len(snapshot['pose']['cameraMeters']) == 3
+            assert snapshot['render']['mode'] == 22 and len(snapshot['pose']['cameraMeters']) == 3
+            assert snapshot['scene']['districts'] and snapshot['columns']['district']['total'] > 0
             if snapshot['ray']['status'] == 'hit':
                 ray_cell = snapshot['ray']['cell']
                 assert snapshot['tileMatch'] is True and list(snapshot['model']['cell'].values()) == ray_cell, snapshot['model']
@@ -369,11 +377,34 @@ def main():
             page.locator('#resume-game').click()
             page.wait_for_function('passes.at(-1).endsWith("primary/occlusion/meter/present")')
             ctx.close()
+        ctx = browser.new_context(viewport={'width': 390, 'height': 720}, reduced_motion='reduce')
+        ctx.add_init_script(MONITOR)
+        page = ctx.new_page()
+        smoke.watch_errors(page, errors)
+        page.goto(route + '?seed=sun-court&debug=1&capture=1&no-pointer-lock')
+        page.wait_for_function("window.strataCourtsDiagnostics && document.querySelector('#game').dataset.state === 'ready'")
+        assert page.evaluate('''async () => {
+          const api = window.strataCourtsDiagnostics;
+          const before = await api.describe();
+          const {sceneId} = await api.prepare({width:161,height:129,radius:0,
+            camera:{position:[14,2,22],yaw:Math.PI/4,pitch:0}});
+          const options = {sceneId,mode:'column-assembly'};
+          const [first, report, again] = await Promise.all([
+            api.capture(options), api.inspect({sceneId,vertex:[3,0,5]}), api.capture(options)
+          ]);
+          const after = await api.describe();
+          await api.close();
+          return first.width === 161 && first.height === 129 && first.png.startsWith('iVBOR') && first.png === again.png &&
+            report.columns.selected.status === 'open-three-quarter' && report.columns.selected.quarters[0].asset.id === 51 &&
+            report.columns.selected.faces.every(f => f.status === 'compatible') && report.tileMatch &&
+            JSON.stringify(before.camera) === JSON.stringify(after.camera);
+        }''')
+        ctx.close()
         browser.close()
     assert not errors, errors
     if args.shots:
         report(images, args.shots)
-    print('WebGPU: flat signed-XYZ deck, certified joints, and desktop/mobile inspection passed.')
+    print('WebGPU: certified joints, 24 views, desktop/mobile column inspection, and fixed-pose capture passed.')
 
 
 if __name__ == '__main__':

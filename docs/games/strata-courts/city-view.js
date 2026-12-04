@@ -2,6 +2,11 @@ import { compileSDF, SDFWorld } from './sdf-gpu.js';
 const tiers=[1,.92,.84,.76,.65,.55];
 export function resolutionCap(w,h,dpr,mobile,limit=8192){return Math.min(dpr,mobile?1.25:3,Math.min(limit,mobile?1024:1920)/Math.max(w,h),mobile?Infinity:1080/Math.min(w,h));}
 export const resolutionScale=(cap,tier)=>cap*tiers[tier];
+function cameraFrame({position,chunk,yaw,pitch},w,h,far,time,ripples,mobile,inspect){
+  const a=w/h,ty=Math.max(Math.tan(53*Math.PI/360),Math.min(Math.tan(82*Math.PI/360),.76/a));
+  const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  return {eye:position.map((v,k)=>v-32*chunk[k]),chunk,right:[cy,0,-sy],up:[sy*sp,cp,cy*sp],front:[-sy*cp,sp,-cy*cp],tx:ty*a,ty,far,time,ripples,mobile,inspect};
+}
 export class FrameQuality {
   constructor(mobile=false){this.max=mobile?5:4;this.tier=0;this.reset();}
   reset(){this.samples=[];this.previous=0;}
@@ -29,9 +34,8 @@ export class CityView {
   install(c){this.world.install(c);this.recount();this.refresh();}drop(c){this.world.drop(c);this.recount();this.refresh();}
   recount(){let n=0;for(const ids of this.world.resident.values())n+=ids.length;this.renderStats.modules=n;}
   resize(){this.refresh();}restore(){this.world.history=false;this.quality.reset();this.refresh();}
-  frame(now){const a=this.canvas.width/this.canvas.height,ty=Math.max(Math.tan(53*Math.PI/360),Math.min(Math.tan(82*Math.PI/360),.76/a));
-    const cy=Math.cos(this.yaw),sy=Math.sin(this.yaw),cp=Math.cos(this.pitch),sp=Math.sin(this.pitch);const d=this.vistaTarget-this.fogFar;this.fogFar+=Math.abs(d)<.15?d:d*.35;
-    return {eye:this.position.map((v,k)=>v-32*this.chunk[k]),chunk:this.chunk,right:[cy,0,-sy],up:[sy*sp,cp,cy*sp],front:[-sy*cp,sp,-cy*cp],tx:ty*a,ty,far:Math.max(32,this.fogFar+6),time:now/1000,ripples:this.ripples,mobile:this.coarse,inspect:this.inspect};}
+  frame(now){const d=this.vistaTarget-this.fogFar;this.fogFar+=Math.abs(d)<.15?d:d*.35;
+    return cameraFrame(this,this.canvas.width,this.canvas.height,Math.max(32,this.fogFar+6),now/1000,this.ripples,this.coarse,this.inspect);}
   draw(now,active=true){if(!this.dirty||this.busy||this.preparing||this.dead||this.lost)return false;const c=this.canvas,w=c.clientWidth,h=c.clientHeight;if(!w||!h){this.dirty=false;return false;}
     const prepare=this.world.prepareInspection(this.inspect);
     if(prepare){this.preparing=true;prepare.then(()=>{this.preparing=false;if(!this.dead&&!this.lost){this.refresh();this.onWake?.();}},e=>{this.preparing=false;this.dirty=false;if(!this.dead)this.onError?.(e);});return false;}
@@ -44,4 +48,63 @@ export class CityView {
     }).catch(e=>{this.busy=false;if(!this.dead)this.onError?.(e);});
     const adapt=this.quality.observe(now,active&&this.poseChanged);this.poseChanged=false;this.dirty=adapt||--this.warmup>0||this.world.baking||this.fogFar!==this.vistaTarget;return true;}
   dispose(){if(this.dead)return;this.dead=true;this.device.removeEventListener('uncapturederror',this.error);this.world.destroy();this.context.unconfigure();this.device.destroy();}
+}
+
+// Capture uses the same pipelines and camera projection without touching the canvas or game state.
+export async function createCaptureRenderer(){
+  const {device,pipes}=await prepareCityView();
+  return new CaptureRenderer(device,pipes);
+}
+
+class CaptureRenderer {
+  constructor(device,pipes){
+    this.device=device;this.pipes=pipes;
+    this.onError=e=>{this.error=e.error;};device.addEventListener('uncapturederror',this.onError);
+    device.lost.then(info=>{this.error??=Error(info.message||'Capture device lost');});
+  }
+  check(){if(this.closed||this.error)throw Error('Capture renderer unavailable',{cause:this.error});}
+  load(spec,pages){
+    this.check();
+    const {width:w,height:h,camera,far,mobile}=spec,T=GPUTextureUsage,B=GPUBufferUsage;
+    const pitch=Math.ceil(4*w/256)*256;
+    this.world?.destroy();this.output?.destroy();this.readback?.destroy();
+    this.world=new SDFWorld(this.device,this.pipes);
+    this.world.timing=true;
+    for(const chunk of pages)this.world.install(chunk);
+    this.output=this.device.createTexture({label:'Capture RGBA',size:[w,h],format:'rgba8unorm',usage:T.STORAGE_BINDING|T.COPY_SRC});
+    this.target=this.output.createView();
+    this.readback=this.device.createBuffer({label:'Capture pixels',size:pitch*h,usage:B.MAP_READ|B.COPY_DST});
+    this.spec=spec;this.pitch=pitch;this.lighting=false;
+    this.frame=cameraFrame({...camera,chunk:camera.position.map(v=>Math.floor(v/32))},w,h,far,0,[],mobile,0);
+    this.world.resize(w,h,mobile,1);
+  }
+  async render(mode){
+    this.check();
+    const {world,device,pitch,readback}=this,{width,height,mobile}=this.spec;
+    const frame={...this.frame,inspect:mode};
+    await world.prepareInspection(mode);
+    if(!this.lighting&&(mode===0||mode===16||mode===19)){
+      await world.settleLighting(frame);this.lighting=true;
+    }
+    world.resize(width,height,mobile,mode);
+    world.draw(frame,this.target);
+    const complete=device.queue.onSubmittedWorkDone().then(()=>performance.now()-world.submittedAt);
+    const enc=device.createCommandEncoder({label:'Copy capture pixels'});
+    enc.copyTextureToBuffer({texture:this.output},{buffer:readback,bytesPerRow:pitch},[width,height]);
+    device.queue.submit([enc.finish()]);
+    const [gpuQueueCompletionMs]=await Promise.all([complete,readback.mapAsync(GPUMapMode.READ)]);
+    try{
+      this.check();
+      const bytes=new Uint8Array(readback.getMappedRange()),rgba=new Uint8ClampedArray(width*height*4);
+      for(let y=0;y<height;y++)rgba.set(bytes.subarray(y*pitch,y*pitch+width*4),y*width*4);
+      return {rgba,render:{...world.diagnostics(),gpuQueueCompletionMs,qualityTier:0,lightingSettled:this.lighting}};
+    }finally{readback.unmap();}
+  }
+  probe(){this.check();return this.world.probeCenter(this.frame);}
+  diagnostics(){return {...this.world.diagnostics(),lightingSettled:this.lighting};}
+  close(){
+    if(this.closed)return;this.closed=true;
+    this.output?.destroy();this.readback?.destroy();this.world?.destroy();
+    this.device.removeEventListener('uncapturederror',this.onError);this.device.destroy();
+  }
 }
