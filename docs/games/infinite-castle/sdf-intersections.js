@@ -23,7 +23,7 @@ fn solidHit(a:Prim,base:vec3f,dir:vec3f,start:f32,end:f32)->f32 {
     o.x-=clamp(slat,-a.m.w,a.m.w)*a.m.z;
   }
   var span=interval(o,inv,-half,half);
-  if(a.c.w>0.){
+  if((u32(a.c.w)&1u)!=0u){
     let aa=dot(d.xz,d.xz);let b=dot(o.xz,d.xz);let c=dot(o.xz,o.xz)-half.x*half.x;
     if(aa>1e-12){
       let discriminant=b*b-aa*c;if(discriminant<0.){return end;}
@@ -33,7 +33,7 @@ fn solidHit(a:Prim,base:vec3f,dir:vec3f,start:f32,end:f32)->f32 {
   if(span.y<max(start,span.x)){return end;}
   return min(end,max(start,span.x));
 }
-fn intersectModule(id:u32,origin:vec3f,dir:vec3f,start:f32,end:f32)->vec2f {
+fn intersectModule(id:u32,origin:vec3f,dir:vec3f,start:f32,end:f32,fixtures:bool)->vec2f {
   var best=vec2f(end,-1.);
   if(spans[id].y==0){return best;}
   let header=tree[id];let inv=reciprocal(dir);
@@ -42,8 +42,11 @@ fn intersectModule(id:u32,origin:vec3f,dir:vec3f,start:f32,end:f32)->vec2f {
     let node=tree[j];let span=interval(origin,inv,node.low.xyz,node.high.xyz);
     if(span.x>best.x||span.y<max(span.x,start)){j=u32(node.high.w);continue;}
     if(node.low.w>0.){
-      let index=u32(node.low.w)-1u;let hit=solidHit(prims[index],origin,dir,start,best.x);
-      if(hit<best.x){best=vec2f(hit,f32(index));}
+      let index=u32(node.low.w)-1u;
+      if(fixtures||(u32(prims[index].c.w)&2u)==0u){
+        let hit=solidHit(prims[index],origin,dir,start,best.x);
+        if(hit<best.x){best=vec2f(hit,f32(index));}
+      }
     }
     j++;
   }

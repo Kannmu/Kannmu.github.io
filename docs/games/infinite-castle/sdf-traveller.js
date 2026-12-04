@@ -11,8 +11,8 @@ export function clearance(pages,p,limit=.65){
     const bound=Math.max(Math.abs(q[0]),Math.abs(q[1]),Math.abs(q[2]))-3;
     if(bound>=nearest)continue;
     if(word===undefined){nearest=Math.min(nearest,bound);continue;}
-    const {id,rot}=unpack(word);
-    nearest=moduleDistance(id,...local(ROT[rot],q),nearest);
+    const {id,rot,light}=unpack(word);
+    nearest=moduleDistance(id,...local(ROT[rot],q),nearest,light!==0);
   }
   return nearest;
 }
