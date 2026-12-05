@@ -86,15 +86,18 @@ fn indirect(p:vec3f,n:vec3f)->f32{
     if(!chunkValid(chunkTex(cc),cc)){continue;}
     let i=gridIndex(g);let packed=recordAt(i);
     if(all(packed==vec3u(0))){continue;}
-    let m=recordAt(i+3u);
-    let w=select(1.-f,f,off==vec3i(1));let delta=biased-cellOrigin(g)-PROBE_CENTER;
+    let m=recordAt(i+3u);let raw=recordAt(i+6u);
+    // Squared distances never use the sign bit. Decode the stored origin
+    // before comparing the receiver against the probe's visibility moments.
+    let shift=vec3f(f32((raw.x>>15u)&1u)-f32(raw.x>>31u),0.,f32((raw.z>>15u)&1u)-f32(raw.z>>31u));
+    let w=select(1.-f,f,off==vec3i(1));let delta=biased-cellOrigin(g)-PROBE_CENTER-shift;
     let dist=length(delta);let dir=delta/max(.0001,dist);
     // The donor direction is not an incident light direction. Sample its normal-facing
     // irradiance even at grazing angles; distance moments still veto occluded donors.
     let wrap=.5-.5*dot(n,dir);let blend=dir*dir;let means=abs(axes(m,dir));let mean=dot(blend,means);
     // Interpolate within-lobe variance. Mixing raw second moments would give
     // an unrelated open axis enough variance to see through a nearby wall.
-    let variance=dot(blend,max(vec3f(0.),axes(recordAt(i+6u),dir)-means*means));
+    let variance=dot(blend,max(vec3f(0.),abs(axes(raw,dir))-means*means));
     let vis=chebyshev(mean,mean*mean+variance,dist);
     let weight=w.x*w.y*w.z*(.20+wrap*wrap)*vis;
     sum+=weight*lobe(packed,n)*vis;total+=weight;
@@ -147,6 +150,8 @@ fn storePair(i:u32,a:vec3f,b:vec3f){for(var k=0u;k<3u;k++){probeResult[i+k]=pack
   // A valid completely dark record uses a half -0 sign bit, not a light floor.
   probeResult[index]=select(x,0x8000u,(x|y|z)==0u);probeResult[index+1u]=y;probeResult[index+2u]=z;
   storePair(index+3u,mp/wp2,mn/wn2);storePair(index+6u,sp/wp2,sn/wn2);
+  probeResult[index+6u]|=select(0u,32768u,shift.x>0.)|select(0u,0x80000000u,shift.x<0.);
+  probeResult[index+8u]|=select(0u,32768u,shift.z>0.)|select(0u,0x80000000u,shift.z<0.);
 }
 @compute @workgroup_size(4,4,4) fn publishProbes(@builtin(global_invocation_id) id:vec3u){
   let i=probeIndex(id);let j=gridIndex(probeCell(id));
