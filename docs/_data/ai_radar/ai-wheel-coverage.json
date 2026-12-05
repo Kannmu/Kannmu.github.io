@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-wheel-coverage",
-  "updated_at": "2026-12-02T00:21:37.105Z",
+  "updated_at": "2026-12-05T14:43:08.450Z",
   "sources": [
     {
       "name": "PyPA: Platform compatibility tags",
@@ -17,11 +17,11 @@
     },
     {
       "name": "PyPI: ctranslate2",
-      "url": "https://pypi.org/project/ctranslate2/4.9.1/#files"
+      "url": "https://pypi.org/project/ctranslate2/4.9.2/#files"
     },
     {
       "name": "PyPI: faiss-cpu",
-      "url": "https://pypi.org/project/faiss-cpu/1.16.0/#files"
+      "url": "https://pypi.org/project/faiss-cpu/1.16.1/#files"
     },
     {
       "name": "PyPI: hnswlib",
@@ -163,11 +163,11 @@
     },
     {
       "id": "ctranslate2",
-      "url": "https://pypi.org/project/ctranslate2/4.9.1/#files",
+      "url": "https://pypi.org/project/ctranslate2/4.9.2/#files",
       "cells": {
         "package": "ctranslate2",
         "category": "Inference",
-        "version": "4.9.1",
+        "version": "4.9.2",
         "linux_x64": "Platform wheel",
         "linux_arm64": "Platform wheel",
         "windows_x64": "Platform wheel",
@@ -183,11 +183,11 @@
     },
     {
       "id": "faiss-cpu",
-      "url": "https://pypi.org/project/faiss-cpu/1.16.0/#files",
+      "url": "https://pypi.org/project/faiss-cpu/1.16.1/#files",
       "cells": {
         "package": "faiss-cpu",
         "category": "Vector tooling",
-        "version": "1.16.0",
+        "version": "1.16.1",
         "linux_x64": "Platform wheel",
         "linux_arm64": "Platform wheel",
         "windows_x64": "Platform wheel",

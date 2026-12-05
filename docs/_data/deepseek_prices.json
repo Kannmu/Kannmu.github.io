@@ -123,49 +123,10 @@
       "name": "Volcengine Ark Agent Plan",
       "url": "https://www.volcengine.com/activity/agentplan",
       "evidence_url": "https://docs.volcengine.com/docs/ark/agent-plan-personal-plan-overview?lang=zh",
-      "status": "verified",
-      "model_id": "deepseek-v4.1-flash"
+      "status": "source-error"
     }
   ],
   "api_offers": [
-    {
-      "id": "openrouter-live-sail-research--fp4",
-      "name": "Sail Research",
-      "route": "sail-research/fp4",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "currency": "USD",
-      "mode": "live",
-      "quantization": "fp4",
-      "rates": {
-        "input": 0.02,
-        "output": 0.2,
-        "cachedInput": 0.001
-      },
-      "source": "openrouter",
-      "publisher": "OpenRouter",
-      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.07,
-      "default_high": 0.07
-    },
-    {
-      "id": "openrouter-live-sail-research--fp4--us",
-      "name": "Sail Research",
-      "route": "sail-research/fp4/us",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "currency": "USD",
-      "mode": "live",
-      "quantization": "fp4",
-      "rates": {
-        "input": 0.02,
-        "output": 0.2,
-        "cachedInput": 0.001
-      },
-      "source": "openrouter",
-      "publisher": "OpenRouter",
-      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.07,
-      "default_high": 0.07
-    },
     {
       "id": "openrouter-batch-together",
       "name": "Together",
@@ -1676,23 +1637,6 @@
       "monthly_total": 39
     },
     {
-      "id": "volcengine-agent-plan-small",
-      "name": "Small",
-      "currency": "CNY",
-      "monthly": 40,
-      "monthlyQuota": {
-        "amount": 20000,
-        "unit": "afp"
-      },
-      "introMonthly": 9.9,
-      "introMonths": 2,
-      "introEndsOn": "2027-03-31",
-      "source": "volcengine-agent-plan",
-      "publisher": "Volcengine Ark Agent Plan",
-      "sourceUrl": "https://www.volcengine.com/activity/agentplan",
-      "monthly_total": 40
-    },
-    {
       "id": "huawei-maas-token-plan-lite",
       "name": "Lite",
       "currency": "CNY",
@@ -1739,23 +1683,6 @@
       "monthly_total": 149
     },
     {
-      "id": "volcengine-agent-plan-medium",
-      "name": "Medium",
-      "currency": "CNY",
-      "monthly": 200,
-      "monthlyQuota": {
-        "amount": 100000,
-        "unit": "afp"
-      },
-      "introMonthly": 49.9,
-      "introMonths": 2,
-      "introEndsOn": "2027-03-31",
-      "source": "volcengine-agent-plan",
-      "publisher": "Volcengine Ark Agent Plan",
-      "sourceUrl": "https://www.volcengine.com/activity/agentplan",
-      "monthly_total": 200
-    },
-    {
       "id": "tencent-general-token-plan-pro",
       "name": "Pro",
       "currency": "CNY",
@@ -1787,20 +1714,6 @@
       "monthly_total": 399
     },
     {
-      "id": "volcengine-agent-plan-large",
-      "name": "Large",
-      "currency": "CNY",
-      "monthly": 500,
-      "monthlyQuota": {
-        "amount": 250000,
-        "unit": "afp"
-      },
-      "source": "volcengine-agent-plan",
-      "publisher": "Volcengine Ark Agent Plan",
-      "sourceUrl": "https://www.volcengine.com/activity/agentplan",
-      "monthly_total": 500
-    },
-    {
       "id": "tencent-general-token-plan-max",
       "name": "Max",
       "currency": "CNY",
@@ -1830,22 +1743,8 @@
       "publisher": "Huawei Cloud MaaS Token Plan",
       "sourceUrl": "https://support.huaweicloud.com/Token-plan-maas/tokenplan-maas-0001.html",
       "monthly_total": 799
-    },
-    {
-      "id": "volcengine-agent-plan-max",
-      "name": "Max",
-      "currency": "CNY",
-      "monthly": 1000,
-      "monthlyQuota": {
-        "amount": 500000,
-        "unit": "afp"
-      },
-      "source": "volcengine-agent-plan",
-      "publisher": "Volcengine Ark Agent Plan",
-      "sourceUrl": "https://www.volcengine.com/activity/agentplan",
-      "monthly_total": 1000
     }
   ],
-  "default_winner_id": "openrouter-live-sail-research--fp4",
-  "updated_at": "2026-12-05T04:43:56Z"
+  "default_winner_id": "openrouter-live-ambient--fp4",
+  "updated_at": "2026-12-05T14:42:52Z"
 }

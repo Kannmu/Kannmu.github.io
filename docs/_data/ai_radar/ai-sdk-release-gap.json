@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-sdk-release-gap",
-  "updated_at": "2026-12-04T06:21:18.405Z",
+  "updated_at": "2026-12-05T14:43:08.450Z",
   "sources": [
     {
       "name": "npm: replicate",
@@ -73,7 +73,7 @@
     },
     {
       "name": "PyPI: openai",
-      "url": "https://pypi.org/pypi/openai/3.63.0/json"
+      "url": "https://pypi.org/pypi/openai/3.65.0/json"
     },
     {
       "name": "npm: @anthropic-ai/sdk",
@@ -145,7 +145,7 @@
     },
     {
       "label": "OpenAI",
-      "value": 0.00846454
+      "value": 0.008228736
     },
     {
       "label": "Anthropic",
@@ -279,17 +279,17 @@
     },
     {
       "id": "openai",
-      "url": "https://www.npmjs.com/package/openai/v/7.69.0",
+      "url": "https://www.npmjs.com/package/openai/v/7.71.0",
       "cells": {
         "provider": "OpenAI",
         "js_package": "openai",
-        "js_version": "7.69.0",
-        "js_published": "2026-12-03T05:53:43.339Z",
+        "js_version": "7.71.0",
+        "js_published": "2026-12-05T04:31:40.227Z",
         "python_package": "openai",
-        "python_version": "3.63.0",
-        "python_published": "2026-12-03T05:41:32.002723Z",
+        "python_version": "3.65.0",
+        "python_published": "2026-12-05T04:19:49.264228Z",
         "leading": "JavaScript",
-        "gap_days": 0.00846454
+        "gap_days": 0.008228736
       }
     },
     {
