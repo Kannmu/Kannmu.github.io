@@ -13,25 +13,24 @@ export const stateForAsset=(id,turn=0,mirror=0)=>lookup[8*id+turn+4*(+mirror)];
 export const WORDS=Math.ceil(STATES.length/32),bitset=()=>new Uint32Array(WORDS);
 export const hasBit=(bits,i)=>Boolean(bits[i>>>5]&(1<<(i&31)));
 export const ALL=bitset().fill(0xffffffff);if(STATES.length%32)ALL[WORDS-1]=(2**(STATES.length%32)-1)>>>0;
-// At a separator with an unresolved upper storey, only a throat with
-// intrinsic headroom can issue an upward demand. A full inner volume can
-// propagate the ordinary dry flight against its actual landing instead.
-export const OPEN_CEILING=ALL.slice();for(const s of STATES)if(s.role==='stair'&&s.faceCorners[4]===85)OPEN_CEILING[s.id>>>5]&=~(1<<(s.id&31));
-// Only a loaded transfer beam needs side bearings. An unloaded air or light
-// shaft can continue in any direction, without an artificial courtyard width.
-const rows=STATES.map(s=>s.faces.map((f,d)=>{let run=0;if(d<4){const dx=d&1?1:2;for(let i=0;i<4;i++){const q=FACE_CORNERS[d][i],a=s.corners[q],b=s.corners[q^dx];if((a===0||a===3)&&(b===0||b===3))run|=1<<i;}}return {sig:f&255,form:f>>>8,run,seat:!!s.loadFoot,anchor:!!(s.anchorMask&(1<<d)),vault:s.role==='vault'};}));
+// Do not promise a flight or a pierced soffit into an unresolved storey.
+export const OPEN_CEILING=ALL.slice();for(const s of STATES)if(s.faces[4]>255||s.faces[5]>255)OPEN_CEILING[s.id>>>5]&=~(1<<(s.id&31));
+const rows=STATES.map(s=>s.faces.map((f,d)=>({sig:f&255,form:f>>>8,seat:!!s.loadFoot,anchor:!!(s.anchorMask&(1<<d)),gallery:s.role==='arcade'||s.role==='vault'})));
 function accepts(a,b,d){
   if(a.sig!==b.sig)return false;
   if(d>=4)return a.form===b.form;
-  return (!a.anchor||b.seat)&&(!b.anchor||a.seat)&&(!a.vault||!b.vault||a.form===b.form);
+  if(a.anchor&&!b.seat||b.anchor&&!a.seat)return false;
+  // Straight facade ends carry their jamb. A changing roof or bank outline
+  // is a terminal bay; only two continuing orders need the same moulding.
+  return a.gallery&&b.gallery?a.form===b.form:!a.form||!b.form||a.form===b.form;
 }
 const compiled=[new Uint32Array(WORDS)], rowKey=new Map();
 function rowId(bits){const key=bits.join(',');let id=rowKey.get(key);if(id===undefined){id=compiled.length;rowKey.set(key,id);compiled.push(bits);}return id;}
 const ids=STATES.map(()=>new Uint16Array(10)),seen=new Map();
 const directions=[0,1,2,3,4,5,0,1,2,3];
 export const ARC_ROWS=STATES.map((s,i)=>directions.map((d,k)=>{
-  const a=rows[i][d],strict=k>=6,key=[k,a.sig,a.form,+a.seat,+a.anchor,+a.vault,strict?a.run:0].join('/');let id=seen.get(key);
-  if(id===undefined){const bits=bitset();for(let j=0;j<rows.length;j++){const b=rows[j][OPPOSITE[d]];if(accepts(a,b,d)&&(!strict||!(a.run&b.run)))bits[j>>>5]|=1<<(j&31);}id=rowId(bits);seen.set(key,id);}
+  const a=rows[i][d],key=[d,a.sig,a.form,+a.seat,+a.anchor,+a.gallery].join('/');let id=seen.get(key);
+  if(id===undefined){const bits=bitset();for(let j=0;j<rows.length;j++){const b=rows[j][OPPOSITE[d]];if(accepts(a,b,d))bits[j>>>5]|=1<<(j&31);}id=rowId(bits);seen.set(key,id);}
   ids[i][k]=id;return compiled[id];
 }));
 export const COMPAT=ARC_ROWS.map(r=>r.slice(0,6));
