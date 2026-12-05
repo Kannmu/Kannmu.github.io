@@ -36,7 +36,7 @@ node scripts/tools/cli.mjs check
 - 通用交互和 CSS 放到 `docs/tools/shared/`；应用私有逻辑放在各自目录。工具按需加载自身代码，不从目录页拉取 Vue、Three.js 等大包。
 - `groups` 按主题排列大类；`subgroups` 定义各大类下的二级分类。为公开工具指定所属 `group` 和 `subgroup`（都是 ID），`category` 仍只是卡片上的用途标签。空分类不会出现在页面目录里。
 - 同一目录模板渲染工具与游戏。各类按更新时间挑出最近八项供「收起」控件使用；首次访问保留完整列表，站内筛选和浏览器查找都能看到所有条目。`tools` 仍按首次收录顺序排列，首页从末尾取最近发布的六项；重发已有工具不改变首次收录顺序。
-- 更新时间从已提交的发布页面、各语言版本、专属数据和模板自动生成。非惯例命名的专属文件可以用 `update_paths` 补充。更新快照时，现有批量任务会在同一次提交中同步日期；手动推送的工具改动最迟由下一次每日批量刷新补齐。无需单独提交或账号。
+- 更新时间从已提交的发布页面、各语言版本、专属数据和模板自动生成。**首次收录**时，按路径暂存工具产物后运行 `node scripts/tools/directory-dates.mjs --staged-at <本次发布的整秒UTC时间>` 并一并暂存日期；否则构建目录的 `updated_at` 会是 `null`，不符合公开接口。可将 `AGENT_DISCOVERY_SITE_DIR` 指向 Jekyll 构建目录并运行 `node --test scripts/agent-discovery.test.mjs` 复验。非惯例命名的专属文件可以用 `update_paths` 补充。更新快照时，现有批量任务会在同一次提交中同步日期；手动推送的工具改动最迟由下一次每日批量刷新补齐。无需单独提交或账号。
 - `unlisted` 中的工具不填 `group`，保留独立页面、旧入口和站点地图收录，但不出现在首页、工具目录和目录 JSON 中。
 - 数据驱动、需要静态首屏和独立双语索引的工具可使用 [standalone-tool 布局](../../docs/_layouts/standalone-tool.html) 与 Jekyll 数据，仍在同一工具清单注册。例：[AI Benchmark Scout](ai-benchmark/README.md)。这类页面随 Jekyll 发布，不需要 `cli.mjs publish`。
 - 用 `tool_shared_styles` 声明需要的公共样式（站内路径列表），可在 `docs/_config.yml` 为中英页面统一配置。布局先链接公共样式，再链接 `tool_css`，不用在 CSS 中写 `@import`。
