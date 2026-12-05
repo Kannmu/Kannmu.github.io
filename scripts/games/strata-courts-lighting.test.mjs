@@ -52,6 +52,9 @@ test('native GPU: probe moments, lit water, reprojected history and rejection',{
     @compute @workgroup_size(1) fn sampleProbe(){let i=gridIndex(vec3i(2,0,2));
       let a=unpack2x16float(lightGrid[i+4]);let b=unpack2x16float(lightGrid[i+7]);out[0]=vec4f(a,b);
       out[1]=vec4f(chebyshev(a.y,b.y,.5),chebyshev(a.y,b.y,3.),caustic(vec3f(12.,WATER_LEVEL-.94,12.),vec3f(0.,-1.,0.)));}
+    @compute @workgroup_size(1) fn sampleRelocated(){let i=gridIndex(vec3i(2,0,2));let n=vec3f(-1,0,0);
+      out[0]=vec4f(indirect(vec3f(7.7,PROBE_HEIGHT-2.,7.),n),indirect(vec3f(9.4,PROBE_HEIGHT-2.,7.),n),
+        f32(lightGrid[i+6]>>31u),f32(lightGrid[i+8]>>31u));}
     @compute @workgroup_size(1) fn sampleHistory(){
       let p=cam.eye.xyz+6.*cam.front.xyz;let up=vec3f(0.,1.,0.);let fresh=vec3f(.4,.1,.25);
       out[0]=accumulate(p,up,fresh);out[1]=accumulate(p-up,up,fresh);
@@ -107,6 +110,16 @@ test('native GPU: probe moments, lit water, reprojected history and rejection',{
   device.queue.writeBuffer(world.light,4*(id+9),new Uint32Array(512*9-id-9));
   const wall=await check('sampleWall',[0,5,6,24],2);
   assert.deepEqual([wall[0],wall[1],wall[4],wall[5]],[1,0,1,0],'4 cm wall: face-on and grazing each retain visible energy and reject leakage');
+  // Move the 4 cm wall onto the grid centre. Its probe must relocate to
+  // the first free quadrant (-1,-1); test receivers along its actual +X axis.
+  device.queue.writeBuffer(world.res[2].buffer,4*8*4,new Float32Array([2]));
+  world.install(thin);await world.settleLighting(frame());
+  device.queue.writeBuffer(world.light,0,new Uint32Array(id));
+  device.queue.writeBuffer(world.light,4*id,new Uint32Array(3).fill(0x3c003c00));
+  device.queue.writeBuffer(world.light,4*(id+9),new Uint32Array(512*9-id-9));
+  const moved=await check('sampleRelocated',[0,5,6,24],1);
+  assert.ok(Math.abs(moved[0]-1)<1e-6,'relocated donor lights the near side');
+  assert.deepEqual(moved.slice(1),[0,1,1],'far side is dark and both offset flags survived publication');
   const sealed=page(0);sealed.tiles[2+8*2]=7;world.drop(thin);world.install(sealed);pose(frame());
   const unbaked=await check('sampleClosed',[0,1,2,4,5,6,24],1);assert.deepEqual(unbaked,[0,0,0,0],'sealed unbaked room: no indirect, sun, lamps, or openings');
   world.install(page(0));

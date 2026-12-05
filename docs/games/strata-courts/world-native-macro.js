@@ -61,23 +61,31 @@ export function materialField(seed){
     if(L&&N)p|=(parcel(u-1,v-1)+1)<<15;
     return p;
   });
-  // A return or a narrow crossing can carry an upper gallery. For each
-  // incident dual cell, certify a bearing below or two independent abutments.
-  // The domain may then open or cover that ledge; a broad court stays clear.
+  // A shared corner may expose a gallery along either axis. An incident
+  // cell without a footing must have a bearing across BOTH ends of that
+  // axis, not just two on the same return. Keep the wide middle empty.
   const bank=integerCache(10,Uint8Array,true).memo((x,_,z)=>{
     for(let n=column(x,0,z);n;n>>>=5)if((n&31)>0&&(n&31)<=COURT)return 1;
     return 0;
   });
   const shelf=integerCache(10,Uint8Array,true).memo((x,_,z)=>{
     const bears=(u,v)=>bank(u,0,v)||bank(u+1,0,v)||bank(u,0,v+1)||bank(u+1,0,v+1);
+    let axes=3;
     for(let dz=-1;dz<=0;dz++)for(let dx=-1;dx<=0;dx++){
-      const u=x+dx,v=z+dz;if(!bears(u,v)&&bears(u-1,v)+bears(u+1,v)+bears(u,v-1)+bears(u,v+1)<2)return 0;
-    }return 1;
+      const u=x+dx,v=z+dz;if(bears(u,v))continue;
+      axes&=Number(bears(u-1,v)&&bears(u+1,v))+2*Number(bears(u,v-1)&&bears(u,v+1));
+      if(!axes)return 0;
+    }return axes;
   });
   lastSeed=seed;return lastMaterial=(x,y,z)=>{
     let parts=column(x,0,z),mask=letter((parts&31)-1,y);
     for(parts>>>=5;parts;parts>>>=5){const p=parts&31;if(p)mask&=letter(p-1,y);}
-    if(mask===1&&shelf(x,0,z)&&(at(seed,Math.floor(x/3),y,Math.floor(z/3),113)&3)===0)return 3;
+    if(mask===1){const axes=shelf(x,0,z);
+      // Along a seated direction, share one observation across that parcel.
+      // This only permits INSIDE; air remains legal throughout the fine wave.
+      if(((axes&1)&&(at(seed,splitX(x+(phase&31))[0],y,z,319)&1)===0)||
+         ((axes&2)&&(at(seed,x,y,splitZ(z+(phase>>>5&31))[0],337)&1)===0))return 3;
+    }
     return mask||2;
   };
 }
