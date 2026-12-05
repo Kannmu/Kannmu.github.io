@@ -55,27 +55,28 @@ function setupSearch(dialog) {
         .finally(() => { request = undefined; updateResults(); });
     }
     if (query === renderedQuery && state === renderedState) return;
-    if (query !== renderedQuery) {
-      const url = new URL(archiveURL);
-      if (query) url.searchParams.set('q', query);
-      archive.href = url.href;
-    }
     renderedQuery = query;
     renderedState = state;
+    const matches = state === 'ready' ? lookup(query) : [];
+    const archiveTarget = new URL(archiveURL);
+    // The archive can also serve as a fallback if the site index fails to load.
+    if (state === 'failed' || matches.some(({ type }) => type === 'article')) {
+      archiveTarget.searchParams.set('q', query);
+    }
+    archive.href = archiveTarget.href;
     retry.hidden = state !== 'failed';
     if (state === 'loading') results.setAttribute('aria-busy', 'true');
     else results.removeAttribute('aria-busy');
     if (state !== 'ready') {
       if (results.firstChild) results.replaceChildren();
-      setStatus(state === 'empty' ? '' : state === 'loading' ? (zh ? '正在载入文章索引…' : 'Loading articles…') :
-        (zh ? '暂时无法搜索文章。' : 'Article search is temporarily unavailable.'));
+      setStatus(state === 'empty' ? '' : state === 'loading' ? (zh ? '正在载入搜索索引…' : 'Loading search index…') :
+        (zh ? '暂时无法搜索。' : 'Search is temporarily unavailable.'));
       return;
     }
-    const matches = lookup(query);
     const hits = matches.slice(0, 40);
     const fragment = document.createDocumentFragment();
     for (const entry of hits) {
-      const item = document.createElement('div');
+      const item = document.createElement('li');
       item.className = 'search-result';
       const link = document.createElement('a');
       link.href = entry.url;
@@ -113,9 +114,9 @@ function setupSearch(dialog) {
       fragment.append(item);
     }
     results.replaceChildren(fragment);
-    setStatus(matches.length === 0 ? (zh ? '没有找到匹配的文章。' : 'No matching articles.') :
-      matches.length > hits.length ? (zh ? `显示前 ${hits.length} 篇，共 ${matches.length} 篇。` : `Showing ${hits.length} of ${matches.length} articles.`) :
-      zh ? `找到 ${hits.length} 篇文章。` : `${hits.length} ${hits.length === 1 ? 'article' : 'articles'} found.`);
+    setStatus(matches.length === 0 ? (zh ? '没有找到结果。' : 'No results found.') :
+      matches.length > hits.length ? (zh ? `显示前 ${hits.length} 条，共 ${matches.length} 条。` : `Showing ${hits.length} of ${matches.length} results.`) :
+      zh ? `找到 ${hits.length} 条结果。` : `${hits.length} ${hits.length === 1 ? 'result' : 'results'} found.`);
   }
 
   function openSearch(trigger = document.activeElement) {

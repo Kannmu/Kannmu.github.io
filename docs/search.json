@@ -36,6 +36,7 @@ layout: null
   {%- assign portfolios = site.pages | where: 'translation_key', 'portfolio' -%}
   {%- for portfolio in portfolios -%}
     , {"type": "portfolio", "note": "portfolio:directory", "lang": {{ portfolio.lang | jsonify }},
+       "has_translation": {% if portfolios.size > 1 %}true{% else %}false{% endif %},
        "title": {{ portfolio.title | jsonify }}, "subtitle": {{ portfolio.description | strip_html | jsonify }},
        "url": {{ portfolio.url | relative_url | jsonify }}}
   {%- endfor -%}

@@ -5,12 +5,13 @@
 {%- capture search_en_path -%}{% include tool-path.html tool=catalog_item lang='en' section=catalog_item_section %}{%- endcapture -%}
 {%- capture search_zh_path -%}{% include tool-path.html tool=catalog_item lang='zh-CN' section=catalog_item_section %}{%- endcapture -%}
 {%- if search_zh_path != search_en_path -%}
-, {"type": {{ include.type | jsonify }}, "note": {{ search_key | jsonify }}, "lang": "zh-CN",
+, {"type": {{ include.type | jsonify }}, "note": {{ search_key | jsonify }}, "lang": "zh-CN", "has_translation": true,
    "title": {{ search_zh.name | default: catalog_item.name | jsonify }},
    "subtitle": {{ search_zh.description | default: catalog_item.description | strip_html | jsonify }},
    "tags": {{ search_tags | jsonify }}, "url": {{ search_zh_path | relative_url | jsonify }}}
 {%- endif -%}
 , {"type": {{ include.type | jsonify }}, "note": {{ search_key | jsonify }}, "lang": "en",
+   "has_translation": {% if search_zh_path != search_en_path %}true{% else %}false{% endif %},
    "title": {{ catalog_item_copy.name | default: catalog_item.name | jsonify }},
    "subtitle": {{ catalog_item_copy.description | default: catalog_item.description | strip_html | jsonify }},
    "tags": {{ search_tags | jsonify }}, "url": {{ search_en_path | relative_url | jsonify }}}

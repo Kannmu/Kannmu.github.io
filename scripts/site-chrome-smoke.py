@@ -72,9 +72,12 @@ def check(base, browser):
     page.route('**/search.json', lambda route: route.fulfill(status=503), times=1)
     page.locator('#search-input').fill('zzzz-no-article')
     status = page.locator('#search-status')
-    expect(status).to_have_text('Article search is temporarily unavailable.')
+    expect(status).to_have_text('Search is temporarily unavailable.')
+    archive = page.locator('[data-search-archive]')
+    expect(archive).to_have_attribute('href', base + '/archive/?q=zzzz-no-article')
     page.locator('[data-search-retry]').click()
-    expect(status).to_have_text('No matching articles.')
+    expect(status).to_have_text('No results found.')
+    expect(archive).to_have_attribute('href', base + '/archive/')
     expect(page.locator('#search-input')).to_be_focused()
     assert requests.count('/js/article-search.mjs') == 1, requests
     assert requests.count('/js/fetch-json.mjs') == 1, requests
@@ -135,7 +138,7 @@ def check(base, browser):
         expect(nav).to_be_hidden()
         expect(page.locator('#search-input')).to_be_focused()
         page.locator('#search-input').fill('zzzz-no-article')
-        expect(page.locator('#search-status')).to_have_text('没有找到匹配的文章。' if route.startswith('/zh/') else 'No matching articles.')
+        expect(page.locator('#search-status')).to_have_text('没有找到结果。' if route.startswith('/zh/') else 'No results found.')
         page.keyboard.press('Escape')
         expect(page.locator('#searchPage')).to_be_hidden()
         expect(page.locator('#searchOpen')).to_be_focused()
@@ -206,8 +209,12 @@ def expanded_search_and_feeds(base, browser):
         page.locator('#searchOpen').click()
         for query, label, href in cases:
             page.locator('#search-input').fill(query)
-            result = page.locator('#search-results .search-result').filter(has=page.locator(f'a[href="{href}"], a[href^="{href}?"]'))
+            path, separator, fragment = href.partition('#')
+            target = href if prefix or label == 'Article' else f'{base}{path}?lang=en{separator}{fragment}'
+            result = page.locator('#search-results > li').filter(has=page.locator(f'a[href="{target}"]'))
             expect(result.locator('.search-result__meta .note-card__tag').first).to_have_text(label)
+            if label in ('Article', '文章'):
+                expect(page.locator('[data-search-archive]')).to_have_attribute('href', base + prefix + '/archive/?q=LaTeX')
         page.keyboard.press('Escape')
         page.locator('.site-footer').get_by_role('link', name='RSS', exact=True).click()
         expect(page).to_have_url(base + prefix + '/feed/')
@@ -215,6 +222,35 @@ def expanded_search_and_feeds(base, browser):
         expect(page.locator('.rd-prose a').first).to_have_attribute('href',
             'https://kannmu.top/feed.xml' if prefix else 'https://kannmu.top/en/feed.xml')
     context.close()
+
+
+def game_search_language(base, browser):
+    for zh, width in ((False, 1280), (True, 390)):
+        context = browser.new_context(viewport={'width': width, 'height': 820}, service_workers='block',
+                                      is_mobile=zh, has_touch=zh)
+        context.add_init_script('''
+            localStorage.setItem('kannmu:language', 'zh-CN');
+            Object.defineProperty(navigator, 'gpu', {value: undefined});
+            Object.defineProperty(Element.prototype, 'requestPointerLock', {value() {
+                throw new Error('Pointer lock is disabled during QA');
+            }});
+        ''')
+        page = context.new_page()
+        page.goto(base + ('/zh/games/' if zh else '/games/?lang=en'))
+        opener = page.locator('#searchOpen')
+        (opener.tap if zh else opener.click)()
+        page.locator('#search-input').fill('无限城' if zh else 'Infinite Castle')
+        expect(page.locator('#search-status')).to_have_text('找到 1 条结果。' if zh else '1 result found.')
+        expect(page.locator('[data-search-archive]')).to_have_attribute('href', base + ('/zh' if zh else '') + '/archive/')
+        link = page.locator('#search-results > li > a')
+        expect(link).to_have_attribute('hreflang', 'zh-CN' if zh else 'en')
+        expect(link).to_be_visible()
+        assert page.locator('#searchPage').evaluate('el => el.scrollWidth <= el.clientWidth'), page.url
+        (link.tap if zh else link.click)()
+        target = '/games/infinite-castle/zh/' if zh else '/games/infinite-castle/?lang=en'
+        expect(page).to_have_url(base + target)
+        expect(page.locator('html')).to_have_attribute('lang', 'zh-CN' if zh else 'en')
+        context.close()
 
 
 def search_timeout(base, browser):
@@ -251,11 +287,11 @@ def search_timeout(base, browser):
         page.locator('#searchOpen').click()
         page.locator('#search-input').fill('zzzz-no-article')
         status = page.locator('#search-status')
-        expect(status).to_have_text('暂时无法搜索文章。' if legacy else 'Article search is temporarily unavailable.')
+        expect(status).to_have_text('暂时无法搜索。' if legacy else 'Search is temporarily unavailable.')
         results = page.locator('#search-results')
         assert results.get_attribute('aria-busy') is None
         page.locator('[data-search-retry]').click()
-        expect(status).to_have_text('没有找到匹配的文章。' if legacy else 'No matching articles.')
+        expect(status).to_have_text('没有找到结果。' if legacy else 'No results found.')
         expect(page.locator('#search-input')).to_be_focused()
         context.close()
 
@@ -667,6 +703,7 @@ def main():
         try:
             check(args.url.rstrip('/'), browser)
             expanded_search_and_feeds(args.url.rstrip('/'), browser)
+            game_search_language(args.url.rstrip('/'), browser)
             search_timeout(args.url.rstrip('/'), browser)
             search_input_updates(args.url.rstrip('/'), browser)
             portfolio_dialog(args.url.rstrip('/'), browser)
