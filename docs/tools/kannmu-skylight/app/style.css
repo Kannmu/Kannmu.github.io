@@ -1,0 +1,57 @@
+/* Put the instrument before the shell's expandable tutorial, without duplicating language or navigation. */
+.kt-kannmu-skylight .kt-main {display:flex;flex-direction:column;width:min(100% - 24px,1460px);padding-top:12px;gap:12px;}
+.kt-kannmu-skylight #tool-app {order:-1;min-width:0;}
+.kt-kannmu-skylight .kt-title {margin:12px 0 0;}
+.sky-studio {--ivory:#fffbef;--deep:#262b28;isolation:isolate;position:relative;overflow:hidden;height:clamp(490px,78vh,900px);height:clamp(490px,78svh,900px);min-width:0;background:#b9b9af;color:var(--ivory);border-radius:14px;font:500 14px/1.4 system-ui,sans-serif;}
+.sky-studio :is(button,input,select) {font:inherit;}
+.sky-studio button {cursor:pointer;touch-action:manipulation;}
+.sky-studio button:disabled,.sky-studio input:disabled {opacity:.45;cursor:default;}
+.sky-studio [hidden] {display:none!important;}
+.sky-studio :is(button,input,select):focus-visible,.sky-picture:focus-visible {outline:3px solid #d6ae6e;outline-offset:3px;}
+.sky-picture {position:absolute;inset:0;content-visibility:auto;contain-intrinsic-size:auto none auto 600px;touch-action:none;cursor:crosshair;outline-offset:-5px!important;}
+.sky-picture canvas,.sky-print {display:block;width:100%;height:100%;object-fit:cover;}
+.sky-vignette {pointer-events:none;position:absolute;inset:0;background:linear-gradient(180deg,#12191742,transparent 19%,transparent 49%,#1319170c 64%,#131917a6 100%);}
+.sky-studio .sky-hud {transition:opacity .32s ease;}
+.sky-studio.is-quiet .sky-hud,.sky-studio.is-quiet .sky-vignette {opacity:0;pointer-events:none;}
+.sky-studio.is-quiet .sky-picture {cursor:none;}
+.sky-studio svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;flex:none;}
+.sky-top,.sky-bottom {position:absolute;left:clamp(15px,3vw,48px);right:clamp(15px,3vw,48px);display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.sky-top {top:clamp(16px,2.4vw,36px);}
+.sky-imprint {display:inline-flex;align-items:center;gap:9px;color:#fffdf6;font-size:12px;font-weight:650;letter-spacing:.24em;text-shadow:0 1px 5px #242b26;}
+.sky-imprint svg {width:23px;height:23px;}
+.sky-bottom {bottom:clamp(18px,2.8vw,40px);flex-wrap:wrap;}
+.sky-tools,.sky-rooms,.sky-session {display:flex;align-items:center;gap:3px;padding:4px;background:#282c29e8;color:var(--ivory);border:1px solid #eee9dc3b;border-radius:12px;box-shadow:0 3px 14px #161a151f;}
+.sky-studio :is(.sky-tools,.sky-session,.sky-rooms,.sky-panel header) button {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:39px;min-height:39px;border:0;border-radius:8px;color:inherit;background:transparent;}
+.sky-studio .sky-hud button:hover,.sky-panel header button:hover {background:#fff2;}
+.sky-studio .sky-rooms button[aria-pressed=true] {color:#212521;background:#f6f1e4;}
+.sky-rooms button {padding:6px 12px;font-size:13px;font-weight:550;}
+.sky-rooms button:not([aria-pressed=true]) span {display:none;}
+.sky-focus-btn {padding:5px 12px;}.sky-focus-btn.is-on {color:#f6d594!important;}
+.sky-caption {position:absolute;left:clamp(16px,3vw,48px);bottom:clamp(86px,9vw,115px);color:var(--ivory);pointer-events:none;}
+.sky-caption p {display:flex;gap:9px;align-items:center;margin:0 0 6px;font-size:11px;letter-spacing:.13em;text-transform:uppercase;text-shadow:0 1px 4px #27302a;}
+.sky-caption i {width:28px;height:1px;background:currentColor;}
+.sky-studio .sky-caption h2 {margin:0;color:inherit;font:normal clamp(38px,5.4vw,82px)/1.07 Georgia,'Songti SC',SimSun,serif;letter-spacing:-.043em;text-shadow:0 2px 12px #24292160;}
+.sky-panel {color-scheme:light;position:absolute;z-index:3;inset:auto clamp(12px,3vw,48px) 85px auto;width:min(338px,calc(100% - 24px));max-height:calc(100% - 110px);overflow:auto;overscroll-behavior:contain;border:1px solid #eeece2;border-radius:16px;background:#faf8f0;color:#292e29;padding:16px 19px;box-shadow:0 12px 48px #171d193f;}
+.sky-panel header {display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #dadbd1;padding-bottom:7px;margin-bottom:12px;}
+.sky-panel h3 {margin:0;font:normal 24px/1.15 Georgia,'Songti SC',serif;color:#262c27;}
+.sky-panel header button:hover {background:#e8e7dc;}.sky-panel p {color:#525b54;font-size:13px;line-height:1.55;margin:.6em 0;}
+.sky-field {display:grid;gap:5px;margin:12px 0;font-size:13px;}.sky-field>span,.sky-toggle {display:flex;justify-content:space-between;align-items:center;gap:8px;}.sky-field output {font-size:12px;font-variant-numeric:tabular-nums;color:#5a645b;}.sky-field input {width:100%;accent-color:#53654d;height:24px;}
+.sky-panel select,.sky-coords input {box-sizing:border-box;width:100%;min-width:0;background:#fffdf7;border:1px solid #b9bdb2;border-radius:7px;color:#252a25;padding:7px 8px;}
+.sky-coords {display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px;}.sky-coords input {display:block;margin:4px 0;}
+.sky-inline,.sky-export button {background:none;border:0;text-decoration:underline;text-underline-offset:3px;color:inherit;padding:5px 0;}
+.sky-toggles {border-top:1px solid #d6d9cd;margin-top:12px;padding-top:5px;}.sky-toggle {min-height:44px;font-size:13px;}.sky-toggle input {width:18px;height:18px;accent-color:#506549;}
+.sky-length {display:flex;gap:6px;margin:8px 0;}.sky-length button,.sky-major {min-height:38px;border:1px solid #c5c8bb;background:#fffdf6;color:#293028;border-radius:7px;padding:6px 9px;}.sky-length button {flex:1;}.sky-length [aria-pressed=true],.sky-panel .sky-major {background:#344536;color:#fffdf6;}.sky-major {width:100%;margin-top:9px;}
+.sky-clock,.sky-fallback,.sky-export,.sky-toast {position:absolute;z-index:2;background:#262d29e8;color:var(--ivory);border-radius:8px;padding:7px 12px;}
+.sky-clock {top:82px;right:clamp(16px,3vw,48px);font-size:18px;font-variant-numeric:tabular-nums;}.sky-fallback {top:82px;left:clamp(16px,3vw,48px);font-size:12px;}
+.sky-export,.sky-toast {max-width:85%;left:50%;top:20px;transform:translateX(-50%);text-align:center;}.sky-export {display:flex;align-items:center;gap:12px;}.sky-toast {z-index:4;}
+.sky-progress {position:absolute;bottom:0;left:0;right:0;height:3px;background:#575e4f55;}.sky-progress i {display:block;height:100%;background:#fbdfa7;transform-origin:left;}
+.kt-kannmu-skylight.sky-immersed > .kt-header {display:none;}
+.kt-kannmu-skylight.sky-immersed .kt-main {width:100%;padding-top:0;}
+.kt-kannmu-skylight.sky-immersed .sky-studio {height:100vh;height:100dvh;min-height:0;border-radius:0;}
+.sky-imprint .sky-icon {display:inline-flex;align-items:center;justify-content:center;min-height:40px;min-width:40px;border:1px solid #fff4;border-radius:10px;background:#282c29de;color:#fffbef;margin-right:3px;}
+@media (max-width:380px){.sky-imprint {gap:4px;}.sky-imprint>svg {display:none;}.sky-imprint {font-size:10px;}.sky-bottom .sky-session button,.sky-bottom .sky-rooms button{min-width:30px;padding:4px;}.sky-bottom .sky-rooms,.sky-bottom .sky-session {padding:2px;gap:0;}}
+.sky-studio:fullscreen {width:100%;height:100%;max-height:none;border-radius:0;}
+@media (max-width:600px){.kt-kannmu-skylight .kt-main{width:calc(100% - 12px);padding-top:6px;}.sky-studio{height:clamp(510px,80svh,870px);border-radius:11px;}.sky-rooms button{padding-inline:7px;}.sky-rooms button span{display:none!important;}.sky-bottom,.sky-top{left:10px;right:10px;gap:5px;}.sky-studio :is(.sky-tools,.sky-session,.sky-rooms) button{min-width:35px;min-height:40px;}.sky-focus-btn{padding-inline:7px;}.sky-panel{right:10px;bottom:75px;}.sky-caption{bottom:83px;}.sky-caption h2{font-size:43px;}.sky-clock,.sky-fallback{top:73px;}}
+@media(max-width:355px){.sky-focus-btn span{display:none;}.sky-session,.sky-rooms{gap:0;}}
+@media(max-height:460px) and (orientation:landscape){.sky-studio{height:85svh;min-height:240px;}.sky-caption{bottom:69px;}.sky-caption h2{font-size:31px;}.sky-panel{top:7px;bottom:65px;max-height:none;}}
+@media(prefers-reduced-motion:reduce){.sky-studio .sky-hud{transition:none;}}

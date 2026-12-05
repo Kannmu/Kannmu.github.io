@@ -9,7 +9,7 @@ const origin = 'https://kannmu.top';
 const key = 'kannmu:language';
 const detectedKey = 'kannmu:detected-language';
 
-function visit(path, { country = 'US', saved = null, query = false, offline = false, chinese = '/zh/tools/', session = new Map() } = {}) {
+function visit(path, { country = 'US', saved = null, query = false, offline = false, browser = null, chinese = '/zh/tools/', session = new Map() } = {}) {
   const storage = new Map(saved ? [[key, saved]] : []);
   const changes = [];
   const requests = [];
@@ -20,7 +20,7 @@ function visit(path, { country = 'US', saved = null, query = false, offline = fa
   let click, notify;
   const root = { lang: path.startsWith('/zh/') ? 'zh-CN' : 'en' };
   runInNewContext(program, {
-    URL, AbortSignal, location,
+    URL, AbortSignal, location, navigator: { languages: [browser] },
     localStorage: {
       getItem: (name) => storage.get(name),
       setItem: (name, value) => storage.set(name, value),
@@ -37,7 +37,7 @@ function visit(path, { country = 'US', saved = null, query = false, offline = fa
     },
     document: {
       documentElement: root,
-      currentScript: { dataset: {}, hasAttribute: (name) => name === 'data-locale-query' && query },
+      currentScript: { dataset: {}, hasAttribute: (name) => (name === 'data-locale-query' && query) || (name === 'data-locale-browser' && !!browser) },
       querySelector: (selector) => {
         if (selector.includes('zh-CN')) return chinese ? { href: origin + chinese } : null;
         return { href: `${origin}/tools/` };
@@ -142,4 +142,12 @@ test('query-based tools honor explicit URLs and remember in-place language switc
   late.switchInPlace('en');
   await settle();
   assert.deepEqual(late.changes, []);
+});
+
+test('offline tools use local language without a lookup and preserve shared fragments', () => {
+  const local = visit('/tools/dial/#dial=a', { browser: 'zh-CN', chinese: '/tools/dial/zh/' });
+  assert.deepEqual(local.requests, []);
+  assert.deepEqual(local.changes, ['/tools/dial/zh/#dial=a']);
+  assert.deepEqual(visit('/tools/dial/', { browser: 'zh', saved: 'en' }).changes, []);
+  assert.deepEqual(visit('/tools/dial/', { browser: 'de-DE' }).requests, []);
 });

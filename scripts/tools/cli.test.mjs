@@ -101,6 +101,31 @@ test('scaffold and publish multiple native tools, keeping workspaces private', (
   run(['check']);
 });
 
+test('offline native builds include both languages and invalidate the worker after module edits', t => {
+  const { app, web, run, metadata } = fixture(t);
+  run(['new', 'offline-test']);
+  metadata('offline-test');
+  put(join(app('offline-test'), 'build.json'), { driver: 'native', offline: true });
+  for (const size of [192, 512]) put(join(app('offline-test'), `assets/install-${size}.png`), 'test');
+  const module = join(app('offline-test'), 'assets/engine.mjs');
+  put(module, 'export const version = 1;');
+  run(['publish', 'offline-test']);
+  const path = web('offline-test');
+  const old = read(join(path, 'sw.js'));
+  assert.ok(old.includes('./app/assets/engine.mjs'));
+  for (const [lang, suffix] of [['en',''], ['zh-CN','zh/']]) {
+    const manifest = suffix ? 'manifest.zh.webmanifest' : 'manifest.webmanifest';
+    const html = read(join(path, suffix, 'index.html'));
+    assert.ok(html.includes(manifest) && html.includes('tool_entry: "/tools/offline-test/app/app.js"'));
+    const m = JSON.parse(read(join(path, manifest)));
+    assert.equal(m.lang, lang); assert.equal(m.start_url, './' + suffix);
+    assert.ok(m.icons.every(i => existsSync(join(path, i.src))));
+  }
+  put(module, 'export const version = 2;'); run(['publish', 'offline-test']);
+  assert.notEqual(read(join(path, 'sw.js')), old);
+  run(['check']);
+});
+
 test('publishing does not replace a localized app or discard either route', (t) => {
   const { app, web, run, metadata, publishCustom } = fixture(t);
   metadata('path-tool');

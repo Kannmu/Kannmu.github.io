@@ -26,6 +26,8 @@ def check_rendered(browser, base):
     catalog = json.loads((DOCS / "_data" / "tools.json").read_text(encoding="utf-8"))
     guides = yaml.safe_load((DOCS / "_data" / "tool_guides.yml").read_text(encoding="utf-8"))
     tools = catalog["tools"] + catalog["unlisted"]
+    # Native tools author guides alongside copy in their catalog entry; other shells use YAML.
+    guides.update({tool['id']: tool['guide'] for tool in tools if tool.get('guide')})
     assert set(guides) <= {tool["id"] for tool in tools}
     page = browser.new_page(java_script_enabled=False, service_workers="block")
     page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(base + "/") else route.abort())

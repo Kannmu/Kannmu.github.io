@@ -284,6 +284,138 @@
       "description": "在本地排序、预览和合并文本、Word、代码与 JSON 文件，支持 Markdown、TXT、DOCX、JSON 和 JSONL 导出。",
       "tags": ["Markdown", "TXT", "DOCX", "JSON", "JSONL", "merge text files", "文本合并", "文件排序"], "access": "浏览器本地运行",
       "machine": { "summary": "Sort and merge text, source code, DOCX, JSON and JSON Lines in the browser. Full line-numbered previews, clipboard import, heading and separator options, and optional offline use.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "name": "Kannmu Dial 物理手感决策盘",
+      "group": "games",
+      "subgroup": "simulators",
+      "category": "决策转盘",
+      "mark": "KD",
+      "description": "外卖、奶茶、周末活动怎么选？从场景词库抽取选项，或做一张自己的加权转盘。",
+      "tags": [
+        "Decision wheel",
+        "Random picker",
+        "Weighted spinner",
+        "Takeout",
+        "选择转盘",
+        "外卖"
+      ],
+      "access": "浏览器本地运行",
+      "copy": {
+        "name": "Kannmu Dial — Decision Wheel",
+        "description": "Spin to pick takeout, a movie or whose turn it is. Build a wheel with your own choices, adjust the odds and share it with friends.",
+        "zh": {
+          "name": "Kannmu Dial 物理手感决策盘",
+          "description": "外卖吃什么、电影看哪类、今天轮到谁？拨动转盘选一个，也可以放入自己的选项、调整概率，分享给朋友。"
+        }
+      },
+      "guide": {
+        "en": {
+          "intro": "Each slice is a choice. The orange pointer picks the slice that stops beneath it; wider slices have a better chance.",
+          "steps": [
+            "Choose a scenario, then tap the center or flick the rim in either direction. Think again removes this result and spins the rest.",
+            "Open Word bag to change the draw size or tap choices directly. Paste comma- or line-separated choices anywhere on the wheel. Long lists start with 8; New batch draws fresh choices first.",
+            "Open Mode to adjust the odds, start Last one standing, save a bag on this device or share the current wheel by link."
+          ]
+        },
+        "zh-CN": {
+          "intro": "每个扇区代表一个选项。停下时，橙色指针指到哪一格，就选哪一个；格子越宽，越容易选中。",
+          "steps": [
+            "选一个场景，点击盘心或沿盘边向任一方向甩动。左滑结果或点「再想想」，即可剔除它并重转。",
+            "打开「编辑词袋」，点选词条或改变抽取数量，盘面立刻更新。也可在转盘任意位置粘贴用换行、逗号或顿号分隔的名单。长名单先抽 8 个，「换一批」优先换未上盘的。",
+            "打开「模式」，可调整权重、开始淘汰赛、将词袋保存在本机，或用链接分享当前盘面。"
+          ]
+        }
+      },
+      "id": "kannmu-dial"
+    },
+    {
+      "name": "Kannmu Skylight",
+      "group": "generative",
+      "subgroup": "procedural-design",
+      "category": "建筑光影",
+      "mark": "SK",
+      "description": "看日光缓缓穿过四间素白建筑，用一道移动的光陪伴专注，也可把此刻保存成 4K PNG。",
+      "tags": [
+        "Daylight",
+        "Ambient focus",
+        "Architecture",
+        "WebGL2",
+        "日光",
+        "建筑光影",
+        "专注计时"
+      ],
+      "access": "浏览器本地运行",
+      "copy": {
+        "name": "Kannmu Skylight",
+        "description": "Explore daylight in four quiet architectural rooms. Set the sun by hand, follow local daylight or let a moving patch of light mark a focus session. Save a 4K PNG of any room.",
+        "zh": {
+          "name": "Kannmu Skylight 素光窗",
+          "description": "看日光穿过四间素白建筑。可以亲手拨日、跟随本地日光，或让光线代替专注倒计时；喜欢的画面可保存为 4K PNG。"
+        }
+      },
+      "guide": {
+        "en": {
+          "intro": "Skylight is a quiet room for watching light or keeping time without a ticking countdown.",
+          "steps": [
+            "Choose a room. Drag sideways to move the sun and up or down for wind and cloud. In Studio controls, adjust the slats or choose Local daylight.",
+            "Choose Focus and a session length. The light crosses the room; an optional bowl tone marks the end. Space pauses motion without stopping the session.",
+            "Move, tap or press Tab to reveal the controls. Press F for fullscreen, or choose Save 4K print for a clean PNG without controls."
+          ]
+        },
+        "zh-CN": {
+          "intro": "素光窗让你在一间安静的房间里看日光，也能用光线代替跳动的数字来计时。",
+          "steps": [
+            "选择房间，左右拖动拨日，上下拖动调节风和云。打开工作室设置，可转动百叶或切换本地日光。",
+            "在「专注」中选择时长并开始，让日光穿过房间，可在结束时听到一声钵音。按空格只暂停光影，不停止计时。",
+            "移动指针、轻点或按 Tab 可唤回控件。按 F 进入全屏，或用「保存 4K 画面」下载不含界面的 PNG。"
+          ]
+        }
+      },
+      "id": "kannmu-skylight"
+    },
+    {
+      "name": "kannmu-vector",
+      "group": "generative",
+      "subgroup": "image-generation",
+      "category": "矢量绘图",
+      "mark": "KV",
+      "description": "在无限画布上绘制贝塞尔曲线和几何图形，编辑节点、图层与布尔形状，保存可继续编辑的 SVG 工程。",
+      "tags": [
+        "矢量绘图",
+        "SVG",
+        "钢笔工具",
+        "贝塞尔曲线",
+        "矢量网格"
+      ],
+      "access": "浏览器本地运行",
+      "copy": {
+        "name": "Kannmu Vector",
+        "description": "Draw and edit vector paths on an infinite canvas, combine shapes, and export SVG, PNG or PDF without uploading your artwork.",
+        "zh": {
+          "name": "Kannmu Vector 极速矢量绘板",
+          "description": "在无限画布上绘制和编辑矢量路径，组合形状，并在本机导出 SVG、PNG 或 PDF。"
+        }
+      },
+      "guide": {
+        "en": {
+          "intro": "Build a drawing from shapes, lines and points. The white page marks the export area.",
+          "steps": [
+            "Choose a shape and drag on the canvas. For curves, choose Pen, click for corners and drag for smooth points. Press Enter to finish.",
+            "Select a shape to move it or change its colors. Double-click to edit points; hold Shift to select several objects, then combine them in Commands.",
+            "Use Export for an image or PDF. Choose Save project in Commands for a .kvec.svg file you can open and edit again."
+          ]
+        },
+        "zh-CN": {
+          "intro": "把形状、线条和点拼成一幅矢量画。白色页面标出整图导出的范围。",
+          "steps": [
+            "选择形状后在画布上拖动。要绘制曲线，选择钢笔：单击画尖角，拖动形成平滑锚点，按 Enter 结束。",
+            "选中图形即可移动或改色，双击编辑锚点。按住 Shift 多选，再从命令菜单组合形状。",
+            "点击导出得到图片或 PDF。要继续编辑，可在命令菜单中保存 .kvec.svg 工程文件。"
+          ]
+        }
+      },
+      "id": "kannmu-vector"
     }
   ],
   "unlisted": [

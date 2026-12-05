@@ -2,6 +2,7 @@ import {
   copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync,
   readdirSync, readFileSync, renameSync, rmSync, writeFileSync,
 } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { dirname, extname, join, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -116,8 +117,31 @@ function npmBuild(app, output) {
   if (result.error || result.status !== 0) fail(`Build failed in ${app}. Install its dependencies with npm ci first. ${result.error || ''}`);
 }
 
-function nativeBuild(app, output, tool) {
+function nativeOffline(output, tool) {
+  const icons = [192, 512].map(size => ({ src: `app/assets/install-${size}.png`, sizes: `${size}x${size}`, type: 'image/png' }));
+  for (const { src } of icons) if (!existsSync(join(output, src))) fail(`Missing install icon: ${src}`);
+  for (const [lang, suffix] of nativeLocales) {
+    const copy = lang === 'en' ? tool.copy : tool.copy.zh;
+    write(join(output, suffix ? 'manifest.zh.webmanifest' : 'manifest.webmanifest'), JSON.stringify({
+      id: './', name: copy.name, short_name: copy.name, description: copy.description,
+      lang, start_url: `./${suffix}`, scope: './', display: 'standalone',
+      background_color: '#eceae3', theme_color: '#424840', icons,
+    }));
+  }
+  const files = readdirSync(output, { recursive: true }).filter(p => lstatSync(join(output, p)).isFile()).sort();
+  const hash = createHash('sha256');
+  for (const p of files) hash.update(p.replaceAll('\\', '/')).update(readFileSync(join(output, p)));
+  const assets = files.filter(p => !p.endsWith('index.html')).map(p => `./${p.replaceAll('\\', '/')}`);
+  write(join(output, 'sw.js'), text(join(templates, 'native-offline.js')).replace('/* ASSETS */ []', JSON.stringify(assets))
+    .replace('__BUILD__', hash.digest('hex').slice(0, 16)));
+}
+
+function nativeBuild(app, output, tool, offline) {
   const style = existsSync(join(app, 'style.css'));
+  // /tools/:id/assets/* is immutable on the CDN and reserved for hashed bundles.
+  const prefix = offline ? 'app/' : '';
+  const appOutput = join(output, prefix);
+  mkdirSync(appOutput, { recursive: true });
   const base = toolUrl(tool);
   if (!tool.copy || !tool.guide) fail(`Native tool requires bilingual copy and guide in tool.json: ${tool.id}`);
   for (const [lang, suffix] of nativeLocales) {
@@ -126,15 +150,17 @@ function nativeBuild(app, output, tool) {
       layout: 'standalone-tool', tool_native: true, tool_id: tool.id, lang,
       permalink: base + suffix, title: copy.name, description: copy.description,
       tool_js: '/tools/shared/boot.js', tool_js_version: 'tool_boot_js',
-      ...(style ? { tool_css: base + 'style.css' } : {}),
+      ...(offline ? { tool_offline: true, tool_entry: base + prefix + 'app.js', tool_manifest: base + (suffix ? 'manifest.zh.webmanifest' : 'manifest.webmanifest') } : {}),
+      ...(style ? { tool_css: base + prefix + 'style.css' } : {}),
     };
     const yaml = Object.entries(fields).map(([key, value]) => `${key}: ${key === 'layout' ? value : JSON.stringify(value)}`).join('\n');
     write(join(output, suffix, 'index.html'), `---\n${yaml}\n---\n`);
   }
-  copyFileSync(join(app, 'main.js'), join(output, 'app.js'));
-  if (style) copyFileSync(join(app, 'style.css'), join(output, 'style.css'));
+  copyFileSync(join(app, 'main.js'), join(appOutput, 'app.js'));
+  if (style) copyFileSync(join(app, 'style.css'), join(appOutput, 'style.css'));
   const assets = join(app, 'assets');
-  if (existsSync(assets)) cpSync(assets, join(output, 'assets'), { recursive: true });
+  if (existsSync(assets)) cpSync(assets, join(appOutput, 'assets'), { recursive: true });
+  if (offline) nativeOffline(output, tool);
 }
 
 function build(app, output, tool) {
@@ -147,7 +173,7 @@ function build(app, output, tool) {
   if (driver !== 'native' && !existsSync(existing) && (!existsSync(config) || readJson(config).shell !== 'custom')) {
     fail(`New tools use the shared native shell. For a reviewed custom app, set shell: "custom" with its driver in build.json: ${tool.id}`);
   }
-  if (driver === 'native') nativeBuild(app, output, tool);
+  if (driver === 'native') nativeBuild(app, output, tool, existsSync(config) && readJson(config).offline === true);
   else if (driver === 'vite') npmBuild(app, output);
   else if (driver === 'prebuilt') cpSync(join(app, 'dist'), output, { recursive: true });
   else if (driver === 'tailwind-page') {
