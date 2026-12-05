@@ -64,10 +64,10 @@ fn density(s:Shape,q:vec3f,weld:vec3<bool>)->f32{
   let bevel=select(BEVEL,.015,k==8u);
   let boundary=select(s.c.xyz-h<=vec3f(0.),s.c.xyz+h>=vec3f(4.),q>=vec3f(0.));
   let rounded=max(outer,sdBox(b+select(vec3f(bevel),vec3f(0.),boundary))-bevel);
-  if(k==1u||k==2u){let cross=select(q.x,q.z,k==2u);let sag=min(1.28,arg*.82);let arc=(arg*arg+sag*sag)/(2.*sag);
-    let rise=max(0.,p.y-(s.c.y+h.y-.08-arc));
-    var hole=min(arg-abs(cross),arc-length(vec2f(cross,rise)));
-    if(h.z>1.8){hole=max(hole,min(arg-abs(q.z),arc-length(vec2f(q.z,rise))));}
+  if(k==1u||k==2u){let cross=select(q.xz,q.zx,k==2u);
+    let rise=max(0.,q.y-h.y+.32+arg);
+    var hole=arg-length(vec2f(cross.x,rise));
+    if(h.x==2.&&h.z==2.){hole=max(hole,arg-length(vec2f(cross.y,rise)));}
     return -smoothUnion(-rounded,-hole,BEVEL);
   }
   if(k==13u){let t=select(vec3f(0,0,.032),vec3f(.032,0,0),h.x<h.z);let body=sdBox(b+t);
@@ -84,6 +84,13 @@ fn under(v:f32,d:f32)->vec2f{
   let t=-v/d;return select(vec2f(t,INF),vec2f(-INF,t),d>0.);
 }
 fn intersectSpan(a:vec2f,b:vec2f)->vec2f{return vec2f(max(a.x,b.x),min(a.y,b.y));}
+// Away from a second bevelled edge, a dressed slab coincides with its
+// bounding box. Ignore clipped lattice edges just as density() does.
+fn slabFlat(s:Shape,q:vec3f)->bool{
+  let h=s.h.xyz;let clip=select(s.c.xyz-h<=vec3f(0.),s.c.xyz+h>=vec3f(4.),q>=vec3f(0.));
+  let edge=(abs(q)>h-vec3f(BEVEL+.0008))&!clip;
+  return !any(edge&edge.yzx);
+}
 fn section(s:Shape,q:vec3f,v:vec3f,span:vec2f)->f32{
   if(s.c.w==4.||s.c.w==18.){
     let p=q+s.c.xyz;let base=s.h.w;let slope=p.y-(base+4.-p.z);let dy=v.y+v.z;
@@ -100,7 +107,17 @@ fn section(s:Shape,q:vec3f,v:vec3f,span:vec2f)->f32{
     }
     return best;
   }
-  if(s.c.w==0.||s.c.w==7.){return span.x;}
+  if(s.c.w==0.||s.c.w==7.||(s.c.w==9.&&slabFlat(s,fma(v,vec3f(span.x),q)))){return span.x;}
+  if(s.c.w==1.||s.c.w==2.){
+    // The open half-cylinder plus its straight throat is convex. A clipped
+    // segment with both endpoints inside it cannot hit the spandrel.
+    let a=fma(v,vec3f(span.x),q);let b=fma(v,vec3f(span.y),q);
+    let spring=s.h.y-.32-s.h.w;let rise=max(vec2f(0.),vec2f(a.y,b.y)-spring);
+    let cross=select(vec2f(a.x,b.x),vec2f(a.z,b.z),s.c.w==2.);
+    let rr=s.h.w*s.h.w;
+    if(all(cross*cross+rise*rise<vec2f(rr))){return INF;}
+    if(s.h.x==2.&&s.h.z==2.){let other=select(vec2f(a.z,b.z),vec2f(a.x,b.x),s.c.w==2.);if(all(other*other+rise*rise<vec2f(rr))){return INF;}}
+  }
   var t=span.x;
   for(var n=0u;n<96u;n++){
     let d=density(s,fma(v,vec3f(t),q),vec3<bool>(false));
@@ -152,7 +169,7 @@ fn clipJoin(h:Hit,p:vec3f,u:vec3f,reverse:u32,water:bool,i:u32,edge:bool)->u32{
 fn normal(h:Hit,rd:vec3f)->vec3f{
   let s=dressed(shapes[h.op],h.word);let q=h.q;let e=vec2f(.0004,0);let reverse=inverseWord(h.word);let p=q+s.c.xyz;
   let edge=min(p,4.-p)<vec3f(.0008);let clip=clipAxes(s,q,edge);
-  if((s.c.w==0.||s.c.w==7.)&&h.t>.0012&&!any(clip&edge)){
+  if((s.c.w==0.||s.c.w==7.||(s.c.w==9.&&slabFlat(s,q)))&&h.t>.0012&&!any(clip&edge)){
     let axis=select(vec3f(0.),sign(q),clip);let n=spin(axis,reverse);
     if(dot(axis,axis)==1.&&dot(n,rd)<-.0001){return n;}}
   var weld=vec3<bool>(false);if(any(clip)){let u=turn(p,reverse);

@@ -1,5 +1,6 @@
 import {ALL,OPEN_CEILING,BYTE_ROWS,ARC_ROWS,SPARSE_ROWS,STATES,WORDS} from './world-native-rules.js';
-import {OPPOSITE} from './world-native-grid.js';
+import {materialField} from './world-native-macro.js';
+import {OPPOSITE,FACE} from './world-native-grid.js';
 import {at,unit} from './world-native-hash.js';
 const lowIndex=b=>31-Math.clz32(b&-b);
 const stamp=new Uint32Array(SPARSE_ROWS.length);let epoch=0;
@@ -11,15 +12,15 @@ function project(src,atWord,d,out,live,used){
 }
 const traits=STATES.map(s=>{
   const n=[0,0,0,0];for(const k of s.corners)n[k]++;
-  let coherence=0;for(let i=0;i<8;i++)for(const d of [1,2,4])if(!(i&d)&&s.corners[i]===s.corners[i|d]&&s.corners[i]!==1)coherence+=d===4?.36:.68;
+  let coherence=0;for(let i=0;i<8;i++)for(const d of [1,2,4])if(!(i&d)&&s.corners[i]===s.corners[i|d]&&s.corners[i]!==1)coherence+=d===4?.71:.68;
   return {n,role:s.role,coherence};
 });
 export function prior(fields){
-  const [stone,space,water,flight]=fields,logs=[.27+1.4*(space-.5),.05,-.62+2.35*(stone-.5),-.95+2.7*(water-.5)];
+  const [court,arcade,cistern,terrace]=fields,logs=[-.27+1.35*(court-.5),.05,.38+1.25*(arcade-.5),-.18+1.8*(cistern-.5)];
   const w=new Float64Array(STATES.length),wl=new Float64Array(w.length);
   for(let i=0;i<w.length;i++){
     const {n,role,coherence}=traits[i];let l=coherence;for(let j=0;j<4;j++)l+=n[j]*logs[j];
-    const f=role==='stair'||role==='landing'?.05+.25*flight:role==='lantern'||role==='skylight'?.095:role==='vault'?.60:role==='air'?4:1;
+    const f=role==='stair'||role==='landing'?.32+1.05*terrace:role==='lantern'||role==='skylight'?.06:role==='vault'?2:role==='arcade'||role==='enfilade'?2+2*arcade:role==='loggia'?2+2*court:role==='waterhall'?2+3*cistern:1;
     w[i]=Math.exp(l)*f;wl[i]=w[i]*Math.log(w[i]);
   }
   const measured=ids=>{let sum=0,sl=0,count=0;for(let i=0;i<w.length;i++)if(ids[i>>>5]&(1<<(i&31))){sum+=w[i];sl+=wl[i];count++;}return {sum,count,H:Math.log(sum)-sl/sum};};
@@ -27,12 +28,27 @@ export function prior(fields){
 }
 // Queue-based arc consistency on a single rectangular feature. Recording
 // changed words instead of whole boards bounds the cost of a failed choice.
-export function* structuralWave({lengths,locked,seed,origin,weights,stats,boundary=false}){
-  const arc=d=>d<4&&boundary?6+d:d;
+const envelopeCache=new Map();
+function envelope(material,x,y,z,boundary){
+  const corners=Array.from({length:8},(_,q)=>material(x+(q&1),y+(q>>2),z+(q>>1&1)));
+  let seats=0;
+  if(corners.slice(0,4).every(m=>m&9))for(let d=0;d<4;d++){
+    const [dx,,dz]=FACE[d];for(let q=0;q<4;q++)if(!(material(x+dx+(q&1),y,z+dz+(q>>1))&9))seats|=1<<d;
+  }
+  const throat=!boundary||corners.every(m=>m===2);
+  const key=corners.join(',')+':'+seats+':'+Number(throat);
+  let bits=envelopeCache.get(key);if(!bits){bits=new Uint32Array(WORDS);
+    for(const s of STATES)if(!(s.anchorMask&~seats)&&(throat||s.faces[4]<256&&s.faces[5]<256)&&s.corners.every((k,q)=>corners[q]&(1<<k)))bits[s.id>>>5]|=1<<(s.id&31);
+    envelopeCache.set(key,bits);
+  }return bits;
+}
+export function* structuralWave({lengths,locked,seed,origin,weights,stats,boundary}){
+  const material=boundary===undefined?null:materialField(seed);
+  const arc=d=>d;
   const [nx,ny,nz]=lengths,n=nx*ny*nz,neighbors=new Int16Array(n*6).fill(-1),initial=new Uint32Array(n*WORDS);
   for(let i=0;i<n;i++){
     const x=i%nx,z=Math.floor(i/nx)%nz,y=Math.floor(i/(nx*nz)),o=i*WORDS;
-    initial.set(boundary&&ny===1?OPEN_CEILING:ALL,o);const nb=[z?i-nx:-1,x+1<nx?i+1:-1,z+1<nz?i+nx:-1,x?i-1:-1,y+1<ny?i+nx*nz:-1,y?i-nx*nz:-1];
+    initial.set(material?envelope(material,origin[0]+x,origin[1]+y,origin[2]+z,boundary):ALL,o);const nb=[z?i-nx:-1,x+1<nx?i+1:-1,z+1<nz?i+nx:-1,x?i-1:-1,y+1<ny?i+nx*nz:-1,y?i-nx*nz:-1];
     for(let d=0;d<6;d++){neighbors[6*i+d]=nb[d];if(nb[d]>=0)continue;const s=locked(x,y,z,d);if(s<0)continue;const row=ARC_ROWS[s][arc(OPPOSITE[d])];for(let w=0;w<WORDS;w++)initial[o+w]&=row[w];}
   }
   const {w,wl}=weights,domain=new Uint32Array(initial.length),entropy=new Float64Array(n),sums=new Float64Array(n),count=new Uint16Array(n),only=new Uint16Array(n),jitter=new Float64Array(n);

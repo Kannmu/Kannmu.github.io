@@ -1,6 +1,6 @@
 import {KIT_MODULES,KIT_WATER,describe,transformSignature,transformDir,transformPorts} from './kit-catalog.js';
 import {tileId,tileTurn,tileMirror,tileMicro} from './world-native-grid.js';
-const kinds={passage:'street',hall:'street',arcade:'gallery',mass:'solid',corbel:'solid',vault:'gallery',lightwell:'court',water:'canal',skylight:'court',lantern:'gallery'};
+const kinds={loggia:'gallery',enfilade:'gallery',waterhall:'canal',passage:'street',hall:'street',arcade:'gallery',mass:'solid',corbel:'solid',vault:'gallery',lightwell:'court',water:'canal',skylight:'court',lantern:'gallery'};
 const library=[];
 // Geometry, maps and collision inspection never import the constraint tables.
 export function decodeTile(word,x,y,z){

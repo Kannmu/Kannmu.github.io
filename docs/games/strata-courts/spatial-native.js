@@ -26,6 +26,9 @@ function spineField(op,x,z,lo,hi,w){
   if(k===1||k===2){
     // The arch opening narrows towards the ceiling. Minimise its intersection
     // with the increasing upper clipping plane on the top half of the box.
+    // Below the soffit the aperture decreases monotonically. If the spine
+    // ends in the lower half, H already gave its closest intrados contact.
+    if(H<=cy)return value;
     let a=clamp(cy,L,H),b=H;
     for(let i=0;i<16;i++){const u=(2*a+b)/3,v=(a+2*b)/3,du=at(u),dv=at(v);value=Math.min(value,du,dv);if(du<dv)b=v;else a=u;}
   }
@@ -54,6 +57,12 @@ function recipeHit(w,X,Y,Z,dx,dy,dz,limit,skipPiers){
         if(L<=H+1e-10)best=Math.min(best,L);
       }
       continue;
+    }
+    if(k===1||k===2){
+      const radius=primitives[i+7],spring=primitives[i+5]-.32-radius;
+      const inHole=(q,v,t)=>(q+v*t)**2+Math.max(0,Qy+dy*t-spring)**2<radius*radius;
+      const through=(q,v)=>inHole(q,v,L)&&inHole(q,v,H);
+      if((k===1?through(Qx,vx):through(Qz,vz))||primitives[i+4]===2&&primitives[i+6]===2&&(k===1?through(Qz,vz):through(Qx,vx)))continue;
     }
     let t=L;for(let it=0;it<160&&t<=H+1e-10;it++){
       const d=primitiveDistance(op,x+vx*t,Y+dy*t,z+vz*t,w);if(d<=EPS){best=Math.min(best,t);break;}t+=d;
