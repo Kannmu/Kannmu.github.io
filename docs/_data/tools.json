@@ -284,6 +284,14 @@
       "description": "在本地排序、预览和合并文本、Word、代码与 JSON 文件，支持 Markdown、TXT、DOCX、JSON 和 JSONL 导出。",
       "tags": ["Markdown", "TXT", "DOCX", "JSON", "JSONL", "merge text files", "文本合并", "文件排序"], "access": "浏览器本地运行",
       "machine": { "summary": "Sort and merge text, source code, DOCX, JSON and JSON Lines in the browser. Full line-numbered previews, clipboard import, heading and separator options, and optional offline use.", "context": "llms.txt", "data": "data.json" }
+    },
+    {
+      "id": "tactile-field", "name": "Tactile Field", "group": "games", "subgroup": "simulators", "category": "Touch toys", "mark": "TF",
+      "description": "Turn a dial, stir a box of beads, or press a soft pad. Each toy looks, moves and sounds different.",
+      "tags": ["Touch toys", "Sound", "Relaxation", "感官玩具"], "access": "Runs in your browser",
+      "localized_urls": { "zh-CN": "/tools/tactile-field/zh/" },
+      "copy": { "name": "Tactile Field", "description": "Turn a dial, stir a box of beads, or press a soft pad. Each toy looks, moves and sounds different.", "zh": { "name": "触场", "description": "转旋钮、搅一盒珠子，或按按软泡。每件玩具的样子、手感和声音都不同。", "category": "感官玩具", "access": "浏览器本地运行" } },
+      "machine": { "summary": "Play with six browser-made touch toys: turn a dial, sweep a magnetic field, stir beads, flick a chain, pop soft pads, or move light around a small room.", "context": "llms.txt", "data": "info.json" }
     }
   ],
   "unlisted": [
