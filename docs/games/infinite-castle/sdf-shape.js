@@ -177,7 +177,7 @@ for(const {family,sockets} of shapes){
     }
     const body=Math.min(stem===1.55?.218:.295,...columns.map(([x,z,r])=>Math.hypot(x-.92,z-1)-r-.004));
     const cap=body*.82;
-    fixture([.92,(stem+1.23)*.5,1.0],[.015,(stem-1.23)*.5,.015],BRASS,0,1);
+    fixture([.92,(stem+1.23)*.5,1.0],[.012,(stem-1.23)*.5,.012],BRASS,0,1);
     for(const [lo,hi,r,m] of [[.25,.285,cap*.62,BRASS],[.285,.325,cap,WOOD],[.325,.37,cap*1.05,LACQUER],
       [.37,1.11,body,LAMP],[1.11,1.157,cap*1.05,LACQUER],[1.157,1.195,cap,WOOD],[1.195,1.23,cap*.65,BRASS]])
       fixture([.92,(lo+hi)*.5,1.0],[r,(hi-lo)*.5,r],m,0,m===LAMP?TURNED:1);
