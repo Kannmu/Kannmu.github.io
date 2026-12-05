@@ -110,12 +110,54 @@ function valueNoise(x, y, z) {
   return mix(mix(row(0, 0), row(1, 0), v), mix(row(0, 1), row(1, 1), v), w);
 }
 
+// A horizontal precinct sets sightlines, not modules. Its axis, proportions,
+// and offset vary by district; crossing bays migrate between storeys. All
+// classes feed weights only. The far field uses the same integer recipe.
+function courtAt(phase,x,y,z){
+  const px=Math.floor(x+phase[0]),pz=Math.floor(z+phase[2]),level=Math.floor(y+phase[1]);
+  const bx=Math.floor(px/16),bz=Math.floor(pz/16),h=hash(bx,phase[1],bz);
+  const sx=px-bx*16-7-((h>>>2)%3),sz=pz-bz*16-7-((h>>>5)%3);
+  const axis=(h&1)*2,across=axis?sz:sx,along=axis?sx:sz;
+  const half=2+((h>>>8)&1),length=5+((h>>>9)&1);
+  if(Math.abs(along)>length||Math.abs(across)>half+1)return null;
+  const rise=(level+(h>>>12&1))&1,section=Math.floor((level+(h>>>12&1))/2);
+  const bay=hash(bx,section,bz,h),crossing=(bay%5)-2;
+  const side=(bay&256)?1:-1;
+  const stair=across===side*(half-1)&&along===crossing-side;
+  const kind=stair?4:Math.abs(across)>=half?3:along===crossing?2:1;
+  return {across,along,kind,axis,rise,section};
+}
+
+const courtDensity=(base,kind)=>kind===1?Math.min(base,-.37):kind===2?.32+.08*base:kind===3?.42+.18*base:kind===4?.40:base;
+export const castleCourtWGSL=`
+fn courtAt(p:vec3f,phase:vec3f)->vec3f {
+  let q=vec3i(floor(p)+phase);let block=vec2i(floor(vec2f(q.xz)/16.));
+  let h=spatialHash(vec3i(block.x,i32(phase.y),block.y),0u);
+  let s=q.xz-block*16-vec2i(7)-vec2i(i32((h>>2)%3u),i32((h>>5)%3u));
+  let a=select(s,s.yx,(h&1u)!=0u);let half=2+i32((h>>8)&1u);let length=5+i32((h>>9)&1u);
+  if(abs(a.y)>length||abs(a.x)>half+1){return vec3f(0.);}
+  let section=(q.y+i32((h>>12)&1u))>>1u;
+  let bay=spatialHash(vec3i(block.x,section,block.y),h);let crossing=i32(bay%5u)-2;
+  let side=select(-1,1,(bay&256u)!=0u);
+  var cellKind=0u;
+  if(a.x==side*(half-1)&&a.y==crossing-side){cellKind=4u;}
+  else if(abs(a.x)>=half){cellKind=3u;}
+  else if(a.y==crossing){cellKind=2u;}
+  else {cellKind=1u;}
+  return vec3f(vec2f(a),f32(cellKind));
+}
+fn courtDensity(base:f32,court:vec3f)->f32 {
+  switch u32(court.z){case 1u:{return min(base,-.37);}case 2u:{return .32+.08*base;}
+  case 3u:{return .42+.18*base;}case 4u:{return .40;}default:{return base;}}
+}`;
+
 export function fieldAt(offsets, x, y, z) {
   const [main, detail, warp] = offsets;
   const bend = valueNoise(.028 * x + warp[0], .018 * y + warp[1], .035 * z + warp[2]);
   const mass = valueNoise(.066 * (x + 7 * bend) + main[0], .022 * y + main[1], .058 * (z - 9 * bend) + main[2]);
   const style = valueNoise(.16 * x + detail[0], .091 * y + detail[1], .13 * z + detail[2]);
   const ledge = valueNoise(.082 * x + warp[2], .21 * y + warp[0], .089 * z + warp[1]);
-  const density = .12 + .79 * mass + .22 * style + .16 * ledge;
-  return { density, hall: density > .39, style };
+  const base = .12 + .79 * mass + .22 * style + .16 * ledge;
+  const court = courtAt(main, x, y, z), density = courtDensity(base, court?.kind ?? 0);
+  return { density, hall: density > .39, style, court };
 }

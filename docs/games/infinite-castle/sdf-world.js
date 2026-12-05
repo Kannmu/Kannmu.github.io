@@ -125,21 +125,32 @@ function verticalFace(seed, field, bx, bz, edgeY) {
 }
 
 function cellWeights(field, [x, y, z]) {
-  const { density, style } = field(x, y, z);
+  const { density, style, court } = field(x, y, z);
+  const kind = court?.kind ?? 0, axis = court?.axis ?? 0, across = court?.across ?? 99, along = court?.along ?? 99;
   const open = [], halls = [], cover = [];
   for (const f of horizontal) {
     const [dx, , dz] = FACE[f], edge = Math.min(density, field(x + dx, y, z + dz).density);
     open[f] = .07 + 2.85 * smooth(-.11, .33, edge);
     halls[f] = .12 + 1.65 * smooth(.08, .55, edge);
     cover[f] = .45 + .62 * smooth(-.35, .50, style);
+    if (kind === 1) { open[f] *= .035; halls[f] *= .04; }
+    if (kind === 2 && f === (axis ? 0 : 4)) { open[f] *= 5; halls[f] *= 4; }
+    if (kind === 3 && f === (axis ? 4 : 0)) { cover[f] *= 4; }
+    if (kind === 4) {
+      const alongFace = axis ? [0, 2].includes(f) : [4, 2].includes(f);
+      if (alongFace) open[f] *= 3;
+      else open[f] *= .22;
+    }
   }
   return {
     open, halls, cover,
     void: 3.8 * Math.exp(-19 * density),
-    gallery: .53 + .77 * smooth(.03, .5, density),
-    hall: .30 + 1.4 * smooth(.16, .55, density),
-    bridge: .84,
-    porch: .44 + .55 * smooth(-.08, .31, density),
+    bridge: .84 * (kind === 2 && Math.abs(across) <= 1 ? 7 : 1),
+    porch: (.44 + .55 * smooth(-.08, .31, density)) * (kind === 3 ? 3.4 : 1),
+    gallery: (.53 + .77 * smooth(.03, .5, density)) * (kind === 1 ? 2.6 : 1),
+    hall: (.30 + 1.4 * smooth(.16, .55, density)) * (kind === 1 ? .12 : 1),
+    'stair-foot': kind === 4 && (court.rise === 0) ? 4.5 : .40,
+    'stair-head': kind === 4 && (court.rise === 1) ? 4.5 : .40,
   };
 }
 
@@ -149,8 +160,10 @@ function stateWeight(preference, s) {
   const weight = preference[family] ?? 1;
   let value = degrees[s] * weight;
   const up = ports[2], down = ports[3];
-  if (up !== CLOSED) value *= up === preference.up ? priority[socketKind(up)] : .014;
-  if (down !== CLOSED) value *= down === preference.down ? priority[socketKind(down)] : .014;
+  const uWeight = up === SHAFT ? preference.stairs?.[s]?.up ?? 1 : 1;
+  const dWeight = down === SHAFT ? preference.stairs?.[s]?.down ?? 1 : 1;
+  if (up !== CLOSED) value *= up === preference.up ? priority[socketKind(up)] * uWeight : .014;
+  if (down !== CLOSED) value *= down === preference.down ? priority[socketKind(down)] * dWeight : .014;
   for (const f of horizontal) {
     const label = ports[f];
     if (label === CLOSED) continue;

@@ -157,7 +157,26 @@ CHECK = """async () => {
    await read.mapAsync(GPUMapMode.READ,0,coverBytes);const coverResult=new Float32Array(read.getMappedRange(0,coverBytes));
    for(const [i,{why,expected}] of coverExpected.entries())if(coverResult[i]!==expected)
      throw Error(`Inspection coverage: ${why}, expected ${expected}, GPU ${coverResult[i]}`);
-   read.unmap();dev.destroy();return {distanceSamples:samples.length,absoluteError:worst,analyticRays:rows.length,
+   read.unmap();
+   // Cross a negative page boundary, including the zero word and IDs above 63.
+   const {topologyWord}=await import('./sdf-lattice.js'),{shapeWord}=await import('./sdf-assembly.js');
+   const tags=new Int32Array(7**3*4),stock=new Uint32Array(7**3*512);
+   tags.set([-1,0,0,1],6*4); tags[3]=1;
+   const words=Uint32Array.from({length:1024},(_,i)=>i===0?0:(topologyWord(i%sh.spans.length,i%4)|((i*13&255)<<11)|((i*23&8191)<<19))>>>0);
+   stock.set(words.subarray(0,512),6*512); stock.set(words.subarray(512),0);
+   const packedMod=await compile('resident fixture',casc.pagesWGSL+`
+     @group(0) @binding(24) var<storage,read_write> decoded:array<vec2u>;
+     @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:vec3u){let i=i32(g.x);
+       decoded[i]=resident(vec3i((i&7)+8*(i/512-1),(i>>3)&7,(i>>6)&7));}`);
+   const packedPipe=await dev.createComputePipelineAsync({layout:'auto',compute:{module:packedMod}});
+   const packedGroup=dev.createBindGroup({layout:packedPipe.getBindGroupLayout(0),entries:[[4,buffer(stock)],[5,buffer(tags)],[24,out]]
+     .map(([binding,buffer])=>({binding,resource:{buffer}}))});
+   const packedEnc=dev.createCommandEncoder(),packedPass=packedEnc.beginComputePass();
+   packedPass.setPipeline(packedPipe);packedPass.setBindGroup(0,packedGroup);packedPass.dispatchWorkgroups(16);packedPass.end();
+   packedEnc.copyBufferToBuffer(out,0,read,0,words.length*8);q.submit([packedEnc.finish()]);
+   await read.mapAsync(GPUMapMode.READ,0,words.length*8);const decoded=new Uint32Array(read.getMappedRange(0,words.length*8));
+   for(const [i,word] of words.entries())if(decoded[2*i]!==shapeWord(word)||decoded[2*i+1]!==word)throw Error(`Packed resident mismatch at ${i}`);
+   read.unmap();dev.destroy();return {residentWords:words.length,distanceSamples:samples.length,absoluteError:worst,analyticRays:rows.length,
      bvhRays:treeRays.length,bvhError:worstBvh,coverageCases:coverExpected.length};
 }"""
 

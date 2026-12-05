@@ -1,11 +1,14 @@
 import {ATRIUM,FACE,CELL,FLOOR,horizontal,stateOf,fieldAt,waves,hash,isWalkPort} from './sdf-lattice.js';
 import { walkComponents, cellCoordinates as coords } from './sdf-world-routes.js';
-import { assembleRows } from './sdf-assembly.js';
+import { shapeWord } from './sdf-assembly.js';
 const key=p=>p.join(',');
 export const pageSlot=p=>{const a=p.map(v=>(v%7+7)%7);return a[0]+7*a[1]+49*a[2];};
 const indexOf=(x,y,z)=>(x&7)+8*(y&7)+64*(z&7);
 const pageOf=cell=>cell.map(v=>Math.floor(v/8));
 const adjacent=(p,f)=>p.map((v,k)=>v+FACE[f][k]);
+const ringOffsets=Array.from({length:343},(_,i)=>[i%7-3,Math.floor(i/7)%7-3,Math.floor(i/49)-3]);
+const rank=([x,y,z])=>64*Math.max(Math.abs(x),Math.abs(y),Math.abs(z))+x*x+y*y+z*z;
+ringOffsets.sort((a,b)=>rank(a)-rank(b));
 
 // Dispatch sends complete faces in FACE order; within each face, the last
 // cyclic axis varies fastest. Position uses world cells, including negatives.
@@ -20,6 +23,20 @@ function borderOffset(position,face,borders){
 
 export function entryOnPage(chunk,page,field,seed,well=false){
   let best=null,highest=-Infinity;
+  const origin=page.map(v=>v*8), samples=new Map();
+  // Read the solved neighbourhood when possible. A distant density prior is
+  // useful for framing, but cannot tell us whether the next bay is a wall.
+  function mass(x,y,z){
+    const dx=x-origin[0],dy=y-origin[1],dz=z-origin[2];
+    if((dx|dy|dz)>=0 && (dx|dy|dz)<8){
+      const state=stateOf(chunk[indexOf(dx,dy,dz)]);
+      if(state.family==='void')return -1;
+      return state.family==='bridge'||state.family==='pillar'?0:.8;
+    }
+    const id=dx+128*(dy+128*dz);
+    if(!samples.has(id))samples.set(id,Math.tanh(4*fieldAt(field,x,y,z).density));
+    return samples.get(id);
+  }
   for(const component of walkComponents(chunk)){
     const {cells,stairs,forks}=component;
     if(stairs<1||forks<2||cells.length<24)continue;
@@ -42,23 +59,20 @@ export function entryOnPage(chunk,page,field,seed,well=false){
             z:(cell[2]+.5)*CELL+face[2]*2.34,yaw:Math.atan2(face[0],face[2]),pitch:-.32};
           continue;
         }
-        const dx=face[0]+.37*face[2],dz=face[2]-.37*face[0];
+        if(!isWalkPort(state.ports[f],f))continue;
+        const dx=face[0]+.14*face[2],dz=face[2]-.14*face[0];
+        const at=(d,l,h)=>mass(Math.round(cell[0]+d*dx+l*dz),cell[1]+h,Math.round(cell[2]+d*dz-l*dx));
+        // A deck leading into an open shaft, with opposing facades rather
+        // than an empty horizon. Only choose a camera; never edit the wave.
         let score=0;
-        for(const depth of [1,2,4,8,15,24]){
-          for(const spread of [-.38,0,.38]){
-            const tx=Math.round(cell[0]+depth*(dx+spread*dz));
-            const tz=Math.round(cell[2]+depth*(dz-spread*dx));
-            const ty=Math.round(cell[1]-.19*depth);
-            const solid=fieldAt(field,tx,ty,tz).density;
-            score+=(solid<0?1:-1)*Math.min(1.6,3/depth)-.4*solid;
-          }
+        for(const d of [1,2,4,8]){
+          score-=at(d,0,1)+.55*at(d,0,-1)+.7*at(d,0,0);
+          score+=.48*(at(d,2+(d>>2),1)+at(d,-2-(d>>2),0));
         }
-        // A deep view also needs negative space below the observer.
-        for(const depth of [1,2,4])score+=fieldAt(field,cell[0]+dx*depth,cell[1]-depth,cell[2]+dz*depth).density<0?.65:-.65;
-        score+=.10*degree+(hash(j,f,9,seed)&255)/3000;
+        score+=.65*at(15,0,1)+.10*degree+(hash(j,f,9,seed)&255)/3000;
         if(score<=highest)continue;
         highest=score;
-        best={x:(cell[0]+.5)*CELL,y:(cell[1]+.5)*CELL+FLOOR+1.647,z:(cell[2]+.5)*CELL,yaw:Math.atan2(-dx,-dz),pitch:-.105};
+        best={x:(cell[0]+.5)*CELL,y:(cell[1]+.5)*CELL+FLOOR+1.647,z:(cell[2]+.5)*CELL,yaw:Math.atan2(-dx,-dz),pitch:.11};
       }
     }
   }
@@ -101,7 +115,6 @@ export class Pages {
   inRange(p){return p.every((v,i)=>Math.abs(v-this.center[i])<=3);}
   accept(p,chunk){
     this.cache.set(key(p),chunk);
-    chunk.assembly=assembleRows(chunk);
     this.onPage(p,chunk);
   }
   get(p){
@@ -138,13 +151,19 @@ export class Pages {
       if(this.inRange(j.p))return true;
       this.#counts.canceled++;this.jobs.delete(j.id);j.resolve(null);return false;
     });
-    const queue=[];
-    for(let z=-3;z<=3;z++)for(let y=-3;y<=3;y++)for(let x=-3;x<=3;x++)queue.push([x+c[0],y+c[1],z+c[2]]);
-    const rank=p=>Math.max(...p.map((v,i)=>Math.abs(v-c[i])))*16+Math.hypot(...p.map((v,i)=>v-c[i]));
-    queue.sort((a,b)=>rank(a)-rank(b));for(const p of queue)this.get(p).catch(()=>{});
+    // Reprioritize the surviving requests too. Flying over a page boundary
+    // must not put collision underfoot behind an old queue of distant rooms.
+    const queued=new Map(this.pending.map(job=>[job.id,job]));
+    this.pending=[];
+    for(const offset of ringOffsets){
+      const p=offset.map((v,k)=>v+c[k]),old=queued.get(key(p));
+      if(old)this.pending.push(old);
+      else this.get(p).catch(()=>{});
+    }
+    this.pump();
   }
   word(x,y,z){return this.cache.get(`${x>>3},${y>>3},${z>>3}`)?.[indexOf(x,y,z)];}
-  geometry(x,y,z){return this.cache.get(`${x>>3},${y>>3},${z>>3}`)?.assembly?.[2*indexOf(x,y,z)];}
+  geometry(x,y,z){const word=this.word(x,y,z);return word===undefined?undefined:shapeWord(word);}
   #state(id){
     if(this.cache.has(id))return 'resident';
     const job=this.jobs.get(id);
@@ -163,10 +182,10 @@ export class Pages {
       const borderSocket=observation?.borderSockets?.[offset]??(input?stateOf(input[2]).ports[face^1]:null);
       const expected=observation?.expectedSockets?.[i*FACE.length+face];
       const expectedSocket=expected===255?null:expected??null;
-      return {face,position:p,word:otherWord,geometry:other?.assembly?.[2*j]??null,family:otherState?.family??null,
+      return {face,position:p,word:otherWord,geometry:otherWord===null?null:shapeWord(otherWord),family:otherState?.family??null,
         port,oppositePort,status:port===null||oppositePort===null?'unavailable':port===oppositePort?'match':'mismatch',borderSocket,expectedSocket};
     });
-    return {position:[...position],word,geometry:chunk?.assembly?.[2*i]??null,family:state?.family??null,
+    return {position:[...position],word,geometry:word===null?null:shapeWord(word),family:state?.family??null,
       ports:state?.ports.slice()??null,neighbors};
   }
   /**

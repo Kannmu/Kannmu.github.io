@@ -20,6 +20,14 @@ fn ray(pixel:vec2f)->vec3f {
   let xy=(2.*uv-1.)*vec2f(sc.screen.x/sc.screen.y,-1.)*sc.screen.z;
   return normalize(sc.forward.xyz+xy.x*sc.right.xyz+xy.y*sc.top.xyz);
 }`;
+const atmosphere = `
+const AIR_EXTINCTION=.011;
+fn sky(direction:vec3f)->vec3f {
+  let horizon=mix(vec3f(.021,.022,.025),vec3f(.068,.063,.059),smoothstep(-.85,.02,direction.y));
+  return mix(horizon,vec3f(.154,.161,.170),smoothstep(.06,.91,direction.y));
+}
+fn airlight(direction:vec3f)->vec3f {return sky(direction)*.80;}
+`;
 const field = common + camera + shapeWGSL + pagesWGSL + intersections + `
 fn hitCell(word:vec2u,cell:vec3i,eye:vec3f,direction:vec3f,start:f32,end:f32,fixtures:bool)->vec2f {
   let rotation=(word.x>>16)&31u;
@@ -30,10 +38,6 @@ fn hitCell(word:vec2u,cell:vec3i,eye:vec3f,direction:vec3f,start:f32,end:f32,fix
     0.,end-start,fixtures&&((word.y>>11)&255u)!=0u);
   return vec2f(start+hit.x,hit.y);
 }
-fn atmosphere(direction:vec3f)->vec3f {
-  return mix(vec3f(.008,.006,.009),vec3f(.027,.016,.012),smoothstep(-.75,.9,direction.y));
-}
-fn sky(direction:vec3f)->vec3f {return atmosphere(direction)*.43;}
 fn cascadeUV(point:vec3f,level:u32)->vec3f {
   let size=6.*f32(1u<<level);
   let coordinate=point/size-vec3f(sc.origins[level].xyz);
@@ -116,16 +120,18 @@ fn material(part:Prim,point:vec3f,world:vec3f,normal:vec3f,distance:f32,word:u32
     let t=localPoint.y/part.y.w;let edge=1.-smoothstep(.65,1.,abs(t));
     let rib=.5+.5*cos(atan2(localPoint.z,localPoint.x)*12.);
     let wire=smoothstep(.81,1.,cos((t+.5)*31.41593))*(1.-smoothstep(.006,.014,footprint));
-    let paper=(1.-.15*rib*rib)*(1.-.22*wire);let flame=1./(1.+1.8*(t+.18)*(t+.18));
-    return vec4f(vec3f(1.,.72,.39)*paper,(.7+1.35*power)*(.45+.55*flame)*mix(.52,1.,edge));
+    let paper=(1.-.13*rib*rib)*(1.-.17*wire);let flame=1./(1.+2.8*(t+.23)*(t+.23));
+    return vec4f(vec3f(1.,.68,.30)*paper,(1.72+2.15*power)*(.41+.59*flame)*mix(.58,1.,edge));
   }
   if(kind==3u){
     let border=min(part.x.w-abs(localPoint.x),part.y.w-abs(localPoint.y));
     // The physical slats already cast shadows; a painted grid drifts out of phase.
-    let edge=mix(.62,1.,smoothstep(.012,.19,border));
+    let edge=mix(.54,1.,smoothstep(.012,.17,border));
     let fibers=noise2(localPoint.xy*vec2f(58.,8.),7)*max(0.,1.-footprint*28.);
     let pulp=noise2(localPoint.xy*8.+variation,21);
-    return vec4f(vec3f(.88,.75,.56)*(1.+.085*fibers+.04*pulp),edge*(.065+.21*power));
+    let wick=localPoint.xy/vec2f(max(.34,part.x.w),max(.34,part.y.w))-vec2f(.25*sin(variation*21.),.28);
+    let transmission=.048+(.125+.16/(1.+dot(wick,wick)))*power;
+    return vec4f(vec3f(.92,.70,.41)*(1.+.071*fibers+.043*pulp),edge*transmission);
   }
   let grainFrame=stockFrame(part,normal);let q=point-part.c.xyz;
   let along=dot(q,grainFrame[0]);let across=dot(q,grainFrame[1]);
@@ -140,14 +146,15 @@ fn material(part:Prim,point:vec3f,world:vec3f,normal:vec3f,distance:f32,word:u32
   if(kind==1u){
     let cut=abs(dot(normal,grainFrame[0]));let radius=length(q-grainFrame[0]*along);
     let rings=cos(230.*radius+3.*broad)*(1.-smoothstep(.005,.015,footprint));
-    var tone=1.+.15*broad+.12*grain+.07*rings*cut;
+    var tone=1.+.19*broad+.16*grain+.08*rings*cut;
     if(plankFace){let seam=abs(fract(across/.375+.5)-.5)*.375;let join=abs(fract(lengthwise*.64+.5)-.5)*1.5625;
       let width=max(.001,footprint);let groove=(1.-smoothstep(.001,.001+width,min(seam,join)))*min(1.,.005/width);
-      tone*=1.-.24*groove+.08*noiseCorner(vec3i(i32(board),i32(floor(lengthwise*.64)),37));}
-    return vec4f(vec3f(.29,.149,.078)*tone,-.55);
+      tone*=1.-.36*groove+.12*noiseCorner(vec3i(i32(board),i32(floor(lengthwise*.64)),37));}
+    let timber=select(vec3f(.235,.091,.045),vec3f(.314,.146,.071),plankFace);
+    return vec4f(timber*tone,select(-.43,-(.28+.035*broad),plankFace&&normal.y>0.));
   }
-  if(kind==2u){return vec4f(vec3f(.143,.024,.015)*(.86+.19*broad+.052*grain),-(.24+.045*broad));}
-  if(kind==4u){let glaze=noise2(localPoint.xz*4.8,29);return vec4f(vec3f(.067,.080,.095)*(.94+.16*glaze),-(.34+.055*glaze));}
+  if(kind==2u){return vec4f(vec3f(.136,.032,.018)*(.90+.20*broad+.073*grain),-(.20+.045*broad));}
+  if(kind==4u){let glaze=noise2(localPoint.xz*4.8,29);return vec4f(vec3f(.071,.067,.062)*(.94+.19*glaze),-(.34+.055*glaze));}
   if(kind==5u){return vec4f(vec3f(.46,.27,.10)*(.81+.18*broad),-1.28);}
   if(kind==7u){return vec4f(vec3f(.18,.171,.154)*(.87+.20*broad+.11*grain),-.87);}
   let edge=min(part.x.w-abs(localPoint.x),part.z.w-abs(localPoint.z));
@@ -243,12 +250,14 @@ fn ambientFactor(point:vec3f,normal:vec3f,distance:f32)->f32 {
 `;
 
 const surfaceOutputs = `struct Surface { @location(0) color:vec4f, @location(1) geo:vec4f };`;
-export const primary = analytic + screen + surfaceOutputs + `
+export const primary = analytic + screen + surfaceOutputs + atmosphere + `
 @group(0) @binding(19) var distantField:texture_3d<f32>;
 @group(0) @binding(9) var linearS:sampler;
 fn farField(origin:vec3f,direction:vec3f,start:f32)->vec3f {
-  var sum=vec3f(0.);
-  var transmission=1.;
+  let air=airlight(direction);
+  var transmission=exp(-AIR_EXTINCTION*start);
+  // The resident-space miss and the coarse field share one optical path.
+  var sum=(1.-transmission)*air;
   var travel=start;
   let inverse=reciprocal(direction);
   for(var level=1u;level<7u;level++){
@@ -262,10 +271,12 @@ fn farField(origin:vec3f,direction:vec3f,start:f32)->vec3f {
       if(length<=0.){break;}
       let midpoint=travel+.5*length;
       let sample=textureSampleLevel(distantField,linearS,cascadeUV(origin+direction*midpoint,level),0.);
-      let opacity=1.-exp(-dot(sample.rgb,direction*direction)*length/size*.42);
-      let muted=vec3f(.012,.009,.009)+vec3f(.67,.32,.13)*sample.a;
-      let haze=1.-exp(-midpoint*.00125);
-      sum+=transmission*opacity*mix(muted,atmosphere(direction),haze);
+      let walls=dot(sample.rgb,direction*direction)*length/size*.42;
+      let mist=AIR_EXTINCTION*length;
+      let extinction=walls+mist;
+      let opacity=1.-exp(-extinction);
+      let distant=vec3f(.016,.012,.010)+vec3f(.62,.31,.12)*sample.a;
+      sum+=transmission*opacity*mix(air,distant,walls/max(.0001,extinction));
       transmission*=1.-opacity;
       travel+=length;
       if(transmission<.024){return sum+transmission*sky(direction);}
@@ -320,9 +331,10 @@ export const probe = analytic + sampleAtlas + inspectionWGSL + `
    record[6]=vec4u(bitcast<u32>(atlasAt(id,hit.local)),counts,bitcast<u32>(ambientFactor(hit.world,hit.normal,trace.hit.x)));
 }`;
 
-export const lighting = analytic + sampleAtlas + screen + transferWGSL + `
+export const lighting = analytic + sampleAtlas + screen + transferWGSL + atmosphere + `
 @group(0) @binding(13) var geo:texture_2d<f32>;
 @group(0) @binding(14) var albedo:texture_2d<f32>;
+@group(0) @binding(19) var distantField:texture_3d<f32>;
 @group(0) @binding(20) var radiance:texture_3d<f32>;
 @group(0) @binding(23) var<storage,read> patches:array<DiffusePatch>;
 fn radiation(point:vec3f,level:u32)->vec3f {
@@ -331,6 +343,25 @@ fn radiation(point:vec3f,level:u32)->vec3f {
   let local=clamp(coordinate,vec3f(.5),vec3f(31.5));
   let uv=(local+vec3f(0.,0.,32.*f32(level)))/vec3f(textureDimensions(radiance));
   return textureSampleLevel(radiance,linearS,uv,0.).rgb*4.;
+}
+// The radiance cascade is useful for color, while this companion field stores
+// low-frequency occupancy on the three world axes. Three taps provide a cheap
+// analytic sky occlusion term without adding a shadow traversal.
+fn skyVisibility(point:vec3f,normal:vec3f,distance:f32)->f32 {
+  let axis=abs(normal);
+  let nearCoord=point/12.-vec3f(sc.origins[1].xyz);
+  let farCoord=point/24.-vec3f(sc.origins[2].xyz);
+  var near=vec3f(0.);
+  var far=vec3f(0.);
+  if(all(nearCoord>=vec3f(0.))&&all(nearCoord<vec3f(32.))){
+    near=textureSampleLevel(distantField,linearS,cascadeUV(point+normal*5.5,1u),0.).rgb;
+  }
+  if(all(farCoord>=vec3f(0.))&&all(farCoord<vec3f(32.))){
+    far=textureSampleLevel(distantField,linearS,cascadeUV(point+normal*17.,2u),0.).rgb;
+  }
+  let blocker=clamp(dot(axis,near)*.72+dot(axis,far)*.28,0.,1.);
+  let open=1.-.72*blocker;
+  return mix(open,1.,smoothstep(22.,52.,distance));
 }
 fn traceLocal(point:vec3f,direction:vec3f,limit:f32,fixtures:bool)->vec2f {
   var grid=gridRay(point,direction,6.);
@@ -400,7 +431,13 @@ fn firstBounce(cell:vec3i,word:vec2u,receiver:vec3f,n:vec3f)->vec3f {
   let roughness=roughnessOf(coating);
   let nearWeight=1.-smoothstep(44.,144.,surface.w);
   let irradiance=radiation(point+normal*1.0,0u)+.42*radiation(point+normal*8.,2u);
-  var indirect=vec3f(.047,.044,.052)+irradiance*.68;
+  // The cosine integral over an unoccluded upper hemisphere is (1 + n.y)/2.
+  // Reuse the contact term rather than add a sky ray to every light pixel.
+  let contact=ambientFactor(world,normal,surface.w);
+  let skyView=.5+.5*normal.y;
+  let skyMask=skyVisibility(world,normal,surface.w);
+  let overcast=vec3f(.135,.142,.156)*skyView*skyMask;
+  var indirect=vec3f(.026,.023,.022)+irradiance*.52;
   let corner=vec3i(floor(point/6.-.5));
   var strongest=0.;
   var lampDirection=normal;
@@ -416,8 +453,9 @@ fn firstBounce(cell:vec3i,word:vec2u,receiver:vec3f,n:vec3f)->vec3f {
       let delta=center-point;
       let squaredDistance=max(.018,dot(delta,delta));
       let incoming=delta*inverseSqrt(squaredDistance);
-      let intensity=2.+17.*f32(power)/255.;let color=mix(vec3f(1.,.59,.29),vec3f(1.,.78,.53),f32((word.y>>19)&255u)/255.);
-      let energy=intensity*max(0.,dot(normal,incoming))/(1.+squaredDistance);
+      let intensity=2.8+22.0*f32(power)/255.;let color=mix(vec3f(1.,.49,.18),vec3f(1.,.70,.37),f32((word.y>>19)&255u)/255.);
+      // The soft core bounds near-field energy; the far field remains 1/r².
+      let energy=intensity*max(0.,dot(normal,incoming))/(.55+squaredDistance);
       if(surface.w<12.){
         // The narrow kernel complements the coarse radiance cascade. Its
         // footprint vanishes continuously when a lamp leaves the stencil.
@@ -432,7 +470,7 @@ fn firstBounce(cell:vec3i,word:vec2u,receiver:vec3f,n:vec3f)->vec3f {
       }
     }
   }
-  indirect*=ambientFactor(world,normal,surface.w);
+  indirect=indirect*contact+overcast*contact*contact;
   if(sc.tick.w==${INSPECTION.indirect}u){return vec4f(indirect,0.);}
   var specular=0.;
   var direct=vec3f(0.);
@@ -474,20 +512,24 @@ fn firstBounce(cell:vec3i,word:vec2u,receiver:vec3f,n:vec3f)->vec3f {
     let halfVector=normalize(lampDirection-direction);
     let nh=max(0.,dot(normal,halfVector));
     let nl=max(.01,dot(normal,lampDirection));
-    let alpha=roughness*roughness+.025;
-    let a2=alpha*alpha;
-    let denominator=1.+nh*nh*(a2-1.);
+    let alpha=roughness*roughness;
+    let emitterWidth=.13/max(.13,lampDistance);
+    // Broaden the GGX lobe by the apparent lantern radius (finite source).
+    let a2=min(1.,alpha*alpha+emitterWidth*emitterWidth);
+    let denominator=(1.-nh*nh)+nh*nh*a2;
     let distribution=a2/(3.141593*denominator*denominator);
-    let geometry=.5/max(.04,nl*(facing*(1.-alpha)+alpha)+facing*(nl*(1.-alpha)+alpha));
+    let geometry=.5/(nl*sqrt(a2+(1.-a2)*facing*facing)+facing*sqrt(a2+(1.-a2)*nl*nl));
     let reflectance=f0+(1.-f0)*fresnel(1.-max(0.,dot(halfVector,-direction)));
     specular=min(distribution*geometry*reflectance,1.8)*strongest*visibility*nearWeight;
   }
   if(sc.tick.w==${INSPECTION.direct}u||sc.tick.w==${INSPECTION.shadow}u){return vec4f(0.);}
-  if(coating<0.&&roughness<.34&&surface.w<45.){
-    let gain=(f0+(max(1.-roughness,f0)-f0)*fresnel(1.-facing))*(1.-smoothstep(30.,45.,surface.w));
+  if(coating<0.&&roughness<.65&&surface.w<45.){
+    let gain=(f0+(max(1.-roughness,f0)-f0)*fresnel(1.-facing))*(1.-smoothstep(28.,45.,surface.w));
+    let reflectedSky=smoothstep(-roughness,.35+roughness,reflected.y);
+    let skyReflection=sky(reflected)*(reflectedSky*contact*skyMask);
+    var environment=vec3f(.025,.027,.031)*contact+skyReflection;
     let reflectedPoint=point+reflected*4.;
-    var environment=radiation(reflectedPoint,1u)/3.14159265;
-    let weight=mirrorWeight;
+    if(roughness<.34){environment+=radiation(reflectedPoint,1u)/3.14159265;}
     if(useMirror){
       let hit=mirrorHit;
       if(hit.y>=0.){
@@ -498,8 +540,8 @@ fn firstBounce(cell:vec3i,word:vec2u,receiver:vec3f,n:vec3f)->vec3f {
         let width=max(min(h.x,h.y),min(h.z,max(h.x,h.y)));let cone=roughness*roughness*hit.x;
         let coverage=width*width/(width*width+cone*cone);
         var radianceAtHit=localLight*reflectance[kind];
-        if(glazed){radianceAtHit+=select(vec3f(.10,.076,.056),vec3f(1.,.73,.43),kind==6u);}
-        environment=mix(environment,radianceAtHit,weight*coverage);
+        if(glazed){radianceAtHit+=select(vec3f(.13,.094,.047),vec3f(1.6,1.08,.54),kind==6u);}
+        environment=mix(environment,radianceAtHit,mirrorWeight*coverage);
       }
     }
     specular+=gain*dot(environment,vec3f(.42,.42,.16));
@@ -508,7 +550,7 @@ fn firstBounce(cell:vec3i,word:vec2u,receiver:vec3f,n:vec3f)->vec3f {
   return vec4f(indirect+direct,specular);
 }`;
 
-export const resolve = common + camera + screen + debugPalettesWGSL + `
+export const resolve = common + camera + screen + debugPalettesWGSL + atmosphere + `
 @group(0) @binding(13) var geo:texture_2d<f32>;
 @group(0) @binding(14) var albedo:texture_2d<f32>;
 @group(0) @binding(15) var low:texture_2d<f32>;
@@ -554,12 +596,14 @@ fn luma(color:vec3f)->f32 {return dot(color,vec3f(.2126,.7152,.0722));}
       }
       default:{}
     }
-    let specular=select(vec3f(1.,.77,.53),albedoColor.rgb,albedoColor.a< -1.);
-    let diffuse=select(1.,.28,albedoColor.a< -1.);
+    let warmth=clamp(2.1*(illumination.r-illumination.b)/max(.10,luma(illumination.rgb)),0.,1.);
+    let dielectricTint=mix(vec3f(.94,.97,1.),vec3f(1.,.78,.53),warmth);
+    let specular=select(dielectricTint,albedoColor.rgb,albedoColor.a< -1.);
+    let grazing=1.-clamp(dot(surface.xyz,-direction),0.,1.);
+    let diffuse=select(.96*(1.-.78*pow(grazing,5.)),.28,albedoColor.a< -1.);
     color=albedoColor.rgb*(diffuse*illumination.rgb+max(0.,albedoColor.a))+specular*illumination.a;
-    let haze=1.-exp(-surface.w*.0024);
-    let fog=mix(vec3f(.012,.010,.012),vec3f(.034,.019,.013),smoothstep(-.75,.9,direction.y));
-    color=mix(color,fog,haze);
+    let transmission=exp(-AIR_EXTINCTION*surface.w);
+    color=mix(airlight(direction),color,transmission);
   }
   if(sc.tick.z==0u){return vec4f(color,1.);}
   let stationary=length(sc.eye.xyz-sc.prevEye.xyz)<.0001&&dot(sc.forward.xyz,sc.prevForward.xyz)>.9999999;
@@ -633,7 +677,7 @@ export const present = common + screen + `
     let offset=vec2f(f32(tap&1),f32(tap>>1))*2.-1.;
     halo+=textureSampleLevel(glow,linearS,uv+offset*step*.85,0.).rgb;
   }
-  let color=max(vec3f(0.),pixelColor+halo*.0575);
+  let color=max(vec3f(0.),pixelColor+halo*.093);
   let tone=color*(2.51*color+.03)/(color*(2.43*color+.59)+.14);
   return vec4f(pow(clamp(tone,vec3f(0.),vec3f(1.)),vec3f(.4545)),1.);
 }`;

@@ -17,8 +17,7 @@ export function clearance(pages,p,limit=.65){
     if(bound>=nearest)continue;
     if(word===undefined){nearest=Math.min(nearest,bound);continue;}
     const {id,rot,light}=unpack(word);
-    const shape=pages.geometry?.(x,y,z)??(id|(rot<<16));
-    nearest=moduleDistance(shape&65535,...local(orientations[(shape>>>16)&31],q),nearest,light!==0);
+    nearest=moduleDistance(id,...local(orientations[rot],q),nearest,light!==0);
   }
   return nearest;
 }
@@ -35,10 +34,9 @@ function capsuleClearance(pages,p,bottom,top,limit){
     if(bound>=nearest)continue;
     if(word===undefined){nearest=bound;continue;}
     const {id,rot,light}=unpack(word);
-    const shape=pages.geometry?.(x,y,z)??(id|(rot<<16));
-    const turn=(shape>>>16)&31,basis=orientations[turn],axis=verticalAxes[turn];
+    const basis=orientations[rot],axis=verticalAxes[rot];
     const q=local(basis,[cx,0,cz]),sign=basis[axis][1];
-    nearest=moduleCapsuleDistance(shape&65535,q,axis,sign>0?lo:-hi,sign>0?hi:-lo,nearest,light!==0);
+    nearest=moduleCapsuleDistance(id,q,axis,sign>0?lo:-hi,sign>0?hi:-lo,nearest,light!==0);
   }
   return nearest;
 }

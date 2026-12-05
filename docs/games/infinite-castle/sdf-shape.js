@@ -96,7 +96,7 @@ for(const {family,sockets} of shapes){
     }
   };
 
-  const screens=(u0,u1,z,b)=>{
+  const screens=(u0,u1,z,b,openBay=false)=>{
     const sill=FLOOR+.10,waist=-.65,waistTop=-.515,w=.047,paper=.017;
     if(u1-u0<.19)return;
     const beam=(x0,x1,y0,y1,d,m=WOOD)=>range([x0,y0,z-d],[x1,y1,z+d],m,b);
@@ -105,6 +105,9 @@ for(const {family,sockets} of shapes){
     beam(u0,u0+w,sill,HEADER_BOTTOM,.070);
     beam(u1-w,u1,sill,HEADER_BOTTOM,.070);
     beam(u0+w,u1-w,sill,waist,.051,LACQUER);
+    // The veranda keeps its sill and full-height end stiles. From the adjoining
+    // covered passage the opening frames the court above a continuous guard.
+    if(openBay)return;
     const n=Math.max(2,Math.round((u1-u0)/.29)),pitch=(u1-u0-2*w-.030)/n,u=(u0+u1)*.5;
     // The thin paper is framed on both sides. Horizontal slats stop at each
     // upright, so the complete assembly takes one row per repeated pattern.
@@ -122,23 +125,31 @@ for(const {family,sockets} of shapes){
     const covered=horizontal.filter(f=>sockets[f]===COVERED_WALK);
     const patch=ROOF_HALF+.12;
     const roofPart=sectionFor(COVERED_WALK).find(p=>p.kind==='roof');
+    // A hall needs a verge outside its 2.60 m screen line. The covered walkway
+    // instead carries its narrower, continuous roof section through the port.
+    const verge=hall?2.78:ROOF_HALF;
     const run=f=>covered.includes(f)?HALF:patch;
     const shell=(lo,hi,b,hip)=>{
-      const {half,center,pitch,thickness}=roofPart;
-      box(global(b,[0,center,(lo+hi)*.5]),[half,.28,(hi-lo)*.5],TILE,0,b,hip?pitch:-pitch,thickness,ROOF);
+      const {center,pitch,thickness}=roofPart;
+      box(global(b,[0,center,(lo+hi)*.5]),[verge,.28,(hi-lo)*.5],TILE,0,b,hip?pitch:-pitch,thickness,ROOF);
     };
     // A solid gable closes the volume between the soffit and the exact
     // underside of the curved tile, even at the low eaves and high ridges.
     const fascia=(z,b,out=1)=>{
       const hz=.044,floorBase=hall?2.27:2.22,top=2.78,center=(top+floorBase)*.5;
       if(!hall)stock([0,(HEADER_TOP+floorBase)*.5,z],[ROOF_HALF,(floorBase-HEADER_TOP)*.5,hz],WOOD,b);
-      box(global(b,[0,center,z]),[ROOF_HALF,(top-floorBase)*.5,hz],WOOD,0,b,ROOF_PITCH,ROOF_Y-ROOF_THICK-center,EAVE);
+      box(global(b,[0,center,z]),[verge,(top-floorBase)*.5,hz],WOOD,0,b,ROOF_PITCH,ROOF_Y-ROOF_THICK-center,EAVE);
       const front=z+out*hz,bandTop=floorBase+.026,depth=.028;
       const lip=(x0,x1,y0,y1,m)=>{
         const end=front+out*depth;
         finish([x0,y0,Math.min(front,end)],[x1,y1,Math.max(front,end)],m,b);
       };
-      lip(-ROOF_HALF,ROOF_HALF,floorBase,bandTop,LACQUER);
+      lip(-verge,verge,floorBase,bandTop,LACQUER);
+      if(hall){
+        // Exposed rafter tails stop before the hip on either side; their tops
+        // meet the verge board, outside the coffered ceiling's last beam.
+        box(global(b,[0,floorBase-.043,2.81]),[.053,.043,.104],WOOD,.008,b,.32,8);
+      }
       lip(-.092,.092,bandTop,2.60,LACQUER);
       const holes=[b[0],b[2],b[1]],stud=[.010,.007,.010];
       box(global(b,[0,(floorBase+bandTop)*.5,front+out*(depth+stud[1])]),stud,BRASS,finishRadius(stud),holes,1.05,1,1);
@@ -150,7 +161,7 @@ for(const {family,sockets} of shapes){
       fascia(hi-(covered.includes(f)?.18:.078),b);
     }else{
       for(const f of horizontal){
-        const b=sideBasis(f),end=hall?2.54:run(f);
+        const b=sideBasis(f),end=hall?2.945:run(f);
         shell(0,end,b,true);
         fascia(end-(covered.includes(f)?.18:.074),b);
       }
@@ -164,10 +175,11 @@ for(const {family,sockets} of shapes){
       fixture([1.048,(1.55+1.62)*.5,1.10],[.129,.035,.047],WOOD);
       fixture([.92,(1.55+1.62)*.5,1.0265],[.030,.035,.0265],BRASS);
     }
-    fixture([.92,(stem+1.083)*.5,1.0],[.012,(stem-1.083)*.5,.012],BRASS,0,1);
-    const rim=Math.min(.197,...columns.map(([x,z,r])=>Math.hypot(x-.92,z-1)-r-.002));
-    for(const [lo,hi,r,m] of [[.435,.48,.175,WOOD],[.48,.515,rim,LACQUER],[.515,.965,.172,LAMP],
-      [.965,1.014,rim,LACQUER],[1.014,1.055,.173,WOOD],[1.055,1.083,.099,BRASS]])
+    const body=Math.min(stem===1.55?.218:.295,...columns.map(([x,z,r])=>Math.hypot(x-.92,z-1)-r-.004));
+    const cap=body*.82;
+    fixture([.92,(stem+1.23)*.5,1.0],[.015,(stem-1.23)*.5,.015],BRASS,0,1);
+    for(const [lo,hi,r,m] of [[.25,.285,cap*.62,BRASS],[.285,.325,cap,WOOD],[.325,.37,cap*1.05,LACQUER],
+      [.37,1.11,body,LAMP],[1.11,1.157,cap*1.05,LACQUER],[1.157,1.195,cap,WOOD],[1.195,1.23,cap*.65,BRASS]])
       fixture([.92,(lo+hi)*.5,1.0],[r,(hi-lo)*.5,r],m,0,m===LAMP?TURNED:1);
   };
 

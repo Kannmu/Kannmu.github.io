@@ -16,7 +16,7 @@ const CASCADE_GROUPS = D / WORKGROUP_SIZE;
 const BOUNCE_LEVEL_BYTES = D ** 3 * Float32Array.BYTES_PER_ELEMENT;
 const RECENTER_DISTANCE = 24;
 const PAGE_COUNT = 7 ** 3;
-const PAGE_BYTES = 8 ** 3 * 2 * Uint32Array.BYTES_PER_ELEMENT;
+const PAGE_BYTES = 8 ** 3 * Uint32Array.BYTES_PER_ELEMENT;
 const PAGE_TAG_BYTES = 4 * Int32Array.BYTES_PER_ELEMENT;
 const TICK_OFFSET = 36;
 const ORIGIN_OFFSET = 40;
@@ -172,14 +172,16 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
 
     const cells = buffer('Resident cells', PAGE_COUNT * PAGE_BYTES, U.STORAGE | U.COPY_DST);
     const tags = buffer('Resident page tags', PAGE_COUNT * PAGE_TAG_BYTES, U.STORAGE | U.COPY_DST);
-    let sweepRequested = false;
+    let sweepRequested = false, residentOrigin;
     pages = new Pages(seed, (p, chunk) => {
       if(disposed)return;
       try {
         const slot=pageSlot(p);
-        queue.writeBuffer(cells,slot*PAGE_BYTES,chunk.assembly);
+        queue.writeBuffer(cells,slot*PAGE_BYTES,chunk);
         queue.writeBuffer(tags,slot*PAGE_TAG_BYTES,new Int32Array([...p,pageOccupancy(chunk)]));
-        sweepRequested=true;
+        // Only level zero reads resident cells. Its parents reduce those
+        // nodes, and estimate everything outside the finer level's bounds.
+        if(residentOrigin && p.every((v,k)=>8*v<residentOrigin[k]+D && 8*v+8>residentOrigin[k]))sweepRequested=true;
       }catch(error){fail(error);}
     },wake,fail);
     // Let workers find and populate the entrance during GPU pipeline compilation.
@@ -305,6 +307,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
     // Seed every origin before the first frame; fresh bounce buffers are already zero.
     let requestedCenter = recenterKey(spawnPos);
     for (let level = 0; level < L; level++) si.set(originFor(spawnPos, level), ORIGIN_OFFSET + 4 * level);
+    residentOrigin = si.subarray(ORIGIN_OFFSET, ORIGIN_OFFSET + 3);
     queue.writeBuffer(scene, 0, uniforms);
     const bootstrap = device.createCommandEncoder();
     for (let level = 0; level < L; level++) reduceLevel(bootstrap, level);
@@ -387,7 +390,7 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
       const low = attachment('Half-resolution light', Math.ceil(width / 2), Math.ceil(height / 2));
       const hist = [attachment('Light history A'), attachment('Light history B')];
       const glow = attachment('Quarter-resolution glow', Math.ceil(width / 4), Math.ceil(height / 4));
-      const lightingGroups = geo.map(view => bind('lighting', [0, 1, 2, 3, 4, 5, 8, 9, 13, 14, 18, 20, 23], {
+      const lightingGroups = geo.map(view => bind('lighting', [0, 1, 2, 3, 4, 5, 8, 9, 13, 14, 18, 19, 20, 23], {
         13: view, 14: color,
       }));
       const resolveGroups = geo.map((view, i) => bind('resolve', [0, 13, 14, 15, 16, 17], {

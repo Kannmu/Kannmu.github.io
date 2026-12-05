@@ -25,7 +25,7 @@ test('four yaw bases preserve world up, including a pitched camera',()=>{
   }
 });
 
-test('typed sockets and the two-word GPU packet round-trip every module and orientation', () => {
+test('typed sockets and the assembly inspection packet round-trip every module and orientation', () => {
   assert.equal(shapes, modules);
   assert.ok(states.length < 320);
   assert.ok(modules.length > 64 && modules.length < 128);
@@ -234,9 +234,9 @@ test('stream snapshots record worker assertions and residency without changing p
   assert.equal(mismatch.borderSocket, borderLabel);
 
   pages.accept(center, centerChunk);
-  const above = [-1, 0, -1], resident = centerChunk.assembly;
+  const above = [-1, 0, -1];
   pages.accept(above, solveChunk(seed, waves(seed), ...above));
-  assert.equal(centerChunk.assembly, resident);
+  assert.equal(pages.cache.get(String(center)), centerChunk);
   assert.deepEqual(updates, [center,left,center,center,above]);
   pages.cache.delete(String(above));
   pages.paused = false;

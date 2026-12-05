@@ -1,6 +1,6 @@
 import {shapeWGSL} from './sdf-shape.js';
 import {atlasGrid} from './sdf-assembly.js';
-import {modules} from './sdf-lattice.js';
+import {modules,castleCourtWGSL} from './sdf-lattice.js';
 const stock = family => modules.flatMap((m,i)=>m.family===family&&!m.sockets[2]&&!m.sockets[3]?[`${i}u`]:[]);
 const narrow=stock('bridge'),wide=stock('hall');
 export const transferWGSL=`
@@ -40,6 +40,7 @@ fn valueNoise(p:vec3f)->f32 {
     mix(noiseCorner(cell+vec3i(0,1,1)),noiseCorner(cell+vec3i(1,1,1)),blend.x),blend.y);
   return mix(z0,z1,blend.z);
 }
+${castleCourtWGSL}
 fn broad(p:vec3f)->f32 {
   let main=sc.fieldOffsets[0].xyz;
   let detail=sc.fieldOffsets[1].xyz;
@@ -48,7 +49,7 @@ fn broad(p:vec3f)->f32 {
   let mass=valueNoise((p+vec3f(7.,0.,-9.)*bend)*vec3f(.066,.022,.058)+main);
   let style=valueNoise(p*vec3f(.16,.091,.13)+detail);
   let ledge=valueNoise(p*vec3f(.082,.21,.089)+warp.zxy);
-  return .12+.79*mass+.22*style+.16*ledge;
+  return courtDensity(.12+.79*mass+.22*style+.16*ledge,courtAt(p,main));
 }
 fn estimate(c:vec3i)->vec2u {
   let h=hash3(c);
@@ -73,7 +74,7 @@ export const bake=common+shapeWGSL+`
 @compute @workgroup_size(4,4,4) fn main(@builtin(global_invocation_id) g:vec3u){let id=g.x/32+brickX*(g.y/32)+brickX*brickY*(g.z/32);if(id>=arrayLength(&spans)){return;}let p=(vec3f(g%32)+.5)*.1875-3.;let a=closestShape(id,p,9.,true);let d=u32(round(clamp((a.x+3.)/12.,0.,1.)*65535.));
  textureStore(brick,g,vec4f(f32(d>>8),f32(d&255),prims[u32(a.y)].m.x,f32(u32(a.y)-spans[id].x))/255.);}`;
 const pages=`
-@group(0) @binding(4) var<storage,read> cells:array<vec2u>;
+@group(0) @binding(4) var<storage,read> cells:array<u32>;
 @group(0) @binding(5) var<storage,read> tags:array<vec4i>;
 fn pageSlot(page:vec3i)->u32 {
   let wrapped=vec3u(((page%7)+7)%7);
@@ -85,7 +86,9 @@ fn resident(c:vec3i)->vec2u {
   let tag=tags[slot];
   if(tag.w==0||any(tag.xyz!=page)){return vec2u(0xffffffffu,0u);}
   let q=vec3u(c)&vec3u(7);
-  return cells[slot*512u+q.x+8u*q.y+64u*q.z];
+  let word=cells[slot*512u+q.x+8u*q.y+64u*q.z];
+  let id=(word&63u)|((word>>2u)&448u);
+  return vec2u(id|(((word>>6u)&3u)<<16u),word);
 }
 fn emptyBlockSize(c:vec3i)->f32 {
   let page=c>>vec3u(3);
