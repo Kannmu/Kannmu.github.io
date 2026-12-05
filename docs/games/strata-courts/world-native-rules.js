@@ -26,14 +26,14 @@ function accepts(a,b,d){
 }
 const compiled=[new Uint32Array(WORDS)], rowKey=new Map();
 function rowId(bits){const key=bits.join(',');let id=rowKey.get(key);if(id===undefined){id=compiled.length;rowKey.set(key,id);compiled.push(bits);}return id;}
-const ids=STATES.map(()=>new Uint16Array(10)),seen=new Map();
-const directions=[0,1,2,3,4,5,0,1,2,3];
+const directions=[0,1,2,3,4,5];
+const ids=STATES.map(()=>new Uint16Array(directions.length)),seen=new Map();
 export const ARC_ROWS=STATES.map((s,i)=>directions.map((d,k)=>{
   const a=rows[i][d],key=[d,a.sig,a.form,+a.seat,+a.anchor,+a.gallery].join('/');let id=seen.get(key);
   if(id===undefined){const bits=bitset();for(let j=0;j<rows.length;j++){const b=rows[j][OPPOSITE[d]];if(accepts(a,b,d))bits[j>>>5]|=1<<(j&31);}id=rowId(bits);seen.set(key,id);}
   ids[i][k]=id;return compiled[id];
 }));
-export const COMPAT=ARC_ROWS.map(r=>r.slice(0,6));
+export const COMPAT=ARC_ROWS;
 export const fits=(a,b,d)=>hasBit(COMPAT[a][d],b);
 // Collapse equal interface rows *before* projecting each input byte. The
 // lookup gives the canonical representatives of that subset; only their

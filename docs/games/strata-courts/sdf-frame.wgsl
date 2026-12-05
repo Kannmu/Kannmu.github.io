@@ -17,11 +17,11 @@ fn oct(n:vec3f)->vec2f{let p=n.xy/(abs(n.x)+abs(n.y)+abs(n.z));return select((1.
 fn unOct(p:vec2f)->vec3f{let n=vec3f(p,1.-abs(p.x)-abs(p.y));return normalize(vec3f(n.xy-signNotZero(n.xy)*max(0.,-n.z),n.z));}
 fn waterNormal(pos:vec3f)->vec3f{
   let uv=(pos.xz+32.*vec2f(cam.ring.xz%4))*.049087385;let t=cam.front.w;
-  var slope=vec2f(.010,.004)*cos(dot(uv,vec2f(37,13))+t*.74)+vec2f(-.004,.008)*sin(dot(uv,vec2f(-21,45))-t*.57);
+  var slope=vec2f(.004,.0015)*cos(dot(uv,vec2f(37,13))+t*.45)+vec2f(-.0015,.003)*sin(dot(uv,vec2f(-21,45))-t*.34);
   for(var i=0u;i<4u;i++){let r=cam.ripple[i];let age=t-r.w;if(age<0.||age>=3.5||abs(pos.y-r.y)>.10){continue;}let d=pos.xz-r.xz;let len=length(d);let wave=len-age*1.1;slope+=d/max(.01,len)*(.10*cos(18.*wave)*exp(-9.*wave*wave-1.6*age));}
   return normalize(vec3f(slope.x,1,slope.y));
 }
-fn waterReflectance(rd:vec3f,n:vec3f)->f32{return .035+.965*pow(1.-clamp(dot(-rd,n),0.,1.),5.);}
+fn waterReflectance(rd:vec3f,n:vec3f)->f32{return .0204+.9796*pow(1.-clamp(dot(-rd,n),0.,1.),5.);}
 // Outside the certified sphere, walk chunk tags (not tiles) to the FIRST absent
 // page. A distant resident island must never be visible through unknown space.
 fn knownRange(ro:vec3f,rd:vec3f,far:f32,certified:f32)->f32{
@@ -65,7 +65,7 @@ fn aerial(l:f32,ro:vec3f,rd:vec3f,t:f32,far:f32,certified:f32)->f32{
   return mix(airLight(ro,rd,limit),local,transmission);
 }
 fn reflected(ro:vec3f,rd:vec3f)->f32{
-  let limit=knownRange(ro,rd,28.,0.);let h=trace(ro,rd,limit,true);if(h.word==0u){return airLight(ro,rd,limit);}if(shapes[h.op].c.w==8.){return aerial(2.2,ro,rd,h.t,limit,limit);}
+  let limit=knownRange(ro,rd,min(cam.eye.w,48.),0.);let h=trace(ro,rd,limit,true);if(h.word==0u){return airLight(ro,rd,limit);}if(shapes[h.op].c.w==8.){return aerial(2.2,ro,rd,h.t,limit,limit);}
   let p=ro+rd*h.t;let n=normal(h,rd);var l=.62*indirect(p,n)+lamps(p,n,vec2f(.5),2u);
   if(dot(n,SUN)>0.){l+=1.85*orenNayar(n,SUN,-rd)*visible(p+n*.006,SUN,42.);}return aerial(l,ro,rd,h.t,limit,limit);
 }
@@ -75,14 +75,20 @@ fn sampleView(uv:vec2f)->Sample{
   if(h.word==0u){return Sample(vec2f(airLight(cam.eye.xyz,rd,limit),0.),-rd,-max(.001,limit),-1.,0.);}
   let p=cam.eye.xyz+rd*h.t;let n=normal(h,rd);let kind=shapes[h.op].c.w;
   if(kind==8.){return Sample(vec2f(2.2,0.),n,h.t,kind,0.);}
-  var terms=vec2f(0.,.62*indirect(p,n));var sun=1.85*(orenNayar(n,SUN,-rd)+ggx(n,SUN,-rd));
   if(kind==7.){
     let wn=waterNormal(p);let fres=waterReflectance(rd,wn);
     let through=refract(rd,wn,.7502);let origin=p+through*.006;let bed=trace(origin,through,1.2,true);
-    if(bed.word!=0u){let bp=origin+through*bed.t;terms.y=.62*indirect(bp,normal(bed,through))*exp(-.38*bed.t);}
-    let scale=.82*(1.-fres);sun*=scale;terms=terms*scale+vec2f(reflected(p+wn*.006,reflect(rd,wn))*fres,0.);
-  }else{terms+=caustic(p,n);}
-  return Sample(terms,n,h.t,kind,sun);
+    var radiance=.014+fres*reflected(p+vec3f(0,.006,0),reflect(rd,wn));
+    if(bed.word!=0u){
+      let bp=origin+through*bed.t;let bn=normal(bed,through);let depth=max(0.,p.y-bp.y);
+      let light=.62*indirect(bp,bn)+lamps(bp,bn,vec2f(.5),1u);
+      let diffuse=1.85*orenNayar(bn,SUN,-through);var beam=0.;
+      if(diffuse>0.){beam=diffuse*visible(bp+bn*.006,SUN,42.);}
+      radiance+=(1.-fres)*exp(-2.8*bed.t)*(light*exp(-3.5*depth)+beam*exp(-2.8*depth/SUN.y));
+    }
+    return Sample(vec2f(radiance,0.),n,h.t,kind,0.);
+  }
+  return Sample(caustic(p,n)+vec2f(0.,.62*indirect(p,n)),n,h.t,kind,1.85*(orenNayar(n,SUN,-rd)+ggx(n,SUN,-rd)));
 }
 fn writeSurface(p:vec2u,s:Sample){
   let depth=unpack2x16float(pack2x16float(vec2f(s.d,0.))).x;
@@ -121,7 +127,7 @@ fn accumulate(pos:vec3f,n:vec3f,fresh:vec3f)->vec4f{
   if(any(id.xy>=textureDimensions(aoOut))){return;}
   let pixelId=aoPixel(vec2i(id.xy));let s=pixel(pixelId);let terms=textureLoad(lightTerms,pixelId,0);
   var value=vec4f(1.,0.,0.,0.);
-  if(s.y>=0.&&terms.w!=8.){
+  if(s.y>=0.&&terms.w!=8.&&terms.w!=7.){
     let rd=ray((vec2f(pixelId)+.5)/vec2f(cam.size.xy));let p=cam.eye.xyz+rd*(s.y+terms.z);let n=unOct(s.zw);
     let side=normalize(cross(n,select(vec3f(0.,1.,0.),vec3f(1.,0.,0.),abs(n.y)>.9)));let up=cross(n,side);
     let b=(id.x&15u)+16u*(id.y&15u);let rank=(blue[b/4u]>>(8u*(b%4u)))&255u;
@@ -138,8 +144,7 @@ fn accumulate(pos:vec3f,n:vec3f,fresh:vec3f)->vec4f{
       bounce+=l*w*max(dot(hn,-d),0.)*.1;
     }
     var direct=0.;if(cam.options.x==0.){
-      let emitter=lamps(p,n,vec2f(phase,radiusJitter),1u);
-      direct=emitter;if(terms.w==7.){direct*=.82*(1.-waterReflectance(rd,waterNormal(p)));}
+      direct=lamps(p,n,vec2f(phase,radiusJitter),1u);
       if(s.x>0.){let u=normalize(cross(SUN,vec3f(0,1,0)));let v=cross(SUN,u);
         let disk=(u*cos(angle)+v*sin(angle))*(.006*sqrt(fract(phase*7.31+.25)));
         direct+=s.x*visible(p+n*.006,normalize(SUN+disk),42.);}
@@ -175,7 +180,7 @@ fn filteredAO(p:vec2i,c:vec4f,n:vec3f)->vec3f{
       sum+=w*textureLoad(aoField,q,0).xyz;weight+=w;
     }
   }
-  if(weight<.0001){return vec3f(1.,0.,c.x);}return sum/weight;
+  if(weight<.0001){return vec3f(1.,0.,0.);}return sum/weight;
 }
 fn discontinuity(c:vec4f,s:vec4f,n:vec3f)->bool{
   if(c.y<0.&&s.y<0.){return false;}
@@ -192,7 +197,7 @@ fn tone(l:f32)->f32{
 @compute @workgroup_size(8,8) fn present(@builtin(global_invocation_id) id:vec3u){
   if(any(id.xy>=cam.size.xy)){return;}
   let p=vec2i(id.xy);let c=pixel(p);let terms=textureLoad(lightTerms,p,0);let n=unOct(c.zw);
-  let neutral=vec3f(1.,0.,0.);var ao=neutral;if(terms.w!=8.){ao=filteredAO(p,c,n);}
+  let neutral=vec3f(1.,0.,0.);var ao=neutral;if(terms.w!=8.&&terms.w!=7.){ao=filteredAO(p,c,n);}
   var lum=compose(terms.xy,ao,c.y+terms.z,ray((vec2f(p)+.5)/vec2f(cam.size.xy)));
   if(extraSamples(p,c,n)){
     let center=vec2f(p)+.5;let size=vec2f(cam.size.xy);
@@ -200,8 +205,8 @@ fn tone(l:f32)->f32{
     for(var i=0u;i<2u;i++){
       let uv=(center+select(-offset,offset,i==0u))/size;let s=sampleView(uv);
       let same=s.kind==terms.w&&s.d>=0.&&abs(s.d-c.y)<.035+c.y*.045&&dot(s.n,n)>.88;
-      var field=select(neutral,ao,same);if(!same&&s.d>=0.&&s.kind!=8.){let rd=ray(uv);let point=cam.eye.xyz+rd*s.d;
-        field.z=lamps(point,s.n,vec2f(.5),1u);if(s.kind==7.){field.z*=.82*(1.-waterReflectance(rd,waterNormal(point)));}
+       var field=select(neutral,ao,same);if(!same&&s.d>=0.&&s.kind!=8.&&s.kind!=7.){let rd=ray(uv);let point=cam.eye.xyz+rd*s.d;
+         field.z=lamps(point,s.n,vec2f(.5),1u);
         if(s.sun>0.){field.z+=s.sun*visible(point+s.n*.006,SUN,42.);}}
       lum+=compose(s.terms,field,s.d,ray(uv));
     }

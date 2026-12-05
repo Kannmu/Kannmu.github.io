@@ -1,8 +1,8 @@
 // D4 acts in the horizontal plane. An octant is x + 2*z + 4*y.
 export const OUTSIDE=0, INSIDE=1, SOLID=2, WATER=3;
 export const KIT_DECK=.42, KIT_WATER=.36, KIT_WATER_BED=.12;
-export const ARCH_RADIUS=1.28, BROAD_RADIUS=1.52, ARCH_SHOULDER=.32, ARCH_SPRING=2.18;
-export const PARAPET=.96, WALL_THICK=.32, FLIGHT_WIDTH=2.16, FLIGHT_CHEEK=.26;
+export const ARCH_RADIUS=1.36, BROAD_RADIUS=1.52, ARCH_SHOULDER=.27, ARCH_RING=.26;
+export const PARAPET=.96, WALL_THICK=.32, FLIGHT_WIDTH=1.26, FLIGHT_CHEEK=.10;
 export const FACE_CORNERS=[[0,1,4,5],[1,3,5,7],[2,3,6,7],[0,2,4,6],[4,5,6,7],[0,1,2,3]];
 export const transformCorner=(q,r,m=0)=>{q^=m;while(r--)q=(q&4)+1-(q>>1&1)+2*(q&1);return q;};
 export const transformDir=(d,r,m=0)=>d<4?((m?-d:d)+r)&3:d;

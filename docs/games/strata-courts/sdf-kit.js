@@ -1,10 +1,10 @@
 // Recipes live in [0,4]^3. Their origin in metres is (cell - 1/2) * 4.
 // A Shape is two vec4s on both sides: centre + kind, half extent + argument.
 import { tileId,tileTurn,tileMirror,tileMicro,TILE_TURN_SHIFT } from './world-native-grid.js';
-import { KIT_MODULES, KIT_WATER, KIT_WATER_BED, KIT_DECK, ARCH_RADIUS, BROAD_RADIUS, ARCH_SHOULDER, ARCH_SPRING, PARAPET, WALL_THICK, FLIGHT_WIDTH, FLIGHT_CHEEK, bayAxis } from './kit-catalog.js';
+import { KIT_MODULES, KIT_WATER, KIT_WATER_BED, KIT_DECK, ARCH_RADIUS, BROAD_RADIUS, ARCH_SHOULDER, ARCH_RING, PARAPET, WALL_THICK, FLIGHT_WIDTH, FLIGHT_CHEEK, bayAxis } from './kit-catalog.js';
 
-export const SHAPE = Object.freeze({BOX:0, ARCH_X:1, ARCH_Z:2, COLUMN:3, STAIR:4, WATER:7, LAMP:8, SLAB:9, WALL:11, RAIL:13, CHEEK:18});
-export const PRIMITIVE_NAMES = Object.freeze(['mass','transverse arch','longitudinal arch','whole column','stair flight',null,null,'water','luminaire','dressed slab',null,'wall cove',null,'coped balustrade',null,null,null,null,'stair cheek']);
+export const SHAPE = Object.freeze({BOX:0, ARCH_X:1, ARCH_Z:2, COLUMN:3, STAIR:4, WATER:7, LAMP:8, SLAB:9, WALL:11, RAIL:13, RIB_X:14, RIB_Z:15, CHEEK:18});
+export const PRIMITIVE_NAMES = Object.freeze(['mass','transverse arch','longitudinal arch','whole column','stair flight',null,null,'water','luminaire','dressed slab',null,'wall cove',null,'coped balustrade','transverse archivolt','longitudinal archivolt',null,null,'stair cheek']);
 export const BEVEL=.024, COLUMN_CAP=.32, COLUMN_RINGS=[[.15,COLUMN_CAP],[.27,.255]];
 const P=[], O=[], H=[], intern=new Map();
 const snap=n=>Math.round(n*65536)/65536;
@@ -32,7 +32,7 @@ const mask=(a,pred)=>[0,1,2,3].reduce((bits,q)=>bits|(Number(pred(a.corners[q],a
 const plane=(bits,k,lo,hi)=>rects(bits,(x,z,X,Z)=>box(k,x,lo,z,X,hi,Z));
 function wellPlane(bits,k,lo,hi){
   rects(bits,(x,z,X,Z)=>{
-    for(const [x0,z0,x1,z1] of [[0,0,1.42,4],[2.58,0,4,4],[1.42,0,2.58,1.42],[1.42,2.58,2.58,4]])
+    for(const [x0,z0,x1,z1] of [[0,0,1.22,4],[2.78,0,4,4],[1.22,0,2.78,1.22],[1.22,2.78,2.78,4]])
       box(k,Math.max(x,x0),lo,Math.max(z,z0),Math.min(X,x1),hi,Math.min(Z,z1));
   });
 }
@@ -41,12 +41,14 @@ const D=KIT_DECK, B=KIT_WATER_BED, W=KIT_WATER;
 const roofY=3.78;
 function flight(a){
   const upper=a.role==='landing',base=D-(upper?4:0);
-  const throat=a.corners.slice(upper?0:4,upper?4:8),flank=throat[0]===2?1:throat[1]===2?-1:0;
-  const width=flank?2:FLIGHT_WIDTH,cheek=flank?.24:FLIGHT_CHEEK,left=(4-width)/2+flank*.25,right=left+width,aisle=left-cheek,farAisle=right+cheek;
+  const left=(4-FLIGHT_WIDTH)/2,right=4-left,cheek=FLIGHT_CHEEK,aisle=left-cheek,farAisle=right+cheek;
   box(4,left,0,0,right,upper?D:4,4,base);
   for(const x of [aisle,right]){
     box(18,x,0,upper?.72:0,x+cheek,upper?D+.80:4,upper?4:3.28,base);
-    box(9,x,0,upper?0:3.28,x+cheek,D,upper?.72:4);
+    // At the head the landing returns over the top treads on both sides.
+    // Leave an .80 m clear central approach and join each wing to its aisle.
+    const wing=upper?.23:0;
+    box(9,x-(x===right?wing:0),0,upper?0:3.28,x+cheek+(x===aisle?wing:0),D,upper?.72:4);
   }
   const sides=(bits,k,lo,hi)=>rects(bits,(x,z,X,Z)=>{
     box(k,x,lo,z,Math.min(X,aisle),hi,Z);box(k,Math.max(x,farAisle),lo,z,X,hi,Z);
@@ -56,7 +58,9 @@ function flight(a){
   if(!upper)plane(stoneFoot,0,0,D);else sides(stoneFoot,0,0,D);
   if(upper)plane(stoneHead,0,3.06,4);
   sides(stoneHead,0,0,4);sides(mask(a,(_,t)=>t===1),9,roofY,4);
-  box(1,0,D,upper?0:3.85,4,4,upper?.15:4,BROAD_RADIUS);
+  // The receiving portal can be deep above the upper landing; the lower
+  // lintel stays over the threshold and does not roof the first riser.
+  box(1,0,D,upper?0:3.85,4,4,upper?.48:4,BROAD_RADIUS);
 }
 function abutments(mask){
   // Opposite bearings have a through beam; adjacent bearings meet on the
@@ -75,23 +79,16 @@ function architecture(a,roof){
   const put=(...args)=>bayBox(axis,...args);
   const high=roof===10||roof===12,near=high?2:0;
   if(r==='vault'){box(1,0,D,0,4,4,4,BROAD_RADIUS);return;}
-  if(r==='arcade'||r==='enfilade'){
-    const v=r==='arcade'?0:near,V=r==='arcade'?4:near+2,radius=r==='arcade'?ARCH_RADIUS:.96;
-    put(across,1.52,D,v,2.48,4,V,radius+.035);
-    put(across,1.80,D,v,2.20,3.83,V,radius);
-    if(r==='arcade')for(const s of [.32,3.68])column(s,2.72,D,roofY,.24);
-  }else if(r==='loggia'){
-    put(arch,0,D,2-.22,4,4,2+.22,ARCH_RADIUS);
-    put(arch,0,D,2-.12,4,ARCH_SPRING+ARCH_RADIUS+ARCH_SHOULDER,2+.12,ARCH_RADIUS-.10);
-  }else if(r==='waterhall'){
-    const dir=high?-1:1,edge=2+dir*.28,spring=4-ARCH_SHOULDER-BROAD_RADIUS;
-    put(0,0,B,Math.min(2,edge),4,(D+B)/2,Math.max(2,edge));
-    put(arch,0,spring,2-WALL_THICK,4,4,2+WALL_THICK,BROAD_RADIUS);
-    for(const u of [.32,3.68]){
-      put(0,u-.32,B,1.68,u+.32,D+.09,2.32);
-      if(axis)column(u,2,D+.09,spring+.04,.25);else column(2,u,D+.09,spring+.04,.25);
-    }
-  }
+  if(!['arcade','enfilade','loggia','waterhall'].includes(r))return;
+  const transverse=r==='arcade'||r==='enfilade',wet=r==='waterhall';
+  const k=transverse?across:arch,lo=r==='enfilade'?near:0,hi=r==='enfilade'?near+2:4;
+  const radius=r==='enfilade'?.74:wet?BROAD_RADIUS:ARCH_RADIUS;
+  // The vault carries the ceiling; the concentric ring projects beyond both
+  // faces. The extrados is a real curve, not another rectangular spandrel.
+  const spring=4-ARCH_SHOULDER-radius-.12,foot=wet?B:D;
+  const frame=(kind,depth,top,R)=>transverse?put(kind,2-depth,foot,lo,2+depth,top,hi,R):put(kind,lo,foot,2-depth,hi,top,2+depth,R);
+  frame(k,.34,4,radius+.12);frame(k+13,.50,spring+radius+ARCH_RING,radius);
+  if(wet){const edge=2+(high?-.26:.26);put(0,0,B,Math.min(2,edge),4,(D+B)/2,Math.max(2,edge));}
 }
 for(const a of KIT_MODULES){
   const first=O.length,r=a.role,wet=a.wetMask,dry=a.floorMask&~wet;
@@ -107,11 +104,14 @@ for(const a of KIT_MODULES){
     plane(solidHi&a.loadFoot,0,0,4);plane(solidHi&~a.loadFoot,0,D,4);
     if(r==='skylight'||r==='lantern')wellPlane(inside,9,roofY,4);
     else plane(inside,9,roofY,4);
-    if(r==='room'||r==='arcade'||r==='vault'){
+    if(r==='room'||r==='arcade'){
       // Two ribs divide the soffit into four recessed coffers.
       box(0,0,roofY-.16,1.88,4,roofY,2.12);box(0,1.88,roofY-.16,0,2.12,roofY,4);
     }
-    if(r==='skylight'){box(8,1.42,roofY+.025,1.40,2.58,roofY+.075,1.44);lamp=1;}
+    if(r==='room'&&a.loadFoot&&!(a.loadFoot&(a.loadFoot-1))){
+      const q=31-Math.clz32(a.loadFoot);column(q&1?3.46:.54,q&2?3.46:.54,D,roofY,.20);
+    }
+    if(r==='skylight'){box(8,1.38,roofY-.056,1.10,2.62,roofY+.004,1.20);lamp=O.at(-1)+1;}
 
     for(let q=0;q<4;q++)if(dry&(1<<q)){
       const x=(q&1)*2,z=(q>>1)*2;
@@ -181,18 +181,16 @@ export function primitiveDistance(op,x,y,z,word=0,spine=0){
   }
   if(kind===0||kind===7)return outer;
   if(kind===11)return Math.max(outer,smoothUnion((Math.abs(v)>1.5?Z:X)*Math.sign(v)+BEVEL*.5,Y+BEVEL*.5,BEVEL));
+  if(kind===1||kind===2||kind===14||kind===15){
+    const rib=kind>=14,zx=kind===2||kind===15,rise=Y-b+(rib?ARCH_RING:ARCH_SHOULDER)+v;
+    const across=zx?Z:X,far=Math.max(0,rise+spine),near=Math.max(0,rise-spine);
+    let d=v-Math.hypot(across,far);
+    if(rib)d=Math.max(d,Math.hypot(across,near)-v-ARCH_RING);
+    else if(a===2&&c===2)d=Math.max(d,v-Math.hypot(zx?X:Z,far));
+    return Math.max(outer,d);
+  }
   const bevel=kind===8?.015:BEVEL;
   const rounded=Math.max(outer,boxD(ax+clipRound(bevel,cx,a,X),ay+clipRound(bevel,cy,b,Y),az+clipRound(bevel,cz,c,Z))-bevel);
-  if(kind===1||kind===2){
-    // A circular segment, not a rescaled ellipse: the field below the
-    // spring measures the actual lateral distance to the jamb for a capsule.
-    const cross=kind===1?X:Z,rise=Math.max(0,y-(cy+b-ARCH_SHOULDER-v));
-    const aperture=t=>v-Math.hypot(t,rise);
-    let hole=aperture(cross);
-    if(a===2&&c===2)hole=Math.max(hole,aperture(kind===1?Z:X));
-    // Smooth intersection rounds the intrados into the front face.
-    return -smoothUnion(-rounded,-hole,BEVEL);
-  }
   if(kind===13){
     const body=boxD(ax+(a<c?.032:0),ay,az+(a<c?0:.032));
     const cap=Math.max(rounded,cy+b-.11-y);

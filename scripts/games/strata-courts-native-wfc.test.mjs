@@ -33,15 +33,17 @@ test('six-way compatibility compares four actual corner values, seats and throat
   assert.ok(edgeAllows(2,2)&&edgeAllows(3,3));assert.ok(!edgeAllows(3,3,true));
 });
 
-test('byte lookup projects the exact set union and separate interface rows retain future bearings',()=>{
+test('six face tables project the exact set union, including air and anchored spans',()=>{
   const b=new Uint32Array(WORDS),expected=new Uint32Array(WORDS);
-  for(let d=0;d<10;d++)for(let g=0;g<BYTE_ROWS[d].length;g+=7)for(const subset of [0,5,109,255]){
+  assert.equal(BYTE_ROWS.length,6);
+  for(let d=0;d<6;d++)for(let g=0;g<BYTE_ROWS[d].length;g+=7)for(const subset of [0,5,109,255]){
     b.fill(0);expected.fill(0);const {row,lut}=BYTE_ROWS[d][g];
     for(let bits=lut[subset];bits;bits&=bits-1){const r=SPARSE_ROWS[row[31-Math.clz32(bits&-bits)]];for(let i=0;i<r.length;i+=2)b[r[i]]|=r[i+1];}
     for(let i=0;i<8;i++){const r=ARC_ROWS[8*g+i]?.[d];if((subset&1<<i)&&r)for(let w=0;w<WORDS;w++)expected[w]|=r[w];}
     assert.deepEqual(b,expected);
   }
-  assert.ok(RULE_STATS.byteTableBytes<2*1024*1024);assert.ok(fits(0,0,1)&&!hasBit(ARC_ROWS[0][7],0));
+  assert.ok(RULE_STATS.byteTableBytes<2*1024*1024);assert.ok(fits(0,0,1));
+  for(const s of STATES)for(let d=0;d<4;d++)if(s.anchorMask&1<<d)assert.ok(!hasBit(ARC_ROWS[s.id][d],0));
 });
 
 test('a locked directional flight or aperture eliminates unrelated signatures and forms before observation',()=>{
@@ -51,7 +53,8 @@ test('a locked directional flight or aperture eliminates unrelated signatures an
     const weights=prior([.5,.5,.5,.5]),stats={observations:0,backtracks:0,restarts:0,propagations:0};
     const g=structuralWave({origin:[0,0,0],lengths:[1,1,1],locked:(x,y,z,face)=>face===d?first.id:-1,seed:42,weights,stats});
     let r;do{r=g.next();}while(!r.done);const next=STATES[r.value[0]];assert.equal(next.role,expect);assert.equal(next.faceCorners[d],first.faceCorners[OPPOSITE[d]]);
-    const candidates=STATES.filter(s=>fits(first.id,s.id,OPPOSITE[d])&&hasBit(ALL,s.id));assert.ok(candidates.length>1);assert.ok(candidates.every(s=>s.role===expect));
+    const candidates=STATES.filter(s=>fits(first.id,s.id,OPPOSITE[d])&&hasBit(ALL,s.id));assert.ok(candidates.includes(next));assert.ok(candidates.every(s=>s.role===expect));
+    if(role==='stair'||role==='landing')assert.ok(candidates.every(s=>s.dir===dir));
   }
 });
 

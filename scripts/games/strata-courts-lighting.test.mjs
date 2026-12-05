@@ -35,8 +35,8 @@ test('native GPU: probe moments, lit water, reprojected history and rejection',{
   const storage=(label,data)=>({buffer:buffer(label,data.byteLength,B.STORAGE|B.COPY_DST,data)});
   // Use elementary shapes to isolate lighting from WFC randomness: a full deck, a
   // wet tile, and the same wet tile underneath a roof above the receiver.
-  const heads=[28,0,0,0,28,1,0,0,29,2,0,1,31,3,0,1,34,2,0,0,36,3,1,0,39,6,0,0];
-  world.res[1]=storage('Fixture headers',new Uint32Array([...heads,0,1,2,1,2,3,0,4,0,5,6,0,7,8,9,10,11]));
+  const heads=[28,0,0,0,28,1,0,0,29,2,0,1,31,3,0,1,34,2,0,0,36,3,6,0,39,6,0,0];
+  world.catalog=heads;world.res[1]=storage('Fixture headers',new Uint32Array([...heads,0,1,2,1,2,3,0,4,0,5,6,0,7,8,9,10,11]));
   world.res[2]=storage('Fixture shapes',new Float32Array([
     2,floor/2,2,0,2,floor/2,2,0, 2,bed/2,2,0,2,bed/2,2,0,
     2,KIT_WATER-.002,2,7,2,.002,2,0, 2,KIT_WATER+1.6,2,0,2,.15,2,0, 2.82,2,2,0,.02,2,2,0,

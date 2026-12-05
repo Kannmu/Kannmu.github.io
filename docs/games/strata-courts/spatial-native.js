@@ -1,6 +1,6 @@
 import { SIZE, WIDTH, cellAt, cellBase, bandBase, cellIndex, coord, tileId } from './world-native-grid.js';
 import { modules, ops, primitives, primitiveDistance, distance, recipeXZ, stairTop, clamp } from './sdf-kit.js';
-import { KIT_WATER } from './kit-catalog.js';
+import { KIT_WATER, ARCH_RING, ARCH_SHOULDER } from './kit-catalog.js';
 import { WalkingLand, Explorer, RADIUS } from './walking.js';
 export { EYE } from './walking.js';
 export { Explorer as NativeExplorer };
@@ -10,30 +10,35 @@ const offsets=[[0,0],...Array.from({length:16},(_,i)=>[Math.cos(i*Math.PI/8),Mat
 // skip a thin diagonal slab between the two hemispheres or count water as stone.
 function spineField(op,x,z,lo,hi,w){
   const n=op*8,k=primitives[n+3],cy=primitives[n+1],half=primitives[n+5];
-  if(k===0||k===9||k===8||k===3)return primitiveDistance(op,x,(lo+hi)/2,z,w,(hi-lo)/2);
+  if(k===0||k===9||k===8||k===3||k===1||k===2||k===14||k===15)return primitiveDistance(op,x,(lo+hi)/2,z,w,(hi-lo)/2);
   const at=y=>primitiveDistance(op,x,clamp(y,lo,hi),z,w);
   if(k===4||k===18){
     const shift=primitives[n+7],top=k===4?stairTop(z,shift):shift+4-z+.80;
     const base=shift+4-z-.42,middle=(Math.min(top,cy+half)+Math.max(base,cy-half))*.5;
     return Math.min(at(middle),at(lo),at(hi));
   }
-  // Arch/horizontal cap: the only simultaneous minimum (in addition to
-  // the endpoints and vertical box projection) can sit at a CSG intersection.
   const L=clamp(cy-half,lo,hi),H=clamp(cy+half,lo,hi);
   let value=Math.min(at(L),at(H),at(cy));
   if(k===11)return Math.min(value,at(cy-half+.003));
   if(k===13)return Math.min(value,at(cy+half-.055));
-  if(k===1||k===2){
-    // The arch opening narrows towards the ceiling. Minimise its intersection
-    // with the increasing upper clipping plane on the top half of the box.
-    // Below the soffit the aperture decreases monotonically. If the spine
-    // ends in the lower half, H already gave its closest intrados contact.
-    if(H<=cy)return value;
-    let a=clamp(cy,L,H),b=H;
-    for(let i=0;i<16;i++){const u=(2*a+b)/3,v=(a+2*b)/3,du=at(u),dv=at(v);value=Math.min(value,du,dv);if(du<dv)b=v;else a=u;}
-  }
   return value;
 }
+// Match archSpan in WGSL: a semi-infinite vertical slot union a disk.
+// Return the untruncated interval to distinguish a ray origin in the hole
+// from one precisely on its masonry edge.
+function archSpan(x,y,dx,dy,r,inner){
+  const vv=dx*dx+dy*dy,rr=r*r,miss=[Infinity,-Infinity];
+  if(vv<1e-16){const d=x*x+Math.max(0,y)**2;return d<rr||!inner&&d===rr?[-Infinity,Infinity]:miss;}
+  if(inner&&!dx&&Math.abs(x)===r)return miss;
+  let l=-Infinity,h=Infinity;
+  if(Math.abs(dx)<1e-8){if(Math.abs(x)>r)h=-Infinity;}else{const a=(-r-x)/dx,b=(r-x)/dx;l=Math.min(a,b);h=Math.max(a,b);}
+  if(Math.abs(dy)<1e-8){if(y>0)l=Infinity;}else if(dy>0)h=Math.min(h,-y/dy);else l=Math.max(l,-y/dy);
+  const det=x*dy-y*dx,disc=rr*vv-det*det;
+  if(disc>=0){const t=-(x*dx+y*dy),s=Math.sqrt(disc),a=(t-s)/vv,b=(t+s)/vv;
+    if(l>h||l===Infinity||h===-Infinity)return [a,b];l=Math.min(l,a);h=Math.max(h,b);}
+  return [l,h];
+}
+const leaveHole=(t,[l,h])=>t>l&&t<h?h:t;
 // Clip the ray directly against each tread, including the inclined soffit.
 // A ray 0.1 mm beside a riser must not take millimetre steps for its entire height.
 function recipeHit(w,X,Y,Z,dx,dy,dz,limit,skipPiers){
@@ -58,11 +63,13 @@ function recipeHit(w,X,Y,Z,dx,dy,dz,limit,skipPiers){
       }
       continue;
     }
-    if(k===1||k===2){
-      const radius=primitives[i+7],spring=primitives[i+5]-.32-radius;
-      const inHole=(q,v,t)=>(q+v*t)**2+Math.max(0,Qy+dy*t-spring)**2<radius*radius;
-      const through=(q,v)=>inHole(q,v,L)&&inHole(q,v,H);
-      if((k===1?through(Qx,vx):through(Qz,vz))||primitives[i+4]===2&&primitives[i+6]===2&&(k===1?through(Qz,vz):through(Qx,vx)))continue;
+    if(k===1||k===2||k===14||k===15){
+      const rib=k>=14,zx=k===2||k===15,r=primitives[i+7],y=Qy-primitives[i+5]+(rib?ARCH_RING:ARCH_SHOULDER)+r;
+      const x=zx?Qz:Qx,d=zx?vz:vx;
+      if(rib){const [l,h]=archSpan(x,y,d,dy,r+ARCH_RING,false);L=Math.max(l,L);H=Math.min(h,H);}
+      const hole=archSpan(x,y,d,dy,r,true);L=leaveHole(L,hole);
+      if(!rib&&primitives[i+4]===2&&primitives[i+6]===2)L=leaveHole(leaveHole(L,archSpan(zx?Qx:Qz,y,zx?vx:vz,dy,r,true)),hole);
+      if(L<=H)best=Math.min(best,L);continue;
     }
     let t=L;for(let it=0;it<160&&t<=H+1e-10;it++){
       const d=primitiveDistance(op,x+vx*t,Y+dy*t,z+vz*t,w);if(d<=EPS){best=Math.min(best,t);break;}t+=d;

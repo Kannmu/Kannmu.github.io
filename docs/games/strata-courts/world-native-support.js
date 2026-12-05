@@ -24,38 +24,43 @@ export function prior(fields){
     w[i]=Math.exp(l)*f;wl[i]=w[i]*Math.log(w[i]);
   }
   const measured=ids=>{let sum=0,sl=0,count=0;for(let i=0;i<w.length;i++)if(ids[i>>>5]&(1<<(i&31))){sum+=w[i];sl+=wl[i];count++;}return {sum,count,H:Math.log(sum)-sl/sum};};
-  return {w,wl,full:measured(ALL),open:measured(OPEN_CEILING)};
+  return {w,wl,measured};
 }
 // Queue-based arc consistency on a single rectangular feature. Recording
 // changed words instead of whole boards bounds the cost of a failed choice.
-const envelopeCache=new Map();
+const envelopeCache=new Map(),cornerMasks=new Uint8Array(8);
 function envelope(material,x,y,z,boundary){
-  const corners=Array.from({length:8},(_,q)=>material(x+(q&1),y+(q>>2),z+(q>>1&1)));
-  let seats=0;
-  if(corners.slice(0,4).every(m=>m&9))for(let d=0;d<4;d++){
-    const [dx,,dz]=FACE[d];for(let q=0;q<4;q++)if(!(material(x+dx+(q&1),y,z+dz+(q>>1))&9))seats|=1<<d;
+  // Four bits per corner, four seats and one throat bit fit an exact Number.
+  let key=0,allInside=true,needsSeats=true;
+  for(let q=0;q<8;q++){
+    const m=cornerMasks[q]=material(x+(q&1),y+(q>>2),z+(q>>1&1));
+    key=key*16+m;if(m!==2)allInside=false;if(q<4&&!(m&9))needsSeats=false;
   }
-  const throat=!boundary||corners.every(m=>m===2);
-  const key=corners.join(',')+':'+seats+':'+Number(throat);
+  let seats=0;
+  if(needsSeats)for(let d=0;d<4;d++){
+    const [dx,,dz]=FACE[d];for(let q=0;q<4;q++)if(!(material(x+dx+(q&1),y,z+dz+(q>>1))&9)){seats|=1<<d;break;}
+  }
+  const throat=!boundary||allInside;
+  key=key*32+2*seats+Number(throat);
   let bits=envelopeCache.get(key);if(!bits){bits=new Uint32Array(WORDS);
-    for(const s of STATES)if(!(s.anchorMask&~seats)&&(throat||s.faces[4]<256&&s.faces[5]<256)&&s.corners.every((k,q)=>corners[q]&(1<<k)))bits[s.id>>>5]|=1<<(s.id&31);
+    for(const s of STATES)if(!(s.anchorMask&~seats)&&(throat||s.faces[4]<256&&s.faces[5]<256)&&s.corners.every((k,q)=>cornerMasks[q]&(1<<k)))bits[s.id>>>5]|=1<<(s.id&31);
+    if(envelopeCache.size>=8192)envelopeCache.delete(envelopeCache.keys().next().value);
     envelopeCache.set(key,bits);
   }return bits;
 }
 export function* structuralWave({lengths,locked,seed,origin,weights,stats,boundary}){
   const material=boundary===undefined?null:materialField(seed);
-  const arc=d=>d;
   const [nx,ny,nz]=lengths,n=nx*ny*nz,neighbors=new Int16Array(n*6).fill(-1),initial=new Uint32Array(n*WORDS);
   for(let i=0;i<n;i++){
     const x=i%nx,z=Math.floor(i/nx)%nz,y=Math.floor(i/(nx*nz)),o=i*WORDS;
     initial.set(material?envelope(material,origin[0]+x,origin[1]+y,origin[2]+z,boundary):ALL,o);const nb=[z?i-nx:-1,x+1<nx?i+1:-1,z+1<nz?i+nx:-1,x?i-1:-1,y+1<ny?i+nx*nz:-1,y?i-nx*nz:-1];
-    for(let d=0;d<6;d++){neighbors[6*i+d]=nb[d];if(nb[d]>=0)continue;const s=locked(x,y,z,d);if(s<0)continue;const row=ARC_ROWS[s][arc(OPPOSITE[d])];for(let w=0;w<WORDS;w++)initial[o+w]&=row[w];}
+    for(let d=0;d<6;d++){neighbors[6*i+d]=nb[d];if(nb[d]>=0)continue;const s=locked(x,y,z,d);if(s<0)continue;const row=ARC_ROWS[s][OPPOSITE[d]];for(let w=0;w<WORDS;w++)initial[o+w]&=row[w];}
   }
   const {w,wl}=weights,domain=new Uint32Array(initial.length),entropy=new Float64Array(n),sums=new Float64Array(n),count=new Uint16Array(n),only=new Uint16Array(n),jitter=new Float64Array(n);
   const queue=new Int16Array(n+1),pending=new Uint8Array(n),out=new Uint32Array(WORDS);let front=0,tail=0,trail=[],record=false;
   function enqueue(i){if(!pending[i]){queue[tail]=i;tail=(tail+1)%queue.length;pending[i]=1;}}
   const live=new Uint16Array(domain.length),used=new Uint16Array(n),base=boundary&&ny===1?OPEN_CEILING:ALL;
-  const baseMeasure=base===ALL?weights.full:weights.open,baseWords=[];for(let j=0;j<WORDS;j++)if(base[j])baseWords.push(j);
+  let baseMeasure;const baseWords=[];for(let j=0;j<WORDS;j++)if(base[j])baseWords.push(j);
   function measure(i,rebuild=true){
     const o=i*WORDS;let k=0,s=0,sl=0,id=0,nw=0;
     for(let p=0,end=rebuild?WORDS:used[i];p<end;p++){
@@ -68,8 +73,8 @@ export function* structuralWave({lengths,locked,seed,origin,weights,stats,bounda
   function ac(){while(front!==tail){const i=queue[front];front=(front+1)%queue.length;pending[i]=0;for(let d=0;d<6;d++){
     const j=neighbors[i*6+d];if(j<0)continue;stats.propagations++;
     if(count[j]===1&&count[i]>1)continue;
-    if(count[i]===1){if(!intersect(j,ARC_ROWS[only[i]][arc(d)]))return false;}
-    else{project(domain,i*WORDS,arc(d),out,live,used[i]);if(!intersect(j,out))return false;}
+    if(count[i]===1){if(!intersect(j,ARC_ROWS[only[i]][d]))return false;}
+    else{project(domain,i*WORDS,d,out,live,used[i]);if(!intersect(j,out))return false;}
   }}return true;}
   function resetQueue(){front=tail=0;pending.fill(0);}
   function undo(mark){const dirty=new Set();while(trail.length>mark){const v=trail.pop(),p=trail.pop();domain[p]=v;dirty.add(Math.floor(p/WORDS));}resetQueue();for(const i of dirty)measure(i);}
@@ -80,7 +85,7 @@ export function* structuralWave({lengths,locked,seed,origin,weights,stats,bounda
     for(let i=0;i<n;i++){
       jitter[i]=unit(at(salt,i,attempt,0,199))*1e-8;
       const o=i*WORDS;let whole=true;for(let j=0;j<WORDS;j++)if(initial[o+j]!==base[j]){whole=false;break;}
-      if(whole){used[i]=baseWords.length;live.set(baseWords,o);sums[i]=baseMeasure.sum;count[i]=baseMeasure.count;entropy[i]=baseMeasure.H+jitter[i];if(base!==ALL)enqueue(i);}
+      if(whole){baseMeasure??=weights.measured(base);used[i]=baseWords.length;live.set(baseWords,o);sums[i]=baseMeasure.sum;count[i]=baseMeasure.count;entropy[i]=baseMeasure.H+jitter[i];if(base!==ALL)enqueue(i);}
       else{measure(i);if(!count[i])throw Error(`Empty locked domain at ${origin} site ${i}`);enqueue(i);}
     }
     if(!ac())throw Error(`Incompatible lower-dimensional interfaces at ${origin}`);

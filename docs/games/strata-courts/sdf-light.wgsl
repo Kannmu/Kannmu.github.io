@@ -20,7 +20,7 @@ fn lobe(words:vec3u,n:vec3f)->f32{return dot(n*n,axes(words,n));}
 fn directional(g:vec3i,n:vec3f)->f32{let cc=g>>vec3u(3);if(!chunkValid(chunkTex(cc),cc)){return 0.;}return lobe(recordAt(gridIndex(g)),n);}
 fn sky(rd:vec3f)->f32{
   let below=.02+.04*smoothstep(-.35,-.02,rd.y);
-  let above=.26+.44*pow(max(rd.y,0.),.7);
+  let above=.36+.64*pow(max(rd.y,0.),.7);
   return mix(below,above,smoothstep(-.02,0.,rd.y));
 }
 fn visible(ro:vec3f,rd:vec3f,far:f32)->f32{return select(0.,1.,trace(ro,rd,far,true).word==0u);}
@@ -46,23 +46,30 @@ fn sunRadiance(p:vec3f,n:vec3f,view:vec3f)->f32{
   }
   return sum*(1.85/3.);
 }
+fn sources(o:vec3i,shift:u32)->bool{
+  let cc=o>>vec3u(1);let tag=chunkTex(cc);let b=vec3u(o)&vec3u(1);
+  return chunkValid(tag,cc)&&((u32(tag.w)>>(shift+b.x+2u*b.z+4u*b.y))&1u)!=0u;
+}
 fn lamps(p:vec3f,n:vec3f,phaseUV:vec2f,samples:u32)->f32{
-  let phase=worldToLattice(p-vec3f(2.,3.910,2.));
+  let phase=worldToLattice(p-vec3f(2.,4.,2.));
   let base=vec3i(i32(round(phase.x)),i32(ceil(phase.y)),i32(round(phase.z)));var sum=0.;
-  for(var j=0i;j<18;j++){
-    let g=base+vec3i(j%3-1,j/9,(j/3)%3-1);let center=(vec3f(g)-phase)*4.;let r=length(center);
-    // At 6 m a centre can leave this 3x3 neighbourhood. Its contribution must already be zero.
-    if(center.y<=.001||r>=6.||dot(n,center)<-.68){continue;}
-    let cc=g>>vec3u(3);if(!chunkValid(chunkTex(cc),cc)){continue;}
-    let w=tileAt(g);if(tileId(w)==0u||table[tileId(w)*4u+2u]==0u){continue;}
-    let fade=1.-smoothstep(4.,6.,r);let seed=f32(ix(vec3u(modulo(g,8)),8u));
+  let lo=base-vec3i(1,0,1);let hi=base+1;let first=lo>>vec3u(2);let last=hi>>vec3u(2);
+  for(var y=first.y;y<=last.y;y++){for(var z=first.z;z<=last.z;z++){for(var x=first.x;x<=last.x;x++){
+    let o=vec3i(x,y,z);if(!sources(o,9u)){continue;}let a=max(lo,4*o);let b=min(hi,4*o+3);
+    for(var gy=a.y;gy<=b.y;gy++){for(var gz=a.z;gz<=b.z;gz++){for(var gx=a.x;gx<=b.x;gx++){
+    let g=vec3i(gx,gy,gz);
+    let w=tileAt(g);let id=tileId(w)*4u;let emitter=table[id+2u];if(emitter==0u){continue;}
+    let s=shapes[emitter-1u];let inv=inverseWord(w);
+    let center=cellOrigin(g)+turn(s.c.xyz-vec3f(0,s.h.y,0),inv)-p;let r=length(center);
+    if(center.y<=0.||r>=5.){continue;}
+    let fade=1.-smoothstep(3.8,5.,r);let seed=f32(ix(vec3u(modulo(g,8)),8u));
     for(var k=0u;k<samples;k++){
       let u=fract(phaseUV+vec2f(seed*.371,seed*.577)+vec2f(f32(k)/f32(samples),f32(k)*.618034))-.5;
-      let v=center+spin(vec3f(u.x*1.28,0.,u.y*.28),inverseWord(w));let d=length(v);let d2=d*d;
-      let e=7.5*max(0.,dot(n,v))*v.y*fade/(d2*(d2+.6));
+      let v=center+spin(vec3f(u.x*s.h.x,0.,u.y*s.h.z)*2.,inv);let d=length(v);let d2=d*d;
+      let e=8.8*s.h.x*s.h.z*max(0.,dot(n,v))*v.y*fade/(d2*max(.04,d2));
       if(e>0.){sum+=e*visible(p+n*.006,v/d,max(.001,d-.022));}
     }
-  }
+  }}}}}}
   return sum/f32(samples);
 }
 // Sample in camera-local coordinates to retain interpolation precision in remote districts.
@@ -79,11 +86,12 @@ fn indirect(p:vec3f,n:vec3f)->f32{
     if(!chunkValid(chunkTex(cc),cc)){continue;}
     let i=gridIndex(g);let packed=recordAt(i);
     if(all(packed==vec3u(0))){continue;}
+    let m=recordAt(i+3u);
     let w=select(1.-f,f,off==vec3i(1));let delta=biased-cellOrigin(g)-PROBE_CENTER;
     let dist=length(delta);let dir=delta/max(.0001,dist);
     // The donor direction is not an incident light direction. Sample its normal-facing
     // irradiance even at grazing angles; distance moments still veto occluded donors.
-    let wrap=.5-.5*dot(n,dir);let blend=dir*dir;let means=axes(recordAt(i+3u),dir);let mean=dot(blend,means);
+    let wrap=.5-.5*dot(n,dir);let blend=dir*dir;let means=abs(axes(m,dir));let mean=dot(blend,means);
     // Interpolate within-lobe variance. Mixing raw second moments would give
     // an unrelated open axis enough variance to see through a nearby wall.
     let variance=dot(blend,max(vec3f(0.),axes(recordAt(i+6u),dir)-means*means));
@@ -93,21 +101,27 @@ fn indirect(p:vec3f,n:vec3f)->f32{
   }
   return sum/max(total,1e-8);
 }
-fn solidProbe(g:vec3i)->bool{
-  let word=tileAt(g);if(word<2u){return false;}
+fn clearProbe(word:u32,at:vec3f)->bool{
+  if(tileId(word)==0u){return true;}let u=turn(at,word);
   let id=tileId(word)*4u;let start=table[id];let end=start+table[id+1u];
   for(var j=start;j<end;j++){
-    let s=dressed(shapes[table[j]],word);if(s.c.w!=7.&&density(s,turn(PROBE_CENTER,word)-s.c.xyz,vec3<bool>(false))<-.0001){return true;}
+    let s=dressed(shapes[table[j]],word);if(s.c.w!=7.&&density(s,u-s.c.xyz,vec3<bool>(false))<.09){return false;}
   }
-  return false;
+  return true;
 }
 fn probeCell(id:vec3u)->vec3i{return jobs[id.z/8u].xyz*8+vec3i(vec3u(id.xy,id.z&7u));}
 fn probeIndex(id:vec3u)->u32{return PROBE_WORDS*(id.x+8u*(id.y+8u*id.z));}
 fn storePair(i:u32,a:vec3f,b:vec3f){for(var k=0u;k<3u;k++){probeResult[i+k]=pack2x16float(vec2f(a[k],b[k]));}}
 @compute @workgroup_size(4,4,4) fn probe(@builtin(global_invocation_id) id:vec3u){
   let g=probeCell(id);let index=probeIndex(id);
-  if(solidProbe(g)){for(var k=0u;k<PROBE_WORDS;k++){probeResult[index+k]=0u;}return;}
-  let ro=cellOrigin(g)+PROBE_CENTER;
+  let word=tileAt(g);var shift=vec3f(0.);
+  if(!clearProbe(word,PROBE_CENTER)){
+    var found=false;for(var q=0u;q<4u;q++){
+      shift=vec3f(f32(2u*(q&1u))-1.,0.,f32(q&2u)-1.);
+      if(clearProbe(word,PROBE_CENTER+shift)){found=true;break;}}
+    if(!found){for(var k=0u;k<PROBE_WORDS;k++){probeResult[index+k]=0u;}return;}
+  }
+  let ro=cellOrigin(g)+PROBE_CENTER+shift;
   var pos=vec3f(0.);var neg=vec3f(0.);var wp=vec3f(0.);var wn=vec3f(0.);
   var mp=vec3f(0.);var mn=vec3f(0.);var sp=vec3f(0.);var sn=vec3f(0.);var wp2=vec3f(0.);var wn2=vec3f(0.);
   for(var j=0u;j<16u;j++){
@@ -117,7 +131,11 @@ fn storePair(i:u32,a:vec3f,b:vec3f){for(var k=0u;k<3u;k++){probeResult[i+k]=pack
     let h=trace(ro,rd,28.,true);var l=sky(rd);
     if(h.word!=0u){
       let p=ro+rd*h.t;let n=normal(h,rd);
-      if(shapes[h.op].c.w==8.){l=2.2;}else{l=sunRadiance(p,n,-rd)+lamps(p,n,fract(rd.xz*.5+.5),1u)+.58*indirect(p,n);}
+      if(shapes[h.op].c.w==8.){l=2.2;}else{
+        // The probe stores diffuse return, not the view-dependent specular highlight.
+        let incident=orenNayar(n,SUN,-rd);var beam=0.;
+        if(incident>0.){beam=1.85*incident*visible(p+n*.006,SUN,42.);}
+        l=max(.035,beam+lamps(p,n,fract(rd.xz*.5+.5),1u)+.68*indirect(p,n));}
     }
     let a=max(rd,vec3f(0.));let b=max(-rd,vec3f(0.));pos+=a*l;neg+=b*l;wp+=a;wn+=b;
     // Narrow visibility lobes; rays longer than the trilinear support cannot occlude a query.
@@ -148,7 +166,7 @@ fn caustic(p:vec3f,n:vec3f)->vec2f{
       let choose=vec2i(side&1,side>>1);
       if(any((choose==vec2i(1))&(abs(offset)<vec2f(.65)))){continue;}
       let step=choose*vec2i(sign(offset));let cell=owner+vec3i(step.x,0,step.y);
-      let cc=cell>>vec3u(3);if(!chunkValid(chunkTex(cc),cc)){continue;}
+      if(!sources(cell>>vec3u(2),17u)){continue;}
       let word=tileAt(cell);if(word<2u){continue;}
       let h=tileId(word)*4u;if(table[h+3u]==0u){continue;}
       let origin=cellOrigin(cell);let u=turn(candidate-origin,word);

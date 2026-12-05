@@ -51,7 +51,7 @@ export class SDFWorld {
     buf(10,'Spatial blue noise',256,B.STORAGE,Uint8Array.from(atob(BLUE_RANKS),c=>c.charCodeAt(0)));
     buf(19,'Auto exposure',4,B.STORAGE);this.zeroDistrict=new Uint32Array(8**3*probeBytes/4);
     this.lastCamera=buf(23,'Previous camera projection and origin',80,B.UNIFORM);this.matrix=new Float32Array(20);
-    this.surfaces=[];this.fields=[];this.bank=0;this.history=false;this.wetPages=new Set();
+    this.surfaces=[];this.fields=[];this.bank=0;this.history=false;this.wetPages=new Set();this.catalog=modules;
   }
   pass(enc,name,x,y,z=1,resources=this.res){const key=name+this.bank;let group=this.cache.get(key),p=this.p[name];if(!group){group=this.d.createBindGroup({layout:p.getBindGroupLayout(0),entries:bindings[name].map(binding=>({binding,resource:resources[binding]}))});if(!bindings[name].includes(18))this.cache.set(key,group);}const pass=enc.beginComputePass({label:name});pass.setPipeline(p);pass.setBindGroup(0,group);pass.dispatchWorkgroups(x,y,z);pass.end();}
   prepareInspection(mode){const names=path(mode);if(mode>=8&&names.some(name=>!this.p[name]))return Promise.all(names.map(this.p.prepare));}
@@ -75,9 +75,11 @@ export class SDFWorld {
     const {cx,cy=0,cz,tiles}=c,s=this.slot(cx,cy,cz),prior=this.slots[s];
     if(prior){this.wetPages.delete(prior);this.resident.delete(prior);this.pending.delete(prior);if(prior.cx!==cx||(prior.cy??0)!==cy||prior.cz!==cz)this.invalidate(prior);}
     const {indices,octants}=c.indices?c:summarizeDistrict(tiles),origin=[mod(cx,9),mod(cz,9),mod(cy,9)],q=this.d.queue;
-    if(indices.some(n=>modules[tileId(tiles[n])*4+3]))this.wetPages.add(c);
+    let lamps=0,wet=0;for(const n of indices){const h=tileId(tiles[n])*4,bit=1<<((n>>2&1)+(n>>4&2)+(n>>6&4));
+      if(this.catalog[h+2])lamps|=bit;if(this.catalog[h+3])wet|=bit;}
+    if(wet)this.wetPages.add(c);
     q.writeTexture({texture:this.tiles,origin:origin.map(v=>v*8)},tiles,{bytesPerRow:16,rowsPerImage:8},[8,8,8]);
-    q.writeTexture({texture:this.tags,origin},new Int32Array([mod(cx,65536),mod(cy,65536),mod(cz,65536),256|octants]),{},[1,1,1]);
+    q.writeTexture({texture:this.tags,origin},new Int32Array([mod(cx,65536),mod(cy,65536),mod(cz,65536),256|octants|lamps<<9|wet<<17]),{},[1,1,1]);
     if(!prior||prior.cx!==cx||(prior.cy??0)!==cy||prior.cz!==cz)this.clearLight(c);
     this.slots[s]=c;this.resident.set(c,indices);this.invalidate(c);
   }

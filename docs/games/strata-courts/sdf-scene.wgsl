@@ -61,15 +61,15 @@ fn density(s:Shape,q:vec3f,weld:vec3<bool>)->f32{
   if(k==4u){return max(outer,stairD(p.y,p.z,arg));}
   if(k==18u){let y=p.y-(arg+4.-p.z);return max(outer,max(y-.80,-y-.42)*.707106781);}
   if(k==11u){let u=select(q.x,q.z,abs(arg)>1.5)*sign(arg)+BEVEL*.5;return max(outer,smoothUnion(u,q.y+BEVEL*.5,BEVEL));}
+  if(k==1u||k==2u||k==14u||k==15u){
+    let rib=k>=14u;let cross=select(q.xz,q.zx,k==2u||k==15u);
+    let rise=max(0.,q.y-h.y+select(.27,.26,rib)+arg);let r=length(vec2f(cross.x,rise));
+    var d=arg-r;if(rib){d=max(d,r-arg-.26);}else if(h.x==2.&&h.z==2.){d=max(d,arg-length(vec2f(cross.y,rise)));}
+    return max(outer,d);
+  }
   let bevel=select(BEVEL,.015,k==8u);
   let boundary=select(s.c.xyz-h<=vec3f(0.),s.c.xyz+h>=vec3f(4.),q>=vec3f(0.));
   let rounded=max(outer,sdBox(b+select(vec3f(bevel),vec3f(0.),boundary))-bevel);
-  if(k==1u||k==2u){let cross=select(q.xz,q.zx,k==2u);
-    let rise=max(0.,q.y-h.y+.32+arg);
-    var hole=arg-length(vec2f(cross.x,rise));
-    if(h.x==2.&&h.z==2.){hole=max(hole,arg-length(vec2f(cross.y,rise)));}
-    return -smoothUnion(-rounded,-hole,BEVEL);
-  }
   if(k==13u){let t=select(vec3f(0,0,.032),vec3f(.032,0,0),h.x<h.z);let body=sdBox(b+t);
     let cap=max(rounded,s.c.y+h.y-.11-p.y);return max(rounded,smoothUnion(body,cap,BEVEL));}
   return rounded;
@@ -91,6 +91,19 @@ fn slabFlat(s:Shape,q:vec3f)->bool{
   let edge=(abs(q)>h-vec3f(BEVEL+.0008))&!clip;
   return !any(edge&edge.yzx);
 }
+// Interval in a half-cylinder with vertical jambs: union the circular disk
+// with the downward throat. Both are convex and overlap at the spring.
+fn archSpan(p:vec2f,v:vec2f,r:f32,inner:bool)->vec2f{
+  let miss=vec2f(INF,-INF);let rr=r*r;let vv=dot(v,v);
+  if(vv<1e-16){let d=dot(vec2f(p.x,max(p.y,0.)),vec2f(p.x,max(p.y,0.)));return select(miss,vec2f(-INF,INF),d<rr||(!inner&&d==rr));}
+  if(inner&&v.x==0.&&abs(p.x)==r){return miss;}
+  var ab=intersectSpan(intersectSpan(under(p.x-r,v.x),under(-p.x-r,-v.x)),under(p.y,v.y));
+  let det=p.x*v.y-p.y*v.x;let disc=rr*vv-det*det;
+  if(disc>=0.){let root=sqrt(disc);let disk=(-dot(p,v)+vec2f(-root,root))/vv;
+    if(ab.x>ab.y){return disk;}ab=vec2f(min(ab.x,disk.x),max(ab.y,disk.y));}
+  return ab;
+}
+fn leaveHole(t:f32,h:vec2f)->f32{return select(t,h.y,t>h.x&&t<h.y);}
 fn section(s:Shape,q:vec3f,v:vec3f,span:vec2f)->f32{
   if(s.c.w==4.||s.c.w==18.){
     let p=q+s.c.xyz;let base=s.h.w;let slope=p.y-(base+4.-p.z);let dy=v.y+v.z;
@@ -108,15 +121,14 @@ fn section(s:Shape,q:vec3f,v:vec3f,span:vec2f)->f32{
     return best;
   }
   if(s.c.w==0.||s.c.w==7.||(s.c.w==9.&&slabFlat(s,fma(v,vec3f(span.x),q)))){return span.x;}
-  if(s.c.w==1.||s.c.w==2.){
-    // The open half-cylinder plus its straight throat is convex. A clipped
-    // segment with both endpoints inside it cannot hit the spandrel.
-    let a=fma(v,vec3f(span.x),q);let b=fma(v,vec3f(span.y),q);
-    let spring=s.h.y-.32-s.h.w;let rise=max(vec2f(0.),vec2f(a.y,b.y)-spring);
-    let cross=select(vec2f(a.x,b.x),vec2f(a.z,b.z),s.c.w==2.);
-    let rr=s.h.w*s.h.w;
-    if(all(cross*cross+rise*rise<vec2f(rr))){return INF;}
-    if(s.h.x==2.&&s.h.z==2.){let other=select(vec2f(a.z,b.z),vec2f(a.x,b.x),s.c.w==2.);if(all(other*other+rise*rise<vec2f(rr))){return INF;}}
+  let k=u32(s.c.w);
+  if(k==1u||k==2u||k==14u||k==15u){
+    let rib=k>=14u;let zx=k==2u||k==15u;let r=s.h.w;
+    let p=vec2f(select(q.x,q.z,zx),q.y-s.h.y+select(.27,.26,rib)+r);let d=vec2f(select(v.x,v.z,zx),v.y);
+    var ab=span;if(rib){ab=intersectSpan(ab,archSpan(p,d,r+.26,false));}
+    let h=archSpan(p,d,r,true);var t=leaveHole(ab.x,h);
+    if(!rib&&s.h.x==2.&&s.h.z==2.){let j=archSpan(vec2f(select(q.z,q.x,zx),p.y),vec2f(select(v.z,v.x,zx),v.y),r,true);t=leaveHole(leaveHole(t,j),h);}
+    return select(INF,t,t<=ab.y);
   }
   var t=span.x;
   for(var n=0u;n<96u;n++){

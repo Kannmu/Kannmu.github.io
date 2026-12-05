@@ -46,7 +46,8 @@ test('whole columns, caps, lights and wetted patches stay inside each owner with
       assert.ok(top-base>3.2,`short exposed post in ${a.name}`);
       assert.ok(distance(packTile(a.id),x,base-.002,z)<0&&distance(packTile(a.id),x,top+.002,z)<0,`unseated column in ${a.name}`);
     }
-    assert.ok(programOps.length<=24);assert.equal(modules[a.id*4+2],Number(kinds.includes(8)));assert.equal(modules[a.id*4+3],Number(kinds.includes(7)));
+    assert.ok(programOps.length<=24);const emitter=Array.from(programOps).filter(op=>primitives[op*8+3]===8);
+    assert.deepEqual(emitter,modules[a.id*4+2]?[modules[a.id*4+2]-1]:[]);assert.equal(modules[a.id*4+3],Number(kinds.includes(7)));
     for(const op of programOps){const i=op*8;for(let axis=0;axis<3;axis++){
       assert.ok(primitives[i+axis]-primitives[i+4+axis]>=0&&primitives[i+axis]+primitives[i+4+axis]<=4);
     }if(primitives[i+3]===3){assert.ok(primitives[i]-primitives[i+4]>0&&primitives[i+2]+primitives[i+6]<4);}}
