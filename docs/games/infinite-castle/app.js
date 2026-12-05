@@ -524,7 +524,8 @@ listen(motion, 'change', wakePanorama);
 actionButton(mode, () => { toggleMode(); if (session === 'playing') canvas.focus({ preventScroll: true }); });
 actionButton($('pause'), pause);
 actionButton($('resume'), () => resume(true));
-actionButton($('return-title'), setTitle);
+// Keep the dialog in place until the tap's click; otherwise it can land on Start.
+listen($('return-title'), 'click', setTitle);
 listen(pauseMenu, 'close', () => { if (!pauseMenu.open && session === 'paused') resume(false); });
 debugHud.setView(inspection);
 debugHud.setOpen(debugOpen);

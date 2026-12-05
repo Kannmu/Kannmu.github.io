@@ -600,6 +600,28 @@ def check_live_session(page, root):
           f'{min(differences.values())} / 255 ({len(differences)} pairs)', flush=True)
 
 
+def check_short_landscape(page, root):
+    for language in ('en', 'zh-CN'):
+        open_entry(page, root, language=language)
+        page.wait_for_function('() => castleSmoke.length === 1')
+        page.evaluate('castleSmoke[0].ready()')
+        preview(page)
+        title = page.locator('#title-screen')
+        assert title.bounding_box()['height'] > page.viewport_size['height'], language
+        page.locator('#enter').tap()
+        session(page, 'playing')
+        expect(title).to_be_hidden()
+        assert page.evaluate('document.documentElement.scrollHeight === innerHeight && scrollY === 0'), language
+        jump = page.locator('#jump')
+        expect(jump).to_be_in_viewport(ratio=1)
+        jump.tap()
+        pause_for_view(page, touch=True)
+        page.locator('#return-title').tap()
+        session(page, 'title')
+        expect(title).to_be_visible()
+        assert title.bounding_box()['height'] > page.viewport_size['height'], language
+
+
 def run_page(browser, root, check, *, live=False, **settings):
     context = browser.new_context(service_workers='block', reduced_motion='reduce', **settings)
     context.add_init_script(CURSOR_AND_CLIPBOARD_GUARD + (PRESENTATION_PROBE if live else ''))
@@ -641,6 +663,8 @@ def main():
             run_page(browser, root, check_controlled_session, viewport={'width': 1000, 'height': 720})
             run_page(browser, root, check_mobile, viewport={'width': 390, 'height': 844},
                      is_mobile=True, has_touch=True, device_scale_factor=3)
+            run_page(browser, root, check_short_landscape, viewport={'width': 568, 'height': 320},
+                     is_mobile=True, has_touch=True, device_scale_factor=2)
         print(f'Infinite Castle {"real WebGPU + pixels" if args.live else "controlled desktop + touch + native module"} '
               f'smoke passed ({args.channel} {browser.version})')
         browser.close()

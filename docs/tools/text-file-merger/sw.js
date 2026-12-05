@@ -2,7 +2,7 @@
 layout: null
 ---
 // Bump VERSION when the merger shell or an unversioned dependency changes.
-const VERSION = 2;
+const VERSION = 3;
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = `kannmu-text-file-merger:${BASE.pathname}:`;
 const PAGES = ['./', './zh/'].map((path) => new URL(path, BASE).href);

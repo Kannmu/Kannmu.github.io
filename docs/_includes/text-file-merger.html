@@ -68,7 +68,8 @@
       <summary>{{ ui.encoding_settings }}</summary>
       <div class="tm-field">
         <label for="tm-encoding">{{ ui.input_encoding }}</label>
-        <select id="tm-encoding" name="encoding"><option value="auto">{{ ui.auto }}</option><option value="utf-8">UTF-8</option><option value="utf-16le">UTF-16 LE</option><option value="utf-16be">UTF-16 BE</option><option value="gb18030">GB18030</option><option value="big5">Big5</option><option value="windows-1252">Windows-1252</option></select>
+        <select id="tm-encoding" name="encoding" aria-describedby="tm-encoding-help"><option value="auto">{{ ui.auto }}</option><option value="utf-8">UTF-8</option><option value="utf-16le">UTF-16 LE</option><option value="utf-16be">UTF-16 BE</option><option value="gb18030">GB18030</option><option value="big5">Big5</option><option value="windows-1252">Windows-1252</option></select>
+        <p id="tm-encoding-help" class="tm-note">{{ ui.encoding_help }}</p>
       </div>
       <div class="tm-field" id="tm-newline-row">
         <label for="tm-newline">{{ ui.newline }}</label>

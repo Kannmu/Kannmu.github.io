@@ -129,6 +129,19 @@ test('bounded preview stops before later files and agrees with the full output p
   assert.equal(preview, ('## big.py\n\n```python\n' + 'print(1)\n'.repeat(3)).slice(0, 42));
 });
 
+test('Word paragraphs with literal Markdown fences cannot absorb the next file', () => {
+  const files = [
+    { name: 'manual.docx', text: 'Example\n~~~js\nhello\n~~~\n  ```python\nprint(1)\n  ```',
+      headings: new Map([[0, { level: 1, text: 'Example' }]]) },
+    file('notes.txt', 'Keep this outside the fences.'),
+  ];
+  const { text } = buildOutput(files, { format: 'md', separator: 'blank', titleLevel: 2, normalize: true, smart: true });
+  assert.equal(text, [
+    '## manual.docx', '', '### Example', '\\~~~js', 'hello', '\\~~~',
+    '  \\```python', 'print(1)', '  \\```', '', '## notes.txt', '', 'Keep this outside the fences.',
+  ].join('\n'));
+});
+
 test('Word export preserves text joined to a heading without separators', async () => {
   const { text, headingLines } = buildOutput([
     file('one.txt', 'ALPHA'), file('two.md', '# BETA'), file('three.txt', 'GAMMA'),

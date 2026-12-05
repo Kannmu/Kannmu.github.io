@@ -230,8 +230,9 @@ export function buildOutput(files, settings) {
     for (let i = 0; i < lines.length; i++) {
       const mark = marks.get(i);
       if (!mark) {
-        // Word has already told us which headings are real. Keep literal markers literal in Markdown.
-        const line = wordInput && format === 'md' ? lines[i].replace(/^( {0,3})(?=#{1,6}(?:\s|$)|(?:[-=]+|`{3,}|~{3,})[\t ]*$)/u, '$1\\') : lines[i];
+        // Word has already told us which headings are real. Escape literal headings and fence openers,
+        // including fences with an info string, so they cannot absorb subsequent files.
+        const line = wordInput && format === 'md' ? lines[i].replace(/^( {0,3})(?=#{1,6}(?:\s|$)|[-=]+[\t ]*$|`{3,}|~{3,})/u, '$1\\') : lines[i];
         append(line);
       } else {
         const depth = Math.min(maxLevel, mark.level + shift);

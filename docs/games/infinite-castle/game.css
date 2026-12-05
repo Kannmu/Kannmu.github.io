@@ -76,6 +76,11 @@ body {
 }
 
 #castle:is([data-session='playing'], [data-session='paused']) #title-screen {
+  /* The scrollable title must not size the canvas and HUD during play. */
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  overflow: clip;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
