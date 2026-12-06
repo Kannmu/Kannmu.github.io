@@ -12,12 +12,12 @@ benchmarks:
     group: embodied
     subgroup: spatial
     name: WFC-Spatial
-    updated_at: '2026-12-06T11:06:05Z'
+    updated_at: '2026-12-06T19:26:36Z'
     tags: [WFC, spatial reasoning, navigation, 3D, VLM, agent, 空间推理, 评测]
     machine:
-      summary: Six seeded 3D tasks with a step-based API, local sensors and deterministic scoring.
+      summary: Six seeded 3D tasks across three tiers, with fixed agent actions, free-roam controls, and reproducible scores and replays.
       context: llms.txt
-      data: spec/schema.json
+      data: spec/schema-v2.json
     copy:
       name: WFC-Spatial
       description: Give an agent a new 3D building. Test whether it can find a landmark, remember a route and draw a map.

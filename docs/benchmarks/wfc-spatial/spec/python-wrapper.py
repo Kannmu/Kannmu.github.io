@@ -1,6 +1,6 @@
-"""WFC-Spatial 1.0, Python 3.10+. pip install playwright; playwright install chromium.
+"""WFC-Spatial 2.0 (or replay 1.0), Python 3.10+. pip install playwright; playwright install chromium.
 Example: python python-wrapper.py http://localhost:8000/benchmarks/wfc-spatial/runner.html
-No Gymnasium dependency. step returns observation, reward, terminated, truncated, info.
+No Gymnasium dependency. step returns observation, reward (0–1), terminated, truncated, info.
 """
 from contextlib import AbstractContextManager
 import json
@@ -12,14 +12,19 @@ class WFCSpatial(AbstractContextManager):
     def __init__(self, url='https://kannmu.top/benchmarks/wfc-spatial/', **config):
         u = urlsplit(url)
         query = dict(parse_qsl(u.query), headless='1')
+        query['v'] = config.get('v', query.get('v', '2.0'))
         self.pw = sync_playwright().start()
         try:
             self.browser = self.pw.chromium.launch(args=[
                 '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
             self.page = self.browser.new_page()
             self.page.goto(urlunsplit(u._replace(query=urlencode(query))))
-            self.page.wait_for_function('window.KannmuBench?.wfcSpatial')
-            self.call('configure', dict(batch_mode=True, **config) if 'batch_mode' not in config else config)
+            self.page.wait_for_function("window.KannmuBench?.wfcSpatial || document.querySelector('#error, #errors')?.textContent")
+            if not self.page.evaluate('Boolean(window.KannmuBench?.wfcSpatial)'):
+                raise RuntimeError(self.page.locator('#error, #errors').first.inner_text())
+            config.setdefault('v', query['v'])
+            config.setdefault('batch_mode', True)
+            self.call('configure', config)
         except BaseException:
             self.pw.stop()
             raise
@@ -37,7 +42,8 @@ class WFCSpatial(AbstractContextManager):
         truncated = done and report['reason'] == 'BUDGET'
         if report:
             info['evaluation'] = report
-        return result['observation'], report['metrics']['SR'] if done else 0, done and not truncated, truncated, info
+        reward = report['metrics'].get('score', report['metrics']['SR'] * 100) / 100 if done else 0
+        return result['observation'], reward, done and not truncated, truncated, info
 
     def __exit__(self, *_):
         try:
