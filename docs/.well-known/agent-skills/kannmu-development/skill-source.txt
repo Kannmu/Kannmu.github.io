@@ -9,7 +9,7 @@ name: kannmu-development
 description: Check AI SDK releases, Python wheel coverage, open-source adoption, and local file-merging formats.
 ---
 
-# Evelopment
+# Development and open source
 
 Identify the registry and release first; npm and PyPI dates describe different packages. Name the exact version, platform tags and source when citing.
 

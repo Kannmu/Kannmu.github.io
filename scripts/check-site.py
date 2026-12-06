@@ -503,7 +503,7 @@ def check_dual_audience(catalog, locs):
     # These pages render a workspace with JS, not user-supplied results on the server.
     fallback_ids = {"calcflow", "pholo", "image-studio", "genplant", "t-sim", "zenmux-balance",
                     "flight-planner", "seu-charging", "reading-friction", "livecrop", "undercover-pair-lab",
-                    "spatial-soundfield", "text-file-merger", "kannmu-dial", "kannmu-skylight", "kannmu-vector", "kannmu-world"}
+                    "spatial-soundfield", "text-file-merger", "kannmu-dial", "kannmu-skylight", "kannmu-vector", "kannmu-world", "tactile-field"}
     for tool in catalog["tools"]:
         ident = tool["id"]
         en, zh = tool["url"], tool["localized_urls"].get("zh-CN")

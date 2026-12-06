@@ -9,7 +9,7 @@ name: kannmu-ai-models
 description: Compare public AI benchmarks, model capabilities, deployment sizes, licenses, and subscription or API prices.
 ---
 
-# I Models
+# AI model selection and deployment
 
 Check whether the question is about ratings, capability, artifact size, licensing or actual billing. These sources answer different questions; never infer a model license or cost from a benchmark.
 

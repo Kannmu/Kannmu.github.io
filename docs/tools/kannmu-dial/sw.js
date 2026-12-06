@@ -8,7 +8,7 @@ const root = new URL('./', self.location.href);
 const prefix = `kannmu-offline:${root.pathname}:`;
 const name = `${prefix}6413332549699696:{{ site.time | date: '%s' }}`;
 const shared = [
-  '../shared/boot.js?v={{ site.asset_versions.tool_boot_js }}', '../shared/runtime.js', '../shared/copy-feedback.mjs', '../shared/webmcp.mjs',
+  '../shared/boot.js?v={{ site.asset_versions.tool_boot_js }}', '../shared/runtime.js', '../shared/copy-feedback.mjs',
   '../shared/tool.css?v={{ site.asset_versions.tool_css }}', '../shared/tool-header.css?v={{ site.asset_versions.tool_header_css }}',
   '../shared/tool-guide.css', {{ site.tool_icon_path | relative_url | jsonify }},
   '../../css/locale-control.css?v={{ site.asset_versions.locale_control_css }}', '../../css/site-palette.css?v={{ site.asset_versions.site_palette }}',
@@ -17,6 +17,7 @@ const shared = [
 ];
 const pages = new Set(['./','./zh/'].map(p => new URL(p, root).href));
 const urls = new Set([...local, ...shared].map(p => new URL(p, root).href));
+const webmcp = new URL('../shared/webmcp.mjs', root).href;
 self.addEventListener('install', e => e.waitUntil((async () => {
   const cache = await caches.open(name);
   await cache.addAll([...pages, ...urls].map(p => new Request(p, { cache: 'reload', mode: 'same-origin', credentials: 'omit' })));
@@ -34,6 +35,12 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate') {
     key = u.origin + u.pathname.replace(/\/index\.html$/, '/');
     if (!pages.has(key)) return;
+  } else if (key === webmcp) {
+    e.respondWith(fetch(req).then(async response => {
+      if (response.ok) await caches.open(name).then(c => c.put(key, response.clone())).catch(() => {});
+      return response;
+    }).catch(async () => await (await caches.open(name)).match(key) || Response.error()));
+    return;
   } else if (!urls.has(key)) return;
   e.respondWith(caches.open(name).then(c => c.match(key)).catch(() => null).then(hit => hit || fetch(req)));
 });

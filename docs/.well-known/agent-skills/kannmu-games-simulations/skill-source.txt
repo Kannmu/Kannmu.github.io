@@ -9,7 +9,7 @@ name: kannmu-games-simulations
 description: Choose a browser game or simulation, build reproducible word decks, or inspect a historical replay or built-in choice pack.
 ---
 
-# Ames Simulations
+# Games and simulations
 
 Use the [games catalog](https://kannmu.top/games/catalog.json) to find playable links and languages. Choose between random play, a fixed deck and historical replay; only some games have public snapshots.
 
@@ -17,8 +17,9 @@ Use the [games catalog](https://kannmu.top/games/catalog.json) to find playable 
 - [T-Sim: historical market replay scenario index](https://kannmu.top/tools/t-sim/llms.txt)
 - [Kannmu Dial: locale-specific built-in choices](https://kannmu.top/tools/kannmu-dial/llms.txt)
 - [Kannmu World: procedural environment](https://kannmu.top/tools/kannmu-world/llms.txt)
+- [Tactile Field: touch toy families and reproducible seeds](https://kannmu.top/tools/tactile-field/llms.txt)
 - [Infinite Castle](https://kannmu.top/games/infinite-castle/guide/) and [Strata Courts](https://kannmu.top/games/strata-courts/guide/): seeded browser worlds
 
-For a reproducible Undercover deck, record pool version, locale, topic, difficulty, round count and seed. Never reveal both words while dealing private cards. For T-Sim, match symbol, local market date and resolution before fetching a shard. Save or pasted decision-wheel choices are not part of the public packs.
+For a reproducible Undercover deck, record pool version, locale, topic, difficulty, round count and seed. Never reveal both words while dealing private cards. For T-Sim, match symbol, local market date and resolution before fetching a shard. Saved or pasted decision-wheel choices are not part of the public packs.
 
 Read [the tool catalog](https://kannmu.top/tools/catalog.json) for canonical resource URLs. If a static JSON snapshot is needed, follow the context and filter the full JSON locally. Return the original source URL, snapshot UTC date, and what the record count represents.

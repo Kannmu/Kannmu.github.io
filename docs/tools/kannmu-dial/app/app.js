@@ -3,10 +3,12 @@ import { stepWheel, trackFor } from './assets/physics.mjs';
 import { face, finishes } from './assets/instrument.mjs';
 import { feedbackDevice } from './assets/feedback.mjs';
 import { createMotion } from './assets/motion.mjs';
-import { pageOf, registerWebMCP, schema } from '../../shared/webmcp.mjs';
 
-const shortLabel = { type: 'string', minLength: 1, maxLength: 64 };
-registerWebMCP({
+async function registerDial(scenes, doc) {
+  if (!('modelContext' in doc)) return;
+  const { pageOf, registerWebMCP, schema } = await import('../../shared/webmcp.mjs');
+  const shortLabel = { type: 'string', minLength: 1, maxLength: 64 };
+  registerWebMCP({
   name: 'kannmu_dial_simulate_spin',
   description: 'Simulate where a Kannmu Dial spin stops for supplied choices, weights, starting angle and speed. Does not move the open wheel or read saved choices.',
   inputSchema: schema({
@@ -24,9 +26,8 @@ registerWebMCP({
     const index = atPointer(arcs, rotor.angle);
     return { selected: dial.items[index].n, index, angle: wrap(rotor.angle) };
   },
-});
+  }, { document: doc });
 
-function registerLibrary(scenes, doc) {
   registerWebMCP({
     name: 'kannmu_dial_list_choices',
     description: 'List built-in choices for one Kannmu Dial scenario in the current page language. Delivery tags may be combined; they do not apply to other scenarios.',
@@ -116,7 +117,7 @@ export async function mount({root,lang,storage,report,icon,createCopyFeedback}) 
   const clone=items=>items.map(i=>({...i}));
   let dial,items=[],arcs=[],track=[],result=-1,editing=false,out=[],mode='pick',lastOut='',capacity=8,tags=[],pawl=0;
   const rotor={angle:0,velocity:0};
-  registerLibrary(scenes, doc);
+  void registerDial(scenes, doc).catch(() => { /* The offline wheel works without WebMCP. */ });
   function pick(s,n,filters=[],avoid=[]){const pool=filterPool(s,filters);return ['people','coin','dice','yes'].includes(s.id)?pool.slice(0,n).map(n=>({n,w:1})):fresh(pool,n,avoid);}
   function fromScene(s,n=capacity,filters=[],avoid=[]){return {v:1,title:s.title,scene:s.id,items:pick(s,n,filters,avoid)};}
   function layout(){arcs=geometry(items);track=trackFor(arcs);renderer.update(arcs,prefs.skin);}

@@ -9,7 +9,7 @@ name: kannmu-research-publishing
 description: Find journals, article processing charges, conference proceedings, DOI metadata, and retraction or correction notices.
 ---
 
-# Esearch Publishing
+# Research and publishing
 
 Start with the exact ISSN, DOI or PMID when available. Resolve variants through the data fields described in each context. Use the compact summaries before opening the large complete JSON files.
 

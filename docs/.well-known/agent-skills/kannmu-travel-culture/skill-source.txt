@@ -9,7 +9,7 @@ name: kannmu-travel-culture
 description: Plan China travel dates, weather, outdoor photo light, budgets and airports, and look up public-domain Chinese art.
 ---
 
-# Ravel Culture
+# Travel and culture
 
 Select the travel dates, city ID, budget currency or airport code first. Use the summaries when available and keep source vintage separate for weather, exchange rates and live status.
 

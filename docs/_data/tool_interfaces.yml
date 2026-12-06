@@ -52,5 +52,8 @@ kannmu-world:
 umh-display:
   en: Choose a point, path or text to preview it in 2D and 3D. Simulation renders the preview in the browser; connecting the optional controller uses Web Serial.
   zh-CN: 选择点、路径或文字，即可查看二维和三维预览。仿真在浏览器中绘制；连接可选控制器时使用 Web Serial。
+tactile-field:
+  en: Tap, drag or flick one of six toys. A short seed like M-4K9P2 restores the starting style and motion settings. The result is a live scene with optional sound, not a file; the JSON lists the toys and sample seeds.
+  zh-CN: 点按、拖动或轻拨六种玩具。像 M-4K9P2 这样的短码能恢复初始外观和运动设置。结果是带可选声音的实时画面，不是文件；JSON 列出玩具及示例短码。
 umh-demo:
   zh-CN: 选择触觉或定向音频示例，调整参数后在模拟模式中查看效果；连接控制器时由浏览器通过 Web Serial 发送所选示例。

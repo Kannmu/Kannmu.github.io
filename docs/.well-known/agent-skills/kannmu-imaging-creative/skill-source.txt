@@ -9,7 +9,7 @@ name: kannmu-imaging-creative
 description: Find local photo layout, automatic crop, vector and procedural design tools and their public model or camera-price data.
 ---
 
-# Maging Creative
+# Imaging and creative tools
 
 Distinguish a local operation on the visitor’s own file from an available site dataset. Use the page for local artwork and read the quoted resource before using any browser action.
 

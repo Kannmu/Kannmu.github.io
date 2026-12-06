@@ -8,7 +8,7 @@ const root = new URL('./', self.location.href);
 const prefix = `kannmu-offline:${root.pathname}:`;
 const name = `${prefix}__BUILD__:{{ site.time | date: '%s' }}`;
 const shared = [
-  '../shared/boot.js?v={{ site.asset_versions.tool_boot_js }}', '../shared/runtime.js', '../shared/copy-feedback.mjs', '../shared/webmcp.mjs',
+  '../shared/boot.js?v={{ site.asset_versions.tool_boot_js }}', '../shared/runtime.js', '../shared/copy-feedback.mjs',
   '../shared/tool.css?v={{ site.asset_versions.tool_css }}', '../shared/tool-header.css?v={{ site.asset_versions.tool_header_css }}',
   '../shared/tool-guide.css', {{ site.tool_icon_path | relative_url | jsonify }},
   '../../css/locale-control.css?v={{ site.asset_versions.locale_control_css }}', '../../css/site-palette.css?v={{ site.asset_versions.site_palette }}',

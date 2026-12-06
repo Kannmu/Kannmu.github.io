@@ -1,5 +1,5 @@
-const VERSION = "74c207ce977f2d62";
-const ASSETS = ["assets/index-9WrihAfV.css","assets/index-BHrbpKC3.js"];
+const VERSION = "91b07e67c2d3e469";
+const ASSETS = ["assets/index-9WrihAfV.css","assets/index-mcp-91b07e67.js"];
 const SITE = true;
 const prefix = `tactile-field:${self.registration.scope}:`;
 const cacheName = prefix + VERSION;
@@ -12,6 +12,8 @@ if (SITE) {
 }
 const assets = new Set([...ASSETS, 'llms.txt', 'info.json'].map(absolute));
 const sharedAssets = new Set(SITE ? ['../shared/tool-header.css', '../shared/icons.svg', '../../css/locale-control.css'].map(absolute) : []);
+// These files are cached only when an enabled document requests WebMCP.
+const optionalAssets = new Set(['webmcp.mjs?v=c3eee5db', '../shared/webmcp.mjs'].map(absolute));
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -34,6 +36,17 @@ self.addEventListener('fetch', event => {
   const page = request.mode === 'navigate' && pages.get(url.pathname);
   if (page) {
     event.respondWith(fetch(request).catch(async () => (await (await caches.open(cacheName)).match(page)) || Response.error()));
+  } else if (optionalAssets.has(url.href)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(cacheName);
+      try {
+        const response = await fetch(request);
+        if (response.ok) await cache.put(request, response.clone()).catch(() => {});
+        return response;
+      } catch {
+        return (await cache.match(request)) || Response.error();
+      }
+    })());
   } else {
     const shared = sharedAssets.has(url.origin + url.pathname);
     if (shared) url.search = '';

@@ -6,9 +6,10 @@
 {%- assign fallback_machine = fallback_entry.machine -%}
 <noscript>
   {% if include.hide %}<style>{{ include.hide }} { display: none !important; }</style>{% endif %}
-  <div class="kt-editorial tool-fallback" data-tool-fallback>
+  <{% if include.landmark %}main{% else %}div{% endif %} class="kt-editorial tool-fallback" data-tool-fallback>
     {% if include.heading %}<h1>{{ include.heading | escape }}</h1>{% endif %}
     <p>{{ fallback_copy | default: page.description | escape }}</p>
+    {% if include.guide %}{% include tool-guide.html %}{% endif %}
     {% if fallback_machine.context or fallback_machine.overview or fallback_machine.data %}
     <ul>
       {% if fallback_machine.context %}<li><a href="{{ fallback_base | append: fallback_machine.context | relative_url | escape }}">{% if fallback_lang == 'zh-CN' %}字段与用法{% else %}Fields and usage{% endif %}</a></li>{% endif %}
@@ -16,6 +17,6 @@
       {% if fallback_machine.data %}<li><a href="{{ fallback_base | append: fallback_machine.data | relative_url | escape }}">{% if fallback_lang == 'zh-CN' %}完整数据{% else %}Full machine-readable data{% endif %}</a></li>{% endif %}
     </ul>
     {% endif %}
-  </div>
+  </{% if include.landmark %}main{% else %}div{% endif %}>
 </noscript>
 {%- endif -%}

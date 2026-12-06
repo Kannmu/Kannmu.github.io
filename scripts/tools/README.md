@@ -40,7 +40,8 @@ node scripts/tools/cli.mjs check
 - `unlisted` 中的工具不填 `group`，保留独立页面、旧入口和站点地图收录，但不出现在首页、工具目录和目录 JSON 中。
 - 数据驱动、需要静态首屏和独立双语索引的工具可使用 [standalone-tool 布局](../../docs/_layouts/standalone-tool.html) 与 Jekyll 数据，仍在同一工具清单注册。例：[AI Benchmark Scout](ai-benchmark/README.md)。这类页面随 Jekyll 发布，不需要 `cli.mjs publish`。
 - 用 `tool_shared_styles` 声明需要的公共样式（站内路径列表），可在 `docs/_config.yml` 为中英页面统一配置。布局先链接公共样式，再链接 `tool_css`，不用在 CSS 中写 `@import`。
-- 对外公开的数据工具可在清单加 `machine`：包含英文 `summary`，以及工具目录内的 `context`（引用说明）与 `data`（结构化 JSON）。站点的 [llms.txt](../../docs/llms.txt) 会收录这些入口，独立双语布局也会添加页面的备用资源链接。
+- 在清单 `machine` 中登记英文 `summary`、本地 `context`（`llms.txt`）；公开数据另加 `data`，体积超过约 100 KB 或超过 200 条记录时另加 `overview`（`summary.json`）。[公开数据契约表](../../docs/_data/tool_query.json)和[查询模板](../../docs/_includes/tool-query-context.txt)负责说明版本、UTC 日期、记录数、来源、许可、参数和未知值。目录、页面与[站点发现入口](../../docs/llms.txt)共用登记数据。对原本已经发布的静态来源，更新后运行 `node scripts/tool-static-overviews.mjs --write` 并校验摘要；定期刷新的 Liquid 摘要直接读取快照，无需单独重跑。
+- 只有可独立执行的纯查询或计算才用 [WebMCP 共享注册器](../../docs/tools/shared/webmcp.mjs)暴露。输入、输出声明 `schema(properties, required)`；结果分页并投影到必要字段。让界面调用同一业务函数，不把本地文件、密钥、下载或付费请求接进自动执行链。检查 API 不存在时界面正常、取消信号能撤销注册，最后运行 `node --test scripts/site-webmcp.test.mjs scripts/data-webmcp.test.mjs`。
 
 ## 空间声场离线验收
 

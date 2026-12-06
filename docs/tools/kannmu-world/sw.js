@@ -7,9 +7,11 @@ self.addEventListener('fetch', (event) => {
 
   const fetchAndCache = async () => {
     const response = await fetch(request);
-    if (response.ok) {
-      const cache = await caches.open(CACHE);
-      await cache.put(request, response.clone());
+    const safeNavigation = request.mode !== 'navigate' || response.headers.get('Content-Type')?.toLowerCase().startsWith('text/html');
+    const cacheable = response.ok && safeNavigation && !/\b(?:private|no-store)\b/i.test(response.headers.get('Cache-Control') ?? '');
+    if (cacheable) {
+      try { await (await caches.open(CACHE)).put(request, response.clone()); }
+      catch { /* Cache storage is optional; keep the successful network response. */ }
     }
     return response;
   };
