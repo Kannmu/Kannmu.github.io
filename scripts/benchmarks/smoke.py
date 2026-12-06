@@ -184,6 +184,15 @@ window.addEventListener('webglcontextlost',()=>window.__resources.loss++,true);'
     assert answers['reason'] == 'SUBMIT_ANSWER'
     assert answers['metrics']['qa_total'] == 4 and answers['metrics']['qa_correct'] in [0, 1]
     assert answers['metrics']['score'] in [0, 25]
+    tooltip_link = page.locator('a[href="#metric-macro"]')
+    tooltip = page.locator('#metric-tip-board-macro')
+    tooltip_link.hover()
+    assert tooltip.is_visible()
+    anchor = tooltip_link.bounding_box(); box = tooltip.bounding_box()
+    page.mouse.move(anchor['x'] + anchor['width'] / 2, box['y'] + box['height'] / 2, steps=8)
+    assert tooltip.is_visible()
+    page.keyboard.press('Escape')
+    assert tooltip.is_hidden()
     assert not errors, errors
     assert not external, external
 

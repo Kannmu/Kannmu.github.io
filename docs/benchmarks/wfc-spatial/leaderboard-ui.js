@@ -4,7 +4,6 @@ if (!board) throw new Error('WFC-Spatial leaderboard markup is missing.');
 document.documentElement.classList.add('has-leaderboard-js');
 
 const tierInputs = [...board.querySelectorAll('input[name="board-tier"]')];
-const runDetails = [...board.querySelectorAll('.run-details[id]')];
 const runButtons = [...board.querySelectorAll('[data-run-toggle]')];
 
 for (const button of runButtons) {
@@ -53,10 +52,12 @@ function positionMetricTip(wrap) {
   const margin = 8;
   const tipBox = tip.getBoundingClientRect();
   const left = Math.max(margin, Math.min(anchor.left, innerWidth - tipBox.width - margin));
-  const below = anchor.bottom + margin;
+  // Keep the edge touching the trigger so a mouse can cross onto the help
+  // without briefly leaving both hover targets and dismissing it.
+  const below = anchor.bottom;
   const top = below + tipBox.height <= innerHeight - margin
     ? below
-    : Math.max(margin, anchor.top - tipBox.height - margin);
+    : Math.max(margin, anchor.top - tipBox.height);
   tip.style.left = `${left}px`;
   tip.style.top = `${top}px`;
 }
