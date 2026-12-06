@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="{{ page.lang | escape }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#eae9e2">
+  <title>{{ page.title | escape }}</title>
+  <meta name="description" content="{{ page.description | escape }}">
+  <link rel="canonical" href="{{ page.url | absolute_url }}">
+  <link rel="alternate" hreflang="en" href="{{ app_en | absolute_url }}">
+  <link rel="alternate" hreflang="zh-CN" href="{{ app_zh | absolute_url }}">
+  <link rel="alternate" hreflang="x-default" href="{{ app_en | absolute_url }}">
+  <link rel="alternate" type="application/json" href="{{ app_en | append: 'info.json' | relative_url }}">
+  <link rel="alternate" type="text/plain" href="{{ app_en | append: 'llms.txt' | relative_url }}">
+  {% include locale-control-assets.html %}
+  {% include ads.html %}
+  <link rel="stylesheet" href="{{ '/tools/shared/tool-header.css' | relative_url }}?v={{ site.asset_versions.tool_header_css }}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ece6db'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%23352d26' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23a65234'/%3E%3Cpath d='M32 13v8m0 22v8M13 32h8m22 0h8' stroke='%23352d26' stroke-width='3'/%3E%3C/svg%3E">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":{{ page.title | jsonify }},"description":{{ page.description | jsonify }},"url":{{ page.url | absolute_url | jsonify }},"applicationCategory":"EntertainmentApplication","operatingSystem":"Any","inLanguage":{{ page.lang | jsonify }},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+  <link rel="stylesheet" href="{{ app_en | append: 'assets/index-9WrihAfV.css' | relative_url }}">
+  <script type="module" src="{{ app_en | append: 'assets/index-BHrbpKC3.js' | relative_url }}"></script>
+</head>
+<body>
+  <div id="app" data-site-language="{{ page.lang }}" data-en-url="{{ app_en | relative_url }}" data-zh-url="{{ app_zh | relative_url }}" data-tools="{{ '/tools/' | relative_url }}" data-zh-tools="{{ '/zh/tools/' | relative_url }}" data-home="{{ '/' | relative_url }}" data-zh-home="{{ '/zh/' | relative_url }}"></div>
+  <div id="tf-site-nav" hidden>{% include tool-header.html lang=page.lang en_url=app_en zh_url=app_zh minimal=true %}</div>
+  <noscript><style>#tf-site-nav[hidden]{display:block !important}</style>{% if page.lang == 'zh-CN' %}<main><h1>触场</h1><p>触场是一组随手就能玩的感官玩具。</p><ol><li>点按、拖动或轻拨画面中的玩具。用键盘时，按 Tab 移到玩具，用方向键选位置，按回车玩。</li><li>选「换一个」试试别的玩具，或选「换变体」换一种手感。</li><li>按 F 收藏；在「收藏」中打开它，或复制链接。</li></ol><p>启用 JavaScript 后就能玩。</p></main>{% else %}<main><h1>Tactile Field</h1><p>Tactile Field is a quiet set of touch toys that takes shape as you play.</p><ol><li>Tap, drag or flick the object on the screen. On a keyboard, tab to the toy, use the arrows to pick a spot, and press Enter to play.</li><li>Choose Next toy for a different kind, or Remix for another take on the same kind.</li><li>Press F to save a toy. In Saved, open it again or copy its link.</li></ol><p>Turn on JavaScript to play.</p></main>{% endif %}</noscript>
+</body>
+</html>

@@ -1,0 +1,63 @@
+{
+  "name": {
+    "en": "Tactile Field",
+    "zh-CN": "触场"
+  },
+  "entry": {
+    "en": "./",
+    "zh-CN": "./zh/"
+  },
+  "description": "Six touch toys made in the browser. Play with a dial, a magnetic field, a box of beads, a chain reaction, a soft pad or a room full of moving light.",
+  "families": [
+    {
+      "id": "M",
+      "en": "Click and turn",
+      "zh-CN": "旋钮与开关",
+      "seed": "M-4K9P2"
+    },
+    {
+      "id": "L",
+      "en": "Magnetic field",
+      "zh-CN": "磁力阵",
+      "seed": "L-7M2Q9"
+    },
+    {
+      "id": "G",
+      "en": "Bead box",
+      "zh-CN": "珠子盒",
+      "seed": "G-96FE3"
+    },
+    {
+      "id": "K",
+      "en": "Chain reaction",
+      "zh-CN": "连锁反应",
+      "seed": "K-65ZX8"
+    },
+    {
+      "id": "P",
+      "en": "Soft pops",
+      "zh-CN": "反扣软泡",
+      "seed": "P-3DB1W"
+    },
+    {
+      "id": "S",
+      "en": "Light room",
+      "zh-CN": "光影小屋",
+      "seed": "S-7M2Q9"
+    }
+  ],
+  "controls": {
+    "Space": "Next toy",
+    "R": "Remix",
+    "F": "Toggle favorite",
+    "M": "Mute"
+  },
+  "seed": {
+    "location": "URL fragment",
+    "example": "#M-4K9P2",
+    "restores": "starting layout, motion settings and material"
+  },
+  "requiresAccount": false,
+  "audio": "Synthesized on the device",
+  "storage": "Favorites, recent seeds and settings stay in this browser"
+}
