@@ -56,7 +56,12 @@ window.addEventListener('webglcontextlost',()=>window.__resources.loss++,true);'
     # Exercise the actual GL renderer every reset and step, not just numerical simulation.
     call('configure', dict(batch_mode=True, grid=[3,3,2], obs=['rgb'], res=[64,64]))
     session = page.context.new_cdp_session(page)
-    samples = []
+    samples, gpu_rss = [], []
+    system = browser.new_browser_cdp_session()
+    try:
+        import psutil
+    except ImportError:
+        psutil = None
     for first in range(0,args.episodes,40):
         count=min(40,args.episodes-first)
         page.evaluate('''async ([start,n])=>{const a=KannmuBench.wfcSpatial;for(let i=start;i<start+n;i++){
@@ -64,7 +69,13 @@ window.addEventListener('webglcontextlost',()=>window.__resources.loss++,true);'
           await a.step('MOVE_FORWARD');await a.step('STOP');await a.evaluate();}}''',[first,count])
         session.send('HeapProfiler.collectGarbage')
         heap=session.send('Runtime.getHeapUsage'); samples.append([first+count,heap['usedSize'],heap.get('backingStorageSize',0)])
-    resource=page.evaluate('window.__resources');print(json.dumps(dict(chromium=browser.version,heap_samples=samples,resources=resource)),flush=True)
+        gpu_ids = [r['id'] for r in system.send('SystemInfo.getProcessInfo')['processInfo'] if r['type'].lower()=='gpu']
+        if psutil and gpu_ids:
+            gpu_rss.append(sum(psutil.Process(pid).memory_info().rss for pid in gpu_ids))
+        elif gpu_ids and Path('/proc').is_dir():
+            gpu_rss.append(sum(int(next(line.split()[1] for line in Path(f'/proc/{pid}/status').read_text().splitlines() if line.startswith('VmRSS:')))*1024 for pid in gpu_ids))
+    resource=page.evaluate('window.__resources');print(json.dumps(dict(chromium=browser.version,heap_samples=samples,swiftshader_process_rss=gpu_rss,resources=resource)),flush=True)
+    if gpu_rss: assert gpu_rss[-1]<=gpu_rss[0]+64*1024*1024, gpu_rss
     assert resource=={'buffers':2,'textures':0,'programs':1,'loss':0}, resource
     assert samples[-1][1] <= samples[0][1]+3*1024*1024 and samples[-1][2]<=samples[0][2]+3*1024*1024
     for lang in ('','zh/'):

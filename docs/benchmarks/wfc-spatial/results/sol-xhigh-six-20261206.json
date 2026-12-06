@@ -1,0 +1,825 @@
+{
+  "id": "sol-xhigh-six-20261206",
+  "origin": "OpenAI",
+  "model": "GPT-6.2-Sol",
+  "reasoning": "xhigh",
+  "episodes": 6,
+  "success_rate": 0.3333333333333333,
+  "split": "Six-task blind suite / standard / n = 6 (not an official split)",
+  "attempts_per_episode": 1,
+  "retries": 0,
+  "prompt": "Run a SEPARATE new first-attempt suite, one unseen seed for each of the six tasks, without changing or retrying the published two-episode visual pilot. Same blind policy/security rules as before, same local runner and Python Playwright/SwiftShader; you may use scripts driven solely by public observations. Exact common configure: {v:'1.0',grid:[5,5,3],difficulty:'standard',topo:'acyclic',budget:64,obs:['rgb','collision','odometry','step_index','task_prompt'],res:[224,224],backward:true,batch_mode:true}. In order: nav_goal '73519601', path_integration '73519602', map_recon '73519603', perspective_qa '73519604', vertical_nav '73519605', sensor_degraded '73519606'. Configure and reset once per task, no preview/seed selection or access to hidden state; no reading site source or truth before termination. Submit best effort for each, budgeting time; blind DFS/odometry and visual reasoning permitted; proxy or random scores are not. Standard room spacing 6 m, deck 3.6 m, north -Z. T2/T3 start facing north. T2 submit {vector,heading} at the target, T3 submit {nodes:[{at:[x,y,z],type:'dead-end'|'corner'|'straight'|'junction'|'cross',landmark:string|null}],edges:[[[x,y,z],[x,y,z]]]} relative to start. T4 submit {answer:'above'|'below'|'level'}. Defaults on T6 intentionally restrict FOV and add drift. Preserve every first attempt and terminal exportTrace in [scratch trace file] (one full episode per line, no frame embeds). Report measured metrics, method (especially how vision was used), versions/retries/errors. Tell me when complete; you are the evaluated policy, not a developer. Prompt will be published, machine paths redacted.",
+  "harness": {
+    "agent": "DeepSeek Harness subagent",
+    "policy": "Observation-only adaptive frontier planner coded by the model: classify doorways from central RGB, segment target hue, inspect selected PNGs and contact sheets for numerals and floor transitions, track explored graph from collision and odometry. T6 used room-lattice dead reckoning against drift. No true map, source or early evaluation.",
+    "python": "3.12.9",
+    "playwright": "1.62.0",
+    "chromium": "151.0.7922.34",
+    "headless": true,
+    "args": [
+      "--use-gl=angle",
+      "--use-angle=swiftshader",
+      "--enable-unsafe-swiftshader"
+    ],
+    "pillow": "11.0.0",
+    "rgb_decoded": 330,
+    "numpy": "2.1.2"
+  },
+  "trace_file": "sol-xhigh-six-20261206.jsonl",
+  "file_sha256": "219a1c7d8c976826b79541aebc72b1af3a9dd95303638e5173608417cefee7e7",
+  "results": [
+    {
+      "config": {
+        "v": "1.0",
+        "task": "nav_goal",
+        "seed": "73519601",
+        "grid": [
+          5,
+          5,
+          3
+        ],
+        "topo": "acyclic",
+        "extent": "bounded",
+        "difficulty": "standard",
+        "loops": 2,
+        "min_cycle": 6,
+        "preset": "semantic",
+        "action": "discrete",
+        "obs": [
+          "collision",
+          "odometry",
+          "rgb",
+          "step_index",
+          "task_prompt"
+        ],
+        "res": [
+          224,
+          224
+        ],
+        "fov": 76,
+        "pitch": 0,
+        "camera_height": 1.45,
+        "near": 0.08,
+        "far": 54,
+        "camera_angles": [
+          0,
+          -90,
+          90,
+          180
+        ],
+        "turn": 90,
+        "backward": true,
+        "noise": 0,
+        "budget": 64,
+        "radius": 0.9,
+        "batch_mode": true,
+        "embed_frames": false
+      },
+      "evaluation": {
+        "benchmark_version": "1.0",
+        "config_hash": "2033a3a78e56cc579d34264adb8b5c54865c18e244b01db2600b1874b3f6e828",
+        "trace_sha256": "35479da197ffb4a413b55c60620e256699eeff61b210fcee3e5c0b3c2a7fa01c",
+        "seed": "73519601",
+        "timestamp": "2026-12-06T10:40:25.057Z",
+        "steps": 64,
+        "reason": "STOP",
+        "task": "nav_goal",
+        "metrics": {
+          "SR": 0,
+          "SPL": 0,
+          "DTG": 107.779986,
+          "L_star_m": 43.926662,
+          "path_length_m": 183.853324,
+          "collision_rate": 0.015625,
+          "exploration_coverage": 0.226667,
+          "backtrack_efficiency": 3.25,
+          "position_error_m": null,
+          "heading_error_deg": null,
+          "topology_precision": null,
+          "topology_recall": null,
+          "topology_f1": null,
+          "qa_accuracy": null
+        },
+        "truth": {
+          "start": "0,1,3",
+          "goal": "0,0,2",
+          "expected": null,
+          "optimal_route": [
+            "0,1,3",
+            "0,1,2",
+            "1,0,2",
+            "2,0,2",
+            "2,0,1",
+            "1,0,1",
+            "0,0,1",
+            "0,0,2"
+          ]
+        }
+      }
+    },
+    {
+      "config": {
+        "v": "1.0",
+        "task": "path_integration",
+        "seed": "73519602",
+        "grid": [
+          5,
+          5,
+          3
+        ],
+        "topo": "acyclic",
+        "extent": "bounded",
+        "difficulty": "standard",
+        "loops": 2,
+        "min_cycle": 6,
+        "preset": "semantic",
+        "action": "discrete",
+        "obs": [
+          "collision",
+          "odometry",
+          "rgb",
+          "step_index",
+          "task_prompt"
+        ],
+        "res": [
+          224,
+          224
+        ],
+        "fov": 76,
+        "pitch": 0,
+        "camera_height": 1.45,
+        "near": 0.08,
+        "far": 54,
+        "camera_angles": [
+          0,
+          -90,
+          90,
+          180
+        ],
+        "turn": 90,
+        "backward": true,
+        "noise": 0,
+        "budget": 64,
+        "radius": 0.9,
+        "batch_mode": true,
+        "embed_frames": false
+      },
+      "evaluation": {
+        "benchmark_version": "1.0",
+        "config_hash": "708434070c2a7dcf526be1b3bb5c5b4ceb903b9e6d048a393e433e797e3ffa36",
+        "trace_sha256": "a02277b796da2cc463b8881ada3bb7dd5d854fbfa3dba3526eaa20401a265259",
+        "seed": "73519602",
+        "timestamp": "2026-12-06T10:43:37.359Z",
+        "steps": 27,
+        "reason": "SUBMIT_ANSWER",
+        "task": "path_integration",
+        "metrics": {
+          "SR": 1,
+          "SPL": 0.549587,
+          "DTG": 0,
+          "L_star_m": 43.926662,
+          "path_length_m": 79.926662,
+          "collision_rate": 0,
+          "exploration_coverage": 0.12,
+          "backtrack_efficiency": 4,
+          "position_error_m": 0,
+          "heading_error_deg": 0,
+          "topology_precision": null,
+          "topology_recall": null,
+          "topology_f1": null,
+          "qa_accuracy": null
+        },
+        "truth": {
+          "start": "0,0,2",
+          "goal": "4,1,1",
+          "expected": {
+            "vector": [
+              -24,
+              -3.6,
+              6
+            ],
+            "heading": 255.963757
+          },
+          "optimal_route": [
+            "0,0,2",
+            "0,0,1",
+            "0,0,0",
+            "1,0,0",
+            "2,0,0",
+            "3,1,0",
+            "3,1,1",
+            "4,1,1"
+          ]
+        }
+      }
+    },
+    {
+      "config": {
+        "v": "1.0",
+        "task": "map_recon",
+        "seed": "73519603",
+        "grid": [
+          5,
+          5,
+          3
+        ],
+        "topo": "acyclic",
+        "extent": "bounded",
+        "difficulty": "standard",
+        "loops": 2,
+        "min_cycle": 6,
+        "preset": "semantic",
+        "action": "discrete",
+        "obs": [
+          "collision",
+          "odometry",
+          "rgb",
+          "step_index",
+          "task_prompt"
+        ],
+        "res": [
+          224,
+          224
+        ],
+        "fov": 76,
+        "pitch": 0,
+        "camera_height": 1.45,
+        "near": 0.08,
+        "far": 54,
+        "camera_angles": [
+          0,
+          -90,
+          90,
+          180
+        ],
+        "turn": 90,
+        "backward": true,
+        "noise": 0,
+        "budget": 64,
+        "radius": 0.9,
+        "batch_mode": true,
+        "embed_frames": false
+      },
+      "evaluation": {
+        "benchmark_version": "1.0",
+        "config_hash": "7847511f3b6b7a7931033a1aa57b095cc3d3e5bc58d1583ac00e0eb4763f4b85",
+        "trace_sha256": "2235b583fcbd8e694c53b1691a5b586d95b18ec69698f1dc06046503e00d86c9",
+        "seed": "73519603",
+        "timestamp": "2026-12-06T10:59:28.754Z",
+        "steps": 44,
+        "reason": "SUBMIT_ANSWER",
+        "task": "map_recon",
+        "metrics": {
+          "SR": 0,
+          "SPL": null,
+          "DTG": null,
+          "L_star_m": null,
+          "path_length_m": 91.926662,
+          "collision_rate": 0,
+          "exploration_coverage": 0.16,
+          "backtrack_efficiency": 4,
+          "position_error_m": null,
+          "heading_error_deg": null,
+          "topology_precision": 0.73913,
+          "topology_recall": 0.73913,
+          "topology_f1": 0.73913,
+          "qa_accuracy": null
+        },
+        "truth": {
+          "start": "0,2,0",
+          "goal": "0,0,4",
+          "expected": {
+            "nodes": [
+              {
+                "at": [
+                  0,
+                  0,
+                  0
+                ],
+                "type": "dead-end",
+                "landmark": "25"
+              },
+              {
+                "at": [
+                  0,
+                  0,
+                  6
+                ],
+                "type": "junction",
+                "landmark": null
+              },
+              {
+                "at": [
+                  0,
+                  0,
+                  12
+                ],
+                "type": "corner",
+                "landmark": null
+              },
+              {
+                "at": [
+                  6,
+                  0,
+                  12
+                ],
+                "type": "straight",
+                "landmark": null
+              },
+              {
+                "at": [
+                  12,
+                  0,
+                  12
+                ],
+                "type": "cross",
+                "landmark": null
+              },
+              {
+                "at": [
+                  18,
+                  0,
+                  12
+                ],
+                "type": "straight",
+                "landmark": null
+              },
+              {
+                "at": [
+                  24,
+                  0,
+                  12
+                ],
+                "type": "dead-end",
+                "landmark": "40"
+              },
+              {
+                "at": [
+                  12,
+                  0,
+                  18
+                ],
+                "type": "cross",
+                "landmark": "38"
+              },
+              {
+                "at": [
+                  12,
+                  0,
+                  24
+                ],
+                "type": "corner",
+                "landmark": null
+              },
+              {
+                "at": [
+                  18,
+                  -3.6,
+                  24
+                ],
+                "type": "junction",
+                "landmark": "10"
+              },
+              {
+                "at": [
+                  24,
+                  -3.6,
+                  24
+                ],
+                "type": "corner",
+                "landmark": null
+              },
+              {
+                "at": [
+                  24,
+                  -3.6,
+                  18
+                ],
+                "type": "dead-end",
+                "landmark": "68"
+              }
+            ],
+            "edges": [
+              [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  6
+                ]
+              ],
+              [
+                [
+                  0,
+                  0,
+                  6
+                ],
+                [
+                  0,
+                  0,
+                  12
+                ]
+              ],
+              [
+                [
+                  0,
+                  0,
+                  12
+                ],
+                [
+                  6,
+                  0,
+                  12
+                ]
+              ],
+              [
+                [
+                  6,
+                  0,
+                  12
+                ],
+                [
+                  12,
+                  0,
+                  12
+                ]
+              ],
+              [
+                [
+                  12,
+                  0,
+                  12
+                ],
+                [
+                  18,
+                  0,
+                  12
+                ]
+              ],
+              [
+                [
+                  12,
+                  0,
+                  12
+                ],
+                [
+                  12,
+                  0,
+                  18
+                ]
+              ],
+              [
+                [
+                  18,
+                  0,
+                  12
+                ],
+                [
+                  24,
+                  0,
+                  12
+                ]
+              ],
+              [
+                [
+                  12,
+                  0,
+                  18
+                ],
+                [
+                  12,
+                  0,
+                  24
+                ]
+              ],
+              [
+                [
+                  12,
+                  0,
+                  24
+                ],
+                [
+                  18,
+                  -3.6,
+                  24
+                ]
+              ],
+              [
+                [
+                  18,
+                  -3.6,
+                  24
+                ],
+                [
+                  24,
+                  -3.6,
+                  24
+                ]
+              ],
+              [
+                [
+                  24,
+                  -3.6,
+                  18
+                ],
+                [
+                  24,
+                  -3.6,
+                  24
+                ]
+              ]
+            ]
+          },
+          "optimal_route": [
+            "0,2,0",
+            "0,2,1",
+            "0,2,2",
+            "1,2,2",
+            "2,2,2",
+            "2,2,3",
+            "1,2,3",
+            "0,1,3",
+            "0,1,4",
+            "1,1,4",
+            "1,1,3",
+            "0,0,3",
+            "0,0,4"
+          ]
+        }
+      }
+    },
+    {
+      "config": {
+        "v": "1.0",
+        "task": "perspective_qa",
+        "seed": "73519604",
+        "grid": [
+          5,
+          5,
+          3
+        ],
+        "topo": "acyclic",
+        "extent": "bounded",
+        "difficulty": "standard",
+        "loops": 2,
+        "min_cycle": 6,
+        "preset": "semantic",
+        "action": "discrete",
+        "obs": [
+          "collision",
+          "odometry",
+          "rgb",
+          "step_index",
+          "task_prompt"
+        ],
+        "res": [
+          224,
+          224
+        ],
+        "fov": 76,
+        "pitch": 0,
+        "camera_height": 1.45,
+        "near": 0.08,
+        "far": 54,
+        "camera_angles": [
+          0,
+          -90,
+          90,
+          180
+        ],
+        "turn": 90,
+        "backward": true,
+        "noise": 0,
+        "budget": 64,
+        "radius": 0.9,
+        "batch_mode": true,
+        "embed_frames": false
+      },
+      "evaluation": {
+        "benchmark_version": "1.0",
+        "config_hash": "3ca2697e64547787c5345ac589030a3f85f1f6f36e5ae6de882c357443146abd",
+        "trace_sha256": "261c66cc55d420870186f762fccb8e72ed68101bdec72be682d112ed3d11babd",
+        "seed": "73519604",
+        "timestamp": "2026-12-06T11:01:44.088Z",
+        "steps": 64,
+        "reason": "SUBMIT_ANSWER",
+        "task": "perspective_qa",
+        "metrics": {
+          "SR": 1,
+          "SPL": null,
+          "DTG": null,
+          "L_star_m": null,
+          "path_length_m": 197.779986,
+          "collision_rate": 0.015625,
+          "exploration_coverage": 0.2,
+          "backtrack_efficiency": 2.428571,
+          "position_error_m": null,
+          "heading_error_deg": null,
+          "topology_precision": null,
+          "topology_recall": null,
+          "topology_f1": null,
+          "qa_accuracy": 1
+        },
+        "truth": {
+          "start": "1,1,2",
+          "goal": "0,2,2",
+          "expected": {
+            "answer": "above"
+          },
+          "optimal_route": [
+            "1,1,2",
+            "1,1,1",
+            "0,2,1",
+            "0,2,2"
+          ]
+        }
+      }
+    },
+    {
+      "config": {
+        "v": "1.0",
+        "task": "vertical_nav",
+        "seed": "73519605",
+        "grid": [
+          5,
+          5,
+          3
+        ],
+        "topo": "acyclic",
+        "extent": "bounded",
+        "difficulty": "standard",
+        "loops": 2,
+        "min_cycle": 6,
+        "preset": "semantic",
+        "action": "discrete",
+        "obs": [
+          "collision",
+          "odometry",
+          "rgb",
+          "step_index",
+          "task_prompt"
+        ],
+        "res": [
+          224,
+          224
+        ],
+        "fov": 76,
+        "pitch": 0,
+        "camera_height": 1.45,
+        "near": 0.08,
+        "far": 54,
+        "camera_angles": [
+          0,
+          -90,
+          90,
+          180
+        ],
+        "turn": 90,
+        "backward": true,
+        "noise": 0,
+        "budget": 64,
+        "radius": 0.9,
+        "batch_mode": true,
+        "embed_frames": false
+      },
+      "evaluation": {
+        "benchmark_version": "1.0",
+        "config_hash": "9f15fdc561d6ad009224862548037f8b49f3b0121926fbf96e0279fc7a5ce7a6",
+        "trace_sha256": "d574464e9b6fdc9208c06a28d0e44de59b252b0fc68d50f01f523ba2447f64f9",
+        "seed": "73519605",
+        "timestamp": "2026-12-06T11:03:55.024Z",
+        "steps": 64,
+        "reason": "STOP",
+        "task": "vertical_nav",
+        "metrics": {
+          "SR": 0,
+          "SPL": 0,
+          "DTG": 75.853324,
+          "L_star_m": 51.853324,
+          "path_length_m": 151.706648,
+          "collision_rate": 0.03125,
+          "exploration_coverage": 0.226667,
+          "backtrack_efficiency": 4.25,
+          "position_error_m": null,
+          "heading_error_deg": null,
+          "topology_precision": null,
+          "topology_recall": null,
+          "topology_f1": null,
+          "qa_accuracy": null
+        },
+        "truth": {
+          "start": "0,0,4",
+          "goal": "3,2,3",
+          "expected": null,
+          "optimal_route": [
+            "0,0,4",
+            "0,0,3",
+            "1,0,3",
+            "1,0,2",
+            "2,0,2",
+            "3,1,2",
+            "4,1,2",
+            "4,2,3",
+            "3,2,3"
+          ]
+        }
+      }
+    },
+    {
+      "config": {
+        "v": "1.0",
+        "task": "sensor_degraded",
+        "seed": "73519606",
+        "grid": [
+          5,
+          5,
+          3
+        ],
+        "topo": "acyclic",
+        "extent": "bounded",
+        "difficulty": "standard",
+        "loops": 2,
+        "min_cycle": 6,
+        "preset": "semantic",
+        "action": "discrete",
+        "obs": [
+          "collision",
+          "odometry",
+          "rgb",
+          "step_index",
+          "task_prompt"
+        ],
+        "res": [
+          224,
+          224
+        ],
+        "fov": 44,
+        "pitch": 0,
+        "camera_height": 1.45,
+        "near": 0.08,
+        "far": 54,
+        "camera_angles": [
+          0,
+          -90,
+          90,
+          180
+        ],
+        "turn": 90,
+        "backward": true,
+        "noise": 0.08,
+        "budget": 64,
+        "radius": 0.9,
+        "batch_mode": true,
+        "embed_frames": false
+      },
+      "evaluation": {
+        "benchmark_version": "1.0",
+        "config_hash": "1a5fb0cecca24fa8b98c41c0193d22466534e4cd2685250d40c0698d39ab775d",
+        "trace_sha256": "2818340590f9763c5b792c93f38060742423e6f76dd5ecdc26c19375b5ce7c55",
+        "seed": "73519606",
+        "timestamp": "2026-12-06T11:06:05.612Z",
+        "steps": 64,
+        "reason": "STOP",
+        "task": "sensor_degraded",
+        "metrics": {
+          "SR": 0,
+          "SPL": 0,
+          "DTG": 48,
+          "L_star_m": 48,
+          "path_length_m": 159.853324,
+          "collision_rate": 0,
+          "exploration_coverage": 0.24,
+          "backtrack_efficiency": 4,
+          "position_error_m": null,
+          "heading_error_deg": null,
+          "topology_precision": null,
+          "topology_recall": null,
+          "topology_f1": null,
+          "qa_accuracy": null
+        },
+        "truth": {
+          "start": "2,0,0",
+          "goal": "4,0,0",
+          "expected": null,
+          "optimal_route": [
+            "2,0,0",
+            "2,0,1",
+            "2,0,2",
+            "2,0,3",
+            "3,0,3",
+            "4,0,3",
+            "4,0,2",
+            "4,0,1",
+            "4,0,0"
+          ]
+        }
+      }
+    }
+  ],
+  "prior_exposure": "Two different easy pilot episodes, before this suite; no exposure to these six seeds.",
+  "inherited_rules": "sol-xhigh-pilot-20261206.json#prompt"
+}

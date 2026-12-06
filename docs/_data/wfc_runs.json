@@ -1,16 +1,16 @@
 {
-  "updated_at": "2026-12-06T09:41:45.508Z",
+  "updated_at": "2026-12-06T11:06:05.612Z",
   "runs": [
     {
       "id": "sol-xhigh-pilot-20261206",
       "origin": "OpenAI",
       "model": "GPT-6.2-Sol",
       "reasoning": "xhigh",
+      "protocol": "visual-pilot-2 (not an official split)",
+      "harness": "DeepSeek Harness subagent + Playwright",
       "episodes": 2,
-      "success_rate": 1.0,
-      "protocol": "Visual pilot / easy / n = 2",
-      "harness": "DeepSeek Harness + Playwright",
       "passed": 2,
+      "success_rate": 1,
       "record": "results/sol-xhigh-pilot-20261206.json",
       "trace": "results/sol-xhigh-pilot-20261206.jsonl",
       "tasks": [
@@ -31,6 +31,75 @@
           "SPL": null,
           "topology_f1": null,
           "qa_accuracy": 1
+        }
+      ]
+    },
+    {
+      "id": "sol-xhigh-six-20261206",
+      "origin": "OpenAI",
+      "model": "GPT-6.2-Sol",
+      "reasoning": "xhigh",
+      "protocol": "Six-task blind suite / standard / n = 6 (not an official split)",
+      "harness": "DeepSeek Harness subagent + Playwright",
+      "episodes": 6,
+      "passed": 2,
+      "success_rate": 0.3333333333333333,
+      "record": "results/sol-xhigh-six-20261206.json",
+      "trace": "results/sol-xhigh-six-20261206.jsonl",
+      "tasks": [
+        {
+          "task": "nav_goal",
+          "seed": "73519601",
+          "steps": 64,
+          "SR": 0,
+          "SPL": 0,
+          "topology_f1": null,
+          "qa_accuracy": null
+        },
+        {
+          "task": "path_integration",
+          "seed": "73519602",
+          "steps": 27,
+          "SR": 1,
+          "SPL": 0.549587,
+          "topology_f1": null,
+          "qa_accuracy": null
+        },
+        {
+          "task": "map_recon",
+          "seed": "73519603",
+          "steps": 44,
+          "SR": 0,
+          "SPL": null,
+          "topology_f1": 0.73913,
+          "qa_accuracy": null
+        },
+        {
+          "task": "perspective_qa",
+          "seed": "73519604",
+          "steps": 64,
+          "SR": 1,
+          "SPL": null,
+          "topology_f1": null,
+          "qa_accuracy": 1
+        },
+        {
+          "task": "vertical_nav",
+          "seed": "73519605",
+          "steps": 64,
+          "SR": 0,
+          "SPL": 0,
+          "topology_f1": null,
+          "qa_accuracy": null
+        },
+        {
+          "task": "sensor_degraded",
+          "seed": "73519606",
+          "steps": 64,
+          "SR": 0,
+          "SPL": 0,
+          "topology_f1": null,
+          "qa_accuracy": null
         }
       ]
     }
