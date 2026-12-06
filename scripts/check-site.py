@@ -540,7 +540,8 @@ def check_cloudflare_headers():
             "/api/*", "/css/*", "/js/*", "/assets/*", "/img/*", "/tools/*/assets/*",
             "/portfolio/dist/assets/*", "/pwa/*", "/.well-known/*", "/auth.md", "/feed.xml", "/en/feed.xml",
             "/ads.txt", "/sw.js", "/robots.txt", "/sitemap.xml", "/tools/catalog.json",
-            "/games/catalog.json", "/tools/*/data.json", "/about/profile.json", "/*.json",
+            "/games/catalog.json", "/benchmarks/catalog.json", "/benchmarks/*/v1/*", "/benchmarks/*/spec/*",
+            "/benchmarks/*/results/*", "/tools/*/data.json", "/about/profile.json", "/*.json",
         ],
     }, "Cloudflare Pages routes must keep static data and assets out of Functions")
     require(not (ROOT / "functions" / "site-locale.js").exists(), "Published Cloudflare Pages function source")
@@ -770,11 +771,12 @@ def main():
     expected = [(source['id'], row['week'], str(row['texts'])) for source in snapshot['sources'] for row in source['weeks']]
     require(bool(expected) and actual == expected, 'Web Slop Index CSV must have one row per published source-week')
     index = json.loads(resource_text(ORIGIN + "/search.json"))
-    require({row['type'] for row in index} == {'article', 'tool', 'game', 'portfolio'}, 'Missing site search types')
+    require({row['type'] for row in index} == {'article', 'tool', 'game', 'benchmark', 'portfolio'}, 'Missing site search types')
     require(len({(row['note'], row['lang']) for row in index}) == len(index), 'Duplicate search results in one language')
-    localized_search_urls = {urljoin(ORIGIN, row['url']) for row in index if row['type'] in {'tool', 'game'}}
+    localized_search_urls = {urljoin(ORIGIN, row['url']) for row in index if row['type'] in {'tool', 'game', 'benchmark'}}
     listed_games = json.loads(resource_text(GAMES_CATALOG_URL))['games']
-    for entry in catalog['tools'] + listed_games:
+    listed_benchmarks = json.loads(resource_text(ORIGIN + '/benchmarks/catalog.json'))['benchmarks']
+    for entry in catalog['tools'] + listed_games + listed_benchmarks:
         require({entry['url'], *entry['localized_urls'].values()} <= localized_search_urls,
                 f"Catalog entry missing from search: {entry['id']}")
     for row in index:

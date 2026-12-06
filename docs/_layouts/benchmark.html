@@ -1,0 +1,13 @@
+<!doctype html>
+{% assign lang = page.lang | default: 'en' %}{% assign base = '/benchmarks/' | append: page.benchmark_id | append: '/' %}{% assign zh_url = base | append: 'zh/' %}
+<html lang="{{ lang }}"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<script>if(new URLSearchParams(location.search).get('headless')==='1')document.documentElement.classList.add('headless');</script>
+{% include tool-shell-assets.html %}{% include seo-head.html %}{% include site-icons.html %}
+<link rel="stylesheet" href="{{ '/tools/shared/tool.css' | relative_url }}?v={{ site.asset_versions.tool_css }}">
+<link rel="stylesheet" href="{{ base | append: 'style.css' | relative_url }}">{% include site-palette.html %}
+<link rel="alternate" type="text/plain" href="{{ base | append: 'llms.txt' | absolute_url }}" title="Agent reference"><link rel="alternate" type="application/json" href="{{ base | append: 'spec/schema.json' | absolute_url }}" title="Benchmark contract">
+</head><body class="kt"><a class="kt-skip" href="#main">{% if lang == 'en' %}Skip to experiment{% else %}跳到实验台{% endif %}</a>
+{% include tool-header.html lang=lang en_url=base zh_url=zh_url %}
+<main class="kt-main kt-shell" id="main">{{ content }}</main>
+<script type="module" src="{{ base | append: 'app.js' | relative_url }}"></script></body></html>

@@ -1,0 +1,30 @@
+name: WFC-Spatial reproducibility
+on:
+  push:
+    paths:
+      - 'docs/benchmarks/wfc-spatial/**'
+      - 'scripts/benchmarks/**'
+      - '.github/workflows/wfc-reproducibility.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  golden:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/benchmarks/wfc.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright==1.62.0 pillow==11.0.0
+      - run: python -m playwright install --with-deps chromium --only-shell
+      - run: python scripts/benchmarks/cross-platform.py

@@ -1,0 +1,38 @@
+{
+  "updated_at": "2026-12-06T09:41:45.508Z",
+  "runs": [
+    {
+      "id": "sol-xhigh-pilot-20261206",
+      "origin": "OpenAI",
+      "model": "GPT-6.2-Sol",
+      "reasoning": "xhigh",
+      "episodes": 2,
+      "success_rate": 1.0,
+      "protocol": "Visual pilot / easy / n = 2",
+      "harness": "DeepSeek Harness + Playwright",
+      "passed": 2,
+      "record": "results/sol-xhigh-pilot-20261206.json",
+      "trace": "results/sol-xhigh-pilot-20261206.jsonl",
+      "tasks": [
+        {
+          "task": "nav_goal",
+          "seed": "8137405",
+          "steps": 10,
+          "SR": 1,
+          "SPL": 1,
+          "topology_f1": null,
+          "qa_accuracy": null
+        },
+        {
+          "task": "perspective_qa",
+          "seed": "9710253",
+          "steps": 6,
+          "SR": 1,
+          "SPL": null,
+          "topology_f1": null,
+          "qa_accuracy": 1
+        }
+      ]
+    }
+  ]
+}
