@@ -1,4 +1,5 @@
 {
+  "schema_version": "2.0",
   "updated_at": "2026-12-06T11:06:05.612Z",
   "runs": [
     {
@@ -6,31 +7,67 @@
       "origin": "OpenAI",
       "model": "GPT-6.2-Sol",
       "reasoning": "xhigh",
+      "verified": true,
+      "benchmark_version": "1.0",
+      "tier": null,
       "protocol": "visual-pilot-2 (not an official split)",
       "harness": "DeepSeek Harness subagent + Playwright",
+      "harness_detail": {
+        "agent": "DeepSeek Harness subagent",
+        "policy": "Model visual decisions on PNG observations; no access to truth before termination.",
+        "python": "3.12.9",
+        "playwright": "1.62.0",
+        "chromium": "151.0.7922.34",
+        "headless": true,
+        "args": [
+          "--use-gl=angle",
+          "--use-angle=swiftshader",
+          "--enable-unsafe-swiftshader"
+        ],
+        "pillow": "11.0.0",
+        "rgb_decoded": 17,
+        "rgb_viewed": 13
+      },
+      "prompt": "You are the evaluated policy, not a developer. Run one first-attempt WFC-Spatial v1.0 episode for each of the following two fixtures, in order, and save both full finished exportTrace() objects as JSON lines in [scratch trace file]. No retries, no training or seed selection. Use Python Playwright, bundled Chromium headless with --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader, against [local runner URL]. Configure window.KannmuBench.wfcSpatial with {v:'1.0',grid:[4,4,3],difficulty:'easy',topo:'acyclic',budget:64,obs:['rgb','task_prompt','collision','step_index'],res:[384,384],task:'nav_goal',seed:'8137405'} for fixture 1 and identical configuration except task:'perspective_qa',seed:'9710253' for fixture 2. configure then reset once for each. Read task_prompt.text. You may ONLY use the public reset/step/observe observations (including viewing decoded rgb frames with read_image); movement is MOVE_FORWARD/BACKWARD one room, TURN_LEFT/RIGHT 90°, LOOK_UP/DOWN 15°, STOP for navigation, submit({answer:'above'|'below'|'level'}) for QA. Numbered colored markers are at room corners; rotating to inspect helps. You may write an external transport/vision/memory script or infer a map from allowed observations, not inspect source, configs other than these fixtures, RNG, hidden state, DOM, WebGL, filesystem or other episodes for clues. Never evaluate/export early. Export only after terminal action/budget. Preserve rejected attempts/errors; do not silently rerun. If harness setup fails before any step you may fix it. Actively attempt to solve both; low scores are acceptable. Report exact metrics, frame access/policy, runtime versions, observations about usability/bugs. Do not edit the site or leaderboard. Use only a scratch directory in [scratch root]. Your exact instructions and full traces will be published, stripped of local transport paths. Finish the two episodes within a reasonable time, using a mix of visual reasoning and blind exploration if needed.",
       "episodes": 2,
       "passed": 2,
       "success_rate": 1,
+      "score": null,
+      "average_steps": 8,
+      "navigation_spl": 1,
       "record": "results/sol-xhigh-pilot-20261206.json",
       "trace": "results/sol-xhigh-pilot-20261206.jsonl",
+      "file_sha256": "74ef0aa67e431aff833bf2e781510a7d7f255f794fc0558c059994e6973c5ecc",
       "tasks": [
         {
           "task": "nav_goal",
           "seed": "8137405",
           "steps": 10,
+          "status": "passed",
           "SR": 1,
-          "SPL": 1,
           "topology_f1": null,
-          "qa_accuracy": null
+          "qa_accuracy": null,
+          "dtg_m": 0,
+          "spl": 1,
+          "collision_rate": 0,
+          "distance_error_m": null,
+          "heading_error_deg": null,
+          "score": null
         },
         {
           "task": "perspective_qa",
           "seed": "9710253",
           "steps": 6,
+          "status": "passed",
           "SR": 1,
-          "SPL": null,
           "topology_f1": null,
-          "qa_accuracy": 1
+          "qa_accuracy": 1,
+          "dtg_m": null,
+          "spl": null,
+          "collision_rate": 0,
+          "distance_error_m": null,
+          "heading_error_deg": null,
+          "score": null
         }
       ]
     },
@@ -39,67 +76,127 @@
       "origin": "OpenAI",
       "model": "GPT-6.2-Sol",
       "reasoning": "xhigh",
+      "verified": true,
+      "benchmark_version": "1.0",
+      "tier": null,
       "protocol": "Six-task blind suite / standard / n = 6 (not an official split)",
       "harness": "DeepSeek Harness subagent + Playwright",
+      "harness_detail": {
+        "agent": "DeepSeek Harness subagent",
+        "policy": "Observation-only adaptive frontier planner coded by the model: classify doorways from central RGB, segment target hue, inspect selected PNGs and contact sheets for numerals and floor transitions, track explored graph from collision and odometry. T6 used room-lattice dead reckoning against drift. No true map, source or early evaluation.",
+        "python": "3.12.9",
+        "playwright": "1.62.0",
+        "chromium": "151.0.7922.34",
+        "headless": true,
+        "args": [
+          "--use-gl=angle",
+          "--use-angle=swiftshader",
+          "--enable-unsafe-swiftshader"
+        ],
+        "pillow": "11.0.0",
+        "rgb_decoded": 330,
+        "numpy": "2.1.2"
+      },
+      "prompt": "Run a SEPARATE new first-attempt suite, one unseen seed for each of the six tasks, without changing or retrying the published two-episode visual pilot. Same blind policy/security rules as before, same local runner and Python Playwright/SwiftShader; you may use scripts driven solely by public observations. Exact common configure: {v:'1.0',grid:[5,5,3],difficulty:'standard',topo:'acyclic',budget:64,obs:['rgb','collision','odometry','step_index','task_prompt'],res:[224,224],backward:true,batch_mode:true}. In order: nav_goal '73519601', path_integration '73519602', map_recon '73519603', perspective_qa '73519604', vertical_nav '73519605', sensor_degraded '73519606'. Configure and reset once per task, no preview/seed selection or access to hidden state; no reading site source or truth before termination. Submit best effort for each, budgeting time; blind DFS/odometry and visual reasoning permitted; proxy or random scores are not. Standard room spacing 6 m, deck 3.6 m, north -Z. T2/T3 start facing north. T2 submit {vector,heading} at the target, T3 submit {nodes:[{at:[x,y,z],type:'dead-end'|'corner'|'straight'|'junction'|'cross',landmark:string|null}],edges:[[[x,y,z],[x,y,z]]]} relative to start. T4 submit {answer:'above'|'below'|'level'}. Defaults on T6 intentionally restrict FOV and add drift. Preserve every first attempt and terminal exportTrace in [scratch trace file] (one full episode per line, no frame embeds). Report measured metrics, method (especially how vision was used), versions/retries/errors. Tell me when complete; you are the evaluated policy, not a developer. Prompt will be published, machine paths redacted.",
       "episodes": 6,
       "passed": 2,
-      "success_rate": 0.3333333333333333,
+      "success_rate": 0.333,
+      "score": null,
+      "average_steps": 54.5,
+      "navigation_spl": 0,
       "record": "results/sol-xhigh-six-20261206.json",
       "trace": "results/sol-xhigh-six-20261206.jsonl",
+      "file_sha256": "219a1c7d8c976826b79541aebc72b1af3a9dd95303638e5173608417cefee7e7",
       "tasks": [
         {
           "task": "nav_goal",
           "seed": "73519601",
           "steps": 64,
+          "status": "off_target",
           "SR": 0,
-          "SPL": 0,
           "topology_f1": null,
-          "qa_accuracy": null
+          "qa_accuracy": null,
+          "dtg_m": 107.8,
+          "spl": 0,
+          "collision_rate": 0.016,
+          "distance_error_m": null,
+          "heading_error_deg": null,
+          "score": null
         },
         {
           "task": "path_integration",
           "seed": "73519602",
           "steps": 27,
+          "status": "passed",
           "SR": 1,
-          "SPL": 0.549587,
           "topology_f1": null,
-          "qa_accuracy": null
+          "qa_accuracy": null,
+          "dtg_m": 0,
+          "spl": 0.55,
+          "collision_rate": 0,
+          "distance_error_m": 0,
+          "heading_error_deg": 0,
+          "score": null
         },
         {
           "task": "map_recon",
           "seed": "73519603",
           "steps": 44,
+          "status": "off_target",
           "SR": 0,
-          "SPL": null,
-          "topology_f1": 0.73913,
-          "qa_accuracy": null
+          "topology_f1": 0.74,
+          "qa_accuracy": null,
+          "dtg_m": null,
+          "spl": null,
+          "collision_rate": 0,
+          "distance_error_m": null,
+          "heading_error_deg": null,
+          "score": null
         },
         {
           "task": "perspective_qa",
           "seed": "73519604",
           "steps": 64,
+          "status": "passed",
           "SR": 1,
-          "SPL": null,
           "topology_f1": null,
-          "qa_accuracy": 1
+          "qa_accuracy": 1,
+          "dtg_m": null,
+          "spl": null,
+          "collision_rate": 0.016,
+          "distance_error_m": null,
+          "heading_error_deg": null,
+          "score": null
         },
         {
           "task": "vertical_nav",
           "seed": "73519605",
           "steps": 64,
+          "status": "off_target",
           "SR": 0,
-          "SPL": 0,
           "topology_f1": null,
-          "qa_accuracy": null
+          "qa_accuracy": null,
+          "dtg_m": 75.9,
+          "spl": 0,
+          "collision_rate": 0.031,
+          "distance_error_m": null,
+          "heading_error_deg": null,
+          "score": null
         },
         {
           "task": "sensor_degraded",
           "seed": "73519606",
           "steps": 64,
+          "status": "off_target",
           "SR": 0,
-          "SPL": 0,
           "topology_f1": null,
-          "qa_accuracy": null
+          "qa_accuracy": null,
+          "dtg_m": 48,
+          "spl": 0,
+          "collision_rate": 0,
+          "distance_error_m": null,
+          "heading_error_deg": null,
+          "score": null
         }
       ]
     }

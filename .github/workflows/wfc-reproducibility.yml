@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test scripts/benchmarks/wfc.test.mjs
+      - run: node --test scripts/benchmarks/*.test.mjs
       - run: node scripts/benchmarks/leaderboard.mjs
       - uses: actions/setup-python@v5
         with:

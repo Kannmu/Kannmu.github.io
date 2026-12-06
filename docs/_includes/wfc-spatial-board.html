@@ -1,0 +1,123 @@
+{%- assign verified_runs = site.data.wfc_runs.runs | where: 'verified', true -%}
+{%- assign ranks = verified_runs | where: 'benchmark_version', '2.0' | where_exp: 'entry', 'entry.score != nil' | sort: 'score' | reverse -%}
+{%- assign archive = verified_runs | where: 'benchmark_version', '1.0' | sort: 'episodes' | reverse -%}
+{%- assign tiers = 'standard,hard' | split: ',' -%}
+{%- assign task_ids = 'nav_goal,path_integration,map_recon,perspective_qa,vertical_nav,sensor_degraded' | split: ',' -%}
+{%- comment -%}key | English label | Chinese label | format | English definition | Chinese definition. Used by the table, task cards, and no-JS glossary.{%- endcomment -%}
+{%- capture metric_registry -%}
+macro|Score|综合分|score|The average of the six task scores. Each task counts equally and can get up to 100 points.|六项任务的平均分。每项最高 100 分，权重相同。
+fully-passed|Fully passed|完全通过|percent|The number of tasks that met every pass condition, out of all six tasks. Partial credit does not count here.|达到全部通过条件的任务数，占全部六项任务的比例。
+steps-efficiency|Avg. steps / efficiency|平均步数 / 路径效率|decimal2|The average number of actions per task, followed by average navigation efficiency across navigation tasks.|先显示每项任务平均用了多少步，再显示仅在导航任务上计算的平均路径效率。
+score|Score|得分|score|Points earned on this task, out of 100. Partial progress can earn points even without a pass.|这项任务得了多少分，满分 100。未完全通过时也可能有部分得分。
+steps|Steps|步数|whole|Actions used in this challenge, including turns and blocked moves.|这次挑战用掉的动作次数，包括转向和受阻的移动。
+progress|Progress|接近进度|percent|How much closer the model got to the goal, compared with the start.|和起点相比，模型向目标靠近了多少。
+dtg_m|Distance left|剩余距离|metres|The shortest walk still needed to reach the goal, including ramps.|到目标还要走的最短路程，包括斜坡。
+spl|Path efficiency|路径效率|ratio|A navigation score from 0.00 to 1.00: reaching the goal on the shortest route scores 1.00; longer routes score less; failure scores 0.00.|导航效率为 0.00 到 1.00：走最短路并成功为 1.00，绕路会降低效率，失败为 0.00。
+coverage|Rooms visited per action|每步探索房间数|percent|Unique rooms visited, including the starting room, divided by actions taken, capped at 100%.|走过的不同房间数（包括起点房间）除以动作次数，最高为 100%。
+exploration_coverage|Reachable rooms explored (v1)|可到达房间探索比例（v1）|percent|In v1, the share of all reachable rooms the model visited.|v1 中，模型走过的房间占全部可到达房间的比例。
+collision_rate|Blocked steps|受阻比例|percent|The share of actions that hit a wall or could not move through a passage.|动作被墙或不通的通道挡住的比例。
+backtrack_waste|Dead-end detour steps|死路额外步数|whole|Extra actions spent getting back out of dead ends.|从死路折返时多花的动作次数。
+distance_error_m|Distance error|距离误差|metres2|How far the submitted return vector was from the correct one.|提交的回程向量与正确值相差多少米。
+heading_error_deg|Bearing error|方位误差|degrees2|How many degrees the reported bearing was off.|报告的方位与正确方向相差多少度。
+floor_correct|Floor judgment|楼层判断|yesno|Whether the answer identified the right floor.|答案是否指对了楼层。
+node_f1|Room match|房间匹配|ratio|How well the map identified the right rooms. Missing rooms and incorrect rooms both lower this score.|地图记对了多少间房。漏记和错记都会降低匹配度。
+edge_f1|Passage match|通道匹配|ratio|How well the map linked the right pairs of rooms. Missing or extra passages lower this score.|地图是否连对了房间。少画或多画通道都会降低匹配度。
+coord_mae_m|Position error|位置误差|metres2|The average position error for rooms that could be matched to the real map.|在能和真实地图配对的房间里，坐标平均差多少米。
+sub_qa_score|Answers correct|小题答对比例|percent|The share of questions about the scene that the model answered correctly.|模型答对的场景小题占全部小题的比例。
+topology_f1|Map match (v1)|地图匹配（v1）|ratio|How closely the old scoring rule matched the submitted rooms and passages to the real map.|旧版规则把提交的房间和通道与真实地图对比，得到的匹配程度。
+qa_accuracy|Answer accuracy (v1)|答题准确率（v1）|percent|Whether the model got the single v1 question right.|模型是否答对旧版的单道问题。
+path_length_m|Distance walked|已走距离|metres|How far the model walked. Turning in place does not add distance.|模型实际走过的路程。原地转向不算路程。
+{%- endcapture -%}
+{%- assign metric_lines = metric_registry | newline_to_br | split: '<br />' -%}
+<section class="block board" id="leaderboard" aria-labelledby="board-title">
+  <div class="board-heading">
+    <h2 id="board-title">{% if zh %}模型排行榜{% else %}Model leaderboard{% endif %}</h2>
+    <fieldset class="board-filter">
+      <legend class="kt-visually-hidden">{% if zh %}排行榜难度{% else %}Leaderboard difficulty{% endif %}</legend>
+      <label><input id="board-standard" type="radio" name="board-tier" value="standard" checked> <span>{% if zh %}标准六项测试{% else %}Standard six-task{% endif %}</span></label>
+      <label><input id="board-hard" type="radio" name="board-tier" value="hard"> <span>{% if zh %}高难素白挑战{% else %}Hard all-white{% endif %}</span></label>
+    </fieldset>
+  </div>
+  <div tabindex="0" role="region" aria-labelledby="board-caption" class="kt-table-scroll board-table">
+    <table>
+      <caption id="board-caption" class="kt-visually-hidden">{% if zh %}已核验的 WFC-Spatial v2 成绩{% else %}Verified WFC-Spatial v2 results{% endif %}</caption>
+      <thead><tr>
+        <th scope="col">{% if zh %}排名{% else %}Rank{% endif %}</th>
+        <th scope="col">{% if zh %}模型{% else %}Model{% endif %}</th>
+        <th scope="col"><span class="metric-help-wrap"><a class="metric-link" href="#metric-macro" aria-describedby="metric-tip-board-macro">{% if zh %}综合分{% else %}Score{% endif %}</a><span class="metric-help" id="metric-tip-board-macro" role="tooltip">{% if zh %}六项任务的平均分，每项最高 100 分。{% else %}The average of six task scores, with up to 100 points per task.{% endif %}</span></span></th>
+        <th scope="col"><span class="metric-help-wrap"><a class="metric-link" data-metric-help="fully-passed" href="#metric-fully-passed" aria-describedby="metric-tip-board-fully-passed">{% if zh %}完全通过{% else %}Fully passed{% endif %}</a><span class="metric-help" id="metric-tip-board-fully-passed" role="tooltip">{% if zh %}达到全部通过条件的任务数，占六项任务的比例。{% else %}The share of all six tasks that met every pass condition.{% endif %}</span></span></th>
+        <th scope="col"><span class="metric-help-wrap"><a class="metric-link" data-metric-help="steps-efficiency" href="#metric-steps-efficiency" aria-describedby="metric-tip-board-steps-efficiency">{% if zh %}平均步数 / 效率{% else %}Avg. steps / efficiency{% endif %}</a><span class="metric-help" id="metric-tip-board-steps-efficiency" role="tooltip">{% if zh %}平均动作数，再加上导航任务的平均路径效率。{% else %}Average actions, followed by average navigation efficiency.{% endif %}</span></span></th>
+      </tr></thead>
+      <tbody>
+        {% for tier in tiers %}
+          {% assign tier_runs = ranks | where: 'tier', tier %}
+          {% assign prior_score = nil %}
+          {% for run in tier_runs %}
+            {% assign run_dom_id = 'run-' | append: run.id %}
+            {% if run.score != prior_score %}{% assign rank_number = forloop.index %}{% endif %}
+            {% assign prior_score = run.score %}
+            <tr data-board-tier="{{ tier }}">
+              <td>{{ rank_number }}</td>
+              <th scope="row">
+                <span id="{{ run_dom_id }}-model">{{ run.origin | escape }} {{ run.model | escape }}</span>
+                {% if run.reasoning and run.reasoning != empty %}<small class="reasoning"{% if zh %} lang="en"{% endif %}>{{ run.reasoning | escape }}</small>{% endif %}
+                <a class="run-fallback" href="#{{ run_dom_id }}-summary" aria-labelledby="{{ run_dom_id }}-link {{ run_dom_id }}-model" id="{{ run_dom_id }}-link">{% if zh %}详情{% else %}Details{% endif %}</a>
+                <button class="kt-button run-toggle" type="button" data-run-toggle aria-expanded="false" aria-controls="{{ run_dom_id }}" aria-label="{% if zh %}查看 {{ run.model | escape }} 详情{% else %}Details for {{ run.model | escape }}{% endif %}" id="{{ run_dom_id }}-toggle" hidden>{% if zh %}详情{% else %}Details{% endif %}</button>
+              </th>
+              <td class="board-score"><strong>{% include wfc-spatial-number.html value=run.score format='score' %}</strong><meter min="0" max="100" value="{{ run.score }}" aria-hidden="true"></meter></td>
+              <td>
+                {% if run.passed != nil and run.episodes > 0 %}
+                  {% assign pass_rate = run.passed | times: 1.0 | divided_by: run.episodes %}
+                  {{ run.passed }} / {{ run.episodes }} <span class="secondary-value">({% include wfc-spatial-number.html value=pass_rate format='percent' %})</span>
+                {% else %}—{% endif %}
+              </td>
+              <td>{% include wfc-spatial-number.html value=run.average_steps format='decimal' %} {% if zh %}步{% else %}steps{% endif %}
+                {% if run.navigation_spl != nil %}<span class="secondary-value">{% if zh %}效率{% else %}eff.{% endif %} {% include wfc-spatial-number.html value=run.navigation_spl format='ratio' %}</span>{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% for tier in tiers %}
+    {% assign tier_runs = ranks | where: 'tier', tier %}
+    {% if tier_runs.size == 0 %}
+      <p class="board-empty" data-board-tier="{{ tier }}" role="status">{% if tier == 'standard' %}{% if zh %}暂无已核验的标准难度成绩。{% else %}No verified Standard runs yet.{% endif %}{% else %}{% if zh %}暂无已核验的高难度成绩。{% else %}No verified Hard runs yet.{% endif %}{% endif %}</p>
+    {% else %}
+      {% for run in tier_runs %}{% include wfc-spatial-run.html run=run tier=tier %}{% endfor %}
+    {% endif %}
+  {% endfor %}
+
+  <details class="disclosure metric-guide" id="metric-guide">
+    <summary>{% if zh %}这些数字是什么意思？{% else %}What do the numbers mean?{% endif %}</summary>
+    <dl class="metric-glossary">
+      {% for line in metric_lines %}
+        {% assign m = line | strip | split: '|' %}
+        {% assign metric_key = m[0] %}
+        <div id="metric-{{ metric_key }}" class="metric-definition" tabindex="-1"><dt>{% if zh %}{{ m[2] | escape }}{% else %}{{ m[1] | escape }}{% endif %}</dt><dd id="metric-help-{{ metric_key }}">{% if zh %}{{ m[5] | escape }}{% else %}{{ m[4] | escape }}{% endif %}</dd></div>
+      {% endfor %}
+    </dl>
+  </details>
+
+
+  <details class="disclosure archive">
+    <summary>{% if zh %}旧版成绩存档（v1.0）{% else %}Archived results (v1.0){% endif %}</summary>
+    <div class="disclosure-body">
+      <p>{% if zh %}这是旧规则下的已核验试跑，不计入上方排行榜。{% else %}These verified runs used the old rules and are not ranked above.{% endif %}</p>
+      {% if archive.size > 0 %}
+        {% for run in archive %}{% include wfc-spatial-run.html run=run archived=true %}{% endfor %}
+      {% else %}
+        <p>{% if zh %}暂无已核验的存档成绩。{% else %}No verified archived runs.{% endif %}</p>
+      {% endif %}
+      <ul class="link-list" role="list">
+        <li><a class="metric-link" href="#metric-coverage" aria-describedby="metric-help-coverage">{% if zh %}v2 每步探索房间数{% else %}v2 room visits per action{% endif %}</a></li>
+        <li><a class="metric-link" href="#metric-exploration_coverage" aria-describedby="metric-help-exploration_coverage">{% if zh %}v1 探索比例{% else %}v1 exploration coverage{% endif %}</a></li>
+        <li><a href="{{ b }}spec/schema.json">{% if zh %}v1 字段定义{% else %}v1 Schema{% endif %}</a></li>
+        <li><a href="{{ b }}spec/official-splits.json">{% if zh %}v1 种子划分{% else %}v1 seed splits{% endif %}</a></li>
+        <li><a href="{{ b }}spec/version.json">{% if zh %}v1 规则版本{% else %}v1 ruleset{% endif %}</a></li>
+      </ul>
+    </div>
+  </details>
+  <p class="machine-results"><a href="{{ b }}results/leaderboard.json">{% if zh %}下载排行榜数据（JSON）{% else %}Leaderboard data (JSON){% endif %}</a></p>
+</section>

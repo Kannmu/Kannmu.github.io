@@ -1,0 +1,79 @@
+{% assign run = include.run %}
+{% assign run_dom_id = 'run-' | append: run.id %}
+<details id="{{ run_dom_id }}" class="disclosure run-details"{% if include.tier %} data-board-tier="{{ include.tier }}"{% endif %}>
+  <summary id="{{ run_dom_id }}-summary">
+    <span class="run-name">{{ run.origin | escape }} {{ run.model | escape }}</span>
+    {% if include.archived %}
+      <span class="run-summary">
+        {% if run.id == 'sol-xhigh-six-20261206' %}{% if zh %}六任务盲测{% else %}Six-task blind run{% endif %}
+        {% elsif run.id == 'sol-xhigh-pilot-20261206' %}{% if zh %}两任务试跑{% else %}Two-task visual pilot{% endif %}
+        {% else %}{{ run.protocol | escape }}{% endif %}
+        {% if run.passed != nil and run.episodes > 0 %}<span class="pass-count">{{ run.passed }} / {{ run.episodes }} {% if zh %}通过{% else %}passed{% endif %}</span>{% endif %}
+      </span>
+    {% endif %}
+    <span class="kt-visually-hidden">{% if zh %}分项成绩与轨迹{% else %}Task scores and traces{% endif %}</span>
+  </summary>
+  <div class="disclosure-body run-body" id="{{ run_dom_id }}-content" tabindex="-1" role="group" aria-labelledby="{{ run_dom_id }}-summary">
+    {% if include.archived %}
+      <p class="run-notes">{% if run.reasoning %}{{ run.reasoning | escape }}{% endif %}
+        {% if run.success_rate != nil %}<span>{% if zh %}通过率{% else %}Pass rate{% endif %}: {% include wfc-spatial-number.html value=run.success_rate format='percent' %}</span>{% endif %}
+      </p>
+    {% endif %}
+    <ul class="task-grid" role="list">
+      {% for task_id in task_ids %}
+        {% assign task_score = nil %}
+        {% assign task_index = nil %}
+        {% for task_record in run.tasks %}
+          {% if task_record.task == task_id %}
+            {% assign task_score = task_record %}
+            {% assign task_index = task_record.replay_index | default: forloop.index0 %}
+            {% break %}
+          {% endif %}
+        {% endfor %}
+        {% if task_score == nil and include.archived %}{% continue %}{% endif %}
+        {% include wfc-spatial-task-card.html run=run task=task_id result=task_score index=task_index %}
+      {% endfor %}
+    </ul>
+
+    <details class="disclosure run-audit"{% if run.record and run.record != empty %} data-run-record="{{ b }}{{ run.record | escape }}"{% endif %}>
+      <summary>{% if zh %}提示词与运行记录{% else %}Prompts &amp; run record{% endif %}</summary>
+      <div class="disclosure-body">
+        <div data-source-fields>
+        {% if run.system_prompt and run.system_prompt != empty %}
+          <h3 id="{{ run_dom_id }}-sys">{% if zh %}系统提示词{% else %}System Prompt{% endif %}</h3>
+          <pre class="code-panel" tabindex="0" role="region" aria-labelledby="{{ run_dom_id }}-sys"><code>{{ run.system_prompt | escape }}</code></pre>
+        {% else %}
+          <p>{% if zh %}未公开 System Prompt（系统提示词）。{% else %}The System Prompt was not published.{% endif %}</p>
+        {% endif %}
+        {% if run.prompt and run.prompt != empty %}
+          <h3 id="{{ run_dom_id }}-instructions">{% if zh %}已公开的评测提示词{% else %}Published evaluation prompt{% endif %}</h3>
+          <pre class="code-panel" tabindex="0" role="region" aria-labelledby="{{ run_dom_id }}-instructions"><code{% if zh and include.archived %} lang="en"{% endif %}>{{ run.prompt | escape }}</code></pre>
+        {% elsif run.record and run.record != empty %}
+          <p data-source-status>{% if zh %}此页未收录原始提示词，请展开时从运行记录读取。{% else %}Prompt details will be read from the original run record when opened.{% endif %}</p>
+        {% else %}
+          <p data-source-status>{% if zh %}未公开评测提示词。{% else %}The evaluation prompt was not published.{% endif %}</p>
+        {% endif %}
+        {% if run.harness and run.harness != empty %}<h3 id="{{ run_dom_id }}-harness">{% if zh %}运行环境{% else %}Run harness{% endif %}</h3><p{% if zh %} lang="en"{% endif %}>{{ run.harness | escape }}</p>{% endif %}
+        {% if run.harness_detail and run.harness_detail != empty %}
+          <dl class="harness-details">
+            {% if run.harness_detail.agent %}<div><dt>{% if zh %}执行框架{% else %}Agent framework{% endif %}</dt><dd{% if zh %} lang="en"{% endif %}>{{ run.harness_detail.agent | escape }}</dd></div>{% endif %}
+            {% if run.harness_detail.policy %}<div><dt>{% if zh %}模型如何行动{% else %}Model policy{% endif %}</dt><dd{% if zh and include.archived %} lang="en"{% endif %}>{{ run.harness_detail.policy | escape }}</dd></div>{% endif %}
+            {% if run.harness_detail.python %}<div><dt>Python</dt><dd>{{ run.harness_detail.python | escape }}</dd></div>{% endif %}
+            {% if run.harness_detail.playwright %}<div><dt>Playwright</dt><dd>{{ run.harness_detail.playwright | escape }}</dd></div>{% endif %}
+            {% if run.harness_detail.chromium %}<div><dt>Chromium</dt><dd>{{ run.harness_detail.chromium | escape }}</dd></div>{% endif %}
+            {% if run.harness_detail.args.size > 0 %}<div><dt>{% if zh %}浏览器参数{% else %}Browser flags{% endif %}</dt><dd><code>{{ run.harness_detail.args | join: ' ' | escape }}</code></dd></div>{% endif %}
+          </dl>
+        {% elsif run.harness == nil or run.harness == empty %}
+          <p>{% if zh %}未公开运行环境。{% else %}The run harness was not published.{% endif %}</p>
+        {% endif %}
+        </div>
+        <ul class="link-list" role="list">
+          {% if run.record and run.record != empty %}<li><a href="{{ b }}{{ run.record | escape }}">{% if zh %}原始运行记录（JSON）{% else %}Original run record (JSON){% endif %}</a></li>{% endif %}
+          {% if run.trace and run.trace != empty %}<li><a href="{{ b }}{{ run.trace | escape }}">{% if zh %}下载轨迹（JSONL）{% else %}Download traces (JSONL){% endif %}</a></li>
+          {% else %}<li>{% if zh %}未公开 JSONL 轨迹。{% else %}JSONL traces were not published.{% endif %}</li>{% endif %}
+        </ul>
+        {% if run.file_sha256 %}<p class="trace-hash">JSONL SHA-256: <code>{{ run.file_sha256 | escape }}</code></p>{% endif %}
+      </div>
+    </details>
+  </div>
+</details>
