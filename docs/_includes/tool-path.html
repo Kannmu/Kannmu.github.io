@@ -3,7 +3,9 @@
 {%- assign default_tool_path = tool.id | prepend: tool_section_path | append: '/' -%}
 {%- assign tool_link = tool.url | default: default_tool_path -%}
 {%- if include.lang == 'zh-CN' -%}
-  {%- if include.section == 'games' -%}
+  {%- if include.section == 'benchmarks' -%}
+    {%- assign local_tool = site.pages | where: 'benchmark_id', tool.id | where: 'lang', 'zh-CN' | first -%}
+  {%- elsif include.section == 'games' -%}
     {%- assign local_tool = site.pages | where: 'game_id', tool.id | where: 'lang', 'zh-CN' | first -%}
   {%- else -%}
     {%- assign local_tool = site.pages | where: 'tool_id', tool.id | where: 'lang', 'zh-CN' | first -%}

@@ -20,7 +20,7 @@ def check_shared_icons(page):
 def check_footer(page, names, column_counts):
     footer = page.get_by_role("contentinfo")
     menus = [footer.get_by_role("navigation", name=name) for name in names]
-    for menu, link_count, column_count in zip(menus, (9, 4), column_counts):
+    for menu, link_count, column_count in zip(menus, (10, 4), column_counts):
         links = menu.get_by_role("link")
         expect(links).to_have_count(link_count)
         assert menu.locator("ul").evaluate("list => getComputedStyle(list).gridTemplateColumns.split(' ').length") == column_count
