@@ -416,6 +416,12 @@
         }
       },
       "id": "kannmu-vector"
+    },
+    {
+      "id": "kannmu-world", "name": "Kannmu World", "group": "games", "subgroup": "simulators", "category": "Real-time nature", "mark": "KW",
+      "description": "Explore a real-time natural world where sunlight, weather, clouds, water, terrain and spatial sound move together.",
+      "tags": ["WebGPU", "nature simulation", "procedural world", "spatial audio", "weather"], "access": "Runs locally in your browser",
+      "localized_urls": { "zh-CN": "/tools/kannmu-world/zh/" }
     }
   ],
   "unlisted": [
