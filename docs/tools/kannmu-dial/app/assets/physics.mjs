@@ -1,41 +1,91 @@
-// One rotary degree of freedom, unit inertia. Angles in radians, velocities in rad/s.
-import {TAU,wrap,clamp} from './core.mjs';
-export const DT=1/120;
-const DRAG=1.08, DRY=1.2, K=5, MAX_RADIUS=.085;
+import { TAU, clamp, delta, wrap } from './core.mjs';
 
-// A boundary is a small rounded bump under the pawl, not an evenly spaced tooth.
-// Neighbours cannot overlap. U = K*r²*(1-z²)², z = signed pointer distance / r.
-// Scaling energy with r² bounds stiffness even for a very narrow weighted slice.
-export function trackFor(arcs){return arcs.map((arc,i)=>{
-  const prev=arcs[(i+arcs.length-1)%arcs.length];
-  return {start:arc.start,end:arc.end,r:Math.min(MAX_RADIUS,.26*(arc.end-arc.start),.26*(prev.end-prev.start))};
-});}
-function indexAt(track,p){let lo=0,hi=track.length-1;while(lo<hi){const m=(lo+hi)>>1;if(p<track[m].end)hi=m;else lo=m+1;}return lo;}
-function flank(track,angle){const p=wrap(-angle),i=indexAt(track,p),arc=track[i],right=track[(i+1)%track.length];
-  const l=p-arc.start,r=p-arc.end;if(l<arc.r)return [l,arc.r];if(-r<right.r)return [r,right.r];return null;
-}
-export function potential(track,angle){const f=flank(track,angle);if(!f)return 0;const [d,r]=f;return K*r*r*(1-(d/r)**2)**2;}
-export function torque(track,angle){const f=flank(track,angle);if(!f)return 0;const [d,r]=f;
-  // p=-angle, hence torque = -dU/dangle = +dU/dp.
-  return -4*K*d*(1-(d/r)**2);
-}
-// Signed boundary count. Correct even when one time step traverses several tiny slices.
-export function crossings(track,from,to){const rank=a=>{const p=-a,turn=Math.floor(p/TAU);return turn*track.length+indexAt(track,wrap(p));};return rank(from)-rank(to);}
-// Semi-implicit Euler. Reaction torque both resists the climb and releases energy
-// after the crest; static friction is stronger than the largest possible bump torque.
-export function nextSpeed(track,angle,v){if(!v)return 0;const sign=Math.sign(v);return sign*Math.max(0,Math.abs(v)*(1-DRAG*DT)+(sign*torque(track,angle)-DRY)*DT);}
-export function restingAngle(track,start,v){let a=start;for(let i=0;i<1400&&v!==0;i++){v=nextSpeed(track,a,v);a+=v*DT;}return a;}
+export const DT = 1 / 120;
+export const TEETH = 40;
+const pitch = TAU / TEETH;
+const dryFriction = 1.9;
+const viscousFriction = 1.14;
+const edgeStiffness = 6;
 
-// Draw an independent uniform *angle*, not a slice index. A thin interior guard
-// only changes the landing point WITHIN its original slice, never its probability.
-// Shoot against the same integrator as real-time play. A continuous bracket needs
-// neither a monotonic derivative nor a random retry; no outcome is discarded.
-export function buttonLaunch(track,start,u=Math.random(),direction=1){
-  const raw=clamp(u,0,1-Number.EPSILON)*TAU, index=indexAt(track,raw),s=track[index];
-  const guard=Math.min(.01,(s.end-s.start)*.08),point=clamp(raw,s.start+guard,s.end-guard);
-  const sign=direction<0?-1:1, goal=start+sign*(TAU*1.5+wrap(sign*(-point-start)-TAU*1.5));
-  let lo=0,hi=44,speed=0,land=start;
-  const tol=Math.min(.000002,guard*.05);
-  for(let i=0;i<55;i++){speed=(lo+hi)/2;land=restingAngle(track,start,sign*speed);if(Math.abs(land-goal)<=tol && indexAt(track,wrap(-land))===index)break;if(sign*(land-goal)<0)lo=speed;else hi=speed;}
-  return {speed:sign*speed,index,goal,land};
+export function trackFor(arcs) {
+  return arcs.map((arc, i) => {
+    const previous = arcs[(i + arcs.length - 1) % arcs.length];
+    return { start: arc.start, end: arc.end, radius: Math.min(.085, .26 * (arc.end - arc.start), .26 * (previous.end - previous.start)) };
+  });
+}
+
+function indexAt(track, angle) {
+  let low = 0, high = track.length - 1;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if (angle < track[mid].end) high = mid;
+    else low = mid + 1;
+  }
+  return low;
+}
+
+function edgeTorque(track, angle) {
+  const position = wrap(-angle), i = indexAt(track, position);
+  const { start, end, radius: leftRadius } = track[i];
+  const rightRadius = track[(i + 1) % track.length].radius;
+  const left = position - start, right = position - end;
+  // Negative gradient of a rounded bump. Closely spaced dividers use smaller bumps.
+  if (left < leftRadius) return -4 * edgeStiffness * left * (1 - (left / leftRadius) ** 2);
+  if (-right < rightRadius) return -4 * edgeStiffness * right * (1 - (right / rightRadius) ** 2);
+  return 0;
+}
+
+export function stepWheel(rotor, track, drive = 0, shortCoast = false) {
+  const resistance = shortCoast ? 3.8 : 1;
+  // The wheel has unit inertia. The bidirectional pawl and dividers oppose the
+  // climb and return energy on descent. Dry friction can hold at any angle.
+  const torque = drive + edgeTorque(track, rotor.angle) + .38 * Math.sin(TEETH * rotor.angle);
+  const momentum = rotor.velocity + torque * DT;
+  rotor.velocity = Math.sign(momentum) * Math.max(0, Math.abs(momentum) - dryFriction * resistance * DT)
+    / (1 + viscousFriction * resistance * DT);
+  rotor.angle += rotor.velocity * DT;
+}
+
+export function applyStroke(rotor, displacement, seconds, grip) {
+  // Angular momentum transferred by a moving contact over the sample interval.
+  const time = clamp(seconds, .004, .05);
+  const handSpeed = clamp(displacement / time, -42, 42);
+  const difference = (handSpeed - rotor.velocity) * (1 - Math.exp(-44 * grip * time));
+  const impulse = 440 * grip * time;
+  rotor.velocity += clamp(difference, -impulse, impulse);
+}
+
+export function gripTorque(rotor, contact) {
+  const deflection = clamp(contact.target - rotor.angle, -.33, .33);
+  contact.target = rotor.angle + deflection; // Slip before the contact stretches too far.
+  return clamp((175 * deflection - 12 * rotor.velocity) * contact.grip, -110, 110);
+}
+
+export function toothCrossings(from, to) {
+  return Math.floor(to / pitch) - Math.floor(from / pitch);
+}
+
+export function edgeCrossings(track, from, to) {
+  const rank = angle => {
+    const position = -angle;
+    return Math.floor(position / TAU) * track.length + indexAt(track, wrap(position));
+  };
+  return rank(from) - rank(to);
+}
+
+export const hubRadius = .145;
+export function pointerPoint(sample, rect) {
+  const x = (sample.clientX - rect.left) / rect.width - .5;
+  const y = (sample.clientY - rect.top) / rect.height - .5;
+  return { x, y, angle: Math.atan2(x, -y), radius: Math.hypot(x, y) };
+}
+
+export function angularStroke(from, to) {
+  const x = to.x - from.x, y = to.y - from.y;
+  const distanceSquared = x * x + y * y;
+  if (!distanceSquared) return 0;
+  const closest = clamp(-(from.x * x + from.y * y) / distanceSquared, 0, 1);
+  // A chord through the hub has no useful tangential direction.
+  if (Math.hypot(from.x + closest * x, from.y + closest * y) < hubRadius) return null;
+  return delta(to.angle - from.angle);
 }
