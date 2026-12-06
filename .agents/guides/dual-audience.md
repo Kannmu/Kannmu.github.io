@@ -26,4 +26,4 @@
 
 - `robots.txt` 应允许合规 AI 爬虫，并显式设置 `Content-Signal` 指令（`search=yes, ai-input=yes`）；避免使用会阻止 Agent 获取内容的 CDN/爬虫规则。
 - 当一个领域有超过 3 个相关工具时，将完整的多工具工作流打包为标准 `SKILL.md` bundle，并登记到 [`/.well-known/agent-skills/index.json`](../../docs/.well-known/agent-skills/index.json)。
-- 发布前始终更新 UTC `updated_at` 元数据，并通过 `agent-discovery` 与 site-check 测试。参见[工具更新时间维护](../../scripts/tools/README.md#新增轻量工具)和[发布验证命令](agent-discovery.md#发布验证)。
+- 发布前始终更新 UTC `updated_at` 元数据，并通过 `agent-discovery` 与 site-check 测试。参见[工具更新时间维护](../../scripts/tools/README.md#目录与更新时间)和[发布验证命令](agent-discovery.md#发布验证)。

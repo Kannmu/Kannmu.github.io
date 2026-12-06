@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Validate the public discovery contract against a built GitHub Pages directory."""
 
+import argparse
 import csv
 import datetime as dt
 import json
 import re
+import subprocess
 import sys
 from functools import lru_cache
 from hashlib import sha256
@@ -26,7 +28,8 @@ AI_RADAR_IDS = (
     "ai-status-recovery", "ai-sdk-release-gap", "ai-wheel-coverage", "benchmark-data-audit",
     "ai-review-visibility", "ai-doi-metadata",
 )
-ROOT = Path(sys.argv[1]).resolve()
+REPO = Path(__file__).resolve().parents[1]
+ROOT = REPO / '_site'
 ERRORS = []
 
 
@@ -61,6 +64,7 @@ class Document(HTMLParser):
         self.tool_locale_options = set()
         self.stylesheets = set()
         self.entry_files = set()
+        self.app_entries = set()
         self.times = set()
         self.has_ad_unit = False
         self.sprite_icons = set()
@@ -131,6 +135,8 @@ class Document(HTMLParser):
             self._radar_cells.append(attr.get("data-radar-raw"))
         elif tag == "th" and "data-radar-key" in attr:
             self.radar_columns.append(attr["data-radar-key"])
+        if attr.get('data-tool-entry'):
+            self.app_entries.add(attr['data-tool-entry'])
         classes = attr.get("class", "").split()
         if tag == "header" and attr.get("id") == "siteHeader":
             self.shells.add("site")
@@ -565,7 +571,106 @@ def check_versioned_assets():
             require(versioned in urls, f'Missing {versioned} on {route} (check asset_versions in _config.yml)')
 
 
+def check_new_pages(base, locs):
+    from yaml import safe_load
+
+    def git(*args):
+        return subprocess.check_output(['git', *args], cwd=REPO, encoding='utf-8')
+
+    commit = git('rev-parse', '--verify', '--end-of-options', f'{base}^{{commit}}').strip()
+    added = git('diff', '--name-only', '--diff-filter=A', '--no-renames', '-z', commit, '--', 'docs/tools', 'docs/games')
+    candidates = {'tools': set(), 'games': set()}
+    for path in added.split('\0'):
+        match = re.match(r'^docs/(tools|games)/([^/]+)/', path)
+        if match:
+            candidates[match[1]].add(match[2])
+    tools = json.loads((REPO / 'docs/_data/tools.json').read_text(encoding='utf-8'))
+    registered = {'tools': tools['tools'] + tools.get('unlisted', []),
+                  'games': json.loads(resource_text(GAMES_CATALOG_URL))['games']}
+    checked = 0
+    for section, ids in candidates.items():
+        existing = set(git('ls-tree', '-d', '--name-only', f'{commit}:docs/{section}').splitlines())
+        records = {record['id']: record for record in registered[section]}
+        is_tool = section == 'tools'
+        allowed_layouts = {'standalone-tool', 'localized-app'} if is_tool else {'standalone-game'}
+        id_field = 'tool_id' if is_tool else 'game_id'
+        for page_id in sorted(ids - existing - {'shared'}):
+            checked += 1
+            folder = REPO / f'docs/{section}/{page_id}'
+            require(re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', page_id), f'Invalid new page ID: {folder}')
+            readme = folder / 'README.md'
+            require(readme.is_file() and bool(readme.read_text(encoding='utf-8').strip()),
+                    f'New page needs a maintenance README: {readme.relative_to(REPO)}')
+            record = records.get(page_id)
+            route = f'/{section}/{page_id}/'
+            expected_url = ORIGIN + route
+            require(record is not None and record.get('url', expected_url) in (route, expected_url),
+                    f'New page is not registered at its canonical route: {route}')
+            alternates = {'en': expected_url, 'zh-CN': expected_url + 'zh/', 'x-default': expected_url}
+            layouts = set()
+            runtimes = []
+            for lang, suffix in (('en', ''), ('zh-CN', 'zh/')):
+                path = folder / suffix / 'index.html'
+                fields = {}
+                if path.is_file():
+                    # Parse Jekyll front matter without shelling out to the builder.
+                    text = path.read_text(encoding='utf-8')
+                    front = re.match(r'\A---\n(.*?)\n---(?:\n|\Z)', text, flags=re.DOTALL)
+                    if front:
+                        metadata = safe_load(front[1])
+                        if isinstance(metadata, dict):
+                            fields = metadata
+                layout = fields.get('layout')
+                if isinstance(layout, str):
+                    layouts.add(layout)
+                require(isinstance(layout, str) and layout in allowed_layouts and fields.get(id_field) == page_id
+                        and fields.get('lang') == lang and fields.get('permalink') == route + suffix,
+                        f'Use the shared layout and matching {id_field}, lang and permalink: {path.relative_to(REPO)}')
+                url = expected_url + suffix
+                require(url in locs, f'New page is missing from the sitemap: {url}')
+                doc = document(url)
+                if not doc:
+                    continue
+                styles = {urlsplit(href).path for href in doc.stylesheets if href}
+                scripts = {urlsplit(urljoin(url, src)).path for src in doc.scripts if src}
+                assets = {urlsplit(urljoin(url, src)).path for src in doc.entry_files | doc.app_entries if src}
+                runtimes.append({src for src in scripts | assets if src.startswith(route) and src.endswith(('.js', '.mjs'))})
+                require(doc.lang == lang and dict(doc.alternates) == alternates and doc.has_h1,
+                        f'New page needs a static heading and reciprocal bilingual metadata: {url}')
+                directory = ('/zh' if lang == 'zh-CN' else '') + f'/{section}/'
+                require(ORIGIN + directory in {urljoin(url, link) for link in doc.links},
+                        f'New page needs a link back to its localized directory: {url}')
+                other = 'en' if lang == 'zh-CN' else 'zh-CN'
+                require(any(code == other and urljoin(url, href) == alternates[other]
+                            for code, href in doc.shell_locale_links | doc.tool_locale_options if href)
+                        and '/css/locale-control.css' in styles,
+                        f'New page must use the shared language control: {url}')
+                if is_tool:
+                    require('tool' in doc.shells and '/tools/shared/tool-header.css' in styles
+                            and ('/tools/shared/tool.css' in styles or '/tools/shared/localized-app.css' in styles)
+                            and '/css/site-palette.css' in styles and '/js/site-chrome.js' in scripts,
+                            f'New tool must use the shared header, palette, stylesheet and theme: {url}')
+                else:
+                    require('/css/site-palette.css' in styles, f'New game must use the shared site palette: {url}')
+            require(len(layouts) == 1, f'Both locales must use the same layout: {route}')
+            if len(runtimes) == 2:
+                require(runtimes[0] == runtimes[1], f'Both locales must share the same application modules: {route}')
+            if layouts == {'localized-app'}:
+                shell = REPO / f'docs/_includes/static-tools/shells/{page_id}.html'
+                includes = ('static-tools/app-head.html', 'tool-header.html')
+                source = shell.read_text(encoding='utf-8') if shell.is_file() else ''
+                require(all(re.search(r'{%-?\s*include\s+' + re.escape(include) + r'(?=\s|[-%]})', source)
+                            for include in includes), f'Reuse the shared app head and tool header: {route}')
+    print(f'Checked shared layout and maintenance contracts for {checked} new tool/game directories')
+
+
 def main():
+    global ROOT
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('site', type=Path, help='built Jekyll site directory')
+    parser.add_argument('--new-since', metavar='GIT_REF', help='also validate tool/game directories added since this ref')
+    args = parser.parse_args()
+    ROOT = args.site.resolve()
     check_cloudflare_headers()
     check_versioned_assets()
     ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
@@ -749,6 +854,8 @@ def main():
     check_ai_radar(catalog, locs)
     check_games_catalog(locs)
     check_downloads(catalog, locs)
+    if args.new_since:
+        check_new_pages(args.new_since, locs)
     print(f"Checked {len(urls)} sitemap URLs, {len(catalog['tools'])} tools and {len(AI_RADAR_IDS) * 4} AI radar routes")
     if ERRORS:
         print("\n".join(ERRORS), file=sys.stderr)

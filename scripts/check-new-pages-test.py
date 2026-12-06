@@ -1,0 +1,96 @@
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from io import StringIO
+from unittest.mock import patch
+
+
+spec = importlib.util.spec_from_file_location('check_site', Path(__file__).with_name('check-site.py'))
+site = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(site)
+
+
+class NewPageContractTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.repo = Path(temp.name)
+        self.built = self.repo / 'out'
+        self.locs = set()
+        self.git('init', '-q')
+        self.write('docs/tools/legacy/index.html', 'existing external shell')
+        self.write('docs/games/legacy/index.html', 'existing external shell')
+        self.git('add', 'docs')
+        self.git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test',
+                 '-c', 'commit.gpgsign=false', 'commit', '-qm', 'Fixture baseline')
+        self.write('docs/tools/legacy/README.md', '# Not a new tool')
+        self.write('docs/_data/tools.json', json.dumps({'tools': [{'id': 'new-tool'}]}))
+        self.write('out/games/catalog.json', json.dumps({'games': [
+            {'id': 'new-game', 'url': site.ORIGIN + '/games/new-game/'},
+        ]}))
+
+    def git(self, *args):
+        subprocess.run(['git', *args], cwd=self.repo, check=True, capture_output=True)
+
+    def write(self, name, text):
+        path = self.repo / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding='utf-8')
+
+    def page(self, section, layout, *, bad=False):
+        tool = section == 'tools'
+        name = 'new-tool' if tool else 'new-game'
+        route = f'/{section}/{name}/'
+        url = site.ORIGIN + route
+        id_field = 'tool_id' if tool else 'game_id'
+        if not bad:
+            self.write(f'docs{route}README.md', '# Maintenance')
+        if layout == 'localized-app' and not bad:
+            self.write(f'docs/_includes/static-tools/shells/{name}.html',
+                       '{%- include static-tools/app-head.html -%}{% include tool-header.html %}')
+        alternates = ''.join(f'<link rel="alternate" hreflang="{lang}" href="{target}">'
+                             for lang, target in [('en', url), ('zh-CN', url + 'zh/'), ('x-default', url)])
+        shared = ('<header class="kt-header"></header><script src="/js/site-chrome.js?v=test"></script>'
+                  '<link rel="stylesheet" href="/tools/shared/tool-header.css">'
+                  '<link rel="stylesheet" href="/tools/shared/tool.css">') if tool and not bad else ''
+        palette = '<link rel="stylesheet" href="/css/site-palette.css">'
+        for lang, suffix, other, other_route in (('en', '', 'zh-CN', route + 'zh/'), ('zh-CN', 'zh/', 'en', route)):
+            self.write(f'docs{route}{suffix}index.html',
+                       f'---\nlayout: {layout}\nlang: {lang}\n{id_field}: {name}\npermalink: {route}{suffix}\n---\n')
+            self.locs.add(url + suffix)
+            directory = ('/zh' if suffix else '') + f'/{section}/'
+            entry = route + ('zh/app.js' if bad and suffix else 'app.js')
+            self.write(f'out{route}{suffix}index.html',
+                       f'<html lang="{lang}">{alternates}{shared}{palette}<h1>New page</h1>'
+                       f'<link rel="stylesheet" href="/css/locale-control.css"><a href="{directory}">Back</a>'
+                       f'<a class="locale-control" hreflang="{other}" href="{other_route}">Other language</a>'
+                       f'<div data-tool-entry="{entry}"></div></html>')
+
+    def errors(self):
+        self.git('add', 'docs')
+        site.document.cache_clear()
+        errors = []
+        with patch.multiple(site, REPO=self.repo, ROOT=self.built, ERRORS=errors), redirect_stdout(StringIO()):
+            site.check_new_pages('HEAD', self.locs)
+        return '\n'.join(errors)
+
+    def test_shared_contract_accepts_new_tool_and_game_without_rechecking_legacy(self):
+        self.page('tools', 'localized-app')
+        self.page('games', 'standalone-game')
+        self.assertEqual(self.errors(), '')
+
+    def test_rejects_missing_readme_custom_game_and_divergent_tool_scripts(self):
+        self.page('tools', 'localized-app', bad=True)
+        self.page('games', 'custom-game')
+        errors = self.errors()
+        for message in ('needs a maintenance README', 'Use the shared layout', 'must use the shared header',
+                        'must share the same application modules', 'Reuse the shared app head and tool header'):
+            self.assertIn(message, errors)
+
+
+if __name__ == '__main__':
+    unittest.main()
