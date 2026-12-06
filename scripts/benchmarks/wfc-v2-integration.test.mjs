@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {graphScore} from '../../docs/benchmarks/wfc-spatial/v2/map-score.js';
 import {visibleLandmark} from '../../docs/benchmarks/wfc-spatial/v2/visibility.js';
 import {geodesicDistance} from '../../docs/benchmarks/wfc-spatial/v2/distance.js';
+import {DIR, LEVEL} from '../../docs/benchmarks/wfc-spatial/v2/world.js';
 import {verifyTrace, compactTrace} from '../../docs/benchmarks/wfc-spatial/replay.js';
 import * as contract from '../../docs/benchmarks/wfc-spatial/v2/contract.js';
 import {episode} from '../../docs/benchmarks/wfc-spatial/v2/episode.js';
@@ -44,6 +45,36 @@ test('remaining distance on a ramp attaches to both ends of the passage', () => 
   const middle = {node: a.id, x: 3, y: 1.8, z: 0};
   assert.ok(Math.abs(geodesicDistance(world, middle, b) - 3.963331) < .00001);
   assert.ok(Math.abs(geodesicDistance(world, {...middle, node: b.id}, b) - 3.963331) < .00001);
+});
+
+test('held human movement traverses a ramp without snapping floors', async () => {
+  const {$defs: defs} = await json('spec/schema-v2.json');
+  for (let seed = 0; seed < 80; seed++) {
+    const config = contract.normalize({difficulty: 'easy', task: 'vertical_nav', action: 'continuous', seed, obs: []}, defs);
+    const reference = episode(config, defs);
+    await reference.evaluate();
+    const trace = await reference.exportTrace(), from = trace.poses[0];
+    const [x, y, z] = from.node.split(',').map(Number);
+    const slope = trace.nodes.find(room => room.id === from.node).links.find(id => id && Number(id.split(',')[1]) !== y);
+    if (!slope) continue;
+    const [nx, ny, nz] = slope.split(',').map(Number);
+    const targetYaw = 90 * DIR.findIndex(([dx, dz]) => dx === nx - x && dz === nz - z);
+    const angle = (targetYaw - from.yaw + 540) % 360 - 180;
+    const sim = episode(config, defs);
+    await sim.step({linear_velocity: 0, angular_velocity: 2 * angle, pitch_delta: 0, dt: .5});
+    for (let i = 0; i < 44; i++) {
+      const sample = await sim.step({linear_velocity: 2.8, angular_velocity: 0, pitch_delta: 0, dt: .05});
+      assert.equal(sample.info.collision, false);
+    }
+    await sim.step('STOP');
+    const trip = await sim.exportTrace();
+    assert.equal(trip.poses.at(-1).node, slope);
+    assert.equal(trip.poses.at(-1).y, ny * LEVEL);
+    assert.ok(trip.poses.filter(p => p.y > Math.min(y, ny) * LEVEL && p.y < Math.max(y, ny) * LEVEL).length > 8);
+    for (let i = 1; i < trip.poses.length; i++) assert.ok(Math.abs(trip.poses[i].y - trip.poses[i - 1].y) <= .211);
+    return;
+  }
+  assert.fail('No ramp fixture found in the seeded range.');
 });
 
 test('full and compact v2 imports rebuild scores, rejecting changed poses or points', async () => {
