@@ -65,7 +65,17 @@ try:
             with v2_fixture.open('x', encoding='utf8', newline='\n') as out:
                 out.write(json.dumps(edition, indent=2)+'\n')
         else:
-            assert edition == json.loads(v2_fixture.read_text('utf8')), 'v2 pixels, pose or scoring differs from the release fixture'
+            expected_v2 = json.loads(v2_fixture.read_text('utf8'))
+            differences = []
+            for seed in sorted(edition.keys() | expected_v2.keys()):
+                observed, expected = edition.get(seed), expected_v2.get(seed)
+                if observed == expected: continue
+                if observed is None or expected is None:
+                    differences.append({'seed': seed, 'missing': 'observed' if observed is None else 'fixture'})
+                    continue
+                for field, a, b in zip(('rgb', 'trace', 'graph_metrics'), observed, expected, strict=True):
+                    if a != b: differences.append({'seed': seed, 'field': field, 'observed': a, 'expected': b})
+            assert not differences, 'v2 reproducibility differences:\n' + json.dumps(differences, indent=2)
         print(f'v2: SwiftShader and deterministic replay match {len(edition)} reference episodes.')
         matches = page.evaluate('''async () => {
           const e = await (await import('./versions.js')).loadVersion('2.0');
