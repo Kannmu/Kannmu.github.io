@@ -1,5 +1,6 @@
 import { registerWebMCP, schema } from '../shared/webmcp.mjs';
 
+// Release copies this module next to the tool routes; it is not part of standalone dist.
 const toyCode = { type: 'string', minLength: 7, maxLength: 9 };
 
 export function registerActions({ parseToyCode, lookForToy }) {
@@ -10,7 +11,7 @@ export function registerActions({ parseToyCode, lookForToy }) {
     outputSchema: schema({
       code: toyCode,
       family: { type: 'string', enum: ['M', 'L', 'G', 'K', 'P', 'S'] },
-      material: { type: 'string', enum: ['ceramic', 'metal', 'wood', 'glass', 'silicone', 'switch'] },
+      material: { type: 'string', enum: ['ceramic', 'metal', 'wood', 'glass', 'silicone', 'switch', 'stone', 'spring'] },
       backgroundColor: { type: 'string', pattern: '^#[0-9a-f]{6}$' },
     }),
     execute({ code }) {
