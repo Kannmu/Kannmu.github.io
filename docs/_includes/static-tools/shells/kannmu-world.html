@@ -9,24 +9,27 @@
   <meta name="theme-color" content="#071016">
   <script type="module" crossorigin src="{{ app_en | append: 'assets/index-DWujXwts.js' | relative_url }}"></script>
   <link rel="stylesheet" crossorigin href="{{ app_en | append: 'assets/index-DgN_J9UV.css' | relative_url }}">
+  <link rel="stylesheet" href="{{ app_en | append: 'shell.css' | relative_url }}?v={{ site.asset_versions.kannmu_world_shell_css }}">
 </head>
 <body>
-  <a class="skip-link" href="#controls">{% if world_zh %}跳到控制面板{% else %}Skip to controls{% endif %}</a>
+  <a class="skip-link" href="#app">{% if world_zh %}跳到正文{% else %}Skip to content{% endif %}</a>
   <main id="app" tabindex="-1">
     <canvas id="world-canvas" aria-label="{% if world_zh %}程序生成的自然世界画面{% else %}Procedural natural world visualisation{% endif %}"></canvas>
-    <section class="start-card" id="start-card" aria-labelledby="start-title">
+    <div class="start-card world-card">
       {% include tool-header.html lang=page.lang en_url=app_en zh_url=app_zh minimal=true %}
-      <p class="eyebrow">KANNMU / WORLD</p>
-      <h1 id="start-title">{% if world_zh %}在浏览器中生成一片流动的世界{% else %}A living world made in your browser{% endif %}</h1>
-      <p class="lede">{% if world_zh %}光、云、水、石与声音，随同一片天气缓缓变化。{% else %}Light, cloud, water, stone and sound share one slowly changing weather field.{% endif %}</p>
-      <button id="start" type="button">{% if world_zh %}进入世界{% else %}Enter the world{% endif %}</button>
-      <p class="hint">{% if world_zh %}按 H 打开控制。轻触后声音才会开始。{% else %}Press H for the controls. Audio starts after this touch.{% endif %}</p>
-      {% include tool-no-script.html hide='#start, .start-card .hint' %}
-    </section>
-    <section id="unsupported" class="message-card" hidden aria-labelledby="unsupported-title">
-      <h2 id="unsupported-title">{% if world_zh %}这里需要 WebGPU{% else %}WebGPU is needed here{% endif %}</h2>
-      <p>{% if world_zh %}天空、云和水面由浏览器 GPU 实时绘制。请使用较新的 Chrome、Edge 或 Firefox，并开启硬件加速。{% else %}This world uses your browser’s GPU for the sky, clouds and water. Try a recent Chrome, Edge or Firefox build with hardware acceleration enabled.{% endif %}</p>
-    </section>
+      <section id="start-card" aria-labelledby="start-title">
+        <p class="eyebrow">KANNMU / WORLD</p>
+        <h1 id="start-title">{% if world_zh %}在浏览器中生成一片流动的世界{% else %}A living world made in your browser{% endif %}</h1>
+        <p class="lede">{% if world_zh %}光、云、水、石与声音，随同一片天气缓缓变化。{% else %}Light, cloud, water, stone and sound share one slowly changing weather field.{% endif %}</p>
+        <button id="start" type="button">{% if world_zh %}进入世界{% else %}Enter the world{% endif %}</button>
+        <p class="hint">{% if world_zh %}按 H 打开控制。轻触后声音才会开始。{% else %}Press H for the controls. Audio starts after this touch.{% endif %}</p>
+        {% include tool-no-script.html hide='#start, .start-card .hint' %}
+      </section>
+      <section id="unsupported" hidden aria-labelledby="unsupported-title">
+        <h2 id="unsupported-title">{% if world_zh %}这里需要 WebGPU{% else %}WebGPU is needed here{% endif %}</h2>
+        <p>{% if world_zh %}天空、云和水面由浏览器 GPU 实时绘制。请使用较新的 Chrome、Edge 或 Firefox，并开启硬件加速。{% else %}This world uses your browser’s GPU for the sky, clouds and water. Try a recent Chrome, Edge or Firefox build with hardware acceleration enabled.{% endif %}</p>
+      </section>
+    </div>
     <div id="status" class="visually-hidden" role="status" aria-live="polite"></div>
   </main>
   <button hidden id="controls" type="button" aria-label="{% if world_zh %}世界控制{% else %}World controls{% endif %}" aria-haspopup="dialog">☷</button>

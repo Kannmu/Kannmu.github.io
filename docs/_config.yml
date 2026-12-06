@@ -34,6 +34,9 @@ asset_versions:
   tool_css: '189f8dfcb25a'
   tool_header_css: 'f4ef015e31db'
   tool_boot_js: '702fe0363011'
+  ai_prices_css: '94f92256c06b'
+  ai_prices_js: '794dcc44f5a2'
+  kannmu_world_shell_css: '74ec06dcf66b'
   camera_prices_js: 'a13d20dcb361'
   tool_directory_css: '5706bc623d2a'
   tool_directory_js: '19198c00b482'
@@ -126,6 +129,8 @@ defaults:
         height: 630
         alt: Kannmu Tools
   # Load shared components before the tool's own overrides in both locales.
+  - scope: { path: "tools/ai-prices" }
+    values: { tool_css_version: ai_prices_css, tool_js_version: ai_prices_js }
   - scope: { path: "tools/china-holiday-planner" }
     values: { tool_shared_styles: ["/tools/shared/life-data.css"] }
   - scope: { path: "tools/china-photo-light" }

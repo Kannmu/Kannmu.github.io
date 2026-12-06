@@ -5,13 +5,12 @@
   :where(html:not([data-theme])) .ap { --ap-strong: #a1efd0; --ap-warn: #f3c88d; }
 }
 .ap [hidden] { display: none !important; }
-.ap-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ap h1, .ap h2, .ap h3, .ap p, .ap dl, .ap dd { margin: 0; }
 .ap a { text-underline-offset: .2em; }
 .ap-heading { display: flex; justify-content: space-between; align-items: end; gap: 14px 24px; margin-bottom: 23px; }
 .ap-heading h1 { font-size: 36px; line-height: 1.13; font-weight: 740; letter-spacing: 0; overflow-wrap: anywhere; }
 .ap .ap-date { display: grid; gap: 1px; flex: none; max-inline-size: 100%; border-left: 2px solid var(--kt-line); padding-left: 12px; font-size: .79rem; color: var(--kt-muted); }
-.ap-date time { color: var(--kt-text); font-weight: 650; }
+.ap-date time { min-inline-size: 0; color: var(--kt-text); font-weight: 650; overflow-wrap: anywhere; }
 .ap-provider-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .ap-provider { display: flex; align-items: center; gap: 10px; min-height: 55px; min-width: 0; padding: 8px 12px; color: var(--kt-text); background: var(--kt-panel); border: 1px solid var(--kt-line); border-radius: 6px; font: inherit; text-align: left; cursor: pointer; }
 .ap-provider > span:last-child { min-width: 0; }

@@ -55,8 +55,8 @@
       <button id="ap-download" class="kt-button" type="button" data-ap-live hidden><svg aria-hidden="true"><use href="{{ sprite }}#download"></use></svg>{{ ui.download }}</button>
     </div>
     <div class="ap-find" data-ap-live hidden>
-      <label class="ap-search"><span class="ap-sr">{{ ui.search }}</span><svg aria-hidden="true"><use href="{{ sprite }}#search"></use></svg><input id="ap-search" class="kt-field" type="search" autocomplete="off" placeholder="{{ ui.placeholder | escape }}"></label>
-      <label class="ap-sort"><span class="ap-sr">{{ ui.sort }}</span><select id="ap-sort" class="kt-field"><option value="asc">{{ ui.asc }}</option><option value="desc">{{ ui.desc }}</option><option value="name">{{ ui.name }}</option></select></label>
+      <label class="ap-search"><span class="kt-visually-hidden">{{ ui.search }}</span><svg aria-hidden="true"><use href="{{ sprite }}#search"></use></svg><input id="ap-search" class="kt-field" type="search" autocomplete="off" placeholder="{{ ui.placeholder | escape }}"></label>
+      <label class="ap-sort"><span class="kt-visually-hidden">{{ ui.sort }}</span><select id="ap-sort" class="kt-field"><option value="asc">{{ ui.asc }}</option><option value="desc">{{ ui.desc }}</option><option value="name">{{ ui.name }}</option></select></label>
       <label class="ap-toggle"><input type="checkbox" id="ap-unpriced">{{ ui.unpriced }}</label>
     </div>
     <div class="kt-table-scroll ap-table-wrap" tabindex="0" role="region" aria-labelledby="ap-compare-heading">
@@ -64,7 +64,7 @@
         <thead><tr><th scope="col">{{ ui.rank }}</th><th scope="col">{{ ui.market }}</th><th scope="col">{{ ui.local }}</th><th scope="col" id="ap-fx-column">{{ ui.converted }} USD</th><th scope="col">{{ ui.source }}</th></tr></thead>
         <tbody id="ap-rows">
           {% for row in rows limit: 12 %}{% assign market = data.markets | where: 'code', row.market | first %}
-          <tr><td>{{ forloop.index }}</td><th scope="row">{{ market[lang_key] | escape }} <small>{{ row.market }}</small></th><td>{{ row.amount }} {{ row.currency }}</td><td>${{ row.usd | round: 2 }}</td><td><a class="ap-source" href="{{ row.source | escape }}" rel="noopener" target="_blank" title="{{ ui.source }}: {{ market[lang_key] | escape }}"><svg aria-hidden="true"><use href="{{ sprite }}#arrow-up-right"></use></svg><span class="ap-sr">{{ ui.source }}: {{ market[lang_key] | escape }}</span></a></td></tr>
+          <tr><td>{{ forloop.index }}</td><th scope="row">{{ market[lang_key] | escape }} <small>{{ row.market }}</small></th><td>{{ row.amount }} {{ row.currency }}</td><td>${{ row.usd | round: 2 }}</td><td><a class="ap-source" href="{{ row.source | escape }}" rel="noopener" target="_blank" title="{{ ui.source }}: {{ market[lang_key] | escape }}"><svg aria-hidden="true"><use href="{{ sprite }}#arrow-up-right"></use></svg><span class="kt-visually-hidden">{{ ui.source }}: {{ market[lang_key] | escape }}</span></a></td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -89,7 +89,7 @@
     <div class="ap-plan-index">
       {% for provider in data.providers %}
       <section aria-labelledby="ap-plans-{{ provider.id }}">
-        <h3 id="ap-plans-{{ provider.id }}">{{ provider.name }} <a class="ap-source" href="{{ provider.url | escape }}" rel="noopener" target="_blank" title="{{ ui.listPrice }}"><svg aria-hidden="true"><use href="{{ sprite }}#arrow-up-right"></use></svg><span class="ap-sr">{{ ui.listPrice }}</span></a></h3>
+        <h3 id="ap-plans-{{ provider.id }}">{{ provider.name }} <a class="ap-source" href="{{ provider.url | escape }}" rel="noopener" target="_blank" title="{{ ui.listPrice }}"><svg aria-hidden="true"><use href="{{ sprite }}#arrow-up-right"></use></svg><span class="kt-visually-hidden">{{ ui.listPrice }}</span></a></h3>
         <ul>
           {% for plan in provider.plans %}
           {% assign quotes = data.quotes | where: 'plan', plan.id | where: 'channel', 'web' | where: 'currency', 'USD' %}
