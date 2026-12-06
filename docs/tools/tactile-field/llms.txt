@@ -1,0 +1,20 @@
+# Tactile Field | 触场
+
+> Six touch toys made by your browser. Tap, drag or flick the object to feel it move and hear it respond.
+
+## Play
+
+- [English](https://kannmu.top/tools/tactile-field/)
+- [简体中文](https://kannmu.top/tools/tactile-field/zh/)
+- [Tool details (JSON)](./info.json)
+
+Next toy changes what you play with. Remix changes the shape, feel and sound of the same kind of toy. Saved keeps your favorites and last 20 toys on this device. Copy a link to share the seed; the link opens the original layout, not the pose you left it in. Sound starts after a tap or key press.
+
+- Space: next toy; R: remix; F: save; M: mute. Tab to the toy, then use arrows to choose a spot and Enter to play. Swipe left with two fingers for a new toy.
+- Use Settings to switch language, mute sound or choose Gentle motion.
+
+## This tool
+
+- The six kinds are click and turn (M), magnetic field (L), bead box (G), chain reaction (K), soft pops (P), and light room (S).
+- A short seed, for example `#M-4K9P2`, gives you the same starting shape, motion and material when you reopen it.
+- No account is needed. The toys and sounds are made on this device. The page can reopen offline in browsers that cache it after the first visit.

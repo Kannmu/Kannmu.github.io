@@ -1,6 +1,6 @@
 # Kannmu Games / 涵无游戏
 
-Games and Tools are separate catalogs. Add a native game under `docs/games/<id>/` and register it in `docs/_data/games.yml` without a `tool_id`. Cross-listed tools keep their existing URLs.
+Games and Tools are separate catalogs. Add a native game under `docs/games/<id>/` with the `standalone-game` layout, share one game module between English and Chinese, and use `layout: page` for guide pages. Register the game in `docs/_data/games.yml` without a `tool_id`; a game already listed as a tool keeps its existing entry by reusing its `tool_id`. See [Infinite Castle](../../docs/games/infinite-castle/index.html) for an existing entry.
 
 ## Strata Courts / 叠庭之城
 

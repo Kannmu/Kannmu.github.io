@@ -309,27 +309,27 @@
       "access": "浏览器本地运行",
       "copy": {
         "name": "Kannmu Dial — Decision Wheel",
-        "description": "Spin to pick takeout, a movie or whose turn it is. Build a wheel with your own choices, adjust the odds and share it with friends.",
+        "description": "Flick the rim to pick takeout, a movie or whose turn it is. Add your own choices, size the slices and share the wheel.",
         "zh": {
           "name": "Kannmu Dial 物理手感决策盘",
-          "description": "外卖吃什么、电影看哪类、今天轮到谁？拨动转盘选一个，也可以放入自己的选项、调整概率，分享给朋友。"
+          "description": "外卖吃什么、电影看哪类、今天轮到谁？拨动转盘选一个，也可以加入自己的选项、调整扇区大小，再分享给朋友。"
         }
       },
       "guide": {
         "en": {
-          "intro": "Each slice is a choice. The orange pointer picks the slice that stops beneath it; wider slices have a better chance.",
+          "intro": "The pointer picks the slice that stops under it. Where it lands depends on how you flick and how wide the slices are.",
           "steps": [
-            "Choose a scenario, then tap the center or flick the rim in either direction. Think again removes this result and spins the rest.",
-            "Open Word bag to change the draw size or tap choices directly. Paste comma- or line-separated choices anywhere on the wheel. Long lists start with 8; New batch draws fresh choices first.",
-            "Open Mode to adjust the odds, start Last one standing, save a bag on this device or share the current wheel by link."
+            "Flick the rim left or right. While it spins, flick again to speed it up, slow it down or reverse it. You can also use the arrow keys with the wheel focused or push a gamepad’s left stick sideways.",
+            "Select Remove this choice to take the result off the wheel without starting another turn. Use Word bag to pick or paste your own choices, separated by commas or new lines.",
+            "In Settings, resize slices, turn vibration or sound on or off, save or share the wheel, or play Last one standing."
           ]
         },
         "zh-CN": {
-          "intro": "每个扇区代表一个选项。停下时，橙色指针指到哪一格，就选哪一个；格子越宽，越容易选中。",
+          "intro": "转盘停下时，指针指到哪个扇区，就选哪一个。拨动的方式和扇区的大小都会影响结果。",
           "steps": [
-            "选一个场景，点击盘心或沿盘边向任一方向甩动。左滑结果或点「再想想」，即可剔除它并重转。",
-            "打开「编辑词袋」，点选词条或改变抽取数量，盘面立刻更新。也可在转盘任意位置粘贴用换行、逗号或顿号分隔的名单。长名单先抽 8 个，「换一批」优先换未上盘的。",
-            "打开「模式」，可调整权重、开始淘汰赛、将词袋保存在本机，或用链接分享当前盘面。"
+            "沿盘边向任一方向拨动。转动时可以再拨，加速、减速或反转。也可在转盘获得焦点时按左右方向键，或将手柄左摇杆向左右拨动。",
+            "点击「移除此选项」只会把选中的一项拿掉，不会重转。打开「编辑词袋」可以挑选词条，或粘贴用换行、逗号或顿号分隔的名单。",
+            "打开「设置」可调整扇区大小，开关振动和音效，保存或分享词盘，也可切换到淘汰赛。"
           ]
         }
       },
@@ -432,6 +432,14 @@
       "description": "Explore a real-time natural world where sunlight, weather, clouds, water, terrain and spatial sound move together.",
       "tags": ["WebGPU", "nature simulation", "procedural world", "spatial audio", "weather"], "access": "Runs locally in your browser",
       "localized_urls": { "zh-CN": "/tools/kannmu-world/zh/" }
+    },
+    {
+      "id": "tactile-field", "name": "Tactile Field", "group": "games", "subgroup": "simulators", "category": "Touch toys", "mark": "TF",
+      "description": "Turn a dial, stir a box of beads, or press a soft pad. Each toy looks, moves and sounds different.",
+      "tags": ["Touch toys", "Sound", "Relaxation", "感官玩具"], "access": "Runs in your browser",
+      "localized_urls": { "zh-CN": "/tools/tactile-field/zh/" },
+      "copy": { "name": "Tactile Field", "description": "Turn a dial, stir a box of beads, or press a soft pad. Each toy looks, moves and sounds different.", "zh": { "name": "触场", "description": "转旋钮、搅一盒珠子，或按按软泡。每件玩具的样子、手感和声音都不同。", "category": "感官玩具", "access": "浏览器本地运行" } },
+      "machine": { "summary": "Play with six browser-made touch toys: turn a dial, sweep a magnetic field, stir beads, flick a chain, pop soft pads, or move light around a small room.", "context": "llms.txt", "data": "info.json" }
     }
   ],
   "unlisted": [
