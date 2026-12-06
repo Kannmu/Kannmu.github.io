@@ -1,6 +1,7 @@
-const VERSION = "91b07e67c2d3e469";
-const ASSETS = ["assets/index-9WrihAfV.css","assets/index-mcp-91b07e67.js"];
+const VERSION = "d9b6291cca8b53d1";
+const ASSETS = ["assets/index-BQwWak59.js","assets/index-CSobJkiR.css"];
 const SITE = true;
+const OPTIONAL = ["webmcp.mjs?v=ee1e99c24396","../shared/webmcp.mjs"];
 const prefix = `tactile-field:${self.registration.scope}:`;
 const cacheName = prefix + VERSION;
 const scope = new URL(self.registration.scope);
@@ -12,8 +13,9 @@ if (SITE) {
 }
 const assets = new Set([...ASSETS, 'llms.txt', 'info.json'].map(absolute));
 const sharedAssets = new Set(SITE ? ['../shared/tool-header.css', '../shared/icons.svg', '../../css/locale-control.css'].map(absolute) : []);
-// These files are cached only when an enabled document requests WebMCP.
-const optionalAssets = new Set(['webmcp.mjs?v=c3eee5db', '../shared/webmcp.mjs'].map(absolute));
+// WebMCP is not required for normal play or precached at install; its same-origin modules
+// are cached on demand only when a browser with the API requests the optional adapter.
+const optionalAssets = new Set(SITE ? OPTIONAL.map(absolute) : []);
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -39,9 +41,14 @@ self.addEventListener('fetch', event => {
   } else if (optionalAssets.has(url.href)) {
     event.respondWith((async () => {
       const cache = await caches.open(cacheName);
+      // Fingerprinted adapter: immutable. Shared registrar: network first, with offline fallback.
+      if (url.search) {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+      }
       try {
         const response = await fetch(request);
-        if (response.ok) await cache.put(request, response.clone()).catch(() => {});
+        if (response.ok) await cache.put(request, response.clone()).catch(() => undefined);
         return response;
       } catch {
         return (await cache.match(request)) || Response.error();
