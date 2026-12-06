@@ -9,7 +9,7 @@ import mimetypes
 import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from math import cos, sin
+from math import cos, sin, tau
 from pathlib import Path
 from urllib.parse import unquote
 from playwright.sync_api import sync_playwright
@@ -122,7 +122,25 @@ def dial_touch_and_feedback(browser, url):
     with browser.new_context(locale='en-US', has_touch=True, is_mobile=True,
                              viewport={'width': 390, 'height': 844}) as ctx:
         ctx.add_init_script('''(() => {
-            const phone = [], rumble = [];
+            const phone = [], rumble = [], strikes = [];
+            // Approximate WebKit's stricter gesture gate even though this is Chromium.
+            let inTouchEnd = false;
+            document.addEventListener('touchend', event => { inTouchEnd = event.isTrusted; }, true);
+            window.addEventListener('touchend', () => { inTouchEnd = false; });
+            const Context = window.AudioContext;
+            window.AudioContext = class extends Context {
+                unlocked = false;
+                get state() { return this.unlocked ? super.state : 'suspended'; }
+                resume() {
+                    if (!inTouchEnd) return Promise.reject(new Error('Requires native touchend'));
+                    return super.resume().then(() => { this.unlocked = true; });
+                }
+                createBufferSource() {
+                    const source = super.createBufferSource(), start = source.start.bind(source);
+                    source.start = (...args) => { strikes.push(this.state); return start(...args); };
+                    return source;
+                }
+            };
             const pad = {index: 0, connected: false, axes: [0], vibrationActuator: {
                 playEffect(type, options) { rumble.push([type, options]); return Promise.resolve('complete'); }
             }};
@@ -130,7 +148,7 @@ def dial_touch_and_feedback(browser, url):
                 getGamepads: {value: () => [pad.connected ? pad : null]},
                 vibrate: {value: pattern => { phone.push(pattern); return true; }}
             });
-            window.dialFeedback = {phone, rumble, pad};
+            window.dialFeedback = {phone, rumble, pad, strikes};
         })();''')
         page = ctx.new_page(); errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
@@ -143,8 +161,11 @@ def dial_touch_and_feedback(browser, url):
             cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove' if i else 'touchStart',
                                                   'touchPoints': [{'x': x, 'y': y}]})
         cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
-        assert_dial_motion(page, page.evaluate('dialSample().angle'), 1)
-        page.wait_for_selector('.kd-stage[data-phase=picked]', timeout=6_000)
+        released = page.evaluate('dialSample().angle')
+        assert_dial_motion(page, released, 1)
+        page.wait_for_function("dialFeedback.strikes.includes('running')", timeout=1_000)
+        page.wait_for_selector('.kd-stage[data-phase=picked]', timeout=7_000)
+        assert page.evaluate('dialSample().angle') - released > tau, 'the first flick should coast for more than a turn'
         assert page.evaluate('dialFeedback.phone.some(pattern => Array.isArray(pattern) && pattern[0] > 0)')
 
         page.wait_for_function('document.hasFocus()', timeout=1_500)
