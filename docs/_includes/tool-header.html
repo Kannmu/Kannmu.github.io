@@ -19,6 +19,10 @@
   {%- assign header_alt = header_en -%}
   {%- assign header_alt_lang = 'en' -%}
 {%- endif -%}
+{%- if page.benchmark_id -%}
+  {%- assign header_tools = '/benchmarks/' -%}{%- assign header_back = 'All benchmarks' -%}{%- assign header_nav = 'Benchmark navigation' -%}
+  {%- if header_lang == 'zh-CN' -%}{%- assign header_tools = '/zh/benchmarks/' -%}{%- assign header_back = '全部评测' -%}{%- assign header_nav = '评测导航' -%}{%- endif -%}
+{%- endif -%}
 {%- assign header_locales = site.data[page.tool_locale_data] -%}
 {%- assign header_locale = header_locales[header_lang] -%}
 {%- assign header_back = header_locale.shell.back | default: header_back -%}

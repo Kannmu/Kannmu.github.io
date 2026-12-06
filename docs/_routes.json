@@ -20,6 +20,10 @@
     "/sitemap.xml",
     "/tools/catalog.json",
     "/games/catalog.json",
+    "/benchmarks/catalog.json",
+    "/benchmarks/*/v1/*",
+    "/benchmarks/*/spec/*",
+    "/benchmarks/*/results/*",
     "/tools/*/data.json",
     "/about/profile.json",
     "/*.json"

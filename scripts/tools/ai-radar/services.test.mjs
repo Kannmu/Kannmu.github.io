@@ -60,10 +60,17 @@ function incident(id, created_at, resolved_at, entries = {}) {
   return { id, name: `${id} incident`, created_at, resolved_at, status: 'resolved', impact: 'minor', ...entries };
 }
 
-function archive(data) {
+function flightScript(chunk) {
+  return `<script>self.__next_f.push(${JSON.stringify([1, chunk])})</script>`;
+}
+
+function flightText(id, value) {
+  return `${id}:T${Buffer.byteLength(value).toString(16)},${value}`;
+}
+
+function archive(data, beforeIncidents = '') {
   const summary = { summary: { components: [{ id: 'api', name: 'OpenAI API' }] } };
-  const incidents = { incidents: data };
-  return [summary, incidents].map((row, n) => `<script>self.__next_f.push(${JSON.stringify([1, `${n}:${JSON.stringify(row)}\n`])})</script>`).join('');
+  return flightScript(`0:${JSON.stringify(summary)}\n`) + beforeIncidents + flightScript(`1:${JSON.stringify({ incidents: data })}\n`);
 }
 
 function requests(feeds) {
@@ -124,6 +131,28 @@ test('published incident window uses UTC creation dates and measures only valid 
   assert.deepEqual(result.chart[0], { label: '2026-11-02', value: 1 });
   assert.deepEqual(result.chart.at(-1), { label: '2026-12-01', value: 1 });
   assert.equal(result.chart.reduce((sum, point) => sum + point.value, 0), 4);
+});
+
+test('OpenAI archive skips byte-length Flight text across script chunks before joining real incidents', async () => {
+  const feeds = {
+    'status.openai.com': [incident('same-id', '2026-11-25T03:00:00Z', '2026-11-25T04:00:00Z')],
+    'status.claude.com': [], 'status.mistral.ai': [], 'status.cerebras.ai': [],
+  };
+  const get = requests(feeds);
+  const incidents = [{ id: 'same-id', type: 'incident', affected_components: [{ component_id: 'api' }] }];
+  const decoy = `Résolution 📶\n7:${JSON.stringify({ incidents: [{ ...incidents[0], affected_components: [] }] })}\npostmortem`;
+  const prefix = ':HL["/asset.css","style"]\n' + flightText('a', decoy) + flightText('b', '第二个\ntext');
+  const streamed = archive(incidents, flightScript(prefix.slice(0, 40)) + flightScript(prefix.slice(40)));
+  const result = await recovery({ ...get, now, getText: async () => streamed });
+  assert.equal(result.rows[0].cells.components, 'OpenAI API');
+  assert.equal(metrics(result).component_coverage, '1 / 1 (100%)');
+  assert.equal(result.sources.at(-1).url, statusHistory);
+
+  // An archive-looking JSON row inside text must never satisfy archive validation.
+  const decoyOnly = flightScript('0:{"summary":{"components":[{"id":"api","name":"OpenAI API"}]}}\n' + flightText('a', decoy));
+  await assert.rejects(recovery({ ...get, now, getText: async () => decoyOnly }), /missing incident data/);
+  const truncated = streamed + flightScript('c:T100,too short');
+  await assert.rejects(recovery({ ...get, now, getText: async () => truncated }), /malformed public history stream/);
 });
 
 test('an authoritative API component list removes the history-page dependency', async () => {

@@ -1,4 +1,4 @@
-import{F as _}from"./shared-dWW6DLpO.js";import{A as Ae,S as it,a as at}from"./sky-air-BFOiJTpG.js";import{s as xt}from"./sky-air-BFOiJTpG.js";const ot=`
+import{F as G}from"./shared-Woq8xh70.js";import{A as _e,S as at,a as ot}from"./sky-air-C0zP4EXu.js";import{s as bt}from"./sky-air-C0zP4EXu.js";const nt=`
 @group(0) @binding(0) var noiseOut:texture_storage_3d<rgba8unorm,write>;
 fn noiseHash(p:vec3i,period:i32,salt:u32)->u32 {
   let q=vec3u((p%vec3i(period)+vec3i(period))%vec3i(period));
@@ -44,7 +44,7 @@ fn bakeBase(@builtin(global_invocation_id) id:vec3u){
   let p=noiseCoordinate(id);
   let w=vec3f(worley(p,4,811u),worley(p,8,1217u),worley(p,16,1679u));
   let a=0.5+0.69*perlin(p,4,601u)+0.23*perlin(p,8,704u)+0.08*perlin(p,16,701u);
-  textureStore(noiseOut,id,clamp(vec4f(0.73*a+0.27*w.x,w),vec4f(0.),vec4f(1.)));
+  textureStore(noiseOut,id,clamp(vec4f((a+1.-dot(w,vec3f(.625,.25,.125)))/(2.-dot(w,vec3f(.625,.25,.125))),w),vec4f(0.),vec4f(1.)));
 }
 @compute @workgroup_size(4,4,4)
 fn bakeDetail(@builtin(global_invocation_id) id:vec3u){
@@ -66,7 +66,7 @@ fn bakeCurl(@builtin(global_invocation_id) id:vec3u){
   let curl=vec3f(dy.z-dz.y,dz.x-dx.z,dx.y-dy.x);
   textureStore(noiseOut,id,vec4f(clamp(0.5+0.95*curl,vec3f(0.),vec3f(1.)),1.));
 }
-`,nt=Ae+`
+`,lt=_e+`
 @group(1) @binding(0) var cloudBase:texture_3d<f32>;
 @group(1) @binding(1) var cloudFine:texture_3d<f32>;
 @group(1) @binding(2) var cloudCurl:texture_3d<f32>;
@@ -101,22 +101,24 @@ fn cloudDensity(world:vec3f, detailed:bool)->f32 {
   let localCover=skyUnit(1.48*f.weather.x+1.35*(moisture-0.48));
   if(localCover<0.08){return 0.;}
   let st=(world-vec3f(f.wind.z,0.,f.wind.w))/SHADOW_PERIOD;
-  var p=vec3f(st.x,st.y*2.35,st.z)*4.+vec3f(f.view.w,0.13,0.21);
+  var p=vec3f(st.x,st.y*0.88,st.z)*8.+vec3f(f.view.w,0.13,0.21);
   if(detailed){
     let curl=textureSampleLevel(cloudCurl,cloudRepeat,p*2.,0.).rgb-0.5;
     p+=0.12*curl*vec3f(1.,0.46,1.);
   }
   let base=textureSampleLevel(cloudBase,cloudRepeat,p,0.);
   let worley=dot(base.gba,vec3f(0.57,0.29,0.14));
-  let shape=skyUnit((base.r+0.23*worley-0.21-(1.-localCover)*0.69)/0.42);
-  let top=mix(0.38,1.,skyUnit(f.weather.y*1.35+0.45*(moisture-0.32)));
-  let profile=smoothstep(0.,0.16,k)*(1.-smoothstep(top*0.68,top,k));
-  var erosion=0.;
-  if(detailed&&shape>0.002){
-    let fine=textureSampleLevel(cloudFine,cloudRepeat,p*4.,0.);
-    erosion=0.31*(1.-dot(fine.rgb,vec3f(0.61,0.27,0.12)))*(0.35+0.65*(1.-shape));
-  }
-  return skyUnit((shape-erosion)*profile)*mix(0.00155,0.0030,f.weather.y);
+  // The footprint of a convective cell is coherent through the column. Its
+  // lifted lobes narrow with altitude; unlike multiplying opacity by a bell,
+  // this moves an actual isosurface and keeps a distinct illuminated rim.
+  let column=textureSampleLevel(cloudBase,cloudRepeat,vec3f(p.x,.43,p.z)*.73,0.).r;
+  let turret=skyUnit((column-.48)*2.8+.35*localCover);
+  let top=.26+.70*turret;
+  let boundary=.62+.24*(1.-localCover)+.28*smoothstep(.13,top,k)+.24*(1.-smoothstep(.012,.09,k));
+  var mass=base.r+.34*(worley-.48)+.18*(column-.58)-boundary;
+  if(detailed && mass>-.16){let fine=textureSampleLevel(cloudFine,cloudRepeat,p*6.,0.);
+    mass+=.24*(dot(fine.rgb,vec3f(.60,.28,.12))-.49)+.11*(textureSampleLevel(cloudBase,cloudRepeat,p*2.7+.23,0.).r-.64);}
+  return smoothstep(-.045,.085,mass)*smoothstep(0.,.04,k)*(1.-smoothstep(top,top+.10,k))*mix(.0072,.012,f.weather.y);
 }
 fn cloudAirTrans(h:f32,mu:f32)->vec3f {
   let hh=clamp(h,0.,AIR_TOP-1.);
@@ -127,12 +129,8 @@ fn cloudAirTrans(h:f32,mu:f32)->vec3f {
 fn clearSky(dir:vec3f)->vec3f {return textureSampleLevel(cloudSky,cloudLookup,airMapDirection(dir),0.).rgb;}
 fn cloudAerial(t:f32)->f32 {return exp(-t*mix(0.000022,0.000082,f.moon.w));}
 fn lightOpticalDepth(p:vec3f,dir:vec3f,count:u32)->f32 {
-  let slab=cloudSlab(p,dir,cloudFloor(),cloudCeiling(),16000.);
-  let ds=max(slab.y-slab.x,0.)/f32(count);
-  var tau=0.;
-  for(var i=0u;i<count;i++){
-    tau+=ds*cloudDensity(p+dir*(slab.x+(f32(i)+0.5)*ds),false);
-  }
+  var tau=0.;var t=0.;var ds=37.;
+  for(var i=0u;i<count;i++){tau+=ds*cloudDensity(p+dir*(t+.5*ds),i<2u);t+=ds;ds*=2.38;}
   return tau;
 }
 fn cloudPhase(c:f32)->f32 {
@@ -141,7 +139,7 @@ fn cloudPhase(c:f32)->f32 {
 fn beerPowder(tau:f32, theta:f32)->f32 {
   let beer=exp(-tau);
   let powder=1.-exp(-2.*tau);
-  return beer*(1.+mix(0.22,0.87,skyUnit(0.5+0.5*theta))*powder)+0.075*exp(-tau*0.35);
+  return beer*(1.+mix(0.22,0.87,skyUnit(0.5+0.5*theta))*powder)+0.22*exp(-tau*0.42)+0.08*exp(-tau*0.17);
 }
 
 struct MediumResult {
@@ -158,7 +156,7 @@ fn marchCloud(ray:vec3f, ambient:vec3f, haze:vec3f, steps:u32, sunSteps:u32,jitt
   let day=f.sun.xyz;
   let moon=f.moon.xyz;
   let mid=(cloudFloor()+cloudCeiling())*0.5-f.misc.y;
-  let solar=SUN_IRRADIANCE*cloudAirTrans(mid,day.y)*cloudPhase(dot(day,ray));
+  let solar=SUN_IRRADIANCE*cloudAirTrans(mid,day.y)*min(.48,cloudPhase(dot(day,ray)));
   let lunar=MOON_IRRADIANCE*f.sun.w*cloudAirTrans(mid,moon.y)*cloudPhase(dot(moon,ray));
   let useSun=max(solar.r,max(solar.g,solar.b))>0.0001;
   var sumDistance=0.;
@@ -170,10 +168,10 @@ fn marchCloud(ray:vec3f, ambient:vec3f, haze:vec3f, steps:u32, sunSteps:u32,jitt
       let layer=exp(-sigma*ds);
       let delta=result.trans*(1.-layer);
       let optical= max(sigma*100.,0.);
-      var source=ambient*(0.39+0.31*skyUnit((p.y-cloudFloor())/(cloudCeiling()-cloudFloor())))+lunar*0.6;
+      var source=ambient*(0.37+0.89*skyUnit((p.y-cloudFloor())/(cloudCeiling()-cloudFloor())))+lunar*0.6;
       if(useSun){
         let tau=lightOpticalDepth(p,day,sunSteps);
-        source+=solar*beerPowder(tau+optical,dot(day,ray));
+        source+=solar*.90*beerPowder(tau+optical,dot(day,ray));
       }
       if(f.misc.z>0.0001){
         let toBolt=f.light.xyz-p;
@@ -234,8 +232,8 @@ fn marchWeather(@builtin(global_invocation_id) id:vec3u) {
   let ray=worldRay(uv);
   let random=skyRand(id.x+id.y*4099u+u32(f.light.w)*104729u);
   let jitter=0.16+0.68*random;
-  let steps=select(select(24u,36u,f.view.z>=1.),48u,f.view.z>=2.);
-  let sunSteps=select(4u,6u,f.view.z>=2.);
+  let steps=select(select(24u,48u,f.view.z>=1.),60u,f.view.z>=2.);
+  let sunSteps=select(5u,6u,f.view.z>=2.);
   let haze=clearSky(ray);
   let ambient=clearSky(vec3f(0.,1.,0.))*1.18+vec3f(0.00020,0.00045,0.0009);
   let cloud=marchCloud(ray,ambient,haze,steps,sunSteps,jitter,true);
@@ -284,7 +282,7 @@ fn bakeEnvironment(@builtin(global_invocation_id) id:vec3u) {
   let rgb=select(cloud.radiance+cloud.trans*rain.radiance,rain.radiance+rain.trans*cloud.radiance,rainFirst);
   textureStore(environmentOut,id.xy,vec4f(rgb+cloud.trans*rain.trans*haze,1.));
 }
-`,lt=`
+`,st=`
 @group(1) @binding(0) var currentCloud:texture_2d<f32>;
 @group(1) @binding(1) var currentDepth:texture_2d<f32>;
 @group(1) @binding(2) var previousCloud:texture_2d<f32>;
@@ -328,7 +326,7 @@ fn reprojectWeather(@builtin(global_invocation_id) id:vec3u){
   textureStore(resolvedCloud,id.xy,mixed);
   textureStore(resolvedDepth,id.xy,depth);
 }
-`,st=Ae+`
+`,ut=_e+`
 @group(1) @binding(0) var probeSource:texture_2d<f32>;
 @group(1) @binding(1) var probeSampler:sampler;
 @group(1) @binding(2) var probeOutput:texture_storage_2d<rgba16float,write>;
@@ -371,7 +369,7 @@ fn bakeSpecular(@builtin(global_invocation_id) id:vec3u){
   }
   textureStore(probeOutput,id.xy,vec4f(sum/max(weight,0.0001),1.));
 }
-`,ke=it+`
+`,ct=at+`
 @group(1) @binding(0) var drawWeather:texture_2d<f32>;
 @group(1) @binding(1) var drawDepth:texture_2d<f32>;
 @group(1) @binding(2) var<storage,read> skyBolts:array<vec4f,33>;
@@ -486,5 +484,4 @@ fn skyNearRain(ray:vec3f,pixelAngle:f32)->vec3f {
   let flash=skyBoltEmission(ray,depth,angle,weather.a);
   return vec4f(displayRGB(weather.rgb+behind*(1.-weather.a)+flash+skyNearRain(ray,angle)),1.);
 }
-`,ut="rgba16float",Se=[192,64],ze=[48,32],De=[240,120],Re=[160,160],A=[128,64],_e=[32,16],P=6;async function vt(o,Z,Ge,$){const h=(e,t)=>o.createShaderModule({label:e,code:t}),O=h("Atmospheric scattering LUTs",_+at),M=h("Weather: volumetric noise generators",ot),L=h("Weather: cloud and rain integration",_+nt),Te=h("Weather: camera reprojection",_+lt),ee=h("Weather: IBL convolutions",_+st),te=h("Weather: sky compositing",_+($.endsWith("-srgb")?ke.replace("return vec4f(displayRGB(weather.rgb+behind*(1.-weather.a)+flash+skyNearRain(ray,angle)),1.);",`let encoded=displayRGB(weather.rgb+behind*(1.-weather.a)+flash+skyNearRain(ray,angle));
-       return vec4f(select(encoded/12.92,pow((encoded+0.055)/1.055,vec3f(2.4)),encoded>vec3f(0.04045)),1.);`):ke)),E=GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT|GPUShaderStage.COMPUTE,C=o.createBindGroupLayout({label:"Surface atmosphere and environment",entries:[{binding:0,visibility:E,sampler:{type:"filtering"}},{binding:6,visibility:E,sampler:{type:"filtering"}},...[1,2,3,4,5].map(e=>({binding:e,visibility:E,texture:{sampleType:"float"}}))]}),re=o.createBindGroupLayout({label:"Sky background frame",entries:[{binding:0,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type:"uniform"}}]}),ie=o.createBindGroupLayout({label:"Sky background resolved weather",entries:[{binding:0,visibility:GPUShaderStage.FRAGMENT,texture:{sampleType:"float"}},{binding:1,visibility:GPUShaderStage.FRAGMENT,texture:{sampleType:"float"}},{binding:2,visibility:GPUShaderStage.FRAGMENT,buffer:{type:"read-only-storage",minBindingSize:528}}]}),Be=(e,t)=>o.createComputePipelineAsync({label:t,layout:"auto",compute:{module:e,entryPoint:t}}),Fe=[[O,"bakeTrans"],[O,"bakeMultiple"],[O,"bakeSky"],[M,"bakeBase"],[M,"bakeDetail"],[M,"bakeCurl"],[L,"marchWeather"],[L,"bakeShadow"],[L,"bakeEnvironment"],[Te,"reprojectWeather"],[ee,"bakeDiffuse"],[ee,"bakeSpecular"]],[Ue,Pe]=await Promise.all([Promise.all(Fe.map(([e,t])=>Be(e,t))),o.createRenderPipelineAsync({label:"Atmospheric fullscreen background",layout:o.createPipelineLayout({bindGroupLayouts:[re,ie,C]}),vertex:{module:te,entryPoint:"skyVertex"},fragment:{module:te,entryPoint:"skyFragment",targets:[{format:$}]},primitive:{topology:"triangle-list"}})]),[ae,oe,W,ne,le,se,I,V,N,q,ue,ce]=Ue,w=o.createSampler({label:"Atmosphere lookup: wrapped longitude",addressModeU:"repeat",minFilter:"linear",magFilter:"linear",mipmapFilter:"linear"}),j=o.createSampler({label:"Atmosphere lookup: clamped edges",minFilter:"linear",magFilter:"linear"}),de=o.createSampler({label:"Atmosphere noise: periodic volume",addressModeU:"repeat",addressModeV:"repeat",addressModeW:"repeat",minFilter:"linear",magFilter:"linear"}),k=[],G=[],fe=(e,t,i=1)=>o.createTexture({label:e,size:t,mipLevelCount:i,format:ut,usage:GPUTextureUsage.STORAGE_BINDING|GPUTextureUsage.TEXTURE_BINDING}),m=(e,t,i=1)=>{const l=fe(e,t,i);return k.push(l),l},H=(e,t)=>{const i=o.createTexture({label:e,size:[t,t,t],dimension:"3d",format:"rgba8unorm",usage:GPUTextureUsage.STORAGE_BINDING|GPUTextureUsage.TEXTURE_BINDING});return k.push(i),i},K=(e,t=!1)=>{const i=o.createBuffer({label:"Atmosphere immutable parameters",size:16,usage:GPUBufferUsage.UNIFORM,mappedAtCreation:!0}),l=i.getMappedRange();return t?new Uint32Array(l)[0]=e:new Float32Array(l)[0]=e,i.unmap(),G.push(i),i},T=(e,t,i)=>o.createBindGroup({label:i,layout:e,entries:t.map(([l,B])=>({binding:l,resource:B}))}),n=(e,t,i)=>T(e.getBindGroupLayout(t),i),S=e=>n(e,0,[[0,{buffer:Z}]]),x=[];try{const e={transmittance:m("Atmospheric transmittance",Se),multipleScattering:m("Atmospheric multiple scattering",ze),skyView:m("Directional atmospheric radiance",De),cloudShadow:m("Periodic cloud shadow",Re),environment:m("Weather-inclusive lighting environment",A),diffuse:m("Diffuse irradiance over pi",_e),specular:m("GGX prefiltered radiance",A,P)},t=e.transmittance.createView(),i=e.multipleScattering.createView(),l=e.skyView.createView(),B=e.cloudShadow.createView(),Y=e.environment.createView(),pe=e.diffuse.createView(),Oe=e.specular.createView(),ye=H("Base Worley–Perlin noise",64).createView(),ve=H("Detail Worley noise",32).createView(),me=H("Divergence-free curl noise",32).createView(),he=T(C,[[0,w],[1,t],[2,l],[3,B],[4,pe],[5,Oe],[6,de]],"Surface atmospheric inputs"),Me=T(re,[[0,{buffer:Z}]]),xe=[[0,ye],[1,ve],[2,me],[3,de]],ge=[...xe,[4,l],[5,t],[6,w]],Le=n(ae,1,[[0,t]]),Ee=n(oe,1,[[0,i],[1,j],[2,t]]),Ce=S(W),We=n(W,1,[[0,l],[1,j],[2,t],[3,i]]),Ie=n(ne,0,[[0,ye]]),Ve=n(le,0,[[0,ve]]),Ne=n(se,0,[[0,me]]),qe=S(I),je=S(q),He=S(V),Ke=n(V,1,[...xe,[9,B]]),Ye=S(N),Xe=n(N,1,[...ge,[10,Y]]),Je=n(ue,1,[[0,Y],[1,w],[2,pe]]),Qe=Array.from({length:P},(r,a)=>n(ce,1,[[0,Y],[1,w],[2,e.specular.createView({baseMipLevel:a,mipLevelCount:1})],[3,{buffer:K(a/(P-1))}]])),be=K(1,!0),Ze=K(0,!0);let s,F=0,g=!1,z=!1,D=0;const $e=(r,a)=>{if(z)return;const f=o.limits.maxTextureDimension2D,u=Math.min(f,Math.max(1,Math.ceil(r/4)||1)),R=Math.min(f,Math.max(1,Math.ceil(a/4)||1));if(s?.width===u&&s.height===R)return;const b=[],c=v=>{const p=fe(v,[u,R]);return b.push(p),p.createView()};try{const v=c("Weather current radiance"),p=c("Weather current distance"),X=[c("Weather radiance A"),c("Weather radiance B")],J=[c("Weather distance A"),c("Weather distance B")],et=n(I,1,[...ge,[7,v],[8,p]]),Q=(y,rt)=>n(q,1,[[0,v],[1,p],[2,X[1-y]],[3,J[1-y]],[4,j],[5,X[y]],[6,J[y]],[7,{buffer:rt}]]),we=y=>T(ie,[[0,X[y]],[1,J[y]],[2,{buffer:Ge}]]),tt={width:u,height:R,owned:b,march:et,history:[Q(0,be),Q(1,be)],emptyHistory:Q(0,Ze),draw:[we(0),we(1)]};for(const y of x)y.destroy();x.splice(0,x.length,...b),s=tt,F=0,g=!1}catch(v){for(const p of b)p.destroy();throw v}},U=(r,a,f,u,R,b=1)=>{const c=r.beginComputePass({label:a.label});c.setPipeline(a);for(const[v,p]of f)c.setBindGroup(v,p);c.dispatchWorkgroups(u,R,b),c.end()},d=(r,a,f,u)=>U(r,a,f,Math.ceil(u[0]/8),Math.ceil(u[1]/8));return{resize:$e,encode:r=>{if(!z){if(D===0&&(U(r,ne,[[0,Ie]],16,16,16),U(r,le,[[0,Ve]],8,8,8),U(r,se,[[0,Ne]],8,8,8),d(r,ae,[[1,Le]],Se),d(r,oe,[[1,Ee]],ze)),D%3===0&&d(r,W,[[0,Ce],[1,We]],De),D%3===0&&d(r,V,[[0,He],[1,Ke]],Re),D%6===0){d(r,N,[[0,Ye],[1,Xe]],A),d(r,ue,[[1,Je]],_e);for(let a=0;a<P;a++)d(r,ce,[[1,Qe[a]]],[A[0]>>a,A[1]>>a])}if(s){const{width:a,height:f}=s;d(r,I,[[0,qe],[1,s.march]],[a,f]);const u=g&&F===0?1:0;d(r,q,[[0,je],[1,g?s.history[u]:s.emptyHistory]],[a,f]),F=u,g=!0}D++}},draw:r=>{z||!s||!g||(r.setPipeline(Pe),r.setBindGroup(0,Me),r.setBindGroup(1,s.draw[F]),r.setBindGroup(2,he),r.draw(3))},destroy:()=>{if(!z){z=!0;for(const r of[...x,...k])r.destroy();for(const r of G)r.destroy();x.length=0,k.length=0,G.length=0,s=void 0}},invalidateHistory:()=>{g=!1},sampleLayout:C,sampleGroup:he,sampler:w,textures:e}}catch(e){for(const t of[...x,...k])t.destroy();for(const t of G)t.destroy();throw e}}export{it as SKY_SAMPLE_WGSL,vt as createSky,xt as skySamplingWGSL};
+`,dt="rgba16float",ke=[192,64],Se=[48,32],ze=[240,120],De=[160,160],T=[128,64],Re=[32,16],M=6;async function ht(o,ee,Ae,Ge){const x=(e,r)=>o.createShaderModule({label:e,code:r}),L=x("Atmospheric scattering LUTs",G+ot),E=x("Weather: volumetric noise generators",nt),C=x("Weather: cloud and rain integration",G+lt),Te=x("Weather: camera reprojection",G+st),te=x("Weather: IBL convolutions",G+ut),re=x("Weather: sky compositing",G+ct),W=GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT|GPUShaderStage.COMPUTE,I=o.createBindGroupLayout({label:"Surface atmosphere and environment",entries:[{binding:0,visibility:W,sampler:{type:"filtering"}},{binding:6,visibility:W,sampler:{type:"filtering"}},...[1,2,3,4,5,7].map(e=>({binding:e,visibility:W,texture:{sampleType:"float"}}))]}),ie=o.createBindGroupLayout({label:"Sky background frame",entries:[{binding:0,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type:"uniform"}}]}),ae=o.createBindGroupLayout({label:"Sky background resolved weather",entries:[{binding:0,visibility:GPUShaderStage.FRAGMENT,texture:{sampleType:"float"}},{binding:1,visibility:GPUShaderStage.FRAGMENT,texture:{sampleType:"float"}},{binding:2,visibility:GPUShaderStage.FRAGMENT,buffer:{type:"read-only-storage",minBindingSize:528}}]}),Be=(e,r)=>o.createComputePipelineAsync({label:r,layout:"auto",compute:{module:e,entryPoint:r}}),Fe=[[L,"bakeTrans"],[L,"bakeMultiple"],[L,"bakeSky"],[E,"bakeBase"],[E,"bakeDetail"],[E,"bakeCurl"],[C,"marchWeather"],[C,"bakeShadow"],[C,"bakeEnvironment"],[Te,"reprojectWeather"],[te,"bakeDiffuse"],[te,"bakeSpecular"]],[Pe,Oe]=await Promise.all([Promise.all(Fe.map(([e,r])=>Be(e,r))),o.createRenderPipelineAsync({label:"Atmospheric fullscreen background",layout:o.createPipelineLayout({bindGroupLayouts:[ie,ae,I]}),vertex:{module:re,entryPoint:"skyVertex"},fragment:{module:re,entryPoint:"skyFragment",targets:[{format:Ge}]},primitive:{topology:"triangle-list"}})]),[oe,ne,V,le,se,ue,q,N,j,H,ce,de]=Pe,k=o.createSampler({label:"Atmosphere lookup: wrapped longitude",addressModeU:"repeat",minFilter:"linear",magFilter:"linear",mipmapFilter:"linear"}),K=o.createSampler({label:"Atmosphere lookup: clamped edges",minFilter:"linear",magFilter:"linear"}),fe=o.createSampler({label:"Atmosphere noise: periodic volume",addressModeU:"repeat",addressModeV:"repeat",addressModeW:"repeat",minFilter:"linear",magFilter:"linear"}),S=[],B=[],pe=(e,r,i=1)=>o.createTexture({label:e,size:r,mipLevelCount:i,format:dt,usage:GPUTextureUsage.STORAGE_BINDING|GPUTextureUsage.TEXTURE_BINDING}),v=(e,r,i=1)=>{const l=pe(e,r,i);return S.push(l),l},Y=(e,r)=>{const i=o.createTexture({label:e,size:[r,r,r],dimension:"3d",format:"rgba8unorm",usage:GPUTextureUsage.STORAGE_BINDING|GPUTextureUsage.TEXTURE_BINDING});return S.push(i),i},X=(e,r=!1)=>{const i=o.createBuffer({label:"Atmosphere immutable parameters",size:16,usage:GPUBufferUsage.UNIFORM,mappedAtCreation:!0}),l=i.getMappedRange();return r?new Uint32Array(l)[0]=e:new Float32Array(l)[0]=e,i.unmap(),B.push(i),i},F=(e,r,i)=>o.createBindGroup({label:i,layout:e,entries:r.map(([l,P])=>({binding:l,resource:P}))}),n=(e,r,i)=>F(e.getBindGroupLayout(r),i),z=e=>n(e,0,[[0,{buffer:ee}]]),g=[];try{const e={transmittance:v("Atmospheric transmittance",ke),multipleScattering:v("Atmospheric multiple scattering",Se),skyView:v("Directional atmospheric radiance",ze),cloudShadow:v("Periodic cloud shadow",De),environment:v("Weather-inclusive lighting environment",T),diffuse:v("Diffuse irradiance over pi",Re),specular:v("GGX prefiltered radiance",T,M)},r=e.transmittance.createView(),i=e.multipleScattering.createView(),l=e.skyView.createView(),P=e.cloudShadow.createView(),J=e.environment.createView(),ye=e.diffuse.createView(),Ue=e.specular.createView(),me=Y("Base Worley–Perlin noise",128).createView(),ve=Y("Detail Worley noise",32).createView(),he=Y("Divergence-free curl noise",32).createView(),Me=t=>F(I,[[0,k],[1,r],[2,l],[3,P],[4,ye],[5,Ue],[6,fe],[7,t]],"Surface atmospheric inputs"),Le=F(ie,[[0,{buffer:ee}]]),xe=[[0,me],[1,ve],[2,he],[3,fe]],ge=[...xe,[4,l],[5,r],[6,k]],Ee=n(oe,1,[[0,r]]),Ce=n(ne,1,[[0,i],[1,K],[2,r]]),We=z(V),Ie=n(V,1,[[0,l],[1,K],[2,r],[3,i]]),Ve=n(le,0,[[0,me]]),qe=n(se,0,[[0,ve]]),Ne=n(ue,0,[[0,he]]),je=z(q),He=z(H),Ke=z(N),Ye=n(N,1,[...xe,[9,P]]),Xe=z(j),Je=n(j,1,[...ge,[10,J]]),Qe=n(ce,1,[[0,J],[1,k],[2,ye]]),Ze=Array.from({length:M},(t,a)=>n(de,1,[[0,J],[1,k],[2,e.specular.createView({baseMipLevel:a,mipLevelCount:1})],[3,{buffer:X(a/(M-1))}]])),be=X(1,!0),$e=X(0,!0);let s,Q=[],b=0,w=!1,D=!1,R=0;const et=(t,a,d=2)=>{if(D)return;const u=o.limits.maxTextureDimension2D,_=Math.min(u,Math.max(1,Math.ceil(t/d)||1)),A=Math.min(u,Math.max(1,Math.ceil(a/d)||1));if(s?.width===_&&s.height===A)return;const f=[],y=m=>{const h=pe(m,[_,A]);return f.push(h),h.createView()};try{const m=y("Weather current radiance"),h=y("Weather current distance"),U=[y("Weather radiance A"),y("Weather radiance B")],Z=[y("Weather distance A"),y("Weather distance B")],tt=n(q,1,[...ge,[7,m],[8,h]]),$=(p,it)=>n(H,1,[[0,m],[1,h],[2,U[1-p]],[3,Z[1-p]],[4,K],[5,U[p]],[6,Z[p]],[7,{buffer:it}]]),we=p=>F(ae,[[0,U[p]],[1,Z[p]],[2,{buffer:Ae}]]),rt={width:_,height:A,owned:f,march:tt,history:[$(0,be),$(1,be)],emptyHistory:$(0,$e),draw:[we(0),we(1)]};for(const p of g)p.destroy();g.splice(0,g.length,...f),Q=U.map(Me),s=rt,b=0,w=!1}catch(m){for(const h of f)h.destroy();throw m}},O=(t,a,d,u,_,A=1)=>{const f=t.beginComputePass({label:a.label});f.setPipeline(a);for(const[y,m]of d)f.setBindGroup(y,m);f.dispatchWorkgroups(u,_,A),f.end()},c=(t,a,d,u)=>O(t,a,d,Math.ceil(u[0]/8),Math.ceil(u[1]/8));return{resize:et,encode:t=>{if(!D){if(R===0&&(O(t,le,[[0,Ve]],32,32,32),O(t,se,[[0,qe]],8,8,8),O(t,ue,[[0,Ne]],8,8,8),c(t,oe,[[1,Ee]],ke),c(t,ne,[[1,Ce]],Se)),R%3===0&&c(t,V,[[0,We],[1,Ie]],ze),R%3===0&&c(t,N,[[0,Ke],[1,Ye]],De),R%6===0){c(t,j,[[0,Xe],[1,Je]],T),c(t,ce,[[1,Qe]],Re);for(let a=0;a<M;a++)c(t,de,[[1,Ze[a]]],[T[0]>>a,T[1]>>a])}if(s){const{width:a,height:d}=s;c(t,q,[[0,je],[1,s.march]],[a,d]);const u=w&&b===0?1:0;c(t,H,[[0,He],[1,w?s.history[u]:s.emptyHistory]],[a,d]),b=u,w=!0}R++}},draw:t=>{D||!s||!w||(t.setPipeline(Oe),t.setBindGroup(0,Le),t.setBindGroup(1,s.draw[b]),t.setBindGroup(2,Q[b]),t.draw(3))},destroy:()=>{if(!D){D=!0;for(const t of[...g,...S])t.destroy();for(const t of B)t.destroy();g.length=0,S.length=0,B.length=0,s=void 0}},invalidateHistory:()=>{w=!1},sampleLayout:I,get sampleGroup(){return Q[b]},sampler:k,textures:e}}catch(e){for(const r of[...g,...S])r.destroy();for(const r of B)r.destroy();throw e}}export{at as SKY_SAMPLE_WGSL,ht as createSky,bt as skySamplingWGSL};

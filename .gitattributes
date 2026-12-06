@@ -1,2 +1,3 @@
 /docs/.well-known/agent-skills/**/skill-source.txt text eol=lf
 /docs/auth-source.txt text eol=lf
+/docs/benchmarks/** text eol=lf

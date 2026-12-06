@@ -242,25 +242,6 @@
       "default_high": 0.1135
     },
     {
-      "id": "openrouter-live-relace--fp4",
-      "name": "Relace",
-      "route": "relace/fp4",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "currency": "USD",
-      "mode": "live",
-      "quantization": "fp4",
-      "rates": {
-        "input": 0.06,
-        "output": 0.25,
-        "cachedInput": 0.0015
-      },
-      "source": "openrouter",
-      "publisher": "OpenRouter",
-      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.1225,
-      "default_high": 0.1225
-    },
-    {
       "id": "openrouter-live-pearl-research--fp4",
       "name": "Pearl Research",
       "route": "pearl-research/fp4",
@@ -372,6 +353,25 @@
       "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
       "default_low": 0.161,
       "default_high": 0.161
+    },
+    {
+      "id": "openrouter-live-relace--fp4",
+      "name": "Relace",
+      "route": "relace/fp4",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "currency": "USD",
+      "mode": "live",
+      "quantization": "fp4",
+      "rates": {
+        "input": 0.08,
+        "output": 0.33,
+        "cachedInput": 0.002
+      },
+      "source": "openrouter",
+      "publisher": "OpenRouter",
+      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
+      "default_low": 0.1625,
+      "default_high": 0.1625
     },
     {
       "id": "sail-research-asap",
@@ -812,7 +812,7 @@
       "rates": {
         "input": 0.21,
         "output": 0.62,
-        "cachedInput": 0.007
+        "cachedInput": 0.0105
       },
       "source": "openrouter",
       "publisher": "OpenRouter",
@@ -1771,5 +1771,5 @@
     }
   ],
   "default_winner_id": "openrouter-live-ambient--fp4",
-  "updated_at": "2026-12-06T04:17:30Z"
+  "updated_at": "2026-12-06T14:41:35Z"
 }

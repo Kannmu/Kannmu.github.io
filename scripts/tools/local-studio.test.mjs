@@ -51,6 +51,27 @@ test('free dial motion loses speed symmetrically and settles deterministically',
   assert.ok(reduced.steps < forward.steps && reduced.angle < forward.angle);
 });
 
+test('a short rim flick coasts multiple turns, while a gentle drag and reduced motion stay short', () => {
+  const track = dialTrack(Array(8).fill(1));
+  function flick(displacement, hz, reduced = false) {
+    const rotor = { angle: 0, velocity: 0 };
+    for (let i = 0; i < Math.round(hz * .12); i++) {
+      applyStroke(rotor, displacement / hz, 1 / hz, 1, reduced);
+      for (let j = 0; j < 120 / hz; j++) stepWheel(rotor, track);
+    }
+    const release = rotor.angle;
+    for (let i = 0; rotor.velocity && i < 1200; i++) stepWheel(rotor, track, 0, reduced);
+    assert.equal(Math.abs(rotor.velocity), 0);
+    return (rotor.angle - release) / TAU;
+  }
+  for (const hz of [30, 60, 120]) {
+    assert.ok(flick(7.2, hz) > 1.4, `60° flick should coast beyond a turn at ${hz} Hz`);
+    assert.ok(flick(-10.2, hz) < -2.5, 'a stronger opposite flick should coast farther');
+    assert.ok(flick(2.4, hz) < .25, 'slow movements should not launch a full turn');
+    assert.ok(flick(10.2, hz, true) < .4, 'reduced motion should retain a short coast');
+  }
+});
+
 test('continued tangential contact adds momentum, brakes, then can reverse the dial', () => {
   const track = dialTrack([1, 1, 1, 1]);
   for (const direction of [-1, 1]) {
@@ -174,6 +195,41 @@ test('tapping does not launch the dial and lifting off does not add a release im
   assert.equal(starts, 1);
   assert.equal(captured, undefined);
 });
+test('audio replays the latest fresh strike once after the first trusted unlock', async () => {
+  const strikes = [];
+  let time = 0, allowAudio = false;
+  class Audio {
+    currentTime = 0;
+    sampleRate = 100;
+    state = 'suspended';
+    resume() {
+      if (!allowAudio) return Promise.reject(new Error('Gesture needed'));
+      return Promise.resolve().then(() => { this.state = 'running'; });
+    }
+    createBuffer() { return { getChannelData: () => new Float32Array(10) }; }
+    createBufferSource() { return { connect: node => node, start: () => strikes.push(this.state), stop() {} }; }
+    createBiquadFilter() { return { frequency: {}, Q: {}, connect: node => node }; }
+    createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; }
+  }
+  const device = feedbackDevice({ sound: true, haptic: false }, {
+    AudioContext: Audio, navigator: { userActivation: { hasBeenActive: false } },
+    document: { hidden: false }, performance: { now: () => time },
+  });
+  device.tick({ speed: 10 });
+  device.tick({ speed: 14, accent: true });
+  device.unlock();
+  assert.deepEqual(strikes, []);
+  time = 65;
+  allowAudio = true;
+  device.unlock(true);
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(strikes, ['running']);
+  device.tick({ speed: 15 });
+  await Promise.resolve();
+  assert.equal(strikes.length, 1, 'replayed strike shares the normal throttle');
+});
+
 function dialFeedback(navigator = {}) {
   let now = 0;
   const prefs = { sound: false, haptic: true }, document = { hidden: false };

@@ -20,27 +20,39 @@ function rumble(pad, duration, strong, weak) {
 export function feedbackDevice(prefs, view) {
   const { navigator, document } = view;
   const Audio = view.AudioContext || view.webkitAudioContext;
-  let audio, noise, activeActuator, buzzingPhone = false, pendingPhone;
+  let audio, noise, pendingSound, activeActuator, buzzingPhone = false, pendingPhone;
   let nextSound = 0, nextPhone = 0, nextPad = 0;
 
   function vibrate(pattern) {
     try { buzzingPhone = navigator.vibrate(pattern); } catch { /* No accessible vibration motor. */ }
   }
 
-  function unlock() {
+  function flushSound() {
+    if (!pendingSound || !noise || audio.state !== 'running') return;
+    const queued = pendingSound;
+    pendingSound = null;
+    const now = view.performance.now();
+    if (prefs.sound && !document.hidden && now - queued.at < 280) {
+      nextSound = now + 23;
+      sound(queued.speed, queued.strength, queued.landing, queued.accent);
+    }
+  }
+
+  function unlock(fromGesture = false) {
     if (pendingPhone && navigator.userActivation?.hasBeenActive && prefs.haptic && !document.hidden) {
       if (view.performance.now() - pendingPhone.time < 140) vibrate(pendingPhone.duration);
       pendingPhone = null;
     }
-    if (!prefs.sound || !Audio || navigator.userActivation?.hasBeenActive === false) return;
+    if (!prefs.sound || !Audio || (!fromGesture && navigator.userActivation?.hasBeenActive === false)) return;
     try {
       audio ??= new Audio();
-      if (audio.state !== 'running') audio.resume().catch(() => {});
+      if (audio.state !== 'running') audio.resume().then(flushSound).catch(() => {});
       if (!noise) {
         noise = audio.createBuffer(1, Math.ceil(audio.sampleRate * .105), audio.sampleRate);
         const samples = noise.getChannelData(0);
         for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
       }
+      flushSound();
     } catch { /* Hardware feedback is optional to the interaction. */ }
   }
 
@@ -70,9 +82,17 @@ export function feedbackDevice(prefs, view) {
     const now = view.performance.now();
     const density = clamp(Math.abs(speed) / 48 + (count - 1) * .11, 0, 1);
     const strength = landing ? .94 : (accent ? .65 : .31) + .23 * density;
-    if (landing || now >= nextSound) {
-      nextSound = now + 23;
-      sound(speed, strength, landing, accent);
+    if (prefs.sound && Audio) {
+      if (noise && audio.state === 'running') {
+        flushSound();
+        if (landing || now >= nextSound) {
+          nextSound = now + 23;
+          sound(speed, strength, landing, accent);
+        }
+      } else if (landing || !pendingSound?.landing || now - pendingSound.at >= 280) {
+        // Keep a single fresh strike for the first touch, not a backlog of clicks.
+        pendingSound = { at: now, speed, strength, landing, accent };
+      }
     }
     if (!prefs.haptic) return;
     if (pad) {
@@ -95,7 +115,7 @@ export function feedbackDevice(prefs, view) {
   }
 
   function stop() {
-    pendingPhone = null;
+    pendingSound = pendingPhone = null;
     if (buzzingPhone) vibrate(0);
     buzzingPhone = false;
     try { Promise.resolve(activeActuator?.reset?.()).catch(() => {}); } catch { /* Already disconnected. */ }

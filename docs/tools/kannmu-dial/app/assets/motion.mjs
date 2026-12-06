@@ -72,7 +72,10 @@ export function createMotion({ surface, rotor, track, feedback, canTurn, findDiv
       if (running) {
         const from = rotor.angle;
         const held = contact?.gripping && contact.onRim;
-        const torque = held ? gripTorque(rotor, contact) : drive;
+        // A moving finger transfers momentum in sample(); only a held finger
+        // brakes the wheel. Don't apply both forces during the same flick.
+        const pushing = held && now - contact.fastAt < 40;
+        const torque = held ? (pushing ? 0 : gripTorque(rotor, contact)) : drive;
         stepWheel(rotor, track(), torque, reduce.matches && !held && !drive);
         const teeth = toothCrossings(from, rotor.angle), edges = edgeCrossings(track(), from, rotor.angle);
         if (teeth || edges) {
@@ -129,8 +132,15 @@ export function createMotion({ surface, rotor, track, feedback, canTurn, findDiv
       g.edited = true;
     } else {
       g.grip = clamp(point.radius / .4, .45, 1);
-      g.target += movement;
-      applyStroke(rotor, movement, elapsed, g.grip);
+      const fast = applyStroke(rotor, movement, elapsed, g.grip, reduce.matches);
+      if (fast) {
+        g.fastAt = event.timeStamp;
+        g.target = rotor.angle;
+      } else {
+        if (event.timeStamp - g.fastAt < 40) g.target = rotor.angle;
+        g.fastAt = -Infinity;
+        g.target += movement;
+      }
       begin();
     }
   }
@@ -143,8 +153,8 @@ export function createMotion({ surface, rotor, track, feedback, canTurn, findDiv
     if (divider < 0 && !canTurn()) return;
     surface.setPointerCapture(event.pointerId);
     surface.focus({ preventScroll: true });
-    contact = { id: event.pointerId, rect, point, startRadius: point.radius, since: event.timeStamp, time: event.timeStamp, divider, travel: 0, onRim: true, gripping: false };
-    feedback.unlock();
+    contact = { id: event.pointerId, rect, point, startRadius: point.radius, since: event.timeStamp, time: event.timeStamp, fastAt: -Infinity, divider, travel: 0, onRim: true, gripping: false };
+    feedback.unlock(event.isTrusted && event.pointerType === 'mouse');
   });
   surface.addEventListener('pointermove', event => {
     if (contact?.id !== event.pointerId) return;
@@ -153,12 +163,16 @@ export function createMotion({ surface, rotor, track, feedback, canTurn, findDiv
     else sample(event);
   });
 
+  // Some iOS builds permit Web Audio only in the native touchend callback.
+  // It can arrive after lostpointercapture has cleared the simulated contact.
+  surface.addEventListener('touchend', event => { if (event.isTrusted) feedback.unlock(true); }, { passive: true });
+
   function release(event) {
     const g = contact;
     if (!g || (event && event.pointerId !== g.id)) return;
     if (event?.type === 'pointerup') {
       if (pointerPoint(event, g.rect).angle !== g.point.angle) sample(event);
-      feedback.unlock();
+      feedback.unlock(event.isTrusted);
     }
     contact = null;
     delete surface.dataset.grabbed;
@@ -173,7 +187,7 @@ export function createMotion({ surface, rotor, track, feedback, canTurn, findDiv
     event.preventDefault();
     if (keys.has(event.key)) return;
     keys.add(event.key);
-    feedback.unlock();
+    feedback.unlock(event.isTrusted);
     rotor.velocity += direction * keyTorque * DT;
     begin();
   });

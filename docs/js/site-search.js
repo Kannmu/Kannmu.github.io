@@ -11,8 +11,8 @@ function setupSearch(dialog) {
   const archiveURL = new URL(archive.href);
   const lang = document.documentElement.lang;
   const zh = lang === 'zh-CN';
-  const types = zh ? { article: '文章', tool: '工具', game: '游戏', portfolio: '作品' } :
-    { article: 'Article', tool: 'Tool', game: 'Game', portfolio: 'Portfolio' };
+  const types = zh ? { article: '文章', tool: '工具', game: '游戏', benchmark: '评测', portfolio: '作品' } :
+    { article: 'Article', tool: 'Tool', game: 'Game', benchmark: 'Benchmark', portfolio: 'Portfolio' };
   let lookup, request, failed = false, opener, composing = false;
   let updateFrame = null, renderedQuery, renderedState;
 

@@ -74,6 +74,7 @@ def summarize(label, files, top):
 def deploy_leak(path):
     parts = PurePosixPath(path).parts
     return (path in DEPLOY_EXCLUDES or parts[0] in DEPLOY_EXCLUDED_ROOTS
+            or (len(parts) == 3 and parts[0] in {"tools", "games"} and parts[-1] == "README.md")
             or parts[:2] == ("portfolio", "src") or bool(LOCAL_DIRS.intersection(parts[:-1])))
 
 

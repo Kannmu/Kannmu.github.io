@@ -33,7 +33,7 @@ function trackedPaths(tools) {
   }
 
   function owners(path) {
-    if (directoryFiles.has(path)) return [];
+    if (directoryFiles.has(path) || /^docs\/tools\/[^/]+\/README\.md$/.test(path)) return [];
     const result = new Set(additionalPaths.get(path));
     const slashes = path.matchAll(/\//g);
     for (const { index } of slashes) {

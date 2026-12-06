@@ -64,7 +64,10 @@
   {% for stylesheet in page.tool_shared_styles %}
   <link rel="stylesheet" href="{{ stylesheet | relative_url }}">
   {% endfor %}
-  {% if page.tool_css %}<link rel="stylesheet" href="{{ page.tool_css | relative_url }}">{% endif %}
+  {% if page.tool_css %}
+  {%- assign tool_css_version = site.asset_versions[page.tool_css_version] %}
+  <link rel="stylesheet" href="{{ page.tool_css | relative_url }}{% if tool_css_version %}?v={{ tool_css_version }}{% endif %}">
+  {% endif %}
   {% if tool_meta.guide or site.data.tool_guides[page.tool_id] %}{% include tool-guide-assets.html %}{% endif %}
   <link rel="stylesheet" href="{{ '/css/readability.css' | relative_url }}?v={{ site.asset_versions.readability_css }}">
   {% include site-palette.html %}

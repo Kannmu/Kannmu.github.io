@@ -33,6 +33,9 @@ layout: null
   {%- for game in site.data.games.games -%}
     {%- include site-content/search-catalog-entry.json entry=game section='games' type='game' -%}
   {%- endfor -%}
+  {%- for bench in site.data.benchmarks.benchmarks -%}
+    {%- include site-content/search-catalog-entry.json entry=bench section='benchmarks' type='benchmark' -%}
+  {%- endfor -%}
   {%- assign portfolios = site.pages | where: 'translation_key', 'portfolio' -%}
   {%- for portfolio in portfolios -%}
     , {"type": "portfolio", "note": "portfolio:directory", "lang": {{ portfolio.lang | jsonify }},

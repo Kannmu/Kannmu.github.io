@@ -17,11 +17,11 @@ asset_versions:
   site_css: '942c40a25682'
   site_palette: 'aa687bfa2a72'
   readability_css: 'a5848ba040d6'
-  site_chrome_css: 'd41230fb7bfa'
+  site_chrome_css: 'b9e3b97e80fc'
   locale_control_css: 'fd4fcabf94d0'
   site_js: '44795ddc5fb6'
   site_chrome_js: '5c92fdeba29f'
-  site_search_js: '77500dba4f0a'
+  site_search_js: '50ff8ede5e74'
   site_webmcp_js: '13154a98fa5b'
   fetch_json_js: 'ae72217b8ca3'
   manual_ads_js: 'b5ecb6d889e2'
@@ -34,6 +34,9 @@ asset_versions:
   tool_css: '189f8dfcb25a'
   tool_header_css: 'f4ef015e31db'
   tool_boot_js: '702fe0363011'
+  ai_prices_css: '94f92256c06b'
+  ai_prices_js: '794dcc44f5a2'
+  kannmu_world_shell_css: '74ec06dcf66b'
   camera_prices_js: 'a13d20dcb361'
   tool_directory_css: '5706bc623d2a'
   tool_directory_js: '19198c00b482'
@@ -95,6 +98,9 @@ exclude:
     "package.json",
     "README.md",
     "README.zh.md",
+    # Per-page maintenance guides are Git-only, not website resources.
+    "tools/*/README.md",
+    "games/*/README.md",
     # Vite dev entry for the experimental portfolio app. It is not a publishable
     # page (it loads /src/main.js) and it collides with Portfolio.html on
     # case-insensitive filesystems. The built app lives in portfolio/dist/.
@@ -123,6 +129,8 @@ defaults:
         height: 630
         alt: Kannmu Tools
   # Load shared components before the tool's own overrides in both locales.
+  - scope: { path: "tools/ai-prices" }
+    values: { tool_css_version: ai_prices_css, tool_js_version: ai_prices_js }
   - scope: { path: "tools/china-holiday-planner" }
     values: { tool_shared_styles: ["/tools/shared/life-data.css"] }
   - scope: { path: "tools/china-photo-light" }
