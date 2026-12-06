@@ -15,3 +15,7 @@ The tool supports English and Simplified Chinese, a focus timer, local audio imp
 - [简体中文工具]({{ '/tools/spatial-soundfield/zh/' | absolute_url }})
 - [Recording credits and licenses]({{ '/tools/spatial-soundfield/samples/credits.html' | absolute_url }})
 - [Tools catalog (JSON)]({{ site.tool_catalog_path | absolute_url }})
+
+## Browser actions
+
+In a browser with WebMCP support: `kannmu_spatial_soundfield_read_scene` parses a supplied scene; it does not play audio.

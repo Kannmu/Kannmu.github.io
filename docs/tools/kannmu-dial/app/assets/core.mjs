@@ -8,6 +8,10 @@ export function library({ meals, scenes }) {
   const food = Object.entries(meals).flatMap(([tags, words]) => words.split('|').map(name => ({ name, tags })));
   return scenes.map(([id, title, words]) => ({ id, title, entries: words ? words.split('|').map(name => ({ name, tags: '' })) : food }));
 }
+export const filterPool = (scene, filters) => scene.entries
+  .filter(entry => scene.id !== 'delivery' || filters.every(tag => entry.tags.includes(tag)))
+  .map(entry => entry.name);
+
 export function choices(pool, n, random = Math.random) {
   const a = [...new Set(pool)];
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }

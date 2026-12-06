@@ -16,3 +16,5 @@ permalink: /tools/china-photo-light/llms.txt
 sitemap: false
 ---
 {% assign snapshot = site.data.china_photo_light %}{% include life-data/context.txt snapshot=snapshot %}
+
+{% include tool-query-context.txt id='china-photo-light' %}

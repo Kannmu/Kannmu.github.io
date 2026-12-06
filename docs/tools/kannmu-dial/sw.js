@@ -17,6 +17,7 @@ const shared = [
 ];
 const pages = new Set(['./','./zh/'].map(p => new URL(p, root).href));
 const urls = new Set([...local, ...shared].map(p => new URL(p, root).href));
+const webmcp = new URL('../shared/webmcp.mjs', root).href;
 self.addEventListener('install', e => e.waitUntil((async () => {
   const cache = await caches.open(name);
   await cache.addAll([...pages, ...urls].map(p => new Request(p, { cache: 'reload', mode: 'same-origin', credentials: 'omit' })));
@@ -34,6 +35,12 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate') {
     key = u.origin + u.pathname.replace(/\/index\.html$/, '/');
     if (!pages.has(key)) return;
+  } else if (key === webmcp) {
+    e.respondWith(fetch(req).then(async response => {
+      if (response.ok) await caches.open(name).then(c => c.put(key, response.clone())).catch(() => {});
+      return response;
+    }).catch(async () => await (await caches.open(name)).match(key) || Response.error()));
+    return;
   } else if (!urls.has(key)) return;
   e.respondWith(caches.open(name).then(c => c.match(key)).catch(() => null).then(hit => hit || fetch(req)));
 });

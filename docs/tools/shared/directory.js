@@ -1,3 +1,5 @@
+import { directoryTerms, matchesDirectoryTerms } from './directory-search.mjs';
+
 const toolbox = document.querySelector('[data-toolbox]');
 const toc = toolbox?.querySelector('.toolbox-toc');
 if (toc) enhanceDirectory(toolbox, toc);
@@ -65,11 +67,6 @@ function enhanceDirectory(toolbox, toc) {
   const expanded = (node, value) => {
     if (node.getAttribute('aria-expanded') !== String(value)) node.setAttribute('aria-expanded', value);
   };
-  // Latin terms match word prefixes; Han terms can occur inside an unsegmented phrase.
-  const words = (value) => [...new Set(value.normalize('NFKC').toLowerCase().normalize('NFD')
-    .replace(/(\p{Script=Latin})\p{M}+/gu, '$1').replace(/(\p{Script=Han}+)/gu, ' $1 ')
-    .match(/[\p{L}\p{M}\p{N}]+/gu) ?? [])];
-  const han = /^\p{Script=Han}/u;
   const restoreFocus = (previous) => {
     if (previous !== input && toolbox.contains(previous) && previous.closest('[hidden]')) input.focus({ preventScroll: true });
   };
@@ -125,9 +122,8 @@ function enhanceDirectory(toolbox, toc) {
       for (const entry of shelf.cards) {
         let matches = true;
         if (query) {
-          entry.words ??= words(`${group.element.dataset.categoryTerms} ${shelf.element.dataset.categoryTerms} ${entry.element.dataset.terms}`);
-          matches = terms.length > 0 && terms.every((term) => entry.words.some((word) =>
-            han.test(term) ? word.includes(term) : word.startsWith(term)));
+          entry.words ??= directoryTerms(`${group.element.dataset.categoryTerms} ${shelf.element.dataset.categoryTerms} ${entry.element.dataset.terms}`);
+          matches = matchesDirectoryTerms(entry.words, terms);
         }
         const show = matches && (query || group.expanded || entry.preview);
         hidden(entry.element, !show);
@@ -164,7 +160,7 @@ function enhanceDirectory(toolbox, toc) {
     if (nextQuery === query) return;
     const focused = document.activeElement;
     query = nextQuery;
-    const terms = words(query);
+    const terms = directoryTerms(query);
     const matchedTotal = groups.reduce((total, group) => total + renderGroup(group, terms), 0);
     visibleGroups = groups.filter(({ element }) => !element.hidden);
     const noMatches = matchedTotal === 0;

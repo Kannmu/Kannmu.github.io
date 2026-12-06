@@ -28,7 +28,7 @@ Use the linked pages for original text, dates, methodology and limitations. Engl
 
 - [API catalog]({{ '/.well-known/api-catalog' | absolute_url }}): Discover the public data APIs and their OpenAPI descriptions.
 - [Developer docs]({{ '/developers/' | absolute_url }}): Read public data without an account or API key.
-- [Agent skills]({{ '/.well-known/agent-skills/index.json' | absolute_url }}): Find and verify the site data skill.
+- [Agent skills]({{ '/.well-known/agent-skills/index.json' | absolute_url }}): Find and verify the site data, AI model, research and travel skills.
 - [MCP server card]({{ '/.well-known/mcp/server-card.json' | absolute_url }}): Search the site's public indexes from MCP clients.
 - [Auth.md]({{ '/auth.md' | absolute_url }}): Public agent access and registration information.
 
@@ -42,6 +42,9 @@ Use the linked pages for original text, dates, methodology and limitations. Engl
 {% assign route = tool.url | default: route -%}
 {% if tool.machine.context -%}
 - [{{ tool.name }} citation guide]({{ route | append: tool.machine.context | absolute_url }}): {{ tool.machine.summary }}
+{% endif -%}
+{% if tool.machine.overview -%}
+- [{{ tool.name }} summary JSON]({{ route | append: tool.machine.overview | absolute_url }}): Aggregates, filter values and representative items; follow the full snapshot to filter records locally.
 {% endif -%}
 {% if tool.machine.data -%}
 - [{{ tool.name }} JSON]({{ route | append: tool.machine.data | absolute_url }}): Current published data snapshot.

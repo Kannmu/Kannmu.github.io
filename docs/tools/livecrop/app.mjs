@@ -2,6 +2,8 @@ import {downloadFile} from '../shared/runtime.js';
 import {withPhoto, canvasOf, encodeCanvas} from '../shared/local-photo.mjs';
 import {outputSize, validQuad} from './quad.mjs';
 import {warpQuad} from './quad-warp.mjs';
+import {registerWebMCP, schema} from '../shared/webmcp.mjs';
+import {runToolWorker} from '../shared/worker-call.mjs';
 
 const el = id => document.getElementById(`lc-${id}`);
 const text = JSON.parse(el('copy').textContent);
@@ -52,6 +54,41 @@ function run(pixels, width, height) {
     } catch { fallback(); }
   });
 }
+function cropChoices(result, width, height) {
+  return result.choices.filter(({quad, score}) => validQuad(quad) && Number.isFinite(score)).slice(0, 3)
+    .map(item => ({...item, destination:outputSize(item.quad, width, height, item.ratio ?? 0)}));
+}
+
+const pixelDimension = { type: 'integer', minimum: 1, maximum: 50000 };
+const normalized = { type: 'number', minimum: 0, maximum: 1 };
+const quadKeys = ['x0','y0','x1','y1','x2','y2','x3','y3'];
+const quadFields = Object.fromEntries(quadKeys.map(key => [key, normalized]));
+registerWebMCP({
+  name: 'kannmu_livecrop_rank_crops',
+  description: 'Rank up to three candidate transformations with LiveCrop’s on-device model. Supply a 96 × 96 row-major RGBA thumbnail composited onto white, as base64, and the original oriented pixel dimensions. Returns normalized source corners in output corner order (top-left first), not image bytes.',
+  inputSchema: schema({ rgbaBase64: { type: 'string', minLength: 49152, maxLength: 49152, pattern: '^[A-Za-z0-9+/]+$' }, width: pixelDimension, height: pixelDimension }),
+  outputSchema: schema({
+    candidates: { type: 'integer', minimum: 0 },
+    choices: { type: 'array', maxItems: 3, items: schema({ ...quadFields, width: pixelDimension, height: pixelDimension, score: { type: 'number' } }) },
+  }),
+  async execute({ rgbaBase64, width, height }, { signal }) {
+    if (width * height > 50000000) throw new RangeError('Original image exceeds 50 megapixels.');
+    const pixels = Uint8ClampedArray.from(atob(rgbaBase64), char => char.charCodeAt(0));
+    const request = AbortSignal.any([signal, AbortSignal.timeout(25000)]);
+    const { result } = await runToolWorker(new URL('./worker.mjs', import.meta.url), { pixels, width, height }, request, [pixels.buffer]);
+    return { candidates: result.candidates, choices: cropChoices(result, width, height).map(({quad, score, destination}) => ({
+      ...Object.fromEntries(quadKeys.map((key, index) => [key, quad[index]])), ...destination, score,
+    })) };
+  },
+});
+registerWebMCP({
+  name: 'kannmu_livecrop_output_size',
+  description: 'Validate four normalized source corners and calculate the cropped output width and height in pixels. Supply corners clockwise in output corner order. A ratio of 0 keeps natural proportions.',
+  inputSchema: schema({ ...quadFields, width: pixelDimension, height: pixelDimension, ratio: { type: 'number', minimum: 0, maximum: 100 } }, [...quadKeys, 'width', 'height']),
+  outputSchema: schema({ width: pixelDimension, height: pixelDimension }),
+  execute(input) { return outputSize(quadKeys.map(key => input[key]), input.width, input.height, input.ratio ?? 0); },
+});
+
 function releaseThumb(thumb) {
   if (thumb.close) thumb.close();
   else thumb.width = thumb.height = 1;
@@ -76,8 +113,7 @@ async function readOne(file) {
   });
   try {
     const result = await run(rec.pixels, rec.w, rec.h);
-    rec.choices = result.choices.filter(({quad, score}) => validQuad(quad) && Number.isFinite(score)).slice(0, 3)
-      .map(item => ({...item, destination:outputSize(item.quad, rec.w, rec.h, item.ratio ?? 0)}));
+    rec.choices = cropChoices(result, rec.w, rec.h);
     rec.candidates = result.candidates;
     if (!rec.choices.length) throw Error('model');
     rec.choice = 0;

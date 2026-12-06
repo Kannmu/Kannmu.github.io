@@ -1,0 +1,24 @@
+{% include tool-query-values.liquid id=include.id %}
+
+## Query contract
+
+- {{ query_spec.date_label | default: 'Snapshot' }} (UTC): {{ query_date | default: 'unknown' }}.
+- Data schema version: {{ query_schema }}.
+- Record count: {{ query_count }} (unit: {{ query_unit }}).
+- Upstream license/reuse: {{ query_spec.license }}
+- Query parameters (in code): {{ query_spec.filter }}. The [full JSON]({{ query_base | append: query_tool.machine.data | absolute_url }}) is a static download; URL query strings do not filter it. Parse the JSON and apply these filters locally.
+{% if query_spec.source == 'ai_radar' -%}
+{%- assign query_radar = site.data.ai_radar_tools[query_id] -%}
+- Interactive page URL parameters: `q` searches, `sort` selects a column, `dir` is `asc` or `desc`{% if query_radar.filters.size > 0 %}, and {% for facet in query_radar.filters %}`f.{{ facet.key | default: facet }}`{% unless forloop.last %}, {% endunless %}{% endfor %} select exact facet values{% endif %}.
+{% elsif query_spec.url_params -%}
+- Interactive page URL parameters: {{ query_spec.url_params }}
+{% else -%}
+- Interactive page URL parameters: no query-string filters.
+{% endif -%}
+{% if query_spec.browser_actions -%}
+- WebMCP (in supported browsers): {% for action in query_spec.browser_actions %}`{{ action }}`{% unless forloop.last %}, {% endunless %}{% endfor %}.
+{% endif -%}
+{% if query_tool.machine.overview -%}
+- [Summary JSON]({{ query_base | append: query_tool.machine.overview | absolute_url }}): aggregates, filter values and representative items without loading the complete dataset.
+{% endif -%}
+- Zero vs unknown: {{ query_spec.missing }}

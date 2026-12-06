@@ -20,7 +20,7 @@
     {% if feed.snapshotAt %}
       <div class="pd-scan">
         <span>{{ ui.latest_snapshot }}</span>
-        <time datetime="{{ feed.snapshotAt | escape }}">{{ feed.snapshotAt | date: '%Y-%m-%d %H:%M %Z' }}</time>
+        <time datetime="{{ feed.snapshotAt | escape }}">{{ feed.snapshotAt | replace: 'T', ' ' | replace: 'Z', ' UTC' }}</time>
         {% if feed.cadenceHours %}<small>{{ ui.cadence | replace: '%hours%', feed.cadenceHours }}</small>{% endif %}
       </div>
     {% endif %}

@@ -1,3 +1,4 @@
+import { choice, date, snapshotAction } from '../shared/data-query.mjs';
 import { createCopyFeedback } from '../shared/copy-feedback.mjs';
 import { citiesById } from './cities.mjs';
 import { chinaToday, clockMinute, compassPoint, DAY_MINUTES, isCivilDate, minuteClock, OFFSET, photoDay, positionAtMinute } from './light.mjs';
@@ -38,6 +39,23 @@ export function positionLabel(position, minute, directions) {
 }
 
 function boot(root) {
+  snapshotAction({
+    name: 'kannmu_china_photo_light_plan', description: 'Calculate sunrise, sunset, and morning and evening golden and blue hours for a Chinese city and date (Asia/Shanghai).',
+    params: { city: choice(citiesById.keys()), date: { ...date, description: 'Local date in YYYY-MM-DD format, between 1992 and 2099.' } },
+    fields: { city: 70, date: 10, timeZone: 20, sunrise: 5, sunset: 5, sunriseBearing: 'number', sunsetBearing: 'number', daylightMinutes: 'integer',
+      morningGoldenStart: 5, morningGoldenEnd: 5, eveningGoldenStart: 5, eveningGoldenEnd: 5,
+      morningBlueStart: 5, morningBlueEnd: 5, eveningBlueStart: 5, eveningBlueEnd: 5 },
+    calculate({ city, date }) {
+      const day = photoDay(citiesById.get(city), date);
+      const bands = timeline(day);
+      return { city, date, timeZone: 'Asia/Shanghai', sunrise: day.sunrise.time, sunset: day.sunset.time,
+        sunriseBearing: day.sunrise.azimuth_deg, sunsetBearing: day.sunset.azimuth_deg, daylightMinutes: day.daylight_minutes,
+        morningGoldenStart: bands['am-gold'][0], morningGoldenEnd: bands['am-gold'][1],
+        eveningGoldenStart: bands['pm-gold'][0], eveningGoldenEnd: bands['pm-gold'][1],
+        morningBlueStart: bands['am-blue'][0], morningBlueEnd: bands['am-blue'][1],
+        eveningBlueStart: bands['pm-blue'][0], eveningBlueEnd: bands['pm-blue'][1] };
+    },
+  });
   const pick = (selector) => root.querySelector(selector);
   const value = (key) => pick(`[data-val="${key}"]`);
   const { labels: copy, above, below } = JSON.parse(pick('[data-copy]').textContent);

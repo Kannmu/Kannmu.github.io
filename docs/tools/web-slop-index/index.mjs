@@ -1,3 +1,5 @@
+import { choice, integer, snapshotQuery } from '../shared/data-query.mjs';
+
 const WEEK = 7 * 86400 * 1000;
 const utc = (date) => Date.parse(`${date}T00:00:00Z`);
 
@@ -59,6 +61,17 @@ function connect(root) {
         byWeek: byWeek(source.weeks) };
     });
     if (!sources.length) throw new Error('Missing chart sources');
+    snapshotQuery({
+      name: 'kannmu_web_slop_index_read', description: 'Read weekly rolling tracked-word and unattested-bigram measurements for Hacker News comments or arXiv cs.CL abstracts.',
+      params: { source: choice(sources.map(({ id }) => id)), metric: choice(modes.map((button) => button.dataset.metric)), weeks: integer(1, 5200) },
+      fields: { source: 30, week: 10, value: 'number', texts: 'integer', words: 'integer' },
+      metadata: { metric: 20, through: 10 }, context: ({ metric = 'index' }) => ({ metric, through: snapshot.through }),
+      select: ({ source, metric = 'index', weeks = 52 }) => {
+        const dates = weeksInRange(snapshot.start, snapshot.through, weeks);
+        return sources.filter(({ id }) => !source || id === source).flatMap(({ id, byWeek }) =>
+          readings(dates, byWeek, metric).map((value, i) => ({ source: id, week: dates[i], value, texts: byWeek.get(dates[i])?.texts, words: byWeek.get(dates[i])?.words })).reverse());
+      },
+    });
     const chart = init(chartNode, null, { renderer: 'canvas' });
     const element = (tag, value, className) => {
       const node = document.createElement(tag);

@@ -1,0 +1,7 @@
+---
+layout: null
+sitemap: false
+permalink: /tools/web-slop-index/summary.json
+tool_id: web-slop-index
+---
+{% include tool-query-summary.json %}

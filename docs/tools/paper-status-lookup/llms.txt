@@ -32,3 +32,5 @@ permalink: /tools/paper-status-lookup/llms.txt
 ## 中文
 
 快照按条记录论文发表后的通知。可用原论文 DOI、PMID 或标题查询；同一篇论文的多条通知分别列出。查询无匹配时显示“此快照未收录”。
+
+{% include tool-query-context.txt id='paper-status-lookup' %}

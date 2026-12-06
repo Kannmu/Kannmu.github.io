@@ -1,3 +1,5 @@
+import { choice, snapshotQuery } from '../shared/data-query.mjs';
+
 export function readFilters(params, materials, periods) {
   const material = params.get('material') || '';
   const period = params.get('period') || '';
@@ -32,6 +34,17 @@ function setup() {
   const allowed = (select) => new Set([...select.options].map(({ value }) => value));
   const materials = allowed(materialSelect);
   const periods = allowed(periodSelect);
+  snapshotQuery({
+    name: 'kannmu_met_chinese_art_search', description: 'Find public-domain Chinese art at The Met by material and period, with accession numbers and museum links.',
+    params: { material: choice([...materials].filter(Boolean)), period: choice([...periods].filter(Boolean)) },
+    fields: { objectId: 'integer', title: 170, material: 60, period: 70, date: 70, medium: 160, accession: 70, url: 220, thumbnail: 220 },
+    select: (filters) => cards.filter((card) => matches(card.dataset, filters)),
+    row: (card) => {
+      const [date, medium, accession] = [...card.querySelectorAll('.met-meta dd')].map((node) => node.textContent.trim());
+      return { objectId: Number(card.dataset.metObject), title: card.querySelector('h3')?.textContent.trim(), material: card.dataset.material,
+        period: card.dataset.period, date, medium, accession, url: card.querySelector('.met-detail')?.href, thumbnail: card.querySelector('img')?.src };
+    },
+  });
 
   const render = (state) => {
     materialSelect.value = state.material;

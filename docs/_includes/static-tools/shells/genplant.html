@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#dcebd6">
 
-  <script type="module" crossorigin src="{{ app_en | append: 'assets/index-14d37a08.js' | relative_url }}"></script>
+  <script type="module" crossorigin src="{{ app_en | append: 'assets/index-mcp-3f7098bf.js' | relative_url }}"></script>
   <link rel="stylesheet" crossorigin href="{{ app_en | append: 'assets/index-BIQ45oqp.css' | relative_url }}">
   <link rel="stylesheet" href="{{ app_en | append: 'readability.css' | relative_url }}">
   <link rel="stylesheet" href="{{ '/tools/shared/tool-guide.css' | relative_url }}">
@@ -15,6 +15,7 @@
 <body data-mood="morning">
     {% include tool-header.html lang=page.lang en_url=app_en zh_url=app_zh minimal=true %}
     <main id="stage">
+        {% include tool-no-script.html heading='GenPlant' hide='#three-canvas, #overlay' %}
         <canvas id="three-canvas" aria-label="Interactive 3D plant garden" data-zh-aria-label="可交互的三维植物庭院"></canvas>
 
         <div id="overlay">

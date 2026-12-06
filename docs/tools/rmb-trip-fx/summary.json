@@ -1,0 +1,7 @@
+---
+layout: null
+sitemap: false
+permalink: /tools/rmb-trip-fx/summary.json
+tool_id: rmb-trip-fx
+---
+{% include tool-query-summary.json %}

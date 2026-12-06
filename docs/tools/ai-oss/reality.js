@@ -1,4 +1,5 @@
 import { downloadFile } from '../shared/runtime.js';
+import { choice, snapshotQuery, text } from '../shared/data-query.mjs';
 import { drawHistory, drawScatter } from './charts.js';
 import { metrics, selectRows, toCSV } from './metrics.js';
 
@@ -27,6 +28,19 @@ function mount(snapshot, c) {
   const phrase = (key, values) => c.client[key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
   const options = { topic: 'all', signal: 'all', search: '', sort: 'gap', direction: -1 };
   const projects = snapshot.projects;
+  snapshotQuery({
+    name: 'kannmu_ai_oss_search', description: 'Compare public AI open-source projects by GitHub activity, package downloads and adoption gap.',
+    params: { query: text(), topic: choice(['all', ...new Set(projects.map((row) => row.category))]),
+      signal: choice(['all', ...new Set(projects.map((row) => row.signal))]),
+      sort: choice(Object.keys(metrics)), direction: choice(['asc', 'desc']) },
+    fields: { id: 100, name: 140, category: 60, signal: 40, url: 220, packageName: 100, registry: 20,
+      stars: 'integer', weeklyDownloads: 'integer', issueClosurePercent: 'number', gapScore: 'number', downloadStatus: 50 },
+    metadata: { asOf: 32 }, context: () => ({ asOf: snapshot.asOf }),
+    select: ({ query = '', topic = 'all', signal = 'all', sort = 'gap', direction = 'desc' }) =>
+      selectRows(projects, { search: query, topic, signal, sort, direction: direction === 'asc' ? 1 : -1 }),
+    row: (row) => ({ ...row, url: repolink(row.url, 'github.com'), packageName: row.package?.name,
+      registry: row.package?.registry, issueClosurePercent: metrics.closed(row) }),
+  });
   const hasDownload = (row) => Number.isFinite(row.weeklyDownloads);
   const domain = projects.filter(hasDownload);
   const plot = q('[data-plot]'), trends = q('[data-trends]'), lens = q('#project');
@@ -136,12 +150,8 @@ function mount(snapshot, c) {
       }
       frag.append(tr);
     });
-    if (!visible.length) {
-      const tr = make('tr'), cell = make('td', c.client.no_results, 'oss-empty-row');
-      cell.colSpan = 6;
-      tr.append(cell);
-      frag.append(tr);
-    }
+    q('[data-oss-empty]').hidden = visible.length > 0;
+    if (!visible.length) q('[data-oss-empty]').textContent = c.client.no_results;
     rows.replaceChildren(frag);
   }
 

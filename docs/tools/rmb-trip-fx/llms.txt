@@ -23,3 +23,5 @@ dataset_summary: >-
 {% endif -%}
 {% endfor %}
 - [ECB reuse terms]({{ snapshot.license_url }})
+
+{% include tool-query-context.txt id='rmb-trip-fx' %}

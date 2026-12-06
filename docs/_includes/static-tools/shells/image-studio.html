@@ -16,7 +16,8 @@
   <body>
     {% include tool-header.html lang=page.lang en_url=app_en zh_url=app_zh minimal=true %}
     {% include static-tools/image-studio-header.html %}
-    <div id="app" tabindex="-1"><noscript><h1>Kannmu Image Studio</h1></noscript></div>
+    <div id="app" tabindex="-1"></div>
+    {% include tool-no-script.html heading='Kannmu Image Studio' %}
     {% include static-tools/image-studio.html %}
   </body>
 </html>

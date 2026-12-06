@@ -83,13 +83,11 @@
               <td class="ab-number">{% if row.codingScore != nil %}{{ row.codingScore | round: 1 }}{% else %}<span class="ab-na" aria-label="{{ c.no_data }}">–</span>{% endif %}</td>
               <td class="ab-number">{% if row.defaultCost != nil %}${{ row.defaultCost | round: 4 }}{% else %}<span class="ab-na" aria-label="{{ c.no_data }}">–</span>{% endif %}</td>
             </tr>
-          {% else %}
-            <tr><td colspan="5" class="ab-empty">{{ c.no_data }}</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
-    <p class="ab-empty" data-empty hidden></p>
+    <p class="ab-empty" data-empty role="status"{% if writing_models.size > 0 %} hidden{% endif %}>{{ c.no_data }}</p>
     <button type="button" class="kt-button ab-more" data-more hidden></button>
   </section>
 

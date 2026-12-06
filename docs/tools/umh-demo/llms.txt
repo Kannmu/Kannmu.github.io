@@ -1,0 +1,12 @@
+---
+layout: null
+sitemap: false
+permalink: /tools/umh-demo/llms.txt
+---
+# UMH Demo
+
+> Run an ultrasonic haptics demonstration in simulation or on manually connected hardware.
+
+- [Tool]({{ '/tools/umh-demo/' | absolute_url }})
+
+No site dataset is published for this tool.

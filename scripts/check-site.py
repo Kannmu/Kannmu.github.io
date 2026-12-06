@@ -67,6 +67,10 @@ class Document(HTMLParser):
         self.radar_columns = []
         self.radar_rows = []
         self.radar_has_text = False
+        self._in_tbody = 0
+        self._in_noscript = False
+        self.table_statuses = []
+        self.has_tool_fallback = False
         self._radar_cells = None
         self.recent_sections = {}
         self.directory_groups = []
@@ -85,6 +89,16 @@ class Document(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attr = dict(attrs)
+        if tag == "tbody":
+            self._in_tbody += 1
+        elif tag == "noscript":
+            self._in_noscript = True
+        if self._in_noscript and "data-tool-fallback" in attr:
+            self.has_tool_fallback = True
+        if self._in_tbody and (attr.get("role") in ("status", "alert") or
+                               tag == "tr" and ("data-radar-empty" in attr or "data-empty" in attr) or
+                               tag in ("tr", "td") and "empty" in attr.get("class", "")):
+            self.table_statuses.append(tag)
         if tag == "html":
             self.lang = attr.get("lang", "")
         elif tag == "title":
@@ -174,6 +188,10 @@ class Document(HTMLParser):
                 self._recent_section["directory"] = attr.get("href")
 
     def handle_endtag(self, tag):
+        if tag == "tbody":
+            self._in_tbody = max(0, self._in_tbody - 1)
+        elif tag == "noscript":
+            self._in_noscript = False
         if tag == "title":
             self.in_title = False
         elif tag == "tr":
@@ -321,7 +339,8 @@ def check_ai_radar(catalog, locs):
         resources = {"context": context, "data": data}
         tool = tools.get(tool_id, {})
         require(tool.get("url") == base and tool.get("localized_urls") == {"default": base, "zh-CN": zh}
-                and tool.get("resources") == resources and bool(tool.get("name"))
+                and all(tool.get("resources", {}).get(kind) == target for kind, target in resources.items())
+                and bool(tool.get("name"))
                 and all(tool.get("summary", {}).get(lang) for lang in pages),
                 f"Missing or incomplete radar catalog entry: {tool_id}")
         require(data not in locs and context not in locs, f"Machine routes in page sitemap: {tool_id}")
@@ -476,6 +495,40 @@ def check_downloads(catalog, locs):
         if doc:
             catalogs = {urljoin(url, target) for mime, target in doc.resources if mime == "application/json" and target}
             require(CATALOG_URL in catalogs and ORIGIN + "/api/catalog.json" not in catalogs, f"Stale catalog meta: {url}")
+
+
+def check_dual_audience(catalog, locs):
+    root_context = resource_text(ORIGIN + "/llms.txt")
+    mime = {"context": "text/plain", "overview": "application/json", "data": "application/json", "csv": "text/csv"}
+    # These pages render a workspace with JS, not user-supplied results on the server.
+    fallback_ids = {"calcflow", "pholo", "image-studio", "genplant", "t-sim", "zenmux-balance",
+                    "flight-planner", "seu-charging", "reading-friction", "livecrop", "undercover-pair-lab",
+                    "spatial-soundfield", "text-file-merger", "kannmu-dial", "kannmu-skylight", "kannmu-vector", "kannmu-world", "tactile-field"}
+    for tool in catalog["tools"]:
+        ident = tool["id"]
+        en, zh = tool["url"], tool["localized_urls"].get("zh-CN")
+        date = tool.get("updated_at") or ""
+        require(bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", date)), f"No UTC directory date: {ident}")
+        require(zh and zh != en, f"No Chinese route: {ident}")
+        if not zh:
+            continue
+        resources = tool.get("resources", {})
+        require("context" in resources, f"No local machine context: {ident}")
+        for kind, target in resources.items():
+            require(kind in mime and target.startswith(en) and output(target).is_file() and target not in locs
+                    and f"]({target})" in root_context, f"Invalid public machine link for {ident}: {kind}")
+        expected = {(mime[kind], target) for kind, target in resources.items() if kind in mime}
+        for lang, url in (("en", en), ("zh-CN", zh)):
+            doc = document(url)
+            if not doc:
+                continue
+            require(doc.lang == lang and url in locs and doc.has_h1 and not doc.table_statuses,
+                    f"Missing or non-semantic static content: {url}")
+            require({"en": en, "zh-CN": zh, "x-default": en}.items() <= set(doc.alternates), f"Locale links differ from catalog: {url}")
+            require(expected <= doc.resources, f"Machine alternates differ from catalog: {url}")
+            require(doc.meta.get("article:modified_time") == date, f"UTC page and catalog dates differ: {url}")
+            if ident in fallback_ids:
+                require(doc.has_tool_fallback, f"No static interface description for {url}")
 
 
 def check_cloudflare_headers():
@@ -749,6 +802,7 @@ def main():
     check_ai_radar(catalog, locs)
     check_games_catalog(locs)
     check_downloads(catalog, locs)
+    check_dual_audience(catalog, locs)
     print(f"Checked {len(urls)} sitemap URLs, {len(catalog['tools'])} tools and {len(AI_RADAR_IDS) * 4} AI radar routes")
     if ERRORS:
         print("\n".join(ERRORS), file=sys.stderr)

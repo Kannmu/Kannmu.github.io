@@ -8,8 +8,9 @@ function acceptsMarkdown(header) {
   const ranges = header.split(',').map((part) => {
     const [mediaType, ...parameters] = part.trim().toLowerCase().split(';').map((value) => value.trim());
     const quality = parameters.find((parameter) => /^q\s*=/.test(parameter));
-    const value = quality === undefined ? 1 : Number(quality.slice(quality.indexOf('=') + 1));
-    return { mediaType, value: value >= 0 && value <= 1 ? value : 0 };
+    const q = quality?.slice(quality.indexOf('=') + 1).trim();
+    const value = quality === undefined ? 1 : /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/.test(q) ? Number(q) : 0;
+    return { mediaType, value };
   });
   const qualityFor = (mediaType) => ranges.find((range) => range.mediaType === mediaType)?.value ?? 0;
   // Browser navigation includes wildcards. Markdown requires an explicit preference.
@@ -23,8 +24,10 @@ function decodeEntities(value) {
   };
   return value.replace(/&(#x[\da-f]+|#\d+|[a-z][a-z\d]+);/gi, (match, entity) => {
     const lower = entity.toLowerCase();
-    if (lower.startsWith('#x')) return String.fromCodePoint(Number.parseInt(lower.slice(2), 16));
-    if (lower.startsWith('#')) return String.fromCodePoint(Number.parseInt(lower.slice(1), 10));
+    if (lower.startsWith('#')) {
+      const point = lower.startsWith('#x') ? Number.parseInt(lower.slice(2), 16) : Number.parseInt(lower.slice(1), 10);
+      return point <= 0x10ffff && !(point >= 0xd800 && point <= 0xdfff) ? String.fromCodePoint(point) : '\ufffd';
+    }
     return named[lower] ?? match;
   });
 }
@@ -60,11 +63,60 @@ function inlineMarkdown(value, base) {
   return decodeEntities(text).replace(/[ \t\u00a0]+/g, ' ').trim();
 }
 
+const MAX_MARKDOWN_ROWS = 25;
+
+function machineLinks(html, base) {
+  const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? '';
+  const links = [];
+  for (const [tag] of head.matchAll(/<link\b[^>]*>/gi)) {
+    const attribute = (name) => new RegExp(`\\s${name}\\s*=\\s*["']([^"']*)["']`, 'i').exec(tag)?.[1];
+    const raw = attribute('href'), title = attribute('title');
+    if (!raw || !title || attribute('rel') !== 'alternate' || attribute('hreflang')) continue;
+    if (!['text/plain', 'text/csv', 'application/json'].includes(attribute('type'))) continue;
+    const url = safeUrl(decodeEntities(raw), base);
+    if (url) links.push(`- [${decodeEntities(title)}](${url})`);
+  }
+  return [...new Set(links)];
+}
+
+function markdownTable(table, base) {
+  const thead = table.match(/<thead\b[^>]*>([\s\S]*?)<\/thead>/i)?.[1];
+  if (!thead || (thead.match(/<tr\b/gi)?.length ?? 0) !== 1 || /\s(?:colspan|rowspan)\s*=/i.test(table)) return null;
+  const cells = (row) => [...row.matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/gi)].map(([, value]) => inlineMarkdown(value, base)
+    .replace(/\s+/g, ' ').replace(/\|/g, '\\|'));
+  const header = cells(thead);
+  if (!header.length) return null;
+  const rows = [];
+  let count = 0;
+  for (const [, body] of table.matchAll(/<tbody\b[^>]*>([\s\S]*?)<\/tbody>/gi)) {
+    for (const [, row] of body.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
+      if (++count > MAX_MARKDOWN_ROWS) continue;
+      const values = cells(row);
+      if (values.length !== header.length) return null;
+      rows.push(values);
+    }
+  }
+  const line = (values) => `| ${values.join(' | ')} |`;
+  const caption = table.match(/<caption\b[^>]*>([\s\S]*?)<\/caption>/i)?.[1];
+  return `${caption ? inlineMarkdown(caption, base) + '\n\n' : ''}${[header, header.map(() => '---'), ...rows].map(line).join('\n')}${
+    count > MAX_MARKDOWN_ROWS ? `\n\n${/\/zh(?:\/|$)/.test(new URL(base).pathname)
+      ? `这里显示 ${count} 行中的前 ${MAX_MARKDOWN_ROWS} 行。其余记录见完整数据。`
+      : `Showing the first ${MAX_MARKDOWN_ROWS} of ${count} rows here. See the full data for the remaining rows.`}` : ''}`;
+}
+
 function htmlToMarkdown(html, base) {
+  const links = machineLinks(html, base);
   let source = html
     .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<(script|style|noscript|template|svg|head|nav|footer|aside)\b[\s\S]*?<\/\1>/gi, '')
-    .replace(/<[^>]+(?:hidden|aria-hidden\s*=\s*["']true["'])[^>]*>[\s\S]*?<\/[^>]+>/gi, '');
+    .replace(/<noscript\b[^>]*>([\s\S]*?)<\/noscript>/gi, (_all, body) => /\bdata-tool-fallback\b/.test(body) ? body : '')
+    .replace(/<(script|style|template|svg|head|nav|footer|aside)\b[\s\S]*?<\/\1>/gi, '')
+    .replace(/<([a-z][\w-]*)\b[^>]*(?:\shidden(?=[\s=>])|\saria-hidden\s*=\s*["']true["'])[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
+
+  const tables = [];
+  source = source.replace(/<table\b[^>]*>[\s\S]*?<\/table>/gi, (table) => {
+    const markdown = markdownTable(table, base);
+    return markdown === null ? table : `\n\n\u0000TABLE${tables.push(markdown) - 1}\u0000\n\n`;
+  });
 
   const protectedCode = [];
   source = source.replace(/<pre\b[^>]*>([\s\S]*?)<\/pre>/gi, (_match, body) => {
@@ -80,14 +132,20 @@ function htmlToMarkdown(html, base) {
   source = inlineMarkdown(source, base);
   source = source.replace(/<[^>]+>/g, '');
 
+  source = source.replace(/\u0000TABLE(\d+)\u0000/g, (_match, index) => `\n\n${tables[Number(index)]}\n\n`);
   source = source.replace(/\u0000PROTECTED(\d+)\u0000/g, (_match, index) => `\n\n\`\`\`\n${protectedCode[Number(index)]}\n\`\`\`\n\n`);
   source = source.replace(/^[ \t]+$/gm, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-  return `${source}\n`;
+  const heading = /\/zh(?:\/|$)/.test(new URL(base).pathname) ? '数据与字段说明' : 'Data and field reference';
+  return `${source}${links.length ? `\n\n## ${heading}\n\n${links.join('\n')}` : ''}\n`;
 }
 
 function withVary(headers) {
-  const current = headers.get('Vary');
-  headers.set('Vary', current ? `${current}, Accept` : 'Accept');
+  const values = new Set((headers.get('Vary') ?? '').split(',').map(value => value.trim().toLowerCase()).filter(Boolean));
+  if (!values.has('*')) {
+    values.add('accept');
+    values.add('sec-fetch-mode');
+    headers.set('Vary', [...values].join(', '));
+  }
   return headers;
 }
 
@@ -142,13 +200,20 @@ export async function onRequest(context) {
   const headers = withVary(new Headers(response.headers));
   headers.set('Content-Signal', CONTENT_SIGNAL);
   if (!headers.has('Link')) headers.set('Link', DISCOVERY_LINK);
-  if (!acceptsMarkdown(context.request.headers.get('Accept'))) {
+  // Never negotiate a Markdown document for browser navigation, even if an
+  // extension added Markdown to Accept. Other response types pass through.
+  const navigation = context.request.headers.get('Sec-Fetch-Mode') === 'navigate';
+  if (navigation || response.status !== 200 || !acceptsMarkdown(context.request.headers.get('Accept'))) {
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   }
 
   const markdown = htmlToMarkdown(await response.text(), context.request.url);
   headers.set('Content-Type', 'text/markdown; charset=utf-8');
-  headers.set('X-Markdown-Tokens', String(Math.ceil(markdown.length / MARKDOWN_TOKEN_DIVISOR)));
+  // CDN and browser caches must never reuse the Markdown representation for HTML.
+  headers.set('Cache-Control', 'private, no-store');
+  headers.set('CDN-Cache-Control', 'no-store');
+  headers.set('Cloudflare-CDN-Cache-Control', 'no-store');
+  headers.set('X-Markdown-Tokens', String(Math.ceil(new TextEncoder().encode(markdown).byteLength / MARKDOWN_TOKEN_DIVISOR)));
   headers.delete('Content-Length');
   headers.delete('Content-Encoding');
   headers.delete('ETag');

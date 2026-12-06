@@ -5,6 +5,27 @@ import { createLiveMap } from './field-map.js?v=10';
 import { calibrationBody, copy, definitionOf, editNameBody, esc, icon, inspector as inspectorView, libraryBody, libraryItems, manageBody, nameOf, panel, sceneBody, settingsBody, shell, sourceIcon, syncRange, syncTimerControls, timerBody } from './field-view.js?v=11';
 import { createCopyFeedback } from '../shared/copy-feedback.mjs';
 import { downloadFile } from '../shared/runtime.js';
+import { registerWebMCP, schema } from '../shared/webmcp.mjs';
+
+const scalar = { type: 'number' };
+registerWebMCP({
+  name: 'kannmu_spatial_soundfield_read_scene',
+  description: 'Decode a supplied Spatial Soundfield share fragment. Returns the room and built-in sound positions and gains. Does not play audio, read your saved mix or import anything.',
+  inputSchema: schema({ fragment: { type: 'string', pattern: '^#s=', minLength: 4, maxLength: 24000 } }),
+  outputSchema: schema({
+    name: { type: 'string' }, room: { type: 'string' }, warmth: scalar, shelter: scalar,
+    tracks: { type: 'array', maxItems: MAX_TRACKS, items: schema({
+      soundId: { type: 'string' }, x: scalar, y: scalar, elevation: scalar, volume: scalar,
+      muted: { type: 'boolean' }, solo: { type: 'boolean' },
+    }) },
+  }),
+  execute({ fragment }) {
+    const mix = readShare(fragment);
+    if (!mix) throw new TypeError('Provide a valid Spatial Soundfield share fragment.');
+    return { name: mix.name, room: mix.room, warmth: mix.warmth, shelter: mix.shelter,
+      tracks: mix.tracks.map(({ uid, soundId, x, y, elevation, volume, muted }) => ({ soundId, x, y, elevation, volume, muted, solo: uid === mix.soloUid })) };
+  },
+});
 
 await registerAudioTab();
 const state = loadState();

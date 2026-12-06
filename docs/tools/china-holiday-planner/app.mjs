@@ -1,3 +1,4 @@
+import { snapshotQuery } from '../shared/data-query.mjs';
 import { createCopyFeedback } from '../shared/copy-feedback.mjs';
 import { DEFAULT_BUDGET, findPlans, makeCalendar, sharedPlan } from './core.mjs';
 
@@ -12,6 +13,16 @@ function init(first) {
   const ui = JSON.parse(get('ui').textContent);
   const calendar = makeCalendar(years);
   const latest = years.at(-1).year;
+  snapshotQuery({
+    name: 'kannmu_china_holiday_planner_plan', description: 'Find extended breaks by combining announced China holidays with up to three leave days and accounting for make-up workdays.',
+    params: { year: { type: 'integer', enum: years.map((entry) => entry.year) }, leaveDays: { type: 'integer', minimum: 0, maximum: 3 } },
+    fields: { start: 10, end: 10, total_days: 'integer', leave_count: 'integer', name_en: 150, name_zh: 100,
+      leaveDates: 40, makeUpLeaveDates: 40, nearbyMakeUpDates: 160 },
+    metadata: { year: 'integer', officialUrl: 240, publishedOn: 10 },
+    context: ({ year = latest }) => ({ year, officialUrl: calendar.byYear.get(year).official_url, publishedOn: calendar.byYear.get(year).published_on }),
+    select: ({ year = latest, leaveDays = DEFAULT_BUDGET }) => findPlans(calendar, year, leaveDays),
+    row: (plan) => ({ ...plan, leaveDates: plan.leave_dates.join(', '), makeUpLeaveDates: plan.make_up_leave_dates.join(', '), nearbyMakeUpDates: plan.nearby_make_up_dates.join(', ') }),
+  });
   const form = get('controls');
   const select = get('year');
   const cardTemplate = first.cloneNode(true);

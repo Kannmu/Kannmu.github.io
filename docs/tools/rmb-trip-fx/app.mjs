@@ -1,3 +1,4 @@
+import { choice, number, snapshotAction } from '../shared/data-query.mjs';
 import { createCopyFeedback } from '../shared/copy-feedback.mjs';
 import { syncToolLanguageLinks } from '../shared/runtime.js';
 import { parseAmount, quote, readState, stateURL } from './core.mjs';
@@ -8,6 +9,20 @@ if (bootstrap) setup(JSON.parse(bootstrap.textContent));
 
 function setup({ bounds, currencies, windows, copy }) {
   if (!currencies.length) return;
+  snapshotAction({
+    name: 'kannmu_rmb_trip_fx_convert', description: 'Convert a budget using the published ECB reference rate and compare its 30- or 90-day range.',
+    params: { amount: number(bounds.min, bounds.max), currency: choice(currencies.map(({ code }) => code)),
+      mode: choice(['to-cny', 'from-cny']), days: choice(Object.keys(windows)) },
+    required: ['amount', 'currency'],
+    fields: { amount: 'number', current: 'number', min: 'number', max: 'number', rate: 'number', inputUnit: 3, outputUnit: 3,
+      windowStart: 10, windowEnd: 10, observations: 'integer' },
+    calculate({ amount, currency, mode = 'to-cny', days = '30' }) {
+      if (parseAmount(String(amount), bounds) === null) throw new RangeError(`Amount must have at most ${bounds.decimal_places} decimal places.`);
+      const entry = currencies.find(({ code }) => code === currency);
+      const window = windows[days];
+      return { amount, ...quote(entry, amount, mode, days), windowStart: window.start, windowEnd: window.end, observations: window.observation_count };
+    },
+  });
   const form = byId('fx-form');
   const currency = byId('fx-currency');
   const mode = byId('fx-mode');

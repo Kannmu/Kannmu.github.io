@@ -29,3 +29,5 @@ sitemap: false
 {% endfor -%}
 
 - [Limitations]({{ '/limitations.txt' | absolute_url }})
+
+{% include tool-query-context.txt id='deepseek-prices' %}

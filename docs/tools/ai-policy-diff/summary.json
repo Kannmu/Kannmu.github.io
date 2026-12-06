@@ -1,0 +1,7 @@
+---
+layout: null
+sitemap: false
+permalink: /tools/ai-policy-diff/summary.json
+tool_id: ai-policy-diff
+---
+{% include tool-query-summary.json %}

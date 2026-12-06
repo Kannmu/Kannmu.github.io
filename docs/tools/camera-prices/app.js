@@ -1,3 +1,4 @@
+import { boolean, choice, snapshotQuery, text } from '../shared/data-query.mjs';
 import { fetchJson } from '../../js/fetch-json.mjs';
 import { copyText, downloadFile } from '../shared/runtime.js';
 import { MARKETS, currencyFor, historyFor, modelMatch, observations, priceStatus, quoteResult } from './logic.js';
@@ -71,10 +72,31 @@ async function start() {
   const quote = $('#cp-quote');
   const list = $('[data-model-list]');
   const coverage = new Map();
-  const coveredInMarket = (item) => {
-    if (!coverage.has(market)) coverage.set(market, new Set(models.filter((model) => observations(data, model.id, market).length).map((model) => model.id)));
-    return coverage.get(market).has(item.id);
+  const coveredInMarket = (item, segment) => {
+    if (!coverage.has(segment)) coverage.set(segment, new Set(models.filter((model) => observations(data, model.id, segment).length).map((model) => model.id)));
+    return coverage.get(segment).has(item.id);
   };
+  const searchModels = ({ query = '', brand = '', type = '', coveredOnly = false, market: segment }) => models
+    .map((item) => ({ item, rank: modelMatch(item, query), priced: coveredInMarket(item, segment) }))
+    .filter(({ item, rank, priced }) => rank && (!brand || item.brandId === brand) && (!type || item.type === type) && (!coveredOnly || priced))
+    .sort((a, b) => b.rank - a.rank || Number(b.priced) - Number(a.priced) || (a.item.featured ?? 999) - (b.item.featured ?? 999));
+  snapshotQuery({
+    name: 'kannmu_camera_prices_search', description: 'Look up published used camera price observations by model, brand and market segment.',
+    params: { query: text(), market: choice(MARKETS), brand: choice(catalog.brands.map(({ id }) => id)),
+      type: choice(new Set(models.map((item) => item.type))), coveredOnly: boolean },
+    fields: { id: 75, model: 120, type: 30, market: 20, currency: 3, status: 20, date: 10, sampleCount: 'integer',
+      low: 'number', median: 'number', high: 'number', archiveAskingMean: 'number', source: 50, sourceUrl: 220 },
+    select: ({ market = 'us-sold', ...input }) => searchModels({ ...input, market }).map(({ item }) => ({ item, market })),
+    row: ({ item, market }) => {
+      const rows = observations(data, item.id, market);
+      const archive = market === 'cn-archive';
+      const latest = archive ? null : rows.at(-1);
+      return { ...latest, id: item.id, model: fullName(item), type: item.type, market, currency: currencyFor(market),
+        status: rows.length ? priceStatus(latest, market) : 'missing', date: rows.length && archive ? data.archive.asOf : latest?.date,
+        sampleCount: archive ? rows.length : latest?.count, archiveAskingMean: archive ? rows.at(-1) : null,
+        sourceUrl: data.sourceInfo[latest?.source]?.url };
+    },
+  });
 
   function refreshUrl() {
     const current = new URL(location.href);
@@ -90,9 +112,7 @@ async function start() {
   }
 
   function renderList(restoreFocus = false) {
-    const results = models.map((item) => ({ item, rank: modelMatch(item, search.value), priced: coveredInMarket(item) }))
-      .filter(({ item, rank, priced }) => rank && (!brand.value || item.brandId === brand.value) && (!format.value || item.type === format.value) && (!covered.checked || priced))
-      .sort((a, b) => b.rank - a.rank || Number(b.priced) - Number(a.priced) || (a.item.featured ?? 999) - (b.item.featured ?? 999));
+    const results = searchModels({ query: search.value, brand: brand.value, type: format.value, coveredOnly: covered.checked, market });
     $('[data-model-count]').textContent = t.countModels.replace('{n}', number.format(results.length));
     $('[data-clear-filters]').hidden = !(search.value || brand.value || format.value || covered.checked);
     const fragment = document.createDocumentFragment();

@@ -26,12 +26,12 @@
       <main class="soundfield-main" id="main" tabindex="-1">
         <div id="soundfield-root">
           <div class="soundfield-topline"><h1>{% if page.lang == 'zh-CN' %}空间声场{% else %}Spatial Soundfield{% endif %}</h1></div>
-          <noscript><p>{% if page.lang == 'zh-CN' %}请启用 JavaScript 以编辑和播放声场。{% else %}Enable JavaScript to edit and play the sound field.{% endif %}</p></noscript>
         </div>
+        {% include tool-no-script.html %}
       </main>
     </div>
     {% include static-tools/spatial-soundfield.html %}
     {% include ad-unit.html slot='tool_end' %}
-    <script type="module" src="{{ app_en | append: 'spatial-soundfield.js' | relative_url }}?v=11"></script>
+    <script type="module" src="{{ app_en | append: 'spatial-soundfield.js' | relative_url }}?v=12"></script>
   </body>
 </html>

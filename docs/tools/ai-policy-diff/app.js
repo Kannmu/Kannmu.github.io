@@ -1,3 +1,5 @@
+import { choice, snapshotQuery, text } from '../shared/data-query.mjs';
+
 const create = (tag, className, text) => {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -104,6 +106,21 @@ function enhance(root) {
     return searchCache.get(event);
   }
 
+  function selectEvents(query, filters) {
+    const terms = normalize(query).split(/\s+/u).filter(Boolean);
+    return events.filter((event) => filters.every(([key, value]) => event.dataset[key] === value)
+      && (!terms.length || terms.every((term) => searchText(event).includes(term))));
+  }
+
+  snapshotQuery({
+    name: 'kannmu_ai_policy_diff_search', description: 'Search dated AI policy, API deprecation and official prompt changes by provider, category or evidence type.',
+    params: { query: text(), ...Object.fromEntries(facets.map((field) => [field.name, choice([...field.options].map((item) => item.value).filter(Boolean))])) },
+    fields: { id: 120, provider: 55, category: 55, kind: 55, date: 32, title: 180, summary: 340 },
+    select: ({ query = '', limit, offset, ...filters }) => selectEvents(query, Object.entries(filters)),
+    row: (event) => ({ id: event.id, provider: event.dataset.provider, category: event.dataset.category, kind: event.dataset.kind,
+      date: event.querySelector('time')?.dateTime, title: textAt(event, 'h3'), summary: textAt(event, '.pd-summary') }),
+  });
+
   function linkedEvent() {
     try {
       return byId.get(decodeURIComponent(location.hash.slice(1)));
@@ -122,15 +139,13 @@ function enhance(root) {
 
   function applyFilters(clearHiddenHash = true) {
     lastQuery = normalize(query.value);
-    const terms = lastQuery.split(/\s+/u).filter(Boolean);
     const active = facets.filter((field) => field.value);
-    let shown = 0;
+    const shownEvents = new Set(selectEvents(lastQuery, active.map((field) => [field.name, field.value])));
     for (const event of events) {
-      const matches = active.every((field) => event.dataset[field.name] === field.value)
-        && (!terms.length || terms.every((term) => searchText(event).includes(term)));
+      const matches = shownEvents.has(event);
       if (event.hidden === matches) event.hidden = !matches;
-      if (matches) shown++;
     }
+    const shown = shownEvents.size;
     const count = root.dataset.pdResults.replace('{shown}', format.format(shown)).replace('{total}', format.format(events.length));
     if (status.textContent !== count) status.textContent = count;
     empty.hidden = shown !== 0;

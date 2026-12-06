@@ -22,3 +22,5 @@ permalink: /tools/conference-proceedings/llms.txt
 - Share a filter using `q` (search), `series` (stream ID), `year`, and `area` (subject ID), e.g. [NeurIPS 2025](https://kannmu.top/tools/conference-proceedings/?series=nips&year=2025).
 
 简中：`year` 是 DBLP 记录的卷出版年；`indexed_count` 是同目录中明确关联到该卷的论文记录数。`toc_url`、`volume_url`、`sample_url` 分别指向目录、卷记录和同卷的论文样本。
+
+{% include tool-query-context.txt id='conference-proceedings' %}

@@ -1,8 +1,50 @@
-import { TAU, atPointer, adjustBoundary, clean, delta, fresh, geometry, hashPack, hashRead, library, split, valid } from './assets/core.mjs';
-import { trackFor } from './assets/physics.mjs';
+import { TAU, atPointer, adjustBoundary, clean, delta, filterPool, fresh, geometry, hashPack, hashRead, library, split, valid, wrap } from './assets/core.mjs';
+import { stepWheel, trackFor } from './assets/physics.mjs';
 import { face, finishes } from './assets/instrument.mjs';
 import { feedbackDevice } from './assets/feedback.mjs';
 import { createMotion } from './assets/motion.mjs';
+
+async function registerDial(scenes, doc) {
+  if (!('modelContext' in doc)) return;
+  const { pageOf, registerWebMCP, schema } = await import('../../shared/webmcp.mjs');
+  const shortLabel = { type: 'string', minLength: 1, maxLength: 64 };
+  registerWebMCP({
+  name: 'kannmu_dial_simulate_spin',
+  description: 'Simulate where a Kannmu Dial spin stops for supplied choices, weights, starting angle and speed. Does not move the open wheel or read saved choices.',
+  inputSchema: schema({
+    choices: { type: 'array', minItems: 2, maxItems: 12, items: schema({ label: shortLabel, weight: { type: 'number', minimum: .001, maximum: 10000 } }) },
+    angle: { type: 'number', minimum: -TAU, maximum: TAU, description: 'Starting wheel rotation in radians.' },
+    speed: { type: 'number', minimum: -35, maximum: 35, description: 'Starting angular speed in radians per second.' },
+  }, ['choices', 'speed']),
+  outputSchema: schema({ selected: shortLabel, index: { type: 'integer', minimum: 0, maximum: 11 }, angle: { type: 'number' } }),
+  execute({ choices, angle = 0, speed }) {
+    const dial = valid({ v: 1, items: choices.map(({ label, weight }) => ({ n: label, w: weight })) });
+    if (!dial) throw new TypeError('Give each choice a distinct, non-empty label.');
+    const arcs = geometry(dial.items), track = trackFor(arcs), rotor = { angle, velocity: speed };
+    for (let i = 0; i < 1800 && rotor.velocity; i++) stepWheel(rotor, track);
+    if (rotor.velocity) throw new RangeError('The wheel did not come to rest in the simulation.');
+    const index = atPointer(arcs, rotor.angle);
+    return { selected: dial.items[index].n, index, angle: wrap(rotor.angle) };
+  },
+  }, { document: doc });
+
+  registerWebMCP({
+    name: 'kannmu_dial_list_choices',
+    description: 'List built-in choices for one Kannmu Dial scenario in the current page language. Delivery tags may be combined; they do not apply to other scenarios.',
+    inputSchema: schema({
+      scene: { type: 'string', enum: scenes.map(({id}) => id), description: 'Built-in scenario ID.' },
+      tags: { type: 'array', maxItems: 4, items: { type: 'string', enum: ['n', 'l', 'b', 's'] }, description: 'Delivery only: n not spicy, l light, b low cost, s with soup.' },
+      limit: { type: 'integer', minimum: 1, maximum: 25 }, offset: { type: 'integer', minimum: 0 },
+    }, ['scene']),
+    outputSchema: schema({
+      total: { type: 'integer' }, offset: { type: 'integer' }, limit: { type: 'integer' }, returned: { type: 'integer' }, nextOffset: { type: ['integer', 'null'] },
+      rows: { type: 'array', maxItems: 25, items: { type: 'string', maxLength: 120 } },
+    }),
+    execute({ scene, tags = [], limit, offset }) {
+      return pageOf(filterPool(scenes.find(s => s.id === scene), tags), { limit, offset });
+    },
+  }, { document: doc });
+}
 
 export async function mount({root,lang,storage,report,icon,createCopyFeedback}) {
   const zh=lang==='zh-CN', t=(en,cn)=>zh?cn:en;
@@ -75,7 +117,7 @@ export async function mount({root,lang,storage,report,icon,createCopyFeedback}) 
   const clone=items=>items.map(i=>({...i}));
   let dial,items=[],arcs=[],track=[],result=-1,editing=false,out=[],mode='pick',lastOut='',capacity=8,tags=[],pawl=0;
   const rotor={angle:0,velocity:0};
-  const filterPool=(s,filters)=>s.entries.filter(e=>s.id!=='delivery'||filters.every(k=>e.tags.includes(k))).map(e=>e.name);
+  void registerDial(scenes, doc).catch(() => { /* The offline wheel works without WebMCP. */ });
   function pick(s,n,filters=[],avoid=[]){const pool=filterPool(s,filters);return ['people','coin','dice','yes'].includes(s.id)?pool.slice(0,n).map(n=>({n,w:1})):fresh(pool,n,avoid);}
   function fromScene(s,n=capacity,filters=[],avoid=[]){return {v:1,title:s.title,scene:s.id,items:pick(s,n,filters,avoid)};}
   function layout(){arcs=geometry(items);track=trackFor(arcs);renderer.update(arcs,prefs.skin);}

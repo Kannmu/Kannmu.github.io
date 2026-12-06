@@ -1,5 +1,6 @@
+import { choice, snapshotQuery } from '../shared/data-query.mjs';
 import { createToolIcon, downloadFile } from '../shared/runtime.js?v=2';
-import { dealRound, deckCsv, eligiblePairs, eliminatePlayer, makeDeck, maxUndercover, playerWord, readPool } from './engine.mjs';
+import { DIFFICULTIES, dealRound, deckCsv, eligiblePairs, eliminatePlayer, makeDeck, maxUndercover, playerWord, readPool } from './engine.mjs';
 
 const root = document.querySelector('[data-upl]');
 const lang = document.documentElement.lang === 'zh-CN' ? 'zh-CN' : 'en';
@@ -27,6 +28,16 @@ function button(text, onClick, iconName, className = 'kt-button upl-stage-button
 }
 
 function mount(pool) {
+  snapshotQuery({
+    name: 'kannmu_undercover_pair_lab_search', description: 'Browse the published bilingual Undercover word-pair library by category and difficulty, separate from any active game.',
+    params: { category: choice(['all', ...pool.categories.map(({ id }) => id)]), difficulty: choice(['mixed', ...DIFFICULTIES]), language: choice(['en', 'zh-CN']) },
+    fields: { id: 100, category: 50, difficulty: 10, wordA: 90, wordB: 90, sharedClues: 220, clueA: 150, clueB: 150 },
+    metadata: { version: 30, language: 5 }, context: ({ language = lang }) => ({ version: pool.version, language }),
+    select: ({ category, difficulty, language = lang }) => eligiblePairs(pool, { category, difficulty }).map((pair) => ({ pair, language })),
+    row: ({ pair, language }) => ({ id: pair.id, category: pair.category, difficulty: pair.difficulty,
+      wordA: pair.words[language][0], wordB: pair.words[language][1], sharedClues: pair.clues[language].shared.join('; '),
+      clueA: pair.clues[language].distinct[0], clueB: pair.clues[language].distinct[1] }),
+  });
   const playView = q('#upl-play');
   const deckView = q('#upl-deck');
   const playForm = q('[data-upl-form="play"]');

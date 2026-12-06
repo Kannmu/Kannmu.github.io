@@ -1,0 +1,7 @@
+---
+layout: null
+sitemap: false
+permalink: /tools/undercover-pair-lab/summary.json
+tool_id: undercover-pair-lab
+---
+{% include tool-query-summary.json %}

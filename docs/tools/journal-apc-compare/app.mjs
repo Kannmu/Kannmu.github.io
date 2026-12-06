@@ -1,3 +1,5 @@
+import { choice, number as numberParam, publicSnapshot, snapshotQuery, text } from '../shared/data-query.mjs';
+
 const PAGE_SIZE = 20;
 const MAX_SHORTLIST = 8;
 const STORAGE_KEY = 'kannmu:journal-apc-shortlist:v1';
@@ -69,6 +71,23 @@ function isHttpLink(value) {
 
 function mount(root) {
   const $ = selector => root.querySelector(selector);
+  const readSnapshot = publicSnapshot(new URL('./data.json', import.meta.url), (data) => {
+    if (data.schema_version !== 1 || data.tool_id !== 'journal-apc-compare' || !Array.isArray(data.records) || !data.records.length || data.records.length > 50_000) throw new Error('Invalid charge snapshot');
+    return { data, index: indexCharges(data.records) };
+  });
+  snapshotQuery({
+    name: 'kannmu_journal_apc_compare_search', description: 'Compare DOAJ-indexed article processing charges by journal, currency or amount without using any personal shortlist.',
+    params: { query: text(180, 'Journal title or ISSN.'), apc: choice(['none', 'priced', 'unknown']), currency: { ...text(3), pattern: '^[A-Z]{3}$' },
+      min: numberParam(0, 100_000_000_000), max: numberParam(0, 100_000_000_000), sort: choice(['title', 'asc', 'desc']) },
+    fields: { id: 100, title: 180, online_issn: 12, print_issn: 12, publisher: 150, apc_status: 15, charges: 170, apcUrl: 200 },
+    select: async ({ query, apc, currency, min, max, sort }, signal) => {
+      if (!currency && (min !== undefined || max !== undefined || (sort && sort !== 'title'))) throw new RangeError('Choose a currency when filtering or sorting by amount.');
+      if (min !== undefined && max !== undefined && min > max) throw new RangeError('Minimum APC cannot exceed the maximum.');
+      const { index } = await readSnapshot(signal);
+      return filterCharges(index, { q: query, apc, currency, min, max, sort }).rows;
+    },
+    row: (row) => ({ ...row, charges: row.apc_amounts.map(({ amount, currency }) => `${amount} ${currency}`).join('; '), apcUrl: isHttpLink(row.apc_url) ? row.apc_url : null }),
+  });
   const zh = document.documentElement.lang === 'zh-CN';
   const tr = (en, cn) => zh ? cn : en;
   const number = new Intl.NumberFormat(zh ? 'zh-CN' : 'en', {maximumFractionDigits: 4});
@@ -235,11 +254,9 @@ function mount(root) {
     status.hidden = false;
     status.textContent = tr('Loading journal charges…', '正在加载期刊费用…');
     try {
-      const response = await fetch(new URL('./data.json', import.meta.url));
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const data = await response.json();
-      if (data.schema_version !== 1 || data.tool_id !== 'journal-apc-compare' || !data.records?.length) throw new Error('Invalid charge snapshot');
-      index = indexCharges(data.records);
+      const prepared = await readSnapshot();
+      const { data } = prepared;
+      index = prepared.index;
       records = new Map(data.records.map(row => [row.id, row]));
       const currencies = [...new Set(index.flatMap(item => [...item.quotes.keys()]))].sort();
       field('currency').append(...currencies.map(code => new Option(code, code)));

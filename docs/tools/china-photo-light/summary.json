@@ -1,0 +1,7 @@
+---
+layout: null
+sitemap: false
+permalink: /tools/china-photo-light/summary.json
+tool_id: china-photo-light
+---
+{% include tool-query-summary.json %}

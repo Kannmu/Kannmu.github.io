@@ -11,7 +11,6 @@
     <input type="radio" name="upl-mode" id="upl-mode-deck" value="deck">
     <label for="upl-mode-deck">{% include ui-icon.html name='images' %}{{ c.deck | escape }}</label>
   </fieldset>
-  <noscript><p>{{ c.needs_js | escape }}</p></noscript>
   <div data-upl-error hidden></div>
   {%- assign upl_views = 'play,deck' | split: ',' -%}
   {% for view in upl_views %}

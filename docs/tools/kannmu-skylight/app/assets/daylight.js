@@ -1,13 +1,16 @@
 const RAD=Math.PI/180;
 export const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
-export function sunPosition(date,latitude,longitude,hour=null){
+export function sunPosition(date,latitude,longitude,hour=null,utcOffsetMinutes){
   // Fractional-year approximation: local civil time -> solar time, declination and hour angle.
-  const Y=date.getFullYear(), ordinal=1+(Date.UTC(Y,date.getMonth(),date.getDate())-Date.UTC(Y,0,1))/86400000;
-  const civil=hour??date.getHours()+date.getMinutes()/60+date.getSeconds()/3600;
+  const local=utcOffsetMinutes===undefined, clock=local?date:new Date(date.getTime()+utcOffsetMinutes*60000);
+  const Y=local?clock.getFullYear():clock.getUTCFullYear(), month=local?clock.getMonth():clock.getUTCMonth(), day=local?clock.getDate():clock.getUTCDate();
+  const ordinal=1+(Date.UTC(Y,month,day)-Date.UTC(Y,0,1))/86400000;
+  const civil=hour??(local?clock.getHours()+clock.getMinutes()/60+clock.getSeconds()/3600:clock.getUTCHours()+clock.getUTCMinutes()/60+clock.getUTCSeconds()/3600);
+  const offset=local?date.getTimezoneOffset():-utcOffsetMinutes;
   const a=2*Math.PI/(new Date(Date.UTC(Y,1,29)).getUTCDate()===29?366:365)*(ordinal-1+(civil-12)/24);
   const decl=.006918-.399912*Math.cos(a)+.070257*Math.sin(a)-.006758*Math.cos(2*a)+.000907*Math.sin(2*a)-.002697*Math.cos(3*a)+.00148*Math.sin(3*a);
   const eq=229.18*(.000075+.001868*Math.cos(a)-.032077*Math.sin(a)-.014615*Math.cos(2*a)-.040849*Math.sin(2*a));
-  const t=(civil+ (hour===null?(eq+4*longitude+date.getTimezoneOffset())/60:0)-12)*15*RAD,b=latitude*RAD;
+  const t=(civil+ (hour===null?(eq+4*longitude+offset)/60:0)-12)*15*RAD,b=latitude*RAD;
   const east=-Math.cos(decl)*Math.sin(t),height=Math.sin(b)*Math.sin(decl)+Math.cos(b)*Math.cos(decl)*Math.cos(t),north=Math.cos(b)*Math.sin(decl)-Math.sin(b)*Math.cos(decl)*Math.cos(t);
   const night=clamp((.04-height)/.19,0,1);
   return {sun:[east,Math.max(.06,Math.abs(height)),north], day:clamp(height,0,1),night};

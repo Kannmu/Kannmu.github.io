@@ -1,3 +1,7 @@
+---
+layout: null
+sitemap: false
+---
 # Tactile Field | 触场
 
 > Six touch toys made by your browser. Tap, drag or flick the object to feel it move and hear it respond.
@@ -18,3 +22,6 @@ Next toy changes what you play with. Remix changes the shape, feel and sound of 
 - The six kinds are click and turn (M), magnetic field (L), bead box (G), chain reaction (K), soft pops (P), and light room (S).
 - A short seed, for example `#M-4K9P2`, gives you the same starting shape, motion and material when you reopen it.
 - No account is needed. The toys and sounds are made on this device. The page can reopen offline in browsers that cache it after the first visit.
+- The page reads a seed from the URL fragment (for example `#M-4K9P2`), not a URL query parameter. WebMCP takes the same short code without `#` and returns the canonical code, family, material and background color without changing the open toy.
+
+{% include tool-query-context.txt id='tactile-field' %}

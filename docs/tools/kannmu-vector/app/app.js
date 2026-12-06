@@ -4,6 +4,20 @@ import { scaffold } from './assets/ui.mjs';
 import { panels } from './assets/panels.mjs';
 import { commandKit, trans } from './assets/commands.mjs';
 import { bindGestures } from './assets/gestures.mjs';
+import { contoursData } from './assets/geometry.mjs';
+import { parsePath } from './assets/exchange.mjs';
+import { registerWebMCP, schema } from '../../shared/webmcp.mjs';
+registerWebMCP({
+  name: 'kannmu_vector_normalize_svg_path',
+  description: 'Parse SVG path data and return Kannmu Vector’s normalized contour path, node count and closed contour count. Only accepts the path d string; does not open or modify the canvas.',
+  inputSchema: schema({ path: { type: 'string', minLength: 1, maxLength: 4096, pattern: '\\S' } }),
+  outputSchema: schema({ path: { type: 'string', maxLength: 16000 }, contours: { type: 'integer' }, closedContours: { type: 'integer' }, nodes: { type: 'integer' } }),
+  execute({ path }) {
+    const contours = parsePath(path);
+    return { path: contoursData(contours), contours: contours.length, closedContours: contours.filter(c => c.closed).length,
+      nodes: contours.reduce((count, c) => count + c.nodes.length, 0) };
+  },
+});
 export async function mount(env) {
   const { root, lang } = env,
     t = (en, zh) => (lang === 'zh-CN' ? zh : en),
