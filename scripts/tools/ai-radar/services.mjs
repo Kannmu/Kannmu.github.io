@@ -152,11 +152,32 @@ function openAiHistoryComponents(html) {
     }
     for (const child of Object.values(node)) visit(child);
   }
-  for (const line of stream.split('\n')) {
-    const json = /^[\da-f]+:([\[{].*)$/i.exec(line)?.[1];
-    if (!json || (!json.includes('"incidents":') && !json.includes('"summary":'))) continue;
+  // Flight JSON records end at a newline. A T record instead consumes a hexadecimal
+  // count of UTF-8 bytes and may contain newlines before the next record starts.
+  const flight = Buffer.from(stream);
+  const malformed = 'OpenAI: malformed public history stream';
+  for (let offset = 0; offset < flight.length;) {
+    const colon = flight.indexOf(':', offset);
+    if (colon < 0 || !/^[\da-f]*$/i.test(flight.toString('utf8', offset, colon))) throw new Error(malformed);
+    const start = colon + 1;
+    if (flight[start] === 0x54) { // T: a length-prefixed text record
+      const comma = flight.indexOf(',', start + 1);
+      if (comma < 0) throw new Error(malformed);
+      const hexLength = flight.toString('utf8', start + 1, comma);
+      const length = Number.parseInt(hexLength, 16);
+      if (!/^[\da-f]+$/i.test(hexLength) || !Number.isSafeInteger(length) || length > flight.length - comma - 1) {
+        throw new Error(malformed);
+      }
+      offset = comma + 1 + length;
+      continue;
+    }
+    const end = flight.indexOf('\n', start);
+    if (end < 0) throw new Error(malformed);
+    offset = end + 1;
+    const json = flight.toString('utf8', start, end);
+    if (!/^[\[{]/.test(json) || (!json.includes('"incidents":') && !json.includes('"summary":'))) continue;
     let parsed;
-    try { parsed = JSON.parse(json); } catch { continue; }
+    try { parsed = JSON.parse(json); } catch { throw new Error(malformed); }
     visit(parsed);
   }
   if (!foundArchive || !components.size) throw new Error('OpenAI: missing incident data in the public history');

@@ -46,7 +46,7 @@ function sourceLink(url, label) {
   node.title = label;
   node.append(svg('svg', { 'aria-hidden': 'true' }));
   node.firstChild.append(svg('use', { href: `${root.dataset.sprite}#arrow-up-right` }));
-  node.append(element('span', label, 'ap-sr'));
+  node.append(element('span', label, 'kt-visually-hidden'));
   return node;
 }
 function formatCurrency(amount, currency, style = 'narrowSymbol') {
