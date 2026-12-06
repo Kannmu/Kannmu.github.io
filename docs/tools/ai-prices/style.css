@@ -10,8 +10,8 @@
 .ap a { text-underline-offset: .2em; }
 .ap-heading { display: flex; justify-content: space-between; align-items: end; gap: 14px 24px; margin-bottom: 23px; }
 .ap-heading h1 { font-size: 36px; line-height: 1.13; font-weight: 740; letter-spacing: 0; overflow-wrap: anywhere; }
-.ap .ap-date { display: grid; gap: 1px; flex: none; border-left: 2px solid var(--kt-line); padding-left: 12px; font-size: .79rem; color: var(--kt-muted); }
-.ap-date time { color: var(--kt-text); font-weight: 650; white-space: nowrap; }
+.ap .ap-date { display: grid; gap: 1px; flex: none; max-inline-size: 100%; border-left: 2px solid var(--kt-line); padding-left: 12px; font-size: .79rem; color: var(--kt-muted); }
+.ap-date time { color: var(--kt-text); font-weight: 650; }
 .ap-provider-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .ap-provider { display: flex; align-items: center; gap: 10px; min-height: 55px; min-width: 0; padding: 8px 12px; color: var(--kt-text); background: var(--kt-panel); border: 1px solid var(--kt-line); border-radius: 6px; font: inherit; text-align: left; cursor: pointer; }
 .ap-provider > span:last-child { min-width: 0; }
@@ -73,7 +73,7 @@
 .ap .ap-number { font-weight: 630; }
 .ap-market-link { color: var(--kt-text) !important; text-decoration: none; }
 .ap-market-link:hover { text-decoration: underline; }
-.ap-source { display: inline-grid; place-items: center; width: 30px; height: 29px; vertical-align: middle; border-radius: 4px; }
+.ap-source { position: relative; display: inline-grid; place-items: center; width: 30px; height: 29px; vertical-align: middle; border-radius: 4px; }
 .ap-source:hover { background: var(--kt-tint); }
 .ap-source svg { width: 16px; height: 16px; }
 .ap-table .ap-empty { text-align: left; padding: 14px 12px; color: var(--kt-muted); }
@@ -115,7 +115,7 @@
   .kt-ai-prices .kt-shell { width: min(100% - 28px, 1080px); }
   .ap-heading { align-items: start; flex-wrap: wrap; margin-bottom: 15px; }
   .ap-heading h1 { font-size: 28px; }
-  .ap .ap-date { display: flex; gap: 5px; padding-left: 8px; }
+  .ap .ap-date { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 5px; padding-left: 8px; }
   .ap-platform { padding-inline: 8px; }
   .ap-platform small { margin-left: 0; }
   .ap-filters { grid-template-columns: 1.4fr 1fr .8fr; gap: 7px 9px; }
