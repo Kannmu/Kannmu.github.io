@@ -1,0 +1,39 @@
+---
+layout: null
+sitemap: false
+---
+// Generated at publish time. Cache a matching pair of documents and modules atomically.
+const local = ["./app/app.js","./app/assets/core.mjs","./app/assets/en.mjs","./app/assets/feedback.mjs","./app/assets/install-192.png","./app/assets/install-512.png","./app/assets/instrument.mjs","./app/assets/motion.mjs","./app/assets/physics.mjs","./app/assets/zh.mjs","./app/style.css","./manifest.webmanifest","./manifest.zh.webmanifest"];
+const root = new URL('./', self.location.href);
+const prefix = `kannmu-offline:${root.pathname}:`;
+const name = `${prefix}6413332549699696:{{ site.time | date: '%s' }}`;
+const shared = [
+  '../shared/boot.js?v={{ site.asset_versions.tool_boot_js }}', '../shared/runtime.js', '../shared/copy-feedback.mjs',
+  '../shared/tool.css?v={{ site.asset_versions.tool_css }}', '../shared/tool-header.css?v={{ site.asset_versions.tool_header_css }}',
+  '../shared/tool-guide.css', {{ site.tool_icon_path | relative_url | jsonify }},
+  '../../css/locale-control.css?v={{ site.asset_versions.locale_control_css }}', '../../css/site-palette.css?v={{ site.asset_versions.site_palette }}',
+  '../../css/readability.css?v={{ site.asset_versions.readability_css }}', '../../js/site-locale.js?v={{ site.asset_versions.site_locale_js }}',
+  '../../js/site-chrome.js?v={{ site.asset_versions.site_chrome_js }}', '../../favicon.ico', '../../img/favicon_K.ico',
+];
+const pages = new Set(['./','./zh/'].map(p => new URL(p, root).href));
+const urls = new Set([...local, ...shared].map(p => new URL(p, root).href));
+self.addEventListener('install', e => e.waitUntil((async () => {
+  const cache = await caches.open(name);
+  await cache.addAll([...pages, ...urls].map(p => new Request(p, { cache: 'reload', mode: 'same-origin', credentials: 'omit' })));
+})()));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  const stale = (await caches.keys()).filter(key => key.startsWith(prefix) && key !== name);
+  await Promise.all(stale.map(key => caches.delete(key)));
+  await self.clients.claim();
+})()));
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET' || req.headers.has('range') || req.headers.has('authorization')) return;
+  const u = new URL(req.url); u.hash = '';
+  let key = u.href;
+  if (req.mode === 'navigate') {
+    key = u.origin + u.pathname.replace(/\/index\.html$/, '/');
+    if (!pages.has(key)) return;
+  } else if (!urls.has(key)) return;
+  e.respondWith(caches.open(name).then(c => c.match(key)).catch(() => null).then(hit => hit || fetch(req)));
+});

@@ -107,6 +107,13 @@
     return;
   }
 
+  // Local-first tools must not need a geography endpoint, even on their first visit.
+  if (script.hasAttribute('data-locale-browser')) {
+    const primary = navigator.languages?.[0] || navigator.language || 'en';
+    if (/^zh(?:-|$)/i.test(primary)) select('zh-CN');
+    return;
+  }
+
   // Keep automatic detection separate from an explicit choice and reuse it in this tab.
   let detected;
   try { detected = normalize(sessionStorage.getItem(detectedKey)); } catch {}

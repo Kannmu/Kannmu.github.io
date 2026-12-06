@@ -42,6 +42,23 @@
   {% if tool_meta.machine.context %}<link rel="alternate" type="text/plain" href="{{ tool_base | append: tool_meta.machine.context | absolute_url | escape }}">{% endif %}
   {% if tool_meta.machine.data %}<link rel="alternate" type="application/json" href="{{ tool_base | append: tool_meta.machine.data | absolute_url | escape }}">{% endif %}
   {% include site-icons.html %}
+  {% if page.tool_offline %}
+  <meta name="theme-color" content="#424840">
+  <link rel="apple-touch-icon" href="{{ tool_base | append: 'app/assets/install-192.png' | relative_url }}">
+  <link rel="modulepreload" href="{{ page.tool_entry | relative_url }}">
+  <script>
+    window.addEventListener('load', async () => {
+      const note = document.querySelector('[data-offline-ready]');
+      if (!note || !('serviceWorker' in navigator)) return;
+      try {
+        const reg = await navigator.serviceWorker.register({{ tool_base | append: 'sw.js' | relative_url | jsonify }});
+        const worker = reg.active || reg.installing || reg.waiting;
+        const update = () => { if (worker?.state === 'activated') note.hidden = false; };
+        worker?.addEventListener('statechange', update); update();
+      } catch { /* Online use does not depend on installation or storage permission. */ }
+    }, { once: true });
+  </script>
+  {% endif %}
   {% if page.tool_manifest %}<link rel="manifest" href="{{ page.tool_manifest | relative_url }}">{% endif %}
   <link rel="stylesheet" href="{{ '/tools/shared/tool.css' | relative_url }}?v={{ site.asset_versions.tool_css }}">
   {% include ad-styles.html %}
@@ -64,6 +81,7 @@
   <footer class="kt-footer">
     <div class="kt-shell">
       <span data-kt-copy="footer">{{ tool_footer | escape }}</span>
+      {% if page.tool_offline %}<span data-offline-ready hidden>{% if tool_lang == 'zh-CN' %}已可离线使用{% else %}Ready offline{% endif %}</span>{% endif %}
       {% if tool_meta.machine.data %}<a data-kt-data-link href="{{ tool_back_url | append: 'datasets/' | relative_url }}">{% include ui-icon.html name='download' %}<span data-kt-copy="data">{{ tool_data_label | escape }}</span></a>{% endif %}
       <a data-kt-privacy-link href="{{ tool_privacy_url | relative_url }}">{% include ui-icon.html name='shield' %}<span data-kt-copy="privacy">{{ tool_privacy | escape }}</span></a>
     </div>

@@ -123,7 +123,8 @@
       "name": "Volcengine Ark Agent Plan",
       "url": "https://www.volcengine.com/activity/agentplan",
       "evidence_url": "https://docs.volcengine.com/docs/ark/agent-plan-personal-plan-overview?lang=zh",
-      "status": "source-error"
+      "status": "verified",
+      "model_id": "deepseek-v4.1-flash"
     }
   ],
   "api_offers": [
@@ -239,6 +240,25 @@
       "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
       "default_low": 0.1135,
       "default_high": 0.1135
+    },
+    {
+      "id": "openrouter-live-relace--fp4",
+      "name": "Relace",
+      "route": "relace/fp4",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "currency": "USD",
+      "mode": "live",
+      "quantization": "fp4",
+      "rates": {
+        "input": 0.06,
+        "output": 0.25,
+        "cachedInput": 0.0015
+      },
+      "source": "openrouter",
+      "publisher": "OpenRouter",
+      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
+      "default_low": 0.1225,
+      "default_high": 0.1225
     },
     {
       "id": "openrouter-live-pearl-research--fp4",
@@ -556,25 +576,6 @@
       "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
       "default_low": 0.24,
       "default_high": 0.24
-    },
-    {
-      "id": "openrouter-live-relace--fp4",
-      "name": "Relace",
-      "route": "relace/fp4",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "currency": "USD",
-      "mode": "live",
-      "quantization": "fp4",
-      "rates": {
-        "input": 0.12,
-        "output": 0.5,
-        "cachedInput": 0.003
-      },
-      "source": "openrouter",
-      "publisher": "OpenRouter",
-      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.245,
-      "default_high": 0.245
     },
     {
       "id": "openrouter-live-particle-ai--us",
@@ -947,44 +948,6 @@
       "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
       "default_low": 0.5,
       "default_high": 0.5
-    },
-    {
-      "id": "openrouter-live-chutes--fp8",
-      "name": "Chutes",
-      "route": "chutes/fp8",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "currency": "USD",
-      "mode": "live",
-      "quantization": "fp8",
-      "rates": {
-        "input": 0.25,
-        "output": 1.07,
-        "cachedInput": 0.025
-      },
-      "source": "openrouter",
-      "publisher": "OpenRouter",
-      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.5175,
-      "default_high": 0.5175
-    },
-    {
-      "id": "openrouter-live-krea--fp8",
-      "name": "Krea",
-      "route": "krea/fp8",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "currency": "USD",
-      "mode": "live",
-      "quantization": "fp8",
-      "rates": {
-        "input": 0.29,
-        "output": 1.16,
-        "cachedInput": 0.0068
-      },
-      "source": "openrouter",
-      "publisher": "OpenRouter",
-      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.58,
-      "default_high": 0.58
     },
     {
       "id": "cloudflare-workers-live",
@@ -1637,6 +1600,23 @@
       "monthly_total": 39
     },
     {
+      "id": "volcengine-agent-plan-small",
+      "name": "Small",
+      "currency": "CNY",
+      "monthly": 40,
+      "monthlyQuota": {
+        "amount": 20000,
+        "unit": "afp"
+      },
+      "introMonthly": 9.9,
+      "introMonths": 2,
+      "introEndsOn": "2027-03-31",
+      "source": "volcengine-agent-plan",
+      "publisher": "Volcengine Ark Agent Plan",
+      "sourceUrl": "https://www.volcengine.com/activity/agentplan",
+      "monthly_total": 40
+    },
+    {
       "id": "huawei-maas-token-plan-lite",
       "name": "Lite",
       "currency": "CNY",
@@ -1683,6 +1663,23 @@
       "monthly_total": 149
     },
     {
+      "id": "volcengine-agent-plan-medium",
+      "name": "Medium",
+      "currency": "CNY",
+      "monthly": 200,
+      "monthlyQuota": {
+        "amount": 100000,
+        "unit": "afp"
+      },
+      "introMonthly": 49.9,
+      "introMonths": 2,
+      "introEndsOn": "2027-03-31",
+      "source": "volcengine-agent-plan",
+      "publisher": "Volcengine Ark Agent Plan",
+      "sourceUrl": "https://www.volcengine.com/activity/agentplan",
+      "monthly_total": 200
+    },
+    {
       "id": "tencent-general-token-plan-pro",
       "name": "Pro",
       "currency": "CNY",
@@ -1714,6 +1711,20 @@
       "monthly_total": 399
     },
     {
+      "id": "volcengine-agent-plan-large",
+      "name": "Large",
+      "currency": "CNY",
+      "monthly": 500,
+      "monthlyQuota": {
+        "amount": 250000,
+        "unit": "afp"
+      },
+      "source": "volcengine-agent-plan",
+      "publisher": "Volcengine Ark Agent Plan",
+      "sourceUrl": "https://www.volcengine.com/activity/agentplan",
+      "monthly_total": 500
+    },
+    {
       "id": "tencent-general-token-plan-max",
       "name": "Max",
       "currency": "CNY",
@@ -1743,8 +1754,22 @@
       "publisher": "Huawei Cloud MaaS Token Plan",
       "sourceUrl": "https://support.huaweicloud.com/Token-plan-maas/tokenplan-maas-0001.html",
       "monthly_total": 799
+    },
+    {
+      "id": "volcengine-agent-plan-max",
+      "name": "Max",
+      "currency": "CNY",
+      "monthly": 1000,
+      "monthlyQuota": {
+        "amount": 500000,
+        "unit": "afp"
+      },
+      "source": "volcengine-agent-plan",
+      "publisher": "Volcengine Ark Agent Plan",
+      "sourceUrl": "https://www.volcengine.com/activity/agentplan",
+      "monthly_total": 1000
     }
   ],
   "default_winner_id": "openrouter-live-ambient--fp4",
-  "updated_at": "2026-12-05T14:42:52Z"
+  "updated_at": "2026-12-06T04:17:30Z"
 }

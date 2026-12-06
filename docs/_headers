@@ -58,5 +58,12 @@ https://kannmu-github-io.pages.dev/*
 /tools/spatial-soundfield/sw.js
   Cache-Control: no-cache
 
+# Revalidate native offline workers and their unbundled application modules.
+/tools/:tool/app/*
+  Cache-Control: no-cache
+
+/tools/:tool/sw.js
+  Cache-Control: no-cache
+
 /tools/text-file-merger/sw.js
   Cache-Control: no-cache

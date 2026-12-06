@@ -29,13 +29,14 @@ node scripts/tools/cli.mjs check
 
 在 `new` 和 `publish` 之间，在 `tool.json` 填写中英文 `copy`（名称和说明）和 `guide`（一句用途、一至三步），在 `main.js` 的 `mount()` 写业务。可添加 `style.css` 和 `assets/`；其他小模块可放在 `assets/` 并以相对路径导入。示例的复制、下载和图标已经用共用模块。不要从旧页面复制页眉或主题脚本。
 
+- 需要离线安装的原生工具在本地 `build.json` 声明 `{"driver":"native","offline":true}`，提供 `assets/install-192.png` 和 `assets/install-512.png`。发布器将应用放入 `app/`（保留相对导入，避免 CDN 对未哈希模块永久缓存），生成双语 manifest、限定本工具路径的 Service Worker，以及首屏后的安装逻辑。首次联网安装完成后可断网切换语言；新增共享外壳依赖时同步更新 `templates/native-offline.js`。浏览器按显式选择或首选语言选路由，不调用地理接口。
 - 默认生成英文 `/tools/<id>/` 和中文 `/tools/<id>/zh/`，共用 [standalone-tool](../../docs/_layouts/standalone-tool.html) 和一份业务模块。语言、主题、键盘跳转、SEO 与指南不由各工具实现。目录简称和用途仍可通过 `name`、`category`、`tags` 等字段配置。
 - `mount({ root, lang, report, copyText, createCopyFeedback, downloadFile, storage, icon })` 直接使用共用能力。`storage` 按工具 ID 隔离，只存普通偏好，不存密钥。
 - 新 Vite 或预构建工具优先接入 [localized-app](../../docs/_layouts/localized-app.html)；确实无法套用时，须显式设置 `{"driver":"prebuilt","shell":"custom"}`（或 `vite`），说明例外，并复用能复用的站点控件和服务。普通 `publish` 不覆盖受管外壳。
 - 通用交互和 CSS 放到 `docs/tools/shared/`；应用私有逻辑放在各自目录。工具按需加载自身代码，不从目录页拉取 Vue、Three.js 等大包。
 - `groups` 按主题排列大类；`subgroups` 定义各大类下的二级分类。为公开工具指定所属 `group` 和 `subgroup`（都是 ID），`category` 仍只是卡片上的用途标签。空分类不会出现在页面目录里。
 - 同一目录模板渲染工具与游戏。各类按更新时间挑出最近八项供「收起」控件使用；首次访问保留完整列表，站内筛选和浏览器查找都能看到所有条目。`tools` 仍按首次收录顺序排列，首页从末尾取最近发布的六项；重发已有工具不改变首次收录顺序。
-- 更新时间从已提交的发布页面、各语言版本、专属数据和模板自动生成。非惯例命名的专属文件可以用 `update_paths` 补充。更新快照时，现有批量任务会在同一次提交中同步日期；手动推送的工具改动最迟由下一次每日批量刷新补齐。无需单独提交或账号。
+- 更新时间从已提交的发布页面、各语言版本、专属数据和模板自动生成。**首次收录**时，按路径暂存工具产物后运行 `node scripts/tools/directory-dates.mjs --staged-at <本次发布的整秒UTC时间>` 并一并暂存日期；否则构建目录的 `updated_at` 会是 `null`，不符合公开接口。可将 `AGENT_DISCOVERY_SITE_DIR` 指向 Jekyll 构建目录并运行 `node --test scripts/agent-discovery.test.mjs` 复验。非惯例命名的专属文件可以用 `update_paths` 补充。更新快照时，现有批量任务会在同一次提交中同步日期；手动推送的工具改动最迟由下一次每日批量刷新补齐。无需单独提交或账号。
 - `unlisted` 中的工具不填 `group`，保留独立页面、旧入口和站点地图收录，但不出现在首页、工具目录和目录 JSON 中。
 - 数据驱动、需要静态首屏和独立双语索引的工具可使用 [standalone-tool 布局](../../docs/_layouts/standalone-tool.html) 与 Jekyll 数据，仍在同一工具清单注册。例：[AI Benchmark Scout](ai-benchmark/README.md)。这类页面随 Jekyll 发布，不需要 `cli.mjs publish`。
 - 用 `tool_shared_styles` 声明需要的公共样式（站内路径列表），可在 `docs/_config.yml` 为中英页面统一配置。布局先链接公共样式，再链接 `tool_css`，不用在 CSS 中写 `@import`。
@@ -46,6 +47,10 @@ node scripts/tools/cli.mjs check
 更新声场模块或样式后，递增 [Service Worker](../../docs/tools/spatial-soundfield/sw.js) 的 `CACHE` 版本。新增运行时模块也需列入 `SHELL`；录音不放入该列表，只在实际播放时缓存。替换已发布的录音时使用新文件名，同时更新声源映射及署名页。
 
 用 HTTPS 或 localhost 打开已构建的站点。在安装 Playwright 和 Chromium 的环境中执行 `python -B scripts/tools/spatial-soundfield-smoke.py http://127.0.0.1:4000`，也可加 `--channel msedge` 使用本机 Edge。测试会检查播放前不下载录音，再切断网络，从另一语言的页面恢复混音并验证录音解码与音轨输出。
+
+## 本地创作工具验收
+
+`node --test scripts/tools/local-studio.test.mjs` 验证发布产物的转盘词库与阻尼、日照、字形转曲、布尔、闭环填色、撤销及空间索引。构建 Jekyll 后，用 `python -X utf8 -B scripts/tools/local-studio-smoke.py <构建目录>` 验证三款工具：它启动临时回环 HTTP 服务，安装 PWA，清空浏览器 HTTP 缓存、断网、往返两个语言路由，并用真实画布及 IndexedDB 检查恢复。需 Python Playwright 与 Chromium，可用 `--tools dial`、`--tools skylight` 或 `--tools vector` 单独运行。完整包体积按双语 HTML、所有安装资源、公共外壳及 worker 逐文件 gzip 后相加；首屏画布、挂载完成与稳态帧率是不同指标。
 
 ## 公用复制反馈
 

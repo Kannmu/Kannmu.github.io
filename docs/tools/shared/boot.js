@@ -18,6 +18,7 @@ try {
     root, lang, report, copyText, downloadFile, storage: toolStorage(id), createCopyFeedback,
     icon: (name) => createToolIcon(root.dataset.toolIcons || '../shared/icons.svg', name),
   });
+  performance.mark(`kannmu:${id}:ready`);
 } catch (error) {
   report(lang === 'zh-CN' ? '工具加载失败，请刷新页面重试。' : 'The tool could not load. Refresh to try again.', 'error');
   console.error(error);
