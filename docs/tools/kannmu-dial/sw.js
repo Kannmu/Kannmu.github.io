@@ -6,7 +6,7 @@ sitemap: false
 const local = ["./app/app.js","./app/assets/core.mjs","./app/assets/en.mjs","./app/assets/feedback.mjs","./app/assets/install-192.png","./app/assets/install-512.png","./app/assets/instrument.mjs","./app/assets/motion.mjs","./app/assets/physics.mjs","./app/assets/zh.mjs","./app/style.css","./manifest.webmanifest","./manifest.zh.webmanifest"];
 const root = new URL('./', self.location.href);
 const prefix = `kannmu-offline:${root.pathname}:`;
-const name = `${prefix}6413332549699696:{{ site.time | date: '%s' }}`;
+const name = `${prefix}4e74ec9783c5708f:{{ site.time | date: '%s' }}`;
 const shared = [
   '../shared/boot.js?v={{ site.asset_versions.tool_boot_js }}', '../shared/runtime.js', '../shared/copy-feedback.mjs',
   '../shared/tool.css?v={{ site.asset_versions.tool_css }}', '../shared/tool-header.css?v={{ site.asset_versions.tool_header_css }}',
