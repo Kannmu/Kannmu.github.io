@@ -637,7 +637,21 @@ def scrollable_tool_tables(base, browser):
             expect(region).to_have_accessible_name(re.compile(r'\S+'))
             expect(region).to_have_attribute('tabindex', '0')
             expect(region).to_have_css('overflow-x', 'auto')
-            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), page.url
+            scroll_width, viewport_width = page.evaluate('[document.documentElement.scrollWidth, innerWidth]')
+            assert scroll_width <= viewport_width, (page.url, scroll_width, viewport_width)
+            if slug == 'ai-prices':
+                stamp = page.locator('.ap-date')
+                expect(stamp.locator('time')).to_have_attribute('datetime', re.compile(r'Z$'))
+                # A larger system font may make the label and UTC timestamp too wide for one line.
+                stamp_fits, page_fits = stamp.evaluate('''stamp => {
+                  const original = stamp.style.fontSize;
+                  stamp.style.fontSize = '25px';
+                  try {
+                    return [stamp.scrollWidth <= stamp.clientWidth + 1,
+                            document.documentElement.scrollWidth <= innerWidth];
+                  } finally { stamp.style.fontSize = original; }
+                }''')
+                assert stamp_fits and page_fits, (page.url, stamp_fits, page_fits)
             table = region.get_by_role('table')
             expect(table).to_be_visible()
             headers = table.get_by_role('columnheader')
