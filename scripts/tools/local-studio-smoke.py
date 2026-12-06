@@ -9,6 +9,7 @@ import mimetypes
 import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from math import cos, sin
 from pathlib import Path
 from urllib.parse import unquote
 from playwright.sync_api import sync_playwright
@@ -26,6 +27,141 @@ class Static(SimpleHTTPRequestHandler):
 
     def log_message(self, *_):
         pass
+
+
+def observe_dial(page):
+    page.evaluate('''() => {
+        const stage = document.querySelector('.kd-stage'), wheel = document.querySelector('#kd-wheel');
+        const phases = [stage.dataset.phase];
+        new MutationObserver(records => records.forEach((_, i) => {
+            const phase = records[i + 1]?.oldValue ?? stage.dataset.phase;
+            if (phase !== phases.at(-1)) phases.push(phase);
+        })).observe(stage, {attributeFilter: ['data-phase'], attributeOldValue: true});
+        window.dialSample = () => ({angle: parseFloat(wheel.style.transform.slice(7)), phases: [...phases]});
+    }''')
+    return page.evaluate('dialSample()')
+
+
+def assert_dial_still(page, expected):
+    # Let animation run; an immediate comparison alone would miss delayed movement.
+    actual = page.evaluate('''() => new Promise(resolve => {
+        let frames = 4;
+        function check() { if (--frames) requestAnimationFrame(check); else resolve(dialSample()); }
+        requestAnimationFrame(check);
+    })''')
+    assert actual == expected, (expected, actual)
+
+
+def rim_arc(box, start, travel):
+    x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+    for step in range(9):
+        angle = start + travel * step / 8
+        yield x + box['width'] * .4 * sin(angle), y - box['height'] * .4 * cos(angle)
+
+
+def assert_dial_motion(page, start, direction):
+    page.wait_for_function('''([start, direction]) => {
+        const {angle, phases} = dialSample();
+        return phases.at(-1) === 'turn' && (angle - start) * direction > .04;
+    }''', arg=[start, direction], timeout=1_500)
+
+
+def dial_offline(page, lang):
+    names = ['Tea', 'Café', '米饭']
+    roster = page.locator('#kd-list li > span:nth-child(2)')
+    state, result, remove = (page.locator(f'#kd-{key}') for key in ('state', 'result', 'remove'))
+    moving, picked, removed = ('转动中', '本次选中', '已移除') if lang == 'zh-CN' else ('In motion', 'Selected', 'Removed')
+    grip = page.locator('#kd-grip'); grip.scroll_into_view_if_needed()
+    box = grip.bounding_box(); assert box
+    arc = list(rim_arc(box, -.8, 1.6))
+    page.evaluate('''() => {
+        const data = new DataTransfer(); data.setData('text/plain', 'Tea、Café,米饭');
+        document.querySelector('#kd-grip').dispatchEvent(new ClipboardEvent('paste', {
+            clipboardData: data, bubbles: true, cancelable: true
+        }));
+    }''')
+    assert roster.all_text_contents() == names
+    initial = observe_dial(page)
+    assert initial['angle'] is not None and initial['phases'] == ['idle']
+
+    page.mouse.click(*arc[0])  # A stationary click on the rim is not a flick.
+    assert_dial_still(page, initial)
+    page.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+    page.mouse.down()  # A drag starting on the hub must not acquire the rim mid-gesture.
+    for point in arc:
+        page.mouse.move(*point)
+    page.mouse.up()
+    assert_dial_still(page, initial)
+    assert result.inner_text() == '—' and remove.is_hidden()
+
+    def flick(points):
+        page.mouse.move(*points[0]); page.mouse.down()
+        for point in points[1:]:
+            page.mouse.move(*point)
+        page.mouse.up()
+
+    flick(arc)
+    assert state.inner_text() == moving and remove.is_hidden()
+    assert_dial_motion(page, page.evaluate('dialSample().angle'), 1)
+    flick(arc[::-1])  # Grab and reverse the same turn while it is still coasting.
+    assert_dial_motion(page, page.evaluate('dialSample().angle'), -1)
+    page.wait_for_selector('.kd-stage[data-phase=picked]', timeout=6_000)
+    landed, stationary = result.inner_text(), page.evaluate('dialSample()')
+    assert stationary['phases'] == ['idle', 'turn', 'picked'], stationary
+    assert landed in names and state.inner_text() == picked
+    assert roster.all_text_contents() == names
+
+    remove.click()
+    assert roster.all_text_contents() == [name for name in names if name != landed]
+    assert result.inner_text() == landed and state.inner_text() == removed and remove.is_hidden()
+    assert_dial_still(page, {'angle': stationary['angle'], 'phases': ['idle', 'turn', 'picked', 'idle']})
+
+
+def dial_touch_and_feedback(browser, url):
+    # Chromium supplies the touch input; these APIs do not exercise physical hardware.
+    with browser.new_context(locale='en-US', has_touch=True, is_mobile=True,
+                             viewport={'width': 390, 'height': 844}) as ctx:
+        ctx.add_init_script('''(() => {
+            const phone = [], rumble = [];
+            const pad = {index: 0, connected: false, axes: [0], vibrationActuator: {
+                playEffect(type, options) { rumble.push([type, options]); return Promise.resolve('complete'); }
+            }};
+            Object.defineProperties(navigator, {
+                getGamepads: {value: () => [pad.connected ? pad : null]},
+                vibrate: {value: pattern => { phone.push(pattern); return true; }}
+            });
+            window.dialFeedback = {phone, rumble, pad};
+        })();''')
+        page = ctx.new_page(); errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.goto(url); page.bring_to_front()
+        grip = page.locator('#kd-grip'); grip.scroll_into_view_if_needed()
+        box = grip.bounding_box(); assert box
+        observe_dial(page)
+        cdp = ctx.new_cdp_session(page)
+        for i, (x, y) in enumerate(rim_arc(box, -.8, 1.6)):
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove' if i else 'touchStart',
+                                                  'touchPoints': [{'x': x, 'y': y}]})
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        assert_dial_motion(page, page.evaluate('dialSample().angle'), 1)
+        page.wait_for_selector('.kd-stage[data-phase=picked]', timeout=6_000)
+        assert page.evaluate('dialFeedback.phone.some(pattern => Array.isArray(pattern) && pattern[0] > 0)')
+
+        page.wait_for_function('document.hasFocus()', timeout=1_500)
+        start = page.evaluate('''() => {
+            const {pad} = dialFeedback;
+            pad.connected = true; pad.axes[0] = -.12;
+            window.dispatchEvent(new Event('gamepadconnected'));
+            return dialSample();
+        }''')
+        assert_dial_still(page, start)  # Stick noise near neutral must not start a turn.
+        page.evaluate('dialFeedback.pad.axes[0] = -.9')
+        assert_dial_motion(page, start['angle'], -1)
+        page.evaluate('dialFeedback.pad.axes[0] = 0')
+        page.wait_for_selector('.kd-stage[data-phase=picked]', timeout=6_000)
+        assert page.evaluate('''dialFeedback.rumble.some(([type, options]) =>
+            type === 'dual-rumble' && options.strongMagnitude > 0 && options.duration > 0)''')
+        assert not errors, errors
 
 
 def main():
@@ -83,11 +219,7 @@ def main():
                     page.wait_for_function("(id) => performance.getEntriesByName(`kannmu:kannmu-${id}:ready`).length > 0", arg=app)
                     assert page.locator('link[rel=manifest]').count() == 1
                     if app == 'dial':
-                        page.emulate_media(reduced_motion='reduce')
-                        page.evaluate('''() => {const d = new DataTransfer();d.setData('text/plain','Tea、Café,米饭');
-                            document.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}));}''')
-                        assert page.locator('#kd-list li').count() == 3
-                        page.locator('#kd-spin').click(); assert page.locator('#kd-result').inner_text() in ['Tea','Café','米饭']
+                        dial_offline(page, lang)
                     if app == 'vector':
                         if suffix:
                             page.locator('[data-cmd="tool:rect"]').click()
@@ -105,6 +237,8 @@ def main():
                 server.offline = False
                 assert not errors and not external, (app, errors, external)
                 ctx.close()
+                if app == 'dial':
+                    dial_touch_and_feedback(browser, origin + base)
                 ctx = browser.new_context(locale='zh-CN'); page = ctx.new_page(); page.goto(origin + base)
                 page.wait_for_url(origin + base + 'zh/'); ctx.close()
                 print(json.dumps({'tool': app, 'offline_languages': 2, 'private_app_gzip_bytes': budget,
