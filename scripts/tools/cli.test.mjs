@@ -176,6 +176,24 @@ test('local media survives a republish but cannot enter a new public build', (t)
   assert.equal(existsSync(join(web('retained-media'), 'assets', '_xiaohongshu')), false);
 });
 
+test('the tool README survives a republish and is accepted only at the installed tool root', (t) => {
+  const { app, web, run, metadata } = fixture(t);
+  run(['new', 'documented-tool']);
+  metadata('documented-tool');
+  const guide = join(web('documented-tool'), 'README.md');
+  const notes = '# Maintenance\r\n\r\nBuild and verify the tool.\r\n';
+  put(guide, notes);
+  run(['publish', 'documented-tool']);
+  assert.equal(read(guide), notes);
+  run(['check']);
+
+  put(join(app('documented-tool'), 'assets', 'README.md'), 'Build inputs cannot add maintenance guides.');
+  assert.match(run(['publish', 'documented-tool'], 1).stderr, /Unsupported build asset/);
+  assert.equal(read(guide), notes);
+  put(join(web('documented-tool'), 'assets', 'README.md'), 'A nested guide is outside the exclusion.');
+  assert.match(run(['check'], 1).stderr, /Unsupported build asset/);
+});
+
 test('allows gzip-compressed JSON snapshots without allowing other gzip archives', (t) => {
   const { app, web, run, metadata } = fixture(t);
   run(['new', 'snapshot-tool']);
