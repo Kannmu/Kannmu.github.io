@@ -3,7 +3,7 @@ const SKY_PI = 3.141592654;
 const SKY_TAU = 6.283185307;
 const PLANET_R = 6360000.;
 const AIR_TOP = 100000.;
-const SUN_IRRADIANCE = vec3f(8.7, 8.0, 7.0);
+const SUN_IRRADIANCE = vec3f(9.25, 8.32, 7.3);
 const MOON_IRRADIANCE = vec3f(0.017, 0.024, 0.039);
 const RAYLEIGH = vec3f(5.802, 13.558, 33.100)*1e-6;
 const OZONE = vec3f(0.650, 1.881, 0.085)*1e-6;
@@ -49,7 +49,7 @@ fn airUpDirection(mu:f32,phi:f32)->vec3f {
   return vec3f(cos(phi)*r,mu,sin(phi)*r);
 }
 fn airMapDirection(d:vec3f)->vec2f {
-  return vec2f(atan2(d.z,d.x+1e-20)/SKY_TAU+0.5, 0.5+0.5*sign(d.y)*sqrt(min(abs(d.y),1.)));
+  return vec2f(atan2(d.z,d.x+1e-20)/SKY_TAU+0.5, select(0.5-0.5*sqrt(min(abs(d.y),1.)),max(0.5+0.5/120.,0.5+0.5*sqrt(max(d.y,0.))),d.y>=0.));
 }
 fn airDirection(uv:vec2f)->vec3f {
   let y=uv.y*2.-1.;
@@ -92,6 +92,7 @@ fn skyRand(v:u32)->f32 {return f32(skyHash(v)>>8u)*(1./16777216.);}
 @group(${e}) @binding(4) var skyDiffuseTexture:texture_2d<f32>;
 @group(${e}) @binding(5) var skySpecularTexture:texture_2d<f32>;
 @group(${e}) @binding(6) var skyShadowSampler:sampler;
+@group(${e}) @binding(7) var skyCloudView:texture_2d<f32>;
 fn skyTransmittance(height:f32, mu:f32)->vec3f {
   // The shared sampler wraps azimuth; optical x must stay strictly inside its lookup edges.
   let h=clamp(height,0.,AIR_TOP-1.);
@@ -110,6 +111,12 @@ fn skyDiffuse(normal:vec3f)->vec3f {
 }
 fn skySpecular(direction:vec3f,roughness:f32)->vec3f {
   return textureSampleLevel(skySpecularTexture,skyLookupSampler,airMapDirection(direction),skyUnit(roughness)*SPEC_LAST_MIP).rgb;
+}
+fn sharpEnvironment(dir:vec3f,r:f32)->vec3f {
+ let z=dot(dir,f.forward.xyz);let uv=vec2f(.5)+vec2f(.5,-.5)*vec2f(dot(dir,f.right.xyz)/f.right.w,dot(dir,f.up.xyz))/(max(.001,z)*f.up.w);
+ let env=skySpecular(dir,r);if(z<=0.||any(uv<vec2f(0.))||any(uv>vec2f(1.))){return env;}
+ let c=textureSampleLevel(skyCloudView,skyLookupSampler,uv,0.);let edge=min(uv,1.-uv);
+ return mix(env,skyRadiance(dir)*(1.-c.a)+c.rgb,smoothstep(0.,.04,min(edge.x,edge.y))*(1.-smoothstep(.15,.43,r)));
 }
 fn skySunIrradiance(world:vec3f)->vec3f {
   return SUN_IRRADIANCE*skyTransmittance(max(world.y-f.misc.y,0.05),f.sun.y);

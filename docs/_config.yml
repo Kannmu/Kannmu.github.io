@@ -95,6 +95,9 @@ exclude:
     "package.json",
     "README.md",
     "README.zh.md",
+    # Per-page maintenance guides are Git-only, not website resources.
+    "tools/*/README.md",
+    "games/*/README.md",
     # Vite dev entry for the experimental portfolio app. It is not a publishable
     # page (it loads /src/main.js) and it collides with Portfolio.html on
     # case-insensitive filesystems. The built app lives in portfolio/dist/.

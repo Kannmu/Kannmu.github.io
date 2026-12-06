@@ -3,8 +3,8 @@ import { TAU, clamp, delta, wrap } from './core.mjs';
 export const DT = 1 / 120;
 export const TEETH = 40;
 const pitch = TAU / TEETH;
-const dryFriction = 1.9;
-const viscousFriction = 1.14;
+const dryFriction = 1.8;
+const viscousFriction = .73;
 const edgeStiffness = 6;
 
 export function trackFor(arcs) {
@@ -36,23 +36,27 @@ function edgeTorque(track, angle) {
 }
 
 export function stepWheel(rotor, track, drive = 0, shortCoast = false) {
-  const resistance = shortCoast ? 3.8 : 1;
+  const dry = shortCoast ? 7.22 : dryFriction;
+  const viscous = shortCoast ? 4.33 : viscousFriction;
   // The wheel has unit inertia. The bidirectional pawl and dividers oppose the
   // climb and return energy on descent. Dry friction can hold at any angle.
   const torque = drive + edgeTorque(track, rotor.angle) + .38 * Math.sin(TEETH * rotor.angle);
   const momentum = rotor.velocity + torque * DT;
-  rotor.velocity = Math.sign(momentum) * Math.max(0, Math.abs(momentum) - dryFriction * resistance * DT)
-    / (1 + viscousFriction * resistance * DT);
+  rotor.velocity = Math.sign(momentum) * Math.max(0, Math.abs(momentum) - dry * DT)
+    / (1 + viscous * DT);
   rotor.angle += rotor.velocity * DT;
 }
 
-export function applyStroke(rotor, displacement, seconds, grip) {
-  // Angular momentum transferred by a moving contact over the sample interval.
+export function applyStroke(rotor, displacement, seconds, grip, reduce = false) {
+  // Transfer signed angular momentum, with more leverage for deliberate flicks.
   const time = clamp(seconds, .004, .05);
-  const handSpeed = clamp(displacement / time, -42, 42);
-  const difference = (handSpeed - rotor.velocity) * (1 - Math.exp(-44 * grip * time));
+  const handSpeed = displacement / time;
+  const flick = reduce ? 0 : clamp((Math.abs(handSpeed) - 2.8) / 5.2, 0, 1);
+  const pushSpeed = clamp(handSpeed * (1 + flick * .9), -46, 46);
+  const difference = (pushSpeed - rotor.velocity) * (1 - Math.exp(-44 * grip * time));
   const impulse = 440 * grip * time;
   rotor.velocity += clamp(difference, -impulse, impulse);
+  return flick > .2;
 }
 
 export function gripTorque(rotor, contact) {

@@ -3,11 +3,12 @@
 <html lang="{{ page.lang | escape }}">
 <head>
   <meta charset="utf-8">
+  <link rel="icon" href="data:,">
   {% include static-tools/app-head.html %}
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#071016">
-  <script type="module" crossorigin src="{{ app_en | append: 'assets/index-mcp-a8bcd56a.js' | relative_url }}"></script>
-  <link rel="stylesheet" crossorigin href="{{ app_en | append: 'assets/index-Cj1_MDi-.css' | relative_url }}">
+  <script type="module" crossorigin src="{{ app_en | append: 'assets/index-DWujXwts.js' | relative_url }}"></script>
+  <link rel="stylesheet" crossorigin href="{{ app_en | append: 'assets/index-DgN_J9UV.css' | relative_url }}">
 </head>
 <body>
   <a class="skip-link" href="#controls">{% if world_zh %}跳到控制面板{% else %}Skip to controls{% endif %}</a>
@@ -28,12 +29,6 @@
     </section>
     <div id="status" class="visually-hidden" role="status" aria-live="polite"></div>
   </main>
-  <aside id="controls" class="drawer" aria-labelledby="controls-title" hidden>
-    <button id="close-controls" class="icon-button" type="button" aria-label="{% if world_zh %}关闭控制面板{% else %}Close controls{% endif %}">×</button>
-    <p class="eyebrow">KANNMU / WORLD</p>
-    <h2 id="controls-title">{% if world_zh %}世界控制{% else %}World controls{% endif %}</h2>
-    <p id="controls-guide" class="guide">{% if world_zh %}按 WASD 移动，拖动鼠标环顾四周。调整天气，观察它如何变化。{% else %}Move with WASD. Drag to look around. Change the weather and let the field settle.{% endif %}</p>
-    <div id="controls-mount"></div>
-  </aside>
+  <button hidden id="controls" type="button" aria-label="{% if world_zh %}世界控制{% else %}World controls{% endif %}" aria-haspopup="dialog">☷</button>
 </body>
 </html>

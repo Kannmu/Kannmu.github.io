@@ -97,6 +97,20 @@ test('stamps only staged changed snapshots; regenerating from the refresh commit
   assert.equal(r.git('status', '--porcelain'), 'M docs/_data/beta.json');
 });
 
+test('maintenance READMEs do not advance public update dates', t => {
+  const r = repo(t);
+  r.config([{ id: 'alpha' }, { id: 'beta', update_paths: ['docs/tools/alpha/'] }]);
+  r.save(day(1), {
+    'docs/tools/alpha/index.html': 'published alpha',
+    'docs/tools/beta/index.html': 'published beta',
+  });
+  const guide = 'docs/tools/alpha/README.md';
+  r.save(day(2), { [guide]: '# Maintenance' });
+  r.write(guide, '# Revised maintenance');
+  r.git('add', guide);
+  assert.deepEqual(r.generate('--staged-at', day(3)), { alpha: day(1), beta: day(1) });
+});
+
 test('uses when content lands on the publication branch and ignores unchanged staged files', t => {
   const r = repo(t);
   r.config([{ id: 'alpha' }, { id: 'beta' }]);
