@@ -784,25 +784,6 @@
       "default_high": 0.3
     },
     {
-      "id": "openrouter-live-makora--fp8",
-      "name": "Makora",
-      "route": "makora/fp8",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "currency": "USD",
-      "mode": "live",
-      "quantization": "fp8",
-      "rates": {
-        "input": 0.15,
-        "output": 0.8,
-        "cachedInput": 0.006
-      },
-      "source": "openrouter",
-      "publisher": "OpenRouter",
-      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.35,
-      "default_high": 0.35
-    },
-    {
       "id": "openrouter-live-ionstream",
       "name": "Ionstream",
       "route": "ionstream",
@@ -1304,6 +1285,26 @@
       "default_high": 1
     },
     {
+      "id": "openrouter-live-crusoe--fp8--fast",
+      "name": "Crusoe",
+      "route": "crusoe/fp8/fast",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "currency": "USD",
+      "mode": "live",
+      "tier": "priority",
+      "quantization": "fp8",
+      "rates": {
+        "input": 0.58,
+        "output": 2.4,
+        "cachedInput": 0.014
+      },
+      "source": "openrouter",
+      "publisher": "OpenRouter",
+      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
+      "default_low": 1.18,
+      "default_high": 1.18
+    },
+    {
       "id": "openrouter-live-baseten--fast",
       "name": "BaseTen",
       "route": "baseten/fast",
@@ -1771,5 +1772,5 @@
     }
   ],
   "default_winner_id": "openrouter-live-ambient--fp4",
-  "updated_at": "2026-12-06T14:41:35Z"
+  "updated_at": "2026-12-06T19:30:30Z"
 }
