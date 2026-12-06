@@ -1,5 +1,5 @@
-const VERSION = "f89d35ea8768c24f";
-const ASSETS = ["assets/index-9WrihAfV.css","assets/index-Y5m55sn6.js"];
+const VERSION = "74c207ce977f2d62";
+const ASSETS = ["assets/index-9WrihAfV.css","assets/index-BHrbpKC3.js"];
 const SITE = true;
 const prefix = `tactile-field:${self.registration.scope}:`;
 const cacheName = prefix + VERSION;
