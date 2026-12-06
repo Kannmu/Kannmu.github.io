@@ -200,12 +200,18 @@ def expanded_search_and_feeds(base, browser):
     page = context.new_page()
     terms = {
         '': [('CalcFlow', 'Tool', '/tools/calcflow/'), ('Infinite Castle', 'Game', '/games/infinite-castle/'),
+             ('Kannmu World', 'Tool', '/tools/kannmu-world/'),
              ('CAUPA', 'Portfolio', '/portfolio/#pf-caupa'), ('LaTeX', 'Article', '/en/trae-latex-academic-writing/')],
         '/zh': [('CalcFlow', '工具', '/tools/calcflow/zh/'), ('无限城', '游戏', '/games/infinite-castle/zh/'),
+                ('自然视听', '工具', '/tools/kannmu-world/zh/'),
                 ('CAUPA', '作品', '/zh/portfolio/#pf-caupa'), ('LaTeX', '文章', '/zh/2025/08/16/Trae-Latex-Academic-Writing/')],
     }
     for prefix, cases in terms.items():
         page.goto(base + prefix + '/')
+        world_target = '/tools/kannmu-world/' + ('zh/' if prefix else '')
+        world_card = page.locator(f'#recent-tools a[href="{world_target}"]')
+        expect(world_card.locator('h3')).to_have_text('Kannmu World｜自然视听' if prefix else 'Kannmu World')
+        assert world_card.get_attribute('lang') in (None, 'zh-CN' if prefix else 'en'), prefix
         page.locator('#searchOpen').click()
         for query, label, href in cases:
             page.locator('#search-input').fill(query)
@@ -619,6 +625,57 @@ def strata_courts_entry(base, browser):
         context.close()
 
 
+def world_fallback_navigation(base, browser):
+    root = base + '/tools/kannmu-world/'
+    for width, height, touch in ((1280, 850, False), (320, 568, True)):
+        context = browser.new_context(viewport={'width': width, 'height': height},
+                                      is_mobile=touch, has_touch=touch, service_workers='block')
+        context.add_init_script("""sessionStorage.setItem('kannmu:detected-language', 'en');
+            Object.defineProperty(navigator, 'gpu', {value: undefined});""")
+        page = context.new_page()
+        for suffix, other, lang, prefix in (('', 'zh/', 'en', ''), ('zh/', '', 'zh-CN', '/zh')):
+            page.goto(root + suffix, wait_until='load')
+            expect(page.locator('html')).to_have_attribute('lang', lang)
+            expect(page.locator('#start-card')).to_be_hidden()
+            expect(page.locator('#themeToggle')).to_have_count(1)
+            expect(page.locator('[data-tool-language]')).to_have_count(1)
+            card = page.locator('.world-card')
+            expect(card.locator('#unsupported')).to_be_visible()
+            expect(card.locator('h2')).to_contain_text('WebGPU')
+            if not touch:
+                page.keyboard.press('Tab')
+                skip = page.get_by_role('link', name='Skip to content' if not suffix else '跳到正文')
+                expect(skip).to_be_focused()
+                skip.press('Enter')
+                expect(page.locator('#app')).to_be_focused()
+                # Clear the skip fragment before checking the locale links themselves.
+                page.evaluate("history.replaceState(null, '', location.pathname)")
+            nav = card.get_by_role('navigation')
+            expect(nav.get_by_role('link')).to_have_count(3)
+            card_box = card.bounding_box()
+            assert card_box and card_box['x'] > 0 and card_box['x'] + card_box['width'] < width, (page.url, card_box)
+            for link in nav.get_by_role('link').all():
+                box = link.bounding_box()
+                assert box and 0 <= box['x'] and box['x'] + box['width'] <= width and box['height'] >= 44, (page.url, box)
+            expect(nav.locator('a.kt-brand')).to_have_attribute('href', prefix + '/')
+            language = nav.locator('[data-tool-language]')
+            if touch:
+                language.tap()
+            else:
+                language.press('Enter')
+            expect(page).to_have_url(root + other)
+            expect(card).to_be_visible()
+            nav.locator('[data-tool-language]').click()
+            expect(page).to_have_url(root + suffix)
+            back = nav.locator('a.kt-nav-link')
+            if touch:
+                back.tap()
+            else:
+                back.press('Enter')
+            expect(page).to_have_url(base + prefix + '/tools/')
+        context.close()
+
+
 def scrollable_tool_tables(base, browser):
     narrow = {'width': 320, 'height': 820}
     wide = {'width': 1280, 'height': 820}
@@ -637,7 +694,25 @@ def scrollable_tool_tables(base, browser):
             expect(region).to_have_accessible_name(re.compile(r'\S+'))
             expect(region).to_have_attribute('tabindex', '0')
             expect(region).to_have_css('overflow-x', 'auto')
-            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), page.url
+            scroll_width, viewport_width = page.evaluate('[document.documentElement.scrollWidth, innerWidth]')
+            assert scroll_width <= viewport_width, (page.url, scroll_width, viewport_width)
+            if slug == 'ai-prices':
+                expect(page.locator('link[href*="/tools/ai-prices/style.css"]')).to_have_attribute(
+                    'href', re.compile(r'/style\.css\?v=[0-9a-f]{12}$'))
+                expect(page.locator('script[src*="/tools/ai-prices/app.js"]')).to_have_attribute(
+                    'src', re.compile(r'/app\.js\?v=[0-9a-f]{12}$'))
+                stamp = page.locator('.ap-date')
+                expect(stamp.locator('time')).to_have_attribute('datetime', re.compile(r'Z$'))
+                # A larger system font may make the label and UTC timestamp too wide for one line.
+                stamp_fits, page_fits = stamp.evaluate('''stamp => {
+                  const original = stamp.style.fontSize;
+                  stamp.style.fontSize = '25px';
+                  try {
+                    return [stamp.scrollWidth <= stamp.clientWidth + 1,
+                            document.documentElement.scrollWidth <= innerWidth];
+                  } finally { stamp.style.fontSize = original; }
+                }''')
+                assert stamp_fits and page_fits, (page.url, stamp_fits, page_fits)
             table = region.get_by_role('table')
             expect(table).to_be_visible()
             headers = table.get_by_role('columnheader')
@@ -712,6 +787,7 @@ def main():
             games_and_tool_themes(args.url.rstrip('/'), browser)
             readable_game_guides(args.url.rstrip('/'), browser)
             strata_courts_entry(args.url.rstrip('/'), browser)
+            world_fallback_navigation(args.url.rstrip('/'), browser)
             scrollable_tool_tables(args.url.rstrip('/'), browser)
             benchmark_dialog(args.url.rstrip('/'), browser)
         finally:

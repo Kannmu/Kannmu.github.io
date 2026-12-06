@@ -430,6 +430,16 @@
       "id": "kannmu-world", "name": "Kannmu World", "group": "games", "subgroup": "simulators", "category": "Real-time nature", "mark": "KW",
       "machine": { "summary": "Explore a procedural world and calculate sun or moon position.", "context": "llms.txt" },
       "description": "Explore a real-time natural world where sunlight, weather, clouds, water, terrain and spatial sound move together.",
+      "copy": {
+        "name": "Kannmu World",
+        "description": "Explore a real-time natural world where sunlight, weather, clouds, water, terrain and spatial sound move together.",
+        "zh": {
+          "name": "Kannmu World｜自然视听",
+          "description": "在浏览器中探索实时生成的自然世界：阳光、天气、云、水面、地形与空间声音一同变化。",
+          "purpose": "自然模拟",
+          "access": "浏览器本地运行"
+        }
+      },
       "tags": ["WebGPU", "nature simulation", "procedural world", "spatial audio", "weather"], "access": "Runs locally in your browser",
       "localized_urls": { "zh-CN": "/tools/kannmu-world/zh/" }
     },
