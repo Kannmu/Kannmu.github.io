@@ -6,7 +6,49 @@
       "type": "skill-md",
       "description": "Read Kannmu’s public tools and games catalogs, find a tool’s dataset, or cite a published data snapshot.",
       "url": "./kannmu-public-data/SKILL.md",
-      "digest": "sha256:1d72013b620ef3bdb7a6ce0677e581a15232ff3206552009434f34ebaaf93506"
+      "digest": "sha256:bae42f6a551e3a116bf9c98a6d0baa771507af254ebe39730b63148dc4612e5d"
+    },
+    {
+      "name": "kannmu-ai-models",
+      "type": "skill-md",
+      "description": "Compare public AI benchmarks, model capabilities, deployment sizes, licenses, and subscription or API prices.",
+      "url": "./kannmu-ai-models/SKILL.md",
+      "digest": "sha256:50d888513fa314c2b3c321d3db35252f09ef0a4b1d1a738426d301c129c10e02"
+    },
+    {
+      "name": "kannmu-research-publishing",
+      "type": "skill-md",
+      "description": "Find journals, article processing charges, conference proceedings, DOI metadata, and retraction or correction notices.",
+      "url": "./kannmu-research-publishing/SKILL.md",
+      "digest": "sha256:124e1ad9bccaac0866a9c485a8092a77242160b7a4fa7250cc7b578793f22cce"
+    },
+    {
+      "name": "kannmu-travel-culture",
+      "type": "skill-md",
+      "description": "Plan China travel dates, weather, outdoor photo light, budgets and airports, and look up public-domain Chinese art.",
+      "url": "./kannmu-travel-culture/SKILL.md",
+      "digest": "sha256:262d7bc886daecd84685042a1bd39a78cf8587ebfd3800191b8449891a8c728b"
+    },
+    {
+      "name": "kannmu-imaging-creative",
+      "type": "skill-md",
+      "description": "Find local photo layout, automatic crop, vector and procedural design tools and their public model or camera-price data.",
+      "url": "./kannmu-imaging-creative/SKILL.md",
+      "digest": "sha256:88e5f0d1ad42443991df4aa365e585c738fe5034ec6a92ab3559c9fe7ef99f11"
+    },
+    {
+      "name": "kannmu-development",
+      "type": "skill-md",
+      "description": "Check AI SDK releases, Python wheel coverage, open-source adoption, and local file-merging formats.",
+      "url": "./kannmu-development/SKILL.md",
+      "digest": "sha256:263caeb46c9681b321e19d4cd1e09b5690d0e01db09ced981053cf43b07312c3"
+    },
+    {
+      "name": "kannmu-games-simulations",
+      "type": "skill-md",
+      "description": "Choose a browser game or simulation, build reproducible word decks, or inspect a historical replay or built-in choice pack.",
+      "url": "./kannmu-games-simulations/SKILL.md",
+      "digest": "sha256:24151d10e53d1d9557a3d27a397f00fb9bd0206c7020e760d98b48c1c8e18e42"
     }
   ]
 }

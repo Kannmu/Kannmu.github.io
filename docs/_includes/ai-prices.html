@@ -11,7 +11,7 @@
 <div class="ap" id="ai-prices" data-sprite="{{ sprite }}">
   <header class="ap-heading">
     <h1>{{ ui.title }}</h1>
-    {% if data.checkedAt %}<p class="ap-date"><span>{{ ui.checked }}</span> <time datetime="{{ data.checkedAt }}">{{ data.checkedAt | date: '%Y-%m-%d %H:%M' }} UTC</time></p>{% endif %}
+    {% if data.checkedAt %}<p class="ap-date"><span>{{ ui.checked }}</span> <time datetime="{{ data.checkedAt }}">{{ data.checkedAt | replace: 'T', ' ' | replace: 'Z', ' UTC' }}</time></p>{% endif %}
   </header>
   {% include tool-guide.html %}
 
@@ -65,10 +65,11 @@
         <tbody id="ap-rows">
           {% for row in rows limit: 12 %}{% assign market = data.markets | where: 'code', row.market | first %}
           <tr><td>{{ forloop.index }}</td><th scope="row">{{ market[lang_key] | escape }} <small>{{ row.market }}</small></th><td>{{ row.amount }} {{ row.currency }}</td><td>${{ row.usd | round: 2 }}</td><td><a class="ap-source" href="{{ row.source | escape }}" rel="noopener" target="_blank" title="{{ ui.source }}: {{ market[lang_key] | escape }}"><svg aria-hidden="true"><use href="{{ sprite }}#arrow-up-right"></use></svg><span class="ap-sr">{{ ui.source }}: {{ market[lang_key] | escape }}</span></a></td></tr>
-          {% else %}<tr><td colspan="5">{{ ui.noQuote }}</td></tr>{% endfor %}
+          {% endfor %}
         </tbody>
       </table>
     </div>
+    <p class="ap-muted" id="ap-empty" role="status"{% if rows.size > 0 %} hidden{% endif %}>{{ ui.noQuote }}</p>
     <div class="ap-table-foot"><span id="ap-results" aria-live="polite"></span><button id="ap-more" type="button" class="kt-button" hidden>{{ ui.more }}</button></div>
   </section>
 

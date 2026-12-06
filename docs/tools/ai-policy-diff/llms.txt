@@ -31,3 +31,5 @@ sitemap: false
 {%- assign provider = feed.providers | where: 'id', doc.providerId | first -%}
 - [{{ provider.name }}: {{ doc.title.en }}]({{ doc.url }}){% if doc.snapshotAt %}, saved {{ doc.snapshotAt | slice: 0, 10 }}{% endif %}.
 {% endfor %}
+
+{% include tool-query-context.txt id='ai-policy-diff' %}

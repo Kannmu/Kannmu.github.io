@@ -1,3 +1,4 @@
+import { choice, integer, snapshotQuery, text } from '../shared/data-query.mjs';
 import { copyText, toolStorage } from '../shared/runtime.js';
 import { createRequestBudget } from '../shared/request-budget.mjs';
 import { CAMPUS_INTERVAL, GLOBAL_INTERVAL, bestFree, boxNumber, fetchSnapshot, filterSites, isStale, matchingBox, recommendBox } from './core.mjs';
@@ -37,6 +38,25 @@ const budget = createRequestBudget({
   storage, locks: navigator.locks,
 });
 selections.set(campus, { site: params.get('station'), box: params.get('box') });
+
+snapshotQuery({
+  name: 'kannmu_seu_charging_search', description: 'Find suitable e-bike charging boxes in this page’s last loaded public campus snapshot. This does not refresh the feed.',
+  params: { campus: choice(campuses.keys()), query: text(), needed: integer(1, 4) },
+  fields: { site: 180, address: 160, box: 40, free: 'integer', busy: 'integer', fault: 'integer', unknown: 'integer', totalOutlets: 'integer' },
+  metadata: { campus: 40, availability: 20, observedAt: 32 },
+  context: ({ campus: id = campus }) => {
+    const snapshot = snapshots.get(id);
+    return { campus: id, availability: !snapshot ? 'not_loaded' : isStale(snapshot) || errors.has(id) ? 'stale' : 'reported',
+      observedAt: snapshot ? new Date(snapshot.timestamp).toISOString() : null };
+  },
+  select: ({ campus: id = campus, query = '', needed = 1 }) => {
+    const snapshot = snapshots.get(id);
+    return filterSites(snapshot?.sites ?? [], { query, needed, aliases: places[id] }).flatMap((site) => {
+      const match = recommendBox([site], needed, query);
+      return match ? [{ site: site.name, address: site.address, box: match.box.label, ...match.box.counts, totalOutlets: match.box.counts.total }] : [];
+    });
+  },
+});
 
 const svgNs = 'http://www.w3.org/2000/svg';
 const isolate = (value) => `\u2068${value}\u2069`;

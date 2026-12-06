@@ -2,12 +2,26 @@ const CACHE = 'kannmu-world-v3';
 self.addEventListener('install', (event) => { event.waitUntil(self.skipWaiting()); });
 self.addEventListener('activate', (event) => { event.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request).then((response) => {
-    if (response.ok && new URL(event.request.url).origin === self.location.origin) {
-      const copy = response.clone();
-      caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+  const request = event.request;
+  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+
+  const fetchAndCache = async () => {
+    const response = await fetch(request);
+    if (response.ok) {
+      const cache = await caches.open(CACHE);
+      await cache.put(request, response.clone());
     }
     return response;
-  }).catch(() => caches.match(event.request, { ignoreSearch: true }) || (event.request.mode === 'navigate' ? caches.match('./index.html') : Response.error()))));
+  };
+
+  if (request.mode === 'navigate') {
+    // Refresh navigations online so a cached shell does not pin old bundle URLs.
+    event.respondWith(fetchAndCache().catch(async () =>
+      await caches.match(request, { ignoreSearch: true }) ??
+      await caches.match('./index.html') ?? Response.error()
+    ));
+    return;
+  }
+  event.respondWith(caches.match(request).then((cached) => cached ?? fetchAndCache())
+    .catch(async () => await caches.match(request, { ignoreSearch: true }) ?? Response.error()));
 });

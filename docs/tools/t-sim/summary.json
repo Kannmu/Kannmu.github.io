@@ -1,0 +1,7 @@
+---
+layout: null
+sitemap: false
+permalink: /tools/t-sim/summary.json
+tool_id: t-sim
+---
+{% include tool-query-summary.json %}

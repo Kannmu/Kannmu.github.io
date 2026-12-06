@@ -1,0 +1,13 @@
+---
+layout: null
+sitemap: false
+permalink: /tools/zenmux-balance/llms.txt
+---
+# ZenMux Balance Monitor
+
+> View your own ZenMux usage and balances with your key; no account data is published.
+
+- [English tool]({{ '/tools/zenmux-balance/' | absolute_url }})
+- [简体中文]({{ '/tools/zenmux-balance/zh/' | absolute_url }})
+
+No site dataset is published for this tool.

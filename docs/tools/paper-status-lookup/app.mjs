@@ -1,3 +1,5 @@
+import { publicSnapshot, snapshotQuery, text as textParam } from '../shared/data-query.mjs';
+
 const FIELDS = ['title', 'journal_index', 'update_type_index', 'notice_date',
   'paper_doi', 'paper_pmid', 'notice_doi', 'notice_pmid'];
 const DOI = /^10\.[0-9]{4,}(?:\.[0-9]+)*\/[^\s\x00-\x1f\x7f]+$/;
@@ -53,27 +55,36 @@ function init(root) {
   const next = select('next');
   const examples = select('preview');
   const format = new Intl.NumberFormat(document.documentElement.lang);
-  let request, snapshot, titleKeys, matches = [], page = 0, currentSearch = 0;
+  let snapshot, matches = [], page = 0, currentSearch = 0;
 
-  function load() {
-    request ??= fetch(new URL('./data.json', import.meta.url))
-      .then(response => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return response.json();
-      })
-      .then(data => {
-        if (data.schema_version !== 1 || data.tool_id !== 'paper-status-lookup' ||
-            !Array.isArray(data.records) || data.record_count !== data.records.length ||
-            !Array.isArray(data.journals) || !Array.isArray(data.update_types) ||
-            !Array.isArray(data.record_fields) || data.record_fields.length !== FIELDS.length ||
-            !FIELDS.every((field, index) => data.record_fields[index] === field)) {
-          throw new Error('Unexpected snapshot format');
-        }
-        return data;
-      })
-      .catch(error => { request = undefined; throw error; });
-    return request;
+  const load = publicSnapshot(new URL('./data.json', import.meta.url), (data) => {
+    if (data.schema_version !== 1 || data.tool_id !== 'paper-status-lookup' ||
+        !Array.isArray(data.records) || data.record_count !== data.records.length || data.records.length > 250_000 ||
+        !Array.isArray(data.journals) || !Array.isArray(data.update_types) ||
+        !Array.isArray(data.record_fields) || data.record_fields.length !== FIELDS.length ||
+        !FIELDS.every((field, index) => data.record_fields[index] === field)) {
+      throw new Error('Unexpected snapshot format');
+    }
+    return data;
+  });
+  let readForPage;
+  let titleKeys;
+  function findNotices(data, query) {
+    if (query.field === 0) titleKeys ??= data.records.map(row => words(row[0]).join(' '));
+    return searchRecords(data.records, query, titleKeys);
   }
+  snapshotQuery({
+    name: 'kannmu_paper_status_lookup_search', description: 'Search public Retraction Watch records for retractions, corrections and other publication notices by DOI, PMID or title.',
+    params: { query: { ...textParam(320), minLength: 1 } }, required: ['query'],
+    fields: { title: 290, journal: 160, noticeType: 35, noticeDate: 16, paperDoi: 170, paperPmid: 'integer', noticeDoi: 170, noticePmid: 'integer' },
+    select: async ({ query: raw }, signal) => {
+      const query = parseQuery(raw);
+      if (!query) throw new TypeError('Enter a paper DOI, PMID or title keyword.');
+      const data = await load(signal);
+      return findNotices(data, query).map(([title, journal, kind, noticeDate, paperDoi, paperPmid, noticeDoi, noticePmid]) =>
+        ({ title, journal: data.journals[journal], noticeType: data.update_types[kind], noticeDate, paperDoi, paperPmid, noticeDoi, noticePmid }));
+    },
+  });
 
   function text(value, error = false) {
     message.hidden = false;
@@ -163,10 +174,10 @@ function init(root) {
     }
     if (!snapshot) text(zh ? '正在加载快照…' : 'Loading snapshot…');
     try {
-      snapshot = await load();
+      readForPage ??= load().catch((error) => { readForPage = undefined; throw error; });
+      snapshot = await readForPage;
       if (searchId !== currentSearch) return;
-      if (query.field === 0) titleKeys ??= snapshot.records.map(row => words(row[0]).join(' '));
-      matches = searchRecords(snapshot.records, query, titleKeys);
+      matches = findNotices(snapshot, query);
       page = 0;
       examples.hidden = true;
       if (matches.length) draw();

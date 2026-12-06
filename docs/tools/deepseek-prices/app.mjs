@@ -1,11 +1,29 @@
 import { DEFAULT_USAGE, rankApi } from './compare.mjs';
+import { choice, number, snapshotQuery } from '../shared/data-query.mjs';
 
 const page = document.querySelector('[data-deepseek-prices]');
 if (page) mount(page);
 
 function mount(root) {
   const find = selector => root.querySelector(selector);
-  const { api_offers: offers } = JSON.parse(find('[data-price-snapshot]').textContent);
+  const { api_offers: offers, updated_at: updatedAt } = JSON.parse(find('[data-price-snapshot]').textContent);
+  snapshotQuery({
+    name: 'kannmu_deepseek_prices_compare', description: 'Compare published DeepSeek V4.1 Flash 1017 API route prices and estimate costs without calling any paid API.',
+    params: { input: { ...number(0, 1000), description: 'Millions of input tokens.' }, output: { ...number(0, 1000), description: 'Millions of output tokens.' },
+      cached: { ...number(0, 100), description: 'Share of input tokens already cached, in percent.' }, currency: choice(['USD', 'CNY']),
+      mode: choice(new Set(offers.map((offer) => offer.mode))), period: choice(['off-peak', 'peak']),
+      source: choice(new Set(offers.map((offer) => offer.source))) },
+    fields: { id: 100, publisher: 70, name: 100, currency: 3, mode: 24, source: 200, schedule: 24,
+      inputPerMillion: 'number', cachedInputPerMillion: 'number', outputPerMillion: 'number', estimatedLow: 'number', estimatedHigh: 'number' },
+    metadata: { updatedAt: 32 }, context: () => ({ updatedAt }),
+    select: ({ limit, offset, ...usage }) => {
+      const settings = { ...DEFAULT_USAGE, ...usage };
+      if (settings.input + settings.output === 0) throw new RangeError('Set a positive input or output token count.');
+      return rankApi(offers, settings);
+    },
+    row: ({ offer, rates, low, high }) => ({ ...offer, inputPerMillion: rates.input, cachedInputPerMillion: rates.cachedInput,
+      outputPerMillion: rates.output, estimatedLow: low, estimatedHigh: high }),
+  });
   const labels = JSON.parse(find('[data-price-labels]').textContent);
   const form = find('[data-controls]');
   const input = name => form.elements.namedItem(name);

@@ -28,3 +28,5 @@ Choose topic, difficulty, round count and seed. With the same pool version and s
 - In a game, show only the assigned word to each player and reveal both words when the round ends.
 
 引用时请注明 Kannmu 和词库版本。JSON 和 CSV 都含中英两列词；一轮请固定使用同一种语言。
+
+{% include tool-query-context.txt id='undercover-pair-lab' %}

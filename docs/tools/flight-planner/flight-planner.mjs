@@ -1,3 +1,4 @@
+import { choice, snapshotQuery, text as textParam } from '../shared/data-query.mjs';
 import { createToolIcon, toolStorage } from '../shared/runtime.js?v=2';
 import { CURRENCIES, RADII, createIndex, externalSearch, fareKey, findPlaces, getPlan, localDate, placeName, sortByFare, validFare } from './planner.mjs';
 
@@ -463,6 +464,24 @@ try {
   const data = await response.json();
   if (!Array.isArray(data?.airports) || !data.airports.length) throw new Error('Empty or invalid airport dataset');
   index = createIndex(data);
+  snapshotQuery({
+    name: 'kannmu_flight_planner_search_airports', description: 'Resolve a city or airport name or IATA code to a place ID in the scheduled-service snapshot.',
+    params: { query: { ...textParam(90), minLength: 1 } }, required: ['query'],
+    fields: { id: 75, name: 140, kind: 10, code: 3, country: 3, airportCodes: 100 },
+    select: ({ query }) => findPlaces(index, query, index.entries.length),
+    row: (place) => ({ ...place, name: placeName(place, lang), airportCodes: place.codes.join(', ') }),
+  });
+  snapshotQuery({
+    name: 'kannmu_flight_planner_plan', description: 'Compare exact and nearby airport pairs using two place IDs, without fetching or exposing live fares or private price notes.',
+    params: { from: textParam(75, 'Origin place ID from the airport search.'), to: textParam(75, 'Destination place ID from the airport search.'),
+      radiusKm: { type: 'integer', enum: RADII }, group: choice(['exact', 'nearby', 'all']) }, required: ['from', 'to'],
+    fields: { from: 3, to: 3, fromKm: 'integer', toKm: 'integer', group: 10 },
+    select: ({ from, to, radiusKm = 0, group = 'all' }) => {
+      const plan = getPlan(index, from, to, radiusKm);
+      if (!plan) throw new RangeError('Select two distinct, valid airport or city IDs.');
+      return groups.filter((key) => group === 'all' || group === key).flatMap((key) => plan[key].map((pair) => ({ ...pair, group: key })));
+    },
+  });
   initForm();
   $('[data-fp-count]').textContent = number.format(index.airports.length);
   $('.fp-airport-count').hidden = false;

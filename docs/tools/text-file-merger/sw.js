@@ -2,14 +2,14 @@
 layout: null
 ---
 // Bump VERSION when the merger shell or an unversioned dependency changes.
-const VERSION = 3;
+const VERSION = 4;
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = `kannmu-text-file-merger:${BASE.pathname}:`;
 const PAGES = ['./', './zh/'].map((path) => new URL(path, BASE).href);
 const ASSETS = [
   './style.css', './app.mjs', './merge.mjs', './sort.mjs', './viewer.mjs', './offline.mjs',
   './manifest.webmanifest', './icon-192.png', './icon-512.png',
-  '../shared/runtime.js', '../shared/document-text.mjs', '../shared/document-word-output.mjs',
+  '../shared/runtime.js', '../shared/document-text.mjs', '../shared/document-word-output.mjs', '../shared/webmcp.mjs',
   '../shared/tool.css?v={{ site.asset_versions.tool_css }}',
   '../shared/tool-header.css?v={{ site.asset_versions.tool_header_css }}', '../shared/tool-guide.css',
   {{ site.tool_icon_path | relative_url | jsonify }},

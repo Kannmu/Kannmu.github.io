@@ -1,3 +1,4 @@
+import { choice, snapshotQuery, text } from '../shared/data-query.mjs';
 import { createCopyFeedback } from '../shared/copy-feedback.mjs';
 
 const FIELDS = ['q', 'series', 'year', 'area'];
@@ -129,6 +130,14 @@ async function enhance(root) {
     return;
   }
 
+  snapshotQuery({
+    name: 'kannmu_conference_proceedings_search', description: 'Find indexed DBLP computer science conference proceedings by series, year, area or keyword.',
+    params: { query: text(120), series: choice(index.series.keys()), year: { type: 'integer', enum: [...index.years].map(Number) }, area: choice(index.areas.keys()) },
+    fields: { series: 55, acronym: 45, year: 'integer', area: 80, title: 180, indexedPaperCount: 'integer', contentsUrl: 220, volumeUrl: 220 },
+    select: ({ query = '', year, series, area }) => filterRecords(index, { q: query, year: year == null ? '' : String(year), series, area }),
+    row: ({ record, info, area }) => ({ series: info.id, acronym: info.abbr, year: record.year, area, title: record.title,
+      indexedPaperCount: record.indexed_count, contentsUrl: record.toc_url, volumeUrl: record.volume_url }),
+  });
   const form = get('proceedings-form');
   const fields = Object.fromEntries(FIELDS.map((name) => [name, form.elements.namedItem(name)]));
   const language = document.querySelector('[data-tool-language]');

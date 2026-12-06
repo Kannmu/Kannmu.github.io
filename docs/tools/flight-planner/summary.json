@@ -1,0 +1,7 @@
+---
+layout: null
+sitemap: false
+permalink: /tools/flight-planner/summary.json
+tool_id: flight-planner
+---
+{% include tool-query-summary.json %}

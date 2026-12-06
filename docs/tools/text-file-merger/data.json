@@ -1,4 +1,5 @@
 {
+  "schema_version": 1,
   "id": "text-file-merger",
   "name": { "en": "Text File Merger", "zh-CN": "文本文件合并器" },
   "processing": "local-browser",

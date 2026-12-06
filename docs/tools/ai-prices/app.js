@@ -1,4 +1,5 @@
 import { downloadFile, syncToolLanguageLinks } from '../shared/runtime.js';
+import { boolean, choice, snapshotQuery, text } from '../shared/data-query.mjs';
 import { cohort, filterMarkets, median, platformCoverage, rate, selectPlatform } from './view-model.js';
 
 const get = (id) => document.getElementById(`ap-${id}`);
@@ -73,10 +74,34 @@ function marketTotal(count) {
   return lang === 'zh' ? `${value} 个地区` : `${value} ${count === 1 ? 'market' : 'markets'}`;
 }
 
+const cyclesAvailable = (plan, channel) => ['month', 'year', 'listed'].filter((cycle) =>
+  data.quotes.some((row) => row.plan === plan && row.channel === channel && row.cycle === cycle));
+const displayCurrencies = ['USD', 'EUR', 'GBP', 'CNY', 'JPY', 'CAD', 'AUD'];
+
+snapshotQuery({
+  name: 'kannmu_ai_prices_compare', description: 'Compare official public AI subscription prices across markets, purchase platforms and billing cycles.',
+  params: { plan: choice(plans.map(({ id }) => id)), channel: choice(['web', 'ios']), cycle: choice(['month', 'year', 'listed']),
+    currency: choice(displayCurrencies), query: text(), sort: choice(['asc', 'desc', 'name']), includeUnpriced: boolean },
+  fields: { plan: 60, channel: 8, cycle: 10, market: 16, marketName: 100, currency: 3, amount: 'number', listedAmounts: 90,
+    convertedPrice: 'number', convertedCurrency: 3, rank: 'integer', current: 'boolean', seenAt: 32, source: 200 },
+  select({ plan = 'gemini-pro', channel, cycle, currency = 'USD', query = '', sort = 'asc', includeUnpriced = false }) {
+    channel ??= selectPlatform(platformCoverage(data, plan));
+    const cycles = cyclesAvailable(plan, channel);
+    cycle ??= cycles[0] ?? 'month';
+    const group = cohort(data, { plan, channel, cycle, currency });
+    const offers = filterMarkets(data, group, { query, sort: cycle === 'listed' ? 'name' : sort, includeUnpriced }, lang)
+      .map((item) => ({ ...item, plan, channel, cycle, currency }));
+    if (!query.trim() && group.reference) offers.push({ row: group.reference, plan, channel, cycle, currency });
+    return offers;
+  },
+  row: ({ market, row, plan, channel, cycle, currency }) => ({ ...row, plan, channel, cycle,
+    market: market?.code, marketName: market?.[lang], listedAmounts: row?.amounts?.join(' / '),
+    convertedPrice: row?.converted, convertedCurrency: row?.converted != null ? currency : null }),
+});
+
 function filters() {
   const provider = data.providers.find(({ id }) => id === state.provider);
   state.plan = choose(get('plan'), provider.plans.map(({ id, name }) => [id, name]), state.plan);
-  const offerings = data.quotes.filter(({ plan }) => plan === state.plan);
   const coverage = platformCoverage(data, state.plan);
   state.channel = selectPlatform(coverage, state.channel);
   for (const button of platformButtons) {
@@ -86,10 +111,10 @@ function filters() {
     if (stats) button.querySelector('small').textContent =
       !stats.marketCount && stats.hasReference ? ui.reference : marketTotal(stats.marketCount);
   }
-  const cycles = ['month', 'year', 'listed'].filter((cycle) => offerings.some((row) => row.channel === state.channel && row.cycle === cycle));
+  const cycles = cyclesAvailable(state.plan, state.channel);
   if (!cycles.length) cycles.push('month');
   state.cycle = choose(get('cycle'), cycles.map((cycle) => [cycle, ui[cycle]]), state.cycle);
-  const currencies = ['USD', 'EUR', 'GBP', 'CNY', 'JPY', 'CAD', 'AUD'].filter((currency) => rate(data, currency));
+  const currencies = displayCurrencies.filter((currency) => rate(data, currency));
   state.currency = choose(get('currency'), currencies.map((currency) => [currency, currency]), state.currency);
   if (state.cycle === 'listed') get('currency').disabled = true;
   for (const button of root.querySelectorAll('[data-ap-provider]')) button.setAttribute('aria-pressed', button.dataset.apProvider === state.provider);
@@ -152,13 +177,9 @@ function renderTable(group) {
   reference = state.query.trim() ? null : group.reference;
   const body = visible.slice(0, state.limit).map(({ market, row }) => renderRow(market, row));
   if (reference) body.push(renderRow(null, reference, true));
-  if (!body.length) {
-    const row = element('tr');
-    const cell = element('td', state.query ? ui.empty : ui.noQuote, 'ap-empty');
-    cell.colSpan = listed ? 3 : 5;
-    row.append(cell);
-    body.push(row);
-  }
+  const empty = get('empty');
+  empty.hidden = body.length > 0;
+  if (!empty.hidden) empty.textContent = state.query ? ui.empty : ui.noQuote;
   get('rows').replaceChildren(...body);
   const shown = marketCount.format(Math.min(state.limit, visible.length));
   const total = marketCount.format(visible.length);

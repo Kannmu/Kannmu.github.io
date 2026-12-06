@@ -14,3 +14,9 @@ Markdown and Word can use file-name headings and normalize their heading levels.
 - [Output formats and merge options (JSON)]({{ '/tools/text-file-merger/data.json' | absolute_url }})
 
 File contents are processed in the browser. The public JSON describes the tool’s options; it does not contain input files or merged documents.
+
+{% include tool-query-context.txt id='text-file-merger' %}
+
+## Browser actions
+
+In a browser with WebMCP support: `kannmu_text_file_merger_merge` merges text documents supplied to the browser action; it does not enumerate visitor files.

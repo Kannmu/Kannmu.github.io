@@ -4,6 +4,7 @@ import { buildOutput, decodeInput, languageFor, lf, readStructured, textStats } 
 import { bindCardDrag } from './sort.mjs';
 import { createViewer } from './viewer.mjs';
 import './offline.mjs';
+import { registerWebMCP, schema } from '../shared/webmcp.mjs';
 
 const el = id => document.getElementById(`tm-${id}`);
 const board = el('board');
@@ -26,6 +27,27 @@ let pasteNumber = 0;
 let queue = Promise.resolve();
 let output;
 let updateTimer;
+
+registerWebMCP({
+  name: 'kannmu_text_file_merger_merge',
+  description: 'Merge supplied named text snippets in order with the same formatter as Text File Merger. Returns text only; does not read local files or download anything. For JSON and JSON Lines, use .json and .jsonl input names.',
+  inputSchema: schema({
+    files: { type: 'array', minItems: 1, maxItems: 8, items: schema({
+      name: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' }, text: { type: 'string', maxLength: 6000 },
+    }) },
+    format: { type: 'string', enum: ['md', 'txt', 'json', 'jsonl'] },
+    separator: { type: 'string', enum: ['blank', 'none', 'filename', 'comment', 'fence', 'custom'] },
+    template: { type: 'string', maxLength: 120 }, titleLevel: { type: 'integer', minimum: 0, maximum: 3 },
+    normalize: { type: 'boolean' }, smart: { type: 'boolean' }, newline: { type: 'string', enum: ['lf', 'crlf'] },
+  }, ['files', 'format']),
+  outputSchema: schema({ text: { type: 'string', maxLength: 16000 }, format: { type: 'string', enum: ['md', 'txt', 'json', 'jsonl'] } }),
+  execute({ files, format, separator = 'blank', template = '--- {name} ---', titleLevel = 2, normalize = true, smart = true, newline = 'lf' }) {
+    if (files.reduce((length, file) => length + file.text.length, 0) > 8000) throw new RangeError('Provide up to 8,000 UTF-16 code units in total.');
+    const records = files.map(({ name, text }) => ({ name, text: lf(text), json: readStructured(name, text) }));
+    const output = buildOutput(records, { format, separator, template, titleLevel, normalize: format !== 'txt' && normalize, smart, newline, bom: false });
+    return { text: output.text, format };
+  },
+});
 
 function displaySize(size) {
   if (size < 1024) return `${number.format(size)} B`;

@@ -157,10 +157,13 @@
           "name": { "type": "string" },
           "summary": { "$ref": "#/components/schemas/DirectoryLabel" },
           "access": { "$ref": "#/components/schemas/DirectoryLabel" },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "machine_summary": { "type": "string", "description": "Short machine-readable explanation of the tool and its resources." },
           "resources": {
             "type": "object",
             "properties": {
               "context": { "type": "string", "format": "uri" },
+              "overview": { "type": "string", "format": "uri", "description": "Compact data summary; consult data for complete filtering." },
               "data": { "type": "string", "format": "uri" },
               "csv": { "type": "string", "format": "uri" }
             }

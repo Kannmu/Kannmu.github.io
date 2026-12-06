@@ -1,6 +1,27 @@
 import {createRenderer} from './assets/renderer.js';
 import {printSVG, printPNG} from './assets/prints.js';
 import {sunPosition,clamp,soundStudio} from './assets/daylight.js';
+import { registerWebMCP, schema } from '../../shared/webmcp.mjs';
+
+const component = { type: 'number', minimum: -1, maximum: 1 };
+registerWebMCP({
+  name: 'kannmu_skylight_calculate_daylight',
+  description: 'Compute the approximate render lighting used by Skylight for a location and UTC time. Returns the light direction and day/night blend used in the scene, not sunrise or sunset times.',
+  inputSchema: schema({
+    latitude: { type: 'number', minimum: -89.9, maximum: 89.9 }, longitude: { type: 'number', minimum: -180, maximum: 180 },
+    timestamp: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$' },
+    utcOffsetMinutes: { type: 'integer', minimum: -720, maximum: 840, description: 'Local offset east of UTC in minutes, e.g. 480 for UTC+8. Default: 0.' },
+  }, ['latitude', 'longitude', 'timestamp']),
+  outputSchema: schema({ east: component, up: component, north: component, day: { type: 'number', minimum: 0, maximum: 1 }, night: { type: 'number', minimum: 0, maximum: 1 } }),
+  execute({ latitude, longitude, timestamp, utcOffsetMinutes = 0 }) {
+    const date = new Date(timestamp);
+    if (!Number.isFinite(date.getTime()) || date.toISOString().replace('.000Z', 'Z') !== timestamp || date.getUTCFullYear() < 1900) {
+      throw new RangeError('Provide a real calendar date from 1900 onward in UTC.');
+    }
+    const { sun: [east, up, north], day, night } = sunPosition(date, latitude, longitude, null, utcOffsetMinutes);
+    return { east, up, north, day, night };
+  },
+});
 
 const icons={page:'M9 5l-7 7 7 7M3 12h13m1-8h4v16h-4',rain:'M5 14a4 4 0 0 1-1-8 6 6 0 0 1 11-2 5 5 0 0 1 2 10H5 M7 17l-2 3m7-3-2 3m7-3-2 3',pause:'M8 5v14M16 5v14',play:'m8 5 11 7-11 7z',sliders:'M3 7h6m4 0h8M3 17h10m4 0h4M9 4v6m8 4v6',expand:'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6',camera:'M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',close:'M6 6l12 12M18 6 6 18',sun:'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2',focus:'M12 3c4 4 7 8 7 12a7 7 0 1 1-14 0c0-4 3-8 7-12z M9 16c.4 1.2 1.3 1.8 2.5 2',sound:'M3 9h4l5-4v14l-5-4H3z M16 8c3 2 3 6 0 8m3-11c5 4 5 10 0 14',mute:'M3 9h4l5-4v14l-5-4H3z M16 9l5 6m0-6-5 6',slat:'M4 7l16-3M4 12l16-3M4 17l16-3M4 22l16-3',pool:'M3 15V11a9 9 0 0 1 18 0v4M3 18q5-4 9 0t9 0M3 21q5-4 9 0t9 0',hall:'M3 20V4h18v16M7 19V8h10v11m-7-1v-7h4v7',window:'M4 20V4h16v16z M8 16V8h8v8z',clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 6v6l4 2',bell:'M4 14h16c-1 5-4 6-8 6s-7-1-8-6zM8 10l9-7',help:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M9 9c.4-3 6-3 6 0 0 2-3 2-3 5m0 3h.01'};
 const ico=(k)=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>`;

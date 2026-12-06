@@ -1,0 +1,28 @@
+---
+layout: null
+permalink: /.well-known/agent-skills/kannmu-ai-models/SKILL.md
+render_with_liquid: false
+sitemap: false
+---
+---
+name: kannmu-ai-models
+description: Compare public AI benchmarks, model capabilities, deployment sizes, licenses, and subscription or API prices.
+---
+
+# I Models
+
+Check whether the question is about ratings, capability, artifact size, licensing or actual billing. These sources answer different questions; never infer a model license or cost from a benchmark.
+
+- [Benchmark Scout: writing/coding ratings and default task cost](https://kannmu.top/tools/ai-benchmark/llms.txt)
+- [Modality Map: route input/output and listed capabilities](https://kannmu.top/tools/ai-modality-map/llms.txt)
+- [License Trail: linked base-model license and gates](https://kannmu.top/tools/model-license-trail/llms.txt)
+- [GGUF Size Planner: download totals and shards](https://kannmu.top/tools/gguf-size-planner/llms.txt)
+- [ONNX Payload: browser downloads and external weights](https://kannmu.top/tools/browser-onnx-payload/llms.txt)
+- [Subscription Prices: local prices, quote channels and billing cycles](https://kannmu.top/tools/ai-prices/llms.txt)
+- [DeepSeek Prices: exact-checkpoint token rates and plans](https://kannmu.top/tools/deepseek-prices/llms.txt)
+- [Incident Recovery: official status histories](https://kannmu.top/tools/ai-status-recovery/llms.txt)
+- [Policy Diff: dated vendor evidence](https://kannmu.top/tools/ai-policy-diff/llms.txt)
+
+Match deployment results by repository and version; match prices by plan, currency, billing period and channel. Use the context’s filter keys. For subscription ranking, do not mix iOS list prices and first-party web quotes. For incident timing, an unresolved row has no duration.
+
+Read [the tool catalog](https://kannmu.top/tools/catalog.json) for canonical resource URLs. If a static JSON snapshot is needed, follow the context and filter the full JSON locally. Return the original source URL, snapshot UTC date, and what the record count represents.

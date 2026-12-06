@@ -20,3 +20,5 @@ sitemap: false
 ## 简体中文
 
 按原币、预算或 ISSN 比较文章处理费。选择币种后，预算筛选和排序采用该币种所列最高 APC；其他费用和减免政策分别列出。引用时可注明 DOAJ CSV 版本与本站 UTC 快照时间。
+
+{% include tool-query-context.txt id='journal-apc-compare' %}

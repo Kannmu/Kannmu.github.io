@@ -1,0 +1,17 @@
+---
+layout: null
+sitemap: false
+permalink: /tools/calcflow/llms.txt
+---
+# CalcFlow
+
+> Calculate linked expressions locally in a reactive formula workspace.
+
+- [English tool]({{ '/tools/calcflow/' | absolute_url }})
+- [简体中文]({{ '/tools/calcflow/zh/' | absolute_url }})
+
+No site dataset is published for this tool.
+
+## Browser actions
+
+In a browser with WebMCP support: `calcflow_evaluate_expression({ expression })` evaluates a bounded standalone expression and returns `value`; it does not read or edit the workspace.

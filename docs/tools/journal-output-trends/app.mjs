@@ -1,3 +1,5 @@
+import { snapshotQuery, text as textParam } from '../shared/data-query.mjs';
+
 const SLOT_COUNT = 3;
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -139,6 +141,19 @@ function mount(root, data) {
   const collator = new Intl.Collator('en', { sensitivity: 'base' });
   const list = [...data.journals].sort((a, b) => collator.compare(a.title, b.title));
   const lookup = new Map(list.map((row) => [row.query_issn, row]));
+  const ranges = [...new Set([3, 5, data.years.length])].filter((value) => value <= data.years.length).sort((a, b) => a - b);
+  snapshotQuery({
+    name: 'kannmu_journal_output_trends_compare', description: 'Compare annual Crossref DOI article counts for selected journals by title, ISSN or field.',
+    params: { query: textParam(140, 'Title, alias or ISSN. Omit to compare the three default journals.'),
+      field: textParam(60, 'Exact subject field ID.'), years: { type: 'integer', enum: ranges } },
+    fields: { year: 'integer', issn: 12, title: 160, field: 65, articleCount: 'integer' },
+    select: ({ query = '', field, years = data.years.length }) => {
+      const journals = query || field ? list.filter((item) => (!field || item.field === field) && matchesJournal(item, query))
+        : data.default_journals.map((id) => lookup.get(id));
+      return publicationRows(data.years, journals, years).flatMap(({ year, counts }) => journals.map((item, i) =>
+        ({ year, issn: item.query_issn, title: item.title, field: item.field, articleCount: counts[i] })));
+    },
+  });
   const fieldNames = new Map(data.fields?.map((field) => [field.id, field[zh ? 'zh' : 'en']]));
   const format = new Intl.NumberFormat(zh ? 'zh-CN' : 'en');
   const dark = matchMedia('(prefers-color-scheme: dark)');
@@ -178,7 +193,7 @@ function mount(root, data) {
     status.textContent = text.summary(plottedJournals.length, plottedRows[0].year, plottedRows.at(-1).year);
   }
 
-  for (const length of [...new Set([3, 5, data.years.length])].filter((value) => value <= data.years.length).sort((a, b) => a - b)) {
+  for (const length of ranges) {
     range.append(element('option', `${data.years.at(-length)}–${data.years.at(-1)}`, { value: length }));
   }
   range.value = String(data.years.length);

@@ -1,3 +1,4 @@
+import { choice, publicSnapshot, snapshotQuery, text } from '../shared/data-query.mjs';
 import { createCopyFeedback } from '../shared/copy-feedback.mjs';
 
 const PAGE_SIZE = 20;
@@ -75,6 +76,22 @@ function isHttpLink(value) {
 
 function mount(root) {
   const $ = selector => root.querySelector(selector);
+  const readSnapshot = publicSnapshot(new URL('./data.json', import.meta.url), (data) => {
+    if (data.schema_version !== 1 || data.tool_id !== 'oa-journal-finder' || !Array.isArray(data.records) || !data.records.length || data.records.length > 50_000) throw new Error('Invalid directory');
+    return { data, index: indexJournals(data.records) };
+  });
+  snapshotQuery({
+    name: 'kannmu_oa_journal_finder_search', description: 'Find DOAJ-indexed open-access journals by title, ISSN, subject, language or APC status.',
+    params: { query: text(180, 'Journal title or ISSN.'), subject: text(100, 'Exact DOAJ subject name.'), language: text(80, 'Exact language name in English.'),
+      apc: choice(['none', 'priced', 'unknown']) },
+    fields: { id: 100, title: 180, online_issn: 12, print_issn: 12, publisher: 150, country: 80, apc_status: 15, journalUrl: 220, subjects: 200, languages: 80 },
+    select: async ({ query, subject, language, apc }, signal) => {
+      const { index } = await readSnapshot(signal);
+      return findJournals(index, { q: query, subject, language, apc });
+    },
+    row: (row) => ({ ...row, country: row.publisher_country, journalUrl: isHttpLink(row.journal_url) ? row.journal_url : null,
+      subjects: row.subjects.join('; '), languages: row.languages.join(', ') }),
+  });
   const zh = document.documentElement.lang === locale;
   const tr = (en, cn) => zh ? cn : en;
   const number = new Intl.NumberFormat(zh ? locale : 'en');
@@ -201,11 +218,9 @@ function mount(root) {
     status.hidden = false;
     status.textContent = tr('Loading the journal directory…', '正在加载期刊目录…');
     try {
-      const response = await fetch(new URL('./data.json', import.meta.url));
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const data = await response.json();
-      if (data.schema_version !== 1 || data.tool_id !== 'oa-journal-finder' || !data.records?.length) throw new Error('Invalid directory');
-      index = indexJournals(data.records);
+      const prepared = await readSnapshot();
+      const { data } = prepared;
+      index = prepared.index;
       fill('subject', index.flatMap(item => item.subjects), subjectName);
       fill('language', data.records.flatMap(row => row.languages), languageName);
       filter();

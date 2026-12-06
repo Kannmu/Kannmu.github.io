@@ -1,5 +1,6 @@
 import { downloadFile } from '../shared/runtime.js';
-import { csvCell, outdated, rankModels, settings, updateQuery } from './ranking.mjs';
+import { choice, integer, snapshotQuery, text } from '../shared/data-query.mjs';
+import { csvCell, defaults, gaps, outdated, rankModels, settings, updateQuery, views } from './ranking.mjs';
 
 const root = document.querySelector('[data-benchmark]');
 const by = (attr) => root.querySelector(`[data-${attr}]`);
@@ -22,6 +23,21 @@ async function load() {
 }
 
 function mount(snapshot) {
+  snapshotQuery({
+    name: 'kannmu_ai_benchmark_rank', description: 'Rank models by public writing or coding scores, or compare estimated API cost above a coding-score threshold.',
+    params: { view: choice(views), query: text(80),
+      inputThousands: { ...integer(1, 1000), description: 'Thousands of input tokens per task (default 10).' },
+      outputThousands: { ...integer(1, 1000), description: 'Thousands of output tokens per task (default 2).' },
+      codingGap: { type: 'integer', enum: gaps, description: 'Maximum coding-score points below the best model in value mode (default 8).' } },
+    fields: { id: 150, name: 140, maker: 80, rank: 'integer', writingRating: 'number', codingScore: 'number',
+      estimatedUsdPer100Tasks: 'number', inputUsdPerMillion: 'number', outputUsdPerMillion: 'number' },
+    metadata: { writingDate: 32, codingDate: 32, pricingDate: 32 },
+    context: () => ({ writingDate: snapshot.dates.writing, codingDate: snapshot.dates.coding, pricingDate: snapshot.dates.pricing }),
+    select: ({ view = defaults.view, query = '', inputThousands = defaults.input, outputThousands = defaults.output, codingGap = defaults.gap }) =>
+      rankModels(snapshot.models, { view, q: query.trim(), input: inputThousands, output: outputThousands, gap: codingGap }).rows,
+    row: ({ model, rank, cost }) => ({ id: model.id, name: model.name, maker: model.maker, rank, writingRating: model.writing?.rating,
+      codingScore: model.codingScore, estimatedUsdPer100Tasks: cost, inputUsdPerMillion: model.price?.input, outputUsdPerMillion: model.price?.output }),
+  });
   const current = settings(new URLSearchParams(location.search));
   const modeButtons = [...root.querySelectorAll('[data-mode]')];
   const languageLink = document.querySelector('[data-tool-language]');

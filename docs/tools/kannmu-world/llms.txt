@@ -1,0 +1,17 @@
+---
+layout: null
+sitemap: false
+permalink: /tools/kannmu-world/llms.txt
+---
+# Kannmu World
+
+> Explore a procedural world and calculate sun or moon position.
+
+- [English tool]({{ '/tools/kannmu-world/' | absolute_url }})
+- [简体中文]({{ '/tools/kannmu-world/zh/' | absolute_url }})
+
+No site dataset is published for this tool.
+
+## Browser actions
+
+In a browser with WebMCP support: `kannmu_world_celestial_position({ body, epochMs, latitude, longitude })` accepts sun or moon and returns angles in radians and distance in AU; phase and illumination are null for the sun.

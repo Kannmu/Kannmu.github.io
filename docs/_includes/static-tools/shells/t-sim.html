@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
-    <script type="module" crossorigin src="{{ app_en | append: 'assets/index-047fe2c1.js' | relative_url }}"></script>
+    <script type="module" crossorigin src="{{ app_en | append: 'assets/index-mcp-c09d17ea.js' | relative_url }}"></script>
     <link rel="stylesheet" crossorigin href="{{ app_en | append: 'assets/index-D6GW1KmA.css' | relative_url }}">
     <link rel="stylesheet" href="{{ '/tools/shared/tool-guide.css' | relative_url }}">
     <link rel="stylesheet" href="{{ app_en | append: 'readability.css' | relative_url }}">
@@ -20,5 +20,6 @@
     {% include tool-header.html lang=page.lang en_url=app_en zh_url=app_zh minimal=true %}
     {% include static-tools/t-sim-header.html %}
     <div id="app"></div>
+    {% if page.lang == 'zh-CN' %}{% include tool-no-script.html heading='T-Sim 做 T 训练场' %}{% else %}{% include tool-no-script.html heading='T-Sim Trading Simulator' %}{% endif %}
   </body>
 </html>

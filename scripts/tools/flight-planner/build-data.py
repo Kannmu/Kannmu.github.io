@@ -28,6 +28,8 @@ OUTPUT = Path(__file__).resolve().parents[3] / 'docs/tools/flight-planner'
 RAW = 'https://raw.githubusercontent.com'
 # Official OurAirports daily export. Terms: https://ourairports.com/data/
 AIRPORT_SOURCE = 'https://ourairports.com/data/'
+# First publication of this pinned export in the local planner, not an upstream update timestamp.
+AIRPORT_PUBLISHED_AT = '2026-11-30T06:20:44Z'
 AIRPORT_CSV = (
     f'{RAW}/davidmegginson/ourairports-data/a72143c0bce3040286c5fef33d944bb083277d21/airports.csv',
     '50cce6903579b47937c293027b9e20777e2cf254991e92b977d190737bfc025d',
@@ -104,7 +106,8 @@ def build_airports(data):
     if len(rows) != EXPECTED_AIRPORT_COUNT or missing:
         raise ValueError(f'Expected {EXPECTED_AIRPORT_COUNT} unique airports, got {len(rows)}; '
                          f'missing required codes: {", ".join(sorted(missing)) or "none"}')
-    return (json.dumps({'source': AIRPORT_SOURCE, 'airports': rows}, ensure_ascii=False,
+    return (json.dumps({'schema_version': 1, 'published_at': AIRPORT_PUBLISHED_AT,
+                        'source': AIRPORT_SOURCE, 'airports': rows}, ensure_ascii=False,
                        separators=(',', ':'), allow_nan=False) + '\n').encode('utf-8')
 
 

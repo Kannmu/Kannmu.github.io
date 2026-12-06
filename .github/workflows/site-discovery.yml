@@ -19,6 +19,8 @@ on:
       - 'scripts/site-sw.test.mjs'
       - 'scripts/site-locale.test.mjs'
       - 'scripts/site-webmcp.test.mjs'
+      - 'scripts/data-webmcp.test.mjs'
+      - 'scripts/tool-static-overviews.mjs'
       - 'scripts/markdown-negotiation.test.mjs'
       - 'scripts/site-mcp.test.mjs'
       - 'scripts/agent-discovery.test.mjs'
@@ -49,6 +51,8 @@ on:
       - 'scripts/site-sw.test.mjs'
       - 'scripts/site-locale.test.mjs'
       - 'scripts/site-webmcp.test.mjs'
+      - 'scripts/data-webmcp.test.mjs'
+      - 'scripts/tool-static-overviews.mjs'
       - 'scripts/markdown-negotiation.test.mjs'
       - 'scripts/site-mcp.test.mjs'
       - 'scripts/agent-discovery.test.mjs'
@@ -156,7 +160,7 @@ jobs:
           SITE_MCP_BUILD_DIR: _site
         run: |
           node --test scripts/site-locale.test.mjs scripts/article-search.test.mjs scripts/site-sw.test.mjs \
-            scripts/site-webmcp.test.mjs scripts/markdown-negotiation.test.mjs \
+            scripts/site-webmcp.test.mjs scripts/data-webmcp.test.mjs scripts/markdown-negotiation.test.mjs \
             scripts/site-mcp.test.mjs scripts/agent-discovery.test.mjs \
             scripts/tools/undercover-pair-lab.test.mjs
       - name: Check repository and Pages artifact

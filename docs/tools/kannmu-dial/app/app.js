@@ -1,6 +1,44 @@
-import {TAU,wrap,delta,clamp,clean,split,library,fresh,valid,geometry,atPointer,hashPack,hashRead,adjustBoundary} from './assets/core.mjs';
+import {TAU,wrap,delta,clamp,clean,split,library,filterPool,fresh,valid,geometry,atPointer,hashPack,hashRead,adjustBoundary} from './assets/core.mjs';
 import {DT,trackFor,crossings,nextSpeed,restingAngle,buttonLaunch} from './assets/physics.mjs';
 import {face,finishes,feedbackDevice} from './assets/instrument.mjs';
+import { pageOf, registerWebMCP, schema } from '../../shared/webmcp.mjs';
+
+const shortLabel = { type: 'string', minLength: 1, maxLength: 64 };
+registerWebMCP({
+  name: 'kannmu_dial_simulate_spin',
+  description: 'Simulate where a Kannmu Dial spin stops for supplied choices, weights, starting angle and speed. Does not move the open wheel or read saved choices.',
+  inputSchema: schema({
+    choices: { type: 'array', minItems: 2, maxItems: 12, items: schema({ label: shortLabel, weight: { type: 'number', minimum: .001, maximum: 10000 } }) },
+    angle: { type: 'number', minimum: -TAU, maximum: TAU, description: 'Starting wheel rotation in radians.' },
+    speed: { type: 'number', minimum: -35, maximum: 35, description: 'Starting angular speed in radians per second.' },
+  }, ['choices', 'speed']),
+  outputSchema: schema({ selected: shortLabel, index: { type: 'integer', minimum: 0, maximum: 11 }, angle: { type: 'number' } }),
+  execute({ choices, angle = 0, speed }) {
+    const dial = valid({ v: 1, items: choices.map(({ label, weight }) => ({ n: label, w: weight })) });
+    if (!dial) throw new TypeError('Give each choice a distinct, non-empty label.');
+    const arcs = geometry(dial.items), stopped = restingAngle(trackFor(arcs), angle, speed), index = atPointer(arcs, stopped);
+    return { selected: dial.items[index].n, index, angle: wrap(stopped) };
+  },
+});
+
+function registerLibrary(scenes, doc) {
+  registerWebMCP({
+    name: 'kannmu_dial_list_choices',
+    description: 'List built-in choices for one Kannmu Dial scenario in the current page language. Delivery tags may be combined; they do not apply to other scenarios.',
+    inputSchema: schema({
+      scene: { type: 'string', enum: scenes.map(({id}) => id), description: 'Built-in scenario ID.' },
+      tags: { type: 'array', maxItems: 4, items: { type: 'string', enum: ['n', 'l', 'b', 's'] }, description: 'Delivery only: n not spicy, l light, b low cost, s with soup.' },
+      limit: { type: 'integer', minimum: 1, maximum: 25 }, offset: { type: 'integer', minimum: 0 },
+    }, ['scene']),
+    outputSchema: schema({
+      total: { type: 'integer' }, offset: { type: 'integer' }, limit: { type: 'integer' }, returned: { type: 'integer' }, nextOffset: { type: ['integer', 'null'] },
+      rows: { type: 'array', maxItems: 25, items: { type: 'string', maxLength: 120 } },
+    }),
+    execute({ scene, tags = [], limit, offset }) {
+      return pageOf(filterPool(scenes.find(s => s.id === scene), tags), { limit, offset });
+    },
+  }, { document: doc });
+}
 
 export async function mount({root,lang,storage,report,icon,createCopyFeedback}) {
   const zh=lang==='zh-CN', t=(en,cn)=>zh?cn:en;
@@ -52,7 +90,7 @@ export async function mount({root,lang,storage,report,icon,createCopyFeedback}) 
   const clone=items=>items.map(i=>({...i}));
   let dial,items=[],arcs=[],track=[],angle=0,phase='idle',result=-1,editing=false,out=[],mode='pick',lastOut='',capacity=8,tags=[],gesture=null,frame=0,vel=0,carry=0,lastTime=0,pawl=0,spring=0,springVel=0,target=0;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-  const filterPool=(s,filters)=>s.entries.filter(e=>s.id!=='delivery'||filters.every(k=>e.tags.includes(k))).map(e=>e.name);
+  registerLibrary(scenes, doc);
   function pick(s,n,filters=[],avoid=[]){const pool=filterPool(s,filters);return ['people','coin','dice','yes'].includes(s.id)?pool.slice(0,n).map(n=>({n,w:1})):fresh(pool,n,avoid);}
   function fromScene(s,n=capacity,filters=[],avoid=[]){return {v:1,title:s.title,scene:s.id,items:pick(s,n,filters,avoid)};}
   function layout(){arcs=geometry(items);track=trackFor(arcs);renderer.update(arcs,prefs.skin);}

@@ -31,3 +31,5 @@ permalink: /tools/camera-prices/llms.txt
 - [Tech Afterlife Retro Tech Price Index](https://techafterlife.com/price-index/): vintage digital compacts, CC BY 4.0.
 - [lastroll Used Price Index](https://lastroll.co/prices/): used film cameras, CC BY 4.0. Publishes a price range without a transaction median.
 - [2024 Xianyu archive]({{ '/Data/Data.json' | absolute_url }}) · [Official Xianyu service-partner documentation](https://open.goofish.com/doc/development/dev/server.html).
+
+{% include tool-query-context.txt id='camera-prices' %}

@@ -20,3 +20,5 @@ sitemap: false
 ## 简体中文
 
 按期刊名、ISSN、学科、投稿语言及文章处理费状态筛选 DOAJ 期刊。学科筛选使用 DOAJ 学科的一级分类；投稿语言是期刊接受的稿件语言。引用时可注明 DOAJ CSV 版本与本站 UTC 快照时间。
+
+{% include tool-query-context.txt id='oa-journal-finder' %}

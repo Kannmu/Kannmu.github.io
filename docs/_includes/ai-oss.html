@@ -17,7 +17,7 @@
     </div>
     <a class="oss-snapshot" href="#method">
       <span class="oss-snapshot-label"><i aria-hidden="true"></i>{{ c.snapshot }}</span>
-      <time datetime="{{ snapshot.asOf }}">{{ snapshot.asOf | default: '—' }}</time>
+      <time datetime="{{ snapshot.asOf }}">{{ snapshot.asOf | replace: 'T', ' ' | replace: 'Z', ' UTC' | default: '—' }}</time>
       <svg aria-hidden="true"><use href="{{ icons }}#arrow-up-right"></use></svg>
     </a>
   </header>
@@ -109,12 +109,11 @@
             <td>{% if row.weeklyDownloads != nil %}{{ row.weeklyDownloads }}{% else %}<span aria-label="{{ c.no_data }}">—</span>{% endif %}</td>
             <td>{% if row.issues.rate != nil %}{{ row.issues.rate }}%{% else %}<span aria-label="{{ c.no_data }}">—</span>{% endif %}</td>
           </tr>
-          {% else %}
-          <tr><td colspan="6" class="oss-empty-row">{{ c.no_snapshot }}</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
+    <p class="oss-empty-row" data-oss-empty role="status"{% if snapshot.projects.size > 0 %} hidden{% endif %}>{{ c.no_snapshot }}</p>
   </section>
 
   <section class="oss-method" id="method" aria-labelledby="oss-method-heading">

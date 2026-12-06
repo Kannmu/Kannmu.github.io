@@ -1,0 +1,78 @@
+{%- include tool-query-values.liquid -%}
+{%- assign query_data_url = query_base | append: query_tool.machine.data | absolute_url -%}
+{
+  "schema_version": 1,
+  "tool_id": {{ query_id | jsonify }},
+  "snapshot_utc": {{ query_date | jsonify }},
+  "data_schema_version": {{ query_schema | jsonify }},
+  "record_count": {{ query_count | jsonify }},
+  "record_unit": {{ query_unit | jsonify }},
+  "data_url": {{ query_data_url | jsonify }},
+  "context_url": {{ query_base | append: query_tool.machine.context | absolute_url | jsonify }},
+  "query": {"mode": "local-filter", "fields": {{ query_spec.filter | jsonify }}, "zero_vs_unknown": {{ query_spec.missing | jsonify }}{% if query_spec.browser_actions %}, "webmcp": {{ query_spec.browser_actions | jsonify }}{% endif %}},
+  {%- if query_static %}
+  "aggregates": {{ query_static.aggregates | jsonify }},
+  "enums": {{ query_static.enums | jsonify }},
+  "top_items": {{ query_static.top_items | jsonify }}
+  {%- else -%}
+  {%- case query_id -%}
+    {%- when 'ai-prices' %}
+  "aggregates": {"markets": {{ query_data.markets.size }}, "history_records": {{ query_data.history.size }}, "collection": {{ query_data.coverage | jsonify }}},
+  "enums": {"plan": {{ query_data.quotes | map: 'plan' | uniq | sort | jsonify }}, "market": {{ query_data.quotes | map: 'market' | uniq | compact | sort | jsonify }}, "channel": {{ query_data.quotes | map: 'channel' | uniq | sort | jsonify }}, "cycle": {{ query_data.quotes | map: 'cycle' | uniq | sort | jsonify }}},
+  "top_items": {{ query_data.providers | map: 'name' | jsonify }}
+    {%- when 'ai-benchmark' %}
+  "aggregates": {"source_dates": {{ query_data.dates | jsonify }}, "makers": {{ query_data.models | map: 'maker' | uniq | size }}},
+  "enums": {"maker": {{ query_data.models | map: 'maker' | uniq | compact | sort | jsonify }}, "measures": ["writing", "coding", "webdev", "defaultCost"]},
+  "top_items": {{ query_data.leaders | jsonify }}
+    {%- when 'ai-policy-diff' %}
+  "aggregates": {"documents": {{ query_data.documents.size }}, "providers": {{ query_data.providers.size }}, "poll_hours": {{ query_data.cadenceHours }}},
+  "enums": {"providerId": {{ query_data.providers | map: 'id' | jsonify }}, "category": {{ query_data.documents | map: 'category' | uniq | sort | jsonify }}, "kind": {{ query_data.events | map: 'kind' | uniq | sort | jsonify }}},
+  "top_items": [{% for event in query_data.events limit: 5 %}{"id": {{ event.id | jsonify }}, "observedAt": {{ event.observedAt | jsonify }}, "category": {{ event.category | jsonify }}, "sourceUrl": {{ event.sourceUrl | jsonify }}, "summary": {{ event.summary.en | jsonify }}}{% unless forloop.last %}, {% endunless %}{% endfor %}]
+    {%- when 'ai-modality-map' %}
+      {%- assign modality_cells = query_data.rows | map: 'cells' -%}
+      {%- assign modality_ranked = modality_cells | where_exp: 'row', 'row.context_tokens' | sort: 'context_tokens' | reverse %}
+  "aggregates": {"metrics": {{ query_data.metrics | jsonify }}, "chart": {{ query_data.chart | jsonify }}},
+  "enums": {"input_modalities": {{ modality_cells | map: 'input_modalities' | uniq | compact | sort | jsonify }}, "output_modalities": {{ modality_cells | map: 'output_modalities' | uniq | compact | sort | jsonify }}, "catalog_status": {{ modality_cells | map: 'catalog_status' | uniq | compact | sort | jsonify }}},
+  "top_items": [{% for row in modality_ranked limit: 5 %}{"route": {{ row.route | jsonify }}, "context_tokens": {{ row.context_tokens | jsonify }}}{% unless forloop.last %}, {% endunless %}{% endfor %}]
+    {%- when 'camera-prices' %}
+  "aggregates": {"market_observations": {{ query_live_count }}, "archive_points": {{ query_archive_count }}, "models_with_market_observations": {{ query_data.models.size }}, "archive_models": {{ query_data.archive.series.size }}, "source_status": {{ query_data.sources | jsonify }}},
+  "enums": {"market": ["us-sold", "cn-sold", "cn-ask", "cn-archive"]},
+  "top_items": [{% for model in query_data.models limit: 5 %}{{ model[0] | jsonify }}{% unless forloop.last %}, {% endunless %}{% endfor %}]
+    {%- when 'china-trip-weather' %}
+  "aggregates": {"city_count": {{ query_data.cities.size }}, "coverage_start": {{ query_data.coverage_start | jsonify }}, "coverage_end": {{ query_data.coverage_end | jsonify }}},
+  "enums": {"city_id": {{ query_data.cities | map: 'id' | jsonify }}, "month": [1,2,3,4,5,6,7,8,9,10,11,12]},
+  "top_items": {{ query_data.default_comparison | jsonify }}
+    {%- when 'china-photo-light' %}
+      {%- assign light_sample = query_data.days[query_data.dates.first] -%}
+      {%- assign light_city = query_data.cities.first.id %}
+  "aggregates": {"city_count": {{ query_data.cities.size }}, "sample_date_count": {{ query_data.dates.size }}, "timezone": {{ query_data.timezone | jsonify }}},
+  "enums": {"date": {{ query_data.dates | jsonify }}, "city_id": {{ query_data.cities | map: 'id' | jsonify }}},
+  "top_items": [{"city_id": {{ light_city | jsonify }}, "date": {{ query_data.dates.first | jsonify }}, "events": {{ light_sample[light_city] | jsonify }}}]
+    {%- when 'web-slop-index' %}
+  "aggregates": {"start": {{ query_data.start | jsonify }}, "through": {{ query_data.through | jsonify }}, "week_counts": {
+    {%- for source in query_data.sources %}{{ source.id | jsonify }}: {{ source.weeks.size }}{% unless forloop.last %}, {% endunless %}{% endfor %}}},
+  "enums": {"source": {{ query_data.sources | map: 'id' | jsonify }}, "marker": {{ query_data.markers | jsonify }}},
+  "top_items": [{% for source in query_data.sources %}{"source": {{ source.id | jsonify }}, "latest_week": {{ source.weeks.last | jsonify }}}{% unless forloop.last %}, {% endunless %}{% endfor %}]
+    {%- when 'rmb-trip-fx' %}
+  "aggregates": {"observation_dates": {{ query_data.observations.size }}, "supported_currency_count": {{ query_data.currencies.size }}, "windows": {{ query_data.windows | jsonify }}},
+  "enums": {"currency": {{ query_data.currencies | map: 'code' | jsonify }}, "window_days": [30,90]},
+  "top_items": {{ query_data.observations.last | jsonify }}
+    {%- when 'oa-journal-finder', 'journal-apc-compare' %}
+  "aggregates": {{ query_data.stats | jsonify }},
+  "enums": {"apc_status": ["none", "priced", "unknown"]},
+  "top_items": {{ query_data.preview | jsonify }}
+    {%- when 'conference-proceedings' %}
+  "aggregates": {"coverage": {{ query_data.coverage | jsonify }}, "series_count": {{ query_data.series_count }}, "area_count": {{ query_data.area_count }}},
+  "enums": {"year": {{ query_data.coverage.by_year | map: 'year' | jsonify }}},
+  "top_items": {{ query_data.preview | jsonify }}
+    {%- when 'journal-output-trends' %}
+  "aggregates": {"journals": {{ query_data.record_count }}, "fields": {{ query_data.field_count }}},
+  "enums": {"year": {{ query_data.years | jsonify }}},
+  "top_items": {{ query_data.preview | jsonify }}
+    {%- when 'paper-status-lookup' %}
+  "aggregates": {"counts_by_type": {{ query_data.counts_by_type | jsonify }}},
+  "enums": {"update_type": [{% for entry in query_data.counts_by_type %}{{ entry[0] | jsonify }}{% unless forloop.last %}, {% endunless %}{% endfor %}]},
+  "top_items": {{ query_data.preview | jsonify }}
+  {%- endcase -%}
+  {%- endif %}
+}

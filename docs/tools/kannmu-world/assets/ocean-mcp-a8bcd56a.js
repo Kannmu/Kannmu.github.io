@@ -1,4 +1,4 @@
-import{B as be}from"./index-BLvqvx9z.js";import{a as Y,F as k}from"./shared-dWW6DLpO.js";const xe=[{length:37,rotation:0,choppiness:1.25,wind:1},{length:73,rotation:.41,choppiness:.92,wind:.72},{length:151,rotation:-.73,choppiness:.58,wind:.46},{length:307,rotation:1.17,choppiness:.32,wind:.28}],ve=xe.length,he=`
+import{B as be}from"./index-mcp-a8bcd56a.js";import{a as Y,F as k}from"./shared-dWW6DLpO.js";const xe=[{length:37,rotation:0,choppiness:1.25,wind:1},{length:73,rotation:.41,choppiness:.92,wind:.72},{length:151,rotation:-.73,choppiness:.58,wind:.46},{length:307,rotation:1.17,choppiness:.32,wind:.28}],ve=xe.length,he=`
 fn oceanCascadeUv(worldXZ: vec2f, cascade: i32) -> vec2f {
   let lengths = array<f32, 4>(37.0, 73.0, 151.0, 307.0);
   let rotations = array<f32, 4>(0.0, 0.41, -0.73, 1.17);

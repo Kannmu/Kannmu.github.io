@@ -1,4 +1,6 @@
 import { createCopyFeedback } from './copy-feedback.mjs';
+import { choice, snapshotQuery, text as textParam } from './data-query.mjs';
+import { hasWebMCP } from './webmcp.mjs';
 
 const limit = 160;
 const directions = new Set(['asc', 'desc']);
@@ -116,6 +118,47 @@ const copy = {
   },
 };
 
+const radarTopics = {
+  'model-license-trail': 'published Hugging Face model licenses, base models and access gates',
+  'gguf-size-planner': 'published GGUF quantization sets, download sizes and shard counts',
+  'browser-onnx-payload': 'browser ONNX download sizes by model and dtype',
+  'ai-modality-map': 'OpenRouter model modalities, context lengths and features',
+  'ai-status-recovery': 'dated provider incidents and reported recovery times',
+  'ai-sdk-release-gap': 'stable Python and JavaScript SDK releases and timing gaps',
+  'ai-wheel-coverage': 'published Python wheel platform, architecture and ABI coverage',
+  'benchmark-data-audit': 'benchmark dataset licenses, gates and indexed split counts',
+  'ai-review-visibility': 'DBLP conference publication links and DOI coverage',
+  'ai-doi-metadata': 'Crossref DOI metadata coverage for selected AI journals',
+};
+
+export function registerRadarQuery({ id, rows, columns, facets, options, locale, updatedAt }) {
+  if (!Object.hasOwn(radarTopics, id) || !hasWebMCP()) return;
+  const params = {
+    query: textParam(limit, 'Terms to find in the table; all terms must match.'),
+    sort: choice(columns.map(({ key }) => key), 'Table column to sort by.'),
+    direction: choice(directions, 'Sort direction (default asc).'),
+  };
+  for (const { key } of facets) {
+    const values = [...options.get(key).keys()];
+    if (!values.length) continue;
+    params[key] = values.length <= 30
+      ? choice(values, `Exact ${key} filter.`)
+      : textParam(160, `Exact ${key} filter (use a raw value from the table).`);
+  }
+  snapshotQuery({
+    name: `kannmu_${id.replaceAll('-', '_')}_search`,
+    description: `Search and sort the current public snapshot of ${radarTopics[id]}.`,
+    params,
+    fields: { id: 150, sourceUrl: 240, ...Object.fromEntries(columns.map(({ key, type }) => [key, type === 'number' ? 'number' : 150])) },
+    metadata: { updatedAt: 32 }, context: () => ({ updatedAt }),
+    select({ query, sort, direction = 'asc', ...input }) {
+      const filters = new Map(facets.filter(({ key }) => Object.hasOwn(input, key)).map(({ key }) => [key, input[key]]));
+      return sortRows(filterRows(rows, { query, filters }, facets, locale), columns.find(({ key }) => key === sort), direction, locale);
+    },
+    row: ({ id, sourceUrl, cells }) => ({ id, sourceUrl, ...cells }),
+  });
+}
+
 function readRows(body, columns, locale) {
   return Array.from(body.querySelectorAll('tr[data-radar-row]'), (node) => {
     const id = node.dataset.radarRow;
@@ -131,7 +174,8 @@ function readRows(body, columns, locale) {
       if (fragments.length) tokens[key] = new Map(Array.from(fragments, (fragment) => [fragment.dataset.radarToken, fragment.textContent.trim()]));
     }
     const searchable = normalizeSearch([id, ...Object.values(cells), ...Object.values(display)].join(' '), locale);
-    return { id, node, cells, display, tokens, searchable };
+    const sourceUrl = node.cells[0]?.querySelector('a')?.href;
+    return { id, node, sourceUrl, cells, display, tokens, searchable };
   });
 }
 
@@ -166,7 +210,7 @@ function enhance(root) {
   const alternate = document.querySelector('[data-tool-language]');
   const count = root.querySelector('[data-radar-count]');
   const body = root.querySelector('[data-radar-body]');
-  const empty = body.querySelector('[data-radar-empty]');
+  const empty = root.querySelector('[data-radar-empty]');
   const locale = document.documentElement.lang === 'zh-CN' ? 'zh-CN' : 'en';
   const labels = copy[locale];
   const formatter = new Intl.NumberFormat(locale);
@@ -180,6 +224,9 @@ function enhance(root) {
   const rows = readRows(body, columns, locale);
   if (!rows.length || !columns.length) return;
   const options = buildFacetOptions(rows, facets, locale);
+  registerRadarQuery({ id: root.dataset.radarTool, rows, columns, facets, options, locale,
+    updatedAt: root.querySelector('.ai-radar__updated time')?.dateTime,
+  });
   for (const { key, select } of facets) {
     for (const [value, label] of options.get(key)) select.add(new Option(label, value));
     if (!options.get(key).size) select.disabled = true;
@@ -219,7 +266,7 @@ function enhance(root) {
       }
       const fragment = document.createDocumentFragment();
       for (const { node } of order) fragment.append(node);
-      body.insertBefore(fragment, empty);
+      body.append(fragment);
       previousSort = next;
     }
     const visible = filterRows(rows, state, facets, locale);
@@ -235,7 +282,7 @@ function enhance(root) {
     shareFeedback.reset(shareField.hidden ? undefined : { manualValue: viewUrl().href });
   }
 
-  empty.firstElementChild.textContent = labels.noMatch;
+  empty.textContent = labels.noMatch;
   for (const column of columns) {
     sortButton(column.header, labels.sortBy, root.dataset.radarIcons, () => {
       state = nextSort(state, column);

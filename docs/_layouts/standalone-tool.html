@@ -39,8 +39,7 @@
   {% endif %}
   <link rel="alternate" hreflang="x-default" href="{{ tool_base | absolute_url }}">
   {% assign tool_meta = site.data.tools.tools | concat: site.data.tools.unlisted | where: 'id', page.tool_id | first %}
-  {% if tool_meta.machine.context %}<link rel="alternate" type="text/plain" href="{{ tool_base | append: tool_meta.machine.context | absolute_url | escape }}">{% endif %}
-  {% if tool_meta.machine.data %}<link rel="alternate" type="application/json" href="{{ tool_base | append: tool_meta.machine.data | absolute_url | escape }}">{% endif %}
+  {% include tool-machine-head.html %}
   {% include site-icons.html %}
   {% if page.tool_offline %}
   <meta name="theme-color" content="#424840">
@@ -76,6 +75,7 @@
   {% include tool-header.html lang=tool_lang en_url=tool_base zh_url=tool_zh %}
   <main class="kt-shell kt-main" id="main" tabindex="-1">
     {% if page.tool_native %}{% include native-tool.html %}{% else %}{{ content }}{% endif %}
+    {% include tool-no-script.html force=page.tool_native %}
     {% include ad-unit.html slot='tool_end' %}
   </main>
   <footer class="kt-footer">

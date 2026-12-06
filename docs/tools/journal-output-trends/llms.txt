@@ -32,3 +32,5 @@ Counts follow Crossref's publication year and work type, rather than deposit yea
 ## 期刊发文趋势
 
 按 Crossref 的出版年统计所选期刊中类型为 `journal-article` 的 DOI 记录。每刊只查一个 ISSN，其他 ISSN 用于搜索，不累加。覆盖最近六个完整日历年（UTC）；0 表示确认未检索到记录，null 表示未知。出版元数据可补录或修正。
+
+{% include tool-query-context.txt id='journal-output-trends' %}

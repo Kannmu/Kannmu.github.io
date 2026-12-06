@@ -369,3 +369,143 @@ spatial-soundfield:
       - 点播放，或在「场景」里选一套。戴上耳机能听出声音从哪里来。
       - 把声音拖到你周围，拉近就听得更清楚。点一下声源，可以调音量和范围。
       - 点开声源后按 Delete 可移除。点「清空声源」可以从空声场开始。
+
+model-license-trail:
+  en:
+    intro: Check what a model and its base model each declare before you reuse them.
+    steps:
+      - Search the model name. Compare the license and access columns, then open both linked repositories.
+  zh-CN:
+    intro: 复用模型前，对照模型和基座各自声明的许可证。
+    steps:
+      - 搜索模型名，对照许可证和访问状态，再打开两边的仓库。
+
+browser-onnx-payload:
+  en:
+    intro: See how much a browser must download to run an ONNX model.
+    steps:
+      - Find a model and dtype. Compare the total, including the model, external weights and configuration.
+  zh-CN:
+    intro: 看浏览器运行 ONNX 模型前要下载多少数据。
+    steps:
+      - 找到模型和数据类型。比较含模型、外置权重和配置的总大小。
+
+ai-modality-map:
+  en:
+    intro: Find models that can read or produce the kind of content you need.
+    steps:
+      - Pick input and output types, then open the model’s listing to check its current details.
+  zh-CN:
+    intro: 找到能读取或生成所需内容的模型。
+    steps:
+      - 选择输入和输出类型，再打开模型条目查看最新详情。
+
+ai-status-recovery:
+  en:
+    intro: See what was affected and how long providers took to report recovery.
+    steps:
+      - Filter by provider, then open an incident to read its original timeline.
+  zh-CN:
+    intro: 看哪些服务受影响，以及多久后发布了恢复通报。
+    steps:
+      - 按服务商筛选，打开事件查看原始时间线。
+
+ai-sdk-release-gap:
+  en:
+    intro: Check whether a provider published its Python and JavaScript SDKs around the same time.
+    steps:
+      - Find a provider. Compare the stable versions and publication times before opening a package.
+  zh-CN:
+    intro: 看同一家服务商的 Python 和 JavaScript SDK 是否同期更新。
+    steps:
+      - 找到服务商，对照稳定版本和发布时间，再打开软件包页面。
+
+ai-wheel-coverage:
+  en:
+    intro: Check whether a Python package offers a ready-to-install wheel for your setup.
+    steps:
+      - Find the package. Check the operating system, CPU architecture and Python tags.
+  zh-CN:
+    intro: 查 Python 软件包有没有适配你的现成安装包。
+    steps:
+      - 找到软件包，核对操作系统、处理器架构和 Python 标签。
+
+benchmark-data-audit:
+  en:
+    intro: Check how a benchmark dataset is shared and how many examples are reported per split.
+    steps:
+      - Find a dataset. Compare the declared license, access gate and train or test counts.
+  zh-CN:
+    intro: 查评测集怎么共享、每个拆分公布了多少条样本。
+    steps:
+      - 找到数据集，对比声明的许可证、访问条件和训练或测试集条数。
+
+ai-review-visibility:
+  en:
+    intro: See where DBLP links for a conference’s papers lead.
+    steps:
+      - Pick a conference edition and compare which links go through DOI or other domains.
+  zh-CN:
+    intro: 看 DBLP 收录的会议论文链接指向哪里。
+    steps:
+      - 找到会议届次，对比 DOI 和其他域名的链接覆盖。
+
+ai-doi-metadata:
+  en:
+    intro: Compare how much identifier, license and reference information journals deposit with Crossref.
+    steps:
+      - Find a journal and compare coverage by field. Open its linked Crossref query to check the source.
+  zh-CN:
+    intro: 比较期刊向 Crossref 提交了多少身份标识、许可和参考文献信息。
+    steps:
+      - 找到期刊，按字段比较覆盖率，再打开 Crossref 查询核对来源。
+
+china-trip-weather:
+  en:
+    intro: Pick a month for your trip using past daytime temperatures and rainy days.
+    steps:
+      - Choose two cities and a month. Compare daytime highs, nighttime lows and typical rainy days.
+  zh-CN:
+    intro: 用往年的气温和雨天数挑出行月份。
+    steps:
+      - 选择两个城市和月份，对比白天气温、夜间气温和通常的雨天数。
+
+met-chinese-art:
+  en:
+    intro: Browse public-domain Chinese objects from The Met collection.
+    steps:
+      - Narrow the gallery by period or material. Open the museum record for the accession number and details.
+  zh-CN:
+    intro: 浏览大都会艺术博物馆公开领域的中国藏品。
+    steps:
+      - 按年代或材质缩小范围，打开馆藏原页核对编号和详情。
+
+oa-journal-finder:
+  en:
+    intro: Find a journal indexed by the Directory of Open Access Journals.
+    steps:
+      - Search by name, ISSN or subject. Check the APC column and open the DOAJ listing for details.
+  zh-CN:
+    intro: 查找被开放获取期刊目录 DOAJ 收录的期刊。
+    steps:
+      - 用名称、ISSN 或主题搜索，看是否收发表费，再打开 DOAJ 条目查看详情。
+
+conference-proceedings:
+  en:
+    intro: Find the published proceedings for a selected computer science conference.
+    steps:
+      - Search by conference name or acronym and narrow by year. Open the DBLP table of contents to see the papers.
+  zh-CN:
+    intro: 查找已收录的计算机学术会议论文集。
+    steps:
+      - 搜索会议名或缩写，再按年份缩小范围。打开 DBLP 目录看论文。
+
+paper-status-lookup:
+  en:
+    intro: Find whether the snapshot contains a published notice for a paper.
+    steps:
+      - Enter the paper’s DOI, PMID or title. Read the notice type and date, then follow the link to the original notice.
+  zh-CN:
+    intro: 查快照中有没有某篇论文的出版通知。
+    steps:
+      - 输入 DOI、PMID 或论文标题，查看通知类型和日期，再点开原始通知。

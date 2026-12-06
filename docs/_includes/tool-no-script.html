@@ -1,0 +1,21 @@
+{%- assign fallback_lang = page.lang | default: 'en' -%}
+{%- assign fallback_copy = site.data.tool_interfaces[page.tool_id][fallback_lang] -%}
+{%- if fallback_copy or include.force -%}
+{%- assign fallback_entry = site.data.tools.tools | concat: site.data.tools.unlisted | where: 'id', page.tool_id | first -%}
+{%- assign fallback_base = '/tools/' | append: page.tool_id | append: '/' -%}
+{%- assign fallback_machine = fallback_entry.machine -%}
+<noscript>
+  {% if include.hide %}<style>{{ include.hide }} { display: none !important; }</style>{% endif %}
+  <div class="kt-editorial tool-fallback" data-tool-fallback>
+    {% if include.heading %}<h1>{{ include.heading | escape }}</h1>{% endif %}
+    <p>{{ fallback_copy | default: page.description | escape }}</p>
+    {% if fallback_machine.context or fallback_machine.overview or fallback_machine.data %}
+    <ul>
+      {% if fallback_machine.context %}<li><a href="{{ fallback_base | append: fallback_machine.context | relative_url | escape }}">{% if fallback_lang == 'zh-CN' %}字段与用法{% else %}Fields and usage{% endif %}</a></li>{% endif %}
+      {% if fallback_machine.overview %}<li><a href="{{ fallback_base | append: fallback_machine.overview | relative_url | escape }}">{% if fallback_lang == 'zh-CN' %}数据摘要（JSON）{% else %}Data summary (JSON){% endif %}</a></li>{% endif %}
+      {% if fallback_machine.data %}<li><a href="{{ fallback_base | append: fallback_machine.data | relative_url | escape }}">{% if fallback_lang == 'zh-CN' %}完整数据{% else %}Full machine-readable data{% endif %}</a></li>{% endif %}
+    </ul>
+    {% endif %}
+  </div>
+</noscript>
+{%- endif -%}

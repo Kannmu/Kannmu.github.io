@@ -22,3 +22,5 @@ dataset_summary: Each year is cross-checked against the State Council notice and
 {% for plan in snapshot.featured -%}
 - [{{ plan.name_en }}: {{ plan.start }} to {{ plan.end }}]({{ '/tools/china-holiday-planner/' | absolute_url }}?year={{ snapshot.default_year }}&leave={{ snapshot.featured_budget }}&start={{ plan.start }}&end={{ plan.end }}) — {{ plan.total_days }} consecutive days; annual leave: {{ plan.leave_dates | join: ', ' | default: 'none' }}.{% if plan.make_up_leave_dates.size > 0 %} Make-up workdays included in those leave dates: {{ plan.make_up_leave_dates | join: ', ' }}.{% endif %}
 {% endfor -%}
+
+{% include tool-query-context.txt id='china-holiday-planner' %}

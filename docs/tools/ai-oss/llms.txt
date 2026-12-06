@@ -27,3 +27,5 @@ sitemap: false
 - [GitHub Trending](https://github.com/trending?since=weekly) and [GitHub REST API](https://docs.github.com/en/rest).
 - [PyPI Stats](https://pypistats.org/api/) and [npm Downloads API](https://github.com/npm/registry/blob/master/docs/download-counts.md).
 - [Technical scope]({{ '/limitations.txt' | absolute_url }}).
+
+{% include tool-query-context.txt id='ai-oss' %}

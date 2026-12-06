@@ -1,0 +1,7 @@
+---
+layout: null
+sitemap: false
+permalink: /tools/oa-journal-finder/summary.json
+tool_id: oa-journal-finder
+---
+{% include tool-query-summary.json %}

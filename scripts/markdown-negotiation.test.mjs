@@ -5,9 +5,11 @@ import { onRequest, htmlToMarkdown } from '../docs/functions/_middleware.js';
 
 const html = `<!doctype html><html><head><title>Example</title><script>ignore()</script></head><body><nav>Navigation</nav><main><h1>Public tools</h1><p>Read <a href="/tools/">the catalog</a>.</p><pre><code>{"ok": true}</code></pre><ul><li>One</li><li>Two</li></ul></main><footer>Footer</footer></body></html>`;
 
-function context(accept, response = new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })) {
+function context(accept, response = new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }), mode) {
+  const headers = new Headers(accept ? { Accept: accept } : {});
+  if (mode) headers.set('Sec-Fetch-Mode', mode);
   return {
-    request: new Request('https://kannmu.top/tools/', { headers: accept ? { Accept: accept } : {} }),
+    request: new Request('https://kannmu.top/tools/', { headers }),
     next: async () => response,
   };
 }
@@ -25,7 +27,10 @@ test('text/markdown negotiation returns Markdown with token metadata and Vary', 
   const response = await onRequest(context('text/markdown'));
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('Content-Type'), 'text/markdown; charset=utf-8');
-  assert.equal(response.headers.get('Vary'), 'Accept');
+  assert.equal(response.headers.get('Vary'), 'accept, sec-fetch-mode');
+  for (const header of ['Cache-Control', 'CDN-Cache-Control', 'Cloudflare-CDN-Cache-Control']) {
+    assert.match(response.headers.get(header), /(?:^|,\s*)no-store(?:$|,)/);
+  }
   assert.match(response.headers.get('X-Markdown-Tokens'), /^\d+$/);
   assert.equal(response.headers.get('Content-Signal'), 'ai-train=yes, search=yes, ai-input=yes');
   assert.match(response.headers.get('Link'), /rel="api-catalog"/);
@@ -65,7 +70,7 @@ test('HTML remains the default for browser navigation, wildcards and ties', asyn
   for (const accept of htmlAccepts) {
     const response = await onRequest(context(accept));
     assert.equal(response.headers.get('Content-Type'), 'text/html; charset=utf-8', `Accept: ${accept}`);
-    assert.equal(response.headers.get('Vary'), 'Accept');
+    assert.equal(response.headers.get('Vary'), 'accept, sec-fetch-mode');
     assert.match(response.headers.get('Content-Signal'), /ai-input=yes/);
     assert.equal(response.headers.get('X-Markdown-Tokens'), null);
     assert.match(await response.text(), /^<!doctype html>/i);
@@ -78,6 +83,37 @@ test('explicit Markdown can take precedence over HTML and wildcard fallbacks', a
     assert.equal(response.headers.get('Content-Type'), 'text/markdown; charset=utf-8', `Accept: ${accept}`);
     assert.match(await response.text(), /^# Public tools/m);
   }
+});
+
+test('browser navigation stays HTML even after Markdown on exactly the same URL', async () => {
+  const convert = await onRequest(context('text/markdown'));
+  assert.match(convert.headers.get('Content-Type'), /^text\/markdown/);
+  assert.equal(convert.headers.get('Cache-Control'), 'private, no-store');
+  for (const accept of ['text/markdown', 'text/markdown;q=1,text/html;q=0.1']) {
+    const response = await onRequest(context(accept, new Response(html, {
+      headers: { 'Content-Type': 'text/html', 'Cache-Control': 'public, max-age=60', Vary: 'Accept-Encoding, Accept' },
+    }), 'navigate'));
+    assert.equal(response.headers.get('Content-Type'), 'text/html');
+    assert.equal(response.headers.get('Cache-Control'), 'public, max-age=60');
+    assert.equal(response.headers.get('Vary'), 'accept-encoding, accept, sec-fetch-mode');
+    assert.equal(response.headers.get('X-Markdown-Tokens'), null);
+    assert.equal(await response.text(), html);
+  }
+});
+
+test('agent HTML conversion keeps semantic rows, the lightweight table preview and machine links', async () => {
+  const rows = Array.from({ length: 30 }, (_, i) => `<tr><th scope="row">Model ${i + 1}</th><td>A | B</td></tr>`).join('');
+  const rich = `<head><link rel="alternate" type="application/json" title="Data summary" href="summary.json">
+    <link rel="alternate" hreflang="zh-CN" href="zh/"></head><main>
+    <noscript><style>#canvas { display: none }</style><div data-tool-fallback><h1>Tool</h1><p>Enter JSON, get text.</p></div></noscript>
+    <table><thead><tr><th>Model</th><th>Provider</th></tr></thead><tbody>${rows}</tbody></table>
+    <p role="status" hidden>No rows match</p></main>`;
+  const output = htmlToMarkdown(rich, 'https://kannmu.top/tools/example/');
+  assert.match(output, /# Tool\b[\s\S]*Enter JSON, get text\./);
+  assert.match(output, /\| Model \| Provider \|\n\| --- \| --- \|\n\| Model 1 \| A \\\| B \|/);
+  assert.match(output, /first 25 of 30/);
+  assert.match(output, /\[Data summary\]\(https:\/\/kannmu\.top\/tools\/example\/summary\.json\)/);
+  assert.doesNotMatch(output, /Model 26|No rows match|display: none/);
 });
 
 test('non-HTML responses pass through unchanged', async () => {
@@ -130,6 +166,6 @@ test('retired game routes return 410 before the Pages asset cache is consulted',
 test('the loader only imports the module when the browser exposes WebMCP', async () => {
   const template = await readFile(new URL('../docs/_includes/site-webmcp.html', import.meta.url), 'utf8');
   assert.match(template, /document\.modelContext/);
-  assert.match(template, /navigator\.modelContext/);
+  assert.doesNotMatch(template, /navigator\.modelContext/);
   assert.match(template, /registerTool/);
 });

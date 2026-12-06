@@ -49,7 +49,7 @@
 {%- assign radar_title = page.radar_title | default: radar_copy.title -%}
 {%- assign radar_description = page.radar_description | default: radar_copy.description -%}
 {%- assign radar_icon = page.radar_icon | default: 'activity' -%}
-<div class="ai-radar" data-ai-radar data-radar-icons="{{ radar_icons | escape }}"{% if radar_accent.size == 7 and radar_accent_lead == '#' and radar_accent_rest == '' %} style="--radar-accent:{{ radar_accent | escape }}"{% endif %}>
+<div class="ai-radar" data-ai-radar data-radar-tool="{{ page.tool_id | escape }}" data-radar-icons="{{ radar_icons | escape }}"{% if radar_accent.size == 7 and radar_accent_lead == '#' and radar_accent_rest == '' %} style="--radar-accent:{{ radar_accent | escape }}"{% endif %}>
   <header class="kt-title ai-radar__title">
     <div>
       <p class="ai-radar__eyebrow">{% include ui-icon.html name=radar_icon %}{{ radar_copy.eyebrow | escape }}</p>
@@ -193,10 +193,10 @@
               {% endfor %}
             </tr>
           {% endfor %}
-          <tr data-radar-empty{% if radar_row_count > 0 %} hidden{% endif %}><td colspan="{{ radar_config.columns | size }}">{{ radar_no_rows | escape }}</td></tr>
         </tbody>
       </table>
     </div>
+    <p class="ai-radar__quiet" role="status" data-radar-empty{% if radar_row_count > 0 %} hidden{% endif %}>{{ radar_no_rows | escape }}</p>
   </section>
 
   <section class="ai-radar__method" id="radar-method" aria-labelledby="radar-method-title">

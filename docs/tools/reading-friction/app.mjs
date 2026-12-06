@@ -2,10 +2,43 @@ import { readDocumentText } from '../shared/document-text.mjs';
 import { downloadFile, copyText } from '../shared/runtime.js';
 import { buildAgentPrompt } from './prompts.mjs';
 import { maxCharacters, pageBounds, segments } from './spans.mjs';
+import { pageOf, registerWebMCP, schema } from '../shared/webmcp.mjs';
+import { runToolWorker } from '../shared/worker-call.mjs';
 
 const el = key => document.getElementById(`rf-${key}`);
 const t = JSON.parse(el('copy').textContent), lang = document.documentElement.lang;
 const rules = new Map(JSON.parse(el('rules').textContent).map(r => [r.id, r]));
+const findingSchema = schema({
+  family: { type: 'string', maxLength: 40 },
+  start: { type: 'integer', minimum: 0 }, end: { type: 'integer', minimum: 0 },
+  excerpt: { type: 'string', maxLength: 240 },
+  replacement: { type: ['string', 'null'], maxLength: 240 },
+});
+registerWebMCP({
+  name: 'kannmu_reading_friction_check',
+  description: 'Find readability patterns in supplied English text using the same evidence as the page. Return UTF-16 offsets and short excerpts. Does not read the open document.',
+  inputSchema: schema({
+    text: { type: 'string', minLength: 1, maxLength: 12000, pattern: '\\S' },
+    family: { type: 'string', enum: [...rules.keys()] },
+    limit: { type: 'integer', minimum: 1, maximum: 25 }, offset: { type: 'integer', minimum: 0 },
+  }, ['text']),
+  outputSchema: schema({
+    partial: { type: 'boolean', description: 'True if English evidence could not be loaded.' },
+    total: { type: 'integer' }, offset: { type: 'integer' }, limit: { type: 'integer' }, returned: { type: 'integer' }, nextOffset: { type: ['integer', 'null'] },
+    rows: { type: 'array', maxItems: 25, items: findingSchema },
+  }),
+  async execute({ text, family, limit, offset }, { signal }) {
+    const request = AbortSignal.any([signal, AbortSignal.timeout(25000)]);
+    const scan = await runToolWorker(new URL('./worker.mjs', import.meta.url), { id: 1, text }, request);
+    const findings = family ? scan.findings.filter((item) => item.family === family) : scan.findings;
+    const page = pageOf(findings, { limit, offset });
+    return { ...page, partial: scan.partial, rows: page.rows.map((item) => ({
+      family: item.family, start: item.start, end: item.end, excerpt: text.slice(item.start, Math.min(item.end, item.start + 240)),
+      replacement: item.replacement?.slice(0, 240) ?? null,
+    })) };
+  },
+});
+
 const input = el('input'), preview = el('preview');
 el('review-pane').tabIndex = 0;
 for (const slot of ['page', 'position']) el(slot).setAttribute('aria-live', 'polite');

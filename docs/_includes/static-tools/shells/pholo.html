@@ -12,7 +12,7 @@
     <script type="application/ld+json">
       {"@context":"https://schema.org","@type":"WebApplication","name":"PhoLo","url":"{{ page.url | absolute_url }}","applicationCategory":"MultimediaApplication","operatingSystem":"Any","inLanguage":"{{ page.lang }}","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
     </script>
-    <script type="module" crossorigin src="{{ app_en | append: 'assets/index-CaXlzb1j.js' | relative_url }}"></script>
+    <script type="module" crossorigin src="{{ app_en | append: 'assets/index-mcp-fa25a19d.js' | relative_url }}"></script>
     <link rel="stylesheet" crossorigin href="{{ app_en | append: 'assets/index-CT4VMoqN.css' | relative_url }}">
 
   <meta name="robots" content="max-image-preview:large">
@@ -23,6 +23,7 @@
   <div class="pholo-viewport">
     {% include tool-header.html lang=page.lang en_url=app_en zh_url=app_zh minimal=true %}
     <div id="app" tabindex="-1"></div>
+    {% include tool-no-script.html heading='PhoLo' %}
   </div>
     {% include static-tools/pholo.html %}
 </body>

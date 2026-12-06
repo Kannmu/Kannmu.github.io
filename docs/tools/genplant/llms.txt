@@ -1,0 +1,17 @@
+---
+layout: null
+sitemap: false
+permalink: /tools/genplant/llms.txt
+---
+# GenPlant
+
+> Generate a reproducible 3D plant from a seed and local shape parameters.
+
+- [English tool]({{ '/tools/genplant/' | absolute_url }})
+- [简体中文]({{ '/tools/genplant/zh/' | absolute_url }})
+
+No site dataset is published for this tool.
+
+## Browser actions
+
+In a browser with WebMCP support: `genplant_describe_plant({ baseSeed, gravitropism?, leafiness?, bloom? })` returns the seeded specimen description without changing the displayed plant.

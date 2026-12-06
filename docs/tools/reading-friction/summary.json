@@ -1,0 +1,7 @@
+---
+layout: null
+sitemap: false
+permalink: /tools/reading-friction/summary.json
+tool_id: reading-friction
+---
+{% include tool-query-summary.json %}

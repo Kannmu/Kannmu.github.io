@@ -1,0 +1,7 @@
+---
+layout: null
+sitemap: false
+permalink: /tools/kannmu-dial/summary.json
+tool_id: kannmu-dial
+---
+{% include tool-query-summary.json %}

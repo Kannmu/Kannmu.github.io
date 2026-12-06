@@ -24,3 +24,5 @@ dataset_summary: >-
 {% assign row = city.months | where: 'month', snapshot.default_comparison.month | first -%}
 - {{ city.name_en }} ({{ city.name_zh }}): {{ row.high_c }} °C typical high, {{ row.low_c }} °C typical low, {{ row.rain_days }} rainy days per month. [Original daily API query](<{{ city.api_url }}>).
 {% endfor %}
+
+{% include tool-query-context.txt id='china-trip-weather' %}

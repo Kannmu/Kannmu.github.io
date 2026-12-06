@@ -1,0 +1,7 @@
+---
+layout: null
+sitemap: false
+permalink: /tools/china-trip-weather/summary.json
+tool_id: china-trip-weather
+---
+{% include tool-query-summary.json %}

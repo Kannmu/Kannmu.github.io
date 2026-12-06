@@ -12,3 +12,5 @@ dataset_summary: >-
 ---
 {% assign snapshot = site.data.met_chinese_art -%}
 {% include life-data/context.txt snapshot=snapshot %}
+
+{% include tool-query-context.txt id='met-chinese-art' %}

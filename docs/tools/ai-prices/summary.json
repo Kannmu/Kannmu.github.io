@@ -1,0 +1,7 @@
+---
+layout: null
+sitemap: false
+permalink: /tools/ai-prices/summary.json
+tool_id: ai-prices
+---
+{% include tool-query-summary.json %}
