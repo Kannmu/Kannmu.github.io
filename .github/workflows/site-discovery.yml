@@ -6,6 +6,7 @@ on:
       - 'docs/**'
       - 'scripts/games/**'
       - 'scripts/check-site.py'
+      - 'scripts/check-new-pages-test.py'
       - 'scripts/check-manual-ads.py'
       - 'scripts/asset-versions.py'
       - 'scripts/repository-budget.py'
@@ -38,6 +39,7 @@ on:
       - 'docs/**'
       - 'scripts/games/**'
       - 'scripts/check-site.py'
+      - 'scripts/check-new-pages-test.py'
       - 'scripts/check-manual-ads.py'
       - 'scripts/asset-versions.py'
       - 'scripts/repository-budget.py'
@@ -150,9 +152,21 @@ jobs:
         with:
           python-version: '3.12'
       - name: Check sitemap, locale links, catalog and ads
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          COMPARE: ${{ steps.changes.outputs.compare }}
         run: |
           python -m pip install PyYAML==6.0.3
-          python3 -B scripts/check-site.py _site
+          python3 -B scripts/check-new-pages-test.py
+          args=()
+          if [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != '0000000000000000000000000000000000000000' ]]; then
+            if [[ "$COMPARE" != 'true' ]]; then
+              echo 'Cannot verify the new tool/game contracts without the comparison commit.' >&2
+              exit 1
+            fi
+            args+=(--new-since "$BASE_SHA")
+          fi
+          python3 -B scripts/check-site.py _site "${args[@]}"
           python3 -B scripts/check-manual-ads.py _site
       - name: Test site contracts and built discovery resources
         env:

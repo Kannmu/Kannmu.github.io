@@ -67,3 +67,9 @@ https://kannmu-github-io.pages.dev/*
 
 /tools/text-file-merger/sw.js
   Cache-Control: no-cache
+
+/benchmarks/:benchmark/spec/*
+  Access-Control-Allow-Origin: *
+
+/benchmarks/:benchmark/results/*.jsonl
+  Content-Type: application/x-ndjson; charset=utf-8

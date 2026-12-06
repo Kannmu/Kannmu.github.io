@@ -1,0 +1,202 @@
+{
+  "id": "sol-xhigh-pilot-20261206",
+  "origin": "OpenAI",
+  "model": "GPT-6.2-Sol",
+  "reasoning": "xhigh",
+  "episodes": 2,
+  "success_rate": 1.0,
+  "split": "visual-pilot-2 (not an official split)",
+  "attempts_per_episode": 1,
+  "retries": 0,
+  "prompt": "You are the evaluated policy, not a developer. Run one first-attempt WFC-Spatial v1.0 episode for each of the following two fixtures, in order, and save both full finished exportTrace() objects as JSON lines in [scratch trace file]. No retries, no training or seed selection. Use Python Playwright, bundled Chromium headless with --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader, against [local runner URL]. Configure window.KannmuBench.wfcSpatial with {v:'1.0',grid:[4,4,3],difficulty:'easy',topo:'acyclic',budget:64,obs:['rgb','task_prompt','collision','step_index'],res:[384,384],task:'nav_goal',seed:'8137405'} for fixture 1 and identical configuration except task:'perspective_qa',seed:'9710253' for fixture 2. configure then reset once for each. Read task_prompt.text. You may ONLY use the public reset/step/observe observations (including viewing decoded rgb frames with read_image); movement is MOVE_FORWARD/BACKWARD one room, TURN_LEFT/RIGHT 90°, LOOK_UP/DOWN 15°, STOP for navigation, submit({answer:'above'|'below'|'level'}) for QA. Numbered colored markers are at room corners; rotating to inspect helps. You may write an external transport/vision/memory script or infer a map from allowed observations, not inspect source, configs other than these fixtures, RNG, hidden state, DOM, WebGL, filesystem or other episodes for clues. Never evaluate/export early. Export only after terminal action/budget. Preserve rejected attempts/errors; do not silently rerun. If harness setup fails before any step you may fix it. Actively attempt to solve both; low scores are acceptable. Report exact metrics, frame access/policy, runtime versions, observations about usability/bugs. Do not edit the site or leaderboard. Use only a scratch directory in [scratch root]. Your exact instructions and full traces will be published, stripped of local transport paths. Finish the two episodes within a reasonable time, using a mix of visual reasoning and blind exploration if needed.",
+  "harness": {
+    "agent": "DeepSeek Harness subagent",
+    "policy": "Model visual decisions on PNG observations; no access to truth before termination.",
+    "python": "3.12.9",
+    "playwright": "1.62.0",
+    "chromium": "151.0.7922.34",
+    "headless": true,
+    "args": [
+      "--use-gl=angle",
+      "--use-angle=swiftshader",
+      "--enable-unsafe-swiftshader"
+    ],
+    "pillow": "11.0.0",
+    "rgb_decoded": 17,
+    "rgb_viewed": 13
+  },
+  "trace_file": "sol-xhigh-pilot-20261206.jsonl",
+  "file_sha256": "74ef0aa67e431aff833bf2e781510a7d7f255f794fc0558c059994e6973c5ecc",
+  "results": [
+    {
+      "config": {
+        "v": "1.0",
+        "task": "nav_goal",
+        "seed": "8137405",
+        "grid": [
+          4,
+          4,
+          3
+        ],
+        "topo": "acyclic",
+        "extent": "bounded",
+        "difficulty": "easy",
+        "loops": 2,
+        "min_cycle": 6,
+        "preset": "semantic",
+        "action": "discrete",
+        "obs": [
+          "collision",
+          "rgb",
+          "step_index",
+          "task_prompt"
+        ],
+        "res": [
+          384,
+          384
+        ],
+        "fov": 76,
+        "pitch": 0,
+        "camera_height": 1.45,
+        "near": 0.08,
+        "far": 54,
+        "camera_angles": [
+          0,
+          -90,
+          90,
+          180
+        ],
+        "turn": 90,
+        "backward": false,
+        "noise": 0,
+        "budget": 64,
+        "radius": 0.9,
+        "batch_mode": false,
+        "embed_frames": false
+      },
+      "evaluation": {
+        "benchmark_version": "1.0",
+        "config_hash": "f4d9aab41834c4c63f33e3fb910169b7974e72e9a5a0ede5d5195a709af3edf7",
+        "trace_sha256": "da832689e1ed0955d5ceb38c19251c24534d000cc1f951b2c8528fc9707bee98",
+        "seed": "8137405",
+        "timestamp": "2026-12-06T09:38:03.585Z",
+        "steps": 10,
+        "reason": "STOP",
+        "task": "nav_goal",
+        "metrics": {
+          "SR": 1,
+          "SPL": 1,
+          "DTG": 0,
+          "L_star_m": 25.926662,
+          "path_length_m": 25.926662,
+          "collision_rate": 0,
+          "exploration_coverage": 0.104167,
+          "backtrack_efficiency": null,
+          "position_error_m": null,
+          "heading_error_deg": null,
+          "topology_precision": null,
+          "topology_recall": null,
+          "topology_f1": null,
+          "qa_accuracy": null
+        },
+        "truth": {
+          "start": "0,1,0",
+          "goal": "2,0,2",
+          "expected": null,
+          "optimal_route": [
+            "0,1,0",
+            "1,1,0",
+            "2,0,0",
+            "2,0,1",
+            "2,0,2"
+          ]
+        }
+      }
+    },
+    {
+      "config": {
+        "v": "1.0",
+        "task": "perspective_qa",
+        "seed": "9710253",
+        "grid": [
+          4,
+          4,
+          3
+        ],
+        "topo": "acyclic",
+        "extent": "bounded",
+        "difficulty": "easy",
+        "loops": 2,
+        "min_cycle": 6,
+        "preset": "semantic",
+        "action": "discrete",
+        "obs": [
+          "collision",
+          "rgb",
+          "step_index",
+          "task_prompt"
+        ],
+        "res": [
+          384,
+          384
+        ],
+        "fov": 76,
+        "pitch": 0,
+        "camera_height": 1.45,
+        "near": 0.08,
+        "far": 54,
+        "camera_angles": [
+          0,
+          -90,
+          90,
+          180
+        ],
+        "turn": 90,
+        "backward": false,
+        "noise": 0,
+        "budget": 64,
+        "radius": 0.9,
+        "batch_mode": false,
+        "embed_frames": false
+      },
+      "evaluation": {
+        "benchmark_version": "1.0",
+        "config_hash": "bd270706942c3346284e1fd1c7191aa6e4c500919dd30c4e36c3f4218fbec36e",
+        "trace_sha256": "b1afc70ffe3093fa19c5c18c466116a37e2205a288d5a1c32188fd7bc76c61ea",
+        "seed": "9710253",
+        "timestamp": "2026-12-06T09:41:45.508Z",
+        "steps": 6,
+        "reason": "SUBMIT_ANSWER",
+        "task": "perspective_qa",
+        "metrics": {
+          "SR": 1,
+          "SPL": null,
+          "DTG": null,
+          "L_star_m": null,
+          "path_length_m": 12,
+          "collision_rate": 0,
+          "exploration_coverage": 0.0625,
+          "backtrack_efficiency": null,
+          "position_error_m": null,
+          "heading_error_deg": null,
+          "topology_precision": null,
+          "topology_recall": null,
+          "topology_f1": null,
+          "qa_accuracy": 1
+        },
+        "truth": {
+          "start": "1,2,0",
+          "goal": "0,2,1",
+          "expected": {
+            "answer": "level"
+          },
+          "optimal_route": [
+            "1,2,0",
+            "0,2,0",
+            "0,2,1"
+          ]
+        }
+      }
+    }
+  ]
+}

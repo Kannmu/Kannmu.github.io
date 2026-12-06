@@ -12,9 +12,9 @@ STYLE = '''el => {
   return [style.fontFamily, style.fontSize, style.fontWeight, style.letterSpacing,
           style.borderRadius, el.getBoundingClientRect().height];
 }'''
-ROUTES = dict(zip(('/', '/about/', '/archive/', '/tools/', '/games/', '/portfolio/'),
-                  ('Home', 'About', 'Articles', 'Tools', 'Games', 'Portfolio')))
-ZH_LABELS = ('首页', '关于', '文章', '工具', '游戏', '作品')
+ROUTES = dict(zip(('/', '/about/', '/archive/', '/tools/', '/games/', '/benchmarks/', '/portfolio/'),
+                  ('Home', 'About', 'Articles', 'Tools', 'Games', 'Benchmarks', 'Portfolio')))
+ZH_LABELS = ('首页', '关于', '文章', '工具', '游戏', '评测', '作品')
 
 
 def breakpoint_focus(page):
@@ -26,6 +26,7 @@ def breakpoint_focus(page):
     page.set_viewport_size(wide)
     expect(burger).to_be_hidden()
     expect(nav).to_be_visible()
+    assert page.evaluate('document.querySelector(".site-tools").getBoundingClientRect().right <= innerWidth')
     links.nth(3).focus()
     page.set_viewport_size(narrow)
     expect(nav).to_be_hidden()

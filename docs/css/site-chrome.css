@@ -112,6 +112,11 @@ html.sp-flat { scroll-padding-top: var(--nav-h); }
   white-space: nowrap;
 }
 
+/* Between the drawer and full desktop widths, retain labels and target height. */
+@media (min-width: 961px) and (max-width: 1080px) {
+  .site-header .site-nav a .ui-icon { display: none; }
+}
+
 .site-header .site-nav a[aria-current] {
   color: var(--chrome-accent);
   background: var(--chrome-hover);

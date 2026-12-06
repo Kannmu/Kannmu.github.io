@@ -1,0 +1,6 @@
+---
+layout: null
+permalink: /benchmarks/catalog.json
+sitemap: false
+---
+{% include tool-catalog.json section='benchmarks' %}

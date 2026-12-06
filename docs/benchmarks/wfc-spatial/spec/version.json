@@ -1,0 +1,13 @@
+{
+  "version": "1.0",
+  "encoding": "UTF-8, LF",
+  "sha256": {
+    "v1/api.js": "60ddba76e138f2188526c04010f1d5dfdab7a18276339ffdf1851175d0f93daa",
+    "v1/contract.js": "5d5307ef788d7a951c383eb4f3f455401508c64b9ddbf4924d98660a6208eef3",
+    "v1/episode.js": "2f062b13e8e03ddc2427cea6619e6fa354434063951e0dbec3cb4f690aba290e",
+    "v1/render.js": "04d0c6824aec0456f26a4870a4d9a9ce76e9c653703ab54f6aa1849a770ab483",
+    "v1/truth.js": "068d4c9716867245ab036931fed2ab579663ab4ee0ee166615872c4f658d8b72",
+    "v1/world.js": "06b2029c741a59d6d90af28bd548465898d1cad4c709238bfffc34320c885cfb",
+    "spec/schema.json": "5704476f415274a3b5b38431af5652b9d0387acfe73bcbc39bab96e6851d8b13"
+  }
+}

@@ -38,15 +38,19 @@ function selected(ids) {
 }
 
 const privateMedia = '_xiaohongshu';
+const maintenanceReadme = 'README.md';
 
-function assertOutput(directory, { requireIndex = true, allowLocalMedia = false } = {}) {
+function assertOutput(directory, { requireIndex = true, allowMaintenanceFiles = false } = {}) {
   const index = join(directory, 'index.html');
   if (requireIndex && (!existsSync(index) || !lstatSync(index).isFile())) fail(`Missing published index: ${index}`);
   function scan(folder) {
     for (const name of readdirSync(folder)) {
       const file = join(folder, name);
       const entry = lstatSync(file);
-      if (allowLocalMedia && folder === directory && name === privateMedia && entry.isDirectory()) continue;
+      if (allowMaintenanceFiles && folder === directory) {
+        if (name === privateMedia && entry.isDirectory()) continue;
+        if (name === maintenanceReadme && entry.isFile()) continue;
+      }
       if (name.startsWith('.') || name.startsWith('_') || devNames.test(name)) fail(`Non-public path in build: ${file}`);
       if (entry.isDirectory()) scan(file);
       else if (!entry.isFile() || !(staticTypes.has(extname(file).toLowerCase()) || /\.json\.gz$/i.test(name))) fail(`Unsupported build asset: ${file}`);
@@ -269,7 +273,7 @@ function publish(catalog, args) {
     const existing = join(published, id);
     const routes = nativeLocales.map(([, suffix]) => join(existing, suffix, 'index.html'));
     if (routes.some((path) => ['localized-app', 'standalone-tool'].includes(layoutOf(path)) && !nativePage(path))) {
-      fail(`Tool has a managed Jekyll shell: ${id}. Update its public assets and shell together; see scripts/tools/README.md.`);
+      fail(`Tool has a managed Jekyll shell: ${id}. Update its public assets and shell together; see docs/tools/${id}/README.md if present and scripts/tools/README.md.`);
     }
     const app = join(apps, id);
     if (!existsSync(app) || !lstatSync(app).isDirectory()) fail(`Missing local workspace: ${app}`);
@@ -301,6 +305,10 @@ function publish(catalog, args) {
       if (existsSync(destination)) renameSync(destination, backup);
       promoted.push(id);
       renameSync(join(batch, id), destination);
+      const readme = join(backup, maintenanceReadme);
+      if (lstatSync(readme, { throwIfNoEntry: false })?.isFile()) {
+        copyFileSync(readme, join(destination, maintenanceReadme));
+      }
       retainLocalMedia(backup, destination);
       console.log(`Published locally: /tools/${id}/`);
     }
@@ -333,7 +341,7 @@ function check(catalog) {
     if (tool.url) continue;
     expected.add(tool.id);
     const folder = join(published, tool.id);
-    assertOutput(folder, { allowLocalMedia: true });
+    assertOutput(folder, { allowMaintenanceFiles: true });
     const routes = nativeLocales.map(([, suffix]) => join(folder, suffix, 'index.html'));
     if ((tool.copy && tool.guide) || routes.some(nativePage)) {
       for (const [index, [lang, suffix]] of nativeLocales.entries()) {
