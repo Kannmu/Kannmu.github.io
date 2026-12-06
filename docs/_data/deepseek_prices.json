@@ -242,6 +242,25 @@
       "default_high": 0.1135
     },
     {
+      "id": "openrouter-live-relace--fp4",
+      "name": "Relace",
+      "route": "relace/fp4",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "currency": "USD",
+      "mode": "live",
+      "quantization": "fp4",
+      "rates": {
+        "input": 0.06,
+        "output": 0.25,
+        "cachedInput": 0.0015
+      },
+      "source": "openrouter",
+      "publisher": "OpenRouter",
+      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
+      "default_low": 0.1225,
+      "default_high": 0.1225
+    },
+    {
       "id": "openrouter-live-pearl-research--fp4",
       "name": "Pearl Research",
       "route": "pearl-research/fp4",
@@ -557,25 +576,6 @@
       "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
       "default_low": 0.24,
       "default_high": 0.24
-    },
-    {
-      "id": "openrouter-live-relace--fp4",
-      "name": "Relace",
-      "route": "relace/fp4",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "currency": "USD",
-      "mode": "live",
-      "quantization": "fp4",
-      "rates": {
-        "input": 0.12,
-        "output": 0.5,
-        "cachedInput": 0.003
-      },
-      "source": "openrouter",
-      "publisher": "OpenRouter",
-      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.245,
-      "default_high": 0.245
     },
     {
       "id": "openrouter-live-particle-ai--us",
@@ -948,25 +948,6 @@
       "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
       "default_low": 0.5,
       "default_high": 0.5
-    },
-    {
-      "id": "openrouter-live-krea--fp8",
-      "name": "Krea",
-      "route": "krea/fp8",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "currency": "USD",
-      "mode": "live",
-      "quantization": "fp8",
-      "rates": {
-        "input": 0.29,
-        "output": 1.16,
-        "cachedInput": 0.0068
-      },
-      "source": "openrouter",
-      "publisher": "OpenRouter",
-      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.58,
-      "default_high": 0.58
     },
     {
       "id": "cloudflare-workers-live",
@@ -1790,5 +1771,5 @@
     }
   ],
   "default_winner_id": "openrouter-live-ambient--fp4",
-  "updated_at": "2026-12-05T19:29:38Z"
+  "updated_at": "2026-12-06T04:17:30Z"
 }
