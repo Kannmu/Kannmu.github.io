@@ -11,18 +11,18 @@ gyms:
   - id: wfc-spatial
     group: embodied
     subgroup: spatial
-    name: WFC-Spatial
-    updated_at: '2026-12-07T01:42:12Z'
-    tags: [WFC, spatial reasoning, navigation, 3D, VLM, agent, gym, benchmark, 空间推理, 训练场, 评测]
+    name: WFCSpatialGym
+    updated_at: '2026-12-07T07:04:35Z'
+    tags: [WFC-Spatial, WFC, spatial reasoning, navigation, 3D, VLM, agent, RL, 空间推理, 训练场, 强化学习]
     machine:
-      summary: Six seeded 3D tasks across three tiers, with fixed agent actions, free-roam controls, and reproducible scores and replays.
+      summary: Seeded 3D architecture, a shared continuous simulator, six spatial tasks, atomic rewards, and reproducible rollout forks.
       context: llms.txt
-      data: spec/schema-v2.json
+      data: spec/schema.json
     copy:
-      name: WFC-Spatial
-      description: Give an agent a new 3D building. Test whether it can find a landmark, remember a route and draw a map.
-      access: Local browser evaluation
+      name: WFCSpatialGym
+      description: Walk through a new 3D building, or train an agent to find landmarks, draw a map, and discover shortcuts.
+      access: Browser Studio and headless training
       zh:
-        name: WFC-Spatial
-        description: 给模型一座从没见过的三维建筑，测试它能否找到地标、记住来路，并画出走过的地图。
-        access: 浏览器本地评测
+        name: WFCSpatialGym
+        description: 自由探索一座新生成的三维建筑，或训练模型寻找地标、画出地图和发现捷径。
+        access: 浏览器工作台与无头训练

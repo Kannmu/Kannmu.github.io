@@ -1,10 +1,158 @@
 ---
 layout: gym
-title: WFC-Spatial 三维空间理解训练场
-description: 测试模型在全新三维考场中的导航、记忆、视角与地图重建能力。
+title: WFCSpatialGym 三维空间训练台
+description: 探索可复现的三维世界，与智能体共用同一个环境，查看传感器画面、遥测数据和可复现的回放。
 lang: zh-CN
 translation_key: wfc-spatial
 gym_id: wfc-spatial
 permalink: /gyms/wfc-spatial/zh/
 ---
-{% include wfc-spatial.html %}
+{% assign base = '/gyms/wfc-spatial/' | relative_url %}
+{% assign icons = '/tools/shared/icons.svg' | relative_url %}
+<div id="gym-studio" class="studio">
+  <header class="studio-intro">
+    <h1>WFCSpatialGym 三维空间训练台</h1>
+    <p>探索由种子生成的三维世界，测试智能体，或从回放的任意一步接管。</p>
+    <nav class="studio-row" aria-label="训练场资源">
+      <a href="{{ base }}runner.html">智能体运行器</a>
+      <a href="{{ base }}spec/schema.json">JSON 字段规范</a>
+      <a href="{{ base }}llms.txt">智能体指南</a>
+    </nav>
+  </header>
+
+  <div class="studio-grid">
+    <section class="kt-panel studio-view" aria-labelledby="viewport-title">
+      <header class="studio-header">
+        <h2 id="viewport-title">视窗</h2>
+        <p id="studio-phase" class="studio-badge" role="status">加载中</p>
+      </header>
+      <div class="studio-screen" id="screen">
+        <canvas id="view" width="640" height="360" tabindex="0" aria-label="第一人称视窗" aria-describedby="human-hint" hidden>第一人称传感器画面。</canvas>
+        <p id="view-message">实时视窗需要 JavaScript 和 WebGL2。使用上方的运行器和字段规范可从代码访问训练场。</p>
+        <div id="crosshair" aria-hidden="true" hidden></div>
+      </div>
+      <p id="studio-error" class="studio-error" role="alert"></p>
+      <fieldset id="view-tools" class="studio-toolbar" disabled>
+        <legend class="kt-visually-hidden">视窗控制</legend>
+        <div class="studio-row studio-fields">
+          <div><label for="controller">操控方式</label><select class="kt-field" id="controller" name="controller"><option value="human">手动</option><option value="agent">智能体</option></select></div>
+          <div><label for="sensor-view">传感器画面</label><select class="kt-field" id="sensor-view" name="sensor"><option value="rgb">RGB</option><option value="depth">深度</option><option value="normal">表面法线</option><option value="semantic">语义类别</option></select></div>
+          <div><label for="camera-angle">相机</label><select class="kt-field" id="camera-angle" name="camera"><option value="0">正前方</option></select></div>
+        </div>
+      </fieldset>
+      <p id="task-prompt" class="studio-hint"></p>
+      <div id="human-panel" class="studio-controller">
+        <p id="human-hint" class="studio-hint">聚焦视窗后，按 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动，方向键转动视角，<kbd>Shift</kbd> 加速，<kbd>Space</kbd> 减速，<kbd>B</kbd> 放置信标。可锁定指针或拖动视窗转动视角，按 <kbd>Esc</kbd> 解除锁定。</p>
+        <fieldset id="human-buttons" class="studio-row" disabled>
+          <legend class="kt-visually-hidden">移动与视角</legend>
+          <button type="button" class="kt-button" id="pointer-lock">锁定指针</button>
+          <button type="button" class="kt-button" data-move="forward">前进</button>
+          <button type="button" class="kt-button" data-move="back">后退</button>
+          <button type="button" class="kt-button" data-move="left">左移</button>
+          <button type="button" class="kt-button" data-move="right">右移</button>
+          <button type="button" class="kt-button" data-move="turnLeft">向左看</button>
+          <button type="button" class="kt-button" data-move="turnRight">向右看</button>
+          <button type="button" class="kt-button" data-move="lookUp">向上看</button>
+          <button type="button" class="kt-button" data-move="lookDown">向下看</button>
+          <button type="button" class="kt-button" id="beacon">放置信标</button>
+          <button type="button" class="kt-button" id="stop">结束任务</button>
+        </fieldset>
+      </div>
+      <form id="agent-controls" aria-labelledby="agent-label" class="studio-controller studio-form" hidden>
+        <label id="agent-label" for="agent-action">智能体动作（JSON）</label>
+        <textarea id="agent-action" name="action" class="kt-field studio-mono" rows="2" spellcheck="false" autocapitalize="none" required>{"type":"STOP"}</textarea>
+        <button type="submit" class="kt-button">执行一步</button>
+      </form>
+      <form id="answer-controls" aria-labelledby="answer-label" class="studio-controller studio-form" hidden>
+        <label id="answer-label" for="answer">任务答案（JSON）</label>
+        <p id="answer-hint" class="studio-hint"></p>
+        <ul id="answer-questions" class="studio-hint" hidden></ul>
+        <textarea id="answer" name="answer" aria-describedby="answer-hint answer-questions" class="kt-field studio-mono" rows="2" spellcheck="false" autocapitalize="none" required></textarea>
+        <button type="submit" class="kt-button">提交答案</button>
+      </form>
+    </section>
+
+    <details class="kt-panel studio-disclosure" id="telemetry-panel" open>
+      <summary><svg aria-hidden="true"><use href="{{ icons }}#activity"></use></svg>遥测 <span class="studio-caption">训练者视图</span></summary>
+      <div id="telemetry-body">
+      <div class="studio-telemetry">
+        <section>
+          <h2>本轮指标</h2>
+          <dl class="studio-stats" id="metrics" aria-live="off"></dl>
+          <figure>
+            <canvas id="metric-graph" width="540" height="230" role="img" aria-label="近期奖励、进度、新探索区域和碰撞图表" aria-describedby="graph-caption graph-summary"></canvas>
+            <figcaption class="studio-legend" id="graph-caption"><span data-series="reward">奖励</span><span data-series="progress">最短距离变化奖励</span><span data-series="exploration">新区域奖励</span><span data-series="collision">碰撞奖励</span></figcaption>
+          </figure>
+          <details class="studio-details"><summary>近期图表数据</summary><div id="graph-summary" class="studio-table"></div></details>
+        </section>
+        <section>
+          <div class="studio-header"><h2>小地图</h2><div class="studio-floor"><label for="map-floor">楼层</label><select id="map-floor" name="floor" class="kt-field"><option value="auto">跟随</option></select></div></div>
+          <figure>
+            <canvas id="minimap" width="440" height="300" role="img" aria-label="训练地图和视线方向" aria-describedby="map-caption map-summary"></canvas>
+            <figcaption id="map-caption" class="studio-hint">热度表示到访次数，视锥表示视野，虚线表示最短路径。</figcaption>
+          </figure>
+          <p id="map-summary" class="studio-hint" aria-live="off"></p>
+        </section>
+      </div>
+      <details class="studio-details"><summary>遥测 JSON</summary><pre id="telemetry-json" tabindex="0" class="studio-json" role="region" aria-label="当前遥测 JSON">{}</pre></details>
+      <details class="studio-details" id="assertions-panel" hidden><summary>终局验证</summary><ul id="terminal-assertions"></ul></details>
+      </div>
+    </details>
+    <section class="kt-panel studio-config" aria-labelledby="setup-title">
+      <header class="studio-header"><h2 id="setup-title">环境</h2></header>
+      <form id="setup" class="studio-form" aria-labelledby="setup-title">
+        <fieldset id="config-tools" class="studio-form" disabled>
+          <legend class="kt-visually-hidden">本轮配置</legend>
+          <div><label for="preset">世界预设</label><select class="kt-field" id="preset" name="preset"><option value="bright">简单明亮</option><option value="standard" selected>标准多楼层</option><option value="white">全白高难度</option><option value="atrium">复杂中庭迷宫</option><option value="custom">自定义</option></select></div>
+          <div><label for="task">任务</label><select class="kt-field" id="task" name="task"><option value="goal_navigation">目标导航</option><option value="spatial_memory_return">空间记忆原路返回</option><option value="active_mapping">主动建图</option><option value="perspective_reasoning">视角推理</option><option value="visual_relocalization">视觉重定位</option><option value="shortcut_discovery">捷径探索</option></select></div>
+          <div id="task-options-field" hidden><label for="task-options">任务变体</label><select class="kt-field" id="task-options" name="task_mode"></select></div>
+          <div><label for="seed">种子</label><div class="studio-row studio-seed"><input class="kt-field" id="seed" name="seed" type="text" inputmode="numeric" pattern="-?[0-9]{1,128}" maxlength="129" autocapitalize="none" spellcheck="false" required value="42"><button id="random-seed" type="button" class="kt-button"><svg aria-hidden="true"><use href="{{ icons }}#refresh-cw"></use></svg>换个种子</button></div></div>
+          <div><label for="reward-preset">奖励预设</label><select class="kt-field" id="reward-preset" name="reward"></select></div>
+          <div class="studio-form-pair">
+            <div><label for="action-mode">智能体动作模式</label><select class="kt-field" id="action-mode" name="action_mode"><option value="discrete">离散</option><option value="continuous">连续</option><option value="realtime">实时</option></select></div>
+            <div><label for="budget">步数上限</label><input id="budget" name="budget" class="kt-field" type="number" min="1" step="1" required value="36000"></div>
+          </div>
+          <details class="studio-details">
+            <summary>编辑训练场参数</summary>
+            <div id="curriculum-fields" class="studio-form"></div>
+          </details>
+          <button id="apply-config" class="kt-button kt-button--primary" type="submit"><svg aria-hidden="true"><use href="{{ icons }}#play"></use></svg>应用并重置</button>
+          <button id="reset-run" class="kt-button" type="button">重置当前轮</button>
+          <details class="studio-details">
+            <summary>分享配置</summary>
+            <div class="studio-row studio-share">
+              <button type="button" class="kt-button" data-copy="json">复制配置 JSON</button>
+              <button type="button" class="kt-button" data-copy="playwright">复制 JavaScript / Playwright</button>
+              <button type="button" class="kt-button" data-copy="python">复制 Python SDK</button>
+            </div>
+            <p id="copy-status" class="studio-hint" role="status"></p>
+            <div id="copy-manual" hidden><label for="copy-text">手动复制</label><textarea class="kt-field studio-mono" id="copy-text" name="copy_text" readonly rows="5"></textarea></div>
+          </details>
+        </fieldset>
+      </form>
+    </section>
+    <section class="kt-panel studio-disclosure" aria-labelledby="replay-title">
+      <header class="studio-header"><h2 id="replay-title">回放</h2><span id="replay-status" role="status" class="studio-hint"></span></header>
+      <div class="studio-row studio-replay-actions">
+        <button id="review-run" type="button" class="kt-button" disabled><svg aria-hidden="true"><use href="{{ icons }}#play"></use></svg>查看当前轮回放</button>
+        <button id="export-json" type="button" class="kt-button" disabled><svg aria-hidden="true"><use href="{{ icons }}#download"></use></svg>导出 JSON</button>
+        <button id="export-jsonl" type="button" class="kt-button" disabled>导出 JSONL</button>
+      </div>
+      <div id="trace-drop" class="studio-drop"><label for="trace-file">打开或拖入 JSON / JSONL 轨迹</label><input id="trace-file" name="trace" type="file" accept=".json,.jsonl,application/json,application/x-ndjson" disabled></div>
+      <div id="replay-controls" hidden>
+        <div id="replay-record-field" hidden><label for="replay-record">记录</label><select id="replay-record" name="record" class="kt-field"></select></div>
+        <div class="studio-header"><label for="replay-time">回放步数</label><span id="replay-index"></span></div>
+        <input id="replay-time" name="index" type="range" min="0" max="0" value="0" aria-describedby="replay-index">
+        <div class="studio-row">
+          <button id="replay-play" class="kt-button" type="button">播放</button>
+          <button id="replay-back" class="kt-button" type="button">上一步</button>
+          <button id="replay-next" class="kt-button" type="button">下一步</button>
+          <button id="replay-takeover" class="kt-button kt-button--primary" type="button">从这一步接管</button>
+          <button id="replay-exit" class="kt-button" type="button">返回实时训练</button>
+        </div>
+        <p id="replay-action" class="studio-hint"></p>
+        <details class="studio-details" id="replay-observation-details"><summary>这一步的观测</summary><pre id="replay-observation" tabindex="0" class="studio-json" role="region" aria-label="回放观测 JSON">{}</pre></details>
+      </div>
+    </section>
+  </div>
+</div>

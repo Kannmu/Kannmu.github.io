@@ -1,9 +1,0 @@
-{
-  "platform": "Darwin",
-  "machine": "arm64",
-  "chromium": "151.0.7922.34",
-  "source": "https://github.com/Kannmu/Kannmu.github.io/actions/runs/47692623503/job/146218341265",
-  "rgb_only": {
-    "24607203": "87ef696b19ae105b3885ace4fcf252f5e366b871dc642e66542a05fd5300b12b"
-  }
-}
