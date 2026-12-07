@@ -640,9 +640,10 @@ def world_fallback_navigation(base, browser):
             expect(page.locator('#start-card')).to_be_hidden()
             expect(page.locator('#themeToggle')).to_have_count(1)
             expect(page.locator('[data-tool-language]')).to_have_count(1)
-            card = page.locator('.world-card')
-            expect(card.locator('#unsupported')).to_be_visible()
-            expect(card.locator('h2')).to_contain_text('WebGPU')
+            fallback = page.locator('#unsupported')
+            expect(fallback).to_be_visible()
+            expect(fallback.locator('h2')).to_contain_text('WebGPU')
+            expect(page.locator('#controls')).to_be_hidden()
             if not touch:
                 page.keyboard.press('Tab')
                 skip = page.get_by_role('link', name='Skip to content' if not suffix else '跳到正文')
@@ -651,10 +652,11 @@ def world_fallback_navigation(base, browser):
                 expect(page.locator('#app')).to_be_focused()
                 # Clear the skip fragment before checking the locale links themselves.
                 page.evaluate("history.replaceState(null, '', location.pathname)")
-            nav = card.get_by_role('navigation')
+            nav = page.locator('.world-site-chrome').get_by_role('navigation')
             expect(nav.get_by_role('link')).to_have_count(3)
-            card_box = card.bounding_box()
-            assert card_box and card_box['x'] > 0 and card_box['x'] + card_box['width'] < width, (page.url, card_box)
+            message_box = fallback.locator('.message-card__copy').bounding_box()
+            assert message_box and 0 < message_box['x'] and message_box['x'] + message_box['width'] < width, (page.url, message_box)
+            assert message_box['y'] >= 0 and message_box['y'] + message_box['height'] <= height, (page.url, message_box)
             for link in nav.get_by_role('link').all():
                 box = link.bounding_box()
                 assert box and 0 <= box['x'] and box['x'] + box['width'] <= width and box['height'] >= 44, (page.url, box)
@@ -665,7 +667,7 @@ def world_fallback_navigation(base, browser):
             else:
                 language.press('Enter')
             expect(page).to_have_url(root + other)
-            expect(card).to_be_visible()
+            expect(fallback).to_be_visible()
             nav.locator('[data-tool-language]').click()
             expect(page).to_have_url(root + suffix)
             back = nav.locator('a.kt-nav-link')
