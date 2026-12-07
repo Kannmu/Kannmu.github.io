@@ -88,6 +88,5 @@
     "cold_init_on_loopback_ms": 154.9,
     "nested_folder_smoke": { "photos": 1001, "batch_seconds": [10.94, 10.91], "csv_rows": 1001, "crashes": 0 },
     "native_webmcp_same_scores_as_picker": true
-  },
-  "data_notice": "Weights were fitted on research-licensed human-rating and image-blur data. The site distributes only the learned weights and evaluation aggregates, not source photographs, annotations, or dataset archives. Underlying dataset terms still govern any reuse of the source data."
+  }
 }
