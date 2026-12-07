@@ -449,7 +449,7 @@
       "tags": ["Touch toys", "Sound", "Relaxation", "感官玩具"], "access": "Runs in your browser",
       "localized_urls": { "zh-CN": "/tools/tactile-field/zh/" },
       "copy": { "name": "Tactile Field", "description": "Turn a dial, stir a box of beads, or press a soft pad. Each toy looks, moves and sounds different.", "zh": { "name": "触场", "description": "转旋钮、搅一盒珠子，或按按软泡。每件玩具的样子、手感和声音都不同。", "category": "感官玩具", "access": "浏览器本地运行" } },
-      "machine": { "summary": "Play with six browser-made touch toys: turn a dial, sweep a magnetic field, stir beads, flick a chain, pop soft pads, or move light around a small room.", "context": "llms.txt", "data": "info.json" }
+      "machine": { "summary": "Play with six browser-made families: linked controls, patterns, beads, musical machines, tactile surfaces, and moving light. Remix changes the rules in a family.", "context": "llms.txt", "data": "info.json" }
     },
     {
       "id": "kannmu-culling", "name": "Kannmu Culling", "group": "generative", "subgroup": "image-generation", "category": "照片筛选", "mark": "KC",
