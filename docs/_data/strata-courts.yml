@@ -255,8 +255,7 @@ renderViews:
       - key: radiance-cache
         id: 24
         name: {en: Surface radiance cache, zh-CN: 表面辐射缓存}
-        note: {en: Outgoing diffuse radiance from plane-compatible surfels. Brightness indicates energy., zh-CN: 与当前切平面一致的表面元所存的出射漫反射亮度。颜色明暗表示能量。}
-        chips: [['#3fcddb', 'Near (0.5 m)', '近场（0.5 米）'], ['#f6ae4b', 'Far or fallback (1 m)', '远场或回退（1 米）'], ['#b675bb', Provisional, 临时估计], ['#30343b', No compatible sample, 无相容样本]]
+        note: {en: Diffuse return stored for this metre and face direction., zh-CN: 当前一米空间内、这一侧表面所缓存的漫反射回光。}
       - key: raw-gi
         id: 25
         name: {en: Unfiltered indirect light, zh-CN: 单帧原始间接光}
@@ -264,4 +263,4 @@ renderViews:
       - key: variance
         id: 26
         name: {en: Indirect light variance, zh-CN: 间接光方差}
-        note: {en: Plane-aware 3×3 Gaussian estimate from the indirect channel only., zh-CN: 在同一表面上用 3×3 高斯核预滤波的间接光方差；与直接光方差独立。}
+        note: {en: Temporal second moment minus squared mean., zh-CN: 重投影的二阶矩减去平均亮度平方。}

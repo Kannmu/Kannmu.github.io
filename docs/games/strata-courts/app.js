@@ -4,7 +4,6 @@ import { NativeStream } from './stream-native.js';
 import { navigation } from '../shared/navigation.js';
 import { PlanMap } from './plan-map.js';
 import { Soundscape, sampleSoundscape, soundAvailable } from './soundscape.js';
-import { gaitSpeed } from './walking.js';
 
 const $ = id => document.getElementById(id);
 const stage = $('game'), canvas = $('city'), seedForm = $('seed-form');
@@ -52,7 +51,7 @@ let streamQueued = false, streamAxes;
 let hudPending = true, lastHud = -Infinity, hudTimer = 0, lastPointerType = '';
 let lastDraw = 0, perfStart = 0, perfFrames = 0, perfPaint = -Infinity, perfTimer = 0;
 let graphicsLost = false, closed = false, skipped = false, foreground = true, pageActive = true;
-let environmentPending = false, nextEnvironment = 0, environmentTimer = 0, environmentRevision = -1;
+let environmentPending = false, nextEnvironment = 0, environmentTimer = 0;
 let rippleUntil = 0, nextRipple = 0, rippleTimer = 0;
 
 if (captureEnabled) stage.dataset.capture = 'true';
@@ -375,11 +374,10 @@ function hud(now, moving) {
 }
 
 function requestEnvironment() {
-  if (session === 'playing' && sound.active) environmentPending = true;
+  if (session === 'playing' && soundSwitch.checked) environmentPending = true;
 }
 
 function updateEnvironment(now) {
-  if (land.revision !== environmentRevision) requestEnvironment();
   if (!environmentPending) return;
   if (now < nextEnvironment) {
     if (!environmentTimer) {
@@ -390,7 +388,6 @@ function updateEnvironment(now) {
   clearTimeout(environmentTimer);
   environmentTimer = 0;
   environmentPending = false;
-  environmentRevision = land.revision;
   const environment = sampleSoundscape(land, explorer);
   nextEnvironment = now + (environment ? 130 : 50);
   sound.update(environment);
@@ -420,7 +417,7 @@ function streamMotion(axes, extended) {
   const motion = { yaw, pitch: explorer.pitch, eyeY:explorer.cameraY, vx, vy, vz, y, extended };
   if (!axes || (!axes.side && !axes.forward)) return motion;
   // Intent leads actual velocity on reversals and when an unloaded edge blocks walking.
-  const speed = gaitSpeed(axes.crouch || explorer.crouched, axes.run, explorer.waterDepth) / Math.max(1, Math.hypot(axes.side, axes.forward));
+  const speed = (axes.run ? 3.9 : 2.6) / Math.max(1, Math.hypot(axes.side, axes.forward));
   const sin = Math.sin(yaw), cos = Math.cos(yaw);
   motion.vx = (axes.side * cos - axes.forward * sin) * speed;
   motion.vz = (-axes.forward * cos - axes.side * sin) * speed;
@@ -594,10 +591,7 @@ soundSwitch.addEventListener('change', event => {
   }
 });
 function unlockSound(event) {
-  if (!event?.isTrusted || session !== 'playing' || !soundSwitch.checked || unavailable()) return;
-  const active = sound.active;
-  sound.enable();
-  if (!active && sound.active) { requestEnvironment(); wake(); }
+  if (event?.isTrusted && session === 'playing' && soundSwitch.checked && !unavailable()) sound.enable();
 }
 stage.addEventListener('pointerdown', unlockSound);
 stage.addEventListener('keydown', unlockSound);

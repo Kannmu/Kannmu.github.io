@@ -30,11 +30,9 @@ test('advertised dry stands and physical walk lanes have a floor and full headro
       assert.ok(land.clear(x,foot,z),`headroom ${a.name} q${q}`);stands++;}
     for(let d=0;d<4;d++)for(let lane=0;lane<2;lane++)if(a.lanes[d]&(1<<lane)){
       const s=1.6+.8*lane,[x,z]=[[s,.045],[3.955,s],[s,3.955],[.045,s]][d];
-      const height=a.wide&&d===a.wideSide?D+(a.flight-1)*2+(Math.floor((4-z)*3)+1)/6:
-        a.flight?(a.flight===4?D:a.flight===2?D+2+1/6:d===0?D+2:D+1/6):a.faces[d]===22?D:a.wetMask?0:D;
+      const height=a.flight?(a.flight===4?D:a.flight===2?D+2+1/6:d===0?D+2:D+1/6):a.faces[d]===22?D:a.wetMask?0:D;
       const feet=land.floor(6+x,6+z,6+height+.03,0,6+height-.03);near(feet,6+height,`lane ${a.name} ${d}`);
-      const support=a.wide&&d===a.wideSide?land.support(6+x,6+z,feet-.02,feet+.30):feet;
-      assert.ok(support>=feet-1e-4&&support<=feet+.17&&land.clear(6+x,support,6+z),`lane head ${a.name} ${d}/${lane}`);lanes++;}
+      assert.ok(land.clear(6+x,feet,6+z),`lane head ${a.name} ${d}/${lane}`);lanes++;}
   }assert.ok(stands>100&&lanes>100);
 });
 test('signed ownership, empty districts and octants are respected by ray, floor and sweep',()=>{
@@ -56,21 +54,6 @@ test('all D4 orientations climb and descend all 24 treads across a horizontal an
     assert.ok(p.grounded);near(p.footY,30+D,'upper landing');walkTo(p,4*dx,4*dz);assert.ok(p.grounded);near(p.footY,26+D,'lower landing');
     for(let i=1;i<24;i++)for(const dz0 of [-.00012,.00012]){
       const t=2-i/3+dz0;near(land.floor(dx*t,dz*t,31.4),26+D+(i+(dz0<0?1:0))/6,`riser ${i} ${turn}/${m}`);}
-  }
-});
-test('paired 6.8 m stairs have no middle cheek across either ownership plane',()=>{
-  const assets=[1,2,3,4].map(f=>KIT_MODULES.find(a=>a.wide&&a.flight===f));
-  for(let turn=0;turn<4;turn++)for(const mirror of [0,1]){
-    const inv=inverseWord(packTile(assets[0].id,turn,0,mirror)),axis=(x,z)=>recipeXZ(x,z,inv).map(v=>v-2),[ux,uz]=axis(2,1),[sx,sz]=axis(3,2);
-    const rows=[];for(const x of [0,8])for(const y of [0,8])for(const z of [0,8])rows.push([x,y,z,0]);
-    const cell=(i,wing,h,w)=>rows.push([7+i*ux+wing*sx,7+h,7+i*uz+wing*sz,w]);
-    for(const wing of [0,1]){for(let n=0;n<4;n++)cell(n&1,wing,n>>1,packTile(assets[n].id,turn,0,mirror^wing));cell(-1,wing,0,room);cell(2,wing,1,room);}
-    const land=fixture(rows,true),pos=(ax,side)=>[28+ax*ux+side*sx,28+ax*uz+side*sz],walk=(p,ax,side)=>walkTo(p,...pos(ax,side));
-    for(let n=0;n<24;n++){const ax=-2+(n+.5)/3,y=26+D+(n+1)/6;
-      for(const side of [.1,1.76,1.9999,2,2.0001,2.24,3.9]){const [x,z]=pos(ax,side);
-        near(land.floor(x,z,y+.025,0,y-.025),y,'paired tread '+n);const support=land.support(x,z,y-.025,y+.30);assert.ok(support>=y-1e-4&&support<=y+.17&&land.clear(x,support,z),'paired stair capsule '+n);}}
-    const [x,z]=pos(-4,0),p=new NativeExplorer(land,pose(x,26+D,z));walk(p,.8,0);walk(p,.8,4);walk(p,8,4);near(p.footY,30+D,'wide upper');
-    walk(p,4.2,4);walk(p,4.2,0);walk(p,-4,0);near(p.footY,26+D,'wide lower');
   }
 });
 test('capsule sweeps slide out of a pier and cannot climb the square plinth',()=>{

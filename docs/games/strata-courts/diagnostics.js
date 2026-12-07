@@ -226,9 +226,7 @@ function renderView(r, lookupMode) {
     ['quality', count(r.qualityTier)], ['far', `${units(r.farDistance, 'm')} / ${units(r.farTarget, 'm')}`],
     ['passes', r.passes.join(' → ') || dash], ['encoding', ms(r.cpuEncodeMs)], ['gpu', ms(r.gpuQueueCompletionMs)],
     ['gpuElapsed', ms(r.gpuFrameMs)], ...Object.entries(r.gpuPassMs ?? {}).map(([pass,time]) => [pass, ms(time)]),
-    ['cache', sum(r.cacheCapacity, r.cacheBudget)], [zh?'采样相位数':'GI phase count',count(r.giPhases)],
-    [zh?'驻留 / 卸载页':'Page installs / drops',sum(r.pageInstalls,r.pageDrops)],
-    [zh?'清表 / 历史失效':'Cache clears / history invalidations',sum(r.cacheClears,r.historyInvalidations)]]),
+    ['cache', sum(r.cacheCapacity, r.cacheBudget)]]),
   ...metrics('memory', [['buffers', mib(r.bufferBytes)], ['textures', mib(r.textureBytes)],
      ['gbuffer', mib(r.gbufferBytes)], ['cacheTable', mib(r.cacheBytes)], ['cacheList', mib(r.cacheWorkBytes)]]),
   ...metrics('boot', Object.entries(launchTiming()).map(([key, n]) => [key, ms(n)]))];

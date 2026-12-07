@@ -164,8 +164,7 @@ export function createCaptureAPI({ context, modes, rendererURL, workerURL }) {
   return Object.freeze({
     async describe() {
       const live = context();
-      return { schemaVersion: 1, seed: live.seed, build: live.build, camera: live.camera, modes: structuredClone(modes),
-        render: live.view.diagnostics?.() ?? null };
+      return { schemaVersion: 1, seed: live.seed, build: live.build, camera: live.camera, modes: structuredClone(modes) };
     },
     prepare(options = {}) {
       return serial(async () => structuredClone((await prepare(options, context())).spec));

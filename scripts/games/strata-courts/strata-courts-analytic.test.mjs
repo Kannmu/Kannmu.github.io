@@ -21,21 +21,6 @@ function landmarks(){const list=[];const add=(label,op,q,v,t)=>list.push({label,
   {const op=opOf(14),i=8*op,b=p[i+5],r=p[i+7];add('oculus transmits the full sky axis',op,[0,-b-.5,0],[0,1,0],Infinity);
     add('inner shaft wall survives both horizontal bores',op,[0,b-.03,0],[1,0,0],.98);
     add('uncapped groin has a curved haunch',op,[-1.28,-b-.5,-1.28],[0,1,0],2*b+.5-.16-r+Math.sqrt(r*r-1.28**2));}
-  for(const k of [15,16]){const op=opOf(k),b=p[8*op+5],R=p[8*op+7];
-    for(const [x,z] of [[.62,.37],[-.83,.21],[1.28,-.43],[.545,.24]]){
-      const d2=x*x+z*z;add('intrados '+k,op,[x,-b-.50,z],[0,1,0],.5+Math.sqrt((R-.22)**2-d2));
-      add('extrados '+k,op,[x,3-b,z],[0,-1,0],3-Math.sqrt(R*R-d2));}
-    for(const y of [1.50,1.975,1.9999])add('near-tangent spherical chord '+k,op,[-3,y-b,0],[1,0,0],
-      k===16&&Math.sqrt(R*R-y*y)<.56?Infinity:3-Math.sqrt(R*R-y*y));
-    if(k===16){add('round oculus sky',op,[.35,-b,.35],[0,1,0],Infinity);
-      add('circular not square oculus chord',op,[0,1.83-b,0],unit([1,0,1]),.56);}}
-  {const op=opOf(8);add('circular spring course',op,[0,0,0],unit([1,0,1]),p[8*op+7]);}
-  for(const k of [19,20])for(const broad of [false,true])for(const sign of [-1,1]){
-    const zx=k===20,op=opOf(k,i=>(p[i+(zx?4:6)]>.25)===broad&&Math.sign(p[i+7])===sign),i=8*op,h=p[i+(zx?4:6)],R=Math.abs(p[i+7]),sw=(x,y,z)=>zx?[z,y,x]:[x,y,z];
-    for(const sg of [-1,1])add('niche aperture / closed opposite face',op,sw(0,0,sg*(h+.2)),sw(0,0,-sg),.2+(broad||sg===sign?.18:0));
-    add('blind wall uncut jamb',op,sw(R+.22,0,h+.2),sw(0,0,-1),.2);
-    add('blind arched recess soffit',op,sw(.6*R,-p[i+5]-.2,sign*(h-.07)),[0,1,0],2*p[i+5]+.2-.16-.2*R);
-  }
   {const op=opOf(11),i=8*op,b=p[i+5];
     add('coffer pocket bottom',op,[-1.5,-b-.7,-1.5],[0,1,0],1);add('coffer rib bottom',op,[-1,-b-.7,-1.5],[0,1,0],.7);
     add('coffer interior diagonal rib exit',op,[-1.5,-b+.1,-1.5],unit([1,0,1]),.39*Math.SQRT2);}
