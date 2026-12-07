@@ -529,11 +529,11 @@ tactile-field:
     intro: Pick a touch toy and see how it responds.
     steps:
       - Tap, drag or flick to play. With a keyboard, tab to the toy, use the arrows to pick a spot and press Enter.
-      - Choose Next toy for a new kind, or Remix for a different take on the same kind.
+      - Choose Next toy for a different family, or Remix to change the rules in the same family.
       - Press F to save the toy. Find it again under Saved or copy its share link.
   zh-CN:
     intro: 选一件感官玩具，看看它如何回应。
     steps:
       - 点按、拖动或轻拨。用键盘时，按 Tab 移到玩具，用方向键选位置，再按回车。
-      - 选「换一个」切换玩具，或选「换变体」体验同类玩具的另一种手感。
+      - 选「换一个」切换玩具家族，或选「换变体」改变同类玩具的玩法。
       - 按 F 收藏。在「收藏」中可重新打开，也可以复制分享链接。

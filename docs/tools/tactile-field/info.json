@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "generator_version": 2,
-  "published_at": "2026-12-06T07:00:06Z",
+  "generator_version": 3,
+  "published_at": "2026-12-07T02:31:40Z",
   "name": {
     "en": "Tactile Field",
     "zh-CN": "触场"
@@ -10,42 +10,42 @@
     "en": "./",
     "zh-CN": "./zh/"
   },
-  "description": "Six touch toys made in the browser. Play with a dial, a magnetic field, a box of beads, a chain reaction, a soft pad or a room full of moving light.",
+  "description": "Six families of playable touch toys made in the browser, with linked controls, patterns, beads, musical machines, tactile surfaces and moving light.",
   "families": [
     {
       "id": "M",
-      "en": "Click and turn",
-      "zh-CN": "旋钮与开关",
+      "en": "Mechanical deck",
+      "zh-CN": "联动机关台",
       "seed": "M-4K9P2"
     },
     {
       "id": "L",
-      "en": "Magnetic field",
-      "zh-CN": "磁力阵",
+      "en": "Pattern field",
+      "zh-CN": "图案场阵",
       "seed": "L-7M2Q9"
     },
     {
       "id": "G",
       "en": "Bead box",
-      "zh-CN": "珠子盒",
+      "zh-CN": "珠子机关盒",
       "seed": "G-96FE3"
     },
     {
       "id": "K",
-      "en": "Chain reaction",
-      "zh-CN": "连锁反应",
+      "en": "Kinetic lab",
+      "zh-CN": "动能实验室",
       "seed": "K-65ZX8"
     },
     {
       "id": "P",
-      "en": "Soft pops",
-      "zh-CN": "反扣软泡",
+      "en": "Tactile surfaces",
+      "zh-CN": "触感表面",
       "seed": "P-3DB1W"
     },
     {
       "id": "S",
-      "en": "Light room",
-      "zh-CN": "光影小屋",
+      "en": "Light spaces",
+      "zh-CN": "光影空间",
       "seed": "S-7M2Q9"
     }
   ],
@@ -58,7 +58,7 @@
   "seed": {
     "location": "URL fragment",
     "example": "#M-4K9P2",
-    "restores": "starting layout, motion settings and material"
+    "restores": "starting layout, play rules, motion settings and material"
   },
   "requiresAccount": false,
   "audio": "Synthesized on the device",

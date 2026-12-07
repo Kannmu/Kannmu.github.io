@@ -12,15 +12,21 @@ sitemap: false
 - [简体中文](https://kannmu.top/tools/tactile-field/zh/)
 - [Tool details (JSON)](./info.json)
 
-Next toy changes what you play with. Remix changes the shape, feel and sound of the same kind of toy. Saved keeps your favorites and last 20 toys on this device. Copy a link to share the seed; the link opens the original layout, not the pose you left it in. Sound starts after a tap or key press.
+Next toy changes families. Remix switches to a different play rule or linkage in the same family. Saved keeps favorites and the last 20 toys on this device. Copy a link to share the seed; the link opens the original layout, not the pose you left it in. Sound starts after a tap or key press.
 
-- Space: next toy; R: remix; F: save; M: mute. Tab to the toy, then use arrows to choose a spot and Enter to play. Swipe left with two fingers for a new toy.
+- Space: next toy; R: remix; F: save; M: mute. Tab to the toy, use arrows to choose a spot, and press Enter to play. Hold Enter and use the arrows to drag.
+- Play with up to four touch contacts. Swipe two fingers quickly and together to the left for a new toy.
 - Use Settings to switch language, mute sound or choose Gentle motion.
 
 ## This tool
 
-- The six kinds are click and turn (M), magnetic field (L), bead box (G), chain reaction (K), soft pops (P), and light room (S).
-- Generator version: 2. A short seed, for example `#M-4K9P2`, gives you the same starting layout, motion settings and sound in this version. Links from version 1 still open the same family, but the toy may look and feel different.
+- M (mechanical deck): turn or slide one control and watch another move, step, lock, counterbalance, or take an impact.
+- L (pattern field): brush two-sided tiles, connect circuits, send waves and cascades, stretch a net, or stir a magnetic field.
+- G (bead box): tip, orbit, bounce, or flip a chamber. Work its launcher, flippers, or sliding gate.
+- K (kinetic lab): launch chimes, program a pin wheel, swing a pendulum, reset dominoes, tune strings, or work the spring and collision tracks.
+- P (tactile surfaces): pop, squeeze linked bubbles, slide tiles, zip teeth, or peel springy layers.
+- S (light spaces): pull roof parts or a water gate, turn mirrors, or slide stone walls.
+- Generator version: 3. A short seed, for example `#M-4K9P2`, gives you the same starting layout, rules, material, and sound profile in this version. Codes from versions 1 and 2 still open the same family; version 3 regenerates the object with the current rules.
 - The page reads the seed from the URL fragment (for example `#M-4K9P2`), not a URL query parameter.
 - No account is needed. The toys and sounds are made on this device. The page can reopen offline in browsers that cache it after the first visit.
 

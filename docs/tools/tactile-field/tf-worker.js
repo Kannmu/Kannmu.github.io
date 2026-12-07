@@ -1,5 +1,5 @@
-const VERSION = "d9b6291cca8b53d1";
-const ASSETS = ["assets/index-BQwWak59.js","assets/index-CSobJkiR.css"];
+const VERSION = "94fffdd6debd509d";
+const ASSETS = ["assets/index-ByvOsqVP.js","assets/index-CSobJkiR.css"];
 const SITE = true;
 const OPTIONAL = ["webmcp.mjs?v=ee1e99c24396","../shared/webmcp.mjs"];
 const prefix = `tactile-field:${self.registration.scope}:`;
