@@ -107,7 +107,7 @@ test('scaffold and publish multiple native tools, keeping workspaces private', (
 test('route migrations generate edge and non-Cloudflare HTML redirects', t => {
   const { root, run } = fixture(t);
   put(join(root, 'docs/_data/route_aliases.json'), [
-    { from: '/old/', to: '/new/', pages: { '': 'en', 'wfc/zh/': 'zh-CN', 'wfc/runner.html': 'en' } },
+    { from: '/old/', to: '/new/', pages: { '': 'en', 'wfc/zh/': 'zh-CN', 'wfc/runner.html': null } },
   ]);
   const config = join(root, 'docs/_routes.json');
   assert.match(run(['redirects'], 1).stderr, /Exclude \/old\//);
@@ -116,6 +116,7 @@ test('route migrations generate edge and non-Cloudflare HTML redirects', t => {
   const edge = read(join(root, 'docs/_redirects'));
   assert.ok(edge.includes('/old/wfc/zh/index.html /new/wfc/zh/ 301'));
   assert.ok(edge.includes('/old/wfc/runner.html /new/wfc/runner.html 301'));
+  assert.equal(existsSync(join(root, 'docs/legacy-routes/old_wfc_runner.html')), false);
   assert.ok(edge.endsWith('/old/* /new/:splat 301\n'));
   const page = join(root, 'docs/legacy-routes/old_wfc_zh.html');
   assert.match(read(page), /redirect_destination: \/new\/wfc\/zh\/\nlang: zh-CN\nsitemap: false/);

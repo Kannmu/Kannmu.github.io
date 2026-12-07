@@ -51,7 +51,7 @@ Use the [catalog JSON](https://kannmu.top/tools/catalog.json) to find tool IDs, 
 - `docs/`：Jekyll 发布根。工具、游戏、训练场依次位于 [`docs/tools/`](docs/tools/)、[`docs/games/`](docs/games/)、[`docs/gyms/`](docs/gyms/)；三类均按页面 ID 归档。站点文章和共用内容保存在 `_posts/`、`_data/`、`_includes/` 与 `_layouts/`。
 - `scripts/`：可复用的开发与验收。按 [`tools`](scripts/tools/README.md)、[`games`](scripts/games/README.md)、[`gyms`](scripts/gyms/README.md) 和页面 ID 查找专项脚本。站点预览、校验、搜索与页面测试归 `scripts/site/`；集成脚本归 `scripts/integrations/`。
 - `local/`：不纳入站点 Git 的本地源码。同样按 `tools/`、`games/`、`gyms/` 和页面 ID 放置；作品集开发工程放 `local/site/portfolio/`，发布包仍在 [`docs/portfolio/dist/`](docs/portfolio/dist/)。临时截图、日志和预览写系统 TEMP，不写工作区。
-- 从 [AGENTS.md](AGENTS.md) 查阅各类型开发与交付规则。
+- 从 [AGENTS.md](AGENTS.md) 查阅各类型开发与交付规则。新增通用能力前查[站点复用库](.agents/guides/reuse-library.md)；从仓库根执行 `node scripts/site/reuse/reuse.mjs find <关键词>` 定位正式入口、示例和回归测试。
 
 ---
 

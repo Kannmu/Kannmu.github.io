@@ -1,7 +1,7 @@
 import { WIDTH, bandAt, cellAt } from './world-native-grid.js';
 import { EYE, NativeExplorer as Explorer, NativeLand } from './spatial-native.js';
 import { NativeStream } from './stream-native.js';
-import { navigation } from './navigation.js';
+import { navigation } from '../shared/navigation.js';
 import { PlanMap } from './plan-map.js';
 import { Soundscape, sampleSoundscape, soundAvailable } from './soundscape.js';
 
@@ -270,7 +270,7 @@ const input = navigation(canvas, $('stick'), Object.fromEntries(['crouch', 'spri
     stage.dataset.locked = String(value);
     if (value) showHint('');
   },
-});
+}, { capturePointerEnd: true });
 
 function setupExplorer(pose) {
   const body = new Explorer(land, pose);

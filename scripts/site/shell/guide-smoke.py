@@ -11,6 +11,13 @@ from playwright.sync_api import expect, sync_playwright
 
 DOCS = Path(__file__).resolve().parents[3] / "docs"
 LANGUAGES = {"en": "Quick start", "zh-CN": "快速上手"}
+GUIDE_CSS = "/tools/shared/tool-guide.css"
+# Check the cascade without coupling to Vite's generated asset filenames.
+LEGACY_GUIDE_SHEETS = {
+    "genplant": ["bundle", "readability.css", GUIDE_CSS],
+    "t-sim": ["bundle", GUIDE_CSS, "readability.css"],
+    "umh-display": ["bundle", GUIDE_CSS],
+}
 
 
 def route_for(tool, language):
@@ -22,13 +29,16 @@ def route_for(tool, language):
     return tool.get("localized_urls", {}).get(language, route)
 
 
-def check_rendered(browser, base):
+def check_rendered(browser, base, *, legacy_assets_only=False):
     catalog = json.loads((DOCS / "_data" / "tools.json").read_text(encoding="utf-8"))
     guides = yaml.safe_load((DOCS / "_data" / "tool_guides.yml").read_text(encoding="utf-8"))
     tools = catalog["tools"] + catalog["unlisted"]
     # Native tools author guides alongside copy in their catalog entry; other shells use YAML.
     guides.update({tool['id']: tool['guide'] for tool in tools if tool.get('guide')})
     assert set(guides) <= {tool["id"] for tool in tools}
+    if legacy_assets_only:
+        tools = [tool for tool in tools if tool['id'] in LEGACY_GUIDE_SHEETS]
+        assert {tool['id'] for tool in tools} == set(LEGACY_GUIDE_SHEETS)
     page = browser.new_page(java_script_enabled=False, service_workers="block")
     page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(base + "/") else route.abort())
     for tool in tools:
@@ -40,6 +50,17 @@ def check_rendered(browser, base):
             path = route_for(tool, lang)
             response = page.goto(base + path, wait_until="domcontentloaded")
             assert response and response.ok, path
+            if tool_id in LEGACY_GUIDE_SHEETS:
+                sheets = page.locator('head link[rel="stylesheet"]').evaluate_all(
+                    "links => links.map(link => new URL(link.href).pathname)"
+                )
+                app_root = f"/tools/{tool_id}/"
+                cascade = [
+                    "bundle" if sheet.startswith(app_root + "assets/") else sheet.removeprefix(app_root)
+                    for sheet in sheets
+                    if sheet in (GUIDE_CSS, app_root + "readability.css") or sheet.startswith(app_root + "assets/")
+                ]
+                assert cascade == LEGACY_GUIDE_SHEETS[tool_id], (path, cascade)
             guide = page.locator(f'details[data-tool-guide="{tool_id}"]')
             if not config:
                 expect(guide).to_have_count(0)
@@ -54,7 +75,8 @@ def check_rendered(browser, base):
             assert 1 <= len(steps) <= 3 and all(isinstance(step, str) and step for step in steps), path
             assert [step.strip() for step in content.locator("li").all_text_contents()] == steps, path
     page.close()
-    print(f"Rendered {len(guides)} bilingual guides; {len(tools) - len(guides)} tools without a guide.")
+    rendered = sum(tool['id'] in guides for tool in tools)
+    print(f"Rendered {rendered} bilingual guides; {len(tools) - rendered} tools without a guide.")
 
 
 def check_interaction(browser, base):
@@ -115,11 +137,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("base", nargs="?", default="http://127.0.0.1:4000")
     parser.add_argument("--chromium", help="Path to a locally installed Chromium-based browser")
+    parser.add_argument("--legacy-assets-only", action="store_true", help="Check the six localized legacy guide pages only")
     args = parser.parse_args()
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=args.chromium)
-        check_rendered(browser, args.base.rstrip("/"))
-        check_interaction(browser, args.base.rstrip("/"))
+        check_rendered(browser, args.base.rstrip("/"), legacy_assets_only=args.legacy_assets_only)
+        if not args.legacy_assets_only:
+            check_interaction(browser, args.base.rstrip("/"))
         browser.close()
 
 

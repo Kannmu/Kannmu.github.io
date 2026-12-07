@@ -96,7 +96,7 @@ function siteAliases() {
   const asset = /^[a-z0-9-]+\.(?:css|m?js)$/;
   for (const { from, to, pages, assets = {} } of routes) {
     if (!folder.test(from) || !folder.test(to) || from === to || !pages[''] ||
-      !Object.entries(pages).every(([tail, lang]) => suffix.test(tail) && ['en', 'zh-CN'].includes(lang)) ||
+      !Object.entries(pages).every(([tail, lang]) => suffix.test(tail) && (lang === null || ['en', 'zh-CN'].includes(lang))) ||
       !Object.entries(assets).every(([src, dst]) => asset.test(src) && asset.test(dst))) {
       fail(`Invalid site route alias: ${from}`);
     }
@@ -123,6 +123,7 @@ function siteRedirect(page) {
 }
 
 function siteRedirectFiles(routes) {
+  // A null locale in route_aliases.json is an edge-only compatibility path.
   const files = new Map();
   for (const page of aliasPages(routes).filter(({ lang }) => lang)) {
     const slug = page.from.replace(/^\/|\/$|\.html$/g, '').replaceAll('/', '_');

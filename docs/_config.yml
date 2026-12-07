@@ -20,7 +20,7 @@ asset_versions:
   readability_css: 'a5848ba040d6'
   site_chrome_css: 'b9e3b97e80fc'
   locale_control_css: 'fd4fcabf94d0'
-  site_js: '44795ddc5fb6'
+  site_js: '44badac14934'
   site_chrome_js: '5c92fdeba29f'
   site_search_js: '16d530c78d51'
   site_webmcp_js: '13154a98fa5b'
@@ -47,9 +47,9 @@ asset_versions:
   article_reader_js: '7bf03d9f883e'
   post_contents_css: 'cfefecee5270'
   strata_courts_css: '1a4c787aabe2'
-  strata_courts_runtime: 'ddf34750bd0d'
+  strata_courts_runtime: '2f24b94527b7'
   infinite_castle_css: '516852abb2eb'
-  infinite_castle_runtime: '24903c0cbfa0'
+  infinite_castle_runtime: '6a63f3d6c6a6'
 # Keep in sync with ads.txt. Placement and exclusions are managed in AdSense.
 adsense_publisher: ca-pub-7629675373716127
 adsense_auto_ads: true
