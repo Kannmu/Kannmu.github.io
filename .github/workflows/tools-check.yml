@@ -71,7 +71,8 @@ jobs:
           select_check model_scout scripts/tools/ai-model-scout docs/tools/ai-model-scout ':(glob)docs/_data/ai_model_scout*'
           select_check livecrop scripts/tools/livecrop docs/tools/livecrop docs/_includes/livecrop.html docs/tools/shared/composition-features.mjs ':(glob)docs/_data/livecrop*'
           select_check culling scripts/tools/kannmu-culling docs/tools/kannmu-culling docs/_includes/kannmu-culling.html \
-            docs/_data/kannmu_culling_ui.yml docs/tools/shared/composition-features.mjs docs/tools/shared/local-photo.mjs docs/tools/shared/webmcp.mjs
+            docs/_data/kannmu_culling_ui.yml docs/tools/shared/local-photo.mjs docs/tools/shared/webmcp.mjs \
+            ':(glob)docs/tools/shared/marquee-selection.*'
           select_check oss scripts/tools/ai-oss docs/tools/ai-oss ':(glob)docs/_data/ai_oss*' .github/workflows/refresh-tool-data.yml
           select_check charging scripts/tools/seu-charging docs/tools/seu-charging ':(glob)docs/_data/seu_charging*'
           select_check radar scripts/tools/ai-radar ':(glob)docs/_data/ai_radar*/**' \

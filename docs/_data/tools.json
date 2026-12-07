@@ -455,11 +455,11 @@
     },
     {
       "id": "kannmu-culling", "name": "Kannmu Culling", "group": "generative", "subgroup": "image-generation", "category": "照片筛选", "mark": "KC",
-      "description": "选择照片或一个文件夹，在浏览器里评估照片美感，再按得分从高到低查看。",
-      "tags": ["photo culling", "photo aesthetics", "batch ranking", "照片筛选", "批量评分"], "access": "浏览器本地运行",
+      "description": "分多次添加照片，浏览器边评分边排序。可以框选并移除照片，不改动原图。",
+      "tags": ["photo culling", "photo aesthetics", "live ranking", "照片筛选", "实时评分"], "access": "浏览器本地运行",
       "localized_urls": { "zh-CN": "/tools/kannmu-culling/zh/" },
-      "copy": { "name": "Kannmu Culling", "description": "Score a batch of photos and review the highest-ranked shots first. No upload required.", "zh": { "name": "Kannmu Culling｜批量照片评分", "description": "在浏览器为整批照片打分，从高分看到低分，不上传照片。", "category": "照片筛选" } },
-      "update_paths": ["docs/tools/shared/local-photo.mjs"],
+      "copy": { "name": "Kannmu Culling", "description": "Add photos as you go, see them rank live, and remove selections without changing your files.", "zh": { "name": "Kannmu Culling｜批量照片评分", "description": "分多次添加照片，边评分边排序；可以框选移除，原图不上传、不改动。", "category": "照片筛选" } },
+      "update_paths": ["docs/tools/shared/local-photo.mjs", "docs/tools/shared/marquee-selection.mjs", "docs/tools/shared/marquee-selection.css"],
       "machine": { "summary": "Rank JPEG, PNG and still WebP photos locally with a compact end-to-end model trained on human photo-appeal ratings. The WebMCP action accepts explicit image bytes and returns a bounded page of scores.", "context": "llms.txt", "data": "model-report.json" }
     },
     {

@@ -27,22 +27,31 @@
   </div>
   <div class="cull-feedback">
     <p class="kt-status cull-status" role="status" data-cull-status></p>
-    <button class="kt-button" type="button" data-cull-retry hidden>{{ culling.retry | escape }}</button>
+    <button class="kt-button" type="button" data-cull-retry hidden><span data-cull-retry-label>{{ culling.runtime.retry | escape }}</span></button>
   </div>
   <section class="cull-results" data-cull-results hidden aria-labelledby="cull-results-title">
     <div class="cull-toolbar">
       <div>
-        <h2 id="cull-results-title">{{ culling.results | escape }}</h2>
+        <h2 id="cull-results-title" data-cull-results-title tabindex="-1">{{ culling.results | escape }}</h2>
         <p>{{ culling.score | escape }}</p>
       </div>
-      <button class="kt-button" type="button" data-cull-csv>{% include ui-icon.html name='download' %}{{ culling.csv | escape }}</button>
+      <div class="cull-actions">
+        <span data-cull-selection-count></span>
+        <button class="kt-button" type="button" data-cull-delete aria-keyshortcuts="Delete" aria-describedby="cull-remove-hint">{% include ui-icon.html name='x' %}{{ culling.remove | escape }}</button>
+        <button class="kt-button" type="button" data-cull-csv>{% include ui-icon.html name='download' %}{{ culling.csv | escape }}</button>
+      </div>
     </div>
+    <p id="cull-remove-hint" class="cull-selection-hint">{{ culling.selection_hint | escape }}</p>
+    <p class="kt-visually-hidden" role="status" data-cull-selection-status></p>
     <nav class="cull-pagination" data-cull-pagination aria-label="{{ culling.pages | escape }}" hidden>
       <button type="button" class="kt-button" data-cull-prev>{{ culling.prev | escape }}</button>
-      <span data-cull-page role="status"></span>
+      <span data-cull-page></span>
       <button type="button" class="kt-button" data-cull-next>{{ culling.next | escape }}</button>
     </nav>
-    <ol class="cull-gallery" role="list" data-cull-gallery></ol>
+    <div class="cull-surface" data-cull-surface role="group" aria-labelledby="cull-results-title" tabindex="-1">
+      <ol class="cull-gallery" role="list" data-cull-gallery></ol>
+      <div class="kt-marquee-overlay" data-cull-overlay aria-hidden="true" hidden></div>
+    </div>
     <details class="kt-panel cull-issues" data-cull-issues hidden>
       <summary>{{ culling.skipped | escape }}</summary>
       <ul></ul>
@@ -52,13 +61,14 @@
   <template data-cull-card>
     <li class="cull-card">
       <button type="button" aria-haspopup="dialog" class="cull-photo">
-        <span class="cull-frame"><img alt="" decoding="async" hidden></span>
+        <span class="cull-frame"><img alt="" decoding="async" draggable="false" width="440" height="330" hidden></span>
         <span class="cull-label">
           <span class="cull-name"></span>
           <span class="cull-card-rank" data-rank></span>
           <strong data-score></strong>
         </span>
       </button>
+      <label class="cull-select" data-marquee-ignore><input type="checkbox" data-cull-select></label>
     </li>
   </template>
   <dialog class="kt-panel cull-preview" data-cull-preview aria-labelledby="cull-preview-title">

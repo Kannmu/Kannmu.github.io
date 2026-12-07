@@ -185,8 +185,8 @@
       "zh": "橙色光束横穿米黄色网格，在红金色齿轮中央的镜面处折向上方。"
     },
     "kannmu-culling": {
-      "en": "Ranked results for three local photos, with sorted image cards and numerical aesthetic scores.",
-      "zh": "Kannmu Culling 照片评分结果，三张本地照片按序排列并显示数值评分。"
+      "en": "Four landscape photos ranked by score, with the Denali and night-sky photos checked for removal from the pool.",
+      "zh": "四张风景照片按分数排列，德纳利山和星空照片已勾选，可从照片池移除。"
     },
     "kannmu-remote": {
       "en": "Kannmu Remote preview panels for the Windows host, browser controller, and the 300-second local loss test. Connections are not open.",

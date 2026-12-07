@@ -29,8 +29,8 @@ livecrop:
   en: Add JPEG, PNG or WebP images. A local model ranks crop, rotation and perspective options; you can export a chosen result or batch ZIP. The release JSON links example results and evaluations.
   zh-CN: 添加 JPEG、PNG 或 WebP 图片。本地模型为裁切、旋转和透视方案打分，可导出选中的成片或批量 ZIP。版本 JSON 提供示例与评估链接。
 kannmu-culling:
-  en: Select JPEG, PNG or still WebP photos or a folder. The browser gives each readable photo a score from 0 to 100 and sorts the results from high to low. The model report and WebMCP interface below describe how scores are produced and how to send photos to the browser tool as bytes.
-  zh-CN: 选择 JPEG、PNG 或静态 WebP 照片，也可以选择整个文件夹。浏览器将可读取的照片按 0–100 分降序排列。下方的模型报告和 WebMCP 接口说明如何评分，以及如何直接传入照片字节。
+  en: Add JPEG, PNG or still WebP photos or folders in several batches. The browser gives each readable photo a score from 0 to 100 and sorts the results as scores arrive. Remove selected photos from the pool without changing the files. The model report and WebMCP interface below describe how scores are produced and how to send photo bytes to the browser tool.
+  zh-CN: 可以分多次添加 JPEG、PNG 或静态 WebP 照片，也可以添加整个文件夹。浏览器按 0–100 分给照片评分，边评分边排序。从照片池移除照片不影响原图。下方的模型报告和 WebMCP 接口说明如何评分，以及如何直接传入照片字节。
 undercover-pair-lab:
   en: Choose language, topic, difficulty and deck size to generate word pairs, or pass one phone around for a game. The vocabulary and deck output are available as JSON; the deck can also be exported as CSV.
   zh-CN: 选择语言、主题、难度和数量即可生成词包，也可以用一部手机轮流查看身份词。词库和词包支持 JSON，词包也可导出 CSV。

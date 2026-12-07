@@ -1,21 +1,22 @@
 en:
   workspace: Photo ranking workspace
-  choose_title: Choose photos to rank
-  drop_hint: Drop photos here, or choose them below.
+  choose_title: Add to the photo pool
+  drop_hint: Drop photos here or add them in several batches.
   formats: 'JPEG, PNG and still WebP. Up to 32 MiB and 50 megapixels per photo.'
   private: Photos stay in this browser.
-  files: Choose photos
-  folder: Choose a folder
-  clear: Clear batch
-  retry: Retry scoring
-  progress: Photos scored or checked
+  files: Add photos
+  folder: Add folder
+  clear: Clear pool
+  progress: Photos checked in this run
   stop: Stop scoring
   results: Highest scores first
   score: Aesthetic score out of 100
+  remove: Remove selected
+  selection_hint: Drag a box around photos or use their checkboxes. Press Delete or use the button to remove them from the pool only.
   csv: Download CSV
   prev: Previous page
   next: Next page
-  pages: Ranked photo pages
+  pages: Photo pool pages
   skipped: Files without a score
   close: Close preview
   method: Scoring method and model report
@@ -23,14 +24,19 @@ en:
   model_source: Inference source code
   runtime:
     loading: Loading the scoring model…
-    running: Scoring photos…
     view: View photo
+    select: Select photo
+    selected: '{count} selected'
+    removed: 'Removed {count} from the pool.'
+    queued: Queued
+    paused: Paused
+    retry: Retry scoring
+    resume: Resume scoring
     finished: '{scored} ranked, {skipped} skipped.'
     cancelled: 'Stopped after {checked} of {total} files. Completed scores are still available.'
     unavailable: Could not start or finish scoring. Check your connection and try again.
-    empty: No JPEG, PNG or WebP photos found. Choose photos or a folder with supported files.
     nothing: No photos could be scored. Check the files listed below.
-    clearing: Batch cleared.
+    clearing: Photo pool cleared.
     count: '{checked} / {total}'
     page: '{start}–{end} of {total}'
     skipped: 'Files without a score ({total})'
@@ -43,22 +49,23 @@ en:
     previewError: The browser could not open the preview.
 zh-CN:
   workspace: 照片评分工作区
-  choose_title: 选择要评分的照片
-  drop_hint: 把照片拖到这里，或点击下面的按钮选择。
+  choose_title: 添加照片到照片池
+  drop_hint: 把照片拖到这里，也可以分多次添加。
   formats: 支持 JPEG、PNG 和静态 WebP，单张不超过 32 MiB、5000 万像素。
   private: 照片只在当前浏览器处理。
-  files: 选择照片
-  folder: 选择文件夹
-  clear: 清空本批
-  retry: 重新评分
-  progress: 已评分或检查的照片
+  files: 添加照片
+  folder: 添加文件夹
+  clear: 清空照片池
+  progress: 本轮已检查的照片
   stop: 停止评分
   results: 按分数从高到低
   score: 美感分，满分 100
+  remove: 删除所选
+  selection_hint: 拖动鼠标框选，或勾选照片。按 Delete 键或点「删除所选」，只会从照片池移除。
   csv: 下载 CSV
   prev: 上一页
   next: 下一页
-  pages: 照片结果分页
+  pages: 照片池分页
   skipped: 未评分文件
   close: 关闭预览
   method: 评分方法和模型报告
@@ -66,16 +73,21 @@ zh-CN:
   model_source: 推理源代码
   runtime:
     loading: 正在加载评分模型…
-    running: 正在给照片评分…
     view: 查看照片
+    select: 选择照片
+    selected: '已选 {count} 项'
+    removed: '已从照片池移除 {count} 项。'
+    queued: 等待评分
+    paused: 已暂停
+    retry: 重新评分
+    resume: 继续评分
     finished: '已排序 {scored} 张，跳过 {skipped} 个文件。'
     cancelled: '已停止，共检查 {checked}/{total} 个文件。已完成的分数会保留。'
     unavailable: 评分未能开始或完成。请检查网络连接后重试。
-    empty: 没有找到 JPEG、PNG 或 WebP 照片。请选择支持的照片或文件夹。
     nothing: 没有可以打分的照片，请查看下方的文件列表。
-    clearing: 已清空本批照片。
+    clearing: 已清空照片池。
     count: '{checked} / {total}'
-    page: '第 {start}–{end} 张，共 {total} 张'
+    page: '第 {start}–{end} 项，共 {total} 项'
     skipped: '未评分文件（{total}）'
     unlisted: '另有 {count} 个文件，下载 CSV 查看完整列表。'
     unsupported: 不支持的照片格式
