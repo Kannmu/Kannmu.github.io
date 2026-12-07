@@ -98,6 +98,9 @@ exclude:
     "tools/*/README.md",
     "games/*/README.md",
     "gyms/*/README.md",
+    # The bilingual gym route templates publish these native documents with the shared site head.
+    "gyms/wfc-spatial/index.html",
+    "gyms/wfc-spatial/zh/index.html",
     # Vite dev entry for the experimental portfolio app. It is not a publishable
     # page (it loads /src/main.js) and it collides with Portfolio.html on
     # case-insensitive filesystems. The built app lives in portfolio/dist/.

@@ -32,17 +32,20 @@ export function registerGymTools(api, doc = globalThis.document) {
     registration = new AbortController();
     const {signal} = registration;
     const tools = [
-      ['configure', 'Set pending configuration; pass a JSON object encoded as text.', {config_json: text(16000, 'Configuration JSON')}, ['config_json'],
-        ({config_json}) => api.configure(JSON.parse(config_json))],
-      ['reset', 'Start a seeded episode in this tab and return the task prompt.', {seed: text(129, 'Optional signed decimal seed')}, [],
-        ({seed}) => api.reset(seed === undefined ? {} : {seed}, {observe: false}).observation],
-      ['step', 'Run one action in this tab. The action JSON has a type such as MOVE, ROTATE, SUBMIT or STOP. Use observe to fetch a camera.',
-        {action_json: text(64000, 'One structured action encoded as JSON')}, ['action_json'], ({action_json}) => {
-          const {observation, reward, terminated, truncated, info} = api.step(JSON.parse(action_json), {observe: false});
-          return {observation, reward, terminated, truncated, info};
+      ['reset', 'Start a seeded episode. Images are fetched separately with observe; no trainer diagnostics are exposed.', {config_json: text(16000, 'Optional reset configuration as JSON')}, [],
+        ({config_json}) => api.reset(config_json===undefined?{}:JSON.parse(config_json), {observe:false}).observation],
+      ['step', 'Advance this episode by one ACT, SCAN, STOP or SUBMIT. Use observe to read the next sensor frame.',
+        {action_json: text(16000, 'One structured action encoded as JSON')}, ['action_json'], ({action_json}) => {
+          const {observation,terminated,truncated}=api.step(JSON.parse(action_json),{observe:false});
+          return {observation,terminated,truncated};
         }],
-      ['observe', 'Read the task and optionally one RGB image. This does not consume a step.',
-        {image: {type: 'boolean', description: 'Include the first-person RGB image'}}, [], ({image = false}) => api.observe(image ? ['rgb'] : [])],
+      ['observe', 'Read policy inputs without consuming a step. Optionally request one rgb/depth/normal/semantic/odometry frame, or one multi_cam view at index 0–11.',
+        {sensor:text(10,'An optional sensor name'),index:{type:'number',minimum:0,maximum:11,description:'Index into the most recent multi_cam scan'}}, [], ({sensor,index=0}) => {
+          if (!Number.isInteger(index)||index<0||index>11)throw new RangeError('Camera index outside 0–11');
+          const obs=api.observe(sensor?[sensor]:[]);
+          if(sensor==='multi_cam'){const frame=obs.multi_cam[index];if(!frame)throw new RangeError('View not in scan');delete obs.multi_cam;obs.rgb=frame;}
+          return obs;
+        }],
     ];
     for (const [name, description, properties, required, call] of tools) {
       try {
@@ -71,7 +74,10 @@ export function registerGymTools(api, doc = globalThis.document) {
   return () => { disposeRegistration(); lifetime.abort(); };
 }
 
+let shared;
 export function installAPI({config, webmcp = true} = {}) {
+  // The Studio, automation and WebMCP must never silently fork a tab's state.
+  if(typeof window!=='undefined'&&shared)return shared;
   const env = createEnv(config);
   const listeners = new Set();
   const notify = (type, result) => {
@@ -82,8 +88,7 @@ export function installAPI({config, webmcp = true} = {}) {
     return result;
   };
   const api = Object.freeze({
-    configure: config => notify('configure', env.configure(config)),
-    reset: (overrides, options) => notify('reset', env.reset(overrides, options)),
+    reset: (config = {}, options) => notify('reset', env.reset(config, options)),
     step: (action, options) => notify('step', env.step(action, options)),
     observe: channels => env.observe(channels),
     saveState: () => env.saveState(),
@@ -98,6 +103,8 @@ export function installAPI({config, webmcp = true} = {}) {
     },
   });
   if (typeof window !== 'undefined') window.WFCSpatialGym = api;
-  const dispose = webmcp ? registerGymTools(api) : () => {};
-  return {api, env, dispose};
+  const unregister=webmcp?registerGymTools(api):()=>{};
+  const instance={api,env,dispose(){unregister();listeners.clear();if(shared===instance){shared=undefined;if(window.WFCSpatialGym===api)delete window.WFCSpatialGym;}}};
+  if(typeof window!=='undefined')shared=instance;
+  return instance;
 }

@@ -19,7 +19,7 @@ Gyms 是站点一级栏目。双语目录为 `/gyms/`、`/zh/gyms/`，机器目�
 
 ## WFC-Spatial
 
-- 快速离线测试：仓库根执行 `python -m http.server 8000 --bind 127.0.0.1 --directory docs`，访问 `/gyms/wfc-spatial/runner.html`。入口及 Python 训练见 [快速上手](../../docs/gyms/wfc-spatial/README.md) 和 [协议](../../docs/gyms/wfc-spatial/llms.txt)。
-- 完整 UI：`jekyll build --source docs --destination <临时目录> --disable-disk-cache`，用 `python scripts/site/preview/serve-site.py <临时目录>` 提供正确的 JavaScript MIME，再访问 `/gyms/wfc-spatial/`。无 WebGL2 时报告图形错误，不替换伪造图像；逻辑训练可关掉图像通道。
+- 静态启动：仓库根执行 `python -m http.server 8000 --bind 127.0.0.1 --directory docs`。人类打开 `/gyms/wfc-spatial/`，脚本打开 `/gyms/wfc-spatial/runner.html`。点击视口漫游，`?inspect=1` 打开训练诊断。[快速上手](../../docs/gyms/wfc-spatial/README.md)、[协议](../../docs/gyms/wfc-spatial/llms.txt)。
+- 部署不打包应用：Jekyll 的两条薄路由复用静态文档，仅在发布时注入站点共用 head；中文路由复用同一 DOM 与模块。`jekyll build --source docs --destination <临时目录> --disable-disk-cache`；`python scripts/site/preview/serve-site.py <临时目录>` 可预览。无 WebGL2 不伪造图像；`sensors: []` 仍能运行物理、任务及判分。
 - 回归：`node --test scripts/gyms/wfc-spatial/*.test.mjs`；`python -B scripts/gyms/wfc-spatial/smoke.py <已构建站点 URL>`。全站另跑 `node --test scripts/site/discovery/agent-discovery.test.mjs`（`AGENT_DISCOVERY_SITE_DIR` 指向构建产物）及 `python -B scripts/site/release/check-site.py <构建目录>`。发布采用[隔离工作树与互斥锁](../../.agents/guides/git-workflow.md)。
 - 发布检查：sitemap 含双语页面，根 Agent 索引、站内搜索、目录 JSON 与页面 alternate 指向同一协议。站点搜索 JSON 不等于外部爬虫已收录。

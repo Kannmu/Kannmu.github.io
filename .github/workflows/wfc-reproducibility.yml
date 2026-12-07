@@ -25,8 +25,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install playwright==1.62.0
+      - run: python -m pip install playwright==1.62.0 jsonschema~=4.0
       - run: python -m playwright install chromium --only-shell
       - if: runner.os == 'Linux'
         run: python -m playwright install-deps chromium
-      - run: python -B scripts/gyms/wfc-spatial/smoke.py --runner-only
+      - run: python -B scripts/gyms/wfc-spatial/smoke.py

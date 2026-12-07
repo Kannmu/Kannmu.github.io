@@ -1,15 +1,3 @@
-<!doctype html>
-{% assign lang = page.lang | default: 'en' %}{% assign base = '/gyms/' | append: page.gym_id | append: '/' %}{% assign zh_url = base | append: 'zh/' %}
-<html lang="{{ lang }}"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<script>if(new URLSearchParams(location.search).get('headless')==='1')document.documentElement.classList.add('headless');</script>
-{% include tool-shell-assets.html %}{% include seo-head.html %}{% include site-icons.html %}
-{% include ads.html %}
-<link rel="stylesheet" href="{{ '/tools/shared/tool.css' | relative_url }}?v={{ site.asset_versions.tool_css }}">
-<link rel="stylesheet" href="{{ base | append: 'style.css' | relative_url }}">{% include site-palette.html %}
-{% assign gym = site.data.gyms.gyms | where: 'id', page.gym_id | first %}{% assign contract = gym.machine.data | default: 'spec/schema.json' %}
-<link rel="alternate" type="text/plain" href="{{ base | append: 'llms.txt' | absolute_url }}" title="{% if lang == 'zh-CN' %}Agent 参考{% else %}Agent reference{% endif %}"><link rel="alternate" type="application/json" href="{{ base | append: contract | absolute_url }}" title="{% if lang == 'zh-CN' %}训练场字段定义{% else %}Gym contract{% endif %}">
-</head><body class="kt"><a class="kt-skip" href="#main">{% if lang == 'en' %}Skip to experiment{% else %}跳到实验台{% endif %}</a>
-{% include tool-header.html lang=lang en_url=base zh_url=zh_url %}
-<main class="kt-main kt-shell" id="main" tabindex="-1">{{ content }}</main>
-<script type="module" src="{{ base | append: 'app.js' | relative_url }}"></script></body></html>
+{%- comment -%}A gym is a complete static document, playable before Jekyll runs. The site adds its shared publishing assets without wrapping the immersive viewport a second time.{%- endcomment -%}
+{%- capture site_assets %}{% include ads.html %}</head>{% endcapture -%}
+{{ content | replace: '</head>', site_assets }}

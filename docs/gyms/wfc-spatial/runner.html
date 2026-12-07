@@ -11,7 +11,8 @@
 <body>
   <main>
     <h1>WFCSpatialGym runner</h1>
-    <p>Use <code>window.WFCSpatialGym</code> to configure and reset an episode. Without JavaScript, see the <a href="llms.txt">protocol</a> and <a href="spec/schema.json">JSON Schema</a>.</p>
+    <p>Run a seeded continuous-navigation episode with <code>window.WFCSpatialGym.reset({seed:'42',task:'find'})</code> and <code>step({type:'ACT',forward:1})</code>. Images require WebGL2; use <code>sensors:[]</code> for logic-only rollouts. Feed only <code>observation</code> to a policy. Reward, telemetry, snapshots and traces belong to the trainer.</p>
+    <p><a href="llms.txt">Agent protocol</a> · <a href="spec/schema.json">JSON Schema</a> · <a href="sdk/wfc_spatial_gym.py">Python SDK</a></p>
     <p id="status" role="status"></p>
     <p id="error" role="alert"></p>
   </main>

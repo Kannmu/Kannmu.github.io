@@ -1,255 +1,231 @@
-import { PLAYER_HEIGHT, PLAYER_RADIUS } from './physics.js';
+import {UNIT} from './wfc3d.js';
+import {PLAYER_HEIGHT, PLAYER_RADIUS, canStand, spatialIndex, supportAt, surfaceHeight, walkDistance} from './physics.js';
 
-const EPS = 1e-8;
-const PAD = PLAYER_RADIUS + .002;
-const distance3 = (a, b) => Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
-const internalObstacle = b => ['pillar', 'landmark', 'partition'].includes(b.kind);
-
-function intersects(a, b, box) {
-  const dx = b.x - a.x, dz = b.z - a.z;
-  let t0 = 0, t1 = 1;
-  for (const [v, d, lo, hi] of [[a.x, dx, box.minX - PLAYER_RADIUS, box.maxX + PLAYER_RADIUS], [a.z, dz, box.minZ - PLAYER_RADIUS, box.maxZ + PLAYER_RADIUS]]) {
-    if (Math.abs(d) < EPS) { if (v <= lo + EPS || v >= hi - EPS) return false; continue; }
-    let t = (lo - v) / d, u = (hi - v) / d;
-    if (t > u) [t, u] = [u, t];
-    t0 = Math.max(t0, t); t1 = Math.min(t1, u);
-    if (t1 - t0 <= EPS) return false;
-  }
-  const minY = Math.min(a.y, b.y), maxY = Math.max(a.y, b.y);
-  return box.maxY > minY + EPS && box.minY < maxY + PLAYER_HEIGHT - EPS;
+// A world-aligned lattice (25 samples per 5 m module, per walkable storey).
+// Architecture cells, their sockets, and rendered triangles are NOT navigation edges.
+export const NAV_SPACING = 1;
+const EPS=1e-8, LOCAL=1.65*NAV_SPACING, RING_SKIN=.0001;
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+const horiz=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const key=(x,z)=>`${x},${z}`;
+export function inGoalRegion(pose,target) {
+  const r=target.radius??0;
+  return horiz(pose,target)<=r+EPS && Math.abs(pose.y-target.y)<=(r>0?.35:EPS)+EPS;
 }
-
-function slopeDistance(world, cell, a, b) {
-  const horizontal = Math.hypot(b.x - a.x, b.z - a.z);
-  if (horizontal < EPS) return distance3(a, b) < EPS ? 0 : Infinity;
-  // Split at all projected triangle/quad boundaries instead of flattening a 3D slope into a chord.
-  const ts = [0, 1], dx = b.x - a.x, dz = b.z - a.z;
-  const faces = cell.rampLink ? world.queryGeometry(a, b).walks : cell.walk;
-  for (const f of faces) for (let i = 0; i < f.vertices.length; i++) {
-    const p = f.vertices[i], q = f.vertices[(i + 1) % f.vertices.length], ex = q.x - p.x, ez = q.z - p.z;
-    const det = dx * ez - dz * ex;
-    if (Math.abs(det) < EPS) continue;
-    const x = p.x - a.x, z = p.z - a.z;
-    const t = (x * ez - z * ex) / det, u = (x * dz - z * dx) / det;
-    if (t > EPS && t < 1 - EPS && u >= -EPS && u <= 1 + EPS) ts.push(t);
-  }
-  ts.sort((x, y) => x - y);
-  let sum = 0, t0 = 0, y0 = a.y;
-  for (const t of ts.slice(1)) {
-    if (t - t0 < EPS) continue;
-    const u = (t + t0) / 2, slope = .92 * horizontal;
-    const mid = world.supportAt(a.x + dx * u, a.z + dz * u, y0, cell.id);
-    if (!mid || Math.abs(mid.y - y0) > slope * (u - t0) + .008) return Infinity;
-    const end = world.supportAt(a.x + dx * t, a.z + dz * t, mid.y, cell.id);
-    if (!end || Math.abs(end.y - mid.y) > slope * (t - u) + .008 || t === 1 && Math.abs(end.y - b.y) > .02) return Infinity;
-    sum += Math.hypot(horizontal * (t - t0), end.y - y0);
-    t0 = t; y0 = end.y;
-  }
-  return sum;
-}
-
 class Heap {
-  constructor() { this.items = []; }
-  push(id, d) {
-    const arr = this.items, item = [id, d];
-    let i = arr.length;
-    arr.push(item);
-    while (i > 0) {
-      const p = (i - 1) >> 1;
-      if (arr[p][1] <= d) break;
-      arr[i] = arr[p]; i = p;
-    }
-    arr[i] = item;
+  a=[];
+  push(id,w) {
+    const a=this.a;let i=a.length;a.push(null);
+    while(i>0) { const j=(i-1)>>1;if(a[j][1]<=w) break;a[i]=a[j];i=j; }
+    a[i]=[id,w];
   }
   pop() {
-    const arr = this.items;
-    if (!arr.length) return null;
-    const first = arr[0], last = arr.pop();
-    if (!arr.length) return first;
-    let i = 0;
-    while (i * 2 + 1 < arr.length) {
-      let child = i * 2 + 1;
-      if (child + 1 < arr.length && arr[child + 1][1] < arr[child][1]) child++;
-      if (arr[child][1] >= last[1]) break;
-      arr[i] = arr[child]; i = child;
+    const a=this.a,first=a[0],last=a.pop();if(!a.length) return first;
+    let i=0;
+    while(i*2+1<a.length) {
+      let j=i*2+1;if(j+1<a.length&&a[j+1][1]<a[j][1]) j++;
+      if(last[1]<=a[j][1]) break;a[i]=a[j];i=j;
     }
-    arr[i] = last;
-    return first;
+    a[i]=last;return first;
   }
 }
-
-export function createNavGraph(world) {
-  let seenRevision = -1, graph = new Map(), nodes = [], areas = new Map(), cache = new Map();
-  function localDistance(cell, a, b) {
-    const complex = cell.rampLink || cell.kind === 'skybridge' || cell.kind === 'split_level' || cell.kind === 'mezzanine';
-    for (const obstacle of cell.blockers) {
-      if (!internalObstacle(obstacle) && !cell.rampLink && obstacle.kind !== 'rail') continue;
-      if (intersects(a, b, obstacle)) return Infinity;
-    }
-    if (cell.rampLink) {
-      const other = world.getCell(cell.rampLink.a === cell.id ? cell.rampLink.b : cell.rampLink.a);
-      for (const obstacle of other.blockers) if (intersects(a, b, obstacle)) return Infinity;
-    }
-    return complex ? slopeDistance(world, cell, a, b) : distance3(a, b);
+export function createNavGraph(scene) {
+  const chunks=Array.isArray(scene)?scene:[scene], index=spatialIndex(scene);
+  const nodes=[], columns=new Map(), cells=new Map(), adjacency=new Map(), fieldCache=new Map();
+  const cost=(a,b)=>walkDistance(scene,a,b);
+  function insert(x,y,z,grid) {
+    const k=key(Math.floor(x),Math.floor(z)), col=columns.get(k)??[];
+    if(col.some(i=>dist(nodes[i].p,{x,y,z})<EPS)) return;
+    const p=supportAt(scene,x,z,y);
+    if(!p||Math.abs(p.y-y)>.002||!canStand(scene,p)) return;
+    const i=nodes.length;
+    nodes.push({p,edges:[]});col.push(i);columns.set(k,col);
+    const cell=cells.get(p.cellId)??{id:p.cellId,center:p,floor:p.floor,area:0,index:i};
+    const cx=(Math.floor(x/UNIT)+.5)*UNIT,cz=(Math.floor(z/UNIT)+.5)*UNIT;
+    if(Math.hypot(x-cx,z-cz)<Math.hypot(cell.center.x-cx,cell.center.z-cz)) {cell.center=p;cell.index=i;}
+    if(grid) cell.area+=NAV_SPACING**2;
+    cells.set(cell.id,cell);
+    if(!adjacency.has(cell.id)) adjacency.set(cell.id,new Map());
   }
-  function node(area, p) {
-    const id = nodes.length;
-    nodes.push({ point: { ...p, cellId: area.cell.id }, edges: new Map() });
-    area.nodes.push(id);
-    return id;
-  }
-  function connect(a, b, length) {
-    if (!Number.isFinite(length)) return;
-    nodes[a].edges.set(b, Math.min(length, nodes[a].edges.get(b) ?? Infinity));
-    nodes[b].edges.set(a, Math.min(length, nodes[b].edges.get(a) ?? Infinity));
-  }
-  function rebuild() {
-    if (seenRevision === world.revision) return;
-    seenRevision = world.revision; graph = new Map(); nodes = []; areas = new Map(); cache = new Map();
-    for (const cell of [...world.cells.values()].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) {
-      const area = { cell, nodes: [], center: -1, portals: new Map(), costs: null };
-      areas.set(cell.id, area); graph.set(cell.id, new Map());
-      area.center = node(area, cell.center);
-      for (const id of cell.neighbors) if (cell.portals.has(id)) area.portals.set(id, node(area, cell.portals.get(id)));
-      const { bounds: b } = cell;
-      const obstacles = cell.blockers.filter(internalObstacle);
-      for (const obstacle of obstacles) for (const x of [obstacle.minX - PAD, obstacle.maxX + PAD]) for (const z of [obstacle.minZ - PAD, obstacle.maxZ + PAD]) {
-        if (x <= b.minX + PAD || x >= b.maxX - PAD || z <= b.minZ + PAD || z >= b.maxZ - PAD) continue;
-        if (obstacles.some(o => o.maxY > cell.y && o.minY < cell.y + PLAYER_HEIGHT && x > o.minX - PLAYER_RADIUS && x < o.maxX + PLAYER_RADIUS && z > o.minZ - PLAYER_RADIUS && z < o.maxZ + PLAYER_RADIUS)) continue;
-        if (area.nodes.some(id => Math.hypot(nodes[id].point.x - x, nodes[id].point.z - z) < EPS)) continue;
-        node(area, { x, y: cell.y, z, floor: cell.floor });
-      }
+  for(const s of index.surfaces) {
+    for(let i=Math.ceil(s.minX/NAV_SPACING-.5);i<=Math.floor(s.maxX/NAV_SPACING-.5);i++) for(let j=Math.ceil(s.minZ/NAV_SPACING-.5);j<=Math.floor(s.maxZ/NAV_SPACING-.5);j++) {
+      const x=(i+.5)*NAV_SPACING,z=(j+.5)*NAV_SPACING;insert(x,surfaceHeight(s,x,z),z,true);
     }
-    for (const link of world.rampLinks) {
-      const a = areas.get(link.a), b = areas.get(link.b);
-      let prev = a.center;
-      for (const p of link.waypoints.slice(1, -1)) {
-        const next = node(p.cellId === link.a ? a : b, p);
-        connect(prev, next, distance3(nodes[prev].point, p)); prev = next;
-      }
-      connect(prev, b.center, distance3(nodes[prev].point, nodes[b.center].point));
-      const total = link.waypoints.slice(1).reduce((sum, p, i) => sum + distance3(link.waypoints[i], p), 0);
-      graph.get(link.a).set(link.b, total); graph.get(link.b).set(link.a, total);
-    }
-    for (const area of areas.values()) {
-      const { cell, nodes: local } = area;
-      for (let i = 0; i < local.length; i++) for (let j = i + 1; j < local.length; j++) {
-        const a = local[i], b = local[j];
-        connect(a, b, localDistance(cell, nodes[a].point, nodes[b].point));
-      }
-      if (!area.portals.size) continue;
-      // Do not include edges through another room when pricing a local doorway.
-      const costs = new Map([[area.center, 0]]), queue = new Heap(), whitelist = new Set(local);
-      queue.push(area.center, 0);
-      for (let item; (item = queue.pop());) {
-        const [id, d] = item;
-        if (d !== costs.get(id)) continue;
-        for (const [other, w] of nodes[id].edges) if (whitelist.has(other) && d + w < (costs.get(other) ?? Infinity)) {
-          costs.set(other, d + w); queue.push(other, d + w);
+  }
+  for(const chunk of chunks) {
+    for(const p of chunk.navSeeds??[]) insert(p.x,p.y,p.z,false);
+    // The start gate and ring furniture can be much smaller than one grid cell.
+    // Add tangencies around nearby columns: without these the first connector
+    // can walk away from the destination just to clear a post by a few cm.
+    const anchors=[chunk.spawn,chunk.home,...(chunk.monoliths??[])].filter(Boolean);
+    for(const p of anchors) {
+      insert(p.x,p.y,p.z,false);
+      for(const b of chunk.collision.boxes) {
+        if(b.maxY<=p.y+.01||b.minY>=p.y+PLAYER_HEIGHT||b.maxX<p.x-2||b.minX>p.x+2||b.maxZ<p.z-2||b.minZ>p.z+2) continue;
+        const r=PLAYER_RADIUS/Math.cos(Math.PI/8)+.002;
+        for(const [x,signX] of [[b.minX,-1],[b.maxX,1]]) for(const [z,signZ] of [[b.minZ,-1],[b.maxZ,1]]) for(const angle of [0,Math.PI/4,Math.PI/2]) {
+          const xx=x+signX*r*Math.cos(angle),zz=z+signZ*r*Math.sin(angle);
+          if(Math.hypot(xx-p.x,zz-p.z)<=2.5) insert(xx,p.y,zz,false);
         }
       }
-      area.costs = costs;
-    }
-    for (const area of areas.values()) for (const [id, a] of area.portals) {
-      const other = areas.get(id), b = other?.portals.get(area.cell.id);
-      if (b === undefined || a > b) continue;
-      const across = distance3(nodes[a].point, nodes[b].point);
-      connect(a, b, across);
-      const cost = (area.costs.get(a) ?? Infinity) + across + (other.costs.get(b) ?? Infinity);
-      if (Number.isFinite(cost)) { graph.get(area.cell.id).set(id, cost); graph.get(id).set(area.cell.id, cost); }
     }
   }
-  function location(item) {
-    if (item == null) return null;
-    if (item.pose || item.position) return location(item.pose ?? item.position);
-    const specified = typeof item === 'string' ? item : item.cellId ?? item.id;
-    let area = areas.get(specified);
-    if (area && (typeof item === 'string' || item === area.cell || !Number.isFinite(item.x) || !Number.isFinite(item.z)))
-      return { area, p: nodes[area.center].point, center: true };
-    if (!Number.isFinite(item.x) || !Number.isFinite(item.z)) return null;
-    const sup = world.supportAt(item.x, item.z, item.y ?? (Number.isFinite(item.floor) ? item.floor * world.floorHeight : undefined), specified);
-    if (!sup || Number.isFinite(item.y) && Math.abs(sup.y - item.y) >= world.floorHeight / 2 + .01) return null;
-    area = areas.get(sup.cellId);
-    const p = { x: sup.x, y: sup.y, z: sup.z, floor: sup.floor, cellId: sup.cellId };
-    return area ? { area, p, center: distance3(p, nodes[area.center].point) < EPS } : null;
+  function* near(p,r) {
+    for(let x=Math.floor(p.x-r);x<=Math.floor(p.x+r);x++) for(let z=Math.floor(p.z-r);z<=Math.floor(p.z+r);z++) {
+      for(const i of columns.get(key(x,z))??[]) if(horiz(nodes[i].p,p)<=r+EPS) yield i;
+    }
   }
-  function links(loc) {
-    if (loc.center) return [[loc.area.center, 0]];
-    const options = loc.area.nodes.map(id => [id, localDistance(loc.area.cell, loc.p, nodes[id].point)]).filter(([, length]) => Number.isFinite(length));
-    return options;
+  let edges=0;
+  function connect(i,j) {
+    const a=nodes[i],b=nodes[j];
+    if(Math.abs(a.p.y-b.p.y)>horiz(a.p,b.p)+.004) return;
+    const w=cost(a.p,b.p);
+    if(!Number.isFinite(w)) return;
+    // Multi-valued support at a landing or intersecting surface must be legal from
+    // both sides before Dijkstra is allowed to treat this as an undirected edge.
+    if(Math.abs(a.p.y-b.p.y)>EPS && !Number.isFinite(cost(b.p,a.p))) return;
+    a.edges.push([j,w]);b.edges.push([i,w]);edges++;
+    if(a.p.cellId!==b.p.cellId) {
+      // Report metre-valued centre-to-centre estimates for the exploration map.
+      // Never use this coarse adjacency to price a route or prove reachability.
+      const ac=cells.get(a.p.cellId),bc=cells.get(b.p.cellId);
+      const weight=dist(ac.center,a.p)+w+dist(b.p,bc.center);
+      const m=adjacency.get(ac.id),n=adjacency.get(bc.id);
+      if(weight<(m.get(bc.id)??Infinity)){m.set(bc.id,weight);n.set(ac.id,weight);}
+    }
   }
-  function dijkstra(start) {
-    const key = `${start.p.cellId}/${start.p.x}/${start.p.y}/${start.p.z}`;
-    if (cache.has(key)) return cache.get(key);
-    const distances = new Float64Array(nodes.length).fill(Infinity), previous = new Int32Array(nodes.length).fill(-1), heap = new Heap();
-    for (const [id, d] of links(start)) { distances[id] = d; heap.push(id, d); }
-    for (let item; (item = heap.pop());) {
-      const [id, d] = item;
-      if (d !== distances[id]) continue;
-      for (const [n, w] of nodes[id].edges) if (d + w + EPS < distances[n]) {
-        distances[n] = d + w; previous[n] = id; heap.push(n, d + w);
+  for(let i=0;i<nodes.length;i++) for(const j of near(nodes[i].p,LOCAL)) if(j<i) connect(j,i);
+
+  function resolve(p) {
+    if(typeof p==='string') return cells.get(p)?.center??null;
+    if(!p) return null;
+    if(p.pose||p.position) return resolve(p.pose??p.position);
+    if(!Number.isFinite(p.x)) return cells.get(p.cellId??p.id)?.center??null;
+    const q=supportAt(scene,p.x,p.z,p.y);
+    return q && Math.abs(q.y-p.y)<.02 && canStand(scene,q) ? q : null;
+  }
+  function targetOf(t) {
+    if(typeof t==='string'||!Number.isFinite(t?.x)) return resolve(t);
+    return [t.x,t.y,t.z,t.radius??0].every(Number.isFinite) && (t.radius??0)>=0 ? t : null;
+  }
+  function links(p) {
+    const out=[];
+    for(const i of near(p,LOCAL)) {
+      if(Math.abs(nodes[i].p.y-p.y)>LOCAL) continue;
+      const w=cost(p,nodes[i].p);if(Number.isFinite(w)) out.push([i,w]);
+    }
+    return out;
+  }
+  // A ring is a walkable region, not a landmark's (usually solid) centre. Price
+  // the reachable arc. Never subtract its radius from the cost of a path through a wall.
+  function finish(p,t) {
+    if(inGoalRegion(p,t)) return {p,w:0};
+    const h=horiz(p,t), r=Math.max(0,(t.radius??0)-RING_SKIN);
+    const f=h>EPS?Math.min(1,r/h):0,x=t.x+f*(p.x-t.x),z=t.z+f*(p.z-t.z);
+    let q=supportAt(scene,x,z,t.y);
+    // A ramp inside the vertical tolerance need not be exactly at the ring centre's y.
+    if(!q&&r>0) for(const offset of [.15,-.15,.30,-.30]) if((q=supportAt(scene,x,z,t.y+offset))) break;
+    if(!q||!inGoalRegion(q,t)||!canStand(scene,q)) return null;
+    const w=cost(p,q);return Number.isFinite(w)?{p:q,w}:null;
+  }
+  function dijkstra(seeds) {
+    const d=new Float64Array(nodes.length).fill(Infinity),next=new Int32Array(nodes.length).fill(-1),heap=new Heap();
+    for(const [i,w] of seeds) if(w<d[i]) {d[i]=w;heap.push(i,w);}
+    while(heap.a.length) {
+      const [i,w]=heap.pop();if(w!==d[i]) continue;
+      for(const [j,l] of nodes[i].edges) if(w+l+EPS<d[j]) {d[j]=w+l;next[j]=i;heap.push(j,w+l);}
+    }
+    return {d,next};
+  }
+  function field(t) {
+    const k=`${t.x}/${t.y}/${t.z}/${t.radius??0}`;
+    if(fieldCache.has(k)) return fieldCache.get(k);
+    const tails=new Map(), starts=[];
+    for(const i of near(t,(t.radius??0)+LOCAL)) {
+      const hit=finish(nodes[i].p,t);if(hit) {starts.push([i,hit.w]);tails.set(i,hit.p);}
+    }
+    // Additional boundary samples resolve partially occluded disks and narrow
+    // approaches where a nearby node's radial projection lies inside a pillar.
+    if(t.radius>0) {
+      const n=Math.max(16,Math.ceil(2*Math.PI*t.radius/.45)),r=Math.max(0,t.radius-RING_SKIN);
+      for(let j=0;j<n;j++) {
+        const angle=j*2*Math.PI/n,x=t.x+r*Math.cos(angle),z=t.z+r*Math.sin(angle);
+        const q=supportAt(scene,x,z,t.y);if(!q||!canStand(scene,q)||!inGoalRegion(q,t)) continue;
+        for(const [i,w] of links(q)) {
+          const old=tails.get(i);if(old&&cost(nodes[i].p,old)<=w) continue;
+          starts.push([i,w]);tails.set(i,q);
+        }
       }
     }
-    const data = { distances, previous };
-    cache.set(key, data);
-    if (cache.size > 24) cache.delete(cache.keys().next().value);
-    return data;
+    const f={...dijkstra(starts),tails};fieldCache.set(k,f);
+    if(fieldCache.size>12) fieldCache.delete(fieldCache.keys().next().value);
+    return f;
   }
-  function route(from, targets) {
-    rebuild();
-    const start = location(from);
-    const empty = { distance: Infinity, waypoints: [], cells: [] };
-    if (!start) return empty;
-    const requested = typeof targets !== 'string' && targets?.[Symbol.iterator] ? targets : [targets];
-    const goals = [...requested].map(location).filter(Boolean);
-    if (!goals.length) return empty;
-    const { distances, previous } = dijkstra(start);
-    let winner = null, last = -1, best = Infinity;
-    for (const goal of goals) {
-      if (goal.area === start.area) {
-        const direct = localDistance(start.area.cell, start.p, goal.p);
-        if (direct + EPS < best) { best = direct; winner = goal; last = -1; }
-      }
-      for (const [id, tail] of links(goal)) if (distances[id] + tail + EPS < best) {
-        best = distances[id] + tail; winner = goal; last = id;
-      }
+  function query(from,targets,path) {
+    const empty={distance:Infinity,waypoints:[],cells:[]},p=resolve(from);if(!p) return empty;
+    let best=Infinity,first=-1,winner=null,end=null,options;
+    for(const item of Array.isArray(targets)||targets instanceof Set?targets:[targets]) {
+      const t=targetOf(item);if(!t) continue;
+      // If the direct distance attains the planar lower bound, no graph path can be shorter.
+      const lower=Math.max(0,horiz(p,t)-(t.radius??0));if(lower>best+EPS) continue;
+      const direct=lower<=LOCAL+EPS ? finish(p,t) : null;
+      if(direct&&direct.w<best) {best=direct.w;end=direct.p;first=-1;winner=null;}
+      if(best<=lower+RING_SKIN+EPS) continue;
+      const f=field(t);options??=links(p);
+      for(const [i,w] of options) if(w+f.d[i]+EPS<best) {best=w+f.d[i];first=i;winner=f;}
     }
-    if (!winner) return empty;
-    const sequence = [];
-    for (let n = last; n >= 0; n = previous[n]) sequence.push(nodes[n].point);
-    sequence.reverse(); sequence.unshift(start.p); sequence.push(winner.p);
-    const waypoints = [], cells = [];
-    for (const p of sequence) {
-      if (cells.at(-1) !== p.cellId) cells.push(p.cellId);
-      if (!waypoints.length || distance3(waypoints.at(-1), p) > EPS) waypoints.push({ ...p });
+    if(!path||!Number.isFinite(best)) return {...empty,distance:best};
+    const waypoints=[],visited=[];
+    function append(q) {if(!waypoints.length||dist(waypoints.at(-1),q)>EPS) waypoints.push({...q}); if(visited.at(-1)!==q.cellId) visited.push(q.cellId);}
+    function stepTo(q) {
+      const a=waypoints.at(-1);
+      // A long clear approach may traverse both landings and an inclined slab.
+      // Include support breaks so map/profile polylines never flatten that slope.
+      if(horiz(a,q)>LOCAL+EPS || Math.abs(a.y-q.y)>EPS) walkDistance(scene,a,q,append);
+      append(q);
     }
-    return { distance: best, waypoints, cells };
+    append(p);
+    if(winner) {let i=first;for(;;){stepTo(nodes[i].p);if(winner.next[i]<0) break;i=winner.next[i];}end=winner.tails.get(i);}
+    stepTo(end);return {distance:best,waypoints,cells:visited};
   }
-  function distance(from, targets) {
-    rebuild();
-    const start = location(from);
-    if (!start) return Infinity;
-    const requested = typeof targets !== 'string' && targets?.[Symbol.iterator] ? targets : [targets];
-    let best = Infinity;
-    for (const item of requested) {
-      const goal = location(item);
-      if (!goal) continue;
-      if (goal.area === start.area) best = Math.min(best, localDistance(start.area.cell, start.p, goal.p));
-      const { distances } = dijkstra(goal);
-      for (const [id, tail] of links(start)) {
-        const candidate = distances[id] + tail;
-        if (candidate < best) best = candidate;
-      }
+  let topology;
+  function validate() {
+    if(topology) return {...topology};
+    const seen=new Set();let components=0,reached=0;
+    for(let i=0;i<nodes.length;i++) if(!seen.has(i)) {
+      const queue=[i];seen.add(i);components++;
+      for(let q=0;q<queue.length;q++) for(const [j] of nodes[queue[q]].edges) if(!seen.has(j)) {queue.push(j);seen.add(j);}
+      reached=Math.max(reached,queue.length);
     }
-    return best;
+    // Count cycles at the architecture-cell scale, ignoring corner-only diagonals.
+    // Counting fine-grid diagonals would report a loop even in a single empty room.
+    const parent=new Map();
+    function root(k) {while(parent.has(k)){const n=parent.get(k);if(parent.has(n)) parent.set(k,parent.get(n));k=n;}return k;}
+    let hasLoop=false,crossLayer=false;
+    for(const [id,m] of adjacency) for(const [other] of m) if(id<other) {
+      const [x,f,z]=id.split(',').map(Number),[xx,ff,zz]=other.split(',').map(Number);
+      if(f!==ff) crossLayer=true;if(x!==xx&&z!==zz) continue;
+      const a=root(id),b=root(other);if(a===b) hasLoop=true;else parent.set(a,b);
+    }
+    // Contract connected same-floor fine nodes; crossing the same ramp on five
+    // parallel lattice tracks is ONE vertical connection, not five alternate stairs.
+    const plane=new Int32Array(nodes.length).fill(-1);let pieces=0;
+    for(let i=0;i<nodes.length;i++) if(plane[i]<0) {
+      const queue=[i];plane[i]=pieces++;
+      for(let q=0;q<queue.length;q++) for(const [j] of nodes[queue[q]].edges) if(plane[j]<0&&nodes[j].p.floor===nodes[i].p.floor){plane[j]=plane[i];queue.push(j);}
+    }
+    const ascents=new Map(),inclines=index.surfaces.filter(s=>Number.isFinite(s.highY));
+    for(let i=0;i<nodes.length;i++) for(const [j] of nodes[i].edges) if(i<j&&plane[i]!==plane[j]) {
+      const a=nodes[i].p,b=nodes[j].p,x=(a.x+b.x)/2,z=(a.z+b.z)/2,y=(a.y+b.y)/2;
+      const flight=inclines.findIndex(s=>x>=s.minX-EPS&&x<=s.maxX+EPS&&z>=s.minZ-EPS&&z<=s.maxZ+EPS&&Math.abs(surfaceHeight(s,x,z)-y)<.1);
+      if(flight<0) continue;
+      const lo=Math.min(plane[i],plane[j]),hi=Math.max(plane[i],plane[j]);ascents.set(`${lo}/${hi}/${flight}`,[lo,hi]);
+    }
+    parent.clear();let hasVerticalLoop=false;
+    for(const [lo,hi] of ascents.values()){const a=root(lo),b=root(hi);if(a===b) hasVerticalLoop=true;else parent.set(a,b);}
+    topology={connected:components===1,components,reached,nodes:nodes.length,edges,crossLayer,hasLoop,hasVerticalLoop,verticalTransitions:ascents.size};return {...topology};
   }
-  const path = (from, targets) => route(from, targets).cells;
-  function distancesFrom(from) {
-    rebuild();
-    const start = location(from);
-    if (!start) return new Map();
-    const { distances } = dijkstra(start);
-    return new Map([...areas].map(([id, a]) => [id, distances[a.center]]));
-  }
-  return { route, distance, path, distancesFrom, get adjacency() { rebuild(); return graph; }, get revision() { rebuild(); return seenRevision; } };
+  const route=(a,b)=>query(a,b,true),distance=(a,b)=>query(a,b,false).distance;
+  function distancesFrom(p) {const start=resolve(p);if(!start) return new Map();const {d}=dijkstra(links(start));return new Map([...cells].map(([id,c])=>[id,d[c.index]]));}
+  return {route,distance,path:(a,b)=>route(a,b).cells,distancesFrom,validate,adjacency,cells};
 }

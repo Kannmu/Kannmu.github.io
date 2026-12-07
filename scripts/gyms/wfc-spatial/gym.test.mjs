@@ -1,158 +1,82 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {createEnv} from '../../../docs/gyms/wfc-spatial/gym/env.js';
-import {normalizeAction, normalizeConfig, TASK_NAMES} from '../../../docs/gyms/wfc-spatial/gym/contract.js';
-import {parseTrace} from '../../../docs/gyms/wfc-spatial/gym/trace.js';
-
-const config = {seed: '182345678910999887763', channels: [], curriculum: {grid: [4, 4, 2]}};
-const inputs = [
-  {type: 'ROTATE', yaw: 37, pitch: 8}, {type: 'MOVE', distance: 4.5, strafe: .8},
-  {type: 'PLACE_BEACON', label: 'anchor'}, {type: 'MOVE_AND_LOOK', yaw: 90, distance: -2},
-  {type: 'MOVE', distance: 2, strafe: -2}, {type: 'STOP'},
-];
-const transport = x => JSON.parse(JSON.stringify(x));
-function start(overrides = {}) {
-  const env = createEnv({...config, ...overrides});
-  return [env, env.reset()];
+import {createEnv,parseTrace} from '../../../docs/gyms/wfc-spatial/gym/env.js';
+import {installAPI,registerGymTools} from '../../../docs/gyms/wfc-spatial/gym/api.js';
+import {normalizeAction,normalizeConfig,TASK_NAMES} from '../../../docs/gyms/wfc-spatial/gym/contract.js';
+import {createNavGraph} from '../../../docs/gyms/wfc-spatial/core/navgraph.js';
+const json=v=>JSON.parse(JSON.stringify(v));
+const config={seed:'atelier · 42 🏛',sensors:[],complexity:1};
+function surface(r){
+  assert.deepEqual(Object.keys(r).sort(),['observation','reward','telemetry','terminated','truncated']);
+  assert.deepEqual(Object.keys(r.observation).sort(),['collision','phase','step_index','task_prompt']);
+  const t=r.telemetry;
+  for(const [group,keys] of Object.entries({pose_gt:'x y z yaw pitch floor cell_id',kinematics:'requested_m actual_m efficiency collided collision_normal path_length_m floor_changed',
+    navigation:'geodesic_dist_m geodesic_delta_m euclidean_dist_m elevation_diff_m progress_ratio optimal_path_m',perception:'target_in_los target_in_fov target_visible_ratio first_sighting visible_cells_count new_visible_cells',
+    exploration:'new_cells new_area_m2 unique_cells frontier_cells revisit_streak oscillation_penalty loop_closed',subgoals:'completed total just_completed'}))for(const k of keys.split(' '))assert.ok(Object.hasOwn(t[group],k),`${group}.${k}`);
+  assert.equal(r.reward,Object.values(t.reward_breakdown).reduce((a,b)=>a+b,0));
+  if(r.terminated||r.truncated){assert.ok(t.verification.length);for(const a of t.verification)assert.deepEqual(Object.keys(a).sort(),['error','id','passed','score_0_1','target','tolerance','value']);}
+  else assert.ok(!('verification' in t));
 }
-function verifySurface(result) {
-  assert.deepEqual(Object.keys(result).sort(), ['info', 'observation', 'reward', 'telemetry', 'terminated', 'truncated']);
-  const {observation: obs, telemetry: t} = result;
-  assert.deepEqual(Object.keys(obs).sort(), ['beacons_remaining', 'collision', 'phase', 'step_index', 'task_prompt']);
-  for (const key of ['pose_gt', 'navigation', 'exploration', 'perception', 'kinematics', 'events', 'subgoals', 'reward_breakdown']) assert.ok(key in t, key);
-  assert.ok('geodesic_delta_m' in t.navigation);
-  assert.equal(result.reward, Object.values(t.reward_breakdown).reduce((a, b) => a + b, 0));
-  assert.deepEqual(transport(t), t, 'must survive JSON transport unchanged');
-  if (result.terminated || result.truncated) {
-    assert.ok(t.verification.length > 0);
-    for (const a of t.verification) {
-      assert.deepEqual(Object.keys(a).sort(), ['error', 'id', 'passed', 'score_0_1', 'target', 'tolerance', 'value']);
-      assert.ok(a.score_0_1 >= 0 && a.score_0_1 <= 1);
-    }
-  } else assert.ok(!('verification' in t));
-}
-
-test('all six tasks settle on both explicit finish and time limit, with no truth in observations', () => {
-  for (const task of TASK_NAMES) {
-    for (const stop of [true, false]) {
-      const [env, initial] = start({task, budget: 2});
-      verifySurface(initial);
-      assert.ok(initial.observation.task_prompt.text && initial.observation.task_prompt.text_zh);
-      env.step(inputs[0]);
-      const last = env.step(stop ? {type: 'STOP'} : inputs[1]);
-      verifySurface(last);
-      assert.equal(last.terminated, stop);
-      assert.equal(last.truncated, !stop);
-      assert.throws(() => env.step(inputs[0]), /Episode ended/);
-    }
+test('all three tasks return detached diagnostics, fail early STOP and respect budget',()=>{
+  const env=createEnv(config);for(const task of TASK_NAMES){for(const stop of [false,true]){
+    const r=env.reset({task,budget:1});surface(r);const last=env.step({type:stop?'STOP':'ACT'});surface(last);
+    assert.equal(last.terminated,stop);assert.equal(last.truncated,!stop);assert.ok(last.telemetry.verification.some(a=>!a.passed));assert.throws(()=>env.step({type:'STOP'}),/ended/);
+    last.telemetry.pose_gt.x=1000000;assert.notEqual(env.pose.x,1000000);
+  }}
+});
+test('strict configuration and action validation; large seeds remain exact',()=>{
+  assert.equal(normalizeConfig({seed:123456789012345678901234n}).seed,'123456789012345678901234');
+  assert.equal(normalizeConfig({seed:'00042'}).seed,'00042');assert.equal(normalizeConfig({complexity:5}).budget,384);
+  for(const c of [{task:'obsolete'},{complexity:0},{sensors:['gt']},{sensors:['rgb','rgb']},{unbounded:1},{res:[1280,1280]},{reward:{wrong:1}}])assert.throws(()=>normalizeConfig(c));
+  const env=createEnv(config);env.reset();const snap=env.saveState();
+  for(const a of [{type:'ACT',forward:5},{type:'ACT',yaw:NaN},{type:'ACT',pitch:null},{type:'ACT',sideways:0},{type:'SCAN',angles:[]},{type:'SUBMIT',answer:{x:0,y:0,z:0,yaw:0}},{type:'VELOCITY'}])assert.throws(()=>env.step(a));
+  assert.deepEqual(env.saveState(),snap);assert.throws(()=>normalizeAction({type:'SUBMIT',answer:{x:0}},'relocalize'));
+});
+test('one physics trajectory for velocity and ACT, deterministic across checkpoint forks and JSON traces',()=>{
+  const env=createEnv({...config,sensors:['odometry'],reward:{requested_m:-.1}}),start=env.reset();const fork=createEnv();assert.deepEqual(fork.loadState(json(env.saveState())),start);
+  for(let i=0;i<6;i++){
+    const r=env.step({type:'ACT',forward:1,strafe:.2,yaw:4});
+    assert.deepEqual(r,fork.step({type:'VELOCITY',dt:.1,vz:10,vx:2,vyaw:40,vpitch:0},{realtime:true}));
+    assert.ok(Math.abs(r.reward+.1*Math.hypot(1,.2))<1e-8);
   }
+  const snap=json(env.saveState()),a={type:'ACT',forward:2.55,yaw:-87},b={type:'ACT',strafe:-1.6,yaw:120};
+  const future=env.step(a);const trace=env.exportTrace();const encoded=env.exportTrace('jsonl');assert.deepEqual(env.verifyTrace(encoded),{ok:true,steps:7,trusted_origin:true});
+  assert.deepEqual(env.exportTrace(),trace,'verification must not mutate active episode');
+  assert.equal(env.replay(trace,3).telemetry.step_index,3);assert.deepEqual(env.replay(trace,7),future);assert.deepEqual(env.replay(encoded,7),future);
+  env.loadState(snap);assert.deepEqual(env.step(a),future);env.loadState(snap);assert.deepEqual(env.step(b),fork.step(b));assert.equal(env.verifyTrace().trusted_origin,false);
+  trace.steps[4].telemetry.kinematics.actual_m+=.25;assert.deepEqual(env.verifyTrace(trace),{ok:false,reason:'step_mismatch',step_index:5});
+  const damaged=parseTrace(encoded);damaged.initial.pose.x+=.5;assert.equal(env.verifyTrace(damaged).reason,'initial_mismatch');assert.equal(env.verifyTrace('!').ok,false);
 });
-
-test('discrete, continuous and realtime controls share one continuous trajectory', () => {
-  const same = ['continuous', 'discrete', 'realtime'].map(action_mode => start({action_mode})[0]);
-  const motions = [
-    [[{type: 'ROTATE', yaw: 45}, 'TURN_RIGHT', {type: 'VELOCITY', vx: 0, vz: 0, vyaw: 450, vpitch: 0, dt: .1}]],
-    Array.from({length: 7}, () => [{type: 'MOVE', distance: 1}, 'MOVE_FORWARD', {type: 'VELOCITY', vx: 0, vz: 10, vyaw: 0, vpitch: 0, dt: .1}]),
-  ].flat();
-  for (const actions of motions) {
-    const steps = same.map((env, i) => env.step(actions[i]));
-    assert.deepEqual(steps[0], steps[1]);
-    assert.deepEqual(steps[1], steps[2]);
+test('reported Unicode seed can reach its elevated monument using the exact SDK config',()=>{
+  const env=createEnv(),r=env.reset({seed:'庭 / 18446744073709551631',sensors:['rgb','depth','normal','semantic','multi_cam','odometry'],res:[96,54]},{observe:false});
+  assert.ok(r.telemetry.navigation.geodesic_dist_m>0&&r.telemetry.navigation.elevation_diff_m>0);
+  assert.equal(env.saveState().config.seed,'庭 / 18446744073709551631');
+});
+test('state and empty JSONL traces are transportable; no DOM needed when sensors disabled',()=>{
+  const api=installAPI({config,webmcp:false}).api,received=[];const off=api.subscribe(e=>received.push(e.type));api.reset();
+  assert.deepEqual(parseTrace(api.exportTrace('jsonl')).steps,[]);const snap=api.saveState();api.step({type:'ACT',forward:2});api.loadState(snap);off();api.step({type:'ACT',yaw:15});
+  assert.deepEqual(received,['reset','step','load']);assert.throws(()=>api.observe(['depth']),/WebGL2/);
+  assert.throws(()=>api.loadState({...snap,generatedChunks:[[0,0],[1,0]]}));
+});
+test('WebMCP operates the shared episode without exposing trainer state',()=>{
+  const api=installAPI({config,webmcp:false}).api,tools=new Map(),unregister=registerGymTools(api,{modelContext:{registerTool(t,{signal}){tools.set(t.name,t);signal.addEventListener('abort',()=>tools.delete(t.name));}}});
+  assert.deepEqual([...tools.keys()].sort(),['wfc_spatial_observe','wfc_spatial_reset','wfc_spatial_step']);
+  const call=(name,args)=>JSON.parse(tools.get('wfc_spatial_'+name).execute(args).structuredContent.result_json);
+  assert.equal(call('reset',{config_json:JSON.stringify(config)}).step_index,0);
+  const out=call('step',{action_json:'{"type":"ACT","yaw":23}'});assert.equal(out.observation.step_index,1);assert.ok(!('telemetry' in out));assert.ok(!('reward' in out));
+  assert.deepEqual(call('observe',{}),api.observe([]));assert.throws(()=>call('observe',{sensor:'pose_gt'}));
+  unregister();assert.equal(tools.size,0);
+});
+test('unbounded walk crosses a real seam and restores/validates the generated chunks',()=>{
+  const env=createEnv({...config,unbounded:true,budget:512});env.reset();const {world}=env.inspect(),w=world.width*world.unit,z=(Math.floor(world.depth/2)+.5)*world.unit;
+  const goal={x:w-.65,y:0,z,radius:0};let nav=createNavGraph(env.scenes),scenes=env.scenes;
+  for(let n=0;n<200;n++){
+    const p=env.pose;if(Math.hypot(p.x-goal.x,p.z-z)<.03)break;
+    if(env.scenes!==scenes){scenes=env.scenes;nav=createNavGraph(scenes);}
+    const next=nav.route(p,goal).waypoints.find(q=>Math.hypot(q.x-p.x,q.z-p.z)>.002);assert.ok(next,'route to portal');
+    const dx=next.x-p.x,dz=next.z-p.z;env.step({type:'ACT',yaw:((Math.atan2(dx,-dz)*180/Math.PI-p.yaw+540)%360)-180,forward:Math.min(4,Math.hypot(dx,dz))});
   }
-});
-
-test('seeded trace and JSON-serialized fork reproduce every signal; tampering is detected', () => {
-  const [a] = start({curriculum: {grid: [4, 4, 2], extent: 'unbounded'}});
-  const [b] = start({curriculum: {grid: [4, 4, 2], extent: 'unbounded'}});
-  for (const action of inputs.slice(0, 3)) assert.deepEqual(a.step(action), b.step(action));
-  const snap = transport(a.saveState());
-  assert.ok(snap.generatedChunks.length >= 1);
-  const arm = inputs.slice(3).map(action => a.step(action));
-  assert.equal(a.verifyTrace(a.exportTrace('jsonl')).trusted_origin, true);
-  const damaged = a.exportTrace();
-  damaged.steps[3].reward += 1;
-  assert.deepEqual(a.verifyTrace(damaged), {ok: false, step_index: 4, reason: 'step_mismatch'});
-  const originTamper = a.exportTrace();
-  originTamper.initial.pose.yaw++;
-  assert.equal(a.verifyTrace(originTamper).reason, 'initial_mismatch');
-  a.loadState(snap);
-  assert.deepEqual(arm, inputs.slice(3).map(action => a.step(action)));
-  assert.deepEqual(a.verifyTrace(), {ok: true, steps: 3, trusted_origin: false});
-  a.loadState(snap);
-  const branch = {type: 'MOVE_AND_LOOK', distance: -2.7, yaw: -94};
-  assert.deepEqual(a.step(branch), b.step(branch));
-});
-
-test('replay goes backward, seeks forward, and branches without mutating its source trace', () => {
-  const [env] = start();
-  const empty = env.exportTrace('jsonl');
-  assert.deepEqual(parseTrace(empty).steps, []);
-  assert.equal(env.verifyTrace(empty).ok, true);
-  const results = inputs.map(action => env.step(action));
-  const original = parseTrace(env.exportTrace('jsonl'));
-  const playback = createEnv();
-  for (const count of [2, 3, 5, 1, 4, 4, 2]) assert.deepEqual(playback.replay(original, count), results[count - 1]);
-  playback.step({type: 'ROTATE', yaw: -61});
-  assert.equal(playback.exportTrace().steps.length, 3);
-  assert.equal(original.steps.length, 6);
-  assert.equal(playback.verifyTrace().ok, true);
-});
-
-test('custom reward weights, outcome-only reward, beacon cap and contract failures', () => {
-  const [env, initial] = start({reward_spec: 'outcome_only', reward_weights: {'kinematics.requested_dist_m': -.25}, max_beacons: 1});
-  assert.equal(initial.reward, 0);
-  assert.equal(env.step({type: 'MOVE', distance: 2}).reward, -.5);
-  const place = () => env.step({type: 'PLACE_BEACON'});
-  assert.ok(place().telemetry.events.includes('BEACON_PLACED'));
-  assert.equal(place().observation.beacons_remaining, 0);
-  assert.ok(place().telemetry.events.includes('BEACON_LIMIT'));
-  assert.equal(env.saveState().beacons.length, 1);
-  const checkpoint = env.saveState();
-  for (const action of [{type: 'MOVE', distance: 7}, {type: 'ROTATE', yaw: '90'}, {type: 'SUBMIT', answer: {unexpected: true}}]) assert.throws(() => env.step(action));
-  assert.deepEqual(checkpoint, env.saveState(), 'invalid input must not advance or mutate the episode');
-  assert.throws(() => normalizeAction('TURN_LEFT'));
-  assert.throws(() => normalizeConfig({task: 'active_mapping', task_options: {mode: 'return'}}));
-  const [, exp] = start({reward_spec: 'exploration_curiosity'});
-  assert.ok('perception.new_visible_cells' in exp.telemetry.reward_breakdown);
-});
-
-test('real continuous actions can walk a multi-storey atrium route to a successful STOP', () => {
-  const env = createEnv({seed: '42', task_options: {mode: 'atrium'}, channels: [], budget: 128});
-  let result = env.reset();
-  const origin = result.telemetry.pose_gt.floor;
-  let crossed = false;
-  for (let i = 0; i < 80 && result.telemetry.subgoals.completed < result.telemetry.subgoals.total; i++) {
-    const {path, pose} = env.inspect();
-    const next = path.find(at => Math.hypot(at.x - pose.x, at.z - pose.z) > .008);
-    assert.ok(next, 'navigation graph must expose a walkable next point');
-    const dx = next.x - pose.x, dz = next.z - pose.z;
-    const yaw = ((Math.atan2(dx, -dz) * 180 / Math.PI - pose.yaw + 540) % 360) - 180;
-    result = env.step({type: 'MOVE_AND_LOOK', yaw, distance: Math.min(6, Math.hypot(dx, dz))});
-    crossed ||= result.telemetry.kinematics.floor_changed;
-  }
-  assert.ok(crossed);
-  assert.ok(result.telemetry.pose_gt.floor > origin);
-  assert.ok(env.step({type: 'STOP'}).telemetry.verification.every(rule => rule.passed));
-  assert.equal(env.verifyTrace().ok, true);
-});
-
-test('active scan extends deterministic visual discovery without turning or loading WebGL', () => {
-  const [env, initial] = start();
-  const result = env.step({type: 'LOOK_AT', angles: [-120, 0, 120]}, {observe: false});
-  assert.deepEqual(result.telemetry.pose_gt, initial.telemetry.pose_gt);
-  assert.equal(result.telemetry.perception.visibility_sample_count, 3 * 48 * 36);
-  assert.deepEqual(result.telemetry.perception.views.map(x => x.yaw_offset_deg), [0, -120, 120]);
-  assert.deepEqual(env.verifyTrace(), {ok: true, steps: 1, trusted_origin: true});
-});
-
-test('the single schema enumerates the same tasks and validates documented fields', () => {
-  const schema = JSON.parse(readFileSync(new URL('../../../docs/gyms/wfc-spatial/spec/schema.json', import.meta.url)));
-  assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
-  assert.deepEqual(schema.$defs.task.enum, TASK_NAMES);
-  assert.deepEqual(Object.keys(schema.$defs.config.properties).sort(), Object.keys(normalizeConfig()).sort());
-  const [env] = start();
-  const result = env.step(inputs[0]);
-  for (const name of schema.$defs.step.required) assert.ok(name in result);
-  for (const name of schema.$defs.telemetry.required) assert.ok(name in result.telemetry);
+  const p=env.pose;assert.ok(Math.abs(p.x-goal.x)<.03);env.step({type:'ACT',yaw:((90-p.yaw+540)%360)-180,forward:3});assert.ok(env.pose.x>w);
+  const checkpoint=json(env.saveState());assert.ok(checkpoint.generatedChunks.some(([x,z])=>x===1&&z===0));
+  const other=createEnv();other.loadState(checkpoint);assert.deepEqual(other.step({type:'ACT',strafe:1}),env.step({type:'ACT',strafe:1}));assert.equal(env.verifyTrace().ok,true);
 });

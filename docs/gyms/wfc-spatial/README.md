@@ -1,41 +1,80 @@
-# WFCSpatialGym
+# WFC-Spatial
 
-WFCSpatialGym is a browser-local reinforcement-learning environment for spatial navigation and reasoning. Humans and agents walk the same continuous, collision-checked building. A seed and curriculum generate the architecture; each step returns observations for the policy and separate diagnostics for the trainer.
+**Walk into the light around stone 1.** Across the atrium it may look close; getting there might mean finding a ramp to the gallery above. A person at the keyboard and a policy sending actions walk the same building.
 
-## Start locally
+## Open the doors
 
-From the repository root:
+From the repository root, no install or build is needed for either web entry:
 
 ```sh
 python -m http.server 8000 --bind 127.0.0.1 --directory docs
 ```
 
-Open the [automation runner](runner.html) on that server at `http://127.0.0.1:8000/gyms/wfc-spatial/runner.html`. This entry needs only a static HTTP server. For the [English Studio](index.html) and [Chinese Studio](zh/index.html) with the site's navigation and theme, build the Jekyll site into a temporary directory, then serve that directory with the same command. WebGL2 is required for images, but the environment can run with `channels: []` for logic-only rollouts.
+Open [the building](http://127.0.0.1:8000/gyms/wfc-spatial/) or [中文入口](http://127.0.0.1:8000/gyms/wfc-spatial/zh/). Click the view, move with **W A S D**, look with the mouse, press **Esc** to release it. Drag to look if pointer lock is unavailable. WebGL2 is required for images. On a host serving `.js` with the wrong MIME type, use `python scripts/site/preview/serve-site.py` with the built site instead.
 
-In the Studio, focus the camera, use **W/A/S/D** to walk, drag or click the pointer-lock control to look around, use **Space** to slow down or **Shift** to sprint, and press **B** to drop a beacon. The instrument panel shows a layered floor plan, the path to the next goal, reward components, and assertions. Configure your own curriculum or pick a preset; pause human input to drive the same episode from a script. Import/export a trace as JSON or JSONL and resume from a running frame.
+| Task | How to finish |
+| --- | --- |
+| **Find** | Enter the ring around **1**. At complexity 4 or 5, continue to **2**. |
+| **Return** | Visit **1**, then walk back through the **S** ring. Try a shorter way home. |
+| **Relocalize** | Explore until you are moved to somewhere you visited. Find **S** again, or give your estimated pose. |
+
+**Inspector** (or `?inspect=1`) opens the reward breakdown, floor map, camera channels, API examples and trace replay. Keep it closed for unaided play. Follow the [agent protocol](llms.txt) for coordinates, signal definitions, termination and camera decoding.
 
 ## Train a policy
 
-Run in the browser or via `page.evaluate`:
+Open the [runner](http://127.0.0.1:8000/gyms/wfc-spatial/runner.html). In its console:
 
 ```js
 const gym = window.WFCSpatialGym;
-gym.configure({ task: 'goal_navigation', reward_spec: 'dense_pbrs', channels: ['rgb'] });
-let { observation } = gym.reset({ seed: '18446744073709551631' });
-const checkpoint = gym.saveState();
-const a = gym.step({ type: 'MOVE_AND_LOOK', yaw: 30, distance: 1 });
-gym.loadState(checkpoint);
-const b = gym.step({ type: 'LOOK_AT', angles: [-45, 0, 45] });
+let {observation} = gym.reset({seed: 'limestone', task: 'return', complexity: 2,
+                               sensors: ['rgb'], reward: 'dense'});
+const fork = gym.saveState();
+const left = gym.step({type: 'ACT', forward: 1.5, yaw: -35});
+gym.loadState(fork);
+const right = gym.step({type: 'ACT', forward: 1.5, yaw: 35});
+// Hand ONLY right.observation to the policy. Score using right.telemetry on the trainer.
 ```
 
-Feed `observation` to the policy. Keep `reward`, `telemetry`, checkpoints, and trace files on the trainer side. This source is not a security boundary: use an external harness to isolate a policy from trainer-only browser state.
-
-Python 3.10+:
+Python 3.10+ requires only Playwright and its Chromium binary. Run the SDK self-check against the local server:
 
 ```sh
 python -m pip install playwright
 python -m playwright install chromium
-python docs/gyms/wfc-spatial/sdk/wfc_spatial_gym.py http://127.0.0.1:8000/gyms/wfc-spatial/runner.html --rgb --vector
+python -B docs/gyms/wfc-spatial/sdk/wfc_spatial_gym.py http://127.0.0.1:8000/gyms/wfc-spatial/runner.html --rgb
 ```
 
-The [Python SDK](sdk/wfc_spatial_gym.py) uses Gymnasium-style reset and step tuples without a Gymnasium dependency. Its example collects a seeded rollout, tests save/restore and an alternate branch, prints terminal assertions, and can sample three concurrent tabs. See the [complete protocol](llms.txt), [JSON Schema](spec/schema.json), and [repository tests](../../../scripts/gyms/README.md).
+With the `sdk` directory on `PYTHONPATH`:
+
+```python
+from wfc_spatial_gym import WFCSpatialGym, AsyncVectorWFCSpatial
+
+with WFCSpatialGym(config={'sensors': [], 'reward': {'geodesic_delta_m': .1}}) as env:
+    obs, info = env.reset(seed=2**95 + 7, complexity=3)
+    branch_point = env.save_state()
+    obs, reward, terminated, truncated, info = env.step({'type': 'ACT', 'forward': 1})
+    signals = info['telemetry']
+
+async def compare(url, state):
+    async with await AsyncVectorWFCSpatial.create(3, url) as pool:
+        await pool.fork(state)
+        return await pool.step([{'type': 'ACT', 'yaw': a, 'forward': 1} for a in (-60, 0, 60)])
+```
+
+`sensors: []` skips GPU readback; ray-based verification and physical movement still run. A warm checkpoint reuses the geometry already present in a tab. Cold restores, pixel readback, long histories and generation of a new chunk do not share that latency. In optional unbounded mode, crossing a portal is physically continuous, but generating the next building slice can pause a step. A vector batch uses one browser with independent tabs and returns results in action order. Nothing auto-resets a finished episode. Keep the environment object, Inspector, verifier, traces and checkpoints out of the policy's process; a browser global is not an access-control boundary.
+
+## How the building fits together
+
+A seed places the atrium, belvederes, bridge landings and inclined promenades. A six-face constraint solver then collapses the **whole volume**: an open face may merge rooms sideways or open a view through the floor above. The solver propagates incompatible socket removals before making its next minimum-domain choice. The baked collision graph must contain a usable cycle between storeys and paths from the entrance to both rings; rejected candidates are retried deterministically. Each complexity/extent combination has a tested fallback circulation plan.
+
+The mesh builder clips overlapping coplanar faces before baking vertex occlusion in a half-metre occupancy grid. The same slabs, rails and inclines supply capsule collisions and the clearance-tested 3D navigation graph. RGB uses cached directional depth shadows; camera-space normals, semantic classes and metric depth are read from a separate framebuffer. Turning the camera does not rebuild the architectural shadow map.
+
+## Verify changes
+
+```sh
+node --test scripts/gyms/wfc-spatial/*.test.mjs
+python -m pip install jsonschema playwright
+python -m playwright install chromium
+python -B scripts/gyms/wfc-spatial/smoke.py
+```
+
+Tests run outside the published project. The browser check starts a local HTTP server; supply a site root URL to test deployed artifacts. The [JSON Schema](spec/schema.json) is the machine contract. The native pages and the site's bilingual routes use the same ES modules, no asset build, remote textures, or parallel simulator.
