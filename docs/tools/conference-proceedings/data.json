@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "conference-proceedings",
-  "updated_at": "2026-11-29T16:00:58Z",
+  "updated_at": "2026-12-07T17:34:41Z",
   "sources": [
     {
       "name": "DBLP Computer Science Bibliography",
@@ -490,7 +490,7 @@
       "title": "Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing, EMNLP 2026, Budapest, Hungary, October 24-29, 2026",
       "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2026",
       "volume_url": "https://dblp.org/rec/conf/emnlp/2026",
-      "indexed_count": 679,
+      "indexed_count": 2705,
       "sample_url": "https://dblp.org/rec/conf/emnlp/AbdallaASJ26",
       "sample_title": "OBLIQ-IR: Training a Dense Retriever for Oblique Queries."
     },

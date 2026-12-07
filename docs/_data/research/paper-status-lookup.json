@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-11-29T15:58:07Z",
+  "updated_at": "2026-12-07T17:35:21Z",
   "sources": [
     {
       "name": "Crossref Retraction Watch",
@@ -8,23 +8,23 @@
       "license_url": "https://www.crossref.org/documentation/retrieve-metadata/#73020"
     }
   ],
-  "record_count": 74173,
+  "record_count": 74399,
   "counts_by_type": {
-    "Retraction": 68706,
-    "Correction": 1562,
-    "Expression of concern": 3741,
-    "Reinstatement": 164
+    "Retraction": 68924,
+    "Correction": 1565,
+    "Expression of concern": 3743,
+    "Reinstatement": 167
   },
   "preview": [
     {
-      "title": "Mitigating salt toxicity and overcoming phosphate deficiency alone and in combination in pepper (Capsicum annuum L.) plants through supplementation of hydrogen sulfide",
-      "journal": "Journal of Environmental Management",
+      "title": "The role of FPR3 in remodeling the immune microenvironment and lung metastasis of colon adenocarcinoma",
+      "journal": "Cellular Signalling",
       "update_type": "Retraction",
-      "notice_date": "2026-11-20",
-      "paper_doi": "10.1016/j.jenvman.2023.119759",
-      "paper_pmid": 38091729,
-      "notice_doi_url": "https://doi.org/10.1016/j.jenvman.2026.131377",
-      "notice_pmid_url": "https://pubmed.ncbi.nlm.nih.gov/43064631/"
+      "notice_date": "2026-11-27",
+      "paper_doi": "10.1016/j.cellsig.2026.112420",
+      "paper_pmid": 41667046,
+      "notice_doi_url": "https://doi.org/10.1016/j.cellsig.2026.112874",
+      "notice_pmid_url": "https://pubmed.ncbi.nlm.nih.gov/42722529/"
     },
     {
       "title": "Predictive factors for enhanced community mental health vulnerability in this COVID-19 pandemic era",
@@ -47,14 +47,14 @@
       "notice_pmid_url": "https://pubmed.ncbi.nlm.nih.gov/42912168/"
     },
     {
-      "title": "Quantifying Shelterbelt-Induced Edge Effects on Maize Yield Using LiDAR in a Desert Oasis Agroforestry System",
-      "journal": "Smart Agricultural Technology",
+      "title": "PDZK1 disassembles HER2-HSP90 complexes to promote ubiquitin-mediated HER2 degradation and overcome therapy resistance",
+      "journal": "Journal of Advanced Research",
       "update_type": "Reinstatement",
-      "notice_date": "2026-03-08",
-      "paper_doi": "10.1016/j.atech.2026.101957",
-      "paper_pmid": null,
-      "notice_doi_url": "https://doi.org/10.1016/j.atech.2026.101957",
-      "notice_pmid_url": null
+      "notice_date": "2026-06-06",
+      "paper_doi": "10.1016/j.jare.2026.05.048",
+      "paper_pmid": 42251936,
+      "notice_doi_url": "https://doi.org/10.1016/j.jare.2026.05.048",
+      "notice_pmid_url": "https://pubmed.ncbi.nlm.nih.gov/42251936/"
     }
   ]
 }

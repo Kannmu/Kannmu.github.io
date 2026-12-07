@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "cadenceHours": 6,
-  "snapshotAt": "2026-12-02T00:21:15Z",
+  "snapshotAt": "2026-12-07T17:33:02Z",
   "providers": [
     {
       "id": "openai",
@@ -130,8 +130,8 @@
         "zh": "Gemini API 附加服务条款"
       },
       "url": "https://aistudio.google.com/docs/terms",
-      "snapshotAt": "2026-11-29T23:20:21Z",
-      "sha256": "fb230f1c1352f8ee4b81a18623c784239a7fe0bce60ee1e621b041aa7d5ec34e"
+      "snapshotAt": "2026-12-07T17:33:02Z",
+      "sha256": "fd8d23be1f01f21b80361b55c77a2af187a8a4e04ac7db2981ff532e74e92c5b"
     },
     {
       "id": "gemini-api-deprecations",
@@ -195,6 +195,65 @@
     }
   ],
   "events": [
+    {
+      "id": "gemini-api-terms-2026-12-07-4934d2055e2b",
+      "documentId": "gemini-api-terms",
+      "providerId": "google",
+      "category": "terms",
+      "observedAt": "2026-12-07T17:33:02Z",
+      "kind": "observed",
+      "sourceUrl": "https://aistudio.google.com/docs/terms",
+      "previousSourceUrl": null,
+      "beforeSha256": "fb230f1c1352f8ee4b81a18623c784239a7fe0bce60ee1e621b041aa7d5ec34e",
+      "afterSha256": "fd8d23be1f01f21b80361b55c77a2af187a8a4e04ac7db2981ff532e74e92c5b",
+      "counts": {
+        "added": 1,
+        "removed": 0
+      },
+      "hunks": [
+        {
+          "oldStart": 3,
+          "newStart": 3,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Gemini Docs MCP server (consistent live info): https://gemini-api-docs-mcp.dev",
+              "oldNumber": 3,
+              "newNumber": 3
+            },
+            {
+              "type": "context",
+              "text": "Coding agent skills & setup guide: https://aistudio.google.com/docs/coding-agents.md",
+              "oldNumber": 4,
+              "newNumber": 4
+            },
+            {
+              "type": "add",
+              "text": "Step-by-step agent setup instructions: https://aistudio.google.com/docs/agent-setup-prompt.md",
+              "oldNumber": null,
+              "newNumber": 5
+            },
+            {
+              "type": "context",
+              "text": "Gemini API Additional Terms of Service",
+              "oldNumber": 5,
+              "newNumber": 6
+            },
+            {
+              "type": "context",
+              "text": "Effective March 23, 2026",
+              "oldNumber": 6,
+              "newNumber": 7
+            }
+          ]
+        }
+      ],
+      "summary": {
+        "en": "New text: “Step-by-step agent setup instructions: https://aistudio.google.com/docs/agent-setup-prompt.md”",
+        "zh": "新增文字：“Step-by-step agent setup instructions: https://aistudio.google.com/docs/agent-setup-prompt.md”"
+      },
+      "summaryMethod": "diff"
+    },
     {
       "id": "openai-api-deprecations-2026-12-02-26462c79fded",
       "documentId": "openai-api-deprecations",

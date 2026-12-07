@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-status-recovery",
-  "updated_at": "2026-11-30T17:27:35.322Z",
+  "updated_at": "2026-12-07T17:33:35.427Z",
   "sources": [
     {
       "name": "OpenAI",
@@ -27,61 +27,33 @@
   "metrics": [
     {
       "key": "window_utc",
-      "value": "2026-11-01 → 2026-11-30"
+      "value": "2026-11-08 → 2026-12-07"
     },
     {
       "key": "incidents",
-      "value": 46
+      "value": 52
     },
     {
       "key": "recovery_coverage",
-      "value": "44 / 46 (96%)"
+      "value": "49 / 52 (94%)"
     },
     {
       "key": "component_coverage",
-      "value": "36 / 46 (78%)"
+      "value": "40 / 52 (77%)"
     },
     {
       "key": "median_recovery_minutes",
-      "value": 117.667
+      "value": 78.312
     }
   ],
   "chart": [
     {
-      "label": "2026-11-01",
-      "value": 0
-    },
-    {
-      "label": "2026-11-02",
-      "value": 0
-    },
-    {
-      "label": "2026-11-03",
-      "value": 2
-    },
-    {
-      "label": "2026-11-04",
-      "value": 1
-    },
-    {
-      "label": "2026-11-05",
-      "value": 1
-    },
-    {
-      "label": "2026-11-06",
-      "value": 1
-    },
-    {
-      "label": "2026-11-07",
-      "value": 0
-    },
-    {
       "label": "2026-11-08",
-      "value": 2
+      "value": 1
     },
     {
       "label": "2026-11-09",
-      "value": 2
+      "value": 0
     },
     {
       "label": "2026-11-10",
@@ -165,10 +137,234 @@
     },
     {
       "label": "2026-11-30",
+      "value": 2
+    },
+    {
+      "label": "2026-12-01",
+      "value": 4
+    },
+    {
+      "label": "2026-12-02",
+      "value": 2
+    },
+    {
+      "label": "2026-12-03",
+      "value": 0
+    },
+    {
+      "label": "2026-12-04",
+      "value": 3
+    },
+    {
+      "label": "2026-12-05",
       "value": 1
+    },
+    {
+      "label": "2026-12-06",
+      "value": 1
+    },
+    {
+      "label": "2026-12-07",
+      "value": 2
     }
   ],
   "rows": [
+    {
+      "id": "anthropic:ghh37vs48662",
+      "url": "https://stspg.io/cqvbn61lxbwh",
+      "cells": {
+        "incident": "Elevated errors for multiple models",
+        "provider": "Anthropic",
+        "impact": "critical",
+        "components": "Claude API (api.anthropic.com)|Claude Code|Claude Cowork|claude.ai",
+        "status": "resolved",
+        "created_at": "2026-12-07T07:30:15.950Z",
+        "resolved_at": "2026-12-07T08:21:35.527Z",
+        "recovery_minutes": 51.326
+      }
+    },
+    {
+      "id": "openai:01M9771AXPCZWVY3RR7NRE11N6",
+      "url": "https://status.openai.com/incidents/01M9771AXPCZWVY3RR7NRE11N6",
+      "cells": {
+        "incident": "Elevated errors with ChatGPT conversations",
+        "provider": "OpenAI",
+        "impact": "minor",
+        "components": "Conversations",
+        "status": "monitoring",
+        "created_at": "2026-12-07T02:58:56.000Z",
+        "resolved_at": null,
+        "recovery_minutes": null
+      }
+    },
+    {
+      "id": "openai:01M94FTRJS73YW2AP7XEB4WSES",
+      "url": "https://status.openai.com/incidents/01M94FTRJS73YW2AP7XEB4WSES",
+      "cells": {
+        "incident": "Delayed sign-in verification in ChatGPT",
+        "provider": "OpenAI",
+        "impact": "minor",
+        "components": "Login",
+        "status": "resolved",
+        "created_at": "2026-12-06T01:34:55.000Z",
+        "resolved_at": "2026-12-06T02:58:59.000Z",
+        "recovery_minutes": 84.067
+      }
+    },
+    {
+      "id": "openai:01M944191D1M1Z7RX5S060K8Y5",
+      "url": "https://status.openai.com/incidents/01M944191D1M1Z7RX5S060K8Y5",
+      "cells": {
+        "incident": "Elevated errors in ChatGPT conversations",
+        "provider": "OpenAI",
+        "impact": "minor",
+        "components": "ChatGPT Work|Conversations",
+        "status": "resolved",
+        "created_at": "2026-12-05T22:08:45.000Z",
+        "resolved_at": "2026-12-06T01:29:11.000Z",
+        "recovery_minutes": 200.433
+      }
+    },
+    {
+      "id": "openai:01M91KSA0G2CSC3N9HSRBXSWJC",
+      "url": "https://status.openai.com/incidents/01M91KSA0G2CSC3N9HSRBXSWJC",
+      "cells": {
+        "incident": "Elevated error rates in the Agents API",
+        "provider": "OpenAI",
+        "impact": "major",
+        "components": "Agents",
+        "status": "resolved",
+        "created_at": "2026-12-04T22:46:18.000Z",
+        "resolved_at": "2026-12-05T19:20:24.000Z",
+        "recovery_minutes": 1234.1
+      }
+    },
+    {
+      "id": "openai:01M917EE0Y1DMFPWYC5PNV4KP1",
+      "url": "https://status.openai.com/incidents/01M917EE0Y1DMFPWYC5PNV4KP1",
+      "cells": {
+        "incident": "Intermittent errors starting and resuming Codex Cloud tasks",
+        "provider": "OpenAI",
+        "impact": "none",
+        "components": null,
+        "status": "monitoring",
+        "created_at": "2026-12-04T19:10:39.000Z",
+        "resolved_at": null,
+        "recovery_minutes": null
+      }
+    },
+    {
+      "id": "mistral:35a1e285-b1e8-4fff-ad8d-3cfc5ac21ad1",
+      "url": "https://status.mistral.ai/incidents/35a1e285-b1e8-4fff-ad8d-3cfc5ac21ad1",
+      "cells": {
+        "incident": "Elevated errors on Workflows API",
+        "provider": "Mistral AI",
+        "impact": "minor",
+        "components": null,
+        "status": "resolved",
+        "created_at": "2026-12-04T10:17:31.000Z",
+        "resolved_at": "2026-12-04T10:32:49.000Z",
+        "recovery_minutes": 15.3
+      }
+    },
+    {
+      "id": "anthropic:fm226sc92blq",
+      "url": "https://stspg.io/k6j638b4nthq",
+      "cells": {
+        "incident": "Delays in the arrival of purchased Claude credits",
+        "provider": "Anthropic",
+        "impact": "minor",
+        "components": "Claude Console (platform.claude.com)|claude.ai",
+        "status": "resolved",
+        "created_at": "2026-12-02T03:56:57.047Z",
+        "resolved_at": "2026-12-02T05:10:19.307Z",
+        "recovery_minutes": 73.371
+      }
+    },
+    {
+      "id": "openai:01M8T24AK7PJH9Z9TBXH58SY6X",
+      "url": "https://status.openai.com/incidents/01M8T24AK7PJH9Z9TBXH58SY6X",
+      "cells": {
+        "incident": "Elevated errors with ChatGPT conversations",
+        "provider": "OpenAI",
+        "impact": "minor",
+        "components": "Conversations",
+        "status": "resolved",
+        "created_at": "2026-12-02T00:23:04.000Z",
+        "resolved_at": "2026-12-02T01:38:43.000Z",
+        "recovery_minutes": 75.65
+      }
+    },
+    {
+      "id": "openai:01M8SCPQM8AA90GBT7FDYV7M0Q",
+      "url": "https://status.openai.com/incidents/01M8SCPQM8AA90GBT7FDYV7M0Q",
+      "cells": {
+        "incident": "Degraded performance with Dots and Chat",
+        "provider": "OpenAI",
+        "impact": "minor",
+        "components": "Codex in ChatGPT Desktop|Conversations|dots",
+        "status": "resolved",
+        "created_at": "2026-12-01T18:08:38.000Z",
+        "resolved_at": "2026-12-01T19:03:57.000Z",
+        "recovery_minutes": 55.317
+      }
+    },
+    {
+      "id": "openai:01M8S0Z6V5Y4DN225ZCHTWNE3Z",
+      "url": "https://status.openai.com/incidents/01M8S0Z6V5Y4DN225ZCHTWNE3Z",
+      "cells": {
+        "incident": "Elevated errors with ChatGPT conversations and Codex thread creation and resumption",
+        "provider": "OpenAI",
+        "impact": "minor",
+        "components": "Conversations",
+        "status": "resolved",
+        "created_at": "2026-12-01T14:43:33.000Z",
+        "resolved_at": "2026-12-01T15:18:04.000Z",
+        "recovery_minutes": 34.517
+      }
+    },
+    {
+      "id": "cerebras:ylx4fjc1by5d",
+      "url": "https://stspg.io/l4dzksgvqlx5",
+      "cells": {
+        "incident": "Partial Service Disruption",
+        "provider": "Cerebras",
+        "impact": "minor",
+        "components": "GPT-OSS-120B",
+        "status": "resolved",
+        "created_at": "2026-12-01T11:49:37.490Z",
+        "resolved_at": "2026-12-01T11:49:37.553Z",
+        "recovery_minutes": 0.001
+      }
+    },
+    {
+      "id": "openai:01M8R1HB3Z8JBC95KCZCD4DBJA",
+      "url": "https://status.openai.com/incidents/01M8R1HB3Z8JBC95KCZCD4DBJA",
+      "cells": {
+        "incident": "Errors viewing API usage",
+        "provider": "OpenAI",
+        "impact": "none",
+        "components": null,
+        "status": "resolved",
+        "created_at": "2026-12-01T05:34:13.000Z",
+        "resolved_at": "2026-12-01T06:20:11.000Z",
+        "recovery_minutes": 45.967
+      }
+    },
+    {
+      "id": "openai:01M8Q3A3E2TK4QGQPWT2TBS7YZ",
+      "url": "https://status.openai.com/incidents/01M8Q3A3E2TK4QGQPWT2TBS7YZ",
+      "cells": {
+        "incident": "Elevated errors in ChatGPT",
+        "provider": "OpenAI",
+        "impact": "major",
+        "components": "ChatGPT Work|Conversations|Voice mode",
+        "status": "resolved",
+        "created_at": "2026-11-30T20:45:58.000Z",
+        "resolved_at": "2026-11-30T21:37:34.000Z",
+        "recovery_minutes": 51.6
+      }
+    },
     {
       "id": "openai:01M8PEZ6ST0071XMVZ4067FTR0",
       "url": "https://status.openai.com/incidents/01M8PEZ6ST0071XMVZ4067FTR0",
@@ -275,10 +471,10 @@
         "provider": "Anthropic",
         "impact": "major",
         "components": "claude.ai",
-        "status": "monitoring",
+        "status": "resolved",
         "created_at": "2026-11-24T00:10:40.018Z",
-        "resolved_at": null,
-        "recovery_minutes": null
+        "resolved_at": "2026-11-30T20:45:25.173Z",
+        "recovery_minutes": 9874.753
       }
     },
     {
@@ -688,48 +884,6 @@
       }
     },
     {
-      "id": "openai:01M7193DWYRFWQM5W6E3VZ7TM7",
-      "url": "https://status.openai.com/incidents/01M7193DWYRFWQM5W6E3VZ7TM7",
-      "cells": {
-        "incident": "Elevated Errors On API",
-        "provider": "OpenAI",
-        "impact": "minor",
-        "components": "Agents|Audio|Batch|Chat Completions|Decisions|Embeddings|Files|Fine-tuning|Images|Live|Login|Moderations|Realtime|Responses",
-        "status": "resolved",
-        "created_at": "2026-11-09T23:08:12.000Z",
-        "resolved_at": "2026-11-09T23:50:46.000Z",
-        "recovery_minutes": 42.567
-      }
-    },
-    {
-      "id": "openai:01M70RDA2GWD2WXE58ANY0WV5R",
-      "url": "https://status.openai.com/incidents/01M70RDA2GWD2WXE58ANY0WV5R",
-      "cells": {
-        "incident": "Elevated ChatGPT Conversation Errors",
-        "provider": "OpenAI",
-        "impact": "minor",
-        "components": "Conversations",
-        "status": "resolved",
-        "created_at": "2026-11-09T18:16:30.000Z",
-        "resolved_at": "2026-11-09T19:08:31.000Z",
-        "recovery_minutes": 52.017
-      }
-    },
-    {
-      "id": "openai:01M6XVDCKRT3PSB0YP8J30GTD5",
-      "url": "https://status.openai.com/incidents/01M6XVDCKRT3PSB0YP8J30GTD5",
-      "cells": {
-        "incident": "Elevated errors with image generation",
-        "provider": "OpenAI",
-        "impact": "minor",
-        "components": "Image Generation",
-        "status": "resolved",
-        "created_at": "2026-11-08T15:11:15.000Z",
-        "resolved_at": "2026-11-08T17:00:42.000Z",
-        "recovery_minutes": 109.45
-      }
-    },
-    {
       "id": "anthropic:kw2lxj1th04c",
       "url": "https://stspg.io/3m3q1nwb142k",
       "cells": {
@@ -741,76 +895,6 @@
         "created_at": "2026-11-08T08:28:32.818Z",
         "resolved_at": "2026-11-08T08:54:43.667Z",
         "recovery_minutes": 26.181
-      }
-    },
-    {
-      "id": "openai:01M6S2FV5TZWQ753NHRB7BF5K7",
-      "url": "https://status.openai.com/incidents/01M6S2FV5TZWQ753NHRB7BF5K7",
-      "cells": {
-        "incident": "Elevated error rates with some U.S. business Mastercards",
-        "provider": "OpenAI",
-        "impact": "none",
-        "components": null,
-        "status": "resolved",
-        "created_at": "2026-11-06T18:38:43.000Z",
-        "resolved_at": "2026-11-10T16:06:18.000Z",
-        "recovery_minutes": 5607.583
-      }
-    },
-    {
-      "id": "openai:01M6P50GPP1V98EF8MJ9SH393R",
-      "url": "https://status.openai.com/incidents/01M6P50GPP1V98EF8MJ9SH393R",
-      "cells": {
-        "incident": "ChatGPT Work and Dots Errors",
-        "provider": "OpenAI",
-        "impact": "minor",
-        "components": "ChatGPT Work|Codex Web|dots",
-        "status": "resolved",
-        "created_at": "2026-11-05T15:25:03.000Z",
-        "resolved_at": "2026-11-06T04:31:37.000Z",
-        "recovery_minutes": 786.567
-      }
-    },
-    {
-      "id": "openai:01M6MBCX427A7113A3T4FJ1N6Y",
-      "url": "https://status.openai.com/incidents/01M6MBCX427A7113A3T4FJ1N6Y",
-      "cells": {
-        "incident": "Elevated error rates across paid ChatGPT plans",
-        "provider": "OpenAI",
-        "impact": "minor",
-        "components": "Conversations",
-        "status": "resolved",
-        "created_at": "2026-11-04T22:38:12.000Z",
-        "resolved_at": "2026-11-05T00:32:37.000Z",
-        "recovery_minutes": 114.417
-      }
-    },
-    {
-      "id": "cerebras:c7y1qsw64zmw",
-      "url": "https://stspg.io/8z7pvns2hgqr",
-      "cells": {
-        "incident": "Partial Service Disruption",
-        "provider": "Cerebras",
-        "impact": "none",
-        "components": "GPT-OSS-120B|Qwen-3.8-27b",
-        "status": "resolved",
-        "created_at": "2026-11-03T17:07:43.713Z",
-        "resolved_at": "2026-11-03T19:41:04.693Z",
-        "recovery_minutes": 153.35
-      }
-    },
-    {
-      "id": "openai:01M6FDZ89W4PKDS19K496J307G",
-      "url": "https://status.openai.com/incidents/01M6FDZ89W4PKDS19K496J307G",
-      "cells": {
-        "incident": "File upload errors in ChatGPT",
-        "provider": "OpenAI",
-        "impact": "minor",
-        "components": "File uploads",
-        "status": "resolved",
-        "created_at": "2026-11-03T00:46:58.000Z",
-        "resolved_at": "2026-11-03T05:39:36.000Z",
-        "recovery_minutes": 292.633
       }
     }
   ]

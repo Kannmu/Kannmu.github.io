@@ -2,6 +2,7 @@ AI Agent Context
 Full documentation index: https://aistudio.google.com/llms.txt
 Gemini Docs MCP server (consistent live info): https://gemini-api-docs-mcp.dev
 Coding agent skills & setup guide: https://aistudio.google.com/docs/coding-agents.md
+Step-by-step agent setup instructions: https://aistudio.google.com/docs/agent-setup-prompt.md
 Gemini API Additional Terms of Service
 Effective March 23, 2026
 To use Gemini API, Google AI Studio, and the other Google developer services that reference these terms (collectively, the "APIs" or "Services"), you must accept (1) the Google APIs Terms of Service (the "API Terms"), and (2) these Gemini API Additional Terms of Service (the "Additional Terms"). Terms that are not defined in these Additional Terms have the meanings given in the API Terms.

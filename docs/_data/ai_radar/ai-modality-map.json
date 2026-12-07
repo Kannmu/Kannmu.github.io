@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-modality-map",
-  "updated_at": "2026-12-06T14:41:50.389Z",
+  "updated_at": "2026-12-07T17:33:35.427Z",
   "sources": [
     {
       "name": "OpenRouter Models API",
@@ -15,7 +15,7 @@
   "metrics": [
     {
       "key": "routes",
-      "value": 739
+      "value": 740
     },
     {
       "key": "output_modalities",
@@ -23,17 +23,17 @@
     },
     {
       "key": "tool_routes",
-      "value": 408
+      "value": 409
     },
     {
       "key": "structured_routes",
-      "value": 408
+      "value": 409
     }
   ],
   "chart": [
     {
       "label": "text",
-      "value": 464
+      "value": 465
     },
     {
       "label": "image",
@@ -924,10 +924,10 @@
       }
     },
     {
-      "id": "baidu/ernie-5.5-flash-preview:free",
-      "url": "https://openrouter.ai/baidu/ernie-5.5-flash-preview:free",
+      "id": "baidu/ernie-5.5-flash-preview",
+      "url": "https://openrouter.ai/baidu/ernie-5.5-flash-preview",
       "cells": {
-        "route": "baidu/ernie-5.5-flash-preview:free",
+        "route": "baidu/ernie-5.5-flash-preview",
         "input_modalities": "text",
         "output_modalities": "text",
         "context_tokens": 1024000,
@@ -3397,6 +3397,20 @@
         "context_tokens": 262144,
         "tool_calling": "tools",
         "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "inclusionai/ling-3.2-flash",
+      "url": "https://openrouter.ai/inclusionai/ling-3.2-flash",
+      "cells": {
+        "route": "inclusionai/ling-3.2-flash",
+        "input_modalities": "image|text",
+        "output_modalities": "text",
+        "context_tokens": 262144,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs",
         "catalog_status": "listed",
         "expires_on": null
       }
