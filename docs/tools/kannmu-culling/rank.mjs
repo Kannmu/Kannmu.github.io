@@ -1,3 +1,5 @@
+import { csvField, protectCsvText, quotedCsvField, serializeCsv } from '../shared/csv-export.mjs';
+
 const workerUrl = new URL('./worker.mjs', import.meta.url);
 const knownIssues = new Set(['type', 'size', 'animated', 'decode']);
 
@@ -107,14 +109,13 @@ export async function rankPhotos(entries, { signal, onProgress = () => {}, onRea
 }
 
 export function rankingCSV({ version, ranked, issues }) {
-  function field(text) {
-    let value = String(text);
-    // Quote every text cell and neutralize spreadsheet formula prefixes.
-    if (/^(?:\s*[-+=@＝＋－＠]|[\t\r\n])/u.test(value)) value = `'${value}`;
-    return `"${value.replaceAll('"', '""')}"`;
-  }
-  const rows = ['rank,photo,score,model_version,issue'];
-  ranked.forEach(({ id, score }, i) => rows.push(`${i + 1},${field(id)},${score.toFixed(2)},${field(version)},`));
-  for (const { id, reason } of issues) rows.push(`,${field(id)},,${field(version)},${field(reason)}`);
-  return '\uFEFF' + rows.join('\r\n') + '\r\n';
+  const header = ['rank', 'photo', 'score', 'model_version', 'issue'];
+  const rows = [header];
+  ranked.forEach(({ id, score }, i) => rows.push([i + 1, String(id), score.toFixed(2), String(version), null]));
+  for (const { id, reason } of issues) rows.push([null, String(id), null, String(version), String(reason)]);
+  return serializeCsv(rows, {
+    bom: true, finalNewline: true,
+    field: (value, column, row) => row !== header && value !== null && (column === 1 || column >= 3)
+      ? quotedCsvField(protectCsvText(value, { fullwidth: true })) : csvField(value),
+  });
 }

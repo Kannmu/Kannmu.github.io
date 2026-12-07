@@ -1,4 +1,5 @@
 import { downloadFile, syncToolLanguageLinks } from '../shared/runtime.js';
+import { quotedCsvField, serializeCsv } from '../shared/csv-export.mjs';
 import { boolean, choice, snapshotQuery, text } from '../shared/data-query.mjs';
 import { cohort, filterMarkets, median, platformCoverage, rate, selectPlatform } from './view-model.js';
 
@@ -327,8 +328,8 @@ get('download').addEventListener('click', () => {
   const fields = rows.map((row) => [row.plan, row.channel, row.cycle, row.market, row.currency,
     (row.amounts ?? [row.amount]).join(' / '), row.converted === null ? '' : state.currency, row.converted?.toFixed(2), row.rank,
     row.current ? 'observed' : 'last-known', row.seenAt, row.source]);
-  const csv = [header, ...fields].map((line) => line.map((value) => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\r\n');
-  downloadFile(`\uFEFF${csv}`, `${state.plan}-${state.channel}-${state.cycle}.csv`, 'text/csv;charset=utf-8');
+  const csv = serializeCsv([header, ...fields], { field: quotedCsvField, bom: true });
+  downloadFile(csv, `${state.plan}-${state.channel}-${state.cycle}.csv`, 'text/csv;charset=utf-8');
 });
 
 render();

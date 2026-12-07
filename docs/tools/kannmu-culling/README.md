@@ -22,7 +22,7 @@ The normal Jekyll build serves the single ONNX artifact named in [model.json](mo
 
 Build Jekyll to a task directory outside the repo, then use the [site preview server](../../../scripts/site/preview/serve-site.py) to check the built English and Chinese routes. Training code, detailed run logs and source manifests remain on Niu-Lab; [source notices](model-license.txt) and aggregate metrics accompany the download.
 
-The directory cover shows scores rendered by the released model for these public-domain National Park Service photos: [Grinnell Glacier](https://npgallery.nps.gov/AssetDetail/34F574D2-1DD8-B71B-0BDE3EA69DD198E8), [Denali](https://npgallery.nps.gov/AssetDetail/2bcc2468-1dd8-b71c-0761-1f57a03ad38c), [Night Reflections](https://npgallery.nps.gov/AssetDetail/0d202f45-1dd8-b71b-0b52-12a93595ae72) and [Delicate Arch](https://npgallery.nps.gov/AssetDetail/26804909-155D-451F-671D047B2F70D54B).
+The directory cover shows scores rendered by the released model for four site-portfolio photos: [DSC4967](../../img/Photography/Landscape/DSC4967.jpg), [DSC5505](../../img/Photography/Landscape/DSC5505.jpg), [DSC5507](../../img/Photography/Landscape/DSC5507.jpg), and [DSC5534](../../img/Photography/Landscape/DSC5534.jpg).
 
 ## Acceptance
 

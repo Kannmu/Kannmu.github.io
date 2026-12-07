@@ -303,7 +303,7 @@ try {
   await page.goto(origin + root);
   await page.getByRole('button', { name: 'Add photos' }).waitFor();
   assert.ok(!traffic.some(({ url }) => url === root + 'model.json'), 'first paint should not load the model');
-  const appAssets = [root + 'app.mjs', root + 'rank.mjs', '/tools/shared/marquee-selection.mjs'];
+  const appAssets = [root + 'app.mjs', root + 'rank.mjs', '/tools/shared/marquee-selection.mjs', '/tools/shared/csv-export.mjs'];
   const [appFingerprint, ...dependencies] = appAssets.map(path => traffic.filter(({ url }) => url === path).map(({ search }) => search));
   assert.equal(appFingerprint.length, 1, 'entry must load once');
   assert.match(appFingerprint[0], /^\?v=[0-9a-f]{12}$/);

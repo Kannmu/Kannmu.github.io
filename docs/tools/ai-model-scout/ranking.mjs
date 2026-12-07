@@ -1,3 +1,5 @@
+import { protectCsvText, quotedCsvField } from '../shared/csv-export.mjs';
+
 export const views = ['writing', 'coding', 'value'];
 export const defaults = Object.freeze({ view: 'writing', input: 10, output: 2, gap: 8, q: '' });
 export const gaps = [4, 8, 15];
@@ -63,7 +65,5 @@ export const outdated = (dates, now = Date.now()) => Object.entries(dates).some(
 });
 
 export function csvCell(value) {
-  let text = String(value ?? '');
-  if (/^[\t\r\n]|^\s*[=+\-@]/.test(text)) text = `'${text}`;
-  return `"${text.replaceAll('"', '""')}"`;
+  return quotedCsvField(protectCsvText(String(value ?? '')));
 }

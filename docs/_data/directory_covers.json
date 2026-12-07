@@ -21,8 +21,8 @@
       "zh": "GenPlant 实时 3D 花株模型，带有形态控制和保存模板栏。"
     },
     "ai-prices": {
-      "en": "AI Subscription Prices with Google AI Pro selected: a $16.79 lowest verified price, $22.31 median, and 46 priced markets.",
-      "zh": "AI 订阅价格比较界面，已选择 Google AI Pro，并显示最低已核价 $16.79、中位价 $22.31 和 46 个已计价市场。"
+      "en": "Google AI Pro monthly web prices in USD, showing the cheapest verified market, median, 46 priced markets, and a CSV download button.",
+      "zh": "Google AI Pro 网页月费以美元比较，显示最低已核价、中位价、46 个已计价市场及 CSV 下载按钮。"
     },
     "ai-model-scout": {
       "en": "AI Model Scout benchmark picks: Claude Fable 5.2 Max for writing, Gemini 4 Carbon High for coding, and GPT-6.1 Terra Max as coding value.",
@@ -153,8 +153,8 @@
       "zh": "森林溪流的三种裁切构图选项，显示推荐画幅和保存图片控件。"
     },
     "undercover-pair-lab": {
-      "en": "The resolved Undercover Pair Lab round shows the civilian word Popcorn, undercover word Potato chips, the civilians' win and the undercover seat.",
-      "zh": "卧底词对工坊的一局结果已揭晓：平民词为“爆米花”，卧底词为“薯片”，并显示平民获胜和卧底座位。"
+      "en": "Three easy food and drink word pairs in a generated Undercover deck, with controls to download JSON or CSV.",
+      "zh": "卧底词对工坊生成三组简单的饮食词对，并提供 JSON 和 CSV 下载。"
     },
     "spatial-soundfield": {
       "en": "Spatial Soundfield mixer with rain, piano, and noise positioned around the listener.",
@@ -185,8 +185,8 @@
       "zh": "浅粉色骨牌排成螺旋。中心的红色骨牌已经倒下，后面的几块正依次向外倾倒。"
     },
     "kannmu-culling": {
-      "en": "Four landscape photos ranked by score, with the Denali and night-sky photos checked for removal from the pool.",
-      "zh": "四张风景照片按分数排列，德纳利山和星空照片已勾选，可从照片池移除。"
+      "en": "Four forest and stream photos ranked by score, with two checked for removal from the pool and a CSV download button.",
+      "zh": "四张森林与溪流照片按分数排列，两张已勾选可从照片池移除，并显示 CSV 下载按钮。"
     },
     "kannmu-remote": {
       "en": "Kannmu Remote preview showing the Windows installer is not released yet, and which device runs the host or browser controller.",

@@ -12,6 +12,7 @@ STRATA = DOCS / 'games/strata-courts'
 CASTLE = DOCS / 'games/infinite-castle'
 CASTLE_ENTRY = CASTLE / 'app.js'
 GAME_INPUT = DOCS / 'games/shared/navigation.js'
+CSV_EXPORT = 'tools/shared/csv-export.mjs'
 ASSETS = {
     'site_css': 'css/site.css',
     'site_palette': 'css/site-palette.css',
@@ -34,12 +35,15 @@ ASSETS = {
     'tool_header_css': 'tools/shared/tool-header.css',
     'tool_boot_js': 'tools/shared/boot.js',
     'ai_prices_css': 'tools/ai-prices/style.css',
-    'ai_prices_js': 'tools/ai-prices/app.js',
+    'ai_prices_js': ('tools/ai-prices/app.js', CSV_EXPORT),
+    'ai_model_scout_js': ('tools/ai-model-scout/scout.mjs', 'tools/ai-model-scout/ranking.mjs', CSV_EXPORT),
+    'ai_oss_js': ('tools/ai-oss/reality.js', 'tools/ai-oss/metrics.js', CSV_EXPORT),
+    'undercover_pair_lab_js': ('tools/undercover-pair-lab/app.mjs', 'tools/undercover-pair-lab/engine.mjs', CSV_EXPORT),
     'kannmu_world_shell_css': 'tools/kannmu-world/shell.css',
     'kannmu_culling_css': 'tools/kannmu-culling/style.css',
-    'kannmu_culling_js': ('tools/kannmu-culling/app.mjs', 'tools/kannmu-culling/rank.mjs', 'tools/shared/marquee-selection.mjs'),
+    'kannmu_culling_js': ('tools/kannmu-culling/app.mjs', 'tools/kannmu-culling/rank.mjs', 'tools/shared/marquee-selection.mjs', CSV_EXPORT),
     'camera_prices_css': 'tools/camera-prices/style.css',
-    'camera_prices_js': ('tools/camera-prices/app.js', 'tools/shared/copy-feedback.mjs'),
+    'camera_prices_js': ('tools/camera-prices/app.js', 'tools/shared/copy-feedback.mjs', CSV_EXPORT),
     'reading_friction_css': 'tools/reading-friction/style.css',
     'reading_friction_js': ('tools/reading-friction/app.mjs', 'tools/shared/copy-feedback.mjs'),
     'journal_research_runtime': (

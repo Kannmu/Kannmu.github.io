@@ -1,4 +1,5 @@
 import { downloadFile } from '../shared/runtime.js';
+import { serializeCsv } from '../shared/csv-export.mjs';
 import { choice, integer, snapshotQuery, text } from '../shared/data-query.mjs';
 import { csvCell, defaults, gaps, outdated, rankModels, settings, updateQuery, views } from './ranking.mjs';
 
@@ -209,7 +210,7 @@ function mount(snapshot) {
   exportButton.addEventListener('click', () => {
     const headers = [loc.rank, loc.model, loc.variant, loc.writing, loc.coding, loc.cost];
     const lines = [headers, ...ranked.map(({ model, rank, cost }) => [rank, model.name, model.id, model.writing?.rating, model.codingScore, cost === null ? null : +cost.toFixed(6)])];
-    downloadFile('\uFEFF' + lines.map((cols) => cols.map(csvCell).join(',')).join('\r\n'), `ai-model-scout-${current.view}.csv`, 'text/csv;charset=utf-8');
+    downloadFile(serializeCsv(lines, { field: csvCell, bom: true }), `ai-model-scout-${current.view}.csv`, 'text/csv;charset=utf-8');
   });
   window.addEventListener('hashchange', reflectAddress);
   render();

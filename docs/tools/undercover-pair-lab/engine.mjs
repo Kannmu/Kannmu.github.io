@@ -1,3 +1,5 @@
+import { serializeCsv } from '../shared/csv-export.mjs';
+
 export const DIFFICULTIES = Object.freeze(['easy', 'medium', 'hard']);
 const LOCALES = ['en', 'zh-CN'];
 const SAFE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -205,9 +207,8 @@ export function makeDeck(pool, { seed, category = 'all', difficulty = 'mixed', c
 
 export function deckCsv(deck) {
   const headers = ['id', 'category', 'difficulty', 'word_en_a', 'word_en_b', 'word_zh_a', 'word_zh_b'];
-  const quote = (value) => /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
   const rows = deck.pairs.map((pair) => [pair.id, pair.category, pair.difficulty, ...pair.words.en, ...pair.words['zh-CN']]);
-  return [headers, ...rows].map((row) => row.map(quote).join(',')).join('\r\n') + '\r\n';
+  return serializeCsv([headers, ...rows], { finalNewline: true });
 }
 
 export function maxUndercover(players) {

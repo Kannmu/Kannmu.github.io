@@ -35,12 +35,15 @@ asset_versions:
   tool_header_css: 'f4ef015e31db'
   tool_boot_js: '702fe0363011'
   ai_prices_css: '94f92256c06b'
-  ai_prices_js: '794dcc44f5a2'
+  ai_prices_js: '7388b7523bb1'
+  ai_model_scout_js: '9bf4e09f9ab0'
+  ai_oss_js: '205270814f7f'
+  undercover_pair_lab_js: '790b38a061b1'
   kannmu_world_shell_css: '868689b239e8'
   kannmu_culling_css: '1461a5e2c6be'
-  kannmu_culling_js: 'f81086bd3be3'
+  kannmu_culling_js: 'd4c65f289734'
   camera_prices_css: 'd321ff7ebd37'
-  camera_prices_js: '17440d69a80c'
+  camera_prices_js: 'a89df0e6faa2'
   reading_friction_css: '1e5f32d9b3c1'
   reading_friction_js: '894fe146a2d6'
   journal_research_runtime: '0008b6318763'
@@ -135,18 +138,33 @@ defaults:
         alt: Kannmu Tools
   # Load shared components before the tool's own overrides in both locales.
   - scope: { path: "tools/ai-prices" }
-    values: { tool_css_version: ai_prices_css, tool_js_version: ai_prices_js }
+    values:
+      tool_css_version: ai_prices_css
+      tool_js_version: ai_prices_js
+      tool_versioned_imports: ["/tools/shared/csv-export.mjs"]
+  - scope: { path: "tools/ai-model-scout" }
+    values:
+      tool_js_version: ai_model_scout_js
+      tool_versioned_imports: ["/tools/ai-model-scout/ranking.mjs", "/tools/shared/csv-export.mjs"]
+  - scope: { path: "tools/ai-oss" }
+    values:
+      tool_js_version: ai_oss_js
+      tool_versioned_imports: ["/tools/ai-oss/metrics.js", "/tools/shared/csv-export.mjs"]
+  - scope: { path: "tools/undercover-pair-lab" }
+    values:
+      tool_js_version: undercover_pair_lab_js
+      tool_versioned_imports: ["/tools/undercover-pair-lab/engine.mjs", "/tools/shared/csv-export.mjs"]
   - scope: { path: "tools/kannmu-culling" }
     values:
       tool_css_version: kannmu_culling_css
       tool_js_version: kannmu_culling_js
-      tool_versioned_imports: ["/tools/kannmu-culling/rank.mjs", "/tools/shared/marquee-selection.mjs"]
+      tool_versioned_imports: ["/tools/kannmu-culling/rank.mjs", "/tools/shared/marquee-selection.mjs", "/tools/shared/csv-export.mjs"]
       tool_shared_styles: ["/tools/shared/marquee-selection.css"]
   - scope: { path: "tools/camera-prices" }
     values:
       tool_css_version: camera_prices_css
       tool_js_version: camera_prices_js
-      tool_versioned_imports: ["/tools/shared/copy-feedback.mjs"]
+      tool_versioned_imports: ["/tools/shared/copy-feedback.mjs", "/tools/shared/csv-export.mjs"]
   - scope: { path: "tools/reading-friction" }
     values:
       tool_css_version: reading_friction_css

@@ -2,6 +2,7 @@ import { boolean, choice, snapshotQuery, text } from '../shared/data-query.mjs';
 import { fetchJson } from '../../js/fetch-json.mjs';
 import { downloadFile } from '../shared/runtime.js';
 import { createCopyFeedback } from '../shared/copy-feedback.mjs';
+import { quotedCsvField, serializeCsv } from '../shared/csv-export.mjs';
 import { MARKETS, currencyFor, historyFor, modelMatch, observations, priceStatus, quoteResult } from './logic.js';
 
 const root = document.querySelector('#camera-tool');
@@ -375,12 +376,12 @@ async function start() {
     void shareFeedback.copy(location.href, { button: copyButton });
   });
   $('[data-csv]').addEventListener('click', () => {
-    const escape = (value) => `"${String(value ?? '').replaceAll('"', '""')}"`;
     const columns = ['model', 'market', 'currency', 'snapshot_date', 'observation_order', 'p25', 'median', 'p75', 'count', 'archived_asking_mean', 'archive_last_saved', 'source', 'source_url'];
     const csv = history.map((row, i) => market === 'cn-archive'
       ? [model.id, market, 'CNY', '', i + 1, '', '', '', '', row, data.archive.asOf, 'Kannmu Xianyu archive', new URL('../../Data/Data.json', import.meta.url).href]
       : [model.id, market, currencyFor(market), row.date, '', row.low, row.median, row.high, row.count, '', '', sourceLabels[row.source], data.sourceInfo[row.source].url]);
-    downloadFile([columns, ...csv].map((record) => record.map(escape).join(',')).join('\r\n') + '\r\n', `${model.id}-${market}.csv`, 'text/csv;charset=utf-8');
+    downloadFile(serializeCsv([columns, ...csv], { field: quotedCsvField, finalNewline: true }),
+      `${model.id}-${market}.csv`, 'text/csv;charset=utf-8');
   });
   window.addEventListener('themechange', renderChart);
 

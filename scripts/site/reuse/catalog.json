@@ -42,6 +42,14 @@
     "examples": ["docs/tools/rmb-trip-fx/app.mjs", "docs/tools/camera-prices/app.js", "docs/tools/reading-friction/app.mjs"], "tests": ["scripts/site/reuse/copy-feedback.test.mjs", "scripts/tools/shared/tool-feedback-smoke.py", "scripts/tools/reading-friction/smoke.mjs"]
   },
   {
+    "id": "csv-export", "kind": "algorithm", "summary": "CSV 字段转义、CRLF 行、可选 UTF-8 BOM 与表格公式前缀处理。",
+    "keywords": ["CSV", "spreadsheet", "export", "BOM", "CRLF", "表格", "导出", "公式", "转义"],
+    "source": ["docs/tools/shared/csv-export.mjs"],
+    "usage": "serializeCsv(rows, { field, bom, finalNewline }) 默认仅按需引用，field(value, column, row) 可用 quotedCsvField 全引用。引用不防公式；面向电子表格的外部文本明确使用 protectCsvText(text, options)，保留业务定义的数字类型、列顺序和现有字节格式。下载用 tool-runtime。",
+    "examples": ["docs/tools/ai-oss/metrics.js", "docs/tools/kannmu-culling/rank.mjs", "docs/tools/undercover-pair-lab/engine.mjs"],
+    "tests": ["scripts/site/reuse/csv-export.test.mjs", "scripts/tools/shared/csv-export-smoke.py", "scripts/tools/kannmu-culling/browser.mjs"]
+  },
+  {
     "id": "dialog-close", "kind": "component", "summary": "带无障碍名称的原生 dialog 关闭按钮。",
     "keywords": ["modal", "弹窗", "弹层", "close", "对话框", "键盘"],
     "source": ["docs/_includes/dialog-close.html"],

@@ -1,3 +1,5 @@
+import { csvField, protectCsvText, serializeCsv } from '../shared/csv-export.mjs';
+
 export const metrics = {
   gap: (row) => row.gapScore,
   stars_label: (row) => row.stars,
@@ -55,16 +57,13 @@ export function trendSegments(history, metric) {
   return segments;
 }
 
-const csvCell = (value) => {
-  if (value == null) return '';
-  const cell = typeof value === 'string' && /^[\s]*[=+\-@\t\r\n]/.test(value) ? `'${value}` : String(value);
-  return /[",\r\n]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell;
-};
+const exportField = (value) => csvField(typeof value === 'string'
+  ? protectCsvText(value, { controlsAfterWhitespace: true }) : value);
 
 export function toCSV(rows, asOf) {
   const headers = ['observed_on', 'repository', 'category', 'source', 'gap_score', 'signal', 'stars', 'star_change', 'weekly_downloads', 'download_status', 'registry', 'package', 'download_start', 'download_end', 'issues_opened_90d', 'issues_closed_90d', 'issue_closure_pct'];
-  return [headers, ...rows.map((row) => [asOf, row.name, row.category, row.source, row.gapScore, row.signal, row.stars,
+  const values = rows.map((row) => [asOf, row.name, row.category, row.source, row.gapScore, row.signal, row.stars,
     row.starChange, row.weeklyDownloads, row.downloadStatus, row.package?.registry, row.package?.name,
-    row.package?.weekStart, row.package?.weekEnd, row.issues.opened, row.issues.closed, row.issues.rate])]
-    .map((line) => line.map(csvCell).join(',')).join('\r\n') + '\r\n';
+    row.package?.weekStart, row.package?.weekEnd, row.issues.opened, row.issues.closed, row.issues.rate]);
+  return serializeCsv([headers, ...values], { field: exportField, finalNewline: true });
 }

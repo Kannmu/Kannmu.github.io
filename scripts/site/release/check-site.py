@@ -643,6 +643,7 @@ def check_versioned_assets():
     groups = {path: journals for path in journals[:2]}
     for path in ('/tools/camera-prices/app.js', '/tools/reading-friction/app.mjs'):
         groups[path] = (path, '/tools/shared/copy-feedback.mjs')
+    groups['/tools/camera-prices/app.js'] += ('/tools/shared/csv-export.mjs',)
     for path, routes in examples.items():
         paths = groups.get(path, (path,))
         assets = [output(name) for name in paths]
