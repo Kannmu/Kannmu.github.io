@@ -47,6 +47,11 @@ export function macroField(seed){
     const x=Math.round(cs*p-sn*q+shear(Z)),z=Math.round(Z),depth=3+Math.floor(u(2)*5),az=u(3)*Math.PI;
     const n={i,j,x,z,depth,cy:ROOF+.5-depth/2,cos:Math.cos(az),sin:Math.sin(az),width:1.55+1.6*u(4),length:2.55+1.05*u(5),lift:(u(6)-.5)*1.3,rank:u(7)};
     const hyd=styleField(x,n.cy,z);
+    // Keep an axial opening in the narrow part of the well. Bound its rotation
+    // before centre sampling so a thin ellipse does not turn into diagonal,
+    // disconnected pinholes on the 4 m lattice. Both axes are in bay units.
+    const cardinal=Math.round(az/(Math.PI/2))*Math.PI/2,slit=cardinal+.34*Math.sin(2*(az-cardinal));
+    n.oc=Math.cos(slit);n.os=Math.sin(slit);n.throat=.90+.46*hyd[1]+.28*(depth/7);n.half=.43+.19*(1-hyd[0]);
     if(u(8)<.4+.48*hyd[2]){const angle=TAU*u(9)+hyd[3],ca=Math.cos(angle),sa=Math.sin(angle),a=2.56+1.12*u(10),b=1.12+.90*u(11),offset=b+1.12;
       n.lens={cx:x-offset*sa,cz:z+offset*ca,a,b,ca,sa,y:ROOF-depth-(hyd[2]>.69?1:0)};}
     nodes.put(key,n);return n;
@@ -100,7 +105,8 @@ export function macroField(seed){
   const canOcclude=(x,y,z)=>dirs.every(([dx,dz],d)=>relay(x+dx,y,z+dz)!==(d^2));
   function column(x,z){const key=x+':'+z,hit=columns.get(key);if(hit)return hit;
     const {near,nearest}=route(x,z),core=nearest.x===x&&nearest.z===z;
-    const pools=nearby(x,z,2).filter(n=>poolAt(n,x,z)),layers=new Uint8Array(ROOF-FOUNDATION+1);let overhead=false;
+    const pools=nearby(x,z,2).filter(n=>poolAt(n,x,z)),layers=new Uint8Array(ROOF-FOUNDATION+1),open=new Uint8Array(layers.length);let overhead=false;
+    const xx=x-nearest.x,zz=z-nearest.z,axial=xx*nearest.oc+zz*nearest.os,cross=-xx*nearest.os+zz*nearest.oc;
     for(let y=ROOF;y>=FOUNDATION;y--){const f=styleField(x,y,z);bands.put(x,y,z,band(f));
       const X=x+1.55*(f[0]-.5),Z=z+1.55*(f[1]-.5),Y=y+.85*(f[3]-.5);let first=Infinity,second=Infinity,owner;
       for(const s of near){const dx=X-s.x,dz=Z-s.z,dy=(Y-s.cy)*.66,d=dx*dx+dz*dz+dy*dy;if(d<first){second=first;first=d;owner=s;}else if(d<second)second=d;}
@@ -108,7 +114,11 @@ export function macroField(seed){
       const d1=Math.sqrt(first),d2=Math.sqrt(second),interior=(d2-d1)/(d2+d1+.00001);
       const hollow=y>ROOF-owner.depth&&interior>.14&&ax*ax+bx*bx+.48*t*t<.62+.82*interior+.49*(f[3]-.5);
       let v=V_BUILT;
-      if(core)v=V_VOID;
+      const h=clamp((y-(ROOF-nearest.depth))/nearest.depth),u=h*h*(3-2*h),A=nearest.throat+.32*u,B=nearest.half+.11*u;
+      // A nested, gently flaring clear aperture inside the 3-D carved court.
+      // Never cut out a pond pixel or its two potential structural crown courses.
+      const op=(axial/A)**2+(cross/B)**2<1&&!pools.some(n=>y<=n.pool.y+2);
+      if(core||op){v=V_VOID;open[y-FOUNDATION]=1;}
       else if(pools.some(n=>y===n.pool.y))v=V_CISTERN;
       // A varying masonry shoulder above the water supports two-storey vaults
       // and pierced third courses, but never chooses their individual recipes.
@@ -122,9 +132,9 @@ export function macroField(seed){
       // corner columns with an open centre, all the way down to a footing.
       if(v!==V_VOID)overhead=true;layers[y-FOUNDATION]=v;
     }
-    const result={layers,core,nearest};columns.put(key,result);return result;}
+    const result={layers,open,nearest};columns.put(key,result);return result;}
   const volumeAt=(x,y,z)=>y<FOUNDATION?V_MASS:y>ROOF?V_VOID:column(x,z).layers[y-FOUNDATION];
-  const clearAt=(x,y,z)=>y>ROOF||y>=FOUNDATION&&column(x,z).core;
+  const clearAt=(x,y,z)=>y>ROOF||y>=FOUNDATION&&!!column(x,z).open[y-FOUNDATION];
   const apertureAt=(x,y,z)=>{if(y<FOUNDATION||y>ROOF||volumeAt(x,y,z)===V_MASS)return 0;
     const step=relay(x,y,z);let incoming=0;
     for(let d=0;d<4;d++){const [dx,dz]=dirs[d],X=x+dx,Z=z+dz;if(relay(X,y,Z)===(d^2)&&volumeAt(X,y,Z)!==V_MASS)incoming|=1<<d;}
