@@ -1,3 +1,4 @@
+import { FNV32_OFFSET, fnv32Step } from '../shared/world-hash.mjs';
 import {shapes} from './sdf-assembly.js';
 import {primitiveBuffer, spans, shapeWGSL} from './sdf-shape.js';
 import {intersections} from './sdf-intersections.js';
@@ -14,11 +15,11 @@ const profileBytes = transportFaceCount * Uint32Array.BYTES_PER_ELEMENT;
 const patchBytes = transportFaceCount * 12 * Float32Array.BYTES_PER_ELEMENT;
 
 export const transportKey = (() => {
-  let key = 2166136261;
+  let key = FNV32_OFFSET;
   const encoder = new TextEncoder();
   for (const data of [primitiveBuffer, Uint32Array.from(spans.flat()),
     encoder.encode(`${bakeVersion}\0${bakeRevision}\0${shaderContext(shapeWGSL)}\0${shaderContext(intersections)}\0${shaderContext(transferWGSL)}`)]) {
-    for (const byte of new Uint8Array(data.buffer, data.byteOffset, data.byteLength)) key = Math.imul(key ^ byte, 16777619);
+    for (const byte of new Uint8Array(data.buffer, data.byteOffset, data.byteLength)) key = fnv32Step(key, byte);
   }
   return key >>> 0;
 })();

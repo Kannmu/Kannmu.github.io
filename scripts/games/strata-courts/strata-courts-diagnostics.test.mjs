@@ -45,7 +45,8 @@ test('reads a negative XYZ tile, its resolved recipe, joined ports and bearing p
   assert.equal(model.asset.micro, 5);
   assert.equal(model.primitive.waterInstructions, 0);
   assert.equal(model.primitive.solidInstructions, model.primitive.instructionCount);
-  assert.match(model.primitive.signature, /^[0-9a-f]{8}$/);
+  assert.equal(model.primitive.signature, '963740d3');
+  assert.equal(world.district.checksum, '4300326d');
   assert.equal(Object.values(model.primitive.kindCounts).reduce((a, n) => a + n, 0), model.primitive.instructionCount);
   assert.deepEqual(model.paths, { declared: ['north','east','south','west'], verified: ['west'], unverified: ['east'], oppositePairs: [] });
   assert.equal(face(model, 'west').connection, 'walk');

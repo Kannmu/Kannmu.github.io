@@ -1,3 +1,4 @@
+import { FNV32_OFFSET, fnv32Step } from '../shared/world-hash.mjs';
 import { KIT_MODULES, socketName, WATER_BANK } from './kit-catalog.js';
 import { modules, ops, primitives, PRIMITIVE_NAMES } from './sdf-kit.js';
 import { nearbyColumns, scanColumns } from './column-audit.js';
@@ -12,9 +13,7 @@ const VOLUME = SIZE ** 3;
 const POSITIVE_FACES = [1, 2, 4];
 const ROUTE_BITS = Uint8Array.from(STATES, walkPorts);
 const CAPACITY = 3;
-const FNV_OFFSET = 0x811c9dc5;
-const hashByte = (hash, byte) => Math.imul(hash ^ byte, 0x01000193);
-const hashWord = (hash, word) => hashByte(hashByte(hash, word & 255), word >>> 8);
+const hashWord = (hash, word) => fnv32Step(fnv32Step(hash, word & 255), word >>> 8);
 const checksum = hash => (hash >>> 0).toString(16).padStart(8, '0');
 const primitiveBits = new Uint32Array(primitives.buffer, primitives.byteOffset, primitives.length);
 
@@ -43,7 +42,7 @@ function primitiveProfile(asset) {
   const header = asset.id * 4;
   const first = modules[header], count = modules[header + 1];
   const counts = new Uint8Array(PRIMITIVE_NAMES.length), unique = new Set();
-  let hash = FNV_OFFSET;
+  let hash = FNV32_OFFSET;
   for (let n = first; n < first + count; n++) {
     const op = ops[n], p = op * 8, type = primitives[p + 3];
     unique.add(op);
@@ -135,7 +134,7 @@ function districtCore(tiles) {
   const assembly = { distinctAssets: 0, distinctProfiles: 0, distinctOrientations: 0, primitiveInstructions: 0,
     waterInstructions: 0, candidateBounds:0, solidCandidates:0, waterCandidates:0,certifiedSolidFaces:0,fullMassCells:0,boundsPrograms:0,bearingCells: 0, loadCells: 0, spanCells: 0 };
   const occupancy = { total: VOLUME, occupied: 0, air: 0, invalid: 0, fraction: 0, byLayer, byRole };
-  let hash = FNV_OFFSET;
+  let hash = FNV32_OFFSET;
   for (let y = 0; y < SIZE; y++) {
     const layer = { y, occupied: 0, air: 0, invalid: 0, routeCells: 0 };
     byLayer.push(layer);

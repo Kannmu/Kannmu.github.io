@@ -294,5 +294,13 @@
     "source": ["docs/tools/shared/worker-call.mjs"],
     "usage": "runToolWorker(url, input, signal, transfer) 使用一次性 Worker；持久 Worker 或实时渲染循环不套用。",
     "examples": ["docs/tools/reading-friction/app.mjs", "docs/tools/livecrop/app.mjs"], "tests": [".github/workflows/tools-check.yml"]
+  },
+  {
+    "id": "world-hash", "kind": "algorithm", "summary": "程序化游戏种子的码点哈希、32 位混合与非加密校验迭代。",
+    "keywords": ["seed", "hash", "FNV", "uint32", "procedural", "种子", "哈希", "校验"],
+    "source": ["docs/games/shared/world-hash.mjs"],
+    "usage": "hashSeedCodePoints(text) 按 Unicode 码点返回无符号 32 位字，不做默认值或归一化；mixUint32(word) 混合单字。fnv32Step(word, value) 保留 Math.imul 的有符号结果，调用方决定字节顺序和最终表示。坐标折叠和检查域由各游戏决定，不用于安全用途。",
+    "examples": ["docs/games/infinite-castle/sdf-lattice.js", "docs/games/infinite-castle/sdf-transport.js", "docs/games/strata-courts/world-native-hash.js", "docs/games/strata-courts/world-diagnostics.js"],
+    "tests": ["scripts/site/reuse/world-hash.test.mjs", "scripts/games/infinite-castle/infinite-castle-transport.test.mjs", "scripts/games/strata-courts/strata-courts-diagnostics.test.mjs"]
   }
 ]

@@ -60,13 +60,14 @@ def build(write):
         shared.mkdir()
         shared_navigation = shared / 'navigation.js'
         shared_capture = shared / 'frame-capture.mjs'
-        for path in (shared_navigation, shared_capture):
+        shared_hash = shared / 'world-hash.mjs'
+        for path in (shared_navigation, shared_capture, shared_hash):
             shutil.copyfile(GAME.parent / 'shared' / path.name, path)
         shared_runtime = source.parents[1] / 'tools/shared/runtime.js'
         shared_runtime.parent.mkdir(parents=True)
         shutil.copyfile(GAME.parents[1] / 'tools/shared/runtime.js', shared_runtime)
         dependencies = {'app': (shared_navigation,), 'city-view': (shared_capture,),
-                        'diagnostics': (shared_capture, shared_runtime)}
+                        'district.worker': (shared_hash,), 'diagnostics': (shared_capture, shared_runtime, shared_hash)}
         for path in GAME.rglob('*.js'):
             if path.name.endswith('.min.js'):
                 continue

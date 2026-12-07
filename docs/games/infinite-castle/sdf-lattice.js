@@ -1,3 +1,5 @@
+import { hashSeedCodePoints, mixUint32 } from '../shared/world-hash.mjs';
+
 // Face order and the packed cell are shared by workers, physics and WGSL.
 export const FACE = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
 export const CELL = 6, SIDE = 8, FLOOR = -1.5;
@@ -86,10 +88,9 @@ vertical('timber-gate',straightHall,TIMBER,FLOOR_JOIN);
 vertical('timber-gate',straightHall,FLOOR_JOIN,TIMBER);
 export const unpack=word=>({id:(word&63)|((word>>>2)&448),rot:(word>>>6)&3,light:(word>>>11)&255,variation:word>>>19});
 export function hash(x,y,z,seed=0){
-  let h=Math.imul(x,0x1f123bb5)^Math.imul(y,0x5f356495)^Math.imul(z,0x2c1b3c6d)^seed;
-  h=Math.imul(h^(h>>>16),0x7feb352d); h=Math.imul(h^(h>>>15),0x846ca68b);return (h^(h>>>16))>>>0;
+  return mixUint32(Math.imul(x,0x1f123bb5)^Math.imul(y,0x5f356495)^Math.imul(z,0x2c1b3c6d)^seed);
 }
-export function seedNumber(text){let h=2166136261; for(const c of text) h=Math.imul(h^c.codePointAt(0),16777619); return h>>>0;}
+export { hashSeedCodePoints as seedNumber };
 export function waves(seed) {
   return Array.from({ length: 3 }, (_, band) => [
     hash(band, 0, 37, seed) & 1023,
