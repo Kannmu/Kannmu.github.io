@@ -70,13 +70,13 @@ Use the [catalog JSON](https://kannmu.top/tools/catalog.json) to find tool IDs, 
 3. **启动预览**:
 
    ```bash
-   bundle exec jekyll serve
+   bundle exec jekyll serve --config _config.yml,../scripts/site/preview/jekyll.yml
    ```
 
-   然后访问 `http://localhost:4000`。
+   然后访问 `http://localhost:4000`。预览配置不请求广告。
 
 > 本机若因 `wdm` gem 缺失导致 `bundle exec` 失败，可直接用全局 Jekyll 构建：
-> `JEKYLL_NO_BUNDLER_REQUIRE=true jekyll build`。
+> `JEKYLL_NO_BUNDLER_REQUIRE=true jekyll build --config _config.yml,../scripts/site/preview/jekyll.yml`。
 
 ---
 

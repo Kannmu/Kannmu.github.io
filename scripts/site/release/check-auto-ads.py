@@ -65,7 +65,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('site', type=Path)
     parser.add_argument('--config', type=Path, action='append', default=[], help='Jekyll config overrides used for this build.')
-    parser.add_argument('--development', action='store_true', help='Expect no script in a non-production build.')
     args = parser.parse_args()
     config = yaml.safe_load((REPO / 'docs/_config.yml').read_text(encoding='utf-8'))
     for path in args.config:
@@ -78,7 +77,7 @@ def main():
     if not ads_txt.is_file() or not any(line.startswith(ads_line + ',') for line in ads_txt.read_text(encoding='utf-8').splitlines()):
         parser.error('ads.txt does not authorize the configured Google publisher')
 
-    enabled = not args.development and config.get('adsense_auto_ads') is True
+    enabled = config.get('adsense_auto_ads') is True
     ad_src = f'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={publisher}'
     errors = [f'{asset}: retired manual-ad asset was published' for asset in RETIRED_ASSETS if (args.site / asset).exists()]
     total = eligible = 0

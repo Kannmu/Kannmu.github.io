@@ -1,6 +1,6 @@
 {%- if site.adsense_publisher and site.adsense_publisher != '' %}
 <meta name="google-adsense-account" content="{{ site.adsense_publisher | escape }}">
-  {%- if jekyll.environment == 'production' and site.adsense_auto_ads == true and page.no_ads != true and page.noindex != true %}
+  {%- if site.adsense_auto_ads == true and page.no_ads != true and page.noindex != true %}
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ site.adsense_publisher | escape }}" crossorigin="anonymous" fetchpriority="low" referrerpolicy="strict-origin-when-cross-origin"></script>
   {%- endif %}
 {%- endif %}

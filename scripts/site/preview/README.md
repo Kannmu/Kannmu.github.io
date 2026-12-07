@@ -4,7 +4,7 @@ Run from the repository root. The preview server and screenshot harness live out
 
 ```powershell
 $qa = Join-Path ([System.IO.Path]::GetTempPath()) ('kannmu-preview-' + [guid]::NewGuid().ToString('N'))
-jekyll build --source docs --destination "$qa/site" --disable-disk-cache
+jekyll build --source docs --config docs/_config.yml,scripts/site/preview/jekyll.yml --destination "$qa/site" --disable-disk-cache
 python -u -B scripts/site/preview/serve-site.py "$qa/site" --port 0
 ```
 
