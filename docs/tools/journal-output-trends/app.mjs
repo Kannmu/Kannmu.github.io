@@ -1,3 +1,4 @@
+import { fetchJson } from '../../js/fetch-json.mjs';
 import { snapshotQuery, text as textParam } from '../shared/data-query.mjs';
 
 const SLOT_COUNT = 3;
@@ -221,9 +222,7 @@ function mount(root, data) {
 
 async function enhance(root) {
   try {
-    const response = await fetch(root.dataset.snapshotUrl);
-    if (!response.ok) throw new Error(`Snapshot load: ${response.status}`);
-    const data = await response.json();
+    const data = await fetchJson(root.dataset.snapshotUrl, { timeout: null });
     if (!isSnapshot(data)) throw new Error('Invalid snapshot');
     mount(root, data);
   } catch {

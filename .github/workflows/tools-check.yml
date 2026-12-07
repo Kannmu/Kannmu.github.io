@@ -4,6 +4,7 @@ on:
   push:
     paths: &tool_paths
       - 'docs/tools/**'
+      - 'docs/js/fetch-json.mjs'
       - 'docs/_data/ai_*'
       - 'docs/_data/ai_radar/**'
       - 'docs/_data/ai_radar_tools/**'
@@ -68,13 +69,13 @@ jobs:
               echo "$name=true" >> "$GITHUB_OUTPUT"
             fi
           }
-          select_check model_scout scripts/tools/ai-model-scout docs/tools/ai-model-scout docs/tools/shared/csv-export.mjs ':(glob)docs/_data/ai_model_scout*'
+          select_check model_scout scripts/tools/ai-model-scout docs/tools/ai-model-scout docs/js/fetch-json.mjs docs/tools/shared/csv-export.mjs ':(glob)docs/_data/ai_model_scout*'
           select_check livecrop scripts/tools/livecrop docs/tools/livecrop docs/_includes/livecrop.html \
             docs/tools/shared/composition-features.mjs docs/tools/shared/file-intake.mjs ':(glob)docs/_data/livecrop*'
           select_check culling scripts/tools/kannmu-culling docs/tools/kannmu-culling docs/_includes/kannmu-culling.html \
             docs/_data/kannmu_culling_ui.yml docs/tools/shared/local-photo.mjs docs/tools/shared/webmcp.mjs \
             ':(glob)docs/tools/shared/marquee-selection.*' docs/tools/shared/csv-export.mjs docs/tools/shared/file-intake.mjs
-          select_check oss scripts/tools/ai-oss docs/tools/ai-oss docs/tools/shared/csv-export.mjs ':(glob)docs/_data/ai_oss*' .github/workflows/refresh-tool-data.yml
+          select_check oss scripts/tools/ai-oss docs/tools/ai-oss docs/js/fetch-json.mjs docs/tools/shared/csv-export.mjs ':(glob)docs/_data/ai_oss*' .github/workflows/refresh-tool-data.yml
           select_check charging scripts/tools/seu-charging docs/tools/seu-charging ':(glob)docs/_data/seu_charging*'
           select_check radar scripts/tools/ai-radar ':(glob)docs/_data/ai_radar*/**' \
             docs/tools/shared/ai-radar.mjs docs/_includes/ai-radar.html .github/workflows/refresh-tool-data.yml
@@ -82,13 +83,14 @@ jobs:
           select_check recorder scripts/tools/screen-recorder docs/tools/screen-recorder docs/tools/shared/media-stream-recording.mjs \
             docs/tools/shared/webm-duration.mjs scripts/site/reuse/media-stream-recording.test.mjs scripts/site/reuse/webm-duration.test.mjs
           select_check reading scripts/tools/reading-friction docs/tools/reading-friction ':(glob)docs/_data/reading_friction*'
-          select_check slop scripts/tools/web-slop-index docs/tools/web-slop-index ':(glob)docs/_data/web_slop_index*' .github/workflows/refresh-tool-data.yml
+          select_check slop scripts/tools/web-slop-index docs/tools/web-slop-index docs/js/fetch-json.mjs ':(glob)docs/_data/web_slop_index*' .github/workflows/refresh-tool-data.yml
           select_check travel ':(glob)scripts/tools/china-*/**' scripts/tools/flight-planner scripts/tools/rmb-trip-fx scripts/tools/met-chinese-art \
             ':(glob)docs/tools/china-*/**' docs/tools/flight-planner docs/tools/rmb-trip-fx docs/tools/met-chinese-art \
             ':(glob)docs/_data/china_*' ':(glob)docs/_data/flight_planner*' ':(glob)docs/_data/rmb_trip_fx*' ':(glob)docs/_data/met_chinese_art*' .github/workflows/refresh-tool-data.yml
           select_check research scripts/tools/research scripts/tools/oa-journal-finder scripts/tools/journal-apc-compare \
             scripts/tools/conference-proceedings scripts/tools/journal-output-trends scripts/tools/paper-status-lookup \
-            docs/_data/research docs/_includes/research docs/tools/shared/research.css docs/tools/shared/journal-identity.mjs docs/tools/shared/research-pager.mjs \
+            docs/_data/research docs/_includes/research docs/js/fetch-json.mjs docs/tools/shared/research.css \
+            docs/tools/shared/journal-identity.mjs docs/tools/shared/research-pager.mjs \
             docs/tools/oa-journal-finder docs/tools/journal-apc-compare docs/tools/conference-proceedings docs/tools/journal-output-trends docs/tools/paper-status-lookup .github/workflows/refresh-tool-data.yml
           select_check deepseek scripts/tools/deepseek-prices docs/tools/deepseek-prices ':(glob)docs/_data/deepseek_prices*' .github/workflows/refresh-tool-data.yml
           select_check prices scripts/tools/ai-prices docs/tools/ai-prices docs/tools/shared/csv-export.mjs ':(glob)docs/_data/ai_prices*' .github/workflows/refresh-tool-data.yml

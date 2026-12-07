@@ -81,8 +81,9 @@
     "id": "fetch-json", "kind": "browser", "summary": "带响应及响应体时限的 JSON 请求。",
     "keywords": ["http", "fetch", "timeout", "超时", "请求", "网络", "AbortSignal"],
     "source": ["docs/js/fetch-json.mjs"],
-    "usage": "fetchJson(url, { credentials, headers, timeout })；HTTP 非成功或无效 JSON 会抛错，调用方负责覆盖提示、重试与数据契约检查。",
-    "examples": ["docs/js/site-search.js", "docs/js/academic-sync.js"], "tests": ["scripts/site/shell/site-chrome-smoke.py", "scripts/site/shell/site-performance-smoke.py"]
+    "usage": "fetchJson(url, { credentials, headers, cache, timeout })；默认同源凭证、8 秒（含读取响应体）；timeout: null 保持浏览器原有超时策略。HTTP 非成功或无效 JSON 会抛错；请求时机、结构校验、反馈和重试由调用方决定。",
+    "examples": ["docs/js/site-search.js", "docs/js/academic-sync.js", "docs/tools/conference-proceedings/app.mjs", "docs/tools/web-slop-index/index.mjs", "docs/tools/ai-model-scout/scout.mjs"],
+    "tests": ["scripts/site/reuse/fetch-json.test.mjs", "scripts/tools/shared/fetch-json-smoke.py", "scripts/site/shell/site-performance-smoke.py"]
   },
   {
     "id": "file-intake", "kind": "browser", "summary": "复用原生文件选择器、同文件重选和局部拖放状态。",

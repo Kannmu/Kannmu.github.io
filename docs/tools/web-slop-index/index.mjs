@@ -1,3 +1,4 @@
+import { fetchJson } from '../../js/fetch-json.mjs';
 import { choice, integer, snapshotQuery } from '../shared/data-query.mjs';
 
 const WEEK = 7 * 86400 * 1000;
@@ -44,14 +45,10 @@ function connect(root) {
   const dark = matchMedia('(prefers-color-scheme: dark)');
   const state = { metric: 'index', range: 'all' };
 
-  const loadData = async () => {
-    const response = await fetch(root.dataset.url);
-    if (!response.ok) throw new Error(`Snapshot HTTP ${response.status}`);
-    return response.json();
-  };
-
   async function start() {
-    const [snapshot, { init }] = await Promise.all([loadData(), import('../shared/echarts/line.mjs')]);
+    const [snapshot, { init }] = await Promise.all([
+      fetchJson(root.dataset.url, { timeout: null }), import('../shared/echarts/line.mjs'),
+    ]);
     if (snapshot.schema_version !== 1) throw new Error('Unknown snapshot version');
     const sources = toggles.map((control) => {
       const id = control.dataset.sourceToggle;

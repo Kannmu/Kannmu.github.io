@@ -1,3 +1,4 @@
+import { fetchJson } from '../../js/fetch-json.mjs';
 import { downloadFile } from '../shared/runtime.js';
 import { choice, snapshotQuery, text } from '../shared/data-query.mjs';
 import { drawHistory, drawScatter } from './charts.js';
@@ -220,9 +221,7 @@ function mount(snapshot, c) {
 
 if (root) {
   try {
-    const response = await fetch(root.dataset.source);
-    if (!response.ok) throw new Error(`Snapshot HTTP ${response.status}`);
-    const snapshot = await response.json();
+    const snapshot = await fetchJson(root.dataset.source, { timeout: null });
     if (snapshot?.schemaVersion !== 1 || !Array.isArray(snapshot.projects)) throw new Error('Unexpected snapshot');
     mount(snapshot, JSON.parse(q('[data-copy]').textContent));
   } catch (error) {

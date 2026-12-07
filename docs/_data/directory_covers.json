@@ -25,8 +25,8 @@
       "zh": "Google AI Pro 网页月费以美元比较，显示最低已核价、中位价、46 个已计价市场及 CSV 下载按钮。"
     },
     "ai-model-scout": {
-      "en": "AI Model Scout benchmark picks: Claude Fable 5.2 Max for writing, Gemini 4 Carbon High for coding, and GPT-6.1 Terra Max as coding value.",
-      "zh": "AI 模型侦察基准推荐：Claude Fable 5.2 Max 适合写作，Gemini 4 Carbon High 适合编程，GPT-6.1 Terra Max 编程性价比突出。"
+      "en": "AI Model Scout shows its writing, coding and coding value picks above the model table, sorted by coding score.",
+      "zh": "AI 模型侦察在按编程分数排序的模型表格上方，展示写作、编程和编程性价比推荐。"
     },
     "ai-oss": {
       "en": "Open-source AI repository scatterplot comparing GitHub stars with weekly downloads; 14 repositories are plotted.",
@@ -105,8 +105,8 @@
       "zh": "大都会博物馆中国艺术馆藏实物照片与筛选器"
     },
     "web-slop-index": {
-      "en": "Web Slop Index weekly trend plot shows two contrasting line series on a numbered vertical scale and a month-by-month horizontal axis.",
-      "zh": "Web Slop Index 每周趋势图以两条对比折线展示数据，纵轴为数值刻度，横轴按月份排列。"
+      "en": "Web Slop Index compares the Hacker News and arXiv marker trends from 2022 onward, with a CSV download button.",
+      "zh": "Web Slop Index 对比 Hacker News 和 arXiv 自 2022 年起的标记词趋势，并提供 CSV 下载。"
     },
     "rmb-trip-fx": {
       "en": "CNY trip-money calculator comparing JPY exchange rates for a ¥1,200 budget",
@@ -121,12 +121,12 @@
       "zh": "比较清单并列显示五本 PLoS 期刊的美元 APC、其他费用和减免政策。"
     },
     "conference-proceedings": {
-      "en": "Conference Proceedings Finder result for NeurIPS 2025: the proceedings table shows the research area and a volume titled Advances in Neural Information Processing Systems 38.",
-      "zh": "会议论文集查找器的 NeurIPS 2025 结果：论文集表格显示研究方向，卷名为 Advances in Neural Information Processing Systems 38。"
+      "en": "Conference Proceedings Finder filtered to ACL 2025, showing the main proceedings and Findings volumes with links and indexed record counts.",
+      "zh": "会议论文集查找器筛选 ACL 2025，展示会议主卷和 Findings 论文集的链接与收录条目数。"
     },
     "journal-output-trends": {
-      "en": "Annual Crossref journal-article counts for Nature, Science, and Cell appear as three colored trend lines across 2020–2025.",
-      "zh": "Nature、Science 和 Cell 的 Crossref journal-article 年度计数以三条彩色趋势线展示，范围为 2020 至 2025 年。"
+      "en": "Annual Crossref journal-article counts for Nature, Science and Proceedings of the National Academy of Sciences from 2020 to 2025.",
+      "zh": "Nature、Science 和《美国国家科学院院刊》在 2020 至 2025 年的 Crossref 期刊文章计数。"
     },
     "paper-status-lookup": {
       "en": "Paper status examples table: a paper in Journal of Environmental Management has a Retraction notice dated 2026-11-20 with DOI and PubMed links.",

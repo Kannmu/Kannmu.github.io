@@ -645,7 +645,7 @@ def check_versioned_assets():
     groups = {path: journals for path in journals[:2]}
     for path in ('/tools/camera-prices/app.js', '/tools/reading-friction/app.mjs'):
         groups[path] = (path, '/tools/shared/copy-feedback.mjs')
-    groups['/tools/camera-prices/app.js'] += ('/tools/shared/csv-export.mjs',)
+    groups['/tools/camera-prices/app.js'] += ('/tools/shared/csv-export.mjs', '/js/fetch-json.mjs')
     groups['/tools/livecrop/app.mjs'] = ('/tools/livecrop/app.mjs', '/tools/shared/file-intake.mjs')
     groups['/tools/kannmu-culling/app.mjs'] = (
         '/tools/kannmu-culling/app.mjs', '/tools/kannmu-culling/rank.mjs', '/tools/shared/marquee-selection.mjs',

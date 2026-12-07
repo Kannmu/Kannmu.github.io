@@ -1,3 +1,4 @@
+import { fetchJson } from '../../js/fetch-json.mjs';
 import { downloadFile } from '../shared/runtime.js';
 import { serializeCsv } from '../shared/csv-export.mjs';
 import { choice, integer, snapshotQuery, text } from '../shared/data-query.mjs';
@@ -14,9 +15,7 @@ const money = new Intl.NumberFormat(language, { style: 'currency', currency: 'US
 const pageSize = 18;
 
 async function load() {
-  const response = await fetch(root.dataset.url, { cache: 'no-cache', signal: AbortSignal.timeout(12_000) });
-  if (!response.ok) throw new Error(`Snapshot unavailable: ${response.status}`);
-  const snapshot = await response.json();
+  const snapshot = await fetchJson(root.dataset.url, { cache: 'no-cache', timeout: 12_000 });
   if (snapshot?.version !== 1 || !snapshot.dates || !Array.isArray(snapshot.models) || !snapshot.models.length) {
     throw new Error('Unsupported model ranking snapshot');
   }

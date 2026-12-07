@@ -1,3 +1,4 @@
+import { fetchJson } from '../../js/fetch-json.mjs';
 import { choice, snapshotQuery } from '../shared/data-query.mjs';
 import { createToolIcon, downloadFile } from '../shared/runtime.js?v=2';
 import { DIFFICULTIES, dealRound, deckCsv, eligiblePairs, eliminatePlayer, makeDeck, maxUndercover, playerWord, readPool } from './engine.mjs';
@@ -304,9 +305,8 @@ async function load() {
   const error = q('[data-upl-error]');
   error.hidden = true;
   try {
-    const response = await fetch(new URL('./pairs.json', import.meta.url));
-    if (!response.ok) throw new Error(`Word pool HTTP ${response.status}`);
-    mount(readPool(await response.json()));
+    const pool = await fetchJson(new URL('./pairs.json', import.meta.url), { timeout: null });
+    mount(readPool(pool));
   } catch (cause) {
     console.error('Undercover Pair Lab', cause);
     const message = el('p', 'upl-error', t('load_error'));

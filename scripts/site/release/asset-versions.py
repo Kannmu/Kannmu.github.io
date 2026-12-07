@@ -14,6 +14,7 @@ CASTLE_ENTRY = CASTLE / 'app.js'
 GAME_INPUT = DOCS / 'games/shared/navigation.js'
 GAME_CAPTURE = 'games/shared/frame-capture.mjs'
 CSV_EXPORT = 'tools/shared/csv-export.mjs'
+FETCH_JSON = 'js/fetch-json.mjs'
 ASSETS = {
     'site_css': 'css/site.css',
     'site_palette': 'css/site-palette.css',
@@ -24,7 +25,7 @@ ASSETS = {
     'site_chrome_js': 'js/site-chrome.js',
     'site_search_js': 'js/site-search.js',
     'site_webmcp_js': 'js/site-webmcp.js',
-    'fetch_json_js': 'js/fetch-json.mjs',
+    'fetch_json_js': FETCH_JSON,
     # js/site-locale.js is a Liquid wrapper; it serves this include verbatim.
     'site_locale_js': '_includes/site-locale-runtime.js',
     'academic_sync_js': 'js/academic-sync.js',
@@ -37,9 +38,12 @@ ASSETS = {
     'tool_boot_js': 'tools/shared/boot.js',
     'ai_prices_css': 'tools/ai-prices/style.css',
     'ai_prices_js': ('tools/ai-prices/app.js', CSV_EXPORT),
-    'ai_model_scout_js': ('tools/ai-model-scout/scout.mjs', 'tools/ai-model-scout/ranking.mjs', CSV_EXPORT),
-    'ai_oss_js': ('tools/ai-oss/reality.js', 'tools/ai-oss/metrics.js', CSV_EXPORT),
-    'undercover_pair_lab_js': ('tools/undercover-pair-lab/app.mjs', 'tools/undercover-pair-lab/engine.mjs', CSV_EXPORT),
+    'ai_model_scout_js': ('tools/ai-model-scout/scout.mjs', 'tools/ai-model-scout/ranking.mjs', CSV_EXPORT, FETCH_JSON),
+    'ai_oss_js': ('tools/ai-oss/reality.js', 'tools/ai-oss/metrics.js', CSV_EXPORT, FETCH_JSON),
+    'undercover_pair_lab_js': ('tools/undercover-pair-lab/app.mjs', 'tools/undercover-pair-lab/engine.mjs', CSV_EXPORT, FETCH_JSON),
+    'conference_proceedings_js': ('tools/conference-proceedings/app.mjs', FETCH_JSON),
+    'journal_output_trends_js': ('tools/journal-output-trends/app.mjs', FETCH_JSON),
+    'web_slop_index_js': ('tools/web-slop-index/index.mjs', FETCH_JSON),
     'kannmu_world_shell_css': 'tools/kannmu-world/shell.css',
     'kannmu_culling_css': 'tools/kannmu-culling/style.css',
     'kannmu_culling_js': (
@@ -47,7 +51,7 @@ ASSETS = {
         CSV_EXPORT, 'tools/shared/file-intake.mjs'),
     'livecrop_js': ('tools/livecrop/app.mjs', 'tools/shared/file-intake.mjs'),
     'camera_prices_css': 'tools/camera-prices/style.css',
-    'camera_prices_js': ('tools/camera-prices/app.js', 'tools/shared/copy-feedback.mjs', CSV_EXPORT),
+    'camera_prices_js': ('tools/camera-prices/app.js', 'tools/shared/copy-feedback.mjs', CSV_EXPORT, FETCH_JSON),
     'reading_friction_css': 'tools/reading-friction/style.css',
     'reading_friction_js': ('tools/reading-friction/app.mjs', 'tools/shared/copy-feedback.mjs'),
     'journal_research_runtime': (

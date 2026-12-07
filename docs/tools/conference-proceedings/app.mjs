@@ -1,3 +1,4 @@
+import { fetchJson } from '../../js/fetch-json.mjs';
 import { choice, snapshotQuery, text } from '../shared/data-query.mjs';
 import { createCopyFeedback } from '../shared/copy-feedback.mjs';
 
@@ -121,9 +122,7 @@ async function enhance(root) {
   const status = get('proceedings-status');
   let index;
   try {
-    const response = await fetch(root.dataset.snapshot);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    index = snapshotIndex(await response.json(), locale);
+    index = snapshotIndex(await fetchJson(root.dataset.snapshot, { timeout: null }), locale);
   } catch {
     status.hidden = false;
     status.textContent = copy.loadFailed;

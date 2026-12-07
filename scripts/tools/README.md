@@ -52,6 +52,8 @@ node scripts/tools/cli.mjs check
 
 原生工具的 `mount({ root, lang, report, copyText, createCopyFeedback, downloadFile, storage, icon })` 直接使用这些能力。`storage` 按工具 ID 隔离，只存普通偏好。使用 `createCopyFeedback` 时，传入常驻的 `role="status"` 节点和有无障碍名称、初始隐藏的只读文本框。点击时调用 `feedback.copy(value)`，列表或筛选变化时调用 `feedback.reset()`。可复制时保留焦点，权限不可用时显示可选中的原文。链接反馈默认提供中英文文案，其他用途可配置 `copied` 和 `manual`。
 
+[JSON 请求](../../docs/js/fetch-json.mjs)默认限制响应及读取响应体共 8 秒；迁移已有无应用层时限的快照时可显式传 `timeout: null`，保留原请求缓存策略和失败回退。响应大小限制、数据校验和重试不由此 helper 管理。
+
 公共模块只承载多个页面需要的稳定契约。将通用交互和 CSS 归入 `docs/tools/shared/`，通过参数传入页面文案、数据格式或允许保留的 URL 状态。修改共用模块时保留调用方兼容性并补相应校验，离线工具要核对预缓存和断网重载。
 
 ## 目录与更新时间
