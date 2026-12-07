@@ -42,16 +42,16 @@ games:
     group: exploration
     subgroup: sandbox
     name: Strata Courts
-    updated_at: '2026-12-04'
-    tags: [3D, exploration, sandbox, WFC, architecture, first-person, 探索, 建筑, 沙盒]
+    updated_at: '2026-12-07'
+    tags: [3D, exploration, sandbox, WFC, WebGPU, architecture, first-person, 探索, 建筑, 沙盒]
     copy:
       name: Strata Courts
-      description: Walk through an endless 3D world of white courtyards, stairs and bridges.
-      access: Play in your browser
+      description: Follow thick-walled arcades past still pools, across bridges and up through sunlit courts.
+      access: Requires WebGPU
       zh:
-        name: Strata Courts
-        description: 用第一人称探索不断生成的三维白模世界，沿楼梯、拱廊和连桥穿越不同层位。
-        access: 打开浏览器即可游玩
+        name: 叠庭之城
+        description: 穿过厚墙拱廊与静水池厅，沿连桥和缓梯步入天光照亮的庭院。
+        access: 需要支持 WebGPU 的浏览器
   - id: t-sim
     tool_id: t-sim
     group: simulation

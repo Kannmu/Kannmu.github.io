@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LEVEL, SIZE, TILE, packTile, cellIndex } from '../../../docs/games/strata-courts/world-native-grid.js';
-import { KIT_MODULES,KIT_DECK } from '../../../docs/games/strata-courts/kit-catalog.js';
+import { KIT_MODULES, KIT_DECK, OPEN_HALL, WALL } from '../../../docs/games/strata-courts/kit-catalog.js';
 const word = (role, ports) => packTile(KIT_MODULES.find(a => a.role === role && (ports === undefined || a.ports === ports)).id, 0, 0);
 const parcel = (cx, cy, cz) => ({ cx, cy, cz, tiles: new Uint16Array(SIZE ** 3) });
 import { PlanMap } from '../../../docs/games/strata-courts/plan-map.js';
@@ -14,7 +14,7 @@ test('opposite ledges meeting at one point are separate routes and separate spaw
   const states=new Array(512), make=(mask,...parts)=>{
     const lanes=[0,1,2,3].map(d=>faceLane(mask,d));
     const ports=lanes.reduce((bits,l,d)=>l?bits|1<<d:bits,0);
-    return {ports,walkPorts:ports,lanes,floorMask:mask,wetMask:0,floorComponents:parts};
+    return {ports,walkPorts:ports,lanes,faces:lanes.map(l=>l?OPEN_HALL:WALL),floorMask:mask,wetMask:0,floorComponents:parts};
   };
   states[cellIndex(3,3,3)]=make(9,1,8);
   states[cellIndex(3,3,2)]=make(4,4);

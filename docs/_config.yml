@@ -47,8 +47,8 @@ asset_versions:
   article_reader_js: '7bf03d9f883e'
   post_contents_css: 'cfefecee5270'
   wfc_spatial_runtime: '1c676aa8dfef'
-  strata_courts_css: '1a4c787aabe2'
-  strata_courts_runtime: '2f24b94527b7'
+  strata_courts_css: 'f15608ad8b17'
+  strata_courts_runtime: 'fa55106367b8'
   infinite_castle_css: '516852abb2eb'
   infinite_castle_runtime: '6a63f3d6c6a6'
 # Keep in sync with ads.txt. Placement and exclusions are managed in AdSense.

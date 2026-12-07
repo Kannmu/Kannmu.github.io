@@ -1,16 +1,18 @@
 import { KIT_MODULES } from './kit-catalog.js';
-import { modules, ops, primitives, recipeXZ, inverseWord, COLUMN_CAP, BEVEL, SHAPE } from './sdf-kit.js';
+import { modules, ops, primitives, recipeXZ, inverseWord, COLUMN_CAP, PIER_RADIUS, FILLET, CAPITAL_HEIGHT, BASE_HEIGHT, SHAPE } from './sdf-kit.js';
 import { SIZE, TILE, cellBase, cellIndex, coord, tileId, tileTurn, tileMirror, tileMicro } from './world-native-grid.js';
 
 const exact=p=>Array.isArray(p)&&p.length===3&&p.every(n=>Number.isSafeInteger(n)&&Math.abs(n)<Number.MAX_SAFE_INTEGER/(2*TILE));
-const recipes=KIT_MODULES.map(({id})=>Array.from(ops.subarray(modules[id*4],modules[id*4]+modules[id*4+1])).filter(op=>primitives[op*8+3]===SHAPE.COLUMN));
+const recipes=KIT_MODULES.map(({id})=>Array.from(ops.subarray(modules[id*4],modules[id*4]+modules[id*4+1])).filter(op=>primitives[op*8+3]===SHAPE.MONOLITH_PIER));
 const at=(land,c)=>land.chunks.get(coord(c[0],c[2],c[1]));
 function columnShape(op,word,cell){
   const n=op*8,cy=primitives[n+1],half=primitives[n+5];
   const [x,z]=recipeXZ(primitives[n],primitives[n+2],inverseWord(word));
   const center=[cellBase(cell[0])+x,cellBase(cell[1])+cy,cellBase(cell[2])+z];
-  return {op,owner:[...cell],center,base:center[1]-half,top:center[1]+half,
-    radius:primitives[n+7]+.006*(tileMicro(word)&3),capitalRadius:COLUMN_CAP,bevel:BEVEL};
+  const ends=primitives[n+7],plinth=Boolean(ends&1),capital=Boolean(ends&2);
+  return {op,owner:[...cell],center,base:center[1]-half,top:center[1]+half,radius:PIER_RADIUS,
+    plinthHalfWidth:plinth?COLUMN_CAP:0,plinthHeight:plinth?BASE_HEIGHT:0,capitalHeight:capital?CAPITAL_HEIGHT:0,
+    capitalRadius:capital?Math.sqrt(PIER_RADIUS**2+2*PIER_RADIUS*.55*.19):PIER_RADIUS,fillet:capital?FILLET:0};
 }
 // All profile dimensions come from the shape actually uploaded. A signed
 // owner cell is enough to inspect it: there is no four-page assembly to infer.

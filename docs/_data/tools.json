@@ -22,7 +22,8 @@
     { "id": "developer", "name": "开发与开源", "en": "Development & Open Source", "icon": "code", "subgroups": [
       { "id": "sdk-packages", "name": "SDK 与软件包", "en": "SDKs & Packages" },
       { "id": "open-source", "name": "开源项目", "en": "Open Source Projects" },
-      { "id": "text-files", "name": "文本与文件", "en": "Text & Files" }
+      { "id": "text-files", "name": "文本与文件", "en": "Text & Files" },
+      { "id": "desktop-tools", "name": "桌面工具", "en": "Desktop Tools" }
     ] },
     { "id": "research", "name": "学术与出版", "en": "Research & Publishing", "icon": "book-open", "subgroups": [
       { "id": "journals", "name": "期刊与发表费用", "en": "Journals & Publishing Fees" },
@@ -459,6 +460,19 @@
       "copy": { "name": "Kannmu Culling", "description": "Score a batch of photos and review the highest-ranked shots first. No upload required.", "zh": { "name": "Kannmu Culling｜批量照片评分", "description": "在浏览器为整批照片打分，从高分看到低分，不上传照片。", "category": "照片筛选" } },
       "update_paths": ["docs/tools/shared/local-photo.mjs"],
       "machine": { "summary": "Rank JPEG, PNG and still WebP photos locally with a compact end-to-end model trained on human photo-appeal ratings. The WebMCP action accepts explicit image bytes and returns a bounded page of scores.", "context": "llms.txt", "data": "model-report.json" }
+    },
+    {
+      "id": "kannmu-remote", "name": "Kannmu Remote", "group": "developer", "subgroup": "desktop-tools", "category": "Remote Desktop", "mark": "KR",
+      "description": "See which parts of the remote desktop have been tested and what still needs to pass before you can connect.",
+      "tags": ["remote desktop", "WebRTC", "Windows", "远程桌面"], "access": "Development preview",
+      "localized_urls": { "zh-CN": "/tools/kannmu-remote/zh/" },
+      "copy": {
+        "name": "Kannmu Remote",
+        "description": "See which parts of the remote desktop have been tested and what still needs to pass before you can connect.",
+        "zh": { "name": "Kannmu Remote｜远程桌面", "description": "查看远程桌面已完成的测试，以及开放连接前还需要验证什么。", "category": "远程桌面", "access": "开发预览" }
+      },
+      "update_paths": ["docs/_includes/static-tools/shells/kannmu-remote.html", "docs/_data/kannmu_remote.yml"],
+      "machine": { "summary": "Read Kannmu Remote development status. The public page cannot pair, connect, share a screen, inject input, or download a host.", "context": "llms.txt" }
     }
   ],
   "unlisted": [

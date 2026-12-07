@@ -1,9 +1,19 @@
 import { FACE,OPPOSITE,SIZE,cellIndex } from './world-native-grid.js';
-import { FACE_CORNERS } from './kit-catalog.js';
+import { FACE_CORNERS,KIT_DECK,KIT_WATER_BED,STAIR_MID_OUT,STAIR_MID_IN,WATER_OPEN,CISTERN_VAULT } from './kit-catalog.js';
 
 const V=SIZE**3, boundary=-2;
 export const walkPorts=s=>s.walkPorts;
 export const faceLane=(mask,d)=>((mask>>FACE_CORNERS[d][0])&1)|(((mask>>FACE_CORNERS[d][1])&1)<<1);
+
+// Elevation of the actual walk lane at a horizontal seam. The upper head
+// lands at deck height in its own cell, not two metres above it. A wet bank
+// climbs inside the wet cell, so both sides meet at the dry deck elevation.
+export function portHeight(s,d){const f=s.faces?.[d];return f===STAIR_MID_OUT||f===STAIR_MID_IN?KIT_DECK+2:f===WATER_OPEN||f===CISTERN_VAULT?KIT_WATER_BED:KIT_DECK;}
+export function walkJoin(a,b,d){
+  const back=OPPOSITE[d];if(!(a.walkPorts&1<<d)||!(b.walkPorts&1<<back))return false;
+  if(d<4)return !!(a.lanes[d]&b.lanes[back])&&portHeight(a,d)===portHeight(b,back);
+  return d===4?a.flight===2&&b.flight===4:a.flight===4&&b.flight===2;
+}
 
 // Node = two times the cell index + floor component. Diagonally opposite
 // ledges with solid between them cannot be joined at a mathematical point.
@@ -23,7 +33,7 @@ export function walkGraph(states,compatible) {
       const [dx,dy,dz]=FACE[d],x=(i&7)+dx,y=(i>>6)+dy,z=(i>>3&7)+dz;
       if((x|y|z)>>>3){arcs[n*6+d]=boundary;continue;}
       const j=cellIndex(x,y,z),t=states[j],back=OPPOSITE[d];
-      if(!t||!(t.walkPorts&1<<back)||compatible&&!compatible(s.id,t.id,d))continue;
+      if(!t||!walkJoin(s,t,d)||compatible&&!compatible(s.id,t.id,d))continue;
       for(let h=2*j;h<2*j+2;h++) if(mask[h] && lane & (d<4?faceLane(mask[h],back)&t.lanes[back]:mask[h])) {
         arcs[n*6+d]=h;degree++;if(n<h)links++;break;
       }

@@ -40,7 +40,7 @@ test('reads a negative XYZ tile, its resolved recipe, joined ports and bearing p
   assert.equal(model.packedWord, word);
   assert.equal(model.asset.name, gallery.name);
   assert.equal(model.asset.rotationDegrees, 90);
-  assert.deepEqual(model.asset.faces, ['IN_OPEN','IN_OPEN','IN_OPEN','IN_OPEN','BASE_V','BASE_V']);
+  assert.deepEqual(model.asset.faces, ['OPEN_HALL','OPEN_HALL','OPEN_HALL','OPEN_HALL','V_SLAB','V_SLAB']);
   assert.equal(model.asset.mirror, true);
   assert.equal(model.asset.micro, 5);
   assert.equal(model.primitive.waterInstructions, 0);

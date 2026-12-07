@@ -537,3 +537,15 @@ tactile-field:
       - 点按、拖动或轻拨。用键盘时，按 Tab 移到玩具，用方向键选位置，再按回车。
       - 选「换一个」切换玩具家族，或选「换变体」改变同类玩具的玩法。
       - 按 F 收藏。在「收藏」中可重新打开，也可以复制分享链接。
+
+kannmu-remote:
+  en:
+    intro: Check what is available before trying to connect.
+    steps:
+      - Read How the two devices fit together to see which device shares the screen and which one views it.
+      - Read What has been tested. The results are from a local lab, and there is no public connection or installer yet.
+  zh-CN:
+    intro: 连接前先看看目前开放了什么。
+    steps:
+      - 阅读「两台设备如何配合」，看看哪台电脑共享屏幕、哪台设备查看屏幕。
+      - 阅读「已完成哪些测试」。这些是本机台架结果，目前未开放连接，也没有安装包。

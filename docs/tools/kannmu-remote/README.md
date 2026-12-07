@@ -1,0 +1,14 @@
+# Kannmu Remote
+
+This standalone tool page is a **development preview**, not a controller or a distribution endpoint. The canonical routes are `/tools/kannmu-remote/` (English), `/tools/kannmu-remote/zh/` (Simplified Chinese), and `/tools/kannmu-remote/llms.txt` (plain-text context). There are no session inputs, public host downloads, release feeds, or WebMCP actions.
+
+## Ownership and update workflow
+
+- Public routes use the shared `standalone-tool` layout, the shared guide, and one [bilingual content include](../../_includes/static-tools/shells/kannmu-remote.html). Update test status in [the tool data](../../_data/kannmu_remote.yml); the facts are used by both routes and the machine context. Register directory copy in [the tools manifest](../../_data/tools.json) and actions the visitor can actually take in [the guide](../../_data/tool_guides.yml).
+- The current private Rust host, browser controller, signaling Worker, protocol and validation ledger live together at `local/tools/kannmu-remote/` in the **primary** KannmuSite worktree. This is a separate, ignored Git checkout, not a submodule or Jekyll input. In an isolated worktree, set `KANNMU_LOCAL_ROOT` to the primary worktree's `local/` rather than copying the development tree. Follow the private project's own README for local hardware development.
+- Build the site normally with Jekyll. This is a maintained Jekyll shell, not a `cli.mjs publish` target: do not send its private Vite dev bundle, native programs, signing keys, traces or installation files to `docs/`. Do not deploy the private Worker from the static site task.
+- The directory cover is a capture of the real preview's work area at the time of this publication; it is not a screenshot of a remote session. Refresh it from the real page if the work area changes, and register bilingual alt text in [the cover manifest](../../_data/directory_covers.json).
+
+## Acceptance
+
+Follow the [shared tool checks](../../../scripts/tools/README.md#校验与上线), then run `python -B scripts/tools/kannmu-remote/smoke.py --site <built-site>`. Both languages and both themes must be readable at desktop and 360 px widths; the shared guide must be keyboard operable; the content must be readable without JavaScript. Until real end-to-end gates pass, the built shell must neither perform a connection nor ship any controller or distribution artifacts.

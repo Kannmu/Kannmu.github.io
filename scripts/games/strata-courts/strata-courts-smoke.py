@@ -4,6 +4,153 @@ import argparse
 from pathlib import Path
 import subprocess
 import sys
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+
+# Persist violations even if the application catches the error. This guard must
+# be installed on the context before its first page (headless is not isolation).
+BROWSER_GUARDS = r'''
+(() => {
+  const qa = globalThis.strataSmoke = {violations: [], frames: [], submissions: [], configures: 0,
+    audio: [], frameCount: 0, submitCount: 0, lastSubmit: 0};
+  const reject = name => {
+    qa.violations.push(name);
+    throw Error(`Strata smoke forbids ${name}`);
+  };
+  Object.defineProperty(Element.prototype, 'requestPointerLock', {
+    value: () => reject('native pointer lock'),
+  });
+  for (const Canvas of [HTMLCanvasElement, globalThis.OffscreenCanvas].filter(Boolean)) {
+    const getContext = Canvas.prototype.getContext;
+    Canvas.prototype.getContext = function(kind, ...args) {
+      if (/^(?:experimental-)?webgl2?$/i.test(kind)) reject(kind);
+      return getContext.call(this, kind, ...args);
+    };
+  }
+  const Audio = globalThis.AudioContext;
+  if (Audio) {
+    const log = ctx => qa.audio.push({state: ctx.state,
+      session: document.querySelector('#game')?.dataset.session});
+    globalThis.AudioContext = class extends Audio {
+      constructor(...args) { super(...args); log(this); this.addEventListener('statechange', () => log(this)); }
+    };
+  }
+  if (!globalThis.GPUDevice) return;
+  for (const [type,names] of [[GPUDevice,['createRenderPipeline','createRenderPipelineAsync','createRenderBundleEncoder']],
+    [GPUCommandEncoder,['beginRenderPass']],
+    [GPURenderPassEncoder,['draw','drawIndexed','drawIndirect','drawIndexedIndirect','executeBundles']]]) {
+    for (const name of names) type.prototype[name] = () => reject(name);
+  }
+  const buffer = GPUDevice.prototype.createBuffer;
+  GPUDevice.prototype.createBuffer = function(desc) {
+    if (desc.usage & (GPUBufferUsage.VERTEX | GPUBufferUsage.INDEX)) reject(`mesh buffer ${desc.label}`);
+    return buffer.call(this, desc);
+  };
+  const configure = GPUCanvasContext.prototype.configure;
+  GPUCanvasContext.prototype.configure = function(desc) {
+    if (this.canvas.id === 'city') {
+      qa.configures++;
+      if (!(desc.usage & GPUTextureUsage.STORAGE_BINDING)) reject('canvas without compute storage binding');
+    }
+    return configure.call(this, desc);
+  };
+  let target, camera, history;
+  const current = GPUCanvasContext.prototype.getCurrentTexture;
+  GPUCanvasContext.prototype.getCurrentTexture = function() {
+    const texture = current.call(this);
+    if (this.canvas.id === 'city') target = [texture.width, texture.height];
+    return texture;
+  };
+  const write = GPUQueue.prototype.writeBuffer;
+  GPUQueue.prototype.writeBuffer = function(buffer, offset, data, ...rest) {
+    const raw = data.buffer ?? data, start = data.byteOffset ?? 0;
+    if (buffer.label === 'Local frame' && offset === 0 && data.byteLength >= 192) {
+      const f = new Float32Array(raw, start, 48), i = new Int32Array(raw, start, 48);
+      camera = {position: [0,1,2].map(k => f[k] + i[44+k] * 32),
+        front: Array.from(f.subarray(12,15)), size: Array.from(i.subarray(20,22))};
+    }
+    if (buffer.label === 'Previous camera projection and origin' && offset === 0 && data.byteLength >= 128) {
+      history = new Float32Array(raw, start, 32)[19] === 1;
+    }
+    return write.call(this, buffer, offset, data, ...rest);
+  };
+  // Attribute passes to the submitted command buffers, not to whichever
+  // command encoder happened to be used most recently.
+  const encoders = new WeakMap(), commands = new WeakMap();
+  const begin = GPUCommandEncoder.prototype.beginComputePass;
+  GPUCommandEncoder.prototype.beginComputePass = function(desc) {
+    if (!encoders.has(this)) encoders.set(this, []);
+    encoders.get(this).push(desc?.label ?? '<unlabeled>');
+    return begin.call(this, desc);
+  };
+  const finish = GPUCommandEncoder.prototype.finish;
+  GPUCommandEncoder.prototype.finish = function(...args) {
+    const command = finish.apply(this, args);
+    commands.set(command, encoders.get(this) ?? []);
+    return command;
+  };
+  const submit = GPUQueue.prototype.submit;
+  GPUQueue.prototype.submit = function(commandBuffers) {
+    const passes = commandBuffers.flatMap(buffer => commands.get(buffer) ?? []);
+    const value = submit.call(this, commandBuffers);
+    qa.submitCount++;
+    if (qa.submissions.length === 512) qa.submissions.shift();
+    qa.submissions.push(passes);
+    if (target) {
+      if (qa.frames.length === 128) qa.frames.shift();
+      const at = qa.lastSubmit = performance.now();
+      const frame = {number: ++qa.frameCount, submittedAt: at, passes, target, camera, history,
+        session: document.querySelector('#game')?.dataset.session, completionMs: null};
+      qa.frames.push(frame);
+      this.onSubmittedWorkDone().then(() => { frame.completionMs = performance.now() - at; },
+        error => {qa.violations.push(`GPU completion failed: ${error.message}`);});
+      target = undefined;
+    }
+    return value;
+  };
+})();
+'''
+
+# Public inspect IDs remain stable, including all of the preexisting views.
+MODE_KEYS = ('lit geometry normals cells zebra modules solids depth primitive turn microstate boundary'
+             ' weld entry coverage direct indirect occlusion edges bounce traversal reflections'
+             ' column-assembly column-quadrants radiance-cache raw-gi variance').split()
+CACHE_PASSES = ['cacheSelect', 'updateRadianceCache', 'cachePublish']
+LIT_PREFIX = ['primary', *CACHE_PASSES, 'traceLighting', 'traceGI', 'svgfTemporal',
+              'svgfAtrous1', 'svgfAtrous2', 'svgfAtrous4']
+LIT_SUFFIX = ['composeHDR', 'bloomDown1', 'bloomDown2', 'bloomDown3', 'exposure', 'taa', 'resolve']
+
+
+def check_lit_passes(passes):
+    assert passes in (LIT_PREFIX + LIT_SUFFIX, LIT_PREFIX + ['svgfAtrous8'] + LIT_SUFFIX), passes
+
+
+def guarded_context(browser, **options):
+    context = browser.new_context(**options)
+    context.add_init_script(BROWSER_GUARDS)
+    return context
+
+
+def safe_url(url, **query):
+    parts = urlsplit(url)
+    params = dict(parse_qsl(parts.query, keep_blank_values=True))
+    params.update(query)
+    params['no-pointer-lock'] = ''
+    return urlunsplit(parts._replace(query=urlencode(params)))
+
+
+def assert_guards(page):
+    state = page.evaluate('''() => ({violations: strataSmoke.violations,
+        pointerLocked: Boolean(document.pointerLockElement),
+        flagged: new URL(location.href).searchParams.has('no-pointer-lock')})''')
+    assert state == {'violations': [], 'pointerLocked': False, 'flagged': True}, state
+
+
+def check_modes(page):
+    modes = page.locator('#inspect-sdf option').evaluate_all(
+        'o=>Object.fromEntries(o.map(x=>[x.value,+x.dataset.mode]))')
+    assert modes == {key: i for i, key in enumerate(MODE_KEYS)}, modes
+    return modes
 
 
 def launch_chromium(playwright, executable=None, angle=None):

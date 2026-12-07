@@ -1,4 +1,5 @@
-// A dual cell surrounds a vertex of the old lattice, not its positive octant.
+// Lattice coordinates denote cell centres. Half-open intervals assign every
+// signed world point to one bay, including the −2 m face of the origin page.
 export const SIZE=8, TILE=4, LEVEL=TILE, WIDTH=SIZE*TILE, BAND_HEIGHT=WIDTH;
 export const DIRECTIONS=[[0,-1],[1,0],[0,1],[-1,0]];
 export const FACE=[[0,0,-1],[1,0,0],[0,0,1],[-1,0,0],[0,1,0],[0,-1,0]];

@@ -1,27 +1,3 @@
-@group(0) @binding(10) var<storage,read> blue:array<u32>;
-@group(0) @binding(12) var sceneOut:texture_storage_2d<rgba16float,write>;
-@group(0) @binding(13) var scene:texture_2d<f32>;
-@group(0) @binding(14) var lightTermsOut:texture_storage_2d<rgba16float,write>;
-@group(0) @binding(15) var lightTerms:texture_2d<f32>;
-@group(0) @binding(16) var aoOut:texture_storage_2d<rgba16float,write>;
-@group(0) @binding(17) var aoField:texture_2d<f32>;
-@group(0) @binding(18) var screen:texture_storage_2d<rgba8unorm,write>;
-@group(0) @binding(19) var<storage,read_write> exposure:array<f32>;
-@group(0) @binding(21) var previousScene:texture_2d<f32>;
-@group(0) @binding(22) var previousField:texture_2d<f32>;
-struct HistoryPose{project:mat4x4f,eye:vec4f}
-@group(0) @binding(23) var<uniform> prev:HistoryPose;
-
-fn signNotZero(v:vec2f)->vec2f{return select(vec2f(-1.),vec2f(1.),v>=vec2f(0.));}
-fn oct(n:vec3f)->vec2f{let p=n.xy/(abs(n.x)+abs(n.y)+abs(n.z));return select((1.-abs(p.yx))*signNotZero(p),p,n.z>=0.);}
-fn unOct(p:vec2f)->vec3f{let n=vec3f(p,1.-abs(p.x)-abs(p.y));return normalize(vec3f(n.xy-signNotZero(n.xy)*max(0.,-n.z),n.z));}
-fn waterNormal(pos:vec3f)->vec3f{
-  let uv=(pos.xz+32.*vec2f(cam.ring.xz%4))*.049087385;let t=cam.front.w;
-  var slope=vec2f(.004,.0015)*cos(dot(uv,vec2f(37,13))+t*.45)+vec2f(-.0015,.003)*sin(dot(uv,vec2f(-21,45))-t*.34);
-  for(var i=0u;i<4u;i++){let r=cam.ripple[i];let age=t-r.w;if(age<0.||age>=3.5||abs(pos.y-r.y)>.10){continue;}let d=pos.xz-r.xz;let len=length(d);let wave=len-age*1.1;slope+=d/max(.01,len)*(.10*cos(18.*wave)*exp(-9.*wave*wave-1.6*age));}
-  return normalize(vec3f(slope.x,1,slope.y));
-}
-fn waterReflectance(rd:vec3f,n:vec3f)->f32{return .0204+.9796*pow(1.-clamp(dot(-rd,n),0.,1.),5.);}
 // Outside the certified sphere, walk chunk tags (not tiles) to the FIRST absent
 // page. A distant resident island must never be visible through unknown space.
 fn knownRange(ro:vec3f,rd:vec3f,far:f32,certified:f32)->f32{
@@ -35,184 +11,216 @@ fn knownRange(ro:vec3f,rd:vec3f,far:f32,certified:f32)->f32{
     let crossAxis=edges==vec3f(t);cell+=select(vec3i(0),step,crossAxis);edges+=select(vec3f(0.),abs(inv),crossAxis);
   }return min(t,far);
 }
-fn airEnergy(p:vec3f)->f32{
-  // Fog scatters from the entire sphere; it has no receiving surface normal.
-  let q=worldToLattice(p-PROBE_CENTER);let f=fract(q);var sum=0.;var total=0.;
-  for(var j=0;j<8;j++){
-    let off=vec3i(j&1,(j>>1)&1,j>>2);let g=vec3i(floor(q))+off;let cc=g>>vec3u(3);
-    if(!chunkValid(chunkTex(cc),cc)){continue;}let rgb=recordAt(gridIndex(g));if(all(rgb==vec3u(0))){continue;}
-    let w=select(1.-f,f,off==vec3i(1));let weight=w.x*w.y*w.z;
-    let energy=dot(unpack2x16float(rgb.x)+unpack2x16float(rgb.y)+unpack2x16float(rgb.z),vec2f(1./6.));
-    sum+=weight*min(.8,energy);total+=weight;
-  }return sum/max(.2,total);
+// Camera-local G-buffer. Geometry/history never share a storage-write/sample binding in one pass.
+@group(0) @binding(11) var depthOut:texture_storage_2d<r32float,write>;
+@group(0) @binding(12) var geomOut:texture_storage_2d<rgba16float,write>;
+@group(0) @binding(13) var depthTex:texture_2d<f32>;
+@group(0) @binding(14) var geomTex:texture_2d<f32>;
+@group(0) @binding(15) var directTex:texture_2d<f32>;
+@group(0) @binding(16) var giTex:texture_2d<f32>;
+@group(0) @binding(17) var fieldOut:texture_storage_2d<rgba16float,write>;
+@group(0) @binding(18) var screen:texture_storage_2d<rgba8unorm,write>;
+@group(0) @binding(19) var<storage,read_write> meterState:array<f32>;
+@group(0) @binding(21) var oldDepth:texture_2d<f32>;
+@group(0) @binding(22) var oldGeom:texture_2d<f32>;
+struct HistoryPose{project:mat4x4f,eye:vec4f,params:vec4f,right:vec4f,up:vec4f}
+@group(0) @binding(23) var<uniform> prev:HistoryPose;
+@group(0) @binding(24) var fieldTex:texture_2d<f32>;
+@group(0) @binding(25) var scalarOut:texture_storage_2d<r32float,write>;
+@group(0) @binding(26) var imageTex:texture_2d<f32>;
+@group(0) @binding(27) var taaHistory:texture_2d<f32>;
+@group(0) @binding(28) var bloom1:texture_2d<f32>;
+@group(0) @binding(29) var bloom2:texture_2d<f32>;
+@group(0) @binding(30) var bloom3:texture_2d<f32>;
+fn signNotZero(v:vec2f)->vec2f{return select(vec2f(-1.),vec2f(1.),v>=vec2f(0.));}
+fn oct(n:vec3f)->vec2f{let p=n.xy/(abs(n.x)+abs(n.y)+abs(n.z));return select((1.-abs(p.yx))*signNotZero(p),p,n.z>=0.);}
+fn unOct(p:vec2f)->vec3f{let n=vec3f(p,1.-abs(p.x)-abs(p.y));return normalize(vec3f(n.xy-signNotZero(n.xy)*max(0.,-n.z),n.z));}
+// Centred 16-phase Halton(2,3). Frame indices are one based; the centre probe is unjittered.
+fn jitter()->vec2f{
+  let i=(cam.size.z-1u)%16u+1u;let x=f32(reverseBits(i)>>24u)/256.;
+  let y=f32(i%3u)/3.+f32((i/3u)%3u)/9.+f32(i/9u)/27.;return vec2f(x,y)-.5;
 }
-fn airLight(ro:vec3f,rd:vec3f,dist:f32)->f32{
-  let end=ro+rd*max(0.,dist-.15);
-  let air=.036+.15*airEnergy(ro+rd*(dist*.83));
-  // An upward ray is evidence for sky only if the endpoint has a clear,
-  // resident overhead and the ray continues in known space beyond it.
-  let elevated=smoothstep(.04,.55,rd.y);if(elevated==0.){return air;}
-  let continuation=knownRange(end,rd,8.,0.);if(continuation<.2){return air;}
-  let up=vec3f(0,1,0);let headroom=knownRange(end,up,12.,0.);
-  let opening=smoothstep(2.,10.,trace(end,up,headroom,true).t)*smoothstep(.2,6.,continuation);
-  return mix(air,sky(rd),elevated*opening);
-}
-fn aerial(l:f32,ro:vec3f,rd:vec3f,t:f32,far:f32,certified:f32)->f32{
-  let d=max(t-12.,0.);let local=mix(.042,l,exp(-.000115*d*d));
-  if(t<=.65*min(far,certified)){return local;}
-  let limit=knownRange(ro,rd,far,certified);let u=clamp((t/max(limit,.001)-.65)/.35,0.,1.);
-  if(u<=0.){return local;}let transmission=exp(-2.*u*u/max(.0001,1.-u));
-  return mix(airLight(ro,rd,limit),local,transmission);
-}
-fn reflected(ro:vec3f,rd:vec3f)->f32{
-  let limit=knownRange(ro,rd,min(cam.eye.w,48.),0.);let h=trace(ro,rd,limit,true);if(h.word==0u){return airLight(ro,rd,limit);}if(shapes[h.op].c.w==8.){return aerial(2.2,ro,rd,h.t,limit,limit);}
-  let p=ro+rd*h.t;let n=normal(h,rd);var l=.62*indirect(p,n)+lamps(p,n,vec2f(.5),2u);
-  if(dot(n,SUN)>0.){l+=1.85*orenNayar(n,SUN,-rd)*visible(p+n*.006,SUN,42.);}return aerial(l,ro,rd,h.t,limit,limit);
-}
-struct Sample {terms:vec2f,n:vec3f,d:f32,kind:f32,sun:f32}
-fn sampleView(uv:vec2f)->Sample{
-  let rd=ray(uv);let limit=knownRange(cam.eye.xyz,rd,cam.eye.w,cam.options.z);let h=trace(cam.eye.xyz,rd,limit,false);
-  if(h.word==0u){return Sample(vec2f(airLight(cam.eye.xyz,rd,limit),0.),-rd,-max(.001,limit),-1.,0.);}
-  let p=cam.eye.xyz+rd*h.t;let n=normal(h,rd);let kind=shapes[h.op].c.w;
-  if(kind==8.){return Sample(vec2f(2.2,0.),n,h.t,kind,0.);}
-  if(kind==7.){
-    let wn=waterNormal(p);let fres=waterReflectance(rd,wn);
-    let through=refract(rd,wn,.7502);let origin=p+through*.006;let bed=trace(origin,through,1.2,true);
-    var radiance=.014+fres*reflected(p+vec3f(0,.006,0),reflect(rd,wn));
-    if(bed.word!=0u){
-      let bp=origin+through*bed.t;let bn=normal(bed,through);let depth=max(0.,p.y-bp.y);
-      let light=.62*indirect(bp,bn)+lamps(bp,bn,vec2f(.5),1u);
-      let diffuse=1.85*orenNayar(bn,SUN,-through);var beam=0.;
-      if(diffuse>0.){beam=diffuse*visible(bp+bn*.006,SUN,42.);}
-      radiance+=(1.-fres)*exp(-2.8*bed.t)*(light*exp(-3.5*depth)+beam*exp(-2.8*depth/SUN.y));
-    }
-    return Sample(vec2f(radiance,0.),n,h.t,kind,0.);
-  }
-  return Sample(caustic(p,n)+vec2f(0.,.62*indirect(p,n)),n,h.t,kind,1.85*(orenNayar(n,SUN,-rd)+ggx(n,SUN,-rd)));
-}
-fn writeSurface(p:vec2u,s:Sample){
-  let depth=unpack2x16float(pack2x16float(vec2f(s.d,0.))).x;
-  textureStore(sceneOut,p,vec4f(s.sun,depth,oct(s.n)));
-  // The residual keeps the reconstructed world origin outside the hit surface at distance.
-  textureStore(lightTermsOut,p,vec4f(s.terms,s.d-depth,s.kind));
-}
+fn frameRay(p:vec2i)->vec3f{return ray((vec2f(p)+.5+jitter())/vec2f(cam.size.xy));}
+fn bounded(p:vec2i)->vec2i{return clamp(p,vec2i(0),vec2i(cam.size.xy)-1);}
+fn depthAt(p:vec2i)->f32{return textureLoad(depthTex,p,0).x;}
+fn geomAt(p:vec2i)->vec4f{return textureLoad(geomTex,p,0);}
+fn material(k:f32)->u32{return select(select(0u,1u,k==3.),2u,k==7.);}
 @compute @workgroup_size(8,8) fn primary(@builtin(global_invocation_id) id:vec3u){
-  if(any(id.xy>=cam.size.xy)){return;}
-  writeSurface(id.xy,sampleView((vec2f(id.xy)+.5)/vec2f(cam.size.xy)));
+  if(any(id.xy>=cam.size.xy)){return;}let p=vec2i(id.xy);let rd=frameRay(p);
+  // A single traversal terminates at the first unresident chunk, rather than a
+  // separate page walk before potentially hitting geometry two metres away.
+  let h=traceTransport(cam.eye.xyz,rd,cam.eye.w,false);
+  var d=-1.;var g=vec4f(oct(-rd),-1.,abs(h.t));if(h.word!=0u){d=h.t;g=vec4f(oct(normal(h,rd)),shapes[h.op].c.w,f32(tileMicro(h.word)));}
+  textureStore(depthOut,p,vec4f(d));textureStore(geomOut,p,g);
 }
-fn aoStep()->i32{return select(1,2,cam.options.y>0.);}
-fn aoPixel(p:vec2i)->vec2i{return min(p*aoStep()+vec2i(aoStep()/2),vec2i(cam.size.xy)-1);}
-fn pixel(p:vec2i)->vec4f{return textureLoad(scene,clamp(p,vec2i(0),vec2i(cam.size.xy)-1),0);}
-fn accumulate(pos:vec3f,n:vec3f,fresh:vec3f)->vec4f{
-  let reset=vec4f(fresh,1.);if(prev.eye.w==0.){return reset;}
-  let v=prev.project*vec4f(pos,1.);if(v.z<=0.){return reset;}
-  let uv=.5+.5*vec2f(v.x,-v.y)/v.z;
-  if(any(uv<vec2f(0.))||any(uv>=vec2f(1.))){return reset;}
-  // The half-resolution sample is recorded at aoPixel(), not at the cell corner.
-  let q=(uv*vec2f(cam.size.xy)-.5-f32(aoStep()/2))/f32(aoStep());
-  let base=vec2i(floor(q));let f=fract(q);let distanceToEye=distance(pos,prev.eye.xyz);
-  var hist=vec4f(0.);var sum=0.;
-  for(var j=0;j<4;j++){
-    let off=vec2i(j&1,j>>1);let id=base+off;
-    if(any(id<vec2i(0))||any(id>=vec2i(textureDimensions(previousField)))){continue;}
-    let s=textureLoad(previousScene,aoPixel(id),0);
-    if(s.y<0.||abs(s.y-distanceToEye)>.045+.002*distanceToEye||dot(n,unOct(s.zw))<.94){continue;}
-    let old=textureLoad(previousField,id,0);if(old.w<1.){continue;}
-    let w=select(1.-f,f,off==vec2i(1));hist+=w.x*w.y*old;sum+=w.x*w.y;
+@compute @workgroup_size(64) fn cacheSelect(@builtin(global_invocation_id) id:vec3u){
+  let i=id.x;if(i>=cam.size.w){return;}let count=cam.size.x*cam.size.y;
+  // One sample per equal-area stratum, not the top-left 4096 pixels or a clustered prefix.
+  let start=u32(f32(i)*f32(count)/f32(cam.size.w));let end=min(count,u32(f32(i+1u)*f32(count)/f32(cam.size.w)));
+  let j=start+min(end-start-1u,u32(lightNoise(vec2u(i&63u,i>>6u),7u).x*f32(end-start)));
+  let p=vec2i(i32(j%cam.size.x),i32(j/cam.size.x));let d=depthAt(p);let g=geomAt(p);
+  cacheStage(i,cam.eye.xyz+frameRay(p)*d,unOct(g.xy),material(g.z),d>=0.&&g.z!=7.);
+}
+@compute @workgroup_size(8,8) fn traceLighting(@builtin(global_invocation_id) id:vec3u){
+  if(any(id.xy>=cam.size.xy)){return;}let p=vec2i(id.xy);let rd=frameRay(p);let d=depthAt(p);let g=geomAt(p);
+  let point=cam.eye.xyz+rd*d;let n=unOct(g.xy);var l=vec4f(0.);
+  if(d<0.){l.y=sky(rd);}else if(g.z==7.){let w=waterTerms(point,rd,id.xy);l=vec4f(w.y,w.x,w.z,0.);}else{
+    let c=caustic(point,n);l.x=transportDirect(point,n,-rd,lightNoise(id.xy,0u))+c.x;l.z=c.y;
+  }textureStore(fieldOut,p,l);
+}
+fn giStep()->i32{return select(1,2,cam.options.y>0.);}
+fn giPixel(q:vec2i)->vec2i{return bounded(q*giStep()+giStep()/2);}
+@compute @workgroup_size(8,8) fn traceGI(@builtin(global_invocation_id) id:vec3u){
+  if(any(id.xy>=textureDimensions(fieldOut))){return;}let p=giPixel(vec2i(id.xy));let d=depthAt(p);let g=geomAt(p);var light=vec3f(0.);
+  if(d>=0.&&g.z!=7.){light=transportGI(cam.eye.xyz+frameRay(p)*d,unOct(g.xy),vec2u(p),u32(cam.options.w));}
+  textureStore(fieldOut,id.xy,vec4f(light,0.));
+}
+// Joint upsampling rejects donors on other planes; it never bilinearly bleeds across a silhouette.
+fn gatherGI(p:vec2i,d:f32,g:vec4f)->vec3f{
+  if(giStep()==1){return textureLoad(giTex,p,0).xyz;}
+  let uv=(vec2f(p)-1.)*.5;let base=vec2i(floor(uv));let f=fract(uv);var sum=vec3f(0.);var total=0.;let n=unOct(g.xy);
+  for(var j=0;j<4;j++){let off=vec2i(j&1,j>>1);let q=clamp(base+off,vec2i(0),vec2i(textureDimensions(giTex))-1);
+    let at=giPixel(q);let h=geomAt(at);if(h.z!=g.z){continue;}let k=select(1.-f,f,off==vec2i(1));
+    let w=k.x*k.y*exp(-abs(depthAt(at)-d)/(.06+.009*max(d,0.)))*pow(max(0.,dot(n,unOct(h.xy))),32.);
+    sum+=w*textureLoad(giTex,q,0).xyz;total+=w;
+  }return sum/max(total,.000001);
+}
+fn oldPixel(point:vec3f,rd:vec3f,skyHit:bool)->vec2f{
+  let v=prev.project*select(vec4f(point,1.),vec4f(rd,0.),skyHit);
+  if(v.z<=0.){return vec2f(-100.);}return (.5+.5*vec2f(v.x,-v.y)/v.z)*vec2f(cam.size.xy)-.5-prev.params.xy;
+}
+fn oldPoint(q:vec2i,d:f32)->vec3f{
+  let xy=(vec2f(q)+.5+prev.params.xy)/vec2f(cam.size.xy)*2.-1.;let f=vec3f(prev.project[0].z,prev.project[1].z,prev.project[2].z);
+  return prev.eye.xyz+normalize(f+xy.x*prev.right.xyz-xy.y*prev.up.xyz)*d;
+}
+fn accepts(q:vec2i,point:vec3f,n:vec3f,g:vec4f,d:f32)->bool{
+  if(any(q<vec2i(0))||any(q>=vec2i(cam.size.xy))){return false;}let old=textureLoad(oldDepth,q,0).x;
+  if(d<0.||old<0.){return d<0.&&old<0.;}let other=textureLoad(oldGeom,q,0);
+  if(any(other.zw!=g.zw)||dot(unOct(other.xy),n)<.92){return false;}
+  return abs(dot(n,oldPoint(q,old)-point))<=.035+.004*d;
+}
+@compute @workgroup_size(8,8) fn svgfTemporal(@builtin(global_invocation_id) id:vec3u){
+  if(any(id.xy>=cam.size.xy)){return;}let p=vec2i(id.xy);let d=depthAt(p);let g=geomAt(p);let rd=frameRay(p);let point=cam.eye.xyz+rd*d;
+  let direct=textureLoad(directTex,p,0);let gi=gatherGI(p,d,g).x+direct.z;let fresh=vec3f(direct.x,gi,gi*gi);
+  var hist=vec4f(0.);var total=0.;if(prev.eye.w>0.){let q=oldPixel(point,rd,d<0.);let base=vec2i(floor(q));let f=fract(q);let n=unOct(g.xy);
+    for(var j=0;j<4;j++){let off=vec2i(j&1,j>>1);let at=base+off;if(!accepts(at,point,n,g,d)){continue;}
+      let b=select(1.-f,f,off==vec2i(1));let w=b.x*b.y;hist+=w*textureLoad(fieldTex,at,0);total+=w;}}
+  var value=vec4f(fresh,1.);if(total>.08){hist/=total;let age=clamp(hist.w+1.,1.,32.);
+    value=vec4f(mix(hist.xyz,fresh,1./vec3f(min(16.,age),age,age)),age);}
+  textureStore(fieldOut,p,value);
+}
+override STRIDE:i32=1;
+const KERNEL=array<f32,5>(1.,4.,6.,4.,1.);
+fn variance(v:vec4f)->f32{return max(0.,v.z-v.y*v.y);}
+// Pixels of one phase share a 12x12 input tile, even at stride 2. At wider
+// strides the texture cache wins over strided shared-memory traffic on the reference GPU.
+var<workgroup> tapPoints:array<vec4f,144>;
+var<workgroup> tapNormals:array<vec2u,144>;
+var<workgroup> tapEnergy:array<u32,144>;
+struct FilterTap{point:vec3f,kind:f32,n:vec3f,energy:vec2f}
+fn loadTap(q:vec2i)->FilterTap{
+  let p=bounded(q);let g=geomAt(p);return FilterTap(frameRay(p)*depthAt(p),g.z,unOct(g.xy),textureLoad(fieldTex,p,0).xy);
+}
+fn readTap(p:vec2i,tileCenter:i32,delta:vec2i)->FilterTap{
+  if(STRIDE>2){return loadTap(p+delta);}let off=delta/STRIDE;let idx=tileCenter+off.x+12*off.y;let v=tapPoints[idx];let n=tapNormals[idx];
+  return FilterTap(v.xyz,v.w,vec3f(unpack2x16float(n.x),unpack2x16float(n.y).x),unpack2x16float(tapEnergy[idx]));
+}
+@compute @workgroup_size(8,8) fn svgfAtrous(@builtin(global_invocation_id) id:vec3u,@builtin(local_invocation_id) lane:vec3u,@builtin(local_invocation_index) index:u32){
+  var p=vec2i(id.xy);if(STRIDE<=2){let group=id.xy/8u;
+    p=vec2i((group/u32(STRIDE)*8u+lane.xy)*u32(STRIDE)+group%u32(STRIDE));let start=p-(vec2i(lane.xy)+2)*STRIDE;
+    for(var i=index;i<144u;i+=64u){let a=loadTap(start+vec2i(i32(i)%12,i32(i)/12)*STRIDE);tapPoints[i]=vec4f(a.point,a.kind);
+      tapNormals[i]=vec2u(pack2x16float(a.n.xy),pack2x16float(vec2f(a.n.z,0.)));tapEnergy[i]=pack2x16float(a.energy);}
+    workgroupBarrier();}
+  if(any(p>=vec2i(cam.size.xy))){return;}let c=textureLoad(fieldTex,p,0);let d=depthAt(p);
+  if(d<0.){textureStore(fieldOut,p,c);return;}
+  let center=i32(lane.x)+2+(i32(lane.y)+2)*12;let a=readTap(p,center,vec2i(0));let plane=dot(a.n,a.point);let inv=1./(.025+.006*d);
+  var estimate=variance(c);
+  // Bootstrap only the filter, not temporal moments, on freshly disoccluded planes.
+  if(STRIDE==1&&c.w<4.){var moments=vec2f(0.);var count=0.;for(var y=-1;y<=1;y++){for(var x=-1;x<=1;x++){
+    let h=readTap(p,center,vec2i(x,y));if(h.kind!=a.kind||dot(a.n,h.n)<.92||abs(dot(a.n,h.point)-plane)>.035+.004*d){continue;}
+    let v=h.energy.y;moments+=vec2f(v,v*v);count+=1.;
+  }}moments/=max(1.,count);estimate=max(estimate,moments.y-moments.x*moments.x);}
+  let phi=1./(4.*sqrt(estimate)+.004);var light=vec2f(0.);var total=vec2f(0.);
+  for(var y=0;y<5;y++){for(var x=0;x<5;x++){
+    let h=readTap(p,center,vec2i(x-2,y-2)*STRIDE);if(h.kind!=a.kind){continue;}
+    let w=KERNEL[x]*KERNEL[y]*exp(-abs(dot(a.n,h.point)-plane)*inv)*pow(max(0.,dot(a.n,h.n)),64.);
+    let weights=w*exp(-abs(c.xy-h.energy)*phi);light+=weights*h.energy;total+=weights;
+  }}let f=light/max(total,vec2f(.00001));textureStore(fieldOut,p,vec4f(select(c.x,f.x,STRIDE<=2),f.y,estimate+f.y*f.y,c.w));
+}
+// A horizontal ray leaving the resident set is neither evidence of a black
+// wall nor of sunlit sky. Test the overhead space at a still-resident point
+// on that segment. An indoor ceiling closes the horizon; an open court can
+// show a bright horizon even when an unrelated page is absent on its side.
+fn skyOpenness(rd:vec3f,end:f32)->f32{
+  let horizon=smoothstep(-.36,-.03,rd.y)*smoothstep(.2,6.,end);if(horizon<=0.){return 0.;}
+  let rise=max(0.,rd.y*end);if(rise>=24.){return horizon;}
+  let witness=cam.eye.xyz+rd*max(0.,min(.76*end,end-1.5));
+  let overhead=traceTransport(witness,vec3f(0,1,0),24.,true);if(overhead.word!=0u){return 0.;}
+  // A negative miss is a residency frontier. Only its known prefix counts.
+  return horizon*smoothstep(2.,12.,max(abs(overhead.t),rise));
+}
+@compute @workgroup_size(8,8) fn composeHDR(@builtin(global_invocation_id) id:vec3u){
+  if(any(id.xy>=cam.size.xy)){return;}let p=vec2i(id.xy);let s=textureLoad(fieldTex,p,0);let direct=textureLoad(directTex,p,0);let d=depthAt(p);let rd=frameRay(p);
+  var l=s.x+s.y+direct.y;
+  if(d<0.||d>40.||d>.8*min(cam.options.z,cam.eye.w)){
+    var end=cam.eye.w;if(d<0.){end=geomAt(p).w;}else{end=knownRange(cam.eye.xyz,rd,cam.eye.w,cam.options.z);}
+    // Scattering inherits measured diffuse irradiance, not a constant ambient floor.
+    let local=select(meterState[1],s.y,d>=0.);let air=mix(.22*local,sky(rd),skyOpenness(rd,end));
+    if(d>=0.){let fog=exp(-.009*max(d-40.,0.));let edge=1.-smoothstep(.80,1.,d/max(.01,end));l=mix(air,l,fog*edge);}else{l=air;}
   }
-  if(sum<.1){return reset;}
-  hist/=sum;let age=min(8.,hist.w+1.);return vec4f(mix(hist.xyz,fresh,1./age),age);
+  textureStore(scalarOut,p,vec4f(max(l,0.)));
 }
-@compute @workgroup_size(8,8) fn occlusion(@builtin(global_invocation_id) id:vec3u){
-  if(any(id.xy>=textureDimensions(aoOut))){return;}
-  let pixelId=aoPixel(vec2i(id.xy));let s=pixel(pixelId);let terms=textureLoad(lightTerms,pixelId,0);
-  var value=vec4f(1.,0.,0.,0.);
-  if(s.y>=0.&&terms.w!=8.&&terms.w!=7.){
-    let rd=ray((vec2f(pixelId)+.5)/vec2f(cam.size.xy));let p=cam.eye.xyz+rd*(s.y+terms.z);let n=unOct(s.zw);
-    let side=normalize(cross(n,select(vec3f(0.,1.,0.),vec3f(1.,0.,0.),abs(n.y)>.9)));let up=cross(n,side);
-    let b=(id.x&15u)+16u*(id.y&15u);let rank=(blue[b/4u]>>(8u*(b%4u)))&255u;
-    let phase=fract((f32(rank)+.5)/256.+f32(cam.size.z%1024u)*.61803399);
-    let angle=phase*6.2831853;let count=select(2u,1u,cam.options.y>0.);var occ=0.;var bounce=0.;
-    let radiusJitter=fract((f32(rank^181u)+.5)/256.+f32(cam.size.z%1024u)*.7548777);
-    for(var j=0u;j<count;j++){
-      let r=sqrt((f32(j)+radiusJitter)/f32(count));let a=angle+f32(j)*2.399963;
-      let d=side*(r*cos(a))+up*(r*sin(a))+n*sqrt(1.-r*r);let origin=p+n*.006;
-      let h=trace(origin,d,2.8,true);if(h.word==0u||h.t<=.00012){continue;}
-      let w=(1.-smoothstep(.07,2.8,h.t))/f32(count);occ+=w;
-      let hp=origin+d*h.t;let hn=normal(h,d);let g=worldToCell(hp+hn*.01);
-      let l=select(directional(g,hn),2.2,shapes[h.op].c.w==8.);
-      bounce+=l*w*max(dot(hn,-d),0.)*.1;
-    }
-    var direct=0.;if(cam.options.x==0.){
-      direct=lamps(p,n,vec2f(phase,radiusJitter),1u);
-      if(s.x>0.){let u=normalize(cross(SUN,vec3f(0,1,0)));let v=cross(SUN,u);
-        let disk=(u*cos(angle)+v*sin(angle))*(.006*sqrt(fract(phase*7.31+.25)));
-        direct+=s.x*visible(p+n*.006,normalize(SUN+disk),42.);}
-    }
-    value=accumulate(p,n,vec3f(1.-occ,bounce,direct));
-  }
-  textureStore(aoOut,id.xy,value);
+override FIRST_BLOOM:bool=false;
+@compute @workgroup_size(8,8) fn bloomDown(@builtin(global_invocation_id) id:vec3u){
+  if(any(id.xy>=textureDimensions(scalarOut))){return;}let base=vec2i(id.xy)*2;let hi=vec2i(textureDimensions(imageTex))-1;var sum=0.;var total=0.;
+  for(var j=0;j<4;j++){let l=textureLoad(imageTex,min(hi,base+vec2i(j&1,j>>1)),0).x;let k=1./(1.+l);sum+=k*select(l,max(0.,l-1.35),FIRST_BLOOM);total+=k;}
+  textureStore(scalarOut,id.xy,vec4f(sum/total));
 }
-fn compose(terms:vec2f,field:vec3f,depth:f32,rd:vec3f)->f32{
-  if(depth<0.){return terms.x;}return aerial(terms.x+terms.y*field.x+field.y+field.z,cam.eye.xyz,rd,depth,cam.eye.w,cam.options.z);
-}
-var<workgroup> logL:array<f32,256>;
-@compute @workgroup_size(16,16) fn meter(@builtin(local_invocation_id) id:vec3u,@builtin(local_invocation_index) i:u32){
-  let p=vec2i((id.xy*2u+1u)*cam.size.xy/32u);
-  let at=clamp(p,vec2i(0),vec2i(cam.size.xy)-1);let s=pixel(at);let terms=textureLoad(lightTerms,at,0);
-  var field=vec3f(1.,0.,0.);if(s.y>=0.&&terms.w!=8.){field=textureLoad(aoField,at/aoStep(),0).xyz;}
-  logL[i]=log(max(.0001,compose(terms.xy,field,s.y+terms.z,ray((vec2f(at)+.5)/vec2f(cam.size.xy)))));workgroupBarrier();
+var<workgroup> logL:array<vec2f,256>;
+@compute @workgroup_size(16,16) fn exposure(@builtin(local_invocation_id) id:vec3u,@builtin(local_invocation_index) i:u32){
+  let p=min((id.xy*2u+1u)*cam.size.xy/32u,cam.size.xy-1u);logL[i]=vec2f(log(max(.0001,textureLoad(imageTex,p,0).x)),textureLoad(fieldTex,p,0).y);workgroupBarrier();
   for(var stride=128u;stride>0u;stride/=2u){if(i<stride){logL[i]+=logL[i+stride];}workgroupBarrier();}
-  if(i==0u){exposure[0]=clamp(.13/exp(logL[0]/256.),.65,1.45);}
+  if(i==0u){meterState[1]=logL[0].y/256.;let desired=clamp(.18/exp(logL[0].x/256.),.35,2.2);let prior=meterState[0];meterState[0]=select(desired,mix(prior,desired,1.-exp(-prev.params.z/.6)),prior>0.);}
 }
-fn filteredAO(p:vec2i,c:vec4f,n:vec3f)->vec3f{
-  if(c.y<0.){return vec3f(1.,0.,0.);}
-  let center=p/aoStep();let limit=vec2i(textureDimensions(aoField))-1;
-  let kernel=array<f32,5>(1.,4.,6.,4.,1.);
-  var sum=vec3f(0.);var weight=0.;
-  for(var y=0;y<5;y++){
-    for(var x=0;x<5;x++){
-      let q=clamp(center+vec2i(x-2,y-2),vec2i(0),limit);let s=pixel(aoPixel(q));
-      if(s.y<0.){continue;}
-      let align=max(0.,dot(n,unOct(s.zw)));let delta=abs(c.y-s.y)/(.035+.012*c.y);
-      let w=kernel[x]*kernel[y]*pow(align,16.)*exp(-delta*delta);
-      if(w<.0001){continue;}
-      sum+=w*textureLoad(aoField,q,0).xyz;weight+=w;
-    }
-  }
-  if(weight<.0001){return vec3f(1.,0.,0.);}return sum/weight;
+fn cubicWeight(x:f32)->f32{let a=abs(x);if(a<1.){return (1.5*a-2.5)*a*a+1.;}return ((-.5*a+2.5)*a-4.)*a+2.;}
+@compute @workgroup_size(8,8) fn taa(@builtin(global_invocation_id) id:vec3u){
+  if(any(id.xy>=cam.size.xy)){return;}let p=vec2i(id.xy);let cur=textureLoad(imageTex,p,0).x;var l=cur;
+  if(prev.eye.w>0.){let d=depthAt(p);let g=geomAt(p);let rd=frameRay(p);let point=cam.eye.xyz+rd*d;let q=oldPixel(point,rd,d<0.);
+    if(accepts(vec2i(floor(q+.5)),point,unOct(g.xy),g,d)){
+      let base=vec2i(floor(q));var sum=0.;var total=0.;for(var y=-1;y<=2;y++){for(var x=-1;x<=2;x++){
+        let at=base+vec2i(x,y);let w=cubicWeight(f32(at.x)-q.x)*cubicWeight(f32(at.y)-q.y);sum+=textureLoad(taaHistory,bounded(at),0).x*w;total+=w;}}
+      var lo=cur;var hi=cur;for(var y=-1;y<=1;y++){for(var x=-1;x<=1;x++){let v=textureLoad(imageTex,bounded(p+vec2i(x,y)),0).x;lo=min(lo,v);hi=max(hi,v);}}
+      l=mix(clamp(sum/max(.001,total),lo,hi),cur,select(.12,.35,g.z==7.));
+    }}textureStore(scalarOut,p,vec4f(l));
 }
-fn discontinuity(c:vec4f,s:vec4f,n:vec3f)->bool{
-  if(c.y<0.&&s.y<0.){return false;}
-  return (c.y<0.)!=(s.y<0.)||abs(c.y-s.y)>.035+abs(c.y)*.045||dot(n,unOct(s.zw))<.88;
+fn bilinear(t:texture_2d<f32>,uv:vec2f)->f32{
+  let dims=vec2i(textureDimensions(t));let q=uv*vec2f(dims)-.5;let at=vec2i(floor(q));let f=fract(q);var sum=0.;
+  for(var j=0;j<4;j++){let o=vec2i(j&1,j>>1);let w=select(1.-f,f,o==vec2i(1));sum+=w.x*w.y*textureLoad(t,clamp(at+o,vec2i(0),dims-1),0).x;}return sum;
 }
-fn extraSamples(p:vec2i,c:vec4f,n:vec3f)->bool{
-  return discontinuity(c,pixel(p+vec2i(0,-1)),n)||discontinuity(c,pixel(p+vec2i(0,1)),n)||
-         discontinuity(c,pixel(p+vec2i(-1,0)),n)||discontinuity(c,pixel(p+vec2i(1,0)),n);
+fn agx(l:f32)->f32{
+  // AgX neutral-axis transform: scene-linear to log2 exposure, contrast curve and display linear.
+  let x=clamp((log2(max(l,1e-8))+12.47393)/16.5,0.,1.);let x2=x*x;let x4=x2*x2;
+  let curve=clamp(15.5*x4*x2-40.14*x4*x+31.96*x4-6.868*x2*x+.4298*x2+.1191*x-.00232,0.,1.);
+  let v=pow(curve,2.2);return select(1.055*pow(v,1./2.4)-.055,12.92*v,v<=.0031308);
 }
-fn tone(l:f32)->f32{
-  let x=max(l*exposure[0],0.);let a=clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.);
-  return select(1.055*pow(a,1./2.4)-.055,12.92*a,a<=.0031308);
+@compute @workgroup_size(8,8) fn resolve(@builtin(global_invocation_id) id:vec3u){
+  if(any(id.xy>=cam.size.xy)){return;}let uv=(vec2f(id.xy)+.5)/vec2f(cam.size.xy);
+  let bloom=(bilinear(bloom1,uv)+bilinear(bloom2,uv)+bilinear(bloom3,uv))/3.;let l=textureLoad(imageTex,id.xy,0).x+.12*bloom;
+  textureStore(screen,id.xy,vec4f(vec3f(agx(l*meterState[0])),1.));
 }
-@compute @workgroup_size(8,8) fn present(@builtin(global_invocation_id) id:vec3u){
-  if(any(id.xy>=cam.size.xy)){return;}
-  let p=vec2i(id.xy);let c=pixel(p);let terms=textureLoad(lightTerms,p,0);let n=unOct(c.zw);
-  let neutral=vec3f(1.,0.,0.);var ao=neutral;if(terms.w!=8.&&terms.w!=7.){ao=filteredAO(p,c,n);}
-  var lum=compose(terms.xy,ao,c.y+terms.z,ray((vec2f(p)+.5)/vec2f(cam.size.xy)));
-  if(extraSamples(p,c,n)){
-    let center=vec2f(p)+.5;let size=vec2f(cam.size.xy);
-    let offset=vec2f(.30,select(-.27,.27,((id.x^id.y)&1u)==0u));
-    for(var i=0u;i<2u;i++){
-      let uv=(center+select(-offset,offset,i==0u))/size;let s=sampleView(uv);
-      let same=s.kind==terms.w&&s.d>=0.&&abs(s.d-c.y)<.035+c.y*.045&&dot(s.n,n)>.88;
-       var field=select(neutral,ao,same);if(!same&&s.d>=0.&&s.kind!=8.&&s.kind!=7.){let rd=ray(uv);let point=cam.eye.xyz+rd*s.d;
-         field.z=lamps(point,s.n,vec2f(.5),1u);
-        if(s.sun>0.){field.z+=s.sun*visible(point+s.n*.006,SUN,42.);}}
-      lum+=compose(s.terms,field,s.d,ray(uv));
-    }
-    lum/=3.;
-  }
-  textureStore(screen,p,vec4f(vec3f(tone(lum)),1.));
+fn edgeMask(p:vec2i,d:f32,g:vec4f)->bool{
+  let dirs=array<vec2i,4>(vec2i(1,0),vec2i(-1,0),vec2i(0,1),vec2i(0,-1));for(var j=0;j<4;j++){
+    let q=bounded(p+dirs[j]);let h=geomAt(q);if(h.z!=g.z||abs(depthAt(q)-d)>.035+abs(d)*.045||dot(unOct(h.xy),unOct(g.xy))<.88){return true;}}
+  return false;
+}
+@compute @workgroup_size(8,8) fn inspectScreen(@builtin(global_invocation_id) id:vec3u){
+  if(any(id.xy>=cam.size.xy)){return;}let p=vec2i(id.xy);let mode=u32(cam.options.x);let d=depthAt(p);let g=geomAt(p);var color=rgb(0x181818u);
+  if(mode==18u){color=rgb(select(0x30343bu,0xf6ae4bu,edgeMask(p,d,g)));}else if(d>=0.){
+    switch mode {case 15u:{color=energyBand(textureLoad(fieldTex,p,0).x);}case 16u:{color=energyBand(textureLoad(fieldTex,p,0).y);}
+      case 17u:{color=band(gatherGI(p,d,g).y);}case 19u:{color=energyBand(gatherGI(p,d,g).z);}
+      case 24u:{let pos=cam.eye.xyz+d*frameRay(p);let n=unOct(g.xy);if(residentSlot(surfaceKey(pos,n))!=CACHE_MISS){color=energyBand(surfaceCache(pos,n));}else{color=rgb(0x30343bu);}}
+      case 25u:{color=energyBand(gatherGI(p,d,g).x);}case 26u:{let v=variance(textureLoad(fieldTex,p,0));color=band(v/(v+.12));}default:{}}
+  }textureStore(screen,p,vec4f(color,1.));
 }
 
 fn idColor(id:u32)->vec3f{
@@ -235,8 +243,8 @@ fn inspectColor(h:Hit,rd:vec3f)->vec3f{
   let n=normal(h,rd);
   if(mode==2u){return .5+.5*n;}
   if(mode==4u){
-    let probe=dot(reflect(rd,n),normalize(vec3f(.30,1.,.17)));
-    return vec3f(mix(.065,.94,smoothstep(-.23,.23,sin(47.124*probe))));
+    let cosine=dot(reflect(rd,n),normalize(vec3f(.30,1.,.17)));
+    return vec3f(mix(.065,.94,smoothstep(-.23,.23,sin(47.124*cosine))));
   }
   let key=normalize(vec3f(.38,.83,-.41));
   var gray=.53+.30*dot(n,key)+.10*max(0.,dot(n,-rd));
@@ -253,7 +261,7 @@ fn inspectColor(h:Hit,rd:vec3f)->vec3f{
 @compute @workgroup_size(8,8) fn inspect(@builtin(global_invocation_id) id:vec3u){
   if(any(id.xy>=cam.size.xy)){return;}
   let rd=ray((vec2f(id.xy)+.5)/vec2f(cam.size.xy));
-  let h=trace(cam.eye.xyz,rd,cam.eye.w,false);
+  let h=traceTransport(cam.eye.xyz,rd,cam.eye.w,false);
   textureStore(screen,id.xy,vec4f(inspectColor(h,rd),1.));
 }
 
@@ -262,6 +270,7 @@ fn band(t:f32)->vec3f{
   let x=2.*clamp(t,0.,1.);
   return mix(mix(rgb(0x232444u),rgb(0x16c7aeu),min(x,1.)),rgb(0xffd75eu),max(x-1.,0.));
 }
+fn energyBand(l:f32)->vec3f{return band(l/(.65+l));}
 const FAMILY=array<u32,20>(0xaab3c2u,0xf6ae4bu,0xf6ae4bu,0x3fcddbu,0xf87399u,
   0x8a90f5u,0x51cea1u,0xaab3c2u,0xaab3c2u,0xaab3c2u,0xf3e06cu,0xc57bedu,
   0x3fcddbu,0x7dbaeau,0xf87399u,0xc9eb82u,0xf07c56u,0xf07c56u,0x78af58u,0xdb91acu);
@@ -306,13 +315,7 @@ fn detailColor(h:Hit,rd:vec3f,mode:u32)->vec3f{
       if(mode==22u){let g=vec3u(modulo(h.cell+8*cam.ring.xyz,4718592));return idColor((g.x*73856093u)^(g.y*19349663u)^(g.z*83492791u));}
       return rgb(select(select(0x22dfb1u,0xffd166u,h.q.y>s.h.y-.32),0x658cffu,h.q.y<.32-s.h.y));
     }
-    default:{
-      if(k==8u){return band(0.);} // Emission is neither direct nor probe light.
-      let n=normal(h,rd);
-      var c=vec2f(0.);if(k!=7u){c=caustic(p,n);}
-      if(mode==15u){return band((sunRadiance(p,n,-rd)+lamps(p,n,vec2f(.5),16u)+c.x)/1.5);}
-      return band((.62*indirect(p,n)+c.y)/.5);
-    }
+    default:{return rgb(0x181818u);}
   }
 }
 @compute @workgroup_size(8,8) fn inspectDetail(@builtin(global_invocation_id) id:vec3u){
@@ -321,27 +324,6 @@ fn detailColor(h:Hit,rd:vec3f,mode:u32)->vec3f{
   let h=trace(cam.eye.xyz,rd,cam.eye.w,false);
   textureStore(screen,id.xy,vec4f(detailColor(h,rd,u32(cam.options.x)),1.));
 }
-// Match the gameplay G-buffer without evaluating light that these views never read.
-@compute @workgroup_size(8,8) fn inspectSurface(@builtin(global_invocation_id) id:vec3u){
-  if(any(id.xy>=cam.size.xy)){return;}
-  let rd=ray((vec2f(id.xy)+.5)/vec2f(cam.size.xy));
-  let h=trace(cam.eye.xyz,rd,cam.eye.w,false);
-  if(h.word==0u){writeSurface(id.xy,Sample(vec2f(0.),-rd,-h.t,-1.,0.));return;}
-  writeSurface(id.xy,Sample(vec2f(0.),normal(h,rd),h.t,shapes[h.op].c.w,0.));
-}
-@compute @workgroup_size(8,8) fn inspectScreen(@builtin(global_invocation_id) id:vec3u){
-  if(any(id.xy>=cam.size.xy)){return;}
-  let p=vec2i(id.xy);let c=pixel(p);let n=unOct(c.zw);let mode=u32(cam.options.x);
-  var color=rgb(0x181818u);
-  if(mode==18u){color=rgb(select(0x30343bu,0xf6ae4bu,extraSamples(p,c,n)));}
-  else if(c.y>=0.){
-    var ao=vec3f(1.,0.,1.);
-    if(textureLoad(lightTerms,p,0).w!=8.){ao=filteredAO(p,c,n);}
-    color=band(select(1.-ao.x,ao.y/.08,mode==19u));
-  }
-  textureStore(screen,p,vec4f(color,1.));
-}
-
 // One exact optical-center ray, with camera-local f32 data and integer ownership.
 @group(0) @binding(20) var<storage,read_write> center:array<vec4u,5>;
 @compute @workgroup_size(1) fn centerProbe(){

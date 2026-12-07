@@ -49,7 +49,7 @@ function world(word){
     const locked=(x,y,z,d)=>{
       const f=FACE[d];return sample(sides[d],o[0]+x+f[0],o[1]+y+f[1],o[2]+z+f[2]);
     };
-    const values=yield*structuralWave({lengths,locked,seed:word,origin:o,weights:prior(macro),volumeAt:macro.volumeAt,clearSky:macro.clearSky,stats,boundary:mask!==7,active:activeSites,prelocked});
+    const values=yield*structuralWave({lengths,locked,seed:word,origin:o,weights:prior(macro),volumeAt:macro.volumeAt,stats,boundary:mask!==7,skeleton:dim(mask)<=1,active:activeSites,prelocked});
     const result={o,n:lengths,values};cache.put(key,result);
     stats.stages[dim(mask)]++;yield;return result;
   }
