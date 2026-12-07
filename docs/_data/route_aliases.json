@@ -1,5 +1,5 @@
 [
-  { "from": "/benchmarks/", "to": "/gyms/", "pages": { "": "en", "wfc-spatial/": "en", "wfc-spatial/zh/": "zh-CN", "wfc-spatial/runner.html": "en" } },
+  { "from": "/benchmarks/", "to": "/gyms/", "pages": { "": "en" } },
   { "from": "/zh/benchmarks/", "to": "/zh/gyms/", "pages": { "": "zh-CN" } },
   { "from": "/tools/ai-benchmark/", "to": "/tools/ai-model-scout/", "pages": { "": "en", "zh/": "zh-CN" }, "assets": { "benchmark.css": "scout.css", "benchmark.mjs": "scout.mjs" } },
   { "from": "/tools/benchmark-data-audit/", "to": "/tools/evaluation-dataset-audit/", "pages": { "": "en", "zh/": "zh-CN" } }

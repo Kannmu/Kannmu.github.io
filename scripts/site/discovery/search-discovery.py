@@ -166,7 +166,7 @@ def changed_routes(changes, sitemap):
             routes.update(HUBS.values())
         elif name == "docs/_data/gyms.yml":
             routes.update(("/gyms/", "/zh/gyms/"))
-        elif name == "docs/_includes/wfc-spatial.html" or name == "docs/_data/wfc_runs.json":
+        elif name == "docs/_layouts/gym.html":
             routes.update(("/gyms/wfc-spatial/", "/gyms/wfc-spatial/zh/"))
         elif name.startswith("docs/_posts/"):
             slug = PurePosixPath(name).stem[11:]

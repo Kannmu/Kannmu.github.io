@@ -1,805 +1,125 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://kannmu.top/benchmarks/wfc-spatial/spec/schema.json",
-  "title": "WFC-Spatial 1.0 public contracts",
-  "description": "Validate a message against its named $defs entry. Grid order is width, depth, floors. World vectors use X,Y,Z metres, Y up.",
+  "$id": "https://kannmu.top/gyms/wfc-spatial/spec/schema.json",
+  "title": "WFCSpatialGym protocol",
+  "description": "Validate against the named $defs entry. Distances use metres; angles use degrees; x is east, y up, z south. Null indicates an inapplicable or unmeasurable signal.",
   "$defs": {
+    "seed": {"oneOf": [{"type": "string", "pattern": "^-?[0-9]{1,128}$"}, {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}]},
+    "ratio": {"type": "number", "minimum": 0, "maximum": 1},
+    "nullableRatio": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+    "nullableDistance": {"type": ["number", "null"], "minimum": 0},
+    "vector": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+    "cellId": {"type": "string", "pattern": "^-?[0-9]+,-?[0-9]+,[0-9]+$"},
+    "task": {"enum": ["goal_navigation", "spatial_memory_return", "active_mapping", "perspective_reasoning", "visual_relocalization", "shortcut_discovery"]},
+    "channels": {"type": "array", "uniqueItems": true, "items": {"enum": ["rgb", "multi_cam", "depth", "normal", "semantic", "odometry"]}},
+    "angles": {"type": "array", "minItems": 1, "maxItems": 12, "items": {"type": "number", "minimum": -180, "maximum": 180}},
+    "rewardPreset": {"enum": ["outcome_only", "dense_pbrs", "exploration_curiosity"]},
+    "curriculum": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "grid": {"type": "array", "minItems": 3, "items": false, "prefixItems": [{"type": "integer", "minimum": 3, "maximum": 24}, {"type": "integer", "minimum": 3, "maximum": 24}, {"type": "integer", "minimum": 1, "maximum": 8}]},
+        "extent": {"enum": ["bounded", "unbounded"]},
+        "topology": {"type": "object", "additionalProperties": false, "properties": {"loop_ratio": {"$ref": "#/$defs/ratio"}, "dead_end_ratio": {"$ref": "#/$defs/ratio"}, "atrium_ratio": {"type": "number", "minimum": 0, "maximum": 0.4}, "vertical_connectivity": {"$ref": "#/$defs/ratio"}}},
+        "geometry": {"type": "object", "additionalProperties": false, "properties": {"occlusion_density": {"$ref": "#/$defs/ratio"}, "partition_density": {"$ref": "#/$defs/ratio"}}},
+        "visual": {"type": "object", "additionalProperties": false, "properties": {"aliasing": {"$ref": "#/$defs/ratio"}, "landmark_density": {"$ref": "#/$defs/ratio"}, "light_azimuth": {"type": "number"}}},
+        "sensor": {"type": "object", "additionalProperties": false, "properties": {"res": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 16, "maximum": 1280}, "description": "The product of dimensions cannot exceed 1048576."}, "fov": {"type": "number", "minimum": 30, "maximum": 120}, "noise_std": {"$ref": "#/$defs/ratio"}}}
+      }
+    },
     "config": {
-      "type": "object",
+      "type": "object", "additionalProperties": false,
       "properties": {
-        "v": {
-          "enum": [
-            "1.0"
-          ],
-          "default": "1.0"
-        },
-        "task": {
-          "enum": [
-            "nav_goal",
-            "path_integration",
-            "map_recon",
-            "perspective_qa",
-            "vertical_nav",
-            "sensor_degraded"
-          ],
-          "default": "nav_goal"
-        },
-        "seed": {
-          "oneOf": [
-            {
-              "type": "string",
-              "pattern": "^-?[0-9]+$"
-            },
-            {
-              "type": "integer",
-              "minimum": -9007199254740991,
-              "maximum": 9007199254740991
-            }
-          ],
-          "default": "42091"
-        },
-        "grid": {
-          "type": "array",
-          "prefixItems": [
-            {
-              "type": "integer",
-              "minimum": 3,
-              "maximum": 16
-            },
-            {
-              "type": "integer",
-              "minimum": 3,
-              "maximum": 16
-            },
-            {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 6
-            }
-          ],
-          "minItems": 3,
-          "maxItems": 3,
-          "default": [
-            6,
-            6,
-            3
-          ]
-        },
-        "topo": {
-          "enum": [
-            "acyclic",
-            "loop-closure"
-          ],
-          "default": "acyclic"
-        },
-        "extent": {
-          "enum": [
-            "bounded",
-            "unbounded"
-          ],
-          "default": "bounded"
-        },
-        "difficulty": {
-          "enum": [
-            "easy",
-            "standard",
-            "hard"
-          ],
-          "default": "standard"
-        },
-        "loops": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 16,
-          "default": 2
-        },
-        "min_cycle": {
-          "type": "integer",
-          "minimum": 4,
-          "maximum": 64,
-          "default": 6
-        },
-        "preset": {
-          "enum": [
-            "semantic",
-            "neutral",
-            "metric"
-          ],
-          "default": "semantic"
-        },
-        "action": {
-          "enum": [
-            "discrete",
-            "continuous"
-          ],
-          "default": "discrete"
-        },
-        "obs": {
-          "type": "array",
-          "items": {
-            "enum": [
-              "rgb",
-              "multi_cam",
-              "depth",
-              "normal",
-              "semantic",
-              "step_index",
-              "collision",
-              "odometry",
-              "task_prompt"
-            ]
-          },
-          "minItems": 0,
-          "maxItems": 9,
-          "uniqueItems": true,
-          "default": [
-            "rgb",
-            "collision",
-            "step_index",
-            "task_prompt"
-          ]
-        },
-        "res": {
-          "type": "array",
-          "prefixItems": [
-            {
-              "type": "integer",
-              "minimum": 64,
-              "maximum": 640
-            },
-            {
-              "type": "integer",
-              "minimum": 64,
-              "maximum": 512
-            }
-          ],
-          "minItems": 2,
-          "maxItems": 2,
-          "default": [
-            384,
-            384
-          ]
-        },
-        "fov": {
-          "type": "number",
-          "minimum": 25,
-          "maximum": 120,
-          "default": 76
-        },
-        "pitch": {
-          "type": "number",
-          "minimum": -60,
-          "maximum": 60,
-          "default": 0
-        },
-        "camera_height": {
-          "type": "number",
-          "minimum": 0.55,
-          "maximum": 2.1,
-          "default": 1.45
-        },
-        "near": {
-          "type": "number",
-          "minimum": 0.02,
-          "maximum": 0.5,
-          "default": 0.08
-        },
-        "far": {
-          "type": "number",
-          "minimum": 12,
-          "maximum": 96,
-          "default": 54
-        },
-        "camera_angles": {
-          "type": "array",
-          "items": {
-            "type": "number",
-            "minimum": -360,
-            "maximum": 360
-          },
-          "minItems": 1,
-          "maxItems": 8,
-          "default": [
-            0,
-            -90,
-            90,
-            180
-          ]
-        },
-        "turn": {
-          "enum": [
-            30,
-            45,
-            90
-          ],
-          "default": 90
-        },
-        "backward": {
-          "type": "boolean",
-          "default": false
-        },
-        "noise": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 2,
-          "default": 0
-        },
-        "budget": {
-          "type": "integer",
-          "minimum": 4,
-          "maximum": 4096,
-          "default": 128
-        },
-        "radius": {
-          "type": "number",
-          "minimum": 0.05,
-          "maximum": 2,
-          "default": 0.9
-        },
-        "batch_mode": {
-          "type": "boolean",
-          "default": false
-        },
-        "embed_frames": {
-          "type": "boolean",
-          "default": false
-        }
+        "seed": {"$ref": "#/$defs/seed"}, "task": {"$ref": "#/$defs/task"},
+        "task_options": {"type": "object", "additionalProperties": false, "properties": {"mode": {"enum": ["single", "ordered", "atrium", "estimate", "return"]}}},
+        "curriculum": {"$ref": "#/$defs/curriculum"}, "action_mode": {"enum": ["continuous", "discrete", "realtime"]},
+        "budget": {"type": "integer", "minimum": 1, "maximum": 100000}, "channels": {"$ref": "#/$defs/channels"},
+        "camera_angles": {"$ref": "#/$defs/angles"}, "max_beacons": {"type": "integer", "minimum": 0, "maximum": 64},
+        "slide": {"type": "boolean"}, "odometry": {"enum": ["none", "perfect", "noisy"]}, "reward_spec": {"$ref": "#/$defs/rewardPreset"},
+        "reward_weights": {"type": "object", "maxProperties": 128, "propertyNames": {"pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*){0,3}$", "maxLength": 100}, "additionalProperties": {"type": "number", "minimum": -1000000, "maximum": 1000000}}
       },
-      "required": [],
-      "additionalProperties": false
+      "allOf": [
+        {"if": {"properties": {"task": {"const": "goal_navigation"}}}, "then": {"properties": {"task_options": {"properties": {"mode": {"enum": ["single", "ordered", "atrium"]}}}}}},
+        {"if": {"required": ["task"], "properties": {"task": {"enum": ["spatial_memory_return", "visual_relocalization"]}}}, "then": {"properties": {"task_options": {"properties": {"mode": {"enum": ["estimate", "return"]}}}}}},
+        {"if": {"required": ["task"], "properties": {"task": {"enum": ["active_mapping", "perspective_reasoning", "shortcut_discovery"]}}}, "then": {"properties": {"task_options": {"maxProperties": 0}}}}
+      ]
     },
-    "observation": {
-      "type": "object",
-      "properties": {
-        "rgb": {
-          "type": "string",
-          "pattern": "^data:image/png;base64,"
-        },
-        "depth": {
-          "type": "string",
-          "pattern": "^data:image/png;base64,"
-        },
-        "semantic": {
-          "type": "string",
-          "pattern": "^data:image/png;base64,"
-        },
-        "normal": {
-          "type": "string",
-          "pattern": "^data:image/png;base64,"
-        },
-        "multi_cam": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "^data:image/png;base64,"
-          },
-          "minItems": 1,
-          "maxItems": 8
-        },
-        "step_index": {
-          "type": "integer"
-        },
-        "remaining": {
-          "type": "integer"
-        },
-        "collision": {
-          "type": "boolean",
-          "default": false
-        },
-        "odometry": {
-          "type": "object",
-          "properties": {
-            "position": {
-              "type": "array",
-              "items": {
-                "type": "number"
-              },
-              "minItems": 3,
-              "maxItems": 3
-            },
-            "heading": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "position",
-            "heading"
-          ],
-          "additionalProperties": false
-        },
-        "task_prompt": {
-          "type": "object",
-          "properties": {
-            "task": {
-              "enum": [
-                "nav_goal",
-                "path_integration",
-                "map_recon",
-                "perspective_qa",
-                "vertical_nav",
-                "sensor_degraded"
-              ]
-            },
-            "text": {
-              "type": "string"
-            },
-            "target": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "min_nodes": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 4096
-            },
-            "answer_format": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "task",
-            "text",
-            "target",
-            "min_nodes",
-            "answer_format"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "required": [],
-      "additionalProperties": false
-    },
+    "reset": {"type": "object", "additionalProperties": false, "properties": {"seed": {"$ref": "#/$defs/seed"}, "curriculum": {"$ref": "#/$defs/curriculum"}}},
+    "distance": {"type": "number", "minimum": -6, "maximum": 6},
+    "strafe": {"type": "number", "minimum": -3, "maximum": 3},
+    "yaw": {"type": "number", "minimum": -180, "maximum": 180},
+    "pitch": {"type": "number", "minimum": -60, "maximum": 60},
+    "discreteAlias": {"enum": ["MOVE_FORWARD", "MOVE_BACKWARD", "TURN_LEFT", "TURN_RIGHT", "LOOK_UP", "LOOK_DOWN"]},
     "action": {
       "oneOf": [
-        {
-          "enum": [
-            "MOVE_FORWARD",
-            "MOVE_BACKWARD",
-            "TURN_LEFT",
-            "TURN_RIGHT",
-            "LOOK_UP",
-            "LOOK_DOWN",
-            "STOP"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "type": {
-              "enum": [
-                "MOVE_FORWARD",
-                "MOVE_BACKWARD",
-                "TURN_LEFT",
-                "TURN_RIGHT",
-                "LOOK_UP",
-                "LOOK_DOWN",
-                "STOP"
-              ]
-            }
-          },
-          "required": [
-            "type"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "type": {
-              "const": "SUBMIT_ANSWER"
-            },
-            "answer": {
-              "$ref": "#/$defs/answer"
-            }
-          },
-          "required": [
-            "type",
-            "answer"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "linear_velocity": {
-              "type": "number",
-              "minimum": -6,
-              "maximum": 6
-            },
-            "angular_velocity": {
-              "type": "number",
-              "minimum": -360,
-              "maximum": 360
-            },
-            "pitch_delta": {
-              "type": "number",
-              "minimum": -60,
-              "maximum": 60
-            },
-            "dt": {
-              "type": "number",
-              "minimum": 0.001,
-              "maximum": 1
-            }
-          },
-          "required": [
-            "linear_velocity",
-            "angular_velocity",
-            "pitch_delta",
-            "dt"
-          ],
-          "additionalProperties": false
-        }
+        {"type": "object", "additionalProperties": false, "required": ["type", "distance"], "properties": {"type": {"const": "MOVE"}, "distance": {"$ref": "#/$defs/distance"}, "strafe": {"$ref": "#/$defs/strafe"}}},
+        {"type": "object", "additionalProperties": false, "required": ["type", "yaw"], "properties": {"type": {"const": "ROTATE"}, "yaw": {"$ref": "#/$defs/yaw"}, "pitch": {"$ref": "#/$defs/pitch"}}},
+        {"type": "object", "additionalProperties": false, "required": ["type", "distance"], "properties": {"type": {"const": "MOVE_AND_LOOK"}, "distance": {"$ref": "#/$defs/distance"}, "strafe": {"$ref": "#/$defs/strafe"}, "yaw": {"$ref": "#/$defs/yaw"}, "pitch": {"$ref": "#/$defs/pitch"}}},
+        {"type": "object", "additionalProperties": false, "required": ["type", "angles"], "properties": {"type": {"const": "LOOK_AT"}, "angles": {"$ref": "#/$defs/angles"}}},
+        {"type": "object", "additionalProperties": false, "required": ["type"], "properties": {"type": {"const": "PLACE_BEACON"}, "label": {"type": "string", "maxLength": 48, "pattern": "^[^\\u0000-\\u001f\\u007f]*$"}}},
+        {"type": "object", "additionalProperties": false, "required": ["type", "answer"], "properties": {"type": {"const": "SUBMIT"}, "answer": {"type": "object", "description": "See the named task answer definitions; omitted fields receive failing assertions."}}},
+        {"type": "object", "additionalProperties": false, "required": ["type"], "properties": {"type": {"const": "STOP"}}},
+        {"type": "object", "additionalProperties": false, "required": ["type", "vx", "vz", "vyaw", "vpitch", "dt"], "properties": {"type": {"const": "VELOCITY"}, "vx": {"type": "number", "minimum": -12, "maximum": 12}, "vz": {"type": "number", "minimum": -12, "maximum": 12}, "vyaw": {"type": "number", "minimum": -3600, "maximum": 3600}, "vpitch": {"type": "number", "minimum": -3600, "maximum": 3600}, "dt": {"type": "number", "minimum": 0, "maximum": 0.1}}},
+        {"type": "object", "additionalProperties": false, "required": ["type"], "properties": {"type": {"$ref": "#/$defs/discreteAlias"}}},
+        {"anyOf": [{"$ref": "#/$defs/discreteAlias"}, {"const": "STOP"}, {"const": "PLACE_BEACON"}]}
       ]
     },
-    "answer": {
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": {
-            "vector": {
-              "type": "array",
-              "items": {
-                "type": "number"
-              },
-              "minItems": 3,
-              "maxItems": 3
-            },
-            "heading": {
-              "type": "number",
-              "minimum": -360,
-              "maximum": 360
-            }
-          },
-          "required": [
-            "vector",
-            "heading"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "nodes": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "at": {
-                    "type": "array",
-                    "items": {
-                      "type": "number"
-                    },
-                    "minItems": 3,
-                    "maxItems": 3
-                  },
-                  "type": {
-                    "enum": [
-                      "dead-end",
-                      "corner",
-                      "straight",
-                      "junction",
-                      "cross"
-                    ]
-                  },
-                  "landmark": {
-                    "type": [
-                      "string",
-                      "null"
-                    ]
-                  }
-                },
-                "required": [
-                  "at",
-                  "type",
-                  "landmark"
-                ],
-                "additionalProperties": false
-              },
-              "minItems": 0,
-              "maxItems": 4096
-            },
-            "edges": {
-              "type": "array",
-              "items": {
-                "type": "array",
-                "prefixItems": [
-                  {
-                    "type": "array",
-                    "items": {
-                      "type": "number"
-                    },
-                    "minItems": 3,
-                    "maxItems": 3
-                  },
-                  {
-                    "type": "array",
-                    "items": {
-                      "type": "number"
-                    },
-                    "minItems": 3,
-                    "maxItems": 3
-                  }
-                ],
-                "minItems": 2,
-                "maxItems": 2
-              },
-              "minItems": 0,
-              "maxItems": 16384
-            }
-          },
-          "required": [
-            "nodes",
-            "edges"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "answer": {
-              "enum": [
-                "above",
-                "below",
-                "level"
-              ]
-            }
-          },
-          "required": [
-            "answer"
-          ],
-          "additionalProperties": false
-        }
-      ]
-    },
-    "report": {
-      "type": "object",
+    "memoryAnswer": {"type": "object", "additionalProperties": false, "properties": {"vector": {"$ref": "#/$defs/vector"}, "bearing_deg": {"type": "number"}, "elevation_deg": {"type": "number"}, "floor": {"type": "integer"}}},
+    "relocalizationAnswer": {"type": "object", "additionalProperties": false, "properties": {"position": {"$ref": "#/$defs/vector"}, "yaw": {"type": "number"}, "pitch": {"type": "number"}}},
+    "perspectiveAnswer": {"type": "object", "additionalProperties": false, "properties": {"occluded": {"type": "boolean"}, "elevation_m": {"type": "number"}, "bearing_deg": {"type": "number"}, "geodesic_m": {"type": "number", "minimum": 0}, "turns": {"type": "integer", "minimum": 0}, "other_view_bearing_deg": {"type": "number"}, "other_view_occluded": {"type": "boolean"}}},
+    "nodeId": {"type": "string", "minLength": 1, "maxLength": 64},
+    "mappingAnswer": {
+      "type": "object", "additionalProperties": false,
       "properties": {
-        "benchmark_version": {
-          "type": "string"
-        },
-        "config_hash": {
-          "type": "string"
-        },
-        "trace_sha256": {
-          "type": "string"
-        },
-        "seed": {
-          "type": "string"
-        },
-        "timestamp": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "steps": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 4096
-        },
-        "reason": {
-          "enum": [
-            "STOP",
-            "SUBMIT_ANSWER",
-            "BUDGET",
-            "EVALUATE"
-          ]
-        },
-        "task": {
-          "enum": [
-            "nav_goal",
-            "path_integration",
-            "map_recon",
-            "perspective_qa",
-            "vertical_nav",
-            "sensor_degraded"
-          ]
-        },
-        "metrics": {
-          "type": "object",
-          "properties": {
-            "SR": {
-              "type": [
-                "number",
-                "null"
-              ]
-            },
-            "SPL": {
-              "type": [
-                "number",
-                "null"
-              ]
-            },
-            "DTG": {
-              "type": [
-                "number",
-                "null"
-              ]
-            },
-            "L_star_m": {
-              "type": [
-                "number",
-                "null"
-              ]
-            },
-            "path_length_m": {
-              "type": [
-                "number",
-                "null"
-              ]
-            },
-            "collision_rate": {
-              "type": [
-                "number",
-                "null"
-              ]
-            },
-            "exploration_coverage": {
-              "type": [
-                "number",
-                "null"
-              ]
-            },
-            "backtrack_efficiency": {
-              "type": [
-                "number",
-                "null"
-              ]
-            },
-            "position_error_m": {
-              "type": [
-                "number",
-                "null"
-              ]
-            },
-            "heading_error_deg": {
-              "type": [
-                "number",
-                "null"
-              ]
-            },
-            "topology_precision": {
-              "type": [
-                "number",
-                "null"
-              ]
-            },
-            "topology_recall": {
-              "type": [
-                "number",
-                "null"
-              ]
-            },
-            "topology_f1": {
-              "type": [
-                "number",
-                "null"
-              ]
-            },
-            "qa_accuracy": {
-              "type": [
-                "number",
-                "null"
-              ]
-            }
-          },
-          "required": [
-            "SR",
-            "SPL",
-            "DTG",
-            "L_star_m",
-            "path_length_m",
-            "collision_rate",
-            "exploration_coverage",
-            "backtrack_efficiency",
-            "position_error_m",
-            "heading_error_deg",
-            "topology_precision",
-            "topology_recall",
-            "topology_f1",
-            "qa_accuracy"
-          ],
-          "additionalProperties": false
-        },
-        "truth": {
-          "type": "object",
-          "properties": {
-            "start": {
-              "type": "string"
-            },
-            "goal": {
-              "type": "string"
-            },
-            "expected": {
-              "type": [
-                "object",
-                "null"
-              ]
-            },
-            "optimal_route": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              },
-              "minItems": 0
-            }
-          },
-          "required": [
-            "start",
-            "goal",
-            "expected",
-            "optimal_route"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "required": [
-        "benchmark_version",
-        "config_hash",
-        "trace_sha256",
-        "seed",
-        "timestamp",
-        "steps",
-        "reason",
-        "task",
-        "metrics",
-        "truth"
-      ],
-      "additionalProperties": false
+        "nodes": {"type": "array", "maxItems": 1024, "items": {"type": "object", "additionalProperties": false, "required": ["id", "position", "type"], "properties": {"id": {"$ref": "#/$defs/nodeId"}, "position": {"$ref": "#/$defs/vector"}, "type": {"$ref": "#/$defs/nodeId"}, "landmark": {"anyOf": [{"$ref": "#/$defs/nodeId"}, {"type": "null"}]}}}},
+        "edges": {"type": "array", "maxItems": 2048, "items": {"type": "object", "additionalProperties": false, "required": ["from", "to", "vertical"], "properties": {"from": {"$ref": "#/$defs/nodeId"}, "to": {"$ref": "#/$defs/nodeId"}, "vertical": {"type": "boolean"}}}}
+      }
+    },
+    "frame": {
+      "type": "object", "additionalProperties": false, "required": ["channel", "width", "height", "encoding", "data"],
+      "properties": {
+        "channel": {"enum": ["rgb", "normal", "semantic", "depth"]}, "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
+        "encoding": {"enum": ["rgb8-base64", "u16le-base64"]}, "data": {"type": "string", "contentEncoding": "base64"},
+        "near_m": {"type": "number"}, "far_m": {"type": "number"}, "no_hit": {"const": 65535}, "quantization_max": {"const": 65534},
+        "distance": {"const": "euclidean"}, "id_order": {"const": "r+256g+65536b"}, "normal_space": {"const": "camera"}, "decode": {"const": "unorm8-signed"},
+        "yaw_offset_deg": {"$ref": "#/$defs/yaw"}
+      }
+    },
+    "observation": {
+      "type": "object", "additionalProperties": false, "required": ["task_prompt", "phase", "step_index", "collision", "beacons_remaining"],
+      "properties": {
+        "task_prompt": {"type": "object", "required": ["task", "text", "text_zh", "phase", "answer_format"]},
+        "phase": {"type": ["string", "null"]}, "step_index": {"type": "integer", "minimum": 0}, "collision": {"type": "boolean"}, "beacons_remaining": {"type": "integer", "minimum": 0},
+        "rgb": {"$ref": "#/$defs/frame"}, "depth": {"$ref": "#/$defs/frame"}, "normal": {"$ref": "#/$defs/frame"}, "semantic": {"$ref": "#/$defs/frame"},
+        "multi_cam": {"type": "array", "maxItems": 12, "items": {"$ref": "#/$defs/frame"}},
+        "odometry": {"type": ["object", "null"], "additionalProperties": false, "required": ["strafe_m", "forward_m", "vertical_m", "yaw_deg", "pitch_deg"], "properties": {"strafe_m": {"type": "number"}, "forward_m": {"type": "number"}, "vertical_m": {"type": "number"}, "yaw_deg": {"type": "number"}, "pitch_deg": {"type": "number"}}}
+      }
+    },
+    "assertion": {
+      "type": "object", "additionalProperties": false, "required": ["id", "passed", "value", "target", "error", "tolerance", "score_0_1"],
+      "properties": {"id": {"type": "string"}, "passed": {"type": "boolean"}, "value": {}, "target": {}, "error": {"type": ["number", "null"]}, "tolerance": {"type": ["number", "null"]}, "score_0_1": {"$ref": "#/$defs/ratio"}}
+    },
+    "telemetry": {
+      "type": "object", "required": ["step_index", "pose_gt", "kinematics", "navigation", "perception", "exploration", "events", "subgoals", "reward_breakdown"],
+      "properties": {
+        "step_index": {"type": "integer", "minimum": 0},
+        "pose_gt": {"type": "object", "required": ["x", "y", "z", "yaw", "pitch", "floor", "cell_id"], "properties": {"x": {"type": "number"}, "y": {"type": "number"}, "z": {"type": "number"}, "yaw": {"type": "number"}, "pitch": {"type": "number"}, "floor": {"type": "integer"}, "cell_id": {"anyOf": [{"$ref": "#/$defs/cellId"}, {"type": "null"}]}}},
+        "kinematics": {"type": "object", "required": ["requested_dist_m", "actual_dist_m", "efficiency_ratio", "collided", "collision_normal", "collision_point", "floor_changed", "entered_cells", "path_length_total_m"], "properties": {"requested_dist_m": {"type": "number", "minimum": 0}, "actual_dist_m": {"type": "number", "minimum": 0}, "efficiency_ratio": {"$ref": "#/$defs/nullableRatio"}, "collided": {"type": "boolean"}, "collision_normal": {"anyOf": [{"$ref": "#/$defs/vector"}, {"type": "null"}]}, "collision_point": {"anyOf": [{"$ref": "#/$defs/vector"}, {"type": "null"}]}, "floor_changed": {"type": "boolean"}, "entered_cells": {"type": "array", "items": {"$ref": "#/$defs/cellId"}}, "path_length_total_m": {"type": "number", "minimum": 0}}},
+        "navigation": {"type": "object", "required": ["geodesic_dist_m", "geodesic_delta_m", "euclidean_dist_m", "elevation_diff_m", "progress_ratio", "optimal_remaining_m"], "properties": {"geodesic_dist_m": {"$ref": "#/$defs/nullableDistance"}, "geodesic_delta_m": {"type": ["number", "null"]}, "euclidean_dist_m": {"$ref": "#/$defs/nullableDistance"}, "elevation_diff_m": {"type": ["number", "null"]}, "progress_ratio": {"type": ["number", "null"], "minimum": 0, "maximum": 1}, "optimal_remaining_m": {"$ref": "#/$defs/nullableDistance"}}},
+        "perception": {"type": "object", "required": ["target_in_los", "target_in_fov", "target_visible_pixel_ratio", "target_visible_pixels", "visibility_sample_count", "first_sighting_this_step", "visible_cells_count", "new_visible_cells"], "properties": {"target_in_los": {"type": ["boolean", "null"]}, "target_in_fov": {"type": ["boolean", "null"]}, "target_visible_pixel_ratio": {"$ref": "#/$defs/nullableRatio"}, "target_visible_pixels": {"type": ["integer", "null"], "minimum": 0}, "visibility_sample_count": {"type": "integer", "minimum": 1728}, "first_sighting_this_step": {"type": "boolean"}, "visible_cells_count": {"type": "integer", "minimum": 0}, "new_visible_cells": {"type": "integer", "minimum": 0}, "views": {"type": "array", "maxItems": 13, "items": {"type": "object", "required": ["yaw_offset_deg", "target_in_fov", "target_visible_pixels"], "properties": {"yaw_offset_deg": {"$ref": "#/$defs/yaw"}, "target_in_fov": {"type": ["boolean", "null"]}, "target_visible_pixels": {"type": ["integer", "null"], "minimum": 0}}}}}},
+        "exploration": {"type": "object", "required": ["new_cells_discovered", "new_area_m2", "total_unique_cells", "frontier_cells_remaining", "revisit_streak", "oscillation_penalty", "loop_closed_this_step"], "properties": {"new_cells_discovered": {"type": "integer", "minimum": 0}, "new_area_m2": {"type": "number", "minimum": 0}, "total_unique_cells": {"type": "integer", "minimum": 0}, "frontier_cells_remaining": {"type": "integer", "minimum": 0}, "revisit_streak": {"type": "integer", "minimum": 0}, "oscillation_penalty": {"type": "number", "minimum": 0}, "loop_closed_this_step": {"type": "boolean"}}},
+        "subgoals": {"type": "object", "required": ["completed", "total", "just_completed"], "properties": {"completed": {"type": "integer", "minimum": 0}, "total": {"type": "integer", "minimum": 0}, "just_completed": {"type": "boolean"}}},
+        "events": {"type": "array", "items": {"type": "string"}}, "verification": {"type": "array", "items": {"$ref": "#/$defs/assertion"}},
+        "reward_breakdown": {"type": "object", "additionalProperties": {"type": "number"}}
+      }
     },
     "step": {
-      "type": "object",
-      "properties": {
-        "observation": {
-          "$ref": "#/$defs/observation"
-        },
-        "done": {
-          "type": "boolean",
-          "default": false
-        },
-        "info": {
-          "type": "object",
-          "properties": {
-            "status": {
-              "enum": [
-                "RUNNING",
-                "FINISHED"
-              ]
-            }
-          },
-          "required": [
-            "status"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "required": [
-        "observation",
-        "done",
-        "info"
-      ],
-      "additionalProperties": false
-    }
-  },
-  "anyOf": [
-    {
-      "$ref": "#/$defs/config"
+      "type": "object", "additionalProperties": false, "required": ["observation", "reward", "terminated", "truncated", "telemetry", "info"],
+      "properties": {"observation": {"$ref": "#/$defs/observation"}, "reward": {"type": "number"}, "terminated": {"type": "boolean"}, "truncated": {"type": "boolean"}, "telemetry": {"$ref": "#/$defs/telemetry"}, "info": {"type": "object", "required": ["reason"], "properties": {"reason": {"enum": [null, "stop", "submit", "budget"]}}}}
     },
-    {
-      "$ref": "#/$defs/action"
+    "snapshot": {
+      "type": "object", "required": ["config", "task", "pose", "state", "beacons", "stepIndex", "terminated", "truncated", "telemetry", "generatedChunks", "reward", "odometry", "scan", "reason"],
+      "properties": {"config": {"$ref": "#/$defs/config"}, "task": {"type": "object"}, "pose": {"type": "object"}, "state": {"type": "object"}, "beacons": {"type": "array", "maxItems": 64}, "stepIndex": {"type": "integer", "minimum": 0}, "terminated": {"type": "boolean"}, "truncated": {"type": "boolean"}, "telemetry": {"$ref": "#/$defs/telemetry"}, "generatedChunks": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^-?[0-9]+,-?[0-9]+$"}}, "reward": {"type": "number"}}
     },
-    {
-      "$ref": "#/$defs/answer"
-    },
-    {
-      "$ref": "#/$defs/report"
-    },
-    {
-      "$ref": "#/$defs/observation"
-    },
-    {
-      "$ref": "#/$defs/step"
-    }
-  ]
+    "traceRecord": {"type": "object", "additionalProperties": false, "required": ["action", "reward", "terminated", "truncated", "telemetry"], "properties": {"action": {"$ref": "#/$defs/action"}, "reward": {"type": "number"}, "terminated": {"type": "boolean"}, "truncated": {"type": "boolean"}, "telemetry": {"$ref": "#/$defs/telemetry"}}},
+    "trace": {"type": "object", "additionalProperties": false, "required": ["config", "initial", "steps"], "properties": {"config": {"$ref": "#/$defs/config"}, "initial": {"$ref": "#/$defs/snapshot"}, "steps": {"type": "array", "maxItems": 100000, "items": {"$ref": "#/$defs/traceRecord"}}}}
+  }
 }

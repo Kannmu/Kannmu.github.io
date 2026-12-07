@@ -1,227 +1,268 @@
-"""Exercise the BUILT WFC-Spatial site with real Chromium software rendering."""
+"""Chromium smoke tests for the static runner and the built bilingual Studio."""
+
 import argparse
+import asyncio
 import base64
-import io
+import functools
+import http.server
 import json
 from pathlib import Path
+import sys
+import threading
 from urllib.parse import urlsplit
-from PIL import Image
+
 from playwright.sync_api import sync_playwright
 
-parser = argparse.ArgumentParser()
-parser.add_argument('base_url')
-parser.add_argument('--episodes', type=int, default=520)
-args = parser.parse_args()
-url = args.base_url.rstrip('/') + '/gyms/wfc-spatial/'
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / 'docs/gyms/wfc-spatial/sdk'))
+from wfc_spatial_gym import AsyncVectorWFCSpatial, CHROMIUM_FLAGS, WFCSpatialGym
 
-with sync_playwright() as pw:
-    browser = pw.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+
+class QuietServer(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map,
+                      '.js': 'text/javascript', '.mjs': 'text/javascript'}
+
+    def log_message(self, *_):
+        pass
+
+
+def call(page, method, *args):
+    return page.evaluate('([method,args]) => window.WFCSpatialGym[method](...args)', [method, args])
+
+
+def frame_bytes(frame):
+    data = base64.b64decode(frame['data'], validate=True)
+    width, height = frame['width'], frame['height']
+    assert len(data) == width * height * (2 if frame['channel'] == 'depth' else 3), frame['channel']
+    return data
+
+
+def runner_test(browser, url, episodes):
     page = browser.new_page()
     errors, external = [], []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('request', lambda r: external.append(r.url) if urlsplit(r.url).netloc not in ('', urlsplit(url).netloc) else None)
-    page.add_init_script('''window.__tools = {};window.__resources = {buffers:0,textures:0,programs:0,loss:0};
-Object.defineProperty(document,'modelContext',{value:{registerTool(tool){window.__tools[tool.name]=tool;}}});
-for(const [method,counter] of [['createBuffer','buffers'],['createTexture','textures'],['createProgram','programs']]){
-  const original=WebGL2RenderingContext.prototype[method];WebGL2RenderingContext.prototype[method]=function(...args){window.__resources[counter]++;return original.apply(this,args);};}
-window.addEventListener('webglcontextlost',()=>window.__resources.loss++,true);''')
-    page.goto(url + '?lang=en&headless=1&res=96x96&difficulty=easy')
-    page.wait_for_function('window.KannmuBench?.wfcSpatial')
-    assert page.locator('#view').is_visible() and not page.locator('.config').is_visible()
-    assert page.evaluate('Object.keys(__tools).filter(x=>x.startsWith("wfc_spatial_")).length') == 6
+    page.add_init_script('''
+      window.tools = {};
+      window.gpu = {buffers: 0, programs: 0, losses: 0};
+      Object.defineProperty(document, 'modelContext', {value: {registerTool(tool){tools[tool.name] = tool;}}});
+      for (const [method, count] of [['createBuffer', 'buffers'], ['createProgram', 'programs']]) {
+        const original = WebGL2RenderingContext.prototype[method];
+        WebGL2RenderingContext.prototype[method] = function(...args) {gpu[count]++; return original.apply(this, args);};
+      }
+      document.addEventListener('webglcontextlost', () => gpu.losses++, true);
+    ''')
+    page.goto(url)
+    page.wait_for_function('window.WFCSpatialGym || document.querySelector("#error").textContent')
+    assert not page.locator('#error').text_content()
+    assert page.evaluate('Object.keys(tools).sort()') == ['wfc_spatial_configure', 'wfc_spatial_observe', 'wfc_spatial_reset', 'wfc_spatial_step']
+    config = {'seed': '18446744073709551631', 'channels': ['rgb', 'depth', 'normal', 'semantic', 'multi_cam'],
+              'camera_angles': [-60, 0, 60], 'curriculum': {'grid': [4, 4, 2], 'sensor': {'res': [64, 48]}}}
+    call(page, 'configure', config)
+    initial = call(page, 'reset')['observation']
+    assert initial == call(page, 'observe')
+    for key in ('rgb', 'depth', 'normal', 'semantic'):
+        data = frame_bytes(initial[key]); size = 2 if key == 'depth' else 3
+        assert len({data[i:i+size] for i in range(0, len(data), size)}) > 1, key
+    assert initial['depth']['encoding'] == 'u16le-base64'
+    assert initial['normal']['normal_space'] == 'camera'
+    assert initial['semantic']['id_order'] == 'r+256g+65536b'
+    assert initial['rgb']['data'] == initial['multi_cam'][1]['data']
+    scan = call(page, 'step', {'type': 'LOOK_AT', 'angles': [60, 0, -60]})
+    assert scan['observation']['rgb'] == initial['rgb']
+    assert [f['yaw_offset_deg'] for f in scan['observation']['multi_cam']] == [60, 0, -60]
+    assert scan['observation']['multi_cam'][0]['data'] == initial['multi_cam'][2]['data']
+    assert scan['telemetry']['kinematics']['actual_dist_m'] == 0
+    assert 'pose_gt' not in scan['observation']
+    from_tool = page.evaluate('tools.wfc_spatial_observe.execute({image: true})')
+    assert 'telemetry' not in from_tool['result_json']
+    assert base64.b64decode(from_tool['content'][1]['data']).startswith(b'\x89PNG\r\n\x1a\n')
+    assert page.evaluate("JSON.parse(tools.wfc_spatial_step.execute({action_json:'{\"type\":\"STOP\"}'}).result_json).terminated")
+    assert call(page, 'verifyTrace')['ok']
 
-    def call(method, *params):
-        return page.evaluate('([method,args])=>KannmuBench.wfcSpatial[method](...args)', [method, params])
+    call(page, 'configure', {**config, 'channels': ['rgb', 'semantic'], 'curriculum': {
+        **config['curriculum'], 'visual': {'aliasing': 1}}})
+    white = call(page, 'reset')['observation']
+    rgb = frame_bytes(white['rgb'])
+    assert all(rgb[i] == rgb[i+1] == rgb[i+2] for i in range(0, len(rgb), 3)), 'white mode exposes color'
+    semantic = frame_bytes(white['semantic'])
+    assert all(semantic[i] == 0 and semantic[i+1] == 0 for i in range(1, len(semantic), 3)), 'white mode exposes individual IDs'
 
-    try:
-        call('configure', {'action': 'continuous'})
-        raise AssertionError('The agent API accepted human velocity mode')
-    except Exception as e:
-        assert 'Automation uses discrete' in str(e)
+    # Stress actual readbacks and watch WebGL allocations remain constant across resets.
+    call(page, 'configure', {'channels': ['rgb'], 'curriculum': {'grid': [3, 3, 1], 'sensor': {'res': [48, 32]}}})
+    before = page.evaluate('gpu')
+    sdk = WFCSpatialGym(url, {'channels': ['rgb'], 'curriculum': {'sensor': {'res': [48, 32]}}}, page=browser.new_page())
+    with sdk:
+        obs, info = sdk.reset(seed=2**103 + 37)
+        assert frame_bytes(obs['rgb']) and info['telemetry']['step_index'] == 0
+        sdk.step({'type': 'MOVE', 'distance': .8})
+        snapshot = json.loads(json.dumps(sdk.save_state()))
+        spin = {'type': 'ROTATE', 'yaw': -80}
+        branch = sdk.step(spin)
+        sdk.load_state(snapshot)
+        assert sdk.step(spin) == branch
+        sdk.load_state(snapshot)
+        assert sdk.step({'type': 'ROTATE', 'yaw': 50})[-1]['telemetry']['pose_gt']['yaw'] != branch[-1]['telemetry']['pose_gt']['yaw']
+        assert sdk.step({'type': 'STOP'})[-1]['telemetry']['verification']
+        assert sdk.verify_trace()['ok']
+    for first in range(0, episodes, 25):
+        count = min(25, episodes - first)
+        page.evaluate('''([s,n])=>{ const a=WFCSpatialGym; for(let i=s;i<s+n;i++){
+          if(a.reset({seed:i}).observation.rgb.data.length===0) throw Error('Empty frame');
+          if(!a.step({type:'MOVE',distance:.7}).observation.rgb.data.length) throw Error('Empty step frame');
+          if(!a.step({type:'STOP'}).telemetry.verification.length) throw Error('No assertions');
+        }}''', [first, count])
+    assert page.evaluate('gpu') == before, (before, page.evaluate('gpu'))
+    exact = page.evaluate('''async () => {
+      const {createRenderer} = await import('./core/renderer.js');
+      const renderer = createRenderer(document.createElement('canvas'));
+      try {
+        const world={revision:0,geometry:{surfaces:[{vertices:[
+            {x:-10,y:-10,z:-5},{x:10,y:-10,z:-5},{x:10,y:10,z:-5},{x:-10,y:10,z:-5}],
+            material:'landmark',semantic:'landmark',instanceId:0xc0ffee}],blockers:[]}};
+        const pose={x:0,y:0,z:0,pitch:0,yaw:0,floor:0};
+        const bytes=(channel,other={})=>[...atob(renderer.capture(world,pose,[],{channel,width:1,height:1,...other}).data)].map(ch=>ch.charCodeAt(0));
+        const depth=renderer.capture(world,pose,[],{channel:'depth',width:1,height:1});
+        const [l,h]=bytes('depth');
+        return {normal:bytes('normal'),semantic:bytes('semantic'),alias:bytes('semantic',{aliasing:1}),
+          distance:depth.near_m+(l+256*h)*(depth.far_m-depth.near_m)/depth.quantization_max};
+      } finally {renderer.dispose();}
+    }''')
+    assert exact['normal'] == [128, 128, 255] and exact['semantic'] == [238, 255, 192] and exact['alias'] == [6, 0, 0], exact
+    assert abs(exact['distance'] - 5) <= .003, exact  # Includes shader interpolation plus 0.98 mm quantization.
+    assert not errors and not external, (errors, external)
+    page.close()
+    print(f'Chromium {browser.version}: verified four channels + active scan, WebMCP, SDK fork, {episodes*3} stress readbacks', flush=True)
 
-    def image(uri):
-        im = Image.open(io.BytesIO(base64.b64decode(uri.split(',')[1]))).convert('RGB')
-        assert im.size == (96, 96)
-        return im
 
-    config = dict(seed='28460', difficulty='easy', obs=['rgb', 'depth', 'normal', 'semantic', 'multi_cam', 'step_index', 'collision', 'task_prompt'], res=[96, 96])
-    normalized = call('configure', config)
-    assert normalized['grid'] == [8, 8, 2] and normalized['budget'] == 40
-    initial = call('reset')
-    assert initial == call('observe')
-    assert len(set(image(initial['depth']).getdata())) > 2
-    assert len(set(image(initial['semantic']).getdata())) > 1
-    assert len(set(image(initial['normal']).getdata())) > 1
-    assert len(initial['multi_cam']) == 4 and initial['multi_cam'][0] == initial['rgb']
-    assert len(set(initial['multi_cam'])) > 1
-    assert call('step', 'TURN_RIGHT')['observation']['rgb'] == initial['multi_cam'][2]
-    try:
-        call('exportTrace')
-        raise AssertionError('unsealed trace')
-    except Exception as e:
-        assert 'sealed' in str(e)
-    assert page.evaluate("__tools.wfc_spatial_evaluate.execute({}).then(r=>r.structuredContent.reason)") == 'EVALUATE'
-    assert page.evaluate("__tools.wfc_spatial_reset.execute({seed:'28460'}).then(r=>r.structuredContent.rgb)") == initial['rgb']
-    assert call('evaluate')['benchmark_version'] == '2.0'
-    hard = call('configure', {'difficulty': 'hard', 'res': [96, 96], 'obs': ['rgb', 'task_prompt']})
-    assert hard['grid'] == [16, 16, 4] and hard['budget'] == 120 and hard['preset'] == 'neutral'
-    hard_obs = call('reset')
-    assert all(r == g == b for r, g, b in image(hard_obs['rgb']).getdata())
-    assert len(hard_obs['task_prompt']['targets']) == 3
-    assert {'truth', 'pose', 'nodes'}.isdisjoint(hard_obs)
+def native_webmcp_test(browser, url):
+    page = browser.new_page()
+    page.goto(url)
+    page.wait_for_function('window.WFCSpatialGym')
+    support = page.evaluate('() => Boolean(document.modelContext?.getTools)')
+    if not support:
+        print('Native WebMCP unavailable in this Chromium; mock registration passed separately', flush=True)
+        page.close()
+        return
+    tools = page.evaluate('''async () => (await document.modelContext.getTools()).map(tool => tool.name).sort()''')
+    assert tools == ['wfc_spatial_configure', 'wfc_spatial_observe', 'wfc_spatial_reset', 'wfc_spatial_step']
+    result = page.evaluate('''async () => {
+      const model = document.modelContext;
+      const tools = await model.getTools();
+      const call = async (name, data) => {
+        const tool = tools.find(t => t.name === name);
+        const encoded = JSON.stringify(data);
+        const raw = tool.id === undefined ? await model.executeTool(tool, encoded) : await model.executeTool(tool.id, encoded);
+        return typeof raw === 'string' ? JSON.parse(raw) : raw;
+      };
+      const init = await call('wfc_spatial_reset',{seed:'42'});
+      const end = await call('wfc_spatial_step',{action_json:'{"type":"STOP"}'});
+      return {initialized: JSON.parse(init.result_json).step_index===0,
+        terminated: JSON.parse(end.result_json).terminated,
+        exposedTruth: Object.hasOwn(JSON.parse(end.result_json),'telemetry')};
+    }''')
+    assert result == {'initialized': True, 'terminated': True, 'exposedTruth': False}, result
+    page.close()
+    print('Native Chromium WebMCP registration and tool execution verified', flush=True)
 
-    # Exercise the actual GL renderer every reset and step, not just numerical simulation.
-    call('configure', dict(batch_mode=True, difficulty='easy', obs=['rgb'], res=[64, 64]))
-    session = page.context.new_cdp_session(page)
-    samples, gpu_rss = [], []
-    system = browser.new_browser_cdp_session()
-    try:
-        import psutil
-    except ImportError:
-        psutil = None
-    for first in range(0, args.episodes, 40):
-        count = min(40, args.episodes - first)
-        page.evaluate('''async ([start,n])=>{const a=KannmuBench.wfcSpatial;for(let i=start;i<start+n;i++){
-          const obs=await a.reset({seed:i});if(!obs.rgb.startsWith('data:image/png;'))throw Error('Missing frame');
-          await a.step('MOVE_FORWARD');await a.step('STOP');await a.evaluate();}}''', [first, count])
-        session.send('HeapProfiler.collectGarbage')
-        heap = session.send('Runtime.getHeapUsage')
-        samples.append([first + count, heap['usedSize'], heap.get('backingStorageSize', 0)])
-        gpu_ids = [r['id'] for r in system.send('SystemInfo.getProcessInfo')['processInfo'] if r['type'].lower() == 'gpu']
-        if psutil and gpu_ids:
-            gpu_rss.append(sum(psutil.Process(pid).memory_info().rss for pid in gpu_ids))
-        elif gpu_ids and Path('/proc').is_dir():
-            gpu_rss.append(sum(int(next(line.split()[1] for line in Path(f'/proc/{pid}/status').read_text().splitlines() if line.startswith('VmRSS:'))) * 1024 for pid in gpu_ids))
-    resource = page.evaluate('window.__resources')
-    print(json.dumps(dict(chromium=browser.version, heap_samples=samples, swiftshader_process_rss=gpu_rss, resources=resource)), flush=True)
-    if gpu_rss:
-        assert gpu_rss[-1] <= gpu_rss[0] + 64 * 1024 * 1024, gpu_rss
-    assert resource == {'buffers': 2, 'textures': 0, 'programs': 1, 'loss': 0}, resource
-    if samples:
-        assert samples[-1][1] <= samples[0][1] + 3 * 1024 * 1024 and samples[-1][2] <= samples[0][2] + 3 * 1024 * 1024
 
-    def download_trace():
-        page.wait_for_selector('#review:not([hidden])')
-        page.locator('#compact').uncheck()
-        with page.expect_download() as downloaded:
-            page.locator('#json').click()
-        return json.loads(downloaded.value.path().read_text('utf8'))
+async def vector_test(url):
+    async with await AsyncVectorWFCSpatial.create(3, url, {'channels': []}) as pool:
+        await pool.reset(seeds=[53, 54, 55])
+        same = (await pool.save_state())[0]
+        await pool.load_state([same] * 3)
+        actions = [{'type': 'ROTATE', 'yaw': a} for a in [-55, 11, 72]]
+        outcomes = await pool.step(actions)
+        assert len({out[-1]['telemetry']['pose_gt']['yaw'] for out in outcomes}) == 3
+        await pool.load_state([same] * 3)
+        assert await pool.step(actions) == outcomes
+    print('Async SDK: three-tab fork and repeat verified', flush=True)
 
-    def delta_angle(first, last):
-        return (last - first + 180) % 360 - 180
 
-    for lang in ('', 'zh/'):
-        page.goto(url + lang + ('?lang=zh-CN' if lang else '?lang=en') + '&difficulty=easy&res=96x96')
+def studio_test(browser, base):
+    for lang in ('en', 'zh-CN'):
+        page = browser.new_page(viewport={'width': 1440, 'height': 1000})
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        route = 'zh/' if lang == 'zh-CN' else ''
+        page.goto(f'{base}/gyms/wfc-spatial/{route}?lang={lang}')
         page.wait_for_selector('#view:not([hidden])')
+        assert page.locator('html').get_attribute('lang') == lang
         assert page.locator('.kt-header').is_visible()
-        assert page.locator('h1').inner_text() == 'WFC-Spatial'
-        assert page.locator('#c-mode').input_value() == 'human'
-        assert page.locator('.config select').count() == 2
-        setup, view = page.locator('.config').bounding_box(), page.locator('.instrument').bounding_box()
-        assert setup['x'] >= view['x'] + view['width'] and abs(setup['y'] - view['y']) < 4, 'Desktop setup must sit beside the camera'
-        assert not page.locator('#c-mode').is_visible()
-        assert page.locator('table').count() == 1
-        assert page.locator('table thead th').count() == 5
-        assert page.locator('table tbody tr:not([data-board-tier])').count() == 0
-        before = page.locator('#view').evaluate('el=>el.toDataURL()')
-        call('reset')
-        call('step', 'TURN_RIGHT')
-        assert page.locator('#view').evaluate('el=>el.toDataURL()') == before, 'API must not turn the human camera'
-        page.locator('#view').focus()
-        page.keyboard.press('w')
-        page.wait_for_timeout(650)
-        page.keyboard.press('a')
-        page.wait_for_timeout(500)
-        page.locator('[data-action=STOP]').click()
-        trace = download_trace()
-        assert trace['config']['action'] == 'continuous'
-        a, b = trace['poses'][0], trace['poses'][-1]
-        assert abs(delta_angle(a['yaw'], b['yaw']) + 45) < .001, (a, b)
-        assert 1.1 < trace['evaluation']['metrics']['path_length_m'] <= 1.3, trace['evaluation']['metrics']
-        assert ('剩余距离' if lang else 'Distance left') in page.locator('#metrics').inner_text()
-        page.locator('#time').fill('0')
-        assert ('起点' if lang else 'Start') in page.locator('#decision').inner_text()
-        page.locator('#trace-file').set_input_files({'name': 'test.jsonl', 'mimeType': 'application/json', 'buffer': (json.dumps(trace) + '\n' + json.dumps(trace)).encode()})
-        page.wait_for_function('document.querySelector("#record").length===3')
-        assert not page.locator('#errors').inner_text()
-        page.locator('#c-seed').fill('76543210')
-        page.locator('#setup button[type=submit]').click()
-        page.wait_for_function("location.search.includes('76543210')")
-        assert not page.locator('#review').is_visible()
+        assert page.locator('#controller').input_value() == 'human'
+        assert 'WFCSpatialGym' in page.locator('h1').inner_text()
+        view = page.locator('#view'); view.focus()
+        with_beacon = page.evaluate("WFCSpatialGym.observe([]).beacons_remaining")
+        page.keyboard.press('b')
+        page.wait_for_function('(n) => WFCSpatialGym.observe([]).beacons_remaining === n - 1', arg=with_beacon)
         page.keyboard.down('w')
-        page.wait_for_timeout(500)
+        page.wait_for_function('WFCSpatialGym.saveState().telemetry.kinematics.path_length_total_m > .10')
         page.keyboard.up('w')
-        page.wait_for_timeout(80)
-        camera = page.locator('#view').bounding_box()
-        x, y = camera['x'] + camera['width'] / 2, camera['y'] + camera['height'] / 2
-        page.mouse.move(x, y); page.mouse.down(); page.mouse.move(x + 24, y, steps=3); page.mouse.up()
-        page.wait_for_timeout(120)
-        page.locator('[data-action=STOP]').click()
-        hold = download_trace()
-        assert .8 <= hold['evaluation']['metrics']['path_length_m'] <= 1.7
-        assert 6 <= delta_angle(hold['poses'][0]['yaw'], hold['poses'][-1]['yaw']) <= 11
-        page.locator('#c-mode').evaluate("el=>{el.value='agent';el.dispatchEvent(new Event('change',{bubbles:true}));}")
-        page.wait_for_selector('#agent-view:not([hidden])')
-        assert page.locator('#view').is_hidden()
-        page.locator('#agent-view').focus()
-        page.keyboard.press('d')
-        page.wait_for_function('document.querySelector("#counter").textContent.startsWith("1 /")')
-        page.locator('#setup button[type=submit]').click()
-        page.wait_for_function('document.querySelector("#counter").textContent.startsWith("0 /")')
-        report = call('evaluate')
-        assert report['benchmark_version'] == '2.0' and 0 <= report['metrics']['score'] <= 100
-        page.set_viewport_size({'width': 375, 'height': 750})
-        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), lang
-        page.set_viewport_size({'width': 1280, 'height': 720})
+        assert any(step['action']['type'] == 'VELOCITY' for step in call(page, 'exportTrace')['steps'])
+        yaw = call(page, 'saveState')['pose']['yaw']
+        box = view.bounding_box(); x, y = box['x'] + box['width']/2, box['y'] + box['height']/2
+        page.mouse.move(x, y); page.mouse.down(); page.mouse.move(x + 45, y + 5, steps=4); page.mouse.up()
+        page.wait_for_function('(yaw) => WFCSpatialGym.saveState().pose.yaw !== yaw', arg=yaw)
+        page.locator('#controller').select_option('agent')
+        page.locator('#sensor-view').select_option('depth')
+        page.locator('#sensor-view').select_option('normal')
+        page.locator('#sensor-view').select_option('semantic')
+        assert len(page.locator('#map-floor option').all()) >= 3
+        call(page, 'step', {'type': 'STOP'}, {'observe': False})
+        page.wait_for_selector('#assertions-panel:not([hidden])')
+        page.locator('#assertions-panel summary').click()
+        page.wait_for_selector('#terminal-assertions li')
+        assert page.locator('#terminal-assertions li').count() >= 2
+        with page.expect_download() as downloaded:
+            page.locator('#export-jsonl').click()
+        tape = downloaded.value.path().read_bytes()
+        assert 'initial' in json.loads(tape.splitlines()[0])
+        page.locator('#trace-file').set_input_files({'name': 'gym.jsonl', 'mimeType': 'application/x-ndjson', 'buffer': tape})
+        page.wait_for_selector('#replay-controls:not([hidden])')
+        page.locator('#replay-time').fill('1')
+        page.wait_for_function('WFCSpatialGym.saveState().stepIndex === 1')
+        page.locator('#replay-takeover').click()
+        assert page.locator('#controller').input_value() == 'human'
+        assert len(call(page, 'exportTrace')['steps']) == 1
+        page.locator('#beacon').click()
+        assert call(page, 'saveState')['stepIndex'] == 2
+        assert call(page, 'verifyTrace')['ok']
+        page.set_viewport_size({'width': 390, 'height': 850})
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        assert not errors, errors
+        assert not page.locator('#studio-error').text_content(), page.locator('#studio-error').text_content()
+        page.close()
+        print(f'Studio {lang}: keyboard/drag, sensors, map, terminal assertions, JSONL import/export and takeover', flush=True)
 
-    page.goto(url + 'zh/?lang=zh-CN&task=perspective_qa&difficulty=hard&res=96x96')
-    page.wait_for_selector('#answer-inputs')
-    assert page.locator('#answer-inputs input, #answer-inputs select').count() == 4
-    assert page.locator('#answer-q1').evaluate('el => el.type') == 'text'
-    page.locator('#answer-q2').fill('3.6')
-    page.locator('#submit').click()
-    answers = download_trace()['evaluation']
-    assert answers['reason'] == 'SUBMIT_ANSWER'
-    assert answers['metrics']['qa_total'] == 4 and answers['metrics']['qa_correct'] in [0, 1]
-    assert answers['metrics']['score'] in [0, 25]
-    tooltip_link = page.locator('a[href="#metric-macro"]')
-    tooltip = page.locator('#metric-tip-board-macro')
-    tooltip_link.hover()
-    assert tooltip.is_visible()
-    anchor = tooltip_link.bounding_box(); box = tooltip.bounding_box()
-    page.mouse.move(anchor['x'] + anchor['width'] / 2, box['y'] + box['height'] / 2, steps=8)
-    assert tooltip.is_visible()
-    page.keyboard.press('Escape')
-    assert tooltip.is_hidden()
-    assert not errors, errors
-    assert not external, external
 
-    fallback = browser.new_page()
-    fallback.add_init_script('''const get = HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext = function(type, ...rest) {
-        return type === 'webgl2' ? null : get.call(this, type, ...rest);
-      };''')
-    for lang in ('', 'zh/'):
-        fallback.goto(url + lang + ('?lang=zh-CN' if lang else '?lang=en'))
-        fallback.wait_for_selector('#webgl-fallback:not([hidden])')
-        assert fallback.locator('#c-task').is_disabled() and fallback.locator('#c-mode').is_disabled()
-        fallback.locator('#developer > summary').click()
-        assert fallback.locator('#c-mode').is_visible() and fallback.locator('#advanced').inner_text().strip()
-        before_url = fallback.url
-        fallback.locator('#setup button[type=submit]').click()
-        assert fallback.url == before_url and fallback.locator('#webgl-fallback').is_visible()
-        fallback.locator('#example-replay').click()
-        fallback.wait_for_selector('#review:not([hidden])')
-        assert fallback.locator('#replay-unavailable').is_visible()
-        assert fallback.locator('#map').evaluate('map => map.getContext("2d").getImageData(20,20,1,1).data[3]') == 255
-        fallback.locator('#time').fill('0')
-        assert ('起点' if lang else 'Start') in fallback.locator('#decision').inner_text()
-    static = browser.new_page(java_script_enabled=False)
-    static.goto(url + 'zh/')
-    assert static.locator('table thead th').count() == 5 and static.locator('h1').inner_text() == 'WFC-Spatial'
-    assert static.locator('[data-board-tier=standard]:visible').count() > 0 and static.locator('[data-board-tier=hard]:visible').count() == 0
-    static.locator('#board-hard').check()
-    assert static.locator('[data-board-tier=hard]:visible').count() > 0 and static.locator('[data-board-tier=standard]:visible').count() == 0
-    assert static.locator('.archive .run-details').count() >= 2
-    print('PASS: real WebGL2 sensors, agent/Human isolation, 45° tap, 1.2 m tap, holds, replay/digest, sealed truth, WebMCP, memory, both languages, mobile, no WebGL fallback, no JS and no external requests.')
-    browser.close()
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('base_url', nargs='?', help='Built site root URL; without it only the raw static runner is tested')
+    parser.add_argument('--runner-only', action='store_true')
+    parser.add_argument('--episodes', type=int, default=180)
+    args = parser.parse_args()
+    server = None
+    if args.base_url:
+        base = args.base_url.rstrip('/')
+    else:
+        server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(QuietServer, directory=ROOT/'docs'))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        base = f'http://127.0.0.1:{server.server_port}'
+    url = f'{base}/gyms/wfc-spatial/runner.html'
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(args=[*CHROMIUM_FLAGS, '--enable-features=WebMCP,WebMCPTesting'])
+            runner_test(browser, url, args.episodes)
+            native_webmcp_test(browser, url)
+            if args.base_url and not args.runner_only:
+                studio_test(browser, base)
+            browser.close()
+        asyncio.run(vector_test(url))
+    finally:
+        if server:
+            server.shutdown()
+            server.server_close()
+
+
+if __name__ == '__main__':
+    main()
