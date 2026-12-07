@@ -65,7 +65,7 @@ Separately, the [guarded live test](../../../scripts/games/strata-courts/strata-
 
 ## Build and verification
 
-Hosting serves four fingerprinted ESM files. The app, district worker and compute renderer are separate; detailed diagnostics loads on demand. The [builder](../../../scripts/games/strata-courts/strata-courts-bundles.py) embeds the same three WGSL sources used in development as a gzip packet, verifies byte-for-byte browser-native decompression at build time, rejects raster stages and checks the published payload. It bundles [shared capture helpers](../shared/frame-capture.mjs) without adding a network request. The renderer copies mapped RGBA bytes; DOM canvas PNG encoding and the Base64 return format remain in lazy diagnostics.
+Hosting serves four fingerprinted ESM files. The app, district worker and compute renderer are separate; detailed diagnostics loads on demand. The [builder](../../../scripts/games/strata-courts/strata-courts-bundles.py) embeds the same three WGSL sources used in development as a gzip packet, verifies byte-for-byte browser-native decompression at build time, rejects raster stages and checks the published payload. It bundles [shared capture helpers](../shared/frame-capture.mjs) without adding a network request. The renderer copies mapped RGBA bytes; DOM canvas PNG encoding, the Base64 return format and the [shared file download](../../tools/shared/runtime.js) for diagnostic JSON remain in lazy diagnostics.
 
 ```sh
 python -B scripts/games/strata-courts/strata-courts-bundles.py --write
@@ -79,6 +79,8 @@ python -u -B scripts/site/preview/serve-site.py <built-site> --port 0
 # In another shell, with the printed loopback URL:
 python -B scripts/games/strata-courts/strata-courts-smoke.py <url>
 python -B scripts/games/strata-courts/strata-courts-joints-smoke.py <url>
+# Focus on shipped desktop/mobile pages, JSON export and detached capture:
+python -B scripts/games/strata-courts/strata-courts-joints-smoke.py <url> --game-only
 ```
 
 For native WGSL readbacks and the repeatable 1080p benchmark, point `STRATA_DAWN` at the ESM URL of a separately installed `webgpu` package (`file:///.../node_modules/webgpu/index.js`). This is **test-only**. Run `node scripts/games/strata-courts/strata-courts-benchmark.mjs --frames 48 --max-ms 12` on otherwise idle hardware. It reports adapter identity, resolution, verified passes, allocation bytes and a distribution of queue completion and GPU timestamp durations. The benchmark accepts `--replay <inspect.json>` to keep camera, loaded districts and far limit fixed; its page checksum also distinguishes changes to the generated world. An unavailable timestamp is `null`, not zero. The test target is an RTX 3050 Ti, not a software adapter.

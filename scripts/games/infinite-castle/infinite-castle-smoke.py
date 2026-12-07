@@ -167,7 +167,18 @@ def open_entry(page, root, *, language='en', seed='lantern-court', well=False, d
     assert len(entries) == 1, entries
     tag_type, entry = entries[0]
     assert tag_type == 'module' and urlsplit(entry).path == urlsplit(root + 'app.js').path, entries
-    assert re.fullmatch(r'[0-9a-f]{12}', parse_qs(urlsplit(entry).query).get('v', [''])[0]), entries
+    check_capture_imports(page, root, entry)
+
+
+def check_capture_imports(page, root, entry):
+    fingerprint = parse_qs(urlsplit(entry).query).get('v', [''])[0]
+    assert re.fullmatch(r'[0-9a-f]{12}', fingerprint), entry
+    paths = [root + 'sdf-game.js', root + 'capture-frame.js', root.removesuffix('infinite-castle/') + 'shared/frame-capture.mjs']
+    import_map = page.locator('script[type="importmap"]')
+    expect(import_map).to_have_count(1)
+    assert json.loads(import_map.text_content())['imports'] == {urlsplit(path).path: f'{urlsplit(path).path}?v={fingerprint}' for path in paths}
+    assert import_map.evaluate("map => Boolean(map.compareDocumentPosition(document.querySelector('script[type=module][src]')) & Node.DOCUMENT_POSITION_FOLLOWING)")
+    return [f'{path}?v={fingerprint}' for path in paths]
 
 
 def check_guide_link(page, url, seed):
@@ -182,10 +193,10 @@ def check_guide_link(page, url, seed):
 def guard_requests(page, root):
     requests, failures = set(), []
     local = urlsplit(root).netloc
-    capture_helper = root.removesuffix('infinite-castle/') + 'shared/frame-capture.mjs'
+    capture_helper = urlsplit(root.removesuffix('infinite-castle/') + 'shared/frame-capture.mjs').path
     page.on('pageerror', lambda error: failures.append(f'pageerror: {error}'))
     page.on('response', lambda response: requests.add(response.url)
-            if response.url.startswith(root) or response.url == capture_helper else None)
+            if response.url.startswith(root) or (urlsplit(response.url).netloc == local and urlsplit(response.url).path == capture_helper) else None)
     page.on('response', lambda response: failures.append(f'HTTP {response.status}: {response.url}')
             if response.status >= 400 and urlsplit(response.url).netloc == local else None)
     page.on('requestfailed', lambda request: failures.append(f'{request.failure}: {request.url}')
@@ -630,7 +641,7 @@ def run_page(browser, root, check, *, live=False, **settings):
     context.add_init_script(CURSOR_AND_CLIPBOARD_GUARD + (PRESENTATION_PROBE if live else ''))
     context.route('**/site-locale', lambda route: route.fulfill(json={'language': 'en'}))
     if not live:
-        context.route(re.compile(re.escape(root + 'sdf-game.js') + r'$'), lambda route: route.fulfill(
+        context.route(re.compile(re.escape(root + 'sdf-game.js') + r'\?v=[0-9a-f]{12}$'), lambda route: route.fulfill(
             body=CONTROLLED_ENGINE, content_type='text/javascript'))
     page = context.new_page()
     diagnostics = []
@@ -649,6 +660,40 @@ def run_page(browser, root, check, *, live=False, **settings):
         context.close()
 
 
+def check_capture_cache(browser, root):
+    with browser.new_context(service_workers='block', viewport={'width': 560, 'height': 420}) as context:
+        context.add_init_script(CURSOR_AND_CLIPBOARD_GUARD)
+        context.route('**/site-locale', lambda route: route.fulfill(json={'language': 'en'}))
+        page = context.new_page()
+        requests = []
+        page.on('request', lambda request: requests.append(request.url))
+        # Unversioned URLs may have unrelated old bytes in an HTTP cache. The
+        # page must bypass all three, even when it opens capture later.
+        for path in (root + 'sdf-game.js', root + 'capture-frame.js',
+                     root.removesuffix('infinite-castle/') + 'shared/frame-capture.mjs'):
+            context.route(re.compile(re.escape(path) + '$'), lambda route: route.fulfill(
+                body="throw Error('Stale unversioned capture module');", content_type='application/javascript'))
+        page.goto(root + 'zh/?seed=lantern-court&no-pointer-lock=1&capture=1', wait_until='domcontentloaded')
+        expect(page.locator('html')).to_have_attribute('lang', 'zh-CN')
+        entry = page.locator('script[type=module][src*="/infinite-castle/app.js"]').evaluate('script => script.src')
+        engine, capture, shared = check_capture_imports(page, root, entry)
+        page.wait_for_function('Boolean(window.castleCapture)', timeout=LIVE_TIMEOUT)
+        page.evaluate('castleCapture.ready()')
+        assert engine in requests and capture not in requests and shared not in requests, requests
+        result = page.evaluate('''async () => {
+          const frames = [];
+          const manifest = await castleCapture.capture({width: 65, height: 37, modes: ['clay']}, async (frame, png) => {
+            frames.push([frame.filename, png.type, Array.from(new Uint8Array(await png.slice(0, 8).arrayBuffer()))]);
+          });
+          return {manifest, frames};
+        }''')
+        assert result['manifest']['viewport'] == [65, 37] and result['manifest']['runtime'] == urlsplit(entry).query.removeprefix('v=')
+        assert result['frames'] == [['clay.png', 'image/png', [137, 80, 78, 71, 13, 10, 26, 10]]]
+        for url in (engine, capture, shared):
+            assert requests.count(url) == 1 and url.split('?')[0] not in requests, requests
+        assert page.evaluate('document.pointerLockElement === null && castleLockCalls === 0')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('base', help='base URL of a built site (include baseurl if set)')
@@ -662,6 +707,7 @@ def main():
         if args.live:
             # A small backing buffer keeps this smoke practical on software adapters.
             run_page(browser, root, check_live_session, live=True, viewport={'width': 560, 'height': 420})
+            check_capture_cache(browser, root)
         else:
             run_page(browser, root, check_controlled_session, viewport={'width': 1000, 'height': 720})
             run_page(browser, root, check_mobile, viewport={'width': 390, 'height': 844},

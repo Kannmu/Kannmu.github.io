@@ -15,7 +15,11 @@
   {%- assign game_key = page.game_id | replace: '-', '_' -%}
   {%- assign css_key = game_key | append: '_css' -%}
   {%- assign runtime_key = game_key | append: '_runtime' -%}
+  {%- assign runtime_fingerprint = site.asset_versions[runtime_key] -%}
   {%- assign game_entry = page.game_entry | default: 'app.js' -%}
+  {% if runtime_fingerprint and page.game_versioned_imports %}
+    {% include module-fingerprints.html files=page.game_versioned_imports fingerprint=runtime_fingerprint %}
+  {% endif %}
   <link rel="stylesheet" href="{{ game_base | append: 'game.css' | relative_url }}{% if site.asset_versions[css_key] %}?v={{ site.asset_versions[css_key] }}{% endif %}">
   {% unless page.game_id == 'strata-courts' %}{% include site-palette.html %}{% endunless %}
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":{{ page.title | jsonify }},"description":{{ page.description | jsonify }},"url":{{ page.url | absolute_url | jsonify }},"image":{{ page.image | absolute_url | jsonify }},"inLanguage":{{ page.lang | jsonify }},"gamePlatform":"Web browser","playMode":"SinglePlayer","isAccessibleForFree":true}</script>

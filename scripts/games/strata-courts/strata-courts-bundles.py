@@ -53,16 +53,20 @@ def build(write):
     products = {}
     with tempfile.TemporaryDirectory(prefix='strata-courts-esm-') as tmp:
         base = Path(tmp).resolve()
-        source = base / 'source' / GAME.name
+        source = base / 'source/games' / GAME.name
         source.mkdir(parents=True)
-        # Only the entries that use shared input or capture code may include it.
+        # Only the entries that use shared input, capture or downloads may include them.
         shared = source.parent / 'shared'
         shared.mkdir()
         shared_navigation = shared / 'navigation.js'
         shared_capture = shared / 'frame-capture.mjs'
         for path in (shared_navigation, shared_capture):
             shutil.copyfile(GAME.parent / 'shared' / path.name, path)
-        dependencies = {'app': (shared_navigation,), 'city-view': (shared_capture,), 'diagnostics': (shared_capture,)}
+        shared_runtime = source.parents[1] / 'tools/shared/runtime.js'
+        shared_runtime.parent.mkdir(parents=True)
+        shutil.copyfile(GAME.parents[1] / 'tools/shared/runtime.js', shared_runtime)
+        dependencies = {'app': (shared_navigation,), 'city-view': (shared_capture,),
+                        'diagnostics': (shared_capture, shared_runtime)}
         for path in GAME.rglob('*.js'):
             if path.name.endswith('.min.js'):
                 continue

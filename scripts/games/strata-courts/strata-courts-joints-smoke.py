@@ -530,7 +530,7 @@ def verify_game(page, route, mobile, images, shots):
     expect(page.locator('#game-diagnostics')).to_be_visible()
     expect(page.locator('#diagnostics-export')).to_be_enabled(timeout=30000)
     assert any('diagnostics.min.js?v=' in url for url in requests)
-    assert not any('/shared/frame-capture.mjs' in url for url in requests), requests
+    assert not any('/shared/frame-capture.mjs' in url or '/tools/shared/runtime.js' in url for url in requests), requests
     n = page.evaluate('strataSmoke.frameCount')
     page.locator('#inspect-sdf').select_option('weld')
     expect(page.locator('#game')).to_have_attribute('data-inspect-view', 'weld')
@@ -542,9 +542,22 @@ def verify_game(page, route, mobile, images, shots):
     expect(page.locator('#diagnostics-world')).to_contain_text('构建用时' if mobile else 'Build time')
     page.locator('#diagnostics-render summary').click()
     expect(page.locator('#diagnostics-render')).to_contain_text('inspectDetail')
+    page.evaluate('''() => {
+      const create = URL.createObjectURL;
+      globalThis.strataDownloadMimes = [];
+      URL.createObjectURL = function(blob) {
+        strataDownloadMimes.push(blob.type);
+        return create.call(this, blob);
+      };
+    }''')
     with page.expect_download() as downloaded:
         page.locator('#diagnostics-export').click()
-    snapshot = json.loads(downloaded.value.path().read_text(encoding='utf-8'))
+    download = downloaded.value
+    assert download.suggested_filename == 'strata-courts-diagnostics.json'
+    assert page.evaluate('strataDownloadMimes') == ['application/json']
+    text = download.path().read_bytes().decode('utf-8')
+    assert text == page.evaluate("text => JSON.stringify(JSON.parse(text), null, 2) + '\\n'", text)
+    snapshot = json.loads(text)
     assert snapshot['seed'] == 'sun-court' and snapshot['view'] == {'key':'weld','id':modes['weld']}, snapshot['view']
     ray = snapshot['ray']
     assert ray['status'] in ('hit','miss') and ray['steps'] > 0, ray
@@ -617,7 +630,9 @@ def main():
     parser.add_argument('base')
     parser.add_argument('--chromium', help='Path to a local Chromium executable')
     parser.add_argument('--shots', type=Path, help='Directory for screenshots')
-    parser.add_argument('--readback-only', action='store_true', help='Run trace and collision checks only')
+    checks = parser.add_mutually_exclusive_group()
+    checks.add_argument('--readback-only', action='store_true', help='Run trace and collision checks only')
+    checks.add_argument('--game-only', action='store_true', help='Run the published pages, diagnostic download and capture checks only')
     args = parser.parse_args()
     base = args.base.rstrip('/') + '/'
     route = urljoin(base, 'games/strata-courts/')
@@ -625,20 +640,21 @@ def main():
     with sync_playwright() as pw:
         browser = smoke.launch_chromium(pw,args.chromium)
         try:
-            with smoke.guarded_context(browser, viewport={'width':721,'height':449}, reduced_motion='reduce') as ctx:
-                page = ctx.new_page()
-                smoke.watch_errors(page,errors)
-                fixture_url = smoke.safe_url(urljoin(base,'__strata-joints'))
-                page.route(fixture_url, lambda r:r.fulfill(content_type='text/html',body='<!doctype html>'))
-                page.goto(fixture_url)
-                page.evaluate(FIXTURES,route)
-                validate_readbacks(page.evaluate(READBACK,route))
-                smoke.assert_guards(page)
-                assert not errors, errors
-                if args.readback_only:
-                    return
-                render_fixtures(page,route,images)
-                smoke.assert_guards(page)
+            if not args.game_only:
+                with smoke.guarded_context(browser, viewport={'width':721,'height':449}, reduced_motion='reduce') as ctx:
+                    page = ctx.new_page()
+                    smoke.watch_errors(page,errors)
+                    fixture_url = smoke.safe_url(urljoin(base,'__strata-joints'))
+                    page.route(fixture_url, lambda r:r.fulfill(content_type='text/html',body='<!doctype html>'))
+                    page.goto(fixture_url)
+                    page.evaluate(FIXTURES,route)
+                    validate_readbacks(page.evaluate(READBACK,route))
+                    smoke.assert_guards(page)
+                    assert not errors, errors
+                    if args.readback_only:
+                        return
+                    render_fixtures(page,route,images)
+                    smoke.assert_guards(page)
             assert not errors, errors
             for mobile in (False,True):
                 size = {'width':390,'height':720} if mobile else {'width':1080,'height':768}

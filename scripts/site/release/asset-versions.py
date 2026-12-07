@@ -73,6 +73,7 @@ ASSETS = {
         CASTLE_ENTRY.relative_to(DOCS).as_posix(),
         GAME_INPUT.relative_to(DOCS).as_posix(),
         GAME_CAPTURE,
+        '_layouts/standalone-game.html', '_includes/module-fingerprints.html',
         *(p.relative_to(DOCS).as_posix() for p in
           sorted(CASTLE.rglob('*'), key=lambda p: p.as_posix())
            if p.suffix in {'.js', '.mjs', '.wgsl', '.bin'} and p != CASTLE_ENTRY and p.name != 'sdf-verify.js' and p.is_file())),

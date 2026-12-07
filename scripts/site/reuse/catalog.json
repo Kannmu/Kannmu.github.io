@@ -187,7 +187,7 @@
     "keywords": ["import map", "cache busting", "fingerprint", "浏览器缓存", "模块", "发布指纹"],
     "source": ["docs/_includes/module-fingerprints.html"],
     "usage": "在第一个 module 之前 include module-fingerprints.html files=… fingerprint=…；files 为站内绝对路径；用资产脚本计算覆盖该列表的指纹。",
-    "examples": ["docs/_layouts/gym.html", "docs/_layouts/standalone-tool.html"], "tests": ["scripts/gyms/wfc-spatial/cache_upgrade.py", "scripts/tools/kannmu-culling/browser.mjs"]
+    "examples": ["docs/_layouts/gym.html", "docs/_layouts/standalone-tool.html", "docs/_layouts/standalone-game.html"], "tests": ["scripts/gyms/wfc-spatial/cache_upgrade.py", "scripts/tools/kannmu-culling/browser.mjs", "scripts/games/infinite-castle/infinite-castle-smoke.py"]
   },
   {
     "id": "post-layout", "kind": "layout", "summary": "文章、读物与作品的文档排版及页内跳转。",
@@ -264,7 +264,7 @@
     "keywords": ["clipboard", "copyText", "剪贴板", "复制", "BibTeX", "writeText", "download", "export", "blob", "storage", "localStorage", "下载", "导出", "偏好", "语言链接"],
     "source": ["docs/tools/shared/runtime.js"],
     "usage": "copyText(value) 必须从用户手势中立即调用并处理 Promise 拒绝，工具的可选中反馈用 copy-feedback；复用 downloadFile、toolStorage(id)、createToolLocale、syncToolLanguageLinks、createToolIcon，不在本地偏好中保存密钥。",
-    "examples": ["docs/tools/shared/boot.js", "docs/_includes/site-content/about-copy.html", "docs/tools/shared/copy-feedback.mjs"], "tests": ["scripts/tools/cli.test.mjs", "scripts/tools/shared/tool-feedback-smoke.py"]
+    "examples": ["docs/tools/shared/boot.js", "docs/_includes/site-content/about-copy.html", "docs/tools/shared/copy-feedback.mjs", "docs/games/strata-courts/diagnostics.js"], "tests": ["scripts/tools/cli.test.mjs", "scripts/tools/shared/tool-feedback-smoke.py", "scripts/games/strata-courts/strata-courts-joints-smoke.py"]
   },
   {
     "id": "tool-ui", "kind": "style", "summary": "工具页眉与工具常用控件样式。",

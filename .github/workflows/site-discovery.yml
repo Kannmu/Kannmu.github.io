@@ -63,9 +63,9 @@ jobs:
             fi
           }
           select_check infinite_castle docs/games/infinite-castle docs/games/shared docs/_headers docs/_includes/infinite-castle.html \
-            docs/_layouts/standalone-game.html docs/_data/infinite_castle.yml scripts/site/preview/serve-site.py \
-            scripts/games/infinite-castle
-          select_check strata_courts docs/games/strata-courts docs/games/shared \
+            docs/_layouts/standalone-game.html docs/_includes/module-fingerprints.html docs/_config.yml docs/_data/infinite_castle.yml \
+            scripts/site/preview/serve-site.py scripts/site/release/asset-versions.py scripts/games/infinite-castle
+          select_check strata_courts docs/games/strata-courts docs/games/shared docs/tools/shared/runtime.js \
             scripts/games/strata-courts ':(glob)docs/_includes/strata-courts*.html' docs/_data/strata-courts.yml scripts/site/release/asset-versions.py
           select_check browser .github/workflows/site-discovery.yml scripts/site/preview/serve-site.py \
             scripts/site/shell/site-chrome-smoke.py scripts/site/shell/site-performance-smoke.py scripts/site/shell/directory-smoke.py \

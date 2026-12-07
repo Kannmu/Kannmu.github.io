@@ -1,3 +1,4 @@
+import { downloadFile } from '../../tools/shared/runtime.js';
 import { createWorldDiagnostics } from './world-diagnostics.js';
 import { auditRay, launchTiming, residentDistricts } from './capture-api.js';
 export { createCaptureAPI } from './capture-api.js';
@@ -233,15 +234,7 @@ function renderView(r, lookupMode) {
 }
 
 function download(snapshot) {
-  const json = new Blob([JSON.stringify(snapshot, null, 2) + '\n'], { type: 'application/json' });
-  const url = URL.createObjectURL(json), link = element('a');
-  link.href = url;
-  link.download = 'strata-courts-diagnostics.json';
-  document.body.append(link);
-  link.click();
-  link.remove();
-  // Give the browser time to consume the URL after the click.
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadFile(JSON.stringify(snapshot, null, 2) + '\n', 'strata-courts-diagnostics.json', 'application/json');
 }
 
 export function mountDiagnostics(section, context) {

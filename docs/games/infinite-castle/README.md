@@ -2,7 +2,7 @@
 
 通用要求见[游戏开发指南](../../../scripts/games/README.md)。以下为本游戏专项说明。
 
-The English and Simplified Chinese entries load the same native ES modules. No Castle bundle or scene mesh is generated. [Shared first-person input](../shared/navigation.js) handles focus, keys, Pointer Lock/drag, touch and gamepads; Castle still owns flight and renderer shortcuts. Run `node --test scripts/games/strata-courts/strata-courts-input.test.mjs` to check both input profiles. Geometry or transport changes require regenerating the small directional-light cache with `python -B scripts/games/infinite-castle/infinite-castle-bake-transport.py` on a WebGPU machine. After editing the runtime, refresh the fingerprints and run the non-visual checks from the repository root:
+The English and Simplified Chinese entries load the same native ES modules. The shared [import-map template](../../_includes/module-fingerprints.html) pins the engine, capture entry and shared capture helper to the page's runtime fingerprint. It does not preload the capture modules. No Castle bundle or scene mesh is generated. [Shared first-person input](../shared/navigation.js) handles focus, keys, Pointer Lock/drag, touch and gamepads; Castle still owns flight and renderer shortcuts. Run `node --test scripts/games/strata-courts/strata-courts-input.test.mjs` to check both input profiles. Geometry or transport changes require regenerating the small directional-light cache with `python -B scripts/games/infinite-castle/infinite-castle-bake-transport.py` on a WebGPU machine. After editing the runtime, refresh the fingerprints and run the non-visual checks from the repository root:
 
 ```powershell
 python -B scripts/site/release/asset-versions.py --write
