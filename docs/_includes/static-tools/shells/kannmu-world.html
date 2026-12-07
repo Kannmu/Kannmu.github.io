@@ -7,31 +7,37 @@
   {% include static-tools/app-head.html %}
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#071016">
-  <script type="module" crossorigin src="{{ app_en | append: 'assets/index-DvbYHn8n.js' | relative_url }}"></script>
-  <link rel="stylesheet" crossorigin href="{{ app_en | append: 'assets/index-DgN_J9UV.css' | relative_url }}">
+  <script type="module" crossorigin src="{{ app_en | append: 'assets/index-BaiFM1K9.js' | relative_url }}"></script>
+  <link rel="stylesheet" crossorigin href="{{ app_en | append: 'assets/index-D6D7kqhu.css' | relative_url }}">
   <link rel="stylesheet" href="{{ app_en | append: 'shell.css' | relative_url }}?v={{ site.asset_versions.kannmu_world_shell_css }}">
 </head>
-<body>
+<body class="world-page world-site">
   <a class="skip-link" href="#app">{% if world_zh %}跳到正文{% else %}Skip to content{% endif %}</a>
+  <div class="world-site-chrome">
+    {% include tool-header.html lang=page.lang en_url=app_en zh_url=app_zh minimal=true %}
+  </div>
   <main id="app" tabindex="-1">
     <canvas id="world-canvas" aria-label="{% if world_zh %}程序生成的自然世界画面{% else %}Procedural natural world visualisation{% endif %}"></canvas>
-    <div class="start-card world-card">
-      {% include tool-header.html lang=page.lang en_url=app_en zh_url=app_zh minimal=true %}
-      <section id="start-card" aria-labelledby="start-title">
-        <p class="eyebrow">KANNMU / WORLD</p>
-        <h1 id="start-title">{% if world_zh %}在浏览器中生成一片流动的世界{% else %}A living world made in your browser{% endif %}</h1>
-        <p class="lede">{% if world_zh %}光、云、水、石与声音，随同一片天气缓缓变化。{% else %}Light, cloud, water, stone and sound share one slowly changing weather field.{% endif %}</p>
-        <button id="start" type="button">{% if world_zh %}进入世界{% else %}Enter the world{% endif %}</button>
-        <p class="hint">{% if world_zh %}按 H 打开控制。轻触后声音才会开始。{% else %}Press H for the controls. Audio starts after this touch.{% endif %}</p>
-        {% include tool-no-script.html hide='#start, .start-card .hint' %}
-      </section>
-      <section id="unsupported" hidden aria-labelledby="unsupported-title">
+    <section id="start-card" class="start-card" aria-labelledby="start-title">
+      <div class="start-card__copy">
+        <h1 id="start-title">Kannmu World</h1>
+        <p class="lede">{% if world_zh %}天空、水面与声音，生生不息。{% else %}A living world of sky, water and sound.{% endif %}</p>
+        <button id="start" type="button" aria-keyshortcuts="Enter Space">{% if world_zh %}进入世界{% else %}Enter the world{% endif %}</button>
+        {% include tool-no-script.html hide='#start' force=true %}
+      </div>
+    </section>
+    <section id="unsupported" class="message-card" hidden tabindex="-1" aria-labelledby="unsupported-title">
+      <div class="message-card__copy">
         <h2 id="unsupported-title">{% if world_zh %}这里需要 WebGPU{% else %}WebGPU is needed here{% endif %}</h2>
         <p>{% if world_zh %}天空、云和水面由浏览器 GPU 实时绘制。请使用较新的 Chrome、Edge 或 Firefox，并开启硬件加速。{% else %}This world uses your browser’s GPU for the sky, clouds and water. Try a recent Chrome, Edge or Firefox build with hardware acceleration enabled.{% endif %}</p>
-      </section>
-    </div>
-    <div id="status" class="visually-hidden" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+    <div id="status" class="visually-hidden" role="status"></div>
+    <div id="look-status" class="world-look-status" role="status" aria-live="polite"></div>
   </main>
-  <button hidden id="controls" type="button" aria-label="{% if world_zh %}世界控制{% else %}World controls{% endif %}" aria-haspopup="dialog">☷</button>
+  <button hidden id="audio-unlock" type="button">{% if world_zh %}启用声音{% else %}Enable sound{% endif %}</button>
+  <button hidden id="controls" type="button" aria-label="{% if world_zh %}世界控制{% else %}World controls{% endif %}" aria-keyshortcuts="H">
+    <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M4 6h7m4 0h5M4 12h3m4 0h9M4 18h11m4 0h1"/><circle cx="13" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>
+  </button>
 </body>
 </html>

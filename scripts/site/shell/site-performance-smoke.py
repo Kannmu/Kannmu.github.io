@@ -82,6 +82,8 @@ def directory_assets(browser, base):
     context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
     page = context.new_page()
     directory_urls = set()
+    catalog = context.request.get(base + '/tools/catalog.json').json()['tools']
+    datasets = {entry['id']: entry for entry in catalog if entry.get('resources', {}).get('data')}
     requested = set()
     page.on('request', lambda request: requested.add(urlsplit(request.url).path))
     for locale in ('', '/zh'):
@@ -103,6 +105,11 @@ def directory_assets(browser, base):
             directory_urls.add(sheet.get_attribute('href'))
             if route == '/tools/datasets/':
                 expect(page.locator('[data-dataset-id] a[download]').first).to_be_visible()
+                cards = page.locator('[data-dataset-id]').evaluate_all('''items => Object.fromEntries(items.map(
+                    item => [item.dataset.datasetId, item.querySelector('p').textContent.trim()]))''')
+                assert cards == {key: (entry['summary']['zh-CN'] if locale else entry['machine_summary'])
+                                 for key, entry in datasets.items()}, url
+                expect(page.locator('.toolbox svg:not(.ui-icon[aria-hidden="true"][focusable="false"])')).to_have_count(0)
             else:
                 expect(page.locator('#toolbox-query')).to_be_visible()
     assert len(directory_urls) == 1, directory_urls

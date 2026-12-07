@@ -253,6 +253,7 @@ test('Catalog, root llms.txt and each built dataset agree on resource links and 
     const { id, resources, tags, machine_summary } = entry;
     const tool = catalogData.tools.find(tool => tool.id === id);
     assert.equal(machine_summary, tool.machine.summary, id);
+    for (const locale of ['en', 'zh-CN']) assert.ok(entry.access[locale]?.trim(), `${id}: missing ${locale} access label`);
     assert.deepEqual(tags, tool.tags, id);
     assert.deepEqual(resources, Object.fromEntries(Object.entries(tool.machine).filter(([key]) => key !== 'summary')
       .map(([key, path]) => [key, new URL(path, entry.url).href])), id);

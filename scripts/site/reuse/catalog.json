@@ -25,7 +25,7 @@
     "keywords": ["catalog", "封面", "card", "grid", "目录", "筛选"],
     "source": ["docs/_includes/site-content/directory.html", "docs/_includes/tool-card.html", "docs/_includes/tool-directory-group.html", "docs/_includes/catalog-entry.html", "docs/tools/shared/directory.css", "docs/tools/shared/directory.js"],
     "usage": "现有目录从清单和 directory_covers.json 取数据；新增条目修改清单和封面，不复制目录外壳。",
-    "examples": ["docs/_includes/site-content/directory.html", "docs/_data/directory_covers.json"], "tests": ["scripts/site/shell/directory-smoke.py", "scripts/site/catalog/check-covers.py"]
+    "examples": ["docs/_includes/site-content/directory.html", "docs/_includes/site-content/datasets.html", "docs/_includes/site-content/home.html", "docs/_data/directory_covers.json"], "tests": ["scripts/site/shell/directory-smoke.py", "scripts/site/shell/site-performance-smoke.py", "scripts/site/catalog/check-covers.py"]
   },
   {
     "id": "composition-features", "kind": "algorithm", "summary": "从小图提取构图评分使用的固定维度特征。",
@@ -84,11 +84,11 @@
     "examples": ["docs/games/infinite-castle/index.html", "docs/games/strata-courts/index.html"], "tests": ["scripts/site/release/check-site.py", "scripts/games/infinite-castle/infinite-castle-smoke.py"]
   },
   {
-    "id": "game-navigation", "kind": "browser", "summary": "第一人称游戏输入：键鼠、触屏摇杆、标准手柄和锁鼠降级。",
+    "id": "game-navigation", "kind": "browser", "summary": "第一人称键鼠、触屏摇杆与标准手柄；游戏和工具可单独复用浏览器锁鼠生命周期。",
     "keywords": ["FPS", "keyboard", "touch", "gamepad", "pointer lock", "drag", "手柄", "触屏", "锁鼠", "摇杆", "游戏输入"],
     "source": ["docs/games/shared/navigation.js"],
-    "usage": "navigation(canvas, stick, buttons, actions, { signal, capturePointerEnd })。游戏提供唤醒、暂停与专属按键回调，控制物理与菜单；浏览器自动化必须禁用原生锁鼠。",
-    "examples": ["docs/games/infinite-castle/app.js", "docs/games/strata-courts/app.js"], "tests": ["scripts/games/strata-courts/strata-courts-input.test.mjs", "scripts/games/infinite-castle/infinite-castle-smoke.py", "scripts/games/strata-courts/strata-courts-fps-smoke.py"]
+    "usage": "navigation(canvas, stick, buttons, actions, { signal, capturePointerEnd })：游戏控制物理与菜单。仅需浏览器锁鼠时调用 createPointerLock(canvas, { signal, allowed, canHold, onChange, onError })；调用方控制可信用户操作、焦点和拖动回退，从可信事件中同步调用 request()。测试须替换原生锁鼠 API。",
+    "examples": ["docs/games/infinite-castle/app.js", "docs/games/strata-courts/app.js", "docs/_includes/static-tools/shells/kannmu-world.html"], "tests": ["scripts/games/strata-courts/strata-courts-input.test.mjs", "scripts/games/infinite-castle/infinite-castle-smoke.py", "scripts/games/strata-courts/strata-courts-fps-smoke.py", "scripts/tools/kannmu-world/accept.py"]
   },
   {
     "id": "gym-layout", "kind": "layout", "summary": "训练场的双语验证页面与机器协议入口。",
@@ -131,6 +131,27 @@
     "source": ["docs/_layouts/localized-app.html", "docs/_includes/static-tools/app-head.html", "docs/tools/shared/localized-app.css"],
     "usage": "使用 layout: localized-app 和项目专用 shell；应用外壳引用 app-head.html、tool-header.html 并保留 Jekyll baseurl 处理。",
     "examples": ["docs/_includes/static-tools/shells/calcflow.html", "docs/_includes/static-tools/shells/pholo.html"], "tests": ["scripts/site/release/check-site.py", "scripts/site/shell/guide-smoke.py"]
+  },
+  {
+    "id": "marquee-selection", "kind": "component", "summary": "主鼠标键拖动框选 DOM 条目，保留普通点击和键盘操作。",
+    "keywords": ["box select", "marquee", "rectangle selection", "pointer capture", "拖动", "框选", "多选"],
+    "source": ["docs/tools/shared/marquee-selection.mjs", "docs/tools/shared/marquee-selection.css"],
+    "usage": "bindMarqueeSelection(surface, { overlay, items, onStart, onChange, onEnd, signal })。定位 surface，并放置隐藏且 aria-hidden 的 .kt-marquee-overlay。items() 返回当前可选元素；onChange 接收命中数组，调用方控制选中状态与取消回滚。独立控件标记 data-marquee-ignore；cancel() 可主动结束手势。",
+    "examples": ["docs/tools/kannmu-culling/app.mjs"], "tests": ["scripts/site/reuse/marquee-selection.test.mjs"]
+  },
+  {
+    "id": "media-stream-recording", "kind": "browser", "summary": "对已有媒体流按编码格式偏好开始录制，以及把多个音源混成一个录制流。",
+    "keywords": ["MediaRecorder", "MediaStream", "MIME", "codec", "Web Audio", "audio mixer", "录制", "录屏", "音频", "混音", "编码"],
+    "source": ["docs/tools/shared/media-stream-recording.mjs"],
+    "usage": "startStreamRecorder(stream, { mimeTypes, settings, timeslice, signal, onData, onError, onStop }) 返回 { recorder, mimeType }；空字符串允许浏览器选择格式。mixAudioStreams(context, inputs) 等增益合并音源，不连扬声器。调用方负责授权、停止、资源清理和保存。",
+    "examples": ["docs/tools/screen-recorder/app.js"], "tests": ["scripts/site/reuse/media-stream-recording.test.mjs", "scripts/tools/screen-recorder/smoke.py"]
+  },
+  {
+    "id": "module-fingerprints", "kind": "component", "summary": "Jekyll import map 为模块依赖附加同一发布指纹，防止入口和缓存依赖混用。",
+    "keywords": ["import map", "cache busting", "fingerprint", "浏览器缓存", "模块", "发布指纹"],
+    "source": ["docs/_includes/module-fingerprints.html"],
+    "usage": "在第一个 module 之前 include module-fingerprints.html files=… fingerprint=…；files 为站内绝对路径；用资产脚本计算覆盖该列表的指纹。",
+    "examples": ["docs/_layouts/gym.html", "docs/_layouts/standalone-tool.html"], "tests": ["scripts/gyms/wfc-spatial/cache_upgrade.py", "scripts/tools/kannmu-culling/browser.mjs"]
   },
   {
     "id": "post-layout", "kind": "layout", "summary": "文章、读物与作品的文档排版及页内跳转。",
@@ -215,6 +236,13 @@
     "source": ["docs/_includes/tool-header.html", "docs/tools/shared/tool-header.css", "docs/tools/shared/tool.css"],
     "usage": "shared 外壳已接入工具页眉；复用 kt- 控件与横向表格容器，专用 panel 或画布留在业务样式。",
     "examples": ["docs/_layouts/standalone-tool.html", "docs/_layouts/gym.html"], "tests": ["scripts/site/shell/site-chrome-smoke.py", "scripts/site/release/check-site.py"]
+  },
+  {
+    "id": "webm-duration", "kind": "browser", "summary": "就地补齐 MediaRecorder 的 WebM 时长，保留媒体字节和索引偏移。",
+    "keywords": ["WebM", "MediaRecorder", "EBML", "duration", "seeking", "录屏", "时长", "进度条"],
+    "source": ["docs/tools/shared/webm-duration.mjs"],
+    "usage": "await addWebmDuration(blob, activeDurationMs)，时长不含暂停；已完成、非 WebM 或无法等长修补时返回原 Blob，不重建 Cues。",
+    "examples": ["docs/tools/screen-recorder/app.js"], "tests": ["scripts/site/reuse/webm-duration.test.mjs", "scripts/tools/screen-recorder/smoke.py"]
   },
   {
     "id": "webmcp", "kind": "browser", "summary": "客户端 WebMCP 注册、schema、分页与撤销。",

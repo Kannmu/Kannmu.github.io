@@ -1,9 +1,9 @@
-const VERSION = "97d014e4aabfcefb";
-const ASSETS = ["assets/index-CSobJkiR.css","assets/index-EpnsHVrc.js"];
+const FINGERPRINT = "c3a3f88f2444757d";
+const ASSETS = ["assets/index-CSobJkiR.css","assets/index-CeB1APhc.js"];
 const SITE = true;
-const OPTIONAL = ["webmcp.mjs?v=ee1e99c24396","../shared/webmcp.mjs"];
+const OPTIONAL = ["webmcp.mjs?h=4023629b9f61","../shared/webmcp.mjs"];
 const prefix = `tactile-field:${self.registration.scope}:`;
-const cacheName = prefix + VERSION;
+const cacheName = prefix + FINGERPRINT;
 const scope = new URL(self.registration.scope);
 const absolute = path => new URL(path, scope).href;
 const pages = new Map([[scope.pathname, absolute('./')], [new URL('index.html', scope).pathname, absolute('./')]]);

@@ -1,8 +1,30 @@
-/* Both start and error states use the same site header above the canvas. */
-.world-card {
-  --world-card-gutter: clamp(20px, 7vw, 112px);
-  max-inline-size: min(440px, calc(100% - 2 * var(--world-card-gutter)));
-  max-block-size: calc(100% - clamp(22px, 8vh, 96px) - 1rem);
-  overflow: auto;
+/* Keep shared site navigation reachable without giving the scene a page frame. */
+.world-site-chrome {
+  position: fixed;
+  inset-block-start: var(--world-top);
+  inset-inline-start: var(--world-left);
+  z-index: 4;
+  max-inline-size: calc(100vw - var(--world-left) - var(--world-right));
 }
-.world-card:has(> #start-card[hidden] + #unsupported[hidden]) { display: none; }
+.world-site-chrome .kt-header {
+  --world-nav-fill: 80%;
+  border: 1px solid var(--kt-line);
+  border-radius: .6rem;
+  background: var(--kt-panel);
+  background: color-mix(in srgb, var(--kt-panel) var(--world-nav-fill), transparent);
+  backdrop-filter: blur(.65rem);
+}
+.world-site-chrome .kt-header:is(:hover, :focus-within) { --world-nav-fill: 100%; }
+.world-site-chrome .kt-header :is(.kt-theme-toggle, .locale-control):not(:hover) { background: transparent; }
+.world-site-chrome .kt-header .kt-shell {
+  inline-size: auto;
+  min-block-size: 0;
+  padding: .2rem .55rem;
+}
+@media (max-width: 46rem) {
+  .world-site .world-controls { --world-drawer-top: calc(var(--world-top) + 6.35rem); }
+}
+@media (max-width: 46rem) and (max-height: 390px) {
+  .world-site .world-controls { --world-drawer-top: var(--world-top); z-index: 5; }
+  .world-site .skip-link { z-index: 6; }
+}

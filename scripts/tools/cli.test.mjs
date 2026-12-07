@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -31,7 +31,9 @@ function fixture(t) {
   const app = (id) => join(root, 'local/tools', id);
   const web = (id) => join(root, 'docs/tools', id);
   const run = (args, expected = 0) => {
-    const result = spawnSync(process.execPath, [cli, ...args], { cwd: root, encoding: 'utf8' });
+    const result = spawnSync(process.execPath, [cli, ...args], {
+      cwd: root, encoding: 'utf8', env: { ...process.env, KANNMU_LOCAL_ROOT: join(root, 'local'), npm_config_cache: join(root, 'npm-cache') },
+    });
     assert.equal(result.status, expected, result.stderr || result.stdout);
     return result;
   };
@@ -216,6 +218,160 @@ test('the tool README survives a republish and is accepted only at the installed
   assert.equal(read(guide), notes);
   put(join(web('documented-tool'), 'assets', 'README.md'), 'A nested guide is outside the exclusion.');
   assert.match(run(['check'], 1).stderr, /Unsupported build asset/);
+});
+
+const machineContext = { summary: 'Public context for the example.', context: 'llms.txt' };
+
+test('republishing retains only the declared root machine context from old builds', (t) => {
+  const { app, web, run, metadata } = fixture(t);
+  run(['new', 'context-tool', 'plain-tool']);
+  metadata('context-tool', { machine: machineContext });
+  metadata('plain-tool');
+  const context = join(web('context-tool'), 'llms.txt');
+  const bytes = Buffer.from('\ufeff# Old public context\r\n\r\n', 'utf8');
+  mkdirSync(web('context-tool'), { recursive: true });
+  writeFileSync(context, bytes);
+  run(['publish', 'context-tool', 'plain-tool']);
+  for (const file of ['data/index.json', 'summary.json', 'history.csv', 'old.txt']) {
+    put(join(web('context-tool'), file), 'Only this release contained the old file.');
+  }
+  put(join(web('plain-tool'), 'llms.txt'), 'This context was not declared.');
+  metadata('context-tool'); // The declaration comes from the already-published catalog this time.
+  put(join(app('context-tool'), 'main.js'), 'export const mount = () => {};');
+  run(['publish', 'context-tool', 'plain-tool']);
+  assert.deepEqual(readFileSync(context), bytes);
+  assert.match(read(join(web('context-tool'), 'app.js')), /mount =/);
+  for (const file of ['data', 'summary.json', 'history.csv', 'old.txt']) {
+    assert.equal(existsSync(join(web('context-tool'), file)), false, file);
+  }
+  assert.equal(existsSync(join(web('plain-tool'), 'llms.txt')), false);
+  run(['check']);
+  rmSync(context);
+  put(join(web('context-tool'), 'LLMS.TXT'), 'Noncanonical spelling');
+  assert.match(run(['check'], 1).stderr, /Missing declared machine context/);
+  assert.match(run(['publish', 'context-tool'], 1).stderr, /Missing declared machine context/);
+});
+
+test('a fresh build supplies the context on first publish and replaces old context on republish', (t) => {
+  const { app, web, run, metadata, publishCustom } = fixture(t);
+  const id = 'fresh-context';
+  metadata(id, { machine: machineContext });
+  put(join(app(id), 'dist/index.html'), '<html><head></head><body></body></html>');
+  const built = join(app(id), 'dist/llms.txt');
+  const published = join(web(id), 'llms.txt');
+  put(built, 'First build context');
+  publishCustom(id);
+  assert.equal(read(published), 'First build context');
+  put(built, 'New build context');
+  run(['publish', id]);
+  assert.equal(read(published), 'New build context');
+  rmSync(built);
+  mkdirSync(built);
+  assert.match(run(['publish', id], 1).stderr, /Declared machine context must be a regular file/);
+  assert.equal(read(published), 'New build context');
+  run(['check']);
+});
+
+test('declared machine data comes from fresh output and missing resources protect old releases', (t) => {
+  const { app, web, run, metadata, publishCustom } = fixture(t);
+  const id = 'data-tool';
+  const resources = { data: 'data/index.json', overview: 'summary.json', csv: 'history.csv' };
+  const machine = { ...machineContext, ...resources };
+  const dist = join(app(id), 'dist');
+  const installed = web(id);
+  const old = 'Old public bytes';
+  const fresh = 'New public bytes';
+  put(join(dist, 'index.html'), '<html><head></head><body></body></html>');
+  put(join(dist, 'llms.txt'), '# Public data');
+  for (const path of Object.values(resources)) put(join(dist, path), old);
+  metadata(id, { machine });
+  publishCustom(id);
+  for (const [kind, path] of Object.entries(resources)) {
+    rmSync(join(dist, path));
+    const missing = new RegExp(`Missing declared machine\\.${kind} for ${id}`);
+    assert.match(run(['publish', id], 1).stderr, missing);
+    for (const installedPath of Object.values(resources)) assert.equal(read(join(installed, installedPath)), old);
+    rmSync(join(installed, path));
+    assert.match(run(['check'], 1).stderr, missing);
+    put(join(installed, path), old);
+    put(join(dist, path), fresh);
+  }
+  for (const invalid of ['../data.json', 'data\\index.json', 'data/../index.json', '/data.json', '_xiaohongshu/draft.json', 'README.md']) {
+    metadata(id, { machine: { ...machine, data: invalid } });
+    assert.match(run(['publish', id], 1).stderr, /Invalid machine\.data for data-tool/);
+  }
+  metadata(id, { machine });
+  run(['publish', id]);
+  for (const path of Object.values(resources)) assert.equal(read(join(installed, path)), fresh);
+  run(['check']);
+});
+
+test('missing or unsafe declared context fails before any release is replaced', (t) => {
+  const { root, catalog, app, web, run, metadata } = fixture(t);
+  run(['new', 'first-tool', 'unsafe-context']);
+  for (const id of ['first-tool', 'unsafe-context']) metadata(id);
+  run(['publish', 'first-tool', 'unsafe-context']);
+  const originals = ['first-tool', 'unsafe-context'].map(id => read(join(web(id), 'app.js')));
+  const oldCatalog = read(catalog);
+  put(join(app('first-tool'), 'main.js'), 'export const mount = () => {};');
+  metadata('unsafe-context', { machine: machineContext });
+  const publish = () => run(['publish', 'first-tool', 'unsafe-context'], 1).stderr;
+  assert.match(publish(), /Missing declared machine context for unsafe-context: llms\.txt/);
+
+  const context = join(web('unsafe-context'), 'llms.txt');
+  mkdirSync(context);
+  assert.match(publish(), /Declared machine context must be a regular file/);
+  rmSync(context, { recursive: true });
+  const outside = join(root, 'outside');
+  put(join(outside, 'private.txt'), 'private');
+  symlinkSync(outside, context, 'junction');
+  assert.match(publish(), /Declared machine context must be a regular file/);
+  assert.ok(lstatSync(context).isSymbolicLink());
+  assert.equal(read(join(outside, 'private.txt')), 'private');
+  rmSync(context);
+
+  // A linked tool root must not make an external llms.txt eligible for retention.
+  const displaced = join(root, 'displaced');
+  renameSync(web('unsafe-context'), displaced);
+  put(join(displaced, 'llms.txt'), 'Outside the published tree');
+  symlinkSync(displaced, web('unsafe-context'), 'junction');
+  assert.match(publish(), /Expected a real published directory/);
+  assert.ok(lstatSync(web('unsafe-context')).isSymbolicLink());
+  rmSync(web('unsafe-context'));
+  renameSync(displaced, web('unsafe-context'));
+  for (const path of ['../llms.txt', '/llms.txt', 'nested/llms.txt', 'private.txt', 'LLMS.TXT']) {
+    metadata('unsafe-context', { machine: { ...machineContext, context: path } });
+    assert.match(publish(), /Invalid machine\.context for unsafe-context/);
+  }
+  assert.deepEqual(['first-tool', 'unsafe-context'].map(id => read(join(web(id), 'app.js'))), originals);
+  assert.equal(read(catalog), oldCatalog);
+  assert.deepEqual(readdirSync(join(root, 'local/.stage')), []);
+});
+
+test('a promotion failure restores both previous releases with their machine context', (t) => {
+  const { root, catalog, app, web, run, metadata } = fixture(t);
+  const ids = ['first-tool', 'second-tool'];
+  run(['new', ...ids]);
+  for (const id of ids) {
+    metadata(id, { machine: machineContext });
+    put(join(web(id), 'llms.txt'), `# ${id}\r\nOld public reference.\r\n`);
+  }
+  run(['publish', ...ids]);
+  const snapshot = () => [read(catalog), ...ids.flatMap(id => ['app.js', 'index.html', 'llms.txt'].map(file => read(join(web(id), file))))];
+  const originals = snapshot();
+  rmSync(join(web('second-tool'), 'llms.txt'));
+  assert.match(run(['check'], 1).stderr, /Missing declared machine context for second-tool: llms\.txt/);
+  put(join(web('second-tool'), 'llms.txt'), originals.at(-1));
+  for (const id of ids) put(join(app(id), 'main.js'), 'export const mount = () => {};');
+  // An alias whose parent is a file passes the missing-page preflight but fails when written after promotion.
+  put(join(root, 'docs/Blocked'), 'An existing file blocks writing descendants.');
+  metadata('second-tool', { machine: machineContext, legacy: ['/Blocked/alias/'] });
+  const failed = run(['publish', ...ids], 1);
+  assert.match(failed.stdout, /Published locally: \/tools\/first-tool\/[\s\S]*Published locally: \/tools\/second-tool\//);
+  assert.match(failed.stderr, /Blocked/);
+  assert.deepEqual(snapshot(), originals);
+  assert.deepEqual(readdirSync(join(root, 'local/.stage')), []);
+  run(['check']);
 });
 
 test('allows gzip-compressed JSON snapshots without allowing other gzip archives', (t) => {

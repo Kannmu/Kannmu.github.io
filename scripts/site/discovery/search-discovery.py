@@ -18,6 +18,9 @@ ORIGIN = "https://kannmu.top"
 BROWSER_ACCEPT = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8"
 CATALOG = "/tools/catalog.json"
 HUBS = {"/tools/": "/tools/datasets/", "/zh/tools/": "/zh/tools/datasets/"}
+TOOL_SHELL = re.compile(r"docs/_includes/static-tools/shells/([a-z0-9-]+)\.html")
+# Only named editorial sources belong here, not automated data snapshots.
+TOOL_EDITORIAL_DATA = {"docs/_data/kannmu_remote.yml": "kannmu-remote"}
 SHARE_IMAGE = "/img/share/toolbox.png"
 INDEXNOW = "https://api.indexnow.org/indexnow"
 KEY_FILE = re.compile(r"[a-f0-9]{32}\.txt")
@@ -154,12 +157,15 @@ def verify_release(site, candidates):
     print(f"Public discovery verified: {len(live_map)} sitemap URLs, {len(live['tools'])} tools, {len(ids)} datasets per locale.", flush=True)
 
 
-def changed_routes(changes, sitemap):
+def changed_routes(changes, sitemap, tools):
     """Map editorial paths to public routes, excluding snapshot and asset churn."""
-    routes = set()
+    tool_urls = {tool["id"]: {tool["url"], *tool.get("localized_urls", {}).values()} for tool in tools}
+    routes, catalog_urls = set(), set()
     for name in changes:
-        if name in {"docs/_data/tools.json", "docs/_data/tool_editorial_en.yml",
-                    "docs/_includes/site-content/tools.html", "docs/_includes/site-content/datasets.html"}:
+        if name == "docs/_includes/site-content/home.html":
+            routes.update(("/", "/zh/"))
+        elif name in {"docs/_data/tools.json", "docs/_data/tool_editorial_en.yml",
+                      "docs/_includes/site-content/tools.html", "docs/_includes/site-content/datasets.html"}:
             routes.update(HUBS)
             routes.update(HUBS.values())
         elif name in {"docs/datasets.html", "docs/zh/datasets.html"}:
@@ -168,6 +174,10 @@ def changed_routes(changes, sitemap):
             routes.update(("/gyms/", "/zh/gyms/"))
         elif name == "docs/_layouts/gym.html":
             routes.update(("/gyms/wfc-spatial/", "/gyms/wfc-spatial/zh/"))
+        elif name in TOOL_EDITORIAL_DATA:
+            catalog_urls.update(tool_urls.get(TOOL_EDITORIAL_DATA[name], ()))
+        elif shell := TOOL_SHELL.fullmatch(name):
+            catalog_urls.update(tool_urls.get(shell[1], ()))
         elif name.startswith("docs/_posts/"):
             slug = PurePosixPath(name).stem[11:]
             if slug:
@@ -181,7 +191,7 @@ def changed_routes(changes, sitemap):
                 routes.add(path.removesuffix("index.html"))
             else:
                 routes.update((path, path.rsplit(".", 1)[0] + "/"))
-    return sorted(sitemap & {ORIGIN + path for path in routes})
+    return sorted(sitemap & (catalog_urls | {ORIGIN + path for path in routes}))
 
 
 def indexnow_key(site):
@@ -252,7 +262,8 @@ def main():
         need(re.fullmatch(r"[a-f0-9]{40}", args.since), "Expected a full base commit SHA")
         output = subprocess.check_output(["git", "-c", "core.quotePath=false", "diff", "--name-only", "-z",
                                           "--diff-filter=ACMRT", "--no-renames", args.since, "HEAD", "--", "docs/"])
-        routes = changed_routes(output.decode("utf-8").split("\0"), sitemap)
+        tools = json.loads((args.site / CATALOG.lstrip("/")).read_bytes())["tools"]
+        routes = changed_routes(output.decode("utf-8").split("\0"), sitemap, tools)
     else:
         routes = sorted({ORIGIN + path for path in args.route})
         need(set(routes) <= sitemap, "Selected route is not a built canonical URL")

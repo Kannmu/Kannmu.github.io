@@ -4,32 +4,22 @@ sitemap: false
 ---
 # Tactile Field | 触场
 
-> Six touch toys made by your browser. Tap, drag or flick the object to feel it move and hear it respond.
+> Use a short code to open a physical toy. Follow its gesture hint to set it in motion.
 
-## Play
-
-- [English](https://kannmu.top/tools/tactile-field/)
+- [Play in English](https://kannmu.top/tools/tactile-field/)
 - [简体中文](https://kannmu.top/tools/tactile-field/zh/)
-- [Tool details (JSON)](./info.json)
+- [Capability manifest](./info.json)
 
-Next toy changes families. Remix switches to a different play rule or linkage in the same family. Saved keeps favorites and the last 20 toys on this device. Copy a link to share the seed; the link opens the original layout, not the pose you left it in. Sound starts after a tap or key press.
+## Play and share
 
-- Space: next toy; R: remix; F: save; M: mute. Tab to the toy, use arrows to choose a spot, and press Enter to play. Hold Enter and use the arrows to drag.
-- Play with up to four touch contacts. Swipe two fingers quickly and together to the left for a new toy.
-- Use Settings to switch language, mute sound or choose Gentle motion.
+Open either language route with a fragment such as `#V-4K9P2`. Sharing the link lets someone start with the same toy. A valid code starting with X, M, L, G, K, P or S maps to a canonical V- code. Each old link or saved favorite always opens the same replacement toy. The code describes its initial setup. The pose reached during play stays in the current session.
 
-## This tool
+Tab to the toy and use the arrows to choose a target. Press Enter to touch it, or hold Enter and use the arrows to drag. Space opens the next toy, R remixes it, F toggles a favorite and M mutes sound. Favorites, recent codes and settings stay in this browser. Sound is synthesized locally after interaction. On HTTPS or localhost, play works offline once the service worker has cached the app.
 
-- M (mechanical deck): turn or slide one control and watch another move, step, lock, counterbalance, or take an impact.
-- L (pattern field): brush two-sided tiles, connect circuits, send waves and cascades, stretch a net, or stir a magnetic field.
-- G (bead box): tip, orbit, bounce, or flip a chamber. Work its launcher, flippers, or sliding gate.
-- K (kinetic lab): launch chimes, program a pin wheel, swing a pendulum, reset dominoes, tune strings, or work the spring and collision tracks.
-- P (tactile surfaces): pop, squeeze linked bubbles, slide tiles, zip teeth, or peel springy layers.
-- S (light spaces): pull roof parts or a water gate, turn mirrors, or slide stone walls.
-- Generator version: 3. A short seed, for example `#M-4K9P2`, gives you the same starting layout, rules, material, and sound profile in this version. Codes from versions 1 and 2 still open the same family; version 3 regenerates the object with the current rules.
-- The page reads the seed from the URL fragment (for example `#M-4K9P2`), not a URL query parameter.
-- No account is needed. The toys and sounds are made on this device. The page can reopen offline in browsers that cache it after the first visit.
+## Machine reference
 
-On the site, in browsers supporting WebMCP, `tactile_field_describe_seed` takes the same short code without `#` and returns the canonical code, family, material and background color without changing the open toy or playing sound.
+The `engines` array in the manifest lists four simulation types by ID and English and Chinese labels: `cascade`, `linkage`, `billiard` and `sculpture`. Each code selects an engine, a prototype within that engine, a suggested gesture and three integer axes (`shape`, `form`, `law`) from 0 through 1023. An engine can produce many starting toys. Unknown or malformed codes are invalid lookup inputs.
+
+On the site, the optional read-only WebMCP action `tactile_field_describe_seed` accepts a current or older code without `#`. It returns the canonical V- code, its prefix (`family`), material, background color, engine, prototype, gesture, bilingual name and hint ([English, 简体中文]), and the shape, form and law axes. A lookup leaves the current toy and favorites in place.
 
 {% include tool-query-context.txt id='tactile-field' %}

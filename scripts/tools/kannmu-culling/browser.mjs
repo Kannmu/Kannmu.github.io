@@ -17,8 +17,9 @@ assert.equal(model.status, 'released');
 const contentType = { '.html': 'text/html;charset=utf-8', '.css': 'text/css;charset=utf-8', '.mjs': 'text/javascript;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.json': 'application/json;charset=utf-8', '.svg': 'image/svg+xml', '.txt': 'text/plain;charset=utf-8', '.wasm': 'application/wasm' };
 const traffic = [];
 const server = createServer(async (req, res) => {
-  const url = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
-  traffic.push({ method: req.method, url });
+  const { pathname, search } = new URL(req.url, 'http://127.0.0.1');
+  const url = decodeURIComponent(pathname);
+  traffic.push({ method: req.method, url, search });
   if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405).end(); return; }
   try {
     let path = resolve(site, '.' + url);
@@ -69,6 +70,220 @@ function synthetic(page) {
   }));
 }
 
+async function gateScoreReplies(page) {
+  // Intercept delivery, not computation: load and per-photo replies come from the
+  // actual worker and model. Keep the fixture local to the live-pool scenario.
+  await page.addInitScript(workerPath => {
+    const NativeWorker = globalThis.Worker;
+    const held = [];
+    const forwarded = new WeakSet();
+    const submitted = [];
+    let holdLoad = true;
+    globalThis.cullReplies = {
+      held: () => held.map(({ key }) => key),
+      submitted: () => [...submitted],
+      release(key) {
+        const i = held.findIndex(entry => entry.key === key);
+        if (i === -1) throw new Error(`No worker reply waiting for ${key}`);
+        const [{ worker, event }] = held.splice(i, 1);
+        if (key === 'load') holdLoad = false;
+        forwarded.add(event);
+        worker.dispatchEvent(event);
+        return event.data.result?.score;
+      },
+    };
+    globalThis.Worker = class extends NativeWorker {
+      #request;
+      #scoring;
+      constructor(url, options) {
+        super(url, options);
+        this.#scoring = new URL(url, location.href).pathname === workerPath;
+        if (!this.#scoring) return;
+        this.addEventListener('message', event => {
+          if (forwarded.has(event)) return;
+          const { method, name } = this.#request ?? {};
+          if (method !== 'score' && !(holdLoad && method === 'load')) return;
+          event.stopImmediatePropagation();
+          held.push({ key: name ?? method, worker: this, event: new MessageEvent('message', { data: event.data }) });
+        });
+      }
+      postMessage(message, transfer) {
+        if (this.#scoring) {
+          this.#request = { method: message.method, name: message.blob?.name };
+          if (message.method === 'score') submitted.push(this.#request.name);
+        }
+        if (transfer === undefined) return super.postMessage(message);
+        return super.postMessage(message, transfer);
+      }
+    };
+  }, root + 'worker.mjs');
+  return {
+    wait: key => page.waitForFunction(key => globalThis.cullReplies.held().includes(key), key),
+    release: key => page.evaluate(key => globalThis.cullReplies.release(key), key),
+    submitted: () => page.evaluate(() => globalThis.cullReplies.submitted()),
+  };
+}
+
+async function checkLivePool(page, out, payloads, uiNames, uiScores) {
+  const gate = await gateScoreReplies(page);
+  await page.goto(origin + root);
+  const gallery = page.locator('[data-cull-gallery]');
+  const cards = gallery.locator('.cull-card');
+  const scored = gallery.locator('.cull-card[data-score]');
+  const names = locator => locator.locator('.cull-name').allTextContents();
+  const card = name => cards.filter({ has: page.getByText(name, { exact: true }) });
+  const scores = () => scored.evaluateAll(nodes => nodes.map(node => Number(node.dataset.score)));
+  const selected = () => names(cards.filter({ has: page.locator('[data-cull-select]:checked') }));
+  const finished = (ranked, skipped = 0) => page.getByText(`${ranked} ranked, ${skipped} skipped.`, { exact: true }).waitFor();
+  const remove = page.getByRole('button', { name: 'Remove selected' }).and(page.locator('[data-cull-delete]'));
+  const stop = page.locator('[data-cull-stop]');
+  const csv = page.locator('[data-cull-csv]');
+  const picker = page.getByRole('button', { name: 'Add photos' });
+  async function add(...files) {
+    const chooser = page.waitForEvent('filechooser');
+    await picker.click();
+    await (await chooser).setFiles(files);
+  }
+  async function releasePhoto(photo) {
+    await gate.wait(photo.name);
+    const actual = await gate.release(photo.name);
+    assert.ok(Number.isFinite(actual), `Expected real model result for ${photo.name}`);
+  }
+  async function csvText() {
+    const download = page.waitForEvent('download');
+    await csv.click();
+    return readFile(await (await download).path(), 'utf8');
+  }
+  const photo = (name, rank) => {
+    const source = payloads.find(entry => entry.name === uiNames[rank]);
+    return { ...source, name: `${name}.${extname(source.name).slice(1)}` };
+  };
+  const low = photo('first-low', 3), high = photo('first-high', 0);
+  const before = photo('append-before', 1), late = photo('remove-in-flight', 2);
+  const between = photo('append-between', 2), paused = photo('append-while-paused', 3);
+
+  await add(low, high);
+  await gate.wait('load');
+  await card(low.name).getByText('Queued', { exact: true }).waitFor();
+  await add(before, late);
+  await card(late.name).getByText('Queued', { exact: true }).waitFor();
+  assert.deepEqual(await names(cards), [low.name, high.name, before.name, late.name]);
+  assert.equal(await scored.count(), 0);
+  assert.deepEqual(await gate.submitted(), []);
+  await gate.release('load');
+
+  await releasePhoto(low);
+  await scored.first().waitFor();
+  await gate.wait(high.name);
+  assert.deepEqual(await names(scored), [low.name]);
+  assert.deepEqual(await scores(), [uiScores[3]]);
+  assert.ok(await stop.isVisible(), 'partial results must appear while scoring is still active');
+  const partialCSV = await csvText();
+  assert.ok(partialCSV.includes(low.name));
+  assert.ok(!partialCSV.includes(high.name));
+
+  const lowCheckbox = card(low.name).getByRole('checkbox', { name: `Select photo: ${low.name}` });
+  await lowCheckbox.check();
+  await add(between);
+  await card(between.name).getByText('Queued', { exact: true }).waitFor();
+  await releasePhoto(high);
+  await gate.wait(before.name);
+  await page.waitForFunction(name => document.querySelector('.cull-card[data-score] .cull-name')?.textContent === name, high.name);
+  assert.deepEqual(await names(scored), [high.name, low.name]);
+  assert.deepEqual(await scores(), [uiScores[0], uiScores[3]]);
+  assert.deepEqual(await selected(), [low.name], 'selection follows identity when a new photo outranks it');
+  await lowCheckbox.uncheck();
+
+  await releasePhoto(before);
+  await gate.wait(late.name);
+  await card(late.name).getByText('Queued', { exact: true }).waitFor();
+  await card(late.name).getByRole('checkbox', { name: `Select photo: ${late.name}` }).check();
+  await remove.click();
+  await card(late.name).waitFor({ state: 'detached' });
+  await releasePhoto(late); // Deliver the real success after its original row has gone.
+  await gate.wait(between.name);
+  assert.equal(await card(late.name).count(), 0);
+  assert.deepEqual(await names(scored), [high.name, before.name, low.name]);
+  const beforeStop = await scores();
+
+  await stop.click();
+  const resume = page.getByRole('button', { name: 'Resume scoring' });
+  await resume.waitFor();
+  await releasePhoto(between); // This reply belongs to the stopped run.
+  await add(paused);
+  await card(paused.name).getByText('Paused', { exact: true }).waitFor();
+  await card(between.name).getByText('Paused', { exact: true }).waitFor();
+  assert.deepEqual(await scores(), beforeStop);
+  const beforeResume = [low.name, high.name, before.name, late.name, between.name];
+  assert.deepEqual(await gate.submitted(), beforeResume);
+  await resume.click();
+  await releasePhoto(between);
+  await releasePhoto(paused);
+  await finished(5);
+  assert.deepEqual(await gate.submitted(), [...beforeResume, between.name, paused.name], 'resume should only score pending items');
+  assert.deepEqual(await scores(), [uiScores[0], uiScores[1], uiScores[2], uiScores[3], uiScores[3]]);
+  assert.ok(!(await csvText()).includes(late.name));
+
+  // Add a folder after completion; the earlier picker entries stay in the pool.
+  const after = photo('append-after', 1);
+  const folder = resolve(out, 'pool-append');
+  await mkdir(resolve(folder, 'nested'), { recursive: true });
+  await writeFile(resolve(folder, 'nested', after.name), after.buffer);
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Add folder' }).click();
+  await (await chooser).setFiles(folder);
+  await releasePhoto(after);
+  await finished(6);
+  assert.deepEqual(await gate.submitted(), [...beforeResume, between.name, paused.name, after.name]);
+  assert.ok((await names(scored)).includes(`pool-append/nested/${after.name}`));
+  assert.deepEqual(await scores(), [uiScores[0], uiScores[1], uiScores[1], uiScores[2], uiScores[3], uiScores[3]]);
+
+  // Use real pointer input and start over the gutter, not a clickable card.
+  await scored.first().scrollIntoViewIfNeeded();
+  const [first, second, third] = await Promise.all([0, 1, 2].map(index => scored.nth(index).boundingBox()));
+  assert.ok(first.y === second.y && second.y === third.y && third.x > second.x + second.width,
+    'rectangle fixture requires three cards and a gutter on the first row');
+  const x = (second.x + second.width + third.x) / 2, y = first.y + 5;
+  assert.equal(await gallery.evaluate((el, point) => document.elementFromPoint(...point) === el, [x, y]), true);
+  const rectangleNames = (await names(scored)).slice(0, 2);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2, { steps: 10 });
+  await page.locator('[data-cull-overlay]').waitFor();
+  await page.mouse.up();
+  assert.deepEqual(await selected(), rectangleNames);
+  assert.equal(await page.getByRole('dialog').isVisible(), false);
+  await remove.click();
+  await finished(4);
+  assert.deepEqual(await selected(), []);
+  const remaining = await names(scored);
+  assert.ok(rectangleNames.every(name => !remaining.includes(name)));
+
+  // Reach a real named checkbox through Tab; Space must toggle it without opening preview.
+  const keyboardName = remaining[0];
+  const checkbox = card(keyboardName).getByRole('checkbox', { name: `Select photo: ${keyboardName}` });
+  assert.equal(await checkbox.evaluate(node => node instanceof HTMLInputElement && node.type === 'checkbox'), true);
+  await csv.focus();
+  const focused = () => checkbox.evaluate(node => document.activeElement === node);
+  for (let step = 0; step < 12 && !(await focused()); step++) await page.keyboard.press('Tab');
+  assert.equal(await focused(), true, 'selection checkbox must be reachable with Tab');
+  assert.equal(await checkbox.evaluate(node => node.matches(':focus-visible')), true);
+  await page.keyboard.press('Space');
+  assert.deepEqual(await selected(), [keyboardName]);
+  await page.keyboard.press('Space');
+  assert.deepEqual(await selected(), []);
+  await page.keyboard.press('Space');
+  assert.equal(await page.getByRole('dialog').isVisible(), false);
+  await page.keyboard.press('Delete');
+  await finished(3);
+  assert.deepEqual(await names(scored), remaining.slice(1));
+  const remainingCSV = await csvText();
+  for (const removed of [...rectangleNames, keyboardName, late.name]) assert.ok(!remainingCSV.includes(removed));
+  assert.ok(remaining.slice(1).every(name => remainingCSV.includes(name)));
+  await page.getByRole('button', { name: 'Clear pool' }).click();
+  assert.equal(await cards.count(), 0);
+}
+
 try {
   await mkdir(out, { recursive: true });
   const { ctx, page } = await context({ viewport: { width: 1240, height: 900 }, colorScheme: 'light', acceptDownloads: true });
@@ -86,16 +301,24 @@ try {
     });
   }
   await page.goto(origin + root);
-  await page.getByRole('button', { name: 'Choose photos' }).waitFor();
+  await page.getByRole('button', { name: 'Add photos' }).waitFor();
   assert.ok(!traffic.some(({ url }) => url === root + 'model.json'), 'first paint should not load the model');
+  const appAssets = [root + 'app.mjs', root + 'rank.mjs', '/tools/shared/marquee-selection.mjs'];
+  const [appFingerprint, ...dependencies] = appAssets.map(path => traffic.filter(({ url }) => url === path).map(({ search }) => search));
+  assert.equal(appFingerprint.length, 1, 'entry must load once');
+  assert.match(appFingerprint[0], /^\?v=[0-9a-f]{12}$/);
+  for (const [index, fingerprints] of dependencies.entries()) {
+    assert.deepEqual(fingerprints, appFingerprint, `${appAssets[index + 1]} must use the entry fingerprint`);
+  }
+  checked.moduleFingerprint = appFingerprint[0].slice(3);
   const inputImages = await synthetic(page);
   const suffix = ['jpg', 'png', 'webp', 'jpg'];
   const payloads = inputImages.map(({ bytes, type }, i) => ({ name: `${i === 0 ? '=example' : 'shot-' + i}.${suffix[i]}`, mimeType: type, buffer: Buffer.from(bytes, 'base64') }));
-  const input = page.locator('[data-cull-files]');
   const cards = page.locator('.cull-card');
+  const scored = page.locator('.cull-card[data-score]');
   const galleryNames = () => cards.locator('.cull-name').allTextContents();
-  const galleryScores = () => cards.evaluateAll(nodes => nodes.map(x => Number(x.dataset.score)));
-  const picker = page.getByRole('button', { name: 'Choose photos' });
+  const galleryScores = () => scored.evaluateAll(nodes => nodes.map(x => Number(x.dataset.score)));
+  const picker = page.getByRole('button', { name: 'Add photos' });
   await picker.focus();
   await page.keyboard.press('Tab'); await page.keyboard.press('Shift+Tab');
   assert.equal(await picker.evaluate(element => getComputedStyle(element).outlineStyle), 'solid');
@@ -103,8 +326,11 @@ try {
   await page.keyboard.press('Enter');
   await (await fileChooser).setFiles([...payloads, { name: 'invalid.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a jpeg') }]);
   await page.getByText('4 ranked, 1 skipped.').waitFor();
-  assert.equal(await cards.count(), 4);
-  const uiScores = await galleryScores(), uiNames = await galleryNames();
+  assert.equal(await cards.count(), 5);
+  assert.equal(await scored.count(), 4);
+  assert.equal(await cards.filter({ has: page.getByText('invalid.jpg', { exact: true }) }).getAttribute('data-score'), null);
+  const uiScores = await galleryScores(), uiNames = await scored.locator('.cull-name').allTextContents();
+  const poolNames = await galleryNames();
   assert.deepEqual(uiScores, [...uiScores].sort((a, b) => b - a));
   assert.ok(new Set(uiScores).size > 1, 'model must not replace real scores with a constant');
   await page.locator('.cull-frame img[src]').first().waitFor();
@@ -148,12 +374,17 @@ try {
   assert.equal(toolResponse.total, 4);
   assert.deepEqual(toolResponse.rows.map(row => row.score), uiScores.slice(0, 3));
   assert.deepEqual(toolResponse.issues, [{ id: 'bad', reason: 'type' }]);
-  assert.deepEqual(await galleryNames(), uiNames, 'agent input must not affect local photos');
+  assert.deepEqual(await galleryNames(), poolNames, 'agent input must not affect local photos');
+
+  const { page: live } = await context({ viewport: { width: 1240, height: 900 }, acceptDownloads: true });
+  await checkLivePool(live, out, payloads, uiNames, uiScores);
+  checked.livePool = ['append before/during/after scoring', 'live ranking and CSV', 'rectangle and button removal',
+    'in-flight removal and late reply', 'stop and resume pending photos', 'keyboard checkbox and Delete'];
 
   assert.equal(await page.locator('a[hreflang="zh-CN"]').count(), 1);
   const zhLink = page.locator('a[hreflang="zh-CN"]');
   await zhLink.click();
-  await page.getByRole('button', { name: '选择照片', exact: true }).waitFor();
+  await page.getByRole('button', { name: '添加照片', exact: true }).waitFor();
   assert.equal(await page.locator('html').getAttribute('lang'), 'zh-CN');
   assert.equal(await page.getByRole('link', { name: '全部工具' }).getAttribute('href'), '/zh/tools/');
   const album = resolve(out, 'qa-album');
@@ -168,7 +399,7 @@ try {
   await writeFile(resolve(album, 'ignored.txt'), 'not a photo');
   const start = performance.now();
   const folder = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: '选择文件夹' }).click();
+  await page.getByRole('button', { name: '添加文件夹' }).click();
   await (await folder).setFiles(album);
   await page.getByText('已排序 1,001 张，跳过 1 个文件。').waitFor({ timeout: 60_000 });
   assert.equal(await cards.count(), 30);
@@ -180,7 +411,7 @@ try {
   assert.equal(await cards.first().locator('[data-rank]').textContent(), '#31');
   await page.getByRole('button', { name: '上一页' }).click();
   assert.equal(await cards.first().locator('[data-rank]').textContent(), '#1');
-  await page.getByRole('button', { name: '清空本批' }).click();
+  await page.getByRole('button', { name: '清空照片池' }).click();
   assert.equal(await cards.count(), 0);
   await page.locator('[data-cull-directory]').setInputFiles(album);
   await page.getByRole('button', { name: '停止评分' }).click();
@@ -195,7 +426,7 @@ try {
   await mobile.goto(origin + root + 'zh/');
   await mobile.locator('[data-cull-files]').setInputFiles(payloads);
   await mobile.getByText('已排序 4 张，跳过 0 个文件。').waitFor();
-  assert.deepEqual(await mobile.locator('.cull-card').evaluateAll(nodes => nodes.map(x => Number(x.dataset.score))), uiScores);
+  assert.deepEqual(await mobile.locator('.cull-card[data-score]').evaluateAll(nodes => nodes.map(x => Number(x.dataset.score))), uiScores);
   assert.equal(await mobile.locator('body').evaluate(body => body.scrollWidth <= document.documentElement.clientWidth), true);
   await mobile.locator('.cull-frame img[src]').first().waitFor();
   await mobile.screenshot({ path: resolve(out, 'zh-mobile-ranked.png'), fullPage: true });
@@ -213,7 +444,8 @@ try {
   await offline.goto(origin + root);
   await offline.locator('[data-cull-files]').setInputFiles(payloads);
   await offline.getByText(/Could not start or finish/).waitFor();
-  assert.equal(await offline.locator('.cull-card').count(), 0);
+  assert.equal(await offline.locator('.cull-card').count(), payloads.length, 'load failure keeps photos in the pool');
+  assert.equal(await offline.locator('.cull-card[data-score]').count(), 0);
   await offline.unroute(`**${root}model.json`);
   await offline.getByRole('button', { name: 'Retry scoring' }).click();
   await offline.getByText('4 ranked, 0 skipped.').waitFor();

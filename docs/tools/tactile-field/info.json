@@ -1,7 +1,6 @@
 {
-  "schema_version": 1,
-  "generator_version": 3,
-  "published_at": "2026-12-07T02:31:40Z",
+  "schema_version": 2,
+  "published_at": "2026-12-07T14:25:57Z",
   "name": {
     "en": "Tactile Field",
     "zh-CN": "触场"
@@ -10,43 +9,27 @@
     "en": "./",
     "zh-CN": "./zh/"
   },
-  "description": "Six families of playable touch toys made in the browser, with linked controls, patterns, beads, musical machines, tactile surfaces and moving light.",
-  "families": [
+  "description": "A share code opens a physical toy at its starting position. Each engine supplies a different kind of motion.",
+  "engines": [
     {
-      "id": "M",
-      "en": "Mechanical deck",
-      "zh-CN": "联动机关台",
-      "seed": "M-4K9P2"
+      "id": "cascade",
+      "en": "Chain reaction",
+      "zh-CN": "连锁反应"
     },
     {
-      "id": "L",
-      "en": "Pattern field",
-      "zh-CN": "图案场阵",
-      "seed": "L-7M2Q9"
+      "id": "linkage",
+      "en": "Mechanical linkage",
+      "zh-CN": "连杆机构"
     },
     {
-      "id": "G",
-      "en": "Bead box",
-      "zh-CN": "珠子机关盒",
-      "seed": "G-96FE3"
+      "id": "billiard",
+      "en": "Billiards",
+      "zh-CN": "台球腔"
     },
     {
-      "id": "K",
-      "en": "Kinetic lab",
-      "zh-CN": "动能实验室",
-      "seed": "K-65ZX8"
-    },
-    {
-      "id": "P",
-      "en": "Tactile surfaces",
-      "zh-CN": "触感表面",
-      "seed": "P-3DB1W"
-    },
-    {
-      "id": "S",
-      "en": "Light spaces",
-      "zh-CN": "光影空间",
-      "seed": "S-7M2Q9"
+      "id": "sculpture",
+      "en": "Moving sculpture",
+      "zh-CN": "动态雕塑"
     }
   ],
   "controls": {
@@ -57,10 +40,22 @@
   },
   "seed": {
     "location": "URL fragment",
-    "example": "#M-4K9P2",
-    "restores": "starting layout, play rules, motion settings and material"
+    "example": "#V-4K9P2",
+    "prefix": "V",
+    "acceptedLegacyPrefixes": [
+      "X",
+      "M",
+      "L",
+      "G",
+      "K",
+      "P",
+      "S"
+    ],
+    "digits": "5 to 7 Crockford Base32 digits encoding an unsigned 32-bit value",
+    "restores": "The starting toy, its appearance and sound profile",
+    "legacy": "Each valid older code maps deterministically to a V- code, including codes opened from local favorites."
   },
   "requiresAccount": false,
-  "audio": "Synthesized on the device",
-  "storage": "Favorites, recent seeds and settings stay in this browser"
+  "audio": "Sound is synthesized on the device after interaction.",
+  "storage": "Favorites, recent codes and settings stay in this browser."
 }

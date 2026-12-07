@@ -21,6 +21,16 @@ https://kannmu-github-io.pages.dev/*
 /tools/kannmu-culling/*
   Cache-Control: no-cache
 
+# Recorder assets use the native tool's stable paths.
+/tools/screen-recorder/*
+  Cache-Control: no-cache
+
+/tools/shared/media-stream-recording.mjs
+  Cache-Control: no-cache
+
+/tools/shared/webm-duration.mjs
+  Cache-Control: no-cache
+
 # Machine-readable discovery resources.
 /
   Link: </.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", </developers/openapi.json>; rel="service-desc"; type="application/json", </developers/>; rel="service-doc", </llms.txt>; rel="describedby"; type="text/plain"

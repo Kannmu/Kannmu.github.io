@@ -1,25 +1,75 @@
 # Tactile Field · 触场
 
-This tool ships as a bilingual, offline-capable `localized-app` at `/tools/tactile-field/` and `/tools/tactile-field/zh/`. The public files here are the compiled release. The maintained TypeScript/Vite project is local at `local/tools/tactile-field/` (not tracked by this publishing repository).
+Open a share link and follow the toy’s gesture hint. Depending on the code, you might set off a chain reaction, move a linkage, send a ball bouncing or move a sculpture. The code restores the starting toy and its appearance and sound profile; it does not record your moves or save the final pose.
 
-## Build and publish
+## Play and share
 
-Use Node.js 22.18+ and npm in the local app directory:
+- **Next toy / 换一个** (`Space`) opens another toy. **Remix / 换变体** (`R`) opens a variation. To play with a keyboard, Tab to the toy, select a target with the arrows and press Enter. Hold Enter and use the arrows to drag.
+- **Saved / 收藏** holds local favorites. Press `F` to toggle the current favorite, or copy a share link from Saved. `M` toggles sound; audio is synthesized on the device after interaction.
+- A share code lives in the URL fragment, e.g. `#V-4K9P2`, on either language route. Valid `X`, `M`, `L`, `G`, `K`, `P` and `S` codes still open, including those in local favorites. Each older code deterministically maps to a canonical `V-` code. It restores that replacement toy, not the retired machine. The suffix contains 5–7 Crockford Base32 digits fitting an unsigned 32-bit integer.
+- The scoped service worker caches the app on HTTPS or localhost. Once installation succeeds, the cached toy, synthesized sound and both site language routes remain available offline. WebMCP is optional and is not part of the install-time precache.
 
-```sh
-npm ci
+### Reproducible starting points
+
+| Toy | Open | What one gesture does |
+| --- | --- | --- |
+| Spiral dominoes | [EN](./#V-0000W) / [中文](./zh/#V-0000W) | Tap the contrasting central slab and follow the falling front to the outer end. |
+| Six-sector diaphragm | [EN](./#V-TG001H) / [中文](./zh/#V-TG001H) | Sweep the single enamel grip around the rim. Each sector follows the same drive. |
+| Elliptical sound bowl | [EN](./#V-C00072) / [中文](./zh/#V-C00072) | Flick the marble; the boundary determines its successive impact points. |
+| Rain aqueduct | [EN](./#V-MR043P) / [中文](./zh/#V-MR043P) | Tilt the end of one plaster casting to send its beads around the bends. |
+| Sun court | [EN](./#V-8R081T) / [中文](./zh/#V-8R081T) | Slide the sun to sweep the vault's shadow across the floor. |
+| Contour skin | [EN](./#V-GC07FK) / [中文](./zh/#V-GC07FK) | Touch the seal; the contours follow the displaced surface rather than its simulation grid. |
+
+## How Next chooses a toy
+
+The sampler applies a standard gesture to a candidate and measures the first 40 simulation steps. It turns the measured motion and contacts into a 16-number fingerprint and compares it with recent toys. The fingerprint measures a response; it is not a share code.
+
+During play, the production app can load its own JS module in a Worker to try fresh seeds away from the screen. A full trial runs until the candidate settles or eight seconds of **simulated** time have elapsed. Without a usable Worker, the app schedules these checks while the current toy is at rest. **Next toy** prefers a fresh qualifying candidate and uses a small, pre-tested reserve for cold starts or rapid clicks. The click selects among prepared candidates rather than running the long trials synchronously. Opening a share link or favorite goes directly to its specified toy, regardless of the recent selection history.
+
+## What the simulation guarantees
+
+- **Linkage:** the player drives one generalized coordinate. Each dyad uses a fixed assembly branch, with a circle/line or circle/circle solution. An interval check covers the input stroke and rejects singular transmissions. Counting Laman edges alone would not prove that a crank can complete a turn. This is a planar kinematic model, not a general solid-body collision simulator.
+- **Cascade:** contacts follow the generated neighborhood. A coincidence latch needs two distinct arrivals. An open path can carry a returning pulse along its own contacts; it never needs a drawn wire joining the ends. Falling, indexing, toggling and grain transfer use different state updates.
+- **Billiard:** a finite-radius ball has swept collisions against the polygonal approximation of its mathematical boundary. The curved bowls therefore approximate their ideal caustics; they are not exact analytic billiard tables. The aqueduct verifies port compatibility *and* reachability, and the court traces reflection and refraction in its own space.
+- **Sculpture:** the conservative potential, dissipation and coupling sums use positive weights. Delayed or one-way impulses are not gradients of a potential. They spend a bounded store charged by the input; after release the regression checks mechanical energy **plus** the remaining charge. Rest can be a new stable pose rather than the initial position.
+
+## Machine interface
+
+[info.json](info.json) lists four engine IDs (`cascade`, `linkage`, `billiard`, `sculpture`) with English and Chinese labels, controls, share-code format and language entry points. The four records count engines, not individual toys. [llms.txt](llms.txt) links the manifest and explains what a share link preserves.
+
+On the site, the read-only WebMCP action `tactile_field_describe_seed` accepts `{ "code": "V-4K9P2" }` (omit `#`). Older codes use the same parser as the player. A lookup returns:
+
+| Field | Meaning |
+| --- | --- |
+| `code`, `family` | Canonical share code and its prefix (`V`), even for a legacy input. |
+| `engine`, `prototype`, `gesture` | Simulation engine, prototype identifier within it, and suggested gesture (`tap`, `slide`, `rotate`, `flick` or `tilt`). |
+| `name`, `hint` | Each is a pair of strings: English, then Simplified Chinese. |
+| `axes` | `shape`, `form` and `law`, each an integer from 0 to 1023 inclusive. |
+| `material`, `backgroundColor` | Material identifier and six-digit hex background color for this seed. |
+
+Invalid codes are errors. A lookup does not switch the open toy, change storage or play sound. Browsers without WebMCP can still play.
+
+## Source and release
+
+The maintained TypeScript/Vite project is `local/tools/tactile-field/`, outside Git. This release directory is **not** a second source tree. With Node.js 22.18+ in the source project, install the locked dependencies if needed (`npm ci`). In PowerShell, point the publisher at the isolated **site worktree**, not the shared source directory:
+
+```powershell
+$env:TACTILE_FIELD_SITE_ROOT = 'D:\path\to\site-worktree'  # substitute the isolated site worktree
 npm test
 npm run build:site
-npm run verify:dist
 ```
 
-`build:site` uses `release.mjs` to assemble the shared-shell routes, hashed JS/CSS, JSON manifest, `llms.txt`, optional WebMCP adapter and scoped service worker. It replaces only this tool’s generated files and shell. Set `TACTILE_FIELD_SITE_ROOT` to a separate Kannmu-Site worktree when you need to publish from the maintained local source into that worktree. `npm run build` alone creates standalone `dist/`; it works at a relative path by default, or at a fixed prefix with `VITE_BASE_PATH`.
+After changing a physics equation or the trial measurements, run `npm run calibrate` **before** `npm test`. It measures the current engines and writes the calibration data and starter candidates into the local source; it is not a routine site publish step.
 
-## Compatibility and acceptance
+The 500-seed regression uses distinct **selector outputs**, drives their real pointer handlers and checks that motion, contact events and rest occur within eight simulated seconds. The 200-draw cluster check uses only measured responses and an explicit cosine radius of 0.12; it is not a count of perceptually different games. `test/sampling-budget.ts` reports cold and warm timings separately; set `TACTILE_STRICT_TIMING=1` to also fail on any fresh 40-step trial ≥0.3 ms or any measured selection ≥5 ms. A fast click backed by earlier auditions is not a fast fresh physics trial.
 
-- URL fragments such as `#M-4K9P2` preserve the short-code format. A code restores the generator’s starting object, not the pose at which it was shared. Old codes remain valid; version 3 uses its own playable rules.
-- Next changes families. Remix changes a core interaction or coupling in the current family. On a keyboard: arrows select a physical target, Enter works it, and held Enter plus arrows drags it. On a touchscreen: use up to four contacts, or swipe two fingers left in parallel for Next.
-- `node --test scripts/tools/tactile-field/release.test.mjs` verifies the manifest, generated shell, published worker and asset budget without the private source project.
-- The standalone browser probes are `test/browser.py`, `test/mechanics-browser.py`, and `test/graphics.py`. Pass the built site URL and `--site` to `browser.py` to also test the shared-shell locale routes and offline reload. Desktop and mobile Playwright contexts are not hardware latency measurements.
-- `?diagnostics=1` retains `tactileField.metrics()`, `structure()`, `audio()`, and `audioStress()`. It also reports `mechanic`, `playSignature`, the live pointer lifecycle, and a per-toy state readout via `live()`. Diagnostics do not change a seed or enter a copied share link.
-- The capability manifest remains schema 1 with generator version 3. WebMCP still offers `tactile_field_describe_seed` as a read-only lookup in supporting browsers; ordinary play needs no WebMCP API or external service.
+`npm test` runs the source unit tests, the sampling-budget test, `npm run build` (TypeScript checks and Vite) and `npm run verify:dist`. `build:site` rebuilds and runs `release.mjs` to install the same JS/CSS pair in the English and Chinese site routes. Without `TACTILE_FIELD_SITE_ROOT` the publisher defaults to the site containing the source project. To check a standalone build without publishing, run `npm run build` followed by `npm run verify:dist`; `VITE_BASE_PATH` defaults to `./`. Standalone Chinese uses `?lang=zh-CN`; the site uses `/tools/tactile-field/zh/`.
+
+`tool.json` supplies the bilingual copy and guide. `public/info.json` and `public/llms.txt` supply the machine manifest and context; `site-webmcp.mjs` supplies the site-only adapter. `release.mjs` sets the Chinese manifest entry to `./zh/`, appends the site query contract to the context and updates the scoped worker fingerprint. Synchronize the `tactile-field` entries of `docs/_data/tools.json`, `tool_guides.yml`, `tool_interfaces.yml` and `tool_query.json` when the contract changes.
+
+## Release checks (site worktree)
+
+1. Run `node --test scripts/tools/tactile-field/release.test.mjs`. It checks manifest and query registry agreement, both locale routes, the WebMCP bridge projection, worker assets and bundle size (140,000 gzip bytes for runtime files; 160,000 for the complete tool). The bridge test uses injected dependencies; it does not exercise simulation physics.
+2. Build Jekyll in a temporary directory. Set `TACTILE_FIELD_BUILT_SITE` to that directory and rerun the release test to include the compressed size of the rendered localized pages. Run the source project’s `python -B test/browser.py <built-site-directory> --site` to exercise shared-code and offline behavior on the site.
+3. Refresh the real [directory cover](../../img/catalog/tools/tactile-field.webp) and its bilingual alt text after visible changes. Run `python -B scripts/site/catalog/check-covers.py` and `node scripts/tools/cli.mjs check` at the site root.
+4. Stage the reviewed release paths, then run `node scripts/tools/directory-dates.mjs --staged-at <whole-second-UTC-publication-time>` at the site root. Review and stage the resulting `docs/_data/tool_updates.json`. The index, not an unstaged edit or this README, determines the directory update time.

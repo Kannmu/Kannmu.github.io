@@ -64,15 +64,19 @@
       {%- for tool in recent_tools limit:6 -%}
         {%- capture href -%}{% include tool-path.html tool=tool lang=page.lang %}{%- endcapture -%}
         {%- assign group = site.data.tools.groups | where: 'id', tool.group | first -%}
-        {%- assign copy = tool.copy | default: site.data.tool_editorial_en[tool.id] -%}
+        {%- include catalog-entry.html entry=tool section='tools' -%}
+        {%- assign copy = catalog_item_copy -%}
         {%- assign use_zh = zh -%}
         {%- unless copy -%}{%- assign use_zh = true -%}{%- endunless -%}
+        {%- assign subgroup = group.subgroups | where: 'id', tool.subgroup | first -%}
+        {%- assign category = subgroup.en -%}
+        {%- if use_zh -%}{%- assign category = subgroup.name -%}{%- endif -%}
         {%- if zh -%}{%- assign copy = copy.zh -%}{%- endif -%}
         <a class="note-card" href="{{ href | relative_url }}"{% if use_zh and zh == false %} lang="zh-CN"{% endif %}>
           <span class="note-card__meta">{% if use_zh %}{{ group.name | escape }}{% else %}{{ group.en | escape }}{% endif %}</span>
           <h3>{{ copy.name | default: tool.name | escape }}</h3>
           <p>{{ copy.description | default: tool.description | truncate: 120 | escape }}</p>
-          <span class="note-card__tag">{{ copy.purpose | default: tool.category | escape }}</span>
+          <span class="note-card__tag">{{ copy.purpose | default: copy.category | default: category | escape }}</span>
         </a>
       {%- endfor -%}
     </div>

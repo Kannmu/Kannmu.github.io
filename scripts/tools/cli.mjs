@@ -1,5 +1,5 @@
 import {
-  copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync,
+  constants, copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync,
   readdirSync, readFileSync, renameSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -43,11 +43,18 @@ function selected(ids) {
 
 const privateMedia = '_xiaohongshu';
 const maintenanceReadme = 'README.md';
+const publicMachineContext = 'llms.txt';
+const machineDataExtensions = { data: '.json', overview: '.json', csv: '.csv' };
 
-function assertOutput(directory, { requireIndex = true, allowMaintenanceFiles = false } = {}) {
+function assertAssetSize(file, entry) {
+  if (entry.size >= 95 * 1024 * 1024) fail(`Asset is too large for GitHub: ${file}`);
+}
+
+function assertOutput(directory, { requireIndex = true, allowMaintenanceFiles = false, requiredFiles } = {}) {
+  const missing = new Set(requiredFiles);
   const index = join(directory, 'index.html');
   if (requireIndex && (!existsSync(index) || !lstatSync(index).isFile())) fail(`Missing published index: ${index}`);
-  function scan(folder) {
+  function scan(folder, prefix) {
     for (const name of readdirSync(folder)) {
       const file = join(folder, name);
       const entry = lstatSync(file);
@@ -56,13 +63,57 @@ function assertOutput(directory, { requireIndex = true, allowMaintenanceFiles = 
         if (name === maintenanceReadme && entry.isFile()) continue;
       }
       if (name.startsWith('.') || name.startsWith('_') || devNames.test(name)) fail(`Non-public path in build: ${file}`);
-      if (entry.isDirectory()) scan(file);
-      else if (!entry.isFile() || !(staticTypes.has(extname(file).toLowerCase()) || /\.json\.gz$/i.test(name))) fail(`Unsupported build asset: ${file}`);
-      else if (entry.size >= 95 * 1024 * 1024) fail(`Asset is too large for GitHub: ${file}`);
+      if (entry.isDirectory()) scan(file, `${prefix}${name}/`);
+      else {
+        if (!entry.isFile() || !(staticTypes.has(extname(file).toLowerCase()) || /\.json\.gz$/i.test(name))) fail(`Unsupported build asset: ${file}`);
+        assertAssetSize(file, entry);
+        missing.delete(prefix + name);
+      }
     }
   }
   if (!lstatSync(directory).isDirectory()) fail(`Build output must be a directory: ${directory}`);
-  scan(directory);
+  scan(directory, '');
+  return missing;
+}
+
+function retainMachineContext(previous, output) {
+  const target = join(output, publicMachineContext);
+  const fresh = lstatSync(target, { throwIfNoEntry: false });
+  if (fresh && !fresh.isFile()) fail(`Declared machine context must be a regular file: ${target}`);
+  if (fresh) fail(`Declared machine context must use the exact name ${publicMachineContext}: ${output}`);
+  const source = join(previous, publicMachineContext);
+  const existing = lstatSync(source, { throwIfNoEntry: false });
+  if (!existing || !readdirSync(previous).includes(publicMachineContext)) return false;
+  if (!existing.isFile()) fail(`Declared machine context must be a regular file: ${source}`);
+  assertAssetSize(source, existing);
+  copyFileSync(source, target, constants.COPYFILE_EXCL);
+  return true;
+}
+
+function assertToolOutput(directory, tool, { previous, allowMaintenanceFiles } = {}) {
+  const context = tool.machine?.context;
+  if (context !== undefined && context !== publicMachineContext) {
+    fail(`Invalid machine.context for ${tool.id}: expected ${publicMachineContext} at the tool root.`);
+  }
+  const data = [];
+  for (const [kind, extension] of Object.entries(machineDataExtensions)) {
+    const path = tool.machine?.[kind];
+    if (path === undefined) continue;
+    if (typeof path !== 'string' || extname(path) !== extension || !path.split('/').every(part => /^[a-z0-9][a-z0-9._-]*$/i.test(part) && !part.endsWith('.') && !devNames.test(part))) {
+      fail(`Invalid machine.${kind} for ${tool.id}: expected a public, tool-relative ${extension} file.`);
+    }
+    data.push({ kind, path });
+  }
+  const requiredFiles = data.map(({ path }) => path);
+  if (context !== undefined) requiredFiles.push(context);
+  const missing = assertOutput(directory, { allowMaintenanceFiles, requiredFiles });
+  for (const { kind, path } of data) {
+    if (missing.has(path)) fail(`Missing declared machine.${kind} for ${tool.id}: ${path} (must be supplied by the build)`);
+  }
+  // Only the fixed, public root-level context can carry forward from a release.
+  if (missing.has(publicMachineContext) && (!previous || !retainMachineContext(previous, directory))) {
+    fail(`Missing declared machine context for ${tool.id}: ${publicMachineContext}`);
+  }
 }
 
 function retainLocalMedia(from, to) {
@@ -249,7 +300,7 @@ function build(app, output, tool) {
   // This marker belongs to the original standalone deployment, not the Jekyll site.
   const pagesMarker = join(output, '.nojekyll');
   if (existsSync(pagesMarker) && lstatSync(pagesMarker).isFile()) rmSync(pagesMarker);
-  assertOutput(output);
+  assertToolOutput(output, tool, { previous: join(published, tool.id) });
   if (driver === 'native') return;
   const index = join(output, 'index.html');
   const canonical = `<link rel="canonical" href="${h(new URL(toolUrl(tool), site).href)}">`;
@@ -319,11 +370,15 @@ function publish(catalog, args) {
       ['tool.json', 'build.json', 'main.js', 'package.json', 'dist/index.html'].some(file => existsSync(join(apps, name, file)))).sort()
     : args;
   selected(ids);
+  for (const directory of [docs, published]) {
+    if (!lstatSync(directory, { throwIfNoEntry: false })?.isDirectory()) fail(`Expected a real published directory: ${directory}`);
+  }
   const candidates = new Map(publishedTools(catalog).map((tool) => [tool.id, tool]));
   const unlistedIds = new Set((catalog.unlisted || []).map(({ id }) => id));
   let catalogChanged = false;
   for (const id of ids) {
     const existing = join(published, id);
+    if (lstatSync(existing, { throwIfNoEntry: false })?.isDirectory() === false) fail(`Expected a real published directory: ${existing}`);
     const routes = nativeLocales.map(([, suffix]) => join(existing, suffix, 'index.html'));
     if (routes.some((path) => ['localized-app', 'standalone-tool'].includes(layoutOf(path)) && !nativePage(path))) {
       fail(`Tool has a managed Jekyll shell: ${id}. Update its public assets and shell together; see docs/tools/${id}/README.md if present and scripts/tools/README.md.`);
@@ -394,7 +449,7 @@ function check(catalog) {
     if (tool.url) continue;
     expected.add(tool.id);
     const folder = join(published, tool.id);
-    assertOutput(folder, { allowMaintenanceFiles: true });
+    assertToolOutput(folder, tool, { allowMaintenanceFiles: true });
     const routes = nativeLocales.map(([, suffix]) => join(folder, suffix, 'index.html'));
     if ((tool.copy && tool.guide) || routes.some(nativePage)) {
       for (const [index, [lang, suffix]] of nativeLocales.entries()) {

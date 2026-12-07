@@ -32,6 +32,125 @@ function nativePointerLockAllowed(win) {
   return win.navigator.webdriver !== true && !new URLSearchParams(win.location.search).has('no-pointer-lock');
 }
 
+// Native request/release lifecycle shared by game and tool surfaces. The caller owns focus,
+// trusted activation, motion, and what an unexpected release (usually Esc) means.
+export function createPointerLock(canvas, {
+  signal, allowed = () => true, canHold = () => true, onChange, onError, retryRawOnAnyError = false, legacyTimeout = 0,
+} = {}) {
+  const doc = canvas.ownerDocument, win = doc.defaultView;
+  const locked = () => doc.pointerLockElement === canvas;
+  let request, reported = false, releasing = false, destroyed = false, timedOut = false;
+
+  function clearRequest() {
+    if (request?.timer !== undefined) win.clearTimeout(request.timer);
+    request = undefined;
+  }
+  function detachIfDone() {
+    if (!destroyed || request || releasing || timedOut) return;
+    doc.removeEventListener('pointerlockchange', sync);
+    doc.removeEventListener('pointerlockerror', legacyError);
+  }
+  function release() {
+    if (request) request.cancelled = true;
+    if (releasing || (!locked() && !reported)) return;
+    releasing = true;
+    if (locked()) {
+      clearRequest();
+      timedOut = false;
+      doc.exitPointerLock();
+    }
+  }
+  function sync() {
+    if (locked()) {
+      if (releasing) return;
+      if (destroyed || (timedOut && !request) || request?.cancelled || !canHold()) {
+        release();
+        return;
+      }
+      clearRequest();
+      timedOut = false;
+      if (!reported) {
+        reported = true;
+        onChange?.(true, false);
+      }
+    } else {
+      const wasLocked = reported, deliberate = releasing;
+      releasing = reported = false;
+      if (wasLocked && !destroyed) onChange?.(false, deliberate);
+      detachIfDone();
+    }
+  }
+  function fail(attempt) {
+    if (request !== attempt) return;
+    clearRequest();
+    if (!attempt.cancelled && !destroyed) onError?.();
+    detachIfDone();
+  }
+  function tryLock(attempt, raw) {
+    if (attempt.timer !== undefined) win.clearTimeout(attempt.timer);
+    attempt.timer = undefined;
+    if (!allowed() || typeof canvas.requestPointerLock !== 'function' || typeof doc.exitPointerLock !== 'function') {
+      fail(attempt);
+      return;
+    }
+    attempt.raw = raw;
+    attempt.promised = false;
+    const reject = (error, legacy = false) => {
+      if (request !== attempt) return;
+      // Void-returning implementations provide no reason on pointerlockerror.
+      if (raw && !attempt.cancelled && (legacy || retryRawOnAnyError || error?.name === 'NotSupportedError')) tryLock(attempt, false);
+      else fail(attempt);
+    };
+    attempt.reject = reject;
+    try {
+      const result = raw ? canvas.requestPointerLock({ unadjustedMovement: true }) : canvas.requestPointerLock();
+      if (typeof result?.then === 'function') {
+        attempt.promised = true;
+        result.then(() => {
+          if (request !== attempt) return;
+          if (locked()) sync();
+          else fail(attempt);
+        }, reject);
+      } else if (legacyTimeout > 0 && request === attempt && attempt.reject === reject) {
+        attempt.timer = win.setTimeout(() => {
+          if (request !== attempt || attempt.reject !== reject) return;
+          if (locked()) { sync(); return; }
+          // Some older implementations fail without dispatching a legacy event.
+          // Drop the stuck attempt but reject a late, unsolicited acquisition.
+          timedOut = true;
+          fail(attempt);
+        }, legacyTimeout);
+      }
+    } catch (error) { reject(error); }
+  }
+  function legacyError() {
+    // Promise implementations can also emit this event; defer to their request-specific rejection.
+    if (request && !request.promised) request.reject(undefined, true);
+  }
+
+  doc.addEventListener('pointerlockchange', sync);
+  doc.addEventListener('pointerlockerror', legacyError);
+  function destroy() {
+    destroyed = true;
+    release();
+    detachIfDone();
+  }
+  if (signal?.aborted) destroy();
+  else signal?.addEventListener('abort', destroy, { once: true });
+
+  return {
+    get locked() { return locked(); },
+    get active() { return reported && locked() && !releasing; },
+    get engaged() { return locked() || reported || releasing; },
+    get busy() { return Boolean(request) || releasing || locked(); },
+    request() {
+      if (destroyed || this.busy || !canHold()) return;
+      tryLock(request = { cancelled: false }, true);
+    },
+    release,
+  };
+}
+
 export function navigation(canvas, stick, { jump, crouch, sprint, rise, sink }, actions,
   { signal, capturePointerEnd = false } = {}) {
   const doc = canvas.ownerDocument, win = doc.defaultView, knob = stick.firstElementChild;
@@ -42,14 +161,26 @@ export function navigation(canvas, stick, { jump, crouch, sprint, rise, sink }, 
   let inPage = true, foreground = doc.hasFocus();
   let joystick, drag, side = 0, forward = 0;
   let jumpPending = false, crouchOn = false, sprintOn = false;
-  let lockRequest, reportedLock = false, releasingLock = false;
   let mouseX = 0, mouseY = 0;
   let timer, controller, pad = neutralPad, padArmed = false;
 
   const available = () => inPage && !doc.hidden && foreground;
   const world = () => enabled && !pauseRequested && available();
-  const locked = () => doc.pointerLockElement === canvas;
-  const ownsMouse = () => locked() && !releasingLock;
+  const lock = createPointerLock(canvas, {
+    signal, allowed: () => nativePointerLockAllowed(win), canHold: world, retryRawOnAnyError: true,
+    onError: () => actions.lockError?.(),
+    onChange(locked, deliberate) {
+      if (locked) {
+        if (drag && drag.type !== 'touch') endDrag();
+        actions.lock?.(true);
+      } else {
+        clear();
+        actions.lock?.(false);
+        if (!deliberate) requestPause();
+      }
+    },
+  });
+  const ownsMouse = () => lock.active;
   const focusScene = () => canvas.focus({ preventScroll: true });
   const focusInGame = () => doc.activeElement === canvas || buttons.has(doc.activeElement);
   const canPoll = () => available() && (world() || (!enabled && menuEnabled)) &&
@@ -115,19 +246,9 @@ export function navigation(canvas, stick, { jump, crouch, sprint, rise, sink }, 
     if (active) actions.wake();
   }
 
-  function releaseLock() {
-    if (lockRequest) lockRequest.cancelled = true;
-    if (releasingLock || (!locked() && !reportedLock)) return;
-    releasingLock = true;
-    if (locked()) {
-      lockRequest = undefined; // Acquisition completed before its change event was delivered.
-      doc.exitPointerLock();
-    }
-  }
-
   function cancel() {
     clear();
-    releaseLock();
+    lock.release();
     actions.cancel?.();
   }
 
@@ -136,68 +257,14 @@ export function navigation(canvas, stick, { jump, crouch, sprint, rise, sink }, 
     // Only the root reopens input. Some browsers also dispatch Escape when unlocking.
     pauseRequested = true;
     clear();
-    releaseLock();
+    lock.release();
     actions.pause?.();
   }
 
-  function syncLock() {
-    if (locked()) {
-      if (releasingLock) return;
-      if (lockRequest?.cancelled || !world()) {
-        lockRequest = undefined;
-        releaseLock();
-        return;
-      }
-      lockRequest = undefined;
-      if (drag && drag.type !== 'touch') endDrag();
-      if (!reportedLock) {
-        reportedLock = true;
-        actions.lock?.(true);
-      }
-      return;
-    }
-    const wasLocked = reportedLock, deliberate = releasingLock;
-    releasingLock = reportedLock = false;
-    if (wasLocked) {
-      clear();
-      actions.lock?.(false);
-      if (!deliberate) requestPause();
-    }
-  }
-
-  function lockError(request) {
-    if (!request || request !== lockRequest) return;
-    lockRequest = undefined;
-    if (!request.cancelled) actions.lockError?.();
-  }
-
-  function requestLock(request, raw) {
-    if (!nativePointerLockAllowed(win) || typeof canvas.requestPointerLock !== 'function' ||
-        typeof doc.exitPointerLock !== 'function') {
-      lockError(request);
-      return;
-    }
-    request.raw = raw;
-    request.promised = false;
-    function reject() {
-      if (request !== lockRequest) return;
-      if (raw && !request.cancelled) requestLock(request, false);
-      else lockError(request);
-    }
-    try {
-      const result = raw ? canvas.requestPointerLock({ unadjustedMovement: true }) : canvas.requestPointerLock();
-      if (typeof result?.then === 'function') {
-        request.promised = true;
-        result.then(() => { if (request === lockRequest && locked()) syncLock(); }, reject);
-      }
-    } catch (error) { reject(error); }
-  }
-
   function capture() {
-    if (!world() || lockRequest || releasingLock || locked()) return;
+    if (!world() || lock.busy) return;
     focusScene();
-    // On the native path, prefer raw input without OS acceleration.
-    requestLock(lockRequest = { cancelled: false }, true);
+    lock.request();
   }
 
   function flushLook() {
@@ -271,8 +338,7 @@ export function navigation(canvas, stick, { jump, crouch, sprint, rise, sink }, 
     }
     if (code === 'Escape') {
       // The browser owns Escape while locked; only pointerlockchange handles that exit.
-      if (!event.repeat && !locked() && !reportedLock && !releasingLock &&
-          doc.activeElement?.tagName !== 'SELECT') {
+      if (!event.repeat && !lock.engaged && doc.activeElement?.tagName !== 'SELECT') {
         event.preventDefault();
         requestPause();
       }
@@ -299,16 +365,8 @@ export function navigation(canvas, stick, { jump, crouch, sprint, rise, sink }, 
   listen(doc, 'keyup', event => {
     if (keys.delete(event.code) && movement.has(event.code)) actions.wake();
   });
-  listen(doc, 'pointerlockchange', syncLock);
-  listen(doc, 'pointerlockerror', () => {
-    // Promise implementations can also emit this event; use their request-specific rejection.
-    const request = lockRequest;
-    if (!request || request.promised) return;
-    if (request.raw && !request.cancelled) requestLock(request, false);
-    else lockError(request);
-  });
   listen(doc, 'mousemove', event => {
-    if (!world() || !reportedLock || !ownsMouse() || event.sourceCapabilities?.firesTouchEvents) return;
+    if (!world() || !ownsMouse() || event.sourceCapabilities?.firesTouchEvents) return;
     const { movementX: dx, movementY: dy } = event;
     const distance = Math.hypot(dx, dy);
     if (!Number.isFinite(distance) || distance === 0) return;
@@ -321,7 +379,7 @@ export function navigation(canvas, stick, { jump, crouch, sprint, rise, sink }, 
   listen(canvas, 'pointerdown', event => {
     if (!world() || event.button !== 0) return;
     const type = event.pointerType, touch = type === 'touch';
-    if (!touch && locked()) return;
+    if (!touch && lock.locked) return;
     const { pointerId: id, clientX: x, clientY: y } = event;
     const bounds = touch ? canvas.getBoundingClientRect() : undefined;
     const move = touch && x - bounds.left < bounds.width * .46;

@@ -58,15 +58,15 @@ kannmu-culling:
   en:
     intro: Find which shots are worth a closer look first, using scores learned from human photo-appeal ratings.
     steps:
-      - Click Choose photos or Choose a folder. You can also drop photos into the box.
-      - Once scoring finishes, open any photo for a closer look. Higher scores are at the top.
-      - Click Download CSV to keep the filenames, ranks and scores.
+      - Click Add photos or Add folder, or drop files into the box. You can add more without clearing the pool.
+      - Scores appear as each photo is checked. Higher scores move to the top. Click a scored photo to preview it or download the CSV.
+      - Drag a box or tick checkboxes to select photos, then press Delete or click Remove selected. Your original files stay untouched.
   zh-CN:
     intro: 用真人照片偏好评分训练的模型，先找出值得细看的那几张；高分只表示排序，不代表必须删除。
     steps:
-      - 点「选择照片」或「选择文件夹」，也可以把照片拖进选择框。
-      - 评分结束后，高分照片排在前面。点开任意一张可以看大图。
-      - 点「下载 CSV」保留文件名、排名和分数。
+      - 点「添加照片」或「添加文件夹」，也可以把照片拖进框里。分多次添加不会清空照片池。
+      - 每张照片评分后马上更新排名，高分排在前面。点开已评分照片看大图，也可以下载 CSV。
+      - 用鼠标框选或勾选照片，再按 Delete 键或点「删除所选」。原图不会被改动。
 
 zenmux-balance:
   en:
@@ -526,17 +526,17 @@ paper-status-lookup:
 
 tactile-field:
   en:
-    intro: Pick a touch toy and see how it responds.
+    intro: Follow the gesture hint to set your toy in motion.
     steps:
-      - Tap, drag or flick to play. With a keyboard, tab to the toy, use the arrows to pick a spot and press Enter.
-      - Choose Next toy for a different family, or Remix to change the rules in the same family.
-      - Press F to save the toy. Find it again under Saved or copy its share link.
+      - Tap, drag or flick a part. With a keyboard, Tab to the toy, choose a part with the arrows and hold Enter with the arrows to drag it.
+      - Choose Next toy to try another toy, or Remix to play a variation of this one.
+      - Press F to save the toy. Open Saved to play it again or copy its link to share the starting position.
   zh-CN:
-    intro: 选一件感官玩具，看看它如何回应。
+    intro: 按玩具给出的动作提示，让它动起来。
     steps:
-      - 点按、拖动或轻拨。用键盘时，按 Tab 移到玩具，用方向键选位置，再按回车。
-      - 选「换一个」切换玩具家族，或选「换变体」改变同类玩具的玩法。
-      - 按 F 收藏。在「收藏」中可重新打开，也可以复制分享链接。
+      - 点按、拖动或轻拨部件。用键盘时，按 Tab 移到玩具，用方向键选部件，按住回车再按方向键可拖动。
+      - 选「换一个」试试别的玩具，或选「换变体」试试当前玩具的另一种变化。
+      - 按 F 收藏。打开「收藏」可再玩一次，也可以复制链接，让朋友从同一起点试玩。
 
 kannmu-remote:
   en:

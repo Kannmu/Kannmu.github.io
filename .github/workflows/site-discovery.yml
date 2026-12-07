@@ -73,7 +73,7 @@ jobs:
             ':(glob)docs/games/**/index.html' ':(glob)docs/gyms/**/index.html' ':(glob)docs/tools/**/*.*' \
             ':(exclude,glob)docs/tools/**/*.json' ':(exclude,glob)docs/tools/**/*.csv' \
             ':(exclude,glob)docs/tools/**/*.json.gz' ':(exclude,glob)docs/tools/**/llms.txt'
-          select_check gym_cache docs/gyms/wfc-spatial ':(glob)docs/gyms/wfc-spatial.*.html' docs/_layouts/gym.html \
+          select_check gym_cache docs/gyms/wfc-spatial ':(glob)docs/gyms/wfc-spatial.*.html' docs/_layouts/gym.html docs/_includes/module-fingerprints.html \
             scripts/site/release/asset-versions.py scripts/gyms/wfc-spatial/cache_upgrade.py docs/tools/shared/runtime.js docs/_config.yml .github/workflows/site-discovery.yml
           select_check reuse_browser scripts/site/shell/guide-smoke.py scripts/tools/shared/tool-feedback-smoke.py \
             docs/_includes/static-tools/shells docs/_includes/tool-guide-assets.html docs/_includes/tool-guide.html \
@@ -136,6 +136,7 @@ jobs:
           AGENT_DISCOVERY_SITE_DIR: _site
           SITE_MCP_BUILD_DIR: _site
         run: |
+          python3 -B scripts/site/discovery/search-discovery-test.py
           node --test scripts/site/shell/*.test.mjs scripts/site/articles/*.test.mjs \
             scripts/site/discovery/*.test.mjs \
             scripts/tools/undercover-pair-lab/undercover-pair-lab.test.mjs

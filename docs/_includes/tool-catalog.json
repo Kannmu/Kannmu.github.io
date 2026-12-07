@@ -22,6 +22,8 @@
   {{ catalog_section | jsonify }}: [
     {%- for entry in catalog_data[catalog_section] -%}
       {%- include catalog-entry.html entry=entry section=catalog_section -%}
+      {%- assign access_zh = catalog_item_copy.zh.access | default: catalog_item.access -%}
+      {%- assign access_en = catalog_item_copy.access | default: site.data.catalog_ui.access_en[access_zh] -%}
       {%- capture en_path -%}{% include tool-path.html tool=catalog_item lang='en' section=catalog_item_section %}{%- endcapture -%}
       {%- capture zh_path -%}{% include tool-path.html tool=catalog_item lang='zh-CN' section=catalog_item_section %}{%- endcapture -%}
     {
@@ -33,7 +35,7 @@
       "localized_urls": { "default": {{ en_path | absolute_url | jsonify }}{% if zh_path != en_path %}, "zh-CN": {{ zh_path | absolute_url | jsonify }}{% endif %} },
       "name": {{ catalog_item_copy.name | default: catalog_item.name | jsonify }},
       "summary": { {% if catalog_item_copy.description %}"en": {{ catalog_item_copy.description | jsonify }}, {% endif %}"zh-CN": {{ catalog_item_copy.zh.description | default: catalog_item.description | jsonify }} },
-      "access": { {% if catalog_item_copy.access %}"en": {{ catalog_item_copy.access | jsonify }}, {% endif %}"zh-CN": {{ catalog_item_copy.zh.access | default: catalog_item.access | jsonify }} }{% if catalog_item.tags %},
+      "access": { {% if access_en %}"en": {{ access_en | jsonify }}, {% endif %}"zh-CN": {{ access_zh | jsonify }} }{% if catalog_item.tags %},
       "tags": {{ catalog_item.tags | jsonify }}{% endif %}{% if catalog_item.machine %},
       "machine_summary": {{ catalog_item.machine.summary | jsonify }},
       "resources": {
