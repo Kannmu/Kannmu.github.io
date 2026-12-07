@@ -446,11 +446,11 @@
     },
     {
       "id": "tactile-field", "name": "Tactile Field", "group": "games", "subgroup": "simulators", "category": "Touch toys", "mark": "TF",
-      "description": "Turn a dial, stir a box of beads, or press a soft pad. Each toy looks, moves and sounds different.",
+      "description": "Drag a part, tap another and see what moves with it. Share a short code to let someone try the same machine.",
       "tags": ["Touch toys", "Sound", "Relaxation", "感官玩具"], "access": "Runs in your browser",
       "localized_urls": { "zh-CN": "/tools/tactile-field/zh/" },
-      "copy": { "name": "Tactile Field", "description": "Turn a dial, stir a box of beads, or press a soft pad. Each toy looks, moves and sounds different.", "zh": { "name": "触场", "description": "转旋钮、搅一盒珠子，或按按软泡。每件玩具的样子、手感和声音都不同。", "category": "感官玩具", "access": "浏览器本地运行" } },
-      "machine": { "summary": "Play with six browser-made families: linked controls, patterns, beads, musical machines, tactile surfaces, and moving light. Remix changes the rules in a family.", "context": "llms.txt", "data": "info.json" }
+      "copy": { "name": "Tactile Field", "description": "Drag a part, tap another and see what moves with it. Share a short code to let someone try the same machine.", "zh": { "name": "触场", "description": "拖动一个部件，轻敲另一个，看看谁会跟着动。分享短码，让朋友玩到同一台机关。", "category": "感官玩具", "access": "浏览器本地运行" } },
+      "machine": { "summary": "Generate a touch machine from an X- seed or an older share code. Inspect its spatial arrangement, parts, coupling laws, transducers and structural hash without playing it.", "context": "llms.txt", "data": "info.json" }
     },
     {
       "id": "kannmu-culling", "name": "Kannmu Culling", "group": "generative", "subgroup": "image-generation", "category": "照片筛选", "mark": "KC",

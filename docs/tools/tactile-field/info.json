@@ -1,7 +1,6 @@
 {
   "schema_version": 1,
-  "generator_version": 3,
-  "published_at": "2026-12-07T02:31:40Z",
+  "published_at": "2026-12-07T12:20:05Z",
   "name": {
     "en": "Tactile Field",
     "zh-CN": "触场"
@@ -10,43 +9,22 @@
     "en": "./",
     "zh-CN": "./zh/"
   },
-  "description": "Six families of playable touch toys made in the browser, with linked controls, patterns, beads, musical machines, tactile surfaces and moving light.",
-  "families": [
+  "description": "A seed generates a playable machine: moving parts, constraints, couplings and material sounds. These are spatial arrangements, not a catalog of finished toys.",
+  "paradigms": [
     {
-      "id": "M",
-      "en": "Mechanical deck",
-      "zh-CN": "联动机关台",
-      "seed": "M-4K9P2"
+      "id": "singular",
+      "en": "One focal object",
+      "zh-CN": "单一主体"
     },
     {
-      "id": "L",
-      "en": "Pattern field",
-      "zh-CN": "图案场阵",
-      "seed": "L-7M2Q9"
+      "id": "deck",
+      "en": "Parts on a deck",
+      "zh-CN": "台面部件"
     },
     {
-      "id": "G",
-      "en": "Bead box",
-      "zh-CN": "珠子机关盒",
-      "seed": "G-96FE3"
-    },
-    {
-      "id": "K",
-      "en": "Kinetic lab",
-      "zh-CN": "动能实验室",
-      "seed": "K-65ZX8"
-    },
-    {
-      "id": "P",
-      "en": "Tactile surfaces",
-      "zh-CN": "触感表面",
-      "seed": "P-3DB1W"
-    },
-    {
-      "id": "S",
-      "en": "Light spaces",
-      "zh-CN": "光影空间",
-      "seed": "S-7M2Q9"
+      "id": "overlay",
+      "en": "Overlapping layers",
+      "zh-CN": "叠层结构"
     }
   ],
   "controls": {
@@ -57,10 +35,20 @@
   },
   "seed": {
     "location": "URL fragment",
-    "example": "#M-4K9P2",
-    "restores": "starting layout, play rules, motion settings and material"
+    "example": "#X-4K9P2",
+    "prefix": "X",
+    "acceptedLegacyPrefixes": [
+      "M",
+      "L",
+      "G",
+      "K",
+      "P",
+      "S"
+    ],
+    "digits": "5 to 7 Crockford Base32 digits encoding an unsigned 32-bit value",
+    "restores": "starting blueprint, material and sound profile; never the current pose"
   },
   "requiresAccount": false,
-  "audio": "Synthesized on the device",
+  "audio": "Synthesized locally. Repeated contacts with the same material within 120 ms change brightness and decay rather than transposing the note. Sliding contact produces quiet friction grains.",
   "storage": "Favorites, recent seeds and settings stay in this browser"
 }

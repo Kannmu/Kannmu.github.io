@@ -526,17 +526,17 @@ paper-status-lookup:
 
 tactile-field:
   en:
-    intro: Pick a touch toy and see how it responds.
+    intro: Each code builds a machine. Try its suggested gesture, then see which other part responds.
     steps:
-      - Tap, drag or flick to play. With a keyboard, tab to the toy, use the arrows to pick a spot and press Enter.
-      - Choose Next toy for a different family, or Remix to change the rules in the same family.
-      - Press F to save the toy. Find it again under Saved or copy its share link.
+      - Tap, drag or flick a part. With a keyboard, Tab to the toy, choose a part with the arrows and hold Enter with the arrows to drag it.
+      - Choose Next toy for a new structure. Remix changes a response, adds a mechanism, overlays a layer or couples parts symmetrically.
+      - Press F to save a toy. In Saved, open it again or copy its link to share its starting shape.
   zh-CN:
-    intro: 选一件感官玩具，看看它如何回应。
+    intro: 一个短码会造出一台机关。试试它提示的动作，再看看哪个部件会跟着动。
     steps:
-      - 点按、拖动或轻拨。用键盘时，按 Tab 移到玩具，用方向键选位置，再按回车。
-      - 选「换一个」切换玩具家族，或选「换变体」改变同类玩具的玩法。
-      - 按 F 收藏。在「收藏」中可重新打开，也可以复制分享链接。
+      - 点按、拖动或轻拨部件。用键盘时，按 Tab 移到玩具，用方向键选部件，按住回车再按方向键可拖动。
+      - 选「换一个」试试新结构。「换变体」会改变反应方式、接入机关、叠加一层，或让部件对称联动。
+      - 按 F 收藏；在「收藏」中打开它，或复制链接，把初始造型分享出去。
 
 kannmu-remote:
   en:

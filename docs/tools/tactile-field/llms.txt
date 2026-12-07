@@ -4,32 +4,24 @@ sitemap: false
 ---
 # Tactile Field | 触场
 
-> Six touch toys made by your browser. Tap, drag or flick the object to feel it move and hear it respond.
+> A share code builds a small machine on your screen. Try the suggested gesture, then work another part to find what the two do together.
 
-## Play
-
-- [English](https://kannmu.top/tools/tactile-field/)
+- [Play in English](https://kannmu.top/tools/tactile-field/)
 - [简体中文](https://kannmu.top/tools/tactile-field/zh/)
-- [Tool details (JSON)](./info.json)
+- [Capability manifest](./info.json)
 
-Next toy changes families. Remix switches to a different play rule or linkage in the same family. Saved keeps favorites and the last 20 toys on this device. Copy a link to share the seed; the link opens the original layout, not the pose you left it in. Sound starts after a tap or key press.
+## Play and share
 
-- Space: next toy; R: remix; F: save; M: mute. Tab to the toy, use arrows to choose a spot, and press Enter to play. Hold Enter and use the arrows to drag.
-- Play with up to four touch contacts. Swipe two fingers quickly and together to the left for a new toy.
-- Use Settings to switch language, mute sound or choose Gentle motion.
+Tap, drag or flick a part. On a keyboard, Tab to the toy, select a target with the arrows and press Enter; hold Enter and use the arrows to drag it. Space opens the next toy, R remixes it, F toggles a favorite, and M mutes sound. Use up to four contacts, or swipe two fingers left together for Next. Settings includes Gentle motion.
 
-## This tool
+Copy a link to share the starting blueprint, not the pose after playing. New links use a fragment such as `#X-4K9P2`, not a query parameter. Codes starting with M, L, G, K, P or S still open with the current generator. A historical prefix does not select a separate engine or promise the old toy. Favorites, recent codes and settings are local to the browser. No sign-in or external service is required. After a successful first load with service-worker support, both play and sound work offline.
 
-- M (mechanical deck): turn or slide one control and watch another move, step, lock, counterbalance, or take an impact.
-- L (pattern field): brush two-sided tiles, connect circuits, send waves and cascades, stretch a net, or stir a magnetic field.
-- G (bead box): tip, orbit, bounce, or flip a chamber. Work its launcher, flippers, or sliding gate.
-- K (kinetic lab): launch chimes, program a pin wheel, swing a pendulum, reset dominoes, tune strings, or work the spring and collision tracks.
-- P (tactile surfaces): pop, squeeze linked bubbles, slide tiles, zip teeth, or peel springy layers.
-- S (light spaces): pull roof parts or a water gate, turn mirrors, or slide stone walls.
-- Generator version: 3. A short seed, for example `#M-4K9P2`, gives you the same starting layout, rules, material, and sound profile in this version. Codes from versions 1 and 2 still open the same family; version 3 regenerates the object with the current rules.
-- The page reads the seed from the URL fragment (for example `#M-4K9P2`), not a URL query parameter.
-- No account is needed. The toys and sounds are made on this device. The page can reopen offline in browsers that cache it after the first visit.
+## What the generator describes
 
-On the site, in browsers supporting WebMCP, `tactile_field_describe_seed` takes the same short code without `#` and returns the canonical code, family, material and background color without changing the open toy or playing sound.
+- A blueprint specifies the spatial arrangement (`singular`, `deck` or `overlay`), symmetry, boundary, parts, coupling laws and transducers. A structural hash identifies its connectivity; it is not the share code.
+- Rapid hits on one material change brightness and decay without detuning its underlying pitch. Dragging can produce a faint, speed-dependent friction sound. Sound is synthesized on the device after interaction; there are no audio downloads.
+- The JSON manifest lists the three spatial arrangements, not a catalog of finished toys. It contains no favorites, input history or saved poses. Unknown and malformed codes are invalid, not empty machines.
+
+On the site, in browsers supporting WebMCP, `tactile_field_describe_seed` takes a current or older code without `#`. It returns the canonical code, prefix (`family`), material, background color, spatial paradigm, symmetry, boundary, nodes, laws, transducers, structural hash (`wlHash`) and play hint [English, 简体中文]. This read-only lookup does not switch the open toy, change storage or play sound.
 
 {% include tool-query-context.txt id='tactile-field' %}
