@@ -1,7 +1,7 @@
-const FINGERPRINT = "4f69f7df57b1294b";
-const ASSETS = ["assets/index-CSobJkiR.css","assets/index-yxWPIJ5-.js"];
+const FINGERPRINT = "c3a3f88f2444757d";
+const ASSETS = ["assets/index-CSobJkiR.css","assets/index-CeB1APhc.js"];
 const SITE = true;
-const OPTIONAL = ["webmcp.mjs?h=2805f6e77669","../shared/webmcp.mjs"];
+const OPTIONAL = ["webmcp.mjs?h=4023629b9f61","../shared/webmcp.mjs"];
 const prefix = `tactile-field:${self.registration.scope}:`;
 const cacheName = prefix + FINGERPRINT;
 const scope = new URL(self.registration.scope);
