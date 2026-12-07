@@ -217,6 +217,13 @@
     "examples": ["docs/_layouts/standalone-tool.html", "docs/_layouts/gym.html"], "tests": ["scripts/site/shell/site-chrome-smoke.py", "scripts/site/release/check-site.py"]
   },
   {
+    "id": "webm-duration", "kind": "browser", "summary": "就地补齐 MediaRecorder 的 WebM 时长，保留媒体字节和索引偏移。",
+    "keywords": ["WebM", "MediaRecorder", "EBML", "duration", "seeking", "录屏", "时长", "进度条"],
+    "source": ["docs/tools/shared/webm-duration.mjs"],
+    "usage": "await addWebmDuration(blob, activeDurationMs)，时长不含暂停；已完成、非 WebM 或无法等长修补时返回原 Blob，不重建 Cues。",
+    "examples": ["scripts/site/reuse/webm-duration.test.mjs"], "tests": ["scripts/site/reuse/webm-duration.test.mjs"]
+  },
+  {
     "id": "webmcp", "kind": "browser", "summary": "客户端 WebMCP 注册、schema、分页与撤销。",
     "keywords": ["agent", "modelContext", "MCP", "WebMCP", "机器接口", "工具注册"],
     "source": ["docs/tools/shared/webmcp.mjs", "docs/_includes/site-webmcp.html", "docs/js/site-webmcp.js"],

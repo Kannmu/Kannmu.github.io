@@ -1,5 +1,9 @@
 {
   "tools": {
+    "screen-recorder": {
+      "en": "Screen Recorder playing a captured browser tab with teal waves and a violet bar chart, next to the download button.",
+      "zh": "录屏工具正在回放浏览器标签页录制，画面显示青色波形和紫色柱状图，下方有下载按钮。"
+    },
     "calcflow": {
       "en": "CalcFlow bill-splitting example with editable formulas and per-person totals",
       "zh": "CalcFlow 分账示例：可编辑公式、参与人数和人均金额"
