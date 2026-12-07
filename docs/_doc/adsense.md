@@ -2,13 +2,13 @@
 
 网站通过[共用页头片段](../_includes/ads.html)声明 [站点配置](../_config.yml) 中的 AdSense 发布商。生产构建且 `adsense_auto_ads: true` 时，符合条件的页面在 `<head>` 异步加载一次 Google 官方脚本。没有手动广告单元、预留位置或单独放置的广告样式。新增内容页沿用共享页头；发布器也会给独立构建工具接上同一片段。历史 `ads:` 标记不再控制验证或投放。
 
-重定向、错误、离线、RSS 订阅导航、离线评测运行器及[隐私政策](/privacy/)不加载广告。Image Studio 和 ZenMux Balance 当前经手凭证，也不加载广告。其余内容页的位置和排除规则在后台设置，不维护站点级广告位清单。
+重定向、错误、离线、RSS 订阅导航、离线评测运行器及[隐私政策](/privacy/)不加载广告。包括 Image Studio 和 ZenMux Balance 在内的内容页统一接入，位置和排除规则在后台设置，不维护站点级广告位清单。
 
-## 启用前
+## 投放与同意设置
 
-1. **先隔离浏览器里的私密数据。** AdSense 脚本会以 `kannmu.top` 的来源执行；排除某条路径不隔离其他页面可访问的同源存储。当前 Image Studio 和 ZenMux Balance 的已部署版本在 `localStorage` 保存 API 密钥，Image Studio 还在 IndexedDB 保存提示词和图像。另有工具在浏览器保存文档、音频等内容。不要在迁移方案确定前把 `adsense_auto_ads` 改为 `true`。优先为处理私密数据的工具使用独立且不加载广告的来源；给用户提供保留已有数据的迁移方式，核对旧来源的残留记录和旧版缓存/标签页是否还能写入。不要静默清除用户的整个站点存储。
-2. 在 [AdSense 后台](https://adsense.google.com/adsense/) 确认「网站」显示 `Ready`，授权的 `ads.txt` 可访问。在「隐私权和消息」配置[隐私政策网址](https://support.google.com/adsense/answer/10961370?hl=zh-Hans)并发布适用的 [Google 认证 CMP](https://support.google.com/adsense/answer/13554116?hl=zh-Hans)。上线前实测欧洲经济区、英国和瑞士的接受、拒绝及撤回流程。
-3. 隔离和同意流程验证通过后，把 `adsense_auto_ads` 设为 `true` 并以 `JEKYLL_ENV=production` 构建和部署。确认线上各类页面返回正确的脚本和发布商；本地开发构建仍不加载 Google 脚本。
+- 在 [AdSense 后台](https://adsense.google.com/adsense/) 确认「网站」显示 `Ready`，授权的 `ads.txt` 可访问。在「隐私权和消息」配置[隐私政策网址](https://support.google.com/adsense/answer/10961370?hl=zh-Hans)并发布适用的 [Google 认证 CMP](https://support.google.com/adsense/answer/13554116?hl=zh-Hans)。实测欧洲经济区、英国和瑞士的接受、拒绝及撤回流程。
+- AdSense 在本站来源执行。后台排除某条路径不隔离其他页面可访问的同源存储。此次不迁移或清除工具的本地数据；若将来需要为工具的密钥、图像或文档提供隔离，应在不加载广告的独立来源处理这些数据，并安排旧存储迁移。
+- 正式发布使用 `JEKYLL_ENV=production`；本地开发构建默认不加载广告。若需让线上网页完全停止加载广告脚本，可将 `adsense_auto_ads` 改为 `false` 后重新部署。通常在后台关闭投放即可，不需改网页。
 
 ## 在后台调整投放
 

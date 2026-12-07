@@ -52,9 +52,7 @@ asset_versions:
   infinite_castle_runtime: '24903c0cbfa0'
 # Keep in sync with ads.txt. Placement and exclusions are managed in AdSense.
 adsense_publisher: ca-pub-7629675373716127
-# Release hold: do not load a third-party script on the origin that currently
-# stores users' credentials and private image history. See _doc/adsense.md.
-adsense_auto_ads: false
+adsense_auto_ads: true
 
 author:
   name: Linhan Fan
@@ -141,10 +139,8 @@ defaults:
     values: { tool_shared_styles: ["/tools/shared/life-data.css"] }
   - scope: { path: "tools/rmb-trip-fx" }
     values: { tool_shared_styles: ["/tools/shared/life-data.css"] }
-  - scope: { path: "tools/image-studio" }
-    values: { no_ads: true }
   - scope: { path: "tools/zenmux-balance" }
-    values: { no_ads: true, tool_shared_styles: ["/tools/zenmux-balance/assets/index-nbi4Qka9.css"] }
+    values: { tool_shared_styles: ["/tools/zenmux-balance/assets/index-nbi4Qka9.css"] }
   - scope:
       path: ""
       type: posts

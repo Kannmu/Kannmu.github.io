@@ -10,13 +10,11 @@ from urllib.parse import urlsplit
 import yaml
 
 REPO = Path(__file__).resolve().parents[3]
-# Non-content screens, consent disclosures and tools that accept private credentials.
+# Non-content screens and consent disclosures.
 AD_FREE = {
     '404.html', 'zh/404.html', 'offline.html', 'zh/offline.html',
     'feed/index.html', 'zh/feed/index.html', 'gyms/wfc-spatial/runner.html',
     'privacy/index.html', 'zh/privacy/index.html',
-    'tools/image-studio/index.html', 'tools/image-studio/zh/index.html',
-    'tools/zenmux-balance/index.html', 'tools/zenmux-balance/zh/index.html',
 }
 RETIRED_ASSETS = ('css/ads.css', 'js/manual-ads.js')
 MANUAL_MARKER = re.compile(r'\b(?:adsbygoogle|enable_page_level_ads)\b')
