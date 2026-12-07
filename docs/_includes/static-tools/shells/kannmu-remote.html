@@ -4,6 +4,7 @@
   <header class="kt-title kr-title">
     <h1>{{ copy.title | escape }}</h1>
     <p>{{ copy.intro | escape }}</p>
+    <a class="kt-button kr-download-link" id="host-download-link" href="#host-download">{% include ui-icon.html name='download' %}{{ copy.host_download_link | escape }}</a>
   </header>
   <section class="kt-panel kr-availability">
     {% include ui-icon.html name='shield' %}
@@ -11,6 +12,11 @@
       <h2>{{ copy.availability | escape }}</h2>
       <p>{{ copy.availability_detail | escape }}</p>
     </div>
+  </section>
+  <section class="kt-panel kr-download" data-host-download-available="{{ remote.host_download_available | escape }}">
+    <h2 id="host-download" tabindex="-1">{{ copy.host_download_heading | escape }}</h2>
+    <p><strong>{{ copy.host_download_status | escape }}</strong></p>
+    <p>{{ copy.host_download_detail | escape }}</p>
   </section>
   <section class="kr-roles">
     <h2>{{ copy.roles | escape }}</h2>

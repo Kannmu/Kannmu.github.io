@@ -1,6 +1,6 @@
 # Kannmu Remote
 
-This standalone tool page is a **development preview**, not a controller or a distribution endpoint. The canonical routes are `/tools/kannmu-remote/` (English), `/tools/kannmu-remote/zh/` (Simplified Chinese), and `/tools/kannmu-remote/llms.txt` (plain-text context). There are no session inputs, public host downloads, release feeds, or WebMCP actions.
+This standalone tool page is a **development preview**, not a controller or a distribution endpoint. The canonical routes are `/tools/kannmu-remote/` (English), `/tools/kannmu-remote/zh/` (Simplified Chinese), and `/tools/kannmu-remote/llms.txt` (plain-text context). The **Check host downloads** link jumps to the real availability status on the same page. Until a verified installer is publicly published, the page must not fetch a release feed, offer a package URL, or start a download. There are no session inputs, release feeds, or WebMCP actions.
 
 ## Ownership and update workflow
 

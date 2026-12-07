@@ -12,7 +12,11 @@ copy:
     title: Kannmu Remote
     intro: View a Windows computer from a browser. This preview shows how it will work and what has been tested.
     availability: Connections are not open yet
-    availability_detail: This page does not pair devices. There is no host download yet.
+    availability_detail: This preview does not pair devices or start a session.
+    host_download_link: Check host downloads
+    host_download_heading: Host downloads
+    host_download_status: The Windows installer has not been released yet.
+    host_download_detail: Install the host on the Windows computer whose screen you want to share, not on the device you use to view it.
     roles: How the two devices fit together
     host: Windows host
     host_detail: The computer that shares its screen. The host app will run here and show a one-time pairing code.
@@ -31,7 +35,11 @@ copy:
     title: Kannmu Remote｜远程桌面
     intro: 用浏览器查看一台 Windows 电脑的屏幕。这里介绍两端如何配合，以及哪些测试已经完成。
     availability: 连接暂未开放
-    availability_detail: 这个页面不能配对设备，也还没有可下载的被控端。
+    availability_detail: 这是预览页，不能配对设备或开始会话。
+    host_download_link: 查看被控端下载状态
+    host_download_heading: 被控端下载
+    host_download_status: Windows 安装包尚未发布。
+    host_download_detail: 被控端应装在要共享屏幕的 Windows 电脑上，用来观看的设备不用装。
     roles: 两台设备如何配合
     host: Windows 被控端
     host_detail: 被查看屏幕的电脑。将来在这台电脑上运行被控端，它会显示一次性配对码。

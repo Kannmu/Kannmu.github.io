@@ -9,6 +9,9 @@
 .kr-title { margin: 0; }
 .kr-title h1 { font-size: clamp(1.75rem, 3.8vw, 2.45rem); }
 .kr-title p { max-inline-size: 65ch; }
+.kr-overview .kr-download-link { margin-block-start: .7rem; text-decoration: none; }
+.kr-overview .kr-download-link:hover { border-color: var(--kt-accent); color: var(--kt-accent); }
+.kr-download h2 { scroll-margin-block-start: 1rem; }
 .kr-availability, .kr-role { display: flex; align-items: flex-start; gap: .75rem; }
 .kr-availability { background: var(--kt-tint); border-inline-start: .25rem solid var(--kt-accent); }
 .kr-availability svg, .kr-role svg { color: var(--kt-accent); margin-block-start: .16rem; }

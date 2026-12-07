@@ -189,8 +189,8 @@
       "zh": "四张风景照片按分数排列，德纳利山和星空照片已勾选，可从照片池移除。"
     },
     "kannmu-remote": {
-      "en": "Kannmu Remote preview panels for the Windows host, browser controller, and the 300-second local loss test. Connections are not open.",
-      "zh": "Kannmu Remote 预览展示 Windows 被控端、浏览器主控端和 300 秒本机丢包测试，连接暂未开放。"
+      "en": "Kannmu Remote preview showing the Windows installer is not released yet, and which device runs the host or browser controller.",
+      "zh": "Kannmu Remote 预览展示 Windows 安装包尚未发布，以及两台设备分别使用被控端还是浏览器主控端。"
     }
   },
   "games": {
