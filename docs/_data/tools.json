@@ -10,6 +10,7 @@
     { "id": "generative", "name": "影像与创作", "en": "Imaging & Creative", "icon": "palette", "subgroups": [
       { "id": "photo-layout", "name": "照片排版", "en": "Photo Layout" },
       { "id": "image-generation", "name": "图像生成与编辑", "en": "Image Generation & Editing" },
+      { "id": "video-capture", "name": "视频录制", "en": "Video Capture" },
       { "id": "procedural-design", "name": "三维与程序化设计", "en": "3D & Procedural Design" },
       { "id": "camera-gear", "name": "摄影器材", "en": "Camera Gear" }
     ] },
@@ -446,19 +447,19 @@
     },
     {
       "id": "tactile-field", "name": "Tactile Field", "group": "games", "subgroup": "simulators", "category": "Touch toys", "mark": "TF",
-      "description": "Turn a dial, stir a box of beads, or press a soft pad. Each toy looks, moves and sounds different.",
+      "description": "Drag a part, tap another and see what moves with it. Share a short code to let someone try the same machine.",
       "tags": ["Touch toys", "Sound", "Relaxation", "感官玩具"], "access": "Runs in your browser",
       "localized_urls": { "zh-CN": "/tools/tactile-field/zh/" },
-      "copy": { "name": "Tactile Field", "description": "Turn a dial, stir a box of beads, or press a soft pad. Each toy looks, moves and sounds different.", "zh": { "name": "触场", "description": "转旋钮、搅一盒珠子，或按按软泡。每件玩具的样子、手感和声音都不同。", "category": "感官玩具", "access": "浏览器本地运行" } },
-      "machine": { "summary": "Play with six browser-made families: linked controls, patterns, beads, musical machines, tactile surfaces, and moving light. Remix changes the rules in a family.", "context": "llms.txt", "data": "info.json" }
+      "copy": { "name": "Tactile Field", "description": "Drag a part, tap another and see what moves with it. Share a short code to let someone try the same machine.", "zh": { "name": "触场", "description": "拖动一个部件，轻敲另一个，看看谁会跟着动。分享短码，让朋友玩到同一台机关。", "category": "感官玩具", "access": "浏览器本地运行" } },
+      "machine": { "summary": "Generate a touch machine from an X- seed or an older share code. Inspect its spatial arrangement, parts, coupling laws, transducers and structural hash without playing it.", "context": "llms.txt", "data": "info.json" }
     },
     {
       "id": "kannmu-culling", "name": "Kannmu Culling", "group": "generative", "subgroup": "image-generation", "category": "照片筛选", "mark": "KC",
-      "description": "选择照片或一个文件夹，在浏览器里评估照片美感，再按得分从高到低查看。",
-      "tags": ["photo culling", "photo aesthetics", "batch ranking", "照片筛选", "批量评分"], "access": "浏览器本地运行",
+      "description": "分多次添加照片，浏览器边评分边排序。可以框选并移除照片，不改动原图。",
+      "tags": ["photo culling", "photo aesthetics", "live ranking", "照片筛选", "实时评分"], "access": "浏览器本地运行",
       "localized_urls": { "zh-CN": "/tools/kannmu-culling/zh/" },
-      "copy": { "name": "Kannmu Culling", "description": "Score a batch of photos and review the highest-ranked shots first. No upload required.", "zh": { "name": "Kannmu Culling｜批量照片评分", "description": "在浏览器为整批照片打分，从高分看到低分，不上传照片。", "category": "照片筛选" } },
-      "update_paths": ["docs/tools/shared/local-photo.mjs"],
+      "copy": { "name": "Kannmu Culling", "description": "Add photos as you go, see them rank live, and remove selections without changing your files.", "zh": { "name": "Kannmu Culling｜批量照片评分", "description": "分多次添加照片，边评分边排序；可以框选移除，原图不上传、不改动。", "category": "照片筛选" } },
+      "update_paths": ["docs/tools/shared/local-photo.mjs", "docs/tools/shared/marquee-selection.mjs", "docs/tools/shared/marquee-selection.css"],
       "machine": { "summary": "Rank JPEG, PNG and still WebP photos locally with a compact end-to-end model trained on human photo-appeal ratings. The WebMCP action accepts explicit image bytes and returns a bounded page of scores.", "context": "llms.txt", "data": "model-report.json" }
     },
     {
@@ -473,6 +474,54 @@
       },
       "update_paths": ["docs/_includes/static-tools/shells/kannmu-remote.html", "docs/_data/kannmu_remote.yml"],
       "machine": { "summary": "Read Kannmu Remote development status. The public page cannot pair, connect, share a screen, inject input, or download a host.", "context": "llms.txt" }
+    },
+    {
+      "name": "Screen Recorder",
+      "group": "generative",
+      "subgroup": "video-capture",
+      "category": "Screen Recording",
+      "mark": "SR",
+      "description": "Record a screen, window or browser tab. Mix microphone and shared audio, replay the clip, then download it. No uploads.",
+      "tags": [
+        "screen capture",
+        "screen recorder",
+        "MP4",
+        "WebM",
+        "录屏",
+        "屏幕录制"
+      ],
+      "access": "浏览器本地运行",
+      "machine": {
+        "summary": "Record a user-approved screen, window or tab with optional microphone and shared audio, then preview and download the complete MP4 or WebM locally.",
+        "context": "llms.txt"
+      },
+      "copy": {
+        "name": "Screen Recorder",
+        "description": "Record a screen, window or tab. Play it back and save the video. No uploads.",
+        "zh": {
+          "name": "屏幕录制",
+          "description": "录下屏幕、窗口或浏览器标签页。录完就能回看和保存，不上传视频。"
+        }
+      },
+      "guide": {
+        "en": {
+          "intro": "Make a video of whatever you share, with your voice, its sound, both, or neither.",
+          "steps": [
+            "Pick what to record and, if you want sound, turn on Microphone or Shared audio.",
+            "Press Start recording, then choose what to share in your browser. To record its sound, turn on the audio option in that window if it appears.",
+            "Press Stop. Play the recording to check it, then choose Download video before leaving."
+          ]
+        },
+        "zh-CN": {
+          "intro": "录下你分享的画面。可以加上你的声音、画面里的声音、两种都加，或都不加。",
+          "steps": [
+            "选好录制来源，需要声音就勾选「麦克风」或「共享声音」。",
+            "点「开始录制」，再从浏览器弹出的窗口选画面。如果里面有共享音频的选项，也记得打开。",
+            "点「停止」，回放确认后点「下载视频」，再离开页面。"
+          ]
+        }
+      },
+      "id": "screen-recorder"
     }
   ],
   "unlisted": [

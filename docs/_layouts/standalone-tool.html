@@ -27,6 +27,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% assign tool_js_version = site.asset_versions[page.tool_js_version] %}
+  {% if tool_js_version and page.tool_versioned_imports %}
+  {% include module-fingerprints.html files=page.tool_versioned_imports fingerprint=tool_js_version %}
+  {% endif %}
   {% include tool-shell-assets.html %}
   {% seo %}
   {% if tool_locale %}
@@ -88,7 +92,6 @@
     </div>
   </footer>
   {% if page.tool_js %}
-  {%- assign tool_js_version = site.asset_versions[page.tool_js_version] %}
   <script type="module" src="{{ page.tool_js | relative_url }}{% if tool_js_version %}?v={{ tool_js_version }}{% endif %}"></script>
   {% endif %}
 </body>

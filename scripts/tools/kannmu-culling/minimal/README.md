@@ -1,6 +1,6 @@
-# 私有 Kannmu Culling 验收
+# Kannmu Culling 验收
 
-仅运行于 `NiuLab-Zero`。脚本与静态页面源码可以进入任务分支；照片、训练清单、评估样本、日志及所有权重只放在 `~/Work/KannmuCulling/aesthetic-minimal/`。不运行通用工具发布器，不修改公开页面，也不推送分支。
+运行于 `NiuLab-Zero`。脚本与静态页面源码可以进入任务分支；照片、训练清单、评估样本、日志及所有权重只放在 `~/Work/KannmuCulling/aesthetic-minimal/`。
 
 ## 顺序与断点
 

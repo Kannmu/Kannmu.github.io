@@ -1,0 +1,11 @@
+# Screen Recorder
+
+- English: https://kannmu.top/tools/screen-recorder/
+- 简体中文: https://kannmu.top/tools/screen-recorder/zh/
+- Input: a screen, application window, or browser tab approved in the browser's sharing picker; optional microphone and source audio.
+- Output: one complete local video per successful take, MP4 or WebM as negotiated with the browser. The playback area shows the encoded dimensions, nominal capture frame rate when reported, sound sources and final file size.
+- Resolution presets are size ceilings: original, 720p, 1080p, 1440p, 2160p. They preserve the source aspect ratio and do not upscale. Frame-rate ceilings: 24, 30, 60 fps. Video quality presets change the target video bitrate. The browser may negotiate a different result.
+- The picker offers only the sources your browser and operating system can share. A selected window, tab or screen may not provide sound. Microphone and shared audio are independently optional and mix into one track when both are available. The tool reports unavailable inputs.
+- The recorder requires a secure context (HTTPS or localhost) and a user gesture for every capture. No video or audio is uploaded. Download before leaving; videos are not saved to local storage. Recording stops at about 500 MB or when an optional active-time limit is reached.
+- WebMCP: `plan_screen_recording` accepts an object with `width`, `height` (positive integer source dimensions, up to 32768), `resolution` (`source`, `720`, `1080`, `1440` or `2160` as strings), `fps` (24, 30 or 60), and `quality` (`compact`, `balanced` or `high`). Returns `width`, `height`, `maxFps`, and `videoBitsPerSecond`. This read-only calculator does not request permissions, record, or download anything.
+- No public data snapshot or query parameters. For platform details: https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getDisplayMedia and https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder.

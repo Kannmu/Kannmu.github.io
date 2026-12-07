@@ -71,12 +71,15 @@ jobs:
           select_check model_scout scripts/tools/ai-model-scout docs/tools/ai-model-scout ':(glob)docs/_data/ai_model_scout*'
           select_check livecrop scripts/tools/livecrop docs/tools/livecrop docs/_includes/livecrop.html docs/tools/shared/composition-features.mjs ':(glob)docs/_data/livecrop*'
           select_check culling scripts/tools/kannmu-culling docs/tools/kannmu-culling docs/_includes/kannmu-culling.html \
-            docs/_data/kannmu_culling_ui.yml docs/tools/shared/composition-features.mjs docs/tools/shared/local-photo.mjs docs/tools/shared/webmcp.mjs
+            docs/_data/kannmu_culling_ui.yml docs/tools/shared/local-photo.mjs docs/tools/shared/webmcp.mjs \
+            ':(glob)docs/tools/shared/marquee-selection.*'
           select_check oss scripts/tools/ai-oss docs/tools/ai-oss ':(glob)docs/_data/ai_oss*' .github/workflows/refresh-tool-data.yml
           select_check charging scripts/tools/seu-charging docs/tools/seu-charging ':(glob)docs/_data/seu_charging*'
           select_check radar scripts/tools/ai-radar ':(glob)docs/_data/ai_radar*/**' \
             docs/tools/shared/ai-radar.mjs docs/_includes/ai-radar.html .github/workflows/refresh-tool-data.yml
           select_check merger scripts/tools/text-file-merger docs/tools/text-file-merger docs/tools/shared/document-text.mjs
+          select_check recorder scripts/tools/screen-recorder docs/tools/screen-recorder docs/tools/shared/media-stream-recording.mjs \
+            docs/tools/shared/webm-duration.mjs scripts/site/reuse/media-stream-recording.test.mjs scripts/site/reuse/webm-duration.test.mjs
           select_check reading scripts/tools/reading-friction docs/tools/reading-friction ':(glob)docs/_data/reading_friction*'
           select_check slop scripts/tools/web-slop-index docs/tools/web-slop-index ':(glob)docs/_data/web_slop_index*' .github/workflows/refresh-tool-data.yml
           select_check travel ':(glob)scripts/tools/china-*/**' scripts/tools/flight-planner scripts/tools/rmb-trip-fx scripts/tools/met-chinese-art \
@@ -104,6 +107,9 @@ jobs:
         run: |
           node --test scripts/tools/cli.test.mjs scripts/tools/directory-dates.test.mjs
           node scripts/tools/cli.mjs check
+      - name: Test screen recording presets and shared media utilities
+        if: steps.changes.outputs.recorder == 'true'
+        run: node --test scripts/tools/screen-recorder/plan.test.mjs scripts/site/reuse/media-stream-recording.test.mjs scripts/site/reuse/webm-duration.test.mjs
       - name: Test text file merge and Word export
         if: steps.changes.outputs.merger == 'true'
         run: node --test scripts/tools/text-file-merger/*.test.mjs

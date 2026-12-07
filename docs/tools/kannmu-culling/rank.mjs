@@ -76,6 +76,17 @@ export async function openProcessor(signal) {
 
 export function compareScores(a, b) { return b.logit - a.logit || a.index - b.index; }
 
+export async function scorePhoto(processor, { id, index, blob }) {
+  try {
+    const result = await processor.run('score', blob);
+    if (!Number.isFinite(result.logit) || !Number.isFinite(result.score)) throw new Error('Invalid model result');
+    return { id, index, ...result };
+  } catch (error) {
+    if (!knownIssues.has(error?.code)) throw error;
+    return { id, index, reason: error.code };
+  }
+}
+
 export async function rankPhotos(entries, { signal, onProgress = () => {}, onReady = () => {} } = {}) {
   const ranked = [], issues = [];
   let version, processor;
@@ -85,15 +96,8 @@ export async function rankPhotos(entries, { signal, onProgress = () => {}, onRea
     onReady(version);
     for (let index = 0; index < entries.length; ++index) {
       signal?.throwIfAborted();
-      const { id, blob } = entries[index];
-      try {
-        const result = await processor.run('score', blob);
-        if (!Number.isFinite(result.logit) || !Number.isFinite(result.score)) throw new Error('Invalid model result');
-        ranked.push({ id, index, ...result });
-      } catch (error) {
-        if (!knownIssues.has(error?.code)) throw error;
-        issues.push({ id, index, reason: error.code });
-      }
+      const result = await scorePhoto(processor, { ...entries[index], index });
+      (result.reason ? issues : ranked).push(result);
       onProgress(index + 1);
     }
   } catch (error) {
@@ -102,7 +106,7 @@ export async function rankPhotos(entries, { signal, onProgress = () => {}, onRea
   return { version, ranked: ranked.sort(compareScores), issues, cancelled: !!signal?.aborted };
 }
 
-export function rankingCSV({ version, ranked, issues }, entries) {
+export function rankingCSV({ version, ranked, issues }) {
   function field(text) {
     let value = String(text);
     // Quote every text cell and neutralize spreadsheet formula prefixes.
@@ -110,7 +114,7 @@ export function rankingCSV({ version, ranked, issues }, entries) {
     return `"${value.replaceAll('"', '""')}"`;
   }
   const rows = ['rank,photo,score,model_version,issue'];
-  ranked.forEach(({ index, score }, i) => rows.push(`${i + 1},${field(entries[index].id)},${score.toFixed(2)},${field(version)},`));
-  for (const { index, reason } of issues) rows.push(`,${field(entries[index].id)},,${field(version)},${field(reason)}`);
+  ranked.forEach(({ id, score }, i) => rows.push(`${i + 1},${field(id)},${score.toFixed(2)},${field(version)},`));
+  for (const { id, reason } of issues) rows.push(`,${field(id)},,${field(version)},${field(reason)}`);
   return '\uFEFF' + rows.join('\r\n') + '\r\n';
 }

@@ -29,8 +29,8 @@ livecrop:
   en: Add JPEG, PNG or WebP images. A local model ranks crop, rotation and perspective options; you can export a chosen result or batch ZIP. The release JSON links example results and evaluations.
   zh-CN: 添加 JPEG、PNG 或 WebP 图片。本地模型为裁切、旋转和透视方案打分，可导出选中的成片或批量 ZIP。版本 JSON 提供示例与评估链接。
 kannmu-culling:
-  en: Select JPEG, PNG or still WebP photos or a folder. The browser gives each readable photo a score from 0 to 100 and sorts the results from high to low. The model report and WebMCP interface below describe how scores are produced and how to send photos to the browser tool as bytes.
-  zh-CN: 选择 JPEG、PNG 或静态 WebP 照片，也可以选择整个文件夹。浏览器将可读取的照片按 0–100 分降序排列。下方的模型报告和 WebMCP 接口说明如何评分，以及如何直接传入照片字节。
+  en: Add JPEG, PNG or still WebP photos or folders in several batches. The browser gives each readable photo a score from 0 to 100 and sorts the results as scores arrive. Remove selected photos from the pool without changing the files. The model report and WebMCP interface below describe how scores are produced and how to send photo bytes to the browser tool.
+  zh-CN: 可以分多次添加 JPEG、PNG 或静态 WebP 照片，也可以添加整个文件夹。浏览器按 0–100 分给照片评分，边评分边排序。从照片池移除照片不影响原图。下方的模型报告和 WebMCP 接口说明如何评分，以及如何直接传入照片字节。
 undercover-pair-lab:
   en: Choose language, topic, difficulty and deck size to generate word pairs, or pass one phone around for a game. The vocabulary and deck output are available as JSON; the deck can also be exported as CSV.
   zh-CN: 选择语言、主题、难度和数量即可生成词包，也可以用一部手机轮流查看身份词。词库和词包支持 JSON，词包也可导出 CSV。
@@ -56,7 +56,10 @@ umh-display:
   en: Choose a point, path or text to preview it in 2D and 3D. Simulation renders the preview in the browser; connecting the optional controller uses Web Serial.
   zh-CN: 选择点、路径或文字，即可查看二维和三维预览。仿真在浏览器中绘制；连接可选控制器时使用 Web Serial。
 tactile-field:
-  en: Tap, drag or flick one of six toys. A short seed like M-4K9P2 restores the starting style and motion settings. The result is a live scene with optional sound, not a file; the JSON lists the toys and sample seeds.
-  zh-CN: 点按、拖动或轻拨六种玩具。像 M-4K9P2 这样的短码能恢复初始外观和运动设置。结果是带可选声音的实时画面，不是文件；JSON 列出玩具及示例短码。
+  en: Tap or drag a generated machine. A code such as X-4K9P2 restores its starting blueprint, not its pose; older codes still open. The result is a playable scene with optional sound. The JSON lists spatial arrangements and the code format.
+  zh-CN: 点按或拖动生成的机关。像 X-4K9P2 这样的短码能恢复初始蓝图，不会保存试玩后的姿态；旧短码仍可打开。结果是带可选声音的实时画面，JSON 列出空间布局和短码格式。
 umh-demo:
   zh-CN: 选择触觉或定向音频示例，调整参数后在模拟模式中查看效果；连接控制器时由浏览器通过 Web Serial 发送所选示例。
+screen-recorder:
+  en: With JavaScript on, approve a screen, app window or browser tab in your browser. You can add microphone or shared audio, then replay and download an MP4 or WebM, depending on browser support. The video stays on this device.
+  zh-CN: 启用 JavaScript 后，在浏览器弹窗里选择屏幕、应用窗口或标签页。可录入麦克风和共享声音，录完回放并下载浏览器支持的 MP4 或 WebM。视频保留在本机。

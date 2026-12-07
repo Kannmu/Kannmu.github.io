@@ -261,8 +261,8 @@ test('ordered results keep tied input order, isolate image errors and retain com
 });
 
 test('CSV distinguishes skipped/zero scores and neutralizes spreadsheet formula names', () => {
-  const csv = rankingCSV({ version: 'v1', ranked: [{ index: 0, score: 0 }], issues: [{ index: 1, reason: 'type' }] },
-    [{ id: ' =1+"x".jpg' }, { id: '坏.png' }]);
+  const csv = rankingCSV({ version: 'v1', ranked: [{ id: ' =1+"x".jpg', score: 0 }],
+    issues: new Set([{ id: '坏.png', reason: 'type' }]) });
   assert.equal(csv, '\ufeffrank,photo,score,model_version,issue\r\n1,"\' =1+""x"".jpg",0.00,"v1",\r\n,"坏.png",,"v1","type"\r\n');
 });
 
