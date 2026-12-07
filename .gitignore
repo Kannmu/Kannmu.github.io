@@ -27,6 +27,7 @@ documents/*
 # Standalone tools: keep sources, dependencies, secrets and staging local.
 /tool-workspace/
 /kannmu-remote/
+*limitations.txt
 
 # LiveCrop training, research and paper sources are local. Keep release checks.
 /scripts/tools/livecrop/*
