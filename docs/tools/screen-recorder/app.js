@@ -1,3 +1,4 @@
+import { mixAudioStreams, startStreamRecorder, supportsRecordingType } from '../shared/media-stream-recording.mjs';
 import { addWebmDuration } from '../shared/webm-duration.mjs';
 import { registerWebMCP, schema } from '../shared/webmcp.mjs';
 
@@ -33,10 +34,6 @@ function mimeOptions(format, audio) {
   const mp4 = [`video/mp4;codecs=avc1${audio ? ',mp4a.40.2' : ''}`, 'video/mp4'];
   const webm = [`video/webm;codecs=vp8${audio ? ',opus' : ''}`, 'video/webm'];
   return format === 'auto' ? [...mp4, ...webm, ''] : format === 'mp4' ? mp4 : webm;
-}
-
-function canEncode(Recorder, mime) {
-  return !mime || (typeof Recorder.isTypeSupported === 'function' && Recorder.isTypeSupported(mime));
 }
 
 const text = {
@@ -194,7 +191,7 @@ export function mount({ root, lang, report, downloadFile, storage, icon }) {
   const saved = storage.get('settings', {});
   if (canRecord) {
     for (const opt of [...ui.format.options]) {
-      if (opt.value !== 'auto' && ![false, true].some(audio => mimeOptions(opt.value, audio).some(mime => canEncode(Recorder, mime)))) opt.remove();
+      if (opt.value !== 'auto' && ![false, true].some(audio => mimeOptions(opt.value, audio).some(mime => supportsRecordingType(mime, Recorder)))) opt.remove();
     }
   }
   for (const key of selectIds) {
@@ -347,29 +344,22 @@ export function mount({ root, lang, report, downloadFile, storage, icon }) {
     if (s.focusResult && doc.hasFocus()) ui.download.focus();
   }
 
-  function startRecorder(s, stream, options) {
-    for (const mime of mimeOptions(options.format, s.capture.audio !== 'silent')) {
-      if (!canEncode(Recorder, mime)) continue;
-      try {
-        const recorder = new Recorder(stream, {
-          ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: s.plan.videoBitsPerSecond,
-          ...(s.capture.audio !== 'silent' ? { audioBitsPerSecond } : {}),
-        });
-        const { signal } = s.watch;
-        recorder.addEventListener('dataavailable', ({ data }) => {
-          if (!active(s) || !data.size) return;
-          s.parts.push(data);
-          s.bytes += data.size;
-          if (s.bytes >= byteLimit) stop(s, 'storageStop');
-        }, { signal });
-        recorder.addEventListener('error', () => stop(s, 'partial'), { signal });
-        recorder.addEventListener('stop', () => { void complete(s).catch(() => abandon(s, 'empty')); }, { once: true, signal });
-        recorder.start(1000);
-        s.mime = mime;
-        return recorder;
-      } catch { /* Runtime codec support can differ from isTypeSupported(). */ }
-    }
-    throw new Error('No supported recording configuration');
+  function startRecorder(s, options) {
+    const audio = s.capture.audio !== 'silent';
+    const { recorder, mimeType } = startStreamRecorder(s.combined, {
+      Recorder, mimeTypes: mimeOptions(options.format, audio), timeslice: 1000, signal: s.watch.signal,
+      settings: { videoBitsPerSecond: s.plan.videoBitsPerSecond, ...(audio ? { audioBitsPerSecond } : {}) },
+      onData: data => {
+        if (!active(s) || !data.size) return;
+        s.parts.push(data);
+        s.bytes += data.size;
+        if (s.bytes >= byteLimit) stop(s, 'storageStop');
+      },
+      onError: () => stop(s, 'partial'),
+      onStop: () => { void complete(s).catch(() => abandon(s, 'empty')); },
+    });
+    s.recorder = recorder;
+    s.mime = mimeType;
   }
 
   async function start() {
@@ -436,14 +426,8 @@ export function mount({ root, lang, report, downloadFile, storage, icon }) {
       if (shared && mic) {
         if (!s.context || s.context.state !== 'running') { abandon(s, 'mixError'); return; }
         try {
-          const destination = s.context.createMediaStreamDestination();
-          // Both inputs feed one recording track, never the speakers. Leave headroom for the mix.
-          for (const track of [shared, mic]) {
-            const volume = s.context.createGain();
-            volume.gain.value = 0.5;
-            s.context.createMediaStreamSource(new win.MediaStream([track])).connect(volume).connect(destination);
-          }
-          tracks.push(destination.stream.getAudioTracks()[0]);
+          const inputs = [shared, mic].map(track => new win.MediaStream([track]));
+          tracks.push(mixAudioStreams(s.context, inputs).getAudioTracks()[0]);
         } catch { abandon(s, 'mixError'); return; }
       } else if (shared || mic) tracks.push(shared || mic);
       for (const [track, key] of [[shared, 'audioEnded'], [mic, 'micEnded']]) {
@@ -461,7 +445,7 @@ export function mount({ root, lang, report, downloadFile, storage, icon }) {
       s.capture = { width: actual.width, height: actual.height, fps: actual.frameRate,
         audio: shared && mic ? 'mixed' : shared ? 'sharedOnly' : mic ? 'micOnly' : 'silent' };
       s.combined = new win.MediaStream(tracks);
-      s.recorder = startRecorder(s, s.combined, options);
+      startRecorder(s, options);
       s.since = win.performance.now();
       const restoreFocus = [doc.body, ui.cancel].includes(doc.activeElement);
       render('recording');
