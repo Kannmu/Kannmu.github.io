@@ -1,4 +1,5 @@
 """Build and check the Strata Courts browser bundles and size the SDF payload."""
+import base64
 import argparse
 import gzip
 import json
@@ -24,6 +25,20 @@ def check_closure(meta, source, allowed_shared=()):
         path = (source / filename).resolve()
         if not path.is_relative_to(source) and path not in allowed_shared:
             raise SystemExit(f'Bundle imports code outside Strata Courts: {filename}')
+
+
+def embed_shader(shader):
+    """One UTF-8 packet, no runtime dependency or shader fetch on the critical path."""
+    payload = bytearray(gzip.compress(shader.encode('utf-8'), compresslevel=9, mtime=0))
+    payload[9] = 255  # OS-independent RFC 1952 header (including Python 3.11–3.12).
+    packet = base64.b64encode(payload).decode('ascii')
+    module = f'''let library;
+export const shaderSource = () => library ??= (async () => {{
+  const bytes = Uint8Array.from(atob('{packet}'), c => c.charCodeAt(0));
+  const raw = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new TextDecoder('utf-8', {{fatal:true}}).decode(await new Response(raw).arrayBuffer());
+}})();'''
+    return packet, module
 
 
 def build(write):
@@ -57,7 +72,15 @@ def build(write):
         shader = re.sub(r'//[^\n]*', '', shader)
         shader = re.sub(r'\s*([,;:{}()\[\]])\s*', r'\1', shader)
         shader = re.sub(r'\s+', ' ', shader).strip()
-        (source / 'shader-source.js').write_text('export const shaderSource=()=>'+json.dumps(shader), encoding='utf-8')
+        if re.search(r'@(vertex|fragment)\b', shader):
+            raise SystemExit('Strata Courts shaders must be compute-only')
+        packet, loader = embed_shader(shader)
+        (source / 'shader-source.js').write_text(loader, encoding='utf-8')
+        # Exercise the actual browser-native decode path before publishing any bundle.
+        decoded = subprocess.check_output(['node', '--input-type=module', '-e',
+            "import {shaderSource} from './shader-source.js';process.stdout.write(await shaderSource())"], cwd=source)
+        if decoded != shader.encode('utf-8') or '@compute' not in shader:
+            raise SystemExit('Embedded compute library does not round trip.')
         for entry, target in ENTRIES.items():
             output = base / (target + '.min.js')
             meta = output.with_suffix('.json')
@@ -74,7 +97,7 @@ def build(write):
 
     # Includes the actual shader code sent to createShaderModule, not just its JS loader.
     renderer = {RENDER_BUNDLE: products[RENDER_BUNDLE]}
-    if b'@compute' not in renderer[RENDER_BUNDLE] or b'sdf-scene.wgsl' in renderer[RENDER_BUNDLE]:
+    if packet.encode('ascii') not in renderer[RENDER_BUNDLE] or b'sdf-scene.wgsl' in renderer[RENDER_BUNDLE]:
         raise SystemExit('Renderer must embed its shader library.')
     total = sum(map(len, renderer.values()))
     wire = sum(len(gzip.compress(data, compresslevel=9, mtime=0)) for data in renderer.values())

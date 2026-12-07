@@ -15,7 +15,8 @@ export const residentDistricts = land => [...land.chunks.values()]
   .map(c => [c.cx, c.cy ?? 0, c.cz]).sort(compareDistrict);
 
 function sceneSpec(options, live) {
-  const { source = 'seed', mobile = false, width = 960, height = 540 } = options;
+  const { source = 'seed', mobile = false, width = 960, height = 540, frames = 32 } = options;
+  integer('frames', frames, 1, 128);
   if (source !== 'seed' && source !== 'live') throw RangeError('source must be seed or live');
   if (typeof mobile !== 'boolean') throw TypeError('mobile must be boolean');
   integer('width', width, 1, 2048);
@@ -44,7 +45,7 @@ function sceneSpec(options, live) {
     throw RangeError('Supply 1 to 125 XYZ districts within eight districts of the camera');
   }
   if (new Set(districts.map(slot)).size !== districts.length) throw RangeError('Districts overlap in GPU storage');
-  return { source, camera, width, height, far, mobile, radius, districts: districts.map(p => [...p]).sort(compareDistrict) };
+  return { source, camera, width, height, frames, far, mobile, radius, districts: districts.map(p => [...p]).sort(compareDistrict) };
 }
 
 async function generatePages(url, seed, districts) {
@@ -135,7 +136,7 @@ export function createCaptureAPI({ context, modes, rendererURL, workerURL }) {
     return scene;
   }
   function requestedMode(mode = 'lit') {
-    const value = catalog.get(mode);
+    const value = catalog.get(mode === 'steps' ? 'traversal' : mode);
     if (!value) throw RangeError(`Unknown render mode: ${String(mode)}`);
     return value;
   }

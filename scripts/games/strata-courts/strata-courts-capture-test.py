@@ -43,11 +43,16 @@ class CaptureTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'HTTP'):
             cli.target_url('file:///index.html')
 
+    def test_traversal_alias_keeps_one_catalog_entry_and_image(self):
+        self.assertEqual(cli.mode_keys('lit,steps'), ['lit', 'traversal'])
+        with self.assertRaisesRegex(ValueError, 'once'):
+            cli.mode_keys('steps,traversal')
+
     def test_scenario_rejects_bad_names_and_inputs(self):
         for name in ('../../write', 'a/b', 'a\\b', 'a.png', 'con', 'lpt1', 'A', ''):
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'scenario name'):
                 cli.scenario({'name': name})
-        for options in ({'radius': True}, {'radius': 3}, {'width': 0}, {'vertex': [1, 2, 3.2]},
+        for options in ({'radius': True}, {'radius': 3}, {'frames': 0}, {'frames': 129}, {'frames': .5}, {'width': 0}, {'vertex': [1, 2, 3.2]},
                         {'position': [0, 0, 0], 'yaw': float('nan'), 'pitch': 0},
                         {'modes': 'weld,weld'}, {'inspectOnly': True, 'modes': 'weld'}):
             with self.subTest(options=options), self.assertRaises(ValueError):
@@ -114,7 +119,7 @@ class CaptureTests(unittest.TestCase):
         with TemporaryDirectory() as temp:
             replay = Path(temp) / 'capture.json'
             scene = {'source': 'live', 'camera': {'position': [14, 2, 22], 'yaw': 0.785, 'pitch': 0},
-                     'width': 641, 'height': 481, 'far': 32, 'mobile': True, 'districts': [[0, 0, 0]]}
+                     'width': 641, 'height': 481, 'frames': 64, 'far': 32, 'mobile': True, 'districts': [[0, 0, 0]]}
             replay.write_text(json.dumps({'seed': 'saved-seed', 'scene': scene,
                                           'columns': {'selected': {'vertex': [3, 0, 5]}}}), encoding='utf-8')
             flags = ['https://example.test/', '--out', str(replay.parent / 'out'), '--replay', str(replay)]
@@ -123,6 +128,7 @@ class CaptureTests(unittest.TestCase):
             self.assertEqual(selected['inspectInputs'], {'vertex': [3, 0, 5]})
             self.assertEqual(selected['options']['districts'], [[0, 0, 0]])
             self.assertEqual(selected['options']['width'], 641)
+            self.assertEqual(selected['options']['frames'], 64)
             self.assertNotIn('source', selected['options'])
             override = cli.scenarios_from(cli.parse_args(flags + ['--width', '320', '--radius', '1']))[0]
             self.assertNotIn('districts', override['options'])

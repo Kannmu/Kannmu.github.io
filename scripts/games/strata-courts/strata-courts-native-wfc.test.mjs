@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {KIT_MODULES,KIT_WATER,orient,isCoupled} from '../../../docs/games/strata-courts/kit-catalog.js';
+import {KIT_MODULES,KIT_WATER,orient,isCoupled,GALLERY_GUARD,HIGH_OPEN} from '../../../docs/games/strata-courts/kit-catalog.js';
 import {TILE_ID_MASK,OPPOSITE,cellAt,cellBase,bandAt,bandBase,packTile,tileId,tileMicro,tileMirror,tileTurn} from '../../../docs/games/strata-courts/world-native-grid.js';
-import {STATES,COMPAT,ARC_ROWS,ALL,BYTE_ROWS,SPARSE_ROWS,WORDS,RULE_STATS,fits,stateForAsset,hasBit,domainFor,faceFits} from '../../../docs/games/strata-courts/world-native-rules.js';
+import {STATES,COMPAT,ARC_ROWS,ALL,BYTE_ROWS,SPARSE_ROWS,WORDS,RULE_STATS,fits,stateForAsset,hasBit,domainFor,faceFits,accepts,SAFE_SKELETON} from '../../../docs/games/strata-courts/world-native-rules.js';
 import {generateDistrict,decodeTile,stateForTile} from '../../../docs/games/strata-courts/world-native.js';
 import {structuralWave,prior} from '../../../docs/games/strata-courts/world-native-support.js';
 import {integerCache,regionCache} from '../../../docs/games/strata-courts/world-native-cache.js';
 
 test('world coordinates, D4 action and 16-bit cells round trip, including zero and high IDs',()=>{
-  assert.ok(KIT_MODULES.length<=105&&STATES.length<=450);for(const id of [300,1022])for(let t=0;t<4;t++)for(let m=0;m<2;m++){const w=packTile(id,t,7,m);assert.deepEqual([tileId(w),tileTurn(w),tileMirror(w),tileMicro(w)],[id,t,m,7]);}
+  assert.ok(KIT_MODULES.length<TILE_ID_MASK&&STATES.length<32768);for(const id of [300,1022])for(let t=0;t<4;t++)for(let m=0;m<2;m++){const w=packTile(id,t,7,m);assert.deepEqual([tileId(w),tileTurn(w),tileMirror(w),tileMicro(w)],[id,t,m,7]);}
   for(let i=-35;i<=35;i++){assert.equal(cellAt(cellBase(i)),i);assert.equal(cellAt(cellBase(i)-.001),i-1);assert.equal(bandAt(bandBase(i)),i);assert.equal(bandAt(bandBase(i)-.001),i-1);}
   for(const a of KIT_MODULES)for(let t=0;t<4;t++)for(let m=0;m<2;m++){
     const w=packTile(a.id,t,7,m),s=STATES[stateForTile(w)],c=decodeTile(w,1,2,3);
@@ -20,22 +20,26 @@ test('world coordinates, D4 action and 16-bit cells round trip, including zero a
   assert.throws(()=>decodeTile(1),RangeError);
 });
 
-test('all six directions agree with independent face comparison in both orders',()=>{
+test('all six compiled projections exactly match oriented support, course and headroom contracts',()=>{
+ let guards=0,spans=0,stairs=0;
  for(const a of STATES)for(const b of STATES)for(let d=0;d<6;d++){
-   const f=a.faces[d],g=b.faces[OPPOSITE[d]],ok=fits(a.id,b.id,d);assert.equal(ok,faceFits(f,g,d));assert.equal(ok,fits(b.id,a.id,OPPOSITE[d]));if(!ok)continue;
-   if(f>=16)assert.equal(g,f^1);if(f===10||f===12||f===14)assert.ok(b.role.startsWith('platform_')&&!b.wetMask);if(f===8)assert.ok([8,9].includes(g));
- }
-});
-test('a shared landing receives exactly one arrival and one departure in every orientation',()=>{
- let tested=0;
- for(const a of STATES.filter(s=>s.sharedLanding)){
-   const h=a.faces.slice(0,4);assert.deepEqual([...h].sort((a,b)=>a-b),[2,2,11,15]);
-   for(let d=0;d<4;d++)if(h[d]===11||h[d]===15){
-     const neighbours=STATES.filter(b=>fits(a.id,b.id,d));assert.ok(neighbours.length);
-     for(const b of neighbours)assert.equal(b.role,h[d]===11?'stair_in_lo':'stair_in_hi');
-     tested++;
+   const back=OPPOSITE[d],f=a.faces[d],g=b.faces[back],ok=fits(a.id,b.id,d);
+   if(ok!==accepts(a,b,d)||ok!==fits(b.id,a.id,back))assert.fail(`${a.name}:${d} ${b.name}`);
+   if(!ok)continue;
+   if(d===4){assert.equal(b.loadFoot&~a.contactTop,0);if(a.requiresSky)assert.equal(b.section,'air');}
+   if(d<4){const p=!!(a.ports&1<<d),q=!!(b.ports&1<<back);
+     if(p!==q){assert.equal(p?g:f,GALLERY_GUARD);guards++;}
+     if(f===HIGH_OPEN)assert.ok(g===HIGH_OPEN&&!p&&!q);
+     if(a.anchorMask&1<<d){assert.ok([8,9,161,163].includes(g));spans++;}
+     if(f===10){assert.equal(g,11);assert.equal(a.flight,1);assert.equal(b.flight,2);assert.equal(a.dir,b.dir);assert.equal(a.outdoor,b.outdoor);stairs++;}
    }
- }assert.ok(tested>=8);
+ }assert.ok(guards&&spans&&stairs);
+});
+test('dry shared landings receive an upper exit and a lower foot in every orientation',()=>{
+  let tested=0;for(const a of STATES.filter(s=>s.sharedLanding)){
+    assert.deepEqual(a.faces.slice(0,4).toSorted((a,b)=>a-b),[2,2,13,15]);
+    for(let d=0;d<4;d++)if(a.faces[d]===13||a.faces[d]===15){const neighbors=STATES.filter(b=>fits(a.id,b.id,d));assert.ok(neighbors.length);for(const b of neighbors)assert.equal(b.flight,a.faces[d]===13?4:1);tested++;}
+  }assert.ok(tested>=8);
 });
 test('six face tables project the exact set union, including air and anchored spans',()=>{
   const b=new Uint32Array(WORDS),expected=new Uint32Array(WORDS);
@@ -50,13 +54,16 @@ test('six face tables project the exact set union, including air and anchored sp
   for(const s of STATES)for(let d=0;d<4;d++)if(s.anchorMask&1<<d)assert.ok(!hasBit(ARC_ROWS[s.id][d],0));
 });
 
-test('all legal combinations of safe horizontal requests have a single base witness',()=>{
- const vectors=STATES.filter(s=>s.basis);assert.equal(KIT_MODULES.filter(s=>s.basis).length,21);assert.equal(vectors.length,81);
- for(let air=0;air<16;air++)for(let solid=0;solid<16;solid++)if(!(air&solid))for(let sky of [false,true])for(let v=0;v<6;v++){
-  const bases=STATES.filter(s=>hasBit(domainFor(v,air,solid,sky),s.id)&&!s.faces.some(isCoupled));assert.ok(bases.length);
-  if(v!==2)continue;
-  for(let n=0;n<16;n++){const h=Array.from({length:4},(_,d)=>air&1<<d?0:solid&1<<d||n&1<<d?1:2);assert.ok(bases.some(s=>s.faces[4]===7&&s.faces[5]===7&&h.every((f,d)=>s.faces[d]===f)));}
- }
+test('every neutral six-sided skeleton is extendable for each dry/wet/exterior/solid request',()=>{
+  assert.equal(RULE_STATS.safeExtensions,4*256*16);
+  for(const s of STATES)if(hasBit(SAFE_SKELETON,s.id)){
+    assert.equal(s.faces.some(isCoupled),false);assert.equal(s.roofSpan,0);
+    for(let d=0;d<6;d++)assert.ok(ARC_ROWS[s.id][d].some((w,i)=>w&SAFE_SKELETON[i]));
+  }
+  for(const v of [0,1,2,5])for(let n=0;n<256;n++){
+    let air=0,solid=0,wet=0;for(let d=0;d<4;d++){const b=n>>2*d&3;if(b===1)air|=1<<d;if(b===2)solid|=1<<d;if(b===3)wet|=1<<d;}
+    for(const sky of [false,true])assert.ok(domainFor(v,air,solid,sky,wet).some((w,i)=>w&SAFE_SKELETON[i]));
+  }
 });
 test('cache collisions cannot alias coordinates or seeds, and the region LRU evicts oldest access',()=>{
   const p=integerCache(3);p.put(-1,0,1,7);assert.equal(p.get(-1,0,1),7);p.put(2**32-1,0,1,19);assert.equal(p.get(-1,0,1),-1);

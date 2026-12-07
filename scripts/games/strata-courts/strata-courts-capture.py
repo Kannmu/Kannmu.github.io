@@ -18,7 +18,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 
 SCHEMA_VERSION = 1
-COMMON = ('camera', 'width', 'height', 'radius', 'mobile', 'source', 'districts', 'far')
+COMMON = ('camera', 'width', 'height', 'radius', 'mobile', 'source', 'districts', 'far', 'frames')
 SCENARIO_KEYS = set(COMMON) | {
     'name', 'seed', 'position', 'yaw', 'pitch', 'lookAt', 'modes',
     'inspect', 'inspectOnly', 'vertex', 'cell',
@@ -120,6 +120,7 @@ def mode_keys(value):
     if not isinstance(value, list) or not value:
         raise ValueError('modes must be "all" or a non-empty list of mode keys')
     keys = [safe_name(key, 'mode key') for key in value]
+    keys = ['traversal' if key == 'steps' else key for key in keys]
     if len(set(keys)) != len(keys) or 'all' in keys:
         raise ValueError('Use "all" by itself, or list each mode key only once')
     return keys
@@ -145,6 +146,8 @@ def scenario(raw):
             value = integer(options[key], key)
             if not (0 <= value <= 2 if key == 'radius' else value >= 1):
                 raise ValueError(f'{name}: {key} must be ' + ('between 0 and 2' if key == 'radius' else 'positive'))
+    if 'frames' in options and not 1 <= integer(options['frames'], 'frames') <= 128:
+        raise ValueError(f'{name}: frames must be between 1 and 128')
     if options.get('source', 'seed') not in ('seed', 'live'):
         raise ValueError(f'{name}: source must be seed or live')
     if 'far' in options and number(options['far'], 'far') <= 0:
@@ -190,7 +193,7 @@ def replay_inputs(path):
         raise ValueError(f'{path}: report must contain both a seed and camera pose')
     replay = {'seed': data['seed'], 'camera': camera}
     if isinstance(scene, dict):
-        replay.update((key, scene[key]) for key in ('width', 'height', 'far', 'mobile', 'districts')
+        replay.update((key, scene[key]) for key in ('width', 'height', 'far', 'mobile', 'districts', 'frames')
                       if scene.get(key) is not None)
     columns = data.get('columns')
     selected = columns.get('selected') if isinstance(columns, dict) else None
@@ -400,6 +403,7 @@ def parse_args(argv):
     parser.add_argument('--vertex', type=int, nargs=3, metavar=('VX', 'GY', 'VZ'),
                         help='Inspect a 4 m lattice vertex at Y layer GY')
     parser.add_argument('--cell', type=int, nargs=3, metavar=('GX', 'GY', 'GZ'), help='Inspect a 4 m lattice cell')
+    parser.add_argument('--frames', type=int, help='Fixed-pose convergence frames per lighting capture (1–128; default 32)')
     parser.add_argument('--width', type=int, help='Capture width in pixels')
     parser.add_argument('--height', type=int, help='Capture height in pixels')
     parser.add_argument('--radius', type=int, help='Generated 32 m district radius per axis (0-2)')

@@ -12,7 +12,7 @@ async function earlyDevice() {
   try {
     const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
     if (!adapter) throw new Error('No WebGPU adapter');
-    return await adapter.requestDevice({ requiredFeatures: adapter.features.has('shader-f16') ? ['shader-f16'] : [] });
+    return await adapter.requestDevice({ requiredFeatures: ['shader-f16', 'timestamp-query'].filter(f => adapter.features.has(f)) });
   } catch (cause) {
     throw Object.assign(new Error('WebGPU device unavailable', { cause }), { unavailable: true });
   }

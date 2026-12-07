@@ -1,81 +1,92 @@
-import { SIZE, WIDTH, cellAt, cellBase, bandBase, cellIndex, coord, tileId } from './world-native-grid.js';
-import { modules, ops, primitives, primitiveDistance, distance, recipeXZ, stairTop, clamp } from './sdf-kit.js';
-import { KIT_WATER, ARCH_RING, ARCH_SHOULDER } from './kit-catalog.js';
-import { WalkingLand, Explorer, RADIUS } from './walking.js';
-export { EYE } from './walking.js';
-export { Explorer as NativeExplorer };
-const chunk=v=>Math.floor(v/SIZE), EPS=.00001;
+// Ray intervals are measured along a unit ray in canonical recipe space. AABB
+// clipping, hole subtraction and motional sweeps use the same metre parameters.
+import { SIZE,WIDTH,cellAt,cellBase,bandBase,cellIndex,coord,tileId } from './world-native-grid.js';
+import { modules,ops,primitives,primitiveDistance,distance,recipeXZ,clamp,BEVEL,TREAD,RISE,SOFFIT,POCKET_DEPTH,BASE_HEIGHT,CAPITAL_HEIGHT,FILLET } from './sdf-kit.js';
+import { octantBit } from './world-native-summary.js';
+import { KIT_WATER,PARAPET } from './kit-catalog.js';
+import { WalkingLand,Explorer,RADIUS } from './walking.js';
+export { EYE } from './walking.js';export { Explorer as NativeExplorer };
+const chunk=v=>Math.floor(v/SIZE),EPS=.00001,INF=Infinity;
 const offsets=[[0,0],...Array.from({length:16},(_,i)=>[Math.cos(i*Math.PI/8),Math.sin(i*Math.PI/8)])];
-// Collapse an upright segment before dilating by the capsule radius. Do not
-// skip a thin diagonal slab between the two hemispheres or count water as stone.
-function spineField(op,x,z,lo,hi,w){
-  const n=op*8,k=primitives[n+3],cy=primitives[n+1],half=primitives[n+5];
-  if(k===0||k===9||k===8||k===3||k===1||k===2||k===14||k===15)return primitiveDistance(op,x,(lo+hi)/2,z,w,(hi-lo)/2);
-  const at=y=>primitiveDistance(op,x,clamp(y,lo,hi),z,w);
-  if(k===4||k===18){
-    const shift=primitives[n+7],top=k===4?stairTop(z,shift):shift+4-z+.80;
-    const base=shift+4-z-.42,middle=(Math.min(top,cy+half)+Math.max(base,cy-half))*.5;
-    return Math.min(at(middle),at(lo),at(hi));
-  }
-  const L=clamp(cy-half,lo,hi),H=clamp(cy+half,lo,hi);
-  let value=Math.min(at(L),at(H),at(cy));
-  if(k===11)return Math.min(value,at(cy-half+.003));
-  if(k===13)return Math.min(value,at(cy+half-.055));
-  return value;
-}
-// Match archSpan in WGSL: a semi-infinite vertical slot union a disk.
-// Return the untruncated interval to distinguish a ray origin in the hole
-// from one precisely on its masonry edge.
-function archSpan(x,y,dx,dy,r,inner){
-  const vv=dx*dx+dy*dy,rr=r*r,miss=[Infinity,-Infinity];
-  if(vv<1e-16){const d=x*x+Math.max(0,y)**2;return d<rr||!inner&&d===rr?[-Infinity,Infinity]:miss;}
-  if(inner&&!dx&&Math.abs(x)===r)return miss;
-  let l=-Infinity,h=Infinity;
-  if(Math.abs(dx)<1e-8){if(Math.abs(x)>r)h=-Infinity;}else{const a=(-r-x)/dx,b=(r-x)/dx;l=Math.min(a,b);h=Math.max(a,b);}
-  if(Math.abs(dy)<1e-8){if(y>0)l=Infinity;}else if(dy>0)h=Math.min(h,-y/dy);else l=Math.max(l,-y/dy);
-  const det=x*dy-y*dx,disc=rr*vv-det*det;
-  if(disc>=0){const t=-(x*dx+y*dy),s=Math.sqrt(disc),a=(t-s)/vv,b=(t+s)/vv;
-    if(l>h||l===Infinity||h===-Infinity)return [a,b];l=Math.min(l,a);h=Math.max(h,b);}
+const under=(q,d)=>d>0?[-INF,-q/d]:d<0?[-q/d,INF]:q<=0?[-INF,INF]:[INF,-INF];
+const join=(a,b)=>[Math.max(a[0],b[0]),Math.min(a[1],b[1])];
+const slab=(q,d,h)=>d===0?(Math.abs(q)<=h?[-INF,INF]:[INF,-INF]):[(-h*Math.sign(d)-q)/d,(h*Math.sign(d)-q)/d];
+const interval=(q,d,lo,hi)=>slab(q-(lo+hi)*.5,d,(hi-lo)*.5);
+const first=a=>a[0]<=a[1]?a[0]:INF;
+function archSpan(x,y,dx,dy,r){
+  const vv=dx*dx+dy*dy;if(!vv)return x*x+Math.max(0,y)**2<r*r?[-INF,INF]:[INF,-INF];
+  if(!dx&&Math.abs(x)>=r)return [INF,-INF];
+  let [l,h]=join(slab(x,dx,r),under(y,dy));const det=x*dy-y*dx,disc=r*r*vv-det*det;
+  if(disc>0){const t=-(x*dx+y*dy),s=Math.sqrt(disc),a=(t-s)/vv,b=(t+s)/vv;if(h<l)return [a,b];l=Math.min(l,a);h=Math.max(h,b);}
   return [l,h];
 }
 const leaveHole=(t,[l,h])=>t>l&&t<h?h:t;
-// Clip the ray directly against each tread, including the inclined soffit.
-// A ray 0.1 mm beside a riser must not take millimetre steps for its entire height.
-function recipeHit(w,X,Y,Z,dx,dy,dz,limit,skipPiers){
-  const [x,z]=recipeXZ(X,Z,w),[sx,sz]=recipeXZ(2+dx,2+dz,w),vx=sx-2,vz=sz-2;
-  const id=tileId(w)*4;let best=Infinity;
-  for(let n=modules[id],end=n+modules[id+1];n<end;n++){
-    const op=ops[n],i=8*op,k=primitives[i+3];if(k===7||skipPiers&&k===3)continue;
-    let L=0,H=Math.min(limit,best);const under=(v,d)=>{if(Math.abs(d)<1e-10){if(v>1e-10)H=-Infinity;}else if(d>0)H=Math.min(H,-v/d);else L=Math.max(L,-v/d);};
-    const Qx=x-primitives[i],Qy=Y-primitives[i+1],Qz=z-primitives[i+2];
-    for(const [q,d,h] of [[Qx,vx,primitives[i+4]],[Qy,dy,primitives[i+5]],[Qz,vz,primitives[i+6]]]){under(q-h,d);under(-q-h,-d);}
-    if(H<L-1e-10)continue;
-    if(k===0){best=Math.min(best,L);continue;}
-    if(k===4||k===18){
-      const base=primitives[i+7],slope=Y-base-4+z,d=dy+vz;
-      under(-slope-.42,-d);
-      if(k===18){under(slope-.80,d);if(L<=H+1e-10)best=Math.min(best,L);continue;}
-      if(L>H+1e-10)continue;const l=L,h=H;
-      const first=clamp(Math.floor((4-z-vz*l)*6.25),0,24),last=clamp(Math.floor((4-z-vz*h)*6.25),0,24);
-      for(let j=Math.min(first,last);j<=Math.max(first,last);j++){
-        L=l;H=h;under(4-(j+1)*.16-z,-vz);under(z-4+j*.16,vz);under(Y-base-j/6,dy);
-        if(L<=H+1e-10)best=Math.min(best,L);
-      }
-      continue;
-    }
-    if(k===1||k===2||k===14||k===15){
-      const rib=k>=14,zx=k===2||k===15,r=primitives[i+7],y=Qy-primitives[i+5]+(rib?ARCH_RING:ARCH_SHOULDER)+r;
-      const x=zx?Qz:Qx,d=zx?vz:vx;
-      if(rib){const [l,h]=archSpan(x,y,d,dy,r+ARCH_RING,false);L=Math.max(l,L);H=Math.min(h,H);}
-      const hole=archSpan(x,y,d,dy,r,true);L=leaveHole(L,hole);
-      if(!rib&&primitives[i+4]===2&&primitives[i+6]===2)L=leaveHole(leaveHole(L,archSpan(zx?Qx:Qz,y,zx?vx:vz,dy,r,true)),hole);
-      if(L<=H)best=Math.min(best,L);continue;
-    }
-    let t=L;for(let it=0;it<160&&t<=H+1e-10;it++){
-      const d=primitiveDistance(op,x+vx*t,Y+dy*t,z+vz*t,w);if(d<=EPS){best=Math.min(best,t);break;}t+=d;
-    }
-  }return best;
+// Smallest root within a clipped interval, including tangent hits. Using the
+// larger numerator for the first root avoids subtracting nearly equal numbers.
+function quadratic(a,b,c,ab){const [lo,hi]=ab;if(lo>hi)return INF;
+  if((a*lo+b)*lo+c<=1e-12)return lo;if(Math.abs(a)<1e-13)return first(join(ab,under(c,b)));
+  const disc=b*b-4*a*c;if(disc<0)return INF;const q=-.5*(b+(b<0?-1:1)*Math.sqrt(disc));
+  const x=q/a,y=q===0?x:c/q,l=Math.min(x,y),h=Math.max(x,y);return l>=lo&&l<=hi?l:h>=lo&&h<=hi?h:INF;
 }
+export function primitiveHit(op,q,v,limit=INF){
+  const n=8*op,p=primitives,k=p[n+3],c=[p[n],p[n+1],p[n+2]],h=[p[n+4],p[n+5],p[n+6]],r=p[n+7];
+  let ab=[0,limit];for(let i=0;i<3;i++){ab=join(ab,slab(q[i],v[i],h[i]));if(ab[1]<ab[0])return INF;}
+  const [X,Y,Z]=q,[dx,dy,dz]=v,[a,b,e]=h;
+  if(k===7||k===17)return ab[0];
+  if(k===0||k===9){
+    const t=ab[0],near=[];
+    for(let i=0;i<3;i++){const u=q[i]+t*v[i],sign=u>=0?1:-1;near[i]=Math.abs(u)>h[i]-BEVEL&&(sign<0?c[i]-h[i]>1e-6:c[i]+h[i]<4-1e-6);}
+    if(near.filter(Boolean).length<2)return t;
+    for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)for(const u of [-1,1])for(const w of [-1,1]){
+      if((u<0?c[i]-h[i]<=1e-6:c[i]+h[i]>=4-1e-6)||(w<0?c[j]-h[j]<=1e-6:c[j]+h[j]>=4-1e-6))continue;
+      ab=join(ab,under(u*q[i]+w*q[j]-h[i]-h[j]+BEVEL,u*v[i]+w*v[j]));
+    }return first(ab);
+  }
+  if(k===3){
+    const R=.42,A=dx*dx+dz*dz,B=2*(X*dx+Z*dz),C=X*X+Z*Z-R*R;
+    let t=Math.min((r&1)?first(join(ab,under(Y+b-BASE_HEIGHT,dy))):INF,quadratic(A,B,C,ab));if(!(r&2))return t;
+    const y0=b-CAPITAL_HEIGHT+.07,s=.55*(Y-y0),ds=.55*dy;
+    const blend=join(ab,slab(s,ds,FILLET)),u=(s+FILLET),f=R/(2*FILLET);
+    t=Math.min(t,quadratic(A-f*ds*ds,B-2*f*u*ds,C-f*u*u,blend));
+    return Math.min(t,quadratic(A,B-2*R*ds,C-2*R*s,join(ab,under(FILLET-s,-ds))));
+  }
+  if(k===11){
+    // One DDA event suffices: after entering a pocket, its next x/z exit is
+    // necessarily solid rib, never another pocket (.22 m of separating stone).
+    const x=X+c[0],z=Z+c[2],t=ab[0],i=Math.floor(x+t*dx),j=Math.floor(z+t*dz);
+    const hole=join(join(slab(x-i-.5,dx,.39),slab(z-j-.5,dz,.39)),under(Y+b-POCKET_DEPTH,dy));
+    const y=leaveHole(t,hole);return y<=ab[1]?y:INF;
+  }
+  if(k===4||k===18){const y=Y+c[1],z=Z+c[2],slope=y-r-.5*(4-z),d=dy+.5*dz;
+    ab=join(ab,under(-slope-SOFFIT,-d));if(k===18)return first(join(ab,under(slope-PARAPET,d)));if(ab[1]<ab[0])return INF;
+    const idx=t=>clamp(Math.floor((4-z-dz*t)/TREAD),0,11),i=idx(ab[0]),j=idx(ab[1]);let best=INF;
+    for(let n=Math.min(i,j);n<=Math.max(i,j);n++){const step=join(interval(z,dz,4-(n+1)*TREAD,4-n*TREAD),under(y-r-(n+1)*RISE,dy));best=Math.min(best,first(join(ab,step)));}return best;
+  }
+  const zx=k===2||k===6||k===13,ac=zx?Z:X,vac=zx?dz:dx,tr=zx?X:Z,vtr=zx?dx:dz,half=zx?a:e,sy=Y-b+(k===12||k===13?.32:.16)+r;
+  if(k===12||k===13){let best=INF;
+    for(let j=0;j<3;j++){const hole=archSpan(ac,sy,vac,dy,r+.1*j);
+      for(const sign of [-1,1]){const cut=join(ab,interval(sign*tr,sign*vtr,j*half/3,(j+1)*half/3));const t=leaveHole(cut[0],hole);if(t<=cut[1])best=Math.min(best,t);}}
+    return best;
+  }
+  const hx=archSpan(ac,sy,vac,dy,r);let t=leaveHole(ab[0],hx);
+  if(k===10||k===14){const hz=archSpan(Z,sy,dz,dy,r);t=leaveHole(leaveHole(t,hz),hx);
+    if(k===14){const shaft=join(slab(X,dx,.98),slab(Z,dz,.98));t=leaveHole(leaveHole(leaveHole(t,shaft),hx),hz);}}
+  return t<=ab[1]?t:INF;
+}
+export function raycastTile(w,x,y,z,dx,dy,dz,limit,skipPiers=false,includeWater=false){
+  const [u,v]=recipeXZ(x,z,w),[sx,sz]=recipeXZ(2+dx,2+dz,w),dir=[sx-2,dy,sz-2];
+  const id=tileId(w)*4,start=modules[id],count=modules[id+1],end=start+count;let best=limit,found=-1;
+  let bits=count===32?0xffffffff:(2**count-1);
+  if(count>=4&&Number.isFinite(limit)){
+    const begin=[u,y,v];for(let j=0;j<3;j++){const a=clamp(Math.floor(begin[j]),0,3),b=clamp(Math.floor(begin[j]+limit*dir[j]),0,3),hi=Math.max(a,b);
+      bits&=ops[end+10*j+hi*(hi+1)/2+Math.min(a,b)];}
+  }
+  while(bits){const op=ops[start+31-Math.clz32(bits&-bits)],i=8*op,k=primitives[i+3];bits&=bits-1;if(!includeWater&&k===7||skipPiers&&k===3)continue;
+    const t=primitiveHit(op,[u-primitives[i],y-primitives[i+1],v-primitives[i+2]],dir,best);
+    if(t<best||found===-1&&t===best){best=t;found=op;}
+  }return found<0?undefined:{distance:best,op:found,kind:primitives[found*8+3]};
+}
+const owner=(p,d)=>d<0?Math.ceil(p*.25+.5)-1:cellAt(p);
 export class NativeLand extends WalkingLand {
   install(c){if(!(c.tiles instanceof Uint16Array)||c.tiles.length!==SIZE**3)throw RangeError('Invalid tile volume');return super.install(c);}
   word(x,y,z,detail){const c=this.chunks.get(coord(chunk(x),chunk(z),chunk(y)));return c&&(!detail||c.detail)?c.tiles[cellIndex(x&7,y&7,z&7)]:-1;}
@@ -83,20 +94,20 @@ export class NativeLand extends WalkingLand {
     const i=cellAt(x),j=cellAt(foot+EPS),k=cellAt(z),w=this.word(i,j,k,true),surface=cellBase(j)+KIT_WATER;
     if(w>0&&foot<surface&&distance(w,x-cellBase(i),KIT_WATER-.001,z-cellBase(k),1)<=0)return surface;
   }
-  raycast(x,y,z,dx,dy,dz,range,stopAtMissing=false,skipPiers=false){
+  raycast(x,y,z,dx,dy,dz,range,stopAtMissing=false,skipPiers=false,includeWater=false){
     const len=Math.hypot(dx,dy,dz);if(!len||!Number.isFinite(range)||range<0)return;
-    dx/=len;dy/=len;dz/=len;let t=0;
-    const owner=(p,d)=>d<0?Math.ceil(p*.25+.5)-1:cellAt(p);
-    let i=owner(x,dx),j=owner(y,dy),k=owner(z,dz);
-    for(let hop=0;hop<2048&&t<=range+EPS;hop++){
-      const word=this.word(i,j,k,!stopAtMissing);if(word<0)return stopAtMissing?{distance:t,unknown:true}:undefined;
-      const x0=cellBase(i),y0=cellBase(j),z0=cellBase(k),
-        tx=dx?((dx>0?4:0)+x0-x)/dx:Infinity,ty=dy?((dy>0?4:0)+y0-y)/dy:Infinity,tz=dz?((dz>0?4:0)+z0-z)/dz:Infinity;
-      const exit=Math.min(tx,ty,tz),end=Math.min(range,exit);
-      if(word){const d=recipeHit(word,x-x0+t*dx,y-y0+t*dy,z-z0+t*dz,dx,dy,dz,end-t,skipPiers);
-        if(Number.isFinite(d))return {distance:t+d,gx:i,gy:j,gz:k,word};}
+    const d=[dx/len,dy/len,dz/len],p=[x,y,z];let g=p.map((v,i)=>owner(v,d[i])),t=0,steps=0;
+    while(t<=range){const [i,j,k]=g,c=this.chunks.get(coord(chunk(i),chunk(k),chunk(j)));steps++;
+      if(!c||!stopAtMissing&&!c.detail)return stopAtMissing?{distance:t,unknown:true,steps}:undefined;
+      const bit=octantBit(i,j,k),mask=c.octants??255;
+      const width=!mask?8:!(mask&bit)?4:1,base=g.map(v=>Math.floor(v/width)*width),o=base.map(cellBase);
+      const edges=d.map((v,i)=>v?(o[i]+(v>0?width*4:0)-p[i])/v:INF),exit=Math.min(...edges);
+      const word=width===1?c.tiles[cellIndex(i&7,j&7,k&7)]:0;
+      if(word){const local=p.map((v,i)=>clamp((v-o[i])+d[i]*t,0,4));
+        const h=raycastTile(word,...local,...d,Math.min(range,exit)-t,skipPiers,includeWater);
+        if(h)return {...h,distance:t+h.distance,gx:i,gy:j,gz:k,word,steps};}
       if(exit>range)break;t=exit;
-      if(tx===exit)i+=Math.sign(dx);if(ty===exit)j+=Math.sign(dy);if(tz===exit)k+=Math.sign(dz);
+      g=g.map((_,i)=>edges[i]===exit?base[i]+(d[i]>0?width:-1):clamp(owner(p[i]+t*d[i],d[i]),base[i],base[i]+width-1));
     }
   }
   floor(x,z,high=Infinity,r=0,low=-Infinity,walkable=false){
@@ -109,11 +120,8 @@ export class NativeLand extends WalkingLand {
         if(b>a)continue;const w=this.word(i,cellAt(a),k,true);
         if(w>0&&distance(w,u-cellBase(i),a-cellBase(cellAt(a)),v-cellBase(k),0,walkable)<-EPS)continue;
         const h=this.raycast(u,a,v,0,-1,0,a-b,false,walkable);
-        if(h){const height=a-h.distance,lx=u-cellBase(h.gx),lz=v-cellBase(h.gz);
-          const up=height+.001,down=height-.001;
-          const sample=y=>{const j=cellAt(y),w=this.word(h.gx,j,h.gz,true);
-            return w<=0?Infinity:distance(w,lx,y-cellBase(j),lz,0,walkable);};
-          if(sample(up)-sample(down)>.0005)best=Math.max(best,height);}
+        if(h){const height=a-h.distance,[X,Z]=recipeXZ(u-cellBase(i),v-cellBase(k),h.word),Y=height-cellBase(h.gy);
+          if(primitiveDistance(h.op,X,Y+.001,Z)-primitiveDistance(h.op,X,Y-.001,Z)>.0005)best=Math.max(best,height);}
       }
     }return best===-Infinity?undefined:best;
   }
@@ -124,14 +132,11 @@ export class NativeLand extends WalkingLand {
     for(let n=0;n<6&&d<-.00008;n++){
       const e=.001,nx=this.clearance(x+e,z,lo,hi)-this.clearance(x-e,z,lo,hi),nz=this.clearance(x,z+e,lo,hi)-this.clearance(x,z-e,lo,hi),l=Math.hypot(nx,nz);
       const step=Math.min(.35,-d+.0004);let best=d,bx=x,bz=z;
-      // A perfectly centred post, or two opposing contacts, has zero gradient.
-      // Sample alternative escape directions only when the gradient cannot help.
       const directions=l>1e-7?[[nx/l,nz/l],...offsets.slice(1)]:offsets.slice(1);
       for(const [u,v] of directions){const X=x+step*u,Z=z+step*v,value=this.clearance(X,Z,lo,hi);
         if(value>best){best=value;bx=X;bz=Z;if(value>=0)break;}}
       if(best<=d+1e-7)break;x=bx;z=bz;d=best;
-    }
-    return {x,z,clearance:d};
+    }return {x,z,clearance:d};
   }
   clearance(x,z,lo,hi,reach=RADIUS+.04){
     const r=Math.min(RADIUS,(hi-lo)/2),bottom=lo+r,top=hi-r;let best=reach;
@@ -142,9 +147,8 @@ export class NativeLand extends WalkingLand {
       for(let n=modules[id],end=n+modules[id+1];n<end;n++){
         const op=ops[n],a=op*8,type=primitives[a+3],cy=primitives[a+1],half=primitives[a+5];
         if(type===7||Math.abs(u-primitives[a])-primitives[a+4]>best||Math.abs(v-primitives[a+2])-primitives[a+6]>best)continue;
-        // A tangent floor or ceiling does not constrain a horizontal sweep.
         if(cy+half<=lo-base+EPS*8||cy-half>=hi-base-EPS*8)continue;
-        best=Math.min(best,spineField(op,u,v,l,h,w));
+        best=Math.min(best,primitiveDistance(op,u,(l+h)/2,v,w,(h-l)/2));
       }
     }return best-r;
   }
@@ -152,14 +156,11 @@ export class NativeLand extends WalkingLand {
     if(vertical<0)return this.support(x,z,lo,hi);
     if(vertical>0){const h=this.raycast(x,lo,z,0,1,0,hi-lo);return h?lo+h.distance:Infinity;}
     const len=Math.hypot(dx,dz);if(!len)return this.clearance(x,z,lo,hi)>=-.00008?1:0;
-    const sample=t=>this.clearance(x+dx*t,z+dz*t,lo,hi,Math.min(4,RADIUS+.04+len*(1-t)));
-    let t=0;
+    const sample=t=>this.clearance(x+dx*t,z+dz*t,lo,hi,Math.min(4,RADIUS+.04+len*(1-t)));let t=0;
     for(let n=0;n<256;n++){
       const d=sample(t);if(1-t<=1e-10)return 1;
-      if(d<.0001){
-        const next=Math.min(1,t+Math.min(.02,Math.max(.001,-d))/len),ahead=sample(next);
-        if(ahead<Math.min(d,-.00008)-EPS||d<-.00008&&ahead<=d+EPS)return t;
-        t=next;
+      if(d<.0001){const next=Math.min(1,t+Math.min(.02,Math.max(.001,-d))/len),ahead=sample(next);
+        if(ahead<Math.min(d,-.00008)-EPS)return t;t=next;
       }else t=Math.min(1,t+d/len);
     }return t;
   }

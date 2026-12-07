@@ -1,5 +1,6 @@
 import { mapLayer } from './spatial-map.js';
-import { KIT_MODULES } from './kit-catalog.js';
+import { KIT_MODULES, WALL, WATER_BANK, ARCH_NARROW, ARCADE_VOID, BRIDGE_PORTAL, NAVE_PORTAL, GALLERY_GUARD, FACADE_BLIND, FACADE_TERRACE, FACADE_TALL_LO, ARCH_RADIUS, WALL_THICK } from './kit-catalog.js';
+import { BANK_WIDTH } from './sdf-kit.js';
 import { DIRECTIONS, SIZE, TILE, bandAt, bandBase, cellAt, tileId } from './world-native-grid.js';
 
 const fills = {
@@ -9,6 +10,26 @@ const fills = {
 };
 const mark = level => (level < 0 ? `B${-level}` : level > 0 ? `L${level}` : 'G');
 const TRAIL_SIZE = 2048;
+
+// Draw an inward-facing strip in metres, not a grid line straddling a neighbour.
+function strip(ctx, x, z, unit, face, from, to, depth) {
+  const [u,v,w,h] = [[from,0,to-from,depth],[TILE-depth,from,depth,to-from],
+    [from,TILE-depth,to-from,depth],[0,from,depth,to-from]][face];
+  ctx.fillRect(x+u*unit,z+v*unit,w*unit,h*unit);
+}
+function footprint(ctx, cell, x, z, unit) {
+  const jamb = TILE/2-ARCH_RADIUS;
+  for(let d=0; d<4; d++) {
+    const f=cell.faces[d];
+    if(f===WATER_BANK && cell.wetMask) {
+      ctx.fillStyle=fills.terrace;strip(ctx,x,z,unit,d,0,TILE,BANK_WIDTH);
+    } else if ([WALL,ARCADE_VOID,GALLERY_GUARD,FACADE_BLIND,FACADE_TERRACE,FACADE_TALL_LO].includes(f)) {
+      ctx.fillStyle=fills.solid;strip(ctx,x,z,unit,d,0,TILE,f===FACADE_BLIND?.58:f===WALL?WALL_THICK:.30);
+    } else if ([ARCH_NARROW,BRIDGE_PORTAL,NAVE_PORTAL].includes(f)) {
+      ctx.fillStyle=fills.solid;strip(ctx,x,z,unit,d,0,jamb,WALL_THICK);strip(ctx,x,z,unit,d,TILE-jamb,TILE,WALL_THICK);
+    }
+  }
+}
 
 export class PlanMap {
   constructor(canvas, north, picker, follow) {
@@ -100,10 +121,7 @@ export class PlanMap {
           ctx.fillStyle = wall ? fills.solid : cell.wetMask&bit ? fills.canal : cell.kind==='canal' ? fills.terrace : fills[cell.kind] ?? fills.street;
           ctx.fillRect(x + (q & 1)*tile/2, z + (q >> 1)*tile/2, tile/2+.15, tile/2+.15);
         }
-        ctx.strokeStyle=fills.solid;ctx.lineWidth=Math.max(.6,tile*.1);
-        for(let d=0;d<4;d++)if(cell.faces[d]===1){
-          const ends=[[0,0,1,0],[1,0,1,1],[0,1,1,1],[0,0,0,1]][d];ctx.beginPath();ctx.moveTo(x+tile*ends[0],z+tile*ends[1]);ctx.lineTo(x+tile*ends[2],z+tile*ends[3]);ctx.stroke();
-        }
+        if (cell.floorMask) footprint(ctx,cell,x,z,unit);
       });
       slots?.forEach(cell => {
         if (!cell.ports) return;
