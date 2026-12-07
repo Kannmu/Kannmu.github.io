@@ -29,6 +29,10 @@ COPY = {
     "zh-CN": ("Kannmu Remote｜远程桌面", "连接暂未开放", "Windows 被控端", "浏览器主控端",
               "已完成哪些测试", "快速上手", "仅本机台架实验", "干净网络基线"),
 }
+DOWNLOAD_COPY = {
+    "en": ("Check host downloads", "Host downloads", "The Windows installer has not been released yet."),
+    "zh-CN": ("查看被控端下载状态", "被控端下载", "Windows 安装包尚未发布。"),
+}
 SHELL_SCRIPTS = {"/js/site-chrome.js", "/js/site-locale.js", "/js/site-webmcp.js",
                  "/js/article-search.mjs", "/tools/shared/directory-search.mjs", "/tools/shared/webmcp.mjs"}
 SHELL_STYLES = {"/tools/shared/tool.css", "/tools/shared/tool-header.css", "/tools/shared/tool-guide.css",
@@ -82,6 +86,7 @@ class PublishedHTML(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.base, self.path = base, path
         self.sheets, self.alternates, self.machine = set(), {}, []
+        self.download_links, self.download_headings, self.download_status = 0, 0, 0
         self.inline = None
 
     def url(self, value):
@@ -96,6 +101,18 @@ class PublishedHTML(HTMLParser):
                     f"{self.path}: unexpected action button")
         require(not any(a.startswith("on") or a == "download" for a in attrs),
                 f"{self.path}: inline handler or download on <{tag}>")
+        if attrs.get("id") == "host-download-link" or attrs.get("href") == "#host-download":
+            require(tag == "a" and attrs.get("id") == "host-download-link"
+                    and attrs.get("href") == "#host-download" and "target" not in attrs and "role" not in attrs,
+                    f"{self.path}: unsafe host-download link")
+            self.download_links += 1
+        if attrs.get("id") == "host-download":
+            require(tag == "h2" and attrs.get("tabindex") == "-1", f"{self.path}: download status target must be a focusable heading")
+            self.download_headings += 1
+        if "data-host-download-available" in attrs:
+            require(tag == "section" and attrs["data-host-download-available"] == "false",
+                    f"{self.path}: unexpected host download availability")
+            self.download_status += 1
         if tag == "link":
             target = self.url(attrs.get("href") or "")
             part = urlsplit(target).path
@@ -155,6 +172,8 @@ def check_html(text, base, path):
     parser = PublishedHTML(base, path)
     parser.feed(text)
     parser.close()
+    require(parser.download_links == parser.download_headings == parser.download_status == 1,
+            f"{path}: missing or duplicate host-download status entry")
     require({BASE + "style.css", "/tools/shared/tool.css", "/tools/shared/tool-guide.css"} <= parser.sheets,
             f"{path}: missing business, shared shell or guide stylesheet")
     expected = PAGES | {"x-default": BASE}
@@ -176,6 +195,7 @@ def check_artifact(text, name, base):
         require(re.search(r"preview", text, re.I)
                 and re.search(r"^\s*-\s*Connection available:\s*false\s*$", text, re.I | re.M)
                 and re.search(r"^\s*-\s*Host download available:\s*false\s*$", text, re.I | re.M)
+                and all(path + "#host-download" in text for path in PAGES.values())
                 and "do not indicate that the project passed release acceptance" in text,
                 "llms.txt: missing explicit preview, release or availability status")
     else:
@@ -296,7 +316,13 @@ def verify_document(page, lang, expect):
     expect(gates.filter(has_text=clean).locator("strong")).to_have_text("Not passed" if lang == "en" else "未通过")
     for expression in (r"3\s*%.*30", r"AVC"):
         expect(gates.filter(has_text=re.compile(expression, re.I)).locator("strong")).to_have_text("Passed" if lang == "en" else "通过")
-    expect(overview.locator('a[href], button, [role="button"], [role="link"], [contenteditable], [onclick]')).to_have_count(0)
+    link_name, heading, status = DOWNLOAD_COPY[lang]
+    download_link = overview.get_by_role("link", name=link_name, exact=True)
+    expect(download_link).to_have_attribute("href", "#host-download")
+    download_section = overview.locator('section[data-host-download-available="false"]')
+    expect(download_section.get_by_role("heading", level=2, name=heading, exact=True)).to_be_visible()
+    expect(download_section.get_by_text(status, exact=True)).to_be_visible()
+    expect(overview.locator('a[href], button, [role="button"], [role="link"], [contenteditable], [onclick]')).to_have_count(1)
     expect(page.locator('form, input, video, audio, iframe, object, embed, a[download], link[rel="manifest"]')).to_have_count(0)
     require(page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"),
             f"{lang}: horizontal page overflow")
@@ -359,6 +385,13 @@ def check_browser(base, chromium, channel):
                                 tab_to(page, page.locator('a.kt-skip[href="#main"]'))
                                 page.keyboard.press("Enter")
                                 expect(page.locator("#main")).to_be_focused()
+                                download_link = page.locator("#host-download-link")
+                                tab_to(page, download_link)
+                                require(download_link.evaluate("el => el.matches(':focus-visible') && parseFloat(getComputedStyle(el).outlineWidth) > 0"),
+                                        f"{label}: keyboard focus is not visibly indicated on download status link")
+                                page.keyboard.press("Enter")
+                                require(page.url == base + path + "#host-download", f"{label}: download status link left the page")
+                                expect(page.locator("#host-download")).to_be_focused()
                                 tab_to(page, summary)
                                 require(summary.evaluate("el => el.matches(':focus-visible') && parseFloat(getComputedStyle(el).outlineWidth) > 0 && getComputedStyle(el).outlineStyle !== 'none'"),
                                         f"{label}: keyboard focus is not visibly indicated on guide")
@@ -374,9 +407,9 @@ def check_browser(base, chromium, channel):
                                     require(page.evaluate("globalThis.__remoteQAAttempts") == [], f"{label}: unexpected socket/media API use")
                                 language = page.locator(f'.kt-header a[data-tool-language][hreflang="{other}"]')
                                 expect(language).to_have_attribute("href", PAGES[other])
-                                # Locale controls can preserve the skip-link fragment; it is not part of the route.
+                                # Locale controls can preserve the current in-page fragment.
                                 language.press("Enter")
-                                page.wait_for_url(re.compile(re.escape(base + PAGES[other]) + r"(?:#main)?$"), wait_until="load")
+                                page.wait_for_url(re.compile(re.escape(base + PAGES[other]) + r"(?:#host-download)?$"), wait_until="load")
                                 expect(page.locator("html")).to_have_attribute("lang", other)
                                 expect(page.locator("main .kr-overview")).to_be_visible()
                                 if js:

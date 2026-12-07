@@ -10,10 +10,13 @@ import smoke
 STYLE = ".kr-overview { display: grid; }"
 MACHINE = ("# Kannmu Remote\nDevelopment preview.\n- Connection available: false\n- Host download available: false\n"
            "300 seconds at 5% loss. Local results do not indicate that the project passed release acceptance.\n"
-           + "\n".join(smoke.PAGES.values()))
+           + "\n".join(path + "#host-download" for path in smoke.PAGES.values()))
+DOWNLOAD = ('<a id="host-download-link" href="#host-download">Check host downloads</a>'
+            '<section data-host-download-available="false">'
+            '<h2 id="host-download" tabindex="-1">Host downloads</h2></section>')
 
 
-def html(extra=""):
+def html(extra="", download=DOWNLOAD):
     links = "".join(
         f'<link rel="alternate" hreflang="{lang}" href="https://kannmu.top{path}">'
         for lang, path in (smoke.PAGES | {"x-default": smoke.BASE}).items()
@@ -24,7 +27,7 @@ def html(extra=""):
     shared = ('<script src="/js/site-locale.js?v=fixture" defer></script>'
               '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=fixture"></script>'
               '<script>(() => { root.dataset.theme = matchMedia("(prefers-color-scheme: dark)"); })();</script>')
-    return f"<!doctype html><html><head>{links}{styles}{machine}{shared}</head><body>{extra}</body></html>"
+    return f"<!doctype html><html><head>{links}{styles}{machine}{shared}</head><body>{download}{extra}</body></html>"
 
 
 class StaticFixtureTests(unittest.TestCase):
@@ -73,6 +76,18 @@ class StaticFixtureTests(unittest.TestCase):
                 smoke.check_html(html(snippet), smoke.PUBLIC_ORIGIN, smoke.BASE)
         with self.assertRaisesRegex(AssertionError, "instead of built HTML"):
             smoke.check_html("---\nlayout: standalone-tool\n---\n", smoke.PUBLIC_ORIGIN, smoke.BASE)
+
+    def test_download_status_does_not_link_an_installer_or_claim_availability(self):
+        cases = (
+            ("", "missing or duplicate host-download"),
+            (DOWNLOAD * 2, "missing or duplicate host-download"),
+            (DOWNLOAD.replace('#host-download', 'https://example.com/installer'), "unsafe host-download link"),
+            (DOWNLOAD.replace('available="false"', 'available="true"'), "unexpected host download availability"),
+            (DOWNLOAD.replace('tabindex="-1"', 'tabindex="0"'), "download status target"),
+        )
+        for snippet, message in cases:
+            with self.subTest(snippet=snippet), self.assertRaisesRegex(AssertionError, message):
+                smoke.check_html(html(download=snippet), smoke.PUBLIC_ORIGIN, smoke.BASE)
 
     def test_http_origin_rejects_credentials_and_non_origins(self):
         self.assertEqual(smoke.check_origin("http://localhost:4188/"), "http://localhost:4188")
