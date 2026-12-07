@@ -8,7 +8,7 @@ First-person exploration at `/games/strata-courts/` and `/games/strata-courts/zh
 
 - **Render view** groups geometry, assembly, world and lighting views. Press `B` / `Shift+B` to cycle, or `V` to compare with lit. Use stable `inspect=` values, for example `weld` (actual analytic join status), `coverage` (missing districts vs. clear rays) or `edges` (the gameplay supersample mask). The existing `geometry`, `normals`, `cells`, `zebra`, `modules`, `solids` and `depth` values still work. Lighting views isolate the named term rather than applying the final image's tone map.
 - **Diagnostics** in Pause or `?seed=sun-court&debug=1` enables the compact HUD and detailed audit. Aim, pause, and select **Sample center** to read the renderer's actual ray hit and compare the GPU and CPU tile words. **Export JSON** records the camera pose, seed, view and audits. Unloaded faces are unchecked, not mismatches. Generation timings are available only for new jobs while diagnostics is enabled; use the URL flag to measure the spawn district. Queue completion includes queueing and callback time, not just GPU execution.
-- **Column owners** (`inspect=column-assembly`) colors each entire column by its owner cell. **Column section** (`inspect=column-quadrants`) separates base, shaft and capital. The Columns pane reads the same analytic recipe as the renderer. The World pane compares the four, two or one shared corner values for each resident face, edge or vertex neighbor, including diagonals whose intervening pages have not loaded.
+- **Column owners** (`inspect=column-assembly`) colors each entire column by its owner cell. **Column section** (`inspect=column-quadrants`) separates base, shaft and capital. The Columns pane reads the same analytic recipe as the renderer. The World pane checks resident face sockets, coupled stair and tall-bay pairs, bearing contacts and vertical gravity. Missing neighbours remain unverified.
 
 ## Fixed-pose capture / 固定视角采集
 
@@ -47,7 +47,7 @@ Run the [CLI tests](../../../scripts/games/strata-courts/strata-courts-capture-t
 
 ## Add a module / 扩展模块
 
-1. Define the canonical 4 m module's lower and upper corner signatures, walk ports and bearing contacts in the [catalog](kit-catalog.js). Corner order is `x + 2*z + 4*y`. The [macro field](world-native-macro.js) weights observations; it never places rooms.
+1. Declare the canonical 4 m bay's volume, six face sockets (N/E/S/W/up/down), walk ports and bearing contacts in the [catalog](kit-catalog.js). The deterministic [volume field](world-native-macro.js) selects the bulk material; the fine wave chooses architecture. A shared landing has one arrival socket, one departure socket and two independent open faces.
 2. Extend the [six-direction rules](world-native-rules.js) and test the [boundary-first wave](world-native-support.js). Do not impose a quota or reserve an entrance at a chunk boundary. A 32 m chunk contains 512 little-endian 16-bit words: prototype, quarter turn, reflection and local variant. Zero is outdoor air. Cell `(i,j,k)` is centered at `(4i,4j,4k)` metres on every axis.
 3. Keep the CPU [distance function](sdf-kit.js) and [shader](sdf-scene.wgsl) in agreement. The physics and renderer share compact primitive, instruction and module tables.
 

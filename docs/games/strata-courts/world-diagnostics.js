@@ -67,7 +67,8 @@ function connection(a, b, d) {
   return faceLane(a.wetMask,d) & faceLane(b.wetMask,back) ? 'water' : null;
 }
 
-const socketAt = (s, d) => !s ? null : d < 4 ? s.faces[d] : d === 4 ? s.up : s.down;
+const faceNames=['EXT_AIR','IN_WALL','IN_OPEN','AIR_FACE','SOLID_FACE','COURT_FACE','WATER_IN_FACE','BASE_V','B','B_PORTAL','ST_IN_LO_OUT','ST_IN_LO_RECV','ST_CT_OUT','ST_CT_RECV','ST_IN_HI_OUT','ST_IN_HI_RECV'];
+const socketAt=(s,d)=>{if(!s)return null;const f=s.faces[d];return faceNames[f]??(f>=40?'VDH_CISTERN_'+(f%2?'HI':'LO'):['VST_IN','VST_CT','VDH_ARCADE'][(f-16)>>3]+'_'+(f%2?'HI':'LO')+'_'+((f>>1)&3));};
 
 function modelSnapshot(land, cell) {
   const here = lookup(land, cell), { state, status, word, district, local } = here;
@@ -89,13 +90,13 @@ function modelSnapshot(land, cell) {
   const oppositePairs = [0, 1, 4].filter(d => faces[d].connection === 'walk' && faces[OPPOSITE[d]].connection === 'walk')
     .map(d => [DIRECTIONS[d], DIRECTIONS[OPPOSITE[d]]]);
   const below = neighbors[5].state;
-  const anchors = state.down === 'span' ? faces.filter((_,d)=>d<4 && state.anchorMask&1<<d) : [];
-  const loadFace = state.down === 'load' ? [faces[5]] : anchors;
-  const supportStatus = !loadFace.length ? 'not-required' : loadFace.some(f => f.status === 'mismatch') ? 'mismatch' :
+  const anchors = state.anchorMask ? faces.filter((_,d)=>d<4 && state.anchorMask&1<<d) : [];
+  const loadFace = state.loadFoot ? [faces[5]] : anchors;
+  const supportStatus = !loadFace.length ? 'not-required' : (below && (state.loadFoot & ~below.contactTop)) || loadFace.some(f => f.status === 'mismatch') ? 'mismatch' :
     loadFace.some(f => f.status === 'unavailable') ? 'unavailable' : loadFace.some(f => f.status === 'unverified') ? 'unverified' : 'matched';
   const bearingPatch = below?.contactTop ?? null;
   return { ...base, asset: { id: asset.id, name: asset.name, role: asset.role, style: asset.style, form: asset.form ?? null,
-    mirror: Boolean(tileMirror(word)), turn, rotationDegrees: turn * 90, profile: asset.support, micro, corners: Array.from(state.corners) },
+    mirror: Boolean(tileMirror(word)), turn, rotationDegrees: turn * 90, profile: asset.support, micro, volume:state.volume, faces: DIRECTIONS.map((_,d)=>socketAt(state,d)) },
     primitive: primitiveProfile(asset), paths: { declared, verified, unverified, oppositePairs },
     support: { profile: asset.support, mode: state.down, status: supportStatus, requiredPatch: state.loadFoot, bearingPatch,
       missingPatch: bearingPatch === null ? null : state.loadFoot & ~bearingPatch,
@@ -110,12 +111,13 @@ function recordEdge(tally, a, b, d, missingPage = false) {
   if (missingPage) {
     tally.unverified++;
     if (a && hasRoute(a, d)) tally.unverifiedPortFaces++;
-    if (a && d === 5 && a.down === 'load') tally.unverifiedLoads++;
+    if (a && d === 5 && a.loadFoot) tally.unverifiedLoads++;
   } else if (!a || !b) tally.invalid++;
   else if (!fits(a.id, b.id, d)) {
     tally.mismatches++;
-    if (d === 4 && b.down === 'load' || d === 5 && a.down === 'load') tally.loadMismatches++;
+    if (d === 4 && b.loadFoot || d === 5 && a.loadFoot) tally.loadMismatches++;
   } else {
+    if(d===4&&(b.loadFoot&~a.contactTop)||d===5&&(a.loadFoot&~b.contactTop))tally.loadMismatches++;
     tally.compatible++;
     const kind = connection(a, b, d);
     if (kind) tally[kind]++;
@@ -146,9 +148,9 @@ function districtCore(tiles) {
       assets.add(id);
       profiles.add(asset.support);
       orientations.add((id*4+tileTurn(word))*2+tileMirror(word));
-      if (s.up === 'bearing') assembly.bearingCells++;
-      if (s.down === 'load') assembly.loadCells++;
-      if (s.down === 'span') assembly.spanCells++;
+      if (s.contactTop) assembly.bearingCells++;
+      if (s.loadFoot) assembly.loadCells++;
+      if (s.anchorMask) assembly.spanCells++;
       assembly.primitiveInstructions += modules[h + 1];
       assembly.emissiveCells += Number(Boolean(modules[h + 2]));
       if (modules[h+3]) for (let n = modules[h], end = n + modules[h + 1]; n < end; n++) {

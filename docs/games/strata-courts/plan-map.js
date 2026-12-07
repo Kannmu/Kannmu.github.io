@@ -95,10 +95,14 @@ export class PlanMap {
       slots?.forEach(cell => {
         const x = ox + cell.x * tile, z = oz + cell.z * tile;
         for (let q = 0; q < 4; q++) {
-          const bit=1<<q, floor=cell.floorMask&bit, wall=cell.corners[q+4]===2;
+          const bit=1<<q, floor=cell.floorMask&bit, wall=cell.role==='solid';
           if(!floor&&!wall) continue;
           ctx.fillStyle = wall ? fills.solid : cell.wetMask&bit ? fills.canal : cell.kind==='canal' ? fills.terrace : fills[cell.kind] ?? fills.street;
           ctx.fillRect(x + (q & 1)*tile/2, z + (q >> 1)*tile/2, tile/2+.15, tile/2+.15);
+        }
+        ctx.strokeStyle=fills.solid;ctx.lineWidth=Math.max(.6,tile*.1);
+        for(let d=0;d<4;d++)if(cell.faces[d]===1){
+          const ends=[[0,0,1,0],[1,0,1,1],[0,1,1,1],[0,0,0,1]][d];ctx.beginPath();ctx.moveTo(x+tile*ends[0],z+tile*ends[1]);ctx.lineTo(x+tile*ends[2],z+tile*ends[3]);ctx.stroke();
         }
       });
       slots?.forEach(cell => {

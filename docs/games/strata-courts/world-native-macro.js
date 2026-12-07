@@ -1,102 +1,45 @@
 import {at} from './world-native-hash.js';
 import {integerCache} from './world-native-cache.js';
-export const MACRO_NAMES=['court','arcade','cistern','terrace'];
-// Macro observations are parcels with shared primal edges, not buildings.
-// A parcel may extend its neighbor's court, abut a heavy wing or turn into a
-// covered passage. There is no prescribed court, perimeter road or spawn bay.
-const WING=0,HALL=1,PIER=2,COURT=3;
-const open=p=>p>=COURT;
-function parcels(seed){
-  const cache=integerCache(10,Uint8Array,true),priority=(x,z)=>
-    4*(at(seed,x,0,z,1681)&3)+(x&1)+2*(z&1);
-  function get(x,z){
-    const hit=cache.get(x,0,z);if(hit>=0)return hit;
-    // Eight neighboring parcels have distinct priorities from this one.
-    // Recursive reads strictly descend in 16 ranks, even at signed borders.
-    const rank=priority(x,z),near=new Int16Array(9).fill(-1),h=at(seed,x,0,z,719);
-    let courts=0,wings=0,adjoining=-1;
-    for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
-      if(priority(x+dx,z+dz)>=rank)continue;
-      const p=near[4+dx+3*dz]=get(x+dx,z+dz);
-      if(!dx||!dz){if(open(p)){courts++;if(adjoining<0||h&(1<<(4+dx+3*dz)))adjoining=p;}else if(p===WING||p===PIER)wings++;}
-    }
-    // Leave at least one inhabited or habitable wing in every four parcels
-    // sharing a corner, without assigning it a compass direction or address.
-    let habitable=false;
-    for(const [a,b,c] of [[0,1,3],[1,2,5],[3,6,7],[5,7,8]]){
-      if(near[a]>=PIER&&near[b]>=PIER&&near[c]>=PIER)habitable=true;
-    }
-    const ow=habitable?0:.48+.06*courts,pw=habitable?0:.09,hw=.2+.035*wings,ww=.27;
-    const t=(h>>>8)/16777216*(ow+pw+hw+ww);
-    let p;if(t<ow){
-      // Communicating basins can inherit one waterline. Independent courts
-      // can meet at a different height, leaving a covered bank between them.
-      const bed=at(seed,x,0,z,919);
-      p=adjoining>=0&&(h&3)!==0?adjoining:COURT+2*(bed%7)+Number((bed>>>8&7)<5);
-    }else p=t<ow+pw?PIER:t<ow+pw+hw?HALL:WING;
-    return cache.put(x,0,z,p);
-  }return get;
-}
-function divisions(seed,salt){
-  const cuts=integerCache(6,Uint8Array,true).memo(i=>at(seed,i,0,0,salt)%3);
-  return x=>{let i=Math.floor(x/4);if(x<4*i+cuts(i,0,0))i--;return [i,x===4*i+cuts(i,0,0)];};
-}
-const letter=(p,y)=>{
-  if(p<COURT)return p===WING?6:p===HALL?2:4;
-  const grade=((p-COURT)>>1)-2,wet=(p-COURT)&1;
-  return y>grade?1:y===grade?(wet?8:4):wet&&y===grade-1?2:6;
-};
-let lastSeed,lastMaterial;
-export function materialField(seed){
-  if(seed===lastSeed)return lastMaterial;
-  const parcel=parcels(seed),splitX=divisions(seed,191),splitZ=divisions(seed,683),
-    columns=integerCache(11,Uint32Array,true),phase=at(seed,0,0,0,7793);
-  // Pack the one, two or four incident parcels once per column. A shared
-  // inside vertex is the kit's legal transition between unlike materials.
-  const column=columns.memo((x,_,z)=>{
-    const [u,L]=splitX(x+(phase&31)),[v,N]=splitZ(z+(phase>>>5&31));
-    let p=parcel(u,v)+1;
-    if(L)p|=(parcel(u-1,v)+1)<<5;
-    if(N)p|=(parcel(u,v-1)+1)<<10;
-    if(L&&N)p|=(parcel(u-1,v-1)+1)<<15;
-    return p;
-  });
-  // A shared corner may expose a gallery along either axis. An incident
-  // cell without a footing must have a bearing across BOTH ends of that
-  // axis, not just two on the same return. Keep the wide middle empty.
-  const bank=integerCache(10,Uint8Array,true).memo((x,_,z)=>{
-    for(let n=column(x,0,z);n;n>>>=5)if((n&31)>0&&(n&31)<=COURT)return 1;
-    return 0;
-  });
-  const shelf=integerCache(10,Uint8Array,true).memo((x,_,z)=>{
-    const bears=(u,v)=>bank(u,0,v)||bank(u+1,0,v)||bank(u,0,v+1)||bank(u+1,0,v+1);
-    let axes=3;
-    for(let dz=-1;dz<=0;dz++)for(let dx=-1;dx<=0;dx++){
-      const u=x+dx,v=z+dz;if(bears(u,v))continue;
-      axes&=Number(bears(u-1,v)&&bears(u+1,v))+2*Number(bears(u,v-1)&&bears(u,v+1));
-      if(!axes)return 0;
-    }return axes;
-  });
-  lastSeed=seed;return lastMaterial=(x,y,z)=>{
-    let parts=column(x,0,z),mask=letter((parts&31)-1,y);
-    for(parts>>>=5;parts;parts>>>=5){const p=parts&31;if(p)mask&=letter(p-1,y);}
-    if(mask===1){const axes=shelf(x,0,z);
-      // Along a seated direction, share one observation across that parcel.
-      // This only permits INSIDE; air remains legal throughout the fine wave.
-      if(((axes&1)&&(at(seed,splitX(x+(phase&31))[0],y,z,319)&1)===0)||
-         ((axes&2)&&(at(seed,x,y,splitZ(z+(phase>>>5&31))[0],337)&1)===0))return 3;
-    }
-    return mask||2;
-  };
-}
-// Continuous three-dimensional weights for the fine wave.
+export const MACRO_NAMES=['mass','court','cistern','gallery'];
+const smooth=u=>u*u*(3-2*u);
 export function macroField(seed){
-  const cache=integerCache(11,Uint32Array), sample=cache.memo((x,y,z)=>at(seed,x,y,z,42919));
-  return {cache,get(x,y,z){
-    const scale=1.8,fx=x/scale,fy=y/scale,fz=z/scale,ix=Math.floor(fx),iy=Math.floor(fy),iz=Math.floor(fz);
-    const smooth=a=>a*a*(3-2*a),u=smooth(fx-ix),v=smooth(fy-iy),w=smooth(fz-iz),out=[0,0,0,0];
-    for(let i=0;i<8;i++){const dx=i&1,dz=i>>1&1,dy=i>>2,n=sample(ix+dx,iy+dy,iz+dz),f=(dx?u:1-u)*(dy?v:1-v)*(dz?w:1-w);
-      for(let j=0;j<4;j++)out[j]+=((n>>>(8*j))&255)/255*f;}
-    return out;
-  }};
+  const cache=integerCache(12,Uint32Array),sample=cache.memo((x,y,z)=>at(seed,x,y,z,42919));
+  function noise(x,y,z){
+    const ix=Math.floor(x),iy=Math.floor(y),iz=Math.floor(z),u=smooth(x-ix),v=smooth(y-iy),w=smooth(z-iz),f=[0,0,0,0];
+    for(let i=0;i<8;i++){const dx=i&1,dy=i>>2,dz=i>>1&1,h=sample(ix+dx,iy+dy,iz+dz),a=(dx?u:1-u)*(dy?v:1-v)*(dz?w:1-w);
+      for(let k=0;k<4;k++)f[k]+=a*((h>>>(8*k))&255)/255;
+    }return f;
+  }
+  // One stable grade per exterior parcel, never a vertically sampled roof.
+  const parcel=integerCache(9,Uint32Array,true).memo((u,_,v)=>at(seed,u,0,v,9981));
+  // Offset each whole parcel row independently. Seven remains coprime to
+  // the eight-cell separator period; successive rows no longer repeat the
+  // same longitudinal phase. Both the court and its bearing wing use it.
+  const rowPhase=integerCache(8,Uint8Array,true).memo((_,y,z)=>at(seed,0,0,z,19931)%7);
+  const column=integerCache(11,Uint8Array,true).memo((x,_,z)=>{
+    const v=Math.floor(z/7),X=x+rowPhase(0,0,v),u=Math.floor(X/7),h=parcel(u,0,v),w=2+h%3,l=5+((h>>>5)&1);
+    const i=X-7*u-1-(h>>>8)%(6-w),j=z-7*v-1-((h>>>13)%(7-l));
+    if(i<0||i>=w||j<0||j>=l)return 0;
+    const low=noise(u/3,0,v/3)[0],step=(h>>>16)%4;
+    const grade=Math.max(-16,Math.min(8,3*Math.round(3*low)-18+2*step+2*Math.floor(j/3)));
+    const t=at(seed,Math.floor(x/2),0,Math.floor(z/2),12771)%100;
+    return 4*(grade+17)+(t<40?0:t<53?1:t<78?2:3);
+  });
+  const grade=c=>(c>>2)-17;
+  const volumeAt=integerCache(14,Uint8Array).memo((x,y,z)=>{
+    const c=column(x,0,z);if(c){const g=grade(c),kind=c&3;if(y>g)return 0;
+      if(y===g)return [3,4,2,5][kind];if(kind===3&&y===g-1)return 5;}
+    const f=noise(x/4.5,y/2.75,z/4.5);
+    // Bulk mass is continuous in XYZ. Retain the interfaces of nearby
+    // wings as habitable galleries rather than fragmenting the floor.
+    const v=Math.floor(z/7),X=x+rowPhase(0,0,v),u=Math.floor(X/7),h=parcel(u,0,v),i=X-7*u,j=z-7*v;
+    const Z=h&2?6-j:j,depth=2+Number(f[3]>.50);
+    if((i>=1&&i<=5&&Z<depth)||(c&&f[0]<.68&&j>1&&j<6))return 1;
+    const waterLevel=y/6+.66*f[2];if(f[1]>.58&&Math.abs(waterLevel-Math.round(waterLevel))<.24)return 5;
+    return 2;
+  });
+  const styleField=(x,y,z)=>noise(x/4+19,y/3.5-31,z/4+7);
+  const clearSky=(x,y,z)=>{const c=column(x,0,z);return !!c&&(c&3)>=2&&y>grade(c);};
+  const wing=(x,z)=>column(x,0,z)===0;
+  return {cache,volumeAt,styleField,clearSky,wing,get:(x,y,z)=>noise(x*8/4.5,y*8/2.75,z*8/4.5)};
 }

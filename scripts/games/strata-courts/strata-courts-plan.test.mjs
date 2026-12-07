@@ -33,8 +33,8 @@ test('the plan follows the feet, while a manually selected layer stays fixed', (
   const plan = new PlanMap({ getContext: () => null }, 'N', picker, 'Auto');
   plan.levels = '9,4,2,0';
   const lower = parcel(0,0,0), upper = parcel(0,1,0);
-  for (const y of [0,2,4]) lower.tiles[cellIndex(3,y,3)] = word('hall');
-  upper.tiles[cellIndex(3,1,3)] = word('hall');
+  for (const y of [0,2,4]) lower.tiles[cellIndex(3,y,3)] = word('arch_hall');
+  upper.tiles[cellIndex(3,1,3)] = word('arch_hall');
   const land = { revision: 1, chunks: new Map([['0,0', lower],['0,0,1', upper]]) };
   const pose = { x: 3.5 * TILE, z: 3.5 * TILE, footY: 2 * LEVEL, pitch: -.8 };
   assert.deepEqual(plan.layerAt(land, pose), { level: 2, layer: 2 });
@@ -66,7 +66,7 @@ test('six native acoustic rays separate stacked indoor bays from a tall open sha
   const cave = new NativeLand(), shaft = new NativeLand();
   const enclosed = parcel(0,0,0), open = parcel(0,0,0);
   enclosed.detail=open.detail=true;
-  const bay = packTile(KIT_MODULES.find(a => a.role==='room'&&a.signature===0x5555).id);
+  const bay = packTile(KIT_MODULES.find(a => a.role==='corridor'&&a.ports===15).id);
   for (let y=1;y<=5;y++)for(let z=1;z<=5;z++)for(let x=1;x<=5;x++) {
     enclosed.tiles[cellIndex(x,y,z)] = bay;
   }

@@ -21,11 +21,11 @@ test('independent signed neighborhoods share corners, real seats and foot routes
     for(const [k,s] of field){const [x,y,z]=k.split(',').map(Number);
       for(let d=0;d<6;d++){const [dx,dy,dz]=FACE[d],v=field.get(key(x+dx,y+dy,z+dz));if(!v)continue;
         assert.ok(fits(s.id,v.id,d),`${seed} ${k}:${d}`);if(d>=3)faces++;
-        if(d<4){assert.equal(s.lanes[d],v.lanes[OPPOSITE[d]]);if(s.anchorMask&1<<d){assert.ok(v.loadFoot);seats++;}if(!s.signature&&!v.signature)airPairs++;}
-        if(d===4){assert.equal(s.contactTop,v.loadFoot);if(s.up==='flight')assert.equal(v.role,'landing');}
-        if(Math.floor(x/8)!==Math.floor((x+dx)/8)||Math.floor(y/8)!==Math.floor((y+dy)/8)||Math.floor(z/8)!==Math.floor((z+dz)/8))seams++;
+        if(d<4){if(s.anchorMask&1<<d){assert.ok([8,9].includes(v.faces[OPPOSITE[d]]));seats++;}if(!s.volume&&!v.volume)airPairs++;}
+         if(d===4){assert.equal(v.loadFoot&~s.contactTop,0);if(!s.volume)assert.equal(v.volume,0);if(s.walkPorts&16)assert.ok(v.walkPorts&32);}
+         if(Math.floor(x/8)!==Math.floor((x+dx)/8)||Math.floor(y/8)!==Math.floor((y+dy)/8)||Math.floor(z/8)!==Math.floor((z+dz)/8))seams++;
       }
-      for(const q of [0,2,4,6]){if(s.corners[q]===2&&s.corners[q+1]===2)stonePairs++;if(s.corners[q]===3&&s.corners[q+1]===3)waterPairs++;}
+      if(s.volume===1)stonePairs++;if(s.wetMask)waterPairs++;
     }
     assert.ok(home);const x0=cellAt(home.x),y0=cellAt(home.y+.001),z0=cellAt(home.z),start=key(x0,y0,z0);
     const q=Number(home.x>=4*x0)+2*Number(home.z>=4*z0),part=field.get(start).floorComponents.find(m=>m&1<<q);assert.ok(part);
@@ -41,7 +41,7 @@ test('independent signed neighborhoods share corners, real seats and foot routes
     routes.push([seen.size,levels.size]);assert.ok(seen.size>512&&levels.size>2);
     for(const p of pages.reverse())assert.deepEqual(generateDistrict(seed,p.cx,p.cz,p.cy,{home:false}).tiles,p.tiles);
   }
-  for(const s of ['air','water','stair','landing','vault','arcade','passage','lightwell','bridge','room','corbel','skylight','lantern'])assert.ok(roles[s]>0,s);
+  for(const s of ['air','court_water','stair_in_lo','stair_in_hi','water_vault','court_arch','bridge_straight','corridor','skylight_hall','cistern_lantern'])assert.ok(roles[s]>0,s);
   assert.ok(airPairs&&waterPairs&&stonePairs&&seats&&seams,JSON.stringify({airPairs,waterPairs,stonePairs,seats,seams}));assert.ok(ids.size>50);times.sort((a,b)=>a-b);
   t.diagnostic(JSON.stringify({districts:81,cells:81*512,faces,seams,seats,airPairs,stonePairs,waterPairs,assets:ids.size,catalog:KIT_MODULES.length,roles,routes,p50_ms:times[40],p95_ms:times[76]}));
 });
