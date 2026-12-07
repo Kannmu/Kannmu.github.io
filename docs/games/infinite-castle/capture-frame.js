@@ -1,5 +1,17 @@
 import { inspectionNames, INSPECTION } from './sdf-inspection.js';
-export { rgbaRowPitch, packReadbackPixels, packBgraReadbackPixels, encodeRgbaPng } from '../shared/frame-capture.mjs';
+import { encodeRgbaPng, packBgraReadbackPixels, packReadbackPixels } from '../shared/frame-capture.mjs';
+export { rgbaRowPitch } from '../shared/frame-capture.mjs';
+export { encodeRgbaPng, packBgraReadbackPixels, packReadbackPixels };
+
+// A game tab opened before deployment may load this stable URL for the first
+// time on capture. Keep its entry points backed by the same shared code.
+export function packedPixels(mapped, width, height, pitch, bgra) {
+  return (bgra ? packBgraReadbackPixels : packReadbackPixels)(mapped, width, height, pitch);
+}
+
+export function encodeCapturePng(rgba, width, height) {
+  return encodeRgbaPng(rgba, width, height, { preferOffscreen: true });
+}
 
 export const MAX_CAPTURE_PIXELS = 1920 * 1080;
 export const CAPTURE_BOUNCES = 16;

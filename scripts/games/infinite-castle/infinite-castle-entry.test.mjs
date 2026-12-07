@@ -6,7 +6,7 @@ import { decodeProbe } from '../../../docs/games/infinite-castle/sdf-debug-model
 import { FLOOR_JOIN, modules, topologyWord, waves } from '../../../docs/games/infinite-castle/sdf-lattice.js';
 import { PROBE_BYTES } from '../../../docs/games/infinite-castle/sdf-rays.js';
 import { spans } from '../../../docs/games/infinite-castle/sdf-shape.js';
-import { captureSettings, withCaptureAbort } from '../../../docs/games/infinite-castle/capture-frame.js';
+import { captureSettings, encodeCapturePng, encodeRgbaPng, packedPixels, packReadbackPixels, withCaptureAbort } from '../../../docs/games/infinite-castle/capture-frame.js';
 
 const game = new URL('../../../docs/games/infinite-castle/', import.meta.url);
 
@@ -87,6 +87,14 @@ test('capture validates and snapshots ordered view IDs, camera, and fixed pixel 
     { pose: { ...captureCamera, x: Infinity } }, { pose: { ...captureCamera, pitch: Math.PI } }]) {
     assert.throws(() => captureSettings(bad, captureCamera, [640, 480], 8192), RangeError);
   }
+});
+
+test('an already-open engine can use the same lazy capture URL after deployment', () => {
+  const mapped = new Uint8Array([5, 6, 9, 255]);
+  assert.deepEqual(packedPixels(mapped, 1, 1, 256, false), packReadbackPixels(mapped, 1, 1, 256));
+  assert.deepEqual([...packedPixels(mapped, 1, 1, 256, true)], [9, 6, 5, 255]);
+  assert.equal(typeof encodeCapturePng, 'function');
+  assert.equal(typeof encodeRgbaPng, 'function');
 });
 
 test('cancellation stops waiting on streaming but consumes deferred job errors', async () => {
