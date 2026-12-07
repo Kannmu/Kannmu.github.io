@@ -12,6 +12,7 @@ STRATA = DOCS / 'games/strata-courts'
 CASTLE = DOCS / 'games/infinite-castle'
 CASTLE_ENTRY = CASTLE / 'app.js'
 GAME_INPUT = DOCS / 'games/shared/navigation.js'
+GAME_CAPTURE = 'games/shared/frame-capture.mjs'
 CSV_EXPORT = 'tools/shared/csv-export.mjs'
 ASSETS = {
     'site_css': 'css/site.css',
@@ -71,6 +72,7 @@ ASSETS = {
     'infinite_castle_runtime': (
         CASTLE_ENTRY.relative_to(DOCS).as_posix(),
         GAME_INPUT.relative_to(DOCS).as_posix(),
+        GAME_CAPTURE,
         *(p.relative_to(DOCS).as_posix() for p in
           sorted(CASTLE.rglob('*'), key=lambda p: p.as_posix())
            if p.suffix in {'.js', '.mjs', '.wgsl', '.bin'} and p != CASTLE_ENTRY and p.name != 'sdf-verify.js' and p.is_file())),

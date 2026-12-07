@@ -1,4 +1,5 @@
 import { inspectionNames, INSPECTION } from './sdf-inspection.js';
+export { rgbaRowPitch, packReadbackPixels, packBgraReadbackPixels, encodeRgbaPng } from '../shared/frame-capture.mjs';
 
 export const MAX_CAPTURE_PIXELS = 1920 * 1080;
 export const CAPTURE_BOUNCES = 16;
@@ -27,28 +28,6 @@ export function captureSettings(options, fallbackPose, availableSize, maxDimensi
   }
   const scale = Math.min(1, maxDimension / Math.max(w, h), Math.sqrt(MAX_CAPTURE_PIXELS / (w * h)));
   return { pose: capturePose(pose), modes: [...modes], viewport: size.map(value => Math.max(1, Math.floor(value * scale))) };
-}
-
-export function packedPixels(mapped, width, height, bytesPerRow, bgra) {
-  const pixels = new Uint8ClampedArray(width * height * 4);
-  for (let y = 0; y < height; y++) pixels.set(mapped.subarray(y * bytesPerRow, y * bytesPerRow + width * 4), y * width * 4);
-  if (bgra) for (let i = 0; i < pixels.length; i += 4) {
-    const blue = pixels[i];
-    pixels[i] = pixels[i + 2];
-    pixels[i + 2] = blue;
-  }
-  return pixels;
-}
-
-export async function encodeCapturePng(pixels, width, height) {
-  const canvas = typeof OffscreenCanvas === 'function' && typeof OffscreenCanvas.prototype.convertToBlob === 'function'
-    ? new OffscreenCanvas(width, height)
-    : Object.assign(document.createElement('canvas'), { width, height });
-  const context = canvas.getContext('2d');
-  if (!context) throw Error('PNG encoding context unavailable');
-  context.putImageData(new ImageData(pixels, width, height), 0, 0);
-  if (typeof canvas.convertToBlob === 'function') return canvas.convertToBlob({ type: 'image/png' });
-  return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(Error('PNG encoding failed')), 'image/png'));
 }
 
 export function withCaptureAbort(promise, signal) {

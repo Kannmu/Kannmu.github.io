@@ -92,6 +92,13 @@
     "examples": ["docs/tools/livecrop/app.mjs", "docs/tools/kannmu-culling/app.mjs"], "tests": ["scripts/site/reuse/file-intake.test.mjs", "scripts/tools/shared/file-intake-smoke.py"]
   },
   {
+    "id": "frame-capture", "kind": "browser", "summary": "对齐 WebGPU 截图行、解包 RGBA/BGRA 像素并输出 PNG。",
+    "keywords": ["WebGPU", "GPU", "pixel", "readback", "capture", "PNG", "行对齐", "像素", "截图"],
+    "source": ["docs/games/shared/frame-capture.mjs"],
+    "usage": "先校验尺寸；rgbaRowPitch(width) 计算对齐后的字节数，按通道顺序用 packReadbackPixels 或 packBgraReadbackPixels(mapped, width, height, pitch) 在解除映射前复制字节。encodeRgbaPng(rgba, width, height, { preferOffscreen }) 返回 Blob，调用方负责 GPU、取消、文件名和交付格式。",
+    "examples": ["docs/games/infinite-castle/capture-frame.js", "docs/games/strata-courts/city-view.js", "docs/games/strata-courts/capture-api.js"], "tests": ["scripts/site/reuse/frame-capture.test.mjs", "scripts/games/strata-courts/strata-courts-joints-smoke.py"]
+  },
+  {
     "id": "game-guide-back", "kind": "component", "summary": "游戏指南的双语返回入口，以及按游戏规则保留回放参数。",
     "keywords": ["game", "guide", "指南", "返回游戏", "回放", "seed", "query string"],
     "source": ["docs/_includes/game-guide-back.html"],

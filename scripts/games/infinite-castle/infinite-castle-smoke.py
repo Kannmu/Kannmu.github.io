@@ -182,8 +182,10 @@ def check_guide_link(page, url, seed):
 def guard_requests(page, root):
     requests, failures = set(), []
     local = urlsplit(root).netloc
+    capture_helper = root.removesuffix('infinite-castle/') + 'shared/frame-capture.mjs'
     page.on('pageerror', lambda error: failures.append(f'pageerror: {error}'))
-    page.on('response', lambda response: requests.add(response.url) if response.url.startswith(root) else None)
+    page.on('response', lambda response: requests.add(response.url)
+            if response.url.startswith(root) or response.url == capture_helper else None)
     page.on('response', lambda response: failures.append(f'HTTP {response.status}: {response.url}')
             if response.status >= 400 and urlsplit(response.url).netloc == local else None)
     page.on('requestfailed', lambda request: failures.append(f'{request.failure}: {request.url}')
@@ -198,6 +200,7 @@ def check_requests(page, requests, failures):
     assert any(path.endswith('/app.js') for path in paths), paths
     assert any(path.endswith('/sdf-game.js') for path in paths), paths
     assert not any('.min.js' in path or '/legacy/' in path or path.endswith('/cover.webp') for path in paths), paths
+    assert not any(path.endswith(('/capture-frame.js', '/frame-capture.mjs')) for path in paths), paths
     assert not failures, '\n'.join(failures)
     assert page.evaluate('document.pointerLockElement === null && castleLockCalls === 0')
 

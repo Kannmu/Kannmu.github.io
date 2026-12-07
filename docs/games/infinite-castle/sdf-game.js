@@ -542,7 +542,8 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
         else captureTargets = makeTargets(width, height);
         image = device.createTexture({ label: 'Capture pixels', size: viewport, format, usage: T.RENDER_ATTACHMENT | T.COPY_SRC });
         const output = image.createView();
-        const bytesPerRow = Math.ceil(width * 4 / 256) * 256;
+        const bytesPerRow = api.rgbaRowPitch(width);
+        const pack = format === 'bgra8unorm' ? api.packBgraReadbackPixels : api.packReadbackPixels;
         read = device.createBuffer({ label: 'Capture readback', size: bytesPerRow * height, usage: U.COPY_DST | U.MAP_READ });
         if (iterations) {
           lightStarted = true;
@@ -564,9 +565,9 @@ export async function createGame(canvas, seedText, { wellEntry = false, inspecti
           let pixels;
           try {
             signal.throwIfAborted();
-            pixels = api.packedPixels(new Uint8Array(read.getMappedRange()), width, height, bytesPerRow, format === 'bgra8unorm');
+            pixels = pack(new Uint8Array(read.getMappedRange()), width, height, bytesPerRow);
           } finally { read.unmap(); }
-          const blob = await api.encodeCapturePng(pixels, width, height);
+          const blob = await api.encodeRgbaPng(pixels, width, height, { preferOffscreen: true });
           signal.throwIfAborted();
           const frame = { mode: name, filename: `${name}.png`, width, height };
           await onFrame({ ...frame }, blob);

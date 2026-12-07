@@ -22,6 +22,7 @@
 - 遵循[设计与内容](../../.agents/guides/design-and-content.md)和[双受众原则](../../.agents/guides/dual-audience.md)。静态首屏提供游戏标题、简介与必要的上手说明。游戏菜单复用[站点配色](../../docs/css/site-palette.css)、[共用图标](../../docs/_includes/ui-icon.html)和与站点一致的字体、间距及焦点样式。在共用菜单模板中引用 [语言切换](../../docs/_includes/locale-switch.html)和[语言控件样式入口](../../docs/_includes/locale-control-assets.html)，两种语言分别提供返回游戏目录的链接。不复制主题或语言逻辑；沉浸式玩法只定制玩法区域，不替换页面共同能力。
 - 场景、玩法、渲染、存档和输入细节由游戏模块负责。实现跨游戏通用能力前先查[站点复用库](../../.agents/guides/reuse-library.md)，仅把稳定契约放入共用模块。游戏专属的技术选择、浏览器要求和布局变体在维护 README 中说明。菜单动作用原生 `<button>`，导航用 `<a>`，图标按钮要有可访问名称。
 - 游戏独立指南用 [game-guide-back](../../docs/_includes/game-guide-back.html) 返回同语言的游戏入口。指南传入已有链接 ID、双语文案和允许转发的 URL 参数；玩法模块仍负责解释参数、验证值和加载场景。
+- WebGPU 截图的对齐行距、RGBA/BGRA 解包和 PNG Blob 编码用[共用截图模块](../../docs/games/shared/frame-capture.mjs)。GPU 设备、映射生命周期、取消和文件交付仍由各游戏管理；PNG 编码应保留在截图或诊断路径，勿加入普通首帧请求。
 - 清楚说明键盘、触屏或鼠标操作，为所支持的输入方式验证进入、暂停和恢复。音频在玩家操作后启动。使用 Pointer Lock 的游戏要提供可在自动化中使用的替代输入。浏览器测试在导航前屏蔽原生锁鼠 API，真实锁鼠仅在独立 VM 或 Linux 虚拟显示环境验证。
 
 ## 预览、验证与发布

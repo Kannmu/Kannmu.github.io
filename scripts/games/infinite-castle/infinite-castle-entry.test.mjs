@@ -6,7 +6,7 @@ import { decodeProbe } from '../../../docs/games/infinite-castle/sdf-debug-model
 import { FLOOR_JOIN, modules, topologyWord, waves } from '../../../docs/games/infinite-castle/sdf-lattice.js';
 import { PROBE_BYTES } from '../../../docs/games/infinite-castle/sdf-rays.js';
 import { spans } from '../../../docs/games/infinite-castle/sdf-shape.js';
-import { captureSettings, packedPixels, withCaptureAbort } from '../../../docs/games/infinite-castle/capture-frame.js';
+import { captureSettings, withCaptureAbort } from '../../../docs/games/infinite-castle/capture-frame.js';
 
 const game = new URL('../../../docs/games/infinite-castle/', import.meta.url);
 
@@ -87,18 +87,6 @@ test('capture validates and snapshots ordered view IDs, camera, and fixed pixel 
     { pose: { ...captureCamera, x: Infinity } }, { pose: { ...captureCamera, pitch: Math.PI } }]) {
     assert.throws(() => captureSettings(bad, captureCamera, [640, 480], 8192), RangeError);
   }
-});
-
-test('capture readback strips row padding and converts native BGRA into opaque PNG channel order', () => {
-  const padded = new Uint8Array(512).fill(222);
-  padded.set([1, 2, 3, 255, 4, 5, 6, 255, 7, 8, 9, 255]);
-  padded.set([11, 12, 13, 255, 14, 15, 16, 255, 17, 18, 19, 255], 256);
-  assert.deepEqual([...packedPixels(padded, 3, 2, 256, false)], [
-    1, 2, 3, 255, 4, 5, 6, 255, 7, 8, 9, 255, 11, 12, 13, 255, 14, 15, 16, 255, 17, 18, 19, 255,
-  ]);
-  assert.deepEqual([...packedPixels(padded, 3, 2, 256, true)], [
-    3, 2, 1, 255, 6, 5, 4, 255, 9, 8, 7, 255, 13, 12, 11, 255, 16, 15, 14, 255, 19, 18, 17, 255,
-  ]);
 });
 
 test('cancellation stops waiting on streaming but consumes deferred job errors', async () => {

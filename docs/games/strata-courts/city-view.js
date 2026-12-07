@@ -1,4 +1,5 @@
 import { compileSDF, SDFWorld } from './sdf-gpu.js';
+import { packReadbackPixels, rgbaRowPitch } from '../shared/frame-capture.mjs';
 const tiers=[1,.92,.84,.76,.65,.55];
 export function resolutionCap(w,h,dpr,mobile,limit=8192){return Math.min(dpr,mobile?1.25:3,Math.min(limit,mobile?1024:1920)/Math.max(w,h),mobile?Infinity:1080/Math.min(w,h));}
 export const resolutionScale=(cap,tier)=>cap*tiers[tier];
@@ -74,7 +75,7 @@ class CaptureRenderer {
   load(spec,pages){
     this.check();
     const {width:w,height:h,camera,far,mobile}=spec,T=GPUTextureUsage,B=GPUBufferUsage;
-    const pitch=Math.ceil(4*w/256)*256;
+    const pitch=rgbaRowPitch(w);
     this.world?.destroy();this.output?.destroy();this.readback?.destroy();
     this.world=new SDFWorld(this.device,this.pipes);
     this.world.timing=true;const budget=renderBudget(0,mobile);this.world.steps=budget.atrousSteps;this.world.giRays=budget.giRays;this.world.cacheLimit=budget.cacheLimit;
@@ -111,8 +112,7 @@ class CaptureRenderer {
     const [gpuQueueCompletionMs]=await Promise.all([complete,readback.mapAsync(GPUMapMode.READ),world.timed]);
     try{
       this.check();
-      const bytes=new Uint8Array(readback.getMappedRange()),rgba=new Uint8ClampedArray(width*height*4);
-      for(let y=0;y<height;y++)rgba.set(bytes.subarray(y*pitch,y*pitch+width*4),y*width*4);
+      const rgba=packReadbackPixels(new Uint8Array(readback.getMappedRange()),width,height,pitch);
       return {rgba,render:{...world.diagnostics(),gpuQueueCompletionMs,qualityTier:0,convergenceFrames:rounds,lightingSettled:this.lighting,readbackBytes:readback.size,outputBytes:width*height*4}};
     }finally{readback.unmap();}
   }

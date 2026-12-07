@@ -55,10 +55,14 @@ def build(write):
         base = Path(tmp).resolve()
         source = base / 'source' / GAME.name
         source.mkdir(parents=True)
-        # Snapshot this game and only the explicitly shared app input.
-        shared_navigation = source.parent / 'shared/navigation.js'
-        shared_navigation.parent.mkdir()
-        shutil.copyfile(GAME.parent / 'shared/navigation.js', shared_navigation)
+        # Only the entries that use shared input or capture code may include it.
+        shared = source.parent / 'shared'
+        shared.mkdir()
+        shared_navigation = shared / 'navigation.js'
+        shared_capture = shared / 'frame-capture.mjs'
+        for path in (shared_navigation, shared_capture):
+            shutil.copyfile(GAME.parent / 'shared' / path.name, path)
+        dependencies = {'app': (shared_navigation,), 'city-view': (shared_capture,), 'diagnostics': (shared_capture,)}
         for path in GAME.rglob('*.js'):
             if path.name.endswith('.min.js'):
                 continue
@@ -87,8 +91,10 @@ def build(write):
             subprocess.run([runner, '--yes', 'esbuild@0.27.3', entry + '.js', '--bundle', '--minify',
                             '--target=es2022', '--format=esm', '--legal-comments=eof',
                             '--metafile=' + str(meta), '--outfile=' + str(output)], cwd=source, check=True)
-            check_closure(meta, source, (shared_navigation,) if entry == 'app' else ())
+            check_closure(meta, source, dependencies.get(entry, ()))
             data = output.read_bytes().replace(b'\r\n', b'\n')
+            if entry != 'diagnostics' and b'putImageData' in data:
+                raise SystemExit(f'Capture encoding must stay in the lazy diagnostics bundle, not {output.name}')
             for raster in (b'WebGLRenderer', b'@vertex', b'@fragment', b'createRenderPipeline', b'beginRenderPass',
                            b'setVertexBuffer', b'setIndexBuffer', b'drawElements'):
                 if raster in data:

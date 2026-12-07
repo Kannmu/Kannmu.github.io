@@ -28,7 +28,7 @@ Run `node --test scripts/games/infinite-castle/infinite-castle-verify.test.mjs` 
 
 ## Batch capture / 批量截图
 
-In **Debug → Save views**, choose a folder to save one PNG per view from the same camera pose. Without folder access, the browser downloads a ZIP containing the same PNGs and `manifest.json`.
+In **Debug → Save views**, choose a folder to save one PNG per view from the same camera pose. Without folder access, the browser downloads a ZIP containing the same PNGs and `manifest.json`. The [shared capture helpers](../shared/frame-capture.mjs) load only during capture, copy pixels before GPU unmapping, and use `OffscreenCanvas` when available (DOM canvas otherwise).
 
 For agents and local scripts, install Playwright once (`python -m pip install playwright`, then `python -m playwright install chromium`). From the repository root:
 

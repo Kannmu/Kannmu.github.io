@@ -1,4 +1,5 @@
 import { createWorldDiagnostics } from './world-diagnostics.js';
+import { encodeRgbaPng } from '../shared/frame-capture.mjs';
 import { TILE, WIDTH, bandAt, coord } from './world-native-grid.js';
 
 const MAX_DISTRICT = Math.floor((Number.MAX_SAFE_INTEGER - 4096) / WIDTH);
@@ -76,13 +77,10 @@ async function generatePages(url, seed, districts) {
   return chunks;
 }
 
-async function encodePNG(rgba, width, height) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  canvas.getContext('2d').putImageData(new ImageData(rgba, width, height), 0, 0);
-  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-  if (!blob) throw Error('Cannot encode capture as PNG');
+async function captureBase64(rgba, width, height) {
+  const blob = await encodeRgbaPng(rgba, width, height).catch(cause => {
+    throw Error('Cannot encode capture as PNG', { cause });
+  });
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result.slice('data:image/png;base64,'.length));
@@ -173,7 +171,7 @@ export function createCaptureAPI({ context, modes, rendererURL, workerURL }) {
       return serial(async () => {
         const mode = requestedMode(options.mode), { spec } = await prepare(options, context());
         const { width, height } = spec, { rgba, render } = await renderer.render(mode.id);
-        return { mode: { ...mode }, width, height, png: await encodePNG(rgba, width, height), render };
+        return { mode: { ...mode }, width, height, png: await captureBase64(rgba, width, height), render };
       });
     },
     inspect(options = {}) {
