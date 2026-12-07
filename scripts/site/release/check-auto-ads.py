@@ -10,12 +10,13 @@ from urllib.parse import urlsplit
 import yaml
 
 REPO = Path(__file__).resolve().parents[3]
-# Non-content screens and consent disclosures.
+# Non-content screens, consent disclosures and the private recording workspace.
 AD_FREE = {
     '404.html', 'zh/404.html', 'offline.html', 'zh/offline.html',
     'feed/index.html', 'zh/feed/index.html', 'gyms/wfc-spatial/runner.html',
     'privacy/index.html', 'zh/privacy/index.html',
     'tools/tactile-field/index.html', 'tools/tactile-field/zh/index.html',
+    'tools/screen-recorder/index.html', 'tools/screen-recorder/zh/index.html',
 }
 RETIRED_ASSETS = ('css/ads.css', 'js/manual-ads.js')
 MANUAL_MARKER = re.compile(r'\b(?:adsbygoogle|enable_page_level_ads)\b')

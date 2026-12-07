@@ -140,6 +140,13 @@
     "examples": ["docs/tools/kannmu-culling/app.mjs"], "tests": ["scripts/site/reuse/marquee-selection.test.mjs"]
   },
   {
+    "id": "media-stream-recording", "kind": "browser", "summary": "对已有媒体流按编码格式偏好开始录制，以及把多个音源混成一个录制流。",
+    "keywords": ["MediaRecorder", "MediaStream", "MIME", "codec", "Web Audio", "audio mixer", "录制", "录屏", "音频", "混音", "编码"],
+    "source": ["docs/tools/shared/media-stream-recording.mjs"],
+    "usage": "startStreamRecorder(stream, { mimeTypes, settings, timeslice, signal, onData, onError, onStop }) 返回 { recorder, mimeType }；空字符串允许浏览器选择格式。mixAudioStreams(context, inputs) 等增益合并音源，不连扬声器。调用方负责授权、停止、资源清理和保存。",
+    "examples": ["docs/tools/screen-recorder/app.js"], "tests": ["scripts/site/reuse/media-stream-recording.test.mjs", "scripts/tools/screen-recorder/smoke.py"]
+  },
+  {
     "id": "module-fingerprints", "kind": "component", "summary": "Jekyll import map 为模块依赖附加同一发布指纹，防止入口和缓存依赖混用。",
     "keywords": ["import map", "cache busting", "fingerprint", "浏览器缓存", "模块", "发布指纹"],
     "source": ["docs/_includes/module-fingerprints.html"],
@@ -229,6 +236,13 @@
     "source": ["docs/_includes/tool-header.html", "docs/tools/shared/tool-header.css", "docs/tools/shared/tool.css"],
     "usage": "shared 外壳已接入工具页眉；复用 kt- 控件与横向表格容器，专用 panel 或画布留在业务样式。",
     "examples": ["docs/_layouts/standalone-tool.html", "docs/_layouts/gym.html"], "tests": ["scripts/site/shell/site-chrome-smoke.py", "scripts/site/release/check-site.py"]
+  },
+  {
+    "id": "webm-duration", "kind": "browser", "summary": "就地补齐 MediaRecorder 的 WebM 时长，保留媒体字节和索引偏移。",
+    "keywords": ["WebM", "MediaRecorder", "EBML", "duration", "seeking", "录屏", "时长", "进度条"],
+    "source": ["docs/tools/shared/webm-duration.mjs"],
+    "usage": "await addWebmDuration(blob, activeDurationMs)，时长不含暂停；已完成、非 WebM 或无法等长修补时返回原 Blob，不重建 Cues。",
+    "examples": ["docs/tools/screen-recorder/app.js"], "tests": ["scripts/site/reuse/webm-duration.test.mjs", "scripts/tools/screen-recorder/smoke.py"]
   },
   {
     "id": "webmcp", "kind": "browser", "summary": "客户端 WebMCP 注册、schema、分页与撤销。",

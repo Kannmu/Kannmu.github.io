@@ -10,6 +10,7 @@
     { "id": "generative", "name": "影像与创作", "en": "Imaging & Creative", "icon": "palette", "subgroups": [
       { "id": "photo-layout", "name": "照片排版", "en": "Photo Layout" },
       { "id": "image-generation", "name": "图像生成与编辑", "en": "Image Generation & Editing" },
+      { "id": "video-capture", "name": "视频录制", "en": "Video Capture" },
       { "id": "procedural-design", "name": "三维与程序化设计", "en": "3D & Procedural Design" },
       { "id": "camera-gear", "name": "摄影器材", "en": "Camera Gear" }
     ] },
@@ -473,6 +474,54 @@
       },
       "update_paths": ["docs/_includes/static-tools/shells/kannmu-remote.html", "docs/_data/kannmu_remote.yml"],
       "machine": { "summary": "Read Kannmu Remote development status. The public page cannot pair, connect, share a screen, inject input, or download a host.", "context": "llms.txt" }
+    },
+    {
+      "name": "Screen Recorder",
+      "group": "generative",
+      "subgroup": "video-capture",
+      "category": "Screen Recording",
+      "mark": "SR",
+      "description": "Record a screen, window or browser tab. Mix microphone and shared audio, replay the clip, then download it. No uploads.",
+      "tags": [
+        "screen capture",
+        "screen recorder",
+        "MP4",
+        "WebM",
+        "录屏",
+        "屏幕录制"
+      ],
+      "access": "浏览器本地运行",
+      "machine": {
+        "summary": "Record a user-approved screen, window or tab with optional microphone and shared audio, then preview and download the complete MP4 or WebM locally.",
+        "context": "llms.txt"
+      },
+      "copy": {
+        "name": "Screen Recorder",
+        "description": "Record a screen, window or tab. Play it back and save the video. No uploads.",
+        "zh": {
+          "name": "屏幕录制",
+          "description": "录下屏幕、窗口或浏览器标签页。录完就能回看和保存，不上传视频。"
+        }
+      },
+      "guide": {
+        "en": {
+          "intro": "Make a video of whatever you share, with your voice, its sound, both, or neither.",
+          "steps": [
+            "Pick what to record and, if you want sound, turn on Microphone or Shared audio.",
+            "Press Start recording, then choose what to share in your browser. To record its sound, turn on the audio option in that window if it appears.",
+            "Press Stop. Play the recording to check it, then choose Download video before leaving."
+          ]
+        },
+        "zh-CN": {
+          "intro": "录下你分享的画面。可以加上你的声音、画面里的声音、两种都加，或都不加。",
+          "steps": [
+            "选好录制来源，需要声音就勾选「麦克风」或「共享声音」。",
+            "点「开始录制」，再从浏览器弹出的窗口选画面。如果里面有共享音频的选项，也记得打开。",
+            "点「停止」，回放确认后点「下载视频」，再离开页面。"
+          ]
+        }
+      },
+      "id": "screen-recorder"
     }
   ],
   "unlisted": [

@@ -138,6 +138,9 @@ defaults:
       tool_js_version: kannmu_culling_js
       tool_versioned_imports: ["/tools/kannmu-culling/rank.mjs", "/tools/shared/marquee-selection.mjs"]
       tool_shared_styles: ["/tools/shared/marquee-selection.css"]
+  # The recording workspace holds private screen and microphone data in memory.
+  - scope: { path: "tools/screen-recorder" }
+    values: { no_ads: true }
   - scope: { path: "tools/china-holiday-planner" }
     values: { tool_shared_styles: ["/tools/shared/life-data.css"] }
   - scope: { path: "tools/china-photo-light" }
