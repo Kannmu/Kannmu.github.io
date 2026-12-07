@@ -2,6 +2,8 @@
 """Exercise the built Tools and Games directories with Playwright."""
 
 import argparse
+import json
+from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
@@ -208,20 +210,25 @@ def check_games(base, desktop, mobile, static):
 def check_gyms(browser, base):
     context = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce", service_workers="block")
     catalog = context.request.get(f"{base}/gyms/catalog.json").json()
+    cover_file = Path(__file__).resolve().parents[3] / "docs/_data/directory_covers.json"
+    cover_copy = json.loads(cover_file.read_text(encoding="utf-8"))["gyms"]
     page = context.new_page()
-    page.goto(f"{base}/gyms/", wait_until="domcontentloaded")
-    expect(page.locator("[data-tool-card]")).to_have_count(len(catalog["gyms"]))
-    check_directory_covers(page)
+
+    def check_locale(path, language, minimum_width):
+        page.goto(f"{base}{path}", wait_until="domcontentloaded")
+        expect(page.locator("[data-tool-card]")).to_have_count(len(catalog["gyms"]))
+        check_directory_covers(page, minimum_width=minimum_width)
+        for entry in catalog["gyms"]:
+            gym_id = entry["id"]
+            cover = page.locator(f"#gym-{gym_id} .toolbox-cover")
+            expect(cover).to_have_attribute("alt", cover_copy[gym_id][language])
+
+    check_locale("/gyms/", "en", 400)
     card = page.locator("[data-tool-card]").first
-    cover = card.locator(".toolbox-cover")
     assert card.evaluate("element => getComputedStyle(element).display") == "grid"
-    assert cover.bounding_box()["width"] >= 400, cover.bounding_box()
 
     page.set_viewport_size({"width": 390, "height": 844})
-    page.goto(f"{base}/zh/gyms/", wait_until="domcontentloaded")
-    expect(page.locator("[data-tool-card]")).to_have_count(len(catalog["gyms"]))
-    check_directory_covers(page, minimum_width=300)
-    expect(page.locator(".toolbox-cover")).to_have_attribute("alt", re.compile("WebGL2"))
+    check_locale("/zh/gyms/", "zh", 300)
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     page.close()
     context.close()
