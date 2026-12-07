@@ -214,7 +214,7 @@ jobs:
             python -B scripts/tools/pholo-picker-smoke.py "$origin"
             python -B scripts/tools/pholo-photo-save-smoke.py "$origin"
           fi
-      - name: Verify deployed site and notify IndexNow about editorial changes
+      - name: Verify the deployed site, including ads.txt, and notify IndexNow
         if: >-
           github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
           github.run_attempt == 1 && steps.changes.outputs.compare == 'true'
@@ -224,8 +224,13 @@ jobs:
         run: |
           set -euo pipefail
           routes=$(python3 -B scripts/search-discovery.py --site _site --since "$BASE_SHA" --list-routes)
-          if [[ -z "$routes" ]]; then
-            echo 'No changed canonical URLs; no deployment wait or IndexNow request.'
+          check_ads=false
+          if ! git diff --quiet "$BASE_SHA" HEAD -- docs/ads.txt docs/robots.txt docs/_config.yml \
+            docs/_headers docs/_redirects docs/_routes.json .github/workflows/site-discovery.yml; then
+            check_ads=true
+          fi
+          if [[ -z "$routes" && "$check_ads" == false ]]; then
+            echo 'No changed canonical URLs or ads.txt controls; skipping deployment verification.'
             exit 0
           fi
           # The Cloudflare GitHub app reports production deployments on the pushed SHA.
@@ -251,7 +256,25 @@ jobs:
             fi
             sleep 10
           done
-          python3 -B scripts/search-discovery.py --site _site --since "$BASE_SHA" --wait-seconds 120 --submit
+          if [[ "$check_ads" == true ]]; then
+            canonical_ads=https://kannmu.top/ads.txt
+            for ads_url in "$canonical_ads" http://kannmu.top/ads.txt; do
+              result=$(curl --silent --show-error --location --max-redirs 3 --proto-redir '=https' \
+                --connect-timeout 5 --max-time 10 --retry 2 --retry-max-time 30 \
+                --user-agent 'Google-adstxt' --output "$RUNNER_TEMP/ads.txt" \
+                --write-out '%{http_code}\t%{content_type}\t%{url_effective}' "$ads_url")
+              IFS=$'\t' read -r status mime effective_url <<< "$result"
+              echo "$ads_url -> $result"
+              if [[ "$status" != 200 || "${mime%%;*}" != text/plain || "$effective_url" != "$canonical_ads" ]] ||
+                ! cmp -s _site/ads.txt "$RUNNER_TEMP/ads.txt"; then
+                echo '::error::Live ads.txt must return the built publisher file as plain text at the canonical URL.'
+                exit 1
+              fi
+            done
+          fi
+          if [[ -n "$routes" ]]; then
+            python3 -B scripts/search-discovery.py --site _site --since "$BASE_SHA" --wait-seconds 120 --submit
+          fi
       - name: Replay explicitly selected IndexNow routes
         if: >-
           github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
