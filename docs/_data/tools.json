@@ -447,11 +447,11 @@
     },
     {
       "id": "tactile-field", "name": "Tactile Field", "group": "games", "subgroup": "simulators", "category": "Touch toys", "mark": "TF",
-      "description": "Drag a part, tap another and see what moves with it. Share a short code to let someone try the same machine.",
+      "description": "Start a chain reaction, turn a linkage, send a ball bouncing or set a sculpture in motion. Share a code so someone else can try the same toy.",
       "tags": ["Touch toys", "Sound", "Relaxation", "感官玩具"], "access": "Runs in your browser",
       "localized_urls": { "zh-CN": "/tools/tactile-field/zh/" },
-      "copy": { "name": "Tactile Field", "description": "Drag a part, tap another and see what moves with it. Share a short code to let someone try the same machine.", "zh": { "name": "触场", "description": "拖动一个部件，轻敲另一个，看看谁会跟着动。分享短码，让朋友玩到同一台机关。", "category": "感官玩具", "access": "浏览器本地运行" } },
-      "machine": { "summary": "Generate a touch machine from an X- seed or an older share code. Inspect its spatial arrangement, parts, coupling laws, transducers and structural hash without playing it.", "context": "llms.txt", "data": "info.json" }
+      "copy": { "name": "Tactile Field", "description": "Start a chain reaction, turn a linkage, send a ball bouncing or set a sculpture in motion. Share a code so someone else can try the same toy.", "zh": { "name": "触场", "description": "触发连锁反应、转动连杆、让小球弹跳，或拨动雕塑。分享短码，让朋友也从同一起点试玩。", "category": "感官玩具", "access": "浏览器本地运行" } },
+      "machine": { "summary": "Describe a physical toy from its V- share code. Look up the engine, prototype, gesture, bilingual name and hint, axes, material and background color. Older codes resolve to canonical V- codes.", "context": "llms.txt", "data": "info.json" }
     },
     {
       "id": "kannmu-culling", "name": "Kannmu Culling", "group": "generative", "subgroup": "image-generation", "category": "照片筛选", "mark": "KC",

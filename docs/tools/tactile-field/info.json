@@ -1,6 +1,6 @@
 {
-  "schema_version": 1,
-  "published_at": "2026-12-07T12:20:05Z",
+  "schema_version": 2,
+  "published_at": "2026-12-07T14:25:57Z",
   "name": {
     "en": "Tactile Field",
     "zh-CN": "触场"
@@ -9,22 +9,27 @@
     "en": "./",
     "zh-CN": "./zh/"
   },
-  "description": "A seed generates a playable machine: moving parts, constraints, couplings and material sounds. These are spatial arrangements, not a catalog of finished toys.",
-  "paradigms": [
+  "description": "A share code opens a physical toy at its starting position. Each engine supplies a different kind of motion.",
+  "engines": [
     {
-      "id": "singular",
-      "en": "One focal object",
-      "zh-CN": "单一主体"
+      "id": "cascade",
+      "en": "Chain reaction",
+      "zh-CN": "连锁反应"
     },
     {
-      "id": "deck",
-      "en": "Parts on a deck",
-      "zh-CN": "台面部件"
+      "id": "linkage",
+      "en": "Mechanical linkage",
+      "zh-CN": "连杆机构"
     },
     {
-      "id": "overlay",
-      "en": "Overlapping layers",
-      "zh-CN": "叠层结构"
+      "id": "billiard",
+      "en": "Billiards",
+      "zh-CN": "台球腔"
+    },
+    {
+      "id": "sculpture",
+      "en": "Moving sculpture",
+      "zh-CN": "动态雕塑"
     }
   ],
   "controls": {
@@ -35,9 +40,10 @@
   },
   "seed": {
     "location": "URL fragment",
-    "example": "#X-4K9P2",
-    "prefix": "X",
+    "example": "#V-4K9P2",
+    "prefix": "V",
     "acceptedLegacyPrefixes": [
+      "X",
       "M",
       "L",
       "G",
@@ -46,9 +52,10 @@
       "S"
     ],
     "digits": "5 to 7 Crockford Base32 digits encoding an unsigned 32-bit value",
-    "restores": "starting blueprint, material and sound profile; never the current pose"
+    "restores": "The starting toy, its appearance and sound profile",
+    "legacy": "Each valid older code maps deterministically to a V- code, including codes opened from local favorites."
   },
   "requiresAccount": false,
-  "audio": "Synthesized locally. Repeated contacts with the same material within 120 ms change brightness and decay rather than transposing the note. Sliding contact produces quiet friction grains.",
-  "storage": "Favorites, recent seeds and settings stay in this browser"
+  "audio": "Sound is synthesized on the device after interaction.",
+  "storage": "Favorites, recent codes and settings stay in this browser."
 }

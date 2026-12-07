@@ -4,7 +4,7 @@ sitemap: false
 ---
 # Tactile Field | 触场
 
-> A share code builds a small machine on your screen. Try the suggested gesture, then work another part to find what the two do together.
+> Use a short code to open a physical toy. Follow its gesture hint to set it in motion.
 
 - [Play in English](https://kannmu.top/tools/tactile-field/)
 - [简体中文](https://kannmu.top/tools/tactile-field/zh/)
@@ -12,16 +12,14 @@ sitemap: false
 
 ## Play and share
 
-Tap, drag or flick a part. On a keyboard, Tab to the toy, select a target with the arrows and press Enter; hold Enter and use the arrows to drag it. Space opens the next toy, R remixes it, F toggles a favorite, and M mutes sound. Use up to four contacts, or swipe two fingers left together for Next. Settings includes Gentle motion.
+Open either language route with a fragment such as `#V-4K9P2`. Sharing the link lets someone start with the same toy. A valid code starting with X, M, L, G, K, P or S maps to a canonical V- code. Each old link or saved favorite always opens the same replacement toy. The code describes its initial setup. The pose reached during play stays in the current session.
 
-Copy a link to share the starting blueprint, not the pose after playing. New links use a fragment such as `#X-4K9P2`, not a query parameter. Codes starting with M, L, G, K, P or S still open with the current generator. A historical prefix does not select a separate engine or promise the old toy. Favorites, recent codes and settings are local to the browser. No sign-in or external service is required. After a successful first load with service-worker support, both play and sound work offline.
+Tab to the toy and use the arrows to choose a target. Press Enter to touch it, or hold Enter and use the arrows to drag. Space opens the next toy, R remixes it, F toggles a favorite and M mutes sound. Favorites, recent codes and settings stay in this browser. Sound is synthesized locally after interaction. On HTTPS or localhost, play works offline once the service worker has cached the app.
 
-## What the generator describes
+## Machine reference
 
-- A blueprint specifies the spatial arrangement (`singular`, `deck` or `overlay`), symmetry, boundary, parts, coupling laws and transducers. A structural hash identifies its connectivity; it is not the share code.
-- Rapid hits on one material change brightness and decay without detuning its underlying pitch. Dragging can produce a faint, speed-dependent friction sound. Sound is synthesized on the device after interaction; there are no audio downloads.
-- The JSON manifest lists the three spatial arrangements, not a catalog of finished toys. It contains no favorites, input history or saved poses. Unknown and malformed codes are invalid, not empty machines.
+The `engines` array in the manifest lists four simulation types by ID and English and Chinese labels: `cascade`, `linkage`, `billiard` and `sculpture`. Each code selects an engine, a prototype within that engine, a suggested gesture and three integer axes (`shape`, `form`, `law`) from 0 through 1023. An engine can produce many starting toys. Unknown or malformed codes are invalid lookup inputs.
 
-On the site, in browsers supporting WebMCP, `tactile_field_describe_seed` takes a current or older code without `#`. It returns the canonical code, prefix (`family`), material, background color, spatial paradigm, symmetry, boundary, nodes, laws, transducers, structural hash (`wlHash`) and play hint [English, 简体中文]. This read-only lookup does not switch the open toy, change storage or play sound.
+On the site, the optional read-only WebMCP action `tactile_field_describe_seed` accepts a current or older code without `#`. It returns the canonical V- code, its prefix (`family`), material, background color, engine, prototype, gesture, bilingual name and hint ([English, 简体中文]), and the shape, form and law axes. A lookup leaves the current toy and favorites in place.
 
 {% include tool-query-context.txt id='tactile-field' %}

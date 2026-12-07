@@ -11,25 +11,28 @@ const shell = () => text('_includes/static-tools/shells/tactile-field.html', doc
 const manifest = () => JSON.parse(text('info.json'));
 const worker = () => text('tf-worker.js');
 
-test('both locale routes publish the same seed and blueprint contract as the discovery registry', () => {
+test('both locale routes publish the same seed and engine contract as the discovery registry', () => {
   const info = manifest();
   const query = JSON.parse(text('_data/tool_query.json', docs))['tactile-field'];
   assert.equal(info.schema_version, query.schema);
   assert.equal(info.published_at, query.date);
   assert.ok(!('generator_version' in info));
   assert.deepEqual(info.entry, { en: './', 'zh-CN': './zh/' });
-  assert.deepEqual(info[query.rows].map(item => item.id), ['singular', 'deck', 'overlay']);
-  assert.equal(info[query.rows].length, query.count);
-  assert.equal(info.seed.prefix, 'X');
-  assert.match(info.seed.example, /^#X-[0-9A-HJKMNP-TV-Z]{5,7}$/);
-  assert.deepEqual(info.seed.acceptedLegacyPrefixes, ['M', 'L', 'G', 'K', 'P', 'S']);
+  assert.equal(info.schema_version, 2);
+  assert.equal(query.rows, 'engines');
+  assert.deepEqual(info.engines.map(item => item.id), ['cascade', 'linkage', 'billiard', 'sculpture']);
+  for (const item of info.engines) for (const locale of ['en', 'zh-CN']) assert.ok(item[locale]?.trim());
+  assert.equal(info.engines.length, query.count);
+  assert.equal(info.seed.prefix, 'V');
+  assert.match(info.seed.example, /^#V-[0-9A-HJKMNP-TV-Z]{5,7}$/);
+  assert.deepEqual(info.seed.acceptedLegacyPrefixes, ['X', 'M', 'L', 'G', 'K', 'P', 'S']);
   assert.match(info.published_at, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
   assert.match(text('index.html'), /layout: localized-app\r?\npermalink: \/tools\/tactile-field\/\r?\n[\s\S]+?lang: en\b/);
   assert.match(text('zh/index.html'), /layout: localized-app\r?\npermalink: \/tools\/tactile-field\/zh\/\r?\n[\s\S]+?lang: zh-CN\b/);
   for (const route of ['index.html', 'zh/index.html']) assert.match(text(route), /^no_ads: true$/m);
   const context = text('llms.txt');
   assert.ok(context.includes(info.seed.example) && context.includes(query.browser_actions[0]));
-  assert.doesNotMatch(context, /generator version|six families/i);
+  for (const { id } of info.engines) assert.ok(context.includes(`\`${id}\``), `missing engine ${id} in machine context`);
 });
 
 test('worker and shell point to the same pinned runtime files; site assets fit the tool budget', () => {
@@ -50,12 +53,12 @@ test('worker and shell point to the same pinned runtime files; site assets fit t
   // can additionally measure the fully expanded Jekyll navigation markup.
   const extra = ['index.html', 'zh/index.html', 'llms.txt', 'info.json'].reduce((sum, path) =>
     sum + gzipSync(readFileSync(new URL(path, base)), { level: 9 }).length, 2 * gzipSync(html).length);
-  assert.ok(gzip + extra <= 185_000, `${gzip + extra} compressed tool bytes including both shells`);
+  assert.ok(gzip + extra <= 160_000, `${gzip + extra} compressed tool bytes including both shells`);
   if (process.env.TACTILE_FIELD_BUILT_SITE) {
     const root = join(process.env.TACTILE_FIELD_BUILT_SITE, 'tools', 'tactile-field');
     const files = readdirSync(root, { recursive: true, withFileTypes: true }).filter(file => file.isFile());
     const bytes = files.reduce((total, file) => total + gzipSync(readFileSync(join(file.parentPath, file.name)), { level: 9 }).length, 0);
-    assert.ok(bytes <= 185_000, `${bytes} bytes including rendered HTML in both languages`);
+    assert.ok(bytes <= 160_000, `${bytes} bytes including rendered HTML in both languages`);
     console.info(`Complete built tool: ${files.length} responses, ${bytes} gzip bytes (both language routes)`);
   }
   const pinned = source.match(/webmcp\.mjs\?h=[a-f0-9]{12}/)?.[0];
@@ -72,23 +75,34 @@ test('published WebMCP bridge exposes the compiler description and accepts all s
     registerTool(definition) { tool = definition; },
   } } });
   t.after(() => prior ? Object.defineProperty(globalThis, 'document', prior) : delete globalThis.document);
-  const blueprint = { paradigm: 'overlay', symmetry: 'mirror', boundary: 'box', nodes: ['wheel', 'bar'],
-    laws: ['test-law'], transducers: ['test-transducer'], wlHash: 'feedcafe', hint: ['Turn the wheel.', '转动轮子。'] };
-  const seeded = [];
+  const canonical = { code: 'V-3DB1W' };
+  const description = { engine: 'linkage', prototype: 'example', gesture: 'rotate',
+    name: ['Test wheel', '测试转轮'], hint: ['Turn the wheel.', '转动轮子。'], axes: { shape: 0, form: 311, law: 1023 } };
+  const inputs = [];
+  const prefixes = ['V', ...manifest().seed.acceptedLegacyPrefixes];
   const registration = registerActions({
-    parseToyCode: code => ['X', 'M', 'L', 'G', 'K', 'P', 'S'].includes(code[0].toUpperCase()) ? { code: code.toUpperCase() } : undefined,
-    lookForToy: () => ({ material: 'wood', palette: { background: '#aeaabb' } }),
-    describeMachine: seed => { seeded.push(seed.code); return blueprint; },
+    // The browser probe covers the real decoder. A distinct canonical seed here
+    // catches bridges that echo the input prefix or pass raw codes to the engine.
+    parseToyCode(input) {
+      inputs.push(input);
+      return prefixes.some(prefix => `${prefix}-4K9P2` === input.toUpperCase()) ? canonical : undefined;
+    },
+    lookForToy(seed) { assert.equal(seed, canonical); return { material: 'wood', palette: { background: '#aeaabb' } }; },
+    describeMachine(seed) { assert.equal(seed, canonical); return description; },
   });
   await registration.ready;
   try {
     assert.equal(tool.annotations.readOnlyHint, true);
-    for (const prefix of ['X', ...manifest().seed.acceptedLegacyPrefixes]) {
-      const code = `${prefix}-4K9P2`, result = await tool.execute({ code: code.toLowerCase() });
-      assert.deepEqual(result, { code, family: prefix, material: 'wood', backgroundColor: '#aeaabb', ...blueprint });
-      assert.equal(seeded.at(-1), code);
+    assert.deepEqual(tool.outputSchema.properties.engine.enum, manifest().engines.map(row => row.id));
+    for (const prefix of prefixes) {
+      const code = `${prefix}-4K9P2`.toLowerCase();
+      const result = await tool.execute({ code });
+      assert.deepEqual(result, { code: canonical.code, family: 'V', material: 'wood', backgroundColor: '#aeaabb', ...description });
+      assert.equal(inputs.at(-1), code);
     }
     await assert.rejects(() => tool.execute({ code: 'Q-4K9P2' }), /share code/);
-    await assert.rejects(() => tool.execute({ code: 'X-4K9P2', play: true }), /unexpected property/);
+    await assert.rejects(() => tool.execute({ code: 'V-4K9P2', play: true }), /unexpected property/);
+    description.axes.law = 1024;
+    await assert.rejects(() => tool.execute({ code: 'V-4K9P2' }), /output\.axes\.law/);
   } finally { registration.dispose(); }
 });
