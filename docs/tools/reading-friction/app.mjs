@@ -1,5 +1,6 @@
 import { readDocumentText } from '../shared/document-text.mjs';
-import { downloadFile, copyText } from '../shared/runtime.js';
+import { downloadFile } from '../shared/runtime.js';
+import { createCopyFeedback } from '../shared/copy-feedback.mjs';
 import { buildAgentPrompt } from './prompts.mjs';
 import { maxCharacters, pageBounds, segments } from './spans.mjs';
 import { pageOf, registerWebMCP, schema } from '../shared/webmcp.mjs';
@@ -53,7 +54,11 @@ const node = (tag, value, cls) => {
 };
 let result = null, bounds = [], page = 0, selected = -1, filter = 'all', filtered = [], screen = 'draft';
 let job = 0, worker, pending = '', filename = '';
-let copyTimer, copyAttempt = 0, lastAnnouncement = '';
+const promptTarget = el('prompt-text');
+const promptFeedback = createCopyFeedback({
+  status: el('copy-feedback'), field: promptTarget, reveal: el('manual'),
+  copied: t.promptCopied, manual: t.copyFailed, clearAfter: 3200,
+});
 
 function status(message = '', error = false) {
   el('status').textContent = message;
@@ -69,12 +74,12 @@ function controls() {
   el('run').hidden = screen === 'review' && !result?.partial;
   el('download').hidden = screen !== 'review' || !result?.findings.length;
   el('export').hidden = screen !== 'review' || !result?.languages.includes('en') || Boolean(pending);
+  if (el('export').hidden) promptFeedback.reset();
   if (length > maxCharacters) status(t.limitation, true);
 }
 function view(mode) {
   screen = mode;
   const review = mode === 'review';
-  if (!review) resetCopy();
   el('draft-pane').hidden = review;
   el('review-pane').hidden = !review;
   for (const [tab, on] of [['draft-tab', !review], ['review-tab', review]]) {
@@ -254,42 +259,13 @@ function turn(dir) {
   paint(); note(); preview.scrollTop = 0;
   keepNavigationFocus(focused, 'prev-page', 'next-page');
 }
-function clearCopyFeedback() {
-  clearTimeout(copyTimer);
-  for (const button of [el('prompt-en'), el('prompt-zh')]) button.removeAttribute('data-copied');
-  el('copy-feedback').textContent = '';
-  el('copy-feedback').removeAttribute('data-error');
-}
-function resetCopy() {
-  copyAttempt++;
-  clearCopyFeedback();
-  el('prompt-text').value = '';
-  el('manual').hidden = true;
-}
-async function copyPrompt(button, target, command) {
+function copyPrompt(button, command) {
   if (el('export').hidden) return;
-  const attempt = ++copyAttempt;
   const language = command === '--copy-zh' ? 'zh-CN' : 'en';
   const prompt = buildAgentPrompt(input.value, result.findings, rules, language, { partial: result.partial });
-  clearCopyFeedback();
-  let copied = false;
-  try { await copyText(prompt); copied = true; } catch { /* Offer the exact text for manual copy. */ }
-  if (attempt !== copyAttempt || el('export').hidden) return;
-  el('manual').hidden = copied;
-  target.value = copied ? '' : prompt;
-  target.lang = language;
-  const feedback = el('copy-feedback');
-  const text = copied ? t.promptCopied : t.copyFailed;
-  const message = text === lastAnnouncement ? `${text}\u00a0` : text;
-  feedback.textContent = lastAnnouncement = message;
-  feedback.toggleAttribute('data-error', !copied);
-  if (copied) {
-    button.setAttribute('data-copied', '');
-    copyTimer = setTimeout(clearCopyFeedback, 3200);
-  } else {
-    target.focus({ preventScroll: true });
-    target.select();
-  }
+  promptFeedback.reset();
+  promptTarget.lang = language;
+  void promptFeedback.copy(prompt, { button });
 }
 
 function exportNotes() {
@@ -310,17 +286,16 @@ el('clear').addEventListener('click', () => { input.value = ''; changed(); input
 el('import').addEventListener('click', () => el('file').click());
 el('file').addEventListener('change', e => { chooseFile(e.target.files[0]); e.target.value = ''; });
 el('run').addEventListener('click', check); el('download').addEventListener('click', exportNotes);
-const promptTarget = el('prompt-text');
 if ('CommandEvent' in window && 'commandForElement' in HTMLButtonElement.prototype) {
   document.addEventListener('command', event => {
     if (event.target === promptTarget && ['--copy-en', '--copy-zh'].includes(event.command)) {
-      copyPrompt(event.source, promptTarget, event.command);
+      copyPrompt(event.source, event.command);
     }
   }, true);
 } else {
   el('export').addEventListener('click', event => {
     const button = event.target.closest('button[commandfor="rf-prompt-text"]');
-    if (button && !event.defaultPrevented) copyPrompt(button, promptTarget, button.getAttribute('command'));
+    if (button && !event.defaultPrevented) copyPrompt(button, button.getAttribute('command'));
   });
 }
 el('draft-tab').addEventListener('click', () => view('draft'));

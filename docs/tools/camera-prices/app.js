@@ -1,6 +1,7 @@
 import { boolean, choice, snapshotQuery, text } from '../shared/data-query.mjs';
 import { fetchJson } from '../../js/fetch-json.mjs';
-import { copyText, downloadFile } from '../shared/runtime.js';
+import { downloadFile } from '../shared/runtime.js';
+import { createCopyFeedback } from '../shared/copy-feedback.mjs';
 import { MARKETS, currencyFor, historyFor, modelMatch, observations, priceStatus, quoteResult } from './logic.js';
 
 const root = document.querySelector('#camera-tool');
@@ -71,6 +72,10 @@ async function start() {
   const covered = $('#cp-covered-only');
   const quote = $('#cp-quote');
   const list = $('[data-model-list]');
+  const copyButton = $('[data-copy]');
+  const shareFeedback = createCopyFeedback({
+    status: $('[data-copy-status]'), field: $('[data-copy-field]'), copied: t.copied, clearAfter: 2400,
+  });
   const coverage = new Map();
   const coveredInMarket = (item, segment) => {
     if (!coverage.has(segment)) coverage.set(segment, new Set(models.filter((model) => observations(data, model.id, segment).length).map((model) => model.id)));
@@ -317,6 +322,7 @@ async function start() {
   function select(nextModel, nextMarket = market, focus = false) {
     if (!nextModel || !MARKETS.includes(nextMarket)) return;
     if (model !== nextModel || market !== nextMarket) {
+      shareFeedback.reset();
       quote.value = '';
       windowDays = 0;
     }
@@ -364,12 +370,9 @@ async function start() {
     renderHistory(observations(data, model.id, market), false);
   });
   quote.addEventListener('input', () => renderQuote(observations(data, model.id, market).at(-1)));
-  $('[data-copy]').addEventListener('click', async () => {
+  copyButton.addEventListener('click', () => {
     refreshUrl();
-    const output = $('[data-copy-status]');
-    try { await copyText(location.href); output.textContent = t.copied; }
-    catch { output.textContent = t.copyFailed; }
-    $('[data-copy]').title = output.textContent;
+    void shareFeedback.copy(location.href, { button: copyButton });
   });
   $('[data-csv]').addEventListener('click', () => {
     const escape = (value) => `"${String(value ?? '').replaceAll('"', '""')}"`;

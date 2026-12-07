@@ -91,6 +91,10 @@
 .cp-state[data-tone="fresh"] { color: var(--kt-accent); background: var(--kt-tint); }
 .cp-state:is([data-tone="stale"], [data-tone="small"]) { color: var(--cp-warn); background: var(--cp-warn-bg); }
 .cp-icon-button { width: 40px; padding: 0; flex: none; }
+.cp-copy-status:not(:empty), .cp-copy-field:not([hidden]) { margin: .5rem .75rem; }
+.cp-copy-status { color: var(--kt-muted); font-size: .85rem; }
+.cp-copy-field { width: calc(100% - 1.5rem); }
+@media (pointer: coarse) { .cp-icon-button[data-copy] { min-width: 44px; min-height: 44px; } }
 .cp-overview { padding: 13px 18px; border-bottom: 1px solid var(--kt-line); }
 .cp-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 10px 17px; margin: 0; }
 .cp-metrics div { min-width: 0; }

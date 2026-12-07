@@ -43,6 +43,8 @@ html:has(.kt) { color-scheme: light dark; }
 .kt-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 6px 12px; background: var(--kt-panel); border: 1px solid var(--kt-line); border-radius: 5px; color: var(--kt-text); font: inherit; font-size: 14px; }
 .kt-button:enabled:hover { background: var(--kt-tint); border-color: var(--kt-accent); color: var(--kt-accent); }
 .kt-button:disabled { opacity: .58; }
+.kt-copy-icon-done, [data-copied] .kt-copy-icon-idle { display: none; }
+[data-copied] .kt-copy-icon-done { display: inline; }
 .kt-button--primary, .kt-button--primary:enabled:hover { background: var(--kt-accent); border-color: var(--kt-accent); color: var(--kt-bg); }
 .kt-button--primary:enabled:hover { filter: brightness(.94); }
 .kt-status { min-height: 1.55em; color: var(--kt-accent); }

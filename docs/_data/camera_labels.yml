@@ -29,7 +29,7 @@ en:
   ebay: View eBay sold listings
   share: Copy model link
   copied: Model link copied.
-  copyFailed: Link not copied.
+  shareField: Model link
   median: Median sold price
   askingMedian: Median asking price
   middle: Typical range (middle 50%)
@@ -133,7 +133,7 @@ zh:
   ebay: 查看 eBay 已售
   share: 复制机型链接
   copied: 已复制机型链接。
-  copyFailed: 未复制机型链接。
+  shareField: 机型链接
   median: 成交中位价
   askingMedian: 挂牌中位价
   middle: 常见区间（中间 50%）

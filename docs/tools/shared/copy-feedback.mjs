@@ -14,13 +14,20 @@ export function createCopyFeedback({ status, field, reveal = field, copied, manu
   manual ??= defaults.manual;
   let revision = 0;
   let timer;
+  let copiedButton;
   let lastAnnouncement = '';
 
   status.setAttribute('aria-atomic', 'true');
 
+  function clearButton() {
+    copiedButton?.removeAttribute('data-copied');
+    copiedButton = undefined;
+  }
+
   function reset({ manualValue } = {}) {
     revision++;
     clearTimeout(timer);
+    clearButton();
     if (manualValue !== undefined && !reveal.hidden) {
       field.value = manualValue;
       return;
@@ -38,11 +45,12 @@ export function createCopyFeedback({ status, field, reveal = field, copied, manu
     status.textContent = lastAnnouncement;
   }
 
-  async function copy(value) {
+  async function copy(value, { button } = {}) {
     const request = ++revision;
     const previousFocus = doc.activeElement;
     const text = String(value);
     clearTimeout(timer);
+    clearButton();
     try {
       await copyText(text);
     } catch {
@@ -60,6 +68,8 @@ export function createCopyFeedback({ status, field, reveal = field, copied, manu
     if (request !== revision) return;
     reset();
     report('copied', typeof copied === 'function' ? copied(text) : copied);
+    copiedButton = button;
+    copiedButton?.setAttribute('data-copied', '');
     if (clearAfter > 0) timer = setTimeout(reset, clearAfter);
   }
 

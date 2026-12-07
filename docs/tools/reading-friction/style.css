@@ -33,8 +33,6 @@
 .rf-export { border-top: 1px solid var(--kt-line); padding: .65rem 1rem; }
 .rf-copy-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .rf-copy-actions .kt-button { min-block-size: 34px; min-inline-size: 24px; }
-.rf-copy-actions .rf-copied-icon, .rf-copy-actions [data-copied] use:first-child { display: none; }
-.rf-copy-actions [data-copied] .rf-copied-icon { display: inline; }
 .rf-copy-hint { margin: .4rem 0 0; color: var(--kt-muted); font-size: .85rem; }
 .rf-export .rf-copy-feedback { border: 0; padding: 0; }
 .rf-copy-feedback:not(:empty), #rf-manual { margin-top: .5rem; }
@@ -44,7 +42,7 @@
 .rf-count { gap: .35rem; }
 .rf-page { justify-content: center; border-top-style: dashed; }
 .rf-status:not(:empty) { padding: .5rem 1rem; border-top: 1px dashed var(--kt-line); }
-.rf-status[data-error] { color: var(--kt-error); }
+.rf-status[data-error], .rf-copy-feedback[data-copy-state="manual"] { color: var(--kt-error); }
 .rf-icon { width: 34px; height: 34px; display: inline-grid; place-items: center; border-radius: 4px; flex: none; }
 .rf-icon svg { width: 16px; height: 16px; }
 .rf-icon:disabled { opacity: .4; cursor: default; }

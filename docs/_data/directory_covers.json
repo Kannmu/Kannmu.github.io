@@ -81,8 +81,8 @@
       "zh": "ZenMux 余额与模型用量监视器的连接前界面，管理密钥栏为空并提示密钥保存在本地；未显示任何余额。"
     },
     "camera-prices": {
-      "en": "Used Camera Prices showing Fujifilm X100VI median, typical price range, and sales history controls.",
-      "zh": "二手相机价格界面，展示富士 X100VI 中位价、常见价格区间和销售历史控件。"
+      "en": "Fujifilm X100VI price snapshot with the median sold price, typical range, sample size, and a price history chart.",
+      "zh": "富士 X100VI 的二手成交中位价、常见价格区间、样本量和价格历史图。"
     },
     "t-sim": {
       "en": "An active T-Sim replay for Xiandao Intelligent shows the five-minute chart, 09:35 market price, current position, order sizes and buy/sell controls.",
@@ -141,8 +141,8 @@
       "zh": "航班规划器在交互式地球上显示南京至纽约航线"
     },
     "reading-friction": {
-      "en": "Reading Friction annotated sample draft: the phrase “map the drivers reviewed” is highlighted in an English passage.",
-      "zh": "Reading Friction 难读片段标注示例：英文段落中突出显示了 “map the drivers reviewed” 短语。"
+      "en": "Reading Friction highlights “map the drivers reviewed” in a sample and suggests adding “that”; English and Chinese prompt buttons appear below.",
+      "zh": "Reading Friction 高亮示例中的 “map the drivers reviewed” 并建议加上 “that”，下方可复制中英文提示词。"
     },
     "deepseek-prices": {
       "en": "DeepSeek V4.1 Flash 1017 price snapshot with a $0.3475 lowest API estimate via OpenRouter Ambient and the API-prices section beginning below.",

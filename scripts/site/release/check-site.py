@@ -625,7 +625,10 @@ def check_versioned_assets():
         '/css/reading.css': ('/archive/', '/zh/portfolio/', '/zh/privacy/'),
         '/tools/shared/tool-header.css': ('/tools/ai-model-scout/', '/tools/calcflow/zh/', '/tools/pholo/'),
         '/assets/space/css/prose.css': ('/en/genplant/', '/zh/2025/10/26/GenPlant/'),
+        '/tools/camera-prices/style.css': ('/tools/camera-prices/', '/tools/camera-prices/zh/'),
         '/tools/camera-prices/app.js': ('/tools/camera-prices/', '/tools/camera-prices/zh/'),
+        '/tools/reading-friction/style.css': ('/tools/reading-friction/', '/tools/reading-friction/zh/'),
+        '/tools/reading-friction/app.mjs': ('/tools/reading-friction/', '/tools/reading-friction/zh/'),
         '/css/article-archive.css': ('/archive/', '/zh/archive/'),
         '/js/article-archive.mjs': ('/archive/', '/zh/archive/'),
     }
@@ -633,12 +636,14 @@ def check_versioned_assets():
         doc = document(ORIGIN + route)
         require(doc and doc.early_locale and doc.site_language_links == 1,
                 f'Missing pre-render language switch runtime on {route}')
+    copy_feedback_entries = {'/tools/camera-prices/app.js', '/tools/reading-friction/app.mjs'}
     for path, routes in examples.items():
-        asset = output(path)
-        if not asset.is_file():
-            require(False, f'Missing versioned asset: {path}')
+        paths = (path, '/tools/shared/copy-feedback.mjs') if path in copy_feedback_entries else (path,)
+        assets = [output(name) for name in paths]
+        if not all(asset.is_file() for asset in assets):
+            require(False, f'Missing versioned assets for {path}: {", ".join(name for name, asset in zip(paths, assets) if not asset.is_file())}')
             continue
-        content = asset.read_bytes().replace(b'\r\n', b'\n')
+        content = b'\0'.join(asset.read_bytes().replace(b'\r\n', b'\n') for asset in assets)
         versioned = f'{path}?v={sha256(content).hexdigest()[:12]}'
         for route in routes:
             doc = document(ORIGIN + route)

@@ -69,8 +69,10 @@
           <h2 id="cp-model-name">{{ initial_label | escape }}</h2>
           <p class="cp-state" data-state data-tone="{% if tool_zh %}archived{% else %}fresh{% endif %}">{% if tool_zh %}{{ labels.archived | escape }}{% else %}{{ labels.fresh | escape }}{% endif %}</p>
         </div>
-        <button class="kt-button cp-icon-button" data-copy type="button" title="{{ labels.share | escape }}" aria-label="{{ labels.share | escape }}" data-interactive hidden><svg aria-hidden="true"><use href="{{ icons }}#copy"></use></svg></button>
+        <button class="kt-button cp-icon-button" data-copy type="button" title="{{ labels.share | escape }}" aria-label="{{ labels.share | escape }}" data-interactive hidden>{% include copy-feedback-icon.html %}</button>
       </header>
+      <p class="cp-copy-status" role="status" data-copy-status></p>
+      <input class="kt-field cp-copy-field" aria-label="{{ labels.shareField | escape }}" type="url" readonly hidden data-copy-field>
 
       <div class="cp-overview">
         <dl class="cp-metrics" data-metrics>
@@ -140,7 +142,6 @@
       {%- endfor -%}
     {%- endfor -%}
   </div>
-  <p class="kt-visually-hidden" aria-live="polite" data-copy-status></p>
 </div>
 
 <section class="cp-secondary">

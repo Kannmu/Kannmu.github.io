@@ -34,8 +34,8 @@
     </div>
     <div id="rf-export" class="rf-export" hidden>
       <div class="rf-copy-actions" role="group" aria-label="{{ c.promptGroup }}" aria-describedby="rf-copy-hint">
-        <button type="button" id="rf-prompt-en" class="kt-button" command="--copy-en" commandfor="rf-prompt-text" lang="en"><svg aria-hidden="true"><use href="{{ icons }}#copy"></use><use href="{{ icons }}#check" class="rf-copied-icon"></use></svg>{{ c.copyEnglish }}</button>
-        <button type="button" id="rf-prompt-zh" class="kt-button" command="--copy-zh" commandfor="rf-prompt-text" lang="zh-CN"><svg aria-hidden="true"><use href="{{ icons }}#copy"></use><use href="{{ icons }}#check" class="rf-copied-icon"></use></svg>{{ c.copyChinese }}</button>
+        <button type="button" id="rf-prompt-en" class="kt-button" command="--copy-en" commandfor="rf-prompt-text" lang="en">{% include copy-feedback-icon.html %}{{ c.copyEnglish }}</button>
+        <button type="button" id="rf-prompt-zh" class="kt-button" command="--copy-zh" commandfor="rf-prompt-text" lang="zh-CN">{% include copy-feedback-icon.html %}{{ c.copyChinese }}</button>
       </div>
       <p class="rf-copy-hint" id="rf-copy-hint">{{ c.promptHint | escape }}</p>
       <div id="rf-copy-feedback" class="rf-status rf-copy-feedback" role="status"></div>

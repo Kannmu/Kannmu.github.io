@@ -53,6 +53,8 @@ try {
   const copyEn = page.getByRole('button', { name: 'Copy English prompt' });
   await copyEn.focus(); await page.keyboard.press('Enter');
   await page.waitForFunction(() => /Prompt copied/.test(document.querySelector('#rf-copy-feedback').textContent));
+  assert.equal(await copyEn.getAttribute('data-copied'), '');
+  assert.ok(requests.some(r => /\/tools\/shared\/copy-feedback\.mjs\?v=[0-9a-f]{12}$/.test(r.url)));
   const en = await clipboard(page);
   assert.match(en, /^\| Exact passage \| Pattern \| Reason \| Suggested edit \|$/m);
   assert.match(en, /^\| strong rain \| Awkward word pairing \|/m);
@@ -60,6 +62,7 @@ try {
   assert.doesNotMatch(en, /Line:column|## Original draft|The school bus route map needs an update/);
   await page.getByRole('button', { name: '复制中文提示词' }).click();
   await page.waitForFunction(() => document.querySelector('#rf-prompt-zh').hasAttribute('data-copied'));
+  assert.equal(await copyEn.getAttribute('data-copied'), null);
   const zhPrompt = await clipboard(page);
   assert.match(zhPrompt, /^\| 原文片段 \| 类型 \| 原因 \| 修改方向 \|$/m);
   assert.match(zhPrompt, /^\| strong rain \| 生硬的词语搭配 \|/m);
@@ -109,7 +112,12 @@ try {
   const mobile = await browser.newContext({ viewport: { width: 375, height: 812 }, colorScheme: 'dark', isMobile: true, hasTouch: true });
   await mobile.addInitScript(() => {
     Reflect.deleteProperty(window, 'CommandEvent');
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('Denied')) } });
+    window.denyCopy = null;
+    Object.defineProperty(navigator, 'clipboard', { value: {
+      writeText: () => window.delayCopy
+        ? new Promise((resolve, reject) => { window.denyCopy = () => reject(new Error('Denied')); })
+        : Promise.reject(new Error('Denied')),
+    } });
   });
   const zh = await mobile.newPage(); zh.on('pageerror', err => errors.push(err.message));
   await zh.goto(new URL('zh/', base).href); await fits(zh);
@@ -137,8 +145,26 @@ try {
   assert.match(await zh.locator('#rf-copy-feedback').textContent(), /无法自动复制/);
   const manual = zh.locator('#rf-prompt-text');
   assert.equal(await manual.inputValue(), zhPrompt);
+  assert.equal(await manual.getAttribute('lang'), 'zh-CN');
   assert.equal(await manual.evaluate(e => e.selectionEnd - e.selectionStart), zhPrompt.length);
-  await zh.locator('#rf-draft-tab').click(); await zh.locator('#rf-file').setInputFiles(file('notes.text', 'Please calendar the review.'));
+  assert.ok(await manual.evaluate(e => e === document.activeElement));
+
+  await zh.evaluate(() => { window.delayCopy = true; });
+  await zh.locator('#rf-prompt-en').click();
+  await zh.locator('#rf-review-tab').focus();
+  await zh.evaluate(() => window.denyCopy());
+  await zh.locator('#rf-manual').waitFor({ state: 'visible' });
+  assert.equal(await manual.inputValue(), en);
+  assert.equal(await manual.getAttribute('lang'), 'en');
+  assert.ok(await zh.locator('#rf-review-tab').evaluate(e => e === document.activeElement));
+
+  await zh.locator('#rf-prompt-zh').click();
+  await zh.locator('#rf-draft-tab').click();
+  await zh.evaluate(() => window.denyCopy());
+  assert.ok(await zh.locator('#rf-manual').isHidden());
+  assert.equal(await manual.inputValue(), '');
+  assert.equal(await zh.locator('#rf-copy-feedback').textContent(), '');
+  await zh.locator('#rf-file').setInputFiles(file('notes.text', 'Please calendar the review.'));
   await visibleReview(zh); assert.equal(await zh.locator('#rf-quote').textContent(), 'calendar');
   await submit(zh, '这份报告希望解释原因。');
   assert.equal(await zh.locator('#rf-preview mark').count(), 0);

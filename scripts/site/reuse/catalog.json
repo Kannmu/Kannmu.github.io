@@ -37,9 +37,9 @@
   {
     "id": "copy-feedback", "kind": "component", "summary": "可访问的复制状态与权限拒绝后的手动复制。",
     "keywords": ["clipboard", "copy", "剪贴板", "复制链接", "手动复制", "status", "aria-live"],
-    "source": ["docs/tools/shared/copy-feedback.mjs"],
-    "usage": "createCopyFeedback({ status, field, reveal, copied, manual })；提供常驻 role=status 和初始隐藏的具名 readonly 文本框，状态变化时 reset()。",
-    "examples": ["docs/tools/rmb-trip-fx/app.mjs", "docs/tools/china-holiday-planner/app.mjs"], "tests": ["scripts/tools/shared/tool-feedback-smoke.py"]
+    "source": ["docs/tools/shared/copy-feedback.mjs", "docs/_includes/copy-feedback-icon.html"],
+    "usage": "createCopyFeedback({ status, field, reveal, copied, manual, clearAfter })；提供常驻 role=status 和初始隐藏的具名 readonly 文本框，状态变化时 reset()。有成功图标时在按钮内 include copy-feedback-icon.html（样式由 tool.css 提供），调用 copy(value, { button })，组件负责设置并清除 data-copied。",
+    "examples": ["docs/tools/rmb-trip-fx/app.mjs", "docs/tools/camera-prices/app.js", "docs/tools/reading-friction/app.mjs"], "tests": ["scripts/site/reuse/copy-feedback.test.mjs", "scripts/tools/shared/tool-feedback-smoke.py", "scripts/tools/reading-friction/smoke.mjs"]
   },
   {
     "id": "dialog-close", "kind": "component", "summary": "带无障碍名称的原生 dialog 关闭按钮。",

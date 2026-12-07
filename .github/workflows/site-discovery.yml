@@ -78,6 +78,9 @@ jobs:
           select_check reuse_browser scripts/site/shell/guide-smoke.py scripts/tools/shared/tool-feedback-smoke.py \
             docs/_includes/static-tools/shells docs/_includes/tool-guide-assets.html docs/_includes/tool-guide.html \
             docs/tools/shared/tool-guide.css docs/_data/tool_guides.yml docs/js/site.js docs/tools/shared/runtime.js \
+            docs/tools/shared/copy-feedback.mjs docs/tools/shared/tool.css docs/_includes/copy-feedback-icon.html \
+            docs/tools/camera-prices/app.js docs/tools/camera-prices/style.css ':(glob)docs/tools/camera-prices/**/index.html' \
+            docs/_includes/camera-prices.html docs/_data/camera_labels.yml \
             docs/_includes/site-content/about.html docs/_includes/site-content/about-copy.html
           echo "compare=$compare" >> "$GITHUB_OUTPUT"
       - name: Reject unresolved Git merge markers
@@ -174,7 +177,7 @@ jobs:
           fi
           if [[ "$REUSE_BROWSER" == true && "$FULL_BROWSER" != true ]]; then
             python -B scripts/site/shell/guide-smoke.py "$origin" --legacy-assets-only
-            python -B scripts/tools/shared/tool-feedback-smoke.py "$origin" --channel chromium --about-only
+            python -B scripts/tools/shared/tool-feedback-smoke.py "$origin" --channel chromium
           fi
           if [[ "$FULL_BROWSER" == true ]]; then
             python -B scripts/site/shell/guide-smoke.py "$origin"

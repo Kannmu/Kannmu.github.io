@@ -223,6 +223,32 @@ def check_tools(page, base, lang, mobile):
     expect(field).to_be_hidden()
     assert link_contains(amount='950', keep='1')(share.get_attribute('href'))
 
+    with page.expect_response(re.compile(r'/tools/shared/copy-feedback\.mjs\?v=[0-9a-f]{12}$')) as module:
+        open_tool(page, base, 'camera-prices', lang, '?market=us-sold&model=fujifilm-x100vi&keep=1')
+    assert module.value.ok and module.value.headers['content-type'].startswith('text/javascript')
+    button, status, field = locate('[data-copy]'), locate('[data-copy-status]'), locate('[data-copy-field]')
+    check_copy(page, button, status, field, link_contains(model='fujifilm-x100vi', market='us-sold', keep='1'),
+               '已复制机型链接。' if zh else 'Model link copied.', fallback, mode, mobile)
+    expect(button).to_have_attribute('data-copied', '')
+    assert button.locator('.kt-copy-icon-idle').evaluate('(node) => getComputedStyle(node).display') == 'none'
+    assert button.locator('.kt-copy-icon-done').evaluate('(node) => getComputedStyle(node).display') != 'none'
+    expect(status).to_be_empty(timeout=4000)
+    assert button.get_attribute('data-copied') is None
+    expect(button).to_be_focused()
+
+    page.evaluate('copyMode = "delayed"')
+    button.press('Enter')
+    archive = locate('[data-market="cn-archive"]')
+    archive.press('Enter')
+    page.evaluate('async () => { rejectCopy(); await Promise.resolve(); await Promise.resolve(); }')
+    expect(archive).to_be_focused()
+    expect(field).to_be_hidden()
+    expect(status).to_be_empty()
+    page.evaluate('copyMode = "denied"')
+    button.press('Enter')
+    expect(field).to_be_visible()
+    assert link_contains(model='fujifilm-x100vi', market='cn-archive', keep='1')(field.input_value())
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -249,7 +275,7 @@ def main():
                 context.add_init_script(script=f'({CLIPBOARD})()')
                 check_tools(context.new_page(), base, lang, mobile)
                 context.close()
-                print(f'{lang} {"320px touch/dark" if mobile else "1440px keyboard/light"}: 6 tools passed')
+                print(f'{lang} {"320px touch/dark" if mobile else "1440px keyboard/light"}: 7 tools passed')
         browser.close()
 
 
