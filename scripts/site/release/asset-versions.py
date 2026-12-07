@@ -81,7 +81,7 @@ ASSETS = {
         CASTLE_ENTRY.relative_to(DOCS).as_posix(),
         GAME_INPUT.relative_to(DOCS).as_posix(),
         GAME_CAPTURE,
-        'games/shared/world-hash.mjs',
+        'games/shared/world-hash.mjs', 'tools/shared/copy-feedback.mjs',
         '_layouts/standalone-game.html', '_includes/module-fingerprints.html',
         *(p.relative_to(DOCS).as_posix() for p in
           sorted(CASTLE.rglob('*'), key=lambda p: p.as_posix())

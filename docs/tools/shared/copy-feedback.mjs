@@ -49,7 +49,7 @@ export function createCopyFeedback({ status, field, reveal = field, copied, manu
     status.textContent = lastAnnouncement;
   }
 
-  async function copy(value, { button, updateTitle = false } = {}) {
+  async function copy(value, { button, updateTitle = false, retainManual = false } = {}) {
     const request = ++revision;
     const previousFocus = doc.activeElement;
     const text = String(value);
@@ -70,7 +70,7 @@ export function createCopyFeedback({ status, field, reveal = field, copied, manu
       return;
     }
     if (request !== revision) return;
-    reset();
+    reset({ manualValue: retainManual ? text : undefined });
     const message = typeof copied === 'function' ? copied(text) : copied;
     report('copied', message);
     copiedButton = button;

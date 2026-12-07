@@ -16,13 +16,28 @@ MODES = ('lit clay zebra normals cells depth parts solids facing overlap atlas m
          'variants sockets density degree steps ray-end albedo roughness emission occlusion direct '
          'indirect specular shadow reconstruct').split()
 LIVE_TIMEOUT = 90000
+COPY_HELPER = 'tools/shared/copy-feedback.mjs'
 CURSOR_AND_CLIPBOARD_GUARD = """
 globalThis.castleLockCalls = 0;
+globalThis.castleCopyCalls = [];
+const addListener = EventTarget.prototype.addEventListener;
+EventTarget.prototype.addEventListener = function(type, callback, options) {
+  if (type !== 'click' || this.id !== 'debug-copy') return addListener.call(this, type, callback, options);
+  return addListener.call(this, type, function(event) {
+    globalThis.castleCopyInClick = event.isTrusted;
+    try { return callback.call(this, event); }
+    finally { globalThis.castleCopyInClick = false; }
+  }, options);
+};
 Object.defineProperty(Element.prototype, 'requestPointerLock', {value() {
   castleLockCalls++;
   return Promise.reject(new DOMException('Pointer lock blocked in test', 'NotAllowedError'));
 }});
 Object.defineProperty(navigator, 'clipboard', {value: {async writeText(text) {
+  castleCopyCalls.push(Boolean(globalThis.castleCopyInClick));
+  if (globalThis.castleDeferClipboard) await new Promise((resolve, reject) => {
+    globalThis.castleRejectClipboard = reject;
+  });
   if (globalThis.castleDenyClipboard) throw new DOMException('Clipboard blocked in test', 'NotAllowedError');
   globalThis.castleClipboard = text;
 }}});
@@ -174,9 +189,10 @@ def check_capture_imports(page, root, entry):
     fingerprint = parse_qs(urlsplit(entry).query).get('v', [''])[0]
     assert re.fullmatch(r'[0-9a-f]{12}', fingerprint), entry
     paths = [root + 'sdf-game.js', root + 'capture-frame.js', root.removesuffix('infinite-castle/') + 'shared/frame-capture.mjs']
+    runtime_paths = paths + [root + 'debug-ui.js', root.removesuffix('games/infinite-castle/') + COPY_HELPER]
     import_map = page.locator('script[type="importmap"]')
     expect(import_map).to_have_count(1)
-    assert json.loads(import_map.text_content())['imports'] == {urlsplit(path).path: f'{urlsplit(path).path}?v={fingerprint}' for path in paths}
+    assert json.loads(import_map.text_content())['imports'] == {urlsplit(path).path: f'{urlsplit(path).path}?v={fingerprint}' for path in runtime_paths}
     assert import_map.evaluate("map => Boolean(map.compareDocumentPosition(document.querySelector('script[type=module][src]')) & Node.DOCUMENT_POSITION_FOLLOWING)")
     return [f'{path}?v={fingerprint}' for path in paths]
 
@@ -301,36 +317,69 @@ def copy_debug(page, *, timeout=10000):
     expect(copy).to_be_enabled(timeout=timeout)
     copy.click(timeout=timeout)
     page.wait_for_function("typeof globalThis.castleClipboard === 'string'", timeout=timeout)
+    assert page.evaluate('castleCopyCalls.at(-1) === true'), 'Copy did not reach the clipboard during the trusted click'
     return json.loads(page.evaluate('globalThis.castleClipboard'))
 
 
-def check_debug_controls(page):
+def check_debug_controls(page, held):
     canvas, toggle = page.locator('#city'), page.locator('#debug-toggle')
+    button, status = page.locator('#debug-copy'), page.locator('#debug-status')
+    words = json.loads(page.locator('#words').text_content())['debug']['status']
     check_debug_open(page, False)
     expect(toggle).to_have_role('button')
     expect(toggle).to_have_attribute('aria-controls', 'debug-panel')
     canvas.press('g')
     check_debug_open(page, True)
     check_panel_fit(page)
-    expect(page.locator('#debug-copy')).to_be_disabled()
+    expect(button).to_be_disabled()
     canvas.press('o')
+    expect(status).to_have_text(words['miss'])
+    expect(button).to_be_disabled()
+    assert len(held) == 1 and not page.evaluate('castleCopyCalls.length'), held
+    held.pop().continue_()
     data = copy_debug(page)
     assert (data['version'], data['seed'], data['view']) == (1, 'latest-seed', 'lit'), data
     assert {'model', 'world', 'render'} <= data.keys(), data
     assert page.evaluate('castleSmoke.at(-1).samples') == 1, 'O did not request exactly one sample'
-    expect(page.locator('#debug-status')).to_contain_text(re.compile(r'\S'))
-    expect(page.locator('#debug-report')).to_be_hidden()
-    page.evaluate('globalThis.castleDenyClipboard = true')
-    page.locator('#debug-copy').click()
+    expect(status).to_have_text(words['copied'])
     fallback = page.locator('#debug-report')
+    expect(fallback).to_be_hidden()
+    page.evaluate('globalThis.castleDenyClipboard = true')
+    button.press('Enter')
     expect(fallback).to_be_visible()
-    assert json.loads(fallback.input_value()) == data
-    canvas.press('g')
+    expect(fallback).to_be_focused()
+    expect(status).to_have_text(words['copyFallback'])
+    assert fallback.input_value() == page.evaluate('castleClipboard') and json.loads(fallback.input_value()) == data
+    assert fallback.evaluate('field => field.selectionStart === 0 && field.selectionEnd === field.value.length')
+    page.evaluate('globalThis.castleDenyClipboard = false')
+    assert copy_debug(page) == data
+    expect(fallback).to_be_visible()
+
+    page.evaluate('globalThis.castleDeferClipboard = true')
+    button.press('Enter')
+    canvas.press('o')
+    expect(status).to_have_text(words['miss'])
+    expect(fallback).to_be_hidden()
+    page.evaluate('async () => { castleRejectClipboard(new Error("Denied")); await Promise.resolve(); }')
+    expect(fallback).to_be_hidden()
+    expect(status).to_have_text(words['miss'])
+
+    button.press('Enter')
+    toggle.focus()
+    page.evaluate('async () => { castleRejectClipboard(new Error("Denied")); await Promise.resolve(); }')
+    expect(status).to_have_text(words['copyFallback'])
+    expect(fallback).to_be_visible()
+    expect(toggle).to_be_focused()
+    fallback.focus()
+    page.evaluate('document.querySelector("#debug-toggle").click()')
     check_debug_open(page, False)
+    expect(toggle).to_be_focused()
     toggle.press('Enter')
     check_debug_open(page, True)
+    expect(fallback).to_be_visible()
     toggle.press('Enter')
     check_debug_open(page, False)
+    page.evaluate('globalThis.castleDeferClipboard = false')
     session(page, 'playing')
 
 
@@ -384,6 +433,9 @@ def check_native_worker(page, root):
 
 
 def check_controlled_session(page, root):
+    copy_requests, held = [], []
+    page.on('request', lambda request: copy_requests.append(request.url) if COPY_HELPER in request.url else None)
+    page.route(re.compile(r'/' + re.escape(COPY_HELPER) + r'(?:\?|$)'), lambda route: held.append(route))
     open_entry(page, root, well=True, seed='cold-start')
     page.wait_for_function('globalThis.castleSmoke?.length === 1')
     # Request and evaluate the unmodified graph as well as running the app with
@@ -412,7 +464,10 @@ def check_controlled_session(page, root):
     assert page.evaluate('castleSmoke.length === 2 && castleSmoke[1].players === 1')
     check_controls(page)
     check_view_controls(page)
-    check_debug_controls(page)
+    assert not copy_requests, 'ordinary title/gameplay must not fetch clipboard feedback'
+    check_debug_controls(page, held)
+    runtime = urlsplit(page.locator('script[type=module][src*="/infinite-castle/app.js"]').get_attribute('src')).query
+    assert len(copy_requests) == 1 and urlsplit(copy_requests[0]).query == runtime, copy_requests
     check_browser_capture(page)
     page.locator('#performance summary').click()
     expect(page.locator('#performance code')).to_contain_text(re.compile(r'\bCPU\b'))
@@ -476,6 +531,10 @@ def check_mobile(page, root):
     data = copy_debug(page)
     assert (data['seed'], data['view']) == ('lantern-court', 'clay'), data
     assert page.evaluate('castleSmoke[0].samples') == 1, 'a tap should not double-sample'
+    page.evaluate('globalThis.castleDenyClipboard = true')
+    page.locator('#debug-copy').tap()
+    expect(page.locator('#debug-status')).to_have_text(json.loads(page.locator('#words').text_content())['debug']['status']['copyFallback'])
+    assert json.loads(page.locator('#debug-report').input_value()) == data
     check_panel_fit(page)
     page.locator('#debug-world summary').tap()
     expect(page.locator('#debug-world table td[data-state]')).to_have_count(49)
@@ -636,6 +695,32 @@ def check_short_landscape(page, root):
         assert title.bounding_box()['height'] > page.viewport_size['height'], language
 
 
+def check_copy_unavailable(page, root):
+    blocked = []
+
+    def block(route):
+        blocked.append(route.request.url)
+        route.abort()
+
+    page.route(re.compile(r'/' + re.escape(COPY_HELPER) + r'\?v='), block)
+    open_entry(page, root, debug=True)
+    page.wait_for_function('globalThis.castleSmoke?.length === 1')
+    page.evaluate('castleSmoke[0].ready()')
+    preview(page)
+    page.locator('#enter').click()
+    session(page, 'playing')
+    page.locator('#debug-sample').press('Enter')
+    copy = page.locator('#debug-copy')
+    expect(copy).to_be_enabled()
+    copy.press('Enter')
+    field = page.locator('#debug-report')
+    expect(field).to_be_visible()
+    expect(field).to_be_focused()
+    assert json.loads(field.input_value())['seed'] == 'lantern-court'
+    assert len(blocked) == 1 and not page.evaluate('castleCopyCalls.length'), blocked
+    session(page, 'playing')
+
+
 def run_page(browser, root, check, *, live=False, **settings):
     context = browser.new_context(service_workers='block', reduced_motion='reduce', **settings)
     context.add_init_script(CURSOR_AND_CLIPBOARD_GUARD + (PRESENTATION_PROBE if live else ''))
@@ -691,6 +776,7 @@ def check_capture_cache(browser, root):
         assert result['frames'] == [['clay.png', 'image/png', [137, 80, 78, 71, 13, 10, 26, 10]]]
         for url in (engine, capture, shared):
             assert requests.count(url) == 1 and url.split('?')[0] not in requests, requests
+        assert not any(COPY_HELPER in url for url in requests), requests
         assert page.evaluate('document.pointerLockElement === null && castleLockCalls === 0')
 
 
@@ -710,6 +796,7 @@ def main():
             check_capture_cache(browser, root)
         else:
             run_page(browser, root, check_controlled_session, viewport={'width': 1000, 'height': 720})
+            run_page(browser, root, check_copy_unavailable, viewport={'width': 1000, 'height': 720})
             run_page(browser, root, check_mobile, viewport={'width': 390, 'height': 844},
                      is_mobile=True, has_touch=True, device_scale_factor=3)
             run_page(browser, root, check_short_landscape, viewport={'width': 568, 'height': 320},

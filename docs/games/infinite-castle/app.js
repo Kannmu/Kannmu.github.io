@@ -5,7 +5,6 @@ import { CastlePerformanceHud } from './performance-hud.js';
 import { CastleDebugHud } from './debug-ui.js';
 import { createGame } from './sdf-game.js';
 import { INSPECTION, inspectionNames, parseInspection } from './sdf-inspection.js';
-import { copyText } from '../../tools/shared/runtime.js';
 import { installCaptureUi } from './capture-ui.js';
 
 const $ = id => document.getElementById(id);
@@ -29,7 +28,7 @@ firstReady?.promise.catch(() => {}); // The caller may attach after an early sta
 let capturing = false, displayedPose;
 let inspection = parseInspection(params.get('inspect'));
 let debugOpen = params.get('debug') === '1';
-let report, sampling, lastDebugReadout = -Infinity;
+let sampling, lastDebugReadout = -Infinity;
 const previewInterval = coarse ? 50 : 34;
 const listeners = new AbortController();
 const listen = (target, type, fn, options) => target.addEventListener(type, fn, { ...options, signal: listeners.signal });
@@ -104,6 +103,7 @@ function setInspection(next) {
 function setDebugOpen(open) {
   if (debugOpen === open || (capturing && !open)) return;
   debugOpen = open;
+  if (open) debugHud.prepareCopy();
   debugHud.setOpen(open);
   if (open) {
     nav.cancel(); // Release native mouse look so the panel can be used without pausing.
@@ -118,7 +118,7 @@ function setDebugOpen(open) {
 }
 
 function clearDebugSample() {
-  report = sampling = null;
+  sampling = null;
   debugHud.setSample(null);
   debugHud.setStatus(null);
   lastDebugReadout = -Infinity;
@@ -133,29 +133,13 @@ async function sampleDebug() {
   try {
     const snapshot = await active.sampleDebug();
     if (sampling !== request) return;
-    report = { version: 1, seed, entry: wellEntry ? 'well' : 'default', ...snapshot };
-    debugHud.setSample(report);
+    debugHud.setSample({ version: 1, seed, entry: wellEntry ? 'well' : 'default', ...snapshot });
     debugHud.setStatus(snapshot.model.termination === 'hit' ? 'sampled' : 'miss');
   } catch (error) {
     if (sampling !== request) return;
     console.warn('Infinite Castle probe:', error);
     debugHud.setStatus('unavailable');
   } finally { if (sampling === request) sampling = null; }
-}
-
-async function copyDebug() {
-  const captured = report;
-  if (!captured) return;
-  const text = JSON.stringify(captured, null, 2);
-  try {
-    await copyText(text);
-    if (report !== captured) return;
-    debugHud.setStatus('copied');
-  } catch {
-    if (report !== captured) return;
-    debugHud.showReport(text);
-    debugHud.setStatus('copyFallback');
-  }
 }
 
 function viewPose({ x, y, z, yaw, pitch }) {
@@ -528,10 +512,11 @@ actionButton($('resume'), () => resume(true));
 listen($('return-title'), 'click', setTitle);
 listen(pauseMenu, 'close', () => { if (!pauseMenu.open && session === 'paused') resume(false); });
 debugHud.setView(inspection);
+if (debugOpen) debugHud.prepareCopy();
 debugHud.setOpen(debugOpen);
 actionButton($('debug-toggle'), () => setDebugOpen(!debugOpen));
 listen($('debug-sample'), 'click', () => void sampleDebug());
-listen($('debug-copy'), 'click', () => void copyDebug());
+listen($('debug-copy'), 'click', () => debugHud.copyReport());
 installCaptureUi(root, words.debug.capture, captureViews, { getPose: currentCapturePose, signal: listeners.signal });
 if (automation) globalThis.castleCapture = Object.freeze({
   version: 1,

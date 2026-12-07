@@ -136,3 +136,29 @@ test('localizes a temporary tooltip without changing the accessible name', async
   assert.equal(doc.activeElement, field);
   reset();
 });
+
+test('can keep a previously revealed report after successful copy without opening a new field', async t => {
+  const { writes, doc, status, first, field, reveal, copy, reset } = fixture(t);
+  first.focus();
+  const initial = copy('Sample', { retainManual: true });
+  writes[0].resolve();
+  await initial;
+  assert.equal(reveal.hidden, true);
+
+  const denied = copy('Sample', { retainManual: true });
+  writes[1].reject(new Error('Denied'));
+  await denied;
+  assert.equal(reveal.hidden, false);
+  assert.equal(doc.activeElement, field);
+  assert.equal(field.value, 'Sample');
+
+  const retry = copy('Sample', { retainManual: true });
+  writes[2].resolve();
+  await retry;
+  assert.equal(reveal.hidden, false);
+  assert.equal(doc.activeElement, field);
+  assert.equal(field.value, 'Sample');
+  assert.equal(status.dataset.copyState, 'copied');
+  reset();
+  assert.equal(reveal.hidden, true);
+});

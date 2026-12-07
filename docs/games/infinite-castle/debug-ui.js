@@ -40,6 +40,36 @@ export class CastleDebugHud {
     if (open) this.updateLive();
   }
 
+  prepareCopy() {
+    if (this.copySetup) return;
+    this.copyPending = true;
+    // Load in the background when Debug opens, never from the activation handler.
+    this.copySetup = import('../../tools/shared/copy-feedback.mjs').then(({ createCopyFeedback }) => {
+      this.copyFeedback = createCopyFeedback({
+        status: this.status, field: this.report, reveal: this.report.parentElement,
+        copied: this.words.status.copied, manual: this.words.status.copyFallback,
+      });
+      this.report.hidden = false; // The wrapper now controls the whole disclosure.
+    }).catch(() => {
+      // A blocked module still leaves the sampled JSON available for manual copy.
+    }).finally(() => {
+      this.copyPending = false;
+      this.syncButtons();
+    });
+    this.syncButtons();
+  }
+
+  copyReport() {
+    if (this.copyButton.disabled || !this.lastSample) return;
+    const text = JSON.stringify(this.lastSample, null, 2);
+    if (this.copyFeedback) {
+      void this.copyFeedback.copy(text, { retainManual: true });
+    } else {
+      this.showReport(text);
+      this.setStatus('copyFallback');
+    }
+  }
+
   setView(view) {
     view = parseInspection(view);
     this.inspect.value = view;
@@ -71,6 +101,8 @@ export class CastleDebugHud {
   }
 
   setStatus(key) {
+    if (key === 'sampling') this.copyFeedback?.reset({ manualValue: this.report.value });
+    delete this.status.dataset.copyState;
     this.status.textContent = this.words.status[key] ?? '';
     this.sampling = key === 'sampling';
     this.syncButtons();
@@ -78,7 +110,14 @@ export class CastleDebugHud {
 
   showReport(text) {
     const hide = text == null;
-    if (hide && this.document.activeElement === this.report) (this.copyButton.disabled ? this.sampleButton : this.copyButton).focus();
+    if (hide && this.document.activeElement === this.report) {
+      const target = !this.copyButton.disabled ? this.copyButton : !this.sampleButton.disabled ? this.sampleButton : this.toggle;
+      target.focus();
+    }
+    if (hide && this.copyFeedback) {
+      this.copyFeedback.reset();
+      return;
+    }
     this.report.value = text ?? '';
     this.report.hidden = hide;
     this.report.parentElement.hidden = hide;
@@ -90,7 +129,7 @@ export class CastleDebugHud {
 
   syncButtons() {
     this.sampleButton.disabled = !!this.sampling;
-    this.copyButton.disabled = !!this.sampling || !this.lastSample;
+    this.copyButton.disabled = !!this.sampling || !!this.copyPending || !this.lastSample;
   }
 
   node(tag, content, className) {
