@@ -3,6 +3,7 @@ import { mkdir, open, readFile, rename, unlink } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { isDeepStrictEqual } from 'node:util';
+import { isValidCivilDate as isDate } from '../../../docs/tools/shared/civil-date.mjs';
 
 export const isToolId = (value) => typeof value === 'string' && value.length <= 64 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
 const fieldKey = /^(?!constructor$|prototype$)[a-z][a-z0-9]*(?:[_-][a-z0-9]+)*$/;
@@ -47,12 +48,6 @@ function list(value, path, min, max, visit) {
 function addUnique(seen, value, path) {
   requireValue(!seen.has(value), path, 'duplicate value');
   seen.add(value);
-}
-
-function isDate(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return Number.isFinite(+date) && date.toISOString().slice(0, 10) === value;
 }
 
 function isUtc(value) {

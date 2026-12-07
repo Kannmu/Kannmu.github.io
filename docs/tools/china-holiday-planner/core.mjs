@@ -1,11 +1,11 @@
+import { parseCivilDateUtc } from '../shared/civil-date.mjs';
+
 export const TIME_ZONE = 'Asia/Shanghai';
 export const DEFAULT_BUDGET = 3;
 export const DAY_MS = 86_400_000;
 
 export function dayNumber(iso) {
-  if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return NaN;
-  const epoch = Date.parse(`${iso}T00:00:00Z`);
-  return Number.isFinite(epoch) && new Date(epoch).toISOString().slice(0, 10) === iso ? epoch / DAY_MS : NaN;
+  return parseCivilDateUtc(iso) / DAY_MS;
 }
 
 export function isoDate(day) {

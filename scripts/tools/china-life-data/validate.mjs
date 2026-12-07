@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { lstatSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isValidCivilDate as date } from '../../../docs/tools/shared/civil-date.mjs';
 import { readJson } from '../catalog.mjs';
 
 const workspace = fileURLToPath(new URL('../../../', import.meta.url));
@@ -16,8 +17,6 @@ const metId = 'met-chinese-art';
 const metDir = `docs/tools/${metId}`;
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const text = (value) => typeof value === 'string' && value.trim().length > 0;
-const date = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
-  && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
 const rows = (value) => Array.isArray(value) && value.length > 0;
 const positiveInt = (value) => Number.isSafeInteger(value) && value > 0;
 function httpsUrl(value) {

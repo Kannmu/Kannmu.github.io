@@ -633,6 +633,8 @@ def check_versioned_assets():
         '/tools/kannmu-culling/app.mjs': ('/tools/kannmu-culling/', '/tools/kannmu-culling/zh/'),
         '/tools/oa-journal-finder/app.mjs': ('/tools/oa-journal-finder/', '/tools/oa-journal-finder/zh/'),
         '/tools/journal-apc-compare/app.mjs': ('/tools/journal-apc-compare/', '/tools/journal-apc-compare/zh/'),
+        '/tools/china-holiday-planner/app.mjs': ('/tools/china-holiday-planner/', '/tools/china-holiday-planner/zh/'),
+        '/tools/china-photo-light/app.mjs': ('/tools/china-photo-light/', '/tools/china-photo-light/zh/'),
         '/css/article-archive.css': ('/archive/', '/zh/archive/'),
         '/js/article-archive.mjs': ('/archive/', '/zh/archive/'),
     }
@@ -647,6 +649,9 @@ def check_versioned_assets():
         groups[path] = (path, '/tools/shared/copy-feedback.mjs')
     groups['/tools/camera-prices/app.js'] += ('/tools/shared/csv-export.mjs', '/js/fetch-json.mjs')
     groups['/tools/livecrop/app.mjs'] = ('/tools/livecrop/app.mjs', '/tools/shared/file-intake.mjs')
+    for slug, core in (('china-holiday-planner', 'core.mjs'), ('china-photo-light', 'light.mjs')):
+        entry = f'/tools/{slug}/app.mjs'
+        groups[entry] = (entry, f'/tools/{slug}/{core}', '/tools/shared/civil-date.mjs')
     groups['/tools/kannmu-culling/app.mjs'] = (
         '/tools/kannmu-culling/app.mjs', '/tools/kannmu-culling/rank.mjs', '/tools/shared/marquee-selection.mjs',
         '/tools/shared/csv-export.mjs', '/tools/shared/file-intake.mjs')

@@ -28,6 +28,14 @@
     "examples": ["docs/_includes/site-content/directory.html", "docs/_includes/site-content/datasets.html", "docs/_includes/site-content/home.html", "docs/_data/directory_covers.json"], "tests": ["scripts/site/shell/directory-smoke.py", "scripts/site/shell/site-performance-smoke.py", "scripts/site/catalog/check-covers.py"]
   },
   {
+    "id": "civil-date", "kind": "algorithm", "summary": "严格校验公历 YYYY-MM-DD，不依赖浏览器或主机的本地时区。",
+    "keywords": ["civil date", "Gregorian", "UTC", "leap day", "日期", "闰年", "公历"],
+    "source": ["docs/tools/shared/civil-date.mjs"],
+    "usage": "isValidCivilDate(value) 仅接受原始字符串和实际存在的四位年份公历日期；parseCivilDateUtc(value) 返回 UTC 零点毫秒，非法时为 NaN。UTC 零点用于日期算术，不是业务时区的当地零点；有效年份、时区和报错由调用方决定。",
+    "examples": ["docs/tools/china-holiday-planner/core.mjs", "docs/tools/china-photo-light/light.mjs", "scripts/tools/china-life-data/validate.mjs", "scripts/tools/ai-radar/core.mjs", "scripts/tools/ai-radar/services.mjs"],
+    "tests": ["scripts/site/reuse/civil-date.test.mjs", "scripts/tools/shared/civil-date-smoke.py", "scripts/tools/china-holiday-planner/core.test.mjs", "scripts/tools/china-photo-light/light.test.mjs"]
+  },
+  {
     "id": "composition-features", "kind": "algorithm", "summary": "从小图提取构图评分使用的固定维度特征。",
     "keywords": ["image", "photography", "图片", "构图", "照片", "appearanceFeatures"],
     "source": ["docs/tools/shared/composition-features.mjs"],

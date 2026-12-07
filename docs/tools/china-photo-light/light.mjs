@@ -1,3 +1,4 @@
+import { isValidCivilDate } from '../shared/civil-date.mjs';
 import * as vendored from './vendor/suncalc.js';
 
 // The unchanged upstream UMD build exports to CommonJS in Node and window in browsers.
@@ -17,9 +18,7 @@ const DEGREES = 180 / Math.PI;
 const DIRECTIONS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 
 export function isCivilDate(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value < MIN_DATE || value > MAX_DATE) return false;
-  const midnight = new Date(`${value}T00:00:00Z`);
-  return Number.isFinite(+midnight) && midnight.toISOString().slice(0, 10) === value;
+  return typeof value === 'string' && value >= MIN_DATE && value <= MAX_DATE && isValidCivilDate(value);
 }
 
 export function chinaToday(now = Date.now()) {

@@ -42,6 +42,8 @@ asset_versions:
   conference_proceedings_js: 'fd96cae6a365'
   journal_output_trends_js: 'a1179c536804'
   web_slop_index_js: '4306a6dc4730'
+  china_holiday_planner_js: '3bb7f9ca0bf6'
+  china_photo_light_js: '5759163759a1'
   kannmu_world_shell_css: '868689b239e8'
   kannmu_culling_css: '1461a5e2c6be'
   kannmu_culling_js: '6f016c7c28c7'
@@ -205,9 +207,15 @@ defaults:
   - scope: { path: "tools/screen-recorder" }
     values: { no_ads: true }
   - scope: { path: "tools/china-holiday-planner" }
-    values: { tool_shared_styles: ["/tools/shared/life-data.css"] }
+    values:
+      tool_shared_styles: ["/tools/shared/life-data.css"]
+      tool_js_version: china_holiday_planner_js
+      tool_versioned_imports: ["/tools/china-holiday-planner/core.mjs", "/tools/shared/civil-date.mjs"]
   - scope: { path: "tools/china-photo-light" }
-    values: { tool_shared_styles: ["/tools/shared/life-data.css"] }
+    values:
+      tool_shared_styles: ["/tools/shared/life-data.css"]
+      tool_js_version: china_photo_light_js
+      tool_versioned_imports: ["/tools/china-photo-light/light.mjs", "/tools/shared/civil-date.mjs"]
   - scope: { path: "tools/china-trip-weather" }
     values: { tool_shared_styles: ["/tools/shared/life-data.css"] }
   - scope: { path: "tools/met-chinese-art" }

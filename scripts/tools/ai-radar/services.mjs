@@ -1,3 +1,5 @@
+import { isValidCivilDate as calendarDate } from '../../../docs/tools/shared/civil-date.mjs';
+
 const MODEL_FEED = 'https://openrouter.ai/api/v1/models?output_modalities=all';
 const MODEL_DOCS = 'https://openrouter.ai/docs/api_reference/models';
 const OPENAI_HISTORY = 'https://status.openai.com/history';
@@ -28,12 +30,6 @@ function timestamp(value) {
   if (typeof value !== 'string' ||
       !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(value)) return NaN;
   return calendarDate(value.slice(0, 10)) ? Date.parse(value) : NaN;
-}
-
-function calendarDate(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const ms = Date.parse(`${value}T00:00:00Z`);
-  return Number.isFinite(ms) && utcDate(ms) === value;
 }
 
 function tokenList(value, label, allowEmpty = false) {

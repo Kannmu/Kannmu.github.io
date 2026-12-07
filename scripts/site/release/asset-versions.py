@@ -15,6 +15,7 @@ GAME_INPUT = DOCS / 'games/shared/navigation.js'
 GAME_CAPTURE = 'games/shared/frame-capture.mjs'
 CSV_EXPORT = 'tools/shared/csv-export.mjs'
 FETCH_JSON = 'js/fetch-json.mjs'
+CIVIL_DATE = 'tools/shared/civil-date.mjs'
 ASSETS = {
     'site_css': 'css/site.css',
     'site_palette': 'css/site-palette.css',
@@ -44,6 +45,8 @@ ASSETS = {
     'conference_proceedings_js': ('tools/conference-proceedings/app.mjs', FETCH_JSON),
     'journal_output_trends_js': ('tools/journal-output-trends/app.mjs', FETCH_JSON),
     'web_slop_index_js': ('tools/web-slop-index/index.mjs', FETCH_JSON),
+    'china_holiday_planner_js': ('tools/china-holiday-planner/app.mjs', 'tools/china-holiday-planner/core.mjs', CIVIL_DATE),
+    'china_photo_light_js': ('tools/china-photo-light/app.mjs', 'tools/china-photo-light/light.mjs', CIVIL_DATE),
     'kannmu_world_shell_css': 'tools/kannmu-world/shell.css',
     'kannmu_culling_css': 'tools/kannmu-culling/style.css',
     'kannmu_culling_js': (
