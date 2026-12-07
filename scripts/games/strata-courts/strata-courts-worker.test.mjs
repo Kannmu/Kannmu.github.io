@@ -43,8 +43,12 @@ test('the native worker transfers one tile volume, sufficient for rendering and 
   assert.ok(chunk.tiles.some(Boolean));
   const { NativeLand } = await import('../../../docs/games/strata-courts/spatial-native.js');
   const land = new NativeLand(), { spawn } = land.install(chunk);
-  assert.ok(Math.abs(land.floor(spawn.x, spawn.z, spawn.y + .1) - spawn.y) < .001);
-  const next = await request({ id: 18, seed: 'sun-court', cx: 0, cz: 0, cy: 0, detail: false });
+  // A home request can return a surveyed neighbouring page. Its spawn is
+  // page-local, whereas NativeLand queries take world metres (as the game does).
+  const {WIDTH}=await import('../../../docs/games/strata-courts/world-native-grid.js');
+  const x=chunk.cx*WIDTH+spawn.x,y=chunk.cy*WIDTH+spawn.y,z=chunk.cz*WIDTH+spawn.z;
+  assert.ok(Math.abs(land.floor(x,z,y+.1)-y)<.001);
+  const next = await request({ id: 18, seed: 'sun-court', cx: chunk.cx, cz: chunk.cz, cy: chunk.cy, detail: false });
   assert.deepEqual(chunk.tiles, next.chunk.tiles, 'detail and transfer do not change the WFC solution');
   const {generate}=await import('../../../docs/games/strata-courts/district-native-job.js');
   const skyJob={id:19,seed:'sun-court',cx:0,cy:3,cz:0,detail:true,home:true};

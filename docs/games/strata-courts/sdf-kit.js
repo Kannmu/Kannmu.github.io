@@ -1,10 +1,11 @@
 // A prototype is a list of analytic solids in a 4 m cube. Both processors consume
 // these exact f32 rows: (centre.xyz, kind), (AABB half-size.xyz, parameter).
+import { appendCandidateMasks } from './sdf-masks.js';
 import { tileId,tileTurn,tileMirror,TILE_TURN_SHIFT } from './world-native-grid.js';
 import { KIT_RECIPES,KIT_DECK as D,KIT_WATER as W,ARCH_RADIUS,PARAPET,FLIGHT_WIDTH,FLIGHT_CHEEK } from './kit-catalog.js';
 
-export const SHAPE=Object.freeze({BOX:0,ARCH_X:1,ARCH_Z:2,MONOLITH_PIER:3,STAIR_GENTLE:4,BARREL_X:5,BARREL_Z:6,WATER:7,DRESSED_SLAB:9,GROIN_VAULT:10,COFFERED_SLAB:11,STEPPED_ARCH_X:12,STEPPED_ARCH_Z:13,OCULUS_VAULT:14,BED:17,STAIR_PARAPET:18});
-export const PRIMITIVE_NAMES=Object.freeze(['ashlar','arch (X section)','arch (Z section)','monolith pier','gentle flight','barrel (X section)','barrel (Z section)','water',null,'dressed slab','groin vault','coffered soffit','stepped arch (X)','stepped arch (Z)','pierced groin vault',null,null,'pool bed','stair parapet']);
+export const SHAPE=Object.freeze({BOX:0,ARCH_X:1,ARCH_Z:2,MONOLITH_PIER:3,STAIR_GENTLE:4,BARREL_X:5,BARREL_Z:6,WATER:7,SPRING_DRUM:8,DRESSED_SLAB:9,GROIN_VAULT:10,COFFERED_SLAB:11,STEPPED_ARCH_X:12,STEPPED_ARCH_Z:13,OCULUS_VAULT:14,DOME_VAULT:15,OCULUS_DOME:16,BED:17,STAIR_PARAPET:18,BLIND_ARCH_X:19,BLIND_ARCH_Z:20});
+export const PRIMITIVE_NAMES=Object.freeze(['ashlar','arch (X section)','arch (Z section)','monolith pier','gentle flight','barrel (X section)','barrel (Z section)','water','annular spring course','dressed slab','groin vault','coffered soffit','stepped arch (X)','stepped arch (Z)','pierced groin vault','hemispherical shell','round oculus dome','pool bed','stair parapet','blind arch (X)','blind arch (Z)']);
 export const BEVEL=.018, PIER_RADIUS=.42, COLUMN_CAP=.58, BASE_HEIGHT=.24, CAPITAL_HEIGHT=.26, FILLET=.035;
 export const TREAD=4/12, RISE=2/12, SOFFIT=.36, BANK_WIDTH=.95, BANK_HEIGHT=.55, RIB_WIDTH=.22, POCKET_DEPTH=.30;
 export const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -20,23 +21,31 @@ function edge(d,k,u,U,v,V,y,Y,arg=0){
   if(d===2)return shape(k,4-U,y,4-V,4-u,Y,4-v,arg);return shape(k,v,y,4-U,V,Y,4-u,arg);
 }
 function guard(d){edge(d,9,0,4,0,.4,0,D+PARAPET);edge(d,d%2?2:1,0,4,0,.4,0,4,ARCH_RADIUS);}
+function blind(d,thick,foot,top){edge(d,d%2?20:19,0,4,0,thick,foot,top,(d===0||d===3?1:-1)*ARCH_RADIUS);}
 function facade(d,f,foot,top,deck){
-  if(f===27)edge(d,0,0,4,0,.58,foot,top);
-  if(f===29){edge(d,0,0,2-ARCH_RADIUS,0,.58,foot,top);edge(d,0,2+ARCH_RADIUS,4,0,.58,foot,top);}
-  if(f===28||f===29)edge(d,9,0,4,0,.36,foot,deck+PARAPET);
-  if(f===30)edge(d,d%2?13:12,0,4,0,.58,foot,top,ARCH_RADIUS);
+  if(f===27)blind(d,.58,foot,top);
+  if(f===28)edge(d,9,0,4,0,.36,foot,deck+PARAPET);
+  if(f===29){
+    // Three masonry piers carry two upper archivolts. Four smaller upright
+    // stones pass loads from the handrail to its bottom course; gaps are air.
+    for(const [u,U] of [[0,.24],[1.76,2.24],[3.76,4]])edge(d,9,u,U,0,.58,foot,top);
+    edge(d,9,0,4,0,.38,foot,foot+.12);edge(d,9,0,4,0,.38,foot+PARAPET-.12,foot+PARAPET);
+    for(const u of [.64,1.31,2.69,3.36])edge(d,9,u-.075,u+.075,.065,.315,foot+.12,foot+PARAPET-.12);
+  }
+  if(f===30)for(const u of [0,2])edge(d,d%2?13:12,u,u+2,0,.58,foot,top-.30,.76);
 }
 function flight(a){
   const phase=a.flight,head=phase>2,back=phase===2||phase===4;
-  const base=D+(back?2:0)-(head?4:0),l=(4-FLIGHT_WIDTH)/2,r=4-l;
+  const base=D+(back?2:0)-(head?4:0),l=(4-FLIGHT_WIDTH)/2,r=a.wide?4:4-l;
   // Clip only at actual ownership planes. Phase four contains the last few
   // treads and both parapets; phase three is overhead clearance, not a landing.
   const ymin=Math.max(0,base-SOFFIT),tmax=Math.min(4,base+2),pmax=Math.min(4,base+2+PARAPET);
   shape(4,l,ymin,0,r,tmax,4,base);
-  for(const x of [l-FLIGHT_CHEEK,r])shape(18,x,ymin,0,x+FLIGHT_CHEEK,pmax,4,base);
+  for(const x of (a.wide?[l-FLIGHT_CHEEK]:[l-FLIGHT_CHEEK,r]))shape(18,x,ymin,0,x+FLIGHT_CHEEK,pmax,4,base);
+  if(a.wide&&phase===1)edge(2,0,0,4,0,.40,3.40,4);
   if(head&&!a.outdoor)shape(9,0,3.60,0,4,4,4);
   for(let d=0;d<4;d++){
-    const f=a.faces[d];facade(d,f,0,4,D);if(f===1)edge(d,0,0,4,0,.4,0,4);if(f===24)guard(d);
+    const f=a.faces[d];facade(d,f,0,4,D);if(f===1)blind(d,.4,0,4);if(f===24)guard(d);
     if(f===0){edge(d,d%2?13:12,0,4,0,.58,0,4,ARCH_RADIUS);edge(d,9,0,4,0,.30,0,D+PARAPET);}
   }
 }
@@ -55,8 +64,12 @@ function naveFrame(d,upper){
 }
 function roof(s,uncapped){
   if(s==='cistern_oculus'||s==='cistern_vault'&&uncapped){shape(14,0,1.82,0,4,4,4,1.94);return;}
+  if(s==='dome'||s==='dome_oculus'){
+    for(const x of [0,3.54])for(const z of [0,3.54])shape(0,x,0,z,x+.46,1.72,z+.46);
+    shape(8,0,1.72,0,4,2,4,1.78);shape(s==='dome'?15:16,0,2,0,4,4,4,2);return;
+  }
   if(s==='skylight'){
-    const l=1.02,r=4-l;for(const [x,z,X,Z] of [[0,0,l,4],[r,0,4,4],[l,0,r,l],[l,r,r,4]])shape(9,x,3.54,z,X,4,Z);return;
+    shape(9,0,3.54,0,1.55,4,4);shape(9,2.45,3.54,0,4,4,4);return;
   }
   if(s==='cistern_vault'){shape(10,0,1.82,0,4,4,4,1.94);return;}
   if(s==='nave_hi'){shape(11,0,3.43,0,4,4,4);return;}
@@ -64,9 +77,19 @@ function roof(s,uncapped){
 }
 for(const a of KIT_RECIPES){
   const first=O.length,s=a.section,r=a.role,wet=a.volume===4||a.volume===5;
-  const upper=/(?:_mid|_hi|_vault|_oculus)$/.test(s??'')&&s!=='water',openTop=/(?:_lo|_mid)$/.test(s??'');
+  const upper=s==='dome'||s==='dome_oculus'||/(?:_mid|_hi|_vault|_oculus)$/.test(s??'')&&s!=='water',openTop=/(?:_lo|_mid)$/.test(s??'');
   const indoor=a.volume===2||a.volume===5;let water=0;
   if(s==='mass')shape(0,0,0,0,4,4,4);
+  else if(s==='undercroft'){
+    for(const x of [0,3.52])for(const z of [0,3.52])shape(0,x,0,z,x+.48,4,z+.48);
+    for(const x of [0,3.38])for(const z of [0,3.38])shape(9,x,0,z,x+.62,.25,z+.62);
+    for(let d=0;d<4;d++)edge(d,9,0,4,0,.48,3.66,4);
+  }else if(s==='bridge_arch'){
+    // The full-width barrel spans longitudinally (Z); its two heavy spring
+    // piers descend to the bottom joint. The next deck sits directly on its back.
+    shape(6,0,0,0,4,4,4,1.35);
+    for(const z of [0,3.38])shape(9,0,0,z,4,.34,z+.62);
+  }
   else if(a.flight)flight(a);
   else if(r!=='air'&&s!=='air'){
     if(!upper){if(wet){const margin=d=>[6,17].includes(a.faces[d])?0:BANK_WIDTH;
@@ -81,7 +104,7 @@ for(const a of KIT_RECIPES){
         if((s==='nave_lo'||s==='nave_hi')&&(f===16||f===23)){naveFrame(d,upper);continue;}
         if(s==='platform'&&f===15&&!a.outdoor)edge(d,d%2?13:12,0,4,0,.58,D,3.60,1.26);
         if(f===24)guard(d);if(a.seatFace===d||((a.seats??0)&(1<<d))&&f===2)edge(d,d%2?2:1,0,4,0,.4,0,y1,ARCH_RADIUS);
-        if(f===1)edge(d,0,0,4,0,.40,foot,y1);
+        if(f===1)blind(d,.40,foot,y1);
         if([0,5,9,23,163].includes(f)){
           const exterior=f===0||f===9||f===163,stepped=exterior||f===23;
           const thick=exterior?.58:.40;
@@ -92,7 +115,8 @@ for(const a of KIT_RECIPES){
           }else edge(d,stepped?(d%2?13:12):(d%2?2:1),0,4,0,thick,foot,y1,ARCH_RADIUS);
           if(f===0&&!upper)edge(d,9,0,4,0,.30,foot,Math.max(foot,wet?BANK_HEIGHT:0)+PARAPET);
         }
-      }else if(f===0||(s==='bridge'||a.bridgeLanding)&&f===3)edge(d,9,0,4,0,.28,foot,Math.max(foot,wet?BANK_HEIGHT:0)+PARAPET);
+      }else if(a.archDeck&&f===3)edge(d,9,0,4,0,.42,D,D+PARAPET);
+      else if(f===0||(s==='bridge'||a.bridgeLanding)&&f===3)edge(d,9,0,4,0,.28,foot,Math.max(foot,wet?BANK_HEIGHT:0)+PARAPET);
     }
     if(a.pier){const x=.72,z=.72,ends=(upper?0:1)|(openTop||a.uncapped?0:2);shape(3,x-COLUMN_CAP,0,z-COLUMN_CAP,x+COLUMN_CAP,ends&2?(s==='cistern_oculus'?3.57:3.52):4,z+COLUMN_CAP,ends);}
     if((s==='gallery'||r==='cloister')&&a.axis!=null){
@@ -107,14 +131,8 @@ for(const a of KIT_RECIPES){
   // the interned opcode range AND its derived masks, never duplicate both.
   const shared=programs.get(key);if(shared){O.length=first;H.push(shared.first,count,shared.flags,water);continue;}
   if(count>32)throw RangeError('Analytic prototype exceeds the candidate bitset');
-  // At most ten inclusive [low,high] integer-bin ranges along each axis.
-  // Intersect three masks for the clipped ray segment, not just its end bins:
-  // oblique rays visit intermediate slices. Inclusive tests preserve seam hits.
+  appendCandidateMasks(O,first,count,P);
   let certificate=0;for(let axis=0;axis<3;axis++){
-    if(count>=4)for(let hi=0;hi<4;hi++)for(let lo=0;lo<=hi;lo++){
-      let mask=0;for(let j=0;j<count;j++){const i=8*O[first+j],l=P[i+axis]-P[i+4+axis],h=P[i+axis]+P[i+4+axis];if(l<=hi+1.00001&&h>=lo-.00001)mask|=1<<j;}
-      O.push(mask>>>0);
-    }
     for(let side=0;side<2;side++){const plane=side?3.98:.02;
       for(let j=0;j<count;j++){const i=8*O[first+j],kind=P[i+3];if(![0,9].includes(kind)&&!(axis===1&&side===1&&[10,11].includes(kind)))continue;
         if(P[i+axis]-P[i+4+axis]>plane||P[i+axis]+P[i+4+axis]<plane)continue;
@@ -164,6 +182,17 @@ export function primitiveDistance(op,x,y,z,word=0,spine=0){
   if(k===0||k===9)return bevelField(c,h,q,spine,outer);
   if(k===17)return Math.max(Math.abs(X)-a,Math.abs(Z)-e,y-spine);
   if(k===7)return outer;
+  if(k===19||k===20){const ac=k===19?X:Z,tr=k===19?Z:X,h=k===19?e:a,R=Math.abs(r);
+    const depth=(h>.25?Math.abs(tr):Math.sign(r)*tr)-h+.18;
+    return Math.max(outer,Math.min(depth,openRadius(ac,hi-b+.16+R,R)));
+  }
+  if(k===8)return Math.max(outer,r-Math.hypot(X,Z));
+  if(k===15||k===16){const low=lo+b,high=hi+b,rad=Math.hypot(X,Z);
+    // Min/max spherical radius over the vertical capsule spine. For a point
+    // both radii coincide: max(r-R, Ri-r) is the true signed spherical shell.
+    const near=Math.hypot(rad,Math.max(low,-high,0)),far=Math.hypot(rad,Math.max(Math.abs(low),Math.abs(high)));
+    return Math.max(outer,near-r,r-.22-far,k===16?.56-rad:-Infinity);
+  }
   if(k===3)return pierField(X,Z,lo,hi,b,r);
   if(k===4||k===18){const slope=y-(r+.5*(4-z));return Math.max(outer,(-slope-spine-SOFFIT)/Math.sqrt(1.25),k===4?treadD(y-spine,z,r):(slope-spine-PARAPET)/Math.sqrt(1.25));}
   if(k===11){const slot=Math.max(Math.abs(x-Math.floor(x)-.5)-.39,Math.abs(z-Math.floor(z)-.5)-.39,y+spine-(c[1]-b+POCKET_DEPTH));return Math.max(outer,-slot);}

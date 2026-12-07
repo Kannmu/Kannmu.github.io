@@ -79,7 +79,9 @@ export function* generateDistrictSteps(seed,cx,cz,cy=0,{home=true,debug=false}={
   const spawnMs=debug&&home?performance.now()-t:null;
   t=debug?performance.now():0;const fields=w.macro.get(cx,cy,cz),macro=MACRO_NAMES[fields.indexOf(Math.max(...fields))],themeLookup=debug?performance.now()-t:0;
   stats.macroObservations=w.macro.cache.misses-misses;t=debug?performance.now():0;
-  const p={cx,cy,cz,tiles,spawn,macro,macroField:fields,solve:stats,...summarizeDistrict(tiles)};
+  // A proposal location for forward daylight paths, not a visibility flag or light source.
+  const node=w.macro.nodeAt(ox+4,oz+4);
+  const p={cx,cy,cz,tiles,spawn,daylightNode:[node.x,node.z],macro,macroField:fields,solve:stats,...summarizeDistrict(tiles)};
   if(debug){const summary=performance.now()-t;p.generationTimings={setup,tiles:tileMs,spawn:spawnMs,themeLookup,summary,total:setup+tileMs+(spawnMs??0)+themeLookup+summary};}
   return p;
 }

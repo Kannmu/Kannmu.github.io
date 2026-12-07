@@ -20,6 +20,15 @@ function archSpan(x,y,dx,dy,r){
   if(disc>0){const t=-(x*dx+y*dy),s=Math.sqrt(disc),a=(t-s)/vv,b=(t+s)/vv;if(h<l)return [a,b];l=Math.min(l,a);h=Math.max(h,b);}
   return [l,h];
 }
+// Project first, then evaluate the radial residual at the closest point.
+// This avoids b*b-4ac cancellation on near-tangent rays. Setting y=dy=0
+// gives the identical circular cylindrical bore; stationary rays need no root.
+function ballSpan(x,y,z,dx,dy,dz,r,open=false){
+  const a=dx*dx+dy*dy+dz*dz;
+  if(!a)return (open?Math.hypot(x,y,z)<r:Math.hypot(x,y,z)<=r)?[-INF,INF]:[INF,-INF];
+  const t=-(x*dx+y*dy+z*dz)/a,rad=Math.hypot(x+t*dx,y+t*dy,z+t*dz),delta=(r-rad)*(r+rad)/a;
+  if(delta<0)return [INF,-INF];const h=Math.sqrt(delta);return [t-h,t+h];
+}
 const leaveHole=(t,[l,h])=>t>l&&t<h?h:t;
 // Smallest root within a clipped interval, including tangent hits. Using the
 // larger numerator for the first root avoids subtracting nearly equal numbers.
@@ -32,6 +41,16 @@ export function primitiveHit(op,q,v,limit=INF){
   const n=8*op,p=primitives,k=p[n+3],c=[p[n],p[n+1],p[n+2]],h=[p[n+4],p[n+5],p[n+6]],r=p[n+7];
   let ab=[0,limit];for(let i=0;i<3;i++){ab=join(ab,slab(q[i],v[i],h[i]));if(ab[1]<ab[0])return INF;}
   const [X,Y,Z]=q,[dx,dy,dz]=v,[a,b,e]=h;
+  if(k===19||k===20){const ac=k===19?X:Z,tr=k===19?Z:X,vac=k===19?dx:dz,vtr=k===19?dz:dx,h=k===19?e:a,R=Math.abs(r);
+    const arch=archSpan(ac,Y-b+.16+R,vac,dy,R),s=Math.sign(r),cut=sign=>join(arch,under(h-.18-sign*tr,-sign*vtr));
+    let t=leaveHole(ab[0],cut(s));if(h>.25)t=leaveHole(t,cut(-s));return t<=ab[1]?t:INF;
+  }
+  if(k===8){const t=leaveHole(ab[0],ballSpan(X,0,Z,dx,0,dz,r,true));return t<=ab[1]?t:INF;}
+  if(k===15||k===16){const y=Y+b,outer=join(ab,ballSpan(X,y,Z,dx,dy,dz,r));if(outer[0]>outer[1])return INF;
+    const inner=ballSpan(X,y,Z,dx,dy,dz,r-.22,true);let t=leaveHole(outer[0],inner);
+    if(k===16)t=leaveHole(leaveHole(t,ballSpan(X,0,Z,dx,0,dz,.56,true)),inner);
+    return t<=outer[1]?t:INF;
+  }
   if(k===7||k===17)return ab[0];
   if(k===0||k===9){
     const t=ab[0],near=[];
@@ -77,7 +96,7 @@ export function raycastTile(w,x,y,z,dx,dy,dz,limit,skipPiers=false,includeWater=
   const [u,v]=recipeXZ(x,z,w),[sx,sz]=recipeXZ(2+dx,2+dz,w),dir=[sx-2,dy,sz-2];
   const id=tileId(w)*4,start=modules[id],count=modules[id+1],end=start+count;let best=limit,found=-1;
   let bits=count===32?0xffffffff:(2**count-1);
-  if(count>=4&&Number.isFinite(limit)){
+  if(count>=6&&Number.isFinite(limit)){
     const begin=[u,y,v];for(let j=0;j<3;j++){const a=clamp(Math.floor(begin[j]),0,3),b=clamp(Math.floor(begin[j]+limit*dir[j]),0,3),hi=Math.max(a,b);
       bits&=ops[end+10*j+hi*(hi+1)/2+Math.min(a,b)];}
   }

@@ -109,6 +109,22 @@ FIXTURES = r'''async (route) => {
   }
   scene('groin',[arch],arch.point([2,2,2]),arch.point([2,crown,2]));
 
+  // A 2 m hemisphere with a .22 m masonry shell: the inside normal at
+  // xz offset (.6,.8) points toward the sphere centre, not straight down.
+  const innerRadius=2-.22, dy=Math.sqrt(innerRadius**2-1);
+  for (const [k,kind] of [K.DOME_VAULT,K.OCULUS_DOME].entries()) {
+    const cap=pick('open-sided dome',kind,a=>a.faces.slice(0,4).every(f=>f===kit.HIGH_OPEN));
+    const f=add(cap,[17+k,3,17+k],k+1,k);
+    cast(`dome ${k} inner spherical normal`,f,[2.6,2.4,2.8],[0,1,0],
+      {t:2+dy-2.4,n:[-.6/innerRadius,-dy/innerRadius,-.8/innerRadius],far:2});
+    if (kind===K.OCULUS_DOME) {
+      // At this height the whole bore lies within the masonry. A unit
+      // horizontal diagonal from its axis meets a .56 m circular wall.
+      cast('round oculus bore wall normal',f,[2,3.83,2],[1,0,1],
+        {t:.56,n:[-Math.SQRT1_2,0,-Math.SQRT1_2],far:1});
+    }
+  }
+
   const coffer=pick('coffered nave',K.COFFERED_SLAB,a=>a.section==='nave_hi');
   const ceiling=add(coffer,[5,0,-3],2,1);
   cast('coffer rib',ceiling,[1,2,1.5],[0,1,0],{t:1.43,n:[0,-1,0]});
@@ -148,8 +164,11 @@ FIXTURES = r'''async (route) => {
     }
   }
 
-  const flight=[1,2,3,4].map(phase=>pick(`flight phase ${phase}`,phase===3?K.BOX:K.STAIR_GENTLE,
-    a=>a.flight===phase&&a.faces[1]===1&&a.faces[3]===1));
+  // Phase 3 is overhead clearance: identify its indoor roof, not a wall
+  // primitive. Side walls can have a recessed blind arch instead of a box.
+  const flight=[1,2,3,4].map(phase=>pick(`flight phase ${phase}`,phase===3?K.DRESSED_SLAB:K.STAIR_GENTLE,
+    (a,p)=>a.flight===phase&&a.faces[1]===1&&a.faces[3]===1&&
+      (phase!==3||p.hi[0]===4&&p.hi[2]===4&&p.lo[1]>3.5)));
   const pad=socket=>pick('landing pad',K.DRESSED_SLAB,(a,p)=>a.role==='platform_in'&&a.faces[0]===socket&&p.lo[1]===0);
   const ft=pad(kit.STAIR_FOOT_IN), tp=pad(kit.STAIR_TOP_IN);
   const placements=[[-3,0,4],[4,0,4],[1,0,-6],[0,-1,8],[-9,0,4],[10,0,4],[-1,0,-9],[0,-1,14]];
@@ -179,7 +198,10 @@ FIXTURES = r'''async (route) => {
       const [x,y,z]=f.point([2,DECK+EYE,5.35]),[u,,w]=f.vector([0,0,-1]),
         explorer=new Explorer(land,{x,y,z,yaw:Math.atan2(-u,-w),pitch:0});
       const end=f.point([2,DECK+4,-5.7]), startZ=z, startX=x;
-      for(let j=0;j<600&&((explorer.x-startX)*u+(explorer.z-startZ)*w)<10.3;j++) {
+      // At the specified 1.85 m/s walk, the former five-second budget could
+      // cover at most 9.25 m. Allow half a second for startup acceleration.
+      const walkSpeed=1.85, maxTicks=Math.ceil(120*(10.3/walkSpeed+.5));
+      for(let j=0;j<maxTicks&&((explorer.x-startX)*u+(explorer.z-startZ)*w)<10.3;j++) {
         explorer.update(1/120,{side:0,forward:1,run:false,crouch:false});
       }
       for(let j=0;j<120;j++)explorer.update(1/120,{side:0,forward:0,run:false,crouch:false});
@@ -396,7 +418,7 @@ def op_color(op):
     return tuple(round(.23*255 + .71*((bits >> k) & 255)) for k in (0,8,16))
 
 
-def capture_passes(mode, atrous_steps=4):
+def capture_passes(mode, atrous_steps=3):
     if 1 <= mode <= 7:
         return ['inspect']
     if 8 <= mode <= 14 or 20 <= mode <= 23:
@@ -410,7 +432,7 @@ def capture_passes(mode, atrous_steps=4):
         return prefix + ['traceGI', 'inspectScreen']
     prefix += ['traceLighting', 'traceGI', 'svgfTemporal']
     if mode == 26:
-        return prefix + ['inspectScreen']
+        return prefix + ['svgfAtrous1', 'inspectScreen']
     prefix += [f'svgfAtrous{2**i}' for i in range(atrous_steps)]
     return prefix + (smoke.LIT_SUFFIX if mode == 0 else ['inspectScreen'])
 
@@ -430,7 +452,7 @@ def render_fixtures(page, route, images):
         assert render['internalSize'] == [161,129] and render['convergenceFrames'] == rounds, render
         assert render['historyReprojected'] == ('svgfTemporal' in expected and rounds > 1), render
         if 'traceGI' in expected:
-            assert render['giSize'] == [161,129] and render['gbufferBytes'] > 0, render
+            assert render['giSize'] == [81,129] and render['giPhases'] == 2 and render['gbufferBytes'] > 0, render
         if 'cacheSelect' in expected:
             assert 0 < render['cacheBudget'] <= render['cacheCapacity'] and render['cacheBytes'] > 0, render
         if render['gpuPassMs'] is not None:

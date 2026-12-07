@@ -11,7 +11,7 @@ const role=name=>KIT_MODULES.find(a=>a.role===name);
 test('all catalog words share bounded f32 programs, pointers and only physically occupied optical footprints',()=>{
   const types=new Set();let longest=0;
   for(const a of KIT_MODULES){const p=program(a),kinds=Array.from(p,op=>primitives[op*8+3]);longest=Math.max(longest,p.length);
-    assert.equal(kinds.filter(k=>k===3).length,a.pier?1:0);assert.ok(!kinds.includes(8));
+    assert.equal(kinds.filter(k=>k===3).length,a.pier?1:0);assert.equal(kinds.includes(SHAPE.SPRING_DRUM),a.section==='dome'||a.section==='dome_oculus');
     const wet=modules[a.id*4+3];assert.equal(Boolean(wet),kinds.includes(7));if(wet)assert.ok(p.includes(wet-1)&&primitives[(wet-1)*8+3]===7);
     for(const op of p){const i=8*op;types.add(primitives[i+3]);for(let axis=0;axis<3;axis++){
       assert.ok(primitives[i+axis]-primitives[i+4+axis]>=-1e-6&&primitives[i+axis]+primitives[i+4+axis]<=4.000001,a.name);}}
@@ -36,7 +36,9 @@ test('real dry bridge patches span the correct faces under all D4 words; no opti
   }
 });
 test('open oculi, coffered crowns, crossing vaults and ordinary dry roofs produce different sections',()=>{
-  for(const a of KIT_MODULES.filter(a=>a.requiresSky))for(const w of words(a)){assert.ok(at(w,2,3.8,2)>.4);if(a.section==='cistern_oculus'){assert.ok(at(w,.6,3.95,2)<0&&at(w,.72,3.52,.72)<0);assert.ok(at(w,.6,3.76,2)>0,'crossing bore, not a flat slab');}else assert.ok(at(w,.6,3.8,2)<0);}
+  for(const a of KIT_MODULES.filter(a=>a.requiresSky))for(const w of words(a)){if(a.section==='dome'||a.section==='dome_oculus'){
+    assert.equal(at(w,2,3.8,2)>0,a.section==='dome_oculus');assert.ok(at(w,3.20,3.50,2)<0&&at(w,3.20,3.20,2)>0);continue;
+  }assert.ok(at(w,2,3.8,2)>.4);if(a.section==='cistern_oculus'){assert.ok(at(w,.6,3.95,2)<0&&at(w,.72,3.52,.72)<0);assert.ok(at(w,.6,3.76,2)>0,'crossing bore, not a flat slab');}else assert.ok(at(w,.6,3.8,2)<0);}
   const open=role('corridor'),nave=role('tall_arcade_hi'),vault=role('cistern_tall_hi');
   for(const w of words(open))assert.ok(at(w,2,3.8,2)<0);
   for(const w of words(nave)){assert.ok(at(w,2,3.48,2)<0);assert.ok(at(w,1.5,3.48,1.5)>.15);assert.ok(at(w,1.5,3.75,1.5)<0);}

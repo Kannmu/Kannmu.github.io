@@ -27,11 +27,20 @@ def check_closure(meta, source, allowed_shared=()):
             raise SystemExit(f'Bundle imports code outside Strata Courts: {filename}')
 
 
+def gzip_packet(data):
+    try:
+        from zopfli.gzip import compress
+    except ImportError as err:
+        raise SystemExit('Install the build-only encoder: python -m pip install zopfli==0.2.3.post1') from err
+    # The browser still decodes standard gzip; Zopfli is used only at release time.
+    payload = bytearray(compress(data, numiterations=20))
+    payload[9] = 255  # OS-independent RFC 1952 header (including Python 3.11–3.12).
+    return base64.b64encode(payload).decode('ascii')
+
+
 def embed_shader(shader):
     """One UTF-8 packet, no runtime dependency or shader fetch on the critical path."""
-    payload = bytearray(gzip.compress(shader.encode('utf-8'), compresslevel=9, mtime=0))
-    payload[9] = 255  # OS-independent RFC 1952 header (including Python 3.11–3.12).
-    packet = base64.b64encode(payload).decode('ascii')
+    packet = gzip_packet(shader.encode('utf-8'))
     module = f'''let library;
 export const shaderSource = () => library ??= (async () => {{
   const bytes = Uint8Array.from(atob('{packet}'), c => c.charCodeAt(0));
@@ -39,6 +48,74 @@ export const shaderSource = () => library ??= (async () => {{
   return new TextDecoder('utf-8', {{fatal:true}}).decode(await new Response(raw).arrayBuffer());
 }})();'''
     return packet, module
+
+
+def render_catalog(source):
+    """Publish the compiler's inputs, not the WFC solver, with the renderer.
+
+    This is the canonical module alphabet, NOT generated cities. Verify all
+    three typed arrays byte-for-byte before accepting the projection.
+    """
+    def node(code):
+        return subprocess.check_output(['node', '--input-type=module', '-e', code], cwd=source)
+
+    fingerprint = """import {createHash} from 'node:crypto';
+import {modules,ops,primitives} from './sdf-kit.js';
+for(const a of [modules,ops,primitives])console.log(createHash('sha256').update(new Uint8Array(a.buffer,a.byteOffset,a.byteLength)).digest('hex'));"""
+    reference = node(fingerprint)
+    # Serialize the *compiled alphabet* (not a single world tile). Inline the
+    # op IDs only once per interned program. The large broad-phase mask tail is
+    # reproducible from its bounds with the exact source compiler function.
+    raw = node("""import {modules as H,ops,primitives as P} from './sdf-kit.js';
+const ids=[];let end=0;
+for(let i=0;i<H.length;i+=4){const first=H[i],n=H[i+1];if(first!==end)continue;
+  ids.push(...ops.subarray(first,first+n));end+=n+(n>=6?30:0);}
+if(end!==ops.length||ids.some(i=>i>65535))throw Error('Unsupported prototype ABI');
+const columns=new Int32Array(H.length),nr=H.length/4;
+for(let k=0;k<4;k++)for(let i=0;i<nr;i++)columns[k*nr+i]=H[4*i+k]-(i?H[4*i-4+k]:0);
+const codes=P.length/8<=256?Uint8Array.from(ids):Uint16Array.from(ids);
+for(const a of [Uint32Array.of(H.length,P.length),columns,P,codes])process.stdout.write(Buffer.from(a.buffer));""")
+    packet = gzip_packet(raw)
+    water = float(node("import {KIT_WATER} from './kit-catalog.js'; console.log(KIT_WATER)"))
+    (source / 'kit-catalog.js').write_text(f'export const KIT_WATER={water};', encoding='utf-8')
+    (source / 'sdf-kit.js').write_text(f"""import {{appendCandidateMasks}} from './sdf-masks.js';
+const bytes=Uint8Array.from(atob('{packet}'),c=>c.charCodeAt(0));
+const data=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+const [nh,np]=new Uint32Array(data,0,2);
+const columns=new Int32Array(data,8,nh),nr=nh/4;
+export const modules=new Uint32Array(nh),primitives=new Float32Array(data,8+4*nh,np);
+for(let k=0;k<4;k++)for(let i=0,v=0;i<nr;i++)modules[4*i+k]=v=(v+columns[k*nr+i])>>>0;
+const ids=new (np/8<=256?Uint8Array:Uint16Array)(data,8+4*(nh+np)),words=[];let cursor=0;
+for(let i=0;i<nh;i+=4){{const first=modules[i],n=modules[i+1];if(first!==words.length)continue;
+  words.push(...ids.subarray(cursor,cursor+n));cursor+=n;appendCandidateMasks(words,first,n,primitives);}}
+export const ops=Uint32Array.from(words);""", encoding='utf-8')
+    if node(fingerprint) != reference:
+        raise SystemExit('Renderer recipe projection changed a GPU address, primitive or traversal mask.')
+
+
+def compact_identifiers(shader):
+    """Rename private identifiers only; never change an entry point or builtin.
+
+    This is a token substitution for this compute library, not a WGSL parser.
+    Keep attribute arguments, externals, overrides, and vector swizzles intact.
+    Fresh upper-case prefixes cannot name a WGSL keyword, scalar or builtin.
+    """
+    token = re.compile(r'\b[A-Za-z_]\w*\b')
+    names = token.findall(shader)
+    used = set(names)
+    functions = set(re.findall(r'\bfn (\w+)\(', shader))
+    private = set(re.findall(r'\b(?:fn|struct|let|const|var(?:<[^>]+>)?) (\w+)', shader))
+    calls = set(re.findall(r'\b(\w+)\(', shader))
+    public = set(re.findall(r'@compute\s*@workgroup_size\([^)]+\)\s*fn (\w+)', shader))
+    public.update(re.findall(r'\boverride (\w+)', shader))
+    for arg in re.findall(r'@\w+\(([^()]*)\)', shader):
+        public.update(token.findall(arg))
+    private -= public | (calls - functions)
+    alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+    aliases = (a+b for a in alphabet[:26] for b in alphabet if a+b not in used)
+    mapping = {k: next(aliases) for k in sorted(private, key=lambda k: (-names.count(k), k))
+               if len(k)>2 and not re.fullmatch('[xyzwrgba]+', k)}
+    return token.sub(lambda m: mapping.get(m[0], m[0]), shader)
 
 
 def build(write):
@@ -74,6 +151,7 @@ def build(write):
         shader = re.sub(r'\s+', ' ', shader).strip()
         if re.search(r'@(vertex|fragment)\b', shader):
             raise SystemExit('Strata Courts shaders must be compute-only')
+        shader = compact_identifiers(shader)
         packet, loader = embed_shader(shader)
         (source / 'shader-source.js').write_text(loader, encoding='utf-8')
         # Exercise the actual browser-native decode path before publishing any bundle.
@@ -81,7 +159,10 @@ def build(write):
             "import {shaderSource} from './shader-source.js';process.stdout.write(await shaderSource())"], cwd=source)
         if decoded != shader.encode('utf-8') or '@compute' not in shader:
             raise SystemExit('Embedded compute library does not round trip.')
-        for entry, target in ENTRIES.items():
+        # Renderer goes last: only its staging copy receives the verified projection.
+        for entry, target in sorted(ENTRIES.items(), key=lambda pair: pair[0] == 'city-view'):
+            if entry == 'city-view':
+                render_catalog(source)
             output = base / (target + '.min.js')
             meta = output.with_suffix('.json')
             subprocess.run([runner, '--yes', 'esbuild@0.27.3', entry + '.js', '--bundle', '--minify',
