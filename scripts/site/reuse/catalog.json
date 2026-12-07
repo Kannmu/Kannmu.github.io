@@ -94,8 +94,8 @@
     "id": "gym-layout", "kind": "layout", "summary": "训练场的双语验证页面与机器协议入口。",
     "keywords": ["gym", "训练场", "外壳", "实验台", "schema", "headless"],
     "source": ["docs/_layouts/gym.html"],
-    "usage": "layout: gym 并配置 gym_id，布局从清单发布 llms.txt 和 JSON 协议链接；机器入口与界面调用同一环境。",
-    "examples": ["docs/gyms/wfc-spatial/index.html"], "tests": ["scripts/site/release/check-site.py", "scripts/gyms/wfc-spatial/smoke.py"]
+    "usage": "layout: gym 并配置 gym_id；原生 HTML 保留协议链接。提供 <gym_id 下划线形式>_runtime 指纹时，布局会在 gym-module-map 标记处发布完整模块图的 import map。",
+    "examples": ["docs/gyms/wfc-spatial.en.html", "docs/gyms/wfc-spatial.runner.html"], "tests": ["scripts/site/release/check-site.py", "scripts/gyms/wfc-spatial/smoke.py", "scripts/gyms/wfc-spatial/cache_upgrade.py"]
   },
   {
     "id": "icons", "kind": "component", "summary": "共用图标 sprite、静态标记与动态渲染入口。",

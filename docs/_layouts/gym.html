@@ -1,3 +1,24 @@
-{%- comment -%}A gym is a complete static document, playable before Jekyll runs. The site adds its shared publishing assets without wrapping the immersive viewport a second time.{%- endcomment -%}
-{%- capture site_assets %}{% include ads.html %}</head>{% endcapture -%}
-{{ content | replace: '</head>', site_assets }}
+{%- comment -%}A relative ES import drops its parent's query string. Pin the whole gym graph, including lazy imports, before the first module executes. The native documents also work unmodified on a plain static server.{%- endcomment -%}
+{%- assign key = page.gym_id | replace: '-', '_' | append: '_runtime' -%}
+{%- assign fingerprint = site.asset_versions[key] -%}
+{%- assign html = content -%}
+{%- if fingerprint -%}
+  {%- assign root = '/gyms/' | append: page.gym_id | append: '/' -%}
+  {%- assign modules = '/tools/shared/runtime.js' | split: ',' -%}
+  {%- for asset in site.static_files -%}
+    {%- if asset.path contains root -%}
+      {%- if asset.extname == '.js' or asset.extname == '.mjs' -%}
+        {%- assign modules = modules | push: asset.path -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- capture module_map -%}<script type="importmap">{"imports":{
+    {%- for file in modules -%}{%- assign url = file | relative_url -%}
+      {{ url | jsonify }}:{{ url | append: '?v=' | append: fingerprint | jsonify }}{% unless forloop.last %},{% endunless %}
+    {%- endfor -%}
+  }}</script>{%- endcapture -%}
+  {%- capture css_href -%}href="style.css?v={{ fingerprint }}"{%- endcapture -%}
+  {%- assign html = html | replace: '<!-- gym-module-map -->', module_map | replace: 'href="style.css"', css_href -%}
+{%- endif -%}
+{%- capture site_assets %}{% unless page.no_ads %}{% include ads.html %}{% endunless %}</head>{% endcapture -%}
+{{ html | replace: '</head>', site_assets }}

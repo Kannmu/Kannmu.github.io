@@ -6,7 +6,9 @@ import {inspector} from './inspector.js';
 // mount the exact same markup and runtime, even on a plain HTTP file server.
 async function mountShell(){
  if($('atelier'))return;
- const response=await fetch(new URL('../index.html',import.meta.url));if(!response.ok)throw Error(`HTTP ${response.status}`);
+ const shell=new URL('../index.html',import.meta.url);
+ shell.search=new URL(import.meta.url).search; // Fetch the DOM for the same published module graph.
+ const response=await fetch(shell);if(!response.ok)throw Error(`HTTP ${response.status}`);
  const source=new DOMParser().parseFromString(await response.text(),'text/html');
  for(const id of ['atelier','inspector']){const node=source.getElementById(id);if(!node)throw Error('Missing shared page structure');document.body.append(document.importNode(node,true));}
 }

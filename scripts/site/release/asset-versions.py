@@ -45,6 +45,12 @@ ASSETS = {
     'article_archive_js': 'js/article-archive.mjs',
     'article_reader_js': 'js/article-reader.js',
     'post_contents_css': 'assets/space/css/post-contents.css',
+    # The import map, localized DOM and stylesheet must switch together on a deploy.
+    'wfc_spatial_runtime': (
+        'tools/shared/runtime.js',
+        *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'gyms/wfc-spatial').rglob('*'), key=lambda p: p.as_posix())
+          if p.suffix in {'.js', '.mjs', '.html', '.css'} and p.is_file()),
+    ),
     'strata_courts_css': 'games/strata-courts/game.css',
     'strata_courts_runtime': tuple((STRATA / name).relative_to(DOCS).as_posix() for name in (
         'app.min.js', 'district.worker.min.js', 'city-render.min.js', 'diagnostics.min.js')),
