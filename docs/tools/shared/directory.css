@@ -73,9 +73,9 @@
 .toolbox-downloads { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .toolbox-updated { margin-inline-start: auto; color: var(--tool-muted); font: 500 11px/1.4 var(--font-mono); }
 
-.toolbox[data-toolbox] { max-width: 1392px; }
+.toolbox[data-toolbox] { max-width: 1552px; }
 .toolbox-directory-heading { align-items: center; flex-wrap: wrap; padding-bottom: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--tool-edge); }
-.toolbox-layout { display: grid; grid-template: 'sidebar toolbar' auto 'sidebar results' 1fr / 236px minmax(0, 1fr); column-gap: 30px; align-items: start; }
+.toolbox-layout { display: grid; grid-template: 'sidebar toolbar' auto 'sidebar results' 1fr / 208px minmax(0, 1fr); column-gap: 28px; align-items: start; }
 .toolbox-sidebar { grid-area: sidebar; position: sticky; top: calc(var(--nav-h) + 16px); min-width: 0; }
 .toolbox-toc-title { margin: 0 0 6px; padding-inline-start: 8px; color: var(--tool-muted); font: 650 12px/1.35 var(--font-mono); }
 .toolbox-toc { max-height: calc(100svh - var(--nav-h) - 66px); overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-color: var(--tool-edge) transparent; padding: 3px 5px 3px 2px; }
@@ -125,17 +125,16 @@
 .toolbox-more { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; margin-inline-start: auto; padding: 5px 9px; cursor: pointer; }
 .toolbox-more svg { width: 15px; height: 15px; }
 .toolbox-more[aria-expanded="true"] svg { transform: rotate(180deg); }
-.toolbox-shelves { --tool-columns: 1; display: grid; grid-template-columns: repeat(var(--tool-columns), minmax(0, 1fr)); gap: 16px 10px; align-items: start; }
+.toolbox-shelves { --tool-columns: 1; --shelf-gap: clamp(12px, 1.4vw, 22px); display: grid; grid-template-columns: repeat(var(--tool-columns), minmax(0, 1fr)); gap: 22px var(--shelf-gap); align-items: start; }
 .toolbox-shelf { --span: min(var(--tool-columns), var(--shelf-size)); grid-column: span var(--span); display: flex; flex-direction: column; align-self: stretch; min-width: 0; }
-.toolbox-shelf > h3 { margin: 0 0 7px; color: var(--tool-muted); font: 650 13px/1.35 var(--font-sans); letter-spacing: 0; overflow-wrap: anywhere; }
-.toolbox-shelf .toolbox-grid { flex: 1; grid-template-columns: repeat(var(--span), minmax(0, 1fr)); }
+.toolbox-shelf > h3 { margin: 0 0 9px; color: var(--tool-muted); font: 650 14px/1.35 var(--font-sans); letter-spacing: 0; overflow-wrap: anywhere; }
+.toolbox-shelf .toolbox-grid { flex: 1; grid-template-columns: repeat(var(--span), minmax(0, 1fr)); gap: var(--shelf-gap); }
 .toolbox-empty { padding: 34px 0; color: var(--tool-muted); }
 .toolbox-empty svg { color: var(--tool-accent); width: 24px; height: 24px; }
 .toolbox-empty h2 { font: 650 19px/1.3 var(--font-sans); margin: 7px 0 14px; }
 .toolbox-empty button { font-weight: 600; padding-inline: 12px; cursor: pointer; }
-@container (min-width: 465px) { .toolbox-shelves { --tool-columns: 2; } }
-@container (min-width: 705px) { .toolbox-shelves { --tool-columns: 3; } }
-@container (min-width: 980px) { .toolbox-shelves { --tool-columns: 4; } }
+@container (min-width: 36rem) { .toolbox-shelves { --tool-columns: 2; } }
+@container (min-width: 60rem) { [data-toolbox="tools"] .toolbox-shelves { --tool-columns: 3; } }
 @media (max-width: 960px) { .toolbox-layout { grid-template-columns: 202px minmax(0, 1fr); column-gap: 20px; } }
 @media (max-width: 760px) {
   .toolbox-layout { grid-template: 'toolbar' auto 'sidebar' auto 'results' 1fr / minmax(0, 1fr); }
@@ -157,6 +156,8 @@
   .toolbox-toolbar { padding-bottom: 10px; }
   .toolbox-summary dd { font-size: 21px; }
   .toolbox-grid { grid-template-columns: minmax(0, 1fr); }
+  .toolbox-shelf .toolbox-grid { grid-template-columns: minmax(0, 1fr); }
+  .toolbox-shelf { grid-column: 1 / -1; }
 }
 
 /* Progressive enhancement must not move the already rendered directory. */
@@ -185,13 +186,47 @@
 .toolbox[data-toolbox] .toolbox-search button { flex-basis: 44px; }
 .toolbox[data-toolbox] .toolbox-search button:disabled { visibility: hidden; }
 .toolbox[data-toolbox] .toolbox-shelf { --span: min(var(--tool-columns), var(--shelf-visible, var(--shelf-size))); }
-.toolbox[data-toolbox] .toolbox-card :is(h3, h4) { margin-block-start: 0; font-size: 1.0625rem; }
+.toolbox[data-toolbox] .toolbox-card { --card-inset: clamp(14px, 1.4vw, 22px); padding: 0 0 12px; border-radius: 12px; }
+.toolbox-cover {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-start-start-radius: 11px;
+  border-start-end-radius: 11px;
+  background: var(--tool-tint);
+}
+.toolbox[data-toolbox] .toolbox-card > :is(h4, p, .toolbox-card-foot) { margin-inline: var(--card-inset); }
+.toolbox[data-toolbox] .toolbox-card > h4 { margin-block-start: 12px; font-size: 1.125rem; }
 .toolbox[data-toolbox] .toolbox-open { align-items: center; justify-content: flex-start; min-block-size: 32px; }
 .toolbox[data-toolbox] .toolbox-open > svg { margin-inline-start: auto; }
-.toolbox[data-toolbox] .toolbox-card p { overflow-wrap: anywhere; }
+.toolbox[data-toolbox] .toolbox-open:focus-visible { outline: none; }
+.toolbox-card:has(> h4 > .toolbox-open:focus-visible) { outline: 2px solid var(--tool-accent); outline-offset: 3px; }
+.toolbox[data-toolbox] .toolbox-card p { margin-block: 6px 12px; overflow-wrap: anywhere; }
 .toolbox[data-toolbox] .toolbox-note { z-index: 1; }
 .toolbox[data-toolbox] .toolbox-updated { white-space: nowrap; }
 .toolbox[data-toolbox] .toolbox-more { min-block-size: 32px; }
+
+/* A section with just one entry can give the screenshot more room without stretching neighboring cards. */
+@container (min-width: 46rem) {
+  .toolbox[data-toolbox] .toolbox-shelf:only-child:has(.toolbox-card:only-child > .toolbox-cover) { grid-column: 1 / -1; }
+  .toolbox-shelf:only-child .toolbox-card:only-child:has(> .toolbox-cover) {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    align-content: start;
+    padding-block-end: 0;
+  }
+  .toolbox-shelf:only-child .toolbox-card:only-child > .toolbox-cover {
+    grid-area: 1 / 1 / -1;
+    border-start-end-radius: 0;
+    border-end-start-radius: 11px;
+  }
+  .toolbox-shelf:only-child .toolbox-card:only-child > :is(h4, p, .toolbox-card-foot) { grid-column: 2; }
+  .toolbox[data-toolbox] .toolbox-shelf:only-child .toolbox-card:only-child > h4 { margin-block-start: var(--card-inset); font-size: 1.25rem; }
+  .toolbox-shelf:only-child .toolbox-card:only-child:has(> .toolbox-cover) > .toolbox-card-foot { align-self: end; margin-block-end: var(--card-inset); }
+}
 @media (min-width: 761px) {
   .toolbox[data-toolbox] .toolbox-toc-toggle {
     min-block-size: 26px;
