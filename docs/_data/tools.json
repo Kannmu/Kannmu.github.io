@@ -269,7 +269,7 @@
       "id": "livecrop", "name": "LiveCrop Lite", "group": "generative", "subgroup": "image-generation", "category": "照片自动构图", "mark": "LC",
       "description": "自动试算裁切、旋转和透视，对比推荐成片并批量导出。",
       "tags": ["photo composition", "automatic crop", "perspective correction", "自动构图", "批量裁剪"], "access": "浏览器本地运行", "ads": true,
-      "update_paths": ["docs/tools/shared/zip-store.mjs", "docs/tools/shared/local-photo.mjs"],
+      "update_paths": ["docs/tools/shared/zip-store.mjs", "docs/tools/shared/local-photo.mjs", "docs/tools/shared/composition-features.mjs"],
       "machine": { "summary": "Automatic photo composition in the browser. A model ranks candidate crops, rotations, and projective changes. The release card links the independent evaluations.", "context": "llms.txt", "data": "auto-release.json" }
     },
     {
@@ -450,6 +450,15 @@
       "localized_urls": { "zh-CN": "/tools/tactile-field/zh/" },
       "copy": { "name": "Tactile Field", "description": "Turn a dial, stir a box of beads, or press a soft pad. Each toy looks, moves and sounds different.", "zh": { "name": "触场", "description": "转旋钮、搅一盒珠子，或按按软泡。每件玩具的样子、手感和声音都不同。", "category": "感官玩具", "access": "浏览器本地运行" } },
       "machine": { "summary": "Play with six browser-made touch toys: turn a dial, sweep a magnetic field, stir beads, flick a chain, pop soft pads, or move light around a small room.", "context": "llms.txt", "data": "info.json" }
+    },
+    {
+      "id": "kannmu-culling", "name": "Kannmu Culling", "group": "generative", "subgroup": "image-generation", "category": "照片筛选", "mark": "KC",
+      "description": "选择照片或一个文件夹，在浏览器里评估照片美感，再按得分从高到低查看。",
+      "tags": ["photo culling", "photo aesthetics", "batch ranking", "照片筛选", "批量评分"], "access": "浏览器本地运行",
+      "localized_urls": { "zh-CN": "/tools/kannmu-culling/zh/" },
+      "copy": { "name": "Kannmu Culling", "description": "Score a batch of photos and review the highest-ranked shots first. No upload required.", "zh": { "name": "Kannmu Culling｜批量照片评分", "description": "在浏览器为整批照片打分，从高分看到低分，不上传照片。", "category": "照片筛选" } },
+      "update_paths": ["docs/tools/shared/composition-features.mjs", "docs/tools/shared/local-photo.mjs"],
+      "machine": { "summary": "Rank JPEG, PNG and still WebP photos by Unsplash-style aesthetics locally. A WebMCP action accepts explicit image bytes and returns a bounded page of scores.", "context": "llms.txt", "data": "model-report.json" }
     }
   ],
   "unlisted": [

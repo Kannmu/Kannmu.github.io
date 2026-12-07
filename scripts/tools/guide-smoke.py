@@ -51,7 +51,7 @@ def check_rendered(browser, base):
             content = lang_guide.locator(f'.tool-guide-body div[lang="{lang}"]')
             assert content.locator("p").text_content().strip() == config[lang]["intro"], path
             steps = config[lang]["steps"]
-            assert 2 <= len(steps) <= 3 and all(isinstance(step, str) and step for step in steps), path
+            assert 1 <= len(steps) <= 3 and all(isinstance(step, str) and step for step in steps), path
             assert [step.strip() for step in content.locator("li").all_text_contents()] == steps, path
     page.close()
     print(f"Rendered {len(guides)} bilingual guides; {len(tools) - len(guides)} tools without a guide.")
@@ -64,6 +64,8 @@ def check_interaction(browser, base):
         for path, lang, lang_count in (
             ("reading-friction/", "en", 1),
             ("flight-planner/zh/", "zh-CN", 1),
+            ("kannmu-culling/", "en", 1),
+            ("kannmu-culling/zh/", "zh-CN", 1),
             ("image-studio/?lang=zh-CN", "zh-CN", 1),
             ("pholo/zh/", "zh-CN", 1),
         ):

@@ -1,0 +1,80 @@
+en:
+  workspace: Photo ranking workspace
+  choose_title: Choose photos to rank
+  drop_hint: Drop photos here, or choose them below.
+  formats: 'JPEG, PNG and still WebP. Up to 32 MiB and 50 megapixels per photo.'
+  private: Photos stay in this browser.
+  files: Choose photos
+  folder: Choose a folder
+  clear: Clear batch
+  progress: Photos scored or checked
+  stop: Stop scoring
+  results: Highest scores first
+  score: Aesthetic score out of 100
+  csv: Download CSV
+  prev: Previous page
+  next: Next page
+  pages: Ranked photo pages
+  skipped: Files without a score
+  close: Close preview
+  method: Scoring method and model report
+  runtime:
+    loading: Loading the scoring model…
+    running: Scoring photos…
+    view: View photo
+    finished: '{scored} ranked, {skipped} skipped.'
+    cancelled: 'Stopped after {checked} of {total} files. Completed scores are still available.'
+    unavailable: Could not start or finish scoring. Check your connection and try again.
+    empty: No JPEG, PNG or WebP photos found. Choose photos or a folder with supported files.
+    nothing: No photos could be scored. Check the files listed below.
+    clearing: Batch cleared.
+    count: '{checked} / {total}'
+    page: '{start}–{end} of {total}'
+    skipped: 'Files without a score ({total})'
+    unlisted: '{count} more. Download the CSV to see all files.'
+    unsupported: Not a supported photo format
+    size: Exceeds the file size or image dimension limit
+    animated: Animated WebP is not supported
+    type: File is not a readable JPEG, PNG or WebP
+    decode: Browser could not open this photo
+    previewError: The browser could not open the preview.
+zh-CN:
+  workspace: 照片评分工作区
+  choose_title: 选择要评分的照片
+  drop_hint: 把照片拖到这里，或点击下面的按钮选择。
+  formats: 支持 JPEG、PNG 和静态 WebP，单张不超过 32 MiB、5000 万像素。
+  private: 照片只在当前浏览器处理。
+  files: 选择照片
+  folder: 选择文件夹
+  clear: 清空本批
+  progress: 已评分或检查的照片
+  stop: 停止评分
+  results: 按分数从高到低
+  score: 美感分，满分 100
+  csv: 下载 CSV
+  prev: 上一页
+  next: 下一页
+  pages: 照片结果分页
+  skipped: 未评分文件
+  close: 关闭预览
+  method: 评分方法和模型报告
+  runtime:
+    loading: 正在加载评分模型…
+    running: 正在给照片评分…
+    view: 查看照片
+    finished: '已排序 {scored} 张，跳过 {skipped} 个文件。'
+    cancelled: '已停止，共检查 {checked}/{total} 个文件。已完成的分数会保留。'
+    unavailable: 评分未能开始或完成。请检查网络连接后重试。
+    empty: 没有找到 JPEG、PNG 或 WebP 照片。请选择支持的照片或文件夹。
+    nothing: 没有可以打分的照片，请查看下方的文件列表。
+    clearing: 已清空本批照片。
+    count: '{checked} / {total}'
+    page: '第 {start}–{end} 张，共 {total} 张'
+    skipped: '未评分文件（{total}）'
+    unlisted: '另有 {count} 个文件，下载 CSV 查看完整列表。'
+    unsupported: 不支持的照片格式
+    size: 超过文件大小或图片尺寸上限
+    animated: 不支持动态 WebP
+    type: 不是可读取的 JPEG、PNG 或 WebP
+    decode: 浏览器无法打开此照片
+    previewError: 浏览器无法打开预览。

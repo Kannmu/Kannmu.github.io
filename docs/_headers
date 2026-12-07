@@ -14,6 +14,10 @@ https://kannmu-github-io.pages.dev/*
 /games/infinite-castle/*
   Cache-Control: no-cache
 
+# The Culling module graph and current model manifest use stable URLs.
+/tools/kannmu-culling/*
+  Cache-Control: no-cache
+
 # Machine-readable discovery resources.
 /
   Link: </.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", </developers/openapi.json>; rel="service-desc"; type="application/json", </developers/>; rel="service-doc", </llms.txt>; rel="describedby"; type="text/plain"

@@ -214,6 +214,8 @@ def main():
         expect(desktop.locator("[data-tool-card]:visible")).to_have_count(len(catalog['tools']))
         merger = desktop.locator("#tool-text-file-merger").get_by_role("link", name="Text File Merger", exact=True)
         expect(merger).to_have_attribute("href", "/tools/text-file-merger/")
+        culling = desktop.locator("#tool-kannmu-culling").get_by_role("link", name="Kannmu Culling", exact=True)
+        expect(culling).to_have_attribute("href", "/tools/kannmu-culling/")
 
         toc = desktop.get_by_role("navigation", name="Categories")
         toc.get_by_role("link", name="AI Models & Services").click()
@@ -222,9 +224,9 @@ def main():
         expect(toc.locator("[aria-current]")).to_have_attribute("href", "#sp-tools-data")
         assert toc.bounding_box()["y"] < 140, "The desktop table of contents did not stick"
 
-        overflow = desktop.locator("[data-group]").filter(has=desktop.locator("[data-more]")).first
-        more = overflow.locator("[data-more]")
-        older = overflow.locator("[data-tool-card]:not([data-preview])").first
+        # The overflow being exercised belongs to the category whose hash was just selected.
+        more = ai.locator("[data-more]")
+        older = ai.locator("[data-tool-card]:not([data-preview])").first
         older_id = older.get_attribute("id")
         expect(older).to_be_visible()
         more.press("Space")

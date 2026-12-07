@@ -9,7 +9,7 @@
   <{% if include.landmark %}main{% else %}div{% endif %} class="kt-editorial tool-fallback" data-tool-fallback>
     {% if include.heading %}<h1>{{ include.heading | escape }}</h1>{% endif %}
     <p>{{ fallback_copy | default: page.description | escape }}</p>
-    {% if include.guide %}{% include tool-guide.html %}{% endif %}
+    {% if include.guide %}{% include tool-guide.html tool_id=page.tool_id lang=fallback_lang %}{% endif %}
     {% if fallback_machine.context or fallback_machine.overview or fallback_machine.data %}
     <ul>
       {% if fallback_machine.context %}<li><a href="{{ fallback_base | append: fallback_machine.context | relative_url | escape }}">{% if fallback_lang == 'zh-CN' %}字段与用法{% else %}Fields and usage{% endif %}</a></li>{% endif %}

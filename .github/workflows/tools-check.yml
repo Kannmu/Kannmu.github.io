@@ -66,7 +66,9 @@ jobs:
             fi
           }
           select_check benchmark scripts/tools/ai-benchmark docs/tools/ai-benchmark ':(glob)docs/_data/ai_benchmark*'
-          select_check livecrop scripts/tools/livecrop docs/tools/livecrop docs/_includes/livecrop.html ':(glob)docs/_data/livecrop*'
+          select_check livecrop scripts/tools/livecrop docs/tools/livecrop docs/_includes/livecrop.html docs/tools/shared/composition-features.mjs ':(glob)docs/_data/livecrop*'
+          select_check culling scripts/tools/kannmu-culling.test.mjs docs/tools/kannmu-culling docs/_includes/kannmu-culling.html \
+            docs/_data/kannmu_culling_ui.yml docs/tools/shared/composition-features.mjs docs/tools/shared/local-photo.mjs docs/tools/shared/webmcp.mjs
           select_check oss scripts/tools/ai-oss docs/tools/ai-oss ':(glob)docs/_data/ai_oss*' .github/workflows/refresh-tool-data.yml
           select_check charging scripts/tools/seu-charging docs/tools/seu-charging ':(glob)docs/_data/seu_charging*'
           select_check radar scripts/tools/ai-radar ':(glob)docs/_data/ai_radar*/**' \
@@ -104,6 +106,9 @@ jobs:
         run: node --test scripts/tools/ai-benchmark/ranking.test.mjs
       - if: steps.changes.outputs.livecrop == 'true'
         run: node --test scripts/tools/livecrop/*.test.mjs
+      - name: Test Culling model integrity, ranking and WebMCP contract
+        if: steps.changes.outputs.culling == 'true'
+        run: node --test scripts/tools/kannmu-culling.test.mjs
       - if: steps.changes.outputs.charging == 'true'
         run: node --test scripts/tools/seu-charging/core.test.mjs
       - name: Test AI Radar core and collectors

@@ -54,6 +54,20 @@ livecrop:
       - 选喜欢的预览图。加了多张照片，就逐张点开挑选成片。
       - 点「保存图片」保存当前照片，或点「下载 ZIP」一次带走整批。
 
+kannmu-culling:
+  en:
+    intro: Find which shots are closest to the style of polished Unsplash photos.
+    steps:
+      - Click Choose photos or Choose a folder. You can also drop photos into the box.
+      - Once scoring finishes, open any photo for a closer look. Higher scores are at the top.
+      - Click Download CSV to keep the filenames, ranks and scores.
+  zh-CN:
+    intro: 从一批照片里找出更接近 Unsplash 成片风格的照片。
+    steps:
+      - 点「选择照片」或「选择文件夹」，也可以把照片拖进选择框。
+      - 评分结束后，高分照片排在前面。点开任意一张可以看大图。
+      - 点「下载 CSV」保留文件名、排名和分数。
+
 zenmux-balance:
   en:
     intro: See how much of your ZenMux plan is left and where it went.

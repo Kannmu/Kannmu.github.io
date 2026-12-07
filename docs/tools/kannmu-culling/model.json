@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "1.0.0",
+  "artifact": "culling-56db4023ad5d.bin",
+  "sha256": "56db4023ad5d24cd3ebb3057890f671c8ba8e74dcf95006e7d26bb5324cc0a6c",
+  "bytes": 20118,
+  "viewSide": 40,
+  "features": 501,
+  "hidden": 8,
+  "calibration": {
+    "slope": 0.9233005031592953,
+    "intercept": -0.25769447825794917
+  },
+  "generatedAt": "2026-12-06T23:35:56Z",
+  "report": "model-report.json",
+  "attribution": "model-attributions.tsv",
+  "status": "beta"
+}

@@ -36,6 +36,8 @@ ASSETS = {
     'ai_prices_css': 'tools/ai-prices/style.css',
     'ai_prices_js': 'tools/ai-prices/app.js',
     'kannmu_world_shell_css': 'tools/kannmu-world/shell.css',
+    'kannmu_culling_css': 'tools/kannmu-culling/style.css',
+    'kannmu_culling_js': 'tools/kannmu-culling/app.mjs',
     'camera_prices_js': 'tools/camera-prices/app.js',
     'tool_directory_css': 'tools/shared/directory.css',
     'tool_directory_js': 'tools/shared/directory.js',
