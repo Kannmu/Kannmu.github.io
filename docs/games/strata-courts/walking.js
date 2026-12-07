@@ -1,12 +1,6 @@
 import { WIDTH, bandAt, bandBase, coord } from './world-native-grid.js';
 import { KIT_WATER, KIT_WATER_BED } from './kit-catalog.js';
 const POOL_DEPTH=KIT_WATER-KIT_WATER_BED;
-const WALK = { speed: 1.85, spacing: .96 }, RUN = { speed: 3.15, spacing: 1.18 }, CROUCH = { speed: 1.15, spacing: .72 };
-const gait = (crouched, running) => crouched ? CROUCH : running ? RUN : WALK;
-export function gaitSpeed(crouched, running, depth = 0) {
-  const dry = gait(crouched, running).speed, wade = clamp(depth / POOL_DEPTH, 0, 1);
-  return dry + (Math.min(dry, 1.25) - dry) * wade*wade*(3-2*wade);
-}
 
 export const EYE = 1.65;
 export const RADIUS = .24, HEAD = 1.8, CROUCH_HEAD = 1.16, STEP = .31;
@@ -153,8 +147,7 @@ export class Explorer {
     if (this.grounded) this.vy = 0;
     this.wantsCrouch = this.crouchInput;
     this.cameraX = this.prevX = this.x;
-    this.cameraY = this.baseEye = this.prevY = this.y;
-    this.stepVelocity = 0;
+    this.cameraY = this.prevY = this.y;
     this.cameraZ = this.prevZ = this.z;
   }
 
@@ -201,15 +194,13 @@ export class Explorer {
     const blend = this.lag / TIMESTEP;
     this.cameraX = interpolate(this.prevX, this.x, blend);
     this.cameraZ = interpolate(this.prevZ, this.z, blend);
-    if (motion?.matches !== true) this.baseEye = this.y;
-    else if (!this.grounded) this.baseEye = interpolate(this.prevY, this.y, blend);
+    if (motion?.matches === false) this.cameraY = this.y;
+    else if (!this.grounded) this.cameraY = interpolate(this.prevY, this.y, blend);
     else {
-      // Smooth risers independently from gait so decorative motion never accumulates.
-      const offset = clamp((this.baseEye - this.y) * Math.exp(-dt * 22), -.075, .02);
-      this.baseEye = Math.abs(offset) > CAMERA_EPSILON ? this.y + offset : this.y;
+      // Remove abrupt changes on risers without moving the eye outside cleared headroom.
+      const offset = clamp((this.cameraY - this.y) * Math.exp(-dt * 22), -.075, .02);
+      this.cameraY = Math.abs(offset) > CAMERA_EPSILON ? this.y + offset : this.y;
     }
-    this.cameraY = this.baseEye + (motion?.matches && this.grounded && !this.pending ?
-      .008 * Math.sin(2 * Math.PI * this.stride) * Math.min(1, this.stepVelocity) : 0);
   }
 
   step(input) {
@@ -238,7 +229,9 @@ export class Explorer {
     this.waterDepth = this.waterY === undefined ? 0 : Math.max(0, this.waterY - this.footY);
     // The shallow submerged tread slows the player less than the actual bed.
     // Fixed-step acceleration eases into and out of drag without a speed snap.
-    const speed = gaitSpeed(this.crouched, input.run, this.waterDepth) / Math.max(1, Math.hypot(input.side, input.forward));
+    const wade = clamp(this.waterDepth / POOL_DEPTH, 0, 1);
+    const speed = (this.crouched ? 1.55 : input.run ? 3.9 : 2.6) * (1 - .28*wade*wade*(3-2*wade)) /
+      Math.max(1, Math.hypot(input.side, input.forward));
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
     const blend = this.grounded ? groundBlend : airBlend;
     const targetX=(input.side*c-input.forward*s)*speed,targetZ=(-input.forward*c-input.side*s)*speed;
@@ -251,7 +244,6 @@ export class Explorer {
       this.z = corrected.z;
       if (this.grounded) this.ground();
     }
-    const fromX = this.x, fromZ = this.z; // Do not count collision correction as a footfall.
     const tx = this.x + this.vx * dt, tz = this.z + this.vz * dt;
     if (!this.walk(tx - this.x, tz - this.z)) {
       // Project residual travel onto the SDF tangent, without changing up or gravity.
@@ -264,15 +256,14 @@ export class Explorer {
     if (!this.grounded) this.vertical(dt);
     this.y = this.footY + EYE + (this.height - HEAD);
     this.waterY = this.land.waterSurface?.(this.x, this.footY, this.z);
-    if (this.waterY !== undefined) this.wetSteps = 6;
-    if (!this.grounded) { this.stride = this.stepVelocity = 0; return; }
-    const travel = Math.hypot(this.x - fromX, this.z - fromZ);
-    this.stepVelocity = travel / dt;
-    this.stride += travel / gait(this.crouched, input.run).spacing;
-    if (this.stride >= 1) {
-      this.stride -= 1;
-      this.onStep?.(this, this.wetSteps / 6);
-      if (this.waterY === undefined && this.wetSteps) this.wetSteps--;
+    if (this.waterY !== undefined) this.wetSteps=5;
+    if (!this.grounded) { this.stride=0; return; }
+    this.stride+=Math.hypot(this.x-this.prevX,this.z-this.prevZ);
+    const spacing=this.crouched?.50:input.run?.78:.66;
+    if(this.stride>=spacing){
+      this.stride-=spacing;
+      this.onStep?.(this,this.wetSteps/5);
+      if(this.waterY===undefined && this.wetSteps) this.wetSteps--;
     }
   }
 

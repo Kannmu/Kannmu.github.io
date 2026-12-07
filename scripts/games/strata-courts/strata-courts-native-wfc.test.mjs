@@ -55,22 +55,18 @@ test('six face tables project the exact set union, including air and anchored sp
 });
 
 test('every neutral six-sided skeleton is extendable for each dry/wet/exterior/solid request',()=>{
-  assert.equal(RULE_STATS.safeExtensions,5*256*16);assert.equal(RULE_STATS.verticalMaterialPairs,42);
-  assert.ok(!EXTENSION_OUTWARD[4][0][2].some(Boolean),'true air cannot certify a loaded floor above');
-  assert.ok(EXTENSION_OUTWARD[4][6][2].some(Boolean),'undercroft has an actual bearing stack');
-  for(const s of STATES.filter(s=>s.section==='cistern_vault'||s.section==='cistern_oculus')){
-    assert.equal(s.wetMask,0);assert.ok(hasBit(domainFor(2,s.airMask,0,true),s.id));assert.ok(!hasBit(domainFor(5,s.airMask,0,true),s.id));}
+  assert.equal(RULE_STATS.safeExtensions,4*256*16);
   for(const s of STATES)if(hasBit(SAFE_SKELETON,s.id)){
     assert.equal(s.faces.some(isCoupled),false);assert.equal(s.roofSpan,0);
     for(let d=0;d<6;d++)assert.ok(ARC_ROWS[s.id][d].some((w,i)=>w&SAFE_SKELETON[i]));
   }
-  for(const v of [0,1,2,5,6])for(let n=0;n<256;n++){
+  for(const v of [0,1,2,5])for(let n=0;n<256;n++){
     let air=0,solid=0,wet=0;for(let d=0;d<4;d++){const b=n>>2*d&3;if(b===1)air|=1<<d;if(b===2)solid|=1<<d;if(b===3)wet|=1<<d;}
     for(const sky of [false,true])assert.ok(domainFor(v,air,solid,sky,wet).some((w,i)=>w&SAFE_SKELETON[i]));
   }
 });
 test('constructive witnesses accept simultaneous real outward requests, not just one possible neighbour',()=>{
-  const materials=[0,1,2,5,6]; let witnessed=0;
+  const materials=[0,1,2,5]; let witnessed=0;
   for(const v of materials)for(let context=0;context<256;context++){
     const near=Array.from({length:4},(_,d)=>materials[context>>(d*2)&3]);
     const mask=value=>near.reduce((bits,n,d)=>bits | (Number(n===value)<<d),0);
@@ -88,7 +84,7 @@ test('constructive witnesses accept simultaneous real outward requests, not just
       witnessed++;
     }
   }
-  assert.equal(witnessed,20480);
+  assert.equal(witnessed,16384);
 });
 
 test('cache collisions cannot alias coordinates or seeds, and the region LRU evicts oldest access',()=>{

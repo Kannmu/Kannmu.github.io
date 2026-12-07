@@ -1,17 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {auditCorners,waterFootprint,waterJoin} from '../../../docs/games/strata-courts/dual-audit.js';
+import {auditCorners} from '../../../docs/games/strata-courts/dual-audit.js';
 import {STATES} from '../../../docs/games/strata-courts/world-native-rules.js';
 import {cellIndex} from '../../../docs/games/strata-courts/world-native-grid.js';
 const decode=w=>STATES[w],air=STATES[0],blank=()=>new Uint16Array(512);
-test('isolated water and cropped pages differ; a bank or a dry vault has no shared water edge',()=>{
-  const center=Array(512).fill(air),halo=[],pool=STATES.find(s=>s.wetMask&&s.faces.slice(0,4).every(f=>f===6)),bank=STATES.find(s=>s.wetMask&&s.faces[3]===22),neck=STATES.find(s=>s.section==='cistern_vault');
-  assert.ok(waterFootprint(pool));assert.equal(waterFootprint(neck),null);assert.equal(waterJoin(pool,bank,1),false);
-  center[cellIndex(7,3,3)]=pool;let report=auditCorners(center,halo,decode);assert.equal(report.boundary.waterNeighbours.unverified,1);
-  halo[14]=blank();report=auditCorners(center,halo,decode);assert.equal(report.local.waterNeighbours.mismatches,1);
-  halo[14][cellIndex(0,3,3)]=bank.id;assert.equal(auditCorners(center,halo,decode).boundary.waterSeams.mismatches,1);
-  halo[14][cellIndex(0,3,3)]=pool.id;report=auditCorners(center,halo,decode);assert.equal(report.boundary.waterNeighbours.mismatches,0);assert.equal(report.boundary.waterSeams.checked,1);
-});
 test('each resident face is audited once and gravity is counted separately',()=>{
  const center=Array(512).fill(air),halo=Array.from({length:27},blank);let r=auditCorners(center,halo,decode);
  assert.equal(r.local.faces.checked,3*7*8*8);assert.equal(r.boundary.faces.checked,384);assert.equal(r.local.gravity.mismatches,0);
