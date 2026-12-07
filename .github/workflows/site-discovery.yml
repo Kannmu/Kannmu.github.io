@@ -135,6 +135,7 @@ jobs:
           AGENT_DISCOVERY_SITE_DIR: _site
           SITE_MCP_BUILD_DIR: _site
         run: |
+          python3 -B scripts/site/discovery/search-discovery-test.py
           node --test scripts/site/shell/*.test.mjs scripts/site/articles/*.test.mjs \
             scripts/site/discovery/*.test.mjs \
             scripts/tools/undercover-pair-lab/undercover-pair-lab.test.mjs

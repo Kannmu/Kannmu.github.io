@@ -25,7 +25,7 @@
     "keywords": ["catalog", "封面", "card", "grid", "目录", "筛选"],
     "source": ["docs/_includes/site-content/directory.html", "docs/_includes/tool-card.html", "docs/_includes/tool-directory-group.html", "docs/_includes/catalog-entry.html", "docs/tools/shared/directory.css", "docs/tools/shared/directory.js"],
     "usage": "现有目录从清单和 directory_covers.json 取数据；新增条目修改清单和封面，不复制目录外壳。",
-    "examples": ["docs/_includes/site-content/directory.html", "docs/_data/directory_covers.json"], "tests": ["scripts/site/shell/directory-smoke.py", "scripts/site/catalog/check-covers.py"]
+    "examples": ["docs/_includes/site-content/directory.html", "docs/_includes/site-content/datasets.html", "docs/_includes/site-content/home.html", "docs/_data/directory_covers.json"], "tests": ["scripts/site/shell/directory-smoke.py", "scripts/site/shell/site-performance-smoke.py", "scripts/site/catalog/check-covers.py"]
   },
   {
     "id": "composition-features", "kind": "algorithm", "summary": "从小图提取构图评分使用的固定维度特征。",

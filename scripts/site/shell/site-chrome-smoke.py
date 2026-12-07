@@ -207,12 +207,18 @@ def expanded_search_and_feeds(base, browser):
                 ('自然视听', '工具', '/tools/kannmu-world/zh/'),
                 ('CAUPA', '作品', '/zh/portfolio/#pf-caupa'), ('LaTeX', '文章', '/zh/2025/08/16/Trae-Latex-Academic-Writing/')],
     }
+    tool_rows = {row['url']: row for row in context.request.get(base + '/search.json').json()
+                 if row.get('type') == 'tool'}
     for prefix, cases in terms.items():
         page.goto(base + prefix + '/')
-        world_target = '/tools/kannmu-world/' + ('zh/' if prefix else '')
-        world_card = page.locator(f'#recent-tools a[href="{world_target}"]')
-        expect(world_card.locator('h3')).to_have_text('Kannmu World｜自然视听' if prefix else 'Kannmu World')
-        assert world_card.get_attribute('lang') in (None, 'zh-CN' if prefix else 'en'), prefix
+        recent = page.locator('#recent-tools .note-card')
+        expect(recent).to_have_count(6)
+        for card in recent.all():
+            row = tool_rows[card.get_attribute('href')]
+            expect(card.locator('h3')).to_have_text(row['title'])
+            if row['has_translation']:
+                assert row['lang'] == ('zh-CN' if prefix else 'en')
+                assert card.get_attribute('lang') in (None, row['lang']), row['url']
         page.locator('#searchOpen').click()
         for query, label, href in cases:
             page.locator('#search-input').fill(query)

@@ -1,3 +1,7 @@
+# Standard access labels for entries that do not supply a tool-specific English translation.
+access_en:
+  浏览器本地运行: Runs locally in your browser
+  开发预览: Development preview
 common:
   en:
     categories: Categories

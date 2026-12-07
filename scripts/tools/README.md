@@ -64,6 +64,7 @@ node scripts/tools/cli.mjs check
 - Vite 或预构建应用使用 [localized-app](../../docs/_layouts/localized-app.html)。从各自的本地 `local/tools/<id>/` 运行 `npm ci`，沿用项目的开发、预览及构建命令。Vite 构建须支持相对资源路径（`base: './'`）。不支持 `--outDir` 的构建系统可自行生成 `dist/`，再在本地声明 `{"driver":"prebuilt"}`。已有特殊外壳按该工具 README 维护，不能作为新工具绕过站点外壳的模板。
 - 受管 Jekyll 外壳的应用先将业务构建输出到系统临时目录，再一起更新发布资源与 [Jekyll 外壳](../../docs/_includes/static-tools/shells/)的引用。保留 `html[lang]` 作为语言来源，从资源自身位置解析数据路径。原有语言直链和旧链接保持可用。受管工具按其 README 更新，批量发布用显式 ID 排除受管外壳和未完成的草稿。
 - `publish` 可指定一个或多个 ID，也可使用 `publish --all` 扫描本地 `local/tools/`。批量命令逐个构建，成功后更新产物、登记与跳转，不执行 Git 操作。迁移工具旧入口时，在清单添加 `legacy`（保留原始空格）；跨栏目的旧路由更改[站点路由别名](../../docs/_data/route_aliases.json)，`pages` 用语言生成边缘和静态 HTML 跳转，已有的仅边缘兼容路径用 `null` 保留策略。运行 `node scripts/tools/cli.mjs redirects` 生成跳转，不手改产物。
+- 本次发布的清单声明 `machine.context` 时，值必须是工具根目录的 `llms.txt`。构建产出了该普通文件就用新文件，否则从旧发布根目录逐字节复制同名普通文件。已登记的 `machine.data` / `overview`（JSON）和 `csv`（CSV）只允许工具内相对路径，必须由新构建提供，不能从旧发布沿用。已登记的文件缺失或不是普通文件，整批在替换旧发布之前失败；`check` 也核对已登记的文件。
 - 需要独立说明时，可在 `docs/_includes/static-tools/<id>-header.html` 或 `docs/_includes/static-tools/<id>.html` 复用发布器的前后内容槽。共享布局和 CLI 生成的页头统一接入 [AdSense 自动广告](../../docs/_doc/adsense.md)，不在工具源码、前置元数据或目录中配置广告位。
 - 发布目录中的静态资源、客户端变量和 bundle 均视为公开，源码工程、密钥、私有数据、依赖、source map、测试和部署脚本留在站点发布目录之外。单独备份 `local/tools/` 的业务源码、锁文件与必要数据。小红书原稿放在 `local/tools/<id>/_xiaohongshu/`，不加入站点 Git。旧发布目录内的草稿在迁移前由发布器原样保留。
 
