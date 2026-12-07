@@ -2,7 +2,8 @@ import {at} from './world-native-hash.js';
 import {integerCache,regionCache} from './world-native-cache.js';
 import {V_VOID,V_MASS,V_BUILT,V_CISTERN,V_UNDERCROFT} from './kit-catalog.js';
 // Actual habitable envelope: below the base is masonry, above the roof is sky.
-export const FOUNDATION=-4,ROOF=5;
+import {FOUNDATION,ROOF} from './world-native-grid.js';
+export {FOUNDATION,ROOF};
 const PITCH=8.5,ROW=PITCH*Math.sqrt(.75),TAU=2*Math.PI;
 export const MACRO_NAMES=['enclosure','verticality','hydro','axiality'];
 const fade=t=>t*t*t*(t*(t*6-15)+10),clamp=x=>Math.max(0,Math.min(1,x));
@@ -80,8 +81,25 @@ export function macroField(seed){
       if(k.lens?.y===p.y&&(k.rank<n.rank||k.rank===n.rank&&(i<n.i||i===n.i&&j<n.j))){const b=basin(k);if(b&&overlaps(p,b))return n.allowed=false;}
     }return n.allowed=true;}
   function poolAt(n,x,z){return n.lens&&Math.abs(n.lens.cx-x)<6&&Math.abs(n.lens.cz-z)<6&&basin(n)?.has(x,z)&&viable(n);}
+  const dirs=[[0,-1],[1,0],[0,1],[-1,0]],routing=regionCache(16384);
+  function route(x,z){const key=x+':'+z,hit=routing.get(key);if(hit)return hit;
+    const near=nearby(x,z),nearest=near.reduce((a,b)=>(a.x-x)**2+(a.z-z)**2<=(b.x-x)**2+(b.z-z)**2?a:b);
+    const result={near,nearest};routing.put(key,result);return result;}
+  // Mass is legal only on a leaf, so no occupied bay's inward light aperture
+  // ends in masonry. A different power diagram on each structural course
+  // avoids repeating the tree through the upper and lower halves of a flight.
+  // The range of site weights is smaller than the minimum squared spacing;
+  // the power distance still descends strictly to an actual open shaft.
+  const relayCache=integerCache(16,Uint8Array),weightCache=integerCache(12,Uint32Array);
+  const penalty=weightCache.memo((i,y,j)=>at(seed,i,y,j,0xd193));
+  function relay(x,y,z){const known=relayCache.get(x,y,z);if(known>=0)return known-1;
+    const {near}=route(x,z);let best=Infinity,site;
+    for(const n of near){const score=(n.x-x)**2+(n.z-z)**2+34*penalty(n.i,y,n.j)/2**32;if(score<best){best=score;site=n;}}
+    const dx=site.x-x,dz=site.z-z,step=dx||dz?Math.abs(dx)>Math.abs(dz)||Math.abs(dx)===Math.abs(dz)&&site.rank<.5?(dx>0?1:3):(dz>0?2:0):-1;
+    relayCache.put(x,y,z,1+step);return step;}
+  const canOcclude=(x,y,z)=>dirs.every(([dx,dz],d)=>relay(x+dx,y,z+dz)!==(d^2));
   function column(x,z){const key=x+':'+z,hit=columns.get(key);if(hit)return hit;
-    const near=nearby(x,z),nearest=near.reduce((a,b)=>(a.x-x)**2+(a.z-z)**2<=(b.x-x)**2+(b.z-z)**2?a:b),core=nearest.x===x&&nearest.z===z;
+    const {near,nearest}=route(x,z),core=nearest.x===x&&nearest.z===z;
     const pools=nearby(x,z,2).filter(n=>poolAt(n,x,z)),layers=new Uint8Array(ROOF-FOUNDATION+1);let overhead=false;
     for(let y=ROOF;y>=FOUNDATION;y--){const f=styleField(x,y,z);bands.put(x,y,z,band(f));
       const X=x+1.55*(f[0]-.5),Z=z+1.55*(f[1]-.5),Y=y+.85*(f[3]-.5);let first=Infinity,second=Infinity,owner;
@@ -90,30 +108,26 @@ export function macroField(seed){
       const d1=Math.sqrt(first),d2=Math.sqrt(second),interior=(d2-d1)/(d2+d1+.00001);
       const hollow=y>ROOF-owner.depth&&interior>.14&&ax*ax+bx*bx+.48*t*t<.62+.82*interior+.49*(f[3]-.5);
       let v=V_BUILT;
-      if(core&&y>FOUNDATION)v=V_VOID;
+      if(core)v=V_VOID;
       else if(pools.some(n=>y===n.pool.y))v=V_CISTERN;
       // A varying masonry shoulder above the water supports two-storey vaults
       // and pierced third courses, but never chooses their individual recipes.
       else if(pools.some(n=>y>n.pool.y&&y<=n.pool.y+2)&&f[0]+.37*f[3]>.61)v=V_BUILT;
       else if(hollow){const colonnade=y===ROOF-owner.depth+1&&f[0]+.5*f[3]>.66;
         v=overhead||colonnade?V_UNDERCROFT:V_VOID;}
-      else if(!pools.length&&f[0]>.77&&f[1]<.5)v=V_MASS;
+      // Within the navigable envelope, a solid rib may occupy a bay only if
+      // its four neighbours can still take another strictly descending route.
+      else if(!pools.length&&f[0]>.77&&f[1]<.5&&canOcclude(x,y,z))v=V_MASS;
       // A reopened hollow underneath an occupied storey is a stack of real
       // corner columns with an open centre, all the way down to a footing.
       if(v!==V_VOID)overhead=true;layers[y-FOUNDATION]=v;
     }
     const result={layers,core,nearest};columns.put(key,result);return result;}
   const volumeAt=(x,y,z)=>y<FOUNDATION?V_MASS:y>ROOF?V_VOID:column(x,z).layers[y-FOUNDATION];
-  const clearAt=(x,y,z)=>y>ROOF||y>FOUNDATION&&column(x,z).core;
-  // At least the dominant inward facade of each bay facing a real air shaft
-  // must transmit daylight above its guard. Other faces may remain blind.
-  // Higher, daylight-exposed storeys retain their independent facade choices.
-  const apertureAt=(x,y,z)=>{if(y<FOUNDATION||y>ROOF)return 0;const n=column(x,z).nearest;
-    if(y>ROOF-Math.max(2,Math.floor(n.depth/2)))return 0;
-    const dx=n.x-x,dz=n.z-z;let mask=0,best=-1;
-    for(const [d,a,b] of [[0,0,-1],[1,1,0],[2,0,1],[3,-1,0]]){const score=a*dx+b*dz;
-      if(score<=0||score<best||volumeAt(x+a,y,z+b)!==V_VOID)continue;
-      mask=score===best?mask|1<<d:1<<d;best=score;}
-    return mask;};
-  return {cache,volumeAt,clearAt,apertureAt,nodeAt:(x,z)=>column(x,z).nearest,styleField,styleBand,get:(x,y,z)=>styleField(8*x,8*y,8*z)};
+  const clearAt=(x,y,z)=>y>ROOF||y>=FOUNDATION&&column(x,z).core;
+  const apertureAt=(x,y,z)=>{if(y<FOUNDATION||y>ROOF||volumeAt(x,y,z)===V_MASS)return 0;
+    const step=relay(x,y,z);let incoming=0;
+    for(let d=0;d<4;d++){const [dx,dz]=dirs[d],X=x+dx,Z=z+dz;if(relay(X,y,Z)===(d^2)&&volumeAt(X,y,Z)!==V_MASS)incoming|=1<<d;}
+    return (step<0?0:1<<step)|incoming|(incoming?0:16);};
+  return {cache,volumeAt,clearAt,apertureAt,lightStep:relay,nodeAt:(x,z)=>column(x,z).nearest,styleField,styleBand,get:(x,y,z)=>styleField(8*x,8*y,8*z)};
 }

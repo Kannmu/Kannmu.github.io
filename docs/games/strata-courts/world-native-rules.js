@@ -1,5 +1,10 @@
 import {KIT_MODULES,orient,flipH,flipV,isCoupled,V_VOID,V_MASS,V_BUILT,V_CISTERN,V_UNDERCROFT,ARCADE_VOID,WALL,OPEN_HALL,AIR_VOID,F_SOLID,ARCH_NARROW,WATER_OPEN,V_SLAB,BRIDGE_END,BRIDGE_PORTAL,NAVE_COFFER,CISTERN_VAULT,COURT_OPEN,VOID_OPEN,WATER_BANK,NAVE_PORTAL,GALLERY_GUARD,HIGH_OPEN,FACADE_BLIND,FACADE_TERRACE,FACADE_TALL_LO,FACADE_TALL_HI} from './kit-catalog.js';
-import {OPPOSITE} from './world-native-grid.js';
+import {OPPOSITE,FACE,packTile} from './world-native-grid.js';
+import {raycastTile} from './spatial-native.js';
+// One common physical channel height in every course. Use all D4 variants of
+// each collapsed state, not just its declared sockets: guards, ramps, banks,
+// arches and ceilings can occlude a ray through an otherwise compatible face.
+export const LIGHT_CHANNEL=2.14;
 export const STATES=[];
 const lookup=new Uint16Array(KIT_MODULES.length*8),intern=new Map();
 for(const a of KIT_MODULES)for(let mirror=0;mirror<2;mirror++)for(let turn=0;turn<4;turn++){
@@ -13,7 +18,21 @@ export const hasBit=(bits,i)=>Boolean(bits[i>>>5]&(1<<(i&31)));
 export const ALL=bitset().fill(0xffffffff);if(STATES.length%32)ALL[WORDS-1]=(2**(STATES.length%32)-1)>>>0;
 const directions=[0,1,2,3,4,5];
 export const SAFE_SKELETON=bitset();for(const s of STATES)if(!s.roofSpan&&!s.faces.some(isCoupled))SAFE_SKELETON[s.id>>>5]|=1<<(s.id&31);
-export const LIT_FACADES=Array.from({length:16},(_,mask)=>{const bits=ALL.slice();for(const s of STATES)if(s.faces.some((f,d)=>d<4&&(mask&1<<d)&&f===FACADE_BLIND))bits[s.id>>>5]&=~(1<<(s.id&31));return bits;});
+// Both ends of a keyed stair seam use the same height. A ramp changes its
+// open volume with elevation; forcing its light rays to run horizontally into
+// a tread is not a valid test of whether the two rooms communicate.
+export const lightPivot=s=>s.flight===1?2.75:s.flight===2?3.90:s.section==='dome'||s.section==='dome_oculus'?.85:LIGHT_CHANNEL;
+export const lightMouth=f=>f===10||f===11?3.35:f>=164&&f<168?2.75:f>=168&&f<172?3.90:LIGHT_CHANNEL;
+const throughLight=Uint8Array.from(STATES,s=>{let mask=15;for(const a of s.variants){const word=packTile(a.id,a.turn,0,a.mirror),y=lightPivot(s);
+  for(let d=0;d<4;d++)if(mask&1<<d){const [x,,z]=FACE[d],dy=lightMouth(s.faces[d])-y,len=Math.hypot(2,dy);
+    if(raycastTile(word,2,y,2,2*x/len,dy/len,2*z/len,len+.00001))mask&=~(1<<d);}}return mask;});
+// Floorless terminal crowns at a forest leaf carry no through traffic. Their
+// lit chamber is the physically coupled open bay underneath, not the solid
+// of the dome at the eye plane. A terminal flight uses its physical ramp to
+// its keyed platforms. Neither platform is exempt: other branches may not
+// depend on leaf states, and a platform's certified edge cannot enter one.
+export const terminalHead=s=>!!s.flight||!s.floorMask&&['dome','dome_oculus','atrium_hi','nave_hi','cistern_oculus','cistern_vault'].includes(s.section);
+export const LIT_FACADES=Array.from({length:32},(_,mask)=>{const bits=ALL.slice();for(const s of STATES)if((mask&15)&~throughLight[s.id]&&(!(mask&16)||!terminalHead(s)))bits[s.id>>>5]&=~(1<<(s.id&31));return bits;});
 export const SAFE_OUTWARD_MASK=directions.map(d=>{const bits=ALL.slice();for(const s of STATES)if(isCoupled(s.faces[d])||s.roofSpan&1<<d)bits[s.id>>>5]&=~(1<<(s.id&31));return bits;});
 // A full-width opening may receive a narrower aperture: the latter owns its
 // jambs. A paired coffer and pool vault may not silently change into one another.
@@ -112,7 +131,7 @@ function certify(){
       // uses the catalog's seated pool arcade for the same purpose.
       if(v===V_BUILT&&h.every(f=>f===OPEN_HALL))h[0]=ARCH_NARROW;
       const id=witnesses.get(v+':'+h.join(','));
-      if(id===undefined||!hasBit(domainFor(v,air,solid,false,wet),id)||!hasBit(LIT_FACADES[air],id))throw Error(`No six-sided safe extension: ${v}/${context}/${open}`);
+      if(id===undefined||!hasBit(domainFor(v,air,solid,false,wet),id)||!hasBit(LIT_FACADES[v===V_MASS?0:exteriorVolume(v)?15:air|(open&~solid)|(v===V_CISTERN?wet:0)],id))throw Error(`No six-sided safe extension: ${v}/${context}/${open}`);
       extensions[(v*256+context)*16+open]=id;cases++;
       for(let d=0;d<4;d++){
          groups(d,v,around[d])[open>>d&1].add(id);

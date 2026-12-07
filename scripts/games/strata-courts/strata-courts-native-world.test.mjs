@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {generateDistrict,generateDistrictSteps,stateForTile} from '../../../docs/games/strata-courts/world-native.js';
-import {STATES,fits,hasBit,SAFE_SKELETON} from '../../../docs/games/strata-courts/world-native-rules.js';
+import {STATES,fits,hasBit,SAFE_SKELETON,LIGHT_CHANNEL,terminalHead,lightPivot,lightMouth} from '../../../docs/games/strata-courts/world-native-rules.js';
 import {FACE,OPPOSITE,cellAt,cellIndex,coord} from '../../../docs/games/strata-courts/world-native-grid.js';
 import {summarizeDistrict} from '../../../docs/games/strata-courts/world-native-summary.js';
 import {walkJoin} from '../../../docs/games/strata-courts/walk-graph.js';
@@ -35,10 +35,32 @@ function surveyArchitecture(seed,state,record,pages){
       if(closed){assert.ok(todo.length>1,`isolated ${seed}/${x}/${y}/${z}`);const span=Math.max(box[2]-box[0],box[3]-box[1]);assert.ok(span>=12&&span<=32,`${seed} wet span ${span}`);record.spans.push(span);}else record.croppedWater++;
     }}
   const sites=[...nodes.values()];for(const n of sites){const X=16+n.x,Z=16+n.z;if(X<6||Z<6||X>=N-6||Z>=N-6)continue;
-    for(let y=FOUNDATION+1;y<=ROOF+1;y++)assert.equal(state(X,y+16,Z).section,'air',`${seed} blocked daylight axis ${X}/${y}/${Z}`);
+    for(let y=FOUNDATION;y<=ROOF+1;y++)assert.equal(state(X,y+16,Z).section,'air',`${seed} blocked daylight axis ${X}/${y}/${Z}`);
     let wide=0;for(let y=ROOF;y>FOUNDATION;y--){let area=0;for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++){const s=state(X+a,y+16,Z+b);area+=Number(s.volume===0||s.volume===6);}if(area<4)break;wide++;}
     record.heights[wide]=(record.heights[wide]??0)+1;
     record.spacing.push(4*Math.sqrt(Math.min(...sites.filter(s=>s!==n).map(s=>(s.x-n.x)**2+(s.z-n.z)**2))));}
+  // Independent three-dimensional route validation on the ACTUAL packed tiles.
+  // Every interior bay takes a decreasing horizontal edge; each root must have
+  // a clear vertical ray all the way above the roof, including at the base.
+  for(let z=6;z<N-6;z++)for(let x=6;x<N-6;x++)for(let y=FOUNDATION;y<=ROOF;y++){
+    const X=x-16,Z=z-16,s=state(x,y+16,z),d=macro.lightStep(X,y,Z);if(s.volume===1)continue;
+    if(terminalHead(s)&&(macro.apertureAt(X,y,Z)&16)){
+      // A leaf relays no other's light. Its unoccupied crown is coupled to an
+      // open chamber below; a traversed tread is joined to a non-exempt keyed
+      // physical platform. Neither an isolated cap nor an unanchored ramp can
+      // turn this exception into a dark component.
+      if(s.flight){const [u,,v]=FACE[s.dir],dist=s.flight%2===0?2:1,base=y-(s.flight>2?1:0),p=state(x-u*dist,base+16,z-v*dist);
+        assert.ok(p&&(p.loadFoot||p.bridgeLanding)&&p.section==='platform'&&!terminalHead(p),`uncertified flight mouth ${seed}`);record.leafFlights++;
+      }else{let base=y-1;while(base>FOUNDATION&&!state(x,base+16,z).floorMask)base--;const p=state(x,base+16,z);assert.ok(p.floorMask&&!terminalHead(p));
+        const high=4*y-2+Math.min(.85,lightPivot(s)),low=4*base-2+lightPivot(p);assert.ok(clear(4*X,high,4*Z,0,low-high,0),'coupled head must really communicate with the chamber below');record.leafCrowns++;}
+      continue;
+    }
+    if(d<0){const rise=(ROOF+1-y)*4;assert.ok(clear(4*X,4*y+.14,4*Z,0,rise,0),`blocked vertical ${seed}/${X}/${y}/${Z}`);record.verticalChannels++;continue;}
+    const [dx,,dz]=FACE[d];let a=X,b=Z,k=0;for(let step;(step=macro.lightStep(a,y,b))>=0;){a+=FACE[step][0];b+=FACE[step][2];assert.ok(++k<32,'strictly decreasing power distance must terminate');}
+    assert.ok(macro.clearAt(a,y,b));
+    const q=state(x+dx,y+16,z+dz),mouth=lightMouth(s.faces[d]),pivot=lightPivot(s);assert.equal(mouth,lightMouth(q.faces[d^2]));
+    const wy=4*y-2;assert.ok(clear(4*X,wy+pivot,4*Z,2*dx,mouth-pivot,2*dz)&&clear(4*X+2*dx,wy+mouth,4*Z+2*dz,2*dx,lightPivot(q)-mouth,2*dz),`blocked relay ${seed}/${X}/${y}/${Z}/${d}/${s.role}`);record.horizontalChannels++;
+  }
   for(let z=7;z<N-7;z++)for(let x=7;x<N-7;x++)for(let y=FOUNDATION+16;y<=ROOF+16;y++){
     const s=state(x,y,z);if(!s.floorMask||s.wetMask)continue;const X=x-16,Y=y-16,Z=z-16,n=macro.nodeAt(X,Z);record.cover.push(4*Math.hypot(n.x-X,n.z-Z));
     if(Y>0||s.flight)continue;const eye=Y*4+.10;
@@ -51,7 +73,7 @@ function surveyArchitecture(seed,state,record,pages){
 }
 
 test('historic and random 5x5x5 worlds: no deadlocks, real assemblies, safe routes and no seven-cell lattice peak',t=>{
-  const record={spans:[],spacing:[],cover:[],heights:{},croppedWater:0,frontage:0,blind:0,openFront:0,eyes:0,seeShaft:0,seeSky:0};
+  const record={leafFlights:0,leafCrowns:0,verticalChannels:0,horizontalChannels:0,spans:[],spacing:[],cover:[],heights:{},croppedWater:0,frontage:0,blind:0,openFront:0,eyes:0,seeShaft:0,seeSky:0};
   const phases=Array.from({length:3},()=>Array.from({length:20},()=>[0,0]));
   const examples={},counts={},heights=Array(6).fill(0),roles={},mismatches={},checked={},times=[],routes=[];
   const count=k=>counts[k]=(counts[k]??0)+1;let totalBacktracks=0,totalRestarts=0,totalCompletions=0;
@@ -103,7 +125,7 @@ test('historic and random 5x5x5 worlds: no deadlocks, real assemblies, safe rout
   }
   const autocorrelation=phases.map(axis=>axis.map(([same,total])=>total?Number((same/total).toFixed(5)):null));
   const peak7=autocorrelation.map(r=>r[6]-(r[5]+r[7])/2);
-  t.diagnostic(JSON.stringify({deepFrontages:record.frontage,blindFrontages:record.blind,physicalClearFrontages:record.openFront,deepEyes:record.eyes,seeNearestShaft:record.seeShaft,seeTrueSkyTwoRays:record.seeSky}));
+  t.diagnostic(JSON.stringify({coupledTerminalFlights:record.leafFlights,coupledTerminalCrowns:record.leafCrowns,verifiedHorizontalRelays:record.horizontalChannels,verifiedShaftRays:record.verticalChannels,deepFrontages:record.frontage,blindFrontages:record.blind,physicalClearFrontages:record.openFront,deepEyes:record.eyes,seeNearestShaft:record.seeShaft,seeTrueSkyTwoRays:record.seeSky}));
   t.diagnostic(JSON.stringify({waterSpanMetres:distStats(record.spans),croppedWater:record.croppedWater,nodeSpacingMetres:distStats(record.spacing),nearestVerifiedWellMetres:distStats(record.cover),wideOpeningStoreys:record.heights}));
   t.diagnostic(JSON.stringify({counts,roles,examples,autocorrelation,peak7,mismatches,restarts:totalRestarts}));
   assert.ok(record.frontage>0&&record.openFront/record.frontage>.65&&record.seeShaft>0&&record.seeSky>0,'deep solved rooms must actually have open views, not just nearby macro labels');
@@ -124,7 +146,7 @@ test('bounded continuous four-channel field carves supported re-entrant spaces, 
   for(const seed of SEEDS){const field=macroField(seedWord(seed));for(let x=-16;x<16;x+=2)for(let z=-16;z<16;z+=2){
     const f=field.styleField(x,1,z),g=field.styleField(x+.001,1,z);assert.equal(f.length,4);assert.ok(f.every((v,k)=>v>=0&&v<=1&&Math.abs(v-g[k])<.001));
     assert.equal(field.volumeAt(x,ROOF+1,z),0);assert.equal(field.volumeAt(x,FOUNDATION-1,z),1);const n=field.nodeAt(x,z);depths.add(n.depth);
-    for(let y=FOUNDATION+1;y<=ROOF;y++){assert.equal(field.volumeAt(n.x,y,n.z),0);const v=field.volumeAt(x,y,z),below=field.volumeAt(x,y-1,z);if(v)assert.notEqual(below,0,'true air is not a bearing patch');if(v===6)undercrofts++;if(v===5)assert.ok(FACE.slice(0,4).some(([dx,,dz])=>field.volumeAt(x+dx,y,z+dz)===5));}
+    for(let y=FOUNDATION;y<=ROOF;y++){assert.equal(field.volumeAt(n.x,y,n.z),0);const v=field.volumeAt(x,y,z),below=field.volumeAt(x,y-1,z);if(v)assert.notEqual(below,0,'true air is not a bearing patch');if(v===6)undercrofts++;if(v===5)assert.ok(FACE.slice(0,4).some(([dx,,dz])=>field.volumeAt(x+dx,y,z+dz)===5));}
     wetAbove+=field.styleField(x,16,z)[2];wetBelow+=field.styleField(x,-16,z)[2];
   }}assert.deepEqual([...depths].sort(),[3,4,5,6,7]);assert.ok(undercrofts>0&&wetBelow>wetAbove*1.35);
 });
