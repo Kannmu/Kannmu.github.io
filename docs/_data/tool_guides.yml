@@ -528,13 +528,13 @@ tactile-field:
   en:
     intro: Follow the gesture hint to set your toy in motion.
     steps:
-      - Tap, drag or flick a part. With a keyboard, Tab to the toy, choose a part with the arrows and hold Enter with the arrows to drag it.
+      - Tap, drag or flick the toy. You can play again while it is still moving. With a keyboard, Tab to the toy, choose a part with the arrows and hold Enter with the arrows to drag it.
       - Choose Next toy to try another toy, or Remix to play a variation of this one.
       - Press F to save the toy. Open Saved to play it again or copy its link to share the starting position.
   zh-CN:
     intro: 按玩具给出的动作提示，让它动起来。
     steps:
-      - 点按、拖动或轻拨部件。用键盘时，按 Tab 移到玩具，用方向键选部件，按住回车再按方向键可拖动。
+      - 点按、拖动或轻拨，玩具还在动时也能接着玩。用键盘时，按 Tab 移到玩具，用方向键选部件，按住回车再按方向键可拖动。
       - 选「换一个」试试别的玩具，或选「换变体」试试当前玩具的另一种变化。
       - 按 F 收藏。打开「收藏」可再玩一次，也可以复制链接，让朋友从同一起点试玩。
 
