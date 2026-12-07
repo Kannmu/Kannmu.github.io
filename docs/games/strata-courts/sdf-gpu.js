@@ -29,9 +29,22 @@ export function renderPassPlan(mode=0,steps=3){
 const centerBytes=80;
 // Compact 16×16 void-and-cluster ranks for azimuth and radial strata.
 const BLUE_RANKS='zS3ZBFU8qPRBFGKcMa3EEqF7q/KS3xBpw4y4SPYDdEP+EWQvdrqHLFLmJdVni+VaJsJL0hdE+dGbB3mkG8o2k7KF7ZauXAxvOrP8V0K2Dd0+AWgg3IHHouFfK43pdZ9gfM+gVDjxKE4afs4LxiJJ868p6r0JbbSK9bw9pmaG1hhTcT9/mddAngJs20/uNbmVDt7FE/hdH+hYLpAenQVj/ao0kVCsMr940LH3c8DiRX3Yau8hctOOFkaCD1YwicgqTQa3hOMKZf+jJ8znp14VmnfLWzelTLsz4GuUSgj7teSpHPqYGeuAWQCwOcGDbiQ7YYhHvnDJI5fUevAd2lGP7A==';
+// The raw WGSL ABI remains an unsized storage array for geometry probes. The
+// compute renderer specializes exactly group 0 / binding 2 when the complete
+// two-vec4f struct, row count and adapter limit all match. Symbol names may
+// be compacted by the production packet; any unrecognized ABI stays storage.
+export function specializeShapeRows(source,bytes,limit){
+  if(!Number.isSafeInteger(bytes)||bytes<=0||bytes%32||!(bytes<=limit))return source;
+  const decl=/(@group\(0\)\s*@binding\(2\)\s*)var<storage,\s*read>\s+(\w+)\s*:\s*array<(\w+)>;/g;
+  const rows=[...source.matchAll(decl)];if(rows.length!==1)return source;
+  const [whole,slot,name,type]=rows[0];const layout=new RegExp(`\\bstruct\\s+${type}\\s*\\{\\s*\\w+\\s*:\\s*vec4f\\s*,\\s*\\w+\\s*:\\s*vec4f\\s*,?\\s*\\}`);
+  if(!layout.test(source))return source;
+  return source.replace(whole,`${slot}var<uniform> ${name}:array<${type},${bytes/32}>;`);
+}
 export async function compileSDF(device){
   const source=await shaderSource(new URL(import.meta.url));
-  const module=device.createShaderModule({label:'Analytic city transport',code:`const WATER_LEVEL=${KIT_WATER};\nconst SKY_BOUNDARY_Y=${SKY_BOUNDARY_Y}.0;\n`+source});
+  const computeSource=specializeShapeRows(source,primitives.byteLength,device.limits.maxUniformBufferBindingSize);
+  const module=device.createShaderModule({label:'Analytic city transport',code:`const WATER_LEVEL=${KIT_WATER};\nconst SKY_BOUNDARY_Y=${SKY_BOUNDARY_Y}.0;\n`+computeSource});
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error');
   if(errors.length)throw Error(errors.map(e=>`${e.lineNum}:${e.linePos} ${e.message}`).join('\n'));
   const pipes={},pending=new Map();
@@ -55,7 +68,7 @@ export class SDFWorld {
     const buf=(k,label,size,usage,data)=>{const b=device.createBuffer({label,size,usage:usage|B.COPY_DST});if(data)device.queue.writeBuffer(b,0,data);this.buffers.push(b);this.res[k]={buffer:b};return b;};
     const volume=(k,label,n,format)=>{const t=device.createTexture({label,size:[n,n,n],dimension:'3d',format,usage:T.TEXTURE_BINDING|T.COPY_DST});this.res[k]=t.createView();return t;};
     const words=new Uint32Array(modules.length+ops.length);words.set(modules);for(let n=0;n<modules.length;n+=4)words[n]+=modules.length;words.set(ops,modules.length);
-    this.uniform=buf(0,'Local frame',192,B.UNIFORM);buf(1,'Prototype addresses',words.byteLength,B.STORAGE,words);buf(2,'Analytic solids',primitives.byteLength,B.STORAGE,primitives);
+    this.uniform=buf(0,'Local frame',192,B.UNIFORM);buf(1,'Prototype addresses',words.byteLength,B.STORAGE,words);buf(2,'Analytic solids',primitives.byteLength,B.STORAGE|B.UNIFORM,primitives);
     this.tiles=volume(4,'WFC words',72,'r16uint');this.tags=volume(5,'Chunk occupancy',9,'rgba32sint');
     this.light=buf(6,'Near / far outgoing radiance',cacheSize*16,B.STORAGE);this.work=buf(7,'Active surface cache list',workLimit*64,B.STORAGE);this.election=buf(8,'Surface set election',cacheSize,B.STORAGE);
     this.cold=buf(36,'Secondary hit requests',workLimit*32,B.STORAGE);

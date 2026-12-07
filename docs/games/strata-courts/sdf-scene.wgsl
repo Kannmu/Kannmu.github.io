@@ -22,8 +22,8 @@ fn tileTurn(w:u32)->u32{return (w>>10u)&3u;}
 fn tileMirror(w:u32)->bool{return (w&4096u)!=0u;}
 fn tileMicro(w:u32)->u32{return w>>13u;}
 fn spin(v:vec3f,w:u32)->vec3f{
-  var p=v;switch tileTurn(w){case 1u:{p=vec3f(v.z,v.y,-v.x);}case 2u:{p=vec3f(-v.x,v.y,-v.z);}case 3u:{p=vec3f(-v.z,v.y,v.x);}default:{}}
-  if(tileMirror(w)){p.x=-p.x;}return p;
+  let r=tileTurn(w);let odd=(r&1u)!=0u;let u=select(v,v.zyx,odd);
+  return vec3f(select(u.x,-u.x,((r>=2u)!=tileMirror(w))),u.y,select(u.z,-u.z,(r==1u||r==2u)));
 }
 fn turn(p:vec3f,w:u32)->vec3f{return 2.+spin(p-2.,w);}
 fn inverseWord(w:u32)->u32{return select(((4u-tileTurn(w))&3u)<<10u,w,tileMirror(w));}
@@ -90,13 +90,23 @@ fn quadratic(a:f32,b:f32,c:f32,ab:vec2f)->f32{
   let q=-.5*(b+select(-1.,1.,b>=0.)*sqrt(disc));let x=q/a;let y=select(c/q,x,q==0.);let l=min(x,y);let h=max(x,y);
   return select(select(INF,h,h>=ab.x&&h<=ab.y),l,l>=ab.x&&l<=ab.y);
 }
+// A bevel clips only pairs of real faces. Each of the three axis pairs is
+// static: no run-time component indexing or nested induction in hit shaders.
+fn clipBevelPair(span:vec2f,q:vec2f,v:vec2f,h:vec2f,lo:vec2<bool>,hi:vec2<bool>)->vec2f{
+  var ab=span;
+  if(lo.x&&lo.y){ab=intersectSpan(ab,under(-q.x-q.y-h.x-h.y+BEVEL,-v.x-v.y));}
+  if(hi.x&&lo.y){ab=intersectSpan(ab,under( q.x-q.y-h.x-h.y+BEVEL, v.x-v.y));}
+  if(lo.x&&hi.y){ab=intersectSpan(ab,under(-q.x+q.y-h.x-h.y+BEVEL,-v.x+v.y));}
+  if(hi.x&&hi.y){ab=intersectSpan(ab,under( q.x+q.y-h.x-h.y+BEVEL, v.x+v.y));}
+  return ab;
+}
 fn section(s:Shape,q:vec3f,v:vec3f,span:vec2f)->f32{
   let k=u32(s.c.w);let h=s.h.xyz;let arg=s.h.w;let p=q+s.c.xyz;
   if(k==0u||k==9u){if(slabFlat(s,fma(v,vec3f(span.x),q))){return span.x;}var ab=span;
-    for(var i=0u;i<3u;i++){for(var j=i+1u;j<3u;j++){for(var mask=0u;mask<4u;mask++){
-      let a=select(-1.,1.,(mask&1u)!=0u);let b=select(-1.,1.,(mask&2u)!=0u);
-      if(!select(s.c[i]-h[i]>.000001,s.c[i]+h[i]<3.999999,a>0.)||!select(s.c[j]-h[j]>.000001,s.c[j]+h[j]<3.999999,b>0.)){continue;}
-      ab=intersectSpan(ab,under(a*q[i]+b*q[j]-h[i]-h[j]+BEVEL,a*v[i]+b*v[j]));}}}return earliest(ab);
+    let lo=s.c.xyz-h>vec3f(.000001);let hi=s.c.xyz+h<vec3f(3.999999);
+    ab=clipBevelPair(ab,q.xy,v.xy,h.xy,lo.xy,hi.xy);
+    ab=clipBevelPair(ab,q.xz,v.xz,h.xz,lo.xz,hi.xz);
+    ab=clipBevelPair(ab,q.yz,v.yz,h.yz,lo.yz,hi.yz);return earliest(ab);
   }
   if(k==19u||k==20u){let a=select(q.xz,q.zx,k==20u);let dv=select(v.xz,v.zx,k==20u);let half=select(h.z,h.x,k==20u);let R=abs(arg);let sg=sign(arg);
     let atEntry=fma(dv,vec2f(span.x),a);let y=max(0.,fma(v.y,span.x,q.y-h.y+.16+R));

@@ -54,7 +54,7 @@ test('Dawn: true hit distances, moments, rejection, signed rebase, half-GI and d
   const pages=[];for(let x=-2;x<=3;x++)for(let y=-1;y<=2;y++)for(let z=-2;z<=2;z++)pages.push({cx:remote+x,cy:y,cz:z,tiles:y===0?tiles:new Uint16Array(512)});
   for(const c of pages)world.install(c);
   function deck(scene){
-    const storage=(k,data)=>{const b=device.createBuffer({size:data.byteLength,usage:B.STORAGE|B.COPY_DST});device.queue.writeBuffer(b,0,data);scene.buffers.push(b);scene.res[k]={buffer:b};};
+    const storage=(k,data)=>{const prev=scene.res[k].buffer;const b=device.createBuffer({size:Math.max(prev.size,data.byteLength),usage:prev.usage});device.queue.writeBuffer(b,0,data);scene.buffers.push(b);scene.res[k]={buffer:b};};
     // One 4m floor, top at global Y=-1m. Geometry, lighting and ray readback all use it.
     storage(1,new Uint32Array([8,0,0,0,8,1,0,0,0]));storage(2,new Float32Array([2,.5,2,0,2,.5,2,0]));
   }

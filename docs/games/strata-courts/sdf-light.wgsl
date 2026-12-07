@@ -169,12 +169,21 @@ fn transportDirect(p:vec3f,n:vec3f,view:vec3f,rand:vec2f)->f32{
 // A 24 m cosine bounce; on miss, only an unoccluded continuation to the
 // actual WFC roof can return directional sky. A masonry hit reads outgoing L.
 struct BounceSample{p:vec3f,t:f32,n:vec3f,l:f32,hit:f32,known:f32,cold:bool,provisional:bool}
-fn gatherRay(origin:vec3f,d:vec3f)->BounceSample{
+fn gatherLocal(origin:vec3f,d:vec3f,verifyDistantSky:bool)->BounceSample{
   let escape=skyDistance(origin,d);let h=traceTransport(origin,d,min(24.,escape),true);
-  if(h.word==0u){var env=vec2f(0.);if(h.t>=0.){env=environmentAfter(origin,d,24.,escape);}
+  if(h.word==0u){var env=vec2f(0.);if(h.t>=0.){
+    if(verifyDistantSky||escape<=24.||d.y<=0.){env=environmentAfter(origin,d,24.,escape);}
+    // Otherwise we have NO certificate for the space beyond 24 m. The screen
+    // estimator can only use a matched receiver prior, never the distant sky.
+  }
     return BounceSample(vec3f(0),h.t,vec3f(0),env.x,0.,env.y,false,env.y==0.);}
   let p=fma(d,vec3f(h.t),origin);let n=fastNormal(h,d);let r=sampleCacheSmooth(p,n);
   return BounceSample(p,h.t,n,r.x,1.,1.,r.y==0.,r.w>0.);
+}
+fn gatherRay(origin:vec3f,d:vec3f)->BounceSample{return gatherLocal(origin,d,true);}
+fn screenSample(s:BounceSample,weight:f32,prior:vec4f,rawOnly:bool)->vec3f{
+  if(s.known==0.&&s.hit==0.&&prior.y>0.&&!rawOnly){return vec3f(prior.x,0.,0.);}
+  return contribution(s)*vec3f(weight,1.,weight);
 }
 fn contribution(s:BounceSample)->vec3f{return vec3f(ALBEDO*s.l,s.hit,ALBEDO*s.l*s.hit);}
 struct ColdPoint{p:vec3f,frame:u32,chunk:vec3i,normal:u32}
@@ -216,13 +225,13 @@ fn reservoirGI(p:vec3f,n:vec3f,q:vec2u,samples:u32,temporal:vec2i,spatial:vec2i)
   let correction=sum/(f32(net)*proxy);let start=p+n*RAY_BIAS;
   // Exactly one current-geometry traversal for the winner, including new
   // occluders. Never add old radiance or average a blocked sample as visible.
-  let s=gatherRay(start,cosineRay(n,u));if(s.cold){queueCold(s.p,s.n,q,0u);}
+  let s=gatherLocal(start,cosineRay(n,u),false);if(s.cold){queueCold(s.p,s.n,q,0u);}
   // x/z estimate energy; y is the literal fraction of traced rays that hit,
   // not a radiance-weighted probability (which could exceed 1 per texel).
-  let rawOnly=cam.options.x==25.;var light=contribution(s)*vec3f(correction,1.,correction);var cert=f32(!s.provisional&&!s.cold);
+  let rawOnly=cam.options.x==25.;var light=screenSample(s,correction,prior,rawOnly);var cert=f32(!s.provisional&&!s.cold);
   var densityWeight=guideTarget(s.l);var avg=densityWeight*correction;var m=net;
-  if(samples>1u){let v=lightNoise(q,5u);let fresh=gatherRay(start,cosineRay(n,v));
-    if(fresh.cold&&!s.cold){queueCold(fresh.p,fresh.n,q,0u);}light=(light+contribution(fresh))*.5;
+  if(samples>1u){let v=lightNoise(q,5u);let fresh=gatherLocal(start,cosineRay(n,v),false);
+    if(fresh.cold&&!s.cold){queueCold(fresh.p,fresh.n,q,0u);}light=(light+screenSample(fresh,1.,prior,rawOnly))*.5;
     cert=min(cert,f32(!fresh.provisional&&!fresh.cold));let t=guideTarget(fresh.l);
     if(lightNoise(q,28u).x*(avg+t)<t){u=v;densityWeight=t;}avg=(avg+t)*.5;m+=1u;
   }
@@ -237,6 +246,32 @@ fn reservoirGI(p:vec3f,n:vec3f,q:vec2u,samples:u32,temporal:vec2i,spatial:vec2i)
   if(!rawOnly&&prior.y>0.){let mass=clamp(2.+2.5*prior.z,2.,12.)*select(1.,.35,prior.w>0.);
     let w=mass/(mass+f32(clamp(samples,1u,2u)));light.x=mix(light.x,prior.x,w);cert=max(cert,w);}
   return vec4f(light,cert);
+}
+
+// A bounded, cache-update-only solver. Old Lout alone cannot discover energy
+// through a long sequence of cold surfaces. Continue at most ONE of the four
+// original cosine samples, at most 12 more diffuse segments, before reading
+// the old field as a terminal estimate. No new ray is added to screen GI.
+const WALK_LIMIT=12u;
+fn walkNoise(seed:u32)->vec2f{return vec2f(vec2u(avalanche(seed),avalanche(seed^0x165667b1u))>>vec2u(8))*(1./16777216.);}
+fn continuedL(start:BounceSample,seed:u32)->vec2f{
+  // One randomly chosen interior vertex estimates the SUM of all internal
+  // direct terms. Its truncated geometric probability is proportional to the
+  // known throughput, not the sampled luminance; divide by that exact PDF.
+  // Only here may a continuation add one area-sun visibility query. The
+  // terminal cached Lout is never added at any intermediate vertex.
+  let norm=1.-pow(ALBEDO,f32(WALK_LIMIT));let u=walkNoise(seed^0x78961345u).x;
+  let solarDepth=min(u32(floor(log(1.-u*norm)/log(ALBEDO))),WALK_LIMIT-1u);
+  let pdf=(1.-ALBEDO)*pow(ALBEDO,f32(solarDepth))/norm;
+  var hp=start.p;var hn=start.n;var throughput=1.;var l=0.;var known=1.;
+  for(var j=0u;j<WALK_LIMIT;j++){
+    let ro=hp+hn*RAY_BIAS;
+    if(j==solarDepth){let sol=sunSample(walkNoise(seed^0x551923b7u));let c=max(0.,dot(hn,sol));
+      if(c>0.){let dist=skyDistance(ro,sol);if(dist<=256.){let v=visibilitySample(ro,sol,dist);known*=v.y;l+=throughput*ALBEDO*SUN_POWER/PI_L*c*v.x/pdf;}else{known=0.;}}}
+    let d=cosineRay(hn,walkNoise(seed^avalanche(j+31u)));let escape=skyDistance(ro,d);let h=traceTransport(ro,d,min(24.,escape),true);throughput*=ALBEDO;
+    if(h.word==0u){if(h.t>=0.){let env=environmentAfter(ro,d,24.,escape);return vec2f(l+throughput*env.x,known*env.y);}return vec2f(l,0.);}
+    hp=ro+d*h.t;hn=fastNormal(h,d);
+  }return vec2f(l+throughput*sampleCacheSmooth(hp,hn).x,known);
 }
 
 // One elected writer per set and dispatch. All gathers read the old atlas;
@@ -273,6 +308,14 @@ fn cacheStage(i:u32,primaryP:vec3f,primaryN:vec3f,mat:u32,valid:bool){
 }
 @compute @workgroup_size(64) fn updateRadianceCache(@builtin(global_invocation_id) id:vec3u){
   let i=id.x;if(i>=cam.size.w){return;}let w=activeCacheList[i];if(w.setID==CACHE_MISS||atomicLoad(&elected[w.setID])!=i+1u){return;}
+  let dst=stampSlot(w.key);let previous=surfaceSlots[dst].value;let usable=all(surfaceSlots[dst].key==w.key)&&cacheSamples(previous)>0u;
+  // Decide before tracing from the PREVIOUS field. Low signal or cold points
+  // need a real deeper estimator; bright points already have useful donors.
+  // Both estimators measure L, so no inverse gating factor is applied to an
+  // energy contribution. Rotate the chosen stratum, never pick a bright ray.
+  let oldEnergy=select(0.,outgoing(previous),usable);let chance=mix(.025,1.,1.-smoothstep(.004,.072,oldEnergy));
+  let seed=avalanche(i)^avalanche(cam.size.z);let extend=walkNoise(seed^0x78914ab3u).x<chance;
+  let stratum=avalanche(seed^0x91cf810du)&3u;
   let origin=w.p.xyz+w.n.xyz*RAY_BIAS;var sum=0.;var valid=0u;var beam=0.;var beams=0u;var inherited=false;
   let q=vec2u(i&127u,i>>7u);let chains=coldBudget()/5u;var chained=false;
   // The cache itself may discover the next cold page of a bent light path.
@@ -285,11 +328,12 @@ fn cacheStage(i:u32,primaryP:vec3f,primaryN:vec3f,mat:u32,valid:bool){
     let fromSource=i>=cam.size.w-chains;
     if(s.cold&&!chained&&chains>0u&&select(eligible,fromSource,(cam.size.z&3u)!=0u)){
       let dest=select(lane,i-(cam.size.w-chains),fromSource);coldPoints[dest]=ColdPoint(s.p,cam.size.z^bitcast<u32>(cam.ring.w),cam.worldChunk.xyz,pack4x8snorm(vec4f(s.n,0)));chained=true;}
-    if(s.known>0.){sum+=s.l;valid++;inherited=inherited||s.provisional;}
+    if(s.known>0.){var energy=s.l;if(extend&&j==stratum&&s.hit!=0.){let walk=continuedL(s,seed^avalanche(j));energy=walk.x;inherited=inherited||walk.y==0.;}
+      sum+=energy;valid++;inherited=inherited||s.provisional;}
   }
   for(var j=0u;j<2u;j++){let u=lightNoise(q,18u+j);let l=sunSample(vec2f((f32(j)+u.x)*.5,u.y));let nl=dot(w.n.xyz,l);
     if(nl<=0.){beams++;continue;}let escape=skyDistance(origin,l);if(escape<=256.){let v=visibilitySample(origin,l,escape);beam+=nl*v.x;beams+=u32(v.y);}}
-  let provisional=valid!=4u||beams!=2u||inherited;let dst=stampSlot(w.key);let previous=surfaceSlots[dst].value;
+  let provisional=valid!=4u||beams!=2u||inherited;
   let scale=select(1.,2.,w.key.y>>31u!=0u);let axis=normalClass(w.n.xyz)/2u;
   let matchPlane=all(surfaceSlots[dst].key==w.key)&&cacheSamples(previous)>0u&&planeSupport(previous,chart(fract(w.p.xyz*scale)-.5,axis),chart(w.n.xyz,axis),1./scale)>0.;
   let same=matchPlane&&!provisional&&(previous&32768u)==0u;

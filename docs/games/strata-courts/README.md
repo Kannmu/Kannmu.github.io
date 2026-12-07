@@ -18,7 +18,7 @@ Six *logical stages*, not six dispatches. Pass order, actual allocation sizes, i
 | Stage | What it produces |
 | --- | --- |
 | Primary | Jittered camera hit, `r32float` ray distance (−1 for a miss) and octahedral surface normal, from chunk/octant/cell traversal. |
-| Surface cache | A 6 MiB, four-way, normal-keyed cache (0.5 m inside 24 m; 1 m coarse/fallback). A bounded work list gathers light before publishing new keys. Missing pages lower confidence; immutable page arrivals and evictions do not clear the table or reset frame history. |
+| Surface cache | A 6 MiB, four-way, normal-keyed cache (0.5 m inside 24 m; 1 m coarse/fallback). Before publishing new keys, each elected update starts four cosine paths and samples the solar disk twice. Based on the old field, at most **one** path continues for up to 12 segments, with at most one extra, probability-weighted solar test. This cache-only work discovers diffuse light beyond the first corner. Missing pages lower confidence; immutable page arrivals and evictions do not clear the table or reset frame history. |
 | Transport | Native-resolution primary and area-sun rays; alternating 2-phase or 4-phase native GI. A 24 m diffuse hit reads outgoing light through tangent-plane-compatible cache taps rather than tracing a secondary sun ray. Compact temporal/spatial path candidates are rechecked against current geometry. Water has separate reflected and refracted paths. |
 | SVGF | Independent direct and indirect temporal means, variances and sample counts. Untraced pixels reuse valid history; new surfaces use same-plane donors. Each wavelet scale prefilters variance over 3×3; first-scale filtered radiance feeds the next frame, separately from the raw-sample statistics. |
 | HDR | Distance/coverage fade, a three-level highlight pyramid and a 16×16 meter. It discards the outer 10% at either end of the filtered HDR log-luminance distribution before adapting. |
@@ -55,13 +55,13 @@ The reference run is the generated `sun-court` spawn, 27 pages, 48 m primary lim
 
 | Physical adapter | Native GI phases | GPU p50 / p95 | Result |
 | --- | ---: | ---: | --- |
-| RTX 3050 Ti Laptop, NVIDIA 581.29 | 2 | 11.47 / 15.01 | Above the 10.5 / 12 ms target. |
-| Same RTX, weak preset | 4 | 9.24 / 9.83 | Above the 6 ms target. |
-| Intel UHD Graphics 770, driver 32.0.101.7088 | 4 | 127.34 / 130.42 | Not native 1080p60. |
+| RTX 3050 Ti Laptop, NVIDIA 581.29 | 2 | 11.21 / 12.58 | Above the 10.5 / 12 ms target. |
+| Same RTX, weak preset | 4 | 9.24 / 10.81 | Above the 6 ms target. |
+| Intel UHD Graphics 770, driver 32.0.101.7088 | 4 | 130.29 / 137.17 | Not native 1080p60. |
 
-The 6 MiB world atlas is only one part of the footprint: the native reference preset owns 7,551,248 bytes of buffers and 235,722,960 bytes of textures excluding the presentation target and driver overhead. On the Intel adapter, **537×302 internal** with the four-phase low-budget preset measured 10.55 / 11.27 ms. That is a different image resolution, not evidence for the native target.
+The 6 MiB world atlas is only one part of the footprint: the native reference preset owns 7,551,248 bytes of buffers and 235,722,960 bytes of textures excluding the presentation target and driver overhead. On the Intel adapter, **537×302 internal** with the four-phase low-budget preset measured 11.93 / 12.52 ms. That is a different image resolution, not evidence for the native target. A separate [cursor-safe live profile](../../../scripts/games/strata-courts/strata-courts-live-profile.py) on NVIDIA recorded 60.03 completed-canvas submissions/s over the last 120 frames of a 360-frame turn at **1766×993 internal**, not native 1080p. A low-power browser preference still selected NVIDIA; the Intel number above is from explicit Dawn adapter selection.
 
-Streaming the test route did not clear the atlas or invalidate the frame history. This does **not** establish artifact-free transport. Some naturally generated deep halls remain underlit versus the multi-bounce reference; a 1080p spatial residual exceeded the 1/16 spectral threshold in two overlapping windows. A route without enough measurable shadow edges does not certify stable shadows.
+Streaming the cross-page route did not clear the atlas or invalidate frame history. All five frozen motion captures passed the 1/16 spatial and reprojected residual tests; at 1080p the strongest eight-frame ratios were 2.091 and 1.912 respectively (threshold 4). This does **not** establish artifact-free transport. Some naturally generated deep halls remain underlit versus the [independent multi-bounce reference](../../../scripts/games/strata-courts/strata-courts-reference.mjs). A route without enough measurable shadow edges does not certify stable shadows; the additional `cistern` route also contained a measured displacement above the preset threshold. Never infer zero flicker in every scene from a static image or one successful route.
 
 ## Build and verification
 

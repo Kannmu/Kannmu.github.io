@@ -118,9 +118,21 @@ const HIGH=P+20.*UP; // all but extremely grazing cosine samples hit the real ro
   let p=activeCacheList[i].p.x;let leg=select(0u,u32(clamp(round(p+32.-P.x),0.,3.)),p<0.);counts[leg]+=1.;}measurement[0]=counts;}
 var<workgroup> stats:array<vec4f,256>;
 @compute @workgroup_size(16,16) fn risFixture(@builtin(local_invocation_index) i:u32,@builtin(local_invocation_id) lane:vec3u){
-  let q=lane.xy;let a=vec2i(q);let b=vec2i(vec2u((q.x+1u)%16u,q.y));let l=reservoirGI(P,UP,q,u32(cam.options.w),a,b);
+  let q=lane.xy;let a=vec2i(q);let b=vec2i(vec2u((q.x+1u)%16u,q.y));let l=reservoirGI(HIGH,UP,q,u32(cam.options.w),a,b);
   stats[i]=vec4f(l.x,l.x*l.x,l.z,f32(oldProposal(a).y!=0u));workgroupBarrier();
   for(var k=128u;k>0u;k/=2u){if(i<k){stats[i]+=stats[i+k];}workgroupBarrier();}if(i==0u){measurement[0]=stats[0]/256.;}
+}
+var<workgroup> pathCheck:array<vec2f,128>;
+@compute @workgroup_size(128) fn continuedFixture(@builtin(local_invocation_index) i:u32){
+  var sums=vec2f(0.);let point=BounceSample(P,0.,UP,0.,1.,1.,true,false);
+  for(var rep=0u;rep<16u;rep++){sums+=continuedL(point,avalanche(i+128u*rep));}pathCheck[i]=sums;workgroupBarrier();
+  for(var k=64u;k>0u;k/=2u){if(i<k){pathCheck[i]+=pathCheck[i+k];}workgroupBarrier();}
+  if(i==0u){measurement[0]=vec4f(pathCheck[0]/2048.,0,0);}
+}
+@compute @workgroup_size(1) fn screenRange(){
+  let d=normalize(vec3f(1,.24,0));let screenRay=gatherLocal(P,d,false);let cached=gatherRay(P,d);
+  measurement[0]=vec4f(screenRay.l,screenRay.known,cached.l,cached.known);
+  let prior=vec4f(.5,1.,3.,0.);measurement[1]=vec4f(screenSample(screenRay,4.,prior,false).x,screenSample(screenRay,4.,prior,true).x,0.,0.);
 }
 @compute @workgroup_size(1) fn opticalLegs(){
   let q=vec3f(8.,WATER_LEVEL-2.,8.);let rd=normalize(vec3f(.9,-.35,0));
@@ -186,7 +198,7 @@ test('GPU: measured surface transport, four-way cache, and independently gated w
     stageFixture:[...shared,7,8,10,36],stageHigh:[...shared,7,8,10,36],highInfo:[0,6,40],stageRace:[...shared,7,8,10,36],raceCount:[0,6,7,40],seedSecondary:[...shared,6],seedBed:[...shared,6],opticalLegs:[...shared,6,36,40],
     updateRadianceCache:[...shared,6,7,8,10,36],cachePublish:[0,6,7],cacheInfo:[0,6,7,40],lookupAtEye:[0,6,40],lru:[0,6,40],
     tierFixture:[0,6,40],provisionalInfo:[0,6,40],separatedEnergy:[0,6,40],noiseFixture:[0,10,40],emitCold:[0,36],coldInfo:[7,40],risFixture:[...shared,6,10,32,33,36,40],
-    reflectedFootprint:[0,6,40],waterMeasurement:[...shared,6,36,40]};
+    continuedFixture:[...shared,6,40],screenRange:[...shared,6,40],reflectedFootprint:[0,6,40],waterMeasurement:[...shared,6,36,40]};
   const pipes={};await Promise.all(Object.entries(layouts).map(async([name,binds])=>{
     const p=await device.createComputePipelineAsync({layout:'auto',compute:{entryPoint:name,module}});
     pipes[name]=[p,device.createBindGroup({layout:p.getBindGroupLayout(0),entries:binds.map(binding=>({binding,resource:res[binding]}))})];
@@ -198,11 +210,19 @@ test('GPU: measured surface transport, four-way cache, and independently gated w
     for(const name of [entry,'updateRadianceCache','cachePublish'])dispatch(enc,name);q.submit([enc.finish()]);}
   pose();scene();const open=await measure('illumination',8);assert.ok(open[0]>1&&open[4]>1.6&&open[4]<3.5&&open[5]===0&&open[6]===0,`open sky/sun ${open}`);
   close(open[7],1.6,1e-4,'horizon sky');assert.ok(open[3]>3.39);
+  // Independent expected hemispherical sky + diffuse area sun. The path solver
+  // must not double-count its cached endpoint or drop inverse-depth probability.
+  const extendedOpen=await measure('continuedFixture');const solar=.84*9.5*.78/Math.hypot(.42,.78,.46)/Math.PI;
+  close(extendedOpen[0],open[4]+solar,.25,'long path reproduces a real exposed diffuse surface');
+  const limited=await measure('screenRange',8);assert.deepEqual(limited.slice(0,2),[0,0]);assert.ok(limited[2]>1.6&&limited[3]===1);
+  assert.deepEqual(limited.slice(4,6),[.5,0],'24 m screen misses use receiver GI only as provisional display, not a certified escape or a raw sample');
   // Centre the disk on the *physical* silhouette, the side/top mitre corner
   // 18 mm below the slab top (the ray starts 3 mm above the receiver).
   scene([box(0,2.95,0,2-.42/.78*(3.05-.018-2.003),3.05,4)]);const partial=await measure('illumination');
   assert.equal(partial[0],0);assert.ok(partial[1]>.32*open[1]&&partial[1]<.68*open[1]&&partial[2]>.95*open[2],`finite disk penumbra ${partial}`);
   scene(closed);const dark=await measure('illumination',8);assert.deepEqual(dark.slice(0,3),[0,0,0]);assert.deepEqual(dark.slice(4,7),[0,1,0],'sealed room: all rays hit, exactly zero artificial light');
+  const extendedDark=await measure('continuedFixture');assert.equal(extendedDark[0],0,'no cache, sun, or sky source in a closed black enclosure');
+  report(t,'bounded continuation open / sealed',[extendedOpen,extendedDark]);
   const wall=box(3.45,0,0,3.55,4,4);scene([wall]);const bounce=await measure('secondary',8);
   scene([wall,box(2.62,2.94,2.28,3.14,3.08,2.90)]);const blocked=await measure('secondary',8);
   assert.ok(bounce[0]===0&&bounce[1]===1&&bounce[2]>3.3&&bounce[3]===0&&bounce[4]>.4,`cold GI hit is not a solar estimator; independently measured wall sunlight ${bounce}`);
@@ -254,7 +274,11 @@ test('GPU: measured surface transport, four-way cache, and independently gated w
     const e=device.createCommandEncoder();e.copyTextureToTexture({texture:reservoirs[1]},{texture:reservoirs[0]},[16,16]);q.submit([e.finish()]);
   }
   assert.equal(oldFraction/22,1);close(sumRIS/22,open[4],.14,'reused directional sky preserves scalar energy rather than selecting the brightest donor');
-  scene(closed);pose({frame:25,w:32,h:16});const occludedRIS=await measure('risFixture');assert.deepEqual(occludedRIS,[0,0,0,1],'every old bright donor is re-evaluated behind the new occluder');
+  // The roof is 2 m above HIGH: nearly every open cosine sample is inside the
+  // strict screen radius. Then install the same room AT that high deck, so old
+  // reservoir donors are still present but every re-traced path is blocked.
+  q.writeTexture({texture:tiles,origin:[2,2,5]},new Uint16Array([2]),{},[1,1,1]);scene(closed);q.writeTexture({texture:tags},new Int32Array([0,0,0,256|1|16]),{},[1,1,1]);pose({frame:25,w:32,h:16});const occludedRIS=await measure('risFixture');assert.deepEqual(occludedRIS,[0,0,0,1],'every old bright donor is re-evaluated behind the new occluder');
+  q.writeTexture({texture:tiles,origin:[2,2,5]},new Uint16Array([0]),{},[1,1,1]);
   report(t,'D4 unique/different ranks, cold queue and reprojected RIS',[noise.slice(0,2),injections,sumRIS/22,open[4],occludedRIS]);
   const W=KIT_WATER,water=(d=.08)=>[box(0,W-.004,0,4,W,4,7),box(0,.01,0,4,W-d,4)];
   pose();

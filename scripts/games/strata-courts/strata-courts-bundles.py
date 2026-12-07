@@ -67,27 +67,30 @@ for(const a of [modules,ops,primitives])console.log(createHash('sha256').update(
     # op IDs only once per interned program. The large broad-phase mask tail is
     # reproducible from its bounds with the exact source compiler function.
     raw = node("""import {modules as H,ops,primitives as P} from './sdf-kit.js';
-const ids=[];let end=0;
-for(let i=0;i<H.length;i+=4){const first=H[i],n=H[i+1];if(first!==end)continue;
-  ids.push(...ops.subarray(first,first+n));end+=n+(n>=6?30:0);}
+const ids=[],map=[],length=[],flags=[],water=[],program=new Map();let end=0;
+for(let i=0;i<H.length;i+=4){const [first,n,meta,wet]=H.subarray(i,i+4),key=first+':'+n+':'+meta+':'+wet;
+  if(!program.has(key)){if(first!==end||(meta&0xffffff80)!==-2147483648)throw Error('Unknown program ABI');
+    program.set(key,length.length);length.push(n);flags.push(meta&127);water.push(wet);ids.push(...ops.subarray(first,first+n));end+=n+(n>=6?30:0);}
+  // Program addresses increase monotonically except when a recipe reuses an older program.
+  map.push(program.get(key)-i/4);}
 if(end!==ops.length||ids.some(i=>i>65535))throw Error('Unsupported prototype ABI');
-const columns=new Int32Array(H.length),nr=H.length/4;
-for(let k=0;k<4;k++)for(let i=0;i<nr;i++)columns[k*nr+i]=H[4*i+k]-(i?H[4*i-4+k]:0);
-const codes=P.length/8<=256?Uint8Array.from(ids):Uint16Array.from(ids);
-for(const a of [Uint32Array.of(H.length,P.length),columns,P,codes])process.stdout.write(Buffer.from(a.buffer));""")
+const raw=new Uint32Array(P.buffer),palette=Uint32Array.from([...new Set(raw)].sort((a,b)=>a-b)),dict=new Map(Array.from(palette,(k,j)=>[k,j]));
+const words=P.length/8<=255?Uint8Array:Uint16Array,coeff=palette.length<=256?Uint8Array:Uint16Array;
+for(const a of [Uint32Array.of(map.length,length.length,P.length,palette.length),palette,Int16Array.from(map),words.from(water),words.from(ids),coeff.from(raw,k=>dict.get(k)),Uint8Array.from(length),Uint8Array.from(flags)])process.stdout.write(Buffer.from(a.buffer));""")
     packet = gzip_packet(raw)
     water = float(node("import {KIT_WATER} from './kit-catalog.js'; console.log(KIT_WATER)"))
     (source / 'kit-catalog.js').write_text(f'export const KIT_WATER={water};', encoding='utf-8')
     (source / 'sdf-kit.js').write_text(f"""import {{appendCandidateMasks}} from './sdf-masks.js';
 const bytes=Uint8Array.from(atob('{packet}'),c=>c.charCodeAt(0));
 const data=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-const [nh,np]=new Uint32Array(data,0,2);
-const columns=new Int32Array(data,8,nh),nr=nh/4;
-export const modules=new Uint32Array(nh),primitives=new Float32Array(data,8+4*nh,np);
-for(let k=0;k<4;k++)for(let i=0,v=0;i<nr;i++)modules[4*i+k]=v=(v+columns[k*nr+i])>>>0;
-const ids=new (np/8<=256?Uint8Array:Uint16Array)(data,8+4*(nh+np)),words=[];let cursor=0;
-for(let i=0;i<nh;i+=4){{const first=modules[i],n=modules[i+1];if(first!==words.length)continue;
-  words.push(...ids.subarray(cursor,cursor+n));cursor+=n;appendCandidateMasks(words,first,n,primitives);}}
+const [nr,n,np,nc]=new Uint32Array(data,0,4),dictionary=new Uint32Array(data,16,nc),mapping=new Int16Array(data,16+4*nc,nr);
+const unit=np/8<=255?1:2,idx=(offset,count,size)=>size===1?new Uint8Array(data,offset,count):Uint16Array.from({{length:count}},(_,i)=>new DataView(data).getUint16(offset+2*i,true));
+const lengths=new Uint8Array(data,data.byteLength-2*n,n),flags=new Uint8Array(data,data.byteLength-n),codes=lengths.reduce((a,b)=>a+b,0);
+const at=16+4*nc+2*nr,wet=idx(at,n,unit),ids=idx(at+unit*n,codes,unit),values=idx(at+unit*(n+codes),np,nc<=256?1:2);
+export const primitives=new Float32Array(Uint32Array.from(values,k=>dictionary[k]).buffer),modules=new Uint32Array(nr*4);
+const starts=[],words=[];let cursor=0;
+for(const len of lengths){{const first=words.length;starts.push(first);words.push(...ids.subarray(cursor,cursor+len));cursor+=len;appendCandidateMasks(words,first,len,primitives);}}
+for(let i=0;i<nr;i++){{const k=i+mapping[i];modules.set([starts[k],lengths[k],flags[k]|0x80000000,wet[k]],4*i);}}
 export const ops=Uint32Array.from(words);""", encoding='utf-8')
     if node(fingerprint) != reference:
         raise SystemExit('Renderer recipe projection changed a GPU address, primitive or traversal mask.')

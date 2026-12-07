@@ -175,11 +175,16 @@ fn rawVariance(v:vec2f)->vec2f{return select(v,max(vec2f(0.),-v-.00006103515625)
 // surface-constrained tent: a pinhole sky sample must be shared, not rejected
 // as an apparent edge simply because the neighbouring cosine draw returned black.
 struct FilterTap{n:vec3f,z:f32,id:f32,signal:vec4f}
-var<workgroup> tapPlane:array<vec4f,384>;
-var<workgroup> tapID:array<f32,384>;
-var<workgroup> tapSignal:array<vec4f,384>;
+// SoA avoids interleaved full-precision planes in workgroup memory. Only the
+// original half-float texture channels are repacked; computed normals remain f32.
+var<workgroup> tapNx:array<f32,384>;
+var<workgroup> tapNy:array<f32,384>;
+var<workgroup> tapNz:array<f32,384>;
+var<workgroup> tapZI:array<u32,384>;
+var<workgroup> tapXY:array<u32,384>;
+var<workgroup> tapZW:array<u32,384>;
 fn loadTap(q:vec2i)->FilterTap{if(!inside(q)){return FilterTap(vec3f(0),-1.,-1.,vec4f(0));}let g=geomAt(q);return FilterTap(unOct(g.xy),g.z,g.w,textureLoad(fieldTex,q,0));}
-fn sharedTap(i:i32)->FilterTap{let a=tapPlane[i];return FilterTap(a.xyz,a.w,tapID[i],tapSignal[i]);}
+fn sharedTap(i:i32)->FilterTap{let h=unpack2x16float(tapZI[i]);return FilterTap(vec3f(tapNx[i],tapNy[i],tapNz[i]),h.x,h.y,vec4f(unpack2x16float(tapXY[i]),unpack2x16float(tapZW[i])));}
 // P(q) = axialDepth(q) * (front + u*right + v*up). Dot its exact affine
 // ray with the centre normal ONCE, then evaluate the plane residual with FMAs.
 fn planeGradient(c:FilterTap,p:vec2i)->vec3f{
@@ -203,7 +208,7 @@ fn gaussianVariance(c:FilterTap,p:vec2i,grad:vec3f,center:i32,pitch:i32,staged:b
   // The first two levels share all their taps; the wide GI level stages only
   // the dense Gaussian. Do not fetch a giant bounding square of unused texels.
   for(var i=i32(index);i<pitch*(8+2*halo);i+=128){let a=loadTap(start+vec2i(i%pitch,i/pitch));
-    tapPlane[i]=vec4f(a.n,a.z);tapID[i]=a.id;tapSignal[i]=a.signal;}
+    tapNx[i]=a.n.x;tapNy[i]=a.n.y;tapNz[i]=a.n.z;tapZI[i]=pack2x16float(vec2f(a.z,a.id));tapXY[i]=pack2x16float(a.signal.xy);tapZW[i]=pack2x16float(a.signal.zw);}
   workgroupBarrier();if(!inside(p)){return;}let center=i32(lane.x)+halo+(i32(lane.y)+halo)*pitch;let c=sharedTap(center);let s=c.signal;
   if(c.z<0.){textureStore(fieldOut,p,vec4f(s.xy,0.,0.));return;}let grad=planeGradient(c,p);
   let estimate=gaussianVariance(c,p,grad,center,pitch,true);
