@@ -1,0 +1,48 @@
+stage: development-preview
+status_date: "2026-12-07"
+connection_available: false
+host_download_available: false
+local_evidence:
+  baseline_passed: false
+  loss_3_percent_passed: true
+  loss_5_percent_continuity_seconds: 300
+  avc_fallback_passed: true
+copy:
+  en:
+    title: Kannmu Remote
+    intro: View a Windows computer from a browser. This preview shows how it will work and what has been tested.
+    availability: Connections are not open yet
+    availability_detail: This page does not pair devices. There is no host download yet.
+    roles: How the two devices fit together
+    host: Windows host
+    host_detail: The computer that shares its screen. The host app will run here and show a one-time pairing code.
+    controller: Browser controller
+    controller_detail: The device you use to view the screen. You will pair it with the code shown on the host.
+    validation: What has been tested
+    local_tests: Local lab tests only
+    continuity: Seconds connected at 5% packet loss
+    moderate_loss: 3% loss + 30 ms delay
+    fallback: AVC fallback
+    open_gate: Clean-network baseline
+    pass: Passed
+    not_passed: Not passed
+    pending: Public pairing, keyboard and mouse control, and audio are not available.
+  zh-CN:
+    title: Kannmu Remote｜远程桌面
+    intro: 用浏览器查看一台 Windows 电脑的屏幕。这里介绍两端如何配合，以及哪些测试已经完成。
+    availability: 连接暂未开放
+    availability_detail: 这个页面不能配对设备，也还没有可下载的被控端。
+    roles: 两台设备如何配合
+    host: Windows 被控端
+    host_detail: 被查看屏幕的电脑。将来在这台电脑上运行被控端，它会显示一次性配对码。
+    controller: 浏览器主控端
+    controller_detail: 用来查看屏幕的设备。将来在浏览器输入被控端显示的配对码，即可配对。
+    validation: 已完成哪些测试
+    local_tests: 仅本机台架实验
+    continuity: 5% 丢包下连续连接秒数
+    moderate_loss: 3% 丢包＋30 毫秒延迟
+    fallback: AVC 回退
+    open_gate: 干净网络基线
+    pass: 通过
+    not_passed: 未通过
+    pending: 公开配对、键鼠操作和音频仍不可用。

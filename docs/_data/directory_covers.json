@@ -183,6 +183,10 @@
     "kannmu-culling": {
       "en": "Ranked results for three local photos, with sorted image cards and numerical aesthetic scores.",
       "zh": "Kannmu Culling 照片评分结果，三张本地照片按序排列并显示数值评分。"
+    },
+    "kannmu-remote": {
+      "en": "Kannmu Remote preview panels for the Windows host, browser controller, and the 300-second local loss test. Connections are not open.",
+      "zh": "Kannmu Remote 预览展示 Windows 被控端、浏览器主控端和 300 秒本机丢包测试，连接暂未开放。"
     }
   },
   "games": {
