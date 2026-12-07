@@ -100,10 +100,12 @@
           <button type="button" data-reset>{{ ui.reset | escape }}</button>
         </div>
 
+        {%- assign first_group = true -%}
         {%- for group in catalog.groups -%}
           {%- assign entries = ordered | where: 'group', group.id -%}
           {%- if entries.size == 0 -%}{%- continue -%}{%- endif -%}
-          {%- include tool-directory-group.html category=group entries=entries zh=zh preview_size=preview_size section=section anchor_prefix=anchor_prefix locale=locale common=common -%}
+          {%- include tool-directory-group.html category=group entries=entries zh=zh preview_size=preview_size section=section anchor_prefix=anchor_prefix locale=locale common=common first_group=first_group -%}
+          {%- assign first_group = false -%}
         {%- endfor -%}
       </div>
     </div>

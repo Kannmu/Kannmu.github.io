@@ -177,7 +177,15 @@ class Document(HTMLParser):
         if "data-tool-card" in attr:
             self._directory_card = attr["id"].split("-", 1)[1]
             self.directory_shelves[self._directory_group][self._directory_shelf].append(self._directory_card)
-            self.directory_cards[self._directory_card] = {"preview": "data-preview" in attr, "hidden": "hidden" in attr}
+            self.directory_cards[self._directory_card] = {
+                "preview": "data-preview" in attr, "hidden": "hidden" in attr, "cover": None,
+            }
+        if tag == "img" and self._directory_card:
+            self.directory_cards[self._directory_card]["cover"] = {
+                "src": attr.get("src"), "alt": attr.get("alt", ""),
+                "width": attr.get("width"), "height": attr.get("height"),
+                "loading": attr.get("loading"), "fetchpriority": attr.get("fetchpriority"),
+            }
         if tag == "time" and "toolbox-updated" in classes:
             self.directory_cards[self._directory_card]["updated_at"] = attr.get("datetime")
         if self._recent_section is not None:
@@ -201,6 +209,8 @@ class Document(HTMLParser):
             self._radar_cells = None
         elif tag == "section":
             self._recent_section = None
+        elif tag == "li":
+            self._directory_card = None
 
     def handle_data(self, data):
         if self.in_title:
@@ -389,6 +399,7 @@ def check_directory_outline(catalog, directory, url, section="tools"):
     require(set(directory.directory_cards) == expected_ids, f"Directory cards do not match the catalog: {url}")
     anchors = [f"#{anchor_prefix}index"] if tools else []
     overflows = {}
+    cover_index = 0
     for group in expected_groups:
         major = f"{anchor_prefix}{group}"
         anchors.append(f"#{major}")
@@ -402,6 +413,17 @@ def check_directory_outline(catalog, directory, url, section="tools"):
             card = directory.directory_cards.get(tool["id"], {})
             require(card.get("preview") == (index < 8) and card.get("hidden") is False
                     and card.get("updated_at") == tool["updated_at"], f"Wrong card preview or date for {tool['id']}: {url}")
+            cover = card.get("cover") or {}
+            cover_section = "tools" if section == "tools" or urlsplit(tool.get("url", "")).path.startswith("/tools/") else section
+            expected_src = f"/img/catalog/{cover_section}/{tool['id']}.webp"
+            cover_url = urljoin(url, cover.get("src") or "")
+            require(urlsplit(cover_url).path == expected_src and output(cover_url).is_file()
+                    and cover.get("alt", "").strip() and cover.get("width") == "960" and cover.get("height") == "540",
+                    f"Missing or invalid localized directory cover for {tool['id']}: {url}")
+            require(cover.get("fetchpriority") == ("high" if cover_index == 0 else None)
+                    and cover.get("loading") in (None, "lazy"),
+                    f"Wrong image priority or lazy-loading for {tool['id']}: {url}")
+            cover_index += 1
         actual = directory.directory_shelves.get(group, {})
         require(list(actual.items()) == list(shelf_ids.items()), f"Wrong subcategory placement or recency order for {group}: {url}")
         anchors.extend(f"#{shelf}" for shelf in shelf_ids)

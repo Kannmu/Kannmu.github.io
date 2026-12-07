@@ -30,10 +30,17 @@
         style="--shelf-size: {{ items.size }}">
         <h3 id="shelf-{{ shelf_id }}">{% if include.zh %}{{ subgroup.name | escape }}{% else %}{{ subgroup.en | escape }}{% endif %}</h3>
         <ul class="toolbox-grid" role="list" aria-labelledby="shelf-{{ shelf_id }}">
+          {%- assign first_shelf = forloop.first -%}
           {%- for item in items -%}
             {%- assign preview = false -%}
+            {%- assign eager_cover = false -%}
+            {%- assign priority_cover = false -%}
             {%- if preview_ids contains item.id -%}{%- assign preview = true -%}{%- endif -%}
-            {%- include tool-card.html entry=item section=include.section preview=preview locale=include.locale common=include.common -%}
+            {%- if include.first_group and first_shelf and forloop.index <= 3 -%}
+              {%- assign eager_cover = true -%}
+              {%- assign priority_cover = forloop.first -%}
+            {%- endif -%}
+            {%- include tool-card.html entry=item section=include.section preview=preview locale=include.locale common=include.common eager_cover=eager_cover priority_cover=priority_cover -%}
           {%- endfor -%}
         </ul>
       </div>

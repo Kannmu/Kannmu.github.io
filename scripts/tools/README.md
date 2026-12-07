@@ -27,6 +27,15 @@ node scripts/tools/cli.mjs check
 - 用原生 `<button>` 执行动作、用 `<a>` 导航；表单控件需要可访问名称。用静态语义 HTML 表达页面主题、说明和跳转，不把导航或页面标题留给 JS 挂载。
 - 工具按需加载自身代码。呈现表格时，`<tbody>` 只包含真实数据行，筛选或空状态在表格外反馈。宽表可用 [`.kt-table-scroll`](../../docs/tools/shared/tool.css) 包裹，容器设 `tabindex="0"`、`role="region"` 和可访问名称。列宽不足时设置 `--kt-table-min`，表头使用合适的 `scope`。
 
+## 目录封面（必需）
+
+每个公开工具都必须在 Tools 目录中展示真实内容截图；与 Tools 共列的游戏会复用此封面。AI Agent 新建或维护工具时必须在同一任务生成或更新封面，不能只交页面代码。
+
+- 输出到 `docs/img/catalog/tools/<id>.webp`，尺寸为 960 × 540，16:9，WebP 不超过 110 KiB。使用真实页面的主要工作区、实际结果或经验证的本地数据；先填充能展示真实功能的示例状态。不要使用站点导航、页脚、空白导入页、启动页、假造数据或付费 API 结果。
+- 将 `docs/_data/directory_covers.json` 的 `tools.<id>` 补齐 `en` 与 `zh` alt 文本，准确描述截图可见内容。
+- 卡片由共享的 `tool-card.html` 与 `tools/shared/directory.css` 输出，工具不得另写目录卡片样式。封面按宽度保留 16:9、不拉伸并声明原始尺寸；只有首屏第一张使用高优先级，其他图片使用原生懒加载。
+- 图片制作与发布检查见[目录封面规范](../../.agents/guides/design-and-content.md#目录封面与卡片)。发布前运行 `python -B scripts/site/catalog/check-covers.py`、目录浏览器测试与站点构建检查。
+
 ## 共用能力入口
 
 | 要做的事 | 优先复用 | 留在业务模块 |

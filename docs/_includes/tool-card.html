@@ -17,6 +17,14 @@
 <li class="toolbox-card" id="{{ card_prefix }}-{{ include.entry.id }}" data-tool-card{% if include.preview %} data-preview{% endif %} tabindex="-1"
   data-terms="{{ include.entry.id | escape }} {{ tool.id | escape }} {{ tool.tags | join: ' ' | escape }} {{ tool.name | escape }} {{ tool.description | escape }} {{ tool.category | escape }} {{ tool.access | escape }} {{ en_copy.name | escape }} {{ en_copy.description | escape }} {{ en_copy.purpose | escape }} {{ en_copy.access | escape }} {{ en_copy.zh.name | escape }} {{ en_copy.zh.description | escape }} {{ en_copy.zh.purpose | escape }} {{ en_copy.zh.access | escape }}"
   {% if use_zh and include.locale != 'zh-CN' %}lang="zh-CN"{% endif %}{% if external %} data-needs="external"{% endif %}>
+  {%- assign cover = site.data.directory_covers[catalog_item_section][tool.id] -%}
+  {%- if cover -%}
+    {%- assign cover_alt = cover.en -%}
+    {%- if use_zh -%}{%- assign cover_alt = cover.zh -%}{%- endif -%}
+    {%- assign cover_path = '/img/catalog/' | append: catalog_item_section | append: '/' | append: tool.id | append: '.webp' -%}
+    <img class="toolbox-cover" src="{{ cover_path | relative_url }}" alt="{{ cover_alt | escape }}" width="960" height="540"
+      {% if include.priority_cover %}fetchpriority="high"{% elsif include.eager_cover == false %}loading="lazy" decoding="async"{% endif %}>
+  {%- endif -%}
   <h4><a class="toolbox-open" href="{{ url | escape }}">
     {% if tool.mark %}<span class="toolbox-mark" aria-hidden="true">{{ tool.mark | escape }}</span>{% endif %}
     <span>{{ name | escape }}</span>{% include ui-icon.html name='arrow-up-right' %}

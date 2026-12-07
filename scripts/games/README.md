@@ -8,6 +8,15 @@
 - 在[游戏清单](../../docs/_data/games.yml)登记 ID、分类、更新时间和双语名称、说明及访问文案。工具与游戏使用独立目录，已收录的工具游戏用 `tool_id` 复用已有入口。
 - 维护 README 记录代码入口、可复现的测试环境、专属构建或资源生成命令，以及需要额外硬件才能执行的测试。
 
+## 目录封面（必需）
+
+每个独立游戏都必须在 Games 目录中展示一张实际玩法场景封面；游戏 Agent 在实现玩法的同一任务中生成并验收该图片。复用 `tool_id` 的游戏不复制资源，直接使用对应工具封面。
+
+- 独立游戏输出到 `docs/img/catalog/games/<id>.webp`，尺寸 960 × 540，16:9 WebP，不超过 110 KiB；进入固定种子或可重放场景后截取真实画面，优先展示探索、关卡、角色或核心交互，而不是标题页、加载页或空画布。
+- 在 `docs/_data/directory_covers.json` 的 `games.<id>` 登记英文和简体中文 alt。描述画面中可核验的场景和玩法，不虚构分数、战绩或不可见的模型结果。
+- 使用共享目录的 `tool-card.html`、`directory.css` 和图片加载策略；不要为单个游戏复制卡片外壳。若需要游戏专属页面样式，只改玩法区域。
+- 预览时在桌面与 360 像素宽度检查主体和文字，发布前运行 `python -B scripts/site/catalog/check-covers.py`、游戏专项截图/引擎测试、Jekyll 构建与 `check-site.py`。
+
 ## 界面与复用
 
 - 遵循[设计与内容](../../.agents/guides/design-and-content.md)和[双受众原则](../../.agents/guides/dual-audience.md)。静态首屏提供游戏标题、简介与必要的上手说明。游戏菜单复用[站点配色](../../docs/css/site-palette.css)、[共用图标](../../docs/_includes/ui-icon.html)和与站点一致的字体、间距及焦点样式。在共用菜单模板中引用 [语言切换](../../docs/_includes/locale-switch.html)和[语言控件样式入口](../../docs/_includes/locale-control-assets.html)，两种语言分别提供返回游戏目录的链接。不复制主题或语言逻辑；沉浸式玩法只定制玩法区域，不替换页面共同能力。

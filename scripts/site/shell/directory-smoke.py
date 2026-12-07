@@ -8,6 +8,23 @@ from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 
 
+def check_directory_covers(page, minimum_width=260):
+    directory = page.locator('[data-toolbox]')
+    cards = directory.locator('[data-tool-card]')
+    covers = directory.locator('.toolbox-cover')
+    assert covers.count() == cards.count(), (covers.count(), cards.count())
+    assert covers.evaluate_all("images => images.every(image => image.alt.trim() && image.getAttribute('width') === '960' && image.getAttribute('height') === '540')")
+    cover = covers.first
+    expect(cover).to_be_visible()
+    page.wait_for_function("""() => {
+      const image = document.querySelector('.toolbox-cover');
+      return image?.complete && image.naturalWidth === 960 && image.naturalHeight === 540;
+    }""")
+    bounds = cover.bounding_box()
+    assert bounds['width'] >= minimum_width and abs(bounds['width'] / bounds['height'] - 16 / 9) < .02, bounds
+    assert cover.evaluate("image => getComputedStyle(image).objectFit") == "cover"
+
+
 def check_shared_icons(page):
     directory = page.locator('[data-toolbox]')
     expect(directory.locator('svg:not(.ui-icon[aria-hidden="true"][focusable="false"])')).to_have_count(0)
@@ -15,6 +32,7 @@ def check_shared_icons(page):
     expect(card_icon).to_be_visible()
     expect(card_icon.locator('use')).to_have_attribute('href', re.compile(r'/tools/shared/icons\.svg\?v=\d+#arrow-up-right$'))
     page.wait_for_function("document.querySelector('.toolbox-open svg use').getBBox().width > 0")
+    check_directory_covers(page)
 
 
 def check_footer(page, names, column_counts):
@@ -161,6 +179,7 @@ def check_games(base, desktop, mobile, static):
 
     mobile.goto(f"{base}/zh/games/", wait_until="domcontentloaded")
     expect(mobile.get_by_role("heading", name="浏览器小游戏")).to_be_visible()
+    check_directory_covers(mobile)
     toc_toggle = mobile.locator(".toolbox-sidebar > summary")
     expect(mobile.locator('.toolbox-sidebar')).not_to_have_attribute("open", "")
     toc_toggle.tap()
@@ -184,6 +203,28 @@ def check_games(base, desktop, mobile, static):
     static.goto(f"{base}/games/", wait_until="domcontentloaded")
     expect(static.locator("#game-t-sim a.toolbox-open")).to_be_visible()
     expect(static.locator("#toolbox-query")).to_be_hidden()
+
+
+def check_gyms(browser, base):
+    context = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce", service_workers="block")
+    catalog = context.request.get(f"{base}/gyms/catalog.json").json()
+    page = context.new_page()
+    page.goto(f"{base}/gyms/", wait_until="domcontentloaded")
+    expect(page.locator("[data-tool-card]")).to_have_count(len(catalog["gyms"]))
+    check_directory_covers(page)
+    card = page.locator("[data-tool-card]").first
+    cover = card.locator(".toolbox-cover")
+    assert card.evaluate("element => getComputedStyle(element).display") == "grid"
+    assert cover.bounding_box()["width"] >= 400, cover.bounding_box()
+
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{base}/zh/gyms/", wait_until="domcontentloaded")
+    expect(page.locator("[data-tool-card]")).to_have_count(len(catalog["gyms"]))
+    check_directory_covers(page, minimum_width=300)
+    expect(page.locator(".toolbox-cover")).to_have_attribute("alt", re.compile("WebGL2"))
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    page.close()
+    context.close()
 
 
 def main():
@@ -393,6 +434,7 @@ def main():
         check_delayed_module(browser, base, "/zh/tools/", 390)
         check_delayed_module(browser, base, "/games/", 1440)
         check_delayed_module(browser, base, "/zh/games/", 390)
+        check_gyms(browser, base)
         assert not errors, errors
         print("Tools and Games passed desktop, mobile, footer, keyboard, URL history, localization, delayed script and no-JavaScript checks.")
 

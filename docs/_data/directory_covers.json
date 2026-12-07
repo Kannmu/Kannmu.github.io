@@ -1,0 +1,204 @@
+{
+  "tools": {
+    "calcflow": {
+      "en": "CalcFlow bill-splitting example with editable formulas and per-person totals",
+      "zh": "CalcFlow 分账示例：可编辑公式、参与人数和人均金额"
+    },
+    "pholo": {
+      "en": "PhoLo collage canvas with three local photos fitted into an automatically arranged layout and adjustment controls.",
+      "zh": "PhoLo 拼贴画布展示三张本地照片自动排版，并带有布局调整控件。"
+    },
+    "image-studio": {
+      "en": "Kannmu Image Studio prompt and image-generation settings, with no generated result loaded.",
+      "zh": "Kannmu Image Studio 提示词和图像生成设置界面，尚未加载生成结果。"
+    },
+    "genplant": {
+      "en": "GenPlant live 3D flowering plant with shape controls and a save-template bar.",
+      "zh": "GenPlant 实时 3D 花株模型，带有形态控制和保存模板栏。"
+    },
+    "ai-prices": {
+      "en": "AI Subscription Prices with Google AI Pro selected: a $16.79 lowest verified price, $22.31 median, and 46 priced markets.",
+      "zh": "AI 订阅价格比较界面，已选择 Google AI Pro，并显示最低已核价 $16.79、中位价 $22.31 和 46 个已计价市场。"
+    },
+    "ai-model-scout": {
+      "en": "AI Model Scout benchmark picks: Claude Fable 5.2 Max for writing, Gemini 4 Carbon High for coding, and GPT-6.1 Terra Max as coding value.",
+      "zh": "AI 模型侦察基准推荐：Claude Fable 5.2 Max 适合写作，Gemini 4 Carbon High 适合编程，GPT-6.1 Terra Max 编程性价比突出。"
+    },
+    "ai-oss": {
+      "en": "Open-source AI repository scatterplot comparing GitHub stars with weekly downloads; 14 repositories are plotted.",
+      "zh": "开源 AI 仓库散点图，对比 GitHub 星标数与每周下载量，共绘出 14 个仓库。"
+    },
+    "ai-policy-diff": {
+      "en": "OpenAI API Deprecations event in the AI policy timeline, with +14 and −12 line counts and a side-by-side original-text diff.",
+      "zh": "AI 政策时间线中的 OpenAI API 弃用事件，显示新增 14 行、删除 12 行及原文并排差异。"
+    },
+    "model-license-trail": {
+      "en": "Model License Trail declaration chart: seven matching declarations and one changed declaration among the selected base and derived models.",
+      "zh": "模型许可证追踪声明图：所选基础模型与衍生模型中有 7 项声明相同、1 项发生变化。"
+    },
+    "gguf-size-planner": {
+      "en": "Q4_K_M GGUF download-size chart, including a 40.99 GiB Qwen2.5-72B package and a 376.65 GiB DeepSeek-R1 package.",
+      "zh": "Q4_K_M GGUF 下载大小图表，包括 40.99 GiB 的 Qwen2.5-72B 包和 376.65 GiB 的 DeepSeek-R1 包。"
+    },
+    "browser-onnx-payload": {
+      "en": "Smallest profiled browser ONNX model payloads by repository, shown as horizontal MiB bars.",
+      "zh": "按仓库比较已分析的最小浏览器 ONNX 模型载荷，以 MiB 横条展示。"
+    },
+    "ai-modality-map": {
+      "en": "AI model output-modality route chart, led by text at 464 routes, followed by image, decisions, embeddings, and other modalities.",
+      "zh": "AI 模型输出模态路由图，其中文本路由最多，为 464 条，后续包括图像、决策、嵌入等模态。"
+    },
+    "ai-status-recovery": {
+      "en": "AI incident reports by UTC creation date, with daily bars for the end of the November 2026 reporting window.",
+      "zh": "按 UTC 创建日期统计的 AI 事故报告，展示 2026 年 11 月统计窗口末尾各日的柱状数据。"
+    },
+    "ai-sdk-release-gap": {
+      "en": "AI SDK absolute release-gap chart comparing stable Python and JavaScript releases across providers, measured in days.",
+      "zh": "AI SDK 绝对发布时间差图表，按天比较各服务商稳定版 Python 与 JavaScript 发布。"
+    },
+    "ai-wheel-coverage": {
+      "en": "Platform-tagged AI Python wheel counts for Linux x86-64 and ARM64, Windows x64 and ARM64, and macOS architectures.",
+      "zh": "按平台标签统计的 AI Python Wheel 数量，涵盖 Linux x86-64 与 ARM64、Windows x64 与 ARM64，以及 macOS 架构。"
+    },
+    "evaluation-dataset-audit": {
+      "en": "Dataset Viewer rows reported across benchmark samples: horizontal bars list AG News 127,600, SQuAD 98,169, HellaSwag 59,950, ChartQA 32,719, and GSM8K 17,584.",
+      "zh": "Dataset Viewer 基准样本行数：横向条形图列出 AG News 127,600、SQuAD 98,169、HellaSwag 59,950、ChartQA 32,719 和 GSM8K 17,584。"
+    },
+    "ai-review-visibility": {
+      "en": "AI conference paper domains: indexed-link bars show doi.org 300, openreview.net 200, and NeurIPS papers 200.",
+      "zh": "AI 会议论文链接域名：已索引链接条形图显示 doi.org 300、openreview.net 200 和 NeurIPS 论文 200。"
+    },
+    "ai-doi-metadata": {
+      "en": "AI DOI metadata chart: author ORCID is present for 74.7% of sampled DOIs and affiliation ROR for 0%.",
+      "zh": "AI DOI 元数据图表：样本 DOI 中含作者 ORCID 的占 74.7%，含机构 ROR 的占 0%。"
+    },
+    "zenmux-balance": {
+      "en": "ZenMux Balance & Model Usage Monitor before connection, with an empty management-key field and local key-storage note; no balance is shown.",
+      "zh": "ZenMux 余额与模型用量监视器的连接前界面，管理密钥栏为空并提示密钥保存在本地；未显示任何余额。"
+    },
+    "camera-prices": {
+      "en": "Used Camera Prices showing Fujifilm X100VI median, typical price range, and sales history controls.",
+      "zh": "二手相机价格界面，展示富士 X100VI 中位价、常见价格区间和销售历史控件。"
+    },
+    "t-sim": {
+      "en": "An active T-Sim replay for Xiandao Intelligent shows the five-minute chart, 09:35 market price, current position, order sizes and buy/sell controls.",
+      "zh": "T-Sim 正在回放先导智能五分钟行情：画面显示 09:35 价格、持仓、下单数量以及买入和卖出控件。"
+    },
+    "china-holiday-planner": {
+      "en": "China leave planner showing the strongest public-holiday breaks for 2027",
+      "zh": "中国假期规划器展示 2027 年较长的拼假假期"
+    },
+    "china-trip-weather": {
+      "en": "Month-by-month travel weather comparing two selected Chinese cities",
+      "zh": "按月对比两座中国城市的旅行天气"
+    },
+    "china-photo-light": {
+      "en": "Beijing golden-hour, blue-hour, and sunrise times for a selected date",
+      "zh": "北京所选日期的黄金时段、蓝调时段和日出时间"
+    },
+    "met-chinese-art": {
+      "en": "The Metropolitan Museum Chinese art collection with object photographs and filters",
+      "zh": "大都会博物馆中国艺术馆藏实物照片与筛选器"
+    },
+    "web-slop-index": {
+      "en": "Web Slop Index weekly trend plot shows two contrasting line series on a numbered vertical scale and a month-by-month horizontal axis.",
+      "zh": "Web Slop Index 每周趋势图以两条对比折线展示数据，纵轴为数值刻度，横轴按月份排列。"
+    },
+    "rmb-trip-fx": {
+      "en": "CNY trip-money calculator comparing JPY exchange rates for a ¥1,200 budget",
+      "zh": "人民币旅行换汇计算器：计算 1200 日元预算的汇率区间"
+    },
+    "oa-journal-finder": {
+      "en": "OA Journal Finder filtered by ISSN 1932-6203: a representative PLoS ONE result shows its title, publisher, ISSN, subject, language, and APC listing.",
+      "zh": "开放获取期刊查找器已按 ISSN 1932-6203 筛选：一条 PLoS ONE 结果显示期刊名称、出版者、ISSN、学科、投稿语言和 APC 标注。"
+    },
+    "journal-apc-compare": {
+      "en": "Journal APC Compare shortlist shows 5 of 8 saved journals; the visible PLoS Biology row lists 5,500 USD, other fees No, and waiver policy Yes.",
+      "zh": "期刊 APC 比较清单显示已保存 8 本中的 5 本；可见的 PLoS Biology 行列出 5,500 美元、其他费用为无、减免政策为有。"
+    },
+    "conference-proceedings": {
+      "en": "Conference Proceedings Finder result for NeurIPS 2025: the proceedings table shows the research area and a volume titled Advances in Neural Information Processing Systems 38.",
+      "zh": "会议论文集查找器的 NeurIPS 2025 结果：论文集表格显示研究方向，卷名为 Advances in Neural Information Processing Systems 38。"
+    },
+    "journal-output-trends": {
+      "en": "Annual Crossref journal-article counts for Nature, Science, and Cell appear as three colored trend lines across 2020–2025.",
+      "zh": "Nature、Science 和 Cell 的 Crossref journal-article 年度计数以三条彩色趋势线展示，范围为 2020 至 2025 年。"
+    },
+    "paper-status-lookup": {
+      "en": "Paper status examples table: a paper in Journal of Environmental Management has a Retraction notice dated 2026-11-20 with DOI and PubMed links.",
+      "zh": "论文出版状态示例表：Journal of Environmental Management 的一篇论文有日期为 2026-11-20 的撤稿通知，并附 DOI 和 PubMed 链接。"
+    },
+    "seu-charging": {
+      "en": "SEU charging availability dashboard showing the live-source connection unavailable",
+      "zh": "东南大学电瓶车充电看板显示当前数据源不可用"
+    },
+    "flight-planner": {
+      "en": "Flight planner displaying the Nanjing to New York route on its interactive globe",
+      "zh": "航班规划器在交互式地球上显示南京至纽约航线"
+    },
+    "reading-friction": {
+      "en": "Reading Friction annotated sample draft: the phrase “map the drivers reviewed” is highlighted in an English passage.",
+      "zh": "Reading Friction 难读片段标注示例：英文段落中突出显示了 “map the drivers reviewed” 短语。"
+    },
+    "deepseek-prices": {
+      "en": "DeepSeek V4.1 Flash 1017 price snapshot with a $0.3475 lowest API estimate via OpenRouter Ambient and the API-prices section beginning below.",
+      "zh": "DeepSeek V4.1 Flash 1017 价格快照，经 OpenRouter Ambient 的最低 API 估算为 $0.3475，下方开始 API 价格区。"
+    },
+    "livecrop": {
+      "en": "Three crop composition choices for a forest stream, with the recommended frame and image-save controls.",
+      "zh": "森林溪流的三种裁切构图选项，显示推荐画幅和保存图片控件。"
+    },
+    "undercover-pair-lab": {
+      "en": "The resolved Undercover Pair Lab round shows the civilian word Popcorn, undercover word Potato chips, the civilians' win and the undercover seat.",
+      "zh": "卧底词对工坊的一局结果已揭晓：平民词为“爆米花”，卧底词为“薯片”，并显示平民获胜和卧底座位。"
+    },
+    "spatial-soundfield": {
+      "en": "Spatial Soundfield mixer with rain, piano, and noise positioned around the listener.",
+      "zh": "Spatial Soundfield 混音器，雨声、钢琴和噪声声源环绕听者分布。"
+    },
+    "text-file-merger": {
+      "en": "Text File Merger file-order view with two visible local example cards and the notice that processing happens entirely on this device.",
+      "zh": "文本文件合并器的文件排序视图，显示两张本地示例文件卡片，并注明所有处理均在此设备上完成。"
+    },
+    "kannmu-dial": {
+      "en": "A movie-night decision wheel stopped on Romance; its wedge labels and the selected result appear beside the wheel controls.",
+      "zh": "电影之夜决策转盘停在“浪漫”扇区；转盘上的选项文字和已选结果显示在控制按钮旁。"
+    },
+    "kannmu-skylight": {
+      "en": "Kannmu Skylight louver room scene with sunlight, room selector, focus controls, and help/capture buttons visible.",
+      "zh": "Kannmu Skylight 百叶窗房间日照场景，显示房间选择、专注控件和帮助/拍摄按钮。"
+    },
+    "kannmu-vector": {
+      "en": "Kannmu Vector editor showing a real three-object composition of a rectangle, ellipse, and star with the inspector open.",
+      "zh": "Kannmu Vector 编辑器展示矩形、椭圆和星形组成的真实三对象画稿，并打开属性检查器。"
+    },
+    "kannmu-world": {
+      "en": "A live Kannmu World shoreline with bright clouds, shallow ripples and sun glitter across the water.",
+      "zh": "Kannmu World 的实时海岸：明亮云层、浅滩波纹和阳光在水面上闪烁。"
+    },
+    "tactile-field": {
+      "en": "A dragged mechanical toy on a dark teal field: a rotary dial, two sliders and four square pads are visibly linked.",
+      "zh": "深青色背景上的拖动后机械玩具：旋钮、两条滑轨和四个方形按键清楚显示为联动结构。"
+    },
+    "kannmu-culling": {
+      "en": "Ranked results for three local photos, with sorted image cards and numerical aesthetic scores.",
+      "zh": "Kannmu Culling 照片评分结果，三张本地照片按序排列并显示数值评分。"
+    }
+  },
+  "games": {
+    "infinite-castle": {
+      "en": "A live first-person view inside Infinite Castle: a warm multi-level timber atrium with glowing lattice walls and a central staircase.",
+      "zh": "《无限城》的实时第一人称画面：温暖的多层木构中庭，发光格栅墙围绕中央楼梯。"
+    },
+    "strata-courts": {
+      "en": "A live Strata Courts corridor: a first-person walk through a stark geometric passage of arches, pillars and deep shadows.",
+      "zh": "《叠庭之城》的实时走廊：第一人称穿行于由拱门、柱体和深影组成的几何通道。"
+    }
+  },
+  "gyms": {
+    "wfc-spatial": {
+      "en": "The published WFC-Spatial page shows its first-person viewport in a WebGL2-unavailable state, beside the challenge setup controls.",
+      "zh": "已发布的 WFC-Spatial 页面显示第一人称视窗的 WebGL2 不可用状态，旁边是挑战设置控件。"
+    }
+  }
+}
