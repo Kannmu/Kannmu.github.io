@@ -1,6 +1,7 @@
 // Runtime for the automatic composition critic. The scorer sees only the
 // rendered crop and its displayed aspect ratio. Larger logits rank higher.
 import { appearanceFeatures, FEATURE_COUNT as FEATURES, VIEW_SIDE } from '../shared/composition-features.mjs';
+import { sha256Hex } from '../shared/sha256.mjs';
 export { VIEW_SIDE };
 const HIDDEN = 64;
 const FLOATS = FEATURES * (HIDDEN + 2) + 2 * HIDDEN + 1;
@@ -28,9 +29,7 @@ async function fetchCritic() {
       dv.getUint16(6, true) !== FEATURES || dv.getUint16(8, true) !== HIDDEN) {
     throw new Error('Invalid composition model header');
   }
-  const digest = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', raw));
-  const hex = Array.from(digest, x => x.toString(16).padStart(2, '0')).join('');
-  if (hex !== meta.sha256) throw new Error('Composition model fingerprint mismatch');
+  if (await sha256Hex(raw) !== meta.sha256) throw new Error('Composition model fingerprint mismatch');
   const weights = new Float32Array(FLOATS);
   for (let i = 0; i < FLOATS; i++) {
     const value = dv.getFloat32(10 + i * 4, true);

@@ -235,6 +235,14 @@
     "examples": ["docs/_includes/research/conference-proceedings.html", "docs/_includes/research/oa-journal-finder.html"], "tests": ["scripts/tools/research/check.py", "scripts/tools/research/journal-tools-smoke.py"]
   },
   {
+    "id": "sha256", "kind": "algorithm", "summary": "用 Web Crypto 计算 BufferSource 的 SHA-256 小写十六进制指纹。",
+    "keywords": ["checksum", "crypto.subtle", "SHA-256", "digest", "fingerprint", "model integrity", "模型校验", "校验和"],
+    "source": ["docs/tools/shared/sha256.mjs"],
+    "usage": "const hex = await sha256Hex(bufferOrView)。需要完整性校验的调用方负责比较受信指纹；helper 不下载数据、不替代签名验证，也不处理缺失 Web Crypto 的回退。",
+    "examples": ["docs/tools/livecrop/auto-critic.mjs", "docs/tools/livecrop/engine.mjs", "docs/tools/livecrop/quad-model.mjs", "docs/tools/kannmu-culling/model.mjs"],
+    "tests": ["scripts/site/reuse/sha256.test.mjs", "scripts/tools/livecrop/auto-critic.test.mjs", "scripts/tools/livecrop/engine.test.mjs", "scripts/tools/livecrop/quad-model.test.mjs", "scripts/tools/kannmu-culling/kannmu-culling.test.mjs"]
+  },
+  {
     "id": "site-layout", "kind": "layout", "summary": "常规页面的站点导航、页脚、站内搜索入口与跳到正文。",
     "keywords": ["shell", "header", "footer", "导航", "外壳", "页脚", "skip link", "面包屑"],
     "source": ["docs/_layouts/default.html", "docs/_layouts/page.html", "docs/_layouts/space.html", "docs/_includes/site-nav.html", "docs/_includes/site-footer.html", "docs/_includes/site-chrome-assets.html", "docs/css/site-chrome.css", "docs/js/site-chrome.js"],

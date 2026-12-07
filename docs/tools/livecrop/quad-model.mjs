@@ -1,4 +1,5 @@
 import {SIDE, infer as inferRects} from './engine.mjs';
+import {sha256Hex} from '../shared/sha256.mjs';
 import {edgeLengths, quadHomography, validQuad} from './quad.mjs';
 
 export const QUAD_MODEL_FILE = 'quad-model-v1-65c16ff9.bin';
@@ -32,8 +33,7 @@ export function loadQuadModel() {
     if (!res.ok) throw Error('quad model download');
     const buf = await res.arrayBuffer();
     if (globalThis.crypto?.subtle) {
-      const hash = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', buf));
-      if (Array.from(hash, n => n.toString(16).padStart(2, '0')).join('') !== QUAD_MODEL_SHA256) {
+      if (await sha256Hex(buf) !== QUAD_MODEL_SHA256) {
         throw Error('quad model checksum');
       }
     }

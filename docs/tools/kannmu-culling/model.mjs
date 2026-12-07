@@ -1,3 +1,5 @@
+import { sha256Hex } from '../shared/sha256.mjs';
+
 const MANIFEST = new URL('./model.json', import.meta.url);
 const ORT_WASM = new URL('./runtime/ort/ort-wasm-simd-threaded.wasm', import.meta.url);
 const WASM_BYTES = 14_848_852;
@@ -44,8 +46,7 @@ async function verifiedBytes(url, { bytes, sha256 }, label, cache) {
     }
   } finally { reader.releaseLock(); }
   if (offset !== bytes) throw new Error(`Invalid ${label} length`);
-  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', raw));
-  if (Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('') !== sha256) {
+  if (await sha256Hex(raw) !== sha256) {
     throw new Error(`${label} fingerprint mismatch`);
   }
   return raw;

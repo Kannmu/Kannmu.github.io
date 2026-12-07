@@ -31,6 +31,14 @@ https://kannmu-github-io.pages.dev/*
 /tools/shared/webm-duration.mjs
   Cache-Control: no-cache
 
+# Relative LiveCrop module imports also run inside workers; they do not inherit import maps.
+/tools/livecrop/*.mjs
+  Cache-Control: no-cache
+
+# This shared module is also requested by workers at its stable path.
+/tools/shared/sha256.mjs
+  Cache-Control: no-cache
+
 # Machine-readable discovery resources.
 /
   Link: </.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", </developers/openapi.json>; rel="service-desc"; type="application/json", </developers/>; rel="service-doc", </llms.txt>; rel="describedby"; type="text/plain"

@@ -1,4 +1,5 @@
 // LiveCrop Lite 1.0.0. The same descriptor is used by train.py on Niu-Lab.
+import {sha256Hex} from '../shared/sha256.mjs';
 export const SIDE = 96, VERSION = '1.0.0';
 const D = 128, H = 24, C = 8, STRIDE = (SIDE+1)*C;
 const MODEL = 'model-v1-dd37f4e0.bin';
@@ -22,8 +23,7 @@ export function loadModel() {
     if(!res.ok) throw Error('model');
     const buf=await res.arrayBuffer();
     if(globalThis.crypto?.subtle){
-      const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),n=>n.toString(16).padStart(2,'0')).join('');
-      if(hash!==DIGEST) throw Error('model');
+      if(await sha256Hex(buf)!==DIGEST) throw Error('model');
     }
     return unpack(buf);
   })().catch(e=>{loading=null;throw e;});

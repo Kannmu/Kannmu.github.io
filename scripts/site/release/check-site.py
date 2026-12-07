@@ -576,6 +576,9 @@ def check_cloudflare_headers():
     require("https://kannmu-github-io.pages.dev/*\n  X-Robots-Tag: noindex" in headers,
             "Missing hostname-scoped noindex for the duplicate Pages host")
     require("/sw.js\n  Cache-Control: no-cache" in headers, "The worker URL must revalidate")
+    require("/tools/livecrop/*.mjs\n  Cache-Control: no-cache" in headers and
+            "/tools/shared/sha256.mjs\n  Cache-Control: no-cache" in headers,
+            "The LiveCrop worker module graph must revalidate stable imports")
     immutable = "\n  Cache-Control: public, max-age=31536000, immutable"
     directory_patterns = {"/tools/:tool/assets/*": "tools/*/assets", "/portfolio/dist/assets/*": "portfolio/dist/assets"}
     chunk_reference = re.compile(r'''(?<=[`"'])(?:\./|assets/)?([A-Za-z0-9._-]+-[A-Za-z0-9_-]{8}\.m?js)(?=[`"'])''')
@@ -649,13 +652,14 @@ def check_versioned_assets():
     for path in ('/tools/camera-prices/app.js', '/tools/reading-friction/app.mjs', '/tools/seu-charging/app.mjs'):
         groups[path] = (path, '/tools/shared/copy-feedback.mjs')
     groups['/tools/camera-prices/app.js'] += ('/tools/shared/csv-export.mjs', '/js/fetch-json.mjs')
-    groups['/tools/livecrop/app.mjs'] = ('/tools/livecrop/app.mjs', '/tools/shared/file-intake.mjs')
+    groups['/tools/livecrop/app.mjs'] = (
+        '/tools/livecrop/app.mjs', '/tools/shared/file-intake.mjs', '/tools/shared/sha256.mjs')
     for slug, core in (('china-holiday-planner', 'core.mjs'), ('china-photo-light', 'light.mjs')):
         entry = f'/tools/{slug}/app.mjs'
         groups[entry] = (entry, f'/tools/{slug}/{core}', '/tools/shared/civil-date.mjs')
     groups['/tools/kannmu-culling/app.mjs'] = (
         '/tools/kannmu-culling/app.mjs', '/tools/kannmu-culling/rank.mjs', '/tools/shared/marquee-selection.mjs',
-        '/tools/shared/csv-export.mjs', '/tools/shared/file-intake.mjs')
+        '/tools/shared/csv-export.mjs', '/tools/shared/file-intake.mjs', '/tools/shared/sha256.mjs')
     for path, routes in examples.items():
         paths = groups.get(path, (path,))
         assets = [output(name) for name in paths]
