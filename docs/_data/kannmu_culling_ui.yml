@@ -18,6 +18,8 @@ en:
   skipped: Files without a score
   close: Close preview
   method: Scoring method and model report
+  model_license: Open model weights (Apache 2.0)
+  model_source: Inference source code
   runtime:
     loading: Loading the scoring model…
     running: Scoring photos…
@@ -58,6 +60,8 @@ zh-CN:
   skipped: 未评分文件
   close: 关闭预览
   method: 评分方法和模型报告
+  model_license: 开源模型权重（Apache 2.0）
+  model_source: 推理源代码
   runtime:
     loading: 正在加载评分模型…
     running: 正在给照片评分…

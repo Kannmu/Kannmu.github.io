@@ -37,7 +37,7 @@ asset_versions:
   ai_prices_css: '94f92256c06b'
   ai_prices_js: '794dcc44f5a2'
   kannmu_world_shell_css: '74ec06dcf66b'
-  kannmu_culling_css: '6d582b4a9f44'
+  kannmu_culling_css: 'a369361b14af'
   kannmu_culling_js: '749da079e327'
   camera_prices_js: 'a13d20dcb361'
   tool_directory_css: '5706bc623d2a'

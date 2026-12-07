@@ -176,7 +176,12 @@ test('published model, report and weights agree', async t => {
   const meta = JSON.parse(await readFile(new URL('model.json', app), 'utf8'));
   const report = JSON.parse(await readFile(new URL(meta.report, app), 'utf8'));
   const binary = await readFile(new URL(meta.artifact, app));
-  assert.equal(meta.status, 'beta');
+  assert.equal(meta.status, 'released');
+  assert.equal(meta.license, 'Apache-2.0');
+  assert.match(await readFile(new URL(meta.licenseNotice, app), 'utf8'), /SPDX: Apache-2\.0/);
+  assert.match(report.training.unsplash.edition, /Unsplash Lite/);
+  assert.ok(report.training.unsplash.training_rows >= 24_000);
+  assert.ok(report.training.unsplash.training_rows <= report.training.unsplash.strictly_decoded);
   assert.match(meta.generatedAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
   assert.equal(sha(binary), meta.sha256);
   assert.equal(binary.length, meta.bytes);

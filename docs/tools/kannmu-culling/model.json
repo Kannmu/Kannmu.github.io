@@ -1,18 +1,20 @@
 {
   "schema": 1,
-  "version": "1.0.0",
-  "artifact": "culling-56db4023ad5d.bin",
-  "sha256": "56db4023ad5d24cd3ebb3057890f671c8ba8e74dcf95006e7d26bb5324cc0a6c",
-  "bytes": 20118,
+  "version": "2.0.0",
+  "artifact": "culling-41b150697323.bin",
+  "sha256": "41b15069732374c786f5646b402530acbb354fe01b74e8228f6d76ab5bd040f1",
+  "bytes": 36214,
   "viewSide": 40,
   "features": 501,
-  "hidden": 8,
+  "hidden": 16,
   "calibration": {
-    "slope": 0.9233005031592953,
-    "intercept": -0.25769447825794917
+    "slope": 1.0,
+    "intercept": 0.0
   },
-  "generatedAt": "2026-12-06T23:35:56Z",
+  "generatedAt": "2026-12-07T00:37:28Z",
   "report": "model-report.json",
   "attribution": "model-attributions.tsv",
-  "status": "beta"
+  "status": "released",
+  "license": "Apache-2.0",
+  "licenseNotice": "model-license.txt"
 }

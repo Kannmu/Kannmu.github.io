@@ -1,0 +1,19 @@
+Kannmu Culling v2: open model weights and inference source
+
+Copyright 2026 Linhan Fan (Kannmu)
+
+The first-party Kannmu Culling inference code and the standalone KCU1 weights
+identified by version and SHA-256 in model.json are released under the Apache
+License, Version 2.0 (SPDX: Apache-2.0). The full license is available at:
+https://kannmu.top/LICENSE
+https://www.apache.org/licenses/LICENSE-2.0
+
+The public inference source is available at:
+https://github.com/Kannmu/Kannmu.github.io/tree/master/docs/tools/kannmu-culling
+
+This license does not apply to third-party training datasets, photographs,
+metadata, or separately licensed assets. No Unsplash Lite data is included in
+the distribution. The upstream dataset terms remain applicable to the dataset:
+https://github.com/unsplash/datasets/blob/abd7be1d82a9f3ab84606d29542c9372fa5bdeab/TERMS.md
+Training attribution for the separately licensed Wikimedia Commons material:
+https://kannmu.top/tools/kannmu-culling/model-attributions.tsv

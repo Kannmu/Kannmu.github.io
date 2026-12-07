@@ -1,14 +1,3 @@
-.kt-kannmu-culling .cull-beta {
-  display: inline-block;
-  padding: .18em .55em;
-  margin-inline-start: .25em;
-  border: 1px solid var(--kt-line);
-  border-radius: 1em;
-  color: var(--kt-accent);
-  background: var(--kt-tint);
-  font-size: .43em;
-  vertical-align: middle;
-}
 .kt-kannmu-culling .cull-work { display: grid; gap: .85rem; }
 .kt-kannmu-culling .cull-intake {
   display: grid;
@@ -34,8 +23,8 @@
 .kt-kannmu-culling .cull-mark svg { inline-size: 1.6rem; block-size: 1.6rem; }
 .kt-kannmu-culling .cull-work h2 { font-size: clamp(1.1rem, 3vw, 1.4rem); line-height: 1.3; margin: 0; }
 .kt-kannmu-culling .cull-work p { margin: 0; }
-.kt-kannmu-culling :is(.cull-drop-hint, .cull-formats, .cull-private, .cull-toolbar p, .cull-pagination, .cull-method) { color: var(--kt-muted); }
-.kt-kannmu-culling :is(.cull-formats, .cull-private, .cull-toolbar p, .cull-method) { font-size: .875rem; }
+.kt-kannmu-culling :is(.cull-drop-hint, .cull-formats, .cull-private, .cull-toolbar p, .cull-pagination, .cull-resources) { color: var(--kt-muted); }
+.kt-kannmu-culling :is(.cull-formats, .cull-private, .cull-toolbar p, .cull-resources) { font-size: .875rem; }
 .kt-kannmu-culling .cull-private { display: inline-flex; gap: .35rem; align-items: center; }
 .kt-kannmu-culling .cull-private svg { inline-size: .95rem; block-size: .95rem; }
 .kt-kannmu-culling .cull-import-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-block: .45rem; }
@@ -99,7 +88,14 @@
 .kt-kannmu-culling .cull-preview-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem; margin-block-end: .9rem; }
 .kt-kannmu-culling .cull-preview h1 { font-size: 1rem; overflow-wrap: anywhere; margin: 0; min-inline-size: 0; }
 .kt-kannmu-culling .cull-preview img { display: block; inline-size: 100%; max-block-size: 76dvb; object-fit: contain; }
-.kt-kannmu-culling .cull-method { margin-block: 1.2rem 0; }
+.kt-kannmu-culling .cull-resources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1.15rem;
+  list-style: none;
+  margin-block: 1.2rem 0;
+  padding: 0;
+}
 @media (max-width: 38rem) {
   .kt-kannmu-culling .cull-gallery { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); }
 }

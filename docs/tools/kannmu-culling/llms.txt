@@ -3,15 +3,17 @@ layout: null
 sitemap: false
 permalink: /tools/kannmu-culling/llms.txt
 ---
-# Kannmu Culling Beta | 批量照片评分
+# Kannmu Culling | 批量照片评分
 
-Choose photos or a folder to rank whole photos from most to least like polished Unsplash photographs. The browser decodes and scores photos on the device; it does not upload, change, move, or delete them. The 0–100 number is a style score, not a probability or a universal measure of photographic quality. The model uses the LiveCrop spatial appearance descriptor but learns a separate whole-photo task.
+Choose photos or a folder to rank whole photos using a model trained with Unsplash Lite. The browser decodes and scores photos on the device; it does not upload, change, move, or delete them. The 0–100 number is a style score, not a probability or a universal measure of photographic quality. The model uses the LiveCrop spatial appearance descriptor but learns a separate whole-photo task.
 
 选择多张照片或一个文件夹，在浏览器给整张照片打分并按分数降序排列。可以点开大图或导出包含文件名和得分的 CSV，原图不上传、不改动。分数体现与训练样本的风格接近程度。
 
 - [English tool]({{ '/tools/kannmu-culling/' | absolute_url }})
 - [简体中文工具]({{ '/tools/kannmu-culling/zh/' | absolute_url }})
-- [Model manifest]({{ '/tools/kannmu-culling/model.json' | absolute_url }})
+- [Model manifest]({{ '/tools/kannmu-culling/model.json' | absolute_url }}): version, SHA-256, byte length, and the relative weight filename.
+- [Apache-2.0 notice for the open weights and inference source]({{ '/tools/kannmu-culling/model-license.txt' | absolute_url }})
+- [Inference source code](https://github.com/Kannmu/Kannmu.github.io/tree/master/docs/tools/kannmu-culling)
 - [Model evaluation and training provenance]({{ '/tools/kannmu-culling/model-report.json' | absolute_url }})
 - [Frozen independent challenge protocol]({{ '/tools/kannmu-culling/evaluation-protocol.txt' | absolute_url }})
 - [Training source attribution]({{ '/tools/kannmu-culling/model-attributions.tsv' | absolute_url }})

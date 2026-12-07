@@ -1,6 +1,6 @@
 {% assign culling = site.data.kannmu_culling_ui[page.lang] %}
 <header class="kt-title">
-  <h1>{{ page.title | escape }} <span class="cull-beta">Beta</span></h1>
+  <h1>{{ page.title | escape }}</h1>
   <p>{{ page.description | escape }}</p>
 </header>
 {% include tool-guide.html %}
@@ -67,5 +67,9 @@
     <p role="status" hidden></p>
   </dialog>
 </section>
-<p class="cull-method"><a href="{{ '/tools/kannmu-culling/llms.txt' | relative_url }}">{{ culling.method | escape }}</a></p>
+<ul class="cull-resources">
+  <li><a href="{{ '/tools/kannmu-culling/llms.txt' | relative_url }}">{{ culling.method | escape }}</a></li>
+  <li><a href="{{ '/tools/kannmu-culling/model-license.txt' | relative_url }}" rel="license">{{ culling.model_license | escape }}</a></li>
+  <li><a href="https://github.com/Kannmu/Kannmu.github.io/tree/master/docs/tools/kannmu-culling">{{ culling.model_source | escape }}</a></li>
+</ul>
 <script type="application/json" id="cull-copy">{{ culling.runtime | jsonify }}</script>
