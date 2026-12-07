@@ -1,79 +1,116 @@
-import { appearanceFeatures, FEATURE_COUNT, VIEW_SIDE } from '../shared/composition-features.mjs';
-
-export { VIEW_SIDE };
 const MANIFEST = new URL('./model.json', import.meta.url);
-const HEADER_BYTES = 10;
-const maxHidden = 64;
-
-function floatCount(hidden) {
-  return 2 * FEATURE_COUNT + (hidden ? hidden * (FEATURE_COUNT + 2) : FEATURE_COUNT) + 1;
-}
+const ORT_WASM = new URL('./runtime/ort/ort-wasm-simd-threaded.wasm', import.meta.url);
+const WASM_BYTES = 14_848_852;
+const WASM_SHA256 = '4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d';
+const MAX_MODEL_BYTES = 16 * 1024 * 1024;
+const INPUT = 'rgb_u8_nhwc';
+const OUTPUT = 'logit';
 
 function validateManifest(meta) {
-  if (!meta || meta.schema !== 1 || typeof meta.version !== 'string' ||
-      !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(meta.version) ||
-      meta.viewSide !== VIEW_SIDE || meta.features !== FEATURE_COUNT ||
-      !Number.isInteger(meta.hidden) || meta.hidden < 0 || meta.hidden > maxHidden ||
-      meta.bytes !== HEADER_BYTES + 4 * floatCount(meta.hidden) ||
+  if (!meta || meta.schema !== 2 || meta.format !== 'kannmu-culling-pixel-v1' || meta.arch !== 'mobile' ||
+      typeof meta.version !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(meta.version) ||
+      !Number.isInteger(meta.viewSide) || meta.viewSide < 32 || meta.viewSide > 512 ||
+      !Number.isInteger(meta.bytes) || meta.bytes < 1 || meta.bytes > MAX_MODEL_BYTES ||
       typeof meta.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(meta.sha256) ||
-      meta.artifact !== `culling-${meta.sha256.slice(0, 12)}.bin` ||
+      meta.artifact !== `culling-${meta.sha256.slice(0, 12)}.onnx` ||
       !Number.isFinite(meta.calibration?.slope) || meta.calibration.slope <= 0 ||
       !Number.isFinite(meta.calibration?.intercept)) throw new Error('Invalid culling model manifest');
 }
 
-async function getModel() {
-  const request = (url, cache) => fetch(url, {
+function request(url, cache) {
+  return fetch(url, {
     cache, mode: 'same-origin', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(20_000),
   });
+}
+
+async function verifiedBytes(url, { bytes, sha256 }, label, cache) {
+  const response = await request(url, cache);
+  if (!response.ok || !response.body) throw new Error(`${label} unavailable`);
+  const raw = new Uint8Array(bytes);
+  const reader = response.body.getReader();
+  let offset = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (offset + value.byteLength > bytes) {
+        await reader.cancel();
+        throw new Error(`Invalid ${label} length`);
+      }
+      raw.set(value, offset);
+      offset += value.byteLength;
+    }
+  } finally { reader.releaseLock(); }
+  if (offset !== bytes) throw new Error(`Invalid ${label} length`);
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', raw));
+  if (Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('') !== sha256) {
+    throw new Error(`${label} fingerprint mismatch`);
+  }
+  return raw;
+}
+
+let runtime;
+function loadRuntime() {
+  runtime ??= Promise.all([
+    import('./runtime/ort/ort.wasm.min.mjs'),
+    verifiedBytes(ORT_WASM, { bytes: WASM_BYTES, sha256: WASM_SHA256 }, 'Culling WASM runtime', 'default'),
+  ]).then(([ort, wasm]) => {
+    ort.env.wasm.numThreads = 1;
+    ort.env.wasm.proxy = false; // The app already owns its worker; no nested proxy or isolation.
+    ort.env.wasm.wasmPaths = { mjs: new URL('./runtime/ort/ort-wasm-simd-threaded.mjs', import.meta.url) };
+    // Fetch/check the bytes before ORT's singleton initializes so a failed network
+    // fetch or corrupt binary is retryable even in the document fallback.
+    ort.env.wasm.wasmBinary = wasm.buffer;
+    return ort;
+  }).catch(error => { runtime = undefined; throw error; });
+  return runtime;
+}
+
+function sameShape(actual, expected) {
+  return actual.length === expected.length && expected.every((size, axis) => actual[axis] === size);
+}
+
+function isTensor(metadata, name, type, shape) {
+  return metadata.length === 1 && metadata[0].name === name && metadata[0].isTensor &&
+    metadata[0].type === type && sameShape(metadata[0].shape, shape);
+}
+
+async function getModel() {
   const description = await request(MANIFEST, 'no-cache');
   if (!description.ok) throw new Error('Culling model manifest unavailable');
   const meta = await description.json();
   validateManifest(meta);
-  const binary = await request(new URL(meta.artifact, MANIFEST), 'force-cache');
-  if (!binary.ok) throw new Error('Culling model weights unavailable');
-  const raw = await binary.arrayBuffer();
-  if (raw.byteLength !== meta.bytes) throw new Error('Invalid culling model length');
-  const view = new DataView(raw);
-  if (view.getUint32(0) !== 0x4b435531 || view.getUint16(4, true) !== VIEW_SIDE ||
-      view.getUint16(6, true) !== FEATURE_COUNT || view.getUint16(8, true) !== meta.hidden) {
-    throw new Error('Invalid culling model header');
+  const raw = await verifiedBytes(new URL(meta.artifact, MANIFEST), meta, 'Culling model weights', 'default');
+  const ort = await loadRuntime();
+  let session;
+  try {
+    session = await ort.InferenceSession.create(raw, { executionProviders: ['wasm'] });
+  } catch (error) {
+    throw new Error('Cannot open culling ONNX model', { cause: error });
+  } finally { delete ort.env.wasm.wasmBinary; }
+  const { version, viewSide, calibration: { slope, intercept } } = meta;
+  const shape = [1, viewSide, viewSide, 3];
+  if (!isTensor(session.inputMetadata, INPUT, 'uint8', shape) ||
+      !isTensor(session.outputMetadata, OUTPUT, 'float32', [1])) {
+    await session.release();
+    throw new Error('Invalid culling ONNX tensor contract');
   }
-  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', raw));
-  if (Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('') !== meta.sha256) {
-    throw new Error('Culling model fingerprint mismatch');
-  }
-  const weights = new Float32Array(floatCount(meta.hidden));
-  for (let i = 0; i < weights.length; ++i) {
-    const v = view.getFloat32(HEADER_BYTES + 4 * i, true);
-    if (!Number.isFinite(v) || (i >= FEATURE_COUNT && i < FEATURE_COUNT * 2 && v <= 0)) {
-      throw new Error('Invalid culling model weights');
+  return Object.freeze({ version, viewSide, async scoreView(rgb) {
+    if (!(rgb instanceof Uint8Array || rgb instanceof Uint8ClampedArray) || rgb.length !== viewSide * viewSide * 3) {
+      throw new TypeError('Invalid culling model RGB pixels');
     }
-    weights[i] = v;
-  }
-  return makeScorer(meta, weights);
-}
-
-function makeScorer({ version, hidden, calibration: { slope, intercept } }, weights) {
-  const extract = appearanceFeatures();
-  const start = FEATURE_COUNT * 2;
-  const bias = start + FEATURE_COUNT * hidden;
-  const head = bias + hidden;
-  return Object.freeze({ version, scoreView(rgb, aspect) {
-    const features = extract(rgb, aspect);
-    for (let i = 0; i < FEATURE_COUNT; ++i) features[i] = (features[i] - weights[i]) * weights[i + FEATURE_COUNT];
-    let logit = weights[weights.length - 1];
-    if (hidden) {
-      let ix = start;
-      for (let unit = 0; unit < hidden; ++unit) {
-        let activation = weights[bias + unit];
-        for (let i = 0; i < FEATURE_COUNT; ++i) activation += features[i] * weights[ix++];
-        if (activation > 0) logit += activation * weights[head + unit];
+    const input = new ort.Tensor('uint8', new Uint8Array(rgb.buffer, rgb.byteOffset, rgb.byteLength), shape);
+    let output;
+    try {
+      const result = await session.run({ [INPUT]: input });
+      output = result[OUTPUT];
+      const logit = output?.data[0];
+      if (output?.type !== 'float32' || !sameShape(output.dims, [1]) || !Number.isFinite(logit)) {
+        throw new Error('Invalid culling model logit');
       }
-    } else {
-      for (let i = 0; i < FEATURE_COUNT; ++i) logit += features[i] * weights[start + i];
-    }
-    // Use the unrounded logit for ranking even at the tails of the sigmoid.
-    return { logit, score: 100 / (1 + Math.exp(-(slope * logit + intercept))) };
+      // Rank on the unrounded model logit; the monotone score is presentation only.
+      return { logit, score: 100 / (1 + Math.exp(-(slope * logit + intercept))) };
+    } finally { input.dispose(); output?.dispose(); }
   } });
 }
 

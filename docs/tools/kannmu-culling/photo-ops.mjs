@@ -1,10 +1,9 @@
 import { canvasOf, checkPhoto, encodeCanvas, withPhoto } from '../shared/local-photo.mjs';
-import { areaRGB } from './area-rgb.mjs';
-import { loadScorer, VIEW_SIDE } from './model.mjs';
+import { fitPhoto, letterboxRGB } from './area-rgb.mjs';
+import { loadScorer } from './model.mjs';
 
 export const photoIssues = Object.freeze(['type', 'size', 'animated', 'decode']);
 const THUMB_EDGE = 440;
-const SCORING_EDGE = 768;
 
 function fileIssue(error) {
   const code = photoIssues.includes(error?.message) ? error.message : 'decode';
@@ -14,10 +13,9 @@ function fileIssue(error) {
 export function createPhotoOperations({ offscreen }) {
   const canvas = (w, h) => offscreen ? new OffscreenCanvas(w, h) : canvasOf(w, h);
   let input;
-  const resample = areaRGB(VIEW_SIDE);
 
   function draw(target, source) {
-    const ctx = target.getContext('2d', { alpha: false, willReadFrequently: target === input });
+    const ctx = target.getContext('2d', { alpha: false, colorSpace: 'srgb', willReadFrequently: target === input });
     if (!ctx) throw new Error('Photo canvas unavailable');
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
@@ -57,16 +55,15 @@ export function createPhotoOperations({ offscreen }) {
     async load() { return (await loadScorer()).version; },
     async score(blob) {
       const model = await loadScorer();
-      return withSource(blob, (source, width, height) => {
-        const scale = Math.min(1, SCORING_EDGE / Math.max(width, height));
-        const w = Math.max(1, Math.round(width * scale)), h = Math.max(1, Math.round(height * scale));
+      const rgb = await withSource(blob, (source, width, height) => {
+        const [w, h] = fitPhoto(width, height, model.viewSide);
         input ??= canvas(w, h);
         if (input.width !== w) input.width = w;
         if (input.height !== h) input.height = h;
         const ctx = draw(input, source);
-        const rgba = ctx.getImageData(0, 0, w, h).data;
-        return model.scoreView(resample(rgba, w, h), width / height);
+        return letterboxRGB(ctx.getImageData(0, 0, w, h).data, w, h, model.viewSide);
       });
+      return model.scoreView(rgb);
     },
     async thumbnail(blob) {
       return withSource(blob, async (source, width, height) => {

@@ -232,6 +232,21 @@ test('allows gzip-compressed JSON snapshots without allowing other gzip archives
   assert.match(run(['publish', 'snapshot-tool'], 1).stderr, /Unsupported build asset/);
 });
 
+test('copies ONNX inference assets but rejects training checkpoint files', (t) => {
+  const { app, web, run, metadata } = fixture(t);
+  run(['new', 'model-tool']);
+  metadata('model-tool');
+  const assets = join(app('model-tool'), 'assets');
+  mkdirSync(assets, { recursive: true });
+  const bytes = Buffer.of(8, 9);
+  writeFileSync(join(assets, 'model.onnx'), bytes);
+  run(['publish', 'model-tool']);
+  assert.deepEqual(readFileSync(join(web('model-tool'), 'assets', 'model.onnx')), bytes);
+  run(['check']);
+  writeFileSync(join(assets, 'training.pt'), bytes);
+  assert.match(run(['publish', 'model-tool'], 1).stderr, /Unsupported build asset/);
+});
+
 test('protects unmanaged redirects and rejects traversal and duplicate routes', (t) => {
   const { root, app, run, metadata } = fixture(t);
   run(['new', '../escape'], 1);

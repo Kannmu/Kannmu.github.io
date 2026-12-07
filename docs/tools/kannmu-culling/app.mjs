@@ -12,7 +12,7 @@ function mount(root, copy, lang) {
   const format = (key, values) => copy[key].replace(/\{(\w+)\}/g, (_, name) => number.format(values[name]));
   const files = el('files'), directory = el('directory');
   const pick = el('pick'), folder = el('folder'), clear = el('clear'), stop = el('stop');
-  const status = el('status'), results = el('results'), gallery = el('gallery'), issues = el('issues');
+  const status = el('status'), results = el('results'), gallery = el('gallery'), issues = el('issues'), retry = el('retry');
   const progress = el('progress'), progressPanel = el('progress-panel'), count = el('count');
   const pager = el('pagination'), pageLabel = el('page'), prev = el('prev'), next = el('next');
   const dialog = el('preview'), large = dialog.querySelector('img'), previewTitle = dialog.querySelector('h1');
@@ -149,7 +149,8 @@ function mount(root, copy, lang) {
 
   async function scoreFiles(selected) {
     if (current || !selected.length) return;
-    let photos = [], others = [];
+    retry.hidden = true;
+    const photos = [], others = [];
     for (const blob of selected) {
       (supported(blob) ? photos : others).push({ id: blob.webkitRelativePath || blob.name, blob });
     }
@@ -168,14 +169,15 @@ function mount(root, copy, lang) {
     setInactive(stop, false);
     const total = photos.length;
     progress.max = total;
-    tick(0, total);
+    progress.removeAttribute('value');
+    count.textContent = '';
     refresh();
     announce(copy.loading);
     let checked = 0;
     try {
       const outcome = await rankPhotos(photos, {
         signal: controller.signal,
-        onReady: () => announce(copy.running),
+        onReady: () => { tick(0, total); announce(copy.running); },
         onProgress: done => {
           checked = done;
           // Don't announce on every file or hit the DOM for every very small image.
@@ -187,6 +189,7 @@ function mount(root, copy, lang) {
       else if (!batch.ranked.length) announce(copy.nothing, 'error');
       else announce(format('finished', { scored: batch.ranked.length, skipped: batch.issues.length }));
     } catch {
+      retry.hidden = false;
       announce(copy.unavailable, 'error');
     } finally {
       const focusStop = document.activeElement === stop;
@@ -205,7 +208,13 @@ function mount(root, copy, lang) {
     });
   }
   folder.hidden = !('webkitdirectory' in directory);
+  retry.addEventListener('click', () => {
+    if (current || retry.hidden) return;
+    pick.focus();
+    void scoreFiles(entries.map(entry => entry.blob));
+  });
   clear.addEventListener('click', () => {
+    retry.hidden = true;
     batch = undefined; entries = []; offset = 0;
     refresh();
     announce(copy.clearing);

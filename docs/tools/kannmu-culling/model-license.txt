@@ -1,19 +1,15 @@
-Kannmu Culling v2: open model weights and inference source
+Kannmu Culling model and data notices
 
-Copyright 2026 Linhan Fan (Kannmu)
+The model identified by the filename and SHA-256 in model.json is distributed
+with the Kannmu Culling website. See model-report.json for training sources
+and evaluation. The distribution contains the learned weights, not training
+photographs, source records, or annotations. This notice does not grant
+rights in those datasets or source photographs.
 
-The first-party Kannmu Culling inference code and the standalone KCU1 weights
-identified by version and SHA-256 in model.json are released under the Apache
-License, Version 2.0 (SPDX: Apache-2.0). The full license is available at:
-https://kannmu.top/LICENSE
-https://www.apache.org/licenses/LICENSE-2.0
+Training and evaluation source notices:
+- Unsplash Lite: https://github.com/unsplash/datasets/blob/1.4.1/TERMS.md
+- Wikimedia Commons: https://commons.wikimedia.org/wiki/Commons:Licensing
+- KonIQ-10k: https://doi.org/10.18419/DARUS-2435
 
-The public inference source is available at:
-https://github.com/Kannmu/Kannmu.github.io/tree/master/docs/tools/kannmu-culling
-
-This license does not apply to third-party training datasets, photographs,
-metadata, or separately licensed assets. No Unsplash Lite data is included in
-the distribution. The upstream dataset terms remain applicable to the dataset:
-https://github.com/unsplash/datasets/blob/abd7be1d82a9f3ab84606d29542c9372fa5bdeab/TERMS.md
-Training attribution for the separately licensed Wikimedia Commons material:
-https://kannmu.top/tools/kannmu-culling/model-attributions.tsv
+ONNX Runtime Web is distributed under its own MIT license, with third-party
+notices in runtime/ort. See runtime/README.txt for exact upstream provenance.

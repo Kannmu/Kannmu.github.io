@@ -1,288 +1,58 @@
 {
-  "schema": 1,
+  "schema": 2,
+  "status": "released",
   "model": {
-    "schema": 1,
-    "version": "2.0.0",
-    "artifact": "culling-41b150697323.bin",
-    "sha256": "41b15069732374c786f5646b402530acbb354fe01b74e8228f6d76ab5bd040f1",
-    "bytes": 36214,
-    "viewSide": 40,
-    "features": 501,
-    "hidden": 16,
-    "calibration": {
-      "slope": 1.0,
-      "intercept": 0.0
-    },
-    "generatedAt": "2026-12-07T00:37:28Z",
-    "report": "model-report.json",
-    "attribution": "model-attributions.tsv",
-    "status": "released",
-    "license": "Apache-2.0",
-    "licenseNotice": "model-license.txt"
-  },
-  "release": {
-    "status": "released",
-    "license": "Apache-2.0",
-    "license_notice": "model-license.txt",
-    "purpose": "Browser-local whole-photo ranking for review, not a keep/delete decision.",
-    "history": "https://github.com/Kannmu/Kannmu.github.io/blob/7b6218d3303623c1eafe123f7118c260784a419b/docs/tools/kannmu-culling/model-report.json",
-    "scope": "First-party KCU1 numeric weights and inference source. No Unsplash Lite data, images, per-image features or source records are distributed."
+    "architecture": "MobileNetV3-Small with a learned one-dimensional ranking head",
+    "parameters": 927585,
+    "input": "RGB uint8 [1,288,288,3], entire oriented image fit and padded without cropping",
+    "bytes": 3721747,
+    "sha256": "a3fcd260ab721144169568135142321f31984fdd0dc2697802d8489b60b00f2d",
+    "generated_at_utc": "2026-12-07T03:47:57Z",
+    "ranking": "Descending unrounded logit; a monotonic display transform yields scores in the 0–100 range."
   },
   "training": {
-    "model_run_at_utc": "2026-12-07T00:33:19Z",
-    "deployment_artifact_assembled_at_utc": "2026-12-07T00:37:28Z",
-    "gpu": "NVIDIA GeForce RTX 5080",
-    "pytorch": "2.11.0+cu128",
-    "cuda": "12.8",
-    "seed": 232881,
-    "candidate_epochs": 24,
-    "unsplash": {
-      "edition": "Official Unsplash Lite, cached 25,000-photo edition (not Unsplash Full)",
-      "metadata_rows": 25000,
-      "strictly_decoded": 24995,
-      "unavailable_or_invalid": 5,
-      "training_rows": 24851,
-      "training_groups": 8392,
-      "excluded_for_holdout_match": 120,
-      "excluded_exact_duplicate_views": 24,
-      "use": "Within-image perturbation ranking and a small weak whole-photo style loss; not human aesthetic labels.",
-      "homepage": "https://unsplash.com/data",
-      "terms": "https://github.com/unsplash/datasets/blob/abd7be1d82a9f3ab84606d29542c9372fa5bdeab/TERMS.md"
-    },
-    "real_weak_labels": {
-      "input_photos": 383,
-      "quarantined_group_or_duplicate": 1,
-      "grouped_splits": {
-        "train": {
-          "positive": 163,
-          "negative": 110,
-          "groups": 174,
-          "sources": {
-            "wikimedia_commons_contributor": 226,
-            "historical_unsplash_cc0": 47
-          }
-        },
-        "tune": {
-          "positive": 32,
-          "negative": 26,
-          "groups": 35,
-          "sources": {
-            "wikimedia_commons_contributor": 53,
-            "historical_unsplash_cc0": 5
-          }
-        },
-        "cal": {
-          "positive": 31,
-          "negative": 20,
-          "groups": 38,
-          "sources": {
-            "wikimedia_commons_contributor": 37,
-            "historical_unsplash_cc0": 14
-          }
-        }
-      },
-      "source": "https://commons.wikimedia.org/wiki/Commons:Quality_images",
-      "negative_source": "https://commons.wikimedia.org/wiki/Category:Images_of_low_quality",
-      "attribution": "model-attributions.tsv"
-    },
+    "device": "NVIDIA GeForce RTX 5080 on Niu-Lab",
+    "official_lite_metadata": 25000,
+    "lite_positives_actually_trained": 24997,
+    "lite_missing": 3,
+    "commons_real_positive": 174,
+    "commons_real_negative": 133,
+    "koniq_low_technical_quality_negative": 1157,
+    "koniq_other_unique_in_four_pass_run": 6745,
     "selection": {
-      "selected_lite_head": {
-        "hidden": 8,
-        "pair_weight": 0.45,
-        "style_weight": 0.07,
-        "epoch": 1,
-        "tune_auc": 0.6490384615384616,
-        "tune_genre_weighted_auc": 0.5703124860301614,
-        "tune_objective": 0.6206971103554735,
-        "last_batch0_loss": 1.413684368133545
-      },
-      "tested_architecture_widths": [
-        0,
-        8,
-        32,
-        64
-      ],
-      "candidate_tune": [
-        {
-          "hidden": 0,
-          "pair_weight": 0.45,
-          "style_weight": 0.07,
-          "epoch": 1,
-          "tune_auc": 0.6021634615384616,
-          "tune_genre_weighted_auc": 0.5156250030267984,
-          "tune_objective": 0.5710096164742628,
-          "last_batch0_loss": 1.5740690231323242
-        },
-        {
-          "hidden": 8,
-          "pair_weight": 0.45,
-          "style_weight": 0.07,
-          "epoch": 1,
-          "tune_auc": 0.6490384615384616,
-          "tune_genre_weighted_auc": 0.5703124860301614,
-          "tune_objective": 0.6206971103554735,
-          "last_batch0_loss": 1.413684368133545
-        },
-        {
-          "hidden": 32,
-          "pair_weight": 0.28,
-          "style_weight": 0.05,
-          "epoch": 19,
-          "tune_auc": 0.5661057692307693,
-          "tune_genre_weighted_auc": 0.6015624955762178,
-          "tune_objective": 0.5788701907151307,
-          "last_batch0_loss": 0.05608870089054108
-        },
-        {
-          "hidden": 32,
-          "pair_weight": 0.65,
-          "style_weight": 0.06,
-          "epoch": 1,
-          "tune_auc": 0.5877403846153846,
-          "tune_genre_weighted_auc": 0.5859375089639798,
-          "tune_objective": 0.5870913493808788,
-          "last_batch0_loss": 1.5236793756484985
-        },
-        {
-          "hidden": 64,
-          "pair_weight": 0.4,
-          "style_weight": 0.06,
-          "epoch": 18,
-          "tune_auc": 0.5576923076923077,
-          "tune_genre_weighted_auc": 0.625000009778887,
-          "tune_objective": 0.5819230804434763,
-          "last_batch0_loss": 0.06647433340549469
-        },
-        {
-          "hidden": 64,
-          "pair_weight": 0.62,
-          "style_weight": 0.12,
-          "epoch": 12,
-          "tune_auc": 0.5709134615384616,
-          "tune_genre_weighted_auc": 0.6328125075669959,
-          "tune_objective": 0.5931971181087339,
-          "last_batch0_loss": 0.10230964422225952
-        }
-      ],
-      "combination": "Equal average in normalized raw-score space with the previous independently fitted 8-unit head, folded into one 16-unit inference model. No KonIQ/MMP/AVT train labels, private semantic checkpoints or teacher logits enter this artifact.",
-      "no_external_pretrained_parameters": true,
-      "fold_max_absolute_logit_error": 1.0096475833165641e-07
-    },
-    "sequence": "Use oriented sRGB whole frames. KCU1 501-feature extraction, a ReLU hidden layer, monotonically map logits to 0–100. The aspect channel has zero influence in both components."
+      "protocol": "Choose on Commons development ROC AUC, not either final holdout. The candidates had differing prior warm starts.",
+      "development_auc_288": 0.9278096800656276,
+      "development_auc_224": 0.844954881050041,
+      "selected_continuation_epoch": 1,
+      "completed_epochs_per_candidate": 4
+    }
   },
   "evaluation": {
     "protocol": "evaluation-protocol.txt",
-    "commons_frozen_regression": {
-      "real_photos": 80,
-      "groups": 80,
-      "note": "A photo cohort locked for the previous release, reused as a regression check; no new independently collected Commons cohort is claimed.",
-      "release": {
-        "model_sha256": "41b15069732374c786f5646b402530acbb354fe01b74e8228f6d76ab5bd040f1",
-        "roc_auc": 0.6925,
-        "average_precision": 0.679376387650956,
-        "balanced_accuracy_at_50": 0.575,
-        "roc_auc_95pct_group_interval": [
-          0.5758955021230374,
-          0.8047348187246444
-        ],
-        "same_genre_auc": 0.690625,
-        "per_genre": {
-          "animal": {
-            "positive": 8,
-            "negative": 8,
-            "auc": 0.75
-          },
-          "built": {
-            "positive": 8,
-            "negative": 8,
-            "auc": 0.890625
-          },
-          "flora": {
-            "positive": 8,
-            "negative": 8,
-            "auc": 0.59375
-          },
-          "landscape": {
-            "positive": 8,
-            "negative": 8,
-            "auc": 0.453125
-          },
-          "objects": {
-            "positive": 8,
-            "negative": 8,
-            "auc": 0.765625
-          }
-        },
-        "synthetic_pairs_correct": {
-          "blur": 0.95,
-          "off_center_crop": 0.6,
-          "underexposure": 0.975,
-          "overexposure": 0.7
-        }
-      },
-      "previous": {
-        "model_sha256": "56db4023ad5d24cd3ebb3057890f671c8ba8e74dcf95006e7d26bb5324cc0a6c",
-        "roc_auc": 0.684375,
-        "average_precision": 0.6537935161479226,
-        "balanced_accuracy_at_50": 0.6125,
-        "roc_auc_95pct_group_interval": [
-          0.5671390993882895,
-          0.7986902165415884
-        ],
-        "same_genre_auc": 0.678125,
-        "per_genre": {
-          "animal": {
-            "positive": 8,
-            "negative": 8,
-            "auc": 0.84375
-          },
-          "built": {
-            "positive": 8,
-            "negative": 8,
-            "auc": 0.8125
-          },
-          "flora": {
-            "positive": 8,
-            "negative": 8,
-            "auc": 0.59375
-          },
-          "landscape": {
-            "positive": 8,
-            "negative": 8,
-            "auc": 0.390625
-          },
-          "objects": {
-            "positive": 8,
-            "negative": 8,
-            "auc": 0.75
-          }
-        },
-        "synthetic_pairs_correct": {
-          "blur": 0.85,
-          "off_center_crop": 0.55,
-          "underexposure": 0.975,
-          "overexposure": 0.675
-        }
-      },
-      "paired_delta_auc_95pct_group_interval": [
-        -0.06441525953721078,
-        0.07728097098214289
-      ]
+    "avt_pixabay": {
+      "photos": 175,
+      "groups": 157,
+      "spearman": 0.10774336890117554,
+      "historical_public_baseline_spearman": 0.020744595394341845,
+      "spearman_paired_difference_ci95": [-0.13837839098479504, 0.3003325291056694],
+      "pair_accuracy_mos_gap_at_least_point_one": 0.5416946421377736,
+      "pair_accuracy_baseline": 0.5096011816838996
     },
-    "independent_aesthetics": {
-      "source": "https://github.com/Telecommunication-Telemedia-Assessment/sophoappeal_images",
-      "cohort": "AVT-ImageAppeal own-photo subset, study 1 (no social feedback shown); actual average aesthetic ratings. Not used for the loss, threshold, checkpoint or blend.",
-      "offered": 136,
-      "evaluated_after_visual_dedup": 133,
-      "icc_compatibility_decodes": 1,
-      "release_spearman": 0.059451773542993074,
-      "previous_spearman": 0.07226540332763474,
-      "interpretation": "Weak agreement with human taste in this small cohort, not an improvement over the previous model; photographer IDs were not available."
-    }
+    "commons_reference_after_overlap_screen": {
+      "photos": 69,
+      "excluded": 11,
+      "roc_auc": 0.7810344827586206,
+      "larger_dino_reference_roc_auc": 0.8551724137931035,
+      "auc_paired_difference_ci95": [-0.1790648821898822, 0.023964476699770896]
+    },
+    "interpretation": "Exploratory paired group bootstrap. No demonstrated gain over the historical aesthetic baseline and no human ground truth for choosing among near-identical frames. Higher-scoring or cleaner source collections are label proxies."
   },
-  "limitations": [
-    "Selection of subjects, editorial curation and weak real photo labels may affect the score.",
-    "The regression gain is small and the paired interval contains zero. Classification at a fixed 50 score can regress even if ranking improves.",
-    "No personal camera burst or manual keep/delete label study. The ranking is a triage aid, not a universal aesthetic rating."
-  ]
+  "browser": {
+    "host": "Niu-Lab AMD Ryzen 9 9900X, Chromium 159.0.8154.6, single-thread CPU WASM",
+    "model_only_ms": {"median": 7.3, "p95": 8.3},
+    "warm_original_jpeg_decode_and_score_ms": {"median": 34.4, "p95": 55.7, "max": 63.2, "scored_and_timed": 58, "decode_excluded": 1, "used_as_warmup": 1},
+    "cold_init_on_loopback_ms": 157.3,
+    "nested_folder_smoke": {"photos": 1001, "small_synthetic_images_only_ms": 8349},
+    "native_webmcp_same_scores_as_picker": true
+  }
 }

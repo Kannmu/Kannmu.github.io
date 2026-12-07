@@ -25,7 +25,10 @@
     <span data-cull-count aria-hidden="true"></span>
     <button class="kt-button" type="button" data-cull-stop>{{ culling.stop | escape }}</button>
   </div>
-  <p class="kt-status cull-status" role="status" data-cull-status></p>
+  <div class="cull-feedback">
+    <p class="kt-status cull-status" role="status" data-cull-status></p>
+    <button class="kt-button" type="button" data-cull-retry hidden>{{ culling.retry | escape }}</button>
+  </div>
   <section class="cull-results" data-cull-results hidden aria-labelledby="cull-results-title">
     <div class="cull-toolbar">
       <div>
