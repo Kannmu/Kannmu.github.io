@@ -5,13 +5,13 @@ permalink: /tools/kannmu-culling/llms.txt
 ---
 # Kannmu Culling | 批量照片评分
 
-Choose photos or a folder to rank whole photos using a model trained with Unsplash Lite. The browser decodes and scores photos on the device; it does not upload, change, move, or delete them. The 0–100 number measures similarity to the learned aesthetic preferences. An end-to-end MobileNet scorer learns directly from whole-frame, proportionally resized RGB pixels rather than a fixed appearance descriptor.
+Choose photos or a folder to rank whole photos with a compact MobileNetV4 model trained on human photo-appeal ratings. The browser decodes and scores photos on the device; it does not upload, change, move, or delete them. The 0–100 number is a learned aesthetic ranking: higher means closer to the rated preferences, and a low score is never a reason to delete a photo. Scoring works on the complete oriented frame, fitted proportionally onto a neutral background without cropping.
 
-选择多张照片或一个文件夹，在浏览器给整张照片打分并按分数降序排列。可以点开大图或导出包含文件名和得分的 CSV，原图不上传、不改动。分数体现与训练样本的风格接近程度。
+选择多张照片或一个文件夹，在浏览器给整张照片打分并按分数降序排列。模型依据真人照片偏好评分训练，分数只表示排序倾向，不是删除建议。可以点开大图或导出包含文件名和得分的 CSV，原图不上传、不改动。
 
 - [English tool]({{ '/tools/kannmu-culling/' | absolute_url }})
 - [简体中文工具]({{ '/tools/kannmu-culling/zh/' | absolute_url }})
-- [Model manifest]({{ '/tools/kannmu-culling/model.json' | absolute_url }}): current ONNX filename, SHA-256 digest, input size, and score mapping.
+- [Model manifest]({{ '/tools/kannmu-culling/model.json' | absolute_url }}): current ONNX filename, SHA-256 digest, 192 px input, padding colour and preprocessing mode.
 - [Model and data notices]({{ '/tools/kannmu-culling/model-license.txt' | absolute_url }})
 - [Inference source](https://github.com/Kannmu/Kannmu.github.io/tree/master/docs/tools/kannmu-culling)
 - [Model evaluation and training provenance]({{ '/tools/kannmu-culling/model-report.json' | absolute_url }})
@@ -24,6 +24,6 @@ Choose photos or a folder to rank whole photos using a model trained with Unspla
 
 Call through `document.modelContext` on either language page in a WebMCP-capable browser. This is not a remote MCP endpoint. Inputs `photos` (1–12 entries), optional `offset` (0–12, default 0), and optional `limit` (1–12, default 10). Each entry has a unique ASCII `id` (1–80 letters, digits, dots, underscores or hyphens) and `imageBase64` (raw padded standard base64, not a data URL). Up to 256 KiB of decoded data per entry and 1,048,576 base64 characters overall. Resize photo copies to fit the agent limit when necessary.
 
-Supported images: JPEG, PNG and still WebP, up to 50 million pixels and 16,384 pixels on either edge. The manual picker accepts up to 32 MiB per photo and does not have the 12-image WebMCP request limit. Native folder selection includes relative paths and subfolders when the browser supports the picker.
+Supported images: JPEG, PNG and still WebP, up to 50 million pixels and 16,384 pixels on either edge. The manual picker accepts up to 32 MiB per photo and does not have the 12-image WebMCP request limit. Native folder selection includes relative paths and subfolders when the browser supports the picker. JPEG files at least 8× the scoring edge use the browser's scaled JPEG decode when available; other files fall back to a complete decode. The scoring image is 192×192; the original file is always kept for preview.
 
-Output `modelVersion`, `requested`, `total` (scored photos), `offset`, `limit`, `returned`, `nextOffset` (null when no further page), `rows` (`id`, one-based `rank`, numeric `score`), and `issues` (`id`, `reason`, such as `decode` or `size`). Sort on the unrounded model output; export scores to two decimal places. Exact ties use input order. To advance a page, pass the same ordered inputs with `nextOffset`. No file paths or URLs are opened; the action only processes its own argument bytes and never reads the files chosen by the visitor.
+Output `modelVersion`, `requested`, `total` (scored photos), `offset`, `limit`, `returned`, `nextOffset` (null when no further page), `rows` (`id`, one-based `rank`, numeric `score`), and `issues` (`id`, `reason`, such as `decode` or `size`). Sort on the unrounded 0–100 score; export scores to two decimal places. Exact ties use input order. To advance a page, pass the same ordered inputs with `nextOffset`. No file paths or URLs are opened; the action only processes its own argument bytes and never reads the files chosen by the visitor.

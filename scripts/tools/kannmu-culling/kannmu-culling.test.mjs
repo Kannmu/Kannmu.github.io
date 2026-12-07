@@ -14,8 +14,8 @@ const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const wasm = await readFile(new URL(wasmName, runtime));
 const side = 32;
 const pad = [124, 116, 104];
-const inputName = 'rgb_u8_nhwc';
-const outputName = 'logit';
+const inputName = 'input';
+const outputName = 'score';
 
 test('oriented whole-frame letterbox fits without upscaling and packs uint8 NHWC', () => {
   assert.deepEqual(fitPhoto(5_000, 2_500, 224), [224, 112]);
@@ -37,8 +37,9 @@ test('oriented whole-frame letterbox fits without upscaling and packs uint8 NHWC
   ));
 });
 
-// A tiny ONNX opset-17 fixture with a fixed NHWC input. No learned weights,
-// Python packages or native ORT: the same runtime as the site executes it.
+// A tiny ONNX opset-17 fixture with a fixed uint8 NHWC input. It returns the
+// mean pixel value scaled into 0–100, mirroring the packaged graph's one input
+// and one score output. No learned weights, Python packages or native ORT.
 function varint(value) {
   const bytes = [];
   for (; value > 127; value = Math.floor(value / 128)) bytes.push((value & 127) | 128);
@@ -63,16 +64,18 @@ function scalar(name, type, bytes) {
   return message(5, cat(int(2, type), message(8, name), message(9, bytes)));
 }
 function fixture({ input = inputName, size = side, quantized = false, nan = false } = {}) {
-  const scale = Buffer.alloc(4);
-  scale.writeFloatLE(nan ? NaN : quantized ? 1 / 255 : 255);
+  const out = Buffer.alloc(4);
+  out.writeFloatLE(nan ? NaN : quantized ? 100 : 100 / 255);
+  const quantScale = Buffer.alloc(4);
+  quantScale.writeFloatLE(1 / 255);
   const toFloat = cat(message(1, 'to'), int(3, 1), int(20, 2));
   const noKeep = cat(message(1, 'keepdims'), int(3, 0), int(20, 2));
   const axes = cat(message(1, 'axes'), ...[1, 2, 3].map(axis => int(8, axis)), int(20, 7));
   const graph = cat(
-    quantized ? node('DequantizeLinear', [input, 'scale', 'zero'], 'pixels') : node('Cast', [input], 'pixels', toFloat),
-    node('ReduceMean', ['pixels'], quantized ? outputName : 'mean', noKeep, axes),
-    quantized ? scalar('zero', 2, [0]) : node('Div', ['mean', 'scale'], outputName),
-    message(2, 'culling-test'), scalar('scale', 1, scale),
+    quantized ? node('DequantizeLinear', [input, 'qscale', 'zero'], 'pixels') : node('Cast', [input], 'pixels', toFloat),
+    node('ReduceMean', ['pixels'], 'mean', noKeep, axes),
+    node('Mul', ['mean', 'out'], outputName),
+    message(2, 'culling-test'), scalar('out', 1, out), scalar('qscale', 1, quantScale), scalar('zero', 2, [0]),
     message(11, info(input, 2, [1, size, size, 3])), message(12, info(outputName, 1, [1])),
   );
   return cat(int(1, 9), message(7, graph), message(8, int(2, 17)));
@@ -80,8 +83,10 @@ function fixture({ input = inputName, size = side, quantized = false, nan = fals
 
 function manifest(binary, viewSide = side) {
   const sha256 = sha(binary);
-  return { schema: 2, format: 'kannmu-culling-pixel-v1', arch: 'mobile', version: 'test-fixture', viewSide,
-    bytes: binary.length, sha256, artifact: `culling-${sha256.slice(0, 12)}.onnx`, calibration: { slope: 2, intercept: -1 } };
+  return { schema: 3, format: 'kannmu-culling-practical-v1', arch: 'mobilenetv4-conv-small',
+    input: inputName, output: outputName, preprocess: 'native-webcodecs',
+    version: 'test-fixture', viewSide, padding: pad,
+    bytes: binary.length, sha256, artifact: `culling-${sha256.slice(0, 12)}.onnx` };
 }
 
 function inject(t, meta, binary, { runtimeResponse = () => new Response(wasm) } = {}) {
@@ -109,11 +114,12 @@ for (const quantized of [false, true]) test(`loads ${quantized ? 'dequantized' :
   const [a, b] = await Promise.all([loadScorer(), loadScorer()]);
   assert.equal(a, b);
   assert.equal(a.viewSide, side);
+  assert.deepEqual(a.padding, pad);
   assert.equal(calls.length, 3);
   const black = await a.scoreView(new Uint8Array(side * side * 3));
   const white = await a.scoreView(new Uint8ClampedArray(side * side * 3).fill(255));
-  assert.deepEqual(black, { logit: 0, score: 100 / (1 + Math.exp(1)) });
-  assert.deepEqual(white, { logit: 1, score: 100 / (1 + Math.exp(-1)) });
+  assert.deepEqual(black, { logit: 0, score: 0 });
+  assert.ok(Math.abs(white.score - 100) < 1e-4 && white.logit === white.score);
   await assert.rejects(a.scoreView(new Uint8Array(4)), TypeError);
   await assert.rejects(a.scoreView(new Float32Array(side * side * 3)), TypeError);
 });
@@ -121,8 +127,8 @@ for (const quantized of [false, true]) test(`loads ${quantized ? 'dequantized' :
 test('manifest, length, digest, tensor names and runtime download fail closed and allow retry', async t => {
   const binary = fixture(), meta = manifest(binary);
   const { loadScorer } = await isolatedModel('failure');
-  for (const invalid of [{ schema: 1 }, { artifact: '../bad.onnx' }, { viewSide: 0 }, { bytes: 2 ** 32 },
-    { calibration: { slope: 0, intercept: 1 } }, { calibration: { slope: -1, intercept: 1 } }]) {
+  for (const invalid of [{ schema: 2 }, { artifact: '../bad.onnx' }, { viewSide: 0 }, { bytes: 2 ** 32 },
+    { padding: [124, 116, 256] }, { preprocess: 'wasm-dct' }, { input: 'wrong' }]) {
     const calls = inject(t, { ...meta, ...invalid }, binary);
     await assert.rejects(loadScorer(), /manifest/);
     assert.equal(calls.length, 1);
@@ -145,12 +151,12 @@ test('manifest, length, digest, tensor names and runtime download fail closed an
   assert.equal((await loadScorer()).version, 'test-fixture');
 });
 
-test('non-finite raw logit cannot become a calibrated score', async t => {
+test('non-finite raw score cannot become a displayed score', async t => {
   const binary = fixture({ nan: true });
   inject(t, manifest(binary), binary);
   const { loadScorer } = await isolatedModel('nan');
   const scorer = await loadScorer();
-  await assert.rejects(scorer.scoreView(new Uint8Array(side * side * 3)), /logit/);
+  await assert.rejects(scorer.scoreView(new Uint8Array(side * side * 3)), /score/);
 });
 
 function mockGlobal(t, key, value) {
@@ -159,36 +165,34 @@ function mockGlobal(t, key, value) {
   t.after(() => prior ? Object.defineProperty(globalThis, key, prior) : Reflect.deleteProperty(globalThis, key));
 }
 
-test('worker and document canvases feed the same white-backed sRGB tensor into WASM', async t => {
+test('scaled worker and complete-decode document paths feed the same uint8 tensor into WASM', async t => {
   const binary = fixture(), calls = inject(t, manifest(binary), binary);
-  const rgba = Uint8ClampedArray.of(255, 0, 0, 255, 255, 255, 255, 255);
+  const colour = Uint8ClampedArray.of(200, 100, 50, 255), shortEdge = 2;
   const events = [];
   class Canvas {
     constructor(width, height) { this.width = width; this.height = height; }
-    getContext(type, options) {
+    getContext(type) {
       assert.equal(type, '2d');
-      assert.deepEqual(options, { alpha: false, colorSpace: 'srgb', willReadFrequently: true });
-      assert.deepEqual([this.width, this.height], [2, 1]);
+      const self = this;
       return {
-        fillRect(...rect) { assert.equal(this.fillStyle, '#fff'); assert.deepEqual(rect, [0, 0, 2, 1]); },
-        drawImage(source, ...rect) { assert.ok(source); assert.deepEqual(rect, [0, 0, 2, 1]); },
-        getImageData() { return { data: rgba }; },
+        fillStyle: '#fff', imageSmoothingEnabled: false, imageSmoothingQuality: 'low',
+        fillRect() {}, drawImage() {}, save() {}, restore() {}, transform() {},
+        getImageData(x, y, w, h) {
+          assert.deepEqual([x, y, w, h], [0, 0, self.width, self.height]);
+          return { data: new Uint8ClampedArray(self.width * self.height * 4).map((_, i) => colour[i % 4]) };
+        },
       };
     }
+    convertToBlob() { return Promise.resolve(new Blob(['jpeg'], { type: 'image/jpeg' })); }
   }
   mockGlobal(t, 'SharedArrayBuffer', undefined);
   mockGlobal(t, 'OffscreenCanvas', Canvas);
   mockGlobal(t, 'createImageBitmap', async (_, options) => {
     assert.equal(options.imageOrientation, 'from-image');
-    return { width: 2, height: 1, close() { events.push('close'); } };
+    return { width: shortEdge, height: 1, close() { events.push('close'); } };
   });
   mockGlobal(t, 'document', { createElement: () => new Canvas() });
-  mockGlobal(t, 'Image', class {
-    naturalWidth = 2;
-    naturalHeight = 1;
-    async decode() {}
-    removeAttribute() { events.push('release'); }
-  });
+  // A PNG header with 2×1 pixels; the complete-decode path applies to it.
   const png = Buffer.from('89504e470d0a1a0a0000000d494844520000000200000001', 'hex');
   const result = [];
   const { createPhotoOperations } = await import(new URL('photo-ops.mjs', app));
@@ -197,14 +201,15 @@ test('worker and document canvases feed the same white-backed sRGB tensor into W
     assert.equal(photo.ready(), true);
     if (offscreen) assert.deepEqual(calls, []);
     assert.equal(await photo.load(), 'test-fixture');
+    assert.deepEqual(await photo.info(), { viewSide: side, padding: pad, preprocess: 'native-webcodecs' });
     await assert.rejects(photo.score(new Blob(['not a photo'])), { code: 'type' });
     result.push(await photo.score(new Blob([png], { type: 'image/png' })));
   }
-  const rgb = letterboxRGB(rgba, 2, 1, side);
-  const mean = rgb.reduce((sum, channel) => sum + channel, 0) / rgb.length / 255;
-  assert.ok(Math.abs(result[0].logit - mean) < 1e-6);
+  const expected = (200 + 100 + 50) / 3 * 100 / 255;
+  assert.ok(Math.abs(result[0].score - expected) < 1e-3, `${result[0].score} != ${expected}`);
+  assert.equal(result[0].logit, result[0].score);
   assert.deepEqual(result[0], result[1]);
-  assert.deepEqual(events, ['close', 'release']);
+  assert.deepEqual(events, ['close', 'close']);
   assert.equal(calls.length, 3);
 });
 
@@ -293,8 +298,14 @@ const release = JSON.parse(await readFile(new URL('model.json', app), 'utf8'));
 
 test('ships exactly one model; manifest, evaluation report and bytes agree', async t => {
   const meta = release;
-  assert.equal(meta.schema, 2);
+  assert.equal(meta.schema, 3);
   assert.equal(meta.status, 'released');
+  assert.equal(meta.format, 'kannmu-culling-practical-v1');
+  assert.equal(meta.arch, 'mobilenetv4-conv-small');
+  assert.equal(meta.viewSide, 192);
+  assert.deepEqual(meta.padding, pad);
+  assert.equal(meta.input, inputName);
+  assert.equal(meta.output, outputName);
   assert.match(meta.generatedAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
   const modelFiles = (await readdir(app)).filter(name => /\.(?:onnx|bin|pt|pth)$/iu.test(name));
   assert.deepEqual(modelFiles, [meta.artifact]);
@@ -330,7 +341,6 @@ test('published artifact matches the independent Python tensor fixtures', { skip
     assert.equal(rgb.length, meta.viewSide ** 2 * 3);
     assert.equal(sha(rgb), row.rgbSha256);
     const scored = await model.scoreView(rgb);
-    assert.ok(Math.abs(scored.logit - row.logit) <= 2e-4, row.id);
     assert.ok(Math.abs(scored.score - row.score) <= 2e-3, row.id);
   }
 });

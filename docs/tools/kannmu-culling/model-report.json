@@ -1,58 +1,93 @@
 {
-  "schema": 2,
+  "schema": 3,
   "status": "released",
   "model": {
-    "architecture": "MobileNetV3-Small with a learned one-dimensional ranking head",
-    "parameters": 927585,
-    "input": "RGB uint8 [1,288,288,3], entire oriented image fit and padded without cropping",
-    "bytes": 3721747,
-    "sha256": "a3fcd260ab721144169568135142321f31984fdd0dc2697802d8489b60b00f2d",
-    "generated_at_utc": "2026-12-07T03:47:57Z",
-    "ranking": "Descending unrounded logit; a monotonic display transform yields scores in the 0–100 range."
+    "architecture": "MobileNetV4-Conv-Small with learned appeal and technical heads combined into one ranking score",
+    "parameters": 2495586,
+    "input": "RGB uint8 [1,192,192,3]; whole EXIF-oriented frame fitted and centred on RGB(124,116,104) without cropping",
+    "bytes": 9962469,
+    "sha256": "0f7d82e62d0bfcc93667cc1b758c6e5f014f562faad9e9b2e4e8984e69573671",
+    "generated_at_utc": "2026-12-07T11:20:00Z",
+    "ranking": "The exported FP32 graph applies normalization and a learned monotone 0–100 score. Ranking uses that unrounded score; exact ties keep input order. The number is not a deletion instruction."
   },
   "training": {
     "device": "NVIDIA GeForce RTX 5080 on Niu-Lab",
-    "official_lite_metadata": 25000,
-    "lite_positives_actually_trained": 24997,
-    "lite_missing": 3,
-    "commons_real_positive": 174,
-    "commons_real_negative": 133,
-    "koniq_low_technical_quality_negative": 1157,
-    "koniq_other_unique_in_four_pass_run": 6745,
+    "human_appeal": {
+      "source": "AVT v1 nonblind train and validation: 500px-CC0 and Flickr AADB subsets re-rated by humans",
+      "fit_photos": 254,
+      "development_photos": 79,
+      "development_groups": 36,
+      "rating_scale": "(mean 1–5 rating − 1) / 4"
+    },
+    "technical_quality": {
+      "source": "CERTH Image Blur Dataset official TrainingSet real photographs only",
+      "fit_photos": 680,
+      "development_photos": 170,
+      "labels": "publisher undistorted / naturally blurred categories, not a human sharpness MOS"
+    },
+    "distillation": {
+      "teacher": "frozen official SigLIP vit_so400m_patch14_siglip_384 image encoder with a ridge head fitted on the 254 AVT fit photos only",
+      "pseudo_targets": 8000,
+      "pseudo_target_sources": "previously audited Unsplash Lite and COCO 2017 fitting photographs; no external evaluation labels",
+      "selection": "ridge alpha chosen by five-fold grouped validation on the fit split only"
+    },
     "selection": {
-      "protocol": "Choose on Commons development ROC AUC, not either final holdout. The candidates had differing prior warm starts.",
-      "development_auc_288": 0.9278096800656276,
-      "development_auc_224": 0.844954881050041,
-      "selected_continuation_epoch": 1,
-      "completed_epochs_per_candidate": 4
+      "protocol": "Choose the candidate and epoch on equal-weight within-source AVT development Spearman before any independent evaluation; FP32 chosen over static INT8 because the quantized graph changed same-photo ranking and lost 0.094 development Spearman.",
+      "development_spearman": 0.5815993263070687,
+      "development_strong_pair_accuracy": 0.8624889608478069,
+      "previous_private_eva02_development_spearman": 0.5208323510675127,
+      "previous_released_development_spearman": 0.34823799732000166
     }
   },
   "evaluation": {
     "protocol": "evaluation-protocol.txt",
+    "one_time_locked": true,
     "avt_pixabay": {
       "photos": 175,
       "groups": 157,
-      "spearman": 0.10774336890117554,
-      "historical_public_baseline_spearman": 0.020744595394341845,
-      "spearman_paired_difference_ci95": [-0.13837839098479504, 0.3003325291056694],
-      "pair_accuracy_mos_gap_at_least_point_one": 0.5416946421377736,
-      "pair_accuracy_baseline": 0.5096011816838996
+      "spearman": 0.3838382707530002,
+      "spearman_ci95": [0.23427963478527356, 0.5233198345777536],
+      "pair_accuracy_mos_gap_at_least_point_one": 0.7330468645091983,
+      "previous_released_spearman": 0.08686218542123222,
+      "paired_gain_ci95": [0.052844965184401835, 0.5418072632853101],
+      "previous_private_eva02_spearman": 0.4692909119138041,
+      "paired_gap_vs_private_eva02_ci95": [-0.23266157898332912, 0.06607494435249056]
     },
     "commons_reference_after_overlap_screen": {
       "photos": 69,
-      "excluded": 11,
-      "roc_auc": 0.7810344827586206,
-      "larger_dino_reference_roc_auc": 0.8551724137931035,
-      "auc_paired_difference_ci95": [-0.1790648821898822, 0.023964476699770896]
+      "roc_auc": 0.7396551724137931,
+      "roc_auc_ci95": [0.6160709968223267, 0.85],
+      "previous_released_roc_auc": 0.7810344827586206
     },
-    "interpretation": "Exploratory paired group bootstrap. No demonstrated gain over the historical aesthetic baseline and no human ground truth for choosing among near-identical frames. Higher-scoring or cleaner source collections are label proxies."
+    "koniq_technical_mos": {
+      "photos": 10073,
+      "spearman": 0.14010298311969102,
+      "spearman_ci95": [0.12107192717400761, 0.1587365420824187],
+      "previous_released_spearman": 0.6094896165742695
+    },
+    "real_blur_development": {
+      "photos": 170,
+      "deployment_score_roc_auc": 0.5591630591630592,
+      "note": "Weak binary focus screening; not a human sharpness MOS."
+    },
+    "score_distribution_244": {
+      "population_std": 7.972859756502999,
+      "iqr": 10.936630249023438,
+      "saturated_fraction_0_to_2_or_98_to_100": 0.0
+    },
+    "interpretation": "The aesthetic ranking improved versus the previously released model on the frozen AVT photo cohort, and was not demonstrated to beat the earlier private EVA-02 candidate. Technical-quality ranking is markedly weaker than the previous release, and Commons editorial-proxy ROC AUC is slightly lower. Intervals are exploratory paired group bootstraps. No human ground truth exists here for choosing among near-identical frames in one capture."
   },
   "browser": {
     "host": "Niu-Lab AMD Ryzen 9 9900X, Chromium 159.0.8154.6, single-thread CPU WASM",
-    "model_only_ms": {"median": 7.3, "p95": 8.3},
-    "warm_original_jpeg_decode_and_score_ms": {"median": 34.4, "p95": 55.7, "max": 63.2, "scored_and_timed": 58, "decode_excluded": 1, "used_as_warmup": 1},
-    "cold_init_on_loopback_ms": 157.3,
-    "nested_folder_smoke": {"photos": 1001, "small_synthetic_images_only_ms": 8349},
+    "model_only_ms": { "median": 8.9, "p95": 9.1, "max": 9.5 },
+    "warm_original_jpeg_decode_and_score_ms": {
+      "median": 107.35, "p95": 208.54, "max": 857.2,
+      "scored_and_timed": 58, "excluded": 0,
+      "note": "The 58-original timing cohort includes one 148.98 MP file that exceeds the public picker limit; within the public 50 MP limit the measured maximum is 434.8 ms."
+    },
+    "cold_init_on_loopback_ms": 154.9,
+    "nested_folder_smoke": { "photos": 1001, "batch_seconds": [10.94, 10.91], "csv_rows": 1001, "crashes": 0 },
     "native_webmcp_same_scores_as_picker": true
-  }
+  },
+  "data_notice": "Weights were fitted on research-licensed human-rating and image-blur data. The site distributes only the learned weights and evaluation aggregates, not source photographs, annotations, or dataset archives. Underlying dataset terms still govern any reuse of the source data."
 }

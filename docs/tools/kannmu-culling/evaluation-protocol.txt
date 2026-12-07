@@ -1,8 +1,37 @@
 # Kannmu Culling: pixel model evaluation protocol
 
-1. Treat official, decodable Unsplash Lite images as weak whole-photo aesthetic positives. The cached edition contains 25,000 metadata records. All 24,997 usable photographs enter fitting. Three records have nonstandard or malformed image URLs and no validated source bytes in the archived pool. Do not substitute other photographs for missing IDs.
-2. Use real Commons positive and negative examples and the low technical- quality subset of KonIQ-10k, with a separate technical MOS auxiliary loss. The rank output is not the auxiliary prediction. Decode complete frames with a uniform pixel pipeline; labels, handcrafted features, and origin metadata are not model inputs. Continue every layer on Niu-Lab and record actual unique samples, selected epoch, checkpoint digest and GPU memory. The two view sizes share an architecture and training corpus, but their earlier warm starts differ.
-3. Choose 288 or 224 using only Commons development ROC AUC, preferring 224 if within 0.01. Freeze the weight and monotonically map development logit percentiles to display scores. After freezing, evaluate the corresponding candidate against the historical predictions on the same retained evaluation photos.
-4. Check for group or photo overlaps before opening evaluation truth. Filter the historical Commons80 reference by known Lite association, comparable photographer attribution, exact SHA-256, or horizontal and vertical 64-bit dHash distances no greater than 6. Recheck AVT Pixabay test against actual new training and development inputs. Unknown pretraining, aliases and substantially reframed duplicates cannot be ruled out. Use paired resampling by image group for confidence intervals.
-5. Report AVT rank agreement (Spearman and pair accuracy at MOS gap >=0.10) and the separate Commons ROC AUC. Neither is a validated measure of same-capture burst selection. Do not relabel or refit based on the evaluation values, and do not claim independent confirmation of gains when the paired interval contains zero.
-6. On Niu-Lab, measure both warmed tensor inference and whole photo decoding plus inference. Report corpus, browser, CPU, exclusions, cold local initialization and test interval. Do not confuse tiny synthetic-folder throughput with original-file latency or infer performance on untested GPUs, browsers, and phones.
+1. Fit only on explicitly admitted, nonblind human appeal ratings: the AVT v1
+   train split (254 photos from the 500px-CC0 and Flickr-AADB source subsets,
+   target = (mean 1–5 rating − 1) / 4). Keep photographer/scene groups disjoint
+   between fit and development. Do not train on any cohort that was previously
+   used as a sealed reference test.
+2. Use the official CERTH Image Blur Dataset TrainingSet real photographs for a
+   separate technical-resilience signal (publisher undistorted / naturally
+   blurred categories). This is not a human sharpness MOS. Never present it as
+   aesthetic truth. Synthetic blur pairs may train the technical head but are
+   not human ratings.
+3. Optionally distil a frozen SigLIP teacher whose ridge head is fitted only on
+   the AVT fit split. Its soft targets may cover previously audited unlabeled
+   photographs from the existing fitting corpus. Do not use external evaluation
+   labels, source flags or filenames as targets.
+4. Decode the whole EXIF-oriented frame, convert to sRGB and fit proportionally
+   onto a neutral canvas without cropping. The deployed graph is one uint8 RGB
+   input and one learned 0–100 monotone score. Choose the architecture, epoch and
+   numeric format on nonblind development ranking only; reject a quantized graph
+   if same-photo ranking changes materially. Never tune on the independent
+   cohorts.
+5. Freeze model, preprocessing, browser bundle and browser evidence SHA-256
+   before opening the independent cohorts. Run the independent evaluation once:
+   AVT Pixabay 175 (Spearman and pair accuracy at MOS gap ≥ 0.10), the
+   deduplicated Commons 69 editorial proxy (ROC AUC) and the full KonIQ-10k
+   technical MOS (Spearman). Results never reselect or retune the model.
+6. Report paired group-bootstrap intervals, disclose that AVT is a new image
+   source inside the same rating study rather than a second panel, that Commons
+   is an editorial proxy, that KonIQ measures technical quality, that earlier
+   public models had exposure to some source photographs, and that no dataset
+   here provides burst-selection ground truth.
+7. Measure browser behaviour on original JPEG bytes with CPU-only single-thread
+   WASM: cold initialization, warm decode plus score, and model-only inference.
+   Report the actual photos and limits used, including any file the public
+   picker rejects. Do not infer phone or other-browser performance from one
+   host.

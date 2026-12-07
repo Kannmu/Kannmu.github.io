@@ -4,12 +4,21 @@ The model identified by the filename and SHA-256 in model.json is distributed
 with the Kannmu Culling website. See model-report.json for training sources
 and evaluation. The distribution contains the learned weights, not training
 photographs, source records, or annotations. This notice does not grant
-rights in those datasets or source photographs.
+rights in those datasets or source photographs, and dataset terms still apply
+to reuse of the source data.
 
 Training and evaluation source notices:
+- AVT / Sophoappeal human image-appeal study (TU Ilmenau), CC0 500px and
+  research-use Flickr/AADB source subsets: https://doi.org/10.1109/ACCESS.2023.3292588
+- CERTH Image Blur Dataset, scientific training photographs:
+  https://mklab.iti.gr/results/certh-image-blur-dataset/
 - Unsplash Lite: https://github.com/unsplash/datasets/blob/1.4.1/TERMS.md
-- Wikimedia Commons: https://commons.wikimedia.org/wiki/Commons:Licensing
-- KonIQ-10k: https://doi.org/10.18419/DARUS-2435
+- COCO 2017: https://cocodataset.org/#termsofuse
+- KonIQ-10k (evaluation only): https://doi.org/10.18419/DARUS-2435
+- MobileNetV4 ImageNet weights (Apache-2.0):
+  https://huggingface.co/timm/mobilenetv4_conv_small.e2400_r224_in1k
+- SigLIP image encoder (teacher only):
+  https://huggingface.co/google/siglip-so400m-patch14-384
 
 ONNX Runtime Web is distributed under its own MIT license, with third-party
 notices in runtime/ort. See runtime/README.txt for exact upstream provenance.

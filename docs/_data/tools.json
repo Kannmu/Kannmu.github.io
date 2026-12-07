@@ -458,7 +458,7 @@
       "localized_urls": { "zh-CN": "/tools/kannmu-culling/zh/" },
       "copy": { "name": "Kannmu Culling", "description": "Score a batch of photos and review the highest-ranked shots first. No upload required.", "zh": { "name": "Kannmu Culling｜批量照片评分", "description": "在浏览器为整批照片打分，从高分看到低分，不上传照片。", "category": "照片筛选" } },
       "update_paths": ["docs/tools/shared/local-photo.mjs"],
-      "machine": { "summary": "Rank JPEG, PNG and still WebP photos locally with an end-to-end Unsplash Lite scorer. The WebMCP action accepts explicit image bytes and returns a bounded page of scores.", "context": "llms.txt", "data": "model-report.json" }
+      "machine": { "summary": "Rank JPEG, PNG and still WebP photos locally with a compact end-to-end model trained on human photo-appeal ratings. The WebMCP action accepts explicit image bytes and returns a bounded page of scores.", "context": "llms.txt", "data": "model-report.json" }
     }
   ],
   "unlisted": [

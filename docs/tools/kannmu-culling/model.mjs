@@ -2,19 +2,21 @@ const MANIFEST = new URL('./model.json', import.meta.url);
 const ORT_WASM = new URL('./runtime/ort/ort-wasm-simd-threaded.wasm', import.meta.url);
 const WASM_BYTES = 14_848_852;
 const WASM_SHA256 = '4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d';
+const FORMAT = 'kannmu-culling-practical-v1';
 const MAX_MODEL_BYTES = 16 * 1024 * 1024;
-const INPUT = 'rgb_u8_nhwc';
-const OUTPUT = 'logit';
 
+// The graph owns normalization and the monotone 0–100 mapping. One raw RGB
+// input keeps the browser and training-time pixel contract identical.
 function validateManifest(meta) {
-  if (!meta || meta.schema !== 2 || meta.format !== 'kannmu-culling-pixel-v1' || meta.arch !== 'mobile' ||
-      typeof meta.version !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(meta.version) ||
+  if (!meta || meta.schema !== 3 || meta.format !== FORMAT || meta.arch !== 'mobilenetv4-conv-small' ||
+      meta.input !== 'input' || meta.output !== 'score' || meta.preprocess !== 'native-webcodecs' ||
+      typeof meta.version !== 'string' || !/^[a-z0-9][a-z0-9.-]{0,63}$/.test(meta.version) ||
       !Number.isInteger(meta.viewSide) || meta.viewSide < 32 || meta.viewSide > 512 ||
+      !Array.isArray(meta.padding) || meta.padding.length !== 3 ||
+      meta.padding.some(channel => !Number.isInteger(channel) || channel < 0 || channel > 255) ||
       !Number.isInteger(meta.bytes) || meta.bytes < 1 || meta.bytes > MAX_MODEL_BYTES ||
       typeof meta.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(meta.sha256) ||
-      meta.artifact !== `culling-${meta.sha256.slice(0, 12)}.onnx` ||
-      !Number.isFinite(meta.calibration?.slope) || meta.calibration.slope <= 0 ||
-      !Number.isFinite(meta.calibration?.intercept)) throw new Error('Invalid culling model manifest');
+      meta.artifact !== `culling-${meta.sha256.slice(0, 12)}.onnx`) throw new Error('Invalid culling model manifest');
 }
 
 function request(url, cache) {
@@ -67,7 +69,9 @@ function loadRuntime() {
 }
 
 function sameShape(actual, expected) {
-  return actual.length === expected.length && expected.every((size, axis) => actual[axis] === size);
+  return actual.length === expected.length && expected.every((size, axis) => size === null
+    ? actual[axis] === 1 || actual[axis] === -1 || actual[axis] === 'N' || actual[axis] === 'batch'
+    : actual[axis] === size);
 }
 
 function isTensor(metadata, name, type, shape) {
@@ -88,28 +92,31 @@ async function getModel() {
   } catch (error) {
     throw new Error('Cannot open culling ONNX model', { cause: error });
   } finally { delete ort.env.wasm.wasmBinary; }
-  const { version, viewSide, calibration: { slope, intercept } } = meta;
+  const { version, viewSide, padding, input: inputName, output: outputName } = meta;
   const shape = [1, viewSide, viewSide, 3];
-  if (!isTensor(session.inputMetadata, INPUT, 'uint8', shape) ||
-      !isTensor(session.outputMetadata, OUTPUT, 'float32', [1])) {
+  // The batch axis may be exported as dynamic; every call still sends exactly one photo.
+  if (!isTensor(session.inputMetadata, inputName, 'uint8', [null, viewSide, viewSide, 3]) ||
+      !isTensor(session.outputMetadata, outputName, 'float32', [null])) {
     await session.release();
     throw new Error('Invalid culling ONNX tensor contract');
   }
-  return Object.freeze({ version, viewSide, async scoreView(rgb) {
+  return Object.freeze({ version, viewSide, padding, mode: meta.preprocess, async scoreView(rgb) {
     if (!(rgb instanceof Uint8Array || rgb instanceof Uint8ClampedArray) || rgb.length !== viewSide * viewSide * 3) {
       throw new TypeError('Invalid culling model RGB pixels');
     }
     const input = new ort.Tensor('uint8', new Uint8Array(rgb.buffer, rgb.byteOffset, rgb.byteLength), shape);
     let output;
     try {
-      const result = await session.run({ [INPUT]: input });
-      output = result[OUTPUT];
-      const logit = output?.data[0];
-      if (output?.type !== 'float32' || !sameShape(output.dims, [1]) || !Number.isFinite(logit)) {
-        throw new Error('Invalid culling model logit');
+      const result = await session.run({ [inputName]: input });
+      output = result[outputName];
+      const score = output?.data[0];
+      if (output?.type !== 'float32' || !sameShape(output.dims, [1]) || !Number.isFinite(score) ||
+          score < 0 || score > 100) {
+        throw new Error('Invalid culling model score');
       }
-      // Rank on the unrounded model logit; the monotone score is presentation only.
-      return { logit, score: 100 / (1 + Math.exp(-(slope * logit + intercept))) };
+      // The exported graph already applies the learned monotone map. Ranking
+      // uses this same unrounded value; the display number is its rounding.
+      return { logit: score, score };
     } finally { input.dispose(); output?.dispose(); }
   } });
 }
