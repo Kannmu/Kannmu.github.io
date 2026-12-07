@@ -133,6 +133,20 @@
     "examples": ["docs/_includes/static-tools/shells/calcflow.html", "docs/_includes/static-tools/shells/pholo.html"], "tests": ["scripts/site/release/check-site.py", "scripts/site/shell/guide-smoke.py"]
   },
   {
+    "id": "marquee-selection", "kind": "component", "summary": "主鼠标键拖动框选 DOM 条目，保留普通点击和键盘操作。",
+    "keywords": ["box select", "marquee", "rectangle selection", "pointer capture", "拖动", "框选", "多选"],
+    "source": ["docs/tools/shared/marquee-selection.mjs", "docs/tools/shared/marquee-selection.css"],
+    "usage": "bindMarqueeSelection(surface, { overlay, items, onStart, onChange, onEnd, signal })。定位 surface，并放置隐藏且 aria-hidden 的 .kt-marquee-overlay。items() 返回当前可选元素；onChange 接收命中数组，调用方控制选中状态与取消回滚。独立控件标记 data-marquee-ignore；cancel() 可主动结束手势。",
+    "examples": ["docs/tools/kannmu-culling/app.mjs"], "tests": ["scripts/site/reuse/marquee-selection.test.mjs"]
+  },
+  {
+    "id": "module-fingerprints", "kind": "component", "summary": "Jekyll import map 为模块依赖附加同一发布指纹，防止入口和缓存依赖混用。",
+    "keywords": ["import map", "cache busting", "fingerprint", "浏览器缓存", "模块", "发布指纹"],
+    "source": ["docs/_includes/module-fingerprints.html"],
+    "usage": "在第一个 module 之前 include module-fingerprints.html files=… fingerprint=…；files 为站内绝对路径；用资产脚本计算覆盖该列表的指纹。",
+    "examples": ["docs/_layouts/gym.html", "docs/_layouts/standalone-tool.html"], "tests": ["scripts/gyms/wfc-spatial/cache_upgrade.py", "scripts/tools/kannmu-culling/browser.mjs"]
+  },
+  {
     "id": "post-layout", "kind": "layout", "summary": "文章、读物与作品的文档排版及页内跳转。",
     "keywords": ["article", "story", "portfolio", "keynote", "文章", "排版", "锚点", "目录"],
     "source": ["docs/_layouts/post.html", "docs/_layouts/story.html", "docs/_layouts/keynote.html", "docs/_layouts/portfolio.html", "docs/_includes/page-jump-link.html", "docs/_includes/page-jumps.html", "docs/_includes/page-jump-styles.html"],

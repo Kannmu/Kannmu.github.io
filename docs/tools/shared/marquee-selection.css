@@ -1,0 +1,19 @@
+.kt-marquee-pending {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.kt-marquee-active { cursor: crosshair; }
+.kt-marquee-overlay {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 2;
+  pointer-events: none;
+  outline: 1px solid var(--kt-accent, Highlight);
+  outline-offset: -1px;
+  background: var(--kt-tint, transparent);
+  background: color-mix(in srgb, var(--kt-accent, Highlight) 20%, transparent);
+}
+.kt-marquee-overlay[hidden] { display: none; }
+@media (forced-colors: active) {
+  .kt-marquee-overlay { outline-color: Highlight; }
+}
