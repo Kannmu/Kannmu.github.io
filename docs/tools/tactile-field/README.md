@@ -9,6 +9,9 @@ Open a share link and follow the toy’s gesture hint. Depending on the code, yo
 - A share code lives in the URL fragment, e.g. `#V-4K9P2`, on either language route. Valid `X`, `M`, `L`, `G`, `K`, `P` and `S` codes still open, including those in local favorites. Each older code deterministically maps to a canonical `V-` code. It restores that replacement toy, not the retired machine. The suffix contains 5–7 Crockford Base32 digits fitting an unsigned 32-bit integer.
 - The scoped service worker caches the app on HTTPS or localhost. Once installation succeeds, the cached toy, synthesized sound and both site language routes remain available offline. WebMCP is optional and is not part of the install-time precache.
 
+- You can touch a standing domino at a different spot while a run is falling. After the run, the fallen pieces pause briefly and rise in sequence; a new touch can interrupt a piece while it is rising. A two-finger swipe only changes toys when both contacts start on empty stage space and neither is playing the object.
+- Other objects recover according to what they are: springs relax, the marble rolls back to its starting spot, the aqueduct returns to level without teleporting its beads, and a bistable or detented part can retain its new resting position.
+
 ### Reproducible starting points
 
 | Toy | Open | What one gesture does |

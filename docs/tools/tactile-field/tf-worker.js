@@ -1,5 +1,5 @@
-const FINGERPRINT = "c3a3f88f2444757d";
-const ASSETS = ["assets/index-CSobJkiR.css","assets/index-CeB1APhc.js"];
+const FINGERPRINT = "d4e05590027c9da7";
+const ASSETS = ["assets/index-CSobJkiR.css","assets/index-Ct5dwj8s.js"];
 const SITE = true;
 const OPTIONAL = ["webmcp.mjs?h=4023629b9f61","../shared/webmcp.mjs"];
 const prefix = `tactile-field:${self.registration.scope}:`;
