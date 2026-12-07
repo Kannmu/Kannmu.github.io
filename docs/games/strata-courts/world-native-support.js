@@ -1,4 +1,5 @@
-import {domainFor,hasBit,SAFE_SKELETON,SAFE_OUTWARD_MASK,BYTE_ROWS,ARC_ROWS,SPARSE_ROWS,STATES,WORDS} from './world-native-rules.js';
+import {domainFor,hasBit,SAFE_SKELETON,EXTENSION_OPEN,EXTENSION_OUTWARD,extensionFor,BYTE_ROWS,ARC_ROWS,SPARSE_ROWS,STATES,WORDS} from './world-native-rules.js';
+import {V_VOID,V_MASS,V_CISTERN} from './kit-catalog.js';
 import {FACE,OPPOSITE} from './world-native-grid.js';
 import {at,unit} from './world-native-hash.js';
 const lowIndex=b=>31-Math.clz32(b&-b);
@@ -37,20 +38,27 @@ export const prior=field=>(x,y,z)=>{
       case 'flight':case 'platform':return s.bridgeLanding?35:s.outdoor?10:s.sharedLanding?2:1;
       default:throw Error(`Missing architectural prior: ${s.section}`);
     }
-  });value={w,wl:Float64Array.from(w,n=>n*Math.log(n))};bins.set(key,value);return value;
+  });value={w,wl:Float64Array.from(w,n=>n*Math.log(n)),wallChance:.07+.11*enclosure};bins.set(key,value);return value;
 };
 export function* structuralWave({lengths,locked,seed,origin,weights,volumeAt,stats,boundary,skeleton,active,prelocked}){
   const [nx,ny,nz]=lengths,n=nx*ny*nz,neighbors=new Int16Array(n*6).fill(-1),initial=new Uint32Array(n*WORDS),siteWeights=new Array(n);
   for(let i=0;i<n;i++){
     if(active&&!active[i])continue;const x=i%nx,z=Math.floor(i/nx)%nz,y=Math.floor(i/(nx*nz)),o=i*WORDS;
     const X=origin[0]+x,Y=origin[1]+y,Z=origin[2]+z,v=volumeAt(X,Y,Z);let air=0,solid=0,wet=0;
-    for(let d=0;d<4;d++){const f=FACE[d],b=volumeAt(X+f[0],Y,Z+f[2]);if(b===0)air|=1<<d;if(b===1)solid|=1<<d;if(b===5)wet|=1<<d;}
-    const allowed=domainFor(v,air,solid,volumeAt(X,Y+1,Z)===0,wet);siteWeights[i]=weights(X,Y,Z);initial.set(allowed,o);
+    for(let d=0;d<4;d++){
+      const f=FACE[d],b=volumeAt(X+f[0],Y,Z+f[2]);
+      if(b===V_VOID)air|=1<<d;if(b===V_MASS)solid|=1<<d;if(b===V_CISTERN)wet|=1<<d;
+    }
+    const allowed=domainFor(v,air,solid,volumeAt(X,Y+1,Z)===V_VOID,wet);siteWeights[i]=weights(X,Y,Z);initial.set(allowed,o);
     if(skeleton)for(let k=0;k<WORDS;k++)initial[o+k]&=SAFE_SKELETON[k];
     const fixed=prelocked?.[i]??-1;if(fixed>=0){if(!hasBit(allowed,fixed))throw Error(`Volume mismatch at ${X},${Y},${Z}`);initial.fill(0,o,o+WORDS);initial[o+(fixed>>>5)]=1<<(fixed&31);}
     const nb=[z?i-nx:-1,x+1<nx?i+1:-1,z+1<nz?i+nx:-1,x?i-1:-1,y+1<ny?i+nx*nz:-1,y?i-nx*nz:-1];
     for(let d=0;d<6;d++){const j=nb[d];if(j>=0&&(!active||active[j])){neighbors[6*i+d]=j;continue;}
-      const s=locked(x,y,z,d),row=s>=0?ARC_ROWS[s][OPPOSITE[d]]:boundary?SAFE_OUTWARD_MASK[d]:null;
+      const s=locked(x,y,z,d);
+      const [dx,dy,dz]=FACE[d];
+      // Only the owner chooses these cells. Every outbound request must admit
+      // a witness in the later owner, including beyond an overlapping boss.
+      const row=s>=0?ARC_ROWS[s][OPPOSITE[d]]:boundary?EXTENSION_OUTWARD[d][v][volumeAt(X+dx,Y+dy,Z+dz)]:null;
       if(row)for(let k=0;k<WORDS;k++)initial[o+k]&=row[k];
     }
   }
@@ -112,5 +120,71 @@ export function* structuralWave({lengths,locked,seed,origin,weights,volumeAt,sta
       if((serial&15)===0)yield;
     }
   }
-  throw Error(`Local WFC retry budget at ${origin} (${lengths})`);
+  // Construct from the same certified request classes imposed on the earlier
+  // owners. Fixed flange overlaps are requests too, and retain their words.
+  const completion=new Int16Array(n).fill(-1),passage=new Uint8Array(n),wallCandidates=new Uint8Array(n);
+  for(let i=0;i<n;i++){
+    if(!siteWeights[i]||(prelocked?.[i]??-1)>=0)continue;
+    const x=i%nx,z=Math.floor(i/nx)%nz,y=Math.floor(i/(nx*nz));
+    const v=volumeAt(origin[0]+x,origin[1]+y,origin[2]+z);
+    passage[i]=v!==V_VOID&&v!==V_MASS;
+    if((i&31)===31)yield;
+  }
+  for(let i=0;i<n;i++){
+    if(!passage[i])continue;
+    const x=i%nx,z=Math.floor(i/nx)%nz,y=Math.floor(i/(nx*nz));
+    for(const d of [1,2]){
+      const j=neighbors[6*i+d];if(j<0||!passage[j])continue;
+      // Hash each free edge from its world-space west or north endpoint.
+      const chance=(siteWeights[i].wallChance+siteWeights[j].wallChance)/2;
+      if(unit(at(seed,origin[0]+x,origin[1]+y,origin[2]+z,0xbace+d))<chance){
+        wallCandidates[i]|=1<<d;wallCandidates[j]|=1<<OPPOSITE[d];
+      }
+    }
+    if((i&31)===31)yield;
+  }
+  function keepOpen(i,j,d){
+    if(!(wallCandidates[i]&1<<d))return true;
+    // Only close a passage if an adjacent square offers a permanent detour.
+    // All three detour edges were ineligible for closing in the first pass.
+    for(const side of d&1?[0,2]:[1,3]){
+      const a=neighbors[6*i+side],b=neighbors[6*j+side];
+      if(passage[a]&&passage[b]&&!(wallCandidates[i]&1<<side)&&!(wallCandidates[a]&1<<d)&&!(wallCandidates[j]&1<<side))return false;
+    }
+    return true;
+  }
+  for(let i=0;i<n;i++){
+    if(!siteWeights[i])continue;
+    const fixed=prelocked?.[i]??-1;
+    if(fixed>=0){completion[i]=fixed;continue;}
+    const x=i%nx,z=Math.floor(i/nx)%nz,y=Math.floor(i/(nx*nz));
+    const X=origin[0]+x,Y=origin[1]+y,Z=origin[2]+z,v=volumeAt(X,Y,Z);
+    let air=0,solid=0,wet=0,open=0;
+    for(let d=0;d<4;d++){
+      const [dx,,dz]=FACE[d],neighbor=volumeAt(X+dx,Y,Z+dz),j=neighbors[6*i+d];
+      const id=j<0?locked(x,y,z,d):prelocked?.[j]??-1;
+      if(neighbor===V_VOID)air|=1<<d;
+      if(neighbor===V_MASS)solid|=1<<d;
+      if(neighbor===V_CISTERN)wet|=1<<d;
+      const openRequest=id<0?keepOpen(i,j,d):hasBit(EXTENSION_OPEN[d][v][neighbor],id);
+      if(openRequest)open|=1<<d;
+    }
+    completion[i]=extensionFor(v,air,solid,wet,open);
+    if((i&31)===31)yield;
+  }
+  // Validate against the original domain, which includes every external lock,
+  // material requirement, overlap and outbound contract. Check internal arcs
+  // separately. If the kit or ownership changes, surface a proof violation.
+  for(let i=0;i<n;i++){
+    if(!siteWeights[i])continue;
+    const id=completion[i];
+    if(!hasBit(initial.subarray(i*WORDS,(i+1)*WORDS),id))throw Error(`Invalid extension domain at ${origin} site ${i}`);
+    for(let d=0;d<6;d++){
+      const j=neighbors[6*i+d];
+      if(j>=0&&!hasBit(ARC_ROWS[id][d],completion[j]))throw Error(`Invalid extension edge at ${origin} site ${i} direction ${d}`);
+    }
+    if((i&31)===31)yield;
+  }
+  stats.completions++;
+  return completion;
 }

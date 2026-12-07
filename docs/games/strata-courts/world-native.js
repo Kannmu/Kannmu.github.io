@@ -39,6 +39,8 @@ function world(word){
         return Math.floor(i/49)===1||x>=1&&x<=5&&z>=1&&z<=5;
       });
     }else if(mask===7){
+      // These cells are owned by the flange. Its outbound certificate also
+      // covers requests from each fixed boss into the unowned volume.
       prelocked=new Int16Array(343).fill(-1);
       for(const [y,side] of [[0,5],[6,4]])for(let z=1;z<=5;z++)for(let x=1;x<=5;x++){
         const id=sample(sides[side],o[0]+x,o[1]+y,o[2]+z);
@@ -58,7 +60,7 @@ function world(word){
 export function* generateDistrictSteps(seed,cx,cz,cy=0,{home=true,debug=false}={}){
   for(const n of [cx,cy,cz])if(!Number.isSafeInteger(n)||Math.abs(n)>Math.floor((Number.MAX_SAFE_INTEGER-1024)/32))throw RangeError('District exceeds exact world coordinates');
   const start=performance.now(),w=world(seedWord(seed)),tiles=new Uint16Array(SIZE**3),states=home?new Array(tiles.length):null;
-  const stats={states:STATES.length,observations:0,propagations:0,backtracks:0,restarts:0,boundaryHits:0,macroObservations:0,stages:[0,0,0,0]},misses=w.macro.cache.misses;
+  const stats={states:STATES.length,observations:0,propagations:0,backtracks:0,restarts:0,completions:0,boundaryHits:0,macroObservations:0,stages:[0,0,0,0]},misses=w.macro.cache.misses;
   const setup=debug?performance.now()-start:0;let tileMs=0;
   const ox=cx*SIZE,oy=cy*SIZE,oz=cz*SIZE;
   for(let by=Math.floor(oy/K);by<=Math.floor((oy+SIZE-1)/K);by++)for(let bz=Math.floor(oz/K);bz<=Math.floor((oz+SIZE-1)/K);bz++)for(let bx=Math.floor(ox/K);bx<=Math.floor((ox+SIZE-1)/K);bx++)for(const mask of [0,1,2,4,3,5,6,7]){

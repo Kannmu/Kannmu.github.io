@@ -62,21 +62,90 @@ for(const v of [V_VOID,V_MASS,V_BUILT,V_CISTERN])for(let air=0;air<16;air++)for(
   }domains.set(domainKey(v,air,solid,sky,wet),bits);
 }
 candidates.clear();
-// Compile a constructive extension certificate for each material. On either
-// vertical side the neutral witness offers a bearing slab (air takes no load).
-// On an independent horizontal side the only mandatory safe requests are
-// exterior/closed/open. Pick a side witness and take their Cartesian product.
-function certify(){let cases=0;
-  // Every safe state has a compatible safe neighbour in *every* direction;
-  // the Cartesian proof below additionally checks simultaneous requests.
+// Each macro neighbourhood has a bearing witness for every combination of
+// independent open/closed horizontal requests. Air and mass take no requests.
+const materials=[V_VOID,V_MASS,V_BUILT,V_CISTERN];
+const contexts=new Uint8Array(16**3),extensions=new Int16Array((V_CISTERN+1)*256*16);
+for(let context=0;context<256;context++){
+  const masks=[0,0,0,0];
+  for(let d=0;d<4;d++)masks[(context>>2*d)&3]|=1<<d;
+  const [air,solid,,wet]=masks;
+  contexts[air|solid<<4|wet<<8]=context;
+}
+export const extensionFor=(v,air,solid,wet,open)=>extensions[(v*256+contexts[air|solid<<4|wet<<8])*16+open];
+function certify(){
+  let cases=0;
   for(const s of STATES)if(hasBit(SAFE_SKELETON,s.id))for(let d=0;d<6;d++)if(!ARC_ROWS[s.id][d].some((w,i)=>w&SAFE_SKELETON[i]))throw Error(`Unsafe skeleton ${s.name}:${d}`);
-  const witnesses=new Map();for(const s of STATES)if(hasBit(SAFE_SKELETON,s.id)&&s.up===s.down)witnesses.set(s.volume+':'+s.faces.slice(0,4).join(','),s.id);
-  for(const v of [V_VOID,V_MASS,V_BUILT,V_CISTERN])for(let air=0;air<16;air++)for(let solid=0;solid<16;solid++)if(!(air&solid))for(let wet=0;wet<16;wet++)if(!(wet&(solid|air)))for(let open=0;open<16;open++){
-    const bits=domainFor(v,air,solid,false,wet),h=directions.slice(0,4).map(d=>v===V_VOID?AIR_VOID:v===V_MASS?F_SOLID:air&1<<d?ARCADE_VOID:solid&1<<d||!(open&1<<d)?WALL:v===V_CISTERN?(wet&1<<d?WATER_OPEN:WATER_BANK):OPEN_HALL);
-    if(v===V_BUILT&&h.every(f=>f===OPEN_HALL))h[0]=ARCH_NARROW;
-    const id=witnesses.get(v+':'+h.join(','));if(id===undefined||!hasBit(bits,id))throw Error(`No six-sided safe extension: ${v}/${air}/${solid}/${open}`);
-    cases++;
-  }return cases;
+  const witnesses=new Map();
+  for(const s of STATES){
+    const air=s.volume===V_VOID,vertical=air?VOID_OPEN:V_SLAB,load=air?0:15;
+    if(hasBit(SAFE_SKELETON,s.id)&&!s.requiresSky&&(!air||s.section==='air')&&s.up===vertical&&s.down===vertical&&s.loadFoot===load&&s.contactTop===load)
+      witnesses.set(s.volume+':'+s.faces.slice(0,4).join(','),s.id);
+  }
+  // Collect the actual witness states used by each directed request. A fixed
+  // neighbour must accept ALL witnesses for at least one request in that class.
+  const classes=directions.map(()=>materials.map(()=>materials.map(()=>[new Set(),new Set()])));
+  const materialIndex=v=>v===V_CISTERN?3:v;
+  const groups=(d,v,neighbor)=>classes[d][materialIndex(v)][materialIndex(neighbor)];
+  for(let context=0;context<256;context++){
+    const around=[0,1,2,3].map(d=>materials[(context>>2*d)&3]);
+    let air=0,solid=0,wet=0;
+    for(let d=0;d<4;d++){
+      if(around[d]===V_VOID)air|=1<<d;
+      if(around[d]===V_MASS)solid|=1<<d;
+      if(around[d]===V_CISTERN)wet|=1<<d;
+    }
+    for(const v of materials)for(let open=0;open<16;open++){
+      const h=around.map((neighbor,d)=>{
+        if(v===V_VOID)return AIR_VOID;
+        if(v===V_MASS)return F_SOLID;
+        if(neighbor===V_VOID)return ARCADE_VOID;
+        if(neighbor===V_MASS||!(open&1<<d))return WALL;
+        return v===V_BUILT?OPEN_HALL:neighbor===V_CISTERN?WATER_OPEN:WATER_BANK;
+      });
+      // An all-open dry bay needs jambs to carry its own roof. A wet one
+      // uses the catalog's seated pool arcade for the same purpose.
+      if(v===V_BUILT&&h.every(f=>f===OPEN_HALL))h[0]=ARCH_NARROW;
+      const id=witnesses.get(v+':'+h.join(','));
+      if(id===undefined||!hasBit(domainFor(v,air,solid,false,wet),id))throw Error(`No six-sided safe extension: ${v}/${context}/${open}`);
+      extensions[(v*256+context)*16+open]=id;cases++;
+      for(let d=0;d<4;d++)groups(d,v,around[d])[open>>d&1].add(id);
+    }
+  }
+  // Vertical requests use the shared bearing profiles. The macro roofline
+  // rules out a bearing cell directly above air, including at a chunk seam.
+  for(const v of materials){
+    const id=extensionFor(v,0,0,0,0);
+    for(const neighbor of materials)for(const d of [4,5]){
+      if((d===4?v:neighbor)===V_VOID&&(d===4?neighbor:v)!==V_VOID)continue;
+      for(const group of groups(d,v,neighbor))group.add(id);
+    }
+  }
+  function commonRow(states,d){
+    if(!states.size)return bitset();
+    const bits=ALL.slice();
+    const rows=new Set(Array.from(states,s=>ARC_ROWS[s][d]));
+    for(const row of rows)for(let w=0;w<WORDS;w++)bits[w]&=row[w];
+    return bits;
+  }
+  const requests=[],outward=[];
+  for(const d of directions){
+    requests[d]=[];outward[d]=[];
+    for(const v of materials){
+      requests[d][v]=[];outward[d][v]=[];
+      for(const neighbor of materials){
+        const rows=groups(d,v,neighbor).map(states=>commonRow(states,d));
+        const back=OPPOSITE[d];
+        for(let open=0;open<2;open++)for(const id of groups(back,neighbor,v)[open]){
+          if(!hasBit(rows[open],id))throw Error(`Incompatible witnesses: ${v}/${neighbor}/${d}/${open}`);
+        }
+        requests[d][v][neighbor]=rows[1];
+        const reverse=groups(back,neighbor,v).map(states=>commonRow(states,back));
+        outward[d][v][neighbor]=SAFE_OUTWARD_MASK[d].map((w,i)=>w&(reverse[0][i]|reverse[1][i]));
+      }
+    }
+  }
+  return {cases,requests,outward};
 }
 const compiled=[bitset()],rowKey=new Map(),seen=new Map(),ids=STATES.map(()=>new Uint16Array(6));
 function rowId(bits){const key=bits.join(',');let id=rowKey.get(key);if(id===undefined){id=compiled.length;rowKey.set(key,id);compiled.push(bits);}return id;}
@@ -91,5 +160,7 @@ export const BYTE_ROWS=directions.map(d=>Array.from({length:Math.ceil(STATES.len
   const lut=new Uint8Array(256);for(let n=1;n<256;n++){const l=n&-n;lut[n]=lut[n^l]|rep[31-Math.clz32(l)];}return {row,lut};
 }));
 export const SPARSE_ROWS=compiled.map(a=>{const out=[];for(let i=0;i<WORDS;i++)if(a[i])out.push(i,a[i]);return Uint32Array.from(out);});
-export const RULE_STATS={states:STATES.length,words:WORDS,safeExtensions:certify(),profiles:seen.size,unionRows:compiled.length,byteTableBytes:directions.length*Math.ceil(STATES.length/8)*272+compiled.length*WORDS*4+SPARSE_ROWS.reduce((n,x)=>n+x.byteLength,0)};
+const extension=certify();
+export const EXTENSION_OPEN=extension.requests,EXTENSION_OUTWARD=extension.outward;
+export const RULE_STATS={states:STATES.length,words:WORDS,safeExtensions:extension.cases,profiles:seen.size,unionRows:compiled.length,byteTableBytes:directions.length*Math.ceil(STATES.length/8)*272+compiled.length*WORDS*4+SPARSE_ROWS.reduce((n,x)=>n+x.byteLength,0)};
 seen.clear();rowKey.clear();

@@ -212,6 +212,7 @@ test('generated pages have deterministic packed outputs with or without real opt
   const sample = probe(land, { x: -16, footY: -16, z: 16 });
   const ordinary = sample().world.district;
   assert.equal(ordinary.generation.timingMs, null);
+  assert.equal(ordinary.generation.certifiedCompletions, normal.solve.completions);
   assert.equal(ordinary.quality.localSocketMismatches, 0);
   assert.equal(ordinary.quality.crossDistrictSocketMismatches, 0);
   assert.equal(ordinary.quality.unverifiedInterfaces, 320);

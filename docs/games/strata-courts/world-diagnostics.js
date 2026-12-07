@@ -226,7 +226,7 @@ function districtSnapshot(place, chunk, core, { boundary, byDirection, topology 
     // These are actual generator-job deltas, not timings or a measure of output complexity.
     generation: solve || chunk.generationTimings ? { observations: optionalMetric(solve?.observations),
       propagations: optionalMetric(solve?.propagations), backtracks: optionalMetric(solve?.backtracks), restarts: optionalMetric(solve?.restarts),
-      regionsByDimension: solve?.stages ? Array.from(solve.stages) : null,
+      certifiedCompletions: optionalMetric(solve?.completions), regionsByDimension: solve?.stages ? Array.from(solve.stages) : null,
       macroCacheMisses: optionalMetric(solve?.macroObservations), solverCacheHits: optionalMetric(solve?.boundaryHits),
       timingMs: generationTiming(chunk.generationTimings) } : null };
 }

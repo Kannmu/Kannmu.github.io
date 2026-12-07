@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {KIT_MODULES,KIT_WATER,orient,isCoupled,GALLERY_GUARD,HIGH_OPEN} from '../../../docs/games/strata-courts/kit-catalog.js';
 import {TILE_ID_MASK,OPPOSITE,cellAt,cellBase,bandAt,bandBase,packTile,tileId,tileMicro,tileMirror,tileTurn} from '../../../docs/games/strata-courts/world-native-grid.js';
-import {STATES,COMPAT,ARC_ROWS,ALL,BYTE_ROWS,SPARSE_ROWS,WORDS,RULE_STATS,fits,stateForAsset,hasBit,domainFor,faceFits,accepts,SAFE_SKELETON} from '../../../docs/games/strata-courts/world-native-rules.js';
+import {STATES,COMPAT,ARC_ROWS,ALL,BYTE_ROWS,SPARSE_ROWS,WORDS,RULE_STATS,fits,stateForAsset,hasBit,domainFor,faceFits,accepts,SAFE_SKELETON,extensionFor,EXTENSION_OPEN,EXTENSION_OUTWARD} from '../../../docs/games/strata-courts/world-native-rules.js';
 import {generateDistrict,decodeTile,stateForTile} from '../../../docs/games/strata-courts/world-native.js';
 import {structuralWave,prior} from '../../../docs/games/strata-courts/world-native-support.js';
 import {integerCache,regionCache} from '../../../docs/games/strata-courts/world-native-cache.js';
@@ -65,6 +65,28 @@ test('every neutral six-sided skeleton is extendable for each dry/wet/exterior/s
     for(const sky of [false,true])assert.ok(domainFor(v,air,solid,sky,wet).some((w,i)=>w&SAFE_SKELETON[i]));
   }
 });
+test('constructive witnesses accept simultaneous real outward requests, not just one possible neighbour',()=>{
+  const materials=[0,1,2,5]; let witnessed=0;
+  for(const v of materials)for(let context=0;context<256;context++){
+    const near=Array.from({length:4},(_,d)=>materials[context>>(d*2)&3]);
+    const mask=value=>near.reduce((bits,n,d)=>bits | (Number(n===value)<<d),0);
+    const air=mask(0),solid=mask(1),wet=mask(5),domain=domainFor(v,air,solid,false,wet);
+    for(let requests=0;requests<16;requests++){
+      const id=extensionFor(v,air,solid,wet,requests);
+      assert.ok(hasBit(domain,id)&&hasBit(SAFE_SKELETON,id));
+      for(let d=0;d<4;d++){
+        const allowed=EXTENSION_OUTWARD[OPPOSITE[d]][near[d]][v],open=EXTENSION_OPEN[d][v][near[d]],legal=COMPAT[id][d];
+        for(let i=0;i<WORDS;i++){
+          const locks=allowed[i] & (requests & 1<<d ? open[i] : ~open[i]);
+          if(locks & ~legal[i])assert.fail(`unmet lock for material ${v}, neighbourhood ${context}, mask ${requests}, face ${d}`);
+        }
+      }
+      witnessed++;
+    }
+  }
+  assert.equal(witnessed,16384);
+});
+
 test('cache collisions cannot alias coordinates or seeds, and the region LRU evicts oldest access',()=>{
   const p=integerCache(3);p.put(-1,0,1,7);assert.equal(p.get(-1,0,1),7);p.put(2**32-1,0,1,19);assert.equal(p.get(-1,0,1),-1);
   const l=regionCache(2);l.put('a',1);l.put('b',2);l.get('a');l.put('c',3);assert.equal(l.get('b'),undefined);assert.equal(l.size,2);

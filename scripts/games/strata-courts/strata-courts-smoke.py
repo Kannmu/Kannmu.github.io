@@ -204,6 +204,9 @@ def main():
         options.extend(['--chromium', args.chromium])
     if args.shots:
         options.extend(['--shots', str(args.shots)])
+    default_entry = Path(__file__).with_name('strata-courts-default-stream-smoke.py')
+    browser = ['--chromium', args.chromium] if args.chromium else []
+    subprocess.run([sys.executable, '-B', str(default_entry), '--base', args.base, *browser], check=True)
     for name in ('strata-courts-fps-smoke.py', 'strata-courts-scene-smoke.py'):
         script = Path(__file__).with_name(name)
         subprocess.run([sys.executable, '-B', str(script), *options], check=True)

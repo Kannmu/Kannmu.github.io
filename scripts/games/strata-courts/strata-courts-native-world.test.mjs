@@ -7,7 +7,7 @@ import {summarizeDistrict} from '../../../docs/games/strata-courts/world-native-
 import {walkJoin} from '../../../docs/games/strata-courts/walk-graph.js';
 import {seedWord} from '../../../docs/games/strata-courts/world-native-hash.js';
 import {macroField} from '../../../docs/games/strata-courts/world-native-macro.js';
-import {generate} from '../../../docs/games/strata-courts/district-native-job.js';
+import {generate,generateCooperatively} from '../../../docs/games/strata-courts/district-native-job.js';
 import {auditCorners,neighborPages} from '../../../docs/games/strata-courts/dual-audit.js';
 
 const HISTORIC=['sun-court','cistern','night','birth-0','birth-1','birth-2','water','dawn','arch','basalt','steps'];
@@ -86,6 +86,29 @@ test('macro is four bounded continuous fields, finite stepped roof grades and a 
     let j=19;while(field.volumeAt(x+1,j,z)===0)j--;if(Math.abs(h-j)>=2)steps++;
     wetAbove+=field.styleField(x,16,z)[2];wetBelow+=field.styleField(x,-16,z)[2];
   }}assert.ok(grades.size>=10&&steps>0);assert.ok(wetBelow>wetAbove*1.35);
+});
+
+test('default entry streams district (0,0,-2) with a deterministic, compatible seam on every side',async()=>{
+  // Without ?seed= the live worker gets the string '0'. The title can render
+  // normally before the extended stream requests this negative-Z page.
+  const job={seed:'0',cx:0,cy:0,cz:-2,detail:true};
+  const center=generate(job);
+  assert.equal(center.tiles.length,512);
+  assert.ok(center.tiles.some(Boolean),'a failed solve must not be published as an empty district');
+  generateDistrict('evict-before-default-replay',0,0,0,{home:false});
+  const pages=new Map();
+  for(const [dx,dy,dz] of FACE){
+    const p=generate({...job,cx:job.cx+dx,cy:job.cy+dy,cz:job.cz+dz});
+    pages.set(coord(p.cx,p.cz,p.cy),p);
+  }
+  const replay=await generateCooperatively({...job,detail:false});
+  assert.deepEqual(replay.tiles,center.tiles,'request order, LOD and Worker fallback must not change the solution');
+  const decode=w=>STATES[stateForTile(w)];
+  const audit=auditCorners(Array.from(center.tiles,decode),neighborPages(pages,job.cx,job.cy,job.cz,coord),decode);
+  for(const group of Object.values(audit))for(const [kind,tally] of Object.entries(group)){
+    assert.equal(tally.invalid,0,kind); assert.equal(tally.mismatches,0,kind);
+  }
+  assert.equal(audit.boundary.faces.checked,6*8*8);
 });
 
 test('historic empty interfaces, distant signed worlds, and interleaved incremental solves',()=>{
