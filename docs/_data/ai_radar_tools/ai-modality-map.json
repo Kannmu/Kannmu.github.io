@@ -19,7 +19,7 @@
     { "key": "structured_parameters", "separator": "|" },
     "catalog_status"
   ],
-  "related": ["ai-prices", "ai-benchmark", "browser-onnx-payload"],
+  "related": ["ai-prices", "ai-model-scout", "browser-onnx-payload"],
   "en": {
     "title": "AI Model Modality Map",
     "description": "Find OpenRouter model routes by input and output modality, with catalog-declared context limits, tool calling, and structured output parameters.",

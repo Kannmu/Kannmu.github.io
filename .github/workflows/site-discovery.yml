@@ -2,71 +2,17 @@ name: Check site discovery
 
 on:
   pull_request:
-    paths:
+    paths: &site_paths
       - 'docs/**'
+      - 'scripts/site/**'
       - 'scripts/games/**'
-      - 'scripts/check-site.py'
-      - 'scripts/check-new-pages-test.py'
-      - 'scripts/check-manual-ads.py'
-      - 'scripts/asset-versions.py'
-      - 'scripts/repository-budget.py'
-      - 'scripts/site-performance-smoke.py'
-      - 'scripts/tools/directory-smoke.py'
-      - 'scripts/tools/pholo-import-smoke.py'
-      - 'scripts/tools/pholo-picker-smoke.py'
-      - 'scripts/tools/pholo-photo-save-smoke.py'
-      - 'scripts/tools/tool-feedback-smoke.py'
-      - 'scripts/search-discovery.py'
-      - 'scripts/site-sw.test.mjs'
-      - 'scripts/site-locale.test.mjs'
-      - 'scripts/site-webmcp.test.mjs'
-      - 'scripts/data-webmcp.test.mjs'
-      - 'scripts/tool-static-overviews.mjs'
-      - 'scripts/markdown-negotiation.test.mjs'
-      - 'scripts/site-mcp.test.mjs'
-      - 'scripts/agent-discovery.test.mjs'
-      - 'scripts/site-chrome-smoke.py'
-      - 'scripts/serve-site.py'
-      - 'scripts/tools/guide-smoke.py'
-      - 'scripts/tools/undercover-pair-lab.test.mjs'
-      - 'scripts/tools/undercover-pair-lab-smoke.py'
-      - 'scripts/tools/undercover-pair-release.mjs'
-      - 'scripts/article-search.test.mjs'
+      - 'scripts/tools/pholo/**'
+      - 'scripts/tools/shared/tool-feedback-smoke.py'
+      - 'scripts/tools/undercover-pair-lab/**'
       - 'scripts/tools/research/check.py'
       - '.github/workflows/site-discovery.yml'
   push:
-    paths:
-      - 'docs/**'
-      - 'scripts/games/**'
-      - 'scripts/check-site.py'
-      - 'scripts/check-new-pages-test.py'
-      - 'scripts/check-manual-ads.py'
-      - 'scripts/asset-versions.py'
-      - 'scripts/repository-budget.py'
-      - 'scripts/site-performance-smoke.py'
-      - 'scripts/tools/directory-smoke.py'
-      - 'scripts/tools/pholo-import-smoke.py'
-      - 'scripts/tools/pholo-picker-smoke.py'
-      - 'scripts/tools/pholo-photo-save-smoke.py'
-      - 'scripts/tools/tool-feedback-smoke.py'
-      - 'scripts/search-discovery.py'
-      - 'scripts/site-sw.test.mjs'
-      - 'scripts/site-locale.test.mjs'
-      - 'scripts/site-webmcp.test.mjs'
-      - 'scripts/data-webmcp.test.mjs'
-      - 'scripts/tool-static-overviews.mjs'
-      - 'scripts/markdown-negotiation.test.mjs'
-      - 'scripts/site-mcp.test.mjs'
-      - 'scripts/agent-discovery.test.mjs'
-      - 'scripts/site-chrome-smoke.py'
-      - 'scripts/serve-site.py'
-      - 'scripts/tools/guide-smoke.py'
-      - 'scripts/tools/undercover-pair-lab.test.mjs'
-      - 'scripts/tools/undercover-pair-lab-smoke.py'
-      - 'scripts/tools/undercover-pair-release.mjs'
-      - 'scripts/article-search.test.mjs'
-      - 'scripts/tools/research/check.py'
-      - '.github/workflows/site-discovery.yml'
+    paths: *site_paths
   workflow_dispatch:
     inputs:
       full_browser:
@@ -110,16 +56,17 @@ jobs:
             fi
           }
           select_check infinite_castle docs/games/infinite-castle docs/_headers docs/_includes/infinite-castle.html \
-            docs/_layouts/standalone-game.html docs/_data/infinite_castle.yml scripts/serve-site.py \
-            ':(glob)scripts/games/infinite-castle*'
+            docs/_layouts/standalone-game.html docs/_data/infinite_castle.yml scripts/site/preview/serve-site.py \
+            scripts/games/infinite-castle
           select_check strata_courts docs/games/strata-courts \
-            ':(glob)scripts/games/strata-courts*' ':(glob)docs/_includes/strata-courts*.html' docs/_data/strata-courts.yml scripts/asset-versions.py
-          select_check browser .github/workflows/site-discovery.yml scripts/serve-site.py \
-            scripts/site-chrome-smoke.py scripts/site-performance-smoke.py scripts/tools/directory-smoke.py \
+            scripts/games/strata-courts ':(glob)docs/_includes/strata-courts*.html' docs/_data/strata-courts.yml scripts/site/release/asset-versions.py
+          select_check browser .github/workflows/site-discovery.yml scripts/site/preview/serve-site.py \
+            scripts/site/shell/site-chrome-smoke.py scripts/site/shell/site-performance-smoke.py scripts/site/shell/directory-smoke.py \
             docs/_layouts docs/_includes docs/_config.yml docs/css docs/js docs/assets/space/css \
-            docs/tools/shared docs/_data/games.yml docs/_data/tools.json docs/_data/catalog_ui.yml \
+            docs/tools/shared docs/_data/games.yml docs/_data/gyms.yml docs/_data/tools.json docs/_data/catalog_ui.yml \
+            docs/_data/route_aliases.json docs/legacy-routes \
             docs/_data/tool_editorial_en.yml ':(glob)docs/*.html' ':(glob)docs/zh/*.html' \
-            ':(glob)docs/games/**/index.html' ':(glob)docs/tools/**/*.*' \
+            ':(glob)docs/games/**/index.html' ':(glob)docs/gyms/**/index.html' ':(glob)docs/tools/**/*.*' \
             ':(exclude,glob)docs/tools/**/*.json' ':(exclude,glob)docs/tools/**/*.csv' \
             ':(exclude,glob)docs/tools/**/*.json.gz' ':(exclude,glob)docs/tools/**/llms.txt'
           echo "compare=$compare" >> "$GITHUB_OUTPUT"
@@ -132,17 +79,17 @@ jobs:
         with:
           node-version: '22'
       - name: Check site asset fingerprints
-        run: python3 -B scripts/asset-versions.py
+        run: python3 -B scripts/site/release/asset-versions.py
       - name: Test Infinite Castle engine
         if: steps.changes.outputs.infinite_castle == 'true'
         run: |
-          node --test scripts/games/infinite-castle-*.test.mjs
-          python3 -B scripts/games/infinite-castle-capture-test.py
+          node --test scripts/games/infinite-castle/*.test.mjs
+          python3 -B scripts/games/infinite-castle/infinite-castle-capture-test.py
       - name: Check Strata Courts bundles and engine tests
         if: steps.changes.outputs.strata_courts == 'true'
         run: |
-          python3 -B scripts/games/strata-courts-bundles.py --check
-          node --test scripts/games/strata-courts*.test.mjs
+          python3 -B scripts/games/strata-courts/strata-courts-bundles.py --check
+          node --test scripts/games/strata-courts/*.test.mjs
       - name: Build with the GitHub Pages Jekyll image
         uses: actions/jekyll-build-pages@v1
         with:
@@ -157,28 +104,27 @@ jobs:
           COMPARE: ${{ steps.changes.outputs.compare }}
         run: |
           python -m pip install PyYAML==6.0.3
-          python3 -B scripts/check-new-pages-test.py
+          python3 -B scripts/site/release/check-new-pages-test.py
           args=()
           if [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != '0000000000000000000000000000000000000000' ]]; then
             if [[ "$COMPARE" != 'true' ]]; then
-              echo 'Cannot verify the new tool/game contracts without the comparison commit.' >&2
+              echo 'Cannot verify the new page contracts without the comparison commit.' >&2
               exit 1
             fi
             args+=(--new-since "$BASE_SHA")
           fi
-          python3 -B scripts/check-site.py _site "${args[@]}"
-          python3 -B scripts/check-manual-ads.py _site
+          python3 -B scripts/site/release/check-site.py _site "${args[@]}"
+          python3 -B scripts/site/release/check-manual-ads.py _site
       - name: Test site contracts and built discovery resources
         env:
           AGENT_DISCOVERY_SITE_DIR: _site
           SITE_MCP_BUILD_DIR: _site
         run: |
-          node --test scripts/site-locale.test.mjs scripts/article-search.test.mjs scripts/site-sw.test.mjs \
-            scripts/site-webmcp.test.mjs scripts/data-webmcp.test.mjs scripts/markdown-negotiation.test.mjs \
-            scripts/site-mcp.test.mjs scripts/agent-discovery.test.mjs \
-            scripts/tools/undercover-pair-lab.test.mjs
+          node --test scripts/site/shell/*.test.mjs scripts/site/articles/*.test.mjs \
+            scripts/site/discovery/*.test.mjs \
+            scripts/tools/undercover-pair-lab/undercover-pair-lab.test.mjs
       - name: Check repository and Pages artifact
-        run: python3 -B scripts/repository-budget.py --site _site --top 3
+        run: python3 -B scripts/site/release/repository-budget.py --site _site --top 3
       - name: Check research snapshots and built pages
         run: python3 -B scripts/tools/research/check.py --site _site
       - name: Install Chromium for browser regressions
@@ -193,26 +139,26 @@ jobs:
           SITE_BROWSER: ${{ steps.changes.outputs.browser }}
           CASTLE_BROWSER: ${{ steps.changes.outputs.infinite_castle }}
         run: |
-          python -u -B scripts/serve-site.py _site > "$RUNNER_TEMP/site-server.log" 2>&1 &
+          python -u -B scripts/site/preview/serve-site.py _site > "$RUNNER_TEMP/site-server.log" 2>&1 &
           server=$!
           trap 'kill "$server"' EXIT
           origin=http://127.0.0.1:4188
           curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "$origin/" -o /dev/null
           if [[ "$SITE_BROWSER" == true || "$FULL_BROWSER" == true ]]; then
-            python -B scripts/site-chrome-smoke.py "$origin" --channel chromium
-            python -B scripts/site-performance-smoke.py "$origin" --channel chromium
-            python -B scripts/tools/directory-smoke.py "$origin"
+            python -B scripts/site/shell/site-chrome-smoke.py "$origin" --channel chromium
+            python -B scripts/site/shell/site-performance-smoke.py "$origin" --channel chromium
+            python -B scripts/site/shell/directory-smoke.py "$origin"
           fi
           if [[ "$CASTLE_BROWSER" == true ]]; then
-            python -B scripts/games/infinite-castle-smoke.py "$origin" --channel chromium
+            python -B scripts/games/infinite-castle/infinite-castle-smoke.py "$origin" --channel chromium
           fi
           if [[ "$FULL_BROWSER" == true ]]; then
-            python -B scripts/tools/guide-smoke.py "$origin"
-            python -B scripts/tools/undercover-pair-lab-smoke.py "$origin"
-            python -B scripts/tools/tool-feedback-smoke.py "$origin" --channel chromium
-            python -B scripts/tools/pholo-import-smoke.py "$origin"
-            python -B scripts/tools/pholo-picker-smoke.py "$origin"
-            python -B scripts/tools/pholo-photo-save-smoke.py "$origin"
+            python -B scripts/site/shell/guide-smoke.py "$origin"
+            python -B scripts/tools/undercover-pair-lab/undercover-pair-lab-smoke.py "$origin"
+            python -B scripts/tools/shared/tool-feedback-smoke.py "$origin" --channel chromium
+            python -B scripts/tools/pholo/pholo-import-smoke.py "$origin"
+            python -B scripts/tools/pholo/pholo-picker-smoke.py "$origin"
+            python -B scripts/tools/pholo/pholo-photo-save-smoke.py "$origin"
           fi
       - name: Verify the deployed site, including ads.txt, and notify IndexNow
         if: >-
@@ -223,7 +169,7 @@ jobs:
           BASE_SHA: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          routes=$(python3 -B scripts/search-discovery.py --site _site --since "$BASE_SHA" --list-routes)
+          routes=$(python3 -B scripts/site/discovery/search-discovery.py --site _site --since "$BASE_SHA" --list-routes)
           check_ads=false
           if ! git diff --quiet "$BASE_SHA" HEAD -- docs/ads.txt docs/robots.txt docs/_config.yml \
             docs/_headers docs/_redirects docs/_routes.json .github/workflows/site-discovery.yml; then
@@ -273,7 +219,7 @@ jobs:
             done
           fi
           if [[ -n "$routes" ]]; then
-            python3 -B scripts/search-discovery.py --site _site --since "$BASE_SHA" --wait-seconds 120 --submit
+            python3 -B scripts/site/discovery/search-discovery.py --site _site --since "$BASE_SHA" --wait-seconds 120 --submit
           fi
       - name: Replay explicitly selected IndexNow routes
         if: >-
@@ -290,4 +236,4 @@ jobs:
           for route in "${routes[@]}"; do
             args+=("--route=$route")
           done
-          python3 -B scripts/search-discovery.py --site _site --wait-seconds 120 --submit "${args[@]}"
+          python3 -B scripts/site/discovery/search-discovery.py --site _site --wait-seconds 120 --submit "${args[@]}"

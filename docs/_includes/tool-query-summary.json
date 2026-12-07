@@ -20,7 +20,7 @@
   "aggregates": {"markets": {{ query_data.markets.size }}, "history_records": {{ query_data.history.size }}, "collection": {{ query_data.coverage | jsonify }}},
   "enums": {"plan": {{ query_data.quotes | map: 'plan' | uniq | sort | jsonify }}, "market": {{ query_data.quotes | map: 'market' | uniq | compact | sort | jsonify }}, "channel": {{ query_data.quotes | map: 'channel' | uniq | sort | jsonify }}, "cycle": {{ query_data.quotes | map: 'cycle' | uniq | sort | jsonify }}},
   "top_items": {{ query_data.providers | map: 'name' | jsonify }}
-    {%- when 'ai-benchmark' %}
+    {%- when 'ai-model-scout' %}
   "aggregates": {"source_dates": {{ query_data.dates | jsonify }}, "makers": {{ query_data.models | map: 'maker' | uniq | size }}},
   "enums": {"maker": {{ query_data.models | map: 'maker' | uniq | compact | sort | jsonify }}, "measures": ["writing", "coding", "webdev", "defaultCost"]},
   "top_items": {{ query_data.leaders | jsonify }}

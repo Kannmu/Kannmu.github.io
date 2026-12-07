@@ -1,0 +1,28 @@
+groups:
+  - id: embodied
+    name: 具身智能
+    en: Embodied intelligence
+    icon: compass
+    subgroups:
+      - id: spatial
+        name: 空间理解
+        en: Spatial understanding
+gyms:
+  - id: wfc-spatial
+    group: embodied
+    subgroup: spatial
+    name: WFC-Spatial
+    updated_at: '2026-12-07T01:42:12Z'
+    tags: [WFC, spatial reasoning, navigation, 3D, VLM, agent, gym, benchmark, 空间推理, 训练场, 评测]
+    machine:
+      summary: Six seeded 3D tasks across three tiers, with fixed agent actions, free-roam controls, and reproducible scores and replays.
+      context: llms.txt
+      data: spec/schema-v2.json
+    copy:
+      name: WFC-Spatial
+      description: Give an agent a new 3D building. Test whether it can find a landmark, remember a route and draw a map.
+      access: Local browser evaluation
+      zh:
+        name: WFC-Spatial
+        description: 给模型一座从没见过的三维建筑，测试它能否找到地标、记住来路，并画出走过的地图。
+        access: 浏览器本地评测

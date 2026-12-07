@@ -12,14 +12,14 @@ First-person exploration at `/games/strata-courts/` and `/games/strata-courts/zh
 
 ## Fixed-pose capture / 固定视角采集
 
-The [capture CLI](../../../scripts/games/strata-courts-capture.py) runs on Python 3.9+ with Playwright and WebGPU-capable Chromium. Run it from the repo root. Use a URL with capture support or `--site <built-site>` to serve a Jekyll build privately on loopback. `--chromium <exe>` selects a local browser executable.
+The [capture CLI](../../../scripts/games/strata-courts/strata-courts-capture.py) runs on Python 3.9+ with Playwright and WebGPU-capable Chromium. Run it from the repo root. Use a URL with capture support or `--site <built-site>` to serve a Jekyll build privately on loopback. `--chromium <exe>` selects a local browser executable.
 
 ```sh
 python -m pip install playwright
 python -m playwright install chromium
-python -B scripts/games/strata-courts-capture.py https://kannmu.top --list-modes
-python -B scripts/games/strata-courts-capture.py https://kannmu.top --seed sun-court --modes column-assembly,column-quadrants,weld --out <new-dir>
-python -B scripts/games/strata-courts-capture.py --site <built-site> --seed sun-court --inspect-only --vertex 3 0 5 --out <new-dir>
+python -B scripts/games/strata-courts/strata-courts-capture.py https://kannmu.top --list-modes
+python -B scripts/games/strata-courts/strata-courts-capture.py https://kannmu.top --seed sun-court --modes column-assembly,column-quadrants,weld --out <new-dir>
+python -B scripts/games/strata-courts/strata-courts-capture.py --site <built-site> --seed sun-court --inspect-only --vertex 3 0 5 --out <new-dir>
 ```
 
 All modes are captured unless `--modes` selects a subset. The default pose is the seed's spawn. Use `--position X Y Z --yaw RAD --pitch RAD`, `--position X Y Z --look-at X Y Z`, or `--replay <diagnostics.json>` to restore the saved seed, camera and available render settings. World positions are in meters. `--inspect` adds a JSON report, and `--inspect-only` skips PNGs. `--vertex VX GY VZ` and `--cell GX GY GZ` are 4 m lattice coordinates; either adds an inspection. `--radius 0`, `1`, or `2` sets 32 m district coverage per axis around the camera. Repeat `--district CX CY CZ` for an explicit list. Use `--width`, `--height`, `--far` and `--mobile` to pin render settings. `--source seed` (default) generates a deterministic scene; `--source live` instead freezes resident districts from the currently open game (spawn only at a fresh CLI entry).
@@ -43,7 +43,7 @@ For several poses or seeds in one invocation, use `--batch <config.json>` instea
 
 For browser automation, open `?debug=1&capture=1&no-pointer-lock` and wait for `#game[data-state=ready]` and `window.strataCourtsDiagnostics`. `describe()` lists mode keys and the current camera. `prepare({camera, width, height, radius, ...})` resolves and pins a scene; pass its `sceneId` to `capture({sceneId, mode})` or `inspect({sceneId, vertex, cell})`. Only the latest prepared scene is retained. The renderer uses the gameplay shaders and a fixed projection and probe field, with no transient player ripples or HUD. `inspectLive()` reads the paused game's actual streaming and collision data. Call `close()` to free the detached renderer. The file paths are chosen by the local CLI, not the browser.
 
-Run the [CLI tests](../../../scripts/games/strata-courts-capture-test.py) with `python -B scripts/games/strata-courts-capture-test.py`. Add `--browser` to verify the Playwright flow against a mock page without needing WebGPU.
+Run the [CLI tests](../../../scripts/games/strata-courts/strata-courts-capture-test.py) with `python -B scripts/games/strata-courts/strata-courts-capture-test.py`. Add `--browser` to verify the Playwright flow against a mock page without needing WebGPU.
 
 ## Add a module / 扩展模块
 
@@ -66,8 +66,8 @@ To separate a suspected geometry defect from lighting, replay the same camera in
 On 2026-12-01, background Chromium tests for Strata Courts locked the real Windows cursor inside their hidden 1280×800 and 1440×900 viewports. Playwright clicks can pass `isTrusted`, and `headless` is not desktop isolation.
 
 - [Input](navigation.js) skips native Pointer Lock in WebDriver, on loopback or file previews, and on any game URL with `?no-pointer-lock` (use `&no-pointer-lock` after a seed). Use drag-to-look or the keyboard. Regular players on the live site still get native mouse look.
-- [Controls](../../../scripts/games/strata-courts-fps-smoke.py) and [scene](../../../scripts/games/strata-courts-scene-smoke.py) smoke tests block the API with a context init script **before navigation** and fail if the game calls it. Apply the same guard to ad hoc screenshots and tests, especially when using older builds, a LAN preview, or a browser attached over CDP. Do not mask `navigator.webdriver`, hook the desktop mouse, or exercise native lock on the host desktop.
-- [Input unit tests](../../../scripts/games/strata-courts-input.test.mjs) cover acquire, release, and fallback with mocks. Run real Pointer Lock checks only on a separate VM or Linux virtual display, not on the active Windows desktop.
+- [Controls](../../../scripts/games/strata-courts/strata-courts-fps-smoke.py) and [scene](../../../scripts/games/strata-courts/strata-courts-scene-smoke.py) smoke tests block the API with a context init script **before navigation** and fail if the game calls it. Apply the same guard to ad hoc screenshots and tests, especially when using older builds, a LAN preview, or a browser attached over CDP. Do not mask `navigator.webdriver`, hook the desktop mouse, or exercise native lock on the host desktop.
+- [Input unit tests](../../../scripts/games/strata-courts/strata-courts-input.test.mjs) cover acquire, release, and fallback with mocks. Run real Pointer Lock checks only on a separate VM or Linux virtual display, not on the active Windows desktop.
 
 2026-12-01：后台浏览器测试曾把真实光标困在隐藏的测试窗口里，无法跨屏。后续本机测试用键盘或拖拽转视角；自写测试在打开页面前屏蔽原生锁鼠 API。需要验证真实锁鼠时，只在独立虚拟机或虚拟显示环境里运行。
 
@@ -76,16 +76,16 @@ On 2026-12-01, background Chromium tests for Strata Courts locked the real Windo
 The checked-in static bundles need no build on the hosting service. Rebuild the four ESM bundles and refresh their shared fingerprint after changing the game or shaders. The diagnostics bundle is imported only when its panel is opened or browser automation is enabled. The renderer bundle embeds the WGSL; the source entry reads the three separate shaders for development and readback tests.
 
 ```sh
-python -B scripts/games/strata-courts-bundles.py --write
-python -B scripts/asset-versions.py --write
-python -B scripts/games/strata-courts-bundles.py --check
-python -B scripts/asset-versions.py
-node --test scripts/games/strata-courts*.test.mjs
+python -B scripts/games/strata-courts/strata-courts-bundles.py --write
+python -B scripts/site/release/asset-versions.py --write
+python -B scripts/games/strata-courts/strata-courts-bundles.py --check
+python -B scripts/site/release/asset-versions.py
+node --test scripts/games/strata-courts/*.test.mjs
 jekyll build --source docs --destination "${TMPDIR:-/tmp}/strata-courts-site" --disable-disk-cache
 python -m http.server 44198 --bind 127.0.0.1 --directory "${TMPDIR:-/tmp}/strata-courts-site"
 # In another terminal, with Playwright, Chromium and Pillow installed:
-python -B scripts/games/strata-courts-smoke.py http://127.0.0.1:44198
-python -B scripts/games/strata-courts-joints-smoke.py http://127.0.0.1:44198 --shots "${TMPDIR:-/tmp}/strata-courts-joints"
+python -B scripts/games/strata-courts/strata-courts-smoke.py http://127.0.0.1:44198
+python -B scripts/games/strata-courts/strata-courts-joints-smoke.py http://127.0.0.1:44198 --shots "${TMPDIR:-/tmp}/strata-courts-joints"
 ```
 
 Routine GitHub Actions only runs the affected games' deterministic bundle and engine tests. Run GPU first-frame, screenshot and performance checks locally or on a machine with a known graphics backend; hosted software rendering is not a release baseline.

@@ -51,7 +51,7 @@
         {% endif %}
       {% endfor %}
     </dl>
-    {% if include.run.trace and include.run.trace != empty and include.index != nil %}
+    {% if include.run.benchmark_version != '1.0' and include.run.trace and include.run.trace != empty and include.index != nil %}
       <button type="button" class="kt-button task-replay wfc-interactive" data-replay-url="{{ b }}{{ include.run.trace | escape }}" data-replay-index="{{ include.index }}" aria-labelledby="{{ task_dom_id }}-replay {{ task_dom_id }}" id="{{ task_dom_id }}-replay"><svg aria-hidden="true"><use href="{{ icons }}#play"></use></svg>{% if zh %}回放{% else %}Replay{% endif %}</button>
     {% else %}
       <p class="secondary-value">{% if zh %}无可用回放。{% else %}No replay available.{% endif %}</p>

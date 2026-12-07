@@ -69,15 +69,15 @@ jobs:
           node scripts/tools/ai-policy-diff/refresh.mjs
           node scripts/tools/ai-policy-diff/refresh.mjs --check
 
-      - name: Refresh AI benchmark data
+      - name: Refresh AI model rankings
         id: benchmark
         if: env.BUNDLE == 'true'
         continue-on-error: true
         run: |
           python -m pip install --only-binary=:all: pyarrow==23.0.1
-          python -m unittest discover -s scripts/tools/ai-benchmark
-          python scripts/tools/ai-benchmark/refresh.py
-          python -m json.tool docs/_data/ai_benchmark.json >/dev/null
+          python -m unittest discover -s scripts/tools/ai-model-scout
+          python scripts/tools/ai-model-scout/refresh.py
+          python -m json.tool docs/_data/ai_model_scout.json >/dev/null
 
       - name: Refresh camera price data
         id: cameras
@@ -87,8 +87,8 @@ jobs:
           XIANYU_CAMERA_FEED_URL: ${{ vars.XIANYU_CAMERA_FEED_URL }}
           XIANYU_CAMERA_FEED_TOKEN: ${{ secrets.XIANYU_CAMERA_FEED_TOKEN }}
         run: |
-          python -m unittest discover -s scripts/camera-prices -p 'test_*.py'
-          python scripts/camera-prices/update.py
+          python -m unittest discover -s scripts/tools/camera-prices -p 'test_*.py'
+          python scripts/tools/camera-prices/update.py
           python -m json.tool docs/_data/camera_market.json >/dev/null
 
       - name: Refresh open-source AI usage
@@ -189,8 +189,8 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: |
-          python -B scripts/tools/research/proceedings/refresh.py
-          python -B scripts/tools/research/proceedings/refresh.py --check
+          python -B scripts/tools/conference-proceedings/refresh.py
+          python -B scripts/tools/conference-proceedings/refresh.py --check
           python -B scripts/tools/research/check.py --collector proceedings
 
       - name: Refresh journal publication trends
@@ -199,8 +199,8 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: |
-          python -B scripts/tools/research/journal-trends/refresh.py
-          python -B scripts/tools/research/journal-trends/refresh.py --check
+          python -B scripts/tools/journal-output-trends/refresh.py
+          python -B scripts/tools/journal-output-trends/refresh.py --check
           python -B scripts/tools/research/check.py --collector journal-trends
 
       - name: Refresh paper status records
@@ -209,8 +209,8 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: |
-          python -B scripts/tools/research/paper-status/refresh.py
-          python -B scripts/tools/research/paper-status/refresh.py --check
+          python -B scripts/tools/paper-status-lookup/refresh.py
+          python -B scripts/tools/paper-status-lookup/refresh.py --check
           python -B scripts/tools/research/check.py --collector paper-status
 
       - name: Publish verified snapshots together
@@ -255,7 +255,7 @@ jobs:
           include_snapshot "$RESEARCH_PAPER_STATUS" docs/tools/paper-status-lookup/data.json
           include_snapshot "$PRICES" docs/_data/ai_prices.json
           include_snapshot "$DEEPSEEK_PRICES" docs/_data/deepseek_prices.json
-          include_snapshot "$BENCHMARK" docs/_data/ai_benchmark.json
+          include_snapshot "$BENCHMARK" docs/_data/ai_model_scout.json
           include_snapshot "$CAMERAS" docs/_data/camera_market.json
           include_snapshot "$AI_OSS" docs/_data/ai_oss.json
           include_snapshot "$WEB_SLOP" docs/_data/web_slop_index.json

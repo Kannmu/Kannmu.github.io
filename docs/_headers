@@ -72,8 +72,15 @@ https://kannmu-github-io.pages.dev/*
 /tools/text-file-merger/sw.js
   Cache-Control: no-cache
 
-/benchmarks/:benchmark/spec/*
+# Stable gym application and module URLs should revalidate after deploy.
+/gyms/wfc-spatial/*
+  Cache-Control: no-cache
+
+/gyms/catalog.json
   Access-Control-Allow-Origin: *
 
-/benchmarks/:benchmark/results/*.jsonl
+/gyms/:gym/spec/*
+  Access-Control-Allow-Origin: *
+
+/gyms/:gym/results/*.jsonl
   Content-Type: application/x-ndjson; charset=utf-8

@@ -23,12 +23,12 @@ jobs:
         with:
           python-version: '3.12'
       - name: Validate the updater
-        run: python -m unittest discover -s scripts/camera-prices -p 'test_*.py'
+        run: python -m unittest discover -s scripts/tools/camera-prices -p 'test_*.py'
       - name: Download and validate licensed snapshots
         env:
           XIANYU_CAMERA_FEED_URL: ${{ vars.XIANYU_CAMERA_FEED_URL }}
           XIANYU_CAMERA_FEED_TOKEN: ${{ secrets.XIANYU_CAMERA_FEED_TOKEN }}
-        run: python scripts/camera-prices/update.py
+        run: python scripts/tools/camera-prices/update.py
       - name: Commit changed aggregates
         id: commit
         run: |

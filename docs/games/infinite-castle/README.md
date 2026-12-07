@@ -2,14 +2,14 @@
 
 通用要求见[游戏开发指南](../../../scripts/games/README.md)。以下为本游戏专项说明。
 
-The English and Simplified Chinese entries load the same native ES modules. No Castle bundle or scene mesh is generated. Geometry or transport changes require regenerating the small directional-light cache with `python -B scripts/games/infinite-castle-bake-transport.py` on a WebGPU machine. After editing the runtime, refresh the fingerprints and run the non-visual checks from the repository root:
+The English and Simplified Chinese entries load the same native ES modules. No Castle bundle or scene mesh is generated. Geometry or transport changes require regenerating the small directional-light cache with `python -B scripts/games/infinite-castle/infinite-castle-bake-transport.py` on a WebGPU machine. After editing the runtime, refresh the fingerprints and run the non-visual checks from the repository root:
 
 ```powershell
-python -B scripts/asset-versions.py --write
-node --test scripts/games/infinite-castle-*.test.mjs
+python -B scripts/site/release/asset-versions.py --write
+node --test scripts/games/infinite-castle/*.test.mjs
 $preview = Join-Path $env:TEMP ('kannmu-castle-' + [guid]::NewGuid().ToString('N'))
 jekyll build --source docs --destination $preview --disable-disk-cache
-python -u -B scripts/serve-site.py $preview --port 0
+python -u -B scripts/site/preview/serve-site.py $preview --port 0
 ```
 
 The preview server prints `http://127.0.0.1:<port>` for the port it actually bound. Append `/games/infinite-castle/?seed=lantern-court&no-pointer-lock` or `/games/infinite-castle/zh/?seed=lantern-court&vista=well&no-pointer-lock` and open the URL in Chrome or Edge. Stop the server with Ctrl+C. Build again after changes and reload the page; the server serves the last Jekyll build.
@@ -24,7 +24,7 @@ Choose **Render view** from Pause, or cycle with `B` / `Shift+B`. Set `inspect=<
 
 Open **Debug** with `G`, the HUD button or `?debug=1`. Aim at a surface, then press `O` or **Sample crosshair**. **Copy report** exports the seed, entry, camera, view, GPU hit, topology and render path. For example: `?seed=lantern-court&debug=1&inspect=sockets`. The world pane records one WFC solve per chunk, shared face contracts and any loaded-neighbor assertions. Sampling does not change the world. The collision reading uses the same analytic solid as the GPU. The separate filtered distance atlas can include disabled fixtures. An unloaded page is not an assembled void.
 
-Run `node --test scripts/games/infinite-castle-verify.test.mjs` for the full catalogue and multi-seed boundary audit. It compares occupied cross-sections and material in the shared plane, not distances from exterior points to unrelated interior details. It also checks component overlap and bounds, including CSG operands. The full audit rejects unresolved volume pairs. `python -B scripts/games/infinite-castle-kernel-gpu.py` checks the CPU distances and known ray intersections directly on WebGPU.
+Run `node --test scripts/games/infinite-castle/infinite-castle-verify.test.mjs` for the full catalogue and multi-seed boundary audit. It compares occupied cross-sections and material in the shared plane, not distances from exterior points to unrelated interior details. It also checks component overlap and bounds, including CSG operands. The full audit rejects unresolved volume pairs. `python -B scripts/games/infinite-castle/infinite-castle-kernel-gpu.py` checks the CPU distances and known ray intersections directly on WebGPU.
 
 ## Batch capture / 批量截图
 
@@ -33,10 +33,10 @@ In **Debug → Save views**, choose a folder to save one PNG per view from the s
 For agents and local scripts, install Playwright once (`python -m pip install playwright`, then `python -m playwright install chromium`). From the repository root:
 
 ```powershell
-python -B scripts/games/infinite-castle-capture.py --out "$env:TEMP/pc-castle"
-python -B scripts/games/infinite-castle-capture.py --out "$env:TEMP/pc-castle-joinery" --seed lantern-court --modes lit,parts,normals,sockets,atlas --size 1280x720
-python -B scripts/games/infinite-castle-capture.py --report "$env:TEMP/pc-castle-joinery/manifest.json" --out "$env:TEMP/pc-castle-replay"
-python -B scripts/games/infinite-castle-capture.py --list-modes
+python -B scripts/games/infinite-castle/infinite-castle-capture.py --out "$env:TEMP/pc-castle"
+python -B scripts/games/infinite-castle/infinite-castle-capture.py --out "$env:TEMP/pc-castle-joinery" --seed lantern-court --modes lit,parts,normals,sockets,atlas --size 1280x720
+python -B scripts/games/infinite-castle/infinite-castle-capture.py --report "$env:TEMP/pc-castle-joinery/manifest.json" --out "$env:TEMP/pc-castle-replay"
+python -B scripts/games/infinite-castle/infinite-castle-capture.py --list-modes
 ```
 
 The default is the published site, the seed's entrance camera, all views, and 1280×720. Use `--local` to build the current checkout into a temporary Jekyll site, `--base http://127.0.0.1:<port>` for an existing preview, or `--channel msedge` for an installed Edge. Set `--vista well` to choose the well, or `--pose X Y Z YAW PITCH` for an exact pose in meters/radians. `--report` accepts either a capture manifest or a copied crosshair report; it restores the seed, entry, pose and available size. A capture manifest replays its recorded modes unless `--modes` overrides them. `--modes all` requests every view. Use a new output directory to avoid conflicts with existing PNGs or a manifest.
@@ -55,6 +55,6 @@ const manifest = await api.capture({ pose: spawn, modes: ['lit', 'parts'], width
 From another terminal, pass the printed origin to the browser smoke. The default run controls the engine factory for deterministic session and UI checks in both languages and separately loads the real worker and module graph. `--live` requires WebGPU and Pillow, reads actual GPU probe records, and checks that representative mode frames differ at the same camera pose. Both runs guard native Pointer Lock before navigation.
 
 ```powershell
-python -B scripts/games/infinite-castle-smoke.py http://127.0.0.1:<port> --channel chrome
-python -B scripts/games/infinite-castle-smoke.py http://127.0.0.1:<port> --channel msedge --live
+python -B scripts/games/infinite-castle/infinite-castle-smoke.py http://127.0.0.1:<port> --channel chrome
+python -B scripts/games/infinite-castle/infinite-castle-smoke.py http://127.0.0.1:<port> --channel msedge --live
 ```

@@ -18,7 +18,7 @@
     {"key": "base_revision", "type": "text"}
   ],
   "filters": ["relationship", "comparison", "license_group", "base_access", "derived_access"],
-  "related": ["gguf-size-planner", "browser-onnx-payload", "benchmark-data-audit", "ai-benchmark", "ai-wheel-coverage"],
+  "related": ["gguf-size-planner", "browser-onnx-payload", "evaluation-dataset-audit", "ai-model-scout", "ai-wheel-coverage"],
   "en": {
     "title": "Model License Trail",
     "eyebrow": "Model lineage",

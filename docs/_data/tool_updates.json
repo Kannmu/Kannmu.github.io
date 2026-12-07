@@ -1,5 +1,5 @@
 {
-  "ai-benchmark": "2026-12-06T14:42:06Z",
+  "ai-model-scout": "2026-12-06T14:42:06Z",
   "ai-doi-metadata": "2026-12-06T09:16:20Z",
   "ai-modality-map": "2026-12-06T14:42:06Z",
   "ai-oss": "2026-12-06T09:16:20Z",
@@ -9,7 +9,7 @@
   "ai-sdk-release-gap": "2026-12-06T09:16:20Z",
   "ai-status-recovery": "2026-12-06T09:16:20Z",
   "ai-wheel-coverage": "2026-12-06T09:16:20Z",
-  "benchmark-data-audit": "2026-12-06T09:16:20Z",
+  "evaluation-dataset-audit": "2026-12-06T09:16:20Z",
   "browser-onnx-payload": "2026-12-06T09:16:20Z",
   "calcflow": "2026-12-06T09:16:20Z",
   "camera-prices": "2026-12-06T09:16:20Z",

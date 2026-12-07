@@ -126,7 +126,7 @@ const radarTopics = {
   'ai-status-recovery': 'dated provider incidents and reported recovery times',
   'ai-sdk-release-gap': 'stable Python and JavaScript SDK releases and timing gaps',
   'ai-wheel-coverage': 'published Python wheel platform, architecture and ABI coverage',
-  'benchmark-data-audit': 'benchmark dataset licenses, gates and indexed split counts',
+  'evaluation-dataset-audit': 'benchmark dataset licenses, gates and indexed split counts',
   'ai-review-visibility': 'DBLP conference publication links and DOI coverage',
   'ai-doi-metadata': 'Crossref DOI metadata coverage for selected AI journals',
 };

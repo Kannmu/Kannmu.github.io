@@ -10,7 +10,7 @@
 {%- if use_zh -%}{%- assign visible_copy = en_copy.zh -%}{%- endif -%}
 {%- assign name = visible_copy.name | default: tool.name -%}
 {%- assign card_prefix = 'tool' -%}
-{%- if include.section == 'benchmarks' -%}{%- assign card_prefix = 'benchmark' -%}{%- endif -%}
+{%- if include.section == 'gyms' -%}{%- assign card_prefix = 'gym' -%}{%- endif -%}
 {%- if include.section == 'games' -%}{%- assign card_prefix = 'game' -%}{%- endif -%}
 {%- assign external = false -%}
 {%- if tool.access contains '密钥' or en_copy.access == 'API key required' -%}{%- assign external = true -%}{%- endif -%}

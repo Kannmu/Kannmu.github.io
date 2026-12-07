@@ -69,26 +69,26 @@ games:
     no_matches: 没有找到游戏
     reset: 查看全部游戏
     empty: 暂无游戏
-benchmarks:
+gyms:
   en:
-    title: Benchmarks
-    overview: All benchmarks
-    search: Search benchmarks
-    total: "%count% benchmarks"
-    total_one: 1 benchmark
-    matches: "{count} matching benchmarks"
-    match_one: 1 matching benchmark
-    no_matches: No matching benchmarks
-    reset: Show all benchmarks
-    empty: No benchmarks yet
+    title: Gyms
+    overview: All gyms
+    search: Search gyms
+    total: "%count% gyms"
+    total_one: 1 gym
+    matches: "{count} matching gyms"
+    match_one: 1 matching gym
+    no_matches: No matching gyms
+    reset: Show all gyms
+    empty: No gyms yet
   zh-CN:
-    title: AI 评测环境
-    overview: 全部评测
-    search: 搜索评测环境
-    total: "%count% 项评测"
-    total_one: 1 项评测
-    matches: 找到 {count} 项评测
-    match_one: 找到 1 项评测
-    no_matches: 没有找到评测
-    reset: 查看全部评测
-    empty: 暂无评测
+    title: 训练场
+    overview: 全部训练场
+    search: 搜索训练场
+    total: "%count% 项训练场"
+    total_one: 1 项训练场
+    matches: 找到 {count} 项训练场
+    match_one: 找到 1 项训练场
+    no_matches: 没有找到训练场
+    reset: 查看全部训练场
+    empty: 暂无训练场

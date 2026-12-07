@@ -1,0 +1,99 @@
+"""Build and check the Strata Courts browser bundles and size the SDF payload."""
+import argparse
+import gzip
+import json
+import re
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[3]
+GAME = ROOT / 'docs/games/strata-courts'
+ENTRIES = {'app': 'app', 'city-view': 'city-render', 'district.worker': 'district.worker',
+           'diagnostics': 'diagnostics'}
+RENDER_BUNDLE = 'city-render.min.js'
+SHADERS = ('sdf-scene.wgsl', 'sdf-light.wgsl', 'sdf-frame.wgsl')
+LIMIT = 66_000
+WIRE_LIMIT = 36_000
+
+
+def check_closure(meta, source):
+    inputs = json.loads(meta.read_text(encoding='utf-8'))['inputs']
+    for filename in inputs:
+        if not (source / filename).resolve().is_relative_to(source):
+            raise SystemExit(f'Bundle imports code outside Strata Courts: {filename}')
+
+
+def build(write):
+    runner = shutil.which('npx.cmd') or shutil.which('npx')
+    if not runner:
+        raise SystemExit('Install Node.js and npx to build Strata Courts.')
+    bundle_names = {target + '.min.js' for target in ENTRIES.values()}
+    unexpected = sorted(p.name for p in GAME.glob('*.min.js') if p.name not in bundle_names)
+    if unexpected:
+        raise SystemExit('Remove obsolete Strata Courts bundles: ' + ', '.join(unexpected))
+
+    products = {}
+    with tempfile.TemporaryDirectory(prefix='strata-courts-esm-') as tmp:
+        base = Path(tmp).resolve()
+        source = base / 'source'
+        source.mkdir()
+        # Snapshot only input modules (the other games cannot be resolved here).
+        for path in GAME.rglob('*.js'):
+            if path.name.endswith('.min.js'):
+                continue
+            target = source / path.relative_to(GAME)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, target)
+        (source / 'package.json').write_text('{"type":"module"}', encoding='utf-8')
+        # WGSL has no string literals; remove line comments and whitespace
+        # around single delimiters without joining identifiers or operators.
+        shader = '\n'.join((GAME / name).read_text(encoding='utf-8') for name in SHADERS)
+        shader = re.sub(r'//[^\n]*', '', shader)
+        shader = re.sub(r'\s*([,;:{}()\[\]])\s*', r'\1', shader)
+        shader = re.sub(r'\s+', ' ', shader).strip()
+        (source / 'shader-source.js').write_text('export const shaderSource=()=>'+json.dumps(shader), encoding='utf-8')
+        for entry, target in ENTRIES.items():
+            output = base / (target + '.min.js')
+            meta = output.with_suffix('.json')
+            subprocess.run([runner, '--yes', 'esbuild@0.27.3', entry + '.js', '--bundle', '--minify',
+                            '--target=es2022', '--format=esm', '--legal-comments=eof',
+                            '--metafile=' + str(meta), '--outfile=' + str(output)], cwd=source, check=True)
+            check_closure(meta, source)
+            data = output.read_bytes().replace(b'\r\n', b'\n')
+            for raster in (b'WebGLRenderer', b'@vertex', b'@fragment', b'createRenderPipeline', b'beginRenderPass',
+                           b'setVertexBuffer', b'setIndexBuffer', b'drawElements'):
+                if raster in data:
+                    raise SystemExit(f'Unexpected raster stage {raster!r} in {output.name}')
+            products[output.name] = data
+
+    # Includes the actual shader code sent to createShaderModule, not just its JS loader.
+    renderer = {RENDER_BUNDLE: products[RENDER_BUNDLE]}
+    if b'@compute' not in renderer[RENDER_BUNDLE] or b'sdf-scene.wgsl' in renderer[RENDER_BUNDLE]:
+        raise SystemExit('Renderer must embed its shader library.')
+    total = sum(map(len, renderer.values()))
+    wire = sum(len(gzip.compress(data, compresslevel=9, mtime=0)) for data in renderer.values())
+    print('Renderer bytes: ' + ', '.join(f'{name} {len(data):,}' for name, data in renderer.items()))
+    if total > LIMIT:
+        raise SystemExit(f'Renderer is {total:,} bytes; expected at most {LIMIT:,}.')
+    if wire > WIRE_LIMIT:
+        raise SystemExit(f'Compressed renderer is {wire:,} bytes; expected at most {WIRE_LIMIT:,}.')
+    # Validate every output and the budget before touching any shipped file.
+    for filename, generated in products.items():
+        actual = GAME / filename
+        if write:
+            actual.write_bytes(generated)
+        else:
+            resident = actual.read_bytes().replace(b'\r\n', b'\n') if actual.is_file() else None
+            if resident != generated:
+                raise SystemExit(f'Rebuild {filename} with --write')
+    print(f'Complete renderer: {total:,} published bytes, {wire:,} bytes with gzip, including all WGSL.')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument('--check', action='store_true')
+    group.add_argument('--write', action='store_true')
+    build(parser.parse_args().write)

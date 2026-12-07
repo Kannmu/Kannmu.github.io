@@ -1,0 +1,61 @@
+{
+  "config": {
+    "v": "2.0",
+    "task": "nav_goal",
+    "seed": "24607101",
+    "grid": [
+      8,
+      8,
+      2
+    ],
+    "topo": "acyclic",
+    "extent": "bounded",
+    "difficulty": "easy",
+    "loops": 2,
+    "min_cycle": 6,
+    "preset": "semantic",
+    "action": "discrete",
+    "obs": [],
+    "res": [
+      384,
+      384
+    ],
+    "fov": 76,
+    "pitch": 0,
+    "camera_height": 1.45,
+    "near": 0.08,
+    "far": 54,
+    "camera_angles": [
+      0,
+      -90,
+      90,
+      180
+    ],
+    "turn": 90,
+    "backward": true,
+    "noise": 0,
+    "budget": 40,
+    "radius": 0.9,
+    "batch_mode": false,
+    "embed_frames": false
+  },
+  "actions": [
+    {
+      "type": "TURN_RIGHT"
+    },
+    {
+      "type": "MOVE_FORWARD"
+    },
+    {
+      "type": "TURN_LEFT"
+    },
+    {
+      "type": "MOVE_FORWARD"
+    },
+    {
+      "type": "STOP"
+    }
+  ],
+  "reason": "STOP",
+  "trace_sha256": "12b1eaac04d8cec2e2e89204d2aff06e04e8f88eaf776b61a192dddd2d7fb78b"
+}

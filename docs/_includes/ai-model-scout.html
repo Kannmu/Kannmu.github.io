@@ -1,0 +1,132 @@
+{%- assign b = site.data.ai_model_scout -%}
+{%- assign c = site.data.ai_model_scout_copy[page.lang] -%}
+{%- assign base = '/tools/ai-model-scout/' -%}
+{%- assign icons = site.tool_icon_path | relative_url -%}
+{%- assign writing_url = 'https://arena.ai/leaderboard/chat/text/creative-writing' -%}
+{%- assign coding_url = 'https://arena.ai/leaderboard/chat/text/coding' -%}
+{%- assign webdev_url = 'https://arena.ai/leaderboard/code' -%}
+{%- assign pricing_url = 'https://models.dev/' -%}
+{%- assign dataset_url = 'https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset' -%}
+{%- assign modes = 'writing,coding,value' | split: ',' -%}
+{%- assign writing_models = b.models | where_exp: 'row', 'row.writing != nil' -%}
+<div class="ab" data-model-scout data-url="{{ base | append: 'data.json' | relative_url }}">
+  <header class="ab-heading">
+    <h1>{{ c.name | escape }}</h1>
+    {% include tool-guide.html %}
+    <p class="ab-snapshot"><span>{{ b.models.size }} {{ c.models }}</span><a href="#sources">{{ c.snapshot }} · <time datetime="{{ b.dates.writing }}">{{ b.dates.writing }}</time> <svg aria-hidden="true"><use href="{{ icons }}#arrow-up-right"></use></svg></a></p>
+    <p class="ab-warning" role="status" data-stale hidden></p>
+  </header>
+
+  <div class="ab-picks">
+    {% for mode in modes %}
+      {% assign winner_id = b.leaders[mode] %}
+      {% assign winner = b.models | where: 'id', winner_id | first %}
+      {% assign metric_key = mode | append: '_metric' %}
+      <article class="ab-pick ab-pick--{{ mode }}">
+        <h2><svg aria-hidden="true"><use href="{{ icons }}#{% case mode %}{% when 'writing' %}pen-line{% when 'coding' %}code{% else %}badge-dollar-sign{% endcase %}"></use></svg>{{ c[mode] }}</h2>
+        {% if mode == 'value' %}
+          <a class="ab-pick-name" href="#rankings" data-pick="value"{% unless winner %} hidden{% endunless %}><span data-value-name>{{ winner.name | escape }}</span><svg aria-hidden="true"><use href="{{ icons }}#arrow-up-right"></use></svg></a>
+          <p data-value-stat{% unless winner %} hidden{% endunless %}><strong data-value-price>${{ winner.defaultCost | round: 4 }}</strong> {{ c.value_metric }}</p>
+          <p data-value-empty{% if winner %} hidden{% endif %}>{{ c.no_data }}</p>
+        {% elsif winner %}
+          <a class="ab-pick-name" href="#rankings" data-pick="{{ mode }}">{{ winner.name | escape }}<svg aria-hidden="true"><use href="{{ icons }}#arrow-up-right"></use></svg></a>
+          <p><strong>{% if mode == 'writing' %}{{ winner.writing.rating | round: 1 }}{% else %}{{ winner.codingScore | round: 1 }}{% endif %}</strong> {{ c[metric_key] }}</p>
+        {% else %}
+          <p>{{ c.no_data }}</p>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
+
+  <section id="rankings" class="ab-rankings" aria-labelledby="ab-rankings-heading">
+    <div class="ab-section-title">
+      <h2 id="ab-rankings-heading">{{ c.compare }}</h2>
+      <button type="button" class="kt-button ab-icon-button" aria-label="{{ c.csv }}" title="{{ c.csv }}" data-export hidden><svg aria-hidden="true"><use href="{{ icons }}#download"></use></svg><span>CSV</span></button>
+    </div>
+    <div class="ab-toolbar" data-controls hidden>
+      <div class="ab-modes" role="group" aria-label="{{ c.modes }}">
+        {% for mode in modes %}{% assign label = 'view_' | append: mode %}<button type="button" data-mode="{{ mode }}" aria-pressed="{% if mode == 'writing' %}true{% else %}false{% endif %}">{{ c[label] }}</button>{% endfor %}
+      </div>
+      <div class="ab-search">
+        <svg aria-hidden="true"><use href="{{ icons }}#search"></use></svg>
+        <label class="kt-visually-hidden" for="ab-search">{{ c.search_label }}</label>
+        <input id="ab-search" class="kt-field" type="search" placeholder="{{ c.search_placeholder }}" maxlength="80" autocomplete="off" data-search>
+      </div>
+    </div>
+    <fieldset class="ab-workload" data-workload hidden>
+      <legend class="kt-visually-hidden">{{ c.workload }}</legend>
+      <label>{{ c.input }}<input type="number" class="kt-field" value="10" min="1" max="1000" step="1" inputmode="numeric" data-input></label>
+      <label>{{ c.output }}<input type="number" class="kt-field" value="2" min="1" max="1000" step="1" inputmode="numeric" data-output></label>
+      <label>{{ c.gap }}<select class="kt-field" data-gap><option value="4">{{ c.near }}</option><option value="8" selected>{{ c.standard }}</option><option value="15">{{ c.wide }}</option></select></label>
+    </fieldset>
+    <div class="ab-context">
+      <p data-context>{{ c.default_workload }}</p>
+      <p data-token-help hidden>{% if page.lang == 'zh-CN' %}Token 是模型读写的文字片段。1K 表示 1,000 个 token。{% else %}Tokens are chunks of text the model reads or writes. 1K means 1,000 tokens.{% endif %}</p>
+      <p role="status" data-result hidden></p>
+    </div>
+    <p class="ab-warning" role="status" data-load-error hidden></p>
+    <div class="kt-table-scroll ab-table-wrap" style="--kt-table-min: 22rem" tabindex="0" role="region" aria-label="{{ c.table_label | escape }}">
+      <table class="ab-table" aria-label="{{ c.table_label | escape }}">
+        <thead><tr>
+          <th class="ab-rank" scope="col"><span aria-hidden="true">#</span><span class="kt-visually-hidden">{{ c.rank }}</span></th>
+          <th scope="col">{{ c.model }}</th>
+          <th scope="col" data-sort="writing" aria-sort="descending" title="{{ c.writing_column }}">{{ c.view_writing }}</th>
+          <th scope="col" data-sort="coding" title="{{ c.coding_column }}">{{ c.view_coding }}</th>
+          <th scope="col" data-sort="value" title="{{ c.cost_column }}"><span class="ab-cost-full">{{ c.cost }}</span><span class="ab-cost-short">{{ c.cost_short }}</span></th>
+        </tr></thead>
+        <tbody data-results>
+          {% for row in writing_models limit: 18 %}
+            <tr>
+              <td class="ab-rank">{{ forloop.index }}</td>
+              <th scope="row"><span class="ab-model-name">{{ row.name | escape }}</span><span class="ab-maker">{{ row.maker | escape }}</span></th>
+              <td class="ab-number ab-writing-score">{{ row.writing.rating | round }}<span class="ab-score-track" aria-hidden="true"><span style="--score: {{ row.writing.percentile }}%"></span></span></td>
+              <td class="ab-number">{% if row.codingScore != nil %}{{ row.codingScore | round: 1 }}{% else %}<span class="ab-na" aria-label="{{ c.no_data }}">–</span>{% endif %}</td>
+              <td class="ab-number">{% if row.defaultCost != nil %}${{ row.defaultCost | round: 4 }}{% else %}<span class="ab-na" aria-label="{{ c.no_data }}">–</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="ab-empty" data-empty role="status"{% if writing_models.size > 0 %} hidden{% endif %}>{{ c.no_data }}</p>
+    <button type="button" class="kt-button ab-more" data-more hidden></button>
+  </section>
+
+  <section id="sources" class="ab-sources" aria-labelledby="ab-sources-heading">
+    <h2 id="ab-sources-heading">{{ c.sources_heading }}</h2>
+    <div class="ab-method">
+      <article>
+        <h3>{{ c.view_writing }}</h3>
+        <p>{{ c.writing_note }}</p>
+        <a href="{{ writing_url }}">Arena {{ c.source_writing }}</a> <time datetime="{{ b.dates.writing }}">{{ b.dates.writing }}</time>
+      </article>
+      <article>
+        <h3>{{ c.view_coding }}</h3>
+        <p>{{ c.coding_note }}</p>
+        <ul><li><a href="{{ coding_url }}">Arena {{ c.source_coding }}</a> <time datetime="{{ b.dates.coding }}">{{ b.dates.coding }}</time></li><li><a href="{{ webdev_url }}">Arena {{ c.source_webdev }}</a> <time datetime="{{ b.dates.webdev }}">{{ b.dates.webdev }}</time></li></ul>
+      </article>
+      <article>
+        <h3>{{ c.view_value }}</h3>
+        <p>{{ c.value_note }}</p>
+        <p>{{ c.prices_note }}</p>
+        <a href="{{ pricing_url }}">{{ c.source_price }}</a> <time datetime="{{ b.dates.pricing }}" title="{{ c.price_read }}">{{ b.dates.pricing }}</time> · <a href="{{ base | append: 'models-dev-license.txt' | relative_url }}">MIT</a>
+      </article>
+    </div>
+    <p class="ab-credit">{{ c.license_intro }} <a href="{{ dataset_url }}">{{ c.dataset }}</a> {{ c.license_end }} <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+    <p class="ab-credit">{{ c.more_benchmarks }}: <a href="https://artificialanalysis.ai/leaderboards/models">Artificial Analysis</a></p>
+  </section>
+
+  <dialog class="site-dialog kt-panel ab-detail" aria-labelledby="ab-detail-name" data-detail>
+    <div class="ab-detail-head"><div><p>{{ c.evidence }}</p><h2 id="ab-detail-name" data-detail-name></h2></div>
+      {% include dialog-close.html label=c.close button_class='kt-button ab-icon-button' autofocus=true tooltip=true %}
+    </div>
+    <dl class="ab-detail-grid" data-detail-body></dl>
+  </dialog>
+  <template id="ab-row">
+    <tr><td class="ab-rank" data-cell="rank"></td><th scope="row"><button type="button" class="ab-model-name ab-model-link" data-cell="name" aria-haspopup="dialog"></button><span class="ab-maker" data-cell="maker"></span></th><td class="ab-number ab-writing-score" data-cell="writing"></td><td class="ab-number ab-coding-score" data-cell="coding"></td><td class="ab-number ab-cost-score" data-cell="cost"></td></tr>
+  </template>
+  <script type="application/json" id="ab-locales">{
+    "text":{{ c.client | jsonify }},"noData":{{ c.no_data | jsonify }},"model":{{ c.model | jsonify }},"rank":{{ c.rank | jsonify }},"variant":{{ c.variant | jsonify }},"range":{{ c.range | jsonify }},"votes":{{ c.votes | jsonify }},"inputRate":{{ c.input_rate | jsonify }},"outputRate":{{ c.output_rate | jsonify }},"writing":{{ c.view_writing | jsonify }},"coding":{{ c.view_coding | jsonify }},"cost":{{ c.cost | jsonify }},
+    "sources":{"writing":[{{ c.source_writing | jsonify }},{{ writing_url | jsonify }}],"coding":[{{ c.source_coding | jsonify }},{{ coding_url | jsonify }}],"webdev":[{{ c.source_webdev | jsonify }},{{ webdev_url | jsonify }}]}
+  }</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":{{ c.name | jsonify }},"url":{{ page.url | absolute_url | jsonify }},"applicationCategory":"UtilitiesApplication","operatingSystem":"Any","inLanguage":{{ page.lang | jsonify }},"description":{{ c.app_description | jsonify }},"offers":{"@type":"Offer","price":0,"priceCurrency":"USD"}}</script>
+</div>

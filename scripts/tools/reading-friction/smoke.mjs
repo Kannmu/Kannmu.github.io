@@ -5,9 +5,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.PLAYWRIGHT_CORE || require.resolve('playwright-core', {
-  paths: [process.cwd(), resolve('.tooling')],
-}));
+const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
 const base = new URL('/tools/reading-friction/', process.argv[2] || 'http://127.0.0.1:4000');
 const output = process.env.READING_SHOTS;
 const fixture = fileURLToPath(new URL('./import-sample.docx', import.meta.url));

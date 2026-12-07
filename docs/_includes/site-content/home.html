@@ -17,7 +17,7 @@
       <div class="hero__actions">
         <a class="btn" href="{{ '/tools/' | prepend: home_prefix | relative_url }}">{% include site-content/icon.html name='tools' %} {% if zh %}在线工具{% else %}Browse tools{% endif %}</a>
         <a class="btn" href="{{ '/games/' | prepend: home_prefix | relative_url }}">{% include ui-icon.html name='gamepad-2' %} {% if zh %}浏览游戏{% else %}Browse games{% endif %}</a>
-        <a class="btn" href="{{ '/benchmarks/' | prepend: home_prefix | relative_url }}">{% include ui-icon.html name='compass' %} {% if zh %}浏览评测{% else %}Benchmarks{% endif %}</a>
+        <a class="btn" href="{{ '/gyms/' | prepend: home_prefix | relative_url }}">{% include ui-icon.html name='compass' %} {% if zh %}浏览训练场{% else %}Gyms{% endif %}</a>
         <a class="btn" href="{{ '/about/' | prepend: home_prefix | relative_url }}">{% include site-content/icon.html name='person' %} {% if zh %}关于我{% else %}About me{% endif %}</a>
       </div>
     </div></div>
@@ -104,24 +104,24 @@
 </section>
 {% endif %}
 
-{% if site.data.benchmarks.benchmarks.size > 0 %}
-<section class="band band--paper" id="home-benchmarks" aria-labelledby="home-benchmarks-title">
+{% if site.data.gyms.gyms.size > 0 %}
+<section class="band band--paper" id="home-gyms" aria-labelledby="home-gyms-title">
   <div class="shell">
     <div class="sec-head sec-head--row">
-      <h2 class="sec-title" id="home-benchmarks-title">{% if zh %}AI 评测环境{% else %}Benchmarks{% endif %}</h2>
-      <a class="link-arrow" href="{{ '/benchmarks/' | prepend: home_prefix | relative_url }}">{% if zh %}全部评测{% else %}All benchmarks{% endif %}</a>
+      <h2 class="sec-title" id="home-gyms-title">{% if zh %}训练场{% else %}Gyms{% endif %}</h2>
+      <a class="link-arrow" href="{{ '/gyms/' | prepend: home_prefix | relative_url }}">{% if zh %}全部训练场{% else %}All gyms{% endif %}</a>
     </div>
     <div class="note-grid">
-      {%- for bench in site.data.benchmarks.benchmarks limit:6 -%}
-        {%- include catalog-entry.html entry=bench section='benchmarks' -%}
-        {%- assign bench_group = site.data.benchmarks.groups | where: 'id', bench.group | first -%}
-        {%- assign bench_copy = catalog_item_copy -%}
-        {%- if zh -%}{%- assign bench_copy = bench_copy.zh -%}{%- endif -%}
-        {%- capture bench_href -%}{% include tool-path.html tool=catalog_item lang=page.lang section=catalog_item_section %}{%- endcapture -%}
-        <a class="note-card" href="{{ bench_href | relative_url | escape }}" aria-labelledby="home-bench-{{ bench.id | escape }}">
-          <span class="note-card__meta">{% if zh %}{{ bench_group.name | escape }}{% else %}{{ bench_group.en | escape }}{% endif %}</span>
-          <h3 id="home-bench-{{ bench.id | escape }}">{{ bench_copy.name | default: catalog_item.name | escape }}</h3>
-          <p>{{ bench_copy.description | default: catalog_item.description | truncate: 120 | escape }}</p>
+      {%- for gym in site.data.gyms.gyms limit:6 -%}
+        {%- include catalog-entry.html entry=gym section='gyms' -%}
+        {%- assign gym_group = site.data.gyms.groups | where: 'id', gym.group | first -%}
+        {%- assign gym_copy = catalog_item_copy -%}
+        {%- if zh -%}{%- assign gym_copy = gym_copy.zh -%}{%- endif -%}
+        {%- capture gym_href -%}{% include tool-path.html tool=catalog_item lang=page.lang section=catalog_item_section %}{%- endcapture -%}
+        <a class="note-card" href="{{ gym_href | relative_url | escape }}" aria-labelledby="home-gym-{{ gym.id | escape }}">
+          <span class="note-card__meta">{% if zh %}{{ gym_group.name | escape }}{% else %}{{ gym_group.en | escape }}{% endif %}</span>
+          <h3 id="home-gym-{{ gym.id | escape }}">{{ gym_copy.name | default: catalog_item.name | escape }}</h3>
+          <p>{{ gym_copy.description | default: catalog_item.description | truncate: 120 | escape }}</p>
         </a>
       {%- endfor -%}
     </div>

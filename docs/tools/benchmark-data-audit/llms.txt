@@ -1,9 +1,0 @@
----
-layout: null
-permalink: /tools/benchmark-data-audit/llms.txt
-sitemap: false
-tool_id: benchmark-data-audit
----
-{% include ai-radar-citation.txt %}
-
-{% include tool-query-context.txt id='benchmark-data-audit' %}

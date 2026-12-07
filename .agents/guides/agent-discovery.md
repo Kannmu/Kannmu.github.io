@@ -15,7 +15,7 @@
 
 针对涉及 Agent 发现和网站索引的改动，运行站点发现与站点检查：
 
-- `node --test scripts/agent-discovery.test.mjs`
-- `python -B scripts/check-site.py <构建目录>`
+- `node --test scripts/site/discovery/agent-discovery.test.mjs`
+- `python -B scripts/site/release/check-site.py <构建目录>`
 
 根据改动范围也运行相关 SEO/GEO、工具目录或 WebMCP 测试。`agent-discovery` 测试需要构建目录时，设置 `AGENT_DISCOVERY_SITE_DIR` 指向该目录。未构建或未运行的检查应在交付说明中列为未验证项。

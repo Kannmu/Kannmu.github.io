@@ -11,7 +11,7 @@
     { "key": "doi_records", "type": "number" }
   ],
   "filters": ["venue", "year", "domain"],
-  "related": ["ai-doi-metadata", "benchmark-data-audit", "model-license-trail"],
+  "related": ["ai-doi-metadata", "evaluation-dataset-audit", "model-license-trail"],
   "en": {
     "title": "AI Conference Link Coverage",
     "description": "See which publication domains and DOI links are indexed for selected AI conference proceedings.",

@@ -32,6 +32,18 @@
         }
       }
     },
+    "/gyms/catalog.json": {
+      "get": {
+        "operationId": "getGymsCatalog",
+        "summary": "Read the browser gyms catalog",
+        "responses": {
+          "200": {
+            "description": "Gym groups and entries, including links to protocols and schemas.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GymsCatalog" } } }
+          }
+        }
+      }
+    },
     "/search.json": {
       "get": {
         "operationId": "getArticleIndex",
@@ -39,7 +51,7 @@
         "description": "Filter by type and language in your client. Resolve URL paths against the site origin.",
         "responses": {
           "200": {
-            "description": "Index entries for articles, tools, games, and portfolio projects.",
+            "description": "Index entries for articles, tools, games, gyms, and portfolio projects.",
             "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/SearchIndexEntry" } } } }
           }
         }
@@ -110,6 +122,16 @@
           }
         ]
       },
+      "GymsCatalog": {
+        "allOf": [
+          { "$ref": "#/components/schemas/DirectoryMetadata" },
+          {
+            "type": "object",
+            "required": ["gyms"],
+            "properties": { "gyms": { "type": "array", "items": { "$ref": "#/components/schemas/DirectoryEntry" } } }
+          }
+        ]
+      },
       "DirectoryLabel": {
         "type": "object",
         "required": ["zh-CN"],
@@ -174,7 +196,7 @@
         "type": "object",
         "required": ["type", "title", "subtitle", "url", "note", "lang"],
         "properties": {
-          "type": { "type": "string", "enum": ["article", "tool", "game", "portfolio"] },
+          "type": { "type": "string", "enum": ["article", "tool", "game", "gym", "portfolio"] },
           "title": { "type": "string" },
           "subtitle": { "type": "string" },
           "keywords": { "type": "string" },

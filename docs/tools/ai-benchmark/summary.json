@@ -1,7 +1,0 @@
----
-layout: null
-sitemap: false
-permalink: /tools/ai-benchmark/summary.json
-tool_id: ai-benchmark
----
-{% include tool-query-summary.json %}

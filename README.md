@@ -48,17 +48,10 @@ Use the [catalog JSON](https://kannmu.top/tools/catalog.json) to find tool IDs, 
 
 本项目基于 [Jekyll](https://jekyllrb.com/) 构建。博客首页与学术主页使用绿色 2D 版式，文章和其他目录页按文档流排版。
 
-- `docs/`: 博客的核心源代码。
-  - `_posts/`: 所有的博客文章 (Markdown)。
-  - `_config.yml`: 网站配置文件。
-  - `_data/`: 个人信息 / 论文 / 工具数据源。
-  - `assets/space/`: 3D 空间引擎、场景、运行时与设计系统。
-  - `assets/vendor/three/`: three.js r186。
-  - `_doc/`: 设计契约与运行时契约。
-  - [`tools/`](docs/tools/): 各工具的静态发布产物和共用资源。
-  - [`portfolio/dist/`](docs/portfolio/dist/): 实验版作品集的发布包。Vite 开发入口、依赖清单及 `src/` 留在本机，不随站点发布。
-- [`scripts/tools/`](scripts/tools/): 本地工具脚手架、批量构建与发布校验。
-- `tool-workspace/`: 本机工具开发区，不纳入站点 Git 仓库。
+- `docs/`：Jekyll 发布根。工具、游戏、训练场依次位于 [`docs/tools/`](docs/tools/)、[`docs/games/`](docs/games/)、[`docs/gyms/`](docs/gyms/)；三类均按页面 ID 归档。站点文章和共用内容保存在 `_posts/`、`_data/`、`_includes/` 与 `_layouts/`。
+- `scripts/`：可复用的开发与验收。按 [`tools`](scripts/tools/README.md)、[`games`](scripts/games/README.md)、[`gyms`](scripts/gyms/README.md) 和页面 ID 查找专项脚本。站点预览、校验、搜索与页面测试归 `scripts/site/`；集成脚本归 `scripts/integrations/`。
+- `local/`：不纳入站点 Git 的本地源码。同样按 `tools/`、`games/`、`gyms/` 和页面 ID 放置；作品集开发工程放 `local/site/portfolio/`，发布包仍在 [`docs/portfolio/dist/`](docs/portfolio/dist/)。临时截图、日志和预览写系统 TEMP，不写工作区。
+- 从 [AGENTS.md](AGENTS.md) 查阅各类型开发与交付规则。
 
 ---
 
@@ -89,7 +82,7 @@ Use the [catalog JSON](https://kannmu.top/tools/catalog.json) to find tool IDs, 
 
 ## 发布前校验
 
-修改共享样式或脚本后，从仓库根目录运行 `python -B scripts/asset-versions.py --write`，更新 Liquid 引用的内容指纹。用 `python -B scripts/check-site.py <构建目录>` 验证索引和语言链接，再用 `python -B scripts/repository-budget.py --site <构建目录>` 检查部署包是否误带源码、构建清单或缓存。[站点回归工作流](.github/workflows/site-discovery.yml)会在 Chromium 验证导航、目录、论文更新和工具。工具页面的公用组件见[工具开发与发布](scripts/tools/README.md)。
+修改共享样式或脚本后，从仓库根目录运行 `python -B scripts/site/release/asset-versions.py --write`，更新 Liquid 引用的内容指纹。用 `python -B scripts/site/release/check-site.py <构建目录>` 验证索引和语言链接，再用 `python -B scripts/site/release/repository-budget.py --site <构建目录>` 检查部署包是否误带源码、构建清单或缓存。[站点回归工作流](.github/workflows/site-discovery.yml)会在 Chromium 验证导航、目录、论文更新和工具。工具页面的公用组件见[工具开发与发布](scripts/tools/README.md)。
 
 CI 按改动范围运行工具与游戏检查。页面和公共组件变动会触发基础浏览器回归；可在 Actions 手动运行 **Check site discovery** 并开启 **Run the extended browser suite** 验证更多工具流程。[游戏 GPU 检查](scripts/games/README.md)在有可用显卡的环境单独运行，不占用日常发布队列。
 
@@ -103,8 +96,9 @@ CI 按改动范围运行工具与游戏检查。页面和公共组件变动会�
 | `docs/_data/publications.yml` | 论文列表（标题、作者、期刊、卷期页、DOI、引用数、摘要） |
 | [`docs/_data/tools.json`](docs/_data/tools.json) | 工具分类、目录、首页最新工具和旧入口配置 |
 | [`docs/_data/games.yml`](docs/_data/games.yml) | 游戏分类与目录 |
+| [`docs/_data/gyms.yml`](docs/_data/gyms.yml) | 训练场目录、分类和机器可读入口 |
 
-作品集的中英版共用[照片清单](docs/_data/portfolio_photos.json)。更换照片后，用 Pillow 运行 `python -B scripts/portfolio-thumbnails.py` 生成 WebP 缩略图；保留原始 JPEG，供放大查看和直接链接使用。
+作品集的中英版共用[照片清单](docs/_data/portfolio_photos.json)。更换照片后，用 Pillow 运行 `python -B scripts/site/portfolio/portfolio-thumbnails.py` 生成 WebP 缩略图；保留原始 JPEG，供放大查看和直接链接使用。
 
 页面结构：
 
@@ -114,6 +108,7 @@ CI 按改动范围运行工具与游戏检查。页面和公共组件变动会�
 - `/archive/` — 全部文章，按年份分组 + 主题标签筛选
 - [`/tools/`](https://kannmu.top/tools/) — 工具箱：分类、搜索和各工具的独立入口。新增或更新独立工具请参阅[工具开发与发布](scripts/tools/README.md)。
 - [`/games/`](https://kannmu.top/games/) — 浏览器小游戏：按分类浏览与搜索。[游戏目录 JSON](https://kannmu.top/games/catalog.json)
+- [`/gyms/`](https://kannmu.top/gyms/) · [训练场](https://kannmu.top/zh/gyms/) — 可复现的 AI 评测环境。[训练场目录 JSON](https://kannmu.top/gyms/catalog.json)
 
 首页、学术主页、作品集、归档页、游戏目录及双语工具可用导航栏的语言链接切换。手动选择保存在当前浏览器；未手动选择时，Cloudflare 判定为中国大陆的连接默认打开简体中文，其他连接默认英语。已有的中文直链和 `?lang=` 链接仍可直接打开。
 
@@ -155,15 +150,15 @@ CI 按改动范围运行工具与游戏检查。页面和公共组件变动会�
 1. **按需检查**（[`academic-sync.js`](docs/js/academic-sync.js)）
    `/about/` 打开时先显示已发布的论文数据，不访问论文 API。点击「检查更新」才查询 ORCID 和 Crossref；成功结果在本机缓存 12 小时。
 2. **定时任务回写仓库**（`.github/workflows/sync-academic.yml`）
-   每天定时运行 `docs/_scripts/sync_academic.py`，更新 `_data/publications.yml`
+   每天定时运行 `scripts/site/about/sync_academic.py`，更新 `_data/publications.yml`
    的引用数与新增条目，并生成 `_data/metrics.yml`。数据自动提交后，工作流向 GitHub Pages 请求重新构建。
    也可以在 Actions 页面手动触发，或在本地运行：
 
    ```bash
-   cd docs && python _scripts/sync_academic.py
+   python -B scripts/site/about/sync_academic.py
    ```
 
-本机使用：[小红书 MCP 快速开始](scripts/xiaohongshu-mcp/README.md)。
+本机使用：[小红书 MCP 快速开始](scripts/integrations/xiaohongshu-mcp/README.md)。
 
 ---
 

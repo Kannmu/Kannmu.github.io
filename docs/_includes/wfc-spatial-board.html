@@ -104,7 +104,7 @@ path_length_m|Distance walked|已走距离|metres|How far the model walked. Turn
   <details class="disclosure archive">
     <summary>{% if zh %}旧版成绩存档（v1.0）{% else %}Archived results (v1.0){% endif %}</summary>
     <div class="disclosure-body">
-      <p>{% if zh %}这是旧规则下的已核验试跑，不计入上方排行榜。{% else %}These verified runs used the old rules and are not ranked above.{% endif %}</p>
+      <p>{% if zh %}这些试跑曾按 v1.0 规则核验，不计入上方排行榜。旧版运行器已停用；运行记录和轨迹仍可下载。{% else %}These runs were verified under v1.0 and are not ranked above. The original run records and traces are available to download; the v1.0 runner is retired.{% endif %}</p>
       {% if archive.size > 0 %}
         {% for run in archive %}{% include wfc-spatial-run.html run=run archived=true %}{% endfor %}
       {% else %}
@@ -113,6 +113,7 @@ path_length_m|Distance walked|已走距离|metres|How far the model walked. Turn
       <ul class="link-list" role="list">
         <li><a class="metric-link" href="#metric-coverage" aria-describedby="metric-help-coverage">{% if zh %}v2 每步探索房间数{% else %}v2 room visits per action{% endif %}</a></li>
         <li><a class="metric-link" href="#metric-exploration_coverage" aria-describedby="metric-help-exploration_coverage">{% if zh %}v1 探索比例{% else %}v1 exploration coverage{% endif %}</a></li>
+        <li><a href="{{ b }}llms-v1.txt">{% if zh %}v1 协议存档{% else %}v1 archived protocol{% endif %}</a></li>
         <li><a href="{{ b }}spec/schema.json">{% if zh %}v1 字段定义{% else %}v1 Schema{% endif %}</a></li>
         <li><a href="{{ b }}spec/official-splits.json">{% if zh %}v1 种子划分{% else %}v1 seed splits{% endif %}</a></li>
         <li><a href="{{ b }}spec/version.json">{% if zh %}v1 规则版本{% else %}v1 ruleset{% endif %}</a></li>

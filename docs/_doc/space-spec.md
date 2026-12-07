@@ -193,7 +193,7 @@ Y 向上，单位 = 米，相机沿 **−Z** 方向前进。站点间距 ≈ 22m
 | `docs/about.html`、`archive.html`、`tools.html`、`Portfolio.html` | web agent |
 | `_layouts/post.html`、`404.html`、`offline.html` | reader agent |
 | `tools.html` 数据行 | web agent（读 `_data/tools.yml`，只读） |
-| `.tooling/**` | **所有 agent 可写**（截图/脚本，不入库） |
+| 可复用 QA 脚本 | `scripts/site/`；一次性探针和截图留在系统 TEMP |
 
 **不要**修改 `_data/*`、`_config.yml`、旧 `css/*.css`、旧 `js/*.js`、子项目目录（CalcFlow / PhoLo / ...）。
 
@@ -201,16 +201,7 @@ Y 向上，单位 = 米，相机沿 **−Z** 方向前进。站点间距 ≈ 22m
 
 ## 9. 本地预览
 
-- 静态服务器：`http://127.0.0.1:8099` 服务 `docs/_site`，**已在后台运行**。
-- 文件保存后由后台 `jekyll build --watch` 自动重建，**2~4 秒**后刷新可见。
-- **禁止**自己运行 `jekyll build`（会与 watcher 抢写 `_site`）。保存后 `Start-Sleep -Seconds 4` 再截图。
-- 截图（Playwright 已装在 `.tooling/`）：
-
-```powershell
-cd D:\Data\OneDrive\KannmuSite
-node .tooling\shot.js "http://127.0.0.1:8099/" ".tooling\shots\home-01.png" 1600 1000 3500 0 0
-# 参数: url 输出路径 宽 高 等待ms 滚动Y 整页(0/1)
-```
+- 构建、预览与截图使用[站点预览指南](../../scripts/site/preview/README.md)，各工作树使用自己的系统 TEMP 输出目录和端口。
 
 - 必须**看图**验证，不能只看"没有报错"。默认 1600×1000；移动端用 420×900。
 

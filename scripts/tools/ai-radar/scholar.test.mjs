@@ -66,7 +66,7 @@ test('Benchmark collector skips Viewer for a metadata gate and propagates ungate
     if (fail && id === 'google/boolq') throw new Error('Viewer HTTP 503');
     return viewer(id);
   };
-  const collect = collectors['benchmark-data-audit'];
+  const collect = collectors['evaluation-dataset-audit'];
   const result = await collect({ getJson: getJson() });
   assert.deepEqual(result.rows.find(({ id }) => id === gated).cells, {
     benchmark: 'GPQA', license: 'mit', gate: 'auto', rows: null, configs: null, splits: null, split_rows: null,

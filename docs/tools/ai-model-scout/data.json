@@ -1,0 +1,6 @@
+---
+layout: none
+permalink: /tools/ai-model-scout/data.json
+sitemap: false
+---
+{{ site.data.ai_model_scout | jsonify }}

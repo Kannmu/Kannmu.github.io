@@ -16,7 +16,8 @@ Use `GET` to read a full JSON snapshot. No account, API key, or query parameters
 
 - [`/tools/catalog.json`]({{ '/tools/catalog.json' | relative_url }}) returns `groups` and `tools`. Each tool has an `id` and page `url`. Tools that publish data may include `resources.data`.
 - [`/games/catalog.json`]({{ '/games/catalog.json' | relative_url }}) returns `groups` and `games`. Use `localized_urls` for translated game pages when available.
-- [`/search.json`]({{ '/search.json' | relative_url }}) indexes articles, tools, games, and portfolio projects. Filter by `type` and `lang`, and group translations by `note`. Only article entries use `note` as the original article path.
+- [`/gyms/catalog.json`]({{ '/gyms/catalog.json' | relative_url }}) returns `groups` and `gyms`, with links to each gym's protocol and schema where available.
+- [`/search.json`]({{ '/search.json' | relative_url }}) indexes articles, tools, games, gyms, and portfolio projects. Filter by `type` and `lang`, and group translations by `note`. Only article entries use `note` as the original article path.
 - [`/tools/gguf-size-planner/data.json`]({{ '/tools/gguf-size-planner/data.json' | relative_url }}) returns GGUF file sizes and source links. Read `rows[].cells.total_bytes` for package size and `updated_at` for the snapshot time.
 - [`/about/profile.json`]({{ '/about/profile.json' | relative_url }}) returns the research profile, including `research_topics`, `publication_counts`, and `publications`.
 

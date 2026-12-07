@@ -16,7 +16,8 @@ ads: false
 
 - [`/tools/catalog.json`]({{ '/tools/catalog.json' | relative_url }}) 返回分组 `groups` 和工具列表 `tools`。每个工具都有 `id` 和页面地址 `url`。部分工具通过 `resources.data` 提供数据。
 - [`/games/catalog.json`]({{ '/games/catalog.json' | relative_url }}) 返回分组 `groups` 和游戏列表 `games`。有译文时，可从 `localized_urls` 获取对应页面地址。
-- [`/search.json`]({{ '/search.json' | relative_url }}) 收录文章、工具、游戏和作品。用 `type` 和 `lang` 筛选，用 `note` 归并不同语言版本。仅文章条目的 `note` 指向原文路径。
+- [`/gyms/catalog.json`]({{ '/gyms/catalog.json' | relative_url }}) 返回分组 `groups` 和训练场列表 `gyms`，并列出可用的训练场协议和字段定义。
+- [`/search.json`]({{ '/search.json' | relative_url }}) 收录文章、工具、游戏、训练场和作品。用 `type` 和 `lang` 筛选，用 `note` 归并不同语言版本。仅文章条目的 `note` 指向原文路径。
 - [`/tools/gguf-size-planner/data.json`]({{ '/tools/gguf-size-planner/data.json' | relative_url }}) 返回 GGUF 文件大小和来源链接。`rows[].cells.total_bytes` 是文件包总字节数，`updated_at` 是快照时间。
 - [`/about/profile.json`]({{ '/about/profile.json' | relative_url }}) 返回学术资料，包含研究主题 `research_topics`、论文计数 `publication_counts` 和论文列表 `publications`。
 

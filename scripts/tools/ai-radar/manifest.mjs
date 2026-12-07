@@ -2,7 +2,7 @@ const groups = {
   './models.mjs': ['model-license-trail', 'gguf-size-planner', 'browser-onnx-payload'],
   './services.mjs': ['ai-modality-map', 'ai-status-recovery'],
   './packaging.mjs': ['ai-sdk-release-gap', 'ai-wheel-coverage'],
-  './scholar.mjs': ['benchmark-data-audit', 'ai-review-visibility', 'ai-doi-metadata'],
+  './scholar.mjs': ['evaluation-dataset-audit', 'ai-review-visibility', 'ai-doi-metadata'],
 };
 
 const entries = Object.entries(groups).flatMap(([file, ids]) => ids.map((id) => [id, file]));

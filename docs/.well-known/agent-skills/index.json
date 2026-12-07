@@ -13,14 +13,14 @@
       "type": "skill-md",
       "description": "Compare public AI benchmarks, model capabilities, deployment sizes, licenses, and subscription or API prices.",
       "url": "./kannmu-ai-models/SKILL.md",
-      "digest": "sha256:c11b0fd22505333f18f8b0870b46a4f9e69248aec3566461efce943f13879773"
+      "digest": "sha256:916fe0e31079eaf11a15334d598529aa8909af59a56212f0080c27f55df2ceb4"
     },
     {
       "name": "kannmu-research-publishing",
       "type": "skill-md",
       "description": "Find journals, article processing charges, conference proceedings, DOI metadata, and retraction or correction notices.",
       "url": "./kannmu-research-publishing/SKILL.md",
-      "digest": "sha256:929b356e70ce8c9db53900dda7602cf004ad2e2ede4cc91a840f57ea9b78fc62"
+      "digest": "sha256:709ba5f1c84fece6b6c018cecbfc88be92283f0875ad7b573e542e13c23bf0a1"
     },
     {
       "name": "kannmu-travel-culture",

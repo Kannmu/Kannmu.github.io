@@ -275,6 +275,6 @@ HUD 右下加一个 148×92 的 `<canvas class="sp-map">`，用 2D context 画�
 3. 点击左侧楼层钮：900ms 内平滑到位。
 4. 控制台 0 error（允许 Jekyll 无关的 favicon 404）。
 5. 缩小到 420×900 或屏蔽 WebGL（`--disable-webgl`）：页面仍是可读文档。
-6. 截图存 `.tooling/shots/`，至少 3 张（顶部 / 中部 / 底部）交回报告。
+6. 截图存系统 TEMP 的任务目录，至少 3 张（顶部 / 中部 / 底部）交回报告；命令见[站点预览指南](../../scripts/site/preview/README.md)。
 
 **改动边界**：只写 A 节列出的 4 个文件（+ E9 的 minimap 样式写进 `pages.css` 会与 web agent 冲突 → minimap 的样式请用内联 `<style>` 写在 `space-hud.html` 里）。

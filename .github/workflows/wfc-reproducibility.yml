@@ -2,8 +2,8 @@ name: WFC-Spatial reproducibility
 on:
   push:
     paths:
-      - 'docs/benchmarks/wfc-spatial/**'
-      - 'scripts/benchmarks/**'
+      - 'docs/gyms/wfc-spatial/**'
+      - 'scripts/gyms/**'
       - '.github/workflows/wfc-reproducibility.yml'
   workflow_dispatch:
 permissions:
@@ -21,11 +21,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test scripts/benchmarks/*.test.mjs
-      - run: node scripts/benchmarks/leaderboard.mjs
+      - run: node --test scripts/gyms/wfc-spatial/*.test.mjs
+      - run: node scripts/gyms/wfc-spatial/leaderboard.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: python -m pip install playwright==1.62.0 pillow==11.0.0
       - run: python -m playwright install --with-deps chromium --only-shell
-      - run: python scripts/benchmarks/cross-platform.py
+      - run: python scripts/gyms/wfc-spatial/cross-platform.py

@@ -26,7 +26,9 @@ function fixture(t) {
   put(catalog, { groups: [{ id: 'data', name: '数据', en: 'Data', icon: 'chart', subgroups: [
     { id: 'general', name: '通用', en: 'General' }, { id: 'formats', name: '格式', en: 'Formats' },
   ] }], tools: [] });
-  const app = (id) => join(root, 'tool-workspace/apps', id);
+  put(join(root, 'docs/_data/route_aliases.json'), []);
+  put(join(root, 'docs/_routes.json'), { exclude: [] });
+  const app = (id) => join(root, 'local/tools', id);
   const web = (id) => join(root, 'docs/tools', id);
   const run = (args, expected = 0) => {
     const result = spawnSync(process.execPath, [cli, ...args], { cwd: root, encoding: 'utf8' });
@@ -55,6 +57,7 @@ test('scaffold and publish multiple native tools, keeping workspaces private', (
   assert.equal(JSON.parse(read(join(app('json-format'), 'tool.json'))).subgroup, 'formats');
   run(['publish', '--all'], 1); // Incomplete drafts are not public.
   assert.equal(existsSync(web('text-count')), false);
+  put(join(app('draft-only'), '_xiaohongshu', 'notes.md'), 'Do not publish this draft.');
   metadata('text-count', { legacy: ['/Old Text/dist/'] });
   metadata('json-format');
   put(join(app('text-count'), '.env.local'), 'PRIVATE_EXAMPLE=not-published');
@@ -99,6 +102,26 @@ test('scaffold and publish multiple native tools, keeping workspaces private', (
   assert.match(run(['check'], 1).stderr, /Outdated Cloudflare Pages redirects/);
   run(['redirects']);
   run(['check']);
+});
+
+test('route migrations generate edge and non-Cloudflare HTML redirects', t => {
+  const { root, run } = fixture(t);
+  put(join(root, 'docs/_data/route_aliases.json'), [
+    { from: '/old/', to: '/new/', pages: { '': 'en', 'wfc/zh/': 'zh-CN', 'wfc/runner.html': 'en' } },
+  ]);
+  const config = join(root, 'docs/_routes.json');
+  assert.match(run(['redirects'], 1).stderr, /Exclude \/old\//);
+  put(config, { exclude: ['/old', '/old/*'] });
+  run(['redirects']);
+  const edge = read(join(root, 'docs/_redirects'));
+  assert.ok(edge.includes('/old/wfc/zh/index.html /new/wfc/zh/ 301'));
+  assert.ok(edge.includes('/old/wfc/runner.html /new/wfc/runner.html 301'));
+  assert.ok(edge.endsWith('/old/* /new/:splat 301\n'));
+  const page = join(root, 'docs/legacy-routes/old_wfc_zh.html');
+  assert.match(read(page), /redirect_destination: \/new\/wfc\/zh\/\nlang: zh-CN\nsitemap: false/);
+  run(['check']);
+  put(page, read(page).replace('/new/', '/stale/'));
+  assert.match(run(['check'], 1).stderr, /Outdated site redirect/);
 });
 
 test('offline native builds include both languages and invalidate the worker after module edits', t => {

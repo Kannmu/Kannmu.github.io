@@ -15,6 +15,7 @@ The following resources need no account, registration, OAuth token, API key, or 
 
 - `GET https://kannmu.top/tools/catalog.json`
 - `GET https://kannmu.top/games/catalog.json`
+- `GET https://kannmu.top/gyms/catalog.json`
 - `GET https://kannmu.top/search.json`
 - `GET https://kannmu.top/about/profile.json`
 - `GET https://kannmu.top/tools/gguf-size-planner/data.json`

@@ -12,7 +12,7 @@
     <output id="copied" role="status"></output>
     <textarea id="manual" class="kt-field" hidden readonly rows="4" aria-label="{% if zh %}手动复制{% else %}Copy manually{% endif %}"></textarea>
 
-    <h3>{% if zh %}评测协议{% else %}Benchmark protocol{% endif %}</h3>
+    <h3>{% if zh %}训练场协议{% else %}Gym protocol{% endif %}</h3>
     <p>{% if zh %}六项挑战分别测试寻找地标、推算回程、画地图、看场景答题、跨楼层寻路和窄视野寻路。标准场有彩色线索，高难场采用素白外观。只比较同一档的成绩。{% else %}Six tasks test finding a landmark, working out the way back, drawing a map, answering questions about the scene, navigating between floors, and finding a goal with a narrower view. Standard rooms give color clues. Hard rooms are white. Compare runs only within the same tier.{% endif %}</p>
     <p>{% if zh %}脚本可重置环境、读取观测、执行动作和提交答案；挑战结束后可导出 JSON 或 JSONL 轨迹。{% else %}Scripts can reset the environment, read observations, take actions, and submit answers. After a challenge ends, they can export a JSON or JSONL trace.{% endif %}</p>
     <p class="developer-glossary">{% if zh %}<strong>SR</strong> 表示整项任务通过；<strong>SPL</strong> 是导航路径效率：最短成功路线为 1.00，失败为 0.00。百分比保留 1 位小数，比例保留 2 位。{% else %}<strong>SR</strong> means the whole task passed. <strong>SPL</strong> is navigation path efficiency: 1.00 is a shortest successful route and 0.00 is a failure. Percentages use 1 decimal; ratios use 2 decimals.{% endif %}</p>
@@ -32,7 +32,7 @@
   title = {WFC-Spatial},
   year = {2026},
   version = {2.0},
-  url = {https://kannmu.top/benchmarks/wfc-spatial/}
+  url = {{{ '/gyms/wfc-spatial/' | absolute_url }}}
 }</code></pre>
     </details>
   </div>

@@ -21,23 +21,20 @@ documents/*
 # .trae/*
 # *trae*
 
-# local tooling (playwright + review screenshots), not part of the site
-.tooling/
+# Non-published source by category; release staging is scoped under local/.stage/.
+/local/
 
-# Standalone tools: keep sources, dependencies, secrets and staging local.
+# Kept ignored during migration so other worktrees never stage private files.
+/.tooling/
 /tool-workspace/
 /kannmu-remote/
 *limitations.txt
 
-# LiveCrop training, research and paper sources are local. Keep release checks.
+# Legacy private paths; recurring LiveCrop checks stay in Git.
 /scripts/tools/livecrop/*
 !/scripts/tools/livecrop/*.test.mjs
 !/scripts/tools/livecrop/parity.json
-
-# Local Xiaohongshu drafts beside each tool, never published with the site.
 /docs/tools/*/_xiaohongshu/
-
-# Generated visual QA screenshots; keep the harness and its instructions.
 /docs/_preview/out/
 
 # Local originals for the optimized GenPlant WebP illustrations.

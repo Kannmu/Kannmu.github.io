@@ -12,7 +12,8 @@ on:
   push:
     branches: [master, main]
     paths:
-      - "docs/_scripts/sync_academic.py"
+      - "scripts/site/about/sync_academic.py"
+      - ".github/workflows/sync-academic.yml"
 
 permissions:
   contents: write
@@ -40,8 +41,7 @@ jobs:
         run: pip install --quiet pyyaml
 
       - name: Sync from ORCID + Crossref
-        working-directory: docs
-        run: python _scripts/sync_academic.py
+        run: python scripts/site/about/sync_academic.py
 
       - name: Commit changes if the record moved
         run: |

@@ -14,7 +14,7 @@
       { "id": "camera-gear", "name": "摄影器材", "en": "Camera Gear" }
     ] },
     { "id": "data", "name": "AI 模型与服务", "en": "AI Models & Services", "icon": "sparkles", "subgroups": [
-      { "id": "model-discovery", "name": "模型发现与评测", "en": "Model Discovery & Benchmarks" },
+      { "id": "model-discovery", "name": "模型发现与评测", "en": "Model Discovery & Evaluation" },
       { "id": "model-deployment", "name": "模型部署与许可", "en": "Model Deployment & Licensing" },
       { "id": "pricing-usage", "name": "订阅价格与用量", "en": "Pricing & Usage" },
       { "id": "service-tracking", "name": "服务状态与条款", "en": "Service Status & Policies" }
@@ -74,7 +74,7 @@
       "machine": { "summary": "Compare official Gemini web prices, Claude and ChatGPT App Store listings, and published web reference prices. Includes original currencies and dated price history.", "context": "llms.txt", "data": "data.json", "overview": "summary.json" }
     },
     {
-      "id": "ai-benchmark", "name": "AI Benchmark Scout", "group": "data", "subgroup": "model-discovery", "category": "AI 模型对比", "mark": "AB",
+      "id": "ai-model-scout", "name": "AI Model Scout", "group": "data", "subgroup": "model-discovery", "category": "AI 模型对比", "mark": "AB",
       "description": "用真实榜单和 API 价格比较 AI 模型：谁更会写作，谁更会写代码，哪个在预算内更划算。",
       "tags": ["AI benchmark", "LLM leaderboard", "Arena", "coding", "creative writing", "API pricing"], "access": "无需账号",
       "machine": { "summary": "Compare creative writing, coding and estimated API cost using dated benchmark snapshots.", "context": "llms.txt", "data": "data.json", "overview": "summary.json" }
@@ -135,7 +135,7 @@
       "machine": { "summary": "Wheel platform, CPU architecture and Python/ABI tags in the latest stable PyPI releases for selected AI packages.", "context": "llms.txt", "data": "data.json" }
     },
     {
-      "id": "benchmark-data-audit", "name": "Benchmark Dataset Audit", "group": "research", "subgroup": "research-data", "category": "评测集元数据", "mark": "BD",
+      "id": "evaluation-dataset-audit", "name": "Evaluation Dataset Audit", "group": "research", "subgroup": "research-data", "category": "评测集元数据", "mark": "BD",
       "description": "对比公开评测集声明的许可证、访问门槛和拆分规模。",
       "tags": ["Benchmark", "Hugging Face", "Dataset Viewer", "License", "评测集", "数据拆分"], "access": "无需账号",
       "machine": { "summary": "Declared benchmark dataset licenses and access gates from Hugging Face Hub, with available Dataset Viewer split row counts.", "context": "llms.txt", "data": "data.json" }

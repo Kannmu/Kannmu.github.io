@@ -16,9 +16,9 @@ Use the linked pages for original text, dates, methodology and limitations. Engl
 - [Kannmu Dial]({{ '/tools/kannmu-dial/' | absolute_url }}): Spin a local decision wheel or paste your own choices. [物理手感决策盘]({{ '/tools/kannmu-dial/zh/' | absolute_url }}).
 - [Kannmu Skylight]({{ '/tools/kannmu-skylight/' | absolute_url }}): Watch sunlight move through a procedural architectural space or set a focus session. [素光窗]({{ '/tools/kannmu-skylight/zh/' | absolute_url }}).
 - [Kannmu Vector]({{ '/tools/kannmu-vector/' | absolute_url }}): Draw and edit vector paths locally, then export your artwork. [极速矢量绘板]({{ '/tools/kannmu-vector/zh/' | absolute_url }}).
-- [Benchmarks]({{ '/benchmarks/' | absolute_url }}): Reproducible AI evaluation environments. [中文]({{ '/zh/benchmarks/' | absolute_url }}).
-{% for bench in site.data.benchmarks.benchmarks -%}
-- [{{ bench.copy.name }}]({{ '/benchmarks/' | append: bench.id | append: '/' | absolute_url }}): {{ bench.machine.summary }}
+- [Gyms]({{ '/gyms/' | absolute_url }}): Reproducible AI evaluation environments. [中文]({{ '/zh/gyms/' | absolute_url }}).
+{% for gym in site.data.gyms.gyms -%}
+- [{{ gym.copy.name }}]({{ '/gyms/' | append: gym.id | append: '/' | absolute_url }}): {{ gym.machine.summary }}
 {% endfor -%}
 - [Browser games]({{ '/games/' | absolute_url }}): Explore sandboxes, simulations and word games. [游戏目录]({{ '/zh/games/' | absolute_url }}).
 - [Infinite Castle]({{ '/games/infinite-castle/' | absolute_url }}): A first-person browser game with lantern-lit timber halls, suspended bridges, and a seeded 3D castle that extends horizontally and vertically. [无限城]({{ '/games/infinite-castle/zh/' | absolute_url }}).
@@ -38,9 +38,9 @@ Use the linked pages for original text, dates, methodology and limitations. Engl
 
 - [Research profile JSON]({{ '/about/profile.json' | absolute_url }}): Bilingual biography, research projects, education, publications with DOIs, and patent counts.
 - [Catalog JSON]({{ site.tool_catalog_path | absolute_url }}): Stable tool IDs, two-level categories, per-tool update timestamps, canonical URLs and bilingual summaries.
-- [Benchmarks catalog JSON]({{ '/benchmarks/catalog.json' | absolute_url }}): Versioned evaluation environment entries.
-{% for bench in site.data.benchmarks.benchmarks -%}
-- [{{ bench.copy.name }} protocol]({{ '/benchmarks/' | append: bench.id | append: '/' | append: bench.machine.context | absolute_url }}): Schemas, seeds, scoring and reproducibility.
+- [Gyms catalog JSON]({{ site.gym_catalog_path | absolute_url }}): Versioned evaluation environment entries.
+{% for gym in site.data.gyms.gyms -%}
+- [{{ gym.copy.name }} protocol]({{ '/gyms/' | append: gym.id | append: '/' | append: gym.machine.context | absolute_url }}): Schemas, seeds, scoring and reproducibility.
 {% endfor -%}
 - [Games catalog JSON]({{ site.game_catalog_path | absolute_url }}): Game IDs, categories, playable URLs and bilingual summaries.
 - [Data downloads]({{ '/tools/datasets/' | absolute_url }}): Published data snapshots and their citation guides. [中文版]({{ '/zh/tools/datasets/' | absolute_url }}).

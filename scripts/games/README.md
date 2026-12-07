@@ -16,8 +16,8 @@
 
 ## 预览、验证与发布
 
-- 从仓库根目录构建 Jekyll。需要 HTTP 预览时，用 `python -u -B scripts/serve-site.py <构建目录> --port 0` 启动回环服务，使用命令打印的实际端口。重新构建后刷新页面。
-- 验证游戏目录与双语入口、共享布局和资源路径。改动受内容指纹保护的资源时，用 `python -B scripts/asset-versions.py --write` 更新指纹，再运行 `python -B scripts/asset-versions.py` 核对。涉及打包或生成资源时，按游戏 README 重建和校验。
+- 从仓库根目录构建 Jekyll。需要 HTTP 预览时，用 `python -u -B scripts/site/preview/serve-site.py <构建目录> --port 0` 启动回环服务，使用命令打印的实际端口。重新构建后刷新页面。
+- 验证游戏目录与双语入口、共享布局和资源路径。改动受内容指纹保护的资源时，用 `python -B scripts/site/release/asset-versions.py --write` 更新指纹，再运行 `python -B scripts/site/release/asset-versions.py` 核对。涉及打包或生成资源时，按游戏 README 重建和校验。
 - 运行受影响的确定性引擎测试与浏览器冒烟测试。GPU 首帧、截图和性能检查在有已知图形后端的环境执行，比较时固定视口、分辨率、场景、相机与 GPU 适配器。专项命令见该游戏 README。
 - **浏览器验收：** 新游戏必须在桌面和窄屏预览英中页面，核对站点菜单的字体、间距、控件、颜色、焦点和图标，验证语言切换和返回目录，使用键盘走一遍进入、暂停和退出。适用时检查触屏和深浅主题。维护时重验受影响的项目。
-- 暂存新增文件并构建站点后，运行 `python -B scripts/check-site.py <构建目录> --new-since origin/master`（需要 PyYAML）。站点 CI 检查新游戏的维护 README、双语路由、目录登记、共用布局和样式。确认维护 README 不进入站点产物，再按 [Git 工作流](../../.agents/guides/git-workflow.md)交付。
+- 暂存新增文件并构建站点后，运行 `python -B scripts/site/release/check-site.py <构建目录> --new-since origin/master`（需要 PyYAML）。站点 CI 检查新游戏的维护 README、双语路由、目录登记、共用布局和样式。确认维护 README 不进入站点产物，再按 [Git 工作流](../../.agents/guides/git-workflow.md)交付。

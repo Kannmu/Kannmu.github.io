@@ -2,9 +2,9 @@
 """Offline release QA for the built bilingual travel and culture tools.
 
 From the repo root, after the GitHub Pages-compatible Jekyll build:
-  python -B scripts/check-site.py .tooling/china-life-qa/site
-  python -B scripts/tools/china-life-data/smoke.py --site .tooling/china-life-qa/site \
-    --screenshots .tooling/china-life-qa/screens
+  python -B scripts/site/release/check-site.py "<temp>/china-life-qa/site"
+  python -B scripts/tools/china-life-data/smoke.py --site "<temp>/china-life-qa/site" \
+    --screenshots "<temp>/china-life-qa/screens"
 Use --url http://127.0.0.1:4000 to reuse a server, or --tool ID to check one tool.
 Requires Python Playwright and the system Chrome channel (no browser download).
 """

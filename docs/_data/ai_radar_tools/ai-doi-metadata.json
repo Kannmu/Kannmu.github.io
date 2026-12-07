@@ -12,7 +12,7 @@
     { "key": "references_pct", "type": "number" }
   ],
   "filters": [],
-  "related": ["ai-review-visibility", "benchmark-data-audit", "model-license-trail"],
+  "related": ["ai-review-visibility", "evaluation-dataset-audit", "model-license-trail"],
   "en": {
     "title": "AI DOI Metadata Coverage",
     "description": "Compare how often selected AI journals report ORCID, ROR, licenses, and references in Crossref.",

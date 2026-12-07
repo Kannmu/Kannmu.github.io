@@ -139,10 +139,9 @@ Modifiers that remain valid: `.sp-btn--solid`, `.sp-link`, `.sp-chip`, `.sp-pub`
 | `docs/index.html` | **home-content** | 7 stations of copy + markup |
 | `assets/space/js/viz.js`, `assets/space/css/viz.css` | **viz-engineer** | charts / diagrams |
 | `docs/about.html archive.html tools.html Portfolio.html 404.html offline.html`, `_layouts/post.html page.html`, `assets/space/css/pages.css prose.css` | **pages-architect** | wave 2 |
-| `.tooling/qa/**` | **qa-auditor** | harness + reports |
-| `.tooling/v3-shot.js` | **lead** | shared screenshot tool |
+| 可复用 QA 脚本 | **qa-auditor** | `scripts/site/`；一次性探针和报告放系统 TEMP |
 
-Never edit a file you do not own. Never run `jekyll build` (a watcher owns `_site`).
+Never edit a file you do not own. Build and preview in an isolated task worktree.
 
 ---
 
@@ -249,16 +248,7 @@ Bad: “I study…”
 
 ## 7. Workflow (verified)
 
-- Static build watcher **is already running**: saving a source file rebuilds `_site` in ~3 s.
-  Never run `jekyll build` yourself.
-- Preview: **http://127.0.0.1:8099/** (`docs/_site`), served by a background server.
-- Screenshots (Chrome via playwright-core in `.tooling/`):
-  ```powershell
-  cd D:\Data\OneDrive\KannmuSite
-  node .tooling\v3-shot.js --out=.tooling\v3\shots\NAME --stations=0-6 --w=1600 --h=1000 --wait=2200
-  node .tooling\v3-shot.js --out=.tooling\v3\shots\NAME-m --stations=0-6 --w=420 --h=900 --wait=1600
-  ```
-  Use `--lang=en` for the English pass. Read `_report.json` for panels/console/overflow.
+- Use the [current site preview guide](../../scripts/site/preview/README.md) to build, serve and capture both locales on desktop and mobile. Use a task-specific system TEMP directory and port.
 - **Look at the PNGs with the read_image tool.** “No console error” is not proof. Check:
   no overlap, nothing clipped at the frame edge, text ≥ 19px, contrast, and that the 3D never
   covers a panel.

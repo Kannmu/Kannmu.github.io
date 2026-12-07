@@ -63,7 +63,7 @@ deepseek-prices:
   zh:
     name: DeepSeek V4.1 Flash 1017 比价
     purpose: API 与订阅比价
-ai-benchmark:
+ai-model-scout:
   purpose: AI model comparison
   description: Compare how AI models write and code, and how much they cost to use.
   access: No account required
@@ -152,8 +152,8 @@ ai-wheel-coverage:
     purpose: 软件包平台覆盖
     description: 查最新版 AI 软件包有没有适合你的系统和 Python 版本的安装包。
     access: 无需账号
-benchmark-data-audit:
-  name: Benchmark Dataset Audit
+evaluation-dataset-audit:
+  name: Evaluation Dataset Audit
   purpose: Dataset details
   description: See who can download a dataset, what its license allows, and how many examples are in each part.
   access: No account required

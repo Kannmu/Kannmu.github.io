@@ -46,7 +46,7 @@ python -B -m unittest discover -s scripts/tools/met-chinese-art -p 'test_*.py'
 node scripts/tools/cli.mjs check
 ```
 
-本地浏览器选测：Jekyll 构建到 `.tooling/china-life-qa/site` 后，使用系统 Chrome 和 Python Playwright 运行 `python -B scripts/tools/china-life-data/smoke.py --site .tooling/china-life-qa/site`。
+本地浏览器选测：把 Jekyll 构建输出到系统 TEMP 下的独立任务目录，然后用系统 Chrome 和 Python Playwright 运行 `python -B scripts/tools/china-life-data/smoke.py --site <构建目录>`。
 
 ## 引用与维护
 

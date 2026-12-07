@@ -13,7 +13,7 @@ description: Compare public AI benchmarks, model capabilities, deployment sizes,
 
 Check whether the question is about ratings, capability, artifact size, licensing or actual billing. These sources answer different questions; never infer a model license or cost from a benchmark.
 
-- [Benchmark Scout: writing/coding ratings and default task cost](https://kannmu.top/tools/ai-benchmark/llms.txt)
+- [Benchmark Scout: writing/coding ratings and default task cost](https://kannmu.top/tools/ai-model-scout/llms.txt)
 - [Modality Map: route input/output and listed capabilities](https://kannmu.top/tools/ai-modality-map/llms.txt)
 - [License Trail: linked base-model license and gates](https://kannmu.top/tools/model-license-trail/llms.txt)
 - [GGUF Size Planner: download totals and shards](https://kannmu.top/tools/gguf-size-planner/llms.txt)

@@ -1,5 +1,7 @@
 # QA / audit — spatial rebuild of kannmu.top
 
+Historical audit (2026-10-29). Paths and commands below describe that snapshot, not the current workspace. Use the [current preview guide](../../scripts/site/preview/README.md) for new QA.
+
 **Auditor:** qa-audit (read-only)
 **Build audited:** `docs/_site` newest `index.html` mtime **2026-10-29 22:59:49 +08:00**, re-verified against **23:13:15** (and again at 23:17) — the site was being rebuilt by other agents throughout. `.tooling/qa-confirm.js` on the 23:13 build reproduces the same table: all 25 URLs 200, same 3 error-bearing routes, GenPlant still dead.
 **Server:** http://127.0.0.1:8099 (Windows filesystem, case-insensitive)

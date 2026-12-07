@@ -275,7 +275,7 @@ async function collectDoiMetadata({ getJson }) {
 }
 
 export const collectors = {
-  'benchmark-data-audit': collectBenchmarks,
+  'evaluation-dataset-audit': collectBenchmarks,
   'ai-review-visibility': collectConferenceLinks,
   'ai-doi-metadata': collectDoiMetadata,
 };

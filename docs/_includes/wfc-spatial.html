@@ -1,6 +1,6 @@
 {% assign zh = false %}
 {% if page.lang == 'zh-CN' %}{% assign zh = true %}{% endif %}
-{% assign b = '/benchmarks/wfc-spatial/' | relative_url %}
+{% assign b = '/gyms/wfc-spatial/' | relative_url %}
 {% assign icons = '/tools/shared/icons.svg' | relative_url | append: '?v=7' %}
 <header class="lab-title">
   <div>
@@ -24,7 +24,7 @@
         <p><strong>{% if zh %}无法显示实时 3D 画面{% else %}Live 3D view unavailable{% endif %}</strong></p>
         <p>{% if zh %}请用支持 WebGL2 的浏览器，或开启硬件加速后重试。不用 3D 也可以看示例路线和得分。{% else %}Open this page in a WebGL2-capable browser or enable hardware acceleration and try again. You can still explore an example route and its scores without 3D.{% endif %}</p>
         <p class="camera-state">{% if zh %}若在无显示器的测试环境中运行，可在 Playwright Chromium 中启用 ANGLE SwiftShader。{% else %}For headless testing, enable ANGLE SwiftShader in Playwright Chromium.{% endif %}</p>
-      <button type="button" class="kt-button" id="example-replay" data-replay-url="{{ b }}results/sol-xhigh-pilot-20261206.jsonl" data-replay-index="0"><svg aria-hidden="true"><use href="{{ icons }}#play"></use></svg>{% if zh %}打开示例回放{% else %}Open example replay{% endif %}</button>
+      <button type="button" class="kt-button" id="example-replay" data-replay-url="{{ b }}examples/trace-v2.json" data-replay-index="0"><svg aria-hidden="true"><use href="{{ icons }}#play"></use></svg>{% if zh %}打开示例回放{% else %}Open example replay{% endif %}</button>
       </div>
     </div>
     <div class="camera-controls wfc-interactive">

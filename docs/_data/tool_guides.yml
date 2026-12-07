@@ -176,7 +176,7 @@ ai-prices:
       - 选服务、档位和平台，再选同一个账期，比如都按月比较。
       - 用「换算币种」把价格换成同一种货币。没注明账期的「商店标价」只显示当地货币。
 
-ai-benchmark:
+ai-model-scout:
   en:
     intro: Find an AI model that does your work without costing too much.
     steps:
@@ -444,7 +444,7 @@ ai-wheel-coverage:
     steps:
       - 找到软件包，核对操作系统、处理器架构和 Python 标签。
 
-benchmark-data-audit:
+evaluation-dataset-audit:
   en:
     intro: Check how a benchmark dataset is shared and how many examples are reported per split.
     steps:
