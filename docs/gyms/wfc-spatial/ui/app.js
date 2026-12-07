@@ -1,488 +1,86 @@
-import { installAPI } from '../gym/api.js';
-import { CHANNELS, DEFAULT_CONFIG, DEFAULT_CURRICULUM, normalizeConfig } from '../gym/contract.js';
-import { REWARD_PRESETS } from '../gym/reward.js';
-import { createCopyFeedback } from '../../../tools/shared/copy-feedback.mjs';
-import { $, angleName, format, msg, t } from './i18n.js';
-import { humanControls } from './human-controls.js';
-import { telemetryPanel } from './telemetry-panel.js';
-import { replayUI } from './replay-ui.js';
+import {$,zh,t,msg,num,localize} from './i18n.js';
+import {controls} from './controls.js';
+import {inspector} from './inspector.js';
 
-const noReadback = Object.freeze({ observe: false });
-const humanStep = Object.freeze({ observe: false, realtime: true });
-const trainerInterval = 100;
-
-const makePreset = (grid, topology, geometry, visual) => ({
-  ...DEFAULT_CURRICULUM, grid,
-  topology: { ...DEFAULT_CURRICULUM.topology, ...topology },
-  geometry: { ...DEFAULT_CURRICULUM.geometry, ...geometry },
-  visual: { ...DEFAULT_CURRICULUM.visual, ...visual },
-});
-function presets() {
-  return {
-    bright: makePreset([4, 4, 1], { loop_ratio: .65, dead_end_ratio: .08, atrium_ratio: 0 },
-      { occlusion_density: .05, partition_density: .05 }, { aliasing: 0, landmark_density: .7, light_azimuth: 30 }),
-    standard: structuredClone(DEFAULT_CURRICULUM),
-    white: makePreset([7, 7, 3], { dead_end_ratio: .36, atrium_ratio: .12 },
-      { occlusion_density: .65, partition_density: .62 }, { aliasing: 1, landmark_density: .20 }),
-    atrium: makePreset([10, 10, 4], { loop_ratio: .58, dead_end_ratio: .46, atrium_ratio: .38, vertical_connectivity: .85 },
-      { occlusion_density: .60, partition_density: .65 }, { aliasing: .35, landmark_density: .36 }),
-  };
+// The localized route supplies only metadata and a base URL. The two routes
+// mount the exact same markup and runtime, even on a plain HTTP file server.
+async function mountShell(){
+ if($('atelier'))return;
+ const shell=new URL('../index.html',import.meta.url);
+ shell.search=new URL(import.meta.url).search; // Fetch the DOM for the same published module graph.
+ const response=await fetch(shell);if(!response.ok)throw Error(`HTTP ${response.status}`);
+ const source=new DOMParser().parseFromString(await response.text(),'text/html');
+ for(const id of ['atelier','inspector']){const node=source.getElementById(id);if(!node)throw Error('Missing shared page structure');document.body.append(document.importNode(node,true));}
 }
-
-const taskOptions = {
-  goal_navigation: [['single', 'Single target', '单目标'], ['ordered', 'Ordered targets', '顺序目标'], ['atrium', 'Atrium navigation', '中庭导航']],
-  spatial_memory_return: [['return', 'Return', '返回'], ['estimate', 'Estimate', '估计']],
-  visual_relocalization: [['estimate', 'Estimate', '估计'], ['return', 'Return', '返回']],
-};
-
-function mount(studio) {
-  const canvas = $('view');
-  const worldPresets = presets();
-  const configUI = makeConfigUI(worldPresets);
-  const copy = createCopyFeedback({ field: $('copy-text'), status: $('copy-status'), reveal: $('copy-manual'),
-    copied: msg('copied'), manual: msg('manual'), clearAfter: 2400 });
-  let api, env, ready = false, inLocalCall = 0;
-  let frame = null, frameRequest = null, trainerTimer = null;
-  let sceneDirty = true, trainerDirty = true, trainerLast = -Infinity;
-  let webglFailed = false, screenVisible = true, trainerVisible = true;
-  let traceLength = 0, lastPrompt = '', activeConfig = null;
-  let phase, angleKey;
-
-  function locally(fn) {
-    inLocalCall++;
-    try { return fn(); } finally { inLocalCall--; }
-  }
-  function report(message = '', error) {
-    const detail = error instanceof Error ? error.message : '';
-    $('studio-error').textContent = detail && !document.documentElement.lang.startsWith('zh') && detail !== message
-      ? `${message} ${detail}` : message;
-  }
-  const terminal = () => !!(frame?.terminated || frame?.truncated);
-  const live = () => ready && !replay.active() && !terminal();
-  const humanMode = () => $('controller').value === 'human';
-  function setPhase(key) {
-    if (phase === key) return;
-    phase = key;
-    $('studio-phase').textContent = msg(key);
-  }
-  function sync() {
-    const playing = replay.active();
-    const man = humanMode();
-    const ended = terminal();
-    $('human-panel').hidden = !man || playing;
-    $('human-buttons').disabled = !live() || !man || webglFailed;
-    $('beacon').disabled = !frame?.observation?.beacons_remaining;
-    $('agent-controls').hidden = man || playing;
-    $('agent-controls').querySelector('button').disabled = !live();
-    $('answer-controls').hidden = !ready || playing || !frame?.observation?.task_prompt?.answer_format?.startsWith('{');
-    $('answer-controls').querySelector('button').disabled = !live();
-    $('controller').disabled = playing;
-    $('review-run').disabled = !ready || playing || !traceLength;
-    $('trace-file').disabled = $('export-json').disabled = $('export-jsonl').disabled = !ready;
-    setPhase(!ready ? 'unavailable' : playing ? 'replay' : frame?.truncated ? 'limit' : ended ? 'complete' : 'ready');
-  }
-
-  function request() {
-    if (!document.hidden && frameRequest === null) frameRequest = requestAnimationFrame(draw);
-  }
-  function redraw({ immediate = false, view = true } = {}) {
-    sceneDirty ||= view;
-    trainerDirty = true;
-    if (immediate) trainerLast = -Infinity;
-    request();
-  }
-  function draw(now) {
-    frameRequest = null;
-    if (!ready || document.hidden) return;
-    const playback = replay.tick(now);
-    const moving = human.tick(now);
-    // Physics and API events only invalidate the canvas. One WebGL draw per display frame.
-    if (sceneDirty && screenVisible && !webglFailed) {
-      sceneDirty = false;
-      try {
-        env.render(canvas, $('sensor-view').value, Number($('camera-angle').value));
-        canvas.hidden = false;
-        $('view-message').hidden = true;
-      } catch (error) { graphicsError(error); }
-    }
-    if (trainerDirty && trainerVisible && $('telemetry-panel').open) {
-      if (now - trainerLast >= trainerInterval) {
-        trainerLast = now;
-        trainerDirty = false;
-        try { panel.render(env.inspect(), { yawOffset: Number($('camera-angle').value), aspect: canvas.width / canvas.height }); } catch (error) { report(msg('actionError'), error); }
-      } else if (trainerTimer === null) {
-        trainerTimer = setTimeout(() => { trainerTimer = null; request(); }, trainerInterval - (now - trainerLast));
-      }
-    }
-    if (moving || playback) request();
-  }
-
-  function accept(result, change = {}) {
-    if (!result?.observation) return;
-    frame = result;
-    const obs = frame.observation;
-    const prompt = obs.task_prompt;
-    const text = t(prompt?.text, prompt?.text_zh ?? prompt?.text) ?? '';
-    const hint = prompt?.answer_format?.startsWith('{') ? t(`Answer format: ${prompt.answer_format}`, `答案格式：${prompt.answer_format}`) : '';
-    if (text !== lastPrompt || change.reset) {
-      $('task-prompt').textContent = text;
-      $('answer').value = '';
-      const questions = $('answer-questions');
-      questions.hidden = !prompt?.questions?.length;
-      questions.replaceChildren(...(prompt?.questions ?? []).map(question => {
-        const item = document.createElement('li');
-        item.textContent = t(question.text, question.text_zh ?? question.text);
-        return item;
-      }));
-      lastPrompt = text;
-    }
-    if ($('answer-hint').textContent !== hint) $('answer-hint').textContent = hint;
-    if (change.reset) {
-      traceLength = 0;
-      panel.reset(result);
-      activeConfig = env.config;
-      showAngles(activeConfig);
-    } else if (change.stepped) {
-      traceLength++;
-      panel.record(result);
-    }
-    const scanAngles = obs.multi_cam?.map(image => image.yaw_offset_deg) ??
-      result.telemetry?.perception?.views?.map(view => view.yaw_offset_deg) ?? [];
-    const renderConfig = change.config ?? activeConfig;
-    if (renderConfig) showAngles(renderConfig, scanAngles);
-    if (terminal()) human.clear({ release: true });
-    sync();
-    redraw({ immediate: change.reset || terminal() || change.immediate });
-  }
-  function step(input, opts = noReadback, failure = 'actionError') {
-    if (!live()) return;
-    try {
-      const result = locally(() => api.step(input, opts));
-      accept(result, { stepped: true });
-      if ($('studio-error').textContent) report();
-    } catch (error) {
-      human.clear({ release: true });
-      report(msg(failure), error);
-    }
-  }
-  function showAngles(config, scan = []) {
-    const angles = [...new Set([0, ...config.camera_angles, ...scan])];
-    const key = angles.join(',');
-    if (angleKey === key) return;
-    angleKey = key;
-    const control = $('camera-angle'), value = control.value;
-    control.replaceChildren(...angles.map(angle => new Option(angleName(angle), String(angle))));
-    control.value = angles.includes(Number(value)) ? value : '0';
-  }
-
-  const panel = telemetryPanel(studio, () => redraw({ immediate: true, view: false }));
-  const human = humanControls({ canvas, lockButton: $('pointer-lock'), crosshair: $('crosshair'),
-    moveButtons: [...studio.querySelectorAll('[data-move]')], enabled: () => live() && humanMode() && !webglFailed,
-    wake: request, advance: action => step(action, humanStep), command: action => step(action), report });
-  let replay;
-  function boot() {
-    const controller = installAPI({ canvas, config: configUI.value() });
-    ({ api, env } = controller);
-    replay = replayUI({ api, locally, request, ready: () => ready, onChange: sync, report,
-      update(trace, cursor, result) {
-        human.clear({ release: true });
-        panel.replay(trace, cursor, result);
-        accept(result, {config: trace.config});
-      },
-      finish({ trace, cursor, result }, takeOver) {
-        activeConfig = env.config;
-        showAngles(activeConfig);
-        panel.replay(trace, cursor, result);
-        traceLength = cursor;
-        if (takeOver) {
-          $('controller').value = 'human';
-          configUI.set(activeConfig);
-        }
-        accept(result, { immediate: true });
-        if (takeOver && !canvas.hidden) canvas.focus(); else $('review-run').focus();
-      },
-    });
-    const initial = locally(() => api.reset({}, noReadback));
-    ready = true;
-    $('view-tools').disabled = $('config-tools').disabled = false;
-    accept(initial, { reset: true });
-    api.subscribe(({ type, result }) => {
-      if (!ready || inLocalCall) return;
-      if (type === 'configure' || type === 'config') { configUI.set(result); return; }
-      const leftReplay = replay.active();
-      if (leftReplay) replay.clear(msg('external'));
-      if (type === 'step' && !leftReplay) accept(result, { stepped: true });
-      else if (type === 'reset' || type === 'load') {
-        human.clear({ release: true });
-        accept(result, { reset: true });
-        configUI.set(activeConfig);
-      } else if (type === 'replay' || (type === 'step' && leftReplay)) {
-        const trace = api.exportTrace();
-        traceLength = trace.steps.length;
-        activeConfig = env.config;
-        configUI.set(activeConfig);
-        showAngles(activeConfig);
-        panel.replay(trace, traceLength, result);
-        accept(result, { immediate: true });
-      }
-    });
-  }
-
-  function graphicsError(error) {
-    webglFailed = true;
-    human.clear({ release: true });
-    canvas.hidden = true;
-    $('view-message').hidden = false;
-    $('view-message').textContent = msg('graphicsError');
-    if (error) console.warn('WFC-Spatial canvas:', error);
-    sync();
-  }
-  canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); graphicsError(); });
-  canvas.addEventListener('webglcontextrestored', () => {
-    env.releaseRenderer?.(canvas);
-    webglFailed = false;
-    sync(); redraw({ immediate: true });
-  });
-  $('controller').addEventListener('change', () => { human.clear({ release: true }); report(); sync(); });
-  for (const id of ['sensor-view', 'camera-angle']) $(id).addEventListener('change', () => {
-    sceneDirty = true; request();
-  });
-  $('beacon').addEventListener('click', () => step({ type: 'PLACE_BEACON' }));
-  $('stop').addEventListener('click', () => step({ type: 'STOP' }));
-  for (const [form, field, kind] of [['agent-controls', 'agent-action', 'actionError'], ['answer-controls', 'answer', 'answerError']]) {
-    $(form).addEventListener('submit', event => {
-      event.preventDefault();
-      let value;
-      try { value = JSON.parse($(field).value); }
-      catch { report(msg('invalidJSON')); $(field).focus(); return; }
-      if (field === 'answer') {
-        if (!value || Array.isArray(value) || typeof value !== 'object') { report(msg('jsonObject')); $(field).focus(); return; }
-        step({ type: 'SUBMIT', answer: value }, noReadback, kind);
-      } else step(value, noReadback, kind);
-    });
-  }
-  $('telemetry-panel').addEventListener('toggle', () => { if ($('telemetry-panel').open) redraw({ immediate: true, view: false }); });
-
-  function reset(config) {
-    human.clear({ release: true });
-    const result = locally(() => { api.configure(config); return api.reset({}, noReadback); });
-    if (replay.active()) replay.clear();
-    report();
-    accept(result, { reset: true });
-    configUI.set(activeConfig);
-  }
-  $('setup').addEventListener('submit', event => {
-    event.preventDefault();
-    if (!ready) return;
-    try { reset(configUI.value()); } catch (error) { report(msg('configError'), error); }
-  });
-  $('reset-run').addEventListener('click', () => {
-    if (!ready) return;
-    try { reset(activeConfig); } catch (error) { report(msg('configError'), error); }
-  });
-  $('setup').addEventListener('input', () => copy.reset());
-  for (const button of studio.querySelectorAll('[data-copy]')) button.addEventListener('click', () => {
-    if (!$('setup').reportValidity()) return;
-    try { void copy.copy(configSnippet(button.dataset.copy, configUI.value())); }
-    catch (error) { report(msg('configError'), error); }
-  });
-
-  function visibility(target, change) {
-    if ('oncontentvisibilityautostatechange' in target) {
-      target.addEventListener('contentvisibilityautostatechange', event => change(!event.skipped));
-    } else if ('IntersectionObserver' in window) {
-      new IntersectionObserver(([entry]) => change(entry.isIntersecting), { rootMargin: '160px' }).observe(target);
-    }
-  }
-  visibility($('screen'), visible => { screenVisible = visible; if (visible) request(); });
-  visibility($('telemetry-body'), visible => { trainerVisible = visible; if (visible) request(); });
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      if (frameRequest !== null) cancelAnimationFrame(frameRequest);
-      frameRequest = null;
-      if (trainerTimer !== null) clearTimeout(trainerTimer);
-      trainerTimer = null;
-    } else redraw();
-  });
-  for (const name of ['(prefers-color-scheme: dark)', '(forced-colors: active)']) {
-    matchMedia(name).addEventListener('change', () => redraw({ view: false, immediate: true }));
-  }
-  new MutationObserver(() => redraw({ view: false, immediate: true })).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] });
-
-  try { boot(); }
-  catch (error) {
-    ready = false;
-    setPhase('unavailable');
-    report(msg('initError'), error);
-    $('view-message').textContent = msg('initError');
-  }
+function showError(message){let output=$('problem');if(!output){output=document.createElement('p');output.id='problem';output.setAttribute('role','alert');document.body.append(output);}output.textContent=message;output.hidden=!message;}
+const params=new URLSearchParams(location.search);
+const seed=()=>String(crypto.getRandomValues(new Uint32Array(2)).reduce((a,v)=>(a<<32n)|BigInt(v),0n));
+function start({installAPI}){
+ const canvas=$('view'),{api,env}=installAPI();let frame=null,history=[],dirty=true,raf=0,drawerOpen=false,replay=false,broken=false,terminal=false;
+ let startTime=0,endTime=0,walked=false,graphicsReason='',hudKey='',progressKey='',inspectorDue=0,lastDisplay=0,revision=0;
+ let panel,human;
+ const touch=matchMedia('(pointer:coarse)').matches;
+ const enabled=()=>!!frame&&!terminal&&!broken&&!drawerOpen&&!replay;
+ const hideIntro=()=>{walked=true;$('welcome').hidden=true;$('hud').hidden=false;};
+ function request(){if(!raf && !document.hidden)raf=requestAnimationFrame(draw);}
+ function draw(now){
+   raf=0; if(!frame||document.hidden)return;
+   if(dirty&&!broken){dirty=false;try{env.render(canvas,'rgb');}catch(e){broken=true;graphicsReason=e.message;$('welcome').hidden=true;human.clear(true);showError(msg('graphics'));console.warn('WFC-Spatial:',graphicsReason);}}
+   if(panel?.active){if(now-lastDisplay>=80){lastDisplay=now;panel.display();}else if(!inspectorDue){inspectorDue=setTimeout(()=>{inspectorDue=0;request()},82-(now-lastDisplay));}}
+ }
+ function syncConfig(){const cfg=env.config;const radio=[...document.querySelectorAll('input[name=task]')].find(o=>o.value===cfg.task);if(radio)radio.checked=true;$('complexity').value=String(cfg.complexity);
+   for(const r of document.querySelectorAll('input[name=level]'))r.checked=Number(r.value)===cfg.complexity;
+   const link=new URL($('language').href);for(const k of ['seed','complexity','task'])link.searchParams.set(k,cfg[k]);$('language').href=link.href;
+ }
+ function resetUI(){history=[];hudKey=progressKey='';walked=false;terminal=false;startTime=performance.now();endTime=0;human.clear(true);syncConfig();showError(broken?msg('graphics'):'');}
+ function syncHud(){
+   const {observation:o,telemetry:s}=frame;const prompt=o.task_prompt??{};
+   // The policy prompt includes the SUBMIT coordinate convention. A walker only
+   // needs the current goal, not the agent's answer format or hidden location.
+   const text=env.config.task==='relocalize'?(o.phase==='explore'?t('Walk through different rooms. Remember the way back to S.','走过几个不同的房间，记住返回 S 的路。'):t('You have been moved. Find your way back to S.','你被移到了别处。找到返回 S 的路。')):(zh?prompt.text_zh:prompt.text)||prompt.text||'';
+   const done=s.subgoals?.completed??0,total=s.subgoals?.total??1,index=s.step_index??o.step_index??0,m=s.kinematics?.path_length_m??0;
+   if(text!==hudKey){$('goal').textContent=text;hudKey=text;}
+   const progress=`${done}/${total}`;if(progress!==progressKey){$('dots').replaceChildren(...Array.from({length:Math.min(16,total)},(_,i)=>{const dot=document.createElement('i');dot.className=i<done?'done':i===done?'current':'';return dot}));progressKey=progress;}
+   $('meter').textContent=t(`${index} ${index===1?'step':'steps'} / ${num(m)} m`,`${index} 步 / ${num(m)} m`);$('hud').hidden=false;
+   $('first-goal').textContent=text;$('instructions').textContent=msg(touch?'touchKeys':'keys');
+   $('welcome').hidden=walked||replay||broken||terminal||drawerOpen;
+   $('hud').hidden=!$('welcome').hidden||terminal&&!replay&&!drawerOpen;
+   $('ending').hidden=!terminal||replay||drawerOpen;
+   if(terminal){const success=total>0&&done>=total;
+     $('end-title').textContent=msg(success?'success':frame.truncated?'budget':'ended');
+     const ratio=s.navigation?.spl;
+     const elapsed=endTime&&startTime?Math.max(0,Math.round((endTime-startTime)/1000)):null;
+     $('end-stats').textContent=t(`${num(elapsed,0)} s · ${num(m)} m walked · ${num(Number.isFinite(ratio)?ratio*100:null,0)}% path efficiency`,`${num(elapsed,0)} 秒，行走 ${num(m)} 米，路径效率 ${num(Number.isFinite(ratio)?ratio*100:null,0)}%`);
+   }
+ }
+ function accept(type,result){
+   if(!result?.observation)return;
+   frame=result;revision++;
+   if(type==='reset')resetUI();
+   if(type==='load'||type==='replay'){if(!replay)history=api.exportTrace().steps.slice(-160).map(s=>s.reward);syncConfig();walked=true;}
+   if(type==='step'){history.push(result.reward);if(history.length>160)history.shift();hideIntro();}
+   terminal=!!(result.terminated||result.truncated);
+   if(terminal){if(!endTime)endTime=performance.now();human.clear(true);}else endTime=0;
+   syncHud();dirty=true;request();
+ }
+ human=controls({canvas,enabled,step:a=>{try{api.step(a,{observe:false,realtime:true})}catch(e){human.clear(true);showError(e.message)}},active:hideIntro,openInspector:()=>panel.open()});
+ panel=inspector({api,env,getFrame:()=>frame,getHistory:()=>history,onDrawer(tab){drawerOpen=!!tab;human.clear(true);if(frame)syncHud();if(tab)request()},onReplay(value,priorRewards){replay=value;if(priorRewards)history=priorRewards;human.clear(true);if(frame)syncHud();},error:showError});
+ api.subscribe(({type,result})=>{if(result?.observation){panel.external();accept(type,result)}});
+ function reset(config){
+   try{const before=revision,result=api.reset(config,{observe:false});if(before===revision)accept('reset',result);}
+   catch(e){showError(`${msg('error')} ${e.message}`);}
+ }
+ const selectedTask=()=>document.querySelector('input[name=task]:checked').value;
+ const configFromUI=()=>({...env.config,seed:String(env.config.seed),task:selectedTask(),complexity:+$('complexity').value});
+ for(const r of document.querySelectorAll('input[name=task]'))r.addEventListener('change',()=>reset(configFromUI()));
+ for(const r of document.querySelectorAll('input[name=level]'))r.addEventListener('change',()=>{$('complexity').value=r.value;reset(configFromUI())});
+ $('complexity').onchange=()=>reset(configFromUI());$('new-world').onclick=()=>reset({...configFromUI(),seed:seed()});
+ $('next').onclick=()=>{reset({...configFromUI(),complexity:Math.min(5,+$('complexity').value+1),seed:seed()});canvas.focus()};$('see-trace').onclick=()=>panel.open('map');
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();broken=true;human.clear(true);showError(msg('graphics'));if(frame)syncHud()});
+ canvas.addEventListener('webglcontextrestored',()=>{env.releaseRenderer?.(canvas);broken=false;showError('');dirty=true;if(frame)syncHud();request()});
+ const sizeObserver=new ResizeObserver(()=>{dirty=true;request()});sizeObserver.observe(canvas);
+ window.addEventListener('resize',()=>{dirty=true;request()});document.addEventListener('visibilitychange',()=>{if(!document.hidden){dirty=true;request()}});
+ const complexity=Number(params.get('complexity'))||2,task=params.get('task');reset({seed:params.get('seed')||'42',task:['find','return','relocalize'].includes(task)?task:'find',complexity:Math.max(1,Math.min(5,Math.round(complexity))),budget:36000});
+ if(params.get('inspect')==='1')panel.open();
 }
-
-function makeConfigUI(worldPresets) {
-  const container = $('curriculum-fields');
-  const ranges = [];
-  const channels = new Map();
-  let base = DEFAULT_CONFIG;
-  function section(key) {
-    const row = document.createElement('fieldset');
-    row.className = 'studio-form studio-sliders';
-    const label = document.createElement('legend'); label.textContent = msg(key);
-    row.append(label); container.append(row);
-    return row;
-  }
-  function label(key, control) {
-    const heading = document.createElement('label');
-    control.id = control.name = `c-${key}`;
-    heading.htmlFor = control.id;
-    heading.textContent = msg(key);
-    return heading;
-  }
-  function select(parent, key, values) {
-    const input = document.createElement('select'); input.className = 'kt-field';
-    input.append(...values.map(value => new Option(msg(value), value)));
-    const wrapper = document.createElement('div'); wrapper.append(label(key, input), input); parent.append(wrapper);
-    return input;
-  }
-  function range(parent, key, path, min, max, step = 'any') {
-    const wrapper = document.createElement('div'); wrapper.className = 'studio-slider';
-    const head = document.createElement('div'); head.className = 'studio-row';
-    const control = document.createElement('input'); control.type = 'range';
-    control.min = min; control.max = max; control.step = step;
-    const value = document.createElement('span'); value.setAttribute('aria-hidden', 'true');
-    head.append(label(key, control), value); wrapper.append(head, control); parent.append(wrapper);
-    function update() { value.textContent = format(control.valueAsNumber, 3); }
-    control.addEventListener('input', () => { update(); $('preset').value = 'custom'; });
-    ranges.push({ control, path, update });
-  }
-  const grid = section('grid');
-  range(grid, 'gridWidth', ['grid', 0], 3, 24, 1);
-  range(grid, 'gridDepth', ['grid', 1], 3, 24, 1);
-  range(grid, 'gridFloors', ['grid', 2], 1, 8, 1);
-  const extent = select(grid, 'extent', ['bounded', 'unbounded']);
-  extent.addEventListener('change', () => { $('preset').value = 'custom'; });
-
-  const topology = section('topology');
-  for (const [key, schema, cap] of [['loop', 'loop_ratio', 1], ['deadEnds', 'dead_end_ratio', 1], ['atrium', 'atrium_ratio', .4], ['vertical', 'vertical_connectivity', 1]]) {
-    range(topology, key, ['topology', schema], 0, cap, .01);
-  }
-  const geometry = section('geometry');
-  range(geometry, 'occlusion', ['geometry', 'occlusion_density'], 0, 1, .01);
-  range(geometry, 'partition', ['geometry', 'partition_density'], 0, 1, .01);
-  const visual = section('visual');
-  range(visual, 'aliasing', ['visual', 'aliasing'], 0, 1, .01);
-  range(visual, 'landmark', ['visual', 'landmark_density'], 0, 1, .01);
-  range(visual, 'light', ['visual', 'light_azimuth'], 0, 360, 1);
-  const sensors = section('sensor');
-  range(sensors, 'resolutionWidth', ['sensor', 'res', 0], 16, 1280, 1);
-  range(sensors, 'resolutionHeight', ['sensor', 'res', 1], 16, 1280, 1);
-  range(sensors, 'fov', ['sensor', 'fov'], 30, 120, 1);
-  range(sensors, 'noise', ['sensor', 'noise_std'], 0, 1, .01);
-  const channelSection = section('channels');
-  const channelList = document.createElement('div'); channelList.className = 'studio-row studio-checks';
-  channelSection.append(channelList);
-  for (const channel of CHANNELS) {
-    const input = document.createElement('input'); input.type = 'checkbox'; input.value = channel;
-    const row = document.createElement('div'); row.append(input, label(channel, input)); channelList.append(row);
-    channels.set(channel, input);
-  }
-  const angles = document.createElement('input'); angles.type = 'text'; angles.className = 'kt-field'; angles.required = true;
-  const hint = document.createElement('p'); hint.id = 'camera-hint'; hint.className = 'studio-hint'; hint.textContent = msg('cameraHint');
-  angles.setAttribute('aria-describedby', hint.id);
-  channelSection.append(label('cameraAngles', angles), hint, angles);
-  const odometry = select(channelSection, 'odometry', ['none', 'perfect', 'noisy']);
-
-  const behavior = section('behavior');
-  const beaconLimit = document.createElement('input'); beaconLimit.type = 'number'; beaconLimit.min = 0; beaconLimit.max = 64;
-  beaconLimit.step = 1; beaconLimit.required = true; beaconLimit.className = 'kt-field';
-  const slide = document.createElement('input'); slide.type = 'checkbox';
-  const slideRow = document.createElement('div'); slideRow.className = 'studio-inline'; slideRow.append(slide, label('slide', slide));
-  behavior.append(label('maxBeacons', beaconLimit), beaconLimit, slideRow);
-
-  const reward = $('reward-preset');
-  reward.replaceChildren(...Object.keys(REWARD_PRESETS).map(key => new Option(msg(key), key)));
-  function showOptions(task, mode = '') {
-    const options = taskOptions[task] ?? [];
-    $('task-options').replaceChildren(new Option(msg('defaultMode'), ''), ...options.map(([value, en, cn]) => new Option(t(en, cn), value)));
-    $('task-options').value = mode;
-    $('task-options-field').hidden = !options.length;
-  }
-  $('task').addEventListener('change', () => showOptions($('task').value));
-  function setCurriculum(curriculum) {
-    for (const { control, path, update } of ranges) {
-      control.value = String(path.reduce((value, key) => value[key], curriculum));
-      update();
-    }
-    extent.value = curriculum.extent;
-    $('preset').value = Object.keys(worldPresets).find(key => JSON.stringify(worldPresets[key]) === JSON.stringify(curriculum)) ?? 'custom';
-  }
-  $('preset').addEventListener('change', () => {
-    const selected = $('preset').value;
-    if (selected !== 'custom') setCurriculum(worldPresets[selected]);
-  });
-  $('random-seed').addEventListener('click', () => {
-    const [high, low] = crypto.getRandomValues(new Uint32Array(2));
-    $('seed').value = String((BigInt(high) << 32n) | BigInt(low));
-    $('seed').dispatchEvent(new Event('input', { bubbles: true }));
-  });
-  function set(config) {
-    base = config;
-    for (const [id, key] of [['task', 'task'], ['seed', 'seed'], ['action-mode', 'action_mode'], ['budget', 'budget'], ['reward-preset', 'reward_spec']]) $(id).value = String(config[key]);
-    showOptions(config.task, config.task_options?.mode);
-    for (const [key, input] of channels) input.checked = config.channels.includes(key);
-    angles.value = config.camera_angles.join(', ');
-    odometry.value = config.odometry;
-    beaconLimit.value = String(config.max_beacons); slide.checked = config.slide;
-    setCurriculum(config.curriculum);
-  }
-  function value() {
-    const curriculum = structuredClone(base.curriculum);
-    curriculum.extent = extent.value;
-    for (const { control, path } of ranges) {
-      const parent = path.slice(0, -1).reduce((value, key) => value[key], curriculum);
-      parent[path.at(-1)] = control.valueAsNumber;
-    }
-    const selectedTaskMode = $('task-options').value;
-    const selectedReward = reward.value;
-    const camera_angles = angles.value.split(',').map(part => part.trim() ? Number(part) : NaN);
-    return normalizeConfig({ ...base,
-      task: $('task').value, task_options: selectedTaskMode ? { mode: selectedTaskMode } : {},
-      seed: $('seed').value, budget: $('budget').valueAsNumber, action_mode: $('action-mode').value,
-      curriculum, channels: [...channels].filter(([, input]) => input.checked).map(([key]) => key), camera_angles,
-      max_beacons: beaconLimit.valueAsNumber, slide: slide.checked, odometry: odometry.value,
-      reward_spec: selectedReward, reward_weights: selectedReward === base.reward_spec ? base.reward_weights : {},
-    });
-  }
-  set(normalizeConfig({ ...DEFAULT_CONFIG, budget: 36000, seed: '42' }));
-  return { set, value };
-}
-
-function configSnippet(formatName, config) {
-  if (formatName === 'json') return JSON.stringify(config, null, 2);
-  const runner = new URL('../runner.html', import.meta.url).href;
-  if (formatName === 'playwright') return `import { chromium } from 'playwright';
-
-const config = ${JSON.stringify(config, null, 2)};
-const browser = await chromium.launch();
-try {
-  const page = await browser.newPage();
-  await page.goto(${JSON.stringify(runner)});
-  await page.waitForFunction(() => window.WFCSpatialGym);
-  const initial = await page.evaluate(config => {
-    window.WFCSpatialGym.configure(config);
-    return window.WFCSpatialGym.reset({}, { observe: false });
-  }, config);
-  console.log(initial.observation.task_prompt);
-} finally {
-  await browser.close();
-}`;
-  return `import json
-from wfc_spatial_gym import WFCSpatialGym  # put the helper next to this script
-
-config = json.loads(${JSON.stringify(JSON.stringify(config))})
-with WFCSpatialGym(${JSON.stringify(runner)}, config=config) as env:
-    observation, info = env.reset()
-    print(observation["task_prompt"])`;
-}
-
-const root = $('gym-studio');
-if (root) mount(root);
+try{await mountShell();localize();start(await import('../gym/api.js'));}catch(e){showError(`${msg('error')} ${e.message}`);console.error(e);}

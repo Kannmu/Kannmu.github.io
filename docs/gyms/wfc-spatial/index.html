@@ -1,158 +1,57 @@
----
-layout: gym
-title: WFCSpatialGym Studio
-description: Explore reproducible 3D worlds, control the same environment as an agent, and inspect sensor views, telemetry, and deterministic replays.
-lang: en
-translation_key: wfc-spatial
-gym_id: wfc-spatial
-permalink: /gyms/wfc-spatial/
----
-{% assign base = '/gyms/wfc-spatial/' | relative_url %}
-{% assign icons = '/tools/shared/icons.svg' | relative_url %}
-<div id="gym-studio" class="studio">
-  <header class="studio-intro">
-    <h1>WFCSpatialGym Studio</h1>
-    <p>Explore a seeded 3D world, test an agent, or replay a run and take over.</p>
-    <nav class="studio-row" aria-label="Gym resources">
-      <a href="{{ base }}runner.html">Agent runner</a>
-      <a href="{{ base }}spec/schema.json">JSON contract</a>
-      <a href="{{ base }}llms.txt">Agent guide</a>
-    </nav>
-  </header>
-
-  <div class="studio-grid">
-    <section class="kt-panel studio-view" aria-labelledby="viewport-title">
-      <header class="studio-header">
-        <h2 id="viewport-title">Viewport</h2>
-        <p id="studio-phase" class="studio-badge" role="status">Loading</p>
-      </header>
-      <div class="studio-screen" id="screen">
-        <canvas id="view" width="640" height="360" tabindex="0" aria-label="First-person viewport" aria-describedby="human-hint" hidden>First-person sensor view.</canvas>
-        <p id="view-message">The live viewport needs JavaScript and WebGL2. Use the runner and contract links above for programmatic access.</p>
-        <div id="crosshair" aria-hidden="true" hidden></div>
-      </div>
-      <p id="studio-error" class="studio-error" role="alert"></p>
-      <fieldset id="view-tools" class="studio-toolbar" disabled>
-        <legend class="kt-visually-hidden">Viewport controls</legend>
-        <div class="studio-row studio-fields">
-          <div><label for="controller">Controller</label><select class="kt-field" id="controller" name="controller"><option value="human">Human</option><option value="agent">Agent</option></select></div>
-          <div><label for="sensor-view">Sensor view</label><select class="kt-field" id="sensor-view" name="sensor"><option value="rgb">RGB</option><option value="depth">Depth</option><option value="normal">Surface normals</option><option value="semantic">Semantic classes</option></select></div>
-          <div><label for="camera-angle">Camera</label><select class="kt-field" id="camera-angle" name="camera"><option value="0">Front</option></select></div>
-        </div>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>WFC-Spatial — Kannmu Gyms</title>
+  <meta name="description" content="Walk a seeded architectural space. Find the monolith, return home, or recover your bearings using the same environment as an agent.">
+  <link rel="canonical" href="https://kannmu.top/gyms/wfc-spatial/">
+  <link rel="alternate" hreflang="x-default" href="https://kannmu.top/gyms/wfc-spatial/"><link rel="alternate" hreflang="en" href="https://kannmu.top/gyms/wfc-spatial/"><link rel="alternate" hreflang="zh-CN" href="https://kannmu.top/gyms/wfc-spatial/zh/">
+  <link rel="alternate" type="application/json" href="spec/schema.json" title="Gym contract"><link rel="alternate" type="text/plain" href="llms.txt" title="Agent reference">
+  <link rel="icon" href="data:," data-site-href="../../favicon.ico"><link rel="stylesheet" data-site-href="../../tools/shared/tool.css"><link rel="stylesheet" data-site-href="../../css/site-palette.css"><link rel="stylesheet" href="style.css">
+  <!-- gym-module-map -->
+  <script type="module">import './ui/app.js';</script>
+</head>
+<body class="kt">
+<main id="atelier">
+  <canvas id="view" tabindex="0" aria-label="First-person view" data-label="view" aria-describedby="instructions">First-person architectural space.</canvas>
+  <header class="topline">
+    <h1 class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 25V10l7-4v15l5 3V9l7-4v16l7-4v8l-7 4-7-4-5 3z"/></svg>WFC-Spatial</h1>
+    <div class="world-tools">
+      <fieldset class="tasks"><legend class="sr" data-text="task">Task</legend>
+        <label><input type="radio" name="task" value="find" checked><span data-text="find">Find</span></label>
+        <label><input type="radio" name="task" value="return"><span data-text="return">Return</span></label>
+        <label><input type="radio" name="task" value="relocalize"><span data-text="relocalize">Relocalize</span></label>
       </fieldset>
-      <p id="task-prompt" class="studio-hint"></p>
-      <div id="human-panel" class="studio-controller">
-        <p id="human-hint" class="studio-hint">Focus the viewport: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move, arrows look, <kbd>Shift</kbd> sprints, <kbd>Space</kbd> slows down, and <kbd>B</kbd> drops a beacon. Lock the pointer or drag to look. Press <kbd>Esc</kbd> to release the pointer.</p>
-        <fieldset id="human-buttons" class="studio-row" disabled>
-          <legend class="kt-visually-hidden">Movement and look</legend>
-          <button type="button" class="kt-button" id="pointer-lock">Lock pointer</button>
-          <button type="button" class="kt-button" data-move="forward">Forward</button>
-          <button type="button" class="kt-button" data-move="back">Back</button>
-          <button type="button" class="kt-button" data-move="left">Strafe left</button>
-          <button type="button" class="kt-button" data-move="right">Strafe right</button>
-          <button type="button" class="kt-button" data-move="turnLeft">Look left</button>
-          <button type="button" class="kt-button" data-move="turnRight">Look right</button>
-          <button type="button" class="kt-button" data-move="lookUp">Look up</button>
-          <button type="button" class="kt-button" data-move="lookDown">Look down</button>
-          <button type="button" class="kt-button" id="beacon">Drop beacon</button>
-          <button type="button" class="kt-button" id="stop">Finish task</button>
-        </fieldset>
-      </div>
-      <form id="agent-controls" aria-labelledby="agent-label" class="studio-controller studio-form" hidden>
-        <label id="agent-label" for="agent-action">Agent action (JSON)</label>
-        <textarea id="agent-action" name="action" class="kt-field studio-mono" rows="2" spellcheck="false" autocapitalize="none" required>{"type":"STOP"}</textarea>
-        <button type="submit" class="kt-button">Step agent</button>
-      </form>
-      <form id="answer-controls" aria-labelledby="answer-label" class="studio-controller studio-form" hidden>
-        <label id="answer-label" for="answer">Task answer (JSON)</label>
-        <p id="answer-hint" class="studio-hint"></p>
-        <ul id="answer-questions" class="studio-hint" hidden></ul>
-        <textarea id="answer" name="answer" aria-describedby="answer-hint answer-questions" class="kt-field studio-mono" rows="2" spellcheck="false" autocapitalize="none" required></textarea>
-        <button type="submit" class="kt-button">Submit answer</button>
-      </form>
-    </section>
-
-    <details class="kt-panel studio-disclosure" id="telemetry-panel" open>
-      <summary><svg aria-hidden="true"><use href="{{ icons }}#activity"></use></svg>Telemetry <span class="studio-caption">Trainer view</span></summary>
-      <div id="telemetry-body">
-      <div class="studio-telemetry">
-        <section>
-          <h2>Episode metrics</h2>
-          <dl class="studio-stats" id="metrics" aria-live="off"></dl>
-          <figure>
-            <canvas id="metric-graph" width="540" height="230" role="img" aria-label="Recent reward, progress, exploration, and collision chart" aria-describedby="graph-caption graph-summary"></canvas>
-            <figcaption class="studio-legend" id="graph-caption"><span data-series="reward">Reward</span><span data-series="progress">Geodesic Δ reward</span><span data-series="exploration">New area reward</span><span data-series="collision">Collision reward</span></figcaption>
-          </figure>
-          <details class="studio-details"><summary>Recent graph data</summary><div id="graph-summary" class="studio-table"></div></details>
-        </section>
-        <section>
-          <div class="studio-header"><h2>Minimap</h2><div class="studio-floor"><label for="map-floor">Floor</label><select id="map-floor" name="floor" class="kt-field"><option value="auto">Follow</option></select></div></div>
-          <figure>
-            <canvas id="minimap" width="440" height="300" role="img" aria-label="Training map and facing direction" aria-describedby="map-caption map-summary"></canvas>
-            <figcaption id="map-caption" class="studio-hint">Heat: visits. Cone: view. Dashes: shortest path.</figcaption>
-          </figure>
-          <p id="map-summary" class="studio-hint" aria-live="off"></p>
-        </section>
-      </div>
-      <details class="studio-details"><summary>Telemetry JSON</summary><pre id="telemetry-json" tabindex="0" class="studio-json" role="region" aria-label="Current telemetry JSON">{}</pre></details>
-      <details class="studio-details" id="assertions-panel" hidden><summary>Terminal assertions</summary><ul id="terminal-assertions"></ul></details>
-      </div>
-    </details>
-    <section class="kt-panel studio-config" aria-labelledby="setup-title">
-      <header class="studio-header"><h2 id="setup-title">Environment</h2></header>
-      <form id="setup" class="studio-form" aria-labelledby="setup-title">
-        <fieldset id="config-tools" class="studio-form" disabled>
-          <legend class="kt-visually-hidden">Episode configuration</legend>
-          <div><label for="preset">World preset</label><select class="kt-field" id="preset" name="preset"><option value="bright">Simple &amp; bright</option><option value="standard" selected>Standard multi-floor</option><option value="white">All-white challenge</option><option value="atrium">Complex atrium maze</option><option value="custom">Custom</option></select></div>
-          <div><label for="task">Task</label><select class="kt-field" id="task" name="task"><option value="goal_navigation">Goal navigation</option><option value="spatial_memory_return">Spatial memory return</option><option value="active_mapping">Active mapping</option><option value="perspective_reasoning">Perspective reasoning</option><option value="visual_relocalization">Visual relocalization</option><option value="shortcut_discovery">Shortcut discovery</option></select></div>
-          <div id="task-options-field" hidden><label for="task-options">Task variant</label><select class="kt-field" id="task-options" name="task_mode"></select></div>
-          <div><label for="seed">Seed</label><div class="studio-row studio-seed"><input class="kt-field" id="seed" name="seed" type="text" inputmode="numeric" pattern="-?[0-9]{1,128}" maxlength="129" autocapitalize="none" spellcheck="false" required value="42"><button id="random-seed" type="button" class="kt-button"><svg aria-hidden="true"><use href="{{ icons }}#refresh-cw"></use></svg>New seed</button></div></div>
-          <div><label for="reward-preset">Reward preset</label><select class="kt-field" id="reward-preset" name="reward"></select></div>
-          <div class="studio-form-pair">
-            <div><label for="action-mode">Agent action mode</label><select class="kt-field" id="action-mode" name="action_mode"><option value="discrete">Discrete</option><option value="continuous">Continuous</option><option value="realtime">Real time</option></select></div>
-            <div><label for="budget">Step limit</label><input id="budget" name="budget" class="kt-field" type="number" min="1" step="1" required value="36000"></div>
-          </div>
-          <details class="studio-details">
-            <summary>Edit curriculum</summary>
-            <div id="curriculum-fields" class="studio-form"></div>
-          </details>
-          <button id="apply-config" class="kt-button kt-button--primary" type="submit"><svg aria-hidden="true"><use href="{{ icons }}#play"></use></svg>Apply &amp; reset</button>
-          <button id="reset-run" class="kt-button" type="button">Reset current run</button>
-          <details class="studio-details">
-            <summary>Share configuration</summary>
-            <div class="studio-row studio-share">
-              <button type="button" class="kt-button" data-copy="json">Copy config JSON</button>
-              <button type="button" class="kt-button" data-copy="playwright">Copy JavaScript / Playwright</button>
-              <button type="button" class="kt-button" data-copy="python">Copy Python SDK</button>
-            </div>
-            <p id="copy-status" class="studio-hint" role="status"></p>
-            <div id="copy-manual" hidden><label for="copy-text">Copy manually</label><textarea class="kt-field studio-mono" id="copy-text" name="copy_text" readonly rows="5"></textarea></div>
-          </details>
-        </fieldset>
-      </form>
-    </section>
-    <section class="kt-panel studio-disclosure" aria-labelledby="replay-title">
-      <header class="studio-header"><h2 id="replay-title">Replay</h2><span id="replay-status" role="status" class="studio-hint"></span></header>
-      <div class="studio-row studio-replay-actions">
-        <button id="review-run" type="button" class="kt-button" disabled><svg aria-hidden="true"><use href="{{ icons }}#play"></use></svg>Review current run</button>
-        <button id="export-json" type="button" class="kt-button" disabled><svg aria-hidden="true"><use href="{{ icons }}#download"></use></svg>Export JSON</button>
-        <button id="export-jsonl" type="button" class="kt-button" disabled>Export JSONL</button>
-      </div>
-      <div id="trace-drop" class="studio-drop"><label for="trace-file">Open or drop a JSON / JSONL trace</label><input id="trace-file" name="trace" type="file" accept=".json,.jsonl,application/json,application/x-ndjson" disabled></div>
-      <div id="replay-controls" hidden>
-        <div id="replay-record-field" hidden><label for="replay-record">Run</label><select id="replay-record" name="record" class="kt-field"></select></div>
-        <div class="studio-header"><label for="replay-time">Replay step</label><span id="replay-index"></span></div>
-        <input id="replay-time" name="index" type="range" min="0" max="0" value="0" aria-describedby="replay-index">
-        <div class="studio-row">
-          <button id="replay-play" class="kt-button" type="button">Play</button>
-          <button id="replay-back" class="kt-button" type="button">Previous step</button>
-          <button id="replay-next" class="kt-button" type="button">Next step</button>
-          <button id="replay-takeover" class="kt-button kt-button--primary" type="button">Take over here</button>
-          <button id="replay-exit" class="kt-button" type="button">Return to live run</button>
-        </div>
-        <p id="replay-action" class="studio-hint"></p>
-        <details class="studio-details" id="replay-observation-details"><summary>Observation at this step</summary><pre id="replay-observation" tabindex="0" class="studio-json" role="region" aria-label="Replay observation JSON">{}</pre></details>
-      </div>
-    </section>
+      <div class="complex" role="group" aria-labelledby="complex-label"><span id="complex-label" data-text="complexity">Complexity</span><div class="levels" role="radiogroup" aria-labelledby="complex-label"><label><input type="radio" name="level" value="1"><span>1</span></label><label><input type="radio" name="level" value="2" checked><span>2</span></label><label><input type="radio" name="level" value="3"><span>3</span></label><label><input type="radio" name="level" value="4"><span>4</span></label><label><input type="radio" name="level" value="5"><span>5</span></label></div><select id="complexity" aria-labelledby="complex-label"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+      <button id="new-world" class="icon-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 11a7 7 0 1 0-1.6 6M19 5v6h-6"/></svg><span data-text="newWorld">New building</span></button>
+    </div>
+    <nav class="utilities" aria-label="View options" data-label="options"><a id="language" lang="zh-CN" hreflang="zh-CN" href="zh/">中文</a><button id="inspect-open" aria-expanded="false" aria-controls="inspector" aria-haspopup="dialog" class="icon-label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M14 5v14"/></svg><span data-text="inspector">Inspector</span></button></nav>
+  </header>
+  <span id="crosshair" aria-hidden="true" hidden></span>
+  <div id="welcome" class="welcome" hidden><p id="first-goal"></p><p id="instructions" class="instruction"></p></div>
+  <div id="hud" class="hud" hidden><span id="dots" class="dots" aria-hidden="true"></span><span id="goal" role="status"></span><span id="meter" class="meter"></span></div>
+  <section id="ending" class="ending" aria-labelledby="end-title" hidden><div class="end-mark" aria-hidden="true">◎</div><h2 id="end-title"></h2><p id="end-stats"></p><div class="row"><button id="next" class="kt-button kt-button--primary" data-text="next">Next building</button><button id="see-trace" class="kt-button" data-text="seeTrace">View trajectory</button></div></section>
+  <p id="problem" class="problem" role="alert" hidden></p>
+</main>
+<dialog id="inspector" aria-labelledby="inspect-title"><div class="drawer-scroll"><div class="sheet">
+  <header class="sheet-header"><h2 id="inspect-title" data-text="inspector">Inspector</h2><button id="inspect-close" autofocus aria-label="Close inspector" data-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+  <div class="tabs" role="tablist" aria-label="Inspector sections" data-label="sections">
+    <button role="tab" id="tab-signals" aria-controls="panel-signals" aria-selected="true" data-text="signals">Signals</button><button role="tab" id="tab-map" aria-controls="panel-map" aria-selected="false" tabindex="-1" data-text="map">Map</button><button role="tab" id="tab-sensors" aria-controls="panel-sensors" aria-selected="false" tabindex="-1" data-text="sensors">Sensors</button><button role="tab" id="tab-api" aria-controls="panel-api" aria-selected="false" tabindex="-1">API</button>
   </div>
-</div>
+  <div class="page" id="panel-signals" role="tabpanel" aria-labelledby="tab-signals" tabindex="0">
+    <h3 data-text="signalsNow">Episode signals</h3><dl class="stats" id="signals"></dl>
+    <h3 data-text="history">Reward history</h3><canvas id="curve" width="640" height="164" role="img" data-label="history" aria-label="Reward history"></canvas><p class="muted" id="curve-caption"></p>
+    <h3 data-text="components">Reward breakdown</h3><dl class="values" id="breakdown"></dl>
+    <details><summary data-text="atomic">Atomic signals</summary><pre id="atomic" tabindex="0"></pre></details>
+    <h3 data-text="assertions">Terminal assertions</h3><div id="assertions"></div>
+  </div>
+  <div class="page" id="panel-map" role="tabpanel" aria-labelledby="tab-map" tabindex="0" hidden><div class="row spread"><h3 data-text="floorPlan">Floor plan</h3><label class="small-label"><span data-text="floor">Floor</span> <select id="map-floor"></select></label></div><canvas id="map" width="660" height="600" role="img" aria-label="Walked path, shortest route and view cone" data-label="mapDesc"></canvas><ul id="map-key" class="map-key"></ul><p class="muted" id="map-caption"></p></div>
+  <div class="page" id="panel-sensors" role="tabpanel" aria-labelledby="tab-sensors" tabindex="0" hidden><h3 data-text="sensorView">Camera observation</h3><label class="small-label"><span data-text="channel">Channel</span><select id="sensor"><option value="rgb">RGB</option><option value="depth">Depth</option><option value="normal">Normal</option><option value="semantic">Semantic</option></select></label><canvas id="preview" width="320" height="240" role="img" aria-label="Selected sensor preview" data-label="sensorView"></canvas><p class="muted" id="sensor-caption"></p></div>
+  <div class="page" id="panel-api" role="tabpanel" aria-labelledby="tab-api" tabindex="0" hidden><h3 data-text="configuration">Episode configuration</h3><pre id="config" tabindex="0"></pre><p id="run-budget" class="muted"></p><div class="row"><button class="kt-button" data-copy="config" data-text="copyConfig">Copy JSON</button><button class="kt-button" data-copy="runner" data-text="copyRunner">Copy runner JS</button><button class="kt-button" data-copy="python" data-text="copyPython">Copy Python</button></div><textarea class="kt-field" id="manual-copy" aria-label="Copy manually" data-label="manual" readonly hidden></textarea>
+    <h3 data-text="trace">Episode trace</h3><div class="row"><button class="kt-button" id="export-json" data-text="exportJson">Export JSON</button><button class="kt-button" id="export-jsonl" data-text="exportJsonl">Export JSONL</button></div><label class="file-label"><span data-text="importTrace">Import a trace</span><input id="trace-file" type="file" accept=".json,.jsonl,application/json,application/x-ndjson"></label>
+    <button id="review" class="kt-button" data-text="review">Review current run</button><section id="playback" hidden><label class="small-label" for="scrub"><span data-text="replay">Replay step</span><output id="cursor" for="scrub"></output></label><input type="range" id="scrub" min="0" max="0" value="0"><div class="row"><button id="play" class="kt-button" data-text="play">Play</button><button id="takeover" class="kt-button" data-text="takeover">Take over</button><button id="exit-replay" class="kt-button" data-text="live">Return to live</button></div></section>
+    <p role="status" id="api-status"></p><nav class="links" aria-label="Gym resources" data-label="resources"><a href="runner.html" data-text="runner">Agent runner</a><a href="llms.txt" data-text="reference">Agent guide</a><a href="spec/schema.json">JSON Schema</a><a id="all-gyms" href="../" data-text="allGyms">All gyms</a></nav>
+  </div>
+</div></div></dialog>
+<noscript><article><h2>Explore WFC-Spatial</h2><p>Walk to numbered monoliths or find your way home inside a reproducible 3D building. Interactive navigation requires JavaScript and WebGL2. Use a seed and the five configuration controls to reproduce an episode.</p><a href="llms.txt">Read the agent guide</a> · <a href="spec/schema.json">JSON contract</a></article></noscript>
+</body></html>

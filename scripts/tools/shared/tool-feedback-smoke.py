@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise copy feedback on the rendered standalone tools without touching the system clipboard."""
+"""Exercise clipboard feedback on rendered pages without touching the system clipboard."""
 import argparse
 import re
 from urllib.parse import parse_qs, urlsplit
@@ -60,6 +60,61 @@ def check_copy(page, button, status, field, expected, success, fallback, mode, m
     expect(field).to_be_hidden()
     expect(status).to_have_text(success)
     expect(button).to_be_focused()
+
+
+def check_about(page, base, lang):
+    page.add_init_script("""(() => {
+      let trustedClick = false;
+      addEventListener('click', event => { trustedClick = event.isTrusted; }, true);
+      addEventListener('click', () => { trustedClick = false; });
+      Object.assign(window, { bibCopyMode: 'success', bibCopies: [] });
+      const clipboard = {
+        writeText(text) {
+          bibCopies.push(['native', text, trustedClick]);
+          return bibCopyMode === 'denied'
+            ? Promise.reject(new DOMException('Denied', 'NotAllowedError')) : Promise.resolve();
+        },
+      };
+      Object.defineProperty(navigator, 'clipboard', {
+        get: () => bibCopyMode.startsWith('legacy') ? undefined : clipboard,
+      });
+      document.execCommand = command => {
+        const field = document.querySelector('textarea[readonly]');
+        const text = field.value.slice(field.selectionStart, field.selectionEnd);
+        field.focus(); // Exercise focus restoration across browsers with different select() behavior.
+        bibCopies.push([command, text, trustedClick]);
+        if (bibCopyMode === 'legacy-throws') throw new Error('Legacy copy blocked');
+        return bibCopyMode === 'legacy-success';
+      };
+    })()""")
+    runtime = []
+    page.route('**/tools/shared/runtime.js*', lambda route: runtime.append(route))
+    response = page.goto(base + ('/zh' if lang == 'zh-CN' else '') + '/about/#publications',
+                         wait_until='domcontentloaded', timeout=10000)
+    assert response and response.ok, page.url
+    expect(page.locator('html')).to_have_attribute('lang', lang)
+    button = page.locator('button[data-copy]').first
+    expect(button).to_be_disabled()
+    assert len(runtime) == 1, (page.url, len(runtime))
+    runtime[0].continue_()
+    page.unroute('**/tools/shared/runtime.js*')
+    expect(button).to_be_enabled()
+    payload = page.locator(button.get_attribute('data-copy')).text_content().strip()
+    copied = button.get_attribute('data-copied')
+    failed = '复制失败' if lang == 'zh-CN' else 'Could not copy'
+    attempts = []
+    for mode, method, message in (
+        ('success', 'native', copied), ('denied', 'native', failed),
+        ('legacy-success', 'copy', copied), ('legacy-false', 'copy', failed),
+        ('legacy-success', 'copy', copied), ('legacy-throws', 'copy', failed),
+    ):
+        page.evaluate('mode => { bibCopyMode = mode; }', mode)
+        button.press('Enter')
+        expect(page.get_by_role('status').filter(has_text=message)).to_be_visible()
+        expect(button).to_be_focused()
+        expect(page.locator('textarea[readonly]')).to_have_count(0)
+        attempts.append([method, payload, True])
+        assert page.evaluate('bibCopies') == attempts, (page.url, mode)
 
 
 def link_contains(**pairs):
@@ -173,12 +228,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('base_url', help='URL of an existing Jekyll site preview')
     parser.add_argument('--channel', help='Browser channel, such as chrome or msedge; defaults to Playwright Chromium')
+    parser.add_argument('--about-only', action='store_true', help='Check About without running the extended tool cases')
     args = parser.parse_args()
     base = args.base_url.rstrip('/')
     origin = urlsplit(base).netloc
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel=args.channel)
         for lang in ('en', 'zh-CN'):
+            with browser.new_context(service_workers='block') as about:
+                about.route('**/*', lambda route: route.continue_() if urlsplit(route.request.url).netloc == origin else route.abort())
+                check_about(about.new_page(), base, lang)
+                print(f'{lang}: About clipboard passed')
+            if args.about_only:
+                continue
             for mobile in (False, True):
                 context = browser.new_context(viewport={'width': 320 if mobile else 1440, 'height': 820},
                                               has_touch=mobile, is_mobile=mobile,

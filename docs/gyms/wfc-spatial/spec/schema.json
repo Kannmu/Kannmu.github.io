@@ -1,125 +1,52 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kannmu.top/gyms/wfc-spatial/spec/schema.json",
-  "title": "WFCSpatialGym protocol",
-  "description": "Validate against the named $defs entry. Distances use metres; angles use degrees; x is east, y up, z south. Null indicates an inapplicable or unmeasurable signal.",
+  "title": "WFC-Spatial message contract",
+  "description": "Validate a message using its named $defs entry. Distances are metres, angles are degrees; null is inapplicable, not zero.",
   "$defs": {
-    "seed": {"oneOf": [{"type": "string", "pattern": "^-?[0-9]{1,128}$"}, {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}]},
-    "ratio": {"type": "number", "minimum": 0, "maximum": 1},
-    "nullableRatio": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
-    "nullableDistance": {"type": ["number", "null"], "minimum": 0},
-    "vector": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
-    "cellId": {"type": "string", "pattern": "^-?[0-9]+,-?[0-9]+,[0-9]+$"},
-    "task": {"enum": ["goal_navigation", "spatial_memory_return", "active_mapping", "perspective_reasoning", "visual_relocalization", "shortcut_discovery"]},
-    "channels": {"type": "array", "uniqueItems": true, "items": {"enum": ["rgb", "multi_cam", "depth", "normal", "semantic", "odometry"]}},
-    "angles": {"type": "array", "minItems": 1, "maxItems": 12, "items": {"type": "number", "minimum": -180, "maximum": 180}},
-    "rewardPreset": {"enum": ["outcome_only", "dense_pbrs", "exploration_curiosity"]},
-    "curriculum": {
-      "type": "object", "additionalProperties": false,
-      "properties": {
-        "grid": {"type": "array", "minItems": 3, "items": false, "prefixItems": [{"type": "integer", "minimum": 3, "maximum": 24}, {"type": "integer", "minimum": 3, "maximum": 24}, {"type": "integer", "minimum": 1, "maximum": 8}]},
-        "extent": {"enum": ["bounded", "unbounded"]},
-        "topology": {"type": "object", "additionalProperties": false, "properties": {"loop_ratio": {"$ref": "#/$defs/ratio"}, "dead_end_ratio": {"$ref": "#/$defs/ratio"}, "atrium_ratio": {"type": "number", "minimum": 0, "maximum": 0.4}, "vertical_connectivity": {"$ref": "#/$defs/ratio"}}},
-        "geometry": {"type": "object", "additionalProperties": false, "properties": {"occlusion_density": {"$ref": "#/$defs/ratio"}, "partition_density": {"$ref": "#/$defs/ratio"}}},
-        "visual": {"type": "object", "additionalProperties": false, "properties": {"aliasing": {"$ref": "#/$defs/ratio"}, "landmark_density": {"$ref": "#/$defs/ratio"}, "light_azimuth": {"type": "number"}}},
-        "sensor": {"type": "object", "additionalProperties": false, "properties": {"res": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 16, "maximum": 1280}, "description": "The product of dimensions cannot exceed 1048576."}, "fov": {"type": "number", "minimum": 30, "maximum": 120}, "noise_std": {"$ref": "#/$defs/ratio"}}}
-      }
-    },
-    "config": {
-      "type": "object", "additionalProperties": false,
-      "properties": {
-        "seed": {"$ref": "#/$defs/seed"}, "task": {"$ref": "#/$defs/task"},
-        "task_options": {"type": "object", "additionalProperties": false, "properties": {"mode": {"enum": ["single", "ordered", "atrium", "estimate", "return"]}}},
-        "curriculum": {"$ref": "#/$defs/curriculum"}, "action_mode": {"enum": ["continuous", "discrete", "realtime"]},
-        "budget": {"type": "integer", "minimum": 1, "maximum": 100000}, "channels": {"$ref": "#/$defs/channels"},
-        "camera_angles": {"$ref": "#/$defs/angles"}, "max_beacons": {"type": "integer", "minimum": 0, "maximum": 64},
-        "slide": {"type": "boolean"}, "odometry": {"enum": ["none", "perfect", "noisy"]}, "reward_spec": {"$ref": "#/$defs/rewardPreset"},
-        "reward_weights": {"type": "object", "maxProperties": 128, "propertyNames": {"pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*){0,3}$", "maxLength": 100}, "additionalProperties": {"type": "number", "minimum": -1000000, "maximum": 1000000}}
-      },
-      "allOf": [
-        {"if": {"properties": {"task": {"const": "goal_navigation"}}}, "then": {"properties": {"task_options": {"properties": {"mode": {"enum": ["single", "ordered", "atrium"]}}}}}},
-        {"if": {"required": ["task"], "properties": {"task": {"enum": ["spatial_memory_return", "visual_relocalization"]}}}, "then": {"properties": {"task_options": {"properties": {"mode": {"enum": ["estimate", "return"]}}}}}},
-        {"if": {"required": ["task"], "properties": {"task": {"enum": ["active_mapping", "perspective_reasoning", "shortcut_discovery"]}}}, "then": {"properties": {"task_options": {"maxProperties": 0}}}}
-      ]
-    },
-    "reset": {"type": "object", "additionalProperties": false, "properties": {"seed": {"$ref": "#/$defs/seed"}, "curriculum": {"$ref": "#/$defs/curriculum"}}},
-    "distance": {"type": "number", "minimum": -6, "maximum": 6},
-    "strafe": {"type": "number", "minimum": -3, "maximum": 3},
-    "yaw": {"type": "number", "minimum": -180, "maximum": 180},
-    "pitch": {"type": "number", "minimum": -60, "maximum": 60},
-    "discreteAlias": {"enum": ["MOVE_FORWARD", "MOVE_BACKWARD", "TURN_LEFT", "TURN_RIGHT", "LOOK_UP", "LOOK_DOWN"]},
-    "action": {
-      "oneOf": [
-        {"type": "object", "additionalProperties": false, "required": ["type", "distance"], "properties": {"type": {"const": "MOVE"}, "distance": {"$ref": "#/$defs/distance"}, "strafe": {"$ref": "#/$defs/strafe"}}},
-        {"type": "object", "additionalProperties": false, "required": ["type", "yaw"], "properties": {"type": {"const": "ROTATE"}, "yaw": {"$ref": "#/$defs/yaw"}, "pitch": {"$ref": "#/$defs/pitch"}}},
-        {"type": "object", "additionalProperties": false, "required": ["type", "distance"], "properties": {"type": {"const": "MOVE_AND_LOOK"}, "distance": {"$ref": "#/$defs/distance"}, "strafe": {"$ref": "#/$defs/strafe"}, "yaw": {"$ref": "#/$defs/yaw"}, "pitch": {"$ref": "#/$defs/pitch"}}},
-        {"type": "object", "additionalProperties": false, "required": ["type", "angles"], "properties": {"type": {"const": "LOOK_AT"}, "angles": {"$ref": "#/$defs/angles"}}},
-        {"type": "object", "additionalProperties": false, "required": ["type"], "properties": {"type": {"const": "PLACE_BEACON"}, "label": {"type": "string", "maxLength": 48, "pattern": "^[^\\u0000-\\u001f\\u007f]*$"}}},
-        {"type": "object", "additionalProperties": false, "required": ["type", "answer"], "properties": {"type": {"const": "SUBMIT"}, "answer": {"type": "object", "description": "See the named task answer definitions; omitted fields receive failing assertions."}}},
-        {"type": "object", "additionalProperties": false, "required": ["type"], "properties": {"type": {"const": "STOP"}}},
-        {"type": "object", "additionalProperties": false, "required": ["type", "vx", "vz", "vyaw", "vpitch", "dt"], "properties": {"type": {"const": "VELOCITY"}, "vx": {"type": "number", "minimum": -12, "maximum": 12}, "vz": {"type": "number", "minimum": -12, "maximum": 12}, "vyaw": {"type": "number", "minimum": -3600, "maximum": 3600}, "vpitch": {"type": "number", "minimum": -3600, "maximum": 3600}, "dt": {"type": "number", "minimum": 0, "maximum": 0.1}}},
-        {"type": "object", "additionalProperties": false, "required": ["type"], "properties": {"type": {"$ref": "#/$defs/discreteAlias"}}},
-        {"anyOf": [{"$ref": "#/$defs/discreteAlias"}, {"const": "STOP"}, {"const": "PLACE_BEACON"}]}
-      ]
-    },
-    "memoryAnswer": {"type": "object", "additionalProperties": false, "properties": {"vector": {"$ref": "#/$defs/vector"}, "bearing_deg": {"type": "number"}, "elevation_deg": {"type": "number"}, "floor": {"type": "integer"}}},
-    "relocalizationAnswer": {"type": "object", "additionalProperties": false, "properties": {"position": {"$ref": "#/$defs/vector"}, "yaw": {"type": "number"}, "pitch": {"type": "number"}}},
-    "perspectiveAnswer": {"type": "object", "additionalProperties": false, "properties": {"occluded": {"type": "boolean"}, "elevation_m": {"type": "number"}, "bearing_deg": {"type": "number"}, "geodesic_m": {"type": "number", "minimum": 0}, "turns": {"type": "integer", "minimum": 0}, "other_view_bearing_deg": {"type": "number"}, "other_view_occluded": {"type": "boolean"}}},
-    "nodeId": {"type": "string", "minLength": 1, "maxLength": 64},
-    "mappingAnswer": {
-      "type": "object", "additionalProperties": false,
-      "properties": {
-        "nodes": {"type": "array", "maxItems": 1024, "items": {"type": "object", "additionalProperties": false, "required": ["id", "position", "type"], "properties": {"id": {"$ref": "#/$defs/nodeId"}, "position": {"$ref": "#/$defs/vector"}, "type": {"$ref": "#/$defs/nodeId"}, "landmark": {"anyOf": [{"$ref": "#/$defs/nodeId"}, {"type": "null"}]}}}},
-        "edges": {"type": "array", "maxItems": 2048, "items": {"type": "object", "additionalProperties": false, "required": ["from", "to", "vertical"], "properties": {"from": {"$ref": "#/$defs/nodeId"}, "to": {"$ref": "#/$defs/nodeId"}, "vertical": {"type": "boolean"}}}}
-      }
-    },
-    "frame": {
-      "type": "object", "additionalProperties": false, "required": ["channel", "width", "height", "encoding", "data"],
-      "properties": {
-        "channel": {"enum": ["rgb", "normal", "semantic", "depth"]}, "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
-        "encoding": {"enum": ["rgb8-base64", "u16le-base64"]}, "data": {"type": "string", "contentEncoding": "base64"},
-        "near_m": {"type": "number"}, "far_m": {"type": "number"}, "no_hit": {"const": 65535}, "quantization_max": {"const": 65534},
-        "distance": {"const": "euclidean"}, "id_order": {"const": "r+256g+65536b"}, "normal_space": {"const": "camera"}, "decode": {"const": "unorm8-signed"},
-        "yaw_offset_deg": {"$ref": "#/$defs/yaw"}
-      }
-    },
-    "observation": {
-      "type": "object", "additionalProperties": false, "required": ["task_prompt", "phase", "step_index", "collision", "beacons_remaining"],
-      "properties": {
-        "task_prompt": {"type": "object", "required": ["task", "text", "text_zh", "phase", "answer_format"]},
-        "phase": {"type": ["string", "null"]}, "step_index": {"type": "integer", "minimum": 0}, "collision": {"type": "boolean"}, "beacons_remaining": {"type": "integer", "minimum": 0},
-        "rgb": {"$ref": "#/$defs/frame"}, "depth": {"$ref": "#/$defs/frame"}, "normal": {"$ref": "#/$defs/frame"}, "semantic": {"$ref": "#/$defs/frame"},
-        "multi_cam": {"type": "array", "maxItems": 12, "items": {"$ref": "#/$defs/frame"}},
-        "odometry": {"type": ["object", "null"], "additionalProperties": false, "required": ["strafe_m", "forward_m", "vertical_m", "yaw_deg", "pitch_deg"], "properties": {"strafe_m": {"type": "number"}, "forward_m": {"type": "number"}, "vertical_m": {"type": "number"}, "yaw_deg": {"type": "number"}, "pitch_deg": {"type": "number"}}}
-      }
-    },
-    "assertion": {
-      "type": "object", "additionalProperties": false, "required": ["id", "passed", "value", "target", "error", "tolerance", "score_0_1"],
-      "properties": {"id": {"type": "string"}, "passed": {"type": "boolean"}, "value": {}, "target": {}, "error": {"type": ["number", "null"]}, "tolerance": {"type": ["number", "null"]}, "score_0_1": {"$ref": "#/$defs/ratio"}}
-    },
-    "telemetry": {
-      "type": "object", "required": ["step_index", "pose_gt", "kinematics", "navigation", "perception", "exploration", "events", "subgoals", "reward_breakdown"],
-      "properties": {
-        "step_index": {"type": "integer", "minimum": 0},
-        "pose_gt": {"type": "object", "required": ["x", "y", "z", "yaw", "pitch", "floor", "cell_id"], "properties": {"x": {"type": "number"}, "y": {"type": "number"}, "z": {"type": "number"}, "yaw": {"type": "number"}, "pitch": {"type": "number"}, "floor": {"type": "integer"}, "cell_id": {"anyOf": [{"$ref": "#/$defs/cellId"}, {"type": "null"}]}}},
-        "kinematics": {"type": "object", "required": ["requested_dist_m", "actual_dist_m", "efficiency_ratio", "collided", "collision_normal", "collision_point", "floor_changed", "entered_cells", "path_length_total_m"], "properties": {"requested_dist_m": {"type": "number", "minimum": 0}, "actual_dist_m": {"type": "number", "minimum": 0}, "efficiency_ratio": {"$ref": "#/$defs/nullableRatio"}, "collided": {"type": "boolean"}, "collision_normal": {"anyOf": [{"$ref": "#/$defs/vector"}, {"type": "null"}]}, "collision_point": {"anyOf": [{"$ref": "#/$defs/vector"}, {"type": "null"}]}, "floor_changed": {"type": "boolean"}, "entered_cells": {"type": "array", "items": {"$ref": "#/$defs/cellId"}}, "path_length_total_m": {"type": "number", "minimum": 0}}},
-        "navigation": {"type": "object", "required": ["geodesic_dist_m", "geodesic_delta_m", "euclidean_dist_m", "elevation_diff_m", "progress_ratio", "optimal_remaining_m"], "properties": {"geodesic_dist_m": {"$ref": "#/$defs/nullableDistance"}, "geodesic_delta_m": {"type": ["number", "null"]}, "euclidean_dist_m": {"$ref": "#/$defs/nullableDistance"}, "elevation_diff_m": {"type": ["number", "null"]}, "progress_ratio": {"type": ["number", "null"], "minimum": 0, "maximum": 1}, "optimal_remaining_m": {"$ref": "#/$defs/nullableDistance"}}},
-        "perception": {"type": "object", "required": ["target_in_los", "target_in_fov", "target_visible_pixel_ratio", "target_visible_pixels", "visibility_sample_count", "first_sighting_this_step", "visible_cells_count", "new_visible_cells"], "properties": {"target_in_los": {"type": ["boolean", "null"]}, "target_in_fov": {"type": ["boolean", "null"]}, "target_visible_pixel_ratio": {"$ref": "#/$defs/nullableRatio"}, "target_visible_pixels": {"type": ["integer", "null"], "minimum": 0}, "visibility_sample_count": {"type": "integer", "minimum": 1728}, "first_sighting_this_step": {"type": "boolean"}, "visible_cells_count": {"type": "integer", "minimum": 0}, "new_visible_cells": {"type": "integer", "minimum": 0}, "views": {"type": "array", "maxItems": 13, "items": {"type": "object", "required": ["yaw_offset_deg", "target_in_fov", "target_visible_pixels"], "properties": {"yaw_offset_deg": {"$ref": "#/$defs/yaw"}, "target_in_fov": {"type": ["boolean", "null"]}, "target_visible_pixels": {"type": ["integer", "null"], "minimum": 0}}}}}},
-        "exploration": {"type": "object", "required": ["new_cells_discovered", "new_area_m2", "total_unique_cells", "frontier_cells_remaining", "revisit_streak", "oscillation_penalty", "loop_closed_this_step"], "properties": {"new_cells_discovered": {"type": "integer", "minimum": 0}, "new_area_m2": {"type": "number", "minimum": 0}, "total_unique_cells": {"type": "integer", "minimum": 0}, "frontier_cells_remaining": {"type": "integer", "minimum": 0}, "revisit_streak": {"type": "integer", "minimum": 0}, "oscillation_penalty": {"type": "number", "minimum": 0}, "loop_closed_this_step": {"type": "boolean"}}},
-        "subgoals": {"type": "object", "required": ["completed", "total", "just_completed"], "properties": {"completed": {"type": "integer", "minimum": 0}, "total": {"type": "integer", "minimum": 0}, "just_completed": {"type": "boolean"}}},
-        "events": {"type": "array", "items": {"type": "string"}}, "verification": {"type": "array", "items": {"$ref": "#/$defs/assertion"}},
-        "reward_breakdown": {"type": "object", "additionalProperties": {"type": "number"}}
-      }
-    },
-    "step": {
-      "type": "object", "additionalProperties": false, "required": ["observation", "reward", "terminated", "truncated", "telemetry", "info"],
-      "properties": {"observation": {"$ref": "#/$defs/observation"}, "reward": {"type": "number"}, "terminated": {"type": "boolean"}, "truncated": {"type": "boolean"}, "telemetry": {"$ref": "#/$defs/telemetry"}, "info": {"type": "object", "required": ["reason"], "properties": {"reason": {"enum": [null, "stop", "submit", "budget"]}}}}
-    },
-    "snapshot": {
-      "type": "object", "required": ["config", "task", "pose", "state", "beacons", "stepIndex", "terminated", "truncated", "telemetry", "generatedChunks", "reward", "odometry", "scan", "reason"],
-      "properties": {"config": {"$ref": "#/$defs/config"}, "task": {"type": "object"}, "pose": {"type": "object"}, "state": {"type": "object"}, "beacons": {"type": "array", "maxItems": 64}, "stepIndex": {"type": "integer", "minimum": 0}, "terminated": {"type": "boolean"}, "truncated": {"type": "boolean"}, "telemetry": {"$ref": "#/$defs/telemetry"}, "generatedChunks": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^-?[0-9]+,-?[0-9]+$"}}, "reward": {"type": "number"}}
-    },
-    "traceRecord": {"type": "object", "additionalProperties": false, "required": ["action", "reward", "terminated", "truncated", "telemetry"], "properties": {"action": {"$ref": "#/$defs/action"}, "reward": {"type": "number"}, "terminated": {"type": "boolean"}, "truncated": {"type": "boolean"}, "telemetry": {"$ref": "#/$defs/telemetry"}}},
-    "trace": {"type": "object", "additionalProperties": false, "required": ["config", "initial", "steps"], "properties": {"config": {"$ref": "#/$defs/config"}, "initial": {"$ref": "#/$defs/snapshot"}, "steps": {"type": "array", "maxItems": 100000, "items": {"$ref": "#/$defs/traceRecord"}}}}
+    "seed": {"oneOf":[{"type":"string"},{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}]},
+    "task": {"enum":["find","return","relocalize"]},
+    "channel": {"enum":["rgb","depth","normal","semantic","multi_cam","odometry"]},
+    "reward": {"oneOf":[{"enum":["dense","sparse","explore"]},{"type":"object","propertyNames":{"enum":["requested_m","actual_m","efficiency","collided","floor_changed","geodesic_dist_m","geodesic_delta_m","euclidean_dist_m","elevation_diff_m","progress_ratio","target_in_los","target_in_fov","target_visible_ratio","first_sighting","visible_cells_count","new_visible_cells","new_cells","new_area_m2","unique_cells","frontier_cells","revisit_streak","oscillation_penalty","loop_closed","just_completed","verification_score","success","step_cost","spl","return_spl","shortcut_gain"]},"additionalProperties":{"type":"number","minimum":-1000000,"maximum":1000000}}]},
+    "config": {"type":"object","additionalProperties":false,"properties":{
+      "seed":{"$ref":"#/$defs/seed","default":"42"},"task":{"$ref":"#/$defs/task","default":"find"},"complexity":{"type":"integer","minimum":1,"maximum":5,"default":2},
+      "sensors":{"type":"array","uniqueItems":true,"items":{"$ref":"#/$defs/channel"},"default":["rgb"]},"reward":{"$ref":"#/$defs/reward","default":"dense"},
+      "budget":{"type":"integer","minimum":1,"maximum":100000,"description":"Default: 64 × (complexity + 1)."},
+      "res":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"integer","minimum":16,"maximum":1280},"default":[320,180],"description":"Width × height may not exceed 1048576 pixels (checked at runtime)."},
+      "fov":{"type":"number","minimum":30,"maximum":120,"default":70},"unbounded":{"type":"boolean","default":false}
+    }},
+    "yaw":{"type":"number","minimum":-180,"maximum":180},
+    "answer":{"type":"object","additionalProperties":false,"required":["x","y","z","yaw"],"patternProperties":{"^(x|y|z|yaw)$":{"type":"number","minimum":-1000000000,"maximum":1000000000}}},
+    "action":{"oneOf":[
+      {"type":"object","additionalProperties":false,"required":["type"],"properties":{"type":{"const":"ACT"},"forward":{"type":"number","minimum":-4,"maximum":4},"strafe":{"type":"number","minimum":-3,"maximum":3},"yaw":{"$ref":"#/$defs/yaw"},"pitch":{"type":"number","minimum":-60,"maximum":60}}},
+      {"type":"object","additionalProperties":false,"required":["type","angles"],"properties":{"type":{"const":"SCAN"},"angles":{"type":"array","minItems":1,"maxItems":12,"items":{"$ref":"#/$defs/yaw"}}}},
+      {"type":"object","additionalProperties":false,"required":["type"],"properties":{"type":{"const":"STOP"}}},
+      {"type":"object","additionalProperties":false,"required":["type","answer"],"properties":{"type":{"const":"SUBMIT"},"answer":{"$ref":"#/$defs/answer"}}}
+    ]},
+    "frame":{"type":"object","additionalProperties":false,"required":["channel","width","height","encoding","data"],"properties":{
+      "channel":{"enum":["rgb","depth","normal","semantic"]},"width":{"type":"integer","minimum":1},"height":{"type":"integer","minimum":1},"data":{"type":"string","contentEncoding":"base64"},
+      "encoding":{"enum":["rgb8-base64","u16le-base64"]},"near_m":{"type":"number"},"far_m":{"type":"number"},"no_hit":{"const":65535},"quantization_max":{"const":65534},"distance":{"const":"euclidean"},"id_order":{"const":"r+256g+65536b"},"normal_space":{"const":"camera"},"decode":{"const":"unorm8-signed"},"yaw_offset_deg":{"$ref":"#/$defs/yaw"}
+    }},
+    "observation":{"type":"object","additionalProperties":false,"required":["task_prompt","step_index","phase","collision"],"properties":{
+      "task_prompt":{"type":"object","required":["text","text_zh"],"additionalProperties":false,"properties":{"text":{"type":"string"},"text_zh":{"type":"string"}}},"step_index":{"$ref":"#/$defs/count"},"phase":{"type":"string"},"collision":{"type":"boolean"},
+      "rgb":{"$ref":"#/$defs/frame"},"depth":{"$ref":"#/$defs/frame"},"normal":{"$ref":"#/$defs/frame"},"semantic":{"$ref":"#/$defs/frame"},"multi_cam":{"type":"array","minItems":1,"maxItems":12,"items":{"$ref":"#/$defs/frame"}},
+      "odometry":{"anyOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["forward_m","strafe_m","vertical_m","yaw_deg","pitch_deg"],"patternProperties":{"^(forward_m|strafe_m|vertical_m|yaw_deg|pitch_deg)$":{"type":"number"}}}]}
+    }},
+    "xyz":{"type":"object","required":["x","y","z"],"properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},
+    "feetPose":{"allOf":[{"$ref":"#/$defs/xyz"},{"type":"object","required":["yaw","pitch","floor","cellId"],"properties":{"yaw":{"type":"number"},"pitch":{"type":"number"},"floor":{"type":"integer"},"cellId":{"type":"string"}}}]},
+    "count":{"type":"integer","minimum":0},"ratio":{"type":["number","null"],"minimum":0,"maximum":1},"measure":{"type":["number","null"]},"flag":{"type":["boolean","null"]},
+    "assertion":{"type":"object","additionalProperties":false,"required":["id","passed","value","target","error","tolerance","score_0_1"],"properties":{"id":{"type":"string"},"passed":{"type":"boolean"},"value":{},"target":{},"error":{"$ref":"#/$defs/measure"},"tolerance":{"$ref":"#/$defs/measure"},"score_0_1":{"type":"number","minimum":0,"maximum":1}}},
+    "telemetry":{"type":"object","required":["pose_gt","kinematics","navigation","perception","exploration","subgoals","events","reward_breakdown"],"properties":{
+      "pose_gt":{"type":"object","required":["x","y","z","yaw","pitch","floor","cell_id"],"properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"yaw":{"type":"number"},"pitch":{"type":"number"},"floor":{"type":"integer"},"cell_id":{"type":["string","null"]}}},
+      "kinematics":{"type":"object","required":["requested_m","actual_m","efficiency","collided","collision_normal","path_length_m","floor_changed"],"properties":{"requested_m":{"type":"number","minimum":0},"actual_m":{"type":"number","minimum":0},"efficiency":{"$ref":"#/$defs/ratio"},"collided":{"type":"boolean"},"collision_normal":{"anyOf":[{"type":"null"},{"$ref":"#/$defs/xyz"}]},"path_length_m":{"type":"number","minimum":0},"floor_changed":{"type":"boolean"}}},
+      "navigation":{"type":"object","required":["geodesic_dist_m","geodesic_delta_m","euclidean_dist_m","elevation_diff_m","progress_ratio","optimal_path_m"],"properties":{"geodesic_dist_m":{"$ref":"#/$defs/measure"},"geodesic_delta_m":{"$ref":"#/$defs/measure"},"euclidean_dist_m":{"$ref":"#/$defs/measure"},"elevation_diff_m":{"$ref":"#/$defs/measure"},"progress_ratio":{"$ref":"#/$defs/ratio"},"optimal_path_m":{"$ref":"#/$defs/measure"},"spl":{"$ref":"#/$defs/ratio"},"return_spl":{"$ref":"#/$defs/ratio"},"shortcut_gain":{"$ref":"#/$defs/measure"}}},
+      "perception":{"type":"object","required":["target_in_los","target_in_fov","target_visible_ratio","first_sighting","visible_cells_count","new_visible_cells"],"properties":{"target_in_los":{"$ref":"#/$defs/flag"},"target_in_fov":{"$ref":"#/$defs/flag"},"target_visible_ratio":{"$ref":"#/$defs/ratio"},"first_sighting":{"type":"boolean"},"visible_cells_count":{"$ref":"#/$defs/count"},"new_visible_cells":{"$ref":"#/$defs/count"}}},
+      "exploration":{"type":"object","required":["new_cells","new_area_m2","unique_cells","frontier_cells","revisit_streak","oscillation_penalty","loop_closed"],"properties":{"new_cells":{"$ref":"#/$defs/count"},"new_area_m2":{"type":"number","minimum":0},"unique_cells":{"$ref":"#/$defs/count"},"frontier_cells":{"$ref":"#/$defs/count"},"revisit_streak":{"$ref":"#/$defs/count"},"oscillation_penalty":{"type":"number"},"loop_closed":{"type":"boolean"}}},
+      "subgoals":{"type":"object","required":["completed","total","just_completed"],"properties":{"completed":{"$ref":"#/$defs/count"},"total":{"$ref":"#/$defs/count"},"just_completed":{"type":"boolean"}}},"events":{"type":"array","items":{"type":"string"}},"reward_breakdown":{"type":"object","additionalProperties":{"type":"number"}},"verification":{"type":"array","items":{"$ref":"#/$defs/assertion"}}
+    }},
+    "step":{"type":"object","required":["observation","reward","terminated","truncated","telemetry"],"properties":{"observation":{"$ref":"#/$defs/observation"},"reward":{"type":"number"},"terminated":{"type":"boolean"},"truncated":{"type":"boolean"},"telemetry":{"$ref":"#/$defs/telemetry"}}},
+    "snapshot":{"type":"object","description":"Trainer-only checkpoint. Round-trip unedited; state includes exploration memory and task-specific counters.","required":["config","pose","trajectory","scan","stepIndex","terminated","truncated","odometry","state","telemetry","reward","generatedChunks"],"properties":{"config":{"$ref":"#/$defs/config"},"pose":{"$ref":"#/$defs/feetPose"},"trajectory":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/feetPose"}},"stepIndex":{"$ref":"#/$defs/count"},"scan":{"type":["array","null"],"minItems":1,"maxItems":12,"items":{"$ref":"#/$defs/yaw"}},"terminated":{"type":"boolean"},"truncated":{"type":"boolean"},"odometry":{"$ref":"#/$defs/observation/properties/odometry"},"state":{"type":"object","required":["phase","completed","path","visits","seen","sightings","edges","lastCells","relocated"]},"telemetry":{"$ref":"#/$defs/telemetry"},"reward":{"type":"number"},"generatedChunks":{"type":"array","uniqueItems":true,"minItems":1,"items":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"integer"}}}}},
+    "record":{"type":"object","required":["action","reward","terminated","truncated","telemetry"],"properties":{"action":{"$ref":"#/$defs/action"},"reward":{"type":"number"},"terminated":{"type":"boolean"},"truncated":{"type":"boolean"},"telemetry":{"$ref":"#/$defs/telemetry"}}},
+    "trace":{"type":"object","required":["config","initial","steps"],"properties":{"config":{"$ref":"#/$defs/config"},"initial":{"$ref":"#/$defs/snapshot"},"steps":{"type":"array","items":{"$ref":"#/$defs/record"}}}}
   }
 }

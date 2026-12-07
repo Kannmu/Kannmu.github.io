@@ -11,18 +11,18 @@ gyms:
   - id: wfc-spatial
     group: embodied
     subgroup: spatial
-    name: WFCSpatialGym
-    updated_at: '2026-12-07T07:04:35Z'
+    name: WFC-Spatial
+    updated_at: '2026-12-07T09:10:00Z'
     tags: [WFC-Spatial, WFC, spatial reasoning, navigation, 3D, VLM, agent, RL, 空间推理, 训练场, 强化学习]
     machine:
-      summary: Seeded 3D architecture, a shared continuous simulator, six spatial tasks, atomic rewards, and reproducible rollout forks.
+      summary: Find a numbered stone, return home, or relocalize in a seeded 3D atrium. Fork rollouts with isolated policy observations and per-step training signals.
       context: llms.txt
       data: spec/schema.json
     copy:
-      name: WFCSpatialGym
-      description: Walk through a new 3D building, or train an agent to find landmarks, draw a map, and discover shortcuts.
-      access: Browser Studio and headless training
+      name: WFC-Spatial
+      description: Follow the light to a numbered stone, then see if you remember the way home. Train a model in the same building.
+      access: Walk in the browser or train with Python
       zh:
-        name: WFCSpatialGym
-        description: 自由探索一座新生成的三维建筑，或训练模型寻找地标、画出地图和发现捷径。
-        access: 浏览器工作台与无头训练
+        name: WFC-Spatial
+        description: 在中庭寻找发光的编号石碑，再试试能否记得回家的路。模型也能在同一座建筑里练习。
+        access: 浏览器漫游与 Python 训练

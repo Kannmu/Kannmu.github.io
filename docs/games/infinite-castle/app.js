@@ -1,4 +1,4 @@
-import { navigation } from './navigation.js';
+import { navigation } from '../shared/navigation.js';
 import { liftControls } from './lift-controls.js';
 import { cleanSeed } from './seed.js';
 import { CastlePerformanceHud } from './performance-hud.js';

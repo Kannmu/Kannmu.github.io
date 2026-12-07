@@ -20,7 +20,7 @@ asset_versions:
   readability_css: 'a5848ba040d6'
   site_chrome_css: 'b9e3b97e80fc'
   locale_control_css: 'fd4fcabf94d0'
-  site_js: '44795ddc5fb6'
+  site_js: '44badac14934'
   site_chrome_js: '5c92fdeba29f'
   site_search_js: '16d530c78d51'
   site_webmcp_js: '13154a98fa5b'
@@ -46,10 +46,11 @@ asset_versions:
   article_archive_js: 'ca61ecb3798c'
   article_reader_js: '7bf03d9f883e'
   post_contents_css: 'cfefecee5270'
+  wfc_spatial_runtime: '1c676aa8dfef'
   strata_courts_css: '1a4c787aabe2'
-  strata_courts_runtime: 'ddf34750bd0d'
+  strata_courts_runtime: '2f24b94527b7'
   infinite_castle_css: '516852abb2eb'
-  infinite_castle_runtime: '24903c0cbfa0'
+  infinite_castle_runtime: '6a63f3d6c6a6'
 # Keep in sync with ads.txt. Placement and exclusions are managed in AdSense.
 adsense_publisher: ca-pub-7629675373716127
 adsense_auto_ads: true
@@ -98,6 +99,10 @@ exclude:
     "tools/*/README.md",
     "games/*/README.md",
     "gyms/*/README.md",
+    # The published gym entries wrap the same documents used by a plain static server.
+    "gyms/wfc-spatial/index.html",
+    "gyms/wfc-spatial/zh/index.html",
+    "gyms/wfc-spatial/runner.html",
     # Vite dev entry for the experimental portfolio app. It is not a publishable
     # page (it loads /src/main.js) and it collides with Portfolio.html on
     # case-insensitive filesystems. The built app lives in portfolio/dist/.

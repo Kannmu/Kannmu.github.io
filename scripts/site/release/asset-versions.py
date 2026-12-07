@@ -11,6 +11,7 @@ DOCS = Path(__file__).resolve().parents[3] / 'docs'
 STRATA = DOCS / 'games/strata-courts'
 CASTLE = DOCS / 'games/infinite-castle'
 CASTLE_ENTRY = CASTLE / 'app.js'
+GAME_INPUT = DOCS / 'games/shared/navigation.js'
 ASSETS = {
     'site_css': 'css/site.css',
     'site_palette': 'css/site-palette.css',
@@ -44,12 +45,19 @@ ASSETS = {
     'article_archive_js': 'js/article-archive.mjs',
     'article_reader_js': 'js/article-reader.js',
     'post_contents_css': 'assets/space/css/post-contents.css',
+    # The import map, localized DOM and stylesheet must switch together on a deploy.
+    'wfc_spatial_runtime': (
+        'tools/shared/runtime.js',
+        *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'gyms/wfc-spatial').rglob('*'), key=lambda p: p.as_posix())
+          if p.suffix in {'.js', '.mjs', '.html', '.css'} and p.is_file()),
+    ),
     'strata_courts_css': 'games/strata-courts/game.css',
     'strata_courts_runtime': tuple((STRATA / name).relative_to(DOCS).as_posix() for name in (
         'app.min.js', 'district.worker.min.js', 'city-render.min.js', 'diagnostics.min.js')),
     'infinite_castle_css': 'games/infinite-castle/game.css',
     'infinite_castle_runtime': (
         CASTLE_ENTRY.relative_to(DOCS).as_posix(),
+        GAME_INPUT.relative_to(DOCS).as_posix(),
         *(p.relative_to(DOCS).as_posix() for p in
           sorted(CASTLE.rglob('*'), key=lambda p: p.as_posix())
            if p.suffix in {'.js', '.mjs', '.wgsl', '.bin'} and p != CASTLE_ENTRY and p.name != 'sdf-verify.js' and p.is_file())),

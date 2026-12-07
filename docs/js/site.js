@@ -12,36 +12,6 @@
   function $(sel, ctx) { return (ctx || document).querySelector(sel); }
   function $$(sel, ctx) { return Array.prototype.slice.call((ctx || document).querySelectorAll(sel)); }
   function on(el, ev, fn, opts) { if (el) el.addEventListener(ev, fn, opts || false); }
-  function raf(fn) { return window.requestAnimationFrame(fn); }
-
-  /* ----------------------------------------------------------- tiny toast */
-  var toastEl = null, toastTimer = null;
-  function toast(msg) {
-    if (!toastEl) {
-      toastEl = document.createElement('div');
-      toastEl.setAttribute('role', 'status');
-      toastEl.setAttribute('aria-live', 'polite');
-      toastEl.style.cssText = [
-        'position:fixed', 'left:50%', 'bottom:28px', 'z-index:10050',
-        'transform:translate(-50%,14px)', 'opacity:0', 'pointer-events:none',
-        'padding:10px 18px', 'border-radius:999px', 'font-size:13px',
-        'font-family:var(--font-mono)', 'letter-spacing:.04em',
-        'background:var(--ink)', 'color:var(--paper)',
-        'box-shadow:var(--shadow-md)', 'transition:opacity .28s var(--ease),transform .28s var(--ease)'
-      ].join(';');
-      document.body.appendChild(toastEl);
-    }
-    toastEl.textContent = msg;
-    raf(function () {
-      toastEl.style.opacity = '1';
-      toastEl.style.transform = 'translate(-50%,0)';
-    });
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () {
-      toastEl.style.opacity = '0';
-      toastEl.style.transform = 'translate(-50%,14px)';
-    }, 2200);
-  }
 
   /* -------------------------------------------------------- reveal on view */
   var revealables = $$('[data-reveal]');
@@ -164,43 +134,6 @@
         btn.querySelector('[data-zh]').textContent = open ? '收起摘要' : '摘要';
         btn.querySelector('[data-en]').textContent = open ? 'Hide abstract' : 'Abstract';
       }
-    });
-  });
-
-  /* --------------------------------------------------------- copy helpers */
-  function copyText(text) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(text);
-    }
-    return new Promise(function (resolve, reject) {
-      try {
-        var ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        resolve();
-      } catch (err) { reject(err); }
-    });
-  }
-
-  $$('[data-copy]').forEach(function (btn) {
-    on(btn, 'click', function () {
-      var sel = btn.getAttribute('data-copy');
-      var src = sel === 'prev' ? btn.previousElementSibling : document.querySelector(sel);
-      if (!src) return;
-      copyText(src.textContent.trim()).then(function () {
-        var original = btn.getAttribute('data-label') || btn.textContent;
-        toast(btn.getAttribute('data-copied') || '已复制');
-        btn.classList.add('pub__copy-flash');
-        setTimeout(function () { btn.classList.remove('pub__copy-flash'); }, 1400);
-        void original;
-      }).catch(function () {
-        toast(document.documentElement.lang === 'zh-CN' ? '复制失败' : 'Could not copy');
-      });
     });
   });
 
