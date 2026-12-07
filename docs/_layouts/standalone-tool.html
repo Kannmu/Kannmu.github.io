@@ -60,7 +60,6 @@
   {% endif %}
   {% if page.tool_manifest %}<link rel="manifest" href="{{ page.tool_manifest | relative_url }}">{% endif %}
   <link rel="stylesheet" href="{{ '/tools/shared/tool.css' | relative_url }}?v={{ site.asset_versions.tool_css }}">
-  {% include ad-styles.html %}
   {% for stylesheet in page.tool_shared_styles %}
   <link rel="stylesheet" href="{{ stylesheet | relative_url }}">
   {% endfor %}
@@ -79,7 +78,6 @@
   <main class="kt-shell kt-main" id="main" tabindex="-1">
     {% if page.tool_native %}{% include native-tool.html %}{% else %}{{ content }}{% endif %}
     {% include tool-no-script.html force=page.tool_native %}
-    {% include ad-unit.html slot='tool_end' %}
   </main>
   <footer class="kt-footer">
     <div class="kt-shell">

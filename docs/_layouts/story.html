@@ -51,7 +51,6 @@ layout: space
       <div class="story-body" id="story-text" data-story-body>
         {{ content }}
       </div>
-      {% include ad-unit.html slot='article_end' %}
       <footer class="story-end">
         <a href="{{ '/archive/' | prepend: story_prefix | relative_url }}">{% include ui-icon.html name='arrow-left' %}{% if story_zh %}文章归档{% else %}Article archive{% endif %}</a>
         <a href="#story-title">{% if story_zh %}返回顶部{% else %}Back to title{% endif %}</a>

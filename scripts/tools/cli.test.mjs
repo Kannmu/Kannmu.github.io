@@ -263,7 +263,7 @@ test('passes the isolated output path through an npm build, including spaces', (
   assert.doesNotMatch(published, /\r/);
 });
 
-test('preserves verification without reintroducing the ad runtime and renders editorial notes through Jekyll', (t) => {
+test('uses the shared ad include instead of source Vite tags and preserves Jekyll editorial notes', (t) => {
   const { root, app, web, run, metadata, publishCustom } = fixture(t);
   metadata('notes-tool');
   put(join(app('notes-tool'), 'dist/index.html'), '<html><head><link rel="alternate" type="application/json" href="/api/catalog.json"><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-123"></script></head><body><div id="app"></div></body></html>');
@@ -272,15 +272,15 @@ test('preserves verification without reintroducing the ad runtime and renders ed
   publishCustom('notes-tool');
   const page = read(join(web('notes-tool'), 'index.html'));
   assert.match(page, /^---\nlayout: null\npermalink: \/tools\/notes-tool\/\nsitemap: true/);
-  assert.match(page, /<meta name="google-adsense-account" content="ca-pub-123">/);
-  assert.doesNotMatch(page, /adsbygoogle\.js/);
+  assert.match(page, /\{% include ads\.html %\}\s*[\s\S]*<\/head>/);
+  assert.doesNotMatch(page, /adsbygoogle\.js|google-adsense-account/);
   assert.match(page, /href="\{\{ site\.tool_catalog_path \| relative_url \}\}"/);
   assert.doesNotMatch(page, /\/api\/catalog\.json/);
   assert.match(page, /\{% include static-tools\/notes-tool\.html %\}/);
-  assert.doesNotMatch(page, /ads: true|include ads\.html|include ad-unit\.html/);
+  assert.doesNotMatch(page, /ads: true|include ad-unit\.html/);
 });
 
-test('keeps verified static tools ad-free even with the legacy catalog flag', (t) => {
+test('adds one shared ad include to custom tools with and without editorial notes', (t) => {
   const { root, app, web, run, metadata } = fixture(t);
   const oldScript = '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-123"></script>';
   const oldMeta = '<meta name="google-adsense-account" content="ca-pub-123">';
@@ -299,9 +299,10 @@ test('keeps verified static tools ad-free even with the legacy catalog flag', (t
   assert.match(managed, /\{% include static-tools\/with-notes\.html %\}\s*<\/body>/);
   assert.doesNotMatch(managed, /ads: true|google-adsense-account|adsbygoogle\.js|ad-unit\.html|ads\.css/);
 
-  const unmanaged = read(join(web('without-notes'), 'index.html'));
-  assert.equal(unmanaged.match(/google-adsense-account/g)?.length, 1);
-  assert.doesNotMatch(unmanaged, /ads: true|include ads\.html|include ad-unit\.html|adsbygoogle\.js/);
+  const page = read(join(web('without-notes'), 'index.html'));
+  assert.match(page, /^---\nlayout: null\npermalink: \/tools\/without-notes\/\nsitemap: true/);
+  assert.equal(page.match(/\{% include ads\.html %\}/g)?.length, 1);
+  assert.doesNotMatch(page, /ads: true|google-adsense-account|include ad-unit\.html|adsbygoogle\.js/);
 });
 
 test('publishes an optional header before the tool without duplicating the footer', (t) => {

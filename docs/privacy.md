@@ -5,7 +5,7 @@ description: How Kannmu handles browser storage, third-party APIs, analytics and
 lang: en
 translation_key: privacy
 permalink: /privacy/
-ads: false
+no_ads: true
 ---
 
 This policy covers the blog and browser tools on kannmu.top.
@@ -26,7 +26,7 @@ Questions? [Email {{ site.email }}](mailto:{{ site.email }}) or [see contact det
 
 ## Google AdSense and your choices
 
-Some pages may serve Google AdSense ads. Google and other vendors use advertising cookies to show ads based on visits to this and other sites. They may use cookies, web beacons, IP addresses, and other identifiers to serve and measure ads. See [how Google uses data from partner sites](https://policies.google.com/technologies/partner-sites).
+When Google AdSense Auto ads is enabled, eligible pages may display ads. Google and other vendors may place or read cookies and use web beacons, IP addresses, and other identifiers to deliver and measure ads, including based on visits to this and other sites. See [how Google uses data from partner sites](https://policies.google.com/technologies/partner-sites).
 
 If a privacy message appears, use it to accept, refuse, or withdraw consent. Depending on location, applicable requirements, and settings, refusing may limit ads or turn them off. Non-personalized ads may still use cookies to limit repeats, prevent fraud, and report totals. Consent remains necessary where required.
 

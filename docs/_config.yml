@@ -25,7 +25,6 @@ asset_versions:
   site_search_js: '16d530c78d51'
   site_webmcp_js: '13154a98fa5b'
   fetch_json_js: 'ae72217b8ca3'
-  manual_ads_js: 'b5ecb6d889e2'
   site_locale_js: 'f999f030c62f'
   academic_sync_js: '85b109ccd9be'
   space_css: 'c9813b3f6391'
@@ -51,16 +50,11 @@ asset_versions:
   strata_courts_runtime: '731e67c31e51'
   infinite_castle_css: '516852abb2eb'
   infinite_castle_runtime: '24903c0cbfa0'
-# Keep the publisher in sync with ads.txt and the standalone tools' Vite builds.
+# Keep in sync with ads.txt. Placement and exclusions are managed in AdSense.
 adsense_publisher: ca-pub-7629675373716127
-
-# Verification is independent of ad serving. Enable this only after checking
-# that Auto ads are off, consent is configured, and the launch checklist passes.
-# Exact routes live in _data/manual_ads.json. Use responsive Display unit IDs.
-adsense_serving_enabled: false
-adsense_slots:
-  tool_end: ""
-  article_end: ""
+# Release hold: do not load a third-party script on the origin that currently
+# stores users' credentials and private image history. See _doc/adsense.md.
+adsense_auto_ads: false
 
 author:
   name: Linhan Fan
@@ -147,8 +141,10 @@ defaults:
     values: { tool_shared_styles: ["/tools/shared/life-data.css"] }
   - scope: { path: "tools/rmb-trip-fx" }
     values: { tool_shared_styles: ["/tools/shared/life-data.css"] }
+  - scope: { path: "tools/image-studio" }
+    values: { no_ads: true }
   - scope: { path: "tools/zenmux-balance" }
-    values: { tool_shared_styles: ["/tools/zenmux-balance/assets/index-nbi4Qka9.css"] }
+    values: { no_ads: true, tool_shared_styles: ["/tools/zenmux-balance/assets/index-nbi4Qka9.css"] }
   - scope:
       path: ""
       type: posts

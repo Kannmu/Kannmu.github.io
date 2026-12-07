@@ -23,7 +23,6 @@ GYMS_CATALOG_URL = ORIGIN + "/gyms/catalog.json"
 RETIRED_ROUTES = ("/lab/", "/zh/lab/", "/tools/umh-lab/", "/UMH/")
 SHARE_IMAGE = ORIGIN + "/img/share/toolbox.png"
 DATASET_HUBS = {"en": "/tools/datasets/", "zh-CN": "/zh/tools/datasets/"}
-ADSENSE_ACCOUNT = "ca-pub-7629675373716127"
 AI_RADAR_IDS = (
     "model-license-trail", "gguf-size-planner", "browser-onnx-payload", "ai-modality-map",
     "ai-status-recovery", "ai-sdk-release-gap", "ai-wheel-coverage", "evaluation-dataset-audit",
@@ -67,7 +66,6 @@ class Document(HTMLParser):
         self.entry_files = set()
         self.app_entries = set()
         self.times = set()
-        self.has_ad_unit = False
         self.sprite_icons = set()
         self.radar_columns = []
         self.radar_rows = []
@@ -135,8 +133,6 @@ class Document(HTMLParser):
                 self.scripts.add(attr["src"])
             elif "data-locale-endpoint" in attr and self.site_language_links == 0:
                 self.early_locale = True
-        elif tag == "ins" and "adsbygoogle" in attr.get("class", "").split():
-            self.has_ad_unit = True
         elif tag == "use":
             href = urlsplit(attr.get("href") or attr.get("xlink:href") or "")
             if href.path == "/tools/shared/icons.svg":
@@ -377,9 +373,6 @@ def check_ai_radar(catalog, locs):
             require({("text/plain", context), ("application/json", data)} <= doc.resources,
                     f"Missing machine resource alternates: {url}")
             require(css in doc.stylesheets and js in doc.scripts, f"Missing shared radar assets on {url}")
-            require(doc.meta.get("google-adsense-account") == ADSENSE_ACCOUNT, f"Missing AdSense verification: {url}")
-            require(not doc.has_ad_unit or any(urlsplit(src).path == "/js/manual-ads.js" for src in doc.scripts),
-                    f"AdSense slot without manual loader: {url}")
             check_radar_rows(doc, snapshot, url)
 
 
@@ -874,14 +867,6 @@ def main():
                     require(other in chinese_links and other not in locs, f"Chinese app link is not discoverable separately from the sitemap: {other}")
                 else:
                     require(other in locs, f"Localized tool URL is not in sitemap: {other}")
-    for route in ("/", "/tools/", "/games/", "/privacy/", "/tools/calcflow/", "/tools/pholo/"):
-        doc = document(ORIGIN + route)
-        require(doc and doc.meta.get("google-adsense-account") == "ca-pub-7629675373716127", f"Missing AdSense verification: {route}")
-    ads_txt = (ROOT / 'ads.txt').read_text(encoding='utf-8')
-    require('google.com, pub-7629675373716127, DIRECT' in ads_txt, 'ads.txt publisher entry does not match the verification tag')
-    for route in ('/tools/calcflow/', '/tools/pholo/', '/privacy/', '/zh/privacy/', '/contact/', '/zh/contact/', '/404.html', '/offline.html'):
-        doc = document(ORIGIN + route)
-        require(doc and not any('adsbygoogle.js' in src for src in doc.scripts), f'Unexpected ad runtime: {route}')
     doc = document(ORIGIN + '/tools/image-studio/')
     require(doc and doc.has_h1 and {"/privacy/", "/zh/privacy/"} <= doc.links,
             "Image Studio is missing its static article or localized privacy links")
@@ -919,7 +904,6 @@ def main():
     for path in ('/tools/web-slop-index/', '/tools/web-slop-index/zh/'):
         doc = document(ORIGIN + path)
         require(doc and '/tools/web-slop-index/llms.txt' in doc.links, f'Missing citation guide link: {path}')
-        require(doc and doc.meta.get('google-adsense-account') == 'ca-pub-7629675373716127', f'Missing AdSense verification: {path}')
     check_home_and_catalog(catalog, locs)
     check_profile(locs)
     check_ai_radar(catalog, locs)

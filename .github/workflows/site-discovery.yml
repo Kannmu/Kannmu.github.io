@@ -114,7 +114,7 @@ jobs:
             args+=(--new-since "$BASE_SHA")
           fi
           python3 -B scripts/site/release/check-site.py _site "${args[@]}"
-          python3 -B scripts/site/release/check-manual-ads.py _site
+          python3 -B scripts/site/release/check-auto-ads.py _site
       - name: Test site contracts and built discovery resources
         env:
           AGENT_DISCOVERY_SITE_DIR: _site

@@ -5,7 +5,7 @@ description: 了解涵无博客与工具如何使用浏览器存储、第三方 
 lang: zh-CN
 translation_key: privacy
 permalink: /zh/privacy/
-ads: false
+no_ads: true
 ---
 
 这份政策适用于 kannmu.top 上的博客和浏览器工具。
@@ -26,7 +26,7 @@ ads: false
 
 ## Google AdSense 与广告选择
 
-部分页面可能展示 Google AdSense 广告。Google 等供应商使用广告 Cookie，根据你在本站及其他网站上的访问记录投放广告。它们也可能使用 Cookie、网络信标、IP 地址和其他标识符来投放和衡量广告。参阅[Google 如何使用来自合作网站的数据](https://policies.google.com/technologies/partner-sites?hl=zh-CN)。
+启用 Google AdSense 自动广告后，符合条件的页面可能展示广告。Google 等供应商可能放置或读取 Cookie，并使用网络信标、IP 地址及其他标识符来投放和衡量广告，包括依据你在本站及其他网站上的访问记录投放广告。参阅 [Google 如何使用来自合作网站的数据](https://policies.google.com/technologies/partner-sites?hl=zh-CN)。
 
 如果页面显示隐私选项，可以接受、拒绝或撤回同意。拒绝后，广告可能受限或停止展示，具体取决于地区、适用要求和设置。非个性化广告仍可能使用 Cookie 来控制展示次数、防止欺诈和汇总报告；如有适用要求，仍需征求同意。
 

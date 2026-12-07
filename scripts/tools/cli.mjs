@@ -260,32 +260,23 @@ function build(app, output, tool) {
   const hasHeaderNotes = existsSync(join(docs, '_includes', headerNotes));
   const hasNotes = hasFooterNotes || hasHeaderNotes;
   const queryLocale = tool.localized_urls?.['zh-CN'] === `${toolUrl(tool)}?lang=zh-CN`;
-  // A legacy catalog flag can opt into shared verification, never into serving.
-  const managedVerification = hasNotes && tool.ads === true;
+  // Jekyll is the only source of the site's publisher tag and Auto ads loader.
   const account = /<meta\b[^>]*\sname\s*=\s*['"]google-adsense-account['"][^>]*>\s*/gi;
-  const runtime = /<script\b[^>]*\ssrc\s*=\s*['"]https:\/\/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=(ca-pub-\d+)['"][^>]*>\s*<\/script>/gi;
-  let hasAccount = Boolean(html.match(account));
-  let page = (managedVerification ? html.replace(account, '') : html).replace(runtime, (_, publisher) => {
-    if (managedVerification || hasAccount) return '';
-    hasAccount = true;
-    return `<meta name="google-adsense-account" content="${publisher}">`;
-  })
+  const runtime = /<script\b[^>]*\ssrc\s*=\s*['"](?:https:)?\/\/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js(?:\?[^'"]*)?['"][^>]*>\s*<\/script>/gi;
+  let page = html.replace(account, '').replace(runtime, '')
     .replace(/<link\b[^>]*\brel=['"]canonical['"][^>]*>\s*/gi, '')
-    .replace(/<\/head>/i, `  ${canonical}\n</head>`);
+    .replace(/<\/head>/i, `  ${canonical}\n  {% include ads.html %}\n</head>`);
   if (queryLocale) {
     page = page.replace(/<head\b[^>]*>/i, "$&\n  {% include site-locale.html query=true %}\n");
   }
-  if (hasNotes || queryLocale) {
-    page = `---\nlayout: null\npermalink: ${toolUrl(tool)}\nsitemap: true\n---\n` + page;
-  }
+  page = `---\nlayout: null\npermalink: ${toolUrl(tool)}\nsitemap: true\n---\n` + page;
   if (hasNotes) {
     if (!/<\/body>/i.test(page)) fail(`Editorial notes require a body: ${index}`);
     if (hasHeaderNotes && !/<body\b[^>]*>/i.test(page)) fail(`Header notes require a body: ${index}`);
-    const verification = managedVerification ? '  {% include ads.html %}\n' : '';
     const footer = hasFooterNotes ? `  {% include ${notes} %}\n` : '';
     page = page
       .replace(/(\bhref\s*=\s*['"])\/api\/catalog\.json(?=['"])/g, '$1{{ site.tool_catalog_path | relative_url }}')
-      .replace(/<\/head>/i, `  <meta name="robots" content="max-image-preview:large">\n  {% include tool-guide-assets.html editorial=true %}\n${verification}</head>`)
+      .replace(/<\/head>/i, '  <meta name="robots" content="max-image-preview:large">\n  {% include tool-guide-assets.html editorial=true %}\n</head>')
       .replace(/<\/body>/i, `${footer}</body>`);
     if (hasHeaderNotes) page = page.replace(/<body\b[^>]*>/i, `$&\n  {% include ${headerNotes} %}`);
   }

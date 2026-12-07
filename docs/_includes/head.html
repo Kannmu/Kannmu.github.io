@@ -15,7 +15,6 @@
     <link rel="stylesheet" href="{{ '/css/responsive-layout.css' | relative_url }}">
     {% endunless %}
     <link rel="stylesheet" href="{{ '/css/site.css' | relative_url }}?v={{ site.asset_versions.site_css }}">
-    {% include ad-styles.html %}
     {% if page.tool_directory %}<link rel="stylesheet" href="{{ '/tools/shared/directory.css' | relative_url }}?v={{ site.asset_versions.tool_directory_css }}">{% endif %}
     {% if page.extra_css %}<link rel="stylesheet" href="{{ page.extra_css | relative_url }}">{% endif %}
     <link rel="stylesheet" href="{{ '/css/readability.css' | relative_url }}?v={{ site.asset_versions.readability_css }}">

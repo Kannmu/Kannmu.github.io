@@ -277,7 +277,7 @@ def static_page(browser, api, base, tool, lang, snapshot, index, checked_assets)
         for mime, url in (("text/plain", llms_url), ("application/json", json_url)):
             assert values(page, f'head link[rel=alternate][type="{mime}"]', "href") == [url], f"Missing alternate: {url}"
         assert values(page, "meta[name=google-adsense-account]", "content") == [PUBLISHER], "AdSense publisher not recognized"
-        expect(page.locator('script[src*="adsbygoogle"], ins.adsbygoogle')).to_have_count(0)
+        expect(page.locator('ins.adsbygoogle, [data-ad-slot]')).to_have_count(0)
         anchors = links(page, "a[href]", canonical)
         other = pages["zh-CN" if lang == "en" else "en"]
         assert {DIRECTORIES[lang], other, json_url, llms_url} <= anchors, "Missing static directory, locale or machine link"

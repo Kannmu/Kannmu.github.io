@@ -8,6 +8,7 @@
   <meta name="theme-color" content="{{ page.theme_color | default: '#F2F1EB' }}" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="{{ page.theme_color | default: '#131714' }}" media="(prefers-color-scheme: dark)">
   {% include seo-head.html %}
+  {% include ads.html %}
   <link rel="alternate" type="application/json" href="{{ site.game_catalog_path | absolute_url }}" title="Kannmu Games">
   {% include site-icons.html %}
   {%- assign game_base = page.game_id | prepend: '/games/' | append: '/' -%}
