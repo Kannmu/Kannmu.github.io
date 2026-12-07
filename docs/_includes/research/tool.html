@@ -89,22 +89,5 @@
   {% endif %}
 </div>
 {% if research_snapshot %}
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "Dataset",
-  "identifier": {{ research_id | jsonify | replace: '<', '\u003c' }},
-  "name": {{ page.title | jsonify | replace: '<', '\u003c' }},
-  "description": {{ page.description | jsonify | replace: '<', '\u003c' }},
-  "inLanguage": {{ research_lang | jsonify }},
-  "url": {{ page.url | absolute_url | jsonify | replace: '<', '\u003c' }},
-  {% if research_updated != '' %}"dateModified": {{ research_updated | jsonify | replace: '<', '\u003c' }},{% endif %}
-  {% if research_source_urls.size > 0 %}"isBasedOn": {{ research_source_urls | uniq | jsonify | replace: '<', '\u003c' }},{% endif %}
-  "distribution": {
-    "@type": "DataDownload",
-    "encodingFormat": "application/json",
-    "contentUrl": {{ research_data_path | absolute_url | jsonify | replace: '<', '\u003c' }}
-  }
-}
-</script>
+{% include dataset-jsonld.html data_path=research_data_path identifier=research_id date_modified=research_updated sources=research_source_urls %}
 {% endif %}

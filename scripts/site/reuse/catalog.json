@@ -50,6 +50,14 @@
     "tests": ["scripts/site/reuse/csv-export.test.mjs", "scripts/tools/shared/csv-export-smoke.py", "scripts/tools/kannmu-culling/browser.mjs"]
   },
   {
+    "id": "dataset-jsonld", "kind": "component", "summary": "为公开工具数据输出双语 Dataset JSON-LD 和单个 JSON 下载。",
+    "keywords": ["dataset", "json-ld", "structured data", "schema.org", "结构化数据", "来源", "许可"],
+    "source": ["docs/_includes/dataset-jsonld.html"],
+    "usage": "include dataset-jsonld.html data_path=path，传未加 baseurl 的站内路径；标题、描述、语言和页面 URL 读取当前页面。可选 identifier、date_modified、temporal_coverage、sources（URL 数组）和 license_url。URL 筛选、时间与许可语义由调用方决定；模板做来源去重、绝对 URL 与 script 安全编码。",
+    "examples": ["docs/_includes/research/tool.html", "docs/_includes/life-data/dataset.html"],
+    "tests": ["scripts/site/discovery/dataset-jsonld.test.mjs", "scripts/tools/research/check.py", "scripts/tools/china-life-data/smoke.py"]
+  },
+  {
     "id": "dialog-close", "kind": "component", "summary": "带无障碍名称的原生 dialog 关闭按钮。",
     "keywords": ["modal", "弹窗", "弹层", "close", "对话框", "键盘"],
     "source": ["docs/_includes/dialog-close.html"],

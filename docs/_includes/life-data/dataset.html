@@ -2,7 +2,6 @@
 {%- if life_snapshot -%}
   {%- assign life_id = page.tool_id | default: life_snapshot.id -%}
   {%- assign life_data_path = '/tools/' | append: life_id | append: '/data.json' -%}
-  {%- assign life_lang = page.lang | default: 'en' -%}
   {%- assign life_source_urls = '' | split: ',' -%}
   {%- for life_source in life_snapshot.sources -%}
     {%- assign life_url = life_source.url | strip -%}
@@ -11,38 +10,17 @@
       {%- assign life_source_urls = life_source_urls | push: life_url -%}
     {%- endif -%}
   {%- endfor -%}
-  {%- assign life_source_urls = life_source_urls | uniq -%}
   {%- assign life_license_url = life_snapshot.license_url | strip -%}
   {%- assign life_license_scheme = life_license_url | slice: 0, 8 -%}
+  {%- unless life_license_scheme == 'https://' and life_license_url.size > 8 -%}
+    {%- assign life_license_url = '' -%}
+  {%- endunless -%}
   {%- assign life_start = life_snapshot.coverage_start | strip -%}
   {%- assign life_end = life_snapshot.coverage_end | strip -%}
   {%- assign life_coverage = '' -%}
   {%- if life_start != '' and life_end != '' -%}
     {%- assign life_coverage = life_start -%}
     {%- if life_end != life_start -%}{%- assign life_coverage = life_start | append: '/' | append: life_end -%}{%- endif -%}
-  {%- endif %}
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "Dataset",
-  "name": {{ page.title | jsonify | replace: '<', '\u003c' }},
-  "description": {{ page.description | jsonify | replace: '<', '\u003c' }},
-  "inLanguage": {{ life_lang | jsonify | replace: '<', '\u003c' }},
-  "url": {{ page.url | absolute_url | jsonify | replace: '<', '\u003c' }},
-  {% if life_coverage != '' -%}
-  "temporalCoverage": {{ life_coverage | jsonify | replace: '<', '\u003c' }},
-  {% endif -%}
-  {% if life_source_urls.size > 0 -%}
-  "isBasedOn": {{ life_source_urls | jsonify | replace: '<', '\u003c' }},
-  {% endif -%}
-  {% if life_license_scheme == 'https://' and life_license_url.size > 8 -%}
-  "license": {{ life_license_url | jsonify | replace: '<', '\u003c' }},
-  {% endif -%}
-  "distribution": {
-    "@type": "DataDownload",
-    "encodingFormat": "application/json",
-    "contentUrl": {{ life_data_path | absolute_url | jsonify | replace: '<', '\u003c' }}
-  }
-}
-</script>
+  {%- endif -%}
+  {% include dataset-jsonld.html data_path=life_data_path temporal_coverage=life_coverage sources=life_source_urls license_url=life_license_url %}
 {%- endif %}
