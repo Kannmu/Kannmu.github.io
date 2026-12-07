@@ -1,10 +1,10 @@
-import { KIT_MODULES } from './kit-catalog.js';
+import { KIT_MODULES, socketName, WATER_BANK } from './kit-catalog.js';
 import { modules, ops, primitives, PRIMITIVE_NAMES } from './sdf-kit.js';
 import { nearbyColumns, scanColumns } from './column-audit.js';
 import { FACE, OPPOSITE, SIZE, WIDTH, bandAt, bandBase, cellAt, cellIndex, coord, tileId, tileMirror, tileMicro, tileTurn } from './world-native-grid.js';
 import { STATES, fits, stateForAsset } from './world-native-rules.js';
 import { auditCorners, neighborPages } from './dual-audit.js';
-import { walkPorts, walkGraph, faceLane } from './walk-graph.js';
+import { walkPorts, walkGraph, walkJoin, faceLane } from './walk-graph.js';
 import { GEOMETRY_EPSILON, HEAD, RADIUS, RADIUS_SQUARED, SWEEP_EPSILON, distanceSquared } from './walking.js';
 
 const DIRECTIONS = ['north', 'east', 'south', 'west', 'up', 'down'];
@@ -55,20 +55,23 @@ function primitiveProfile(asset) {
     counts[type]++;
   }
   return { signature: checksum(hash), instructionCount: count, uniqueInstructions: unique.size,
-    solidInstructions: count - counts[7], waterInstructions: counts[7], luminaire: Boolean(modules[header + 2]),
+    solidInstructions: count - counts[7], waterInstructions: counts[7],
+    // Program size, not a fictional per-ray hit count: actual work depends on
+    // the ray and its early exit, and cannot be inferred from a tile word.
+    candidateBounds:count, solidCandidates:count-counts[7], waterCandidates:counts[7],
+    program:{boundsMasks:!!(modules[header+2]>>>31),closedFaceMask:modules[header+2]&63,fullMass:!!(modules[header+2]&64)},
     kindCounts: Object.fromEntries(PRIMITIVE_NAMES.flatMap((name, i) => counts[i] ? [[name, counts[i]]] : [])) };
 }
 
 const hasRoute = (s, d) => Boolean(ROUTE_BITS[s.id] & (1 << d));
 function connection(a, b, d) {
   const back = OPPOSITE[d];
-  if (hasRoute(a, d) && hasRoute(b, back)) return 'walk';
+  if (walkJoin(a,b,d))return a.faces[d]===WATER_BANK||b.faces[back]===WATER_BANK?'wade':'walk';
   if (d >= 4) return null;
   return faceLane(a.wetMask,d) & faceLane(b.wetMask,back) ? 'water' : null;
 }
 
-const faceNames=['EXT_AIR','IN_WALL','IN_OPEN','AIR_FACE','SOLID_FACE','COURT_FACE','WATER_IN_FACE','BASE_V','B','B_PORTAL','ST_IN_LO_OUT','ST_IN_LO_RECV','ST_CT_OUT','ST_CT_RECV','ST_IN_HI_OUT','ST_IN_HI_RECV'];
-const socketAt=(s,d)=>{if(!s)return null;const f=s.faces[d];return faceNames[f]??(f>=40?'VDH_CISTERN_'+(f%2?'HI':'LO'):['VST_IN','VST_CT','VDH_ARCADE'][(f-16)>>3]+'_'+(f%2?'HI':'LO')+'_'+((f>>1)&3));};
+const socketAt=(s,d)=>s?socketName(s.faces[d]):null;
 
 function modelSnapshot(land, cell) {
   const here = lookup(land, cell), { state, status, word, district, local } = here;
@@ -85,7 +88,7 @@ function modelSnapshot(land, cell) {
   if (status !== 'occupied') return base;
   const asset = KIT_MODULES[tileId(word)], turn = tileTurn(word), micro = tileMicro(word);
   const declared = DIRECTIONS.filter((_, d) => hasRoute(state, d));
-  const verified = faces.filter(f => f.connection === 'walk').map(f => f.direction);
+  const verified = faces.filter(f => f.connection === 'walk'||f.connection==='wade').map(f => f.direction);
   const unverified = faces.filter((f, d) => f.status === 'unverified' && hasRoute(state, d)).map(f => f.direction);
   const oppositePairs = [0, 1, 4].filter(d => faces[d].connection === 'walk' && faces[OPPOSITE[d]].connection === 'walk')
     .map(d => [DIRECTIONS[d], DIRECTIONS[OPPOSITE[d]]]);
@@ -96,11 +99,11 @@ function modelSnapshot(land, cell) {
     loadFace.some(f => f.status === 'unavailable') ? 'unavailable' : loadFace.some(f => f.status === 'unverified') ? 'unverified' : 'matched';
   const bearingPatch = below?.contactTop ?? null;
   return { ...base, asset: { id: asset.id, name: asset.name, role: asset.role, style: asset.style, form: asset.form ?? null,
-    mirror: Boolean(tileMirror(word)), turn, rotationDegrees: turn * 90, profile: asset.support, micro, volume:state.volume, faces: DIRECTIONS.map((_,d)=>socketAt(state,d)) },
+    mirror: Boolean(tileMirror(word)), turn, rotationDegrees: turn * 90, profile: asset.support, micro, volume:state.volume, section:state.section,flight:state.flight,pier:state.pier,faces: DIRECTIONS.map((_,d)=>socketAt(state,d)) },
     primitive: primitiveProfile(asset), paths: { declared, verified, unverified, oppositePairs },
     support: { profile: asset.support, mode: state.down, status: supportStatus, requiredPatch: state.loadFoot, bearingPatch,
       missingPatch: bearingPatch === null ? null : state.loadFoot & ~bearingPatch,
-      anchorFaces: anchors.map(f => ({ direction: f.direction, status: f.status })) } };
+      roofSpan:state.roofSpan,bearingPads:state.bearingPads,anchorFaces: anchors.map(f => ({ direction: f.direction, status: f.status })) } };
 }
 
 const edgeCounts = () => ({ total: 0, compatible: 0, mismatches: 0, unverified: 0, invalid: 0,
@@ -130,7 +133,7 @@ function districtCore(tiles) {
   const states = new Array(VOLUME), assets = new Set(), profiles = new Set(), orientations = new Set();
   const byRole = {}, byLayer = [], internal = edgeCounts();
   const assembly = { distinctAssets: 0, distinctProfiles: 0, distinctOrientations: 0, primitiveInstructions: 0,
-    waterInstructions: 0, emissiveCells: 0, bearingCells: 0, loadCells: 0, spanCells: 0 };
+    waterInstructions: 0, candidateBounds:0, solidCandidates:0, waterCandidates:0,certifiedSolidFaces:0,fullMassCells:0,boundsPrograms:0,bearingCells: 0, loadCells: 0, spanCells: 0 };
   const occupancy = { total: VOLUME, occupied: 0, air: 0, invalid: 0, fraction: 0, byLayer, byRole };
   let hash = FNV_OFFSET;
   for (let y = 0; y < SIZE; y++) {
@@ -152,7 +155,9 @@ function districtCore(tiles) {
       if (s.loadFoot) assembly.loadCells++;
       if (s.anchorMask) assembly.spanCells++;
       assembly.primitiveInstructions += modules[h + 1];
-      assembly.emissiveCells += Number(Boolean(modules[h + 2]));
+      assembly.candidateBounds += modules[h+1];const flags=modules[h+2];
+      assembly.boundsPrograms+=flags>>>31;assembly.fullMassCells+=Number(!!(flags&64));
+      for(let bits=flags&63;bits;bits&=bits-1)assembly.certifiedSolidFaces++;
       if (modules[h+3]) for (let n = modules[h], end = n + modules[h + 1]; n < end; n++) {
         if (primitives[ops[n] * 8 + 3] === 7) assembly.waterInstructions++;
       }
@@ -172,6 +177,8 @@ function districtCore(tiles) {
   }
   const routes=walkGraph(states,fits).census;
   occupancy.fraction = occupancy.occupied / VOLUME;
+  assembly.waterCandidates=assembly.waterInstructions;
+  assembly.solidCandidates=assembly.candidateBounds-assembly.waterCandidates;
   assembly.distinctAssets = assets.size;
   assembly.distinctProfiles = profiles.size;
   assembly.distinctOrientations = orientations.size;
@@ -210,7 +217,12 @@ function districtSnapshot(place, chunk, core, { boundary, byDirection, topology 
     quality: { invalidWords: core.occupancy.invalid, localSocketMismatches: internal.mismatches,
       crossDistrictSocketMismatches: boundary.mismatches, unverifiedInterfaces: boundary.unverified,
       unverifiedPortFaces: boundary.unverifiedPortFaces, loadMismatches: internal.loadMismatches + boundary.loadMismatches,
-      unverifiedLoads: boundary.unverifiedLoads },
+      unverifiedLoads: boundary.unverifiedLoads,
+       bridgeAnchorMismatches:topology.local.bridgeAnchors.mismatches+topology.boundary.bridgeAnchors.mismatches,
+       stairMismatches:topology.local.stairPairs.mismatches+topology.boundary.stairPairs.mismatches,
+       tallMismatches:topology.local.tallPairs.mismatches+topology.boundary.tallPairs.mismatches,
+       bearingMismatches:topology.local.bearing.mismatches+topology.boundary.bearing.mismatches,
+       unguardedLedges:topology.local.ledgeGuards.mismatches+topology.boundary.ledgeGuards.mismatches },
     // These are actual generator-job deltas, not timings or a measure of output complexity.
     generation: solve || chunk.generationTimings ? { observations: optionalMetric(solve?.observations),
       propagations: optionalMetric(solve?.propagations), backtracks: optionalMetric(solve?.backtracks), restarts: optionalMetric(solve?.restarts),

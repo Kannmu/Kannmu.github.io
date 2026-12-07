@@ -48,27 +48,27 @@ def main():
     errors = []
     with sync_playwright() as pw:
         browser = smoke.launch_chromium(pw, args.chromium)
-        desktop = browser.new_context(viewport={'width': 1000, 'height': 650}, reduced_motion='reduce')
-        mobile = browser.new_context(viewport={'width': 393, 'height': 852}, is_mobile=True,
-                                     has_touch=True, device_scale_factor=3, reduced_motion='reduce')
+        desktop = smoke.guarded_context(browser, viewport={'width': 1000, 'height': 650}, reduced_motion='reduce')
+        mobile = smoke.guarded_context(browser, viewport={'width': 393, 'height': 852}, is_mobile=True,
+                                       has_touch=True, device_scale_factor=3, reduced_motion='reduce')
         for context, touch in ((desktop, False), (mobile, True)):
-            context.add_init_script('''
-              Element.prototype.requestPointerLock = function() {
-                throw new Error('Smoke tests must not request native pointer lock');
-              };
-            ''')
             context.route('**/site-locale', lambda req: req.fulfill(json={'language': 'en'}))
             page = context.new_page()
             smoke.watch_errors(page, errors)
             requests = []
             context.on('request', lambda request: requests.append(request.url))
             page.on('worker', lambda worker: requests.append(worker.url))
+            entry = smoke.safe_url(route, seed='sun-court')
             if not touch:
-                page.goto(urljoin(route, '../'))
-                page.locator('#game-strata-courts a.toolbox-open').click()
-                expect(page).to_have_url(route)
+                page.goto(smoke.safe_url(urljoin(route, '../')))
+                game_link = page.locator('#game-strata-courts a.toolbox-open')
+                assert game_link.evaluate('a => a.href') == route
+                game_link.evaluate('(a, safe) => { a.href = safe; }', entry)
+                smoke.assert_guards(page)
+                game_link.click()
+                expect(page).to_have_url(entry)
             else:
-                page.goto(route)
+                page.goto(entry)
             stage = page.locator('#game')
             expect(stage).to_have_attribute('data-state', 'ready', timeout=60000)
             expect(stage).to_have_attribute('data-session', 'title')
@@ -83,7 +83,9 @@ def main():
             expect(page.locator('#stage-atlas')).to_be_hidden()
             expect(page.locator('.reticle, #reset-position, #return-menu')).to_have_count(0)
             image = scene(page)
-            assert max(ImageStat.Stat(ImageChops.difference(image, image.convert('L').convert('RGB'))).mean) < 0.2
+            # The shipped gallery uses the neutral AgX axis, preserving
+            # monochrome presentation without dropping its lighting contrast.
+            assert max(ImageStat.Stat(ImageChops.difference(image, image.convert('L').convert('RGB'))).mean) < .2
             dims = page.locator('#city').evaluate('c => [c.width, c.height, c.clientWidth, c.clientHeight]')
             if touch:
                 assert max(dims[:2]) <= 1024 and dims[0] / dims[2] <= 1.25, dims
@@ -96,9 +98,11 @@ def main():
             expect(page.locator('#pause-menu')).to_be_visible()
             expect(page.locator('#inspect-sdf')).to_have_role('combobox')
             expect(page.locator('#inspect-sdf')).to_have_value('lit')
+            smoke.check_modes(page)
             expect(page.locator('#resume-game')).to_be_focused()
             expect(stage).to_have_attribute('data-session', 'paused')
-            assert page.locator('#manual').get_attribute('href').endswith('/strata-courts/guide/')
+            assert urlsplit(page.locator('#manual').evaluate('a=>a.href')) == urlsplit(
+                smoke.safe_url(urljoin(route, 'guide/'), seed='sun-court'))
             page.locator('#resume-game').click()
             expect(stage).to_have_attribute('data-session', 'playing')
             path = ('mobile' if touch else 'desktop') + '.png'
@@ -106,6 +110,7 @@ def main():
                 args.shots.mkdir(parents=True, exist_ok=True)
                 page.screenshot(path=args.shots / path)
             verify_runtime(route, requests)
+            smoke.assert_guards(page)
             print(f'{path[:-4]} canvas {dims[0]}×{dims[1]}, title-to-play, pause and versioned runtime verified', flush=True)
             page.close()
         browser.close()

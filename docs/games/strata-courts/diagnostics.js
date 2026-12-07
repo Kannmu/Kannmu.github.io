@@ -28,7 +28,7 @@ const labels = {
   theme: ['Macro theme', '宏观主题'], checksum: ['Tile checksum', '区块单元校验值'],
   occupancy: ['Filled cells', '单元填充'], layers: ['Filled per layer (bottom up)', '各层填充数（从下到上）'],
   kitDiversity: ['Assets / profiles / poses', '原型／轮廓／放置朝向数'],
-  instructionCount: ['Analytic instructions', '解析体指令数'], lightCells: ['Emissive cells', '发光单元数'],
+  instructionCount: ['Analytic instructions', '解析体指令数'],
   routes: ['Local port graph', '区块内通行口图'], routeNodes: ['Cells / links', '单元／连通边'],
   routeComponents: ['Groups / largest / isolated', '连通组数／最大组／孤立单元'],
   exits: ['Verified / unchecked exits', '已核对／待核对出口'],
@@ -55,11 +55,12 @@ const labels = {
   collision: ['Collision pages', '碰撞数据页'], grounded: ['Grounded', '着地'], waitingBand: ['Waiting for band Y', '等待垂直区带 Y'],
   collisionPages: ['Ready / required', '已就绪／所需'], missing: ['Not loaded', '未加载'], outlineOnly: ['Outline only', '仅轮廓'],
   frame: ['Last submitted frame', '最近提交帧'], target: ['Internal resolution', '内部渲染分辨率'],
-  ao: ['AO texture', '环境遮蔽纹理'], retained: ['retained', '仍保留'], quality: ['Adaptive quality tier', '自适应画质档'],
+  giSize: ['Indirect sample grid', '间接光采样分辨率'], quality: ['Adaptive quality tier', '自适应画质档'],
   far: ['Ray limit / certified vista', '射线最远距离／已确认视距'],
   passes: ['Pass order', '渲染通道顺序'], encoding: ['CPU encode', 'CPU 编码'],
-  gpu: ['Queue completion', 'GPU 队列完成延迟'], backlog: ['Probe districts queued', '待烘焙探针区块'],
-  probeJobs: ['Probe districts this frame', '本帧探针区块'], memory: ['GPU allocations', 'GPU 资源分配'],
+  gpu: ['Queue completion', 'GPU 队列完成延迟'], gpuElapsed: ['GPU timestamp span', 'GPU 时间戳耗时'],
+  cache: ['Surface cache / active limit', '表面缓存／每帧活跃上限'], memory: ['GPU allocations', 'GPU 资源分配'],
+  gbuffer: ['G-buffer', '主表面缓冲'], cacheTable: ['Cache table', '辐射缓存哈希表'], cacheList: ['Cache work buffers', '活跃缓存工作缓冲'],
   buffers: ['Buffers', '缓冲区'], textures: ['Textures', '纹理'], boot: ['From page load', '从页面打开计时'],
   firstDistrict: ['Spawn district ready', '出生区块就绪'], firstSubmit: ['First frame submitted', '首帧已提交'],
   firstGpu: ['First frame completed', '首帧 GPU 完成'],
@@ -128,8 +129,8 @@ function modelView({ model: item, ray, tileMatch }) {
       ['profile', asset.profile], ['variant', hex(asset.micro, 2)]);
     rows.push(['recipe', `${shape.signature} (${count(shape.instructionCount)})`],
       ['kinds', Object.entries(shape.kindCounts).map(([name, n]) => `${name} ×${n}`).join(', ')],
-      ['support', `${verdict(support.status)} (${support.mode})`, support.status === 'mismatch']);
-    if (support.mode === 'load') rows.push(['patches', [support.requiredPatch, support.bearingPatch, support.missingPatch].map(n => hex(n)).join(' / ')]);
+      [ 'support', `${verdict(support.status)} (${support.profile})`, support.status === 'mismatch']);
+    if (support.requiredPatch) rows.push(['patches', [support.requiredPatch, support.bearingPatch, support.missingPatch].map(n => hex(n)).join(' / ')]);
     if (support.anchorFaces.length) rows.push(['anchors', support.anchorFaces.map(f => label(f.direction)).join(', ')]);
   }
   const parts = ray ? metrics('ray', rayRows(ray, tileMatch)) : [];
@@ -155,7 +156,7 @@ function worldView({ world, ray }) {
   if (o && a) rows.push(['occupancy', `${count(o.occupied)} / ${count(o.total)} (${percent.format(o.fraction)})`],
     ['layers', o.byLayer.map(l => count(l.occupied)).join(' / ')],
     ['kitDiversity', sum(a.distinctAssets, a.distinctProfiles, a.distinctOrientations)],
-    ['instructionCount', count(a.primitiveInstructions)], ['lightCells', count(a.emissiveCells)]);
+    ['instructionCount', count(a.primitiveInstructions)]);
   const parts = metrics(ray?.status === 'hit' ? 'centerDistrict' : 'playerDistrict', rows);
   if (r) parts.push(...metrics('routes', [['routeNodes', sum(r.cells, r.links)],
     ['routeComponents', sum(r.components, r.largest, r.isolated)], ['exits', sum(r.verifiedExits, r.unverifiedExits)]]));
@@ -164,7 +165,10 @@ function worldView({ world, ray }) {
     parts.push(...metrics('interfaces', [['invalid', count(q.invalidWords), q.invalidWords],
       ['mismatches', sum(q.localSocketMismatches, q.crossDistrictSocketMismatches), q.localSocketMismatches + q.crossDistrictSocketMismatches],
       ['unchecked', count(q.unverifiedInterfaces)], ['loads', sum(q.loadMismatches, q.unverifiedLoads), q.loadMismatches]]));
-    parts.push(...metrics('topology', [['faces','sharedFaces'],['stairPairs',zh?'楼梯接口':'Stair joints'],['tallPairs',zh?'挑高接口':'Tall bays'],['gravity',zh?'重力':'Gravity']].map(([key,title])=>{
+    const joins=[['faces','sharedFaces'],['stairPairs',zh?'楼梯接口':'Stair joints'],['tallPairs',zh?'挑高接口':'Tall bays'],
+      ['bridgeAnchors',zh?'桥端支承':'Bridge anchors'],['ledgeGuards',zh?'挑空护栏':'Guarded drops'],
+      ['navePairs',zh?'藻井长厅':'Nave joints'],['cisternPairs',zh?'池厅拱层':'Cistern joints'],['gravity',zh?'重力':'Gravity']];
+    parts.push(...metrics('topology', joins.map(([key,title])=>{
       const bad=local[key].mismatches+boundary[key].mismatches;
       return [title,sum(bad,local[key].checked+boundary[key].checked),bad];
     })));
@@ -218,11 +222,13 @@ function columnView({ columns }, vertex) {
 function renderView(r, lookupMode) {
   if (!r) return [];
   return [...metrics(null, [['frame', `#${count(r.frame)}: ${lookupMode(r.mode) ?? r.mode ?? dash}`],
-    ['target', size(r.internalSize)], ['ao', r.aoSize ? `${size(r.aoSize)}${r.passes.includes('occlusion') ? '' : ` (${label('retained')})`}` : dash],
+    ['target', size(r.internalSize)], ['giSize', size(r.giSize)],
     ['quality', count(r.qualityTier)], ['far', `${units(r.farDistance, 'm')} / ${units(r.farTarget, 'm')}`],
     ['passes', r.passes.join(' → ') || dash], ['encoding', ms(r.cpuEncodeMs)], ['gpu', ms(r.gpuQueueCompletionMs)],
-    ['backlog', count(r.probeQueue)], ['probeJobs', count(r.probeJobs)]]),
-  ...metrics('memory', [['buffers', mib(r.bufferBytes)], ['textures', mib(r.textureBytes)]]),
+    ['gpuElapsed', ms(r.gpuFrameMs)], ...Object.entries(r.gpuPassMs ?? {}).map(([pass,time]) => [pass, ms(time)]),
+    ['cache', sum(r.cacheCapacity, r.cacheBudget)]]),
+  ...metrics('memory', [['buffers', mib(r.bufferBytes)], ['textures', mib(r.textureBytes)],
+     ['gbuffer', mib(r.gbufferBytes)], ['cacheTable', mib(r.cacheBytes)], ['cacheList', mib(r.cacheWorkBytes)]]),
   ...metrics('boot', Object.entries(launchTiming()).map(([key, n]) => [key, ms(n)]))];
 }
 

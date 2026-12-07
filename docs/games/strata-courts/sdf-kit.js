@@ -1,151 +1,181 @@
-// Recipes live in [0,4]^3. Their origin in metres is (cell - 1/2) * 4.
-// A Shape is two vec4s on both sides: centre + kind, half extent + argument.
-import { tileId,tileTurn,tileMirror,tileMicro,TILE_TURN_SHIFT } from './world-native-grid.js';
-import { KIT_RECIPES, KIT_WATER, KIT_WATER_BED, KIT_DECK, ARCH_RADIUS, BROAD_RADIUS, ARCH_SHOULDER, ARCH_RING, PARAPET, WALL_THICK, FLIGHT_WIDTH, FLIGHT_CHEEK } from './kit-catalog.js';
+// A prototype is a list of analytic solids in a 4 m cube. Both processors consume
+// these exact f32 rows: (centre.xyz, kind), (AABB half-size.xyz, parameter).
+import { tileId,tileTurn,tileMirror,TILE_TURN_SHIFT } from './world-native-grid.js';
+import { KIT_RECIPES,KIT_DECK as D,KIT_WATER as W,ARCH_RADIUS,PARAPET,FLIGHT_WIDTH,FLIGHT_CHEEK } from './kit-catalog.js';
 
-export const SHAPE = Object.freeze({BOX:0, ARCH_X:1, ARCH_Z:2, COLUMN:3, STAIR:4, WATER:7, LAMP:8, SLAB:9, WALL:11, RAIL:13, RIB_X:14, RIB_Z:15, CHEEK:18});
-export const PRIMITIVE_NAMES = Object.freeze(['mass','transverse arch','longitudinal arch','whole column','stair flight',null,null,'water','luminaire','dressed slab',null,'wall cove',null,'coped balustrade','transverse archivolt','longitudinal archivolt',null,null,'stair cheek']);
-export const BEVEL=.024, COLUMN_CAP=.32, COLUMN_RINGS=[[.15,COLUMN_CAP],[.27,.255]];
-const P=[], O=[], H=[], intern=new Map();
-const snap=n=>Math.round(n*65536)/65536;
-function box(k,x0,y0,z0,x1,y1,z1,arg=0){
-  const ends=[x0,y0,z0,x1,y1,z1].map(snap);
-  const half=ends.slice(3).map((v,i)=>(v-ends[i])/2);
-  if(half.some(v=>v<=0))return;
-  // If two axes clip both ends, at most one axis can bevel. Its rounded
-  // field is exactly the box (1-Lipschitz), so use the analytic section.
-  if(k===9&&half.filter(h=>h===2).length>=2)k=0;
-  const row=[...half.map((v,i)=>ends[i]+v),k,...half,arg],key=row.join(':');
-  if(!intern.has(key)){intern.set(key,P.length/8);P.push(...row);}
-  O.push(intern.get(key));
+export const SHAPE=Object.freeze({BOX:0,ARCH_X:1,ARCH_Z:2,MONOLITH_PIER:3,STAIR_GENTLE:4,BARREL_X:5,BARREL_Z:6,WATER:7,DRESSED_SLAB:9,GROIN_VAULT:10,COFFERED_SLAB:11,STEPPED_ARCH_X:12,STEPPED_ARCH_Z:13,OCULUS_VAULT:14,BED:17,STAIR_PARAPET:18});
+export const PRIMITIVE_NAMES=Object.freeze(['ashlar','arch (X section)','arch (Z section)','monolith pier','gentle flight','barrel (X section)','barrel (Z section)','water',null,'dressed slab','groin vault','coffered soffit','stepped arch (X)','stepped arch (Z)','pierced groin vault',null,null,'pool bed','stair parapet']);
+export const BEVEL=.018, PIER_RADIUS=.42, COLUMN_CAP=.58, BASE_HEIGHT=.24, CAPITAL_HEIGHT=.26, FILLET=.035;
+export const TREAD=4/12, RISE=2/12, SOFFIT=.36, BANK_WIDTH=.95, BANK_HEIGHT=.55, RIB_WIDTH=.22, POCKET_DEPTH=.30;
+export const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
+export const smoothUnion=(a,b,k)=>Math.min(a,b)-Math.max(k-Math.abs(a-b),0)**2/(4*k);
+const P=[],O=[],H=[],intern=new Map(),programs=new Map();
+function shape(k,x,y,z,X,Y,Z,arg=0){
+  if(X<=x||Z<=z||Y<y||Y===y&&k!==17)return;
+  const row=[(x+X)/2,(y+Y)/2,(z+Z)/2,k,(X-x)/2,(Y-y)/2,(Z-z)/2,arg].map(Math.fround),key=row.join(':');
+  if(!intern.has(key)){intern.set(key,P.length/8);P.push(...row);}const op=intern.get(key);O.push(op);return op;
 }
-const D=KIT_DECK,B=KIT_WATER_BED,W=KIT_WATER,soffit=4-D;
-// A face frame uses u along the wall and v into the room. Reverse u for
-// the far faces so a left-hand jamb keeps the same meaning after rotation.
-function edge(d,kind,u,U,v,V,y,Y,arg=0){
-  if(d===0)box(kind,u,y,v,U,Y,V,arg);else if(d===1)box(kind,4-V,y,u,4-v,Y,U,arg);
-  else if(d===2)box(kind,4-U,y,4-V,4-u,Y,4-v,arg);else box(kind,v,y,4-U,V,Y,4-u,arg);
+function edge(d,k,u,U,v,V,y,Y,arg=0){
+  if(d===0)return shape(k,u,y,v,U,Y,V,arg);if(d===1)return shape(k,4-V,y,u,4-v,Y,U,arg);
+  if(d===2)return shape(k,4-U,y,4-V,4-u,Y,4-v,arg);return shape(k,v,y,4-U,V,Y,4-u,arg);
 }
-// A return owns the entire perpendicular corner. Trim the other wall,
-// preserving the centre of its circular bore even for unequal returns.
-function aperture(d,form,thick,lo,hi,sill=false,l=0,r=0){
-  if(form==='wall')edge(d,0,l,4-r,0,thick,lo,hi);
-  else{if(form==='arch'){const t=Math.max(l,r);edge(d,d%2?2:1,t,4-t,0,thick,lo,hi,ARCH_RADIUS);
-      if(l<t)edge(d,0,l,t,0,thick,lo,hi);if(r<t)edge(d,0,4-t,4-r,0,thick,lo,hi);
-    }else{edge(d,0,l,2-ARCH_RADIUS,0,thick,lo,hi);edge(d,0,2+ARCH_RADIUS,4-r,0,thick,lo,hi);edge(d,0,2-ARCH_RADIUS,2+ARCH_RADIUS,0,thick,hi-.48,hi);}
-    if(sill)edge(d,0,2-ARCH_RADIUS,2+ARCH_RADIUS,0,WALL_THICK,lo,lo+PARAPET);
+function guard(d){edge(d,9,0,4,0,.4,0,D+PARAPET);edge(d,d%2?2:1,0,4,0,.4,0,4,ARCH_RADIUS);}
+function facade(d,f,foot,top,deck){
+  if(f===27)edge(d,0,0,4,0,.58,foot,top);
+  if(f===29){edge(d,0,0,2-ARCH_RADIUS,0,.58,foot,top);edge(d,0,2+ARCH_RADIUS,4,0,.58,foot,top);}
+  if(f===28||f===29)edge(d,9,0,4,0,.36,foot,deck+PARAPET);
+  if(f===30)edge(d,d%2?13:12,0,4,0,.58,foot,top,ARCH_RADIUS);
+}
+function flight(a){
+  const phase=a.flight,head=phase>2,back=phase===2||phase===4;
+  const base=D+(back?2:0)-(head?4:0),l=(4-FLIGHT_WIDTH)/2,r=4-l;
+  // Clip only at actual ownership planes. Phase four contains the last few
+  // treads and both parapets; phase three is overhead clearance, not a landing.
+  const ymin=Math.max(0,base-SOFFIT),tmax=Math.min(4,base+2),pmax=Math.min(4,base+2+PARAPET);
+  shape(4,l,ymin,0,r,tmax,4,base);
+  for(const x of [l-FLIGHT_CHEEK,r])shape(18,x,ymin,0,x+FLIGHT_CHEEK,pmax,4,base);
+  if(head&&!a.outdoor)shape(9,0,3.60,0,4,4,4);
+  for(let d=0;d<4;d++){
+    const f=a.faces[d];facade(d,f,0,4,D);if(f===1)edge(d,0,0,4,0,.4,0,4);if(f===24)guard(d);
+    if(f===0){edge(d,d%2?13:12,0,4,0,.58,0,4,ARCH_RADIUS);edge(d,9,0,4,0,.30,0,D+PARAPET);}
   }
 }
-function deck(mask,k,lo,hi){while(mask){const q=31-Math.clz32(mask&-mask),x=q&1,z=q>>1,w=!x&&(mask&(2<<q))?2:1,line=((1<<w)-1)<<q,h=!z&&(mask&(line<<2))===(line<<2)?2:1;
-  box(k,2*x,lo,2*z,2*(x+w),hi,2*(z+h));mask&=~(line|(h===2?line<<2:0));}}
-function oculus(){for(const [x,z,X,Z] of [[0,0,1.15,4],[2.85,0,4,4],[1.15,0,2.85,1.15],[1.15,2.85,2.85,4]])box(9,x,soffit,z,X,4,Z);}
-function flight(a){const hi=a.role.endsWith('hi'),ct=a.volume===0,base=D-(hi?4:0),left=(4-FLIGHT_WIDTH)/2,right=4-left;
-  box(4,left,0,0,right,hi?D:4,4,base);
-  for(const x of [left-FLIGHT_CHEEK,right])box(18,x,0,0,x+FLIGHT_CHEEK,hi?D+.8:4,4,base);
-  if(!ct){for(const d of [1,3]){if(a.faces[d]<=1)edge(d,0,0,4,0,left-FLIGHT_CHEEK,0,hi?soffit:4);else edge(d,0,0,4,0,left-FLIGHT_CHEEK,0,D);}if(a.faces[hi?2:0]===1)edge(hi?2:0,0,left-FLIGHT_CHEEK,4-left+FLIGHT_CHEEK,0,.32,hi?D+.96:0,hi?soffit:soffit-1.6);if(hi)box(0,0,soffit,0,4,4,4);}
+// Each axial boundary owns HALF of the transverse pier/arch. Two adjoining
+// solved bays make one structural frame, not two freestanding column rows.
+// A blind side returns into its recessed side arch; the axial passage remains
+// 2.64 m clear throughout both storeys, with a stepped spring capital at 6 m.
+function naveFrame(d,upper){
+  const radius=1.32,depth=.32;
+  if(upper)edge(d,d%2?13:12,0,4,0,depth,0,3.54,radius);
+  for(const right of [false,true]){
+    const band=(k,width,thickness,y,Y)=>edge(d,k,right?4-width:0,right?4:width,0,thickness,y,Y);
+    if(upper){band(9,.59,.39,0,1.76);band(9,.64,.44,1.75,1.85);band(9,.70,.49,1.84,1.94);}
+    else{band(9,.59,.39,D,4);band(9,.70,.51,D,D+.17);band(9,.65,.45,D+.16,D+.27);}
+  }
 }
-for(const a of KIT_RECIPES){const first=O.length,r=a.role,v=a.volume,wet=v===4||v===5,building=v===2||v===5,hi=r.endsWith('_hi')||r==='cistern_lantern',lo=r.endsWith('_lo');let lamp=0;
-  if(r==='solid')box(0,0,0,0,4,4,4);
-  else if(r.startsWith('stair_'))flight(a);
-  else if(r!=='air'){
-    const foot=hi?0:wet?B:D,ceil=lo?4:soffit;
-    if(!hi){box(0,0,0,0,4,foot,4);if(wet)box(7,0,W-.004,0,4,W,4);}
-    if(building&&!lo){if(a.requiresSky)oculus();else box(0,0,soffit,0,4,4,4);}
-    // Both transverse arches of the upper cistern extend to the outer faces.
-    // Their solid jambs already contain the four full-height corner boxes.
-    const vaultedCap=r==='cistern_tall_hi'||r==='cistern_lantern';
-    let jambs=vaultedCap?15:0;
-    const returnDepth=d=>{const f=a.faces[d];return f===1?.35:f===0||f===9?.55:f===2&&!['rect_hall','corridor','court_wall','court_lintel','court_arch'].includes(r)?.35:0;};
+function roof(s,uncapped){
+  if(s==='cistern_oculus'||s==='cistern_vault'&&uncapped){shape(14,0,1.82,0,4,4,4,1.94);return;}
+  if(s==='skylight'){
+    const l=1.02,r=4-l;for(const [x,z,X,Z] of [[0,0,l,4],[r,0,4,4],[l,0,r,l],[l,r,r,4]])shape(9,x,3.54,z,X,4,Z);return;
+  }
+  if(s==='cistern_vault'){shape(10,0,1.82,0,4,4,4,1.94);return;}
+  if(s==='nave_hi'){shape(11,0,3.43,0,4,4,4);return;}
+  shape(9,0,3.60,0,4,4,4);
+}
+for(const a of KIT_RECIPES){
+  const first=O.length,s=a.section,r=a.role,wet=a.volume===4||a.volume===5;
+  const upper=/(?:_mid|_hi|_vault|_oculus)$/.test(s??'')&&s!=='water',openTop=/(?:_lo|_mid)$/.test(s??'');
+  const indoor=a.volume===2||a.volume===5;let water=0;
+  if(s==='mass')shape(0,0,0,0,4,4,4);
+  else if(a.flight)flight(a);
+  else if(r!=='air'&&s!=='air'){
+    if(!upper){if(wet){const margin=d=>[6,17].includes(a.faces[d])?0:BANK_WIDTH;
+      shape(17,0,0,0,4,0,4);water=1+shape(7,margin(3),W-.002,margin(0),4-margin(1),W,4-margin(2));
+    }else shape(9,0,0,0,4,D,4);}
+    if(indoor&&!openTop)roof(s,a.uncapped);
     for(let d=0;d<4;d++){
-      const f=a.faces[d];let form=null,depth=.35,sill=false;
-      if(building){if(f===1)form='wall';else if(f===0||f===9){depth=.55;form=r==='court_wall'?'wall':r==='court_lintel'?'lintel':'arch';sill=f===0;}
-        else if(f===2&&r!=='rect_hall'&&r!=='corridor'&&r!=='court_wall'&&r!=='court_lintel'&&r!=='court_arch')form=r==='rect_hall'?'lintel':'arch';
-        if(lo&&r==='tall_arcade_lo'&&d===0){for(const u of [0,2+ARCH_RADIUS])edge(d,0,u,u+2-ARCH_RADIUS,0,.55,foot,ceil);edge(d,9,2-ARCH_RADIUS,2+ARCH_RADIUS,0,WALL_THICK,foot,foot+PARAPET);}
-        else if(form)aperture(d,form,depth,foot,ceil,sill&&!hi,d%2?returnDepth((d+3)&3):0,d%2?returnDepth((d+1)&3):0);
-        if(form)jambs|=[3,10,12,5][d];
-      }else if(f===0||f===3)edge(d,9,0,4,0,WALL_THICK,foot,Math.max(foot,W)+PARAPET);
+      const f=a.faces[d],foot=upper?0:wet?0:D,y1=openTop||upper?4:3.60;
+      facade(d,f,foot,y1,D);
+      if(wet&&!upper&&f!==6&&f!==17){edge(d,9,0,4,0,BANK_WIDTH,0,BANK_HEIGHT);edge(d,9,0,4,BANK_WIDTH,BANK_WIDTH+TREAD,0,BANK_HEIGHT/2);}
+      if(indoor){
+        if((s==='nave_lo'||s==='nave_hi')&&(f===16||f===23)){naveFrame(d,upper);continue;}
+        if(s==='platform'&&f===15&&!a.outdoor)edge(d,d%2?13:12,0,4,0,.58,D,3.60,1.26);
+        if(f===24)guard(d);if(a.seatFace===d||((a.seats??0)&(1<<d))&&f===2)edge(d,d%2?2:1,0,4,0,.4,0,y1,ARCH_RADIUS);
+        if(f===1)edge(d,0,0,4,0,.40,foot,y1);
+        if([0,5,9,23,163].includes(f)){
+          const exterior=f===0||f===9||f===163,stepped=exterior||f===23;
+          const thick=exterior?.58:.40;
+          if((s==='nave_lo'||s==='atrium_lo'||s==='atrium_mid')&&(f===0||f===23)){
+            // Tall stacked mouths have no floating mid-storey lintel. Their
+            // keyed upper module supplies the spring and the concentric crown.
+            edge(d,0,0,2-ARCH_RADIUS,0,thick,foot,4);edge(d,0,2+ARCH_RADIUS,4,0,thick,foot,4);
+          }else edge(d,stepped?(d%2?13:12):(d%2?2:1),0,4,0,thick,foot,y1,ARCH_RADIUS);
+          if(f===0&&!upper)edge(d,9,0,4,0,.30,foot,Math.max(foot,wet?BANK_HEIGHT:0)+PARAPET);
+        }
+      }else if(f===0||(s==='bridge'||a.bridgeLanding)&&f===3)edge(d,9,0,4,0,.28,foot,Math.max(foot,wet?BANK_HEIGHT:0)+PARAPET);
     }
-    // The broad rectangular portals share corner jambs and roof lintels.
-    if(building)for(let q=0;q<4;q++)if(!(jambs&1<<q)){const x=q&1?3.65:0,z=q&2?3.65:0;box(0,x,foot,z,x+.35,ceil,z+.35);}
-    if(r==='cistern_tall_lo'||r==='cistern_tall_hi'||r==='cistern_lantern')for(const x of [.68,3.32])for(const z of [.68,3.32]){
-      if(!hi)box(0,x-.42,B,z-.42,x+.42,D,z+.42);box(3,x-.36,hi?0:D,z-.36,x+.36,ceil,z+.36,.33);}
-    if(vaultedCap){aperture(0,'arch',.55,0,ceil);aperture(2,'arch',.55,0,ceil);}
-  }H.push(first,O.length-first,lamp,Number(wet&&!hi));
+    if(a.pier){const x=.72,z=.72,ends=(upper?0:1)|(openTop||a.uncapped?0:2);shape(3,x-COLUMN_CAP,0,z-COLUMN_CAP,x+COLUMN_CAP,ends&2?(s==='cistern_oculus'?3.57:3.52):4,z+COLUMN_CAP,ends);}
+    if((s==='gallery'||r==='cloister')&&a.axis!=null){
+      // A crossing has perpendicular vaults: the transverse bore preserves
+      // headroom through its side opening rather than sealing a declared port.
+      const side=a.axis?0:1,cross=a.faces[side]!==1||a.faces[side+2]!==1;
+      shape(r!=='cloister'&&cross?10:a.axis?6:5,0,r==='cloister'&&cross?2.48:1.82,0,4,3.60,4,1.73);
+    }
+  }
+  const count=O.length-first,key=O.slice(first).join(':');
+  // Many topologically distinct sockets bind exactly the same geometry. Share
+  // the interned opcode range AND its derived masks, never duplicate both.
+  const shared=programs.get(key);if(shared){O.length=first;H.push(shared.first,count,shared.flags,water);continue;}
+  if(count>32)throw RangeError('Analytic prototype exceeds the candidate bitset');
+  // At most ten inclusive [low,high] integer-bin ranges along each axis.
+  // Intersect three masks for the clipped ray segment, not just its end bins:
+  // oblique rays visit intermediate slices. Inclusive tests preserve seam hits.
+  let certificate=0;for(let axis=0;axis<3;axis++){
+    if(count>=4)for(let hi=0;hi<4;hi++)for(let lo=0;lo<=hi;lo++){
+      let mask=0;for(let j=0;j<count;j++){const i=8*O[first+j],l=P[i+axis]-P[i+4+axis],h=P[i+axis]+P[i+4+axis];if(l<=hi+1.00001&&h>=lo-.00001)mask|=1<<j;}
+      O.push(mask>>>0);
+    }
+    for(let side=0;side<2;side++){const plane=side?3.98:.02;
+      for(let j=0;j<count;j++){const i=8*O[first+j],kind=P[i+3];if(![0,9].includes(kind)&&!(axis===1&&side===1&&[10,11].includes(kind)))continue;
+        if(P[i+axis]-P[i+4+axis]>plane||P[i+axis]+P[i+4+axis]<plane)continue;
+        if([0,1,2].filter(a=>a!==axis).every(a=>P[i+a]===2&&P[i+4+a]===2)){certificate|=1<<(2*axis+side);break;}
+      }
+    }
+  }
+  const flags=(0x80000000|certificate|(s==='mass'?64:0))>>>0;
+  programs.set(key,{first,flags});H.push(first,count,flags,water);
 }
 export const primitives=new Float32Array(P),ops=new Uint32Array(O),modules=new Uint32Array(H);
-export const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
-const len3=(a,b,c)=>Math.sqrt(a*a+b*b+c*c);
-const boxD=(a,b,c)=>len3(Math.max(a,0),Math.max(b,0),Math.max(c,0))+Math.min(Math.max(a,b,c),0);
-export const smoothUnion=(a,b,k)=>Math.min(a,b)-Math.max(k-Math.abs(a-b),0)**2/(4*k);
-const cyl=(a,b)=>Math.hypot(Math.max(a,0),Math.max(b,0))+Math.min(Math.max(a,b),0);
-export function recipeXZ(x,z,word){
-  const turn=tileTurn(word),u=turn===1?z:turn===2?4-x:turn===3?4-z:x;
-  return [tileMirror(word)?4-u:u,turn===1?4-x:turn===2?4-z:turn===3?x:z];
-}
+export function recipeXZ(x,z,word){const turn=tileTurn(word),u=turn===1?z:turn===2?4-x:turn===3?4-z:x;
+  return [tileMirror(word)?4-u:u,turn===1?4-x:turn===2?4-z:turn===3?x:z];}
 export const inverseWord=w=>tileMirror(w)?w:((4-tileTurn(w))&3)<<TILE_TURN_SHIFT;
-// Exact distance from the vertical spine to each rounded band before blending.
-function columnField(X,Z,lo,hi,b,rad){
-  const r=Math.hypot(X,Z);
-  const band=(y,h,R)=>cyl(r-R+BEVEL,Math.max(lo-y,y-hi)-h+BEVEL)-BEVEL;
-  let d=band(0,b,rad);
-  for(const [end,R] of COLUMN_RINGS){const h=end*.5;
-    d=smoothUnion(d,Math.min(band(-b+h,h,R),band(b-h,h,R)),BEVEL);
-  }
-  const abacus=boxD(Math.abs(X)-COLUMN_CAP+BEVEL,Math.max(lo-b+.055,b-.055-hi)-.055+BEVEL,Math.abs(Z)-COLUMN_CAP+BEVEL)-BEVEL;
-  return Math.max(smoothUnion(d,abacus,BEVEL),Math.max(lo,-hi)-b);
+const sdBox=(x,y,z)=>Math.hypot(Math.max(x,0),Math.max(y,0),Math.max(z,0))+Math.min(Math.max(x,y,z),0);
+const sdSection=(r,y)=>Math.hypot(Math.max(r,0),Math.max(y,0))+Math.min(Math.max(r,y),0);
+const cut=(c,h,sign)=>sign<0?c-h>1e-6:c+h<4-1e-6;
+// The bevel is an 18 mm mitre. Only real edges are cut; a clipped shared
+// plane is neither an edge nor a reason to interrupt a flat neighbouring deck.
+function bevelField(c,h,q,spine,outer){
+  const d=q.map((v,i)=>cut(c[i],h[i],v<0?-1:1)?Math.abs(v)-h[i]-(i===1?spine:0):-Infinity);
+  return Math.max(outer,(Math.max(d[0]+d[1],d[1]+d[2],d[0]+d[2])+BEVEL)*Math.SQRT1_2);
 }
-export const stairTop=(z,base=D)=>base+clamp(Math.floor((4-z)*6.25),0,24)/6;
-// Nearest point on the sawtooth, not a discontinuous height difference.
-function stairField(x,y,z,base){
-  const k=4-z,w=4/25,h=1/6;
-  const j=clamp(Math.round((k*w+(y-base)*h)/(w*w+h*h)),0,24);
-  let d=Infinity;
-  for(let m=Math.max(0,j-1);m<=Math.min(24,j+1);m++){
-    const u=k-m*w,v=y-base-m*h;
-    d=Math.min(d,Math.hypot(u-clamp(u,0,w),v));
-    if(m)d=Math.min(d,Math.hypot(u,v-clamp(v,-h,0)));
-  }
-  return Math.max((y>stairTop(z,base)?1:-1)*d,(base+k-.42-y)*Math.SQRT1_2);
+export const stairTop=(z,base=D)=>base+(clamp(Math.floor((4-z)/TREAD),0,11)+1)*RISE;
+function treadD(y,z,base){
+  const k=4-z,j=clamp(Math.round((k*TREAD+(y-base-RISE)*RISE)/(TREAD*TREAD+RISE*RISE)),0,11);let d=Infinity;
+  for(let m=Math.max(0,j-1);m<=Math.min(11,j+1);m++){
+    const u=k-m*TREAD,v=y-base-(m+1)*RISE;
+    d=Math.min(d,Math.hypot(u-clamp(u,0,TREAD),v));if(m)d=Math.min(d,Math.hypot(u,v-clamp(v,-RISE,0)));
+  }return (y>stairTop(z,base)?1:-1)*d;
 }
-// Suppress the bevel on clipped lattice planes, not on their neighbours. A run
-// of upper decks therefore has a flat surface all the way through a cell face.
-function clipRound(k,c,h,t){return (t>=0?c+h>=4:c-h<=0)?0:k;}
+const openRadius=(x,y,r)=>r-Math.hypot(x,Math.max(0,y));
+const capStart=top=>top-CAPITAL_HEIGHT+.07;
+// Smooth union of two *quadratic radial* fields. Their difference depends
+// only on y: even inside the tiny blended collar the ray equation is quadratic.
+const flare=(y,top)=>-smoothUnion(0,-.55*(y-capStart(top)),FILLET);
+function pierField(X,Z,lo,hi,b,ends){
+  const r=PIER_RADIUS,radius=Math.hypot(X,Z),shaft=sdSection(radius-r,Math.max(lo-b,-b-hi));
+  const plinth=ends&1?sdBox(Math.abs(X)-COLUMN_CAP,Math.max(-b-hi,lo-(-b+BASE_HEIGHT)),Math.abs(Z)-COLUMN_CAP):Infinity;
+  if(!(ends&2))return Math.min(shaft,plinth);
+  const top=b,collar=sdSection((radius-Math.sqrt(r*r+2*r*flare(clamp(hi,b-CAPITAL_HEIGHT,b),top)))/1.15,Math.max(b-CAPITAL_HEIGHT-hi,lo-b));
+  return Math.min(shaft,plinth,collar);
+}
 export function primitiveDistance(op,x,y,z,word=0,spine=0){
-  const n=8*op,cx=P32[n],cy=P32[n+1],cz=P32[n+2],kind=P32[n+3],a=P32[n+4],b=P32[n+5],c=P32[n+6],v=P32[n+7];
-  const X=x-cx,Y=y-cy,Z=z-cz,ax=Math.abs(X)-a,ay=Math.abs(Y)-b-spine,az=Math.abs(Z)-c;
-  const outer=boxD(ax,ay,az);
-  if(kind===3)return Math.max(outer,columnField(X,Z,Y-spine,Y+spine,b,v+.006*(tileMicro(word)&3)));
-  if(kind===4||kind===18){
-    if(kind===4)return Math.max(outer,stairField(X,y,z,v));
-    const rise=v+4-z;
-    return Math.max(outer,(y-rise-.80)*Math.SQRT1_2,(rise-.42-y)*Math.SQRT1_2);
-  }
-  if(kind===0||kind===7)return outer;
-  if(kind===11)return Math.max(outer,smoothUnion((Math.abs(v)>1.5?Z:X)*Math.sign(v)+BEVEL*.5,Y+BEVEL*.5,BEVEL));
-  if(kind===1||kind===2||kind===14||kind===15){
-    const rib=kind>=14,zx=kind===2||kind===15,rise=Y-b+(rib?ARCH_RING:ARCH_SHOULDER)+v;
-    const across=zx?Z:X,far=Math.max(0,rise+spine),near=Math.max(0,rise-spine);
-    let d=v-Math.hypot(across,far);
-    if(rib)d=Math.max(d,Math.hypot(across,near)-v-ARCH_RING);
-    else if(a===2&&c===2)d=Math.max(d,v-Math.hypot(zx?X:Z,far));
+  const i=op*8,p=primitives,c=[p[i],p[i+1],p[i+2]],h=[p[i+4],p[i+5],p[i+6]],q=[x-c[0],y-c[1],z-c[2]],k=p[i+3],r=p[i+7];
+  const [X,Y,Z]=q,[a,b,e]=h,lo=Y-spine,hi=Y+spine,outer=sdBox(Math.abs(X)-a,Math.abs(Y)-b-spine,Math.abs(Z)-e);
+  if(k===0||k===9)return bevelField(c,h,q,spine,outer);
+  if(k===17)return Math.max(Math.abs(X)-a,Math.abs(Z)-e,y-spine);
+  if(k===7)return outer;
+  if(k===3)return pierField(X,Z,lo,hi,b,r);
+  if(k===4||k===18){const slope=y-(r+.5*(4-z));return Math.max(outer,(-slope-spine-SOFFIT)/Math.sqrt(1.25),k===4?treadD(y-spine,z,r):(slope-spine-PARAPET)/Math.sqrt(1.25));}
+  if(k===11){const slot=Math.max(Math.abs(x-Math.floor(x)-.5)-.39,Math.abs(z-Math.floor(z)-.5)-.39,y+spine-(c[1]-b+POCKET_DEPTH));return Math.max(outer,-slot);}
+  const across=[2,6,13].includes(k)?Z:X,thru=[2,6,13].includes(k)?X:Z,half=[2,6,13].includes(k)?a:e;
+  const sy=hi-b+(k===12||k===13?.32:.16)+r;
+  if(k===12||k===13){let d=Infinity;
+    for(let j=0;j<3;j++){const h0=half*j/3,h1=half*(j+1)/3;d=Math.min(d,Math.max(j===0?-Infinity:h0-Math.abs(thru),Math.abs(thru)-h1,openRadius(across,sy,r+.10*j)));}
     return Math.max(outer,d);
   }
-  const bevel=kind===8?.015:BEVEL;
-  const rounded=Math.max(outer,boxD(ax+clipRound(bevel,cx,a,X),ay+clipRound(bevel,cy,b,Y),az+clipRound(bevel,cz,c,Z))-bevel);
-  if(kind===13){
-    const body=boxD(ax+(a<c?.032:0),ay,az+(a<c?0:.032));
-    const cap=Math.max(rounded,cy+b-.11-y);
-    return Math.max(rounded,smoothUnion(body,cap,BEVEL));
-  }
-  return rounded;
+  return Math.max(outer,openRadius(across,sy,r),k===10||k===14?openRadius(Z,sy,r):-Infinity,k===14?.98-Math.max(Math.abs(X),Math.abs(Z)):-Infinity);
 }
-const P32=primitives;
 export function distance(word,x,y,z,water=0,skipPiers=false){
-  const id=tileId(word);if(id<1)return Infinity;
-  const [u,v]=recipeXZ(x,z,word),h=id*4,end=modules[h]+modules[h+1];let d=Infinity;
-  for(let n=modules[h];n<end;n++){
-    const op=ops[n],k=P32[op*8+3];if((k===7)!==!!water||skipPiers&&k===3)continue;
-    d=Math.min(d,primitiveDistance(op,u,y,v,word));
-  }
-  return d;
+  const id=tileId(word);if(id<1)return Infinity;const [u,v]=recipeXZ(x,z,word),h=id*4,end=modules[h]+modules[h+1];let d=Infinity;
+  for(let n=modules[h];n<end;n++){const op=ops[n],k=primitives[op*8+3];if((k===7)!==!!water||skipPiers&&k===3)continue;d=Math.min(d,primitiveDistance(op,u,y,v,word));}return d;
 }

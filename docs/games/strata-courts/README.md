@@ -1,79 +1,68 @@
 # Strata Courts / 叠庭之城
 
-通用要求见[游戏开发指南](../../../scripts/games/README.md)。以下为本游戏专项说明。
+First-person exploration at `/games/strata-courts/` and `/games/strata-courts/zh/`. The title is the live game camera, not an image or a separate scene. Click it to walk; drag to look when pointer lock is unavailable. WebGPU is required. No external model, triangle mesh or surface texture is downloaded. The social/catalog covers are not runtime assets. General site requirements: [game guide](../../../scripts/games/README.md).
 
-First-person exploration at `/games/strata-courts/` and `/games/strata-courts/zh/`. The title overlays the stationary live spawn view; clicking hands the same camera and canvas to the player. There are no imported models or surface textures. The static WebP is a social preview, not a runtime asset. `?seed=sun-court` reproduces the test world.
+## Where the architecture comes from
 
-## Diagnostics / 诊断
+- **Bulk material:** the [macro field](world-native-macro.js) samples four channels of seed-hashed, domain-warped 3D gradient noise (28, 56, 112 m). Enclosure, verticality, hydro and axiality influence the local wave. Exterior relief is a continuous watershed, not a tiled courtyard plan. A completely empty origin page is legal.
+- **Construction:** Each [canonical bay](kit-catalog.js) declares four horizontal interfaces and two vertical interfaces, route lanes and support. Outside faces can resolve to blind masonry, a guarded terrace, a narrow arch, or a coupled two-storey loggia. Joining two upper empty bays is distinct from exposing a walkway to a drop. D4 turns/reflections expand them. [Rules](world-native-rules.js) compile compatibility and check safe completion witnesses. [Region ownership](world-native.js) fixes corners, edges and faces before solving the volume; reciprocal sockets constrain flights, portals and tall rooms. Buildings are not instantiated after collapse.
+- **Coordinates:** a chunk is 8³ cells, 32 m on each side. Each 4 m cell is *centred* on its lattice coordinate; cell zero starts at −2 m, not zero. Each 16-bit word encodes prototype, quarter turn, mirror and local variation. Zero denotes air. Workers transfer the 1 KiB tile volume, occupied indices and an octant mask. [Streaming](stream-native.js) prioritizes collision pages and measures the distance to missing pages on all three axes.
+- **Geometry:** the [kit compiler](sdf-kit.js) interns two-`vec4f` instructions. The [GPU scene](sdf-scene.wgsl) and [CPU intersector](spatial-native.js) use the same coefficient table: solid slabs, carved arch walls, barrel and groin vaults, coffers, piers, optical water and separate stair/parapet sections. Open hall sockets do not add supports. Two adjoining flights each rise 2 m in 4 m of run. Water is not solid; the pool bed and banks are. The plan reads the same oriented sockets as navigation.
+- **Arrival and sound:** [spawn survey](world-native-spawn.js) ranks connected dry stands, checks the floor and standing capsule, then measures central, oblique and overhead sightlines. An uninhabitable page causes a deterministic [outward search](district-native-job.js), not a change to the world. [Soundscape](soundscape.js) traces six rays and blends short, hall and shaft stereo impulse responses; audio starts only on a user gesture.
 
-- **Render view** groups geometry, assembly, world and lighting views. Press `B` / `Shift+B` to cycle, or `V` to compare with lit. Use stable `inspect=` values, for example `weld` (actual analytic join status), `coverage` (missing districts vs. clear rays) or `edges` (the gameplay supersample mask). The existing `geometry`, `normals`, `cells`, `zebra`, `modules`, `solids` and `depth` values still work. Lighting views isolate the named term rather than applying the final image's tone map.
-- **Diagnostics** in Pause or `?seed=sun-court&debug=1` enables the compact HUD and detailed audit. Aim, pause, and select **Sample center** to read the renderer's actual ray hit and compare the GPU and CPU tile words. **Export JSON** records the camera pose, seed, view and audits. Unloaded faces are unchecked, not mismatches. Generation timings are available only for new jobs while diagnostics is enabled; use the URL flag to measure the spawn district. Queue completion includes queueing and callback time, not just GPU execution.
-- **Column owners** (`inspect=column-assembly`) colors each entire column by its owner cell. **Column section** (`inspect=column-quadrants`) separates base, shaft and capital. The Columns pane reads the same analytic recipe as the renderer. The World pane checks resident face sockets, coupled stair and tall-bay pairs, bearing contacts and vertical gravity. Missing neighbours remain unverified.
+## Light transport and reconstruction
 
-## Fixed-pose capture / 固定视角采集
+Six *logical stages*, not six dispatches. Pass order, actual allocation sizes, internal resolution and the adapter's timing support are available in diagnostics. The [lighting kernels](sdf-light.wgsl), [frame kernels](sdf-frame.wgsl) and [compute scheduler](sdf-gpu.js) have no raster fallback. The last compute dispatch writes a storage texture. Daylight enters through polygon-free vault openings: in the pool's three-level oculus chain both the shaft neck and the crown are groin shells with an axial cut, not flat rings. A long nave owns half an archivolt at each axial joint; two adjacent halves make one transverse frame rather than two rows of interior posts.
 
-The [capture CLI](../../../scripts/games/strata-courts/strata-courts-capture.py) runs on Python 3.9+ with Playwright and WebGPU-capable Chromium. Run it from the repo root. Use a URL with capture support or `--site <built-site>` to serve a Jekyll build privately on loopback. `--chromium <exe>` selects a local browser executable.
+| Stage | What it produces |
+| --- | --- |
+| Primary | Jittered camera hit, `r32float` ray distance (−1 for a miss) and octahedral surface normal, from chunk/octant/cell traversal. |
+| Surface cache | A bounded set of visible surface points updates a 4-way, 262,144-entry world-space table. A key combines 1 m position and dominant normal orientation. Keys and aged estimates are published only after the previous field has been read. |
+| Transport | Independent area-sun visibility and a cosine-sampled indirect path, with secondary sunlight and cache return. Still water reflects the scene, transmits light to the bed and attenuates it by depth. |
+| SVGF | Reprojected direct/indirect scalar radiance, second moment and age. Three edge-stopped à-trous scales smooth GI; direct light is filtered only at the two smallest scales. |
+| HDR | Distance/coverage fade, a three-level highlight pyramid and a 16×16 log-average light meter. |
+| Resolve | Reprojected, neighbourhood-clamped temporal antialiasing, soft bloom, exposure and a neutral AgX/sRGB output. |
+
+A cache is an approximation to repeated diffuse transport, not proof of unlimited exact bounces or of zero leakage for every geometry. The first quality reduction subsamples **GI only**. More expensive scenes can trigger smaller internal sizes. Do not equate adaptive output, queue latency or a single captured frame with full-resolution 60 FPS.
+
+## Inspect and capture
+
+`?seed=sun-court&debug=1` enables the debug HUD, plan and generation timings. Pause → **Sample center** compares an unjittered GPU hit with the resident CPU word. **Export JSON** records the camera, selected cell, topology, stream state and last frame. An unchecked face is not a mismatch. The English and Chinese entries use one [mode catalog](../../_data/strata-courts.yml); `B` / `Shift+B` cycles and `V` compares with lit.
+
+- `geometry`, `normals`, `cells`, `zebra`, `modules`, `solids`, `depth`, `weld`, `entry` isolate geometry; `coverage` distinguishes missing from loaded space; `traversal` (`inspect=steps` alias) shows ray traversal cost.
+- `direct`, `indirect`, `radiance-cache`, `raw-gi`, `variance` separate lighting estimation, storage and filtering. Dark regions in `raw-gi` are **not** necessarily dark after convergence. Diagnostic false colours are not used in gameplay.
+- `column-assembly` and `column-quadrants` show ownership and base/shaft/capital. The World panel checks the loaded face sockets, coupled bays, support and connectivity.
+
+The [capture CLI](../../../scripts/games/strata-courts/strata-courts-capture.py) accepts a built site (`--site`) or a base URL and automatically adds `debug=1&capture=1&no-pointer-lock`. Install Playwright, a WebGPU-capable Chromium and Pillow for browser checks. `--chromium` chooses a local executable. Run from the repository root:
 
 ```sh
-python -m pip install playwright
-python -m playwright install chromium
-python -B scripts/games/strata-courts/strata-courts-capture.py https://kannmu.top --list-modes
-python -B scripts/games/strata-courts/strata-courts-capture.py https://kannmu.top --seed sun-court --modes column-assembly,column-quadrants,weld --out <new-dir>
-python -B scripts/games/strata-courts/strata-courts-capture.py --site <built-site> --seed sun-court --inspect-only --vertex 3 0 5 --out <new-dir>
+python -B scripts/games/strata-courts/strata-courts-capture.py --site <built-site> --list-modes
+python -B scripts/games/strata-courts/strata-courts-capture.py --site <built-site> --seed sun-court --modes lit,direct,indirect,radiance-cache,raw-gi,variance,geometry,normals --frames 32 --inspect --out <empty-directory>
 ```
 
-All modes are captured unless `--modes` selects a subset. The default pose is the seed's spawn. Use `--position X Y Z --yaw RAD --pitch RAD`, `--position X Y Z --look-at X Y Z`, or `--replay <diagnostics.json>` to restore the saved seed, camera and available render settings. World positions are in meters. `--inspect` adds a JSON report, and `--inspect-only` skips PNGs. `--vertex VX GY VZ` and `--cell GX GY GZ` are 4 m lattice coordinates; either adds an inspection. `--radius 0`, `1`, or `2` sets 32 m district coverage per axis around the camera. Repeat `--district CX CY CZ` for an explicit list. Use `--width`, `--height`, `--far` and `--mobile` to pin render settings. `--source seed` (default) generates a deterministic scene; `--source live` instead freezes resident districts from the currently open game (spawn only at a fresh CLI entry).
+`prepare({camera, width, height, radius, frames, ...})` pins immutable pages and a fixed pose. `frames` is 1–128 (default 32) for transport convergence. Use `--radius 0..2` or repeat `--district CX CY CZ` for explicit coverage; `--position X Y Z --look-at X Y Z` uses metres; `--vertex` and `--cell` use lattice coordinates. `--mobile` selects reduced GI, `--source live` freezes current residency and `--replay` reads a saved pose and settings. The CLI writes a manifest, optional audit JSON and one UI-free PNG per mode into a **new or empty** directory. A failed run has no completed manifest.
 
-Output goes to a new or empty local directory. Each `<scenario>/<mode>.png` is an independent image without UI; `<scenario>/inspect.json` holds requested diagnostics. On success, the command prints the absolute path to `manifest.json`, which maps relative paths to builds, settings, camera poses and per-image render data. An unsuccessful run has no completed manifest and may leave partial files; use another empty directory on retry.
+For batches use `--batch` with `{"schemaVersion":1,"scenarios":[{"name":"entry","seed":"sun-court"},{"name":"alternative","seed":"cistern"}]}`; scenario fields override shared flags. To survey actual pool, court and nave poses in two generated neighbourhoods (no test blueprints), run `node scripts/games/strata-courts/strata-courts-views.mjs sun-court cistern > <batch-file>` and pass that file to the CLI. For direct automation wait for `#game[data-state=ready]` and `window.strataCourtsDiagnostics`. Its `describe`, `prepare`, `capture({sceneId,mode})`, `inspect({sceneId})`, `inspectLive` and `close` operations do not change the player's camera. Call `close()` after the last readback.
 
-For several poses or seeds in one invocation, use `--batch <config.json>` instead of repeating the command. Names must be unique lowercase ASCII names (up to 64 characters, letters or digits first, with optional `-` and `_`). Scenarios run in the listed order and their fields override shared flags. A scenario can use `camera: {"position": [X,Y,Z], "yaw": RAD, "pitch": RAD}` instead of `position` and `lookAt`.
+## Cursor-safe QA / 防抢鼠标
 
-```json
-{
-  "schemaVersion": 1,
-  "scenarios": [
-    {"name": "spawn", "seed": "sun-court", "modes": ["column-assembly", "weld"], "inspect": true},
-    {"name": "side", "seed": "sun-court", "position": [14, 2, 20], "lookAt": [12, 2, 20],
-     "radius": 1, "width": 640, "height": 480, "inspectOnly": true, "vertex": [3, 0, 5]}
-  ]
-}
-```
+**Headless is not desktop isolation.** Playwright events can be trusted browser events. The [entry](app.js) skips native pointer lock for WebDriver, localhost, loopback, `file:` and `?no-pointer-lock`. All automation must additionally disable `Element.prototype.requestPointerLock` with a **context init script before navigation** and fail on an attempted lock. Never mask `navigator.webdriver`, hook the desktop mouse or test real lock on the host. Use a separate VM or Linux virtual display for real pointer-lock testing. Keyboard/drag and [shared input](../shared/navigation.js) still work.
 
-在同一个固定视角下，每种模式各存一张 PNG。`--list-modes` 列出当前版本的模式，`--inspect-only` 只导出诊断，`--batch` 可一次采集多个种子或视角。`--out` 需指向新建或空目录。
+## Measured limits (RTX 3050 Ti Laptop, D3D12 581.29)
 
-For browser automation, open `?debug=1&capture=1&no-pointer-lock` and wait for `#game[data-state=ready]` and `window.strataCourtsDiagnostics`. `describe()` lists mode keys and the current camera. `prepare({camera, width, height, radius, ...})` resolves and pins a scene; pass its `sceneId` to `capture({sceneId, mode})` or `inspect({sceneId, vertex, cell})`. Only the latest prepared scene is retained. The renderer uses the gameplay shaders and a fixed projection and probe field, with no transient player ripples or HUD. `inspectLive()` reads the paused game's actual streaming and collision data. Call `close()` to free the detached renderer. The file paths are chosen by the local CLI, not the browser.
+**Native 1080p with full-resolution GI does not meet the 12 ms target.** At `sun-court` spawn with 27 resident pages, a 48 m primary limit and a slow pan (32 warm frames + 60 measured), GPU timestamp p50/p95 were **25.36/26.87 ms**. Primary was 1.77 ms, cache update 0.13 ms, direct 1.25 ms and full-resolution GI 17.50 ms (pass medians). The two G-buffers use 49,766,400 bytes total; the surface table uses 4,194,304 bytes, plus 524,288 bytes of cache work storage. The full-frame renderer owns 4,805,404 buffer bytes and 177,662,160 texture bytes, excluding the presentation target and driver overhead.
 
-Run the [CLI tests](../../../scripts/games/strata-courts/strata-courts-capture-test.py) with `python -B scripts/games/strata-courts/strata-courts-capture-test.py`. Add `--browser` to verify the Playwright flow against a mock page without needing WebGPU.
+| Primary / GI | GPU p50 / p95 | Queue completion p50 / p95 |
+| --- | ---: | ---: |
+| 1920×1080 / 1920×1080 | 25.36 / 26.87 ms | 25.63 / 98.54 ms |
+| 1920×1080 / 960×540 | 13.24 / 13.96 ms | 13.32 / 14.12 ms |
+| 1612×907 / 806×454 | 9.50 / 10.35 ms | 9.77 / 10.65 ms |
 
-## Add a module / 扩展模块
+Separately, the [guarded live test](../../../scripts/games/strata-courts/strata-courts-live-profile.py) held actual turn input at a 1920×1080 browser viewport. The last 120 completed frames averaged **60.03 submissions/s at 1459×820 internal resolution**, with a 17.0 ms p95 interval and an 11.4 ms p95 queue completion. This is the adaptive result, not a native 1080p claim. Longer runs, other seeds and mobile GPUs require their own measurements. In very dark interiors convergence is slow; sparse cache coverage can still produce local brightness variation in reflections. Checking many views is not a proof of artifact-free transport everywhere.
 
-1. Declare the canonical 4 m bay's volume, six face sockets (N/E/S/W/up/down), walk ports and bearing contacts in the [catalog](kit-catalog.js). The deterministic [volume field](world-native-macro.js) selects the bulk material; the fine wave chooses architecture. A shared landing has one arrival socket, one departure socket and two independent open faces.
-2. Extend the [six-direction rules](world-native-rules.js) and test the [boundary-first wave](world-native-support.js). Do not impose a quota or reserve an entrance at a chunk boundary. A 32 m chunk contains 512 little-endian 16-bit words: prototype, quarter turn, reflection and local variant. Zero is outdoor air. Cell `(i,j,k)` is centered at `(4i,4j,4k)` metres on every axis.
-3. Keep the CPU [distance function](sdf-kit.js) and [shader](sdf-scene.wgsl) in agreement. The physics and renderer share compact primitive, instruction and module tables.
+## Build and verification
 
-The HTML starts the district worker and device request in parallel. [Streaming](stream-native.js) prioritizes collision at XYZ joins. The plan and [soundscape](soundscape.js) read the same modules as the GPU. Sound starts only after a player gesture. `strata-courts-origin-ready`, `strata-courts-first-submit` and `strata-courts-first-gpu-frame` distinguish worker completion, submission and GPU completion in browser performance traces.
-
-## Compute-only rendering / 纯计算渲染
-
-Primary and secondary rays intersect analytic fields directly, with chunk and octant skipping. No tessellation, triangle BVH, vertex/index buffers, depth attachment, raster shadow maps or fullscreen draw are part of the world renderer. The last compute pass writes to the canvas storage texture. Prototype data and light probes are lookup data, not surface texture maps. The 2D plan and HTML controls are separate from the 3D image.
-
-The first desktop quality step reduces only the AO, bounce and shadow field; depth, silhouette and geometric normals stay full resolution. The light field is reprojected and reconstructed with normal/depth-aware filtering. Subsequent steps can reduce the primary resolution too. The governor measures submission-to-completion during movement, not the display's refresh interval.
-
-To separate a suspected geometry defect from lighting, replay the same camera in `normals`, `weld`, `entry`, `direct`, `indirect`, and `occlusion`. The browser scene smoke rejects raster pipelines, render passes, mesh buffers and draw calls before the game starts. For numerical history/visibility tests set `STRATA_DAWN` to the ESM URL of an installed standalone Dawn `webgpu` package; this is test-only and does not add a browser dependency.
-
-## Cursor-safe QA / 浏览器测试防抢鼠标
-
-On 2026-12-01, background Chromium tests for Strata Courts locked the real Windows cursor inside their hidden 1280×800 and 1440×900 viewports. Playwright clicks can pass `isTrusted`, and `headless` is not desktop isolation.
-
-- [The game entry](app.js) uses [shared first-person input](../shared/navigation.js), keeping Strata's diagnostics shortcuts and pointer-end capture. The entry skips native Pointer Lock in WebDriver, on loopback or file previews, and on any game URL with `?no-pointer-lock` (use `&no-pointer-lock` after a seed). Use drag-to-look or the keyboard. Regular players on the live site still get native mouse look.
-- [Controls](../../../scripts/games/strata-courts/strata-courts-fps-smoke.py) and [scene](../../../scripts/games/strata-courts/strata-courts-scene-smoke.py) smoke tests block the API with a context init script **before navigation** and fail if the game calls it. Apply the same guard to ad hoc screenshots and tests, especially when using older builds, a LAN preview, or a browser attached over CDP. Do not mask `navigator.webdriver`, hook the desktop mouse, or exercise native lock on the host desktop.
-- [Input unit tests](../../../scripts/games/strata-courts/strata-courts-input.test.mjs) cover acquire, release, and fallback with mocks. Run real Pointer Lock checks only on a separate VM or Linux virtual display, not on the active Windows desktop.
-
-2026-12-01：后台浏览器测试曾把真实光标困在隐藏的测试窗口里，无法跨屏。后续本机测试用键盘或拖拽转视角；自写测试在打开页面前屏蔽原生锁鼠 API。需要验证真实锁鼠时，只在独立虚拟机或虚拟显示环境里运行。
-
-## Build and Check / 编译与检查
-
-The checked-in static bundles need no build on the hosting service. Rebuild the four ESM bundles and refresh their shared fingerprint after changing the game or shaders. The diagnostics bundle is imported only when its panel is opened or browser automation is enabled. The renderer bundle embeds the WGSL; the source entry reads the three separate shaders for development and readback tests.
+Hosting serves four fingerprinted ESM files. The app, district worker and compute renderer are separate; detailed diagnostics loads on demand. The [builder](../../../scripts/games/strata-courts/strata-courts-bundles.py) embeds the same three WGSL sources used in development as a gzip packet, verifies byte-for-byte browser-native decompression at build time, rejects raster stages and checks the published payload.
 
 ```sh
 python -B scripts/games/strata-courts/strata-courts-bundles.py --write
@@ -81,13 +70,12 @@ python -B scripts/site/release/asset-versions.py --write
 python -B scripts/games/strata-courts/strata-courts-bundles.py --check
 python -B scripts/site/release/asset-versions.py
 node --test scripts/games/strata-courts/*.test.mjs
-jekyll build --source docs --destination "${TMPDIR:-/tmp}/strata-courts-site" --disable-disk-cache
-python -m http.server 44198 --bind 127.0.0.1 --directory "${TMPDIR:-/tmp}/strata-courts-site"
-# In another terminal, with Playwright, Chromium and Pillow installed:
-python -B scripts/games/strata-courts/strata-courts-smoke.py http://127.0.0.1:44198
-python -B scripts/games/strata-courts/strata-courts-joints-smoke.py http://127.0.0.1:44198 --shots "${TMPDIR:-/tmp}/strata-courts-joints"
+python -B scripts/games/strata-courts/strata-courts-capture-test.py --browser
+jekyll build --source docs --destination <built-site> --disable-disk-cache
+python -u -B scripts/site/preview/serve-site.py <built-site> --port 0
+# In another shell, with the printed loopback URL:
+python -B scripts/games/strata-courts/strata-courts-smoke.py <url>
+python -B scripts/games/strata-courts/strata-courts-joints-smoke.py <url>
 ```
 
-Routine GitHub Actions only runs the affected games' deterministic bundle and engine tests. Run GPU first-frame, screenshot and performance checks locally or on a machine with a known graphics backend; hosted software rendering is not a release baseline.
-
-The scene test verifies live cover pixels, Start pose continuity, frame-ordered resize, audio, plan trails, generated routes, mobile resolution and the no-Worker path. Keep viewport, resolution scale, scene pose and adapter fixed when comparing performance. Strata Courts owns its input, physics, world solver, renderer and baked assets under its own game directory.
+For native WGSL readbacks and the repeatable 1080p benchmark, point `STRATA_DAWN` at the ESM URL of a separately installed `webgpu` package (`file:///.../node_modules/webgpu/index.js`). This is **test-only**. Run `node scripts/games/strata-courts/strata-courts-benchmark.mjs --frames 48 --max-ms 12` on otherwise idle hardware. It reports adapter identity, resolution, verified passes, allocation bytes and a distribution of queue completion and GPU timestamp durations. The benchmark accepts `--replay <inspect.json>` to keep camera, loaded districts and far limit fixed; its page checksum also distinguishes changes to the generated world. An unavailable timestamp is `null`, not zero. The test target is an RTX 3050 Ti, not a software adapter.

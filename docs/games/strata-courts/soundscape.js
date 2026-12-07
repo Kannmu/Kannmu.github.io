@@ -8,11 +8,15 @@ const reach = 6 * TILE;
 export function sampleSoundscape(land, pose) {
   const { x, y, z } = pose;
   if (!land.at(x,z,y)) return;
-  const distances=FACE.map(([dx,dy,dz])=>land.raycast(x,y,z,dx,dy,dz,reach,true)?.distance??reach);
-  const volume=(distances[0]+distances[2])*(distances[1]+distances[3])*(distances[4]+distances[5]);
-  const openness=distances.filter(d=>d>=reach-.01).length/6;
-  const range=clamp(Math.cbrt(volume),2,35);
-  const decay=clamp(.24+(range-2)*.077,.24,2.5);
+  const readings = FACE.map(([dx,dy,dz]) => land.raycast(x,y,z,dx,dy,dz,reach,true));
+  const distances = readings.map(hit => clamp(hit?.distance ?? reach, 0, reach));
+  // Mean free path 4V/S distinguishes a lofty but narrow passage from a
+  // broad pool hall. A page boundary is not a measured wall or a sky opening.
+  const [length, width, height] = [[0,2],[1,3],[4,5]].map(([a,b]) => distances[a]+distances[b]);
+  const area = 2*(length*width + width*height + height*length);
+  const path = area > 0 ? 4*length*width*height/area : 0;
+  const openness = readings.reduce((open, h) => open + Number(!h), 0)/6;
+  const decay = clamp(.20 + path*.13, .24, 2.5);
   return { openness, decay, distances };
 }
 

@@ -1,4 +1,6 @@
 import { WIDTH, bandAt, bandBase, coord } from './world-native-grid.js';
+import { KIT_WATER, KIT_WATER_BED } from './kit-catalog.js';
+const POOL_DEPTH=KIT_WATER-KIT_WATER_BED;
 
 export const EYE = 1.65;
 export const RADIUS = .24, HEAD = 1.8, CROUCH_HEAD = 1.16, STEP = .31;
@@ -224,12 +226,17 @@ export class Explorer {
     this.height = motion?.matches === false || Math.abs(this.height - target) < .006 ? target :
       this.height + (target - this.height) * groundBlend;
     this.waterY = this.land.waterSurface?.(this.x, this.footY, this.z);
-    const speed = (this.crouched ? 1.55 : input.run ? 3.9 : 2.6) * (this.waterY === undefined ? 1 : .72) /
+    this.waterDepth = this.waterY === undefined ? 0 : Math.max(0, this.waterY - this.footY);
+    // The shallow submerged tread slows the player less than the actual bed.
+    // Fixed-step acceleration eases into and out of drag without a speed snap.
+    const wade = clamp(this.waterDepth / POOL_DEPTH, 0, 1);
+    const speed = (this.crouched ? 1.55 : input.run ? 3.9 : 2.6) * (1 - .28*wade*wade*(3-2*wade)) /
       Math.max(1, Math.hypot(input.side, input.forward));
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
     const blend = this.grounded ? groundBlend : airBlend;
-    this.vx = accelerate(this.vx, (input.side * c - input.forward * s) * speed, blend);
-    this.vz = accelerate(this.vz, (-input.forward * c - input.side * s) * speed, blend);
+    const targetX=(input.side*c-input.forward*s)*speed,targetZ=(-input.forward*c-input.side*s)*speed;
+    this.vx=accelerate(this.vx,targetX,blend);
+    this.vz=accelerate(this.vz,targetZ,blend);
 
     const corrected = this.land.depenetrate?.(this.x, this.z, this.footY, this.footY + this.collisionHeight);
     if (corrected && (corrected.x !== this.x || corrected.z !== this.z)) {
@@ -290,7 +297,7 @@ export class Explorer {
   }
 
   walk(dx, dz) {
-    if (!dx && !dz) return true;
+    const travel=Math.hypot(dx,dz);if(travel<=SWEEP_EPSILON)return true;
     const { x, z, footY: foot, collisionHeight: height, land } = this;
     const hit = land.trace(x, z, dx, dz, foot, foot + height);
     let floor;
@@ -300,14 +307,15 @@ export class Explorer {
       if ((hit < 1 || floor === undefined) && !(floor > foot + GEOMETRY_EPSILON)) {
         // Until the centre reaches a riser, a rounded nosing may support just
         // the toe. Keep checking that toe after the first successful step.
-        const lead = BODY_RADIUS / Math.hypot(dx, dz);
+        const lead = BODY_RADIUS / travel;
         const toe = tread(x + dx * (1 + lead), z + dz * (1 + lead));
         if (toe !== undefined) floor = toe;
       }
       if (floor > foot + GEOMETRY_EPSILON) {
         // Stay on the loaded part of a flight until the next band has headroom data.
         if (land.limitVertical(x + dx, z + dz, foot + height, floor + height) !== floor + height) return false;
-        if (land.clear(x, foot, z, floor + height) && land.trace(x, z, dx, dz, floor, floor + height) === 1) {
+        if (land.clear(x, foot, z, floor + height) && land.trace(x, z, dx, dz, floor, floor + height) === 1 &&
+            land.clear(x+dx,floor,z+dz,floor+height)) {
           this.x += dx;
           this.z += dz;
           this.footY = floor;
@@ -316,7 +324,7 @@ export class Explorer {
         }
       }
     }
-    const t = hit === 1 ? 1 : Math.max(0, hit - GEOMETRY_EPSILON / Math.hypot(dx, dz));
+    const t = hit === 1 ? 1 : Math.max(0, hit - GEOMETRY_EPSILON / travel);
     this.x += dx * t;
     this.z += dz * t;
     if (this.grounded && t && !(hit === 1 && Math.abs(floor - foot) <= GEOMETRY_EPSILON)) {

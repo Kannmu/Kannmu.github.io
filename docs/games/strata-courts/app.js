@@ -23,12 +23,15 @@ const search = new URLSearchParams(location.search);
 const seed = normalizeSeed(search.get('seed'));
 const captureEnabled = search.get('capture') === '1' && search.get('debug') === '1';
 const release = new URL(import.meta.url).search;
-const localHost = location.protocol === 'file:' || location.hostname === 'localhost' ||
-  location.hostname.endsWith('.localhost') || location.hostname === '[::1]' ||
-  /^127(?:\.\d{1,3}){3}$/.test(location.hostname);
+const previewHost = location.hostname.replace(/\.$/, '').toLowerCase();
+const localHost = location.protocol === 'file:' || previewHost === 'localhost' ||
+  previewHost.endsWith('.localhost') || previewHost === '[::1]' ||
+  /^127(?:\.\d{1,3}){3}$/.test(previewHost);
 const nativePointerLock = !captureEnabled && !localHost && navigator.webdriver !== true && !search.has('no-pointer-lock');
 let debug = search.get('debug') === '1';
-const initialInspection = search.get('inspect');
+const requestedInspection = search.get('inspect');
+// Older links call the same traversal diagnostic “steps”.
+const initialInspection = requestedInspection === 'steps' ? 'traversal' : requestedInspection;
 let inspection = viewOptions.has(initialInspection) ? initialInspection : 'lit';
 let lastInspection = inspection === 'lit' ? 'geometry' : inspection;
 let diagnostics, diagnosticsLoading, captureAPI;
@@ -42,7 +45,7 @@ const formatCount = new Intl.NumberFormat(document.documentElement.lang || 'en')
 const HUD_PERIOD = 85, RIPPLE_PERIOD = 85, RIPPLE_TAIL = 3500;
 const PERF_PERIOD = 250, PERF_IDLE = 600;
 const EMPTY_FPS = '\u2013';
-let view, stream, explorer, initialChunk;
+let view, stream, explorer;
 let state = 'loading', session = 'title', frame = null, last = 0, hintTimer = 0;
 let streamQueued = false, streamAxes;
 let hudPending = true, lastHud = -Infinity, hudTimer = 0, lastPointerType = '';
@@ -448,18 +451,14 @@ function tick(now) {
   const dt = last ? Math.min(.075, Math.max(0, (now - last) / 1000)) : 1 / 120;
   last = now;
   try {
-    const booting = !explorer;
-    if (booting) {
-      const origin = initialChunk;
-      if (!origin?.detail) { last = 0; return; }
-      explorer = setupExplorer(streetPose(origin));
-    }
+    if (!explorer) return;
     const playing = session === 'playing';
     let moving = false;
     if (playing) {
       input.flushLook();
       const axes = streamAxes = input.axes();
       explorer.update(dt, axes);
+      if (debug) plan.record(explorer);
       moving = Boolean(axes.side || axes.forward || axes.turn || axes.tilt || explorer.moving());
       if (moving) requestEnvironment();
     }
@@ -478,7 +477,7 @@ function tick(now) {
     }
     if (playing && hudPending) hud(now, moving);
     queueStream();
-    if (booting || moving || view.dirty) wake();
+    if (moving || view.dirty) wake();
     if (frame === null) {
       last = 0;
       if (playing && debug && lastDraw && !perfTimer) perfTimer = setTimeout(settlePerf, PERF_IDLE);
@@ -520,17 +519,17 @@ export async function boot(core, gpu) {
       else wake();
     }, fail, mobileBudget());
     stream.setDiagnostics(debug);
-    // The survey already picked a clear, supported eye position. Submit the real
-    // tile volume first; navigation samples those same cells directly.
-    const home = initialChunk = core.value.chunk, pose = home.spawn;
-    view.install(home);
-    view.pose({ x: home.cx * WIDTH + pose.x, y: home.cy * WIDTH + pose.y + EYE, z: home.cz * WIDTH + pose.z,
-      yaw: pose.yaw, pitch: pose.pitch ?? .025 });
-    const submitted = !unavailable() && view.draw(performance.now(), false);
-    if (submitted) markFirstSubmission();
+    // Resolve the collision capsule BEFORE the first submit. The title and
+    // Start now use precisely the same interpolated eye, including a surveyed
+    // page outside the origin, not a second approximation to the floor.
+    const home = core.value.chunk;
     land.install(home);
-    if (submitted) {
-      explorer = setupExplorer(streetPose(home));
+    view.install(home);
+    explorer = setupExplorer(streetPose(home));
+    const {cameraX:x,cameraY:y,cameraZ:z,yaw,pitch} = explorer;
+    view.pose({x,y,z,yaw,pitch});
+    if (!unavailable() && view.draw(performance.now(), false)) {
+      markFirstSubmission();
       status('ready');
     }
     syncStreamPause();

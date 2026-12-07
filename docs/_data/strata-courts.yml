@@ -142,13 +142,19 @@ renderViews:
         id: 8
         name: {en: Primitive family, zh-CN: 解析体类别}
         chips:
-          - ['#aab3c2', 'Box / slab / water / lamp', '盒体／平板／水面／灯具']
+          - ['#aab3c2', 'Box / slab / water', '盒体／楼板／水面']
           - ['#f6ae4b', Arch, 拱券]
           - ['#3fcddb', Circular pier, 圆柱]
           - ['#f87399', Treads, 踏步]
-          - ['#c57bed', Coved wall, 圆角墙脚]
-          - ['#7dbaea', Coped rail, 带压顶栏杆]
-          - ['#78af58', Stair cheek, 楼梯侧板]
+          - ['#8a90f5', Transverse barrel vault, 横向筒拱]
+          - ['#51cea1', Longitudinal barrel vault, 纵向筒拱]
+          - ['#f3e06c', Groin vault, 十字交叉拱]
+          - ['#f87399', Vault with oculus, 天窗拱顶]
+          - ['#c57bed', Coffered ceiling, 藻井顶]
+          - ['#3fcddb', Stepped arch (X), 阶梯套拱（X）]
+          - ['#7dbaea', Stepped arch (Z), 阶梯套拱（Z）]
+          - ['#f07c56', Pool bed, 池底]
+          - ['#78af58', Stair parapet, 楼梯斜护墙]
       - key: turn
         id: 9
         name: {en: Placement rotation, zh-CN: 放置旋转}
@@ -214,31 +220,31 @@ renderViews:
       - key: direct
         id: 15
         name: {en: Direct lighting, zh-CN: 直接光}
-        note: {en: Sun and lamps, zh-CN: 日光与灯光的线性亮度}
+        note: {en: Visibility-weighted sun on the full-resolution surface., zh-CN: 全分辨率表面上经可见度调制的日光。}
         ramp: &lightRamp ['#232444', '#16c7ae', '#ffd75e']
-        ticks: ['0', '0.75', '≥1.5']
+        ticks: &energyTicks ['0', '0.65', '∞']
       - key: indirect
         id: 16
         name: {en: Indirect lighting, zh-CN: 间接光}
-        note: {en: Probe irradiance contribution, zh-CN: 探针辐照度的线性贡献}
+        note: {en: Filtered diffuse return from the traced hemisphere., zh-CN: 对半球方向路径采样并降噪后的漫反射回光。}
         ramp: *lightRamp
-        ticks: ['0', '0.25', '≥0.50']
+        ticks: *energyTicks
       - key: occlusion
         id: 17
-        name: {en: Ambient occlusion, zh-CN: 环境光遮蔽}
-        note: {en: Filtered fraction of ambient light blocked, zh-CN: 滤波后被遮挡的环境光比例}
+        name: {en: Path occlusion, zh-CN: 路径遮挡}
+        note: {en: Fraction of sampled diffuse rays that hit masonry., zh-CN: 本帧采样的漫反射射线中命中建筑的比例。}
         ramp: *lightRamp
         ticks: ['0%', '50%', '100%']
       - key: edges
         id: 18
-        name: {en: Supersample mask, zh-CN: 超采样遮罩}
-        chips: [['#30343b', Single sample, 一个样本], ['#f6ae4b', Two extra rays, 额外两条射线]]
+        name: {en: Geometric edges, zh-CN: 几何边缘}
+        chips: [['#30343b', Continuous surface, 连续表面], ['#f6ae4b', Depth or normal discontinuity, 深度或法线不连续]]
       - key: bounce
         id: 19
-        name: {en: Contact bounce, zh-CN: 近处反弹光}
-        note: {en: Filtered bounce from nearby surfaces, zh-CN: 附近表面反射回来并经滤波的线性亮度}
+        name: {en: Secondary surface return, zh-CN: 二次表面回光}
+        note: {en: Raw return from paths that hit another surface., zh-CN: 路径命中第二个表面时返回的原始亮度。}
         ramp: *lightRamp
-        ticks: ['0', '0.04', '≥0.08']
+        ticks: *energyTicks
       - key: reflections
         id: 21
         name: {en: Water reflectance, zh-CN: 水面反射权重}
@@ -246,3 +252,15 @@ renderViews:
         ramp: *lightRamp
         ticks: ['0%', '50%', '100%']
         chips: [['#30343b', Other surfaces, 其他表面]]
+      - key: radiance-cache
+        id: 24
+        name: {en: Surface radiance cache, zh-CN: 表面辐射缓存}
+        note: {en: Diffuse return stored for this metre and face direction., zh-CN: 当前一米空间内、这一侧表面所缓存的漫反射回光。}
+      - key: raw-gi
+        id: 25
+        name: {en: Unfiltered indirect light, zh-CN: 单帧原始间接光}
+        note: {en: One path estimate before temporal or spatial filtering., zh-CN: 时空降噪前的单帧路径估计。}
+      - key: variance
+        id: 26
+        name: {en: Indirect light variance, zh-CN: 间接光方差}
+        note: {en: Temporal second moment minus squared mean., zh-CN: 重投影的二阶矩减去平均亮度平方。}

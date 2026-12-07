@@ -1,144 +1,211 @@
-// Set STRATA_DAWN to an installed standalone webgpu package's ESM URL. No browser,
-// production build or project dependency is needed. Runs against the actual WGSL.
+// STRATA_DAWN=file:///.../node_modules/webgpu/index.js enables native readbacks.
+// This executes the production intersection, BRDF, water and cache shaders. Only
+// the synthetic room and the small measurement/dispatch entry points are fixtures.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFile} from 'node:fs/promises';
+import {KIT_WATER} from '../../../docs/games/strata-courts/kit-catalog.js';
 
-test('previous projection uses the signed chunk delta before converting to float',async()=>{
-  const {SDFWorld}=await import('../../../docs/games/strata-courts/sdf-gpu.js');
-  const mock={matrix:new Float32Array(20),reprojected:true,d:{queue:{writeBuffer(){}}}};
+const base=new URL('../../../docs/games/strata-courts/',import.meta.url);
+const close=(a,b,tol,msg)=>assert.ok(Math.abs(a-b)<=tol,`${msg}: ${a} vs ${b} ± ${tol}`);
+const report=(t,name,v)=>t.diagnostic(`${name}: ${JSON.stringify(v)}`);
+
+test('previous projection subtracts remote integer chunk origins before converting to float',async()=>{
+  const {SDFWorld}=await import(new URL('sdf-gpu.js',base));
+  const mock={matrix:new Float32Array(32),reprojected:true,d:{queue:{writeBuffer(){}}}};
   const c=-(2**23),last={eye:[31.875,3,7],chunk:[c,0,2],right:[0,0,-1],up:[0,1,0],front:[1,0,0],tx:.8,ty:.5};
   SDFWorld.prototype.writeHistory.call(mock,{eye:[.125,3,7],chunk:[c+1,0,2]},last);
-  const m=mock.matrix;assert.deepEqual([...m.slice(16)],[-.125,3,7,1]);
+  const m=mock.matrix;assert.deepEqual([...m.slice(16,20)],[-.125,3,7,1]);
   const v=[3.875,3,7,1],view=[0,1,2].map(r=>v.reduce((sum,k,i)=>sum+k*m[4*i+r],0));
   assert.deepEqual(view,[0,0,4]);
 });
 
-test('native GPU: probe moments, lit water, reprojected history and rejection',{
-  skip:!process.env.STRATA_DAWN && 'set STRATA_DAWN to a Dawn ESM URL',timeout:120_000
+const fixtures=`
+@group(0) @binding(40) var<storage,read_write> measurement:array<vec4f>;
+const P=vec3f(8,0,8);const UP=vec3f(0,1,0);
+@compute @workgroup_size(1) fn illumination(){
+  var lo=100.;var hi=0.;var mean=0.;var gi=vec3f(0.);
+  for(var i=0u;i<128u;i++){
+    let rand=vec2f((f32(i)+.5)/128.,fract(f32(i)*.618034));
+    let v=transportDirect(P,UP,UP,rand);lo=min(lo,v);hi=max(hi,v);mean+=v/128.;
+    gi+=transportGI(P,UP,vec2u(i,i/16u),2u)/128.;
+  }measurement[0]=vec4f(lo,mean,hi,sky(UP));measurement[1]=vec4f(gi,sky(vec3f(1,0,0)));
+}
+@compute @workgroup_size(1) fn secondary(){
+  measurement[0]=vec4f(gatherRay(P,vec3f(1,0,0),36.,vec2f(.5)).xy,gatherRay(P,UP,36.,vec2f(.5)).xy);
+}
+@compute @workgroup_size(1) fn seedSecondary(){
+  let d=vec3f(1,0,0);let h=traceTransport(P,d,36.,true);let p=P+d*h.t;let n=normal(h,d);
+  let key=surfaceKey(p,n);let dst=stampSlot(key);surfaceSlots[dst].key=key;surfaceSlots[dst].value=packSurfel(2.,2u,p,n);
+}
+@compute @workgroup_size(64) fn stageRace(@builtin(global_invocation_id) id:vec3u){cacheStage(id.x,P,UP,0u,true);}
+@compute @workgroup_size(1) fn raceCount(){
+  var valid=0u;for(var i=0u;i<128u;i++){valid+=u32(activeCacheList[i].dst!=CACHE_MISS);}
+  measurement[0]=vec4f(f32(valid),f32(activeCacheList[127].dst!=CACHE_MISS),surfaceCache(P,UP),0.);
+}
+@compute @workgroup_size(1) fn stageFixture(){
+  cacheStage(0u,P,UP,0u,true);cacheStage(1u,P+.1*vec3f(1,0,0),UP,0u,true);
+  cacheStage(2u,P,UP,0u,false);cacheStage(3u,P,UP,2u,true);
+}
+@compute @workgroup_size(1) fn cacheInfo(){
+  let r=surfaceCache(P,UP);let j=residentSlot(surfaceKey(P,UP));
+  var count=0u;if(j!=CACHE_MISS){count=cacheSamples(surfaceSlots[j].value);}
+  measurement[0]=vec4f(r,f32(count),surfaceCache(P,-UP),surfaceCache(P+vec3f(1,0,0),UP));
+  var ready=0.;for(var i=0u;i<4u;i++){ready+=f32(activeCacheList[i].dst!=CACHE_MISS);}
+  measurement[1]=vec4f(ready,f32(activeCacheList[0].dst!=CACHE_MISS),f32(activeCacheList[2].dst!=CACHE_MISS),f32(activeCacheList[3].dst!=CACHE_MISS));
+}
+@compute @workgroup_size(1) fn lookupAtEye(){
+  let key=surfaceKey(cam.eye.xyz,UP);let query=surfaceCache(cam.eye.xyz,UP);
+  measurement[0]=vec4f(f32(key.x&65535u),f32(key.x>>16u),f32(key.y&65535u),f32(key.y>>16u));measurement[1]=vec4f(query);
+}
+@compute @workgroup_size(1) fn lru(){
+  let key=surfaceKey(P,UP);let start=4u*cacheSet(key);let ages=array<u32,4>(2u,5u,6u,7u);
+  for(var j=0u;j<4u;j++){
+    surfaceSlots[start+j].key=key+vec2u(0,j);surfaceSlots[start+j].value=65536u|0x3c00u;
+    atomicStore(&surfaceSlots[start+j].used,ages[j]);
+  }
+  let sampled=surfaceCache(P,UP);let victim=stampSlot(key+vec2u(0,99));
+  measurement[0]=vec4f(sampled,f32(victim-start),f32(atomicLoad(&surfaceSlots[start].used)),f32(residentSlot(key)-start));
+}
+@compute @workgroup_size(1) fn reflectedFootprint(){
+  for(var i=0u;i<4u;i++){
+    let p=P+vec3f(f32(i&1u)-.5,0,f32(i>>1u)-.5);let key=surfaceKey(p,UP);let dst=stampSlot(key);
+    surfaceSlots[dst].key=key;surfaceSlots[dst].value=packSurfel(4.*f32(i&1u),3u,p,UP);
+  }
+  measurement[0]=vec4f(reflectedCache(P-vec3f(.001,0,0),UP),reflectedCache(P+vec3f(.001,0,0),UP),
+    reflectedCache(P+.30*UP,UP),reflectedCache(P,normalize(vec3f(.5,1,0))));
+}
+@compute @workgroup_size(1) fn opticalLegs(){
+  let q=vec3f(8.,WATER_LEVEL-2.,8.);let rd=normalize(vec3f(.9,-.35,0));
+  measurement[0]=vec4f(waterTerms(q,rd,vec2u(3,5)),waterReflectance(rd,UP)*sky(reflect(rd,UP)));
+  measurement[1]=vec4f(waterTerms(q,-UP,vec2u(3,5)),0.);
+}
+@compute @workgroup_size(1) fn waterMeasurement(){
+  let q=vec3f(8.,WATER_LEVEL-2.,8.);let n=vec3f(-1,0,0);
+  measurement[0]=vec4f(caustic(q+UP,n),caustic(q+UP,UP));
+  measurement[1]=vec4f(caustic(q+UP*.04,n),caustic(q+UP*5.6,n));
+  let normalAt=waterNormal(q);measurement[2]=vec4f(normalAt,waterReflectance(vec3f(0,-1,0),normalAt));
+  measurement[3]=vec4f(dot(waterTerms(q,-UP,vec2u(3,5)),vec3f(1)),sky(UP),waterReflectance(normalize(vec3f(.99,-.1,0)),UP),0.);
+}
+`;
+
+test('GPU: measured surface transport, four-way cache, and independently gated water paths',{
+  skip:!process.env.STRATA_DAWN&&'set STRATA_DAWN to run actual GPU acceptance',timeout:120_000
 },async t=>{
   const {create,globals}=await import(process.env.STRATA_DAWN);Object.assign(globalThis,globals);
   const gpu=create(process.env.STRATA_GPU_BACKEND?['backend='+process.env.STRATA_GPU_BACKEND]:[]);
-  const adapter=await gpu.requestAdapter({powerPreference:'high-performance'});assert.ok(adapter);
-  const device=await adapter.requestDevice(),errors=[];device.addEventListener('uncapturederror',e=>errors.push(e.error.message));
-  const fetchWeb=globalThis.fetch;globalThis.fetch=async url=>url.protocol==='file:'?new Response(await readFile(url)):fetchWeb(url);
-  t.after(()=>{globalThis.fetch=fetchWeb;device.destroy();});
-  const base=new URL('../../../docs/games/strata-courts/',import.meta.url);
-  const {shaderSource}=await import(new URL('shader-source.js',base));
-  const {KIT_WATER,KIT_DECK}=await import(new URL('kit-catalog.js',base));
-  const height=(KIT_DECK+3.90)/2,floor=height-.95,bed=KIT_WATER-.24;
-  const {SDFWorld,compileSDF}=await import(new URL('sdf-gpu.js',base));
-  const pipes=await compileSDF(device);await Promise.all(['inspectDetail','centerProbe','inspectSurface','inspectScreen'].map(pipes.prepare));
-  const world=new SDFWorld(device,pipes);t.after(()=>world.destroy());
-  const B=GPUBufferUsage,T=GPUTextureUsage;
-  const buffer=(label,size,usage,data)=>{const b=device.createBuffer({label,size,usage});if(data)device.queue.writeBuffer(b,0,data);return b;};
-  const storage=(label,data)=>({buffer:buffer(label,data.byteLength,B.STORAGE|B.COPY_DST,data)});
-  // Use elementary shapes to isolate lighting from WFC randomness: a full deck, a
-  // wet tile, and the same wet tile underneath a roof above the receiver.
-  const heads=[28,0,0,0,28,1,0,0,29,2,0,1,31,3,0,1,34,2,0,0,36,3,6,0,39,6,0,0];
-  world.catalog=heads;world.res[1]=storage('Fixture headers',new Uint32Array([...heads,0,1,2,1,2,3,0,4,0,5,6,0,7,8,9,10,11]));
-  world.res[2]=storage('Fixture shapes',new Float32Array([
-    2,floor/2,2,0,2,floor/2,2,0, 2,bed/2,2,0,2,bed/2,2,0,
-    2,KIT_WATER-.002,2,7,2,.002,2,0, 2,KIT_WATER+1.6,2,0,2,.15,2,0, 2.82,2,2,0,.02,2,2,0,
-    2,3.93,2,8,.66,.018,.16,0, 2,3.,2,0,.14,.08,1.5,0,
-    2,3.85,2,0,2,.15,2,0, .1,2,2,0,.1,2,2,0, 3.9,2,2,0,.1,2,2,0,
-    2,2,.1,0,2,2,.1,0, 2,2,3.9,0,2,2,.1,0]));
-  const w=48,h=32, output=device.createTexture({size:[w,h],format:'rgba8unorm',usage:T.STORAGE_BINDING|T.COPY_SRC}),target=output.createView();
-  const frame=(x=12,time=0,mobile=false)=>({chunk:[Math.floor(x/32),0,0],eye:[(x%32+32)%32,4+floor,12],right:[1,0,0],up:[0,0,-1],front:[0,-1,0],tx:.65,ty:.45,far:40,time,mobile,inspect:0,ripples:[]});
-  function page(cx,water=0){const tiles=new Uint16Array(512);tiles.fill(2,0,64);if(!cx)tiles[3+3*8]=water||2;return {cx,cy:0,cz:0,tiles};}
-  world.resize(w,h);world.install(page(0,3));world.install(page(1));
-  const src=`const WATER_LEVEL=${KIT_WATER}; const PROBE_HEIGHT=${height};\n`+await shaderSource(base)+`
-    @group(0) @binding(24) var<storage,read_write> out:array<vec4f>;
-    @compute @workgroup_size(1) fn sampleProbe(){let i=gridIndex(vec3i(2,0,2));
-      let a=unpack2x16float(lightGrid[i+4]);let b=unpack2x16float(lightGrid[i+7]);out[0]=vec4f(a,b);
-      out[1]=vec4f(chebyshev(a.y,b.y,.5),chebyshev(a.y,b.y,3.),caustic(vec3f(12.,WATER_LEVEL-.94,12.),vec3f(0.,-1.,0.)));}
-    @compute @workgroup_size(1) fn sampleRelocated(){let i=gridIndex(vec3i(2,0,2));let n=vec3f(-1,0,0);
-      out[0]=vec4f(indirect(vec3f(7.7,PROBE_HEIGHT-2.,7.),n),indirect(vec3f(9.4,PROBE_HEIGHT-2.,7.),n),
-        f32(lightGrid[i+6]>>31u),f32(lightGrid[i+8]>>31u));}
-    @compute @workgroup_size(1) fn sampleHistory(){
-      let p=cam.eye.xyz+6.*cam.front.xyz;let up=vec3f(0.,1.,0.);let fresh=vec3f(.4,.1,.25);
-      out[0]=accumulate(p,up,fresh);out[1]=accumulate(p-up,up,fresh);
-      out[2]=accumulate(p,vec3f(1,0,0),fresh);out[3]=accumulate(p+40.*cam.right.xyz,up,fresh);out[4]=accumulate(p,up,vec3f(0));}
-    @compute @workgroup_size(1) fn sampleWall(){let g=vec3i(2,0,2);let i=gridIndex(g);let n=vec3f(-1,0,0);
-      out[0]=vec4f(indirect(vec3f(8.5,PROBE_HEIGHT-2.,8.),n),indirect(vec3f(9.8,PROBE_HEIGHT-2.,8.),n),
-        unpack2x16float(lightGrid[i+3]).x,unpack2x16float(lightGrid[i+6]).x);
-      let twist=vec3f(0,0,1);out[1]=vec4f(indirect(vec3f(8.5,PROBE_HEIGHT-2.,8.),twist),indirect(vec3f(9.8,PROBE_HEIGHT-2.,8.),twist),0,0);}
-    @compute @workgroup_size(1) fn sampleClosed(){let p=vec3f(8,PROBE_HEIGHT-2.,8);let n=vec3f(0,1,0);var openings=0.;
-      for(var j=0u;j<6u;j++){var d=vec3f(0);d[j/2]=select(1.,-1.,j%2==1);openings+=visible(p,d,6.);}
-      out[0]=vec4f(indirect(p,n),visible(p,SUN,42.),lamps(p,n,vec2f(.5),1u),openings);}
-    @compute @workgroup_size(1) fn sampleLamp(){let p=vec3f(12.,.1,12.);let n=vec3f(0,1,0);var lo=100.;var hi=0.;
-      for(var j=0u;j<32u;j++){let v=lamps(p,n,vec2f(f32(j)/32.,.5),1u);lo=min(lo,v);hi=max(hi,v);}
-      out[0]=vec4f(lo,lamps(p,n,vec2f(.5),32u),hi,0.);}
-    @compute @workgroup_size(1) fn sampleRange(){let p=vec3f(12,3,12);let x=vec3f(1,0,0);let up=vec3f(0,1,0);
-      out[0]=vec4f(knownRange(p,x,64.,0.),knownRange(p,-x,64.,0.),knownRange(p,up,64.,0.),knownRange(p,x,32.,0.));
-      out[1]=vec4f(aerial(.8,p,x,8.,32.,0.),aerial(.8,p,x,32.,32.,0.),airLight(p,x,32.),airLight(p,up,6.));}
-    @compute @workgroup_size(8,8) fn ages(@builtin(global_invocation_id) id:vec3u){let dims=textureDimensions(aoField);
-      if(all(id.xy<dims)){out[id.x+dims.x*id.y]=textureLoad(aoField,id.xy,0);}}
-  `;
-  const module=device.createShaderModule({code:src});assert.deepEqual((await module.getCompilationInfo()).messages.filter(m=>m.type==='error'),[]);
-  const results=buffer('Test result',16*w*h,B.STORAGE|B.COPY_SRC),readback=buffer('Test readback',16*w*h,B.MAP_READ|B.COPY_DST);
-  world.res[24]={buffer:results};const readers={};
-  async function check(name,bindings,count,x=1,y=1){
-    const p=readers[name]??=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:name}});
-    const bg=device.createBindGroup({layout:p.getBindGroupLayout(0),entries:bindings.map(binding=>({binding,resource:world.res[binding]}))});
-    const enc=device.createCommandEncoder(),pass=enc.beginComputePass();pass.setPipeline(p);pass.setBindGroup(0,bg);pass.dispatchWorkgroups(x,y);pass.end();
-    enc.copyBufferToBuffer(results,0,readback,0,16*count);device.queue.submit([enc.finish()]);await readback.mapAsync(GPUMapMode.READ);
-    const data=new Float32Array(readback.getMappedRange(0,16*count).slice(0));readback.unmap();return [...data];
+  const adapter=await gpu.requestAdapter({powerPreference:'high-performance'});assert.ok(adapter,'Dawn adapter');
+  const device=await adapter.requestDevice(),errors=[];t.after(()=>device.destroy());
+  device.addEventListener('uncapturederror',e=>errors.push(e.error.message));
+  const source=(await Promise.all(['scene','light'].map(n=>readFile(new URL(`sdf-${n}.wgsl`,base),'utf8')))).join('\n');
+  const module=device.createShaderModule({code:`const WATER_LEVEL=${KIT_WATER};\n`+source+fixtures});
+  const messages=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error');
+  assert.deepEqual(messages.map(m=>`${m.lineNum}:${m.linePos} ${m.message}`),[]);
+  const B=GPUBufferUsage,T=GPUTextureUsage,q=device.queue,res={};
+  const buf=(binding,size,usage,label)=>{const buffer=device.createBuffer({label,size,usage});res[binding]={buffer};return buffer;};
+  const S=B.STORAGE|B.COPY_DST;
+  const cam=buf(0,192,B.UNIFORM|B.COPY_DST,'local fixture camera');
+  const table=buf(1,8192,S,'fixture primitive list'),shapes=buf(2,8192,S,'fixture solids');
+  const atlas=buf(6,2**18*16,S,'four-way surface cache');buf(7,128*64,S,'active list');
+  const election=buf(8,65536*4,S,'set election');const blue=buf(10,256,S,'rank permutation');
+  q.writeBuffer(blue,0,Uint8Array.from({length:256},(_,i)=>(i*103+17)&255));
+  const out=buf(40,64,B.STORAGE|B.COPY_SRC,'measurement');
+  const staging=device.createBuffer({size:64,usage:B.MAP_READ|B.COPY_DST});
+  const volume=(k,n,format)=>{const v=device.createTexture({size:[n,n,n],dimension:'3d',format,usage:T.TEXTURE_BINDING|T.COPY_DST});res[k]=v.createView();return v;};
+  const tiles=volume(4,72,'r16uint'),tags=volume(5,9,'rgba32sint');
+  // Resolved empty neighbours are not unknown neighbours. Cover both ends of
+  // every 56 m beam, then remove this halo explicitly in the streaming test.
+  const halo=resident=>{const a=new Int32Array(9**3*4),mod=(i,n)=>(i%n+n)%n;
+    if(resident)for(let y=-4;y<=4;y++)for(let z=-4;z<=4;z++)for(let x=-4;x<=4;x++){
+      a.set([mod(x,65536),mod(y,65536),mod(z,65536),256],4*(mod(x,9)+9*(mod(z,9)+9*mod(y,9))));
+    }
+    q.writeTexture({texture:tags},a,{bytesPerRow:9*16,rowsPerImage:9},[9,9,9]);};
+  halo(true);
+  q.writeTexture({texture:tiles,origin:[2,2,0]},new Uint16Array([2]),{},[1,1,1]);
+  function pose({frame=1,time=0,chunk=[0,0,0],eye=[8,0,8],ripple=null,budget=4}={}){
+    const data=new ArrayBuffer(192),f=new Float32Array(data),i=new Int32Array(data),u=new Uint32Array(data);
+    f.set(eye);f[15]=time;u.set([1,1,frame,budget],20);for(let n=0;n<4;n++)f[27+4*n]=-100;
+    if(ripple)f.set(ripple,24);i.set(chunk,44);q.writeBuffer(cam,0,data);
   }
-  const probe=()=>check('sampleProbe',[0,1,2,4,5,6,24],2);
-  const pose=f=>{world.packFrame(f);device.queue.writeBuffer(world.uniform,0,world.poseData);};
-  await world.settleLighting(frame());const wet=await probe();
-  assert.ok(wet[0]>6.8 && wet[1]>.8 && wet[1]<1.4 && wet[2]>45 && wet[3]<2,JSON.stringify(wet));
-  assert.ok(wet[4]>.99 && wet[5]<.01,'distance moments reject a receiver behind the floor');
-  assert.ok(wet[6]+wet[7]>.01,'sunlit water illuminates its receiver');const phases=[wet];
-  for(let i=1;i<=16;i++){pose(frame(12,i*.5));phases.push(await probe());}
-  const animated=phases.reduce((a,b)=>Math.abs(a[6]-wet[6])>Math.abs(b[6]-wet[6])?a:b);
-  assert.ok(Math.abs(animated[6]-wet[6])>.01,'world-anchored interference changes over time');
-  world.install(page(0,4));const shade=await probe();assert.deepEqual(shade.slice(6),[0,0],'roof above receiver occludes only source sunlight');
-  world.install(page(0));const dry=await probe();assert.deepEqual(dry.slice(6),[0,0]);
-  world.install(page(0,6));const lamp=await check('sampleLamp',[0,1,2,4,5,24],1);
-  assert.ok(lamp[0]===0&&lamp[1]>.05&&lamp[1]<.9*lamp[2],'finite emitter penumbra: '+lamp);
-  const range=await check('sampleRange',[0,1,2,4,5,6,24],2);
-  assert.deepEqual(range.slice(0,4),[50,14,27,32]);assert.ok(Math.abs(range[4]-.8)<1e-5&&Math.abs(range[5]-range[6])<1e-5&&range[7]>range[6]+.2);
-  assert.equal(world.certify({chunk:[0,0,0],eye:[12,3,12]}),5,'sphere reaches the missing page below before the axial ray exits');
-  world.install(page(3));assert.deepEqual((await check('sampleRange',[0,1,2,4,5,6,24],2)).slice(0,4),[50,14,27,32],'distant resident island cannot extend trustworthy range');
-  world.drop(world.slots[world.slot(3,0,0)]);
-  const thin=page(0);thin.tiles[2+8*2]=5;world.install(thin);await world.settleLighting(frame());
-  // Isolate a single donor without altering its two baked distance moments.
-  const id=9*(2+8*(0+8*2));device.queue.writeBuffer(world.light,0,new Uint32Array(id));
-  device.queue.writeBuffer(world.light,4*id,new Uint32Array(3).fill(0x3c003c00));
-  device.queue.writeBuffer(world.light,4*(id+9),new Uint32Array(512*9-id-9));
-  const wall=await check('sampleWall',[0,5,6,24],2);
-  assert.deepEqual([wall[0],wall[1],wall[4],wall[5]],[1,0,1,0],'4 cm wall: face-on and grazing each retain visible energy and reject leakage');
-  // Move the 4 cm wall onto the grid centre. Its probe must relocate to
-  // the first free quadrant (-1,-1); test receivers along its actual +X axis.
-  device.queue.writeBuffer(world.res[2].buffer,4*8*4,new Float32Array([2]));
-  world.install(thin);await world.settleLighting(frame());
-  device.queue.writeBuffer(world.light,0,new Uint32Array(id));
-  device.queue.writeBuffer(world.light,4*id,new Uint32Array(3).fill(0x3c003c00));
-  device.queue.writeBuffer(world.light,4*(id+9),new Uint32Array(512*9-id-9));
-  const moved=await check('sampleRelocated',[0,5,6,24],1);
-  assert.ok(Math.abs(moved[0]-1)<1e-6,'relocated donor lights the near side');
-  assert.deepEqual(moved.slice(1),[0,1,1],'far side is dark and both offset flags survived publication');
-  const sealed=page(0);sealed.tiles[2+8*2]=7;world.drop(thin);world.install(sealed);pose(frame());
-  const unbaked=await check('sampleClosed',[0,1,2,4,5,6,24],1);assert.deepEqual(unbaked,[0,0,0,0],'sealed unbaked room: no indirect, sun, lamps, or openings');
-  world.install(page(0));
-  await world.settleLighting(frame());let prev=null;
-  function draw(f){world.draw(f,target,prev);prev=f;}
-  const ages=async()=>{const {aw,ah}=world,field=await check('ages',[17,24],aw*ah,Math.ceil(aw/8),Math.ceil(ah/8));return field.filter((_,k)=>k%4===3);};
-  for(let i=0;i<8;i++)draw(frame(31.9));
-  const staticAges=await ages();assert.ok(staticAges.every(a=>a>=7.99));
-  const before=performance.now();for(let i=0;i<8;i++)draw(frame(31.95+i*.04));await device.queue.onSubmittedWorkDone();const frameMs=(performance.now()-before)/8;
-  const moving=await ages(),reused=moving.filter(a=>a>1).length;assert.ok(reused>w*h*.65 && world.reprojected,'history survives a signed camera chunk rebase');
-  const validation=await check('sampleHistory',[0,21,22,23,24],5);
-  assert.ok(validation[3]>1,'same surface accepted');assert.deepEqual([validation[7],validation[11],validation[15]],[1,1,1],'depth, normal, out-of-bounds rejected');
-  for(const [k,fresh] of [.4,.1,.25].entries())assert.ok(Math.abs(validation[k]-validation[16+k]-fresh/8)<.001,'EMA channels');
-  for(const inspect of [1,8,17,18,19,22,23])draw({...frame(32.16),inspect});
-  const center=await world.probeCenter(frame(32.16));assert.equal(center.status,'hit');assert.ok(Math.abs(center.position[1]-floor+2)<.001);
-  world.resize(w,h,true);draw(frame(32.16,0,true));assert.ok((await ages()).every(a=>a===1),'resize invalidates history');
-  draw(frame(32.16,0,true));assert.ok((await ages()).some(a=>a>1));
-  draw(frame(100,0,true));assert.equal(world.reprojected,false,'teleport resets camera history');
-  assert.equal(world.diagnostics().probeBytes,72**3*36);assert.deepEqual(errors,[]);
-  t.diagnostic(JSON.stringify({vendor:adapter.info.vendor,driver:adapter.info.description,probeY:wet.slice(0,4),visibility:wet.slice(4,6),
-    wall,unbaked,lamp:lamp.slice(0,3),range,wet:wet.slice(6),animated:animated.slice(6),shade:shade.slice(6),dry:dry.slice(6),staticPixels:staticAges.length,reused,validationAges:[3,7,11,15].map(i=>validation[i]),frameMs,...world.diagnostics()}));
+  const box=(x0,y0,z0,x1,y1,z1,k=0)=>[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2,k,(x1-x0)/2,(y1-y0)/2,(z1-z0)/2,0];
+  const closed=[box(0,0,0,4,.1,4),box(0,3.9,0,4,4,4),box(0,0,0,.1,4,4),box(3.9,0,0,4,4,4),box(0,0,0,4,4,.1),box(0,0,3.9,4,4,4)];
+  function scene(items=[],wet=false){
+    q.writeBuffer(table,0,new Uint32Array([8,0,0,0,8,items.length,0,+wet,...items.map((_,i)=>i)]));
+    if(items.length)q.writeBuffer(shapes,0,new Float32Array(items.flat()));
+    q.writeTexture({texture:tags},new Int32Array([0,0,0,256|1|(+wet<<9)|(+wet<<17)]),{},[1,1,1]);
+  }
+  const shared=[0,1,2,4,5],layouts={illumination:[...shared,6,10,40],secondary:[...shared,6,40],
+    stageFixture:[0,7,8],stageRace:[0,7,8],raceCount:[0,6,7,40],seedSecondary:[...shared,6],opticalLegs:[...shared,6,10,40],
+    updateRadianceCache:[...shared,6,7,8,10],cachePublish:[0,6,7],cacheInfo:[0,6,7,40],lookupAtEye:[0,6,40],lru:[0,6,40],
+    reflectedFootprint:[0,6,40],waterMeasurement:[...shared,6,10,40]};
+  const pipes={};await Promise.all(Object.entries(layouts).map(async([name,binds])=>{
+    const p=await device.createComputePipelineAsync({layout:'auto',compute:{entryPoint:name,module}});
+    pipes[name]=[p,device.createBindGroup({layout:p.getBindGroupLayout(0),entries:binds.map(binding=>({binding,resource:res[binding]}))})];
+  }));
+  function dispatch(enc,name,x=1){const [p,g]=pipes[name],pass=enc.beginComputePass();pass.setPipeline(p);pass.setBindGroup(0,g);pass.dispatchWorkgroups(x);pass.end();}
+  async function measure(name,n=4){const enc=device.createCommandEncoder();dispatch(enc,name);enc.copyBufferToBuffer(out,0,staging,0,64);q.submit([enc.finish()]);
+    await staging.mapAsync(GPUMapMode.READ);const a=Array.from(new Float32Array(staging.getMappedRange(),0,n));staging.unmap();return a;}
+  function update(reset=false){const enc=device.createCommandEncoder();if(reset)enc.clearBuffer(atlas);enc.clearBuffer(election);
+    for(const name of ['stageFixture','updateRadianceCache','cachePublish'])dispatch(enc,name);q.submit([enc.finish()]);}
+  pose();scene();const open=await measure('illumination',8);assert.ok(open[0]>1&&open[4]>1.6&&open[4]<3.5&&open[5]===0&&open[6]===0,`open sky/sun ${open}`);
+  close(open[7],1.6,1e-4,'horizon sky');assert.ok(open[3]>3.39);
+  // Centre the disk on the *physical* silhouette, the side/top mitre corner
+  // 18 mm below the slab top (the ray starts 3 mm above the receiver).
+  scene([box(0,2.95,0,2-.42/.78*(3.05-.018-2.003),3.05,4)]);const partial=await measure('illumination');
+  assert.equal(partial[0],0);assert.ok(partial[1]>.32*open[1]&&partial[1]<.68*open[1]&&partial[2]>.95*open[2],`finite disk penumbra ${partial}`);
+  scene(closed);const dark=await measure('illumination',8);assert.deepEqual(dark.slice(0,3),[0,0,0]);assert.deepEqual(dark.slice(4,7),[0,1,0],'sealed room: all rays hit, exactly zero artificial light');
+  const wall=box(3.45,0,0,3.55,4,4);scene([wall]);const bounce=await measure('secondary');
+  scene([wall,box(2.62,2.94,2.28,3.14,3.08,2.90)]);const blocked=await measure('secondary');
+  assert.ok(bounce[0]>.4&&bounce[1]===1&&bounce[2]>3.3&&bounce[3]===0,`real lit secondary surface ${bounce}`);
+  assert.deepEqual(blocked.slice(0,2),[0,1],'an occluder on only the secondary solar segment removes the return');
+  {const enc=device.createCommandEncoder();dispatch(enc,'seedSecondary');q.submit([enc.finish()]);}
+  const fed=await measure('secondary');close(fed[0],.82*2.,1e-5,'secondary hit scatters previous certified surface irradiance');
+  report(t,'open / penumbra / sealed / one-bounce / secondary shadow / irradiance feedback',[open,partial,dark,bounce,blocked,fed]);
+
+  halo(false);scene();pose();update(true);const provisional=await measure('illumination',8),uncertain=await measure('cacheInfo');
+  close(provisional[1],open[1],1e-4,'first resident page still renders the provisional sun');assert.deepEqual(uncertain,[0,0,0,0],'incomplete paths never enter the persistent atlas');
+  halo(false);const missing=await measure('illumination',8);assert.deepEqual(missing.slice(0,3),[0,0,0]);assert.deepEqual(missing.slice(4,7),[0,0,0],'rays originating in missing space do not invent illumination');
+  report(t,'one-page provisional sun / uncertified atlas',[provisional[1],uncertain]);halo(true);
+  pose({budget:128});scene();{const enc=device.createCommandEncoder();enc.clearBuffer(atlas);enc.clearBuffer(election);
+    for(const entry of ['stageRace','updateRadianceCache','cachePublish'])dispatch(enc,entry,2);q.submit([enc.finish()]);}
+  const race=await measure('raceCount');assert.deepEqual(race.slice(0,2),[1,1],'two GPU workgroups racing for one key publish only the elected lane');assert.ok(race[2]>1.6);
+  pose();scene();update(true);const fresh=await measure('cacheInfo',8);assert.ok(fresh[0]>1.6&&fresh[0]<4.6);assert.deepEqual(fresh.slice(1),[1,0,0,1,0,0,0], 'one winner; no adjacent, opposite-face, water or rejected record');
+  for(let f=2;f<=24;f++){pose({frame:f});update();}const converged=await measure('cacheInfo');assert.equal(converged[1],24);
+  scene(closed);pose({frame:25});update();const decay=await measure('cacheInfo');close(decay[0]/converged[0],23/24,.001,'bounded EMA on a now dark gather');
+  update(true);const blackCache=await measure('cacheInfo');assert.deepEqual(blackCache,[0,1,0,0],'completely dark entry retains a real sample count');
+  scene();pose();update(true);const local=await measure('lookupAtEye',8);
+  pose({chunk:[1,0,0],eye:[-24,0,8]});assert.deepEqual(await measure('lookupAtEye',8),local,'identical physical surfel survives camera rebase');
+  pose({chunk:[-8388608,41,20]});const remote=await measure('lookupAtEye',8);assert.notDeepEqual(remote.slice(0,4),local.slice(0,4));assert.equal(remote[4],0);
+  pose({chunk:[-8388607,41,20],eye:[-24,0,8]});assert.deepEqual(await measure('lookupAtEye',8),remote,'no f32 precision loss even at remote origins');
+  pose({frame:51});const eviction=await measure('lru');assert.deepEqual(eviction,[1,1,51,0],'read refreshes age and evicts next least recently used way');
+  const footprint=await measure('reflectedFootprint');
+  close(footprint[0],1.996,.002,'left of metre boundary');close(footprint[1],2.004,.002,'right of metre boundary');
+  assert.deepEqual(footprint.slice(2),[0,0],'reject reflected irradiance from a different plane or tilted normal');
+  report(t,'cache fresh / converged / decay / remote key / LRU / reflected footprint',[fresh,converged,decay,remote.slice(0,4),eviction,footprint]);
+
+  const W=KIT_WATER,water=(d=.08)=>[box(0,W-.004,0,4,W,4,7),box(0,.01,0,4,W-d,4)];
+  pose();
+  // Snell's eta=.75 ray reaches this tiny patch at x≈2.27. Both a vertical
+  // ray and an unrefracted grazing ray (x≈2.72) provably miss it.
+  scene([box(0,W-.004,0,4,W,4,7),box(2.21,.01,1.8,2.38,W-.28,2.2)],true);
+  const optics=await measure('opticalLegs',8);close(optics[0],optics[3],1e-5,'missing reflection returns directional sky times Fresnel');
+  assert.ok(optics[1]>0&&optics[2]>0);assert.deepEqual(optics.slice(5,7),[0,0],'vertical transmission misses the offset submerged patch');
+  scene([...water(),box(3.12,W+.20,1.70,3.24,W+.75,2.30)],true);const mirrorHit=await measure('opticalLegs');
+  assert.ok(mirrorHit[0]<.8*mirrorHit[3],`an actual masonry hit replaces the sky in the mirror: ${mirrorHit}`);
+  report(t,'offset refracted patch and masonry reflection',[optics,mirrorHit]);
+  scene(water(),true);const wet=await measure('waterMeasurement',16);
+  assert.ok(wet[0]>0&&wet[1]>0,`both light paths ${wet}`);assert.deepEqual(wet.slice(2,8),[0,0,0,0,0,0]);assert.deepEqual(wet.slice(8,11),[0,1,0]);
+  close(wet[11],.0204,1e-5,'normal-incidence Fresnel');assert.ok(wet[14]>.5&&wet[12]>0);
+  scene(water(.28),true);const deep=await measure('waterMeasurement',16),reflection=wet[11]*wet[13];
+  close((deep[12]-reflection)/(wet[12]-reflection),Math.exp(-2.2*(.28-.08)),.003,'depth-dependent Beer attenuation of real bed');
+  scene([...water(),box(0,W+1.6,0,1.05,W+1.65,4)],true);const skylit=await measure('waterMeasurement',2);
+  assert.equal(skylit[0],0,'small roof blocks oblique sun');assert.ok(skylit[1]>0,'open overhead oculus still drives reflected diffuse sky');
+  scene([...water(),box(0,W+1.6,0,4,W+1.65,4)],true);assert.deepEqual(await measure('waterMeasurement',2),[0,0],'covered water cannot paint caustics');
+  scene([...water(),box(1.59,W+.44,1,1.78,W+.56,3)],true);assert.deepEqual(await measure('waterMeasurement',2),[0,0],'baffle on water-to-wall segment rejects both caustic lobes');
+  scene();assert.deepEqual(await measure('waterMeasurement',2),[0,0],'dry geometry receives no caustics');
+  pose({time:1.75});scene(water(),true);const timed=await measure('waterMeasurement',12);assert.ok(Math.abs(timed[0]-wet[0])+Math.abs(timed[1]-wet[1])>.001);
+  assert.deepEqual(timed.slice(8,11),[0,1,0],'no idle ripples on the reflection normal');
+  pose({time:.5,ripple:[7.45,W-2,8,0]});const disturbed=await measure('waterMeasurement',12);assert.ok(Math.abs(disturbed[8])>.015,'local footstep disturbs only the wavefront');
+  report(t,'water [direct,sky] / skylight only / moving flux / bed shallow,deep / disturbed normal',[[wet[0],wet[1]],skylit,timed.slice(0,2),[wet[12],deep[12]],disturbed.slice(8,11)]);
+  assert.deepEqual(errors,[]);report(t,'adapter',{vendor:adapter.info.vendor,device:adapter.info.description});
 });

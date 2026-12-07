@@ -46,6 +46,12 @@ test('the native worker transfers one tile volume, sufficient for rendering and 
   assert.ok(Math.abs(land.floor(spawn.x, spawn.z, spawn.y + .1) - spawn.y) < .001);
   const next = await request({ id: 18, seed: 'sun-court', cx: 0, cz: 0, cy: 0, detail: false });
   assert.deepEqual(chunk.tiles, next.chunk.tiles, 'detail and transfer do not change the WFC solution');
+  const {generate}=await import('../../../docs/games/strata-courts/district-native-job.js');
+  const skyJob={id:19,seed:'sun-court',cx:0,cy:3,cz:0,detail:true,home:true};
+  const surveyed=await request(skyJob),direct=generate(skyJob);
+  assert.equal(surveyed.error,undefined);assert.ok(surveyed.chunk.spawn);
+  assert.notEqual(surveyed.chunk.cy,3,'survey must move the camera, not insert a floor in the sky');
+  assert.deepEqual(surveyed.chunk.tiles,direct.tiles);assert.deepEqual(surveyed.chunk.spawn,direct.spawn);
 });
 
 test('cooperative cancellation never installs a half-solved district', async()=>{

@@ -1,45 +1,49 @@
 import {at} from './world-native-hash.js';
 import {integerCache} from './world-native-cache.js';
-export const MACRO_NAMES=['mass','court','cistern','gallery'];
-const smooth=u=>u*u*(3-2*u);
+import {V_VOID,V_MASS,V_BUILT,V_CISTERN} from './kit-catalog.js';
+export const MACRO_NAMES=['enclosure','verticality','hydro','axiality'];
+const fade=t=>t*t*t*(t*(t*6-15)+10),clamp=x=>Math.max(0,Math.min(1,x));
+// Twelve gradient directions, selected with a full-width signed-coordinate hash.
+// This is an infinite lattice, not a shuffled permutation table modulo 256.
+const grad=[[1,1,0],[-1,1,0],[1,-1,0],[-1,-1,0],[1,0,1],[-1,0,1],[1,0,-1],[-1,0,-1],[0,1,1],[0,-1,1],[0,1,-1],[0,-1,-1]];
 export function macroField(seed){
-  const cache=integerCache(12,Uint32Array),sample=cache.memo((x,y,z)=>at(seed,x,y,z,42919));
-  function noise(x,y,z){
-    const ix=Math.floor(x),iy=Math.floor(y),iz=Math.floor(z),u=smooth(x-ix),v=smooth(y-iy),w=smooth(z-iz),f=[0,0,0,0];
-    for(let i=0;i<8;i++){const dx=i&1,dy=i>>2,dz=i>>1&1,h=sample(ix+dx,iy+dy,iz+dz),a=(dx?u:1-u)*(dy?v:1-v)*(dz?w:1-w);
-      for(let k=0;k<4;k++)f[k]+=a*((h>>>(8*k))&255)/255;
+  const cache=integerCache(13,Uint32Array),sample=cache.memo((x,y,z)=>at(seed,x,y,z,42919));
+  function gradient(x,y,z){
+    const ix=Math.floor(x),iy=Math.floor(y),iz=Math.floor(z),fx=x-ix,fy=y-iy,fz=z-iz,u=fade(fx),v=fade(fy),w=fade(fz),f=[0,0,0,0];
+    for(let i=0;i<8;i++){
+      const a=i&1,b=i>>2,c=i>>1&1,h=sample(ix+a,iy+b,iz+c),weight=(a?u:1-u)*(b?v:1-v)*(c?w:1-w),dx=fx-a,dy=fy-b,dz=fz-c;
+      for(let k=0;k<4;k++){const g=grad[((h>>>(8*k))&255)%12];f[k]+=weight*(g[0]*dx+g[1]*dy+g[2]*dz);}
     }return f;
   }
-  // One stable grade per exterior parcel, never a vertically sampled roof.
-  const parcel=integerCache(9,Uint32Array,true).memo((u,_,v)=>at(seed,u,0,v,9981));
-  // Offset each whole parcel row independently. Seven remains coprime to
-  // the eight-cell separator period; successive rows no longer repeat the
-  // same longitudinal phase. Both the court and its bearing wing use it.
-  const rowPhase=integerCache(8,Uint8Array,true).memo((_,y,z)=>at(seed,0,0,z,19931)%7);
-  const column=integerCache(11,Uint8Array,true).memo((x,_,z)=>{
-    const v=Math.floor(z/7),X=x+rowPhase(0,0,v),u=Math.floor(X/7),h=parcel(u,0,v),w=2+h%3,l=5+((h>>>5)&1);
-    const i=X-7*u-1-(h>>>8)%(6-w),j=z-7*v-1-((h>>>13)%(7-l));
-    if(i<0||i>=w||j<0||j>=l)return 0;
-    const low=noise(u/3,0,v/3)[0],step=(h>>>16)%4;
-    const grade=Math.max(-16,Math.min(8,3*Math.round(3*low)-18+2*step+2*Math.floor(j/3)));
-    const t=at(seed,Math.floor(x/2),0,Math.floor(z/2),12771)%100;
-    return 4*(grade+17)+(t<40?0:t<53?1:t<78?2:3);
+  const phase=Array.from({length:3},(_,k)=>.19+11.7*(at(seed,0,k,0,35729)/2**32));
+  // 4 m lattice; wavelengths 28, 56, 112 metres. A common low-frequency
+  // displacement bends the strata in XYZ. No floor indices or parcel repeats.
+  function latent(x,y,z){
+    const low=gradient(x/28+phase[0],y/28+phase[1],z/28+phase[2]);
+    const X=x+4.4*low[1],Y=y+3.1*low[2],Z=z+4.4*low[0];
+    const mid=gradient(X/14+17.3,Y/14-4.1,Z/14+11.7),high=gradient(X/7-8.3,Y/7+14.2,Z/7-21.1);
+    const f=low.map((a,k)=>clamp(.5+.41*a+.50*mid[k]+.28*high[k]));
+    return f;
+  }
+  function styleField(x,y,z){const f=latent(x,y,z);f[2]=clamp(f[2]-.16*Math.tanh(y/10));return f;}
+  const bands=integerCache(14,Uint8Array),band=f=>f.reduce((n,k)=>4*n+Math.min(3,Math.floor(k*4)),0);
+  const styleBand=bands.memo((x,y,z)=>band(styleField(x,y,z)));
+  // Every column has a finite roofline. Intersect a slow, rounded watershed
+  // with a steeper domain-warped terrace break: broad benches above gardens,
+  // intermittent 2-5-storey cuts and, eventually, uninterrupted open sky.
+  // Only the material surface is set here, never a courtyard or facade plan.
+  const profile=integerCache(12,Uint16Array,true).memo((x,_,z)=>{
+    const [e,v,,a]=styleField(x,0,z),ridge=e+.24*(a-.5);
+    const pocket=.25*(1+Math.tanh((.48-e)*16))*(1+Math.tanh((v-.49)*15));
+    return 32+Math.round(1.2+6.6*(v-.5)+3.6*(a-.5)+4.2*Math.tanh((ridge-.50)*10.5)-4.5*pocket);
   });
-  const grade=c=>(c>>2)-17;
-  const volumeAt=integerCache(14,Uint8Array).memo((x,y,z)=>{
-    const c=column(x,0,z);if(c){const g=grade(c),kind=c&3;if(y>g)return 0;
-      if(y===g)return [3,4,2,5][kind];if(kind===3&&y===g-1)return 5;}
-    const f=noise(x/4.5,y/2.75,z/4.5);
-    // Bulk mass is continuous in XYZ. Retain the interfaces of nearby
-    // wings as habitable galleries rather than fragmenting the floor.
-    const v=Math.floor(z/7),X=x+rowPhase(0,0,v),u=Math.floor(X/7),h=parcel(u,0,v),i=X-7*u,j=z-7*v;
-    const Z=h&2?6-j:j,depth=2+Number(f[3]>.50);
-    if((i>=1&&i<=5&&Z<depth)||(c&&f[0]<.68&&j>1&&j<6))return 1;
-    const waterLevel=y/6+.66*f[2];if(f[1]>.58&&Math.abs(waterLevel-Math.round(waterLevel))<.24)return 5;
-    return 2;
+  const volumeAt=integerCache(15,Uint8Array).memo((x,y,z)=>{
+    const p=profile(x,0,z),g=p-32;if(y>g)return V_VOID;
+    const fields=styleField(x,y,z),[e,v,h,a]=fields;bands.put(x,y,z,band(fields));
+    if(y===g)return h>.49?V_CISTERN:V_BUILT;
+    if(e+.12*(a-.5)>.695&&v<.62)return V_MASS;
+    if(h>.66+.10*(a-.5))return V_CISTERN;
+    return V_BUILT;
   });
-  const styleField=(x,y,z)=>noise(x/4+19,y/3.5-31,z/4+7);
-  const clearSky=(x,y,z)=>{const c=column(x,0,z);return !!c&&(c&3)>=2&&y>grade(c);};
-  const wing=(x,z)=>column(x,0,z)===0;
-  return {cache,volumeAt,styleField,clearSky,wing,get:(x,y,z)=>noise(x*8/4.5,y*8/2.75,z*8/4.5)};
+  return {cache,volumeAt,styleField,styleBand,get:(x,y,z)=>styleField(8*x,8*y,8*z)};
 }
