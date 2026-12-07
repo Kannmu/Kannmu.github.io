@@ -42,6 +42,7 @@ asset_versions:
   conference_proceedings_js: 'fd96cae6a365'
   journal_output_trends_js: 'a1179c536804'
   web_slop_index_js: '4306a6dc4730'
+  seu_charging_js: 'f5aa6fedc9b8'
   china_holiday_planner_js: '3bb7f9ca0bf6'
   china_photo_light_js: '5759163759a1'
   kannmu_world_shell_css: '868689b239e8'
@@ -49,9 +50,9 @@ asset_versions:
   kannmu_culling_js: '6f016c7c28c7'
   livecrop_js: '0d6a257b0506'
   camera_prices_css: 'd321ff7ebd37'
-  camera_prices_js: '071e6d23dd16'
+  camera_prices_js: '0a21a9a62fc9'
   reading_friction_css: '1e5f32d9b3c1'
-  reading_friction_js: '894fe146a2d6'
+  reading_friction_js: '89db3cb4c3e3'
   journal_research_runtime: '0008b6318763'
   tool_directory_css: 'fdabc179473b'
   tool_directory_js: '19198c00b482'
@@ -206,6 +207,10 @@ defaults:
   # The recording workspace holds private screen and microphone data in memory.
   - scope: { path: "tools/screen-recorder" }
     values: { no_ads: true }
+  - scope: { path: "tools/seu-charging" }
+    values:
+      tool_js_version: seu_charging_js
+      tool_versioned_imports: ["/tools/shared/copy-feedback.mjs"]
   - scope: { path: "tools/china-holiday-planner" }
     values:
       tool_shared_styles: ["/tools/shared/life-data.css"]

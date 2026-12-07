@@ -7,6 +7,7 @@ function fixture(t, options) {
   const doc = { documentElement: { lang: 'en' } };
   const node = () => ({
     ownerDocument: doc, dataset: {}, attributes: new Map(), textContent: '',
+    getAttribute(name) { return this.attributes.get(name) ?? null; },
     setAttribute(name, value) { this.attributes.set(name, value); },
     removeAttribute(name) { this.attributes.delete(name); },
     focus() { doc.activeElement = this; },
@@ -102,4 +103,36 @@ test('reveals, focuses and selects the exact fallback text when focus stays on t
   reset();
   assert.equal(reveal.hidden, true);
   assert.equal(status.textContent, '');
+});
+
+test('localizes a temporary tooltip without changing the accessible name', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let locale = { copied: 'Copied link.', manual: 'Copy link manually.' };
+  const { writes, doc, status, first, second, field, copy, reset } = fixture(t, {
+    copied: () => locale.copied, manual: () => locale.manual, clearAfter: 2400,
+  });
+  first.setAttribute('title', 'Share link');
+  first.setAttribute('aria-label', 'Share link');
+  first.focus();
+  const initial = copy('https://example.test/first', { button: first, updateTitle: true });
+  writes[0].resolve();
+  await initial;
+  assert.equal(first.getAttribute('title'), locale.copied);
+  assert.equal(first.getAttribute('aria-label'), 'Share link');
+  const next = copy('https://example.test/second', { button: second, updateTitle: true });
+  assert.equal(first.getAttribute('title'), 'Share link');
+  writes[1].resolve();
+  await next;
+  assert.equal(second.getAttribute('title'), locale.copied);
+  t.mock.timers.tick(2400);
+  assert.equal(second.getAttribute('title'), null);
+  assert.equal(status.textContent, '');
+  locale = { copied: '已复制。', manual: '请手动复制。' };
+  const fallback = copy('https://example.test/new', { button: first, updateTitle: true });
+  writes[2].reject(new Error('Denied'));
+  await fallback;
+  assert.equal(status.textContent, locale.manual);
+  assert.equal(first.getAttribute('title'), 'Share link');
+  assert.equal(doc.activeElement, field);
+  reset();
 });

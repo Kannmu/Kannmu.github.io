@@ -46,8 +46,8 @@
     "id": "copy-feedback", "kind": "component", "summary": "可访问的复制状态与权限拒绝后的手动复制。",
     "keywords": ["clipboard", "copy", "剪贴板", "复制链接", "手动复制", "status", "aria-live"],
     "source": ["docs/tools/shared/copy-feedback.mjs", "docs/_includes/copy-feedback-icon.html"],
-    "usage": "createCopyFeedback({ status, field, reveal, copied, manual, clearAfter })；提供常驻 role=status 和初始隐藏的具名 readonly 文本框，状态变化时 reset()。有成功图标时在按钮内 include copy-feedback-icon.html（样式由 tool.css 提供），调用 copy(value, { button })，组件负责设置并清除 data-copied。",
-    "examples": ["docs/tools/rmb-trip-fx/app.mjs", "docs/tools/camera-prices/app.js", "docs/tools/reading-friction/app.mjs"], "tests": ["scripts/site/reuse/copy-feedback.test.mjs", "scripts/tools/shared/tool-feedback-smoke.py", "scripts/tools/reading-friction/smoke.mjs"]
+    "usage": "createCopyFeedback({ status, field, reveal, copied, manual, clearAfter })；提供常驻 role=status 和初始隐藏的具名 readonly 文本框，状态变化时 reset()。copied 和 manual 可为动态文案函数；按钮传 copy(value, { button, updateTitle }) 由组件维护 data-copied 和可选临时 tooltip，按钮可访问名称不变。图标 include 可传 name 和 done。",
+    "examples": ["docs/tools/rmb-trip-fx/app.mjs", "docs/tools/camera-prices/app.js", "docs/tools/reading-friction/app.mjs", "docs/tools/seu-charging/app.mjs"], "tests": ["scripts/site/reuse/copy-feedback.test.mjs", "scripts/tools/shared/tool-feedback-smoke.py", "scripts/tools/reading-friction/smoke.mjs", "scripts/tools/seu-charging/browser-smoke.py"]
   },
   {
     "id": "csv-export", "kind": "algorithm", "summary": "CSV 字段转义、CRLF 行、可选 UTF-8 BOM 与表格公式前缀处理。",

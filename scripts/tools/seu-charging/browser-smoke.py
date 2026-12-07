@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Smoke-test the static charging dashboard in Edge without contacting upstream."""
 import argparse
+import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -123,7 +125,7 @@ def check_dashboard(page, path, hits, screenshots):
     expect(sites).to_have_count(1)
     expect(name).to_have_text('North of Juyuan')
     d('[data-share]').click()
-    expect(d('[data-share]')).to_have_attribute('data-copied', 'true')
+    expect(d('[data-share][data-copied] .kt-copy-icon-done')).to_be_visible()
     shared = urlsplit(page.evaluate('window.smokeCopied'))
     assert shared.path == ROOT and parse_qs(shared.query) == {
         'campus': ['jiulonghu'], 'station': ['橘园北侧'], 'box': ['34#'], 'need': ['2'],
@@ -156,6 +158,106 @@ def check_dashboard(page, path, hits, screenshots):
     assert hits == ['jiulonghu'] and not requests, (hits, requests)
     d('[data-view="all"]').click()
     return shared.query
+
+
+def check_copy_feedback(page, path, hits):
+    page.clock.install(time=NOW)
+    d = page.locator
+    button = d('[data-share]')
+    message = d('[data-share-message]')
+    panel = d('[data-share-panel]')
+    field = d('[data-share-link]')
+    search = d('[data-search]')
+    menu = d('[data-kt-languages]')
+    modules = {}
+    shared_path = '/tools/shared/copy-feedback.mjs'
+    entry = ROOT + 'app.mjs'
+
+    def loaded(response):
+        url = urlsplit(response.url)
+        if url.path in (entry, shared_path):
+            modules.setdefault(url.path, []).append((url.query, response.status, response.headers['content-type']))
+
+    page.on('response', loaded)
+    page.goto(path + '?campaign=check#seu-detail')
+    expect(d('[data-detail]')).to_be_visible()
+    assert modules.keys() == {entry, shared_path}, modules
+    for hits_for_module in modules.values():
+        (query, code, mime), = hits_for_module
+        assert code == 200 and 'javascript' in mime and re.fullmatch(r'v=[a-f0-9]{12}', query), modules
+    assert modules[entry][0][0] == modules[shared_path][0][0], modules
+    words = json.loads(d('[data-copy]').text_content())
+
+    def switch(lang):
+        menu.locator('summary').click()
+        menu.locator(f'[data-tool-locale="{lang}"]').click()
+        expect(d('html')).to_have_attribute('lang', lang)
+        expect(d('html')).to_have_attribute('dir', LOCALES[lang][1])
+        expect(menu.locator('summary')).to_be_focused()
+
+    def result(locale):
+        t = words[locale]
+        expect(message).to_have_text(t['copied'])
+        expect(button).to_have_attribute('title', t['copied'])
+        expect(button).to_have_attribute('aria-label', t['share'])
+        expect(button.locator('.kt-copy-icon-done')).to_be_visible()
+        expect(button.locator('.kt-copy-icon-idle')).to_be_hidden()
+        shared = urlsplit(page.evaluate('window.smokeCopied'))
+        assert shared.path == ROOT + LOCALES[locale][0] and shared.fragment == 'seu-detail', shared
+        params = parse_qs(shared.query)
+        assert params.get('campus') == ['jiulonghu'] and params.get('campaign') == ['check'], params
+        assert params.get('station') and params.get('box'), params
+
+    for locale in LOCALES:
+        if locale != 'en':
+            switch(locale)
+        button.press('Enter')
+        result(locale)
+        expect(button).to_be_focused()
+        page.clock.fast_forward(1200)
+        button.press('Enter')
+        page.clock.fast_forward(1250)
+        result(locale)  # The first click's timeout must not clear the second click.
+        page.clock.fast_forward(1200)
+        expect(button).not_to_have_attribute('data-copied', re.compile('.*'))
+        expect(button.locator('.kt-copy-icon-idle')).to_be_visible()
+        expect(button).to_have_attribute('title', words[locale]['share'])
+        expect(message).to_be_empty()
+
+    page.evaluate('window.smokeCopyMode = "denied"')
+    button.press('Enter')
+    expect(panel).to_be_visible()
+    expect(field).to_be_focused()
+    expect(message).to_have_text(words['ar']['copy_manual'])
+    previous = field.input_value()
+    assert previous == page.evaluate('window.smokeCopied')
+    assert field.evaluate('(input) => input.selectionStart === 0 && input.selectionEnd === input.value.length')
+    d('[data-need="2"]').click()
+    expect(panel).to_be_visible()
+    assert parse_qs(urlsplit(field.input_value()).query)['need'] == ['2']
+
+    page.evaluate('window.smokeCopyMode = "deferred"')
+    button.press('Enter')
+    switch('ru')
+    expect(panel).to_be_visible()
+    new_url = field.input_value()
+    assert urlsplit(new_url).path == ROOT + 'ru/' and new_url != previous
+    page.evaluate('async () => { rejectCopy(); await Promise.resolve(); }')
+    expect(menu.locator('summary')).to_be_focused()
+    expect(field).to_have_value(new_url)
+    expect(message).to_be_empty()
+
+    button.press('Enter')
+    search.focus()
+    page.evaluate('async () => { rejectCopy(); await Promise.resolve(); }')
+    expect(message).to_have_text(words['ru']['copy_manual'])
+    expect(search).to_be_focused()
+    button.press('Enter')
+    d('[data-box-index]').last.click()
+    page.evaluate('async () => { rejectCopy(); await Promise.resolve(); }')
+    expect(panel).to_be_hidden()
+    expect(message).to_be_empty()
+    assert hits == ['jiulonghu'], hits
 
 
 def check_refresh(page, path, hits, mock):
@@ -264,6 +366,25 @@ def main():
         selection = check_dashboard(page, path, hits, args.screenshots)
         check_refresh(page, path, hits, mock)
         desktop.close()
+
+        hits.clear()
+        mock.update(status=200, age=0)
+        feedback = context(viewport={'width': 1280, 'height': 840})
+        feedback.add_init_script('''
+            window.smokeCopyMode = 'success';
+            Object.defineProperty(navigator, 'clipboard', { value: {
+                writeText(text) {
+                    window.smokeCopied = text;
+                    if (smokeCopyMode === 'denied') return Promise.reject(new Error('Denied'));
+                    if (smokeCopyMode === 'deferred') return new Promise((resolve, reject) => {
+                        window.rejectCopy = () => reject(new Error('Denied'));
+                    });
+                    return Promise.resolve();
+                }
+            }});
+        ''')
+        check_copy_feedback(feedback.new_page(), path, hits)
+        feedback.close()
 
         hits.clear()
         mock.update(status=200, age=650_000)

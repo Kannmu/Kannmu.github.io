@@ -133,8 +133,8 @@
       "zh": "论文出版状态示例表：Journal of Environmental Management 的一篇论文有日期为 2026-11-20 的撤稿通知，并附 DOI 和 PubMed 链接。"
     },
     "seu-charging": {
-      "en": "SEU charging availability dashboard showing the live-source connection unavailable",
-      "zh": "东南大学电瓶车充电看板显示当前数据源不可用"
+      "en": "SEU charging dashboard with three campus choices and the source unavailable; socket counts are not reported.",
+      "zh": "东南大学电瓶车充电看板显示三个校区选项；数据源不可用时不显示插座计数。"
     },
     "flight-planner": {
       "en": "Flight planner displaying the Nanjing to New York route on its interactive globe",

@@ -45,6 +45,7 @@ ASSETS = {
     'conference_proceedings_js': ('tools/conference-proceedings/app.mjs', FETCH_JSON),
     'journal_output_trends_js': ('tools/journal-output-trends/app.mjs', FETCH_JSON),
     'web_slop_index_js': ('tools/web-slop-index/index.mjs', FETCH_JSON),
+    'seu_charging_js': ('tools/seu-charging/app.mjs', 'tools/shared/copy-feedback.mjs'),
     'china_holiday_planner_js': ('tools/china-holiday-planner/app.mjs', 'tools/china-holiday-planner/core.mjs', CIVIL_DATE),
     'china_photo_light_js': ('tools/china-photo-light/app.mjs', 'tools/china-photo-light/light.mjs', CIVIL_DATE),
     'kannmu_world_shell_css': 'tools/kannmu-world/shell.css',

@@ -634,6 +634,7 @@ def check_versioned_assets():
         '/tools/oa-journal-finder/app.mjs': ('/tools/oa-journal-finder/', '/tools/oa-journal-finder/zh/'),
         '/tools/journal-apc-compare/app.mjs': ('/tools/journal-apc-compare/', '/tools/journal-apc-compare/zh/'),
         '/tools/china-holiday-planner/app.mjs': ('/tools/china-holiday-planner/', '/tools/china-holiday-planner/zh/'),
+        '/tools/seu-charging/app.mjs': tuple(f'/tools/seu-charging/{lang}' for lang in ('', 'zh/', 'ru/', 'ar/')),
         '/tools/china-photo-light/app.mjs': ('/tools/china-photo-light/', '/tools/china-photo-light/zh/'),
         '/css/article-archive.css': ('/archive/', '/zh/archive/'),
         '/js/article-archive.mjs': ('/archive/', '/zh/archive/'),
@@ -645,7 +646,7 @@ def check_versioned_assets():
     journals = ('/tools/oa-journal-finder/app.mjs', '/tools/journal-apc-compare/app.mjs',
                 '/tools/shared/journal-identity.mjs', '/tools/shared/research-pager.mjs')
     groups = {path: journals for path in journals[:2]}
-    for path in ('/tools/camera-prices/app.js', '/tools/reading-friction/app.mjs'):
+    for path in ('/tools/camera-prices/app.js', '/tools/reading-friction/app.mjs', '/tools/seu-charging/app.mjs'):
         groups[path] = (path, '/tools/shared/copy-feedback.mjs')
     groups['/tools/camera-prices/app.js'] += ('/tools/shared/csv-export.mjs', '/js/fetch-json.mjs')
     groups['/tools/livecrop/app.mjs'] = ('/tools/livecrop/app.mjs', '/tools/shared/file-intake.mjs')

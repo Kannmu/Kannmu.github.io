@@ -1,5 +1,6 @@
 import { choice, integer, snapshotQuery, text } from '../shared/data-query.mjs';
-import { copyText, toolStorage } from '../shared/runtime.js';
+import { toolStorage } from '../shared/runtime.js';
+import { createCopyFeedback } from '../shared/copy-feedback.mjs';
 import { createRequestBudget } from '../shared/request-budget.mjs';
 import { CAMPUS_INTERVAL, GLOBAL_INTERVAL, bestFree, boxNumber, fetchSnapshot, filterSites, isStale, matchingBox, recommendBox } from './core.mjs';
 
@@ -31,6 +32,15 @@ let recommendation = null;
 let inFlight = null;
 let once = true;
 let lang, t, number, padded, sourceTime;
+let shareTarget = null;
+const shareButton = $('share');
+const sharePanel = $('share-panel');
+const shareLink = $('share-link');
+const shareMessage = $('share-message');
+const share = createCopyFeedback({
+  status: shareMessage, field: shareLink, reveal: sharePanel,
+  copied: () => t.copied, manual: () => t.copy_manual ?? t.copy_link, clearAfter: 2400,
+});
 let storage;
 try { storage = window.localStorage; } catch { /* In-memory fallback. */ }
 const budget = createRequestBudget({
@@ -113,6 +123,8 @@ function syncLocaleLinks() {
 }
 
 function applyLanguage(code) {
+  share.reset({ manualValue: sharePanel.hidden ? undefined : shareLink.value });
+  shareMessage.textContent = '';
   lang = code;
   t = copy[lang];
   const numberingSystem = lang === 'ar' ? 'arab' : 'latn';
@@ -149,7 +161,6 @@ function applyLanguage(code) {
   const alternate = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`);
   if (canonical && alternate) canonical.href = alternate.href;
   $('time').removeAttribute('datetime');
-  $('share-message').textContent = '';
   syncLocaleLinks();
   render();
   updateControls();
@@ -271,7 +282,6 @@ function renderDetail() {
   $('detail-empty').textContent = t.no_sockets;
   const qr = config.qr_reference;
   $('box-qr').hidden = campus !== qr.campus || site.name !== qr.site || box?.label !== qr.box;
-  if (!$('share-panel').hidden) $('share-link').value = choiceUrl(active).href;
 }
 
 function render(preferQuery = false) {
@@ -308,6 +318,12 @@ function render(preferQuery = false) {
   const remembered = site?.name === previous?.site ? site?.chargers.find((item) => item.label === previous?.box) : null;
   const box = (preferQuery && exact >= 0 ? site?.chargers[exact] : null) ?? remembered ?? (exact >= 0 ? site?.chargers[exact] : null) ?? defaultBox ?? site?.chargers[0];
   active = site ? { site, box } : null;
+  // Refreshes can replace site objects while keeping the same share URL.
+  const target = active ? choiceUrl(active).href : null;
+  if (target !== shareTarget) {
+    shareTarget = target;
+    share.reset({ manualValue: target ?? undefined });
+  }
   if (site && !query && !previous?.site) selections.set(campus, { site: site.name, box: box?.label });
   renderSiteList(sites, snapshot?.sites.length ?? 0);
   renderDetail();
@@ -390,7 +406,7 @@ function targetHeading(heading, mobileOnly = false) {
 
 function choose(site, box, jump = false) {
   selections.set(campus, { site: site.name, box: box?.label });
-  $('share-panel').hidden = true;
+  share.reset();
   render();
   rememberRoute();
   if (jump) targetHeading($('site-name'));
@@ -435,7 +451,7 @@ window.addEventListener('popstate', () => {
   const requested = Number(route.get('need'));
   if (id !== campus || site !== (active?.site.name ?? null) || box !== (active?.box?.label ?? null)) {
     $('search').value = '';
-    $('share-panel').hidden = true;
+    share.reset();
     view = 'all';
   }
   campus = id;
@@ -450,7 +466,7 @@ for (const button of board.querySelectorAll('[data-campus]')) button.addEventLis
   if (campus === button.dataset.campus) return;
   campus = button.dataset.campus;
   $('search').value = '';
-  $('share-panel').hidden = true;
+  share.reset();
   once = !snapshots.has(campus) && !errors.has(campus);
   render();
   rememberRoute();
@@ -495,27 +511,10 @@ $('save').addEventListener('click', () => {
   render();
   if (!active) board.querySelector('[data-view="saved"]').focus();
 });
-$('share').addEventListener('click', async () => {
+shareButton.addEventListener('click', () => {
   if (!active) return;
-  const url = choiceUrl(active).href;
-  try {
-    await copyText(url);
-    $('share-message').textContent = t.copied;
-    $('share').title = t.copied;
-    $('share').dataset.copied = 'true';
-    $('share').replaceChildren(icon('circle-check'));
-    setTimeout(() => {
-      $('share').title = t.share;
-      $('share').replaceChildren(icon('link'));
-      delete $('share').dataset.copied;
-      $('share-message').textContent = '';
-    }, 2400);
-  } catch {
-    $('share-panel').hidden = false;
-    $('share-link').value = url;
-    $('share-link').focus();
-    $('share-link').select();
-  }
+  shareTarget = choiceUrl(active).href;
+  void share.copy(shareTarget, { button: shareButton, updateTitle: true });
 });
 $('refresh').addEventListener('click', refresh);
 $('auto').addEventListener('change', tick);

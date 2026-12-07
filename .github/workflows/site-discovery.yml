@@ -9,6 +9,7 @@ on:
       - 'scripts/games/**'
       - 'scripts/tools/pholo/**'
       - 'scripts/tools/shared/tool-feedback-smoke.py'
+      - 'scripts/tools/seu-charging/browser-smoke.py'
       - 'scripts/tools/shared/csv-export-smoke.py'
       - 'scripts/tools/shared/file-intake-smoke.py'
       - 'scripts/tools/shared/fetch-json-smoke.py'
@@ -71,7 +72,7 @@ jobs:
             scripts/games/strata-courts ':(glob)docs/_includes/strata-courts*.html' docs/_data/strata-courts.yml scripts/site/release/asset-versions.py
           select_check browser .github/workflows/site-discovery.yml scripts/site/preview/serve-site.py \
             scripts/site/shell/site-chrome-smoke.py scripts/site/shell/site-performance-smoke.py scripts/site/shell/directory-smoke.py \
-            scripts/tools/research/journal-tools-smoke.py scripts/tools/shared/csv-export-smoke.py \
+            scripts/tools/research/journal-tools-smoke.py scripts/tools/shared/csv-export-smoke.py scripts/tools/seu-charging/browser-smoke.py \
             scripts/tools/shared/file-intake-smoke.py scripts/tools/shared/fetch-json-smoke.py scripts/tools/shared/civil-date-smoke.py \
             docs/_layouts docs/_includes docs/_config.yml docs/css docs/js docs/assets/space/css \
             docs/tools/shared docs/_data/games.yml docs/_data/gyms.yml docs/_data/tools.json docs/_data/catalog_ui.yml docs/_data/directory_covers.json docs/img/catalog \
@@ -183,6 +184,7 @@ jobs:
             python -B scripts/tools/shared/file-intake-smoke.py "$origin"
             python -B scripts/tools/shared/fetch-json-smoke.py "$origin"
             python -B scripts/tools/shared/civil-date-smoke.py "$origin"
+            python -B scripts/tools/seu-charging/browser-smoke.py "$origin" --channel chromium
           fi
           if [[ "$CASTLE_BROWSER" == true ]]; then
             python -B scripts/games/infinite-castle/infinite-castle-smoke.py "$origin" --channel chromium

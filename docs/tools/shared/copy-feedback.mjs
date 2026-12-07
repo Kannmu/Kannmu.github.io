@@ -15,13 +15,17 @@ export function createCopyFeedback({ status, field, reveal = field, copied, manu
   let revision = 0;
   let timer;
   let copiedButton;
+  let originalTitle;
   let lastAnnouncement = '';
 
   status.setAttribute('aria-atomic', 'true');
 
   function clearButton() {
-    copiedButton?.removeAttribute('data-copied');
-    copiedButton = undefined;
+    if (!copiedButton) return;
+    copiedButton.removeAttribute('data-copied');
+    if (originalTitle === null) copiedButton.removeAttribute('title');
+    else if (originalTitle !== undefined) copiedButton.setAttribute('title', originalTitle);
+    originalTitle = copiedButton = undefined;
   }
 
   function reset({ manualValue } = {}) {
@@ -45,7 +49,7 @@ export function createCopyFeedback({ status, field, reveal = field, copied, manu
     status.textContent = lastAnnouncement;
   }
 
-  async function copy(value, { button } = {}) {
+  async function copy(value, { button, updateTitle = false } = {}) {
     const request = ++revision;
     const previousFocus = doc.activeElement;
     const text = String(value);
@@ -57,7 +61,7 @@ export function createCopyFeedback({ status, field, reveal = field, copied, manu
       if (request !== revision) return;
       field.value = text;
       reveal.hidden = false;
-      report('manual', manual);
+      report('manual', typeof manual === 'function' ? manual(text) : manual);
       // A late permission denial should not steal focus from another control.
       if (doc.activeElement === previousFocus) {
         field.focus();
@@ -67,9 +71,14 @@ export function createCopyFeedback({ status, field, reveal = field, copied, manu
     }
     if (request !== revision) return;
     reset();
-    report('copied', typeof copied === 'function' ? copied(text) : copied);
+    const message = typeof copied === 'function' ? copied(text) : copied;
+    report('copied', message);
     copiedButton = button;
     copiedButton?.setAttribute('data-copied', '');
+    if (copiedButton && updateTitle) {
+      originalTitle = copiedButton.getAttribute('title');
+      copiedButton.setAttribute('title', message);
+    }
     if (clearAfter > 0) timer = setTimeout(reset, clearAfter);
   }
 
