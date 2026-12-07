@@ -84,11 +84,11 @@
     "examples": ["docs/games/infinite-castle/index.html", "docs/games/strata-courts/index.html"], "tests": ["scripts/site/release/check-site.py", "scripts/games/infinite-castle/infinite-castle-smoke.py"]
   },
   {
-    "id": "game-navigation", "kind": "browser", "summary": "第一人称游戏输入：键鼠、触屏摇杆、标准手柄和锁鼠降级。",
+    "id": "game-navigation", "kind": "browser", "summary": "第一人称键鼠、触屏摇杆与标准手柄；游戏和工具可单独复用浏览器锁鼠生命周期。",
     "keywords": ["FPS", "keyboard", "touch", "gamepad", "pointer lock", "drag", "手柄", "触屏", "锁鼠", "摇杆", "游戏输入"],
     "source": ["docs/games/shared/navigation.js"],
-    "usage": "navigation(canvas, stick, buttons, actions, { signal, capturePointerEnd })。游戏提供唤醒、暂停与专属按键回调，控制物理与菜单；浏览器自动化必须禁用原生锁鼠。",
-    "examples": ["docs/games/infinite-castle/app.js", "docs/games/strata-courts/app.js"], "tests": ["scripts/games/strata-courts/strata-courts-input.test.mjs", "scripts/games/infinite-castle/infinite-castle-smoke.py", "scripts/games/strata-courts/strata-courts-fps-smoke.py"]
+    "usage": "navigation(canvas, stick, buttons, actions, { signal, capturePointerEnd })：游戏控制物理与菜单。仅需浏览器锁鼠时调用 createPointerLock(canvas, { signal, allowed, canHold, onChange, onError })；调用方控制可信用户操作、焦点和拖动回退，从可信事件中同步调用 request()。测试须替换原生锁鼠 API。",
+    "examples": ["docs/games/infinite-castle/app.js", "docs/games/strata-courts/app.js", "docs/_includes/static-tools/shells/kannmu-world.html"], "tests": ["scripts/games/strata-courts/strata-courts-input.test.mjs", "scripts/games/infinite-castle/infinite-castle-smoke.py", "scripts/games/strata-courts/strata-courts-fps-smoke.py", "scripts/tools/kannmu-world/accept.py"]
   },
   {
     "id": "gym-layout", "kind": "layout", "summary": "训练场的双语验证页面与机器协议入口。",

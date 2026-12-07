@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { navigation } from '../../../docs/games/shared/navigation.js';
+import { createPointerLock, navigation } from '../../../docs/games/shared/navigation.js';
 import { navigation as legacyCastleNavigation } from '../../../docs/games/infinite-castle/navigation.js';
 import { navigation as legacyStrataNavigation } from '../../../docs/games/strata-courts/navigation.js';
 
@@ -518,4 +518,80 @@ test('menu polling is opt-in and held Start/A cannot carry pause into resume or 
   assert.equal(history.pauses, 1);
   input.enable(false);
   assert.equal(timers.size, 0);
+});
+
+function standaloneLock(options) {
+  const doc = new EventTarget(), canvas = new EventTarget(), timers = new Map(), history = [];
+  let exits = 0, id = 0;
+  doc.defaultView = {
+    setTimeout(fn, delay) { timers.set(++id, { fn, delay }); return id; },
+    clearTimeout(id) { timers.delete(id); },
+  };
+  canvas.ownerDocument = doc;
+  doc.exitPointerLock = () => { exits++; };
+  const setLock = (value, signal = true) => {
+    doc.pointerLockElement = value ? canvas : null;
+    if (signal) send(doc, 'pointerlockchange');
+  };
+  const lock = createPointerLock(canvas, {
+    onChange: (...event) => history.push(event), onError: () => history.push('error'), ...options,
+  });
+  return { doc, canvas, setLock, locks: () => exits, timers, lock, history };
+}
+
+test('standalone lock retries only NotSupportedError on Promise or synchronous error paths', async () => {
+  const { lock, doc, canvas, history, setLock } = standaloneLock();
+  const calls = [];
+  canvas.requestPointerLock = options => {
+    calls.push(options);
+    return Promise.reject(new DOMException('Denied', 'NotAllowedError'));
+  };
+  lock.request();
+  send(doc, 'pointerlockerror'); // Not a second source of failure for Promise implementations.
+  await Promise.resolve();
+  assert.deepEqual(calls, [{ unadjustedMovement: true }]);
+  assert.deepEqual(history, ['error']);
+  assert.equal(lock.busy, false);
+  canvas.requestPointerLock = options => {
+    calls.push(options);
+    if (options) throw new DOMException('Raw not supported', 'NotSupportedError');
+    setLock(true, false);
+    return Promise.resolve();
+  };
+  lock.request();
+  await Promise.resolve();
+  send(doc, 'pointerlockchange');
+  assert.deepEqual(calls.slice(1), [{ unadjustedMovement: true }, undefined]);
+  assert.deepEqual(history, ['error', [true, false]]);
+  setLock(false);
+  assert.deepEqual(history.at(-1), [false, false]);
+});
+
+test('standalone legacy no-op becomes retryable and rejects unsolicited late capture', () => {
+  const controller = new AbortController();
+  const { lock, doc, canvas, history, setLock, locks, timers } = standaloneLock({ signal: controller.signal, legacyTimeout: 800 });
+  const requests = [];
+  canvas.requestPointerLock = options => { requests.push(options); };
+  lock.request();
+  send(doc, 'pointerlockerror');
+  assert.deepEqual(requests, [{ unadjustedMovement: true }, undefined]);
+  assert.equal(timers.size, 1, 'only the active attempt owns a timeout');
+  const { delay, fn } = timers.values().next().value;
+  assert.equal(delay, 800);
+  fn(); // No event or Promise is returned by the browser.
+  assert.equal(timers.size, 0);
+  assert.equal(lock.busy, false);
+  assert.deepEqual(history, ['error']);
+  setLock(true);
+  assert.equal(locks(), 1);
+  assert.equal(lock.active, false);
+  assert.deepEqual(history, ['error']);
+  setLock(false);
+  lock.request();
+  setLock(true);
+  assert.equal(lock.active, true);
+  controller.abort();
+  assert.equal(locks(), 2);
+  setLock(false);
+  assert.deepEqual(history, ['error', [true, false]]);
 });

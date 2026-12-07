@@ -14,7 +14,7 @@ No site dataset is published for this tool. The world is generated locally. A We
 
 ## Human controls and snapshots
 
-Press Enter or Space to enter, H to toggle the non-modal controls, WASD to move, Q to dive and E to rise. The drawer controls five landscapes, solar time (0×, 1×, 60×, 600×, 3600×), weather, sound and quality. More → Copy snapshot link stores the selected landscape, clock, location, weather and view in the URL fragment; it is not an audio/video recording.
+Use Enter, Space or the entry button to start roaming. The desktop pointer controls the view. Esc releases it, H toggles the non-modal controls, and clicking the canvas recaptures it. Hold and drag if locking is unavailable. WASD moves, Shift speeds up, Space or E rises, and Q or C descends. On a touch screen, drag to look and use the movement buttons. The drawer controls five landscapes, solar time (0×, 1×, 60×, 600×, 3600×), weather, sound and quality. More → Copy snapshot link stores the selected landscape, clock, location, weather and view in the URL fragment.
 
 ## Browser actions
 

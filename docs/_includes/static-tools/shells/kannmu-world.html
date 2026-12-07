@@ -7,8 +7,8 @@
   {% include static-tools/app-head.html %}
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#071016">
-  <script type="module" crossorigin src="{{ app_en | append: 'assets/index-BFAX49QO.js' | relative_url }}"></script>
-  <link rel="stylesheet" crossorigin href="{{ app_en | append: 'assets/index-B4r7fLh6.css' | relative_url }}">
+  <script type="module" crossorigin src="{{ app_en | append: 'assets/index-BaiFM1K9.js' | relative_url }}"></script>
+  <link rel="stylesheet" crossorigin href="{{ app_en | append: 'assets/index-D6D7kqhu.css' | relative_url }}">
   <link rel="stylesheet" href="{{ app_en | append: 'shell.css' | relative_url }}?v={{ site.asset_versions.kannmu_world_shell_css }}">
 </head>
 <body class="world-page world-site">
@@ -33,6 +33,7 @@
       </div>
     </section>
     <div id="status" class="visually-hidden" role="status"></div>
+    <div id="look-status" class="world-look-status" role="status" aria-live="polite"></div>
   </main>
   <button hidden id="audio-unlock" type="button">{% if world_zh %}启用声音{% else %}Enable sound{% endif %}</button>
   <button hidden id="controls" type="button" aria-label="{% if world_zh %}世界控制{% else %}World controls{% endif %}" aria-keyshortcuts="H">

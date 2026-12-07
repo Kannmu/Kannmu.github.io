@@ -1,7 +1,7 @@
 // The build substitutes a content fingerprint and the complete generated bundle list.
 // A failed update must leave the last fully installed world usable offline.
-const PREFIX='kannmu-world-', CACHE=PREFIX+'1bc1e981734748';
-const ASSETS=["assets/audio.worklet-BSy0NKZm.js","assets/first-light-worker-Sa_hPOSN.js","assets/index-B4r7fLh6.css","assets/index-BFAX49QO.js"];
+const PREFIX='kannmu-world-', CACHE=PREFIX+'5ec418b4cd25c0';
+const ASSETS=["assets/audio.worklet-CHD2WwOi.js","assets/first-light-worker-C3ZSok5z.js","assets/index-BaiFM1K9.js","assets/index-D6D7kqhu.css"];
 const routes=['./','./zh/'];
 const scope=self.registration.scope;
 self.addEventListener('install',event=>event.waitUntil((async()=>{

@@ -23,11 +23,36 @@ CAPTURE = r'''(() => {
  const replace=history.replaceState.bind(history);window.hashWrites=0;history.replaceState=(...args)=>{window.hashWrites++;return replace(...args)};
  const AC=AudioContext; window.AudioContext=class extends AC {constructor(...a){super(...a);window.audioContext=this;}};
 })()'''
+# Native Windows pointer lock can grab the desktop even in headless Chrome.
+# Keep browser input gestures real while emulating the platform results.
+POINTER_LOCK = r'''(() => {
+  let locked = null;
+  window.lockResults = { mode:'no-options', requests:[] };
+  const change = target => { locked = target; document.dispatchEvent(new Event('pointerlockchange')); };
+  Object.defineProperty(document, 'pointerLockElement', { get:() => locked });
+  Object.defineProperty(document, 'exitPointerLock', { value:() => setTimeout(() => change(null),0) });
+  Object.defineProperty(Element.prototype, 'requestPointerLock', { value:function(options) {
+    const raw = Boolean(options?.unadjustedMovement);
+    const mode = lockResults.mode;
+    lockResults.requests.push([raw,navigator.userActivation.isActive]);
+    if (mode==='denied') {
+      setTimeout(() => document.dispatchEvent(new Event('pointerlockerror')),0);
+      return Promise.reject(new DOMException('Lock denied','NotAllowedError'));
+    }
+    if (mode==='silent') return;
+    if (raw && mode==='no-options') return Promise.reject(new DOMException('Raw unsupported','NotSupportedError'));
+    setTimeout(() => change(this),0);
+    if (mode!=='legacy') return Promise.resolve();
+  }});
+  window.setTestLock = change;
+})()'''
+
 def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,default=LOCAL/'dist');p.add_argument('--route',default='');p.add_argument('--screens',action='store_true');a=p.parse_args()
  out=Path(tempfile.mkdtemp(prefix='kannmu-world-accept-'));print(out,flush=True)
  with static_server(a.root.resolve()) as (_,base),sync_playwright() as pw:
   browser=pw.chromium.launch(channel='chrome',headless=True);ctx=browser.new_context(viewport={'width':1920,'height':1080},locale='en-US');ctx.add_init_script(GPU_OBSERVABILITY);ctx.add_init_script(CAPTURE)
+  ctx.add_init_script(POINTER_LOCK)
   ctx.add_init_script("sessionStorage.setItem('kannmu:detected-language','en')")
   page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)));url=base+a.route
   def running():
@@ -42,9 +67,36 @@ def main():
   report={'coast':page.evaluate('({...window.__worldStats})')};assert report['coast']['fftSize']==256
   intervals=page.evaluate('''() => new Promise(resolve=>{let start=performance.now(),ts=start,dt=[];function sample(t){if(t>ts)dt.push(t-ts);ts=t;if(dt.length<180)requestAnimationFrame(sample);else resolve(dt);}requestAnimationFrame(sample);})''')
   report['intervalMs']={'mean':sum(intervals)/len(intervals),'p50':median(intervals),'p95':sorted(intervals)[int(len(intervals)*.95)]};print('coast',report,flush=True)
-  page.keyboard.press('h');panel=page.locator('aside#world-controls-panel');panel.wait_for();assert page.locator(':modal').count()==0
+  page.wait_for_function("document.querySelector('#app').hasAttribute('data-pointer-locked')")
+  assert page.evaluate('lockResults.requests') == [[True, True], [False, True]]
+  def movement(dx,dy):
+   page.evaluate('([movementX,movementY])=>document.dispatchEvent(new MouseEvent("mousemove",{movementX,movementY}))',[dx,dy])
+  def pose():return page.evaluate('frameData.slice(12,15)')
+  def drag():
+   initial=pose();page.mouse.move(350,350);page.mouse.down();page.mouse.move(490,350,steps=6);page.mouse.up()
+   page.wait_for_function('prev=>Math.hypot(...frameData.slice(12,15).map((x,i)=>x-prev[i]))>.04',arg=initial)
+  initial=pose();movement(310,400);page.wait_for_timeout(80);assert pose()==initial
+  movement(30,-35);page.wait_for_function('v=>frameData[13]>v+.03',arg=initial[1]);report['pointerLock']='raw option fallback, trusted entry and spike filter'
+  page.keyboard.press('h');panel=page.locator('#world-controls-panel');panel.wait_for();assert page.locator(':modal').count()==0
+  page.wait_for_function('!document.pointerLockElement');assert page.evaluate("document.querySelector('#world-controls-panel').contains(document.activeElement)")
   before=page.evaluate('frameData.slice(0,3)');page.keyboard.down('w');page.wait_for_timeout(350);page.keyboard.up('w');after=page.evaluate('frameData.slice(0,3)');assert before!=after,(before,after)
-  start=page.evaluate('frameData.slice(12,15)');page.mouse.move(350,350);page.mouse.down();page.mouse.move(490,350,steps=6);page.mouse.up();assert panel.is_visible();page.wait_for_function('prev=>Math.hypot(...frameData.slice(12,15).map((x,i)=>x-prev[i]))>.04',arg=start)
+  drag();assert panel.is_visible()
+  sensitivity=page.locator('#world-sensitivity');assert float(sensitivity.get_attribute('min'))==.3 and float(sensitivity.get_attribute('max'))==2.5
+  sensitivity.evaluate("el=>{el.value='1.65';el.dispatchEvent(new Event('input'))}")
+  invert=page.locator('#world-invert-y');invert.evaluate("el=>{el.checked=true;el.dispatchEvent(new Event('change'))}")
+  page.keyboard.press('h');panel.wait_for(state='hidden');page.wait_for_function('!!document.pointerLockElement')
+  initial=pose();movement(0,20);page.wait_for_function('v=>frameData[13]>v+.045',arg=initial[1])
+  page.evaluate('setTestLock(null)');page.wait_for_function("document.querySelector('#look-status').textContent.includes('Click view')")
+  requests=page.evaluate('lockResults.requests.length');page.mouse.click(410,400);assert page.evaluate('lockResults.requests.length')==requests
+  page.wait_for_timeout(1220);page.evaluate("lockResults.mode='denied'");page.mouse.click(410,400)
+  page.wait_for_function('n=>lockResults.requests.length===n',arg=requests+1);assert not page.evaluate('!!document.pointerLockElement')
+  drag()
+  page.evaluate("lockResults.mode='silent'");page.mouse.click(410,400);page.wait_for_timeout(860)
+  assert not page.evaluate('!!document.pointerLockElement')
+  page.evaluate("setTestLock(document.querySelector('#world-canvas'))");page.wait_for_function('!document.pointerLockElement')
+  page.evaluate("lockResults.mode='legacy'");page.mouse.click(410,400);page.wait_for_function('!!document.pointerLockElement');page.keyboard.press('h');panel.wait_for()
+  sensitivity.evaluate("el=>{el.value='1';el.dispatchEvent(new Event('input'))}")
+  invert.evaluate("el=>{el.checked=false;el.dispatchEvent(new Event('change'))}")
   page.locator('[data-action=sync]').click();assert page.locator('[data-action=sync]').get_attribute('aria-pressed')=='true'
   page.locator('label:has([name="world-flow"][value="3600"])').click();assert page.locator('[data-action=sync]').get_attribute('aria-pressed')=='false';readout=page.locator('#out-solar');clock=readout.inner_text();page.wait_for_function("t=>document.querySelector('#out-solar').textContent!==t",arg=clock)
   page.locator('label:has([name="world-flow"][value="0"])').click();page.wait_for_timeout(275);clock=readout.inner_text();page.wait_for_timeout(600);assert readout.inner_text()==clock

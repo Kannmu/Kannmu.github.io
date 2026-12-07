@@ -1,44 +1,42 @@
 # Kannmu World
 
-The [English](index.html) and [Chinese](zh/index.html) routes share the [site shell](../../_includes/static-tools/shells/kannmu-world.html), [navigation styles](shell.css) and one engine. The GPU starts on navigation. Enter/Space enables audio and roaming; H toggles a **non-modal** drawer, WASD moves, Q dives and E rises. Clock speed changes the ephemeris and tide, not the wave integration step. All terrain, cloud volumes, waves and sounds are synthesized locally.
+The [English](index.html) and [Chinese](zh/index.html) routes share the [site shell](../../_includes/static-tools/shells/kannmu-world.html) and one engine. The GPU starts on navigation. Use Enter, Space or the entry button to enable sound and roam. On desktop, Esc frees the pointer, H toggles the non-modal controls, and clicking the scene locks the view again. Holding and dragging works when the pointer is free. On touch screens, drag to look and hold the movement buttons. WASD moves, Shift speeds up, Space or E rises, and Q or C descends. Audio & View saves look sensitivity locally. More contains vertical look inversion and the snapshot link.
 
 ## Build and stage
 
-The engine and its locked dependencies live in `local/tools/kannmu-world/` (intentionally not committed to the site repository). From there:
+The engine and its locked dependencies live in `local/tools/kannmu-world/`. From that directory:
 
 ```powershell
+$env:KANNMU_SITE_ROOT='D:/path/to/task-worktree' # Shared input source and staging destination
 npm ci
+$env:KANNMU_HEADLESS_WEBGPU='1' # Requires Python Playwright and installed Chrome
 npm test
 npm run build
 node scripts/audit.mjs
-# Target the current TASK worktree, not the main publishing worktree.
-$env:KANNMU_SITE_ROOT='D:/path/to/task-worktree'
+node scripts/offline.mjs
 npm run stage:site
 ```
 
-The build generates both standalone routes, the worker and its content-addressed offline cache. The staging script installs only the engine assets and worker metadata and updates the existing Liquid shell references. It must not replace the two Jekyll routes, WebMCP adapter, or this guide. Run `python -B scripts/site/release/asset-versions.py --write` from the site root after shell CSS changes. Use the [tool publishing guide](../../../scripts/tools/README.md) for site checks.
+Vite generates both routes and a content-addressed offline cache. The staging script installs only the engine assets and offline metadata and updates the Liquid shell references. The [tool publishing guide](../../../scripts/tools/README.md) covers site validation.
 
-## Headless acceptance
+## Hardware acceptance
 
-The [interaction check](../../../scripts/tools/kannmu-world/accept.py) and [GPU benchmark](../../../scripts/tools/kannmu-world/benchmark.py) require installed Chrome, Python Playwright, Pillow and the local tool checkout. No visible browser is opened. From the task worktree:
+The [interaction check](../../../scripts/tools/kannmu-world/accept.py) and [GPU benchmark](../../../scripts/tools/kannmu-world/benchmark.py) use installed Chrome, Python Playwright, Pillow and the local tool checkout. Both run headless. Interaction tests exercise trusted keyboard and mouse gestures with a modeled Pointer Lock result. Use an isolated VM or Linux virtual display for physical pointer capture tests.
 
 ```powershell
 $env:KANNMU_LOCAL_ROOT='D:/path/to/main-worktree/local'
 python -B scripts/tools/kannmu-world/accept.py --screens
-python -B scripts/tools/kannmu-world/benchmark.py --quality high
-# After a Jekyll build, repeat on the mounted site, not just standalone HTML:
+python -B scripts/tools/kannmu-world/benchmark.py --quality auto --terrain beach
+python -B scripts/tools/kannmu-world/benchmark.py --quality high --terrain pool
 python -B scripts/tools/kannmu-world/accept.py --root D:/path/to/built-site --route tools/kannmu-world/
 ```
 
-- Before any gesture, check that the live canvas fills the viewport, the title is visible and audio is still locked. Exercise drawer focus, 3600× and pause, weather presets, quality swaps, manual lightning, Q/E, both offline routes and the no-WebGPU fallback.
-- `window.__worldStats` times are relative to navigation: `firstLightMs` is a low-resolution worker raycast, **not an FFT frame**; `firstFrameMs` is the first WebGPU submission and `firstGpuDoneMs` its queue completion. `cloudsVisibleMs` and `cloudsFullMs` time the volume fade. `fps` is a smoothed animation-frame rate, not a pure GPU benchmark. Report the adapter, canvas scale, quality and sample window alongside timing results.
-- For actual FFT variance, atlas seams and camera probe agreement, use the local `tests/gpu_physics.py` and `tests/gpu_ocean_atlas.py`. The optional numerical FFT unit test is enabled with `KANNMU_HEADLESS_WEBGPU=1`. For audio use the production Worklet regression (propagation delay, storm masking and stereo-linked limiting); do not infer listening quality from FPS or mix peaks.
-- All test captures belong in system TEMP. Do not copy test audio, reference renders or textures into the tool. The catalog cover is separate site navigation content and is never loaded or cached by the tool.
+From the tool directory, `python -B tests/gpu_physics.py` checks the production dispersion and Eulerian probes. `python -B tests/gpu_ocean_atlas.py` reads the independent mip chains and verifies averaging of the slope moments. `node tests/pool-gpu.mjs` exercises the actual solver and box mask, verifies the reflecting boundaries against a mirrored reference, and measures a single damped wave substep with timestamp queries. The Worklet test renders production PCM at 48 kHz and checks finite levels, arrival, spectrum, stereo and decay. Captures and profiles belong in the system temporary directory. The catalog cover loads only from the directory pages.
 
-### Measured acceptance snapshot (2026-12-07)
+### Observations, 2026-12-07
 
-Headless Chrome 158, RTX 3050 Ti Laptop GPU (hardware adapter, not fallback), 1920×1080. On the final mounted site, navigation to dynamic worker preview was **245 ms**; GPU device ready **540 ms**, first FFT frame submitted **1,029 ms**, completed **1,068 ms**. Clouds started to appear at **1,245 ms**, reached full opacity at **1,844 ms**, and deferred architectural pipelines finished at **2,545 ms**. The <400 ms *full WebGPU* and 1.2 s *full cloud* targets were **not** met. Startup depends on driver/cache state. The first-light worker is a reduced-resolution scene approximation, not the finished renderer.
+On Chrome 158 with the RTX 3050 Ti Laptop GPU, the standalone 1080p samples (300 frames each, scale 1, 256² FFT) measured about 60 FPS at the coast, in the white pool and in the salt flats. The rocky shore measured 53.60 FPS at High in the captured preset. Runtime `shaderErrors` was zero across these presets and the mounted interaction run. In that run the first-light worker appeared at 317 ms, the first GPU frame completed at 2.30 s, and the cloud fade finished at 3.22 s. Complex pipeline compile times depend on the driver cache. `firstLightMs` times the CPU preview, `firstFrameMs` times the first GPU submission, and `firstGpuDoneMs` times its completion.
 
-At auto quality the stable coast sample was **60.03 FPS**, scale 1, frame interval p50 **16.7 ms**, p95 **16.8 ms**. With both builds fixed at 256², timestamp-query medians for the FFT were **0.852 → 0.131 ms** (17 → 2 passes); evolve + FFT + post were **0.983 → 0.262 ms**. These measurements do not include rendering, atlas transfer or audio. A full numerical run passed 37 tests including both GPU DFT comparisons. The final site interaction pass compiled 24 modules across quality changes without shader or uncaptured WebGPU errors. The standalone audit was **76,138 gzip bytes**, and the built Jekyll tool directory **81,095 gzip bytes** (no binary media in either).
+The FFT still uses two shared-memory transforms. The FFT alone measured 0.131 ms median, with a further 0.066 ms for mipmaps and about 0.131 ms for coast foam. Pool substep timing excludes caustics, geometry and mask bakes. The reef uses a 48-sample proxy march and a vertical collision projection. Programmable fragment depth leaves early-depth optimization to the driver. Broad surfaces use filtered mips, and water near the reef uses the simpler coastal refraction model. The pool grid aligns to the solid boxes at the full preset weight. Intermediate terrain blends use the interpolated box depth test. Brine thickness varies over a shallow shelf. Coastal changes use a local shoaling approximation and persistent foam. Wet sand replays the recent wave envelopes.
 
-Extreme-weather Worklet regression (48 kHz, non-HRTF): a 599.03 m strike arrived after **1.74650 s**. Thunder peaked at −5.70 dBFS vs −19.46 dBFS ambient RMS (ambient peak −7.82 dBFS); final mix peak −4.98 dBFS at full volume. The stereo limiter stopped a separate overload at −1.00 dBFS. These are waveform measurements, not a headphone listening test. Wet sand is an analytical replay of recent swash, not a persistent wetness texture; mobile hardware and Apple Silicon performance were not benchmarked.
+The 599 m storm fixture reached the Worklet’s PCM threshold in 1.74681 s (geometry 1.74645 s), with the full mix limited to −1 dBFS and RT60 of 5.53 s for the separate stereo tail fixture. The 64 arc-length windows overlap a receding channel’s causal arrivals. A 1 km radial channel spans 2.915 s, so individual cell intervals can reach 45.55 ms. The thunder uses directional stereo cues with the sound arrival clock evaluated at the initial listener position. Listening quality and mobile or Metal GPU performance remain unmeasured.
