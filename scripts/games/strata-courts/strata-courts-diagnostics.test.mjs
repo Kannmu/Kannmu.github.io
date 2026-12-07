@@ -7,7 +7,7 @@ import { generate } from '../../../docs/games/strata-courts/district-native-job.
 import { KIT_MODULES } from '../../../docs/games/strata-courts/kit-catalog.js';
 import { cellIndex, coord, packTile, SIZE } from '../../../docs/games/strata-courts/world-native-grid.js';
 
-const asset = role => KIT_MODULES.find(a => a.signature===0x5555 && a.role===role);
+const asset = role => KIT_MODULES.find(a => role==='room'?a.role==='corridor'&&a.ports===15:a.role===(role==='stair'?'stair_in_lo':role));
 const gallery = asset('room');
 const page = (cx, cy, cz, entries = [], options = {}) => {
   const tiles = new Uint16Array(SIZE ** 3);
@@ -40,7 +40,7 @@ test('reads a negative XYZ tile, its resolved recipe, joined ports and bearing p
   assert.equal(model.packedWord, word);
   assert.equal(model.asset.name, gallery.name);
   assert.equal(model.asset.rotationDegrees, 90);
-  assert.deepEqual(model.asset.corners, Array(8).fill(1));
+  assert.deepEqual(model.asset.faces, ['IN_OPEN','IN_OPEN','IN_OPEN','IN_OPEN','BASE_V','BASE_V']);
   assert.equal(model.asset.mirror, true);
   assert.equal(model.asset.micro, 5);
   assert.equal(model.primitive.waterInstructions, 0);
@@ -121,12 +121,12 @@ test('counts each local and district interface once and keeps invalid packing di
   assert.equal(changed.model.primitive.signature, item.model.primitive.signature);
 });
 
-test('identical eight corners do not license a stair below an uncut floor', () => {
+test('identical bulk volumes do not license a stair below an uncut floor', () => {
   const land = new NativeLand(), stair = asset('stair'), upper = asset('room');
   land.install(page(0, 0, 0, [[3,3,3,packTile(stair.id)], [3,4,3,packTile(upper.id)]]));
   const sample=probe(land,{x:12,z:12,footY:12});
   const lower=sample().model, top=sample([3,4,3]).model;
-  assert.deepEqual(lower.asset.corners,top.asset.corners);
+  assert.deepEqual(lower.asset.volume,top.asset.volume);
   assert.equal(face(lower,'up').status,'mismatch');
   assert.equal(face(lower,'up').connection,null);
 });

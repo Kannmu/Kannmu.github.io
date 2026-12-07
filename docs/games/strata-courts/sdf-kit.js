@@ -1,7 +1,7 @@
 // Recipes live in [0,4]^3. Their origin in metres is (cell - 1/2) * 4.
 // A Shape is two vec4s on both sides: centre + kind, half extent + argument.
 import { tileId,tileTurn,tileMirror,tileMicro,TILE_TURN_SHIFT } from './world-native-grid.js';
-import { KIT_MODULES, KIT_WATER, KIT_WATER_BED, KIT_DECK, ARCH_RADIUS, BROAD_RADIUS, ARCH_SHOULDER, ARCH_RING, PARAPET, WALL_THICK, FLIGHT_WIDTH, FLIGHT_CHEEK, bayAxis } from './kit-catalog.js';
+import { KIT_RECIPES, KIT_WATER, KIT_WATER_BED, KIT_DECK, ARCH_RADIUS, BROAD_RADIUS, ARCH_SHOULDER, ARCH_RING, PARAPET, WALL_THICK, FLIGHT_WIDTH, FLIGHT_CHEEK } from './kit-catalog.js';
 
 export const SHAPE = Object.freeze({BOX:0, ARCH_X:1, ARCH_Z:2, COLUMN:3, STAIR:4, WATER:7, LAMP:8, SLAB:9, WALL:11, RAIL:13, RIB_X:14, RIB_Z:15, CHEEK:18});
 export const PRIMITIVE_NAMES = Object.freeze(['mass','transverse arch','longitudinal arch','whole column','stair flight',null,null,'water','luminaire','dressed slab',null,'wall cove',null,'coped balustrade','transverse archivolt','longitudinal archivolt',null,null,'stair cheek']);
@@ -19,117 +19,58 @@ function box(k,x0,y0,z0,x1,y1,z1,arg=0){
   if(!intern.has(key)){intern.set(key,P.length/8);P.push(...row);}
   O.push(intern.get(key));
 }
-// Greedy two-by-two rectangles: adjoining octants of one material have no
-// coincident caps inside a pool, continuous deck or massive wall.
-function rects(mask,draw){
-  for(let i=0;i<4;i++)if(mask&(1<<i)){
-    const x=i&1,z=i>>1,w=!x&&(mask&(2<<i))?2:1,strip=((1<<w)-1)<<i;
-    const h=!z&&(mask&(strip<<2))===(strip<<2)?2:1;
-    draw(2*x,2*z,2*(x+w),2*(z+h));mask&=~(strip|(h===2?strip<<2:0));
+const D=KIT_DECK,B=KIT_WATER_BED,W=KIT_WATER,soffit=4-D;
+// A face frame uses u along the wall and v into the room. Reverse u for
+// the far faces so a left-hand jamb keeps the same meaning after rotation.
+function edge(d,kind,u,U,v,V,y,Y,arg=0){
+  if(d===0)box(kind,u,y,v,U,Y,V,arg);else if(d===1)box(kind,4-V,y,u,4-v,Y,U,arg);
+  else if(d===2)box(kind,4-U,y,4-V,4-u,Y,4-v,arg);else box(kind,v,y,4-U,V,Y,4-u,arg);
+}
+// A return owns the entire perpendicular corner. Trim the other wall,
+// preserving the centre of its circular bore even for unequal returns.
+function aperture(d,form,thick,lo,hi,sill=false,l=0,r=0){
+  if(form==='wall')edge(d,0,l,4-r,0,thick,lo,hi);
+  else{if(form==='arch'){const t=Math.max(l,r);edge(d,d%2?2:1,t,4-t,0,thick,lo,hi,ARCH_RADIUS);
+      if(l<t)edge(d,0,l,t,0,thick,lo,hi);if(r<t)edge(d,0,4-t,4-r,0,thick,lo,hi);
+    }else{edge(d,0,l,2-ARCH_RADIUS,0,thick,lo,hi);edge(d,0,2+ARCH_RADIUS,4-r,0,thick,lo,hi);edge(d,0,2-ARCH_RADIUS,2+ARCH_RADIUS,0,thick,hi-.48,hi);}
+    if(sill)edge(d,0,2-ARCH_RADIUS,2+ARCH_RADIUS,0,WALL_THICK,lo,lo+PARAPET);
   }
 }
-const mask=(a,pred)=>[0,1,2,3].reduce((bits,q)=>bits|(Number(pred(a.corners[q],a.corners[q+4],q))<<q),0);
-const plane=(bits,k,lo,hi)=>rects(bits,(x,z,X,Z)=>box(k,x,lo,z,X,hi,Z));
-function wellPlane(bits,k,lo,hi){
-  rects(bits,(x,z,X,Z)=>{
-    for(const [x0,z0,x1,z1] of [[0,0,1.22,4],[2.78,0,4,4],[1.22,0,2.78,1.22],[1.22,2.78,2.78,4]])
-      box(k,Math.max(x,x0),lo,Math.max(z,z0),Math.min(X,x1),hi,Math.min(Z,z1));
-  });
+function deck(mask,k,lo,hi){while(mask){const q=31-Math.clz32(mask&-mask),x=q&1,z=q>>1,w=!x&&(mask&(2<<q))?2:1,line=((1<<w)-1)<<q,h=!z&&(mask&(line<<2))===(line<<2)?2:1;
+  box(k,2*x,lo,2*z,2*(x+w),hi,2*(z+h));mask&=~(line|(h===2?line<<2:0));}}
+function oculus(){for(const [x,z,X,Z] of [[0,0,1.15,4],[2.85,0,4,4],[1.15,0,2.85,1.15],[1.15,2.85,2.85,4]])box(9,x,soffit,z,X,4,Z);}
+function flight(a){const hi=a.role.endsWith('hi'),ct=a.volume===0,base=D-(hi?4:0),left=(4-FLIGHT_WIDTH)/2,right=4-left;
+  box(4,left,0,0,right,hi?D:4,4,base);
+  for(const x of [left-FLIGHT_CHEEK,right])box(18,x,0,0,x+FLIGHT_CHEEK,hi?D+.8:4,4,base);
+  if(!ct){for(const d of [1,3]){if(a.faces[d]<=1)edge(d,0,0,4,0,left-FLIGHT_CHEEK,0,hi?soffit:4);else edge(d,0,0,4,0,left-FLIGHT_CHEEK,0,D);}if(a.faces[hi?2:0]===1)edge(hi?2:0,0,left-FLIGHT_CHEEK,4-left+FLIGHT_CHEEK,0,.32,hi?D+.96:0,hi?soffit:soffit-1.6);if(hi)box(0,0,soffit,0,4,4,4);}
 }
-function column(x,z,base,top,r=.185){box(3,x-COLUMN_CAP,base,z-COLUMN_CAP,x+COLUMN_CAP,top,z+COLUMN_CAP,r);}
-const D=KIT_DECK, B=KIT_WATER_BED, W=KIT_WATER;
-const roofY=3.78;
-function flight(a){
-  const upper=a.role==='landing',base=D-(upper?4:0);
-  const left=(4-FLIGHT_WIDTH)/2,right=4-left,cheek=FLIGHT_CHEEK,aisle=left-cheek,farAisle=right+cheek;
-  box(4,left,0,0,right,upper?D:4,4,base);
-  for(const x of [aisle,right]){
-    box(18,x,0,upper?.72:0,x+cheek,upper?D+.80:4,upper?4:3.28,base);
-    // At the head the landing returns over the top treads on both sides.
-    // Leave an .80 m clear central approach and join each wing to its aisle.
-    const wing=upper?.23:0;
-    box(9,x-(x===right?wing:0),0,upper?0:3.28,x+cheek+(x===aisle?wing:0),D,upper?.72:4);
-  }
-  const sides=(bits,k,lo,hi)=>rects(bits,(x,z,X,Z)=>{
-    box(k,x,lo,z,Math.min(X,aisle),hi,Z);box(k,Math.max(x,farAisle),lo,z,X,hi,Z);
-  });
-  sides(a.floorMask&~a.wetMask,9,0,D);sides(a.wetMask,9,0,B);sides(a.wetMask,7,W-.004,W);
-  const stoneFoot=mask(a,b=>b===2),stoneHead=mask(a,(_,t)=>t===2);
-  if(!upper)plane(stoneFoot,0,0,D);else sides(stoneFoot,0,0,D);
-  if(upper)plane(stoneHead,0,3.06,4);
-  sides(stoneHead,0,0,4);sides(mask(a,(_,t)=>t===1),9,roofY,4);
-  // The receiving portal can be deep above the upper landing; the lower
-  // lintel stays over the threshold and does not roof the first riser.
-  box(1,0,D,upper?0:3.85,4,4,upper?.48:4,BROAD_RADIUS);
-}
-function abutments(mask){
-  // Opposite bearings have a through beam; adjacent bearings meet on the
-  // return. Stop the unseated ends short of the other two lattice faces.
-  for(const s of [.37,3.23]){
-    if(mask&5)box(9,s,D-.32,mask&1?0:.37,s+.40,D-.015,mask&4?4:3.63);
-    if(mask&10)box(9,mask&8?0:.37,D-.32,s,mask&2?4:3.63,D-.015,s+.40);
-  }
-}
-// In a bay, u follows the arcade and v crosses its wall or bank.
-function bayBox(axis,k,u,y,v,U,Y,V,arg=0){
-  if(axis)box(k,u,y,v,U,Y,V,arg);else box(k,v,y,u,V,Y,U,arg);
-}
-function architecture(a,roof){
-  const r=a.role,axis=r==='arcade'?0:bayAxis(roof),arch=axis?1:2,across=axis?2:1;
-  const put=(...args)=>bayBox(axis,...args);
-  const high=roof===10||roof===12,near=high?2:0;
-  if(r==='vault'){box(1,0,D,0,4,4,4,BROAD_RADIUS);return;}
-  if(!['arcade','enfilade','loggia','waterhall'].includes(r))return;
-  const transverse=r==='arcade'||r==='enfilade',wet=r==='waterhall';
-  const k=transverse?across:arch,lo=r==='enfilade'?near:0,hi=r==='enfilade'?near+2:4;
-  const radius=r==='enfilade'?.74:wet?BROAD_RADIUS:ARCH_RADIUS;
-  // The vault carries the ceiling; the concentric ring projects beyond both
-  // faces. The extrados is a real curve, not another rectangular spandrel.
-  const spring=4-ARCH_SHOULDER-radius-.12,foot=wet?B:D;
-  const frame=(kind,depth,top,R)=>transverse?put(kind,2-depth,foot,lo,2+depth,top,hi,R):put(kind,lo,foot,2-depth,hi,top,2+depth,R);
-  frame(k,.34,4,radius+.12);frame(k+13,.50,spring+radius+ARCH_RING,radius);
-  if(wet){const edge=2+(high?-.26:.26);put(0,0,B,Math.min(2,edge),4,(D+B)/2,Math.max(2,edge));}
-}
-for(const a of KIT_MODULES){
-  const first=O.length,r=a.role,wet=a.wetMask,dry=a.floorMask&~wet;
-  const solidHi=mask(a,(_,t)=>t===2),inside=mask(a,(_,t)=>t===1);
-  let lamp=0;
-  if(r==='stair'||r==='landing')flight(a);
-  else {
-    const deck=r==='lantern'?wellPlane:plane;
-    // Dry foot patches transfer through a common plinth; a receiving beam
-    // carries the roof patches. A load bit does not mean 'add a column'.
-    deck(dry&a.loadFoot,9,0,D);deck(dry&~a.loadFoot,9,D-.20,D);
-    deck(wet,9,0,B);deck(wet,7,W-.004,W);
-    plane(solidHi&a.loadFoot,0,0,4);plane(solidHi&~a.loadFoot,0,D,4);
-    if(r==='skylight'||r==='lantern')wellPlane(inside,9,roofY,4);
-    else plane(inside,9,roofY,4);
-    if(r==='room'||r==='arcade'){
-      // Two ribs divide the soffit into four recessed coffers.
-      box(0,0,roofY-.16,1.88,4,roofY,2.12);box(0,1.88,roofY-.16,0,2.12,roofY,4);
+for(const a of KIT_RECIPES){const first=O.length,r=a.role,v=a.volume,wet=v===4||v===5,building=v===2||v===5,hi=r.endsWith('_hi')||r==='cistern_lantern',lo=r.endsWith('_lo');let lamp=0;
+  if(r==='solid')box(0,0,0,0,4,4,4);
+  else if(r.startsWith('stair_'))flight(a);
+  else if(r!=='air'){
+    const foot=hi?0:wet?B:D,ceil=lo?4:soffit;
+    if(!hi){box(0,0,0,0,4,foot,4);if(wet)box(7,0,W-.004,0,4,W,4);}
+    if(building&&!lo){if(a.requiresSky)oculus();else box(0,0,soffit,0,4,4,4);}
+    // Both transverse arches of the upper cistern extend to the outer faces.
+    // Their solid jambs already contain the four full-height corner boxes.
+    const vaultedCap=r==='cistern_tall_hi'||r==='cistern_lantern';
+    let jambs=vaultedCap?15:0;
+    const returnDepth=d=>{const f=a.faces[d];return f===1?.35:f===0||f===9?.55:f===2&&!['rect_hall','corridor','court_wall','court_lintel','court_arch'].includes(r)?.35:0;};
+    for(let d=0;d<4;d++){
+      const f=a.faces[d];let form=null,depth=.35,sill=false;
+      if(building){if(f===1)form='wall';else if(f===0||f===9){depth=.55;form=r==='court_wall'?'wall':r==='court_lintel'?'lintel':'arch';sill=f===0;}
+        else if(f===2&&r!=='rect_hall'&&r!=='corridor'&&r!=='court_wall'&&r!=='court_lintel'&&r!=='court_arch')form=r==='rect_hall'?'lintel':'arch';
+        if(lo&&r==='tall_arcade_lo'&&d===0){for(const u of [0,2+ARCH_RADIUS])edge(d,0,u,u+2-ARCH_RADIUS,0,.55,foot,ceil);edge(d,9,2-ARCH_RADIUS,2+ARCH_RADIUS,0,WALL_THICK,foot,foot+PARAPET);}
+        else if(form)aperture(d,form,depth,foot,ceil,sill&&!hi,d%2?returnDepth((d+3)&3):0,d%2?returnDepth((d+1)&3):0);
+        if(form)jambs|=[3,10,12,5][d];
+      }else if(f===0||f===3)edge(d,9,0,4,0,WALL_THICK,foot,Math.max(foot,W)+PARAPET);
     }
-    if(r==='room'&&a.loadFoot&&!(a.loadFoot&(a.loadFoot-1))){
-      const q=31-Math.clz32(a.loadFoot);column(q&1?3.46:.54,q&2?3.46:.54,D,roofY,.20);
-    }
-    if(r==='skylight'){box(8,1.38,roofY-.056,1.10,2.62,roofY+.004,1.20);lamp=O.at(-1)+1;}
-
-    for(let q=0;q<4;q++)if(dry&(1<<q)){
-      const x=(q&1)*2,z=(q>>1)*2;
-      if(solidHi&(1<<(q^1))){const s=x?1:-1;box(11,2+(s<0?-BEVEL:0),D,z,2+(s>0?BEVEL:0),D+BEVEL,z+2,s);}
-      if(solidHi&(1<<(q^2))){const s=z?1:-1;box(11,x,D,2+(s<0?-BEVEL:0),x+2,D+BEVEL,2+(s>0?BEVEL:0),2*s);}
-      const voids=15&~(a.floorMask|solidHi);
-      if(voids&(1<<(q^1)))box(0,x?2:2-WALL_THICK,D,z,x?2+WALL_THICK:2,D+PARAPET,z+2);
-      if(voids&(1<<(q^2)))box(0,x,D,z?2:2-WALL_THICK,x+2,D+PARAPET,z?2+WALL_THICK:2);
-    }
-    if((a.floorMask===6||a.floorMask===9)&&a.floorComponents.length===1){
-      for(let q=0;q<4;q++)if(!((solidHi|a.floorMask)&(1<<q))){
-        const x=(q&1)?2:1.52,z=(q&2)?2:1.52;box(9,x,D-.20,z,x+.48,D,z+.48);
-      }
-    }
-    architecture(a,inside);
-  }
-  if(a.anchorMask)abutments(a.anchorMask);
-  H.push(first,O.length-first,lamp,Number(!!wet));
+    // The broad rectangular portals share corner jambs and roof lintels.
+    if(building)for(let q=0;q<4;q++)if(!(jambs&1<<q)){const x=q&1?3.65:0,z=q&2?3.65:0;box(0,x,foot,z,x+.35,ceil,z+.35);}
+    if(r==='cistern_tall_lo'||r==='cistern_tall_hi'||r==='cistern_lantern')for(const x of [.68,3.32])for(const z of [.68,3.32]){
+      if(!hi)box(0,x-.42,B,z-.42,x+.42,D,z+.42);box(3,x-.36,hi?0:D,z-.36,x+.36,ceil,z+.36,.33);}
+    if(vaultedCap){aperture(0,'arch',.55,0,ceil);aperture(2,'arch',.55,0,ceil);}
+  }H.push(first,O.length-first,lamp,Number(wet&&!hi));
 }
 export const primitives=new Float32Array(P),ops=new Uint32Array(O),modules=new Uint32Array(H);
 export const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));

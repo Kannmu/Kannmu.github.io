@@ -14,9 +14,13 @@ let active;
 function world(word){
   if(active?.word===word)return active;
   const macro=macroField(word),cache=regionCache(1024);
-  // Each axis alternates a separator and an open interval. An open interval
-  // requests its two endpoints; recursion strictly decreases dimension. One
-  // dual separator contains both primal samples of a length-three support law.
+  // Lower-dimensional regions own their states. A horizontal flange also owns
+  // the two 5x5 bosses shared with the volumes above and below it.
+  const sample=(region,x,y,z)=>{
+    if(!region)return -1;
+    const {o,n,values}=region,i=x-o[0],j=y-o[1],k=z-o[2];
+    return i<0||j<0||k<0||i>=n[0]||j>=n[1]||k>=n[2]?-1:values[i+n[0]*(k+n[2]*j)];
+  };
   function* region(bx,by,bz,mask,stats){
     const key=`${bx}/${by}/${bz}/${mask}`,hit=cache.get(key);
     if(hit){if(mask!==7)stats.boundaryHits++;return hit;}
@@ -27,11 +31,25 @@ function world(word){
       const b=blocks.slice();if(FACE[d][a]>0)b[a]++;
       sides[d]=yield*region(b[0],b[1],b[2],mask^bit,stats);
     }
+    let activeSites,prelocked;
+    if(mask===3){
+      o[1]--;lengths[1]=3;
+      activeSites=Uint8Array.from({length:147},(_,i)=>{
+        const x=i%7,z=Math.floor(i/7)%7;
+        return Math.floor(i/49)===1||x>=1&&x<=5&&z>=1&&z<=5;
+      });
+    }else if(mask===7){
+      prelocked=new Int16Array(343).fill(-1);
+      for(const [y,side] of [[0,5],[6,4]])for(let z=1;z<=5;z++)for(let x=1;x<=5;x++){
+        const id=sample(sides[side],o[0]+x,o[1]+y,o[2]+z);
+        if(id<0)throw Error('Missing flange overlap');
+        prelocked[x+7*(z+7*y)]=id;
+      }
+    }
     const locked=(x,y,z,d)=>{
-      const side=sides[d];if(!side)return -1;const f=FACE[d];return side.values[o[0]+x+f[0]-side.o[0]+side.n[0]*(o[2]+z+f[2]-side.o[2]+side.n[2]*(o[1]+y+f[1]-side.o[1]))];
+      const f=FACE[d];return sample(sides[d],o[0]+x+f[0],o[1]+y+f[1],o[2]+z+f[2]);
     };
-    const m=macro.get((o[0]+lengths[0]/2)/K,(o[1]+lengths[1]/2)/K,(o[2]+lengths[2]/2)/K);
-    const values=yield*structuralWave({lengths,locked,seed:word,origin:o,weights:prior(m),stats,boundary:mask!==7});
+    const values=yield*structuralWave({lengths,locked,seed:word,origin:o,weights:prior(macro),volumeAt:macro.volumeAt,clearSky:macro.clearSky,stats,boundary:mask!==7,active:activeSites,prelocked});
     const result={o,n:lengths,values};cache.put(key,result);
     stats.stages[dim(mask)]++;yield;return result;
   }
@@ -49,12 +67,14 @@ export function* generateDistrictSteps(seed,cx,cz,cy=0,{home=true,debug=false}={
     const {o,n,values}=r.value;
     for(let y=0;y<n[1];y++)for(let z=0;z<n[2];z++)for(let x=0;x<n[0];x++){
       const ax=o[0]+x,ay=o[1]+y,az=o[2]+z,i=ax-ox,j=ay-oy,k=az-oz;if(i<0||i>=SIZE||j<0||j>=SIZE||k<0||k>=SIZE)continue;
-      const s=STATES[values[x+n[0]*(z+n[2]*y)]],idx=cellIndex(i,j,k);if(states)states[idx]=s;
+      const id=values[x+n[0]*(z+n[2]*y)];if(id<0)continue;
+      const s=STATES[id],idx=cellIndex(i,j,k);if(states)states[idx]=s;
       const h=at(w.word,ax,ay,az,37289),v=s.variants[h%s.variants.length];tiles[idx]=packTile(v.id,v.turn,h>>>27,v.mirror);
     }
     if(debug)tileMs+=performance.now()-now;
   }
-  let t=debug?performance.now():0;const spawn=home?selectSpawn(states):null,spawnMs=debug&&home?performance.now()-t:null;
+  let t=debug?performance.now():0;const spawn=home?selectSpawn(states,tiles):null;
+  const spawnMs=debug&&home?performance.now()-t:null;
   t=debug?performance.now():0;const fields=w.macro.get(cx,cy,cz),macro=MACRO_NAMES[fields.indexOf(Math.max(...fields))],themeLookup=debug?performance.now()-t:0;
   stats.macroObservations=w.macro.cache.misses-misses;t=debug?performance.now():0;
   const p={cx,cy,cz,tiles,spawn,macro,macroField:fields,solve:stats,...summarizeDistrict(tiles)};

@@ -1,4 +1,4 @@
-"""Check the dual kit on real WebGPU and against CPU drawing/collision geometry."""
+"""Check the main-grid kit on real WebGPU and against CPU drawing/collision geometry."""
 
 import argparse
 from base64 import b64decode
@@ -47,19 +47,17 @@ FIXTURES = r'''async (route) => {
   function pick(name, kind, test) {
     const found = KIT_MODULES.flatMap(asset => recipe(asset).filter(p => p.kind===kind)
       .map(shape => ({asset, shape}))).find(({asset,shape}) => test(asset,shape));
-    if (!found) throw Error(`Missing dual fixture: ${name}`);
+    if (!found) throw Error(`Missing bay fixture: ${name}`);
     return found;
   }
-  const slab = pick('full floor slab', K.SLAB, (a,p) => Math.abs(p.hi[1]-KIT_DECK)<.00002 &&
+  const slab = pick('full floor slab', K.BOX, (a,p) => Math.abs(p.hi[1]-KIT_DECK)<.00002 &&
     recipe(a).every(s=>s.hi[1]<=p.hi[1]) && p.lo[0]===0 && p.lo[2]===0 && p.hi[0]===TILE && p.hi[2]===TILE);
   const mass = pick('exposed solid corner', K.BOX, (_,p) =>
     p.lo[0]===0 && p.lo[2]===0 && p.hi[1]===TILE && p.hi[0]>=2 && p.hi[2]>=2);
-  const allInside = a=>a.corners.every(c=>c===kit.INSIDE);
-  const flight = pick('lower flight', K.STAIR, a => a.role==='stair'&&allInside(a));
-  const landing = pick('upper flight', K.STAIR, a => a.role==='landing'&&allInside(a));
-  const column = pick('whole column with exposed capital', K.COLUMN, (a,p) => p.hi[1]>=3.5 &&
-    p.hi[1]-p.lo[1]>1.5 && recipe(a).filter(s=>s.kind===K.COLUMN).length===1 &&
-    recipe(a).every(s=>s.kind===K.COLUMN||s.kind===K.SLAB&&(s.hi[1]<=p.lo[1]||s.lo[1]>p.hi[1]-.10)));
+  const flight = pick('lower flight', K.STAIR, a => a.role==='stair_in_lo');
+  const landing = pick('upper flight', K.STAIR, a => a.role==='stair_in_hi');
+  const column = pick('whole column with exposed capital', K.COLUMN, (a,p) =>
+    a.role==='cistern_tall_lo' && p.c[0]>2 && p.c[2]<2);
   const water = pick('navigable water', K.WATER, (_,p) => p.hi[0]-p.lo[0]>=2 && p.hi[2]-p.lo[2]>=2);
   const pages = new Map(), scenes = {}, rays = [], physics = [];
   const add = (a, cell, turn=0, mirror=0, micro=0) => {
@@ -119,26 +117,23 @@ FIXTURES = r'''async (route) => {
     cast(`${label} clear miss`,f,[p.lo[0]-.2,p.hi[1]+.2,p.c[2]],[1,0,0],{owner:null,far:TILE+.4});
   }
 
-  const vault = pick('vault', K.ARCH_X, a=>a.role==='vault');
-  const arch = add(vault,[-6,0,-4],3,1);
-  cast('vault longitudinal passage',arch,[2,3,-.4],[0,0,1],{owner:null,far:4.8});
-  cast('vault transverse passage',arch,[-.4,3,2],[1,0,0],{owner:null,far:4.8});
-  cast('vault intrados at crown',arch,[2,3,2],[0,1,0],{t:arch.shape.hi[1]-3-.08,n:[0,-1,0],far:1.2});
+  const vault=pick('four-way arched hall',K.ARCH_X,(a,p)=>a.role==='arch_hall'&&a.ports===15&&p.c[2]<2);
+  const arch=add(vault,[-6,0,-4],3,1),crown=arch.shape.hi[1]-kit.ARCH_SHOULDER;
+  cast('open longitudinal passage',arch,[2,2,-.4],[0,0,1],{owner:null,far:4.8});
+  cast('open transverse passage',arch,[-.4,2,2],[1,0,0],{owner:null,far:4.8});
+  cast('arch intrados at crown',arch,[2,2,arch.shape.c[2]],[0,1,0],{t:crown-2,n:[0,-1,0],far:2});
 
-  // Both ends of each declared bearing face receive a beam. The same patches
-  // on undeclared faces stay clear, including the ends of a turned, mirrored L.
-  for (const [pattern,cell,turn,mirror] of [['across',[-5,-1,6],0,0],['adjacent',[6,-1,6],1,1]]) {
-    const bridge=pick(`${pattern} transfer beam`,K.SLAB,a=>{
-      const m=a.anchorMask, adjacent=Boolean(m&5)&&Boolean(m&10);
-      return a.role==='corbel'&&a.loadFoot===0&&m!==0&&adjacent===(pattern==='adjacent');
-    });
+  // Along the span the deck seats at either end; across it a 0.96 m parapet
+  // blocks the same height at which the two portal approaches must stay clear.
+  const bridge=pick('straight bridge',K.BOX,(a,p)=>a.role==='bridge_straight'&&p.lo[1]===0);
+  for(const [cell,turn,mirror] of [[[-5,-1,6],0,0],[[6,-1,6],1,1]]){
     const f=add(bridge,cell,turn,mirror);
-    for (const [face,normal] of grid.FACE.slice(0,4).entries()) for (const s of [.57,3.43]) {
-      const [x,,z]=normal, edge=v=>TILE/2+v*(TILE/2+.08);
-      const start=[x?edge(x):s,KIT_DECK-.25,z?edge(z):s];
-      const carries=Boolean(bridge.asset.anchorMask&(1<<face));
-      cast(`${pattern} transfer beam face ${face}, tangent ${s}`,f,start,normal.map(v=>-v),
-        carries?{far:.18,t:.08,n:normal}:{far:.18,owner:null});
+    for(const [face,normal] of grid.FACE.slice(0,4).entries())for(const s of [.57,3.43]){
+      const [x,,z]=normal,edge=v=>TILE/2+v*(TILE/2+.08),start=[x?edge(x):s,KIT_DECK-.25,z?edge(z):s];
+      cast(`straight bridge deck ${face}/${s}`,f,start,normal.map(v=>-v),{far:.18,t:.08,n:normal});
+      start[1]=KIT_DECK+.35;
+      if(bridge.asset.anchorMask&1<<face)cast(`open bridge end ${face}/${s}`,f,start,normal.map(v=>-v),{far:.18,owner:null});
+      else cast(`bridge parapet ${face}/${s}`,f,start,normal.map(v=>-v),{far:.18,t:.08,n:normal,owner:{...f,shape:recipe(bridge.asset).find(p=>p.kind===K.SLAB)}});
     }
   }
 
@@ -172,8 +167,11 @@ FIXTURES = r'''async (route) => {
   for (const [k,cell,turn,mirror,micro] of [[0,[-5,0,2],0,0,0],[1,[5,-1,1],1,1,3]]) {
     const f=add(column,cell,turn,mirror,micro), p=f.shape;
     const [x,,z]=p.c, y=p.lo[1]+.60*(p.hi[1]-p.lo[1]), shaft=p.arg+.006*micro;
-    for (const [name,h,r] of [['base',p.lo[1]+.075,sdf.COLUMN_CAP],['shaft',y,shaft],
-                               ['capital',p.hi[1]-.12,sdf.COLUMN_CAP]]) {
+    // On the flat part of either band the polynomial smooth minimum adds
+    // this exact radial offset when shaft and collar are within one bevel.
+    const collar=Math.max(shaft,sdf.COLUMN_CAP)+Math.max(0,sdf.BEVEL-Math.abs(shaft-sdf.COLUMN_CAP))**2/(4*sdf.BEVEL);
+    for (const [name,h,r] of [['base',p.lo[1]+.075,collar],['shaft',y,shaft],
+                               ['capital',p.hi[1]-.12,collar]]) {
       cast(`${k} whole column ${name}`,f,[x-.64,h,z],[1,0,0],{t:.64-r,n:[-1,0,0]});
       if (!k) scene(`column-${name}`,[f],f.point([x-.95,h,z]),f.point([x,h,z]));
     }
@@ -201,13 +199,12 @@ FIXTURES = r'''async (route) => {
     return {ok:Math.abs(surface-y)<.0002&&Math.abs(floor-bed[1])<.0002&&clear,surface,floor,clear};
   }]);
 
-  const wetLantern=pick('wet lantern',K.WATER,a=>a.role==='lantern'&&a.corners.every(c=>c!==kit.SOLID));
-  const well=add(wetLantern,[-6,-1,-5]), [lx,,lz]=well.shape.c;
-  for(const solid of [true,false]) {
-    cast(`wet lantern shaft stays open (${solid?'solid':'visible'})`,well,[2,3.8,2],[0,-1,0],
-      {owner:null,far:4.1,solid});
-  }
-  cast('wet lantern basin remains wet',well,[lx,KIT_WATER+.8,lz],[0,-1,0],{t:.8,solid:false,n:[0,1,0]});
+  const upperWell=pick('cistern skylight',K.SLAB,a=>a.role==='cistern_lantern');
+  const upper=add(upperWell,[-6,0,-5]);
+  const wetWell=pick('lower cistern',K.WATER,a=>a.role==='cistern_tall_lo');
+  const well=add(wetWell,[-6,-1,-5]);
+  for(const solid of [true,false])cast(`skylight clear above (${solid})`,upper,[2,.05,2],[0,1,0],{owner:null,far:4.1,solid});
+  cast('wet skylight basin remains wet',well,[2,KIT_WATER+.8,2],[0,-1,0],{t:.8,solid:false,n:[0,1,0]});
 
   const land=new NativeLand(); for (const c of pages.values()) land.install(c);
   const cpu = (a,hit) => {
@@ -527,10 +524,10 @@ def verify_capture(page, route):
     snapshot = result['report']
     ray = snapshot['ray']
     assert ray['status'] == 'hit' and snapshot['tileMatch'] is True, ray
-    assert abs(ray['residual']) <= .00015 and len(snapshot['model']['asset']['corners']) == 8, snapshot['model']
+    assert abs(ray['residual']) <= .00015 and len(snapshot['model']['asset']['faces']) == 6, snapshot['model']
     assert list(snapshot['model']['cell'].values()) == ray['cell']
     topology = snapshot['world']['district']['interfaces']['topology']['local']
-    for key in ('faces','edges','vertices'):
+    for key in ('faces','gravity'):
         tally = topology[key]
         assert tally['checked'] > 0 and tally['invalid'] == tally['mismatches'] == 0, (key,tally)
 

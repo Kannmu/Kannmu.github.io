@@ -124,7 +124,7 @@ function modelView({ model: item, ray, tileMatch }) {
     ['resident', verdict(item.status)], ['tile', hex(item.packedWord)]];
   if (asset) {
     rows.push(['asset', `${asset.name} #${asset.id}`], ['rotation', `${asset.rotationDegrees}°`],
-      ['mirror',yesNo(asset.mirror)], ['corners',`${asset.corners.slice(0,4).join('')} / ${asset.corners.slice(4).join('')}`],
+      ['mirror',yesNo(asset.mirror)], ['faces',asset.faces.join(' / ')],
       ['profile', asset.profile], ['variant', hex(asset.micro, 2)]);
     rows.push(['recipe', `${shape.signature} (${count(shape.instructionCount)})`],
       ['kinds', Object.entries(shape.kindCounts).map(([name, n]) => `${name} ×${n}`).join(', ')],
@@ -164,7 +164,7 @@ function worldView({ world, ray }) {
     parts.push(...metrics('interfaces', [['invalid', count(q.invalidWords), q.invalidWords],
       ['mismatches', sum(q.localSocketMismatches, q.crossDistrictSocketMismatches), q.localSocketMismatches + q.crossDistrictSocketMismatches],
       ['unchecked', count(q.unverifiedInterfaces)], ['loads', sum(q.loadMismatches, q.unverifiedLoads), q.loadMismatches]]));
-    parts.push(...metrics('topology', [['faces','sharedFaces'],['edges','sharedEdges'],['vertices','sharedCorners']].map(([key,title])=>{
+    parts.push(...metrics('topology', [['faces','sharedFaces'],['stairPairs',zh?'楼梯接口':'Stair joints'],['tallPairs',zh?'挑高接口':'Tall bays'],['gravity',zh?'重力':'Gravity']].map(([key,title])=>{
       const bad=local[key].mismatches+boundary[key].mismatches;
       return [title,sum(bad,local[key].checked+boundary[key].checked),bad];
     })));
