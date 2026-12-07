@@ -8,10 +8,13 @@ export const faceLane=(mask,d)=>((mask>>FACE_CORNERS[d][0])&1)|(((mask>>FACE_COR
 // Elevation of the actual walk lane at a horizontal seam. The upper head
 // lands at deck height in its own cell, not two metres above it. A wet bank
 // climbs inside the wet cell, so both sides meet at the dry deck elevation.
-export function portHeight(s,d){const f=s.faces?.[d];return f===STAIR_MID_OUT||f===STAIR_MID_IN?KIT_DECK+2:f===WATER_OPEN||f===CISTERN_VAULT?KIT_WATER_BED:KIT_DECK;}
+export function portHeight(s,d,lane=0){const f=s.faces?.[d];
+  if(f>=164&&f<180){const uphill=f&3,u=1.6+.8*lane,run=uphill===1||uphill===2?u:4-u;
+    return KIT_DECK+2*((f-164)>>2)+(Math.floor(3*run)+1)/6;}
+  return f===STAIR_MID_OUT||f===STAIR_MID_IN?KIT_DECK+2:f===WATER_OPEN||f===CISTERN_VAULT?KIT_WATER_BED:KIT_DECK;}
 export function walkJoin(a,b,d){
   const back=OPPOSITE[d];if(!(a.walkPorts&1<<d)||!(b.walkPorts&1<<back))return false;
-  if(d<4)return !!(a.lanes[d]&b.lanes[back])&&portHeight(a,d)===portHeight(b,back);
+  if(d<4){const lanes=a.lanes[d]&b.lanes[back];return !!((lanes&1)&&portHeight(a,d,0)===portHeight(b,back,0)||(lanes&2)&&portHeight(a,d,1)===portHeight(b,back,1));}
   return d===4?a.flight===2&&b.flight===4:a.flight===4&&b.flight===2;
 }
 

@@ -1,4 +1,4 @@
-import {domainFor,hasBit,SAFE_SKELETON,EXTENSION_OPEN,EXTENSION_OUTWARD,extensionFor,BYTE_ROWS,ARC_ROWS,SPARSE_ROWS,STATES,WORDS} from './world-native-rules.js';
+import {LIT_FACADES,exteriorVolume,domainFor,hasBit,SAFE_SKELETON,EXTENSION_OPEN,EXTENSION_OUTWARD,extensionFor,BYTE_ROWS,ARC_ROWS,SPARSE_ROWS,STATES,WORDS} from './world-native-rules.js';
 import {V_VOID,V_MASS,V_CISTERN} from './kit-catalog.js';
 import {FACE,OPPOSITE} from './world-native-grid.js';
 import {at,unit} from './world-native-hash.js';
@@ -22,43 +22,47 @@ export const prior=field=>(x,y,z)=>{
   const [enclosure,verticality,hydro,axiality]=[6,4,2,0].map(shift=>(((key>>shift)&3)+.5)/4);
   const w=Float64Array.from(STATES,s=>{
     const {closed,narrow,through}=profiles[s.id];
-    const skin=s.skin===27?.9+2.9*enclosure:s.skin===28?1.1+2.7*(1-enclosure):s.airMask?.16+.24*axiality:1;
+    const skin=s.skin===27?22+32*enclosure:s.skin===28?2+5*(1-enclosure):s.airMask?.045+.07*axiality:1;
     const gallery=skin*Math.pow(.035+.09*enclosure,closed)*Math.pow(.10+.38*enclosure,narrow)*(1+.72*axiality*through);
     switch(s.section){
-      case 'mass':case 'air':return 1;
+      case 'mass':case 'air':case 'undercroft':return 1;
+      case 'bridge_arch':return 16;case 'dome':case 'dome_oculus':return 8+8*verticality;
       case 'bridge':return s.approach?29:16;case 'bridge_portal':return s.faces.includes(163)?13:6;
       case 'gallery':case 'arcade':case 'open_hall':return s.role==='cloister'?skin*(.48+1.25*enclosure):gallery;
       case 'water':return (s.seatFace===null?1:.45)*(1+.9*hydro)*Math.pow(.1,closed);
       case 'court_floor':case 'court_water':return skin*16*Math.pow(.1,closed);
       case 'skylight':return 4+4*verticality;
       case 'nave_lo':case 'nave_hi':return s.terminal?.18+.42*(1-axiality):.85+7*axiality**2;
-      case 'cistern_lo':case 'cistern_vault':return (.55+1.8*hydro)*(s.pier?.15:1);
+      case 'cistern_lo':case 'cistern_vault':return (1.7+4.4*hydro)*(s.pier?1.9:1);
       case 'cistern_oculus':return 65;
       case 'atrium_lo':case 'atrium_mid':case 'atrium_hi':return s.role.startsWith('loggia_')?1.4+3.1*verticality:skin*(.12+.86*verticality**2);
-      case 'flight':case 'platform':return s.bridgeLanding?35:s.outdoor?10:s.sharedLanding?2:1;
+      case 'flight':case 'platform':return s.bridgeLanding?35:s.outdoor?10:s.wide?100:s.sharedLanding?2:1;
       default:throw Error(`Missing architectural prior: ${s.section}`);
     }
   });value={w,wl:Float64Array.from(w,n=>n*Math.log(n)),wallChance:.07+.11*enclosure};bins.set(key,value);return value;
 };
-export function* structuralWave({lengths,locked,seed,origin,weights,volumeAt,stats,boundary,skeleton,active,prelocked}){
+export function* structuralWave({lengths,locked,seed,origin,weights,volumeAt,clearAt,apertureAt,stats,boundary,skeleton,active,prelocked}){
   const [nx,ny,nz]=lengths,n=nx*ny*nz,neighbors=new Int16Array(n*6).fill(-1),initial=new Uint32Array(n*WORDS),siteWeights=new Array(n);
   for(let i=0;i<n;i++){
     if(active&&!active[i])continue;const x=i%nx,z=Math.floor(i/nx)%nz,y=Math.floor(i/(nx*nz)),o=i*WORDS;
     const X=origin[0]+x,Y=origin[1]+y,Z=origin[2]+z,v=volumeAt(X,Y,Z);let air=0,solid=0,wet=0;
     for(let d=0;d<4;d++){
       const f=FACE[d],b=volumeAt(X+f[0],Y,Z+f[2]);
-      if(b===V_VOID)air|=1<<d;if(b===V_MASS)solid|=1<<d;if(b===V_CISTERN)wet|=1<<d;
+      if(exteriorVolume(b))air|=1<<d;if(b===V_MASS)solid|=1<<d;if(b===V_CISTERN)wet|=1<<d;
     }
     const allowed=domainFor(v,air,solid,volumeAt(X,Y+1,Z)===V_VOID,wet);siteWeights[i]=weights(X,Y,Z);initial.set(allowed,o);
+    const apertures=apertureAt?.(X,Y,Z)??0;if(apertures){const lit=LIT_FACADES[apertures];for(let k=0;k<WORDS;k++)initial[o+k]&=lit[k];}
+    if(v===V_VOID&&clearAt?.(X,Y,Z)){initial.fill(0,o,o+WORDS);initial[o]=1;}
     if(skeleton)for(let k=0;k<WORDS;k++)initial[o+k]&=SAFE_SKELETON[k];
-    const fixed=prelocked?.[i]??-1;if(fixed>=0){if(!hasBit(allowed,fixed))throw Error(`Volume mismatch at ${X},${Y},${Z}`);initial.fill(0,o,o+WORDS);initial[o+(fixed>>>5)]=1<<(fixed&31);}
+    const fixed=prelocked?.[i]??-1;if(fixed>=0){if(!hasBit(initial.subarray(o,o+WORDS),fixed))throw Error(`Volume mismatch at ${X},${Y},${Z}`);initial.fill(0,o,o+WORDS);initial[o+(fixed>>>5)]=1<<(fixed&31);}
     const nb=[z?i-nx:-1,x+1<nx?i+1:-1,z+1<nz?i+nx:-1,x?i-1:-1,y+1<ny?i+nx*nz:-1,y?i-nx*nz:-1];
     for(let d=0;d<6;d++){const j=nb[d];if(j>=0&&(!active||active[j])){neighbors[6*i+d]=j;continue;}
       const s=locked(x,y,z,d);
       const [dx,dy,dz]=FACE[d];
       // Only the owner chooses these cells. Every outbound request must admit
       // a witness in the later owner, including beyond an overlapping boss.
-      const row=s>=0?ARC_ROWS[s][OPPOSITE[d]]:boundary?EXTENSION_OUTWARD[d][v][volumeAt(X+dx,Y+dy,Z+dz)]:null;
+      const neighbor=volumeAt(X+dx,Y+dy,Z+dz),row=s>=0?ARC_ROWS[s][OPPOSITE[d]]:boundary?EXTENSION_OUTWARD[d][v][neighbor]:null;
+      if(s<0&&boundary&&d<4&&(apertures&1<<d)){const openRow=EXTENSION_OPEN[OPPOSITE[d]][neighbor][v];for(let k=0;k<WORDS;k++)initial[o+k]&=openRow[k];}
       if(row)for(let k=0;k<WORDS;k++)initial[o+k]&=row[k];
     }
   }
@@ -127,7 +131,7 @@ export function* structuralWave({lengths,locked,seed,origin,weights,volumeAt,sta
     if(!siteWeights[i]||(prelocked?.[i]??-1)>=0)continue;
     const x=i%nx,z=Math.floor(i/nx)%nz,y=Math.floor(i/(nx*nz));
     const v=volumeAt(origin[0]+x,origin[1]+y,origin[2]+z);
-    passage[i]=v!==V_VOID&&v!==V_MASS;
+    passage[i]=!exteriorVolume(v)&&v!==V_MASS;
     if((i&31)===31)yield;
   }
   for(let i=0;i<n;i++){
@@ -163,10 +167,10 @@ export function* structuralWave({lengths,locked,seed,origin,weights,volumeAt,sta
     for(let d=0;d<4;d++){
       const [dx,,dz]=FACE[d],neighbor=volumeAt(X+dx,Y,Z+dz),j=neighbors[6*i+d];
       const id=j<0?locked(x,y,z,d):prelocked?.[j]??-1;
-      if(neighbor===V_VOID)air|=1<<d;
+      if(exteriorVolume(neighbor))air|=1<<d;
       if(neighbor===V_MASS)solid|=1<<d;
       if(neighbor===V_CISTERN)wet|=1<<d;
-      const openRequest=id<0?keepOpen(i,j,d):hasBit(EXTENSION_OPEN[d][v][neighbor],id);
+      const openRequest=(apertureAt?.(X,Y,Z)??0)&1<<d|| (id<0?keepOpen(i,j,d):hasBit(EXTENSION_OPEN[d][v][neighbor],id));
       if(openRequest)open|=1<<d;
     }
     completion[i]=extensionFor(v,air,solid,wet,open);

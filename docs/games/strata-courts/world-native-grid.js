@@ -5,6 +5,7 @@ export const DIRECTIONS=[[0,-1],[1,0],[0,1],[-1,0]];
 export const FACE=[[0,0,-1],[1,0,0],[0,0,1],[-1,0,0],[0,1,0],[0,-1,0]];
 export const OPPOSITE=[2,3,0,1,5,4];
 export const cellAt=p=>Math.floor(p/TILE+.5), cellBase=i=>(i-.5)*TILE;
+export const FOUNDATION=-4,ROOF=5,SKY_BOUNDARY_Y=cellBase(ROOF+1);
 export const bandBase=cy=>cy*WIDTH-TILE/2, bandAt=p=>Math.floor(cellAt(p)/SIZE);
 export const coord=(cx,cz,cy=0)=>cy?`${cx},${cz},${cy}`:`${cx},${cz}`;
 export const cellIndex=(x,y,z)=>x+SIZE*(z+SIZE*y);

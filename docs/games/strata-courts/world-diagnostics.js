@@ -3,8 +3,8 @@ import { modules, ops, primitives, PRIMITIVE_NAMES } from './sdf-kit.js';
 import { nearbyColumns, scanColumns } from './column-audit.js';
 import { FACE, OPPOSITE, SIZE, WIDTH, bandAt, bandBase, cellAt, cellIndex, coord, tileId, tileMirror, tileMicro, tileTurn } from './world-native-grid.js';
 import { STATES, fits, stateForAsset } from './world-native-rules.js';
-import { auditCorners, neighborPages } from './dual-audit.js';
-import { walkPorts, walkGraph, walkJoin, faceLane } from './walk-graph.js';
+import { auditCorners, neighborPages, waterJoin } from './dual-audit.js';
+import { walkPorts, walkGraph, walkJoin } from './walk-graph.js';
 import { GEOMETRY_EPSILON, HEAD, RADIUS, RADIUS_SQUARED, SWEEP_EPSILON, distanceSquared } from './walking.js';
 
 const DIRECTIONS = ['north', 'east', 'south', 'west', 'up', 'down'];
@@ -68,7 +68,7 @@ function connection(a, b, d) {
   const back = OPPOSITE[d];
   if (walkJoin(a,b,d))return a.faces[d]===WATER_BANK||b.faces[back]===WATER_BANK?'wade':'walk';
   if (d >= 4) return null;
-  return faceLane(a.wetMask,d) & faceLane(b.wetMask,back) ? 'water' : null;
+  return waterJoin(a,b,d) ? 'water' : null;
 }
 
 const socketAt=(s,d)=>s?socketName(s.faces[d]):null;
@@ -124,6 +124,7 @@ function recordEdge(tally, a, b, d, missingPage = false) {
     tally.compatible++;
     const kind = connection(a, b, d);
     if (kind) tally[kind]++;
+    if(kind!=='water'&&waterJoin(a,b,d))tally.water++;
     return kind;
   }
   return null;
@@ -218,6 +219,9 @@ function districtSnapshot(place, chunk, core, { boundary, byDirection, topology 
       crossDistrictSocketMismatches: boundary.mismatches, unverifiedInterfaces: boundary.unverified,
       unverifiedPortFaces: boundary.unverifiedPortFaces, loadMismatches: internal.loadMismatches + boundary.loadMismatches,
       unverifiedLoads: boundary.unverifiedLoads,
+       isolatedWaterCells:topology.local.waterNeighbours.mismatches+topology.boundary.waterNeighbours.mismatches,
+       waterSeamMismatches:topology.local.waterSeams.mismatches+topology.boundary.waterSeams.mismatches,
+       unverifiedWaterCells:topology.boundary.waterNeighbours.unverified,
        bridgeAnchorMismatches:topology.local.bridgeAnchors.mismatches+topology.boundary.bridgeAnchors.mismatches,
        stairMismatches:topology.local.stairPairs.mismatches+topology.boundary.stairPairs.mismatches,
        tallMismatches:topology.local.tallPairs.mismatches+topology.boundary.tallPairs.mismatches,

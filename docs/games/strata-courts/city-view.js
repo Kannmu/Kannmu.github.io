@@ -1,17 +1,17 @@
 import { compileSDF, SDFWorld } from './sdf-gpu.js';
-const tiers=[1,.92,.84,.76,.65,.55];
+const tiers=[1,.92,.84,.76,.65,.55,.44,.35,.28,.22,.18];
 export function resolutionCap(w,h,dpr,mobile,limit=8192){return Math.min(dpr,mobile?1.25:3,Math.min(limit,mobile?1024:1920)/Math.max(w,h),mobile?Infinity:1080/Math.min(w,h));}
 export const resolutionScale=(cap,tier)=>cap*tiers[tier];
 // Keep silhouettes, direct shadows and reconstruction at full resolution on the first step.
-export const renderBudget=(tier,coarse,moving=false)=>({halfGI:coarse||tier>0,pixelTier:Math.max(0,tier-Number(!coarse)),
-  giRays:!coarse&&!moving&&tier<=1?2:1,atrousSteps:!coarse&&!moving&&tier<=1?4:3,cacheLimit:coarse?1024:4096});
+export const renderBudget=(tier,coarse)=>({halfGI:coarse||tier>0,pixelTier:Math.max(0,tier-Number(!coarse)),
+  giRays:1,atrousSteps:3,cacheLimit:tier>=8?1024:tier>=6?2048:coarse||tier>0?4096:8192});
 function cameraFrame({position,chunk,yaw,pitch},w,h,far,time,ripples,mobile,inspect){
   const a=w/h,ty=Math.max(Math.tan(53*Math.PI/360),Math.min(Math.tan(82*Math.PI/360),.76/a));
   const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
   return {eye:position.map((v,k)=>v-32*chunk[k]),chunk,right:[cy,0,-sy],up:[sy*sp,cp,cy*sp],front:[-sy*cp,sp,-cy*cp],tx:ty*a,ty,far,time,ripples,mobile,inspect};
 }
 export class FrameQuality {
-  constructor(){this.max=5;this.tier=0;this.reset();}
+  constructor(coarse=false){this.max=tiers.length-Number(!!coarse);this.tier=0;this.reset();}
   reset(){this.samples=[];}
   observe(dt,active){if(!active||!(dt>0)){this.samples.length=0;return false;}
     this.samples.push(dt);if(this.samples.length<24)return false;const median=this.samples.sort((a,b)=>a-b)[12];this.samples.length=0;const old=this.tier;
@@ -22,7 +22,7 @@ export class CityView {
   static async create(canvas,coarse,ready=prepareCityView()){const prepared=await ready;try{return new CityView(canvas,coarse,prepared);}catch(e){prepared.device.destroy();throw e;}}
   constructor(canvas,coarse,{device,pipes}){this.canvas=canvas;this.coarse=coarse;this.device=device;this.context=canvas.getContext('webgpu');if(!this.context)throw Error('WebGPU canvas unavailable');
     this.context.configure({device,format:'rgba8unorm',usage:GPUTextureUsage.STORAGE_BINDING|GPUTextureUsage.RENDER_ATTACHMENT,alphaMode:'opaque'});
-    this.world=new SDFWorld(device,pipes);this.ripples=[];this.quality=new FrameQuality();this.renderStats={calls:0,modules:0,width:0,height:0};this.vistaTarget=0;this.dirty=true;this.pose({x:0,y:0,z:0,pitch:0,yaw:0});
+    this.world=new SDFWorld(device,pipes);this.ripples=[];this.quality=new FrameQuality(coarse);this.renderStats={calls:0,modules:0,width:0,height:0};this.vistaTarget=0;this.dirty=true;this.pose({x:0,y:0,z:0,pitch:0,yaw:0});
     this.error=e=>this.onError?.(e.error);device.addEventListener('uncapturederror',this.error);device.lost.then(()=>{this.lost=true;this.dirty=false;});}
   refresh(){this.dirty=true;this.warmup=!this.inspect||[15,16,17,19,24,25,26].includes(this.inspect)?32:1;}
   pose({x,y,z,pitch,yaw}){if(this.position&&this.position[0]===x&&this.position[1]===y&&this.position[2]===z&&pitch===this.pitch&&yaw===this.yaw)return;
@@ -36,7 +36,7 @@ export class CityView {
   setVista(v){this.vistaTarget=Math.max(0,v);}
   install(c){this.world.install(c);this.recount();this.refresh();}drop(c){this.world.drop(c);this.recount();this.refresh();}
   recount(){let n=0;for(const ids of this.world.resident.values())n+=ids.length;this.renderStats.modules=n;}
-  resize(){this.refresh();}restore(){this.world.history=false;this.quality.reset();this.refresh();}
+  resize(){this.refresh();}restore(){this.quality.reset();this.refresh();}
   frame(now){
     // A nearby absent side page cannot truncate a resident long street. Primary rays stop at their own first missing page.
     return cameraFrame(this,this.canvas.width,this.canvas.height,140,now/1000,this.ripples,this.coarse,this.inspect);}

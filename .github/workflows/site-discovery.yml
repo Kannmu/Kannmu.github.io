@@ -102,7 +102,8 @@ jobs:
       - name: Check Strata Courts bundles and engine tests
         if: steps.changes.outputs.strata_courts == 'true'
         run: |
-          python3 -B scripts/games/strata-courts/strata-courts-bundles.py --check
+          python3 -m pip install --only-binary=:all: --target "$RUNNER_TEMP/strata-encoder" zopfli==0.2.3.post1
+          PYTHONPATH="$RUNNER_TEMP/strata-encoder" python3 -B scripts/games/strata-courts/strata-courts-bundles.py --check
           node --test scripts/games/strata-courts/*.test.mjs
       - name: Build with the GitHub Pages Jekyll image
         uses: actions/jekyll-build-pages@v1
