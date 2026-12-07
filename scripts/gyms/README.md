@@ -1,6 +1,6 @@
 # Gyms 开发与发布
 
-Gyms 是站点一级栏目。双语目录为 `/gyms/`、`/zh/gyms/`，机器目录为 `/gyms/catalog.json`；Jekyll 发布根目录为 `docs/`。目录复用站点配色、搜索、语言导航及可键盘访问的卡片。
+Gyms 是站点一级栏目。双语目录为 `/gyms/`、`/zh/gyms/`，机器目录为 `/gyms/catalog.json`；Jekyll 发布根目录为 `docs/`。目录复用站点配色、搜索、语言导航及可键盘访问的卡片。新增通用功能前先查[站点复用库](../../.agents/guides/reuse-library.md)。
 
 ## 目录封面（必需）
 

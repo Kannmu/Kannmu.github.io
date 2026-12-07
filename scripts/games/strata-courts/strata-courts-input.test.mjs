@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { navigation } from '../../../docs/games/strata-courts/navigation.js';
+import { navigation } from '../../../docs/games/shared/navigation.js';
+import { navigation as legacyCastleNavigation } from '../../../docs/games/infinite-castle/navigation.js';
+import { navigation as legacyStrataNavigation } from '../../../docs/games/strata-courts/navigation.js';
 
 const idle = { side: 0, forward: 0, turn: 0, tilt: 0, run: false, jump: false, crouch: false };
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} != ${expected}`);
@@ -11,8 +13,15 @@ function send(target, type, data = {}) {
   return event;
 }
 
-function fixture({ url = 'https://kannmu.top/games/strata-courts/', webdriver } = {}) {
+function fixture({ url = 'https://kannmu.top/games/strata-courts/', webdriver, castle = false,
+  diagnostics = false, signal, legacy = false } = {}) {
   const win = new EventTarget(), doc = new EventTarget(), timers = new Map(), pads = [];
+  const listenerCapture = new Map();
+  const addEventListener = doc.addEventListener.bind(doc);
+  doc.addEventListener = (type, listener, options) => {
+    listenerCapture.set(type, Boolean(options === true || options?.capture));
+    addEventListener(type, listener, options);
+  };
   let nextTimer = 0, exits = 0;
   win.setTimeout = (fn, delay) => { timers.set(++nextTimer, { fn, delay }); return nextTimer; };
   win.clearTimeout = id => timers.delete(id);
@@ -47,15 +56,19 @@ function fixture({ url = 'https://kannmu.top/games/strata-courts/', webdriver } 
   const canvas = element('CANVAS'), stick = element('DIV'), field = element('SELECT'), hud = element();
   stick.firstElementChild = element('SPAN');
   canvas.getBoundingClientRect = () => ({ left: 10, top: 20, width: 400 });
-  const buttons = Object.fromEntries(['jump', 'crouch', 'sprint'].map(key => [key, element()]));
-  const history = { wakes: 0, toggles: 0, locks: [], errors: 0, looks: [], pauses: 0, menus: 0, touches: 0, cancels: 0 };
+  const buttons = Object.fromEntries((castle ? ['jump', 'crouch', 'sprint', 'rise', 'sink'] : ['jump', 'crouch', 'sprint'])
+    .map(key => [key, element()]));
+  const history = { wakes: 0, toggles: 0, locks: [], errors: 0, looks: [], pauses: 0, menus: 0, touches: 0, cancels: 0,
+    inspections: [], comparisons: 0 };
   const hooks = {};
-  const input = navigation(canvas, stick, buttons, {
+  const buildNavigation = !legacy ? navigation : castle ? legacyCastleNavigation : legacyStrataNavigation;
+  const input = buildNavigation(canvas, stick, buttons, {
     wake: () => history.wakes++, map: () => { history.toggles++; hooks.toggle?.(); },
     look: (...delta) => history.looks.push(delta), lock: state => history.locks.push(state),
     lockError: () => history.errors++, touch: () => history.touches++, cancel: () => history.cancels++,
     pause: () => { history.pauses++; hooks.pause?.(); }, menu: () => { history.menus++; hooks.menu?.(); },
-  });
+    ...(diagnostics ? { inspect: reverse => history.inspections.push(reverse), compare: () => history.comparisons++ } : {}),
+  }, { signal, ...(!castle && !legacy ? { capturePointerEnd: true } : {}) });
   function poll() {
     assert.equal(timers.size, 1);
     const [id, { fn }] = timers.entries().next().value;
@@ -77,13 +90,54 @@ function fixture({ url = 'https://kannmu.top/games/strata-courts/', webdriver } 
     doc.pointerLockElement = value ? canvas : null;
     if (signal) send(doc, 'pointerlockchange');
   };
-  return { win, doc, canvas, stick, field, hud, buttons, history, hooks, timers, pads, input, poll, delay, key, pointer, locks, setLock };
+  return { win, doc, canvas, stick, field, hud, buttons, history, hooks, timers, pads, input, poll, delay, key, pointer, locks, setLock,
+    listenerCapture };
 }
 
 function standardPad(index = 0) {
   return { index, id: `Controller ${index}`, mapping: 'standard', connected: true,
     axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ value: 0, pressed: false })) };
 }
+
+test('Strata runs inspection and compare only once per keypress while preserving pointer-end capture', () => {
+  for (const legacy of [false, true]) {
+    const { canvas, input, key, history, listenerCapture } = fixture({ diagnostics: true, legacy });
+    assert.equal(listenerCapture.get('pointerup'), true);
+    assert.equal(listenerCapture.get('pointercancel'), true);
+    input.enable(true);
+    assert.equal(key('KeyB').defaultPrevented, false, 'unfocused controls do not intercept shortcuts');
+    canvas.focus();
+    assert.equal(key('KeyB', 'keydown', { shiftKey: false }).defaultPrevented, true);
+    assert.equal(key('KeyB', 'keydown', { shiftKey: true }).defaultPrevented, true);
+    assert.equal(key('KeyB', 'keydown', { repeat: true }).defaultPrevented, true);
+    assert.equal(key('KeyV').defaultPrevented, true);
+    assert.equal(key('KeyV', 'keydown', { repeat: true }).defaultPrevented, true);
+    assert.deepEqual(history.inspections, [false, true]);
+    assert.equal(history.comparisons, 1);
+  }
+});
+
+test('Castle preserves native lift-button activation, bubble cleanup and abortable listeners', () => {
+  for (const legacy of [false, true]) {
+    const controller = new AbortController();
+    const { buttons, input, key, listenerCapture } = fixture({ castle: true, signal: controller.signal, legacy });
+    assert.equal(listenerCapture.get('pointerup'), false);
+    assert.equal(listenerCapture.get('pointercancel'), false);
+    input.enable(true);
+    for (const button of [buttons.rise, buttons.sink]) {
+      button.focus();
+      assert.equal(key('Space', 'keydown', {}, button).defaultPrevented, false);
+      assert.equal(key('KeyW').defaultPrevented, true);
+      assert.deepEqual(input.axes(), { ...idle, forward: 1 });
+      key('KeyW', 'keyup');
+      for (const code of ['KeyB', 'KeyV']) assert.equal(key(code).defaultPrevented, false);
+    }
+    controller.abort();
+    assert.equal(key('KeyW').defaultPrevented, false);
+    assert.deepEqual(input.axes(), idle);
+    input.enable(false);
+  }
+});
 
 test('keyboard aliases, first-person movement and exact-once jump and map edges', () => {
   const { canvas, field, input, key, history } = fixture();

@@ -11,6 +11,7 @@ DOCS = Path(__file__).resolve().parents[3] / 'docs'
 STRATA = DOCS / 'games/strata-courts'
 CASTLE = DOCS / 'games/infinite-castle'
 CASTLE_ENTRY = CASTLE / 'app.js'
+GAME_INPUT = DOCS / 'games/shared/navigation.js'
 ASSETS = {
     'site_css': 'css/site.css',
     'site_palette': 'css/site-palette.css',
@@ -50,6 +51,7 @@ ASSETS = {
     'infinite_castle_css': 'games/infinite-castle/game.css',
     'infinite_castle_runtime': (
         CASTLE_ENTRY.relative_to(DOCS).as_posix(),
+        GAME_INPUT.relative_to(DOCS).as_posix(),
         *(p.relative_to(DOCS).as_posix() for p in
           sorted(CASTLE.rglob('*'), key=lambda p: p.as_posix())
            if p.suffix in {'.js', '.mjs', '.wgsl', '.bin'} and p != CASTLE_ENTRY and p.name != 'sdf-verify.js' and p.is_file())),

@@ -10,6 +10,9 @@ on:
       - 'scripts/tools/shared/tool-feedback-smoke.py'
       - 'scripts/tools/undercover-pair-lab/**'
       - 'scripts/tools/research/check.py'
+      - '.agents/guides/reuse-library.md'
+      - '.agents/guides/git-workflow.md'
+      - 'AGENTS.md'
       - '.github/workflows/site-discovery.yml'
   push:
     paths: *site_paths
@@ -55,10 +58,10 @@ jobs:
               echo "$name=true" >> "$GITHUB_OUTPUT"
             fi
           }
-          select_check infinite_castle docs/games/infinite-castle docs/_headers docs/_includes/infinite-castle.html \
+          select_check infinite_castle docs/games/infinite-castle docs/games/shared docs/_headers docs/_includes/infinite-castle.html \
             docs/_layouts/standalone-game.html docs/_data/infinite_castle.yml scripts/site/preview/serve-site.py \
             scripts/games/infinite-castle
-          select_check strata_courts docs/games/strata-courts \
+          select_check strata_courts docs/games/strata-courts docs/games/shared \
             scripts/games/strata-courts ':(glob)docs/_includes/strata-courts*.html' docs/_data/strata-courts.yml scripts/site/release/asset-versions.py
           select_check browser .github/workflows/site-discovery.yml scripts/site/preview/serve-site.py \
             scripts/site/shell/site-chrome-smoke.py scripts/site/shell/site-performance-smoke.py scripts/site/shell/directory-smoke.py \
@@ -69,6 +72,10 @@ jobs:
             ':(glob)docs/games/**/index.html' ':(glob)docs/gyms/**/index.html' ':(glob)docs/tools/**/*.*' \
             ':(exclude,glob)docs/tools/**/*.json' ':(exclude,glob)docs/tools/**/*.csv' \
             ':(exclude,glob)docs/tools/**/*.json.gz' ':(exclude,glob)docs/tools/**/llms.txt'
+          select_check reuse_browser scripts/site/shell/guide-smoke.py scripts/tools/shared/tool-feedback-smoke.py \
+            docs/_includes/static-tools/shells docs/_includes/tool-guide-assets.html docs/_includes/tool-guide.html \
+            docs/tools/shared/tool-guide.css docs/_data/tool_guides.yml docs/js/site.js docs/tools/shared/runtime.js \
+            docs/_includes/site-content/about.html docs/_includes/site-content/about-copy.html
           echo "compare=$compare" >> "$GITHUB_OUTPUT"
       - name: Reject unresolved Git merge markers
         run: |
@@ -78,6 +85,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Validate reusable code catalog and query interface
+        run: |
+          node scripts/site/reuse/reuse.mjs check
+          node --test scripts/site/reuse/*.test.mjs
       - name: Check site asset fingerprints
         run: python3 -B scripts/site/release/asset-versions.py
       - name: Test Infinite Castle engine
@@ -129,16 +140,17 @@ jobs:
       - name: Check research snapshots and built pages
         run: python3 -B scripts/tools/research/check.py --site _site
       - name: Install Chromium for browser regressions
-        if: steps.changes.outputs.browser == 'true' || steps.changes.outputs.infinite_castle == 'true' || inputs.full_browser
+        if: steps.changes.outputs.browser == 'true' || steps.changes.outputs.infinite_castle == 'true' || steps.changes.outputs.reuse_browser == 'true' || inputs.full_browser
         run: |
           python -m pip install playwright==1.62.0
           python -m playwright install --with-deps chromium
       - name: Test shared site and toolbox in Chromium
-        if: steps.changes.outputs.browser == 'true' || steps.changes.outputs.infinite_castle == 'true' || inputs.full_browser
+        if: steps.changes.outputs.browser == 'true' || steps.changes.outputs.infinite_castle == 'true' || steps.changes.outputs.reuse_browser == 'true' || inputs.full_browser
         env:
           FULL_BROWSER: ${{ inputs.full_browser }}
           SITE_BROWSER: ${{ steps.changes.outputs.browser }}
           CASTLE_BROWSER: ${{ steps.changes.outputs.infinite_castle }}
+          REUSE_BROWSER: ${{ steps.changes.outputs.reuse_browser }}
         run: |
           python -u -B scripts/site/preview/serve-site.py _site > "$RUNNER_TEMP/site-server.log" 2>&1 &
           server=$!
@@ -152,6 +164,10 @@ jobs:
           fi
           if [[ "$CASTLE_BROWSER" == true ]]; then
             python -B scripts/games/infinite-castle/infinite-castle-smoke.py "$origin" --channel chromium
+          fi
+          if [[ "$REUSE_BROWSER" == true && "$FULL_BROWSER" != true ]]; then
+            python -B scripts/site/shell/guide-smoke.py "$origin" --legacy-assets-only
+            python -B scripts/tools/shared/tool-feedback-smoke.py "$origin" --channel chromium --about-only
           fi
           if [[ "$FULL_BROWSER" == true ]]; then
             python -B scripts/site/shell/guide-smoke.py "$origin"

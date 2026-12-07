@@ -18,10 +18,11 @@ LIMIT = 66_000
 WIRE_LIMIT = 36_000
 
 
-def check_closure(meta, source):
+def check_closure(meta, source, allowed_shared=()):
     inputs = json.loads(meta.read_text(encoding='utf-8'))['inputs']
     for filename in inputs:
-        if not (source / filename).resolve().is_relative_to(source):
+        path = (source / filename).resolve()
+        if not path.is_relative_to(source) and path not in allowed_shared:
             raise SystemExit(f'Bundle imports code outside Strata Courts: {filename}')
 
 
@@ -37,9 +38,12 @@ def build(write):
     products = {}
     with tempfile.TemporaryDirectory(prefix='strata-courts-esm-') as tmp:
         base = Path(tmp).resolve()
-        source = base / 'source'
-        source.mkdir()
-        # Snapshot only input modules (the other games cannot be resolved here).
+        source = base / 'source' / GAME.name
+        source.mkdir(parents=True)
+        # Snapshot this game and only the explicitly shared app input.
+        shared_navigation = source.parent / 'shared/navigation.js'
+        shared_navigation.parent.mkdir()
+        shutil.copyfile(GAME.parent / 'shared/navigation.js', shared_navigation)
         for path in GAME.rglob('*.js'):
             if path.name.endswith('.min.js'):
                 continue
@@ -60,7 +64,7 @@ def build(write):
             subprocess.run([runner, '--yes', 'esbuild@0.27.3', entry + '.js', '--bundle', '--minify',
                             '--target=es2022', '--format=esm', '--legal-comments=eof',
                             '--metafile=' + str(meta), '--outfile=' + str(output)], cwd=source, check=True)
-            check_closure(meta, source)
+            check_closure(meta, source, (shared_navigation,) if entry == 'app' else ())
             data = output.read_bytes().replace(b'\r\n', b'\n')
             for raster in (b'WebGLRenderer', b'@vertex', b'@fragment', b'createRenderPipeline', b'beginRenderPass',
                            b'setVertexBuffer', b'setIndexBuffer', b'drawElements'):
@@ -82,12 +86,13 @@ def build(write):
     # Validate every output and the budget before touching any shipped file.
     for filename, generated in products.items():
         actual = GAME / filename
+        resident = actual.read_bytes().replace(b'\r\n', b'\n') if actual.is_file() else None
+        if resident == generated:
+            continue
         if write:
             actual.write_bytes(generated)
         else:
-            resident = actual.read_bytes().replace(b'\r\n', b'\n') if actual.is_file() else None
-            if resident != generated:
-                raise SystemExit(f'Rebuild {filename} with --write')
+            raise SystemExit(f'Rebuild {filename} with --write')
     print(f'Complete renderer: {total:,} published bytes, {wire:,} bytes with gzip, including all WGSL.')
 
 

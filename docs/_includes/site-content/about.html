@@ -342,7 +342,7 @@
               <div class="pub__actions">
                 <a class="pub-act" href="https://doi.org/{{ p.doi | escape }}" target="_blank" rel="noopener">DOI ↗</a>
                 <a class="pub-act" href="https://scholar.google.com/scholar?q={{ p.title | url_encode }}" target="_blank" rel="noopener">Google Scholar</a>
-                <button class="pub-act pub-act--ghost" type="button"
+                <button class="pub-act pub-act--ghost" type="button" disabled
                   data-copy="#cite-{{ p.id }}"
                   data-copied="{% if about_zh %}已复制 BibTeX{% else %}BibTeX copied{% endif %}">{% if about_zh %}复制 BibTeX{% else %}Copy BibTeX{% endif %}</button>
               </div>
@@ -550,3 +550,5 @@
     </div>
   </div>
 </section>
+
+{% include site-content/about-copy.html %}
