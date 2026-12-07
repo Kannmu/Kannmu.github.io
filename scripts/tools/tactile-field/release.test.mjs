@@ -20,6 +20,7 @@ test('Tactile Field ships two matching localized-app routes and a versioned publ
   assert.match(info.published_at, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
   assert.match(text('index.html'), /layout: localized-app\r?\npermalink: \/tools\/tactile-field\/\r?\n[\s\S]+?lang: en\b/);
   assert.match(text('zh/index.html'), /layout: localized-app\r?\npermalink: \/tools\/tactile-field\/zh\/\r?\n[\s\S]+?lang: zh-CN\b/);
+  for (const route of ['index.html', 'zh/index.html']) assert.match(text(route), /^no_ads: true$/m);
   assert.match(text('llms.txt'), /Generator version: 3\b/);
 });
 
