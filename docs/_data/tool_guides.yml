@@ -56,13 +56,13 @@ livecrop:
 
 kannmu-culling:
   en:
-    intro: Find which shots are closest to the style of polished Unsplash photos.
+    intro: Find which shots are worth a closer look first, using scores learned from human photo-appeal ratings.
     steps:
       - Click Choose photos or Choose a folder. You can also drop photos into the box.
       - Once scoring finishes, open any photo for a closer look. Higher scores are at the top.
       - Click Download CSV to keep the filenames, ranks and scores.
   zh-CN:
-    intro: 从一批照片里找出更接近 Unsplash 成片风格的照片。
+    intro: 用真人照片偏好评分训练的模型，先找出值得细看的那几张；高分只表示排序，不代表必须删除。
     steps:
       - 点「选择照片」或「选择文件夹」，也可以把照片拖进选择框。
       - 评分结束后，高分照片排在前面。点开任意一张可以看大图。
