@@ -1,7 +1,7 @@
 import { choice, publicSnapshot, snapshotQuery, text } from '../shared/data-query.mjs';
 import { createCopyFeedback } from '../shared/copy-feedback.mjs';
-
-const PAGE_SIZE = 20;
+import { compileJournalQuery, indexJournalIdentity } from '../shared/journal-identity.mjs';
+import { createResearchPager } from '../shared/research-pager.mjs';
 const locale = 'zh-CN';
 const subjectsZh = {
   Agriculture: '农业', 'Auxiliary sciences of history': '辅助历史学',
@@ -29,26 +29,17 @@ const languageCodes = {
   Venda: 've', Walloon: 'wa', Xhosa: 'xh', Yoruba: 'yo', Zulu: 'zu',
 };
 
-function normalized(value) {
-  return value.normalize('NFKD').replace(/(\p{Script=Latin})\p{M}+/gu, '$1').toLowerCase().trim();
-}
-function issnKey(value) {
-  return value.replace(/[\p{Pd}\s]/gu, '').toUpperCase();
-}
 export function indexJournals(records) {
   return records.map(row => ({
-    row, titles: [normalized(row.title), normalized(row.alternate_title)],
-    issns: [row.online_issn, row.print_issn].filter(Boolean).map(issnKey),
+    row, ...indexJournalIdentity(row),
     subjects: [...new Set(row.subjects.map(subject => subject.split(':')[0]))],
   }));
 }
 export function findJournals(index, {q = '', subject = '', language = '', apc = ''} = {}) {
-  const query = normalized(q);
-  const issn = issnKey(query);
-  const matchesISSN = /^\d{7}[\dX]$/.test(issn);
-  return index.filter(({row, titles, issns, subjects}) => (
-    (!query || titles.some(title => title.includes(query)) || (matchesISSN && issns.includes(issn))) &&
-    (!subject || subjects.includes(subject)) && (!language || row.languages.includes(language)) && (!apc || row.apc_status === apc)
+  const matchesIdentity = compileJournalQuery(q);
+  return index.filter(item => (
+    matchesIdentity(item) && (!subject || item.subjects.includes(subject)) &&
+    (!language || item.row.languages.includes(language)) && (!apc || item.row.apc_status === apc)
   )).map(item => item.row);
 }
 
@@ -104,8 +95,7 @@ function mount(root) {
   const search = form.elements.namedItem('q');
   const status = $('[data-status]');
   const open = $('[data-open]');
-  const previous = $('[data-prev]');
-  const next = $('[data-next]');
+  const pager = createResearchPager($('[data-pager]'), { heading: $('#jf-heading'), format: number.format, render });
   const rows = $('[data-rows]');
   const copyStatus = el('span', null, 'research-fine');
   copyStatus.setAttribute('role', 'status');
@@ -118,7 +108,6 @@ function mount(root) {
     copied: value => `${tr('Copied', '已复制')} ${value}`,
     manual: tr('Select and copy this ISSN.', '请选择并复制此 ISSN。'),
   });
-  let page = 1;
   let filtered = [];
   let loading = false;
   let index;
@@ -170,15 +159,9 @@ function mount(root) {
 
   function render() {
     copyFeedback.reset();
-    const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    const start = (page - 1) * PAGE_SIZE;
-    const end = Math.min(start + PAGE_SIZE, filtered.length);
+    const { start, end } = pager.update(filtered.length);
     rows.replaceChildren(...filtered.slice(start, end).map(renderRow));
     $('[data-table]').hidden = !filtered.length;
-    $('[data-pager]').hidden = pages <= 1;
-    previous.disabled = page <= 1;
-    next.disabled = page >= pages;
-    $('[data-page]').textContent = `${number.format(page)} / ${number.format(pages)}`;
     status.textContent = filtered.length
       ? tr(`${number.format(start + 1)}–${number.format(end)} of ${number.format(filtered.length)} journals`, `${number.format(filtered.length)} 本期刊，第 ${number.format(start + 1)}–${number.format(end)} 条`)
       : tr('No journals match these filters.', '没有符合条件的期刊。');
@@ -200,7 +183,7 @@ function mount(root) {
     const values = Object.fromEntries(new FormData(form));
     updateUrl(values.q.trim());
     filtered = findJournals(index, values);
-    page = 1;
+    pager.reset();
     render();
   }
 
@@ -241,13 +224,6 @@ function mount(root) {
   form.addEventListener('input', filter);
   form.addEventListener('submit', event => event.preventDefault());
   form.addEventListener('reset', () => setTimeout(filter, 0));
-  function navigate(offset) {
-    page += offset;
-    render();
-    $('#jf-heading').focus();
-  }
-  previous.addEventListener('click', () => navigate(-1));
-  next.addEventListener('click', () => navigate(1));
   rows.addEventListener('click', event => {
     const button = event.target.closest('button[data-copy-issn]');
     if (button) copyFeedback.copy(button.dataset.copyIssn);

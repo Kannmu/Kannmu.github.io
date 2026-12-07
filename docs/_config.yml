@@ -43,6 +43,7 @@ asset_versions:
   camera_prices_js: '17440d69a80c'
   reading_friction_css: '1e5f32d9b3c1'
   reading_friction_js: '894fe146a2d6'
+  journal_research_runtime: '0008b6318763'
   tool_directory_css: 'fdabc179473b'
   tool_directory_js: '19198c00b482'
   article_archive_css: 'c361618c2562'
@@ -151,6 +152,14 @@ defaults:
       tool_css_version: reading_friction_css
       tool_js_version: reading_friction_js
       tool_versioned_imports: ["/tools/shared/copy-feedback.mjs"]
+  - scope: { path: "tools/oa-journal-finder" }
+    values:
+      tool_js_version: journal_research_runtime
+      tool_versioned_imports: ["/tools/shared/journal-identity.mjs", "/tools/shared/research-pager.mjs"]
+  - scope: { path: "tools/journal-apc-compare" }
+    values:
+      tool_js_version: journal_research_runtime
+      tool_versioned_imports: ["/tools/shared/journal-identity.mjs", "/tools/shared/research-pager.mjs"]
   # The recording workspace holds private screen and microphone data in memory.
   - scope: { path: "tools/screen-recorder" }
     values: { no_ads: true }

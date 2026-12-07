@@ -42,6 +42,9 @@ ASSETS = {
     'camera_prices_js': ('tools/camera-prices/app.js', 'tools/shared/copy-feedback.mjs'),
     'reading_friction_css': 'tools/reading-friction/style.css',
     'reading_friction_js': ('tools/reading-friction/app.mjs', 'tools/shared/copy-feedback.mjs'),
+    'journal_research_runtime': (
+        'tools/oa-journal-finder/app.mjs', 'tools/journal-apc-compare/app.mjs',
+        'tools/shared/journal-identity.mjs', 'tools/shared/research-pager.mjs'),
     'tool_directory_css': 'tools/shared/directory.css',
     'tool_directory_js': 'tools/shared/directory.js',
     'article_archive_css': 'css/article-archive.css',

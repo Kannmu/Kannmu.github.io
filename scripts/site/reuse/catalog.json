@@ -77,6 +77,13 @@
     "examples": ["docs/js/site-search.js", "docs/js/academic-sync.js"], "tests": ["scripts/site/shell/site-chrome-smoke.py", "scripts/site/shell/site-performance-smoke.py"]
   },
   {
+    "id": "game-guide-back", "kind": "component", "summary": "游戏指南的双语返回入口，以及按游戏规则保留回放参数。",
+    "keywords": ["game", "guide", "指南", "返回游戏", "回放", "seed", "query string"],
+    "source": ["docs/_includes/game-guide-back.html"],
+    "usage": "在 /games/<id>/[zh/]guide/ 的正文开头 include game-guide-back.html id=… label=… query=…，每页一次。query 用逗号分隔 key 或 key=value；只把命中的参数写入返回和已有语言链接，关闭脚本仍可返回对应游戏。",
+    "examples": ["docs/_includes/infinite-castle-guide.html", "docs/_includes/strata-courts-guide.html"], "tests": ["scripts/site/shell/site-chrome-smoke.py"]
+  },
+  {
     "id": "game-layout", "kind": "layout", "summary": "双语原生游戏发布外壳。",
     "keywords": ["game", "游戏", "viewport", "语言", "SEO", "外壳"],
     "source": ["docs/_layouts/standalone-game.html"],
@@ -103,6 +110,13 @@
     "source": ["docs/_includes/ui-icon.html", "docs/tools/shared/icons.svg"],
     "usage": "Liquid 用 ui-icon.html name=…；脚本用 runtime.js 的 createToolIcon(sprite, name)，使用页面提供的 sprite URL；图标按钮要有文本或可访问名称。",
     "examples": ["docs/_includes/tool-header.html"], "tests": ["scripts/site/shell/site-chrome-smoke.py"]
+  },
+  {
+    "id": "journal-identity", "kind": "algorithm", "summary": "对 DOAJ 期刊的主刊名、别名和电子／纸本 ISSN 进行统一检索。",
+    "keywords": ["journal", "DOAJ", "ISSN", "title", "normalize", "期刊", "刊名", "别名"],
+    "source": ["docs/tools/shared/journal-identity.mjs"],
+    "usage": "用 indexJournalIdentity(row) 预处理 DOAJ 刊名和标识符；用 compileJournalQuery(q) 生成匹配索引项的谓词。ISSN 只做完整标识符匹配，不校验校验位；业务筛选由调用方处理。",
+    "examples": ["docs/tools/oa-journal-finder/app.mjs", "docs/tools/journal-apc-compare/app.mjs"], "tests": ["scripts/site/reuse/journal-identity.test.mjs", "scripts/tools/research/journal-tools-smoke.py"]
   },
   {
     "id": "life-data", "kind": "component", "summary": "生活数据类页面共用说明、来源列表与样式。",
@@ -177,9 +191,9 @@
   {
     "id": "research-tools", "kind": "component", "summary": "研究型查询页面的模板、说明和数据表样式。",
     "keywords": ["research", "数据表", "论文", "期刊", "filter", "table"],
-    "source": ["docs/tools/shared/research.css", "docs/_includes/research/tool.html"],
-    "usage": "同类页面复用 research/tool.html 与 research.css；筛选字段、文案和上游元数据属具体业务。",
-    "examples": ["docs/_includes/research/conference-proceedings.html", "docs/_includes/research/journal-output-trends.html"], "tests": ["scripts/tools/research/check.py"]
+    "source": ["docs/tools/shared/research.css", "docs/_includes/research/tool.html", "docs/_includes/research/pager.html", "docs/tools/shared/research-pager.mjs"],
+    "usage": "同类页面复用 research/tool.html 与 research.css；结果分页用 research/pager.html label=… 与 createResearchPager(pager, { heading, format, render })。筛选后 reset()，渲染时用 update(total) 取切片边界；组件管理按钮、页码和翻页焦点，业务保留结果与状态文案。",
+    "examples": ["docs/_includes/research/conference-proceedings.html", "docs/_includes/research/oa-journal-finder.html"], "tests": ["scripts/tools/research/check.py", "scripts/tools/research/journal-tools-smoke.py"]
   },
   {
     "id": "site-layout", "kind": "layout", "summary": "常规页面的站点导航、页脚、站内搜索入口与跳到正文。",

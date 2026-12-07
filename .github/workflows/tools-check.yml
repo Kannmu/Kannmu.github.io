@@ -87,7 +87,7 @@ jobs:
             ':(glob)docs/_data/china_*' ':(glob)docs/_data/flight_planner*' ':(glob)docs/_data/rmb_trip_fx*' ':(glob)docs/_data/met_chinese_art*' .github/workflows/refresh-tool-data.yml
           select_check research scripts/tools/research scripts/tools/oa-journal-finder scripts/tools/journal-apc-compare \
             scripts/tools/conference-proceedings scripts/tools/journal-output-trends scripts/tools/paper-status-lookup \
-            docs/_data/research docs/_includes/research docs/tools/shared/research \
+            docs/_data/research docs/_includes/research docs/tools/shared/research.css docs/tools/shared/journal-identity.mjs docs/tools/shared/research-pager.mjs \
             docs/tools/oa-journal-finder docs/tools/journal-apc-compare docs/tools/conference-proceedings docs/tools/journal-output-trends docs/tools/paper-status-lookup .github/workflows/refresh-tool-data.yml
           select_check deepseek scripts/tools/deepseek-prices docs/tools/deepseek-prices ':(glob)docs/_data/deepseek_prices*' .github/workflows/refresh-tool-data.yml
           select_check prices scripts/tools/ai-prices docs/tools/ai-prices ':(glob)docs/_data/ai_prices*' .github/workflows/refresh-tool-data.yml

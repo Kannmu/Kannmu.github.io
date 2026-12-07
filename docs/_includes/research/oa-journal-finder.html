@@ -56,9 +56,6 @@
       </tbody>
     </table>
   </div>
-  <nav class="kt-actions" data-pager aria-label="{% if page.lang == 'zh-CN' %}期刊目录分页{% else %}Journal results pages{% endif %}" hidden>
-    <button type="button" class="kt-button" data-prev>{% if page.lang == 'zh-CN' %}上一页{% else %}Previous{% endif %}</button>
-    <span data-page></span>
-    <button type="button" class="kt-button" data-next>{% if page.lang == 'zh-CN' %}下一页{% else %}Next{% endif %}</button>
-  </nav>
+  {% capture jf_pager_label %}{% if page.lang == 'zh-CN' %}期刊目录分页{% else %}Journal results pages{% endif %}{% endcapture %}
+  {% include research/pager.html label=jf_pager_label %}
 </section>

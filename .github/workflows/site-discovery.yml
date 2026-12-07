@@ -11,6 +11,7 @@ on:
       - 'scripts/tools/shared/tool-feedback-smoke.py'
       - 'scripts/tools/undercover-pair-lab/**'
       - 'scripts/tools/research/check.py'
+      - 'scripts/tools/research/journal-tools-smoke.py'
       - '.agents/guides/reuse-library.md'
       - '.agents/guides/git-workflow.md'
       - 'AGENTS.md'
@@ -65,7 +66,7 @@ jobs:
           select_check strata_courts docs/games/strata-courts docs/games/shared \
             scripts/games/strata-courts ':(glob)docs/_includes/strata-courts*.html' docs/_data/strata-courts.yml scripts/site/release/asset-versions.py
           select_check browser .github/workflows/site-discovery.yml scripts/site/preview/serve-site.py \
-            scripts/site/shell/site-chrome-smoke.py scripts/site/shell/site-performance-smoke.py scripts/site/shell/directory-smoke.py \
+            scripts/site/shell/site-chrome-smoke.py scripts/site/shell/site-performance-smoke.py scripts/site/shell/directory-smoke.py scripts/tools/research/journal-tools-smoke.py \
             docs/_layouts docs/_includes docs/_config.yml docs/css docs/js docs/assets/space/css \
             docs/tools/shared docs/_data/games.yml docs/_data/gyms.yml docs/_data/tools.json docs/_data/catalog_ui.yml docs/_data/directory_covers.json docs/img/catalog \
             docs/_data/route_aliases.json docs/legacy-routes \
@@ -171,6 +172,7 @@ jobs:
             python -B scripts/site/shell/site-chrome-smoke.py "$origin" --channel chromium
             python -B scripts/site/shell/site-performance-smoke.py "$origin" --channel chromium
             python -B scripts/site/shell/directory-smoke.py "$origin"
+            python -B scripts/tools/research/journal-tools-smoke.py "$origin"
           fi
           if [[ "$CASTLE_BROWSER" == true ]]; then
             python -B scripts/games/infinite-castle/infinite-castle-smoke.py "$origin" --channel chromium

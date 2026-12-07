@@ -2,7 +2,7 @@
 
 import argparse
 import re
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -579,28 +579,60 @@ def readable_game_guides(base, browser):
       const a = luminance(style.color), b = luminance(background);
       return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     }'''
+    prefix = urlsplit(base).path
     for theme, js in (('dark', True), ('light', True), ('dark', False)):
         context = browser.new_context(viewport={'width': 390, 'height': 780}, color_scheme=theme,
                                       java_script_enabled=js, service_workers='block')
         context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
         page = context.new_page()
-        for game in ('strata-courts', 'infinite-castle'):
-            for locale in ('', 'zh/'):
+        for game, link_id, names in (
+            ('strata-courts', 'back-to-city', ('Back to Strata Courts', '返回 Strata Courts')),
+            ('infinite-castle', 'back-to-castle', ('Back to the castle', '返回无限城')),
+        ):
+            for locale, name in zip(('', 'zh/'), names):
                 root = f'/games/{game}/{locale}'
-                route = root + 'guide/?seed=qa-7'
+                params = [('seed', '庭+7='), ('seed', 'ignore'), ('inspect', 'steps'), ('no-pointer-lock', ''),
+                          ('debug', '0' if theme == 'dark' else '1'),
+                          ('vista', 'elsewhere' if theme == 'dark' else 'well'), ('unrelated', 'leave')]
+                source = dict(params)
+                source['seed'] = params[0][1]  # The first seed wins.
+                if game == 'strata-courts':
+                    rules = ['seed', 'debug', 'inspect', 'no-pointer-lock']
+                else:
+                    rules = ['seed', 'inspect', 'no-pointer-lock']
+                    if source['debug'] == '1':
+                        rules.append('debug')
+                    if source['vista'] == 'well':
+                        rules.append('vista')
+                expected = {key: source[key] for key in rules}
+                route = root + 'guide/?' + urlencode(params) + '#guide-test'
                 response = page.goto(base + route, wait_until='load')
                 assert response and response.ok, route
-                back = page.locator('.rd-game-back')
-                expect(back).to_have_attribute('href', root if not js else base + root + '?seed=qa-7')
+                back = page.get_by_role('link', name=name, exact=True)
+                expect(back).to_have_attribute('id', link_id)
+                expect(back).to_have_attribute('href', prefix + root if not js else base + root + '?' + urlencode(expected))
                 for selector in ('.rd-title', '.rd-prose h2', '.rd-prose p:nth-of-type(2)',
                                  '.rd-game-back', '.rd-prose kbd'):
                     ratio = page.locator(selector).first.evaluate(contrast)
                     assert ratio >= 4.5, (route, theme, js, selector, ratio)
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), route
                 if js:
-                    page.locator('[data-site-language]').click()
                     other = '' if locale else 'zh/'
-                    expect(page).to_have_url(f'{base}/games/{game}/{other}guide/?seed=qa-7')
+                    link = page.locator('[data-site-language]')
+                    other_guide = f'{base}/games/{game}/{other}guide/'
+                    expect(link).to_have_attribute('href', other_guide + '?' + urlencode(expected))
+                    link.press('Enter')
+                    landed = urlsplit(page.url)
+                    assert landed.path == urlsplit(other_guide).path, page.url
+                    assert landed.fragment == 'guide-test', page.url
+                    assert parse_qs(landed.query, keep_blank_values=True) == {key: [value] for key, value in source.items()}, page.url
+                else:
+                    # No script or WebGPU is needed for the browser to follow this real link.
+                    href = base + root
+                    page.route(href, lambda route: route.fulfill(status=200, body='game destination'))
+                    back.press('Enter')
+                    expect(page).to_have_url(href)
+                    page.unroute(href)
         context.close()
 
 
@@ -781,11 +813,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('url', nargs='?', default='http://127.0.0.1:4188')
     parser.add_argument('--channel', default='chrome')
+    parser.add_argument('--game-guides-only', action='store_true', help='Check only guides; supports a nonempty base URL prefix')
     args = parser.parse_args()
+    base = args.url.rstrip('/')
     with sync_playwright() as runtime:
         browser = runtime.chromium.launch(channel=args.channel)
         try:
-            check(args.url.rstrip('/'), browser)
+            if args.game_guides_only:
+                readable_game_guides(base, browser)
+                print('Game guides passed: both languages, replay URLs, keyboard, themes, and no-script return links.')
+                return
+            check(base, browser)
             expanded_search_and_feeds(args.url.rstrip('/'), browser)
             game_search_language(args.url.rstrip('/'), browser)
             search_timeout(args.url.rstrip('/'), browser)

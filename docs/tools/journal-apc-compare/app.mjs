@@ -1,36 +1,27 @@
 import { choice, number as numberParam, publicSnapshot, snapshotQuery, text } from '../shared/data-query.mjs';
+import { compileJournalQuery, indexJournalIdentity } from '../shared/journal-identity.mjs';
+import { createResearchPager } from '../shared/research-pager.mjs';
 
-const PAGE_SIZE = 20;
 const MAX_SHORTLIST = 8;
 const STORAGE_KEY = 'kannmu:journal-apc-shortlist:v1';
 
-function normalized(value) {
-  return value.normalize('NFKD').replace(/(\p{Script=Latin})\p{M}+/gu, '$1').toLowerCase().trim();
-}
-function issnKey(value) {
-  return value.replace(/[\p{Pd}\s]/gu, '').toUpperCase();
-}
 export function indexCharges(records) {
   return records.map(row => {
     const quotes = new Map();
     for (const {currency, amount} of row.apc_amounts) {
       quotes.set(currency, Math.max(amount, quotes.get(currency) ?? 0));
     }
-    return {
-      row, quotes, titles: [normalized(row.title), normalized(row.alternate_title)],
-      issns: [row.online_issn, row.print_issn].filter(Boolean).map(issnKey),
-    };
+    return { row, quotes, ...indexJournalIdentity(row) };
   });
 }
 export function filterCharges(index, {q = '', apc = '', currency = '', min = '', max = '', sort = 'title'} = {}) {
-  const query = normalized(q);
-  const issn = issnKey(query);
-  const matchesISSN = /^\d{7}[\dX]$/.test(issn);
+  const matchesIdentity = compileJournalQuery(q);
   const low = currency && min !== '' ? Number(min) : 0;
   const high = currency && max !== '' ? Number(max) : Infinity;
   if (!(low >= 0 && low <= high)) return {valid: false, rows: []};
-  const matching = index.filter(({row, quotes, titles, issns}) => {
-    if (query && !titles.some(title => title.includes(query)) && !(matchesISSN && issns.includes(issn))) return false;
+  const matching = index.filter(item => {
+    if (!matchesIdentity(item)) return false;
+    const {row, quotes} = item;
     if (apc && apc !== row.apc_status) return false;
     if (!currency) return true;
     const amount = quotes.get(currency);
@@ -97,8 +88,7 @@ function mount(root) {
   const open = $('[data-open]');
   const status = $('[data-status]');
   const savedStatus = $('[data-saved-message]');
-  const previous = $('[data-prev]');
-  const next = $('[data-next]');
+  const pager = createResearchPager($('[data-pager]'), { heading: $('#ja-heading'), format: number.format, render });
   const rows = $('[data-rows]');
   const savedRows = $('[data-saved-rows]');
   const actions = new WeakMap();
@@ -108,7 +98,6 @@ function mount(root) {
   let filtered = [];
   let validBudget = true;
   let loading = false;
-  let page = 1;
 
   function journalLink(issn) {
     const url = new URL(zh ? '../oa-journal-finder/zh/' : '../oa-journal-finder/', import.meta.url);
@@ -169,15 +158,9 @@ function mount(root) {
   }
 
   function render() {
-    const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    const start = (page - 1) * PAGE_SIZE;
-    const end = Math.min(start + PAGE_SIZE, filtered.length);
+    const { start, end } = pager.update(filtered.length);
     rows.replaceChildren(...filtered.slice(start, end).map(row => renderRow(row)));
     $('[data-table]').hidden = !filtered.length;
-    $('[data-pager]').hidden = pages <= 1;
-    previous.disabled = page <= 1;
-    next.disabled = page >= pages;
-    $('[data-page]').textContent = `${number.format(page)} / ${number.format(pages)}`;
     if (!validBudget) {
       status.textContent = tr('Enter a nonnegative range with the minimum at or below the maximum.', '请输入非负金额，且最低金额不高于最高金额。');
     } else if (filtered.length) {
@@ -226,7 +209,7 @@ function mount(root) {
     const result = filterCharges(index, values);
     validBudget = result.valid && !field('min').validity.badInput && !field('max').validity.badInput;
     filtered = validBudget ? result.rows : [];
-    page = 1;
+    pager.reset();
     render();
   }
 
@@ -286,13 +269,6 @@ function mount(root) {
   form.addEventListener('input', filter);
   form.addEventListener('submit', event => event.preventDefault());
   form.addEventListener('reset', () => setTimeout(filter, 0));
-  function navigate(offset) {
-    page += offset;
-    render();
-    $('#ja-heading').focus();
-  }
-  previous.addEventListener('click', () => navigate(-1));
-  next.addEventListener('click', () => navigate(1));
   rows.addEventListener('click', toggleSaved);
   savedRows.addEventListener('click', toggleSaved);
   open.addEventListener('click', () => load(true));

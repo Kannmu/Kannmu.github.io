@@ -629,6 +629,8 @@ def check_versioned_assets():
         '/tools/camera-prices/app.js': ('/tools/camera-prices/', '/tools/camera-prices/zh/'),
         '/tools/reading-friction/style.css': ('/tools/reading-friction/', '/tools/reading-friction/zh/'),
         '/tools/reading-friction/app.mjs': ('/tools/reading-friction/', '/tools/reading-friction/zh/'),
+        '/tools/oa-journal-finder/app.mjs': ('/tools/oa-journal-finder/', '/tools/oa-journal-finder/zh/'),
+        '/tools/journal-apc-compare/app.mjs': ('/tools/journal-apc-compare/', '/tools/journal-apc-compare/zh/'),
         '/css/article-archive.css': ('/archive/', '/zh/archive/'),
         '/js/article-archive.mjs': ('/archive/', '/zh/archive/'),
     }
@@ -636,9 +638,13 @@ def check_versioned_assets():
         doc = document(ORIGIN + route)
         require(doc and doc.early_locale and doc.site_language_links == 1,
                 f'Missing pre-render language switch runtime on {route}')
-    copy_feedback_entries = {'/tools/camera-prices/app.js', '/tools/reading-friction/app.mjs'}
+    journals = ('/tools/oa-journal-finder/app.mjs', '/tools/journal-apc-compare/app.mjs',
+                '/tools/shared/journal-identity.mjs', '/tools/shared/research-pager.mjs')
+    groups = {path: journals for path in journals[:2]}
+    for path in ('/tools/camera-prices/app.js', '/tools/reading-friction/app.mjs'):
+        groups[path] = (path, '/tools/shared/copy-feedback.mjs')
     for path, routes in examples.items():
-        paths = (path, '/tools/shared/copy-feedback.mjs') if path in copy_feedback_entries else (path,)
+        paths = groups.get(path, (path,))
         assets = [output(name) for name in paths]
         if not all(asset.is_file() for asset in assets):
             require(False, f'Missing versioned assets for {path}: {", ".join(name for name, asset in zip(paths, assets) if not asset.is_file())}')

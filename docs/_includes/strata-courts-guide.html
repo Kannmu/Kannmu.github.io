@@ -1,6 +1,6 @@
-{%- assign back = page.url | remove: 'guide/' -%}
+{%- capture strata_back -%}{% if page.lang == 'zh-CN' %}返回 Strata Courts{% else %}Back to Strata Courts{% endif %}{%- endcapture -%}
+{% include game-guide-back.html id='back-to-city' label=strata_back query='seed,debug,inspect,no-pointer-lock' %}
 {%- if page.lang == 'zh-CN' -%}
-<p><a class="rd-game-back" id="back-to-city" href="{{ back | relative_url }}">{% include ui-icon.html name='arrow-left' %} 返回 Strata Courts</a></p>
 <p>点击实时画面进入。暂停后可调整声音、输入新的世界种子或查看表面法线。</p>
 <h2>键盘和鼠标</h2>
 <p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 或方向键移动。按住 <kbd>Shift</kbd> 快步，按住 <kbd>C</kbd> 下蹲。移动鼠标转动视角，无法锁定鼠标时可拖动画面。按 <kbd>Esc</kbd> 暂停。</p>
@@ -16,7 +16,6 @@
 <p>选<strong>单帧原始间接光</strong>查看未经降噪的路径样本；用<strong>间接光方差</strong>判断亮度是否收敛，再切回<strong>世界光照</strong>对照。<strong>表面辐射缓存</strong>显示一米空间内按表面朝向分开的反弹光。</p>
 <p>取样一根柱子后，打开<strong>柱体</strong>查看它属于哪个单元、柱身有多粗、柱顶有多高。<strong>世界</strong>会分别核对已加载单元的共享面、楼梯与挑高空间配对及垂直承重关系。</p>
 {%- else -%}
-<p><a class="rd-game-back" id="back-to-city" href="{{ back | relative_url }}">{% include ui-icon.html name='arrow-left' %} Back to Strata Courts</a></p>
 <p>Click the live scene to enter. Pause to change the sound, enter a new world seed, or inspect surface normals.</p>
 <h2>Keyboard and mouse</h2>
 <p>Move with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrow keys. Hold <kbd>Shift</kbd> to walk quickly and <kbd>C</kbd> to crouch. Move the mouse to look around, or drag if pointer lock is unavailable. Press <kbd>Esc</kbd> to pause.</p>
@@ -32,15 +31,3 @@
 <p>Compare <strong>Unfiltered indirect light</strong> with <strong>Indirect light variance</strong> to see which surfaces have converged. <strong>Surface radiance cache</strong> shows the bounce lighting stored for each metre and surface orientation.</p>
 <p>Sample a column and open <strong>Columns</strong> to see its owner cell, radius, and height. <strong>World</strong> checks shared faces, stair and tall-bay pairs, and vertical support between loaded cells.</p>
 {%- endif %}
-<script>
-  (() => {
-    const query = new URLSearchParams(location.search);
-    for (const link of document.querySelectorAll('#back-to-city, a[data-site-language]')) {
-      const url = new URL(link.href);
-      for (const key of ['seed', 'debug', 'inspect', 'no-pointer-lock']) {
-        if (query.has(key)) url.searchParams.set(key, query.get(key));
-      }
-      link.href = url.href;
-    }
-  })();
-</script>

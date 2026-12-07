@@ -1,6 +1,5 @@
 {%- assign t = site.data.infinite_castle[page.lang] -%}
-{%- assign back = page.url | remove: 'guide/' -%}
-<p><a class="rd-game-back" id="back-to-castle" href="{{ back | relative_url }}">{% include ui-icon.html name='arrow-left' %} {{ t.back_to_castle | escape }}</a></p>
+{% include game-guide-back.html id='back-to-castle' label=t.back_to_castle query='seed,inspect,no-pointer-lock,debug=1,vista=well' %}
 <p>{{ t.seed_tip | escape }}</p>
 
 <h2>{{ t.keyboard | escape }}</h2>
@@ -23,18 +22,3 @@
   <dt>{{ t.look | escape }}</dt><dd>{{ t.swipe | escape }}</dd>
   <dt>{{ t.switch_mode | escape }}</dt><dd>{{ t.mode_switch_name | escape }}</dd>
 </dl>
-
-<script>
-  (() => {
-    const params = new URLSearchParams(location.search);
-    for (const link of document.querySelectorAll('#back-to-castle, a[data-site-language]')) {
-      const target = new URL(link.href);
-      for (const key of ['seed', 'inspect', 'no-pointer-lock']) {
-        if (params.has(key)) target.searchParams.set(key, params.get(key));
-      }
-      if (params.get('debug') === '1') target.searchParams.set('debug', '1');
-      if (params.get('vista') === 'well') target.searchParams.set('vista', 'well');
-      link.href = target.href;
-    }
-  })();
-</script>

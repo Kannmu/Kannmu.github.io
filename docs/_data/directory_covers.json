@@ -113,12 +113,12 @@
       "zh": "人民币旅行换汇计算器：计算 1200 日元预算的汇率区间"
     },
     "oa-journal-finder": {
-      "en": "OA Journal Finder filtered by ISSN 1932-6203: a representative PLoS ONE result shows its title, publisher, ISSN, subject, language, and APC listing.",
-      "zh": "开放获取期刊查找器已按 ISSN 1932-6203 筛选：一条 PLoS ONE 结果显示期刊名称、出版者、ISSN、学科、投稿语言和 APC 标注。"
+      "en": "ISSN 1932-6203 returns PLoS ONE, showing the publisher, medicine and science subjects, English submission language, and a listed APC.",
+      "zh": "按 ISSN 1932-6203 查到 PLoS ONE，结果显示出版者、医学和科学学科、英语投稿语言及已列 APC 金额。"
     },
     "journal-apc-compare": {
-      "en": "Journal APC Compare shortlist shows 5 of 8 saved journals; the visible PLoS Biology row lists 5,500 USD, other fees No, and waiver policy Yes.",
-      "zh": "期刊 APC 比较清单显示已保存 8 本中的 5 本；可见的 PLoS Biology 行列出 5,500 美元、其他费用为无、减免政策为有。"
+      "en": "A shortlist compares five PLoS journals by publication charge in USD, other fees, and waiver policy.",
+      "zh": "比较清单并列显示五本 PLoS 期刊的美元 APC、其他费用和减免政策。"
     },
     "conference-proceedings": {
       "en": "Conference Proceedings Finder result for NeurIPS 2025: the proceedings table shows the research area and a volume titled Advances in Neural Information Processing Systems 38.",
