@@ -149,8 +149,8 @@
       "zh": "DeepSeek V4.1 Flash 1017 价格快照，经 OpenRouter Ambient 的最低 API 估算为 $0.3475，下方开始 API 价格区。"
     },
     "livecrop": {
-      "en": "Three crop composition choices for a forest stream, with the recommended frame and image-save controls.",
-      "zh": "森林溪流的三种裁切构图选项，显示推荐画幅和保存图片控件。"
+      "en": "Three crop options for a forest stream, showing their output dimensions and the recommended frame beside Save image and Copy image controls.",
+      "zh": "森林溪流的三种裁切选项，显示各自的输出尺寸和推荐画幅，下方有保存和复制图片按钮。"
     },
     "undercover-pair-lab": {
       "en": "Three easy food and drink word pairs in a generated Undercover deck, with controls to download JSON or CSV.",

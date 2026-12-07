@@ -41,7 +41,8 @@ asset_versions:
   undercover_pair_lab_js: '790b38a061b1'
   kannmu_world_shell_css: '868689b239e8'
   kannmu_culling_css: '1461a5e2c6be'
-  kannmu_culling_js: 'd4c65f289734'
+  kannmu_culling_js: '6f016c7c28c7'
+  livecrop_js: '0d6a257b0506'
   camera_prices_css: 'd321ff7ebd37'
   camera_prices_js: 'a89df0e6faa2'
   reading_friction_css: '1e5f32d9b3c1'
@@ -158,8 +159,12 @@ defaults:
     values:
       tool_css_version: kannmu_culling_css
       tool_js_version: kannmu_culling_js
-      tool_versioned_imports: ["/tools/kannmu-culling/rank.mjs", "/tools/shared/marquee-selection.mjs", "/tools/shared/csv-export.mjs"]
+      tool_versioned_imports: ["/tools/kannmu-culling/rank.mjs", "/tools/shared/marquee-selection.mjs", "/tools/shared/csv-export.mjs", "/tools/shared/file-intake.mjs"]
       tool_shared_styles: ["/tools/shared/marquee-selection.css"]
+  - scope: { path: "tools/livecrop" }
+    values:
+      tool_js_version: livecrop_js
+      tool_versioned_imports: ["/tools/shared/file-intake.mjs"]
   - scope: { path: "tools/camera-prices" }
     values:
       tool_css_version: camera_prices_css

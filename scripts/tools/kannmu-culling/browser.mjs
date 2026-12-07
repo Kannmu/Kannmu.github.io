@@ -210,7 +210,13 @@ async function checkLivePool(page, out, payloads, uiNames, uiScores) {
   const resume = page.getByRole('button', { name: 'Resume scoring' });
   await resume.waitFor();
   await releasePhoto(between); // This reply belongs to the stopped run.
-  await add(paused);
+  await page.locator('[data-cull-drop] h2').evaluate((target, payload) => {
+    const dataTransfer = new DataTransfer();
+    const bytes = Uint8Array.from(atob(payload.base64), char => char.charCodeAt(0));
+    dataTransfer.items.add(new File([bytes], payload.name, { type: payload.mimeType }));
+    const event = new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer });
+    if (target.dispatchEvent(event)) throw new Error('Photo drop was not accepted');
+  }, { name: paused.name, mimeType: paused.mimeType, base64: paused.buffer.toString('base64') });
   await card(paused.name).getByText('Paused', { exact: true }).waitFor();
   await card(between.name).getByText('Paused', { exact: true }).waitFor();
   assert.deepEqual(await scores(), beforeStop);
@@ -303,7 +309,8 @@ try {
   await page.goto(origin + root);
   await page.getByRole('button', { name: 'Add photos' }).waitFor();
   assert.ok(!traffic.some(({ url }) => url === root + 'model.json'), 'first paint should not load the model');
-  const appAssets = [root + 'app.mjs', root + 'rank.mjs', '/tools/shared/marquee-selection.mjs', '/tools/shared/csv-export.mjs'];
+  const appAssets = [root + 'app.mjs', root + 'rank.mjs', '/tools/shared/marquee-selection.mjs',
+    '/tools/shared/csv-export.mjs', '/tools/shared/file-intake.mjs'];
   const [appFingerprint, ...dependencies] = appAssets.map(path => traffic.filter(({ url }) => url === path).map(({ search }) => search));
   assert.equal(appFingerprint.length, 1, 'entry must load once');
   assert.match(appFingerprint[0], /^\?v=[0-9a-f]{12}$/);
@@ -323,7 +330,7 @@ try {
   await page.keyboard.press('Tab'); await page.keyboard.press('Shift+Tab');
   assert.equal(await picker.evaluate(element => getComputedStyle(element).outlineStyle), 'solid');
   const fileChooser = page.waitForEvent('filechooser');
-  await page.keyboard.press('Enter');
+  await picker.press('Enter');
   await (await fileChooser).setFiles([...payloads, { name: 'invalid.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a jpeg') }]);
   await page.getByText('4 ranked, 1 skipped.').waitFor();
   assert.equal(await cards.count(), 5);

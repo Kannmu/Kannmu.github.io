@@ -41,7 +41,10 @@ ASSETS = {
     'undercover_pair_lab_js': ('tools/undercover-pair-lab/app.mjs', 'tools/undercover-pair-lab/engine.mjs', CSV_EXPORT),
     'kannmu_world_shell_css': 'tools/kannmu-world/shell.css',
     'kannmu_culling_css': 'tools/kannmu-culling/style.css',
-    'kannmu_culling_js': ('tools/kannmu-culling/app.mjs', 'tools/kannmu-culling/rank.mjs', 'tools/shared/marquee-selection.mjs', CSV_EXPORT),
+    'kannmu_culling_js': (
+        'tools/kannmu-culling/app.mjs', 'tools/kannmu-culling/rank.mjs', 'tools/shared/marquee-selection.mjs',
+        CSV_EXPORT, 'tools/shared/file-intake.mjs'),
+    'livecrop_js': ('tools/livecrop/app.mjs', 'tools/shared/file-intake.mjs'),
     'camera_prices_css': 'tools/camera-prices/style.css',
     'camera_prices_js': ('tools/camera-prices/app.js', 'tools/shared/copy-feedback.mjs', CSV_EXPORT),
     'reading_friction_css': 'tools/reading-friction/style.css',

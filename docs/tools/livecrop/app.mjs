@@ -1,5 +1,6 @@
 import {downloadFile} from '../shared/runtime.js';
 import {withPhoto, canvasOf, encodeCanvas} from '../shared/local-photo.mjs';
+import {bindFileDrop, bindFilePicker} from '../shared/file-intake.mjs';
 import {outputSize, validQuad} from './quad.mjs';
 import {warpQuad} from './quad-warp.mjs';
 import {registerWebMCP, schema} from '../shared/webmcp.mjs';
@@ -234,8 +235,7 @@ async function add(files) {
   }
 }
 el('stop').onclick = () => { stopping = true; el('stop').disabled = true; };
-el('choose').onclick = el('add').onclick = () => el('input').click();
-el('input').onchange = () => { const files = Array.from(el('input').files); el('input').value = ''; void add(files); };
+bindFilePicker(el('input'), add, { triggers: [el('choose'), el('add')] });
 el('example').onclick = async () => {
   if (busy) return;
   lock(true);
@@ -247,12 +247,7 @@ el('example').onclick = async () => {
     await add([file]);
   } catch { lock(false); notice(text.failed); }
 };
-const drop = el('app');
-let depth = 0;
-drop.addEventListener('dragenter', e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); depth++; drop.dataset.drag = ''; } });
-drop.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; delete drop.dataset.drag; } });
-drop.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); });
-drop.addEventListener('drop', e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); depth = 0; delete drop.dataset.drag; void add(e.dataTransfer.files); });
+bindFileDrop(el('app'), add);
 el('clear').onclick = () => {
   previewID++;
   for (const {thumb} of records) releaseThumb(thumb);

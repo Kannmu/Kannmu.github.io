@@ -46,6 +46,7 @@ node scripts/tools/cli.mjs check
 | 复制、导出、浏览器偏好 | [复制反馈](../../docs/tools/shared/copy-feedback.mjs)、[工具运行时](../../docs/tools/shared/runtime.js) | 导出格式、字段校验、旧存储键迁移 |
 | 读取 JSON、分享 URL、限流 | [JSON 请求](../../docs/js/fetch-json.mjs)、[语言链接状态](../../docs/tools/shared/runtime.js#L46)、[请求预算](../../docs/tools/shared/request-budget.mjs) | 数据结构校验、允许分享的参数、特定服务的限流策略 |
 | CSV 导出 | [CSV 序列化](../../docs/tools/shared/csv-export.mjs)、[下载](../../docs/tools/shared/runtime.js#L18) | 列、排序、数值类型、BOM、末尾换行；输出到电子表格的外部文本明确使用 `protectCsvText`，字段引号本身不防公式 |
+| 本地文件选择与拖放 | [文件入口](../../docs/tools/shared/file-intake.mjs) | 允许的格式和容量、文件夹递归、导入和取消策略 |
 | 文档输入输出 | [文档读取](../../docs/tools/shared/document-text.mjs)、[Word 导出](../../docs/tools/shared/document-word-output.mjs) | 格式识别提示、编辑规则、业务序列化 |
 | 媒体流录制、格式回退与混音 | [媒体流录制](../../docs/tools/shared/media-stream-recording.mjs)、[WebM 时长补齐](../../docs/tools/shared/webm-duration.mjs) | 请求权限、选择来源、设定停止条件与保存策略 |
 

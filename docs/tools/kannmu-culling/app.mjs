@@ -1,5 +1,6 @@
 import { downloadFile } from '../shared/runtime.js';
 import { bindMarqueeSelection } from '../shared/marquee-selection.mjs';
+import { bindFileDrop, bindFilePicker } from '../shared/file-intake.mjs';
 import { compareScores, openProcessor, rankingCSV, scorePhoto } from './rank.mjs';
 import { registerCulling } from './webmcp.mjs';
 
@@ -370,15 +371,10 @@ function mount(root, copy, lang) {
     setText(selectionStatus, format('removed', { count: removed }));
   }
 
-  for (const [button, input] of [[pick, el('files')], [folder, el('directory')]]) {
-    button.addEventListener('click', () => input.click());
-    input.addEventListener('change', () => {
-      const files = Array.from(input.files);
-      input.value = '';
-      addFiles(files);
-    });
-  }
-  folder.hidden = !('webkitdirectory' in el('directory'));
+  const directory = el('directory');
+  bindFilePicker(el('files'), addFiles, { triggers: [pick], signal: lifecycle.signal });
+  bindFilePicker(directory, addFiles, { triggers: [folder], signal: lifecycle.signal });
+  folder.hidden = !('webkitdirectory' in directory);
   retry.addEventListener('click', () => {
     if (run || !pending.size) return;
     paused = undefined;
@@ -417,30 +413,7 @@ function mount(root, copy, lang) {
     if (ranked.length || failures.size) downloadFile(rankingCSV({ version, ranked, issues: failures }), 'kannmu-culling.csv', 'text/csv;charset=utf-8');
   });
 
-  const drop = el('drop');
-  let dragDepth = 0;
-  const targetsFiles = event => Array.from(event.dataTransfer?.types ?? []).includes('Files');
-  drop.addEventListener('dragenter', event => {
-    if (!targetsFiles(event)) return;
-    event.preventDefault();
-    if (++dragDepth === 1) drop.dataset.drag = 'active';
-  });
-  drop.addEventListener('dragover', event => {
-    if (!targetsFiles(event)) return;
-    event.preventDefault();
-    event.dataTransfer.dropEffect = 'copy';
-  });
-  drop.addEventListener('dragleave', () => {
-    dragDepth = Math.max(0, dragDepth - 1);
-    if (!dragDepth) delete drop.dataset.drag;
-  });
-  drop.addEventListener('drop', event => {
-    if (!targetsFiles(event)) return;
-    event.preventDefault();
-    dragDepth = 0;
-    delete drop.dataset.drag;
-    addFiles(Array.from(event.dataTransfer.files));
-  });
+  bindFileDrop(el('drop'), addFiles, { activeValue: 'active', dropEffect: 'copy', signal: lifecycle.signal });
   window.addEventListener('pagehide', event => {
     if (event.persisted) return;
     lifecycle.abort();

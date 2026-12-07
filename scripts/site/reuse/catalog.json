@@ -85,6 +85,13 @@
     "examples": ["docs/js/site-search.js", "docs/js/academic-sync.js"], "tests": ["scripts/site/shell/site-chrome-smoke.py", "scripts/site/shell/site-performance-smoke.py"]
   },
   {
+    "id": "file-intake", "kind": "browser", "summary": "复用原生文件选择器、同文件重选和局部拖放状态。",
+    "keywords": ["file", "picker", "drag", "drop", "本地文件", "选择文件", "拖放"],
+    "source": ["docs/tools/shared/file-intake.mjs"],
+    "usage": "bindFilePicker(input, onFiles, { triggers, signal }) 接原生文件控件；bindFileDrop(zone, onFiles, { activeValue, dropEffect, signal }) 管理局部 data-drag。回调收到 File 数组；格式校验、文件夹递归、全局导航拦截和处理任务留给调用方。",
+    "examples": ["docs/tools/livecrop/app.mjs", "docs/tools/kannmu-culling/app.mjs"], "tests": ["scripts/site/reuse/file-intake.test.mjs", "scripts/tools/shared/file-intake-smoke.py"]
+  },
+  {
     "id": "game-guide-back", "kind": "component", "summary": "游戏指南的双语返回入口，以及按游戏规则保留回放参数。",
     "keywords": ["game", "guide", "指南", "返回游戏", "回放", "seed", "query string"],
     "source": ["docs/_includes/game-guide-back.html"],

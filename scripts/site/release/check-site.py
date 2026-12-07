@@ -629,6 +629,8 @@ def check_versioned_assets():
         '/tools/camera-prices/app.js': ('/tools/camera-prices/', '/tools/camera-prices/zh/'),
         '/tools/reading-friction/style.css': ('/tools/reading-friction/', '/tools/reading-friction/zh/'),
         '/tools/reading-friction/app.mjs': ('/tools/reading-friction/', '/tools/reading-friction/zh/'),
+        '/tools/livecrop/app.mjs': ('/tools/livecrop/', '/tools/livecrop/zh/'),
+        '/tools/kannmu-culling/app.mjs': ('/tools/kannmu-culling/', '/tools/kannmu-culling/zh/'),
         '/tools/oa-journal-finder/app.mjs': ('/tools/oa-journal-finder/', '/tools/oa-journal-finder/zh/'),
         '/tools/journal-apc-compare/app.mjs': ('/tools/journal-apc-compare/', '/tools/journal-apc-compare/zh/'),
         '/css/article-archive.css': ('/archive/', '/zh/archive/'),
@@ -644,6 +646,10 @@ def check_versioned_assets():
     for path in ('/tools/camera-prices/app.js', '/tools/reading-friction/app.mjs'):
         groups[path] = (path, '/tools/shared/copy-feedback.mjs')
     groups['/tools/camera-prices/app.js'] += ('/tools/shared/csv-export.mjs',)
+    groups['/tools/livecrop/app.mjs'] = ('/tools/livecrop/app.mjs', '/tools/shared/file-intake.mjs')
+    groups['/tools/kannmu-culling/app.mjs'] = (
+        '/tools/kannmu-culling/app.mjs', '/tools/kannmu-culling/rank.mjs', '/tools/shared/marquee-selection.mjs',
+        '/tools/shared/csv-export.mjs', '/tools/shared/file-intake.mjs')
     for path, routes in examples.items():
         paths = groups.get(path, (path,))
         assets = [output(name) for name in paths]
