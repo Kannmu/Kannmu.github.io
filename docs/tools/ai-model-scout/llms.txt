@@ -24,6 +24,5 @@ sitemap: false
 
 - [Arena Leaderboard Dataset](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset): Arena Team, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), filtered and rescored here. `text_style_control/latest` supplies creative writing and text coding; `webdev/latest` supplies web app building.
 - [Models.dev API catalog](https://models.dev/api.json): First-party token rates for verified configurations, [MIT notice]({{ '/tools/ai-model-scout/models-dev-license.txt' | absolute_url }}).
-- [Technical scope]({{ '/limitations.txt' | absolute_url }}).
 
 {% include tool-query-context.txt id='ai-model-scout' %}

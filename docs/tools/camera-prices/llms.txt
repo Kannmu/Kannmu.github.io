@@ -22,7 +22,6 @@ permalink: /tools/camera-prices/llms.txt
 - `us-sold`: Reported eBay US sold prices in USD. Cite the marketplace, source, date, scope and count with each figure.
 - `cn-sold` / `cn-ask`: Xianyu sold and asking prices in CNY, respectively. Current feed status: `{{ data.sources.xianyu.status }}`.
 - `archive.series`: Original Xianyu asking-price trimmed means in CNY, in stored order. Archive saved {{ data.archive.asOf }}.
-- [Data notes]({{ '/limitations.txt' | absolute_url }}).
 
 
 ## Provenance

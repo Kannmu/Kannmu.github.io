@@ -101,6 +101,7 @@ exclude:
     "package.json",
     "README.md",
     "README.zh.md",
+    "limitations.txt", # local notes are not a public resource
     # Per-page maintenance guides are Git-only, not website resources.
     "tools/*/README.md",
     "games/*/README.md",

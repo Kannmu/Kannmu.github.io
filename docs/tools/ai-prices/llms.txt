@@ -19,7 +19,6 @@ sitemap: false
 - `usd` and `rankable` are computed at `checkedAt`. Compare the same plan, `channel` and `cycle`.
 - `cycle: listed` identifies an iOS listing without a billing period. `amounts` lists its published prices.
 - `history` records official announcements and observed changes in original currency.
-- [Data limitations]({{ '/limitations.txt' | absolute_url }})
 
 ## Sources
 

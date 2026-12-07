@@ -30,6 +30,5 @@ sitemap: false
 - [arXiv API](https://info.arxiv.org/help/api/): Up to 240 cs.CL abstracts sampled by stable arXiv ID hash each week, including cross-lists.
 - [Juzek & Ward, COLING 2025](https://aclanthology.org/2025.coling-main.426/): Appendix A supplies the 21 tracked word forms.
 - [Clark et al., arXiv:2610.29162](https://arxiv.org/abs/2610.29162): Section 3.1 motivates the unattested adjacent-word-pair metric.
-- [Scope and limitations]({{ '/limitations.txt' | absolute_url }}).
 
 {% include tool-query-context.txt id='web-slop-index' %}

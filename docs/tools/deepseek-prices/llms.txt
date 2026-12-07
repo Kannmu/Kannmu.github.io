@@ -28,6 +28,5 @@ sitemap: false
 - [{{ source.name }}]({{ source.url }}){% if source.evidence_url %}, [model evidence]({{ source.evidence_url }}){% endif %}
 {% endfor -%}
 
-- [Limitations]({{ '/limitations.txt' | absolute_url }})
 
 {% include tool-query-context.txt id='deepseek-prices' %}
