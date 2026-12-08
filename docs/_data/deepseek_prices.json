@@ -129,6 +129,44 @@
   ],
   "api_offers": [
     {
+      "id": "openrouter-live-sail-research--fp4",
+      "name": "Sail Research",
+      "route": "sail-research/fp4",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "currency": "USD",
+      "mode": "live",
+      "quantization": "fp4",
+      "rates": {
+        "input": 0.02,
+        "output": 0.2,
+        "cachedInput": 0.001
+      },
+      "source": "openrouter",
+      "publisher": "OpenRouter",
+      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
+      "default_low": 0.07,
+      "default_high": 0.07
+    },
+    {
+      "id": "openrouter-live-sail-research--fp4--us",
+      "name": "Sail Research",
+      "route": "sail-research/fp4/us",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "currency": "USD",
+      "mode": "live",
+      "quantization": "fp4",
+      "rates": {
+        "input": 0.02,
+        "output": 0.2,
+        "cachedInput": 0.001
+      },
+      "source": "openrouter",
+      "publisher": "OpenRouter",
+      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
+      "default_low": 0.07,
+      "default_high": 0.07
+    },
+    {
       "id": "openrouter-batch-together",
       "name": "Together",
       "route": "together",
@@ -183,6 +221,25 @@
       "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
       "default_low": 0.0875,
       "default_high": 0.0875
+    },
+    {
+      "id": "openrouter-batch-ambient--fp4",
+      "name": "Ambient",
+      "route": "ambient/fp4",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017:batch",
+      "currency": "USD",
+      "mode": "batch",
+      "quantization": "fp4",
+      "rates": {
+        "input": 0.045,
+        "output": 0.25,
+        "cachedInput": 0.0025
+      },
+      "source": "openrouter",
+      "publisher": "OpenRouter",
+      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
+      "default_low": 0.1075,
+      "default_high": 0.1075
     },
     {
       "id": "openrouter-live-ambient--fp4",
@@ -464,25 +521,6 @@
       "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
       "default_low": 0.191,
       "default_high": 0.191
-    },
-    {
-      "id": "openrouter-live-baidu--fp8",
-      "name": "Baidu",
-      "route": "baidu/fp8",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "currency": "USD",
-      "mode": "live",
-      "quantization": "fp8",
-      "rates": {
-        "input": 0.09772,
-        "output": 0.39437,
-        "cachedInput": 0.002094
-      },
-      "source": "openrouter",
-      "publisher": "OpenRouter",
-      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.1963125,
-      "default_high": 0.1963125
     },
     {
       "id": "openrouter-live-reka",
@@ -803,6 +841,25 @@
       "default_high": 0.35
     },
     {
+      "id": "openrouter-live-venice--fp8",
+      "name": "Venice",
+      "route": "venice/fp8",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "currency": "USD",
+      "mode": "live",
+      "quantization": "fp8",
+      "rates": {
+        "input": 0.18,
+        "output": 0.72,
+        "cachedInput": 0.0045
+      },
+      "source": "openrouter",
+      "publisher": "OpenRouter",
+      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
+      "default_low": 0.36,
+      "default_high": 0.36
+    },
+    {
       "id": "openrouter-live-ionstream",
       "name": "Ionstream",
       "route": "ionstream",
@@ -948,6 +1005,25 @@
       "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
       "default_low": 0.5,
       "default_high": 0.5
+    },
+    {
+      "id": "openrouter-live-baidu--fp8",
+      "name": "Baidu",
+      "route": "baidu/fp8",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "currency": "USD",
+      "mode": "live",
+      "quantization": "fp8",
+      "rates": {
+        "input": 0.28,
+        "output": 1.13,
+        "cachedInput": 0.006
+      },
+      "source": "openrouter",
+      "publisher": "OpenRouter",
+      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
+      "default_low": 0.5625,
+      "default_high": 0.5625
     },
     {
       "id": "cloudflare-workers-live",
@@ -1143,25 +1219,6 @@
         "input": 0.3,
         "output": 1.2,
         "cachedInput": 0.006
-      },
-      "source": "openrouter",
-      "publisher": "OpenRouter",
-      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.6,
-      "default_high": 0.6
-    },
-    {
-      "id": "openrouter-live-venice--fp8",
-      "name": "Venice",
-      "route": "venice/fp8",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "currency": "USD",
-      "mode": "live",
-      "quantization": "fp8",
-      "rates": {
-        "input": 0.3,
-        "output": 1.2,
-        "cachedInput": 0.0075
       },
       "source": "openrouter",
       "publisher": "OpenRouter",
@@ -1438,6 +1495,25 @@
       "source": "fireworks",
       "publisher": "Fireworks AI",
       "sourceUrl": "https://fireworks.ai/models/deepseek-ai/deepseek-v4p1-flash-1017",
+      "default_low": 2.4,
+      "default_high": 2.4
+    },
+    {
+      "id": "openrouter-live-fireworks--ultrafast",
+      "name": "Fireworks",
+      "route": "fireworks/ultrafast",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "currency": "USD",
+      "mode": "live",
+      "tier": "ultrafast",
+      "rates": {
+        "input": 1.2,
+        "output": 4.8,
+        "cachedInput": 0.024
+      },
+      "source": "openrouter",
+      "publisher": "OpenRouter",
+      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
       "default_low": 2.4,
       "default_high": 2.4
     }
@@ -1790,6 +1866,6 @@
       "monthly_total": 1000
     }
   ],
-  "default_winner_id": "openrouter-live-ambient--fp4",
-  "updated_at": "2026-12-07T17:32:54Z"
+  "default_winner_id": "openrouter-live-sail-research--fp4",
+  "updated_at": "2026-12-08T00:46:30Z"
 }
