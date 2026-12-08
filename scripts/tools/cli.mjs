@@ -233,7 +233,25 @@ function npmBuild(app, output) {
   if (result.error || result.status !== 0) fail(`Build failed in ${app}. Install its dependencies with npm ci first. ${result.error || ''}`);
 }
 
-function nativeOffline(output, tool) {
+function offlineSharedFiles(names, id) {
+  if (names === undefined) return [];
+  if (!Array.isArray(names) || !names.every(name => typeof name === 'string' && /^[a-z0-9][a-z0-9._-]*\.m?js$/i.test(name) && !devNames.test(name)) || new Set(names).size !== names.length) {
+    fail(`Invalid offlineShared for ${id}: supply distinct bare .js or .mjs filenames.`);
+  }
+  if (!names.length) return [];
+  const directory = join(published, 'shared');
+  if (!lstatSync(directory, { throwIfNoEntry: false })?.isDirectory()) fail(`Expected a real shared directory for offlineShared: ${directory}`);
+  const entries = new Set(readdirSync(directory));
+  return [...names].sort().map(name => {
+    const path = join(directory, name);
+    const entry = entries.has(name) ? lstatSync(path, { throwIfNoEntry: false }) : undefined;
+    if (!entry?.isFile()) fail(`Missing regular offlineShared module for ${id}: ${name}`);
+    assertAssetSize(path, entry);
+    return { url: `../shared/${name}`, path };
+  });
+}
+
+function nativeOffline(output, tool, sharedFiles) {
   const icons = [192, 512].map(size => ({ src: `app/assets/install-${size}.png`, sizes: `${size}x${size}`, type: 'image/png' }));
   for (const { src } of icons) if (!existsSync(join(output, src))) fail(`Missing install icon: ${src}`);
   for (const [lang, suffix] of nativeLocales) {
@@ -248,11 +266,16 @@ function nativeOffline(output, tool) {
   const hash = createHash('sha256');
   for (const p of files) hash.update(p.replaceAll('\\', '/')).update(readFileSync(join(output, p)));
   const assets = files.filter(p => !p.endsWith('index.html')).map(p => `./${p.replaceAll('\\', '/')}`);
+  for (const { url, path } of sharedFiles) {
+    const bytes = readFileSync(path);
+    hash.update(JSON.stringify([url, bytes.length])).update(bytes);
+    assets.push(url);
+  }
   write(join(output, 'sw.js'), text(join(templates, 'native-offline.js')).replace('/* ASSETS */ []', JSON.stringify(assets))
     .replace('__BUILD__', hash.digest('hex').slice(0, 16)));
 }
 
-function nativeBuild(app, output, tool, offline) {
+function nativeBuild(app, output, tool, offline, sharedFiles) {
   const style = existsSync(join(app, 'style.css'));
   // /tools/:id/assets/* is immutable on the CDN and reserved for hashed bundles.
   const prefix = offline ? 'app/' : '';
@@ -276,20 +299,23 @@ function nativeBuild(app, output, tool, offline) {
   if (style) copyFileSync(join(app, 'style.css'), join(appOutput, 'style.css'));
   const assets = join(app, 'assets');
   if (existsSync(assets)) cpSync(assets, join(appOutput, 'assets'), { recursive: true });
-  if (offline) nativeOffline(output, tool);
+  if (offline) nativeOffline(output, tool, sharedFiles);
 }
 
 function build(app, output, tool) {
-  const config = join(app, 'build.json');
-  const driver = existsSync(config) ? readJson(config).driver
+  const configPath = join(app, 'build.json');
+  const config = existsSync(configPath) ? readJson(configPath) : undefined;
+  const driver = config !== undefined ? config.driver
     : existsSync(join(app, 'main.js')) ? 'native'
       : existsSync(join(app, 'package.json')) ? 'vite' : 'prebuilt';
+  const offline = driver === 'native' && config?.offline === true;
+  if (config?.offlineShared !== undefined && !offline) fail(`offlineShared requires the native offline build for ${tool.id}.`);
   const existing = join(published, tool.id, 'index.html');
   if (driver !== 'native' && nativePage(existing)) fail(`Cannot replace a shared native shell with a custom build: ${tool.id}`);
-  if (driver !== 'native' && !existsSync(existing) && (!existsSync(config) || readJson(config).shell !== 'custom')) {
+  if (driver !== 'native' && !existsSync(existing) && config?.shell !== 'custom') {
     fail(`New tools use the shared native shell. For a reviewed custom app, set shell: "custom" with its driver in build.json: ${tool.id}`);
   }
-  if (driver === 'native') nativeBuild(app, output, tool, existsSync(config) && readJson(config).offline === true);
+  if (driver === 'native') nativeBuild(app, output, tool, offline, offlineSharedFiles(config?.offlineShared, tool.id));
   else if (driver === 'vite') npmBuild(app, output);
   else if (driver === 'prebuilt') cpSync(join(app, 'dist'), output, { recursive: true });
   else if (driver === 'tailwind-page') {

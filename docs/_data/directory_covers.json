@@ -191,6 +191,10 @@
     "kannmu-remote": {
       "en": "Kannmu Remote preview showing the Windows installer is not released yet, and which device runs the host or browser controller.",
       "zh": "Kannmu Remote 预览展示 Windows 安装包尚未发布，以及两台设备分别使用被控端还是浏览器主控端。"
+    },
+    "kannmu-stash": {
+      "en": "Kannmu Stash shows four favorites—a note, a link, a table, and a green swatch—above today's file, image, JSON snippet, and handoff note.",
+      "zh": "暂存台上方是收藏的笔记、链接、表格和绿色色块，下方显示今天存入的文件、图片、JSON 代码和交接笔记。"
     }
   },
   "games": {

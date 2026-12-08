@@ -152,6 +152,78 @@ test('offline native builds include both languages and invalidate the worker aft
   run(['check']);
 });
 
+test('native offline tools can precache selected shared modules and invalidate the worker when their content changes', t => {
+  const { app, web, run, metadata } = fixture(t);
+  run(['new', 'offline-shared']);
+  metadata('offline-shared');
+  const config = join(app('offline-shared'), 'build.json');
+  const offline = { driver: 'native', offline: true };
+  const shared = web('shared');
+  const selected = ['extra-z.js', 'extra-a.mjs'];
+  for (const size of [192, 512]) put(join(app('offline-shared'), `assets/install-${size}.png`), 'test');
+  for (const name of [...selected, 'unselected.mjs']) put(join(shared, name), 'export const value = 1;');
+  const publish = () => {
+    run(['publish', 'offline-shared']);
+    return read(join(web('offline-shared'), 'sw.js'));
+  };
+  const fingerprint = worker => /const name = `\$\{prefix\}([0-9a-f]{16}):/.exec(worker)[1];
+  put(config, offline);
+  const original = publish();
+  put(config, { ...offline, offlineShared: [] });
+  assert.equal(publish(), original);
+  put(config, { ...offline, offlineShared: selected });
+  const first = publish();
+  assert.match(first, /"\.\.\/shared\/extra-a\.mjs","\.\.\/shared\/extra-z\.js"/);
+  assert.doesNotMatch(first, /unselected\.mjs/);
+  assert.notEqual(fingerprint(first), fingerprint(original));
+  assert.equal(existsSync(join(web('offline-shared'), 'app/assets/extra-a.mjs')), false);
+
+  put(config, { ...offline, offlineShared: selected.toReversed() });
+  assert.equal(publish(), first, 'ordering declarations does not change the build');
+  put(join(shared, 'unselected.mjs'), 'export const value = 2;');
+  assert.equal(publish(), first, 'only declared shared modules affect the build');
+  put(join(shared, 'extra-a.mjs'), 'export const value = 2;');
+  const second = publish();
+  assert.notEqual(fingerprint(second), fingerprint(first));
+  assert.match(second, /"\.\.\/shared\/extra-a\.mjs","\.\.\/shared\/extra-z\.js"/);
+  run(['check']);
+});
+
+test('invalid shared module declarations fail before replacing an offline release', t => {
+  const { root, app, web, run, metadata } = fixture(t);
+  run(['new', 'offline-shared']);
+  metadata('offline-shared');
+  const config = join(app('offline-shared'), 'build.json');
+  const offline = { driver: 'native', offline: true };
+  const previous = join(web('offline-shared'), 'sw.js');
+  const shared = web('shared');
+  for (const size of [192, 512]) put(join(app('offline-shared'), `assets/install-${size}.png`), 'test');
+  put(join(shared, 'extra.mjs'), 'export const value = 1;');
+  put(config, { ...offline, offlineShared: ['extra.mjs'] });
+  run(['publish', 'offline-shared']);
+  const original = read(previous);
+  const catalog = read(join(root, 'docs/_data/tools.json'));
+  const rejected = (options, message) => {
+    put(config, options);
+    assert.match(run(['publish', 'offline-shared'], 1).stderr, message);
+    assert.equal(read(previous), original);
+    assert.equal(read(join(root, 'docs/_data/tools.json')), catalog);
+  };
+  for (const names of [null, 'extra.mjs', {}, [1], ['extra.mjs', 'extra.mjs'], ['../extra.mjs'], ['nested/extra.mjs'],
+    ['nested\\extra.mjs'], ['/extra.mjs'], ['https://example.test/extra.mjs'], ['extra.mjs?version=1'], ['extra.mjs#part'],
+    ['extra%2Emjs'], ['.extra.mjs'], ['extra.config.mjs'], ['extra.txt']]) {
+    rejected({ ...offline, offlineShared: names }, /Invalid offlineShared for offline-shared/);
+  }
+  mkdirSync(join(shared, 'directory.mjs'));
+  symlinkSync(join(shared, 'directory.mjs'), join(shared, 'linked.mjs'), 'junction');
+  for (const name of ['missing.mjs', 'EXTRA.mjs', 'directory.mjs', 'linked.mjs']) {
+    rejected({ ...offline, offlineShared: [name] }, /Missing regular offlineShared module/);
+  }
+  rejected({ driver: 'native', offlineShared: ['extra.mjs'] }, /offlineShared requires the native offline build/);
+  rejected({ driver: 'prebuilt', offline: true, offlineShared: ['extra.mjs'] }, /offlineShared requires the native offline build/);
+  assert.deepEqual(readdirSync(join(root, 'local/.stage')), []);
+});
+
 test('publishing does not replace a localized app or discard either route', (t) => {
   const { app, web, run, metadata, publishCustom } = fixture(t);
   metadata('path-tool');

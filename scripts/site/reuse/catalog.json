@@ -36,6 +36,13 @@
     "tests": ["scripts/site/reuse/civil-date.test.mjs", "scripts/tools/shared/civil-date-smoke.py", "scripts/tools/china-holiday-planner/core.test.mjs", "scripts/tools/china-photo-light/light.test.mjs"]
   },
   {
+    "id": "color-values", "kind": "algorithm", "summary": "解析 HEX、RGB(A)、HSL(A)，计算输出色值及亮度与透明度变化。",
+    "keywords": ["color", "palette", "RGBA", "HSL", "alpha", "颜色", "亮度"],
+    "source": ["docs/tools/shared/color-values.mjs"],
+    "usage": "parseColor(value) 返回 {r,g,b,a} 或 null，colorFormats(color) 生成 HEX、RGB 与 HSL。tuneColor(color, brightness, alpha) 接收 -1 到 1 的亮度变化和 0 到 1 的透明度。",
+    "examples": ["docs/tools/kannmu-stash/app/assets/edit-tools.mjs"], "tests": ["scripts/site/reuse/stash-transforms.test.mjs"]
+  },
+  {
     "id": "composition-features", "kind": "algorithm", "summary": "从小图提取构图评分使用的固定维度特征。",
     "keywords": ["image", "photography", "图片", "构图", "照片", "appearanceFeatures"],
     "source": ["docs/tools/shared/composition-features.mjs"],
@@ -68,9 +75,9 @@
   {
     "id": "dialog-close", "kind": "component", "summary": "带无障碍名称的原生 dialog 关闭按钮。",
     "keywords": ["modal", "弹窗", "弹层", "close", "对话框", "键盘"],
-    "source": ["docs/_includes/dialog-close.html"],
-    "usage": "include dialog-close.html label=close_label；可按现有示例传 autofocus 等选项，开关与焦点归各对话框管理。",
-    "examples": ["docs/_includes/search.html", "docs/_includes/site-content/portfolio.html"], "tests": ["scripts/site/shell/site-chrome-smoke.py"]
+    "source": ["docs/_includes/dialog-close.html", "docs/tools/shared/dialog-events.mjs"],
+    "usage": "Liquid 用 dialog-close.html label=close_label。动态界面可用 bindDialogDismiss(dialog, dismiss, { button, signal }) 统一关闭按钮、Escape 和遮罩点击；是否保存或关闭及焦点归调用方管理。",
+    "examples": ["docs/_includes/search.html", "docs/tools/kannmu-stash/app/assets/dom.mjs"], "tests": ["scripts/site/shell/site-chrome-smoke.py", "scripts/site/reuse/dialog-events.test.mjs"]
   },
   {
     "id": "directory-search", "kind": "algorithm", "summary": "共用目录搜索：拉丁词前缀、汉字片段、变音符归一。",
@@ -82,8 +89,8 @@
   {
     "id": "document-text", "kind": "algorithm", "summary": "在浏览器从文档读取纯文本、输出 Word 或打包 ZIP。",
     "keywords": ["docx", "markdown", "text", "文件", "文本", "文档", "转码", "解压", "打包"],
-    "source": ["docs/tools/shared/document-text.mjs", "docs/tools/shared/document-word-output.mjs", "docs/tools/shared/zip-store.mjs"],
-    "usage": "readDocumentText(file)、createWordDocument(text, options)、writeWordDocument(paragraphs) 或 zipStored(entries, maxBytes)；业务选择格式，不再实现解析和封装。",
+    "source": ["docs/tools/shared/document-text.mjs", "docs/tools/shared/document-word-output.mjs"],
+    "usage": "readDocumentText(file)、createWordDocument(text, options) 或 writeWordDocument(paragraphs)；通用 ZIP 归档使用 zip-archive。",
     "examples": ["docs/tools/reading-friction/app.mjs", "docs/tools/text-file-merger/app.mjs"], "tests": [".github/workflows/tools-check.yml"]
   },
   {
@@ -214,6 +221,13 @@
     "examples": ["docs/_includes/site-content/portfolio.html"], "tests": ["scripts/site/articles/article-editorial-smoke.cjs", "scripts/site/shell/site-chrome-smoke.py"]
   },
   {
+    "id": "qr-code", "kind": "algorithm", "summary": "本地生成 UTF-8 QR Code Model 2 矩阵并绘制到 Canvas。",
+    "keywords": ["QR code", "二维码", "Canvas", "UTF-8", "Reed–Solomon", "offline"],
+    "source": ["docs/tools/shared/qr-code.mjs"],
+    "usage": "按需导入 encodeQr(text)（返回 0/1 矩阵）或 renderQr(canvas,text,{scale})（绘制含静区的二维码）。用字节模式和 L 级纠错；超容量时提示用户缩短输入。",
+    "examples": ["docs/tools/kannmu-stash/app/assets/edit-tools.mjs"], "tests": ["scripts/site/reuse/qr-code.test.mjs"]
+  },
+  {
     "id": "redirect", "kind": "layout", "summary": "保持已迁移入口可用；延续书签参数与片段。",
     "keywords": ["redirect", "跳转", "迁移", "旧链", "legacy", "301", "url"],
     "source": ["docs/_layouts/moved.html", "docs/tools/shared/redirect.js", "scripts/tools/cli.mjs"],
@@ -271,6 +285,27 @@
     "examples": ["docs/_data/tool_query.json"], "tests": ["scripts/site/discovery/data-webmcp.test.mjs"]
   },
   {
+    "id": "table-format", "kind": "algorithm", "summary": "本地解析和转换 CSV、TSV、Markdown、JSON 及剪贴板 HTML 表格。",
+    "keywords": ["table", "CSV", "TSV", "spreadsheet", "HTML", "Markdown", "表格", "粘贴"],
+    "source": ["docs/tools/shared/table-format.mjs"],
+    "usage": "parseDelimited、detectTable、parseMarkdownTable、parseJsonTable 或 parseHtmlTable 读取表格；后者用 inert template，不挂载用户 HTML。用 tableAs(format,rows,headers) 输出；公式样文字保持原样，若策略要求防表格公式请显式用 csv-export 的保护函数。",
+    "examples": ["docs/tools/kannmu-stash/app/assets/edit-tools.mjs", "docs/tools/kannmu-stash/app/assets/capture.mjs"], "tests": ["scripts/site/reuse/stash-transforms.test.mjs"]
+  },
+  {
+    "id": "text-clean", "kind": "algorithm", "summary": "处理中英 PDF 折行、常见 Markdown 标记和逐行清理。",
+    "keywords": ["text", "PDF", "line break", "Markdown", "断行", "文本清洗", "标点"],
+    "source": ["docs/tools/shared/text-clean.mjs"],
+    "usage": "restorePdfLineBreaks(text,mode) 还原自然段落或合并为单段。markdownToPlain 去除常用格式；另外可单独调用去空行、逐行去空格、去重、排序、标点转换，或以 cleanText 做保守清洗。",
+    "examples": ["docs/tools/kannmu-stash/app/assets/edit-tools.mjs"], "tests": ["scripts/site/reuse/stash-transforms.test.mjs"]
+  },
+  {
+    "id": "text-codec", "kind": "algorithm", "summary": "Base64 字节与 UTF-8 转换；保留数字、键和值拼写的 JSON 纯排版。",
+    "keywords": ["Base64", "UTF-8", "JSON", "format", "minify", "编码", "格式化"],
+    "source": ["docs/tools/shared/text-codec.mjs"],
+    "usage": "base64Bytes、encodeUtf8Base64 和 decodeUtf8Base64 不接触 IO；formatJsonText(source, spaces, maxLength) 先校验 JSON，在长度预算内仅改变结构空白。",
+    "examples": ["docs/tools/kannmu-stash/app/assets/edit-tools.mjs"], "tests": ["scripts/site/reuse/text-codec.test.mjs"]
+  },
+  {
     "id": "tool-guide", "kind": "component", "summary": "双语可收起的工具上手说明与无脚本提示。",
     "keywords": ["guide", "帮助", "教程", "上手", "details", "noscript"],
     "source": ["docs/_includes/tool-guide.html", "docs/_includes/tool-guide-assets.html", "docs/_includes/tool-no-script.html", "docs/tools/shared/tool-guide.css"],
@@ -281,7 +316,7 @@
     "id": "tool-layout", "kind": "layout", "summary": "轻量工具标准外壳、机器入口和原生挂载脚手架。",
     "keywords": ["tool", "scaffold", "boot", "工具", "外壳", "模板", "命令行", "PWA"],
     "source": ["docs/_layouts/standalone-tool.html", "docs/_includes/tool-shell-assets.html", "docs/_includes/tool-machine-head.html", "docs/_includes/native-tool.html", "docs/tools/shared/boot.js"],
-    "usage": "新建工具用 node scripts/tools/cli.mjs new；原生 mount({ root, lang, … }) 只实现业务，工具样式和共享交互由外壳提供。",
+    "usage": "新建工具用 node scripts/tools/cli.mjs new；原生 mount({ root, lang, … }) 只实现业务，工具样式和共享交互由外壳提供。原生离线构建可在 build.json 用 offlineShared 声明需要预缓存的共享模块文件名。",
     "examples": ["scripts/tools/README.md"], "tests": ["scripts/tools/cli.test.mjs", "scripts/site/release/check-site.py"]
   },
   {
@@ -297,6 +332,13 @@
     "source": ["docs/_includes/tool-header.html", "docs/tools/shared/tool-header.css", "docs/tools/shared/tool.css"],
     "usage": "shared 外壳已接入工具页眉；复用 kt- 控件与横向表格容器，专用 panel 或画布留在业务样式。",
     "examples": ["docs/_layouts/standalone-tool.html", "docs/_layouts/gym.html"], "tests": ["scripts/site/shell/site-chrome-smoke.py", "scripts/site/release/check-site.py"]
+  },
+  {
+    "id": "url-tools", "kind": "algorithm", "summary": "解析 HTTP(S) 链接、清除追踪参数、保留查询参数原始拼写并转换为 Markdown。",
+    "keywords": ["URL", "tracking", "query string", "UTM", "percent encoding", "链接", "追踪参数"],
+    "source": ["docs/tools/shared/url-tools.mjs"],
+    "usage": "parseHttpUrl 严格限定 HTTP(S)。cleanTrackingUrl、mapUrlLines、encodeUrl、decodeUrl、markdownLinks 只转换字符串；readUrlQuery 和 composeUrlQuery 支持按行编辑或禁用参数，不访问网络。",
+    "examples": ["docs/tools/kannmu-stash/app/assets/edit-tools.mjs"], "tests": ["scripts/site/reuse/stash-transforms.test.mjs"]
   },
   {
     "id": "webm-duration", "kind": "browser", "summary": "就地补齐 MediaRecorder 的 WebM 时长，保留媒体字节和索引偏移。",
@@ -326,5 +368,12 @@
     "usage": "hashSeedCodePoints(text) 按 Unicode 码点返回无符号 32 位字，不做默认值或归一化；mixUint32(word) 混合单字。fnv32Step(word, value) 保留 Math.imul 的有符号结果，调用方决定字节顺序和最终表示。坐标折叠和检查域由各游戏决定，不用于安全用途。",
     "examples": ["docs/games/infinite-castle/sdf-lattice.js", "docs/games/infinite-castle/sdf-transport.js", "docs/games/strata-courts/world-native-hash.js", "docs/games/strata-courts/world-diagnostics.js"],
     "tests": ["scripts/site/reuse/world-hash.test.mjs", "scripts/games/infinite-castle/infinite-castle-transport.test.mjs", "scripts/games/strata-courts/strata-courts-diagnostics.test.mjs"]
+  },
+  {
+    "id": "zip-archive", "kind": "algorithm", "summary": "在本地打包 ZIP32，或有界解包并验证路径、尺寸和 CRC。",
+    "keywords": ["ZIP", "archive", "CRC32", "STORE", "DEFLATE", "打包", "备份", "解包"],
+    "source": ["docs/tools/shared/zip-reader.mjs", "docs/tools/shared/zip-store.mjs"],
+    "usage": "zipStored(entries, maxBytes) 写入扁平文件名的 STORE ZIP；readZip(blob, limits) 返回已验证的文件字节 Map，DEFLATE 需浏览器解压流。hasZipMember 只探测目录，不校验内容。业务清单及数据完整性由调用方验证。",
+    "examples": ["docs/tools/kannmu-stash/app/assets/archive.mjs", "docs/tools/livecrop/app.mjs"], "tests": ["scripts/site/reuse/zip-reader.test.mjs", "scripts/tools/livecrop/engine.test.mjs"]
   }
 ]

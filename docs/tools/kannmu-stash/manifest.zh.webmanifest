@@ -1,0 +1,1 @@
+{"id":"./","name":"暂存台","short_name":"暂存台","description":"把文本、链接、表格、图片和文件留在本机浏览器，随时搜索、整理与备份。","lang":"zh-CN","start_url":"./zh/","scope":"./","display":"standalone","background_color":"#eceae3","theme_color":"#424840","icons":[{"src":"app/assets/install-192.png","sizes":"192x192","type":"image/png"},{"src":"app/assets/install-512.png","sizes":"512x512","type":"image/png"}]}

@@ -48,7 +48,7 @@ asset_versions:
   kannmu_world_shell_css: '868689b239e8'
   kannmu_culling_css: '1461a5e2c6be'
   kannmu_culling_js: 'e4b86b309a84'
-  livecrop_js: '277e1ca62e2d'
+  livecrop_js: 'd5d952bc0842'
   camera_prices_css: 'd321ff7ebd37'
   camera_prices_js: 'd7be9b474bec'
   reading_friction_css: '1e5f32d9b3c1'
@@ -206,6 +206,8 @@ defaults:
       tool_versioned_imports: ["/tools/shared/journal-identity.mjs", "/tools/shared/research-pager.mjs"]
   # The recording workspace holds private screen and microphone data in memory.
   - scope: { path: "tools/screen-recorder" }
+    values: { no_ads: true }
+  - scope: { path: "tools/kannmu-stash" }
     values: { no_ads: true }
   - scope: { path: "tools/seu-charging" }
     values:

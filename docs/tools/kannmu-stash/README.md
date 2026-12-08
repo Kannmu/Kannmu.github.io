@@ -1,0 +1,28 @@
+# 暂存台 / Kannmu Stash
+
+暂存台使用共享 `standalone-tool` 外壳和原生 JavaScript。英文与简体中文页面在同源下共用一份 IndexedDB。需求见 [PRD](../../../scripts/tools/kannmu-stash/PRD.md)，面向用户与工具调用方的入口见 [llms.txt](llms.txt)。
+
+## 开发与构建
+
+可在忽略的 `local/tools/kannmu-stash/` 下维护原生源文件。以当前发布文件重建本地目录时，将 [app.js](app/app.js) 存为 `main.js`，将 [style.css](app/style.css) 和 [assets](app/assets/) 保持原相对位置。清单 `tool.json` 取 [tools.json](../../_data/tools.json) 中相同 ID 的条目。`build.json` 使用 `driver: "native"` 和 `offline: true`，其 `offlineShared` 列表对应 [Service Worker](sw.js) 中的 `../shared/` 模块。设定 `KANNMU_LOCAL_ROOT` 后，运行 `node scripts/tools/cli.mjs publish kannmu-stash` 生成双语路由、清单和离线资源表。站点构建与预览参见 [通用指南](../../../scripts/tools/README.md)。
+
+## 数据行为
+
+- 录入按原始字节计算 SHA-256。重复粘贴会定位现有条目，手动新建的空白条目拥有独立 ID。搜索覆盖原件、修改态、表格、文件名与备注。
+- 以 36 条为一页渐进显示。列表从 `items_meta` 读取文本和缩略图，在详情、复制、下载或备份时从 `items_blobs` 读取原始文件。修改与撤销按条目保留编辑状态，原件和修改态可直接切换。重新加载后保留最后保存的编辑状态，编辑历史属于当前打开的详情会话。
+- 删除可在 5 秒内撤销。时间清理跳过收藏项，以最后使用时间为准。覆盖恢复需要二次确认，ZIP 中的数据先校验并在一个 IndexedDB 事务中恢复。
+- 单条文本上限 4 MiB，单个文件上限 64 MiB，单份备份上限 256 MiB。可编辑图片上限 32 MiB、8192 像素长边、2400 万像素，SVG 单独限制为 2 MiB。更大的图片或无法解码的图片可作为文件保存。动画编辑使用首帧，原件下载和备份保留原格式。WebP 输出依赖浏览器编码支持。
+- 图片裁切和打码只在编辑态输出中生效。需要分享脱敏图片时下载成品图，备份保留完整原图。CSV 和 TSV 保留单元格原文，从不受信任的来源复制到电子表格时，应以文本格式导入。
+- HTTPS 或 localhost 启用剪贴板和离线安装。直接粘贴、拖放和选取本地文件可在剪贴板读取受限时继续录入。网页图片拖拽若只提供远程地址，保存为链接，不下载远程原图。链接仅在用户主动打开时跳转。浏览器清理站点数据可移除暂存内容。
+- 图片和文件需要浏览器允许在 IndexedDB 中保存二进制数据。隐私或临时窗口可能拒绝保存文件，或在退出时清除数据。请使用普通窗口保存需要长期保留的条目，并定期导出备份。
+
+## 验证
+
+```sh
+node scripts/site/reuse/reuse.mjs check
+node --test scripts/site/reuse/*.test.mjs scripts/tools/cli.test.mjs scripts/tools/kannmu-stash/model.test.mjs
+node scripts/tools/cli.mjs check
+python -B scripts/tools/kannmu-stash/smoke.py <Jekyll 构建目录> --strict-perf
+```
+
+浏览器测试需要 Playwright 和 Chromium，使用练习数据验证双语、剪贴板事件、索引、非破坏式编辑、ZIP 恢复和断网重载。`--strict-perf` 检查 500 条的交互就绪时间与 2,000 条的搜索延迟。

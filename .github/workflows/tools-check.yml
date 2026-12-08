@@ -71,7 +71,7 @@ jobs:
           }
           select_check model_scout scripts/tools/ai-model-scout docs/tools/ai-model-scout docs/js/fetch-json.mjs docs/tools/shared/csv-export.mjs ':(glob)docs/_data/ai_model_scout*'
           select_check livecrop scripts/tools/livecrop docs/tools/livecrop docs/_includes/livecrop.html \
-            docs/tools/shared/composition-features.mjs docs/tools/shared/file-intake.mjs docs/tools/shared/sha256.mjs ':(glob)docs/_data/livecrop*'
+            docs/tools/shared/composition-features.mjs docs/tools/shared/file-intake.mjs docs/tools/shared/sha256.mjs docs/tools/shared/zip-store.mjs ':(glob)docs/_data/livecrop*'
           select_check culling scripts/tools/kannmu-culling docs/tools/kannmu-culling docs/_includes/kannmu-culling.html \
             docs/_data/kannmu_culling_ui.yml docs/tools/shared/local-photo.mjs docs/tools/shared/webmcp.mjs \
             ':(glob)docs/tools/shared/marquee-selection.*' docs/tools/shared/csv-export.mjs docs/tools/shared/file-intake.mjs docs/tools/shared/sha256.mjs
@@ -82,6 +82,7 @@ jobs:
           select_check merger scripts/tools/text-file-merger docs/tools/text-file-merger docs/tools/shared/document-text.mjs
           select_check recorder scripts/tools/screen-recorder docs/tools/screen-recorder docs/tools/shared/media-stream-recording.mjs \
             docs/tools/shared/webm-duration.mjs scripts/site/reuse/media-stream-recording.test.mjs scripts/site/reuse/webm-duration.test.mjs
+          select_check stash scripts/tools/kannmu-stash docs/tools/kannmu-stash docs/tools/shared
           select_check reading scripts/tools/reading-friction docs/tools/reading-friction ':(glob)docs/_data/reading_friction*'
           select_check slop scripts/tools/web-slop-index docs/tools/web-slop-index docs/js/fetch-json.mjs ':(glob)docs/_data/web_slop_index*' .github/workflows/refresh-tool-data.yml
           select_check travel ':(glob)scripts/tools/china-*/**' scripts/tools/flight-planner scripts/tools/rmb-trip-fx scripts/tools/met-chinese-art \
@@ -113,6 +114,9 @@ jobs:
       - name: Test screen recording presets and shared media utilities
         if: steps.changes.outputs.recorder == 'true'
         run: node --test scripts/tools/screen-recorder/plan.test.mjs scripts/site/reuse/media-stream-recording.test.mjs scripts/site/reuse/webm-duration.test.mjs
+      - name: Test Stash content recognition and backup validation
+        if: steps.changes.outputs.stash == 'true'
+        run: node --test scripts/tools/kannmu-stash/*.test.mjs
       - name: Test text file merge and Word export
         if: steps.changes.outputs.merger == 'true'
         run: node --test scripts/tools/text-file-merger/*.test.mjs
