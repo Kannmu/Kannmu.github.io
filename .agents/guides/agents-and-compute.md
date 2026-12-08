@@ -2,7 +2,7 @@
 
 ## 子 Agent 配置
 
-子 Agent 使用 `jisuanyun-gpt/gpt-6.2-sol` 模型。思考强度使用 `xhigh`（sol），不用 `max`。
+子 Agent 使用 `jisuanyun-gpt/gpt-6.2-sol` 模型。思考强度使用 `max`。
 
 ## Niu-Lab 高性能计算服务器
 
