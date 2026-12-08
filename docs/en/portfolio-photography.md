@@ -12,4 +12,4 @@ ads: false
 
 {% include site-content/note-original.md %}
 
-The original gallery collects photographs of landscapes, animals, daily life, buildings, and art. A selection of the photographs used as site backgrounds is also in the [English gallery]({{ '/portfolio/#sp-pf-photography' | relative_url }}).
+The original gallery collects photographs of landscapes, animals, daily life, buildings, and art. Browse the [photography gallery]({{ '/portfolio/' | relative_url }}) for more photographs.

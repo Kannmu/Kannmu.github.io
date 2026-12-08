@@ -43,10 +43,5 @@ layout: null
        "title": {{ portfolio.title | jsonify }}, "subtitle": {{ portfolio.description | strip_html | jsonify }},
        "url": {{ portfolio.url | relative_url | jsonify }}}
   {%- endfor -%}
-  {%- for group in site.data.portfolio.groups -%}
-    {%- for project in group.entries -%}
-      {%- include site-content/search-portfolio-entry.json entry=project -%}
-    {%- endfor -%}
-  {%- endfor -%}
 {%- endcapture -%}
 [{{ search_entries | remove_first: ',' }}]

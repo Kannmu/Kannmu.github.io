@@ -1,8 +1,8 @@
 - label: Home
   label_zh: 首页
   url: /
-- label: Portfolio
-  label_zh: 作品
+- label: Photography
+  label_zh: 摄影
   url: /portfolio/
 - label: About
   label_zh: 关于

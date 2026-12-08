@@ -1,197 +1,134 @@
-{%- assign P = site.data.profile -%}
-{%- assign portfolio_zh = false -%}
+{%- assign photos = site.data.portfolio_photos -%}
+{%- assign featured = photos | where: 'id', 'bg-12' | first | default: photos.first -%}
+{%- assign media_origin = site.photography_media_origin | default: site.baseurl | default: '' -%}
 {%- assign portfolio_lang = 'en' -%}
-{%- if page.lang == 'zh-CN' -%}{%- assign portfolio_zh = true -%}{%- assign portfolio_lang = 'zh' -%}{%- endif -%}
+{%- if page.lang == 'zh-CN' -%}{%- assign portfolio_lang = 'zh' -%}{%- endif -%}
+{%- capture photo_label -%}{% if portfolio_lang == 'zh' %}摄影作品{% else %}Photograph{% endif %}{%- endcapture -%}
 
-<!-- =====================================================================
-     01 · PROTOTYPES · HARDWARE
-     ================================================================== -->
-<section class="sp-station" id="sp-pf-prototypes" data-sp-station="pf-prototypes"
-         data-sp-floor="01" data-sp-zh="原型" data-sp-en="Prototypes" aria-label="{% if portfolio_zh %}原型{% else %}Prototypes{% endif %}">
-  <div class="sp-layer" data-sp-lay="stack">
+<div class="pf-page">
+  <header class="pf-mast">
+    <h1>{% if portfolio_lang == 'zh' %}摄影{% else %}Photography{% endif %}</h1>
+    <p>{% if portfolio_lang == 'zh' %}范林涵 摄{% else %}Photographs by Linhan Fan{% endif %}</p>
+  </header>
 
-    <article class="sp-panel pf-mast">
-      <h1 class="pf-display">
-        <span data-zh>研究与设计<em>作品集</em></span>
-        <span data-en>Linhan Fan’s <em>Portfolio</em></span>
-      </h1>
-      <p class="sp-lede sp-lede--cjk">
-        <span data-zh>交互原型、机械与硬件、专利和摄影。</span>
-        <span data-en>Interaction prototypes, hardware, patents, and photography.</span>
-      </p>
-    </article>
+  {% if featured %}
+    {%- assign featured_src = featured.full.path | prepend: media_origin -%}
+    {%- assign featured_thumb = featured.thumb.path | prepend: media_origin -%}
+    <figure class="pf-feature" data-pf-feature>
+      <a href="{{ featured_src | escape }}" data-pf-photo data-full-width="{{ featured.full.width }}" data-full-height="{{ featured.full.height }}">
+        <img src="{{ featured_thumb | escape }}" loading="eager"{% if featured.thumb.width < featured.full.width %}
+             srcset="{{ featured_thumb | escape }} {{ featured.thumb.width }}w, {{ featured_src | escape }} {{ featured.full.width }}w"
+             sizes="(max-width: 1400px) 94vw, 1280px"{% endif %}
+             alt="{{ featured.alt[portfolio_lang] | default: photo_label | escape }}"
+             width="{{ featured.full.width }}" height="{{ featured.full.height }}" fetchpriority="high">
+      </a>
+    </figure>
+  {% endif %}
 
-    <div class="pf-groups">
-      {%- for group in site.data.portfolio.groups %}
-      <article class="sp-panel pf-group">
-        <h2 class="pf-group__head"><span class="pf-group__name">{{ group.title[portfolio_lang] | escape }}</span></h2>
-        {%- for entry in group.entries %}
-        {%- assign project = entry -%}
-        {%- if entry.profile_key -%}{%- assign project = P.built | where: 'key', entry.profile_key | first -%}{%- endif -%}
-        {% if entry.href %}
-        <a class="pf-row" id="{{ entry.id | escape }}" href="{{ entry.href | escape }}" target="_blank" rel="noopener">
-        {% else %}
-        <div class="pf-row" id="{{ entry.id | escape }}" tabindex="-1">
-        {% endif %}
-          <span class="pf-row__no" aria-hidden="true">{{ group.code }}.0{{ forloop.index }}</span>
-          <span class="pf-row__body">
-            <span class="pf-row__title">{{ project.title[portfolio_lang] | escape }}</span>
-            <span class="pf-row__desc">{{ project.detail[portfolio_lang] | escape }}</span>
-          </span>
-          {% if entry.href %}<span class="pf-row__go" aria-hidden="true">↗</span></a>{% else %}</div>{% endif %}
-        {%- endfor %}
-      </article>
-      {%- endfor %}
-    </div>
-
-  </div>
-</section>
-
-<!-- =====================================================================
-     02 · PATENTS
-     ================================================================== -->
-<section class="sp-station" id="sp-pf-patents" data-sp-station="pf-patents"
-         data-sp-floor="02" data-sp-zh="专利" data-sp-en="Patents" aria-label="{% if portfolio_zh %}专利{% else %}Patents{% endif %}">
-  <div class="sp-layer" data-sp-lay="split">
-
-    <article class="sp-panel pf-mast">
-      <h2 class="pf-h2">
-        <span data-zh>专利</span>
-        <span data-en>Patents</span>
-      </h2>
-      <div class="sp-rule pf-rule"></div>
-      <p class="sp-meta pf-mast__meta">
-        <span><b>{{ P.patents.granted }}</b> <span data-zh>项已授权</span><span data-en>granted</span> <span class="pf-patent-qualifier">(<span data-zh>其中 {{ P.patents.granted_first_inventor }} 项为第一发明人</span><span data-en>{{ P.patents.granted_first_inventor }} as first inventor</span>)</span></span>
-        <span><b>{{ P.patents.pending_inventions }}</b> <span data-zh>项发明专利申请中</span><span data-en>pending invention patent applications</span></span>
-      </p>
-    </article>
-
-    <article class="sp-panel pf-patents" aria-label="{% if portfolio_zh %}代表性授权专利{% else %}Selected granted patents{% endif %}">
-      <h3 class="sp-label pf-kicker"><span data-zh>代表性授权专利</span><span data-en>Selected granted patents</span></h3>
-      {%- for patent in P.patents.selected_grants %}
-      <div class="pf-patent">
-        <span class="pf-patent__no">{{ patent.number | escape }}</span>
-        <span class="pf-patent__body">
-          <span class="pf-patent__title">
-            <span data-zh>{{ patent.title.zh | escape }}</span>
-            <span data-en>{{ patent.title.en | escape }}</span>
-          </span>
-          <span class="pf-patent__meta">
-            <span data-zh>{{ patent.detail.zh | escape }}</span>
-            <span data-en>{{ patent.detail.en | escape }}</span>
-          </span>
-        </span>
+  <section class="pf-collection" id="sp-pf-photography" aria-labelledby="pf-collection-title">
+    <header class="pf-collection__head">
+      <h2 id="pf-collection-title">{% if portfolio_lang == 'zh' %}图库{% else %}Gallery{% endif %}</h2>
+      <div class="pf-collection__tools">
+        <p class="pf-count" role="status"><strong data-pf-count>{{ photos.size | minus: 1 | at_least: 0 }}</strong> {% if portfolio_lang == 'zh' %}张照片{% else %}photos{% endif %}</p>
+        <label class="pf-filter" data-pf-filter hidden>
+          <select data-pf-year aria-label="{% if portfolio_lang == 'zh' %}拍摄年份{% else %}Capture year{% endif %}">
+            <option value="all">{% if portfolio_lang == 'zh' %}全部年份{% else %}All years{% endif %}</option>
+          </select>
+        </label>
       </div>
-      {%- endfor %}
-    </article>
+    </header>
 
-    <article class="sp-panel pf-continue" aria-label="{% if portfolio_zh %}继续浏览{% else %}Keep browsing{% endif %}">
-      <p class="sp-label pf-kicker"><span data-zh>继续</span><span data-en>Continue</span></p>
-      <div class="pf-continue__list">
-        <a class="pf-continue__row" href="#sp-pf-prototypes">
-          <span><span data-zh>原型与硬件</span><span data-en>Prototypes &amp; hardware</span></span>
-          <span aria-hidden="true">↑</span>
-        </a>
-        <a class="pf-continue__row" href="#sp-pf-photography">
-          <span><span data-zh>摄影</span><span data-en>Photography</span></span>
-          <span aria-hidden="true">↓</span>
-        </a>
-        <a class="pf-continue__row" href="https://orcid.org/{{ P.identifiers.orcid }}" target="_blank" rel="noopener">
-          <span>ORCID <span data-zh>学术记录</span><span data-en>record</span></span>
-          <span aria-hidden="true">↗</span>
-        </a>
-      </div>
-    </article>
+    <ul class="pf-grid" role="list">
+      {%- for photo in photos -%}
+        {%- unless photo.id == featured.id -%}
+          {%- assign photo_src = photo.full.path | prepend: media_origin -%}
+          {%- assign photo_thumb = photo.thumb.path | prepend: media_origin -%}
+          <li class="pf-tile" data-pf-tile data-year="{{ photo.year }}">
+            <a href="{{ photo_src | escape }}" data-pf-photo data-full-width="{{ photo.full.width }}" data-full-height="{{ photo.full.height }}">
+              <img src="{{ photo_thumb | escape }}" alt="{{ photo.alt[portfolio_lang] | default: photo_label | escape }}"
+                   width="{{ photo.thumb.width }}" height="{{ photo.thumb.height }}" loading="lazy" decoding="async">
+            </a>
+          </li>
+        {%- endunless -%}
+      {%- endfor -%}
+    </ul>
+  </section>
+</div>
 
-  </div>
-</section>
-
-<!-- =====================================================================
-     03 · PHOTOGRAPHY
-     ================================================================== -->
-<section class="sp-station" id="sp-pf-photography" data-sp-station="pf-photography"
-         data-sp-floor="03" data-sp-zh="摄影" data-sp-en="Photography" aria-label="{% if portfolio_zh %}摄影{% else %}Photography{% endif %}">
-  <div class="sp-layer" data-sp-lay="stack">
-
-    <article class="sp-panel pf-mast">
-      <h2 class="pf-h2 pf-h2--photo">
-        {% include site-content/icon.html name="camera" size=24 %}
-        <span>{% if portfolio_zh %}摄影{% else %}Photography{% endif %}</span>
-      </h2>
-      <p class="sp-lede sp-lede--cjk">
-        <span data-zh>范林涵 摄</span>
-        <span data-en>Photos by Linhan Fan</span>
-      </p>
-    </article>
-
-    <div class="sp-panel pf-photos">
-      <div class="pf-photos__grid">
-        {% for photo in site.data.portfolio_photos %}
-        {% assign photo_url = '/img/Backgrounds/' | append: photo.name | append: '.jpg' | relative_url %}
-        <a class="pf-photo pf-photo__open" data-pf-photo href="{{ photo_url | escape }}">
-          <picture>
-            <source type="image/webp" srcset="{{ '/img/Backgrounds/thumbs/' | append: photo.id | append: '.webp' | relative_url }}">
-            <img src="{{ photo_url | escape }}" alt="{{ photo.alt[portfolio_lang] | escape }}" width="{{ photo.width }}" height="{{ photo.height }}" loading="lazy" decoding="async">
-          </picture>
-        </a>
-        {% endfor %}
-      </div>
-    </div>
-
-  </div>
-</section>
-
-<!-- A plain image link remains usable without the dialog enhancement. -->
-<dialog class="site-dialog pf-lb" id="pf-lb" data-surface-dismiss aria-label="{% if portfolio_zh %}照片查看器{% else %}Photo viewer{% endif %}">
-  {%- capture photo_close_label -%}{% if portfolio_zh %}关闭照片{% else %}Close photo{% endif %}{%- endcapture -%}
+<dialog class="site-dialog pf-lightbox" id="pf-lightbox" aria-label="{% if portfolio_lang == 'zh' %}照片查看器{% else %}Photo viewer{% endif %}" data-surface-dismiss>
+  {%- capture photo_close_label -%}{% if portfolio_lang == 'zh' %}关闭照片{% else %}Close photo{% endif %}{%- endcapture -%}
   {% include dialog-close.html label=photo_close_label autofocus=true %}
   <figure>
-    <img id="pf-lb-img" alt="">
-    <figcaption class="pf-lb__controls">
-      <button class="pf-lb__step" type="button" data-pf-lb-prev aria-label="{% if portfolio_zh %}上一张照片{% else %}Previous photo{% endif %}">{% include ui-icon.html name='arrow-left' %}</button>
-      <span id="pf-lb-cap" aria-live="polite" aria-atomic="true"></span>
-      <button class="pf-lb__step" type="button" data-pf-lb-next aria-label="{% if portfolio_zh %}下一张照片{% else %}Next photo{% endif %}">{% include ui-icon.html name='arrow-left' %}</button>
+    <img id="pf-lightbox-image" alt="">
+    <figcaption class="pf-lightbox__controls">
+      <button class="pf-lightbox__step" type="button" data-pf-prev aria-label="{% if portfolio_lang == 'zh' %}上一张照片{% else %}Previous photo{% endif %}">{% include ui-icon.html name='arrow-left' %}</button>
+      <span data-pf-caption aria-live="polite" aria-atomic="true"></span>
+      <button class="pf-lightbox__step" type="button" data-pf-next aria-label="{% if portfolio_lang == 'zh' %}下一张照片{% else %}Next photo{% endif %}">{% include ui-icon.html name='arrow-left' %}</button>
     </figcaption>
   </figure>
 </dialog>
 
 <script type="module">
-  const dialog = document.getElementById('pf-lb');
-  const image = document.getElementById('pf-lb-img');
-  const caption = document.getElementById('pf-lb-cap');
-  const photos = [...document.querySelectorAll('[data-pf-photo]')];
-  if (photos.length && typeof dialog.showModal === 'function') {
-    let opener;
-    let activeIndex;
+  const yearSelect = document.querySelector('[data-pf-year]');
+  const tiles = [...document.querySelectorAll('[data-pf-tile]')];
+  const years = [...new Set(tiles.map(tile => tile.dataset.year).filter(Boolean))].sort().reverse();
+  if (years.length) {
+    for (const year of years) yearSelect.add(new Option(year, year));
+    yearSelect.closest('[data-pf-filter]').hidden = false;
+    yearSelect.addEventListener('change', () => {
+      const year = yearSelect.value;
+      for (const tile of tiles) tile.hidden = year !== 'all' && tile.dataset.year !== year;
+      document.querySelector('[data-pf-count]').textContent = tiles.filter(tile => !tile.hidden).length;
+    });
+  }
 
-    function showPhoto(index) {
-      activeIndex = (index + photos.length) % photos.length;
-      const link = photos[activeIndex];
-      const thumb = link.querySelector('img');
-      image.width = Number(thumb.getAttribute('width'));
-      image.height = Number(thumb.getAttribute('height'));
-      image.alt = thumb.alt;
+  const dialog = document.getElementById('pf-lightbox');
+  if (typeof dialog.showModal === 'function') {
+    const image = document.getElementById('pf-lightbox-image');
+    const caption = dialog.querySelector('[data-pf-caption]');
+    const prev = dialog.querySelector('[data-pf-prev]');
+    const next = dialog.querySelector('[data-pf-next]');
+    const feature = document.querySelector('[data-pf-feature] [data-pf-photo]');
+    const photos = [...document.querySelectorAll('[data-pf-photo]')];
+    let opener;
+    let sequence;
+    let index;
+
+    function showPhoto(position) {
+      index = (position + sequence.length) % sequence.length;
+      const link = sequence[index];
+      image.width = Number(link.dataset.fullWidth);
+      image.height = Number(link.dataset.fullHeight);
+      image.alt = link.querySelector('img').alt;
       image.src = link.href;
-      caption.textContent = `${activeIndex + 1} / ${photos.length}`;
+      caption.textContent = `${index + 1} / ${sequence.length}`;
     }
 
-    photos.forEach((link, index) => {
-      link.addEventListener('click', (event) => {
+    for (const link of photos) {
+      link.addEventListener('click', event => {
         if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
         opener = link;
-        showPhoto(index);
+        sequence = yearSelect.value === 'all' ? photos : link === feature ? [feature] :
+          photos.filter(photo => photo !== feature && !photo.closest('[data-pf-tile]').hidden);
+        prev.disabled = next.disabled = sequence.length < 2;
+        showPhoto(sequence.indexOf(link));
         dialog.showModal();
+        document.body.classList.add('no-scroll');
       });
-    });
-    dialog.addEventListener('keydown', (event) => {
+    }
+    prev.addEventListener('click', () => showPhoto(index - 1));
+    next.addEventListener('click', () => showPhoto(index + 1));
+    dialog.addEventListener('keydown', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
       event.preventDefault();
-      showPhoto(activeIndex + (event.key === 'ArrowLeft' ? -1 : 1));
+      showPhoto(index + (event.key === 'ArrowLeft' ? -1 : 1));
     });
-    dialog.querySelector('[data-pf-lb-prev]').addEventListener('click', () => showPhoto(activeIndex - 1));
-    dialog.querySelector('[data-pf-lb-next]').addEventListener('click', () => showPhoto(activeIndex + 1));
-    dialog.addEventListener('close', () => opener?.focus({ preventScroll: true }));
+    dialog.addEventListener('close', () => {
+      document.body.classList.remove('no-scroll');
+      image.removeAttribute('src');
+      opener?.focus({ preventScroll: true });
+    });
   }
 </script>

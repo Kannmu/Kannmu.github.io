@@ -1,17 +1,5048 @@
 [
-  {"name":"Bg_0", "id":"bg-0", "width":638, "height":480, "alt":{"en":"A small waterfall between mossy boulders", "zh":"溪水在覆有青苔的巨石间跌落"}},
-  {"name":"Bg_1", "id":"bg-1", "width":655, "height":480, "alt":{"en":"White water rushing over rounded stones", "zh":"白色水流冲过圆润的溪石"}},
-  {"name":"Bg_3", "id":"bg-3", "width":626, "height":480, "alt":{"en":"Stone posts standing in a shaded rocky stream", "zh":"阴凉的石间溪流中立着石柱"}},
-  {"name":"Bg_4", "id":"bg-4", "width":759, "height":480, "alt":{"en":"Jagged ridges and their reflection in dark water", "zh":"锯齿状山脊与深色水面上的倒影"}},
-  {"name":"Bg (5)", "id":"bg-5", "width":744, "height":480, "alt":{"en":"Hands petting an orange cat on a bench", "zh":"几只手在抚摸长椅上的橘猫"}},
-  {"name":"Bg (10)", "id":"bg-10", "width":685, "height":480, "alt":{"en":"A silhouetted figure on a ridge under an orange sky", "zh":"橙红色天空下，山脊上站着一个人影"}},
-  {"name":"Bg (11)", "id":"bg-11", "width":672, "height":480, "alt":{"en":"A tower crane against a partly cloudy sky", "zh":"云层间的塔式起重机"}},
-  {"name":"Bg (12)", "id":"bg-12", "width":854, "height":456, "alt":{"en":"Wind turbines lining a mountain ridge in golden light", "zh":"金色光线下，风力发电机沿山脊排列"}},
-  {"name":"Bg(14)", "id":"bg-14", "width":719, "height":480, "alt":{"en":"Clusters of orange flowers among dark green leaves", "zh":"深绿叶丛中成簇的橙色花朵"}},
-  {"name":"Bg (15)", "id":"bg-15", "width":689, "height":480, "alt":{"en":"A white lotus with a yellow center", "zh":"花心呈黄色的一朵白荷"}},
-  {"name":"Bg(17)", "id":"bg-17", "width":582, "height":480, "alt":{"en":"A small tower at the top of a grassy hill", "zh":"长满青草的山坡顶上立着一座小塔"}},
-  {"name":"DSC_1925", "id":"dsc-1925", "width":594, "height":480, "alt":{"en":"Rows of empty pale-yellow seats", "zh":"一排排浅黄色空座椅"}},
-  {"name":"Bg (6)", "id":"bg-6", "width":709, "height":480, "alt":{"en":"Stacks of flat stones on a gravel bank", "zh":"碎石滩上一座座扁石堆"}},
-  {"name":"Bg (7)", "id":"bg-7", "width":719, "height":480, "alt":{"en":"Shallow water flowing around angular stones", "zh":"浅水从有棱角的石块间流过"}},
-  {"name":"Bg (9)", "id":"bg-9", "width":673, "height":480, "alt":{"en":"Framed calligraphy on a red wall beside a dark silhouette", "zh":"红墙上的装裱书法，旁边有深色剪影"}}
+  {
+    "id": "bg-0",
+    "year": 2023,
+    "alt": {
+      "en": "A small waterfall between mossy boulders",
+      "zh": "溪水在覆有青苔的巨石间跌落"
+    },
+    "full": {
+      "path": "/photos/7f906bc1fe8727ebd5b0ea04e662ee34e89971390b204be60bfd8d351c59f993.webp",
+      "width": 2400,
+      "height": 1808
+    },
+    "thumb": {
+      "path": "/photos/dfba39324ffda2c8fb16e1ee622caac867effc090a49811cf03aa8fa68c2c5b4.webp",
+      "width": 720,
+      "height": 542
+    }
+  },
+  {
+    "id": "bg-1",
+    "year": 2023,
+    "alt": {
+      "en": "White water rushing over rounded stones",
+      "zh": "白色水流冲过圆润的溪石"
+    },
+    "full": {
+      "path": "/photos/0e6e2d29cb683b68e0c145c03e50799f5a97423dda8e6c2a7d9b94c972eda19b.webp",
+      "width": 2400,
+      "height": 1757
+    },
+    "thumb": {
+      "path": "/photos/6d46543851a18badf41e47bbc56e8ac494301d653515890d1672e938514c76f3.webp",
+      "width": 720,
+      "height": 527
+    }
+  },
+  {
+    "id": "bg-3",
+    "year": 2023,
+    "alt": {
+      "en": "Stone posts standing in a shaded rocky stream",
+      "zh": "阴凉的石间溪流中立着石柱"
+    },
+    "full": {
+      "path": "/photos/bc82a008d4b020aa6aa8558fe2ce5cb2c7c8ae7e5c315d39cb41244914826009.webp",
+      "width": 2400,
+      "height": 1839
+    },
+    "thumb": {
+      "path": "/photos/360f8c6e023b43c0aa3c301ba70037c3b353650111c88d2a78a92b9077aecf99.webp",
+      "width": 720,
+      "height": 552
+    }
+  },
+  {
+    "id": "bg-4",
+    "year": 2023,
+    "alt": {
+      "en": "Jagged ridges and their reflection in dark water",
+      "zh": "锯齿状山脊与深色水面上的倒影"
+    },
+    "full": {
+      "path": "/photos/1fd2b925dce58ee708fab0908b11e2ace0075d7c1dff6c3787a9526000f5e815.webp",
+      "width": 2400,
+      "height": 1516
+    },
+    "thumb": {
+      "path": "/photos/68e9edcda1db40cdc35d974711284e6c85ecbaca6630f9ddf5390c61eedbfe51.webp",
+      "width": 720,
+      "height": 455
+    }
+  },
+  {
+    "id": "bg-5",
+    "year": 2023,
+    "alt": {
+      "en": "Hands petting an orange cat on a bench",
+      "zh": "几只手在抚摸长椅上的橘猫"
+    },
+    "full": {
+      "path": "/photos/74e07a346563544f19314ea319867d297e7bbb73a8a2f0f188d573dd2825136e.webp",
+      "width": 2400,
+      "height": 1549
+    },
+    "thumb": {
+      "path": "/photos/b71eabd75bccb9787385be0218b5e45bd35c56132a0a6c85ca88fb0bef5b956e.webp",
+      "width": 720,
+      "height": 465
+    }
+  },
+  {
+    "id": "bg-10",
+    "year": 2023,
+    "alt": {
+      "en": "A silhouetted figure on a ridge under an orange sky",
+      "zh": "橙红色天空下，山脊上站着一个人影"
+    },
+    "full": {
+      "path": "/photos/08d2d1b77f670f7dbeff9b60363fbe64cdffa172045a15a435814aedbd7606d2.webp",
+      "width": 2400,
+      "height": 1682
+    },
+    "thumb": {
+      "path": "/photos/d068f22d57ac02ebfb0a803ae5b323fdecb6256e95d8aa6b627914cdacd96c78.webp",
+      "width": 720,
+      "height": 505
+    }
+  },
+  {
+    "id": "bg-11",
+    "year": 2023,
+    "alt": {
+      "en": "A tower crane against a partly cloudy sky",
+      "zh": "云层间的塔式起重机"
+    },
+    "full": {
+      "path": "/photos/6c4dce3a2efadafc6f779e1df11364de0435a33061d47bf43c6544d28cf56507.webp",
+      "width": 2400,
+      "height": 1714
+    },
+    "thumb": {
+      "path": "/photos/512d095958038389b1724971cdbec56d2210485a24699f9017efd9f246d55907.webp",
+      "width": 720,
+      "height": 514
+    }
+  },
+  {
+    "id": "bg-12",
+    "year": 2023,
+    "alt": {
+      "en": "Wind turbines lining a mountain ridge in golden light",
+      "zh": "金色光线下，风力发电机沿山脊排列"
+    },
+    "full": {
+      "path": "/photos/d94eb1471cd05114b57140078b3be0d87b46b6a69e6f2303008e046d7081a88b.webp",
+      "width": 2400,
+      "height": 1282
+    },
+    "thumb": {
+      "path": "/photos/b4103e3da03d73c7a9020557c2a8c05f4f9190d2f5c7096c6afbea483eb73361.webp",
+      "width": 720,
+      "height": 385
+    }
+  },
+  {
+    "id": "bg-14",
+    "year": 2023,
+    "alt": {
+      "en": "Clusters of orange flowers among dark green leaves",
+      "zh": "深绿叶丛中成簇的橙色花朵"
+    },
+    "full": {
+      "path": "/photos/6533a90e705d9db4f3410ba2a6665d522162bf49af96cbc0d8f1db782d9a5c31.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/0c54d4f857552de85e5bec43ea7b6e26b8008a353d91a63f2a14b698fe12c5dd.webp",
+      "width": 720,
+      "height": 481
+    }
+  },
+  {
+    "id": "bg-15",
+    "year": 2023,
+    "alt": {
+      "en": "A white lotus with a yellow center",
+      "zh": "花心呈黄色的一朵白荷"
+    },
+    "full": {
+      "path": "/photos/4ff80ed24baf28b2786776a0002bba39c579ee9f7b30bb2110ae5330b581e5b7.webp",
+      "width": 2400,
+      "height": 1671
+    },
+    "thumb": {
+      "path": "/photos/d7d8f87b8e4cafbb736b7db202ffa02e19ccbf4ae0793bbe44837066f2a6f135.webp",
+      "width": 720,
+      "height": 501
+    }
+  },
+  {
+    "id": "bg-17",
+    "alt": {
+      "en": "A small tower at the top of a grassy hill",
+      "zh": "长满青草的山坡顶上立着一座小塔"
+    },
+    "full": {
+      "path": "/photos/5211db266b85cbe578fb6e140ca174f074ee1a6546b6cc96fb30ecb61960908c.webp",
+      "width": 582,
+      "height": 480
+    },
+    "thumb": {
+      "path": "/photos/5211db266b85cbe578fb6e140ca174f074ee1a6546b6cc96fb30ecb61960908c.webp",
+      "width": 582,
+      "height": 480
+    }
+  },
+  {
+    "id": "dsc-1925",
+    "alt": {
+      "en": "Rows of empty pale-yellow seats",
+      "zh": "一排排浅黄色空座椅"
+    },
+    "full": {
+      "path": "/photos/30e5ac3c564f6c54084bde5cbb9db04bfdce2dc8fe8ac5c79f122cb5d427b11d.webp",
+      "width": 2400,
+      "height": 1940
+    },
+    "thumb": {
+      "path": "/photos/77ab067c0fa1139187bad5ee9dbbf10af73ee5785caa3a93cea97799d32765d1.webp",
+      "width": 720,
+      "height": 582
+    }
+  },
+  {
+    "id": "bg-6",
+    "year": 2023,
+    "alt": {
+      "en": "Stacks of flat stones on a gravel bank",
+      "zh": "碎石滩上一座座扁石堆"
+    },
+    "full": {
+      "path": "/photos/0b29d247b5dc7b3ee8cc39f9b7214f7b198e4744489e5f79df05955aad7e57a0.webp",
+      "width": 2400,
+      "height": 1623
+    },
+    "thumb": {
+      "path": "/photos/4f15fcf11d200a2393f4a005c028d40e20a4da06fb3f0fdfa0738f3d1d24dc6f.webp",
+      "width": 720,
+      "height": 487
+    }
+  },
+  {
+    "id": "bg-7",
+    "year": 2023,
+    "alt": {
+      "en": "Shallow water flowing around angular stones",
+      "zh": "浅水从有棱角的石块间流过"
+    },
+    "full": {
+      "path": "/photos/1a0f3a1adff3454186d52972ad87e4867780c94f1dd03c615bd18a02064f7e15.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/c8852dd3da0afa6c106882edd013e8e7a1ff05884f86af53e694abc8aa3cc199.webp",
+      "width": 720,
+      "height": 481
+    }
+  },
+  {
+    "id": "bg-9",
+    "year": 2023,
+    "alt": {
+      "en": "Framed calligraphy on a red wall beside a dark silhouette",
+      "zh": "红墙上的装裱书法，旁边有深色剪影"
+    },
+    "full": {
+      "path": "/photos/097dfe8e7cdb694df49b6c7c145192958299b1f414eabe544ac4c5ef3f9f18ce.webp",
+      "width": 2400,
+      "height": 1711
+    },
+    "thumb": {
+      "path": "/photos/38b3997328d4865070008ad36d329afa5c85ef14ec30717b344b68337da7efa9.webp",
+      "width": 720,
+      "height": 513
+    }
+  },
+  {
+    "id": "photo-001466896de65eaba87fe50fbd25ad1e2c5c77fdf965d5e87464a3d7b526cf12",
+    "year": 2023,
+    "full": {
+      "path": "/photos/4c23b649817987867bced9e9722a331da99ec9f4ee4eb8ad39c6e09605be4650.webp",
+      "width": 2400,
+      "height": 1898
+    },
+    "thumb": {
+      "path": "/photos/848640c363bb28e3e9bfea3da5cd4603e440b4027566a34080f67a1dfa749ba0.webp",
+      "width": 720,
+      "height": 569
+    },
+    "alt": {
+      "en": "Stone figures stand outside a yellow building hung with red lanterns.",
+      "zh": "挂着红灯笼的黄色建筑外立着石像。"
+    }
+  },
+  {
+    "id": "photo-00bb04f672cda4016ea027875fb5313def3b490b0ec0950cfa9400cdae228910",
+    "year": 2023,
+    "full": {
+      "path": "/photos/f23c9e98b043a88ecb1cbb3923b27936cc57f7d29fe31f6e5ab0ed287dde3e85.webp",
+      "width": 2400,
+      "height": 1585
+    },
+    "thumb": {
+      "path": "/photos/0d11386166571777bd44d7da240995b23cca01eb5c3aea5b73e00161c8be23ee.webp",
+      "width": 720,
+      "height": 476
+    },
+    "alt": {
+      "en": "Overlapping tiled eaves frame an ornate triangular gable.",
+      "zh": "错落的瓦檐之间露出一面带装饰的三角山墙。"
+    }
+  },
+  {
+    "id": "photo-028145e2b7d7dc6233220153d6cdb95f43884057dff763537ad26b0b7c7dd27c",
+    "full": {
+      "path": "/photos/7ab9c95cceab38ac3fc5ca113c564b974a3c6e8db132cb6a0cec7da43479560e.webp",
+      "width": 2400,
+      "height": 1630
+    },
+    "thumb": {
+      "path": "/photos/cccce85c3589043c74f0b2fc53897b40e50b5c581a7d0d8b05401c21588f8f60.webp",
+      "width": 720,
+      "height": 489
+    },
+    "alt": {
+      "en": "Two antenna structures rise from a rooftop against a gray sky.",
+      "zh": "灰色天空下，两座天线架立在屋顶上。"
+    }
+  },
+  {
+    "id": "photo-02c7b35fcd2dac8cfab87c81d135a45fcb5cc915896d757286d52ce80ca27644",
+    "year": 2023,
+    "full": {
+      "path": "/photos/bd2879c814c573287a706c332aa357cb08d2a6c680175e758f6f64a88e81310e.webp",
+      "width": 1793,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/92b8dbf4796f770d201a0d83f7301f45e0b4321826cd9fbc82932c60e8916bb7.webp",
+      "width": 538,
+      "height": 720
+    },
+    "alt": {
+      "en": "A pink illuminated heart hangs high between buildings at night.",
+      "zh": "夜色中，一颗发光的粉色爱心高悬在两栋楼之间。"
+    }
+  },
+  {
+    "id": "photo-0359991de71c0868546cd90e3cb26d0d5604a17a1ac71dcd85de7ee693aff6e5",
+    "year": 2023,
+    "full": {
+      "path": "/photos/9aad3ae1a95403e41c63cc793662028847e0ed2608dd275bfe7bdb4031768d61.webp",
+      "width": 2400,
+      "height": 1640
+    },
+    "thumb": {
+      "path": "/photos/fbfd7a34d762c0f506f5dd91035422e26fca9999f83acd28f33ce8b7ebd48692.webp",
+      "width": 720,
+      "height": 492
+    },
+    "alt": {
+      "en": "Stone figures line a shallow stepped channel leading to arches.",
+      "zh": "浅浅的阶梯水道通向拱门，两旁排列着石像。"
+    }
+  },
+  {
+    "id": "photo-042c67fff5bb13583a08e35c8dbb6b908de3bfc2f7ebf1f9622b4b4c36770e91",
+    "year": 2023,
+    "full": {
+      "path": "/photos/c1fa3344bc87001360e872fd149519844746fb6e0a6246ef8d1fdfe366a2bdec.webp",
+      "width": 2400,
+      "height": 1739
+    },
+    "thumb": {
+      "path": "/photos/6ec427e77aef9deb77ae626cd6382f9685ce7f91a43f1b554e200d178843fed8.webp",
+      "width": 720,
+      "height": 522
+    },
+    "alt": {
+      "en": "A row of weathered stone figures stands among trees.",
+      "zh": "一排风化的石像立在树林中。"
+    }
+  },
+  {
+    "id": "photo-04c8ad0dd76fb551930ba74d63480ae2e98243e063ac83b25f64b8307e4ee6eb",
+    "year": 2023,
+    "full": {
+      "path": "/photos/55d3576e2380d6ed79032f8de61835cbd59793815c7601776ceb4beac43b4ba8.webp",
+      "width": 1565,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/e4ab177cb1e99d033f4737234532e8082bf9c46ae0cdc5b8cd24af8961f3a774.webp",
+      "width": 469,
+      "height": 720
+    },
+    "alt": {
+      "en": "A tree with drooping branches stands at the edge of a pond.",
+      "zh": "枝条低垂的树立在池塘边。"
+    }
+  },
+  {
+    "id": "photo-056a67c44672947696937f45e1d35f2eac7b584d10667289e96d2c993c131ebb",
+    "year": 2023,
+    "full": {
+      "path": "/photos/03d25249fe61de71f3c190864fd0c512a82f3015e5556b51ee7560e09ef11177.webp",
+      "width": 2400,
+      "height": 1740
+    },
+    "thumb": {
+      "path": "/photos/ab0ec6d22be2a4bfb482b540134e48e9f2193f92f314ba8641db31bdf8c36512.webp",
+      "width": 720,
+      "height": 522
+    },
+    "alt": {
+      "en": "Carved wooden details project from a dark paneled wall.",
+      "zh": "木雕构件从深色木板墙上凸出。"
+    }
+  },
+  {
+    "id": "photo-05efce14cb7d9366353d39c5a914a6409c60410b2c6aabd9c887100f01ab3144",
+    "year": 2023,
+    "full": {
+      "path": "/photos/b5c6737ba26adbd1c95fcc38d0b15926d2a5c6bd77a5dde596b03de2f283a183.webp",
+      "width": 1615,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/29e60b3cf07ae7fe0e907301efb3740753c228f00d5136d1b95844f4c93ac4a0.webp",
+      "width": 484,
+      "height": 720
+    },
+    "alt": {
+      "en": "Pale square tiles bend around a rounded architectural opening.",
+      "zh": "浅色方砖沿着圆弧形的建筑开口弯曲铺开。"
+    }
+  },
+  {
+    "id": "photo-08f611b8a1018b31eb5142c4d5c81c720434878c916ef2800dae6c96e5e1d71b",
+    "year": 2023,
+    "full": {
+      "path": "/photos/3289f386309d684e9914295d2025abb7c4d28724c3f27dd02667a4511a8a76d9.webp",
+      "width": 2400,
+      "height": 1563
+    },
+    "thumb": {
+      "path": "/photos/2abf9d24f67c3ddfeb1cef1019ed4edc257b0f8eaf3e7ba6575740a058a7bd72.webp",
+      "width": 720,
+      "height": 469
+    },
+    "alt": {
+      "en": "Bright storefront signs cover the façade in many colors.",
+      "zh": "五颜六色的亮招牌布满楼面。"
+    }
+  },
+  {
+    "id": "photo-0941aeffd6b47cd07a28274000a47786ddb6affff794d3d1303dffda742c4884",
+    "full": {
+      "path": "/photos/93c7476083faeedbed41a9bb8f4855a5310cf46fb509bdd8e7612d1d7727eb9d.webp",
+      "width": 2400,
+      "height": 1634
+    },
+    "thumb": {
+      "path": "/photos/b5b2fbf6789b49661bea3272ede68795448d1a91bf38ca5c129a3d32b76246be.webp",
+      "width": 720,
+      "height": 490
+    },
+    "alt": {
+      "en": "White bands curve around the blue glass corner of a building.",
+      "zh": "白色层带沿着蓝色玻璃楼角弯转。"
+    }
+  },
+  {
+    "id": "photo-0945219cbe68bcb56cc8bd7b60fc85a1afb6254db9ab44e95cf088584a831ebf",
+    "year": 2023,
+    "full": {
+      "path": "/photos/656ad32b4259ff441d84a63c821f8f00f07c7cfca0c3dc19fe1df51aaa8cef29.webp",
+      "width": 2400,
+      "height": 1668
+    },
+    "thumb": {
+      "path": "/photos/7586a42a289ac73355deeabf67aaf0fc55a7f7266c37f2e94a735770d694452d.webp",
+      "width": 720,
+      "height": 500
+    },
+    "alt": {
+      "en": "Power lines cross above two bright roofs in a wide view of frosty hills.",
+      "zh": "宽阔的霜白山坡上，两处亮色屋顶上方横过电线。"
+    }
+  },
+  {
+    "id": "photo-0a1b603b83290b09ad32cfef161a3642ccc0f8cdbc4ce61cc5a733143bc6d40c",
+    "year": 2023,
+    "full": {
+      "path": "/photos/2d89b1e21bab7b93cc4ba7c8b4ce66bb1556d546cf0c5f19e267269db8064244.webp",
+      "width": 2400,
+      "height": 1541
+    },
+    "thumb": {
+      "path": "/photos/1ed7cc6177fd5ab7a2773cf0829b5950c37ebc5aa957745b8fb556ead70a0f3a.webp",
+      "width": 720,
+      "height": 462
+    },
+    "alt": {
+      "en": "Trees and low roofs reflect in a still pond.",
+      "zh": "树木和低矮屋顶倒映在平静的池塘里。"
+    }
+  },
+  {
+    "id": "photo-0a9dbcad2833599a286fcf9957195a8cbf0bb87f9bb54dea442938f0334cd903",
+    "year": 2023,
+    "full": {
+      "path": "/photos/135b7318150c974671dbd5b8b61707935cf9e3509e5f1516f6ae4ffb06d9e370.webp",
+      "width": 2400,
+      "height": 1706
+    },
+    "thumb": {
+      "path": "/photos/9133e98156972e18b4dce01c34bd781e2a5f93543c4bad420b204e83fd0ca2db.webp",
+      "width": 720,
+      "height": 512
+    },
+    "alt": {
+      "en": "Two black swans rest by the edge of still water.",
+      "zh": "两只黑天鹅在平静的水边停歇。"
+    }
+  },
+  {
+    "id": "photo-0bdb01c38cfacddfd52470e84b4400448c986b873cc1d96de21f8170679e19eb",
+    "year": 2023,
+    "full": {
+      "path": "/photos/b1efae9084dfbbacd3a14d426ac4c19d870a5aa3cc44a56619fc0864406f8960.webp",
+      "width": 1602,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/de552870174fdbb8200573b4032d42e7aac730e7fa446fba13194934826b447d.webp",
+      "width": 481,
+      "height": 720
+    },
+    "alt": {
+      "en": "A person walks beside a bright yellow wall under leafy branches.",
+      "zh": "一个人从绿枝荫下的亮黄色墙边走过。"
+    }
+  },
+  {
+    "id": "photo-0c02078562a47d59cf8bd8c303aaf5f3574b392a3c12b461e3dba414d97b2aa3",
+    "year": 2023,
+    "full": {
+      "path": "/photos/f0a51e6d8cba77c00559e0d2392aba0d94db844f1f9407bd45da59bf8112d13f.webp",
+      "width": 2400,
+      "height": 1827
+    },
+    "thumb": {
+      "path": "/photos/4f81ee4b91007c53c5cf369b48904f37a96fc3364f93181e3b637ebb31de997d.webp",
+      "width": 720,
+      "height": 548
+    },
+    "alt": {
+      "en": "Two oversized cartoon figures tower over a crowd and city buildings.",
+      "zh": "两座巨大的卡通雕塑高过人群，背后是城市楼群。"
+    }
+  },
+  {
+    "id": "photo-0e135a54295f4d0be7504b8790cff13b4bd90e85d3d0c344072d962cdd570e3e",
+    "year": 2023,
+    "full": {
+      "path": "/photos/e742962648e262b5ecb124c2d3d9aef061014509f61e2057bcc1c316e036204e.webp",
+      "width": 1932,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/e09a78619e0b4d8cdce40e430e5d0ad9376122900dd67da0388a2ed9907c8e37.webp",
+      "width": 579,
+      "height": 720
+    },
+    "alt": {
+      "en": "Illustrated cards and a small translucent object are arranged on display.",
+      "zh": "带插画的卡片和一件半透明小物摆在展台上。"
+    }
+  },
+  {
+    "id": "photo-0e8a950df5f94cc871a980d8835e51d780731f95d3dab8a7fc0bb9b60bf73e98",
+    "full": {
+      "path": "/photos/168b37bb699be31afe11f9ad0013ec003a3636bd8849b43bbd0d4d09699c711e.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/d33c73621661d23af5059b0881cd77f345b1c307b297a3d317b33e71ec441936.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "A large block of rock is wedged between close stone walls.",
+      "zh": "一块大石头卡在两面相近的石壁间。"
+    }
+  },
+  {
+    "id": "photo-138a12fda3a403618c3ae697b0c521b324e11d9c80065bba34fae069a076111f",
+    "year": 2023,
+    "full": {
+      "path": "/photos/eadbbaa62051209ad4dd823e53507926f2066fe322af85ea0964a22ce0feb9f8.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/f83a84c59ad2c90a188e70f7bd7fd119b5864332102fc980ffeffaf8ea8bb5ef.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "A white winged statue raises one hand above its head.",
+      "zh": "白色的带翼雕像举起一只手。"
+    }
+  },
+  {
+    "id": "photo-14fa2438f27c3417e1cb4c7df232ac78696f29384bb73ab52e5c6191b9920e0e",
+    "year": 2023,
+    "full": {
+      "path": "/photos/e31e52c9f77edd1c991a13a14c201fcd1e8ae1e55bf516630413ce5bdb06d742.webp",
+      "width": 2400,
+      "height": 1851
+    },
+    "thumb": {
+      "path": "/photos/6c6d6e69d21c430deccdaef4e8d46b2c68e4d9fc6c495cff585b7198a8cffabb.webp",
+      "width": 720,
+      "height": 555
+    },
+    "alt": {
+      "en": "A line of trees casts shadows over paving and rust-colored leaves.",
+      "zh": "成排的树把影子投在石板路和红褐色落叶上。"
+    }
+  },
+  {
+    "id": "photo-15031c34294682cf50d2dd92b0d645272e877088a695832a28070385468f4830",
+    "year": 2023,
+    "full": {
+      "path": "/photos/47d7c4429f7044f2e2071db698d832dbc882c2d53e0a292e1b6ae1319b3465cd.webp",
+      "width": 2400,
+      "height": 1612
+    },
+    "thumb": {
+      "path": "/photos/0e26888edcbba8d261395b0a21e61fbc8a52402e8e2623822ccb57e81316ed28.webp",
+      "width": 720,
+      "height": 484
+    },
+    "alt": {
+      "en": "A fluffy black-and-white cat sits with its eyes nearly closed.",
+      "zh": "一只毛绒绒的黑白猫眯着眼坐着。"
+    }
+  },
+  {
+    "id": "photo-1534180da90be33240f79d96d4041ff0f45eb5cef0287a9cae089b185387ceec",
+    "year": 2023,
+    "full": {
+      "path": "/photos/03d9308bcc7cb45e1207ac04155df54cb703e1d64bfa0260d40a4029b01eba81.webp",
+      "width": 2400,
+      "height": 1724
+    },
+    "thumb": {
+      "path": "/photos/b830805025696b434ec0fbd919715004974b8d5b3da9357efbd586c43d097726.webp",
+      "width": 720,
+      "height": 517
+    },
+    "alt": {
+      "en": "A white sports car is parked beside metal railings.",
+      "zh": "一辆白色跑车停在金属栏杆旁。"
+    }
+  },
+  {
+    "id": "photo-165d5fc8c6cf3f72bea8af9074e4be875e23a8f37746621d1c52ffe202d8c20a",
+    "year": 2023,
+    "full": {
+      "path": "/photos/b5ff618bd4e15b1222f7c3bb53a4dfc158516e7fc01f8678ab2b167e2226e9a7.webp",
+      "width": 1610,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/c97b2c4f39a56d362b000b60fc2af79d9dfbc5bf8c37685bc084522e2c188d1a.webp",
+      "width": 483,
+      "height": 720
+    },
+    "alt": {
+      "en": "A fan of sparks sprays upward in the darkness.",
+      "zh": "火花在黑暗中呈扇形向上飞溅。"
+    }
+  },
+  {
+    "id": "photo-17a388373f464a4d9605ac402c71508a6127c40fff6faa882ba4f91e33999276",
+    "year": 2023,
+    "full": {
+      "path": "/photos/11c33e72f3fdc2e7a6461d20e23a653115595b1ac6e041239efe5d71fd6dec5e.webp",
+      "width": 2400,
+      "height": 1797
+    },
+    "thumb": {
+      "path": "/photos/37abca7be56679292f51ad16bbda14f6e068c95fe701e8adca4a77047f6431fe.webp",
+      "width": 720,
+      "height": 539
+    },
+    "alt": {
+      "en": "A wind turbine rises beyond three brick stacks.",
+      "zh": "一台风力发电机立在三座砖砌烟囱后方。"
+    }
+  },
+  {
+    "id": "photo-19ccb7d6c1ce0429e2ae09de1de00fd5d6e52b9eee922c39b94331e6f5a8e539",
+    "year": 2023,
+    "full": {
+      "path": "/photos/51810a187f37d0b85c6a3a3abc66af638fd87459c4b0bd94aeef0bfed5d76461.webp",
+      "width": 2400,
+      "height": 1548
+    },
+    "thumb": {
+      "path": "/photos/b5313a34537a833f7725057b533f64c2e535f939df84427ad2cbc5c606d609ec.webp",
+      "width": 720,
+      "height": 464
+    },
+    "alt": {
+      "en": "A crowd gathers beneath trees in a shaded outdoor space.",
+      "zh": "人们聚在树荫下的一片露天空地上。"
+    }
+  },
+  {
+    "id": "photo-1b4f58365ce9e80db465fabe4ef435e11a81ec9e14059e40075bfabd478c6905",
+    "year": 2023,
+    "full": {
+      "path": "/photos/ba467c29b5c1b744d1d173a53d0983acf054b3f825f7915150736680d5f0084f.webp",
+      "width": 2400,
+      "height": 1571
+    },
+    "thumb": {
+      "path": "/photos/8c808d4722639d3d153651f50bde8276f94501bc845a7694707abe055e49d07b.webp",
+      "width": 720,
+      "height": 471
+    },
+    "alt": {
+      "en": "Pale purple daisylike flowers lean into a patch of light.",
+      "zh": "淡紫色小菊般的花朵斜向一片光亮。"
+    }
+  },
+  {
+    "id": "photo-1b918d97b1e3c259641977b445c864836d165b8908619bf31047cc8990a71c50",
+    "year": 2023,
+    "full": {
+      "path": "/photos/669ea15f1ba24286a4e7171b2c18df94795d39b01e92aeda5af20e17b0807595.webp",
+      "width": 2400,
+      "height": 1799
+    },
+    "thumb": {
+      "path": "/photos/9a9efabb06c87866b68f666cc2fd82b552c1d1625a79794e5cdd993aaccf2ebd.webp",
+      "width": 720,
+      "height": 540
+    },
+    "alt": {
+      "en": "Snow coats a tangle of branches behind a blurred foreground branch.",
+      "zh": "模糊的前景树枝后，交错的枝条覆着白雪。"
+    }
+  },
+  {
+    "id": "photo-1b93fd60de2c9c54d15a9ca486cc72e0302d3857f5d95b173e55eef48bcc1e8f",
+    "year": 2023,
+    "full": {
+      "path": "/photos/9513e6506e4db404ba96d5dc0179556d2d0443a840311312864f9d5773e579ef.webp",
+      "width": 2400,
+      "height": 1572
+    },
+    "thumb": {
+      "path": "/photos/c099537268ca5a0477f124935e9e52699fcd513eb985d6c1e70f99b068c48895.webp",
+      "width": 720,
+      "height": 472
+    },
+    "alt": {
+      "en": "Upturned tiled eaves rise between rounded green trees.",
+      "zh": "上翘的瓦檐从两侧圆润的绿树间露出。"
+    }
+  },
+  {
+    "id": "photo-1cf9de90dd0f78b5a7e7a0d6d7b745151f4d0915db648fda225f04cf5004885f",
+    "year": 2023,
+    "full": {
+      "path": "/photos/4a6deb3e53f7bfaf48a80b8b1ad356c3d4fe4248cc66e7239f6535a86d0cafcf.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/d4f00b09c130f1a34bb64193c843fc7de8ad66f09e98fe535e169be41aa15c9b.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "A broad tree stump spreads weathered roots across mossy ground.",
+      "zh": "粗大的树桩把风化的根伸向长满苔藓的地面。"
+    }
+  },
+  {
+    "id": "photo-1e7eee74fd3c10d545ed0865b89a019b4494dc00033f0ec4a9dd9a9049cae525",
+    "year": 2023,
+    "full": {
+      "path": "/photos/e10e5af7fb6f5093e466c15ab96af3ef183d60135c3ebc60518a902a2b0d96a8.webp",
+      "width": 2400,
+      "height": 1590
+    },
+    "thumb": {
+      "path": "/photos/68c9972061d6df2c3869c5fb3b86ec2a9b4c56bb1eb4bff64125386cdd744837.webp",
+      "width": 720,
+      "height": 477
+    },
+    "alt": {
+      "en": "Orange and pink clouds stretch above layered blue hills.",
+      "zh": "橙粉色云层在层叠的蓝色山峦上方延伸。"
+    }
+  },
+  {
+    "id": "photo-1f33d2987d7749002ed144bb9c9a64cfab4b3b4269251e6aedc02cbc27eab883",
+    "year": 2023,
+    "full": {
+      "path": "/photos/13d56e3c27bffc99f6682a1fd8749586cebadeb8c1cc7a52c55d0f20bc9019e7.webp",
+      "width": 2400,
+      "height": 2018
+    },
+    "thumb": {
+      "path": "/photos/d8ca6b623f6b4baeedb250b8ed85c8ce3ae2d7fa97c20ca705512d0b96f218f6.webp",
+      "width": 720,
+      "height": 605
+    },
+    "alt": {
+      "en": "A long colonnade curves around greenery beyond a dark railing.",
+      "zh": "深色栏杆外，长长的柱廊绕着绿植弯去。"
+    }
+  },
+  {
+    "id": "photo-206cc841cf8ef2b2799581a9c8b16657eba77129ac75ecdb1f9752c69409b09d",
+    "year": 2023,
+    "full": {
+      "path": "/photos/64231efae3ccedb5345f4b1ac4fcd95cf257d3ef839918a0aee587188843013d.webp",
+      "width": 2400,
+      "height": 1702
+    },
+    "thumb": {
+      "path": "/photos/d9bfdbaf4e50355c905764a263a02544b457902365896c4697ea332be53542f7.webp",
+      "width": 720,
+      "height": 511
+    },
+    "alt": {
+      "en": "Green pods lie on a blue plate beside dark chopsticks.",
+      "zh": "蓝色盘子里放着绿色豆荚，旁边搁着深色筷子。"
+    }
+  },
+  {
+    "id": "photo-20923a12344fac4ebfb69153149a344e190cf2ea8b3b953ab6e7e94166ed2774",
+    "full": {
+      "path": "/photos/b20a3d09eeea3305ffe1edef20f996fd1dccf8df26dc84d76ba9542d7df237c6.webp",
+      "width": 2400,
+      "height": 1645
+    },
+    "thumb": {
+      "path": "/photos/ac1dae73d283850b07f35dbba0be7a5a75736f14ce1ee4d2ceca522186973c38.webp",
+      "width": 720,
+      "height": 494
+    },
+    "alt": {
+      "en": "A geometric concrete wall stands behind a line of orange flowers.",
+      "zh": "一排橙花后方立着一堵几何图案的混凝土墙。"
+    }
+  },
+  {
+    "id": "photo-20f1c88734ba099049481c3879bb69f8844930726989e93ead8f62d233eafa8e",
+    "year": 2023,
+    "full": {
+      "path": "/photos/dbd648dece77979c7de1a909c873ed327cd9ded1a90d562f0a274eba66b414ec.webp",
+      "width": 2400,
+      "height": 1609
+    },
+    "thumb": {
+      "path": "/photos/7a32d3b963a5a6ece36d9056daefc8914378c808ca861f43dfce869e7841645e.webp",
+      "width": 720,
+      "height": 483
+    },
+    "alt": {
+      "en": "The sun hangs above hazy ridges and dark utility poles.",
+      "zh": "太阳悬在朦胧山脊和深色电线杆上方。"
+    }
+  },
+  {
+    "id": "photo-2355fb8c40e5ea2046c297e86d0921b98071ff9c04331438dab284fd0bbb841e",
+    "year": 2023,
+    "full": {
+      "path": "/photos/c9e9c76674582532f0bdf2d53c69ad64ba2d9b6d47f8f96cabbbabf6fd34d6c6.webp",
+      "width": 2400,
+      "height": 1780
+    },
+    "thumb": {
+      "path": "/photos/05edf7248c38ccac42156c3f45e814d1b98ba29aca46ec53b517b590ea7d268e.webp",
+      "width": 720,
+      "height": 534
+    },
+    "alt": {
+      "en": "A person guides a spinning top across the paving with a cord.",
+      "zh": "一人用绳子在石板地上抽打陀螺。"
+    }
+  },
+  {
+    "id": "photo-236b7e8707a46d44312d1ad02231b114ad1f08c6e38a2662488d485238165b8b",
+    "year": 2022,
+    "full": {
+      "path": "/photos/2dd2eaed038eba27811faf59e0eef33e566ea6e5b92ff9d77035f077aee20329.webp",
+      "width": 2400,
+      "height": 1817
+    },
+    "thumb": {
+      "path": "/photos/a4cabcd9e56ff0b8b65d9bdc10c58806ceaf775d51fea6e5995e6667d901a9b6.webp",
+      "width": 720,
+      "height": 545
+    },
+    "alt": {
+      "en": "Red pepper flecks and pale pieces float in broth in a blue bowl.",
+      "zh": "蓝碗的汤里浮着红色辣椒碎和浅色食材。"
+    }
+  },
+  {
+    "id": "photo-240063e51b3f482ba15f7cb3bda24ebe90c394da8ed53caed96402a7b570e760",
+    "year": 2023,
+    "full": {
+      "path": "/photos/65074bfce8ab7497c9130d3ad20f8a6f83ae3038ee504852ec51b646c8865a77.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/452dcc4c9ea879938afecd061aa60cc66e146b304151f53fac5ed0ce8b0b1b2b.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "Trees frame a tiered tower above a golden tiled roof.",
+      "zh": "两侧树木框住金色瓦顶上方的多层塔。"
+    }
+  },
+  {
+    "id": "photo-277999b2b82dd5c912bf74cd347fd6dad6e91c3e7f5cf1cb2afdd652fcb12777",
+    "full": {
+      "path": "/photos/81aa922ecc1d818db02fc3810849c51c0bfcc27fd0180edd0d43345aebf11646.webp",
+      "width": 1784,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/167faa0bf75dbf99cb21631202a405d22cfdc24d3f42432eea87ea91622fae4b.webp",
+      "width": 535,
+      "height": 720
+    },
+    "alt": {
+      "en": "A quiet road runs straight beneath an arch of green trees.",
+      "zh": "安静的道路在拱形绿荫下笔直延伸。"
+    }
+  },
+  {
+    "id": "photo-288d73c1035b3e3daf16bd4f454c23d3f1250bbd35dc5fc0ff4ae2aadda69bd9",
+    "year": 2023,
+    "full": {
+      "path": "/photos/aad096a40ab0087ed291fd2cd0f09619379777e10769b1ecd6ed1b548aff07fc.webp",
+      "width": 2400,
+      "height": 1637
+    },
+    "thumb": {
+      "path": "/photos/f71b9049f5b9a35babdd909cca8bdafa2bb75c20dfb46d67d4581c980b674ade.webp",
+      "width": 720,
+      "height": 491
+    },
+    "alt": {
+      "en": "A yellow-edged boat rests on dark still water.",
+      "zh": "一艘有黄色船沿的小船停在暗静的水面上。"
+    }
+  },
+  {
+    "id": "photo-29f542a2a407365042a8c81cdbf7ba03933f97085a9858966fad21c48b60263c",
+    "year": 2023,
+    "full": {
+      "path": "/photos/49403b70e94abd66c4c4cbb6bd5b1cce430ef187f3e242270b3237c07685268b.webp",
+      "width": 1602,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/f55a68e8f2b3596e4660d0b1126652290a381bcc9adeaed9da72398cbbeac74d.webp",
+      "width": 481,
+      "height": 720
+    },
+    "alt": {
+      "en": "Leafy branches cast soft shadows across a bright yellow wall.",
+      "zh": "茂密枝叶在亮黄色墙上投下柔和的影子。"
+    }
+  },
+  {
+    "id": "photo-2a288800ff5d7466bf178707127f052854a96e2dca8fee6526d58ad797ad12b0",
+    "year": 2023,
+    "full": {
+      "path": "/photos/0029dafe686199bcc6e8f7f10a8a827af79158983e86f0091d4003bc61251b93.webp",
+      "width": 2400,
+      "height": 1603
+    },
+    "thumb": {
+      "path": "/photos/f0ded92af3cdd89373c15d64685abcc41ee5bcee69dd19275a8e1e212aa70899.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "A brightly lit road cuts between dark apartment blocks.",
+      "zh": "一条明亮的道路穿过昏暗的楼群。"
+    }
+  },
+  {
+    "id": "photo-2a35649e104c9b1dd916ae1a2eb09bf7535c3828a5148c1d7951b994c378dace",
+    "year": 2023,
+    "full": {
+      "path": "/photos/e6b36bfbe742ec12ab4af786608952896914b33f2ff32128cc7baa314e549f73.webp",
+      "width": 2400,
+      "height": 1388
+    },
+    "thumb": {
+      "path": "/photos/1e6d4fefc5a046c57a8b9bfbc1cc6a939e6c36b9355dfe4d70150db9c6dc2dfd.webp",
+      "width": 720,
+      "height": 416
+    },
+    "alt": {
+      "en": "Three tall arches pierce a broad gray brick gateway.",
+      "zh": "宽阔的灰砖门楼上开着三座高拱门。"
+    }
+  },
+  {
+    "id": "photo-2a758b29f2a39c22d96b3e12e77d6d5824e01316786496c2367f5c3fa89815d1",
+    "year": 2023,
+    "full": {
+      "path": "/photos/a2ed38b484e26c5a4962678d823327c55d0dba18ed4f9d07834aad1cef93d96b.webp",
+      "width": 2400,
+      "height": 1638
+    },
+    "thumb": {
+      "path": "/photos/6863d45870ae8d8e8c8f7e600acdcbdec9194302b9af23398690cfcfa0d0da49.webp",
+      "width": 720,
+      "height": 491
+    },
+    "alt": {
+      "en": "Bare vines trace a series of arches receding into the distance.",
+      "zh": "枯藤勾勒出一连串向远处延伸的拱门。"
+    }
+  },
+  {
+    "id": "photo-2e44823baf5af4e3c8a79f6341331ee702cf3401430b87585fa21dc6eaa35c91",
+    "year": 2023,
+    "full": {
+      "path": "/photos/5f430ee9778551d9cdc2b9741a2de3b362dec420984d4323340b6bb5ef76f8ad.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/c0b4f197db6732a0a1ce9a13c9439c7963b66448c1656ba44631fd156baaaae7.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "Faint stars dot a deep blue sky above a purple glow.",
+      "zh": "深蓝的天空点缀着微弱星光，下方泛着紫色光晕。"
+    }
+  },
+  {
+    "id": "photo-2f846a0ec73d9e085a18cff8214a5c4f904884141d2531d25014a4206d8d5ba6",
+    "year": 2023,
+    "full": {
+      "path": "/photos/08c07444f8879187c58d4b17e95555f25e7c10e562e785cce04dc81c24dc567b.webp",
+      "width": 2400,
+      "height": 1521
+    },
+    "thumb": {
+      "path": "/photos/248e5e56ddc4963301565df16f30e21a97aab8c61d227cfceb3e3f29e460702e.webp",
+      "width": 720,
+      "height": 456
+    },
+    "alt": {
+      "en": "Smooth rocks and a tree trunk sit in a shaded green garden.",
+      "zh": "幽暗的绿荫中可见光滑的石头和树干。"
+    }
+  },
+  {
+    "id": "photo-31391d37d5234595b0a657446dc4299e06de9e67546aa2d6bd801512af63aace",
+    "year": 2023,
+    "full": {
+      "path": "/photos/4a36c34c5452a4b432f6390da96ab950187ec6833b530af3516c7d706f01f79e.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/679b1ab22ff2212446347dad068ed899254d6c47de8f136f764f7efdb565dd39.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "A pale ridge rises behind dark conifers under low clouds.",
+      "zh": "低云下，浅色山脊从深色针叶林后升起。"
+    }
+  },
+  {
+    "id": "photo-33733ff80e556ed9b458076fa33198d546c62b637119acbc474dd33c5066a9ac",
+    "year": 2023,
+    "full": {
+      "path": "/photos/f011ce7d0ad1d86bdbd30698da5cd2cb476c5344daea036137d900af1684e490.webp",
+      "width": 2400,
+      "height": 2244
+    },
+    "thumb": {
+      "path": "/photos/243ba8c3422a9bfafe071586fa3014dc206d2d959e12adaed7bfb16880c1b33b.webp",
+      "width": 720,
+      "height": 673
+    },
+    "alt": {
+      "en": "Bands of concrete curve around a tall building with red panels.",
+      "zh": "层层混凝土线条沿着带红色面板的高楼弯曲。"
+    }
+  },
+  {
+    "id": "photo-34a2d157b2b87d0e40979ed9001ebed84b2c5b07aab1f33eb26b6a0ec352c9ea",
+    "year": 2023,
+    "full": {
+      "path": "/photos/ae1a44f1dd45a9ff36277f759cb170197fbc44ee86d7c875d4e04086adeab135.webp",
+      "width": 1569,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/a2d0d91e73543f69070d48bee86cef769b38685639cb23c56fec34af971272bc.webp",
+      "width": 471,
+      "height": 720
+    },
+    "alt": {
+      "en": "A sweeping white roof rises above curved rows of steps.",
+      "zh": "宽阔的白色弧顶悬在弯曲的台阶上方。"
+    }
+  },
+  {
+    "id": "photo-34f75db8cf1c233050bedd71baf8991c346806cf38756ac680aba96a3837b32b",
+    "year": 2023,
+    "full": {
+      "path": "/photos/1f6b8c7b7211cd1016a6e0a8dd541ec0904bf4a0b13ba45ad78fe777f15eb94e.webp",
+      "width": 2400,
+      "height": 1625
+    },
+    "thumb": {
+      "path": "/photos/11ccc78517b958a5c9ff40f20eb698f17edee058cffd18778ce99afa472004fc.webp",
+      "width": 720,
+      "height": 488
+    },
+    "alt": {
+      "en": "A close view of an orange life ring frames a chain and moving water.",
+      "zh": "近处的橙色救生圈框住了铁链和流动的水。"
+    }
+  },
+  {
+    "id": "photo-3537116545b41c67b9c3ca78506bacd25fb5ac8a4b9c07161f70539e0dc72ec8",
+    "year": 2023,
+    "full": {
+      "path": "/photos/904385005bd85dc2256eab7aeb5910daf25edbf60d5497afaf7a92472b53bc87.webp",
+      "width": 2400,
+      "height": 1713
+    },
+    "thumb": {
+      "path": "/photos/28c0a656790d910f20ec6d87e035182b225312e177019d6bbf3a5f40ab6c9a2e.webp",
+      "width": 720,
+      "height": 514
+    },
+    "alt": {
+      "en": "Wooden benches line a paved walkway beside trees.",
+      "zh": "木长椅沿着树旁的铺石小径排开。"
+    }
+  },
+  {
+    "id": "photo-354f1e9145ab0c8ff9381a41d945c22a24559fc6cf3a47121b5dfe490a36344f",
+    "year": 2023,
+    "full": {
+      "path": "/photos/0d2ecda575e3c31c4608c1e4c8273da6a2075fa25ee747202ab203cfb2f9274d.webp",
+      "width": 2400,
+      "height": 1687
+    },
+    "thumb": {
+      "path": "/photos/c402a3aa0fdeff1b689bc4bcd46c233953efafd2860c6bc91442adf7a720b0c9.webp",
+      "width": 720,
+      "height": 506
+    },
+    "alt": {
+      "en": "Sunlight reaches bright grass beneath a row of concrete supports.",
+      "zh": "阳光照亮了一排混凝土支柱下的青草。"
+    }
+  },
+  {
+    "id": "photo-359fe469f14aaeb8342b2c3058ca3164b671a9290494d22279fb9771f347ca46",
+    "year": 2022,
+    "full": {
+      "path": "/photos/f4d9752c12e6764ed8353d3abee527a5ff0b23f4a4b63135699db2ed1bd6eda6.webp",
+      "width": 2400,
+      "height": 1596
+    },
+    "thumb": {
+      "path": "/photos/18038c33da5214d3adb6706e8e7efbb437f4df9f7aa0bf3fa38631110e369eb8.webp",
+      "width": 720,
+      "height": 479
+    },
+    "alt": {
+      "en": "A red roof peeks through dense green foliage.",
+      "zh": "红色屋顶从浓密的绿叶间露出一角。"
+    }
+  },
+  {
+    "id": "photo-35b6f26348e3a1a0fcfcee0c3752f7630c8e55f735797836de34033ef533bdea",
+    "year": 2023,
+    "full": {
+      "path": "/photos/78484a53352318cb766457f0f59f5cffdcb604617aa57c912b4c70a2cbce42d8.webp",
+      "width": 2400,
+      "height": 1707
+    },
+    "thumb": {
+      "path": "/photos/15edfc968cc12f3b578231989811f05a73b3e32698c26f8f7cc8b86a4e1648fa.webp",
+      "width": 720,
+      "height": 512
+    },
+    "alt": {
+      "en": "Red columns support the dark tiled roof of a gateway.",
+      "zh": "红柱撑起门楼深色的瓦顶。"
+    }
+  },
+  {
+    "id": "photo-3655fb2d3b0016d54675c3be69d64238be760e5a3e19c130a2b944f7fbb8cea2",
+    "year": 2023,
+    "full": {
+      "path": "/photos/fc3c0cfff1ed34a1e8c3e9947356e694169701436f99c129b25a8aa73f897b2e.webp",
+      "width": 1563,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/669b6eba6c14ed9f5198f4be815cacd29d30344f012a20d3e42b861bae17ee3d.webp",
+      "width": 469,
+      "height": 720
+    },
+    "alt": {
+      "en": "Stacked tiled eaves rise above a dark plaque.",
+      "zh": "层层瓦檐叠在一块深色匾额上方。"
+    }
+  },
+  {
+    "id": "photo-365ccb96454676f14868c4aa42570d55d1c54dac31beedfda2b457464a2fbd83",
+    "year": 2023,
+    "full": {
+      "path": "/photos/d4621c72a58ba45ea582ace3fdbe33423d2aa9dee6e7573f594d91d380f39010.webp",
+      "width": 2400,
+      "height": 1645
+    },
+    "thumb": {
+      "path": "/photos/7dc7eb6ec9792a977df95c0bb015f13f7eaff5186dbc511ae7cde1a52e02c2bd.webp",
+      "width": 720,
+      "height": 493
+    },
+    "alt": {
+      "en": "Purple light reflects off the dark grille of a car.",
+      "zh": "紫色灯光映在汽车深色的前格栅上。"
+    }
+  },
+  {
+    "id": "photo-3770bce1f5cd73c64faad6acb4d54d11be10d3e8db026182448f0fb723843724",
+    "year": 2023,
+    "full": {
+      "path": "/photos/3b3d81134afba4d9562b16051adecd142bae8b934ebaf77db764e4d335bcfc6a.webp",
+      "width": 2400,
+      "height": 1571
+    },
+    "thumb": {
+      "path": "/photos/ca7296cf7fdfce0727712b9207f027ded4f8f3c0e5811bd489a239ea06c900b0.webp",
+      "width": 720,
+      "height": 471
+    },
+    "alt": {
+      "en": "Two figures stand by the water beneath a dark arch of leaves.",
+      "zh": "两个人影站在水边，上方树叶围成一道暗拱。"
+    }
+  },
+  {
+    "id": "photo-37c68bd01a782589f89dbf026278c4d566e839af0f214230f7d57e183ea8b1f9",
+    "year": 2023,
+    "full": {
+      "path": "/photos/9d8ebdcd4ac7f3b0ac964851c3dc8b37ea0018762784d26b6bb1392550034944.webp",
+      "width": 2400,
+      "height": 1556
+    },
+    "thumb": {
+      "path": "/photos/bf7dedcedf422d1678cba523526b1f005678819c164e9b6dc4428a7b0042b4c4.webp",
+      "width": 720,
+      "height": 467
+    },
+    "alt": {
+      "en": "White light trails curve across a road junction.",
+      "zh": "白色光轨在道路交叉口弯转。"
+    }
+  },
+  {
+    "id": "photo-38920a2a0fe82ea2629b3bcf7e177637e60aa5b74c8186798d417b6265a8f3e8",
+    "year": 2023,
+    "full": {
+      "path": "/photos/d1d8969f6b3084295f1d954fe2acf668eeb53db1f70005bf4afaf81d5fe779a2.webp",
+      "width": 1326,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/8b4751b9361d71f3ec0c49587e0d871a9aaf64563d8244106dd16926d6df7957.webp",
+      "width": 398,
+      "height": 720
+    },
+    "alt": {
+      "en": "Light filters through a tall patterned screen into a dark space.",
+      "zh": "光线透过高高的镂空格栅照进暗处。"
+    }
+  },
+  {
+    "id": "photo-399850a96a81a7af207c97d362ff387678095aa679e475b4e00931a7a4c61dfb",
+    "year": 2023,
+    "full": {
+      "path": "/photos/8f08aceb336a17160d820ca4ccbd174d68fd82f9eede52833e0e647ce48835d5.webp",
+      "width": 2400,
+      "height": 1284
+    },
+    "thumb": {
+      "path": "/photos/450d15913c20312f9d453570ae933451a7fb0e8e4e625df9ef77463c9bfb36d2.webp",
+      "width": 720,
+      "height": 385
+    },
+    "alt": {
+      "en": "A low bright sun glows above dark hills beneath streaked gold clouds.",
+      "zh": "金色条云下，低低的亮日映着深色山丘。"
+    }
+  },
+  {
+    "id": "photo-3a74bfa5578b751babecfd108180276aebfac2f307cd404aafdb4cf78b7916c7",
+    "year": 2023,
+    "full": {
+      "path": "/photos/0fca0fe7f538282da34a3280d3540c869032b6399b406a6bcb27abf3adc36c52.webp",
+      "width": 2400,
+      "height": 1637
+    },
+    "thumb": {
+      "path": "/photos/c40711d2a74aa17a880b3fe4facaca4599105b5322c8e5b0f6f20898816de403.webp",
+      "width": 720,
+      "height": 491
+    },
+    "alt": {
+      "en": "A silvery bend of water lies in a valley beneath low clouds.",
+      "zh": "低云下的山谷里蜿蜒着一湾银白水面。"
+    }
+  },
+  {
+    "id": "photo-3b5a99a0e2550a01a038b96861f91a8316fef1db0bcb287db069a1f1aa6f29e2",
+    "year": 2023,
+    "full": {
+      "path": "/photos/c66817048950f189e961657307281d6dce47ab8f14cbbdc4d94080528d85e376.webp",
+      "width": 2400,
+      "height": 1659
+    },
+    "thumb": {
+      "path": "/photos/f245dbcb50aa8950a9a8b075651cc457a278831a51844a5d4df3c58ea3a42a69.webp",
+      "width": 720,
+      "height": 498
+    },
+    "alt": {
+      "en": "A dark bird stands on a broad lawn with a mower in the distance.",
+      "zh": "一只深色鸟站在开阔草坪上，远处有一辆割草机。"
+    }
+  },
+  {
+    "id": "photo-3ba474eb0fa805a59338800b94f8809f691e13b4184286ee1429efb62e1091a9",
+    "year": 2023,
+    "full": {
+      "path": "/photos/5e0e829e1435248d5a9e43811d3d884986bb84737c908409edd0df93790dc70a.webp",
+      "width": 2400,
+      "height": 1650
+    },
+    "thumb": {
+      "path": "/photos/432750b8cd761c55495118b141eb4555c4328e12e95e59a8fbedd528c26111db.webp",
+      "width": 720,
+      "height": 495
+    },
+    "alt": {
+      "en": "A wire skimmer rests above a pan filled with dark shiny pieces.",
+      "zh": "一把网状漏勺搁在盛着深色亮面小块的锅上方。"
+    }
+  },
+  {
+    "id": "photo-3c24483eeec3332f810b486ee492459d3450e3a4ac8ddb32fcffed8545536166",
+    "year": 2023,
+    "full": {
+      "path": "/photos/c227927fe1c275910343d32dbcf0275c9d8d8737fdd07231ec7983adbced90b3.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/675da5c348edd113ed5fc37ebb26946e5e07f31e0716d4d11751f42a805b5c93.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "Red and gold roof corners curl up toward the sky.",
+      "zh": "红金相间的屋角向天空翘起。"
+    }
+  },
+  {
+    "id": "photo-3c3d55dc46408336ae83d005b7cff2c4b0310e18b8accd89d06654f446b3c7a2",
+    "year": 2023,
+    "full": {
+      "path": "/photos/da78c3880efb03fdd73dcc90486c1fb93a4de24ac0a3bd7c219e9ae52f518a03.webp",
+      "width": 2400,
+      "height": 1762
+    },
+    "thumb": {
+      "path": "/photos/cb5358243147adeafe2d7ccad09bd492955e79e04f9651cefc3c22e21334612e.webp",
+      "width": 720,
+      "height": 529
+    },
+    "alt": {
+      "en": "A small flock crosses pale clouds in a blue sky.",
+      "zh": "一小群鸟掠过蓝天下的浅色云层。"
+    }
+  },
+  {
+    "id": "photo-3cfe5d2b435189c1f9a7a195639db8a264a10a79a73fcfed4db517fb7bd4cd68",
+    "year": 2022,
+    "full": {
+      "path": "/photos/98fb5b6853fd9bae6d0dd1f552901ba013be9ab109b1a5f5d05201a200f7466e.webp",
+      "width": 2400,
+      "height": 1596
+    },
+    "thumb": {
+      "path": "/photos/c40364ed81f7c0abec1930d4cbcae0d977367ef16f437f4b2ab9745a21ae3eb9.webp",
+      "width": 720,
+      "height": 479
+    },
+    "alt": {
+      "en": "Red and white light trails run through a city street.",
+      "zh": "红白光轨延伸穿过城市街道。"
+    }
+  },
+  {
+    "id": "photo-3f1db9fa08b7c6342327270241975cf97379ffc829a217257c98073143ff6176",
+    "year": 2023,
+    "full": {
+      "path": "/photos/d6f605008d6a6328ada9e359179ee041bf3802ebacd6bda814d592bb9158cc6d.webp",
+      "width": 2400,
+      "height": 2149
+    },
+    "thumb": {
+      "path": "/photos/8e2a48f01211403ae96de27eba1db21a616017ae9ed3868a08e6605e1ef43a03.webp",
+      "width": 720,
+      "height": 645
+    },
+    "alt": {
+      "en": "Angular concrete walls frame a bright slit of sky.",
+      "zh": "棱角分明的混凝土墙围出一道明亮的天光。"
+    }
+  },
+  {
+    "id": "photo-3f210bc1e26f288bc78280a4a6be9191316c02c3cdff7ab46f53c53f17166bc5",
+    "year": 2023,
+    "full": {
+      "path": "/photos/0ea3f6709e9dd638095f25c346cd3c15adbf63130312ddc4363e55ece69cf1c9.webp",
+      "width": 2400,
+      "height": 1792
+    },
+    "thumb": {
+      "path": "/photos/055f5a75d77aceb5b5ec7b391afdd5c7d1ec1934a6a64da74f28e6c9419a30a9.webp",
+      "width": 720,
+      "height": 537
+    },
+    "alt": {
+      "en": "A small green shoot grows from a crack between concrete ledges.",
+      "zh": "混凝土台沿之间的缝隙冒出一株绿芽。"
+    }
+  },
+  {
+    "id": "photo-40414a2eb9edddc7893c68dbda6452f96c879acb521bf210cdc7c00d9638b5db",
+    "year": 2023,
+    "full": {
+      "path": "/photos/20b5dc4f85cf015a131c46cc02581e9292ce0af27a21a715451bcd770a1fb692.webp",
+      "width": 2400,
+      "height": 1349
+    },
+    "thumb": {
+      "path": "/photos/ebd24474ee258defa445ad0e992086a8ef1671110d021ea24f6b1789dca4b9c3.webp",
+      "width": 720,
+      "height": 405
+    },
+    "alt": {
+      "en": "Metal railings outline platforms above blue-green water.",
+      "zh": "金属栏杆围出蓝绿色水面上的平台。"
+    }
+  },
+  {
+    "id": "photo-414e8e301a46f3d2bac06f78859acb3b1a58aa0a180cf28794c16642ba59e430",
+    "full": {
+      "path": "/photos/9ca7b055d7bb52198f6b42eb1115a39de088d930497c1c8d736ffdc832e24e10.webp",
+      "width": 2400,
+      "height": 1739
+    },
+    "thumb": {
+      "path": "/photos/5e79bf5379ab97c027cbdfc8d5739afb06975bc2175efb1de6dc9befc2ea550f.webp",
+      "width": 720,
+      "height": 522
+    },
+    "alt": {
+      "en": "Cranes stand in front of three blue glass towers.",
+      "zh": "三座蓝色玻璃高楼前立着起重机。"
+    }
+  },
+  {
+    "id": "photo-431ccd8bd7d072f461e2343d8d8da94fa8529fb9f76f75fe444f58b06c89f117",
+    "year": 2023,
+    "full": {
+      "path": "/photos/e35c1c6ced79bfebe776d26979eadebbfb8ff4cbc0517a10db1b9c0af166ecdf.webp",
+      "width": 2400,
+      "height": 1626
+    },
+    "thumb": {
+      "path": "/photos/77318da329ba1f6005e138416a7554ad0e46d4ef56980e934849ae0e27eb629b.webp",
+      "width": 720,
+      "height": 488
+    },
+    "alt": {
+      "en": "A winding track crosses an open grassy ridge with a small tower.",
+      "zh": "蜿蜒的小径穿过开阔的草坡，坡上立着一座小塔。"
+    }
+  },
+  {
+    "id": "photo-43ee1d67aada41f32854a74b3a213c233323f5545752802f7bfe2da27d4c097e",
+    "full": {
+      "path": "/photos/b686e44060abd6f64f10c0ea71272932e3b3956d473b3d33f946994ef69859d7.webp",
+      "width": 2400,
+      "height": 1820
+    },
+    "thumb": {
+      "path": "/photos/e557046e5f901a1d2098b48fe140d923aaa4f4de66dcb5e22a57921d5d301870.webp",
+      "width": 720,
+      "height": 546
+    },
+    "alt": {
+      "en": "White hands cross the face of a black wall clock.",
+      "zh": "白色指针交错在黑色挂钟的表盘上。"
+    }
+  },
+  {
+    "id": "photo-49013af00874c64f89bda852df7ba59950c84dca33db77b99bc647c1d88e6485",
+    "full": {
+      "path": "/photos/8903e5ad4d0f306a5369bc2a7bb7436ddb866685c098e48d2befb0bbe7dc61de.webp",
+      "width": 2400,
+      "height": 1463
+    },
+    "thumb": {
+      "path": "/photos/a3d575de9759e0d26a65e67a60872ee27381fbde578b18e9d9f00758658a61e5.webp",
+      "width": 720,
+      "height": 439
+    },
+    "alt": {
+      "en": "Rusting machinery has exposed pipes and metal handwheels.",
+      "zh": "生锈的机器露出管道和金属手轮。"
+    }
+  },
+  {
+    "id": "photo-4917c46372b0b0f9ccc7d736c03b9cc4049e93946aff4b78c02168952a9f88de",
+    "year": 2023,
+    "full": {
+      "path": "/photos/7f1226c41653fe2bc1c28fe783e398083ea22fef4673dcd955732c9e614fbb03.webp",
+      "width": 2400,
+      "height": 1678
+    },
+    "thumb": {
+      "path": "/photos/8e57ce28568dd40376fa0fc92c3dae3e00336295a92780e2ae2487e8587846b5.webp",
+      "width": 720,
+      "height": 503
+    },
+    "alt": {
+      "en": "A white-and-orange cat lies beside a yellow bowl.",
+      "zh": "一只橘白猫躺在黄色碗旁边。"
+    }
+  },
+  {
+    "id": "photo-49d5b3386ec04356b2aa0e594d0ea344eaca580ec845386d6b376095d69ddb46",
+    "year": 2023,
+    "full": {
+      "path": "/photos/e198f99caf610951bca35e955c91144ed356f14536963f6eac0c15e0e0bb3e73.webp",
+      "width": 2400,
+      "height": 1671
+    },
+    "thumb": {
+      "path": "/photos/6e22c526502a75a87932b70e7d60b1bd2f797fb00abb3d7eb504326abfd8acd4.webp",
+      "width": 720,
+      "height": 501
+    },
+    "alt": {
+      "en": "Lights on a tall pole beam upward into the dark sky.",
+      "zh": "高杆上的灯向深色天空投出光束。"
+    }
+  },
+  {
+    "id": "photo-49e2f1bfd1716e7a157c633c3aab03b7d934d84079f58b1af4a0019db5fb281f",
+    "year": 2023,
+    "full": {
+      "path": "/photos/5b2f2e55b0928be282b3f1ceb0d39b3f66feea42d65c48d83811732058437a3d.webp",
+      "width": 1531,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/a432a79891cc11ad6ed00be01b4074316ad94331e33cd7bacc757ce29aa1b465.webp",
+      "width": 459,
+      "height": 720
+    },
+    "alt": {
+      "en": "A lone bare tree reaches into a blue and peach sky.",
+      "zh": "一棵孤零零的枯枝树伸向蓝色与浅橙色交融的天空。"
+    }
+  },
+  {
+    "id": "photo-4ac9b68e1dd63982c23124df67dcc054d5fa10fac3a2f1a8de6ad7f547a6f663",
+    "year": 2023,
+    "full": {
+      "path": "/photos/d2887f7bf38122afc24326fef51343eb5f2aac551f3cfdb6d27989180888e270.webp",
+      "width": 1524,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/038031f89c749a406018bae2659e8162184e0892ca27fa6fed83e4545a0e8c17.webp",
+      "width": 457,
+      "height": 720
+    },
+    "alt": {
+      "en": "A small plant grows from a ledge above a stone arch.",
+      "zh": "一株小树苗从石拱上方的墙沿长出。"
+    }
+  },
+  {
+    "id": "photo-4af2f6ba130777e1e4def38a9b2b5440758d6f1542e870aa6f0546b2bc6ea037",
+    "year": 2023,
+    "full": {
+      "path": "/photos/dff8db96323ee74018c1b4028820f055515dec58eee41c4f39fd8e0ca184829c.webp",
+      "width": 2400,
+      "height": 1597
+    },
+    "thumb": {
+      "path": "/photos/9772c38fb7a618a5cc49fc7daca61866d5c30fc5bf8addacd39684c94dd95b70.webp",
+      "width": 720,
+      "height": 479
+    },
+    "alt": {
+      "en": "Two slopes of painted eaves meet above a red column.",
+      "zh": "两侧彩绘屋檐在红柱上方交汇。"
+    }
+  },
+  {
+    "id": "photo-4af34ac34385227317537dda92ebf1e152544c4e0d6e7a74ef24f03182fefcc0",
+    "year": 2023,
+    "full": {
+      "path": "/photos/dd42aee7036a58042cfb9ac3f3b1145047b77f06f338255eae687ab191afd34d.webp",
+      "width": 2400,
+      "height": 1805
+    },
+    "thumb": {
+      "path": "/photos/bfc15c4465c4ea1e2f7675d10c1ede07fcb1a5c57f2c67fe9892ea443e54f324.webp",
+      "width": 720,
+      "height": 541
+    },
+    "alt": {
+      "en": "A pale vertical mark stands out on bricks seen through a narrow opening.",
+      "zh": "透过狭窄的开口，可见砖墙上的一道浅色竖痕。"
+    }
+  },
+  {
+    "id": "photo-4b39fbd0e123bd08d003b0be20ea31f566054e04a4e5a1943abfd38c4162f565",
+    "year": 2023,
+    "full": {
+      "path": "/photos/c8c38f3993a5075d3094ff096fd00758d6a41426cab57761795c474adf7ba2f5.webp",
+      "width": 2400,
+      "height": 1827
+    },
+    "thumb": {
+      "path": "/photos/1d4b72bc4957b4df2071df3017d874b85a8e89d794dbb9db8969a437b769fa04.webp",
+      "width": 720,
+      "height": 548
+    },
+    "alt": {
+      "en": "Two bright roofs and a utility pole fill a closer view of the frosty hillside.",
+      "zh": "较近的霜白山坡画面中，两处亮色屋顶和一根电线杆格外显眼。"
+    }
+  },
+  {
+    "id": "photo-4b75cc7195dc94a46bf69fc0614e85a44c8d3599301743585dba6974447fd575",
+    "year": 2023,
+    "full": {
+      "path": "/photos/f6cd5b75d6f6ec6c68850f9f19663e9f973cae2d6251cc88e9e619374a00d119.webp",
+      "width": 2400,
+      "height": 2002
+    },
+    "thumb": {
+      "path": "/photos/51754c20740278dfa98e9ca6f2d357000a00dc6ec60bc4b048b83752654bb928.webp",
+      "width": 720,
+      "height": 601
+    },
+    "alt": {
+      "en": "A bright patch of sunlight falls across a dark blue door.",
+      "zh": "一块明亮的阳光落在深蓝色门板上。"
+    }
+  },
+  {
+    "id": "photo-4c5d542f390f9446fb610647e52da3ad3a2fa1e8d3871b08f9e6c8dd31bffa37",
+    "year": 2023,
+    "full": {
+      "path": "/photos/a95dcd549e19be7f2a8c9ecf527b5e3a03ab69aa18a89dea14327670f5e40e2f.webp",
+      "width": 2400,
+      "height": 1419
+    },
+    "thumb": {
+      "path": "/photos/0a3eebcce783f169641eae8160a0959e14773588dd47b9d075b388305cbd8807.webp",
+      "width": 720,
+      "height": 426
+    },
+    "alt": {
+      "en": "A red sports car with large white lettering sits in front of a mural.",
+      "zh": "一辆带大幅白色字样的红色跑车停在壁画前。"
+    }
+  },
+  {
+    "id": "photo-4df9d692282033d06b71c9a4555103142cc1f568e9e2129529d991f7d71bd746",
+    "year": 2023,
+    "full": {
+      "path": "/photos/77d9b355f8b5bbcdb7171258ab0fa328faae0c965ac03fc2f32eb6e6f4ae7e41.webp",
+      "width": 2400,
+      "height": 1321
+    },
+    "thumb": {
+      "path": "/photos/9e2afc3d643127fd24ecf6f1ea7d206b59fa937d2d315edd3fd0569340dd3ad9.webp",
+      "width": 720,
+      "height": 396
+    },
+    "alt": {
+      "en": "Rows of cushioned orange lounge seats are lit from above.",
+      "zh": "几排橙色软垫躺椅被上方的灯光照亮。"
+    }
+  },
+  {
+    "id": "photo-4e9a869a55de4c802f55caa53ebb0e3eca026d8822078b9e0d2e26ea6f4cf64e",
+    "year": 2023,
+    "full": {
+      "path": "/photos/5be647435f28e9e4024a0219fd56a52441e7e3c9e24b683af3d86fdf9547614d.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/f9aed1807c45a2117f6b78beaeec9b258a83525ca99abd705dcbd12672250dd9.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "A straight path runs between shaded tree trunks.",
+      "zh": "一条笔直小路穿过浓荫下的树干。"
+    }
+  },
+  {
+    "id": "photo-4f4e693020ff1df714491b4ba4673c205d59563abd44deaaabaf35bad3141c45",
+    "year": 2023,
+    "full": {
+      "path": "/photos/dee42c6b154c8fc6baf695628fbfe7c7f8a789fc555f36dd3979357139ff4946.webp",
+      "width": 2400,
+      "height": 1856
+    },
+    "thumb": {
+      "path": "/photos/7825e664a125c5b9bf75b4dd0a9b51bb13dbd77d163b3ea742683557646802b0.webp",
+      "width": 720,
+      "height": 557
+    },
+    "alt": {
+      "en": "An ornate green mirror reflects a red figure in an arched opening.",
+      "zh": "绿色雕花镜框里映出拱门中的红色人影。"
+    }
+  },
+  {
+    "id": "photo-504ac3fa8fa134280a9073de333acce03219f87c1248226b8386a6d4438419e0",
+    "year": 2023,
+    "full": {
+      "path": "/photos/63bf894c3956f876e36d390836065948fe8b8d0d0e1a5f2c776a29c0cabe3515.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/fb49378d8ff92ef01cb79f8d9929bcedb0fc41e820f2b60f74ae231c5d9ce8f8.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "Small lavender flowers spread through a dense low patch of green.",
+      "zh": "淡紫色小花铺满一片浓密的低矮绿植。"
+    }
+  },
+  {
+    "id": "photo-51aff8b7ba519298f18c66aaaed9149da51c524ad725cc9a1e7615f83671e73a",
+    "year": 2023,
+    "full": {
+      "path": "/photos/9fa4dd0390eeba279a870637b8e3cb136d33b94cb96dc670225e43d3522a4a44.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/d2c5598005cc60c27015975a2e57d82000a242da4b8dc7fb5bbaa70738b60bf5.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "Overhead wires converge above the outline of a metal support.",
+      "zh": "架空线向一座金属支架的轮廓上方汇拢。"
+    }
+  },
+  {
+    "id": "photo-52d827f42b7d12619fd4e15054df66fe5307e8b1f3ed56fad422f450a29e4719",
+    "year": 2023,
+    "full": {
+      "path": "/photos/cc1451be0eab00b7b2cbfacad0c70c43ed3aaeea6ea9a9bfa0334ad9e57de944.webp",
+      "width": 2400,
+      "height": 1623
+    },
+    "thumb": {
+      "path": "/photos/c25bed837d8d354536ac5c99e577497c168e80b3389bcf12c7fbeb9a568a19a9.webp",
+      "width": 720,
+      "height": 487
+    },
+    "alt": {
+      "en": "A weathered tiled wall partly hides a painted upper story.",
+      "zh": "风化的瓦墙遮住了彩绘楼层的一部分。"
+    }
+  },
+  {
+    "id": "photo-538851e4003934daed87222d15f74f2c17ec991c237acd21297e44c52f31ccd5",
+    "year": 2023,
+    "full": {
+      "path": "/photos/2c7d05144f651326c31a00b26f3a332dd804fd57df26ecb31aaa128166a09ecd.webp",
+      "width": 2400,
+      "height": 1507
+    },
+    "thumb": {
+      "path": "/photos/597e65bb256ab9d70af3c44b5703abbdfe5dac3d7f9dd9ce2b99f03498d92653.webp",
+      "width": 720,
+      "height": 452
+    },
+    "alt": {
+      "en": "Slanting sunlight brightens long grass beside a shaded tree trunk.",
+      "zh": "斜照的阳光点亮了阴影树干旁的长草。"
+    }
+  },
+  {
+    "id": "photo-547a48c920303e463f78480e3b26f7b58acf1495a76cb96abaff53f718435cd3",
+    "year": 2023,
+    "full": {
+      "path": "/photos/28aae1a4476e8b7e769c35a5d5f8788729b2fa9c2e2c2f52a04fa760eb41f136.webp",
+      "width": 1602,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/795f71401c8f633ac2f50af6f72223d060f40157a4448ad6505c526a21804b61.webp",
+      "width": 481,
+      "height": 720
+    },
+    "alt": {
+      "en": "A tree stump sits in a clearing below a distant mountain ridge.",
+      "zh": "林间空地上一截树桩，远处是连绵山脊。"
+    }
+  },
+  {
+    "id": "photo-54b4f5f70ecb50e547e625a7130fad2e1db5ad12d580a10f7a44bea4a23186b1",
+    "year": 2023,
+    "full": {
+      "path": "/photos/7e308cf49bd619e1fd4a95edc2ea7b2be3e23eda4b409e302f90cc75a063285a.webp",
+      "width": 1470,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/be7bdaaf72977d41b9ebf9e91cf960d7c7e0d1237893fe6aec8f123412246a65.webp",
+      "width": 441,
+      "height": 720
+    },
+    "alt": {
+      "en": "A tall dark opening frames red walls and a strip of blue sky.",
+      "zh": "高而暗的开口框住了红墙和一线蓝天。"
+    }
+  },
+  {
+    "id": "photo-55c357ca499b0745beec924b0b56b48d6ecef1e298c6e4c5ab86c4490a75d398",
+    "year": 2023,
+    "full": {
+      "path": "/photos/4feb37aab599552e037a7c5136685e16bca26ba31df01a7097adb1c4af39b21d.webp",
+      "width": 2400,
+      "height": 1788
+    },
+    "thumb": {
+      "path": "/photos/5713b36f2242a804314f5a744748ca06883fd75c199279a8c434f785f3d47bc1.webp",
+      "width": 720,
+      "height": 537
+    },
+    "alt": {
+      "en": "Dark tree trunks frame part of a decorated building.",
+      "zh": "深色树干框住一角装饰精细的建筑。"
+    }
+  },
+  {
+    "id": "photo-5676176d8b9fd9f8fd4b70e36fc5c92c7d4da6bfdcb206952a71b72536a7fb82",
+    "year": 2023,
+    "full": {
+      "path": "/photos/2ea2d2d94932cd92fa7d98e21ddb6b1ab30aae7221a93f76129c2876fd5bcf9e.webp",
+      "width": 2400,
+      "height": 1528
+    },
+    "thumb": {
+      "path": "/photos/a49a96cb4504622e1f8e53dd8df1d3e475aa30f4fe79520829bd55771c896dbd.webp",
+      "width": 720,
+      "height": 458
+    },
+    "alt": {
+      "en": "An orange life ring hangs along a low barrier beside a lawn.",
+      "zh": "草地旁的矮护栏上挂着橙色救生圈。"
+    }
+  },
+  {
+    "id": "photo-568e28ae2ae955be502614341e92a162de49d2785f3a8066ed0a34dee74769ed",
+    "year": 2023,
+    "full": {
+      "path": "/photos/5dbc5d08f2af6a587903b73f6f3a93e2dd40234d1c992b7c110105d0cc5ec5b7.webp",
+      "width": 2400,
+      "height": 1318
+    },
+    "thumb": {
+      "path": "/photos/33736148b04868d4c0e73722a07366f52f388edd641e0f22a46aaa846981010f.webp",
+      "width": 720,
+      "height": 396
+    },
+    "alt": {
+      "en": "Golden light spills across layered hills and distant wind turbines.",
+      "zh": "金光铺过层叠山丘和远处的风力发电机。"
+    }
+  },
+  {
+    "id": "photo-576bc3d6c5cc34a6259fa766eeda04a65d2e741d5256882e75ff7d964b9b9408",
+    "year": 2023,
+    "full": {
+      "path": "/photos/45231b08663ed0893eba026500f9e974962c1156c0d68273744e9c8a0ec17c3b.webp",
+      "width": 2400,
+      "height": 1618
+    },
+    "thumb": {
+      "path": "/photos/be3bf231ff70a9b30550c82259e56627527227540ae6f916aee21b9a5710af09.webp",
+      "width": 720,
+      "height": 485
+    },
+    "alt": {
+      "en": "A white rabbit lowers its head beside another behind the wire.",
+      "zh": "铁丝网后，一只白兔在另一只白兔身旁低着头。"
+    }
+  },
+  {
+    "id": "photo-581551992d5cc9f8572c4e7bacacf51f03e0fee1a21c7240f46e5f56a8f281c8",
+    "full": {
+      "path": "/photos/96c2ebb61c86491bc468a903dfec97d0742fc094a289db0b4a5fc23296247e3b.webp",
+      "width": 1602,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/63161765a6ab2b236458ef16e975810a8550aabebae1240e438c9e815307af1a.webp",
+      "width": 481,
+      "height": 720
+    },
+    "alt": {
+      "en": "A narrow rocky cleft opens toward greenery beyond.",
+      "zh": "狭窄的岩缝通向一片绿意。"
+    }
+  },
+  {
+    "id": "photo-58341c9b3581678966f81f60aea1ebca093eadf6ce75b9c39099c5929128bcd0",
+    "year": 2023,
+    "full": {
+      "path": "/photos/f81cfbdaf287c9c9843257c371e3acc2b3dffe7d8af0a805f3a83a4169475a1b.webp",
+      "width": 2400,
+      "height": 1693
+    },
+    "thumb": {
+      "path": "/photos/66feb2ff169ca87d4949ea40f2dbc9a2ca505ad2796c665b2825560692634bab.webp",
+      "width": 720,
+      "height": 508
+    },
+    "alt": {
+      "en": "A wall ornament is surrounded by trailing vines below a window.",
+      "zh": "窗下的墙面装饰被垂落的藤蔓围绕着。"
+    }
+  },
+  {
+    "id": "photo-5855c3ad14b2cd4f694a1e8ba6253d43a7e97b3868b452b05d79082643149a47",
+    "year": 2023,
+    "full": {
+      "path": "/photos/223a80f96b7a6d65609f09cfba8b8b7b53f008a49e3461c310506d78eceb6e1e.webp",
+      "width": 1602,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/676c0056f5b58f07b1c7e29e7c9e434ac8ab28ddbda98f24ebba657592dcb4fd.webp",
+      "width": 481,
+      "height": 720
+    },
+    "alt": {
+      "en": "A slender bare tree rises from dry brush into a gray sky.",
+      "zh": "细瘦的无叶树从枯灌木间伸向灰色天空。"
+    }
+  },
+  {
+    "id": "photo-58e2600e37663d973b80338992504b28fedf800ceaaee0f24008599cc85405a3",
+    "year": 2023,
+    "full": {
+      "path": "/photos/85d9b9ed24dcc1b182adc145520d7e41d98dc4e774ef6ea49e88b65d5f9fc72e.webp",
+      "width": 2400,
+      "height": 1546
+    },
+    "thumb": {
+      "path": "/photos/56fe930d51006c1df2595279e7cf20dc2f03aa3458dfbf0e3a6c0f0876d887c3.webp",
+      "width": 720,
+      "height": 464
+    },
+    "alt": {
+      "en": "A small blue window interrupts a broad wall of layered stone.",
+      "zh": "宽阔的层叠石墙上开着一扇蓝色小窗。"
+    }
+  },
+  {
+    "id": "photo-59fd51d853720c0011cd5accf8b0cd506e1bf999144347079460c07393a3832e",
+    "year": 2023,
+    "full": {
+      "path": "/photos/cffd676b0e144e6572fbeee1cbf0bdb82523e2e0aa994f27e2b17f4b4bce9f5a.webp",
+      "width": 2400,
+      "height": 1623
+    },
+    "thumb": {
+      "path": "/photos/ac9956c50172811091c4b82428907eac7c765a595c61e69705732211e6348a08.webp",
+      "width": 720,
+      "height": 487
+    },
+    "alt": {
+      "en": "A large gray truck with a boxy cabin is parked outside.",
+      "zh": "一辆带方形车厢的大灰色卡车停在室外。"
+    }
+  },
+  {
+    "id": "photo-5a5389a2c410163020ec140d8965464e272880a532eecf59a407a5ba79ca8883",
+    "year": 2023,
+    "full": {
+      "path": "/photos/ab71aebe677a15c45a4cfd93d694f0162447c3652f2a78687e524a5ce7ff94d8.webp",
+      "width": 1602,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/0159ca5f4746909e8dcc2ae20824e538e146539fad12fcc0a76d4d753e359b30.webp",
+      "width": 481,
+      "height": 720
+    },
+    "alt": {
+      "en": "Brightly colored objects climb a stone wall in a narrow strip.",
+      "zh": "色彩鲜艳的小物件沿石墙排成一条竖带。"
+    }
+  },
+  {
+    "id": "photo-5b5ef8b48e741fea29c5e4635595e1a44d60cebaea10e2644a4a721f3940cdd5",
+    "year": 2023,
+    "full": {
+      "path": "/photos/12f9d097183fe9efae1b3b807789f7f20dd24399f477313d874bbaa180c5d3ab.webp",
+      "width": 1565,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/9cc45417dd2069c277343520be4371db4ce3e614f0f1f9a49f273524615b6dfb.webp",
+      "width": 469,
+      "height": 720
+    },
+    "alt": {
+      "en": "A small lit opening breaks the shade along a bamboo path.",
+      "zh": "竹林小径的阴影深处露出一小片亮光。"
+    }
+  },
+  {
+    "id": "photo-5c817e5e281b1b29c1818d192a8bb6edc4cc64785fe146cc03d5cff342f351fb",
+    "year": 2023,
+    "full": {
+      "path": "/photos/0c164835be8f16e503c1ac60bec16ef5d941649c7fa17a0c9810416a17992ce5.webp",
+      "width": 2400,
+      "height": 1774
+    },
+    "thumb": {
+      "path": "/photos/1371df1720f525d0093abe9ea7049a2a8bb5eff30ba29d001371b90bce716d71.webp",
+      "width": 720,
+      "height": 532
+    },
+    "alt": {
+      "en": "A narrow gap between tall walls opens toward distant buildings.",
+      "zh": "高墙之间的狭窄通道通向远处的楼房。"
+    }
+  },
+  {
+    "id": "photo-5c852f7fa9d9fbdc3d1b08f9ee8e382443f1fa11cadfc0e11ed71f9d824961d2",
+    "year": 2023,
+    "full": {
+      "path": "/photos/25dc068ba0b456d8dad3b3d83992b33e62408dc836138584f1a5f9f1a85aa74c.webp",
+      "width": 2400,
+      "height": 1402
+    },
+    "thumb": {
+      "path": "/photos/2bea214fd1689d1e1e6144c632946d3b8343ee8ce567bf400097ff0c04220405.webp",
+      "width": 720,
+      "height": 421
+    },
+    "alt": {
+      "en": "Colorful hanging strands stretch across the top of a stone wall.",
+      "zh": "彩色垂线从石墙上方成排落下。"
+    }
+  },
+  {
+    "id": "photo-5cb65ad3b2a735bcbd74cf9360c80d5eec888a62a0b3f670da4319df050a2da5",
+    "year": 2023,
+    "full": {
+      "path": "/photos/1783dbd043ad5e9a3b7d6b2bf6b2a5931a455132f969bb752d4aa33095a050c5.webp",
+      "width": 2400,
+      "height": 1626
+    },
+    "thumb": {
+      "path": "/photos/0264933df72aaad16e91895ca49af3f7160ac69da5174839a131c1b2038aa005.webp",
+      "width": 720,
+      "height": 488
+    },
+    "alt": {
+      "en": "A yellow warning sign shows two pedestrians beneath a blue sky.",
+      "zh": "蓝天下的黄色警示牌画着两个行人。"
+    }
+  },
+  {
+    "id": "photo-5df1961b8153febf33230a9f677f0c9e04ff02cc9a5631c522ff0bf2643920bf",
+    "year": 2023,
+    "full": {
+      "path": "/photos/78f47d39288dadda2e3d4b99d905dbf84b92b6b87358342b236dfa15e9498f70.webp",
+      "width": 1616,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/0516a39c9002ec3010445a5d333ebd12e0182419d8cbc967d3c184b3684065c5.webp",
+      "width": 485,
+      "height": 720
+    },
+    "alt": {
+      "en": "A weathered metal cylinder sits among mossy stones.",
+      "zh": "风化的金属圆筒置于覆苔的石头之间。"
+    }
+  },
+  {
+    "id": "photo-5eebf34a6fb36e6af330c9dc12381df62371f8fca8c83e8e8e18eb6ad0c5f79e",
+    "year": 2023,
+    "full": {
+      "path": "/photos/5a4e2c022ff58c2f0b6e51794901ba315e564ee5c8919770b331808c37e02274.webp",
+      "width": 2400,
+      "height": 1652
+    },
+    "thumb": {
+      "path": "/photos/ee43c8ac55d4350ae3cccea6637eeddcbd0fe02fcb1fa51e019a71f99638802d.webp",
+      "width": 720,
+      "height": 496
+    },
+    "alt": {
+      "en": "Wispy clouds fan out above dark rooftops in an orange sky.",
+      "zh": "橙色天空中，纤细的云丝在深色屋顶上方散开。"
+    }
+  },
+  {
+    "id": "photo-5f10c8d19a59ed89dda94a18b6dd309341db0246c7e79030c0fc999d2ae7e1d7",
+    "year": 2023,
+    "full": {
+      "path": "/photos/cbd432835e6f90db3ca6041ee9be9b2d6e157b1f3d7cb629e9bb65cc1f89947d.webp",
+      "width": 1595,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/7e226b9952b77faf5c6afff19fd6a22f07e44c393dc7b350f78041b5705cfb8b.webp",
+      "width": 478,
+      "height": 720
+    },
+    "alt": {
+      "en": "A small stream curves through a stand of tall bamboo.",
+      "zh": "细流在高高的竹林间转弯。"
+    }
+  },
+  {
+    "id": "photo-5fa54994986fb6eed49937a72d8a466488fe78d888c0fbcdb528fb31e3819422",
+    "full": {
+      "path": "/photos/2131b1028aa4f136109cb6693fdb2655f647a4e90a8162f641654b4d51cd0f52.webp",
+      "width": 1569,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/76fc05e191aea6eec056874cc5d62cb4c60e541d544c3bf04a863f4af8d28726.webp",
+      "width": 471,
+      "height": 720
+    },
+    "alt": {
+      "en": "Stone stairs climb between wooded slopes and red decorations.",
+      "zh": "石阶向上延伸，两旁是林木和红色装饰。"
+    }
+  },
+  {
+    "id": "photo-600f3d4f92e02ff0d3d490b67490517c426c9f8e1cd6fad2346b6d45ab98c9cc",
+    "year": 2023,
+    "full": {
+      "path": "/photos/b4e7314667803aed0026c19d95d36ad7e0d6deafc0515f0231c099adff2847eb.webp",
+      "width": 1763,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/f528f281ee715dc1ae2073afbb89c7c385d7a315e6e7e6e506f5e5feae77c43a.webp",
+      "width": 529,
+      "height": 720
+    },
+    "alt": {
+      "en": "White spires with gold accents stand in front of bare trees.",
+      "zh": "带有金色装饰的白色尖塔立在无叶树林前。"
+    }
+  },
+  {
+    "id": "photo-650a9751050fc26cae066ea17d702479cfdc42ac909fcf4c6d5a9d0921fa7db2",
+    "year": 2023,
+    "full": {
+      "path": "/photos/0cdc6d345e8b69b25ea66470d28f42ff0cdea27ed340cba2245541fb4bbb9b0a.webp",
+      "width": 2400,
+      "height": 1769
+    },
+    "thumb": {
+      "path": "/photos/84dd7f19e146d370ce6038e3c823f74a620a0351385ffdf0e85810676f8a7606.webp",
+      "width": 720,
+      "height": 531
+    },
+    "alt": {
+      "en": "Blue highlights ripple across shallow water over stones.",
+      "zh": "浅水漫过石头，蓝色反光随水波晃动。"
+    }
+  },
+  {
+    "id": "photo-65878cbd179d4c8637975278d4b3d883bb1624f154626ae7d478761f28ec87cf",
+    "year": 2023,
+    "full": {
+      "path": "/photos/660542896b083105d6084b83611e103e20aba93e6d356b5098a2d9dea1ba8caa.webp",
+      "width": 2400,
+      "height": 1659
+    },
+    "thumb": {
+      "path": "/photos/ec365db1d69c2589fb2db035facab6f4263b7a6c179d538aa8b081d88aed1b22.webp",
+      "width": 720,
+      "height": 498
+    },
+    "alt": {
+      "en": "A turquoise lake lies below steep mountains and bright clouds.",
+      "zh": "碧蓝的湖水坐落在陡峭山峦与明亮云层下方。"
+    }
+  },
+  {
+    "id": "photo-6615c3b153d46c6fa49decbc27bd2c2b2b1b92705df2fefe39eb643032349dfa",
+    "year": 2023,
+    "full": {
+      "path": "/photos/2a24beb8d0497e6b1e6395ec84942062c6df56290b3b8c34972cc935a467c0d4.webp",
+      "width": 2400,
+      "height": 1524
+    },
+    "thumb": {
+      "path": "/photos/edf98f9aa5d2cde99ffecc138a0ff97e2278793d88a1422196348eed4f0c44bf.webp",
+      "width": 720,
+      "height": 457
+    },
+    "alt": {
+      "en": "A broad paved area opens onto rows of green stadium seats.",
+      "zh": "开阔的铺砖地面前是一排排绿色看台座椅。"
+    }
+  },
+  {
+    "id": "photo-66788dcde5c328c1473746d59c94ee5ba698cea59454ca54a96a725773e7731e",
+    "year": 2023,
+    "full": {
+      "path": "/photos/2b523c6e14bf7b8897bbfb2ea27972ed103ee8bb1a10e285b1c7e44531aeed7b.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/69792404e05ecd185626aee06b5a7c60c334321875eede707da978f9b1b92e2d.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "A row of gold cylinders stands behind a carved stone railing.",
+      "zh": "雕花石栏后排列着一排金色圆筒。"
+    }
+  },
+  {
+    "id": "photo-67f6852f3d4cad163829df006dd5025ca5fe6be8da40f30e0f9fb5034f09b6de",
+    "year": 2023,
+    "full": {
+      "path": "/photos/d7fc47e87843ad19e4441942717be6590a5eff4e18cc5fcffd671d25fd4129b8.webp",
+      "width": 2400,
+      "height": 1906
+    },
+    "thumb": {
+      "path": "/photos/7dd45b13fbb579a85babb78bbdf2bab2e15e4ff4615772c624b5142f436e7099.webp",
+      "width": 720,
+      "height": 572
+    },
+    "alt": {
+      "en": "Utility poles cross a green field beneath vivid sunset clouds.",
+      "zh": "绚丽晚霞下，电线杆横贯一片绿色田野。"
+    }
+  },
+  {
+    "id": "photo-6927a4629c3a102c621215b85e0add4c865c1ebbfd7891b5660ace05cd92af22",
+    "year": 2023,
+    "full": {
+      "path": "/photos/5f4cf9eaa65a320a7409cb057c36ec73825d58d2ff326b3375c7eeab2e2aa7f1.webp",
+      "width": 1786,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/6799786064e27cb02c5752a001ff5a20d615c1c120e3133aa3ee1bcc06cd3145.webp",
+      "width": 536,
+      "height": 720
+    },
+    "alt": {
+      "en": "A shaft of sunlight falls through dense trees onto mossy ground.",
+      "zh": "一束阳光穿过密林，照在覆有青苔的地面上。"
+    }
+  },
+  {
+    "id": "photo-6aaed47f4a7c9b1c2aa55ee9db157a52619ac52d2cdc533f72c73c5e253cd0cf",
+    "full": {
+      "path": "/photos/6f0308465c94fb25731e819bfa22c1c7d1a963fa577367324ca2f8d9592d2466.webp",
+      "width": 2400,
+      "height": 2038
+    },
+    "thumb": {
+      "path": "/photos/03c65ffad7ef846a70ac89f05ab3e1551ad9661f930f6415b701ac0ac6d2dafc.webp",
+      "width": 720,
+      "height": 611
+    },
+    "alt": {
+      "en": "A blue steel structure stretches across a bare hillside.",
+      "zh": "蓝色钢架沿着光秃的山坡延伸。"
+    }
+  },
+  {
+    "id": "photo-6b6bf551824f69c032a79fe5712bb3c6e5f9c2ce6978a5f760a33aab5bbce860",
+    "year": 2023,
+    "full": {
+      "path": "/photos/eea11e250154c8181c538c213cb844bdcdf9535dba1492ed315cf41b0716ff48.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/0d019b254575f03637912587189a93201c426fd4250787ec819a30768768bf9f.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "Tangled dry grasses fill the view in shades of gold and brown.",
+      "zh": "交错的枯草以深浅金褐色填满画面。"
+    }
+  },
+  {
+    "id": "photo-6be72c293a16238726828194c2c60a7890b7e831147a0fa8374f45c305163254",
+    "year": 2023,
+    "full": {
+      "path": "/photos/d192388f5dd6b6eadf6be8e12e7dd61e14e620e339d5d92f1850c95c0d089da4.webp",
+      "width": 2400,
+      "height": 1650
+    },
+    "thumb": {
+      "path": "/photos/42e92767da363ab6d7037d4cfd10ae00d7b02e06d0c553ec1fe3a14b51b75894.webp",
+      "width": 720,
+      "height": 495
+    },
+    "alt": {
+      "en": "Heavy chains frame a low bridge over still water.",
+      "zh": "粗重的链条框住静水上方的一座低桥。"
+    }
+  },
+  {
+    "id": "photo-6c09d4a956a93eb6b6d9894dd18134e4bf6a2c87a4ced88ff1c5e59bbd131a1c",
+    "year": 2023,
+    "full": {
+      "path": "/photos/345d1f33b38dddb374acee40b20728bf56cc6ec8b4dd825e42f3358fa277fa31.webp",
+      "width": 2400,
+      "height": 1785
+    },
+    "thumb": {
+      "path": "/photos/1fea2f3e78456813e6fb83c915f3e8bf23b585dc860180471bbb1e904bf8f7d2.webp",
+      "width": 720,
+      "height": 535
+    },
+    "alt": {
+      "en": "A pale paved path curves through a rust-colored forest floor.",
+      "zh": "浅色铺石小径在铺满红褐色落叶的林地间弯转。"
+    }
+  },
+  {
+    "id": "photo-6e16c6e725e9bcbcd7d738203f9a3ac4df359aa21a45e7dba14f67bb3980d3f6",
+    "full": {
+      "path": "/photos/3d344d71fd24c3243b22381a1af8ad0f9c3f6aef997337ec297b8c6178ca1aeb.webp",
+      "width": 1545,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/a640cb46d30c15eb8e1019128793dd2e58e9652c78d714227ecadbe252253326.webp",
+      "width": 464,
+      "height": 720
+    },
+    "alt": {
+      "en": "A figure in a white dress stands in front of a white railing.",
+      "zh": "一个穿白裙的人站在白色栏杆前。"
+    }
+  },
+  {
+    "id": "photo-6f83986dadeaca868c6b3b0cbc8205ac8e2e782ed62a4bd4b48fa9ed04ee8225",
+    "year": 2022,
+    "full": {
+      "path": "/photos/179d17f602563dd50d9c8eb75ee78ea8415fdd59d426251b32a8722d4928afb2.webp",
+      "width": 1550,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/f20e19a6771c2b55cfb6d80b45f80e96c1ce260ba41abf0601b7e2a2301ae4d8.webp",
+      "width": 465,
+      "height": 720
+    },
+    "alt": {
+      "en": "A narrow trickle of water runs between mossy slopes.",
+      "zh": "细细的水流穿过覆有苔藓的斜坡。"
+    }
+  },
+  {
+    "id": "photo-6f9a27f70f24674863a7d08fc8a088634c9e87c514a19ce64ec17a313ef1ba44",
+    "year": 2023,
+    "full": {
+      "path": "/photos/5a1eafad1244a11deed03a92f8427383264106f8ce9b7a2576d68b7b8dbfb21b.webp",
+      "width": 2400,
+      "height": 1622
+    },
+    "thumb": {
+      "path": "/photos/39d78b679bcaabea73af00208f309e7301ba597d6069b6058f67bee2ee71eb93.webp",
+      "width": 720,
+      "height": 487
+    },
+    "alt": {
+      "en": "A yellow lantern hangs beneath a thatched roof.",
+      "zh": "茅草屋檐下挂着一盏黄灯笼。"
+    }
+  },
+  {
+    "id": "photo-729f1948e6d978891cb71633e57d592d09ee816a5fbd41ee859201b7b53857cf",
+    "year": 2023,
+    "full": {
+      "path": "/photos/6b423e22fb32445d164b84a2bd99365596bc60b8f80b933cfc682e2c9650c819.webp",
+      "width": 1998,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/4bf3978995da1fd43664db5ade19c205013d2eeae1135f6d2b6d884a3152d05e.webp",
+      "width": 599,
+      "height": 720
+    },
+    "alt": {
+      "en": "A shallow rocky stream winds between thick green banks.",
+      "zh": "浅浅的石间溪流在两岸浓绿间蜿蜒。"
+    }
+  },
+  {
+    "id": "photo-72c3848609649ebeaeae82dd452d7f201ed534d48a3bbf00ffd805b93561f242",
+    "year": 2023,
+    "full": {
+      "path": "/photos/9ad438dd3b488904a42c599112b7c2465b2e379dc9a451c5b4d8d729e37b6827.webp",
+      "width": 2400,
+      "height": 1566
+    },
+    "thumb": {
+      "path": "/photos/1171d9ba50e52f98ec8ba40d0032c7e61b72eb48e792f1e992b9f5e149b0cea5.webp",
+      "width": 720,
+      "height": 470
+    },
+    "alt": {
+      "en": "A long concrete stairway leads up toward a bright roof opening.",
+      "zh": "长长的混凝土台阶通往明亮的屋顶开口。"
+    }
+  },
+  {
+    "id": "photo-731b42b51204ea70a962757e805b0d55b93f2841274c384d5097280d3ebd5e69",
+    "year": 2023,
+    "full": {
+      "path": "/photos/46e1116879af8006d3e0814370a055d7ee8619b1b1edc2601a75d56daa1aa28b.webp",
+      "width": 2400,
+      "height": 1681
+    },
+    "thumb": {
+      "path": "/photos/c718afdfe654db8f90dfeb1c8a49d04b7c966c65e249460fcf9b60ad970b6c3b.webp",
+      "width": 720,
+      "height": 504
+    },
+    "alt": {
+      "en": "Warm light falls across hanging signs in a narrow passage.",
+      "zh": "暖光照在狭窄通道里的悬挂牌匾上。"
+    }
+  },
+  {
+    "id": "photo-7366e7e923efe45005ab2a9b0c7104bf7ee35d23af77bb1522d3946a9915a870",
+    "year": 2023,
+    "full": {
+      "path": "/photos/7696c67440046f9fed88a102eed3fb1145458b127c1655ea2ec8fb13b46e5a63.webp",
+      "width": 2400,
+      "height": 1376
+    },
+    "thumb": {
+      "path": "/photos/453b7ee50d1fd544d6c3ca138f269ae4f30dac4e99f0c127f356a2f75734e10a.webp",
+      "width": 720,
+      "height": 413
+    },
+    "alt": {
+      "en": "Rows of gray rooftops fill the view from above.",
+      "zh": "俯瞰视野里排满了灰色屋顶。"
+    }
+  },
+  {
+    "id": "photo-73ccc27b79b5f176d5eba30b2e945147484c971e42abe6f44c9a7d49f62e7365",
+    "year": 2022,
+    "full": {
+      "path": "/photos/a833754cc0d4930826089f57b0f4f1c84c8f6df3ac5487013a4757c78a40c520.webp",
+      "width": 2400,
+      "height": 1628
+    },
+    "thumb": {
+      "path": "/photos/baa0e7710a47c09fc0ac94f79a5c77bf36c6dc4338b80a0c7ef7b72219de5441.webp",
+      "width": 720,
+      "height": 488
+    },
+    "alt": {
+      "en": "A pool of light picks out yellow leaves beneath pink blossoms.",
+      "zh": "一片亮光照亮了粉色花朵下方的黄叶。"
+    }
+  },
+  {
+    "id": "photo-74047f787600bd6845289d41b1cb7d3a30d2cca0d6635fb917c32d4302e26d17",
+    "year": 2023,
+    "full": {
+      "path": "/photos/512a6935abdfbe174b9b8ae2a59fd2c31e97dba15937234ab3cea20d65a23579.webp",
+      "width": 2400,
+      "height": 1877
+    },
+    "thumb": {
+      "path": "/photos/9d7ced350eb7e52c3cc3080af3a497953e48a6a2d82677bdfb38fa928f5c85b5.webp",
+      "width": 720,
+      "height": 563
+    },
+    "alt": {
+      "en": "Wind turbines dot a distant ridge below bands of gold and gray cloud.",
+      "zh": "金灰相间的云带下，风力发电机点缀着远处的山脊。"
+    }
+  },
+  {
+    "id": "photo-76512bcb4d5e9ed258219d6126d1ba4435b62def7301120a9079d848973e7d73",
+    "year": 2023,
+    "full": {
+      "path": "/photos/32ddd9ac3b3f19a0fb4dcb2673613fbd5b50f2b969a237150b293d7056da95a9.webp",
+      "width": 1602,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/47175d482f466f3e596f544c70a2559548ae5a6e6699a598c19137afc01b420a.webp",
+      "width": 481,
+      "height": 720
+    },
+    "alt": {
+      "en": "Green shoots grow in front of a dark circular opening.",
+      "zh": "绿色嫩芽长在一个漆黑的圆形洞口前。"
+    }
+  },
+  {
+    "id": "photo-76ef205d3045f17a79d570ad22c5c4aa2505820fb6e63c10f5b4d27a1b9854d3",
+    "year": 2023,
+    "full": {
+      "path": "/photos/935fa3d8b39876ba89b12b88b437f4f99c5f18370206e7b64a51be66de1d4ba4.webp",
+      "width": 2400,
+      "height": 1660
+    },
+    "thumb": {
+      "path": "/photos/cbaebba9efcc152b382824722e984bf4f3b2612156f1ba6a181539f8dd9e913b.webp",
+      "width": 720,
+      "height": 498
+    },
+    "alt": {
+      "en": "A tree and low fence stand in silhouette against a red-orange sky.",
+      "zh": "树和矮围栏在橙红天空前形成剪影。"
+    }
+  },
+  {
+    "id": "photo-77e92d58e702cd4a753a535a5580b08465f8a88d575957df3132c83685b5eb16",
+    "year": 2023,
+    "full": {
+      "path": "/photos/f0cc6856489aec65bde6c06af448b599c81a404c749cc5bd3927befdd49c53f6.webp",
+      "width": 2400,
+      "height": 1425
+    },
+    "thumb": {
+      "path": "/photos/0275256869cf01ed9f7a6a870553c642e2d7bda24229c61fda10881f09e49191.webp",
+      "width": 720,
+      "height": 428
+    },
+    "alt": {
+      "en": "A passing rider blurs across a roadside sign.",
+      "zh": "一位匆匆经过的骑行者在路边招牌前化作模糊的影子。"
+    }
+  },
+  {
+    "id": "photo-790d7db42019e35d2827049601779bb8b60bdf6604a58d345a8ebd87438ece05",
+    "year": 2023,
+    "full": {
+      "path": "/photos/5753449045c350d632bc827810539d42eed41b985eff5896611e811fe0c058bf.webp",
+      "width": 1602,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/dbf59fffde6d153d50ab9673580722d91ceaf2bfaac264066967442da473877d.webp",
+      "width": 481,
+      "height": 720
+    },
+    "alt": {
+      "en": "A weathered vertical carving stands against a brush-covered cliff.",
+      "zh": "灌木丛生的崖壁间立着一处风化的竖形石刻。"
+    }
+  },
+  {
+    "id": "photo-79b504e46acf8f847f2d9c51bc90412fa483f57a2e02dd3a47eb66c493494033",
+    "year": 2023,
+    "full": {
+      "path": "/photos/a6cad933a2f465364dfbddcc5dae1ad2918e93996c7ea20d287b173f1f740984.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/b40446fc97e92c5fd6c60224e30bfae4bc0acc18583a73ca55b437d865133412.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "Young green branches stand out among dark trunks and fallen leaves.",
+      "zh": "嫩绿的枝条在深色树干和落叶间格外显眼。"
+    }
+  },
+  {
+    "id": "photo-7ada6e99030dd3198da88c02b9fc0581bd54549982c46219461fac89cbe58672",
+    "year": 2023,
+    "full": {
+      "path": "/photos/cc2597a2307411ad034218d513e5a48b6dc306b00643fa1005c5bb9cb977cb3f.webp",
+      "width": 2400,
+      "height": 1966
+    },
+    "thumb": {
+      "path": "/photos/174d340b8f19b9a959374b0afb1250c3cab02e16a4ede8f28cad94b5a361062d.webp",
+      "width": 720,
+      "height": 590
+    },
+    "alt": {
+      "en": "A tabby cat peers through a narrow gap.",
+      "zh": "一只虎斑猫从狭窄的缝隙间向外张望。"
+    }
+  },
+  {
+    "id": "photo-7c120ea688bef685433dcc5f7765322e8c4ea90481a31d18f2182ed8c8611c22",
+    "year": 2023,
+    "full": {
+      "path": "/photos/77d0ab0eb17aa9d8dc826b98e7169628f2251cc51932da89335fd1b4718f4e56.webp",
+      "width": 2400,
+      "height": 1549
+    },
+    "thumb": {
+      "path": "/photos/6141a6854e795d766b051e142a35286f2a2316abc4577b31f4e83592ee24dbb0.webp",
+      "width": 720,
+      "height": 465
+    },
+    "alt": {
+      "en": "Bare branches reach past the stacked ledges of a stone tower.",
+      "zh": "光秃的树枝伸过石塔层叠的檐口。"
+    }
+  },
+  {
+    "id": "photo-7cf00227db2b74db48dfae5556a5bb377529451b6f843fa33758f2d9b8278efd",
+    "year": 2023,
+    "full": {
+      "path": "/photos/9d7eda0c06c766f02b3903a08a7c4a3a52c732757b9266203c6388995dc75eba.webp",
+      "width": 2400,
+      "height": 1811
+    },
+    "thumb": {
+      "path": "/photos/6bfa9354057a71d551be8f2871a50721ce46d6bf16d8243695f249445907d19d.webp",
+      "width": 720,
+      "height": 543
+    },
+    "alt": {
+      "en": "A small roof ornament rises above a tiled ridge against billowing clouds.",
+      "zh": "一件小屋脊饰从瓦脊上探出，背景是翻涌的白云。"
+    }
+  },
+  {
+    "id": "photo-7d2396225ac0bde1352878073294e25d73005709ba23eca59a52201b4e3b546c",
+    "year": 2023,
+    "full": {
+      "path": "/photos/a39791f9817620155864c7116a023c8925f082fbedce25702b97af43a3cab232.webp",
+      "width": 2400,
+      "height": 1575
+    },
+    "thumb": {
+      "path": "/photos/2f8c9a3a397474930b960b9c0be47d55801f3329f5d6e676f3dcbd3fc90858a3.webp",
+      "width": 720,
+      "height": 472
+    },
+    "alt": {
+      "en": "A patch of sunlight falls on dark glossy leaves and scattered dry leaves.",
+      "zh": "一片阳光照在深色亮叶和散落的枯叶上。"
+    }
+  },
+  {
+    "id": "photo-7d68512fb34ce86fab4d18c0fc71f4fd959235778247b56d2fdcfdb024dc7e4d",
+    "year": 2023,
+    "full": {
+      "path": "/photos/f1f140c30084327c4f2697742c0f16929afaf6808d238bf2f146f7644b8c3b7a.webp",
+      "width": 2400,
+      "height": 1559
+    },
+    "thumb": {
+      "path": "/photos/e41976fab0665ae59ddf1bdc90c68a960065f996d5b337c6a0c77f59f44acd0b.webp",
+      "width": 720,
+      "height": 468
+    },
+    "alt": {
+      "en": "Slanted sunlight highlights the rough blocks of a stone wall.",
+      "zh": "斜射的阳光照亮石墙上粗糙的石块。"
+    }
+  },
+  {
+    "id": "photo-7e096b09a7725a528986920386f26da2955a4c1a7274a1b73f525a0484abb5b4",
+    "year": 2023,
+    "full": {
+      "path": "/photos/0c1935968f0cbd95d44457f6b124994fb603312ace008d995c987570bac616d9.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/eccb6c32f0ae04c3c2ca9d665a75725baffcd80550e5b41b2373c806fbc5c466.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "Dry reeds lean over a pale frozen edge.",
+      "zh": "枯苇斜靠在浅色冰面边缘。"
+    }
+  },
+  {
+    "id": "photo-7e4c7cfae09cb39ce2e497cfd91157fdb32d3cafd90bc9860b3d19028347e911",
+    "year": 2023,
+    "full": {
+      "path": "/photos/668fc260e047a2c195f5f8e7133a28cab2f97bdccc0bc4ddd1ca712488e1250d.webp",
+      "width": 2400,
+      "height": 1770
+    },
+    "thumb": {
+      "path": "/photos/3555a59e823e84eace7c60b6579c0b508c52a15c151d599411e35790c267e28b.webp",
+      "width": 720,
+      "height": 531
+    },
+    "alt": {
+      "en": "A white vehicle passes behind a green guardrail beside dense foliage.",
+      "zh": "一辆白车从绿树旁的绿色护栏后经过。"
+    }
+  },
+  {
+    "id": "photo-7f6f29d075d5ba9506a35634fcc5de5bb4a53ed7d2c9a23ca9e7e5068e838387",
+    "year": 2023,
+    "full": {
+      "path": "/photos/8e77f4a70b285e6a871f4c6c158085d7664035c0b67d103b9ee47bf1e4b8b9fe.webp",
+      "width": 2400,
+      "height": 1613
+    },
+    "thumb": {
+      "path": "/photos/fa8e13cde627d47606a6d0e5a5fbd3099a9ab87a4105ea2968e4d444e12a20b0.webp",
+      "width": 720,
+      "height": 484
+    },
+    "alt": {
+      "en": "An inscribed dark pillar stands in front of a yellow roof.",
+      "zh": "刻着文字的深色柱子立在黄色屋顶前。"
+    }
+  },
+  {
+    "id": "photo-81c7bccdf95abe09fdd0d3ed5d3056dc955e4819aad6d1b88187430b65bb6ca7",
+    "year": 2023,
+    "full": {
+      "path": "/photos/5864449c789d48e63ffe2dc712e83aa629d25cc2fab1afacdf924bda4a859fad.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/9ccb75bdac88fbf1b8c3cfd097d0b29dd77eb15c027eb852b6dc45cfc8830016.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "Tall apartment blocks rise behind bare trunks and a low metal fence.",
+      "zh": "高层住宅从裸露树干和低矮金属围栏后升起。"
+    }
+  },
+  {
+    "id": "photo-85afaab788b46fc39cee03fd963d0b360eb683150f1013334dba9c709501bcfc",
+    "year": 2023,
+    "full": {
+      "path": "/photos/dfd739d9022ca4d6ebcbc729f297ea73aa855358e2d8891d7d3238cf3632d03c.webp",
+      "width": 1641,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/cef4c6a1ea47512618ae76eb06acef23763579c66c518e432e231964d065d940.webp",
+      "width": 492,
+      "height": 720
+    },
+    "alt": {
+      "en": "Water runs over flat rocks beneath steep cliffs.",
+      "zh": "峭壁下的水流漫过扁平的岩石。"
+    }
+  },
+  {
+    "id": "photo-88a87c47fa8cfc53abf06f1fa7027d6dff5f3af1a5908db4bee48833b2af8ce5",
+    "year": 2022,
+    "full": {
+      "path": "/photos/cc15b87ab6f7f49471cd7e3a287335afcba963a5aeac042251a19c2587304f42.webp",
+      "width": 2400,
+      "height": 1423
+    },
+    "thumb": {
+      "path": "/photos/646db9dd959df4518b1f6d121b5ef0ade5d3272a42f008dd92c581f2ef03986e.webp",
+      "width": 720,
+      "height": 427
+    },
+    "alt": {
+      "en": "A white bicycle symbol is painted on dark pavement.",
+      "zh": "深色路面上漆着白色自行车标志。"
+    }
+  },
+  {
+    "id": "photo-8bbe4c25cd2c1bcbba2651589b6bbfcf7772e9db22cb9bb45883afe051267bcc",
+    "year": 2023,
+    "full": {
+      "path": "/photos/dc211dee2a5067342d775afb9b2c687d00c16c04b8525a502c0aaa84a7a4a7aa.webp",
+      "width": 2400,
+      "height": 1615
+    },
+    "thumb": {
+      "path": "/photos/20cf0036262ad28a17d80125c210fcec5b527bd01ded3c6ffb6e30135c1ab266.webp",
+      "width": 720,
+      "height": 485
+    },
+    "alt": {
+      "en": "People walk through a dark arch beneath red lanterns.",
+      "zh": "人群从红灯笼下的昏暗拱道穿过。"
+    }
+  },
+  {
+    "id": "photo-8c617b1149d7eaf2c281a68b1f02a07af559be0d1b5954b199932d8451ba8021",
+    "year": 2023,
+    "full": {
+      "path": "/photos/973860175fdcd57f6b7d9677108be1bd1f4a93a38c4a2ceaf00079baabf71cdc.webp",
+      "width": 2400,
+      "height": 1822
+    },
+    "thumb": {
+      "path": "/photos/8fb0fc39d859994713b961905c9e912e4e39aba00243a498b691dc686dca5e7d.webp",
+      "width": 720,
+      "height": 547
+    },
+    "alt": {
+      "en": "A black swan glides across rippling gray water.",
+      "zh": "一只黑天鹅滑过泛起波纹的灰色水面。"
+    }
+  },
+  {
+    "id": "photo-8f58ed4e7df339cec54da04014797c6d38381e45ab78e556e2d6bb896cfb2b27",
+    "year": 2023,
+    "full": {
+      "path": "/photos/6a2fb18baa7b5d72fb9178f75d3d7227eccaf2a08c741938d08ab6f920e2e57d.webp",
+      "width": 1628,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/9c7a0e189c629cd7dcaff2d3a38003f743c826c32b1bb3819c3a00b26f321acb.webp",
+      "width": 488,
+      "height": 720
+    },
+    "alt": {
+      "en": "An illuminated tiered tower stands against a dark sky.",
+      "zh": "层层叠叠的塔身亮着灯，映衬着深色天空。"
+    }
+  },
+  {
+    "id": "photo-9083080cd089285dc0d25a7c0f29500baae0338fdaaa8674a4b8b18387b3c10e",
+    "year": 2023,
+    "full": {
+      "path": "/photos/9d3bf0dcd38d8859340a6fb07c184eec13237ba966aa2d6fdb7944422195a075.webp",
+      "width": 2400,
+      "height": 1538
+    },
+    "thumb": {
+      "path": "/photos/4e36132aba6b2029c14345ff9091be3c7c2d08a0cc83ef3043046a85fe0b40f6.webp",
+      "width": 720,
+      "height": 461
+    },
+    "alt": {
+      "en": "Pale pink flowers scatter across dense greenery in dappled light.",
+      "zh": "浅粉色花朵散布在光影斑驳的绿叶间。"
+    }
+  },
+  {
+    "id": "photo-911031a8cf8f18161a66f5afc8b548dd81bbef1edc1f2ef505542ce7a3139b4c",
+    "year": 2023,
+    "full": {
+      "path": "/photos/550fd28d39ceeca91baa5ba93f8f6f0d46817642513716e29a9d424ea0c90409.webp",
+      "width": 1582,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/e3cd91ed43cdae04d5254b5d46807ce524eefd82b2d233b67948ab3e0eb647e9.webp",
+      "width": 475,
+      "height": 720
+    },
+    "alt": {
+      "en": "A tall narrow tower rises above trees beneath a gray sky.",
+      "zh": "一座细长的高楼从树梢后升起，衬着灰色天空。"
+    }
+  },
+  {
+    "id": "photo-9135c486224512db1b73ffd4926b18fca2f701c42fbfa2ecfcf73a47f2b6a179",
+    "year": 2023,
+    "full": {
+      "path": "/photos/7c07d1403eba3097c6108576da0325e7d341ff8220c8bd4bd1cca22b762986db.webp",
+      "width": 2400,
+      "height": 1585
+    },
+    "thumb": {
+      "path": "/photos/9ca26f79c141979e4d51bb77fa941af680fd2e3ce58a83fc487ab1133e905d9c.webp",
+      "width": 720,
+      "height": 475
+    },
+    "alt": {
+      "en": "A crumbling passage frames a sunlit patch of greenery.",
+      "zh": "破损的通道框住一片洒满阳光的绿意。"
+    }
+  },
+  {
+    "id": "photo-917c7954e95090a34dcd570d9469931c2167140026bad777a49cb77b0bff0c85",
+    "year": 2023,
+    "full": {
+      "path": "/photos/f0dcc88730ba312a090e5aa4462f23bde0f8f476e3ed61110d5ab3eebea9e246.webp",
+      "width": 1667,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/1f27d08ff1e4fd07ba44f929ce9bef6b82102728d004f744bd991778e82c9646.webp",
+      "width": 500,
+      "height": 720
+    },
+    "alt": {
+      "en": "A narrow stream winds through a shaded mossy hollow.",
+      "zh": "细细的溪水蜿蜒穿过长满苔藓的幽暗洼地。"
+    }
+  },
+  {
+    "id": "photo-92b7f564ea01e0c37a82b1f0e6f38067c8db5f194c0744652f3a5126995b94eb",
+    "full": {
+      "path": "/photos/d677c792736c36a9e846cb02c0dcab2bd93da58f7cf701a0564dba60fb87a881.webp",
+      "width": 2400,
+      "height": 1466
+    },
+    "thumb": {
+      "path": "/photos/34d09d445e02c4a7abed9fa6ee28439a37b379759f261dada691570af2da1ffe.webp",
+      "width": 720,
+      "height": 440
+    },
+    "alt": {
+      "en": "Three small pink-haired figurines stand in a row.",
+      "zh": "三个粉发小人偶排成一排。"
+    }
+  },
+  {
+    "id": "photo-92d6a854afe8c682cf4ffb2d256fea14c42eacc7e299273a4f163ced78bf1f82",
+    "year": 2023,
+    "full": {
+      "path": "/photos/98d03023a87678f47e7ceb55fc30e1b9ad1c5491f6935a8887e4743e62165e59.webp",
+      "width": 2400,
+      "height": 1669
+    },
+    "thumb": {
+      "path": "/photos/ac960373a70d816025210af6c9ae8cd5a63742e70a37597aa505fba52f1d8f1d.webp",
+      "width": 720,
+      "height": 501
+    },
+    "alt": {
+      "en": "Two columns interrupt a curved opening onto blue sky.",
+      "zh": "两根柱子立在露出蓝天的弧形开口中。"
+    }
+  },
+  {
+    "id": "photo-93b45194bf65b1e1a3879aefbd084017e47f36a4258695ef501f92f148faf24c",
+    "year": 2023,
+    "full": {
+      "path": "/photos/aca590a1913dcbcfd1c3c3f21fd981ad40042202b4e6f15342e303c77d81ca30.webp",
+      "width": 2400,
+      "height": 1671
+    },
+    "thumb": {
+      "path": "/photos/e231f797721a56546d5f46747d2913f08c63de122033b5bdea8ea24709a706bb.webp",
+      "width": 720,
+      "height": 501
+    },
+    "alt": {
+      "en": "A single wind turbine dominates the view above a flat horizon.",
+      "zh": "一台风力发电机高高立在平坦的地平线上。"
+    }
+  },
+  {
+    "id": "photo-93d41e36e3c9fec5dd167e28eeb9b963d28b1eee5acb813686707958d0000e17",
+    "full": {
+      "path": "/photos/74df3bd1a7bfe0386f379da38403eba642e4eb70991586a5e587a9908fbad229.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/be32a57ba5c5a9e037483ddcea4f072648beee890e62c1717a97daa0f93af812.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "Short star trails streak across a dark blue night sky.",
+      "zh": "短短的星轨划过深蓝夜空。"
+    }
+  },
+  {
+    "id": "photo-9506018b43140d4f26d8b34ef0b6d37ae4eb1319af2588aa836168218779177f",
+    "year": 2023,
+    "full": {
+      "path": "/photos/dd5904d7d809632575b718fc2ca15ed12e1eace1f363160a27ddeb53b4c6c0d8.webp",
+      "width": 2400,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/b70c5eb481373c1a180ba6d54780df29249091d4589aef1246ffe0db45359a09.webp",
+      "width": 720,
+      "height": 720
+    },
+    "alt": {
+      "en": "A yellow flower starts to open inside spiky green bracts.",
+      "zh": "黄色花朵在尖尖的绿色苞片中初绽。"
+    }
+  },
+  {
+    "id": "photo-9546e009fe89da1410a012bfbf0c59861baccb0ad2086cfc4741cac8accb1e38",
+    "year": 2022,
+    "full": {
+      "path": "/photos/eb15d1a28c17a6fbad2c0bcb9aaf0ab74e553fa9a98c7d7dd19418b891db84d5.webp",
+      "width": 1802,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/6303199371aff686c6d850d7606bef63cfec1737132fc7a6b5d1e9be35cc5d67.webp",
+      "width": 541,
+      "height": 720
+    },
+    "alt": {
+      "en": "A broad concrete cooling tower rises into clear blue sky.",
+      "zh": "宽大的混凝土冷却塔伸向晴朗的蓝天。"
+    }
+  },
+  {
+    "id": "photo-961707aec5817034a83492186eacbc40ed007324cf0b2f9e4aee78938ca6ed79",
+    "year": 2023,
+    "full": {
+      "path": "/photos/7e6646bc966fa95fb601365f6ebba23444cbb9e8810fb65d45c15c9397798c73.webp",
+      "width": 2400,
+      "height": 1544
+    },
+    "thumb": {
+      "path": "/photos/08b705e6826f0e6978ad49b049edfdbcb0209a1a16272c1b5b11555907e420c9.webp",
+      "width": 720,
+      "height": 463
+    },
+    "alt": {
+      "en": "Golden bridge arches reflect in the water at night.",
+      "zh": "夜色中，金色桥拱倒映在水面上。"
+    }
+  },
+  {
+    "id": "photo-98c632c3331b99c4e61cf8c89b74b4e0ece8f6e53cf2cc924931c1b3e82ff8cc",
+    "year": 2023,
+    "full": {
+      "path": "/photos/feb69d3bef826d9586f7fd7362dd174c9e082e2d2633ce0bd91c936418ba8cc4.webp",
+      "width": 2400,
+      "height": 1594
+    },
+    "thumb": {
+      "path": "/photos/461e4de77b022599c353469a7550cac3423c50bf93b6f3786a9854cb92321902.webp",
+      "width": 720,
+      "height": 478
+    },
+    "alt": {
+      "en": "A shaft of light falls across an inscribed stone pillar.",
+      "zh": "一束光照在刻有文字的石柱上。"
+    }
+  },
+  {
+    "id": "photo-98f51b8cc82b9511d08953ba53f6887d44a2726f53cceb8223945aa4953c56b1",
+    "year": 2023,
+    "full": {
+      "path": "/photos/d0bac44956c8a9558147ba3e30b58e7f5461bb1e8d65396e7968b89547bdb606.webp",
+      "width": 2400,
+      "height": 1205
+    },
+    "thumb": {
+      "path": "/photos/f1f782322e5eaae78db839ac72671320e1a2bd5a3a6fe6887f9f8627ce700b2a.webp",
+      "width": 720,
+      "height": 362
+    },
+    "alt": {
+      "en": "Tiny yellow-green plants cover a ledge in shallow focus.",
+      "zh": "细小的黄绿色植物铺在边沿上，背景虚化。"
+    }
+  },
+  {
+    "id": "photo-9979b479b43d2090bc10f017f07339fa8b2a7edbe28f762d3526204b0716de79",
+    "year": 2023,
+    "full": {
+      "path": "/photos/88b17674fe68e6f629b40002d5372d262272baba478a5b76b48d9d6ea1ee887e.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/62cd30db7a589ebe588e1f0cf12679a045c9ffa0366d02495d8fe317449a9478.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "A geometric blue horse sculpture stands beside a white carriage.",
+      "zh": "一匹蓝色几何造型的马雕塑立在白色马车旁。"
+    }
+  },
+  {
+    "id": "photo-9b3b119b74912ce3765fc25b298393649df4e4d89ff396c4896ccc5db62ebd26",
+    "year": 2023,
+    "full": {
+      "path": "/photos/6f81df606196a3f5002d532f20e6c85b0bfce91f3f58dd3951e3cff12154dc3e.webp",
+      "width": 1602,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/c40579dcfb41978b901774d7eb53fb2353aa3c70ddd172034b723df172a55fbd.webp",
+      "width": 481,
+      "height": 720
+    },
+    "alt": {
+      "en": "A small warmly lit display is recessed into a dark wall.",
+      "zh": "深色墙面里嵌着一个暖光照亮的小展格。"
+    }
+  },
+  {
+    "id": "photo-9cbb0d741264b0a9e3457af2ac4a0fc6b6cc7d3bbb188a025b5096882724dd57",
+    "full": {
+      "path": "/photos/dad7df931a0b83732fc92538908eaeb05c6a2259faf7b5168e369ee806a0ac78.webp",
+      "width": 2400,
+      "height": 1681
+    },
+    "thumb": {
+      "path": "/photos/66d4024c96046ec8f73109877152616e33ce8f51e0662592dca27aa6b2657572.webp",
+      "width": 720,
+      "height": 504
+    },
+    "alt": {
+      "en": "Two concrete spans frame a strip of sky above a patch of grass.",
+      "zh": "两道混凝土结构夹出一线天空，下方是一片草地。"
+    }
+  },
+  {
+    "id": "photo-a038f36b3bc5c441cfc83002ed6f726e557597c5994c9017c635892840378567",
+    "full": {
+      "path": "/photos/ac7574c2dffc84fb9dcccaa877ca2e70061ba7b7d0f77d4549b50b3b5b305a6c.webp",
+      "width": 2400,
+      "height": 1744
+    },
+    "thumb": {
+      "path": "/photos/b0e1590ff68cadff46da725bb0605fbf51558acac3cabe571d78d17ddb03403e.webp",
+      "width": 720,
+      "height": 523
+    },
+    "alt": {
+      "en": "A straight glowing filament lights a round clear bulb.",
+      "zh": "笔直发光的灯丝点亮了一颗圆形透明灯泡。"
+    }
+  },
+  {
+    "id": "photo-a078a34d3da42caf1fd0518ff0e1abb9b98b7a05416c92965d6d236f3e0bf387",
+    "year": 2023,
+    "full": {
+      "path": "/photos/36a03791fd0646934bbef96f59fefac06f6950adb144388e609384501566a164.webp",
+      "width": 2400,
+      "height": 2006
+    },
+    "thumb": {
+      "path": "/photos/fa4c36c3f0cd010a0ad037dfd4cb962001e95dc2ee9c47aec52ca3a21fc4f136.webp",
+      "width": 720,
+      "height": 602
+    },
+    "alt": {
+      "en": "Sunlight catches a fine web between glossy green leaves.",
+      "zh": "阳光照亮了亮绿叶片之间的一张细网。"
+    }
+  },
+  {
+    "id": "photo-a170864954b0c07d60cad3b706673a5eea0ac6ff676c3e4f66c10a1d502dc855",
+    "year": 2023,
+    "full": {
+      "path": "/photos/09570ae7a9d577b993ed37723c5371a5629cd3f0a344441ef4f535ac9ed776c0.webp",
+      "width": 1661,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/8bd2d630d1e10551aa36978b110e1f6251716024d36ca1d1a19019b9f280514e.webp",
+      "width": 498,
+      "height": 720
+    },
+    "alt": {
+      "en": "A small bare tree stands on the edge of a brown hillside.",
+      "zh": "一棵小小的无叶树立在褐色山坡的边缘。"
+    }
+  },
+  {
+    "id": "photo-a2abd71f31db36126b34525e239f493cce2df2db79165b7826b8ad295f5cd05b",
+    "year": 2023,
+    "full": {
+      "path": "/photos/43627c82905bddf9a04db773062ea0a114b554c186c489dd950e37ea844aa477.webp",
+      "width": 2400,
+      "height": 1494
+    },
+    "thumb": {
+      "path": "/photos/5fd6fb94f44df33ef2c5bc97f9ac9ee51c7371d86cdd2bdeca67eefb1c512b95.webp",
+      "width": 720,
+      "height": 448
+    },
+    "alt": {
+      "en": "Small patches of white water show through dense woodland.",
+      "zh": "浓密的林木之间露出几小片白色溪水。"
+    }
+  },
+  {
+    "id": "photo-a554c6834243a615e3cb029666cfaa09da8bcf5f9a5b0351a4b8a6205f91214b",
+    "year": 2023,
+    "full": {
+      "path": "/photos/08958434f19c4cfacc961214b13083faff319be01c30a2d0d388f0a17a955e19.webp",
+      "width": 2400,
+      "height": 2074
+    },
+    "thumb": {
+      "path": "/photos/5001aa82fd83b7a521e317f23b78472295874e9a40a2d4ef10e32542f608e9b2.webp",
+      "width": 720,
+      "height": 622
+    },
+    "alt": {
+      "en": "Orange-feathered birds are visible through wooden cage bars.",
+      "zh": "木笼栅条间能看到橙色羽毛的鸟。"
+    }
+  },
+  {
+    "id": "photo-a578cded84ef9b4897dd3e060159d419f5559e0c95e6ad40541a9288fc207cd1",
+    "year": 2023,
+    "full": {
+      "path": "/photos/534ab349e499564269b6f64c6e9a0517e7413f839d434b1e2672e54e4aac8689.webp",
+      "width": 2400,
+      "height": 1643
+    },
+    "thumb": {
+      "path": "/photos/24ee489a306dfe5be06ea68c314874bfecfff76c66367ea1288fcb486b1e195e.webp",
+      "width": 720,
+      "height": 493
+    },
+    "alt": {
+      "en": "Orange and green leaves catch the light at the base of a tree.",
+      "zh": "树根旁的橙绿叶片映着光亮。"
+    }
+  },
+  {
+    "id": "photo-a5ee6a27793ad2d06740a150a624c27a32af63d59748a000a36d0103c5a5be4e",
+    "year": 2023,
+    "full": {
+      "path": "/photos/99743fc5d95f9f1e9a1c521ce1a3646d6629ac5d447060fda65b589458a9b04d.webp",
+      "width": 2400,
+      "height": 1564
+    },
+    "thumb": {
+      "path": "/photos/a3f927118208de763c1b96669844ce813e7ec60da1ac67453721014a99b538cc.webp",
+      "width": 720,
+      "height": 469
+    },
+    "alt": {
+      "en": "Thin bare vines spread across a sunlit wall above a window.",
+      "zh": "细细的枯藤在窗户上方的阳光墙面上蔓延。"
+    }
+  },
+  {
+    "id": "photo-a66fd1425e880dba9397dc788b3f39817decdf105f6be2ae2183b56d9ab80bf5",
+    "year": 2023,
+    "full": {
+      "path": "/photos/ba4ce856a856b552089aa0f1cfa5dc133ac66f03412a3a9cc98dbb51e63b0f46.webp",
+      "width": 1481,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/60c49d1d1b514dc1a880b0c8618d7d86bd12fcfd216c8869ed58705bd8121ae1.webp",
+      "width": 444,
+      "height": 720
+    },
+    "alt": {
+      "en": "Yellow ornaments rise from a red pole against a rocky slope.",
+      "zh": "红杆上的黄色装饰衬着岩石坡地。"
+    }
+  },
+  {
+    "id": "photo-a79b39587062e4ada7608fbef8b0dc7bf0f8b0d9e9411ad972696f36b5b5e230",
+    "full": {
+      "path": "/photos/276c76aa10a9a45e0b6e6927eee334cd0869b140caa63fdcad916daea5a5b679.webp",
+      "width": 2400,
+      "height": 1640
+    },
+    "thumb": {
+      "path": "/photos/0259daae9505b5c1ac4c6ad72294f4d87c8a6c89b6267e54df41801f46ac707b.webp",
+      "width": 720,
+      "height": 492
+    },
+    "alt": {
+      "en": "A green exit sign glows against a gray brick wall.",
+      "zh": "绿色出口指示牌在灰砖墙上发光。"
+    }
+  },
+  {
+    "id": "photo-a8592dd4b3a65dfc414f0a0a4a5aba9acd23311267b2597d1575897dafaabb99",
+    "year": 2023,
+    "full": {
+      "path": "/photos/4f7f55b2b25cf338b75eedce696bbe40fba0581f1b9d7bd6674c832b9dabe1d8.webp",
+      "width": 1700,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/e2ad95ffc9cda5487fd9af7d5476e843214e3ce09b84aff98c0ce03d9f52c467.webp",
+      "width": 510,
+      "height": 720
+    },
+    "alt": {
+      "en": "A narrow dark doorway frames a brighter interior with green panels.",
+      "zh": "狭窄昏暗的门洞框住较明亮的室内和绿色板面。"
+    }
+  },
+  {
+    "id": "photo-a85ce05160e52e4bada1f54195a760423acf2be8368407d6a3419ef0a814c662",
+    "full": {
+      "path": "/photos/6482058ea61d919298aa9290db066deff3e88063275b323975f53b4cf48a61de.webp",
+      "width": 2400,
+      "height": 1526
+    },
+    "thumb": {
+      "path": "/photos/43216b40de174f354ae516a429efd1fe35901d15424d5953477133d5dc0385ee.webp",
+      "width": 720,
+      "height": 458
+    },
+    "alt": {
+      "en": "Small buildings sit among dry slopes and scattered dark trees.",
+      "zh": "几处小建筑散落在干燥的山坡和深色树木之间。"
+    }
+  },
+  {
+    "id": "photo-a8b6a327b1ad699ebdad153b4f1e359187883483f44bf9233d1b53f0f3a71200",
+    "year": 2023,
+    "full": {
+      "path": "/photos/edece7bf18fee1337517f9bb5c8c3a6ab8f884e027e9c006c39120255e500d8c.webp",
+      "width": 1602,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/7780496ebccd4ee399a553828ffef5702f8d7b6cc31d88052a6ad4f27a060090.webp",
+      "width": 481,
+      "height": 720
+    },
+    "alt": {
+      "en": "Bright red ribbons are tied around dark tree branches.",
+      "zh": "深色树枝上系着鲜红的丝带。"
+    }
+  },
+  {
+    "id": "photo-ab71d9564c4976aeeb5df91328cc58735a4fa700b0520cdcedb91babcc218d1d",
+    "year": 2023,
+    "full": {
+      "path": "/photos/023b0bc8ea6d6f0957afb69f4452c961d3196452543c9a00c379513e7de49304.webp",
+      "width": 1640,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/3503efdb64ee9e880f5ce1a094e366106cac68de6c78b3c1eb3530fcfc51517b.webp",
+      "width": 492,
+      "height": 720
+    },
+    "alt": {
+      "en": "A slender bare tree stands at the edge of still water.",
+      "zh": "一棵细瘦的无叶树立在平静的水边。"
+    }
+  },
+  {
+    "id": "photo-aba00fee0d02d46a80bde77ffb55de493bde6d302fa7b8a1df19560cdfbd81f5",
+    "year": 2023,
+    "full": {
+      "path": "/photos/8332346b542ed114bd8d679e8e2c715dc800c7c389eead14bedb133549f09a0d.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/16888da15645d990d5a0768370456e228598ac4837485e075a2a01540527c575.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "Red ribbons hang from a bare tree against a mountain valley.",
+      "zh": "光秃的树上挂着红丝带，背景是山谷。"
+    }
+  },
+  {
+    "id": "photo-ac1f77ef499e7cebb6b6927025e64d3ea0b592aeb291cc2d5446db767c74133f",
+    "year": 2023,
+    "full": {
+      "path": "/photos/a9fd350df9351b151e852f5e7590cba860bac3e374af9879bdaae967738afd25.webp",
+      "width": 2400,
+      "height": 1560
+    },
+    "thumb": {
+      "path": "/photos/c5f59ea7451fac9ba0dd0f8ae167711eaf5b77f391cbb1387b185dc77e6dc9ea.webp",
+      "width": 720,
+      "height": 468
+    },
+    "alt": {
+      "en": "A dark ornamental vessel stands on a stone pedestal against the sky.",
+      "zh": "天空下，一座石台托着深色装饰器皿。"
+    }
+  },
+  {
+    "id": "photo-af12db1d0662c44cf8141f2635bb3cab07c84b5152b2db9decafcf351d74e178",
+    "year": 2023,
+    "full": {
+      "path": "/photos/7e75c35bd24f5eb2ae116c174ee8dfbdd9f28fd8ad8dca6d057a09543c1abc0a.webp",
+      "width": 2400,
+      "height": 1740
+    },
+    "thumb": {
+      "path": "/photos/e66b7fb60102ea41d9385524fb8dcd46ad049d20a06c6b25493a7750368f6a73.webp",
+      "width": 720,
+      "height": 522
+    },
+    "alt": {
+      "en": "A dark opening frames foliage hanging over rippled water.",
+      "zh": "昏暗的洞口框住了垂在波纹水面上的绿叶。"
+    }
+  },
+  {
+    "id": "photo-af2c18ab1c96eaa66193355ff9801a7ae2313e86ad6f24fce1f424f2b5d02d46",
+    "year": 2023,
+    "full": {
+      "path": "/photos/7bfe803480830b32d0c7aaf9d28705e95ca43cca669ada5318a715f8821e9f29.webp",
+      "width": 2400,
+      "height": 2106
+    },
+    "thumb": {
+      "path": "/photos/578412c99cdeacfce0214369ffbc5484f350c87d557ccea2b3e2c979e7aa0970.webp",
+      "width": 720,
+      "height": 632
+    },
+    "alt": {
+      "en": "Three bicycles sit beneath a simple metal shelter.",
+      "zh": "三辆自行车停在简易金属棚下。"
+    }
+  },
+  {
+    "id": "photo-b1cc3a9506297b28008177f6e1c579afcbae48c6bd889c3dced359834d00c788",
+    "year": 2023,
+    "full": {
+      "path": "/photos/9ef943fa368ca202b86a5ac922ee9333bb4b5da5c866bec34b92454492dee812.webp",
+      "width": 2400,
+      "height": 1622
+    },
+    "thumb": {
+      "path": "/photos/2b8506348b18c985da8aff3cf9d4db908892f42bc87e15ff9b9fb27419227a5b.webp",
+      "width": 720,
+      "height": 487
+    },
+    "alt": {
+      "en": "A dense skyline rises beyond rows of lower rooftops.",
+      "zh": "密集的高楼天际线从成排的低矮屋顶后升起。"
+    }
+  },
+  {
+    "id": "photo-b55286a3cffa52d43e67f6066555f572335e4d6a8db26053b6383a0d8baa3316",
+    "year": 2023,
+    "full": {
+      "path": "/photos/3dd5c77c150a01ed0427f229cbd5fc93bfbd3fdecc16ef60e12c88369b08817e.webp",
+      "width": 2400,
+      "height": 1188
+    },
+    "thumb": {
+      "path": "/photos/79421bed252ee1e29b016cf57e89e6f1dba88f4009dd2e61a899710bcd3fd060.webp",
+      "width": 720,
+      "height": 356
+    },
+    "alt": {
+      "en": "Ivy climbs a tree trunk in front of a wall covered in bare vines.",
+      "zh": "常春藤攀着树干，后面的墙上爬满枯藤。"
+    }
+  },
+  {
+    "id": "photo-b5abeffbc336b341b6d8d49a6a3721ef08d9896d9570612d993308da189717c2",
+    "year": 2023,
+    "full": {
+      "path": "/photos/de3f7d6a770974b8f335fd11fb884ffb5fe4d65e39e2d7e0c9fb299b2e513610.webp",
+      "width": 1518,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/0509dfcab9d59e93de40bdaef54492bcff3ebb51028471bd6baf6f96385a3874.webp",
+      "width": 455,
+      "height": 720
+    },
+    "alt": {
+      "en": "Layers of glowing signs fill a narrow night street.",
+      "zh": "层层发光的招牌挤满了狭窄的夜间街道。"
+    }
+  },
+  {
+    "id": "photo-b87bc240e46bd15881208dec200b412d1026758931a6fd3e6a1cf1ade832e492",
+    "year": 2023,
+    "full": {
+      "path": "/photos/3afee6e1238de817ec6ca71eae16c95fc22902abb6c83fe26cf042e936b40974.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/9c427ba6da36065c0574ffb51ed9edd4b4446e57cfd44372d991916d825b7cfd.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "Small stars scatter across a blue and purple sky.",
+      "zh": "点点星光散布在蓝紫色的天空中。"
+    }
+  },
+  {
+    "id": "photo-ba2fa8f9c8583e22334a1a2017baab65aebfd3c8ad30bdd3f69be2ce53c68d0e",
+    "year": 2022,
+    "full": {
+      "path": "/photos/83bbc78d0e10c27e8ba1a44a34232566df33d1458df936399c8eb291dff5b539.webp",
+      "width": 2400,
+      "height": 1645
+    },
+    "thumb": {
+      "path": "/photos/afa238961c3f6fffabe94bafb425014bc4c30a360482348d4ed7de2089f83ee7.webp",
+      "width": 720,
+      "height": 493
+    },
+    "alt": {
+      "en": "Pink lotus blossoms rise above broad green leaves.",
+      "zh": "粉色荷花探出宽大的绿叶。"
+    }
+  },
+  {
+    "id": "photo-bc6ee384bd8b329ef5be9de12150b9b0345f385361d576a57106c95798987f76",
+    "year": 2023,
+    "full": {
+      "path": "/photos/02fe802372afe21ca09ae5cdebe1dee7a7dc93587d379ac017be6e05158edd8a.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/63a7232712b53f50290ce3499bdba5b9496e86d6ca3ba8c1ce2faa3bd2f1b17d.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "Pale buildings appear amid trees blanketed in frost.",
+      "zh": "覆着白霜的树木之间露出浅色建筑。"
+    }
+  },
+  {
+    "id": "photo-bd5a8a6fe48749dbeee490fe70e1d47d9da124053e0698f711121663bcb8cee9",
+    "year": 2023,
+    "full": {
+      "path": "/photos/f4e41bee8c53785d869f0bcd4c2fb395d71aa0119f490462bdafe3f7da0d58f7.webp",
+      "width": 1747,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/faa5a2cd7f894af3b36eb4ac8af49a545ad5c8a4e0a83977a38fa08be99bfbe5.webp",
+      "width": 524,
+      "height": 720
+    },
+    "alt": {
+      "en": "A red runner points through a broad opening toward a red flag.",
+      "zh": "红毯穿过宽阔开口，指向远处的一面红旗。"
+    }
+  },
+  {
+    "id": "photo-bd5bfd135f92b60b82a35206e221f0f6d340b13b33b94699f072093037c93429",
+    "year": 2022,
+    "full": {
+      "path": "/photos/7788e9e31ea516dda71222db50e88171ce86777dec1b603665bc9ab63012e96b.webp",
+      "width": 2400,
+      "height": 1596
+    },
+    "thumb": {
+      "path": "/photos/8a6c8ebd821a15f025bcbc7d0fba5cfbe1a1eaee746cf258a690f18993ecc8d6.webp",
+      "width": 720,
+      "height": 479
+    },
+    "alt": {
+      "en": "Water splashes between rocks beside bright green leaves.",
+      "zh": "明亮的绿叶旁，水流在岩石间溅起。"
+    }
+  },
+  {
+    "id": "photo-be0386963e5c88d7edca2d69efdc53bec68d17c767453d87967c32de34efef9f",
+    "year": 2023,
+    "full": {
+      "path": "/photos/b3d54be6648dcd7b749917824215dbc7aa9b29f43684a4c3f6de4062e596caa0.webp",
+      "width": 2400,
+      "height": 1506
+    },
+    "thumb": {
+      "path": "/photos/ec0e80cd5d2269ab0a974eb03b7095cbe6300564eea3632012898bf3c5701d9d.webp",
+      "width": 720,
+      "height": 452
+    },
+    "alt": {
+      "en": "Two white rabbits with pink ears face the wire enclosure.",
+      "zh": "两只粉耳白兔面朝铁丝围栏。"
+    }
+  },
+  {
+    "id": "photo-bf30fbdc66a2b75a4aadca45a466232660ee698f5824eaf5adab839f016dd529",
+    "year": 2023,
+    "full": {
+      "path": "/photos/e5a79d72e7e69dff22f2c9e950bb063467bebaafc35c03f0b46d57e7adbc5381.webp",
+      "width": 1814,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/1381da2dd36f94a815eab8125de056fc074e99b59a0544de99cb0ef36e5f8155.webp",
+      "width": 544,
+      "height": 720
+    },
+    "alt": {
+      "en": "A gnarled tree leans over a shaded garden wall.",
+      "zh": "一棵盘曲的树从阴影中的园墙上方斜伸出来。"
+    }
+  },
+  {
+    "id": "photo-c0bb120c4784c0795ad0f5e3a9deb00c53f24474f80ae95b217a8053de4506e5",
+    "year": 2023,
+    "full": {
+      "path": "/photos/2bbfad52bd8630860ee40d43d8f67787da6e387a9e056fed374acb0dd05d12fb.webp",
+      "width": 2400,
+      "height": 1587
+    },
+    "thumb": {
+      "path": "/photos/7922d01e3677227961cee670f8c4f43e78d2ef668a6f077c18318fd2f906b535.webp",
+      "width": 720,
+      "height": 476
+    },
+    "alt": {
+      "en": "A cluster of small green leaves grows from a mossy tree trunk.",
+      "zh": "一簇小绿叶从长着青苔的树干上探出。"
+    }
+  },
+  {
+    "id": "photo-c147862db4c8cc029ab944469b0edae02e111c8a14df62d2fc6f3c4ed0db76f2",
+    "year": 2023,
+    "full": {
+      "path": "/photos/6b1a6523166462922f801b2d29a80d7d31096f80f6c7b8ee259a71498ef275fa.webp",
+      "width": 2400,
+      "height": 1686
+    },
+    "thumb": {
+      "path": "/photos/bac2de6fff416e71e2e12bafcd3b858ef530e61ea6113f4cb121c6b11c161f43.webp",
+      "width": 720,
+      "height": 506
+    },
+    "alt": {
+      "en": "Round boulders line the edge of a narrow green pond.",
+      "zh": "圆圆的巨石沿着狭长的绿池边缘排开。"
+    }
+  },
+  {
+    "id": "photo-c2e398e83c8117c69098ef086c5d3486e0d618b14474c5418c697d18a791b993",
+    "year": 2023,
+    "full": {
+      "path": "/photos/9acd9a721744046484838e9ff415f585ecb36870f28e4c9fd9457e45ba3a8e26.webp",
+      "width": 2400,
+      "height": 1043
+    },
+    "thumb": {
+      "path": "/photos/12db55f708791520b374c53333822dda678ed805814640dd7cf9d9ed06a0e64f.webp",
+      "width": 720,
+      "height": 313
+    },
+    "alt": {
+      "en": "A tree-lined median divides the lanes of a broad road.",
+      "zh": "一条种满树的隔离带分开宽阔道路的两侧车道。"
+    }
+  },
+  {
+    "id": "photo-c32a96006443637f18dcaa5ede64cf18f30f27e2fb0351abbe4ba53757d8b4a1",
+    "year": 2023,
+    "full": {
+      "path": "/photos/b6a297012d203c5bdce12a9f37659a67e11d9e2f46dc6abe3211ff66cc27c49c.webp",
+      "width": 2400,
+      "height": 1969
+    },
+    "thumb": {
+      "path": "/photos/ae7d052a2d2a0eae77beb9cc739540cb985cee0c1fb9d2414581bfd9ec565c76.webp",
+      "width": 720,
+      "height": 591
+    },
+    "alt": {
+      "en": "A narrow band of brilliant sky remains above a dark ridge.",
+      "zh": "深色山脊上方残留一线耀眼天光。"
+    }
+  },
+  {
+    "id": "photo-c4aadc92475e72e7545d41584c516f9cc846a7d803a06b513cb3a01eb0463867",
+    "year": 2023,
+    "full": {
+      "path": "/photos/605d74f67ed0a14d0ecc677aff9fbb36d6b4f73f66bb3060d8b573b990db6dd0.webp",
+      "width": 1672,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/255b384c57568b3847755e71fcf5e433ded31a4545e453e125f254f5bc174c76.webp",
+      "width": 502,
+      "height": 720
+    },
+    "alt": {
+      "en": "A tall antenna mast stands against blue sky and a thin cloud.",
+      "zh": "高高的天线杆映衬着蓝天和薄云。"
+    }
+  },
+  {
+    "id": "photo-c4af2c5d902de49aec8c8ca42ed28a37540c3c49e7ebf6f5c4fddf2cc339b67e",
+    "year": 2023,
+    "full": {
+      "path": "/photos/655e32a550fef7be16ff6867d0e09fcd8710952cacfe162da308ca8f27365283.webp",
+      "width": 2400,
+      "height": 1754
+    },
+    "thumb": {
+      "path": "/photos/11eac0b6caf9fab2e5b563538c9f3d55bca469ee0d6f091a430ddaf9d63357a8.webp",
+      "width": 720,
+      "height": 526
+    },
+    "alt": {
+      "en": "A small roofed stone post stands beside a dark fence.",
+      "zh": "带小顶的石柱立在深色围栏旁。"
+    }
+  },
+  {
+    "id": "photo-c4e193273e0f4b7228639a8a4c1b951ff63dcd1b31cc4232924d92584b54a408",
+    "year": 2023,
+    "full": {
+      "path": "/photos/bf68aab6b887fce55d2b4fefa13291187b5625b52fd19275b6cdc56c9f1018bb.webp",
+      "width": 2400,
+      "height": 1589
+    },
+    "thumb": {
+      "path": "/photos/8d49fa242b4b7e07153475032a56c6a9c8d6fe41005a1139592f62a9877e2ffd.webp",
+      "width": 720,
+      "height": 477
+    },
+    "alt": {
+      "en": "Carved stone figures stand in front of a red building.",
+      "zh": "雕刻的石像立在红色建筑前。"
+    }
+  },
+  {
+    "id": "photo-c72883db803dc24111054d97a8bb2121e764a6b96d0d4768962e2a4b7a08d739",
+    "year": 2023,
+    "full": {
+      "path": "/photos/cfd7b30f10fd96ecded6c3e18db91f6c914e440e4d9f9029ce11ffe4d62cde70.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/2ade210da48f619379da6d1e0cd71c7e54bbe790fb2f55d5e9f3e04eb0a4bbe3.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "Clusters of pink blossoms cover thin dark branches.",
+      "zh": "成簇粉花缀满细细的深色枝条。"
+    }
+  },
+  {
+    "id": "photo-c75e27c527ca6cf74f65eae344c852f0e9ab1fc19688cb7f797fa076a2b26985",
+    "year": 2023,
+    "full": {
+      "path": "/photos/66192252918bd939f6391e0ac683cf2675e5e88a1d23016785486a3584b5ff12.webp",
+      "width": 1518,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/421a0594916054507085c1de2072c92abda002996b3e0c8d1e04a8580d672990.webp",
+      "width": 456,
+      "height": 720
+    },
+    "alt": {
+      "en": "A white cloud-shaped ornament tops a rainbow-striped pole among trees.",
+      "zh": "树林里一根彩虹条纹杆顶着白色云形装饰。"
+    }
+  },
+  {
+    "id": "photo-c797714b0e5bd9d6e29de9208fd2ea8482a1102b989cac987f4da3765269568b",
+    "year": 2023,
+    "full": {
+      "path": "/photos/ac5341fddcf223dfefcc3f1461fc920cbffd4b6e4ae85b749c0fefc489c9de74.webp",
+      "width": 2400,
+      "height": 1837
+    },
+    "thumb": {
+      "path": "/photos/ab27943512bfadb4bce576b9b842c243936bd736fe21c4313005b3dad1f3aafd.webp",
+      "width": 720,
+      "height": 551
+    },
+    "alt": {
+      "en": "Thin overhead lines and poles rise behind leafy brush.",
+      "zh": "细细的架空线与电线杆从茂密灌木后升起。"
+    }
+  },
+  {
+    "id": "photo-c9238cd232968c9b32f5f1eedc5a3dc79f1936295fecf2c32ff52f3188a2940a",
+    "full": {
+      "path": "/photos/b6f5188e5b23d52c6bfbce76533a6e74685cf5ea216c2be3e507faf6f6c1b15f.webp",
+      "width": 1600,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/3886b70d6e9290162f5dc649fb5e844abff629cbc673435e5c164815836d2d48.webp",
+      "width": 480,
+      "height": 720
+    },
+    "alt": {
+      "en": "Sunlight meets shadow under a long covered walkway.",
+      "zh": "长长的有顶步道下，阳光和阴影交错。"
+    }
+  },
+  {
+    "id": "photo-caf95c498d1360b81639603852b296812f9512ef36f850a9700a36ad75e4d99f",
+    "year": 2023,
+    "full": {
+      "path": "/photos/1ff69aa8be142a30c169254477fb707059e1ea3387800c3132c5ed40e6e2661d.webp",
+      "width": 1589,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/46e40d1c5957a9a3899db0d3906102c203818d5a97ee1a06e7665ce26412da9c.webp",
+      "width": 477,
+      "height": 720
+    },
+    "alt": {
+      "en": "Bare branches rise above a low tiled roof.",
+      "zh": "裸露的树枝伸出低矮的瓦顶。"
+    }
+  },
+  {
+    "id": "photo-cb8de04904f470191f2e04b28355591a710081dc822f5d84b710381d45079dd9",
+    "year": 2023,
+    "full": {
+      "path": "/photos/84c4b54b0a0a77ed69d394a0b6dce735b7ebbf707108222a02776b894d9f7b40.webp",
+      "width": 2400,
+      "height": 1720
+    },
+    "thumb": {
+      "path": "/photos/37121c6a825e54502c4ca2059df02c10781161fccf8774069877aeb232b43a91.webp",
+      "width": 720,
+      "height": 516
+    },
+    "alt": {
+      "en": "A small wooden boat sits among lush plants beside a stone wall.",
+      "zh": "小木船停在石墙边的浓密绿植间。"
+    }
+  },
+  {
+    "id": "photo-cbd333f49e42768e0fd9dcf969ff4b1b42120676def1328995d0447d7a5049b2",
+    "full": {
+      "path": "/photos/8add6bbb65dcadeb0f8a6c25b44dbffd8bc9ae1fb4eb51ef534548264a7f669b.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/53df3e62d57a550637b67b3943f21b952b06a2dd29c2e1bc3166f6e01673394a.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "An exposed rock face breaks through a green hillside.",
+      "zh": "一片裸露的崖面从绿色山坡中突显出来。"
+    }
+  },
+  {
+    "id": "photo-cc71522aef045ab58b66cfd470133c7957a9f1d36de61bb6b160ffae38637bc5",
+    "year": 2023,
+    "full": {
+      "path": "/photos/a2d10e0ede383337ae268682a9467bb0327631b898b39bd98b841630d77cc6c8.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/f822fb74db8713ccc4f17fe65bcaafc2456fc630de5ac7f977b7c828f64e58cc.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "A stone figure holds a cup-shaped object in raised hands.",
+      "zh": "石像双手举着一个杯状物。"
+    }
+  },
+  {
+    "id": "photo-ccd25538ffb59b947f518e322ba7f0212c7435e2cb8415b10297de601c008ca9",
+    "year": 2023,
+    "full": {
+      "path": "/photos/a755fa48004881a9d8cb2359eae86005ba5016a747a0352ef3ad5960cc689fd9.webp",
+      "width": 2400,
+      "height": 1334
+    },
+    "thumb": {
+      "path": "/photos/45d9148af6ae00adf236e71e2517b416f919efa295522b429feb26774343dd6b.webp",
+      "width": 720,
+      "height": 400
+    },
+    "alt": {
+      "en": "Soft clouds catch golden light above dark rooftops.",
+      "zh": "深色屋顶上方，柔软的云层染上金光。"
+    }
+  },
+  {
+    "id": "photo-cd3e63cd1bdfabedb582d01354c2506d2a4ba14481969b0c92372fddca26b21d",
+    "year": 2023,
+    "full": {
+      "path": "/photos/f228fb19e19f04b40d8878977b930a18de4513bafb1200aec2fe9bc38dea0342.webp",
+      "width": 2400,
+      "height": 1610
+    },
+    "thumb": {
+      "path": "/photos/67fbfce68e1e4f95b7e404ebb93520a1126a424867e7a57fc85fa902362895af.webp",
+      "width": 720,
+      "height": 483
+    },
+    "alt": {
+      "en": "Layers of green leaves fill the view between dark branches.",
+      "zh": "深色枝条之间铺满层叠的绿叶。"
+    }
+  },
+  {
+    "id": "photo-cd4f39ed771855ab075fb1d2b0870c012e85421f058273d23273086cf7d9a076",
+    "year": 2023,
+    "full": {
+      "path": "/photos/7a24f646c5fbe2c22bccc3fdfa4c27c9712ee8de26dd1a4c7fa1f01320298f83.webp",
+      "width": 2400,
+      "height": 2338
+    },
+    "thumb": {
+      "path": "/photos/928f3b36855a97bbf9d58405cf0d9e7b4440cd6e332a6108f8824cb61b08ade2.webp",
+      "width": 720,
+      "height": 701
+    },
+    "alt": {
+      "en": "Floating platforms and white birds sit on dark green water.",
+      "zh": "深绿色水面上有浮台和几只白色水鸟。"
+    }
+  },
+  {
+    "id": "photo-ce0f19bd70c1948c83b5a4c2974c690480bc503e36948517a449e41683fbb668",
+    "year": 2023,
+    "full": {
+      "path": "/photos/8dc25c41255ee113f499d2cf5a7da73fa2a4fc40e7d2b3df8fcc8e3fdb721ea7.webp",
+      "width": 2400,
+      "height": 1858
+    },
+    "thumb": {
+      "path": "/photos/4f596e42ceab3465ed56fa2608d1d3a3071957ca782621cbae43cac06f2b5860.webp",
+      "width": 720,
+      "height": 557
+    },
+    "alt": {
+      "en": "Pale sheep graze on a shaded patch of grass among trees.",
+      "zh": "几只浅色羊在林间阴凉的草地上吃草。"
+    }
+  },
+  {
+    "id": "photo-cefc420f06bdbd4222cf042cf17b74d9c5ea6b80bf4cdb1778424c11336f9653",
+    "year": 2023,
+    "full": {
+      "path": "/photos/27799fc809ff1294d50650ad0ea3428712820351b6dbe13941a75bdb3052fcf7.webp",
+      "width": 2400,
+      "height": 1761
+    },
+    "thumb": {
+      "path": "/photos/06679fe61fe73edff58953411737dedd5120bb405a135b7def29aba2ff362e58.webp",
+      "width": 720,
+      "height": 528
+    },
+    "alt": {
+      "en": "Bright pink blooms open among glossy green leaves.",
+      "zh": "亮粉色花朵开在油亮的绿叶间。"
+    }
+  },
+  {
+    "id": "photo-d05974dd6c09799cf72ad8dcd53b6a7c86ac0e3ad28fa3cc359f0530734c1018",
+    "year": 2023,
+    "full": {
+      "path": "/photos/afa8479ac027265a430add963e0f61810221ecd430c818cee1292375741c6adc.webp",
+      "width": 1589,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/0e7ee53387298d519cc444c049cf31963252e7804109ced137e09a2227f10967.webp",
+      "width": 477,
+      "height": 720
+    },
+    "alt": {
+      "en": "An antenna mast cuts through pastel pink clouds.",
+      "zh": "天线杆从浅粉色云朵间直立而上。"
+    }
+  },
+  {
+    "id": "photo-d0a2fb9b37305bfd532d3b1f966d1c331bfe06d65e1228cffa79388f896be234",
+    "year": 2023,
+    "full": {
+      "path": "/photos/da04e2800d0dd4531f0284a5f1d36d194475f74e1a2f02741453e534f1b28dc3.webp",
+      "width": 2400,
+      "height": 1795
+    },
+    "thumb": {
+      "path": "/photos/3b4ae39d2f8a15447ccef92183749a73358267105b16b438cb599377adc9c92c.webp",
+      "width": 720,
+      "height": 538
+    },
+    "alt": {
+      "en": "A black butterfly with white markings rests on rough ground.",
+      "zh": "一只带白色斑纹的黑蝴蝶停在粗糙地面上。"
+    }
+  },
+  {
+    "id": "photo-d0fa6cbc395c145e7f2ab08a3d6b7201a2459e2446d9c4b69d7cca13090856aa",
+    "year": 2023,
+    "full": {
+      "path": "/photos/caf404a5ff3ba8776961257f4f89faa076a43850b1a0b266b1cd3fec85ecd0e0.webp",
+      "width": 1554,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/ddcded65bbb6ea72d315d07dcb1f8af44c175f1ae7db1ead8c2f581b6b45986e.webp",
+      "width": 466,
+      "height": 720
+    },
+    "alt": {
+      "en": "People gather around a table beside a large tree trunk.",
+      "zh": "几个人围在大树干旁的一张桌子边。"
+    }
+  },
+  {
+    "id": "photo-d1501cd2fcbad7b60d49891cbfeec3e5792f9afffebd1acb38631a0b6da018dd",
+    "year": 2023,
+    "full": {
+      "path": "/photos/b67d94b612c4815e581bc097a0ca54c1f44cb5ac9a409c66cbae7692c39f3b7e.webp",
+      "width": 2400,
+      "height": 1754
+    },
+    "thumb": {
+      "path": "/photos/8aef1e444780edbcd7b7b1c7beb7b1977476d54f7a31aaf639c1710dfc54e877.webp",
+      "width": 720,
+      "height": 526
+    },
+    "alt": {
+      "en": "An elevated railway stretches past dry grass beneath a gray sky.",
+      "zh": "灰色天空下，高架铁路沿着枯草地延伸。"
+    }
+  },
+  {
+    "id": "photo-d1d2792deda1e9899f13945bcb28b4f72a4b84f8b9146472f66de380857730e9",
+    "year": 2023,
+    "full": {
+      "path": "/photos/1f31b7bd847d5963a0bf2aacb3ee49f4dea4cb368fb4c29eba9e505109410cd6.webp",
+      "width": 1596,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/94f4a54502ec08979b8b060d2ed1ab12820074af806bbe8d9b57caec3c17f33c.webp",
+      "width": 479,
+      "height": 720
+    },
+    "alt": {
+      "en": "A slender waterfall drops through a steep green ravine.",
+      "zh": "一道细瀑从青绿的陡峭沟谷中落下。"
+    }
+  },
+  {
+    "id": "photo-d22bdc3c2d0fe2f0ac3c1b7cfa2b83d21e4a144c0d9d9b53d6d234399411a0ef",
+    "year": 2023,
+    "full": {
+      "path": "/photos/120355c85617046e5e96e53d9e56e1c72af0754fc04549ab9634cf265ad194ce.webp",
+      "width": 1726,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/245c5fa634c9ce543a027cf7524f41f426f5c8992282af4615d5319ff51e7ada.webp",
+      "width": 518,
+      "height": 720
+    },
+    "alt": {
+      "en": "Trees and tall buildings enclose a narrow shaded lane.",
+      "zh": "树木和高楼夹出一条阴凉的小巷。"
+    }
+  },
+  {
+    "id": "photo-d2892e8a4bb3b19b35ab727bab196b698f6294703bb2f49bf42d7168179ba7b6",
+    "full": {
+      "path": "/photos/36e842633414894b1cd0a877afd01a322405f5afa9230d3127b7a7c1ea2bbf5b.webp",
+      "width": 1832,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/0dada93fbd34d98e14eaece53eb4982590003d35b3052325d10f39153d81beee.webp",
+      "width": 550,
+      "height": 720
+    },
+    "alt": {
+      "en": "Angular white braces cross the front of a glass building.",
+      "zh": "带棱角的白色支撑在玻璃建筑立面前交错。"
+    }
+  },
+  {
+    "id": "photo-d54cee5090a31e06d8d64533b51dd4a387c37158fa0c3a5f9bb893457280cb6d",
+    "year": 2023,
+    "full": {
+      "path": "/photos/9482fbfac61214693173a672e5fe31a5667e8ddcc6b1585a29e6b91cd179814b.webp",
+      "width": 1602,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/61f7dc118796570fa95ef2de7ba97d5ae918287bc310f6f094ee797a5c1496c0.webp",
+      "width": 481,
+      "height": 720
+    },
+    "alt": {
+      "en": "Painted beams and a dark sign fill the underside of an ornate gate.",
+      "zh": "装饰门楼下方可见彩绘梁枋和深色匾额。"
+    }
+  },
+  {
+    "id": "photo-d5a127ffadffaa4f009bf0616964e56287eb4b27fac679ebaba6926aa8684606",
+    "year": 2023,
+    "full": {
+      "path": "/photos/61145819d0cb03ef91720b143cbf1a005df63c901fe9e08e0f5dc0f0947e738b.webp",
+      "width": 1602,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/59112379bacdfa4b4a4733da046074a8edf4c1750e3a8b16801aecd8d4f19ac9.webp",
+      "width": 481,
+      "height": 720
+    },
+    "alt": {
+      "en": "A dark figure stands on a foreground rock beside water and a misty skyline.",
+      "zh": "前景岩石上立着深色人形，水面远处是朦胧的天际线。"
+    }
+  },
+  {
+    "id": "photo-d6942e37d3e944ab6ae224f062c6dc7f90fb3c7f7434886c0580bdeaecbeb5ce",
+    "year": 2023,
+    "full": {
+      "path": "/photos/2eeb86a58eb13ff91cf9647ac7666da232cedd80cc5c5ddb64a7da163b3a1909.webp",
+      "width": 2400,
+      "height": 1717
+    },
+    "thumb": {
+      "path": "/photos/aa5f0e8593e974c717c91cdda9bbdb35189317aa0f7ed210f53323002cd3245c.webp",
+      "width": 720,
+      "height": 515
+    },
+    "alt": {
+      "en": "Rows of red fire extinguishers crowd against a pale tiled wall.",
+      "zh": "一排排红色灭火器挤在浅色瓷砖墙前。"
+    }
+  },
+  {
+    "id": "photo-d6f9fc0114ebcce74a81a0bb3eb57882908614d0193a1e463f34eca68d1d9004",
+    "year": 2023,
+    "full": {
+      "path": "/photos/cd25f5267ee60da91b9e271bfebb025521a89829b6a1ed26c22c94488f0504e5.webp",
+      "width": 2400,
+      "height": 1634
+    },
+    "thumb": {
+      "path": "/photos/56a2c7f8d27719c89f261fa42255adc96cca9db83e8ae6a77a6d65c88a6198d6.webp",
+      "width": 720,
+      "height": 490
+    },
+    "alt": {
+      "en": "White rabbits press close to the wire bars.",
+      "zh": "几只白兔挤在铁丝栏杆边。"
+    }
+  },
+  {
+    "id": "photo-d735fe1e18c720362df70360ec5732a631cd82833581d9f694d59fddfaf6fe17",
+    "full": {
+      "path": "/photos/445c1b5b1a796ea3b99f1ccbd9e4de70af2c9659ec887d5a36fb8ed2bb06cdae.webp",
+      "width": 2400,
+      "height": 1211
+    },
+    "thumb": {
+      "path": "/photos/1153427355836497c7f5a784c2c531ede8ca3b4c8e8cf57248b1f58c258f88af.webp",
+      "width": 720,
+      "height": 363
+    },
+    "alt": {
+      "en": "Clouds billow above a dark, snow-covered mountain.",
+      "zh": "厚云翻涌在暗色雪山上方。"
+    }
+  },
+  {
+    "id": "photo-d77cd2497feffed61b23e2096e02199df418832e63880a8cfff775251e65cd58",
+    "year": 2023,
+    "full": {
+      "path": "/photos/e501752a37b1b1106e14de66fe2b502735cba84b0abdc02a69c7a2e125002b39.webp",
+      "width": 1602,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/d6c85cff8ab6164cfab629984d6754431dd0c03cf1d2bd4cbddfea27bc9411c8.webp",
+      "width": 481,
+      "height": 720
+    },
+    "alt": {
+      "en": "A narrow tiered tower rises above a gray brick wall.",
+      "zh": "一座细长的多层塔矗立在灰砖墙后。"
+    }
+  },
+  {
+    "id": "photo-d80f8f1644a6a99cabe47a5fb6ad9d1d399fcf514056afd30038ac83564d9273",
+    "year": 2023,
+    "full": {
+      "path": "/photos/89c6250fbbd2d8182e3388a0fcd3660ffdd280454e17d7b78f11daea8b8bee07.webp",
+      "width": 2400,
+      "height": 1669
+    },
+    "thumb": {
+      "path": "/photos/32586a9d3b056fb598e815f2ddd46f78ff9966ad39d075194a54a5c0b4f7dab6.webp",
+      "width": 720,
+      "height": 501
+    },
+    "alt": {
+      "en": "A closed red gate sits beneath a long tiled roof.",
+      "zh": "长长的瓦檐下是一扇紧闭的红门。"
+    }
+  },
+  {
+    "id": "photo-d87ae3750ba5ec7a6c5a3176a5d7d80b9e1c027e75dff782820c0446c00ade89",
+    "year": 2023,
+    "full": {
+      "path": "/photos/14333a9e7c252485c74107d61b59b9974c30dd58fde091ae06852e1a535f1674.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/387db0e656127e40e6a6fc8eb019369f128c61c969a6e6d6d08748adc7b1e615.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "A red life ring hangs from a wooden railing beside the water.",
+      "zh": "红色救生圈挂在水边的木栏杆上。"
+    }
+  },
+  {
+    "id": "photo-d916f4929d9c41de8d1d4b949aa20117fba18911ea1e9d20cc42a790510eb6a0",
+    "year": 2023,
+    "full": {
+      "path": "/photos/726d0d4fa3cb4de60a47cd6ec9e2654e49d68513f1a1740b7e267fe93cdc79cf.webp",
+      "width": 2400,
+      "height": 1845
+    },
+    "thumb": {
+      "path": "/photos/7063dad02eeebc803b151015b6ecbb3afcc410848617cf3c3ad52c5ca284a419.webp",
+      "width": 720,
+      "height": 553
+    },
+    "alt": {
+      "en": "Leaning bamboo and green leaves partly hide a shaded building.",
+      "zh": "倾斜的竹子和绿叶半掩着阴影中的建筑。"
+    }
+  },
+  {
+    "id": "photo-dbbe1055cc729d9dd305e0ff95c902c2047ea3c6fe73b21e6c48d5434b5e6c62",
+    "full": {
+      "path": "/photos/da8dbccfcbc1364e420c346fb7ef8dde8463acfe72833c617159decd385b962e.webp",
+      "width": 2400,
+      "height": 1663
+    },
+    "thumb": {
+      "path": "/photos/ecd0ead73530127ea727f465be8cf23a198c1979d1f65d21ab1831343264ddd9.webp",
+      "width": 720,
+      "height": 499
+    },
+    "alt": {
+      "en": "A curled filament glows inside a hanging glass bulb.",
+      "zh": "悬挂的玻璃灯泡里，卷曲的灯丝亮着。"
+    }
+  },
+  {
+    "id": "photo-dbc334135f0cb7709b463f60866d65f83ac4d3343860a67c3fbc01c3cee4a073",
+    "year": 2023,
+    "full": {
+      "path": "/photos/70455e9441e0d4fdd4f13c85fa03bce8aa3c33e64433070ac10e10653daefd09.webp",
+      "width": 2400,
+      "height": 1478
+    },
+    "thumb": {
+      "path": "/photos/491dbed4946e2e199c001da6e5e22d8a47604f8832b32b6d87b93f3ffe734766.webp",
+      "width": 720,
+      "height": 443
+    },
+    "alt": {
+      "en": "An orange sky surrounds the sun as it touches a dark ridge.",
+      "zh": "太阳贴近深色山脊，四周是橙色天空。"
+    }
+  },
+  {
+    "id": "photo-dbe13ff79e288d4a5664780e2c4f99d078713deca04f81ceabfc1f67c852a54c",
+    "year": 2023,
+    "full": {
+      "path": "/photos/ec223f89dae3319869193e8b89f8ef07f41a2dcc46c547a0dcffc1bb409ac81e.webp",
+      "width": 2400,
+      "height": 1626
+    },
+    "thumb": {
+      "path": "/photos/732582dbba862c93be950844e9ff0a0340bd6ca6de45b6fe5ba1859402c6448d.webp",
+      "width": 720,
+      "height": 488
+    },
+    "alt": {
+      "en": "Gold-lettered plaques sit beneath an ornate yellow tiled roof.",
+      "zh": "装饰华丽的黄色瓦顶下挂着金字匾额。"
+    }
+  },
+  {
+    "id": "photo-ddde9fe3ee5ddf255ffc27b16ec2762bf22d2de0f01be0a099ebc22a520ecfca",
+    "year": 2023,
+    "full": {
+      "path": "/photos/4ffa4473c0278118757ba18783d47b9be7c3a881efdb21f36cf0d6352079978b.webp",
+      "width": 2400,
+      "height": 2009
+    },
+    "thumb": {
+      "path": "/photos/6f016d8718866047f3902ef0b80229ed1c90d12136f97c353847065417da9402.webp",
+      "width": 720,
+      "height": 603
+    },
+    "alt": {
+      "en": "A pale lotus bud emerges beneath broad green leaves.",
+      "zh": "浅色荷花花苞从宽大的绿叶下探出。"
+    }
+  },
+  {
+    "id": "photo-de0036bd83eaa50e4dc5c7ba712f6c91bfbc9e8201e28af10ff97116a968e8e2",
+    "year": 2023,
+    "full": {
+      "path": "/photos/083e8d8543b2ab8734335f72cf325eb70548744fc8a38f5a713a87136af7b9a0.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/99853cb73b022f733e7bc2c8659e37c8c8b75c503cb8015478c2067a6f92e8a7.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "Pitched poles and overhead wires stand beside a dark red building.",
+      "zh": "倾斜的电线杆和架空线路立在深红色建筑旁。"
+    }
+  },
+  {
+    "id": "photo-def82918bffdae5bed4f2cd16ba51ea436b142d47d2faad37334ad501bdb6ee0",
+    "year": 2023,
+    "full": {
+      "path": "/photos/f2faa99779615bab9b35c8840ddc976c628feef2bbefc98658681d22cfa6e2e1.webp",
+      "width": 1673,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/e46ef06c81937b5d6ed9303134320dbd51be53caead13f7171a1fe38a6dbdd53.webp",
+      "width": 502,
+      "height": 720
+    },
+    "alt": {
+      "en": "Sunlight catches pale trunks above a strip of fallen leaves.",
+      "zh": "阳光照亮了一带落叶上方的浅色树干。"
+    }
+  },
+  {
+    "id": "photo-df35f809563d60fff4fec4157ad330a619422ce2783e15185374858e0d1da516",
+    "full": {
+      "path": "/photos/a1503f1cbb6eeb8987c9ecb24382be8c92f464be1a673c1c6a6d1fd0d67664cb.webp",
+      "width": 2400,
+      "height": 1839
+    },
+    "thumb": {
+      "path": "/photos/0ec89348451d122eda1a4c8afa2263bcfeec89af4b2830d7f39895853b458e1d.webp",
+      "width": 720,
+      "height": 552
+    },
+    "alt": {
+      "en": "Exposed steel beams and platforms stack overhead in a large structure.",
+      "zh": "大型建筑内部，裸露的钢梁和平台在上方层层交叠。"
+    }
+  },
+  {
+    "id": "photo-df42de5336f5f7b1678167074a7e5b11e72e1f747e23615b202fcd6fbac27031",
+    "year": 2023,
+    "full": {
+      "path": "/photos/6dd8696d976f7bbb1ae63980daf404aadf0abaa7b92c66de57429819b59acf31.webp",
+      "width": 2400,
+      "height": 2010
+    },
+    "thumb": {
+      "path": "/photos/048c0a9f2ae71fef04da179d7635c9c5631004e292061f41f8ed4b06e0c9fe4c.webp",
+      "width": 720,
+      "height": 603
+    },
+    "alt": {
+      "en": "A red truck is reflected on a wet stretch of pavement.",
+      "zh": "湿漉漉的地面映出一辆红色卡车。"
+    }
+  },
+  {
+    "id": "photo-e0619aefc7fba9c9bc5297e41367c7119fa8a725b69b4182a1a45f50debf5bf8",
+    "year": 2023,
+    "full": {
+      "path": "/photos/b1cc499e28ec326c66158156a489d2d72be07e343ab47225a5a4336a366a0225.webp",
+      "width": 1674,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/cbc9f112761cbd8f66dffb858a41a36c5543818c481ed8e8296aca2667a7a43c.webp",
+      "width": 502,
+      "height": 720
+    },
+    "alt": {
+      "en": "A small red-and-green roof peeks through a wooded slope.",
+      "zh": "一角红绿相间的屋顶从林木茂密的山坡上露出。"
+    }
+  },
+  {
+    "id": "photo-e15bf80130f4f13921aa98854f5e1278ef433441fd8e2572e6c804c61a368a9d",
+    "year": 2023,
+    "full": {
+      "path": "/photos/72a7cc756d2b4a78fabae60ce1283be0b3ff12a5d4475a68a293e545ae73779d.webp",
+      "width": 2119,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/67d5401c37d46df40501f8ca4be6f71eb974463595a312fb13f6d18f317e8046.webp",
+      "width": 636,
+      "height": 720
+    },
+    "alt": {
+      "en": "A framed sheet of black calligraphy hangs against a dark wall.",
+      "zh": "一幅装裱好的黑字书法挂在深色墙上。"
+    }
+  },
+  {
+    "id": "photo-e2166f92c4f954d779e1da30b427a3f1e608823f5054a358c127b584cb402704",
+    "year": 2023,
+    "full": {
+      "path": "/photos/9285314821f49eaec57cf67be10022c47fb6054e71d9237e35d1b8750eda1eed.webp",
+      "width": 2400,
+      "height": 1743
+    },
+    "thumb": {
+      "path": "/photos/258a0a8205336caa5ee131397c1438a0845fd51710a5ddddeb652fcc15fb4827.webp",
+      "width": 720,
+      "height": 523
+    },
+    "alt": {
+      "en": "A small covered boat moves along a shaded canal.",
+      "zh": "一艘带篷小船驶过绿荫下的水道。"
+    }
+  },
+  {
+    "id": "photo-e306097ce2bb44bfdc3b36b6fd06eed67810d494ccb23540642af463b228bb6d",
+    "year": 2023,
+    "full": {
+      "path": "/photos/b7ac83d400935694f714cbbc74b170228921e4e60786bfe9ceefee3a80e2842c.webp",
+      "width": 1668,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/114deb3fe0a4400f8820b640cd305ed0e01745f78d16acd65c835c622867e565.webp",
+      "width": 500,
+      "height": 720
+    },
+    "alt": {
+      "en": "Dense bamboo forms a dark tunnel around a bright path opening.",
+      "zh": "茂密的竹林围成幽暗通道，尽头露出一片亮光。"
+    }
+  },
+  {
+    "id": "photo-e36867277ab64a3803a64f2dbdbe19b742ed03f1f1b7582cb1ae50e3172babf3",
+    "year": 2023,
+    "full": {
+      "path": "/photos/07748c40ba97052768ef223e19cdb92e8e1d50005ac3d28bbe6dd62d467fa081.webp",
+      "width": 2400,
+      "height": 1876
+    },
+    "thumb": {
+      "path": "/photos/85eea3629c12ca362e62d1cb910aaff8a93e79fadb4bb1009287d197a3b430e6.webp",
+      "width": 720,
+      "height": 563
+    },
+    "alt": {
+      "en": "Leaves and moss border a dark, lichen-speckled rock face.",
+      "zh": "深色岩面布满地衣斑点，边缘长着绿叶和苔藓。"
+    }
+  },
+  {
+    "id": "photo-e42888c5479709ca49ff0036336d0665d9bd361cb546c3df0cdb8e5132c77057",
+    "year": 2023,
+    "full": {
+      "path": "/photos/b4ebe495e3ed0028bf608656240ad1ffcb92bb13802d065442541a9e1ea8e89e.webp",
+      "width": 2400,
+      "height": 1613
+    },
+    "thumb": {
+      "path": "/photos/9251fe32202f9567ba3a0831d31d17a74a22a3e4a0526d56e523623ef2779625.webp",
+      "width": 720,
+      "height": 484
+    },
+    "alt": {
+      "en": "Orange sunset clouds glow behind silhouettes of trees.",
+      "zh": "橙色晚霞在树木剪影后亮着。"
+    }
+  },
+  {
+    "id": "photo-e593468d6d01305f2b5b80e41b9db01d256f0063d32dba6b8cdce8d8a938847b",
+    "year": 2023,
+    "full": {
+      "path": "/photos/58d6611dff2b8ba609e55cbefca5d20ad640e71408a8d1264d91de0a5e07f151.webp",
+      "width": 2400,
+      "height": 1638
+    },
+    "thumb": {
+      "path": "/photos/63397e804d95ecb32a3278633ed5941a001eccda2286aca47bb7ac6b6a8f0388.webp",
+      "width": 720,
+      "height": 491
+    },
+    "alt": {
+      "en": "A single tree trunk casts a long shadow across bright grass.",
+      "zh": "一棵树的树干在明亮的草地上投下长影。"
+    }
+  },
+  {
+    "id": "photo-e680ce854378c6b2f8e315832a30e2587b7fed387b1e07efa1d036c70f8bd750",
+    "year": 2023,
+    "full": {
+      "path": "/photos/6260a52e8541d69f70e5be011e4ac7f0c6f9a88ae4ab752d88e49c343a7d5881.webp",
+      "width": 2400,
+      "height": 1761
+    },
+    "thumb": {
+      "path": "/photos/485370e45e2c901f4ee07d29da66b11893b7814754c1cdce23916815e46ec563.webp",
+      "width": 720,
+      "height": 528
+    },
+    "alt": {
+      "en": "A weathered stone head is silhouetted against a pale sky.",
+      "zh": "风化的石雕头像衬着浅色天空。"
+    }
+  },
+  {
+    "id": "photo-e7e00ce57f621e0da82568bf02cfd8b551a406e987de9dc103df7b8d7277be85",
+    "year": 2023,
+    "full": {
+      "path": "/photos/ae80f93070ec8a4717f87375dd3b8f35b2a19082e6725880916a1ad7cde16223.webp",
+      "width": 2400,
+      "height": 1649
+    },
+    "thumb": {
+      "path": "/photos/3af1599c3d661f391b333c588d76c96f1736425c11e9f3a46c1e0e1647226b68.webp",
+      "width": 720,
+      "height": 495
+    },
+    "alt": {
+      "en": "White wind turbines stand across flat brown ground.",
+      "zh": "白色风力发电机分布在平坦的褐色地面上。"
+    }
+  },
+  {
+    "id": "photo-e7fedb3141084343b6dc1e5b5fcdc17e9b4c7e804c1e1a461ab7657d5c715521",
+    "year": 2023,
+    "full": {
+      "path": "/photos/3c504f4bed1c537c0d1059a3fd687c14ea4e133f95cc5b0d31dfdbf6215a6dd9.webp",
+      "width": 2400,
+      "height": 1753
+    },
+    "thumb": {
+      "path": "/photos/9aa7bbf05b89bb87c4d29a6b0a8c2be2367bb06d993cfbbacda2a1a906520de6.webp",
+      "width": 720,
+      "height": 526
+    },
+    "alt": {
+      "en": "Leaves float on dark water reflecting the trees above.",
+      "zh": "深色水面浮着落叶，也映出上方的树木。"
+    }
+  },
+  {
+    "id": "photo-e81b5567b934f7a0d63c88d0aba0047bc1e275f4b657d45296b37d08264ef0dd",
+    "year": 2023,
+    "full": {
+      "path": "/photos/f1dbc8f23e61f656d34e66cd25864ebf799af99dccc97f1b005f0e4a3e91ffa3.webp",
+      "width": 2400,
+      "height": 1797
+    },
+    "thumb": {
+      "path": "/photos/ebf44cdb1e9909228ed75a00965db54be8ced02defd81e7a2dfb4951d9856532.webp",
+      "width": 720,
+      "height": 539
+    },
+    "alt": {
+      "en": "Large white clouds hang above a line of snowy peaks.",
+      "zh": "大片白云悬在一线雪峰上空。"
+    }
+  },
+  {
+    "id": "photo-e81bd1f7e503f8db125de5b3c5f3609ba11bcd80cd27c50a12377aae4b055077",
+    "year": 2023,
+    "full": {
+      "path": "/photos/001af12e3c5e0a4bf1f703c132b2b5537e3bbb38d90dcd48ab184e9e12d8670d.webp",
+      "width": 1582,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/447342215e3768d1005f6b985212fd18a442a2327879de10194bba6c7073d17a.webp",
+      "width": 475,
+      "height": 720
+    },
+    "alt": {
+      "en": "Red carved roof tiers rise beside bare branches.",
+      "zh": "红色雕饰屋檐在光秃的树枝旁层层叠起。"
+    }
+  },
+  {
+    "id": "photo-e8a39eff4c8bfc88aad4b59fdca65130172d616bca51d65f8e2d772772aed19b",
+    "year": 2023,
+    "full": {
+      "path": "/photos/d18caf9e9fba6674b4075053b93b8a8a62214fd91cc95d6b3ac440b461c50114.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/611e7c7dc1dcdf5dee8640912c456727ed215c92ede3f135e2a846a169cb49ee.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "Low clouds spill over dark ridges above a frosty valley.",
+      "zh": "低云漫过深色山脊，下方是覆霜的山谷。"
+    }
+  },
+  {
+    "id": "photo-e8b3e7b24fc0cfcd67b7a36fab5867aceae8e7aff1ead905403e5f48d6761df6",
+    "full": {
+      "path": "/photos/a921c1bcb051615ef099eca97bdf00b70487df8a338f6ec3c054710c0a1cadc8.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/a92c552dfd8f6e36dbf655b0c92d3dd1f800102b56290c86c6f3234273394166.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "A blue train travels beneath wires beside a raised concrete track.",
+      "zh": "一列蓝色火车从架空线下驶过混凝土高架旁。"
+    }
+  },
+  {
+    "id": "photo-e8d0459ec797f44ef055716b21a0299e8c0adb7273d90ecb1fcdda77155f83ae",
+    "year": 2023,
+    "full": {
+      "path": "/photos/81e46b97d634b95b248b8f511e6dfc6c38c4740d3e47f547943ce32caf37ecfe.webp",
+      "width": 2400,
+      "height": 1684
+    },
+    "thumb": {
+      "path": "/photos/bc884028d8354db2415345e8da554a0795f717c9ad3e4c36bee270c3271af4e3.webp",
+      "width": 720,
+      "height": 505
+    },
+    "alt": {
+      "en": "Sunlit green leaves hang from a tangle of vines.",
+      "zh": "阳光照亮了纠缠藤蔓上垂下的绿叶。"
+    }
+  },
+  {
+    "id": "photo-e93bd180878f3d98fa10ffb4ab7d302127c3d7656b2f439070a9afbce861405a",
+    "full": {
+      "path": "/photos/d94b35d8ea53c16bf85783b58a7194425f614ff0a2c304d065d2967093f60a6d.webp",
+      "width": 2400,
+      "height": 1893
+    },
+    "thumb": {
+      "path": "/photos/1b43e917d7b58c251c3bc3b05f679376d2e2322a19c598b74de7a8ab170cdad8.webp",
+      "width": 720,
+      "height": 568
+    },
+    "alt": {
+      "en": "A hanging lamp lights a counter seen between blurred leaves.",
+      "zh": "透过虚化的叶片，可以看见吊灯照亮了台面。"
+    }
+  },
+  {
+    "id": "photo-ec911f3f47389c6fcf26aa0858d06b82acf428972bc764ca88269c656326f522",
+    "year": 2023,
+    "full": {
+      "path": "/photos/ef481b780ff028b205015fb3457662a3692b10378cedc30d1a89353eb197b3c1.webp",
+      "width": 2400,
+      "height": 1617
+    },
+    "thumb": {
+      "path": "/photos/9d64dd528baf96a6e17ca37af4cede2b43798c974583a7fc2ced4cf5d7804445.webp",
+      "width": 720,
+      "height": 485
+    },
+    "alt": {
+      "en": "Sunlight grazes the upper walls of a row of weathered buildings.",
+      "zh": "阳光掠过一排老建筑的上半截墙面。"
+    }
+  },
+  {
+    "id": "photo-ed333c24d2092c92890bed1181d985cd75ddd9f5c11bea48bc06c1e452c0f910",
+    "year": 2023,
+    "full": {
+      "path": "/photos/01c1ae133f3470cdc49fa2fa8d0008099205a3462b4d75b70e141c23a14f22fe.webp",
+      "width": 2400,
+      "height": 1736
+    },
+    "thumb": {
+      "path": "/photos/f116cc2cbd72b57b455bcee18d8513540d37b84fbf578f27501755f51819ac57.webp",
+      "width": 720,
+      "height": 521
+    },
+    "alt": {
+      "en": "A white sculpted head stands against stone and ivy.",
+      "zh": "白色雕像的头部衬着石墙和常春藤。"
+    }
+  },
+  {
+    "id": "photo-ed9ff6139e137be1a3fe8decff2dfb50a10160c88cf62179b1e5ba5dff684b66",
+    "full": {
+      "path": "/photos/554a7beaabe8ee5f09e2377562cac692640584488f9c8667eeb9855da9ec434e.webp",
+      "width": 1592,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/ddada9cec789434402172ad984e1e071e31c6be1653eb883910f8f4b586926c8.webp",
+      "width": 478,
+      "height": 720
+    },
+    "alt": {
+      "en": "A blue window reflects rows of pale outdoor seats.",
+      "zh": "蓝色窗玻璃映出成排的浅色露天座椅。"
+    }
+  },
+  {
+    "id": "photo-ee79404509b8ed1f88df712fc01594ade6b3e60ec82ba5b680471369867660c7",
+    "year": 2023,
+    "full": {
+      "path": "/photos/d3e87df65358f84489cfd2793b3add6580d23d8451e0e236dda318a8a6b1db72.webp",
+      "width": 2400,
+      "height": 1677
+    },
+    "thumb": {
+      "path": "/photos/ca44292ca4ac2d72d5f4e90156036dd20a6b66734ea4eb2e78b0d46b7ff1e6a1.webp",
+      "width": 720,
+      "height": 503
+    },
+    "alt": {
+      "en": "Two cats peer through a blue wire enclosure.",
+      "zh": "两只猫从蓝色铁丝网后向外张望。"
+    }
+  },
+  {
+    "id": "photo-f1cf8b19b2c1929cb19c388a6d50688881ba33dd93af7b3b1546cc59eea43da3",
+    "year": 2023,
+    "full": {
+      "path": "/photos/aed9fadcf95ea7d3aa5d373c5ee0999d437535bfeaf3896c42ddb1393a55a49d.webp",
+      "width": 1802,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/47b86c11b5a8dff1fdd204dc77d916e89cfb594750d38436f112748b832027d5.webp",
+      "width": 541,
+      "height": 720
+    },
+    "alt": {
+      "en": "A tall dark rod rises from the marked face of a round sundial.",
+      "zh": "深色长杆从刻着标记的圆形日晷盘上伸出。"
+    }
+  },
+  {
+    "id": "photo-f3338b00c44d459b81046f1a01fd6ffa7d29aa0d6d3ac2838606c60223704c65",
+    "year": 2023,
+    "full": {
+      "path": "/photos/454a86d2943be05085e55f9f6d117dc871d4a61348c1b38d852e66e4c923159c.webp",
+      "width": 2400,
+      "height": 1620
+    },
+    "thumb": {
+      "path": "/photos/f91da4cbff1ede43e84ecd76c36ab37136437263d6ee75e5872bdaf184e19d40.webp",
+      "width": 720,
+      "height": 486
+    },
+    "alt": {
+      "en": "A large building is reflected across the still surface of a pond.",
+      "zh": "池塘平静的水面倒映着一栋大楼。"
+    }
+  },
+  {
+    "id": "photo-f40d4084ded6dcbffbc3acc614e91dfb0b40b4fe48326ba4858b4332fd78b3b4",
+    "year": 2023,
+    "full": {
+      "path": "/photos/88183a07dc897cbb3aa36ee66d87ed7a4524495011fe6e9bddb4d73e421dee4d.webp",
+      "width": 2400,
+      "height": 1637
+    },
+    "thumb": {
+      "path": "/photos/a9de8c440d05593f9c9aa5b81c130d0140144593a6140d25cdc0a4322a308469.webp",
+      "width": 720,
+      "height": 491
+    },
+    "alt": {
+      "en": "A carved yellow bench stands before a gray stone wall.",
+      "zh": "一张雕花黄长椅摆在灰色石墙前。"
+    }
+  },
+  {
+    "id": "photo-f42f92b43ec0e7028e327d912c6041aeae7698769eaae9fecd5dc64cef94afc2",
+    "year": 2023,
+    "full": {
+      "path": "/photos/855c688293ff3244792422575f79adeb896db5e4ee985dcb94ed0751ba4c711e.webp",
+      "width": 2400,
+      "height": 1602
+    },
+    "thumb": {
+      "path": "/photos/f27f232605576121dd9b47c03c5880bb7015ac7eb08218f83728573d30bd4d39.webp",
+      "width": 720,
+      "height": 481
+    },
+    "alt": {
+      "en": "Tall ribbed cacti grow among dense green plants.",
+      "zh": "高高的棱柱状仙人掌长在浓密绿植中。"
+    }
+  },
+  {
+    "id": "photo-f4e1b1ae4d2566596a81a00db038f917fc8a1759b9d544d43831c541e502f3dc",
+    "year": 2022,
+    "full": {
+      "path": "/photos/ee17361cd871f2f1429068570d05b8c340f9be835ed9ff11fc8fb5e3fda32658.webp",
+      "width": 2400,
+      "height": 1481
+    },
+    "thumb": {
+      "path": "/photos/06cb2dbeaaf0dad9bf56d0a0a1ca942f6a9ece5dfef28a51500b594a207cef3e.webp",
+      "width": 720,
+      "height": 444
+    },
+    "alt": {
+      "en": "Several antennas rise above a roof into a clear blue sky.",
+      "zh": "几根天线从屋顶伸向晴朗的蓝天。"
+    }
+  },
+  {
+    "id": "photo-f69d81113a43c3560cd8a23bebbcee8aa936dbec9f06661f4925c9eb4a243afe",
+    "year": 2023,
+    "full": {
+      "path": "/photos/604e4f11026f09a644baef1dbb43ef7d37ff233d5a87760a9646cbf7aafa51b6.webp",
+      "width": 2400,
+      "height": 1667
+    },
+    "thumb": {
+      "path": "/photos/5bb57f09d43652e98586403bef109ba07d6c046cda054e7a2327bb5888cb6c98.webp",
+      "width": 720,
+      "height": 500
+    },
+    "alt": {
+      "en": "Painted eaves curve upward above a red column.",
+      "zh": "彩绘屋檐在红柱上方向上翘起。"
+    }
+  },
+  {
+    "id": "photo-f777165690118ee6e59332d488281892c0f368566a16153a66af5e4be776fdf1",
+    "year": 2023,
+    "full": {
+      "path": "/photos/3db57b9b4bd12136cbccb89bb0ff5f8e6c28f32f064b57816ff5142929cbe355.webp",
+      "width": 2400,
+      "height": 1710
+    },
+    "thumb": {
+      "path": "/photos/8fa3edefe1f788435980ea43d64be179a8698aa6896f8139106cf6a1714197e4.webp",
+      "width": 720,
+      "height": 513
+    },
+    "alt": {
+      "en": "A small glowing garden lamp lights the surrounding greenery.",
+      "zh": "一盏发光的小园灯照亮周围的绿植。"
+    }
+  },
+  {
+    "id": "photo-f869a8bfec18bd72942daaf0e582ca07b6a0f43231ab19b2bc49e119a1b28da4",
+    "year": 2023,
+    "full": {
+      "path": "/photos/02941d1b861693041c696ea36ed5d462d401d9b9a78a538b79cfd2483040d540.webp",
+      "width": 2400,
+      "height": 1537
+    },
+    "thumb": {
+      "path": "/photos/91ccbd53b39a1a44b85b2f292135cdb724ea30083e5d70ff8a07ee9015cf1198.webp",
+      "width": 720,
+      "height": 461
+    },
+    "alt": {
+      "en": "Brightly colored spiral pinwheels stand close together.",
+      "zh": "几只色彩鲜艳的螺旋风车挨在一起。"
+    }
+  },
+  {
+    "id": "photo-f899833e0335983cda102c268d461245708668880c07ac8edbd641663135fdb1",
+    "year": 2023,
+    "full": {
+      "path": "/photos/27b6ffd7767106bc5f5c8d1054f4f86cec46d95a2fd86f9e0cdb1818fc835e08.webp",
+      "width": 2400,
+      "height": 1714
+    },
+    "thumb": {
+      "path": "/photos/d78e7015dc9d4cfe7e1899b4155590b4d3455631d72dc9524b3248e3bfd558dc.webp",
+      "width": 720,
+      "height": 514
+    },
+    "alt": {
+      "en": "Low curved steps sit near a sunlit strip of water.",
+      "zh": "低矮的弧形台阶靠近一片洒满阳光的水面。"
+    }
+  },
+  {
+    "id": "photo-fa6a75ffcea92f9cba4d8d5265c3b26cfdf78738dfe935e449cd534f2aad4c4d",
+    "full": {
+      "path": "/photos/e8f5a2df067ce1bd3ef6121d6537222d62d5f7af7bb9c3394d54e73ae6e46ad9.webp",
+      "width": 2400,
+      "height": 1802
+    },
+    "thumb": {
+      "path": "/photos/d03eda0a0a8ae5517cfd345adf01df9be0b8a3d440177bf36fc1e2b47a6bae89.webp",
+      "width": 720,
+      "height": 541
+    },
+    "alt": {
+      "en": "A grid of pale windows climbs the face of a tall tower.",
+      "zh": "浅色窗格沿着高楼立面向上延伸。"
+    }
+  },
+  {
+    "id": "photo-fd97d7711ba3347a1c65309e4edadb914ac52d5dc7f98bee5ad21e6033359353",
+    "year": 2023,
+    "full": {
+      "path": "/photos/d925f9df4fce7c81095d61c876207270525ddb3e3c05d02e4258d7712304d419.webp",
+      "width": 2400,
+      "height": 1544
+    },
+    "thumb": {
+      "path": "/photos/200c7e89cc2b42db8783580dc1de7bde6b0a03f21c4fb18bc21726240cf51fdf.webp",
+      "width": 720,
+      "height": 463
+    },
+    "alt": {
+      "en": "A green field stretches toward blue hills beneath pastel clouds.",
+      "zh": "绿色田野伸向浅色云层下的蓝色山丘。"
+    }
+  },
+  {
+    "id": "photo-ff4df73be0433eeb1d3c0121c29c04df72a4fb575b9a134089db1a836e85dc3f",
+    "year": 2023,
+    "full": {
+      "path": "/photos/88fd5fd21047eb5660bbd289c02cf6fa282d0d5f6813c9d5281b321431fd1afe.webp",
+      "width": 1992,
+      "height": 2400
+    },
+    "thumb": {
+      "path": "/photos/7771d24478b2699e5c156d6d6582d7f75645c5ec6e9409a7bf9ba49273b8a0ae.webp",
+      "width": 598,
+      "height": 720
+    },
+    "alt": {
+      "en": "White water rushes through a narrow gap between mossy banks.",
+      "zh": "白色水流冲过两侧长满苔藓的窄缝。"
+    }
+  },
+  {
+    "id": "photo-ffe90532c356baa9ebeecdf0af90c86a0cca6a4186092c14a6c428c8f199a348",
+    "year": 2023,
+    "full": {
+      "path": "/photos/0f0d0dea487fbc9847e84098178a03cdda3461b8b3878010f51306349572886a.webp",
+      "width": 2400,
+      "height": 1500
+    },
+    "thumb": {
+      "path": "/photos/de06593b7a85bdca582d2b23b651aa4e0f0d84ad5cfb0ba573f60055bd2fe82b.webp",
+      "width": 720,
+      "height": 450
+    },
+    "alt": {
+      "en": "Small plants grow among jagged stones at the top of a wall.",
+      "zh": "断裂的石墙顶部，几株小植物从石缝中长出。"
+    }
+  }
 ]

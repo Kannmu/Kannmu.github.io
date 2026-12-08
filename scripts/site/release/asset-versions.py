@@ -32,6 +32,7 @@ ASSETS = {
     'academic_sync_js': 'js/academic-sync.js',
     'space_css': 'assets/space/css/space.css',
     'space_pages_css': 'assets/space/css/pages.css',
+    'portfolio_viewer_css': 'assets/space/css/portfolio-viewer.css',
     'prose_css': 'assets/space/css/prose.css',
     'reading_css': 'css/reading.css',
     'tool_css': 'tools/shared/tool.css',

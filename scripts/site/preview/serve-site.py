@@ -12,6 +12,8 @@ class SiteHandler(SimpleHTTPRequestHandler):
         **SimpleHTTPRequestHandler.extensions_map,
         ".js": "text/javascript",
         ".mjs": "text/javascript",
+        ".json": "application/json",
+        ".webp": "image/webp",
     }
 
 

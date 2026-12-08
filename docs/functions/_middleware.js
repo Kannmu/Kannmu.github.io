@@ -156,8 +156,9 @@ async function legacyDestination({ request, env }) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/index\.html$/, '/').replace(/\/?$/, '/');
 
-  if (path === '/Portfolio/' || path === '/zh/Portfolio/') {
-    url.pathname = path.toLowerCase();
+  const portfolioPath = path.toLowerCase().replace(/\.html\/$/, '/');
+  if (path !== portfolioPath && (portfolioPath === '/portfolio/' || portfolioPath === '/zh/portfolio/')) {
+    url.pathname = portfolioPath;
     return url;
   }
   const app = /^\/tools\/([a-z0-9-]+)\/$/.exec(path)?.[1];

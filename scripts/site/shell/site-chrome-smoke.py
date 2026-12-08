@@ -13,8 +13,8 @@ STYLE = '''el => {
           style.borderRadius, el.getBoundingClientRect().height];
 }'''
 ROUTES = dict(zip(('/', '/about/', '/archive/', '/tools/', '/games/', '/gyms/', '/portfolio/'),
-                  ('Home', 'About', 'Articles', 'Tools', 'Games', 'Gyms', 'Portfolio')))
-ZH_LABELS = ('首页', '关于', '文章', '工具', '游戏', '训练场', '作品')
+                  ('Home', 'About', 'Articles', 'Tools', 'Games', 'Gyms', 'Photography')))
+ZH_LABELS = ('首页', '关于', '文章', '工具', '游戏', '训练场', '摄影')
 
 
 def breakpoint_focus(page):
@@ -168,10 +168,19 @@ def check(base, browser):
         expect(plain.locator('#navBurger')).to_be_hidden()
         expect(plain.locator('#searchOpen')).to_be_hidden()
         assert urlsplit(plain.locator('[data-site-language]').get_attribute('href')).path != route
-    plain.goto(base + '/portfolio/#sp-pf-photography', wait_until='domcontentloaded')
-    expect(plain.locator('#pf-lb')).to_be_hidden()
-    plain.locator('[data-pf-photo]').first.click()
-    assert urlsplit(plain.url).path.endswith('/Bg_0.jpg'), plain.url
+    for locale in ('', '/zh'):
+        url = base + locale + '/portfolio/#sp-pf-photography'
+        response = plain.goto(url, wait_until='domcontentloaded')
+        assert response and response.ok, url
+        expect(plain.locator('#sp-pf-photography')).to_be_visible()
+        expect(plain.locator('#pf-lightbox')).to_be_hidden()
+        opener = plain.locator('[data-pf-photo]').first
+        full_url = opener.evaluate('link => link.href')
+        assert urlsplit(full_url).path.endswith('.webp'), full_url
+        with plain.expect_response(lambda response: response.url == full_url) as loaded:
+            opener.click()
+        expect(plain).to_have_url(full_url)
+        assert loaded.value.ok and loaded.value.headers.get('content-type', '').startswith('image/webp'), full_url
     no_js.close()
 
     # Navigation and locale switching must work without the deferred runtime.
@@ -202,13 +211,17 @@ def expanded_search_and_feeds(base, browser):
     terms = {
         '': [('CalcFlow', 'Tool', '/tools/calcflow/'), ('Infinite Castle', 'Game', '/games/infinite-castle/'),
              ('Kannmu World', 'Tool', '/tools/kannmu-world/'),
-             ('CAUPA', 'Portfolio', '/portfolio/#pf-caupa'), ('LaTeX', 'Article', '/en/trae-latex-academic-writing/')],
+             ('Photography', 'Photography', '/portfolio/'), ('LaTeX', 'Article', '/en/trae-latex-academic-writing/')],
         '/zh': [('CalcFlow', '工具', '/tools/calcflow/zh/'), ('无限城', '游戏', '/games/infinite-castle/zh/'),
                 ('自然视听', '工具', '/tools/kannmu-world/zh/'),
-                ('CAUPA', '作品', '/zh/portfolio/#pf-caupa'), ('LaTeX', '文章', '/zh/2025/08/16/Trae-Latex-Academic-Writing/')],
+                ('摄影', '摄影', '/zh/portfolio/'), ('LaTeX', '文章', '/zh/2025/08/16/Trae-Latex-Academic-Writing/')],
     }
-    tool_rows = {row['url']: row for row in context.request.get(base + '/search.json').json()
-                 if row.get('type') == 'tool'}
+    rows = context.request.get(base + '/search.json').json()
+    tool_rows = {row['url']: row for row in rows if row.get('type') == 'tool'}
+    photography_rows = [(row['url'], row['lang']) for row in rows if row.get('type') == 'portfolio']
+    assert sorted(photography_rows) == [('/portfolio/', 'en'), ('/zh/portfolio/', 'zh-CN')], photography_rows
+    legacy_rows = [row['url'] for row in rows if re.match(r'^(?:/zh)?/portfolio/#', row['url'])]
+    assert not legacy_rows, f'Obsolete portfolio anchors are still indexed: {legacy_rows}'
     for prefix, cases in terms.items():
         page.goto(base + prefix + '/')
         recent = page.locator('#recent-tools .note-card')
@@ -226,6 +239,9 @@ def expanded_search_and_feeds(base, browser):
             target = href if prefix or label == 'Article' else f'{base}{path}?lang=en{separator}{fragment}'
             result = page.locator('#search-results > li').filter(has=page.locator(f'a[href="{target}"]'))
             expect(result.locator('.search-result__meta .note-card__tag').first).to_have_text(label)
+            if label in ('Photography', '摄影'):
+                page.locator('#search-input').fill('CAUPA')
+                expect(result).to_have_count(0)
             if label in ('Article', '文章'):
                 expect(page.locator('[data-search-archive]')).to_have_attribute('href', base + prefix + '/archive/?q=LaTeX')
         page.keyboard.press('Escape')
@@ -355,28 +371,90 @@ def search_input_updates(base, browser):
 
 
 def portfolio_dialog(base, browser):
+    def backdrop_point(dialog):
+        # A native dialog backdrop hit-tests as the dialog, unlike its controls and photo.
+        point = dialog.evaluate('''dialog => {
+          const {clientWidth: w, clientHeight: h} = document.documentElement;
+          for (const x of [8, w - 8, w / 2]) {
+            for (const y of [8, h - 8, h / 2]) {
+              if (document.elementFromPoint(x, y) === dialog) return [x, y];
+            }
+          }
+          return null;
+        }''')
+        assert point, f'No unobstructed lightbox backdrop at {dialog.bounding_box()}'
+        return point
+
     for locale, width, label in (('', 1280, 'Close photo'), ('/zh', 390, '关闭照片')):
-        context = browser.new_context(viewport={'width': width, 'height': 850}, service_workers='block')
+        context = browser.new_context(viewport={'width': width, 'height': 850},
+                                      service_workers='block', reduced_motion='reduce')
         context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
         page = context.new_page()
-        page.goto(base + locale + '/portfolio/#sp-pf-photography')
-        opener = page.locator('[data-pf-photo]').first
-        dialog = page.locator('#pf-lb')
+        url = base + locale + '/portfolio/#sp-pf-photography'
+        response = page.goto(url, wait_until='domcontentloaded')
+        assert response and response.ok, url
+        feature = page.locator('[data-pf-feature]')
+        photos = page.locator('[data-pf-photo]')
+        opener = feature.locator('[data-pf-photo]')
+        expect(feature).to_be_visible()
+        assert photos.first.evaluate("link => link.closest('[data-pf-feature]') !== null"), page.url
+        alt = opener.locator('img').get_attribute('alt')
+        assert alt and alt.strip(), page.url
+        expect(opener).to_have_accessible_name(alt)
+
+        collection = page.locator('#sp-pf-photography')
+        tiles = collection.locator('[data-pf-tile]')
+        visible_tiles = collection.locator('[data-pf-tile]:visible')
+        years = tiles.evaluate_all('tiles => tiles.map(tile => tile.dataset.year || "")')
+        known_years = {year for year in years if re.fullmatch(r'[0-9]{4}', year)}
+        year_select = page.locator('[data-pf-year]')
+        if known_years:
+            expect(year_select).to_be_visible()
+            all_years = year_select.input_value()
+            options = year_select.locator('option').evaluate_all('options => options.map(option => option.value)')
+            assert all_years not in known_years and len(options) == len(known_years) + 1, options
+            assert set(options) == known_years | {all_years}, options
+            expect(visible_tiles).to_have_count(len(years))
+            for year in sorted(known_years):
+                year_select.select_option(year)
+                count = years.count(year)
+                expect(visible_tiles).to_have_count(count)
+                assert visible_tiles.evaluate_all('tiles => tiles.map(tile => tile.dataset.year)') == [year] * count, year
+                expect(feature).to_be_visible()
+            year_select.select_option(all_years)
+            expect(visible_tiles).to_have_count(len(years))
+        else:
+            expect(year_select).to_be_hidden()
+
+        full_url = opener.evaluate('link => link.href')
+        next_url = next((href for href in photos.evaluate_all('links => links.map(link => link.href)')
+                         if href != full_url), None)
+        assert next_url, f'Gallery has no distinct photo after the feature: {page.url}'
+        dialog = page.locator('#pf-lightbox')
+        expect(dialog).to_have_class(re.compile(r'\bsite-dialog\b'))
+        expect(dialog).to_have_attribute('data-surface-dismiss', re.compile(r'.*'))
         close = dialog.get_by_role('button', name=label)
-        image = dialog.locator('#pf-lb-img')
+        image = dialog.locator('#pf-lightbox-image')
+        assert page.evaluate('document.scrollingElement.scrollHeight > innerHeight'), 'Gallery must be scrollable for the scroll-lock check'
         opener.press('Enter')
         expect(close).to_be_focused()
-        expect(image).to_have_js_property('complete', True)
-        assert image.evaluate('img => img.naturalWidth') > 0
+        expect(image).to_have_js_property('src', full_url)
+        image.evaluate('img => img.decode()')
         bounds = image.bounding_box()
-        page.mouse.move(bounds['x'] + bounds['width'] / 2, bounds['y'] + bounds['height'] / 2)
+        assert bounds, f'Viewer image has no rendered box: {full_url}'
+        center = [bounds['x'] + bounds['width'] / 2, bounds['y'] + bounds['height'] / 2]
+        assert image.evaluate('''(img, [x, y]) => {
+          const dialog = img.closest('dialog'), hit = document.elementFromPoint(x, y);
+          return dialog.contains(hit) && hit !== dialog;
+        }''', center), bounds
+        point = backdrop_point(dialog)
+        page.mouse.move(*center)
         page.mouse.down()
-        page.mouse.move(8, 8, steps=8)
+        page.mouse.move(*point, steps=8)
         page.mouse.up()
         expect(dialog).to_be_visible()
         offset = page.evaluate('scrollY')
-        assert offset > 300, offset
-        page.mouse.wheel(0, -300)
+        page.mouse.wheel(0, -300 if offset > 0 else 300)
         page.evaluate('''() => new Promise(resolve => {
           let frames = 5;
           function wait() { if (--frames) requestAnimationFrame(wait); else resolve(); }
@@ -384,8 +462,8 @@ def portfolio_dialog(base, browser):
         })''')
         assert page.evaluate('scrollY') == offset, 'Scrolling the viewer moved the page behind it'
         page.keyboard.press('ArrowRight')
-        expect(image).to_have_attribute('src', base + '/img/Backgrounds/Bg_1.jpg')
-        page.mouse.click(8, 8)
+        expect(image).to_have_js_property('src', next_url)
+        page.mouse.click(*backdrop_point(dialog))
         expect(dialog).to_be_hidden()
         expect(opener).to_be_focused()
         opener.press('Enter')

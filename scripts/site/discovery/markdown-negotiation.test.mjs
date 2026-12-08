@@ -127,7 +127,9 @@ test('non-HTML responses pass through unchanged', async () => {
 test('legacy portfolio, app locale, and article return 301 redirects without dropping parameters', async () => {
   const paths = [
     ['/Portfolio?ref=old', '/portfolio/?ref=old'],
+    ['/Portfolio.html?ref=old&src=legacy', '/portfolio/?ref=old&src=legacy'],
     ['/zh/Portfolio/index.html?ref=old', '/zh/portfolio/?ref=old'],
+    ['/zh/portfolio.html?ref=old', '/zh/portfolio/?ref=old'],
     ['/tools/pholo/?lang=zh-CN&ref=old&ref=new', '/tools/pholo/zh/?ref=old&ref=new'],
     ['/2025/10/26/GenPlant/?ref=old', '/zh/2025/10/26/GenPlant/?ref=old'],
   ];

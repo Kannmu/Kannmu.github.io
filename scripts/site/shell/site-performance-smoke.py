@@ -117,29 +117,107 @@ def directory_assets(browser, base):
 
 
 def gallery_asset_boundaries(browser, base):
-    context = browser.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
-    context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
-    page = context.new_page()
-    requested = []
-    page.on('request', lambda request: requested.append(urlsplit(request.url).path))
-    page.goto(base + '/portfolio/#sp-pf-photography')
-    thumbnails = page.locator('[data-pf-photo] img')
-    assert thumbnails.count() > 0
-    for image in thumbnails.all():
-        assert image.get_attribute('loading') == 'lazy'
-        assert int(image.get_attribute('width')) > 0
-        assert int(image.get_attribute('height')) > 0
-        image.scroll_into_view_if_needed()
-        expect(image).to_have_js_property('complete', True)
-        assert image.evaluate('img => img.naturalWidth') > 0
-        assert urlsplit(image.evaluate('img => img.currentSrc')).path.startswith('/img/Backgrounds/thumbs/')
-    assert not [path for path in requested if path.startswith('/img/Backgrounds/') and path.endswith('.jpg')], requested
-    original = page.locator('[data-pf-photo]').first
-    original_path = urlsplit(original.evaluate('link => link.href')).path
-    with page.expect_response(lambda response: urlsplit(response.url).path == original_path) as response:
-        original.click()
-    assert response.value.ok and response.value.headers['content-type'].startswith('image/jpeg')
-    context.close()
+    def asset_key(url):
+        name = urlsplit(url).path.rsplit('/', 1)[-1]
+        # A fallback and an external URL may serve the same content-addressed bytes.
+        return name if re.fullmatch(r'[0-9a-f]{64}\.webp', name) else url
+
+    def check_webp(response, url):
+        assert response, f'No image response for {url}'
+        content_type = response.headers.get('content-type', '').split(';')[0]
+        assert response.ok and content_type == 'image/webp', (url, response.status, content_type)
+
+    origin = urlsplit(base)[:2]
+
+    def route_gallery(route):
+        request = route.request
+        photo = request.resource_type == 'image' and asset_key(request.url) != request.url
+        if urlsplit(request.url)[:2] == origin or photo:
+            route.continue_()
+        else:
+            route.abort()
+
+    for locale, width in (('', 1280), ('/zh', 390)):
+        context = browser.new_context(viewport={'width': width, 'height': 844}, service_workers='block')
+        context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+        context.route('**/*', route_gallery)
+        page = context.new_page()
+        requested = set()
+        responses = {}
+        page.on('request', lambda request: requested.add(request.url))
+        page.on('response', lambda response: responses.update({response.url: response}))
+        url = base + locale + '/portfolio/'
+        response = page.goto(url, wait_until='domcontentloaded')
+        assert response and response.ok, url
+
+        featured = page.locator('[data-pf-feature] [data-pf-photo] img')
+        # No loading attribute also means eager; the browser must request it before any scrolling.
+        assert featured.get_attribute('loading') in (None, 'eager'), url
+        expect(featured).to_have_attribute('fetchpriority', 'high')
+        feature = featured.evaluate('''img => ({
+          full: img.closest('[data-pf-photo]').href,
+          src: img.src,
+          candidates: [img, ...img.parentElement.querySelectorAll('source[srcset]')]
+            .flatMap(node => node.srcset.split(',').filter(Boolean).map(candidate =>
+              new URL(candidate.trim().split(/\\s+/)[0], document.baseURI).href)),
+        })''')
+        assert len(set(feature['candidates'])) > 1, (url, feature)
+        featured.evaluate('img => img.decode()')
+        feature_src = featured.evaluate('img => img.currentSrc')
+        assert feature_src in feature['candidates'] and feature_src in requested, (url, feature_src, feature)
+        check_webp(responses.get(feature_src), feature_src)
+
+        tiles = page.locator('#sp-pf-photography [data-pf-tile]')
+        grid = tiles.evaluate_all('''tiles => tiles.map(tile => {
+          const img = tile.matches('img') ? tile : tile.querySelector('img');
+          const link = img?.closest('[data-pf-photo]');
+          return img && link ? {
+            full: link.href, src: img.src, alt: img.alt, loading: img.loading,
+            width: Number(img.getAttribute('width')), height: Number(img.getAttribute('height')),
+          } : null;
+        })''')
+        assert grid, f'No collection thumbnails in {url}'
+        for tile in grid:
+            assert tile and tile['alt'].strip() and tile['loading'] == 'lazy', (url, tile)
+            assert tile['width'] > 0 and tile['height'] > 0, (url, tile)
+        paths = {feature['full'], feature['src'], *feature['candidates']}
+        paths.update(tile[key] for tile in grid for key in ('src', 'full'))
+        invalid = sorted(path for path in paths if not urlsplit(path).path.endswith('.webp'))
+        assert not invalid, f'Non-WebP gallery URLs in {url}: {invalid[:5]}'
+
+        display = {feature_src, *(tile['src'] for tile in grid)}
+        full_only = {feature['full'], *(tile['full'] for tile in grid)} - display
+        # Exercise real lazy decoding at both ends without loading every image in large albums.
+        thumbnails = page.locator('#sp-pf-photography :is(img[data-pf-tile], [data-pf-tile] img)')
+        expect(thumbnails).to_have_count(len(grid))
+        target = next((i for i, tile in enumerate(grid)
+                       if tile['full'] in full_only and asset_key(tile['full']) != asset_key(tile['src'])), None)
+        for index in sorted({0, len(grid) - 1, target or 0}):
+            image = thumbnails.nth(index)
+            image.scroll_into_view_if_needed()
+            image.evaluate('img => img.decode()')
+            thumbnail_url = grid[index]['src']
+            assert image.evaluate('img => img.currentSrc') == thumbnail_url, (url, grid[index])
+            check_webp(responses.get(thumbnail_url), thumbnail_url)
+        unexpected = sorted(full_only & requested)
+        assert not unexpected, f'Full-resolution photos requested before opening the viewer in {url}: {unexpected[:5]}'
+
+        originals = page.locator('#sp-pf-photography [data-pf-photo]')
+        expect(originals).to_have_count(len(grid))
+        original = originals.nth(target or 0)
+        full_url = grid[target or 0]['full']
+        expect(original).to_have_js_property('href', full_url)
+        expect(original).to_have_accessible_name(grid[target or 0]['alt'])
+        if target is not None:
+            with page.expect_response(lambda response: response.url == full_url) as loaded:
+                original.click()
+            check_webp(loaded.value, full_url)
+        else:
+            original.click()
+        viewer = page.locator('#pf-lightbox-image')
+        expect(viewer).to_have_js_property('src', full_url)
+        viewer.evaluate('img => img.decode()')
+        context.close()
 
 
 def camera_chart_loading(browser, base):
