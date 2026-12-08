@@ -17,7 +17,7 @@ function context(accept, response = new Response(html, { headers: { 'Content-Typ
 test('Markdown conversion keeps headings, links, lists and code while removing shell chrome', () => {
   const markdown = htmlToMarkdown(html, 'https://kannmu.com');
   assert.match(markdown, /^# Public tools/m);
-  assert.match(markdown, /\[the catalog\]\(https:\/\/kannmu\.top\/tools\/\)/);
+  assert.match(markdown, /\[the catalog\]\(https:\/\/kannmu\.com\/tools\/\)/);
   assert.match(markdown, /```\n\{"ok": true\}\n```/);
   assert.match(markdown, /^- One$/m);
   assert.doesNotMatch(markdown, /Navigation|Footer|ignore/);
@@ -112,7 +112,7 @@ test('agent HTML conversion keeps semantic rows, the lightweight table preview a
   assert.match(output, /# Tool\b[\s\S]*Enter JSON, get text\./);
   assert.match(output, /\| Model \| Provider \|\n\| --- \| --- \|\n\| Model 1 \| A \\\| B \|/);
   assert.match(output, /first 25 of 30/);
-  assert.match(output, /\[Data summary\]\(https:\/\/kannmu\.top\/tools\/example\/summary\.json\)/);
+  assert.match(output, /\[Data summary\]\(https:\/\/kannmu\.com\/tools\/example\/summary\.json\)/);
   assert.doesNotMatch(output, /Model 26|No rows match|display: none/);
 });
 

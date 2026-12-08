@@ -143,7 +143,7 @@ test('Agent Skills v0.2 index covers the general and all six domain bundles', ()
     const bodyText = body.toString('utf8');
     assert.ok(bodyText.includes(origin + '/tools/catalog.json'));
     if (skill.name !== 'kannmu-public-data') {
-      const contexts = [...new Set(bodyText.match(/https:\/\/kannmu\.top\/tools\/[a-z0-9-]+\/llms\.txt/g))];
+      const contexts = [...new Set(bodyText.match(/https:\/\/kannmu\.com\/tools\/[a-z0-9-]+\/llms\.txt/g))];
       assert.ok(contexts.length > 3, 'A domain skill must cover more than three tools');
       for (const link of contexts) assert.ok(bytes(source, new URL(link).pathname).length, link);
     }
@@ -162,7 +162,7 @@ test('crawler policy and Auth.md openly describe public agent access', () => {
   assert.match(robots, /^User-agent: \*$/m);
   assert.match(robots, /^Allow: \/$/m);
   assert.match(robots, /^Content-Signal: ai-train=yes, search=yes, ai-input=yes$/m);
-  assert.match(robots, /^Sitemap: https:\/\/kannmu\.top\/sitemap\.xml$/m);
+  assert.match(robots, /^Sitemap: https:\/\/kannmu\.com\/sitemap\.xml$/m);
 
   const headers = text(source, '/_headers');
   for (const relation of ['api-catalog', 'service-desc', 'service-doc', 'describedby']) {
@@ -177,7 +177,7 @@ test('crawler policy and Auth.md openly describe public agent access', () => {
   if (site) {
     const built = text(site, '/auth.md');
     assert.match(built, /^# Kannmu auth\.md$/m);
-    assert.match(built, /https:\/\/kannmu\.top\/mcp/);
+    assert.match(built, /https:\/\/kannmu\.com\/mcp/);
   }
 });
 

@@ -80,7 +80,7 @@ test('scaffold and publish multiple native tools, keeping workspaces private', (
   assert.equal(JSON.parse(read(catalog)).tools.length, 2);
   const alias = join(root, 'docs/Old Text/dist/index.html');
   const page = read(alias);
-  assert.match(page, /rel="canonical" href="https:\/\/kannmu\.top\/tools\/text-count\/"/);
+   assert.match(page, /rel="canonical" href="https:\/\/kannmu\.com\/tools\/text-count\/"/);
   assert.match(page, /<noscript><meta http-equiv="refresh" content="0; url=\{\{ '\/tools\/text-count\/' \| relative_url \}\}"/);
   assert.doesNotMatch(page, /<script[^>]*\ssrc=/);
   const [, script] = page.match(/<script data-destination="[^"]+">([^<]+)<\/script>/);
@@ -431,7 +431,7 @@ test('passes the isolated output path through an npm build, including spaces', (
   `);
   publishCustom('npm-tool', 'vite');
   const published = read(join(web('npm-tool'), 'index.html'));
-  assert.match(published, /kannmu\.top\/tools\/npm-tool\//);
+   assert.match(published, /kannmu\.com\/tools\/npm-tool\//);
   assert.doesNotMatch(published, /\r/);
 });
 
