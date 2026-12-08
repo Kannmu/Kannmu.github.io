@@ -6,8 +6,8 @@ sitemap: false
 
 > Use a short code to open a physical toy. Follow its gesture hint to set it in motion.
 
-- [Play in English](https://kannmu.top/tools/tactile-field/)
-- [简体中文](https://kannmu.top/tools/tactile-field/zh/)
+- [Play in English](https://kannmu.com/tools/tactile-field/)
+- [简体中文](https://kannmu.com/tools/tactile-field/zh/)
 - [Capability manifest](./info.json)
 
 ## Play and share

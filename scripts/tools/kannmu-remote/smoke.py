@@ -19,7 +19,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 
 ROOT = Path(__file__).resolve().parents[3]
 BASE = "/tools/kannmu-remote/"
-PUBLIC_ORIGIN = "https://kannmu.top"
+PUBLIC_ORIGIN = "https://kannmu.com"
 PAGES = {"en": BASE, "zh-CN": BASE + "zh/"}
 FILES = {"index.html": "text/html", "zh/index.html": "text/html",
          "llms.txt": "text/plain", "style.css": "text/css"}

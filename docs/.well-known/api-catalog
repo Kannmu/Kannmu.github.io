@@ -1,51 +1,51 @@
 {
   "linkset": [
     {
-      "anchor": "https://kannmu.top/tools/catalog.json",
-      "service-desc": [{ "href": "https://kannmu.top/developers/openapi.json", "type": "application/json" }],
+      "anchor": "https://kannmu.com/tools/catalog.json",
+      "service-desc": [{ "href": "https://kannmu.com/developers/openapi.json", "type": "application/json" }],
       "service-doc": [
-        { "href": "https://kannmu.top/developers/", "type": "text/html", "hreflang": ["en"] },
-        { "href": "https://kannmu.top/developers/zh/", "type": "text/html", "hreflang": ["zh-CN"] }
+        { "href": "https://kannmu.com/developers/", "type": "text/html", "hreflang": ["en"] },
+        { "href": "https://kannmu.com/developers/zh/", "type": "text/html", "hreflang": ["zh-CN"] }
       ]
     },
     {
-      "anchor": "https://kannmu.top/games/catalog.json",
-      "service-desc": [{ "href": "https://kannmu.top/developers/openapi.json", "type": "application/json" }],
+      "anchor": "https://kannmu.com/games/catalog.json",
+      "service-desc": [{ "href": "https://kannmu.com/developers/openapi.json", "type": "application/json" }],
       "service-doc": [
-        { "href": "https://kannmu.top/developers/", "type": "text/html", "hreflang": ["en"] },
-        { "href": "https://kannmu.top/developers/zh/", "type": "text/html", "hreflang": ["zh-CN"] }
+        { "href": "https://kannmu.com/developers/", "type": "text/html", "hreflang": ["en"] },
+        { "href": "https://kannmu.com/developers/zh/", "type": "text/html", "hreflang": ["zh-CN"] }
       ]
     },
     {
-      "anchor": "https://kannmu.top/gyms/catalog.json",
-      "service-desc": [{ "href": "https://kannmu.top/developers/openapi.json", "type": "application/json" }],
+      "anchor": "https://kannmu.com/gyms/catalog.json",
+      "service-desc": [{ "href": "https://kannmu.com/developers/openapi.json", "type": "application/json" }],
       "service-doc": [
-        { "href": "https://kannmu.top/developers/", "type": "text/html", "hreflang": ["en"] },
-        { "href": "https://kannmu.top/developers/zh/", "type": "text/html", "hreflang": ["zh-CN"] }
+        { "href": "https://kannmu.com/developers/", "type": "text/html", "hreflang": ["en"] },
+        { "href": "https://kannmu.com/developers/zh/", "type": "text/html", "hreflang": ["zh-CN"] }
       ]
     },
     {
-      "anchor": "https://kannmu.top/search.json",
-      "service-desc": [{ "href": "https://kannmu.top/developers/openapi.json", "type": "application/json" }],
+      "anchor": "https://kannmu.com/search.json",
+      "service-desc": [{ "href": "https://kannmu.com/developers/openapi.json", "type": "application/json" }],
       "service-doc": [
-        { "href": "https://kannmu.top/developers/", "type": "text/html", "hreflang": ["en"] },
-        { "href": "https://kannmu.top/developers/zh/", "type": "text/html", "hreflang": ["zh-CN"] }
+        { "href": "https://kannmu.com/developers/", "type": "text/html", "hreflang": ["en"] },
+        { "href": "https://kannmu.com/developers/zh/", "type": "text/html", "hreflang": ["zh-CN"] }
       ]
     },
     {
-      "anchor": "https://kannmu.top/tools/gguf-size-planner/data.json",
-      "service-desc": [{ "href": "https://kannmu.top/developers/openapi.json", "type": "application/json" }],
+      "anchor": "https://kannmu.com/tools/gguf-size-planner/data.json",
+      "service-desc": [{ "href": "https://kannmu.com/developers/openapi.json", "type": "application/json" }],
       "service-doc": [
-        { "href": "https://kannmu.top/developers/", "type": "text/html", "hreflang": ["en"] },
-        { "href": "https://kannmu.top/developers/zh/", "type": "text/html", "hreflang": ["zh-CN"] }
+        { "href": "https://kannmu.com/developers/", "type": "text/html", "hreflang": ["en"] },
+        { "href": "https://kannmu.com/developers/zh/", "type": "text/html", "hreflang": ["zh-CN"] }
       ]
     },
     {
-      "anchor": "https://kannmu.top/about/profile.json",
-      "service-desc": [{ "href": "https://kannmu.top/developers/openapi.json", "type": "application/json" }],
+      "anchor": "https://kannmu.com/about/profile.json",
+      "service-desc": [{ "href": "https://kannmu.com/developers/openapi.json", "type": "application/json" }],
       "service-doc": [
-        { "href": "https://kannmu.top/developers/", "type": "text/html", "hreflang": ["en"] },
-        { "href": "https://kannmu.top/developers/zh/", "type": "text/html", "hreflang": ["zh-CN"] }
+        { "href": "https://kannmu.com/developers/", "type": "text/html", "hreflang": ["en"] },
+        { "href": "https://kannmu.com/developers/zh/", "type": "text/html", "hreflang": ["zh-CN"] }
       ]
     }
   ]

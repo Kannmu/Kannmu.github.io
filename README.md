@@ -2,20 +2,20 @@
 
 > 这里是 @Kannmu 涵无 的个人博客 | 一个杂食者的精神角落
 
-[![Website](https://img.shields.io/badge/Website-kannmu.top-blue?style=flat-square)](https://kannmu.top/)
+[![Website](https://img.shields.io/badge/Website-kannmu.com-blue?style=flat-square)](https://kannmu.com/)
 [![GitHub](https://img.shields.io/github/stars/Kannmu?style=flat-square&label=GitHub)](https://github.com/Kannmu)
 
 ## Browser tools and data | 在线工具与数据
 
-[Browse tools](https://kannmu.top/tools/) · [Data downloads](https://kannmu.top/tools/datasets/) · [简体中文](https://kannmu.top/zh/tools/datasets/)
+[Browse tools](https://kannmu.com/tools/) · [Data downloads](https://kannmu.com/tools/datasets/) · [简体中文](https://kannmu.com/zh/tools/datasets/)
 
 | Question | Open the tool |
 | --- | --- |
-| How has AI-associated wording changed in Hacker News comments and arXiv abstracts since 2022? | [The Web Slop Index](https://kannmu.top/tools/web-slop-index/) · [weekly CSV](https://kannmu.top/tools/web-slop-index/history.csv) |
-| How much disk space does a complete quantized model download take? | [GGUF Size Planner](https://kannmu.top/tools/gguf-size-planner/) |
-| Which open-access journals do not charge article processing fees? | [Journal APC Compare](https://kannmu.top/tools/journal-apc-compare/) |
+| How has AI-associated wording changed in Hacker News comments and arXiv abstracts since 2022? | [The Web Slop Index](https://kannmu.com/tools/web-slop-index/) · [weekly CSV](https://kannmu.com/tools/web-slop-index/history.csv) |
+| How much disk space does a complete quantized model download take? | [GGUF Size Planner](https://kannmu.com/tools/gguf-size-planner/) |
+| Which open-access journals do not charge article processing fees? | [Journal APC Compare](https://kannmu.com/tools/journal-apc-compare/) |
 
-Use the [catalog JSON](https://kannmu.top/tools/catalog.json) to find tool IDs, language URLs and data sources in code.
+Use the [catalog JSON](https://kannmu.com/tools/catalog.json) to find tool IDs, language URLs and data sources in code.
 
 ---
 
@@ -34,13 +34,13 @@ Use the [catalog JSON](https://kannmu.top/tools/catalog.json) to find tool IDs, 
 
 本博客记录了我在学术研究、项目开发和日常生活中的点滴：
 
-- **[学术研究](https://kannmu.top/archive/?tag=Paper-Summary)**: 论文研读笔记与学术思考。
-- **[技术博客](https://kannmu.top/archive/?tag=TchBlog)**: Unity Shader、Python 效率、硬件 DIY、GPU 驱动修改等技术干货。
-- **[个人项目](https://kannmu.top/archive/?tag=Personal-Project)**:
+- **[学术研究](https://kannmu.com/archive/?tag=Paper-Summary)**: 论文研读笔记与学术思考。
+- **[技术博客](https://kannmu.com/archive/?tag=TchBlog)**: Unity Shader、Python 效率、硬件 DIY、GPU 驱动修改等技术干货。
+- **[个人项目](https://kannmu.com/archive/?tag=Personal-Project)**:
   - **CalcFlow**: 基于流程图的数学计算工具。
   - **GenPlant**: 参数化植物生成系统。
   - **Magnetic Light**: 磁吸交互灯光项目。
-- **[作品集](https://kannmu.top/archive/?tag=Profolios)**: 摄影作品（建筑、艺术、生物）与机械/硬件设计展示。
+- **[作品集](https://kannmu.com/archive/?tag=Profolios)**: 摄影作品（建筑、艺术、生物）与机械/硬件设计展示。
 
 ---
 
@@ -106,9 +106,9 @@ CI 按改动范围运行工具与游戏检查。页面和公共组件变动会�
 - `/about/` — 学术主页（研究主题、论文与引用数、筛选、摘要展开、BibTeX 复制、履历）
 - `/Portfolio/` — 作品集（原型、专利、摄影）
 - `/archive/` — 全部文章，按年份分组 + 主题标签筛选
-- [`/tools/`](https://kannmu.top/tools/) — 工具箱：分类、搜索和各工具的独立入口。新增或更新独立工具请参阅[工具开发与发布](scripts/tools/README.md)。
-- [`/games/`](https://kannmu.top/games/) — 浏览器小游戏：按分类浏览与搜索。[游戏目录 JSON](https://kannmu.top/games/catalog.json)
-- [`/gyms/`](https://kannmu.top/gyms/) · [训练场](https://kannmu.top/zh/gyms/) — 可复现的 AI 评测环境。[训练场目录 JSON](https://kannmu.top/gyms/catalog.json)
+- [`/tools/`](https://kannmu.com/tools/) — 工具箱：分类、搜索和各工具的独立入口。新增或更新独立工具请参阅[工具开发与发布](scripts/tools/README.md)。
+- [`/games/`](https://kannmu.com/games/) — 浏览器小游戏：按分类浏览与搜索。[游戏目录 JSON](https://kannmu.com/games/catalog.json)
+- [`/gyms/`](https://kannmu.com/gyms/) · [训练场](https://kannmu.com/zh/gyms/) — 可复现的 AI 评测环境。[训练场目录 JSON](https://kannmu.com/gyms/catalog.json)
 
 首页、学术主页、作品集、归档页、游戏目录及双语工具可用导航栏的语言链接切换。手动选择保存在当前浏览器；未手动选择时，Cloudflare 判定为中国大陆的连接默认打开简体中文，其他连接默认英语。已有的中文直链和 `?lang=` 链接仍可直接打开。
 

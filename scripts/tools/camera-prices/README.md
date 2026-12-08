@@ -1,6 +1,6 @@
 # Used Camera Prices
 
-English is the default at [/tools/camera-prices/](https://kannmu.top/tools/camera-prices/). The [Chinese version](https://kannmu.top/tools/camera-prices/zh/) has its own canonical URL. Both share the [tool layout](../../../docs/_layouts/standalone-tool.html), the [catalog](../../../docs/_data/camera_models.json), and a [validated aggregate file](../../../docs/_data/camera_market.json). Jekyll renders the first results even without JavaScript and publishes the [price JSON](https://kannmu.top/tools/camera-prices/market.json), [catalog JSON](https://kannmu.top/tools/camera-prices/catalog.json), and [citation guide](https://kannmu.top/tools/camera-prices/llms.txt).
+English is the default at [/tools/camera-prices/](https://kannmu.com/tools/camera-prices/). The [Chinese version](https://kannmu.com/tools/camera-prices/zh/) has its own canonical URL. Both share the [tool layout](../../../docs/_layouts/standalone-tool.html), the [catalog](../../../docs/_data/camera_models.json), and a [validated aggregate file](../../../docs/_data/camera_market.json). Jekyll renders the first results even without JavaScript and publishes the [price JSON](https://kannmu.com/tools/camera-prices/market.json), [catalog JSON](https://kannmu.com/tools/camera-prices/catalog.json), and [citation guide](https://kannmu.com/tools/camera-prices/llms.txt).
 
 ## Automatic refresh
 

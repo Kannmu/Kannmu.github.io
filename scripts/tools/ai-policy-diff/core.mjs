@@ -143,7 +143,7 @@ export async function downloadPublic(source, request = requestPublic) {
       headers: {
         Accept: { markdown: 'text/markdown,text/plain;q=0.9,*/*;q=0.5', zendesk: 'application/json', 'docs-feed': '*/*' }[source.format] ?? 'text/html,application/xhtml+xml;q=0.9',
         'Accept-Language': 'en-US,en;q=0.8',
-        'User-Agent': 'KannmuPolicyDiff/1.0 (+https://kannmu.top/tools/ai-policy-diff/)',
+        'User-Agent': 'KannmuPolicyDiff/1.0 (+https://kannmu.com/tools/ai-policy-diff/)',
       },
     }, maxBytes);
     if ([301, 302, 303, 307, 308].includes(response.status)) {

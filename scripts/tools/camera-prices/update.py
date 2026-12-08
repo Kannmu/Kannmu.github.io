@@ -121,7 +121,7 @@ def fetch_text(url, token=""):
     parsed = urlsplit(url)
     if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.fragment:
         raise ValueError("Feed URL must use HTTPS without embedded credentials")
-    headers = {"User-Agent": "Kannmu-Camera-Prices/1.0 (+https://kannmu.top/tools/camera-prices/)"}
+    headers = {"User-Agent": "Kannmu-Camera-Prices/1.0 (+https://kannmu.com/tools/camera-prices/)"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
     for attempt in range(3):

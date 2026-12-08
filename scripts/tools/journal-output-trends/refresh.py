@@ -86,7 +86,7 @@ class Crossref:
 
     def message(self, path, params=None):
         query = dict(params or {})
-        user_agent = "Kannmu-Site journal-output-trends/1.0 (+https://kannmu.top/contact/)"
+        user_agent = "Kannmu-Site journal-output-trends/1.0 (+https://kannmu.com/contact/)"
         if self.email:
             query["mailto"] = self.email
             user_agent += f" (mailto:{self.email})"

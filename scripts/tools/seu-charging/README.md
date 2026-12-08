@@ -6,8 +6,8 @@
 
 | 时间与来源 | 实测 |
 |---|---|
-| 12:23 左右，[社区公开 API](https://chargers.dpdns.org/docs) | 从 `https://kannmu.top` 同源上下文跨域读取校区目录和 3 份状态；均为 HTTP 200，源时间 12:20:52。九龙湖 10 点 / 960 插座，四牌楼 2 点 / 80 插座，丁家桥 8 点 / 240 插座。 |
-| 12:31:34，[现地 34 号箱二维码](https://wx.jwnzn.com/njjwn/parseck.action?ck=3c4930da5b00&pid=27) | 普通浏览器可以打开，不登录、不付费、不操作任何插座。页面显示橘园北侧、1–7 与 9–10 号占用、8 号空闲。响应为 HTML，无 CORS 响应头，从 `https://kannmu.top` 发起的浏览器读取被拦截。 |
+| 12:23 左右，[社区公开 API](https://chargers.dpdns.org/docs) | 从 `https://kannmu.com` 同源上下文跨域读取校区目录和 3 份状态；均为 HTTP 200，源时间 12:20:52。九龙湖 10 点 / 960 插座，四牌楼 2 点 / 80 插座，丁家桥 8 点 / 240 插座。 |
+| 12:31:34，[现地 34 号箱二维码](https://wx.jwnzn.com/njjwn/parseck.action?ck=3c4930da5b00&pid=27) | 普通浏览器可以打开，不登录、不付费、不操作任何插座。页面显示橘园北侧、1–7 与 9–10 号占用、8 号空闲。响应为 HTML，无 CORS 响应头，从 `https://kannmu.com` 发起的浏览器读取被拦截。 |
 | 12:31:37，同一地点社区快照 | 源时间前进到 12:30:52，橘园北侧的 `34#` 逐路状态与二维码页 10/10 一致；社区 JSON 为状态码，不含各路剩余秒数。 |
 
 [学生项目](https://github.com/Golevka2001/Where-Are-Available-Chargers)代码库已归档、公共服务继续运行。[2025 年运营服务中标公告](https://www.ccgp.gov.cn/cggg/zygg/zbgg/202504/t20250411_24428075.htm)列出南京金维鸟智能系统股份有限公司、五年服务；现场二维码是 `wx.jwnzn.com`。官方入口见[云游东南上线公告](https://mp.weixin.qq.com/s/bVlcY7VKswOgqgXWV4-Tjg)。

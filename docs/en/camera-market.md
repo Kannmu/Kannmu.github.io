@@ -6,7 +6,7 @@ lang: en
 original_post: /zh/2024/09/06/Camera-Market/
 date: 2024-09-06
 permalink: /en/camera-market/
-canonical_url: https://kannmu.top/tools/camera-prices/
+canonical_url: https://kannmu.com/tools/camera-prices/
 sitemap: false
 ads: false
 ---

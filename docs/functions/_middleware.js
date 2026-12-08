@@ -174,7 +174,7 @@ async function legacyDestination({ request, env }) {
     if (!response.ok) return null;
     const routes = await response.json();
     const target = new URL(routes[path], url);
-    if (target.host === new URL('https://kannmu.top').host && target.pathname === `/zh${path}`) {
+    if (target.host === new URL('https://kannmu.com').host && target.pathname === `/zh${path}`) {
       url.pathname = target.pathname;
       return url;
     }

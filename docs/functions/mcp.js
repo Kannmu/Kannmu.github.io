@@ -1,5 +1,5 @@
 const PROTOCOLS = ['2025-11-25', '2025-06-18'];
-const SITE = 'https://kannmu.top';
+const SITE = 'https://kannmu.com';
 const ORIGINS = new Set([SITE, 'https://kannmu-github-io.pages.dev']);
 const CATALOG = '/tools/catalog.json';
 const MAX_BODY_BYTES = 16 * 1024;

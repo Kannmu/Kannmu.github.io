@@ -6,7 +6,7 @@ const pathPattern = /^\/(?:[A-Za-z0-9][A-Za-z0-9 ._-]*\/)+$/;
 const text = (value) => typeof value === 'string' && value.trim() !== '';
 export const toolUrl = (tool) => tool.url || `/tools/${tool.id}/`;
 export const publishedTools = (catalog) => [...catalog.tools, ...(catalog.unlisted || [])];
-export const site = 'https://kannmu.top';
+export const site = 'https://kannmu.com';
 
 export function validateCatalog(catalog) {
   if (!Array.isArray(catalog.groups) || !catalog.groups.length || !Array.isArray(catalog.tools)

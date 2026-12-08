@@ -10,7 +10,7 @@ const fieldKey = /^(?!constructor$|prototype$)[a-z][a-z0-9]*(?:[_-][a-z0-9]+)*$/
 const payloadKeys = ['sources', 'metrics', 'chart', 'rows'];
 const localeKeys = ['title', 'description', 'eyebrow', 'table_title', 'chart_title', 'method'];
 const maxDataBytes = 8 * 1024 * 1024;
-const userAgent = 'KannmuAIRadar/1.0 (+https://kannmu.top/tools/)';
+const userAgent = 'KannmuAIRadar/1.0 (+https://kannmu.com/tools/)';
 
 class RadarError extends Error {
   constructor(code, message, retryMs = null) {

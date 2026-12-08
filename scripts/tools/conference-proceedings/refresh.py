@@ -96,7 +96,7 @@ SELECT ?stream ?seriesTitle ?seriesPage ?volume ?year ?toc ?volumeTitle ?indexed
 def request_bindings(first, last):
     request = Request(ENDPOINT + "?" + urlencode({"query": sparql(first, last)}), headers={
         "Accept": "application/sparql-results+json",
-        "User-Agent": f"KannmuSite {TOOL_ID} (+https://kannmu.top/tools/{TOOL_ID}/)",
+        "User-Agent": f"KannmuSite {TOOL_ID} (+https://kannmu.com/tools/{TOOL_ID}/)",
     })
     # A single batched request per run; no automatic retries on rate limits.
     with urlopen(request, timeout=45) as response:

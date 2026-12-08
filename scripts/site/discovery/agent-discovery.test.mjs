@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { staticArtifacts } from './tool-static-overviews.mjs';
 
-const origin = 'https://kannmu.top';
+const origin = 'https://kannmu.com';
 const source = fileURLToPath(new URL('../../../docs/', import.meta.url));
 const site = process.env.AGENT_DISCOVERY_SITE_DIR && resolve(process.env.AGENT_DISCOVERY_SITE_DIR);
 const apiCatalogURL = '/.well-known/api-catalog';

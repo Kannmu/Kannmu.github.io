@@ -26,7 +26,7 @@ from xml.etree import ElementTree
 from playwright.sync_api import Error, expect, sync_playwright
 
 
-ORIGIN = "https://kannmu.top"
+ORIGIN = "https://kannmu.com"
 PUBLISHER = "ca-pub-7629675373716127"
 TOOLS = {
     "china-holiday-planner": "years",

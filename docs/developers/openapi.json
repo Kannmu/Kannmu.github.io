@@ -5,8 +5,8 @@
     "version": "1.0.0",
     "description": "Read-only JSON snapshots from Kannmu. Requests need no credentials or parameters. Filter the complete response in your client."
   },
-  "servers": [{ "url": "https://kannmu.top" }],
-  "externalDocs": { "description": "Developer guide", "url": "https://kannmu.top/developers/" },
+  "servers": [{ "url": "https://kannmu.com" }],
+  "externalDocs": { "description": "Developer guide", "url": "https://kannmu.com/developers/" },
   "paths": {
     "/tools/catalog.json": {
       "get": {

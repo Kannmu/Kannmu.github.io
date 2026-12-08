@@ -244,8 +244,8 @@ jobs:
             sleep 10
           done
           if [[ "$check_ads" == true ]]; then
-            canonical_ads=https://kannmu.top/ads.txt
-            for ads_url in "$canonical_ads" http://kannmu.top/ads.txt; do
+            canonical_ads=https://kannmu.com/ads.txt
+            for ads_url in "$canonical_ads" http://kannmu.com/ads.txt; do
               result=$(curl --silent --show-error --location --max-redirs 3 --proto-redir '=https' \
                 --connect-timeout 5 --max-time 10 --retry 2 --retry-max-time 30 \
                 --user-agent 'Google-adstxt' --output "$RUNNER_TEMP/ads.txt" \

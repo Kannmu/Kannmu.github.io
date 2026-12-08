@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlencode, urlsplit
 
-DEFAULT_BASE = "https://kannmu.top"
+DEFAULT_BASE = "https://kannmu.com"
 GAME_ROOT = "/games/infinite-castle/"
 MAX_PIXELS = 2_073_600
 MAX_DIMENSION = 16_384

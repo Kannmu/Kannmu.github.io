@@ -23,7 +23,7 @@ Use `GET` to read a full JSON snapshot. No account, API key, or query parameters
 
 ## Try the tools catalog
 
-<pre tabindex="0" role="region" aria-label="Tools catalog curl example"><code>curl -fsS https://kannmu.top/tools/catalog.json</code></pre>
+<pre tabindex="0" role="region" aria-label="Tools catalog curl example"><code>curl -fsS https://kannmu.com/tools/catalog.json</code></pre>
 
 ## Machine discovery
 

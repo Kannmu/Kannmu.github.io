@@ -370,5 +370,5 @@
   "scope": "Official GAIC conference test images and their rated rectangles; browser suggestions use a separate grid for the chosen ratio.",
   "paper": "livecrop-lite.pdf",
   "latex_source": "/downloads/livecrop-lite-1.0.0-tex.zip",
-  "website": "https://kannmu.top/tools/livecrop/"
+  "website": "https://kannmu.com/tools/livecrop/"
 }

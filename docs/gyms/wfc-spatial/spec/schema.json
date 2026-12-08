@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://kannmu.top/gyms/wfc-spatial/spec/schema.json",
+  "$id": "https://kannmu.com/gyms/wfc-spatial/spec/schema.json",
   "title": "WFC-Spatial message contract",
   "description": "Validate a message using its named $defs entry. Distances are metres, angles are degrees; null is inapplicable, not zero.",
   "$defs": {

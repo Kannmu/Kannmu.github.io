@@ -1,4 +1,4 @@
-export const site = 'https://kannmu.top/tools/ai-prices/';
+export const site = 'https://kannmu.com/tools/ai-prices/';
 export const maxQuoteAgeDays = 3;
 export const maxFxAgeDays = 7;
 

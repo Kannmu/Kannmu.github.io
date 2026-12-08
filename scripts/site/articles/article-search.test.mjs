@@ -44,7 +44,7 @@ test('title hits rank ahead of subtitle matches', () => {
 test('archive reads old tag links, decodes query parameters once, and handles invalid values', () => {
   const tags = ['*', 'Eye tracking', 'Python'];
   const aliases = { 眼动追踪: 'Eye tracking' };
-  const parse = (suffix) => readArchiveState(`https://kannmu.top/zh/archive/${suffix}`, tags, aliases);
+  const parse = (suffix) => readArchiveState(`https://kannmu.com/zh/archive/${suffix}`, tags, aliases);
   assert.deepEqual(parse('?tag=%E7%9C%BC%E5%8A%A8%E8%BF%BD%E8%B8%AA&q=unity%20Python'), { tag: 'Eye tracking', query: 'unity Python' });
   assert.deepEqual(parse('#tag-%E7%9C%BC%E5%8A%A8%E8%BF%BD%E8%B8%AA'), { tag: 'Eye tracking', query: '' });
   assert.deepEqual(parse('?tag=Python#tag-Eye%20tracking'), { tag: 'Python', query: '' });
@@ -53,13 +53,13 @@ test('archive reads old tag links, decodes query parameters once, and handles in
 });
 
 test('shareable filters retain unrelated parameters and year anchors', () => {
-  const href = 'https://kannmu.top/zh/archive/?from=article#sp-arc-2025';
+  const href = 'https://kannmu.com/zh/archive/?from=article#sp-arc-2025';
   const url = archiveStateUrl(href, { tag: 'Eye tracking', query: ' 眼动 Unity ' });
   assert.equal(url.searchParams.get('tag'), 'Eye tracking');
   assert.equal(url.searchParams.get('q'), '眼动 Unity');
   assert.equal(url.searchParams.get('from'), 'article');
   assert.equal(url.hash, '#sp-arc-2025');
   assert.equal(archiveStateUrl(url, { tag: '*', query: '' }).href, href);
-  assert.equal(archiveStateUrl('https://kannmu.top/archive/#tag-Unity', { tag: 'Unity', query: '' }).href,
-    'https://kannmu.top/archive/?tag=Unity');
+  assert.equal(archiveStateUrl('https://kannmu.com/archive/#tag-Unity', { tag: 'Unity', query: '' }).href,
+    'https://kannmu.com/archive/?tag=Unity');
 });

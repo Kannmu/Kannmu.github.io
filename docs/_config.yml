@@ -6,7 +6,7 @@ SEOTitle: Kannmu Blog
 header-img: img/Backgrounds/Bg_2.jpg
 email: Kannmu@163.com
 description: "Linhan Fan's notes on human–computer interaction, engineering projects, photography and browser tools."
-url: "https://kannmu.top" # your host, for absolute URL
+url: "https://kannmu.com" # your host, for absolute URL
 baseurl: "" # for example, '/blog' if your blog hosted on 'host/blog'
 lang: en
 tool_catalog_path: /tools/catalog.json
@@ -71,7 +71,7 @@ adsense_auto_ads: true
 
 author:
   name: Linhan Fan
-  url: https://kannmu.top/about/
+  url: https://kannmu.com/about/
   email: kannmu@163.com
 # Publish posts or collection documents with a future date.
 future: true

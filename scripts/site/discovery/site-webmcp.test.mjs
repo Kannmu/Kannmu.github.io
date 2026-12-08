@@ -6,7 +6,7 @@ import { installWebMCP } from '../../../docs/js/site-webmcp.js';
 import { pageOf, registerWebMCP, schema } from '../../../docs/tools/shared/webmcp.mjs';
 
 const base = 'https://preview.example/site/';
-const canonical = 'https://kannmu.top';
+const canonical = 'https://kannmu.com';
 const config = { root: '/site/', canonical, catalog: '/site/tools/catalog.json' };
 const articlePath = 'search.json';
 const toolPath = 'tools/catalog.json';

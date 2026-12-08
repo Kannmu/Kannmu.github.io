@@ -9,13 +9,13 @@ function context(accept, response = new Response(html, { headers: { 'Content-Typ
   const headers = new Headers(accept ? { Accept: accept } : {});
   if (mode) headers.set('Sec-Fetch-Mode', mode);
   return {
-    request: new Request('https://kannmu.top/tools/', { headers }),
+    request: new Request('https://kannmu.com/tools/', { headers }),
     next: async () => response,
   };
 }
 
 test('Markdown conversion keeps headings, links, lists and code while removing shell chrome', () => {
-  const markdown = htmlToMarkdown(html, 'https://kannmu.top');
+  const markdown = htmlToMarkdown(html, 'https://kannmu.com');
   assert.match(markdown, /^# Public tools/m);
   assert.match(markdown, /\[the catalog\]\(https:\/\/kannmu\.top\/tools\/\)/);
   assert.match(markdown, /```\n\{"ok": true\}\n```/);
@@ -44,10 +44,10 @@ test('Markdown links and images are resolved against the requested page', async 
   `, { headers: { 'Content-Type': 'text/html' } })));
   const markdown = await response.text();
   for (const link of [
-    '[Read](https://kannmu.top/tools/#jump)',
-    '[Guide](https://kannmu.top/tools/guide/)',
-    '[Archive](https://kannmu.top/archive/)',
-    '![Cover](https://kannmu.top/tools/cover.webp)',
+    '[Read](https://kannmu.com/tools/#jump)',
+    '[Guide](https://kannmu.com/tools/guide/)',
+    '[Archive](https://kannmu.com/archive/)',
+    '![Cover](https://kannmu.com/tools/cover.webp)',
   ]) {
     assert.ok(markdown.includes(link), `Missing ${link} in ${markdown}`);
   }
@@ -108,7 +108,7 @@ test('agent HTML conversion keeps semantic rows, the lightweight table preview a
     <noscript><style>#canvas { display: none }</style><div data-tool-fallback><h1>Tool</h1><p>Enter JSON, get text.</p></div></noscript>
     <table><thead><tr><th>Model</th><th>Provider</th></tr></thead><tbody>${rows}</tbody></table>
     <p role="status" hidden>No rows match</p></main>`;
-  const output = htmlToMarkdown(rich, 'https://kannmu.top/tools/example/');
+  const output = htmlToMarkdown(rich, 'https://kannmu.com/tools/example/');
   assert.match(output, /# Tool\b[\s\S]*Enter JSON, get text\./);
   assert.match(output, /\| Model \| Provider \|\n\| --- \| --- \|\n\| Model 1 \| A \\\| B \|/);
   assert.match(output, /first 25 of 30/);
@@ -133,15 +133,15 @@ test('legacy portfolio, app locale, and article return 301 redirects without dro
   ];
   for (const [source, target] of paths) {
     const response = await onRequest({
-      request: new Request(`https://kannmu.top${source}`),
+      request: new Request(`https://kannmu.com${source}`),
       env: { ASSETS: { fetch: async (url) => {
         assert.equal(url.pathname, '/redirects.json');
-        return Response.json({ '/2025/10/26/GenPlant/': 'https://kannmu.top/zh/2025/10/26/GenPlant/' });
+        return Response.json({ '/2025/10/26/GenPlant/': 'https://kannmu.com/zh/2025/10/26/GenPlant/' });
       } } },
       next: () => assert.fail('Legacy redirect must precede asset serving'),
     });
     assert.equal(response.status, 301);
-    assert.equal(response.headers.get('Location'), `https://kannmu.top${target}`);
+    assert.equal(response.headers.get('Location'), `https://kannmu.com${target}`);
   }
 });
 
@@ -149,7 +149,7 @@ test('retired game routes return 410 before the Pages asset cache is consulted',
   for (const [method, path] of [['GET', '/games/foldlight'], ['GET', '/games/foldlight/zh/guide/?seed=7'],
     ['GET', '/games/foldlight/app.js'], ['HEAD', '/games/foldlight/']]) {
     const response = await onRequest({
-      request: new Request(`https://kannmu.top${path}`, { method }),
+      request: new Request(`https://kannmu.com${path}`, { method }),
       next: () => assert.fail('Deleted content must not be served by the asset cache'),
     });
     assert.equal(response.status, 410);
@@ -157,7 +157,7 @@ test('retired game routes return 410 before the Pages asset cache is consulted',
     assert.equal(await response.text(), method === 'HEAD' ? '' : 'Gone');
   }
   for (const path of ['/games/strata-courts/', '/games/foldlight-example/']) {
-    const response = await onRequest({ request: new Request(`https://kannmu.top${path}`),
+    const response = await onRequest({ request: new Request(`https://kannmu.com${path}`),
       next: () => new Response('Current content') });
     assert.equal(await response.text(), 'Current content');
   }

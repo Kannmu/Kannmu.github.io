@@ -1,4 +1,4 @@
-# QA / audit — spatial rebuild of kannmu.top
+# QA / audit — spatial rebuild of kannmu.com
 
 Historical audit (2026-10-29). Paths and commands below describe that snapshot, not the current workspace. Use the [current preview guide](../../scripts/site/preview/README.md) for new QA.
 

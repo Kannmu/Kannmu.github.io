@@ -9,7 +9,7 @@ header-img: "/img/Photography/Humanistic/DSC3869.jpg"
 header-mask: 0.4
 ads: false
 sitemap: false
-canonical_url: https://kannmu.top/tools/camera-prices/zh/
+canonical_url: https://kannmu.com/tools/camera-prices/zh/
 tags:
   - Tool
   - Camera

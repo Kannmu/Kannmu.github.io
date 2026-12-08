@@ -13,7 +13,7 @@ function send(target, type, data = {}) {
   return event;
 }
 
-function fixture({ url = 'https://kannmu.top/games/strata-courts/', webdriver, castle = false,
+function fixture({ url = 'https://kannmu.com/games/strata-courts/', webdriver, castle = false,
   diagnostics = false, signal, legacy = false } = {}) {
   const win = new EventTarget(), doc = new EventTarget(), timers = new Map(), pads = [];
   const listenerCapture = new Map();
@@ -212,7 +212,7 @@ test('local debug origins request raw mouse input like a published page', () => 
 test('automation and the explicit opt-out keep native pointer lock off', () => {
   const modes = [
     ['automated public site', { webdriver: true }],
-    ['explicit opt-out', { url: 'https://kannmu.top/games/strata-courts/?seed=sun-court&no-pointer-lock' }],
+    ['explicit opt-out', { url: 'https://kannmu.com/games/strata-courts/?seed=sun-court&no-pointer-lock' }],
   ];
   for (const [mode, options] of modes) {
     const { input, key, doc, canvas, history, pointer } = fixture(options);

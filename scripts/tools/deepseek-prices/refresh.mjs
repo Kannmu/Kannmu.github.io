@@ -74,7 +74,7 @@ function validateResult(result) {
 export async function fetchText(url) {
   for (let attempt = 0; ; attempt += 1) {
     try {
-      const res = await fetch(url, { headers: { 'User-Agent': 'Kannmu-DeepSeek-Prices/1.0 (+https://kannmu.top/tools/deepseek-prices/)', 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(14_000) });
+      const res = await fetch(url, { headers: { 'User-Agent': 'Kannmu-DeepSeek-Prices/1.0 (+https://kannmu.com/tools/deepseek-prices/)', 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(14_000) });
       if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status} for ${url}`), { status: res.status });
       const length = Number(res.headers.get('content-length'));
       if (length > 5_000_000) throw new Error(`Response size limit at ${url}`);

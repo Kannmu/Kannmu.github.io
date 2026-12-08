@@ -18,12 +18,12 @@ DOWNLOAD = ('<a id="host-download-link" href="#host-download">Check host downloa
 
 def html(extra="", download=DOWNLOAD):
     links = "".join(
-        f'<link rel="alternate" hreflang="{lang}" href="https://kannmu.top{path}">'
+        f'<link rel="alternate" hreflang="{lang}" href="https://kannmu.com{path}">'
         for lang, path in (smoke.PAGES | {"x-default": smoke.BASE}).items()
     )
     styles = "".join(f'<link rel="stylesheet" href="{path}">' for path in (
         "/tools/shared/tool.css", "/tools/shared/tool-guide.css", smoke.BASE + "style.css"))
-    machine = f'<link rel="alternate" type="text/plain" href="https://kannmu.top{smoke.BASE}llms.txt">'
+    machine = f'<link rel="alternate" type="text/plain" href="https://kannmu.com{smoke.BASE}llms.txt">'
     shared = ('<script src="/js/site-locale.js?v=fixture" defer></script>'
               '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=fixture"></script>'
               '<script>(() => { root.dataset.theme = matchMedia("(prefers-color-scheme: dark)"); })();</script>')

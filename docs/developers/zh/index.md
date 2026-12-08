@@ -23,7 +23,7 @@ ads: false
 
 ## 试读工具目录
 
-<pre tabindex="0" role="region" aria-label="工具目录的 curl 示例"><code>curl -fsS https://kannmu.top/tools/catalog.json</code></pre>
+<pre tabindex="0" role="region" aria-label="工具目录的 curl 示例"><code>curl -fsS https://kannmu.com/tools/catalog.json</code></pre>
 
 ## 自动发现
 

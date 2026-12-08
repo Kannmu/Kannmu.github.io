@@ -5,7 +5,7 @@ import test from 'node:test';
 const program = readFileSync(new URL('../../../docs/_includes/site-locale-runtime.js', import.meta.url), 'utf8');
 const worker = readFileSync(new URL('../../../docs/functions/site-locale.js', import.meta.url), 'utf8');
 const { onRequestGet } = await import(`data:text/javascript,${encodeURIComponent(worker)}`);
-const origin = 'https://kannmu.top';
+const origin = 'https://kannmu.com';
 const key = 'kannmu:language';
 const detectedKey = 'kannmu:detected-language';
 

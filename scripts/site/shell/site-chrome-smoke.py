@@ -233,7 +233,7 @@ def expanded_search_and_feeds(base, browser):
         expect(page).to_have_url(base + prefix + '/feed/')
         expect(page.locator('.rd-prose li')).to_have_count(10)
         expect(page.locator('.rd-prose a').first).to_have_attribute('href',
-            'https://kannmu.top/feed.xml' if prefix else 'https://kannmu.top/en/feed.xml')
+            'https://kannmu.com/feed.xml' if prefix else 'https://kannmu.com/en/feed.xml')
     context.close()
 
 

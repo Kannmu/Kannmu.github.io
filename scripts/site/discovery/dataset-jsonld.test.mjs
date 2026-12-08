@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { test } from 'node:test';
 
 const site = process.env.AGENT_DISCOVERY_SITE_DIR;
-const origin = 'https://kannmu.top';
+const origin = 'https://kannmu.com';
 const baseurl = process.env.AGENT_DISCOVERY_BASEURL ?? '';
 const tools = {
   research: ['conference-proceedings', 'journal-apc-compare', 'journal-output-trends', 'oa-journal-finder', 'paper-status-lookup'],

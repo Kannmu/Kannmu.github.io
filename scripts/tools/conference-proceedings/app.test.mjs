@@ -31,7 +31,7 @@ test('search handles diacritics, Chinese substrings and acronyms with symbols', 
 });
 
 test('share links round-trip filters and keep unrelated URL parameters', () => {
-  const origin = 'https://kannmu.top/tools/conference-proceedings/zh/?a=b#results';
+  const origin = 'https://kannmu.com/tools/conference-proceedings/zh/?a=b#results';
   const state = filters('q=NIPS&series=nips&year=2025&area=ml');
   const url = filterURL(origin, state);
   assert.equal(url.pathname, '/tools/conference-proceedings/zh/');

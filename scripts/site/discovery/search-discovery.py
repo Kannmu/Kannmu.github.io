@@ -14,7 +14,7 @@ from urllib.parse import urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from xml.etree import ElementTree as ET
 
-ORIGIN = "https://kannmu.top"
+ORIGIN = "https://kannmu.com"
 BROWSER_ACCEPT = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8"
 CATALOG = "/tools/catalog.json"
 HUBS = {"/tools/": "/tools/datasets/", "/zh/tools/": "/zh/tools/datasets/"}

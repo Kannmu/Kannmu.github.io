@@ -7,7 +7,7 @@
   "description": "Find public browser tools and dataset links on Kannmu.",
   "transport": {
     "type": "streamable-http",
-    "endpoint": "https://kannmu.top/mcp"
+    "endpoint": "https://kannmu.com/mcp"
   },
   "protocolVersion": "2025-11-25",
   "capabilities": {

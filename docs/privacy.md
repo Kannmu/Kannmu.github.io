@@ -8,7 +8,7 @@ permalink: /privacy/
 no_ads: true
 ---
 
-This policy covers the blog and browser tools on kannmu.top.
+This policy covers the blog and browser tools on kannmu.com.
 
 Questions? [Email {{ site.email }}](mailto:{{ site.email }}) or [see contact details]({{ '/about/#contact' | relative_url }}).
 

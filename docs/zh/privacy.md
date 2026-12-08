@@ -8,7 +8,7 @@ permalink: /zh/privacy/
 no_ads: true
 ---
 
-这份政策适用于 kannmu.top 上的博客和浏览器工具。
+这份政策适用于 kannmu.com 上的博客和浏览器工具。
 
 如有疑问，请[发邮件至 {{ site.email }}](mailto:{{ site.email }})，或[查看联系方式]({{ '/zh/about/#contact' | relative_url }})。
 

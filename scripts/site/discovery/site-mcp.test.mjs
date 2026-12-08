@@ -8,7 +8,7 @@ import test from 'node:test';
 
 const source = readFileSync(new URL('../../../docs/functions/mcp.js', import.meta.url), 'utf8');
 const { onRequest } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
-const site = 'https://kannmu.top';
+const site = 'https://kannmu.com';
 const version = '2025-11-25';
 const previous = '2025-06-18';
 const accept = 'application/json, text/event-stream';
@@ -232,7 +232,7 @@ test('the legacy scanner and SEP-2127 discovery cards describe the live endpoint
   }]);
   assert.equal(legacy.protocolVersion, result.protocolVersion);
   assert.deepEqual(catalog.entries, [{
-    identifier: 'urn:air:kannmu.top:public-catalog:mcp', type: 'application/mcp-server-card+json',
+    identifier: 'urn:air:kannmu.com:public-catalog:mcp', type: 'application/mcp-server-card+json',
     url: `${site}/.well-known/mcp/discovery-card.json`,
   }]);
   assert.equal(catalog.specVersion, '0.9');

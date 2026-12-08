@@ -16,7 +16,7 @@ from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
 from xml.etree import ElementTree as ET
 
-ORIGIN = "https://kannmu.top"
+ORIGIN = "https://kannmu.com"
 CATALOG_URL = ORIGIN + "/tools/catalog.json"
 GAMES_CATALOG_URL = ORIGIN + "/games/catalog.json"
 GYMS_CATALOG_URL = ORIGIN + "/gyms/catalog.json"
