@@ -16,6 +16,7 @@ node_modules
 /img/User_Manual
 # */.trae/*
 .trae/
+.codegraph/
 documents/*
 # /.trae/
 # .trae/*
