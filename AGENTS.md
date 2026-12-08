@@ -12,7 +12,7 @@
 
 不要保留多版本以及版本号，每个网页/工程项目下只有一套最新最好的版本。
 
-子 Agent 使用 `jisuanyun-gpt/gpt-6.2-sol` 模型。思考强度使用 `high`。
+子 Agent 使用 `jisuanyun-gpt/gpt-6.2-sol` 模型。思考强度使用 `xhigh`。
 
 | 任务 | 按需阅读 |
 | --- | --- |
