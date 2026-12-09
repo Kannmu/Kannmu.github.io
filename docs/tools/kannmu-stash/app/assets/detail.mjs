@@ -5,7 +5,7 @@ import { downloadName, formatBytes, itemType, noteLimit, originalIsText, sourceT
 const fields = item => ({ editedText: item.editedText, table: item.table, asText: item.asText, imageState: item.imageState, note: item.note });
 const imageExtension = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
 
-export function openDetail({ root, item, invoker, t, locale, button, downloadFile, makeCopy, copyImage, readBlob, onSave, onClose, blank }) {
+export function openDetail({ root, item, invoker, t, locale, button, icon, downloadFile, makeCopy, copyImage, copySVGImage, readBlob, onSave, onClose, blank }) {
   const { modal, head, heading, body, foot, close } = dialog(root, button, t, t(...types[itemType(item)]), false, requestClose);
   modal.dataset.itemId = item.id;
   const controller = new AbortController();
@@ -27,7 +27,8 @@ export function openDetail({ root, item, invoker, t, locale, button, downloadFil
 
   let saved = item, draft = fields(item), original = false, undo = [], redo = [], groupName = '', groupTime = 0;
   let timer, pending = Promise.resolve(), dirty = false, closing = false, closed = false, invalidEdit = false, imageEditor, tools, activeType, textarea;
-  const isText = originalIsText(item), isImage = item.originalType === 'image';
+  let svgVisual = true, svgPreview, svgGraphicButton, svgSourceButton;
+  const isText = originalIsText(item), isImage = item.originalType === 'image', isSVG = item.originalType === 'svg';
   const blob = isText ? null : readBlob(item);
   blob?.catch(() => {});
   const notice = (text, error = false) => { status.textContent = text; status.dataset.tone = error ? 'error' : 'neutral'; };
@@ -115,16 +116,24 @@ export function openDetail({ root, item, invoker, t, locale, button, downloadFil
     finalize();
   }, { danger: true });
   discard.hidden = true;
-  const format = optionMenu(label('Download format', '下载格式'), [['txt', '.txt'], ['md', '.md'], ['json', '.json'], ['csv', '.csv']], 'txt', () => {});
+  const format = optionMenu(label('Download format', '下载格式'), isSVG ? [['svg', 'SVG'], ['png', 'PNG'], ['jpg', 'JPG']] : [['txt', '.txt'], ['md', '.md'], ['json', '.json'], ['csv', '.csv']], isSVG ? 'svg' : 'txt', () => {});
   const copy = (text, control) => feedback.copy(text, { button: control });
   const copyButton = button(isImage ? label('Copy image', '复制成品图') : label('Copy', '复制'), event => {
     if (isImage) return copyImage(blob, original ? null : draft.imageState, notice);
     return copy(value(), event.currentTarget);
-  }, { symbol: 'copy', primary: isImage });
+  }, { symbol: 'copy', primary: isImage || isText });
+  const copyGraphicButton = isSVG ? button(label('Copy PNG image', '复制 PNG 图片'), () => copySVGImage(value(), notice), { symbol: 'image' }) : null;
   copyButton.hidden = !isText && !isImage;
 
-  function exportText() {
+  async function exportText() {
     const content = value(), data = table();
+    if (isSVG) {
+      const { svgPreviewBlob, renderSVGBlob } = await import('../../../shared/svg-render.mjs');
+      const formatKey = format.value;
+      const result = formatKey === 'svg' ? await svgPreviewBlob(content) : await renderSVGBlob(content, formatKey === 'jpg' ? 'image/jpeg' : 'image/png', 2);
+      downloadFile(result, `${downloadName(item.name || 'graphic').replace(/\.svg$/i, '')}.${formatKey}`);
+      return;
+    }
     const mime = { txt: 'text/plain', md: 'text/markdown', json: 'application/json', csv: 'text/csv' }[format.value];
     const matchingTable = { md: 'markdown', json: 'json', csv: 'csv' }[format.value];
     let output = data && matchingTable ? tablePayload(data, matchingTable) : content;
@@ -137,7 +146,7 @@ export function openDetail({ root, item, invoker, t, locale, button, downloadFil
 
   const download = button(isImage ? label('Download image', '下载图片') : label('Download', '下载'), async () => {
     try {
-      if (isText) { exportText(); return; }
+      if (isText) { await exportText(); return; }
       const raw = await blob;
       if (!raw) throw new Error(label('The original file is unavailable.', '原文件不可用。'));
       const result = isImage && !original ? await imageEditor?.output() : raw;
@@ -149,7 +158,9 @@ export function openDetail({ root, item, invoker, t, locale, button, downloadFil
   }, { symbol: 'download' });
   const direct = make('div', 'stash-foot-main'), actions = make('div', 'stash-foot-main');
   direct.append(undoButton, redoButton, reset, plain, discard);
-  actions.append(copyButton, format, download);
+  actions.append(copyButton);
+  if (copyGraphicButton) actions.append(copyGraphicButton);
+  actions.append(format, download);
   format.hidden = !isText;
   foot.append(direct, actions);
 
@@ -163,6 +174,24 @@ export function openDetail({ root, item, invoker, t, locale, button, downloadFil
     heading.textContent = t(...types[type]);
     modal.setAttribute('aria-label', heading.textContent);
     plain.hidden = !isText || item.originalType === 'text' || original;
+    const showSvgGraphic = item.originalType === 'svg' && svgVisual;
+    if (svgPreview) {
+      svgPreview.hidden = !showSvgGraphic;
+      textarea.hidden = showSvgGraphic;
+      svgGraphicButton.setAttribute('aria-pressed', String(svgVisual));
+      svgSourceButton.setAttribute('aria-pressed', String(!svgVisual));
+      if (showSvgGraphic) void import('../../../shared/svg-render.mjs').then(async module => {
+        const blob = await module.svgPreviewBlob(value());
+        if (closed || !svgVisual || !svgPreview.isConnected) return;
+        const image = make('img', 'stash-svg-detail-image');
+        const url = URL.createObjectURL(blob);
+        image.alt = label('SVG preview', 'SVG 图形预览');
+        image.src = url;
+        image.addEventListener('load', () => URL.revokeObjectURL(url), { once: true });
+        image.addEventListener('error', () => URL.revokeObjectURL(url), { once: true });
+        svgPreview.replaceChildren(image);
+      }).catch(() => { if (svgPreview) svgPreview.textContent = label('Invalid SVG source', 'SVG 源码无效'); });
+    }
     plain.textContent = draft.asText ? label('Use detected type', '恢复识别类型') : label('Use as plain text', '按普通文本处理');
     if (isImage) imageEditor?.setState(draft.imageState, original);
     if (!isText) return;
@@ -216,6 +245,14 @@ export function openDetail({ root, item, invoker, t, locale, button, downloadFil
     textarea.setAttribute('aria-label', label('Item content', '条目内容'));
     textarea.addEventListener('input', () => apply(textarea.value, undefined, { group: 'typing', syncInput: false }));
     textarea.addEventListener('blur', () => void save());
+    if (item.originalType === 'svg') {
+      const controls = make('div', 'stash-svg-controls');
+      svgGraphicButton = button(label('Graphic', '图形'), () => { svgVisual = true; sync(true); }, { symbol: 'image', pressed: true });
+      svgSourceButton = button(label('Source', '源码'), () => { svgVisual = false; sync(true); textarea.focus(); }, { symbol: 'code', pressed: false });
+      controls.append(svgGraphicButton, svgSourceButton);
+      svgPreview = make('div', 'stash-svg-detail-preview');
+      view.append(controls, svgPreview);
+    }
     view.append(textarea);
   } else if (!isImage) {
     const detail = make('div', 'stash-file-detail');
@@ -231,7 +268,7 @@ export function openDetail({ root, item, invoker, t, locale, button, downloadFil
       if (!source) throw new Error(label('The original image is unavailable.', '原图不可用。'));
       if (controller.signal.aborted) return;
       loading.remove();
-      imageEditor = await editor.mountImageEditor({ container: view, blob: source, state: draft.imageState, original, t, button, signal: controller.signal,
+      imageEditor = await editor.mountImageEditor({ container: view, blob: source, state: draft.imageState, original, t, button, icon, signal: controller.signal,
         onChange: imageState => change({ imageState }), onError: message => notice(message?.message ?? String(message), true) });
       if (!controller.signal.aborted) sync(true);
     }).catch(error => { loading.remove(); if (!controller.signal.aborted) notice(error.message, true); });

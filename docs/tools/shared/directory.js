@@ -61,12 +61,41 @@ function enhanceDirectory(toolbox, toc) {
   let visitedURL = new URL(location.href);
   let anchor = null;
   let visibleGroups = groups;
+  const favoriteKey = 'kannmu-directory-favorites';
+  let favorites = new Set();
+  try {
+    const saved = JSON.parse(localStorage.getItem(favoriteKey) || '[]');
+    if (Array.isArray(saved)) favorites = new Set(saved.filter(value => typeof value === 'string'));
+  } catch { /* Private browsing can deny localStorage. */ }
 
   const text = (node, value) => { if (node.textContent !== String(value)) node.textContent = value; };
   const hidden = (node, value) => { if (node.hidden !== value) node.hidden = value; };
   const expanded = (node, value) => {
     if (node.getAttribute('aria-expanded') !== String(value)) node.setAttribute('aria-expanded', value);
   };
+  function syncFavorites() {
+    for (const card of toolbox.querySelectorAll('[data-tool-card]')) {
+      const id = card.querySelector('[data-directory-favorite]')?.dataset.directoryFavorite;
+      const saved = Boolean(id && favorites.has(`${toolbox.dataset.toolbox}:${id}`));
+      const button = card.querySelector('[data-directory-favorite]');
+      if (!button) continue;
+      button.setAttribute('aria-pressed', String(saved));
+      button.classList.toggle('is-favorite', saved);
+      button.title = saved ? button.dataset.labelRemove : button.dataset.labelAdd;
+      button.setAttribute('aria-label', `${saved ? button.dataset.labelRemove : button.dataset.labelAdd}: ${card.querySelector('.toolbox-open span:last-of-type')?.textContent?.trim() ?? id}`);
+    }
+  }
+  toolbox.addEventListener('click', event => {
+    const button = event.target.closest('[data-directory-favorite]');
+    if (!button || !toolbox.contains(button)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const id = `${toolbox.dataset.toolbox}:${button.dataset.directoryFavorite}`;
+    if (favorites.has(id)) favorites.delete(id); else favorites.add(id);
+    try { localStorage.setItem(favoriteKey, JSON.stringify([...favorites])); } catch { /* Best effort persistence. */ }
+    syncFavorites();
+  });
+  syncFavorites();
   const restoreFocus = (previous) => {
     if (previous !== input && toolbox.contains(previous) && previous.closest('[hidden]')) input.focus({ preventScroll: true });
   };

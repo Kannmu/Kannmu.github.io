@@ -27,8 +27,9 @@ async function staticSVG(blob) {
   let width = svgLength(root.getAttribute('width')?.trim());
   let height = svgLength(root.getAttribute('height')?.trim());
   if (width === undefined && height === undefined && ratio) {
-    width = Math.min(300, 150 * ratio);
-    height = width / ratio;
+    const scale = Math.min(1, 1200 / Math.max(viewBox[2], viewBox[3]));
+    width = Math.max(1, Math.round(viewBox[2] * scale));
+    height = Math.max(1, Math.round(viewBox[3] * scale));
   } else {
     width ??= height !== undefined && ratio ? height * ratio : 300;
     height ??= ratio ? width / ratio : 150;

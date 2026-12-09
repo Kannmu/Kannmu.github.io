@@ -2,6 +2,7 @@ import { codeLanguage, dateSection, formatBytes, itemType, normalizeSearch, sear
 import { excerpt, highlighted, make } from './dom.mjs';
 import { colorFormats, parseColor } from '../../../shared/color-values.mjs';
 import { parseHttpUrl } from '../../../shared/url-tools.mjs';
+import { svgPreviewBlob } from '../../../shared/svg-render.mjs';
 
 export function timeline({ container, t, locale, button, icon, onOpen, onCopy, onVisit, onFavorite, onDelete, onReorder, onMore, onFold }) {
   const shortTime = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -67,6 +68,18 @@ export function timeline({ container, t, locale, button, icon, onOpen, onCopy, o
       for (const row of rows.slice(0, 3)) for (const cell of row.slice(0, columns)) mini.append(make('span', '', cell));
       preview.append(mini);
     } else {
+      if (type === 'svg') {
+        preview.classList.add('stash-svg-preview');
+        void svgPreviewBlob(text).then(blob => {
+          if (!preview.isConnected) return;
+          const image = make('img');
+          const url = URL.createObjectURL(blob);
+          image.src = url; image.alt = ''; image.decoding = 'async'; image.loading = 'lazy';
+          image.addEventListener('load', () => URL.revokeObjectURL(url), { once: true });
+          image.addEventListener('error', () => URL.revokeObjectURL(url), { once: true });
+          preview.replaceChildren(image);
+        }).catch(() => { preview.textContent = t('Invalid SVG', '无效 SVG'); });
+      }
       if (type === 'color' && view === 'grid') {
         const color = parseColor(text);
         if (color) { const swatch = make('span', 'stash-swatch'); swatch.style.backgroundColor = colorFormats(color).rgb; preview.append(swatch); }
@@ -74,7 +87,7 @@ export function timeline({ container, t, locale, button, icon, onOpen, onCopy, o
       const matched = terms.length && searchFields(item).find(value => value !== item.note && terms.some(term => normalizeSearch(value).includes(term)));
       const url = type === 'url' && !terms.length ? parseHttpUrl(urlLines(text)[0] ?? '') : null;
       if (url) preview.append(make('strong', 'stash-file-name', url.host), excerpt(`${url.pathname}${url.search}${url.hash}`, terms));
-      else annotate(preview, matched || text || t('Blank text', '空白文本'));
+      else if (type !== 'svg') annotate(preview, matched || text || t('Blank text', '空白文本'));
     }
     const note = make('span', 'stash-preview-note');
     if (item.note) annotate(note, item.note, 120);

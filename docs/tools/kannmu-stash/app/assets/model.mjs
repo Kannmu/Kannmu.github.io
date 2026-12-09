@@ -5,9 +5,10 @@ import { parseHttpUrl } from '../../../shared/url-tools.mjs';
 export const types = {
   text: ['Text', '文本', 'pen-line'], url: ['Link', '链接', 'link'], table: ['Table', '表格', 'chart'],
   code: ['Code', '代码', 'code'], color: ['Color', '颜色', 'palette'],
+  svg: ['SVG', 'SVG 图形', 'image'],
   image: ['Image', '图片', 'images'], file: ['File', '文件', 'download'],
 };
-export const textTypes = ['text', 'url', 'table', 'code', 'color'];
+export const textTypes = ['text', 'url', 'table', 'code', 'color', 'svg'];
 export const originalIsText = item => textTypes.includes(item.originalType);
 export const textLimit = 4 * 1024 * 1024;
 export const binaryLimit = 64 * 1024 * 1024;
@@ -33,10 +34,16 @@ export function codeLanguage(text) {
   return '';
 }
 
+export function isStandaloneSVG(text) {
+  const value = String(text).trim().replace(/^```(?:svg|xml)?\s*\r?\n([\s\S]*?)\r?\n```$/i, '$1').replace(/^~~~(?:svg|xml)?\s*\r?\n([\s\S]*?)\r?\n~~~$/i, '$1').trim();
+  return /^<svg\b[\s\S]*<\/svg\s*>$/i.test(value);
+}
+
 export function detectText(text, htmlTable = null) {
   if (htmlTable) return { originalType: 'table', originalTable: htmlTable };
   const value = text.trim();
   if (!value) return { originalType: 'text' };
+  if (isStandaloneSVG(value)) return { originalType: 'svg' };
   if (parseColor(value)) return { originalType: 'color' };
   if (urlLines(value).every(line => parseHttpUrl(line))) return { originalType: 'url' };
   if (codeLanguage(value)) return { originalType: 'code' };

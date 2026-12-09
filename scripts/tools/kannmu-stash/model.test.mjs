@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createBackup, hasStashManifest, inspectBackup } from '../../../docs/tools/kannmu-stash/app/assets/archive.mjs';
 import { prepareCapture } from '../../../docs/tools/kannmu-stash/app/assets/capture.mjs';
-import { dateSection, detectText, downloadName, matchesTerms, searchIndex, searchTerms, sortItems, sourceText } from '../../../docs/tools/kannmu-stash/app/assets/model.mjs';
+import { dateSection, detectText, downloadName, isStandaloneSVG, matchesTerms, searchIndex, searchTerms, sortItems, sourceText } from '../../../docs/tools/kannmu-stash/app/assets/model.mjs';
 import { readZip } from '../../../docs/tools/shared/zip-reader.mjs';
 import { zipStored } from '../../../docs/tools/shared/zip-store.mjs';
 
@@ -14,6 +14,15 @@ test('recognition does not treat arbitrary schemes, prose, or ragged rows as a s
     [' #A9dac9 ', 'color'], ['rgba(120, 55, 37, .36)', 'color'], ['use #adc123 on the title', 'text'],
   ];
   for (const [input, type] of samples) assert.equal(detectText(input).originalType, type, input);
+});
+
+test('standalone SVG markup and SVG fenced blocks are detected ahead of HTML code', () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 12"><path d="M0 0h24v12H0z"/></svg>';
+  assert.equal(isStandaloneSVG(svg), true);
+  assert.equal(isStandaloneSVG(`\`\`\`svg\n${svg}\n\`\`\``), true);
+  assert.equal(detectText(svg).originalType, 'svg');
+  assert.equal(detectText(`<div>${svg}</div>`).originalType, 'code');
+  assert.equal(isStandaloneSVG('<svg><script>alert(1)</script>'), false);
 });
 
 test('captures preserve raw UTF-8 and distinguish blank manual records from captured text', async () => {
