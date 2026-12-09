@@ -29,6 +29,18 @@ test('validator rejects duplicate ids and sources, unsafe or stale paths, and mi
   assert.ok(messages.includes(`Register shared source: ${coreStyle}.`));
 });
 
+test('catalog references require the exact case of every path segment', () => {
+  const invalid = structuredClone(entries);
+  const layout = invalid.find(({ id }) => id === 'site-layout');
+  const wrongFolder = 'docs/_includes/Site-Content/about.html';
+  const wrongFile = 'docs/_includes/site-content/About.html';
+  layout.examples.push(wrongFolder, wrongFile);
+  assert.deepEqual(checkEntries(invalid), [
+    `site-layout: examples file not found: ${wrongFolder}.`,
+    `site-layout: examples file not found: ${wrongFile}.`,
+  ]);
+});
+
 test('find supports bilingual AND terms, case/width normalization, file names and no match', () => {
   assert.deepEqual(ids(findEntries(entries, 'ＣＬＩＰＢＯＡＲＤ  手动复制')), ['copy-feedback']);
   assert.deepEqual(ids(findEntries(entries, 'directory-search.mjs normalize')), ['directory-search']);

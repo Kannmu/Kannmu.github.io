@@ -36,6 +36,20 @@ export function checkEntries(entries, directory = root) {
   const errors = [];
   const ids = new Set();
   const sources = new Map();
+  const directoryNames = new Map();
+
+  function isExactFile(path) {
+    if (!statSync(resolve(directory, path), { throwIfNoEntry: false })?.isFile()) return false;
+    let parent = directory;
+    for (const part of path.split('/')) {
+      // Compare directory entries directly on case-insensitive file systems.
+      if (!directoryNames.has(parent)) directoryNames.set(parent, new Set(readdirSync(parent)));
+      if (!directoryNames.get(parent).has(part)) return false;
+      parent = resolve(parent, part);
+    }
+    return true;
+  }
+
   let previous = '';
   for (const [index, entry] of entries.entries()) {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
@@ -66,7 +80,7 @@ export function checkEntries(entries, directory = root) {
           errors.push(`${label}: invalid repository path in ${key}: ${path}.`);
           continue;
         }
-        if (!statSync(resolve(directory, path), { throwIfNoEntry: false })?.isFile()) {
+        if (!isExactFile(path)) {
           errors.push(`${label}: ${key} file not found: ${path}.`);
         }
         if (key === 'source') {

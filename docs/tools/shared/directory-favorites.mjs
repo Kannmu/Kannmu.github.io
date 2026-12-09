@@ -26,6 +26,18 @@ function readFavorites(storage) {
 export function createDirectoryFavorites({ storage = browserStorage(), eventTarget = globalThis.window } = {}) {
   let favorites = readFavorites(storage) ?? new Set();
   const listeners = new Set();
+  // Keep local edits visible until storage accepts a write, including edits from other tabs.
+  const pending = new Map();
+
+  function refresh() {
+    const stored = readFavorites(storage);
+    if (!stored) return;
+    for (const [key, saved] of pending) {
+      if (saved) stored.add(key);
+      else stored.delete(key);
+    }
+    favorites = stored;
+  }
 
   function notify() {
     const snapshot = new Set(favorites);
@@ -33,8 +45,8 @@ export function createDirectoryFavorites({ storage = browserStorage(), eventTarg
   }
 
   function onStorage(event) {
-    if (event.key !== STORAGE_KEY && event.key !== null) return;
-    favorites = event.key === null ? new Set() : parseFavorites(event.newValue);
+    if (event.storageArea !== storage || (event.key !== STORAGE_KEY && event.key !== null)) return;
+    refresh();
     notify();
   }
 
@@ -46,11 +58,16 @@ export function createDirectoryFavorites({ storage = browserStorage(), eventTarg
 
   function toggleId(value) {
     if (typeof value !== 'string' || !value) return false;
-    favorites = readFavorites(storage) ?? favorites;
-    if (favorites.has(value)) favorites.delete(value);
-    else favorites.add(value);
-    try { storage?.setItem(STORAGE_KEY, JSON.stringify([...favorites])); }
-    catch { /* The in-memory state still works when storage is unavailable. */ }
+    refresh();
+    const saved = !favorites.has(value);
+    if (saved) favorites.add(value);
+    else favorites.delete(value);
+    try {
+      storage?.setItem(STORAGE_KEY, JSON.stringify([...favorites]));
+      pending.clear();
+    } catch {
+      pending.set(value, saved);
+    }
     notify();
     return favorites.has(value);
   }
