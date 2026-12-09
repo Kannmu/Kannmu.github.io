@@ -258,7 +258,7 @@ el('clear').onclick = () => {
 
 const mime = rec => rec.file.type === 'image/jpeg' || /\.jpe?g$/i.test(rec.file.name) ? 'image/jpeg' : 'image/png';
 function outname(rec,index) {
-  const safe = rec.file.name.replace(/\.[^.]*$/,'').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,90) || 'photo';
+  const safe = rec.file.name.replace(/\.[^.]*$/,'').replace(/[\\/:*?"<>|\x00-\x1f\x7f]/g,'_').slice(0,90).replace(/[\ud800-\udfff]/gu, '_') || 'photo';
   return `${String(index+1).padStart(3,'0')}-${safe}-crop.${mime(rec) === 'image/png' ? 'png' : 'jpg'}`;
 }
 function manifest() {

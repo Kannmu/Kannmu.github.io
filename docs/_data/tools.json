@@ -522,6 +522,57 @@
         }
       },
       "id": "screen-recorder"
+    },
+    {
+      "name": "Kannmu Stash",
+      "group": "developer",
+      "subgroup": "text-files",
+      "category": "剪贴板与暂存",
+      "mark": "KS",
+      "description": "粘贴或拖入文本、链接、表格、图片和文件。在当前浏览器搜索和编辑，原件保留，可用 ZIP 备份。",
+      "tags": [
+        "clipboard",
+        "IndexedDB",
+        "ZIP",
+        "snippets",
+        "剪贴板",
+        "暂存",
+        "本地笔记"
+      ],
+      "access": "浏览器本地运行",
+      "copy": {
+        "name": "Kannmu Stash",
+        "description": "Paste text, links, tables, images and files. Search and edit them in this browser without losing the originals.",
+        "category": "Clipboard and notes",
+        "access": "Runs in your browser",
+        "zh": {
+          "name": "暂存台",
+          "description": "把文本、链接、表格、图片和文件留在本机浏览器，随时搜索、整理与备份。"
+        }
+      },
+      "guide": {
+        "en": {
+          "intro": "Paste, drop or write an item. Search and edit it without losing the original.",
+          "steps": [
+            "Paste outside text fields, drop files onto the workspace, or choose New text.",
+            "Press / to search or open a card to edit it. Switch to Original to see what you saved.",
+            "Choose Storage → Back up ZIP to move items to another browser or keep a local backup."
+          ]
+        },
+        "zh-CN": {
+          "intro": "粘贴、拖入或新建条目；搜索和整理内容时，原件始终保留。",
+          "steps": [
+            "在输入框外粘贴，拖入文件或点击「新建文本」。",
+            "按 / 搜索，或打开卡片整理内容。切换到「原件」查看录入时的内容。",
+            "在「存储」中选择「备份 ZIP」，保存本地备份或迁移到其他浏览器。"
+          ]
+        }
+      },
+      "machine": {
+        "summary": "A private, local-only clipboard workspace for searching and transforming saved snippets, links, tables, images and files.",
+        "context": "llms.txt"
+      },
+      "id": "kannmu-stash"
     }
   ],
   "unlisted": [

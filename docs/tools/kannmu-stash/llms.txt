@@ -1,0 +1,17 @@
+# Kannmu Stash / 暂存台
+
+Kannmu Stash is a browser-local clipboard workspace. Use `/tools/kannmu-stash/` for English or `/tools/kannmu-stash/zh/` for Simplified Chinese. Paste outside input fields, drag local files or selected text into the workspace, or create a blank note. Search joins space-separated terms with AND and includes current and original content, filenames, and notes. Open a card to process its content or compare with the original. Use Storage for cleanup and ZIP migration.
+
+暂存台把文本、链接、表格、代码、颜色、图片和文件保存在当前浏览器的 IndexedDB 中。可粘贴、拖放或新建，按关键词筛选，通过收藏保护条目。在存储面板可备份、合并或覆盖恢复。备份保留原图。需要分享脱敏图时请下载编辑成品。
+
+## Browser tools
+
+- `kannmu_stash_clean_text` takes `{text, mode}`. Choose `trim`, `paragraphs`, or `single`. Returns `{text}`.
+- `kannmu_stash_clean_links` takes `{text}` containing HTTP(S) URLs, one per line. Returns `{text}` with known tracking parameters removed.
+- `kannmu_stash_color_formats` takes `{color}` containing HEX, RGB(A), or HSL(A). Returns `{hex, rgb, hsl}`.
+
+WebMCP availability depends on the browser. These operations use only their explicit inputs. Clipboard access, viewing saved items, editing, cleaning up, downloading and restoring require human actions in the workspace.
+
+## Migration
+
+The ZIP contains `manifest.json`, original file blobs and UTF-8 text members, and modified text members where applicable. The manifest records original and edited formats, timestamps, favorites, notes and vector image edits. Text is limited to 4 MiB per item, files to 64 MiB, and each ZIP to 256 MiB. A backup may contain private information, including photos and screenshots before editing.

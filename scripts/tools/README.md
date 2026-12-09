@@ -16,7 +16,7 @@ node scripts/tools/cli.mjs check
 
 - 默认生成英文 `/tools/<id>/` 和中文 `/tools/<id>/zh/`，共用 [standalone-tool](../../docs/_layouts/standalone-tool.html) 和一份业务模块。语言、主题、键盘跳转、SEO 与指南由共享布局处理。
 - 数据驱动的工具可使用 `standalone-tool` 布局和 Jekyll 数据渲染双语静态首屏，仍在同一工具清单注册，随 Jekyll 构建发布。
-- 原生工具需要离线安装时，在本地 `build.json` 声明 `{"driver":"native","offline":true}`，提供 `assets/install-192.png` 与 `assets/install-512.png`。发布器把应用放在 `app/`，保留相对导入，生成双语 manifest 和限定本工具路径的 Service Worker。新增共享外壳依赖时，同步检查 [离线模板](templates/native-offline.js)。
+- 原生工具需要离线安装时，在本地 `build.json` 声明 `{"driver":"native","offline":true}`，提供 `assets/install-192.png` 与 `assets/install-512.png`。发布器把应用放在 `app/`，保留相对导入，生成双语 manifest 和限定本工具路径的 Service Worker。用 `offlineShared` 列出应用直接和间接依赖的共享模块文件名，如 `["file-intake.mjs"]`；这些文件会一同预缓存，其内容变更在重新发布时刷新离线缓存指纹。新增共享外壳依赖时，同步检查 [离线模板](templates/native-offline.js)。
 
 ## 设计、界面与文案
 
