@@ -15,6 +15,10 @@ common:
     example_for: Worked example for %name%
     browser_play: Play in browser
     updated: Updated
+    favorites: Favorites
+    favorites_empty: Favorite this directory's entries with the bookmark button on a card. They will appear here for quick access.
+    favorites_count: "{count} favorites"
+    favorite_remove: Remove
   zh-CN:
     categories: 分类目录
     all_results: 全部结果
@@ -27,6 +31,10 @@ common:
     example_for: “%name%”的使用示例
     browser_play: 浏览器游玩
     updated: 更新日期
+    favorites: 收藏夹
+    favorites_empty: 点击卡片上的书签按钮，收藏内容会显示在这里，方便快速访问。
+    favorites_count: "{count} 项收藏"
+    favorite_remove: 移除
 tools:
   en:
     title: Browser Tools

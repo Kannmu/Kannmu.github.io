@@ -1,4 +1,5 @@
 import { directoryTerms, matchesDirectoryTerms } from './directory-search.mjs';
+import { createDirectoryFavorites } from './directory-favorites.mjs';
 
 const toolbox = document.querySelector('[data-toolbox]');
 const toc = toolbox?.querySelector('.toolbox-toc');
@@ -61,12 +62,50 @@ function enhanceDirectory(toolbox, toc) {
   let visitedURL = new URL(location.href);
   let anchor = null;
   let visibleGroups = groups;
-  const favoriteKey = 'kannmu-directory-favorites';
-  let favorites = new Set();
-  try {
-    const saved = JSON.parse(localStorage.getItem(favoriteKey) || '[]');
-    if (Array.isArray(saved)) favorites = new Set(saved.filter(value => typeof value === 'string'));
-  } catch { /* Private browsing can deny localStorage. */ }
+  const favoriteStore = createDirectoryFavorites();
+  const favoritePanel = toolbox.querySelector('[data-directory-favorites]');
+  const favoriteList = favoritePanel.querySelector('[data-favorite-list]');
+  const favoriteEmpty = favoritePanel.querySelector('[data-favorite-empty]');
+  const favoriteCount = favoritePanel.querySelector('[data-favorite-count]');
+  const favoriteEntries = new Map([...toolbox.querySelectorAll('[data-tool-card]')].map(card => {
+    const button = card.querySelector('[data-directory-favorite]');
+    const link = card.querySelector('.toolbox-open');
+    const title = link?.querySelector('span:last-of-type')?.textContent.trim() || button?.dataset.directoryFavorite || '';
+    return [button?.dataset.directoryFavorite, {
+      button,
+      title,
+      href: link?.href,
+      icon: link?.querySelector('svg'),
+    }];
+  }).filter(([id]) => id));
+  const section = toolbox.dataset.toolbox;
+  const removeLabel = favoritePanel.dataset.removeLabel;
+
+  function renderFavoriteList() {
+    const entries = favoriteStore.list(section).map(id => favoriteEntries.get(id)).filter(Boolean);
+    favoriteCount.textContent = String(entries.length);
+    favoriteCount.setAttribute('aria-label', favoritePanel.dataset.countLabel.replace('{count}', String(entries.length)));
+    hidden(favoriteEmpty, entries.length > 0);
+    favoriteList.replaceChildren(...entries.map(entry => {
+      const item = document.createElement('li');
+      item.className = 'toolbox-favorite-item';
+      const link = document.createElement('a');
+      link.className = 'toolbox-favorite-link';
+      link.href = entry.href;
+      const title = document.createElement('span');
+      title.textContent = entry.title;
+      link.append(title);
+      if (entry.icon) link.append(entry.icon.cloneNode(true));
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'toolbox-favorite-remove';
+      remove.dataset.favoriteRemove = favoriteStore.id(section, entry.button.dataset.directoryFavorite);
+      remove.setAttribute('aria-label', `${removeLabel}: ${entry.title}`);
+      remove.textContent = removeLabel;
+      item.append(link, remove);
+      return item;
+    }));
+  }
 
   const text = (node, value) => { if (node.textContent !== String(value)) node.textContent = value; };
   const hidden = (node, value) => { if (node.hidden !== value) node.hidden = value; };
@@ -74,28 +113,31 @@ function enhanceDirectory(toolbox, toc) {
     if (node.getAttribute('aria-expanded') !== String(value)) node.setAttribute('aria-expanded', value);
   };
   function syncFavorites() {
-    for (const card of toolbox.querySelectorAll('[data-tool-card]')) {
-      const id = card.querySelector('[data-directory-favorite]')?.dataset.directoryFavorite;
-      const saved = Boolean(id && favorites.has(`${toolbox.dataset.toolbox}:${id}`));
-      const button = card.querySelector('[data-directory-favorite]');
-      if (!button) continue;
+    for (const [id, entry] of favoriteEntries) {
+      const { button, title } = entry;
+      const saved = favoriteStore.has(section, id);
       button.setAttribute('aria-pressed', String(saved));
       button.classList.toggle('is-favorite', saved);
       button.title = saved ? button.dataset.labelRemove : button.dataset.labelAdd;
-      button.setAttribute('aria-label', `${saved ? button.dataset.labelRemove : button.dataset.labelAdd}: ${card.querySelector('.toolbox-open span:last-of-type')?.textContent?.trim() ?? id}`);
+      button.setAttribute('aria-label', `${saved ? button.dataset.labelRemove : button.dataset.labelAdd}: ${title}`);
     }
+    renderFavoriteList();
   }
   toolbox.addEventListener('click', event => {
     const button = event.target.closest('[data-directory-favorite]');
-    if (!button || !toolbox.contains(button)) return;
-    event.preventDefault();
-    event.stopPropagation();
-    const id = `${toolbox.dataset.toolbox}:${button.dataset.directoryFavorite}`;
-    if (favorites.has(id)) favorites.delete(id); else favorites.add(id);
-    try { localStorage.setItem(favoriteKey, JSON.stringify([...favorites])); } catch { /* Best effort persistence. */ }
-    syncFavorites();
+    if (button && toolbox.contains(button)) {
+      event.preventDefault();
+      event.stopPropagation();
+      favoriteStore.toggle(section, button.dataset.directoryFavorite);
+      return;
+    }
+    const remove = event.target.closest('[data-favorite-remove]');
+    if (remove && favoriteList.contains(remove)) {
+      event.preventDefault();
+      favoriteStore.toggleId(remove.dataset.favoriteRemove);
+    }
   });
-  syncFavorites();
+  favoriteStore.subscribe(syncFavorites);
   const restoreFocus = (previous) => {
     if (previous !== input && toolbox.contains(previous) && previous.closest('[hidden]')) input.focus({ preventScroll: true });
   };
