@@ -65,7 +65,8 @@ ASSETS = {
         'tools/oa-journal-finder/app.mjs', 'tools/journal-apc-compare/app.mjs',
         'tools/shared/journal-identity.mjs', 'tools/shared/research-pager.mjs'),
     'tool_directory_css': 'tools/shared/directory.css',
-    'tool_directory_js': 'tools/shared/directory.js',
+    'tool_directory_js': (
+        'tools/shared/directory.js', 'tools/shared/directory-search.mjs', 'tools/shared/directory-favorites.mjs'),
     'article_archive_css': 'css/article-archive.css',
     'article_archive_js': 'js/article-archive.mjs',
     'article_reader_js': 'js/article-reader.js',

@@ -21,10 +21,10 @@
     "examples": ["docs/_layouts/standalone-game.html", "docs/_includes/site-chrome-assets.html"], "tests": [".github/workflows/site-discovery.yml"]
   },
   {
-    "id": "catalog-directory", "kind": "component", "summary": "Tools、Games、Gyms 的目录、分组、封面和卡片。",
-    "keywords": ["catalog", "封面", "card", "grid", "目录", "筛选"],
-    "source": ["docs/_includes/site-content/directory.html", "docs/_includes/tool-card.html", "docs/_includes/tool-directory-group.html", "docs/_includes/catalog-entry.html", "docs/tools/shared/directory.css", "docs/tools/shared/directory.js"],
-    "usage": "现有目录从清单和 directory_covers.json 取数据；新增条目修改清单和封面，不复制目录外壳。",
+    "id": "catalog-directory", "kind": "component", "summary": "Tools、Games、Gyms 的目录、分组、封面、卡片和本地收藏快捷区。",
+    "keywords": ["catalog", "封面", "card", "grid", "目录", "筛选", "favorite", "收藏夹", "bookmark"],
+    "source": ["docs/_includes/site-content/directory.html", "docs/_includes/tool-card.html", "docs/_includes/tool-directory-group.html", "docs/_includes/catalog-entry.html", "docs/tools/shared/directory.css", "docs/tools/shared/directory.js", "docs/tools/shared/directory-favorites.mjs"],
+    "usage": "现有目录从清单和 directory_covers.json 取数据；新增条目修改清单和封面，不复制目录外壳。卡片收藏由 directory-favorites.mjs 以“分类:id”保存在浏览器本地，并同步到同源其他标签页；顶部快捷区按当前目录的卡片数据生成链接。",
     "examples": ["docs/_includes/site-content/directory.html", "docs/_includes/site-content/datasets.html", "docs/_includes/site-content/home.html", "docs/_data/directory_covers.json"], "tests": ["scripts/site/shell/directory-smoke.py", "scripts/site/shell/site-performance-smoke.py", "scripts/site/catalog/check-covers.py"]
   },
   {

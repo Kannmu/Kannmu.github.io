@@ -41,6 +41,17 @@
   </header>
 
   {% if catalog_entries.size > 0 %}
+  <section class="toolbox-favorites" data-directory-favorites
+    data-count-label="{{ common.favorites_count | escape }}"
+    data-remove-label="{{ common.favorite_remove | escape }}"
+    aria-labelledby="directory-favorites-title">
+    <header class="toolbox-favorites-heading">
+      <h2 id="directory-favorites-title">{% include ui-icon.html name='bookmark' %}{{ common.favorites | escape }}</h2>
+      <span class="toolbox-favorites-count" data-favorite-count aria-live="polite" aria-atomic="true">0</span>
+    </header>
+    <p class="toolbox-favorites-empty" data-favorite-empty>{{ common.favorites_empty | escape }}</p>
+    <ul class="toolbox-favorites-list" data-favorite-list role="list"></ul>
+  </section>
   <div class="toolbox-layout">
     <div class="toolbox-toolbar">
       <form class="toolbox-search" role="search" aria-label="{{ ui.search | escape }}" hidden>
