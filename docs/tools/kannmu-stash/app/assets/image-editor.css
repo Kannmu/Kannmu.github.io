@@ -1,13 +1,12 @@
 .stash-img, .stash-img-main, .stash-img-side { min-inline-size: 0; }
 .stash-img [hidden] { display: none !important; }
-.stash-img fieldset { margin: 0; min-inline-size: 0; }
-.stash-img legend { padding-inline: .3rem; font-size: .85rem; font-weight: 650; }
 .stash-img-toolbar, .stash-img-panel {
   border: 1px solid var(--stash-line, var(--kt-border, #aaa));
   border-radius: 6px;
   padding: .5rem;
 }
 .stash-img-toolbar { display: flex; flex-wrap: wrap; gap: .3rem; margin-block-end: .65rem !important; }
+.stash-img-panel-title { margin: 0; font-size: .88rem; }
 .stash-img .stash-button { min-height: 38px; }
 .stash-img .stash-button[aria-pressed="true"] {
   border-color: var(--stash-accent, var(--kt-accent, #087f70));

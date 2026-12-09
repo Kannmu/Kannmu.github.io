@@ -30,6 +30,11 @@
     <span>{{ name | escape }}</span>{% include ui-icon.html name='arrow-up-right' %}
   </a></h4>
   <p>{{ visible_copy.description | default: tool.description | escape }}</p>
+  <button class="toolbox-favorite" type="button" data-directory-favorite="{{ tool.id | escape }}"
+    aria-pressed="false" aria-label="{% if use_zh %}收藏 {{ name | escape }}{% else %}Favorite {{ name | escape }}{% endif %}"
+    data-label-add="{% if use_zh %}收藏{% else %}Favorite{% endif %}"
+    data-label-remove="{% if use_zh %}取消收藏{% else %}Remove from favorites{% endif %}"
+    title="{% if use_zh %}收藏{% else %}Favorite{% endif %}">{% include ui-icon.html name='bookmark' %}</button>
   {% if include.section == 'games' or external or tool.notes or updated %}
   <div class="toolbox-card-foot" lang="{{ include.locale | escape }}">
     {% if include.section == 'games' %}<span class="toolbox-access toolbox-game-badge">{{ include.common.browser_play | escape }}</span>{% endif %}

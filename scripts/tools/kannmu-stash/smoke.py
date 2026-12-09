@@ -459,6 +459,22 @@ def check_other_text_types(page):
     expect(editor).to_have_value(formatted)
     close_detail(page, modal, control)
 
+
+def check_svg_rendering(page):
+    result = page.evaluate("""async () => {
+      const { sanitizeSVG, renderSVGBlob } = await import('/tools/shared/svg-render.mjs');
+      const source = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10" onload="alert(1)"><script>alert(1)</script><image href="https://example.invalid/x"/><rect width="20" height="10" fill="red"/></svg>';
+      const safe = await sanitizeSVG(source), text = await safe.text();
+      const png = await renderSVGBlob(source, 'image/png', 2), jpg = await renderSVGBlob(source, 'image/jpeg', 1);
+      const image = await createImageBitmap(png), dimensions = [image.width, image.height]; image.close();
+      let rejectsWebp = false;
+      try { await renderSVGBlob(source, 'image/webp', 1); } catch { rejectsWebp = true; }
+      return { text, pngType: png.type, jpgType: jpg.type, dimensions, rejectsWebp };
+    }""")
+    assert "onload" not in result["text"] and "script" not in result["text"] and "example.invalid" not in result["text"]
+    assert result["pngType"] == "image/png" and result["dimensions"] == [1600, 800]
+    assert result["jpgType"] == "image/jpeg" and result["rejectsWebp"]
+
     modal, control = open_detail(page, "table")
     modal.get_by_role("button", name="CSV", exact=True).click()
     assert modal.locator("textarea.stash-editor").input_value().splitlines() == [
@@ -538,7 +554,7 @@ def check_picker_and_blank(page):
     with page.expect_file_chooser() as pending:
         action(page, "add-files").press("Enter")
     pending.value.set_files(payload(FILE_NAME, "text/plain", FILE))
-    expect(page.locator("#tool-status")).to_contain_text("Already saved")
+    expect(page.locator(".stash-toast")).to_contain_text("Already saved")
     expect(cards(page)).to_have_count(7)
     action(page, "new-text").press("Enter")
     modal = page.locator("dialog[data-item-id][open]")
@@ -589,14 +605,14 @@ def check_restore(browser, base, backup):
         page = session.open()
         paste(page, MERGE_TEXT, 1)
         restore_picker(page, b"this is not a zip archive")
-        expect(page.locator("#tool-status")).to_contain_text("not a valid Kannmu Stash backup")
+        expect(page.locator(".stash-toast")).to_contain_text("not a valid Kannmu Stash backup")
         expect(cards(page)).to_have_count(1)
         for restored, skipped in ((8, 0), (0, 8)):
             restore_picker(page, backup)
             modal = page.get_by_role("dialog", name="Restore backup")
             expect(modal).to_contain_text("qa-stash.zip")
             modal.get_by_role("button", name="Merge backup").press("Enter")
-            expect(page.locator("#tool-status")).to_have_text(f"Restored {restored} items. Skipped {skipped} duplicates.")
+            expect(page.locator(".stash-toast")).to_have_text(f"Restored {restored} items. Skipped {skipped} duplicates.")
         expect(cards(page)).to_have_count(9)
         restore_picker(page, backup)
         page.get_by_role("button", name="Replace stash").press("Enter")
@@ -807,6 +823,7 @@ def main():
                 check_search(page)
                 check_text(page)
                 check_other_text_types(page)
+                check_svg_rendering(page)
                 check_image(page)
                 check_delete(page)
                 if args.cover_output:

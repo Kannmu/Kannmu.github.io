@@ -285,6 +285,13 @@
     "examples": ["docs/_data/tool_query.json"], "tests": ["scripts/site/discovery/data-webmcp.test.mjs"]
   },
   {
+    "id": "svg-render", "kind": "browser", "summary": "严格清理 SVG 并在隔离图像上下文预览或栅格导出。",
+    "keywords": ["SVG", "sanitize", "rasterize", "vector", "安全图形", "导出"],
+    "source": ["docs/tools/shared/svg-render.mjs"],
+    "usage": "sanitizeSVG(source) 或 svgPreviewBlob(source) 返回仅含白名单节点和属性的 SVG Blob；renderSVGBlob(source, mime, scale) 有界生成 PNG/JPG。禁止把未清理 SVG 注入页面。",
+    "examples": ["docs/tools/kannmu-stash/app/assets/timeline.mjs", "docs/tools/kannmu-stash/app/assets/detail.mjs"], "tests": ["scripts/tools/kannmu-stash/model.test.mjs"]
+  },
+  {
     "id": "table-format", "kind": "algorithm", "summary": "本地解析和转换 CSV、TSV、Markdown、JSON 及剪贴板 HTML 表格。",
     "keywords": ["table", "CSV", "TSV", "spreadsheet", "HTML", "Markdown", "表格", "粘贴"],
     "source": ["docs/tools/shared/table-format.mjs"],
@@ -304,6 +311,13 @@
     "source": ["docs/tools/shared/text-codec.mjs"],
     "usage": "base64Bytes、encodeUtf8Base64 和 decodeUtf8Base64 不接触 IO；formatJsonText(source, spaces, maxLength) 先校验 JSON，在长度预算内仅改变结构空白。",
     "examples": ["docs/tools/kannmu-stash/app/assets/edit-tools.mjs"], "tests": ["scripts/site/reuse/text-codec.test.mjs"]
+  },
+  {
+    "id": "toast-feedback", "kind": "component", "summary": "替换式、自动消退的紧凑状态 Toast。",
+    "keywords": ["toast", "feedback", "status", "通知", "状态提示"],
+    "source": ["docs/tools/shared/toast.mjs"],
+    "usage": "createToast(element, { duration }) 创建实例；show(content, { persistent, tone }) 单条替换显示，clear() 清除，destroy() 释放计时器。由调用方提供本地化内容和样式。",
+    "examples": ["docs/tools/kannmu-stash/app/assets/app.mjs"], "tests": ["scripts/tools/kannmu-stash/model.test.mjs"]
   },
   {
     "id": "tool-guide", "kind": "component", "summary": "双语可收起的工具上手说明与无脚本提示。",
@@ -332,6 +346,13 @@
     "source": ["docs/_includes/tool-header.html", "docs/tools/shared/tool-header.css", "docs/tools/shared/tool.css"],
     "usage": "shared 外壳已接入工具页眉；复用 kt- 控件与横向表格容器，专用 panel 或画布留在业务样式。",
     "examples": ["docs/_layouts/standalone-tool.html", "docs/_layouts/gym.html"], "tests": ["scripts/site/shell/site-chrome-smoke.py", "scripts/site/release/check-site.py"]
+  },
+  {
+    "id": "ui-sound", "kind": "browser", "summary": "本地静音偏好与 Web Audio 微型反馈音。",
+    "keywords": ["audio", "sound", "Web Audio", "声音", "音效", "静音"],
+    "source": ["docs/tools/shared/ui-sound.mjs"],
+    "usage": "playUISound(kind) 在用户交互后可选播放合成短音；soundMuted() 与 setSoundMuted(value) 管理浏览器本地静音偏好。音频不可用时静默降级。",
+    "examples": ["docs/tools/kannmu-stash/app/assets/app.mjs"], "tests": ["scripts/tools/kannmu-stash/model.test.mjs"]
   },
   {
     "id": "url-tools", "kind": "algorithm", "summary": "解析 HTTP(S) 链接、清除追踪参数、保留查询参数原始拼写并转换为 Markdown。",

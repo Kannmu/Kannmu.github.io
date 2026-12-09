@@ -51,15 +51,16 @@ function croppedResize(resize, crop) {
 
 function translateLayer(layer, dx, dy, width, height) {
   const x1 = Math.min(layer.x, layer.x2 ?? layer.x), y1 = Math.min(layer.y, layer.y2 ?? layer.y);
-  const x2 = layer.x2 !== undefined ? Math.max(layer.x, layer.x2) + 1 : layer.x + (layer.width ?? 1);
-  const y2 = layer.y2 !== undefined ? Math.max(layer.y, layer.y2) + 1 : layer.y + (layer.height ?? 1);
+  const textWidth = layer.type === 'text' ? Math.max(1, Math.ceil(layer.text.length * [16, 28, 44][layer.weight - 1] * .62)) : 0;
+  const x2 = layer.x2 !== undefined ? Math.max(layer.x, layer.x2) + 1 : layer.x + (layer.width ?? textWidth);
+  const y2 = layer.y2 !== undefined ? Math.max(layer.y, layer.y2) + 1 : layer.y + (layer.height ?? Math.ceil([16, 28, 44][layer.weight - 1] * 1.25));
   dx = clamp(dx, -x1, width - x2);
   dy = clamp(dy, -y1, height - y2);
   return { ...layer, x: layer.x + dx, y: layer.y + dy, ...(layer.type === 'arrow' ? { x2: layer.x2 + dx, y2: layer.y2 + dy } : {}) };
 }
 
 /** The host owns the original Blob, history, clipboard, download and persistence. */
-export async function mountImageEditor({ container, blob, state = null, original = false, t = en => en, onChange, onError, signal }) {
+export async function mountImageEditor({ container, blob, state = null, original = false, t = en => en, onChange, onError, signal, icon }) {
   signal?.throwIfAborted();
   const lease = openImage(blob);
   const stopDecoding = () => lease.close();
@@ -74,14 +75,14 @@ export async function mountImageEditor({ container, blob, state = null, original
     throw error;
   } finally { signal?.removeEventListener('abort', stopDecoding); }
   try {
-    return createEditor({ container, blob, original, t, onChange, onError, signal, lease, image, current });
+    return createEditor({ container, blob, original, t, onChange, onError, signal, lease, image, current, icon });
   } catch (error) {
     lease.close();
     throw error;
   }
 }
 
-function createEditor({ container, blob, original, t, onChange, onError, signal, lease, image, current }) {
+function createEditor({ container, blob, original, t, onChange, onError, signal, lease, image, current, icon }) {
   const width = image.naturalWidth, height = image.naturalHeight;
   const source = fullRect(width, height);
   const originalSize = blob.size;
@@ -99,9 +100,12 @@ function createEditor({ container, blob, original, t, onChange, onError, signal,
     if (original || destroyed) return;
     try { handler(event); } catch (error) { report(error); }
   };
-  const makeButton = (text, handler) => {
-    const node = element('button', 'stash-button', text);
+  const makeButton = (text, handler, symbol = '') => {
+    const node = element('button', 'stash-button');
     node.type = 'button';
+    node.title = text;
+    if (symbol && icon) node.append(icon(symbol));
+    node.append(document.createTextNode(text));
     listen(node, 'click', guard(handler));
     return node;
   };
@@ -112,8 +116,10 @@ function createEditor({ container, blob, original, t, onChange, onError, signal,
   };
   const numberInput = (min, max, step) => Object.assign(element('input'), { type: 'number', inputMode: step === 1 ? 'numeric' : 'decimal', min, max, step });
   const box = (legend, className) => {
-    const fieldset = element('fieldset', className);
-    fieldset.append(element('legend', null, legend));
+    const fieldset = element('section', className);
+    fieldset.setAttribute('role', 'group');
+    fieldset.setAttribute('aria-label', legend);
+    fieldset.append(element('h3', 'stash-img-panel-title', legend));
     return fieldset;
   };
 
@@ -128,7 +134,7 @@ function createEditor({ container, blob, original, t, onChange, onError, signal,
       tool = key;
       if (key !== 'select') selected = null;
       sync();
-    });
+    }, ({ select: 'mouse-pointer-2', crop: 'crop', rect: 'square', ellipse: 'circle', arrow: 'arrow-up-right', highlight: 'highlighter', text: 'type', mosaic: 'grid-2x2', blur: 'scan-eye' })[key]);
     control.dataset.tool = key;
     toolbar.append(control);
   }
@@ -148,7 +154,7 @@ function createEditor({ container, blob, original, t, onChange, onError, signal,
   const main = element('div', 'stash-img-main');
   const side = element('div', 'stash-img-side');
   const canvasHelp = element('div', 'stash-img-canvas-help');
-  const center = makeButton(t('Add at center', '在中央添加'), addAtCenter);
+  const center = makeButton(t('Add at center', '在中央添加'), addAtCenter, 'plus');
   const alert = element('p', 'stash-img-error');
   alert.setAttribute('role', 'alert');
   canvasHelp.append(hint, center);
@@ -488,13 +494,16 @@ function createEditor({ container, blob, original, t, onChange, onError, signal,
     const cssWidth = Math.max(1, size.width * scale), cssHeight = Math.max(1, size.height * scale);
     board.style.width = `${cssWidth}px`;
     board.style.height = `${cssHeight}px`;
-    const pxRatio = Math.min(devicePixelRatio || 1, 1.6, 1100 / Math.max(cssWidth, cssHeight));
+    const pxRatio = Math.min(devicePixelRatio || 1, 1.6, (drag ? 640 : 1100) / Math.max(cssWidth, cssHeight));
     const w = Math.max(1, Math.round(cssWidth * pxRatio)), h = Math.max(1, Math.round(cssHeight * pxRatio));
-    const key = JSON.stringify([displayArea, w, h, original ? [] : current.layers, !original && !cropMode && current.format === 'image/jpeg']);
+    const effectiveLayers = original ? [] : drag?.next && drag.type !== 'crop' && drag.type !== 'crop-move'
+      ? drag.type === 'move' ? current.layers.map(layer => layer.id === drag.next.id ? drag.next : layer) : [...current.layers, drag.next]
+      : current.layers;
+    const key = JSON.stringify([displayArea, w, h, effectiveLayers, !original && !cropMode && current.format === 'image/jpeg']);
     if (key !== previewKey) {
       if (preview.width !== w) preview.width = overlay.width = w;
       if (preview.height !== h) preview.height = overlay.height = h;
-      compose(preview, image, displayArea, original ? [] : current.layers, { white: !original && !cropMode && current.format === 'image/jpeg' });
+      compose(preview, image, displayArea, effectiveLayers, { white: !original && !cropMode && current.format === 'image/jpeg' });
       previewKey = key;
     }
     const ctx = overlay.getContext('2d');
@@ -567,7 +576,6 @@ function createEditor({ container, blob, original, t, onChange, onError, signal,
   function addLayer(layer) {
     if (!canAdd()) return;
     selected = layer.id;
-    tool = 'select';
     commit({ ...current, layers: [...current.layers, layer] });
   }
 
@@ -605,7 +613,9 @@ function createEditor({ container, blob, original, t, onChange, onError, signal,
       drag = { id: event.pointerId, anchor, type: 'move', layer };
     } else {
       if (tool !== 'crop' && !canAdd()) return;
-      drag = { id: event.pointerId, anchor, type: tool, layerId: newID() };
+      const crop = current.crop;
+      const insideCrop = tool === 'crop' && crop && p.x >= crop.x && p.x <= crop.x + crop.width && p.y >= crop.y && p.y <= crop.y + crop.height;
+      drag = { id: event.pointerId, anchor, type: insideCrop ? 'crop-move' : tool, layerId: newID(), crop };
     }
     drag.clientX = event.clientX;
     drag.clientY = event.clientY;
@@ -614,12 +624,13 @@ function createEditor({ container, blob, original, t, onChange, onError, signal,
 
   function changeDrag(event) {
     if (!drag || event.pointerId !== drag.id) return;
-    const { type, anchor, layer, layerId, clientX, clientY } = drag;
+    const { type, anchor, layer, layerId, clientX, clientY, crop } = drag;
     if (!drag.next && Math.hypot(clientX - event.clientX, clientY - event.clientY) < 2) return;
     const p = point(event), at = pixel(p);
     let next;
     if (type === 'move') next = translateLayer(layer, at.x - anchor.x, at.y - anchor.y, width, height);
     else if (type === 'crop') next = boundedRect(anchor, p, width, height, ASPECTS[current.cropAspect]);
+    else if (type === 'crop-move') next = translateLayer({ ...crop, type: 'rect' }, p.x - anchor.x, p.y - anchor.y, width, height);
     else {
       const { color, weight } = asDraft(type);
       next = { id: layerId, type, weight, ...(PRIVACY.includes(type) ? {} : { color }) };
@@ -644,7 +655,7 @@ function createEditor({ container, blob, original, t, onChange, onError, signal,
     const { type, next } = drag;
     cancelDrag();
     if (!next) return;
-    if (type === 'crop') changeCrop(next);
+    if (type === 'crop' || type === 'crop-move') changeCrop(next);
     else if (type === 'move') updateLayer(next);
     else addLayer(next);
   }));

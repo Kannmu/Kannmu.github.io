@@ -4,6 +4,8 @@ import { confirmAction, dialog, make, makeButton, optionMenu } from './dom.mjs';
 import { downloadName, editableTarget, formatBytes, itemType, matchesTerms, originalIsText, searchIndex, searchTerms, sortItems, sourceText, types, undoMillis } from './model.mjs';
 import { openStash } from './store.mjs';
 import { timeline } from './timeline.mjs';
+import { createToast } from '../../../shared/toast.mjs';
+import { playUISound } from '../../../shared/ui-sound.mjs';
 
 const pageSize = 36;
 const day = 86_400_000;
@@ -52,6 +54,14 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
   const batchbar = make('div', 'stash-batchbar');
   const toast = make('aside', 'stash-toast'); toast.hidden = true;
   toast.setAttribute('aria-label', t('Undo deletion', '撤销删除'));
+  toast.setAttribute('aria-live', 'polite');
+  const toastUI = createToast(toast);
+  report = (message, tone = 'neutral') => {
+    if (!message) { toastUI.clear(); return; }
+    const text = make('span', '', message);
+    text.dataset.tone = tone;
+    toastUI.show(text);
+  };
   const makeCopy = status => {
     const field = make('textarea', 'kt-field stash-copy-manual'); field.hidden = true; field.readOnly = true;
     field.setAttribute('aria-label', t('Text to copy manually', '手动复制的文本'));
@@ -90,6 +100,16 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
     await open(item, cardButton(item.id) ?? newButton, true);
   }), { symbol: 'pen-line', name: 'new-text' });
   const selectButton = button(t('Select', '多选'), () => setBatch(!batch), { pressed: false, name: 'select' });
+  const soundButton = button(t('Mute sounds', '静音'), async () => {
+    const sound = await import('../../../shared/ui-sound.mjs');
+    sound.setSoundMuted(!sound.soundMuted());
+    soundButton.setAttribute('aria-pressed', String(sound.soundMuted()));
+    soundButton.textContent = sound.soundMuted() ? t('Enable sounds', '开启声音') : t('Mute sounds', '静音');
+  }, { name: 'sound' });
+  void import('../../../shared/ui-sound.mjs').then(sound => {
+    soundButton.setAttribute('aria-pressed', String(sound.soundMuted()));
+    soundButton.textContent = sound.soundMuted() ? t('Enable sounds', '开启声音') : t('Mute sounds', '静音');
+  });
   const storageButton = button(t('Storage', '存储'), openStorage, { symbol: 'chart', name: 'storage' });
   const viewButton = button(t('List view', '列表视图'), () => {
     view = view === 'grid' ? 'list' : 'grid';
@@ -107,12 +127,12 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
     if (next !== 'size') storage.set('sort', next);
     render();
   });
-  actions.append(pasteButton, filesButton, newButton, selectButton, storageButton, viewButton, sortMenu);
+  actions.append(pasteButton, filesButton, newButton, selectButton, storageButton, viewButton, soundButton, sortMenu);
   toolbar.append(searchWrap, actions);
   const feedbackArea = make('div', 'stash-toolbar-feedback');
   feedbackArea.append(results);
   const sharedStatus = document.getElementById('tool-status');
-  if (sharedStatus) feedbackArea.append(sharedStatus);
+  if (sharedStatus) sharedStatus.hidden = true;
   bar.append(toolbar, filters, feedbackArea, copyStatus, field);
   root.append(bar, fileInput, restoreInput, cards, hint, batchbar, toast);
 
@@ -120,7 +140,7 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
     onOpen: (item, target, shift) => batch ? choose(item.id, shift) : open(item, target),
     onCopy: copyItem,
     onVisit: item => void touch(item),
-    onFavorite: item => queue(async () => { const updated = await db.favorite(item.id); if (updated) storeItems([updated]); render(); }),
+    onFavorite: item => queue(async () => { const updated = await db.favorite(item.id); if (updated) storeItems([updated]); playUISound('favorite'); render(); }),
     onDelete: item => queue(async () => { await remove([item.id], { allowFavorites: true }); }),
     onReorder: (from, to) => queue(async () => {
       const order = active().filter(item => item.favorite).sort(favoritesByOrder).map(item => item.id);
@@ -204,6 +224,14 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
             const { item, duplicate } = await db.add(value.item, value.blob);
             last = item.id;
             storeItems([item]);
+            if (!duplicate) playUISound('paste');
+            if (duplicate && !item.deletedAt) {
+              for (let i = undo.length - 1; i >= 0; i--) {
+                undo[i].items = undo[i].items.filter(entry => entry.id !== item.id);
+                if (!undo[i].items.length) undo.splice(i, 1);
+              }
+              paintToast();
+            }
             if (duplicate) duplicates += 1;
             else { count += 1; if (value.imageFallback) imageFiles += 1; }
           } catch (error) { failure = error; }
@@ -262,6 +290,17 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
     } catch { notice(t('Could not copy the image. Download it from the detail view.', '无法复制图片，可在详情中下载。'), true); return false; }
   }
 
+  async function copySVGImage(text, notice = report) {
+    try {
+      if (!navigator.clipboard?.write || !globalThis.ClipboardItem) throw new Error('clipboard-unavailable');
+      const { renderSVGBlob } = await import('../../../shared/svg-render.mjs');
+      const png = await renderSVGBlob(text, 'image/png', 2);
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+      notice(t('Image copied.', '图片已复制。'));
+      return true;
+    } catch { notice(t('Could not copy the image. Download it as PNG.', '无法复制图片，请下载 PNG。'), true); return false; }
+  }
+
   async function copyItem(item, control) {
     try {
       if (item.originalType === 'file') {
@@ -286,9 +325,18 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
       const { openDetail } = await import('./detail.mjs');
       item = items.get(item.id);
       if (!item || item.deletedAt || document.querySelector('.stash-dialog[open]')) return;
-      activeDetail = openDetail({ root, item, invoker, t, locale: lang, button, downloadFile, makeCopy, copyImage, readBlob, blank,
+      activeDetail = openDetail({ root, item, invoker, t, locale: lang, button, icon, downloadFile, makeCopy, copyImage, copySVGImage, readBlob, blank,
         onSave: async (expected, changes) => {
           const next = { ...changes, searchText: searchIndex({ ...expected, ...changes }) };
+          if (expected.originalType === 'image' && Object.hasOwn(changes, 'imageState')) {
+            const source = await readBlob(expected);
+            const editor = await import('./image-editor.mjs');
+            const rendered = changes.imageState ? await editor.renderImageBlob(source, changes.imageState) : source;
+            const thumb = await editor.prepareImage(rendered);
+            next.thumbnail = thumb.thumbnail;
+            next.width = thumb.width;
+            next.height = thumb.height;
+          }
           let updated;
           try { updated = await db.update(item.id, next, expected); }
           catch (error) { throw new Error(error.name === 'QuotaExceededError' ? t('Storage is full. Copy your changes before closing.', '存储空间不足，请先复制编辑内容。') : t('Saving failed. Try again.', '保存失败，请重试。')); }
@@ -362,12 +410,13 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
   function paintToast() {
     while (undo.length && undo.at(-1).deletedAt <= Date.now() - undoMillis) undo.pop();
     const latest = undo.at(-1);
-    toast.hidden = !latest;
-    if (!latest) return;
+    if (!latest) { toastUI.clear(); return; }
     const number = latest.items.length;
     const message = make('span', '', t(`Removed ${number} ${number === 1 ? 'item' : 'items'}.`, `已删除 ${number} 个条目。`));
     message.setAttribute('role', 'status');
-    toast.replaceChildren(message, button(t('Undo', '撤销'), undoRemove, { name: 'undo-delete' }));
+    const content = document.createDocumentFragment();
+    content.append(message, button(t('Undo', '撤销'), undoRemove, { name: 'undo-delete' }));
+    toastUI.show(content, { persistent: true });
   }
 
   function undoRemove() {
@@ -508,7 +557,7 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
     } else if (modifier && !editing && !event.altKey && key === 'z' && !event.shiftKey && undo.length) {
       event.preventDefault(); void undoRemove();
     } else if (modifier && !editing && !event.altKey && key === 'c' && !window.getSelection()?.toString()) {
-      const selected = event.target.closest?.('.stash-card')?.dataset.id ?? (checked.size === 1 ? [...checked][0] : null);
+      const selected = event.target.closest?.('.stash-card')?.dataset.id ?? document.querySelector('.stash-card:hover')?.dataset.id ?? (checked.size === 1 ? [...checked][0] : null);
       if (selected && items.has(selected) && items.get(selected).originalType !== 'file') { event.preventDefault(); void copyItem(items.get(selected)); }
     }
   });
