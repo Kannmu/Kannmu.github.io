@@ -40,7 +40,8 @@
     <p id="tm-status" class="kt-visually-hidden" role="status"></p>
   </section>
   <form id="tm-export" aria-labelledby="tm-settings">
-    <header class="tm-bar"><h2 id="tm-settings">{% include ui-icon.html name='download' %}{{ ui.export }}</h2></header>
+    <details class="tm-export-options" open>
+      <summary class="tm-bar"><h2 id="tm-settings">{% include ui-icon.html name='download' %}{{ ui.export }}</h2></summary>
     <div class="tm-field">
       <label for="tm-format">{{ ui.format }}</label>
       <select id="tm-format" name="format"><option value="md">Markdown (.md)</option><option value="txt">TXT (.txt)</option><option value="docx">Word (.docx)</option><option value="json">JSON (.json)</option><option value="jsonl">JSON Lines (.jsonl)</option></select>
@@ -76,6 +77,7 @@
         <select id="tm-newline" name="newline"><option value="lf">LF</option><option value="crlf">CRLF</option></select>
       </div>
       <div class="tm-check" id="tm-bom-row"><input id="tm-bom" name="bom" type="checkbox"><label for="tm-bom">{{ ui.bom }}</label></div>
+    </details>
     </details>
     <div class="tm-export-actions">
       <button id="tm-output" class="kt-button" type="button" aria-haspopup="dialog" disabled>{% include ui-icon.html name='code' %}{{ ui.preview }}</button>

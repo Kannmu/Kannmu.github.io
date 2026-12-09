@@ -5,7 +5,7 @@
   const burger = document.getElementById('navBurger');
   if (!header || !nav || !burger) return;
 
-  const mobile = matchMedia('(max-width: 960px)');
+  const mobile = matchMedia('(max-width: 1023px)');
   const firstLink = nav.querySelector('a');
   const native = 'popover' in HTMLElement.prototype;
   const expanded = () => burger.getAttribute('aria-expanded') === 'true';

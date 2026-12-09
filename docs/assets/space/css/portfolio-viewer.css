@@ -353,3 +353,43 @@ html[lang='zh-CN'] :is(.pf-mast h1, .pf-collection h2) {
 @media (max-width: 960px) and (min-width: 641px) {
   .pf-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* Matte gallery plate: photography carries the page; metadata stays instrument-like. */
+.pf-page {
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+}
+.pf-mast { align-items: end; }
+.pf-mast h1 { letter-spacing: -.045em; }
+.pf-mast__specs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(74px, auto));
+  gap: 0;
+  margin: 0;
+  border-block: 1px solid var(--border-hairline);
+}
+.pf-mast__specs > div { min-width: 0; padding: 9px 14px; border-inline-start: 1px solid var(--border-hairline); }
+.pf-mast__specs > div:first-child { border-inline-start: 0; }
+.pf-mast__specs dt,
+.pf-mast__specs dd { margin: 0; font: 500 10px/1.35 var(--ui-mono, ui-monospace, monospace); }
+.pf-mast__specs dt { color: var(--text-muted); letter-spacing: .12em; text-transform: uppercase; }
+.pf-mast__specs dd { margin-top: 4px; color: var(--text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pf-feature { border: 1px solid var(--border-hairline); }
+.pf-collection__head { align-items: end; }
+.pf-collection__code { margin: 0 0 6px; color: var(--text-muted); font: 500 10px/1.3 var(--ui-mono, ui-monospace, monospace); letter-spacing: .14em; text-transform: uppercase; }
+.pf-grid a { border: 1px solid transparent; transition: border-color .2s ease; }
+.pf-grid a:is(:hover, :focus-visible) { border-color: var(--accent-primary); }
+.pf-tile__number { border-radius: 0; background: rgb(12 14 12 / 78%); font-family: var(--ui-mono, ui-monospace, monospace); }
+@media (max-width: 700px) {
+  .pf-mast { align-items: start; }
+  .pf-mast__specs { width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pf-mast__specs > div { padding-inline: 9px; }
+  .pf-mast__specs > div:first-child { padding-inline-start: 0; }
+  .pf-mast__specs dd { white-space: normal; }
+}
+@media (max-width: 460px) {
+  .pf-mast__specs { grid-template-columns: 1fr; }
+  .pf-mast__specs > div,
+  .pf-mast__specs > div:first-child { border-inline-start: 0; border-top: 1px solid var(--border-hairline); padding: 8px 0; }
+  .pf-mast__specs > div:first-child { border-top: 0; }
+}

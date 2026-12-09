@@ -1,29 +1,21 @@
 .photo-tool {
-  --photo-night: #35435c;
-  --photo-day: #e2e6d9;
-  --photo-gold: #df8e20;
-  --photo-blue: #66a2e4;
-  --photo-gold-wash: #fbefd9;
-  --photo-blue-wash: #e7f2ff;
-}
-
-:where(html[data-theme="dark"]) .photo-tool {
-  --photo-night: #242b3d;
-  --photo-day: #9da68f;
-  --photo-gold: #f2ad4f;
-  --photo-blue: #81b5f0;
-  --photo-gold-wash: #352d20;
-  --photo-blue-wash: #1c2f42;
-}
-@media (prefers-color-scheme: dark) {
-  :where(html:not([data-theme])) .photo-tool {
-    --photo-night: #242b3d;
-    --photo-day: #9da68f;
-    --photo-gold: #f2ad4f;
-    --photo-blue: #81b5f0;
-    --photo-gold-wash: #352d20;
-    --photo-blue-wash: #1c2f42;
-  }
+  --kt-bg: var(--bg-canvas, #f2f0eb);
+  --kt-panel: var(--bg-surface, #f8f7f4);
+  --kt-subtle: var(--bg-subtle, #e4e1da);
+  --kt-text: var(--text-primary, #1a1a1a);
+  --kt-muted: var(--text-secondary, #4f4d48);
+  --kt-line: var(--border-hairline, #d4d1c8);
+  --kt-control: var(--border-control, #77736b);
+  --kt-accent: var(--accent-primary, #e05a2b);
+  --kt-hover: var(--accent-hover, #b94320);
+  --kt-tint: var(--accent-soft, #f6e4dc);
+  /* Data bands stay distinguishable, but use muted industrial tones. */
+  --photo-night: light-dark(#46443f, #0f1112);
+  --photo-day: light-dark(#d6d2c8, #676660);
+  --photo-gold: light-dark(#a86b1d, #d79a45);
+  --photo-blue: light-dark(#4f7697, #85b1d5);
+  --photo-gold-wash: light-dark(#f4eadb, #332a20);
+  --photo-blue-wash: light-dark(#e5edf4, #1d2a35);
 }
 
 .photo-form { margin-bottom: 14px; }
@@ -133,3 +125,15 @@
   .photo-scrub { grid-template-columns: 1fr; }
   .photo-scrub-value { grid-column: 1; justify-content: start; }
 }
+
+/* Braun hardware treatment: neutral surfaces with restrained time-band colors. */
+.photo-tool :is(.kt-field, .kt-button) { border-radius: 2px; border-color: var(--kt-control); }
+.photo-tool .kt-field { background: var(--kt-bg); }
+.photo-tool .kt-button { box-shadow: 0 1px 0 color-mix(in srgb, var(--text-primary) 12%, transparent); }
+.photo-tool .kt-button:enabled:hover { border-color: var(--kt-hover); color: var(--kt-hover); background: var(--kt-tint); }
+.photo-tool :is(.photo-results, .photo-table) { border-radius: 2px; }
+.photo-tool .photo-results { border-color: var(--kt-line); background: var(--kt-panel); box-shadow: 0 1px 0 color-mix(in srgb, var(--text-primary) 10%, transparent); }
+.photo-tool .photo-track { border-radius: 2px; border-color: var(--kt-control); }
+.photo-tool .photo-cursor { background: var(--text-primary); box-shadow: 0 0 0 1px var(--bg-surface); }
+.photo-tool :is(time, output, .photo-featured dd, .photo-ticks, .photo-scrub-value) { font-family: var(--font-mono, ui-monospace, SFMono-Regular, Consolas, monospace); font-variant-numeric: tabular-nums; }
+.photo-tool .photo-swatch { border-radius: 1px; }

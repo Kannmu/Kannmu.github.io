@@ -1,4 +1,6 @@
 /* Shared by the article and plain-page reading layouts. */
+import { createCopyFeedback } from '../tools/shared/copy-feedback.mjs';
+
 (() => {
   'use strict';
 
@@ -19,21 +21,104 @@
   const cjk = /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef\u3000-\u303f]/;
   let section = 0;
 
-  if (isPost) {
-    for (const element of body.querySelectorAll('p, li, blockquote, dd')) {
-      const text = element.textContent;
-      if (text.trim() && !cjk.test(text)) element.lang = 'en';
+    if (isPost) {
+      for (const element of body.querySelectorAll('p, li, blockquote, dd')) {
+        const text = element.textContent;
+        if (text.trim() && !cjk.test(text)) element.lang = 'en';
+      }
+      for (const table of body.querySelectorAll('table:not(.rouge-table)')) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'rd-tablewrap';
+        wrapper.tabIndex = 0;
+        wrapper.setAttribute('role', 'region');
+        wrapper.setAttribute('aria-label', zh ? '可滚动表格' : 'Scrollable table');
+        table.before(wrapper);
+        wrapper.append(table);
+      }
+      enhanceCodeBlocks();
     }
-    for (const table of body.querySelectorAll('table:not(.rouge-table)')) {
-      const wrapper = document.createElement('div');
-      wrapper.className = 'rd-tablewrap';
-      wrapper.tabIndex = 0;
-      wrapper.setAttribute('role', 'region');
-      wrapper.setAttribute('aria-label', zh ? '可滚动表格' : 'Scrollable table');
-      table.before(wrapper);
-      wrapper.append(table);
+
+    function enhanceCodeBlocks() {
+      const candidates = [...body.querySelectorAll('div.highlighter-rouge, pre')];
+      const blocks = [];
+      const seen = new Set();
+      for (const candidate of candidates) {
+        if (candidate.matches('pre') && candidate.closest('div.highlighter-rouge')) continue;
+        const block = candidate;
+        const pre = block.matches('pre') ? block : block.querySelector('td.rouge-code pre, .rouge-code pre, pre');
+        if (!pre || seen.has(block)) continue;
+        seen.add(block);
+        blocks.push({ block, pre });
+      }
+      if (!blocks.length) return;
+
+      const feedback = document.createElement('div');
+      feedback.className = 'rd-code-feedback';
+      const status = document.createElement('span');
+      status.className = 'rd-code-feedback__status';
+      status.setAttribute('role', 'status');
+      status.setAttribute('aria-live', 'polite');
+      const reveal = document.createElement('div');
+      reveal.className = 'rd-code-feedback__manual';
+      reveal.hidden = true;
+      const field = document.createElement('input');
+      field.className = 'rd-code-feedback__field';
+      field.type = 'text';
+      field.readOnly = true;
+      field.setAttribute('aria-label', zh ? '代码文本' : 'Code text');
+      reveal.append(field);
+      feedback.append(status, reveal);
+      body.append(feedback);
+
+      const copyFeedback = createCopyFeedback({
+        status,
+        field,
+        reveal,
+        copied: zh ? '代码已复制。' : 'Code copied.',
+        manual: zh ? '请选择并复制代码。' : 'Select and copy the code.',
+        clearAfter: 3200,
+      });
+
+      for (const { block, pre } of blocks) {
+        if (block.classList.contains('rd-code-block')) continue;
+        block.classList.add('rd-code-block');
+        const code = pre.querySelector('code') || pre;
+        const language = codeLanguage(block, pre, code);
+        block.dataset.codeLanguage = language;
+        const bar = document.createElement('div');
+        bar.className = 'rd-code__bar';
+        const label = document.createElement('span');
+        label.className = 'rd-code__language';
+        label.textContent = language;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'rd-code__copy';
+        button.textContent = zh ? '复制' : 'Copy';
+        button.setAttribute('aria-label', zh ? '复制代码' : 'Copy code');
+        button.title = zh ? '复制代码' : 'Copy code';
+        bar.append(label, button);
+        const inner = block.matches('pre') ? block : block.querySelector(':scope > .highlight');
+        (inner || pre).before(bar);
+        button.addEventListener('click', () => {
+          const source = pre.querySelector('.rouge-code pre') || code;
+          const value = source.textContent.replace(/^\n/, '').replace(/\n\s*$/, '');
+          copyFeedback.copy(value, { button, updateTitle: true });
+        });
+      }
     }
-  }
+
+    function codeLanguage(block, pre, code) {
+      const classes = [...block.classList, ...pre.classList, ...code.classList];
+      const raw = classes.find(name => /^(?:language|lang)-/.test(name))?.replace(/^(?:language|lang)-/, '').toLowerCase();
+      const labels = {
+        bash: 'BASH', sh: 'SHELL', shell: 'SHELL', ps1: 'POWERSHELL', powershell: 'POWERSHELL',
+        py: 'PYTHON', python: 'PYTHON', js: 'JAVASCRIPT', javascript: 'JAVASCRIPT', mjs: 'JAVASCRIPT',
+        ts: 'TYPESCRIPT', typescript: 'TYPESCRIPT', html: 'HTML', xml: 'XML', css: 'CSS',
+        glsl: 'GLSL', cs: 'C#', cpp: 'C++', c: 'C', java: 'JAVA', json: 'JSON',
+        yaml: 'YAML', yml: 'YAML', sql: 'SQL', md: 'MARKDOWN', markdown: 'MARKDOWN',
+      };
+      return labels[raw] || (raw ? raw.toUpperCase() : (zh ? '代码' : 'CODE'));
+    }
 
   body.querySelectorAll('h2, h3').forEach((heading, index) => {
     const label = heading.textContent.trim();

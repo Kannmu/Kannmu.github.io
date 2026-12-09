@@ -1,8 +1,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 {% include site-theme.html %}
-<meta name="theme-color" content="#F2F1EB" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#131714" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F2F0EB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151617" media="(prefers-color-scheme: dark)">
 {% include site-verification.html %}
 {% include seo-head.html %}
 {% include ads.html %}
@@ -46,5 +46,5 @@
   <link rel="stylesheet" href="{{ '/assets/space/css/post-contents.css' | relative_url }}?v={{ site.asset_versions.post_contents_css }}">
   {% endunless %}{% endif %}
   <template id="rd-heading-icon">{% include ui-icon.html name='link' %}</template>
-  <script defer src="{{ '/js/article-reader.js' | relative_url }}?v={{ site.asset_versions.article_reader_js }}"></script>
+  <script type="module" defer src="{{ '/js/article-reader.js' | relative_url }}?v={{ site.asset_versions.article_reader_js }}"></script>
 {% endif %}

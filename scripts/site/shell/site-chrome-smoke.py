@@ -12,9 +12,9 @@ STYLE = '''el => {
   return [style.fontFamily, style.fontSize, style.fontWeight, style.letterSpacing,
           style.borderRadius, el.getBoundingClientRect().height];
 }'''
-ROUTES = dict(zip(('/', '/about/', '/archive/', '/tools/', '/games/', '/gyms/', '/portfolio/'),
-                  ('Home', 'About', 'Articles', 'Tools', 'Games', 'Gyms', 'Photography')))
-ZH_LABELS = ('首页', '关于', '文章', '工具', '游戏', '训练场', '摄影')
+ROUTES = dict(zip(('/', '/tools/', '/games/', '/gyms/', '/archive/', '/portfolio/', '/about/'),
+                  ('Home', 'Tools', 'Games', 'Gyms', 'Articles', 'Photography', 'About')))
+ZH_LABELS = ('首页', '工具', '游戏', '训练场', '文章', '摄影', '关于')
 
 
 def breakpoint_focus(page):
@@ -222,16 +222,40 @@ def expanded_search_and_feeds(base, browser):
     assert sorted(photography_rows) == [('/portfolio/', 'en'), ('/zh/portfolio/', 'zh-CN')], photography_rows
     legacy_rows = [row['url'] for row in rows if re.match(r'^(?:/zh)?/portfolio/#', row['url'])]
     assert not legacy_rows, f'Obsolete portfolio anchors are still indexed: {legacy_rows}'
+    tool_catalog = context.request.get(base + '/tools/catalog.json').json()
+    game_catalog = context.request.get(base + '/games/catalog.json').json()
+    gym_catalog = context.request.get(base + '/gyms/catalog.json').json()
+    feature_urls = {
+        'tools': {url for entry in tool_catalog['tools'] for url in (entry['url'], *entry['localized_urls'].values())},
+        'games': {url for entry in game_catalog['games'] for url in (entry['url'], *entry['localized_urls'].values())},
+        'gyms': {url for entry in gym_catalog['gyms'] for url in (entry['url'], *entry['localized_urls'].values())},
+    }
     for prefix, cases in terms.items():
         page.goto(base + prefix + '/')
-        recent = page.locator('#recent-tools .note-card')
-        expect(recent).to_have_count(6)
-        for card in recent.all():
-            row = tool_rows[card.get_attribute('href')]
-            expect(card.locator('h3')).to_have_text(row['title'])
-            if row['has_translation']:
-                assert row['lang'] == ('zh-CN' if prefix else 'en')
-                assert card.get_attribute('lang') in (None, row['lang']), row['url']
+        modules = page.locator('.home-console__module')
+        expect(modules).to_have_count(4)
+        expect(page.locator('.home-console__module-index')).to_have_text(['01', '02', '03', '04'])
+        for module, path in zip(modules.all(), ('/tools/', '/games/', '/gyms/', '/archive/')):
+            expect(module).to_have_attribute('href', prefix + path)
+            expect(module.locator('.home-console__module-count')).to_have_text(re.compile(r'^\\d+$'))
+        expect(page.locator('.hero__media, .hero__actions')).to_have_count(0)
+        recent = page.locator('#recent-posts .note-grid--index .note-card')
+        expect(recent).to_have_count(4)
+        for article in recent.all():
+            expect(article.locator('time[datetime]')).to_have_count(1)
+            expect(article.locator('h3')).to_be_visible()
+            expect(article.locator('p')).to_have_count(0)
+        for section, kind in (('#recent-tools', 'tools'), ('#home-games', 'games'), ('#home-gyms', 'gyms')):
+            features = page.locator(section + ' .home-feature')
+            assert features.count() > 0, (prefix, section)
+            for feature in features.all():
+                assert urlsplit(feature.get_attribute('href')).path in feature_urls[kind], (prefix, section, feature.get_attribute('href'))
+                image = feature.locator('img')
+                alt = image.get_attribute('alt')
+                assert alt and alt.strip(), (prefix, section)
+                assert image.get_attribute('width') and image.get_attribute('height'), (prefix, section)
+                assert urlsplit(image.get_attribute('src')).path.endswith('.webp'), (prefix, section)
+                assert image.evaluate('img => img.complete && img.naturalWidth > 0 && img.naturalHeight > 0'), (prefix, section)
         page.locator('#searchOpen').click()
         for query, label, href in cases:
             page.locator('#search-input').fill(query)
@@ -539,7 +563,7 @@ def theme_preferences(base, browser):
     first.locator('#themeToggle').press('Enter')
     check_theme(first, 'dark', 'dark')
     check_theme(second, 'dark', 'dark')
-    expect(second.locator('.toolbox-card').first).to_have_css('background-color', 'rgb(26, 32, 27)')
+    expect(second.locator('.toolbox-card').first).to_have_css('background-color', 'rgb(29, 31, 33)')
     first.emulate_media(color_scheme='dark')
     check_theme(first, 'dark', 'dark')
     first.emulate_media(color_scheme='light')
@@ -578,9 +602,9 @@ def theme_preferences(base, browser):
     page.goto(base + '/zh/tools/')
     expect(page.locator('#themeToggle')).to_be_hidden()
     expect(page.locator('html')).to_have_css('color-scheme', 'dark')
-    expect(page.locator('body')).to_have_css('background-color', 'rgb(19, 23, 20)')
-    expect(page.locator('#siteHeader')).to_have_css('background-color', 'rgb(26, 32, 27)')
-    expect(page.locator('.toolbox-card').first).to_have_css('background-color', 'rgb(26, 32, 27)')
+    expect(page.locator('body')).to_have_css('background-color', 'rgb(21, 22, 23)')
+    expect(page.locator('#siteHeader')).to_have_css('background-color', 'rgb(29, 31, 33)')
+    expect(page.locator('.toolbox-card').first).to_have_css('background-color', 'rgb(29, 31, 33)')
     plain.close()
 
 
@@ -617,6 +641,12 @@ def games_and_tool_themes(base, browser):
     context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
     page = context.new_page()
     second = context.new_page()
+    feature_urls = {
+        'games': {url for entry in context.request.get(base + '/games/catalog.json').json()['games']
+                  for url in (entry['url'], *entry['localized_urls'].values())},
+        'gyms': {url for entry in context.request.get(base + '/gyms/catalog.json').json()['gyms']
+                 for url in (entry['url'], *entry['localized_urls'].values())},
+    }
     for prefix, suffix in (('', ''), ('/zh', 'zh/')):
         for game in ('infinite-castle', 'strata-courts'):
             route = f'/games/{game}/{suffix}guide/'
@@ -629,24 +659,32 @@ def games_and_tool_themes(base, browser):
             expect(page).to_have_url(base + prefix + '/games/')
         page.goto(base + prefix + '/')
         games = page.locator('#home-games')
-        expect(games.locator('h2')).to_have_text('浏览器游戏' if prefix else 'Browser games')
-        for game in ('infinite-castle', 'strata-courts', 't-sim', 'undercover-pair-lab'):
-            directory = 'games' if game in ('infinite-castle', 'strata-courts') else 'tools'
-            expect(games.locator(f'a[aria-labelledby="home-game-{game}"]')).to_have_attribute(
-                'href', f'/{directory}/{game}/{suffix}')
-        expect(games.locator('.link-arrow')).to_have_attribute('href', prefix + '/games/')
-        expect(page.locator('.hero__actions a[href$="/games/"]')).to_be_visible()
+        expect(games.locator('h2')).to_have_text('精选游戏' if prefix else 'Featured games')
+        game_features = games.locator('.home-feature')
+        assert game_features.count() > 0
+        for feature in game_features.all():
+            href = feature.get_attribute('href')
+            assert urlsplit(href).path in feature_urls['games'], href
+            expect(feature.locator('img')).to_have_attribute('alt', re.compile(r'\\S'))
+        gyms = page.locator('#home-gyms .home-feature')
+        assert gyms.count() > 0
+        for feature in gyms.all():
+            assert urlsplit(feature.get_attribute('href')).path in feature_urls['gyms'], feature.get_attribute('href')
+        expect(page.locator('.link-arrow').filter(has=page.get_by_text('全部游戏' if prefix else 'All games'))).to_have_attribute('href', prefix + '/games/')
+        modules = page.locator('.home-console__module')
+        expect(modules).to_have_count(4)
+        expect(page.locator('.hero__media, .hero__actions')).to_have_count(0)
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), page.url
 
     page.goto(base + '/tools/')
     page.locator('#themeToggle').click()  # Explicit light, against a dark OS.
     page.locator('.toolbox-open[href="/tools/ai-prices/"]').click()
     expect(page.locator('html')).to_have_css('color-scheme', 'light')
-    expect(page.locator('body')).to_have_css('background-color', 'rgb(242, 241, 235)')
+    expect(page.locator('body')).to_have_css('background-color', 'rgb(242, 240, 235)')
     expect(page.locator('.kt-language')).to_have_attribute('href', re.compile(r'/tools/ai-prices/zh/$'))
     page.locator('.kt-language').click()
     expect(page.locator('html')).to_have_attribute('data-theme', 'light')
-    expect(page.locator('.ap')).to_have_css('--ap-strong', '#114e38')
+    expect(page.locator('.ap')).to_have_css('--ap-strong', '#e05a2b')
     toggle = page.get_by_role('button', name='深色模式')
     expect(toggle).to_have_attribute('aria-pressed', 'false')
     expect(toggle.locator('.icon-moon')).to_be_visible()
@@ -654,9 +692,9 @@ def games_and_tool_themes(base, browser):
     second.goto(base + '/zh/tools/')
     second.locator('#themeToggle').click()  # Follow the system again, including an already-open tool.
     expect(page.locator('html')).to_have_css('color-scheme', 'dark')
-    expect(page.locator('body')).to_have_css('background-color', 'rgb(19, 23, 20)')
-    expect(page.locator('.ap')).to_have_css('--ap-strong', '#a1efd0')
-    expect(page.locator('body')).to_have_css('--kt-error', '#f09a91')
+    expect(page.locator('body')).to_have_css('background-color', 'rgb(21, 22, 23)')
+    expect(page.locator('.ap')).to_have_css('--ap-strong', '#ea683b')
+    expect(page.locator('body')).to_have_css('--kt-error', '#ff9a8e')
     expect(toggle.locator('.icon-sun')).to_be_visible()
     toggle.press('Space')
     expect(toggle).to_have_attribute('aria-pressed', 'false')
@@ -670,7 +708,7 @@ def games_and_tool_themes(base, browser):
     expect(fixed_toggle).to_have_attribute('aria-pressed', 'false')
     fixed_toggle.press('Enter')
     expect(fixed_toggle).to_have_attribute('aria-pressed', 'true')
-    expect(page.locator('.kt-header')).to_have_css('background-color', 'rgb(26, 32, 27)')
+    expect(page.locator('.kt-header')).to_have_css('background-color', 'rgb(29, 31, 33)')
     expect(page.locator('meta[name="color-scheme"]')).to_have_attribute('content', 'normal')
     expect(second.locator('#themeToggle')).to_have_attribute('aria-pressed', 'true')
 
@@ -680,7 +718,7 @@ def games_and_tool_themes(base, browser):
         page.goto(f'{base}/tools/{tool}/zh/')
         expect(page.locator('html')).to_have_css('color-scheme', 'light')
         expect(page.locator('#themeToggle')).to_be_hidden()
-        expect(page.locator('body')).to_have_css('background-color', 'rgb(242, 241, 235)')
+        expect(page.locator('body')).to_have_css('background-color', 'rgb(242, 240, 235)')
     context.close()
 
 

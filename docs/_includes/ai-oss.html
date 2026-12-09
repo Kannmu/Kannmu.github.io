@@ -32,7 +32,7 @@
 
   <div class="oss-toolbar" data-interactive hidden>
     <div class="oss-segments" role="group" aria-label="{{ c.categories }}">
-      {% for topic in topics %}<button type="button" data-topic="{{ topic }}" aria-pressed="{% if topic == 'all' %}true{% else %}false{% endif %}">{{ c[topic] }}</button>{% endfor %}
+      {% for topic in topics %}<button class="kt-button" type="button" data-topic="{{ topic }}" aria-pressed="{% if topic == 'all' %}true{% else %}false{% endif %}">{{ c[topic] }}</button>{% endfor %}
     </div>
     <div class="oss-controls">
       <label class="oss-search">

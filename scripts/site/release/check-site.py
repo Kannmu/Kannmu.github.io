@@ -76,6 +76,8 @@ class Document(HTMLParser):
         self.has_tool_fallback = False
         self._radar_cells = None
         self.recent_sections = {}
+        self.home_modules = []
+        self.legacy_home_hero = False
         self.directory_groups = []
         self.directory_anchors = []
         self.directory_shelves = {}
@@ -85,6 +87,11 @@ class Document(HTMLParser):
         self._directory_shelf = None
         self._directory_card = None
         self._recent_section = None
+        self._recent_card = None
+        self._recent_heading = False
+        self._home_module = None
+        self._home_module_field = None
+        self._home_feature = None
         html = filename.read_text(encoding="utf-8")
         require(not re.search(r"<{7,}\s+HEAD\b|>{7,}\s+[0-9a-f]{7,64}\b", unescape(html)),
                 f"Published Git conflict markers in {filename.relative_to(ROOT)}")
@@ -139,6 +146,8 @@ class Document(HTMLParser):
                 self.sprite_icons.add(href.fragment)
         elif tag == "time" and attr.get("datetime"):
             self.times.add(attr["datetime"])
+            if self._recent_card is not None:
+                self._recent_card["date"] = attr["datetime"]
         elif tag == "tr" and "data-radar-row" in attr:
             self._radar_cells = []
             self.radar_rows.append((attr["data-radar-row"], self._radar_cells))
@@ -149,6 +158,8 @@ class Document(HTMLParser):
         if attr.get('data-tool-entry'):
             self.app_entries.add(attr['data-tool-entry'])
         classes = attr.get("class", "").split()
+        if "hero__media" in classes or "hero__actions" in classes:
+            self.legacy_home_hero = True
         if tag == "header" and attr.get("id") == "siteHeader":
             self.shells.add("site")
         if tag == "header" and "kt-header" in classes:
@@ -161,8 +172,8 @@ class Document(HTMLParser):
             self.tool_locale_options.add((attr.get("hreflang"), attr.get("href")))
 
         if tag == "section":
-            if attr.get("id") in ("recent-posts", "recent-tools"):
-                self._recent_section = self.recent_sections[attr["id"]] = {"classes": classes, "cards": []}
+            if attr.get("id") in ("recent-posts", "recent-tools", "home-games", "home-gyms"):
+                self._recent_section = self.recent_sections[attr["id"]] = {"classes": classes, "cards": [], "features": []}
             if "data-group" in attr:
                 self._directory_group = attr["data-group"]
                 self.directory_groups.append(self._directory_group)
@@ -188,15 +199,38 @@ class Document(HTMLParser):
             }
         if tag == "time" and "toolbox-updated" in classes:
             self.directory_cards[self._directory_card]["updated_at"] = attr.get("datetime")
+        if tag == "a" and "home-console__module" in classes:
+            self._home_module = {"href": attr.get("href"), "index": "", "count": ""}
+            self.home_modules.append(self._home_module)
+        elif tag == "span" and self._home_module is not None:
+            if "home-console__module-index" in classes:
+                self._home_module_field = "index"
+            elif "home-console__module-count" in classes:
+                self._home_module_field = "count"
+        if tag == "a" and "home-feature" in classes:
+            self._home_feature = {"href": attr.get("href"), "image": None}
+            if self._recent_section is not None:
+                self._recent_section["features"].append(self._home_feature)
+        if self._home_feature is not None and tag == "img":
+            self._home_feature["image"] = {
+                "src": attr.get("src"), "alt": attr.get("alt", ""),
+                "width": attr.get("width"), "height": attr.get("height"),
+            }
         if self._recent_section is not None:
             if tag == "h2":
                 self._recent_section["heading"] = classes
             elif "note-grid" in classes:
                 self._recent_section["grid"] = True
             elif tag == "a" and "note-card" in classes:
-                self._recent_section["cards"].append(attr.get("href"))
+                self._recent_card = {"href": attr.get("href"), "date": None, "title": "", "paragraphs": 0}
+                self._recent_section["cards"].append(self._recent_card)
             elif tag == "a" and "link-arrow" in classes:
                 self._recent_section["directory"] = attr.get("href")
+        if self._recent_card is not None:
+            if tag == "h3":
+                self._recent_heading = True
+            elif tag == "p":
+                self._recent_card["paragraphs"] += 1
 
     def handle_endtag(self, tag):
         if tag == "tbody":
@@ -211,12 +245,24 @@ class Document(HTMLParser):
             self._recent_section = None
         elif tag == "li":
             self._directory_card = None
+        elif tag == "span":
+            self._home_module_field = None
+        elif tag == "h3":
+            self._recent_heading = False
+        elif tag == "a":
+            self._home_module = None
+            self._home_feature = None
+            self._recent_card = None
 
     def handle_data(self, data):
         if self.in_title:
             self.title += data
         if self._radar_cells is not None and data.strip():
             self.radar_has_text = True
+        if self._home_module is not None and self._home_module_field:
+            self._home_module[self._home_module_field] += data.strip()
+        if self._recent_heading and self._recent_card is not None:
+            self._recent_card["title"] += data
 
 
 @lru_cache(maxsize=None)
@@ -442,23 +488,62 @@ def check_home_and_catalog(catalog, locs):
     require(all(ORIGIN + path in locs for path in (
         "/tools/umh-demo/", "/tools/umh-display/",
     )), "Standalone Interaction Lab pages fell out of the site sitemap")
+    games = json.loads(resource_text(GAMES_CATALOG_URL))
+    gyms = json.loads(resource_text(GYMS_CATALOG_URL))
+    search_index = json.loads(resource_text(ORIGIN + "/search.json"))
+    article_count = len({row["note"] for row in search_index if row.get("type") == "article"})
     for lang, home_path in (("en", "/"), ("zh-CN", "/zh/")):
         home_url = ORIGIN + home_path
-        directory_url = catalog["directories"][lang]
-        home, directory = document(home_url), document(directory_url)
+        home, directory = document(home_url), document(catalog["directories"][lang])
         if directory:
-            check_directory_outline(catalog, directory, directory_url)
-        if home:
-            posts = home.recent_sections.get("recent-posts", {})
-            recent = home.recent_sections.get("recent-tools", {})
-            require(recent.get("heading") == posts.get("heading") == ["sec-title"]
-                    and recent.get("classes") == posts.get("classes") and posts.get("grid") and recent.get("grid"),
-                    f"Recent tools does not match the Recent posts layout: {home_url}")
-            require(urljoin(home_url, recent.get("directory", "")) == directory_url,
-                    f"No localized All tools link in recent tools: {home_url}")
-            expected = [tool["localized_urls"].get(lang, tool["url"]) for tool in tools[-6:][::-1]]
-            require([urljoin(home_url, link) for link in recent.get("cards", [])] == expected,
-                    f"Recent tools are missing, out of order, or not localized: {home_url}")
+            check_directory_outline(catalog, directory, catalog["directories"][lang])
+        if not home:
+            continue
+        require(not home.legacy_home_hero, f"The old large home hero remains: {home_url}")
+        expected_modules = [
+            ("01", catalog["directories"][lang], len(tools)),
+            ("02", games["directories"][lang], len(games["games"])),
+            ("03", gyms["directories"][lang], len(gyms["gyms"])),
+            ("04", ORIGIN + ("/archive/" if lang == "en" else "/zh/archive/"), article_count),
+        ]
+        require(len(home.home_modules) == 4, f"Home must expose exactly four numbered entry modules: {home_url}")
+        actual_modules = [(row["index"], urljoin(home_url, row["href"] or ""), row["count"]) for row in home.home_modules]
+        require(actual_modules == [(index, url, str(count)) for index, url, count in expected_modules],
+                f"Home module numbers, counts, or localized destinations are incorrect: {home_url}")
+
+        posts = home.recent_sections.get("recent-posts", {})
+        recent = posts.get("cards", [])
+        require(len(recent) == 4, f"Home must show four recent article index rows: {home_url}")
+        for row in recent:
+            url = urljoin(home_url, row["href"] or "")
+            try:
+                dt.date.fromisoformat(row["date"] or "")
+                valid_date = True
+            except ValueError:
+                valid_date = False
+            require(valid_date and bool(row["title"].strip()) and row["paragraphs"] == 0
+                    and output(url).is_file(),
+                    f"Home recent article is missing its date/title, includes a long excerpt, or is unreachable: {url}")
+
+        feature_catalogs = {
+            "recent-tools": {urlsplit(url).path for entry in tools for url in (entry["url"], *entry["localized_urls"].values())},
+            "home-games": {urlsplit(url).path for entry in games["games"] for url in (entry["url"], *entry["localized_urls"].values())},
+            "home-gyms": {urlsplit(url).path for entry in gyms["gyms"] for url in (entry["url"], *entry["localized_urls"].values())},
+        }
+        for section_id, allowed in feature_catalogs.items():
+            features = home.recent_sections.get(section_id, {}).get("features", [])
+            require(bool(features), f"Home is missing its featured {section_id} cover links: {home_url}")
+            for feature in features:
+                target = urljoin(home_url, feature["href"] or "")
+                image = feature["image"] or {}
+                image_url = urljoin(home_url, image.get("src") or "")
+                try:
+                    valid_size = int(image.get("width", 0)) > 0 and int(image.get("height", 0)) > 0
+                except ValueError:
+                    valid_size = False
+                require(urlsplit(target).path in allowed and output(target).is_file()
+                        and bool(image.get("alt", "").strip()) and valid_size and output(image_url).is_file(),
+                        f"Invalid or broken featured cover entry: {target} ({home_url})")
 
 def check_games_catalog(locs):
     games = json.loads(resource_text(GAMES_CATALOG_URL))
@@ -649,6 +734,8 @@ def check_versioned_assets():
     journals = ('/tools/oa-journal-finder/app.mjs', '/tools/journal-apc-compare/app.mjs',
                 '/tools/shared/journal-identity.mjs', '/tools/shared/research-pager.mjs')
     groups = {path: journals for path in journals[:2]}
+    groups['/js/site-search.js'] = (
+        '/js/site-search.js', '/js/article-search.mjs', '/tools/shared/ui-controls.mjs', '/tools/shared/ui-sound.mjs')
     for path in ('/tools/camera-prices/app.js', '/tools/reading-friction/app.mjs', '/tools/seu-charging/app.mjs'):
         groups[path] = (path, '/tools/shared/copy-feedback.mjs')
     groups['/tools/camera-prices/app.js'] += ('/tools/shared/csv-export.mjs', '/js/fetch-json.mjs')

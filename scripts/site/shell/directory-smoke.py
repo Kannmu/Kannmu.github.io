@@ -23,18 +23,65 @@ def check_directory_covers(page, minimum_width=260):
       return image?.complete && image.naturalWidth === 960 && image.naturalHeight === 540;
     }""")
     bounds = cover.bounding_box()
-    assert bounds['width'] >= minimum_width and abs(bounds['width'] / bounds['height'] - 16 / 9) < .02, bounds
+    assert bounds['width'] >= minimum_width and abs(bounds['width'] / bounds['height'] - 16 / 10) < .02, bounds
     assert cover.evaluate("image => getComputedStyle(image).objectFit") == "cover"
 
 
 def check_shared_icons(page):
     directory = page.locator('[data-toolbox]')
     expect(directory.locator('svg:not(.ui-icon[aria-hidden="true"][focusable="false"])')).to_have_count(0)
-    card_icon = directory.locator('.toolbox-card:visible .toolbox-open svg').first
-    expect(card_icon).to_be_visible()
-    expect(card_icon.locator('use')).to_have_attribute('href', re.compile(r'/tools/shared/icons\.svg\?v=\d+#arrow-up-right$'))
-    page.wait_for_function("document.querySelector('.toolbox-open svg use').getBBox().width > 0")
+    card = directory.locator('.toolbox-card:visible').first
+    expect(card.locator('.toolbox-open')).to_be_visible()
+    expect(card.locator('.toolbox-favorite')).to_be_visible()
+    favorite_bounds = card.locator('.toolbox-favorite').bounding_box()
+    assert favorite_bounds['width'] >= 40 and favorite_bounds['height'] >= 40, favorite_bounds
+    expect(card.locator('.toolbox-cover')).to_be_visible()
+    expect(card.locator('.toolbox-mark')).to_be_hidden()
+    expect(card.locator('p')).to_be_hidden()
     check_directory_covers(page)
+
+
+def check_directory_favorites(page, section, entry_id):
+    directory = page.locator('[data-toolbox]')
+    panel = directory.locator('[data-directory-favorites]')
+    expect(panel).to_be_visible()
+    assert panel.evaluate("element => element.parentElement.classList.contains('toolbox-control-rail')"), "Favorites must live in the compact control rail"
+    empty = panel.locator('[data-favorite-empty]')
+    expect(empty).to_be_hidden()
+    expect(panel.locator('[data-favorite-list]')).to_be_hidden()
+    card = page.locator(f'#tool-{entry_id}')
+    favorite = card.locator('[data-directory-favorite]')
+    filter_toggle = directory.locator('[data-favorites-only]')
+    page.evaluate("localStorage.removeItem('kannmu-directory-favorites')")
+    page.reload(wait_until='domcontentloaded')
+    card = page.locator(f'#tool-{entry_id}')
+    favorite = card.locator('[data-directory-favorite]')
+    filter_toggle = directory.locator('[data-favorites-only]')
+    expect(favorite).to_have_attribute('aria-pressed', 'false')
+    favorite.click()
+    expect(favorite).to_have_attribute('aria-pressed', 'true')
+    expect(panel.locator('[data-favorite-count]')).to_have_text('1')
+    stored = page.evaluate("JSON.parse(localStorage.getItem('kannmu-directory-favorites'))")
+    assert f'{section}:{entry_id}' in stored, stored
+    page.reload(wait_until='domcontentloaded')
+    card = page.locator(f'#tool-{entry_id}')
+    favorite = card.locator('[data-directory-favorite]')
+    filter_toggle = directory.locator('[data-favorites-only]')
+    expect(favorite).to_have_attribute('aria-pressed', 'true')
+    expect(directory.locator('[data-favorite-count]')).to_have_text('1')
+    filter_label = directory.locator('label[for="toolbox-favorites-only"]')
+    filter_label.click()
+    expect(filter_toggle).to_be_checked()
+    expect(directory.locator('[data-tool-card]:visible')).to_have_count(1)
+    expect(card).to_be_visible()
+    filter_label.click()
+    expect(filter_toggle).not_to_be_checked()
+    expect(directory.locator('[data-tool-card]:visible')).to_have_count(directory.locator('[data-tool-card]').count())
+    favorite.click()
+    expect(favorite).to_have_attribute('aria-pressed', 'false')
+    expect(directory.locator('[data-favorite-count]')).to_have_text('0')
+    remaining = page.evaluate("JSON.parse(localStorage.getItem('kannmu-directory-favorites'))")
+    assert f'{section}:{entry_id}' not in remaining, remaining
 
 
 def check_footer(page, names, column_counts):
@@ -181,17 +228,15 @@ def check_games(base, desktop, mobile, static):
 
     mobile.goto(f"{base}/zh/games/", wait_until="domcontentloaded")
     expect(mobile.get_by_role("heading", name="浏览器小游戏")).to_be_visible()
-    check_directory_covers(mobile)
-    toc_toggle = mobile.locator(".toolbox-sidebar > summary")
-    expect(mobile.locator('.toolbox-sidebar')).not_to_have_attribute("open", "")
-    toc_toggle.tap()
+    check_directory_covers(mobile, minimum_width=140)
     toc = mobile.get_by_role("navigation", name="分类目录")
-    trading_branch = toc.locator('button[aria-controls="branch-simulation"]')
-    if trading_branch.get_attribute("aria-expanded") == "false":
-        trading_branch.tap()
-    toc.get_by_role("link", name="交易模拟").tap()
-    expect(mobile).to_have_url(f"{base}/zh/games/#sp-games-simulation--trading")
-    expect(mobile.locator('.toolbox-sidebar')).not_to_have_attribute("open", "")
+    expect(toc).to_be_visible()
+    assert toc.evaluate("nav => nav.scrollWidth > nav.clientWidth"), "Mobile category facets must scroll horizontally"
+    simulation = toc.get_by_role("link", name="模拟游戏", exact=True)
+    assert simulation.bounding_box()["height"] >= 40
+    simulation.tap()
+    expect(mobile).to_have_url(f"{base}/zh/games/#sp-games-simulation")
+    expect(toc.locator("[aria-current]")).to_have_attribute("href", "#sp-games-simulation")
     assert mobile.evaluate("document.documentElement.scrollWidth === innerWidth")
     search_zh = mobile.get_by_role("searchbox", name="搜索全部游戏")
     search_zh.fill("交易模拟")
@@ -260,6 +305,7 @@ def main():
         check_jumps(desktop, ("Back to top", "Jump to bottom"), lambda link: link.press("Enter"))
         catalog = desktop.request.get(f"{base}/tools/catalog.json").json()
         expect(desktop.locator("[data-tool-card]:visible")).to_have_count(len(catalog['tools']))
+        check_directory_favorites(desktop, "tools", catalog["tools"][0]["id"])
         merger = desktop.locator("#tool-text-file-merger").get_by_role("link", name="Text File Merger", exact=True)
         expect(merger).to_have_attribute("href", "/tools/text-file-merger/")
         culling = desktop.locator("#tool-kannmu-culling").get_by_role("link", name="Kannmu Culling", exact=True)
@@ -270,7 +316,10 @@ def main():
         ai = desktop.locator("#sp-tools-data")
         expect(ai).to_be_in_viewport()
         expect(toc.locator("[aria-current]")).to_have_attribute("href", "#sp-tools-data")
-        assert toc.bounding_box()["y"] < 140, "The desktop table of contents did not stick"
+        toc_bounds = toc.bounding_box()
+        main_bounds = desktop.locator("[data-toolbox]").bounding_box()
+        assert toc_bounds["x"] <= main_bounds["x"] + 2 and toc_bounds["width"] >= main_bounds["width"] * .9, (toc_bounds, main_bounds)
+        assert desktop.locator("[data-tool-card]:visible").count() == ai.locator("[data-tool-card]").count(), "Selecting a category facet must filter to that category"
 
         # The overflow being exercised belongs to the category whose hash was just selected.
         more = ai.locator("[data-more]")
@@ -359,30 +408,29 @@ def main():
           const icon = document.querySelector(`#sp-tools-${group} .toolbox-group-icon use`);
           return icon?.getBBox().width > 0 && icon.getBBox().height > 0;
         })""")
-        toggle = mobile.locator(".toolbox-sidebar > summary")
+        categories = mobile.get_by_role('navigation', name="分类目录")
         search_zh = mobile.get_by_role("searchbox", name="搜索全部工具")
         expect(search_zh).to_be_visible()
-        assert search_zh.bounding_box()["y"] < toggle.bounding_box()["y"]
-        assert toggle.bounding_box()["height"] >= 44
-        categories = mobile.locator('.toolbox-sidebar')
-        expect(categories).not_to_have_attribute("open", "")
-        toggle.tap()
-        nav_zh = mobile.get_by_role("navigation", name="分类目录")
-        nav_zh.get_by_role("button", name="“学术与出版”的子分类").tap()
-        nav_zh.get_by_role("link", name="会议与论文集").tap()
-        expect(categories).not_to_have_attribute("open", "")
-        assert mobile.url.endswith("#sp-tools-research--conferences")
+        expect(categories).to_be_visible()
+        assert categories.evaluate("nav => nav.scrollWidth > nav.clientWidth"), "Mobile categories must remain available in a horizontal facet strip"
+        categories.get_by_role("link", name="学术与出版").tap()
+        expect(mobile).to_have_url(f"{base}/zh/tools/#sp-tools-research")
+        expect(categories.locator("[aria-current]")).to_have_attribute("href", "#sp-tools-research")
+        conference = categories.get_by_role("link", name="会议与论文集")
+        expect(conference).to_be_visible()
+        assert conference.bounding_box()["height"] >= 40
+        conference.tap()
+        expect(mobile).to_have_url(f"{base}/zh/tools/#sp-tools-research--conferences")
         expect(mobile.locator("#sp-tools-research--conferences")).to_be_in_viewport()
         assert mobile.evaluate("document.documentElement.scrollWidth === innerWidth")
-        toggle.tap()
         search_zh.evaluate("""input => {
           input.value = 'ＡＩ订阅';
           input.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
         }""")
-        expect(categories).to_have_attribute("open", "")
+        expect(categories).to_be_visible()
         assert not urlsplit(mobile.url).query
         search_zh.dispatch_event("compositionend")
-        expect(categories).not_to_have_attribute("open", "")
+        expect(categories).to_be_visible()
         expect(mobile.locator("#tool-ai-prices")).to_be_visible()
         assert not urlsplit(mobile.url).fragment
         search_zh.fill("照片排版")
@@ -393,10 +441,9 @@ def main():
         expect(merger_zh).to_have_attribute("href", "/tools/text-file-merger/zh/")
         search_zh.fill("不存在的工具987654321")
         expect(mobile.get_by_role("status")).to_have_text("没有找到工具")
-        expect(toggle).to_be_visible()
         mobile.get_by_role("button", name="查看全部工具").tap()
         expect(search_zh).to_be_focused()
-        expect(categories).not_to_have_attribute("open", "")
+        expect(categories).to_be_visible()
         search_zh.fill("photo")
         expect(mobile).to_have_url(f"{base}/zh/tools/?q=photo")
         check_jumps(mobile, ("回到顶部", "跳到底部"), lambda link: link.tap())
@@ -406,13 +453,11 @@ def main():
         static.route("**/tools/shared/icons.svg*", lambda route: route.abort())
         static.goto(f"{base}/tools/", wait_until="domcontentloaded")
         expect(static.locator("a.toolbox-open:visible")).to_have_count(len(catalog["tools"]))
-        fallback_summary = static.locator(".toolbox-sidebar > summary")
-        expect(static.locator("#toolbox-query")).to_be_hidden()
-        fallback_summary.press("Enter")
-        static.get_by_role("navigation", name="Categories").get_by_role("link", name="AI Models & Services").press("Enter")
+        categories = static.get_by_role("navigation", name="Categories")
+        expect(categories).to_be_visible()
+        categories.get_by_role("link", name="AI Models & Services").press("Enter")
         expect(static).to_have_url(f"{base}/tools/#sp-tools-data")
         expect(static.locator("#sp-tools-data")).to_be_in_viewport()
-        fallback_summary.press("Space")
         check_footer_clearance(static)
         check_jumps(static, ("Back to top", "Jump to bottom"), lambda link: link.click())
 

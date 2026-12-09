@@ -20,9 +20,8 @@
      ====================================================================== -->
 <section class="about-hero">
   <div class="shell about-hero__inner">
-    <div>
-      <p class="hero__eyebrow" style="margin-bottom:26px">
-        <span class="dot" aria-hidden="true"></span>
+    <div class="about-identity">
+      <p class="about-identity__label">
         <span data-zh>学术主页</span>
         <span data-en>Research profile</span>
       </p>
@@ -32,18 +31,29 @@
         {{ P.name.zh | escape }}
         <span class="about-hero__zh" lang="en">{{ P.name.en | escape }}</span>
         {% else %}
-        Linhan <em>Fan</em>
+        {{ P.name.en | escape }}
         <span class="about-hero__zh">{{ P.handle | escape }}</span>
         {% endif %}
       </h1>
 
-      <p class="about-hero__role">
-        <span data-zh>{{ P.role.zh }}</span>
-        <span data-en>{{ P.role.en }}</span>
-        <br>
-        <span data-zh>{{ P.affiliation.zh }}，导师：<a href="{{ P.advisor.url }}" target="_blank" rel="noopener">{{ P.advisor.zh }}</a></span>
-        <span data-en>{{ P.affiliation.en }}. Advisor: <a href="{{ P.advisor.url }}" target="_blank" rel="noopener">{{ P.advisor.en }}</a></span>
-      </p>
+      <dl class="about-specs">
+        <div>
+          <dt><span data-zh>身份</span><span data-en>Role</span></dt>
+          <dd><span data-zh>{{ P.role.zh | escape }}</span><span data-en>{{ P.role.en | escape }}</span></dd>
+        </div>
+        <div>
+          <dt><span data-zh>院系</span><span data-en>Department</span></dt>
+          <dd><span data-zh>{{ P.affiliation.zh | escape }}</span><span data-en>{{ P.affiliation.en | escape }}</span></dd>
+        </div>
+        <div>
+          <dt><span data-zh>研究方向</span><span data-en>Research</span></dt>
+          <dd><span data-zh>{{ P.tagline.zh | escape }}</span><span data-en>{{ P.tagline.en | escape }}</span></dd>
+        </div>
+        <div>
+          <dt><span data-zh>导师</span><span data-en>Advisor</span></dt>
+          <dd><a href="{{ P.advisor.url }}" target="_blank" rel="noopener"><span data-zh>{{ P.advisor.zh | escape }}</span><span data-en>{{ P.advisor.en | escape }}</span></a></dd>
+        </div>
+      </dl>
     </div>
 
     <figure class="about-portrait">

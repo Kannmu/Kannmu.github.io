@@ -96,8 +96,33 @@ def directory_assets(browser, base):
             expect(page.locator('script[src*="/js/site.js"]')).to_have_count(0)
             expect(page.locator('.site-footer a[target="_blank"][rel~="noreferrer"]')).to_have_count(3)
             if route == '/':
-                expect(page.locator('.hero__media img')).to_have_attribute('loading', 'eager')
-                expect(page.locator('#recent-tools .note-card').first).to_be_visible()
+                modules = page.locator('.home-console__module')
+                expect(modules).to_have_count(4)
+                expect(page.locator('.home-console__module-index')).to_have_text(['01', '02', '03', '04'])
+                for module, path in zip(modules.all(), ('/tools/', '/games/', '/gyms/', '/archive/')):
+                    expect(module).to_have_attribute('href', locale + path)
+                    expect(module.locator('.home-console__module-count')).to_have_text(re.compile(r'^\d+$'))
+                expect(page.locator('.hero__media, .hero__actions')).to_have_count(0)
+
+                articles = page.locator('#recent-posts .note-grid--index .note-card')
+                expect(articles).to_have_count(4)
+                for article in articles.all():
+                    expect(article.locator('time[datetime]')).to_have_count(1)
+                    expect(article.locator('h3')).to_be_visible()
+                    expect(article.locator('p')).to_have_count(0)
+
+                for section, route_prefix in (('#recent-tools', '/tools/'), ('#home-games', '/games/'), ('#home-gyms', '/gyms/')):
+                    features = page.locator(section + ' .home-feature')
+                    assert features.count() > 0, (url, section)
+                    for feature in features.all():
+                        href = feature.get_attribute('href')
+                        assert urlsplit(href).path.startswith(route_prefix), (url, section, href)
+                        image = feature.locator('img')
+                        expect(image).to_have_attribute('alt', re.compile(r'\S'))
+                        expect(image).to_have_attribute('width', re.compile(r'^\d+$'))
+                        expect(image).to_have_attribute('height', re.compile(r'^\d+$'))
+                        image.evaluate('img => img.decode()')
+                        assert image.evaluate('img => img.naturalWidth > 0 && img.naturalHeight > 0'), (url, href)
                 continue
             sheet = page.locator('link[rel="stylesheet"][href*="/tools/shared/directory.css"]')
             expect(sheet).to_have_count(1)

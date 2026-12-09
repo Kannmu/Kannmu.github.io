@@ -449,6 +449,7 @@ def check_controlled_session(page, root):
     page.keyboard.press('Escape')
     session(page, 'title')
     expect(page.locator('#enter')).to_be_enabled()
+    page.locator('.castle-seed > summary').click()
     page.locator('#seed').fill('latest-seed')
     page.locator('#seed').dispatch_event('change')
     assert page.evaluate('castleSmoke.length') == 1, 'overlapping engine initialization on one canvas'

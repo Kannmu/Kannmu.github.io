@@ -1,4 +1,16 @@
-.fx-tool { min-width: 0; }
+.fx-tool {
+  --kt-bg: var(--bg-canvas, #f2f0eb);
+  --kt-panel: var(--bg-surface, #f8f7f4);
+  --kt-subtle: var(--bg-subtle, #e4e1da);
+  --kt-text: var(--text-primary, #1a1a1a);
+  --kt-muted: var(--text-secondary, #4f4d48);
+  --kt-line: var(--border-hairline, #d4d1c8);
+  --kt-control: var(--border-control, #77736b);
+  --kt-accent: var(--accent-primary, #e05a2b);
+  --kt-hover: var(--accent-hover, #b94320);
+  --kt-tint: var(--accent-soft, #f6e4dc);
+  min-width: 0;
+}
 .fx-tool time { font-variant-numeric: tabular-nums; }
 .fx-calculator { border-block-start: 3px solid var(--kt-accent); }
 .fx-fields {
@@ -48,6 +60,18 @@
 .fx-table-value { font-weight: 650; }
 .fx-method p { margin: .375rem 0; }
 .fx-formula { color: var(--kt-accent); font-weight: 650; }
+
+/* Braun hardware treatment: tactile controls and instrument-like readouts. */
+.fx-tool :is(.kt-field, .kt-button) { border-radius: 2px; border-color: var(--kt-control); }
+.fx-tool .kt-field { background: var(--kt-bg); }
+.fx-tool .kt-button { box-shadow: 0 1px 0 color-mix(in srgb, var(--text-primary) 12%, transparent); }
+.fx-tool .kt-button:enabled:hover { border-color: var(--kt-hover); color: var(--kt-hover); background: var(--kt-tint); }
+.fx-tool .fx-calculator { border-block-start: 2px solid var(--kt-accent); box-shadow: 0 1px 0 color-mix(in srgb, var(--text-primary) 10%, transparent); }
+.fx-tool :is(#fx-result, #fx-range, #fx-marker, .fx-track-labels, .fx-formula, .fx-facts dd, table, time) { font-family: var(--font-mono, ui-monospace, SFMono-Regular, Consolas, monospace); font-variant-numeric: tabular-nums; }
+.fx-tool .fx-track { border-radius: 1px; background: var(--kt-subtle); }
+.fx-tool #fx-marker { border-radius: 1px; background: var(--kt-accent); }
+.fx-tool :is(.fx-section, .fx-facts > div) { border-color: var(--kt-line); }
+.fx-tool .fx-sample-table caption { color: var(--kt-muted); }
 
 @media (max-width: 850px) {
   .fx-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }

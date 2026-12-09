@@ -67,3 +67,24 @@
   .research-table th,
   .research-table td { padding-inline: .5rem; }
 }
+
+/* Braun data index: quiet surfaces, precise rules, and compact controls. */
+.research-tool {
+  --research-accent: var(--accent-primary, var(--kt-accent));
+  --research-tint: var(--accent-soft, var(--kt-tint));
+  --research-line: var(--border-hairline, var(--kt-line));
+  font-variant-numeric: tabular-nums;
+}
+.research-heading { border-block-end: 1px solid var(--research-line); padding-block-end: .875rem; }
+.research-controls { border: 1px solid var(--research-line); border-radius: 2px; background: var(--kt-panel); padding: .75rem; }
+.research-controls .kt-field { border-color: var(--border-control, var(--kt-line)); border-radius: 2px; }
+.research-table-wrap { border: 1px solid var(--research-line); background: var(--kt-panel); }
+.research-table thead th { background: var(--research-tint); border-block-end: 1px solid var(--research-line); }
+.research-table tbody tr:hover { background: color-mix(in srgb, var(--research-tint) 55%, var(--kt-panel)); }
+.research-kpis { border-block: 1px solid var(--research-line); padding-block: .5rem; }
+.research-kpis > div + div { border-inline-start: 1px solid var(--research-line); padding-inline-start: 1rem; }
+.research-meta { border-color: var(--research-line); }
+.research-tool details:not(.kt-settings) > summary { cursor: pointer; color: var(--research-accent); }
+.research-settings:not(:has(> form:not([hidden]), > [data-jt-controls]:not([hidden]))) { display: none; }
+.research-settings .research-controls { margin: 0; border: 0; border-block-start: 1px solid var(--research-line); }
+.research-settings [data-jt-status] { margin-inline: .75rem; }

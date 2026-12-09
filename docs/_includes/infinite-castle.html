@@ -8,40 +8,31 @@
     <canvas id="city" tabindex="-1" aria-label="{{ t.canvas | escape }}">{{ t.canvas | escape }}</canvas>
   </div>
 
+  <nav class="castle-nav kt-control-bar" aria-label="{{ t.navigation | escape }}">
+    <a class="castle-action" href="{{ games_path | relative_url }}" aria-label="{{ t.games | escape }}" title="{{ t.games | escape }}">{% include ui-icon.html name='arrow-left' %}</a>
+    <button id="panorama" class="castle-action castle-icon" type="button" aria-label="{{ t.words.pause_view | escape }}" title="{{ t.words.pause_view | escape }}" hidden>
+      {% include ui-icon.html name='pause' class='panorama-pause' %}
+      {% include ui-icon.html name='play' class='panorama-play' %}
+    </button>
+    <a class="castle-action castle-guide" id="manual" href="{{ guide_path }}" data-guide-link aria-label="{{ t.controls | escape }}" title="{{ t.controls | escape }}">{% include ui-icon.html name='book-open' %}</a>
+    {% include locale-switch.html class='castle-action castle-locale' %}
+    <button class="castle-action castle-icon castle-sound" type="button" data-site-sound-toggle aria-pressed="true" aria-label="Sound" title="Sound">{% include ui-icon.html name='volume-2' %}</button>
+    {% include theme-toggle.html lang=page.lang class='castle-action castle-icon' %}
+  </nav>
   <div id="title-screen">
-    <div class="castle-frame" aria-hidden="true"></div>
-    <header class="castle-header">
-      <nav class="castle-nav" aria-label="{{ t.navigation | escape }}">
-        <a class="castle-action castle-brand" href="{{ games_path | relative_url }}">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M12 1.5 22.5 12 12 22.5 1.5 12 12 1.5Z" stroke="currentColor"/><path d="M9 7v10M15.5 7 11 12l4.5 5" stroke="currentColor" stroke-width="1.5"/></svg>
-          <span>{{ t.games | escape }}</span>
-        </a>
-        <div class="castle-links">
-          <button id="panorama" class="castle-action castle-icon" type="button" aria-label="{{ t.words.pause_view | escape }}" title="{{ t.words.pause_view | escape }}" hidden>
-            {% include ui-icon.html name='pause' class='panorama-pause' %}
-            {% include ui-icon.html name='play' class='panorama-play' %}
-          </button>
-          <a class="castle-action castle-guide" id="manual" href="{{ guide_path }}" data-guide-link>
-            {% include ui-icon.html name='book-open' %}<span>{{ t.controls | escape }}</span>
-          </a>
-          {% include locale-switch.html class='castle-action castle-locale' %}
-        </div>
-      </nav>
-    </header>
-
+    <header class="castle-header"><h1 class="castle-name">{{ page.title | escape }}</h1></header>
     <div class="castle-title">
-      <h1 class="castle-name">{{ t.title_lead | escape }}{% if t.title_tail %} <span>{{ t.title_tail | escape }}</span>{% endif %}</h1>
       <form id="seed-form" class="castle-entry" action="{{ page.url | relative_url }}" method="get" aria-label="{{ t.enter | escape }}">
         <button id="enter" type="submit" class="castle-action castle-primary">
           <span>{{ t.enter | escape }}</span>{% include ui-icon.html name='arrow-up-right' %}
         </button>
-        <div class="castle-seed">
-          <label for="seed">{{ t.seed | escape }}</label>
+        <details class="castle-seed">
+          <summary class="castle-action">{{ t.seed | escape }}</summary>
           <div class="castle-seed-row">
-            <input id="seed" name="seed" type="text" dir="auto" maxlength="48" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go">
+            <input id="seed" name="seed" aria-label="{{ t.seed | escape }}" type="text" dir="auto" maxlength="48" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go">
             <button id="shuffle" class="castle-action castle-icon" type="button" aria-label="{{ t.shuffle | escape }}" title="{{ t.shuffle | escape }}">{% include ui-icon.html name='refresh-cw' %}</button>
           </div>
-        </div>
+        </details>
       </form>
       <p id="status" class="castle-status" role="status"></p>
       <noscript><p class="castle-status">{{ t.javascript | escape }}</p></noscript>

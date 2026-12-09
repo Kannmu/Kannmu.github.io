@@ -32,37 +32,44 @@
   data-overview-label="{{ ui.overview | escape }}"
   data-matches-label="{{ common.all_results | escape }}"
   data-more-label="{{ common.more | escape }}"
-  data-less-label="{{ common.fewer | escape }}">
+  data-less-label="{{ common.fewer | escape }}"
+  data-favorites-label="{% if zh %}{count} 项收藏{% else %}{count} favorites{% endif %}"
+  data-favorites-empty-label="{% if zh %}尚未收藏内容{% else %}No favorites yet{% endif %}">
   <header class="toolbox-heading toolbox-directory-heading" id="{{ anchor_prefix }}index" tabindex="-1">
     <h1>{{ ui.title | escape }}</h1>
-    {% if section == 'tools' %}
-    <a class="toolbox-filter" href="{{ datasets | relative_url }}">{% include ui-icon.html name='download' %}{{ common.datasets | escape }}</a>
-    {% endif %}
   </header>
 
   {% if catalog_entries.size > 0 %}
-  <section class="toolbox-favorites" data-directory-favorites
-    data-count-label="{{ common.favorites_count | escape }}"
-    data-remove-label="{{ common.favorite_remove | escape }}"
-    aria-labelledby="directory-favorites-title">
-    <header class="toolbox-favorites-heading">
-      <h2 id="directory-favorites-title">{% include ui-icon.html name='bookmark' %}{{ common.favorites | escape }}</h2>
-      <span class="toolbox-favorites-count" data-favorite-count aria-live="polite" aria-atomic="true">0</span>
-    </header>
-    <p class="toolbox-favorites-empty" data-favorite-empty>{{ common.favorites_empty | escape }}</p>
-    <ul class="toolbox-favorites-list" data-favorite-list role="list"></ul>
-  </section>
   <div class="toolbox-layout">
     <div class="toolbox-toolbar">
-      <form class="toolbox-search" role="search" aria-label="{{ ui.search | escape }}" hidden>
-        <label class="sr-only" for="toolbox-query">{{ ui.search | escape }}</label>
-        {% include ui-icon.html name='search' %}
-        <input id="toolbox-query" name="q" type="search" placeholder="{{ ui.search | escape }}" maxlength="100" autocomplete="off" enterkeyhint="search" aria-controls="toolbox-list">
-        <button type="button" title="{{ common.clear | escape }}" aria-label="{{ common.clear | escape }}" data-clear disabled>{% include ui-icon.html name='x' %}</button>
-      </form>
+      <div class="toolbox-control-rail">
+        <section class="toolbox-favorites" data-directory-favorites
+          data-count-label="{{ common.favorites_count | escape }}"
+          data-remove-label="{{ common.favorite_remove | escape }}"
+          aria-label="{{ common.favorites | escape }}">
+          <label class="toolbox-favorites-filter" for="toolbox-favorites-only">
+            <input id="toolbox-favorites-only" type="checkbox" data-favorites-only aria-controls="toolbox-list">
+            <span class="toolbox-favorites-switch" aria-hidden="true"></span>
+            <span class="toolbox-favorites-label">{% if zh %}仅看收藏{% else %}Favorites only{% endif %}</span>
+            <span class="toolbox-favorites-count" data-favorite-count aria-live="polite" aria-atomic="true">0</span>
+          </label>
+          <p class="toolbox-favorites-empty" data-favorite-empty>{{ common.favorites_empty | escape }}</p>
+          <ul class="toolbox-favorites-list" data-favorite-list role="list"></ul>
+        </section>
+        <form class="toolbox-search" role="search" aria-label="{{ ui.search | escape }}" hidden>
+          <label class="sr-only" for="toolbox-query">{{ ui.search | escape }}</label>
+          {% include ui-icon.html name='search' %}
+          <input id="toolbox-query" name="q" type="search" placeholder="{{ ui.search | escape }}" maxlength="100" autocomplete="off" enterkeyhint="search" aria-controls="toolbox-list">
+          <button type="button" title="{{ common.clear | escape }}" aria-label="{{ common.clear | escape }}" data-clear disabled>{% include ui-icon.html name='x' %}</button>
+        </form>
+        {% if section == 'tools' %}
+        <a class="toolbox-filter toolbox-directory-download" href="{{ datasets | relative_url }}">{% include ui-icon.html name='download' %}<span>{{ common.datasets | escape }}</span></a>
+        {% endif %}
+      </div>
     </div>
-    <details class="toolbox-sidebar">
-      <summary class="toolbox-toc-toggle">
+
+    <details class="toolbox-sidebar" open>
+      <summary class="toolbox-toc-toggle" aria-controls="toolbox-toc">
         {% include ui-icon.html name='list-tree' %}{{ common.categories | escape }}{% include ui-icon.html name='chevron-down' %}
       </summary>
       <nav class="toolbox-toc" id="toolbox-toc" aria-label="{{ common.categories | escape }}">
