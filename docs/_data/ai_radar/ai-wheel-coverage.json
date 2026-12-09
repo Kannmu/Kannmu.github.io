@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-wheel-coverage",
-  "updated_at": "2026-12-05T14:43:08.450Z",
+  "updated_at": "2026-12-08T17:10:57.101Z",
   "sources": [
     {
       "name": "PyPA: Platform compatibility tags",
@@ -73,7 +73,7 @@
     },
     {
       "name": "PyPI: vllm",
-      "url": "https://pypi.org/project/vllm/0.34.0/#files"
+      "url": "https://pypi.org/project/vllm/0.35.0/#files"
     }
   ],
   "metrics": [
@@ -443,11 +443,11 @@
     },
     {
       "id": "vllm",
-      "url": "https://pypi.org/project/vllm/0.34.0/#files",
+      "url": "https://pypi.org/project/vllm/0.35.0/#files",
       "cells": {
         "package": "vllm",
         "category": "Inference",
-        "version": "0.34.0",
+        "version": "0.35.0",
         "linux_x64": "Platform wheel",
         "linux_arm64": "Platform wheel",
         "windows_x64": "No wheel",

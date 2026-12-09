@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-status-recovery",
-  "updated_at": "2026-12-07T17:33:35.427Z",
+  "updated_at": "2026-12-08T17:10:57.101Z",
   "sources": [
     {
       "name": "OpenAI",
@@ -27,37 +27,33 @@
   "metrics": [
     {
       "key": "window_utc",
-      "value": "2026-11-08 → 2026-12-07"
+      "value": "2026-11-09 → 2026-12-08"
     },
     {
       "key": "incidents",
-      "value": 52
+      "value": 51
     },
     {
       "key": "recovery_coverage",
-      "value": "49 / 52 (94%)"
+      "value": "50 / 51 (98%)"
     },
     {
       "key": "component_coverage",
-      "value": "40 / 52 (77%)"
+      "value": "40 / 51 (78%)"
     },
     {
       "key": "median_recovery_minutes",
-      "value": 78.312
+      "value": 81.19
     }
   ],
   "chart": [
-    {
-      "label": "2026-11-08",
-      "value": 1
-    },
     {
       "label": "2026-11-09",
       "value": 0
     },
     {
       "label": "2026-11-10",
-      "value": 2
+      "value": 1
     },
     {
       "label": "2026-11-11",
@@ -166,9 +162,27 @@
     {
       "label": "2026-12-07",
       "value": 2
+    },
+    {
+      "label": "2026-12-08",
+      "value": 1
     }
   ],
   "rows": [
+    {
+      "id": "openai:01M9A77Y1ESXC8R0B0SV7Q3M8F",
+      "url": "https://status.openai.com/incidents/01M9A77Y1ESXC8R0B0SV7Q3M8F",
+      "cells": {
+        "incident": "Elevated errors with ChatGPT conversations",
+        "provider": "OpenAI",
+        "impact": "minor",
+        "components": "Agent|ChatGPT Work|Codex in ChatGPT Desktop|Compliance API|Connectors/Apps|Conversations|Deep Research|File uploads|GPTs|Image Generation|Login|Search|Sites|Space|Voice mode|dots",
+        "status": "resolved",
+        "created_at": "2026-12-08T07:00:16.000Z",
+        "resolved_at": "2026-12-08T07:04:31.000Z",
+        "recovery_minutes": 4.25
+      }
+    },
     {
       "id": "anthropic:ghh37vs48662",
       "url": "https://stspg.io/cqvbn61lxbwh",
@@ -191,10 +205,10 @@
         "provider": "OpenAI",
         "impact": "minor",
         "components": "Conversations",
-        "status": "monitoring",
+        "status": "resolved",
         "created_at": "2026-12-07T02:58:56.000Z",
-        "resolved_at": null,
-        "recovery_minutes": null
+        "resolved_at": "2026-12-07T17:33:52.000Z",
+        "recovery_minutes": 874.933
       }
     },
     {
@@ -247,10 +261,10 @@
         "provider": "OpenAI",
         "impact": "none",
         "components": null,
-        "status": "monitoring",
+        "status": "resolved",
         "created_at": "2026-12-04T19:10:39.000Z",
-        "resolved_at": null,
-        "recovery_minutes": null
+        "resolved_at": "2026-12-07T17:38:05.000Z",
+        "recovery_minutes": 4227.433
       }
     },
     {
@@ -867,34 +881,6 @@
         "created_at": "2026-11-10T21:47:48.748Z",
         "resolved_at": "2026-11-10T21:47:48.885Z",
         "recovery_minutes": 0.002
-      }
-    },
-    {
-      "id": "openai:01M71W79MAGEXEX93QTVTBYJ4K",
-      "url": "https://status.openai.com/incidents/01M71W79MAGEXEX93QTVTBYJ4K",
-      "cells": {
-        "incident": "Incorrect cost data in Costs API exports",
-        "provider": "OpenAI",
-        "impact": "none",
-        "components": null,
-        "status": "resolved",
-        "created_at": "2026-11-10T04:42:21.000Z",
-        "resolved_at": "2026-11-10T07:02:33.000Z",
-        "recovery_minutes": 140.2
-      }
-    },
-    {
-      "id": "anthropic:kw2lxj1th04c",
-      "url": "https://stspg.io/3m3q1nwb142k",
-      "cells": {
-        "incident": "Degraded performance for Claude Fable 5.1",
-        "provider": "Anthropic",
-        "impact": "minor",
-        "components": "Claude API (api.anthropic.com)|Claude Code|Claude Cowork|claude.ai",
-        "status": "resolved",
-        "created_at": "2026-11-08T08:28:32.818Z",
-        "resolved_at": "2026-11-08T08:54:43.667Z",
-        "recovery_minutes": 26.181
       }
     }
   ]
