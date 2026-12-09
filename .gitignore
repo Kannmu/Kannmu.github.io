@@ -21,6 +21,7 @@ documents/*
 # /.trae/
 # .trae/*
 # *trae*
+temp/
 
 # Non-published source by category; release staging is scoped under local/.stage/.
 /local/
