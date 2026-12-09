@@ -141,6 +141,10 @@ function enhanceDirectory(toolbox, toc) {
     }
   });
   favoriteStore.subscribe(syncFavorites);
+  favoritePanel.hidden = false;
+  favoritePanel.inert = false;
+  favoritePanel.removeAttribute('aria-hidden');
+  for (const entry of favoriteEntries.values()) entry.button.hidden = false;
   const restoreFocus = (previous) => {
     if (previous !== input && toolbox.contains(previous) && previous.closest('[hidden]')) input.focus({ preventScroll: true });
   };
