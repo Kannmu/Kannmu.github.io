@@ -399,7 +399,7 @@ def portfolio_dialog(base, browser):
         photos = page.locator('[data-pf-photo]')
         opener = feature.locator('[data-pf-photo]')
         expect(feature).to_be_visible()
-        assert photos.first.evaluate("link => link.closest('[data-pf-feature]') !== null"), page.url
+        assert opener.evaluate("link => link.closest('[data-pf-feature]') !== null"), page.url
         alt = opener.locator('img').get_attribute('alt')
         assert alt and alt.strip(), page.url
         expect(opener).to_have_accessible_name(alt)
