@@ -394,6 +394,7 @@ def portfolio_dialog(base, browser):
         url = base + locale + '/portfolio/#sp-pf-photography'
         response = page.goto(url, wait_until='domcontentloaded')
         assert response and response.ok, url
+        page.wait_for_function("document.querySelector('.pf-page')?.dataset.catalogLoaded === 'true'")
         feature = page.locator('[data-pf-feature]')
         feature_year = feature.get_attribute('data-year')
         photos = page.locator('[data-pf-photo]')

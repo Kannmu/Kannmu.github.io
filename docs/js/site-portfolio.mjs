@@ -248,6 +248,7 @@ if (page && feature && grid && gallery && dialog?.showModal) {
     copyFeedback?.reset();
     if (pendingCatalog) {
       renderCatalog(pendingCatalog);
+      page.dataset.catalogLoaded = 'true';
       pendingCatalog = undefined;
     }
     photoLinks().find(link => link.dataset.pfId === openerId)?.focus({ preventScroll: true });
@@ -290,7 +291,10 @@ if (page && feature && grid && gallery && dialog?.showModal) {
     const catalog = await fetchJson(catalogUrl, { credentials: 'omit', cache: 'no-store' });
     if (!validCatalog(catalog)) throw new TypeError('Invalid photo catalog');
     if (dialog.open) pendingCatalog = catalog;
-    else renderCatalog(catalog);
+    else {
+      renderCatalog(catalog);
+      page.dataset.catalogLoaded = 'true';
+    }
   } catch {
     status.textContent = labels.failed;
   }
