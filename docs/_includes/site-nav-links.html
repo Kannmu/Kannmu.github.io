@@ -1,9 +1,9 @@
 {%- assign chrome_url = '' -%}
 {%- if document_lang == 'zh-CN' -%}{%- assign chrome_url = '/zh' -%}{%- endif -%}
-{%- assign nav_routes = '/,/about/,/archive/,/tools/,/games/,/gyms/,/portfolio/' | split: ',' -%}
-{%- assign nav_en = 'Home,About,Articles,Tools,Games,Gyms,Photography' | split: ',' -%}
-{%- assign nav_zh = '首页,关于,文章,工具,游戏,训练场,摄影' | split: ',' -%}
-{%- assign nav_icons = 'house,user,book-open,layout-grid,gamepad-2,compass,images' | split: ',' -%}
+{%- assign nav_routes = '/,/tools/,/games/,/gyms/,/archive/,/portfolio/,/about/' | split: ',' -%}
+{%- assign nav_en = 'Home,Tools,Games,Gyms,Articles,Photography,About' | split: ',' -%}
+{%- assign nav_zh = '首页,工具,游戏,训练场,文章,摄影,关于' | split: ',' -%}
+{%- assign nav_icons = 'house,layout-grid,gamepad-2,compass,book-open,images,user' | split: ',' -%}
 {%- assign nav_page_url = page.url | downcase -%}
 {%- assign nav_section_url = nav_page_url -%}
 {%- assign nav_locale_prefix = nav_page_url | slice: 0, 4 -%}

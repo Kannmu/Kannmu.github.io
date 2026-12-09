@@ -53,4 +53,11 @@
   vertical-align: top;
   overflow-wrap: anywhere;
 }
-.life-table thead th { background: var(--kt-tint); }
+
+
+/* Braun life-data index: shared facts and provenance stay compact and legible. */
+.life-sources,
+.life-related { border-color: var(--border-hairline, var(--kt-line)); }
+.life-table-wrap { border: 1px solid var(--border-hairline, var(--kt-line)); background: var(--kt-panel); }
+.life-table thead th { background: var(--bg-subtle, var(--kt-bg)); }
+.life-table tbody tr:hover, .life-table tbody tr:focus-within { background: var(--kt-tint); }

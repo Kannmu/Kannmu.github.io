@@ -24,7 +24,7 @@ ASSETS = {
     'locale_control_css': 'css/locale-control.css',
     'site_js': 'js/site.js',
     'site_chrome_js': 'js/site-chrome.js',
-    'site_search_js': 'js/site-search.js',
+    'site_search_js': ('js/site-search.js', 'js/article-search.mjs', 'tools/shared/ui-controls.mjs', 'tools/shared/ui-sound.mjs'),
     'site_webmcp_js': 'js/site-webmcp.js',
     'fetch_json_js': FETCH_JSON,
     # js/site-locale.js is a Liquid wrapper; it serves this include verbatim.
@@ -39,6 +39,7 @@ ASSETS = {
     'reading_css': 'css/reading.css',
     'tool_css': 'tools/shared/tool.css',
     'tool_header_css': 'tools/shared/tool-header.css',
+    'tool_shared_js': ('tools/shared/tool-shell-runtime.mjs', 'tools/shared/ui-controls.mjs', 'tools/shared/ui-sound.mjs'),
     'tool_boot_js': 'tools/shared/boot.js',
     'ai_prices_css': 'tools/ai-prices/style.css',
     'ai_prices_js': ('tools/ai-prices/app.js', CSV_EXPORT),

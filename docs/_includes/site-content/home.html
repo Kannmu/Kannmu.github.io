@@ -4,23 +4,35 @@
   {%- assign zh = true -%}
   {%- assign home_prefix = '/zh' -%}
 {%- endif -%}
-<section class="hero" aria-labelledby="home-title">
-  <picture class="hero__media" aria-hidden="true">
-    <source type="image/webp" srcset="{{ '/img/Backgrounds/home-480.webp' | relative_url }} 480w, {{ '/img/Backgrounds/home-720.webp' | relative_url }} 720w" sizes="100vw">
-    <img src="{{ site.header-img | relative_url }}" alt="" width="720" height="480" loading="eager" fetchpriority="high" decoding="async">
-  </picture>
-  <div class="hero__veil" aria-hidden="true"></div>
-  <div class="shell">
-    <div class="hero__inner"><div>
-      <h1 class="hero__title" id="home-title">{% if zh %}涵无的博客{% else %}Kannmu Blog{% endif %}</h1>
-      <p class="hero__lede">{% if zh %}{{ site.data.profile.home_intro.zh | escape }}{% else %}{{ site.data.profile.home_intro.en | escape }}{% endif %}</p>
-      <div class="hero__actions">
-        <a class="btn" href="{{ '/tools/' | prepend: home_prefix | relative_url }}">{% include site-content/icon.html name='tools' %} {% if zh %}在线工具{% else %}Browse tools{% endif %}</a>
-        <a class="btn" href="{{ '/games/' | prepend: home_prefix | relative_url }}">{% include ui-icon.html name='gamepad-2' %} {% if zh %}浏览游戏{% else %}Browse games{% endif %}</a>
-        <a class="btn" href="{{ '/gyms/' | prepend: home_prefix | relative_url }}">{% include ui-icon.html name='compass' %} {% if zh %}浏览训练场{% else %}Gyms{% endif %}</a>
-        <a class="btn" href="{{ '/about/' | prepend: home_prefix | relative_url }}">{% include site-content/icon.html name='person' %} {% if zh %}关于我{% else %}About me{% endif %}</a>
-      </div>
-    </div></div>
+{%- assign recent_posts = site.posts | where_exp: 'entry', 'entry.noindex != true' -%}
+<section class="home-console" aria-labelledby="home-title">
+  <div class="shell home-console__inner">
+    <header class="home-console__identity">
+      <h1 id="home-title">{% if zh %}涵无{% else %}Kannmu{% endif %}</h1>
+      <p>{% if zh %}人机交互{% else %}Human–computer interaction{% endif %}</p>
+    </header>
+    <nav class="home-console__grid" aria-label="{% if zh %}站点目录{% else %}Site index{% endif %}">
+      <a class="home-console__module" href="{{ '/tools/' | prepend: home_prefix | relative_url }}">
+        <span class="home-console__module-index">01</span>
+        <span class="home-console__module-name">{% if zh %}工具{% else %}Tools{% endif %}</span>
+        <span class="home-console__module-count">{{ site.data.tools.tools.size }}</span>
+      </a>
+      <a class="home-console__module" href="{{ '/games/' | prepend: home_prefix | relative_url }}">
+        <span class="home-console__module-index">02</span>
+        <span class="home-console__module-name">{% if zh %}游戏{% else %}Games{% endif %}</span>
+        <span class="home-console__module-count">{{ site.data.games.games.size }}</span>
+      </a>
+      <a class="home-console__module" href="{{ '/gyms/' | prepend: home_prefix | relative_url }}">
+        <span class="home-console__module-index">03</span>
+        <span class="home-console__module-name">{% if zh %}训练场{% else %}Gyms{% endif %}</span>
+        <span class="home-console__module-count">{{ site.data.gyms.gyms.size }}</span>
+      </a>
+      <a class="home-console__module" href="{{ '/archive/' | prepend: home_prefix | relative_url }}">
+        <span class="home-console__module-index">04</span>
+        <span class="home-console__module-name">{% if zh %}文章{% else %}Articles{% endif %}</span>
+        <span class="home-console__module-count">{{ recent_posts.size }}</span>
+      </a>
+    </nav>
   </div>
 </section>
 
@@ -30,24 +42,21 @@
       <h2 class="sec-title" id="recent-posts-title">{% if zh %}最近文章{% else %}Recent posts{% endif %}</h2>
       <a class="link-arrow" href="{{ '/archive/' | prepend: home_prefix | relative_url }}">{% if zh %}查看归档{% else %}View archive{% endif %}</a>
     </div>
-    <div class="note-grid">
-      {%- assign recent_posts = site.posts | where_exp: 'entry', 'entry.noindex != true' -%}
-      {%- for post in recent_posts limit:6 -%}
+    <div class="note-grid note-grid--index">
+      {%- for post in recent_posts limit:4 -%}
         {%- assign display_note = post -%}
         {%- unless zh -%}
           {%- assign english_note = site.pages | where: 'original_post', post.url | where_exp: 'entry', 'entry.noindex != true' | first -%}
           {%- assign display_note = english_note | default: post -%}
         {%- endunless -%}
-        {%- assign blurb = display_note.description | default: display_note.subtitle | default: display_note.excerpt | strip_html | strip_newlines -%}
         <a class="note-card" href="{{ display_note.url | relative_url }}" hreflang="{{ display_note.lang | escape }}" aria-labelledby="recent-post-{{ forloop.index }}"{% if display_note.note_summary or display_note.lang != page.lang %} aria-describedby="recent-post-format-{{ forloop.index }}"{% endif %}>
           <time datetime="{{ post.date | date: '%Y-%m-%d' }}">{% include site-content/article-date.html date=post.date %}</time>
           <h3 id="recent-post-{{ forloop.index }}" lang="{{ display_note.lang | escape }}">{{ display_note.title | escape }}</h3>
-          {% if blurb != '' %}<p lang="{{ display_note.lang | escape }}">{{ blurb | truncate: 120 | escape }}</p>{% endif %}
           {%- if display_note.note_summary -%}<span class="note-card__tag" id="recent-post-format-{{ forloop.index }}">{% if zh %}英文摘要{% else %}English summary{% endif %}</span>
           {%- elsif display_note.lang != page.lang -%}<span class="note-card__tag" id="recent-post-format-{{ forloop.index }}">{% if zh %}英文原文{% else %}Chinese original{% endif %}</span>{%- endif -%}
         </a>
       {%- else -%}
-        <p>{% if zh %}暂无文章。{% else %}No articles yet.{% endif %}</p>
+        <p>{% if zh %}暂无文章{% else %}No articles{% endif %}</p>
       {%- endfor -%}
     </div>
   </div>
@@ -56,28 +65,14 @@
 <section class="band band--paper" id="recent-tools" aria-labelledby="recent-tools-title">
   <div class="shell">
     <div class="sec-head sec-head--row">
-      <h2 class="sec-title" id="recent-tools-title">{% if zh %}最新工具{% else %}Recent tools{% endif %}</h2>
+      <h2 class="sec-title" id="recent-tools-title">{% if zh %}精选工具{% else %}Featured tools{% endif %}</h2>
       <a class="link-arrow" href="{{ '/tools/' | prepend: home_prefix | relative_url }}">{% if zh %}全部工具{% else %}All tools{% endif %}</a>
     </div>
-    <div class="note-grid">
-      {%- assign recent_tools = site.data.tools.tools | reverse -%}
-      {%- for tool in recent_tools limit:6 -%}
-        {%- capture href -%}{% include tool-path.html tool=tool lang=page.lang %}{%- endcapture -%}
-        {%- assign group = site.data.tools.groups | where: 'id', tool.group | first -%}
-        {%- include catalog-entry.html entry=tool section='tools' -%}
-        {%- assign copy = catalog_item_copy -%}
-        {%- assign use_zh = zh -%}
-        {%- unless copy -%}{%- assign use_zh = true -%}{%- endunless -%}
-        {%- assign subgroup = group.subgroups | where: 'id', tool.subgroup | first -%}
-        {%- assign category = subgroup.en -%}
-        {%- if use_zh -%}{%- assign category = subgroup.name -%}{%- endif -%}
-        {%- if zh -%}{%- assign copy = copy.zh -%}{%- endif -%}
-        <a class="note-card" href="{{ href | relative_url }}"{% if use_zh and zh == false %} lang="zh-CN"{% endif %}>
-          <span class="note-card__meta">{% if use_zh %}{{ group.name | escape }}{% else %}{{ group.en | escape }}{% endif %}</span>
-          <h3>{{ copy.name | default: tool.name | escape }}</h3>
-          <p>{{ copy.description | default: tool.description | truncate: 120 | escape }}</p>
-          <span class="note-card__tag">{{ copy.purpose | default: copy.category | default: category | escape }}</span>
-        </a>
+    <div class="home-feature-grid">
+      {%- assign featured_tool_ids = 'calcflow,pholo,genplant' | split: ',' -%}
+      {%- for tool_id in featured_tool_ids -%}
+        {%- assign featured_tool = site.data.tools.tools | where: 'id', tool_id | first -%}
+        {%- if featured_tool -%}{% include tool-card.html entry=featured_tool section='tools' locale=page.lang variant='featured' priority_cover=forloop.first %}{%- endif -%}
       {%- endfor -%}
     </div>
   </div>
@@ -87,21 +82,12 @@
 <section class="band band--paper" id="home-games" aria-labelledby="home-games-title">
   <div class="shell">
     <div class="sec-head sec-head--row">
-      <h2 class="sec-title" id="home-games-title">{% if zh %}浏览器游戏{% else %}Browser games{% endif %}</h2>
+      <h2 class="sec-title" id="home-games-title">{% if zh %}精选游戏{% else %}Featured games{% endif %}</h2>
       <a class="link-arrow" href="{{ '/games/' | prepend: home_prefix | relative_url }}">{% if zh %}全部游戏{% else %}All games{% endif %}</a>
     </div>
-    <div class="note-grid">
-      {%- for game in site.data.games.games limit:6 -%}
-        {%- include catalog-entry.html entry=game section='games' -%}
-        {%- assign game_group = site.data.games.groups | where: 'id', game.group | first -%}
-        {%- assign game_copy = catalog_item_copy -%}
-        {%- if zh -%}{%- assign game_copy = game_copy.zh -%}{%- endif -%}
-        {%- capture game_href -%}{% include tool-path.html tool=catalog_item lang=page.lang section=catalog_item_section %}{%- endcapture -%}
-        <a class="note-card" href="{{ game_href | relative_url | escape }}" aria-labelledby="home-game-{{ game.id | escape }}">
-          <span class="note-card__meta">{% if zh %}{{ game_group.name | escape }}{% else %}{{ game_group.en | escape }}{% endif %}</span>
-          <h3 id="home-game-{{ game.id | escape }}">{{ game_copy.name | default: catalog_item.name | escape }}</h3>
-          <p>{{ game_copy.description | default: catalog_item.description | truncate: 120 | escape }}</p>
-        </a>
+    <div class="home-feature-grid">
+      {%- for featured_game in site.data.games.games limit:2 -%}
+        {% include tool-card.html entry=featured_game section='games' locale=page.lang variant='featured' %}
       {%- endfor -%}
     </div>
   </div>
@@ -115,18 +101,9 @@
       <h2 class="sec-title" id="home-gyms-title">{% if zh %}训练场{% else %}Gyms{% endif %}</h2>
       <a class="link-arrow" href="{{ '/gyms/' | prepend: home_prefix | relative_url }}">{% if zh %}全部训练场{% else %}All gyms{% endif %}</a>
     </div>
-    <div class="note-grid">
-      {%- for gym in site.data.gyms.gyms limit:6 -%}
-        {%- include catalog-entry.html entry=gym section='gyms' -%}
-        {%- assign gym_group = site.data.gyms.groups | where: 'id', gym.group | first -%}
-        {%- assign gym_copy = catalog_item_copy -%}
-        {%- if zh -%}{%- assign gym_copy = gym_copy.zh -%}{%- endif -%}
-        {%- capture gym_href -%}{% include tool-path.html tool=catalog_item lang=page.lang section=catalog_item_section %}{%- endcapture -%}
-        <a class="note-card" href="{{ gym_href | relative_url | escape }}" aria-labelledby="home-gym-{{ gym.id | escape }}">
-          <span class="note-card__meta">{% if zh %}{{ gym_group.name | escape }}{% else %}{{ gym_group.en | escape }}{% endif %}</span>
-          <h3 id="home-gym-{{ gym.id | escape }}">{{ gym_copy.name | default: catalog_item.name | escape }}</h3>
-          <p>{{ gym_copy.description | default: catalog_item.description | truncate: 120 | escape }}</p>
-        </a>
+    <div class="home-feature-grid home-feature-grid--single">
+      {%- for featured_gym in site.data.gyms.gyms limit:1 -%}
+        {% include tool-card.html entry=featured_gym section='gyms' locale=page.lang variant='featured' %}
       {%- endfor -%}
     </div>
   </div>

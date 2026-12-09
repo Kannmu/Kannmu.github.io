@@ -4,9 +4,9 @@
   {%- assign error_prefix = '/zh' -%}
   {%- assign error_zh = true -%}
 {%- endif -%}
-<section class="rd-err" aria-labelledby="rd-err-title">
+<section class="rd-err rd-err--404" aria-labelledby="rd-err-title">
   <div class="rd-err__inner">
-    <div class="sp-numeral rd-err__num" aria-hidden="true"><span class="sp-ghost">404</span></div>
+    <p class="rd-err__code" aria-hidden="true">404</p>
     <h1 class="rd-err__title" id="rd-err-title">{% if error_zh %}页面不存在{% else %}Page not found{% endif %}</h1>
     <p class="rd-err__desc">{% if error_zh %}链接可能已更改，或地址有误。{% else %}The link may have changed, or the address may have a typo.{% endif %}</p>
     <div class="rd-err__acts">

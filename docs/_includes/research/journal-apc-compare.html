@@ -12,24 +12,27 @@
   <div class="kt-actions" data-launch hidden>
     <button class="kt-button" type="button" data-open><svg aria-hidden="true"><use href="{{ site.tool_icon_path | relative_url }}#badge-dollar-sign"></use></svg>{% if page.lang == 'zh-CN' %}筛选期刊费用{% else %}Compare journal charges{% endif %}</button>
   </div>
-  <form class="research-controls kt-panel" data-filters aria-labelledby="ja-heading" hidden>
-    <label><span class="kt-label">{% if page.lang == 'zh-CN' %}APC 状态{% else %}APC status{% endif %}</span><select class="kt-field" name="apc">
-      <option value="">{% if page.lang == 'zh-CN' %}所有状态{% else %}All statuses{% endif %}</option>
-      <option value="none">{% if page.lang == 'zh-CN' %}无 APC{% else %}No APC{% endif %}</option>
-      <option value="priced">{% if page.lang == 'zh-CN' %}已列 APC 金额{% else %}APC price listed{% endif %}</option>
-      <option value="unknown">{% if page.lang == 'zh-CN' %}APC 金额未知{% else %}APC price unknown{% endif %}</option>
-    </select></label>
-    <label><span class="kt-label">{% if page.lang == 'zh-CN' %}报价币种{% else %}Quoted currency{% endif %}</span><select class="kt-field" name="currency"><option value="">{% if page.lang == 'zh-CN' %}所有币种{% else %}All currencies{% endif %}</option></select></label>
-    <label><span class="kt-label">{% if page.lang == 'zh-CN' %}最低 APC{% else %}Min APC{% endif %}</span><input class="kt-field" type="number" inputmode="decimal" name="min" min="0" step="any" placeholder="0" disabled></label>
-    <label><span class="kt-label">{% if page.lang == 'zh-CN' %}最高 APC{% else %}Max APC{% endif %}</span><input class="kt-field" type="number" inputmode="decimal" name="max" min="0" step="any" placeholder="1000" disabled></label>
-    <label><span class="kt-label">{% if page.lang == 'zh-CN' %}排序{% else %}Sort{% endif %}</span><select class="kt-field" name="sort">
-      <option value="title">{% if page.lang == 'zh-CN' %}刊名{% else %}Journal title{% endif %}</option>
-      <option value="asc" disabled>{% if page.lang == 'zh-CN' %}APC：从低到高{% else %}APC: low to high{% endif %}</option>
-      <option value="desc" disabled>{% if page.lang == 'zh-CN' %}APC：从高到低{% else %}APC: high to low{% endif %}</option>
-    </select></label>
-    <label><span class="kt-label">{% if page.lang == 'zh-CN' %}刊名或 ISSN{% else %}Title or ISSN{% endif %}</span><input class="kt-field" type="search" name="q" placeholder="PLOS ONE / 1932-6203" maxlength="180" autocomplete="off"></label>
-    <div class="kt-actions"><button class="kt-button" type="reset"><svg aria-hidden="true"><use href="{{ site.tool_icon_path | relative_url }}#x"></use></svg>{% if page.lang == 'zh-CN' %}清除筛选{% else %}Clear filters{% endif %}</button></div>
-  </form>
+  <details class="kt-settings research-settings" open>
+    <summary>{% if page.lang == 'zh-CN' %}筛选{% else %}Filters{% endif %}</summary>
+    <form class="research-controls kt-panel" data-filters aria-labelledby="ja-heading" hidden>
+      <label><span class="kt-label">{% if page.lang == 'zh-CN' %}APC 状态{% else %}APC status{% endif %}</span><select class="kt-field" name="apc">
+        <option value="">{% if page.lang == 'zh-CN' %}所有状态{% else %}All statuses{% endif %}</option>
+        <option value="none">{% if page.lang == 'zh-CN' %}无 APC{% else %}No APC{% endif %}</option>
+        <option value="priced">{% if page.lang == 'zh-CN' %}已列 APC 金额{% else %}APC price listed{% endif %}</option>
+        <option value="unknown">{% if page.lang == 'zh-CN' %}APC 金额未知{% else %}APC price unknown{% endif %}</option>
+      </select></label>
+      <label><span class="kt-label">{% if page.lang == 'zh-CN' %}报价币种{% else %}Quoted currency{% endif %}</span><select class="kt-field" name="currency"><option value="">{% if page.lang == 'zh-CN' %}所有币种{% else %}All currencies{% endif %}</option></select></label>
+      <label><span class="kt-label">{% if page.lang == 'zh-CN' %}最低 APC{% else %}Min APC{% endif %}</span><input class="kt-field" type="number" inputmode="decimal" name="min" min="0" step="any" placeholder="0" disabled></label>
+      <label><span class="kt-label">{% if page.lang == 'zh-CN' %}最高 APC{% else %}Max APC{% endif %}</span><input class="kt-field" type="number" inputmode="decimal" name="max" min="0" step="any" placeholder="1000" disabled></label>
+      <label><span class="kt-label">{% if page.lang == 'zh-CN' %}排序{% else %}Sort{% endif %}</span><select class="kt-field" name="sort">
+        <option value="title">{% if page.lang == 'zh-CN' %}刊名{% else %}Journal title{% endif %}</option>
+        <option value="asc" disabled>{% if page.lang == 'zh-CN' %}APC：从低到高{% else %}APC: low to high{% endif %}</option>
+        <option value="desc" disabled>{% if page.lang == 'zh-CN' %}APC：从高到低{% else %}APC: high to low{% endif %}</option>
+      </select></label>
+      <label><span class="kt-label">{% if page.lang == 'zh-CN' %}刊名或 ISSN{% else %}Title or ISSN{% endif %}</span><input class="kt-field" type="search" name="q" placeholder="PLOS ONE / 1932-6203" maxlength="180" autocomplete="off"></label>
+      <div class="kt-actions"><button class="kt-button" type="reset"><svg aria-hidden="true"><use href="{{ site.tool_icon_path | relative_url }}#x"></use></svg>{% if page.lang == 'zh-CN' %}清除筛选{% else %}Clear filters{% endif %}</button></div>
+    </form>
+  </details>
   <p class="research-fine">{% if page.lang == 'zh-CN' %}先选币种，再按预算筛选或按价格排序。如果期刊在该币种下有多个报价，比较时采用最高一项。{% else %}Choose a currency to filter by budget or sort by price. If a journal lists several charges in that currency, the comparison uses the highest one.{% endif %}</p>
   <section data-shortlist aria-labelledby="ja-shortlist" hidden>
     <h2 id="ja-shortlist" tabindex="-1">{% if page.lang == 'zh-CN' %}比较清单{% else %}Comparison shortlist{% endif %}</h2>

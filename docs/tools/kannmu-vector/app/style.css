@@ -704,3 +704,44 @@
     min-height: 30px;
   }
 }
+
+/* Braun instrument skin: side panels remain foldable and the canvas remains untouched. */
+.kt-kannmu-vector {
+  --kt-bg: #efede7;
+  --kt-panel: #f8f7f3;
+  --kt-text: #1a1a1a;
+  --kt-muted: #66645e;
+  --kt-line: #d4d1c8;
+  --kt-accent: #e05a2b;
+  --kt-tint: #e9e5dc;
+  --kt-error: #a6402b;
+  font-variant-numeric: tabular-nums;
+}
+.kt-kannmu-vector .kv { --panel: var(--kt-panel); --bg: var(--kt-bg); --ink: var(--kt-text); --muted: var(--kt-muted); --line: var(--kt-line); --brand: var(--kt-accent); --active: var(--kt-tint); --shadow: 0 1px 0 rgb(255 255 255 / .75), 0 2px 0 rgb(35 32 26 / .08); border-radius: 3px; }
+.kt-kannmu-vector .kv button { border-radius: 2px; }
+.kt-kannmu-vector .kv button:hover,
+.kt-kannmu-vector .kv button:focus-visible { background: var(--kt-tint); }
+.kt-kannmu-vector .kv-top,
+.kt-kannmu-vector .kv-side,
+.kt-kannmu-vector .kv-dock,
+.kt-kannmu-vector .kv-navigate,
+.kt-kannmu-vector .kv-reveal,
+.kt-kannmu-vector .kv-dialog { border-radius: 3px; }
+.kt-kannmu-vector .kv-side,
+.kt-kannmu-vector .kv-dock,
+.kt-kannmu-vector .kv-navigate,
+.kt-kannmu-vector .kv-reveal { box-shadow: var(--shadow); }
+.kt-kannmu-vector .kv-trail [data-cmd='export'],
+.kt-kannmu-vector .kv-dialog-actions button:last-child { background: var(--kt-accent); }
+.kt-kannmu-vector .kv input:not([type='file']),
+.kt-kannmu-vector .kv select,
+.kt-kannmu-vector .kv textarea { border-radius: 2px; }
+.kt-kannmu-vector .kv-stage { background-color: var(--kt-bg); background-image: radial-gradient(color-mix(in srgb, var(--kt-muted) 38%, transparent) .75px, transparent .85px); }
+@media (prefers-color-scheme: dark) {
+  .kt-kannmu-vector { --kt-bg: #151617; --kt-panel: #1d1f21; --kt-text: #eae8e2; --kt-muted: #8d8b84; --kt-line: #2f3235; --kt-accent: #ea683b; --kt-tint: #101112; --kt-error: #f09a91; }
+  .kt-kannmu-vector .kv { --shadow: 0 1px 0 rgb(255 255 255 / .04), 0 2px 0 rgb(0 0 0 / .35); }
+  .kt-kannmu-vector .kv-stage { background-image: radial-gradient(color-mix(in srgb, var(--kt-muted) 48%, transparent) .7px, transparent .8px); }
+}
+/* Keep the canvas panels in step with the site’s explicit theme switch. */
+:root:is([data-theme="light"], [data-theme="dark"]) .kt-kannmu-vector { --kt-bg: var(--bg-canvas); --kt-panel: var(--bg-surface); --kt-text: var(--text-primary); --kt-muted: var(--text-muted); --kt-line: var(--border-hairline); --kt-accent: var(--accent-primary); --kt-tint: var(--bg-subtle); --kt-error: var(--tool-error); }
+:root:is([data-theme="light"], [data-theme="dark"]) .kt-kannmu-vector .kv { --panel: var(--bg-surface); --bg: var(--bg-canvas); --ink: var(--text-primary); --muted: var(--text-muted); --line: var(--border-hairline); --brand: var(--accent-primary); --active: var(--bg-subtle); }

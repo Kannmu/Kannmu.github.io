@@ -36,9 +36,9 @@
             {%- assign eager_cover = false -%}
             {%- assign priority_cover = false -%}
             {%- if preview_ids contains item.id -%}{%- assign preview = true -%}{%- endif -%}
-            {%- if include.first_group and first_shelf and forloop.index <= 3 -%}
+            {%- if include.first_group and first_shelf and forloop.first -%}
               {%- assign eager_cover = true -%}
-              {%- assign priority_cover = forloop.first -%}
+              {%- assign priority_cover = true -%}
             {%- endif -%}
             {%- include tool-card.html entry=item section=include.section preview=preview locale=include.locale common=include.common eager_cover=eager_cover priority_cover=priority_cover -%}
           {%- endfor -%}

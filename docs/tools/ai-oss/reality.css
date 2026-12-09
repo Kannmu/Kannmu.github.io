@@ -1,60 +1,26 @@
 .kt-ai-oss {
-  --kt-bg: #f4f6f5;
-  --kt-panel: #fff;
-  --kt-text: #192623;
-  --kt-muted: #53635e;
-  --kt-line: #d5dfda;
-  --kt-accent: #13694f;
-  --kt-tint: #e6f2ed;
-  --oss-usage: #007857;
-  --oss-stars: #ad442f;
-  --oss-balanced: #4c6489;
-  --oss-grid: #e4eae7;
-  --oss-reference: #748982;
-  --oss-lens-bg: #edf3f0;
+  --kt-bg: var(--bg-canvas);
+  --kt-panel: var(--bg-surface);
+  --kt-text: var(--text-primary);
+  --kt-muted: var(--text-secondary);
+  --kt-line: var(--border-hairline);
+  --kt-accent: var(--accent-primary);
+  --kt-tint: var(--accent-soft);
+  --oss-grid: var(--border-hairline);
+  --oss-reference: var(--text-muted);
+  --oss-lens-bg: var(--bg-subtle);
   --oss-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
-}
-:where(html[data-theme="dark"]) .kt-ai-oss {
-  --kt-bg: #151b19;
-  --kt-panel: #1b2421;
-  --kt-text: #ebf3ee;
-  --kt-muted: #abbbb4;
-  --kt-line: #3c4e47;
-  --kt-accent: #8cd2b5;
-  --kt-tint: #243c32;
-  --oss-usage: #65d7ac;
-  --oss-stars: #ffa18e;
-  --oss-balanced: #afbfdf;
-  --oss-grid: #2f3e38;
-  --oss-reference: #98aaa3;
-  --oss-lens-bg: #202d28;
-}
-@media (prefers-color-scheme: dark) {
-  :where(html:not([data-theme])) .kt-ai-oss {
-    --kt-bg: #151b19;
-    --kt-panel: #1b2421;
-    --kt-text: #ebf3ee;
-    --kt-muted: #abbbb4;
-    --kt-line: #3c4e47;
-    --kt-accent: #8cd2b5;
-    --kt-tint: #243c32;
-    --oss-usage: #65d7ac;
-    --oss-stars: #ffa18e;
-    --oss-balanced: #afbfdf;
-    --oss-grid: #2f3e38;
-    --oss-reference: #98aaa3;
-    --oss-lens-bg: #202d28;
-  }
 }
 .kt-ai-oss .kt-shell { width: min(100% - 48px, 1200px); }
 .kt-ai-oss .kt-main { padding-top: 37px; }
+.oss { --oss-usage: var(--status-olive-fg); --oss-stars: light-dark(#79594e, #cd9f8f); --oss-balanced: var(--text-muted); }
 .oss [data-tone="usage"] { --oss-tone: var(--oss-usage); }
 .oss [data-tone="stars"] { --oss-tone: var(--oss-stars); }
 .oss [data-tone="balanced"] { --oss-tone: var(--oss-balanced); }
 .oss [data-tone="unscored"] { --oss-tone: var(--kt-muted); }
 .oss-mono, .oss-kicker { font-family: var(--oss-mono); font-variant-numeric: tabular-nums; }
 .oss-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; }
-.oss-heading h1 { font-size: 38px; font-weight: 760; line-height: 1.13; margin: 10px 0 6px; overflow-wrap: anywhere; }
+.oss-heading h1 { font-size: 30px; font-weight: 700; line-height: 1.2; margin: 10px 0 6px; overflow-wrap: anywhere; }
 .oss-kicker { display: flex; align-items: center; gap: 8px; color: var(--kt-accent); font-size: 12px; font-weight: 650; margin: 0; text-transform: uppercase; }
 .oss-kicker svg { width: 16px; height: 16px; }
 .oss-lead { color: var(--kt-muted); margin: 0; }
@@ -75,10 +41,10 @@
 .oss-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
 .oss-segments, .oss-controls { display: flex; gap: 6px; align-items: center; min-width: 0; }
 .oss-segments { flex-wrap: wrap; gap: 4px; }
-.oss-segments button { font: inherit; font-size: 13px; min-height: 38px; padding: 4px 11px; border: 1px solid transparent; border-radius: 5px; color: var(--kt-muted); background: transparent; cursor: pointer; }
+.oss-segments button { font: inherit; font-size: 13px; min-height: 40px; padding: 4px 11px; border: 1px solid transparent; border-radius: 5px; color: var(--kt-muted); background: transparent; cursor: pointer; }
 .oss-segments button:hover { color: var(--kt-accent); background: var(--kt-tint); }
-.oss-segments button[aria-pressed="true"] { color: var(--kt-text); font-weight: 680; background: var(--kt-panel); border-color: var(--kt-line); }
-.oss-controls .kt-field { background-color: var(--kt-panel); min-height: 38px; padding-block: 6px; font-size: 13px; }
+.oss-segments button[aria-pressed="true"] { color: var(--kt-text); font-weight: 680; background: var(--kt-panel); border-color: var(--border-control); }
+.oss-controls .kt-field { background-color: var(--kt-panel); min-height: 40px; padding-block: 6px; font-size: 13px; }
 .oss-search { position: relative; width: 208px; }
 .oss-search svg { position: absolute; width: 15px; height: 15px; left: 10px; top: 50%; transform: translateY(-50%); color: var(--kt-muted); pointer-events: none; }
 .oss-search input { padding-inline-start: 32px; }

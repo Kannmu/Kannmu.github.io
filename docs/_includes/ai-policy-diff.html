@@ -114,8 +114,8 @@
                     </span>
                   </summary>
                   <div class="pd-modes" role="group" aria-label="{{ ui.diff_mode }}" data-pd-modes hidden>
-                    <button type="button" data-pd-mode="unified" aria-pressed="true" aria-controls="{{ diff_id }}">{{ ui.unified }}</button>
-                    <button type="button" data-pd-mode="split" aria-pressed="false" aria-controls="{{ diff_id }}">{{ ui.split }}</button>
+                    <button class="kt-button" type="button" data-pd-mode="unified" aria-pressed="true" aria-controls="{{ diff_id }}">{{ ui.unified }}</button>
+                    <button class="kt-button" type="button" data-pd-mode="split" aria-pressed="false" aria-controls="{{ diff_id }}">{{ ui.split }}</button>
                   </div>
                   <div class="pd-diff-scroll" id="{{ diff_id }}" role="region" aria-label="{{ ui.diff }}: {{ title | escape }}" tabindex="0">
                     <table class="pd-table" data-pd-unified>

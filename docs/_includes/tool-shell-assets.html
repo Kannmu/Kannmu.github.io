@@ -1,5 +1,9 @@
 {% include site-theme.html chrome_only=include.chrome_only scheme=include.scheme %}
 {% include site-theme-runtime.html %}
 <link rel="stylesheet" href="{{ '/tools/shared/tool-header.css' | relative_url }}?v={{ site.asset_versions.tool_header_css }}">
+{% unless page.layout == 'standalone-tool' %}<link rel="stylesheet" href="{{ '/tools/shared/tool.css' | relative_url }}?v={{ site.asset_versions.tool_css }}">{% endunless %}
+{%- assign tool_shared_modules = '/tools/shared/ui-controls.mjs,/tools/shared/ui-sound.mjs' | split: ',' -%}
+{% include module-fingerprints.html files=tool_shared_modules fingerprint=site.asset_versions.tool_shared_js %}
+<script type="module" src="{{ '/tools/shared/tool-shell-runtime.mjs' | relative_url }}?v={{ site.asset_versions.tool_shared_js }}"></script>
 {% include locale-control-assets.html %}
 {% include site-locale.html %}

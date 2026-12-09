@@ -180,7 +180,8 @@ try {
     assert.ok(await page.locator('.toolbox-empty').isVisible());
     assert.equal(await cards(page).count(), 0);
     assert.equal(await page.getByRole('status').filter({ hasText: '\u6ca1\u6709\u627e\u5230\u5de5\u5177' }).count(), 1);
-    assert.ok(await page.locator('.toolbox-sidebar').isHidden());
+    assert.ok(await page.locator('[data-favorites-only]').isVisible());
+    assert.ok(await page.locator('[data-reset]').isVisible());
     await fits(page);
     await page.locator('[data-reset]').focus();
     await page.keyboard.press('Enter');

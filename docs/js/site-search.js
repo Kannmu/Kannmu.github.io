@@ -1,3 +1,9 @@
+import { bindMechanicalClickSounds, bindSoundToggles } from '../tools/shared/ui-sound.mjs';
+import { isEditableTarget, moveFocus } from '../tools/shared/ui-controls.mjs';
+
+bindSoundToggles();
+bindMechanicalClickSounds();
+
 const dialog = document.getElementById('searchPage');
 if (dialog && typeof dialog.showModal === 'function') setupSearch(dialog);
 
@@ -14,7 +20,7 @@ function setupSearch(dialog) {
   const types = zh ? { article: '文章', tool: '工具', game: '游戏', gym: '训练场', portfolio: '摄影' } :
     { article: 'Article', tool: 'Tool', game: 'Game', gym: 'Gym', portfolio: 'Photography' };
   let lookup, request, failed = false, opener, composing = false;
-  let updateFrame = null, renderedQuery, renderedState;
+  let updateFrame = null, renderedQuery, renderedState, activeResult = null;
 
   async function loadLookup() {
     const [{ buildArticleSearch, findArticles }, entries] = await Promise.all([
@@ -42,6 +48,36 @@ function setupSearch(dialog) {
 
   const setStatus = (text) => { if (status.textContent !== text) status.textContent = text; };
 
+  function resultLinks() {
+    return [...results.querySelectorAll('a[href]')];
+  }
+
+  function clearActiveResult() {
+    if (!activeResult) return;
+    activeResult.removeAttribute('data-search-active');
+    activeResult = null;
+  }
+
+  function setActiveResult(link) {
+    clearActiveResult();
+    if (!link) return;
+    activeResult = link;
+    link.dataset.searchActive = 'true';
+    link.focus();
+    link.scrollIntoView?.({ block: 'nearest' });
+  }
+
+  function moveResultFocus(delta) {
+    const links = resultLinks();
+    if (!links.length) return false;
+    const current = document.activeElement;
+    const index = links.indexOf(activeResult || current);
+    const next = index < 0 ? links[delta < 0 ? links.length - 1 : 0] : moveFocus(links, links[index], delta);
+    if (!next) return false;
+    setActiveResult(next);
+    return true;
+  }
+
   function updateResults({ retrying = false } = {}) {
     cancelUpdate();
     if (!dialog.open || composing) return;
@@ -57,6 +93,7 @@ function setupSearch(dialog) {
     if (query === renderedQuery && state === renderedState) return;
     renderedQuery = query;
     renderedState = state;
+    clearActiveResult();
     const matches = state === 'ready' ? lookup(query) : [];
     const archiveTarget = new URL(archiveURL);
     // The archive can also serve as a fallback if the site index fails to load.
@@ -120,24 +157,43 @@ function setupSearch(dialog) {
   }
 
   function openSearch(trigger = document.activeElement) {
-    if (dialog.open) return;
+    if (dialog.open) {
+      input.focus();
+      input.select();
+      return;
+    }
     opener = trigger;
     document.dispatchEvent(new Event('article-search:open'));
     dialog.showModal();
     document.body.classList.add('no-scroll');
+    input.focus();
     updateResults({ retrying: true });
   }
 
+  input.setAttribute('aria-keyshortcuts', '/ Control+K Meta+K');
   input.addEventListener('input', (event) => { if (!composing && !event.isComposing) scheduleUpdate(); });
   input.addEventListener('compositionstart', () => { composing = true; cancelUpdate(); });
   input.addEventListener('compositionend', () => { composing = false; scheduleUpdate(); });
-  input.form.addEventListener('submit', (event) => { event.preventDefault(); updateResults({ retrying: true }); });
+  input.form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (activeResult && document.activeElement === activeResult) activeResult.click();
+    else updateResults({ retrying: true });
+  });
   retry.addEventListener('click', () => { input.focus(); updateResults({ retrying: true }); });
   openButton?.addEventListener('click', () => openSearch(openButton));
   if (openButton) openButton.hidden = false;
   dialog.addEventListener('cancel', (event) => { if (composing) event.preventDefault(); });
   dialog.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || event.isComposing || composing) return;
+    if (event.isComposing || composing) return;
+    if (event.key === 'ArrowDown') {
+      if (moveResultFocus(1)) event.preventDefault();
+      return;
+    }
+    if (event.key === 'ArrowUp') {
+      if (moveResultFocus(-1)) event.preventDefault();
+      return;
+    }
+    if (event.key !== 'Escape') return;
     // A native search field may consume Escape to clear its value first.
     event.preventDefault();
     dialog.close();
@@ -146,14 +202,21 @@ function setupSearch(dialog) {
     if (dialog.open) return;
     cancelUpdate();
     composing = false;
+    clearActiveResult();
     document.body.classList.remove('no-scroll');
     if (opener && opener !== document.body && opener.getClientRects().length) opener.focus();
     else if (opener !== document.body) openButton?.focus();
   });
   document.addEventListener('keydown', (event) => {
-    if (event.defaultPrevented || document.querySelector('dialog[open]') || event.key !== '/' || event.isComposing ||
-        event.ctrlKey || event.metaKey || event.altKey || event.target.isContentEditable ||
-        event.target.closest?.('input, textarea, select')) return;
+    if (event.defaultPrevented || document.querySelector('dialog[open]') && !dialog.open) return;
+    const key = event.key.toLowerCase();
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && key === 'k') {
+      event.preventDefault();
+      openSearch();
+      return;
+    }
+    if (dialog.open || key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+        event.isComposing || isEditableTarget(event.target)) return;
     event.preventDefault();
     openSearch();
   });

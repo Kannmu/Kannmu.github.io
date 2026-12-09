@@ -163,6 +163,7 @@ def ui_test(browser, base, capture_dir):
     page.locator('#next').click(); welcome.wait_for()
     page.locator('#language').click()
     page.wait_for_function("document.documentElement.lang === 'zh-CN' && typeof window.WFCSpatialGym?.reset === 'function'")
+    page.locator('.world-tools-wrap > summary').click()
     assert '寻碑' in page.locator('.tasks').inner_text()
     page.set_viewport_size({'width':360,'height':780})
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
