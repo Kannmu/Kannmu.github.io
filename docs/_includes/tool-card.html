@@ -30,7 +30,7 @@
     <span>{{ name | escape }}</span>{% include ui-icon.html name='arrow-up-right' %}
   </a></h4>
   <p>{{ visible_copy.description | default: tool.description | escape }}</p>
-  <button class="toolbox-favorite" type="button" data-directory-favorite="{{ tool.id | escape }}"
+  <button class="toolbox-favorite" type="button" data-directory-favorite="{{ tool.id | escape }}" hidden
     aria-pressed="false" aria-label="{% if use_zh %}收藏 {{ name | escape }}{% else %}Favorite {{ name | escape }}{% endif %}"
     data-label-add="{% if use_zh %}收藏{% else %}Favorite{% endif %}"
     data-label-remove="{% if use_zh %}取消收藏{% else %}Remove from favorites{% endif %}"

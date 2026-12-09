@@ -185,6 +185,7 @@
 
 /* Progressive enhancement must not move the already rendered directory. */
 .toolbox[data-toolbox] .toolbox-toolbar { min-block-size: 60px; }
+.toolbox[data-toolbox] .toolbox-favorites[hidden] { display: block !important; visibility: hidden; }
 .toolbox[data-toolbox] .toolbox-list > .toolbox-empty { padding-block: 0 24px; }
 .toolbox[data-toolbox] .toolbox-results { min-block-size: 1.55em; }
 .toolbox[data-toolbox] .toolbox-toc { scrollbar-gutter: stable; }
