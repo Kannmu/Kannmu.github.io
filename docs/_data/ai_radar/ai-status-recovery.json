@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-status-recovery",
-  "updated_at": "2026-12-08T17:10:57.101Z",
+  "updated_at": "2026-12-09T19:26:48.615Z",
   "sources": [
     {
       "name": "OpenAI",
@@ -27,19 +27,19 @@
   "metrics": [
     {
       "key": "window_utc",
-      "value": "2026-11-09 → 2026-12-08"
+      "value": "2026-11-10 → 2026-12-09"
     },
     {
       "key": "incidents",
-      "value": 51
+      "value": 53
     },
     {
       "key": "recovery_coverage",
-      "value": "50 / 51 (98%)"
+      "value": "52 / 53 (98%)"
     },
     {
       "key": "component_coverage",
-      "value": "40 / 51 (78%)"
+      "value": "41 / 53 (77%)"
     },
     {
       "key": "median_recovery_minutes",
@@ -47,10 +47,6 @@
     }
   ],
   "chart": [
-    {
-      "label": "2026-11-09",
-      "value": 0
-    },
     {
       "label": "2026-11-10",
       "value": 1
@@ -166,9 +162,41 @@
     {
       "label": "2026-12-08",
       "value": 1
+    },
+    {
+      "label": "2026-12-09",
+      "value": 2
     }
   ],
   "rows": [
+    {
+      "id": "mistral:2e92be1b-4f29-4c2c-a21b-b8a33871006e",
+      "url": "https://status.mistral.ai/incidents/2e92be1b-4f29-4c2c-a21b-b8a33871006e",
+      "cells": {
+        "incident": "ML4 occasional unexpected output in Vibe Work",
+        "provider": "Mistral AI",
+        "impact": "minor",
+        "components": null,
+        "status": "resolved",
+        "created_at": "2026-12-09T15:44:04.000Z",
+        "resolved_at": "2026-12-09T17:13:34.000Z",
+        "recovery_minutes": 89.5
+      }
+    },
+    {
+      "id": "anthropic:9hy5kp9hjyd2",
+      "url": "https://stspg.io/w8qh6bxhn3vr",
+      "cells": {
+        "incident": "Some users unable to make purchases in the Claude iOS app",
+        "provider": "Anthropic",
+        "impact": "minor",
+        "components": "claude.ai",
+        "status": "resolved",
+        "created_at": "2026-12-09T01:17:10.351Z",
+        "resolved_at": "2026-12-09T02:12:08.716Z",
+        "recovery_minutes": 54.973
+      }
+    },
     {
       "id": "openai:01M9A77Y1ESXC8R0B0SV7Q3M8F",
       "url": "https://status.openai.com/incidents/01M9A77Y1ESXC8R0B0SV7Q3M8F",

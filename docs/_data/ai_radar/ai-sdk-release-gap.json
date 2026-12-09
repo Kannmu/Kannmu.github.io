@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-sdk-release-gap",
-  "updated_at": "2026-12-08T17:10:57.101Z",
+  "updated_at": "2026-12-09T19:26:48.615Z",
   "sources": [
     {
       "name": "npm: replicate",
@@ -81,7 +81,7 @@
     },
     {
       "name": "PyPI: anthropic",
-      "url": "https://pypi.org/pypi/anthropic/2.18.0/json"
+      "url": "https://pypi.org/pypi/anthropic/2.19.0/json"
     },
     {
       "name": "npm: groq-sdk",
@@ -149,7 +149,7 @@
     },
     {
       "label": "Anthropic",
-      "value": 0.005442542
+      "value": 0.005202197
     },
     {
       "label": "Groq",
@@ -294,17 +294,17 @@
     },
     {
       "id": "anthropic",
-      "url": "https://www.npmjs.com/package/@anthropic-ai/sdk/v/1.18.0",
+      "url": "https://www.npmjs.com/package/@anthropic-ai/sdk/v/1.19.0",
       "cells": {
         "provider": "Anthropic",
         "js_package": "@anthropic-ai/sdk",
-        "js_version": "1.18.0",
-        "js_published": "2026-12-07T18:44:52.173Z",
+        "js_version": "1.19.0",
+        "js_published": "2026-12-09T18:57:25.503Z",
         "python_package": "anthropic",
-        "python_version": "2.18.0",
-        "python_published": "2026-12-07T18:37:01.937401Z",
+        "python_version": "2.19.0",
+        "python_published": "2026-12-09T18:49:56.033196Z",
         "leading": "JavaScript",
-        "gap_days": 0.005442542
+        "gap_days": 0.005202197
       }
     },
     {

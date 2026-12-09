@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-modality-map",
-  "updated_at": "2026-12-08T17:10:57.101Z",
+  "updated_at": "2026-12-09T19:26:48.615Z",
   "sources": [
     {
       "name": "OpenRouter Models API",
@@ -23,17 +23,17 @@
     },
     {
       "key": "tool_routes",
-      "value": 419
+      "value": 418
     },
     {
       "key": "structured_routes",
-      "value": 422
+      "value": 421
     }
   ],
   "chart": [
     {
       "label": "text",
-      "value": 476
+      "value": 475
     },
     {
       "label": "image",
@@ -57,7 +57,7 @@
     },
     {
       "label": "video",
-      "value": 32
+      "value": 33
     },
     {
       "label": "rerank",
@@ -1071,6 +1071,20 @@
         "input_modalities": "image|text",
         "output_modalities": "image",
         "context_tokens": 46864,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "black-forest-labs/flux-3-1-video",
+      "url": "https://openrouter.ai/black-forest-labs/flux-3-1-video",
+      "cells": {
+        "route": "black-forest-labs/flux-3-1-video",
+        "input_modalities": "audio|image|text|video",
+        "output_modalities": "video",
+        "context_tokens": null,
         "tool_calling": "not_listed",
         "structured_parameters": "not_listed",
         "catalog_status": "listed",
@@ -5245,8 +5259,8 @@
         "context_tokens": 131072,
         "tool_calling": "not_listed",
         "structured_parameters": "not_listed",
-        "catalog_status": "listed",
-        "expires_on": null
+        "catalog_status": "expiry_listed",
+        "expires_on": "2026-12-15"
       }
     },
     {
@@ -5259,8 +5273,8 @@
         "context_tokens": 131072,
         "tool_calling": "not_listed",
         "structured_parameters": "not_listed",
-        "catalog_status": "listed",
-        "expires_on": null
+        "catalog_status": "expiry_listed",
+        "expires_on": "2026-12-15"
       }
     },
     {
@@ -9377,20 +9391,6 @@
         "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
         "expires_on": null
-      }
-    },
-    {
-      "id": "tencent/hy4-preview",
-      "url": "https://openrouter.ai/tencent/hy4-preview",
-      "cells": {
-        "route": "tencent/hy4-preview",
-        "input_modalities": "text",
-        "output_modalities": "text",
-        "context_tokens": 1048576,
-        "tool_calling": "tools",
-        "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-12-09"
       }
     },
     {
