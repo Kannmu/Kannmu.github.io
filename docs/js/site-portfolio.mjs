@@ -31,6 +31,9 @@ if (page && feature && grid && gallery && dialog?.showModal) {
   let pendingCatalog;
   let copyFeedback;
   let filmstripFrame;
+  let filmstripObserver;
+  const photoPreloads = new Map();
+  const warmedPhotoUrls = new Set();
 
   const validVariant = variant => variant &&
     typeof variant.path === 'string' && /^\/photos\/[a-f0-9]{64}\.webp$/.test(variant.path) &&
@@ -146,6 +149,7 @@ if (page && feature && grid && gallery && dialog?.showModal) {
   }
 
   function renderFilmstrip() {
+    filmstripObserver?.disconnect();
     strip.replaceChildren(...sequence.map((link, index) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -154,25 +158,41 @@ if (page && feature && grid && gallery && dialog?.showModal) {
       button.setAttribute('aria-label', `${labels.photo} ${Number(link.dataset.pfIndex) + 1}, ${link.dataset.pfId}`);
       return button;
     }));
+
+    if ('IntersectionObserver' in window) {
+      filmstripObserver = new IntersectionObserver((observations, observer) => {
+        for (const observation of observations) {
+          if (!observation.isIntersecting) continue;
+          appendFilmstripThumb(observation.target);
+          observer.unobserve(observation.target);
+        }
+      }, { root: strip, rootMargin: '0px 160px' });
+      for (const button of strip.children) filmstripObserver.observe(button);
+    } else {
+      filmstripObserver = undefined;
+      scheduleFilmstripThumbs();
+    }
+  }
+
+  function appendFilmstripThumb(button) {
+    if (button.firstElementChild) return;
+    const thumb = Object.assign(document.createElement('img'), {
+      alt: '',
+      decoding: 'async',
+      loading: 'lazy',
+    });
+    thumb.src = button.dataset.thumbUrl;
+    button.append(thumb);
   }
 
   function syncFilmstripThumbs() {
+    if (filmstripObserver) return;
     const bounds = strip.getBoundingClientRect();
     const margin = 160;
-    const loadable = new Set([...strip.children].filter(button => {
-      const rect = button.getBoundingClientRect();
-      return rect.right >= bounds.left - margin && rect.left <= bounds.right + margin;
-    }));
     for (const button of strip.children) {
-      const image = button.querySelector('img');
-      if (loadable.has(button) && !image) {
-        const thumb = document.createElement('img');
-        thumb.src = button.dataset.thumbUrl;
-        thumb.alt = '';
-        thumb.decoding = 'async';
-        button.append(thumb);
-      } else if (!loadable.has(button) && image) {
-        image.remove();
+      const rect = button.getBoundingClientRect();
+      if (rect.right >= bounds.left - margin && rect.left <= bounds.right + margin) {
+        appendFilmstripThumb(button);
       }
     }
   }
@@ -192,7 +212,11 @@ if (page && feature && grid && gallery && dialog?.showModal) {
     image.width = Number(link.dataset.fullWidth);
     image.height = Number(link.dataset.fullHeight);
     image.alt = link.querySelector('img').alt;
+    image.loading = 'eager';
+    image.decoding = 'async';
+    image.fetchPriority = 'high';
     image.src = link.href;
+    preloadAdjacentPhotos();
     caption.textContent = `${absoluteIndex} / ${entries.length}`;
     idLabel.textContent = link.dataset.pfId;
     idLabel.title = link.dataset.pfId;
@@ -209,6 +233,40 @@ if (page && feature && grid && gallery && dialog?.showModal) {
     strip.children[sequenceIndex]?.scrollIntoView({ block: 'nearest', inline: 'center' });
     syncFilmstripThumbs();
     copyFeedback?.reset();
+  }
+
+  function preloadAdjacentPhotos() {
+    if (sequence.length < 2) return;
+    const adjacentUrls = new Set([-1, 1].map(offset => {
+      const index = (sequenceIndex + offset + sequence.length) % sequence.length;
+      return sequence[index].href;
+    }));
+    for (const [url, preload] of photoPreloads) {
+      if (adjacentUrls.has(url)) continue;
+      preload.removeAttribute('src');
+      photoPreloads.delete(url);
+    }
+    for (const url of warmedPhotoUrls) {
+      if (!adjacentUrls.has(url)) warmedPhotoUrls.delete(url);
+    }
+    for (const offset of [-1, 1]) {
+      const index = (sequenceIndex + offset + sequence.length) % sequence.length;
+      const url = sequence[index].href;
+      if (warmedPhotoUrls.has(url) || photoPreloads.has(url) || url === image.currentSrc) continue;
+      const preload = new Image();
+      preload.decoding = 'async';
+      preload.fetchPriority = 'low';
+      photoPreloads.set(url, preload);
+      preload.addEventListener('load', () => {
+        if (photoPreloads.get(url) !== preload) return;
+        photoPreloads.delete(url);
+        if (adjacentUrls.has(url)) warmedPhotoUrls.add(url);
+      }, { once: true });
+      preload.addEventListener('error', () => {
+        if (photoPreloads.get(url) === preload) photoPreloads.delete(url);
+      }, { once: true });
+      preload.src = url;
+    }
   }
 
   function movePhoto(direction) {
@@ -245,6 +303,14 @@ if (page && feature && grid && gallery && dialog?.showModal) {
   dialog.addEventListener('close', () => {
     document.body.classList.remove('no-scroll');
     image.removeAttribute('src');
+    for (const preload of photoPreloads.values()) preload.removeAttribute('src');
+    photoPreloads.clear();
+    warmedPhotoUrls.clear();
+    filmstripObserver?.disconnect();
+    filmstripObserver = undefined;
+    if (filmstripFrame) cancelAnimationFrame(filmstripFrame);
+    filmstripFrame = undefined;
+    strip.replaceChildren();
     copyFeedback?.reset();
     if (pendingCatalog) {
       renderCatalog(pendingCatalog);

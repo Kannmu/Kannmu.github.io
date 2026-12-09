@@ -24,13 +24,21 @@ DEFAULT_LEGACY_IMAGES = ROOT / 'docs' / 'img' / 'Backgrounds'
 FULL_EDGE = 2400
 THUMB_EDGE = 720
 PUBLIC_HEADERS = (b'/photos/*\n'
-                  b'  Cache-Control: public, max-age=86400, immutable\n'
+                  b'  Cache-Control: public, max-age=31536000, immutable\n'
                   b'  X-Content-Type-Options: nosniff\n'
                   b'\n'
                   b'/catalog.json\n'
                   b'  Cache-Control: no-cache\n'
                   b'  Access-Control-Allow-Origin: *\n'
                   b'  X-Content-Type-Options: nosniff\n')
+PREVIOUS_PUBLIC_HEADERS = (b'/photos/*\n'
+                           b'  Cache-Control: public, max-age=86400, immutable\n'
+                           b'  X-Content-Type-Options: nosniff\n'
+                           b'\n'
+                           b'/catalog.json\n'
+                           b'  Cache-Control: no-cache\n'
+                           b'  Access-Control-Allow-Origin: *\n'
+                           b'  X-Content-Type-Options: nosniff\n')
 LEGACY_PUBLIC_HEADERS = (b'/photos/*\n'
                          b'  Cache-Control: public, max-age=31536000, immutable\n'
                          b'  X-Content-Type-Options: nosniff\n')
@@ -418,7 +426,7 @@ def check_upload_root(output_dir, known):
                         raise ValueError(f'Unexpected file in upload photo directory: {photo}')
                 continue
             if item.name == '_headers' and item.is_file() and item.read_bytes() in (
-                PUBLIC_HEADERS, LEGACY_PUBLIC_HEADERS
+                PUBLIC_HEADERS, PREVIOUS_PUBLIC_HEADERS, LEGACY_PUBLIC_HEADERS
             ):
                 continue
             if item.name == 'catalog.json' and item.is_file():

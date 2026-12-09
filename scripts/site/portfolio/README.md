@@ -2,7 +2,7 @@
 
 站点保留[仓库中的清单快照](../../../docs/_data/portfolio_photos.json)作为无 JavaScript 回退；浏览器每次打开 `/portfolio/` 或 `/zh/portfolio/` 时，会从独立 Pages 项目的 `/catalog.json` 读取当前公开相册。更新媒体部署后刷新主站即可，不需要改 Git 或重建主站。相册 JSON、模板和维护代码在 Git；新增原图、私有状态与审阅材料不进 Git，也不放进上传目录。图片路径由 WebP 文件字节的 SHA-256 生成。
 
-Cloudflare Pages Free 每个站点最多 **20,000 个文件**，单文件最多 **25 MiB**；[官方 Pages 限额](https://developers.cloudflare.com/pages/platform/limits/)没有列出额外的每站点 GB 总空间上限。相片各占大图和缩略图两个文件，因此按当前布局约可放 9,999 张（还要给清单和 `_headers` 留文件名额；重复哈希图共享同一文件）。本图库 282 张的 563 个 WebP 共约 143 MB，最大文件约 1.42 MiB。此预估是文件数上限，不是承诺的存储容量。
+Cloudflare Pages Free 每个站点最多 **20,000 个文件**，单文件最多 **25 MiB**；[官方 Pages 限额](https://developers.cloudflare.com/pages/platform/limits/)没有列出额外的每站点 GB 总空间上限。相片各占大图和缩略图两个文件，因此按当前布局约可放 9,999 张（还要给清单和 `_headers` 留文件名额；重复哈希图共享同一文件）。本图库 282 张的 563 个 WebP 共约 143 MB，最大文件约 1.42 MiB。图片 URL 带内容 SHA-256，因此使用一年 `immutable` 缓存；目录清单保持 `no-cache`，删改照片后能立即发现新目录。此预估是文件数上限，不是承诺的存储容量。
 
 ## 导入下一批
 
@@ -38,6 +38,22 @@ python -B -m unittest discover -s scripts/site/portfolio -p 'test_*.py'
 3. 核实 `catalog.json` 返回最新完整清单和 `Access-Control-Allow-Origin: *`；确认代表性大图与缩略图返回 200 `image/webp`、与文件名 SHA-256 相同，并按 `_headers` 返回一天缓存。检查坏路径返回 404。**媒体未就绪时不要发布主站变更。**
 4. 只有首次接入或更改主站模板时才运行生产 Jekyll 构建、[站点检查](../release/check-site.py)、[站点外壳](../shell/site-chrome-smoke.py)和[加载回归](../shell/site-performance-smoke.py)，再按[站点发布流程](../../../.agents/guides/git-workflow.md)更新主站。后续日常加图/删图只需完整部署媒体目录，主站访客下一次打开相册时会拉取新清单。
 5. 用户在放大查看时可复制稳定编号；请用“删除相册编号”并附上复制的 `photo-…` 或 `bg-…` 编号。若只按缩略图序号/描述提出，则先回问确认，不凭外观猜测。删除时把编号加入私有审核状态的 `exclude` 列表并重跑导入器，再部署整个 `public` 目录。重新发布后，主站实时清单与静态回退会在对应发布更新后排除照片。
-6. 不要承诺删除即时清除所有已下载副本：媒体文件浏览器缓存为一天；旧的 Pages 部署版本仍可能由先前部署 URL 访问，用户设备也可能留有已保存照片。需要撤回公开内容时检查并单独处理旧部署和 CDN 缓存。
+6. 不要承诺删除即时清除所有已下载副本：媒体文件的浏览器缓存时长由当前 `_headers` 决定（现在线上部署为一天；启用一年策略后为一年）；旧的 Pages 部署版本仍可能由先前部署 URL 访问，用户设备也可能留有已保存照片。需要撤回公开内容时检查并单独处理旧部署和 CDN 缓存。
+
+### 只更新现有照片的缓存头
+
+现有照片已用 SHA-256 文件名，更新缓存策略不需要重编码图片。用保存的私有状态回放一次即可生成新 `_headers`；省略 `--input-dir`，不会重新处理原图：
+
+```powershell
+$media = Read-Host '图库本地工作目录（仓库外）'
+$review = Join-Path $env:TEMP ('kannmu-photo-cache-' + (Get-Date -Format yyyyMMdd-HHmmss))
+python -B scripts/site/portfolio/portfolio-thumbnails.py `
+  --output-dir "$media\public\photos" `
+  --manifest "$media\portfolio_photos.json" `
+  --state "$media\private\portfolio-import-state.json" `
+  --review-dir $review
+```
+
+核对输出后，按上面的 Direct Upload 命令重新部署整个 `$media\public`。部署前线上图片仍使用旧的一天缓存头；部署后新响应会使用一年 `immutable`，而 `catalog.json` 仍为 `no-cache`。
 
 离线预览时用第二个 Jekyll 配置把 `photography_media_origin` 设为 `""`，在生成站点根目录复制 `public/catalog.json` 和 `public/photos`（只在临时预览目录），再用[本地服务器](../preview/serve-site.py)启动。
