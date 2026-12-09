@@ -134,7 +134,10 @@ function enhanceDirectory(toolbox, toc) {
     const remove = event.target.closest('[data-favorite-remove]');
     if (remove && favoriteList.contains(remove)) {
       event.preventDefault();
+      const index = [...favoriteList.querySelectorAll('[data-favorite-remove]')].indexOf(remove);
       favoriteStore.toggleId(remove.dataset.favoriteRemove);
+      const remaining = favoriteList.querySelectorAll('[data-favorite-remove]');
+      (remaining[Math.min(index, remaining.length - 1)] || input).focus();
     }
   });
   favoriteStore.subscribe(syncFavorites);
