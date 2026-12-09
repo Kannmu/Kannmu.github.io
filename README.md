@@ -98,7 +98,7 @@ CI 按改动范围运行工具与游戏检查。页面和公共组件变动会�
 | [`docs/_data/games.yml`](docs/_data/games.yml) | 游戏分类与目录 |
 | [`docs/_data/gyms.yml`](docs/_data/gyms.yml) | 训练场目录、分类和机器可读入口 |
 
-作品集的中英版共用[照片清单](docs/_data/portfolio_photos.json)。更换照片后，用 Pillow 运行 `python -B scripts/site/portfolio/portfolio-thumbnails.py` 生成 WebP 缩略图；保留原始 JPEG，供放大查看和直接链接使用。
+摄影页从独立 Cloudflare Pages Free 项目的公开 `catalog.json` 实时更新照片列表；新增或排除照片时重新部署完整媒体目录即可，不需要重建主站。导入、隐私状态与删除步骤见[图库维护说明](scripts/site/portfolio/README.md)。Cloudflare Pages Free 每项目最多 20,000 个文件、每个文件最多 25 MiB；官方没有另列项目总 GB 配额。当前大图和缩略图两文件/照片的布局约可放 9,999 张，实际取决于图片文件数。
 
 页面结构：
 

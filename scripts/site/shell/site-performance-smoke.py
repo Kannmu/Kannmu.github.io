@@ -128,11 +128,18 @@ def gallery_asset_boundaries(browser, base):
         assert response.ok and content_type == 'image/webp', (url, response.status, content_type)
 
     origin = urlsplit(base)[:2]
+    media_origin = ('https', 'kannmu-photography.pages.dev')
 
     def route_gallery(route):
         request = route.request
         photo = request.resource_type == 'image' and asset_key(request.url) != request.url
-        if urlsplit(request.url)[:2] == origin or photo:
+        media_catalog = urlsplit(request.url)[:2] == media_origin and urlsplit(request.url).path == '/catalog.json'
+        if media_catalog:
+            response = route.fetch()
+            catalog = response.json()
+            catalog.append({**catalog[0], 'id': 'live-test-addition'})
+            route.fulfill(response=response, json=catalog)
+        elif urlsplit(request.url)[:2] == origin or photo:
             route.continue_()
         else:
             route.abort()
@@ -147,8 +154,13 @@ def gallery_asset_boundaries(browser, base):
         page.on('request', lambda request: requested.add(request.url))
         page.on('response', lambda response: responses.update({response.url: response}))
         url = base + locale + '/portfolio/'
-        response = page.goto(url, wait_until='domcontentloaded')
+        with page.expect_response(lambda item: item.url == 'https://kannmu-photography.pages.dev/catalog.json') as catalog_response:
+            response = page.goto(url, wait_until='domcontentloaded')
         assert response and response.ok, url
+        catalog = catalog_response.value.json()
+        assert len(catalog) == 283, (url, len(catalog))
+        expect(page.locator('[data-pf-photo]')).to_have_count(len(catalog))
+        expect(page.locator('[data-pf-id="live-test-addition"]')).to_have_count(1)
 
         featured = page.locator('[data-pf-feature] [data-pf-photo] img')
         # No loading attribute also means eager; the browser must request it before any scrolling.

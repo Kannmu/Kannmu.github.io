@@ -24,8 +24,16 @@ DEFAULT_LEGACY_IMAGES = ROOT / 'docs' / 'img' / 'Backgrounds'
 FULL_EDGE = 2400
 THUMB_EDGE = 720
 PUBLIC_HEADERS = (b'/photos/*\n'
-                  b'  Cache-Control: public, max-age=31536000, immutable\n'
+                  b'  Cache-Control: public, max-age=86400, immutable\n'
+                  b'  X-Content-Type-Options: nosniff\n'
+                  b'\n'
+                  b'/catalog.json\n'
+                  b'  Cache-Control: no-cache\n'
+                  b'  Access-Control-Allow-Origin: *\n'
                   b'  X-Content-Type-Options: nosniff\n')
+LEGACY_PUBLIC_HEADERS = (b'/photos/*\n'
+                         b'  Cache-Control: public, max-age=31536000, immutable\n'
+                         b'  X-Content-Type-Options: nosniff\n')
 NEAR_DISTANCE = 5
 CONTACT_COLUMNS = 5
 CONTACT_ROWS = 12
@@ -409,8 +417,24 @@ def check_upload_root(output_dir, known):
                     if photo.is_symlink() or not photo.is_file() or photo.name not in known:
                         raise ValueError(f'Unexpected file in upload photo directory: {photo}')
                 continue
-            if item.name == '_headers' and item.is_file() and item.read_bytes() == PUBLIC_HEADERS:
+            if item.name == '_headers' and item.is_file() and item.read_bytes() in (
+                PUBLIC_HEADERS, LEGACY_PUBLIC_HEADERS
+            ):
                 continue
+            if item.name == 'catalog.json' and item.is_file():
+                try:
+                    catalog = json.loads(item.read_text(encoding='utf-8'))
+                except (OSError, UnicodeError, json.JSONDecodeError) as error:
+                    raise ValueError(f'Invalid public photo catalog: {item}') from error
+                if isinstance(catalog, list) and all(
+                    isinstance(entry, dict) and
+                    all(isinstance(entry.get(key), dict) and
+                        re.fullmatch(r'/photos/[0-9a-f]{64}\.webp', entry[key].get('path', ''))
+                        for key in ('full', 'thumb'))
+                    for entry in catalog
+                ):
+                    continue
+                raise ValueError(f'Invalid public photo catalog: {item}')
         raise ValueError(f'Unexpected file or directory in upload root: {item}')
 
 
@@ -468,12 +492,18 @@ def apply_review(decisions, legacy_rows, assets):
     legacy_ids = {row['id'] for row in legacy_rows}
     if set(replacements) - legacy_ids:
         raise ValueError('Review replacements must name seeded legacy ids')
+    legacy_ids = {row['id'] for row in legacy_rows}
     if any(not isinstance(asset_id, str) or asset_id not in assets
-           for asset_id in [*replacements.values(), *exclusions]):
-        raise ValueError('Review targets must be known photo-… ids from the private mapping')
-    hidden = set(exclusions) | {row['asset_id'] for row in legacy_rows} | set(replacements.values())
+           for asset_id in replacements.values()):
+        raise ValueError('Replacement targets must be known photo-… ids from the private mapping')
+    if any(not isinstance(photo_id, str) or photo_id not in assets and photo_id not in legacy_ids
+           for photo_id in exclusions):
+        raise ValueError('Exclusions must name a known photo-… asset id or legacy id from the private mapping')
+    excluded_legacy = set(exclusions) & legacy_ids
+    hidden = (set(exclusions) - legacy_ids) | {row['asset_id'] for row in legacy_rows} | set(replacements.values())
     legacy_entries = [public_entry(assets[replacements.get(row['id'], row['asset_id'])],
-                                   row['id'], row.get('alt')) for row in legacy_rows]
+                                   row['id'], row.get('alt')) for row in legacy_rows
+                     if row['id'] not in excluded_legacy]
     new_entries = [public_entry(assets[asset_id], asset_id)
                    for asset_id in sorted(assets.keys() - hidden)]
     return legacy_entries + new_entries
@@ -652,6 +682,7 @@ def import_locked(args):
             raise ValueError('Review decisions and inputs leave no photos to publish')
         unlisted = publish_variants(manifest, assets, args.output_dir, private_assets, stage_assets)
         write_atomic(args.output_dir.parent / '_headers', PUBLIC_HEADERS)
+        write_atomic(args.output_dir.parent / 'catalog.json', manifest_bytes)
         write_atomic(state_path, state_bytes)
         write_atomic(args.manifest, manifest_bytes)
         for filename in unlisted:
