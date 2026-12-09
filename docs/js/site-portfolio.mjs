@@ -354,7 +354,7 @@ if (page && feature && grid && gallery && dialog?.showModal) {
       if (current) copyFeedback.copy(current.dataset.pfId, { button: copyButton });
     });
     const catalogUrl = new URL('/catalog.json', mediaBase);
-    const catalog = await fetchJson(catalogUrl, { credentials: 'omit', cache: 'no-store' });
+    const catalog = await fetchJson(catalogUrl, { credentials: 'omit', cache: 'no-cache' });
     if (!validCatalog(catalog)) throw new TypeError('Invalid photo catalog');
     if (dialog.open) pendingCatalog = catalog;
     else {
