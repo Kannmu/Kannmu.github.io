@@ -1,11 +1,13 @@
 {%- assign photos = site.data.portfolio_photos -%}
 {%- assign featured = photos | where: 'id', 'bg-12' | first | default: photos.first -%}
+{%- assign featured_index = 0 -%}
+{%- for photo in photos -%}{%- if photo.id == featured.id -%}{%- assign featured_index = forloop.index0 -%}{%- endif -%}{%- endfor -%}
 {%- assign media_origin = site.photography_media_origin | default: site.baseurl | default: '' -%}
 {%- assign portfolio_lang = 'en' -%}
 {%- if page.lang == 'zh-CN' -%}{%- assign portfolio_lang = 'zh' -%}{%- endif -%}
 {%- capture photo_label -%}{% if portfolio_lang == 'zh' %}摄影作品{% else %}Photograph{% endif %}{%- endcapture -%}
 
-<div class="pf-page">
+<div class="pf-page" data-media-origin="{{ media_origin | escape }}">
   <header class="pf-mast">
     <h1>{% if portfolio_lang == 'zh' %}摄影{% else %}Photography{% endif %}</h1>
     <p>{% if portfolio_lang == 'zh' %}范林涵 摄{% else %}Photographs by Linhan Fan{% endif %}</p>
@@ -14,8 +16,8 @@
   {% if featured %}
     {%- assign featured_src = featured.full.path | prepend: media_origin -%}
     {%- assign featured_thumb = featured.thumb.path | prepend: media_origin -%}
-    <figure class="pf-feature" data-pf-feature>
-      <a href="{{ featured_src | escape }}" data-pf-photo data-full-width="{{ featured.full.width }}" data-full-height="{{ featured.full.height }}">
+    <figure class="pf-feature" data-pf-feature data-year="{{ featured.year }}">
+      <a href="{{ featured_src | escape }}" data-pf-photo data-pf-id="{{ featured.id | escape }}" data-pf-index="{{ featured_index }}" data-pf-year="{{ featured.year }}" data-full-width="{{ featured.full.width }}" data-full-height="{{ featured.full.height }}" data-thumb-path="{{ featured.thumb.path | escape }}">
         <img src="{{ featured_thumb | escape }}" loading="eager"{% if featured.thumb.width < featured.full.width %}
              srcset="{{ featured_thumb | escape }} {{ featured.thumb.width }}w, {{ featured_src | escape }} {{ featured.full.width }}w"
              sizes="(max-width: 1400px) 94vw, 1280px"{% endif %}
@@ -29,13 +31,14 @@
     <header class="pf-collection__head">
       <h2 id="pf-collection-title">{% if portfolio_lang == 'zh' %}图库{% else %}Gallery{% endif %}</h2>
       <div class="pf-collection__tools">
-        <p class="pf-count" role="status"><strong data-pf-count>{{ photos.size | minus: 1 | at_least: 0 }}</strong> {% if portfolio_lang == 'zh' %}张照片{% else %}photos{% endif %}</p>
+        <p class="pf-count" role="status"><strong data-pf-count>{{ photos.size }}</strong> {% if portfolio_lang == 'zh' %}张照片{% else %}photos{% endif %}</p>
         <label class="pf-filter" data-pf-filter hidden>
           <select data-pf-year aria-label="{% if portfolio_lang == 'zh' %}拍摄年份{% else %}Capture year{% endif %}">
             <option value="all">{% if portfolio_lang == 'zh' %}全部年份{% else %}All years{% endif %}</option>
           </select>
         </label>
       </div>
+      <p class="pf-live-status" role="status" aria-live="polite" data-pf-status></p>
     </header>
 
     <ul class="pf-grid" role="list">
@@ -44,9 +47,10 @@
           {%- assign photo_src = photo.full.path | prepend: media_origin -%}
           {%- assign photo_thumb = photo.thumb.path | prepend: media_origin -%}
           <li class="pf-tile" data-pf-tile data-year="{{ photo.year }}">
-            <a href="{{ photo_src | escape }}" data-pf-photo data-full-width="{{ photo.full.width }}" data-full-height="{{ photo.full.height }}">
+            <a href="{{ photo_src | escape }}" data-pf-photo data-pf-id="{{ photo.id | escape }}" data-pf-index="{{ forloop.index0 }}" data-pf-year="{{ photo.year }}" data-full-width="{{ photo.full.width }}" data-full-height="{{ photo.full.height }}" data-thumb-path="{{ photo.thumb.path | escape }}">
               <img src="{{ photo_thumb | escape }}" alt="{{ photo.alt[portfolio_lang] | default: photo_label | escape }}"
                    width="{{ photo.thumb.width }}" height="{{ photo.thumb.height }}" loading="lazy" decoding="async">
+              <span class="pf-tile__number" aria-hidden="true">{{ forloop.index0 | plus: 1 }}</span>
             </a>
           </li>
         {%- endunless -%}
@@ -56,79 +60,27 @@
 </div>
 
 <dialog class="site-dialog pf-lightbox" id="pf-lightbox" aria-label="{% if portfolio_lang == 'zh' %}照片查看器{% else %}Photo viewer{% endif %}" data-surface-dismiss>
-  {%- capture photo_close_label -%}{% if portfolio_lang == 'zh' %}关闭照片{% else %}Close photo{% endif %}{%- endcapture -%}
-  {% include dialog-close.html label=photo_close_label autofocus=true %}
-  <figure>
-    <img id="pf-lightbox-image" alt="">
-    <figcaption class="pf-lightbox__controls">
-      <button class="pf-lightbox__step" type="button" data-pf-prev aria-label="{% if portfolio_lang == 'zh' %}上一张照片{% else %}Previous photo{% endif %}">{% include ui-icon.html name='arrow-left' %}</button>
+  <header class="pf-lightbox__top">
+    {%- capture photo_close_label -%}{% if portfolio_lang == 'zh' %}关闭照片{% else %}Close photo{% endif %}{%- endcapture -%}
+    {% include dialog-close.html label=photo_close_label autofocus=true %}
+    <div class="pf-lightbox__identity">
       <span data-pf-caption aria-live="polite" aria-atomic="true"></span>
-      <button class="pf-lightbox__step" type="button" data-pf-next aria-label="{% if portfolio_lang == 'zh' %}下一张照片{% else %}Next photo{% endif %}">{% include ui-icon.html name='arrow-left' %}</button>
-    </figcaption>
+      <code data-pf-id-label></code>
+      <button class="pf-lightbox__copy" type="button" data-pf-copy title="{% if portfolio_lang == 'zh' %}复制照片编号{% else %}Copy photo ID{% endif %}">
+        {% include ui-icon.html name='copy' %}<span>{% if portfolio_lang == 'zh' %}复制编号{% else %}Copy ID{% endif %}</span>
+      </button>
+    </div>
+  </header>
+  <figure class="pf-lightbox__stage">
+    <button class="pf-lightbox__step" type="button" data-pf-prev aria-label="{% if portfolio_lang == 'zh' %}上一张照片{% else %}Previous photo{% endif %}">{% include ui-icon.html name='arrow-left' %}</button>
+    <img id="pf-lightbox-image" alt="">
+    <button class="pf-lightbox__step" type="button" data-pf-next aria-label="{% if portfolio_lang == 'zh' %}下一张照片{% else %}Next photo{% endif %}">{% include ui-icon.html name='arrow-left' %}</button>
   </figure>
+  <footer class="pf-lightbox__bottom">
+    <span class="pf-lightbox__copy-status" role="status" aria-live="polite" data-pf-copy-status></span>
+    <input class="pf-lightbox__copy-field" data-pf-copy-field readonly hidden aria-label="{% if portfolio_lang == 'zh' %}照片编号{% else %}Photo ID{% endif %}">
+    <div class="pf-lightbox__filmstrip" role="group" data-pf-filmstrip aria-label="{% if portfolio_lang == 'zh' %}照片缩略图{% else %}Photo thumbnails{% endif %}"></div>
+  </footer>
 </dialog>
 
-<script type="module">
-  const yearSelect = document.querySelector('[data-pf-year]');
-  const tiles = [...document.querySelectorAll('[data-pf-tile]')];
-  const years = [...new Set(tiles.map(tile => tile.dataset.year).filter(Boolean))].sort().reverse();
-  if (years.length) {
-    for (const year of years) yearSelect.add(new Option(year, year));
-    yearSelect.closest('[data-pf-filter]').hidden = false;
-    yearSelect.addEventListener('change', () => {
-      const year = yearSelect.value;
-      for (const tile of tiles) tile.hidden = year !== 'all' && tile.dataset.year !== year;
-      document.querySelector('[data-pf-count]').textContent = tiles.filter(tile => !tile.hidden).length;
-    });
-  }
-
-  const dialog = document.getElementById('pf-lightbox');
-  if (typeof dialog.showModal === 'function') {
-    const image = document.getElementById('pf-lightbox-image');
-    const caption = dialog.querySelector('[data-pf-caption]');
-    const prev = dialog.querySelector('[data-pf-prev]');
-    const next = dialog.querySelector('[data-pf-next]');
-    const feature = document.querySelector('[data-pf-feature] [data-pf-photo]');
-    const photos = [...document.querySelectorAll('[data-pf-photo]')];
-    let opener;
-    let sequence;
-    let index;
-
-    function showPhoto(position) {
-      index = (position + sequence.length) % sequence.length;
-      const link = sequence[index];
-      image.width = Number(link.dataset.fullWidth);
-      image.height = Number(link.dataset.fullHeight);
-      image.alt = link.querySelector('img').alt;
-      image.src = link.href;
-      caption.textContent = `${index + 1} / ${sequence.length}`;
-    }
-
-    for (const link of photos) {
-      link.addEventListener('click', event => {
-        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        opener = link;
-        sequence = yearSelect.value === 'all' ? photos : link === feature ? [feature] :
-          photos.filter(photo => photo !== feature && !photo.closest('[data-pf-tile]').hidden);
-        prev.disabled = next.disabled = sequence.length < 2;
-        showPhoto(sequence.indexOf(link));
-        dialog.showModal();
-        document.body.classList.add('no-scroll');
-      });
-    }
-    prev.addEventListener('click', () => showPhoto(index - 1));
-    next.addEventListener('click', () => showPhoto(index + 1));
-    dialog.addEventListener('keydown', event => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-      event.preventDefault();
-      showPhoto(index + (event.key === 'ArrowLeft' ? -1 : 1));
-    });
-    dialog.addEventListener('close', () => {
-      document.body.classList.remove('no-scroll');
-      image.removeAttribute('src');
-      opener?.focus({ preventScroll: true });
-    });
-  }
-</script>
+<script type="module" src="{{ '/js/site-portfolio.mjs' | relative_url }}?v={{ site.asset_versions.portfolio_gallery_js }}"></script>

@@ -29,9 +29,9 @@ html.sp-flat body.sp-body[data-sp-page='portfolio'] .sp-track {
 }
 
 .pf-mast h1 {
-  font-size: clamp(42px, 6.1vw, 92px);
+  font-size: 64px;
   line-height: 1.02;
-  letter-spacing: -.045em;
+  letter-spacing: 0;
 }
 
 html[lang='zh-CN'] :is(.pf-mast h1, .pf-collection h2) {
@@ -82,7 +82,7 @@ html[lang='zh-CN'] :is(.pf-mast h1, .pf-collection h2) {
   border-block-end: 1px solid var(--border-hairline);
 }
 
-.pf-collection h2 { font-size: clamp(24px, 3vw, 36px); line-height: 1.15; }
+.pf-collection h2 { font-size: 32px; line-height: 1.15; }
 
 .pf-collection__tools {
   display: flex;
@@ -95,6 +95,8 @@ html[lang='zh-CN'] :is(.pf-mast h1, .pf-collection h2) {
 
 .pf-count { margin: 0; white-space: nowrap; }
 .pf-count strong { color: var(--text-primary); font-weight: 600; }
+.pf-live-status { margin: 0; color: #a44b30; font: 400 .875rem/1.4 var(--ui-sans, system-ui, sans-serif); }
+.pf-live-status:empty { display: none; }
 
 .pf-filter select {
   min-height: 44px;
@@ -115,7 +117,12 @@ html[lang='zh-CN'] :is(.pf-mast h1, .pf-collection h2) {
   list-style: none;
 }
 
-.pf-grid a { overflow: hidden; background: var(--bg-subtle); }
+.pf-grid a {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-subtle);
+}
+
 .pf-grid img {
   display: block;
   width: 100%;
@@ -124,73 +131,120 @@ html[lang='zh-CN'] :is(.pf-mast h1, .pf-collection h2) {
   object-fit: cover;
 }
 
+.pf-tile__number {
+  position: absolute;
+  inset: 8px auto auto 8px;
+  min-width: 28px;
+  padding: 4px 6px;
+  border-radius: 3px;
+  background: rgb(12 14 12 / 72%);
+  color: white;
+  font: 500 .75rem/1.2 var(--ui-sans, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .pf-grid img { transition: transform .25s ease; }
   .pf-grid a:is(:hover, :focus-visible) img { transform: scale(1.025); }
 }
 
 .pf-lightbox {
-  --chrome-ink: #f2f1eb;
-  --chrome-accent: #b6dec5;
-  --chrome-hover: #333832;
-  --chrome-line: #5b625a;
   box-sizing: border-box;
   position: fixed;
   inset: 0;
+  display: none;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
   width: 100%;
   height: 100%;
   max-width: none;
   max-height: none;
   margin: 0;
-  padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   overflow: hidden;
   border: 0;
-  background: #141715;
-  color: var(--chrome-ink);
+  background: #111;
+  color: #f5f5f2;
+  color-scheme: dark;
 }
 
-.pf-lightbox[open] {
+.pf-lightbox[open] { display: grid; }
+.pf-lightbox::backdrop { background: rgb(0 0 0 / 86%); }
+.pf-lightbox :focus-visible { outline: 2px solid #d1d1ca; outline-offset: 3px; }
+
+.pf-lightbox__top {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 10px;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
 }
 
-.pf-lightbox .site-dialog__dismiss { justify-self: end; }
+.pf-lightbox .site-dialog__dismiss { grid-column: 1; grid-row: 1; }
 .pf-lightbox .site-dialog__close { color: inherit; }
 
-.pf-lightbox figure {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+.pf-lightbox__identity {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 10px;
+  min-width: 0;
+  color: #f5f5f2;
+  font: 400 .875rem/1.4 var(--ui-sans, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-pf-caption] { white-space: nowrap; }
+.pf-lightbox__identity code {
+  overflow: hidden;
+  color: #b9b9b2;
+  font: 400 .75rem/1.4 ui-monospace, Consolas, monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pf-lightbox__copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 40px;
+  padding: 4px 9px;
+  border: 1px solid #464646;
+  border-radius: 4px;
+  background: #1c1c1c;
+  color: inherit;
+  font: 500 .8125rem/1.2 var(--ui-sans, system-ui, sans-serif);
+  cursor: pointer;
+}
+
+.pf-lightbox__copy svg { width: 17px; height: 17px; }
+.pf-lightbox__copy:hover { background: #292929; }
+.pf-lightbox__copy[data-copied] { border-color: #888; }
+
+.pf-lightbox__stage {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  justify-items: center;
+  gap: 12px;
   min-width: 0;
   min-height: 0;
   margin: 0;
-  pointer-events: none;
 }
 
 #pf-lightbox-image {
   display: block;
-  place-self: center;
   width: auto;
   height: auto;
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-  pointer-events: auto;
-}
-
-.pf-lightbox__controls {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-  align-items: center;
-  gap: 12px;
-  width: min(100%, 240px);
-  margin-inline: auto;
-  color: var(--chrome-ink);
-  font: 400 .875rem/1.4 var(--ui-sans, system-ui, sans-serif);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  pointer-events: auto;
+  touch-action: pan-y;
+  user-select: none;
 }
 
 .pf-lightbox__step {
@@ -198,22 +252,91 @@ html[lang='zh-CN'] :is(.pf-mast h1, .pf-collection h2) {
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 1px solid var(--chrome-line);
-  border-radius: 5px;
-  background: transparent;
+  border: 1px solid #464646;
+  border-radius: 50%;
+  background: rgb(28 28 28 / 88%);
   color: inherit;
   cursor: pointer;
 }
 
-.pf-lightbox__step svg { width: 18px; height: 18px; }
-.pf-lightbox__step:disabled { opacity: .4; cursor: default; }
-.pf-lightbox__step:enabled:hover { background: var(--chrome-hover); }
+.pf-lightbox__step svg { width: 19px; height: 19px; }
+.pf-lightbox__step:disabled { opacity: .35; cursor: default; }
+.pf-lightbox__step:enabled:hover { background: #333; }
 [data-pf-next] svg { transform: rotate(180deg); }
 
-@media (max-width: 960px) {
-  .pf-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pf-lightbox__bottom {
+  position: relative;
+  display: grid;
+  grid-template-rows: 64px;
+  justify-items: center;
+  min-width: 0;
+}
+
+.pf-lightbox__filmstrip {
+  display: flex;
+  gap: 4px;
+  width: min(100%, 940px);
+  height: 64px;
+  overflow: auto hidden;
+  overscroll-behavior-inline: contain;
+  scrollbar-color: #686868 #1b1b1b;
+  scrollbar-width: thin;
+}
+
+.pf-lightbox__filmstrip button {
+  flex: 0 0 76px;
+  width: 76px;
+  height: 58px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 2px;
+  background: #242424;
+  cursor: pointer;
+}
+
+.pf-lightbox__filmstrip button[aria-current='true'] { border-color: #f0f0ec; }
+.pf-lightbox__filmstrip img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pf-lightbox__copy-status,
+.pf-lightbox__copy-field {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.pf-lightbox__copy-field:not([hidden]) {
+  z-index: 2;
+  inset: auto 0 70px;
+  width: min(360px, calc(100% - 16px));
+  height: 42px;
+  margin-inline: auto;
+  padding: 6px 10px;
+  clip-path: none;
+  border: 1px solid #777;
+  border-radius: 4px;
+  background: #1c1c1c;
+  color: white;
+  font: 400 .875rem/1.3 ui-monospace, Consolas, monospace;
 }
 
 @media (max-width: 640px) {
+  .pf-mast h1 { font-size: 44px; }
+  .pf-collection h2 { font-size: 28px; }
   .pf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pf-lightbox { gap: 8px; padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right)); }
+  .pf-lightbox__top { grid-template-columns: 44px minmax(0, 1fr); gap: 4px; }
+  .pf-lightbox__identity { justify-content: flex-end; gap: 7px; font-size: .8125rem; }
+  .pf-lightbox__identity code { max-width: 90px; }
+  .pf-lightbox__copy { gap: 4px; padding-inline: 7px; font-size: .75rem; }
+  .pf-lightbox__stage { grid-template-columns: 36px minmax(0, 1fr) 36px; gap: 4px; }
+  .pf-lightbox__step { width: 36px; height: 40px; border-radius: 4px; }
+  .pf-lightbox__bottom { grid-template-rows: 58px; }
+  .pf-lightbox__filmstrip { height: 58px; }
+  .pf-lightbox__filmstrip button { flex-basis: 64px; width: 64px; height: 52px; }
+}
+
+@media (max-width: 960px) and (min-width: 641px) {
+  .pf-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

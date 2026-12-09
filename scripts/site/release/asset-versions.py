@@ -33,6 +33,8 @@ ASSETS = {
     'space_css': 'assets/space/css/space.css',
     'space_pages_css': 'assets/space/css/pages.css',
     'portfolio_viewer_css': 'assets/space/css/portfolio-viewer.css',
+    'portfolio_gallery_js': (
+        'js/site-portfolio.mjs', FETCH_JSON, 'tools/shared/copy-feedback.mjs', 'tools/shared/runtime.js'),
     'prose_css': 'assets/space/css/prose.css',
     'reading_css': 'css/reading.css',
     'tool_css': 'tools/shared/tool.css',

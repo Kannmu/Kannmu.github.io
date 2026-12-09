@@ -387,13 +387,15 @@ def portfolio_dialog(base, browser):
 
     for locale, width, label in (('', 1280, 'Close photo'), ('/zh', 390, '关闭照片')):
         context = browser.new_context(viewport={'width': width, 'height': 850},
-                                      service_workers='block', reduced_motion='reduce')
+                                      service_workers='block', reduced_motion='reduce',
+                                      permissions=['clipboard-read', 'clipboard-write'])
         context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
         page = context.new_page()
         url = base + locale + '/portfolio/#sp-pf-photography'
         response = page.goto(url, wait_until='domcontentloaded')
         assert response and response.ok, url
         feature = page.locator('[data-pf-feature]')
+        feature_year = feature.get_attribute('data-year')
         photos = page.locator('[data-pf-photo]')
         opener = feature.locator('[data-pf-photo]')
         expect(feature).to_be_visible()
@@ -401,13 +403,16 @@ def portfolio_dialog(base, browser):
         alt = opener.locator('img').get_attribute('alt')
         assert alt and alt.strip(), page.url
         expect(opener).to_have_accessible_name(alt)
+        photo_id = opener.get_attribute('data-pf-id')
+        assert photo_id and photo_id.startswith(('bg-', 'photo-')), page.url
+        expect(page.locator('[data-pf-tile] .pf-tile__number').first).to_be_visible()
 
         collection = page.locator('#sp-pf-photography')
         tiles = collection.locator('[data-pf-tile]')
         visible_tiles = collection.locator('[data-pf-tile]:visible')
         years = tiles.evaluate_all('tiles => tiles.map(tile => tile.dataset.year || "")')
         known_years = {year for year in years if re.fullmatch(r'[0-9]{4}', year)}
-        year_select = page.locator('[data-pf-year]')
+        year_select = page.locator('select[data-pf-year]')
         if known_years:
             expect(year_select).to_be_visible()
             all_years = year_select.input_value()
@@ -420,21 +425,30 @@ def portfolio_dialog(base, browser):
                 count = years.count(year)
                 expect(visible_tiles).to_have_count(count)
                 assert visible_tiles.evaluate_all('tiles => tiles.map(tile => tile.dataset.year)') == [year] * count, year
-                expect(feature).to_be_visible()
+                if feature_year == year:
+                    expect(feature).to_be_visible()
+                else:
+                    expect(feature).to_be_hidden()
             year_select.select_option(all_years)
             expect(visible_tiles).to_have_count(len(years))
         else:
             expect(year_select).to_be_hidden()
 
         full_url = opener.evaluate('link => link.href')
-        next_url = next((href for href in photos.evaluate_all('links => links.map(link => link.href)')
-                         if href != full_url), None)
+        ordered_photos = photos.evaluate_all('''links => links
+          .slice().sort((a, b) => Number(a.dataset.pfIndex) - Number(b.dataset.pfIndex))
+          .map(link => ({id: link.dataset.pfId, href: link.href}))''')
+        selected_index = next(i for i, photo in enumerate(ordered_photos) if photo['id'] == photo_id)
+        next_url = ordered_photos[(selected_index + 1) % len(ordered_photos)]['href']
+        previous_url = ordered_photos[(selected_index - 1) % len(ordered_photos)]['href']
         assert next_url, f'Gallery has no distinct photo after the feature: {page.url}'
         dialog = page.locator('#pf-lightbox')
         expect(dialog).to_have_class(re.compile(r'\bsite-dialog\b'))
         expect(dialog).to_have_attribute('data-surface-dismiss', re.compile(r'.*'))
         close = dialog.get_by_role('button', name=label)
         image = dialog.locator('#pf-lightbox-image')
+        prev = dialog.locator('[data-pf-prev]')
+        next_button = dialog.locator('[data-pf-next]')
         assert page.evaluate('document.scrollingElement.scrollHeight > innerHeight'), 'Gallery must be scrollable for the scroll-lock check'
         opener.press('Enter')
         expect(close).to_be_focused()
@@ -463,6 +477,30 @@ def portfolio_dialog(base, browser):
         assert page.evaluate('scrollY') == offset, 'Scrolling the viewer moved the page behind it'
         page.keyboard.press('ArrowRight')
         expect(image).to_have_js_property('src', next_url)
+        page.keyboard.press('ArrowLeft')
+        expect(image).to_have_js_property('src', full_url)
+        prev.click()
+        expect(image).to_have_js_property('src', previous_url)
+        next_button.click()
+        expect(image).to_have_js_property('src', full_url)
+        expect(dialog.locator('[data-pf-id-label]')).to_have_text(photo_id)
+        copy_button = dialog.get_by_role('button', name=re.compile(r'Copy ID|复制编号'))
+        copy_button.click()
+        expect(dialog.locator('[data-pf-copy-status]')).to_have_text('Photo ID copied.' if locale == '' else '编号已复制。')
+        assert page.evaluate('navigator.clipboard.readText()') == photo_id
+        strip = dialog.locator('[data-pf-filmstrip]')
+        expect(strip.get_by_role('button')).to_have_count(len(ordered_photos))
+        expect(strip.locator('button[tabindex="0"]')).to_have_count(1)
+        expect(strip.locator('button[tabindex="-1"]')).to_have_count(len(ordered_photos) - 1)
+        assert strip.locator('[aria-current="true"]').get_attribute('aria-label').endswith(photo_id)
+        expect(strip.locator('[aria-current="true"] img')).to_be_visible()
+        strip_images = strip.locator('button img')
+        assert 0 < strip_images.count() <= 32, f'Filmstrip should load nearby thumbnails only: {strip_images.count()}'
+        strip.evaluate('element => { element.scrollLeft = element.scrollWidth; element.dispatchEvent(new Event("scroll")); }')
+        expect(strip.locator('button').last.locator('img')).to_be_visible()
+        assert strip_images.count() <= 32, f'Scrolling the filmstrip should keep image requests bounded: {strip_images.count()}'
+        strip.get_by_role('button').first.click()
+        expect(image).to_have_js_property('src', ordered_photos[0]['href'])
         page.mouse.click(*backdrop_point(dialog))
         expect(dialog).to_be_hidden()
         expect(opener).to_be_focused()
@@ -470,6 +508,13 @@ def portfolio_dialog(base, browser):
         close.press('Space')
         expect(dialog).to_be_hidden()
         expect(opener).to_be_focused()
+        if width < 500:
+            opener.press('Enter')
+            image.dispatch_event('pointerdown', {'pointerType': 'touch', 'clientX': 300, 'clientY': 300})
+            image.dispatch_event('pointerup', {'pointerType': 'touch', 'clientX': 210, 'clientY': 305})
+            expect(image).to_have_js_property('src', next_url)
+            close.press('Escape')
+            expect(opener).to_be_focused()
         context.close()
 
 

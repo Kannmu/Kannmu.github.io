@@ -53,12 +53,13 @@ class PortfolioImportTest(unittest.TestCase):
 
         first = json.loads(self.run_import('--input-dir', batch).stdout)
         self.assertEqual((first['entries'], first['newly_encoded'], first['malformed']), (1, 1, 1))
-        self.assertEqual({p.name for p in self.upload.iterdir()}, {'photos', '_headers'})
+        self.assertEqual({p.name for p in self.upload.iterdir()}, {'photos', '_headers', 'catalog.json'})
         self.assertIn('immutable', (self.upload / '_headers').read_text(encoding='ascii'))
         report = json.loads((self.review / 'import-report.json').read_text(encoding='utf-8'))
         self.assertEqual((report['raw_sha256_duplicate_groups'], report['decoded_pixel_duplicate_groups']), (1, 1))
 
         entries = json.loads(self.manifest.read_text(encoding='utf-8'))
+        self.assertEqual(json.loads((self.upload / 'catalog.json').read_text(encoding='utf-8')), entries)
         entry, = entries
         self.assertEqual(set(entry), {'id', 'year', 'full', 'thumb'})
         self.assertEqual(entry['year'], 2023)
@@ -92,6 +93,28 @@ class PortfolioImportTest(unittest.TestCase):
         self.assertIn('Unexpected file or directory in upload root', result.stderr)
         self.assertFalse(self.manifest.exists())
         self.assertEqual(original.read_bytes(), b'unexpected')
+
+    def test_legacy_ids_can_be_excluded_from_the_public_catalog(self):
+        batch = self.root / 'input'
+        batch.mkdir()
+        for name, color in (('one.jpg', 'red'), ('two.jpg', 'blue')):
+            with Image.new('RGB', (20, 12), color) as image:
+                image.save(batch / name, quality=95)
+        self.run_import('--input-dir', batch)
+        original = json.loads(self.manifest.read_text(encoding='utf-8'))
+        self.assertEqual(len(original), 2)
+        asset_id = original[0]['id']
+        remaining_id = original[1]['id']
+        legacy_id = 'bg-0'
+        state = json.loads(self.state.read_text(encoding='utf-8'))
+        state['legacy'] = [{'id': legacy_id, 'alt': None, 'asset_id': asset_id}]
+        state['review'] = {'replace_legacy': {}, 'exclude': [legacy_id]}
+        self.state.write_text(json.dumps(state), encoding='utf-8')
+
+        self.run_import('--input-dir', batch)
+
+        remaining, = json.loads(self.manifest.read_text(encoding='utf-8'))
+        self.assertEqual(remaining['id'], remaining_id)
 
 
 if __name__ == '__main__':
