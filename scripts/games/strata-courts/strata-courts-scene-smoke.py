@@ -135,7 +135,7 @@ def check_scene(page, route, fallback, shots):
     start_trace = {'initial': first, 'settled': settled_title, 'afterStart': completed(page),
                    'playingLumaStdDev': stats_v.stddev[0], 'titleToPlayLumaMAE': delta(title, view),
                    'lumaCorrelation': structure, 'edgeCorrelation': edges, 'brightnessDelta': brightness}
-    print('Title → Start:', start_trace, flush=True)
+    print('Title to Start:', start_trace, flush=True)
     assert structure > .95 and edges > .80 and brightness < 20, start_trace
     frames = page.evaluate("strataSmoke.frames.filter(f => f.session === 'playing')")
     for frame in frames:

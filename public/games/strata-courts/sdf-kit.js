@@ -158,12 +158,23 @@ function pierField(X,Z,lo,hi,b,ends){
   const top=b,collar=sdSection((radius-Math.sqrt(r*r+2*r*flare(clamp(hi,b-CAPITAL_HEIGHT,b),top)))/1.15,Math.max(b-CAPITAL_HEIGHT-hi,lo-b));
   return Math.min(shaft,plinth,collar);
 }
-export function primitiveDistance(op,x,y,z,word=0,spine=0){
-  const i=op*8,p=primitives,c=[p[i],p[i+1],p[i+2]],h=[p[i+4],p[i+5],p[i+6]],q=[x-c[0],y-c[1],z-c[2]],k=p[i+3],r=p[i+7];
-  const [X,Y,Z]=q,[a,b,e]=h,lo=Y-spine,hi=Y+spine,outer=sdBox(Math.abs(X)-a,Math.abs(Y)-b-spine,Math.abs(Z)-e);
+// Encoded chord orientations have half-turn symmetry. The same basis is
+// used for the capsule field and the ray interval in spatial-native.js.
+const chords=Array.from({length:48},(_,i)=>[Math.cos(i*Math.PI/48),Math.sin(i*Math.PI/48)]);
+export function chordLocal(q,kind){
+  const [c,s]=chords[kind-32],[x,y,z]=q;
+  return [c*x+s*z,y,c*z-s*x];
+}
+export function primitiveDistance(op,x,y,z,word=0,spine=0,rows=primitives){
+  const i=op*8,p=rows,c=[p[i],p[i+1],p[i+2]],h=[p[i+4],p[i+5],p[i+6]],q=[x-c[0],y-c[1],z-c[2]],k=p[i+3],r=p[i+7];
+  const [X,Y,Z]=k>=32?chordLocal(q,k):q,[a,b,e]=h,lo=Y-spine,hi=Y+spine,outer=sdBox(Math.abs(X)-a,Math.abs(Y)-b-spine,Math.abs(Z)-e);
+  if(k===8)return outer;
+  if(k===21){const radial=Math.hypot(X,Z),s=a/(2*b);
+    return Math.max(outer,(Math.hypot(radial,Math.max(0,lo+b)*s)-a)/s,(a-.52-Math.hypot(radial,(hi+b)*s))/s,r-radial);}
+  if(k===19||k===20){const radial=Math.hypot(X,Z);return Math.max(outer,r-radial,k===19?radial-a:-Infinity);}
   if(k===0||k===9)return bevelField(c,h,q,spine,outer);
   if(k===17)return Math.max(Math.abs(X)-a,Math.abs(Z)-e,y-spine);
-  if(k===7)return outer;
+  if(k===7)return r>0?Math.max(outer,Math.hypot(X,Z)-r):outer;
   if(k===3)return pierField(X,Z,lo,hi,b,r);
   if(k===4||k===18){const slope=y-(r+.5*(4-z));return Math.max(outer,(-slope-spine-SOFFIT)/Math.sqrt(1.25),k===4?treadD(y-spine,z,r):(slope-spine-PARAPET)/Math.sqrt(1.25));}
   if(k===11){const slot=Math.max(Math.abs(x-Math.floor(x)-.5)-.39,Math.abs(z-Math.floor(z)-.5)-.39,y+spine-(c[1]-b+POCKET_DEPTH));return Math.max(outer,-slot);}

@@ -9,7 +9,7 @@ const bindings={
   primary:[...scene,11,12],cacheSelect:[0,7,8,10,13,14],updateRadianceCache:[...scene,6,7,8,10],cachePublish:[0,6,7],
   traceLighting:[...scene,6,10,13,14,17],traceGI:[...scene,6,10,13,14,17],svgfTemporal:[0,13,14,15,16,17,21,22,23,24],
   svgfAtrous:[0,13,14,17,24],composeHDR:[...scene,13,14,15,19,24,25],bloomDown:[25,26],exposure:[0,19,23,24,26],
-  taa:[0,13,14,21,22,23,25,26,27],resolve:[0,18,19,26,28,29,30],
+  taa:[0,13,14,21,22,23,25,26,27],resolve:[0,14,15,18,19,26,28,29,30],
   inspect:[...scene,18],inspectDetail:[...scene,18],inspectScreen:[0,6,13,14,16,18,24],centerProbe:[...scene,20]
 };
 const entry=name=>name.replace(/(svgfAtrous|bloomDown)\d+$/,'$1');
@@ -46,6 +46,7 @@ export async function compileSDF(device){
   };
   await Promise.all([...renderPassPlan(0,4),'inspect'].map(pipes.prepare));return pipes;
 }
+const PAGE_CAP=125, ROW_CAP=4096;
 const cacheSize=2**18,workLimit=4096;
 export class SDFWorld {
   constructor(device,pipes){
@@ -55,7 +56,11 @@ export class SDFWorld {
     const buf=(k,label,size,usage,data)=>{const b=device.createBuffer({label,size,usage:usage|B.COPY_DST});if(data)device.queue.writeBuffer(b,0,data);this.buffers.push(b);this.res[k]={buffer:b};return b;};
     const volume=(k,label,n,format)=>{const t=device.createTexture({label,size:[n,n,n],dimension:'3d',format,usage:T.TEXTURE_BINDING|T.COPY_DST});this.res[k]=t.createView();return t;};
     const words=new Uint32Array(modules.length+ops.length);words.set(modules);for(let n=0;n<modules.length;n+=4)words[n]+=modules.length;words.set(ops,modules.length);
-    this.uniform=buf(0,'Local frame',192,B.UNIFORM);buf(1,'Prototype addresses',words.byteLength,B.STORAGE,words);buf(2,'Analytic solids',primitives.byteLength,B.STORAGE,primitives);
+    this.addressBase=words.length;this.shapeBase=primitives.length/8;words[3]=this.addressBase;
+    this.pageSlots=new Map();this.freePages=Array.from({length:PAGE_CAP},(_,i)=>PAGE_CAP-1-i);
+    this.uniform=buf(0,'Local frame',192,B.UNIFORM);
+    this.addresses=buf(1,'Cell address ranges',words.byteLength+PAGE_CAP*8192,B.STORAGE,words);
+    this.shapeBuffer=buf(2,'Analytic stone and water',primitives.byteLength+PAGE_CAP*ROW_CAP*32,B.STORAGE,primitives);
     this.tiles=volume(4,'WFC words',72,'r16uint');this.tags=volume(5,'Chunk occupancy',9,'rgba32sint');
     this.light=buf(6,'World surface radiance cache',cacheSize*16,B.STORAGE);this.work=buf(7,'Active surface cache list',workLimit*64,B.STORAGE);this.election=buf(8,'Surface set election',65536*4,B.STORAGE);
     buf(10,'Spatial blue noise',256,B.STORAGE,Uint8Array.from(atob(BLUE_RANKS),c=>c.charCodeAt(0)));
@@ -96,14 +101,24 @@ export class SDFWorld {
   // coverage; per-pixel reprojection and the world-space cache keys handle the rest.
   install(c){
     this.coveragePose=null;const {cx,cy=0,cz,tiles}=c,s=this.slot(cx,cy,cz),prior=this.slots[s],oldWet=this.wetMask[s];
-    if(prior)this.resident.delete(prior);
+    if(prior){this.resident.delete(prior);this.releasePage(prior);}
+    let pageTag=0;
+    if(c.heads&&c.rows.length){
+      if(c.rows.length/8>ROW_CAP||!this.freePages.length)throw RangeError('Court geometry page capacity exceeded');
+      const slot=this.freePages.pop(),base=this.shapeBase+ROW_CAP*slot,heads=c.heads.slice();
+      this.pageSlots.set(c,slot);pageTag=(slot+1)<<25;
+      for(let h=0;h<heads.length;h+=4){heads[h]+=base;if(heads[h+3])heads[h+3]+=base;}
+      this.d.queue.writeBuffer(this.addresses,4*(this.addressBase+2048*slot),heads);
+      this.d.queue.writeBuffer(this.shapeBuffer,32*base,c.rows);
+    }
     const {indices,octants}=c.indices?c:summarizeDistrict(tiles),origin=[mod(cx,9),mod(cz,9),mod(cy,9)];
-    let wet=0;for(const n of indices){const h=tileId(tiles[n])*4,bit=1<<((n>>2&1)+(n>>4&2)+(n>>6&4));if(this.catalog[h+3])wet|=bit;}
+    let wet=0;for(const n of indices){const h=tileId(tiles[n])*4,bit=1<<((n>>2&1)+(n>>4&2)+(n>>6&4));if(c.heads?c.heads[4*n+3]:this.catalog[h+3])wet|=bit;}
     this.d.queue.writeTexture({texture:this.tiles,origin:origin.map(v=>v*8)},tiles,{bytesPerRow:16,rowsPerImage:8},[8,8,8]);
     this.slots[s]=c;this.resident.set(c,indices);this.wetMask[s]=wet;this.wetCount+=Number(!!wet)-Number(!!oldWet);
-    this.tagWords[s]=256|octants|wet<<17;this.writeTag(c,true);if(oldWet)this.wetChanged(prior);if(wet)this.wetChanged(c);
+    this.tagWords[s]=pageTag|256|octants|wet<<17;this.writeTag(c,true);if(oldWet)this.wetChanged(prior);if(wet)this.wetChanged(c);
   }
-  drop(c){const s=this.slot(c.cx,c.cy??0,c.cz);if(this.slots[s]!==c)return;this.coveragePose=null;
+  releasePage(c){const slot=this.pageSlots?.get(c);if(slot!==undefined){this.freePages.push(slot);this.pageSlots.delete(c);}}
+  drop(c){const s=this.slot(c.cx,c.cy??0,c.cz);if(this.slots[s]!==c)return;this.releasePage(c);this.coveragePose=null;
     const wet=this.wetMask[s];this.wetMask[s]=this.tagWords[s]=0;this.slots[s]=null;this.resident.delete(c);
     this.d.queue.writeTexture({texture:this.tags,origin:[mod(c.cx,9),mod(c.cz,9),mod(c.cy??0,9)]},new Int32Array(4),{},[1,1,1]);if(wet){this.wetCount--;this.wetChanged(c);}}
   packFrame(frame){
@@ -182,7 +197,7 @@ export class SDFWorld {
       const i=((this.prevPhase??0)%16)+1;let x=0;for(let k=0;k<5;k++)x+=((i>>k)&1)*2**(-k-1);
       m[20]=x-.5;m[21]=(i%3)/3+(Math.floor(i/3)%3)/9+Math.floor(i/9)/27-.5;
     }
-    m[22]=frame.sampleIndex!=null||!previous?1/60:Math.min(1,Math.max(0,frame.time-previous.time));this.reprojected=valid;m[19]=+valid;this.d.queue.writeBuffer(this.lastCamera,0,m);
+    m[22]=frame.sampleIndex!=null||!previous?1/60:Math.min(1/15,Math.max(0,frame.time-previous.time));this.reprojected=valid;m[19]=+valid;this.d.queue.writeBuffer(this.lastCamera,0,m);
   }
   diagnostics(){const sum=t=>(t??[]).reduce((a,v)=>a+v.bytes,0),gbufferBytes=sum(this.geom)+sum(this.depth),historyBytes=gbufferBytes/2+(sum(this.hist)+sum(this.taa))/2+128;
     return {mode:this.frameMode??0,frame:this.serial,internalSize:[this.w??0,this.h??0],giSize:this.gi?[this.gi.w,this.gi.h]:null,
@@ -223,7 +238,7 @@ export class SDFWorld {
         const info={status:word?'hit':'miss',crossedMissing:!!(flags&1),crossedOccupied:!!(flags&2),steps:u[7],farDistance:f[17],knownDistance:f[18],cameraCertifiedRadius:f[19]};
         if(!word)return info;
         const cell=origin.map((v,k)=>v*8+i[4+k]);
-        return {...info,word,op:u[1],primitive:u[2],cell,chunk:cell.map(v=>Math.floor(v/8)),
+        return {...info,word:word&65535,op:u[1],primitive:u[2],cell,chunk:cell.map(v=>Math.floor(v/8)),
           position:origin.map((v,k)=>v*32+f[8+k]),distance:f[11],normal:[f[12],f[13],f[14]],residual:f[15],entryDistance:f[16]};
       }finally{readback.unmap();}
     }catch(error){throw new Error('Center ray readback failed',{cause:error});}

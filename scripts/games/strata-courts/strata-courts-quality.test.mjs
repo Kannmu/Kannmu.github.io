@@ -13,7 +13,7 @@ test('device size and DPR budgets precede every allocation',()=>{
 });
 test('sustained slow movement downshifts only GI first, never on a single stall',()=>{
   const q=new FrameQuality(),push=(n,dt)=>{while(n--)q.observe(dt,true);};
-  push(40,11);push(1,90);push(40,11);assert.equal(q.tier,0);push(250,20);assert.equal(q.tier,5);push(250,7);assert.equal(q.tier,0);
+  push(40,11);push(1,90);push(40,11);assert.equal(q.tier,0);push(250,20);assert.equal(q.tier,q.max);push(250,7);assert.equal(q.tier,0);
   for(const moving of [false,true]){const full=renderBudget(0,false,moving);assert.deepEqual(renderBudget(1,false,moving),{...full,halfGI:true});
     assert.equal(full.giRays,moving?1:2);assert.equal(full.atrousSteps,moving?3:4);}
   assert.equal(renderBudget(2,false).pixelTier,1);assert.equal(renderBudget(5,true).pixelTier,5);assert.ok(renderBudget(0,true).halfGI);
@@ -108,4 +108,30 @@ test('Dawn: true hit distances, moments, rejection, signed rebase, half-GI and d
   cap.load(spec,pages);deck(cap.world);const a=await cap.render(0);await cap.render(26);const b=await cap.render(0);
   assert.deepEqual(a.rgba,b.rgba,'history, cache, exposure and sample phase reset together');assert.ok(b.rgba.some((v,i)=>i%4!==3&&v>24));assert.equal(a.render.convergenceFrames,4);
   assert.deepEqual(errors,[]);t.diagnostic(JSON.stringify({driver:adapter.info.description,stablePixels:original.length,reused:kept.filter(v=>v>4).length,farHit:center.distance,giSize:report.giSize,cacheBytes:report.cacheBytes,frameMsAtTestSize:b.render.gpuFrameMs}));cap.close();
+});
+
+test('metric GPU page storage is bounded across 8 km of signed ring reuse',{
+  skip:!process.env.STRATA_DAWN&&'set STRATA_DAWN to a Dawn ESM URL',timeout:60000
+},async t=>{
+  const {create,globals}=await import(process.env.STRATA_DAWN);
+  const {generateDistrict}=await import('../../../public/games/strata-courts/world-native.js');
+  Object.assign(globalThis,globals);
+  const gpu=create([]),adapter=await gpu.requestAdapter({powerPreference:'high-performance'});
+  const device=await adapter.requestDevice(),world=new SDFWorld(device,{}),errors=[];
+  device.addEventListener('uncapturederror',e=>errors.push(e.error.message));
+  t.after(()=>{world.destroy();device.destroy();});
+  world.resize(1920,1080,true);
+  const bytes=()=>{const d=world.diagnostics();return d.bufferBytes+d.textureBytes;};
+  const initial=bytes(),capacity=world.freePages.length;
+  for(let cx=-128;cx<128;cx++){
+    for(let cz=-1;cz<=1;cz++)for(let cy=-1;cy<=0;cy++)world.install(generateDistrict('memory-walk',cx,cz,cy));
+    if(cx%8===0)await device.queue.onSubmittedWorkDone();
+    assert.equal(bytes(),initial);
+    assert.equal(world.freePages.length+world.pageSlots.size,capacity);
+    assert.ok(world.resident.size<=54);
+  }
+  for(const page of [...world.resident.keys()])world.drop(page);
+  await device.queue.onSubmittedWorkDone();
+  assert.deepEqual(errors,[]);assert.equal(world.freePages.length,capacity);
+  t.diagnostic(`${initial} explicit buffer and texture bytes across 1536 page uploads`);
 });

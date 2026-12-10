@@ -124,6 +124,7 @@ function modelView({ model: item, ray, tileMatch }) {
   const { asset, primitive: shape, support } = item;
   const rows = [['cell', xyz(item.cell)], ['district', xyz(item.district)], ['local', xyz(item.local)],
     ['resident', verdict(item.status)], ['tile', hex(item.packedWord)]];
+  if(item.solids)rows.push(['instructionCount',count(item.solids.length)],['kinds',[...new Set(item.solids.map(s=>s[3]))].join(' / ')]);
   if (asset) {
     rows.push(['asset', `${asset.name} #${asset.id}`], ['rotation', `${asset.rotationDegrees}°`],
       ['mirror',yesNo(asset.mirror)], ['faces',asset.faces.join(' / ')],
@@ -136,7 +137,7 @@ function modelView({ model: item, ray, tileMatch }) {
   }
   const parts = ray ? metrics('ray', rayRows(ray, tileMatch)) : [];
   parts.push(...metrics(ray?.status === 'hit' ? 'centerCell' : 'playerCell', rows));
-  if (item.status === 'occupied') {
+  if (item.faces.length && item.status === 'occupied') {
     const faces = element('ul');
     faces.className = 'diagnostics-faces';
     for (const face of item.faces) {
@@ -154,6 +155,7 @@ function worldView({ world, ray }) {
   const { district: d, streaming: s, collision: c } = world;
   const a = d.assembly, o = d.occupancy, r = d.routes, q = d.quality, g = d.generation;
   const rows = [['district', xyz(d)], ['resident', verdict(d.status)], ['theme', d.macro], ['checksum', d.checksum]];
+  if(d.solidReferences!=null)rows.push(['instructionCount',count(d.solidReferences)],['timing',ms(d.timingMs?.total)]);
   if (o && a) rows.push(['occupancy', `${count(o.occupied)} / ${count(o.total)} (${percent.format(o.fraction)})`],
     ['layers', o.byLayer.map(l => count(l.occupied)).join(' / ')],
     ['kitDiversity', sum(a.distinctAssets, a.distinctProfiles, a.distinctOrientations)],

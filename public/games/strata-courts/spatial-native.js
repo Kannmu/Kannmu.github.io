@@ -1,7 +1,7 @@
 // Ray intervals are measured along a unit ray in canonical recipe space. AABB
 // clipping, hole subtraction and motional sweeps use the same metre parameters.
 import { SIZE,WIDTH,cellAt,cellBase,bandBase,cellIndex,coord,tileId } from './world-native-grid.js';
-import { modules,ops,primitives,primitiveDistance,distance,recipeXZ,clamp,BEVEL,TREAD,RISE,SOFFIT,POCKET_DEPTH,BASE_HEIGHT,CAPITAL_HEIGHT,FILLET } from './sdf-kit.js';
+import { modules,ops,primitives,chordLocal,primitiveDistance,distance,recipeXZ,clamp,BEVEL,TREAD,RISE,SOFFIT,POCKET_DEPTH,BASE_HEIGHT,CAPITAL_HEIGHT,FILLET } from './sdf-kit.js';
 import { octantBit } from './world-native-summary.js';
 import { KIT_WATER,PARAPET } from './kit-catalog.js';
 import { WalkingLand,Explorer,RADIUS } from './walking.js';
@@ -28,11 +28,31 @@ function quadratic(a,b,c,ab){const [lo,hi]=ab;if(lo>hi)return INF;
   const disc=b*b-4*a*c;if(disc<0)return INF;const q=-.5*(b+(b<0?-1:1)*Math.sqrt(disc));
   const x=q/a,y=q===0?x:c/q,l=Math.min(x,y),h=Math.max(x,y);return l>=lo&&l<=hi?l:h>=lo&&h<=hi?h:INF;
 }
-export function primitiveHit(op,q,v,limit=INF){
-  const n=8*op,p=primitives,k=p[n+3],c=[p[n],p[n+1],p[n+2]],h=[p[n+4],p[n+5],p[n+6]],r=p[n+7];
+export function primitiveHit(op,q,v,limit=INF,rows=primitives){
+  const n=8*op,p=rows,k=p[n+3],c=[p[n],p[n+1],p[n+2]],h=[p[n+4],p[n+5],p[n+6]],r=p[n+7];
+  if(k>=32){q=chordLocal(q,k);v=chordLocal(v,k);}
   let ab=[0,limit];for(let i=0;i<3;i++){ab=join(ab,slab(q[i],v[i],h[i]));if(ab[1]<ab[0])return INF;}
   const [X,Y,Z]=q,[dx,dy,dz]=v,[a,b,e]=h;
-  if(k===7||k===17)return ab[0];
+  if(k===7&&r>0)return quadratic(dx*dx+dz*dz,2*(X*dx+Z*dz),X*X+Z*Z-r*r,ab);
+  if(k===7||k===8||k===17)return ab[0];
+  if(k===21){
+    const squash=a/(2*b),py=(Y+b)*squash,vy=dy*squash;
+    const A=dx*dx+vy*vy+dz*dz,B=X*dx+py*vy+Z*dz,C=X*X+py*py+Z*Z;
+    const shell=radius=>{const det=B*B-A*(C-radius*radius);if(det<=0)return [INF,-INF];const q=Math.sqrt(det);return [(-B-q)/A,(-B+q)/A];};
+    ab=join(ab,shell(a));let t=leaveHole(ab[0],shell(a-.52));
+    const v=dx*dx+dz*dz,det=r*r*v-(X*dz-Z*dx)**2;
+    if(!v&&X*X+Z*Z<r*r)return INF;
+    if(det>0){const q=Math.sqrt(det),mid=-X*dx-Z*dz;t=leaveHole(t,[(mid-q)/v,(mid+q)/v]);t=leaveHole(t,shell(a-.52));}
+    return t<=ab[1]?t:INF;
+  }
+  if(k===19||k===20){
+    const A=dx*dx+dz*dz,B=X*dx+Z*dz,C=X*X+Z*Z;
+    const disk=radius=>{if(!A)return C<radius*radius?[-INF,INF]:[INF,-INF];
+      const det=radius*radius*A-(X*dz-Z*dx)**2;if(det<=0)return [INF,-INF];
+      const root=Math.sqrt(det);return [(-B-root)/A,(-B+root)/A];};
+    if(k===19)ab=join(ab,disk(a));
+    const t=r>0?leaveHole(ab[0],disk(r)):ab[0];return t<=ab[1]?t:INF;
+  }
   if(k===0||k===9){
     const t=ab[0],near=[];
     for(let i=0;i<3;i++){const u=q[i]+t*v[i],sign=u>=0?1:-1;near[i]=Math.abs(u)>h[i]-BEVEL&&(sign<0?c[i]-h[i]>1e-6:c[i]+h[i]<4-1e-6);}
@@ -91,6 +111,16 @@ export class NativeLand extends WalkingLand {
   install(c){if(!(c.tiles instanceof Uint16Array)||c.tiles.length!==SIZE**3)throw RangeError('Invalid tile volume');return super.install(c);}
   word(x,y,z,detail){const c=this.chunks.get(coord(chunk(x),chunk(z),chunk(y)));return c&&(!detail||c.detail)?c.tiles[cellIndex(x&7,y&7,z&7)]:-1;}
   waterSurface(x,foot,z){
+    const page=this.at(x,z,foot);
+    if(page?.heads){const i=cellAt(x),k=cellAt(z);
+      for(let j=cellAt(foot);j<=cellAt(foot+2);j++){
+        const c=this.chunks.get(coord(chunk(i),chunk(k),chunk(j)));if(!c?.heads)continue;
+        const wet=c.heads[4*cellIndex(i&7,j&7,k&7)+3];if(!wet)continue;
+        const a=(wet-1)*8,p=c.rows,surface=cellBase(j)+p[a+1]+p[a+5];
+        const dx=x-cellBase(i)-p[a],dz=z-cellBase(k)-p[a+2];
+        if(foot<surface&&Math.abs(dx)<=p[a+4]&&Math.abs(dz)<=p[a+6]&&(!p[a+7]||dx*dx+dz*dz<=p[a+7]**2))return surface;
+      }return;
+    }
     const i=cellAt(x),j=cellAt(foot+EPS),k=cellAt(z),w=this.word(i,j,k,true),surface=cellBase(j)+KIT_WATER;
     if(w>0&&foot<surface&&distance(w,x-cellBase(i),KIT_WATER-.001,z-cellBase(k),1)<=0)return surface;
   }
@@ -104,7 +134,16 @@ export class NativeLand extends WalkingLand {
       const edges=d.map((v,i)=>v?(o[i]+(v>0?width*4:0)-p[i])/v:INF),exit=Math.min(...edges);
       const word=width===1?c.tiles[cellIndex(i&7,j&7,k&7)]:0;
       if(word){const local=p.map((v,i)=>clamp((v-o[i])+d[i]*t,0,4));
-        const h=raycastTile(word,...local,...d,Math.min(range,exit)-t,skipPiers,includeWater);
+        const limit=Math.min(range,exit)-t;
+        let h;
+        if(c.heads){
+          const n=4*cellIndex(i&7,j&7,k&7),end=c.heads[n]+c.heads[n+1],p=c.rows;
+          for(let op=c.heads[n];op<end;op++){
+            const a=op*8,kind=p[a+3];if(kind===7&&!includeWater)continue;
+            const dist=primitiveHit(op,local.map((v,j)=>v-p[a+j]),d,h?.distance??limit,p);
+            if(Number.isFinite(dist)&&(!h||dist<h.distance))h={distance:dist,op,kind,rows:p};
+          }
+        }else h=raycastTile(word,...local,...d,limit,skipPiers,includeWater);
         if(h)return {...h,distance:t+h.distance,gx:i,gy:j,gz:k,word,steps};}
       if(exit>range)break;t=exit;
       g=g.map((_,i)=>edges[i]===exit?base[i]+(d[i]>0?width:-1):clamp(owner(p[i]+t*d[i],d[i]),base[i],base[i]+width-1));
@@ -118,10 +157,10 @@ export class NativeLand extends WalkingLand {
       for(const c of stack.values()){
         if(!c.detail)continue;const base=bandBase(c.cy??0),a=Math.min(high+EPS*4,base+WIDTH-EPS),b=Math.max(low-EPS*4,base,best);
         if(b>a)continue;const w=this.word(i,cellAt(a),k,true);
-        if(w>0&&distance(w,u-cellBase(i),a-cellBase(cellAt(a)),v-cellBase(k),0,walkable)<-EPS)continue;
+        if(!c.heads&&w>0&&distance(w,u-cellBase(i),a-cellBase(cellAt(a)),v-cellBase(k),0,walkable)<-EPS)continue;
         const h=this.raycast(u,a,v,0,-1,0,a-b,false,walkable);
-        if(h){const height=a-h.distance,[X,Z]=recipeXZ(u-cellBase(i),v-cellBase(k),h.word),Y=height-cellBase(h.gy);
-          if(primitiveDistance(h.op,X,Y+.001,Z)-primitiveDistance(h.op,X,Y-.001,Z)>.0005)best=Math.max(best,height);}
+        if(h){const height=a-h.distance,[X,Z]=h.rows?[u-cellBase(i),v-cellBase(k)]:recipeXZ(u-cellBase(i),v-cellBase(k),h.word),Y=height-cellBase(h.gy);
+          if(primitiveDistance(h.op,X,Y+.001,Z,0,0,h.rows)-primitiveDistance(h.op,X,Y-.001,Z,0,0,h.rows)>.0005)best=Math.max(best,height);}
       }
     }return best===-Infinity?undefined:best;
   }
@@ -143,7 +182,15 @@ export class NativeLand extends WalkingLand {
     for(let j=cellAt(lo+EPS);j<=cellAt(hi-EPS);j++)for(let k=cellAt(z-reach);k<=cellAt(z+reach);k++)for(let i=cellAt(x-reach);i<=cellAt(x+reach);i++){
       const w=this.word(i,j,k,true),X=x-cellBase(i),Z=z-cellBase(k),base=cellBase(j),l=bottom-base,h=top-base;
       if(w<0){const d=Math.hypot(Math.max(-X,X-4,0),Math.max(-Z,Z-4,0),Math.max(-h,l-4,0));best=Math.min(best,d);continue;}
-      if(!w)continue;const id=tileId(w)*4,[u,v]=recipeXZ(X,Z,w);
+      if(!w)continue;
+      const page=this.chunks.get(coord(chunk(i),chunk(k),chunk(j)));
+      if(page.heads){
+        const n=4*cellIndex(i&7,j&7,k&7),p=page.rows;
+        for(let op=page.heads[n],end=op+page.heads[n+1];op<end;op++){
+          const a=8*op;if(p[a+3]===7||p[a+1]+p[a+5]<=lo-base+EPS*8||p[a+1]-p[a+5]>=hi-base-EPS*8)continue;
+          best=Math.min(best,primitiveDistance(op,X,(l+h)/2,Z,0,(h-l)/2,p));
+        }continue;
+      }const id=tileId(w)*4,[u,v]=recipeXZ(X,Z,w);
       for(let n=modules[id],end=n+modules[id+1];n<end;n++){
         const op=ops[n],a=op*8,type=primitives[a+3],cy=primitives[a+1],half=primitives[a+5];
         if(type===7||Math.abs(u-primitives[a])-primitives[a+4]>best||Math.abs(v-primitives[a+2])-primitives[a+6]>best)continue;

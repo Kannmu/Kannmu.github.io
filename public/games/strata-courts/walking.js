@@ -5,6 +5,9 @@ const POOL_DEPTH=KIT_WATER-KIT_WATER_BED;
 export const EYE = 1.65;
 export const RADIUS = .24, HEAD = 1.8, CROUCH_HEAD = 1.16, STEP = .31;
 export const CONTACT = .018, GEOMETRY_EPSILON = .0001;
+// Metres between audible footfalls: walking is a measured ~2 Hz gait,
+// with a modestly quicker run and a quieter, shorter crouch step.
+export const stepSpacing = (run, crouched) => crouched ? .92 : run ? 1.42 : 1.28;
 export const BODY_RADIUS = RADIUS - GEOMETRY_EPSILON, RADIUS_SQUARED = BODY_RADIUS ** 2;
 export const SWEEP_EPSILON = 1e-10;
 const GRAVITY = 9.81, TERMINAL_SPEED = 15;
@@ -259,7 +262,7 @@ export class Explorer {
     if (this.waterY !== undefined) this.wetSteps=5;
     if (!this.grounded) { this.stride=0; return; }
     this.stride+=Math.hypot(this.x-this.prevX,this.z-this.prevZ);
-    const spacing=this.crouched?.50:input.run?.78:.66;
+    const spacing=stepSpacing(input.run,this.crouched);
     if(this.stride>=spacing){
       this.stride-=spacing;
       this.onStep?.(this,this.wetSteps/5);

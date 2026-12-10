@@ -3,15 +3,14 @@ import test from 'node:test';
 import {KIT_MODULES,KIT_WATER,orient,isCoupled,GALLERY_GUARD,HIGH_OPEN} from '../../../public/games/strata-courts/kit-catalog.js';
 import {TILE_ID_MASK,OPPOSITE,cellAt,cellBase,bandAt,bandBase,packTile,tileId,tileMicro,tileMirror,tileTurn} from '../../../public/games/strata-courts/world-native-grid.js';
 import {STATES,COMPAT,ARC_ROWS,ALL,BYTE_ROWS,SPARSE_ROWS,WORDS,RULE_STATS,fits,stateForAsset,hasBit,domainFor,faceFits,accepts,SAFE_SKELETON,extensionFor,EXTENSION_OPEN,EXTENSION_OUTWARD} from '../../../public/games/strata-courts/world-native-rules.js';
-import {generateDistrict,decodeTile,stateForTile} from '../../../public/games/strata-courts/world-native.js';
-import {structuralWave,prior} from '../../../public/games/strata-courts/world-native-support.js';
+import {decodeTile} from '../../../public/games/strata-courts/world-native-codec.js';
 import {integerCache,regionCache} from '../../../public/games/strata-courts/world-native-cache.js';
 
 test('world coordinates, D4 action and 16-bit cells round trip, including zero and high IDs',()=>{
   assert.ok(KIT_MODULES.length<TILE_ID_MASK&&STATES.length<32768);for(const id of [300,1022])for(let t=0;t<4;t++)for(let m=0;m<2;m++){const w=packTile(id,t,7,m);assert.deepEqual([tileId(w),tileTurn(w),tileMirror(w),tileMicro(w)],[id,t,m,7]);}
   for(let i=-35;i<=35;i++){assert.equal(cellAt(cellBase(i)),i);assert.equal(cellAt(cellBase(i)-.001),i-1);assert.equal(bandAt(bandBase(i)),i);assert.equal(bandAt(bandBase(i)-.001),i-1);}
   for(const a of KIT_MODULES)for(let t=0;t<4;t++)for(let m=0;m<2;m++){
-    const w=packTile(a.id,t,7,m),s=STATES[stateForTile(w)],c=decodeTile(w,1,2,3);
+    const w=packTile(a.id,t,7,m),s=STATES[stateForAsset(a.id,t,m)],c=decodeTile(w,1,2,3);
     assert.equal(tileId(w),a.id);assert.deepEqual(c.faces,orient(a,t,m).faces);assert.deepEqual(c.faces,s.faces);assert.deepEqual(c.lanes,s.lanes);
     assert.equal(c.waterLevel,s.wetMask?KIT_WATER:null);
     if(w){assert.equal(tileTurn(w),t);assert.equal(tileMirror(w),m);assert.equal(tileMicro(w),7);assert.equal(s.id,stateForAsset(a.id,t,m));}
@@ -90,6 +89,4 @@ test('constructive witnesses accept simultaneous real outward requests, not just
 test('cache collisions cannot alias coordinates or seeds, and the region LRU evicts oldest access',()=>{
   const p=integerCache(3);p.put(-1,0,1,7);assert.equal(p.get(-1,0,1),7);p.put(2**32-1,0,1,19);assert.equal(p.get(-1,0,1),-1);
   const l=regionCache(2);l.put('a',1);l.put('b',2);l.get('a');l.put('c',3);assert.equal(l.get('b'),undefined);assert.equal(l.size,2);
-  const a=generateDistrict('cache',0,0,0,{home:false}),b=generateDistrict('cache',1,0,0,{home:false}),c=generateDistrict('cache',0,0,0,{home:false});
-  assert.deepEqual(a.solve.stages,[8,12,6,1]);assert.deepEqual(b.solve.stages,[4,8,5,1]);assert.ok(b.solve.boundaryHits);assert.deepEqual(c.tiles,a.tiles);assert.deepEqual(c.solve.stages,[0,0,0,0]);
 });

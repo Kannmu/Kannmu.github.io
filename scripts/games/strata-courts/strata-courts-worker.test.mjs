@@ -10,7 +10,7 @@ function stubGlobal(t, name, value) {
   });
 }
 
-test('the native worker transfers one tile volume, sufficient for rendering and collision', { timeout: 5000 }, async t => {
+test('the native worker transfers spatial indices and the shared analytic solids', { timeout: 5000 }, async t => {
   const pending = new Map();
   class Scope { postMessage(data, transfer = []) {
     const { resolve, reject } = pending.get(data.id);
@@ -18,7 +18,7 @@ test('the native worker transfers one tile volume, sufficient for rendering and 
       pending.delete(data.id);
       if (data.chunk) {
         const { tiles, indices } = data.chunk;
-        assert.deepEqual(transfer, [tiles.buffer, indices.buffer]);
+        assert.deepEqual(transfer, [tiles.buffer, indices.buffer,data.chunk.heads.buffer,data.chunk.rows.buffer,data.chunk.wetCells.buffer]);
         assert.equal(tiles.byteLength, 1024);
         for (const field of ['cells', 'map', 'floors', 'boxes', 'floorBins', 'boxBins']) assert.equal(field in data.chunk,false,field);
       }
@@ -43,9 +43,9 @@ test('the native worker transfers one tile volume, sufficient for rendering and 
   assert.ok(chunk.tiles.some(Boolean));
   const { NativeLand } = await import('../../../public/games/strata-courts/spatial-native.js');
   const land = new NativeLand(), { spawn } = land.install(chunk);
-  assert.ok(Math.abs(land.floor(spawn.x, spawn.z, spawn.y + .1) - spawn.y) < .001);
-  const next = await request({ id: 18, seed: 'sun-court', cx: 0, cz: 0, cy: 0, detail: false });
-  assert.deepEqual(chunk.tiles, next.chunk.tiles, 'detail and transfer do not change the WFC solution');
+  assert.ok(Math.abs(land.floor(spawn.x+32*chunk.cx, spawn.z+32*chunk.cz, spawn.y + .1) - spawn.y) < .001);
+  const next = await request({ id: 18, seed: 'sun-court', cx: chunk.cx, cz: chunk.cz, cy: chunk.cy, detail: false });
+  assert.deepEqual(chunk.tiles, next.chunk.tiles, 'detail and transfer do not change the world geometry');
   const {generate}=await import('../../../public/games/strata-courts/district-native-job.js');
   const skyJob={id:19,seed:'sun-court',cx:0,cy:3,cz:0,detail:true,home:true};
   const surveyed=await request(skyJob),direct=generate(skyJob);

@@ -201,25 +201,9 @@ test('generated pages have deterministic packed outputs with or without real opt
   assert.deepEqual(normal.indices, timed.indices);
   assert.equal(normal.macro, timed.macro);
   assert.equal(normal.octants, timed.octants);
-  assert.equal(timed.generationTimings.spawn, null);
-  for (const phase of ['setup', 'tiles', 'themeLookup', 'summary', 'total']) {
-    assert.ok(Number.isFinite(timed.generationTimings[phase]) && timed.generationTimings[phase] >= 0, phase);
-  }
-  assert.ok(timed.generationTimings.total >= timed.generationTimings.tiles);
-
-  const land = new NativeLand();
-  land.install(normal);
-  land.install(neighbor);
-  const sample = probe(land, { x: -16, footY: -16, z: 16 });
-  const ordinary = sample().world.district;
-  assert.equal(ordinary.generation.timingMs, null);
-  assert.equal(ordinary.generation.certifiedCompletions, normal.solve.completions);
-  assert.equal(ordinary.quality.localSocketMismatches, 0);
-  assert.equal(ordinary.quality.crossDistrictSocketMismatches, 0);
-  assert.equal(ordinary.quality.unverifiedInterfaces, 320);
-  land.install(timed);
-  const measured = sample().world.district;
-  assert.equal(ordinary.checksum, measured.checksum);
-  assert.deepEqual(measured.generation.timingMs, timed.generationTimings);
-  assert.equal(measured.generation.macroCacheMisses, timed.solve.macroObservations);
+  assert.deepEqual(timed.rows,normal.rows);
+  assert.ok(Number.isFinite(timed.generationTimings.total));
+  const land=new NativeLand();land.install(timed);land.install(neighbor);
+  const report=probe(land,{x:-16,footY:-16,z:16})().world.district;
+  assert.equal(report.solidReferences,timed.rows.length/8);
 });

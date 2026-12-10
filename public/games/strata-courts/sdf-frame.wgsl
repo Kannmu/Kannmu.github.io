@@ -64,7 +64,7 @@ fn material(k:f32)->u32{return select(select(0u,1u,k==3.),2u,k==7.);}
 @compute @workgroup_size(8,8) fn traceLighting(@builtin(global_invocation_id) id:vec3u){
   if(any(id.xy>=cam.size.xy)){return;}let p=vec2i(id.xy);let rd=frameRay(p);let d=depthAt(p);let g=geomAt(p);
   let point=cam.eye.xyz+rd*d;let n=unOct(g.xy);var l=vec4f(0.);
-  if(d<0.){l.y=sky(rd);}else if(g.z==7.){let w=waterTerms(point,rd,id.xy);l=vec4f(w.y,w.x,w.z,0.);}else{
+  if(d<0.){l.y=sky(rd);}else if(g.z==7.){let w=waterTerms(point,rd,id.xy);l=vec4f(w.y,w.x,w.z,w.w);}else{
     let c=caustic(point,n);l.x=transportDirect(point,n,-rd,lightNoise(id.xy,0u))+c.x;l.z=c.y;
   }textureStore(fieldOut,p,l);
 }
@@ -169,6 +169,7 @@ fn skyOpenness(rd:vec3f,end:f32)->f32{
     let local=select(meterState[1],s.y,d>=0.);let air=mix(.22*local,sky(rd),skyOpenness(rd,end));
     if(d>=0.){let fog=exp(-.009*max(d-40.,0.));let edge=1.-smoothstep(.80,1.,d/max(.01,end));l=mix(air,l,fog*edge);}else{l=air;}
   }
+  if(d>=0.&&geomAt(p).z!=7.){l*=.97+.056*stoneGrain(cam.eye.xyz+rd*d,-rd,unOct(geomAt(p).xy)).x;}
   textureStore(scalarOut,p,vec4f(max(l,0.)));
 }
 override FIRST_BLOOM:bool=false;
@@ -207,7 +208,13 @@ fn agx(l:f32)->f32{
 @compute @workgroup_size(8,8) fn resolve(@builtin(global_invocation_id) id:vec3u){
   if(any(id.xy>=cam.size.xy)){return;}let uv=(vec2f(id.xy)+.5)/vec2f(cam.size.xy);
   let bloom=(bilinear(bloom1,uv)+bilinear(bloom2,uv)+bilinear(bloom3,uv))/3.;let l=textureLoad(imageTex,id.xy,0).x+.12*bloom;
-  textureStore(screen,id.xy,vec4f(vec3f(agx(l*meterState[0])),1.));
+  var color=vec3f(agx(l*meterState[0]));
+  if(geomAt(vec2i(id.xy)).z==7.){
+    let wet=textureLoad(directTex,vec2i(id.xy),0);let through=max(0.,l-wet.y);
+    let rgb=wet.y+through*exp(-min(4.,wet.w)*vec3f(.17,.070,.045));
+    color=vec3f(agx(rgb.r*meterState[0]),agx(rgb.g*meterState[0]),agx(rgb.b*meterState[0]));
+  }
+  textureStore(screen,id.xy,vec4f(color,1.));
 }
 fn edgeMask(p:vec2i,d:f32,g:vec4f)->bool{
   let dirs=array<vec2i,4>(vec2i(1,0),vec2i(-1,0),vec2i(0,1),vec2i(0,-1));for(var j=0;j<4;j++){
@@ -272,9 +279,9 @@ fn band(t:f32)->vec3f{
   return mix(mix(rgb(0x232444u),rgb(0x16c7aeu),min(x,1.)),rgb(0xffd75eu),max(x-1.,0.));
 }
 fn energyBand(l:f32)->vec3f{return band(l/(.65+l));}
-const FAMILY=array<u32,20>(0xaab3c2u,0xf6ae4bu,0xf6ae4bu,0x3fcddbu,0xf87399u,
+const FAMILY=array<u32,22>(0xaab3c2u,0xf6ae4bu,0xf6ae4bu,0x3fcddbu,0xf87399u,
   0x8a90f5u,0x51cea1u,0xaab3c2u,0xaab3c2u,0xaab3c2u,0xf3e06cu,0xc57bedu,
-  0x3fcddbu,0x7dbaeau,0xf87399u,0xc9eb82u,0xf07c56u,0xf07c56u,0x78af58u,0xdb91acu);
+  0x3fcddbu,0x7dbaeau,0xf87399u,0xc9eb82u,0xf07c56u,0xf07c56u,0x78af58u,0xdb91acu,0xc57bedu,0xf6ae4bu);
 const TURN_COLORS=array<u32,4>(0xb9c9d9u,0x3fcddbu,0xf6ae4bu,0xc57bedu);
 const WELD_COLORS=array<u32,6>(0x30343bu,0x858fa0u,0x658cffu,0x22dfb1u,0xf6ae4bu,0xf05abbu);
 fn weldColor(h:Hit,s:Shape)->vec3f{
@@ -289,7 +296,10 @@ fn coverageColor(hit:bool)->vec3f{
   if(hit){return rgb(0x16c7aeu);}
   return rgb(select(0x181818u,0x4565bfu,(traceFlags&2u)!=0u));
 }
-fn residual(h:Hit,s:Shape)->f32{return density(dressed(s,h.word),h.q,vec3<bool>(false));}
+fn residual(h:Hit,s:Shape)->f32{
+  var q=h.q;if(s.c.w>=32.){q=chordLocal(q,chordAngle(s));}
+  return density(dressed(s,h.word),q,vec3<bool>(false));
+}
 
 fn detailColor(h:Hit,rd:vec3f,mode:u32)->vec3f{
   if(mode==14u){return coverageColor(h.word!=0u);}
@@ -297,7 +307,7 @@ fn detailColor(h:Hit,rd:vec3f,mode:u32)->vec3f{
   if(h.word==0u){return rgb(0x181818u);}
   let s=shapes[h.op];let k=u32(s.c.w);let p=fma(rd,vec3f(h.t),cam.eye.xyz);
   switch mode {
-    case 8u:{return rgb(FAMILY[k]);}
+    case 8u:{if(k>=19u){return idColor(select(k,1u,k>=32u));}return rgb(FAMILY[k]);}
     case 9u:{return rgb(TURN_COLORS[tileTurn(h.word)])*select(1.,.53,tileMirror(h.word));}
     case 10u:{return idColor(tileMicro(h.word));}
     case 11u:{let q=worldToLattice(p)/8.;let gap=32.*abs(q-round(q));return band(1.-.5*min(gap.x,min(gap.y,gap.z)));}

@@ -394,7 +394,15 @@ function updateEnvironment(now) {
 }
 
 function updateRipples(now) {
-  if (session !== 'playing' || !rippleUntil) return;
+  if (session !== 'playing') return;
+  // Water moves even while the observer rests. Honour reduced motion and
+  // let dry pages, paused sessions and hidden tabs sleep as before.
+  if (!rippleUntil && !reducedMotion.matches && view.world.wetCount && !view.inspect) {
+    if (now >= nextRipple) { nextRipple=now+80; view.dirty=true; }
+    if (!rippleTimer) rippleTimer=setTimeout(()=>{rippleTimer=0;wake();},Math.max(1,nextRipple-now));
+    return;
+  }
+  if (!rippleUntil) return;
   if (now >= rippleUntil) {
     rippleUntil = 0;
     clearTimeout(rippleTimer);
@@ -433,7 +441,7 @@ function queueStream() {
     try {
       const playing = session === 'playing';
       const revision = land.revision;
-      stream.focus(explorer.x, explorer.z, streamMotion(playing ? streamAxes : undefined, playing));
+      stream.focus(explorer.x, explorer.z, streamMotion(playing ? streamAxes : undefined, true));
       stream.pump();
       const changed = land.revision !== revision;
       if (playing && changed) requestEnvironment();
