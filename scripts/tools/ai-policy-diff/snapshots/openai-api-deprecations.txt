@@ -45,7 +45,7 @@ Fine-tuned versions of the models listed above follow the same shutdown schedule
 For speech migrations, see the Realtime API guide, the GPT-Live guide, and the transcription guide.
 Feature and endpoint deprecations
 Shutdown date | Affected feature or endpoint | Status | Recommended replacement | Notice date
-Dec 15, 2026 | Self-serve fine-tuning job creation | Restricted access | See the fine-tuning timeline. | May 7, 2026
+Dec 15, 2026 | Self-serve fine-tuning API and dashboard | Restricted access | See the fine-tuning timeline. | May 7, 2026
 Jan 11, 2027 | GPT-5.2, GPT-5.4, and GPT-5.4 mini with EU data residency and service_tier: fast or priority | Deprecated | The same models with EU data residency and Standard processing (service_tier: default), or the GPT-6.2 model family. | Nov 18, 2026
 Feb 26, 2027 | /v1/audio/translations | Deprecated | /v1/realtime/translations | Aug 26, 2026
 Model deprecation notice periods
@@ -63,12 +63,19 @@ In Codex, invoke the OpenAI Docs skill with $openai-docs and ask it to migrate y
 See the GPT-6 migration guide.
 Run representative requests against both models. Compare outputs, latency, and cost before switching production traffic to the replacement.
 Update to OpenAI’s self-serve fine-tuning
-We previously announced January 6, 2027, as the cutoff for creating new self-serve fine-tuning jobs. We’re moving that cutoff up to December 15, 2026.
-You can continue to run inference on each existing fine-tuned model until OpenAI retires its underlying base model.
+On December 15, 2026, OpenAI will stop accepting new self-serve fine-tuning jobs and remove the Fine-tuning tab from the Platform dashboard. This moves the cutoff for new jobs up from January 6, 2027.
+Before December 15, submit any new jobs and save any job details, training events, or checkpoint metrics you’ll need. After the shutdown, you won’t be able to check job status or history in the dashboard or through the API.
+The following endpoints under /v1/fine_tuning will shut down on December 15.
+Endpoint | What changes
+/jobs and its subpaths | You can no longer create jobs, look up past jobs, or list events and checkpoints by job ID.
+/checkpoints/{fine_tuned_model_checkpoint}/permissions and its subpaths | Organization owners can no longer list, grant, or revoke checkpoint access across projects through the API. Existing permissions remain in place.
+/alpha/graders/run and /alpha/graders/validate | You can no longer run or validate standalone fine-tuning graders.
+/model_limits | You can no longer retrieve training limits through the API.
+Use GET /v1/models to find fine-tuned models your project can access. You can continue to use each model ID for inference through the Chat Completions and Responses APIs until its base model shuts down.
 Date | Update
 May 7, 2026 | Organizations that have never run a fine-tuning job can no longer create one.
 July 2, 2026 | Organizations that haven’t run inference on a fine-tuned model in the past 60 days can no longer create training jobs.
-Dec 15, 2026 | Starting on this date, no organization can create new self-serve fine-tuning jobs.
+Dec 15, 2026 | The self-serve fine-tuning API and the Fine-tuning tab in the Platform dashboard are no longer available.
 Shutdown date | Affected model or feature | Listed replacement | Notice date
 Dec 1, 2026 | gpt-image-1-mini | gpt-image-2.6-sunburst or gpt-image-2.6-flare | Jun 2, 2026
 Dec 1, 2026 | gpt-image-1.5, gpt-image-1.5-2025-12-16 | gpt-image-2.6-sunburst or gpt-image-2.6-flare | Jun 2, 2026

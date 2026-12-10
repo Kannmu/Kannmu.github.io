@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "cadenceHours": 6,
-  "snapshotAt": "2026-12-07T17:33:02Z",
+  "snapshotAt": "2026-12-10T21:20:53Z",
   "providers": [
     {
       "id": "openai",
@@ -58,8 +58,8 @@
         "zh": "API 弃用时间表"
       },
       "url": "https://developers.openai.com/api/docs/deprecations/",
-      "snapshotAt": "2026-12-02T00:21:15Z",
-      "sha256": "b936395f8d9e3e52d1c7e7d95fb2d238b838549c3aa716ab346b10014488a22d"
+      "snapshotAt": "2026-12-10T21:20:53Z",
+      "sha256": "d008cad276604822a791c54f9f0cb819c2d2e61ae6da6c8a9b5c31c5da62517e"
     },
     {
       "id": "anthropic-privacy",
@@ -70,8 +70,8 @@
         "zh": "隐私政策"
       },
       "url": "https://www.anthropic.com/legal/privacy",
-      "snapshotAt": "2026-11-29T14:46:26Z",
-      "sha256": "b46dc0e8af6e46dd0fdb1da334c95f6537539ebd817403f3ab21cd98605bd368"
+      "snapshotAt": "2026-12-10T21:20:53Z",
+      "sha256": "e00d0cf249b0fc82542a02084812aee5ee9d8bd43b6833f9272e2b6d29cad2e3"
     },
     {
       "id": "anthropic-consumer-terms",
@@ -195,6 +195,454 @@
     }
   ],
   "events": [
+    {
+      "id": "anthropic-privacy-2026-12-10-0e9a4629ccf2",
+      "documentId": "anthropic-privacy",
+      "providerId": "anthropic",
+      "category": "privacy",
+      "observedAt": "2026-12-10T21:20:53Z",
+      "kind": "observed",
+      "sourceUrl": "https://www.anthropic.com/legal/privacy",
+      "previousSourceUrl": null,
+      "beforeSha256": "b46dc0e8af6e46dd0fdb1da334c95f6537539ebd817403f3ab21cd98605bd368",
+      "afterSha256": "e00d0cf249b0fc82542a02084812aee5ee9d8bd43b6833f9272e2b6d29cad2e3",
+      "counts": {
+        "added": 6,
+        "removed": 7
+      },
+      "hunks": [
+        {
+          "oldStart": 1,
+          "newStart": 1,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Legal center",
+              "oldNumber": 1,
+              "newNumber": 1
+            },
+            {
+              "type": "context",
+              "text": "Privacy Policy",
+              "oldNumber": 2,
+              "newNumber": 2
+            },
+            {
+              "type": "remove",
+              "text": "Download PDF",
+              "oldNumber": 3,
+              "newNumber": null
+            },
+            {
+              "type": "context",
+              "text": "Effective",
+              "oldNumber": 4,
+              "newNumber": 3
+            },
+            {
+              "type": "remove",
+              "text": "Sep 10, 2026",
+              "oldNumber": 5,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Dec 10, 2026",
+              "oldNumber": null,
+              "newNumber": 4
+            },
+            {
+              "type": "context",
+              "text": "Type",
+              "oldNumber": 6,
+              "newNumber": 5
+            },
+            {
+              "type": "context",
+              "text": "Policy",
+              "oldNumber": 7,
+              "newNumber": 6
+            }
+          ]
+        },
+        {
+          "oldStart": 19,
+          "newStart": 18,
+          "lines": [
+            {
+              "type": "context",
+              "text": "We collect the following categories of personal data:",
+              "oldNumber": 19,
+              "newNumber": 18
+            },
+            {
+              "type": "context",
+              "text": "Personal data you provide to us directly",
+              "oldNumber": 20,
+              "newNumber": 19
+            },
+            {
+              "type": "remove",
+              "text": "Identity and Contact Data: Anthropic collects identifiers, including your name, email address, and phone number when you sign up for an Anthropic account, or to receive information on our Services. We may also collect or generate indirect identifiers (e.g., “USER12345”).",
+              "oldNumber": 21,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Identity and Contact Data: Anthropic collects identifiers, including your name, email address, and phone number when you sign up for an Anthropic account, or to receive information on our Services. We may also collect or generate indirect identifiers (e.g., “USER12345”). Some of our Services may also allow you to create a username, upload a profile picture, or share other information as part of a profile, which may be visible to other users or the public depending on the Service and your settings.",
+              "oldNumber": null,
+              "newNumber": 20
+            },
+            {
+              "type": "context",
+              "text": "Payment Information: We shall collect your payment information if you choose to purchase access to Anthropic’s Services.",
+              "oldNumber": 22,
+              "newNumber": 21
+            },
+            {
+              "type": "remove",
+              "text": "Inputs and Outputs: You are able to interact with our Services in a variety of formats, including but not limited to chat, coding, agentic sessions (where Claude performs multi-step tasks or takes actions on your behalf), and connected services. The content you submit to the Services through these interactions, including via third-party applications, services, and content you choose to upload, integrate or interact with using our Services, are your “Inputs”. Inputs generate responses and actions (“Outputs”). If you include personal data or reference external content in your Inputs, we will collect that information and it may be reproduced in your Outputs. Depending on the permissions you grant Claude, some Outputs may result in actions with effects outside the Services, such as sending communications, modifying files, or interacting with third-party services on your behalf.",
+              "oldNumber": 23,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Inputs and Outputs: You are able to interact with our Services in a variety of formats, including but not limited to chat, coding, agentic sessions (where Claude performs multi-step tasks or takes actions on your behalf), and connected services. The content you submit to the Services through these interactions, including via third-party applications, services, and content you choose to upload, integrate or interact with using our Services, are your “Inputs”. Inputs generate responses and actions (“Outputs”). If you include personal data or reference external content in your Inputs, we will collect that information and it may be reproduced in your Outputs. Depending on the permissions you grant Claude, some Outputs may result in actions with effects outside the Services, such as sending communications, modifying files, or interacting with third-party services on your behalf. If you interact with audio features, such as dictation, your speech is converted to a text Input. By default, we don’t keep your audio and delete the recording after converting the speech to text. You can choose to share the audio recordings and voice chat data from your dictation sessions with Anthropic to improve Anthropic AI models. Audio sharing is off unless you turn it on.",
+              "oldNumber": null,
+              "newNumber": 22
+            },
+            {
+              "type": "context",
+              "text": "Feedback on your use of our Services: We appreciate feedback, including ideas and suggestions for improvement or rating an Output in response to an Input (\"Feedback\"). If you rate an Output in response to an Input—for example, by using the thumbs up/thumbs down icon—we may store the entire related conversation as part of your Feedback. You can learn more about how we use Feedback here.",
+              "oldNumber": 24,
+              "newNumber": 23
+            },
+            {
+              "type": "context",
+              "text": "Study Participation Data: If you participate in Anthropic research studies, surveys, or interviews (for example our Anthropic Interviewer), we collect the responses you provide, associated account data, and related Technical Information. We may combine this data with other data from your account for aggregated analysis.",
+              "oldNumber": 25,
+              "newNumber": 24
+            },
+            {
+              "type": "context",
+              "text": "Communication Information: If you communicate with us, including via our chatbot on our Help site, we collect your name, contact information, and the contents of any messages you send.",
+              "oldNumber": 26,
+              "newNumber": 25
+            },
+            {
+              "type": "context",
+              "text": "Verification Data: In certain circumstances, we may ask you to verify your age or identity. If you choose to do so, data we will collect includes, depending on the method: an image of your government-issued identity document and the information appearing on it (such as your ID number and date of birth); your image in photo or video form, facial geometry templates (which may be considered ‘biometric data’ in some jurisdictions); and the result of the verification (for example, whether your age meets the applicable threshold).",
+              "oldNumber": 27,
+              "newNumber": 26
+            },
+            {
+              "type": "remove",
+              "text": "When you provide Inputs—including by uploading files, granting Claude access to third-party services, or instructing Claude to retrieve or act on information—you are responsible for ensuring you have the necessary rights, permissions, or authority to do so.",
+              "oldNumber": 28,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "When you provide Inputs—including by uploading files, granting Claude access to third-party services, sharing audio, or enabling Claude to retrieve or act on information—you are responsible for ensuring you have the necessary rights, permissions, or authority to do so.",
+              "oldNumber": null,
+              "newNumber": 27
+            },
+            {
+              "type": "context",
+              "text": "Personal data we receive automatically from your use of the Services",
+              "oldNumber": 29,
+              "newNumber": 28
+            },
+            {
+              "type": "context",
+              "text": "When you use the Services, we also receive certain technical data automatically (described below, collectively “Technical Information”). This includes:",
+              "oldNumber": 30,
+              "newNumber": 29
+            }
+          ]
+        },
+        {
+          "oldStart": 55,
+          "newStart": 54,
+          "lines": [
+            {
+              "type": "context",
+              "text": "To improve the Services and conduct research, including training our models and conducting broader research on AI-related topics such as the societal impacts of AI; and",
+              "oldNumber": 55,
+              "newNumber": 54
+            },
+            {
+              "type": "context",
+              "text": "To enforce our Terms of Service and similar terms and agreements, including our Usage Policy.",
+              "oldNumber": 56,
+              "newNumber": 55
+            },
+            {
+              "type": "remove",
+              "text": "We may use your Inputs and Outputs to train and improve Anthropic AI models, unless you opt out through your account settings. Even if you opt-out, we will use Inputs and Outputs for model improvement when: (i) your conversations are flagged for safety review to improve our ability to detect harmful content, enforce our policies, or advance AI safety research, or (ii) you've explicitly reported the materials to us (for example via our feedback mechanisms).",
+              "oldNumber": 57,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "We may use your Inputs and Outputs to train and improve Anthropic AI models, unless you opt out through your account settings. Even if you opt-out, we will use Inputs and Outputs for model improvement when: (i) your conversations or account are flagged for safety review to improve our ability to detect harmful content, enforce our policies, or advance AI safety research, or (ii) you've explicitly reported the materials to us (for example via our feedback mechanisms). We may use automated systems, including AI models, to review activity across your conversations and account for potential harm.",
+              "oldNumber": null,
+              "newNumber": 56
+            },
+            {
+              "type": "context",
+              "text": "Please see Section 10 below for details of our legal bases for processing your personal data.",
+              "oldNumber": 58,
+              "newNumber": 57
+            },
+            {
+              "type": "context",
+              "text": "3. Recipients and Third-Party Data Sources",
+              "oldNumber": 59,
+              "newNumber": 58
+            }
+          ]
+        },
+        {
+          "oldStart": 66,
+          "newStart": 65,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Third-Party Websites, Integrations, and Services: Our Services allow you to connect to and interact with third-party applications, services, and content (“Third-Party Services”) via the Services and through integrations you enable, such as Connectors, plugins, webhooks, and external APIs. When you connect to or interact with Third-Party Services:",
+              "oldNumber": 66,
+              "newNumber": 65
+            },
+            {
+              "type": "context",
+              "text": "Claude may send your Inputs, Outputs, and instructions to Third-Party Services to perform actions on your behalf (such as reading files, sending messages, or retrieving information). The Third-Party Service receives this data directly and processes it according to its own privacy policy.",
+              "oldNumber": 67,
+              "newNumber": 66
+            },
+            {
+              "type": "remove",
+              "text": "Claude may retrieve content and data from Third-Party Services you interact with. This data becomes part of your Inputs.",
+              "oldNumber": 68,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Claude may retrieve content and data from Third-Party Services you connect or interact with. This data becomes part of your Inputs.",
+              "oldNumber": null,
+              "newNumber": 67
+            },
+            {
+              "type": "context",
+              "text": "Some integrations or features may allow Claude to access Third-Party Services on an ongoing basis until you disable the feature or disconnect the integration in your settings.",
+              "oldNumber": 69,
+              "newNumber": 68
+            },
+            {
+              "type": "context",
+              "text": "Anthropic does not control, and is not responsible for, the data practices of Third-Party Services. Before enabling an integration, granting Claude access to, or instructing Claude to take actions on a Third-Party Service, you should ensure you have the authority to grant such access and that doing so complies with any applicable terms, policies, or confidentiality obligations. Before enabling an integration, you should review the third party's privacy policy. Our Services may also link to third-party websites (such as social media); by following these links, you provide information directly to those third parties. Our linking to, or supporting an integration with, a Third-Party Service does not mean we endorse it or speak for that third party.",
+              "oldNumber": 70,
+              "newNumber": 69
+            }
+          ]
+        }
+      ],
+      "summary": {
+        "en": "Text about model training or service improvement and data retention or deletion changed.",
+        "zh": "更新了涉及模型训练或服务改进、数据保留或删除的文字。"
+      },
+      "summaryMethod": "diff"
+    },
+    {
+      "id": "openai-api-deprecations-2026-12-10-b37361192e70",
+      "documentId": "openai-api-deprecations",
+      "providerId": "openai",
+      "category": "deprecations",
+      "observedAt": "2026-12-10T21:20:53Z",
+      "kind": "observed",
+      "sourceUrl": "https://developers.openai.com/api/docs/deprecations/",
+      "previousSourceUrl": null,
+      "beforeSha256": "b936395f8d9e3e52d1c7e7d95fb2d238b838549c3aa716ab346b10014488a22d",
+      "afterSha256": "d008cad276604822a791c54f9f0cb819c2d2e61ae6da6c8a9b5c31c5da62517e",
+      "counts": {
+        "added": 11,
+        "removed": 4
+      },
+      "hunks": [
+        {
+          "oldStart": 46,
+          "newStart": 46,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Feature and endpoint deprecations",
+              "oldNumber": 46,
+              "newNumber": 46
+            },
+            {
+              "type": "context",
+              "text": "Shutdown date | Affected feature or endpoint | Status | Recommended replacement | Notice date",
+              "oldNumber": 47,
+              "newNumber": 47
+            },
+            {
+              "type": "remove",
+              "text": "Dec 15, 2026 | Self-serve fine-tuning job creation | Restricted access | See the fine-tuning timeline. | May 7, 2026",
+              "oldNumber": 48,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Dec 15, 2026 | Self-serve fine-tuning API and dashboard | Restricted access | See the fine-tuning timeline. | May 7, 2026",
+              "oldNumber": null,
+              "newNumber": 48
+            },
+            {
+              "type": "context",
+              "text": "Jan 11, 2027 | GPT-5.2, GPT-5.4, and GPT-5.4 mini with EU data residency and service_tier: fast or priority | Deprecated | The same models with EU data residency and Standard processing (service_tier: default), or the GPT-6.2 model family. | Nov 18, 2026",
+              "oldNumber": 49,
+              "newNumber": 49
+            },
+            {
+              "type": "context",
+              "text": "Feb 26, 2027 | /v1/audio/translations | Deprecated | /v1/realtime/translations | Aug 26, 2026",
+              "oldNumber": 50,
+              "newNumber": 50
+            }
+          ]
+        },
+        {
+          "oldStart": 64,
+          "newStart": 64,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Run representative requests against both models. Compare outputs, latency, and cost before switching production traffic to the replacement.",
+              "oldNumber": 64,
+              "newNumber": 64
+            },
+            {
+              "type": "context",
+              "text": "Update to OpenAI’s self-serve fine-tuning",
+              "oldNumber": 65,
+              "newNumber": 65
+            },
+            {
+              "type": "remove",
+              "text": "We previously announced January 6, 2027, as the cutoff for creating new self-serve fine-tuning jobs. We’re moving that cutoff up to December 15, 2026.",
+              "oldNumber": 66,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "You can continue to run inference on each existing fine-tuned model until OpenAI retires its underlying base model.",
+              "oldNumber": 67,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "On December 15, 2026, OpenAI will stop accepting new self-serve fine-tuning jobs and remove the Fine-tuning tab from the Platform dashboard. This moves the cutoff for new jobs up from January 6, 2027.",
+              "oldNumber": null,
+              "newNumber": 66
+            },
+            {
+              "type": "add",
+              "text": "Before December 15, submit any new jobs and save any job details, training events, or checkpoint metrics you’ll need. After the shutdown, you won’t be able to check job status or history in the dashboard or through the API.",
+              "oldNumber": null,
+              "newNumber": 67
+            },
+            {
+              "type": "add",
+              "text": "The following endpoints under /v1/fine_tuning will shut down on December 15.",
+              "oldNumber": null,
+              "newNumber": 68
+            },
+            {
+              "type": "add",
+              "text": "Endpoint | What changes",
+              "oldNumber": null,
+              "newNumber": 69
+            },
+            {
+              "type": "add",
+              "text": "/jobs and its subpaths | You can no longer create jobs, look up past jobs, or list events and checkpoints by job ID.",
+              "oldNumber": null,
+              "newNumber": 70
+            },
+            {
+              "type": "add",
+              "text": "/checkpoints/{fine_tuned_model_checkpoint}/permissions and its subpaths | Organization owners can no longer list, grant, or revoke checkpoint access across projects through the API. Existing permissions remain in place.",
+              "oldNumber": null,
+              "newNumber": 71
+            },
+            {
+              "type": "add",
+              "text": "/alpha/graders/run and /alpha/graders/validate | You can no longer run or validate standalone fine-tuning graders.",
+              "oldNumber": null,
+              "newNumber": 72
+            },
+            {
+              "type": "add",
+              "text": "/model_limits | You can no longer retrieve training limits through the API.",
+              "oldNumber": null,
+              "newNumber": 73
+            },
+            {
+              "type": "add",
+              "text": "Use GET /v1/models to find fine-tuned models your project can access. You can continue to use each model ID for inference through the Chat Completions and Responses APIs until its base model shuts down.",
+              "oldNumber": null,
+              "newNumber": 74
+            },
+            {
+              "type": "context",
+              "text": "Date | Update",
+              "oldNumber": 68,
+              "newNumber": 75
+            },
+            {
+              "type": "context",
+              "text": "May 7, 2026 | Organizations that have never run a fine-tuning job can no longer create one.",
+              "oldNumber": 69,
+              "newNumber": 76
+            },
+            {
+              "type": "context",
+              "text": "July 2, 2026 | Organizations that haven’t run inference on a fine-tuned model in the past 60 days can no longer create training jobs.",
+              "oldNumber": 70,
+              "newNumber": 77
+            },
+            {
+              "type": "remove",
+              "text": "Dec 15, 2026 | Starting on this date, no organization can create new self-serve fine-tuning jobs.",
+              "oldNumber": 71,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Dec 15, 2026 | The self-serve fine-tuning API and the Fine-tuning tab in the Platform dashboard are no longer available.",
+              "oldNumber": null,
+              "newNumber": 78
+            },
+            {
+              "type": "context",
+              "text": "Shutdown date | Affected model or feature | Listed replacement | Notice date",
+              "oldNumber": 72,
+              "newNumber": 79
+            },
+            {
+              "type": "context",
+              "text": "Dec 1, 2026 | gpt-image-1-mini | gpt-image-2.6-sunburst or gpt-image-2.6-flare | Jun 2, 2026",
+              "oldNumber": 73,
+              "newNumber": 80
+            }
+          ]
+        }
+      ],
+      "summary": {
+        "en": "Text about model training or service improvement and deprecation or shutdown changed.",
+        "zh": "更新了涉及模型训练或服务改进、弃用或下线的文字。"
+      },
+      "summaryMethod": "diff"
+    },
     {
       "id": "gemini-api-terms-2026-12-07-4934d2055e2b",
       "documentId": "gemini-api-terms",
