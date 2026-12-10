@@ -25,6 +25,7 @@ ASSETS = {
     'site_js': 'js/site.js',
     'site_chrome_js': 'js/site-chrome.js',
     'site_search_js': 'js/site-search.js',
+    'site_sound_js': ('js/site-sound.mjs', 'tools/shared/ui-sound.mjs', 'tools/shared/tactile-voices.mjs'),
     'site_webmcp_js': 'js/site-webmcp.js',
     'fetch_json_js': FETCH_JSON,
     'site_locale_js': 'js/site-locale.js',

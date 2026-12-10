@@ -26,7 +26,6 @@ export default function renderWebSlopIndexHtml({ page, site } = {}) {
   marker_study = 'https://aclanthology.org/2025.coling-main.426/';
   output += `<div class="ws" data-web-slop data-url="${json ?? ''}">
   <header class="ws-heading">
-    <p class="ws-kicker"><svg aria-hidden="true"><use href="${icons ?? ''}#activity"></use></svg>${c?.kicker ?? ''}</p>
     <h1>${c?.heading ?? ''}</h1>
     ${renderToolGuideHtml({
       page,

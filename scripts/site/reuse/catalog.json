@@ -823,6 +823,27 @@
     ]
   },
   {
+    "id": "panel-key",
+    "kind": "component",
+    "summary": "原生 details 的图标摘要按键。",
+    "keywords": [
+      "disclosure",
+      "折叠",
+      "summary"
+    ],
+    "source": [
+      "src/render/panel-key.js"
+    ],
+    "usage": "panelKey({site},{icon,label,compact}) 放在 details 的首个子节点。label 使用已转义文案。",
+    "examples": [
+      "src/render/site-content/about.js",
+      "src/render/site-content/datasets.js"
+    ],
+    "tests": [
+      "scripts/site/shell/site-chrome-smoke.py"
+    ]
+  },
+  {
     "id": "post-layout",
     "kind": "layout",
     "summary": "文章、读物与作品的文档排版及页内跳转。",
@@ -1364,14 +1385,18 @@
       "静音"
     ],
     "source": [
-      "public/tools/shared/ui-sound.mjs"
+      "public/tools/shared/ui-sound.mjs",
+      "public/tools/shared/tactile-voices.mjs",
+      "public/js/site-sound.mjs"
     ],
-    "usage": "playUISound(kind) 在用户交互后可选播放合成短音；soundMuted() 与 setSoundMuted(value) 管理浏览器本地静音偏好。音频不可用时静默降级。",
+    "usage": "playUISound(kind) 在用户交互后可选播放合成短音；soundMuted() 与 setSoundMuted(value) 管理浏览器本地静音偏好。音频不可用时静默降级。 用 KANNMU_LOCAL_ROOT 和 scripts/tools/tactile-field/extract-voices.mjs 从触场维护源重新提取材质音色。",
     "examples": [
-      "public/tools/kannmu-stash/app/assets/app.mjs"
+      "public/tools/kannmu-stash/app/assets/app.mjs",
+      "src/render/site-theme-runtime.js"
     ],
     "tests": [
-      "scripts/tools/kannmu-stash/model.test.mjs"
+      "scripts/tools/kannmu-stash/model.test.mjs",
+      "scripts/site/reuse/ui-sound.test.mjs"
     ]
   },
   {

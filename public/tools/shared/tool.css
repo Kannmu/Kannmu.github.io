@@ -79,3 +79,8 @@ html[lang="en"] .kt .ad-slot [data-zh], html[lang="zh-CN"] .kt .ad-slot [data-en
   .kt input[type=range]::-webkit-slider-thumb { appearance: none; margin-top: -8px; width: 18px; height: 22px; border-radius: 4px; background: var(--kt-accent); box-shadow: var(--key-relief); }
   .kt input[type=range]::-moz-range-thumb { width: 18px; height: 22px; border: 0; border-radius: 4px; background: var(--kt-accent); box-shadow: var(--key-relief); }
 }
+.kt-main .kt-title h1 { font:650 clamp(1.15rem,3vw,1.65rem)/1.22 system-ui,sans-serif; }
+.kt-main > .kt-title:has(+ .tool-guide) { margin-bottom:.25rem; }
+.kt .kt-footer .kt-shell { justify-content:flex-end; }
+.kt-footer .kt-shell > span:first-child { margin-inline-end:auto; }
+.kt-footer a { display:inline-grid; place-items:center; min-width:44px; min-height:44px; border-radius:var(--key-radius); background:var(--key-face); }

@@ -1,3 +1,4 @@
+import panelKey from '../panel-key.js';
 import renderDatasetJsonldHtml from '../dataset-jsonld.js';
 import renderToolGuideHtml from '../tool-guide.js';
 import { entriesOf, escapeHtml, fallback, sizeOf, sliceFrom } from '../../lib/format.js';
@@ -118,8 +119,7 @@ ${!(page.tool_css === research_css_path) ? `<link rel="stylesheet" href="${escap
 
   ${props.body ?? ''}
 
-  <section class="research-meta" aria-labelledby="research-sources-heading">
-    <h2 id="research-sources-heading">${research_sources_label ?? ''}</h2>`;
+  <details class="research-meta">${panelKey({site},{icon:'book-open',label:research_sources_label})}`;
   research_source_urls = ''.split(',').filter(Boolean);
   research_source_items = '';
   const items2 = entriesOf(research_snapshot?.sources);
@@ -148,7 +148,7 @@ ${!(page.tool_css === research_css_path) ? `<link rel="stylesheet" href="${escap
       <li><a href="${escapeHtml(research_data_path)}">${research_data_label ?? ''}</a></li>
       <li><a href="${escapeHtml(String(research_base ?? '') + 'llms.txt')}">${research_citation_label ?? ''}</a></li>
     </ul>
-  </section>
+  </details>
 
   ${
     research_related_items !== ''

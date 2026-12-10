@@ -55,3 +55,15 @@ body[data-sp-page='archive'] .ar-row__link:focus-visible .ar-row__title {
     contain-intrinsic-block-size: auto 8rem;
   }
 }
+body[data-sp-page='archive'] .ar-display { font:650 clamp(1.5rem,4vw,2.5rem)/1.1 system-ui,sans-serif; text-transform:none; }
+body[data-sp-page='archive'] .ar-display em { font:inherit; }
+body[data-sp-page='archive'] .arc-filter-bank { margin-block:.7rem; }
+body[data-sp-page='archive'] .ar-years__list .ar-year { border:0; background:var(--key-face); box-shadow:var(--key-relief); border-radius:var(--key-radius); padding:1rem; }
+body[data-sp-page='archive'] .ar-accessible { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
+html.sp-flat body[data-sp-page='archive'] #sp-arc-index .sp-layer { max-width:48rem; margin-inline:auto; padding:clamp(2rem,7vw,5rem) 1.25rem; gap:1.5rem; }
+body[data-sp-page='archive'] .ar-mast { display:flex; align-items:center; justify-content:space-between; }
+body[data-sp-page='archive'] .ar-mast .ar-feed { margin:0; border:0; min-width:44px; justify-content:center; background:var(--key-face); border-radius:var(--key-radius); box-shadow:var(--key-relief); }
+html.sp-flat body[data-sp-page='archive'] .ar-years { grid-column:1/-1; }
+body[data-sp-page='archive'] .ar-years__list { display:grid; grid-template-columns:repeat(auto-fit,minmax(6rem,1fr)); gap:.55rem; }
+body[data-sp-page='archive'] .ar-search { padding:.4rem .7rem; border:0; border-radius:var(--key-radius); background:var(--key-face); }
+body[data-sp-page='archive'] .ar-search input { border:0; }

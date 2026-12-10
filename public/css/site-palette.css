@@ -615,3 +615,18 @@ body.kt-umh-demo #boot { color: var(--text-muted); }
   .site-footer, .stage, #castle { background: Canvas; color: CanvasText; }
   .site-header, .kt, .toolbox-card, .kt-panel { background: Canvas; color: CanvasText; }
 }
+.panel-key { display:inline-flex; align-items:center; gap:.65rem; min-height:44px; padding:.45rem .75rem; border-radius:var(--key-radius); background:var(--key-face); box-shadow:var(--key-relief); color:var(--text-primary); font:600 .9rem/1.25 system-ui,sans-serif; cursor:pointer; list-style:none; }
+.panel-key::-webkit-details-marker { display:none; }
+.panel-key svg { width:1.1rem; height:1.1rem; flex:none; }
+.panel-key:focus-visible { outline:2px solid var(--accent-primary); outline-offset:3px; }
+.panel-key:active { translate:0 1px; }
+.panel-key .panel-caret { margin-inline-start:auto; width:.85rem; }
+details[open] > .panel-key .panel-caret { transform:rotate(180deg); }
+.panel-key--compact { width:44px; justify-content:center; }
+.panel-key--compact span { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+.panel-key--compact .panel-caret { display:none; }
+/* Keep secondary labels available without competing with the work itself. */
+.kt-footer a > [data-kt-copy], .site-footer .site-footer__links a > span { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+.site-footer .site-footer__links a svg { width:1.15rem; height:1.15rem; }
+
+.contact-keys { display:flex; flex-wrap:wrap; gap:.75rem; margin-block:2rem; }

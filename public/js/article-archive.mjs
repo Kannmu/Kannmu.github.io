@@ -92,6 +92,7 @@ function setupArchive(controls) {
     clearTimeout(timer);
     tag = state.tag;
     search.value = query = state.query;
+    if (tag !== '*') controls.querySelector('[data-topic-bank]').open = true;
     if (disclosure?.contains(chips.get(tag))) disclosure.open = true;
     apply();
   }

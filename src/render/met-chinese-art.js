@@ -17,7 +17,6 @@ export default function renderMetChineseArtHtml({ page, site } = {}) {
   output += `<header class="kt-title met-header">
   <p>${escapeHtml(copy?.museum)}</p>
   <h1>${escapeHtml(copy?.heading)}</h1>
-  <p>${escapeHtml(copy?.intro)}</p>
 </header>
 ${renderToolGuideHtml({
   page,

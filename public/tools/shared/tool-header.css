@@ -51,3 +51,6 @@ html[data-theme='dark'] .kt-header--site-theme {
 .kt-header .kt-nav-link .ui-icon { width: 2.5rem; height: 2.5rem; padding: .65rem; box-sizing: border-box; border-radius: 50%; background: var(--kt-panel); box-shadow: 0 2px 0 var(--kt-line); }
 .kt-header .kt-header-links :is(.locale-control, .kt-theme-toggle) { border-color: transparent; }
 .kt-header :is(button, a, summary):active { translate: 0 1px; }
+.sound-key[aria-pressed='true'] .silence, .sound-key[aria-pressed='false'] .waves { display: none; }
+.kt-header :is([data-kt-copy='back'], [data-kt-brand-label]) { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+.kt-header .kt-nav-link, .kt-header .kt-brand { min-inline-size:44px; justify-content:center; }

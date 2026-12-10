@@ -5,7 +5,7 @@ import { downloadName, editableTarget, formatBytes, itemType, matchesTerms, orig
 import { openStash } from './store.mjs';
 import { timeline } from './timeline.mjs';
 import { createToast } from '../../../shared/toast.mjs';
-import { playUISound } from '../../../shared/ui-sound.mjs';
+import { playUISound, setSoundMuted, soundMuted } from '../../../shared/ui-sound.mjs';
 
 const pageSize = 36;
 const day = 86_400_000;
@@ -100,16 +100,14 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
     await open(item, cardButton(item.id) ?? newButton, true);
   }), { symbol: 'pen-line', name: 'new-text' });
   const selectButton = button(t('Select', '多选'), () => setBatch(!batch), { pressed: false, name: 'select' });
-  const soundButton = button(t('Mute sounds', '静音'), async () => {
-    const sound = await import('../../../shared/ui-sound.mjs');
-    sound.setSoundMuted(!sound.soundMuted());
-    soundButton.setAttribute('aria-pressed', String(sound.soundMuted()));
-    soundButton.textContent = sound.soundMuted() ? t('Enable sounds', '开启声音') : t('Mute sounds', '静音');
-  }, { name: 'sound' });
-  void import('../../../shared/ui-sound.mjs').then(sound => {
-    soundButton.setAttribute('aria-pressed', String(sound.soundMuted()));
-    soundButton.textContent = sound.soundMuted() ? t('Enable sounds', '开启声音') : t('Mute sounds', '静音');
-  });
+  const soundButton = button(t('Mute sounds', '静音'), () => setSoundMuted(!soundMuted()), { name: 'sound' });
+  function syncSoundButton() {
+    soundButton.setAttribute('aria-pressed', String(soundMuted()));
+    soundButton.textContent = soundMuted() ? t('Enable sounds', '开启声音') : t('Mute sounds', '静音');
+  }
+  window.addEventListener('uisoundchange', syncSoundButton);
+  window.addEventListener('storage', syncSoundButton);
+  syncSoundButton();
   const storageButton = button(t('Storage', '存储'), openStorage, { symbol: 'chart', name: 'storage' });
   const viewButton = button(t('List view', '列表视图'), () => {
     view = view === 'grid' ? 'list' : 'grid';

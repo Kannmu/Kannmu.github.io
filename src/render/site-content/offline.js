@@ -1,4 +1,10 @@
-import renderSiteContentIconHtml from './icon.js';
+function offlineIconHtml(name) {
+  const paths = {
+    home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+    notes: '<path d="M6 2h9l4 4v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM14 2v5h5M8 12h7M8 16h7"/>',
+  };
+  return `<svg width="1" height="1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="flex:none;vertical-align:-.15em">${paths[name]}</svg>\n`;
+}
 export default function renderSiteContentOfflineHtml({ page, site } = {}) {
   let offline_prefix, offline_zh;
   offline_zh = false;
@@ -30,18 +36,8 @@ export default function renderSiteContentOfflineHtml({ page, site } = {}) {
     <h1>${offline_zh ? `网络已断开` : `You’re offline`}</h1>
     <p>${offline_zh ? `试试打开最近访问的页面，或联网后刷新。` : `Try a recently visited page, or reload when you reconnect.`}</p>
     <nav aria-label="${offline_zh ? `继续浏览` : `Keep browsing`}">
-      <a href="${String(offline_prefix ?? '') + '/'}">${renderSiteContentIconHtml(
-        {},
-        {
-          name: 'home',
-        },
-      )} ${offline_zh ? `首页` : `Home`}</a>
-      <a href="${String(offline_prefix ?? '') + '/archive/'}">${renderSiteContentIconHtml(
-        {},
-        {
-          name: 'notes',
-        },
-      )} ${offline_zh ? `文章归档` : `Archive`}</a>
+      <a href="${String(offline_prefix ?? '') + '/'}">${offlineIconHtml('home')} ${offline_zh ? `首页` : `Home`}</a>
+      <a href="${String(offline_prefix ?? '') + '/archive/'}">${offlineIconHtml('notes')} ${offline_zh ? `文章归档` : `Archive`}</a>
       ${offline_zh ? `<a lang="en" hreflang="en" href="/offline.html">English</a>` : `<a lang="zh-CN" hreflang="zh-CN" href="/zh/offline.html">简体中文</a>`}
     </nav>
   </main>

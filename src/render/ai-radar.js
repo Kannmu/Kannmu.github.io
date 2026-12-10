@@ -1,3 +1,4 @@
+import panelKey from './panel-key.js';
 import renderResearchAiReviewVisibilityReadingHtml from './research/ai-review-visibility-reading.js';
 import renderToolExamplesGgufSizeHtml from './tool-examples/gguf-size.js';
 import renderToolGuideHtml from './tool-guide.js';
@@ -23,7 +24,6 @@ export default function renderAiRadarHtml({ page, site } = {}) {
     radar_editorial,
     radar_filter_key,
     radar_high_point,
-    radar_icon,
     radar_icons,
     radar_lang,
     radar_machine,
@@ -143,18 +143,9 @@ export default function renderAiRadarHtml({ page, site } = {}) {
   radar_row_count = sizeOf(radar_snapshot?.rows);
   radar_title = fallback(page.radar_title, radar_copy?.title);
   radar_description = fallback(page.radar_description, radar_copy?.description);
-  radar_icon = fallback(page.radar_icon, 'activity');
   output += `<div class="ai-radar" data-ai-radar data-radar-tool="${escapeHtml(page.tool_id)}" data-radar-icons="${escapeHtml(radar_icons)}"${sizeOf(radar_accent) === 7 && radar_accent_lead === '#' && radar_accent_rest === '' ? ` style="--radar-accent:${escapeHtml(radar_accent)}"` : ''}>
   <header class="kt-title ai-radar__title">
     <div>
-      <p class="ai-radar__eyebrow">${renderUiIconHtml(
-        {
-          site,
-        },
-        {
-          name: radar_icon,
-        },
-      )}${escapeHtml(radar_copy?.eyebrow)}</p>
       <h1>${escapeHtml(radar_title)}</h1>
       ${
         site.data?.tool_guides?.[page.tool_id]
@@ -194,24 +185,6 @@ export default function renderAiRadarHtml({ page, site } = {}) {
   `;
   }
   output += `
-
-  ${
-    page.worked_example
-      ? `
-    ${{
-      'research/ai-review-visibility-reading.html': renderResearchAiReviewVisibilityReadingHtml,
-      'tool-examples/gguf-size.html': renderToolExamplesGgufSizeHtml,
-    }[page.worked_example](
-      {
-        page,
-      },
-      {
-        snapshot: radar_snapshot,
-      },
-    )}
-  `
-      : ''
-  }
 
   <figure class="ai-radar__chart" aria-labelledby="radar-chart-title">
     <figcaption><h2 id="radar-chart-title"><svg aria-hidden="true"><use href="${escapeHtml(radar_icons)}#chart"></use></svg>${escapeHtml(radar_copy?.chart_title)}</h2></figcaption>
@@ -405,9 +378,26 @@ export default function renderAiRadarHtml({ page, site } = {}) {
     <p class="ai-radar__quiet" role="status" data-radar-empty${radar_row_count > 0 ? ` hidden` : ''}>${escapeHtml(radar_no_rows)}</p>
   </section>
 
-  <section class="ai-radar__method" id="radar-method" aria-labelledby="radar-method-title">
-    <h2 id="radar-method-title">${escapeHtml(radar_method)}</h2>
+  <details class="ai-radar__method" id="radar-method">
+    ${panelKey({site},{icon:'book-open',label:escapeHtml(radar_method)})}
     <p>${escapeHtml(radar_copy?.method)}</p>
+  ${
+    page.worked_example
+      ? `
+    ${{
+      'research/ai-review-visibility-reading.html': renderResearchAiReviewVisibilityReadingHtml,
+      'tool-examples/gguf-size.html': renderToolExamplesGgufSizeHtml,
+    }[page.worked_example](
+      {
+        page,
+      },
+      {
+        snapshot: radar_snapshot,
+      },
+    )}
+  `
+      : ''
+  }
     `;
   if (sizeOf(radar_snapshot?.sources) > 0) {
     output += `
@@ -429,7 +419,7 @@ export default function renderAiRadarHtml({ page, site } = {}) {
     `;
   }
   output += `
-  </section>`;
+  </details>`;
   radar_related_items = '';
   const items11 = entriesOf(radar_config?.related);
   for (const radar_related_id of items11) {
@@ -471,7 +461,7 @@ export default function renderAiRadarHtml({ page, site } = {}) {
     } else {
       radar_related_copy = radar_related_config?.en;
     }
-    radar_related_items += `<li><a href="${escapeHtml(radar_related_path)}">${escapeHtml(fallback(fallback(radar_editorial?.name, radar_related_copy?.title), radar_catalog_tool?.name))}<svg aria-hidden="true"><use href="${escapeHtml(radar_icons)}#arrow-up-right"></use></svg></a><p>${escapeHtml(fallback(fallback(radar_editorial?.description, radar_related_copy?.description), radar_catalog_tool?.description))}</p></li>`;
+    radar_related_items += `<li><a href="${escapeHtml(radar_related_path)}">${escapeHtml(fallback(fallback(radar_editorial?.name, radar_related_copy?.title), radar_catalog_tool?.name))}<svg aria-hidden="true"><use href="${escapeHtml(radar_icons)}#arrow-up-right"></use></svg></a></li>`;
   }
   output += `${
     radar_related_items !== ''

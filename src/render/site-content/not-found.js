@@ -11,7 +11,6 @@ export default function renderSiteContentNotFoundHtml({ page } = {}) {
   <div class="rd-err__inner">
     <div class="sp-numeral rd-err__num" aria-hidden="true"><span class="sp-ghost">404</span></div>
     <h1 class="rd-err__title" id="rd-err-title">${error_zh ? `页面不存在` : `Page not found`}</h1>
-    <p class="rd-err__desc">${error_zh ? `链接可能已更改，或地址有误。` : `The link may have changed, or the address may have a typo.`}</p>
     <div class="rd-err__acts">
       <a class="sp-btn sp-btn--solid" href="${String(error_prefix ?? '') + '/'}">
         <span>${renderSiteContentIconHtml(

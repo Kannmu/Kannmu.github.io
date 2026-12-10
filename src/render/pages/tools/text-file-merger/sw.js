@@ -5,6 +5,7 @@ const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = \`kannmu-text-file-merger:\${BASE.pathname}:\`;
 const PAGES = ['./', './zh/'].map((path) => new URL(path, BASE).href);
 const ASSETS = [
+  '../../js/site-sound.mjs?v=${site.asset_versions?.site_sound_js ?? ''}', '../shared/tactile-voices.mjs', '../shared/ui-sound.mjs',
   './style.css', './app.mjs', './merge.mjs', './sort.mjs', './viewer.mjs', './offline.mjs',
   './manifest.webmanifest', './icon-192.png', './icon-512.png',
   '../shared/runtime.js', '../shared/document-text.mjs', '../shared/document-word-output.mjs', '../shared/webmcp.mjs',

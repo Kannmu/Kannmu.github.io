@@ -1,3 +1,4 @@
+import panelKey from '../panel-key.js';
 import renderCatalogEntryHtml from '../catalog-entry.js';
 import renderToolPathHtml from '../tool-path.js';
 import renderUiIconHtml from '../ui-icon.js';
@@ -9,7 +10,6 @@ export default function renderSiteContentDatasetsHtml({ page, site } = {}) {
     catalog_item_updated,
     data_base,
     datasets,
-    description,
     directory,
     entries,
     name,
@@ -65,19 +65,8 @@ export default function renderSiteContentDatasetsHtml({ page, site } = {}) {
     if (sizeOf(entries) === 0) {
       continue;
     }
-    output += `<section class="toolbox-group" aria-labelledby="dataset-group-${group?.id ?? ''}">
-      <header class="toolbox-group-head">
-        ${renderUiIconHtml(
-          {
-            site,
-          },
-          {
-            name: group?.icon,
-          },
-        )}
-        <h2 id="dataset-group-${group?.id ?? ''}">${zh ? `${escapeHtml(group?.name)}` : `${escapeHtml(group?.en)}`}</h2>
-        <span>${sizeOf(entries) ?? ''}</span>
-      </header>
+    output += `<details class="dataset-drawer" name="dataset-group">
+      ${panelKey({site},{icon:group.icon,label:escapeHtml(zh ? group.name : group.en)})}
       <ul class="toolbox-grid" role="list">
         `;
     const items2 = entriesOf(entries);
@@ -113,10 +102,8 @@ export default function renderSiteContentDatasetsHtml({ page, site } = {}) {
       ));
       if (zh) {
         name = fallback(catalog_item_copy?.zh?.name, tool?.name);
-        description = fallback(catalog_item_copy?.zh?.description, tool?.description);
       } else {
         name = fallback(catalog_item_copy?.name, tool?.name);
-        description = tool?.machine?.summary;
       }
       output += `<li class="toolbox-card" id="dataset-${tool?.id ?? ''}" data-dataset-id="${tool?.id ?? ''}">
             <h3><a class="toolbox-open" href="${escapeHtml(tool_url)}">${escapeHtml(name)}${renderUiIconHtml(
@@ -127,7 +114,7 @@ export default function renderSiteContentDatasetsHtml({ page, site } = {}) {
                 name: 'arrow-up-right',
               },
             )}</a></h3>
-            <p>${escapeHtml(description)}</p>
+            <p class="sr-only">${escapeHtml(zh ? fallback(catalog_item_copy?.zh?.description, tool?.description) : tool?.machine?.summary)}</p>
             <div class="toolbox-card-foot toolbox-downloads">
               ${
                 tool?.machine?.overview
@@ -178,7 +165,7 @@ export default function renderSiteContentDatasetsHtml({ page, site } = {}) {
         `;
     }
     output += `</ul>
-    </section>
+    </details>
   `;
   }
   output += `</div>

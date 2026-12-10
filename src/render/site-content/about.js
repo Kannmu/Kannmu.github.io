@@ -1,3 +1,4 @@
+import panelKey from '../panel-key.js';
 import renderSiteContentAboutCopyHtml from './about-copy.js';
 import renderSiteContentArticleDateHtml from './article-date.js';
 import renderSiteContentIconHtml from './icon.js';
@@ -31,6 +32,7 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
     about_zh = true;
     about_lang = 'zh';
   }
+  const sectionKey = (id, icon) => panelKey({site}, {icon, label:escapeHtml(P.sections.find(section => section.id === id)[about_lang])});
   pubs = site.data?.publications;
   pubs_sorted = [...(ordered(pubs, 'date') ?? [])].reverse();
   metrics = site.data?.metrics;
@@ -63,13 +65,7 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
         }
       </h1>
 
-      <p class="about-hero__role">
-        <span data-zh>${P?.role?.zh ?? ''}</span>
-        <span data-en>${P?.role?.en ?? ''}</span>
-        <br>
-        <span data-zh>${P?.affiliation?.zh ?? ''}，导师：<a href="${P?.advisor?.url ?? ''}" target="_blank" rel="noopener">${P?.advisor?.zh ?? ''}</a></span>
-        <span data-en>${P?.affiliation?.en ?? ''}. Advisor: <a href="${P?.advisor?.url ?? ''}" target="_blank" rel="noopener">${P?.advisor?.en ?? ''}</a></span>
-      </p>
+
     </div>
 
     <figure class="about-portrait">
@@ -86,7 +82,7 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
     <div class="about-links">`;
   const items2 = entriesOf(P?.links);
   for (const link of items2) {
-    output += `<a href="${link?.url ?? ''}" ${!(link?.url ?? []).includes('mailto') ? `target="_blank" rel="noopener"` : ''}>
+    output += `<a class="${['scholar','orcid','github','email'].includes(link.key) ? 'profile-icon' : ''}" aria-label="${escapeHtml(link.label)}" title="${escapeHtml(link.label)}" href="${link?.url ?? ''}" ${!(link?.url ?? []).includes('mailto') ? `target="_blank" rel="noopener"` : ''}>
         ${
           link?.key === 'scholar' || link?.key === 'orcid' || link?.key === 'github'
             ? `${renderSiteContentIconHtml(
@@ -122,29 +118,25 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
 <div class="band band--paper">
   <div class="shell about-body">
 
-    <!-- Sticky index -->
-    <nav class="about-index" aria-label="${about_zh ? `页面章节` : `On this page`}">`;
-  const items3 = entriesOf(P?.sections);
-  for (const s of items3) {
-    output += `<a href="#${s?.id ?? ''}" data-target="${s?.id ?? ''}">
-        <i aria-hidden="true"></i>
-        <span data-zh>${s?.zh ?? ''}</span><span data-en>${s?.en ?? ''}</span>
-      </a>`;
-  }
-  output += `</nav>
-
     <div class="about-main">
 
       <!-- 01 · Overview ------------------------------------------------- -->
-      <section id="overview" tabindex="-1">
+      <details id="overview" class="profile-drawer" name="profile-section">
+        ${sectionKey('overview','user')}
         <div class="sec-head">
-          <p class="sec-label"><b>01</b> <span data-zh>概述</span><span data-en>Overview</span></p>
           <h2 class="sec-title">
             <span data-zh>人机交互研究概览</span>
             <span data-en>Research overview</span>
           </h2>
         </div>
 
+              <p class="about-hero__role">
+        <span data-zh>${P?.role?.zh ?? ''}</span>
+        <span data-en>${P?.role?.en ?? ''}</span>
+        <br>
+        <span data-zh>${P?.affiliation?.zh ?? ''}，导师：<a href="${P?.advisor?.url ?? ''}" target="_blank" rel="noopener">${P?.advisor?.zh ?? ''}</a></span>
+        <span data-en>${P?.affiliation?.en ?? ''}. Advisor: <a href="${P?.advisor?.url ?? ''}" target="_blank" rel="noopener">${P?.advisor?.en ?? ''}</a></span>
+      </p>
         <div class="statement">`;
   const items4 = entriesOf(P?.statement);
   for (const para of items4) {
@@ -152,12 +144,12 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
           <p data-en>${para?.en ?? ''}</p>`;
   }
   output += `</div>
-      </section>
+      </details>
 
       <!-- 02 · Research -------------------------------------------------- -->
-      <section id="research" tabindex="-1">
+      <details id="research" class="profile-drawer" name="profile-section">
+        ${sectionKey('research','focus')}
         <div class="sec-head">
-          <p class="sec-label"><b>02</b> <span data-zh>研究主题</span><span data-en>Research topics</span></p>
           <h2 class="sec-title">
             <span data-zh>研究主题</span>
             <span data-en>Research topics</span>
@@ -277,12 +269,12 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
   }
   output += `</div>
         </div>
-      </section>
+      </details>
 
       <!-- 03 · News ----------------------------------------------------- -->
-      <section id="news" tabindex="-1">
+      <details id="news" class="profile-drawer" name="profile-section">
+        ${sectionKey('news','rss')}
         <div class="sec-head">
-          <p class="sec-label"><b>03</b> <span data-zh>最近动态</span><span data-en>News</span></p>
           <h2 class="sec-title">
             <span data-zh>论文与会议动态</span>
             <span data-en>Papers &amp; conference activity</span>
@@ -305,12 +297,12 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
           </div>`;
   }
   output += `</div>
-      </section>
+      </details>
 
       <!-- 04 · Publications --------------------------------------------- -->
-      <section id="publications" tabindex="-1">
+      <details id="publications" class="profile-drawer" name="profile-section">
+        ${sectionKey('publications','book-open')}
         <div class="sec-head">
-          <p class="sec-label"><b>04</b> <span data-zh>论文</span><span data-en>Publications</span></p>
           <h2 class="sec-title" id="sp-about-publications">
             <span data-zh>论文与引用</span>
             <span data-en>Publications &amp; citations</span>
@@ -504,12 +496,12 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
           <span data-zh>这个筛选下暂无条目。</span><span data-en>No matching publications.</span>
         </p>
 
-      </section>
+      </details>
 
       <!-- 05 · CV ------------------------------------------------------- -->
-      <section id="cv" tabindex="-1">
+      <details id="cv" class="profile-drawer" name="profile-section">
+        ${sectionKey('cv','calendar')}
         <div class="sec-head">
-          <p class="sec-label"><b>05</b> <span data-zh>履历</span><span data-en>Curriculum Vitae</span></p>
           <h2 class="sec-title">
             <span data-zh>教育与经历</span>
             <span data-en>Education &amp; experience</span>
@@ -563,12 +555,12 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
   output += `</div>
           </div>
         </div>
-      </section>
+      </details>
 
       <!-- 06 · Honors --------------------------------------------------- -->
-      <section id="awards" tabindex="-1">
+      <details id="awards" class="profile-drawer" name="profile-section">
+        ${sectionKey('awards','circle-check')}
         <div class="sec-head">
-          <p class="sec-label"><b>06</b> <span data-zh>荣誉</span><span data-en>Honors</span></p>
           <h2 class="sec-title">
             <span data-zh>获奖与荣誉</span>
             <span data-en>Awards &amp; honors</span>
@@ -586,12 +578,12 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
           </div>`;
   }
   output += `</div>
-      </section>
+      </details>
 
       <!-- 07 · Toolkit -------------------------------------------------- -->
-      <section id="skills" tabindex="-1">
+      <details id="skills" class="profile-drawer" name="profile-section">
+        ${sectionKey('skills','code')}
         <div class="sec-head">
-          <p class="sec-label"><b>07</b> <span data-zh>技能</span><span data-en>Toolkit</span></p>
           <h2 class="sec-title">
             <span data-zh>工程与研究技能</span>
             <span data-en>What I build with</span>
@@ -622,7 +614,7 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
           <p data-zh>${P?.beyond?.zh ?? ''}</p>
           <p data-en>${P?.beyond?.en ?? ''}</p>
         </div>
-      </section>
+      </details>
 
     </div>
   </div>
@@ -635,15 +627,13 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
   <div class="shell">
     <div class="contact-block">
       <div>
-        <p class="sec-label" style="color:rgba(255,255,255,.42);margin-bottom:16px">
-          <b>08</b> <span data-zh>联系</span><span data-en>Contact</span>
-        </p>
+
         <h2 id="contact" tabindex="-1">
           <span data-zh>联系合作</span>
           <span data-en>Work with me</span>
         </h2>
-        <p data-zh>${P?.contact?.zh ?? ''}</p>
-        <p data-en>${P?.contact?.en ?? ''}</p>
+
+
       </div>
       <div class="contact-mails">
         <a href="mailto:${P?.contact?.email ?? ''}">

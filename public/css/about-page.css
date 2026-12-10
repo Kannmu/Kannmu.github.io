@@ -93,3 +93,14 @@ html:not(.js) .page-about :is(.pub-filters, [data-copy]) { display: none; }
 .page-about .about-hero :is(.about-hero__zh, .about-hero__role, .about-links a) { color: var(--ink-2); }
 .page-about .about-hero .about-links a { border-color: var(--line); background: var(--key-face); box-shadow: var(--key-relief); }
 .page-about .about-hero__role a { color: var(--accent-primary); border-color: currentColor; }
+.page-about .about-body { display:block; max-width:56rem; }
+.page-about .about-main { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr)); gap:.75rem; align-items:start; }
+.page-about .profile-drawer { min-width:0; scroll-margin-top:4rem; }
+.page-about .profile-drawer[open] { grid-column:1/-1; }
+.page-about .profile-drawer > summary { width:100%; padding:1rem; }
+.page-about .profile-drawer[open] > summary { margin-bottom:1.5rem; }
+.page-about .about-hero .about-links .profile-icon { font-size:0; width:44px; height:44px; justify-content:center; padding:0; }
+.page-about .profile-icon svg { width:1.2rem; height:1.2rem; }
+.page-about .about-hero__inner { max-width:46rem; }
+.page-about .about-hero .about-links { justify-content:center; }
+.page-about .profile-icon svg { fill:none; stroke:currentColor; }

@@ -85,7 +85,6 @@ export default function renderStaticToolsShellsGenplantHtml({ app_en, app_zh, pa
             <aside id="creatorPanel" class="studio-panel surface">
                 <div class="panel-head">
                     <div>
-                        <span class="eyebrow">LIVING SYSTEM</span>
                         <h1 data-zh="植物基因">Plant settings</h1>
                     </div>
                     <button type="button" id="panelToggle" class="icon-button" data-tooltip="Hide plant settings" data-zh-data-tooltip="收起基因面板" aria-label="Hide plant settings" data-zh-aria-label="收起基因面板">
@@ -164,7 +163,6 @@ export default function renderStaticToolsShellsGenplantHtml({ app_en, app_zh, pa
             <aside id="libraryPanel" class="library-panel surface hidden">
                 <div class="panel-head">
                     <div>
-                        <span class="eyebrow">ARCHIVE</span>
                         <h1 data-zh="植物库">Plant library</h1>
                     </div>
                     <div class="panel-head-actions">
@@ -191,7 +189,6 @@ export default function renderStaticToolsShellsGenplantHtml({ app_en, app_zh, pa
             <section id="seedPanel" class="seed-panel surface hidden" aria-label="Plant seed" data-zh-aria-label="植物种子">
                 <div class="seed-panel-head">
                     <div>
-                        <span class="eyebrow">SHAREABLE DNA</span>
                         <h2 data-zh="专属种子">Share this plant</h2>
                     </div>
                     <button type="button" id="closeSeedBtn" class="icon-button" aria-label="Close seed panel" data-zh-aria-label="关闭种子面板"><i data-lucide="x" aria-hidden="true"></i></button>
