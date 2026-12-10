@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { base64Bytes, encodeUtf8Base64, decodeUtf8Base64, formatJsonText } from '../../../docs/tools/shared/text-codec.mjs';
+import { base64Bytes, encodeUtf8Base64, decodeUtf8Base64, formatJsonText } from '../../../public/tools/shared/text-codec.mjs';
 
 test('Base64 round-trips Unicode, BOM, large text, and arbitrary bytes without coercing invalid UTF-8', () => {
   const text = '\uFEFF临时的 note 😀\r\n'.repeat(4096);

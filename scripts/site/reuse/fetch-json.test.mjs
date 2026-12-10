@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fetchJson } from '../../../docs/js/fetch-json.mjs';
+import { fetchJson } from '../../../public/js/fetch-json.mjs';
 
 const endpoint = 'https://example.test/data.json';
 

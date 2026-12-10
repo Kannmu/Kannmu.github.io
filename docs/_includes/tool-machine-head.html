@@ -1,9 +1,0 @@
-{%- assign machine_entry = site.data.tools.tools | concat: site.data.tools.unlisted | where: 'id', page.tool_id | first -%}
-{%- assign machine_base = '/tools/' | append: page.tool_id | append: '/' -%}
-{%- assign machine = machine_entry.machine -%}
-{%- if machine.context %}<link rel="alternate" type="text/plain" title="Machine reference" href="{{ machine_base | append: machine.context | absolute_url | escape }}">{% endif %}
-{%- if machine.overview %}<link rel="alternate" type="application/json" title="Data summary" href="{{ machine_base | append: machine.overview | absolute_url | escape }}">{% endif %}
-{%- if machine.data %}<link rel="alternate" type="application/json" title="Full data" href="{{ machine_base | append: machine.data | absolute_url | escape }}">{% endif %}
-{%- if machine.csv %}<link rel="alternate" type="text/csv" title="Data CSV" href="{{ machine_base | append: machine.csv | absolute_url | escape }}">{% endif %}
-{%- assign machine_updated = site.data.tool_updates[page.tool_id] -%}
-{%- if machine_updated %}<meta property="article:modified_time" content="{{ machine_updated | escape }}">{% endif %}

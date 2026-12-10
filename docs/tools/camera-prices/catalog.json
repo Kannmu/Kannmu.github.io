@@ -1,6 +1,0 @@
----
-layout: none
-sitemap: false
-permalink: /tools/camera-prices/catalog.json
----
-{{- site.data.camera_models | jsonify -}}

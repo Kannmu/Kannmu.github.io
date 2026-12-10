@@ -39,7 +39,7 @@ ORCID = "0009-0000-8611-7194"
 MAILTO = "kannmu@163.com"
 UA = f"KannmuSite-sync/1.0 (mailto:{MAILTO})"
 
-DATA = Path(__file__).resolve().parents[3] / "docs" / "_data"
+DATA = Path(__file__).resolve().parents[3] / "src/data/site"
 PUBS = DATA / "publications.yml"
 METRICS = DATA / "metrics.yml"
 

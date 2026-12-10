@@ -1,6 +1,0 @@
-{%- for story_scene in page.scenes -%}
-  {%- if story_scene[0] == include.id -%}
-<h2 class="story-scene" id="{{ story_scene[0] | escape }}" tabindex="-1"><span aria-hidden="true">0{{ forloop.index }}</span>{{ story_scene[1] | escape }}</h2>
-    {%- break -%}
-  {%- endif -%}
-{%- endfor -%}

@@ -102,10 +102,10 @@ def main():
                 issues.append(f"GitHub Git file exceeds 100 MiB: {path} ({format_size(size)})")
             if (path.startswith(("local/", "tool-workspace/"))
                     or LOCAL_DIRS.intersection(path.split("/")[:-1])
-                    or path.startswith('docs/portfolio/src/')
+                    or path.startswith('public/portfolio/src/')
                     or path.removeprefix('docs/') in PORTFOLIO_DEV
                     or path.startswith("docs/_preview/out/")
-                    or (path.startswith("docs/img/Tch/GenPlant/") and path.endswith(".png"))):
+                    or (path.startswith("public/img/Tch/GenPlant/") and path.endswith(".png"))):
                 issues.append(f"Local-only file is tracked: {path}")
 
         if args.site or args.pages_tar:

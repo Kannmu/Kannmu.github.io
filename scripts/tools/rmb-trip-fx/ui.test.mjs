@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { parseAmount, quote, readState, stateURL } from '../../../docs/tools/rmb-trip-fx/core.mjs';
+import { parseAmount, quote, readState, stateURL } from '../../../public/tools/rmb-trip-fx/core.mjs';
 
-const data = JSON.parse(readFileSync(new URL('../../../docs/_data/rmb_trip_fx.json', import.meta.url), 'utf8'));
+const data = JSON.parse(readFileSync(new URL('../../../src/data/site/rmb_trip_fx.json', import.meta.url), 'utf8'));
 const { currencies, input_bounds: bounds } = data;
 
 test('input bounds include zero and the exact cap; malformed amounts are rejected', () => {

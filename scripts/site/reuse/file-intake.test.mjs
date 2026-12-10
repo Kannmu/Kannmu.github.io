@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bindFileDrop, bindFilePicker } from '../../../docs/tools/shared/file-intake.mjs';
+import { bindFileDrop, bindFilePicker } from '../../../public/tools/shared/file-intake.mjs';
 
 function drag(zone, type, transfer) {
   const event = Object.assign(new Event(type, { bubbles: true, cancelable: true }), { dataTransfer: transfer });

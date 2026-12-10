@@ -19,10 +19,10 @@
 
 - 优先从实际运行的页面、实际玩法场景或真实功能结果截图；使用项目自带且无隐私的示例内容展示主要结果，不要留下空工作区、启动封面或浏览器/站点外壳。不得伪造分数、真实成绩、账户余额或 API 结果；需要密钥或付费请求时，采用真实的未连接界面，不放密钥。
 - 让主界面/作品占据画面主体。以 16:9 的 960 × 540 像素 WebP 输出，文件不超过 110 KiB。桌面和 360 像素宽度下都要检查裁切、对比度、文字与主体是否仍清晰；不能为凑比例拉伸图像。
-- 每个封面在 `docs/_data/directory_covers.json` 的对应目录和条目 ID 下登记清楚、准确的英文和简体中文 alt 文本。Alt 描述画面里可见的内容，不重复整段卡片简介。工具游戏通过 `tool_id` 复用工具封面，不复制另一份图片。
+- 每个封面在 `src/data/site/directory_covers.json` 的对应目录和条目 ID 下登记清楚、准确的英文和简体中文 alt 文本。Alt 描述画面里可见的内容，不重复整段卡片简介。工具游戏通过 `tool_id` 复用工具封面，不复制另一份图片。
 - 所有目录使用共享的 `tool-card.html` 与 `tools/shared/directory.css` 呈现封面，保留原生 `<img>` 的宽高、16:9 比例、合适的 `object-fit`、ALT 与键盘焦点。首屏最多提升一张图片的优先级，其余目录图延迟加载；不在单个项目重写卡片外壳。
 - 实际截图时屏蔽或裁掉全站导航/页脚，把画面聚焦到页面本身。用本地预览、真实交互和公开示例数据验图；无可用真实画面时说明具体限制，选最接近且可核验的真实界面，不伪造成品。
-- 发布前运行 `python -B scripts/site/catalog/check-covers.py`，并用 `jekyll build` 与 `python -B scripts/site/release/check-site.py <构建目录>` 验证中英文目录和图片链接。
+- 发布前运行 `python -B scripts/site/catalog/check-covers.py`，并用 `npm run build` 与 `python -B scripts/site/release/check-site.py <构建目录>` 验证中英文目录和图片链接。
 
 ## 免责声明
 
@@ -34,5 +34,5 @@
 
 ## 新文章与双语页面
 
-- 使用 Markdown。中文稿放 `docs/_posts/`，使用 `layout: post`；英文版放 `docs/en/`，参考 [GenPlant 英文页](../../docs/en/genplant.md) 使用 `layout: page`。
+- 使用 Markdown。中文稿放 `src/content/articles/zh/`，使用 `layout: post`；英文版放 `docs/en/`，参考 [GenPlant 英文页](../../docs/en/genplant.md) 使用 `layout: page`。
 - 双语页面使用相同的 `translation_key`，分别标记 `lang: en` 和 `lang: zh-CN`，由布局生成导航、排版和切换链接。

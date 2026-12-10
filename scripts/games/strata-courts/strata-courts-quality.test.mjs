@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFile} from 'node:fs/promises';
-import {CityView,FrameQuality,resolutionCap,resolutionScale,renderBudget,createCaptureRenderer} from '../../../docs/games/strata-courts/city-view.js';
-import {SDFWorld,compileSDF,renderPassPlan} from '../../../docs/games/strata-courts/sdf-gpu.js';
+import {CityView,FrameQuality,resolutionCap,resolutionScale,renderBudget,createCaptureRenderer} from '../../../public/games/strata-courts/city-view.js';
+import {SDFWorld,compileSDF,renderPassPlan} from '../../../public/games/strata-courts/sdf-gpu.js';
 
 test('device size and DPR budgets precede every allocation',()=>{
   for(const [w,h] of [[393,852],[852,393],[430,932],[932,430],[1024,768]]){
@@ -75,8 +75,8 @@ test('Dawn: true hit distances, moments, rejection, signed rebase, half-GI and d
   await draw(frame(32.03));const kept=await read(world.hist[world.bank],3);assert.ok(kept.filter(v=>v>4).length>w*h*.9,'adjacent chunks beyond i32 retain camera-relative history through streaming');
   // Probe the very same previous-depth/normal/micro textures and reprojection
   // helper as SVGF and TAA; a JS reimplementation would not catch GPU ABI drift.
-  const {shaderSource}=await import('../../../docs/games/strata-courts/shader-source.js'),{KIT_WATER}=await import('../../../docs/games/strata-courts/kit-catalog.js');
-  const src=await shaderSource(new URL('../../../docs/games/strata-courts/',import.meta.url));
+  const {shaderSource}=await import('../../../public/games/strata-courts/shader-source.js'),{KIT_WATER}=await import('../../../public/games/strata-courts/kit-catalog.js');
+  const src=await shaderSource(new URL('../../../public/games/strata-courts/',import.meta.url));
   const check=device.createShaderModule({code:`const WATER_LEVEL=${KIT_WATER};\n`+src+`
     @group(0) @binding(31) var<storage,read_write> checks:array<u32>;
     @compute @workgroup_size(1) fn validateHistory(){let q=vec2i(cam.size.xy/2u);let g=textureLoad(oldGeom,q,0);let n=unOct(g.xy);

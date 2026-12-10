@@ -14,7 +14,7 @@
 
 ## Niu-Lab 命令
 
-将本目录的脚本复制到私有 `code/`（保留子目录）；Jekyll 静态外壳和构建所需的只读站点快照分别在 `preview-base/`、`preview-repo/`。在实验目录外不缓存数据或权重。
+将本目录的脚本复制到私有 `code/`（保留子目录）；Astro 静态外壳和构建所需的只读站点快照分别在 `preview-base/`、`preview-repo/`。在实验目录外不缓存数据或权重。
 
 ```sh
 R="$HOME/Work/KannmuCulling/aesthetic-minimal"

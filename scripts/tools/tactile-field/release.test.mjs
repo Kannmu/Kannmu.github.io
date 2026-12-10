@@ -4,16 +4,16 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 
-const docs = new URL('../../../docs/', import.meta.url);
+const docs = new URL('../../../public/', import.meta.url);
 const base = new URL('tools/tactile-field/', docs);
 const text = (relative, root = base) => readFileSync(new URL(relative, root), 'utf8');
-const shell = () => text('_includes/static-tools/shells/tactile-field.html', docs);
+const shell = () => text('../src/render/static-tools/shells/tactile-field.js', docs);
 const manifest = () => JSON.parse(text('info.json'));
 const worker = () => text('tf-worker.js');
 
 test('both locale routes publish the same seed and engine contract as the discovery registry', () => {
   const info = manifest();
-  const query = JSON.parse(text('_data/tool_query.json', docs))['tactile-field'];
+  const query = JSON.parse(text('../src/data/site/tool_query.json', docs))['tactile-field'];
   assert.equal(info.schema_version, query.schema);
   assert.equal(info.published_at, query.date);
   assert.ok(!('generator_version' in info));
@@ -27,10 +27,12 @@ test('both locale routes publish the same seed and engine contract as the discov
   assert.match(info.seed.example, /^#V-[0-9A-HJKMNP-TV-Z]{5,7}$/);
   assert.deepEqual(info.seed.acceptedLegacyPrefixes, ['X', 'M', 'L', 'G', 'K', 'P', 'S']);
   assert.match(info.published_at, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
-  assert.match(text('index.html'), /layout: localized-app\r?\npermalink: \/tools\/tactile-field\/\r?\n[\s\S]+?lang: en\b/);
-  assert.match(text('zh/index.html'), /layout: localized-app\r?\npermalink: \/tools\/tactile-field\/zh\/\r?\n[\s\S]+?lang: zh-CN\b/);
-  for (const route of ['index.html', 'zh/index.html']) assert.match(text(route), /^no_ads: true$/m);
-  const context = text('llms.txt');
+  const routes = JSON.parse(text('../src/data/routes.json', docs));
+  for (const [lang,suffix] of [['en',''],['zh-CN','zh/']]) {
+    const page = routes['/tools/tactile-field/'+suffix];
+    assert.equal(page.layout,'localized-app'); assert.equal(page.lang,lang); assert.equal(page.no_ads,true);
+  }
+  const context = text('../dist/tools/tactile-field/llms.txt',docs);
   assert.ok(context.includes(info.seed.example) && context.includes(query.browser_actions[0]));
   for (const { id } of info.engines) assert.ok(context.includes(`\`${id}\``), `missing engine ${id} in machine context`);
 });
@@ -49,18 +51,10 @@ test('worker and shell point to the same pinned runtime files; site assets fit t
   let gzip = 0;
   for (const p of [...paths, 'tf-worker.js', 'webmcp.mjs']) gzip += gzipSync(readFileSync(new URL(p, base)), { level: 9 }).length;
   assert.ok(gzip <= 140_000, `${gzip} compressed bytes`);
-  // Count both shell responses conservatively here; a built-site check below the publisher
-  // can additionally measure the fully expanded Jekyll navigation markup.
-  const extra = ['index.html', 'zh/index.html', 'llms.txt', 'info.json'].reduce((sum, path) =>
-    sum + gzipSync(readFileSync(new URL(path, base)), { level: 9 }).length, 2 * gzipSync(html).length);
-  assert.ok(gzip + extra <= 160_000, `${gzip + extra} compressed tool bytes including both shells`);
-  if (process.env.TACTILE_FIELD_BUILT_SITE) {
-    const root = join(process.env.TACTILE_FIELD_BUILT_SITE, 'tools', 'tactile-field');
-    const files = readdirSync(root, { recursive: true, withFileTypes: true }).filter(file => file.isFile());
-    const bytes = files.reduce((total, file) => total + gzipSync(readFileSync(join(file.parentPath, file.name)), { level: 9 }).length, 0);
-    assert.ok(bytes <= 160_000, `${bytes} bytes including rendered HTML in both languages`);
-    console.info(`Complete built tool: ${files.length} responses, ${bytes} gzip bytes (both language routes)`);
-  }
+  const root = join(process.env.TACTILE_FIELD_BUILT_SITE || 'dist', 'tools', 'tactile-field');
+  const files = readdirSync(root, {recursive:true,withFileTypes:true}).filter(entry=>entry.isFile());
+  const bytes = files.reduce((total,entry)=>total+gzipSync(readFileSync(join(entry.parentPath,entry.name)), {level:9}).length,0);
+  assert.ok(bytes <= 160_000, `${bytes} bytes including rendered HTML in both languages`);
   const pinned = source.match(/webmcp\.mjs\?h=[a-f0-9]{12}/)?.[0];
   assert.ok(pinned && html.includes(pinned));
   assert.match(html, /data-webmcp-url=/);

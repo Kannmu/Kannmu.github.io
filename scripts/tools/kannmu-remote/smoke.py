@@ -440,7 +440,7 @@ def fetch_artifacts(base):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument("--site", type=Path, help="existing Jekyll output; includes exact public preview inventory")
+    source.add_argument("--site", type=Path, help="existing Astro output; includes exact public preview inventory")
     source.add_argument("--url", help="already running HTTP(S) origin; validates the four public responses")
     browser = parser.add_mutually_exclusive_group()
     browser.add_argument("--chromium", help="path to an installed Chromium/Chrome executable")

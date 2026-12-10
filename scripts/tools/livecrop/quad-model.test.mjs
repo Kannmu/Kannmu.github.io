@@ -2,11 +2,11 @@ import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {validQuad, quadHomography} from '../../../docs/tools/livecrop/quad.mjs';
+import {validQuad, quadHomography} from '../../../public/tools/livecrop/quad.mjs';
 import {QUAD_MODEL_FILE, QUAD_MODEL_SHA256, CONTOUR_GATE, unpackQuadModel, predictQuad,
-  correctionChoice, planeCrop, suggestQuads} from '../../../docs/tools/livecrop/quad-model.mjs';
+  correctionChoice, planeCrop, suggestQuads} from '../../../public/tools/livecrop/quad-model.mjs';
 
-const site = new URL('../../../docs/tools/livecrop/', import.meta.url);
+const site = new URL('../../../public/tools/livecrop/', import.meta.url);
 const blob = await readFile(new URL(QUAD_MODEL_FILE, site));
 const model = unpackQuadModel(blob.buffer.slice(blob.byteOffset, blob.byteOffset + blob.length));
 const square = [.1, .1, .9, .1, .9, .9, .1, .9];

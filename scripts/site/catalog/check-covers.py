@@ -8,13 +8,13 @@ from pathlib import Path
 import yaml
 
 REPO = Path(__file__).resolve().parents[3]
-DOCS = REPO / "docs"
+DOCS = REPO / "public"
 MAX_BYTES = 110 * 1024
 EXPECTED_SIZE = (960, 540)
 
 
 def load_catalog(section):
-    path = DOCS / "_data" / ("tools.json" if section == "tools" else f"{section}.yml")
+    path = DOCS.parent / "src/data/site" / ("tools.json" if section == "tools" else f"{section}.yml")
     data = json.loads(path.read_text(encoding="utf-8")) if section == "tools" else yaml.safe_load(path.read_text(encoding="utf-8"))
     return data[section]
 
@@ -46,7 +46,7 @@ def check_section(section, entries, covers):
         expected.add((target_section, entry["id"]))
         copy = covers.get(target_section, {}).get(entry["id"])
         if not isinstance(copy, dict) or not all(str(copy.get(lang, "")).strip() for lang in ("en", "zh")):
-            raise SystemExit(f"{section}/{entry['id']}: add English and Chinese cover alt text to docs/_data/directory_covers.json")
+            raise SystemExit(f"{section}/{entry['id']}: add English and Chinese cover alt text to src/data/site/directory_covers.json")
 
         path = DOCS / "img" / "catalog" / target_section / f"{entry['id']}.webp"
         if not path.is_file():
@@ -61,7 +61,7 @@ def check_section(section, entries, covers):
 
 
 def main():
-    covers = json.loads((DOCS / "_data" / "directory_covers.json").read_text(encoding="utf-8"))
+    covers = json.loads((DOCS.parent / "src/data/site" / "directory_covers.json").read_text(encoding="utf-8"))
     tools = load_catalog("tools")
     expected = check_section("tools", tools, covers)
     expected |= check_section("games", load_catalog("games"), covers)

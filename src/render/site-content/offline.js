@@ -1,0 +1,51 @@
+import renderSiteContentIconHtml from './icon.js';
+export default function renderSiteContentOfflineHtml({ page, site } = {}) {
+  let offline_prefix, offline_zh;
+  offline_zh = false;
+  offline_prefix = '';
+  if (page.lang === 'zh-CN') {
+    offline_zh = true;
+    offline_prefix = '/zh';
+  }
+  return `<!doctype html>
+<html lang="${page.lang ?? ''}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <title>${offline_zh ? `网络已断开 | 涵无的博客` : `Offline | Kannmu Blog`}</title>
+  <link rel="alternate" hreflang="en" href="${new URL('/offline.html', site.url).href}">
+  <link rel="alternate" hreflang="zh-CN" href="${new URL('/zh/offline.html', site.url).href}">
+  <style>
+    body { margin: 0; color: CanvasText; background: Canvas; font: 1.125rem/1.6 system-ui, sans-serif; }
+    main { max-width: 32rem; margin: 12vh auto; padding: 1.5rem; }
+    h1 { margin: 0 0 1rem; font-size: 2rem; line-height: 1.2; }
+    nav { display: flex; gap: .5rem 1.5rem; flex-wrap: wrap; }
+    a { display: inline-flex; gap: .4em; align-items: center; min-height: 44px; color: LinkText; text-underline-offset: .2em; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>${offline_zh ? `网络已断开` : `You’re offline`}</h1>
+    <p>${offline_zh ? `试试打开最近访问的页面，或联网后刷新。` : `Try a recently visited page, or reload when you reconnect.`}</p>
+    <nav aria-label="${offline_zh ? `继续浏览` : `Keep browsing`}">
+      <a href="${String(offline_prefix ?? '') + '/'}">${renderSiteContentIconHtml(
+        {},
+        {
+          name: 'home',
+        },
+      )} ${offline_zh ? `首页` : `Home`}</a>
+      <a href="${String(offline_prefix ?? '') + '/archive/'}">${renderSiteContentIconHtml(
+        {},
+        {
+          name: 'notes',
+        },
+      )} ${offline_zh ? `文章归档` : `Archive`}</a>
+      ${offline_zh ? `<a lang="en" hreflang="en" href="/offline.html">English</a>` : `<a lang="zh-CN" hreflang="zh-CN" href="/zh/offline.html">简体中文</a>`}
+    </nav>
+  </main>
+</body>
+</html>
+`;
+}

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {generateDistrict} from '../../../docs/games/strata-courts/world-native.js';
-import {NativeLand} from '../../../docs/games/strata-courts/spatial-native.js';
-import {generate,generateCooperatively} from '../../../docs/games/strata-courts/district-native-job.js';
+import {generateDistrict} from '../../../public/games/strata-courts/world-native.js';
+import {NativeLand} from '../../../public/games/strata-courts/spatial-native.js';
+import {generate,generateCooperatively} from '../../../public/games/strata-courts/district-native-job.js';
 const seeds=['0','sun-court','cistern','night','birth-2','水庭',...Array.from({length:16},(_,i)=>'survey-'+i)];
 
 test('metric courts have walkable dry arrivals, bounded packets, long spans and seeded proportions',()=>{
@@ -38,8 +38,8 @@ test('signed remote pages and cooperative replay preserve the same metric rows',
 });
 
 test('walk up five consecutive metric flights with the production capsule',async()=>{
-  const {surveyCourt}=await import('../../../docs/games/strata-courts/court-world.js');
-  const {NativeExplorer,EYE}=await import('../../../docs/games/strata-courts/spatial-native.js');
+  const {surveyCourt}=await import('../../../public/games/strata-courts/court-world.js');
+  const {NativeExplorer,EYE}=await import('../../../public/games/strata-courts/spatial-native.js');
   for(const seed of ['sun-court','cistern']){
     const court=surveyCourt(seed,0,0),land=new NativeLand();
     for(let cy=-1;cy<=0;cy++)for(let cx=-1;cx<=2;cx++)for(let cz=-1;cz<=2;cz++)

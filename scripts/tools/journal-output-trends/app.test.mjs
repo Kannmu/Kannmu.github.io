@@ -3,7 +3,7 @@ import {
   matchesJournal,
   publicationRows,
   selectJournal,
-} from '../../../docs/tools/journal-output-trends/app.mjs';
+} from '../../../public/tools/journal-output-trends/app.mjs';
 
 const journals = [
   { title: 'Nature', aliases: [], issns: ['0028-0836', '1476-4687'], query_issn: '1476-4687', counts: [2, 3, 4] },

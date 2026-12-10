@@ -1,0 +1,14 @@
+---
+import Site from './Site.astro';
+import Post from './Post.astro';
+import { bodyMarkup } from '../lib/render.js';
+const { page, site } = Astro.props;
+const content = Astro.slots.has('default') ? await Astro.slots.render('default') : bodyMarkup(page,site);
+---
+<Site {page} {site}>
+  {page.layout === 'page' ? <div class="rd-doc"><div class="rd-lane">
+    <header class="rd-head"><h1 class="rd-title" id="rd-title" tabindex="-1">{page.title}</h1>
+      {page.subtitle && <p class="rd-sub">{page.subtitle}</p>}<div class="sp-rule rd-head__rule" aria-hidden="true"></div>
+    </header><article class="rd-article" id="rd-article"><div class="rd-prose" id="rd-body" set:html={content} /></article>
+  </div></div> : page.layout === 'post' ? <Post {page} {site} {content} /> : <Fragment set:html={content} />}
+</Site>

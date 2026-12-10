@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { collapse } from '../../../docs/games/infinite-castle/sdf-collapse.js';
-import { cleanSeed } from '../../../docs/games/infinite-castle/seed.js';
+import { collapse } from '../../../public/games/infinite-castle/sdf-collapse.js';
+import { cleanSeed } from '../../../public/games/infinite-castle/seed.js';
 
 const uniform = () => 1;
 const first = () => 0;

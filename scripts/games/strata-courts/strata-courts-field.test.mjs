@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFile} from 'node:fs/promises';
-import {primitives,primitiveDistance,PRIMITIVE_NAMES} from '../../../docs/games/strata-courts/sdf-kit.js';
+import {primitives,primitiveDistance,PRIMITIVE_NAMES} from '../../../public/games/strata-courts/sdf-kit.js';
 
 test('native GPU: CPU and WGSL signed fields agree throughout and outside every primitive', {
   skip:!process.env.STRATA_DAWN && 'set STRATA_DAWN to a Dawn ESM URL',timeout:120_000
@@ -12,7 +12,7 @@ test('native GPU: CPU and WGSL signed fields agree throughout and outside every 
   const instance=create(process.env.STRATA_GPU_BACKEND?['backend='+process.env.STRATA_GPU_BACKEND]:[]);
   const adapter=await instance.requestAdapter({powerPreference:'high-performance'});assert.ok(adapter);
   const device=await adapter.requestDevice();t.after(()=>device.destroy());
-  const scene=await readFile(new URL('../../../docs/games/strata-courts/sdf-scene.wgsl',import.meta.url),'utf8');
+  const scene=await readFile(new URL('../../../public/games/strata-courts/sdf-scene.wgsl',import.meta.url),'utf8');
   const module=device.createShaderModule({code:scene+`
     @group(0) @binding(40) var<storage,read> queries:array<vec4f>;
     @group(0) @binding(41) var<storage,read_write> answers:array<f32>;

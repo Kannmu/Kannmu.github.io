@@ -13,7 +13,7 @@ function count(k,lo,hi) {const n=Number(v[k]);if (!Number.isInteger(n)||n<lo||n>
 const w=count('width',16,4096),h=count('height',16,2160),frames=count('frames',2,512),warm=count('warmup',1,128);
 const budget=v['max-ms']===undefined?null:Number(v['max-ms']);
 if (budget!==null&&(!(budget>0)||!Number.isFinite(budget))) throw Error('Invalid --max-ms');
-const url=v.source?pathToFileURL(resolve(v.source)+sep):new URL('../../../docs/games/strata-courts/',import.meta.url);
+const url=v.source?pathToFileURL(resolve(v.source)+sep):new URL('../../../public/games/strata-courts/',import.meta.url);
 const load=s=>import(new URL(s,url));
 if (!process.env.STRATA_DAWN) throw Error('Set STRATA_DAWN to a test-only webgpu ESM URL');
 const {create,globals}=await import(process.env.STRATA_DAWN); Object.assign(globalThis,globals);

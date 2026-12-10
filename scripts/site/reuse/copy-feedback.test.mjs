@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createCopyFeedback } from '../../../docs/tools/shared/copy-feedback.mjs';
+import { createCopyFeedback } from '../../../public/tools/shared/copy-feedback.mjs';
 
 function fixture(t, options) {
   const writes = [];

@@ -49,7 +49,7 @@
 
 ## 更新与交接 / Runbook
 
-共用的 `scripts/tools/research/doaj/` 采集器一次生成两项期刊工具的数据；另外三项采集器分别位于 `scripts/tools/conference-proceedings/`、`scripts/tools/journal-output-trends/` 和 `scripts/tools/paper-status-lookup/`。完整快照供浏览器和 Agent 使用：站点 `/tools/<id>/data.json` 对应仓库 `docs/tools/<id>/data.json`；`docs/_data/research/<id>.json` 为 Jekyll 渲染的小型预览。两者的 `updated_at`（UTC）、`record_count` 和 `sources` 一致；完整快照另有 `schema_version: 1`、`tool_id` 和正文数据，`sources` 提供来源名、链接与许可。引用可从每个工具的 `/tools/<id>/llms.txt` 或页面 `Dataset` JSON-LD 进入完整 JSON，再按上文核对原始来源和计数口径。DOI、PMID 和期刊检索输入在浏览器内匹配本站快照，本批次不发起实时跨库联查。
+共用的 `scripts/tools/research/doaj/` 采集器一次生成两项期刊工具的数据；另外三项采集器分别位于 `scripts/tools/conference-proceedings/`、`scripts/tools/journal-output-trends/` 和 `scripts/tools/paper-status-lookup/`。完整快照供浏览器和 Agent 使用：站点 `/tools/<id>/data.json` 对应仓库 `public/tools/<id>/data.json`；`src/data/site/research/<id>.json` 为 Astro 渲染的小型预览。两者的 `updated_at`（UTC）、`record_count` 和 `sources` 一致；完整快照另有 `schema_version: 1`、`tool_id` 和正文数据，`sources` 提供来源名、链接与许可。引用可从每个工具的 `/tools/<id>/llms.txt` 或页面 `Dataset` JSON-LD 进入完整 JSON，再按上文核对原始来源和计数口径。DOI、PMID 和期刊检索输入在浏览器内匹配本站快照，本批次不发起实时跨库联查。
 
 [Refresh tool data workflow](../../../.github/workflows/refresh-tool-data.yml)在默认分支的每周一 **05:41 UTC（Asia/Shanghai 13:41）**，或 `workflow_dispatch` 时触发科研采集。各采集器独立运行刷新、其 `--check` 以及公共快照校验；通过的产物归入同一批快照提交，失败的保留上一份已验证数据。上游内容未变时保留原快照时间戳。[Check tools workflow](../../../.github/workflows/tools-check.yml)另外运行 Python 与 Node 单元测试及离线快照核验。
 
@@ -64,7 +64,7 @@ python -B scripts/tools/paper-status-lookup/refresh.py
 
 - **复现 DOAJ：**`python -B scripts/tools/research/doaj/refresh.py --csv /path/to/doaj.csv` 读取本地完整公开 CSV 并生成两份工具数据；`--check` 只验证已生成的快照与预览，不联网、不写入。
 - **核对趋势：**无可用 Polite 联系邮箱时，`python -B scripts/tools/journal-output-trends/refresh.py --public` 用公开池限速运行。年份换档时核对完整的六年窗口、单刊主查询 ISSN 和 Nature 示例，实际源数据以当期返回值为准。
-- **定位刷新差异：**分别核对上游 HTTP 响应、源字段与时间，再比对生成 JSON 的覆盖和 Jekyll 预览；DOAJ 查总 CSV 跳转和列名，DBLP 查系列与实际 TOC，Crossref 查 `facets.published.values`，Retraction Watch 查原文／公告两套标识与类型。对 `429` 按源的响应头退避，使用各数据源明确的官方下载回退。
+- **定位刷新差异：**分别核对上游 HTTP 响应、源字段与时间，再比对生成 JSON 的覆盖和 Astro 预览；DOAJ 查总 CSV 跳转和列名，DBLP 查系列与实际 TOC，Crossref 查 `facets.published.values`，Retraction Watch 查原文／公告两套标识与类型。对 `429` 按源的响应头退避，使用各数据源明确的官方下载回退。
 - **静态部署预算：**[GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits#usage-limits)规定发布站点上限 1 GB、每月 100 GB 为软带宽上限，且 Pages 的用途不包括运行在线商业业务、电商服务或主要用于促成商业交易／提供商业 SaaS 的站点。这是托管条款；源数据许可仍分别按上文核对。扩容时用上线快照总字节及单位访问下载量做预算，保留轻量 HTML 预览，浏览器按需取大快照。
 
 ## 后续机会 / Not implemented

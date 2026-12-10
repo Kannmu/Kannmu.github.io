@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
 import test from 'node:test';
-import { sha256Hex } from '../../../docs/tools/shared/sha256.mjs';
+import { sha256Hex } from '../../../public/tools/shared/sha256.mjs';
 
 if (!globalThis.crypto) Object.defineProperty(globalThis, 'crypto', { value: webcrypto });
 

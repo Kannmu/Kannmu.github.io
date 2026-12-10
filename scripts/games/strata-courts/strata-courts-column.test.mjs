@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { auditColumn,nearbyColumns,scanColumns } from '../../../docs/games/strata-courts/column-audit.js';
-import { KIT_MODULES } from '../../../docs/games/strata-courts/kit-catalog.js';
-import { primitiveDistance,recipeXZ,primitives,modules,ops } from '../../../docs/games/strata-courts/sdf-kit.js';
-import { cellBase,cellIndex,coord,packTile,SIZE } from '../../../docs/games/strata-courts/world-native-grid.js';
+import { auditColumn,nearbyColumns,scanColumns } from '../../../public/games/strata-courts/column-audit.js';
+import { KIT_MODULES } from '../../../public/games/strata-courts/kit-catalog.js';
+import { primitiveDistance,recipeXZ,primitives,modules,ops } from '../../../public/games/strata-courts/sdf-kit.js';
+import { cellBase,cellIndex,coord,packTile,SIZE } from '../../../public/games/strata-courts/world-native-grid.js';
 const asset=KIT_MODULES.find(a=>a.role==='cistern_pier_base'),cap=KIT_MODULES.find(a=>a.role==='cistern_pier_cap');
 function page(cell,word){const c=cell.map(n=>Math.floor(n/SIZE)),tiles=new Uint16Array(512);tiles[cellIndex(...cell.map(n=>n&7))]=word;
   return {chunks:new Map([[coord(c[0],c[2],c[1]),{cx:c[0],cy:c[1],cz:c[2],tiles,detail:true}]])};}

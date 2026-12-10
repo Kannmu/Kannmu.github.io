@@ -1,7 +1,0 @@
----
-layout: null
-sitemap: false
-permalink: /tools/journal-apc-compare/summary.json
-tool_id: journal-apc-compare
----
-{% include tool-query-summary.json %}

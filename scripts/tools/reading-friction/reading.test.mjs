@@ -2,16 +2,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import test from 'node:test';
-import { analyze } from '../../../docs/tools/reading-friction/analyzer.mjs';
-import { makeEvidence } from '../../../docs/tools/reading-friction/evidence.mjs';
-import { buildAgentPrompt } from '../../../docs/tools/reading-friction/prompts.mjs';
-import { pageBounds, segments } from '../../../docs/tools/reading-friction/spans.mjs';
-import { markdownToText, readDocumentText } from '../../../docs/tools/shared/document-text.mjs';
+import { analyze } from '../../../public/tools/reading-friction/analyzer.mjs';
+import { makeEvidence } from '../../../public/tools/reading-friction/evidence.mjs';
+import { buildAgentPrompt } from '../../../public/tools/reading-friction/prompts.mjs';
+import { pageBounds, segments } from '../../../public/tools/reading-friction/spans.mjs';
+import { markdownToText, readDocumentText } from '../../../public/tools/shared/document-text.mjs';
 
 const resource = name => JSON.parse(readFileSync(new URL(name, import.meta.url)));
-const loadEvidence = name => JSON.parse(gunzipSync(readFileSync(new URL(`../../../docs/tools/reading-friction/${name}`, import.meta.url))));
+const loadEvidence = name => JSON.parse(gunzipSync(readFileSync(new URL(`../../../public/tools/reading-friction/${name}`, import.meta.url))));
 const evidence = makeEvidence(loadEvidence('evidence-words.v1.json.gz'), loadEvidence('evidence-phrases.v1.json.gz'));
-const { rules } = resource('../../../docs/_data/reading_friction.json');
+const { rules } = resource('../../../src/data/site/reading_friction.json');
 const found = (text, family) => analyze(text, evidence).findings.filter(item => item.family === family);
 
 for (const rule of rules) {

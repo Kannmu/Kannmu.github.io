@@ -1,4 +1,4 @@
-"""Serve a built Jekyll site on loopback for browser checks."""
+"""Serve a built Astro site on loopback for browser checks."""
 
 import argparse
 from functools import partial

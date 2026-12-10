@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { FNV32_OFFSET, fnv32Step, hashSeedCodePoints, mixUint32 } from '../../../docs/games/shared/world-hash.mjs';
-import { hash, seedNumber, waves } from '../../../docs/games/infinite-castle/sdf-lattice.js';
-import { solveChunk } from '../../../docs/games/infinite-castle/sdf-world.js';
-import { at, seedWord } from '../../../docs/games/strata-courts/world-native-hash.js';
-import { generate } from '../../../docs/games/strata-courts/district-native-job.js';
+import { FNV32_OFFSET, fnv32Step, hashSeedCodePoints, mixUint32 } from '../../../public/games/shared/world-hash.mjs';
+import { hash, seedNumber, waves } from '../../../public/games/infinite-castle/sdf-lattice.js';
+import { solveChunk } from '../../../public/games/infinite-castle/sdf-world.js';
+import { at, seedWord } from '../../../public/games/strata-courts/world-native-hash.js';
+import { generate } from '../../../public/games/strata-courts/district-native-job.js';
 
 // Golden outputs from both games before sharing the primitives. Do not derive
 // these vectors from an alternate implementation of the same algorithm.

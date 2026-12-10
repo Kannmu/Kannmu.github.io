@@ -16,7 +16,7 @@ from playwright.sync_api import sync_playwright
 from renderer_probe import check_renderer
 
 ROOT = Path(__file__).resolve().parents[3]
-GYM = ROOT / 'docs/gyms/wfc-spatial'
+GYM = ROOT / 'public/gyms/wfc-spatial'
 SCHEMA = json.loads((GYM / 'spec/schema.json').read_text(encoding='utf8'))
 FLAGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-features=WebMCP,WebMCPTesting']
 API = '([method,args]) => window.WFCSpatialGym[method](...args)'
@@ -198,7 +198,7 @@ class QuietServer(SiteHandler):
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('base_url', nargs='?', help='Optional built site root URL')
-    ap.add_argument('--site-dir', type=Path, default=ROOT/'docs', help='Serve this static directory when no URL is given')
+    ap.add_argument('--site-dir', type=Path, default=ROOT/'dist', help='Serve this static directory when no URL is given')
     ap.add_argument('--runner-only', action='store_true')
     ap.add_argument('--capture-dir',type=Path,help='Optional directory outside the repository for visual inspection')
     args=ap.parse_args()

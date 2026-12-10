@@ -1,6 +1,0 @@
----
-layout: none
-permalink: /tools/ai-policy-diff/data.json
-sitemap: false
----
-{{ site.data.ai_policy_diff | jsonify }}

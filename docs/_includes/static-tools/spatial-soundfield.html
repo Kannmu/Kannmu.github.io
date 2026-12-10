@@ -1,7 +1,0 @@
-<section class="soundfield-editorial" aria-label="{% if page.lang == 'zh-CN' %}使用指南{% else %}Tool guide{% endif %}">
-  {% include tool-guide.html %}
-  <nav aria-label="{% if page.lang == 'zh-CN' %}空间声场链接{% else %}Spatial Soundfield links{% endif %}">
-    <a href="{{ app_en | append: 'samples/credits.html' | relative_url }}">{% if page.lang == 'zh-CN' %}录音来源{% else %}Recording credits{% endif %}</a>
-    {% if page.lang == 'zh-CN' %}<a href="{{ '/zh/tools/' | relative_url }}">全部工具</a>{% else %}<a href="{{ '/tools/' | relative_url }}">All tools</a>{% endif %}
-  </nav>
-</section>

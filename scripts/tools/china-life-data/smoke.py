@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Offline release QA for the built bilingual travel and culture tools.
 
-From the repo root, after the GitHub Pages-compatible Jekyll build:
+From the repo root, after the GitHub Pages-compatible Astro build:
   python -B scripts/site/release/check-site.py "<temp>/china-life-qa/site"
   python -B scripts/tools/china-life-data/smoke.py --site "<temp>/china-life-qa/site" \
     --screenshots "<temp>/china-life-qa/screens"
@@ -687,7 +687,7 @@ def verify(runtime, base, args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     target = parser.add_mutually_exclusive_group(required=True)
-    target.add_argument("--site", type=Path, help="Built Jekyll directory; served on an ephemeral loopback port")
+    target.add_argument("--site", type=Path, help="Built Astro directory; served on an ephemeral loopback port")
     target.add_argument("--url", help="Use the origin of an already-running preview server")
     parser.add_argument("--screenshots", type=Path, help="Output directory for the five dark-mode mobile views")
     parser.add_argument("--tool", action="append", choices=tuple(TOOLS), help="Run selected tools only; repeatable")

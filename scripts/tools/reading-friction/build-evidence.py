@@ -20,7 +20,7 @@ import zlib
 
 import msgpack
 
-OUTPUT = Path(__file__).resolve().parents[3] / "docs/tools/reading-friction"
+OUTPUT = Path(__file__).resolve().parents[3] / "public/tools/reading-friction"
 OA_WIKI = "https://huggingface.co/datasets/common-pile/wikimedia/resolve/781b263a6546515543bec3968ad4743fbc152b72/"
 OA_PMC = "https://huggingface.co/datasets/common-pile/pubmed/resolve/648b8cfc93953ca0663a9c96a8d842a91b98fb64/"
 # Byte lengths apply only to gzip prefixes. These end at a reproducible compressed

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createRng,hash32} from '../../../docs/gyms/wfc-spatial/core/rng.js';
-import {generateWorld,compatible,UNIT,FLOOR_H,SOCKETS} from '../../../docs/gyms/wfc-spatial/core/wfc3d.js';
-import {buildScene} from '../../../docs/gyms/wfc-spatial/core/mesh-builder.js';
-import {canStand,raycast,EYE_HEIGHT,surfaceHeight} from '../../../docs/gyms/wfc-spatial/core/physics.js';
-import {createNavGraph,inGoalRegion} from '../../../docs/gyms/wfc-spatial/core/navgraph.js';
+import {createRng,hash32} from '../../../public/gyms/wfc-spatial/core/rng.js';
+import {generateWorld,compatible,UNIT,FLOOR_H,SOCKETS} from '../../../public/gyms/wfc-spatial/core/wfc3d.js';
+import {buildScene} from '../../../public/gyms/wfc-spatial/core/mesh-builder.js';
+import {canStand,raycast,EYE_HEIGHT,surfaceHeight} from '../../../public/gyms/wfc-spatial/core/physics.js';
+import {createNavGraph,inGoalRegion} from '../../../public/gyms/wfc-spatial/core/navgraph.js';
 const base=Object.freeze({seed:'42',complexity:2}),dirs=[[1,0,0],[0,0,1],[-1,0,0],[0,0,-1],[0,1,0],[0,-1,0]],op=[2,3,0,1,5,4];
 const at=(w,x,f,z)=>w.cells[(f*w.depth+z)*w.width+x];
 

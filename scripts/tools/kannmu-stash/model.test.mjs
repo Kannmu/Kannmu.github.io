@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createBackup, hasStashManifest, inspectBackup } from '../../../docs/tools/kannmu-stash/app/assets/archive.mjs';
-import { prepareCapture } from '../../../docs/tools/kannmu-stash/app/assets/capture.mjs';
-import { dateSection, detectText, downloadName, isStandaloneSVG, matchesTerms, searchIndex, searchTerms, sortItems, sourceText } from '../../../docs/tools/kannmu-stash/app/assets/model.mjs';
-import { readZip } from '../../../docs/tools/shared/zip-reader.mjs';
-import { zipStored } from '../../../docs/tools/shared/zip-store.mjs';
+import { createBackup, hasStashManifest, inspectBackup } from '../../../public/tools/kannmu-stash/app/assets/archive.mjs';
+import { prepareCapture } from '../../../public/tools/kannmu-stash/app/assets/capture.mjs';
+import { dateSection, detectText, downloadName, isStandaloneSVG, matchesTerms, searchIndex, searchTerms, sortItems, sourceText } from '../../../public/tools/kannmu-stash/app/assets/model.mjs';
+import { readZip } from '../../../public/tools/shared/zip-reader.mjs';
+import { zipStored } from '../../../public/tools/shared/zip-store.mjs';
 
 test('recognition does not treat arbitrary schemes, prose, or ragged rows as a specialized type', () => {
   const samples = [

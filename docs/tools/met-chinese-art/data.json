@@ -1,7 +1,0 @@
----
-layout: none
-tool_id: met-chinese-art
-permalink: /tools/met-chinese-art/data.json
-sitemap: false
----
-{{- site.data.met_chinese_art | jsonify -}}

@@ -2,10 +2,10 @@
 // Smoke (PowerShell): $env:CASTLE_VERIFY_SMOKE='1'; node --test scripts/games/infinite-castle/infinite-castle-verify.test.mjs
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { RIDGE_HALF, RIDGE_RISE, sectionFor } from '../../../docs/games/infinite-castle/sdf-joinery.js';
-import { COVERED_WALK, SIDE, WALK, states } from '../../../docs/games/infinite-castle/sdf-lattice.js';
-import { DIFFERENCE, ROOF, SMOOTH_UNION, solidDistance } from '../../../docs/games/infinite-castle/sdf-kernel.js';
-import { verifyFaceContracts, verifyComponentGeometry, verifyChunkContracts } from '../../../docs/games/infinite-castle/sdf-verify.js';
+import { RIDGE_HALF, RIDGE_RISE, sectionFor } from '../../../public/games/infinite-castle/sdf-joinery.js';
+import { COVERED_WALK, SIDE, WALK, states } from '../../../public/games/infinite-castle/sdf-lattice.js';
+import { DIFFERENCE, ROOF, SMOOTH_UNION, solidDistance } from '../../../public/games/infinite-castle/sdf-kernel.js';
+import { verifyFaceContracts, verifyComponentGeometry, verifyChunkContracts } from '../../../public/games/infinite-castle/sdf-verify.js';
 
 const smoke = process.env.CASTLE_VERIFY_SMOKE === '1';
 const stock = ([x, y, z], [hx, hy, hz], material = 1, code = 0, radius = 0) =>

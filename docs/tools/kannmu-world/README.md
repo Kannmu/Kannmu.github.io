@@ -1,6 +1,6 @@
 # Kannmu World
 
-The [English](index.html) and [Chinese](zh/index.html) routes share the [site shell](../../_includes/static-tools/shells/kannmu-world.html) and one engine. The GPU starts on navigation. Use Enter, Space or the entry button to enable sound and roam. On desktop, Esc frees the pointer, H toggles the non-modal controls, and clicking the scene locks the view again. Holding and dragging works when the pointer is free. On touch screens, drag to look and hold the movement buttons. WASD moves, Shift speeds up, Space or E rises, and Q or C descends. Audio & View saves look sensitivity locally. More contains vertical look inversion and the snapshot link.
+The [English](https://kannmu.com/tools/kannmu-world/) and [Chinese](https://kannmu.com/tools/kannmu-world/zh/) routes share the [site shell](../../../src/render/static-tools/shells/kannmu-world.js) and one engine. The GPU starts on navigation. Use Enter, Space or the entry button to enable sound and roam. On desktop, Esc frees the pointer, H toggles the non-modal controls, and clicking the scene locks the view again. Holding and dragging works when the pointer is free. On touch screens, drag to look and hold the movement buttons. WASD moves, Shift speeds up, Space or E rises, and Q or C descends. Audio & View saves look sensitivity locally. More contains vertical look inversion and the snapshot link.
 
 ## Build and stage
 

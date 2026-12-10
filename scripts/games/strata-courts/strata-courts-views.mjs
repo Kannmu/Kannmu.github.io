@@ -1,6 +1,6 @@
 // Generate fixed diagnostic cameras from metric court landmarks in signed districts.
-import { surveyCourt } from '../../../docs/games/strata-courts/court-world.js';
-import { EYE } from '../../../docs/games/strata-courts/spatial-native.js';
+import { surveyCourt } from '../../../public/games/strata-courts/court-world.js';
+import { EYE } from '../../../public/games/strata-courts/spatial-native.js';
 const seeds=process.argv.slice(2);
 if(!seeds.length)seeds.push('sun-court','cistern');
 const modes=['lit','geometry','normals','direct','indirect'];

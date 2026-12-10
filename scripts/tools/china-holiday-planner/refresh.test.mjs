@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { buildSnapshot, collect, crossCheck, parseNotice, refresh, validateSnapshot } from './refresh.mjs';
 
-const originalBytes = await readFile(new URL('../../../docs/_data/china_holiday_planner.json', import.meta.url), 'utf8');
+const originalBytes = await readFile(new URL('../../../src/data/site/china_holiday_planner.json', import.meta.url), 'utf8');
 const snapshot = JSON.parse(originalBytes);
 const seed = snapshot.years.filter(({ year }) => year <= 2027);
 const now = new Date('2026-11-30T12:00:00Z');

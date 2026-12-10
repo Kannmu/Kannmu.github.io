@@ -130,7 +130,7 @@ async function getJson(url, { headers }) {
 
 for (const [id, collect] of Object.entries(collectors)) {
   test(`${id} returns a valid snapshot and propagates upstream errors`, async () => {
-    const config = JSON.parse(await readFile(new URL(`../../../docs/_data/ai_radar_tools/${id}.json`, import.meta.url), 'utf8'));
+    const config = JSON.parse(await readFile(new URL(`../../../src/data/site/ai_radar_tools/${id}.json`, import.meta.url), 'utf8'));
     validateConfig(config, id, [id, ...config.related]);
     const now = new Date('2026-11-29T00:00:00Z');
     const payload = await collect({ getJson, now });

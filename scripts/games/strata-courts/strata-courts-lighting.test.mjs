@@ -4,9 +4,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFile} from 'node:fs/promises';
-import {KIT_WATER} from '../../../docs/games/strata-courts/kit-catalog.js';
+import {KIT_WATER} from '../../../public/games/strata-courts/kit-catalog.js';
 
-const base=new URL('../../../docs/games/strata-courts/',import.meta.url);
+const base=new URL('../../../public/games/strata-courts/',import.meta.url);
 const close=(a,b,tol,msg)=>assert.ok(Math.abs(a-b)<=tol,`${msg}: ${a} vs ${b} ± ${tol}`);
 const report=(t,name,v)=>t.diagnostic(`${name}: ${JSON.stringify(v)}`);
 

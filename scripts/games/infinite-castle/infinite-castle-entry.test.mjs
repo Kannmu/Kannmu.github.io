@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { test } from 'node:test';
-import { INSPECTION, inspectionNames, inspectionPalettes, lightingView, parseInspection, rayEnds } from '../../../docs/games/infinite-castle/sdf-inspection.js';
-import { decodeProbe } from '../../../docs/games/infinite-castle/sdf-debug-model.js';
-import { FLOOR_JOIN, modules, topologyWord, waves } from '../../../docs/games/infinite-castle/sdf-lattice.js';
-import { PROBE_BYTES } from '../../../docs/games/infinite-castle/sdf-rays.js';
-import { spans } from '../../../docs/games/infinite-castle/sdf-shape.js';
-import { captureSettings, encodeCapturePng, encodeRgbaPng, packedPixels, packReadbackPixels, withCaptureAbort } from '../../../docs/games/infinite-castle/capture-frame.js';
+import { INSPECTION, inspectionNames, inspectionPalettes, lightingView, parseInspection, rayEnds } from '../../../public/games/infinite-castle/sdf-inspection.js';
+import { decodeProbe } from '../../../public/games/infinite-castle/sdf-debug-model.js';
+import { FLOOR_JOIN, modules, topologyWord, waves } from '../../../public/games/infinite-castle/sdf-lattice.js';
+import { PROBE_BYTES } from '../../../public/games/infinite-castle/sdf-rays.js';
+import { spans } from '../../../public/games/infinite-castle/sdf-shape.js';
+import { captureSettings, encodeCapturePng, encodeRgbaPng, packedPixels, packReadbackPixels, withCaptureAbort } from '../../../public/games/infinite-castle/capture-frame.js';
 
-const game = new URL('../../../docs/games/infinite-castle/', import.meta.url);
+const game = new URL('../../../public/games/infinite-castle/', import.meta.url);
 
 test('publishes the module entry, engine and worker without old bundle artifacts', () => {
   const files = readdirSync(game, { recursive: true }).map(path => path.replaceAll('\\', '/'));

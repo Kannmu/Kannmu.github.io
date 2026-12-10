@@ -30,7 +30,7 @@ test('the native worker transfers spatial indices and the shared analytic solids
   const self = new Scope();
   stubGlobal(t, 'WorkerGlobalScope', Scope);
   stubGlobal(t, 'self', self);
-  await import('../../../docs/games/strata-courts/district.worker.js');
+  await import('../../../public/games/strata-courts/district.worker.js');
   const request = data => {
     const gate = Promise.withResolvers();
     pending.set(data.id, gate);
@@ -41,12 +41,12 @@ test('the native worker transfers spatial indices and the shared analytic solids
   assert.equal(error, undefined);
   assert.equal(id, 17);
   assert.ok(chunk.tiles.some(Boolean));
-  const { NativeLand } = await import('../../../docs/games/strata-courts/spatial-native.js');
+  const { NativeLand } = await import('../../../public/games/strata-courts/spatial-native.js');
   const land = new NativeLand(), { spawn } = land.install(chunk);
   assert.ok(Math.abs(land.floor(spawn.x+32*chunk.cx, spawn.z+32*chunk.cz, spawn.y + .1) - spawn.y) < .001);
   const next = await request({ id: 18, seed: 'sun-court', cx: chunk.cx, cz: chunk.cz, cy: chunk.cy, detail: false });
   assert.deepEqual(chunk.tiles, next.chunk.tiles, 'detail and transfer do not change the world geometry');
-  const {generate}=await import('../../../docs/games/strata-courts/district-native-job.js');
+  const {generate}=await import('../../../public/games/strata-courts/district-native-job.js');
   const skyJob={id:19,seed:'sun-court',cx:0,cy:3,cz:0,detail:true,home:true};
   const surveyed=await request(skyJob),direct=generate(skyJob);
   assert.equal(surveyed.error,undefined);assert.ok(surveyed.chunk.spawn);
@@ -55,7 +55,7 @@ test('the native worker transfers spatial indices and the shared analytic solids
 });
 
 test('cooperative cancellation never installs a half-solved district', async()=>{
-  const {generate,generateCooperatively}=await import('../../../docs/games/strata-courts/district-native-job.js');
+  const {generate,generateCooperatively}=await import('../../../public/games/strata-courts/district-native-job.js');
   const job={cx:2,cy:-1,cz:1,seed:'cooperative',detail:true};
   let slices=0;
   assert.equal(await generateCooperatively(job,()=>++slices<2),undefined);

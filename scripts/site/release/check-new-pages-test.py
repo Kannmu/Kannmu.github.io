@@ -22,13 +22,13 @@ class NewPageContractTest(unittest.TestCase):
         self.built = self.repo / 'out'
         self.locs = set()
         self.git('init', '-q')
-        self.write('docs/tools/legacy/index.html', 'existing external shell')
-        self.write('docs/games/legacy/index.html', 'existing external shell')
-        self.git('add', 'docs')
+        self.write('public/tools/legacy/index.html', 'existing external shell')
+        self.write('public/games/legacy/index.html', 'existing external shell')
+        self.git('add', '.')
         self.git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test',
                  '-c', 'commit.gpgsign=false', 'commit', '-qm', 'Fixture baseline')
         self.write('docs/tools/legacy/README.md', '# Not a new tool')
-        self.write('docs/_data/tools.json', json.dumps({'tools': [{'id': 'new-tool'}]}))
+        self.write('src/data/site/tools.json', json.dumps({'tools': [{'id': 'new-tool'}]}))
         self.write('out/games/catalog.json', json.dumps({'games': [
             {'id': 'new-game', 'url': site.ORIGIN + '/games/new-game/'},
         ]}))
@@ -52,8 +52,8 @@ class NewPageContractTest(unittest.TestCase):
         if not bad:
             self.write(f'docs{route}README.md', '# Maintenance')
         if layout == 'localized-app' and not bad:
-            self.write(f'docs/_includes/static-tools/shells/{name}.html',
-                       '{%- include static-tools/app-head.html -%}{% include tool-header.html %}')
+            self.write(f'src/render/static-tools/shells/{name}.js',
+                       "import head from '../app-head.js'; import header from '../../tool-header.js';")
         alternates = ''.join(f'<link rel="alternate" hreflang="{lang}" href="{target}">'
                              for lang, target in [('en', url), ('zh-CN', url + 'zh/'), ('x-default', url)])
         shared = ('<header class="kt-header"></header><script src="/js/site-chrome.js?v=test"></script>'
@@ -61,8 +61,11 @@ class NewPageContractTest(unittest.TestCase):
                   '<link rel="stylesheet" href="/tools/shared/tool.css">') if section in ('tools', 'gyms') and not bad else ''
         palette = '<link rel="stylesheet" href="/css/site-palette.css">'
         for lang, suffix, other, other_route in (('en', '', 'zh-CN', route + 'zh/'), ('zh-CN', 'zh/', 'en', route)):
-            self.write(f'docs{route}{suffix}index.html',
-                       f'---\nlayout: {layout}\nlang: {lang}\n{id_field}: {name}\npermalink: {route}{suffix}\n---\n')
+            metadata = self.repo / 'src/data/routes.json'
+            routes = json.loads(metadata.read_text()) if metadata.exists() else {}
+            routes[route + suffix] = {'layout': layout, 'lang': lang, id_field: name}
+            self.write('src/data/routes.json', json.dumps(routes))
+            self.write(f'public{route}{suffix}app.js', '// app entry')
             self.locs.add(url + suffix)
             directory = ('/zh' if suffix else '') + f'/{section}/'
             entry = route + ('zh/app.js' if bad and suffix else 'app.js')
@@ -73,7 +76,7 @@ class NewPageContractTest(unittest.TestCase):
                        f'<div data-tool-entry="{entry}"></div></html>')
 
     def errors(self):
-        self.git('add', 'docs')
+        self.git('add', '.')
         site.document.cache_clear()
         errors = []
         with patch.multiple(site, REPO=self.repo, ROOT=self.built, ERRORS=errors), redirect_stdout(StringIO()):

@@ -384,7 +384,7 @@ def run_capture(context, base, scenarios, root, timeout):
 def parse_args(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('base', nargs='?', help='Site base URL or full game entry URL (English or Chinese)')
-    parser.add_argument('--site', type=Path, help='Built Jekyll site to serve on private loopback')
+    parser.add_argument('--site', type=Path, help='Built Astro site to serve on private loopback')
     parser.add_argument('--out', type=Path, help='New or empty local directory for PNGs and JSON')
     parser.add_argument('--seed', help='Seed (default: target URL seed, or sun-court)')
     parser.add_argument('--name', help='Output scenario name (default: spawn)')

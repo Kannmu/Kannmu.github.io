@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the built Kannmu Stash with Playwright Chromium.
 
-Pass a Jekyll output directory or its loopback URL. All data are synthetic and
+Pass a Astro output directory or its loopback URL. All data are synthetic and
 all clipboard events/writes are scoped to test pages, not the system clipboard.
 """
 
@@ -803,7 +803,7 @@ def capture_cover(page, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("target", help="Built Jekyll directory or preview base URL")
+    parser.add_argument("target", help="Built Astro directory or preview base URL")
     parser.add_argument("--chromium", help="Path to a Chromium executable")
     parser.add_argument("--channel", default="chromium", help="Playwright browser channel when --chromium is omitted")
     parser.add_argument("--cover-output", type=Path, help="Capture a 960 × 540 workspace WebP (requires Pillow)")

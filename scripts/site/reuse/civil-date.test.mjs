@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isValidCivilDate, parseCivilDateUtc } from '../../../docs/tools/shared/civil-date.mjs';
+import { isValidCivilDate, parseCivilDateUtc } from '../../../public/tools/shared/civil-date.mjs';
 
 test('only canonical Gregorian dates round-trip through UTC midnight', () => {
   for (const [value, expected] of [

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { buildDiff, downloadPublic, extractDocument, extractFeedDocument, extractPrompt, isHttpsUrl, sha256, summarizeDiff } from './core.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
-const datasetPath = fileURLToPath(new URL('../../../docs/_data/ai_policy_diff.json', import.meta.url));
+const datasetPath = fileURLToPath(new URL('../../../src/data/site/ai_policy_diff.json', import.meta.url));
 const snapshotDir = join(here, 'snapshots');
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const readSnapshot = (file) => readFileSync(file, 'utf8').replace(/\r\n/g, '\n');

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {auditCorners} from '../../../docs/games/strata-courts/dual-audit.js';
-import {STATES} from '../../../docs/games/strata-courts/world-native-rules.js';
-import {cellIndex} from '../../../docs/games/strata-courts/world-native-grid.js';
+import {auditCorners} from '../../../public/games/strata-courts/dual-audit.js';
+import {STATES} from '../../../public/games/strata-courts/world-native-rules.js';
+import {cellIndex} from '../../../public/games/strata-courts/world-native-grid.js';
 const decode=w=>STATES[w],air=STATES[0],blank=()=>new Uint16Array(512);
 test('each resident face is audited once and gravity is counted separately',()=>{
  const center=Array(512).fill(air),halo=Array.from({length:27},blank);let r=auditCorners(center,halo,decode);

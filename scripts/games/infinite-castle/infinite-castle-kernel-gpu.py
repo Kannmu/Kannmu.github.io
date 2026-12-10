@@ -185,7 +185,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--channel', default='msedge')
     args = parser.parse_args()
-    root = Path(__file__).resolve().parents[3] / 'docs/games/infinite-castle'
+    root = Path(__file__).resolve().parents[3] / 'public/games/infinite-castle'
     with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory=root)) as server:
         Thread(target=server.serve_forever, daemon=True).start()
         try:

@@ -252,7 +252,7 @@ def check_tools(page, base, lang, mobile):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('base_url', help='URL of an existing Jekyll site preview')
+    parser.add_argument('base_url', help='URL of an existing Astro site preview')
     parser.add_argument('--channel', help='Browser channel, such as chrome or msedge; defaults to Playwright Chromium')
     parser.add_argument('--about-only', action='store_true', help='Check About without running the extended tool cases')
     args = parser.parse_args()

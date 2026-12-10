@@ -1,4 +1,4 @@
-"""Browser regression for the shared site shell. Run against a built Jekyll site."""
+"""Browser regression for the shared site shell. Run against a built Astro site."""
 
 import argparse
 import re

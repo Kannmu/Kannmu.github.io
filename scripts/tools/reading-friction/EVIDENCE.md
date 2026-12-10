@@ -1,6 +1,6 @@
 # Reading Friction evidence v1
 
-[Public attribution and license notices](../../../docs/tools/reading-friction/evidence-sources.txt) also travel inside both generated files. The adapted assets are CC BY-SA 4.0 with the original WordNet terms retained. This generator does not read the site's labels, tests, samples or drafts.
+[Public attribution and license notices](../../../public/tools/reading-friction/evidence-sources.txt) also travel inside both generated files. The adapted assets are CC BY-SA 4.0 with the original WordNet terms retained. This generator does not read the site's labels, tests, samples or drafts.
 
 ## Rebuild or verify
 
@@ -16,8 +16,8 @@ Python 3.12 was used. The first run downloads pinned inputs into a temporary cac
 
 Both assets contain `{version: 1, rows, sources, attribution}`.
 
-- [Words](../../../docs/tools/reading-friction/evidence-words.v1.json.gz): normalized single word to `[posMask, zipfTenths]`. Mask bits are noun `1`, adjective `2`, verb `4`, adverb `8`; `0` means no POS evidence. Zipf is log10 occurrences per billion words, rounded to one decimal and stored as an integer, e.g. `45` means `4.5`. `null` means no retained frequency. A mask gives candidate parts of speech, not the role of a word in a particular sentence.
-- [Phrases](../../../docs/tools/reading-friction/evidence-phrases.v1.json.gz): two or three normalized surface words joined by one ASCII space to `[wordnetMember, generalDocumentCount, technicalDocumentCount]`. Membership is `0` or `1`. Counts are distinct documents within each sampled corpus, summed by family. A row is positive evidence only. A missing row or zero count does not establish rarity, and co-occurrence does not establish idiomaticity or writing quality. Consume independently, on demand, from static same-origin files; the assets don't require sending draft text anywhere.
+- [Words](../../../public/tools/reading-friction/evidence-words.v1.json.gz): normalized single word to `[posMask, zipfTenths]`. Mask bits are noun `1`, adjective `2`, verb `4`, adverb `8`; `0` means no POS evidence. Zipf is log10 occurrences per billion words, rounded to one decimal and stored as an integer, e.g. `45` means `4.5`. `null` means no retained frequency. A mask gives candidate parts of speech, not the role of a word in a particular sentence.
+- [Phrases](../../../public/tools/reading-friction/evidence-phrases.v1.json.gz): two or three normalized surface words joined by one ASCII space to `[wordnetMember, generalDocumentCount, technicalDocumentCount]`. Membership is `0` or `1`. Counts are distinct documents within each sampled corpus, summed by family. A row is positive evidence only. A missing row or zero count does not establish rarity, and co-occurrence does not establish idiomaticity or writing quality. Consume independently, on demand, from static same-origin files; the assets don't require sending draft text anywhere.
 
 For both assets, normalize with NFKC (expands e.g. `\uFB01`), lowercase, fold U+2018/U+2019/U+02BC to ASCII apostrophe, and remove U+00AD. Keys use ASCII letters and internal apostrophes, not transliteration. For corpus counts, punctuation, digits and newlines break adjacency. Do not join across such breaks or replace the original text to obtain positions.
 

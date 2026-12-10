@@ -11,7 +11,7 @@ import { run } from './refresh.mjs';
 const oldTime = '2026-01-01T00:00:00.000Z';
 const now = new Date('2026-01-02T00:00:00.000Z');
 const silent = { log() {}, error() {} };
-const snapshotPath = (id) => `docs/_data/ai_radar/${id}.json`;
+const snapshotPath = (id) => `src/data/site/ai_radar/${id}.json`;
 
 function config(id, related = []) {
   const locale = { title: 'Test', description: 'Description', eyebrow: 'Radar', table_title: 'Data', chart_title: 'Chart',
@@ -36,12 +36,12 @@ async function fixture(t, ids) {
   const root = await mkdtemp(join(tmpdir(), 'ai-radar-test-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const file = (id) => join(root, snapshotPath(id));
-  await mkdir(join(root, 'docs/_data/ai_radar_tools'), { recursive: true });
-  await mkdir(join(root, 'docs/_data/ai_radar'), { recursive: true });
-  await writeFile(join(root, 'docs/_data/tools.json'), JSON.stringify({ tools: [{ id: 'existing-tool' }] }));
+  await mkdir(join(root, 'src/data/site/ai_radar_tools'), { recursive: true });
+  await mkdir(join(root, 'src/data/site/ai_radar'), { recursive: true });
+  await writeFile(join(root, 'src/data/site/tools.json'), JSON.stringify({ tools: [{ id: 'existing-tool' }] }));
   for (const id of ids) {
     const other = ids.find((key) => key !== id);
-    await writeFile(join(root, `docs/_data/ai_radar_tools/${id}.json`), JSON.stringify(config(id, ['existing-tool', ...(other ? [other] : [])])));
+    await writeFile(join(root, `src/data/site/ai_radar_tools/${id}.json`), JSON.stringify(config(id, ['existing-tool', ...(other ? [other] : [])])));
     await writeFile(file(id), `${JSON.stringify(snapshot(id))}\n`);
     await utimes(file(id), new Date(oldTime), new Date(oldTime));
   }
@@ -186,7 +186,7 @@ test('mixed result only exposes validated changed files for publication, leaving
     assert.equal(await read(id), original[i + 1]);
     assert.equal((await stat(file(id))).mtimeMs, Date.parse(oldTime));
   }
-  assert.ok((await readdir(join(root, 'docs/_data/ai_radar'))).every((name) => name.endsWith('.json')));
+  assert.ok((await readdir(join(root, 'src/data/site/ai_radar'))).every((name) => name.endsWith('.json')));
   const checked = await checkSnapshots({ root, ids });
   assert.ok(checked.every(({ status }) => status === 'verified'));
   assert.equal(await run(['--only', 'empty-data,empty-data'], options), 1);

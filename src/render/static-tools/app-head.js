@@ -1,0 +1,56 @@
+import renderAdsHtml from '../ads.js';
+import renderToolMachineHeadHtml from '../tool-machine-head.js';
+import renderToolShellAssetsHtml from '../tool-shell-assets.js';
+import { escapeHtml } from '../../lib/format.js';
+export default function renderStaticToolsAppHeadHtml({ app_en, app_zh, page, site } = {}) {
+  return `${
+    page.tool_id === 'calcflow' || page.tool_id === 'spatial-soundfield'
+      ? `
+  ${renderToolShellAssetsHtml({
+    page,
+    site,
+  })}
+`
+      : page.tool_id === 'umh-display' || page.tool_id === 'kannmu-world'
+        ? `
+  ${renderToolShellAssetsHtml(
+    {
+      page,
+      site,
+    },
+    {
+      chrome_only: true,
+      scheme: 'dark',
+    },
+  )}
+`
+        : `
+  ${renderToolShellAssetsHtml(
+    {
+      page,
+      site,
+    },
+    {
+      chrome_only: true,
+      scheme: 'normal',
+    },
+  )}
+`
+  }
+<title>${escapeHtml(page.title)}</title>
+<meta name="description" content="${escapeHtml(page.description)}">
+<link rel="canonical" href="${new URL(page.url ?? '', site.url).href}">
+<link rel="alternate" hreflang="en" href="${new URL(app_en ?? '', site.url).href}">
+<link rel="alternate" hreflang="zh-CN" href="${new URL(app_zh ?? '', site.url).href}">
+<link rel="alternate" hreflang="x-default" href="${new URL(app_en ?? '', site.url).href}">
+${renderToolMachineHeadHtml({
+  page,
+  site,
+})}
+${renderAdsHtml({
+  page,
+  site,
+})}
+<link rel="stylesheet" href="/tools/shared/localized-app.css">
+`;
+}

@@ -3,7 +3,7 @@ import test from 'node:test';
 import {
   buildFacetOptions, facetValues, filterRows, nextSort, normalizeSearch,
   readQueryState, sortRows, writeQueryState,
-} from '../../../docs/tools/shared/ai-radar.mjs';
+} from '../../../public/tools/shared/ai-radar.mjs';
 
 const name = { key: 'name', type: 'text' };
 const weight = { key: 'weight', type: 'number' };

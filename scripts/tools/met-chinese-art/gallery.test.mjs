@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { matches, readFilters, writeFilters } from '../../../docs/tools/met-chinese-art/app.js';
+import { matches, readFilters, writeFilters } from '../../../public/tools/met-chinese-art/app.js';
 
 const materials = new Set(['pottery', 'jade-stone']);
 const periods = new Set(['neolithic', 'division-tang']);

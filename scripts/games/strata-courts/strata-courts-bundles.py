@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[3]
-GAME = ROOT / 'docs/games/strata-courts'
+GAME = ROOT / 'public/games/strata-courts'
 ENTRIES = {'app': 'app', 'city-view': 'city-render', 'district.worker': 'district.worker',
            'diagnostics': 'diagnostics'}
 RENDER_BUNDLE = 'city-render.min.js'

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createDirectoryFavorites } from '../../../docs/tools/shared/directory-favorites.mjs';
+import { createDirectoryFavorites } from '../../../public/tools/shared/directory-favorites.mjs';
 
 test('failed writes preserve additions and removals through cross-tab updates and retry', () => {
   const key = 'kannmu-directory-favorites';

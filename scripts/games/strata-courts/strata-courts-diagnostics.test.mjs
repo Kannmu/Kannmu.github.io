@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorldDiagnostics } from '../../../docs/games/strata-courts/world-diagnostics.js';
-import { NativeLand } from '../../../docs/games/strata-courts/spatial-native.js';
-import { NativeStream } from '../../../docs/games/strata-courts/stream-native.js';
-import { generate } from '../../../docs/games/strata-courts/district-native-job.js';
-import { KIT_MODULES } from '../../../docs/games/strata-courts/kit-catalog.js';
-import { cellIndex, coord, packTile, SIZE } from '../../../docs/games/strata-courts/world-native-grid.js';
+import { createWorldDiagnostics } from '../../../public/games/strata-courts/world-diagnostics.js';
+import { NativeLand } from '../../../public/games/strata-courts/spatial-native.js';
+import { NativeStream } from '../../../public/games/strata-courts/stream-native.js';
+import { generate } from '../../../public/games/strata-courts/district-native-job.js';
+import { KIT_MODULES } from '../../../public/games/strata-courts/kit-catalog.js';
+import { cellIndex, coord, packTile, SIZE } from '../../../public/games/strata-courts/world-native-grid.js';
 
 const asset = role => KIT_MODULES.find(a => role==='room'?a.role==='corridor'&&a.ports===15:a.role===(role==='stair'?'stair_in_lo':role));
 const gallery = asset('room');

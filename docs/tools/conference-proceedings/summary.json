@@ -1,7 +1,0 @@
----
-layout: null
-sitemap: false
-permalink: /tools/conference-proceedings/summary.json
-tool_id: conference-proceedings
----
-{% include tool-query-summary.json %}

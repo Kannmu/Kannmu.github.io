@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { angularStroke, applyStroke, DT, edgeCrossings, pointerPoint, stepWheel, TEETH, toothCrossings, trackFor } from '../../../docs/tools/kannmu-dial/app/assets/physics.mjs';
-import { feedbackDevice } from '../../../docs/tools/kannmu-dial/app/assets/feedback.mjs';
-import { createMotion } from '../../../docs/tools/kannmu-dial/app/assets/motion.mjs';
-import { library, choices, geometry, adjustBoundary, hashPack, hashRead, split, TAU } from '../../../docs/tools/kannmu-dial/app/assets/core.mjs';
-import * as en from '../../../docs/tools/kannmu-dial/app/assets/en.mjs';
-import * as zh from '../../../docs/tools/kannmu-dial/app/assets/zh.mjs';
-import { networkFaces, hasPoint, booleanContours, bendEdge, edgePoint, splitEdge } from '../../../docs/tools/kannmu-vector/app/assets/geometry.mjs';
-import { outlineText } from '../../../docs/tools/kannmu-vector/app/assets/outline.mjs';
-import { History, SpatialIndex, blank } from '../../../docs/tools/kannmu-vector/app/assets/model.mjs';
-import { sunPosition } from '../../../docs/tools/kannmu-skylight/app/assets/daylight.js';
+import { angularStroke, applyStroke, DT, edgeCrossings, pointerPoint, stepWheel, TEETH, toothCrossings, trackFor } from '../../../public/tools/kannmu-dial/app/assets/physics.mjs';
+import { feedbackDevice } from '../../../public/tools/kannmu-dial/app/assets/feedback.mjs';
+import { createMotion } from '../../../public/tools/kannmu-dial/app/assets/motion.mjs';
+import { library, choices, geometry, adjustBoundary, hashPack, hashRead, split, TAU } from '../../../public/tools/kannmu-dial/app/assets/core.mjs';
+import * as en from '../../../public/tools/kannmu-dial/app/assets/en.mjs';
+import * as zh from '../../../public/tools/kannmu-dial/app/assets/zh.mjs';
+import { networkFaces, hasPoint, booleanContours, bendEdge, edgePoint, splitEdge } from '../../../public/tools/kannmu-vector/app/assets/geometry.mjs';
+import { outlineText } from '../../../public/tools/kannmu-vector/app/assets/outline.mjs';
+import { History, SpatialIndex, blank } from '../../../public/tools/kannmu-vector/app/assets/model.mjs';
+import { sunPosition } from '../../../public/tools/kannmu-skylight/app/assets/daylight.js';
 
 test('localized wheel decks, paste, weight editing and Unicode link round-trip', () => {
   for(const lang of [en,zh]) {

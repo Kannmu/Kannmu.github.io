@@ -48,7 +48,7 @@ test('private preview manifest cannot address outside its static allowlist', () 
 });
 
 test('private header probe keeps the prior fallback and does not change decoded image acceptance', async () => {
-  const shared = (await readFile(new URL('../../../../../docs/tools/shared/local-photo.mjs', import.meta.url), 'utf8')).replaceAll('\r\n', '\n');
+  const shared = (await readFile(new URL('../../../../../public/tools/shared/local-photo.mjs', import.meta.url), 'utf8')).replaceAll('\r\n', '\n');
   const { checkPhoto } = await import('data:text/javascript;base64,' + Buffer.from(tunePhotoHeader(shared)).toString('base64'));
   const seen = [];
   const photo = bytes => ({ size: bytes.length, slice(start, end) {

@@ -1,0 +1,11 @@
+---
+import { parse } from 'yaml';
+import captions from '../../../src/data/site/story_comics.yml?raw';
+const { panel, story, lang } = Astro.props;
+const pages = parse(captions)[story], zh = lang === 'zh-CN';
+const art = `/assets/stories/${story}/comic-${panel}`;
+---
+<figure class="story-comic" data-comic-page={panel}>
+  <figcaption><span>{zh ? '漫画' : 'Comic'}</span><span>{panel} / {String(Object.keys(pages).length).padStart(2, '0')}</span></figcaption>
+  <img src={`${art}-960.webp`} srcset={`${art}-512.webp 512w, ${art}-960.webp 960w`} sizes="(min-width: 90rem) 27rem, (min-width: 62rem) 29vw, (min-width: 34rem) 30rem, calc(100vw - 2.25rem)" width="960" height="1440" loading={panel === '01' ? undefined : 'lazy'} decoding="async" alt={pages[panel][zh ? 'zh' : 'en']} />
+</figure>

@@ -1,12 +1,10 @@
-// Rebuild the small manifests for data that is not sourced from Jekyll's site.data.
-// Daily/weekly collector summaries are rendered from their source data in Liquid.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
-import * as en from '../../../docs/tools/kannmu-dial/app/assets/en.mjs';
-import * as zh from '../../../docs/tools/kannmu-dial/app/assets/zh.mjs';
+import * as en from '../../../public/tools/kannmu-dial/app/assets/en.mjs';
+import * as zh from '../../../public/tools/kannmu-dial/app/assets/zh.mjs';
 
-const docs = new URL('../../../docs/', import.meta.url);
+const docs = new URL('../../../public/', import.meta.url);
 const read = (file) => readFileSync(new URL(file, docs));
 const json = (file) => JSON.parse(read(file));
 const encode = (data) => `${JSON.stringify(data, null, 2)}\n`;
@@ -50,7 +48,7 @@ export function staticArtifacts() {
   const tier = tally(airport.airports.map((row) => String(row[6])));
   const difficulty = tally(pair.pairs.map((row) => row.difficulty));
   const byCategory = tally(pair.pairs.map((row) => row.category));
-  const rules = json('_data/reading_friction.json');
+  const rules = json('../src/data/site/reading_friction.json');
   const data = {
     'flight-planner': manifest(airport.published_at, airport.schema_version, airport.airports.length, 'scheduled-service airport',
       { by_country_or_territory: byCountry, by_tier: tier }, { country_or_territory: Object.keys(byCountry), tier: [1, 2, 3] }, rank(byCountry)),
@@ -66,7 +64,7 @@ export function staticArtifacts() {
     'reading-friction': manifest('2026-12-01T07:12:47Z', rules.schema_version, rules.rules.length, 'local heuristic rule',
       { evidence: lexicon }, { evidence_kind: lexicon.map(({ kind }) => kind), rule_id: rules.rules.map(({ id }) => id) }, rules.rules.map(({ id, paper_measure }) => ({ id, paper_measure }))),
   };
-  return { '_data/tool_static_overviews.json': encode(data), 'tools/kannmu-dial/data.json': encode(dial) };
+  return { '../src/data/site/tool_static_overviews.json': encode(data), 'tools/kannmu-dial/data.json': encode(dial) };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

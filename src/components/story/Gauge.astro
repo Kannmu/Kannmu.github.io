@@ -1,0 +1,30 @@
+---
+const zh = Astro.props.lang === "zh-CN";
+---
+<figure class="story-gauge" data-story-gauge>
+  <figcaption id="corridor-caption">{zh ? '通道测距' : 'Passage measurements'}</figcaption>
+  <div data-gauge-interactive hidden>
+    <dl class="story-traces">
+      <div class="story-trace">
+        <dt>{zh ? '外侧边长' : 'Outer edge'}</dt>
+        <dd><span data-reading="outside"></span> {zh ? '米' : 'm'}</dd>
+        <dd class="story-track" aria-hidden="true"><span data-trace="outside"></span></dd>
+      </div>
+      <div class="story-trace">
+        <dt>{zh ? '通道内部长度' : 'Inside passage'}</dt>
+        <dd><span data-reading="inside"></span> {zh ? '米' : 'm'}</dd>
+        <dd class="story-track" aria-hidden="true"><span data-trace="inside"></span></dd>
+      </div>
+    </dl>
+    <label class="story-slider-label" for="corridor-setting">{zh ? '左侧滑块' : 'Left slider'}</label>
+    <input id="corridor-setting" type="range" min="0" max="1" step="1" value="0">
+    <div class="story-slider-ends" aria-hidden="true"><span>{zh ? '压缩' : 'Compressed'}</span><span>{zh ? '拉伸' : 'Stretched'}</span></div>
+  </div>
+  <table class="story-samples" aria-labelledby="corridor-caption" data-gauge-samples>
+    <thead><tr><th scope="col">{zh ? '滑块位置' : 'Slider position'}</th><th scope="col">{zh ? '外侧边长' : 'Outer edge'}</th><th scope="col">{zh ? '通道内部长度' : 'Inside passage'}</th></tr></thead>
+    <tbody>
+      <tr data-outside="345.56" data-inside="172.78"><th scope="row">{zh ? '压缩' : 'Compressed'}</th><td>345.56 {zh ? '米' : 'm'}</td><td>172.78 {zh ? '米' : 'm'}</td></tr>
+      <tr data-outside="345.55" data-inside="691.12"><th scope="row">{zh ? '拉伸' : 'Stretched'}</th><td>345.55 {zh ? '米' : 'm'}</td><td>691.12 {zh ? '米' : 'm'}</td></tr>
+    </tbody>
+  </table>
+</figure>

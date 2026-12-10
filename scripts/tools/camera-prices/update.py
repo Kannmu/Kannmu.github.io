@@ -18,7 +18,7 @@ from urllib.parse import urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parents[3]
-DATA = ROOT / "docs" / "_data"
+DATA = ROOT / "src/data/site"
 OUTPUT = DATA / "camera_market.json"
 ARCHIVE_DATE = "2024-10-05"  # Last revision of Data.json: 3c037e0. Not an observation date.
 SOLD_URL = "https://www.soldcomps.io/data/sold-comps-index.json"
@@ -104,7 +104,7 @@ def point(source, observed, low, high, count, scope, today, *, median=None, star
 
 
 def archive(models):
-    raw = read_json(ROOT / "docs" / "Data" / "Data.json")
+    raw = read_json(ROOT / "public" / "Data" / "Data.json")
     series = {key: prices for group in raw.values() for key, prices in group.items()}
     mapping = {model["legacy"]: slug for slug, model in models.items() if "legacy" in model}
     if len(mapping) != sum("legacy" in m for m in models.values()) or series.keys() != mapping.keys():

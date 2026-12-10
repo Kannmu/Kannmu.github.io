@@ -29,7 +29,7 @@ AI_RADAR_IDS = (
     "ai-review-visibility", "ai-doi-metadata",
 )
 REPO = Path(__file__).resolve().parents[3]
-ROOT = REPO / '_site'
+ROOT = REPO / 'dist'
 ERRORS = []
 
 
@@ -671,11 +671,11 @@ def check_versioned_assets():
         for route in routes:
             doc = document(ORIGIN + route)
             urls = (doc.scripts if path.endswith(('.js', '.mjs')) else doc.stylesheets) if doc else set()
-            require(versioned in urls, f'Missing {versioned} on {route} (check asset_versions in _config.yml)')
+            require(versioned in urls, f'Missing {versioned} on {route} (check asset_versions in src/data/site.yml)')
 
 
 def check_new_pages(base, locs):
-    from yaml import safe_load
+    routes = json.loads((REPO / "src/data/routes.json").read_text(encoding="utf-8"))
 
     def git(*args):
         return subprocess.check_output(['git', *args], cwd=REPO, encoding='utf-8')
@@ -687,13 +687,13 @@ def check_new_pages(base, locs):
         'gyms': ('gym_id', {'gym'}),
     }
     added = git('diff', '--name-only', '--diff-filter=A', '--no-renames', '-z', commit, '--',
-                *(f'docs/{section}' for section in sections))
+                'public', 'docs', 'src/data/routes.json')
     candidates = {section: set() for section in sections}
     for path in added.split('\0'):
-        match = re.match(r'^docs/(tools|games|gyms)/([^/]+)/', path)
+        match = re.match(r'^(?:public|docs)/(tools|games|gyms)/([^/]+)/', path)
         if match:
             candidates[match[1]].add(match[2])
-    tools = json.loads((REPO / 'docs/_data/tools.json').read_text(encoding='utf-8'))
+    tools = json.loads((REPO / 'src/data/site/tools.json').read_text(encoding='utf-8'))
     registered = {'tools': tools['tools'] + tools.get('unlisted', []),
                   'games': json.loads(resource_text(GAMES_CATALOG_URL))['games'],
                   'gyms': json.loads(resource_text(GYMS_CATALOG_URL))['gyms']}
@@ -703,7 +703,7 @@ def check_new_pages(base, locs):
             continue
         # A category may not exist yet at the comparison commit.
         existing = {path.rsplit('/', 1)[-1] for path in
-                    git('ls-tree', '-d', '-r', '--name-only', commit, '--', f'docs/{section}/').splitlines()
+                    git('ls-tree', '-d', '-r', '--name-only', commit, '--', f'docs/{section}/', f'public/{section}/').splitlines()
                     if path.count('/') == 2}
         records = {record['id']: record for record in registered[section]}
         id_field, allowed_layouts = sections[section]
@@ -723,21 +723,13 @@ def check_new_pages(base, locs):
             layouts = set()
             runtimes = []
             for lang, suffix in (('en', ''), ('zh-CN', 'zh/')):
-                path = folder / suffix / 'index.html'
-                fields = {}
-                if path.is_file():
-                    # Parse Jekyll front matter without shelling out to the builder.
-                    text = path.read_text(encoding='utf-8')
-                    front = re.match(r'\A---\n(.*?)\n---(?:\n|\Z)', text, flags=re.DOTALL)
-                    if front:
-                        metadata = safe_load(front[1])
-                        if isinstance(metadata, dict):
-                            fields = metadata
+                path = REPO / 'src/data/routes.json'
+                fields = routes.get(route + suffix, {})
                 layout = fields.get('layout')
                 if isinstance(layout, str):
                     layouts.add(layout)
                 require(isinstance(layout, str) and layout in allowed_layouts and fields.get(id_field) == page_id
-                        and fields.get('lang') == lang and fields.get('permalink') == route + suffix,
+                        and fields.get('lang') == lang,
                         f'Use the shared layout and matching {id_field}, lang and permalink: {path.relative_to(REPO)}')
                 url = expected_url + suffix
                 require(url in locs, f'New page is missing from the sitemap: {url}')
@@ -769,18 +761,17 @@ def check_new_pages(base, locs):
             if len(runtimes) == 2:
                 require(runtimes[0] == runtimes[1], f'Both locales must share the same application modules: {route}')
             if layouts == {'localized-app'}:
-                shell = REPO / f'docs/_includes/static-tools/shells/{page_id}.html'
-                includes = ('static-tools/app-head.html', 'tool-header.html')
+                shell = REPO / f'src/render/static-tools/shells/{page_id}.js'
                 source = shell.read_text(encoding='utf-8') if shell.is_file() else ''
-                require(all(re.search(r'{%-?\s*include\s+' + re.escape(include) + r'(?=\s|[-%]})', source)
-                            for include in includes), f'Reuse the shared app head and tool header: {route}')
+                require('app-head.js' in source and 'tool-header.js' in source,
+                        f'Reuse the shared app head and tool header: {route}')
     print(f'Checked shared layout and maintenance contracts for {checked} new tool/game/gym directories')
 
 
 def main():
     global ROOT
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('site', type=Path, help='built Jekyll site directory')
+    parser.add_argument('site', type=Path, help='built Astro site directory')
     parser.add_argument('--new-since', metavar='GIT_REF', help='also validate tool/game/gym directories added since this ref')
     args = parser.parse_args()
     ROOT = args.site.resolve()

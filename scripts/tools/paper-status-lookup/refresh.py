@@ -18,8 +18,8 @@ from urllib.request import Request, urlopen
 
 TOOL = "paper-status-lookup"
 ROOT = Path(__file__).resolve().parents[3]
-DATA = ROOT / f"docs/tools/{TOOL}/data.json"
-PREVIEW = ROOT / f"docs/_data/research/{TOOL}.json"
+DATA = ROOT / f"public/tools/{TOOL}/data.json"
+PREVIEW = ROOT / f"src/data/site/research/{TOOL}.json"
 REPO = "https://gitlab.com/crossref/retraction-watch-data"
 CSV_API = ("https://gitlab.com/api/v4/projects/crossref%2Fretraction-watch-data"
            "/repository/files/retraction_watch.csv/raw?ref=main")
@@ -248,7 +248,7 @@ def check_outputs(data_path, preview_path):
     data = read_json(data_path)
     validate(data)
     if read_json(preview_path) != preview(data):
-        raise ValueError("Jekyll preview does not match the snapshot")
+        raise ValueError("Astro preview does not match the snapshot")
     return data
 
 

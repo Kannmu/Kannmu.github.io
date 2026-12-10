@@ -17,13 +17,13 @@ test('validator rejects duplicate ids and sources, unsafe or stale paths, and mi
   const invalid = structuredClone(entries);
   const themes = invalid.find(({ id }) => id === 'site-theme');
   const tools = invalid.find(({ id }) => id === 'tool-ui');
-  const coreStyle = 'docs/tools/shared/tool.css';
+  const coreStyle = 'public/tools/shared/tool.css';
   tools.source = tools.source.filter((path) => path !== coreStyle);
   themes.examples.push('docs/../README.md', 'docs/no-such-file.mjs');
   invalid.push(structuredClone(themes));
   const messages = checkEntries(invalid).join('\n');
   assert.match(messages, /site-theme: duplicate id/);
-  assert.match(messages, /site-theme: docs\/css\/site-palette\.css is already owned by site-theme/);
+  assert.match(messages, /site-theme: public\/css\/site-palette\.css is already owned by site-theme/);
   assert.match(messages, /invalid repository path in examples: docs\/\.\.\/README\.md/);
   assert.match(messages, /examples file not found: docs\/no-such-file\.mjs/);
   assert.ok(messages.includes(`Register shared source: ${coreStyle}.`));
@@ -32,8 +32,8 @@ test('validator rejects duplicate ids and sources, unsafe or stale paths, and mi
 test('catalog references require the exact case of every path segment', () => {
   const invalid = structuredClone(entries);
   const layout = invalid.find(({ id }) => id === 'site-layout');
-  const wrongFolder = 'docs/_includes/Site-Content/about.html';
-  const wrongFile = 'docs/_includes/site-content/About.html';
+  const wrongFolder = 'src/render/Site-Content/about.js';
+  const wrongFile = 'src/render/site-content/About.js';
   layout.examples.push(wrongFolder, wrongFile);
   assert.deepEqual(checkEntries(invalid), [
     `site-layout: examples file not found: ${wrongFolder}.`,

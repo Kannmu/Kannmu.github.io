@@ -1,0 +1,57 @@
+---
+import Icon from '../Icon.astro';
+const { page } = Astro.props;
+const zh = page.lang === 'zh-CN', prefix = zh ? '/zh' : '';
+const artwork = `/assets/stories/${page.translation_key}/`;
+const scenes = Object.entries(page.scenes);
+const day = page.date.toISOString().slice(0,10);
+---
+<article class="story story--comic" aria-labelledby="story-title" data-story>
+  <div class="story-progress" aria-hidden="true"><span></span></div>
+  <header class="story-hero">
+    <picture>
+      <source media="(max-width: 43.99rem)" srcset={`${artwork}cover-mobile.webp`} width="720" height="780">
+      <img src={`${artwork}cover-1440.webp`}
+        srcset={`${artwork}cover-800.webp 800w, ${artwork}cover-1440.webp 1440w`}
+        sizes="100vw" width="1440" height="960" alt="" fetchpriority="high">
+    </picture>
+    <div class="story-hero-inner">
+      <p class="story-kicker"><Icon name="book-open" />{zh ? '原创短篇科幻' : 'Science fiction'}</p>
+      <h1 id="story-title">{page.title}</h1>
+      <p class="story-byline">
+        <a rel="author" href={prefix + "/about/"}>{page.author}</a>
+        <time datetime={day}>{day}</time>
+      </p>
+      <a class="story-start" href={"#" + scenes[0][0]}>{zh ? '开始阅读' : 'Read the story'}<Icon name="arrow-left" /></a>
+    </div>
+  </header>
+
+  <div class="story-grid">
+    <div class="story-rail">
+      <nav aria-labelledby="story-scenes">
+        <p id="story-scenes" class="story-label">{zh ? '场景' : 'Scenes'}</p>
+        <ol>
+          {scenes.map(([id, title], index) =>
+          <li><a href={"#" + id} data-story-scene-link><span aria-hidden="true">0{index + 1}</span>{title}</a></li>
+          )}
+        </ol>
+      </nav>
+      <div class="story-type" data-story-type hidden role="group" aria-labelledby="story-type-label">
+        <span class="story-label" id="story-type-label">{zh ? '字号' : 'Text size'}</span>
+        <button type="button" data-step="-1" aria-controls="story-text" aria-label={zh ? 'A− 缩小正文字号' : 'A− Decrease text size'}>A−</button>
+        <button type="button" data-step="1" aria-controls="story-text" aria-label={zh ? 'A+ 放大正文字号' : 'A+ Increase text size'}>A+</button>
+      </div>
+    </div>
+
+    <div class="story-lane">
+      <div class="story-body" id="story-text" data-story-body>
+        <slot />
+      </div>
+      <footer class="story-end">
+        <a href={prefix + "/archive/"}><Icon name="arrow-left" />{zh ? '文章归档' : 'Article archive'}</a>
+        <a href="#story-title">{zh ? '返回顶部' : 'Back to title'}</a>
+      </footer>
+    </div>
+  </div>
+</article>
+<script is:inline type="module" src="/assets/stories/reader.mjs"></script>

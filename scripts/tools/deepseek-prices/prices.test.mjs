@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DEFAULT_USAGE, planTotal, quote, rankApi } from '../../../docs/tools/deepseek-prices/compare.mjs';
+import { DEFAULT_USAGE, planTotal, quote, rankApi } from '../../../public/tools/deepseek-prices/compare.mjs';
 import { officialPrice, openRouterPrices, ROUTER_ID } from './api.mjs';
 import { collectSnapshot } from './refresh.mjs';
 

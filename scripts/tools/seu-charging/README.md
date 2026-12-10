@@ -17,7 +17,7 @@
 - 用同一充电箱内的空闲数来匹配 1–4 个插座，不把不同箱的空位相加。推荐项在当前筛选结果中选择空闲数最多的匹配箱；旧读数会相应标记。
 - 点位名可用四种语言搜索，支持阿拉伯数字字形和全角箱号；已翻译的点位也显示现场中文名，便于对照标识。
 - 收藏仅存本机。分享链接包含校区、点位、箱号和按需选择的插座数；不含收藏。原二维码只在已核实的 34 号箱中显示。
-- 复制复用[通用反馈组件](../../../docs/tools/shared/copy-feedback.mjs)：成功提示 2.4 秒后恢复，失败时显示可选择的只读链接。换语言、校区或所选箱会使旧的复制反馈失效；同一个箱的读数更新不会清除反馈。
+- 复制复用[通用反馈组件](../../../public/tools/shared/copy-feedback.mjs)：成功提示 2.4 秒后恢复，失败时显示可选择的只读链接。换语言、校区或所选箱会使旧的复制反馈失效；同一个箱的读数更新不会清除反馈。
 
 ## 数据流程
 
@@ -30,8 +30,8 @@
 
 ```sh
 node --test scripts/tools/seu-charging/core.test.mjs
-node scripts/tools/cli.mjs check
+npm run build && npm test
 python -B scripts/tools/seu-charging/browser-smoke.py http://127.0.0.1:4000
 ```
 
-浏览器测试要求用 Jekyll 构建站点、服务器将 `.mjs` 以 JavaScript MIME 类型提供，并安装 Playwright 与 Chromium。可以通过 `--channel msedge` 使用已安装的 Edge；测试模拟公共接口，不给运营方或社区接口增加流量。
+浏览器测试要求用 Astro 构建站点、服务器将 `.mjs` 以 JavaScript MIME 类型提供，并安装 Playwright 与 Chromium。可以通过 `--channel msedge` 使用已安装的 Edge；测试模拟公共接口，不给运营方或社区接口增加流量。

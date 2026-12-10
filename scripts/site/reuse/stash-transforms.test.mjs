@@ -3,14 +3,14 @@ import { test } from 'node:test';
 import {
   cleanText, convertPunctuation, markdownToPlain, restorePdfLineBreaks,
   sortLines, stripBlankLines, trimLines, uniqueLines,
-} from '../../../docs/tools/shared/text-clean.mjs';
+} from '../../../public/tools/shared/text-clean.mjs';
 import {
   detectTable, parseDelimited, parseHtmlTable, parseJsonTable, parseMarkdownTable, tableAs,
-} from '../../../docs/tools/shared/table-format.mjs';
-import { colorFormats, parseColor, tuneColor } from '../../../docs/tools/shared/color-values.mjs';
+} from '../../../public/tools/shared/table-format.mjs';
+import { colorFormats, parseColor, tuneColor } from '../../../public/tools/shared/color-values.mjs';
 import {
   cleanTrackingUrl, composeUrlQuery, decodeUrl, encodeUrl, mapUrlLines, markdownLinks, parseHttpUrl, readUrlQuery,
-} from '../../../docs/tools/shared/url-tools.mjs';
+} from '../../../public/tools/shared/url-tools.mjs';
 
 test('PDF wraps preserve paragraphs, join Latin hyphenation and join CJK', () => {
   const pdf = ' An algo-\r\nrithm for\rhandling soft\u00ad\nwraps. \r\n\t\u200b\r\n 中文\n内容，\n继续。\n';

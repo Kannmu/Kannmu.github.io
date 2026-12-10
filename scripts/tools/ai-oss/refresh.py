@@ -18,7 +18,7 @@ from upstream import (Client, OSS_LICENSES, SourceError, TOPICS, classify, colle
 
 HERE = Path(__file__).resolve().parent
 SEED_PATH = HERE / "seed.json"
-SNAPSHOT_PATH = HERE.parents[2] / "docs" / "_data" / "ai_oss.json"
+SNAPSHOT_PATH = HERE.parents[2] / "src/data/site" / "ai_oss.json"
 DISCOVERY_LIMIT = 5
 TRENDING_LOOKUPS = 12
 

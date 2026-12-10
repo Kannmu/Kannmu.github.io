@@ -1,6 +1,0 @@
-{%- comment -%}Relative module imports do not inherit their entry point's query string.{%- endcomment -%}
-<script type="importmap">{"imports":{
-  {%- for file in include.files -%}{%- assign module_url = file | relative_url -%}
-    {{ module_url | jsonify }}:{{ module_url | append: '?v=' | append: include.fingerprint | jsonify }}{% unless forloop.last %},{% endunless %}
-  {%- endfor -%}
-}}</script>

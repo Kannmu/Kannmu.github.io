@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { planLink, positionLabel, readPlan, timeline } from '../../../docs/tools/china-photo-light/app.mjs';
-import { citiesById } from '../../../docs/tools/china-photo-light/cities.mjs';
-import { photoDay } from '../../../docs/tools/china-photo-light/light.mjs';
+import { planLink, positionLabel, readPlan, timeline } from '../../../public/tools/china-photo-light/app.mjs';
+import { citiesById } from '../../../public/tools/china-photo-light/cities.mjs';
+import { photoDay } from '../../../public/tools/china-photo-light/light.mjs';
 
 const url = 'https://site.test/tools/china-photo-light/';
 

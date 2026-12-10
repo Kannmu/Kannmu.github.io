@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check or refresh the site-shell asset fingerprints used by Liquid templates."""
+"""Check or refresh the site-shell asset fingerprints used by Astro pages."""
 
 import argparse
 import hashlib
@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 
-DOCS = Path(__file__).resolve().parents[3] / 'docs'
+DOCS = Path(__file__).resolve().parents[3] / 'public'
 STRATA = DOCS / 'games/strata-courts'
 CASTLE = DOCS / 'games/infinite-castle'
 CASTLE_ENTRY = CASTLE / 'app.js'
@@ -27,8 +27,7 @@ ASSETS = {
     'site_search_js': 'js/site-search.js',
     'site_webmcp_js': 'js/site-webmcp.js',
     'fetch_json_js': FETCH_JSON,
-    # js/site-locale.js is a Liquid wrapper; it serves this include verbatim.
-    'site_locale_js': '_includes/site-locale-runtime.js',
+    'site_locale_js': 'js/site-locale.js',
     'academic_sync_js': 'js/academic-sync.js',
     'space_css': 'assets/space/css/space.css',
     'space_pages_css': 'assets/space/css/pages.css',
@@ -73,6 +72,7 @@ ASSETS = {
     'post_contents_css': 'assets/space/css/post-contents.css',
     # The import map, localized DOM and stylesheet must switch together on a deploy.
     'wfc_spatial_runtime': (
+        '../src/layouts/Gym.astro', '../src/render/module-fingerprints.js', '../src/components/gym/English.astro', '../src/components/gym/Chinese.astro', '../src/components/gym/Runner.astro',
         'tools/shared/runtime.js',
         *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'gyms/wfc-spatial').rglob('*'), key=lambda p: p.as_posix())
           if p.suffix in {'.js', '.mjs', '.html', '.css'} and p.is_file()),
@@ -86,7 +86,7 @@ ASSETS = {
         GAME_INPUT.relative_to(DOCS).as_posix(),
         GAME_CAPTURE,
         'games/shared/world-hash.mjs', 'tools/shared/copy-feedback.mjs',
-        '_layouts/standalone-game.html', '_includes/module-fingerprints.html',
+        '../src/layouts/Game.astro', '../src/render/module-fingerprints.js',
         *(p.relative_to(DOCS).as_posix() for p in
           sorted(CASTLE.rglob('*'), key=lambda p: p.as_posix())
            if p.suffix in {'.js', '.mjs', '.wgsl', '.bin'} and p != CASTLE_ENTRY and p.name != 'sdf-verify.js' and p.is_file())),
@@ -97,7 +97,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--write', action='store_true', help='update the reserved asset_versions block')
     args = parser.parse_args()
-    config = DOCS / '_config.yml'
+    config = DOCS.parent / 'src/data/site.yml'
     text = config.read_bytes()
     match = re.search(rb'^asset_versions:\r?\n(?:^  [a-z_]+: [^\r\n]+\r?\n)+', text, re.MULTILINE)
     if not match:
