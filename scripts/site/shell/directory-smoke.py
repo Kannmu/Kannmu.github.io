@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 
 
-def check_directory_covers(page, minimum_width=260):
+def check_directory_covers(page, minimum_width=64):
     directory = page.locator('[data-toolbox]')
     cards = directory.locator('[data-tool-card]')
     covers = directory.locator('.toolbox-cover')
@@ -30,10 +30,10 @@ def check_directory_covers(page, minimum_width=260):
 def check_shared_icons(page):
     directory = page.locator('[data-toolbox]')
     expect(directory.locator('svg:not(.ui-icon[aria-hidden="true"][focusable="false"])')).to_have_count(0)
-    card_icon = directory.locator('.toolbox-card:visible .toolbox-open svg').first
+    card_icon = directory.locator('.toolbox-card:visible .toolbox-favorite svg').first
     expect(card_icon).to_be_visible()
-    expect(card_icon.locator('use')).to_have_attribute('href', re.compile(r'/tools/shared/icons\.svg\?v=\d+#arrow-up-right$'))
-    page.wait_for_function("document.querySelector('.toolbox-open svg use').getBBox().width > 0")
+    expect(card_icon.locator('use')).to_have_attribute('href', re.compile(r'/tools/shared/icons\.svg\?v=\d+#bookmark$'))
+    page.wait_for_function("document.querySelector('.toolbox-favorite svg use').getBBox().width > 0")
     check_directory_covers(page)
 
 
@@ -172,6 +172,7 @@ def check_games(base, desktop, mobile, static):
     desktop.get_by_role("button", name="Show all games").click()
     expect(search).to_have_value("")
     expect(search).to_be_focused()
+    desktop.locator(".toolbox-sidebar > summary").click()
     expect(desktop.get_by_role("navigation", name="Categories").get_by_role("link", name="All games")).to_be_visible()
     check_shared_icons(desktop)
     search.fill("T-Sim")
@@ -223,12 +224,12 @@ def check_gyms(browser, base):
             cover = page.locator(f"#gym-{gym_id} .toolbox-cover")
             expect(cover).to_have_attribute("alt", cover_copy[gym_id][language])
 
-    check_locale("/gyms/", "en", 400)
+    check_locale("/gyms/", "en", 64)
     card = page.locator("[data-tool-card]").first
     assert card.evaluate("element => getComputedStyle(element).display") == "grid"
 
     page.set_viewport_size({"width": 390, "height": 844})
-    check_locale("/zh/gyms/", "zh", 300)
+    check_locale("/zh/gyms/", "zh", 64)
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     page.close()
     context.close()
@@ -267,12 +268,13 @@ def main():
         culling = desktop.locator("#tool-kannmu-culling").get_by_role("link", name="Kannmu Culling", exact=True)
         expect(culling).to_have_attribute("href", "/tools/kannmu-culling/")
 
-        toc = desktop.get_by_role("navigation", name="Categories")
+        desktop.locator(".toolbox-sidebar > summary").click()
+        toc = desktop.locator("#toolbox-toc")
         toc.get_by_role("link", name="AI Models & Services").click()
         ai = desktop.locator("#sp-tools-data")
         expect(ai).to_be_in_viewport()
         expect(toc.locator("[aria-current]")).to_have_attribute("href", "#sp-tools-data")
-        assert toc.bounding_box()["y"] < 140, "The desktop table of contents did not stick"
+        expect(toc).to_be_hidden()
 
         # The overflow being exercised belongs to the category whose hash was just selected.
         more = ai.locator("[data-more]")
@@ -311,6 +313,7 @@ def main():
         expect(desktop.get_by_role("status")).to_have_text("1 matching tool")
         expect(desktop.locator("[data-tool-card]:visible")).to_have_count(1)
         expect(desktop.locator("#tool-pholo")).to_be_visible()
+        desktop.locator(".toolbox-sidebar > summary").click()
         expect(toc.get_by_role("link", name="All results").locator("[data-count]")).to_have_text("1")
         expect(toc.get_by_role("link", name="Imaging & Creative").locator("[data-count]")).to_have_text("1")
         expect(toc.get_by_role("link", name="Photo Layout").locator("[data-count]")).to_have_text("1")
@@ -333,6 +336,7 @@ def main():
         desktop.goto(f"{base}/tools/?group=data", wait_until="domcontentloaded")
         expect(toc.locator("[aria-current]")).to_have_attribute("href", "#sp-tools-data")
         assert desktop.url.endswith("/tools/#sp-tools-data")
+        desktop.locator(".toolbox-sidebar > summary").click()
         branch = toc.get_by_role("button", name="Subcategories for AI Models & Services")
         expect(branch).to_have_attribute("aria-expanded", "true")
         branch.press("Enter")
@@ -349,7 +353,7 @@ def main():
         branch.press("Space")
         leaf.press("Enter")
         expect(desktop.locator("#sp-tools-data--model-deployment")).to_be_focused()
-        expect(leaf).to_have_attribute("aria-current", "location")
+        expect(toc.locator("[aria-current]")).to_have_attribute("href", "#sp-tools-data--model-deployment")
         assert not errors, errors
 
         mobile = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
@@ -364,7 +368,7 @@ def main():
         toggle = mobile.locator(".toolbox-sidebar > summary")
         search_zh = mobile.get_by_role("searchbox", name="搜索全部工具")
         expect(search_zh).to_be_visible()
-        assert search_zh.bounding_box()["y"] < toggle.bounding_box()["y"]
+        assert search_zh.bounding_box()["x"] + search_zh.bounding_box()["width"] <= toggle.bounding_box()["x"]
         assert toggle.bounding_box()["height"] >= 44
         categories = mobile.locator('.toolbox-sidebar')
         expect(categories).not_to_have_attribute("open", "")

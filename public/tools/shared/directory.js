@@ -65,7 +65,6 @@ function enhanceDirectory(toolbox, toc) {
   const favoriteStore = createDirectoryFavorites();
   const favoritePanel = toolbox.querySelector('[data-directory-favorites]');
   const favoriteList = favoritePanel.querySelector('[data-favorite-list]');
-  const favoriteEmpty = favoritePanel.querySelector('[data-favorite-empty]');
   const favoriteCount = favoritePanel.querySelector('[data-favorite-count]');
   const favoriteEntries = new Map([...toolbox.querySelectorAll('[data-tool-card]')].map(card => {
     const button = card.querySelector('[data-directory-favorite]');
@@ -85,7 +84,6 @@ function enhanceDirectory(toolbox, toc) {
     const entries = favoriteStore.list(section).map(id => favoriteEntries.get(id)).filter(Boolean);
     favoriteCount.textContent = String(entries.length);
     favoriteCount.setAttribute('aria-label', favoritePanel.dataset.countLabel.replace('{count}', String(entries.length)));
-    hidden(favoriteEmpty, entries.length > 0);
     favoriteList.replaceChildren(...entries.map(entry => {
       const item = document.createElement('li');
       item.className = 'toolbox-favorite-item';
@@ -161,6 +159,7 @@ function enhanceDirectory(toolbox, toc) {
   function scheduleOutline() {
     if (!outlineFrame) outlineFrame = requestAnimationFrame(() => {
       outlineFrame = 0;
+      if (sidebar.open) return;
       const line = (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + 26;
       let group;
       for (const candidate of visibleGroups) {
@@ -269,6 +268,9 @@ function enhanceDirectory(toolbox, toc) {
     }
     if (target.element.closest('[hidden]')) return false;
     anchor = target;
+    activeLink.removeAttribute('aria-current');
+    activeLink = target.link;
+    activeLink.setAttribute('aria-current', 'location');
     const branch = group ?? (target.button !== undefined ? target : null);
     if (branch) {
       branch.branchChoice = undefined;
@@ -376,11 +378,12 @@ function enhanceDirectory(toolbox, toc) {
     const target = resolveTarget(url);
     if (!target) return;
     event.preventDefault();
-    if (compact.matches) sidebar.open = false;
+    sidebar.open = false;
     showTarget(target, true);
     if (url.href !== location.href && !storeURL(url, true)) location.hash = url.hash;
     editEntry = false;
   });
+  sidebar.addEventListener('toggle', scheduleOutline);
   sidebar.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && sidebar.open) {
       event.preventDefault();
@@ -390,7 +393,7 @@ function enhanceDirectory(toolbox, toc) {
   });
   compact.addEventListener('change', () => {
     if (compact.matches && toc.contains(document.activeElement)) summary.focus({ preventScroll: true });
-    sidebar.open = !compact.matches;
+    sidebar.open = false;
     scheduleOutline();
   });
   input.addEventListener('input', (event) => {
@@ -429,7 +432,7 @@ function enhanceDirectory(toolbox, toc) {
   window.addEventListener('scroll', scheduleOutline, { passive: true });
   window.addEventListener('resize', scheduleOutline, { passive: true });
 
-  sidebar.open = !compact.matches;
+  sidebar.open = false;
   form.hidden = false;
   toolbox.dataset.ready = '';
   syncBranches();

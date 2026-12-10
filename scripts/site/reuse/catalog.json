@@ -1245,7 +1245,7 @@
       "src/render/tool-no-script.js",
       "public/tools/shared/tool-guide.css"
     ],
-    "usage": "include tool-guide.html 并在 tool_guides.yml 填双语步骤；需要样式时接入 tool-guide-assets.html，可传 editorial=true。",
+    "usage": "通过 tool-guide.js 渲染默认收起的原生 details，在 tool_guides.yml 填写双语步骤。样式由 tool-guide-assets.js 接入。",
     "examples": [
       "src/render/static-tools/shells/spatial-soundfield.js",
       "src/data/site/tool_guides.yml"

@@ -1,15 +1,15 @@
 .kt-header { border-bottom: 1px solid var(--kt-line, currentColor); background: var(--kt-panel, transparent); }
 .kt-header--site-theme {
-  --kt-panel: #f8f7f3;
-  --kt-line: #778477;
-  --kt-accent: #35543e;
-  --kt-tint: #dfe6dd;
+  --kt-panel: var(--bg-surface, #f5f2ea);
+  --kt-line: var(--border-control, #807d73);
+  --kt-accent: var(--text-primary, #292a27);
+  --kt-tint: var(--bg-subtle, #dad6ca);
 }
 html[data-theme='dark'] .kt-header--site-theme {
-  --kt-panel: #1a201b;
-  --kt-line: #6a7b6e;
-  --kt-accent: #a8c0ac;
-  --kt-tint: #222e25;
+  --kt-panel: var(--bg-surface, #303330);
+  --kt-line: var(--border-control, #888c80);
+  --kt-accent: var(--text-primary, #eeeee4);
+  --kt-tint: var(--bg-subtle, #393c38);
 }
 .kt-header .kt-shell { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; min-block-size: 3.25rem; inline-size: min(100% - 2rem, 980px); margin-inline: auto; padding-block: .2rem; gap: .15rem .65rem; }
 .kt-header-links { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .65rem; }
@@ -37,3 +37,17 @@ html[data-theme='dark'] .kt-header--site-theme {
 .kt-header .kt-language-menu li a:is(:hover, [aria-current]) { background: var(--kt-tint); color: var(--kt-accent); }
 .kt-header .kt-language-menu li a[aria-current] { text-decoration: underline; }
 [dir="rtl"] .kt-header .kt-directional { transform: scaleX(-1); }
+
+.kt-header { background: transparent; border: 0; }
+.kt-header .kt-shell { gap: .4rem; padding-block: .65rem; }
+.kt-header-links {
+  gap: 2px; padding: 3px; border-radius: 12px;
+  color: var(--kt-text, var(--kt-accent)); background: var(--kt-panel);
+  box-shadow: 0 1px 0 var(--kt-line), 0 2px 0 rgb(0 0 0 / .12);
+}
+.kt-header .kt-brand { padding-inline: .5rem; }
+.kt-header .kt-brand > span { border: 0; border-radius: 4px; color: var(--kt-panel); background: var(--kt-text, var(--kt-accent)); }
+.kt-header .kt-nav-link { gap: .45rem; color: var(--kt-text, var(--kt-accent)); }
+.kt-header .kt-nav-link .ui-icon { width: 2.5rem; height: 2.5rem; padding: .65rem; box-sizing: border-box; border-radius: 50%; background: var(--kt-panel); box-shadow: 0 2px 0 var(--kt-line); }
+.kt-header .kt-header-links :is(.locale-control, .kt-theme-toggle) { border-color: transparent; }
+.kt-header :is(button, a, summary):active { translate: 0 1px; }

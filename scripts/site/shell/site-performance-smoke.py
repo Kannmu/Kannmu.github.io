@@ -96,8 +96,8 @@ def directory_assets(browser, base):
             expect(page.locator('script[src*="/js/site.js"]')).to_have_count(0)
             expect(page.locator('.site-footer a[target="_blank"][rel~="noreferrer"]')).to_have_count(3)
             if route == '/':
-                expect(page.locator('.hero__media img')).to_have_attribute('loading', 'eager')
-                expect(page.locator('#recent-tools .note-card').first).to_be_visible()
+                expect(page.locator('.station svg')).to_have_count(6)
+                assert not any('/img/Backgrounds/' in path for path in requested)
                 continue
             sheet = page.locator('link[rel="stylesheet"][href*="/tools/shared/directory.css"]')
             expect(sheet).to_have_count(1)

@@ -2,7 +2,7 @@ import renderPageJumpLinkHtml from './page-jump-link.js';
 import renderSiteLegalLinksHtml from './site-legal-links.js';
 import renderSiteNavLinksHtml from './site-nav-links.js';
 import renderUiIconHtml from './ui-icon.js';
-import { escapeHtml, formatDate } from '../lib/format.js';
+import { formatDate } from '../lib/format.js';
 export default function renderSiteFooterHtml({ document_lang, page, site } = {}) {
   let footer_feed;
   let output = '';
@@ -14,7 +14,6 @@ export default function renderSiteFooterHtml({ document_lang, page, site } = {})
     <div class="site-footer__top">
       <div class="site-footer__identity">
         <p class="site-footer__name">${document_lang === 'zh-CN' ? `范林涵` : `Linhan Fan`}</p>
-        <p class="site-footer__note">${document_lang === 'zh-CN' ? `人机交互、工程笔记和在线工具` : `${escapeHtml(site.tagline)}`}</p>
       </div>
 
       <nav class="site-footer__navigation" aria-labelledby="footer-navigation">

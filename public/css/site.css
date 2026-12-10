@@ -3814,3 +3814,31 @@ body::after,
 .pub-sync-note [aria-disabled="true"] { cursor: progress; }
 .pub-sync-note [data-sync-state] { flex-basis: 100%; }
 .pub-sync-note [data-sync-state]:empty { position: absolute; }
+
+/* Six desktop objects, each with its own silhouette and one direct route. */
+.page-home { background: var(--bg-canvas); }
+.page-home .workbench {
+  display: grid; place-items: center; min-block-size: 100svh;
+  padding: 5.5rem 1rem; box-sizing: border-box;
+  --face: #c9c4b5; --side: #918c80; --light: #f8f4e9; --ink: #3d403b;
+}
+.stations {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 38rem); gap: clamp(1.4rem, 4vw, 3rem) clamp(.6rem, 2vw, 2rem);
+}
+.workbench .station {
+  display: grid; justify-items: center; align-content: end; gap: .4rem;
+  color: var(--text-secondary); text-decoration: none; border-radius: 10px;
+  font: 550 .8rem/1.4 var(--ui-sans, system-ui); letter-spacing: .015em;
+}
+.station svg { display: block; width: 100%; height: auto; overflow: visible; }
+.station-foot { fill: var(--key-edge); opacity: .25; }
+.station-object { transition: transform .14s ease-out; }
+.station:hover .station-object, .station:focus-visible .station-object { transform: translateY(-4px); }
+.station:active .station-object { transform: translateY(2px); }
+.workbench .station:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 4px; }
+@media (max-width: 480px) {
+  .stations { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 19rem; gap: 1.15rem 1.35rem; }
+}
+@media (prefers-reduced-motion: reduce) { .station-object { transition: none; } }
+@media (forced-colors: active) { .workbench .station { border: 1px solid LinkText; } }

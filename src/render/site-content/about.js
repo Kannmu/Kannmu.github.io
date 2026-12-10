@@ -49,12 +49,6 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
 <section class="about-hero">
   <div class="shell about-hero__inner">
     <div>
-      <p class="hero__eyebrow" style="margin-bottom:26px">
-        <span class="dot" aria-hidden="true"></span>
-        <span data-zh>学术主页</span>
-        <span data-en>Research profile</span>
-      </p>
-
       <h1 id="linhan-fan">
         ${
           about_zh
@@ -84,10 +78,7 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
         <img src="/img/Kannmu-Avatar.jpg"
              alt="${about_zh ? `范林涵的照片` : `Portrait of Linhan Fan`}" width="320" height="401" loading="eager" decoding="async" fetchpriority="high">
       </picture>
-      <figcaption>
-        <span data-zh>涵无 · 拍照的那天在山里</span>
-        <span data-en>Kannmu · somewhere above the treeline</span>
-      </figcaption>
+
     </figure>
   </div>
 

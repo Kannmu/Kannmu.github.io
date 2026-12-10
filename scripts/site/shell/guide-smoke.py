@@ -67,7 +67,7 @@ def check_rendered(browser, base, *, legacy_assets_only=False):
                 continue
             lang_guide = guide.filter(has=page.locator(f'summary span[lang="{lang}"]'))
             expect(lang_guide).to_have_count(1)
-            assert lang_guide.evaluate("guide => guide.open"), path
+            assert not lang_guide.evaluate("guide => guide.open"), path
             assert lang_guide.locator(f'summary span[lang="{lang}"]').text_content().strip() == summary
             content = lang_guide.locator(f'.tool-guide-body div[lang="{lang}"]')
             assert content.locator("p").text_content().strip() == config[lang]["intro"], path
@@ -99,6 +99,8 @@ def check_interaction(browser, base):
             expect(summary.locator("span:visible")).to_have_text(LANGUAGES[lang])
             expect(summary.locator("span")).to_have_count(lang_count)
             body = guide.locator(".tool-guide-body")
+            expect(body).not_to_be_visible()
+            summary.press("Enter")
             expect(body.locator("> div:visible p")).to_have_count(1)
             expect(body.locator(f'div[lang="{lang}"] p')).to_be_visible()
             assert guide.evaluate("guide => guide.scrollWidth <= guide.clientWidth + 1"), path
@@ -114,7 +116,6 @@ def check_interaction(browser, base):
         for path, lang in (("calcflow/", "en"), ("pholo/?lang=zh-CN", "zh-CN")):
             page.goto(base + "/tools/" + path, wait_until="domcontentloaded")
             guide = page.locator("details[data-tool-guide]")
-            guide.locator("summary").click()
             content = page.locator(f'#tool-notes div[lang="{lang}"]')
             expect(content).not_to_be_visible()
             page.locator('#app a[href="#tool-notes"]:visible').first.click()

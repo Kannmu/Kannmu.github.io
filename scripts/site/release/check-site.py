@@ -75,7 +75,7 @@ class Document(HTMLParser):
         self.table_statuses = []
         self.has_tool_fallback = False
         self._radar_cells = None
-        self.recent_sections = {}
+        self.station_links = []
         self.directory_groups = []
         self.directory_anchors = []
         self.directory_shelves = {}
@@ -84,7 +84,6 @@ class Document(HTMLParser):
         self._directory_group = None
         self._directory_shelf = None
         self._directory_card = None
-        self._recent_section = None
         html = filename.read_text(encoding="utf-8")
         require(not re.search(r"<{7,}\s+HEAD\b|>{7,}\s+[0-9a-f]{7,64}\b", unescape(html)),
                 f"Published Git conflict markers in {filename.relative_to(ROOT)}")
@@ -161,8 +160,6 @@ class Document(HTMLParser):
             self.tool_locale_options.add((attr.get("hreflang"), attr.get("href")))
 
         if tag == "section":
-            if attr.get("id") in ("recent-posts", "recent-tools"):
-                self._recent_section = self.recent_sections[attr["id"]] = {"classes": classes, "cards": []}
             if "data-group" in attr:
                 self._directory_group = attr["data-group"]
                 self.directory_groups.append(self._directory_group)
@@ -188,15 +185,8 @@ class Document(HTMLParser):
             }
         if tag == "time" and "toolbox-updated" in classes:
             self.directory_cards[self._directory_card]["updated_at"] = attr.get("datetime")
-        if self._recent_section is not None:
-            if tag == "h2":
-                self._recent_section["heading"] = classes
-            elif "note-grid" in classes:
-                self._recent_section["grid"] = True
-            elif tag == "a" and "note-card" in classes:
-                self._recent_section["cards"].append(attr.get("href"))
-            elif tag == "a" and "link-arrow" in classes:
-                self._recent_section["directory"] = attr.get("href")
+        if tag == "a" and "station" in classes:
+            self.station_links.append(attr.get("href"))
 
     def handle_endtag(self, tag):
         if tag == "tbody":
@@ -207,8 +197,6 @@ class Document(HTMLParser):
             self.in_title = False
         elif tag == "tr":
             self._radar_cells = None
-        elif tag == "section":
-            self._recent_section = None
         elif tag == "li":
             self._directory_card = None
 
@@ -449,16 +437,9 @@ def check_home_and_catalog(catalog, locs):
         if directory:
             check_directory_outline(catalog, directory, directory_url)
         if home:
-            posts = home.recent_sections.get("recent-posts", {})
-            recent = home.recent_sections.get("recent-tools", {})
-            require(recent.get("heading") == posts.get("heading") == ["sec-title"]
-                    and recent.get("classes") == posts.get("classes") and posts.get("grid") and recent.get("grid"),
-                    f"Recent tools does not match the Recent posts layout: {home_url}")
-            require(urljoin(home_url, recent.get("directory", "")) == directory_url,
-                    f"No localized All tools link in recent tools: {home_url}")
-            expected = [tool["localized_urls"].get(lang, tool["url"]) for tool in tools[-6:][::-1]]
-            require([urljoin(home_url, link) for link in recent.get("cards", [])] == expected,
-                    f"Recent tools are missing, out of order, or not localized: {home_url}")
+            expected = {home_path + section + "/" for section in ("tools", "games", "gyms", "archive", "portfolio", "about")}
+            require(set(home.station_links) == expected and len(home.station_links) == len(expected),
+                    f"Missing or duplicate localized workbench destinations: {home_url}")
 
 def check_games_catalog(locs):
     games = json.loads(resource_text(GAMES_CATALOG_URL))

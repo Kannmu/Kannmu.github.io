@@ -395,12 +395,12 @@ def check_browser(base, chromium, channel):
                                 tab_to(page, summary)
                                 require(summary.evaluate("el => el.matches(':focus-visible') && parseFloat(getComputedStyle(el).outlineWidth) > 0 && getComputedStyle(el).outlineStyle !== 'none'"),
                                         f"{label}: keyboard focus is not visibly indicated on guide")
-                                expect(guide).to_have_attribute("open", "")
-                                page.keyboard.press("Enter")
                                 expect(guide).not_to_have_attribute("open", "")
+                                page.keyboard.press("Enter")
+                                expect(guide).to_have_attribute("open", "")
                                 expect(summary).to_be_focused()
                                 page.keyboard.press("Space")
-                                expect(guide).to_have_attribute("open", "")
+                                expect(guide).not_to_have_attribute("open", "")
                                 expect(summary).to_be_focused()
 
                                 if js:

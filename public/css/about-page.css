@@ -87,3 +87,9 @@ html:not(.js) .page-about :is(.pub-filters, [data-copy]) { display: none; }
     padding-bottom: 8px;
   }
 }
+
+.page-about .about-hero { background: var(--bg-canvas); color: var(--ink); }
+.page-about .about-hero h1 { font: 650 clamp(1.8rem, 4vw, 3.4rem)/1.1 var(--ui-sans); color: var(--ink); }
+.page-about .about-hero :is(.about-hero__zh, .about-hero__role, .about-links a) { color: var(--ink-2); }
+.page-about .about-hero .about-links a { border-color: var(--line); background: var(--key-face); box-shadow: var(--key-relief); }
+.page-about .about-hero__role a { color: var(--accent-primary); border-color: currentColor; }
