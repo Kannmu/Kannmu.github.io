@@ -96,10 +96,14 @@ def check_default_stream(page, base, errors):
 
     print(f"Trusted Start and WebGPU camera movement: "
           f"{dist(first['camera']['position'], moved['camera']['position']):.3f} m (frame {moved['number']})", flush=True)
-    streamed = wait_for('''strataDefaultStream.jobs.some(job => job.afterClick && job.seed === '0' && job.words === 512) &&
+    page.keyboard.down('Shift'); page.keyboard.down('d')
+    try:
+        streamed = wait_for('''strataDefaultStream.jobs.some(job => job.afterClick && job.seed === '0' && job.words === 512) &&
       strataDefaultStream.uploadAfter !== null && strataSmoke.frames.find(f => f.session === 'playing' &&
         f.number > strataDefaultStream.uploadAfter && f.number >= arg && f.completionMs !== null)''',
                         arg=moved['number'])
+    finally:
+        page.keyboard.up('d'); page.keyboard.up('Shift')
     smoke.check_lit_passes(streamed['passes'])
     assert page.evaluate('strataDefaultStream.clicked'), 'Start did not receive a trusted click'
     expect(page.locator('#game')).to_have_attribute('data-state', 'ready')

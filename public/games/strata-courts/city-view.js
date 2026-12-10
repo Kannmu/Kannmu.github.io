@@ -16,7 +16,16 @@ export class FrameQuality {
   reset(){this.samples=[];}
   observe(dt,active){if(!active||!(dt>0)){this.samples.length=0;return false;}
     this.samples.push(dt);if(this.samples.length<24)return false;const ordered=this.samples.sort((a,b)=>a-b), tail=ordered[20];this.samples.length=0;const old=this.tier;
-    const budget=12;if(tail>budget)this.tier=Math.min(this.max,this.tier+1);else if(tail<budget*.65)this.tier=Math.max(0,this.tier-1);return old!==this.tier;}
+    const budget=12;
+    if(tail>budget){
+      // First shed GI samples. Thereafter use the measured cost per pixel
+      // to avoid a series of expensive reallocations during the same run.
+      let next=this.tier+1;
+      if(this.tier>0){const scale=tiers[this.tier-1]*Math.sqrt(budget/tail);
+        while(next<this.max&&tiers[next-1]>scale)next++;}
+      this.tier=Math.min(this.max,next);
+    }else if(tail<budget*.65)this.tier=Math.max(0,this.tier-1);
+    return old!==this.tier;}
 }
 export async function prepareCityView(earlyDevice){let device;try{if(earlyDevice)device=await earlyDevice;else{const a=await navigator.gpu?.requestAdapter({powerPreference:'high-performance'});if(!a)throw Error('WebGPU unavailable');device=await a.requestDevice({requiredFeatures:['shader-f16','timestamp-query'].filter(f=>a.features.has(f))});}return {device,pipes:await compileSDF(device)};}catch(e){device?.destroy();throw e;}}
 export class CityView {

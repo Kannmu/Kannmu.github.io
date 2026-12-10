@@ -104,6 +104,10 @@ function estate(seed,i,j,publish,survey){
   }
   // Tall north/south triumphal openings sit opposite intimate two-storey loggias.
   const H=levels[4],crown=levels[5];
+  const bridgeY=terrace?H:height;
+  const aisleBays=Math.max(2,Math.round((far-near)/lerp(5,8,sample(13))));
+  const bridgeZ=round?Math.max(near+1.8,cz-radius-3.4):
+    near+(Math.floor(aisleBays*lerp(.16,.4,sample(8)))+.5)*(far-near)/aisleBays;
   for(const z of [near,far]){
     const gate=lerp(7.8,12.5,sample(6));
     arch(0,cx-gate/2,cx+gate/2,0,H,z,1.1,gate*.42);
@@ -111,13 +115,19 @@ function estate(seed,i,j,publish,survey){
     arcade(0,left,right,H,crown,z,5.8,1);
   }
   for(const x of [left,right]){
-    for(const y of [0,height,H])arcade(1,near,far,y,y+height,x,lerp(4.3,7.2,sample(7)),1.15);
+    const bay=lerp(4.3,7.2,sample(7));
+    for(const y of [0,height,H]){
+      if(y!==bridgeY){arcade(1,near,far,y,y+height,x,bay,1.15);continue;}
+      // Seat each end of the bridge in a portal on its actual walking axis.
+      arcade(1,near,bridgeZ-1.8,y,y+height,x,bay,1.15);
+      arch(1,bridgeZ-1.8,bridgeZ+1.8,y,y+height,x,1.15,1.43);
+      arcade(1,bridgeZ+1.8,far,y,y+height,x,bay,1.15);
+    }
   }
   if(!round&&!terrace){
     // The side aisles of the long water nave receive daylight between paired shafts.
     for(const side of [-1,1]){
-      const x=cx+side*(radius*.76+.85),stride=lerp(5,8,sample(13));
-      const n=Math.max(2,Math.round((far-near)/stride));
+      const x=cx+side*(radius*.76+.85),n=aisleBays;
       for(let a=0;a<=n;a++){
         const z=lerp(near,far,a/n);disk(x,z,.71,0,.28);disk(x,z,.54,.28,H-.35);disk(x,z,.72,H-.35,H);
       }
@@ -125,11 +135,10 @@ function estate(seed,i,j,publish,survey){
       emit(11,Math.min(edge,x)-.65,H,near,Math.max(edge,x)+.65,H+.63,far,0);
     }
   }
-  const bridgeZ=round?Math.max(near+1.8,cz-radius-1.65):lerp(near+2.8,near+(far-near)*.26,sample(8));
   const span=Math.min((right-left)*.62,lerp(12,19,sample(9)));
-  arch(0,cx-span/2,cx+span/2,-2.8,H,bridgeZ,2.4,span*.44);
-  for(const [a,b] of [[left,cx-span/2],[cx+span/2,right]])arcade(0,a,b,-2.8,H,bridgeZ,8.4,2.4);
-  for(const z of [bridgeZ-1.2,bridgeZ+1])box(left,H,z,right,H+.86,z+.2);
+  arch(0,cx-span/2,cx+span/2,-2.8,bridgeY,bridgeZ,2.4,Math.min(span*.44,bridgeY-.52));
+  for(const [a,b] of [[left,cx-span/2],[cx+span/2,right]])arcade(0,a,b,-2.8,bridgeY,bridgeZ,8.4,2.4);
+  for(const z of [bridgeZ-1.2,bridgeZ+1])box(left,bridgeY,z,right,bridgeY+.86,z+.2);
   // A ceremonial stair climbs the east flank directly from the court.
   // Each tread bears on its own masonry below its full width.
   const stairRun=height*2.65,sz=far-stairRun,sw=Math.min(3.8,(right-cx-radius)*.78);
@@ -173,7 +182,7 @@ function estate(seed,i,j,publish,survey){
       const z=lip+.6+run*n/stairCount;
       box(a,0,z,A,height*(1-n/stairCount),z+run/stairCount);
     }
-    for(const x of [left,right])arch(1,near,lip,height,crown,x,1.3,Math.min(6,(lip-near)*.39));
+
   }else{
     // The side aisles carry a barrel above the water. Alternate open sky
     // slots and long roof sections along one continuous processional axis.
@@ -199,6 +208,7 @@ function estate(seed,i,j,publish,survey){
       return [point(lane(k),y,low),point(lane(k),y+height,high)];
     });
     survey({family:round?'rotunda':terrace?'terrace':'nave',flights,
+      bridge:[point(left-.8,bridgeY,bridgeZ),point(right+.75,bridgeY,bridgeZ)],
       entrance:point(x,height,z),pool:point(cx,-.29,cz),altar:point(cx,0,near+2),
       bank:point(cx,0,far-.95),gallery:point(cx,H,z),crypt:point(lane(0),levels[0],wellZ-.8)});
   }

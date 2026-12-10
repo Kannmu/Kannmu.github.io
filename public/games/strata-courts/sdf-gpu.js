@@ -197,7 +197,7 @@ export class SDFWorld {
       const i=((this.prevPhase??0)%16)+1;let x=0;for(let k=0;k<5;k++)x+=((i>>k)&1)*2**(-k-1);
       m[20]=x-.5;m[21]=(i%3)/3+(Math.floor(i/3)%3)/9+Math.floor(i/9)/27-.5;
     }
-    m[22]=frame.sampleIndex!=null||!previous?1/60:Math.min(1,Math.max(0,frame.time-previous.time));this.reprojected=valid;m[19]=+valid;this.d.queue.writeBuffer(this.lastCamera,0,m);
+    m[22]=frame.sampleIndex!=null||!previous?1/60:Math.min(1/15,Math.max(0,frame.time-previous.time));this.reprojected=valid;m[19]=+valid;this.d.queue.writeBuffer(this.lastCamera,0,m);
   }
   diagnostics(){const sum=t=>(t??[]).reduce((a,v)=>a+v.bytes,0),gbufferBytes=sum(this.geom)+sum(this.depth),historyBytes=gbufferBytes/2+(sum(this.hist)+sum(this.taa))/2+128;
     return {mode:this.frameMode??0,frame:this.serial,internalSize:[this.w??0,this.h??0],giSize:this.gi?[this.gi.w,this.gi.h]:null,

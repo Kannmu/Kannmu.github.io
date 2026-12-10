@@ -38,7 +38,7 @@ try {
   const far=audit?.scene?.far??48,hash=createHash('sha256');
   world=new SDFWorld(device,await compileSDF(device));world.timing=true;
   for(const [cx,cy,cz] of districts){const page=(cx===home.cx&&cy===home.cy&&cz===home.cz)?home:generate({seed,cx,cy,cz,detail:true});
-    hash.update(JSON.stringify([cx,cy,cz])).update(new Uint8Array(page.tiles.buffer,page.tiles.byteOffset,page.tiles.byteLength));world.install(page);
+    hash.update(JSON.stringify([cx,cy,cz])).update(new Uint8Array(page.tiles.buffer,page.tiles.byteOffset,page.tiles.byteLength));hash.update(new Uint8Array(page.rows.buffer,page.rows.byteOffset,page.rows.byteLength));world.install(page);
   }
   world.resize(w,h,Boolean(v['half-gi']),0);
   output=device.createTexture({label:'Benchmark resolve target',size:[w,h],format:'rgba8unorm',usage:GPUTextureUsage.STORAGE_BINDING});

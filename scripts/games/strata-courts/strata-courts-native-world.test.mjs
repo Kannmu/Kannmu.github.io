@@ -52,3 +52,16 @@ test('walk up five consecutive metric flights with the production capsule',async
     }
   }
 });
+
+test('bridge portals admit a standing capsule on the deck and along both landings',async()=>{
+  const {surveyCourt}=await import('../../../public/games/strata-courts/court-world.js');
+  for(const seed of seeds){
+    const court=surveyCourt(seed,0,0),[[x,y,z],[X,,Z]]=court.bridge,land=new NativeLand();
+    for(let cx=-1;cx<=2;cx++)for(let cz=-1;cz<=2;cz++)land.install({...generateDistrict(seed,cx,cz),detail:true});
+    for(let k=0;k<=96;k++){
+      const u=x+(X-x)*k/96,v=z+(Z-z)*k/96;
+      assert.ok(land.clear(u,y+.001,v),`${seed} ${court.family} obstructed at ${[u,y,v]}`);
+      assert.ok(Math.abs(land.floor(u,v,y+.04)-y)<.001,`${seed} missing deck at ${[u,y,v]}`);
+    }
+  }
+});

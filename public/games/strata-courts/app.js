@@ -441,7 +441,7 @@ function queueStream() {
     try {
       const playing = session === 'playing';
       const revision = land.revision;
-      stream.focus(explorer.x, explorer.z, streamMotion(playing ? streamAxes : undefined, playing));
+      stream.focus(explorer.x, explorer.z, streamMotion(playing ? streamAxes : undefined, true));
       stream.pump();
       const changed = land.revision !== revision;
       if (playing && changed) requestEnvironment();

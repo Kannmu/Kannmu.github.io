@@ -4,16 +4,15 @@ First-person exploration at `/games/strata-courts/` and `/games/strata-courts/zh
 
 ## Where the architecture comes from
 
-- **Bulk material:** the [macro field](../../../public/games/strata-courts/world-native-macro.js) samples four channels of seed-hashed, domain-warped 3D gradient noise (28, 56, 112 m). Enclosure, verticality, hydro and axiality influence the local wave. Exterior relief is a continuous watershed, not a tiled courtyard plan. A completely empty origin page is legal.
-- **Construction:** Each [canonical bay](../../../public/games/strata-courts/kit-catalog.js) declares four horizontal interfaces and two vertical interfaces, route lanes and support. Outside faces can resolve to blind masonry, a guarded terrace, a narrow arch, or a coupled two-storey loggia. Joining two upper empty bays is distinct from exposing a walkway to a drop. D4 turns/reflections expand them. [Rules](../../../public/games/strata-courts/world-native-rules.js) compile compatibility and check safe completion witnesses. [Region ownership](../../../public/games/strata-courts/world-native.js) fixes corners, edges and faces before solving the volume; reciprocal sockets constrain flights, portals and tall rooms. Buildings are not instantiated after collapse.
-- **Bounded solving:** weighted search is the usual path. A boundary may only export requests for which the next region has a compatible completion. When search runs out of retries, that region uses the certified module table, keeps the already-owned cells, and checks its original domains and internal faces before publishing. The diagnostic JSON reports `generation.certifiedCompletions`; a nonzero count is not an empty or skipped page.
-- **Coordinates:** a chunk is 8³ cells, 32 m on each side. Each 4 m cell is *centred* on its lattice coordinate; cell zero starts at −2 m, not zero. Each 16-bit word encodes prototype, quarter turn, mirror and local variation. Zero denotes air. Workers transfer the 1 KiB tile volume, occupied indices and an octant mask. [Streaming](../../../public/games/strata-courts/stream-native.js) prioritizes collision pages and measures the distance to missing pages on all three axes.
-- **Geometry:** the [kit compiler](../../../public/games/strata-courts/sdf-kit.js) interns two-`vec4f` instructions. The [GPU scene](../../../public/games/strata-courts/sdf-scene.wgsl) and [CPU intersector](../../../public/games/strata-courts/spatial-native.js) use the same coefficient table: solid slabs, carved arch walls, barrel and groin vaults, coffers, piers, optical water and separate stair/parapet sections. Open hall sockets do not add supports. Two adjoining flights each rise 2 m in 4 m of run. Water is not solid; the pool bed and banks are. The plan reads the same oriented sockets as navigation.
-- **Arrival and sound:** [spawn survey](../../../public/games/strata-courts/world-native-spawn.js) ranks connected dry stands, checks the floor and standing capsule, then measures central, oblique and overhead sightlines. An uninhabitable page causes a deterministic [outward search](../../../public/games/strata-courts/district-native-job.js), not a change to the world. [Soundscape](../../../public/games/strata-courts/soundscape.js) traces six rays and blends short, hall and shaft stereo impulse responses; audio starts only on a user gesture.
+The seed sets signed plot boundaries and floor spacing. Within each plot the builder calculates the court axis, usable span, stair landings, arch spring lines and water levels in metres. Broad courts can carry a colonnaded oculus, while elongated courts support a roof with skylight slots or a stepped terrace. Five return flights join two underground floors, the pool court and three upper galleries. The exterior wall along each boundary has a single owner. [Metric generator](../../../public/games/strata-courts/court-world.js)
+
+The 32 m streaming pages index geometry in 4 m bins. A wall or vault crossing a bin retains its complete cross-section. The worker transfers local shape rows and per-bin ranges. The shader and walking capsule evaluate the same oriented arch, annulus, stair tread and water surface. [CPU intersections](../../../public/games/strata-courts/spatial-native.js) · [WebGPU intersections](../../../public/games/strata-courts/sdf-scene.wgsl)
+
+A dry gallery overlooks the court on arrival. Water and footfalls are synthesized after a player gesture. Water direction, distance and obstruction come from the resident geometry. Six acoustic rays control the stereo reverberation sends. Wet treads alter the footfall spectrum and leave five progressively drier steps. [Soundscape](../../../public/games/strata-courts/soundscape.js)
 
 ## Light transport and reconstruction
 
-Six *logical stages*, not six dispatches. Pass order, actual allocation sizes, internal resolution and the adapter's timing support are available in diagnostics. The [lighting kernels](../../../public/games/strata-courts/sdf-light.wgsl), [frame kernels](../../../public/games/strata-courts/sdf-frame.wgsl) and [compute scheduler](../../../public/games/strata-courts/sdf-gpu.js) have no raster fallback. The last compute dispatch writes a storage texture. Daylight enters through polygon-free vault openings: in the pool's three-level oculus chain both the shaft neck and the crown are groin shells with an axial cut, not flat rings. A long nave owns half an archivolt at each axial joint; two adjacent halves make one transverse frame rather than two rows of interior posts.
+Six *logical stages*, not six dispatches. Pass order, actual allocation sizes, internal resolution and the adapter's timing support are available in diagnostics. The [lighting kernels](../../../public/games/strata-courts/sdf-light.wgsl), [frame kernels](../../../public/games/strata-courts/sdf-frame.wgsl) and [compute scheduler](../../../public/games/strata-courts/sdf-gpu.js) have no raster fallback. The last compute dispatch writes a storage texture. Daylight enters through the oculus, open courts and vault slots. Band-limited grain modulates stone albedo, roughness and the shading normal. The water surface refracts towards the submerged bed, reflects the resident architecture and contributes caustics at its own elevation.
 
 | Stage | What it produces |
 | --- | --- |
@@ -34,7 +33,7 @@ A cache is an approximation to repeated diffuse transport, not proof of unlimite
 
 - `geometry`, `normals`, `cells`, `zebra`, `modules`, `solids`, `depth`, `weld`, `entry` isolate geometry; `coverage` distinguishes missing from loaded space; `traversal` (`inspect=steps` alias) shows ray traversal cost.
 - `direct`, `indirect`, `radiance-cache`, `raw-gi`, `variance` separate lighting estimation, storage and filtering. Dark regions in `raw-gi` are **not** necessarily dark after convergence. Diagnostic false colours are not used in gameplay.
-- `column-assembly` and `column-quadrants` show ownership and base/shaft/capital. The World panel checks the loaded face sockets, coupled bays, support and connectivity.
+- `column-assembly` and `column-quadrants` show ownership and base/shaft/capital. Metric page exports include the selected bin’s complete shape rows, collision clearance and streaming status.
 
 The [capture CLI](../../../scripts/games/strata-courts/strata-courts-capture.py) accepts a built site (`--site`) or a base URL and automatically adds `debug=1&capture=1&no-pointer-lock`. Install Playwright, a WebGPU-capable Chromium and Pillow for browser checks. `--chromium` chooses a local executable. Run from the repository root:
 
@@ -51,17 +50,15 @@ For batches use `--batch` with `{"schemaVersion":1,"scenarios":[{"name":"entry",
 
 **Headless is not desktop isolation.** Playwright events can be trusted browser events. The [entry](../../../public/games/strata-courts/app.js) skips native pointer lock for WebDriver, localhost, loopback, `file:` and `?no-pointer-lock`. All automation must additionally disable `Element.prototype.requestPointerLock` with a **context init script before navigation** and fail on an attempted lock. Never mask `navigator.webdriver`, hook the desktop mouse or test real lock on the host. Use a separate VM or Linux virtual display for real pointer-lock testing. Keyboard/drag and [shared input](../../../public/games/shared/navigation.js) still work.
 
-## Measured limits (RTX 3050 Ti Laptop, D3D12 581.29)
+## Measured performance
 
-**Native 1080p with full-resolution GI does not meet the 12 ms target.** At `sun-court` spawn with 27 resident pages, a 48 m primary limit and a slow pan (32 warm frames + 60 measured), GPU timestamp p50/p95 were **25.36/26.87 ms**. Primary was 1.77 ms, cache update 0.13 ms, direct 1.25 ms and full-resolution GI 17.50 ms (pass medians). The two G-buffers use 49,766,400 bytes total; the surface table uses 4,194,304 bytes, plus 524,288 bytes of cache work storage. The full-frame renderer owns 4,805,404 buffer bytes and 177,662,160 texture bytes, excluding the presentation target and driver overhead.
+Chrome used a 1920×1080 viewport at DPR 1 on the RTX 3050 Ti Laptop. The `sun-court` run crossed a page boundary over 23.62 m. The last 120 running frames averaged 60.04 submissions/s. The next 120 turning frames averaged 60.03/s. Their p95 submission intervals were 17.10 and 17.00 ms. Both phases used 1056×594 internal resolution.
 
-| Primary / GI | GPU p50 / p95 | Queue completion p50 / p95 |
-| --- | ---: | ---: |
-| 1920×1080 / 1920×1080 | 25.36 / 26.87 ms | 25.63 / 98.54 ms |
-| 1920×1080 / 960×540 | 13.24 / 13.96 ms | 13.32 / 14.12 ms |
-| 1612×907 / 806×454 | 9.50 / 10.35 ms | 9.77 / 10.65 ms |
+At a pinned 1920×1080 with half-resolution GI, the native benchmark recorded 51.31 ms GPU median and 52.43 ms p95 over 24 frames. Direct lighting and water transport were the largest cost. A separate Dawn test streamed 1,536 real pages over 8.19 km with 187,432,940 bytes of explicitly allocated buffers and textures throughout. Driver memory, the 4 GB hardware configuration and extended live-play pacing still require separate measurements. Cold browser shader compilation can take several seconds.
 
-Separately, the [guarded live test](../../../scripts/games/strata-courts/strata-courts-live-profile.py) held actual turn input at a 1920×1080 browser viewport. The last 120 completed frames averaged **60.03 submissions/s at 1459×820 internal resolution**, with a 17.0 ms p95 interval and an 11.4 ms p95 queue completion. This is the adaptive result, not a native 1080p claim. Longer runs, other seeds and mobile GPUs require their own measurements. In very dark interiors convergence is slow; sparse cache coverage can still produce local brightness variation in reflections. Checking many views is not a proof of artifact-free transport everywhere.
+```sh
+python -B scripts/games/strata-courts/strata-courts-live-profile.py <url> --run --seed sun-court
+```
 
 ## Build and verification
 
