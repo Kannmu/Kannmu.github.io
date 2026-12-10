@@ -28,8 +28,8 @@ const schema = { '@context':'https://schema.org', '@type':'VideoGame', name:page
   <Fragment set:html={seo(context)} /><Fragment set:html={ads(context)} />
   <link rel="alternate" type="application/json" href={new URL(site.game_catalog_path,site.url)} title="Kannmu Games" />
   <Fragment set:html={icons(context)} />
-  {page.game_id === 'infinite-castle' && <script is:inline type="module" src={`/js/site-sound.mjs?v=${site.asset_versions?.site_sound_js ?? ''}`}></script>}
   {runtime && page.game_versioned_imports && <Fragment set:html={importMap(context,{files:page.game_versioned_imports,fingerprint:runtime})} />}
+  {page.game_id === 'infinite-castle' && <script is:inline type="module" src={`/js/site-sound.mjs?v=${site.asset_versions?.site_sound_js ?? ''}`}></script>}
   <link rel="stylesheet" href={`${base}game.css${css ? `?v=${css}` : ''}`} />
   {page.game_id !== 'strata-courts' && <Fragment set:html={palette(context)} />}
   <script type="application/ld+json" set:html={JSON.stringify(schema).replaceAll('<','\\u003c')} />
