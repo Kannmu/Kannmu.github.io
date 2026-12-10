@@ -3,7 +3,7 @@
   --radar-fill: var(--kt-accent);
   --radar-fill: color-mix(in srgb, var(--radar-accent) 68%, var(--kt-text));
   display: grid;
-  gap: 1rem;
+  gap: 1.25rem;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -40,8 +40,10 @@
 }
 .ai-radar__metrics > div {
   min-width: 0;
-  padding: 8px;
+  padding: .45rem .65rem;
   border: 1px solid var(--kt-line);
+  border-block-start: 2px solid var(--radar-fill);
+  border-radius: 6px;
   background: var(--kt-panel);
 }
 .ai-radar__metrics dt, .ai-radar__quiet { color: var(--kt-muted); font-size: .85rem; }
@@ -162,9 +164,7 @@
 .ai-radar__controls label { flex: 1 1 9rem; min-width: 0; font-size: .86rem; }
 .ai-radar__controls label.ai-radar__search { flex-basis: 13rem; }
 .ai-radar__controls .kt-label { margin-block-end: .2rem; }
-.ai-radar__settings { flex: 1 1 100%; }
-.ai-radar__facets { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .5rem; }
-.ai-radar__controls .kt-field { min-width: 0; min-height: 40px; padding-block: .4rem; }
+.ai-radar__controls .kt-field { min-width: 0; min-height: 40px; padding-block: .4rem; background: var(--kt-panel); }
 .ai-radar__search-field { display: block; position: relative; }
 .ai-radar__search-field > svg { position: absolute; inset: 50% auto auto .62rem; transform: translateY(-50%); pointer-events: none; color: var(--kt-muted); }
 .ai-radar__search-field .kt-field { padding-inline-start: 2.1rem; }
@@ -182,15 +182,15 @@
   max-width: 10rem;
   padding: .25rem .5rem;
   border: 1px solid var(--kt-line);
-  border-radius: 2px;
+  border-radius: 5px;
   background: var(--kt-panel);
   font-size: .82rem;
 }
 
-.ai-radar__table-wrap { max-height: min(34rem, 68vh); border: 1px solid var(--kt-line); background: var(--kt-panel); }
+.ai-radar__table-wrap { max-height: min(34rem, 68vh); border: 1px solid var(--kt-line); border-radius: 7px; background: var(--kt-panel); }
 .ai-radar__table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .875rem; }
 .ai-radar__table :is(th, td) { min-width: 7rem; max-width: 22rem; overflow-wrap: anywhere; padding: .48rem .65rem; text-align: start; vertical-align: top; }
-.ai-radar__table thead th { position: sticky; z-index: 1; inset-block-start: 0; background: var(--bg-subtle, var(--kt-bg)); border-block-end: 1px solid var(--kt-line); }
+.ai-radar__table thead th { position: sticky; z-index: 1; inset-block-start: 0; background: var(--kt-tint); border-block-end: 1px solid var(--kt-line); }
 .ai-radar__table thead th:has(button) { padding: 0; }
 .ai-radar__sort {
   display: flex;

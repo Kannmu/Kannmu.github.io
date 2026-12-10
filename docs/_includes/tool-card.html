@@ -14,19 +14,10 @@
 {%- if include.section == 'games' -%}{%- assign card_prefix = 'game' -%}{%- endif -%}
 {%- assign external = false -%}
 {%- if tool.access contains '密钥' or en_copy.access == 'API key required' -%}{%- assign external = true -%}{%- endif -%}
-{%- assign cover = site.data.directory_covers[catalog_item_section][tool.id] -%}
-{% if include.variant == 'featured' %}
-  {%- assign cover_alt = cover.en -%}
-  {%- if use_zh -%}{%- assign cover_alt = cover.zh -%}{%- endif -%}
-  {%- assign cover_path = '/img/catalog/' | append: catalog_item_section | append: '/' | append: tool.id | append: '.webp' -%}
-  <a class="home-feature" href="{{ url | escape }}"{% if use_zh and include.locale != 'zh-CN' %} lang="zh-CN"{% endif %} aria-labelledby="home-feature-{{ card_prefix }}-{{ tool.id | escape }}">
-    {% if cover %}<img src="{{ cover_path | relative_url }}" alt="{{ cover_alt | escape }}" width="960" height="540"{% if include.priority_cover %} fetchpriority="high"{% else %} loading="lazy" decoding="async"{% endif %}>{% endif %}
-    <span class="home-feature__label"><span id="home-feature-{{ card_prefix }}-{{ tool.id | escape }}">{{ name | escape }}</span><span class="home-feature__dot" aria-hidden="true"></span></span>
-  </a>
-{% else %}
 <li class="toolbox-card" id="{{ card_prefix }}-{{ include.entry.id }}" data-tool-card{% if include.preview %} data-preview{% endif %} tabindex="-1"
   data-terms="{{ include.entry.id | escape }} {{ tool.id | escape }} {{ tool.tags | join: ' ' | escape }} {{ tool.name | escape }} {{ tool.description | escape }} {{ tool.category | escape }} {{ tool.access | escape }} {{ en_copy.name | escape }} {{ en_copy.description | escape }} {{ en_copy.purpose | escape }} {{ en_copy.access | escape }} {{ en_copy.zh.name | escape }} {{ en_copy.zh.description | escape }} {{ en_copy.zh.purpose | escape }} {{ en_copy.zh.access | escape }}"
   {% if use_zh and include.locale != 'zh-CN' %}lang="zh-CN"{% endif %}{% if external %} data-needs="external"{% endif %}>
+  {%- assign cover = site.data.directory_covers[catalog_item_section][tool.id] -%}
   {%- if cover -%}
     {%- assign cover_alt = cover.en -%}
     {%- if use_zh -%}{%- assign cover_alt = cover.zh -%}{%- endif -%}
@@ -53,4 +44,3 @@
   </div>
   {% endif %}
 </li>
-{% endif %}

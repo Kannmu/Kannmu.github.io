@@ -6,7 +6,7 @@ sitemap: false
 const local = ["./app/app.js","./app/assets/appearance-canvas.mjs","./app/assets/appearance-panel.mjs","./app/assets/appearance.mjs","./app/assets/art.mjs","./app/assets/commands.mjs","./app/assets/exchange.mjs","./app/assets/flatten.mjs","./app/assets/geometry.mjs","./app/assets/gestures.mjs","./app/assets/install-192.png","./app/assets/install-512.png","./app/assets/model.mjs","./app/assets/outline.mjs","./app/assets/panels.mjs","./app/assets/polybool-2.0.11.mjs","./app/assets/polybool-LICENSE.txt","./app/assets/render.mjs","./app/assets/shape-handles.mjs","./app/assets/ui.mjs","./app/style.css","./manifest.webmanifest","./manifest.zh.webmanifest"];
 const root = new URL('./', self.location.href);
 const prefix = `kannmu-offline:${root.pathname}:`;
-const name = `${prefix}83d2ff7d64c80593:{{ site.time | date: '%s' }}`;
+const name = `${prefix}24cf730c6807669a:{{ site.time | date: '%s' }}`;
 const shared = [
   '../shared/boot.js?v={{ site.asset_versions.tool_boot_js }}', '../shared/runtime.js', '../shared/copy-feedback.mjs', '../shared/webmcp.mjs',
   '../shared/tool.css?v={{ site.asset_versions.tool_css }}', '../shared/tool-header.css?v={{ site.asset_versions.tool_header_css }}',

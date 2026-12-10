@@ -6,29 +6,14 @@ sitemap: false
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  {% include site-theme.html %}
-  {% include site-palette.html %}
-  <link rel="stylesheet" href="{{ '/tools/shared/tool.css' | relative_url }}?v={{ site.asset_versions.tool_css }}">
-  {% include site-theme-runtime.html %}
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Recording credits | Spatial Soundfield</title>
   {% include ads.html %}
-  <style>
-    html,body { min-height:100%; margin:0; background:var(--bg-canvas,#f2f0eb); color:var(--text-primary,#1a1a1a); }
-    .credits { box-sizing:border-box; width:min(100% - 32px, 760px); margin:0 auto; padding:clamp(1.25rem,4vw,3rem) 0 4rem; }
-    .credits h1 { margin:0 0 1.5rem; padding-inline-start:.875rem; border-inline-start:3px solid var(--accent-primary,#e05a2b); font-size:clamp(1.25rem,3vw,1.75rem); font-weight:550; line-height:1.3; }
-    .credits h2 { margin:2rem 0 .75rem; padding-block-end:.5rem; border-block-end:1px solid var(--border-hairline,#d4d1c8); font-size:1rem; font-weight:600; }
-    .credits p,.credits li { max-width:72ch; font-size:.94rem; line-height:1.6; }
-    .credits li { margin-block:.45rem; }
-    .credits a { color:var(--accent-primary,#355a43); text-decoration-thickness:1px; text-underline-offset:.18em; }
-    .credits small { display:block; color:var(--text-secondary,#66645e); overflow-wrap:anywhere; font: .75rem/1.5 ui-monospace,monospace; }
-    .credits :focus-visible { outline:2px solid var(--accent-primary,#e05a2b); outline-offset:3px; }
-    .credits-back { display:inline-flex; align-items:center; min-height:40px; margin-block-end:1rem; padding-inline:.75rem; border:1px solid var(--border-hairline,#d4d1c8); background:var(--bg-surface,#f8f7f4); text-decoration:none; }
-  </style>
+  <style>body{font:1rem/1.5 system-ui,sans-serif;max-width:48rem;margin:2rem auto;padding:0 1rem}li{margin-block:.45rem}small{display:block;overflow-wrap:anywhere}</style>
 </head>
-<body class="kt credits-page">
-<main class="credits">
-  <a class="credits-back" href="../">← Spatial Soundfield / 空间声场</a>
+<body>
+<main>
   <h1>Recording credits <span lang="zh-Hans">录音来源</span></h1>
   <p>Only the files below are recordings. The five noise colors, binaural beats, musical layers and other unlisted textures or events are synthesized in your browser. A source may combine a recording with generated sounds.</p>
   <p lang="zh-Hans">只有以下文件是录音。五色噪声、双耳节拍、乐音，以及未列出的其他底声和事件由浏览器合成。同一个声源可将实录与合成声混合。</p>

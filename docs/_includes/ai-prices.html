@@ -17,7 +17,7 @@
 
   <div class="ap-provider-bar" role="group" aria-label="{{ ui.provider }}" data-ap-live hidden>
     {% for provider in data.providers %}
-    <button type="button" class="kt-button ap-provider" data-ap-provider="{{ provider.id }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
+    <button type="button" class="ap-provider" data-ap-provider="{{ provider.id }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
       <span class="ap-provider-icon" aria-hidden="true"><svg><use href="{{ sprite }}#{% case provider.id %}{% when 'gemini' %}sparkles{% when 'claude' %}activity{% else %}code{% endcase %}"></use></svg></span>
       <span><strong>{{ provider.name }}</strong><small>{{ provider.company }}</small></span>
     </button>
@@ -27,7 +27,7 @@
   <div class="ap-platforms" role="group" aria-label="{{ ui.channel }}" data-ap-live hidden>
     {% assign channels = 'web,ios' | split: ',' %}
     {% for channel in channels %}
-    <button type="button" class="kt-button ap-platform" data-ap-channel="{{ channel }}" aria-pressed="false">
+    <button type="button" class="ap-platform" data-ap-channel="{{ channel }}" aria-pressed="false">
       <svg aria-hidden="true"><use href="{{ sprite }}#{% if channel == 'web' %}globe{% else %}badge-dollar-sign{% endif %}"></use></svg>
       <span>{{ ui[channel] }}</span>
       <small></small>

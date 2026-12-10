@@ -1,20 +1,48 @@
 .kt-camera-prices {
-  /* Braun neutral system; market/status colors remain semantic below. */
-  --kt-bg: var(--bg-canvas, #f2f0eb);
-  --kt-panel: var(--bg-surface, #f8f7f4);
-  --kt-text: var(--text-primary, #1a1a1a);
-  --kt-muted: var(--text-secondary, #4f4d48);
-  --kt-line: var(--border-hairline, #d4d1c8);
-  --kt-accent: var(--accent-primary, #e05a2b);
-  --kt-tint: var(--accent-soft, #f6e4dc);
-  --cp-control: var(--border-control, #77736b);
-  --cp-hover: var(--accent-hover, #b94320);
-  --cp-chart: var(--accent-primary, #e05a2b);
-  --cp-range: var(--text-secondary, #4f4d48);
-  --cp-fill: rgba(224, 90, 43, .18);
-  --cp-warn: var(--status-olive-fg, #3e6b53);
-  --cp-warn-bg: var(--status-olive-bg, #e1e9e3);
-  --cp-off: var(--bg-subtle, #e4e1da);
+  --kt-bg: #f5f7f9;
+  --kt-line: #d9e0e4;
+  --kt-text: #172421;
+  --kt-muted: #53615e;
+  --kt-accent: #15664f;
+  --kt-tint: #e8f5ef;
+  --cp-chart: #16765c;
+  --cp-range: #638bb1;
+  --cp-fill: rgba(83, 135, 176, .23);
+  --cp-warn: #855314;
+  --cp-warn-bg: #fdf1d9;
+  --cp-off: #eef1f4;
+}
+:where(html[data-theme="dark"]) .kt-camera-prices {
+  --kt-bg: #121918;
+  --kt-panel: #1a2322;
+  --kt-line: #3c4b49;
+  --kt-text: #eef4f1;
+  --kt-muted: #bac7c2;
+  --kt-accent: #94debd;
+  --kt-tint: #203a32;
+  --cp-chart: #7de1b5;
+  --cp-range: #a5c8ef;
+  --cp-fill: rgba(139, 178, 210, .27);
+  --cp-warn: #f1c47e;
+  --cp-warn-bg: #392c18;
+  --cp-off: #293431;
+}
+@media (prefers-color-scheme: dark) {
+  :where(html:not([data-theme])) .kt-camera-prices {
+    --kt-bg: #121918;
+    --kt-panel: #1a2322;
+    --kt-line: #3c4b49;
+    --kt-text: #eef4f1;
+    --kt-muted: #bac7c2;
+    --kt-accent: #94debd;
+    --kt-tint: #203a32;
+    --cp-chart: #7de1b5;
+    --cp-range: #a5c8ef;
+    --cp-fill: rgba(139, 178, 210, .27);
+    --cp-warn: #f1c47e;
+    --cp-warn-bg: #392c18;
+    --cp-off: #293431;
+  }
 }
 .kt-camera-prices .kt-shell { width: min(100% - 40px, 1240px); }
 .kt-camera-prices .kt-main { padding-block: 30px 48px; }
@@ -116,22 +144,6 @@
 .cp-benchmark-table tbody th { min-width: 80px; }
 .cp-source-links { padding: 0; list-style: none; }
 .cp-methods { border-top: 1px solid var(--kt-line); padding-top: 16px; }
-
-/* Braun hardware treatment: thin rules, square tactile controls, no decorative chrome. */
-.kt-camera-prices :is(.cp-market, .cp-period) { border-radius: 2px; background: var(--bg-subtle, var(--kt-bg)); }
-.kt-camera-prices :is(.cp-market .kt-button, .cp-period .kt-button) { border-color: transparent; border-radius: 1px; }
-.kt-camera-prices :is(.cp-market, .cp-period) [aria-pressed="true"] { background: var(--accent-soft, var(--kt-tint)); color: var(--accent-primary, var(--kt-accent)); box-shadow: inset 0 -2px var(--accent-primary, var(--kt-accent)); }
-.kt-camera-prices :is(.kt-button, .kt-field) { border-radius: 2px; }
-.kt-camera-prices .kt-button { border-color: var(--cp-control); box-shadow: 0 1px 0 color-mix(in srgb, var(--text-primary) 14%, transparent); }
-.kt-camera-prices .kt-button:enabled:hover { border-color: var(--accent-hover, var(--cp-hover)); color: var(--accent-hover, var(--cp-hover)); }
-.kt-camera-prices .kt-field { border-color: var(--cp-control); background: var(--bg-canvas, var(--kt-bg)); }
-.kt-camera-prices :is(.cp-browser, .cp-detail) { border-radius: 2px; box-shadow: 0 1px 0 color-mix(in srgb, var(--text-primary) 10%, transparent); }
-.kt-camera-prices :is(.cp-model-photo, .cp-model-icon, .cp-state, .cp-result) { border-radius: 2px; }
-.kt-camera-prices .cp-model-option[aria-selected="true"] { box-shadow: inset 3px 0 var(--accent-primary, var(--kt-accent)); }
-.kt-camera-prices :is(.cp-model-meta, .cp-metrics dd, .cp-chart-note, .cp-provenance, .cp-popular, table) { font-variant-numeric: tabular-nums; }
-.kt-camera-prices :is(time, .cp-metrics dd, .cp-model-meta) { font-family: var(--font-mono, ui-monospace, SFMono-Regular, Consolas, monospace); }
-.kt-camera-prices :is(.cp-state[data-tone="fresh"], .cp-result[data-tone="below"], .cp-result[data-tone="within"]) { color: var(--status-olive-fg, var(--kt-accent)); background: var(--status-olive-bg, var(--kt-tint)); }
-.kt-camera-prices table thead th { background: var(--bg-subtle, var(--cp-off)); }
 @media (max-width: 1000px) {
   .cp-analysis { grid-template-columns: minmax(0, 1fr); }
   .cp-quote { border-left: 0; border-top: 1px solid var(--kt-line); }

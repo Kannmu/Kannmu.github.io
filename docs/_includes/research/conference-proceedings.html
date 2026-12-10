@@ -17,18 +17,15 @@
     <div><dt>{% if zh %}出版年份{% else %}Publication years{% endif %}</dt><dd>{{ proceedings.coverage.first_year }}–{{ proceedings.coverage.last_year }}</dd></div>
   </dl>
 
-  <details class="kt-settings research-settings" open>
-    <summary>{% if zh %}筛选{% else %}Filters{% endif %}</summary>
-    <form class="research-controls" data-proceedings-form aria-label="{% if zh %}筛选论文集{% else %}Filter proceedings{% endif %}" hidden>
-      <label>
-        <span class="kt-label">{% if zh %}搜索{% else %}Search{% endif %}</span>
-        <input class="kt-field" type="search" name="q" maxlength="120" enterkeyhint="search" autocomplete="off" placeholder="{% if zh %}如 NeurIPS、SIGCOMM{% else %}e.g. NeurIPS, SIGCOMM{% endif %}">
-      </label>
-      <label><span class="kt-label">{{ series_label }}</span><select class="kt-field" name="series"><option value="">{% if zh %}全部系列{% else %}All series{% endif %}</option></select></label>
-      <label><span class="kt-label">{{ year_label }}</span><select class="kt-field" name="year"><option value="">{% if zh %}全部年份{% else %}All years{% endif %}</option></select></label>
-      <label><span class="kt-label">{{ area_label }}</span><select class="kt-field" name="area"><option value="">{% if zh %}全部方向{% else %}All areas{% endif %}</option></select></label>
-    </form>
-  </details>
+  <form class="research-controls" data-proceedings-form aria-label="{% if zh %}筛选论文集{% else %}Filter proceedings{% endif %}" hidden>
+    <label>
+      <span class="kt-label">{% if zh %}搜索{% else %}Search{% endif %}</span>
+      <input class="kt-field" type="search" name="q" maxlength="120" enterkeyhint="search" autocomplete="off" placeholder="{% if zh %}如 NeurIPS、SIGCOMM{% else %}e.g. NeurIPS, SIGCOMM{% endif %}">
+    </label>
+    <label><span class="kt-label">{{ series_label }}</span><select class="kt-field" name="series"><option value="">{% if zh %}全部系列{% else %}All series{% endif %}</option></select></label>
+    <label><span class="kt-label">{{ year_label }}</span><select class="kt-field" name="year"><option value="">{% if zh %}全部年份{% else %}All years{% endif %}</option></select></label>
+    <label><span class="kt-label">{{ area_label }}</span><select class="kt-field" name="area"><option value="">{% if zh %}全部方向{% else %}All areas{% endif %}</option></select></label>
+  </form>
   <div class="kt-actions" data-proceedings-actions hidden>
     <button class="kt-button" type="button" data-reset>
       <svg aria-hidden="true"><use href="{{ site.tool_icon_path | relative_url }}#x"></use></svg>{% if zh %}清除筛选{% else %}Clear filters{% endif %}

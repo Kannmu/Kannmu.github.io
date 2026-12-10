@@ -10,28 +10,25 @@
 
 <section class="kt-panel" aria-labelledby="jt-heading" data-journal-trends data-snapshot-url="{{ '/tools/journal-output-trends/data.json' | relative_url }}">
   <h2 id="jt-heading">{% if jt_zh %}期刊对比{% else %}Compare journals{% endif %}</h2>
-  <details class="kt-settings research-settings" open>
-    <summary>{% if jt_zh %}筛选{% else %}Filters{% endif %}</summary>
-    <div data-jt-controls hidden>
-      <div class="research-controls">
-        <div>
-          <label class="kt-label" for="jt-search">{% if jt_zh %}刊名或 ISSN{% else %}Journal name or ISSN{% endif %}</label>
-          <input class="kt-field" id="jt-search" type="search" placeholder="{% if jt_zh %}例如：Cell、0028-0836{% else %}e.g. Cell, 0028-0836{% endif %}" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-controls="jt-journal-1 jt-journal-2 jt-journal-3">
-        </div>
-        {% for slot in (1..3) %}
-        <div>
-          <label class="kt-label" for="jt-journal-{{ slot }}">{% if jt_zh %}期刊 {{ slot }}{% else %}Journal {{ slot }}{% endif %}</label>
-          <select class="kt-field" id="jt-journal-{{ slot }}" data-jt-journal></select>
-        </div>
-        {% endfor %}
-        <div>
-          <label class="kt-label" for="jt-range">{% if jt_zh %}时间范围{% else %}Time range{% endif %}</label>
-          <select class="kt-field" id="jt-range"></select>
-        </div>
+  <div data-jt-controls hidden>
+    <div class="research-controls">
+      <div>
+        <label class="kt-label" for="jt-search">{% if jt_zh %}刊名或 ISSN{% else %}Journal name or ISSN{% endif %}</label>
+        <input class="kt-field" id="jt-search" type="search" placeholder="{% if jt_zh %}例如：Cell、0028-0836{% else %}e.g. Cell, 0028-0836{% endif %}" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-controls="jt-journal-1 jt-journal-2 jt-journal-3">
       </div>
-      <p class="research-fine" data-jt-status role="status" aria-live="polite" aria-atomic="true"></p>
+      {% for slot in (1..3) %}
+      <div>
+        <label class="kt-label" for="jt-journal-{{ slot }}">{% if jt_zh %}期刊 {{ slot }}{% else %}Journal {{ slot }}{% endif %}</label>
+        <select class="kt-field" id="jt-journal-{{ slot }}" data-jt-journal></select>
+      </div>
+      {% endfor %}
+      <div>
+        <label class="kt-label" for="jt-range">{% if jt_zh %}时间范围{% else %}Time range{% endif %}</label>
+        <select class="kt-field" id="jt-range"></select>
+      </div>
     </div>
-  </details>
+    <p class="research-fine" data-jt-status role="status" aria-live="polite" aria-atomic="true"></p>
+  </div>
   <p class="research-fine" data-jt-fallback role="status" hidden>{% if jt_zh %}暂时无法载入完整列表。下方是快照中的三刊预览。{% else %}The full list could not be loaded. The table shows the three-journal snapshot preview.{% endif %}</p>
   <div data-jt-chart aria-hidden="true" hidden></div>
   <div class="research-table-wrap" role="region" aria-labelledby="jt-table-caption" tabindex="0">

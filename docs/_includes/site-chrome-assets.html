@@ -1,9 +1,5 @@
 <link rel="stylesheet" href="{{ '/css/site-chrome.css' | relative_url }}?v={{ site.asset_versions.site_chrome_css }}">
 {% include locale-control-assets.html %}
 {% include site-theme-runtime.html %}
-{% assign shared_ui_modules = '/tools/shared/ui-sound.mjs,/tools/shared/ui-controls.mjs' | split: ',' %}
-{% include module-fingerprints.html files=shared_ui_modules fingerprint=site.asset_versions.tool_shared_js %}
-{% assign search_modules = '/tools/shared/dialog-events.mjs' | split: ',' %}
-{% include module-fingerprints.html files=search_modules fingerprint=site.asset_versions.site_search_js %}
 <script src="{{ '/js/site-search.js' | relative_url }}?v={{ site.asset_versions.site_search_js }}" type="module"></script>
 {% include site-webmcp.html %}

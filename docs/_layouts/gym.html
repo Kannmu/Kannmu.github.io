@@ -16,5 +16,5 @@
   {%- capture css_href -%}href="style.css?v={{ fingerprint }}"{%- endcapture -%}
   {%- assign html = html | replace: '<!-- gym-module-map -->', module_map | replace: 'href="style.css"', css_href -%}
 {%- endif -%}
-{%- capture site_assets %}{% unless page.no_ads %}{% include ads.html %}{% endunless %}{% include site-theme.html %}{% include site-palette.html %}<link rel="stylesheet" href="{{ '/tools/shared/tool.css' | relative_url }}?v={{ site.asset_versions.tool_css }}">{% include locale-control-assets.html %}<script type="module" src="{{ '/tools/shared/tool-shell-runtime.mjs' | relative_url }}?v={{ site.asset_versions.tool_shared_js }}"></script>{% include site-theme-runtime.html %}{% include site-locale.html %}</head>{% endcapture -%}
+{%- capture site_assets %}{% unless page.no_ads %}{% include ads.html %}{% endunless %}</head>{% endcapture -%}
 {{ html | replace: '</head>', site_assets }}

@@ -55,35 +55,3 @@
 @media(max-width:355px){.sky-focus-btn span{display:none;}.sky-session,.sky-rooms{gap:0;}}
 @media(max-height:460px) and (orientation:landscape){.sky-studio{height:85svh;min-height:240px;}.sky-caption{bottom:69px;}.sky-caption h2{font-size:31px;}.sky-panel{top:7px;bottom:65px;max-height:none;}}
 @media(prefers-reduced-motion:reduce){.sky-studio .sky-hud{transition:none;}}
-
-/* Braun instrument skin: preserve the full-screen light study and collapsible panel. */
-.kt-kannmu-skylight {
-  --kt-bg: #efede7;
-  --kt-panel: #f8f7f3;
-  --kt-text: #1a1a1a;
-  --kt-muted: #66645e;
-  --kt-line: #d4d1c8;
-  --kt-accent: #e05a2b;
-  --kt-tint: #e9e5dc;
-  font-variant-numeric: tabular-nums;
-}
-.kt-kannmu-skylight .sky-studio { border: 1px solid #2d312d; border-radius: 3px; }
-.kt-kannmu-skylight .sky-tools,
-.kt-kannmu-skylight .sky-rooms,
-.kt-kannmu-skylight .sky-session { border-radius: 3px; border-color: rgb(255 255 255 / .28); box-shadow: 0 2px 0 rgb(0 0 0 / .28); }
-.kt-kannmu-skylight .sky-studio :is(.sky-tools,.sky-session,.sky-rooms,.sky-panel header) button { border-radius: 2px; }
-.kt-kannmu-skylight .sky-studio :is(.sky-tools,.sky-session,.sky-rooms) button:active { transform: translateY(1px); }
-.kt-kannmu-skylight .sky-panel { border-radius: 3px; border-color: #d4d1c8; box-shadow: 0 3px 0 rgb(0 0 0 / .2), 0 12px 32px rgb(0 0 0 / .2); }
-.kt-kannmu-skylight .sky-panel :is(select, input[type=number]) { border-radius: 2px; }
-.kt-kannmu-skylight .sky-panel button { border-radius: 2px; }
-.kt-kannmu-skylight .sky-panel button:active { transform: translateY(1px); }
-.kt-kannmu-skylight .sky-progress { background: rgb(255 255 255 / .25); }
-@media (prefers-color-scheme: dark) {
-  .kt-kannmu-skylight { --kt-bg: #151617; --kt-panel: #1d1f21; --kt-text: #eae8e2; --kt-muted: #8d8b84; --kt-line: #2f3235; --kt-accent: #ea683b; --kt-tint: #101112; }
-  .kt-kannmu-skylight .sky-panel { color-scheme: dark; background: #1d1f21; color: #eae8e2; border-color: #2f3235; }
-  .kt-kannmu-skylight .sky-panel :is(select, input[type=number]) { background: #151617; color: #eae8e2; border-color: #686b6d; }
-}
-/* Explicit site theme selection also controls the settings surface. */
-:root:is([data-theme="light"], [data-theme="dark"]) .kt-kannmu-skylight { --kt-bg: var(--bg-canvas); --kt-panel: var(--bg-surface); --kt-text: var(--text-primary); --kt-muted: var(--text-muted); --kt-line: var(--border-hairline); --kt-accent: var(--accent-primary); --kt-tint: var(--bg-subtle); }
-:root[data-theme="dark"] .kt-kannmu-skylight .sky-panel { color-scheme: dark; background: var(--bg-surface); color: var(--text-primary); border-color: var(--border-hairline); }
-:root[data-theme="dark"] .kt-kannmu-skylight .sky-panel :is(select, input[type=number]) { background: var(--bg-canvas); color: var(--text-primary); border-color: var(--border-control); }

@@ -15,9 +15,8 @@
   {%- assign upl_views = 'play,deck' | split: ',' -%}
   {% for view in upl_views %}
   <section class="upl-workspace" id="upl-{{ view }}" data-upl-view="{{ view }}"{% if view == 'deck' %} hidden{% endif %}>
-    <details class="upl-control-drawer" open>
-      <summary><h2 id="upl-{{ view }}-options">{% if view == 'play' %}{{ c.game_setup | escape }}{% else %}{{ c.deck_setup | escape }}{% endif %}</h2></summary>
-      <form class="upl-options" data-upl-form="{{ view }}" aria-labelledby="upl-{{ view }}-options">
+    <form class="upl-options" data-upl-form="{{ view }}" aria-labelledby="upl-{{ view }}-options">
+      <h2 id="upl-{{ view }}-options">{% if view == 'play' %}{{ c.game_setup | escape }}{% else %}{{ c.deck_setup | escape }}{% endif %}</h2>
       {% if view == 'play' %}
       <div class="upl-option-row">
         <div>
@@ -65,8 +64,7 @@
       <button class="kt-button kt-button--primary upl-submit" type="submit" disabled>
         {% if view == 'play' %}{% include ui-icon.html name='arrow-left-right' %}{{ c.start | escape }}{% else %}{% include ui-icon.html name='images' %}{{ c.build | escape }}{% endif %}
       </button>
-      </form>
-    </details>
+    </form>
     {% if view == 'play' %}
       <div class="upl-stage" id="upl-stage" data-stage="ready">
         <div class="upl-private">

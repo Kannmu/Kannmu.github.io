@@ -40,8 +40,7 @@ function enhanceDirectory(toolbox, toc) {
         element: shelf, group, link: shelfLink, item: shelfLink.closest('li'),
         tocCount: shelfLink.querySelector('[data-count]'),
         cards: [...shelf.querySelectorAll('[data-tool-card]')].map((card) => {
-          const favoriteId = card.querySelector('[data-directory-favorite]')?.dataset.directoryFavorite;
-          const entry = { element: card, group, link: shelfLink, preview: card.hasAttribute('data-preview'), id: favoriteId };
+          const entry = { element: card, group, link: shelfLink, preview: card.hasAttribute('data-preview') };
           targets.set(card.id, entry);
           return entry;
         }),
@@ -55,7 +54,6 @@ function enhanceDirectory(toolbox, toc) {
   let activeLink = overview;
   let activeBranch = groups[0];
   let query = '';
-  let favoritesOnly = false;
   let editEntry = false;
   let composing = false;
   let inputFrame = 0;
@@ -69,13 +67,11 @@ function enhanceDirectory(toolbox, toc) {
   const favoriteList = favoritePanel.querySelector('[data-favorite-list]');
   const favoriteEmpty = favoritePanel.querySelector('[data-favorite-empty]');
   const favoriteCount = favoritePanel.querySelector('[data-favorite-count]');
-  const favoriteFilter = toolbox.querySelector('[data-favorites-only]');
   const favoriteEntries = new Map([...toolbox.querySelectorAll('[data-tool-card]')].map(card => {
     const button = card.querySelector('[data-directory-favorite]');
     const link = card.querySelector('.toolbox-open');
     const title = link?.querySelector('span:last-of-type')?.textContent.trim() || button?.dataset.directoryFavorite || '';
     return [button?.dataset.directoryFavorite, {
-      id: button?.dataset.directoryFavorite,
       button,
       title,
       href: link?.href,
@@ -126,7 +122,6 @@ function enhanceDirectory(toolbox, toc) {
       button.setAttribute('aria-label', `${saved ? button.dataset.labelRemove : button.dataset.labelAdd}: ${title}`);
     }
     renderFavoriteList();
-    if (favoritesOnly) render(query, false, true);
   }
   toolbox.addEventListener('click', event => {
     const button = event.target.closest('[data-directory-favorite]');
@@ -139,7 +134,10 @@ function enhanceDirectory(toolbox, toc) {
     const remove = event.target.closest('[data-favorite-remove]');
     if (remove && favoriteList.contains(remove)) {
       event.preventDefault();
+      const index = [...favoriteList.querySelectorAll('[data-favorite-remove]')].indexOf(remove);
       favoriteStore.toggleId(remove.dataset.favoriteRemove);
+      const remaining = favoriteList.querySelectorAll('[data-favorite-remove]');
+      (remaining[Math.min(index, remaining.length - 1)] || input).focus();
     }
   });
   favoriteStore.subscribe(syncFavorites);
@@ -147,13 +145,8 @@ function enhanceDirectory(toolbox, toc) {
   favoritePanel.inert = false;
   favoritePanel.removeAttribute('aria-hidden');
   for (const entry of favoriteEntries.values()) entry.button.hidden = false;
-  favoriteFilter.addEventListener('change', () => {
-    favoritesOnly = favoriteFilter.checked;
-    render(query, false, true);
-  });
   const restoreFocus = (previous) => {
-    const destination = favoritesOnly ? favoriteFilter : input;
-    if (previous !== destination && toolbox.contains(previous) && previous.closest('[hidden]')) destination.focus({ preventScroll: true });
+    if (previous !== input && toolbox.contains(previous) && previous.closest('[hidden]')) input.focus({ preventScroll: true });
   };
 
   function syncBranches() {
@@ -210,8 +203,7 @@ function enhanceDirectory(toolbox, toc) {
           entry.words ??= directoryTerms(`${group.element.dataset.categoryTerms} ${shelf.element.dataset.categoryTerms} ${entry.element.dataset.terms}`);
           matches = matchesDirectoryTerms(entry.words, terms);
         }
-        if (matches && favoritesOnly && !favoriteStore.has(section, entry.id)) matches = false;
-        const show = matches && (query || favoritesOnly || group.expanded || entry.preview);
+        const show = matches && (query || group.expanded || entry.preview);
         hidden(entry.element, !show);
         if (matches) count++;
         if (show) showing++;
@@ -233,7 +225,7 @@ function enhanceDirectory(toolbox, toc) {
     text(group.count, groupCount);
     text(group.tocCount, groupCount);
     if (group.button) {
-      hidden(group.button, Boolean(query || favoritesOnly));
+      hidden(group.button, Boolean(query));
       expanded(group.button, group.expanded);
       text(group.label, group.expanded ? toolbox.dataset.lessLabel
         : toolbox.dataset.moreLabel.replace('{count}', group.button.dataset.more));
@@ -241,9 +233,9 @@ function enhanceDirectory(toolbox, toc) {
     return groupCount;
   }
 
-  function render(nextQuery, announce = true, force = false) {
+  function render(nextQuery, announce = true) {
     clear.disabled = !input.value;
-    if (nextQuery === query && !force) return;
+    if (nextQuery === query) return;
     const focused = document.activeElement;
     query = nextQuery;
     const terms = directoryTerms(query);
@@ -251,15 +243,9 @@ function enhanceDirectory(toolbox, toc) {
     visibleGroups = groups.filter(({ element }) => !element.hidden);
     const noMatches = matchedTotal === 0;
     hidden(empty, !noMatches);
-    if (anchor?.element.closest('[hidden]')) anchor = null;
-    const filtering = Boolean(query || favoritesOnly);
-    const label = !filtering ? totalLabel : noMatches
-      ? favoritesOnly && !query ? toolbox.dataset.favoritesEmptyLabel : toolbox.dataset.emptyLabel
-      : matchedTotal === 1 ? toolbox.dataset.singleLabel : toolbox.dataset.resultsLabel.replace('{count}', matchedTotal);
-    const overviewLabel = query ? toolbox.dataset.matchesLabel : favoritesOnly
-      ? toolbox.dataset.favoritesLabel.replace('{count}', matchedTotal)
-      : toolbox.dataset.overviewLabel;
-    text(overviewText, overviewLabel);
+    const label = !query ? totalLabel : noMatches ? toolbox.dataset.emptyLabel : matchedTotal === 1
+      ? toolbox.dataset.singleLabel : toolbox.dataset.resultsLabel.replace('{count}', matchedTotal);
+    text(overviewText, query ? toolbox.dataset.matchesLabel : toolbox.dataset.overviewLabel);
     text(overviewCount, matchedTotal);
     clearTimeout(announceTimer);
     if (announce) announceTimer = setTimeout(() => text(status, label), 180);
@@ -423,7 +409,7 @@ function enhanceDirectory(toolbox, toc) {
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !composing && !event.isComposing && input.value) {
       event.preventDefault();
-      clearSearch();
+      reset();
     }
   });
   form.addEventListener('submit', (event) => {
@@ -431,20 +417,12 @@ function enhanceDirectory(toolbox, toc) {
     if (!composing) updateQuery();
     editEntry = false;
   });
-  function clearSearch() {
+  function reset() {
     input.value = '';
     input.focus();
     updateQuery();
   }
-  function reset() {
-    input.value = '';
-    favoritesOnly = false;
-    favoriteFilter.checked = false;
-    input.focus();
-    if (query) updateQuery();
-    else render('', false, true);
-  }
-  clear.addEventListener('click', clearSearch);
+  clear.addEventListener('click', reset);
   toolbox.querySelector('[data-reset]').addEventListener('click', reset);
   window.addEventListener('popstate', () => readURL());
   window.addEventListener('hashchange', () => { if (visitedURL.href !== location.href) readURL(); });

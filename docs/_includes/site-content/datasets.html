@@ -5,42 +5,30 @@
   {%- assign directory = '/zh/tools/' -%}
 {%- endif -%}
 {%- assign datasets = site.data.tools.tools | where_exp: 'entry', 'entry.machine.data != nil' -%}
-<div class="shell dataset-index">
-  <header class="dataset-intro" id="sp-tools-index">
-    <div class="dataset-intro__copy">
-      <p class="dataset-overline">{% if zh %}公开数据{% else %}PUBLIC DATA{% endif %} <span aria-hidden="true">/</span> {% if zh %}下载目录{% else %}DOWNLOAD INDEX{% endif %}</p>
-      <h1>{% if zh %}公开数据下载{% else %}Public datasets{% endif %}</h1>
-      <p>{% if zh %}涵无工具发布的机器可读数据集。数据文件和使用背景均归属到对应工具。{% else %}Machine-readable data published by Kannmu tools, with each snapshot and its context linked to the owning tool.{% endif %}</p>
+<div class="shell toolbox">
+  <header class="toolbox-heading" id="sp-tools-index">
+    <div>
+      <h1>{% include ui-icon.html name='download' %}{% if zh %}公开数据下载{% else %}Public Datasets{% endif %}</h1>
     </div>
-    <div class="dataset-total" aria-label="{% if zh %}数据集数量{% else %}Number of datasets{% endif %}">
-      <span>{% if zh %}数据集{% else %}DATASETS{% endif %}</span>
-      <strong>{{ datasets.size }}</strong>
-      <a href="{{ directory | relative_url }}">{% if zh %}全部工具{% else %}All tools{% endif %} <span aria-hidden="true">↗</span></a>
-    </div>
+    <dl class="toolbox-summary"><div><dt>{% if zh %}数据集{% else %}Datasets{% endif %}</dt><dd>{{ datasets.size }}</dd></div></dl>
   </header>
-
-  <nav class="dataset-index-nav" aria-label="{% if zh %}数据分组{% else %}Dataset groups{% endif %}">
-    {% for group in site.data.tools.groups -%}
-      {%- assign entries = datasets | where: 'group', group.id -%}
-      {%- if entries.size > 0 -%}
-        <a href="#dataset-group-{{ group.id | escape }}"><span>{% if zh %}{{ group.name | escape }}{% else %}{{ group.en | escape }}{% endif %}</span><span class="dataset-index-nav__count">{{ entries.size }}</span></a>
-      {%- endif -%}
-    {%- endfor %}
-    <a class="dataset-index-nav__catalog" href="{{ site.tool_catalog_path | relative_url }}">{% if zh %}目录 JSON{% else %}Catalog JSON{% endif %} <span aria-hidden="true">↗</span></a>
+  <nav class="toolbox-bar" aria-label="{% if zh %}数据目录{% else %}Dataset navigation{% endif %}">
+    <div class="toolbox-filters">
+      <a class="toolbox-filter" href="{{ directory | relative_url }}">{% include ui-icon.html name='layout-grid' %}{% if zh %}全部工具{% else %}All tools{% endif %}</a>
+      <a class="toolbox-filter" href="{{ site.tool_catalog_path | relative_url }}">{% include ui-icon.html name='code' %}{% if zh %}目录（JSON）{% else %}Catalog JSON{% endif %}</a>
+    </div>
   </nav>
 
   {% for group in site.data.tools.groups -%}
     {%- assign entries = datasets | where: 'group', group.id -%}
     {%- if entries.size == 0 -%}{%- continue -%}{%- endif -%}
-    <section class="dataset-group" aria-labelledby="dataset-group-{{ group.id }}">
-      <header class="dataset-group__head">
-        <div class="dataset-group__title">
-          <span class="dataset-group__mark" aria-hidden="true">{% if group.id == 'research' %}R{% elsif group.id == 'data' %}A{% elsif group.id == 'developer' %}D{% elsif group.id == 'life' %}L{% else %}T{% endif %}</span>
-          <h2 id="dataset-group-{{ group.id }}">{% if zh %}{{ group.name | escape }}{% else %}{{ group.en | escape }}{% endif %}</h2>
-        </div>
-        <span class="dataset-group__count">{{ entries.size }} {% if zh %}项{% else %}{% if entries.size == 1 %}dataset{% else %}datasets{% endif %}{% endif %}</span>
+    <section class="toolbox-group" aria-labelledby="dataset-group-{{ group.id }}">
+      <header class="toolbox-group-head">
+        {% include ui-icon.html name=group.icon %}
+        <h2 id="dataset-group-{{ group.id }}">{% if zh %}{{ group.name | escape }}{% else %}{{ group.en | escape }}{% endif %}</h2>
+        <span>{{ entries.size }}</span>
       </header>
-      <ul class="dataset-grid" role="list">
+      <ul class="toolbox-grid" role="list">
         {% for tool in entries -%}
           {%- capture tool_url -%}{% include tool-path.html tool=tool lang=page.lang %}{%- endcapture -%}
           {%- capture data_base -%}{% include tool-path.html tool=tool lang='en' %}{%- endcapture -%}
@@ -50,18 +38,17 @@
             {%- assign description = catalog_item_copy.zh.description | default: tool.description -%}
           {%- else -%}
             {%- assign name = catalog_item_copy.name | default: tool.name -%}
-            {%- assign description = tool.machine.summary | default: tool.description -%}
+            {%- assign description = tool.machine.summary -%}
           {%- endif -%}
-          <li class="dataset-card" id="dataset-{{ tool.id }}">
-            <div class="dataset-card__meta"><span>{% if zh %}公开数据集{% else %}PUBLIC DATASET{% endif %}</span><code>{{ tool.id | escape }}</code></div>
-            <h3><a href="{{ tool_url | relative_url | escape }}">{{ name | escape }} <span aria-hidden="true">↗</span></a></h3>
+          <li class="toolbox-card" id="dataset-{{ tool.id }}" data-dataset-id="{{ tool.id }}">
+            <h3><a class="toolbox-open" href="{{ tool_url | relative_url | escape }}">{{ name | escape }}{% include ui-icon.html name='arrow-up-right' %}</a></h3>
             <p>{{ description | escape }}</p>
-            <ul class="dataset-formats" aria-label="{{ name | escape }} {% if zh %}下载格式{% else %}download formats{% endif %}">
-              {% if tool.machine.overview %}<li><a href="{{ data_base | append: tool.machine.overview | relative_url | escape }}"><span>{% if zh %}摘要{% else %}Summary{% endif %}</span><span>JSON</span></a></li>{% endif %}
-              <li><a href="{{ data_base | append: tool.machine.data | relative_url | escape }}"><span>{% if zh %}完整数据{% else %}Full data{% endif %}</span><span>JSON</span></a></li>
-              {% if tool.machine.csv %}<li><a href="{{ data_base | append: tool.machine.csv | relative_url | escape }}" download><span>{% if zh %}表格{% else %}Spreadsheet{% endif %}</span><span>CSV</span></a></li>{% endif %}
-              {% if tool.machine.context %}<li><a href="{{ data_base | append: tool.machine.context | relative_url | escape }}"><span>{% if zh %}引用指南{% else %}Citation guide{% endif %}</span><span>TXT</span></a></li>{% endif %}
-            </ul>
+            <div class="toolbox-card-foot toolbox-downloads">
+              {% if tool.machine.overview %}<a class="toolbox-note" href="{{ data_base | append: tool.machine.overview | relative_url | escape }}" aria-label="{{ name | escape }}: {% if zh %}数据摘要{% else %}Data summary{% endif %}">{% include ui-icon.html name='list-tree' %}{% if zh %}摘要{% else %}Summary{% endif %}</a>{% endif %}
+              <a class="toolbox-note" href="{{ data_base | append: tool.machine.data | relative_url | escape }}" aria-label="{{ name | escape }}: {% if zh %}完整 JSON{% else %}Full JSON{% endif %}">{% include ui-icon.html name='code' %}JSON</a>
+              {% if tool.machine.csv %}<a class="toolbox-note" href="{{ data_base | append: tool.machine.csv | relative_url | escape }}" aria-label="{{ name | escape }} · CSV" download>{% include ui-icon.html name='download' %}CSV</a>{% endif %}
+              {% if tool.machine.context %}<a class="toolbox-note" href="{{ data_base | append: tool.machine.context | relative_url | escape }}" aria-label="{{ name | escape }} · {% if zh %}引用指南{% else %}Citation guide{% endif %}">{% include ui-icon.html name='book-open' %}{% if zh %}引用指南{% else %}Citation guide{% endif %}</a>{% endif %}
+            </div>
           </li>
         {% endfor -%}
       </ul>

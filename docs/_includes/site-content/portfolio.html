@@ -6,19 +6,11 @@
 {%- assign portfolio_lang = 'en' -%}
 {%- if page.lang == 'zh-CN' -%}{%- assign portfolio_lang = 'zh' -%}{%- endif -%}
 {%- capture photo_label -%}{% if portfolio_lang == 'zh' %}摄影作品{% else %}Photograph{% endif %}{%- endcapture -%}
-{%- assign photo_years = photos | map: 'year' | compact | uniq | sort -%}
-{%- assign photo_year_first = photo_years | first -%}
-{%- assign photo_year_last = photo_years | last -%}
 
 <div class="pf-page" data-media-origin="{{ media_origin | escape }}">
   <header class="pf-mast">
     <h1>{% if portfolio_lang == 'zh' %}摄影{% else %}Photography{% endif %}</h1>
     <p>{% if portfolio_lang == 'zh' %}范林涵 摄{% else %}Photographs by Linhan Fan{% endif %}</p>
-    <dl class="pf-mast__specs" aria-label="{% if portfolio_lang == 'zh' %}图库规格{% else %}Gallery specifications{% endif %}">
-      <div><dt>{% if portfolio_lang == 'zh' %}范围{% else %}Range{% endif %}</dt><dd>{{ photo_year_first }}–{{ photo_year_last }}</dd></div>
-      <div><dt>{% if portfolio_lang == 'zh' %}清单{% else %}Catalog{% endif %}</dt><dd>{{ photos.size }} {% if portfolio_lang == 'zh' %}张{% else %}frames{% endif %}</dd></div>
-      <div><dt>{% if portfolio_lang == 'zh' %}查看{% else %}View{% endif %}</dt><dd>{% if portfolio_lang == 'zh' %}缩略图 / 原图{% else %}Thumbs / full{% endif %}</dd></div>
-    </dl>
   </header>
 
   {% if featured %}
@@ -37,10 +29,7 @@
 
   <section class="pf-collection" id="sp-pf-photography" aria-labelledby="pf-collection-title">
     <header class="pf-collection__head">
-      <div>
-        <p class="pf-collection__code">{% if portfolio_lang == 'zh' %}01 / 视觉档案{% else %}01 / Visual archive{% endif %}</p>
-        <h2 id="pf-collection-title">{% if portfolio_lang == 'zh' %}图库{% else %}Gallery{% endif %}</h2>
-      </div>
+      <h2 id="pf-collection-title">{% if portfolio_lang == 'zh' %}图库{% else %}Gallery{% endif %}</h2>
       <div class="pf-collection__tools">
         <p class="pf-count" role="status"><strong data-pf-count>{{ photos.size }}</strong> {% if portfolio_lang == 'zh' %}张照片{% else %}photos{% endif %}</p>
         <label class="pf-filter" data-pf-filter hidden>

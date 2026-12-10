@@ -23,11 +23,6 @@
         <span><b>{{ all_posts.size }}</b> {% if archive_zh %}篇文章{% elsif all_posts.size == 1 %}article{% else %}articles{% endif %}</span>
         {% if year_groups.size > 1 %}<span>{{ year_groups.last.name }}–{{ year_groups.first.name }}</span>{% endif %}
       </p>
-      <dl class="ar-mast__specs" aria-label="{% if archive_zh %}归档规格{% else %}Archive specifications{% endif %}">
-        <div><dt>{% if archive_zh %}排序{% else %}Order{% endif %}</dt><dd>{% if archive_zh %}按年份倒序{% else %}Newest year first{% endif %}</dd></div>
-        <div><dt>{% if archive_zh %}索引{% else %}Index{% endif %}</dt><dd>{% if archive_zh %}主题与搜索{% else %}Topics + search{% endif %}</dd></div>
-        <div><dt>{% if archive_zh %}语言{% else %}Languages{% endif %}</dt><dd>EN / 中文</dd></div>
-      </dl>
       {% if site.RSS %}
       {% assign archive_feed = site.data.feeds[page.lang] %}
       <a class="sp-link ar-feed" href="{{ archive_feed.preview | relative_url }}">{% include ui-icon.html name='rss' %}{% if archive_zh %}RSS 订阅{% else %}RSS feed{% endif %}</a>
@@ -97,9 +92,8 @@
          data-sp-floor="0{{ forloop.index | plus: 1 }}" aria-labelledby="arc-year-{{ group.name }}" data-arc-station="{{ group.name }}" tabindex="-1">
   <div class="sp-layer" data-sp-lay="year">
     <header class="sp-panel ar-yhead">
-      <p class="ar-yhead__kicker">{% if archive_zh %}索引章节{% else %}Index chapter{% endif %}</p>
       <h2 class="ar-yhead__num" id="arc-year-{{ group.name }}">{{ group.name }}</h2>
-      <p class="ar-yhead__meta" data-arc-year-label><b>{{ group.items.size }}</b> {% if archive_zh %}篇文章{% elsif group.items.size == 1 %}article{% else %}articles{% endif %}</p>
+      <p class="ar-yhead__meta" data-arc-year-label>{{ group.items.size }} {% if archive_zh %}篇文章{% elsif group.items.size == 1 %}article{% else %}articles{% endif %}</p>
     </header>
     <ul class="sp-panel ar-postcol" role="list">
       {%- for post in group.items -%}
@@ -111,8 +105,7 @@
         {%- if display_note.lang == 'en' and display_note.translation_key -%}
           {%- assign edition_url = edition_url | append: '?lang=en' -%}
         {%- endif -%}
-        {%- assign row_language = display_note.lang | default: post.lang | default: 'zh-CN' -%}
-        {%- if row_language == 'en' -%}{%- assign row_language_label = 'EN' -%}{%- else -%}{%- assign row_language_label = '中文' -%}{%- endif -%}
+        {%- assign note_blurb = display_note.description | default: display_note.subtitle | strip_html -%}
         {%- capture row_keys -%}{%- include site-content/article-topic-keys.html tags=post.tags -%}{%- endcapture -%}
         {%- assign row_topics = row_keys | split: '|' | uniq -%}
         {%- capture topic_query -%}{%- include site-content/article-topic-search.html tags=post.tags -%}{%- endcapture -%}
@@ -128,20 +121,20 @@
             <time datetime="{{ post.date | date: '%Y-%m-%d' }}">{% include site-content/article-date.html date=post.date short=true %}</time>
             <span class="ar-row__body">
               <span class="ar-row__title" id="ar-title-{{ archive_position }}" lang="{{ display_note.lang | escape }}">{{ display_note.title | escape }}</span>
+              {% if note_blurb != '' %}<span class="ar-row__sub" lang="{{ display_note.lang | escape }}">{{ note_blurb | escape }}</span>{% endif %}
+              {% if row_topics.size > 0 or edition_label != '' %}
+              <span class="ar-row__meta">
+                {%- if row_topics.size > 0 -%}
+                  <span class="ar-row__tags">
+                    {%- for topic in row_topics -%}
+                      {% include site-content/article-topic-label.html topic=topic lang=archive_lang %}{% unless forloop.last %}, {% endunless %}
+                    {%- endfor -%}
+                  </span>
+                {%- endif -%}
+                {%- if edition_label != '' -%}<span class="ar-row__rt" id="ar-edition-{{ archive_position }}">{{ edition_label }}</span>{%- endif -%}
+              </span>
+              {% endif %}
             </span>
-            {% if row_topics.size > 0 or edition_label != '' or row_language_label != '' %}
-            <span class="ar-row__meta">
-              <span class="ar-row__lang" lang="{{ row_language | escape }}">{{ row_language_label }}</span>
-              {%- if row_topics.size > 0 -%}
-                <span class="ar-row__tags">
-                  {%- for topic in row_topics -%}
-                    {% include site-content/article-topic-label.html topic=topic lang=archive_lang %}{% unless forloop.last %}, {% endunless %}
-                  {%- endfor -%}
-                </span>
-              {%- endif -%}
-              {%- if edition_label != '' -%}<span class="ar-row__rt" id="ar-edition-{{ archive_position }}">{{ edition_label }}</span>{%- endif -%}
-            </span>
-            {% else %}<span class="ar-row__meta" aria-hidden="true"></span>{% endif %}
             <span class="ar-row__go" aria-hidden="true">↗</span>
           </a>
         </li>
