@@ -9,6 +9,7 @@ import { NativeLand } from '../../../docs/games/strata-courts/spatial-native.js'
 import { sampleSoundscape } from '../../../docs/games/strata-courts/soundscape.js';
 import { walkGraph,faceLane } from '../../../docs/games/strata-courts/walk-graph.js';
 import { selectSpawn } from '../../../docs/games/strata-courts/world-native-spawn.js';
+import { stepSpacing } from '../../../docs/games/strata-courts/walking.js';
 
 test('opposite ledges meeting at one point are separate routes and separate spawn candidates',()=>{
   const states=new Array(512), make=(mask,...parts)=>{
@@ -80,4 +81,13 @@ test('six native acoustic rays separate stacked indoor bays from a tall open sha
   assert.ok(!('wind' in quiet) && !('wind' in outside));
   assert.ok(outside.openness>quiet.openness && outside.decay>quiet.decay);
   assert.ok(outside.decay<=2.5);
+});
+
+test('measured gait spacing removes rapid tapping without slowing movement',()=>{
+  const walk=stepSpacing(false,false),run=stepSpacing(true,false),crouch=stepSpacing(false,true);
+  assert.ok(walk>1.2&&walk<1.35,`walk stride ${walk} m`);
+  assert.ok(run>walk&&run<1.5,`run stride ${run} m`);
+  assert.ok(crouch<walk&&crouch>.85,`crouch stride ${crouch} m`);
+  assert.ok(2.6/walk<2.2,'walking footfall rate stays below 2.2 Hz');
+  assert.ok(3.9/run<2.9,'running remains deliberate, not a rapid rattle');
 });
