@@ -24,7 +24,8 @@ ASSETS = {
     'locale_control_css': 'css/locale-control.css',
     'site_js': 'js/site.js',
     'site_chrome_js': 'js/site-chrome.js',
-    'site_search_js': ('js/site-search.js', 'js/article-search.mjs', 'tools/shared/ui-controls.mjs', 'tools/shared/ui-sound.mjs'),
+    'site_search_js': ('js/site-search.js', 'js/article-search.mjs', 'tools/shared/ui-controls.mjs',
+                       'tools/shared/ui-sound.mjs', 'tools/shared/dialog-events.mjs'),
     'site_webmcp_js': 'js/site-webmcp.js',
     'fetch_json_js': FETCH_JSON,
     # js/site-locale.js is a Liquid wrapper; it serves this include verbatim.

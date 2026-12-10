@@ -10,7 +10,23 @@ async function mountShell(){
  shell.search=new URL(import.meta.url).search; // Fetch the DOM for the same published module graph.
  const response=await fetch(shell);if(!response.ok)throw Error(`HTTP ${response.status}`);
  const source=new DOMParser().parseFromString(await response.text(),'text/html');
- for(const id of ['atelier','inspector']){const node=source.getElementById(id);if(!node)throw Error('Missing shared page structure');const copy=document.importNode(node,true);if(id==='atelier'&&document.documentElement.lang.startsWith('zh'))copy.querySelector('#themeToggle')?.remove();document.body.append(copy);}
+ for (const id of ['atelier','inspector']) {
+   const node = source.getElementById(id);
+   if (!node) throw Error('Missing shared page structure');
+   const copy = document.importNode(node, true);
+   if (id === 'atelier') {
+     // Move the already-bound shell controls into the shared toolbar.
+     for (const controlId of ['siteSoundToggle', 'themeToggle']) {
+       const control = $(controlId);
+       const slot = copy.querySelector(`#${controlId}`);
+       if (control && slot) {
+         control.className = slot.className;
+         slot.replaceWith(control);
+       }
+     }
+   }
+   document.body.append(copy);
+ }
 }
 function showError(message){let output=$('problem');if(!output){output=document.createElement('p');output.id='problem';output.setAttribute('role','alert');document.body.append(output);}output.textContent=message;output.hidden=!message;}
 const params=new URLSearchParams(location.search);

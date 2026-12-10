@@ -1,5 +1,6 @@
 import { bindMechanicalClickSounds, bindSoundToggles } from '../tools/shared/ui-sound.mjs';
 import { isEditableTarget, moveFocus } from '../tools/shared/ui-controls.mjs';
+import { bindDialogDismiss } from '../tools/shared/dialog-events.mjs';
 
 bindSoundToggles();
 bindMechanicalClickSounds();
@@ -182,7 +183,7 @@ function setupSearch(dialog) {
   retry.addEventListener('click', () => { input.focus(); updateResults({ retrying: true }); });
   openButton?.addEventListener('click', () => openSearch(openButton));
   if (openButton) openButton.hidden = false;
-  dialog.addEventListener('cancel', (event) => { if (composing) event.preventDefault(); });
+  bindDialogDismiss(dialog, () => { if (!composing) dialog.close(); });
   dialog.addEventListener('keydown', (event) => {
     if (event.isComposing || composing) return;
     if (event.key === 'ArrowDown') {

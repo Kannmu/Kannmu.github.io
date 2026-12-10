@@ -6,6 +6,7 @@ import csv
 import datetime as dt
 import json
 import re
+import runpy
 import subprocess
 import sys
 from functools import lru_cache
@@ -731,24 +732,22 @@ def check_versioned_assets():
         doc = document(ORIGIN + route)
         require(doc and doc.early_locale and doc.site_language_links == 1,
                 f'Missing pre-render language switch runtime on {route}')
-    journals = ('/tools/oa-journal-finder/app.mjs', '/tools/journal-apc-compare/app.mjs',
-                '/tools/shared/journal-identity.mjs', '/tools/shared/research-pager.mjs')
-    groups = {path: journals for path in journals[:2]}
-    groups['/js/site-search.js'] = (
-        '/js/site-search.js', '/js/article-search.mjs', '/tools/shared/ui-controls.mjs', '/tools/shared/ui-sound.mjs')
-    for path in ('/tools/camera-prices/app.js', '/tools/reading-friction/app.mjs', '/tools/seu-charging/app.mjs'):
-        groups[path] = (path, '/tools/shared/copy-feedback.mjs')
-    groups['/tools/camera-prices/app.js'] += ('/tools/shared/csv-export.mjs', '/js/fetch-json.mjs')
-    groups['/tools/livecrop/app.mjs'] = (
-        '/tools/livecrop/app.mjs', '/tools/shared/file-intake.mjs', '/tools/shared/sha256.mjs')
-    for slug, core in (('china-holiday-planner', 'core.mjs'), ('china-photo-light', 'light.mjs')):
-        entry = f'/tools/{slug}/app.mjs'
-        groups[entry] = (entry, f'/tools/{slug}/{core}', '/tools/shared/civil-date.mjs')
-    groups['/tools/kannmu-culling/app.mjs'] = (
-        '/tools/kannmu-culling/app.mjs', '/tools/kannmu-culling/rank.mjs', '/tools/shared/marquee-selection.mjs',
-        '/tools/shared/csv-export.mjs', '/tools/shared/file-intake.mjs', '/tools/shared/sha256.mjs')
+    # Hash the published bytes independently, using the build's dependency order.
+    manifest = runpy.run_path(str(Path(__file__).with_name('asset-versions.py')))['ASSETS']
+    grouped_entries = {
+        '/js/site-search.js': 'site_search_js',
+        '/tools/oa-journal-finder/app.mjs': 'journal_research_runtime',
+        '/tools/journal-apc-compare/app.mjs': 'journal_research_runtime',
+        '/tools/camera-prices/app.js': 'camera_prices_js',
+        '/tools/reading-friction/app.mjs': 'reading_friction_js',
+        '/tools/seu-charging/app.mjs': 'seu_charging_js',
+        '/tools/livecrop/app.mjs': 'livecrop_js',
+        '/tools/china-holiday-planner/app.mjs': 'china_holiday_planner_js',
+        '/tools/china-photo-light/app.mjs': 'china_photo_light_js',
+        '/tools/kannmu-culling/app.mjs': 'kannmu_culling_js',
+    }
     for path, routes in examples.items():
-        paths = groups.get(path, (path,))
+        paths = manifest[grouped_entries[path]] if path in grouped_entries else (path,)
         assets = [output(name) for name in paths]
         if not all(asset.is_file() for asset in assets):
             require(False, f'Missing versioned assets for {path}: {", ".join(name for name, asset in zip(paths, assets) if not asset.is_file())}')

@@ -12,7 +12,7 @@ gyms:
     group: embodied
     subgroup: spatial
     name: WFC-Spatial
-    updated_at: '2026-12-07T09:10:00Z'
+    updated_at: '2026-12-10T02:27:00Z'
     tags: [WFC-Spatial, WFC, spatial reasoning, navigation, 3D, VLM, agent, RL, 空间推理, 训练场, 强化学习]
     machine:
       summary: Find a numbered stone, return home, or relocalize in a seeded 3D atrium. Fork rollouts with isolated policy observations and per-step training signals.

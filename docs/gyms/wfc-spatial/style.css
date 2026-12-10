@@ -45,7 +45,6 @@ button,select,input { font:inherit } button,select,.tasks label { cursor:pointer
 .hud { bottom:max(22px,env(safe-area-inset-bottom)); display:flex; gap:13px; align-items:center; text-align:start; border-radius:8px; padding:11px 16px; border:1px solid #ffffff36; color:#f8f8f2; background:var(--hud-glass); backdrop-filter:blur(14px); width:max-content; font-size:13px; pointer-events:none }
 .meter { color:#e0e3db; white-space:nowrap; padding-left:12px; border-left:1px solid #ffffff38; font:12px var(--mono) }
 .dots { display:flex; gap:4px }.dots i { display:block; width:7px; height:7px; border:1px solid #eeeee3; border-radius:50% }.dots i.done { background:#eeeede }.dots i.current { background:#eac18a; border-color:#eac18a }
-#ending { border-radius:2px; backdrop-filter:none }
 .ending h2 { font:500 27px/1.25 Georgia,serif; margin:7px 0 }.ending p { color:var(--kt-muted,#555) }.ending .row { justify-content:center; margin-top:17px }.end-mark { font-size:28px; color:var(--kt-accent,#35543e) }
 .problem { top:28%; margin:0; padding:12px 16px; background:var(--glass); border-radius:6px; color:var(--kt-error,#9b302a); overflow-wrap:anywhere; z-index:1 }
 #inspector { --sheet:min(430px,calc(100vw - 24px)); --shade:1; position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; color:var(--kt-text,#202720); background:transparent; overflow:hidden }
@@ -108,7 +107,7 @@ body.kt { color-scheme:inherit; font-family:system-ui,-apple-system,"Segoe UI",s
 .dots i { border-color:var(--kt-muted); }
 .dots i.done { background:var(--kt-muted); }
 .dots i.current { border-color:var(--kt-accent); background:var(--kt-accent); }
-.ending { border-radius:2px; background:var(--kt-panel); color:var(--kt-text); box-shadow:0 6px 24px rgb(0 0 0 / .16); backdrop-filter:none; }
+.ending { top:50%; transform:translate(-50%,-50%); width:min(330px, calc(100% - 32px)); padding:18px; border:1px solid var(--kt-line); border-radius:2px; background:var(--kt-panel); color:var(--kt-text); box-shadow:0 6px 24px rgb(0 0 0 / .16); backdrop-filter:none; }
 .ending h2 { font:550 18px/1.3 system-ui,sans-serif; }
 #inspector { --shade:1; }
 #inspector::backdrop { background:rgb(0 0 0 / .28); }

@@ -110,6 +110,15 @@ def directory_assets(browser, base):
                     expect(article.locator('time[datetime]')).to_have_count(1)
                     expect(article.locator('h3')).to_be_visible()
                     expect(article.locator('p')).to_have_count(0)
+                if locale == '':
+                    summary_tags = page.locator('#recent-posts .note-card__tag')
+                    for index in range(summary_tags.count()):
+                        expect(summary_tags.nth(index)).to_be_visible()
+                    page.set_viewport_size({'width': 390, 'height': 844})
+                    for index in range(summary_tags.count()):
+                        expect(summary_tags.nth(index)).to_be_visible()
+                    assert page.evaluate('document.documentElement.scrollWidth === innerWidth'), url
+                    page.set_viewport_size({'width': 1280, 'height': 900})
 
                 for section, route_prefix in (('#recent-tools', '/tools/'), ('#home-games', '/games/'), ('#home-gyms', '/gyms/')):
                     features = page.locator(section + ' .home-feature')

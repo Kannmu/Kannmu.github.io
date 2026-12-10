@@ -23,7 +23,7 @@ def check_directory_covers(page, minimum_width=260):
       return image?.complete && image.naturalWidth === 960 && image.naturalHeight === 540;
     }""")
     bounds = cover.bounding_box()
-    assert bounds['width'] >= minimum_width and abs(bounds['width'] / bounds['height'] - 16 / 10) < .02, bounds
+    assert bounds['width'] >= minimum_width and abs(bounds['width'] / bounds['height'] - 16 / 9) < .02, bounds
     assert cover.evaluate("image => getComputedStyle(image).objectFit") == "cover"
 
 

@@ -460,6 +460,16 @@ body.no-scroll { overflow: hidden; }
   .site-footer__top { grid-template-columns: 1fr; }
   .site-footer__profiles .site-footer__links { justify-content: flex-start; gap: 0 12px; }
 }
+@media (max-width: 300px) {
+  /* Keep the brand and menu separate from the full action group at high zoom. */
+  html.site-nav-ready { --chrome-row: 98px; }
+  .site-header.nav-ready .site-header__inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'brand menu' 'actions actions';
+    grid-template-rows: 1fr 1fr;
+    row-gap: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .tool-btn, .site-dialog__close { transition: none; }
 }

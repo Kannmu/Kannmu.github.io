@@ -3681,7 +3681,7 @@ html[data-lang="zh"] .intro-copy p:first-of-type::first-letter {
   .home-console__identity h1 { font-size: 34px; }
   .home-console__module { min-height: 64px; padding: 9px 10px; }
   .page-home .note-grid--index .note-card { grid-template-columns: 78px minmax(0, 1fr); gap: 8px; }
-  .page-home .note-grid--index .note-card__tag { display: none; }
+  .page-home .note-grid--index .note-card__tag { grid-column: 2; }
   .home-feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .home-feature-grid--single, .page-home #home-games .home-feature-grid { grid-template-columns: minmax(0, 1fr); }
   .home-feature__label { min-height: 36px; padding-inline: 8px; font-size: 11px; }

@@ -6,6 +6,7 @@ import base64
 import functools
 import http.server
 import json
+import runpy
 from pathlib import Path
 import sys
 import threading
@@ -29,7 +30,7 @@ def call(page, method, *args):
 
 
 def visit(browser, url):
-    page = browser.new_page(viewport={'width': 960, 'height': 540}, device_scale_factor=1)
+    page = browser.new_page(viewport={'width': 960, 'height': 540}, device_scale_factor=1, locale='en-US')
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
@@ -158,7 +159,14 @@ def ui_test(browser, base, capture_dir):
     }''')
     assert walk['done'] and walk['levels'] >= 2 and 'REACHED_MONOLITH' in walk['events'], walk
     assert all(a['passed'] for a in walk['assertions']), walk
-    page.locator('#ending').wait_for(); page.locator('#see-trace').click(); page.locator('#panel-map').wait_for()
+    ending = page.locator('#ending')
+    ending.wait_for()
+    for width, height in ((390, 844), (960, 540)):
+        page.set_viewport_size({'width': width, 'height': height})
+        box = ending.bounding_box()
+        assert abs(box['y'] + box['height'] / 2 - height / 2) < 2, box
+        assert box['y'] > page.locator('.utilities').bounding_box()['height']
+    page.locator('#see-trace').click(); page.locator('#panel-map').wait_for()
     page.keyboard.press('Escape'); page.locator('#inspector').wait_for(state='hidden')
     page.locator('#next').click(); welcome.wait_for()
     page.locator('#language').click()
@@ -181,8 +189,10 @@ def ui_test(browser, base, capture_dir):
     unsupported.close()
 
 
-class QuietServer(http.server.SimpleHTTPRequestHandler):
-    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.js':'text/javascript'}
+SiteHandler = runpy.run_path(str(ROOT / 'scripts/site/preview/serve-site.py'))['SiteHandler']
+
+
+class QuietServer(SiteHandler):
     def log_message(self, *_): pass
 
 

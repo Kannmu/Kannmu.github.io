@@ -180,7 +180,12 @@ def studio(page, language, initial, switch_to):
     expect(page.locator('.tasks [data-text="find"]')).to_have_text('寻碑' if language == 'zh-CN' else 'Find')
     before = page.locator('#first-goal').inner_text()
     assert page.evaluate('WFCSpatialGym.exportTrace().config.task') == initial
+    settings = page.locator('.world-tools-wrap > summary')
+    settings.click()
+    expect(page.locator('.tasks')).to_be_visible()
     page.locator(f'.tasks label:has(input[value="{switch_to}"])').click()
+    settings.click()
+    expect(page.locator('.tasks')).to_be_hidden()
     assert page.evaluate('WFCSpatialGym.exportTrace().config.task') == switch_to
     assert page.locator('#first-goal').inner_text() not in ('', before), f'{language}: task prompt did not change'
     canvas = page.locator('canvas#view')
@@ -215,7 +220,7 @@ def runner(page):
 def exercise(browser, server, modules, version):
     # Keep one page and one BrowserContext across deployments. No Playwright
     # routing, extra cache-control request headers, cache clearing, or reloads.
-    context = browser.new_context(viewport={'width': 640, 'height': 400}, service_workers='block')
+    context = browser.new_context(viewport={'width': 640, 'height': 400}, locale='zh-CN', service_workers='block')
     try:
         page = context.new_page()
         requests, errors = set(), []
@@ -253,11 +258,11 @@ def exercise(browser, server, modules, version):
 
         server.phase = 'published'
         requests.clear()
-        page.goto(server.origin + EN, wait_until='domcontentloaded')
+        page.goto(server.origin + EN + '?lang=en', wait_until='domcontentloaded')
         studio(page, 'en', 'find', 'return')
         assert_modules(requests, modules, version, EN)
         origin = server.origin_requests('published')
-        assert EN in origin
+        assert EN + '?lang=en' in origin
         assert_modules({url for url in origin if module_path(urlsplit(url).path)}, modules, version, 'HTTP origin')
 
         requests.clear()
@@ -265,6 +270,12 @@ def exercise(browser, server, modules, version):
         page.wait_for_url(re.compile(re.escape(server.origin + ZH) + r'(?:\?|$)'))
         studio(page, 'zh-CN', 'return', 'relocalize')
         assert_modules(requests, modules, version, ZH)
+        for control in ('#siteSoundToggle', '#themeToggle'):
+            expect(page.locator(control)).to_have_count(1)
+            expect(page.locator('.utilities ' + control)).to_be_visible()
+        page.locator('#language').click()
+        page.wait_for_function("document.documentElement.lang === 'en' && window.WFCSpatialGym?.exportTrace().config.task === 'relocalize'")
+        assert page.evaluate("localStorage.getItem('kannmu:language')") == 'en'
 
         requests.clear()
         page.goto(server.origin + RUNNER, wait_until='domcontentloaded')

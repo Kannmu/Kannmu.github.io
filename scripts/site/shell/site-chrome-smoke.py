@@ -204,6 +204,89 @@ def check(base, browser):
     early.close()
 
 
+def narrow_header_controls(base, browser):
+    for fallback in (False, True):
+        context = browser.new_context(viewport={'width': 280, 'height': 780},
+                                      service_workers='block', has_touch=True)
+        context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+        if fallback:
+            context.add_init_script('delete HTMLElement.prototype.popover')
+        page = context.new_page()
+        for width, route in ((280, '/about/'), (240, '/zh/about/')):
+            page.set_viewport_size({'width': width, 'height': 780})
+            response = page.goto(base + route)
+            assert response and response.ok, route
+            header = page.locator('#siteHeader')
+            burger = header.locator('#navBurger')
+            search = header.locator('#searchOpen')
+            expect(search).to_be_visible()
+            # Grid items can extend beyond their track without overflowing the viewport.
+            assert header.evaluate('''header => {
+                const controls = [...header.querySelectorAll('.brand, #navBurger, .site-tools > *')];
+                const bounds = controls.map(control => control.getBoundingClientRect());
+                return bounds.every((a, i) => a.left >= 0 && a.right <= innerWidth &&
+                    bounds.slice(i + 1).every(b => a.right <= b.left || b.right <= a.left ||
+                        a.bottom <= b.top || b.bottom <= a.top));
+            }'''), (width, route)
+            burger.tap()
+            nav = header.locator('#siteNav')
+            first = nav.locator('a').first
+            expect(burger).to_have_attribute('aria-expanded', 'true')
+            expect(first).to_be_focused()
+            assert nav.bounding_box()['y'] >= header.bounding_box()['height'] - 1, (width, route)
+            assert nav.evaluate('nav => nav.clientHeight === nav.scrollHeight'), (width, route)
+            page.touchscreen.tap(8, 760)
+            expect(nav).to_be_hidden()
+            expect(burger).to_have_attribute('aria-expanded', 'false')
+            burger.tap()
+            page.keyboard.press('Escape')
+            expect(burger).to_be_focused()
+            first_href = first.get_attribute('href')
+            burger.tap()
+            first.tap()
+            expect(page).to_have_url(base + first_href)
+            expect(burger).to_have_attribute('aria-expanded', 'false')
+        context.close()
+
+
+def search_backdrop(base, browser):
+    for route, width, touch in (('/about/', 1280, False), ('/zh/about/', 390, True)):
+        context = browser.new_context(viewport={'width': width, 'height': 780},
+                                      service_workers='block', has_touch=touch)
+        context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+        page = context.new_page()
+        response = page.goto(base + route)
+        assert response and response.ok, route
+        search = page.locator('#searchOpen')
+        dialog = page.locator('#searchPage')
+        tap = page.touchscreen.tap if touch else page.mouse.click
+        if touch:
+            search.tap()
+        else:
+            search.press('Enter')
+        expect(page.locator('#search-input')).to_be_focused()
+        box = dialog.bounding_box()
+        inside = (box['x'] + 4, box['y'] + box['height'] / 2)
+        outside = (8, 8)
+        # The dialog itself is the event target both in its padding and on its backdrop.
+        for point in (inside, outside):
+            assert dialog.evaluate('''(dialog, [x, y]) => document.elementFromPoint(x, y) === dialog''', point), point
+        tap(*inside)
+        expect(dialog).to_be_visible()
+        if not touch:
+            for start, end in ((inside, outside), (outside, inside)):
+                page.mouse.move(*start)
+                page.mouse.down()
+                page.mouse.move(*end)
+                page.mouse.up()
+                expect(dialog).to_be_visible()
+        tap(*outside)
+        expect(dialog).to_be_hidden()
+        expect(search).to_be_focused()
+        expect(page.locator('body')).not_to_have_class(re.compile(r'\bno-scroll\b'))
+        context.close()
+
+
 def expanded_search_and_feeds(base, browser):
     context = browser.new_context(service_workers='block')
     context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
@@ -989,6 +1072,8 @@ def main():
                 print('Game guides passed: both languages, replay URLs, keyboard, themes, and no-script return links.')
                 return
             check(base, browser)
+            narrow_header_controls(base, browser)
+            search_backdrop(base, browser)
             expanded_search_and_feeds(args.url.rstrip('/'), browser)
             game_search_language(args.url.rstrip('/'), browser)
             search_timeout(args.url.rstrip('/'), browser)
