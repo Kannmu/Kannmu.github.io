@@ -142,10 +142,7 @@ async function verifyFeedAndFallback(browser) {
         continue;
       }
       await go(`${prefix}/`);
-      const dates = page.locator('#recent-posts time');
-      assert.equal(await dates.count(), 6);
-      assert.match(await dates.first().innerText(), zh ? /^\d{4}年\d+月\d+日$/ : /^\w{3} \d+, \d{4}$/);
-      assert.match(await dates.first().getAttribute('datetime'), /^\d{4}-\d{2}-\d{2}$/);
+      assert.equal(await page.locator(`.station[href="${prefix}/archive/"]`).count(), 1);
 
       const open = page.locator('#searchOpen');
       const input = page.locator('#search-input');

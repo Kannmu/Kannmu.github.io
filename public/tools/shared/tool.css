@@ -56,3 +56,26 @@ html:has(.kt) { color-scheme: light dark; }
 .kt-footer { border-top: 1px solid var(--kt-line); color: var(--kt-muted); font-size: 13px; }
 .kt-footer > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 16px; }
 html[lang="en"] .kt .ad-slot [data-zh], html[lang="zh-CN"] .kt .ad-slot [data-en] { display: none; }
+
+/* Short-travel keys share a raised rest position and a firm stop. */
+.kt .kt-button {
+  min-height: 44px;
+  border-radius: var(--key-radius, 8px);
+  box-shadow: var(--key-relief);
+  cursor: pointer;
+}
+.kt .kt-button:enabled:active { transform: translateY(2px); box-shadow: none; }
+.kt .kt-field { background: var(--kt-panel); box-shadow: inset 0 2px 0 rgb(0 0 0 / .06); }
+.kt .kt-panel { border-color: transparent; border-radius: 10px; }
+.kt input[type=range] { accent-color: var(--kt-accent); cursor: ew-resize; min-height: 28px; }
+.kt progress { accent-color: var(--kt-accent); }
+.kt input:is([type=checkbox], [type=radio]) { accent-color: var(--kt-accent); }
+
+/* Keep native range input, keyboard handling and value constraints. */
+@media (forced-colors: none) {
+  .kt input[type=range]:not([orient=vertical]) { appearance: none; background: transparent; }
+  .kt input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--key-edge); box-shadow: inset 0 1px 1px #0003; }
+  .kt input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--key-edge); }
+  .kt input[type=range]::-webkit-slider-thumb { appearance: none; margin-top: -8px; width: 18px; height: 22px; border-radius: 4px; background: var(--kt-accent); box-shadow: var(--key-relief); }
+  .kt input[type=range]::-moz-range-thumb { width: 18px; height: 22px; border: 0; border-radius: 4px; background: var(--kt-accent); box-shadow: var(--key-relief); }
+}

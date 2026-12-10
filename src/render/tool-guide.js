@@ -15,7 +15,7 @@ export default function renderToolGuideHtml({ page, site } = {}, props = {}) {
       .filter(Boolean);
   }
   if (guide?.[guide_lang]) {
-    output += `<details class="tool-guide${props.query ? ` tool-guide--query` : ''}" data-tool-guide="${escapeHtml(guide_id)}" open>
+    output += `<details class="tool-guide${props.query ? ` tool-guide--query` : ''}" data-tool-guide="${escapeHtml(guide_id)}">
   <summary>
     ${renderUiIconHtml(
       {

@@ -6,7 +6,6 @@ export default function renderNativeToolHtml({ page, site, tool_base, tool_meta 
   tool_intro = '';
   tool_intro += `<header class="kt-title">
   <h1>${escapeHtml(page.title)}</h1>
-  <p>${escapeHtml(page.description)}</p>
 </header>
 ${renderToolGuideHtml(
   {

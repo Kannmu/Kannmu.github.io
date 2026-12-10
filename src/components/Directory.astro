@@ -21,7 +21,7 @@ const shelves = groups.map(group => {
   <header class="toolbox-heading toolbox-directory-heading" id={prefix+'index'} tabindex="-1"><h1>{ui.title}</h1>{section === 'tools' && <a class="toolbox-filter" href={`${zh ? '/zh' : ''}/tools/datasets/`}><Icon name="download" />{common.datasets}</a>}</header>
   <section class="toolbox-favorites" data-directory-favorites hidden inert aria-hidden="true" data-count-label={common.favorites_count} data-remove-label={common.favorite_remove} aria-labelledby="directory-favorites-title">
     <header class="toolbox-favorites-heading"><h2 id="directory-favorites-title"><Icon name="bookmark" />{common.favorites}</h2><span class="toolbox-favorites-count" data-favorite-count aria-live="polite" aria-atomic="true">0</span></header>
-    <p class="toolbox-favorites-empty" data-favorite-empty>{common.favorites_empty}</p><ul class="toolbox-favorites-list" data-favorite-list role="list"></ul>
+    <ul class="toolbox-favorites-list" data-favorite-list role="list"></ul>
   </section>
   <div class="toolbox-layout">
     <div class="toolbox-toolbar"><form class="toolbox-search" role="search" aria-label={ui.search} hidden><label class="sr-only" for="toolbox-query">{ui.search}</label><Icon name="search" /><input id="toolbox-query" type="search" name="q" placeholder={ui.search} maxlength="100" autocomplete="off" enterkeyhint="search" aria-controls="toolbox-list" /><button type="button" data-clear disabled title={common.clear} aria-label={common.clear}><Icon name="x" /></button></form></div>

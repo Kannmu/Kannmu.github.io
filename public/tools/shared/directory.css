@@ -260,34 +260,6 @@
 .toolbox[data-toolbox] .toolbox-updated { white-space: nowrap; }
 .toolbox[data-toolbox] .toolbox-more { min-block-size: 32px; }
 
-/* A section with just one entry can give the screenshot more room without stretching neighboring cards. */
-@container (min-width: 46rem) {
-  .toolbox[data-toolbox] .toolbox-shelf:only-child:has(.toolbox-card:only-child > .toolbox-cover) { grid-column: 1 / -1; }
-  .toolbox-shelf:only-child .toolbox-card:only-child:has(> .toolbox-cover) {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    grid-template-rows: auto auto minmax(0, 1fr);
-    align-content: start;
-    padding-block-end: 0;
-  }
-  .toolbox-shelf:only-child .toolbox-card:only-child > .toolbox-cover {
-    grid-area: 1 / 1 / -1;
-    border-start-end-radius: 0;
-    border-end-start-radius: 11px;
-  }
-  .toolbox-shelf:only-child .toolbox-card:only-child > :is(h4, p, .toolbox-card-foot) { grid-column: 2; }
-  .toolbox[data-toolbox] .toolbox-shelf:only-child .toolbox-card:only-child > h4 { margin-block-start: var(--card-inset); font-size: 1.25rem; }
-  .toolbox-shelf:only-child .toolbox-card:only-child:has(> .toolbox-cover) > .toolbox-card-foot { align-self: end; margin-block-end: var(--card-inset); }
-}
-@media (min-width: 761px) {
-  .toolbox[data-toolbox] .toolbox-toc-toggle {
-    min-block-size: 26px;
-    padding-inline: 8px;
-    color: var(--tool-muted);
-    font: 650 13px/1.35 var(--font-sans);
-  }
-  .toolbox[data-toolbox] .toolbox-toc-toggle > svg { width: 14px; height: 14px; }
-}
 @media (max-width: 760px) {
   .toolbox[data-toolbox] .toolbox-more { min-block-size: 44px; }
   .toolbox[data-toolbox] .toolbox-group-head:has([data-more]) { min-block-size: 44px; }
@@ -295,3 +267,25 @@
 @media (max-width: 580px) {
   .toolbox[data-toolbox] .toolbox-toolbar { min-block-size: 56px; }
 }
+
+/* Compact switchboard. The same category disclosure serves all viewport sizes. */
+.toolbox[data-toolbox] { max-width: 66rem; }
+.toolbox[data-toolbox] .toolbox-layout { grid-template: 'toolbar sidebar' auto 'results results' 1fr / minmax(0, 1fr) auto; gap: .6rem 1rem; }
+.toolbox[data-toolbox] .toolbox-sidebar { position: relative; inset: auto; margin: 0; z-index: 2; }
+.toolbox[data-toolbox] .toolbox-toc-toggle { min-height: 44px; padding: .5rem .8rem; border: 0; border-radius: var(--key-radius); background: var(--key-face); box-shadow: var(--key-relief); color: var(--ink); font: 600 .875rem/1.2 var(--ui-sans); }
+.toolbox[data-toolbox] .toolbox-toc { position: absolute; inset-inline-end: 0; width: min(20rem, calc(100vw - 40px)); max-height: min(50svh, 28rem); margin-top: .4rem; padding: .5rem; background: var(--key-face); box-shadow: var(--shadow-md); border: 1px solid var(--line); border-radius: 8px; }
+.toolbox[data-toolbox] .toolbox-favorites { background: var(--bg-subtle); border: 0; }
+.toolbox[data-toolbox] .toolbox-directory-heading { border: 0; }
+.toolbox[data-toolbox] .toolbox-directory-heading h1 { font-size: clamp(1.25rem, 2.6vw, 1.7rem); }
+.toolbox[data-toolbox] .toolbox-card { display: grid; grid-template-columns: 4.8rem minmax(0, 1fr) 44px; align-content: center; align-items: center; gap: 4px 8px; padding: 8px; border: 0; border-radius: var(--key-radius); box-shadow: var(--key-relief); }
+.toolbox[data-toolbox] .toolbox-cover { grid-column: 1; grid-row: 1 / 3; width: 100%; border-radius: 4px; }
+.toolbox[data-toolbox] .toolbox-card > h4 { grid-column: 2; margin: 0; font-size: .95rem; }
+.toolbox[data-toolbox] .toolbox-open { min-height: 36px; }
+.toolbox[data-toolbox] .toolbox-open :is(.toolbox-mark,svg), .toolbox[data-toolbox] .toolbox-card > p, .toolbox[data-toolbox] .toolbox-game-badge { display: none; }
+.toolbox[data-toolbox] .toolbox-card-foot { grid-column: 2; gap: 4px; padding: 0; margin: 0; border: 0; font-size: .75rem; }
+.toolbox[data-toolbox] .toolbox-updated { margin: 0; font-size: .7rem; }
+.toolbox[data-toolbox] .toolbox-favorite { position: absolute; inset: 50% 6px auto auto; translate: 0 -50%; width: 44px; height: 44px; background: var(--bg-surface); border: 0; backdrop-filter: none; }
+.toolbox[data-toolbox] .toolbox-favorite.is-favorite { color: var(--accent-primary); background: var(--bg-subtle); box-shadow: none; }
+.toolbox[data-toolbox] .toolbox-search { max-width: none; }
+@media (max-width: 480px) { .toolbox[data-toolbox] .toolbox-layout { column-gap: .45rem; } }
+.toolbox[data-toolbox] .toolbox-favorites-count { background: var(--text-primary); color: var(--bg-surface); }

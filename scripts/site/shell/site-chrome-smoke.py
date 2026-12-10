@@ -307,14 +307,8 @@ def expanded_search_and_feeds(base, browser):
     assert not legacy_rows, f'Obsolete portfolio anchors are still indexed: {legacy_rows}'
     for prefix, cases in terms.items():
         page.goto(base + prefix + '/')
-        recent = page.locator('#recent-tools .note-card')
-        expect(recent).to_have_count(6)
-        for card in recent.all():
-            row = tool_rows[card.get_attribute('href')]
-            expect(card.locator('h3')).to_have_text(row['title'])
-            if row['has_translation']:
-                assert row['lang'] == ('zh-CN' if prefix else 'en')
-                assert card.get_attribute('lang') in (None, row['lang']), row['url']
+        expect(page.locator('.station')).to_have_count(6)
+        expect(page.locator(f'.station[href="{prefix}/tools/"]')).to_be_visible()
         page.locator('#searchOpen').click()
         for query, label, href in cases:
             page.locator('#search-input').fill(query)
@@ -622,7 +616,7 @@ def theme_preferences(base, browser):
     first.locator('#themeToggle').press('Enter')
     check_theme(first, 'dark', 'dark')
     check_theme(second, 'dark', 'dark')
-    expect(second.locator('.toolbox-card').first).to_have_css('background-color', 'rgb(26, 32, 27)')
+    expect(second.locator('.toolbox-card').first).to_have_css('background-color', 'rgb(48, 51, 48)')
     first.emulate_media(color_scheme='dark')
     check_theme(first, 'dark', 'dark')
     first.emulate_media(color_scheme='light')
@@ -661,9 +655,9 @@ def theme_preferences(base, browser):
     page.goto(base + '/zh/tools/')
     expect(page.locator('#themeToggle')).to_be_hidden()
     expect(page.locator('html')).to_have_css('color-scheme', 'dark')
-    expect(page.locator('body')).to_have_css('background-color', 'rgb(19, 23, 20)')
-    expect(page.locator('#siteHeader')).to_have_css('background-color', 'rgb(26, 32, 27)')
-    expect(page.locator('.toolbox-card').first).to_have_css('background-color', 'rgb(26, 32, 27)')
+    expect(page.locator('body')).to_have_css('background-color', 'rgb(35, 38, 37)')
+    expect(page.locator('#siteHeader .site-tools')).to_have_css('background-color', 'rgb(48, 51, 48)')
+    expect(page.locator('.toolbox-card').first).to_have_css('background-color', 'rgb(48, 51, 48)')
     plain.close()
 
 
@@ -711,21 +705,17 @@ def games_and_tool_themes(base, browser):
             link.click()
             expect(page).to_have_url(base + prefix + '/games/')
         page.goto(base + prefix + '/')
-        games = page.locator('#home-games')
-        expect(games.locator('h2')).to_have_text('浏览器游戏' if prefix else 'Browser games')
-        for game in ('infinite-castle', 'strata-courts', 't-sim', 'undercover-pair-lab'):
-            directory = 'games' if game in ('infinite-castle', 'strata-courts') else 'tools'
-            expect(games.locator(f'a[aria-labelledby="home-game-{game}"]')).to_have_attribute(
-                'href', f'/{directory}/{game}/{suffix}')
-        expect(games.locator('.link-arrow')).to_have_attribute('href', prefix + '/games/')
-        expect(page.locator('.hero__actions a[href$="/games/"]')).to_be_visible()
+        games = page.locator(f'.station[href="{prefix}/games/"]')
+        expect(games).to_have_accessible_name('游戏' if prefix else 'Games')
+        games.click()
+        expect(page).to_have_url(base + prefix + '/games/')
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), page.url
 
     page.goto(base + '/tools/')
     page.locator('#themeToggle').click()  # Explicit light, against a dark OS.
     page.locator('.toolbox-open[href="/tools/ai-prices/"]').click()
     expect(page.locator('html')).to_have_css('color-scheme', 'light')
-    expect(page.locator('body')).to_have_css('background-color', 'rgb(242, 241, 235)')
+    expect(page.locator('body')).to_have_css('background-color', 'rgb(234, 230, 220)')
     expect(page.locator('.kt-language')).to_have_attribute('href', re.compile(r'/tools/ai-prices/zh/$'))
     page.locator('.kt-language').click()
     expect(page.locator('html')).to_have_attribute('data-theme', 'light')
@@ -737,7 +727,7 @@ def games_and_tool_themes(base, browser):
     second.goto(base + '/zh/tools/')
     second.locator('#themeToggle').click()  # Follow the system again, including an already-open tool.
     expect(page.locator('html')).to_have_css('color-scheme', 'dark')
-    expect(page.locator('body')).to_have_css('background-color', 'rgb(19, 23, 20)')
+    expect(page.locator('body')).to_have_css('background-color', 'rgb(35, 38, 37)')
     expect(page.locator('.ap')).to_have_css('--ap-strong', '#a1efd0')
     expect(page.locator('body')).to_have_css('--kt-error', '#f09a91')
     expect(toggle.locator('.icon-sun')).to_be_visible()
@@ -753,7 +743,7 @@ def games_and_tool_themes(base, browser):
     expect(fixed_toggle).to_have_attribute('aria-pressed', 'false')
     fixed_toggle.press('Enter')
     expect(fixed_toggle).to_have_attribute('aria-pressed', 'true')
-    expect(page.locator('.kt-header')).to_have_css('background-color', 'rgb(26, 32, 27)')
+    expect(page.locator('.kt-header-links')).to_have_css('background-color', 'rgb(48, 51, 48)')
     expect(page.locator('meta[name="color-scheme"]')).to_have_attribute('content', 'normal')
     expect(second.locator('#themeToggle')).to_have_attribute('aria-pressed', 'true')
 
@@ -763,7 +753,7 @@ def games_and_tool_themes(base, browser):
         page.goto(f'{base}/tools/{tool}/zh/')
         expect(page.locator('html')).to_have_css('color-scheme', 'light')
         expect(page.locator('#themeToggle')).to_be_hidden()
-        expect(page.locator('body')).to_have_css('background-color', 'rgb(242, 241, 235)')
+        expect(page.locator('body')).to_have_css('background-color', 'rgb(234, 230, 220)')
     context.close()
 
 

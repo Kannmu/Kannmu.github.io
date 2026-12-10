@@ -53,7 +53,7 @@ export default function renderSiteNavLinksHtml({ document_lang, page, site } = {
         current = 'location';
       }
     }
-    output += `${props.list ? `<li>` : ''}<a href="${href ?? ''}"${current ? ` aria-current="${current ?? ''}"` : ''}>${renderUiIconHtml(
+    output += `${props.list ? `<li>` : ''}<a href="${href ?? ''}" title="${chrome_url ? nav_zh[index1] : nav_en[index1]}"${current ? ` aria-current="${current ?? ''}"` : ''}>${renderUiIconHtml(
       {
         site,
       },
