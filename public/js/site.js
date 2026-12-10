@@ -50,36 +50,15 @@
     }
   }
 
-  /* --------------------------------------------- section index (about page) */
-  var indexLinks = $$('.about-index a');
-  if (indexLinks.length && 'IntersectionObserver' in window) {
-    var targets = indexLinks
-      .map(function (a) { return document.getElementById(a.getAttribute('data-target')); })
-      .filter(Boolean);
-
-    var spy = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (!entry.isIntersecting) return;
-        var id = entry.target.id;
-        indexLinks.forEach(function (a) {
-          var active = a.getAttribute('data-target') === id;
-          a.classList.toggle('is-active', active);
-          if (active) a.setAttribute('aria-current', 'location');
-          else a.removeAttribute('aria-current');
-        });
-      });
-    }, { rootMargin: '-18% 0px -70% 0px', threshold: 0 });
-
-    targets.forEach(function (t) { spy.observe(t); });
-  }
-
-  /* Preserve direct links from the previous About layout. */
   if (body.classList.contains('page-about')) {
     function followAboutLink() {
-      var hash = window.location.hash;
-      if (!hash.startsWith('#sp-about-') || document.getElementById(hash.slice(1))) return;
-      var section = document.getElementById(hash.slice('#sp-about-'.length));
-      if (section) section.scrollIntoView();
+      var id = location.hash.slice(1);
+      if (!id) return;
+      var target = document.getElementById(id) || document.getElementById(id.replace(/^sp-about-/, ''));
+      if (!target) return;
+      var drawer = target.closest('details.profile-drawer');
+      if (drawer) drawer.open = true;
+      target.scrollIntoView();
     }
     on(window, 'load', followAboutLink);
     on(window, 'hashchange', followAboutLink);

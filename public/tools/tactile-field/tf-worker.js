@@ -1,4 +1,4 @@
-const FINGERPRINT = "d4e05590027c9da7";
+const FINGERPRINT = "8a595fa556b75070";
 const ASSETS = ["assets/index-CSobJkiR.css","assets/index-Ct5dwj8s.js"];
 const SITE = true;
 const OPTIONAL = ["webmcp.mjs?h=4023629b9f61","../shared/webmcp.mjs"];
@@ -12,7 +12,7 @@ if (SITE) {
   pages.set(new URL('zh/index.html', scope).pathname, absolute('zh/'));
 }
 const assets = new Set([...ASSETS, 'llms.txt', 'info.json'].map(absolute));
-const sharedAssets = new Set(SITE ? ['../shared/tool-header.css', '../shared/icons.svg', '../../css/locale-control.css'].map(absolute) : []);
+const sharedAssets = new Set(SITE ? ['../shared/tool-header.css', '../shared/icons.svg', '../../css/locale-control.css', '../../js/site-sound.mjs', '../shared/ui-sound.mjs', '../shared/tactile-voices.mjs'].map(absolute) : []);
 // WebMCP is not required for normal play or precached at install; its same-origin modules
 // are cached on demand only when a browser with the API requests the optional adapter.
 const optionalAssets = new Set(SITE ? OPTIONAL.map(absolute) : []);

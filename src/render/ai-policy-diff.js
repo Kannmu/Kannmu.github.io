@@ -37,7 +37,6 @@ export default function renderAiPolicyDiffHtml({ page, site } = {}) {
   output += `<div class="pd" data-pd data-pd-results="${escapeHtml(ui?.results)}" data-pd-removed="${escapeHtml(ui?.deleted_line)}" data-pd-added="${escapeHtml(ui?.inserted_line)}">
   <header class="pd-heading">
     <div>
-      <p class="pd-kicker"><svg aria-hidden="true"><use href="${icons ?? ''}#pen-line"></use></svg>${ui?.monitor ?? ''}</p>
       <h1>${escapeHtml(page.title)}</h1>
       ${renderToolGuideHtml({
         page,
@@ -182,7 +181,7 @@ export default function renderAiPolicyDiffHtml({ page, site } = {}) {
               `;
       if (sizeOf(event?.hunks) > 0) {
         output += `
-                <details class="pd-diff" data-pd-diff${loop4.first ? ` open` : ''}>
+                <details class="pd-diff" data-pd-diff>
                   <summary>
                     <svg aria-hidden="true"><use href="${icons ?? ''}#chevron-down"></use></svg>
                     <span>${ui?.diff ?? ''}</span>

@@ -188,7 +188,7 @@ def check(base, browser):
     early.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
     early.route('**/js/{site-chrome,site-search,site-locale}.js*', lambda route: route.abort())
     first_paint = early.new_page()
-    first_paint.goto(base + '/about/?ref=early#research', wait_until='commit')
+    first_paint.goto(base + '/about/?ref=early#research', wait_until='domcontentloaded')
     early_nav = first_paint.locator('#siteNav')
     early_burger = first_paint.locator('#navBurger')
     expect(early_nav).to_be_hidden()
@@ -636,7 +636,31 @@ def theme_preferences(base, browser):
     expect(first.locator('#themeToggle')).to_be_hidden()
     expect(first.locator('meta[name="color-scheme"]')).to_have_attribute('content', 'light')
     expect(first.locator('html')).to_have_css('color-scheme', 'light')
+
+    # Cloudflare Rocket Loader must not defer the parser-blocking color bootstrap or primary navigation.
+    response = context.request.get(base + '/')
+    assert response.ok
+    assert response.text().count('<script data-cfasync="false">') >= 2
+    assert '<meta name="color-scheme"' in response.text()
     context.close()
+
+    # An explicit daylight preference must survive dark system settings and full-page navigation.
+    paint_context = browser.new_context(color_scheme='dark', service_workers='block')
+    paint_context.add_init_script("""
+        localStorage.setItem('theme', 'light');
+        window.__paintThemes = [];
+        requestAnimationFrame(function sample() {
+          if (document.documentElement.dataset.theme) window.__paintThemes.push(document.documentElement.dataset.theme);
+          if (window.__paintThemes.length < 12) requestAnimationFrame(sample);
+        });
+    """)
+    paint = paint_context.new_page()
+    for route in ('/games/', '/'):
+        response = paint.goto(base + route, wait_until='domcontentloaded')
+        assert response and response.ok
+        expect(paint.locator('html')).to_have_attribute('data-theme', 'light')
+        assert paint.evaluate("window.__paintThemes.length && window.__paintThemes.every(theme => theme === 'light')"), route
+    paint_context.close()
 
     blocked = browser.new_context(color_scheme='light', service_workers='block')
     blocked.add_init_script('''
@@ -657,8 +681,40 @@ def theme_preferences(base, browser):
     expect(page.locator('html')).to_have_css('color-scheme', 'dark')
     expect(page.locator('body')).to_have_css('background-color', 'rgb(35, 38, 37)')
     expect(page.locator('#siteHeader .site-tools')).to_have_css('background-color', 'rgb(48, 51, 48)')
-    expect(page.locator('.toolbox-card').first).to_have_css('background-color', 'rgb(48, 51, 48)')
+    expect(page.locator('.toolbox-card').first).to_have_css('background-color', 'rgba(0, 0, 0, 0)')
+    expect(page.locator('.toolbox-card .toolbox-cover').first).to_have_css('box-shadow', re.compile(r'\S+'))
     plain.close()
+
+
+def sound_feedback(base, browser):
+    context = browser.new_context(service_workers='block')
+    context.add_init_script("""
+        if (sessionStorage.getItem('sound-fixture') !== 'ready') { localStorage.removeItem('kannmu-ui-sound-muted'); sessionStorage.setItem('sound-fixture', 'ready'); }
+        window.__uiSounds = 0;
+        const start = AudioBufferSourceNode.prototype.start;
+        AudioBufferSourceNode.prototype.start = function (...args) {
+          window.__uiSounds++;
+          return start.apply(this, args);
+        };
+    """)
+    page = context.new_page()
+    response = page.goto(base + '/')
+    assert response and response.ok
+    toggle = page.locator('[data-site-sound]')
+    expect(toggle).to_be_visible()
+    expect(toggle).to_have_attribute('aria-pressed', 'true')
+    page.locator('#themeToggle').click()
+    page.wait_for_function('window.__uiSounds > 0')
+    sounds = page.evaluate('window.__uiSounds')
+    toggle.click()
+    expect(toggle).to_have_attribute('aria-pressed', 'false')
+    page.locator('#themeToggle').click()
+    page.wait_for_timeout(120)
+    assert page.evaluate('window.__uiSounds') == sounds, 'Muted controls still synthesize sound'
+    page.goto(base + '/tools/')
+    expect(page.locator('[data-site-sound]')).to_have_attribute('aria-pressed', 'false')
+    assert page.evaluate("localStorage.getItem('kannmu-ui-sound-muted')") == 'true'
+    context.close()
 
 
 def shared_locale_control(base, browser):
@@ -713,6 +769,7 @@ def games_and_tool_themes(base, browser):
 
     page.goto(base + '/tools/')
     page.locator('#themeToggle').click()  # Explicit light, against a dark OS.
+    page.locator('#toolbox-query').fill('AI Subscription Prices')
     page.locator('.toolbox-open[href="/tools/ai-prices/"]').click()
     expect(page.locator('html')).to_have_css('color-scheme', 'light')
     expect(page.locator('body')).to_have_css('background-color', 'rgb(234, 230, 220)')
@@ -1029,6 +1086,7 @@ def main():
             search_input_updates(args.url.rstrip('/'), browser)
             portfolio_dialog(args.url.rstrip('/'), browser)
             theme_preferences(args.url.rstrip('/'), browser)
+            sound_feedback(args.url.rstrip('/'), browser)
             shared_locale_control(args.url.rstrip('/'), browser)
             games_and_tool_themes(args.url.rstrip('/'), browser)
             readable_game_guides(args.url.rstrip('/'), browser)

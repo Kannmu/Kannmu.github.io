@@ -39,7 +39,6 @@ export default function renderSiteContentPortfolioHtml({ page, site } = {}) {
   output += `<div class="pf-page" data-media-origin="${escapeHtml(media_origin)}">
   <header class="pf-mast">
     <h1>${portfolio_lang === 'zh' ? `摄影` : `Photography`}</h1>
-    <p>${portfolio_lang === 'zh' ? `范林涵 摄` : `Photographs by Linhan Fan`}</p>
   </header>
 
   `;

@@ -53,8 +53,7 @@ export default function renderLifeDataSourcesHtml({ page } = {}, props = {}) {
       }
     }
     output += `
-<section class="life-sources" aria-labelledby="life-sources-heading">
-  <h2 id="life-sources-heading">${life_sources_heading ?? ''}</h2>
+<details class="life-sources"><summary class="panel-key" id="life-sources-heading">${life_sources_heading}</summary>
   ${
     life_as_of !== ''
       ? `
@@ -73,7 +72,7 @@ export default function renderLifeDataSourcesHtml({ page } = {}, props = {}) {
     <li><a href="${escapeHtml(String(life_base ?? '') + 'data.json')}">data.json</a></li>
     <li><a href="${escapeHtml(String(life_base ?? '') + 'llms.txt')}">llms.txt</a></li>
   </ul>
-</section>`;
+</details>`;
   }
   return output + `
 `;

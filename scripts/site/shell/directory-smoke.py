@@ -262,7 +262,15 @@ def main():
         check_footer_clearance(desktop)
         check_jumps(desktop, ("Back to top", "Jump to bottom"), lambda link: link.press("Enter"))
         catalog = desktop.request.get(f"{base}/tools/catalog.json").json()
-        expect(desktop.locator("[data-tool-card]:visible")).to_have_count(len(catalog['tools']))
+        expect(desktop.locator("[data-tool-card]")).to_have_count(len(catalog['tools']))
+        expect(desktop.locator('.toolbox-bank[open]')).to_have_count(1)
+        bank = desktop.locator('.toolbox-bank:not([open])').first
+        bank.locator('summary').press('Space')
+        expect(desktop.locator('.toolbox-bank[open]')).to_have_count(2)
+        for card_id in ('tool-text-file-merger','tool-kannmu-culling'):
+            drawer = desktop.locator('#' + card_id).locator('xpath=ancestor::details[1]')
+            if not drawer.evaluate('node => node.open'):
+                drawer.locator(':scope > summary').press('Enter')
         merger = desktop.locator("#tool-text-file-merger").get_by_role("link", name="Text File Merger", exact=True)
         expect(merger).to_have_attribute("href", "/tools/text-file-merger/")
         culling = desktop.locator("#tool-kannmu-culling").get_by_role("link", name="Kannmu Culling", exact=True)
@@ -411,6 +419,8 @@ def main():
                                   viewport={"width": 320, "height": 360})
         static.route("**/tools/shared/icons.svg*", lambda route: route.abort())
         static.goto(f"{base}/tools/", wait_until="domcontentloaded")
+        while static.locator('.toolbox-bank:not([open])').count():
+            static.locator('.toolbox-bank:not([open]) > summary').first.press('Enter')
         expect(static.locator("a.toolbox-open:visible")).to_have_count(len(catalog["tools"]))
         fallback_summary = static.locator(".toolbox-sidebar > summary")
         expect(static.locator("#toolbox-query")).to_be_hidden()

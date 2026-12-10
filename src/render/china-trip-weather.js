@@ -42,7 +42,6 @@ export default function renderChinaTripWeatherHtml({ page, site } = {}) {
   <header class="kt-title ctw-title">
     <p>${sizeOf(snapshot?.cities) ?? ''} ${ctw?.city_count ?? ''} · ${ctw_first_year ?? ''}–${ctw_last_year ?? ''} · NASA POWER</p>
     <h1>${ctw?.heading ?? ''}</h1>
-    <p>${escapeHtml(ctw?.intro)}</p>
   </header>
   ${renderToolGuideHtml({
     page,

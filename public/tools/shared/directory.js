@@ -26,7 +26,7 @@ function enhanceDirectory(toolbox, toc) {
     const item = link.closest('[data-toc-group]');
     const button = element.querySelector('[data-more]');
     const group = {
-      element, link, item, button, expanded: true,
+      element, link, item, button, expanded: true, bank: element.querySelector('.toolbox-bank'),
       branch: item.querySelector('.toolbox-toc-sub'),
       branchToggle: item.querySelector('[data-toc-branch]'),
       count: element.querySelector('[data-group-count]'),
@@ -144,7 +144,7 @@ function enhanceDirectory(toolbox, toc) {
   favoritePanel.removeAttribute('aria-hidden');
   for (const entry of favoriteEntries.values()) entry.button.hidden = false;
   const restoreFocus = (previous) => {
-    if (previous !== input && toolbox.contains(previous) && previous.closest('[hidden]')) input.focus({ preventScroll: true });
+    if (previous !== input && toolbox.contains(previous) && (previous.closest('[hidden]') || !previous.getClientRects().length)) input.focus({ preventScroll: true });
   };
 
   function syncBranches() {
@@ -191,6 +191,12 @@ function enhanceDirectory(toolbox, toc) {
   }
 
   function renderGroup(group, terms = []) {
+    if (query && group.beforeSearch === undefined) group.beforeSearch = group.bank.open;
+    if (query) group.bank.open = true;
+    else if (group.beforeSearch !== undefined) {
+      group.bank.open = group.beforeSearch;
+      delete group.beforeSearch;
+    }
     let groupCount = 0;
     let visible = false;
     for (const shelf of group.shelves) {
@@ -262,6 +268,8 @@ function enhanceDirectory(toolbox, toc) {
   function showTarget(target, focus = false) {
     if (!target) return false;
     const group = target.group;
+    const bank = group?.bank ?? target.bank;
+    if (bank) bank.open = true;
     if (target.element.closest('[hidden]') && !query && group?.button) {
       group.expanded = true;
       renderGroup(group);

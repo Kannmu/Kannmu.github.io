@@ -67,7 +67,7 @@ export default function renderSiteNavHtml({ document_lang, page, site } = {}) {
     </div>
   </div>
 </header>
-<script>${renderSiteNavRuntimeJs({})}</script>
+<script data-cfasync="false">${renderSiteNavRuntimeJs({})}</script>
 
 ${!(page.layout === 'post') ? `<div class="read-progress" id="readProgress" aria-hidden="true"></div>` : ''}
 `;

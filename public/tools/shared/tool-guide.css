@@ -32,3 +32,7 @@
 html:lang(en) .tool-guide--query [data-guide-lang="zh-CN"],
 html:lang(zh) .tool-guide--query [data-guide-lang="en"],
 html:not(:lang(en)):not(:lang(zh)) .tool-guide--query { display: none; }
+.tool-guide > summary { width:44px; height:44px; justify-content:center; border-radius:var(--key-radius,8px); background:var(--key-face,Canvas); box-shadow:var(--key-relief,0 2px 0 #7775); }
+.tool-guide > summary > span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.tool-guide > summary .tool-guide-chevron { display:none; }
+.tool-guide[open] > summary { color:var(--accent-primary,currentColor); background:var(--bg-subtle,ButtonFace); }

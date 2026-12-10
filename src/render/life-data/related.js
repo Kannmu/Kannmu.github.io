@@ -5,7 +5,6 @@ export default function renderLifeDataRelatedHtml({ page, site } = {}) {
     life_en_path,
     life_lang,
     life_related_copy,
-    life_related_description,
     life_related_ids,
     life_related_items,
     life_related_name,
@@ -43,10 +42,8 @@ export default function renderLifeDataRelatedHtml({ page, site } = {}) {
       }
     }
     life_related_name = fallback(life_related_copy?.name, life_related_tool?.name);
-    life_related_description = fallback(life_related_copy?.description, life_related_tool?.description);
     life_related_items += `<li>
       <a href="${escapeHtml(life_related_path)}">${escapeHtml(life_related_name)}</a>
-      ${life_related_description ? `<p>${escapeHtml(life_related_description)}</p>` : ''}
     </li>`;
   }
   return `${

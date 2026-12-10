@@ -1,10 +1,11 @@
+import panelKey from '../panel-key.js';
 import renderSiteContentArticleDateHtml from './article-date.js';
 import renderSiteContentArticleTopicKeysHtml from './article-topic-keys.js';
 import renderSiteContentArticleTopicLabelHtml from './article-topic-label.js';
 import renderSiteContentArticleTopicSearchHtml from './article-topic-search.js';
 import renderSiteContentIconHtml from './icon.js';
 import renderUiIconHtml from '../ui-icon.js';
-import { byYear, entriesOf, escapeHtml, fallback, formatDate, ordered, sizeOf } from '../../lib/format.js';
+import { byYear, entriesOf, escapeHtml, formatDate, ordered, sizeOf } from '../../lib/format.js';
 export default function renderSiteContentArchiveHtml({ page, site } = {}) {
   let all_posts,
     archive_feed,
@@ -21,7 +22,6 @@ export default function renderSiteContentArchiveHtml({ page, site } = {}) {
     english_note,
     frequent_chips,
     minor_chips,
-    note_blurb,
     row_keys,
     row_topics,
     search_copy,
@@ -76,26 +76,21 @@ export default function renderSiteContentArchiveHtml({ page, site } = {}) {
   <div class="sp-layer" data-sp-lay="grid2">
     <header class="sp-panel ar-mast">
       <h1 class="ar-display" id="archive-title">${archive_zh ? `文章<em>归档</em>` : `Article <em>archive</em>`}</h1>
-      <p class="sp-lede sp-lede--cjk">${archive_zh ? `人机交互、编程、硬件与研究笔记。` : `Notes on human–computer interaction, coding, and hardware.`}</p>
-      <div class="sp-rule ar-rule" aria-hidden="true"></div>
-      <p class="sp-meta ar-mast__meta">
-        <span><b>${sizeOf(all_posts) ?? ''}</b> ${archive_zh ? `篇文章` : sizeOf(all_posts) === 1 ? `article` : `articles`}</span>
-        ${sizeOf(year_groups) > 1 ? `<span>${year_groups?.at(-1)?.name ?? ''}–${year_groups?.[0]?.name ?? ''}</span>` : ''}
-      </p>
+
       `;
   if (site.RSS) {
     output += `
       `;
     archive_feed = site.data?.feeds?.[page.lang];
     output += `
-      <a class="sp-link ar-feed" href="${archive_feed?.preview ?? ''}">${renderUiIconHtml(
+      <a class="sp-link ar-feed" aria-label="RSS" title="RSS" href="${archive_feed?.preview ?? ''}">${renderUiIconHtml(
         {
           site,
         },
         {
           name: 'rss',
         },
-      )}${archive_zh ? `RSS 订阅` : `RSS feed`}</a>
+      )}</a>
       `;
   }
   output += `
@@ -109,7 +104,7 @@ export default function renderSiteContentArchiveHtml({ page, site } = {}) {
              data-topic-aliases="${escapeHtml(JSON.stringify(site.data?.article_topics?.aliases ?? null))}"
              data-one="${archive_zh ? `篇文章` : `article`}" data-many="${archive_zh ? `篇文章` : `articles`}"
              data-no-results="${archive_zh ? `没有找到匹配的文章。` : `No matching articles.`}">
-      <h2 class="sp-label ar-kicker" id="arc-filter-title">${archive_zh ? `搜索和筛选` : `Search &amp; filter`}</h2>
+      <h2 class="ar-accessible" id="arc-filter-title">${archive_zh ? `搜索和筛选` : `Search &amp; filter`}</h2>
       <div class="ar-search" role="search">
         <label for="ar-q">${renderSiteContentIconHtml(
           {},
@@ -117,7 +112,7 @@ export default function renderSiteContentArchiveHtml({ page, site } = {}) {
             name: 'search',
             size: 16,
           },
-        )} ${archive_zh ? `搜索文章` : `Search articles`}</label>
+        )}<span class="ar-accessible">${archive_zh ? `搜索文章` : `Search articles`}</span></label>
         <input id="ar-q" type="search" inputmode="search" autocomplete="off" maxlength="120" placeholder="${archive_zh ? `标题或主题` : `Title or topic`}">
       </div>`;
     frequent_chips = '';
@@ -144,7 +139,7 @@ export default function renderSiteContentArchiveHtml({ page, site } = {}) {
         frequent_chips = String(frequent_chips ?? '') + String(chip ?? '');
       }
     }
-    output += `<div class="ar-chips" role="group" aria-label="${archive_zh ? `按主题筛选` : `Filter by topic`}">
+    output += `<details class="arc-filter-bank" data-topic-bank>${panelKey({site},{icon:'list-tree',label:archive_zh?'主题':'Topics'})}<div class="ar-chips" role="group" aria-label="${archive_zh ? `按主题筛选` : `Filter by topic`}">
         <button class="sp-chip ar-chip" type="button" data-arc-filter="*" aria-pressed="true">${archive_zh ? `所有主题` : `All topics`}</button>
         ${frequent_chips ?? ''}
       </div>
@@ -158,7 +153,7 @@ export default function renderSiteContentArchiveHtml({ page, site } = {}) {
       `
           : ''
       }
-      <p class="sp-meta" role="status" aria-atomic="true" data-arc-status>${sizeOf(all_posts) ?? ''} ${archive_zh ? `篇文章` : sizeOf(all_posts) === 1 ? `article` : `articles`}</p>
+      </details><p class="ar-accessible" role="status" aria-atomic="true" data-arc-status>${sizeOf(all_posts) ?? ''} ${archive_zh ? `篇文章` : sizeOf(all_posts) === 1 ? `article` : `articles`}</p>
       <div class="ar-empty" data-arc-empty hidden>
         <button class="sp-chip ar-chip" type="button" data-arc-reset>${archive_zh ? `清除搜索和筛选` : `Clear search and filters`}</button>
       </div>
@@ -171,13 +166,13 @@ export default function renderSiteContentArchiveHtml({ page, site } = {}) {
   if (sizeOf(year_groups) > 0) {
     output += `
     <nav class="sp-panel ar-years" aria-labelledby="arc-years-title" data-arc-years>
-      <h2 class="sp-label ar-kicker" id="arc-years-title">${archive_zh ? `按年份` : `By year`}</h2>
+      <h2 class="ar-accessible" id="arc-years-title">${archive_zh ? `按年份` : `By year`}</h2>
       <div class="ar-years__list">`;
     const items3 = entriesOf(year_groups);
     for (const group of items3) {
       output += `<a class="ar-year" href="#sp-arc-${group?.name ?? ''}" data-arc-year-link="${group?.name ?? ''}">
           <span class="ar-year__num">${group?.name ?? ''}</span>
-          <span class="ar-year__n" data-arc-year-label>${sizeOf(group?.items) ?? ''} ${archive_zh ? `篇文章` : sizeOf(group?.items) === 1 ? `article` : `articles`}</span>
+          <span class="ar-year__n ar-accessible" data-arc-year-label>${sizeOf(group?.items) ?? ''} ${archive_zh ? `篇文章` : sizeOf(group?.items) === 1 ? `article` : `articles`}</span>
           <span class="ar-year__go" aria-hidden="true">↓</span>
         </a>`;
     }
@@ -217,10 +212,7 @@ export default function renderSiteContentArchiveHtml({ page, site } = {}) {
       if (display_note?.lang === 'en' && display_note?.translation_key) {
         edition_url = String(edition_url ?? '') + '?lang=en';
       }
-      note_blurb = String(fallback(display_note?.description, display_note?.subtitle) ?? '').replace(
-        /<[^>]*>/g,
-        '',
-      );
+
       row_keys = '';
       row_keys += `${renderSiteContentArticleTopicKeysHtml(
         {
@@ -275,33 +267,10 @@ export default function renderSiteContentArchiveHtml({ page, site } = {}) {
             )}</time>
             <span class="ar-row__body">
               <span class="ar-row__title" id="ar-title-${archive_position ?? ''}" lang="${escapeHtml(display_note?.lang)}">${escapeHtml(display_note?.title)}</span>
-              ${note_blurb !== '' ? `<span class="ar-row__sub" lang="${escapeHtml(display_note?.lang)}">${escapeHtml(note_blurb)}</span>` : ''}
               `;
-      if (sizeOf(row_topics) > 0 || edition_label !== '') {
+      if (edition_label !== '') {
         output += `
               <span class="ar-row__meta">`;
-        if (sizeOf(row_topics) > 0) {
-          output += `<span class="ar-row__tags">`;
-          const items6 = entriesOf(row_topics);
-          for (const [index6, topic] of items6.entries()) {
-            const loop6 = {
-              index0: index6,
-              index: index6 + 1,
-              first: index6 === 0,
-              last: index6 === items6.length - 1,
-            };
-            output += `${renderSiteContentArticleTopicLabelHtml(
-              {
-                site,
-              },
-              {
-                topic: topic,
-                lang: archive_lang,
-              },
-            )}${!loop6.last ? `, ` : ''}`;
-          }
-          output += `</span>`;
-        }
         output += `${edition_label !== '' ? `<span class="ar-row__rt" id="ar-edition-${archive_position ?? ''}">${edition_label ?? ''}</span>` : ''}</span>
               `;
       }

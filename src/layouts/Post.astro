@@ -14,12 +14,10 @@ const toc = !page['no-catalog'];
 ---
 <div class="rd-doc"><div class="rd-lane">
   <header class="rd-head">
-    <p class="sp-eyebrow rd-head__eyebrow"><i aria-hidden="true"></i><span><span data-zh>阅读</span><span data-en>Reading</span></span><s aria-hidden="true"></s>
-      <span>{categories || <><span data-zh>笔记</span><span data-en>Notes</span></>}</span></p>
     <h1 class="rd-title" id="rd-title" tabindex="-1">{page.title}</h1>
     {page.subtitle && <p class="rd-sub">{page.subtitle}</p>}
     {translation && (translation.note_summary || !page.translation_key) && <p class="rd-translation"><a class="sp-link" href={translation.url} lang="en" hreflang="en"><Icon name="globe" />{translation.note_summary ? 'English summary' : 'Read in English'}</a></p>}
-    <div class="sp-rule rd-head__rule" aria-hidden="true"></div>
+    <details class="reading-record"><summary class="panel-key panel-key--compact" title={lang === 'zh-CN' ? '文章信息' : 'Article details'}><Icon name="calendar" /><span>{lang === 'zh-CN' ? '文章信息' : 'Article details'}</span></summary>
     <div class="rd-metabar">
       <div class="rd-meta"><span class="sp-label"><Icon name="calendar" /><span data-zh>日期</span><span data-en>Date</span></span><b><time datetime={page.date.toISOString()}>{formatDate(page.date,'%Y.%m.%d')}</time></b></div>
       <div class="rd-meta"><span class="sp-label"><Icon name="clock" /><span data-zh>阅读时间</span><span data-en>Read time</span></span><b>{minutes} <span data-zh>分钟</span><span data-en>min</span></b></div>
@@ -27,6 +25,7 @@ const toc = !page['no-catalog'];
     </div>
     {page.tags?.length > 0 && <div class="rd-tags"><span class="sp-label"><span data-zh>标签</span><span data-en>Tags</span></span>
       {page.tags.map(tag => <a class="sp-chip" href={`${archive}?tag=${encodeURIComponent(tag)}`}>{tag}</a>)}</div>}
+    </details>
   </header>
   {toc && <details class="rd-mobile-toc" id="rd-toc-mobile" hidden><summary class="sp-label"><span data-zh>目录</span><span data-en>On this page</span></summary></details>}
   <article class="rd-article" id="rd-article"><div class="rd-prose" id="rd-body" set:html={content} /></article>

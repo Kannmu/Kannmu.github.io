@@ -16,7 +16,6 @@ export default function renderAiOssHtml({ page, site } = {}) {
   output += `<div class="oss" data-oss data-source="${data_url ?? ''}">
   <header class="oss-heading">
     <div>
-      <p class="oss-kicker"><svg aria-hidden="true"><use href="${icons ?? ''}#activity"></use></svg>${c?.kicker ?? ''}</p>
       <h1>${c?.heading ?? ''}</h1>
       ${renderToolGuideHtml({
         page,

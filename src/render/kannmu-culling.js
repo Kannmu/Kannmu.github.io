@@ -7,7 +7,6 @@ export default function renderKannmuCullingHtml({ page, site } = {}) {
   return `
 <header class="kt-title">
   <h1>${escapeHtml(page.title)}</h1>
-  <p>${escapeHtml(page.description)}</p>
 </header>
 ${renderToolGuideHtml({
   page,

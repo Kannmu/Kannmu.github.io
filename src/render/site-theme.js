@@ -1,7 +1,7 @@
 import { fallback } from '../lib/format.js';
 export default function renderSiteThemeHtml({} = {}, props = {}) {
   return `<meta name="color-scheme" content="${fallback(props.scheme, 'light dark') ?? ''}"${props.chrome_only ? ` data-site-chrome-only` : ''}>
-<script>
+<script data-cfasync="false">
   (() => {
     const root = document.documentElement;
     root.classList.add('js');

@@ -49,7 +49,6 @@ export default function renderStaticToolsShellsKannmuWorldHtml({ app_en, app_zh,
     <section id="start-card" class="start-card" aria-labelledby="start-title">
       <div class="start-card__copy">
         <h1 id="start-title">Kannmu World</h1>
-        <p class="lede">${world_zh ? `天空、水面与声音，生生不息。` : `A living world of sky, water and sound.`}</p>
         <button id="start" type="button" aria-keyshortcuts="Enter Space">${world_zh ? `进入世界` : `Enter the world`}</button>
         ${renderToolNoScriptHtml(
           {

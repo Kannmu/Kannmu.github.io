@@ -18,14 +18,14 @@ const shelves = groups.map(group => {
 }).filter(g => g.rows.length);
 ---
 <article class="shell toolbox" data-toolbox={section} data-results-label={ui.matches} data-single-label={ui.match_one} data-empty-label={ui.no_matches} data-overview-label={ui.overview} data-matches-label={common.all_results} data-more-label={common.more} data-less-label={common.fewer}>
-  <header class="toolbox-heading toolbox-directory-heading" id={prefix+'index'} tabindex="-1"><h1>{ui.title}</h1>{section === 'tools' && <a class="toolbox-filter" href={`${zh ? '/zh' : ''}/tools/datasets/`}><Icon name="download" />{common.datasets}</a>}</header>
+  <header class="toolbox-heading toolbox-directory-heading" id={prefix+'index'} tabindex="-1"><h1>{ui.title}</h1>{section === 'tools' && <a class="toolbox-filter" href={`${zh ? '/zh' : ''}/tools/datasets/`}><Icon name="download" /><span class="sr-only">{common.datasets}</span></a>}</header>
   <section class="toolbox-favorites" data-directory-favorites hidden inert aria-hidden="true" data-count-label={common.favorites_count} data-remove-label={common.favorite_remove} aria-labelledby="directory-favorites-title">
     <header class="toolbox-favorites-heading"><h2 id="directory-favorites-title"><Icon name="bookmark" />{common.favorites}</h2><span class="toolbox-favorites-count" data-favorite-count aria-live="polite" aria-atomic="true">0</span></header>
     <ul class="toolbox-favorites-list" data-favorite-list role="list"></ul>
   </section>
   <div class="toolbox-layout">
     <div class="toolbox-toolbar"><form class="toolbox-search" role="search" aria-label={ui.search} hidden><label class="sr-only" for="toolbox-query">{ui.search}</label><Icon name="search" /><input id="toolbox-query" type="search" name="q" placeholder={ui.search} maxlength="100" autocomplete="off" enterkeyhint="search" aria-controls="toolbox-list" /><button type="button" data-clear disabled title={common.clear} aria-label={common.clear}><Icon name="x" /></button></form></div>
-    <details class="toolbox-sidebar"><summary class="toolbox-toc-toggle"><Icon name="list-tree" />{common.categories}<Icon name="chevron-down" /></summary>
+    <details class="toolbox-sidebar"><summary class="toolbox-toc-toggle"><Icon name="list-tree" /><span class="sr-only">{common.categories}</span><Icon name="chevron-down" /></summary>
       <nav class="toolbox-toc" id="toolbox-toc" aria-label={common.categories}><ul class="toolbox-toc-root" role="list">
         <li><a href={`#${prefix}index`} class="toolbox-toc-link" data-toc-link data-toc-overview aria-current="location"><Icon name="layout-grid" /><span data-overview-text>{ui.overview}</span><span class="toolbox-toc-count" data-count aria-hidden="true">{entries.length}</span></a></li>
         {shelves.map(({group, rows, id, children}) => <li data-toc-group>
@@ -37,12 +37,13 @@ const shelves = groups.map(group => {
     <div class="toolbox-main"><p class="toolbox-results" id="toolbox-status" role="status" aria-atomic="true">{entries.length === 1 ? ui.total_one : ui.total.replace('%count%', entries.length)}</p><div class="toolbox-list" id="toolbox-list">
       <div class="toolbox-empty" hidden><button type="button" data-reset>{ui.reset}</button></div>
       {shelves.map(({group, rows, id, children, preview}, gi) => <section class="toolbox-group" id={id} tabindex="-1" data-group={group.id} data-category-terms={`${group.en} ${group.name}`} aria-labelledby={`group-${group.id}`}>
-        <header class="toolbox-group-head"><span class="toolbox-group-icon"><Icon name={group.icon} /></span><h2 id={`group-${group.id}`}>{name(group)}</h2><span class="toolbox-group-count" data-group-count aria-hidden="true">{rows.length}</span>
+        <details class="toolbox-bank" open={section !== 'tools' || gi === 0}><summary class="toolbox-group-head"><span class="toolbox-group-icon"><Icon name={group.icon} /></span><h2 id={`group-${group.id}`}>{name(group)}</h2><span class="toolbox-group-count" data-group-count aria-hidden="true">{rows.length}</span>
+          <Icon name="chevron-down" /></summary>
           {section === 'tools' && group.id === 'games' && <a class="toolbox-filter" href={`${zh ? '/zh' : ''}/games/`}>{zh ? '全部游戏' : 'All games'}</a>}
           {rows.length > 8 && <button class="toolbox-more" type="button" aria-expanded="true" aria-controls={`tools-${group.id}`} data-more={rows.length - 8} hidden><span data-more-text>{common.fewer}</span><Icon name="chevron-down" /></button>}
-        </header><div class="toolbox-shelves" id={`tools-${group.id}`}>{children.map((c, si) => <div class="toolbox-shelf" id={c.id} tabindex="-1" data-shelf data-category-terms={`${c.sub.en} ${c.sub.name}`} style={`--shelf-size: ${c.rows.length}`}>
-          <h3 id={`shelf-${c.id}`}>{name(c.sub)}</h3><ul class="toolbox-grid" role="list" aria-labelledby={`shelf-${c.id}`}>{c.rows.map((row, i) => <Card {row} {section} {zh} {common} preview={preview.has(row)} eager={!gi && !si && i<3} priority={!gi && !si && !i} />)}</ul>
-        </div>)}</div>
+        <div class="toolbox-shelves" id={`tools-${group.id}`}>{children.map((c, si) => <div class="toolbox-shelf" id={c.id} tabindex="-1" data-shelf data-category-terms={`${c.sub.en} ${c.sub.name}`} style={`--shelf-size: ${c.rows.length}`}>
+          <h3 class="sr-only" id={`shelf-${c.id}`}>{name(c.sub)}</h3><ul class="toolbox-grid" role="list" aria-labelledby={`shelf-${c.id}`}>{c.rows.map((row, i) => <Card {row} {section} {zh} {common} preview={preview.has(row)} eager={!gi && !si && i<3} priority={!gi && !si && !i} />)}</ul>
+        </div>)}</div></details>
       </section>)}
     </div></div>
   </div>

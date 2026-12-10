@@ -1,8 +1,8 @@
-import { fallback, sizeOf } from '../../lib/format.js';
+import { fallback } from '../../lib/format.js';
 export default function renderSiteContentIconHtml({} = {}, props = {}) {
   let editorial_size;
   let output = '';
-  editorial_size = fallback(sizeOf(props), 18);
+  editorial_size = fallback(props.size, 18);
   output += `<svg width="${editorial_size ?? ''}" height="${editorial_size ?? ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="flex:none;vertical-align:-.15em">`;
   switch (props.name) {
     case 'home':

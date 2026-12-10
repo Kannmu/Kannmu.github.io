@@ -6,6 +6,7 @@ const root = new URL('./', self.location.href);
 const prefix = \`kannmu-offline:\${root.pathname}:\`;
 const name = \`\${prefix}c5366dd285814c42:${formatDate(site.time, '%s')}\`;
 const shared = [
+  '../../js/site-sound.mjs?v=${site.asset_versions?.site_sound_js ?? ''}', '../shared/ui-sound.mjs', '../shared/tactile-voices.mjs',
   '../shared/boot.js?v=${site.asset_versions?.tool_boot_js ?? ''}', '../shared/runtime.js', '../shared/copy-feedback.mjs', '../shared/webmcp.mjs',
   '../shared/tool.css?v=${site.asset_versions?.tool_css ?? ''}', '../shared/tool-header.css?v=${site.asset_versions?.tool_header_css ?? ''}',
   '../shared/tool-guide.css', ${JSON.stringify(site.tool_icon_path ?? null) ?? ''},

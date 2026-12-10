@@ -434,3 +434,8 @@ body.no-scroll { overflow: hidden; }
   .site-header.nav-ready .brand { padding-inline: 2px; }
   .site-header .site-tools { gap: 0; padding: 1px; }
 }
+.sound-key[aria-pressed='true'] .silence, .sound-key[aria-pressed='false'] .waves { display: none; }
+@media (max-width:300px) {
+  body:not(.page-home) .site-header .site-tools { position:fixed; inset:auto auto max(.75rem,env(safe-area-inset-bottom)) 50%; transform:translateX(-50%); }
+  body:not(.page-home) .site-footer { padding-bottom:5rem; }
+}
