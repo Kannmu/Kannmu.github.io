@@ -2,6 +2,7 @@ _site
 _posts/_draft
 _posts/_archive
 _archive
+.archived_context/
 node_modules
 .vscode
 *.log
