@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {KIT_MODULES,KIT_WATER,orient,isCoupled,GALLERY_GUARD,HIGH_OPEN} from '../../../docs/games/strata-courts/kit-catalog.js';
-import {TILE_ID_MASK,OPPOSITE,cellAt,cellBase,bandAt,bandBase,packTile,tileId,tileMicro,tileMirror,tileTurn} from '../../../docs/games/strata-courts/world-native-grid.js';
-import {STATES,COMPAT,ARC_ROWS,ALL,BYTE_ROWS,SPARSE_ROWS,WORDS,RULE_STATS,fits,stateForAsset,hasBit,domainFor,faceFits,accepts,SAFE_SKELETON,extensionFor,EXTENSION_OPEN,EXTENSION_OUTWARD} from '../../../docs/games/strata-courts/world-native-rules.js';
-import {generateDistrict,decodeTile,stateForTile} from '../../../docs/games/strata-courts/world-native.js';
-import {structuralWave,prior} from '../../../docs/games/strata-courts/world-native-support.js';
-import {integerCache,regionCache} from '../../../docs/games/strata-courts/world-native-cache.js';
+import {KIT_MODULES,KIT_WATER,orient,isCoupled,GALLERY_GUARD,HIGH_OPEN} from '../../../public/games/strata-courts/kit-catalog.js';
+import {TILE_ID_MASK,OPPOSITE,cellAt,cellBase,bandAt,bandBase,packTile,tileId,tileMicro,tileMirror,tileTurn} from '../../../public/games/strata-courts/world-native-grid.js';
+import {STATES,COMPAT,ARC_ROWS,ALL,BYTE_ROWS,SPARSE_ROWS,WORDS,RULE_STATS,fits,stateForAsset,hasBit,domainFor,faceFits,accepts,SAFE_SKELETON,extensionFor,EXTENSION_OPEN,EXTENSION_OUTWARD} from '../../../public/games/strata-courts/world-native-rules.js';
+import {generateDistrict,decodeTile,stateForTile} from '../../../public/games/strata-courts/world-native.js';
+import {structuralWave,prior} from '../../../public/games/strata-courts/world-native-support.js';
+import {integerCache,regionCache} from '../../../public/games/strata-courts/world-native-cache.js';
 
 test('world coordinates, D4 action and 16-bit cells round trip, including zero and high IDs',()=>{
   assert.ok(KIT_MODULES.length<TILE_ID_MASK&&STATES.length<32768);for(const id of [300,1022])for(let t=0;t<4;t++)for(let m=0;m<2;m++){const w=packTile(id,t,7,m);assert.deepEqual([tileId(w),tileTurn(w),tileMirror(w),tileMicro(w)],[id,t,m,7]);}

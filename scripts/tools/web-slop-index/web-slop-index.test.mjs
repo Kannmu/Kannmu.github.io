@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { lineValues, weeksInRange } from '../../../docs/tools/web-slop-index/index.mjs';
+import { lineValues, weeksInRange } from '../../../public/tools/web-slop-index/index.mjs';
 
 test('time ranges count UTC Mondays and end at the last published week', () => {
   const all = weeksInRange('2022-01-03', '2026-11-16');

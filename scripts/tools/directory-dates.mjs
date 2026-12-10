@@ -3,10 +3,10 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const catalogPath = 'docs/_data/tools.json';
-const outputPath = 'docs/_data/tool_updates.json';
-const historyRoots = ['docs/tools/', 'docs/_data/', 'docs/_includes/', 'docs/_layouts/'];
-const directoryFiles = new Set([catalogPath, outputPath, 'docs/_data/tool_editorial_en.yml']);
+const catalogPath = 'src/data/site/tools.json';
+const outputPath = 'src/data/site/tool_updates.json';
+const historyRoots = ['public/tools/', 'src/data/site/', 'src/render/'];
+const directoryFiles = new Set([catalogPath, outputPath, 'src/data/site/tool_editorial_en.yml']);
 
 function git(cwd, ...args) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
@@ -18,7 +18,7 @@ function isoSeconds(date) {
 
 function publishedRoute(url) {
   const path = url?.split(/[?#]/, 1)[0];
-  if (path?.startsWith('/') && !path.startsWith('//') && path.length > 1) return `docs${path}`;
+  if (path?.startsWith('/') && !path.startsWith('//') && path.length > 1) return `public${path}`;
 }
 
 function trackedPaths(tools) {
@@ -33,19 +33,19 @@ function trackedPaths(tools) {
   }
 
   function owners(path) {
-    if (directoryFiles.has(path) || /^docs\/tools\/[^/]+\/README\.md$/.test(path)) return [];
+    if (directoryFiles.has(path) || /^public\/tools\/[^/]+\/README\.md$/.test(path)) return [];
     const result = new Set(additionalPaths.get(path));
     const slashes = path.matchAll(/\//g);
     for (const { index } of slashes) {
       for (const id of additionalPaths.get(path.slice(0, index + 1)) ?? []) result.add(id);
     }
 
-    const routeId = /^docs\/tools\/([^/]+)\//.exec(path)?.[1];
+    const routeId = /^public\/tools\/([^/]+)\//.exec(path)?.[1];
     if (ids.has(routeId)) result.add(routeId);
 
-    // Jekyll data uses underscored names at the root and dash-separated names
+    // Site data uses underscored names at the root and dash-separated names
     // in sections such as research and AI Radar; includes/layouts use tool IDs.
-    const data = /^docs\/_data\/(?:[^/]+\/)*([^/]+)\.(?:json|ya?ml|csv|tsv)$/.exec(path)?.[1];
+    const data = /^src\/data\/site\/(?:[^/]+\/)*([^/]+)\.(?:json|ya?ml|csv|tsv)$/.exec(path)?.[1];
     if (data) {
       const dataId = data.replaceAll('_', '-');
       if (ids.has(dataId)) result.add(dataId);
@@ -54,7 +54,7 @@ function trackedPaths(tools) {
         if (ids.has(copyId)) result.add(copyId);
       }
     }
-    const template = /^docs\/_(?:includes|layouts)\/(?:[^/]+\/)*([^/]+)\.[^./]+$/.exec(path)?.[1];
+    const template = /^src\/render\/(?:[^/]+\/)*([^/]+)\.[^./]+$/.exec(path)?.[1];
     if (ids.has(template)) result.add(template);
     return result;
   }

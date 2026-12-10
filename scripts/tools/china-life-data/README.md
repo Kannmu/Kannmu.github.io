@@ -43,13 +43,13 @@ node --test "scripts/tools/china-life-data/*.test.mjs" "scripts/tools/china-holi
 python -B -m unittest discover -s scripts/tools/china-trip-weather
 python -B -m unittest discover -s scripts/tools/rmb-trip-fx -p 'test_*.py'
 python -B -m unittest discover -s scripts/tools/met-chinese-art -p 'test_*.py'
-node scripts/tools/cli.mjs check
+npm run build && npm test
 ```
 
-本地浏览器选测：把 Jekyll 构建输出到系统 TEMP 下的独立任务目录，然后用系统 Chrome 和 Python Playwright 运行 `python -B scripts/tools/china-life-data/smoke.py --site <构建目录>`。
+本地浏览器选测：把 Astro 构建输出到系统 TEMP 下的独立任务目录，然后用系统 Chrome 和 Python Playwright 运行 `python -B scripts/tools/china-life-data/smoke.py --site <构建目录>`。
 
 ## 引用与维护
 
 - 从 [站点引用索引](https://kannmu.com/llms.txt) 打开对应工具的 `/tools/<id>/llms.txt`。引用具体数值时，连同 `/tools/<id>/data.json` 中的 `as_of`、适用的 `coverage_start` / `coverage_end`、单位及 `sources` 一起记录。馆藏对象和图像还可用 `object_id`、馆藏编号及对象页面定位。
-- 修改城市范围、来源或筛选规则时，先改对应采集器和测试，再生成快照；公开 JSON 由 [Jekyll 数据目录](../../../docs/_data/) 生成。仅涉及文案时，在工具源文件和 [英文目录文案](../../../docs/_data/tool_editorial_en.yml) 修改，不需要重新取数。
-- 新增公开字段时，一并更新工具的引用指南和离线检查。修改目录信息用 [工具清单](../../../docs/_data/tools.json)；保持英文为默认、简体中文为另一入口。Met 不手改图片名；文件名同时记录对象 ID 和内容的 SHA-256。
+- 修改城市范围、来源或筛选规则时，先改对应采集器和测试，再生成快照；公开 JSON 由 [Astro 数据目录](../../../src/data/site/) 生成。仅涉及文案时，在工具源文件和 [英文目录文案](../../../src/data/site/tool_editorial_en.yml) 修改，不需要重新取数。
+- 新增公开字段时，一并更新工具的引用指南和离线检查。修改目录信息用 [工具清单](../../../src/data/site/tools.json)；保持英文为默认、简体中文为另一入口。Met 不手改图片名；文件名同时记录对象 ID 和内容的 SHA-256。

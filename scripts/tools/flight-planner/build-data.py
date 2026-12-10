@@ -24,7 +24,7 @@ from urllib.request import urlopen
 from PIL import Image, ImageDraw
 
 
-OUTPUT = Path(__file__).resolve().parents[3] / 'docs/tools/flight-planner'
+OUTPUT = Path(__file__).resolve().parents[3] / 'public/tools/flight-planner'
 RAW = 'https://raw.githubusercontent.com'
 # Official OurAirports daily export. Terms: https://ourairports.com/data/
 AIRPORT_SOURCE = 'https://ourairports.com/data/'

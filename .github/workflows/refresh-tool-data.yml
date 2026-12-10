@@ -9,7 +9,7 @@ on:
 
 permissions:
   contents: write
-  pages: write
+  actions: write
 
 concurrency:
   group: tool-data-refresh
@@ -77,7 +77,7 @@ jobs:
           python -m pip install --only-binary=:all: pyarrow==23.0.1
           python -m unittest discover -s scripts/tools/ai-model-scout
           python scripts/tools/ai-model-scout/refresh.py
-          python -m json.tool docs/_data/ai_model_scout.json >/dev/null
+          python -m json.tool src/data/site/ai_model_scout.json >/dev/null
 
       - name: Refresh camera price data
         id: cameras
@@ -89,7 +89,7 @@ jobs:
         run: |
           python -m unittest discover -s scripts/tools/camera-prices -p 'test_*.py'
           python scripts/tools/camera-prices/update.py
-          python -m json.tool docs/_data/camera_market.json >/dev/null
+          python -m json.tool src/data/site/camera_market.json >/dev/null
 
       - name: Refresh open-source AI usage
         id: ai_oss
@@ -243,34 +243,34 @@ jobs:
               git restore --worktree -- "$2"
             fi
           }
-          include_snapshot "$RESEARCH_DOAJ" docs/_data/research/oa-journal-finder.json
-          include_snapshot "$RESEARCH_DOAJ" docs/tools/oa-journal-finder/data.json
-          include_snapshot "$RESEARCH_DOAJ" docs/_data/research/journal-apc-compare.json
-          include_snapshot "$RESEARCH_DOAJ" docs/tools/journal-apc-compare/data.json
-          include_snapshot "$RESEARCH_PROCEEDINGS" docs/_data/research/conference-proceedings.json
-          include_snapshot "$RESEARCH_PROCEEDINGS" docs/tools/conference-proceedings/data.json
-          include_snapshot "$RESEARCH_TRENDS" docs/_data/research/journal-output-trends.json
-          include_snapshot "$RESEARCH_TRENDS" docs/tools/journal-output-trends/data.json
-          include_snapshot "$RESEARCH_PAPER_STATUS" docs/_data/research/paper-status-lookup.json
-          include_snapshot "$RESEARCH_PAPER_STATUS" docs/tools/paper-status-lookup/data.json
-          include_snapshot "$PRICES" docs/_data/ai_prices.json
-          include_snapshot "$DEEPSEEK_PRICES" docs/_data/deepseek_prices.json
-          include_snapshot "$BENCHMARK" docs/_data/ai_model_scout.json
-          include_snapshot "$CAMERAS" docs/_data/camera_market.json
-          include_snapshot "$AI_OSS" docs/_data/ai_oss.json
-          include_snapshot "$WEB_SLOP" docs/_data/web_slop_index.json
-          include_snapshot "$POLICY_DIFF" docs/_data/ai_policy_diff.json
+          include_snapshot "$RESEARCH_DOAJ" src/data/site/research/oa-journal-finder.json
+          include_snapshot "$RESEARCH_DOAJ" public/tools/oa-journal-finder/data.json
+          include_snapshot "$RESEARCH_DOAJ" src/data/site/research/journal-apc-compare.json
+          include_snapshot "$RESEARCH_DOAJ" public/tools/journal-apc-compare/data.json
+          include_snapshot "$RESEARCH_PROCEEDINGS" src/data/site/research/conference-proceedings.json
+          include_snapshot "$RESEARCH_PROCEEDINGS" public/tools/conference-proceedings/data.json
+          include_snapshot "$RESEARCH_TRENDS" src/data/site/research/journal-output-trends.json
+          include_snapshot "$RESEARCH_TRENDS" public/tools/journal-output-trends/data.json
+          include_snapshot "$RESEARCH_PAPER_STATUS" src/data/site/research/paper-status-lookup.json
+          include_snapshot "$RESEARCH_PAPER_STATUS" public/tools/paper-status-lookup/data.json
+          include_snapshot "$PRICES" src/data/site/ai_prices.json
+          include_snapshot "$DEEPSEEK_PRICES" src/data/site/deepseek_prices.json
+          include_snapshot "$BENCHMARK" src/data/site/ai_model_scout.json
+          include_snapshot "$CAMERAS" src/data/site/camera_market.json
+          include_snapshot "$AI_OSS" src/data/site/ai_oss.json
+          include_snapshot "$WEB_SLOP" src/data/site/web_slop_index.json
+          include_snapshot "$POLICY_DIFF" src/data/site/ai_policy_diff.json
           include_snapshot "$POLICY_DIFF" scripts/tools/ai-policy-diff/snapshots
-          include_snapshot "$HOLIDAY_PLANNER" docs/_data/china_holiday_planner.json
-          include_snapshot "$TRIP_WEATHER" docs/_data/china_trip_weather.json
-          include_snapshot "$PHOTO_LIGHT" docs/_data/china_photo_light.json
-          include_snapshot "$TRIP_FX" docs/_data/rmb_trip_fx.json
+          include_snapshot "$HOLIDAY_PLANNER" src/data/site/china_holiday_planner.json
+          include_snapshot "$TRIP_WEATHER" src/data/site/china_trip_weather.json
+          include_snapshot "$PHOTO_LIGHT" src/data/site/china_photo_light.json
+          include_snapshot "$TRIP_FX" src/data/site/rmb_trip_fx.json
           if [[ "$MET_ART" == 'success' ]]; then
             # The verifier supplies only manifest references and tracked deletions.
             read -r -a met_thumbnails <<< "$MET_THUMBNAILS"
-            git --literal-pathspecs add -A -- docs/_data/met_chinese_art.json "${met_thumbnails[@]}"
+            git --literal-pathspecs add -A -- src/data/site/met_chinese_art.json "${met_thumbnails[@]}"
           else
-            include_snapshot "$MET_ART" docs/_data/met_chinese_art.json
+            include_snapshot "$MET_ART" src/data/site/met_chinese_art.json
             if [[ -n "$MET_PREVIOUS_THUMBNAILS" ]]; then
               # Keep the worktree clean for the existing push/rebase retry.
               read -r -a met_previous_thumbnails <<< "$MET_PREVIOUS_THUMBNAILS"
@@ -281,7 +281,7 @@ jobs:
           if [[ -n "$RADAR_PATHS" ]]; then
             read -r -a radar_paths <<< "$RADAR_PATHS"
             for path in "${radar_paths[@]}"; do
-              if [[ ! "$path" =~ ^docs/_data/ai_radar/[a-z0-9]+(-[a-z0-9]+)*\.json$ ]]; then
+              if [[ ! "$path" =~ ^src/data/site/ai_radar/[a-z0-9]+(-[a-z0-9]+)*\.json$ ]]; then
                 echo '::error::Unexpected AI Radar snapshot path.'
                 exit 1
               fi
@@ -314,7 +314,7 @@ jobs:
             if [[ "$BUNDLE" != 'true' ]] && git -C "$publish_dir" diff --cached --quiet; then exit 0; fi
             publish_date=$(date -u +%Y-%m-%dT%H:%M:%SZ)
             (cd "$publish_dir" && node scripts/tools/directory-dates.mjs --staged-at "$publish_date")
-            git -C "$publish_dir" add -- docs/_data/tool_updates.json
+            git -C "$publish_dir" add -- src/data/site/tool_updates.json
             if git -C "$publish_dir" diff --cached --quiet; then exit 0; fi
             git -C "$publish_dir" diff --cached --check
             GIT_AUTHOR_DATE="$publish_date" GIT_COMMITTER_DATE="$publish_date" \
@@ -335,7 +335,7 @@ jobs:
         if: steps.publish.outputs.changed == 'true' || github.event_name == 'workflow_dispatch' || github.run_attempt > 1
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+        run: gh workflow run site-discovery.yml --ref "${{ github.event.repository.default_branch }}"
 
       - name: Report any collectors that failed
         if: >-

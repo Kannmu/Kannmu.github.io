@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { makeDeck, readPool } from '../../../docs/tools/undercover-pair-lab/engine.mjs';
+import { makeDeck, readPool } from '../../../public/tools/undercover-pair-lab/engine.mjs';
 
 const [, , project, ...extra] = process.argv;
 if (!project || extra.length) {
@@ -16,7 +16,7 @@ if (paper.length < 1024 || !paper.subarray(0, 5).equals(Buffer.from('%PDF-')) ||
 const starter = makeDeck(pool, { seed: 'spsdc-starter-v4' }).deck;
 starter.pairs = starter.pairs.slice(0, 12);
 starter.categories = starter.categories.filter((category) => starter.pairs.some((pair) => pair.category === category.id));
-const site = new URL('../../../docs/tools/undercover-pair-lab/', import.meta.url);
+const site = new URL('../../../public/tools/undercover-pair-lab/', import.meta.url);
 for (const [file, data] of [
   ['pairs.json', bytes], ['sample-deck.json', `${JSON.stringify(starter, null, 2)}\n`], ['sps-dc.pdf', paper],
 ]) writeFileSync(new URL(file, site), data);

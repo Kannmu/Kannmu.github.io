@@ -38,7 +38,7 @@ During play, the production app can load its own JS module in a Worker to try fr
 
 ## Machine interface
 
-[info.json](info.json) lists four engine IDs (`cascade`, `linkage`, `billiard`, `sculpture`) with English and Chinese labels, controls, share-code format and language entry points. The four records count engines, not individual toys. [llms.txt](llms.txt) links the manifest and explains what a share link preserves.
+[info.json](../../../public/tools/tactile-field/info.json) lists four engine IDs (`cascade`, `linkage`, `billiard`, `sculpture`) with English and Chinese labels, controls, share-code format and language entry points. The four records count engines, not individual toys. [llms.txt](llms.txt) links the manifest and explains what a share link preserves.
 
 On the site, the read-only WebMCP action `tactile_field_describe_seed` accepts `{ "code": "V-4K9P2" }` (omit `#`). Older codes use the same parser as the player. A lookup returns:
 
@@ -68,11 +68,11 @@ The 500-seed regression uses distinct **selector outputs**, drives their real po
 
 `npm test` runs the source unit tests, the sampling-budget test, `npm run build` (TypeScript checks and Vite) and `npm run verify:dist`. `build:site` rebuilds and runs `release.mjs` to install the same JS/CSS pair in the English and Chinese site routes. Without `TACTILE_FIELD_SITE_ROOT` the publisher defaults to the site containing the source project. To check a standalone build without publishing, run `npm run build` followed by `npm run verify:dist`; `VITE_BASE_PATH` defaults to `./`. Standalone Chinese uses `?lang=zh-CN`; the site uses `/tools/tactile-field/zh/`.
 
-`tool.json` supplies the bilingual copy and guide. `public/info.json` and `public/llms.txt` supply the machine manifest and context; `site-webmcp.mjs` supplies the site-only adapter. `release.mjs` sets the Chinese manifest entry to `./zh/`, appends the site query contract to the context and updates the scoped worker fingerprint. Synchronize the `tactile-field` entries of `docs/_data/tools.json`, `tool_guides.yml`, `tool_interfaces.yml` and `tool_query.json` when the contract changes.
+`tool.json` supplies the bilingual copy and guide. `public/info.json` and `public/llms.txt` supply the machine manifest and context; `site-webmcp.mjs` supplies the site-only adapter. `release.mjs` sets the Chinese manifest entry to `./zh/`, appends the site query contract to the context and updates the scoped worker fingerprint. Synchronize the `tactile-field` entries of `src/data/site/tools.json`, `tool_guides.yml`, `tool_interfaces.yml` and `tool_query.json` when the contract changes.
 
 ## Release checks (site worktree)
 
 1. Run `node --test scripts/tools/tactile-field/release.test.mjs`. It checks manifest and query registry agreement, both locale routes, the WebMCP bridge projection, worker assets and bundle size (140,000 gzip bytes for runtime files; 160,000 for the complete tool). The bridge test uses injected dependencies; it does not exercise simulation physics.
-2. Build Jekyll in a temporary directory. Set `TACTILE_FIELD_BUILT_SITE` to that directory and rerun the release test to include the compressed size of the rendered localized pages. Run the source project’s `python -B test/browser.py <built-site-directory> --site` to exercise shared-code and offline behavior on the site.
-3. Refresh the real [directory cover](../../img/catalog/tools/tactile-field.webp) and its bilingual alt text after visible changes. Run `python -B scripts/site/catalog/check-covers.py` and `node scripts/tools/cli.mjs check` at the site root.
-4. Stage the reviewed release paths, then run `node scripts/tools/directory-dates.mjs --staged-at <whole-second-UTC-publication-time>` at the site root. Review and stage the resulting `docs/_data/tool_updates.json`. The index, not an unstaged edit or this README, determines the directory update time.
+2. Build Astro in a temporary directory. Set `TACTILE_FIELD_BUILT_SITE` to that directory and rerun the release test to include the compressed size of the rendered localized pages. Run the source project’s `python -B test/browser.py <built-site-directory> --site` to exercise shared-code and offline behavior on the site.
+3. Refresh the real [directory cover](../../../public/img/catalog/tools/tactile-field.webp) and its bilingual alt text after visible changes. Run `python -B scripts/site/catalog/check-covers.py` and `npm run build && npm test` at the site root.
+4. Stage the reviewed release paths, then run `node scripts/tools/directory-dates.mjs --staged-at <whole-second-UTC-publication-time>` at the site root. Review and stage the resulting `src/data/site/tool_updates.json`. The index, not an unstaged edit or this README, determines the directory update time.

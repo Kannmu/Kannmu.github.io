@@ -11,4 +11,4 @@ node scripts/tools/undercover-pair-lab/undercover-pair-release.mjs "<SPS-DC 项�
 node --test scripts/tools/undercover-pair-lab/undercover-pair-lab.test.mjs
 ```
 
-脚本将同一份双语词库、12 轮示例和编译后的 PDF 发布到本工具目录。Jekyll 同步渲染中英文页面、工具目录和游戏目录。
+脚本将同一份双语词库、12 轮示例和编译后的 PDF 发布到本工具目录。Astro 同步渲染中英文页面、工具目录和游戏目录。

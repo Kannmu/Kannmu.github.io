@@ -3,13 +3,13 @@ import {test} from 'node:test';
 import {
   ATRIUM, CELL, CLOSED, COVERED_WALK, FACE, FLOOR, FLOOR_JOIN, HALL, OPEN_WALK, ROT, SHAFT, SIDE, TIMBER,
   dot, cross, local, global, modules, states, stateOf, seedNumber, socketKind, socketFitsFace, isWalkPort, topologyWord, waves, unpack,
-} from '../../../docs/games/infinite-castle/sdf-lattice.js';
-import {assembleRows, shapeWord, shapes} from '../../../docs/games/infinite-castle/sdf-assembly.js';
-import {createSolveObservation, solveChunk} from '../../../docs/games/infinite-castle/sdf-world.js';
-import {walkComponents} from '../../../docs/games/infinite-castle/sdf-world-routes.js';
-import {LAMP, moduleDistance, primitives, spans} from '../../../docs/games/infinite-castle/sdf-shape.js';
-import {Pages, cameraFrame} from '../../../docs/games/infinite-castle/sdf-pages.js';
-import {Traveller} from '../../../docs/games/infinite-castle/sdf-traveller.js';
+} from '../../../public/games/infinite-castle/sdf-lattice.js';
+import {assembleRows, shapeWord, shapes} from '../../../public/games/infinite-castle/sdf-assembly.js';
+import {createSolveObservation, solveChunk} from '../../../public/games/infinite-castle/sdf-world.js';
+import {walkComponents} from '../../../public/games/infinite-castle/sdf-world-routes.js';
+import {LAMP, moduleDistance, primitives, spans} from '../../../public/games/infinite-castle/sdf-shape.js';
+import {Pages, cameraFrame} from '../../../public/games/infinite-castle/sdf-pages.js';
+import {Traveller} from '../../../public/games/infinite-castle/sdf-traveller.js';
 
 const axisStride = [1, SIDE, SIDE * SIDE];
 
@@ -149,7 +149,7 @@ test('stream snapshots record worker assertions and residency without changing p
     terminate() {}
   }
   replaceGlobals(t, {self: scope, navigator: {hardwareConcurrency: 2}, Worker: TestWorker});
-  await import('../../../docs/games/infinite-castle/sdf-sector.worker.js');
+  await import('../../../public/games/infinite-castle/sdf-sector.worker.js');
   function finish(expectedPage) {
     const {worker, data} = requests.shift();
     assert.deepEqual(data.p, expectedPage);

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild line.mjs --bundle --minify --format=esm --target=es2020 --legal-comments=inline --outfile=../../../../docs/tools/shared/echarts/line.mjs"
+    "build": "esbuild line.mjs --bundle --minify --format=esm --target=es2020 --legal-comments=inline --outfile=../../../../public/tools/shared/echarts/line.mjs"
   },
   "dependencies": {
     "echarts": "6.1.0"

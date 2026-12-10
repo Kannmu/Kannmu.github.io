@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bindMarqueeSelection } from '../../../docs/tools/shared/marquee-selection.mjs';
+import { bindMarqueeSelection } from '../../../public/tools/shared/marquee-selection.mjs';
 
 function emit(target, type, properties = {}) {
   const event = new Event(type, { cancelable: true });

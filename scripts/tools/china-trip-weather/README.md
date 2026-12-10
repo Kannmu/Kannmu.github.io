@@ -1,6 +1,6 @@
 # China Travel Weather
 
-The [English page](../../../docs/tools/china-trip-weather/index.html) and [Simplified Chinese page](../../../docs/tools/china-trip-weather/zh/index.html) render the July Guiyang/Chongqing comparison and all 16 cities from the [checked-in snapshot](../../../docs/_data/china_trip_weather.json). Switching the month, cities or sort order uses the same data embedded in the rendered table. The page makes no browser-side weather API calls. [JSON](../../../docs/tools/china-trip-weather/data.json) and [citation notes](../../../docs/tools/china-trip-weather/llms.txt) are published by Jekyll.
+The [English page](../../../public/tools/china-trip-weather/index.html) and [Simplified Chinese page](../../../public/tools/china-trip-weather/zh/index.html) render the July Guiyang/Chongqing comparison and all 16 cities from the [checked-in snapshot](../../../src/data/site/china_trip_weather.json). Switching the month, cities or sort order uses the same data embedded in the rendered table. The page makes no browser-side weather API calls. [JSON](../../../public/tools/china-trip-weather/data.json) and [citation notes](../../../public/tools/china-trip-weather/llms.txt) are published by Astro.
 
 ## Source and aggregation
 
@@ -15,7 +15,7 @@ Run from the repository root using Python 3.10+ (standard library only):
 python scripts/tools/china-trip-weather/refresh.py
 python scripts/tools/china-trip-weather/refresh.py --check
 python -m unittest discover -s scripts/tools/china-trip-weather
-node --check docs/tools/china-trip-weather/weather.mjs
+node --check public/tools/china-trip-weather/weather.mjs
 ```
 
 The seed covers 2016-01-01 to 2025-12-31. A year becomes eligible on July 1 UTC of the following year, leaving six months for the near-real-time extension to be replaced by MERRA-2. `as_of` is the last day sampled, not the date downloaded. Each rollover collects one complete 10-year response per city with at most two concurrent requests. A current snapshot returns without HTTP requests; `--check` only reads and validates local JSON. HTTP or schema errors, provisional source markers, fill values or a missing day fail the run without replacing the prior snapshot. Only a complete, validated set replaces it atomically.

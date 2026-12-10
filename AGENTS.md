@@ -6,7 +6,7 @@
 
 新建 Tool / Game / Gym 必须复用站点外壳、设计变量和已有组件；动手前读对应通用指南，发布前完成验收。对任何可能复用的非业务功能，先查[站点复用库](.agents/guides/reuse-library.md)，执行工作流中的「有则复用、缺则入库」。
 
-同一 `<id>` 按用途只放三处：`docs/<tools|games|gyms>/<id>/` 是发布内容，`scripts/<类别>/<id>/` 是可复用的构建和回归，`local/<类别>/<id>/` 是不发布的本地源码。全站脚本归 `scripts/site/<职责>/`，外部集成归 `scripts/integrations/<服务>/`。一次性探针、截图、预览和日志只放系统 TEMP 的任务目录，完成即清；不往仓库或新的忽略目录堆临时文件。
+同一 `<id>` 按用途归档：`public/<tools|games|gyms>/<id>/` 是公开资源，`docs/<tools|games|gyms>/<id>/` 是维护说明，`scripts/<类别>/<id>/` 是可复用的构建和回归，`local/<类别>/<id>/` 是不发布的本地源码。全站脚本归 `scripts/site/<职责>/`，外部集成归 `scripts/integrations/<服务>/`。一次性探针、截图、预览和日志只放系统 TEMP 的任务目录，完成即清；不往仓库或新的忽略目录堆临时文件。
 
 跨工作树使用本机源码时，把 `KANNMU_LOCAL_ROOT` 指向主工作树的 `local/`，不要复制整套源码和依赖。
 

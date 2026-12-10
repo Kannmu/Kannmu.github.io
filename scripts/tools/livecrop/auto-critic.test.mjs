@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { performance } from 'node:perf_hooks';
 import { test } from 'node:test';
 
-const moduleUrl = new URL('../../../docs/tools/livecrop/auto-critic.mjs', import.meta.url);
+const moduleUrl = new URL('../../../public/tools/livecrop/auto-critic.mjs', import.meta.url);
 const manifestUrl = new URL('./auto-model.json', moduleUrl);
 const meta = JSON.parse(await readFile(manifestUrl, 'utf8'));
 const weightUrl = new URL(meta.artifact, moduleUrl);

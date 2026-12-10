@@ -1,6 +1,6 @@
-import {shapeWGSL} from '../../../docs/games/infinite-castle/sdf-shape.js';
-import {intersections} from '../../../docs/games/infinite-castle/sdf-intersections.js';
-import {common, transferWGSL} from '../../../docs/games/infinite-castle/sdf-cascade.js';
+import {shapeWGSL} from '../../../public/games/infinite-castle/sdf-shape.js';
+import {intersections} from '../../../public/games/infinite-castle/sdf-intersections.js';
+import {common, transferWGSL} from '../../../public/games/infinite-castle/sdf-cascade.js';
 
 // Offline only. Regenerate transport.bin with infinite-castle-bake-transport.py.
 export const profileAlgorithm=`

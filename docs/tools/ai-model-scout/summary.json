@@ -1,7 +1,0 @@
----
-layout: null
-sitemap: false
-permalink: /tools/ai-model-scout/summary.json
-tool_id: ai-model-scout
----
-{% include tool-query-summary.json %}

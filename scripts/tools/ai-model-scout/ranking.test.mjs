@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { csvCell, defaults, estimate, outdated, rankModels, settings, updateQuery } from '../../../docs/tools/ai-model-scout/ranking.mjs';
+import { csvCell, defaults, estimate, outdated, rankModels, settings, updateQuery } from '../../../public/tools/ai-model-scout/ranking.mjs';
 
 const model = (id, codingScore, rate, rating = null) => ({
   id, name: id, maker: 'Example vendor', codingScore,
@@ -61,7 +61,7 @@ test('freshness checks distinguish published benchmarks from prices', () => {
 });
 
 test('initial server-rendered leaders agree with browser rankings for the shipped snapshot', () => {
-  const snapshot = JSON.parse(readFileSync(new URL('../../../docs/_data/ai_model_scout.json', import.meta.url), 'utf8'));
+  const snapshot = JSON.parse(readFileSync(new URL('../../../src/data/site/ai_model_scout.json', import.meta.url), 'utf8'));
   assert.equal(snapshot.version, 1);
   assert.ok(snapshot.models.length >= 100);
   for (const view of ['writing', 'coding', 'value']) {

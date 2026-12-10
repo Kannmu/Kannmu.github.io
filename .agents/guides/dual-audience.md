@@ -12,7 +12,7 @@
 ## 2. 可查询层（结构化数据与分层 `llms.txt`）
 
 - 每个数据驱动的工具都必须发布有版本的机器可读产物（`data.json` 或 `.csv`/`.jsonl`），并提供本地 `llms.txt`，说明：schema version、UTC snapshot time、record count、上游来源及许可证、支持的 URL 查询参数，以及明确区分 `0`/`none`（已核实为空）与 `null`/`unknown`（未知）的语义。
-- 在[工具清单](../../docs/_data/tools.json)中登记工具的 `machine` 元数据（`summary`、`context`、`data`），令[根 `llms.txt`](../../docs/llms.txt)、工具目录 JSON 与 `<link rel="alternate">` 保持同步。
+- 在[工具清单](../../src/data/site/tools.json)中登记工具的 `machine` 元数据（`summary`、`context`、`data`），令[根 `llms.txt`](../../docs/llms.txt)、工具目录 JSON 与 `<link rel="alternate">` 保持同步。
 - 保护 Agent 上下文窗口：若 `data.json` 超过约 200 条记录或约 100 KB，同时发布精简的 `summary.json`（聚合值、枚举、热门项目），并在 `llms.txt` 中注明完整筛选应通过代码或 WebMCP 进行。
 
 ## 3. 可操作层（客户端 WebMCP）
@@ -25,5 +25,5 @@
 ## 4. 可发现与许可层（协议与验证）
 
 - `robots.txt` 应允许合规 AI 爬虫，并显式设置 `Content-Signal` 指令（`search=yes, ai-input=yes`）；避免使用会阻止 Agent 获取内容的 CDN/爬虫规则。
-- 当一个领域有超过 3 个相关工具时，将完整的多工具工作流打包为标准 `SKILL.md` bundle，并登记到 [`/.well-known/agent-skills/index.json`](../../docs/.well-known/agent-skills/index.json)。
+- 当一个领域有超过 3 个相关工具时，将完整的多工具工作流打包为标准 `SKILL.md` bundle，并登记到 [`/.well-known/agent-skills/index.json`](../../public/.well-known/agent-skills/index.json)。
 - 发布前始终更新 UTC `updated_at` 元数据，并通过 `agent-discovery` 与 site-check 测试。参见[工具更新时间维护](../../scripts/tools/README.md#目录与更新时间)和[发布验证命令](agent-discovery.md#发布验证)。

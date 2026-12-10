@@ -19,7 +19,7 @@ import zlib
 
 
 ROOT = Path(__file__).resolve().parents[3]
-OUTPUT = ROOT / "docs" / "_data" / "rmb_trip_fx.json"
+OUTPUT = ROOT / "src/data/site" / "rmb_trip_fx.json"
 TOOL_ID = "rmb-trip-fx"
 ECB = "https://www.ecb.europa.eu"
 FEEDS = {

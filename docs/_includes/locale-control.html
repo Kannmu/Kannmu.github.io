@@ -1,3 +1,0 @@
-<a class="locale-control{% if include.class %} {{ include.class }}{% endif %}" href="{{ include.href | relative_url | escape }}" lang="{{ include.lang | escape }}" hreflang="{{ include.lang | escape }}"{% if include.tool %} data-tool-language{% else %} data-site-language{% endif %}>
-  {% include ui-icon.html name='globe' %}<span>{% if include.lang == 'en' %}English{% elsif include.lang == 'zh-CN' %}简体中文{% endif %}</span>
-</a>

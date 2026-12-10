@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createWordDocument } from '../../../docs/tools/shared/document-text.mjs';
-import { buildOutput, decodeText, mergeParts } from '../../../docs/tools/text-file-merger/merge.mjs';
+import { createWordDocument } from '../../../public/tools/shared/document-text.mjs';
+import { buildOutput, decodeText, mergeParts } from '../../../public/tools/text-file-merger/merge.mjs';
 
 const encoded = text => new TextEncoder().encode(text);
 const file = (name, text) => ({ name, text });

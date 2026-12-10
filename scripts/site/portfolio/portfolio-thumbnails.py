@@ -20,7 +20,7 @@ from PIL import Image, ImageCms, ImageDraw, ImageOps
 
 
 ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_LEGACY_IMAGES = ROOT / 'docs' / 'img' / 'Backgrounds'
+DEFAULT_LEGACY_IMAGES = ROOT / "public" / 'img' / 'Backgrounds'
 FULL_EDGE = 2400
 THUMB_EDGE = 720
 PUBLIC_HEADERS = (b'/photos/*\n'

@@ -17,8 +17,8 @@ from catalog import CATALOG, DEFAULT_JOURNALS, FIELDS
 
 TOOL_ID = "journal-output-trends"
 ROOT = Path(__file__).resolve().parents[3]
-DATA_PATH = ROOT / "docs" / "tools" / TOOL_ID / "data.json"
-PREVIEW_PATH = ROOT / "docs" / "_data" / "research" / f"{TOOL_ID}.json"
+DATA_PATH = ROOT / "public" / "tools" / TOOL_ID / "data.json"
+PREVIEW_PATH = ROOT / "src/data/site" / "research" / f"{TOOL_ID}.json"
 API = "https://api.crossref.org"
 MAILTO = "Kannmu@163.com"
 YEAR_COUNT = 6
@@ -258,7 +258,7 @@ def check(data_path=DATA_PATH, preview_path=PREVIEW_PATH):
     data = read_json(data_path)
     validate_snapshot(data)
     if read_json(preview_path) != preview_for(data):
-        raise SnapshotError("Jekyll preview does not match data.json")
+        raise SnapshotError("Astro preview does not match data.json")
     return data
 
 

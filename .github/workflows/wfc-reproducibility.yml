@@ -2,7 +2,9 @@ name: WFC-Spatial reproducibility
 on:
   push:
     paths:
-      - 'docs/gyms/wfc-spatial/**'
+      - 'public/gyms/wfc-spatial/**'
+      - 'src/components/gym/**'
+      - 'src/layouts/Gym.astro'
       - 'scripts/gyms/**'
       - '.github/workflows/wfc-reproducibility.yml'
   workflow_dispatch:
@@ -20,7 +22,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: '.node-version'
+      - run: npm ci
+      - run: npm run build
       - run: node --test scripts/gyms/wfc-spatial/*.test.mjs
       - uses: actions/setup-python@v5
         with:

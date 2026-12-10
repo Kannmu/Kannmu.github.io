@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LEVEL, SIZE, TILE, packTile, cellIndex } from '../../../docs/games/strata-courts/world-native-grid.js';
-import { KIT_MODULES, KIT_DECK, OPEN_HALL, WALL } from '../../../docs/games/strata-courts/kit-catalog.js';
+import { LEVEL, SIZE, TILE, packTile, cellIndex } from '../../../public/games/strata-courts/world-native-grid.js';
+import { KIT_MODULES, KIT_DECK, OPEN_HALL, WALL } from '../../../public/games/strata-courts/kit-catalog.js';
 const word = (role, ports) => packTile(KIT_MODULES.find(a => a.role === role && (ports === undefined || a.ports === ports)).id, 0, 0);
 const parcel = (cx, cy, cz) => ({ cx, cy, cz, tiles: new Uint16Array(SIZE ** 3) });
-import { PlanMap } from '../../../docs/games/strata-courts/plan-map.js';
-import { NativeLand } from '../../../docs/games/strata-courts/spatial-native.js';
-import { sampleSoundscape } from '../../../docs/games/strata-courts/soundscape.js';
-import { walkGraph,faceLane } from '../../../docs/games/strata-courts/walk-graph.js';
-import { selectSpawn } from '../../../docs/games/strata-courts/world-native-spawn.js';
+import { PlanMap } from '../../../public/games/strata-courts/plan-map.js';
+import { NativeLand } from '../../../public/games/strata-courts/spatial-native.js';
+import { sampleSoundscape } from '../../../public/games/strata-courts/soundscape.js';
+import { walkGraph,faceLane } from '../../../public/games/strata-courts/walk-graph.js';
+import { selectSpawn } from '../../../public/games/strata-courts/world-native-spawn.js';
 
 test('opposite ledges meeting at one point are separate routes and separate spawn candidates',()=>{
   const states=new Array(512), make=(mask,...parts)=>{

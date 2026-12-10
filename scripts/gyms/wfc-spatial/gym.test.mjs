@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createEnv,parseTrace} from '../../../docs/gyms/wfc-spatial/gym/env.js';
-import {installAPI,registerGymTools} from '../../../docs/gyms/wfc-spatial/gym/api.js';
-import {normalizeAction,normalizeConfig,TASK_NAMES} from '../../../docs/gyms/wfc-spatial/gym/contract.js';
-import {createNavGraph} from '../../../docs/gyms/wfc-spatial/core/navgraph.js';
+import {createEnv,parseTrace} from '../../../public/gyms/wfc-spatial/gym/env.js';
+import {installAPI,registerGymTools} from '../../../public/gyms/wfc-spatial/gym/api.js';
+import {normalizeAction,normalizeConfig,TASK_NAMES} from '../../../public/gyms/wfc-spatial/gym/contract.js';
+import {createNavGraph} from '../../../public/gyms/wfc-spatial/core/navgraph.js';
 const json=v=>JSON.parse(JSON.stringify(v));
 const config={seed:'atelier · 42 🏛',sensors:[],complexity:1};
 function surface(r){

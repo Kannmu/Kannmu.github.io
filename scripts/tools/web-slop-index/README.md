@@ -10,7 +10,7 @@ python scripts/tools/web-slop-index/refresh.py --check
 python -m unittest discover -s scripts/tools/web-slop-index
 ```
 
-The first command appends closed UTC weeks to [the snapshot](../../../docs/_data/web_slop_index.json) and retries gaps in the last eight weeks. Each new week becomes eligible Wednesday at 00:00 UTC, two days after it closes, so weekend arXiv submissions have time to be announced. When no eligible weeks are missing, the refresh makes no network requests and does not change the file. `--check` checks the frozen reference checksums and recomputes published metrics offline.
+The first command appends closed UTC weeks to [the snapshot](../../../src/data/site/web_slop_index.json) and retries gaps in the last eight weeks. Each new week becomes eligible Wednesday at 00:00 UTC, two days after it closes, so weekend arXiv submissions have time to be announced. When no eligible weeks are missing, the refresh makes no network requests and does not change the file. `--check` checks the frozen reference checksums and recomputes published metrics offline.
 
 Use `--backfill` to retry every missing week, `--as-of YYYY-MM-DD` to specify a UTC cutoff and bypass the two-day grace, or `--output PATH` to rebuild into a separate file. A week is closed when the following Monday starts in UTC. For example, an explicit as-of date of `2026-11-29` includes weeks through `2026-11-16`; `2026-11-30` also includes `2026-11-23`.
 

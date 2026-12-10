@@ -1,6 +1,0 @@
----
-layout: null
-permalink: /games/catalog.json
-sitemap: false
----
-{% include tool-catalog.json section='games' %}

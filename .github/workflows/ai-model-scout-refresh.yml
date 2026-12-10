@@ -11,7 +11,7 @@ on:
 
 permissions:
   contents: write
-  pages: write
+  actions: write
 
 concurrency:
   group: tool-data-refresh
@@ -56,7 +56,7 @@ jobs:
         id: snapshot
         if: inputs.rebuild_only != true
         run: |
-          snapshot=docs/_data/ai_model_scout.json
+          snapshot=src/data/site/ai_model_scout.json
           other_changes=$(git status --porcelain --untracked-files=all -- . ":(exclude)$snapshot")
           if [[ -n "$other_changes" ]]; then
             echo '::error::Refresh changed files outside the model ranking snapshot.'
@@ -82,21 +82,4 @@ jobs:
         if: steps.snapshot.outputs.changed == 'true' || github.event_name == 'workflow_dispatch' || github.run_attempt > 1
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          api() {
-            gh api -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' "$@"
-          }
-          pages="repos/$GITHUB_REPOSITORY/pages"
-          site=$(api "$pages")
-          if ! jq -e --arg branch "$DEFAULT_BRANCH" '
-            .build_type == "legacy" and .source.branch == $branch and .source.path == "/docs"
-          ' <<< "$site" >/dev/null; then
-            echo '::error::GitHub Pages must deploy from /docs on the default branch.'
-            exit 1
-          fi
-
-          request=$(api --method POST "$pages/builds")
-          jq -r '"Pages: \(.html_url) (public: \(.public))"' <<< "$site"
-          jq -r '"Pages rebuild requested; status: \(.status). Build status API: \(.url)"' <<< "$request"
-          printf 'Pages rebuild requested. Check the [Pages deployment run](%s/%s/actions) for the result.\n' \
-            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" >> "$GITHUB_STEP_SUMMARY"
+        run: gh workflow run site-discovery.yml --ref "$DEFAULT_BRANCH"

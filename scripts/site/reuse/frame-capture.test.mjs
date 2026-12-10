@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { encodeRgbaPng, packBgraReadbackPixels, packReadbackPixels, rgbaRowPitch } from '../../../docs/games/shared/frame-capture.mjs';
+import { encodeRgbaPng, packBgraReadbackPixels, packReadbackPixels, rgbaRowPitch } from '../../../public/games/shared/frame-capture.mjs';
 
 for (const [width, stride] of [[63, 256], [64, 256], [65, 512]]) {
   test(`packs ${width} pixels per row (${stride} byte pitch) in both channel orders`, () => {

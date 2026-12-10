@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
-import { encodeQr, renderQr } from '../../../docs/tools/shared/qr-code.mjs';
+import { encodeQr, renderQr } from '../../../public/tools/shared/qr-code.mjs';
 
 test('matches independent Model 2 byte-mode and UTF-8 ECI vectors', () => {
   // OpenCV 4.13 QRCodeEncoder, level L, BYTE for ASCII / ECI for Unicode.

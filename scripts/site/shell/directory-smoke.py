@@ -210,7 +210,7 @@ def check_games(base, desktop, mobile, static):
 def check_gyms(browser, base):
     context = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce", service_workers="block")
     catalog = context.request.get(f"{base}/gyms/catalog.json").json()
-    cover_file = Path(__file__).resolve().parents[3] / "docs/_data/directory_covers.json"
+    cover_file = Path(__file__).resolve().parents[3] / "src/data/site/directory_covers.json"
     cover_copy = json.loads(cover_file.read_text(encoding="utf-8"))["gyms"]
     page = context.new_page()
 

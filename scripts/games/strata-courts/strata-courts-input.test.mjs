@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createPointerLock, navigation } from '../../../docs/games/shared/navigation.js';
-import { navigation as legacyCastleNavigation } from '../../../docs/games/infinite-castle/navigation.js';
-import { navigation as legacyStrataNavigation } from '../../../docs/games/strata-courts/navigation.js';
+import { createPointerLock, navigation } from '../../../public/games/shared/navigation.js';
+import { navigation as legacyCastleNavigation } from '../../../public/games/infinite-castle/navigation.js';
+import { navigation as legacyStrataNavigation } from '../../../public/games/strata-courts/navigation.js';
 
 const idle = { side: 0, forward: 0, turn: 0, tilt: 0, run: false, jump: false, crouch: false };
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} != ${expected}`);

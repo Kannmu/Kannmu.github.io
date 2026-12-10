@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EYE_HEIGHT,MAX_SUBSTEP,PLAYER_HEIGHT,PLAYER_RADIUS,canStand,lineOfSight,move,raycast,supportAt,walkDistance} from '../../../docs/gyms/wfc-spatial/core/physics.js';
-import {generateWorld} from '../../../docs/gyms/wfc-spatial/core/wfc3d.js';
-import {buildScene} from '../../../docs/gyms/wfc-spatial/core/mesh-builder.js';
-import {createNavGraph,inGoalRegion} from '../../../docs/gyms/wfc-spatial/core/navgraph.js';
+import {EYE_HEIGHT,MAX_SUBSTEP,PLAYER_HEIGHT,PLAYER_RADIUS,canStand,lineOfSight,move,raycast,supportAt,walkDistance} from '../../../public/gyms/wfc-spatial/core/physics.js';
+import {generateWorld} from '../../../public/gyms/wfc-spatial/core/wfc3d.js';
+import {buildScene} from '../../../public/gyms/wfc-spatial/core/mesh-builder.js';
+import {createNavGraph,inGoalRegion} from '../../../public/gyms/wfc-spatial/core/navgraph.js';
 
 const pt=(x,y,z)=>({x,y,z});
 const near=(a,b,tol=1e-6)=>assert.ok(Math.abs(a-b)<tol,`expected ${a} ≈ ${b}`);

@@ -4,8 +4,8 @@ Run from the repository root. The preview server and screenshot harness live out
 
 ```powershell
 $qa = Join-Path ([System.IO.Path]::GetTempPath()) ('kannmu-preview-' + [guid]::NewGuid().ToString('N'))
-jekyll build --source docs --config docs/_config.yml,scripts/site/preview/jekyll.yml --destination "$qa/site" --disable-disk-cache
-python -u -B scripts/site/preview/serve-site.py "$qa/site" --port 0
+npm run build
+npm run preview
 ```
 
 In another terminal, set `$origin` to the loopback origin printed by the server and `$qa` to the same temporary path. [shot.mjs](shot.mjs) uses a local Windows Chrome installation in its default location via the DevTools Protocol; it needs Node 22+ and no npm dependencies.

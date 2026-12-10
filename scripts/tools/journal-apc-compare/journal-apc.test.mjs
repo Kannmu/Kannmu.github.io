@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {filterCharges, indexCharges, selectSavedIds} from '../../../docs/tools/journal-apc-compare/app.mjs';
+import {filterCharges, indexCharges, selectSavedIds} from '../../../public/tools/journal-apc-compare/app.mjs';
 
 const price = (amount, currency) => ({amount, currency});
 const record = (title, apc_status, apc_amounts = [], properties = {}) => ({title, alternate_title: '', apc_status, apc_amounts, ...properties});

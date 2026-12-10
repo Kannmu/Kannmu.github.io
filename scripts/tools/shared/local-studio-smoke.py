@@ -1,5 +1,5 @@
 """Verify a built site's three local-first tools with Playwright/Chromium.
-Usage: python -X utf8 -B scripts/tools/shared/local-studio-smoke.py <jekyll-output>
+Usage: python -X utf8 -B scripts/tools/shared/local-studio-smoke.py <astro-output>
 No live server, account, or public network is needed.
 """
 import argparse

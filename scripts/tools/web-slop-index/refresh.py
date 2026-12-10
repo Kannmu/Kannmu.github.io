@@ -14,7 +14,7 @@ from sample import REFERENCE_END, REFERENCE_START, START, UTC, WEEK, atomic_byte
 
 
 HERE = Path(__file__).resolve().parent
-OUTPUT = HERE.parents[2] / "docs/_data/web_slop_index.json"
+OUTPUT = HERE.parents[2] / "src/data/site/web_slop_index.json"
 SOURCES = {
     "hn": ("Hacker News comments", "https://news.ycombinator.com/"),
     "arxiv": ("arXiv cs.CL abstracts", "https://arxiv.org/list/cs.CL/recent"),
@@ -236,7 +236,7 @@ def cli(argv=None):
     parser.add_argument("--check", action="store_true", help="validate the snapshot and frozen references offline")
     parser.add_argument("--build-reference", action="store_true", help="initialize missing frozen reference files (bootstrap only)")
     parser.add_argument("--cache-dir", type=Path, help="local directory for resumable downloaded samples")
-    parser.add_argument("--output", type=Path, default=OUTPUT, help="snapshot path (default: docs/_data/web_slop_index.json)")
+    parser.add_argument("--output", type=Path, default=OUTPUT, help="snapshot path (default: src/data/site/web_slop_index.json)")
     args = parser.parse_args(argv)
     if args.check and (args.backfill or args.build_reference or args.cache_dir or args.as_of):
         parser.error("--check only accepts --output")

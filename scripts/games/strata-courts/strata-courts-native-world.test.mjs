@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {generateDistrict,generateDistrictSteps,stateForTile} from '../../../docs/games/strata-courts/world-native.js';
-import {STATES,fits,hasBit,SAFE_SKELETON} from '../../../docs/games/strata-courts/world-native-rules.js';
-import {FACE,OPPOSITE,cellAt,cellIndex,coord} from '../../../docs/games/strata-courts/world-native-grid.js';
-import {summarizeDistrict} from '../../../docs/games/strata-courts/world-native-summary.js';
-import {walkJoin} from '../../../docs/games/strata-courts/walk-graph.js';
-import {seedWord} from '../../../docs/games/strata-courts/world-native-hash.js';
-import {macroField} from '../../../docs/games/strata-courts/world-native-macro.js';
-import {generate,generateCooperatively} from '../../../docs/games/strata-courts/district-native-job.js';
-import {auditCorners,neighborPages} from '../../../docs/games/strata-courts/dual-audit.js';
+import {generateDistrict,generateDistrictSteps,stateForTile} from '../../../public/games/strata-courts/world-native.js';
+import {STATES,fits,hasBit,SAFE_SKELETON} from '../../../public/games/strata-courts/world-native-rules.js';
+import {FACE,OPPOSITE,cellAt,cellIndex,coord} from '../../../public/games/strata-courts/world-native-grid.js';
+import {summarizeDistrict} from '../../../public/games/strata-courts/world-native-summary.js';
+import {walkJoin} from '../../../public/games/strata-courts/walk-graph.js';
+import {seedWord} from '../../../public/games/strata-courts/world-native-hash.js';
+import {macroField} from '../../../public/games/strata-courts/world-native-macro.js';
+import {generate,generateCooperatively} from '../../../public/games/strata-courts/district-native-job.js';
+import {auditCorners,neighborPages} from '../../../public/games/strata-courts/dual-audit.js';
 
 const HISTORIC=['sun-court','cistern','night','birth-0','birth-1','birth-2','water','dawn','arch','basalt','steps'];
 // Fixed xorshift32 stream chosen before surveying. Keep the emitted seed names

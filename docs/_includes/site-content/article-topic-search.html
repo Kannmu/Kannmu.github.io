@@ -1,6 +1,0 @@
-{%- capture article_topic_keys -%}{%- include site-content/article-topic-keys.html tags=include.tags -%}{%- endcapture -%}
-{%- assign article_topic_keys = article_topic_keys | split: '|' | uniq -%}
-{%- for article_key in article_topic_keys -%}
-  {%- assign article_topic = site.data.article_topics.labels[article_key] -%}
-  {%- if article_topic -%}{{ article_topic.en | append: ' ' }}{{ article_topic.zh | append: ' ' }}{%- endif -%}
-{%- endfor -%}

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { csvField, protectCsvText, quotedCsvField, serializeCsv } from '../../../docs/tools/shared/csv-export.mjs';
-import { csvCell as scoutField } from '../../../docs/tools/ai-model-scout/ranking.mjs';
-import { toCSV as ossCsv } from '../../../docs/tools/ai-oss/metrics.js';
-import { rankingCSV } from '../../../docs/tools/kannmu-culling/rank.mjs';
-import { deckCsv } from '../../../docs/tools/undercover-pair-lab/engine.mjs';
+import { csvField, protectCsvText, quotedCsvField, serializeCsv } from '../../../public/tools/shared/csv-export.mjs';
+import { csvCell as scoutField } from '../../../public/tools/ai-model-scout/ranking.mjs';
+import { toCSV as ossCsv } from '../../../public/tools/ai-oss/metrics.js';
+import { rankingCSV } from '../../../public/tools/kannmu-culling/rank.mjs';
+import { deckCsv } from '../../../public/tools/undercover-pair-lab/engine.mjs';
 
 const utf8 = (text) => new TextEncoder().encode(text);
 

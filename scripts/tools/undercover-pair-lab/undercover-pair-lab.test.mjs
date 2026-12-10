@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { dealRound, deckCsv, eligiblePairs, eliminatePlayer, makeDeck, maxUndercover, playerWord, readPool } from '../../../docs/tools/undercover-pair-lab/engine.mjs';
+import { dealRound, deckCsv, eligiblePairs, eliminatePlayer, makeDeck, maxUndercover, playerWord, readPool } from '../../../public/tools/undercover-pair-lab/engine.mjs';
 
-const data = (name) => JSON.parse(readFileSync(new URL(`../../../docs/tools/undercover-pair-lab/${name}`, import.meta.url), 'utf8'));
+const data = (name) => JSON.parse(readFileSync(new URL(`../../../public/tools/undercover-pair-lab/${name}`, import.meta.url), 'utf8'));
 const pool = readPool(data('pairs.json'));
 const locales = ['en', 'zh-CN'];
 const vertex = (word) => word.normalize('NFKC').trim().toLowerCase().replace(/\s+/gu, ' ');

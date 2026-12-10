@@ -1,7 +1,0 @@
----
-layout: null
-sitemap: false
-permalink: /tools/paper-status-lookup/summary.json
-tool_id: paper-status-lookup
----
-{% include tool-query-summary.json %}

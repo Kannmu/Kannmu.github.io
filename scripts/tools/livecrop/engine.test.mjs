@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {makeTable,scoreBox,suggest,unpack} from '../../../docs/tools/livecrop/engine.mjs';
-import {zipStored} from '../../../docs/tools/shared/zip-store.mjs';
-import {checkPhoto} from '../../../docs/tools/shared/local-photo.mjs';
-const buf=readFileSync(new URL('../../../docs/tools/livecrop/model-v1-dd37f4e0.bin',import.meta.url));
+import {makeTable,scoreBox,suggest,unpack} from '../../../public/tools/livecrop/engine.mjs';
+import {zipStored} from '../../../public/tools/shared/zip-store.mjs';
+import {checkPhoto} from '../../../public/tools/shared/local-photo.mjs';
+const buf=readFileSync(new URL('../../../public/tools/livecrop/model-v1-dd37f4e0.bin',import.meta.url));
 const model=unpack(Uint8Array.from(buf).buffer),pixels=new Uint8Array(96*96*4);
 for(let y=0;y<96;y++)for(let x=0;x<96;x++)for(let i=0;i<4;i++)pixels[(y*96+x)*4+i]=i===3?255:(x*(i+2)+y*(i+5)+((x*y)%(i+9))*7)%256;
 test('frozen bytes and Python scores agree, including a subpixel column',()=>{

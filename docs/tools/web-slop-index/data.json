@@ -1,6 +1,0 @@
----
-layout: null
-permalink: /tools/web-slop-index/data.json
-sitemap: false
----
-{{- site.data.web_slop_index | jsonify -}}

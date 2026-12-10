@@ -5,12 +5,12 @@ import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   classify, dayNumber, DEFAULT_BUDGET, findPlans, isoDate, makeCalendar, shanghaiToday, TIME_ZONE, weekday
-} from '../../../docs/tools/china-holiday-planner/core.mjs';
+} from '../../../public/tools/china-holiday-planner/core.mjs';
 
 const ID = 'china-holiday-planner';
 const FIRST_YEAR = 2025;
 const SEED_THROUGH = 2027;
-const OUTPUT = fileURLToPath(new URL('../../../docs/_data/china_holiday_planner.json', import.meta.url));
+const OUTPUT = fileURLToPath(new URL('../../../src/data/site/china_holiday_planner.json', import.meta.url));
 const REPO = 'https://github.com/NateScarlet/holiday-cn';
 const RAW = 'https://raw.githubusercontent.com/NateScarlet/holiday-cn/master/';
 const LIMIT = 512 * 1024;

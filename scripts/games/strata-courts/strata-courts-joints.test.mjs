@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { KIT_MODULES,KIT_DECK as D,KIT_WATER } from '../../../docs/games/strata-courts/kit-catalog.js';
-import { distance,primitiveDistance,modules,ops,primitives,recipeXZ,inverseWord,BEVEL,stairTop,SHAPE } from '../../../docs/games/strata-courts/sdf-kit.js';
-import { packTile } from '../../../docs/games/strata-courts/world-native-grid.js';
+import { KIT_MODULES,KIT_DECK as D,KIT_WATER } from '../../../public/games/strata-courts/kit-catalog.js';
+import { distance,primitiveDistance,modules,ops,primitives,recipeXZ,inverseWord,BEVEL,stairTop,SHAPE } from '../../../public/games/strata-courts/sdf-kit.js';
+import { packTile } from '../../../public/games/strata-courts/world-native-grid.js';
 const program=a=>ops.subarray(modules[4*a.id],modules[4*a.id]+modules[4*a.id+1]);
 const words=a=>Array.from({length:8},(_,d)=>packTile(a.id,d&3,7,d>>2));
 const at=(w,x,y,z,water=0)=>{const [u,v]=recipeXZ(x,z,inverseWord(w));return distance(w,u,y,v,water);};

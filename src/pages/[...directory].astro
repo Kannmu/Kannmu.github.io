@@ -1,0 +1,18 @@
+---
+import Site from '../layouts/Site.astro';
+import Directory from '../components/Directory.astro';
+import { sections } from '../lib/catalog.js';
+import { routes,siteContent } from '../lib/render.js';
+export function getStaticPaths() {
+  return sections.flatMap(section => ['en','zh-CN'].map(lang => {
+    const directory = (lang === 'en' ? '' : 'zh/') + section;
+    return {params:{directory},props:{section,url:`/${directory}/`}};
+  }));
+}
+const {section,url}=Astro.props;
+const site=await siteContent();
+const page={...routes[url],url};
+---
+<Site {page} {site}><Directory {section} lang={page.lang} />
+  <script is:inline type="module" src={`/tools/shared/directory.js?v=${site.asset_versions.tool_directory_js}`}></script>
+</Site>

@@ -1,0 +1,13 @@
+---
+const { page } = Astro.props;
+const destination = page.redirect_destination;
+const chinese = page.lang === 'zh-CN';
+---
+<!doctype html>
+<html lang={page.lang}><head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" /><title>{chinese ? '页面已迁移' : 'Page moved'}</title>
+  <link rel="canonical" href={new URL(destination,Astro.site)} />
+  <script is:inline data-destination={destination}>location.replace(document.currentScript.dataset.destination + location.search + location.hash);</script>
+  <noscript><meta http-equiv="refresh" content={`0; url=${destination}`} /></noscript>
+</head><body><main><a href={destination}>{chinese ? '前往新地址' : 'Go to the new address'}</a></main></body></html>

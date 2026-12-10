@@ -18,7 +18,7 @@ function metObject(objectId, hex = 'a') {
 }
 
 const metSnapshot = (...objects) => ({ ...base(metId), objects });
-const worktreePath = (item) => `docs/tools/${metId}/${item.thumbnail.path}`;
+const worktreePath = (item) => `public/tools/${metId}/${item.thumbnail.path}`;
 
 const examples = {
   'china-holiday-planner': {

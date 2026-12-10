@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createRequestBudget, retryAfterMs } from '../../../docs/tools/shared/request-budget.mjs';
-import { bestFree, fetchSnapshot, filterSites, isStale, matchingBox, parseSnapshot, recommendBox, STALE_AFTER } from '../../../docs/tools/seu-charging/core.mjs';
+import { createRequestBudget, retryAfterMs } from '../../../public/tools/shared/request-budget.mjs';
+import { bestFree, fetchSnapshot, filterSites, isStale, matchingBox, parseSnapshot, recommendBox, STALE_AFTER } from '../../../public/tools/seu-charging/core.mjs';
 
 const timestamp = Date.UTC(2024, 7, 1);
 const fixture = {

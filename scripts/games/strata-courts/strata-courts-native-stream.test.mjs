@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { NativeStream } from '../../../docs/games/strata-courts/stream-native.js';
-import { coord } from '../../../docs/games/strata-courts/world-native-grid.js';
+import { NativeStream } from '../../../public/games/strata-courts/stream-native.js';
+import { coord } from '../../../public/games/strata-courts/world-native-grid.js';
 
 function fixture() {
   const land = { chunks: new Map(), install(chunk) {

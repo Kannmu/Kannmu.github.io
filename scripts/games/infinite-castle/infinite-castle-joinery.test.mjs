@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
 import {sectionFor, DECK_DEPTH, FLIGHT, HANDRAIL, RUN_HALF, STAIR_RAIL_RISE, WALK_HALF,
-  WALK_RAILS, TREAD_RISE, TREAD_RUN, TREAD_HALF, WELL_HALF} from '../../../docs/games/infinite-castle/sdf-joinery.js';
-import {orientations, shapes, shapeWord, assembleRows} from '../../../docs/games/infinite-castle/sdf-assembly.js';
-import {modules,local,global,cross,ROT,FACE,horizontal,FLOOR,WALK,COVERED_WALK,HALL,SHAFT,TIMBER,ATRIUM,FLOOR_JOIN} from '../../../docs/games/infinite-castle/sdf-lattice.js';
-import {primitives,spans,moduleDistance,LAMP,PAPER,WOOD,BRASS,TILE} from '../../../docs/games/infinite-castle/sdf-shape.js';
-import {TURNED, operandCount, primitiveKind, solidDistance} from '../../../docs/games/infinite-castle/sdf-kernel.js';
-import {Pages} from '../../../docs/games/infinite-castle/sdf-pages.js';
+  WALK_RAILS, TREAD_RISE, TREAD_RUN, TREAD_HALF, WELL_HALF} from '../../../public/games/infinite-castle/sdf-joinery.js';
+import {orientations, shapes, shapeWord, assembleRows} from '../../../public/games/infinite-castle/sdf-assembly.js';
+import {modules,local,global,cross,ROT,FACE,horizontal,FLOOR,WALK,COVERED_WALK,HALL,SHAFT,TIMBER,ATRIUM,FLOOR_JOIN} from '../../../public/games/infinite-castle/sdf-lattice.js';
+import {primitives,spans,moduleDistance,LAMP,PAPER,WOOD,BRASS,TILE} from '../../../public/games/infinite-castle/sdf-shape.js';
+import {TURNED, operandCount, primitiveKind, solidDistance} from '../../../public/games/infinite-castle/sdf-kernel.js';
+import {Pages} from '../../../public/games/infinite-castle/sdf-pages.js';
 
 const profileIn=(p,u,v)=>{
   if(p.kind==='rect')return Math.min(u-p.u0,p.u1-u,v-p.v0,p.v1-v);

@@ -46,57 +46,43 @@ Use the [catalog JSON](https://kannmu.com/tools/catalog.json) to find tool IDs, 
 
 ## 🛠️ 项目结构
 
-本项目基于 [Jekyll](https://jekyllrb.com/) 构建。博客首页与学术主页使用绿色 2D 版式，文章和其他目录页按文档流排版。
+网站由 Astro 静态构建，默认语言为英文。公开地址与源码位置独立。
 
-- `docs/`：Jekyll 发布根。工具、游戏、训练场依次位于 [`docs/tools/`](docs/tools/)、[`docs/games/`](docs/games/)、[`docs/gyms/`](docs/gyms/)；三类均按页面 ID 归档。站点文章和共用内容保存在 `_posts/`、`_data/`、`_includes/` 与 `_layouts/`。
-- `scripts/`：可复用的开发与验收。按 [`tools`](scripts/tools/README.md)、[`games`](scripts/games/README.md)、[`gyms`](scripts/gyms/README.md) 和页面 ID 查找专项脚本。站点预览、校验、搜索与页面测试归 `scripts/site/`；集成脚本归 `scripts/integrations/`。
-- `local/`：不纳入站点 Git 的本地源码。同样按 `tools/`、`games/`、`gyms/` 和页面 ID 放置；作品集开发工程放 `local/site/portfolio/`，发布包仍在 [`docs/portfolio/dist/`](docs/portfolio/dist/)。临时截图、日志和预览写系统 TEMP，不写工作区。
-- 从 [AGENTS.md](AGENTS.md) 查阅各类型开发与交付规则。新增通用能力前查[站点复用库](.agents/guides/reuse-library.md)；从仓库根执行 `node scripts/site/reuse/reuse.mjs find <关键词>` 定位正式入口、示例和回归测试。
+- `src/content/articles/{en,zh}/` 保存 Markdown 与 MDX 文章，`permalink` 保留历史链接。
+- `src/pages/` 定义页面与 HTTP 文件端点，`src/layouts/` 与 `src/components/` 提供共用页面外壳。`src/render/` 存放生成工具首屏、机器文档和专用应用界面的服务端函数。
+- `src/data/routes.json` 登记页面和端点，`src/data/site/` 保存目录、文案和自动更新的数据源。
+- `public/` 中的文件按原名发布。`functions/` 存放 Cloudflare Pages Functions。`docs/`、`scripts/` 和 `local/` 分别保存维护说明、可复用脚本和本机独立源码。
 
----
+## 本地开发与发布
 
-## 🚀 快速开始
+使用 `.node-version` 指定的 Node 版本，在仓库根目录运行：
 
-如果你想在本地运行这个博客：
+```sh
+npm ci
+npm run dev
+```
 
-1. **安装环境**: 确保已安装 Ruby 和 Bundler。
-2. **安装依赖**:
+生产构建、验收和预览：
 
-   ```bash
-   cd docs
-   bundle install
-   ```
+```sh
+npm run build
+npm test
+npm run preview
+```
 
-3. **启动预览**:
-
-   ```bash
-   bundle exec jekyll serve --config _config.yml,../scripts/site/preview/jekyll.yml
-   ```
-
-   然后访问 `http://localhost:4000`。预览配置不请求广告。
-
-> 本机若因 `wdm` gem 缺失导致 `bundle exec` 失败，可直接用全局 Jekyll 构建：
-> `JEKYLL_NO_BUNDLER_REQUIRE=true jekyll build --config _config.yml,../scripts/site/preview/jekyll.yml`。
-
----
-
-## 发布前校验
-
-修改共享样式或脚本后，从仓库根目录运行 `python -B scripts/site/release/asset-versions.py --write`，更新 Liquid 引用的内容指纹。用 `python -B scripts/site/release/check-site.py <构建目录>` 验证索引和语言链接，再用 `python -B scripts/site/release/repository-budget.py --site <构建目录>` 检查部署包是否误带源码、构建清单或缓存。[站点回归工作流](.github/workflows/site-discovery.yml)会在 Chromium 验证导航、目录、论文更新和工具。工具页面的公用组件见[工具开发与发布](scripts/tools/README.md)。
-
-CI 按改动范围运行工具与游戏检查。页面和公共组件变动会触发基础浏览器回归；可在 Actions 手动运行 **Check site discovery** 并开启 **Run the extended browser suite** 验证更多工具流程。[游戏 GPU 检查](scripts/games/README.md)在有可用显卡的环境单独运行，不占用日常发布队列。
+发布目录是 `dist/`。GitHub Pages 使用 Actions 上传校验后的目录；Cloudflare Pages 在仓库根运行 `npm run build` 并部署同一目录。站点自己的资源指纹由 `python -B scripts/site/release/asset-versions.py --write` 更新。构建后运行 `python -B scripts/site/release/check-site.py dist` 和 `python -B scripts/site/release/check-auto-ads.py dist` 检查公开契约。
 
 ## ✍️ 更新内容（无需改 HTML）
 
-站点把「内容」和「呈现」分开了。日常维护可编辑 `_data/` 下的文件：
+站点把「内容」和「呈现」分开了。日常维护可编辑 `src/data/site/` 下的文件：
 
 | 文件 | 作用 |
 | :--- | :--- |
-| `docs/_data/profile.yml` | 姓名、简介、研究方向、动态、教育/经历、荣誉、技能、联系方式 |
-| `docs/_data/publications.yml` | 论文列表（标题、作者、期刊、卷期页、DOI、引用数、摘要） |
-| [`docs/_data/tools.json`](docs/_data/tools.json) | 工具分类、目录、首页最新工具和旧入口配置 |
-| [`docs/_data/games.yml`](docs/_data/games.yml) | 游戏分类与目录 |
-| [`docs/_data/gyms.yml`](docs/_data/gyms.yml) | 训练场目录、分类和机器可读入口 |
+| `src/data/site/profile.yml` | 姓名、简介、研究方向、动态、教育/经历、荣誉、技能、联系方式 |
+| `src/data/site/publications.yml` | 论文列表（标题、作者、期刊、卷期页、DOI、引用数、摘要） |
+| [`src/data/site/tools.json`](src/data/site/tools.json) | 工具分类、目录、首页最新工具和旧入口配置 |
+| [`src/data/site/games.yml`](src/data/site/games.yml) | 游戏分类与目录 |
+| [`src/data/site/gyms.yml`](src/data/site/gyms.yml) | 训练场目录、分类和机器可读入口 |
 
 摄影页从独立 Cloudflare Pages Free 项目的公开 `catalog.json` 实时更新照片列表；新增或排除照片时重新部署完整媒体目录即可，不需要重建主站。导入、隐私状态与删除步骤见[图库维护说明](scripts/site/portfolio/README.md)。Cloudflare Pages Free 每项目最多 20,000 个文件、每个文件最多 25 MiB；官方没有另列项目总 GB 配额。当前大图和缩略图两文件/照片的布局约可放 9,999 张，实际取决于图片文件数。
 
@@ -104,7 +90,7 @@ CI 按改动范围运行工具与游戏检查。页面和公共组件变动会�
 
 - `/` — 首页（博客简介、最近文章、最新工具、浏览器游戏）
 - `/about/` — 学术主页（研究主题、论文与引用数、筛选、摘要展开、BibTeX 复制、履历）
-- `/Portfolio/` — 作品集（原型、专利、摄影）
+- `/portfolio/` — 作品集（原型、专利、摄影）
 - `/archive/` — 全部文章，按年份分组 + 主题标签筛选
 - [`/tools/`](https://kannmu.com/tools/) — 工具箱：分类、搜索和各工具的独立入口。新增或更新独立工具请参阅[工具开发与发布](scripts/tools/README.md)。
 - [`/games/`](https://kannmu.com/games/) — 浏览器小游戏：按分类浏览与搜索。[游戏目录 JSON](https://kannmu.com/games/catalog.json)
@@ -120,7 +106,7 @@ CI 按改动范围运行工具与游戏检查。页面和公共组件变动会�
 
 ### 如何添加小游戏
 
-将可直接访问的游戏页面发布在 `docs/games/<id>/`，再把条目加到[游戏清单](docs/_data/games.yml)的 `games` 列表。`group` 和 `subgroup` 使用清单中定义的分类 ID；分类没有游戏时不会显示。下面是条目格式示例：
+将可直接访问的游戏页面发布在 `public/games/<id>/`，再把条目加到[游戏清单](src/data/site/games.yml)的 `games` 列表。`group` 和 `subgroup` 使用清单中定义的分类 ID；分类没有游戏时不会显示。下面是条目格式示例：
 
 ```yaml
 - id: example
@@ -141,17 +127,17 @@ CI 按改动范围运行工具与游戏检查。页面和公共组件变动会�
       access: 免费游玩
 ```
 
-默认入口是 `/games/<id>/`。双语 Jekyll 游戏页可用 `game_id` 与 `lang` 匹配中文版，或用 `localized_urls` 指定语言入口。静态入口页可声明 `sitemap: true` 以进入站点地图。已在工具箱收录的游戏用 `tool_id` 复用原有文案、更新时间和入口，不需要复制应用。
+默认入口是 `/games/<id>/`。双语游戏页可用 `game_id` 与 `lang` 匹配中文版，或用 `localized_urls` 指定语言入口。静态入口页可声明 `sitemap: true` 以进入站点地图。已在工具箱收录的游戏用 `tool_id` 复用原有文案、更新时间和入口，不需要复制应用。
 
 ### 论文数据自动同步
 
 论文数据有两条自动更新通道，都不需要服务器：
 
-1. **按需检查**（[`academic-sync.js`](docs/js/academic-sync.js)）
+1. **按需检查**（[`academic-sync.js`](public/js/academic-sync.js)）
    `/about/` 打开时先显示已发布的论文数据，不访问论文 API。点击「检查更新」才查询 ORCID 和 Crossref；成功结果在本机缓存 12 小时。
 2. **定时任务回写仓库**（`.github/workflows/sync-academic.yml`）
-   每天定时运行 `scripts/site/about/sync_academic.py`，更新 `_data/publications.yml`
-   的引用数与新增条目，并生成 `_data/metrics.yml`。数据自动提交后，工作流向 GitHub Pages 请求重新构建。
+   每天定时运行 `scripts/site/about/sync_academic.py`，更新 `src/data/site/publications.yml`
+   的引用数与新增条目，并生成 `src/data/site/metrics.yml`。数据自动提交后，工作流向 GitHub Pages 请求重新构建。
    也可以在 Actions 页面手动触发，或在本地运行：
 
    ```bash

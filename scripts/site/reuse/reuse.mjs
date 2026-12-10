@@ -10,9 +10,9 @@ const fields = ['id', 'kind', 'summary', 'keywords', 'source', 'usage', 'example
 // These flat directories are exclusively site-owned reusable code. Other directories are
 // mixed with product, generated or vendor code; register reusable entry points there explicitly.
 const managed = {
-  'docs/_layouts': /\.html$/,
-  'docs/games/shared': /\.(?:css|html|js|mjs|svg)$/,
-  'docs/tools/shared': /\.(?:css|html|js|mjs|svg)$/,
+  'src/layouts': /\.astro$/,
+  'public/games/shared': /\.(?:css|html|js|mjs|svg)$/,
+  'public/tools/shared': /\.(?:css|html|js|mjs|svg)$/,
 };
 const nonempty = (value) => typeof value === 'string' && value.trim() !== '';
 const values = (value) => Array.isArray(value) && value.length > 0 && value.every(nonempty) && new Set(value).size === value.length;

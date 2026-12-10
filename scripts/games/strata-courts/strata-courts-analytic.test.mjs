@@ -3,10 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {primitives as p,ops,modules,recipeXZ,inverseWord} from '../../../docs/games/strata-courts/sdf-kit.js';
-import {primitiveHit,raycastTile} from '../../../docs/games/strata-courts/spatial-native.js';
-import {KIT_MODULES} from '../../../docs/games/strata-courts/kit-catalog.js';
-import {packTile} from '../../../docs/games/strata-courts/world-native-grid.js';
+import {primitives as p,ops,modules,recipeXZ,inverseWord} from '../../../public/games/strata-courts/sdf-kit.js';
+import {primitiveHit,raycastTile} from '../../../public/games/strata-courts/spatial-native.js';
+import {KIT_MODULES} from '../../../public/games/strata-courts/kit-catalog.js';
+import {packTile} from '../../../public/games/strata-courts/world-native-grid.js';
 const unit=v=>{const l=Math.hypot(...v);return v.map(x=>x/l);};
 const opOf=(kind,predicate=()=>true)=>{for(let i=0;i<p.length;i+=8)if(p[i+3]===kind&&predicate(i))return i/8;throw Error('Missing primitive '+kind);};
 const close=(a,b,m)=>assert.ok(a===b||Math.abs(a-b)<1e-4,`${m}: ${a} vs ${b}`);
@@ -68,7 +68,7 @@ struct Query{q:vec4f,dir:vec4f}
 test('GPU: hardware WGSL and CPU closed intersections agree within 0.1 mm on every primitive',{skip:!process.env.STRATA_DAWN&&'set STRATA_DAWN for hardware readback'},async t=>{
   const {create,globals}=await import(process.env.STRATA_DAWN);Object.assign(globalThis,globals);const gpu=create([]),adapter=await gpu.requestAdapter();assert.ok(adapter);
   const device=await adapter.requestDevice();t.after(()=>device.destroy());
-  const code=await readFile(new URL('../../../docs/games/strata-courts/sdf-scene.wgsl',import.meta.url),'utf8'),shader=device.createShaderModule({code:code+kernel});
+  const code=await readFile(new URL('../../../public/games/strata-courts/sdf-scene.wgsl',import.meta.url),'utf8'),shader=device.createShaderModule({code:code+kernel});
   assert.deepEqual((await shader.getCompilationInfo()).messages.filter(m=>m.type==='error').map(m=>m.message),[]);
   const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module:shader,entryPoint:'measure'}}),list=landmarks(),rand=rng();
   for(let i=0;i<p.length;i+=8)for(let j=0;j<32;j++){

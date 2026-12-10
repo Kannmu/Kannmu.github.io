@@ -1,9 +1,0 @@
----
-layout: null
-permalink: /tools/gguf-size-planner/llms.txt
-sitemap: false
-tool_id: gguf-size-planner
----
-{% include ai-radar-citation.txt %}
-
-{% include tool-query-context.txt id='gguf-size-planner' %}

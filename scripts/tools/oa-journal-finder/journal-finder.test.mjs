@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {findJournals, indexJournals} from '../../../docs/tools/oa-journal-finder/app.mjs';
+import {findJournals, indexJournals} from '../../../public/tools/oa-journal-finder/app.mjs';
 
 const rows = [
   {title: 'Revista de Clínica', alternate_title: '健康研究', subjects: ['Medicine: Medicine (General)'],

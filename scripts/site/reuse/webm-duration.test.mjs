@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addWebmDuration } from '../../../docs/tools/shared/webm-duration.mjs';
+import { addWebmDuration } from '../../../public/tools/shared/webm-duration.mjs';
 
 const mime = 'video/webm;codecs=vp8,opus';
 const concat = (...bytes) => Buffer.concat(bytes);

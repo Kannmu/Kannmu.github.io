@@ -1,6 +1,0 @@
----
-layout: null
-permalink: /tools/reading-friction/rules.json
-sitemap: false
----
-{{ site.data.reading_friction | jsonify }}

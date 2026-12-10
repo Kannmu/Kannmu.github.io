@@ -1,0 +1,7 @@
+---
+const apps = import.meta.glob('../render/static-tools/shells/*.js', { eager: true, import: 'default' });
+const { page, site } = Astro.props;
+const render = apps[`../render/static-tools/shells/${page.tool_id}.js`];
+const base = `/tools/${page.tool_id}/`;
+---
+<Fragment set:html={render({ page, site, app_en: base, app_zh: `${base}zh/` })} />

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { NativeLand,NativeExplorer,EYE } from '../../../docs/games/strata-courts/spatial-native.js';
-import { KIT_MODULES,KIT_DECK as D,KIT_WATER } from '../../../docs/games/strata-courts/kit-catalog.js';
-import { packTile,cellAt,cellBase,cellIndex,coord } from '../../../docs/games/strata-courts/world-native-grid.js';
-import { recipeXZ,inverseWord } from '../../../docs/games/strata-courts/sdf-kit.js';
-import { summarizeDistrict } from '../../../docs/games/strata-courts/world-native-summary.js';
+import { NativeLand,NativeExplorer,EYE } from '../../../public/games/strata-courts/spatial-native.js';
+import { KIT_MODULES,KIT_DECK as D,KIT_WATER } from '../../../public/games/strata-courts/kit-catalog.js';
+import { packTile,cellAt,cellBase,cellIndex,coord } from '../../../public/games/strata-courts/world-native-grid.js';
+import { recipeXZ,inverseWord } from '../../../public/games/strata-courts/sdf-kit.js';
+import { summarizeDistrict } from '../../../public/games/strata-courts/world-native-summary.js';
 const word=(role,turn=0,m=0)=>packTile(KIT_MODULES.find(a=>a.role===role).id,turn,3,m);
 const room=packTile(KIT_MODULES.find(a=>a.role==='corridor'&&a.ports===15).id);
 function fixture(rows,summary=false){const land=new NativeLand(),pages=new Map();

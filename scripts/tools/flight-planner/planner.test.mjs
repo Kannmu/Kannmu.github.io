@@ -1,8 +1,8 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import data from '../../../docs/tools/flight-planner/airports.json' with { type: 'json' };
-import { placeAirportLabels } from '../../../docs/tools/flight-planner/globe-labels.mjs';
-import { AIRPORT_LIMIT, createIndex, distanceKm, externalSearch, fareKey, findPlaces, getPlan, localDate, sortByFare, validFare } from '../../../docs/tools/flight-planner/planner.mjs';
+import data from '../../../public/tools/flight-planner/airports.json' with { type: 'json' };
+import { placeAirportLabels } from '../../../public/tools/flight-planner/globe-labels.mjs';
+import { AIRPORT_LIMIT, createIndex, distanceKm, externalSearch, fareKey, findPlaces, getPlan, localDate, sortByFare, validFare } from '../../../public/tools/flight-planner/planner.mjs';
 
 const index = createIndex(data);
 const city = (name) => `city:${name}`;

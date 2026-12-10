@@ -1,6 +1,6 @@
 # AI 订阅比价
 
-[英文页](../../../docs/tools/ai-prices/index.html)和[简中页](../../../docs/tools/ai-prices/zh/index.html)共用站点工具布局。Jekyll 用同一份[价格快照](../../../docs/_data/ai_prices.json)渲染默认排行、各档位参考价和[公开 JSON](../../../docs/tools/ai-prices/data.json)。发布不需要常驻后端、API 密钥或登录。
+[英文页](../../../public/tools/ai-prices/index.html)和[简中页](../../../public/tools/ai-prices/zh/index.html)共用站点工具布局。Astro 用同一份[价格快照](../../../src/data/site/ai_prices.json)渲染默认排行、各档位参考价和[公开 JSON](../../../public/tools/ai-prices/data.json)。发布不需要常驻后端、API 密钥或登录。
 
 ## 自动刷新
 

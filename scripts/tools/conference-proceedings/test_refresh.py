@@ -36,12 +36,12 @@ class RefreshTests(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.public, self.jekyll = (Path(temp.name) / name for name in ("data.json", "preview.json"))
+        self.public, self.preview = (Path(temp.name) / name for name in ("data.json", "preview.json"))
         self.rows = list(fixture())
 
     def collect(self, now=NOW):
         with patch.object(refresh, "request_bindings", return_value=self.rows):
-            return refresh.refresh(self.public, self.jekyll, now)
+            return refresh.refresh(self.public, self.preview, now)
 
     def test_requests_single_official_batch(self):
         response = MagicMock()
@@ -68,12 +68,12 @@ class RefreshTests(unittest.TestCase):
         original = self.collect()
         self.assertEqual(original["record_count"], 6 * len(refresh.SERIES))
         self.assertEqual(original["records"][0]["sample_title"], "A sample paper.")
-        self.assertEqual(refresh.check(self.public, self.jekyll), original)
-        previous = [path.stat().st_mtime_ns for path in (self.public, self.jekyll)]
+        self.assertEqual(refresh.check(self.public, self.preview), original)
+        previous = [path.stat().st_mtime_ns for path in (self.public, self.preview)]
         self.rows.reverse()
         self.rows.append(deepcopy(self.rows[-1]))
         self.assertEqual(self.collect(LATER), original)
-        self.assertEqual(previous, [path.stat().st_mtime_ns for path in (self.public, self.jekyll)])
+        self.assertEqual(previous, [path.stat().st_mtime_ns for path in (self.public, self.preview)])
 
     def test_changed_content_regenerates_preview_and_utc(self):
         before = self.collect()
@@ -81,49 +81,49 @@ class RefreshTests(unittest.TestCase):
         after = self.collect(LATER)
         self.assertNotEqual(before, after)
         self.assertEqual(after["updated_at"], "2026-11-02T00:00:00Z")
-        self.assertEqual(len(refresh.read_data(self.jekyll)["preview"]), len(refresh.AREAS))
-        self.assertEqual(refresh.check(self.public, self.jekyll), after)
+        self.assertEqual(len(refresh.read_data(self.preview)["preview"]), len(refresh.AREAS))
+        self.assertEqual(refresh.check(self.public, self.preview), after)
 
     def test_failures_leave_both_snapshots_unchanged(self):
         self.collect()
-        original = self.public.read_bytes(), self.jekyll.read_bytes()
+        original = self.public.read_bytes(), self.preview.read_bytes()
         with patch.object(refresh, "request_bindings", side_effect=TimeoutError):
             with self.assertRaises(TimeoutError):
-                refresh.refresh(self.public, self.jekyll, LATER)
+                refresh.refresh(self.public, self.preview, LATER)
         self.rows.pop(0)
         with self.assertRaisesRegex(ValueError, "coverage"):
             self.collect(LATER)
         self.rows[0]["toc"]["value"] = "https://dblp.org.example/db/conf/false"
         with self.assertRaisesRegex(ValueError, "DBLP URL"):
             self.collect(LATER)
-        self.assertEqual((self.public.read_bytes(), self.jekyll.read_bytes()), original)
+        self.assertEqual((self.public.read_bytes(), self.preview.read_bytes()), original)
 
     def test_partial_replace_rolls_back(self):
         self.collect()
-        original = self.public.read_bytes(), self.jekyll.read_bytes()
+        original = self.public.read_bytes(), self.preview.read_bytes()
         path_replace = Path.replace
 
         def fail_second(path, target):
-            if target == self.jekyll:
+            if target == self.preview:
                 raise OSError("preview blocked")
             return path_replace(path, target)
 
         with patch.object(Path, "replace", fail_second), self.assertRaisesRegex(OSError, "preview blocked"):
-            refresh.write_outputs({self.public: b"changed data", self.jekyll: b"changed preview"})
-        self.assertEqual((self.public.read_bytes(), self.jekyll.read_bytes()), original)
-        self.assertEqual(set(self.public.parent.iterdir()), {self.public, self.jekyll})
+            refresh.write_outputs({self.public: b"changed data", self.preview: b"changed preview"})
+        self.assertEqual((self.public.read_bytes(), self.preview.read_bytes()), original)
+        self.assertEqual(set(self.public.parent.iterdir()), {self.public, self.preview})
 
     def test_offline_check_handles_crlf_and_rejects_wrong_preview(self):
         self.collect()
-        self.jekyll.write_bytes(self.jekyll.read_bytes().replace(b"\n", b"\r\n"))
-        refresh.check(self.public, self.jekyll)
-        self.jekyll.write_bytes(b"{}")
-        with self.assertRaisesRegex(ValueError, "Jekyll preview"):
-            refresh.check(self.public, self.jekyll)
+        self.preview.write_bytes(self.preview.read_bytes().replace(b"\n", b"\r\n"))
+        refresh.check(self.public, self.preview)
+        self.preview.write_bytes(b"{}")
+        with self.assertRaisesRegex(ValueError, "Astro preview"):
+            refresh.check(self.public, self.preview)
 
     def test_committed_snapshots_are_canonical_and_have_real_cross_area_examples(self):
         with patch.object(refresh, "request_bindings", side_effect=AssertionError("Unexpected network request")):
-            data = refresh.check(refresh.PUBLIC, refresh.JEKYLL)
+            data = refresh.check(refresh.PUBLIC, refresh.PREVIEW)
         ne = next(row for row in data["records"] if row["toc_url"].endswith("/neurips2025"))
         self.assertEqual(ne["volume_url"], "https://dblp.org/rec/conf/nips/2025")
         self.assertGreater(ne["indexed_count"], 1000)

@@ -1,11 +1,11 @@
 // Survey real solved architecture for reference comparisons. No ray fixtures,
 // no hand-placed structures, no seed-specific coordinates, no changes to tiles.
-import { generate } from '../../../docs/games/strata-courts/district-native-job.js';
-import { TILE, SIZE, FACE, tileId, cellBase } from '../../../docs/games/strata-courts/world-native-grid.js';
-import { decodeTile } from '../../../docs/games/strata-courts/world-native-codec.js';
-import { NativeLand, EYE } from '../../../docs/games/strata-courts/spatial-native.js';
-import { KIT_MODULES, KIT_DECK, NAVE_COFFER, NAVE_PORTAL, STAIR_FOOT_IN } from '../../../docs/games/strata-courts/kit-catalog.js';
-import { SHAPE } from '../../../docs/games/strata-courts/sdf-kit.js';
+import { generate } from '../../../public/games/strata-courts/district-native-job.js';
+import { TILE, SIZE, FACE, tileId, cellBase } from '../../../public/games/strata-courts/world-native-grid.js';
+import { decodeTile } from '../../../public/games/strata-courts/world-native-codec.js';
+import { NativeLand, EYE } from '../../../public/games/strata-courts/spatial-native.js';
+import { KIT_MODULES, KIT_DECK, NAVE_COFFER, NAVE_PORTAL, STAIR_FOOT_IN } from '../../../public/games/strata-courts/kit-catalog.js';
+import { SHAPE } from '../../../public/games/strata-courts/sdf-kit.js';
 
 const seed=process.argv[2]??'sun-court', other=process.argv[3]??'cistern';
 const modes=['lit','geometry','normals','direct','indirect','raw-gi','radiance-cache','variance'];

@@ -2,19 +2,19 @@ import { execFileSync } from 'node:child_process';
 import { lstatSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { isValidCivilDate as date } from '../../../docs/tools/shared/civil-date.mjs';
+import { isValidCivilDate as date } from '../../../public/tools/shared/civil-date.mjs';
 import { readJson } from '../catalog.mjs';
 
 const workspace = fileURLToPath(new URL('../../../', import.meta.url));
 const snapshots = Object.freeze({
-  'china-holiday-planner': 'docs/_data/china_holiday_planner.json',
-  'china-trip-weather': 'docs/_data/china_trip_weather.json',
-  'china-photo-light': 'docs/_data/china_photo_light.json',
-  'rmb-trip-fx': 'docs/_data/rmb_trip_fx.json',
-  'met-chinese-art': 'docs/_data/met_chinese_art.json',
+  'china-holiday-planner': 'src/data/site/china_holiday_planner.json',
+  'china-trip-weather': 'src/data/site/china_trip_weather.json',
+  'china-photo-light': 'src/data/site/china_photo_light.json',
+  'rmb-trip-fx': 'src/data/site/rmb_trip_fx.json',
+  'met-chinese-art': 'src/data/site/met_chinese_art.json',
 });
 const metId = 'met-chinese-art';
-const metDir = `docs/tools/${metId}`;
+const metDir = `public/tools/${metId}`;
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const text = (value) => typeof value === 'string' && value.trim().length > 0;
 const rows = (value) => Array.isArray(value) && value.length > 0;

@@ -18,9 +18,9 @@ ORIGIN = "https://kannmu.com"
 BROWSER_ACCEPT = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8"
 CATALOG = "/tools/catalog.json"
 HUBS = {"/tools/": "/tools/datasets/", "/zh/tools/": "/zh/tools/datasets/"}
-TOOL_SHELL = re.compile(r"docs/_includes/static-tools/shells/([a-z0-9-]+)\.html")
+TOOL_SHELL = re.compile(r"src/render/static-tools/shells/([a-z0-9-]+)\.js")
 # Only named editorial sources belong here, not automated data snapshots.
-TOOL_EDITORIAL_DATA = {"docs/_data/kannmu_remote.yml": "kannmu-remote"}
+TOOL_EDITORIAL_DATA = {"src/data/site/kannmu_remote.yml": "kannmu-remote"}
 SHARE_IMAGE = "/img/share/toolbox.png"
 INDEXNOW = "https://api.indexnow.org/indexnow"
 KEY_FILE = re.compile(r"[a-f0-9]{32}\.txt")
@@ -162,27 +162,27 @@ def changed_routes(changes, sitemap, tools):
     tool_urls = {tool["id"]: {tool["url"], *tool.get("localized_urls", {}).values()} for tool in tools}
     routes, catalog_urls = set(), set()
     for name in changes:
-        if name == "docs/_includes/site-content/home.html":
+        if name == "src/render/site-content/home.js":
             routes.update(("/", "/zh/"))
-        elif name in {"docs/_data/tools.json", "docs/_data/tool_editorial_en.yml",
-                      "docs/_includes/site-content/tools.html", "docs/_includes/site-content/datasets.html"}:
+        elif name in {"src/data/site/tools.json", "src/data/site/tool_editorial_en.yml",
+                      "src/render/site-content/tools.js", "src/render/site-content/datasets.js"}:
             routes.update(HUBS)
             routes.update(HUBS.values())
         elif name in {"docs/datasets.html", "docs/zh/datasets.html"}:
             routes.update(HUBS.values())
-        elif name == "docs/_data/gyms.yml":
+        elif name == "src/data/site/gyms.yml":
             routes.update(("/gyms/", "/zh/gyms/"))
-        elif name == "docs/_layouts/gym.html":
+        elif name == "src/layouts/Gym.astro":
             routes.update(("/gyms/wfc-spatial/", "/gyms/wfc-spatial/zh/"))
         elif name in TOOL_EDITORIAL_DATA:
             catalog_urls.update(tool_urls.get(TOOL_EDITORIAL_DATA[name], ()))
         elif shell := TOOL_SHELL.fullmatch(name):
             catalog_urls.update(tool_urls.get(shell[1], ()))
-        elif name.startswith("docs/_posts/"):
-            slug = PurePosixPath(name).stem[11:]
+        elif name.startswith("src/content/articles/"):
+            slug = PurePosixPath(name).stem
             if slug:
                 routes.update(urlsplit(url).path for url in sitemap if url.endswith(f"/{slug}/"))
-        elif name.startswith("docs/_includes/") and name.count("/") == 2 and name.endswith(".html"):
+        elif name.startswith("src/render/") and name.count("/") == 2 and name.endswith(".js"):
             base = f"/tools/{PurePosixPath(name).stem}/"
             routes.update((base, base + "zh/"))
         elif name.startswith("docs/") and not name.startswith("docs/_") and name.endswith((".html", ".md")):
@@ -261,7 +261,7 @@ def main():
     if args.since:
         need(re.fullmatch(r"[a-f0-9]{40}", args.since), "Expected a full base commit SHA")
         output = subprocess.check_output(["git", "-c", "core.quotePath=false", "diff", "--name-only", "-z",
-                                          "--diff-filter=ACMRT", "--no-renames", args.since, "HEAD", "--", "docs/"])
+                                          "--diff-filter=ACMRT", "--no-renames", args.since, "HEAD", "--", "src/", "public/"])
         tools = json.loads((args.site / CATALOG.lstrip("/")).read_bytes())["tools"]
         routes = changed_routes(output.decode("utf-8").split("\0"), sitemap, tools)
     else:

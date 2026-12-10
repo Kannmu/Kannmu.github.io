@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 
 const origin = 'https://kannmu.com';
-const worker = readFileSync(new URL('../../../docs/sw.js', import.meta.url), 'utf8');
-const registration = readFileSync(new URL('../../../docs/js/sw-registration.js', import.meta.url), 'utf8');
+const worker = readFileSync(new URL('../../../public/sw.js', import.meta.url), 'utf8');
+const registration = readFileSync(new URL('../../../public/js/sw-registration.js', import.meta.url), 'utf8');
 const urlOf = (request) => typeof request === 'string' ? request : request.url;
 
 function request(path, extra = {}) {

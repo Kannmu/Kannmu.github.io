@@ -18,7 +18,7 @@ from urllib.request import Request, urlopen
 
 ARENA = "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset"
 PRICES = "https://models.dev/api.json"
-OUTPUT = Path(__file__).resolve().parents[3] / "docs/_data/ai_model_scout.json"
+OUTPUT = Path(__file__).resolve().parents[3] / "src/data/site/ai_model_scout.json"
 PARQUET = "latest-00000-of-00001.parquet"
 AXES = ("writing", "coding", "webdev")
 DATES = (*AXES, "pricing")

@@ -1,0 +1,93 @@
+title: Kannmu Blog
+brand: Kannmu Blog
+tagline: Human–computer interaction, engineering notes and browser tools
+header-img: /img/Backgrounds/Bg_2.jpg
+email: Kannmu@163.com
+description: Linhan Fan's notes on human–computer interaction, engineering projects,
+  photography and browser tools.
+url: https://kannmu.com
+baseurl: ''
+lang: en
+tool_catalog_path: /tools/catalog.json
+game_catalog_path: /games/catalog.json
+gym_catalog_path: /gyms/catalog.json
+photography_media_origin: https://kannmu-photography.pages.dev
+tool_icon_path: /tools/shared/icons.svg?v=7
+asset_versions:
+  site_css: '942c40a25682'
+  site_palette: 'd4c091989224'
+  readability_css: 'a5848ba040d6'
+  site_chrome_css: '10716fcfc6f4'
+  locale_control_css: 'b82e3d43ec38'
+  site_js: '44badac14934'
+  site_chrome_js: '5c92fdeba29f'
+  site_search_js: 'd01c2f66c041'
+  site_webmcp_js: '13154a98fa5b'
+  fetch_json_js: '56769ac3652c'
+  site_locale_js: 'f999f030c62f'
+  academic_sync_js: '85b109ccd9be'
+  space_css: 'c9813b3f6391'
+  space_pages_css: '7980ed2a0209'
+  portfolio_viewer_css: '30eafcfc8646'
+  portfolio_gallery_js: 'bb980178d7e8'
+  prose_css: '4442c87846d7'
+  reading_css: '3870edde817c'
+  tool_css: '6e19dfa3dfdc'
+  tool_header_css: 'f4ef015e31db'
+  tool_boot_js: '702fe0363011'
+  ai_prices_css: '94f92256c06b'
+  ai_prices_js: '7388b7523bb1'
+  ai_model_scout_js: '625d1ef5b647'
+  ai_oss_js: '6e1820142628'
+  undercover_pair_lab_js: 'f86484142fc1'
+  conference_proceedings_js: 'fd96cae6a365'
+  journal_output_trends_js: 'a1179c536804'
+  web_slop_index_js: '4306a6dc4730'
+  seu_charging_js: '71e8b4579f07'
+  china_holiday_planner_js: '3bb7f9ca0bf6'
+  china_photo_light_js: '5759163759a1'
+  kannmu_world_shell_css: '868689b239e8'
+  kannmu_culling_css: '1461a5e2c6be'
+  kannmu_culling_js: 'e4b86b309a84'
+  livecrop_js: 'd5d952bc0842'
+  camera_prices_css: 'd321ff7ebd37'
+  camera_prices_js: 'd7be9b474bec'
+  reading_friction_css: '1e5f32d9b3c1'
+  reading_friction_js: 'e0e533086ea4'
+  journal_research_runtime: '0008b6318763'
+  tool_directory_css: '097df0ffeb54'
+  tool_directory_js: 'bc309b71fc13'
+  article_archive_css: 'c361618c2562'
+  article_archive_js: 'ca61ecb3798c'
+  article_reader_js: '7bf03d9f883e'
+  post_contents_css: 'cfefecee5270'
+  wfc_spatial_runtime: '3f0d78c061e5'
+  strata_courts_css: 'f15608ad8b17'
+  strata_courts_runtime: 'bb3e0ae9db46'
+  infinite_castle_css: '516852abb2eb'
+  infinite_castle_runtime: '669dca55d0dd'
+adsense_publisher: ca-pub-7629675373716127
+adsense_auto_ads: true
+author:
+  name: Linhan Fan
+  url: https://kannmu.com/about/
+  email: kannmu@163.com
+RSS: true
+zhihu_username: sk4-project
+github_username: Kannmu
+linkedin_username: 林涵-范-578a47279
+giscus:
+  enabled: true
+  repo: Kannmu/Kannmu.github.io
+  repo_id: R_kgDOJrNJPA
+  category: Announcements
+  category_id: DIC_kwDOJrNJPM4C1hJq
+  mapping: pathname
+  reactions_enabled: '1'
+  emit_metadata: '0'
+  input_position: bottom
+  theme: preferred_color_scheme
+  lang: zh-CN
+  loading: lazy
+service-worker: true
+page-mathjax: true

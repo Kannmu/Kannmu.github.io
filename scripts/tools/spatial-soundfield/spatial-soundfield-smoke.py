@@ -209,7 +209,7 @@ def real_sound_checks(browser, tool):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("origin", help="Origin serving the built Jekyll site")
+    parser.add_argument("origin", help="Origin serving the built Astro site")
     parser.add_argument("--channel", help="Installed Chromium channel, such as msedge")
     args = parser.parse_args()
     tool = urljoin(args.origin, "/tools/spatial-soundfield/")

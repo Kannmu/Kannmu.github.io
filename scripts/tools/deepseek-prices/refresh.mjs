@@ -2,7 +2,7 @@ import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
-import { DEFAULT_USAGE, planTotal, quote, rankApi } from '../../../docs/tools/deepseek-prices/compare.mjs';
+import { DEFAULT_USAGE, planTotal, quote, rankApi } from '../../../public/tools/deepseek-prices/compare.mjs';
 import { collectOfficial, collectOpenRouter, MODEL_ID, OFFICIAL_URL, ROUTER_FEED, ROUTER_URL } from './api.mjs';
 import { collectOpenCode, collectOpenDesign } from './plans.mjs';
 import { collectZenMux } from './zenmux.mjs';
@@ -11,7 +11,7 @@ import { extraApiCollectors } from './extra-api.mjs';
 import { extraPlanCollectors } from './extra-plans.mjs';
 import { arkCollector } from './ark.mjs';
 
-const output = new URL('../../../docs/_data/deepseek_prices.json', import.meta.url);
+const output = new URL('../../../src/data/site/deepseek_prices.json', import.meta.url);
 const model = { id: MODEL_ID, name: 'DeepSeek V4.1 Flash 1017', released_on: '2026-10-17', release_url: 'https://api-docs.deepseek.com/news/news261017/' };
 const collectors = [
   { id: 'deepseek', name: 'DeepSeek API', url: OFFICIAL_URL, collect: collectOfficial },

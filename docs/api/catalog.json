@@ -1,6 +1,0 @@
----
-layout: null
-permalink: /api/catalog.json
-sitemap: false
----
-{% include tool-catalog.json %}
