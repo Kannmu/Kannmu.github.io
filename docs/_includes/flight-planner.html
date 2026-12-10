@@ -14,13 +14,13 @@
         <p class="fp-map-status" data-fp-map-status data-fallback="{{ fp.map_fallback | escape }}" role="status"></p>
       </header>
       <div class="fp-globe-actions" data-fp-map-controls hidden>
-        <button class="kt-button" type="button" data-fp-zoom="1" aria-label="{{ fp.zoom_in }}" title="{{ fp.zoom_in }}"><svg aria-hidden="true"><use href="{{ icons }}#plus"></use></svg></button>
-        <button class="kt-button" type="button" data-fp-zoom="-1" aria-label="{{ fp.zoom_out }}" title="{{ fp.zoom_out }}"><svg aria-hidden="true"><use href="{{ icons }}#minus"></use></svg></button>
-        <button class="kt-button" type="button" data-fp-fit aria-label="{{ fp.fit }}" title="{{ fp.fit }}"><svg aria-hidden="true"><use href="{{ icons }}#focus"></use></svg></button>
+        <button type="button" data-fp-zoom="1" aria-label="{{ fp.zoom_in }}" title="{{ fp.zoom_in }}"><svg aria-hidden="true"><use href="{{ icons }}#plus"></use></svg></button>
+        <button type="button" data-fp-zoom="-1" aria-label="{{ fp.zoom_out }}" title="{{ fp.zoom_out }}"><svg aria-hidden="true"><use href="{{ icons }}#minus"></use></svg></button>
+        <button type="button" data-fp-fit aria-label="{{ fp.fit }}" title="{{ fp.fit }}"><svg aria-hidden="true"><use href="{{ icons }}#focus"></use></svg></button>
       </div>
       <div class="fp-map-endpoints" data-fp-map-controls hidden>
-        <button class="kt-button" type="button" data-fp-pick="from" aria-pressed="true" title="{{ fp.from_pick }}" aria-label="{{ fp.from_pick }}"><i class="fp-dot fp-dot--from" aria-hidden="true"></i>{{ fp.origin }}</button>
-        <button class="kt-button" type="button" data-fp-pick="to" aria-pressed="false" title="{{ fp.to_pick }}" aria-label="{{ fp.to_pick }}"><i class="fp-dot fp-dot--to" aria-hidden="true"></i>{{ fp.destination }}</button>
+        <button type="button" data-fp-pick="from" aria-pressed="true" title="{{ fp.from_pick }}" aria-label="{{ fp.from_pick }}"><i class="fp-dot fp-dot--from" aria-hidden="true"></i>{{ fp.origin }}</button>
+        <button type="button" data-fp-pick="to" aria-pressed="false" title="{{ fp.to_pick }}" aria-label="{{ fp.to_pick }}"><i class="fp-dot fp-dot--to" aria-hidden="true"></i>{{ fp.destination }}</button>
       </div>
       <div class="fp-atlas-route" aria-hidden="true">
         <span><i class="fp-dot fp-dot--from"></i><b data-fp-map-route="from">{{ fp.nkg }}</b></span>
@@ -89,8 +89,8 @@
       <p class="fp-result-dates" data-fp-result-dates></p>
     </header>
     <div class="fp-tabs" role="tablist" aria-label="{{ fp.results }}">
-      <button class="kt-button" id="fp-tab-exact" type="button" role="tab" aria-selected="true" aria-controls="fp-panel-exact" data-fp-tab="exact"><svg aria-hidden="true"><use href="{{ icons }}#focus"></use></svg>{{ fp.exact }} <b data-fp-total="exact"></b></button>
-      <button class="kt-button" id="fp-tab-nearby" type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="fp-panel-nearby" data-fp-tab="nearby"><svg aria-hidden="true"><use href="{{ icons }}#compass"></use></svg>{{ fp.nearby }} <b data-fp-total="nearby"></b></button>
+      <button id="fp-tab-exact" type="button" role="tab" aria-selected="true" aria-controls="fp-panel-exact" data-fp-tab="exact"><svg aria-hidden="true"><use href="{{ icons }}#focus"></use></svg>{{ fp.exact }} <b data-fp-total="exact"></b></button>
+      <button id="fp-tab-nearby" type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="fp-panel-nearby" data-fp-tab="nearby"><svg aria-hidden="true"><use href="{{ icons }}#compass"></use></svg>{{ fp.nearby }} <b data-fp-total="nearby"></b></button>
     </div>
     <div id="fp-panel-exact" data-fp-panel="exact" role="tabpanel" aria-labelledby="fp-tab-exact" tabindex="0"></div>
     <div id="fp-panel-nearby" data-fp-panel="nearby" role="tabpanel" aria-labelledby="fp-tab-nearby" tabindex="0" hidden></div>

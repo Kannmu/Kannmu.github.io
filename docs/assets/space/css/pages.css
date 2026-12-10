@@ -1803,18 +1803,7 @@ body[data-sp-page='error'] .rd-err__desc {
   max-width: 52ch;
 }
 body[data-sp-page='error'] .rd-err__acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
-body[data-sp-page='error'] .rd-err__code {
-  margin: 0;
-  color: transparent;
-  font: 800 clamp(140px, 23vw, 330px)/.74 var(--f-display);
-  letter-spacing: -.065em;
-  -webkit-text-stroke: 1px var(--line-3);
-  user-select: none;
-}
-body[data-sp-page='error'] .rd-err__title { color: var(--paper); }
-body[data-sp-page='error'] .rd-err__desc { color: var(--paper-2); }
-body[data-sp-page='error'] .rd-err__acts .sp-btn { min-width: 200px; }
-
+body[data-sp-page='error'] .rd-err__acts .sp-btn { min-width: 240px; }
 
 /* =============================================================================
    7 · RESPONSIVE

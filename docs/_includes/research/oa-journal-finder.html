@@ -11,21 +11,18 @@
   <div class="kt-actions" data-launch hidden>
     <button class="kt-button" type="button" data-open><svg aria-hidden="true"><use href="{{ site.tool_icon_path | relative_url }}#search"></use></svg>{% if page.lang == 'zh-CN' %}搜索全部期刊{% else %}Search all journals{% endif %}</button>
   </div>
-  <details class="kt-settings research-settings" open>
-    <summary>{% if page.lang == 'zh-CN' %}筛选{% else %}Filters{% endif %}</summary>
-    <form class="research-controls kt-panel" data-filters role="search" aria-labelledby="jf-heading" hidden>
-      <label><span class="kt-label">{% if page.lang == 'zh-CN' %}刊名或 ISSN{% else %}Title or ISSN{% endif %}</span><input class="kt-field" type="search" name="q" placeholder="PLOS ONE / 1932-6203" maxlength="180" autocomplete="off"></label>
-      <label><span class="kt-label">{% if page.lang == 'zh-CN' %}学科{% else %}Subject{% endif %}</span><select class="kt-field" name="subject"><option value="">{% if page.lang == 'zh-CN' %}所有学科{% else %}All subjects{% endif %}</option></select></label>
-      <label><span class="kt-label">{% if page.lang == 'zh-CN' %}投稿语言{% else %}Manuscript language{% endif %}</span><select class="kt-field" name="language"><option value="">{% if page.lang == 'zh-CN' %}所有语言{% else %}All languages{% endif %}</option></select></label>
-      <label><span class="kt-label">APC</span><select class="kt-field" name="apc">
-        <option value="">{% if page.lang == 'zh-CN' %}所有状态{% else %}All statuses{% endif %}</option>
-        <option value="none">{% if page.lang == 'zh-CN' %}无 APC{% else %}No APC{% endif %}</option>
-        <option value="priced">{% if page.lang == 'zh-CN' %}已列 APC 金额{% else %}APC price listed{% endif %}</option>
-        <option value="unknown">{% if page.lang == 'zh-CN' %}APC 金额未知{% else %}APC price unknown{% endif %}</option>
-      </select></label>
-      <div class="kt-actions"><button class="kt-button" type="reset"><svg aria-hidden="true"><use href="{{ site.tool_icon_path | relative_url }}#x"></use></svg>{% if page.lang == 'zh-CN' %}清除筛选{% else %}Clear filters{% endif %}</button></div>
-    </form>
-  </details>
+  <form class="research-controls kt-panel" data-filters role="search" aria-labelledby="jf-heading" hidden>
+    <label><span class="kt-label">{% if page.lang == 'zh-CN' %}刊名或 ISSN{% else %}Title or ISSN{% endif %}</span><input class="kt-field" type="search" name="q" placeholder="PLOS ONE / 1932-6203" maxlength="180" autocomplete="off"></label>
+    <label><span class="kt-label">{% if page.lang == 'zh-CN' %}学科{% else %}Subject{% endif %}</span><select class="kt-field" name="subject"><option value="">{% if page.lang == 'zh-CN' %}所有学科{% else %}All subjects{% endif %}</option></select></label>
+    <label><span class="kt-label">{% if page.lang == 'zh-CN' %}投稿语言{% else %}Manuscript language{% endif %}</span><select class="kt-field" name="language"><option value="">{% if page.lang == 'zh-CN' %}所有语言{% else %}All languages{% endif %}</option></select></label>
+    <label><span class="kt-label">APC</span><select class="kt-field" name="apc">
+      <option value="">{% if page.lang == 'zh-CN' %}所有状态{% else %}All statuses{% endif %}</option>
+      <option value="none">{% if page.lang == 'zh-CN' %}无 APC{% else %}No APC{% endif %}</option>
+      <option value="priced">{% if page.lang == 'zh-CN' %}已列 APC 金额{% else %}APC price listed{% endif %}</option>
+      <option value="unknown">{% if page.lang == 'zh-CN' %}APC 金额未知{% else %}APC price unknown{% endif %}</option>
+    </select></label>
+    <div class="kt-actions"><button class="kt-button" type="reset"><svg aria-hidden="true"><use href="{{ site.tool_icon_path | relative_url }}#x"></use></svg>{% if page.lang == 'zh-CN' %}清除筛选{% else %}Clear filters{% endif %}</button></div>
+  </form>
   <h2 id="jf-heading" tabindex="-1">{% if page.lang == 'zh-CN' %}期刊目录{% else %}Journal directory{% endif %}</h2>
   <p class="research-fine" data-preview>{% if page.lang == 'zh-CN' %}DOAJ 快照示例{% else %}Examples from the DOAJ snapshot{% endif %}</p>
   <p class="research-fine" data-status role="status" hidden></p>

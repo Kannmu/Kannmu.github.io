@@ -1,16 +1,3 @@
-.chp {
-  --kt-bg: var(--bg-canvas, #f2f0eb);
-  --kt-panel: var(--bg-surface, #f8f7f4);
-  --kt-subtle: var(--bg-subtle, #e4e1da);
-  --kt-text: var(--text-primary, #1a1a1a);
-  --kt-muted: var(--text-secondary, #4f4d48);
-  --kt-line: var(--border-hairline, #d4d1c8);
-  --kt-control: var(--border-control, #77736b);
-  --kt-accent: var(--accent-primary, #e05a2b);
-  --kt-hover: var(--accent-hover, #b94320);
-  --kt-tint: var(--accent-soft, #f6e4dc);
-}
-
 .chp-title { margin-bottom: 1rem; }
 .chp-controls {
   display: flex;
@@ -94,22 +81,6 @@
 .chp-method { margin-block-start: 1.25rem; }
 .chp-method h2 { margin: 0 0 .25rem; font-size: 1.0625rem; }
 .chp-method p { margin: 0; color: var(--kt-muted); }
-
-/* Braun hardware treatment: clear 1px rules and restrained semantic states. */
-.chp :is(.kt-field, .kt-button, .chp-budgets label span, .chp-day, .kt-panel) { border-radius: 2px; }
-.chp :is(.kt-field, .kt-button) { border-color: var(--kt-control); }
-.chp .kt-field { background: var(--kt-bg); }
-.chp .kt-button { box-shadow: 0 1px 0 color-mix(in srgb, var(--text-primary) 12%, transparent); }
-.chp .kt-button:enabled:hover { border-color: var(--kt-hover); color: var(--kt-hover); background: var(--kt-tint); }
-.chp-budgets label input:checked + span { background: var(--kt-tint); color: var(--kt-accent); box-shadow: inset 0 -2px var(--kt-accent); }
-.chp :is(.chp-plan, .chp-day) { border-color: var(--kt-line); }
-.chp .chp-day { background: var(--kt-bg); }
-.chp .chp-day[data-kind='holiday'] { background: var(--kt-tint); color: var(--kt-accent); }
-.chp .chp-day[data-kind='leave'] { background: var(--status-olive-bg, #e1e9e3); color: var(--status-olive-fg, #3e6b53); }
-.chp .chp-day[data-kind='makeup_leave'] { background: color-mix(in srgb, var(--tool-error, #a32d24) 12%, var(--kt-panel)); color: var(--tool-error, #a32d24); }
-.chp :is(time, .chp-total strong) { font-family: var(--font-mono, ui-monospace, SFMono-Regular, Consolas, monospace); font-variant-numeric: tabular-nums; }
-.chp .chp-total strong { color: var(--kt-accent); }
-.chp .chp-results-header h2 span { font-family: var(--font-mono, ui-monospace, SFMono-Regular, Consolas, monospace); }
 
 @media (max-width: 34rem) {
   .chp-budget { flex: 1 1 100%; }

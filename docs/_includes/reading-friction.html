@@ -5,7 +5,7 @@
 {%- assign first_example = first.example -%}
 <header class="rf-head">
   <div><p class="rf-subject"><svg aria-hidden="true"><use href="{{ icons }}#pen-line"></use></svg>{{ c.subject }}</p><h1>{{ c.title }}</h1></div>
-  <span class="kt-badge rf-local"><i aria-hidden="true"></i>{{ c.local }}</span>
+  <span class="rf-local"><i aria-hidden="true"></i>{{ c.local }}</span>
 </header>
 {% include tool-guide.html %}
 <div class="rf-workspace" id="rf-workspace">
@@ -15,7 +15,7 @@
         <button type="button" id="rf-draft-tab" role="tab" aria-selected="true" aria-controls="rf-draft-pane"><svg aria-hidden="true"><use href="{{ icons }}#pen-line"></use></svg>{{ c.draft }}</button>
         <button type="button" id="rf-review-tab" role="tab" aria-selected="false" aria-controls="rf-review-pane" tabindex="-1" disabled><svg aria-hidden="true"><use href="{{ icons }}#book-open"></use></svg>{{ c.highlights }}<span id="rf-badge" hidden></span></button>
       </div>
-      <button type="button" class="kt-button rf-sample" id="rf-sample">{{ c.sample }}</button>
+      <button type="button" class="rf-link" id="rf-sample">{{ c.sample }}</button>
     </div>
     <div id="rf-draft-pane" role="tabpanel" aria-labelledby="rf-draft-tab">
       <label class="rf-input-label rf-kicker" for="rf-input">{{ c.input }}</label>
@@ -27,26 +27,23 @@
       <div class="rf-page" id="rf-pages" hidden><button type="button" id="rf-prev-page" class="rf-icon" aria-label="{{ c.previousPage }}" title="{{ c.previousPage }}"><svg aria-hidden="true"><use href="{{ icons }}#arrow-left"></use></svg></button><span id="rf-page"></span><button type="button" id="rf-next-page" class="rf-icon" aria-label="{{ c.nextPage }}" title="{{ c.nextPage }}"><svg class="rf-forward" aria-hidden="true"><use href="{{ icons }}#arrow-left"></use></svg></button></div>
     </div>
     <div class="rf-status" id="rf-status" role="status" aria-live="polite"></div>
-    <div class="kt-statusbar rf-bottom">
+    <div class="rf-bottom">
       <div class="rf-count"><span id="rf-length">0</span> {{ c.chars }}<button id="rf-clear" type="button" class="rf-icon" aria-label="{{ c.clear }}" title="{{ c.clear }}" disabled><svg aria-hidden="true"><use href="{{ icons }}#x"></use></svg></button></div>
       <button type="button" id="rf-run" class="kt-button kt-button--primary" disabled><svg aria-hidden="true"><use href="{{ icons }}#search"></use></svg>{{ c.check }}</button>
       <button type="button" id="rf-download" class="kt-button" hidden><svg aria-hidden="true"><use href="{{ icons }}#download"></use></svg>{{ c.report }}</button>
     </div>
-    <details id="rf-export" class="kt-settings rf-export" open hidden>
-      <summary>{% if page.lang == 'zh-CN' %}提示词{% else %}Prompts{% endif %}</summary>
-      <div class="kt-settings__body rf-export-body">
-        <div class="rf-copy-actions" role="group" aria-label="{{ c.promptGroup }}" aria-describedby="rf-copy-hint">
-          <button type="button" id="rf-prompt-en" class="kt-button" command="--copy-en" commandfor="rf-prompt-text" lang="en">{% include copy-feedback-icon.html %}{{ c.copyEnglish }}</button>
-          <button type="button" id="rf-prompt-zh" class="kt-button" command="--copy-zh" commandfor="rf-prompt-text" lang="zh-CN">{% include copy-feedback-icon.html %}{{ c.copyChinese }}</button>
-        </div>
-        <p class="rf-copy-hint" id="rf-copy-hint">{{ c.promptHint | escape }}</p>
-        <div id="rf-copy-feedback" class="rf-status rf-copy-feedback" role="status"></div>
-        <div id="rf-manual" hidden>
-          <label for="rf-prompt-text">{{ c.manualPrompt }}</label>
-          <textarea id="rf-prompt-text" rows="5" readonly></textarea>
-        </div>
+    <div id="rf-export" class="rf-export" hidden>
+      <div class="rf-copy-actions" role="group" aria-label="{{ c.promptGroup }}" aria-describedby="rf-copy-hint">
+        <button type="button" id="rf-prompt-en" class="kt-button" command="--copy-en" commandfor="rf-prompt-text" lang="en">{% include copy-feedback-icon.html %}{{ c.copyEnglish }}</button>
+        <button type="button" id="rf-prompt-zh" class="kt-button" command="--copy-zh" commandfor="rf-prompt-text" lang="zh-CN">{% include copy-feedback-icon.html %}{{ c.copyChinese }}</button>
       </div>
-    </details>
+      <p class="rf-copy-hint" id="rf-copy-hint">{{ c.promptHint | escape }}</p>
+      <div id="rf-copy-feedback" class="rf-status rf-copy-feedback" role="status"></div>
+      <div id="rf-manual" hidden>
+        <label for="rf-prompt-text">{{ c.manualPrompt }}</label>
+        <textarea id="rf-prompt-text" rows="5" readonly></textarea>
+      </div>
+    </div>
   </section>
   <aside class="rf-margin" aria-label="{{ c.margin }}">
     <div class="rf-note" id="rf-note" data-kind="stack">
@@ -55,10 +52,7 @@
       <p id="rf-why" hidden></p><p class="rf-kicker" id="rf-tip-label">{{ c.rewrite }}</p><p id="rf-tip" lang="en">{{ first_example[1] }}</p><p id="rf-rewrite" hidden></p>
       <div id="rf-overlaps" hidden></div><button type="button" id="rf-edit" class="rf-link" hidden><svg aria-hidden="true"><use href="{{ icons }}#pen-line"></use></svg>{{ c.edit }}</button>
     </div>
-    <details class="kt-settings rf-patterns" id="rf-patterns" open hidden>
-      <summary>{{ c.patternList }}</summary>
-      <div id="rf-filters" class="kt-settings__body" role="group" aria-label="{{ c.patternList }}"></div>
-    </details>
+    <div class="rf-patterns" id="rf-patterns" hidden><h2>{{ c.patternList }}</h2><div id="rf-filters" role="group" aria-label="{{ c.patternList }}"></div></div>
   </aside>
 </div>
 <section class="rf-guide" id="tool-notes" aria-labelledby="rf-guide-title">

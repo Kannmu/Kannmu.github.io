@@ -135,20 +135,13 @@
         <span class="kt-label">{{ radar_search | escape }}</span>
         <span class="ai-radar__search-field"><svg aria-hidden="true"><use href="{{ radar_icons | escape }}#search"></use></svg><input class="kt-field" type="search" maxlength="160" autocomplete="off" data-radar-search></span>
       </label>
-      {% if radar_config.filters.size > 0 %}
-      <details class="kt-settings ai-radar__settings">
-        <summary>{% if radar_lang == 'zh-CN' %}筛选{% else %}Filters{% endif %}</summary>
-        <div class="kt-settings__body ai-radar__facets">
-          {% for radar_filter in radar_config.filters %}
-            {%- assign radar_filter_key = radar_filter.key | default: radar_filter -%}
-            <label>
-              <span class="kt-label">{{ radar_copy.columns[radar_filter_key] | default: radar_filter_key | escape }}</span>
-              <select class="kt-field" data-radar-filter="{{ radar_filter_key | escape }}"{% if radar_filter.separator == '|' %} data-radar-separator="|"{% endif %}><option value="">{{ radar_all | escape }}</option></select>
-            </label>
-          {% endfor %}
-        </div>
-      </details>
-      {% endif %}
+      {% for radar_filter in radar_config.filters %}
+        {%- assign radar_filter_key = radar_filter.key | default: radar_filter -%}
+        <label>
+          <span class="kt-label">{{ radar_copy.columns[radar_filter_key] | default: radar_filter_key | escape }}</span>
+          <select class="kt-field" data-radar-filter="{{ radar_filter_key | escape }}"{% if radar_filter.separator == '|' %} data-radar-separator="|"{% endif %}><option value="">{{ radar_all | escape }}</option></select>
+        </label>
+      {% endfor %}
       <div class="ai-radar__actions">
         <button type="button" class="kt-button" data-radar-reset><svg aria-hidden="true"><use href="{{ radar_icons | escape }}#x"></use></svg><span>{{ radar_reset | escape }}</span></button>
         <button type="button" class="kt-button" data-radar-share>{% include ui-icon.html name='link' %}{{ radar_share | escape }}</button>

@@ -21,7 +21,7 @@
   <div class="seu-context">
     <div class="seu-segments seu-campuses" role="group" aria-label="{{ t.campus }}" data-seu-label="campus" data-campuses hidden>
       {% for campus in config.campuses %}
-        <button class="kt-button" type="button" data-campus="{{ campus.id }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ campus[page.lang] | escape }}</button>
+        <button type="button" data-campus="{{ campus.id }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ campus[page.lang] | escape }}</button>
       {% endfor %}
     </div>
     <div class="seu-source-line">
@@ -49,7 +49,7 @@
         {% assign need_token = '{value}' %}
         {% for step in steps %}
           {% assign digit = digits[forloop.index0] %}
-          <button class="kt-button" type="button" data-need="{{ step }}" aria-label="{{ t.need_aria | replace: need_token, digit | escape }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ digit }}</button>
+          <button type="button" data-need="{{ step }}" aria-label="{{ t.need_aria | replace: need_token, digit | escape }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ digit }}</button>
         {% endfor %}
       </div>
     </div>
@@ -73,9 +73,9 @@
         <input id="seu-search" class="kt-field" type="search" placeholder="{{ t.search_hint }}" data-seu-placeholder="search_hint" maxlength="70" autocomplete="off" dir="auto" data-search>
       </div>
       <div class="seu-segments seu-filters" role="group" aria-label="{{ t.filters_label }}" data-seu-label="filters_label">
-        <button class="kt-button" type="button" data-view="all" aria-pressed="true" data-seu-text="all_sites">{{ t.all_sites }}</button>
-        <button class="kt-button" type="button" data-view="matching" aria-pressed="false" data-seu-text="matching_sites">{{ t.matching_sites }}</button>
-        <button class="kt-button" type="button" data-view="saved" aria-pressed="false"><svg aria-hidden="true"><use href="{{ icons }}#bookmark"></use></svg><span data-seu-text="saved_sites">{{ t.saved_sites }}</span></button>
+        <button type="button" data-view="all" aria-pressed="true" data-seu-text="all_sites">{{ t.all_sites }}</button>
+        <button type="button" data-view="matching" aria-pressed="false" data-seu-text="matching_sites">{{ t.matching_sites }}</button>
+        <button type="button" data-view="saved" aria-pressed="false"><svg aria-hidden="true"><use href="{{ icons }}#bookmark"></use></svg><span data-seu-text="saved_sites">{{ t.saved_sites }}</span></button>
       </div>
       <ul class="seu-site-list" role="list" data-sites></ul>
       <div class="seu-empty" data-sites-empty hidden>

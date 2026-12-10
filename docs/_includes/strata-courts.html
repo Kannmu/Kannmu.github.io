@@ -9,18 +9,16 @@
   <div class="game-scene">
   <canvas id="city" tabindex="-1" aria-label="{{ t.canvas | escape }}">{{ t.canvas | escape }}</canvas>
 
-    <nav class="site-links kt-control-bar" aria-label="{{ t.title | escape }}">
-      <a class="action glass" href="{{ games_path | relative_url }}" aria-label="{{ t.games | escape }}" title="{{ t.games | escape }}">{% include ui-icon.html name='arrow-left' %}</a>
-      <a class="action glass" href="{{ guide_path }}" data-guide-link aria-label="{{ t.controls | escape }}" title="{{ t.controls | escape }}">{% include ui-icon.html name='book-open' %}</a>
+  <div id="start-screen" class="title-screen">
+    <nav class="site-links" aria-label="{{ t.title | escape }}">
+      <a class="action glass" href="{{ games_path | relative_url }}">{% include ui-icon.html name='arrow-left' %}{{ t.games | escape }}</a>
+      <a class="action glass" href="{{ guide_path }}" data-guide-link>{% include ui-icon.html name='book-open' %}{{ t.controls | escape }}</a>
       {% include locale-switch.html class='action glass locale' %}
-      <button class="action glass castle-sound" type="button" data-site-sound-toggle aria-pressed="true" aria-label="Sound" title="Sound">{% include ui-icon.html name='volume-2' %}</button>
-      {% include theme-toggle.html lang=page.lang class='action glass' %}
     </nav>
-    <div id="start-screen" class="title-screen">
+    <div class="title-panel">
       <h1 id="game-name" class="brand">{{ t.title | escape }}</h1>
-      <div class="title-panel">
-        <div class="start-actions">
-          <button class="enter-scene action primary" id="start-game" type="button" disabled><span class="enter-label">{% include ui-icon.html name='play' %}{{ t.start | escape }}</span></button>
+      <div class="start-actions">
+        <button class="enter-scene" id="start-game" type="button" aria-label="{{ t.start | escape }}" disabled></button>
         <div class="notice">
           <p id="status" role="status">{{ t.status.loading | escape }}</p>
           <button class="action glass" id="retry" type="button" hidden>{% include ui-icon.html name='refresh-cw' %}{{ t.status.retry | escape }}</button>

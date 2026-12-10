@@ -1,10 +1,11 @@
 .kt-met-chinese-art {
-  --met-mat: var(--bg-subtle);
-  --met-mark: var(--accent-primary);
+  --met-mat: #eeefed;
+  --met-mark: #875125;
+  --met-rule: #c78256;
 }
 
 .met-header {
-  border-inline-start: 3px solid var(--border-hairline);
+  border-inline-start: 3px solid var(--met-rule);
   padding-inline-start: .875rem;
 }
 
@@ -119,4 +120,8 @@
 @media (max-width: 350px) {
   .met-grid { grid-template-columns: minmax(0, 1fr); }
   .met-image { aspect-ratio: 4 / 3; }
+}
+
+@media (prefers-color-scheme: dark) {
+  .kt-met-chinese-art { --met-mat: #303635; --met-mark: #efb988; --met-rule: #cd936a; }
 }

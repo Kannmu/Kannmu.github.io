@@ -18,16 +18,10 @@
     <div class="site-tools">
       {% include theme-toggle.html lang=document_lang class='tool-btn' %}
 
-      {% capture sound_label %}{% if document_lang == 'zh-CN' %}按键音效{% else %}Key sounds{% endif %}{% endcapture %}
-      <button class="tool-btn sound-toggle" id="siteSoundToggle" type="button" hidden aria-label="{{ sound_label }}" title="{{ sound_label }}" aria-pressed="true" data-site-sound-toggle>
-        <svg class="site-sound-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="M17 9a5 5 0 0 1 0 6m2-9a9 9 0 0 1 0 12"/></svg>
-        <span class="site-sound-label">{% if document_lang == 'zh-CN' %}音效{% else %}Sound{% endif %}</span>
-      </button>
-
       {% include locale-switch.html %}
 
-      <button class="tool-btn search-open" id="searchOpen" type="button" hidden aria-label="{% if document_lang == 'zh-CN' %}站内搜索{% else %}Search site{% endif %}" title="{% if document_lang == 'zh-CN' %}站内搜索（/ 或 Ctrl+K）{% else %}Search site (/ or Ctrl+K){% endif %}" aria-haspopup="dialog" aria-controls="searchPage">
-        {% include ui-icon.html name='search' %}<kbd aria-hidden="true">/</kbd>
+      <button class="tool-btn" id="searchOpen" type="button" hidden aria-label="{% if document_lang == 'zh-CN' %}站内搜索{% else %}Search site{% endif %}" title="{% if document_lang == 'zh-CN' %}站内搜索{% else %}Search site{% endif %}" aria-haspopup="dialog" aria-controls="searchPage">
+        {% include ui-icon.html name='search' %}
       </button>
 
     </div>

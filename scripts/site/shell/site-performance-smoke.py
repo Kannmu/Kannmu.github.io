@@ -96,54 +96,17 @@ def directory_assets(browser, base):
             expect(page.locator('script[src*="/js/site.js"]')).to_have_count(0)
             expect(page.locator('.site-footer a[target="_blank"][rel~="noreferrer"]')).to_have_count(3)
             if route == '/':
-                modules = page.locator('.home-console__module')
-                expect(modules).to_have_count(4)
-                expect(page.locator('.home-console__module-index')).to_have_text(['01', '02', '03', '04'])
-                for module, path in zip(modules.all(), ('/tools/', '/games/', '/gyms/', '/archive/')):
-                    expect(module).to_have_attribute('href', locale + path)
-                    expect(module.locator('.home-console__module-count')).to_have_text(re.compile(r'^\d+$'))
-                expect(page.locator('.hero__media, .hero__actions')).to_have_count(0)
-
-                articles = page.locator('#recent-posts .note-grid--index .note-card')
-                expect(articles).to_have_count(4)
-                for article in articles.all():
-                    expect(article.locator('time[datetime]')).to_have_count(1)
-                    expect(article.locator('h3')).to_be_visible()
-                    expect(article.locator('p')).to_have_count(0)
-                if locale == '':
-                    summary_tags = page.locator('#recent-posts .note-card__tag')
-                    for index in range(summary_tags.count()):
-                        expect(summary_tags.nth(index)).to_be_visible()
-                    page.set_viewport_size({'width': 390, 'height': 844})
-                    for index in range(summary_tags.count()):
-                        expect(summary_tags.nth(index)).to_be_visible()
-                    assert page.evaluate('document.documentElement.scrollWidth === innerWidth'), url
-                    page.set_viewport_size({'width': 1280, 'height': 900})
-
-                for section, route_prefix in (('#recent-tools', '/tools/'), ('#home-games', '/games/'), ('#home-gyms', '/gyms/')):
-                    features = page.locator(section + ' .home-feature')
-                    assert features.count() > 0, (url, section)
-                    for feature in features.all():
-                        href = feature.get_attribute('href')
-                        assert urlsplit(href).path.startswith(route_prefix), (url, section, href)
-                        image = feature.locator('img')
-                        expect(image).to_have_attribute('alt', re.compile(r'\S'))
-                        expect(image).to_have_attribute('width', re.compile(r'^\d+$'))
-                        expect(image).to_have_attribute('height', re.compile(r'^\d+$'))
-                        image.evaluate('img => img.decode()')
-                        assert image.evaluate('img => img.naturalWidth > 0 && img.naturalHeight > 0'), (url, href)
+                expect(page.locator('.hero__media img')).to_have_attribute('loading', 'eager')
+                expect(page.locator('#recent-tools .note-card').first).to_be_visible()
                 continue
             sheet = page.locator('link[rel="stylesheet"][href*="/tools/shared/directory.css"]')
+            expect(sheet).to_have_count(1)
+            expect(sheet).to_have_attribute('href', re.compile(r'directory\.css\?v=[0-9a-f]{12}$'))
+            directory_urls.add(sheet.get_attribute('href'))
             if route == '/tools/datasets/':
-                expect(sheet).to_have_count(0)
-            else:
-                expect(sheet).to_have_count(1)
-                expect(sheet).to_have_attribute('href', re.compile(r'directory\.css\?v=[0-9a-f]{12}$'))
-                directory_urls.add(sheet.get_attribute('href'))
-            if route == '/tools/datasets/':
-                expect(page.locator('.dataset-formats a').first).to_be_visible()
-                cards = page.locator('.dataset-card').evaluate_all('''items => Object.fromEntries(items.map(
-                    item => [item.id.replace(/^dataset-/, ''), item.querySelector('p').textContent.trim()]))''')
+                expect(page.locator('[data-dataset-id] a[download]').first).to_be_visible()
+                cards = page.locator('[data-dataset-id]').evaluate_all('''items => Object.fromEntries(items.map(
+                    item => [item.dataset.datasetId, item.querySelector('p').textContent.trim()]))''')
                 assert cards == {key: (entry['summary']['zh-CN'] if locale else entry['machine_summary'])
                                  for key, entry in datasets.items()}, url
                 expect(page.locator('.toolbox svg:not(.ui-icon[aria-hidden="true"][focusable="false"])')).to_have_count(0)

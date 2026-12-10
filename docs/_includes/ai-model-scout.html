@@ -53,15 +53,12 @@
         <input id="ab-search" class="kt-field" type="search" placeholder="{{ c.search_placeholder }}" maxlength="80" autocomplete="off" data-search>
       </div>
     </div>
-    <details class="kt-settings ab-settings" open>
-      <summary>{{ c.workload }}</summary>
-      <fieldset class="kt-settings__body ab-workload" data-workload hidden>
-        <legend class="kt-visually-hidden">{{ c.workload }}</legend>
-        <label>{{ c.input }}<input type="number" class="kt-field" value="10" min="1" max="1000" step="1" inputmode="numeric" data-input></label>
-        <label>{{ c.output }}<input type="number" class="kt-field" value="2" min="1" max="1000" step="1" inputmode="numeric" data-output></label>
-        <label>{{ c.gap }}<select class="kt-field" data-gap><option value="4">{{ c.near }}</option><option value="8" selected>{{ c.standard }}</option><option value="15">{{ c.wide }}</option></select></label>
-      </fieldset>
-    </details>
+    <fieldset class="ab-workload" data-workload hidden>
+      <legend class="kt-visually-hidden">{{ c.workload }}</legend>
+      <label>{{ c.input }}<input type="number" class="kt-field" value="10" min="1" max="1000" step="1" inputmode="numeric" data-input></label>
+      <label>{{ c.output }}<input type="number" class="kt-field" value="2" min="1" max="1000" step="1" inputmode="numeric" data-output></label>
+      <label>{{ c.gap }}<select class="kt-field" data-gap><option value="4">{{ c.near }}</option><option value="8" selected>{{ c.standard }}</option><option value="15">{{ c.wide }}</option></select></label>
+    </fieldset>
     <div class="ab-context">
       <p data-context>{{ c.default_workload }}</p>
       <p data-token-help hidden>{% if page.lang == 'zh-CN' %}Token 是模型读写的文字片段。1K 表示 1,000 个 token。{% else %}Tokens are chunks of text the model reads or writes. 1K means 1,000 tokens.{% endif %}</p>
