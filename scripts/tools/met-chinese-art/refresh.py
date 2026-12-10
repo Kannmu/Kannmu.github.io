@@ -405,7 +405,7 @@ def regular(path, *, directory=False, missing_ok=False):
 
 
 def verify_dirs(paths, *, bootstrapping=False):
-    for parent in (paths.root / "docs", paths.snapshot.parent, paths.tool.parent, paths.tool):
+    for parent in (paths.root / "public", paths.root / "src", paths.root / "src/data", paths.snapshot.parent, paths.tool.parent, paths.tool):
         regular(parent, directory=True)
     regular(paths.thumbs, directory=True, missing_ok=bootstrapping)
 
