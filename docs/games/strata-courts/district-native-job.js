@@ -36,7 +36,7 @@ export async function generateCooperatively(job, alive=()=>true) {
   const steps=survey(job);
   while(alive()) {
     const end=performance.now()+4;
-    do {const r=steps.next(); if(r.done) return r.value;} while(performance.now()<end);
+    do {const r=steps.next(); if(r.done) return r.value; if(!alive()){steps.return();return;}} while(performance.now()<end);
     if(globalThis.scheduler?.yield) await scheduler.yield();
     else await new Promise(resolve=>setTimeout(resolve,0));
   }

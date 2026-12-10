@@ -9,16 +9,20 @@ const INF=1e20;const BEVEL=.018;
 fn ix(p:vec3u,n:u32)->u32{return p.x+n*(p.y+n*p.z);}
 fn modulo(v:vec3i,n:i32)->vec3i{return ((v%n)+n)%n;}
 fn chunkTex(cc:vec3i)->vec4i{return textureLoad(chunks,modulo(cc+cam.ring.xyz,9).xzy,0);}
-fn chunkValid(c:vec4i,cc:vec3i)->bool{return all(c.xyz==modulo(cc+cam.ring.xyz,65536))&&c.w>0;}
+fn chunkValid(c:vec4i,cc:vec3i)->bool{return all(c.xyz==modulo(cc+cam.ring.xyz,65536))&&(u32(c.w)&256u)!=0u;}
 fn tileAt(g:vec3i)->u32{return textureLoad(tiles,modulo(g+cam.ring.xyz*8,72).xzy,0).x;}
 fn worldToLattice(p:vec3f)->vec3f{return p*.25+.5;}
 fn latticeToWorld(g:vec3f)->vec3f{return g*4.-2.;}
 fn worldToCell(p:vec3f)->vec3i{return vec3i(floor(worldToLattice(p)));}
 fn cellOrigin(g:vec3i)->vec3f{return latticeToWorld(vec3f(g));}
 fn tileId(w:u32)->u32{return max(w&1023u,1u)-1u;}
+fn address(word:u32,g:vec3i,c:vec4i)->u32{
+  let slot=u32(c.w)>>25u;if(slot==0u){return tileId(word)*4u;}
+  return table[3]+(slot-1u)*2048u+4u*ix(vec3u(g.xzy)&vec3u(7),8u);
+}
 fn tileTurn(w:u32)->u32{return (w>>10u)&3u;}
 fn tileMirror(w:u32)->bool{return (w&4096u)!=0u;}
-fn tileMicro(w:u32)->u32{return w>>13u;}
+fn tileMicro(w:u32)->u32{return (w>>13u)&7u;}
 fn spin(v:vec3f,w:u32)->vec3f{
   var p=v;switch tileTurn(w){case 1u:{p=vec3f(v.z,v.y,-v.x);}case 2u:{p=vec3f(-v.x,v.y,-v.z);}case 3u:{p=vec3f(-v.z,v.y,v.x);}default:{}}
   if(tileMirror(w)){p.x=-p.x;}return p;
@@ -42,7 +46,8 @@ fn treadD(y:f32,z:f32,base:f32)->f32{
 fn density(s:Shape,q:vec3f,weld:vec3<bool>)->f32{
   let h=s.h.xyz;let b=select(abs(q)-h,vec3f(-INF),weld);let outer=sdBox(b);let p=s.c.xyz+q;let arg=s.h.w;let k=u32(s.c.w);
   if(k==0u||k==9u){let d=select(vec3f(-INF),b,realFaces(s,q));return max(outer,(max(d.x+d.y,max(d.y+d.z,d.x+d.z))+BEVEL)*.707106781);}
-  if(k==7u){return outer;}if(k==17u){return max(p.y,max(b.x,b.z));}
+  if(k==7u&&arg>0.){return max(outer,length(q.xz)-arg);}if(k==8u||k==7u){return outer;}if(k==21u){let s=h.x/(2.*h.y);let radial=length(q.xz);let d=length(vec2f(radial,(q.y+h.y)*s));return max(outer,max(max(d-h.x,h.x-.52-d)/s,arg-radial));}
+  if(k==19u||k==20u){let r=length(q.xz);return max(outer,max(arg-r,select(-INF,r-h.x,k==19u)));}if(k==17u){return max(p.y,max(b.x,b.z));}
   if(k==3u){let r=length(q.xz);let ends=u32(arg);var d=sdSection(vec2f(r-.42,b.y));
     if((ends&1u)!=0u){d=min(d,sdBox(vec3f(b.x,max(b.y,q.y+h.y-.24),b.z)));}
     if((ends&2u)!=0u){let y=clamp(q.y,h.y-.26,h.y);let f=-smoothUnion(0.,-.55*(y-h.y+.19),.035);
@@ -76,6 +81,15 @@ fn quadratic(a:f32,b:f32,c:f32,ab:vec2f)->f32{
   let q=-.5*(b+select(-1.,1.,b>=0.)*sqrt(disc));let x=q/a;let y=select(c/q,x,q==0.);let l=min(x,y);let h=max(x,y);
   return select(select(INF,h,h>=ab.x&&h<=ab.y),l,l>=ab.x&&l<=ab.y);
 }
+fn diskInterval(p:vec2f,d:vec2f,r:f32)->vec2f{
+  let A=dot(d,d);if(A==0.){return select(vec2f(INF,-INF),vec2f(-INF,INF),dot(p,p)<r*r);}
+  let det=p.x*d.y-p.y*d.x;let disc=r*r*A-det*det;if(disc<=0.){return vec2f(INF,-INF);}
+  let root=sqrt(disc);return (vec2f(-root,root)-dot(p,d))/A;
+}
+fn sphereInterval(p:vec3f,v:vec3f,r:f32)->vec2f{
+  let a=dot(v,v);let b=dot(p,v);let det=b*b-a*(dot(p,p)-r*r);if(det<=0.){return vec2f(INF,-INF);}
+  let root=sqrt(det);return (vec2f(-root,root)-b)/a;
+}
 fn section(s:Shape,q:vec3f,v:vec3f,span:vec2f)->f32{
   let k=u32(s.c.w);let h=s.h.xyz;let arg=s.h.w;let p=q+s.c.xyz;
   if(k==0u||k==9u){if(slabFlat(s,fma(v,vec3f(span.x),q))){return span.x;}var ab=span;
@@ -84,7 +98,14 @@ fn section(s:Shape,q:vec3f,v:vec3f,span:vec2f)->f32{
       if(!select(s.c[i]-h[i]>.000001,s.c[i]+h[i]<3.999999,a>0.)||!select(s.c[j]-h[j]>.000001,s.c[j]+h[j]<3.999999,b>0.)){continue;}
       ab=intersectSpan(ab,under(a*q[i]+b*q[j]-h[i]-h[j]+BEVEL,a*v[i]+b*v[j]));}}}return earliest(ab);
   }
-  if(k==7u||k==17u){return span.x;}
+  if(k==7u&&arg>0.){return earliest(intersectSpan(span,diskInterval(q.xz,v.xz,arg)));}
+  if(k==7u||k==8u||k==17u){return span.x;}
+  if(k==21u){let scale=h.x/(2.*h.y);let p0=vec3f(q.x,(q.y+h.y)*scale,q.z);let v0=vec3f(v.x,v.y*scale,v.z);
+    let ab=intersectSpan(span,sphereInterval(p0,v0,h.x));let hole=sphereInterval(p0,v0,h.x-.52);
+    let t=leaveHole(leaveHole(leaveHole(ab.x,hole),diskInterval(q.xz,v.xz,arg)),hole);return select(INF,t,t<=ab.y);}
+  if(k==19u||k==20u){var ab=span;if(k==19u){ab=intersectSpan(ab,diskInterval(q.xz,v.xz,h.x));}
+    var t=ab.x;if(arg>0.){t=leaveHole(t,diskInterval(q.xz,v.xz,arg));}return select(INF,t,t<=ab.y);}
+
   if(k==3u){let ends=u32(arg);let A=dot(v.xz,v.xz);let B=2.*dot(q.xz,v.xz);let C=dot(q.xz,q.xz)-.42*.42;
     var t=quadratic(A,B,C,span);if((ends&1u)!=0u){t=min(t,earliest(intersectSpan(span,under(q.y+h.y-.24,v.y))));}
     if((ends&2u)==0u){return t;}
@@ -139,6 +160,10 @@ fn certifiedBlock(mask:u32,lo:vec3f,hi:vec3f)->bool{
 }
 // Skip the largest provably empty node. Ties advance all crossed axes (also
 // at signed chunk corners); never epsilon-advance across a thin boundary.
+fn chordLocal(v:vec3f,t:f32)->vec3f{
+  let c=cos(t);let s=sin(t);return vec3f(c*v.x+s*v.z,v.y,c*v.z-s*v.x);
+}
+fn chordAngle(s:Shape)->f32{return (s.c.w-32.)*(3.14159265/48.);}
 fn gridTrace(ro:vec3f,rd:vec3f,far:f32,solid:bool,stopMissing:bool,anyHit:bool)->Hit{
   let track=TRACK_TRACE&&!solid&&!stopMissing;if(track){traceFlags=0u;traceSteps=0u;traceEntry=0.;}
   let moving=rd!=vec3f(0.);let inv=1./select(vec3f(1.),rd,moving);var t=0.;let lattice=worldToLattice(ro);
@@ -154,18 +179,21 @@ fn gridTrace(ro:vec3f,rd:vec3f,far:f32,solid:bool,stopMissing:bool,anyHit:bool)-
     let local=select(clamp(fma(rd,vec3f(t),ro-origin),vec3f(0.),vec3f(span)),select(vec3f(span),vec3f(0.),rd>vec3f(0.)),entered);
     let edge=origin+select(vec3f(0.),vec3f(span),rd>vec3f(0.));let edges=select(vec3f(INF),(edge-ro)*inv,moving);let exitT=min(edges.x,min(edges.y,edges.z));let stop=min(far,exitT)-t;
     if(track){traceSteps++;if(stop>0.){traceFlags|=select(1u,0u,resident)|select(0u,2u,word>=2u);}}
-    if(tileId(word)>0u){let id=tileId(word)*4u;let start=table[id];let end=start+table[id+1u];let u=turn(local,word);let v=spin(rd,word);
+    if(tileId(word)>0u){let dynamic=(u32(c.w)>>25u)!=0u;let id=address(word,g,c);let start=table[id];let end=start+table[id+1u];let u=turn(local,word);let v=spin(rd,word);
       let metadata=table[id+2u];let tail=fma(v,vec3f(stop),u);let low=min(u,tail);let high=max(u,tail);
       if(anyHit&&(metadata&0x80000000u)!=0u&&certifiedBlock(metadata,low,high)){return Hit(0.,0u,word,vec3f(0),vec3i(0));}
       var bits=select((1u<<(end-start))-1u,0xffffffffu,end-start==32u);
       if((metadata&0x80000000u)!=0u&&end-start>=4u){bits=candidates(end,low,high);}
       let activeAxis=v!=vec3f(0.);let iv=1./select(vec3f(1.),v,activeAxis);var best=stop;var found=0u;
-      while(bits!=0u){let m=start+firstTrailingBit(bits);bits&=bits-1u;let op=table[m];let s=shapes[op];if(solid&&s.c.w==7.){continue;}
-        let q=u-s.c.xyz;let h=s.h.xyz;if(any((abs(q)>h)&!activeAxis)){continue;}
-        let a=(-h-q)*iv;let b=(h-q)*iv;let lo=select(vec3f(-INF),min(a,b),activeAxis);let hi=select(vec3f(INF),max(a,b),activeAxis);
+      var next=start;
+      loop{var op=0u;if(dynamic){if(next>=end){break;}op=next;next++;}else{if(bits==0u){break;}let m=start+firstTrailingBit(bits);bits&=bits-1u;op=table[m];}let s=shapes[op];if(solid&&s.c.w==7.){continue;}
+        var q=u-s.c.xyz;var dir=v;var axes=activeAxis;var inverse=iv;
+        if(s.c.w>=32.){let angle=chordAngle(s);q=chordLocal(q,angle);dir=chordLocal(v,angle);axes=dir!=vec3f(0);inverse=1./select(vec3f(1),dir,axes);}
+        let h=s.h.xyz;if(any((abs(q)>h)&!axes)){continue;}
+        let a=(-h-q)*inverse;let b=(h-q)*inverse;let lo=select(vec3f(-INF),min(a,b),axes);let hi=select(vec3f(INF),max(a,b),axes);
         let ab=vec2f(max(0.,max(lo.x,max(lo.y,lo.z))),min(best,min(hi.x,min(hi.y,hi.z))));if(ab.y<ab.x){continue;}
-        let d=section(s,q,v,ab);if(anyHit&&d<=ab.y){return Hit(0.,0u,word,vec3f(0),vec3i(0));}if(d<best||(found==0u&&d==best)){best=d;found=op+1u;if(d==0.){break;}}}
-      if(found!=0u){if(track){traceEntry=best;}return Hit(t+best,found-1u,word,fma(v,vec3f(best),u-shapes[found-1u].c.xyz),g);}}
+        let d=section(s,q,dir,ab);if(anyHit&&d<=ab.y){return Hit(0.,0u,word,vec3f(0),vec3i(0));}if(d<best||(found==0u&&d==best)){best=d;found=op+1u;if(d==0.){break;}}}
+      if(found!=0u){if(track){traceEntry=best;}return Hit(t+best,found-1u,word|select(0u,65536u,dynamic),fma(v,vec3f(best),u-shapes[found-1u].c.xyz),g);}}
     if(exitT>=far){break;}t=exitT;let at=worldToLattice(fma(rd,vec3f(t),ro));
     let inside=clamp(vec3i(select(floor(at),ceil(at)-1.,rd<vec3f(0.))),base,base+width-1);
     entered=edges==vec3f(exitT);g=select(inside,select(base-1,base+width,rd>vec3f(0.)),entered);
@@ -186,7 +214,21 @@ fn clipJoin(h:Hit,p:vec3f,u:vec3f,reverse:u32,water:bool,i:u32,edge:bool)->u32{
   if(!chunkValid(chunkTex(cc),cc)){return 5u;}let w=tileAt(g);let next=clamp(u-3.9988*step,vec3f(0.),vec3f(4.));return select(4u,3u,occupied(w,turn(next,w),water));
 }
 fn normal(h:Hit,rd:vec3f)->vec3f{
-  let s=shapes[h.op];let q=h.q;let e=vec2f(.0002,0);let reverse=inverseWord(h.word);let p=q+s.c.xyz;
+  let s=shapes[h.op];var q=h.q;if(s.c.w>=32.){q=chordLocal(q,chordAngle(s));}let e=vec2f(.0002,0);let reverse=inverseWord(h.word);let p=q+s.c.xyz;
+  if(h.word>=65536u){
+    let k=u32(s.c.w);
+    let b=abs(q)-s.h.xyz;
+    if(k==8u||k==7u){
+      let axis=select(select(2u,1u,b.y>=b.z),0u,b.x>=max(b.y,b.z));
+      var n=vec3f(0);n[axis]=sign(q[axis]);return n;
+    }
+    if(k==19u){let r=length(q.xz);let side=max(r-s.h.x,s.h.w-r);
+      if(b.y>=side){return vec3f(0,sign(q.y),0);}return normalize(vec3f(q.x,0,q.z))*select(-1.,1.,r-s.h.x>s.h.w-r);}
+    let ex=vec2f(.0008,0.);let w=vec3<bool>(false);
+    let grad=vec3f(density(s,q+ex.xyy,w)-density(s,q-ex.xyy,w),density(s,q+ex.yxy,w)-density(s,q-ex.yxy,w),density(s,q+ex.yyx,w)-density(s,q-ex.yyx,w));
+    var gradient=grad;if(s.c.w>=32.){gradient=chordLocal(grad,-chordAngle(s));}
+    return select(-rd,normalize(gradient),dot(gradient,gradient)>1e-14);
+  }
   if(s.c.w==17.){return vec3f(0,1,0);}let edge=min(p,4.-p)<vec3f(.0008);let clip=clipAxes(s,q,edge);
   if((s.c.w==7.||((s.c.w==0.||s.c.w==9.)&&slabFlat(s,q)))&&h.t>.0012){
     let axis=select(vec3f(0.),sign(q),clip);let n=spin(axis,reverse);if(dot(axis,axis)==1.&&dot(n,rd)<-.0001){return n;}}

@@ -2,7 +2,7 @@ import { compileSDF, SDFWorld } from './sdf-gpu.js';
 import { packReadbackPixels, rgbaRowPitch } from '../shared/frame-capture.mjs';
 const tiers=[1,.92,.84,.76,.65,.55];
 export function resolutionCap(w,h,dpr,mobile,limit=8192){return Math.min(dpr,mobile?1.25:3,Math.min(limit,mobile?1024:1920)/Math.max(w,h),mobile?Infinity:1080/Math.min(w,h));}
-export const resolutionScale=(cap,tier)=>cap*tiers[tier];
+export const resolutionScale=(cap,tier)=>cap*tiers[Math.min(tier,tiers.length-1)];
 // Keep silhouettes, direct shadows and reconstruction at full resolution on the first step.
 export const renderBudget=(tier,coarse,moving=false)=>({halfGI:coarse||tier>0,pixelTier:Math.max(0,tier-Number(!coarse)),
   giRays:!coarse&&!moving&&tier<=1?2:1,atrousSteps:!coarse&&!moving&&tier<=1?4:3,cacheLimit:coarse?1024:4096});
@@ -12,18 +12,18 @@ function cameraFrame({position,chunk,yaw,pitch},w,h,far,time,ripples,mobile,insp
   return {eye:position.map((v,k)=>v-32*chunk[k]),chunk,right:[cy,0,-sy],up:[sy*sp,cp,cy*sp],front:[-sy*cp,sp,-cy*cp],tx:ty*a,ty,far,time,ripples,mobile,inspect};
 }
 export class FrameQuality {
-  constructor(){this.max=5;this.tier=0;this.reset();}
+  constructor(){this.max=6;this.tier=0;this.reset();}
   reset(){this.samples=[];}
   observe(dt,active){if(!active||!(dt>0)){this.samples.length=0;return false;}
-    this.samples.push(dt);if(this.samples.length<24)return false;const median=this.samples.sort((a,b)=>a-b)[12];this.samples.length=0;const old=this.tier;
-    const budget=12;if(median>budget)this.tier=Math.min(this.max,this.tier+1);else if(median<budget*.70)this.tier=Math.max(0,this.tier-1);return old!==this.tier;}
+    this.samples.push(dt);if(this.samples.length<24)return false;const ordered=this.samples.sort((a,b)=>a-b), tail=ordered[20];this.samples.length=0;const old=this.tier;
+    const budget=12;if(tail>budget)this.tier=Math.min(this.max,this.tier+1);else if(tail<budget*.65)this.tier=Math.max(0,this.tier-1);return old!==this.tier;}
 }
 export async function prepareCityView(earlyDevice){let device;try{if(earlyDevice)device=await earlyDevice;else{const a=await navigator.gpu?.requestAdapter({powerPreference:'high-performance'});if(!a)throw Error('WebGPU unavailable');device=await a.requestDevice({requiredFeatures:['shader-f16','timestamp-query'].filter(f=>a.features.has(f))});}return {device,pipes:await compileSDF(device)};}catch(e){device?.destroy();throw e;}}
 export class CityView {
   static async create(canvas,coarse,ready=prepareCityView()){const prepared=await ready;try{return new CityView(canvas,coarse,prepared);}catch(e){prepared.device.destroy();throw e;}}
   constructor(canvas,coarse,{device,pipes}){this.canvas=canvas;this.coarse=coarse;this.device=device;this.context=canvas.getContext('webgpu');if(!this.context)throw Error('WebGPU canvas unavailable');
     this.context.configure({device,format:'rgba8unorm',usage:GPUTextureUsage.STORAGE_BINDING|GPUTextureUsage.RENDER_ATTACHMENT,alphaMode:'opaque'});
-    this.world=new SDFWorld(device,pipes);this.ripples=[];this.quality=new FrameQuality();this.renderStats={calls:0,modules:0,width:0,height:0};this.vistaTarget=0;this.dirty=true;this.pose({x:0,y:0,z:0,pitch:0,yaw:0});
+    this.world=new SDFWorld(device,pipes);this.inFlight=0;this.ripples=[];this.quality=new FrameQuality();this.renderStats={calls:0,modules:0,width:0,height:0};this.vistaTarget=0;this.dirty=true;this.pose({x:0,y:0,z:0,pitch:0,yaw:0});
     this.error=e=>this.onError?.(e.error);device.addEventListener('uncapturederror',this.error);device.lost.then(()=>{this.lost=true;this.dirty=false;});}
   refresh(){this.dirty=true;this.warmup=!this.inspect||[15,16,17,19,24,25,26].includes(this.inspect)?32:1;}
   pose({x,y,z,pitch,yaw}){if(this.position&&this.position[0]===x&&this.position[1]===y&&this.position[2]===z&&pitch===this.pitch&&yaw===this.yaw)return;
@@ -41,19 +41,19 @@ export class CityView {
   frame(now){
     // A nearby absent side page cannot truncate a resident long street. Primary rays stop at their own first missing page.
     return cameraFrame(this,this.canvas.width,this.canvas.height,140,now/1000,this.ripples,this.coarse,this.inspect);}
-  draw(now,active=true){if(!this.dirty||this.busy||this.preparing||this.dead||this.lost)return false;const c=this.canvas,w=c.clientWidth,h=c.clientHeight;if(!w||!h){this.dirty=false;return false;}
+  draw(now,active=true){if(!this.dirty||this.inFlight>=2||this.preparing||this.dead||this.lost)return false;const c=this.canvas,w=c.clientWidth,h=c.clientHeight;if(!w||!h){this.dirty=false;return false;}
     const prepare=this.world.prepareInspection(this.inspect);
     if(prepare){this.preparing=true;prepare.then(()=>{this.preparing=false;if(!this.dead&&!this.lost){this.refresh();this.onWake?.();}},e=>{this.preparing=false;this.dirty=false;if(!this.dead)this.onError?.(e);});return false;}
     const tier=this.quality.tier,moving=active&&this.poseChanged&&!this.inspect,{halfGI,pixelTier,giRays,atrousSteps,cacheLimit}=renderBudget(tier,this.coarse,moving),scale=resolutionScale(resolutionCap(w,h,globalThis.devicePixelRatio||1,this.coarse,this.device.limits.maxTextureDimension2D),pixelTier),x=Math.max(1,Math.floor(w*scale)),y=Math.max(1,Math.floor(h*scale));
     if(c.width!==x)c.width=x;if(c.height!==y)c.height=y;this.world.giRays=giRays;this.world.steps=atrousSteps;this.world.cacheLimit=cacheLimit;this.world.resize(x,y,halfGI,this.inspect);
     const frame=this.frame(now),calls=this.world.draw(frame,this.context.getCurrentTexture().createView(),this.previousFrame);
     this.previousFrame=frame;Object.assign(this.renderStats,{calls,width:x,height:y});
-    const first=this.world.serial===1,submittedAt=this.world.submittedAt;this.frameQualityTier=tier;this.busy=true;this.gpuQueueCompletionMs=null;
-    this.device.queue.onSubmittedWorkDone().then(()=>{this.busy=false;if(this.dead)return;
+    const first=this.world.serial===1,submittedAt=this.world.submittedAt;this.frameQualityTier=tier;this.inFlight++;this.busy=true;this.gpuQueueCompletionMs=null;
+    this.device.queue.onSubmittedWorkDone().then(()=>{this.busy=--this.inFlight>0;if(this.dead)return;
       if(this.quality.observe(performance.now()-submittedAt,moving)){this.refresh();this.onWake?.();}
       if(first)this.onFirstGPUFrame?.();
       if(this.world.timing){this.gpuQueueCompletionMs=performance.now()-submittedAt;this.onDiagnosticsFrame?.();}
-    }).catch(e=>{this.busy=false;if(!this.dead)this.onError?.(e);});
+    }).catch(e=>{this.busy=--this.inFlight>0;if(!this.dead)this.onError?.(e);});
     this.poseChanged=false;this.dirty=--this.warmup>0;
     return true;}
   dispose(){if(this.dead)return;this.dead=true;this.device.removeEventListener('uncapturederror',this.error);this.world.destroy();this.context.unconfigure();this.device.destroy();}

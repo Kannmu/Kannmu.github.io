@@ -42,8 +42,8 @@ games:
     group: exploration
     subgroup: sandbox
     name: Strata Courts
-    updated_at: '2026-12-07'
-    tags: [3D, exploration, sandbox, WFC, WebGPU, architecture, first-person, 探索, 建筑, 沙盒]
+    updated_at: '2026-12-10'
+    tags: [3D, exploration, sandbox, WebGPU, architecture, first-person, 探索, 建筑, 沙盒]
     copy:
       name: Strata Courts
       description: Follow thick-walled arcades past still pools, across bridges and up through sunlit courts.

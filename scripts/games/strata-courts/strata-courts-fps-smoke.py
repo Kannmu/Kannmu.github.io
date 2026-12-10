@@ -83,9 +83,8 @@ def main():
             expect(page.locator('#stage-atlas')).to_be_hidden()
             expect(page.locator('.reticle, #reset-position, #return-menu')).to_have_count(0)
             image = scene(page)
-            # The shipped gallery uses the neutral AgX axis, preserving
-            # monochrome presentation without dropping its lighting contrast.
-            assert max(ImageStat.Stat(ImageChops.difference(image, image.convert('L').convert('RGB'))).mean) < .2
+            # Stone is neutral and only water may shift towards blue.
+            assert all(r <= g+2 and g <= b+2 for r,g,b in image.getdata())
             dims = page.locator('#city').evaluate('c => [c.width, c.height, c.clientWidth, c.clientHeight]')
             if touch:
                 assert max(dims[:2]) <= 1024 and dims[0] / dims[2] <= 1.25, dims

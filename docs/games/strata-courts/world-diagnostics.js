@@ -288,6 +288,13 @@ export function createWorldDiagnostics() {
     const point = Array.isArray(cell) ? { x: cell[0], y: cell[1], z: cell[2] } : cell;
     const focused = point && [point.x, point.y, point.z].every(Number.isSafeInteger) ? { x: point.x, y: point.y, z: point.z } : feet;
     const place = districtAt(focusDistrict ? focused : feet), chunk = land.chunks.get(place.key);
+    if(chunk?.heads){
+      const district={...place,status:chunk.detail?'detail':'outline',macro:'metric court',timingMs:chunk.generationTimings??null,solidReferences:chunk.rows.length/8,wetCells:chunk.wetCells.length};
+      const d=districtAt(focused),local=localAt(focused,d),c=land.chunks.get(d.key),i=localIndex(local),word=c?.tiles[i]??null;
+      const model={cell:focused,district:d,local,status:word===null?'missing':word?'occupied':'air',packedWord:word,faces:[],solids:[]};
+      if(c?.heads){for(let op=c.heads[4*i],end=op+c.heads[4*i+1];op<end;op++)model.solids.push(Array.from(c.rows.subarray(op*8,op*8+8)));}
+      return {model,columns:{nearby:[],district:{status:'unmeasured',examples:[]}},world:{district,streaming:streamingSnapshot(land,stream),collision:collisionSnapshot(land,explorer)}};
+    }
     let district = blankDistrict(place);
     if (chunk) {
       const { tiles } = chunk;

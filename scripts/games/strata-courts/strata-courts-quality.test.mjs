@@ -13,7 +13,7 @@ test('device size and DPR budgets precede every allocation',()=>{
 });
 test('sustained slow movement downshifts only GI first, never on a single stall',()=>{
   const q=new FrameQuality(),push=(n,dt)=>{while(n--)q.observe(dt,true);};
-  push(40,11);push(1,90);push(40,11);assert.equal(q.tier,0);push(250,20);assert.equal(q.tier,5);push(250,7);assert.equal(q.tier,0);
+  push(40,11);push(1,90);push(40,11);assert.equal(q.tier,0);push(250,20);assert.equal(q.tier,q.max);push(250,7);assert.equal(q.tier,0);
   for(const moving of [false,true]){const full=renderBudget(0,false,moving);assert.deepEqual(renderBudget(1,false,moving),{...full,halfGI:true});
     assert.equal(full.giRays,moving?1:2);assert.equal(full.atrousSteps,moving?3:4);}
   assert.equal(renderBudget(2,false).pixelTier,1);assert.equal(renderBudget(5,true).pixelTier,5);assert.ok(renderBudget(0,true).halfGI);

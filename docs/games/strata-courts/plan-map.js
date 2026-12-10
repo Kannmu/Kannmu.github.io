@@ -72,7 +72,7 @@ export class PlanMap {
         for (let y = 0; y < SIZE; y++) {
           for (let i = y * SIZE ** 2, end = i + SIZE ** 2; i < end; i++) {
             const word = chunk.tiles[i];
-            if (word && KIT_MODULES[tileId(word)].ports) { levels.add(chunk.cy * SIZE + y); break; }
+            if (word && (chunk.heads || KIT_MODULES[tileId(word)].ports)) { levels.add(chunk.cy * SIZE + y); break; }
           }
         }
       }

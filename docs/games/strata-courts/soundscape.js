@@ -1,10 +1,36 @@
-import { FACE, TILE } from './world-native-grid.js';
+import { FACE, TILE, bandBase } from './world-native-grid.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const Audio = globalThis.AudioContext ?? globalThis.webkitAudioContext;
 export const soundAvailable = Boolean(Audio);
 const reach = 6 * TILE;
 
+// Project onto actual wet patches in resident acceleration cells. The same
+// solid ray that limits a step also filters a source behind masonry.
+function waterSource(land, pose) {
+  let best=reach*reach, source;
+  for(const c of land.chunks.values()){
+    if(!c.wetCells?.length)continue;
+    const bx=bandBase(c.cx),by=bandBase(c.cy),bz=bandBase(c.cz);
+    if(Math.hypot(Math.max(bx-pose.x,pose.x-bx-32,0),Math.max(bz-pose.z,pose.z-bz-32,0))>reach)continue;
+    for(const n of c.wetCells){
+      const a=(c.heads[4*n+3]-1)*8,p=c.rows;
+      const ox=bx+4*(n&7),oy=by+4*(n>>6),oz=bz+4*(n>>3&7);
+      const x=clamp(pose.x,Math.max(ox,ox+p[a]-p[a+4]),Math.min(ox+4,ox+p[a]+p[a+4]));
+      const z=clamp(pose.z,Math.max(oz,oz+p[a+2]-p[a+6]),Math.min(oz+4,oz+p[a+2]+p[a+6]));
+      const y=oy+p[a+1]+p[a+5],dx=x-pose.x,dy=y-pose.y,dz=z-pose.z;
+      if(p[a+7]>0 && Math.hypot(x-ox-p[a],z-oz-p[a+2])>p[a+7])continue;
+      const d=dx*dx+dy*dy+dz*dz;if(d>=best)continue;
+      best=d;source={dx,dy,dz};
+    }
+  }
+  if(!source)return;
+  const {dx,dy,dz}=source,d=Math.sqrt(best);
+  const blocked=!!land.raycast(pose.x,pose.y,pose.z,dx,dy,dz,Math.max(0,d-.045),true);
+  const c=Math.cos(pose.yaw),s=Math.sin(pose.yaw),forward=-s*dx-c*dz;
+  const cp=Math.cos(pose.pitch),sp=Math.sin(pose.pitch);
+  return {x:c*dx-s*dz,y:dy*cp-forward*sp,z:-(forward*cp+dy*sp),blocked,distance:d};
+}
 export function sampleSoundscape(land, pose) {
   const { x, y, z } = pose;
   if (!land.at(x,z,y)) return;
@@ -17,7 +43,7 @@ export function sampleSoundscape(land, pose) {
   const path = area > 0 ? 4*length*width*height/area : 0;
   const openness = readings.reduce((open, h) => open + Number(!h), 0)/6;
   const decay = clamp(.20 + path*.13, .24, 2.5);
-  return { openness, decay, distances };
+  return { openness, decay, distances, water:waterSource(land,pose) };
 }
 
 const profiles = [
@@ -103,7 +129,12 @@ export class Soundscape {
       direct.connect(send).connect(convolution).connect(master);
       return send.gain;
     });
-    return this.#mix = { master, direct, rooms };
+    const flow=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),pan=ctx.createPanner();
+    flow.buffer=this.#noise;flow.loop=true;flow.playbackRate.value=.73;
+    filter.type='lowpass';filter.Q.value=.42;gain.gain.value=0;
+    pan.panningModel='HRTF';pan.distanceModel='inverse';pan.refDistance=2.4;pan.maxDistance=reach;
+    flow.connect(filter).connect(gain).connect(pan).connect(direct);flow.start();
+    return this.#mix = { master, direct, rooms, flow, filter, gain, pan };
   }
 
   #dropMix() {
@@ -116,6 +147,8 @@ export class Soundscape {
     }
     if (!this.#mix) return;
     // Discard the old convolution graph, not just its input, so it cannot resume a tail.
+    this.#mix.flow.stop();
+    for(const node of [this.#mix.flow,this.#mix.filter,this.#mix.gain,this.#mix.pan])node.disconnect();
     this.#mix.master.disconnect();
     this.#mix.direct.disconnect();
     this.#mix = null;
@@ -174,8 +207,14 @@ export class Soundscape {
 
   update(environment) {
     const next = sends(environment);
-    const { ctx } = this, rooms = this.#mix?.rooms;
+    const { ctx } = this;
+    if(this.#enabled&&ctx?.state==='running'&&!this.#mix)this.#buildMix(ctx);
+    const rooms=this.#mix?.rooms;
     if (this.#enabled && rooms) {
+      const {gain,filter,pan}=this.#mix,w=environment?.water,t=ctx.currentTime;
+      gain.gain.setTargetAtTime(w?(w.blocked?.045:.19)*clamp(1-w.distance/reach,0,1):0,t,.16);
+      if(w){filter.frequency.setTargetAtTime(w.blocked?520:3300,t,.15);
+        for(const [param,v] of [[pan.positionX,w.x],[pan.positionY,w.y],[pan.positionZ,w.z]])param.setTargetAtTime(v,t,.085);}
       for (let i = 0; i < rooms.length; i++) {
         if (next[i] !== this.#sends[i]) rooms[i].setTargetAtTime(next[i], ctx.currentTime, .085);
       }
@@ -203,13 +242,16 @@ export class Soundscape {
       volume.gain.setValueAtTime(0, start);
       volume.gain.linearRampToValueAtTime(amplitude, start + attack);
       volume.gain.exponentialRampToValueAtTime(.0003, start + decay);
-      shot.connect(tone).connect(volume).connect(direct);
+      const pan=ctx.createStereoPanner();
+      pan.pan.value=(this.#step%2 ? -.13 : .13)*weight;
+      shot.connect(tone).connect(volume).connect(pan).connect(direct);
       const release = () => {
         this.#shots.delete(shot);
         shot.onended = null;
         shot.disconnect();
         tone.disconnect();
         volume.disconnect();
+        pan.disconnect();
       };
       this.#shots.set(shot, release);
       shot.onended = release;
@@ -217,12 +259,13 @@ export class Soundscape {
       shot.stop(start + decay + .012);
     };
     if (pose.waterY !== undefined) {
-      play(475, .92, .23, .017, .14, 0);
-      play(2430, .63, .28, .011, .23, .19, .018);
+      const depth=clamp((pose.waterY-pose.footY)/.85,0,1);
+      play(610-260*depth, .82, .14+.15*depth, .017, .14+.09*depth, 0);
+      play(2700-600*depth, .63, .18+.12*depth, .011, .18+.09*depth, .19, .018);
       play(3450, .90, .10, .016, .21, .29, .046);
     } else {
-      play(535 - wet * 80, .83, .39 - wet * .10, .006, .09 + wet * .02, 0);
-      play(1800, .76, .13 * (1 - wet), .0025, .047, .13);
+      play(210 + 22*(step%3) - wet * 30, .62, .46 - wet * .10, .012, .11 + wet * .02, 0);
+      play(970+90*(step%4), .56, .19 * (1 - wet), .014, .115, .13,.032);
       play(2580, .67, .21 * wet, .009, .15, .24, .011);
     }
   }

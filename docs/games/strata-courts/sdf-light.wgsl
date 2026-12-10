@@ -113,17 +113,28 @@ fn orenNayar(n:vec3f,l:vec3f,v:vec3f)->f32{
   let a=1.-.5*sigma2/(sigma2+.33);let b=.45*sigma2/(sigma2+.09);
   return nl*(a+b*max(0.,dot(l,v)-nl*nv)/max(.001,max(nl,nv)))/PI_L;
 }
-fn ggx(n:vec3f,l:vec3f,v:vec3f)->f32{
+fn ggx(n:vec3f,l:vec3f,v:vec3f,rough:f32)->f32{
   let nl=dot(n,l);let nv=dot(n,v);if(min(nl,nv)<=0.){return 0.;}
   let h=normalize(l+v);let nh=max(0.,dot(n,h));let vh=clamp(dot(v,h),0.,1.);
-  let a2=ROUGHNESS*ROUGHNESS*ROUGHNESS*ROUGHNESS;let m=nh*nh*(a2-1.)+1.;let d=a2/(PI_L*m*m);
+  let a2=rough*rough*rough*rough;let m=nh*nh*(a2-1.)+1.;let d=a2/(PI_L*m*m);
   let f=F0+(1.-F0)*pow(1.-vh,5.);
   let vis=.5/max(.0001,nl*sqrt(a2+nv*nv*(1.-a2))+nv*sqrt(a2+nl*nl*(1.-a2)));
   return nl*d*f*vis;
 }
+// Band-limit the cut limestone grain against the projected pixel footprint.
+fn stoneGrain(p:vec3f,view:vec3f,n:vec3f)->vec4f{
+  let w=p+32.*vec3f(cam.worldChunk.xyz&vec3i(3));let scale=6.2831853/128.;
+  let phases=vec3f(dot(w,vec3f(91,173,471)),dot(w,vec3f(1264,-81,733)),dot(w,vec3f(-791,1497,561)))*scale;
+  let footprint=length(p-cam.eye.xyz)*2.*cam.up.w/f32(cam.size.y)/max(.12,abs(dot(n,view)));
+  let bands=1.-smoothstep(vec3f(.5),vec3f(2.4),footprint*vec3f(24,72,88));
+  let v=sin(phases+1.5*sin(phases.yzx))*bands;
+  return vec4f(dot(v,vec3f(.25,.44,.31)),v);
+}
 fn transportDirect(p:vec3f,n:vec3f,view:vec3f,rand:vec2f)->f32{
   let l=sunSample(rand);if(dot(n,l)<=0.){return 0.;}
-  return SUN_POWER*(ALBEDO*orenNayar(n,l,view)+ggx(n,l,view))*visible(p+n*RAY_BIAS,l,56.);
+  let crystal=stoneGrain(p,view,n);let grain=crystal.x;
+  let ns=normalize(n+.025*(crystal.yzw-n*dot(n,crystal.yzw)));
+  return SUN_POWER*(ALBEDO*orenNayar(ns,l,view)+ggx(ns,l,view,ROUGHNESS+.13*grain))*visible(p+n*RAY_BIAS,l,56.);
 }
 // Diffuse radiance leaving the first surface along -d. Specular highlights
 // are not diffuse bounce. On a cold cache there is still a REAL secondary shadow.
@@ -174,8 +185,10 @@ fn cacheStage(i:u32,p:vec3f,n:vec3f,mat:u32,valid:bool){
 }
 
 fn waterNormal(p:vec3f)->vec3f{
-  // Perfectly still specular image until a foot actually disturbs this pool.
-  var slope=vec2f(0.);for(var j=0u;j<4u;j++){
+  let ph=(p.xz+32.*vec2f(cam.worldChunk.xz&vec2i(3)))*.049087385;
+  let slope0=vec2f(103,59)*.00014*cos(dot(ph,vec2f(103,59))+.53*cam.front.w)
+      +vec2f(-63,129)*.00010*cos(dot(ph,vec2f(-63,129))-.42*cam.front.w);
+  var slope=slope0;for(var j=0u;j<4u;j++){
     let r=cam.ripple[j];let age=cam.front.w-r.w;
     if(age<=0.||age>=3.5||abs(p.y-r.y)>.12){continue;}
     let offset=p.xz-r.xz;let dist=length(offset);let wave=dist-age*1.1;
@@ -184,20 +197,20 @@ fn waterNormal(p:vec3f)->vec3f{
   }return normalize(vec3f(slope.x,1.,slope.y));
 }
 fn waterReflectance(rd:vec3f,n:vec3f)->f32{return .0204+.9796*pow(1.-clamp(dot(-rd,n),0.,1.),5.);}
-fn waterTerms(p:vec3f,rd:vec3f,pixel:vec2u)->vec3f{
+fn waterTerms(p:vec3f,rd:vec3f,pixel:vec2u)->vec4f{
   let n=waterNormal(p);let fres=waterReflectance(rd,n);let d=reflect(rd,n);let start=p+vec3f(0,RAY_BIAS,0);
   let h=traceTransport(start,d,48.,true);var mirror=0.;
   if(h.word!=0u){let hp=fma(d,vec3f(h.t),start);let hn=normal(h,d);
     mirror=transportDirect(hp,hn,-d,lightNoise(pixel,24u))+ALBEDO*reflectedCache(hp,hn);
   }else if(h.t>=0.||h.t< -RAY_BIAS){mirror=sky(d);}
   let through=refract(rd,n,.75);let origin=p+through*RAY_BIAS;let bed=traceTransport(origin,through,48.,true);
-  if(bed.word==0u){return vec3f(fres*mirror,0.,0.);}
+  if(bed.word==0u){return vec4f(fres*mirror,0.,0.,0.);}
   let bp=fma(through,vec3f(bed.t),origin);let bn=normal(bed,through);
   let beam=transportDirect(bp,bn,-through,lightNoise(pixel,25u));
   // The bed is invisible to primary-ray cache selection. Its true cosine sample
   // is a diffuse term for SVGF, never a noisy unfiltered specular reflection.
-  let e=transportGI(bp,bn,pixel+vec2u(11,7),1u).x;let attenuation=(1.-fres)*exp(-2.2*max(0.,p.y-bp.y));
-  return vec3f(fres*mirror,attenuation*beam,attenuation*e);
+  let e=transportGI(bp,bn,pixel+vec2u(11,7),1u).x;let attenuation=(1.-fres)*exp(-2.2*bed.t);
+  return vec4f(fres*mirror,attenuation*beam,attenuation*e,bed.t);
 }
 
 struct WetPoint {p:vec3f,weight:f32}
@@ -217,7 +230,7 @@ fn wetCandidate(p:vec3f,n:vec3f,aim:vec3f,bounds:vec4f,r:f32)->WetPoint{
 fn fluxFocus(q:vec3f,h:f32,tanL:vec2f,broad:bool)->f32{
   let phase=(q.xz+32.*vec2f(cam.worldChunk.xz&vec2i(3)))*(.049087385); // exactly periodic at 128 m
   let k=array<vec2f,3>(vec2f(103,59),vec2f(-63,129),vec2f(171,-89));
-  let amp=vec3f(.007,.005,.0028);let freq=vec3f(.53,-.42,.37);var hess=mat2x2f(vec2f(0),vec2f(0));
+  let amp=vec3f(.00285,.00204,.0009);let freq=vec3f(.53,-.42,.37);var hess=mat2x2f(vec2f(0),vec2f(0));
   for(var i=0u;i<3u;i++){
     let k0=k[i]*.049087385;let v=-amp[i]*sin(dot(k[i],phase)+freq[i]*cam.front.w);
     hess+=mat2x2f(k0*k0.x,k0*k0.y)*v;
@@ -242,25 +255,27 @@ fn caustic(p:vec3f,n:vec3f)->vec2f{
   if(n.y>=.65){return vec2f(0.);}
   let g=worldToCell(p);if(!wetOctant(g>>vec3u(2),9u)){return vec2f(0.);} // CPU's conservative receiver-to-water octant dilation
   var beam=WetPoint(vec3f(0),0.);var skyPatch=beam;
-  for(var layer=0;layer<=1;layer++){
-    let gy=g.y-layer;let y=cellOrigin(vec3i(0,gy,0)).y+WATER_LEVEL;let h=p.y-y;
-    if(h<=.05||h>5.5){continue;}
-    let sunAim=vec3f(p.x+h*SUN.x/SUN.y,y,p.z+h*SUN.z/SUN.y);
-    // An oculus subtends a cone (not a single vertical pencil). Sample in the
-    // receiver-facing part of its footprint, but test the actual overhead aperture.
-    let softAim=vec3f(p.x,y,p.z)+vec3f(n.x,0,n.z)*clamp(h*.6,.22,1.8);
-    let rs=.18+.12*h;let ra=.55+.32*h;
-    let lo=worldToCell(min(sunAim-vec3f(rs,0,rs),softAim-vec3f(ra,0,ra)));let hi=worldToCell(max(sunAim+vec3f(rs,0,rs),softAim+vec3f(ra,0,ra)));
+  for(var gy=g.y;gy>=worldToCell(p-vec3f(0,5.5,0)).y;gy--){
+    let base=cellOrigin(vec3i(0,gy,0)).y;
+    let heights=clamp(vec2f(p.y-base-4.,p.y-base),vec2f(0),vec2f(5.5));
+    let sunA=p.xz+heights.x*SUN.xz/SUN.y;let sunB=p.xz+heights.y*SUN.xz/SUN.y;
+    let softA=p.xz+n.xz*clamp(heights.x*.6,.22,1.8);let softB=p.xz+n.xz*clamp(heights.y*.6,.22,1.8);
+    let rs=.18+.12*heights.y;let ra=.55+.32*heights.y;
+    let m=min(min(sunA,sunB)-rs,min(softA,softB)-ra);let M=max(max(sunA,sunB)+rs,max(softA,softB)+ra);
+    let lo=vec3i(worldToCell(vec3f(m.x,base+1.,m.y)));let hi=worldToCell(vec3f(M.x,base+1.,M.y));
     let oa=lo>>vec3u(2);let ob=hi>>vec3u(2);
     for(var oz=oa.z;oz<=ob.z;oz++){for(var ox=oa.x;ox<=ob.x;ox++){
       let o=vec3i(ox,oa.y,oz);if(!wetOctant(o,17u)){continue;}
       let a=max(lo,4*o);let b=min(hi,4*o+3);
       for(var z=a.z;z<=b.z;z++){for(var x=a.x;x<=b.x;x++){
-        let cell=vec3i(x,gy,z);let word=tileAt(cell);let wet=table[4u*tileId(word)+3u];if(wet==0u){continue;}
+        let cell=vec3i(x,gy,z);let word=tileAt(cell);let wet=table[address(word,cell,chunkTex(cell>>vec3u(3)))+3u];if(wet==0u){continue;}
         let s=shapes[wet-1u];let centre=cellOrigin(cell).xz+turn(s.c.xyz,inverseWord(word)).xz;
         let ext=select(s.h.xz,s.h.zx,(tileTurn(word)&1u)!=0u)-.003;let bounds=vec4f(centre-ext,centre+ext);
-        let direct=wetCandidate(p,n,sunAim,bounds,rs);let diffuse=wetCandidate(p,n,softAim,bounds,ra);
-        if(direct.weight>beam.weight){beam=direct;}if(diffuse.weight>skyPatch.weight){skyPatch=diffuse;}
+        let y=cellOrigin(cell).y+s.c.y+s.h.y;let h=p.y-y;if(h<=.05||h>5.5){continue;}
+        let sunAim=vec3f(p.x+h*SUN.x/SUN.y,y,p.z+h*SUN.z/SUN.y);
+        let softAim=vec3f(p.x,y,p.z)+vec3f(n.x,0,n.z)*clamp(h*.6,.22,1.8);
+        let direct=wetCandidate(p,n,sunAim,bounds,.18+.12*h);let diffuse=wetCandidate(p,n,softAim,bounds,.55+.32*h);
+        if((s.h.w==0.||distance(direct.p.xz,centre)<=s.h.w)&&direct.weight>beam.weight){beam=direct;}if((s.h.w==0.||distance(diffuse.p.xz,centre)<=s.h.w)&&diffuse.weight>skyPatch.weight){skyPatch=diffuse;}
       }}
     }}
     if(max(beam.weight,skyPatch.weight)>0.){break;} // nearest eligible pool level, not a second storey below

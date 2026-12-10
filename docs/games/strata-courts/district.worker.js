@@ -7,7 +7,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
   self.onmessage = ({ data }) => {
     try {
       const chunk = generate(data);
-      self.postMessage({ id: data.id, chunk }, [chunk.tiles.buffer, chunk.indices.buffer]);
+      self.postMessage({ id: data.id, chunk }, [chunk.tiles.buffer, chunk.indices.buffer, chunk.heads.buffer, chunk.rows.buffer, chunk.wetCells.buffer]);
     } catch (error) {
       self.postMessage({ id: data.id, error: String(error) });
     }
