@@ -1,11 +1,10 @@
-/* Keep the tool's workspace within the viewport after adding site navigation. */
-.pholo-viewport {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  block-size: 100dvh;
+/* The fixed site dock does not occupy a workspace row. */
+.pholo-viewport { block-size: 100dvh; }
+.pholo-viewport :is(#app, .app-shell) { block-size: 100%; }
+.pholo-viewport > h1 {
+  position: absolute; inline-size: 1px; block-size: 1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
-.pholo-viewport > #app { min-block-size: 0; }
-.pholo-viewport #app .app-shell { block-size: 100%; }
 
 body[data-mood]:has(> #stage) {
   display: flex;

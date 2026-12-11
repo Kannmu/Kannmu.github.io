@@ -616,7 +616,7 @@
     ],
     "usage": "layout: gym 并配置 gym_id；原生 HTML 保留协议链接。提供 <gym_id 下划线形式>_runtime 指纹时，布局会在 gym-module-map 标记处发布完整模块图的 import map。",
     "examples": [
-      "src/components/gym/English.astro",
+      "src/components/gym/Studio.astro",
       "src/components/gym/Runner.astro"
     ],
     "tests": [

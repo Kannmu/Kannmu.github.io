@@ -19,19 +19,15 @@
   const cjk = /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef\u3000-\u303f]/;
   let section = 0;
 
+  body.addEventListener('error', event => showImageFallback(event.target), true);
+  for (const image of body.querySelectorAll('img[src]')) {
+    if (image.complete && !image.naturalWidth) showImageFallback(image);
+  }
+
   if (isPost) {
     for (const element of body.querySelectorAll('p, li, blockquote, dd')) {
       const text = element.textContent;
       if (text.trim() && !cjk.test(text)) element.lang = 'en';
-    }
-    for (const table of body.querySelectorAll('table:not(.rouge-table)')) {
-      const wrapper = document.createElement('div');
-      wrapper.className = 'rd-tablewrap';
-      wrapper.tabIndex = 0;
-      wrapper.setAttribute('role', 'region');
-      wrapper.setAttribute('aria-label', zh ? '可滚动表格' : 'Scrollable table');
-      table.before(wrapper);
-      wrapper.append(table);
     }
   }
 
@@ -140,34 +136,78 @@
     schedule();
   }
 
+  function showImageFallback(image) {
+    if (!(image instanceof HTMLImageElement) || image.hidden) return;
+    if (image.srcset && !image.closest('picture') && image.currentSrc && image.currentSrc !== image.src) {
+      image.removeAttribute('srcset');
+      return;
+    }
+    const src = image.currentSrc || image.getAttribute('src');
+    if (!src) return;
+    let source;
+    try { source = new URL(src, document.baseURI); } catch { return; }
+    if (!['https:', 'http:'].includes(source.protocol)) return;
+    const parentLink = image.closest('a[href]');
+    const fallback = document.createElement(parentLink ? 'span' : 'a');
+    fallback.className = 'rd-image-unavailable';
+    fallback.textContent = (zh ? '图片无法加载' : 'Image unavailable') + (image.alt.trim() ? ` · ${image.alt}` : '');
+    if (!parentLink) fallback.href = source.href;
+    image.hidden = true;
+    image.after(fallback);
+  }
+
   function prepareComments(mount) {
     const host = document.getElementById('rd-comments');
-    if (!host) return;
+    const notice = mount.querySelector('.rd-comments__notice');
+    if (!host || !notice) return;
+    const origin = 'https://giscus.app';
+    const root = document.documentElement;
+    const adaptTheme = mount.dataset.theme === 'preferred_color_scheme';
+    const theme = () => root.dataset.theme === 'dark' ? 'dark' : 'light';
+    let timer;
     let started = false;
+
+    function fail() {
+      clearTimeout(timer);
+      window.removeEventListener('message', ready);
+      host.replaceChildren();
+      mount.dataset.commentState = 'unavailable';
+      notice.textContent = zh ? '暂时无法加载评论。' : 'Comments could not load.';
+    }
+
+    function ready(event) {
+      if (event.origin !== origin) return;
+      const frame = host.querySelector('iframe.giscus-frame');
+      if (!frame || event.source !== frame.contentWindow || !(Number(event.data?.giscus?.resizeHeight) > 0)) return;
+      window.removeEventListener('message', ready);
+      clearTimeout(timer);
+      mount.dataset.commentState = 'ready';
+      notice.textContent = '';
+      if (adaptTheme) {
+        const syncTheme = () => frame.contentWindow?.postMessage({ giscus: { setConfig: { theme: theme() } } }, origin);
+        new MutationObserver(syncTheme).observe(root, { attributeFilter: ['data-theme'] });
+        syncTheme();
+      }
+    }
 
     function load() {
       if (started) return;
       started = true;
-      const reveal = () => { mount.dataset.loaded = '1'; };
-      const frames = new MutationObserver(() => {
-        const frame = host.querySelector('iframe');
-        if (!frame) return;
-        frames.disconnect();
-        frame.addEventListener('load', reveal, { once: true });
-        if (frame.contentDocument) reveal();
-      });
-      frames.observe(host, { childList: true, subtree: true });
-
+      mount.dataset.commentState = 'loading';
+      notice.textContent = zh ? '正在加载评论…' : 'Loading comments…';
+      window.addEventListener('message', ready);
+      timer = setTimeout(fail, 10000);
       const script = document.createElement('script');
-      script.src = 'https://giscus.app/client.js';
+      script.src = `${origin}/client.js`;
       script.async = true;
       script.fetchPriority = 'low';
       script.crossOrigin = 'anonymous';
-      for (const { name, value } of mount.attributes) {
-        if (name.startsWith('data-') && name !== 'data-loaded') script.setAttribute(name, value);
+      for (const [key, value] of Object.entries(mount.dataset)) {
+        if (key !== 'commentState') script.dataset[key] = value;
       }
-      if (!script.dataset.loading) script.dataset.loading = 'lazy';
-      script.addEventListener('error', () => frames.disconnect(), { once: true });
+      if (adaptTheme) script.dataset.theme = theme();
+      // Visibility is controlled here, so don't add a second iframe-level lazy gate.
+      script.addEventListener('error', fail, { once: true });
       host.append(script);
     }
 
@@ -176,7 +216,7 @@
         if (!entry.isIntersecting) return;
         nearby.disconnect();
         load();
-      }, { rootMargin: '600px 0px' });
+      }, { rootMargin: '200px 0px' });
       nearby.observe(mount);
     } else if (document.readyState === 'complete') {
       load();

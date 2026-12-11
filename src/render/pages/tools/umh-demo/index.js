@@ -55,6 +55,10 @@ export default function renderPagesToolsUmhDemoIndexHtml({ page, site } = {}) {
         letter-spacing: 0.16em;
         text-transform: uppercase;
       }
+      @media (max-width: 440px) {
+        #root > div > header > div { height: auto; min-height: 4rem; flex-wrap: wrap; padding-block: .5rem; gap: .5rem; }
+        #root > div > header nav { flex-wrap: wrap; }
+      }
     </style>
     <script type="module" crossorigin src="./assets/index-113ea9a9.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-BHd0Tdi7.css">

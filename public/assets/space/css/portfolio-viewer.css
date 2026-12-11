@@ -60,6 +60,8 @@ html[lang='zh-CN'] :is(.pf-mast h1, .pf-collection h2) {
   outline-offset: 4px;
 }
 
+.pf-feature[hidden] { display: none; }
+
 .pf-feature img {
   display: block;
   width: 100%;
@@ -95,7 +97,7 @@ html[lang='zh-CN'] :is(.pf-mast h1, .pf-collection h2) {
 
 .pf-count { margin: 0; white-space: nowrap; }
 .pf-count strong { color: var(--text-primary); font-weight: 600; }
-.pf-live-status { margin: 0; color: #a44b30; font: 400 .875rem/1.4 var(--ui-sans, system-ui, sans-serif); }
+.pf-live-status { margin: 0; color: var(--text-secondary); font: 400 .875rem/1.4 var(--ui-sans, system-ui, sans-serif); }
 .pf-live-status:empty { display: none; }
 
 .pf-filter select {
@@ -227,7 +229,7 @@ html[lang='zh-CN'] :is(.pf-mast h1, .pf-collection h2) {
 
 .pf-lightbox__stage {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  grid-template: minmax(0, 1fr) / 48px minmax(0, 1fr) 48px;
   align-items: center;
   justify-items: center;
   gap: 12px;
@@ -236,18 +238,46 @@ html[lang='zh-CN'] :is(.pf-mast h1, .pf-collection h2) {
   margin: 0;
 }
 
+.pf-lightbox__media {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  touch-action: pan-y;
+}
 #pf-lightbox-image {
   display: block;
   width: auto;
   height: auto;
   max-width: 100%;
   max-height: 100%;
-  max-height: min(82vh, calc(100vh - 10rem));
-  max-height: min(82dvh, calc(100dvh - 10rem));
   object-fit: contain;
-  touch-action: pan-y;
   user-select: none;
 }
+.pf-lightbox__media:is([data-photo-state='loading'], [data-photo-state='missing']) img { visibility: hidden; }
+.pf-lightbox__photo-feedback {
+  position: absolute;
+  justify-self: center;
+  inset-block-end: 0;
+  max-inline-size: 100%;
+  padding: .3rem .65rem;
+  border-radius: 4px;
+  background: #222;
+  color: #e6e6e0;
+  font: .85rem/1.4 var(--ui-sans, system-ui, sans-serif);
+  text-align: center;
+}
+.pf-lightbox__media:is([data-photo-state='missing'], [data-photo-state='loading']) .pf-lightbox__photo-feedback { inset-block-end: auto; }
+.pf-lightbox__photo-feedback:has(p:empty) { display: none; }
+.pf-lightbox__photo-feedback p { margin: 0; }
+[data-pf-retry] {
+  margin: .25rem 0 0; min-height: 2.25rem; padding: 0 .65rem;
+  border: 1px solid #777; border-radius: 4px; background: #292929; color: inherit; font: inherit; cursor: pointer;
+}
+[data-pf-retry][aria-disabled='true'], .pf-lightbox__copy:disabled { opacity: .55; cursor: default; }
 
 .pf-lightbox__step {
   display: grid;
@@ -352,4 +382,13 @@ html[lang='zh-CN'] :is(.pf-mast h1, .pf-collection h2) {
 
 @media (max-width: 960px) and (min-width: 641px) {
   .pf-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Keep the photo, not the controls, as the largest row in landscape. */
+@media (max-height: 480px) {
+  .pf-lightbox { gap: 4px; padding-block: max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-bottom)); }
+  .pf-lightbox__bottom { grid-template-rows: 44px; padding-block-start: 0; }
+  .pf-lightbox__filmstrip { height: 44px; }
+  .pf-lightbox__filmstrip button { flex-basis: 52px; width: 52px; height: 36px; }
+  .pf-lightbox__copy-field:not([hidden]) { inset-block-end: 46px; }
 }

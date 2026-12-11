@@ -1390,8 +1390,15 @@
     "lang": "en",
     "ads": true,
     "tool_id": "flight-planner",
-    "tool_css": "/tools/flight-planner/flight-planner.css?v=2",
-    "tool_js": "/tools/flight-planner/flight-planner.mjs?v=2",
+    "tool_css": "/tools/flight-planner/flight-planner.css",
+    "tool_css_version": "flight_planner_css",
+    "tool_js": "/tools/flight-planner/flight-planner.mjs",
+    "tool_js_version": "flight_planner_js",
+    "tool_versioned_imports": [
+      "/tools/flight-planner/planner.mjs",
+      "/tools/flight-planner/globe.mjs",
+      "/tools/flight-planner/globe-labels.mjs"
+    ],
     "title": "Flight Planner: Compare Nearby Airports Worldwide",
     "description": "Search by city or airport code, or use the airport map. Compare nearby airports, check fares for your dates, and sort saved prices.",
     "view": "flight-planner"
@@ -1416,8 +1423,15 @@
     "lang": "zh-CN",
     "ads": true,
     "tool_id": "flight-planner",
-    "tool_css": "/tools/flight-planner/flight-planner.css?v=2",
-    "tool_js": "/tools/flight-planner/flight-planner.mjs?v=2",
+    "tool_css": "/tools/flight-planner/flight-planner.css",
+    "tool_css_version": "flight_planner_css",
+    "tool_js": "/tools/flight-planner/flight-planner.mjs",
+    "tool_js_version": "flight_planner_js",
+    "tool_versioned_imports": [
+      "/tools/flight-planner/planner.mjs",
+      "/tools/flight-planner/globe.mjs",
+      "/tools/flight-planner/globe-labels.mjs"
+    ],
     "title": "全球机票规划器：比较精确航线与周边机场",
     "description": "按城市或机场代码搜索，也可在机场地图上选点。比较周边机场，按出行日期查票，并给已保存的票价排序。",
     "view": "flight-planner"
@@ -1823,7 +1837,7 @@
   },
   "/tools/kannmu-skylight/sw.js": {
     "sitemap": false,
-    "view": "pages/tools/kannmu-skylight/sw"
+    "view": "tool-studio-worker"
   },
   "/tools/kannmu-skylight/zh/": {
     "image": {
@@ -1922,7 +1936,7 @@
   },
   "/tools/kannmu-vector/sw.js": {
     "sitemap": false,
-    "view": "pages/tools/kannmu-vector/sw"
+    "view": "tool-studio-worker"
   },
   "/tools/kannmu-vector/zh/": {
     "image": {

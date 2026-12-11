@@ -34,9 +34,12 @@ DOWNLOAD_COPY = {
     "zh-CN": ("查看被控端下载状态", "被控端下载", "Windows 安装包尚未发布。"),
 }
 SHELL_SCRIPTS = {"/js/site-chrome.js", "/js/site-locale.js", "/js/site-webmcp.js",
-                 "/js/article-search.mjs", "/js/catalog-search.mjs", "/tools/shared/webmcp.mjs"}
-SHELL_STYLES = {"/tools/shared/tool.css", "/tools/shared/tool-header.css", "/tools/shared/tool-guide.css",
-                "/tools/shared/editorial.css", "/css/locale-control.css", "/css/readability.css", "/css/site-palette.css"}
+                 "/js/site-search.js", "/js/site-prefetch.js", "/js/site-sound.mjs",
+                 "/js/article-search.mjs", "/js/catalog-search.mjs", "/js/webmcp.mjs",
+                 "/js/ui-sound.mjs", "/js/tactile-voices.mjs", "/tools/shared/dialog-events.mjs"}
+SHELL_STYLES = {"/tools/shared/tool.css", "/tools/shared/tool-guide.css", "/css/site-chrome.css",
+                "/css/locale-control.css", "/css/readability.css", "/css/site-palette.css"}
+SHELL_BUTTONS = {"navBurger", "themeToggle", "searchOpen"}
 SHELL_IMAGES = {"/favicon.ico", "/img/favicon_K.ico", "/tools/shared/icons.svg"}
 ADS_ORIGIN = "https://pagead2.googlesyndication.com"
 ADS_SCRIPT = "/pagead/js/adsbygoogle.js"
@@ -88,6 +91,7 @@ class PublishedHTML(HTMLParser):
         self.sheets, self.alternates, self.machine = set(), {}, []
         self.download_links, self.download_headings, self.download_status = 0, 0, 0
         self.inline = None
+        self.in_search = False
 
     def url(self, value):
         return urljoin(self.base + self.path, value)
@@ -95,10 +99,16 @@ class PublishedHTML(HTMLParser):
     def handle_starttag(self, tag, raw_attrs):
         attrs = dict(raw_attrs)
         rel = set((attrs.get("rel") or "").lower().split())
-        require(tag not in FORBIDDEN_TAGS, f"{self.path}: unexpected <{tag}>")
+        if tag == "dialog" and attrs.get("id") == "searchPage":
+            self.in_search = True
+        if tag in FORBIDDEN_TAGS:
+            search_control = tag == "form" or (tag == "input" and attrs.get("id") == "search-input"
+                                              and attrs.get("type") == "search")
+            require(self.in_search and search_control, f"{self.path}: unexpected <{tag}>")
         if tag == "button":
-            require(attrs.get("id") == "themeToggle" and "kt-theme-toggle" in (attrs.get("class") or "").split(),
-                    f"{self.path}: unexpected action button")
+            shell_button = attrs.get("id") in SHELL_BUTTONS or "data-site-sound" in attrs
+            search_button = self.in_search and (attrs.get("id") == "searchClose" or "data-search-retry" in attrs)
+            require(shell_button or search_button, f"{self.path}: unexpected action button")
         require(not any(a.startswith("on") or a == "download" for a in attrs),
                 f"{self.path}: inline handler or download on <{tag}>")
         if attrs.get("id") == "host-download-link" or attrs.get("href") == "#host-download":
@@ -134,7 +144,7 @@ class PublishedHTML(HTMLParser):
             if kind == "application/ld+json":
                 require("src" not in attrs, f"{self.path}: external JSON-LD script")
                 return
-            require(kind in {"", "text/javascript", "application/javascript"},
+            require(kind in {"", "module", "text/javascript", "application/javascript"},
                     f"{self.path}: unexpected script type {kind!r}")
             if attrs.get("src"):
                 target = self.url(attrs["src"])
@@ -150,14 +160,18 @@ class PublishedHTML(HTMLParser):
                         f"{self.path}: unsafe or development resource: {value}")
 
     def handle_endtag(self, tag):
+        if tag == "dialog":
+            self.in_search = False
         if tag != "script" or self.inline is None:
             return
         script = "".join(self.inline)
         self.inline = None
-        # The standalone layout includes these two site-wide inline bootstrap scripts.
+        # Shared theme, navigation and search can bootstrap before the deferred scripts.
         is_theme = "root.dataset.theme" in script and "prefers-color-scheme" in script
         is_discovery = "document.modelContext" in script and "/js/site-webmcp.js" in script
-        require((is_theme or is_discovery) and not ACTIVE_JS.search(script),
+        is_navigation = all(f"getElementById('{id}')" in script for id in ("siteHeader", "siteNav", "navBurger"))
+        is_search = all(f"getElementById('{id}')" in script for id in ("searchOpen", "searchPage"))
+        require((is_theme or is_discovery or is_navigation or is_search) and not ACTIVE_JS.search(script),
                 f"{self.path}: unexpected inline client/connection logic")
 
     def handle_data(self, text):
@@ -242,6 +256,8 @@ def serve(site):
 
 
 API_PROBE = """() => {
+  // Mute the shared interface sounds while probing for remote-media activity.
+  localStorage.setItem('kannmu-ui-sound-muted', 'true');
   const calls = [];
   Object.defineProperty(globalThis, '__remoteQAAttempts', {value: calls});
   const guard = (target, key) => {
@@ -281,7 +297,8 @@ def audit_network(context, base):
                 # Chromium reports some SVG sprites and icons as "other".
                 "other": SHELL_IMAGES,
             }
-            if path in expected.get(kind, set()):
+            language_prefetch = path in PAGES.values() and request.headers.get("sec-purpose") == "prefetch"
+            if path in expected.get(kind, set()) or language_prefetch:
                 route.continue_()
                 return
         violations.append(f"unexpected {request.method} {kind} {url}")
@@ -323,7 +340,8 @@ def verify_document(page, lang, expect):
     expect(download_section.get_by_role("heading", level=2, name=heading, exact=True)).to_be_visible()
     expect(download_section.get_by_text(status, exact=True)).to_be_visible()
     expect(overview.locator('a[href], button, [role="button"], [role="link"], [contenteditable], [onclick]')).to_have_count(1)
-    expect(page.locator('form, input, video, audio, iframe, object, embed, a[download], link[rel="manifest"]')).to_have_count(0)
+    expect(main.locator('form, input, video, audio, iframe, object, embed, a[download]')).to_have_count(0)
+    expect(page.locator('a[download], link[rel="manifest"]')).to_have_count(0)
     require(page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"),
             f"{lang}: horizontal page overflow")
     require(overview.evaluate("el => el.scrollWidth <= el.clientWidth + 1"), f"{lang}: overview overflow")
@@ -331,9 +349,8 @@ def verify_document(page, lang, expect):
     summary = guide.locator(":scope > summary")
     expect(summary).to_have_text(quick)
     content = guide.locator(f'.tool-guide-body > div[lang="{lang}"]')
-    expect(content.locator("p")).to_be_visible()
     require(1 <= content.locator("ol li").count() <= 3, f"{lang}: malformed shared guide steps")
-    return overview, guide, summary
+    return guide, summary, content
 
 
 def tab_to(page, locator, limit=12):
@@ -369,7 +386,7 @@ def check_browser(base, chromium, channel):
                                 response = page.goto(base + path, wait_until="load")
                                 require(response is not None and response.status == 200 and page.url == base + path,
                                         f"{label}: wrong response or unexpected navigation")
-                                _, guide, summary = verify_document(page, lang, expect)
+                                guide, summary, content = verify_document(page, lang, expect)
                                 html = page.locator("html")
                                 colors = page.locator("body").evaluate("el => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]")
                                 palette[lang, width, color, js] = colors
@@ -382,7 +399,7 @@ def check_browser(base, chromium, channel):
                                     require(html.get_attribute("data-theme") is None,
                                             f"{label}: script-dependent theme should not be required")
 
-                                tab_to(page, page.locator('a.kt-skip[href="#main"]'))
+                                tab_to(page, page.locator('a.skip-link[href="#main"]'))
                                 page.keyboard.press("Enter")
                                 expect(page.locator("#main")).to_be_focused()
                                 download_link = page.locator("#host-download-link")
@@ -398,6 +415,7 @@ def check_browser(base, chromium, channel):
                                 expect(guide).not_to_have_attribute("open", "")
                                 page.keyboard.press("Enter")
                                 expect(guide).to_have_attribute("open", "")
+                                expect(content.locator("p")).to_be_visible()
                                 expect(summary).to_be_focused()
                                 page.keyboard.press("Space")
                                 expect(guide).not_to_have_attribute("open", "")
@@ -405,7 +423,7 @@ def check_browser(base, chromium, channel):
 
                                 if js:
                                     require(page.evaluate("globalThis.__remoteQAAttempts") == [], f"{label}: unexpected socket/media API use")
-                                language = page.locator(f'.kt-header a[data-tool-language][hreflang="{other}"]')
+                                language = page.locator(f'#siteHeader a[data-tool-language][hreflang="{other}"]')
                                 expect(language).to_have_attribute("href", PAGES[other])
                                 # Locale controls can preserve the current in-page fragment.
                                 language.press("Enter")

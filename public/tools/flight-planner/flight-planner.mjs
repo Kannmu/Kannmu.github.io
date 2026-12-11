@@ -26,6 +26,7 @@ let index;
 let mapSide = 'from';
 let current;
 let currentTab = 'exact';
+let composing = false;
 
 const node = (tag, className, content) => {
   const el = document.createElement(tag);
@@ -80,7 +81,11 @@ function choose(side, place, { update = true, fit = true } = {}) {
   places[side].input.value = place ? label(place) : '';
   places[side].input.removeAttribute('aria-invalid');
   closeMenu(side);
-  if (update) updateMap(fit);
+  if (update) {
+    updateMap(fit);
+    syncResults();
+    announce();
+  }
 }
 
 function updateMap(fit = true) {
@@ -106,8 +111,8 @@ function options(side) {
     const labelBox = node('span', 'fp-option-title');
     labelBox.append(node('b', '', placeName(place, lang)), node('small', '', [t(place.kind), /^[A-Z]{2}$/.test(place.country) ? region.of(place.country) : ''].filter(Boolean).join(' · ')));
     row.append(labelBox, node('span', 'fp-option-type', place.codes.join(' · ')));
-    row.addEventListener('pointerdown', (event) => { if (event.pointerType === 'mouse') event.preventDefault(); });
-    row.addEventListener('click', () => { choose(side, place); announce(); });
+    row.addEventListener('pointerdown', (event) => { if (event.button === 0) event.preventDefault(); });
+    row.addEventListener('click', () => choose(side, place));
     state.menu.append(row);
   }
   if (!state.choices.length) {
@@ -132,7 +137,9 @@ function activateOption(state, offset) {
 function resolvePlace(side) {
   const state = places[side];
   if (state.selected && label(state.selected) === state.input.value) return state.selected;
+  state.selected = null;
   const typed = state.input.value.trim().toLocaleLowerCase(lang);
+  if (!typed) return null;
   const matches = findPlaces(index, typed).filter((place) => [place.name, place.zh, place.code, ...(place.aliases ?? [])].some((name) => name?.toLocaleLowerCase(lang) === typed));
   if (matches.length === 1) choose(side, matches[0], { update: false });
   return state.selected;
@@ -285,7 +292,24 @@ function renderPanel(group) {
   }
 }
 
+function readSettings() {
+  return {
+    depart: controls.depart.value,
+    returnDate: controls.trip.value === 'round' ? controls.returnDate.value : '',
+    radius: Number(controls.radius.value), adults: Number(controls.adults.value),
+    currency: controls.currency.value, nonstop: controls.nonstop.checked,
+  };
+}
+
+function syncResults() {
+  if (!current || results.hidden) return;
+  const dirty = sides.some(side => places[side].selected !== current[side]) ||
+    Object.entries(readSettings()).some(([key, value]) => current.settings[key] !== value);
+  $('[data-fp-stale]').hidden = !dirty;
+}
+
 function planRoutes({ interactive = false } = {}) {
+  if (composing) return;
   const from = resolvePlace('from');
   const to = resolvePlace('to');
   if (!from || !to) {
@@ -296,12 +320,10 @@ function planRoutes({ interactive = false } = {}) {
     input.focus();
     return;
   }
-  const settings = {
-    depart: controls.depart.value,
-    returnDate: controls.trip.value === 'round' ? controls.returnDate.value : '',
-    radius: Number(controls.radius.value), adults: Number(controls.adults.value),
-    currency: controls.currency.value, nonstop: controls.nonstop.checked,
-  };
+  updateMap(false);
+  closeMenu('from');
+  closeMenu('to');
+  const settings = readSettings();
   const departOk = dateInRange(settings.depart, controls.depart.min, controls.depart.max);
   const returnOk = controls.trip.value !== 'round' || dateInRange(settings.returnDate, settings.depart, controls.returnDate.max);
   if (!departOk || !returnOk) {
@@ -325,6 +347,7 @@ function planRoutes({ interactive = false } = {}) {
     renderPanel(group);
   }
   results.hidden = false;
+  syncResults();
   selectTab(!plan.exact.length && plan.nearby.length ? 'nearby' : 'exact');
   announce();
   if (interactive) {
@@ -347,11 +370,21 @@ function initForm() {
     state.input.addEventListener('input', (event) => {
       state.selected = null;
       state.input.removeAttribute('aria-invalid');
-      if (!event.isComposing) options(side);
+      updateMap(false);
+      syncResults();
+      announce();
+      if (!composing && !event.isComposing) options(side);
     });
-    state.input.addEventListener('compositionend', () => options(side));
+    state.input.addEventListener('compositionstart', () => {
+      composing = true;
+      closeMenu(side);
+    });
+    state.input.addEventListener('compositionend', () => {
+      composing = false;
+      if (document.activeElement === state.input) options(side);
+    });
     state.input.addEventListener('keydown', (event) => {
-      if (event.isComposing) return;
+      if (composing || event.isComposing || event.keyCode === 229) return;
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
         if (state.menu.hidden) options(side);
@@ -377,7 +410,12 @@ function initForm() {
   controls.depart.addEventListener('input', renderDates);
   controls.returnDate.addEventListener('input', renderDates);
   controls.depart.addEventListener('change', updateDates);
-  form.addEventListener('change', (event) => { if (event.target.name === 'trip') updateDates(); });
+  form.addEventListener('input', syncResults);
+  form.addEventListener('change', (event) => {
+    if (event.target.name === 'trip') updateDates();
+    syncResults();
+    if ([controls.depart, controls.returnDate].includes(event.target)) announce();
+  });
   form.addEventListener('submit', (event) => { event.preventDefault(); planRoutes({ interactive: true }); });
   $('[data-fp-swap]').addEventListener('click', () => {
     const { input: a, selected: from } = places.from;
@@ -389,6 +427,8 @@ function initForm() {
     if (!to) a.value = right;
     if (!from) b.value = left;
     updateMap();
+    syncResults();
+    announce();
   });
   for (const tab of $$('[data-fp-tab]')) {
     tab.addEventListener('click', () => selectTab(tab.dataset.fpTab));
@@ -399,8 +439,8 @@ function initForm() {
     });
   }
   for (const button of $$('[data-fp-pick]')) button.addEventListener('click', () => setMapSide(button.dataset.fpPick));
-  for (const button of $$('[data-fp-zoom]')) button.addEventListener('click', () => globe.zoom(Number(button.dataset.fpZoom)));
-  $('[data-fp-fit]').addEventListener('click', () => globe.fit());
+  for (const button of $$('[data-fp-zoom]')) button.addEventListener('click', () => globe?.zoom(Number(button.dataset.fpZoom)));
+  $('[data-fp-fit]').addEventListener('click', () => globe?.fit());
   $('[data-fp-fieldset]').disabled = false;
   planRoutes();
 }
@@ -413,44 +453,80 @@ function deadline() {
   return { signal: controller.signal, clear: () => clearTimeout(timer) };
 }
 
-async function mountGlobe() {
+function prepareGlobe() {
   const stage = $('[data-fp-stage]');
   const image = $('[data-fp-poster]');
   const status = $('[data-fp-map-status]');
-  const { signal, clear } = deadline();
-  const showFallback = () => {
-    globe?.dispose();
-    globe = null;
-    stage.replaceChildren();
-    status.textContent = status.dataset.fallback;
-  };
-  signal.addEventListener('abort', showFallback, { once: true });
-  try {
-    const [{ createGlobe }] = await Promise.all([import('./globe.mjs?v=2'), image?.decode()]);
-    if (signal.aborted) return;
-    globe = await createGlobe(stage, {
-      signal,
-      image,
-      airports: index.airports,
-      describe: (place) => placeName(place, lang),
-      describeAirport: (airport) => placeName(airport, lang),
-      avoid: $$('.fp-heading, .fp-globe-actions, .fp-map-endpoints, .fp-atlas-route'),
-      onPick: (place) => {
-        choose(mapSide, place, { fit: false });
-        announce(t('placePicked', { place: label(place) }));
-        if (mapSide === 'from') setMapSide('to');
-      },
-    });
-    updateMap();
-    for (const control of $$('[data-fp-map-controls]')) control.hidden = false;
-  } catch (error) {
-    if (!signal.aborted) {
-      console.warn('Flight Planner: interactive map unavailable.', error);
-      showFallback();
+  const start = $('[data-fp-load-map]');
+  const mapControls = $$('[data-fp-map-controls]');
+  let started = false;
+
+  function showMap(ready) {
+    const inMap = mapControls.some(control => control.contains(document.activeElement));
+    stage.parentElement.toggleAttribute('data-map-ready', ready);
+    for (const control of mapControls) control.hidden = !ready;
+    status.textContent = ready ? '' : t('mapUnavailable');
+    if (inMap && !ready) status.focus({ preventScroll: true });
+  }
+
+  async function load() {
+    if (started) return;
+    started = true;
+    start.setAttribute('aria-disabled', 'true');
+    status.textContent = t('mapLoading');
+    const { signal, clear } = deadline();
+    function fail() {
+      if (document.activeElement === start) status.focus({ preventScroll: true });
+      start.hidden = true;
+      showMap(false);
     }
-  } finally {
-    signal.removeEventListener('abort', showFallback);
-    clear();
+    signal.addEventListener('abort', fail, { once: true });
+    try {
+      const [{ createGlobe }] = await Promise.all([import('./globe.mjs'), image.decode()]);
+      if (signal.aborted) return;
+      globe = await createGlobe(stage, {
+        signal,
+        image,
+        airports: index.airports,
+        describe: (place) => placeName(place, lang),
+        describeAirport: (airport) => placeName(airport, lang),
+        avoid: $$('.fp-heading, .fp-globe-actions, .fp-map-endpoints, .fp-atlas-route'),
+        onAvailability: showMap,
+        onPick: (place) => {
+          choose(mapSide, place, { fit: false });
+          announce(t('placePicked', { place: label(place) }));
+          if (mapSide === 'from') setMapSide('to');
+        },
+      });
+      updateMap();
+      showMap(true);
+      if (document.activeElement === start) $('[data-fp-fit]').focus({ preventScroll: true });
+      start.hidden = true;
+    } catch (error) {
+      if (!signal.aborted) {
+        console.warn('Flight Planner: interactive map unavailable.', error);
+        fail();
+      }
+    } finally {
+      signal.removeEventListener('abort', fail);
+      clear();
+    }
+  }
+
+  start.hidden = false;
+  start.addEventListener('click', load);
+  // Search stays usable without downloading the 3D engine on a small or metered screen.
+  if (!matchMedia('(min-width: 761px) and (pointer: fine)').matches || navigator.connection?.saveData) return;
+  const whenIdle = (globalThis.requestIdleCallback ?? ((callback) => setTimeout(callback, 150))).bind(globalThis);
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      whenIdle(load, { timeout: 1800 });
+    });
+    observer.observe(stage);
+  } else {
+    whenIdle(load, { timeout: 1800 });
   }
 }
 
@@ -486,7 +562,7 @@ try {
   $('[data-fp-count]').textContent = number.format(index.airports.length);
   $('.fp-airport-count').hidden = false;
   announce();
-  void mountGlobe();
+  prepareGlobe();
 } catch (error) {
   $('[data-fp-fieldset]').disabled = true;
   results.hidden = true;

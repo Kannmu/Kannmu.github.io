@@ -46,7 +46,7 @@ export default function renderSiteContentPortfolioHtml({ page, site } = {}) {
     featured_src = String(media_origin ?? '') + String(featured?.full?.path ?? '');
     featured_thumb = String(media_origin ?? '') + String(featured?.thumb?.path ?? '');
     output += `<figure class="pf-feature" data-pf-feature data-year="${featured?.year ?? ''}">
-      <a href="${escapeHtml(featured_src)}" data-pf-photo data-pf-id="${escapeHtml(featured?.id)}" data-pf-index="${featured_index ?? ''}" data-pf-year="${featured?.year ?? ''}" data-full-width="${featured?.full?.width ?? ''}" data-full-height="${featured?.full?.height ?? ''}" data-thumb-path="${escapeHtml(featured?.thumb?.path)}">
+      <a href="${escapeHtml(featured_src)}" data-pf-photo data-pf-id="${escapeHtml(featured?.id)}" data-pf-index="${featured_index ?? ''}" data-pf-year="${featured?.year ?? ''}" data-full-width="${featured?.full?.width ?? ''}" data-full-height="${featured?.full?.height ?? ''}" data-thumb-path="${escapeHtml(featured?.thumb?.path)}" data-thumb-width="${featured?.thumb?.width ?? ''}" data-thumb-height="${featured?.thumb?.height ?? ''}">
         <img src="${escapeHtml(featured_thumb)}" loading="eager"${
           featured?.thumb?.width < featured?.full?.width
             ? `
@@ -89,7 +89,7 @@ export default function renderSiteContentPortfolioHtml({ page, site } = {}) {
       photo_src = String(media_origin ?? '') + String(photo?.full?.path ?? '');
       photo_thumb = String(media_origin ?? '') + String(photo?.thumb?.path ?? '');
       output += `<li class="pf-tile" data-pf-tile data-year="${photo?.year ?? ''}">
-            <a href="${escapeHtml(photo_src)}" data-pf-photo data-pf-id="${escapeHtml(photo?.id)}" data-pf-index="${loop2?.index0 ?? ''}" data-pf-year="${photo?.year ?? ''}" data-full-width="${photo?.full?.width ?? ''}" data-full-height="${photo?.full?.height ?? ''}" data-thumb-path="${escapeHtml(photo?.thumb?.path)}">
+            <a href="${escapeHtml(photo_src)}" data-pf-photo data-pf-id="${escapeHtml(photo?.id)}" data-pf-index="${loop2?.index0 ?? ''}" data-pf-year="${photo?.year ?? ''}" data-full-width="${photo?.full?.width ?? ''}" data-full-height="${photo?.full?.height ?? ''}" data-thumb-path="${escapeHtml(photo?.thumb?.path)}" data-thumb-width="${photo?.thumb?.width ?? ''}" data-thumb-height="${photo?.thumb?.height ?? ''}">
               <img src="${escapeHtml(photo_thumb)}" alt="${escapeHtml(fallback(photo?.alt?.[portfolio_lang], photo_label))}"
                    width="${photo?.thumb?.width ?? ''}" height="${photo?.thumb?.height ?? ''}" loading="lazy" decoding="async">
               <span class="pf-tile__number" aria-hidden="true">${Number(loop2?.index0 ?? 0) + Number(1)}</span>
@@ -117,7 +117,7 @@ export default function renderSiteContentPortfolioHtml({ page, site } = {}) {
     <div class="pf-lightbox__identity">
       <span data-pf-caption aria-live="polite" aria-atomic="true"></span>
       <code data-pf-id-label></code>
-      <button class="pf-lightbox__copy" type="button" data-pf-copy title="${portfolio_lang === 'zh' ? `复制照片编号` : `Copy photo ID`}">
+      <button class="pf-lightbox__copy" type="button" data-pf-copy disabled title="${portfolio_lang === 'zh' ? `复制照片编号` : `Copy photo ID`}">
         ${renderUiIconHtml(
           {
             site,
@@ -138,7 +138,13 @@ export default function renderSiteContentPortfolioHtml({ page, site } = {}) {
         name: 'arrow-left',
       },
     )}</button>
-    <img id="pf-lightbox-image" alt="">
+    <div class="pf-lightbox__media" data-pf-media>
+      <img id="pf-lightbox-image" alt="" draggable="false">
+      <div class="pf-lightbox__photo-feedback">
+        <p data-pf-photo-status role="status"></p>
+        <button type="button" data-pf-retry hidden>${portfolio_lang === 'zh' ? `重新加载` : `Retry photo`}</button>
+      </div>
+    </div>
     <button class="pf-lightbox__step" type="button" data-pf-next aria-label="${portfolio_lang === 'zh' ? `下一张照片` : `Next photo`}">${renderUiIconHtml(
       {
         site,

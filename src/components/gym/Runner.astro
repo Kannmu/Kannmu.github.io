@@ -8,6 +8,7 @@ const {modules, stylesheet, ads} = Astro.props;
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>WFCSpatialGym runner</title>
+  <style is:inline>main { overflow-wrap: anywhere; }</style>
   <link rel="alternate" type="text/plain" href="llms.txt" title="Agent protocol">
   <link rel="alternate" type="application/json" href="spec/schema.json" title="Gym contract">
   <Fragment set:html={modules} />

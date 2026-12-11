@@ -153,6 +153,10 @@ function enhanceDirectory(toolbox, toc) {
   });
   document.addEventListener('pointerdown', (event) => {
     if (favoritePanel.open && !favoritePanel.contains(event.target)) favoritePanel.open = false;
+    if (sidebar.open && !sidebar.contains(event.target)) sidebar.open = false;
+  });
+  sidebar.addEventListener('focusout', ({ relatedTarget }) => {
+    if (sidebar.open && relatedTarget && !sidebar.contains(relatedTarget)) sidebar.open = false;
   });
   favoriteStore.subscribe(syncFavorites);
   for (const entry of favoriteEntries.values()) entry.button.disabled = false;
@@ -194,12 +198,6 @@ function enhanceDirectory(toolbox, toc) {
       activeLink.removeAttribute('aria-current');
       next.setAttribute('aria-current', 'location');
       activeLink = next;
-      if (!compact.matches && sidebar.open && !activeLink.closest('[hidden]')) {
-        const bounds = toc.getBoundingClientRect();
-        const row = activeLink.getBoundingClientRect();
-        if (row.bottom > bounds.bottom) toc.scrollTop += row.bottom - bounds.bottom + 6;
-        else if (row.top < bounds.top) toc.scrollTop -= bounds.top - row.top + 6;
-      }
     });
   }
 
@@ -392,7 +390,14 @@ function enhanceDirectory(toolbox, toc) {
     if (url.href !== location.href && !storeURL(url, true)) location.hash = url.hash;
     editEntry = false;
   });
-  sidebar.addEventListener('toggle', scheduleOutline);
+  sidebar.addEventListener('toggle', () => {
+    if (!sidebar.open) { scheduleOutline(); return; }
+    if (activeLink.closest('[hidden]')) return;
+    const bounds = toc.getBoundingClientRect();
+    const row = activeLink.getBoundingClientRect();
+    if (row.bottom > bounds.bottom) toc.scrollTop += row.bottom - bounds.bottom + 6;
+    else if (row.top < bounds.top) toc.scrollTop -= bounds.top - row.top + 6;
+  });
   sidebar.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && sidebar.open) {
       event.preventDefault();

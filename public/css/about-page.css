@@ -118,3 +118,12 @@ html:not(.js) .page-about :is(.pub-filters, [data-copy]) { display: none; }
   .page-about .about-hero .about-links > :nth-child(n+5) { translate:calc(-50% - .275rem) 0; }
 }
 .page-about .profile-icon svg { fill:none; stroke:currentColor; }
+
+@media (max-width: 600px) {
+  .page-about .about-hero { padding-block-end: 1.5rem; }
+  .page-about .about-hero__inner { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .75rem; }
+  .page-about .about-portrait { width: clamp(5.5rem, 29vw, 9rem); }
+  .page-about .about-hero .about-links { margin-block-start: .8rem; padding-block-start: .5rem; }
+  .page-about .band:has(.about-body) { padding-block-start: 1.5rem; }
+}
+.page-about .about-links .about-profile-link:focus-visible { outline-color: var(--accent-primary); }

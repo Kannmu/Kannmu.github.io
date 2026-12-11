@@ -44,9 +44,11 @@ ASSETS = {
     'prose_css': 'assets/space/css/prose.css',
     'reading_css': 'css/reading.css',
     'tool_css': 'tools/shared/tool.css',
+    'research_css': 'tools/shared/research.css',
+    'localized_app_css': 'tools/shared/localized-app.css',
     'tool_header_css': 'tools/shared/tool-header.css',
     'tool_boot_js': 'tools/shared/boot.js',
-    'stash_runtime': (STASH_MANIFEST, '../src/render/pages/tools/kannmu-stash/sw.js',
+    'stash_runtime': (STASH_MANIFEST, '../src/render/pages/tools/kannmu-stash/sw.js', '../src/lib/tool-offline-worker.js',
                       *(p.lstrip('/') for p in STASH['modules'] + STASH['styles'] + [STASH['icons']])),
     'game_app_boot_js': ('games/shared/game-app-boot.mjs', 'games/shared/game-runtime.mjs',
                          'games/shared/game-storage.mjs', 'js/browser-utils.mjs', 'js/copy-feedback.mjs'),
@@ -72,6 +74,8 @@ ASSETS = {
         'tools/kannmu-culling/app.mjs', 'tools/kannmu-culling/rank.mjs', 'tools/shared/marquee-selection.mjs',
         TOOL_CSV_EXPORT, 'tools/shared/file-intake.mjs', 'tools/shared/sha256.mjs'),
     'livecrop_js': ('tools/livecrop/app.mjs', 'tools/shared/file-intake.mjs', 'tools/shared/sha256.mjs'),
+    'flight_planner_css': 'tools/flight-planner/flight-planner.css',
+    'flight_planner_js': tuple(f'tools/flight-planner/{name}.mjs' for name in ('flight-planner', 'planner', 'globe', 'globe-labels')),
     'camera_prices_css': 'tools/camera-prices/style.css',
     'camera_prices_js': ('tools/camera-prices/app.js', 'tools/shared/copy-feedback.mjs', TOOL_CSV_EXPORT, FETCH_JSON),
     'reading_friction_css': 'tools/reading-friction/style.css',
@@ -86,7 +90,7 @@ ASSETS = {
     'post_contents_css': 'assets/space/css/post-contents.css',
     # The import map, localized DOM and stylesheet must switch together on a deploy.
     'wfc_spatial_runtime': (
-        '../src/layouts/Gym.astro', '../src/render/module-fingerprints.js', '../src/components/gym/English.astro', '../src/components/gym/Chinese.astro', '../src/components/gym/Runner.astro',
+        '../src/layouts/Gym.astro', '../src/render/module-fingerprints.js', '../src/components/gym/Studio.astro', '../src/components/gym/Runner.astro',
         'js/browser-utils.mjs',
         *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'gyms/wfc-spatial').rglob('*'), key=lambda p: p.as_posix())
           if p.suffix in {'.js', '.mjs', '.html', '.css'} and p.is_file()),

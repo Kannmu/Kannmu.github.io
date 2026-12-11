@@ -1,6 +1,4 @@
-export const siteMount=/\/gyms\/wfc-spatial\/$/.test(new URL('../',import.meta.url).pathname);
-if(siteMount){for(const link of document.querySelectorAll('head [data-site-href]'))link.href=link.dataset.siteHref;}
-else document.documentElement.dataset.standalone='';
+export const siteMount = /\/gyms\/wfc-spatial\/$/.test(new URL('../', import.meta.url).pathname);
 export const $ = id => document.getElementById(id);
 export const zh = document.documentElement.lang.startsWith('zh');
 export const t = (en, cn) => zh ? cn : en;
@@ -13,7 +11,6 @@ export function localize() {
  for(const cell of document.querySelectorAll('[data-text]')) cell.textContent=msg(cell.dataset.text);
  for(const cell of document.querySelectorAll('[data-label]')) cell.setAttribute('aria-label',msg(cell.dataset.label));
  for(const op of $('sensor').options) if(op.value!=='rgb') op.textContent=msg(op.value);
- if(zh) { $('language').textContent='EN'; $('language').lang=$('language').hreflang='en'; $('language').href='./'; $('all-gyms').href='../../zh/gyms/'; }
- if(!siteMount)$('all-gyms').hidden=true;
- const langURL=new URL($('language').href); langURL.search=location.search; langURL.searchParams.delete('lang'); $('language').href=langURL.href;
+ const language=$('language');
+ if(language){const langURL=new URL(language.href);langURL.search=location.search;langURL.searchParams.delete('lang');language.href=langURL.href;}
 }

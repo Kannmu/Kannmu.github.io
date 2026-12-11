@@ -347,6 +347,8 @@ def tool_style_layers(browser, base):
 def flight_planner_assets(browser, base):
     root = '/tools/flight-planner/'
     atlas = root + 'earth.webp'
+    globe = root + 'globe.mjs'
+    three = '/assets/vendor/three/three.module.js'
     sprite = '/tools/shared/icons.svg'
     for suffix, width, fallback in (('', 1280, False), ('zh/', 390, False), ('zh/', 390, True)):
         context = browser.new_context(viewport={'width': width, 'height': 850}, service_workers='block')
@@ -362,14 +364,36 @@ def flight_planner_assets(browser, base):
         expect(poster).to_have_attribute('alt', '')
         expect(poster).to_have_attribute('fetchpriority', 'high')
         assert poster.evaluate('image => image.complete && image.naturalWidth === 2048')
-        expect(page.locator('[data-fp-form] button[type="submit"]')).to_be_enabled()
+        submit = page.locator('[data-fp-form] button[type="submit"]')
+        expect(submit).to_be_enabled()
+        map_button = page.locator('[data-fp-load-map]')
+        if width < 761:
+            expect(map_button).to_be_visible()
+            expect(poster).to_be_visible()
+            expect(page.locator('[data-fp-stage] canvas')).to_have_count(0)
+            result = page.locator('.fp-route-row a').first
+            expect(result).to_have_attribute('href', re.compile(r'adultsv2=1'))
+            page.locator('[data-fp-form] select[name="adults"]').select_option('2')
+            expect(page.locator('[data-fp-stale]')).to_be_visible()
+            expect(result).to_have_attribute('href', re.compile(r'adultsv2=1'))
+            submit.click()
+            expect(page.locator('[data-fp-stale]')).to_be_hidden()
+            expect(result).to_have_attribute('href', re.compile(r'adultsv2=2'))
+            assert globe not in requests and three not in requests, requests
+            map_button.press('Enter')
         if fallback:
+            expect(map_button).to_be_hidden()
+            expect(page.locator('[data-fp-map-status]')).to_be_focused()
             expect(page.locator('[data-fp-map-status]')).not_to_be_empty()
             expect(poster).to_be_visible()
+            expect(submit).to_be_enabled()
+            assert three not in requests, requests
         else:
             expect(page.locator('[data-fp-zoom="1"]')).to_be_visible()
             expect(page.locator('[data-fp-stage] canvas')).to_be_visible()
             expect(poster).to_be_hidden()
+            assert three in requests, requests
+        assert requests.count(globe) == 1, requests
         icon = page.locator('.fp-route-row svg use').first
         expect(icon).to_have_attribute('href', page.locator('[data-flight-planner]').get_attribute('data-icon-url') + '#plane')
         # The atlas is fetched once; each independent SVG fragment reference may

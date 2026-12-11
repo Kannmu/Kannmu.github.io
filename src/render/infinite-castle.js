@@ -10,7 +10,7 @@ export default function renderInfiniteCastleHtml({ page, site } = {}) {
     games_path = '/zh/games/';
   }
   guide_path = String(page.url ?? '') + 'guide/';
-  output += `<main id="castle" data-session="title" data-mode="walk" data-touch="false" data-locked="false" aria-label="${escapeHtml(page.title)}">
+  output += `<main id="castle" tabindex="-1" data-session="title" data-mode="walk" data-touch="false" data-locked="false" aria-label="${escapeHtml(page.title)}">
   <div id="scene">
     <canvas id="city" tabindex="-1" aria-label="${escapeHtml(t?.canvas)}">${escapeHtml(t?.canvas)}</canvas>
   </div>

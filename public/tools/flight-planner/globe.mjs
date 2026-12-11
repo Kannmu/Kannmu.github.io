@@ -203,7 +203,7 @@ function removeMesh(mesh) {
   mesh.material.dispose();
 }
 
-export async function createGlobe(stage, { airports, onPick, describe, describeAirport, avoid = [], signal, image }) {
+export async function createGlobe(stage, { airports, onPick, describe, describeAirport, avoid = [], signal, image, onAvailability }) {
   // When the page already loaded the poster, upload that same image to WebGL.
   const texture = image ? new THREE.Texture(image)
     : await new THREE.TextureLoader().loadAsync(new URL('./earth.webp', import.meta.url).href);
@@ -614,12 +614,15 @@ export async function createGlobe(stage, { airports, onPick, describe, describeA
     drag = null;
     hover = null;
     if (pointerId != null && stage.hasPointerCapture(pointerId)) stage.releasePointerCapture(pointerId);
+    onAvailability?.(false);
   }
 
   function restoreContext() {
     contextLost = false;
     canvas.style.visibility = '';
     stage.style.touchAction = 'none';
+    stage.style.cursor = 'grab';
+    onAvailability?.(true);
     // Renderer resources are re-created by Three; force the drawing buffer size to be reapplied.
     pixelRatio = 0;
     requestDraw();

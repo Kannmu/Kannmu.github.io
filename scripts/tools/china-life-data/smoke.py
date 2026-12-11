@@ -15,10 +15,10 @@ from contextlib import contextmanager
 from datetime import date, datetime, time, timedelta, timezone
 from functools import partial
 from html.parser import HTMLParser
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import json
 import re
+import runpy
 from threading import Thread
 from urllib.parse import unquote, urljoin, urlsplit
 from xml.etree import ElementTree
@@ -38,31 +38,21 @@ TOOLS = {
 LANGS = {"en": "", "zh-CN": "zh/"}
 DIRECTORIES = {"en": ORIGIN + "/tools/", "zh-CN": ORIGIN + "/zh/tools/"}
 PROFILES = [(1280, 900, "light"), (390, 844, "dark"), (320, 720, "light")]
+OVERVIEW_TOOLS = {"china-trip-weather", "china-photo-light", "rmb-trip-fx"}
 
 
-class Handler(SimpleHTTPRequestHandler):
-    protocol_version = "HTTP/1.1"
-    extensions_map = {
-        **SimpleHTTPRequestHandler.extensions_map,
-        ".mjs": "text/javascript",
-        ".json": "application/json",
-        ".txt": "text/plain; charset=utf-8",
-        ".svg": "image/svg+xml",
-    }
+PREVIEW = runpy.run_path(str(Path(__file__).resolve().parents[2] / "site/preview/serve-site.py"))
 
+
+class Handler(PREVIEW["SiteHandler"]):
     def log_message(self, *_):
         pass
-
-
-class SiteServer(ThreadingHTTPServer):
-    # Without JS, Chrome eagerly requests every gallery thumbnail.
-    request_queue_size = 64
 
 
 @contextmanager
 def serve(site):
     handler = partial(Handler, directory=str(site))
-    with SiteServer(("127.0.0.1", 0), handler) as server:
+    with PREVIEW["SiteServer"](("127.0.0.1", 0), handler) as server:
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
@@ -178,6 +168,8 @@ def discovery(api, base, tool, snapshot, index):
     pages = pages_for(tool)
     en, zh = pages.values()
     resources = {"data": en + "data.json", "context": en + "llms.txt"}
+    if tool in OVERVIEW_TOOLS:
+        resources["overview"] = en + "summary.json"
     entries = [item for item in catalog if item["id"] == tool]
     assert len(entries) == 1, f"Expected one catalog entry; got {len(entries)}"
     entry = entries[0]
@@ -210,6 +202,10 @@ def page_for(browser, base, lang, profile, *, javascript=True):
     issues = set()
 
     def block_external(route):
+        url = urlsplit(route.request.url)
+        if url.scheme == "https" and url.netloc == "pagead2.googlesyndication.com" and url.path == "/pagead/js/adsbygoogle.js":
+            route.fulfill(content_type="text/javascript", body="")
+            return
         issues.add(f"Blocked external request: {route.request.url}")
         route.abort()
 
@@ -218,7 +214,8 @@ def page_for(browser, base, lang, profile, *, javascript=True):
     page.on("pageerror", lambda error: issues.add(f"Uncaught JS: {error}"))
     page.on("console", lambda msg: issues.add(f"Console: {msg.text}") if msg.type == "error" else None)
     page.on("response", lambda res: issues.add(f"HTTP {res.status}: {res.url}") if res.status >= 400 else None)
-    page.on("requestfailed", lambda req: issues.add(f"Request failed: {req.url} ({req.failure})"))
+    page.on("requestfailed", lambda req: issues.add(f"Request failed: {req.url} ({req.failure})")
+            if req.failure != "net::ERR_ABORTED" else None)
     try:
         yield page
     except (AssertionError, Error, ValueError, TypeError, KeyError) as error:
@@ -274,8 +271,12 @@ def static_page(browser, api, base, tool, lang, snapshot, index, checked_assets)
             "nodes => nodes.map(node => [node.hreflang, node.getAttribute('href')])"
         )
         assert len(alternates) == 3 and dict(alternates) == {**pages, "x-default": english}, alternates
-        for mime, url in (("text/plain", llms_url), ("application/json", json_url)):
-            assert values(page, f'head link[rel=alternate][type="{mime}"]', "href") == [url], f"Missing alternate: {url}"
+        expected_json = {json_url}
+        if tool in OVERVIEW_TOOLS:
+            expected_json.add(english + "summary.json")
+        for mime, expected_urls in (("text/plain", {llms_url}), ("application/json", expected_json)):
+            actual = values(page, f'head link[rel=alternate][type="{mime}"]', "href")
+            assert len(actual) == len(expected_urls) and set(actual) == expected_urls, (mime, actual, expected_urls)
         assert values(page, "meta[name=google-adsense-account]", "content") == [PUBLISHER], "AdSense publisher not recognized"
         expect(page.locator('ins.adsbygoogle, [data-ad-slot]')).to_have_count(0)
         anchors = links(page, "a[href]", canonical)
@@ -292,6 +293,7 @@ def static_page(browser, api, base, tool, lang, snapshot, index, checked_assets)
                 checked_assets.add(url)
         sources = {source["url"] for source in snapshot["sources"]}
         assert sources <= links(page, ".life-sources a[href]", canonical), "Static source links do not match the snapshot"
+        page.locator(".life-sources > summary").click()
         expect(page.locator(f'.life-sources time[datetime="{snapshot["as_of"]}"]')).to_be_visible()
         structured = [item for text in page.locator('script[type="application/ld+json"]').all_text_contents()
                       for item in datasets(json.loads(text))]
@@ -308,8 +310,9 @@ def static_page(browser, api, base, tool, lang, snapshot, index, checked_assets)
         assets = links(page, 'head link[rel="stylesheet"], head link[rel="icon"], svg use[href]', canonical)
         assets.update(urljoin(canonical, src) for src in values(page, "script[src]", "src") if src)
         for url in assets - checked_assets:
-            fetch(api, base, url, head=True)
-            checked_assets.add(url)
+            if same_origin(url, ORIGIN):
+                fetch(api, base, url, head=True)
+                checked_assets.add(url)
         STATIC[tool](page, snapshot, lang)
 
 
@@ -517,8 +520,13 @@ def fx_result(page, snapshot, code, amount, mode, days):
         assert text.endswith(output) and len(amounts) == len(expected), text
         assert all(abs(found - wanted) <= 0.00500001 for found, wanted in zip(amounts, expected)), (text, expected)
     window_info = snapshot["windows"][days]
+    date_range = page.evaluate("""([start, end]) => {
+        const format = new Intl.DateTimeFormat(document.documentElement.lang, {dateStyle: 'medium', timeZone: 'UTC'});
+        const first = new Date(start), last = new Date(end);
+        return format.formatRange?.(first, last) ?? `${format.format(first)} – ${format.format(last)}`;
+    }""", [window_info["start"], window_info["end"]])
     summary = visible_text(page, "#fx-window")
-    assert all(str(window_info[field]) in summary for field in ("start", "end", "observation_count")), summary
+    assert summary.startswith(date_range) and str(window_info["observation_count"]) in summary[len(date_range):], summary
 
 
 def fx_default(page, snapshot, _lang):

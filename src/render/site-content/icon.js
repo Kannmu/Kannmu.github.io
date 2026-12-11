@@ -39,6 +39,15 @@ export default function renderSiteContentIconHtml({} = {}, props = {}) {
     case 'github':
       output += `<path d="M9 20c-4.3 1.4-4.3-2.5-6-3m12 5v-3.8c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6A4.6 4.6 0 0 0 18.8 7a4.3 4.3 0 0 0-.1-3.4S17.6 3.3 15 4.9a12.6 12.6 0 0 0-6 0C6.4 3.3 5.3 3.6 5.3 3.6A4.3 4.3 0 0 0 5.2 7 4.6 4.6 0 0 0 4 10.2c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.3-.5 2V22"/>`;
       break;
+    case 'researchgate':
+      output += `<rect x="2.5" y="2.5" width="19" height="19" rx="4"/><path d="M6 17V7h2.5a2.5 2.5 0 0 1 0 5H6m2 0 3 5m7-6h-3a1.5 1.5 0 0 0-1.5 1.5V16a1.5 1.5 0 0 0 1.5 1.5H18v-4h-1.5" stroke-width="1.5"/>`;
+      break;
+    case 'linkedin':
+      output += `<rect x="2.5" y="2.5" width="19" height="19" rx="4"/><path d="M7 10v7m0-10h.01M11 17v-7m0 2.5a3 3 0 0 1 6 0V17"/>`;
+      break;
+    case 'zhihu':
+      output += `<path d="m4 3-2 6m1-3h9M2 12h10M7 6v6q0 5-5 9m5-7 4 4m3-12h7v12h-3.5L15 20v-2h-1z" stroke-width="1.5"/>`;
+      break;
     case 'external-link':
       output += `<path d="M14 4h6v6m-1-5-9 9"/><path d="M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/>`;
   }

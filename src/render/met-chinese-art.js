@@ -64,6 +64,8 @@ ${renderToolGuideHtml({
   <div class="met-grid" data-met-gallery>
     `;
   const items3 = entriesOf(snapshot?.objects);
+  const periods = new Map((snapshot?.periods ?? []).map(entry => [entry.id, entry]));
+  const materials = new Map((snapshot?.materials ?? []).map(entry => [entry.id, entry]));
   for (const [index3, item] of items3.entries()) {
     const loop3 = {
       index0: index3,
@@ -71,8 +73,8 @@ ${renderToolGuideHtml({
       first: index3 === 0,
       last: index3 === items3.length - 1,
     };
-    period = (snapshot?.periods ?? []).filter((item) => item?.id === item?.period_id)?.[0];
-    material = (snapshot?.materials ?? []).filter((item) => item?.id === item?.material_id)?.[0];
+    period = periods.get(item.period_id);
+    material = materials.get(item.material_id);
     item_title = item?.title;
     item_date = item?.object_date;
     item_medium = item?.medium;

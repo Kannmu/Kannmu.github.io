@@ -114,15 +114,19 @@ class CacheHandler(SimpleHTTPRequestHandler):
         self.server.hits.append((phase, self.path))
         if phase == 'old' and path.startswith(GYM):
             self.directory = self.server.old_site
-        if phase == 'unmapped' and path in self.server.unversioned:
-            body = self.server.unversioned[path]
-            self.send_response(200)
-            self.send_header('Content-Type', 'text/html; charset=utf-8')
-            self.send_header('Content-Length', str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-        else:
-            super().do_GET()
+        try:
+            if phase == 'unmapped' and path in self.server.unversioned:
+                body = self.server.unversioned[path]
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/html; charset=utf-8')
+                self.send_header('Content-Length', str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            else:
+                super().do_GET()
+        except ConnectionError:
+            # Browsers can cancel in-flight requests while switching cached releases.
+            pass
 
     def end_headers(self):
         self.send_header('Cache-Control', CACHE_CONTROL if module_path(urlsplit(self.path).path) else 'no-store')
@@ -266,6 +270,7 @@ def exercise(browser, server, modules, version):
         page.wait_for_url(re.compile(re.escape(server.origin + ZH) + r'(?:\?|$)'))
         studio(page, 'zh-CN', 'return', 'relocalize')
         assert_modules(requests, modules, version, ZH)
+        assert GYM + 'index.html' not in server.origin_requests('published'), 'Chinese studio must not fetch the English document'
         expect(page.locator('.utilities #inspect-open')).to_be_visible()
         page.locator('#language').click()
         page.wait_for_function("document.documentElement.lang === 'en' && window.WFCSpatialGym?.exportTrace().config.task === 'relocalize'")
