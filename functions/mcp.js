@@ -1,4 +1,8 @@
-const PROTOCOLS = ['2025-11-25', '2025-06-18'];
+const CURRENT_PROTOCOL = '2026-07-28';
+const LEGACY_PROTOCOLS = ['2025-11-25', '2025-06-18'];
+const PROTOCOLS = [CURRENT_PROTOCOL, ...LEGACY_PROTOCOLS];
+const VERSION_META = 'io.modelcontextprotocol/protocolVersion';
+const CAPABILITIES_META = 'io.modelcontextprotocol/clientCapabilities';
 const SITE = 'https://kannmu.com';
 const ORIGINS = new Set([SITE, 'https://kannmu-github-io.pages.dev']);
 const CATALOG = '/tools/catalog.json';
@@ -14,6 +18,9 @@ const SERVER_INFO = {
   websiteUrl: SITE,
 };
 const CAPABILITIES = { tools: { listChanged: false } };
+const SERVER_META = { 'io.modelcontextprotocol/serverInfo': SERVER_INFO };
+const DISCOVERY_CACHE = { ttlMs: 300_000, cacheScope: 'public' };
+const SUBJECT_FIELDS = new Map([['tools/call', 'name'], ['prompts/get', 'name'], ['resources/read', 'uri']]);
 const TOOL = {
   name: 'search_public_tools',
   title: 'Search public tools',
@@ -44,8 +51,20 @@ function rpc(id, payload, status = 200) {
   return Response.json({ jsonrpc: '2.0', id, ...payload }, { status, headers: HEADERS });
 }
 
-function error(id, code, message, status = 200) {
-  return rpc(id, { error: { code, message } }, status);
+function error(id, code, message, status = 200, data) {
+  return rpc(id, { error: { code, message, ...(data && { data }) } }, status);
+}
+
+function matchingSubject(header, subject) {
+  if (header === null || typeof subject !== 'string') return false;
+  const encoded = /^=\?base64\?(.+)\?=$/.exec(header);
+  if (!encoded) return header === subject;
+  try {
+    const bytes = Uint8Array.from(atob(encoded[1]), letter => letter.charCodeAt(0));
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes) === subject;
+  } catch {
+    return false;
+  }
 }
 
 function acceptsJson(header) {
@@ -91,7 +110,7 @@ function validArguments(args) {
 
 async function searchCatalog({ request, env }, { query = '', language = 'en', limit = 10, offset = 0 }) {
   // Only the Pages asset binding is called. No input is used as a path or forwarded as a header.
-  const asset = await env.ASSETS.fetch(new Request(new URL(CATALOG, request.url), { redirect: 'error' }));
+  const asset = await env.ASSETS.fetch(new Request(new URL(CATALOG, request.url), { redirect: 'manual' }));
   if (!asset.ok) throw new Error('Catalog unavailable');
   const { groups, tools } = await asset.json();
   const tokens = normalize(query).split(/\s+/u).filter(Boolean);
@@ -130,7 +149,6 @@ export async function onRequest(context) {
   if (!acceptsJson(request.headers.get('Accept'))) return empty(406);
 
   const version = request.headers.get('MCP-Protocol-Version');
-  if (version !== null && !PROTOCOLS.includes(version)) return error(null, -32600, 'Unsupported MCP-Protocol-Version', 400);
   const length = request.headers.get('Content-Length');
   if (length !== null && !/^\d+$/.test(length)) return empty(400);
   if (length !== null && Number(length) > MAX_BODY_BYTES) return empty(413);
@@ -144,38 +162,60 @@ export async function onRequest(context) {
     return error(null, -32600, 'Invalid Request', 400);
   }
   const { id, method, params = {} } = message;
-  if (id === undefined) return object(params) ? empty(202) : empty(400);
-  if (!object(params)) return error(id, -32602, 'Invalid params');
+  if (version !== null && !PROTOCOLS.includes(version)) {
+    return error(id ?? null, -32022, 'Unsupported protocol version', 400, { supported: PROTOCOLS, requested: version });
+  }
 
+  const meta = params?._meta;
+  const modern = version === CURRENT_PROTOCOL || meta?.[VERSION_META] === CURRENT_PROTOCOL;
+  if (!object(params)) return error(id ?? null, -32602, 'Invalid params', modern || id === undefined ? 400 : 200);
+  if (modern) {
+    if (!object(meta) || typeof meta[VERSION_META] !== 'string' || !object(meta[CAPABILITIES_META])) {
+      return error(id ?? null, -32602, 'Missing or invalid protocol metadata', 400);
+    }
+    const subject = SUBJECT_FIELDS.get(method);
+    if (version !== meta[VERSION_META] || request.headers.get('Mcp-Method') !== method
+        || (subject && !matchingSubject(request.headers.get('Mcp-Name'), params[subject]))) {
+      return error(id ?? null, -32020, 'MCP headers do not match the request', 400);
+    }
+  }
+  if (id === undefined) return empty(202);
+
+  const success = (result, metadata = {}) => rpc(id, {
+    result: modern ? { ...result, ...metadata, resultType: 'complete', _meta: SERVER_META } : result,
+  });
   switch (method) {
     case 'initialize':
+      if (modern) break;
       if (typeof params.protocolVersion !== 'string' || !params.protocolVersion
           || !object(params.capabilities) || !object(params.clientInfo)
           || typeof params.clientInfo.name !== 'string' || typeof params.clientInfo.version !== 'string') {
         return error(id, -32602, 'Invalid initialize params');
       }
-      return rpc(id, { result: {
-        protocolVersion: PROTOCOLS.includes(params.protocolVersion) ? params.protocolVersion : PROTOCOLS[0],
+      return success({
+        protocolVersion: LEGACY_PROTOCOLS.includes(params.protocolVersion) ? params.protocolVersion : LEGACY_PROTOCOLS[0],
         capabilities: CAPABILITIES,
         serverInfo: SERVER_INFO,
-      } });
+      });
+    case 'server/discover':
+      if (modern) return success({ supportedVersions: PROTOCOLS, capabilities: CAPABILITIES }, DISCOVERY_CACHE);
+      break;
     case 'ping':
-      return rpc(id, { result: {} });
+      return success({});
     case 'tools/list':
       if (params.cursor !== undefined) return error(id, -32602, 'Unknown tools cursor');
-      return rpc(id, { result: { tools: [TOOL] } });
+      return success({ tools: [TOOL] }, DISCOVERY_CACHE);
     case 'tools/call': {
       if (params.name !== TOOL.name) return error(id, -32602, 'Unknown tool');
       const args = params.arguments === undefined ? {} : params.arguments;
       if (!validArguments(args)) return error(id, -32602, 'Invalid tool arguments');
       try {
         const structuredContent = await searchCatalog(context, args);
-        return rpc(id, { result: { content: [{ type: 'text', text: JSON.stringify(structuredContent) }], structuredContent } });
+        return success({ content: [{ type: 'text', text: JSON.stringify(structuredContent) }], structuredContent });
       } catch {
-        return rpc(id, { result: { isError: true, content: [{ type: 'text', text: 'The public tool catalog is unavailable.' }] } });
+        return success({ isError: true, content: [{ type: 'text', text: 'The public tool catalog is unavailable.' }] });
       }
     }
-    default:
-      return error(id, -32601, 'Method not found');
   }
+  return error(id, -32601, 'Method not found', modern ? 404 : 200);
 }

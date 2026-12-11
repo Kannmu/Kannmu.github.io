@@ -1,4 +1,5 @@
 const MARKDOWN_MEDIA_TYPE = 'text/markdown';
+const OFFLINE_MEDIA_TYPE = 'application/vnd.kannmu.offline-html';
 const MARKDOWN_TOKEN_DIVISOR = 4;
 const CONTENT_SIGNAL = 'ai-train=yes, search=yes, ai-input=yes';
 const DISCOVERY_LINK = '</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", </developers/openapi.json>; rel="service-desc"; type="application/json", </developers/>; rel="service-doc", </llms.txt>; rel="describedby"; type="text/plain"';
@@ -204,22 +205,26 @@ export async function onRequest(context) {
   // Never negotiate a Markdown document for browser navigation, even if an
   // extension added Markdown to Accept. Other response types pass through.
   const navigation = context.request.headers.get('Sec-Fetch-Mode') === 'navigate';
-  if (navigation || response.status !== 200 || !acceptsMarkdown(context.request.headers.get('Accept'))) {
+  const accept = context.request.headers.get('Accept');
+  const offline = accept === OFFLINE_MEDIA_TYPE;
+  if (navigation || response.status !== 200 || (!offline && !acceptsMarkdown(accept))) {
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   }
 
-  const markdown = htmlToMarkdown(await response.text(), context.request.url);
-  headers.set('Content-Type', 'text/markdown; charset=utf-8');
-  // CDN and browser caches must never reuse the Markdown representation for HTML.
+  // The worker caches the unmodified document, then restores its HTML type on replay.
+  const body = offline ? response.body : htmlToMarkdown(await response.text(), context.request.url);
+  headers.set('Content-Type', offline ? OFFLINE_MEDIA_TYPE : 'text/markdown; charset=utf-8');
+  // Keep alternate representations out of the shared and browser HTTP caches.
   headers.set('Cache-Control', 'private, no-store');
   headers.set('CDN-Cache-Control', 'no-store');
   headers.set('Cloudflare-CDN-Cache-Control', 'no-store');
-  headers.set('X-Markdown-Tokens', String(Math.ceil(new TextEncoder().encode(markdown).byteLength / MARKDOWN_TOKEN_DIVISOR)));
+  if (offline) headers.set('X-Content-Type-Options', 'nosniff');
+  else headers.set('X-Markdown-Tokens', String(Math.ceil(new TextEncoder().encode(body).byteLength / MARKDOWN_TOKEN_DIVISOR)));
   headers.delete('Content-Length');
   headers.delete('Content-Encoding');
   headers.delete('ETag');
   headers.delete('Content-Digest');
-  return new Response(markdown, { status: response.status, statusText: response.statusText, headers });
+  return new Response(body, { status: response.status, statusText: response.statusText, headers });
 }
 
 export { acceptsMarkdown, htmlToMarkdown };

@@ -37,6 +37,27 @@ test('text/markdown negotiation returns Markdown with token metadata and Vary', 
   assert.match(await response.text(), /^# Public tools/m);
 });
 
+test('only an explicit offline fetch can get the unchanged HTML as a non-HTML response', async () => {
+  const format = 'application/vnd.kannmu.offline-html';
+  const archive = await onRequest(context(format, new Response(html, {
+    headers: { 'Content-Type': 'text/html', ETag: 'online', 'Cache-Control': 'public' },
+  }), 'same-origin'));
+  assert.equal(archive.headers.get('Content-Type'), format);
+  assert.equal(archive.headers.get('Cache-Control'), 'private, no-store');
+  assert.equal(archive.headers.get('X-Content-Type-Options'), 'nosniff');
+  assert.equal(archive.headers.get('Vary'), 'accept, sec-fetch-mode');
+  assert.equal(archive.headers.get('ETag'), null);
+  assert.equal(await archive.text(), html);
+  const browsing = await onRequest(context(format, undefined, 'navigate'));
+  assert.equal(browsing.headers.get('Content-Type'), 'text/html; charset=utf-8');
+  assert.equal(await browsing.text(), html);
+  const missing = await onRequest(context(format, new Response('Missing', {
+    status: 404, headers: { 'Content-Type': 'text/html' },
+  })));
+  assert.equal(missing.status, 404);
+  assert.equal(missing.headers.get('Content-Type'), 'text/html');
+});
+
 test('Markdown links and images are resolved against the requested page', async () => {
   const response = await onRequest(context('text/markdown', new Response(`
     <main><p><a href="#jump">Read</a> <a href="guide/">Guide</a>
