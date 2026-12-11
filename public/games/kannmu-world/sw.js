@@ -1,50 +1,83 @@
 // The build substitutes a content fingerprint and the complete generated bundle list.
-// A failed update must leave the last fully installed world usable offline.
-const PREFIX='kannmu-world-', CACHE=PREFIX+'828d1fba8e3d30';
-const ASSETS=["assets/audio.worklet-CHD2WwOi.js","assets/first-light-worker-C3ZSok5z.js","assets/index-CgaPwMs9.js","assets/index-D6D7kqhu.css"];
-const routes=['./','./zh/'];
-const scope=self.registration.scope;
-self.addEventListener('install',event=>event.waitUntil((async()=>{
-  const cache=await caches.open(CACHE);
-  await cache.addAll([...routes,...ASSETS].map(p=>new Request(new URL(p,scope),{cache:'reload'})));
-  // The standalone bundle has no shell dependencies. On the site, warm only local
-  // script/stylesheet links (never ads, alternate languages on other hosts, etc.).
-  const chrome=new Set();
-  for(const path of routes){
-    const base=new URL(path,scope), page=await cache.match(base);
-    for(const [tag] of (await page.text()).matchAll(/<(?:script|link)\b[^>]*>/gi)){
-      if(!/^<script\b/i.test(tag)&&!(/\brel=["']stylesheet["']/i.test(tag)))continue;
-      const src=tag.match(/\b(?:src|href)=["']([^"']+)["']/i);if(!src)continue;
-      const url=new URL(src[1].replace(/&amp;/g,'&'),base);
-      if(url.origin===base.origin&&!url.pathname.startsWith(new URL('assets/',scope).pathname))chrome.add(url.href);
+// A failed update leaves the last fully installed world usable offline.
+const PREFIX = 'kannmu-world-';
+const CACHE = PREFIX + '86f1e35a4c8632';
+const ASSETS = ["assets/audio.worklet-CHD2WwOi.js","assets/first-light-worker-C3ZSok5z.js","assets/index-CHh9hHzf.js","assets/index-D6D7kqhu.css"];
+const SITE = true;
+if (SITE) importScripts('/js/offline-document.js');
+
+const scope = self.registration.scope;
+const absolute = (path) => new URL(path, scope).href;
+const pages = new Set(['./', './zh/'].map(absolute));
+const reload = (url) => new Request(url, { cache: 'reload' });
+const matchPage = (cache, url) => SITE ? offlineDocument.match(cache, url) : cache.match(url);
+
+self.addEventListener('install', event => event.waitUntil((async () => {
+  const cache = await caches.open(CACHE);
+  try {
+    const requests = [...pages].map(url => SITE ? offlineDocument.request(url) : reload(url));
+    await cache.addAll([...requests, ...ASSETS.map(path => reload(absolute(path)))]);
+    if (SITE) {
+      const chrome = new Set([
+        '/js/ui-sound.mjs', '/js/tactile-voices.mjs', '/js/article-search.mjs',
+        '/js/catalog-search.mjs', '/js/webmcp.mjs', '/tools/shared/dialog-events.mjs',
+        '/js/fetch-json.mjs', '/search.json',
+      ].map(absolute));
+      for (const base of pages) {
+        const page = await matchPage(cache, base);
+        for (const [tag] of (await page.text()).matchAll(/<(?:script|link)\b[^>]*>/gi)) {
+          if (!/^<script\b/i.test(tag) && !/\brel=["'](?:stylesheet|icon|apple-touch-icon|manifest)["']/i.test(tag)) continue;
+          const reference = tag.match(/\b(?:src|href)=["']([^"']+)["']/i)?.[1];
+          if (!reference) continue;
+          const url = new URL(reference.replace(/&amp;/g, '&'), base);
+          if (url.origin === self.location.origin && !url.href.startsWith(absolute('assets/'))) chrome.add(url.href);
+        }
+      }
+      await Promise.all([...chrome].map(url => cache.add(reload(url)).catch(() => {})));
     }
+  } catch (error) {
+    await caches.delete(CACHE);
+    throw error;
   }
-  await Promise.all([...chrome].map(url=>cache.add(url).catch(()=>{})));
   await self.skipWaiting();
 })()));
-self.addEventListener('activate',event=>event.waitUntil((async()=>{
-  for(const key of await caches.keys())if(key.startsWith(PREFIX)&&key!==CACHE)await caches.delete(key);
+
+self.addEventListener('activate', event => event.waitUntil((async () => {
+  for (const key of await caches.keys()) {
+    if (key.startsWith(PREFIX) && key !== CACHE) await caches.delete(key);
+  }
   await self.clients.claim();
 })()));
-self.addEventListener('fetch',event=>{
-  const req=event.request,url=new URL(req.url);if(req.method!=='GET'||url.origin!==self.location.origin)return;
-  const navigate=req.mode==='navigate';
-  if(navigate&&!url.href.startsWith(scope))return;
-  event.respondWith((async()=>{
-    let cache,hit;
-    try{
-      cache=await caches.open(CACHE);
-      if(navigate){url.search='';url.pathname=url.pathname.replace(/\/index\.html$/,'/');}
-      hit=await cache.match(navigate?url:req);
-    }catch{/* No cache storage in some private profiles. */}
-    if(hit&&!navigate)return hit;
-    try{
-      const res=await fetch(req);
-      if(res.ok&&cache&&!/\b(private|no-store)\b/i.test(res.headers.get('Cache-Control')||'')&&
-          ((navigate&&res.headers.get('Content-Type')?.includes('text/html'))||(!navigate&&['script','style','audioworklet'].includes(req.destination)))){
-        const copy=res.clone();event.waitUntil(cache.put(navigate?url:req,copy).catch(()=>{}));
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin || request.headers.has('range') || request.headers.has('authorization')) return;
+  const navigate = request.mode === 'navigate';
+  if (navigate && !url.href.startsWith(scope)) return;
+  event.respondWith((async () => {
+    let cache, hit;
+    try {
+      cache = await caches.open(CACHE);
+      if (navigate) {
+        url.search = '';
+        url.pathname = url.pathname.replace(/\/index\.html$/, '/');
+        if (pages.has(url.href)) hit = await matchPage(cache, url.href);
+      } else {
+        hit = await cache.match(request);
       }
-      return res;
-    }catch(error){if(hit)return hit;throw error;}
+    } catch { /* Normal online navigation is still available if Cache Storage is disabled. */ }
+    if (hit && !navigate) return hit;
+    try {
+      const response = await fetch(request);
+      const resource = ['script', 'style', 'audioworklet'].includes(request.destination);
+      if (!navigate && resource && response.ok && cache && !/\b(private|no-store)\b/i.test(response.headers.get('Cache-Control') || '')) {
+        event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
+      }
+      return response;
+    } catch (error) {
+      if (hit) return hit;
+      throw error;
+    }
   })());
 });

@@ -1,10 +1,13 @@
 /* Registration starts after the page's first load, outside its rendering work. */
 (() => {
   if (!('serviceWorker' in navigator)) return;
+  const url = document.currentScript?.dataset.workerUrl || '/sw.js';
 
   function register() {
-    const update = () => navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
-      .catch(() => {});
+    const update = () => {
+      if (navigator.onLine === false) return;
+      return navigator.serviceWorker.register(url, { updateViaCache: 'none' }).catch(() => {});
+    };
     if ('requestIdleCallback' in window) window.requestIdleCallback(update, { timeout: 2000 });
     else window.setTimeout(update, 1000);
   }

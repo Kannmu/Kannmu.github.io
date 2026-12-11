@@ -23,7 +23,7 @@ ${
 ${
   site['service-worker']
     ? `
-<script src="/js/sw-registration.js" defer></script>
+<script data-cfasync="false" src="/js/sw-registration.js?v=${site.asset_versions?.sw_registration_js ?? ''}" defer></script>
 `
     : ''
 }

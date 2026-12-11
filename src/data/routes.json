@@ -2575,6 +2575,10 @@
     "sitemap": false,
     "view": "pages/tools/spatial-soundfield/samples/credits"
   },
+  "/tools/spatial-soundfield/sw.js": {
+    "layout": null,
+    "view": "pages/tools/spatial-soundfield/sw"
+  },
   "/tools/spatial-soundfield/zh/": {
     "image": {
       "path": "/img/share/toolbox.png",

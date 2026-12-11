@@ -1,8 +1,9 @@
-const FINGERPRINT = "f9717a1dad30d84c";
+const FINGERPRINT = "f60889d7493a1b76";
 const ASSETS = ["assets/index-Dof3LvMk.js","assets/index-DrgtB95D.css"];
 const SITE = true;
 const OPTIONAL = ["webmcp.mjs?h=4023629b9f61","../shared/webmcp.mjs"];
 const SHARED = ["/css/site.css","/css/site-chrome.css","/css/locale-control.css","/css/site-palette.css","/css/readability.css","/js/site-chrome.js","/js/site-sound.mjs","/js/ui-sound.mjs","/js/tactile-voices.mjs","/js/site-search.js","/js/site-prefetch.js","/js/site-webmcp.js","/js/webmcp.mjs","/js/article-search.mjs","/js/catalog-search.mjs","/js/fetch-json.mjs","/tools/shared/dialog-events.mjs","/tools/shared/icons.svg","/pwa/manifest.json","/favicon.ico","/img/favicon_K.ico","/search.json"];
+if (SITE) importScripts('/js/offline-document.js');
 const prefix = `tactile-field:${self.registration.scope}:`;
 const cacheName = prefix + FINGERPRINT;
 const scope = new URL(self.registration.scope);
@@ -15,12 +16,14 @@ if (SITE) {
 const assets = new Set([...ASSETS, 'llms.txt', 'info.json'].map(absolute));
 const sharedAssets = new Set(SHARED.map(absolute));
 const optionalAssets = new Set(SITE ? OPTIONAL.map(absolute) : []);
+const reload = url => new Request(url, { cache: 'reload' });
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     try {
       const cache = await caches.open(cacheName);
-      await cache.addAll([...new Set(pages.values()), ...assets, ...sharedAssets].map(url => new Request(url, { cache: 'reload' })));
+      const documentRequests = [...new Set(pages.values())].map(url => SITE ? offlineDocument.request(url) : reload(url));
+      await cache.addAll([...documentRequests, ...[...assets, ...sharedAssets].map(reload)]);
     } catch (error) {
       await caches.delete(cacheName);
       throw error;
@@ -41,7 +44,11 @@ self.addEventListener('fetch', event => {
   if (url.origin !== scope.origin) return;
   const page = request.mode === 'navigate' && pages.get(url.pathname);
   if (page) {
-    event.respondWith(fetch(request).catch(async () => (await (await caches.open(cacheName)).match(page)) || Response.error()));
+    event.respondWith(fetch(request).catch(async () => {
+      const cache = await caches.open(cacheName);
+      const stored = SITE ? await offlineDocument.match(cache, page) : await cache.match(page);
+      return stored || Response.error();
+    }));
   } else if (optionalAssets.has(url.href)) {
     event.respondWith((async () => {
       const cache = await caches.open(cacheName);

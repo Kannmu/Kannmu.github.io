@@ -28,6 +28,7 @@ ASSETS = {
     'site_chrome_css': 'css/site-chrome.css',
     'locale_control_css': 'css/locale-control.css',
     'site_js': 'js/site.js',
+    'sw_registration_js': 'js/sw-registration.js',
     'site_chrome_js': 'js/site-chrome.js',
     'site_search_js': 'js/site-search.js',
     'site_prefetch_js': 'js/site-prefetch.js',
@@ -52,7 +53,7 @@ ASSETS = {
                       *(p.lstrip('/') for p in STASH['modules'] + STASH['styles'] + [STASH['icons']])),
     'text_file_merger_runtime': (
         '../src/layouts/Tool.astro', '../src/render/site-locale.js', '../src/render/text-file-merger.js',
-        '../src/render/pages/tools/text-file-merger/sw.js', '../src/lib/tool-offline-worker.js',
+        '../src/render/pages/tools/text-file-merger/sw.js', '../src/lib/tool-offline-worker.js', 'js/offline-document.js',
         'tools/shared/document-text.mjs', 'tools/shared/document-word-output.mjs', 'js/browser-utils.mjs',
         *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'tools/text-file-merger').iterdir())
           if p.suffix in {'.mjs', '.css', '.webmanifest'}),

@@ -16,4 +16,4 @@ node --test scripts/games/kannmu-dial/kannmu-dial.test.mjs
 python -B scripts/games/kannmu-dial/kannmu-dial-smoke.py <构建目录>
 ```
 
-浏览器回归验证英中页面、站点语言入口、转盘键盘操作、设置和声音切换，以及 320–1280 像素宽度下无横向溢出。主流程与 PWA 离线恢复继续由构建站点的专门验收覆盖；不要将 Game 放回 Tool 目录或复用 Tool 清单。
+验收脚本接受构建目录或站点 URL。它会验证英中入口、320–1280 像素布局、键盘转动、自定义选项和权重、保存和分享。清空浏览器 HTTP 缓存后，脚本还会断网重开分享链接、切换语言并执行站内搜索。

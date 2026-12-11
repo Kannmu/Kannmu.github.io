@@ -13,6 +13,7 @@ def set_range(control, value):
 
 def editor_checks(browser, tool):
     context = browser.new_context(locale="en-US", viewport={"width": 1280, "height": 860})
+    context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
@@ -135,6 +136,7 @@ def real_sound_checks(browser, tool):
         return result;
       };
     })()""")
+    context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
     page = context.new_page()
     errors, voice_requests = [], set()
     page.on('pageerror', lambda exc: errors.append(str(exc)))
@@ -216,6 +218,7 @@ def main():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=args.channel)
         context = browser.new_context(locale="en-US")
+        context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
         # A visible orb alone is not evidence that the cached recording decoded.
         context.add_init_script("""(() => {
           window.decodedRecordings = [];
@@ -245,8 +248,11 @@ def main():
                                "(await (await caches.open(key)).keys()).map(req => req.url)))).flat()")
         assert any(url.endswith("loop-window-rain.opus") for url in stored), "Recording was not cached"
 
+        context.new_cdp_session(page).send('Network.clearBrowserCache')
+        offline_start = len(failed_requests)
         context.set_offline(True)
-        page.goto(tool + "zh/", wait_until="domcontentloaded")
+        response = page.goto(tool + "zh/", wait_until="load")
+        assert response.from_service_worker
         expect(page.get_by_role("heading", name="空间声场", exact=True)).to_be_visible()
         page.get_by_role("button", name="继续播放声场", exact=True).click()
         page.wait_for_function("window.decodedRecordings.some(duration => duration > 1)")
@@ -255,7 +261,11 @@ def main():
           const c = document.querySelector('#sf-live-map');
           return c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((a,i) => i % 4 === 3 && a > 15);
         }""")
+        credits = page.get_by_role('link', name='录音来源', exact=True)
+        credits.click()
+        expect(page.get_by_role('heading', name='Recording credits 录音来源')).to_be_visible()
         assert not errors, errors
+        assert not failed_requests[offline_start:], failed_requests[offline_start:]
         print("Recording stayed off the network before Play and decoded with audible track energy offline.")
         context.close()
         editor_checks(browser, tool)
