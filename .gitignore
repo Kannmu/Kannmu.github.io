@@ -74,3 +74,5 @@ __pycache__/
 /.astro/
 /dist/
 /baseline/
+
+*.env
