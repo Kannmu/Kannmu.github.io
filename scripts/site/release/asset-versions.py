@@ -50,6 +50,13 @@ ASSETS = {
     'tool_boot_js': 'tools/shared/boot.js',
     'stash_runtime': (STASH_MANIFEST, '../src/render/pages/tools/kannmu-stash/sw.js', '../src/lib/tool-offline-worker.js',
                       *(p.lstrip('/') for p in STASH['modules'] + STASH['styles'] + [STASH['icons']])),
+    'text_file_merger_runtime': (
+        '../src/layouts/Tool.astro', '../src/render/site-locale.js', '../src/render/text-file-merger.js',
+        '../src/render/pages/tools/text-file-merger/sw.js', '../src/lib/tool-offline-worker.js',
+        'tools/shared/document-text.mjs', 'tools/shared/document-word-output.mjs', 'js/browser-utils.mjs',
+        *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'tools/text-file-merger').iterdir())
+          if p.suffix in {'.mjs', '.css', '.webmanifest'}),
+    ),
     'game_app_boot_js': ('games/shared/game-app-boot.mjs', 'games/shared/game-runtime.mjs',
                          'games/shared/game-storage.mjs', 'js/browser-utils.mjs', 'js/copy-feedback.mjs'),
     'game_icons': 'games/shared/game-icons.svg',

@@ -1346,11 +1346,12 @@
     "source": [
       "src/layouts/Tool.astro",
       "src/render/tool-shell-assets.js",
+      "src/lib/tool-offline-worker.js",
       "src/render/tool-machine-head.js",
       "src/render/native-tool.js",
       "public/tools/shared/boot.js"
     ],
-    "usage": "新建工具复用 src/layouts/Tool.astro；原生 mount({ root, lang, … }) 只实现业务，工具样式和共享交互由外壳提供。原生离线构建可在 build.json 用 offlineShared 声明需要预缓存的共享模块文件名。",
+    "usage": "新建工具复用 src/layouts/Tool.astro；原生 mount({ root, lang, … }) 只实现业务，工具样式和共享交互由外壳提供。原生离线构建可在 build.json 用 offlineShared 声明要预缓存的共享模块文件名。自带离线控制的工具用 toolOfflineShellAssets(site) 获取共用外壳的预缓存清单。",
     "examples": [
       "scripts/tools/README.md"
     ],

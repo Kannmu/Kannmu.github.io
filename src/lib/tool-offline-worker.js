@@ -1,12 +1,11 @@
-// Cache a matching pair of documents and their complete tool runtime. Keep the
-// incumbent worker while an editor is open; its documents must not mix versions.
-export function renderToolOfflineWorker(site, assets) {
+export function toolOfflineShellAssets(site) {
   const versions = site.asset_versions;
   const versioned = (path, key) => `${path}?v=${versions[key]}`;
-  const shell = [
-    versioned('/tools/shared/boot.js', 'tool_boot_js'), versioned('/tools/shared/tool.css', 'tool_css'),
-    '../shared/runtime.js', '../shared/copy-feedback.mjs',
-    '../shared/tool-guide.css', '../shared/webmcp.mjs', '../shared/dialog-events.mjs',
+  return [
+    site.tool_icon_path,
+    versioned('/tools/shared/tool.css', 'tool_css'),
+    '/tools/shared/runtime.js', '/tools/shared/copy-feedback.mjs',
+    '/tools/shared/tool-guide.css', '/tools/shared/webmcp.mjs', '/tools/shared/dialog-events.mjs',
     '/js/browser-utils.mjs', '/js/copy-feedback.mjs', '/js/ui-sound.mjs', '/js/tactile-voices.mjs', '/js/webmcp.mjs',
     '/js/article-search.mjs', '/js/catalog-search.mjs',
     versioned('/js/fetch-json.mjs', 'fetch_json_js'),
@@ -15,7 +14,16 @@ export function renderToolOfflineWorker(site, assets) {
       .map(key => versioned(`/js/${key}.js`, `${key.replace('-', '_')}_js`)),
     ...['locale-control', 'site-chrome', 'site-palette', 'readability']
       .map(key => versioned(`/css/${key}.css`, `${key.replace('-', '_')}${key === 'site-palette' ? '' : '_css'}`)),
-    './manifest.webmanifest', './manifest.zh.webmanifest', '/favicon.ico', '/img/favicon_K.ico',
+    '/favicon.ico', '/img/favicon_K.ico',
+  ];
+}
+
+// Keep the incumbent worker while an editor is open so documents and modules stay in sync.
+export function renderToolOfflineWorker(site, assets) {
+  const shell = [
+    ...toolOfflineShellAssets(site),
+    `/tools/shared/boot.js?v=${site.asset_versions.tool_boot_js}`,
+    './manifest.webmanifest', './manifest.zh.webmanifest',
   ];
   return `const root = new URL('./', self.location.href);
 const prefix = \`kannmu-offline:\${root.pathname}:\`;

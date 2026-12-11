@@ -1,26 +1,18 @@
+import { toolOfflineShellAssets } from '../../../../lib/tool-offline-worker.js';
+
 export default function renderPagesToolsTextFileMergerSwJs({ site } = {}) {
-  return `// Bump VERSION when the merger shell or an unversioned dependency changes.
-const VERSION = 4;
-const BASE = new URL('./', self.location.href);
+  const assets = [
+    ...toolOfflineShellAssets(site),
+    './style.css', './app.mjs', './merge.mjs', './sort.mjs', './viewer.mjs', './offline.mjs',
+    './manifest.webmanifest', './icon-192.png', './icon-512.png',
+    '../shared/document-text.mjs', '../shared/document-word-output.mjs',
+  ];
+  return `const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = \`kannmu-text-file-merger:\${BASE.pathname}:\`;
 const PAGES = ['./', './zh/'].map((path) => new URL(path, BASE).href);
-const ASSETS = [
-  '../../js/site-sound.mjs?v=${site.asset_versions?.site_sound_js ?? ''}', '../../js/tactile-voices.mjs', '../../js/ui-sound.mjs',
-  './style.css', './app.mjs', './merge.mjs', './sort.mjs', './viewer.mjs', './offline.mjs',
-  './manifest.webmanifest', './icon-192.png', './icon-512.png',
-  '../shared/runtime.js', '../shared/document-text.mjs', '../shared/document-word-output.mjs', '../shared/webmcp.mjs',
-  '../shared/tool.css?v=${site.asset_versions?.tool_css ?? ''}',
-  '../shared/tool-header.css?v=${site.asset_versions?.tool_header_css ?? ''}', '../shared/tool-guide.css',
-  ${JSON.stringify(site.tool_icon_path ?? null) ?? ''},
-  '../../css/readability.css?v=${site.asset_versions?.readability_css ?? ''}',
-  '../../css/site-palette.css?v=${site.asset_versions?.site_palette ?? ''}',
-  '../../css/locale-control.css?v=${site.asset_versions?.locale_control_css ?? ''}',
-  '../../js/site-locale.js?v=${site.asset_versions?.site_locale_js ?? ''}',
-  '../../js/site-chrome.js?v=${site.asset_versions?.site_chrome_js ?? ''}',
-  '../../favicon.ico', '../../img/favicon_K.ico',
-].map((path) => new URL(path, BASE).href);
+const ASSETS = ${JSON.stringify(assets)}.map((path) => new URL(path, BASE).href);
 const fingerprints = ASSETS.map((url) => new URL(url).searchParams.get('v')).filter(Boolean);
-const CACHE = \`\${CACHE_PREFIX}\${VERSION}:\${fingerprints.join('.')}\`;
+const CACHE = \`\${CACHE_PREFIX}${site.asset_versions.text_file_merger_runtime}:\${fingerprints.join('.')}\`;
 const SHELL = [...PAGES, ...ASSETS];
 const pagePaths = new Set(PAGES);
 const assetURLs = new Set(ASSETS);

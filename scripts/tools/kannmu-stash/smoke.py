@@ -984,12 +984,17 @@ def check_offline(browser, base):
         expect(page.locator("[data-offline-ready]")).to_be_visible(timeout=20_000)
         page.wait_for_function("Boolean(navigator.serviceWorker.controller)")
         paste(page, "Offline workspace item", 1)
+        session.context.new_cdp_session(page).send("Network.clearBrowserCache")
         session.context.set_offline(True)
-        page.reload(wait_until="domcontentloaded")
+        privacy_icon = "document.querySelector('[data-kt-privacy-link] use')?.getBBox().width > 0"
+        response = page.reload(wait_until="domcontentloaded")
+        assert response and response.from_service_worker
         expect(cards(page, "text")).to_contain_text("Offline workspace item")
+        page.wait_for_function(privacy_icon)
         page.locator("#siteHeader [data-tool-language]").press("Enter")
         expect(page.locator("html")).to_have_attribute("lang", "zh-CN")
         expect(cards(page, "text")).to_contain_text("Offline workspace item")
+        page.wait_for_function(privacy_icon)
         paste(page, URL, 2)
         modal, control = open_detail(page, "url")
         modal.get_by_role("button", name="二维码", exact=True).click()
