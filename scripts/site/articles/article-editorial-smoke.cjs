@@ -153,7 +153,7 @@ async function verifyFeedAndFallback(browser) {
       await page.keyboard.press('/');
       await dialog.waitFor();
       await input.fill('not a real article topic 378291');
-      await page.getByText(zh ? '没有找到匹配的文章。' : 'No matching articles.', { exact: true }).waitFor();
+      await page.waitForFunction(expected => document.getElementById('search-status').textContent === expected, zh ? '没有找到结果。' : 'No results found.');
       await page.keyboard.press('Escape');
 
       await go(`${prefix}/about/`);
