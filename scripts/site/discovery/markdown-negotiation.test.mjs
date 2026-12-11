@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { onRequest, htmlToMarkdown } from '../../../docs/functions/_middleware.js';
+import { onRequest, htmlToMarkdown } from '../../../functions/_middleware.js';
 
 const html = `<!doctype html><html><head><title>Example</title><script>ignore()</script></head><body><nav>Navigation</nav><main><h1>Public tools</h1><p>Read <a href="/tools/">the catalog</a>.</p><pre><code>{"ok": true}</code></pre><ul><li>One</li><li>Two</li></ul></main><footer>Footer</footer></body></html>`;
 
@@ -166,7 +166,7 @@ test('retired game routes return 410 before the Pages asset cache is consulted',
 });
 
 test('the loader only imports the module when the browser exposes WebMCP', async () => {
-  const template = await readFile(new URL('../../../docs/_includes/site-webmcp.html', import.meta.url), 'utf8');
+  const template = await readFile(new URL('../../../src/render/site-webmcp.js', import.meta.url), 'utf8');
   assert.match(template, /document\.modelContext/);
   assert.doesNotMatch(template, /navigator\.modelContext/);
   assert.match(template, /registerTool/);

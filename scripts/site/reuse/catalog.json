@@ -1,400 +1,1592 @@
 [
   {
-    "id": "ai-radar", "kind": "algorithm", "summary": "AI Radar 数据表族的筛选、排序和可分享状态。",
-    "keywords": ["facet", "分面", "表格", "filter", "sort", "query string"],
-    "source": ["docs/tools/shared/ai-radar.mjs", "docs/tools/shared/ai-radar.css", "docs/_includes/ai-radar.html"],
+    "id": "ai-radar",
+    "kind": "algorithm",
+    "summary": "AI Radar 数据表族的筛选、排序和可分享状态。",
+    "keywords": [
+      "facet",
+      "分面",
+      "表格",
+      "filter",
+      "sort",
+      "query string"
+    ],
+    "source": [
+      "public/tools/shared/ai-radar.mjs",
+      "public/tools/shared/ai-radar.css",
+      "src/render/ai-radar.js"
+    ],
     "usage": "按列和分面配置调用 filterRows、sortRows 与 registerRadarQuery；仅在数据表契约相同时复用整套模板。",
-    "examples": ["docs/_includes/ai-radar.html"], "tests": [".github/workflows/tools-check.yml"]
+    "examples": [
+      "src/render/ai-radar.js"
+    ],
+    "tests": [
+      ".github/workflows/tools-check.yml"
+    ]
   },
   {
-    "id": "article-search", "kind": "algorithm", "summary": "按文章或实体分组的双语检索、结果排序及归档状态。",
-    "keywords": ["搜索", "归档", "search", "archive", "normalize", "IME", "中英文分词"],
-    "source": ["docs/js/article-search.mjs", "docs/js/article-archive.mjs", "docs/js/site-search.js", "docs/_includes/search.html"],
+    "id": "article-search",
+    "kind": "algorithm",
+    "summary": "按文章或实体分组的双语检索、结果排序及归档状态。",
+    "keywords": [
+      "搜索",
+      "归档",
+      "search",
+      "archive",
+      "normalize",
+      "IME",
+      "中英文分词"
+    ],
+    "source": [
+      "public/js/article-search.mjs",
+      "public/js/article-archive.mjs",
+      "public/js/site-search.js",
+      "src/render/search.js",
+      "src/lib/site-search-runtime.js"
+    ],
     "usage": "先 buildArticleSearch(entries)，再 findArticles(index, query, lang)；目录的词前缀匹配用 directory-search，不混用。",
-    "examples": ["docs/js/site-search.js", "docs/js/article-archive.mjs"], "tests": ["scripts/site/articles/article-search.test.mjs", "scripts/site/shell/site-chrome-smoke.py"]
+    "examples": [
+      "public/js/site-search.js",
+      "public/js/article-archive.mjs"
+    ],
+    "tests": [
+      "scripts/site/articles/article-search.test.mjs",
+      "scripts/site/shell/site-chrome-smoke.py"
+    ]
   },
   {
-    "id": "asset-fingerprints", "kind": "build", "summary": "Liquid 入口的资源内容指纹刷新与 CI 校验。",
-    "keywords": ["缓存", "构建", "静态资源", "cache busting", "fingerprint", "release"],
-    "source": ["scripts/site/release/asset-versions.py"],
+    "id": "asset-fingerprints",
+    "kind": "build",
+    "summary": "页面入口的资源内容指纹刷新与 CI 校验。",
+    "keywords": [
+      "缓存",
+      "构建",
+      "静态资源",
+      "cache busting",
+      "fingerprint",
+      "release"
+    ],
+    "source": [
+      "scripts/site/release/asset-versions.py"
+    ],
     "usage": "在 ASSETS 声明需要刷新的入口及依赖；执行 python -B scripts/site/release/asset-versions.py --write 后再次不带参数校验。",
-    "examples": ["docs/_layouts/standalone-game.html", "docs/_includes/site-chrome-assets.html"], "tests": [".github/workflows/site-discovery.yml"]
+    "examples": [
+      "src/layouts/Game.astro",
+      "src/render/site-chrome-assets.js"
+    ],
+    "tests": [
+      ".github/workflows/site-discovery.yml"
+    ]
   },
   {
-    "id": "catalog-directory", "kind": "component", "summary": "Tools、Games、Gyms 的目录、分组、封面、卡片和本地收藏快捷区。",
-    "keywords": ["catalog", "封面", "card", "grid", "目录", "筛选", "favorite", "收藏夹", "bookmark"],
-    "source": ["docs/_includes/site-content/directory.html", "docs/_includes/tool-card.html", "docs/_includes/tool-directory-group.html", "docs/_includes/catalog-entry.html", "docs/tools/shared/directory.css", "docs/tools/shared/directory.js", "docs/tools/shared/directory-favorites.mjs"],
-    "usage": "现有目录从清单和 directory_covers.json 取数据；新增条目修改清单和封面，不复制目录外壳。卡片收藏由 directory-favorites.mjs 以“分类:id”保存在浏览器本地，并同步到同源其他标签页；顶部快捷区按当前目录的卡片数据生成链接。",
-    "examples": ["docs/_includes/site-content/directory.html", "docs/_includes/site-content/datasets.html", "docs/_includes/site-content/home.html", "docs/_data/directory_covers.json"], "tests": ["scripts/site/reuse/directory-favorites.test.mjs", "scripts/site/shell/directory-smoke.py", "scripts/site/shell/site-performance-smoke.py", "scripts/site/catalog/check-covers.py"]
+    "id": "catalog-directory",
+    "kind": "component",
+    "summary": "Tools、Games、Gyms 的独立目录、分组、共享矢量图例、卡片和本地收藏快捷区。",
+    "keywords": [
+      "catalog",
+      "illustration",
+      "card",
+      "grid",
+      "目录",
+      "筛选",
+      "favorite",
+      "收藏夹",
+      "bookmark"
+    ],
+    "source": [
+      "src/components/Directory.astro",
+      "src/components/CatalogCard.astro",
+      "src/lib/catalog.js",
+      "src/render/catalog-entry.js",
+      "public/css/catalog-directory.css",
+      "public/js/catalog-directory.mjs",
+      "public/js/catalog-favorites.mjs",
+      "src/components/CatalogIllustration.astro",
+      "src/data/site/directory_illustrations.json",
+      "src/lib/directory-illustrations.mjs",
+      "public/tools/shared/directory.css",
+      "public/tools/shared/directory.js",
+      "public/tools/shared/directory-favorites.mjs"
+    ],
+    "usage": "目录从 Tool、Game、Gym 各自的登记数据读取名称与 URL；每个条目通过 directory_illustrations.json 选择一个统一 SVG motif。仅当已有 motif 无法表达新功能时，扩展共享 directory-illustrations.mjs。卡片始终只显示图形和当前语言的一行标题；目录收藏由 directory-favorites.mjs 按“分类:id”保存在本机。",
+    "examples": [
+      "src/components/Directory.astro",
+      "src/components/CatalogCard.astro",
+      "src/components/CatalogIllustration.astro",
+      "src/lib/directory-illustrations.mjs",
+      "src/data/site/directory_illustrations.json"
+    ],
+    "tests": [
+      "scripts/site/reuse/directory-favorites.test.mjs",
+      "scripts/site/shell/directory-smoke.py",
+      "scripts/site/shell/site-performance-smoke.py",
+      "scripts/site/catalog/check-illustrations.mjs"
+    ]
   },
   {
-    "id": "civil-date", "kind": "algorithm", "summary": "严格校验公历 YYYY-MM-DD，不依赖浏览器或主机的本地时区。",
-    "keywords": ["civil date", "Gregorian", "UTC", "leap day", "日期", "闰年", "公历"],
-    "source": ["docs/tools/shared/civil-date.mjs"],
+    "id": "civil-date",
+    "kind": "algorithm",
+    "summary": "严格校验公历 YYYY-MM-DD，不依赖浏览器或主机的本地时区。",
+    "keywords": [
+      "civil date",
+      "Gregorian",
+      "UTC",
+      "leap day",
+      "日期",
+      "闰年",
+      "公历"
+    ],
+    "source": [
+      "public/tools/shared/civil-date.mjs"
+    ],
     "usage": "isValidCivilDate(value) 仅接受原始字符串和实际存在的四位年份公历日期；parseCivilDateUtc(value) 返回 UTC 零点毫秒，非法时为 NaN。UTC 零点用于日期算术，不是业务时区的当地零点；有效年份、时区和报错由调用方决定。",
-    "examples": ["docs/tools/china-holiday-planner/core.mjs", "docs/tools/china-photo-light/light.mjs", "scripts/tools/china-life-data/validate.mjs", "scripts/tools/ai-radar/core.mjs", "scripts/tools/ai-radar/services.mjs"],
-    "tests": ["scripts/site/reuse/civil-date.test.mjs", "scripts/tools/shared/civil-date-smoke.py", "scripts/tools/china-holiday-planner/core.test.mjs", "scripts/tools/china-photo-light/light.test.mjs"]
+    "examples": [
+      "public/tools/china-holiday-planner/core.mjs",
+      "public/tools/china-photo-light/light.mjs",
+      "scripts/tools/china-life-data/validate.mjs",
+      "scripts/tools/ai-radar/core.mjs",
+      "scripts/tools/ai-radar/services.mjs"
+    ],
+    "tests": [
+      "scripts/site/reuse/civil-date.test.mjs",
+      "scripts/tools/shared/civil-date-smoke.py",
+      "scripts/tools/china-holiday-planner/core.test.mjs",
+      "scripts/tools/china-photo-light/light.test.mjs"
+    ]
   },
   {
-    "id": "color-values", "kind": "algorithm", "summary": "解析 HEX、RGB(A)、HSL(A)，计算输出色值及亮度与透明度变化。",
-    "keywords": ["color", "palette", "RGBA", "HSL", "alpha", "颜色", "亮度"],
-    "source": ["docs/tools/shared/color-values.mjs"],
+    "id": "color-values",
+    "kind": "algorithm",
+    "summary": "解析 HEX、RGB(A)、HSL(A)，计算输出色值及亮度与透明度变化。",
+    "keywords": [
+      "color",
+      "palette",
+      "RGBA",
+      "HSL",
+      "alpha",
+      "颜色",
+      "亮度"
+    ],
+    "source": [
+      "public/tools/shared/color-values.mjs"
+    ],
     "usage": "parseColor(value) 返回 {r,g,b,a} 或 null，colorFormats(color) 生成 HEX、RGB 与 HSL。tuneColor(color, brightness, alpha) 接收 -1 到 1 的亮度变化和 0 到 1 的透明度。",
-    "examples": ["docs/tools/kannmu-stash/app/assets/edit-tools.mjs"], "tests": ["scripts/site/reuse/stash-transforms.test.mjs"]
+    "examples": [
+      "public/tools/kannmu-stash/app/assets/edit-tools.mjs"
+    ],
+    "tests": [
+      "scripts/site/reuse/stash-transforms.test.mjs"
+    ]
   },
   {
-    "id": "composition-features", "kind": "algorithm", "summary": "从小图提取构图评分使用的固定维度特征。",
-    "keywords": ["image", "photography", "图片", "构图", "照片", "appearanceFeatures"],
-    "source": ["docs/tools/shared/composition-features.mjs"],
+    "id": "composition-features",
+    "kind": "algorithm",
+    "summary": "从小图提取构图评分使用的固定维度特征。",
+    "keywords": [
+      "image",
+      "photography",
+      "图片",
+      "构图",
+      "照片",
+      "appearanceFeatures"
+    ],
+    "source": [
+      "public/tools/shared/composition-features.mjs"
+    ],
     "usage": "appearanceFeatures() 返回可复用提取器；修改采样或 FEATURE_COUNT 前同时核对训练产物和两个工具。",
-    "examples": ["docs/_includes/livecrop.html", "docs/tools/kannmu-culling/app.mjs"], "tests": [".github/workflows/tools-check.yml", "scripts/tools/kannmu-culling/kannmu-culling.test.mjs"]
+    "examples": [
+      "src/render/livecrop.js",
+      "public/tools/kannmu-culling/app.mjs"
+    ],
+    "tests": [
+      ".github/workflows/tools-check.yml",
+      "scripts/tools/kannmu-culling/kannmu-culling.test.mjs"
+    ]
   },
   {
-    "id": "copy-feedback", "kind": "component", "summary": "可访问的复制状态与权限拒绝后的手动复制。",
-    "keywords": ["clipboard", "copy", "剪贴板", "复制链接", "手动复制", "status", "aria-live"],
-    "source": ["docs/tools/shared/copy-feedback.mjs", "docs/_includes/copy-feedback-icon.html"],
+    "id": "copy-feedback",
+    "kind": "component",
+    "summary": "可访问的复制状态与权限拒绝后的手动复制。",
+    "keywords": [
+      "clipboard",
+      "copy",
+      "剪贴板",
+      "复制链接",
+      "手动复制",
+      "status",
+      "aria-live"
+    ],
+    "source": [
+      "src/render/copy-feedback-icon.js",
+      "public/js/browser-utils.mjs",
+      "public/js/copy-feedback.mjs",
+      "public/tools/shared/copy-feedback.mjs"
+    ],
     "usage": "createCopyFeedback({ status, field, reveal, copied, manual, clearAfter })；提供常驻 role=status 和初始隐藏的具名 readonly 文本框，状态变化时 reset()。copied 和 manual 可为动态文案函数；按钮传 copy(value, { button, updateTitle }) 由组件维护 data-copied 和可选临时 tooltip，按钮可访问名称不变。长期保留手动文本时可传 retainManual: true。图标 include 可传 name 和 done。",
-    "examples": ["docs/tools/rmb-trip-fx/app.mjs", "docs/tools/camera-prices/app.js", "docs/tools/reading-friction/app.mjs", "docs/tools/seu-charging/app.mjs", "docs/games/infinite-castle/debug-ui.js"], "tests": ["scripts/site/reuse/copy-feedback.test.mjs", "scripts/tools/shared/tool-feedback-smoke.py", "scripts/tools/reading-friction/smoke.mjs", "scripts/tools/seu-charging/browser-smoke.py", "scripts/games/infinite-castle/infinite-castle-smoke.py"]
+    "examples": [
+      "public/tools/rmb-trip-fx/app.mjs",
+      "public/tools/camera-prices/app.js",
+      "public/tools/reading-friction/app.mjs",
+      "public/tools/seu-charging/app.mjs",
+      "public/games/infinite-castle/debug-ui.js"
+    ],
+    "tests": [
+      "scripts/site/reuse/copy-feedback.test.mjs",
+      "scripts/tools/shared/tool-feedback-smoke.py",
+      "scripts/tools/reading-friction/smoke.mjs",
+      "scripts/tools/seu-charging/browser-smoke.py",
+      "scripts/games/infinite-castle/infinite-castle-smoke.py"
+    ]
   },
   {
-    "id": "csv-export", "kind": "algorithm", "summary": "CSV 字段转义、CRLF 行、可选 UTF-8 BOM 与表格公式前缀处理。",
-    "keywords": ["CSV", "spreadsheet", "export", "BOM", "CRLF", "表格", "导出", "公式", "转义"],
-    "source": ["docs/tools/shared/csv-export.mjs"],
+    "id": "csv-export",
+    "kind": "algorithm",
+    "summary": "CSV 字段转义、CRLF 行、可选 UTF-8 BOM 与表格公式前缀处理。",
+    "keywords": [
+      "CSV",
+      "spreadsheet",
+      "export",
+      "BOM",
+      "CRLF",
+      "表格",
+      "导出",
+      "公式",
+      "转义"
+    ],
+    "source": [
+      "public/js/csv-export.mjs",
+      "public/tools/shared/csv-export.mjs",
+      "public/games/shared/csv-export.mjs"
+    ],
     "usage": "serializeCsv(rows, { field, bom, finalNewline }) 默认仅按需引用，field(value, column, row) 可用 quotedCsvField 全引用。引用不防公式；面向电子表格的外部文本明确使用 protectCsvText(text, options)，保留业务定义的数字类型、列顺序和现有字节格式。下载用 tool-runtime。",
-    "examples": ["docs/tools/ai-oss/metrics.js", "docs/tools/kannmu-culling/rank.mjs", "docs/tools/undercover-pair-lab/engine.mjs"],
-    "tests": ["scripts/site/reuse/csv-export.test.mjs", "scripts/tools/shared/csv-export-smoke.py", "scripts/tools/kannmu-culling/browser.mjs"]
+    "examples": [
+      "public/tools/ai-oss/metrics.js",
+      "public/tools/kannmu-culling/rank.mjs"
+    ],
+    "tests": [
+      "scripts/site/reuse/csv-export.test.mjs",
+      "scripts/tools/shared/csv-export-smoke.py",
+      "scripts/tools/kannmu-culling/browser.mjs"
+    ]
   },
   {
-    "id": "dataset-jsonld", "kind": "component", "summary": "为公开工具数据输出双语 Dataset JSON-LD 和单个 JSON 下载。",
-    "keywords": ["dataset", "json-ld", "structured data", "schema.org", "结构化数据", "来源", "许可"],
-    "source": ["docs/_includes/dataset-jsonld.html"],
+    "id": "dataset-jsonld",
+    "kind": "component",
+    "summary": "为公开工具数据输出双语 Dataset JSON-LD 和单个 JSON 下载。",
+    "keywords": [
+      "dataset",
+      "json-ld",
+      "structured data",
+      "schema.org",
+      "结构化数据",
+      "来源",
+      "许可"
+    ],
+    "source": [
+      "src/render/dataset-jsonld.js"
+    ],
     "usage": "include dataset-jsonld.html data_path=path，传未加 baseurl 的站内路径；标题、描述、语言和页面 URL 读取当前页面。可选 identifier、date_modified、temporal_coverage、sources（URL 数组）和 license_url。URL 筛选、时间与许可语义由调用方决定；模板做来源去重、绝对 URL 与 script 安全编码。",
-    "examples": ["docs/_includes/research/tool.html", "docs/_includes/life-data/dataset.html"],
-    "tests": ["scripts/site/discovery/dataset-jsonld.test.mjs", "scripts/tools/research/check.py", "scripts/tools/china-life-data/smoke.py"]
+    "examples": [
+      "src/render/research/tool.js",
+      "src/render/life-data/dataset.js"
+    ],
+    "tests": [
+      "scripts/site/discovery/dataset-jsonld.test.mjs",
+      "scripts/tools/research/check.py",
+      "scripts/tools/china-life-data/smoke.py"
+    ]
   },
   {
-    "id": "dialog-close", "kind": "component", "summary": "带无障碍名称的原生 dialog 关闭按钮。",
-    "keywords": ["modal", "弹窗", "弹层", "close", "对话框", "键盘"],
-    "source": ["docs/_includes/dialog-close.html", "docs/tools/shared/dialog-events.mjs"],
-    "usage": "Liquid 用 dialog-close.html label=close_label。动态界面可用 bindDialogDismiss(dialog, dismiss, { button, signal }) 统一关闭按钮、Escape 和遮罩点击；是否保存或关闭及焦点归调用方管理。",
-    "examples": ["docs/_includes/search.html", "docs/tools/kannmu-stash/app/assets/dom.mjs"], "tests": ["scripts/site/shell/site-chrome-smoke.py", "scripts/site/reuse/dialog-events.test.mjs"]
+    "id": "dialog-close",
+    "kind": "component",
+    "summary": "带无障碍名称的原生 dialog 关闭按钮。",
+    "keywords": [
+      "modal",
+      "弹窗",
+      "弹层",
+      "close",
+      "对话框",
+      "键盘"
+    ],
+    "source": [
+      "src/render/dialog-close.js",
+      "public/tools/shared/dialog-events.mjs"
+    ],
+    "usage": "使用 dialog-close.js 渲染带标签的按钮。动态界面可用 bindDialogDismiss(dialog, dismiss, { button, signal }) 统一关闭按钮、Escape 和遮罩点击；是否保存或关闭及焦点归调用方管理。",
+    "examples": [
+      "src/render/search.js",
+      "public/tools/kannmu-stash/app/assets/dom.mjs"
+    ],
+    "tests": [
+      "scripts/site/shell/site-chrome-smoke.py",
+      "scripts/site/reuse/dialog-events.test.mjs"
+    ]
   },
   {
-    "id": "directory-search", "kind": "algorithm", "summary": "共用目录搜索：拉丁词前缀、汉字片段、变音符归一。",
-    "keywords": ["search", "目录检索", "搜索", "匹配", "tokenize", "normalize"],
-    "source": ["docs/tools/shared/directory-search.mjs"],
+    "id": "directory-search",
+    "kind": "algorithm",
+    "summary": "共用目录搜索：拉丁词前缀、汉字片段、变音符归一。",
+    "keywords": [
+      "search",
+      "目录检索",
+      "搜索",
+      "匹配",
+      "tokenize",
+      "normalize"
+    ],
+    "source": [
+      "public/js/catalog-search.mjs",
+      "public/tools/shared/directory-search.mjs"
+    ],
     "usage": "用 directoryTerms(text) 预处理条目和输入，matchesDirectoryTerms(words, queryTerms) 要求命中每个非空搜索词。",
-    "examples": ["docs/tools/shared/directory.js"], "tests": ["scripts/site/shell/directory-smoke.mjs", "scripts/site/shell/directory-smoke.py"]
+    "examples": [
+      "public/js/catalog-directory.mjs"
+    ],
+    "tests": [
+      "scripts/site/shell/directory-smoke.mjs",
+      "scripts/site/shell/directory-smoke.py"
+    ]
   },
   {
-    "id": "document-text", "kind": "algorithm", "summary": "在浏览器从文档读取纯文本、输出 Word 或打包 ZIP。",
-    "keywords": ["docx", "markdown", "text", "文件", "文本", "文档", "转码", "解压", "打包"],
-    "source": ["docs/tools/shared/document-text.mjs", "docs/tools/shared/document-word-output.mjs"],
+    "id": "document-text",
+    "kind": "algorithm",
+    "summary": "在浏览器从文档读取纯文本、输出 Word 或打包 ZIP。",
+    "keywords": [
+      "docx",
+      "markdown",
+      "text",
+      "文件",
+      "文本",
+      "文档",
+      "转码",
+      "解压",
+      "打包"
+    ],
+    "source": [
+      "public/tools/shared/document-text.mjs",
+      "public/tools/shared/document-word-output.mjs"
+    ],
     "usage": "readDocumentText(file)、createWordDocument(text, options) 或 writeWordDocument(paragraphs)；通用 ZIP 归档使用 zip-archive。",
-    "examples": ["docs/tools/reading-friction/app.mjs", "docs/tools/text-file-merger/app.mjs"], "tests": [".github/workflows/tools-check.yml"]
+    "examples": [
+      "public/tools/reading-friction/app.mjs",
+      "public/tools/text-file-merger/app.mjs"
+    ],
+    "tests": [
+      ".github/workflows/tools-check.yml"
+    ]
   },
   {
-    "id": "editorial-style", "kind": "style", "summary": "工具指南和说明正文使用的排版与链接样式。",
-    "keywords": ["typography", "排版", "帮助", "文章", "说明"],
-    "source": ["docs/tools/shared/editorial.css"],
+    "id": "editorial-style",
+    "kind": "style",
+    "summary": "工具指南和说明正文使用的排版与链接样式。",
+    "keywords": [
+      "typography",
+      "排版",
+      "帮助",
+      "文章",
+      "说明"
+    ],
+    "source": [
+      "public/tools/shared/editorial.css"
+    ],
     "usage": "通过 tool-guide-assets.html editorial=true 或布局的 tool_shared_styles 接入，正文使用该样式的现有类名。",
-    "examples": ["docs/_includes/tool-guide-assets.html"], "tests": ["scripts/site/shell/guide-smoke.py"]
+    "examples": [
+      "src/render/tool-guide-assets.js"
+    ],
+    "tests": [
+      "scripts/site/shell/guide-smoke.py"
+    ]
   },
   {
-    "id": "fetch-json", "kind": "browser", "summary": "带响应及响应体时限的 JSON 请求。",
-    "keywords": ["http", "fetch", "timeout", "超时", "请求", "网络", "AbortSignal"],
-    "source": ["docs/js/fetch-json.mjs"],
+    "id": "fetch-json",
+    "kind": "browser",
+    "summary": "带响应及响应体时限的 JSON 请求。",
+    "keywords": [
+      "http",
+      "fetch",
+      "timeout",
+      "超时",
+      "请求",
+      "网络",
+      "AbortSignal"
+    ],
+    "source": [
+      "public/js/fetch-json.mjs"
+    ],
     "usage": "fetchJson(url, { credentials, headers, cache, timeout })；默认同源凭证、8 秒（含读取响应体）；timeout: null 保持浏览器原有超时策略。HTTP 非成功或无效 JSON 会抛错；请求时机、结构校验、反馈和重试由调用方决定。",
-    "examples": ["docs/js/site-search.js", "docs/js/academic-sync.js", "docs/tools/conference-proceedings/app.mjs", "docs/tools/web-slop-index/index.mjs", "docs/tools/ai-model-scout/scout.mjs"],
-    "tests": ["scripts/site/reuse/fetch-json.test.mjs", "scripts/tools/shared/fetch-json-smoke.py", "scripts/site/shell/site-performance-smoke.py"]
+    "examples": [
+      "public/js/site-search.js",
+      "public/js/academic-sync.js",
+      "public/tools/conference-proceedings/app.mjs",
+      "public/tools/web-slop-index/index.mjs",
+      "public/tools/ai-model-scout/scout.mjs"
+    ],
+    "tests": [
+      "scripts/site/reuse/fetch-json.test.mjs",
+      "scripts/tools/shared/fetch-json-smoke.py",
+      "scripts/site/shell/site-performance-smoke.py"
+    ]
   },
   {
-    "id": "file-intake", "kind": "browser", "summary": "复用原生文件选择器、同文件重选和局部拖放状态。",
-    "keywords": ["file", "picker", "drag", "drop", "本地文件", "选择文件", "拖放"],
-    "source": ["docs/tools/shared/file-intake.mjs"],
+    "id": "file-intake",
+    "kind": "browser",
+    "summary": "复用原生文件选择器、同文件重选和局部拖放状态。",
+    "keywords": [
+      "file",
+      "picker",
+      "drag",
+      "drop",
+      "本地文件",
+      "选择文件",
+      "拖放"
+    ],
+    "source": [
+      "public/tools/shared/file-intake.mjs"
+    ],
     "usage": "bindFilePicker(input, onFiles, { triggers, signal }) 接原生文件控件；bindFileDrop(zone, onFiles, { activeValue, dropEffect, signal }) 管理局部 data-drag。回调收到 File 数组；格式校验、文件夹递归、全局导航拦截和处理任务留给调用方。",
-    "examples": ["docs/tools/livecrop/app.mjs", "docs/tools/kannmu-culling/app.mjs"], "tests": ["scripts/site/reuse/file-intake.test.mjs", "scripts/tools/shared/file-intake-smoke.py"]
+    "examples": [
+      "public/tools/livecrop/app.mjs",
+      "public/tools/kannmu-culling/app.mjs"
+    ],
+    "tests": [
+      "scripts/site/reuse/file-intake.test.mjs",
+      "scripts/tools/shared/file-intake-smoke.py"
+    ]
   },
   {
-    "id": "frame-capture", "kind": "browser", "summary": "对齐 WebGPU 截图行、解包 RGBA/BGRA 像素并输出 PNG。",
-    "keywords": ["WebGPU", "GPU", "pixel", "readback", "capture", "PNG", "行对齐", "像素", "截图"],
-    "source": ["docs/games/shared/frame-capture.mjs"],
+    "id": "frame-capture",
+    "kind": "browser",
+    "summary": "对齐 WebGPU 截图行、解包 RGBA/BGRA 像素并输出 PNG。",
+    "keywords": [
+      "WebGPU",
+      "GPU",
+      "pixel",
+      "readback",
+      "capture",
+      "PNG",
+      "行对齐",
+      "像素",
+      "截图"
+    ],
+    "source": [
+      "public/games/shared/frame-capture.mjs"
+    ],
     "usage": "先校验尺寸；rgbaRowPitch(width) 计算对齐后的字节数，按通道顺序用 packReadbackPixels 或 packBgraReadbackPixels(mapped, width, height, pitch) 在解除映射前复制字节。encodeRgbaPng(rgba, width, height, { preferOffscreen }) 返回 Blob，调用方负责 GPU、取消、文件名和交付格式。",
-    "examples": ["docs/games/infinite-castle/capture-frame.js", "docs/games/strata-courts/city-view.js", "docs/games/strata-courts/capture-api.js"], "tests": ["scripts/site/reuse/frame-capture.test.mjs", "scripts/games/strata-courts/strata-courts-joints-smoke.py"]
+    "examples": [
+      "public/games/infinite-castle/capture-frame.js",
+      "public/games/strata-courts/city-view.js",
+      "public/games/strata-courts/capture-api.js"
+    ],
+    "tests": [
+      "scripts/site/reuse/frame-capture.test.mjs",
+      "scripts/games/strata-courts/strata-courts-joints-smoke.py"
+    ]
   },
   {
-    "id": "game-guide-back", "kind": "component", "summary": "游戏指南的双语返回入口，以及按游戏规则保留回放参数。",
-    "keywords": ["game", "guide", "指南", "返回游戏", "回放", "seed", "query string"],
-    "source": ["docs/_includes/game-guide-back.html"],
+    "id": "game-guide-back",
+    "kind": "component",
+    "summary": "游戏指南的双语返回入口，以及按游戏规则保留回放参数。",
+    "keywords": [
+      "game",
+      "guide",
+      "指南",
+      "返回游戏",
+      "回放",
+      "seed",
+      "query string"
+    ],
+    "source": [
+      "src/render/game-guide-back.js"
+    ],
     "usage": "在 /games/<id>/[zh/]guide/ 的正文开头 include game-guide-back.html id=… label=… query=…，每页一次。query 用逗号分隔 key 或 key=value；只把命中的参数写入返回和已有语言链接，关闭脚本仍可返回对应游戏。",
-    "examples": ["docs/_includes/infinite-castle-guide.html", "docs/_includes/strata-courts-guide.html"], "tests": ["scripts/site/shell/site-chrome-smoke.py"]
+    "examples": [
+      "src/render/infinite-castle-guide.js",
+      "src/render/strata-courts-guide.js"
+    ],
+    "tests": [
+      "scripts/site/shell/site-chrome-smoke.py"
+    ]
   },
   {
-    "id": "game-layout", "kind": "layout", "summary": "双语原生游戏发布外壳。",
-    "keywords": ["game", "游戏", "viewport", "语言", "SEO", "外壳"],
-    "source": ["docs/_layouts/standalone-game.html"],
+    "id": "game-layout",
+    "kind": "layout",
+    "summary": "双语原生游戏发布外壳。",
+    "keywords": [
+      "game",
+      "游戏",
+      "viewport",
+      "语言",
+      "SEO",
+      "外壳"
+    ],
+    "source": [
+      "src/layouts/Game.astro",
+      "public/games/shared/game-app-boot.mjs",
+      "public/games/shared/game-guide.css",
+      "public/games/shared/game-icons.svg",
+      "public/games/shared/game-runtime.mjs",
+      "public/games/shared/game-shell.css",
+      "public/games/shared/game-storage.mjs",
+      "src/layouts/GameApp.astro",
+      "src/layouts/LocalizedGame.astro"
+    ],
     "usage": "layout: standalone-game；按游戏指南填写 game_id、lang、translation_key 和 permalink；玩法区自行实现。",
-    "examples": ["docs/games/infinite-castle/index.html", "docs/games/strata-courts/index.html"], "tests": ["scripts/site/release/check-site.py", "scripts/games/infinite-castle/infinite-castle-smoke.py"]
+    "examples": [
+      "src/render/infinite-castle.js",
+      "src/render/strata-courts.js",
+      "src/layouts/GameApp.astro",
+      "src/layouts/LocalizedGame.astro"
+    ],
+    "tests": [
+      "scripts/site/release/check-site.py",
+      "scripts/games/infinite-castle/infinite-castle-smoke.py",
+      "scripts/site/shell/site-chrome-smoke.py",
+      "scripts/games/kannmu-dial/kannmu-dial-smoke.py"
+    ]
   },
   {
-    "id": "game-navigation", "kind": "browser", "summary": "第一人称键鼠、触屏摇杆与标准手柄；游戏和工具可单独复用浏览器锁鼠生命周期。",
-    "keywords": ["FPS", "keyboard", "touch", "gamepad", "pointer lock", "drag", "手柄", "触屏", "锁鼠", "摇杆", "游戏输入"],
-    "source": ["docs/games/shared/navigation.js"],
+    "id": "game-navigation",
+    "kind": "browser",
+    "summary": "第一人称键鼠、触屏摇杆与标准手柄；游戏和工具可单独复用浏览器锁鼠生命周期。",
+    "keywords": [
+      "FPS",
+      "keyboard",
+      "touch",
+      "gamepad",
+      "pointer lock",
+      "drag",
+      "手柄",
+      "触屏",
+      "锁鼠",
+      "摇杆",
+      "游戏输入"
+    ],
+    "source": [
+      "public/games/shared/navigation.js"
+    ],
     "usage": "navigation(canvas, stick, buttons, actions, { signal, capturePointerEnd })：游戏控制物理与菜单。仅需浏览器锁鼠时调用 createPointerLock(canvas, { signal, allowed, canHold, onChange, onError })；调用方控制可信用户操作、焦点和拖动回退，从可信事件中同步调用 request()。测试须替换原生锁鼠 API。",
-    "examples": ["docs/games/infinite-castle/app.js", "docs/games/strata-courts/app.js", "docs/_includes/static-tools/shells/kannmu-world.html"], "tests": ["scripts/games/strata-courts/strata-courts-input.test.mjs", "scripts/games/infinite-castle/infinite-castle-smoke.py", "scripts/games/strata-courts/strata-courts-fps-smoke.py", "scripts/tools/kannmu-world/accept.py"]
+    "examples": [
+      "public/games/infinite-castle/app.js",
+      "public/games/strata-courts/app.js",
+      "src/render/static-games/shells/kannmu-world.js"
+    ],
+    "tests": [
+      "scripts/games/strata-courts/strata-courts-input.test.mjs",
+      "scripts/games/infinite-castle/infinite-castle-smoke.py",
+      "scripts/games/strata-courts/strata-courts-fps-smoke.py",
+      "scripts/games/kannmu-world/accept.py"
+    ]
   },
   {
-    "id": "gym-layout", "kind": "layout", "summary": "训练场的双语验证页面与机器协议入口。",
-    "keywords": ["gym", "训练场", "外壳", "实验台", "schema", "headless"],
-    "source": ["docs/_layouts/gym.html"],
+    "id": "gym-layout",
+    "kind": "layout",
+    "summary": "训练场的双语验证页面与机器协议入口。",
+    "keywords": [
+      "gym",
+      "训练场",
+      "外壳",
+      "实验台",
+      "schema",
+      "headless"
+    ],
+    "source": [
+      "src/layouts/Gym.astro"
+    ],
     "usage": "layout: gym 并配置 gym_id；原生 HTML 保留协议链接。提供 <gym_id 下划线形式>_runtime 指纹时，布局会在 gym-module-map 标记处发布完整模块图的 import map。",
-    "examples": ["docs/gyms/wfc-spatial.en.html", "docs/gyms/wfc-spatial.runner.html"], "tests": ["scripts/site/release/check-site.py", "scripts/gyms/wfc-spatial/smoke.py", "scripts/gyms/wfc-spatial/cache_upgrade.py"]
+    "examples": [
+      "src/components/gym/English.astro",
+      "src/components/gym/Runner.astro"
+    ],
+    "tests": [
+      "scripts/site/release/check-site.py",
+      "scripts/gyms/wfc-spatial/smoke.py",
+      "scripts/gyms/wfc-spatial/cache_upgrade.py"
+    ]
   },
   {
-    "id": "icons", "kind": "component", "summary": "共用图标 sprite、静态标记与动态渲染入口。",
-    "keywords": ["svg", "icon", "图标", "sprite", "Lucide"],
-    "source": ["docs/_includes/ui-icon.html", "docs/tools/shared/icons.svg"],
-    "usage": "Liquid 用 ui-icon.html name=…；脚本用 runtime.js 的 createToolIcon(sprite, name)，使用页面提供的 sprite URL；图标按钮要有文本或可访问名称。",
-    "examples": ["docs/_includes/tool-header.html"], "tests": ["scripts/site/shell/site-chrome-smoke.py"]
+    "id": "icons",
+    "kind": "component",
+    "summary": "共用图标 sprite、静态标记与动态渲染入口。",
+    "keywords": [
+      "svg",
+      "icon",
+      "图标",
+      "sprite",
+      "Lucide"
+    ],
+    "source": [
+      "src/render/ui-icon.js",
+      "public/tools/shared/icons.svg"
+    ],
+    "usage": "Astro 中用 Icon 组件；脚本用 runtime.js 的 createToolIcon(sprite, name)，使用页面提供的 sprite URL；图标按钮要有文本或可访问名称。",
+    "examples": [
+      "src/render/tool-header.js"
+    ],
+    "tests": [
+      "scripts/site/shell/site-chrome-smoke.py"
+    ]
   },
   {
-    "id": "journal-identity", "kind": "algorithm", "summary": "对 DOAJ 期刊的主刊名、别名和电子／纸本 ISSN 进行统一检索。",
-    "keywords": ["journal", "DOAJ", "ISSN", "title", "normalize", "期刊", "刊名", "别名"],
-    "source": ["docs/tools/shared/journal-identity.mjs"],
+    "id": "journal-identity",
+    "kind": "algorithm",
+    "summary": "对 DOAJ 期刊的主刊名、别名和电子／纸本 ISSN 进行统一检索。",
+    "keywords": [
+      "journal",
+      "DOAJ",
+      "ISSN",
+      "title",
+      "normalize",
+      "期刊",
+      "刊名",
+      "别名"
+    ],
+    "source": [
+      "public/tools/shared/journal-identity.mjs"
+    ],
     "usage": "用 indexJournalIdentity(row) 预处理 DOAJ 刊名和标识符；用 compileJournalQuery(q) 生成匹配索引项的谓词。ISSN 只做完整标识符匹配，不校验校验位；业务筛选由调用方处理。",
-    "examples": ["docs/tools/oa-journal-finder/app.mjs", "docs/tools/journal-apc-compare/app.mjs"], "tests": ["scripts/site/reuse/journal-identity.test.mjs", "scripts/tools/research/journal-tools-smoke.py"]
+    "examples": [
+      "public/tools/oa-journal-finder/app.mjs",
+      "public/tools/journal-apc-compare/app.mjs"
+    ],
+    "tests": [
+      "scripts/site/reuse/journal-identity.test.mjs",
+      "scripts/tools/research/journal-tools-smoke.py"
+    ]
   },
   {
-    "id": "life-data", "kind": "component", "summary": "生活数据类页面共用说明、来源列表与样式。",
-    "keywords": ["快照", "数据来源", "data sources", "dataset", "related", "旅行工具"],
-    "source": ["docs/tools/shared/life-data.css", "docs/_includes/life-data/dataset.html", "docs/_includes/life-data/sources.html", "docs/_includes/life-data/related.html"],
+    "id": "life-data",
+    "kind": "component",
+    "summary": "生活数据类页面共用说明、来源列表与样式。",
+    "keywords": [
+      "快照",
+      "数据来源",
+      "data sources",
+      "dataset",
+      "related",
+      "旅行工具"
+    ],
+    "source": [
+      "public/tools/shared/life-data.css",
+      "src/render/life-data/dataset.js",
+      "src/render/life-data/sources.js",
+      "src/render/life-data/related.js"
+    ],
     "usage": "按现有示例传数据清单、来源、同类页面；业务数据和输入验证放在独立工具。",
-    "examples": ["docs/_includes/china-trip-weather.html", "docs/_includes/china-photo-light.html"], "tests": ["scripts/tools/china-life-data/smoke.py"]
+    "examples": [
+      "src/render/china-trip-weather.js",
+      "src/render/china-photo-light.js"
+    ],
+    "tests": [
+      "scripts/tools/china-life-data/smoke.py"
+    ]
   },
   {
-    "id": "local-photo", "kind": "browser", "summary": "本地图片类型与尺寸检查、解码、Canvas 编码与裁剪。",
-    "keywords": ["browser", "image", "canvas", "photo", "照片", "上传", "图片", "裁剪"],
-    "source": ["docs/tools/shared/local-photo.mjs"],
+    "id": "local-photo",
+    "kind": "browser",
+    "summary": "本地图片类型与尺寸检查、解码、Canvas 编码与裁剪。",
+    "keywords": [
+      "browser",
+      "image",
+      "canvas",
+      "photo",
+      "照片",
+      "上传",
+      "图片",
+      "裁剪"
+    ],
+    "source": [
+      "public/tools/shared/local-photo.mjs"
+    ],
     "usage": "先 normalizePhotoFile/checkPhoto；用 withPhoto 管理解码资源，cropPhoto/encodeCanvas 输出 Blob。上传和项目逻辑不属于此模块。",
-    "examples": ["docs/tools/kannmu-culling/photo-ops.mjs", "docs/tools/livecrop/app.mjs"], "tests": ["scripts/tools/kannmu-culling/kannmu-culling.test.mjs"]
+    "examples": [
+      "public/tools/kannmu-culling/photo-ops.mjs",
+      "public/tools/livecrop/app.mjs"
+    ],
+    "tests": [
+      "scripts/tools/kannmu-culling/kannmu-culling.test.mjs"
+    ]
   },
   {
-    "id": "locale", "kind": "component", "summary": "站点语言路由、无脚本语言链接和偏好。",
-    "keywords": ["i18n", "translation", "语言切换", "中英", "locale", "hreflang", "翻译"],
-    "source": ["docs/_includes/site-locale.html", "docs/_includes/site-locale-runtime.js", "docs/js/site-locale.js", "docs/_includes/locale-switch.html", "docs/_includes/locale-control.html", "docs/_includes/locale-control-assets.html", "docs/css/locale-control.css"],
+    "id": "locale",
+    "kind": "component",
+    "summary": "站点语言路由、无脚本语言链接和偏好。",
+    "keywords": [
+      "i18n",
+      "translation",
+      "语言切换",
+      "中英",
+      "locale",
+      "hreflang",
+      "翻译"
+    ],
+    "source": [
+      "src/render/site-locale.js",
+      "src/render/site-locale-runtime.js",
+      "public/js/site-locale.js",
+      "src/render/locale-switch.js",
+      "src/render/locale-control.js",
+      "src/render/locale-control-assets.js",
+      "public/css/locale-control.css"
+    ],
     "usage": "标准页标记 lang 与 translation_key，布局自动接入；自定义外壳复用 locale-switch 和样式入口，保留真实 href/hreflang。",
-    "examples": ["docs/_includes/tool-header.html", "docs/_layouts/standalone-game.html"], "tests": ["scripts/site/shell/site-locale.test.mjs", "scripts/site/shell/site-chrome-smoke.py"]
+    "examples": [
+      "src/render/tool-header.js",
+      "src/layouts/Game.astro"
+    ],
+    "tests": [
+      "scripts/site/shell/site-locale.test.mjs",
+      "scripts/site/shell/site-chrome-smoke.py"
+    ]
   },
   {
-    "id": "localized-app-layout", "kind": "layout", "summary": "预构建或使用专用挂载点的双语 Jekyll 应用外壳。",
-    "keywords": ["vite", "app", "独立应用", "双语", "布局", "发布"],
-    "source": ["docs/_layouts/localized-app.html", "docs/_includes/static-tools/app-head.html", "docs/tools/shared/localized-app.css"],
-    "usage": "使用 layout: localized-app 和项目专用 shell；应用外壳引用 app-head.html、tool-header.html 并保留 Jekyll baseurl 处理。",
-    "examples": ["docs/_includes/static-tools/shells/calcflow.html", "docs/_includes/static-tools/shells/pholo.html"], "tests": ["scripts/site/release/check-site.py", "scripts/site/shell/guide-smoke.py"]
+    "id": "localized-app-layout",
+    "kind": "layout",
+    "summary": "预构建或使用专用挂载点的双语 应用外壳。",
+    "keywords": [
+      "vite",
+      "app",
+      "独立应用",
+      "双语",
+      "布局",
+      "发布"
+    ],
+    "source": [
+      "src/layouts/LocalizedApp.astro",
+      "src/render/static-tools/app-head.js",
+      "public/tools/shared/localized-app.css"
+    ],
+    "usage": "使用 layout: localized-app 和项目专用 shell；应用外壳引用 app-head.html、tool-header.html 并保留既有入口地址。",
+    "examples": [
+      "src/render/static-tools/shells/calcflow.js",
+      "src/render/static-tools/shells/pholo.js"
+    ],
+    "tests": [
+      "scripts/site/release/check-site.py",
+      "scripts/site/shell/guide-smoke.py"
+    ]
   },
   {
-    "id": "marquee-selection", "kind": "component", "summary": "主鼠标键拖动框选 DOM 条目，保留普通点击和键盘操作。",
-    "keywords": ["box select", "marquee", "rectangle selection", "pointer capture", "拖动", "框选", "多选"],
-    "source": ["docs/tools/shared/marquee-selection.mjs", "docs/tools/shared/marquee-selection.css"],
+    "id": "marquee-selection",
+    "kind": "component",
+    "summary": "主鼠标键拖动框选 DOM 条目，保留普通点击和键盘操作。",
+    "keywords": [
+      "box select",
+      "marquee",
+      "rectangle selection",
+      "pointer capture",
+      "拖动",
+      "框选",
+      "多选"
+    ],
+    "source": [
+      "public/tools/shared/marquee-selection.mjs",
+      "public/tools/shared/marquee-selection.css"
+    ],
     "usage": "bindMarqueeSelection(surface, { overlay, items, onStart, onChange, onEnd, signal })。定位 surface，并放置隐藏且 aria-hidden 的 .kt-marquee-overlay。items() 返回当前可选元素；onChange 接收命中数组，调用方控制选中状态与取消回滚。独立控件标记 data-marquee-ignore；cancel() 可主动结束手势。",
-    "examples": ["docs/tools/kannmu-culling/app.mjs"], "tests": ["scripts/site/reuse/marquee-selection.test.mjs"]
+    "examples": [
+      "public/tools/kannmu-culling/app.mjs"
+    ],
+    "tests": [
+      "scripts/site/reuse/marquee-selection.test.mjs"
+    ]
   },
   {
-    "id": "media-stream-recording", "kind": "browser", "summary": "对已有媒体流按编码格式偏好开始录制，以及把多个音源混成一个录制流。",
-    "keywords": ["MediaRecorder", "MediaStream", "MIME", "codec", "Web Audio", "audio mixer", "录制", "录屏", "音频", "混音", "编码"],
-    "source": ["docs/tools/shared/media-stream-recording.mjs"],
+    "id": "media-stream-recording",
+    "kind": "browser",
+    "summary": "对已有媒体流按编码格式偏好开始录制，以及把多个音源混成一个录制流。",
+    "keywords": [
+      "MediaRecorder",
+      "MediaStream",
+      "MIME",
+      "codec",
+      "Web Audio",
+      "audio mixer",
+      "录制",
+      "录屏",
+      "音频",
+      "混音",
+      "编码"
+    ],
+    "source": [
+      "public/tools/shared/media-stream-recording.mjs"
+    ],
     "usage": "startStreamRecorder(stream, { mimeTypes, settings, timeslice, signal, onData, onError, onStop }) 返回 { recorder, mimeType }；空字符串允许浏览器选择格式。mixAudioStreams(context, inputs) 等增益合并音源，不连扬声器。调用方负责授权、停止、资源清理和保存。",
-    "examples": ["docs/tools/screen-recorder/app.js"], "tests": ["scripts/site/reuse/media-stream-recording.test.mjs", "scripts/tools/screen-recorder/smoke.py"]
+    "examples": [
+      "public/tools/screen-recorder/app.js"
+    ],
+    "tests": [
+      "scripts/site/reuse/media-stream-recording.test.mjs",
+      "scripts/tools/screen-recorder/smoke.py"
+    ]
   },
   {
-    "id": "module-fingerprints", "kind": "component", "summary": "Jekyll import map 为模块依赖附加同一发布指纹，防止入口和缓存依赖混用。",
-    "keywords": ["import map", "cache busting", "fingerprint", "浏览器缓存", "模块", "发布指纹"],
-    "source": ["docs/_includes/module-fingerprints.html"],
+    "id": "module-fingerprints",
+    "kind": "component",
+    "summary": "静态 import map 为模块依赖附加同一发布指纹，防止入口和缓存依赖混用。",
+    "keywords": [
+      "import map",
+      "cache busting",
+      "fingerprint",
+      "浏览器缓存",
+      "模块",
+      "发布指纹"
+    ],
+    "source": [
+      "src/render/module-fingerprints.js"
+    ],
     "usage": "在第一个 module 之前 include module-fingerprints.html files=… fingerprint=…；files 为站内绝对路径；用资产脚本计算覆盖该列表的指纹。",
-    "examples": ["docs/_layouts/gym.html", "docs/_layouts/standalone-tool.html", "docs/_layouts/standalone-game.html"], "tests": ["scripts/gyms/wfc-spatial/cache_upgrade.py", "scripts/tools/kannmu-culling/browser.mjs", "scripts/games/infinite-castle/infinite-castle-smoke.py"]
+    "examples": [
+      "src/layouts/Gym.astro",
+      "src/layouts/Tool.astro",
+      "src/layouts/Game.astro"
+    ],
+    "tests": [
+      "scripts/gyms/wfc-spatial/cache_upgrade.py",
+      "scripts/tools/kannmu-culling/browser.mjs",
+      "scripts/games/infinite-castle/infinite-castle-smoke.py"
+    ]
   },
   {
-    "id": "post-layout", "kind": "layout", "summary": "文章、读物与作品的文档排版及页内跳转。",
-    "keywords": ["article", "story", "portfolio", "keynote", "文章", "排版", "锚点", "目录"],
-    "source": ["docs/_layouts/post.html", "docs/_layouts/story.html", "docs/_layouts/keynote.html", "docs/_layouts/portfolio.html", "docs/_includes/page-jump-link.html", "docs/_includes/page-jumps.html", "docs/_includes/page-jump-styles.html"],
-    "usage": "文章使用 layout: post；展品、故事和长文按页面语义选择对应布局，页内跳转复用 page_jumps 配置。",
-    "examples": ["docs/_includes/site-content/portfolio.html"], "tests": ["scripts/site/articles/article-editorial-smoke.cjs", "scripts/site/shell/site-chrome-smoke.py"]
+    "id": "panel-key",
+    "kind": "component",
+    "summary": "原生 details 的图标摘要按键。",
+    "keywords": [
+      "disclosure",
+      "折叠",
+      "summary"
+    ],
+    "source": [
+      "src/render/panel-key.js"
+    ],
+    "usage": "panelKey({site},{icon,label,compact}) 放在 details 的首个子节点。label 使用已转义文案。",
+    "examples": [
+      "src/render/site-content/about.js",
+      "src/render/site-content/datasets.js"
+    ],
+    "tests": [
+      "scripts/site/shell/site-chrome-smoke.py"
+    ]
   },
   {
-    "id": "qr-code", "kind": "algorithm", "summary": "本地生成 UTF-8 QR Code Model 2 矩阵并绘制到 Canvas。",
-    "keywords": ["QR code", "二维码", "Canvas", "UTF-8", "Reed–Solomon", "offline"],
-    "source": ["docs/tools/shared/qr-code.mjs"],
+    "id": "post-layout",
+    "kind": "layout",
+    "summary": "文章、读物与作品的文档排版及页内跳转。",
+    "keywords": [
+      "article",
+      "story",
+      "portfolio",
+      "keynote",
+      "文章",
+      "排版",
+      "锚点",
+      "目录"
+    ],
+    "source": [
+      "src/layouts/Post.astro",
+      "src/components/story/Story.astro",
+      "src/layouts/Space.astro",
+      "src/render/site-content/portfolio.js"
+    ],
+    "usage": "文章使用 layout: post；展品、故事和长文按页面语义选择对应布局。",
+    "examples": [
+      "src/render/site-content/portfolio.js"
+    ],
+    "tests": [
+      "scripts/site/articles/article-editorial-smoke.cjs",
+      "scripts/site/shell/site-chrome-smoke.py"
+    ]
+  },
+  {
+    "id": "qr-code",
+    "kind": "algorithm",
+    "summary": "本地生成 UTF-8 QR Code Model 2 矩阵并绘制到 Canvas。",
+    "keywords": [
+      "QR code",
+      "二维码",
+      "Canvas",
+      "UTF-8",
+      "Reed–Solomon",
+      "offline"
+    ],
+    "source": [
+      "public/tools/shared/qr-code.mjs"
+    ],
     "usage": "按需导入 encodeQr(text)（返回 0/1 矩阵）或 renderQr(canvas,text,{scale})（绘制含静区的二维码）。用字节模式和 L 级纠错；超容量时提示用户缩短输入。",
-    "examples": ["docs/tools/kannmu-stash/app/assets/edit-tools.mjs"], "tests": ["scripts/site/reuse/qr-code.test.mjs"]
+    "examples": [
+      "public/tools/kannmu-stash/app/assets/edit-tools.mjs"
+    ],
+    "tests": [
+      "scripts/site/reuse/qr-code.test.mjs"
+    ]
   },
   {
-    "id": "redirect", "kind": "layout", "summary": "保持已迁移入口可用；延续书签参数与片段。",
-    "keywords": ["redirect", "跳转", "迁移", "旧链", "legacy", "301", "url"],
-    "source": ["docs/_layouts/moved.html", "docs/tools/shared/redirect.js", "scripts/tools/cli.mjs"],
-    "usage": "工具入口用工具清单 legacy；跨栏目用 route_aliases.json，pages 的 null 表示只生成边缘跳转。运行 node scripts/tools/cli.mjs redirects；不要手改生成的旧路由。",
-    "examples": ["docs/_redirects", "docs/_data/route_aliases.json"], "tests": ["scripts/tools/cli.test.mjs", "scripts/site/release/check-site.py"]
+    "id": "redirect",
+    "kind": "layout",
+    "summary": "保持已迁移入口可用；延续书签参数与片段。",
+    "keywords": [
+      "redirect",
+      "跳转",
+      "迁移",
+      "旧链",
+      "legacy",
+      "301",
+      "url"
+    ],
+    "source": [
+      "src/layouts/Moved.astro",
+      "public/tools/shared/redirect.js",
+      "src/lib/redirects.js"
+    ],
+    "usage": "工具入口用工具清单 legacy；跨栏目用 route_aliases.json，pages 的 null 表示只生成边缘跳转。Astro 构建同时生成边缘规则和静态跳转页。",
+    "examples": [
+      "src/lib/redirects.js",
+      "src/data/site/route_aliases.json"
+    ],
+    "tests": [
+      "tests/site.test.mjs",
+      "scripts/site/release/check-site.py"
+    ]
   },
   {
-    "id": "request-budget", "kind": "browser", "summary": "浏览器侧请求预算、最小间隔与 Retry-After 解析。",
-    "keywords": ["rate limit", "retry", "backoff", "限流", "跨标签页", "请求预算"],
-    "source": ["docs/tools/shared/request-budget.mjs"],
+    "id": "request-budget",
+    "kind": "browser",
+    "summary": "浏览器侧请求预算、最小间隔与 Retry-After 解析。",
+    "keywords": [
+      "rate limit",
+      "retry",
+      "backoff",
+      "限流",
+      "跨标签页",
+      "请求预算"
+    ],
+    "source": [
+      "public/tools/shared/request-budget.mjs"
+    ],
     "usage": "createRequestBudget({ namespace, interval, gap, storage, locks })；按服务隔离，限制参数由业务传入。",
-    "examples": ["docs/tools/seu-charging/app.mjs"], "tests": ["scripts/tools/seu-charging/core.test.mjs"]
+    "examples": [
+      "public/tools/seu-charging/app.mjs"
+    ],
+    "tests": [
+      "scripts/tools/seu-charging/core.test.mjs"
+    ]
   },
   {
-    "id": "research-tools", "kind": "component", "summary": "研究型查询页面的模板、说明和数据表样式。",
-    "keywords": ["research", "数据表", "论文", "期刊", "filter", "table"],
-    "source": ["docs/tools/shared/research.css", "docs/_includes/research/tool.html", "docs/_includes/research/pager.html", "docs/tools/shared/research-pager.mjs"],
+    "id": "research-tools",
+    "kind": "component",
+    "summary": "研究型查询页面的模板、说明和数据表样式。",
+    "keywords": [
+      "research",
+      "数据表",
+      "论文",
+      "期刊",
+      "filter",
+      "table"
+    ],
+    "source": [
+      "public/tools/shared/research.css",
+      "src/render/research/tool.js",
+      "src/render/research/pager.js",
+      "public/tools/shared/research-pager.mjs"
+    ],
     "usage": "同类页面复用 research/tool.html 与 research.css；结果分页用 research/pager.html label=… 与 createResearchPager(pager, { heading, format, render })。筛选后 reset()，渲染时用 update(total) 取切片边界；组件管理按钮、页码和翻页焦点，业务保留结果与状态文案。",
-    "examples": ["docs/_includes/research/conference-proceedings.html", "docs/_includes/research/oa-journal-finder.html"], "tests": ["scripts/tools/research/check.py", "scripts/tools/research/journal-tools-smoke.py"]
+    "examples": [
+      "src/render/research/conference-proceedings.js",
+      "src/render/research/oa-journal-finder.js"
+    ],
+    "tests": [
+      "scripts/tools/research/check.py",
+      "scripts/tools/research/journal-tools-smoke.py"
+    ]
   },
   {
-    "id": "sha256", "kind": "algorithm", "summary": "用 Web Crypto 计算 BufferSource 的 SHA-256 小写十六进制指纹。",
-    "keywords": ["checksum", "crypto.subtle", "SHA-256", "digest", "fingerprint", "model integrity", "模型校验", "校验和"],
-    "source": ["docs/tools/shared/sha256.mjs"],
+    "id": "sha256",
+    "kind": "algorithm",
+    "summary": "用 Web Crypto 计算 BufferSource 的 SHA-256 小写十六进制指纹。",
+    "keywords": [
+      "checksum",
+      "crypto.subtle",
+      "SHA-256",
+      "digest",
+      "fingerprint",
+      "model integrity",
+      "模型校验",
+      "校验和"
+    ],
+    "source": [
+      "public/tools/shared/sha256.mjs"
+    ],
     "usage": "const hex = await sha256Hex(bufferOrView)。需要完整性校验的调用方负责比较受信指纹；helper 不下载数据、不替代签名验证，也不处理缺失 Web Crypto 的回退。",
-    "examples": ["docs/tools/livecrop/auto-critic.mjs", "docs/tools/livecrop/engine.mjs", "docs/tools/livecrop/quad-model.mjs", "docs/tools/kannmu-culling/model.mjs"],
-    "tests": ["scripts/site/reuse/sha256.test.mjs", "scripts/tools/livecrop/auto-critic.test.mjs", "scripts/tools/livecrop/engine.test.mjs", "scripts/tools/livecrop/quad-model.test.mjs", "scripts/tools/kannmu-culling/kannmu-culling.test.mjs"]
+    "examples": [
+      "public/tools/livecrop/auto-critic.mjs",
+      "public/tools/livecrop/engine.mjs",
+      "public/tools/livecrop/quad-model.mjs",
+      "public/tools/kannmu-culling/model.mjs"
+    ],
+    "tests": [
+      "scripts/site/reuse/sha256.test.mjs",
+      "scripts/tools/livecrop/auto-critic.test.mjs",
+      "scripts/tools/livecrop/engine.test.mjs",
+      "scripts/tools/livecrop/quad-model.test.mjs",
+      "scripts/tools/kannmu-culling/kannmu-culling.test.mjs"
+    ]
   },
   {
-    "id": "site-layout", "kind": "layout", "summary": "常规页面的站点导航、页脚、站内搜索入口与跳到正文。",
-    "keywords": ["shell", "header", "footer", "导航", "外壳", "页脚", "skip link", "面包屑"],
-    "source": ["docs/_layouts/default.html", "docs/_layouts/page.html", "docs/_layouts/space.html", "docs/_includes/site-nav.html", "docs/_includes/site-footer.html", "docs/_includes/site-chrome-assets.html", "docs/css/site-chrome.css", "docs/js/site-chrome.js"],
-    "usage": "普通内容按现有入口使用 page、default 或 space，使用布局提供的导航和 #main 跳转，不逐页重写。",
-    "examples": ["docs/_includes/site-content/home.html", "docs/_includes/site-content/about.html"], "tests": ["scripts/site/shell/site-chrome-smoke.py", "scripts/site/shell/site-performance-smoke.py"]
+    "id": "site-layout",
+    "kind": "layout",
+    "summary": "常规页面的站点导航、页脚、站内搜索入口与跳到正文。",
+    "keywords": [
+      "shell",
+      "header",
+      "footer",
+      "导航",
+      "外壳",
+      "页脚",
+      "skip link",
+      "面包屑"
+    ],
+    "source": [
+      "src/layouts/Site.astro",
+      "src/render/site-nav.js",
+      "src/render/site-footer.js",
+      "src/render/site-chrome-assets.js",
+      "public/css/site-chrome.css",
+      "public/js/site-chrome.js",
+      "src/lib/site-controls-runtime.js",
+      "src/lib/site-nav-runtime.js",
+      "src/render/page-jump-link.js",
+      "src/render/page-jumps.js"
+    ],
+    "usage": "普通内容按现有入口使用 page、default 或 space，使用布局提供的导航和 #main 跳转，不逐页重写。 主要页面通过 page_jumps 将页首/页尾键收入同一底部 Dock。",
+    "examples": [
+      "src/render/site-content/home.js",
+      "src/render/site-content/about.js"
+    ],
+    "tests": [
+      "scripts/site/shell/site-chrome-smoke.py",
+      "scripts/site/shell/site-performance-smoke.py"
+    ]
   },
   {
-    "id": "site-metadata", "kind": "component", "summary": "标准页面的 SEO、分享预览、站点发现和广告入口。",
-    "keywords": ["SEO", "metadata", "JSON-LD", "canonical", "ads", "社交分享", "索引"],
-    "source": ["docs/_includes/seo-head.html", "docs/_includes/site-icons.html", "docs/_includes/site-entity.html", "docs/_includes/ads.html"],
+    "id": "site-metadata",
+    "kind": "component",
+    "summary": "标准页面的 SEO、分享预览、站点发现和广告入口。",
+    "keywords": [
+      "SEO",
+      "metadata",
+      "JSON-LD",
+      "canonical",
+      "ads",
+      "社交分享",
+      "索引"
+    ],
+    "source": [
+      "src/render/seo-head.js",
+      "src/render/site-icons.js",
+      "src/render/site-entity.js",
+      "src/render/ads.js"
+    ],
     "usage": "通过布局使用这些 include；翻译、图片及 noindex/广告策略使用 front matter 和集中设置，不在业务代码复制标签。",
-    "examples": ["docs/_layouts/gym.html", "docs/_layouts/standalone-game.html"], "tests": ["scripts/site/release/check-site.py", "scripts/site/release/check-auto-ads.py"]
+    "examples": [
+      "src/layouts/Gym.astro",
+      "src/layouts/Game.astro"
+    ],
+    "tests": [
+      "scripts/site/release/check-site.py",
+      "scripts/site/release/check-auto-ads.py"
+    ]
   },
   {
-    "id": "site-theme", "kind": "style", "summary": "站点配色变量、深浅主题控件和统一的主题读取。",
-    "keywords": ["theme", "dark mode", "palette", "tokens", "主题", "配色", "暗色", "设计变量"],
-    "source": ["docs/_includes/site-palette.html", "docs/css/site-palette.css", "docs/_includes/site-theme.html", "docs/_includes/site-theme-runtime.html"],
+    "id": "site-theme",
+    "kind": "style",
+    "summary": "站点配色变量、深浅主题控件和统一的主题读取。",
+    "keywords": [
+      "theme",
+      "dark mode",
+      "palette",
+      "tokens",
+      "主题",
+      "配色",
+      "暗色",
+      "设计变量"
+    ],
+    "source": [
+      "src/render/site-palette.js",
+      "public/css/site-palette.css",
+      "src/render/site-theme.js",
+      "src/render/site-theme-runtime.js"
+    ],
     "usage": "优先从现有布局获取主题；自定义外壳复用 site-palette 与主题入口，组件消费现有语义变量并将特例限制在组件内。",
-    "examples": ["docs/_layouts/gym.html", "docs/_includes/static-tools/app-head.html"], "tests": ["scripts/site/shell/site-chrome-smoke.py", "scripts/site/shell/site-performance-smoke.py"]
+    "examples": [
+      "src/layouts/Gym.astro",
+      "src/render/static-tools/app-head.js"
+    ],
+    "tests": [
+      "scripts/site/shell/site-chrome-smoke.py",
+      "scripts/site/shell/site-performance-smoke.py"
+    ]
   },
   {
-    "id": "snapshot-query", "kind": "browser", "summary": "公开数据查询的输入声明、快照读取和分页投影。",
-    "keywords": ["API", "dataset", "JSON", "类型", "快照", "schema", "分页", "WebMCP"],
-    "source": ["docs/tools/shared/data-query.mjs", "docs/_includes/tool-query-context.txt", "docs/_includes/tool-query-summary.json", "docs/_includes/tool-query-values.liquid"],
+    "id": "snapshot-query",
+    "kind": "browser",
+    "summary": "公开数据查询的输入声明、快照读取和分页投影。",
+    "keywords": [
+      "API",
+      "dataset",
+      "JSON",
+      "类型",
+      "快照",
+      "schema",
+      "分页",
+      "WebMCP"
+    ],
+    "source": [
+      "src/render/tool-query-context.js",
+      "src/render/tool-query-summary.js",
+      "src/render/tool-query-values.js",
+      "public/js/data-query.mjs",
+      "public/tools/shared/data-query.mjs",
+      "public/games/shared/data-query.mjs"
+    ],
     "usage": "用 publicSnapshot 读取/准备公开快照，用 snapshotQuery 或 snapshotAction 定义纯查询；参数、投影列和语义由工具提供。",
-    "examples": ["docs/_data/tool_query.json"], "tests": ["scripts/site/discovery/data-webmcp.test.mjs"]
+    "examples": [
+      "src/data/site/tool_query.json"
+    ],
+    "tests": [
+      "scripts/site/discovery/data-webmcp.test.mjs"
+    ]
   },
   {
-    "id": "svg-render", "kind": "browser", "summary": "严格清理 SVG 并在隔离图像上下文预览或栅格导出。",
-    "keywords": ["SVG", "sanitize", "rasterize", "vector", "安全图形", "导出"],
-    "source": ["docs/tools/shared/svg-render.mjs"],
+    "id": "svg-render",
+    "kind": "browser",
+    "summary": "严格清理 SVG 并在隔离图像上下文预览或栅格导出。",
+    "keywords": [
+      "SVG",
+      "sanitize",
+      "rasterize",
+      "vector",
+      "安全图形",
+      "导出"
+    ],
+    "source": [
+      "public/tools/shared/svg-render.mjs"
+    ],
     "usage": "sanitizeSVG(source) 或 svgPreviewBlob(source) 返回仅含白名单节点和属性的 SVG Blob；renderSVGBlob(source, mime, scale) 有界生成 PNG/JPG。禁止把未清理 SVG 注入页面。",
-    "examples": ["docs/tools/kannmu-stash/app/assets/timeline.mjs", "docs/tools/kannmu-stash/app/assets/detail.mjs"], "tests": ["scripts/tools/kannmu-stash/model.test.mjs"]
+    "examples": [
+      "public/tools/kannmu-stash/app/assets/timeline.mjs",
+      "public/tools/kannmu-stash/app/assets/detail.mjs"
+    ],
+    "tests": [
+      "scripts/tools/kannmu-stash/model.test.mjs"
+    ]
   },
   {
-    "id": "table-format", "kind": "algorithm", "summary": "本地解析和转换 CSV、TSV、Markdown、JSON 及剪贴板 HTML 表格。",
-    "keywords": ["table", "CSV", "TSV", "spreadsheet", "HTML", "Markdown", "表格", "粘贴"],
-    "source": ["docs/tools/shared/table-format.mjs"],
+    "id": "table-format",
+    "kind": "algorithm",
+    "summary": "本地解析和转换 CSV、TSV、Markdown、JSON 及剪贴板 HTML 表格。",
+    "keywords": [
+      "table",
+      "CSV",
+      "TSV",
+      "spreadsheet",
+      "HTML",
+      "Markdown",
+      "表格",
+      "粘贴"
+    ],
+    "source": [
+      "public/tools/shared/table-format.mjs"
+    ],
     "usage": "parseDelimited、detectTable、parseMarkdownTable、parseJsonTable 或 parseHtmlTable 读取表格；后者用 inert template，不挂载用户 HTML。用 tableAs(format,rows,headers) 输出；公式样文字保持原样，若策略要求防表格公式请显式用 csv-export 的保护函数。",
-    "examples": ["docs/tools/kannmu-stash/app/assets/edit-tools.mjs", "docs/tools/kannmu-stash/app/assets/capture.mjs"], "tests": ["scripts/site/reuse/stash-transforms.test.mjs"]
+    "examples": [
+      "public/tools/kannmu-stash/app/assets/edit-tools.mjs",
+      "public/tools/kannmu-stash/app/assets/capture.mjs"
+    ],
+    "tests": [
+      "scripts/site/reuse/stash-transforms.test.mjs"
+    ]
   },
   {
-    "id": "text-clean", "kind": "algorithm", "summary": "处理中英 PDF 折行、常见 Markdown 标记和逐行清理。",
-    "keywords": ["text", "PDF", "line break", "Markdown", "断行", "文本清洗", "标点"],
-    "source": ["docs/tools/shared/text-clean.mjs"],
+    "id": "text-clean",
+    "kind": "algorithm",
+    "summary": "处理中英 PDF 折行、常见 Markdown 标记和逐行清理。",
+    "keywords": [
+      "text",
+      "PDF",
+      "line break",
+      "Markdown",
+      "断行",
+      "文本清洗",
+      "标点"
+    ],
+    "source": [
+      "public/tools/shared/text-clean.mjs"
+    ],
     "usage": "restorePdfLineBreaks(text,mode) 还原自然段落或合并为单段。markdownToPlain 去除常用格式；另外可单独调用去空行、逐行去空格、去重、排序、标点转换，或以 cleanText 做保守清洗。",
-    "examples": ["docs/tools/kannmu-stash/app/assets/edit-tools.mjs"], "tests": ["scripts/site/reuse/stash-transforms.test.mjs"]
+    "examples": [
+      "public/tools/kannmu-stash/app/assets/edit-tools.mjs"
+    ],
+    "tests": [
+      "scripts/site/reuse/stash-transforms.test.mjs"
+    ]
   },
   {
-    "id": "text-codec", "kind": "algorithm", "summary": "Base64 字节与 UTF-8 转换；保留数字、键和值拼写的 JSON 纯排版。",
-    "keywords": ["Base64", "UTF-8", "JSON", "format", "minify", "编码", "格式化"],
-    "source": ["docs/tools/shared/text-codec.mjs"],
+    "id": "text-codec",
+    "kind": "algorithm",
+    "summary": "Base64 字节与 UTF-8 转换；保留数字、键和值拼写的 JSON 纯排版。",
+    "keywords": [
+      "Base64",
+      "UTF-8",
+      "JSON",
+      "format",
+      "minify",
+      "编码",
+      "格式化"
+    ],
+    "source": [
+      "public/tools/shared/text-codec.mjs"
+    ],
     "usage": "base64Bytes、encodeUtf8Base64 和 decodeUtf8Base64 不接触 IO；formatJsonText(source, spaces, maxLength) 先校验 JSON，在长度预算内仅改变结构空白。",
-    "examples": ["docs/tools/kannmu-stash/app/assets/edit-tools.mjs"], "tests": ["scripts/site/reuse/text-codec.test.mjs"]
+    "examples": [
+      "public/tools/kannmu-stash/app/assets/edit-tools.mjs"
+    ],
+    "tests": [
+      "scripts/site/reuse/text-codec.test.mjs"
+    ]
   },
   {
-    "id": "toast-feedback", "kind": "component", "summary": "替换式、自动消退的紧凑状态 Toast。",
-    "keywords": ["toast", "feedback", "status", "通知", "状态提示"],
-    "source": ["docs/tools/shared/toast.mjs"],
+    "id": "toast-feedback",
+    "kind": "component",
+    "summary": "替换式、自动消退的紧凑状态 Toast。",
+    "keywords": [
+      "toast",
+      "feedback",
+      "status",
+      "通知",
+      "状态提示"
+    ],
+    "source": [
+      "public/tools/shared/toast.mjs"
+    ],
     "usage": "createToast(element, { duration }) 创建实例；show(content, { persistent, tone }) 单条替换显示，clear() 清除，destroy() 释放计时器。由调用方提供本地化内容和样式。",
-    "examples": ["docs/tools/kannmu-stash/app/assets/app.mjs"], "tests": ["scripts/tools/kannmu-stash/model.test.mjs"]
+    "examples": [
+      "public/tools/kannmu-stash/app/assets/app.mjs"
+    ],
+    "tests": [
+      "scripts/tools/kannmu-stash/model.test.mjs"
+    ]
   },
   {
-    "id": "tool-guide", "kind": "component", "summary": "双语可收起的工具上手说明与无脚本提示。",
-    "keywords": ["guide", "帮助", "教程", "上手", "details", "noscript"],
-    "source": ["docs/_includes/tool-guide.html", "docs/_includes/tool-guide-assets.html", "docs/_includes/tool-no-script.html", "docs/tools/shared/tool-guide.css"],
-    "usage": "include tool-guide.html 并在 tool_guides.yml 填双语步骤；需要样式时接入 tool-guide-assets.html，可传 editorial=true。",
-    "examples": ["docs/_includes/static-tools/shells/spatial-soundfield.html", "docs/_data/tool_guides.yml"], "tests": ["scripts/site/shell/guide-smoke.py"]
+    "id": "tool-guide",
+    "kind": "component",
+    "summary": "双语可收起的工具上手说明与无脚本提示。",
+    "keywords": [
+      "guide",
+      "帮助",
+      "教程",
+      "上手",
+      "details",
+      "noscript"
+    ],
+    "source": [
+      "src/render/tool-guide.js",
+      "src/render/tool-guide-assets.js",
+      "src/render/tool-no-script.js",
+      "public/tools/shared/tool-guide.css"
+    ],
+    "usage": "通过 tool-guide.js 渲染默认收起的原生 details，在 tool_guides.yml 填写双语步骤。样式由 tool-guide-assets.js 接入。",
+    "examples": [
+      "src/render/static-tools/shells/spatial-soundfield.js",
+      "src/data/site/tool_guides.yml"
+    ],
+    "tests": [
+      "scripts/site/shell/guide-smoke.py"
+    ]
   },
   {
-    "id": "tool-layout", "kind": "layout", "summary": "轻量工具标准外壳、机器入口和原生挂载脚手架。",
-    "keywords": ["tool", "scaffold", "boot", "工具", "外壳", "模板", "命令行", "PWA"],
-    "source": ["docs/_layouts/standalone-tool.html", "docs/_includes/tool-shell-assets.html", "docs/_includes/tool-machine-head.html", "docs/_includes/native-tool.html", "docs/tools/shared/boot.js"],
-    "usage": "新建工具用 node scripts/tools/cli.mjs new；原生 mount({ root, lang, … }) 只实现业务，工具样式和共享交互由外壳提供。原生离线构建可在 build.json 用 offlineShared 声明需要预缓存的共享模块文件名。",
-    "examples": ["scripts/tools/README.md"], "tests": ["scripts/tools/cli.test.mjs", "scripts/site/release/check-site.py"]
+    "id": "tool-layout",
+    "kind": "layout",
+    "summary": "轻量工具标准外壳、机器入口和原生挂载脚手架。",
+    "keywords": [
+      "tool",
+      "scaffold",
+      "boot",
+      "工具",
+      "外壳",
+      "模板",
+      "命令行",
+      "PWA"
+    ],
+    "source": [
+      "src/layouts/Tool.astro",
+      "src/render/tool-shell-assets.js",
+      "src/render/tool-machine-head.js",
+      "src/render/native-tool.js",
+      "public/tools/shared/boot.js"
+    ],
+    "usage": "新建工具复用 src/layouts/Tool.astro；原生 mount({ root, lang, … }) 只实现业务，工具样式和共享交互由外壳提供。原生离线构建可在 build.json 用 offlineShared 声明需要预缓存的共享模块文件名。",
+    "examples": [
+      "scripts/tools/README.md"
+    ],
+    "tests": [
+      "tests/site.test.mjs",
+      "scripts/site/release/check-site.py"
+    ]
   },
   {
-    "id": "tool-runtime", "kind": "browser", "summary": "剪贴板写入、下载、偏好存储、语言状态和动态 SVG。",
-    "keywords": ["clipboard", "copyText", "剪贴板", "复制", "BibTeX", "writeText", "download", "export", "blob", "storage", "localStorage", "下载", "导出", "偏好", "语言链接"],
-    "source": ["docs/tools/shared/runtime.js"],
+    "id": "tool-runtime",
+    "kind": "browser",
+    "summary": "剪贴板写入、下载、偏好存储、语言状态和动态 SVG。",
+    "keywords": [
+      "clipboard",
+      "copyText",
+      "剪贴板",
+      "复制",
+      "BibTeX",
+      "writeText",
+      "download",
+      "export",
+      "blob",
+      "storage",
+      "localStorage",
+      "下载",
+      "导出",
+      "偏好",
+      "语言链接"
+    ],
+    "source": [
+      "public/tools/shared/runtime.js"
+    ],
     "usage": "copyText(value) 必须从用户手势中立即调用并处理 Promise 拒绝，工具的可选中反馈用 copy-feedback；复用 downloadFile、toolStorage(id)、createToolLocale、syncToolLanguageLinks、createToolIcon，不在本地偏好中保存密钥。",
-    "examples": ["docs/tools/shared/boot.js", "docs/_includes/site-content/about-copy.html", "docs/tools/shared/copy-feedback.mjs", "docs/games/strata-courts/diagnostics.js"], "tests": ["scripts/tools/cli.test.mjs", "scripts/tools/shared/tool-feedback-smoke.py", "scripts/games/strata-courts/strata-courts-joints-smoke.py"]
+    "examples": [
+      "public/tools/shared/boot.js",
+      "src/render/site-content/about-copy.js",
+      "public/tools/shared/copy-feedback.mjs",
+      "public/games/strata-courts/diagnostics.js"
+    ],
+    "tests": [
+      "tests/site.test.mjs",
+      "scripts/tools/shared/tool-feedback-smoke.py",
+      "scripts/games/strata-courts/strata-courts-joints-smoke.py"
+    ]
   },
   {
-    "id": "tool-ui", "kind": "style", "summary": "工具页眉与工具常用控件样式。",
-    "keywords": ["ui", "button", "form", "table", "toolbar", "表单", "按钮", "表格", "页眉"],
-    "source": ["docs/_includes/tool-header.html", "docs/tools/shared/tool-header.css", "docs/tools/shared/tool.css"],
+    "id": "tool-ui",
+    "kind": "style",
+    "summary": "工具页眉与工具常用控件样式。",
+    "keywords": [
+      "ui",
+      "button",
+      "form",
+      "table",
+      "toolbar",
+      "表单",
+      "按钮",
+      "表格",
+      "页眉"
+    ],
+    "source": [
+      "src/render/tool-header.js",
+      "public/tools/shared/tool-header.css",
+      "public/tools/shared/tool.css"
+    ],
     "usage": "shared 外壳已接入工具页眉；复用 kt- 控件与横向表格容器，专用 panel 或画布留在业务样式。",
-    "examples": ["docs/_layouts/standalone-tool.html", "docs/_layouts/gym.html"], "tests": ["scripts/site/shell/site-chrome-smoke.py", "scripts/site/release/check-site.py"]
+    "examples": [
+      "src/layouts/Tool.astro",
+      "src/layouts/Gym.astro"
+    ],
+    "tests": [
+      "scripts/site/shell/site-chrome-smoke.py",
+      "scripts/site/release/check-site.py"
+    ]
   },
   {
-    "id": "ui-sound", "kind": "browser", "summary": "本地静音偏好与 Web Audio 微型反馈音。",
-    "keywords": ["audio", "sound", "Web Audio", "声音", "音效", "静音"],
-    "source": ["docs/tools/shared/ui-sound.mjs"],
-    "usage": "playUISound(kind) 在用户交互后可选播放合成短音；soundMuted() 与 setSoundMuted(value) 管理浏览器本地静音偏好。音频不可用时静默降级。",
-    "examples": ["docs/tools/kannmu-stash/app/assets/app.mjs"], "tests": ["scripts/tools/kannmu-stash/model.test.mjs"]
+    "id": "ui-sound",
+    "kind": "browser",
+    "summary": "本地静音偏好与 Web Audio 微型反馈音。",
+    "keywords": [
+      "audio",
+      "sound",
+      "Web Audio",
+      "声音",
+      "音效",
+      "静音"
+    ],
+    "source": [
+      "public/js/site-sound.mjs",
+      "public/js/tactile-voices.mjs",
+      "public/js/ui-sound.mjs",
+      "public/tools/shared/ui-sound.mjs",
+      "public/tools/shared/tactile-voices.mjs"
+    ],
+    "usage": "playUISound(kind) 在用户交互后可选播放合成短音；soundMuted() 与 setSoundMuted(value) 管理浏览器本地静音偏好。音频不可用时静默降级。 用 KANNMU_LOCAL_ROOT 和 scripts/games/tactile-field/extract-voices.mjs 从触场维护源重新提取材质音色。",
+    "examples": [
+      "public/tools/kannmu-stash/app/assets/app.mjs",
+      "src/render/site-theme-runtime.js"
+    ],
+    "tests": [
+      "scripts/tools/kannmu-stash/model.test.mjs",
+      "scripts/site/reuse/ui-sound.test.mjs"
+    ]
   },
   {
-    "id": "url-tools", "kind": "algorithm", "summary": "解析 HTTP(S) 链接、清除追踪参数、保留查询参数原始拼写并转换为 Markdown。",
-    "keywords": ["URL", "tracking", "query string", "UTM", "percent encoding", "链接", "追踪参数"],
-    "source": ["docs/tools/shared/url-tools.mjs"],
+    "id": "url-tools",
+    "kind": "algorithm",
+    "summary": "解析 HTTP(S) 链接、清除追踪参数、保留查询参数原始拼写并转换为 Markdown。",
+    "keywords": [
+      "URL",
+      "tracking",
+      "query string",
+      "UTM",
+      "percent encoding",
+      "链接",
+      "追踪参数"
+    ],
+    "source": [
+      "public/tools/shared/url-tools.mjs"
+    ],
     "usage": "parseHttpUrl 严格限定 HTTP(S)。cleanTrackingUrl、mapUrlLines、encodeUrl、decodeUrl、markdownLinks 只转换字符串；readUrlQuery 和 composeUrlQuery 支持按行编辑或禁用参数，不访问网络。",
-    "examples": ["docs/tools/kannmu-stash/app/assets/edit-tools.mjs"], "tests": ["scripts/site/reuse/stash-transforms.test.mjs"]
+    "examples": [
+      "public/tools/kannmu-stash/app/assets/edit-tools.mjs"
+    ],
+    "tests": [
+      "scripts/site/reuse/stash-transforms.test.mjs"
+    ]
   },
   {
-    "id": "webm-duration", "kind": "browser", "summary": "就地补齐 MediaRecorder 的 WebM 时长，保留媒体字节和索引偏移。",
-    "keywords": ["WebM", "MediaRecorder", "EBML", "duration", "seeking", "录屏", "时长", "进度条"],
-    "source": ["docs/tools/shared/webm-duration.mjs"],
+    "id": "webm-duration",
+    "kind": "browser",
+    "summary": "就地补齐 MediaRecorder 的 WebM 时长，保留媒体字节和索引偏移。",
+    "keywords": [
+      "WebM",
+      "MediaRecorder",
+      "EBML",
+      "duration",
+      "seeking",
+      "录屏",
+      "时长",
+      "进度条"
+    ],
+    "source": [
+      "public/tools/shared/webm-duration.mjs"
+    ],
     "usage": "await addWebmDuration(blob, activeDurationMs)，时长不含暂停；已完成、非 WebM 或无法等长修补时返回原 Blob，不重建 Cues。",
-    "examples": ["docs/tools/screen-recorder/app.js"], "tests": ["scripts/site/reuse/webm-duration.test.mjs", "scripts/tools/screen-recorder/smoke.py"]
+    "examples": [
+      "public/tools/screen-recorder/app.js"
+    ],
+    "tests": [
+      "scripts/site/reuse/webm-duration.test.mjs",
+      "scripts/tools/screen-recorder/smoke.py"
+    ]
   },
   {
-    "id": "webmcp", "kind": "browser", "summary": "客户端 WebMCP 注册、schema、分页与撤销。",
-    "keywords": ["agent", "modelContext", "MCP", "WebMCP", "机器接口", "工具注册"],
-    "source": ["docs/tools/shared/webmcp.mjs", "docs/_includes/site-webmcp.html", "docs/js/site-webmcp.js"],
+    "id": "webmcp",
+    "kind": "browser",
+    "summary": "客户端 WebMCP 注册、schema、分页与撤销。",
+    "keywords": [
+      "agent",
+      "modelContext",
+      "MCP",
+      "WebMCP",
+      "机器接口",
+      "工具注册"
+    ],
+    "source": [
+      "src/render/site-webmcp.js",
+      "public/js/site-webmcp.js",
+      "public/js/webmcp.mjs",
+      "public/tools/shared/webmcp.mjs",
+      "public/games/shared/webmcp.mjs"
+    ],
     "usage": "复用 schema、pageOf、registerWebMCP(tool, { signal })；让人类界面与 Agent 调用同一纯函数，未提供模型 API 时页面照常使用。",
-    "examples": ["docs/tools/shared/data-query.mjs"], "tests": ["scripts/site/discovery/site-webmcp.test.mjs", "scripts/site/discovery/data-webmcp.test.mjs"]
+    "examples": [
+      "public/js/data-query.mjs"
+    ],
+    "tests": [
+      "scripts/site/discovery/site-webmcp.test.mjs",
+      "scripts/site/discovery/data-webmcp.test.mjs"
+    ]
   },
   {
-    "id": "worker-call", "kind": "browser", "summary": "一次性工具 Worker 调用，支持取消与转移对象。",
-    "keywords": ["worker", "abort", "cancel", "transfer", "后台线程", "取消"],
-    "source": ["docs/tools/shared/worker-call.mjs"],
+    "id": "worker-call",
+    "kind": "browser",
+    "summary": "一次性工具 Worker 调用，支持取消与转移对象。",
+    "keywords": [
+      "worker",
+      "abort",
+      "cancel",
+      "transfer",
+      "后台线程",
+      "取消"
+    ],
+    "source": [
+      "public/tools/shared/worker-call.mjs"
+    ],
     "usage": "runToolWorker(url, input, signal, transfer) 使用一次性 Worker；持久 Worker 或实时渲染循环不套用。",
-    "examples": ["docs/tools/reading-friction/app.mjs", "docs/tools/livecrop/app.mjs"], "tests": [".github/workflows/tools-check.yml"]
+    "examples": [
+      "public/tools/reading-friction/app.mjs",
+      "public/tools/livecrop/app.mjs"
+    ],
+    "tests": [
+      ".github/workflows/tools-check.yml"
+    ]
   },
   {
-    "id": "world-hash", "kind": "algorithm", "summary": "程序化游戏种子的码点哈希、32 位混合与非加密校验迭代。",
-    "keywords": ["seed", "hash", "FNV", "uint32", "procedural", "种子", "哈希", "校验"],
-    "source": ["docs/games/shared/world-hash.mjs"],
+    "id": "world-hash",
+    "kind": "algorithm",
+    "summary": "程序化游戏种子的码点哈希、32 位混合与非加密校验迭代。",
+    "keywords": [
+      "seed",
+      "hash",
+      "FNV",
+      "uint32",
+      "procedural",
+      "种子",
+      "哈希",
+      "校验"
+    ],
+    "source": [
+      "public/games/shared/world-hash.mjs"
+    ],
     "usage": "hashSeedCodePoints(text) 按 Unicode 码点返回无符号 32 位字，不做默认值或归一化；mixUint32(word) 混合单字。fnv32Step(word, value) 保留 Math.imul 的有符号结果，调用方决定字节顺序和最终表示。坐标折叠和检查域由各游戏决定，不用于安全用途。",
-    "examples": ["docs/games/infinite-castle/sdf-lattice.js", "docs/games/infinite-castle/sdf-transport.js", "docs/games/strata-courts/world-native-hash.js", "docs/games/strata-courts/world-diagnostics.js"],
-    "tests": ["scripts/site/reuse/world-hash.test.mjs", "scripts/games/infinite-castle/infinite-castle-transport.test.mjs", "scripts/games/strata-courts/strata-courts-diagnostics.test.mjs"]
+    "examples": [
+      "public/games/infinite-castle/sdf-lattice.js",
+      "public/games/infinite-castle/sdf-transport.js",
+      "public/games/strata-courts/world-native-hash.js",
+      "public/games/strata-courts/world-diagnostics.js"
+    ],
+    "tests": [
+      "scripts/site/reuse/world-hash.test.mjs",
+      "scripts/games/infinite-castle/infinite-castle-transport.test.mjs",
+      "scripts/games/strata-courts/strata-courts-diagnostics.test.mjs"
+    ]
   },
   {
-    "id": "zip-archive", "kind": "algorithm", "summary": "在本地打包 ZIP32，或有界解包并验证路径、尺寸和 CRC。",
-    "keywords": ["ZIP", "archive", "CRC32", "STORE", "DEFLATE", "打包", "备份", "解包"],
-    "source": ["docs/tools/shared/zip-reader.mjs", "docs/tools/shared/zip-store.mjs"],
+    "id": "zip-archive",
+    "kind": "algorithm",
+    "summary": "在本地打包 ZIP32，或有界解包并验证路径、尺寸和 CRC。",
+    "keywords": [
+      "ZIP",
+      "archive",
+      "CRC32",
+      "STORE",
+      "DEFLATE",
+      "打包",
+      "备份",
+      "解包"
+    ],
+    "source": [
+      "public/tools/shared/zip-reader.mjs",
+      "public/tools/shared/zip-store.mjs",
+      "public/games/shared/zip-store.mjs"
+    ],
     "usage": "zipStored(entries, maxBytes) 写入扁平文件名的 STORE ZIP；readZip(blob, limits) 返回已验证的文件字节 Map，DEFLATE 需浏览器解压流。hasZipMember 只探测目录，不校验内容。业务清单及数据完整性由调用方验证。",
-    "examples": ["docs/tools/kannmu-stash/app/assets/archive.mjs", "docs/tools/livecrop/app.mjs"], "tests": ["scripts/site/reuse/zip-reader.test.mjs", "scripts/tools/livecrop/engine.test.mjs"]
+    "examples": [
+      "public/tools/kannmu-stash/app/assets/archive.mjs",
+      "public/tools/livecrop/app.mjs"
+    ],
+    "tests": [
+      "scripts/site/reuse/zip-reader.test.mjs",
+      "scripts/tools/livecrop/engine.test.mjs"
+    ]
   }
 ]

@@ -4,7 +4,7 @@ import { parseApple, parseGemini, parseHelp } from './adapters.mjs';
 import { appleUrl, fxUrl, geminiUrl, help, providers, site, targets } from './catalog.mjs';
 import { mergeSnapshot, parseRates, shouldPublish, snapshotText, validateSnapshot } from './snapshot.mjs';
 
-const output = fileURLToPath(new URL('../../../docs/_data/ai_prices.json', import.meta.url));
+const output = fileURLToPath(new URL('../../../src/data/site/ai_prices.json', import.meta.url));
 const ua = `KannmuPriceTracker/1.0 (+${site})`;
 const maxPayload = 6 * 1024 * 1024;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "kannmu-public-data",
+      "type": "skill-md",
+      "description": "Read Kannmu’s public tools and games catalogs, find a tool’s dataset, or cite a published data snapshot.",
+      "url": "./kannmu-public-data/SKILL.md",
+      "digest": "sha256:5e92bd9c9e0a21dba9226600f1b0be427df408405389f53f12362c27eced6d01"
+    },
+    {
+      "name": "kannmu-ai-models",
+      "type": "skill-md",
+      "description": "Compare public AI benchmarks, model capabilities, deployment sizes, licenses, and subscription or API prices.",
+      "url": "./kannmu-ai-models/SKILL.md",
+      "digest": "sha256:2fcb166449f13e43bb98d85fbfb6541b4b5308f7088ff807fa787068a4e81464"
+    },
+    {
+      "name": "kannmu-research-publishing",
+      "type": "skill-md",
+      "description": "Find journals, article processing charges, conference proceedings, DOI metadata, and retraction or correction notices.",
+      "url": "./kannmu-research-publishing/SKILL.md",
+      "digest": "sha256:4f9e80db13713a22c2fdf1b3b339cea508cb325d48fb3b90fbf7a162720647ab"
+    },
+    {
+      "name": "kannmu-travel-culture",
+      "type": "skill-md",
+      "description": "Plan China travel dates, weather, outdoor photo light, budgets and airports, and look up public-domain Chinese art.",
+      "url": "./kannmu-travel-culture/SKILL.md",
+      "digest": "sha256:4d8ead28756febb20a6de232e1276b857cfc7c7410ce92be397f8fb99e158604"
+    },
+    {
+      "name": "kannmu-imaging-creative",
+      "type": "skill-md",
+      "description": "Find local photo layout, automatic crop, vector and procedural design tools and their public model or camera-price data.",
+      "url": "./kannmu-imaging-creative/SKILL.md",
+      "digest": "sha256:7422fdf6c8b5c37df28fcca04abf111a76500ed237081bf61b2bc9bbd4a2e120"
+    },
+    {
+      "name": "kannmu-development",
+      "type": "skill-md",
+      "description": "Check AI SDK releases, Python wheel coverage, open-source adoption, and local file-merging formats.",
+      "url": "./kannmu-development/SKILL.md",
+      "digest": "sha256:1731cf86b9fe4c12d0decf81451953698f25ee9ee0c9cbce62dc6ba9f86c96e8"
+    },
+    {
+      "name": "kannmu-games-simulations",
+      "type": "skill-md",
+      "description": "Choose a browser game or simulation, build reproducible word decks, or inspect a historical replay or built-in choice pack.",
+      "url": "./kannmu-games-simulations/SKILL.md",
+      "digest": "sha256:26eb24c75b52db97a3e91549259e340aee4c90e29b31ecaca27e0bf00c3634dd"
+    }
+  ]
+}

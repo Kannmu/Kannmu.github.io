@@ -239,7 +239,7 @@ def create_parser() -> argparse.ArgumentParser:
     parser = JsonArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, help="required local directory for PNGs and manifest.json")
     parser.add_argument("--base", help=f"site origin to capture (default: {DEFAULT_BASE})")
-    parser.add_argument("--local", action="store_true", help="build docs into TEMP and serve them on loopback")
+    parser.add_argument("--local", action="store_true", help="build the site into TEMP and serve them on loopback")
     parser.add_argument("--modes", type=parse_modes, help="comma-separated mode IDs; default: all API modes (capture reports replay their frame list; use 'all' to override)")
     parser.add_argument("--list-modes", action="store_true", help="print live API mode IDs as JSON and exit")
     parser.add_argument("--size", type=parse_size, metavar="WIDTHxHEIGHT", help="requested output dimensions")
@@ -287,17 +287,14 @@ def serve_site(directory: Path, repo: Path):
 
 
 def build_local_site(repo: Path, destination: Path) -> None:
-    command = ["jekyll", "build", "--source", str(repo / "docs"), "--destination", str(destination),
-               "--disable-disk-cache"]
-    if os.name == "nt":
-        command = ["cmd.exe", "/d", "/c", "call", *command]
-    print("Building current docs into a unique TEMP directory", file=sys.stderr, flush=True)
+    command = ["node", str(repo / "node_modules/astro/bin/astro.mjs"), "build", "--outDir", str(destination)]
+    print("Building the Astro site into a unique TEMP directory", file=sys.stderr, flush=True)
     result = subprocess.run(command, cwd=repo, text=True, capture_output=True, check=False)
     if result.returncode:
         details = (result.stderr or result.stdout).strip()
-        raise CaptureError("Jekyll build failed" + (f":\n{details}" if details else ""))
+        raise CaptureError("Astro build failed" + (f":\n{details}" if details else ""))
     if not (destination / "index.html").is_file():
-        raise CaptureError("Jekyll build did not produce the site root index.html")
+        raise CaptureError("Astro build did not produce the site root index.html")
 
 
 def browser_ready(page: Any, timeout_ms: int) -> dict[str, Any]:

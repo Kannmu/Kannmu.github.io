@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
-import {search, suggestAuto} from '../../../docs/tools/livecrop/auto-search.mjs';
-import {SIDE} from '../../../docs/tools/livecrop/engine.mjs';
-import {FULL_QUAD, outputSize, quadHomography, validQuad} from '../../../docs/tools/livecrop/quad.mjs';
+import {search, suggestAuto} from '../../../public/tools/livecrop/auto-search.mjs';
+import {SIDE} from '../../../public/tools/livecrop/engine.mjs';
+import {FULL_QUAD, outputSize, quadHomography, validQuad} from '../../../public/tools/livecrop/quad.mjs';
 
 const viewSide = 16;
 const pixels = new Uint8ClampedArray(4 * SIDE ** 2);
@@ -131,7 +131,7 @@ test('degenerate, skinny and large dimensions remain finite; invalid inputs fail
 
 test('critic failures reject; retry runs the trained model without requesting old models', async t => {
   const original = globalThis.fetch, requests = [];
-  const modelFile = 'auto-model.json', site = new URL('../../../docs/tools/livecrop/', import.meta.url);
+  const modelFile = 'auto-model.json', site = new URL('../../../public/tools/livecrop/', import.meta.url);
   const {artifact} = JSON.parse(await readFile(new URL(modelFile, site), 'utf8'));
   let step = 0;
   t.after(() => { globalThis.fetch = original; });

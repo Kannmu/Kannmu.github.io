@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the shared research snapshot contract, optionally in a built Jekyll site."""
+"""Check the shared research snapshot contract, optionally in a built Astro site."""
 
 import argparse
 from datetime import datetime, timedelta
@@ -10,7 +10,7 @@ import re
 from urllib.parse import urlsplit
 
 
-DOCS = Path(__file__).resolve().parents[3] / "docs"
+DOCS = Path(__file__).resolve().parents[3] / "public"
 COLLECTORS = {
     "doaj": ("oa-journal-finder", "journal-apc-compare"),
     "proceedings": ("conference-proceedings",),
@@ -36,7 +36,7 @@ def https_url(value):
 
 
 def check_data(tool_id):
-    preview = read_json(DOCS / "_data" / "research" / f"{tool_id}.json")
+    preview = read_json(DOCS.parent / "src/data/site" / "research" / f"{tool_id}.json")
     full = read_json(DOCS / "tools" / tool_id / "data.json")
     if type(full.get("schema_version")) is not int or full["schema_version"] != 1 or full.get("tool_id") != tool_id:
         raise ValueError("full dataset must have schema_version 1 and the matching tool_id")
@@ -57,7 +57,7 @@ def check_data(tool_id):
             raise ValueError("each source must have a name and license")
         if "license_url" in source and not https_url(source["license_url"]):
             raise ValueError("license_url, when present, must be an HTTPS URL")
-    if not (DOCS / "tools" / tool_id / "llms.txt").read_text(encoding="utf-8").strip():
+    if f"/tools/{tool_id}/llms.txt" not in json.loads((DOCS.parent / "src/data/routes.json").read_text(encoding="utf-8")):
         raise ValueError("missing citation text")
     return full
 
@@ -143,7 +143,7 @@ def check_built(tool_id, full, site):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--collector", choices=COLLECTORS, help="check only one collector's snapshots")
-    parser.add_argument("--site", type=Path, help="also verify pages and data in a built Jekyll site")
+    parser.add_argument("--site", type=Path, help="also verify pages and data in a built Astro site")
     args = parser.parse_args()
     failed = False
     for tool_id in COLLECTORS[args.collector] if args.collector else TOOL_IDS:

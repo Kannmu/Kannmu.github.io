@@ -1,4 +1,0 @@
-{%- for tag in include.tags -%}
-  {%- assign topic_key = site.data.article_topics.aliases[tag] | default: tag -%}
-  {{- topic_key -}}{%- unless forloop.last -%}|{%- endunless -%}
-{%- endfor -%}

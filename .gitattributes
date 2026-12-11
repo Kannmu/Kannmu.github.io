@@ -1,4 +1,4 @@
-/docs/.well-known/agent-skills/**/skill-source.txt text eol=lf
-/docs/ads.txt text eol=lf
-/docs/auth-source.txt text eol=lf
-/docs/gyms/** text eol=lf
+/public/.well-known/agent-skills/**/*.md text eol=lf
+/public/ads.txt text eol=lf
+/public/auth.md text eol=lf
+/public/gyms/** text eol=lf

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { modelMatch, currencyFor, historyFor, quoteResult, observations } from '../../../docs/tools/camera-prices/logic.js';
+import { modelMatch, currencyFor, historyFor, quoteResult, observations } from '../../../public/tools/camera-prices/logic.js';
 
 const now = Date.parse('2026-11-29T13:00:00Z');
 const current = { source: 'soldcomps', date: '2026-11-13', end: '2026-11-14', scope: 'fixed', median: 1880, low: 1800, high: 1949.99, count: 89 };

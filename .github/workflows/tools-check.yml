@@ -3,30 +3,31 @@ name: Check toolbox release
 on:
   push:
     paths: &tool_paths
-      - 'docs/tools/**'
-      - 'docs/js/fetch-json.mjs'
-      - 'docs/_data/ai_*'
-      - 'docs/_data/ai_radar/**'
-      - 'docs/_data/ai_radar_tools/**'
-      - 'docs/_data/china_*'
-      - 'docs/_data/deepseek_prices*'
-      - 'docs/_data/flight_planner*'
-      - 'docs/_data/livecrop*'
-      - 'docs/_data/met_chinese_art*'
-      - 'docs/_data/reading_friction*'
-      - 'docs/_data/research/**'
-      - 'docs/_data/rmb_trip_fx*'
-      - 'docs/_data/seu_charging*'
-      - 'docs/_data/tool*'
-      - 'docs/_data/web_slop_index*'
-      - 'docs/_includes/static-tools/**'
-      - 'docs/_includes/tool-*.html'
-      - 'docs/_layouts/localized-app.html'
-      - 'docs/_layouts/standalone-tool.html'
-      - 'docs/_redirects'
-      - 'docs/_routes.json'
-      - 'docs/_data/route_aliases.json'
-      - 'docs/legacy-routes/**'
+      - 'public/tools/**'
+      - 'public/js/fetch-json.mjs'
+      - 'src/data/site/ai_*'
+      - 'src/data/site/ai_radar/**'
+      - 'src/data/site/ai_radar_tools/**'
+      - 'src/data/site/china_*'
+      - 'src/data/site/deepseek_prices*'
+      - 'src/data/site/flight_planner*'
+      - 'src/data/site/livecrop*'
+      - 'src/data/site/met_chinese_art*'
+      - 'src/data/site/reading_friction*'
+      - 'src/data/site/research/**'
+      - 'src/data/site/rmb_trip_fx*'
+      - 'src/data/site/seu_charging*'
+      - 'src/data/site/tool*'
+      - 'src/data/site/web_slop_index*'
+      - 'src/render/static-tools/**'
+      - 'src/render/tool-*.js'
+      - 'src/layouts/LocalizedApp.astro'
+      - 'src/layouts/Tool.astro'
+      - 'src/lib/redirects.js'
+      - 'public/_routes.json'
+      - 'src/data/site/route_aliases.json'
+      - 'src/data/routes.json'
+      - 'scripts/site/directory-dates.mjs'
       - 'scripts/tools/**'
       - 'local/tools/**'
       - '.gitignore'
@@ -69,33 +70,33 @@ jobs:
               echo "$name=true" >> "$GITHUB_OUTPUT"
             fi
           }
-          select_check model_scout scripts/tools/ai-model-scout docs/tools/ai-model-scout docs/js/fetch-json.mjs docs/tools/shared/csv-export.mjs ':(glob)docs/_data/ai_model_scout*'
-          select_check livecrop scripts/tools/livecrop docs/tools/livecrop docs/_includes/livecrop.html \
-            docs/tools/shared/composition-features.mjs docs/tools/shared/file-intake.mjs docs/tools/shared/sha256.mjs docs/tools/shared/zip-store.mjs ':(glob)docs/_data/livecrop*'
-          select_check culling scripts/tools/kannmu-culling docs/tools/kannmu-culling docs/_includes/kannmu-culling.html \
-            docs/_data/kannmu_culling_ui.yml docs/tools/shared/local-photo.mjs docs/tools/shared/webmcp.mjs \
-            ':(glob)docs/tools/shared/marquee-selection.*' docs/tools/shared/csv-export.mjs docs/tools/shared/file-intake.mjs docs/tools/shared/sha256.mjs
-          select_check oss scripts/tools/ai-oss docs/tools/ai-oss docs/js/fetch-json.mjs docs/tools/shared/csv-export.mjs ':(glob)docs/_data/ai_oss*' .github/workflows/refresh-tool-data.yml
-          select_check charging scripts/tools/seu-charging docs/tools/seu-charging docs/tools/shared/copy-feedback.mjs ':(glob)docs/_data/seu_charging*'
-          select_check radar scripts/tools/ai-radar ':(glob)docs/_data/ai_radar*/**' \
-            docs/tools/shared/ai-radar.mjs docs/tools/shared/civil-date.mjs docs/_includes/ai-radar.html .github/workflows/refresh-tool-data.yml
-          select_check merger scripts/tools/text-file-merger docs/tools/text-file-merger docs/tools/shared/document-text.mjs
-          select_check recorder scripts/tools/screen-recorder docs/tools/screen-recorder docs/tools/shared/media-stream-recording.mjs \
-            docs/tools/shared/webm-duration.mjs scripts/site/reuse/media-stream-recording.test.mjs scripts/site/reuse/webm-duration.test.mjs
-          select_check stash scripts/tools/kannmu-stash docs/tools/kannmu-stash docs/tools/shared
-          select_check reading scripts/tools/reading-friction docs/tools/reading-friction ':(glob)docs/_data/reading_friction*'
-          select_check slop scripts/tools/web-slop-index docs/tools/web-slop-index docs/js/fetch-json.mjs ':(glob)docs/_data/web_slop_index*' .github/workflows/refresh-tool-data.yml
+          select_check model_scout scripts/tools/ai-model-scout public/tools/ai-model-scout public/js/fetch-json.mjs public/tools/shared/csv-export.mjs ':(glob)src/data/site/ai_model_scout*'
+          select_check livecrop scripts/tools/livecrop public/tools/livecrop src/render/livecrop.js \
+            public/tools/shared/composition-features.mjs public/tools/shared/file-intake.mjs public/tools/shared/sha256.mjs public/tools/shared/zip-store.mjs ':(glob)src/data/site/livecrop*'
+          select_check culling scripts/tools/kannmu-culling public/tools/kannmu-culling src/render/kannmu-culling.js \
+            src/data/site/kannmu_culling_ui.yml public/tools/shared/local-photo.mjs public/tools/shared/webmcp.mjs \
+            ':(glob)public/tools/shared/marquee-selection.*' public/tools/shared/csv-export.mjs public/tools/shared/file-intake.mjs public/tools/shared/sha256.mjs
+          select_check oss scripts/tools/ai-oss public/tools/ai-oss public/js/fetch-json.mjs public/tools/shared/csv-export.mjs ':(glob)src/data/site/ai_oss*' .github/workflows/refresh-tool-data.yml
+          select_check charging scripts/tools/seu-charging public/tools/seu-charging public/tools/shared/copy-feedback.mjs ':(glob)src/data/site/seu_charging*'
+          select_check radar scripts/tools/ai-radar ':(glob)src/data/site/ai_radar*/**' \
+            public/tools/shared/ai-radar.mjs public/tools/shared/civil-date.mjs src/render/ai-radar.js .github/workflows/refresh-tool-data.yml
+          select_check merger scripts/tools/text-file-merger public/tools/text-file-merger public/tools/shared/document-text.mjs
+          select_check recorder scripts/tools/screen-recorder public/tools/screen-recorder public/tools/shared/media-stream-recording.mjs \
+            public/tools/shared/webm-duration.mjs scripts/site/reuse/media-stream-recording.test.mjs scripts/site/reuse/webm-duration.test.mjs
+          select_check stash scripts/tools/kannmu-stash public/tools/kannmu-stash public/tools/shared
+          select_check reading scripts/tools/reading-friction public/tools/reading-friction ':(glob)src/data/site/reading_friction*'
+          select_check slop scripts/tools/web-slop-index public/tools/web-slop-index public/js/fetch-json.mjs ':(glob)src/data/site/web_slop_index*' .github/workflows/refresh-tool-data.yml
           select_check travel ':(glob)scripts/tools/china-*/**' scripts/tools/flight-planner scripts/tools/rmb-trip-fx scripts/tools/met-chinese-art \
-            ':(glob)docs/tools/china-*/**' docs/tools/flight-planner docs/tools/rmb-trip-fx docs/tools/met-chinese-art docs/tools/shared/civil-date.mjs \
-            ':(glob)docs/_data/china_*' ':(glob)docs/_data/flight_planner*' ':(glob)docs/_data/rmb_trip_fx*' ':(glob)docs/_data/met_chinese_art*' .github/workflows/refresh-tool-data.yml
+            ':(glob)public/tools/china-*/**' public/tools/flight-planner public/tools/rmb-trip-fx public/tools/met-chinese-art public/tools/shared/civil-date.mjs \
+            ':(glob)src/data/site/china_*' ':(glob)src/data/site/flight_planner*' ':(glob)src/data/site/rmb_trip_fx*' ':(glob)src/data/site/met_chinese_art*' .github/workflows/refresh-tool-data.yml
           select_check research scripts/tools/research scripts/tools/oa-journal-finder scripts/tools/journal-apc-compare \
             scripts/tools/conference-proceedings scripts/tools/journal-output-trends scripts/tools/paper-status-lookup \
-            docs/_data/research docs/_includes/research docs/js/fetch-json.mjs docs/tools/shared/research.css \
-            docs/tools/shared/journal-identity.mjs docs/tools/shared/research-pager.mjs \
-            docs/tools/oa-journal-finder docs/tools/journal-apc-compare docs/tools/conference-proceedings docs/tools/journal-output-trends docs/tools/paper-status-lookup .github/workflows/refresh-tool-data.yml
-          select_check deepseek scripts/tools/deepseek-prices docs/tools/deepseek-prices ':(glob)docs/_data/deepseek_prices*' .github/workflows/refresh-tool-data.yml
-          select_check prices scripts/tools/ai-prices docs/tools/ai-prices docs/tools/shared/csv-export.mjs ':(glob)docs/_data/ai_prices*' .github/workflows/refresh-tool-data.yml
-          select_check policy scripts/tools/ai-policy-diff docs/tools/ai-policy-diff ':(glob)docs/_data/ai_policy_diff*' .github/workflows/refresh-tool-data.yml
+            src/data/site/research src/render/research public/js/fetch-json.mjs public/tools/shared/research.css \
+            public/tools/shared/journal-identity.mjs public/tools/shared/research-pager.mjs \
+            public/tools/oa-journal-finder public/tools/journal-apc-compare public/tools/conference-proceedings public/tools/journal-output-trends public/tools/paper-status-lookup .github/workflows/refresh-tool-data.yml
+          select_check deepseek scripts/tools/deepseek-prices public/tools/deepseek-prices ':(glob)src/data/site/deepseek_prices*' .github/workflows/refresh-tool-data.yml
+          select_check prices scripts/tools/ai-prices public/tools/ai-prices public/tools/shared/csv-export.mjs ':(glob)src/data/site/ai_prices*' .github/workflows/refresh-tool-data.yml
+          select_check policy scripts/tools/ai-policy-diff public/tools/ai-policy-diff ':(glob)src/data/site/ai_policy_diff*' .github/workflows/refresh-tool-data.yml
       - name: Ensure development files are not tracked
         run: |
           if [ -n "$(git ls-files -- local/)" ]; then
@@ -107,10 +108,8 @@ jobs:
             printf '%s\n' 'These LiveCrop files must stay local:' "$ignored_livecrop" >&2
             exit 1
           fi
-      - name: Validate toolbox release files and shared CLI
-        run: |
-          node --test scripts/tools/cli.test.mjs scripts/tools/directory-dates.test.mjs
-          node scripts/tools/cli.mjs check
+      - name: Validate toolbox catalog and publication dates
+        run: node --test scripts/tools/directory-dates.test.mjs
       - name: Test screen recording presets and shared media utilities
         if: steps.changes.outputs.recorder == 'true'
         run: node --test scripts/tools/screen-recorder/plan.test.mjs scripts/site/reuse/media-stream-recording.test.mjs scripts/site/reuse/webm-duration.test.mjs

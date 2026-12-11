@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LEVEL, SIZE, TILE, packTile, cellIndex } from '../../../docs/games/strata-courts/world-native-grid.js';
-import { KIT_MODULES, KIT_DECK, OPEN_HALL, WALL } from '../../../docs/games/strata-courts/kit-catalog.js';
+import { LEVEL, SIZE, TILE, packTile, cellIndex } from '../../../public/games/strata-courts/world-native-grid.js';
+import { KIT_MODULES, KIT_DECK, OPEN_HALL, WALL } from '../../../public/games/strata-courts/kit-catalog.js';
 const word = (role, ports) => packTile(KIT_MODULES.find(a => a.role === role && (ports === undefined || a.ports === ports)).id, 0, 0);
 const parcel = (cx, cy, cz) => ({ cx, cy, cz, tiles: new Uint16Array(SIZE ** 3) });
-import { PlanMap } from '../../../docs/games/strata-courts/plan-map.js';
-import { NativeLand } from '../../../docs/games/strata-courts/spatial-native.js';
-import { sampleSoundscape } from '../../../docs/games/strata-courts/soundscape.js';
-import { walkGraph,faceLane } from '../../../docs/games/strata-courts/walk-graph.js';
-import { selectSpawn } from '../../../docs/games/strata-courts/world-native-spawn.js';
+import { PlanMap } from '../../../public/games/strata-courts/plan-map.js';
+import { NativeLand } from '../../../public/games/strata-courts/spatial-native.js';
+import { sampleSoundscape } from '../../../public/games/strata-courts/soundscape.js';
+import { walkGraph,faceLane } from '../../../public/games/strata-courts/walk-graph.js';
+import { selectSpawn } from '../../../public/games/strata-courts/world-native-spawn.js';
+import { stepSpacing } from '../../../public/games/strata-courts/walking.js';
 
 test('opposite ledges meeting at one point are separate routes and separate spawn candidates',()=>{
   const states=new Array(512), make=(mask,...parts)=>{
@@ -80,4 +81,13 @@ test('six native acoustic rays separate stacked indoor bays from a tall open sha
   assert.ok(!('wind' in quiet) && !('wind' in outside));
   assert.ok(outside.openness>quiet.openness && outside.decay>quiet.decay);
   assert.ok(outside.decay<=2.5);
+});
+
+test('measured gait spacing removes rapid tapping without slowing movement',()=>{
+  const walk=stepSpacing(false,false),run=stepSpacing(true,false),crouch=stepSpacing(false,true);
+  assert.ok(walk>1.2&&walk<1.35,`walk stride ${walk} m`);
+  assert.ok(run>walk&&run<1.5,`run stride ${run} m`);
+  assert.ok(crouch<walk&&crouch>.85,`crouch stride ${crouch} m`);
+  assert.ok(2.6/walk<2.2,'walking footfall rate stays below 2.2 Hz');
+  assert.ok(3.9/run<2.9,'running remains deliberate, not a rapid rattle');
 });

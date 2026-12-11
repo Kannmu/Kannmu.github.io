@@ -17,7 +17,7 @@ class CameraPricesTest(unittest.TestCase):
 
     def test_preserves_legacy_order_and_values(self):
         data = update.archive(self.models)
-        original = update.read_json(update.ROOT / "docs" / "Data" / "Data.json")
+        original = update.read_json(update.ROOT / "public" / "Data" / "Data.json")
         self.assertEqual(data["asOf"], "2024-10-05")
         self.assertEqual(len(data["series"]), 36)
         self.assertEqual(sum(map(len, data["series"].values())), 756)

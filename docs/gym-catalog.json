@@ -1,6 +1,0 @@
----
-layout: null
-permalink: /gyms/catalog.json
-sitemap: false
----
-{% include tool-catalog.json section='gyms' %}

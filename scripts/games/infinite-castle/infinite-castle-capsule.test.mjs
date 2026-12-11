@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HANDRAIL } from '../../../docs/games/infinite-castle/sdf-joinery.js';
-import { DIFFERENCE, solidDistance } from '../../../docs/games/infinite-castle/sdf-kernel.js';
-import { solidAxisDistance } from '../../../docs/games/infinite-castle/sdf-capsule.js';
-import { clearance, Traveller } from '../../../docs/games/infinite-castle/sdf-traveller.js';
-import { seedNumber, waves } from '../../../docs/games/infinite-castle/sdf-lattice.js';
-import { solveChunk } from '../../../docs/games/infinite-castle/sdf-world.js';
+import { HANDRAIL } from '../../../public/games/infinite-castle/sdf-joinery.js';
+import { DIFFERENCE, solidDistance } from '../../../public/games/infinite-castle/sdf-kernel.js';
+import { solidAxisDistance } from '../../../public/games/infinite-castle/sdf-capsule.js';
+import { clearance, Traveller } from '../../../public/games/infinite-castle/sdf-traveller.js';
+import { seedNumber, waves } from '../../../public/games/infinite-castle/sdf-lattice.js';
+import { solveChunk } from '../../../public/games/infinite-castle/sdf-world.js';
 
 const RADIUS = .245, LIMIT = .365, LENGTH = 1.48;
 const box = ([x, y, z], [hx, hy, hz], code = 0) =>

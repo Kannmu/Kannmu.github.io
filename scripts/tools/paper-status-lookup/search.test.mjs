@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseQuery, searchRecords } from '../../../docs/tools/paper-status-lookup/app.mjs';
+import { parseQuery, searchRecords } from '../../../public/tools/paper-status-lookup/app.mjs';
 
 const snapshot = [
   ['A study of copper', 0, 0, '2025-06-01', '10.1234/abc.1', 123, '10.5678/corr.1', 456],

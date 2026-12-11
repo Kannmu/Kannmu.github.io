@@ -1,0 +1,52 @@
+---
+import ads from '../render/ads.js';
+import icons from '../render/site-icons.js';
+import palette from '../render/site-palette.js';
+import siteChrome from '../render/site-chrome-assets.js';
+import header from '../render/header.js';
+import theme from '../render/site-theme.js';
+import locale from '../render/site-locale.js';
+import importMap from '../render/module-fingerprints.js';
+import { bodyMarkup } from '../lib/render.js';
+const { page,site } = Astro.props;
+const id = page.game_id;
+const base = `/games/${id}/`;
+const lang = page.lang ?? 'en';
+const zh = lang === 'zh-CN';
+const locales = [...site.pages].filter(p => p.game_id === id && p.lang);
+const alternate = language => locales.find(p => p.lang === language)?.url ?? `${base}${language === 'zh-CN' ? 'zh/' : ''}`;
+const versions = site.asset_versions;
+const versioned = (path, version) => version ? `${path}?v=${version}` : path;
+const entry = page.game_entry ?? `${base}app.js`;
+const renderer = page.game_js ? versioned(page.game_js, versions[page.game_js_version]) : null;
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <Fragment set:html={theme({page,site})} />
+  <title>{page.title}</title><meta name="description" content={page.description} />
+  <link rel="canonical" href={new URL(page.url,site.url)} />
+  <link rel="alternate" hreflang="en" href={new URL(alternate('en'),site.url)} />
+  <link rel="alternate" hreflang="zh-CN" href={new URL(alternate('zh-CN'),site.url)} />
+  <link rel="alternate" hreflang="x-default" href={new URL(alternate('en'),site.url)} />
+  <link rel="alternate" type="application/json" href={new URL(site.game_catalog_path,site.url)} title="Kannmu Games" />
+  <link rel="stylesheet" href={`/css/site.css?v=${versions.site_css ?? ''}`} />
+  <Fragment set:html={siteChrome({site})} /><Fragment set:html={icons({page,site})} /><Fragment set:html={locale({page,site})} />
+  {page.game_versioned_imports && <Fragment set:html={importMap({page,site},{files:page.game_versioned_imports,fingerprint:versions[page.game_js_version]})} />}
+  <Fragment set:html={ads({page,site})} />
+  {page.game_manifest && <link rel="manifest" href={page.game_manifest} />}
+  <link rel="stylesheet" href={versioned('/games/shared/game-shell.css',versions.game_shell_css)} />
+  <link rel="stylesheet" href={versioned('/css/readability.css',versions.readability_css)} />
+  <link rel="stylesheet" href={versioned('/games/shared/game-guide.css',versions.game_guide_css)} />
+  {page.game_css && <link rel="stylesheet" href={versioned(page.game_css,versions[page.game_css_version])} />}
+  <Fragment set:html={palette({page,site})} />
+</head>
+<body class={`kt kt-${id}`}>
+  <Fragment set:html={header({document_lang:lang,page,site},{main_id:'main'})} />
+  <main class="kt-shell kt-main" id="main" tabindex="-1">
+    {page.game_native && <><header class="kt-title"><h1>{page.title}</h1></header><section id="game-app" data-game-id={id} data-game-entry={entry} data-game-icons={versioned(site.game_icon_path ?? '/games/shared/game-icons.svg',versions.game_icons)} aria-label={zh ? '游戏工作区' : 'Game workspace'}></section><p class="kt-status" id="game-status" role="status"></p></>}
+    {!page.game_native && <Fragment set:html={bodyMarkup(page,site)} />}
+  </main>
+  {(renderer || page.game_native) && <script is:inline type="module" src={renderer ?? versioned(page.game_js,versions[page.game_js_version]) ?? '/games/shared/game-app-boot.mjs'}></script>}
+</body></html>

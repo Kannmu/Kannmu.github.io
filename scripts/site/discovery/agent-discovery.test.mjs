@@ -4,11 +4,12 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { staticArtifacts } from './tool-static-overviews.mjs';
+import { staticArtifacts } from './catalog-static-overviews.mjs';
 
 const origin = 'https://kannmu.com';
-const source = fileURLToPath(new URL('../../../docs/', import.meta.url));
-const site = process.env.AGENT_DISCOVERY_SITE_DIR && resolve(process.env.AGENT_DISCOVERY_SITE_DIR);
+const source = fileURLToPath(new URL('../../../public/', import.meta.url));
+const site = resolve(process.env.AGENT_DISCOVERY_SITE_DIR || 'dist');
+const routes = JSON.parse(readFileSync(new URL('../../../src/data/routes.json', import.meta.url)));
 const apiCatalogURL = '/.well-known/api-catalog';
 const skillsIndexURL = '/.well-known/agent-skills/index.json';
 const openapiURL = '/developers/openapi.json';
@@ -84,9 +85,7 @@ test('RFC 9727 linkset covers only canonical public OpenAPI GET endpoints', () =
   assert.deepEqual(Object.keys(openapi.paths).sort(), paths);
   const operationIds = new Set();
   for (const [path, template] of Object.entries(publicData)) {
-    const [frontMatter] = splitFrontMatter(normalizedText(bytes(source, template)));
-    const permalink = /^permalink: (.*)$/m.exec(frontMatter)?.[1];
-    assert.equal(permalink ?? template, path);
+    assert.ok(routes[path], `Missing Astro route ${path}`);
     const item = openapi.paths[path];
     assert.deepEqual(Object.keys(item), ['get']);
     const { get } = item;
@@ -107,13 +106,11 @@ test('RFC 9727 linkset covers only canonical public OpenAPI GET endpoints', () =
 
 test('developer guides link to discovery files, data interfaces, and their translations', () => {
   for (const [url, lang] of guides) {
-    const file = normalizedText(bytes(source, `${url}index.md`));
-    const [frontMatter, body] = splitFrontMatter(file);
-    assert.ok(frontMatter.split('\n').includes(`lang: ${lang}`));
-    assert.ok(frontMatter.split('\n').includes(`permalink: ${url}`));
+    assert.equal(routes[url].lang, lang);
+    const body = text(site, `${url}index.html`);
     const otherGuide = guides.find(([other]) => other !== url)[0];
     for (const link of [apiCatalogURL, skillsIndexURL, openapiURL, otherGuide, ...Object.keys(publicData)]) {
-      assert.ok(body.toString('utf8').includes(`'${link}' | relative_url`), `${url}: missing ${link}`);
+      assert.ok(body.includes(`href="${link}"`), `${url}: missing ${link}`);
     }
   }
 });
@@ -131,21 +128,17 @@ test('Agent Skills v0.2 index covers the general and all six domain bundles', ()
     assert.equal(url.href, `${origin}/.well-known/agent-skills/${skill.name}/SKILL.md`);
     assert.match(skill.digest, /^sha256:[0-9a-f]{64}$/);
 
-    const file = bytes(source, url.pathname.replace(/SKILL\.md$/, 'skill-source.txt'));
-    assert.ok(!file.includes(13), 'Skill source must use LF line endings');
-    const [jekyll, payload] = splitFrontMatter(file);
-    assert.ok(jekyll.split('\n').includes(`permalink: ${url.pathname}`));
-    assert.ok(jekyll.split('\n').includes('layout: null'));
-    assert.ok(jekyll.split('\n').includes('render_with_liquid: false'));
+    const payload = bytes(source, url.pathname);
+    assert.ok(!payload.includes(13), 'Skill source must use LF');
     const [metadata, body] = splitFrontMatter(payload);
     assert.ok(metadata.split('\n').includes(`name: ${skill.name}`));
     assert.ok(metadata.split('\n').includes(`description: ${skill.description}`));
     const bodyText = body.toString('utf8');
     assert.ok(bodyText.includes(origin + '/tools/catalog.json'));
     if (skill.name !== 'kannmu-public-data') {
-      const contexts = [...new Set(bodyText.match(/https:\/\/kannmu\.com\/tools\/[a-z0-9-]+\/llms\.txt/g))];
+      const contexts = [...new Set(bodyText.match(/https:\/\/kannmu\.com\/(?:tools|games)\/[a-z0-9-]+\/llms\.txt/g))];
       assert.ok(contexts.length > 3, 'A domain skill must cover more than three tools');
-      for (const link of contexts) assert.ok(bytes(source, new URL(link).pathname).length, link);
+      for (const link of contexts) assert.ok(bytes(site, new URL(link).pathname).length, link);
     }
     assert.equal(sha256(payload), skill.digest, 'Update the index when the served skill payload changes');
     if (site) {
@@ -171,7 +164,7 @@ test('crawler policy and Auth.md openly describe public agent access', () => {
   assert.match(headers, /Content-Signal: ai-train=yes, search=yes, ai-input=yes/);
   assert.match(headers, /application\/linkset\+json/);
 
-  const auth = text(source, '/auth-source.txt');
+  const auth = text(source, '/auth.md');
   assert.match(auth, /^# Kannmu auth\.md$/m);
   assert.match(auth, /No separate agent registration endpoint is required\./);
   if (site) {
@@ -205,21 +198,22 @@ test('built discovery files and data match the source contracts', { skip: !site 
 test('Static machine summaries match the actual shipped source files', () => {
   for (const [file, contents] of Object.entries(staticArtifacts())) {
     assert.equal(normalizedText(bytes(source, '/' + file)).toString(), contents,
-      file + ': run node scripts/site/discovery/tool-static-overviews.mjs --write after changing the source');
+      file + ': run node scripts/site/discovery/catalog-static-overviews.mjs --write after changing the source');
   }
 });
 
-const catalogData = json(source, '/_data/tools.json');
-const querySpecs = json(source, '/_data/tool_query.json');
-const staticOverviews = json(source, '/_data/tool_static_overviews.json');
+const catalogData = json(source, '/../src/data/site/tools.json');
+const querySpecs = json(source, '/../src/data/site/tool_query.json');
+const staticOverviews = json(source, '/../src/data/site/tool_static_overviews.json');
+const staticGameOverviews = json(source, '/../src/data/site/game_static_overviews.json');
 
 test('Every data catalog entry has a versioned query contract; private tools have none', () => {
   const ids = catalogData.tools.filter(tool => tool.machine?.data).map(tool => tool.id);
   assert.deepEqual(Object.keys(querySpecs).sort(), ids.sort());
   for (const tool of [...catalogData.tools, ...catalogData.unlisted]) {
     assert.ok(tool.machine?.summary, tool.id);
-    assert.ok(bytes(source, '/tools/' + tool.id + '/' + tool.machine.context).length, tool.id);
-    if (tool.machine.data) assert.ok(bytes(source, '/tools/' + tool.id + '/' + tool.machine.data).length, tool.id);
+    assert.ok(bytes(site, '/tools/' + tool.id + '/' + tool.machine.context).length, tool.id);
+    if (tool.machine.data) assert.ok(bytes(site, '/tools/' + tool.id + '/' + tool.machine.data).length, tool.id);
     if (tool.machine.overview) assert.equal(tool.machine.overview, 'summary.json');
   }
   for (const id of ['image-studio', 'zenmux-balance']) {

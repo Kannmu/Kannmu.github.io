@@ -14,7 +14,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 
-SNAPSHOT = Path(__file__).resolve().parents[3] / "docs/_data/china_trip_weather.json"
+SNAPSHOT = Path(__file__).resolve().parents[3] / "src/data/site/china_trip_weather.json"
 TOOL_ID = "china-trip-weather"
 YEARS = 10
 MATURITY_MONTH = 7

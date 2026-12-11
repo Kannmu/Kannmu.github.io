@@ -1,11 +1,11 @@
-// Run against an isolated Jekyll preview: node scripts/site/shell/directory-smoke.mjs http://127.0.0.1:50432
+// Run against an isolated Astro preview: node scripts/site/shell/directory-smoke.mjs http://127.0.0.1:50432
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
-assert.ok(process.argv[2], 'Pass the isolated Jekyll preview URL');
+assert.ok(process.argv[2], 'Pass the isolated Astro preview URL');
 const base = new URL(process.argv[2]);
 const browser = await chromium.launch(process.env.BROWSER_BIN ? { executablePath: process.env.BROWSER_BIN } : { channel: 'chrome' });
 const failures = [];

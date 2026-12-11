@@ -3,11 +3,11 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import test from 'node:test';
-import { fitPhoto, letterboxRGB } from '../../../docs/tools/kannmu-culling/area-rgb.mjs';
-import { compareScores, rankPhotos, rankingCSV } from '../../../docs/tools/kannmu-culling/rank.mjs';
-import { registerCulling } from '../../../docs/tools/kannmu-culling/webmcp.mjs';
+import { fitPhoto, letterboxRGB } from '../../../public/tools/kannmu-culling/area-rgb.mjs';
+import { compareScores, rankPhotos, rankingCSV } from '../../../public/tools/kannmu-culling/rank.mjs';
+import { registerCulling } from '../../../public/tools/kannmu-culling/webmcp.mjs';
 
-const app = new URL('../../../docs/tools/kannmu-culling/', import.meta.url);
+const app = new URL('../../../public/tools/kannmu-culling/', import.meta.url);
 const runtime = new URL('runtime/ort/', app);
 const wasmName = 'ort-wasm-simd-threaded.wasm';
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');

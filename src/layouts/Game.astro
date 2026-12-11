@@ -1,0 +1,45 @@
+---
+import seo from '../render/seo-head.js';
+import ads from '../render/ads.js';
+import icons from '../render/site-icons.js';
+import locale from '../render/site-locale.js';
+import siteChrome from '../render/site-chrome-assets.js';
+import header from '../render/header.js';
+import theme from '../render/site-theme.js';
+import palette from '../render/site-palette.js';
+import importMap from '../render/module-fingerprints.js';
+import strataBoot from '../render/strata-courts-boot.js';
+import { bodyMarkup } from '../lib/render.js';
+const { page, site } = Astro.props;
+const context = { page, site };
+const base = `/games/${page.game_id}/`;
+const key = page.game_id.replaceAll('-', '_');
+const runtime = site.asset_versions[`${key}_runtime`];
+const css = site.asset_versions[`${key}_css`];
+const schema = { '@context':'https://schema.org', '@type':'VideoGame', name:page.title, description:page.description,
+  url:new URL(page.url,site.url), image:new URL(page.image,site.url), inLanguage:page.lang,
+  gamePlatform:'Web browser', playMode:'SinglePlayer', isAccessibleForFree:true };
+---
+<!doctype html>
+<html lang={page.lang}>
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <Fragment set:html={theme(context)} />
+  {page.game_bootstrap && <Fragment set:html={strataBoot(context)} />}
+  <meta name="theme-color" content={page.theme_color ?? '#F2F1EB'} media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content={page.theme_color ?? '#131714'} media="(prefers-color-scheme: dark)" />
+  <Fragment set:html={seo(context)} /><Fragment set:html={ads(context)} />
+  <link rel="alternate" type="application/json" href={new URL(site.game_catalog_path,site.url)} title="Kannmu Games" />
+  <Fragment set:html={icons(context)} />
+  {runtime && page.game_versioned_imports && <Fragment set:html={importMap(context,{files:page.game_versioned_imports,fingerprint:runtime})} />}
+  <link rel="stylesheet" href={`${base}game.css${css ? `?v=${css}` : ''}`} />
+  <link rel="stylesheet" href={`/games/shared/game-guide.css?v=${site.asset_versions.game_guide_css ?? ''}`} />
+  <Fragment set:html={siteChrome(context)} /><Fragment set:html={palette(context)} />
+  <script type="application/ld+json" set:html={JSON.stringify(schema).replaceAll('<','\\u003c')} />
+  <Fragment set:html={locale(context)} />
+</head>
+<body>
+  <Fragment set:html={header({document_lang:page.lang,page,site},{main_id:"game"})} />
+  <Fragment set:html={bodyMarkup(page, site)} />
+  {!page.game_bootstrap && <script is:inline type="module" src={`${base}${page.game_entry ?? 'app.js'}${runtime ? `?v=${runtime}` : ''}`}></script>}
+</body></html>

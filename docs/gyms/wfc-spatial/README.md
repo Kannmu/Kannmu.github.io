@@ -18,7 +18,7 @@ Open [the building](http://127.0.0.1:8000/gyms/wfc-spatial/) or [中文入口](h
 | **Return** | Visit **1**, then walk back through the **S** ring. Try a shorter way home. |
 | **Relocalize** | Explore until you are moved to somewhere you visited. Find **S** again, or give your estimated pose. |
 
-**Inspector** (or `?inspect=1`) opens the reward breakdown, floor map, camera channels, API examples and trace replay. Keep it closed for unaided play. Follow the [agent protocol](llms.txt) for coordinates, signal definitions, termination and camera decoding.
+**Inspector** (or `?inspect=1`) opens the reward breakdown, floor map, camera channels, API examples and trace replay. Keep it closed for unaided play. Follow the [agent protocol](../../../public/gyms/wfc-spatial/llms.txt) for coordinates, signal definitions, termination and camera decoding.
 
 ## Train a policy
 
@@ -40,7 +40,7 @@ Python 3.10+ requires only Playwright and its Chromium binary. Run the SDK self-
 ```sh
 python -m pip install playwright
 python -m playwright install chromium
-python -B docs/gyms/wfc-spatial/sdk/wfc_spatial_gym.py http://127.0.0.1:8000/gyms/wfc-spatial/runner.html --rgb
+python -B public/gyms/wfc-spatial/sdk/wfc_spatial_gym.py http://127.0.0.1:8000/gyms/wfc-spatial/runner.html --rgb
 ```
 
 With the `sdk` directory on `PYTHONPATH`:
@@ -77,4 +77,4 @@ python -m playwright install chromium
 python -B scripts/gyms/wfc-spatial/smoke.py
 ```
 
-Tests run outside the published project. The browser check starts a local HTTP server; supply a site root URL to test deployed artifacts. The [JSON Schema](spec/schema.json) is the machine contract. The native pages and the site's bilingual routes use the same ES modules, no asset build, remote textures, or parallel simulator.
+Tests run outside the published project. The browser check starts a local HTTP server; supply a site root URL to test deployed artifacts. The [JSON Schema](../../../public/gyms/wfc-spatial/spec/schema.json) is the machine contract. The native pages and the site's bilingual routes use the same ES modules, no asset build, remote textures, or parallel simulator.

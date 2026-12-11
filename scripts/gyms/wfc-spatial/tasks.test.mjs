@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createEnv} from '../../../docs/gyms/wfc-spatial/gym/env.js';
-import {createNavGraph} from '../../../docs/gyms/wfc-spatial/core/navgraph.js';
-import {relativePose,wrap} from '../../../docs/gyms/wfc-spatial/gym/tasks.js';
+import {createEnv} from '../../../public/gyms/wfc-spatial/gym/env.js';
+import {createNavGraph} from '../../../public/gyms/wfc-spatial/core/navgraph.js';
+import {relativePose,wrap} from '../../../public/gyms/wfc-spatial/gym/tasks.js';
 const config={seed:'42',sensors:[],complexity:2,budget:512};
 // Oracle is confined to this trainer/test. It can only issue the same ACT as a
 // blind policy: no teleport fixtures and no marking a subgoal by editing state.

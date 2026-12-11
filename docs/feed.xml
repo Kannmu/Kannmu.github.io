@@ -1,6 +1,0 @@
----
-layout: null
-lang: zh-CN
-permalink: /feed.xml
----
-{% include site-content/rss.xml %}

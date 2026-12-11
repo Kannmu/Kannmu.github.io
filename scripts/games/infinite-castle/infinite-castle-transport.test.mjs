@@ -4,9 +4,9 @@ import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {gunzipSync} from 'node:zlib';
 import {profile, profileAlgorithm} from './infinite-castle-transport-bake.mjs';
-import {bakeRevision, decodeTransport, loadTransport, transportFaceCount, transportKey} from '../../../docs/games/infinite-castle/sdf-transport.js';
+import {bakeRevision, decodeTransport, loadTransport, transportFaceCount, transportKey} from '../../../public/games/infinite-castle/sdf-transport.js';
 
-const asset = new URL('../../../docs/games/infinite-castle/transport.bin', import.meta.url);
+const asset = new URL('../../../public/games/infinite-castle/transport.bin', import.meta.url);
 const digest = text => createHash('sha256').update(text).digest('hex');
 const unpack = bytes => Uint8Array.from(gunzipSync(bytes)).buffer;
 

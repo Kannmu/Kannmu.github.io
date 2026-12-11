@@ -1,4 +1,4 @@
-"""Regress Chinese default-seed Start and live WFC streaming in WebGPU Chromium."""
+"""Regress Chinese default-seed Start and metric court streaming in WebGPU Chromium."""
 
 import argparse
 from contextlib import nullcontext
@@ -12,7 +12,6 @@ from playwright.sync_api import expect, sync_playwright
 
 smoke = import_module('strata-courts-smoke')
 
-# The retry's interior starts at (1,1,-15) in the district (0,0,-2).
 # Observe the real worker and the renderer's residency tag without changing
 # requests, replies, scheduling, or scene state.
 OBSERVE_STREAM = r'''() => {
@@ -23,7 +22,7 @@ OBSERVE_STREAM = r'''() => {
   const workers = new WeakMap();
   const send = Worker.prototype.postMessage;
   Worker.prototype.postMessage = function(job, ...args) {
-    if (job?.cx === 0 && job.cy === 0 && job.cz === -2 && Number.isInteger(job.epoch)) {
+    if (job?.cy === 0 && Number.isInteger(job.epoch)) {
       if (!workers.has(this)) {
         const pending = new Map();
         workers.set(this, pending);
@@ -32,11 +31,11 @@ OBSERVE_STREAM = r'''() => {
           if (!entry) return;
           pending.delete(data.id);
           const {cx, cy, cz, tiles} = data.chunk ?? {};
-          entry.words = cx === 0 && cy === 0 && cz === -2 ? tiles?.length ?? 0 : 0;
+          entry.words = cx === entry.cx && cy === entry.cy && cz === entry.cz ? tiles?.length ?? 0 : 0;
           entry.error = data.error ?? null;
         });
       }
-      const entry = {id: job.id, seed: job.seed, afterClick: stream.clicked};
+      const entry = {cx:job.cx, cy:job.cy, cz:job.cz, id: job.id, seed: job.seed, afterClick: stream.clicked};
       workers.get(this).set(job.id, entry);
       stream.jobs.push(entry);
     }
@@ -53,8 +52,7 @@ OBSERVE_STREAM = r'''() => {
   const write = GPUQueue.prototype.writeTexture;
   GPUQueue.prototype.writeTexture = function(destination, data, ...args) {
     const value = write.call(this, destination, data, ...args);
-    if (destination.texture.label === 'Chunk occupancy' && data[0] === 0 &&
-        data[1] === 0 && data[2] === 65534 && (data[3] & 256)) {
+    if (destination.texture.label === 'Chunk occupancy' && (data[3] & 256) && stream.jobs.some(j => j.afterClick && j.words===512 && [j.cx,j.cy,j.cz].every((v,k)=>(v&65535)===data[k]))) {
       stream.uploadAfter ??= strataSmoke.frameCount;
     }
     return value;
@@ -98,10 +96,14 @@ def check_default_stream(page, base, errors):
 
     print(f"Trusted Start and WebGPU camera movement: "
           f"{dist(first['camera']['position'], moved['camera']['position']):.3f} m (frame {moved['number']})", flush=True)
-    streamed = wait_for('''strataDefaultStream.jobs.some(job => job.afterClick && job.seed === '0' && job.words === 512) &&
+    page.keyboard.down('Shift'); page.keyboard.down('d')
+    try:
+        streamed = wait_for('''strataDefaultStream.jobs.some(job => job.afterClick && job.seed === '0' && job.words === 512) &&
       strataDefaultStream.uploadAfter !== null && strataSmoke.frames.find(f => f.session === 'playing' &&
         f.number > strataDefaultStream.uploadAfter && f.number >= arg && f.completionMs !== null)''',
                         arg=moved['number'])
+    finally:
+        page.keyboard.up('d'); page.keyboard.up('Shift')
     smoke.check_lit_passes(streamed['passes'])
     assert page.evaluate('strataDefaultStream.clicked'), 'Start did not receive a trusted click'
     expect(page.locator('#game')).to_have_attribute('data-state', 'ready')
@@ -109,7 +111,7 @@ def check_default_stream(page, base, errors):
     smoke.assert_guards(page)
     assert not errors, errors
     print(f"PASS default seed 0, moved {dist(first['camera']['position'], moved['camera']['position']):.3f} m, "
-          f"district (0,0,-2) uploaded, WebGPU frame {streamed['number']} completed", flush=True)
+          f"surveyed district uploaded, WebGPU frame {streamed['number']} completed", flush=True)
 
 
 def main():

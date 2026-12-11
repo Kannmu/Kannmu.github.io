@@ -1,0 +1,5 @@
+---
+import renderUiIconHtml from '../render/ui-icon.js';
+const { name, inline = false } = Astro.props;
+---
+<Fragment set:html={renderUiIconHtml({ site: { tool_icon_path: '/tools/shared/icons.svg?v=7' } }, { name, inline })} />

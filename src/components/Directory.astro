@@ -1,0 +1,64 @@
+---
+import Icon from './Icon.astro';
+import Card from './CatalogCard.astro';
+import { directory, labels } from '../lib/catalog.js';
+const { section, lang } = Astro.props;
+const zh = lang === 'zh-CN';
+const common = labels.common[lang], ui = labels[section][lang];
+const { groups, entries } = directory(section);
+// Stable sort: later entries win ties, unindexed releases come first.
+const ordered = entries.slice().reverse().sort((a,b) => (b.updated ?? '9999').localeCompare(a.updated ?? '9999'));
+const prefix = `sp-${section}-`;
+const name = group => zh ? group.name : group.en;
+const shelves = groups.map(group => {
+  const rows = ordered.filter(row => row.entry.group === group.id);
+  const children = [...new Set(rows.map(row => row.entry.subgroup))].map(id => ({
+    id: `${prefix}${group.id}--${id}`, sub: group.subgroups.find(sub => sub.id === id), rows: rows.filter(row => row.entry.subgroup === id) }));
+  return { group, rows, children, id: prefix + group.id };
+}).filter(g => g.rows.length);
+---
+<article class="shell toolbox" data-toolbox={section} data-results-label={ui.matches} data-single-label={ui.match_one} data-empty-label={ui.no_matches} data-overview-label={ui.overview} data-matches-label={common.all_results}>
+  <header class="toolbox-heading toolbox-directory-heading" id={prefix+'index'} tabindex="-1">
+    <h1>{ui.title}</h1>
+    <div class="toolbox-directory-actions">
+      <details class="toolbox-favorites" data-directory-favorites data-count-label={common.favorites_count} data-remove-label={common.favorite_remove}>
+        <summary class="toolbox-filter" title={common.favorites}><Icon inline name="bookmark" /><span class="sr-only">{common.favorites}</span></summary>
+        <div class="toolbox-favorites-panel" aria-busy="true">
+          <span class="toolbox-favorites-count" data-favorite-count aria-live="polite" aria-atomic="true" hidden>0</span>
+          <p data-favorite-empty hidden>{zh ? '暂无收藏' : 'No favorites yet'}</p>
+          <ul class="toolbox-favorites-list" data-favorite-list role="list"></ul>
+        </div>
+      </details>
+      {section === 'tools' && <a class="toolbox-filter" href={`${zh ? '/zh' : ''}/tools/datasets/`} title={common.datasets}><Icon inline name="download" /><span class="sr-only">{common.datasets}</span></a>}
+    </div>
+  </header>
+  <div class="toolbox-layout">
+    <div class="toolbox-toolbar"><form class="toolbox-search" role="search" aria-label={ui.search}><label class="sr-only" for="toolbox-query">{ui.search}</label><Icon inline name="search" /><input id="toolbox-query" type="search" name="q" placeholder={ui.search} maxlength="100" autocomplete="off" enterkeyhint="search" aria-controls="toolbox-list" /><button type="button" data-clear disabled title={common.clear} aria-label={common.clear}><Icon inline name="x" /></button></form>
+      <script is:inline data-cfasync="false">
+        (() => {
+          const input = document.getElementById('toolbox-query');
+          input.defaultValue = (new URLSearchParams(location.search).get('q') || '').trim().slice(0, input.maxLength).trimEnd();
+        })();
+      </script>
+    </div>
+    <details class="toolbox-sidebar"><summary class="toolbox-toc-toggle"><Icon inline name="list-tree" /><span class="sr-only">{common.categories}</span><Icon inline name="chevron-down" /></summary>
+      <nav class="toolbox-toc" id="toolbox-toc" aria-label={common.categories}><ul class="toolbox-toc-root" role="list">
+        <li><a href={`#${prefix}index`} class="toolbox-toc-link" data-toc-link data-toc-overview aria-current="location"><Icon inline name="layout-grid" /><span data-overview-text>{ui.overview}</span><span class="toolbox-toc-count" data-count aria-hidden="true">{entries.length}</span></a></li>
+        {shelves.map(({group, rows, id, children}) => <li data-toc-group>
+          <div class="toolbox-toc-row"><a class="toolbox-toc-link" href={`#${id}`} data-toc-link><Icon inline name={group.icon} />{name(group)}<span class="toolbox-toc-count" data-count>{rows.length}</span></a><button class="toolbox-toc-branch" type="button" aria-label={common.branches.replace('%name%', name(group))} aria-controls={`branch-${group.id}`} aria-expanded="true" data-toc-branch hidden><Icon inline name="chevron-down" /></button></div>
+          <ul class="toolbox-toc-sub" id={`branch-${group.id}`} role="list">{children.map(c => <li><a class="toolbox-toc-link" href={`#${c.id}`} data-toc-link>{name(c.sub)}<span class="toolbox-toc-count" data-count>{c.rows.length}</span></a></li>)}</ul>
+        </li>)}
+      </ul></nav>
+    </details>
+    <div class="toolbox-main"><p class="toolbox-results" id="toolbox-status" role="status" aria-atomic="true">{entries.length === 1 ? ui.total_one : ui.total.replace('%count%', entries.length)}</p><div class="toolbox-list" id="toolbox-list">
+      <div class="toolbox-empty" hidden><button type="button" data-reset>{ui.reset}</button></div>
+      {shelves.map(({group, rows, id, children}, gi) => <section class="toolbox-group" id={id} tabindex="-1" data-group={group.id} data-category-terms={`${group.en} ${group.name}`} aria-labelledby={`group-${group.id}`}>
+        <details class="toolbox-bank" open={section !== 'tools' || gi === 0}><summary class="toolbox-group-head"><span class="toolbox-group-icon"><Icon inline name={group.icon} /></span><h2 id={`group-${group.id}`}>{name(group)}</h2><span class="toolbox-group-count" data-group-count aria-hidden="true">{rows.length}</span>
+          <Icon inline name="chevron-down" /></summary>
+        <div class="toolbox-shelves" id={`tools-${group.id}`}>{children.map((c, si) => <div class="toolbox-shelf" id={c.id} tabindex="-1" data-shelf data-category-terms={`${c.sub.en} ${c.sub.name}`} style={`--shelf-size: ${c.rows.length}`}>
+          <h3 class="sr-only" id={`shelf-${c.id}`}>{name(c.sub)}</h3><ul class="toolbox-grid" role="list" aria-labelledby={`shelf-${c.id}`}>{c.rows.map(row => <Card {row} {section} {zh} {common} />)}</ul>
+        </div>)}</div></details>
+      </section>)}
+    </div></div>
+  </div>
+</article>

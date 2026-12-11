@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check Auto ads coverage and reject manual AdSense markup in a Jekyll artifact."""
+"""Check Auto ads coverage and reject manual AdSense markup in a static site artifact."""
 
 import argparse
 import re
@@ -15,7 +15,7 @@ AD_FREE = {
     '404.html', 'zh/404.html', 'offline.html', 'zh/offline.html',
     'feed/index.html', 'zh/feed/index.html', 'gyms/wfc-spatial/runner.html',
     'privacy/index.html', 'zh/privacy/index.html',
-    'tools/tactile-field/index.html', 'tools/tactile-field/zh/index.html',
+    'games/tactile-field/index.html', 'games/tactile-field/zh/index.html',
     'tools/screen-recorder/index.html', 'tools/screen-recorder/zh/index.html',
     'tools/kannmu-stash/index.html', 'tools/kannmu-stash/zh/index.html',
 }
@@ -67,9 +67,9 @@ class AdMarkup(HTMLParser):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('site', type=Path)
-    parser.add_argument('--config', type=Path, action='append', default=[], help='Jekyll config overrides used for this build.')
+    parser.add_argument('--config', type=Path, action='append', default=[], help='Site config overrides used for this build.')
     args = parser.parse_args()
-    config = yaml.safe_load((REPO / 'docs/_config.yml').read_text(encoding='utf-8'))
+    config = yaml.safe_load((REPO / 'src/data/site.yml').read_text(encoding='utf-8'))
     for path in args.config:
         config.update(yaml.safe_load(path.read_text(encoding='utf-8')))
     publisher = config['adsense_publisher']

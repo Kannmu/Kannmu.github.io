@@ -2,7 +2,7 @@
 
 CI: python -B scripts/gyms/wfc-spatial/cache_upgrade.py <built-site-directory>
 Optional full local history: add --historical-ref 61f90b6 (archives the real old gym
-into TEMP). The default fixture requires neither Git history nor a new Jekyll build.
+into TEMP). The default fixture requires neither Git history nor a new site build.
 Install Playwright and its Chromium before running either mode.
 """
 from __future__ import annotations
@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[3]
 GYM = '/gyms/wfc-spatial/'
 EN, ZH, RUNNER = GYM, GYM + 'zh/', GYM + 'runner.html'
 API, APP = GYM + 'gym/api.js', GYM + 'ui/app.js'
-SHARED = '/tools/shared/runtime.js'
+SHARED = '/js/browser-utils.mjs'
 ERROR = 'reset.task is unknown'
 IMPORT_MAP = re.compile(rb'<script\s+type=[\'"]importmap[\'"]\s*>(.*?)</script\s*>', re.S | re.I)
 CACHE_CONTROL = 'public, max-age=31536000, immutable'
@@ -180,12 +180,8 @@ def studio(page, language, initial, switch_to):
     expect(page.locator('.tasks [data-text="find"]')).to_have_text('寻碑' if language == 'zh-CN' else 'Find')
     before = page.locator('#first-goal').inner_text()
     assert page.evaluate('WFCSpatialGym.exportTrace().config.task') == initial
-    settings = page.locator('.world-tools-wrap > summary')
-    settings.click()
     expect(page.locator('.tasks')).to_be_visible()
     page.locator(f'.tasks label:has(input[value="{switch_to}"])').click()
-    settings.click()
-    expect(page.locator('.tasks')).to_be_hidden()
     assert page.evaluate('WFCSpatialGym.exportTrace().config.task') == switch_to
     assert page.locator('#first-goal').inner_text() not in ('', before), f'{language}: task prompt did not change'
     canvas = page.locator('canvas#view')
@@ -270,12 +266,9 @@ def exercise(browser, server, modules, version):
         page.wait_for_url(re.compile(re.escape(server.origin + ZH) + r'(?:\?|$)'))
         studio(page, 'zh-CN', 'return', 'relocalize')
         assert_modules(requests, modules, version, ZH)
-        for control in ('#siteSoundToggle', '#themeToggle'):
-            expect(page.locator(control)).to_have_count(1)
-            expect(page.locator('.utilities ' + control)).to_be_visible()
+        expect(page.locator('.utilities #inspect-open')).to_be_visible()
         page.locator('#language').click()
         page.wait_for_function("document.documentElement.lang === 'en' && window.WFCSpatialGym?.exportTrace().config.task === 'relocalize'")
-        assert page.evaluate("localStorage.getItem('kannmu:language')") == 'en'
 
         requests.clear()
         page.goto(server.origin + RUNNER, wait_until='domcontentloaded')

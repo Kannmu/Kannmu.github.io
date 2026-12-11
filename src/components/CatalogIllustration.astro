@@ -1,0 +1,8 @@
+---
+import { directoryIllustration } from '../lib/directory-illustrations.mjs';
+const { section, id } = Astro.props;
+const { motif, markup } = directoryIllustration(section, id);
+---
+<svg class="catalog-illustration" data-motif={motif} viewBox="0 0 160 96" aria-hidden="true" focusable="false">
+  <g class="catalog-illustration__drawing" set:html={markup} />
+</svg>

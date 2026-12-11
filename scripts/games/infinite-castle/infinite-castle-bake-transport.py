@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 
 
 BAKE = """async () => {
-  const game='/docs/games/infinite-castle/';
+  const game='/public/games/infinite-castle/';
   const [sh, bake, transport] = await Promise.all([
     import(game+'sdf-shape.js'), import('/scripts/games/infinite-castle/infinite-castle-transport-bake.mjs'),
     import(game+'sdf-transport.js'),
@@ -65,17 +65,17 @@ BAKE = """async () => {
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--channel', default='msedge')
-    parser.add_argument('--out', type=Path, help='Default: docs/games/infinite-castle/transport.bin')
+    parser.add_argument('--out', type=Path, help='Default: public/games/infinite-castle/transport.bin')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[3]
-    output = args.out or root / 'docs/games/infinite-castle/transport.bin'
+    output = args.out or root / 'public/games/infinite-castle/transport.bin'
     sys.dont_write_bytecode = True
     capture = runpy.run_path(str(root / 'scripts/games/infinite-castle/infinite-castle-capture.py'))
     with capture['serve_site'](root, root) as origin, sync_playwright() as pw:
         browser = pw.chromium.launch(channel=args.channel, headless=True, args=['--enable-unsafe-webgpu'])
         try:
             page = browser.new_page()
-            page.goto(origin + '/docs/games/infinite-castle/sdf-transport.js')
+            page.goto(origin + '/public/games/infinite-castle/sdf-transport.js')
             bake = page.evaluate(BAKE)
         finally:
             browser.close()

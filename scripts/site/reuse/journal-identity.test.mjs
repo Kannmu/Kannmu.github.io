@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compileJournalQuery, indexJournalIdentity } from '../../../docs/tools/shared/journal-identity.mjs';
-import { findJournals, indexJournals } from '../../../docs/tools/oa-journal-finder/app.mjs';
-import { filterCharges, indexCharges } from '../../../docs/tools/journal-apc-compare/app.mjs';
+import { compileJournalQuery, indexJournalIdentity } from '../../../public/tools/shared/journal-identity.mjs';
+import { findJournals, indexJournals } from '../../../public/tools/oa-journal-finder/app.mjs';
+import { filterCharges, indexCharges } from '../../../public/tools/journal-apc-compare/app.mjs';
 
 const rows = [
   { id: 'clinic', title: ' Revista de Clínica ', alternate_title: '健康研究', online_issn: '1932-6203', print_issn: '0378-5955',

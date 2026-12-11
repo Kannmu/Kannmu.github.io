@@ -3,6 +3,13 @@ name: Check site discovery
 on:
   pull_request:
     paths: &site_paths
+      - 'public/**'
+      - 'src/**'
+      - 'functions/**'
+      - 'package*.json'
+      - 'astro.config.mjs'
+      - 'tests/**'
+      - '.node-version'
       - 'docs/**'
       - 'scripts/site/**'
       - 'scripts/gyms/wfc-spatial/cache_upgrade.py'
@@ -14,7 +21,7 @@ on:
       - 'scripts/tools/shared/file-intake-smoke.py'
       - 'scripts/tools/shared/fetch-json-smoke.py'
       - 'scripts/tools/shared/civil-date-smoke.py'
-      - 'scripts/tools/undercover-pair-lab/**'
+      - 'scripts/games/undercover-pair-lab/**'
       - 'scripts/tools/research/check.py'
       - 'scripts/tools/research/journal-tools-smoke.py'
       - '.agents/guides/reuse-library.md'
@@ -65,40 +72,40 @@ jobs:
               echo "$name=true" >> "$GITHUB_OUTPUT"
             fi
           }
-          select_check infinite_castle docs/games/infinite-castle docs/games/shared docs/tools/shared/copy-feedback.mjs docs/_headers docs/_includes/infinite-castle.html \
-            docs/_layouts/standalone-game.html docs/_includes/module-fingerprints.html docs/_config.yml docs/_data/infinite_castle.yml \
+          select_check infinite_castle public/games/infinite-castle public/games/shared public/tools/shared/copy-feedback.mjs public/_headers src/render/infinite-castle.js \
+            src/layouts/Game.astro src/render/module-fingerprints.js src/data/site.yml src/data/site/infinite_castle.yml \
             scripts/site/preview/serve-site.py scripts/site/release/asset-versions.py scripts/games/infinite-castle
-          select_check strata_courts docs/games/strata-courts docs/games/shared docs/tools/shared/runtime.js \
-            scripts/games/strata-courts ':(glob)docs/_includes/strata-courts*.html' docs/_data/strata-courts.yml scripts/site/release/asset-versions.py
-          select_check browser .github/workflows/site-discovery.yml scripts/site/preview/serve-site.py \
+          select_check strata_courts public/games/strata-courts public/games/shared public/tools/shared/runtime.js \
+            scripts/games/strata-courts 'src/render/strata-courts*' src/data/site/strata-courts.yml scripts/site/release/asset-versions.py
+          select_check browser src/pages src/components src/layouts src/lib src/data/routes.json .github/workflows/site-discovery.yml scripts/site/preview/serve-site.py \
             scripts/site/shell/site-chrome-smoke.py scripts/site/shell/site-performance-smoke.py scripts/site/shell/directory-smoke.py \
             scripts/tools/research/journal-tools-smoke.py scripts/tools/shared/csv-export-smoke.py scripts/tools/seu-charging/browser-smoke.py \
             scripts/tools/shared/file-intake-smoke.py scripts/tools/shared/fetch-json-smoke.py scripts/tools/shared/civil-date-smoke.py \
-            docs/_layouts docs/_includes docs/_config.yml docs/css docs/js docs/assets/space/css \
-            docs/tools/shared docs/_data/games.yml docs/_data/gyms.yml docs/_data/tools.json docs/_data/catalog_ui.yml docs/_data/directory_covers.json docs/img/catalog \
-            docs/_data/route_aliases.json docs/legacy-routes \
-            docs/_data/tool_editorial_en.yml ':(glob)docs/*.html' ':(glob)docs/zh/*.html' \
-            ':(glob)docs/games/**/index.html' ':(glob)docs/gyms/**/index.html' ':(glob)docs/tools/**/*.*' \
-            ':(exclude,glob)docs/tools/**/*.json' ':(exclude,glob)docs/tools/**/*.csv' \
-            ':(exclude,glob)docs/tools/**/*.json.gz' ':(exclude,glob)docs/tools/**/llms.txt'
-          select_check gym_cache docs/gyms/wfc-spatial ':(glob)docs/gyms/wfc-spatial.*.html' docs/_layouts/gym.html docs/_includes/module-fingerprints.html \
-            scripts/site/release/asset-versions.py scripts/gyms/wfc-spatial/cache_upgrade.py docs/tools/shared/runtime.js docs/_config.yml .github/workflows/site-discovery.yml
+            src/render src/data/site.yml public/css public/js public/assets/space/css \
+            public/tools/shared src/data/site/games.yml src/data/site/gyms.yml src/data/site/tools.json src/data/site/catalog_ui.yml src/data/site/directory_covers.json public/img/catalog \
+            src/data/site/route_aliases.json src/lib/redirects.js \
+            src/data/site/tool_editorial_en.yml src/content/articles \
+            ':(glob)public/games/**/index.html' ':(glob)public/gyms/**/index.html' ':(glob)public/tools/**/*.*' \
+            ':(exclude,glob)public/tools/**/*.json' ':(exclude,glob)public/tools/**/*.csv' \
+            ':(exclude,glob)public/tools/**/*.json.gz' ':(exclude,glob)public/tools/**/llms.txt'
+          select_check gym_cache public/gyms/wfc-spatial ':(glob)public/gyms/wfc-spatial.*.html' src/layouts/Gym.astro src/render/module-fingerprints.js \
+            scripts/site/release/asset-versions.py scripts/gyms/wfc-spatial/cache_upgrade.py public/tools/shared/runtime.js src/data/site.yml .github/workflows/site-discovery.yml
           select_check reuse_browser scripts/site/shell/guide-smoke.py scripts/tools/shared/tool-feedback-smoke.py \
-            docs/_includes/static-tools/shells docs/_includes/tool-guide-assets.html docs/_includes/tool-guide.html \
-            docs/tools/shared/tool-guide.css docs/_data/tool_guides.yml docs/js/site.js docs/tools/shared/runtime.js \
-            docs/tools/shared/copy-feedback.mjs docs/tools/shared/tool.css docs/_includes/copy-feedback-icon.html \
-            docs/tools/camera-prices/app.js docs/tools/camera-prices/style.css ':(glob)docs/tools/camera-prices/**/index.html' \
-            docs/_includes/camera-prices.html docs/_data/camera_labels.yml \
-            docs/_includes/site-content/about.html docs/_includes/site-content/about-copy.html
+            src/render/static-tools/shells src/render/tool-guide-assets.js src/render/tool-guide.js \
+            public/tools/shared/tool-guide.css src/data/site/tool_guides.yml public/js/site.js public/tools/shared/runtime.js \
+            public/tools/shared/copy-feedback.mjs public/tools/shared/tool.css src/render/copy-feedback-icon.js \
+            public/tools/camera-prices/app.js public/tools/camera-prices/style.css ':(glob)public/tools/camera-prices/**/index.html' \
+            src/render/camera-prices.js src/data/site/camera_labels.yml \
+            src/render/site-content/about.js src/render/site-content/about-copy.js
           echo "compare=$compare" >> "$GITHUB_OUTPUT"
       - name: Reject unresolved Git merge markers
         run: |
           result=0
-          git grep -nI -E '^[[:space:]]*(<{7,}|>{7,}|\|{7,})[[:space:]]+[^[:space:]]' -- docs/ ':!docs/limitations.txt' || result=$?
+          git grep -nI -E '^[[:space:]]*(<{7,}|>{7,}|\|{7,})[[:space:]]+[^[:space:]]' -- src/ public/ functions/ || result=$?
           test "$result" -eq 1
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: '.node-version'
       - name: Validate reusable code catalog and query interface
         run: |
           node scripts/site/reuse/reuse.mjs check
@@ -115,11 +122,8 @@ jobs:
         run: |
           python3 -B scripts/games/strata-courts/strata-courts-bundles.py --check
           node --test scripts/games/strata-courts/*.test.mjs
-      - name: Build with the GitHub Pages Jekyll image
-        uses: actions/jekyll-build-pages@v1
-        with:
-          source: ./docs
-          destination: ./_site
+      - name: Build the Astro site
+        run: npm ci && npm run build && npm test
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -129,7 +133,7 @@ jobs:
           COMPARE: ${{ steps.changes.outputs.compare }}
         run: |
           python -m pip install PyYAML==6.0.3
-          python -B scripts/site/catalog/check-covers.py
+          node scripts/site/catalog/check-illustrations.mjs
           python3 -B scripts/site/release/check-new-pages-test.py
           args=()
           if [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != '0000000000000000000000000000000000000000' ]]; then
@@ -139,21 +143,21 @@ jobs:
             fi
             args+=(--new-since "$BASE_SHA")
           fi
-          python3 -B scripts/site/release/check-site.py _site "${args[@]}"
-          python3 -B scripts/site/release/check-auto-ads.py _site
+          python3 -B scripts/site/release/check-site.py dist "${args[@]}"
+          python3 -B scripts/site/release/check-auto-ads.py dist
       - name: Test site contracts and built discovery resources
         env:
-          AGENT_DISCOVERY_SITE_DIR: _site
-          SITE_MCP_BUILD_DIR: _site
+          AGENT_DISCOVERY_SITE_DIR: dist
+          SITE_MCP_BUILD_DIR: dist
         run: |
           python3 -B scripts/site/discovery/search-discovery-test.py
           node --test scripts/site/shell/*.test.mjs scripts/site/articles/*.test.mjs \
             scripts/site/discovery/*.test.mjs \
-            scripts/tools/undercover-pair-lab/undercover-pair-lab.test.mjs
+            scripts/games/undercover-pair-lab/undercover-pair-lab.test.mjs
       - name: Check repository and Pages artifact
-        run: python3 -B scripts/site/release/repository-budget.py --site _site --top 3
+        run: python3 -B scripts/site/release/repository-budget.py --site dist --top 3
       - name: Check research snapshots and built pages
-        run: python3 -B scripts/tools/research/check.py --site _site
+        run: python3 -B scripts/tools/research/check.py --site dist
       - name: Install Chromium for browser regressions
         if: steps.changes.outputs.browser == 'true' || steps.changes.outputs.infinite_castle == 'true' || steps.changes.outputs.reuse_browser == 'true' || steps.changes.outputs.gym_cache == 'true' || inputs.full_browser
         run: |
@@ -161,7 +165,7 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Test gym upgrade with a warm HTTP cache
         if: steps.changes.outputs.gym_cache == 'true' || inputs.full_browser
-        run: python -B scripts/gyms/wfc-spatial/cache_upgrade.py _site
+        run: python -B scripts/gyms/wfc-spatial/cache_upgrade.py dist
       - name: Test shared site and toolbox in Chromium
         if: steps.changes.outputs.browser == 'true' || steps.changes.outputs.infinite_castle == 'true' || steps.changes.outputs.reuse_browser == 'true' || inputs.full_browser
         env:
@@ -170,7 +174,7 @@ jobs:
           CASTLE_BROWSER: ${{ steps.changes.outputs.infinite_castle }}
           REUSE_BROWSER: ${{ steps.changes.outputs.reuse_browser }}
         run: |
-          python -u -B scripts/site/preview/serve-site.py _site > "$RUNNER_TEMP/site-server.log" 2>&1 &
+          python -u -B scripts/site/preview/serve-site.py dist > "$RUNNER_TEMP/site-server.log" 2>&1 &
           server=$!
           trap 'kill "$server"' EXIT
           origin=http://127.0.0.1:4188
@@ -195,12 +199,18 @@ jobs:
           fi
           if [[ "$FULL_BROWSER" == true ]]; then
             python -B scripts/site/shell/guide-smoke.py "$origin"
-            python -B scripts/tools/undercover-pair-lab/undercover-pair-lab-smoke.py "$origin"
+            python -B scripts/games/undercover-pair-lab/undercover-pair-lab-smoke.py "$origin"
             python -B scripts/tools/shared/tool-feedback-smoke.py "$origin" --channel chromium
             python -B scripts/tools/pholo/pholo-import-smoke.py "$origin"
             python -B scripts/tools/pholo/pholo-picker-smoke.py "$origin"
             python -B scripts/tools/pholo/pholo-photo-save-smoke.py "$origin"
           fi
+      - name: Upload the validated Astro artifact
+        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+          include-hidden-files: true
       - name: Verify the deployed site, including ads.txt, and notify IndexNow
         if: >-
           github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
@@ -210,10 +220,10 @@ jobs:
           BASE_SHA: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          routes=$(python3 -B scripts/site/discovery/search-discovery.py --site _site --since "$BASE_SHA" --list-routes)
+          routes=$(python3 -B scripts/site/discovery/search-discovery.py --site dist --since "$BASE_SHA" --list-routes)
           check_ads=false
-          if ! git diff --quiet "$BASE_SHA" HEAD -- docs/ads.txt docs/robots.txt docs/_config.yml \
-            docs/_headers docs/_redirects docs/_routes.json .github/workflows/site-discovery.yml; then
+          if ! git diff --quiet "$BASE_SHA" HEAD -- public/ads.txt public/robots.txt src/data/site.yml \
+            public/_headers public/_redirects public/_routes.json .github/workflows/site-discovery.yml; then
             check_ads=true
           fi
           if [[ -z "$routes" && "$check_ads" == false ]]; then
@@ -253,14 +263,14 @@ jobs:
               IFS=$'\t' read -r status mime effective_url <<< "$result"
               echo "$ads_url -> $result"
               if [[ "$status" != 200 || "${mime%%;*}" != text/plain || "$effective_url" != "$canonical_ads" ]] ||
-                ! cmp -s _site/ads.txt "$RUNNER_TEMP/ads.txt"; then
+                ! cmp -s dist/ads.txt "$RUNNER_TEMP/ads.txt"; then
                 echo '::error::Live ads.txt must return the built publisher file as plain text at the canonical URL.'
                 exit 1
               fi
             done
           fi
           if [[ -n "$routes" ]]; then
-            python3 -B scripts/site/discovery/search-discovery.py --site _site --since "$BASE_SHA" --wait-seconds 120 --submit
+            python3 -B scripts/site/discovery/search-discovery.py --site dist --since "$BASE_SHA" --wait-seconds 120 --submit
           fi
       - name: Replay explicitly selected IndexNow routes
         if: >-
@@ -277,4 +287,21 @@ jobs:
           for route in "${routes[@]}"; do
             args+=("--route=$route")
           done
-          python3 -B scripts/site/discovery/search-discovery.py --site _site --wait-seconds 120 --submit "${args[@]}"
+          python3 -B scripts/site/discovery/search-discovery.py --site dist --wait-seconds 120 --submit "${args[@]}"
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    needs: discovery
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    concurrency:
+      group: pages-production
+      cancel-in-progress: false
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v4

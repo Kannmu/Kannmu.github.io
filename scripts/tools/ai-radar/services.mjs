@@ -1,4 +1,4 @@
-import { isValidCivilDate as calendarDate } from '../../../docs/tools/shared/civil-date.mjs';
+import { isValidCivilDate as calendarDate } from '../../../public/tools/shared/civil-date.mjs';
 
 const MODEL_FEED = 'https://openrouter.ai/api/v1/models?output_modalities=all';
 const MODEL_DOCS = 'https://openrouter.ai/docs/api_reference/models';

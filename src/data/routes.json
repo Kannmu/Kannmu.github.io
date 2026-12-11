@@ -1,0 +1,3167 @@
+{
+  "/404.html": {
+    "layout": "space",
+    "title": "Page not found (404)",
+    "description": "Find the home page, post archive or online tools.",
+    "lang": "en",
+    "translation_key": "error-404",
+    "hide-in-nav": true,
+    "sp_page": "error",
+    "sp_mode": "ambient",
+    "sitemap": false,
+    "noindex": true,
+    "ads": false,
+    "view": "site-content/not-found"
+  },
+  "/portfolio/": {
+    "page_jumps": true,
+    "layout": "space",
+    "title": "Linhan Fan Photography",
+    "nav-title": "Photography",
+    "lang": "en",
+    "translation_key": "portfolio",
+    "description": "Photography by Linhan Fan, presented as a selected visual archive.",
+    "sp_page": "portfolio",
+    "sp_mode": "ambient",
+    "multilingual": true,
+    "no-catalog": true,
+    "view": "site-content/portfolio"
+  },
+  "/about/": {
+    "page_jumps": true,
+    "layout": "default",
+    "ads": true,
+    "title": "Linhan Fan | Ultrasonic Haptics & Human–Computer Interaction",
+    "nav-title": "About",
+    "lang": "en",
+    "translation_key": "author",
+    "image": "/img/Kannmu-Avatar.jpg",
+    "description": "Linhan Fan is a Design Ph.D. student at Southeast University researching ultrasonic phased arrays, mid-air haptics, and human–computer interaction.",
+    "body-class": "has-hero page-about",
+    "academic_sync": true,
+    "extra_css": "/css/about-page.css",
+    "multilingual": true,
+    "no-catalog": true,
+    "view": "site-content/about"
+  },
+  "/api/catalog.json": {
+    "sitemap": false,
+    "astro": true
+  },
+  "/archive/": {
+    "page_jumps": true,
+    "layout": "space",
+    "title": "Article Archive: HCI, Python, Unity & Hardware",
+    "nav-title": "Archive",
+    "lang": "en",
+    "translation_key": "archive",
+    "description": "Browse Kannmu’s articles on interaction research, Python, Unity and hardware. Read English articles and summaries, or explore the Chinese originals.",
+    "sp_page": "archive",
+    "sp_mode": "ambient",
+    "multilingual": true,
+    "no-catalog": true,
+    "view": "site-content/archive"
+  },
+  "/about/profile.json": {
+    "sitemap": false,
+    "view": "pages/author-profile"
+  },
+  "/contact/": {
+    "layout": "page",
+    "title": "Contact Kannmu",
+    "description": "Contact Linhan Fan about research, corrections, browser tools or privacy questions.",
+    "lang": "en",
+    "translation_key": "contact",
+    "ads": false,
+    "view": "pages/contact",
+    "markdown": true
+  },
+  "/tools/datasets/": {
+    "page_jumps": true,
+    "layout": "default",
+    "title": "Public datasets for AI, Research & Travel",
+    "description": "Download the data behind Kannmu Tools, including GGUF file sizes, open-access journal fees, China travel statistics and weekly language trends from Hacker News and arXiv.",
+    "lang": "en",
+    "translation_key": "tool-datasets",
+    "body-class": "page-toolbox",
+    "site_interactions": false,
+    "catalog_directory": true,
+    "image": "/img/share/toolbox.png",
+    "view": "site-content/datasets"
+  },
+  "/developers/": {
+    "layout": "page",
+    "title": "Kannmu public data API",
+    "description": "Read the tools and games catalogs, site search index, research profile, and a GGUF dataset over HTTPS.",
+    "lang": "en",
+    "translation_key": "developers",
+    "ads": false,
+    "view": "pages/developers/index",
+    "markdown": true
+  },
+  "/developers/zh/": {
+    "layout": "page",
+    "title": "Kannmu 公共数据 API",
+    "description": "通过 HTTPS 读取工具和游戏目录、站内搜索索引、学术资料和 GGUF 数据集。",
+    "lang": "zh-CN",
+    "translation_key": "developers",
+    "ads": false,
+    "view": "pages/developers/zh/index",
+    "markdown": true
+  },
+  "/en/feed.xml": {
+    "lang": "en",
+    "view": "site-content/rss"
+  },
+  "/feed/": {
+    "layout": "page",
+    "lang": "en",
+    "translation_key": "feed-preview",
+    "title": "RSS subscription",
+    "description": "Read and subscribe to the English RSS feed for Kannmu Blog.",
+    "noindex": true,
+    "ads": false,
+    "view": "site-content/feed-preview",
+    "markdown": true
+  },
+  "/feed.xml": {
+    "lang": "zh-CN",
+    "view": "site-content/rss"
+  },
+  "/games/catalog.json": {
+    "sitemap": false,
+    "astro": true
+  },
+  "/games/": {
+    "layout": "default",
+    "title": "Kannmu Games | Browser Games",
+    "description": "Explore Infinite Castle and Strata Courts, replay markets in T-Sim, and find more games to play in your browser.",
+    "lang": "en",
+    "translation_key": "games",
+    "body-class": "page-toolbox",
+    "page_jumps": true,
+    "catalog_directory": true,
+    "site_interactions": false,
+    "astro": true
+  },
+  "/games/infinite-castle/guide/": {
+    "game_versioned_imports": [
+      "/games/infinite-castle/sdf-game.js",
+      "/games/infinite-castle/capture-frame.js",
+      "/games/shared/frame-capture.mjs",
+      "/games/infinite-castle/debug-ui.js",
+      "/js/browser-utils.mjs",
+      "/games/shared/game-runtime.mjs"
+    ],
+    "layout": "page",
+    "title": "Infinite Castle Controls",
+    "description": "How to walk and fly in Infinite Castle with a keyboard, mouse or touchscreen.",
+    "translation_key": "infinite-castle-guide",
+    "lang": "en",
+    "view": "pages/games/infinite-castle/guide/index"
+  },
+  "/games/infinite-castle/": {
+    "game_versioned_imports": [
+      "/games/infinite-castle/sdf-game.js",
+      "/games/infinite-castle/capture-frame.js",
+      "/games/shared/frame-capture.mjs",
+      "/games/infinite-castle/debug-ui.js",
+      "/js/browser-utils.mjs",
+      "/games/shared/game-runtime.mjs"
+    ],
+    "layout": "standalone-game",
+    "title": "Infinite Castle",
+    "description": "Walk or fly through an endless lantern-lit castle. Play in your browser and use the same seed to revisit the same world.",
+    "lang": "en",
+    "theme_color": "#170f0e",
+    "translation_key": "game-infinite-castle",
+    "game_id": "infinite-castle",
+    "game_entry": "app.js",
+    "image": "/games/infinite-castle/cover.webp",
+    "view": "infinite-castle"
+  },
+  "/games/infinite-castle/zh/guide/": {
+    "game_versioned_imports": [
+      "/games/infinite-castle/sdf-game.js",
+      "/games/infinite-castle/capture-frame.js",
+      "/games/shared/frame-capture.mjs",
+      "/games/infinite-castle/debug-ui.js",
+      "/js/browser-utils.mjs",
+      "/games/shared/game-runtime.mjs"
+    ],
+    "layout": "page",
+    "title": "无限城操作指南",
+    "description": "用键盘、鼠标或触屏在无限城中步行和飞行。",
+    "translation_key": "infinite-castle-guide",
+    "lang": "zh-CN",
+    "view": "pages/games/infinite-castle/zh/guide/index"
+  },
+  "/games/infinite-castle/zh/": {
+    "game_versioned_imports": [
+      "/games/infinite-castle/sdf-game.js",
+      "/games/infinite-castle/capture-frame.js",
+      "/games/shared/frame-capture.mjs",
+      "/games/infinite-castle/debug-ui.js",
+      "/js/browser-utils.mjs",
+      "/games/shared/game-runtime.mjs"
+    ],
+    "layout": "standalone-game",
+    "title": "无限城",
+    "description": "在灯火通明的无限城步行或飞行。打开浏览器即可游玩，使用同一种子可以重游同一座城。",
+    "lang": "zh-CN",
+    "theme_color": "#170f0e",
+    "translation_key": "game-infinite-castle",
+    "game_id": "infinite-castle",
+    "game_entry": "app.js",
+    "image": "/games/infinite-castle/cover.webp",
+    "view": "infinite-castle"
+  },
+  "/games/strata-courts/guide/": {
+    "layout": "page",
+    "title": "Strata Courts Field Guide",
+    "description": "Move, look around and read the map in Strata Courts with keyboard, mouse, touch or gamepad.",
+    "translation_key": "strata-courts-guide",
+    "lang": "en",
+    "ads": true,
+    "view": "strata-courts-guide"
+  },
+  "/games/strata-courts/": {
+    "layout": "standalone-game",
+    "title": "Strata Courts",
+    "description": "Walk from vaulted passages into sunlit courts and still pools. A seed generates the architecture; a compute-only WebGPU renderer traces its light.",
+    "lang": "en",
+    "translation_key": "game-strata-courts",
+    "game_id": "strata-courts",
+    "game_bootstrap": "strata-courts-boot.html",
+    "image": "/games/strata-courts/cover.webp",
+    "view": "strata-courts"
+  },
+  "/games/strata-courts/zh/guide/": {
+    "layout": "page",
+    "title": "Strata Courts 探索指南",
+    "description": "用键鼠、触屏或手柄在 Strata Courts 中行走、查看平面图，并用种子重访同一个世界。",
+    "translation_key": "strata-courts-guide",
+    "lang": "zh-CN",
+    "ads": true,
+    "view": "strata-courts-guide"
+  },
+  "/games/strata-courts/zh/": {
+    "layout": "standalone-game",
+    "title": "Strata Courts：叠庭之城",
+    "description": "穿过幽暗的拱廊，步入天光照亮的庭院与静水池厅。世界种子决定建筑，纯 Compute WebGPU 实时追踪光线。",
+    "lang": "zh-CN",
+    "translation_key": "game-strata-courts",
+    "game_id": "strata-courts",
+    "game_bootstrap": "strata-courts-boot.html",
+    "image": "/games/strata-courts/cover.webp",
+    "view": "strata-courts"
+  },
+  "/gyms/catalog.json": {
+    "sitemap": false,
+    "astro": true
+  },
+  "/gyms/": {
+    "layout": "default",
+    "title": "Gyms | Reproducible AI evaluation environments",
+    "description": "Run reproducible browser environments to measure AI navigation, memory and spatial reasoning.",
+    "lang": "en",
+    "translation_key": "gyms",
+    "body-class": "page-toolbox",
+    "page_jumps": true,
+    "catalog_directory": true,
+    "site_interactions": false,
+    "astro": true
+  },
+  "/gyms/wfc-spatial/": {
+    "layout": "gym",
+    "title": "WFC-Spatial — Walk the Atrium",
+    "description": "Walk a sunlit building to find its numbered stones, remember your way home, or train a spatial policy in the same world.",
+    "lang": "en",
+    "translation_key": "wfc-spatial",
+    "gym_id": "wfc-spatial"
+  },
+  "/gyms/wfc-spatial/runner.html": {
+    "layout": "gym",
+    "gym_id": "wfc-spatial",
+    "noindex": true,
+    "no_ads": true,
+    "sitemap": false
+  },
+  "/gyms/wfc-spatial/zh/": {
+    "layout": "gym",
+    "title": "WFC-Spatial — 在中庭找光碑",
+    "description": "走进有天光的建筑，寻找编号光碑、记住回家的路，或让模型在同一座建筑里学习空间导航。",
+    "lang": "zh-CN",
+    "translation_key": "wfc-spatial",
+    "gym_id": "wfc-spatial"
+  },
+  "/": {
+    "page_jumps": true,
+    "layout": "default",
+    "ads": true,
+    "title": "Kannmu Blog: Research, Engineering Notes & Browser Tools",
+    "lang": "en",
+    "translation_key": "home",
+    "image": "/img/Backgrounds/Bg_2.jpg",
+    "description": "Explore Linhan Fan’s human–computer interaction research, hands-on engineering notes, photography, and free browser tools.",
+    "body-class": "has-hero page-home",
+    "site_interactions": false,
+    "no-catalog": true,
+    "multilingual": true,
+    "view": "site-content/home"
+  },
+  "/llms.txt": {
+    "view": "pages/llms"
+  },
+  "/offline.html": {
+    "lang": "en",
+    "translation_key": "offline",
+    "sitemap": false,
+    "noindex": true,
+    "view": "site-content/offline"
+  },
+  "/portfolio/dist/": {
+    "sitemap": false,
+    "view": "pages/portfolio/dist/index"
+  },
+  "/privacy/": {
+    "layout": "page",
+    "title": "Privacy & Advertising",
+    "description": "How Kannmu handles browser storage, third-party APIs, analytics and Google AdSense, and how to manage your choices.",
+    "lang": "en",
+    "translation_key": "privacy",
+    "no_ads": true,
+    "view": "pages/privacy",
+    "markdown": true
+  },
+  "/redirects.json": {
+    "sitemap": false,
+    "view": "pages/redirects"
+  },
+  "/search.json": {
+    "view": "pages/search"
+  },
+  "/sitemap.xml": {
+    "astro": true
+  },
+  "/tools/catalog.json": {
+    "sitemap": false,
+    "astro": true
+  },
+  "/tools/": {
+    "layout": "default",
+    "title": "Kannmu Tools: Calculators, AI, Research & Travel",
+    "lang": "en",
+    "translation_key": "tools",
+    "description": "Browse browser tools for calculations, imaging, AI model and price comparisons, open source, academic publishing, and travel planning. Find the latest updates by category.",
+    "body-class": "page-toolbox",
+    "page_jumps": true,
+    "catalog_directory": true,
+    "site_interactions": false,
+    "image": "/img/share/toolbox.png",
+    "ads": true,
+    "astro": true
+  },
+  "/tools/ai-doi-metadata/data.json": {
+    "sitemap": false,
+    "tool_id": "ai-doi-metadata",
+    "snapshot": "ai_radar/ai-doi-metadata"
+  },
+  "/tools/ai-doi-metadata/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "ai-doi-metadata",
+    "tool_css": "/tools/shared/ai-radar.css",
+    "tool_js": "/tools/shared/ai-radar.mjs",
+    "title": "AI DOI Metadata Coverage: ORCID, ROR, Licenses and References",
+    "description": "Compare how often selected AI journals report ORCID, ROR, licenses and references in Crossref DOI records for articles published in 2024.",
+    "radar_description": "See how many 2024 articles from selected AI journals have author IDs (ORCID), organization IDs (ROR), license links, or references in their Crossref DOI records.",
+    "radar_icon": "chart",
+    "view": "ai-radar"
+  },
+  "/tools/ai-doi-metadata/llms.txt": {
+    "sitemap": false,
+    "tool_id": "ai-doi-metadata",
+    "view": "pages/tools/ai-doi-metadata/llms"
+  },
+  "/tools/ai-doi-metadata/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "ai-doi-metadata",
+    "tool_css": "/tools/shared/ai-radar.css",
+    "tool_js": "/tools/shared/ai-radar.mjs",
+    "title": "AI 期刊 DOI 元数据覆盖：ORCID、ROR、许可与参考文献",
+    "description": "以 2024 年发表的文章为同一统计窗口，对照选定 AI 期刊在 Crossref DOI 记录中的 ORCID、ROR、许可和参考文献覆盖率。",
+    "radar_description": "看看这些 AI 期刊 2024 年发表的文章，有多少在 Crossref DOI 记录里填了作者编号（ORCID）、机构编号（ROR）、许可链接或参考文献。",
+    "radar_icon": "chart",
+    "view": "ai-radar"
+  },
+  "/tools/ai-modality-map/data.json": {
+    "sitemap": false,
+    "tool_id": "ai-modality-map",
+    "snapshot": "ai_radar/ai-modality-map"
+  },
+  "/tools/ai-modality-map/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "ai-modality-map",
+    "tool_css": "/tools/shared/ai-radar.css",
+    "tool_js": "/tools/shared/ai-radar.mjs",
+    "title": "AI Model Modality Map: Input, Output and Features",
+    "description": "Compare input and output modalities in the public OpenRouter model catalog, with context length and listed features such as tool calling.",
+    "radar_title": "AI Model Inputs and Outputs",
+    "radar_description": "Find OpenRouter models that can take an image, make audio, call a tool, or return JSON. The context size is how much a model can handle at once.",
+    "radar_icon": "layout-grid",
+    "view": "ai-radar"
+  },
+  "/tools/ai-modality-map/llms.txt": {
+    "sitemap": false,
+    "tool_id": "ai-modality-map",
+    "view": "pages/tools/ai-modality-map/llms"
+  },
+  "/tools/ai-modality-map/summary.json": {
+    "sitemap": false,
+    "tool_id": "ai-modality-map",
+    "view": "tool-query-summary"
+  },
+  "/tools/ai-modality-map/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "ai-modality-map",
+    "tool_css": "/tools/shared/ai-radar.css",
+    "tool_js": "/tools/shared/ai-radar.mjs",
+    "title": "AI 模型模态地图：输入、输出、上下文与特性",
+    "description": "按输入和输出模态浏览 OpenRouter 公开模型目录，同时对照上下文长度和工具调用等已列出的特性。",
+    "radar_title": "AI 模型支持哪些输入和输出？",
+    "radar_description": "在 OpenRouter 中查找能读取图片、生成音频、调用工具或返回 JSON 的模型。上下文大小表示模型一次能处理多少内容。",
+    "radar_icon": "layout-grid",
+    "view": "ai-radar"
+  },
+  "/tools/ai-model-scout/data.json": {
+    "sitemap": false,
+    "snapshot": "ai_model_scout"
+  },
+  "/tools/ai-model-scout/": {
+    "image": "/tools/ai-model-scout/share.png",
+    "tool_js_version": "ai_model_scout_js",
+    "tool_versioned_imports": [
+      "/tools/ai-model-scout/ranking.mjs",
+      "/tools/shared/csv-export.mjs",
+      "/js/fetch-json.mjs"
+    ],
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "ai-model-scout",
+    "tool_css": "/tools/ai-model-scout/scout.css",
+    "tool_js": "/tools/ai-model-scout/scout.mjs",
+    "title": "AI Model Scout: Best AI for Writing and Coding",
+    "description": "Compare AI models for creative writing, coding and coding value. See Arena benchmark scores, API prices and the estimated cost of 100 tasks.",
+    "view": "ai-model-scout"
+  },
+  "/tools/ai-model-scout/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/ai-model-scout/llms"
+  },
+  "/tools/ai-model-scout/summary.json": {
+    "sitemap": false,
+    "tool_id": "ai-model-scout",
+    "view": "tool-query-summary"
+  },
+  "/tools/ai-model-scout/zh/": {
+    "image": "/tools/ai-model-scout/share.png",
+    "tool_js_version": "ai_model_scout_js",
+    "tool_versioned_imports": [
+      "/tools/ai-model-scout/ranking.mjs",
+      "/tools/shared/csv-export.mjs",
+      "/js/fetch-json.mjs"
+    ],
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "ai-model-scout",
+    "tool_css": "/tools/ai-model-scout/scout.css",
+    "tool_js": "/tools/ai-model-scout/scout.mjs",
+    "title": "AI 模型选型榜：写作、编程与性价比",
+    "description": "用 Arena 实测榜单和 API 价格挑选 AI 模型：哪款最会写作、哪款最会写代码、做 100 次任务大约要多少钱。",
+    "view": "ai-model-scout"
+  },
+  "/tools/ai-oss/data.json": {
+    "sitemap": false,
+    "snapshot": "ai_oss"
+  },
+  "/tools/ai-oss/": {
+    "image": "/tools/ai-oss/share.png",
+    "tool_js_version": "ai_oss_js",
+    "tool_versioned_imports": [
+      "/tools/ai-oss/metrics.js",
+      "/tools/shared/csv-export.mjs",
+      "/js/fetch-json.mjs"
+    ],
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "ai-oss",
+    "tool_css": "/tools/ai-oss/reality.css",
+    "tool_js": "/tools/ai-oss/reality.js",
+    "title": "AI OSS Reality Check: GitHub Stars vs. Downloads",
+    "description": "Compare open-source AI projects by GitHub stars, weekly PyPI and npm downloads, and 90-day issue closure. Find breakout Agent, RAG, and MCP projects.",
+    "view": "ai-oss"
+  },
+  "/tools/ai-oss/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/ai-oss/llms"
+  },
+  "/tools/ai-oss/zh/": {
+    "image": "/tools/ai-oss/share.png",
+    "tool_js_version": "ai_oss_js",
+    "tool_versioned_imports": [
+      "/tools/ai-oss/metrics.js",
+      "/tools/shared/csv-export.mjs",
+      "/js/fetch-json.mjs"
+    ],
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "ai-oss",
+    "tool_css": "/tools/ai-oss/reality.css",
+    "tool_js": "/tools/ai-oss/reality.js",
+    "title": "AI 开源项目脱水榜：GitHub Star、周下载与 Issue 关闭率",
+    "description": "对比 Agent、RAG、MCP 等 AI 开源项目的 GitHub Star、PyPI / npm 周下载量与 90 天 Issue 关闭率，找出下载量跑在热度前面的项目。",
+    "view": "ai-oss"
+  },
+  "/tools/ai-policy-diff/data.json": {
+    "sitemap": false,
+    "snapshot": "ai_policy_diff"
+  },
+  "/tools/ai-policy-diff/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "ai-policy-diff",
+    "tool_css": "/tools/ai-policy-diff/style.css",
+    "tool_js": "/tools/ai-policy-diff/app.js",
+    "title": "AI Policy & Prompt Diff",
+    "description": "Track changes to AI privacy policies, terms, model deprecations, and published system prompts. See a dated timeline, original sources, and line-by-line diffs.",
+    "view": "ai-policy-diff"
+  },
+  "/tools/ai-policy-diff/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/ai-policy-diff/llms"
+  },
+  "/tools/ai-policy-diff/summary.json": {
+    "sitemap": false,
+    "tool_id": "ai-policy-diff",
+    "view": "tool-query-summary"
+  },
+  "/tools/ai-policy-diff/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "ai-policy-diff",
+    "tool_css": "/tools/ai-policy-diff/style.css",
+    "tool_js": "/tools/ai-policy-diff/app.js",
+    "title": "AI 政策与提示词变更",
+    "description": "追踪 AI 服务的隐私政策、使用条款、模型弃用和公开系统提示词。查看变更时间线、官方原文和逐行对比。",
+    "view": "ai-policy-diff"
+  },
+  "/tools/ai-prices/data.json": {
+    "sitemap": false,
+    "snapshot": "ai_prices"
+  },
+  "/tools/ai-prices/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_css_version": "ai_prices_css",
+    "tool_js_version": "ai_prices_js",
+    "tool_versioned_imports": [
+      "/tools/shared/csv-export.mjs"
+    ],
+    "layout": "standalone-tool",
+    "tool_id": "ai-prices",
+    "lang": "en",
+    "title": "AI Subscription Prices by Country | Gemini, Claude & ChatGPT",
+    "description": "Compare verified Gemini, Claude, and ChatGPT subscription prices by country, platform, and billing period. See local prices and price history.",
+    "seo": {
+      "type": "WebApplication"
+    },
+    "tool_css": "/tools/ai-prices/style.css",
+    "tool_js": "/tools/ai-prices/app.js",
+    "ads": true,
+    "view": "ai-prices"
+  },
+  "/tools/ai-prices/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/ai-prices/llms"
+  },
+  "/tools/ai-prices/summary.json": {
+    "sitemap": false,
+    "tool_id": "ai-prices",
+    "view": "tool-query-summary"
+  },
+  "/tools/ai-prices/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_css_version": "ai_prices_css",
+    "tool_js_version": "ai_prices_js",
+    "tool_versioned_imports": [
+      "/tools/shared/csv-export.mjs"
+    ],
+    "layout": "standalone-tool",
+    "tool_id": "ai-prices",
+    "lang": "zh-CN",
+    "title": "全球 AI 订阅价格对比 | Gemini、Claude 与 ChatGPT",
+    "description": "按地区、平台和账期比较 Gemini、Claude 与 ChatGPT 的已核验订阅价格，查看原币金额与历史调价记录。",
+    "seo": {
+      "type": "WebApplication"
+    },
+    "tool_css": "/tools/ai-prices/style.css",
+    "tool_js": "/tools/ai-prices/app.js",
+    "ads": true,
+    "view": "ai-prices"
+  },
+  "/tools/ai-review-visibility/data.json": {
+    "sitemap": false,
+    "tool_id": "ai-review-visibility",
+    "snapshot": "ai_radar/ai-review-visibility"
+  },
+  "/tools/ai-review-visibility/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "ai-review-visibility",
+    "tool_css": "/tools/shared/ai-radar.css",
+    "tool_js": "/tools/shared/ai-radar.mjs",
+    "title": "AI Conference Link Coverage: DBLP Proceedings and DOI Links",
+    "description": "See which publication domains and DOI links DBLP indexes for selected AI conference proceedings. Compare the share of records with a DOI by proceedings.",
+    "radar_description": "See where DBLP links to sampled AI conference papers from 2023 and 2024, and count how many papers have a DOI in DBLP.",
+    "radar_icon": "arrow-up-right",
+    "worked_example": "research/ai-review-visibility-reading.html",
+    "view": "ai-radar"
+  },
+  "/tools/ai-review-visibility/llms.txt": {
+    "sitemap": false,
+    "tool_id": "ai-review-visibility",
+    "view": "pages/tools/ai-review-visibility/llms"
+  },
+  "/tools/ai-review-visibility/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "ai-review-visibility",
+    "tool_css": "/tools/shared/ai-radar.css",
+    "tool_js": "/tools/shared/ai-radar.mjs",
+    "title": "AI 会议链接覆盖：DBLP 论文集发表入口与 DOI",
+    "description": "查看 DBLP 为选定 AI 会议论文集收录的发表链接域名和 DOI 入口，对比各论文集的 DOI 覆盖率。",
+    "radar_description": "看看 DBLP 为 2023 和 2024 年的 AI 会议论文样本收录了哪些网站链接，以及多少篇论文有 DOI。",
+    "radar_icon": "arrow-up-right",
+    "worked_example": "research/ai-review-visibility-reading.html",
+    "view": "ai-radar"
+  },
+  "/tools/ai-sdk-release-gap/data.json": {
+    "sitemap": false,
+    "tool_id": "ai-sdk-release-gap",
+    "snapshot": "ai_radar/ai-sdk-release-gap"
+  },
+  "/tools/ai-sdk-release-gap/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "ai-sdk-release-gap",
+    "tool_css": "/tools/shared/ai-radar.css",
+    "tool_js": "/tools/shared/ai-radar.mjs",
+    "title": "AI SDK Release Gap: Stable Python vs JavaScript Releases",
+    "description": "Compare recent stable AI SDK releases on PyPI and npm. See each provider's Python and JavaScript versions, UTC publication dates and the gap in days.",
+    "radar_title": "AI SDK Releases: Python vs. JavaScript",
+    "radar_description": "See when each provider last released stable Python and JavaScript SDKs, the packages you install to use its API. Compare the dates, not the version numbers.",
+    "radar_icon": "code",
+    "view": "ai-radar"
+  },
+  "/tools/ai-sdk-release-gap/llms.txt": {
+    "sitemap": false,
+    "tool_id": "ai-sdk-release-gap",
+    "view": "pages/tools/ai-sdk-release-gap/llms"
+  },
+  "/tools/ai-sdk-release-gap/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "ai-sdk-release-gap",
+    "tool_css": "/tools/shared/ai-radar.css",
+    "tool_js": "/tools/shared/ai-radar.mjs",
+    "title": "AI SDK 双端发布差：Python 与 JavaScript 稳定版",
+    "description": "对照同家厂商在 PyPI 和 npm 上发布的 Python 与 JavaScript SDK 最新稳定版，查看版本、UTC 发布时间和相差天数。",
+    "radar_title": "AI SDK 发布对比：Python 与 JavaScript",
+    "radar_description": "SDK 是用来调用服务商 API 的软件包。看看同一家服务商的 Python 和 JavaScript 稳定版各是哪天发布的，相差几天。",
+    "radar_icon": "code",
+    "view": "ai-radar"
+  },
+  "/tools/ai-status-recovery/data.json": {
+    "sitemap": false,
+    "tool_id": "ai-status-recovery",
+    "snapshot": "ai_radar/ai-status-recovery"
+  },
+  "/tools/ai-status-recovery/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "ai-status-recovery",
+    "tool_css": "/tools/shared/ai-radar.css",
+    "tool_js": "/tools/shared/ai-radar.mjs",
+    "title": "AI Incident Recovery: Reported Resolution Times",
+    "description": "Compare the time from incident creation to reported resolution and see affected components for recent incidents on official AI status pages.",
+    "radar_description": "See what was affected when OpenAI, Anthropic, Mistral AI, or Cerebras reported a problem. Recovery time starts when the provider logs the incident and ends when it reports a fix.",
+    "radar_icon": "activity",
+    "view": "ai-radar"
+  },
+  "/tools/ai-status-recovery/llms.txt": {
+    "sitemap": false,
+    "tool_id": "ai-status-recovery",
+    "view": "pages/tools/ai-status-recovery/llms"
+  },
+  "/tools/ai-status-recovery/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "ai-status-recovery",
+    "tool_css": "/tools/shared/ai-radar.css",
+    "tool_js": "/tools/shared/ai-radar.mjs",
+    "title": "AI 服务事件恢复：通报恢复用时与受影响组件",
+    "description": "查看官方状态页公布的近期 AI 服务事件，对照从事件创建到通报恢复的用时和受影响组件。",
+    "radar_title": "AI 服务故障恢复时间",
+    "radar_description": "查看 OpenAI、Anthropic、Mistral AI 和 Cerebras 的哪些服务出了问题，看看从记录故障到通报恢复用了多久。",
+    "radar_icon": "activity",
+    "view": "ai-radar"
+  },
+  "/tools/ai-wheel-coverage/data.json": {
+    "sitemap": false,
+    "tool_id": "ai-wheel-coverage",
+    "snapshot": "ai_radar/ai-wheel-coverage"
+  },
+  "/tools/ai-wheel-coverage/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "ai-wheel-coverage",
+    "tool_css": "/tools/shared/ai-radar.css",
+    "tool_js": "/tools/shared/ai-radar.mjs",
+    "title": "AI Python Wheel Coverage: Linux, Windows and macOS",
+    "description": "Check wheel availability for AI packages in their latest stable PyPI releases. Compare OS and CPU architecture tags and see which Python and ABI tags are listed.",
+    "radar_title": "AI Python Wheels by Platform",
+    "radar_description": "A wheel is a ready-to-install Python package. Check whether the latest stable PyPI release has one for your operating system, processor, and Python version.",
+    "radar_icon": "download",
+    "view": "ai-radar"
+  },
+  "/tools/ai-wheel-coverage/llms.txt": {
+    "sitemap": false,
+    "tool_id": "ai-wheel-coverage",
+    "view": "pages/tools/ai-wheel-coverage/llms"
+  },
+  "/tools/ai-wheel-coverage/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "ai-wheel-coverage",
+    "tool_css": "/tools/shared/ai-radar.css",
+    "tool_js": "/tools/shared/ai-radar.mjs",
+    "title": "AI Python Wheel 平台覆盖：Linux、Windows 与 macOS",
+    "description": "按操作系统和 CPU 架构查看 AI 软件包在 PyPI 最新稳定版中发布的 Wheel，并对照 Python 与 ABI 标签。",
+    "radar_title": "AI Python 包支持哪些平台？",
+    "radar_description": "Wheel 是可以直接安装的 Python 软件包。查看 PyPI 上的最新稳定版有没有适合你的操作系统、处理器和 Python 版本的 Wheel。",
+    "radar_icon": "download",
+    "view": "ai-radar"
+  },
+  "/tools/browser-onnx-payload/data.json": {
+    "sitemap": false,
+    "tool_id": "browser-onnx-payload",
+    "snapshot": "ai_radar/browser-onnx-payload"
+  },
+  "/tools/browser-onnx-payload/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "browser-onnx-payload",
+    "tool_css": "/tools/shared/ai-radar.css",
+    "tool_js": "/tools/shared/ai-radar.mjs",
+    "title": "Browser ONNX Payload: Model, Weights and Config Sizes",
+    "description": "Compare browser ONNX downloads for selected models. See the size of the model files, external weights and configuration files separately.",
+    "radar_title": "Browser ONNX Download Sizes",
+    "radar_description": "See how much model data Transformers.js downloads to run an ONNX model in a browser. Compare the main model file, any extra weights, and the setup files.",
+    "radar_icon": "download",
+    "view": "ai-radar"
+  },
+  "/tools/browser-onnx-payload/llms.txt": {
+    "sitemap": false,
+    "tool_id": "browser-onnx-payload",
+    "view": "pages/tools/browser-onnx-payload/llms"
+  },
+  "/tools/browser-onnx-payload/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "browser-onnx-payload",
+    "tool_css": "/tools/shared/ai-radar.css",
+    "tool_js": "/tools/shared/ai-radar.mjs",
+    "title": "浏览器 ONNX 下载体积：模型、外置权重与配置文件",
+    "description": "比较选定浏览器 ONNX 模型的下载体积，分别查看模型文件、外置权重与配置文件的大小。",
+    "radar_description": "用 Transformers.js 在浏览器运行 ONNX 模型，要下载多少数据？分别查看主模型文件、单独存放的权重和配置文件各有多大。",
+    "radar_icon": "download",
+    "view": "ai-radar"
+  },
+  "/tools/calcflow/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "localized-app",
+    "sitemap": true,
+    "tool_id": "calcflow",
+    "lang": "en",
+    "title": "CalcFlow | Linked Calculator",
+    "description": "Type a formula, reuse its result in another calculation, and watch both update. CalcFlow is a free calculator for shared bills, budgets, and linked formulas, in English and Simplified Chinese."
+  },
+  "/tools/calcflow/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/calcflow/llms"
+  },
+  "/tools/calcflow/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "localized-app",
+    "sitemap": true,
+    "tool_id": "calcflow",
+    "lang": "zh-CN",
+    "title": "CalcFlow | 联动计算器",
+    "description": "输入公式，在另一条公式里引用结果。修改一个数字，相关计算会一起更新。用来算分账、预算和多步公式。"
+  },
+  "/tools/camera-prices/catalog.json": {
+    "sitemap": false,
+    "view": "pages/tools/camera-prices/catalog"
+  },
+  "/tools/camera-prices/": {
+    "image": "/tools/camera-prices/x100vi.jpg",
+    "tool_css_version": "camera_prices_css",
+    "tool_js_version": "camera_prices_js",
+    "tool_versioned_imports": [
+      "/tools/shared/copy-feedback.mjs",
+      "/tools/shared/csv-export.mjs",
+      "/js/fetch-json.mjs"
+    ],
+    "layout": "standalone-tool",
+    "tool_id": "camera-prices",
+    "lang": "en",
+    "title": "Used Camera Prices & History",
+    "seo": {
+      "type": "WebApplication"
+    },
+    "description": "Search used camera price history for Fujifilm, Ricoh, Canon, Sony, and more. Compare eBay US sold-price ranges or browse the 2024 Xianyu archive.",
+    "tool_css": "/tools/camera-prices/style.css",
+    "tool_js": "/tools/camera-prices/app.js",
+    "view": "camera-prices"
+  },
+  "/tools/camera-prices/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/camera-prices/llms"
+  },
+  "/tools/camera-prices/market.json": {
+    "sitemap": false,
+    "view": "pages/tools/camera-prices/market"
+  },
+  "/tools/camera-prices/summary.json": {
+    "sitemap": false,
+    "tool_id": "camera-prices",
+    "view": "tool-query-summary"
+  },
+  "/tools/camera-prices/zh/": {
+    "image": "/tools/camera-prices/x100vi.jpg",
+    "tool_css_version": "camera_prices_css",
+    "tool_js_version": "camera_prices_js",
+    "tool_versioned_imports": [
+      "/tools/shared/copy-feedback.mjs",
+      "/tools/shared/csv-export.mjs",
+      "/js/fetch-json.mjs"
+    ],
+    "layout": "standalone-tool",
+    "tool_id": "camera-prices",
+    "lang": "zh-CN",
+    "title": "二手相机价格查询与历史走势",
+    "description": "查询闲鱼二手相机历史挂牌价和 eBay 美国成交价。按富士、理光、佳能、索尼、尼康等品牌查找机型，看同市场报价是否偏低或偏高。",
+    "seo": {
+      "type": "WebApplication"
+    },
+    "tool_css": "/tools/camera-prices/style.css",
+    "tool_js": "/tools/camera-prices/app.js",
+    "view": "camera-prices"
+  },
+  "/tools/china-holiday-planner/data.json": {
+    "sitemap": false,
+    "snapshot": "china_holiday_planner"
+  },
+  "/tools/china-holiday-planner/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_shared_styles": [
+      "/tools/shared/life-data.css"
+    ],
+    "tool_js_version": "china_holiday_planner_js",
+    "tool_versioned_imports": [
+      "/tools/china-holiday-planner/core.mjs",
+      "/tools/shared/civil-date.mjs"
+    ],
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "china-holiday-planner",
+    "tool_css": "/tools/china-holiday-planner/style.css",
+    "tool_js": "/tools/china-holiday-planner/app.mjs",
+    "title": "China Holiday & Annual Leave Planner",
+    "description": "Find the longest breaks in China with 0–3 days of annual leave. See the exact days to book and which weekends are official make-up workdays.",
+    "dataset_summary": "The annual State Council notices are cross-checked date by date against holiday-cn. The planner combines announced holiday breaks, regular weekends and up to three days of annual leave; a make-up workday costs one leave day if included.",
+    "related": [
+      "china-trip-weather",
+      "rmb-trip-fx",
+      "china-photo-light"
+    ],
+    "view": "china-holiday-planner"
+  },
+  "/tools/china-holiday-planner/llms.txt": {
+    "lang": "en",
+    "tool_id": "china-holiday-planner",
+    "sitemap": false,
+    "title": "China Holiday & Annual Leave Planner",
+    "description": "Find continuous breaks around mainland China’s announced holidays with up to three days of annual leave.",
+    "dataset_summary": "Each year is cross-checked against the State Council notice and holiday-cn (MIT). Dates are Asia/Shanghai civil dates. Within covered years, ordinary Saturdays and Sundays are off; announced make-up weekends are workdays and cost one leave day inside a break. An announced holiday block can include shifted rest days and is not a list of statutory holidays alone.",
+    "view": "pages/tools/china-holiday-planner/llms"
+  },
+  "/tools/china-holiday-planner/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_shared_styles": [
+      "/tools/shared/life-data.css"
+    ],
+    "tool_js_version": "china_holiday_planner_js",
+    "tool_versioned_imports": [
+      "/tools/china-holiday-planner/core.mjs",
+      "/tools/shared/civil-date.mjs"
+    ],
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "china-holiday-planner",
+    "tool_css": "/tools/china-holiday-planner/style.css",
+    "tool_js": "/tools/china-holiday-planner/app.mjs",
+    "title": "中国节假日拼假助手",
+    "description": "按国务院公布的节假日安排，用 0–3 天年假拼更长的假期，直接查看哪天请假、哪天补班。",
+    "dataset_summary": "逐日核对国务院节假日通知和 holiday-cn 数据。按周六日双休计算，把公布的放假日、普通周末和最多三天年假拼起来；跨过补班日也要请一天年假。",
+    "related": [
+      "china-trip-weather",
+      "rmb-trip-fx",
+      "china-photo-light"
+    ],
+    "view": "china-holiday-planner"
+  },
+  "/tools/china-photo-light/data.json": {
+    "sitemap": false,
+    "snapshot": "china_photo_light"
+  },
+  "/tools/china-photo-light/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_shared_styles": [
+      "/tools/shared/life-data.css"
+    ],
+    "tool_js_version": "china_photo_light_js",
+    "tool_versioned_imports": [
+      "/tools/china-photo-light/light.mjs",
+      "/tools/shared/civil-date.mjs"
+    ],
+    "layout": "standalone-tool",
+    "tool_id": "china-photo-light",
+    "lang": "en",
+    "title": "China Sunset, Golden Hour & Blue Hour",
+    "description": "Find sunrise, sunset, golden hour, blue hour and true-north sun directions for Beijing, Shanghai and 21 other cities in China. All times are in Beijing time.",
+    "seo": {
+      "type": "WebApplication"
+    },
+    "ads": true,
+    "tool_css": "/tools/china-photo-light/style.css",
+    "tool_js": "/tools/china-photo-light/app.mjs",
+    "related": [
+      "china-trip-weather",
+      "china-holiday-planner"
+    ],
+    "view": "china-photo-light"
+  },
+  "/tools/china-photo-light/llms.txt": {
+    "lang": "en",
+    "tool_id": "china-photo-light",
+    "title": "China Sunset, Golden Hour & Blue Hour",
+    "description": "Calculated sunrise, sunset, photography windows and true-north bearings for cities in China.",
+    "dataset_summary": "Schema 1. dates lists representative dates (the first civil day of each month in the sampled range, not a daily series). cities lists stable IDs, English and Simplified Chinese names, WGS84 coordinates and GeoNames point URLs. Look up days[YYYY-MM-DD][city_id] for sunrise, sunset, golden and blue windows, and daylight_minutes. Time is 24-hour Asia/Shanghai (UTC+08:00); sunrise and sunset azimuth_deg is clockwise from true north (90° east, 270° west). SunCalc 1.9.0 finds geometric solar-center crossings on a level horizon: −0.833° for sunrise and sunset, −4° to +6° for golden hour, and −6° to −4° for blue hour. Window arrays are [start, end]. Use as_of for the reference month, and cite the city, represented date, time zone and event.",
+    "sitemap": false,
+    "view": "pages/tools/china-photo-light/llms"
+  },
+  "/tools/china-photo-light/summary.json": {
+    "sitemap": false,
+    "tool_id": "china-photo-light",
+    "view": "tool-query-summary"
+  },
+  "/tools/china-photo-light/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_shared_styles": [
+      "/tools/shared/life-data.css"
+    ],
+    "tool_js_version": "china_photo_light_js",
+    "tool_versioned_imports": [
+      "/tools/china-photo-light/light.mjs",
+      "/tools/shared/civil-date.mjs"
+    ],
+    "layout": "standalone-tool",
+    "tool_id": "china-photo-light",
+    "lang": "zh-CN",
+    "title": "中国日落、黄金时段与蓝调时段",
+    "description": "查询北京、上海、广州、成都、大理、拉萨、乌鲁木齐等 23 个中国城市的日出日落、黄金与蓝调时段及太阳真方位，统一采用北京时间。",
+    "seo": {
+      "type": "WebApplication"
+    },
+    "ads": true,
+    "tool_css": "/tools/china-photo-light/style.css",
+    "tool_js": "/tools/china-photo-light/app.mjs",
+    "related": [
+      "china-trip-weather",
+      "china-holiday-planner"
+    ],
+    "view": "china-photo-light"
+  },
+  "/tools/china-trip-weather/data.json": {
+    "sitemap": false,
+    "snapshot": "china_trip_weather"
+  },
+  "/tools/china-trip-weather/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_shared_styles": [
+      "/tools/shared/life-data.css"
+    ],
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "china-trip-weather",
+    "tool_css": "/tools/china-trip-weather/weather.css",
+    "tool_js": "/tools/china-trip-weather/weather.mjs",
+    "title": "China Travel Weather by Month: Compare 16 Cities",
+    "description": "Compare typical daytime highs, overnight lows and days with rain or snow by month in 16 Chinese cities, from Beijing and Shanghai to Guiyang and Chongqing.",
+    "related": [
+      "china-holiday-planner",
+      "china-photo-light"
+    ],
+    "view": "china-trip-weather"
+  },
+  "/tools/china-trip-weather/llms.txt": {
+    "lang": "en",
+    "tool_id": "china-trip-weather",
+    "sitemap": false,
+    "title": "China Travel Weather by Month",
+    "description": "Historical monthly daytime highs, overnight lows and days with rain or snow for Chinese cities.",
+    "dataset_summary": "The NASA POWER Daily point API supplies MERRA-2 gridded estimates at city coordinates (0.5° latitude × 0.625° longitude; local solar time). For each calendar month, high_c and low_c are averages of the daily 2 m temperature extremes in °C. rain_days is the count of days with at least 1 mm of corrected precipitation (including snow as water equivalent) divided by ten complete calendar years. February includes leap days. These are historical monthly averages rather than day-by-day forecasts. JSON contains requested coordinates, original API URLs and every city's 12 monthly records.",
+    "view": "pages/tools/china-trip-weather/llms"
+  },
+  "/tools/china-trip-weather/summary.json": {
+    "sitemap": false,
+    "tool_id": "china-trip-weather",
+    "view": "tool-query-summary"
+  },
+  "/tools/china-trip-weather/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_shared_styles": [
+      "/tools/shared/life-data.css"
+    ],
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "china-trip-weather",
+    "tool_css": "/tools/china-trip-weather/weather.css",
+    "tool_js": "/tools/china-trip-weather/weather.mjs",
+    "title": "中国城市旅行天气：16 城月度气温与降水对比",
+    "description": "基于 NASA POWER 多年气象数据，按月比较贵阳、重庆、北京、上海等 16 座中国城市的平均日最高气温、平均日最低气温和平均降水天数。",
+    "related": [
+      "china-holiday-planner",
+      "china-photo-light"
+    ],
+    "view": "china-trip-weather"
+  },
+  "/tools/conference-proceedings/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_js_version": "conference_proceedings_js",
+    "tool_versioned_imports": [
+      "/js/fetch-json.mjs"
+    ],
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "conference-proceedings",
+    "tool_css": "/tools/shared/research.css",
+    "tool_js": "/tools/conference-proceedings/app.mjs",
+    "title": "Conference Proceedings Finder",
+    "research_intro": "Find a conference’s published paper collection. Search by name or acronym, then narrow by year or research area.",
+    "description": "Find computer science conference proceedings by series, acronym, publication year, or research area. Open the DBLP table of contents, volume record, and a paper from each volume.",
+    "view": "pages/tools/conference-proceedings/index"
+  },
+  "/tools/conference-proceedings/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/conference-proceedings/llms"
+  },
+  "/tools/conference-proceedings/summary.json": {
+    "sitemap": false,
+    "tool_id": "conference-proceedings",
+    "view": "tool-query-summary"
+  },
+  "/tools/conference-proceedings/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_js_version": "conference_proceedings_js",
+    "tool_versioned_imports": [
+      "/js/fetch-json.mjs"
+    ],
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "conference-proceedings",
+    "tool_css": "/tools/shared/research.css",
+    "tool_js": "/tools/conference-proceedings/app.mjs",
+    "title": "学术会议论文集查找",
+    "research_intro": "查找学术会议发表的论文合集。可用会议名称或缩写搜索，再按年份或研究方向筛选。",
+    "description": "按会议系列、缩写、出版年份或研究方向查找计算机科学会议论文集，直达 DBLP 目录、卷记录和同卷的论文样本。",
+    "view": "pages/tools/conference-proceedings/zh/index"
+  },
+  "/tools/deepseek-prices/data.json": {
+    "sitemap": false,
+    "snapshot": "deepseek_prices"
+  },
+  "/tools/deepseek-prices/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "en",
+    "tool_id": "deepseek-prices",
+    "title": "DeepSeek V4.1 Flash 1017 Prices | API & Subscription Comparison",
+    "description": "Compare DeepSeek V4.1 Flash 1017 prices across direct APIs, gateways, and USD and CNY subscriptions. Estimate API cost from input, output, and cached tokens.",
+    "seo": {
+      "type": "WebApplication"
+    },
+    "tool_css": "/tools/deepseek-prices/style.css",
+    "tool_js": "/tools/deepseek-prices/app.mjs",
+    "ads": true,
+    "view": "deepseek-prices"
+  },
+  "/tools/deepseek-prices/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/deepseek-prices/llms"
+  },
+  "/tools/deepseek-prices/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "tool_id": "deepseek-prices",
+    "title": "DeepSeek V4.1 Flash 1017 比价 | API 单价与订阅月费",
+    "description": "比较 DeepSeek V4.1 Flash 1017 的直连 API、中转站和美元、人民币订阅。用输入、输出和缓存量估算 API 费用。",
+    "seo": {
+      "type": "WebApplication"
+    },
+    "tool_css": "/tools/deepseek-prices/style.css",
+    "tool_js": "/tools/deepseek-prices/app.mjs",
+    "ads": true,
+    "view": "deepseek-prices"
+  },
+  "/tools/evaluation-dataset-audit/data.json": {
+    "sitemap": false,
+    "tool_id": "evaluation-dataset-audit",
+    "snapshot": "ai_radar/evaluation-dataset-audit"
+  },
+  "/tools/evaluation-dataset-audit/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "evaluation-dataset-audit",
+    "tool_css": "/tools/shared/ai-radar.css",
+    "tool_js": "/tools/shared/ai-radar.mjs",
+    "title": "Evaluation Dataset Audit: Licenses, Access and Split Sizes",
+    "description": "Compare declared licenses, access gates and split row counts for selected public benchmark datasets. See Hugging Face Hub metadata and Dataset Viewer counts.",
+    "radar_description": "Compare licenses, see which datasets require approval, and check how many examples they have in groups such as train and test.",
+    "radar_icon": "layout-grid",
+    "view": "ai-radar"
+  },
+  "/tools/evaluation-dataset-audit/llms.txt": {
+    "sitemap": false,
+    "tool_id": "evaluation-dataset-audit",
+    "view": "pages/tools/evaluation-dataset-audit/llms"
+  },
+  "/tools/evaluation-dataset-audit/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "evaluation-dataset-audit",
+    "tool_css": "/tools/shared/ai-radar.css",
+    "tool_js": "/tools/shared/ai-radar.mjs",
+    "title": "评测数据集核查：许可证、访问门槛与拆分规模",
+    "description": "对照选定公开评测集在 Hugging Face Hub 声明的许可证和访问门槛，并查看 Dataset Viewer 提供的各拆分行数。",
+    "radar_description": "对比评测数据集的许可证，看看哪些需要申请访问，以及训练集、测试集等分组各有多少条样本。",
+    "radar_icon": "layout-grid",
+    "view": "ai-radar"
+  },
+  "/tools/flight-planner/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "flight-planner",
+    "tool_css": "/tools/flight-planner/flight-planner.css?v=2",
+    "tool_js": "/tools/flight-planner/flight-planner.mjs?v=2",
+    "title": "Flight Planner: Compare Nearby Airports Worldwide",
+    "description": "Search by city or airport code, or use the airport map. Compare nearby airports, check fares for your dates, and sort saved prices.",
+    "view": "flight-planner"
+  },
+  "/tools/flight-planner/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/flight-planner/llms"
+  },
+  "/tools/flight-planner/summary.json": {
+    "sitemap": false,
+    "tool_id": "flight-planner",
+    "view": "tool-query-summary"
+  },
+  "/tools/flight-planner/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "flight-planner",
+    "tool_css": "/tools/flight-planner/flight-planner.css?v=2",
+    "tool_js": "/tools/flight-planner/flight-planner.mjs?v=2",
+    "title": "全球机票规划器：比较精确航线与周边机场",
+    "description": "按城市或机场代码搜索，也可在机场地图上选点。比较周边机场，按出行日期查票，并给已保存的票价排序。",
+    "view": "flight-planner"
+  },
+  "/tools/genplant/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "localized-app",
+    "sitemap": true,
+    "tool_id": "genplant",
+    "lang": "en",
+    "title": "GenPlant | 3D Plant Generator",
+    "description": "Grow a 3D plant from a seed, change its shape and leaf color, or save it in your garden."
+  },
+  "/tools/genplant/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/genplant/llms"
+  },
+  "/tools/genplant/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "localized-app",
+    "sitemap": true,
+    "tool_id": "genplant",
+    "lang": "zh-CN",
+    "title": "GenPlant | 三维植物生成器",
+    "description": "从种子长出一株三维植物，调整形状和叶色，或把它保存在花园里。"
+  },
+  "/tools/gguf-size-planner/data.json": {
+    "sitemap": false,
+    "tool_id": "gguf-size-planner",
+    "snapshot": "ai_radar/gguf-size-planner"
+  },
+  "/tools/gguf-size-planner/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "gguf-size-planner",
+    "tool_css": "/tools/shared/ai-radar.css",
+    "tool_js": "/tools/shared/ai-radar.mjs",
+    "worked_example": "tool-examples/gguf-size.html",
+    "last_modified_at": "2026-11-30",
+    "title": "GGUF Size Planner: Full Quantization and Shard Downloads",
+    "description": "Compare GGUF download sizes across quantizations. See the file count and total size of each complete shard set before downloading models.",
+    "radar_title": "GGUF Download Size Planner",
+    "radar_description": "See how much you'd download for each GGUF model variant. The total includes all numbered files in that variant.",
+    "radar_icon": "download",
+    "view": "ai-radar"
+  },
+  "/tools/gguf-size-planner/llms.txt": {
+    "sitemap": false,
+    "tool_id": "gguf-size-planner",
+    "view": "pages/tools/gguf-size-planner/llms"
+  },
+  "/tools/gguf-size-planner/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "gguf-size-planner",
+    "tool_css": "/tools/shared/ai-radar.css",
+    "tool_js": "/tools/shared/ai-radar.mjs",
+    "worked_example": "tool-examples/gguf-size.html",
+    "last_modified_at": "2026-11-30",
+    "title": "GGUF 下载体积规划：量化版本与完整分片",
+    "description": "对比不同 GGUF 量化版本的下载体积，查看每组完整分片的文件数量和合计大小，再决定下载哪个版本。",
+    "radar_description": "查看同一个 GGUF 模型的不同版本各要下载多少。总大小已经加上该版本的所有编号文件。",
+    "radar_icon": "download",
+    "view": "ai-radar"
+  },
+  "/tools/image-studio/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "localized-app",
+    "sitemap": true,
+    "tool_id": "image-studio",
+    "lang": "en",
+    "title": "Kannmu Image Studio | AI Image Editor",
+    "description": "Describe an image to create it, add reference photos, or mask the part you want to edit. Compare the results in Image Studio."
+  },
+  "/tools/image-studio/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/image-studio/llms"
+  },
+  "/tools/image-studio/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "localized-app",
+    "sitemap": true,
+    "tool_id": "image-studio",
+    "lang": "zh-CN",
+    "title": "Kannmu Image Studio | AI 图片生成与编辑",
+    "description": "输入描述生成图片，添加参考图，或用蒙版选中要修改的区域。在图片工作台中比较结果。"
+  },
+  "/tools/journal-apc-compare/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_js_version": "journal_research_runtime",
+    "tool_versioned_imports": [
+      "/tools/shared/journal-identity.mjs",
+      "/tools/shared/research-pager.mjs"
+    ],
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "journal-apc-compare",
+    "tool_css": "/tools/shared/research.css",
+    "tool_js": "/tools/journal-apc-compare/app.mjs",
+    "title": "Journal APC Compare",
+    "research_intro": "Compare what journals charge to publish an open access article. The article processing charge (APC) is shown separately from other fees and waivers.",
+    "description": "Compare open access article processing charges in their original currencies, with separate details for other fees and waivers.",
+    "view": "pages/tools/journal-apc-compare/index"
+  },
+  "/tools/journal-apc-compare/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/journal-apc-compare/llms"
+  },
+  "/tools/journal-apc-compare/summary.json": {
+    "sitemap": false,
+    "tool_id": "journal-apc-compare",
+    "view": "tool-query-summary"
+  },
+  "/tools/journal-apc-compare/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_js_version": "journal_research_runtime",
+    "tool_versioned_imports": [
+      "/tools/shared/journal-identity.mjs",
+      "/tools/shared/research-pager.mjs"
+    ],
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "journal-apc-compare",
+    "tool_css": "/tools/shared/research.css",
+    "tool_js": "/tools/journal-apc-compare/app.mjs",
+    "title": "期刊发表费比较",
+    "research_intro": "比较期刊发表开放获取文章的费用。文章处理费（APC）、其他费用和减免政策分开列出。",
+    "description": "按原始货币比较开放获取期刊的文章处理费（APC），另行查看其他费用及减免政策。",
+    "view": "pages/tools/journal-apc-compare/zh/index"
+  },
+  "/tools/journal-output-trends/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_js_version": "journal_output_trends_js",
+    "tool_versioned_imports": [
+      "/js/fetch-json.mjs"
+    ],
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "journal-output-trends",
+    "tool_css": "/tools/shared/research.css",
+    "tool_js": "/tools/journal-output-trends/app.mjs",
+    "title": "Journal Output Trends",
+    "research_intro": "See how many article DOI records Crossref lists for each journal by year. Compare up to three journals.",
+    "description": "Compare annual Crossref journal-article DOI counts for selected journals. Search by journal name or ISSN and view the trend and data table.",
+    "view": "pages/tools/journal-output-trends/index"
+  },
+  "/tools/journal-output-trends/llms.txt": {
+    "lang": "en",
+    "sitemap": false,
+    "view": "pages/tools/journal-output-trends/llms"
+  },
+  "/tools/journal-output-trends/summary.json": {
+    "sitemap": false,
+    "tool_id": "journal-output-trends",
+    "view": "tool-query-summary"
+  },
+  "/tools/journal-output-trends/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_js_version": "journal_output_trends_js",
+    "tool_versioned_imports": [
+      "/js/fetch-json.mjs"
+    ],
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "journal-output-trends",
+    "tool_css": "/tools/shared/research.css",
+    "tool_js": "/tools/journal-output-trends/app.mjs",
+    "title": "期刊发文趋势",
+    "research_intro": "查看各期刊每年在 Crossref 登记了多少条文章 DOI 记录，最多可比较三本期刊。",
+    "description": "按刊名或 ISSN 搜索，比较选定期刊各年的 Crossref 期刊文章 DOI 数量，查看趋势图和数据表。",
+    "view": "pages/tools/journal-output-trends/zh/index"
+  },
+  "/tools/kannmu-culling/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_css_version": "kannmu_culling_css",
+    "tool_js_version": "kannmu_culling_js",
+    "tool_versioned_imports": [
+      "/tools/kannmu-culling/rank.mjs",
+      "/tools/shared/marquee-selection.mjs",
+      "/tools/shared/csv-export.mjs",
+      "/tools/shared/file-intake.mjs",
+      "/tools/shared/sha256.mjs"
+    ],
+    "tool_shared_styles": [
+      "/tools/shared/marquee-selection.css"
+    ],
+    "layout": "standalone-tool",
+    "author": "Kannmu",
+    "lang": "en",
+    "tool_id": "kannmu-culling",
+    "tool_css": "/tools/kannmu-culling/style.css",
+    "tool_js": "/tools/kannmu-culling/app.mjs",
+    "title": "Kannmu Culling | Photo ranking",
+    "description": "Build a photo pool and watch it reorder as a compact model scores each shot. Add or remove photos while it works, without uploading or changing your files.",
+    "view": "kannmu-culling"
+  },
+  "/tools/kannmu-culling/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/kannmu-culling/llms"
+  },
+  "/tools/kannmu-culling/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_css_version": "kannmu_culling_css",
+    "tool_js_version": "kannmu_culling_js",
+    "tool_versioned_imports": [
+      "/tools/kannmu-culling/rank.mjs",
+      "/tools/shared/marquee-selection.mjs",
+      "/tools/shared/csv-export.mjs",
+      "/tools/shared/file-intake.mjs",
+      "/tools/shared/sha256.mjs"
+    ],
+    "tool_shared_styles": [
+      "/tools/shared/marquee-selection.css"
+    ],
+    "layout": "standalone-tool",
+    "author": "Kannmu",
+    "lang": "zh-CN",
+    "tool_id": "kannmu-culling",
+    "tool_css": "/tools/kannmu-culling/style.css",
+    "tool_js": "/tools/kannmu-culling/app.mjs",
+    "title": "Kannmu Culling｜批量照片评分",
+    "description": "把照片分多次加入照片池，小模型边评分边排序。评分时也能添加或移除照片，原图不上传、不改动。",
+    "view": "kannmu-culling"
+  },
+  "/games/kannmu-dial/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-game-app",
+    "lang": "en",
+    "title": "Kannmu Dial — Decision Wheel",
+    "description": "Flick the rim to pick takeout, a movie or whose turn it is. Add your own choices, size the slices and share the wheel.",
+    "game_id": "kannmu-dial",
+    "game_native": true,
+    "game_js": "/games/shared/game-app-boot.mjs",
+    "game_js_version": "game_app_boot_js",
+    "game_offline": true,
+    "game_entry": "/games/kannmu-dial/app/app.js",
+    "game_manifest": "/games/kannmu-dial/manifest.webmanifest",
+    "game_css": "/games/kannmu-dial/app/style.css"
+  },
+  "/games/kannmu-dial/llms.txt": {
+    "sitemap": false,
+    "view": "pages/games/kannmu-dial/llms"
+  },
+  "/games/kannmu-dial/summary.json": {
+    "sitemap": false,
+    "view": "game-query-summary",
+    "game_id": "kannmu-dial"
+  },
+  "/games/kannmu-dial/sw.js": {
+    "sitemap": false,
+    "view": "pages/games/kannmu-dial/sw"
+  },
+  "/games/kannmu-dial/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-game-app",
+    "lang": "zh-CN",
+    "title": "Kannmu Dial 物理手感决策盘",
+    "description": "外卖吃什么、电影看哪类、今天轮到谁？拨动转盘选一个，也可以加入自己的选项、调整扇区大小，再分享给朋友。",
+    "game_id": "kannmu-dial",
+    "game_native": true,
+    "game_js": "/games/shared/game-app-boot.mjs",
+    "game_js_version": "game_app_boot_js",
+    "game_offline": true,
+    "game_entry": "/games/kannmu-dial/app/app.js",
+    "game_manifest": "/games/kannmu-dial/manifest.zh.webmanifest",
+    "game_css": "/games/kannmu-dial/app/style.css"
+  },
+  "/tools/kannmu-remote/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "tool_id": "kannmu-remote",
+    "lang": "en",
+    "title": "Kannmu Remote — Remote Desktop Preview",
+    "description": "Check the Kannmu Remote development status, see how the Windows host and browser controller fit together, and find out which connection tests have passed.",
+    "tool_css": "/tools/kannmu-remote/style.css",
+    "view": "static-tools/shells/kannmu-remote"
+  },
+  "/tools/kannmu-remote/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/kannmu-remote/llms"
+  },
+  "/tools/kannmu-remote/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "tool_id": "kannmu-remote",
+    "lang": "zh-CN",
+    "title": "Kannmu Remote｜远程桌面开发预览",
+    "description": "查看 Kannmu Remote 的开发状态，了解 Windows 被控端和浏览器主控端如何配合，以及哪些连接测试已经通过。",
+    "tool_css": "/tools/kannmu-remote/style.css",
+    "view": "static-tools/shells/kannmu-remote"
+  },
+  "/tools/kannmu-skylight/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "tool_native": true,
+    "tool_id": "kannmu-skylight",
+    "lang": "en",
+    "title": "Kannmu Skylight",
+    "description": "Explore daylight in four quiet architectural rooms. Set the sun by hand, follow local daylight or let a moving patch of light mark a focus session. Save a 4K PNG of any room.",
+    "tool_js": "/tools/shared/boot.js",
+    "tool_js_version": "tool_boot_js",
+    "tool_offline": true,
+    "tool_entry": "/tools/kannmu-skylight/app/app.js",
+    "tool_manifest": "/tools/kannmu-skylight/manifest.webmanifest",
+    "tool_css": "/tools/kannmu-skylight/app/style.css"
+  },
+  "/tools/kannmu-skylight/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/kannmu-skylight/llms"
+  },
+  "/tools/kannmu-skylight/sw.js": {
+    "sitemap": false,
+    "view": "pages/tools/kannmu-skylight/sw"
+  },
+  "/tools/kannmu-skylight/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "tool_native": true,
+    "tool_id": "kannmu-skylight",
+    "lang": "zh-CN",
+    "title": "Kannmu Skylight 素光窗",
+    "description": "看日光穿过四间素白建筑。可以亲手拨日、跟随本地日光，或让光线代替专注倒计时；喜欢的画面可保存为 4K PNG。",
+    "tool_js": "/tools/shared/boot.js",
+    "tool_js_version": "tool_boot_js",
+    "tool_offline": true,
+    "tool_entry": "/tools/kannmu-skylight/app/app.js",
+    "tool_manifest": "/tools/kannmu-skylight/manifest.zh.webmanifest",
+    "tool_css": "/tools/kannmu-skylight/app/style.css"
+  },
+  "/tools/kannmu-stash/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "no_ads": true,
+    "layout": "standalone-tool",
+    "tool_native": true,
+    "tool_id": "kannmu-stash",
+    "lang": "en",
+    "title": "Kannmu Stash",
+    "description": "Paste text, links, tables, images and files. Search and edit them in this browser without losing the originals.",
+    "tool_js": "/tools/shared/boot.js",
+    "tool_js_version": "tool_boot_js",
+    "tool_offline": true,
+    "tool_entry": "/tools/kannmu-stash/app/app.js",
+    "tool_manifest": "/tools/kannmu-stash/manifest.webmanifest",
+    "tool_css": "/tools/kannmu-stash/app/style.css"
+  },
+  "/tools/kannmu-stash/sw.js": {
+    "no_ads": true,
+    "sitemap": false,
+    "view": "pages/tools/kannmu-stash/sw"
+  },
+  "/tools/kannmu-stash/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "no_ads": true,
+    "layout": "standalone-tool",
+    "tool_native": true,
+    "tool_id": "kannmu-stash",
+    "lang": "zh-CN",
+    "title": "暂存台",
+    "description": "把文本、链接、表格、图片和文件留在本机浏览器，随时搜索、整理与备份。",
+    "tool_js": "/tools/shared/boot.js",
+    "tool_js_version": "tool_boot_js",
+    "tool_offline": true,
+    "tool_entry": "/tools/kannmu-stash/app/app.js",
+    "tool_manifest": "/tools/kannmu-stash/manifest.zh.webmanifest",
+    "tool_css": "/tools/kannmu-stash/app/style.css"
+  },
+  "/tools/kannmu-vector/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "tool_native": true,
+    "tool_id": "kannmu-vector",
+    "lang": "en",
+    "title": "Kannmu Vector",
+    "description": "Draw and edit vector paths on an infinite canvas, combine shapes, and export SVG, PNG or PDF without uploading your artwork.",
+    "tool_js": "/tools/shared/boot.js",
+    "tool_js_version": "tool_boot_js",
+    "tool_offline": true,
+    "tool_entry": "/tools/kannmu-vector/app/app.js",
+    "tool_manifest": "/tools/kannmu-vector/manifest.webmanifest",
+    "tool_css": "/tools/kannmu-vector/app/style.css"
+  },
+  "/tools/kannmu-vector/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/kannmu-vector/llms"
+  },
+  "/tools/kannmu-vector/sw.js": {
+    "sitemap": false,
+    "view": "pages/tools/kannmu-vector/sw"
+  },
+  "/tools/kannmu-vector/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "tool_native": true,
+    "tool_id": "kannmu-vector",
+    "lang": "zh-CN",
+    "title": "Kannmu Vector 极速矢量绘板",
+    "description": "在无限画布上绘制和编辑矢量路径，组合形状，并在本机导出 SVG、PNG 或 PDF。",
+    "tool_js": "/tools/shared/boot.js",
+    "tool_js_version": "tool_boot_js",
+    "tool_offline": true,
+    "tool_entry": "/tools/kannmu-vector/app/app.js",
+    "tool_manifest": "/tools/kannmu-vector/manifest.zh.webmanifest",
+    "tool_css": "/tools/kannmu-vector/app/style.css"
+  },
+  "/games/kannmu-world/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "localized-game",
+    "lang": "en",
+    "translation_key": "game-kannmu-world",
+    "title": "Kannmu World",
+    "description": "A local real-time world of light, weather, water and sound, generated by your browser.",
+    "game_id": "kannmu-world"
+  },
+  "/games/kannmu-world/llms.txt": {
+    "sitemap": false,
+    "view": "pages/games/kannmu-world/llms"
+  },
+  "/games/kannmu-world/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "localized-game",
+    "lang": "zh-CN",
+    "translation_key": "game-kannmu-world",
+    "title": "Kannmu World｜自然视听",
+    "description": "在浏览器中实时生成的光线、天气、水体与空间声音。",
+    "game_id": "kannmu-world"
+  },
+  "/tools/livecrop/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_js_version": "livecrop_js",
+    "tool_versioned_imports": [
+      "/tools/shared/file-intake.mjs",
+      "/tools/shared/sha256.mjs"
+    ],
+    "layout": "standalone-tool",
+    "author": "Kannmu",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "livecrop",
+    "tool_css": "/tools/livecrop/style.css",
+    "tool_js": "/tools/livecrop/app.mjs",
+    "title": "LiveCrop Lite | Automatic photo composition",
+    "description": "Get ranked crops, rotations, and perspective changes from each photo. Compare the recommended images and export the ones you choose, directly in your browser.",
+    "view": "livecrop"
+  },
+  "/tools/livecrop/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/livecrop/llms"
+  },
+  "/tools/livecrop/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_js_version": "livecrop_js",
+    "tool_versioned_imports": [
+      "/tools/shared/file-intake.mjs",
+      "/tools/shared/sha256.mjs"
+    ],
+    "layout": "standalone-tool",
+    "author": "Kannmu",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "livecrop",
+    "tool_css": "/tools/livecrop/style.css",
+    "tool_js": "/tools/livecrop/app.mjs",
+    "title": "LiveCrop Lite | 照片自动构图",
+    "description": "选照片后自动对比裁切、旋转和透视变换，给出多张推荐成片。直接在浏览器选图，保存单张或批量导出。",
+    "view": "livecrop"
+  },
+  "/tools/met-chinese-art/data.json": {
+    "tool_id": "met-chinese-art",
+    "sitemap": false,
+    "snapshot": "met_chinese_art"
+  },
+  "/tools/met-chinese-art/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_shared_styles": [
+      "/tools/shared/life-data.css"
+    ],
+    "layout": "standalone-tool",
+    "tool_id": "met-chinese-art",
+    "lang": "en",
+    "ads": true,
+    "title": "Chinese Artifacts: A Met Selection",
+    "description": "Compare Chinese artifacts from The Met by period and material. See public-domain photos, dates and accession numbers, from Neolithic jade to Qing porcelain.",
+    "seo": {
+      "type": "WebApplication"
+    },
+    "tool_css": "/tools/met-chinese-art/style.css",
+    "tool_js": "/tools/met-chinese-art/app.js",
+    "related": [
+      "china-photo-light",
+      "rmb-trip-fx"
+    ],
+    "view": "met-chinese-art"
+  },
+  "/tools/met-chinese-art/llms.txt": {
+    "tool_id": "met-chinese-art",
+    "lang": "en",
+    "sitemap": false,
+    "title": "Chinese Artifacts: A Met Selection / 中国器物精选",
+    "description": "A bilingual selection of Chinese objects cataloged by The Metropolitan Museum of Art, from Neolithic jade to Qing robes and porcelain.",
+    "dataset_summary": "This selection groups objects by the first named period and first listed material in The Met's records. Cite objects[].title, object_date, accession_number and object_url; object_id is The Met API ID. thumbnail.path resolves relative to data.json; is_public_domain is true for every selected object. as_of is the date the published snapshot changed, in UTC. periods and materials provide both English and simplified Chinese labels. 选集按大都会档案首列时期及材质归组。引用时请列出作品名称、断代、馆藏编号与原始馆藏链接；图像路径相对于 data.json。",
+    "view": "pages/tools/met-chinese-art/llms"
+  },
+  "/tools/met-chinese-art/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_shared_styles": [
+      "/tools/shared/life-data.css"
+    ],
+    "layout": "standalone-tool",
+    "tool_id": "met-chinese-art",
+    "lang": "zh-CN",
+    "ads": true,
+    "title": "中国器物精选｜纽约大都会艺术博物馆",
+    "description": "按材质和时期比较纽约大都会艺术博物馆的中国器物，从新石器时代玉器到清代瓷器，查看开放馆藏照片、断代与藏品编号。",
+    "seo": {
+      "type": "WebApplication"
+    },
+    "tool_css": "/tools/met-chinese-art/style.css",
+    "tool_js": "/tools/met-chinese-art/app.js",
+    "related": [
+      "china-photo-light",
+      "rmb-trip-fx"
+    ],
+    "view": "met-chinese-art"
+  },
+  "/tools/model-license-trail/data.json": {
+    "sitemap": false,
+    "tool_id": "model-license-trail",
+    "snapshot": "ai_radar/model-license-trail"
+  },
+  "/tools/model-license-trail/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "model-license-trail",
+    "tool_css": "/tools/shared/ai-radar.css",
+    "tool_js": "/tools/shared/ai-radar.mjs",
+    "title": "Model License Trail: Derived Models, Base Models and Access",
+    "description": "Trace declared licenses and access gates for selected Hugging Face models and their linked base models. Compare model cards side by side.",
+    "radar_description": "See what each selected Hugging Face model is built from. Compare the licenses listed on both model cards and see which downloads require approval.",
+    "radar_icon": "arrow-up-right",
+    "view": "ai-radar"
+  },
+  "/tools/model-license-trail/llms.txt": {
+    "sitemap": false,
+    "tool_id": "model-license-trail",
+    "view": "pages/tools/model-license-trail/llms"
+  },
+  "/tools/model-license-trail/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "model-license-trail",
+    "tool_css": "/tools/shared/ai-radar.css",
+    "tool_js": "/tools/shared/ai-radar.mjs",
+    "title": "模型许可溯源：衍生模型、基座模型与访问状态",
+    "description": "沿 Hugging Face 模型卡中的基座链接追溯，对照选定模型与基座声明的许可证和访问门槛。",
+    "radar_description": "看看这些 Hugging Face 模型是基于哪个模型做的，对照两者声明的许可证，并查看下载是否需要申请。",
+    "radar_icon": "arrow-up-right",
+    "view": "ai-radar"
+  },
+  "/tools/oa-journal-finder/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_js_version": "journal_research_runtime",
+    "tool_versioned_imports": [
+      "/tools/shared/journal-identity.mjs",
+      "/tools/shared/research-pager.mjs"
+    ],
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "oa-journal-finder",
+    "tool_css": "/tools/shared/research.css",
+    "tool_js": "/tools/oa-journal-finder/app.mjs",
+    "title": "OA Journal Finder",
+    "research_intro": "Find open access journals by subject or submission language. To find one journal, search by its name or ISSN, its identifying number.",
+    "description": "Find open access journals for your manuscript by title, ISSN, subject, language and article processing charge (APC).",
+    "view": "pages/tools/oa-journal-finder/index"
+  },
+  "/tools/oa-journal-finder/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/oa-journal-finder/llms"
+  },
+  "/tools/oa-journal-finder/summary.json": {
+    "sitemap": false,
+    "tool_id": "oa-journal-finder",
+    "view": "tool-query-summary"
+  },
+  "/tools/oa-journal-finder/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_js_version": "journal_research_runtime",
+    "tool_versioned_imports": [
+      "/tools/shared/journal-identity.mjs",
+      "/tools/shared/research-pager.mjs"
+    ],
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "oa-journal-finder",
+    "tool_css": "/tools/shared/research.css",
+    "tool_js": "/tools/oa-journal-finder/app.mjs",
+    "title": "开放获取期刊查找",
+    "research_intro": "按学科或投稿语言查找开放获取期刊；也可以用刊名或刊号（ISSN）查找指定期刊。",
+    "description": "按期刊名称、ISSN、学科、投稿语言和文章处理费（APC），查找适合投稿的开放获取期刊。",
+    "view": "pages/tools/oa-journal-finder/zh/index"
+  },
+  "/tools/paper-status-lookup/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "paper-status-lookup",
+    "tool_css": "/tools/shared/research.css",
+    "tool_js": "/tools/paper-status-lookup/app.mjs",
+    "title": "Paper Status Lookup",
+    "research_intro": "Find notices that retract, correct, flag concerns about, or reinstate a paper. Search by title, DOI, or its PubMed ID (PMID).",
+    "description": "Before citing a paper, look up its DOI, PMID, or title to find retractions, corrections, expressions of concern, and reinstatements in Crossref Retraction Watch.",
+    "view": "pages/tools/paper-status-lookup/index"
+  },
+  "/tools/paper-status-lookup/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/paper-status-lookup/llms"
+  },
+  "/tools/paper-status-lookup/summary.json": {
+    "sitemap": false,
+    "tool_id": "paper-status-lookup",
+    "view": "tool-query-summary"
+  },
+  "/tools/paper-status-lookup/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "paper-status-lookup",
+    "tool_css": "/tools/shared/research.css",
+    "tool_js": "/tools/paper-status-lookup/app.mjs",
+    "title": "论文撤稿与更正查询",
+    "research_intro": "查找论文的撤稿、更正、关注声明或恢复发表通知。可用标题、DOI 或 PubMed 编号（PMID）搜索。",
+    "description": "引用论文前，可用 DOI、PMID 或标题查询 Crossref Retraction Watch 快照中的撤稿、更正、关注声明与恢复发表通知。",
+    "view": "pages/tools/paper-status-lookup/zh/index"
+  },
+  "/tools/pholo/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "localized-app",
+    "sitemap": true,
+    "tool_id": "pholo",
+    "lang": "en",
+    "title": "PhoLo - Uncropped Photo Layout Studio | Kannmu Tools",
+    "description": "Arrange photos into rectangles, text, or editable polygons without cropping or stretching. Make and export your collage locally in your browser."
+  },
+  "/tools/pholo/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/pholo/llms"
+  },
+  "/tools/pholo/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "localized-app",
+    "sitemap": true,
+    "tool_id": "pholo",
+    "lang": "zh-CN",
+    "title": "PhoLo | 无裁切图片排版工作台",
+    "description": "把照片排成矩形、文字或自定义多边形，不必裁切或拉伸，在浏览器里导出拼图。"
+  },
+  "/tools/reading-friction/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_css_version": "reading_friction_css",
+    "tool_js_version": "reading_friction_js",
+    "tool_versioned_imports": [
+      "/tools/shared/copy-feedback.mjs"
+    ],
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "reading-friction",
+    "tool_css": "/tools/reading-friction/style.css",
+    "tool_js": "/tools/reading-friction/app.mjs",
+    "title": "Reading Friction | English Readability Checker for AI Writing",
+    "description": "Find hard-to-read passages in AI-generated English. Check a draft, review the highlighted phrases, and copy a revision prompt in English or Chinese.",
+    "view": "reading-friction"
+  },
+  "/tools/reading-friction/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/reading-friction/llms"
+  },
+  "/tools/reading-friction/rules.json": {
+    "sitemap": false,
+    "view": "pages/tools/reading-friction/rules"
+  },
+  "/tools/reading-friction/summary.json": {
+    "sitemap": false,
+    "tool_id": "reading-friction",
+    "view": "tool-query-summary"
+  },
+  "/tools/reading-friction/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_css_version": "reading_friction_css",
+    "tool_js_version": "reading_friction_js",
+    "tool_versioned_imports": [
+      "/tools/shared/copy-feedback.mjs"
+    ],
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "reading-friction",
+    "tool_css": "/tools/reading-friction/style.css",
+    "tool_js": "/tools/reading-friction/app.mjs",
+    "title": "英文难读片段检查器",
+    "description": "找出 AI 生成的英文中影响阅读的片段，查看改写方向，并用中英文提示词让 AI Agent 逐条修改。",
+    "view": "reading-friction"
+  },
+  "/tools/rmb-trip-fx/data.json": {
+    "sitemap": false,
+    "snapshot": "rmb_trip_fx"
+  },
+  "/tools/rmb-trip-fx/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_shared_styles": [
+      "/tools/shared/life-data.css"
+    ],
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "rmb-trip-fx",
+    "tool_css": "/tools/rmb-trip-fx/style.css",
+    "tool_js": "/tools/rmb-trip-fx/app.mjs",
+    "title": "Travel Money: CNY Exchange Rates & Budget Calculator",
+    "description": "Convert travel expenses to Chinese yuan or see what a CNY budget buys abroad. Compare 30- and 90-day ECB reference rates for JPY, KRW, USD, EUR and 10 more currencies.",
+    "related": [
+      "china-holiday-planner",
+      "china-trip-weather"
+    ],
+    "view": "rmb-trip-fx"
+  },
+  "/tools/rmb-trip-fx/llms.txt": {
+    "lang": "en",
+    "tool_id": "rmb-trip-fx",
+    "sitemap": false,
+    "title": "Travel Money: CNY Exchange Rates & Budget Calculator",
+    "description": "Convert local travel expenses to Chinese yuan, or see how much local currency a CNY budget buys, using ECB reference rates.",
+    "dataset_summary": "Cross rates are calculated from the European Central Bank (ECB) euro foreign exchange reference rates. CNY per local unit = CNY per EUR / local units per EUR; for EUR, the divisor is 1. Use the inverse for local units per CNY. Each 30- or 90-calendar-day window includes the latest ECB date and uses only published observations. Weekends and TARGET closing days are not filled in. The meal and hotel-night amounts are fixed examples. In data.json, observations[].rates are source decimals (strings, units per EUR); each currencies[] entry contains derived rates, sample conversions, and min/max rates in both directions.",
+    "view": "pages/tools/rmb-trip-fx/llms"
+  },
+  "/tools/rmb-trip-fx/summary.json": {
+    "sitemap": false,
+    "tool_id": "rmb-trip-fx",
+    "view": "tool-query-summary"
+  },
+  "/tools/rmb-trip-fx/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_shared_styles": [
+      "/tools/shared/life-data.css"
+    ],
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "rmb-trip-fx",
+    "tool_css": "/tools/rmb-trip-fx/style.css",
+    "tool_js": "/tools/rmb-trip-fx/app.mjs",
+    "title": "人民币出境旅行预算与换汇计算器",
+    "description": "把境外餐费、住宿费换算成人民币，或看固定人民币预算可换多少当地货币。比较日元、韩元、美元、欧元等 14 种货币近 30 日和 90 日的 ECB 参考汇率。",
+    "related": [
+      "china-holiday-planner",
+      "china-trip-weather"
+    ],
+    "view": "rmb-trip-fx"
+  },
+  "/tools/screen-recorder/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "no_ads": true,
+    "layout": "standalone-tool",
+    "tool_native": true,
+    "tool_id": "screen-recorder",
+    "lang": "en",
+    "title": "Screen Recorder",
+    "description": "Record a screen, window or tab. Play it back and save the video. No uploads.",
+    "tool_js": "/tools/shared/boot.js",
+    "tool_js_version": "tool_boot_js",
+    "tool_css": "/tools/screen-recorder/style.css"
+  },
+  "/tools/screen-recorder/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "no_ads": true,
+    "layout": "standalone-tool",
+    "tool_native": true,
+    "tool_id": "screen-recorder",
+    "lang": "zh-CN",
+    "title": "屏幕录制",
+    "description": "录下屏幕、窗口或浏览器标签页。录完就能回看和保存，不上传视频。",
+    "tool_js": "/tools/shared/boot.js",
+    "tool_js_version": "tool_boot_js",
+    "tool_css": "/tools/screen-recorder/style.css"
+  },
+  "/tools/seu-charging/ar/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_js_version": "seu_charging_js",
+    "tool_versioned_imports": [
+      "/tools/shared/copy-feedback.mjs"
+    ],
+    "layout": "standalone-tool",
+    "tool_id": "seu-charging",
+    "tool_locale_data": "seu_charging_copy",
+    "lang": "ar",
+    "title": "شحن الدراجات الكهربائية في جامعة جنوب شرق الصين",
+    "description": "مواقع شحن الدراجات الكهربائية والمقابس المتاحة في حُرُم جامعة جنوب شرق الصين في نانجينغ.",
+    "seo": {
+      "type": "WebApplication"
+    },
+    "ads": true,
+    "tool_css": "/tools/seu-charging/style.css",
+    "tool_js": "/tools/seu-charging/app.mjs",
+    "view": "seu-charging"
+  },
+  "/tools/seu-charging/data.json": {
+    "snapshot": "seu_charging"
+  },
+  "/tools/seu-charging/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_js_version": "seu_charging_js",
+    "tool_versioned_imports": [
+      "/tools/shared/copy-feedback.mjs"
+    ],
+    "layout": "standalone-tool",
+    "tool_id": "seu-charging",
+    "tool_locale_data": "seu_charging_copy",
+    "lang": "en",
+    "title": "SEU E-bike Charging",
+    "description": "Find available e-bike charging sockets at Southeast University in Nanjing. Check Jiulonghu, Sipailou and Dingjiaqiao by charging site and box number.",
+    "seo": {
+      "type": "WebApplication"
+    },
+    "ads": true,
+    "tool_css": "/tools/seu-charging/style.css",
+    "tool_js": "/tools/seu-charging/app.mjs",
+    "view": "seu-charging"
+  },
+  "/tools/seu-charging/llms.txt": {
+    "view": "pages/tools/seu-charging/llms"
+  },
+  "/tools/seu-charging/ru/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_js_version": "seu_charging_js",
+    "tool_versioned_imports": [
+      "/tools/shared/copy-feedback.mjs"
+    ],
+    "layout": "standalone-tool",
+    "tool_id": "seu-charging",
+    "tool_locale_data": "seu_charging_copy",
+    "lang": "ru",
+    "title": "Зарядка электровелосипедов в Юго-Восточном университете",
+    "description": "Точки зарядки электровелосипедов и наличие свободных розеток в кампусах Юго-Восточного университета в Нанкине.",
+    "seo": {
+      "type": "WebApplication"
+    },
+    "ads": true,
+    "tool_css": "/tools/seu-charging/style.css",
+    "tool_js": "/tools/seu-charging/app.mjs",
+    "view": "seu-charging"
+  },
+  "/tools/seu-charging/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_js_version": "seu_charging_js",
+    "tool_versioned_imports": [
+      "/tools/shared/copy-feedback.mjs"
+    ],
+    "layout": "standalone-tool",
+    "tool_id": "seu-charging",
+    "tool_locale_data": "seu_charging_copy",
+    "lang": "zh-CN",
+    "title": "东南大学电瓶车充电查询",
+    "description": "查询东南大学九龙湖、四牌楼、丁家桥校区电瓶车充电点的空闲、占用和故障情况，按车棚位置与充电箱号查找插座。",
+    "seo": {
+      "type": "WebApplication"
+    },
+    "ads": true,
+    "tool_css": "/tools/seu-charging/style.css",
+    "tool_js": "/tools/seu-charging/app.mjs",
+    "view": "seu-charging"
+  },
+  "/tools/spatial-soundfield/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "localized-app",
+    "sitemap": true,
+    "tool_id": "spatial-soundfield",
+    "lang": "en",
+    "title": "Spatial Soundfield | Generative Focus Audio Studio",
+    "description": "Drag rain, café conversations and soft instruments around you. See the live sound map, mix real recordings in 3D, and save or share your focus scene."
+  },
+  "/tools/spatial-soundfield/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/spatial-soundfield/llms"
+  },
+  "/tools/spatial-soundfield/samples/credits.html": {
+    "sitemap": false,
+    "view": "pages/tools/spatial-soundfield/samples/credits"
+  },
+  "/tools/spatial-soundfield/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "localized-app",
+    "sitemap": true,
+    "tool_id": "spatial-soundfield",
+    "lang": "zh-CN",
+    "title": "空间声场 | 专注白噪声合成器",
+    "description": "把雨声、咖啡馆交谈和轻柔乐音拖到你周围，在实时声场图上看见每个声音的变化。用耳机试听，也可以设置专注计时、保存或分享场景。"
+  },
+  "/games/t-sim/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "localized-game",
+    "sitemap": true,
+    "lang": "en",
+    "translation_key": "game-t-sim",
+    "title": "T-Sim | Day Trading Practice",
+    "description": "Replay a real trading day from China's stock and ETF markets. Buy and sell as each minute unfolds, then see how you did.",
+    "game_id": "t-sim"
+  },
+  "/games/t-sim/llms.txt": {
+    "sitemap": false,
+    "view": "pages/games/t-sim/llms"
+  },
+  "/games/t-sim/summary.json": {
+    "sitemap": false,
+    "view": "game-query-summary",
+    "game_id": "t-sim"
+  },
+  "/games/t-sim/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "localized-game",
+    "sitemap": true,
+    "lang": "zh-CN",
+    "translation_key": "game-t-sim",
+    "title": "T-Sim | 做T训练场",
+    "description": "回放真实的 A 股和 ETF 历史行情。跟着每分钟的价格买卖，收盘后看看结果。",
+    "game_id": "t-sim"
+  },
+  "/games/tactile-field/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "localized-game",
+    "sitemap": true,
+    "no_ads": true,
+    "translation_key": "tactile-field",
+    "lang": "en",
+    "title": "Tactile Field",
+    "description": "Start a chain reaction, turn a linkage, send a ball bouncing or set a sculpture in motion. Share a code so someone else can try the same toy.",
+    "game_id": "tactile-field"
+  },
+  "/games/tactile-field/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "localized-game",
+    "sitemap": true,
+    "no_ads": true,
+    "translation_key": "tactile-field",
+    "lang": "zh-CN",
+    "title": "触场",
+    "description": "触发连锁反应、转动连杆、让小球弹跳，或拨动雕塑。分享短码，让朋友也从同一起点试玩。",
+    "game_id": "tactile-field"
+  },
+  "/tools/text-file-merger/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "tool_id": "text-file-merger",
+    "lang": "en",
+    "title": "Text File Merger",
+    "description": "Combine text, code, Word, JSON and JSON Lines files locally. Arrange, preview and export as Markdown, TXT, DOCX, JSON or JSONL.",
+    "seo": {
+      "type": "WebApplication"
+    },
+    "ads": false,
+    "tool_css": "/tools/text-file-merger/style.css",
+    "tool_js": "/tools/text-file-merger/app.mjs",
+    "tool_manifest": "/tools/text-file-merger/manifest.webmanifest",
+    "ui": {
+      "order": "File order",
+      "drop": "Drop files here",
+      "choose": "Choose files",
+      "folder": "Choose folder",
+      "export": "Export",
+      "format": "File format",
+      "smart": "Fence source code automatically",
+      "heading": "File-name heading",
+      "plain_heading": "TXT uses a plain file-name line.",
+      "preview": "Preview merge",
+      "download": "Download",
+      "earlier": "Move earlier",
+      "later": "Move later",
+      "remove": "Remove",
+      "drag": "Drag to reorder",
+      "clear": "Clear all",
+      "local": "Processed entirely on this device",
+      "offline": "Enable offline use",
+      "install": "Install app",
+      "none": "None",
+      "separator": "Separator",
+      "blank": "Blank line",
+      "filename_rule": "File-name divider",
+      "comment_rule": "Comment",
+      "fence_rule": "Code fence",
+      "custom": "Custom template",
+      "template": "Separator before each file",
+      "tokens": "Available placeholders",
+      "normalize": "Normalize headings to one H1",
+      "encoding_settings": "Encoding & line endings",
+      "input_encoding": "Encoding for new imports",
+      "auto": "Detect automatically",
+      "encoding_help": "If text looks wrong, choose its encoding and import the file again. UTF-16 files without a byte-order mark may need this.",
+      "newline": "Export line endings",
+      "bom": "Add UTF-8 BOM",
+      "summary": "Merge summary",
+      "files": "Files",
+      "words": "Words",
+      "lines": "Lines",
+      "size": "Export size",
+      "tree": "File tree",
+      "wrap": "Wrap lines",
+      "copy": "Copy",
+      "close": "Close",
+      "content": "Text content",
+      "paste": "Paste text",
+      "paste_name": "File name (optional)",
+      "clipboard": "Paste from clipboard",
+      "add": "Add as file",
+      "open_file": "Preview file",
+      "structured": "One record per file with its name and content. JSON Lines puts each record on one line."
+    },
+    "view": "text-file-merger"
+  },
+  "/tools/text-file-merger/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/text-file-merger/llms"
+  },
+  "/tools/text-file-merger/sw.js": {
+    "view": "pages/tools/text-file-merger/sw"
+  },
+  "/tools/text-file-merger/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-tool",
+    "tool_id": "text-file-merger",
+    "lang": "zh-CN",
+    "title": "文本文件合并器",
+    "description": "在本地合并文本、代码、Word、JSON 和 JSONL 文件。排序和预览后，导出为 Markdown、TXT、DOCX、JSON 或 JSONL。",
+    "seo": {
+      "type": "WebApplication"
+    },
+    "ads": false,
+    "tool_css": "/tools/text-file-merger/style.css",
+    "tool_js": "/tools/text-file-merger/app.mjs",
+    "tool_manifest": "/tools/text-file-merger/manifest.webmanifest",
+    "ui": {
+      "order": "文件顺序",
+      "drop": "将文件拖到这里",
+      "choose": "选择文件",
+      "folder": "选择文件夹",
+      "export": "导出",
+      "format": "文件格式",
+      "smart": "自动为代码添加围栏",
+      "heading": "文件名标题",
+      "plain_heading": "TXT 中显示为单独一行文件名。",
+      "preview": "合并预览",
+      "download": "下载",
+      "earlier": "前移",
+      "later": "后移",
+      "remove": "移除",
+      "drag": "拖动排序",
+      "clear": "清空全部",
+      "local": "全程本地处理",
+      "offline": "启用离线",
+      "install": "安装应用",
+      "none": "不添加",
+      "separator": "分隔符",
+      "blank": "空行",
+      "filename_rule": "文件名分隔线",
+      "comment_rule": "注释",
+      "fence_rule": "代码围栏",
+      "custom": "自定义模板",
+      "template": "每个文件前的分隔模板",
+      "tokens": "可用占位符",
+      "normalize": "归一化标题，最多保留一个 H1",
+      "encoding_settings": "编码与换行",
+      "input_encoding": "新导入文件的编码",
+      "auto": "自动检测",
+      "encoding_help": "如果文字显示不对，请选择文件的编码后重新导入。没有字节顺序标记（BOM）的 UTF-16 文件可能需要手动选择。",
+      "newline": "导出换行符",
+      "bom": "添加 UTF-8 BOM",
+      "summary": "合并摘要",
+      "files": "文件数",
+      "words": "字数",
+      "lines": "行数",
+      "size": "导出大小",
+      "tree": "文件树",
+      "wrap": "自动换行",
+      "copy": "复制",
+      "close": "关闭",
+      "content": "文本内容",
+      "paste": "粘贴文本",
+      "paste_name": "文件名（可选）",
+      "clipboard": "从剪贴板读取",
+      "add": "添加为文件",
+      "open_file": "预览文件",
+      "structured": "每个文件对应一条记录，包含文件名和内容。JSONL 每行一条记录。"
+    },
+    "view": "text-file-merger"
+  },
+  "/tools/umh-demo/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "lang": "zh-CN",
+    "tool_id": "umh-demo",
+    "sitemap": true,
+    "view": "pages/tools/umh-demo/index"
+  },
+  "/tools/umh-demo/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/umh-demo/llms"
+  },
+  "/tools/umh-display/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "localized-app",
+    "sitemap": true,
+    "tool_id": "umh-display",
+    "lang": "en",
+    "title": "UMH Display | Acoustic Light Painting",
+    "description": "Plan and preview colored shapes drawn by a foam bead held in the air with ultrasound."
+  },
+  "/tools/umh-display/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/umh-display/llms"
+  },
+  "/tools/umh-display/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "localized-app",
+    "sitemap": true,
+    "tool_id": "umh-display",
+    "lang": "zh-CN",
+    "title": "UMH Display | 声悬浮光绘控制台",
+    "description": "预览超声波悬浮泡沫小球画出的彩色图案。"
+  },
+  "/games/undercover-pair-lab/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-game-app",
+    "lang": "en",
+    "ads": true,
+    "author": {
+      "name": "Kannmu"
+    },
+    "title": "Undercover Pair Lab | Play Undercover or Build a Deck",
+    "description": "Play Undercover on one device, or build non-repeating English and Simplified Chinese word-pair decks by topic and difficulty. Download JSON or CSV and read the SPS-DC paper.",
+    "view": "games/undercover-pair-lab",
+    "game_id": "undercover-pair-lab",
+    "game_js_version": "undercover_pair_lab_js",
+    "game_versioned_imports": [
+      "/games/undercover-pair-lab/engine.mjs",
+      "/tools/shared/csv-export.mjs",
+      "/tools/shared/data-query.mjs",
+      "/tools/shared/runtime.js",
+      "/js/fetch-json.mjs"
+    ],
+    "game_css": "/games/undercover-pair-lab/style.css",
+    "game_js": "/games/undercover-pair-lab/app.mjs"
+  },
+  "/games/undercover-pair-lab/llms.txt": {
+    "sitemap": false,
+    "view": "pages/games/undercover-pair-lab/llms"
+  },
+  "/games/undercover-pair-lab/summary.json": {
+    "sitemap": false,
+    "view": "game-query-summary",
+    "game_id": "undercover-pair-lab",
+    "game_versioned_imports": [
+      "/games/undercover-pair-lab/engine.mjs",
+      "/tools/shared/csv-export.mjs",
+      "/tools/shared/data-query.mjs",
+      "/tools/shared/runtime.js",
+      "/js/fetch-json.mjs"
+    ]
+  },
+  "/games/undercover-pair-lab/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "layout": "standalone-game-app",
+    "lang": "zh-CN",
+    "ads": true,
+    "author": {
+      "name": "Kannmu"
+    },
+    "title": "谁是卧底词对工坊 | 在线发词与词包生成",
+    "description": "一部手机轮流看词、描述和投票。按主题和难度生成不重复的中英双语词包，可下载 JSON 或 CSV，并查看 SPS-DC 研究论文。",
+    "view": "games/undercover-pair-lab",
+    "game_id": "undercover-pair-lab",
+    "game_js_version": "undercover_pair_lab_js",
+    "game_versioned_imports": [
+      "/games/undercover-pair-lab/engine.mjs",
+      "/tools/shared/csv-export.mjs",
+      "/tools/shared/data-query.mjs",
+      "/tools/shared/runtime.js",
+      "/js/fetch-json.mjs"
+    ],
+    "game_css": "/games/undercover-pair-lab/style.css",
+    "game_js": "/games/undercover-pair-lab/app.mjs"
+  },
+  "/tools/web-slop-index/data.json": {
+    "sitemap": false,
+    "snapshot": "web_slop_index"
+  },
+  "/tools/web-slop-index/": {
+    "image": "/tools/web-slop-index/share.png",
+    "tool_js_version": "web_slop_index_js",
+    "tool_versioned_imports": [
+      "/js/fetch-json.mjs"
+    ],
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": true,
+    "tool_id": "web-slop-index",
+    "tool_css": "/tools/web-slop-index/index.css",
+    "tool_js": "/tools/web-slop-index/index.mjs",
+    "title": "The Web Slop Index: AI-associated Language Trends Since 2022",
+    "description": "Track weekly changes in AI-associated English vocabulary and unseen word pairs in Hacker News comments and arXiv cs.CL abstracts since 2022. Explore the chart or download the data.",
+    "view": "web-slop-index"
+  },
+  "/tools/web-slop-index/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/web-slop-index/llms"
+  },
+  "/tools/web-slop-index/summary.json": {
+    "sitemap": false,
+    "tool_id": "web-slop-index",
+    "view": "tool-query-summary"
+  },
+  "/tools/web-slop-index/zh/": {
+    "image": "/tools/web-slop-index/share.png",
+    "tool_js_version": "web_slop_index_js",
+    "tool_versioned_imports": [
+      "/js/fetch-json.mjs"
+    ],
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": true,
+    "tool_id": "web-slop-index",
+    "tool_css": "/tools/web-slop-index/index.css",
+    "tool_js": "/tools/web-slop-index/index.mjs",
+    "title": "互联网 AI 含水量指数：2022 年至今的措辞趋势",
+    "description": "查看 Hacker News 评论与 arXiv 计算语言学摘要中，AI 相关英文措辞和少见词对自 2022 年以来的每周变化。支持在线交互和数据下载。",
+    "view": "web-slop-index"
+  },
+  "/tools/zenmux-balance/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_shared_styles": [
+      "/tools/zenmux-balance/assets/index-nbi4Qka9.css"
+    ],
+    "layout": "standalone-tool",
+    "lang": "en",
+    "tool_id": "zenmux-balance",
+    "title": "ZenMux Balance & Model Usage Monitor",
+    "description": "Check ZenMux 5-hour and 7-day rolling quotas, monthly subscription balance, model usage trends, and provider rankings.",
+    "seo": {
+      "type": "WebApplication"
+    },
+    "tool_css": "/tools/zenmux-balance/dashboard.css",
+    "tool_js": "/tools/zenmux-balance/dashboard.mjs",
+    "view": "zenmux-balance"
+  },
+  "/tools/zenmux-balance/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/zenmux-balance/llms"
+  },
+  "/tools/zenmux-balance/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_shared_styles": [
+      "/tools/zenmux-balance/assets/index-nbi4Qka9.css"
+    ],
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "tool_id": "zenmux-balance",
+    "title": "ZenMux 额度与模型用量监控",
+    "description": "查看 ZenMux 的 5 小时与 7 天滚动额度、月度订阅余额、模型用量排行、使用趋势和服务商分布。",
+    "seo": {
+      "type": "WebApplication"
+    },
+    "tool_css": "/tools/zenmux-balance/dashboard.css",
+    "tool_js": "/tools/zenmux-balance/dashboard.mjs",
+    "view": "zenmux-balance"
+  },
+  "/zh/404.html": {
+    "layout": "space",
+    "title": "页面不存在（404）",
+    "description": "返回首页、浏览文章或打开在线工具。",
+    "lang": "zh-CN",
+    "translation_key": "error-404",
+    "hide-in-nav": true,
+    "sp_page": "error",
+    "sp_mode": "ambient",
+    "sitemap": false,
+    "noindex": true,
+    "ads": false,
+    "view": "site-content/not-found"
+  },
+  "/zh/about/": {
+    "page_jumps": true,
+    "layout": "default",
+    "title": "范林涵 Linhan Fan｜空中超声触觉与人机交互",
+    "description": "范林涵（涵无 Kannmu）是东南大学设计学博士研究生，研究空中超声相控阵、无接触触觉反馈与人机交互。查阅科研项目、论文与履历。",
+    "lang": "zh-CN",
+    "translation_key": "author",
+    "image": "/img/Kannmu-Avatar.jpg",
+    "body-class": "has-hero page-about",
+    "academic_sync": true,
+    "extra_css": "/css/about-page.css",
+    "no-catalog": true,
+    "view": "site-content/about"
+  },
+  "/zh/archive/": {
+    "page_jumps": true,
+    "layout": "space",
+    "title": "文章归档与主题索引",
+    "description": "按年份与主题浏览涵无的文章，涵盖人机交互、Unity、Python、硬件设计、开源项目与论文研读。",
+    "lang": "zh-CN",
+    "translation_key": "archive",
+    "sp_page": "archive",
+    "sp_mode": "ambient",
+    "no-catalog": true,
+    "view": "site-content/archive"
+  },
+  "/zh/contact/": {
+    "layout": "page",
+    "title": "联系涵无",
+    "description": "联系范林涵，交流研究、提交勘误，或反馈工具与隐私问题。",
+    "lang": "zh-CN",
+    "translation_key": "contact",
+    "ads": false,
+    "view": "pages/zh/contact",
+    "markdown": true
+  },
+  "/zh/tools/datasets/": {
+    "page_jumps": true,
+    "layout": "default",
+    "title": "公开数据下载｜AI、学术与出行",
+    "description": "下载涵无工具箱的公开数据，包括 GGUF 模型下载体积、开放获取期刊费用、中国出行数据，以及 Hacker News 和 arXiv 的语言趋势。",
+    "lang": "zh-CN",
+    "translation_key": "tool-datasets",
+    "body-class": "page-toolbox",
+    "site_interactions": false,
+    "catalog_directory": true,
+    "image": "/img/share/toolbox.png",
+    "view": "site-content/datasets"
+  },
+  "/zh/feed/": {
+    "layout": "page",
+    "lang": "zh-CN",
+    "translation_key": "feed-preview",
+    "title": "RSS 订阅",
+    "description": "预览并订阅涵无的中文博客。",
+    "noindex": true,
+    "ads": false,
+    "view": "site-content/feed-preview",
+    "markdown": true
+  },
+  "/zh/games/": {
+    "layout": "default",
+    "title": "涵无游戏｜浏览器小游戏",
+    "description": "探索无限城和 Strata Courts，在 T-Sim 回放行情，发现更多打开浏览器就能玩的游戏。",
+    "lang": "zh-CN",
+    "translation_key": "games",
+    "body-class": "page-toolbox",
+    "page_jumps": true,
+    "catalog_directory": true,
+    "site_interactions": false,
+    "astro": true
+  },
+  "/zh/gyms/": {
+    "layout": "default",
+    "title": "训练场",
+    "description": "在浏览器中测试模型的空间推理、导航与记忆能力，获取可复现的评分。",
+    "lang": "zh-CN",
+    "translation_key": "gyms",
+    "body-class": "page-toolbox",
+    "page_jumps": true,
+    "catalog_directory": true,
+    "site_interactions": false,
+    "astro": true
+  },
+  "/zh/": {
+    "page_jumps": true,
+    "layout": "default",
+    "title": "涵无的博客：人机交互研究、技术笔记与在线工具",
+    "description": "范林涵（涵无 Kannmu）的人机交互研究、软硬件开发笔记、摄影作品和浏览器工具。",
+    "lang": "zh-CN",
+    "translation_key": "home",
+    "image": "/img/Backgrounds/Bg_2.jpg",
+    "body-class": "has-hero page-home",
+    "site_interactions": false,
+    "no-catalog": true,
+    "view": "site-content/home"
+  },
+  "/zh/offline.html": {
+    "lang": "zh-CN",
+    "translation_key": "offline",
+    "sitemap": false,
+    "noindex": true,
+    "view": "site-content/offline"
+  },
+  "/zh/portfolio/": {
+    "page_jumps": true,
+    "layout": "space",
+    "title": "范林涵的摄影作品",
+    "description": "范林涵拍摄的摄影作品与视觉记录。",
+    "lang": "zh-CN",
+    "translation_key": "portfolio",
+    "sp_page": "portfolio",
+    "sp_mode": "ambient",
+    "no-catalog": true,
+    "view": "site-content/portfolio"
+  },
+  "/zh/privacy/": {
+    "layout": "page",
+    "title": "隐私与广告",
+    "description": "了解涵无博客与工具如何使用浏览器存储、第三方 API、统计和 Google AdSense，以及你的隐私选择。",
+    "lang": "zh-CN",
+    "translation_key": "privacy",
+    "no_ads": true,
+    "view": "pages/zh/privacy",
+    "markdown": true
+  },
+  "/zh/tools/": {
+    "layout": "default",
+    "title": "涵无工具箱｜在线计算、影像、AI、学术与出行",
+    "description": "按类别查找最近更新的浏览器工具，包括计算与模拟、影像创作、AI 模型与订阅比较、开源开发、学术出版和出行规划。",
+    "lang": "zh-CN",
+    "translation_key": "tools",
+    "body-class": "page-toolbox",
+    "page_jumps": true,
+    "catalog_directory": true,
+    "site_interactions": false,
+    "image": "/img/share/toolbox.png",
+    "ads": true,
+    "astro": true
+  }
+}

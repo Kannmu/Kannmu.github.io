@@ -1,6 +1,0 @@
----
-layout: none
-permalink: /tools/china-trip-weather/data.json
-sitemap: false
----
-{{ site.data.china_trip_weather | jsonify }}

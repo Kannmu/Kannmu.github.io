@@ -13,7 +13,7 @@ function count(k,lo,hi) {const n=Number(v[k]);if (!Number.isInteger(n)||n<lo||n>
 const w=count('width',16,4096),h=count('height',16,2160),frames=count('frames',2,512),warm=count('warmup',1,128);
 const budget=v['max-ms']===undefined?null:Number(v['max-ms']);
 if (budget!==null&&(!(budget>0)||!Number.isFinite(budget))) throw Error('Invalid --max-ms');
-const url=v.source?pathToFileURL(resolve(v.source)+sep):new URL('../../../docs/games/strata-courts/',import.meta.url);
+const url=v.source?pathToFileURL(resolve(v.source)+sep):new URL('../../../public/games/strata-courts/',import.meta.url);
 const load=s=>import(new URL(s,url));
 if (!process.env.STRATA_DAWN) throw Error('Set STRATA_DAWN to a test-only webgpu ESM URL');
 const {create,globals}=await import(process.env.STRATA_DAWN); Object.assign(globalThis,globals);
@@ -38,7 +38,7 @@ try {
   const far=audit?.scene?.far??48,hash=createHash('sha256');
   world=new SDFWorld(device,await compileSDF(device));world.timing=true;
   for(const [cx,cy,cz] of districts){const page=(cx===home.cx&&cy===home.cy&&cz===home.cz)?home:generate({seed,cx,cy,cz,detail:true});
-    hash.update(JSON.stringify([cx,cy,cz])).update(new Uint8Array(page.tiles.buffer,page.tiles.byteOffset,page.tiles.byteLength));world.install(page);
+    hash.update(JSON.stringify([cx,cy,cz])).update(new Uint8Array(page.tiles.buffer,page.tiles.byteOffset,page.tiles.byteLength));hash.update(new Uint8Array(page.rows.buffer,page.rows.byteOffset,page.rows.byteLength));world.install(page);
   }
   world.resize(w,h,Boolean(v['half-gi']),0);
   output=device.createTexture({label:'Benchmark resolve target',size:[w,h],format:'rgba8unorm',usage:GPUTextureUsage.STORAGE_BINDING});

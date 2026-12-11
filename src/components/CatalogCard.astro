@@ -1,0 +1,18 @@
+---
+import Icon from './Icon.astro';
+import Illustration from './CatalogIllustration.astro';
+const { row, section, zh, common } = Astro.props;
+const { entry, item, copy, updated } = row;
+const text = zh ? copy.zh ?? {} : copy;
+const name = text.name ?? item.name;
+const url = zh ? row.zh : row.url;
+const terms = [entry.id, item.id, ...(item.tags ?? []), item.name, item.description, item.category, item.access,
+  ...[copy, copy.zh ?? {}].flatMap(c => [c.name, c.description, c.purpose, c.access])].filter(Boolean).join(' ');
+---
+<li class="toolbox-card" id={`${section.slice(0,-1)}-${entry.id}`} data-tool-card data-updated={updated ?? ""} tabindex="-1" data-terms={terms}>
+  <a class="toolbox-open" href={url} aria-label={name} data-prefetch>
+    <Illustration {section} id={item.id} />
+    <h3 title={name}>{name}</h3>
+  </a>
+  <button class="toolbox-favorite" type="button" data-directory-favorite={item.id} disabled aria-pressed="false" aria-label={`${zh ? '收藏' : 'Favorite'} ${name}`} data-label-add={zh ? '收藏' : 'Favorite'} data-label-remove={zh ? '取消收藏' : 'Remove from favorites'}><Icon inline name="bookmark" /></button>
+</li>

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {FULL_QUAD, outputSize, quadHomography, validQuad} from '../../../docs/tools/livecrop/quad.mjs';
-import {warpQuad} from '../../../docs/tools/livecrop/quad-warp.mjs';
+import {FULL_QUAD, outputSize, quadHomography, validQuad} from '../../../public/tools/livecrop/quad.mjs';
+import {warpQuad} from '../../../public/tools/livecrop/quad-warp.mjs';
 
 const corners = [[0, 0], [1, 0], [1, 1], [0, 1]];
 const rotated = [0, 1, 0, 0, 1, 0, 1, 1];

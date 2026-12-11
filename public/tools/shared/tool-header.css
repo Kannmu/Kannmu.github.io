@@ -1,0 +1,56 @@
+.kt-header { border-bottom: 1px solid var(--kt-line, currentColor); background: var(--kt-panel, transparent); }
+.kt-header--site-theme {
+  --kt-panel: var(--bg-surface, #f5f2ea);
+  --kt-line: var(--border-control, #807d73);
+  --kt-accent: var(--text-primary, #292a27);
+  --kt-tint: var(--bg-subtle, #dad6ca);
+}
+html[data-theme='dark'] .kt-header--site-theme {
+  --kt-panel: var(--bg-surface, #303330);
+  --kt-line: var(--border-control, #888c80);
+  --kt-accent: var(--text-primary, #eeeee4);
+  --kt-tint: var(--bg-subtle, #393c38);
+}
+.kt-header .kt-shell { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; min-block-size: 3.25rem; inline-size: min(100% - 2rem, 980px); margin-inline: auto; padding-block: .2rem; gap: .15rem .65rem; }
+.kt-header-links { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .65rem; }
+.kt-header :is(.kt-nav-link, .kt-brand) { display: inline-flex; align-items: center; gap: .375rem; min-block-size: 44px; color: var(--kt-accent, currentColor); font: 650 .9375rem/1.2 system-ui, sans-serif; text-decoration: none; }
+.kt-header a:not(.locale-control):hover { text-decoration: underline; }
+.kt-header :is(a, summary, .kt-theme-toggle):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.kt-header .kt-theme-toggle:not([hidden]) {
+  display: inline-grid; place-items: center; box-sizing: border-box;
+  inline-size: 44px; block-size: 44px; padding: 0;
+  border: 1px solid var(--border-control, var(--kt-line)); border-radius: 6px;
+  color: var(--kt-accent, currentColor); background: var(--kt-panel, transparent); cursor: pointer;
+}
+.kt-header .kt-theme-toggle[hidden],
+.kt-theme-toggle[aria-pressed='false'] .icon-sun, .kt-theme-toggle[aria-pressed='true'] .icon-moon { display: none; }
+.kt-header .kt-theme-toggle:hover { background: var(--kt-tint); }
+.kt-theme-toggle svg { inline-size: 18px; block-size: 18px; }
+.kt-header .ui-icon { inline-size: 1rem; block-size: 1rem; flex: none; }
+.kt-header .kt-brand > span { display: grid; flex: none; place-items: center; inline-size: 1.65em; block-size: 1.65em; border: 1px solid currentColor; border-radius: 50%; }
+.kt-header .kt-language-menu { position: relative; }
+.kt-header .kt-language-menu summary { cursor: pointer; list-style: none; }
+.kt-header .kt-language-menu summary::-webkit-details-marker { display: none; }
+.kt-header .kt-language-menu[open] summary svg:last-child { transform: rotate(180deg); }
+.kt-header .kt-language-menu ul { position: absolute; z-index: 20; inset-inline-end: 0; min-inline-size: 9rem; list-style: none; padding: 4px; margin: 0; border: 1px solid var(--kt-line); border-radius: 6px; box-shadow: 0 4px 10px #0002; background: var(--kt-panel); }
+.kt-header .kt-language-menu li a { display: block; padding: 6px 9px; border-radius: 4px; font-size: .875rem; text-decoration: none; color: var(--kt-text); }
+.kt-header .kt-language-menu li a:is(:hover, [aria-current]) { background: var(--kt-tint); color: var(--kt-accent); }
+.kt-header .kt-language-menu li a[aria-current] { text-decoration: underline; }
+[dir="rtl"] .kt-header .kt-directional { transform: scaleX(-1); }
+
+.kt-header { background: transparent; border: 0; }
+.kt-header .kt-shell { gap: .4rem; padding-block: .65rem; }
+.kt-header-links {
+  gap: 2px; padding: 3px; border-radius: 12px;
+  color: var(--kt-text, var(--kt-accent)); background: var(--kt-panel);
+  box-shadow: 0 1px 0 var(--kt-line), 0 2px 0 rgb(0 0 0 / .12);
+}
+.kt-header .kt-brand { padding-inline: .5rem; }
+.kt-header .kt-brand > span { border: 0; border-radius: 4px; color: var(--kt-panel); background: var(--kt-text, var(--kt-accent)); }
+.kt-header .kt-nav-link { gap: .45rem; color: var(--kt-text, var(--kt-accent)); }
+.kt-header .kt-nav-link .ui-icon { width: 2.5rem; height: 2.5rem; padding: .65rem; box-sizing: border-box; border-radius: 50%; background: var(--kt-panel); box-shadow: 0 2px 0 var(--kt-line); }
+.kt-header .kt-header-links :is(.locale-control, .kt-theme-toggle) { border-color: transparent; }
+.kt-header :is(button, a, summary):active { translate: 0 1px; }
+.sound-key[aria-pressed='true'] .silence, .sound-key[aria-pressed='false'] .waves { display: none; }
+.kt-header :is([data-kt-copy='back'], [data-kt-brand-label]) { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+.kt-header .kt-nav-link, .kt-header .kt-brand { min-inline-size:44px; justify-content:center; }

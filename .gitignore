@@ -2,6 +2,7 @@ _site
 _posts/_draft
 _posts/_archive
 _archive
+.archived_context/
 node_modules
 .vscode
 *.log
@@ -58,8 +59,18 @@ __pycache__/
 /docs/portfolio/package-lock.json
 /docs/portfolio/vite.config.js
 
-# Keep public bundles in docs/portfolio/dist/ and docs/tools/ tracked.
+# Do not stage private worktree originals after relocating public assets.
+/public/img/Tch/GenPlant/*.png
+/public/portfolio/src/
+/public/portfolio/package*.json
+/public/portfolio/vite.config.js
+/public/tools/*/_xiaohongshu/
+/public/games/strata-courts/strata-courts.zip
+/public/tools/spatial-soundfield/spatial-soundfield.zip
 
 # Local source snapshots, not public downloads.
 /docs/games/strata-courts/strata-courts.zip
 /docs/tools/spatial-soundfield/spatial-soundfield.zip
+/.astro/
+/dist/
+/baseline/

@@ -30,7 +30,7 @@ const staticAssets = [
 function overlayShell(html, locale, diagnostic) {
   if (!html.includes(`lang="${locale}"`) || !html.includes('data-cull-directory') ||
       !html.includes('id="cull-copy"') || !html.includes(`src="${TOOL_PATH}app.mjs`)) {
-    throw new Error('Expected the bilingual Culling route rendered with the shared Jekyll site shell');
+    throw new Error('Expected the bilingual Culling route rendered with the shared Astro site shell');
   }
   // The site-wide discovery service and ads do not run in this scoped preview.
   html = html.replace(/<script\b[^>]*>[^<]*waitForToolsUntil[^<]*<\/script>/gu, '');
@@ -101,7 +101,7 @@ export async function withPhoto(blob, callback){`);
 
 export async function buildStage({ repo, base, runRoot, gpuRuntime, diagnostic = false, audit }) {
   const root = await privateRoot(runRoot);
-  const docs = await realpath(join(await realpath(repo), 'docs'));
+  const docs = await realpath(join(await realpath(repo), 'public'));
   if (within(docs, root)) throw new Error('Do not stage private files in the website source tree');
   const baseDir = await realpath(base);
   const [artifact, resizeLock] = await Promise.all([
@@ -123,7 +123,7 @@ export async function buildStage({ repo, base, runRoot, gpuRuntime, diagnostic =
     } else files.set(asset, await readFile(join(docs, asset)));
   }
   const localeJs = await textFrom(join(baseDir, 'js/site-locale.js'));
-  if (localeJs.startsWith('---') || !localeJs.includes('data-locale-fixed')) throw new Error('Private shell locale script must be built by Jekyll');
+  if (localeJs.startsWith('---') || !localeJs.includes('data-locale-fixed')) throw new Error('Private shell locale script must be built by Astro');
   files.set('js/site-locale.js', localeJs);
   for (const [locale, file] of [['en', 'index.html'], ['zh-CN', 'zh/index.html']]) {
     files.set(tool + file, overlayShell(await textFrom(join(baseDir, tool, file)), locale, diagnostic));

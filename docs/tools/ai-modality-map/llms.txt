@@ -1,9 +1,0 @@
----
-layout: null
-permalink: /tools/ai-modality-map/llms.txt
-sitemap: false
-tool_id: ai-modality-map
----
-{% include ai-radar-citation.txt %}
-
-{% include tool-query-context.txt id='ai-modality-map' %}

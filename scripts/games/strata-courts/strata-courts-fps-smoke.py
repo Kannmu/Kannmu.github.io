@@ -32,7 +32,7 @@ def verify_runtime(route, requests):
 def scene(page):
     box = page.locator('#city').bounding_box()
     assert box and box['width'] > 0 and box['height'] > 0
-    image = Image.open(BytesIO(page.screenshot(clip=box))).convert('RGB').resize((96, 64))
+    image = Image.open(BytesIO(page.screenshot(clip=box, style='#siteHeader { display: none !important; visibility: hidden !important; }'))).convert('RGB').resize((96, 64))
     assert ImageStat.Stat(image.convert('L')).stddev[0] > 3, 'The scene is blank'
     return image
 
@@ -83,9 +83,8 @@ def main():
             expect(page.locator('#stage-atlas')).to_be_hidden()
             expect(page.locator('.reticle, #reset-position, #return-menu')).to_have_count(0)
             image = scene(page)
-            # The shipped gallery uses the neutral AgX axis, preserving
-            # monochrome presentation without dropping its lighting contrast.
-            assert max(ImageStat.Stat(ImageChops.difference(image, image.convert('L').convert('RGB'))).mean) < .2
+            # Stone is neutral and only water may shift towards blue; allow a few sRGB levels for mobile DPR edge resampling.
+            assert all(r <= g+5 and g <= b+5 for r,g,b in image.getdata())
             dims = page.locator('#city').evaluate('c => [c.width, c.height, c.clientWidth, c.clientHeight]')
             if touch:
                 assert max(dims[:2]) <= 1024 and dims[0] / dims[2] <= 1.25, dims

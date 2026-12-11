@@ -1,0 +1,25 @@
+---
+import header from '../render/header.js';
+import footer from '../render/footer.js';
+import head from '../render/head.js';
+import readingHead from '../render/space-head.js';
+const { page, site } = Astro.props;
+const reading = ['space','post','page','story'].includes(page.layout);
+const lang = page.lang ?? site.lang;
+const context = { page, site, document_lang: lang };
+const mainId = reading ? 'sp-content' : 'main';
+const bodyClass = reading ? 'sp-body' : [page['body-class'], page.url === '/' ? 'page-root' : page.url.split('/').filter(Boolean).join('-')].filter(Boolean).join(' ');
+---
+<!doctype html>
+<html lang={lang} data-lang={lang === 'zh-CN' ? 'zh' : 'en'} class={reading ? 'sp-flat sp-ambient' : undefined}>
+  <head><Fragment set:html={reading ? readingHead(context) : head(context)} />
+    {page.scenes && <link rel="stylesheet" href="/assets/stories/reader.css" />}
+  </head>
+  <body id={page.page_jumps ? 'top' : undefined} class={bodyClass} data-sp-page={reading ? page.sp_page ?? page.layout : undefined}>
+    <Fragment set:html={header(context,{main_id:mainId})} />
+    <main id={mainId} tabindex="-1" class={reading ? 'sp-track' : undefined}>
+      <slot />
+    </main>
+    <Fragment set:html={footer(context,reading ? {interactions:false} : {})} />
+  </body>
+</html>

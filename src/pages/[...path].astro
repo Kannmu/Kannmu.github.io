@@ -1,0 +1,34 @@
+---
+import { getEntry, render } from 'astro:content';
+import { siteContent, bodyMarkup } from '../lib/render.js';
+import Story from '../components/story/Story.astro';
+import Tool from '../layouts/Tool.astro';
+import Document from '../layouts/Space.astro';
+import Game from '../layouts/Game.astro';
+import GameApp from '../layouts/GameApp.astro';
+import LocalizedGame from '../layouts/LocalizedGame.astro';
+import LocalizedApp from '../layouts/LocalizedApp.astro';
+import Moved from '../layouts/Moved.astro';
+import Gym from '../layouts/Gym.astro';
+export async function getStaticPaths() {
+  const site = await siteContent();
+  return [...site.pages, ...site.posts].filter(page => !page.astro && page.url.endsWith('/')).map(page => ({
+    params: { path: page.url.slice(1,-1) || undefined }, props: { page },
+  }));
+}
+const { page } = Astro.props;
+const site = await siteContent();
+const entry = page.articleId ? await getEntry('articles', page.articleId) : null;
+const article = entry ? await render(entry) : null;
+const Content = article?.Content;
+const layouts = {page: Document, post: Document, space: Document, default: Document, 'standalone-tool': Tool,
+  'standalone-game': Game, 'standalone-game-app': GameApp, 'localized-game': LocalizedGame, 'localized-app': LocalizedApp, gym: Gym, moved: Moved};
+const Layout = layouts[page.layout];
+if (page.layout && !Layout && !Content) throw new Error(`Unknown layout ${page.layout} at ${page.url}`);
+---
+{Content ? <Document {page} {site}>
+  {page.scenes ? <Story {page}><Content /></Story> : <>
+    {page.original_post && !page.translation_key && <p>{page.note_summary && <strong>English summary · </strong>}<a href={page.original_post} hreflang="zh-CN" data-article-original="true">Read the full post in Chinese</a></p>}
+    <Content />
+  </>}
+</Document> : Layout ? <Layout {page} {site} /> : <Fragment set:html={bodyMarkup(page, site)} />}

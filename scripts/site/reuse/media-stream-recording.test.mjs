@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mixAudioStreams, startStreamRecorder, supportsRecordingType } from '../../../docs/tools/shared/media-stream-recording.mjs';
+import { mixAudioStreams, startStreamRecorder, supportsRecordingType } from '../../../public/tools/shared/media-stream-recording.mjs';
 
 const input = {};
 

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { installWebMCP } from '../../../docs/js/site-webmcp.js';
-import { pageOf, registerWebMCP, schema } from '../../../docs/tools/shared/webmcp.mjs';
+import { installWebMCP } from '../../../public/js/site-webmcp.js';
+import { pageOf, registerWebMCP, schema } from '../../../public/js/webmcp.mjs';
 
 const base = 'https://preview.example/site/';
 const canonical = 'https://kannmu.com';
@@ -66,10 +66,9 @@ function transition(page, name, persisted) {
 }
 
 test('loader uses only Document and does not import in unsupported browsers', async () => {
-  const template = await readFile(new URL('../../../docs/_includes/site-webmcp.html', import.meta.url), 'utf8');
-  const values = ['/site/js/site-webmcp.js?v=test', config.root, config.canonical, config.catalog];
-  const script = template.match(/<script>([\s\S]+)<\/script>/)[1]
-    .replace(/\{\{[^}]+\}\}/g, () => JSON.stringify(values.shift())).replace('import(', 'loadModule(');
+  const { default: loader } = await import('../../../src/render/site-webmcp.js');
+  const template = loader({ site: { url: config.canonical, tool_catalog_path: config.catalog, asset_versions: {site_webmcp_js:'test'} } });
+  const script = template.match(/<script>([\s\S]+)<\/script>/)[1].replace('import(', 'loadModule(');
   const calls = [];
   const ready = [];
   const modern = { registerTool() {}, waitForToolsUntil: (promise) => ready.push(promise) };
@@ -81,7 +80,7 @@ test('loader uses only Document and does not import in unsupported browsers', as
   assert.deepEqual(calls, []);
   runInNewContext(script, { document: { modelContext: modern }, loadModule });
   await ready.shift();
-  assert.deepEqual(calls, ['/site/js/site-webmcp.js?v=test', config.catalog]);
+  assert.deepEqual(calls, ['/js/site-webmcp.js?v=test', config.catalog]);
 });
 
 test('catalog lookup is lazy, pins the fetch, and returns localized machine links', async () => {

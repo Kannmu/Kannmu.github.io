@@ -34,7 +34,7 @@ DOWNLOAD_COPY = {
     "zh-CN": ("查看被控端下载状态", "被控端下载", "Windows 安装包尚未发布。"),
 }
 SHELL_SCRIPTS = {"/js/site-chrome.js", "/js/site-locale.js", "/js/site-webmcp.js",
-                 "/js/article-search.mjs", "/tools/shared/directory-search.mjs", "/tools/shared/webmcp.mjs"}
+                 "/js/article-search.mjs", "/js/catalog-search.mjs", "/tools/shared/webmcp.mjs"}
 SHELL_STYLES = {"/tools/shared/tool.css", "/tools/shared/tool-header.css", "/tools/shared/tool-guide.css",
                 "/tools/shared/editorial.css", "/css/locale-control.css", "/css/readability.css", "/css/site-palette.css"}
 SHELL_IMAGES = {"/favicon.ico", "/img/favicon_K.ico", "/tools/shared/icons.svg"}
@@ -395,12 +395,12 @@ def check_browser(base, chromium, channel):
                                 tab_to(page, summary)
                                 require(summary.evaluate("el => el.matches(':focus-visible') && parseFloat(getComputedStyle(el).outlineWidth) > 0 && getComputedStyle(el).outlineStyle !== 'none'"),
                                         f"{label}: keyboard focus is not visibly indicated on guide")
-                                expect(guide).to_have_attribute("open", "")
-                                page.keyboard.press("Enter")
                                 expect(guide).not_to_have_attribute("open", "")
+                                page.keyboard.press("Enter")
+                                expect(guide).to_have_attribute("open", "")
                                 expect(summary).to_be_focused()
                                 page.keyboard.press("Space")
-                                expect(guide).to_have_attribute("open", "")
+                                expect(guide).not_to_have_attribute("open", "")
                                 expect(summary).to_be_focused()
 
                                 if js:
@@ -440,7 +440,7 @@ def fetch_artifacts(base):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument("--site", type=Path, help="existing Jekyll output; includes exact public preview inventory")
+    source.add_argument("--site", type=Path, help="existing Astro output; includes exact public preview inventory")
     source.add_argument("--url", help="already running HTTP(S) origin; validates the four public responses")
     browser = parser.add_mutually_exclusive_group()
     browser.add_argument("--chromium", help="path to an installed Chromium/Chrome executable")

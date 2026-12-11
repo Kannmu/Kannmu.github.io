@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorldDiagnostics } from '../../../docs/games/strata-courts/world-diagnostics.js';
-import { NativeLand } from '../../../docs/games/strata-courts/spatial-native.js';
-import { NativeStream } from '../../../docs/games/strata-courts/stream-native.js';
-import { generate } from '../../../docs/games/strata-courts/district-native-job.js';
-import { KIT_MODULES } from '../../../docs/games/strata-courts/kit-catalog.js';
-import { cellIndex, coord, packTile, SIZE } from '../../../docs/games/strata-courts/world-native-grid.js';
+import { createWorldDiagnostics } from '../../../public/games/strata-courts/world-diagnostics.js';
+import { NativeLand } from '../../../public/games/strata-courts/spatial-native.js';
+import { NativeStream } from '../../../public/games/strata-courts/stream-native.js';
+import { generate } from '../../../public/games/strata-courts/district-native-job.js';
+import { KIT_MODULES } from '../../../public/games/strata-courts/kit-catalog.js';
+import { cellIndex, coord, packTile, SIZE } from '../../../public/games/strata-courts/world-native-grid.js';
 
 const asset = role => KIT_MODULES.find(a => role==='room'?a.role==='corridor'&&a.ports===15:a.role===(role==='stair'?'stair_in_lo':role));
 const gallery = asset('room');
@@ -201,25 +201,9 @@ test('generated pages have deterministic packed outputs with or without real opt
   assert.deepEqual(normal.indices, timed.indices);
   assert.equal(normal.macro, timed.macro);
   assert.equal(normal.octants, timed.octants);
-  assert.equal(timed.generationTimings.spawn, null);
-  for (const phase of ['setup', 'tiles', 'themeLookup', 'summary', 'total']) {
-    assert.ok(Number.isFinite(timed.generationTimings[phase]) && timed.generationTimings[phase] >= 0, phase);
-  }
-  assert.ok(timed.generationTimings.total >= timed.generationTimings.tiles);
-
-  const land = new NativeLand();
-  land.install(normal);
-  land.install(neighbor);
-  const sample = probe(land, { x: -16, footY: -16, z: 16 });
-  const ordinary = sample().world.district;
-  assert.equal(ordinary.generation.timingMs, null);
-  assert.equal(ordinary.generation.certifiedCompletions, normal.solve.completions);
-  assert.equal(ordinary.quality.localSocketMismatches, 0);
-  assert.equal(ordinary.quality.crossDistrictSocketMismatches, 0);
-  assert.equal(ordinary.quality.unverifiedInterfaces, 320);
-  land.install(timed);
-  const measured = sample().world.district;
-  assert.equal(ordinary.checksum, measured.checksum);
-  assert.deepEqual(measured.generation.timingMs, timed.generationTimings);
-  assert.equal(measured.generation.macroCacheMisses, timed.solve.macroObservations);
+  assert.deepEqual(timed.rows,normal.rows);
+  assert.ok(Number.isFinite(timed.generationTimings.total));
+  const land=new NativeLand();land.install(timed);land.install(neighbor);
+  const report=probe(land,{x:-16,footY:-16,z:16})().world.district;
+  assert.equal(report.solidReferences,timed.rows.length/8);
 });

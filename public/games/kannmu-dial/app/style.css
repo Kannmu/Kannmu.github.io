@@ -1,0 +1,147 @@
+.kt-kannmu-dial .kt-main { display: flex; flex-direction: column; }
+.kt-kannmu-dial .kt-title { order: -1; }
+.kt-kannmu-dial #game-status:empty { margin-block: .5rem; min-block-size: 0; }
+.kd { container: dial / inline-size; }
+.kd-stage {
+  display: grid;
+  grid-template-areas: 'scenario' 'wheel' 'outcome' 'tools';
+  gap: clamp(.85rem, 3vw, 1.5rem);
+  padding: clamp(.9rem, 3vw, 2rem);
+  box-shadow: var(--shadow-sm);
+}
+.kd-scenario { grid-area: scenario; inline-size: min(100%, 22rem); min-inline-size: 0; }
+.kd :where(button:enabled, select:enabled, summary) { cursor: pointer; }
+.kd :where(select) { min-block-size: 44px; }
+.kd-wheelbay {
+  grid-area: wheel;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: .55rem;
+  min-inline-size: 0;
+  padding: clamp(.1rem, 2vw, .65rem);
+  background: radial-gradient(ellipse at 50% 45%, var(--kt-tint), transparent 68%);
+  border-radius: 6px;
+}
+.kd-grip {
+  position: relative;
+  inline-size: min(100%, 28rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  touch-action: pinch-zoom;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.kd-grip[data-grabbed] { cursor: grabbing; }
+.kd-grip:focus-visible { outline-offset: -2px; }
+.kd-rotor { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+.kd-rotor canvas { display: block; inline-size: 100%; block-size: 100%; pointer-events: none; }
+.kd-stage[data-phase=turn] canvas { will-change: transform; }
+.kd-pawl {
+  position: absolute;
+  inset-block-start: 1.8%;
+  inset-inline-start: 47%;
+  inline-size: 6%;
+  block-size: 8%;
+  background: linear-gradient(160deg, #edb984, #ae552b 62%, #763818);
+  clip-path: polygon(16% 2%, 84% 2%, 93% 20%, 61% 83%, 50% 100%, 39% 83%, 7% 20%);
+  transform-origin: 50% 18%;
+  pointer-events: none;
+}
+#kd-wheel-help { margin: 0; text-align: center; color: var(--kt-muted); font-size: .875rem; }
+.kd-outcome {
+  grid-area: outcome;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  border: 1px solid var(--kt-line);
+  border-radius: 6px;
+  background: var(--kt-bg);
+  padding: .8rem 1rem;
+  min-inline-size: 0;
+  min-block-size: 5.2rem;
+}
+.kd-readout { display: grid; gap: .12rem; min-inline-size: 0; overflow-wrap: anywhere; }
+.kd-readout span { font-size: .875rem; font-weight: 600; color: var(--kt-muted); }
+.kd-readout strong { font-size: clamp(1.25rem, 3vw, 1.65rem); line-height: 1.2; }
+.kd-stage[data-phase=picked] .kd-readout strong { color: var(--kt-accent); }
+#kd-remove { color: var(--kt-error); }
+.kd-bar { grid-area: tools; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.kd-bar .kt-button { justify-content: flex-start; text-align: start; }
+.kd .kt-button { min-inline-size: 24px; max-inline-size: 100%; overflow-wrap: anywhere; }
+.kd .kt-button[aria-pressed=true] { border-color: var(--kt-accent); background: var(--kt-tint); color: var(--kt-accent); }
+.kd-dialog {
+  inline-size: min(36rem, calc(100% - 1.5rem));
+  max-block-size: 90vh;
+  max-block-size: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--kt-text);
+  box-shadow: var(--shadow-md);
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+.kd-dialog::backdrop { background: rgb(13 23 16 / .55); }
+.kd-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem; }
+.kd-heading :is(h2,h3,label) { margin: 0; }
+.kd-heading :is(h2,h3) { line-height: 1.25; }
+.kd-dialog > .kd-heading:first-child { margin-block-end: 1.1rem; }
+.kd-dialog > .kt-field + .kt-label { margin-block-start: .85rem; }
+.kd-switches, .kd-tags, .kd-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .8rem; }
+.kd-switches, .kd-cap { margin-block-start: .75rem; }
+.kd-switches label, .kd-tags label {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-block-size: 40px;
+  cursor: pointer;
+}
+.kd input[type=checkbox] { inline-size: 1rem; block-size: 1rem; margin: 0; accent-color: var(--kt-accent); }
+.kd-cap { justify-content: flex-start; }
+.kd-cap select { inline-size: auto; }
+.kd-cap button { margin-inline-start: auto; }
+.kd-dialog details { margin-block: .85rem; padding-block: .3rem; border-block: 1px solid var(--kt-line); }
+.kd-dialog summary { min-block-size: 34px; padding-block: .2rem; font-weight: 600; }
+.kd-chips { max-block-size: 30vh; overflow: auto; padding: .3rem; }
+.kd-dialog .kt-status { font-size: .9rem; margin-block: .5rem; }
+.kd-dialog .kt-status:empty { min-block-size: .25rem; }
+#kd-paste-hint, #kd-weight-hint { color: var(--kt-muted); font-size: .875rem; margin-block: .5rem; }
+#kd-list { padding: 0; list-style: none; margin-block: .55rem 0; }
+#kd-list li {
+  display: grid;
+  grid-template-columns: 2ch minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: .5rem;
+  border-block-start: 1px solid var(--kt-line);
+  padding-block: .5rem;
+  overflow-wrap: anywhere;
+}
+#kd-list li:has(button) { grid-template-columns: 2ch minmax(0, 1fr) max-content auto auto; }
+#kd-list li.kd-picked { font-weight: 700; }
+#kd-list button { min-inline-size: 32px; min-block-size: 32px; padding: 0; }
+.kd-num, .kd-odds, #kd-count { color: var(--kt-muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+#kd-shelf > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; padding-block: .4rem; border-block-start: 1px solid var(--kt-line); }
+@container dial (min-width: 46rem) {
+  .kd-stage {
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+    grid-template-areas: 'wheel scenario' 'wheel outcome' 'wheel tools';
+    grid-template-rows: auto auto auto;
+    align-content: center;
+    align-items: end;
+  }
+  .kd-scenario { align-self: end; }
+  .kd-outcome { align-self: center; min-block-size: 7rem; }
+  .kd-bar { align-self: start; }
+}
+@media (pointer: coarse) {
+  .kd .kt-button, .kd-switches label, .kd-tags label, .kd-dialog summary { min-block-size: 44px; }
+  #kd-list button { min-inline-size: 44px; }
+}
+@media (forced-colors: active) {
+  .kd-pawl { background: ButtonText; }
+  .kd .kt-button[aria-pressed=true] { border: 2px solid Highlight; }
+}

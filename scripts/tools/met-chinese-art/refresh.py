@@ -107,11 +107,11 @@ class Paths:
 
     @property
     def snapshot(self):
-        return self.root / "docs" / "_data" / "met_chinese_art.json"
+        return self.root / "src/data/site" / "met_chinese_art.json"
 
     @property
     def tool(self):
-        return self.root / "docs" / "tools" / TOOL_ID
+        return self.root / "public" / "tools" / TOOL_ID
 
     @property
     def thumbs(self):
@@ -405,7 +405,7 @@ def regular(path, *, directory=False, missing_ok=False):
 
 
 def verify_dirs(paths, *, bootstrapping=False):
-    for parent in (paths.root / "docs", paths.snapshot.parent, paths.tool.parent, paths.tool):
+    for parent in (paths.root / "public", paths.root / "src", paths.root / "src/data", paths.snapshot.parent, paths.tool.parent, paths.tool):
         regular(parent, directory=True)
     regular(paths.thumbs, directory=True, missing_ok=bootstrapping)
 

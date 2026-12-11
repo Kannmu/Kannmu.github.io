@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { filterRecords, filterURL, readFilters, searchWords, snapshotIndex } from '../../../docs/tools/conference-proceedings/app.mjs';
+import { filterRecords, filterURL, readFilters, searchWords, snapshotIndex } from '../../../public/tools/conference-proceedings/app.mjs';
 
-const snapshot = JSON.parse(readFileSync(new URL('../../../docs/tools/conference-proceedings/data.json', import.meta.url), 'utf8'));
+const snapshot = JSON.parse(readFileSync(new URL('../../../public/tools/conference-proceedings/data.json', import.meta.url), 'utf8'));
 const index = snapshotIndex(snapshot);
 const filters = (query) => readFilters(new URLSearchParams(query), index);
 

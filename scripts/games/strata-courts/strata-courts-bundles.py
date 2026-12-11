@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[3]
-GAME = ROOT / 'docs/games/strata-courts'
+GAME = ROOT / 'public/games/strata-courts'
 ENTRIES = {'app': 'app', 'city-view': 'city-render', 'district.worker': 'district.worker',
            'diagnostics': 'diagnostics'}
 RENDER_BUNDLE = 'city-render.min.js'
@@ -63,11 +63,20 @@ def build(write):
         shared_hash = shared / 'world-hash.mjs'
         for path in (shared_navigation, shared_capture, shared_hash):
             shutil.copyfile(GAME.parent / 'shared' / path.name, path)
-        shared_runtime = source.parents[1] / 'tools/shared/runtime.js'
-        shared_runtime.parent.mkdir(parents=True)
-        shutil.copyfile(GAME.parents[1] / 'tools/shared/runtime.js', shared_runtime)
+        shared_runtime = source.parents[1] / 'games/shared/game-runtime.mjs'
+        shared_runtime.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(GAME.parents[0] / 'shared/game-runtime.mjs', shared_runtime)
+        shared_storage = shared_runtime.with_name('game-storage.mjs')
+        shutil.copyfile(GAME.parents[0] / 'shared/game-storage.mjs', shared_storage)
+        site_modules = source.parents[1] / 'js'
+        site_modules.mkdir(parents=True, exist_ok=True)
+        shared_browser_utils = site_modules / 'browser-utils.mjs'
+        shared_copy_feedback = site_modules / 'copy-feedback.mjs'
+        shutil.copyfile(ROOT / 'public/js/browser-utils.mjs', shared_browser_utils)
+        shutil.copyfile(ROOT / 'public/js/copy-feedback.mjs', shared_copy_feedback)
         dependencies = {'app': (shared_navigation,), 'city-view': (shared_capture,),
-                        'district.worker': (shared_hash,), 'diagnostics': (shared_capture, shared_runtime, shared_hash)}
+                        'district.worker': (shared_hash,), 'diagnostics': (shared_capture, shared_runtime, shared_storage,
+                                                                           shared_browser_utils, shared_copy_feedback, shared_hash)}
         for path in GAME.rglob('*.js'):
             if path.name.endswith('.min.js'):
                 continue

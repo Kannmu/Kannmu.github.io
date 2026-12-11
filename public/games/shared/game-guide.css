@@ -1,0 +1,15 @@
+/* Game-owned, compact disclosure for optional play guidance. */
+.game-guide { box-sizing:border-box; max-inline-size:min(100%,54ch); font:400 .9rem/1.5 system-ui,sans-serif; overflow-wrap:anywhere; }
+.game-guide > summary { display:inline-grid; place-items:center; inline-size:44px; block-size:44px; border-radius:var(--key-radius,8px); background:var(--key-face,Canvas); box-shadow:var(--key-relief,0 2px 0 #7775); color:var(--text-primary,inherit); cursor:pointer; list-style:none; }
+.game-guide > summary::-webkit-details-marker { display:none; }
+.game-guide > summary:hover { color:var(--accent-primary,currentColor); }
+.game-guide > summary:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.game-guide > summary .ui-icon { inline-size:1.1rem; block-size:1.1rem; }
+.game-guide[open] > summary { color:var(--accent-primary,currentColor); background:var(--bg-subtle,ButtonFace); }
+.game-guide-body { margin:.25rem 0 .5rem; padding:.25rem .75rem; border-inline-start:2px solid color-mix(in srgb,currentColor 28%,transparent); }
+.game-guide-body p { margin:0; color:inherit; }
+.game-guide-body ol,.game-guide-body ul { margin:.375rem 0 0; padding-inline-start:1.3em; }
+.game-guide-body ol { list-style:decimal outside; }
+.game-guide-body ul { list-style:disc outside; }
+.game-guide-body li+li { margin-block-start:.2em; }
+@media(prefers-reduced-motion:reduce){.game-guide *{scroll-behavior:auto!important}}

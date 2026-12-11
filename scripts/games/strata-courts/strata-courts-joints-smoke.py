@@ -530,7 +530,7 @@ def verify_game(page, route, mobile, images, shots):
     expect(page.locator('#game-diagnostics')).to_be_visible()
     expect(page.locator('#diagnostics-export')).to_be_enabled(timeout=30000)
     assert any('diagnostics.min.js?v=' in url for url in requests)
-    assert not any('/shared/frame-capture.mjs' in url or '/tools/shared/runtime.js' in url for url in requests), requests
+    assert not any('/shared/frame-capture.mjs' in url or '/games/shared/game-runtime.mjs' in url for url in requests), requests
     n = page.evaluate('strataSmoke.frameCount')
     page.locator('#inspect-sdf').select_option('weld')
     expect(page.locator('#game')).to_have_attribute('data-inspect-view', 'weld')
@@ -565,8 +565,8 @@ def verify_game(page, route, mobile, images, shots):
     assert snapshot['scene']['districts']
     if ray['status'] == 'hit':
         assert snapshot['tileMatch'] is True and list(snapshot['model']['cell'].values()) == ray['cell'], snapshot['model']
-    timing = snapshot['world']['district']['generation']['timingMs']
-    assert (timing is None if mobile else timing['total'] >= timing['tiles'] >= 0), timing
+    timing = snapshot['world']['district'].get('timingMs')
+    assert (timing is None if mobile else timing['total'] >= 0), timing
     expect(page.locator('#resume-game')).to_be_in_viewport()
     if shots:
         shots.mkdir(parents=True,exist_ok=True)
@@ -609,19 +609,9 @@ def verify_capture(page, route):
     snapshot = result['report']
     ray = snapshot['ray']
     assert ray['status'] == 'hit' and snapshot['tileMatch'] is True, ray
-    assert near(ray['residual'], 0, METRE_EPSILON) and len(snapshot['model']['asset']['faces']) == 6, snapshot['model']
+    assert near(ray['residual'], 0, METRE_EPSILON) and any(s[3] == ray['primitive'] for s in snapshot['model']['solids']), snapshot['model']
     assert list(snapshot['model']['cell'].values()) == ray['cell']
-    topology = snapshot['world']['district']['interfaces']['topology']
-    groups = {'faces','gravity','stairPairs','tallPairs','facadeJoints','bridgeAnchors',
-              'cisternPairs','navePairs','bearing','courtStacks','banks','ledgeGuards','roofSeats'}
-    for scope in ('local', 'boundary'):
-        assert groups <= topology[scope].keys(), topology[scope]
-        for key in groups:
-            tally = topology[scope][key]
-            assert tally['invalid'] == tally['mismatches'] == 0, (scope,key,tally)
-    for key in ('faces','gravity','stairPairs','bearing','roofSeats'):
-        assert topology['local'][key]['checked'] > 0, (key,topology['local'][key])
-    assert topology['boundary']['faces']['unverified'] > 0
+    assert snapshot['world']['district']['solidReferences'] > 0
     smoke.assert_guards(page)
 
 

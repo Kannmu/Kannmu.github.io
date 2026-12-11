@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { recordingPlan } from '../../../docs/tools/screen-recorder/app.js';
+import { recordingPlan } from '../../../public/tools/screen-recorder/app.js';
 
 const plan = (overrides = {}) => recordingPlan({
   width: 3840, height: 2160, resolution: '1080', fps: 30, quality: 'balanced', ...overrides,

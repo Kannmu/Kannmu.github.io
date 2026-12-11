@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import test from 'node:test';
 
-const source = readFileSync(new URL('../../../docs/functions/mcp.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../../../functions/mcp.js', import.meta.url), 'utf8');
 const { onRequest } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
 const site = 'https://kannmu.com';
 const version = '2025-11-25';
@@ -212,7 +212,7 @@ test('invalid tool arguments fail before asset access; an asset outage is a tool
 });
 
 test('the legacy scanner and SEP-2127 discovery cards describe the live endpoint', async () => {
-  const read = path => JSON.parse(readFileSync(new URL(`../../../docs/.well-known/${path}`, import.meta.url), 'utf8'));
+  const read = path => JSON.parse(readFileSync(new URL(`../../../public/.well-known/${path}`, import.meta.url), 'utf8'));
   const legacy = read('mcp/server-card.json');
   const discovery = read('mcp/discovery-card.json');
   const catalog = read('ai-catalog.json');

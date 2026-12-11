@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { deflateRawSync } from 'node:zlib';
-import { hasZipMember, readZip } from '../../../docs/tools/shared/zip-reader.mjs';
-import { zipCrc32, zipStored } from '../../../docs/tools/shared/zip-store.mjs';
+import { hasZipMember, readZip } from '../../../public/tools/shared/zip-reader.mjs';
+import { zipCrc32, zipStored } from '../../../public/js/zip-store.mjs';
 
 const file = (name, content = '123456789') => ({ name, blob: new Blob([content]) });
 

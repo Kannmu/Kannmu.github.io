@@ -1,0 +1,352 @@
+text-file-merger:
+  purpose: Text file merging
+  description: Arrange and preview text, Word, code and JSON files, then export one
+    Markdown, TXT, DOCX, JSON or JSONL file.
+  access: Runs in your browser
+  zh:
+    name: 文本文件合并器
+livecrop:
+  purpose: Automatic photo composition
+  description: Compare the top results that the model selects from crops, rotations,
+    and changes in perspective.
+  access: Runs in your browser
+  zh:
+    name: LiveCrop Lite 照片自动构图
+calcflow:
+  purpose: Linked calculator
+  description: Link calculations so changing one number updates the results that use
+    it.
+  access: Runs in your browser
+  example: Split a bill for 8 people, then try 12 to see how much each person pays.
+pholo:
+  purpose: Photo layout
+  description: Arrange photos on one canvas without cropping, stretching or uploading
+    them.
+  access: Runs in your browser
+  example: Compare portrait and landscape layouts with the same photos.
+image-studio:
+  purpose: AI image editing
+  description: Describe an image to make, or select part of a photo to change.
+  access: API key required
+  example: Mask one object and describe its replacement before sending the request
+    to your chosen provider.
+genplant:
+  purpose: 3D plant builder
+  description: Grow a 3D plant and change its shape. Reuse the same seed number to
+    grow it again.
+  access: Runs in your browser
+web-slop-index:
+  purpose: Language trend monitor
+  description: Track AI-associated wording in Hacker News comments and arXiv abstracts
+    from 2022 onward.
+  access: No account required
+  zh:
+    name: 互联网 AI 含水量指数
+    purpose: 语言趋势观测
+zenmux-balance:
+  purpose: API usage monitor
+  description: See how much of your ZenMux plan is left and which models you use most.
+  access: API key required
+ai-prices:
+  purpose: Subscription price comparison
+  description: Compare verified Gemini, Claude, and ChatGPT subscription prices by
+    country, platform, and billing period.
+  access: No sign-in required
+  zh:
+    name: 全球 AI 订阅价格对比
+    purpose: 订阅比价
+    description: 按地区、平台和账期比较 Gemini、Claude 与 ChatGPT 的已核验订阅价格。
+    access: 无需登录
+deepseek-prices:
+  purpose: API and subscription pricing
+  description: Find the lowest API rate for your token usage and compare monthly plans
+    for DeepSeek V4.1 Flash 1017.
+  access: No sign-in required
+  zh:
+    name: DeepSeek V4.1 Flash 1017 比价
+    purpose: API 与订阅比价
+ai-model-scout:
+  purpose: AI model comparison
+  description: Compare how AI models write and code, and how much they cost to use.
+  access: No account required
+  zh:
+    name: AI 模型选型榜
+ai-oss:
+  purpose: Open-source adoption leaderboard
+  description: Compare GitHub stars, weekly PyPI and npm downloads, and issue closure
+    for open-source Agent, RAG and MCP projects.
+  access: No account required
+  zh:
+    name: AI 开源项目脱水榜
+ai-policy-diff:
+  purpose: Policy and prompt change tracker
+  description: Compare dated changes to AI privacy policies, terms, API deprecations,
+    and officially published system prompts.
+  access: No account required
+  zh:
+    name: AI 条款与系统提示词追踪器
+    purpose: 条款与提示词追踪
+model-license-trail:
+  name: Model License Trail
+  purpose: Model licenses
+  description: See which model another model starts from, what its license allows,
+    and whether you need approval to download it.
+  access: No account required
+  zh:
+    name: 模型许可溯源
+    purpose: 模型许可
+    description: 查模型从哪个版本改来、许可证允许什么、下载是否需要申请。
+    access: 无需账号
+gguf-size-planner:
+  name: GGUF Size Planner
+  purpose: Model download sizes
+  description: See the total download size and number of files for each GGUF model
+    version.
+  access: No account required
+  zh:
+    name: GGUF 下载体积规划
+    purpose: 下载体积
+    description: 查各个 GGUF 版本要下载几个文件，一共占多大空间。
+    access: 无需账号
+browser-onnx-payload:
+  name: Browser ONNX Payload
+  purpose: Browser download sizes
+  description: Compare download sizes for browser ONNX model files, external weights
+    and configuration files.
+  access: No account required
+  zh:
+    name: 浏览器 ONNX 下载体积
+    purpose: 浏览器下载体积
+    description: 按模型版本对比 ONNX 模型文件、外置权重和配置文件的下载大小。
+    access: 无需账号
+ai-modality-map:
+  name: AI Model Modality Map
+  purpose: What AI models can handle
+  description: See which AI models can read or create text, images, audio or video.
+  access: No account required
+  zh:
+    name: AI 模型模态地图
+    purpose: 模型支持的内容类型
+    description: 查哪些模型能读懂或生成文字、图片、音频和视频。
+    access: 无需账号
+ai-status-recovery:
+  name: AI Incident Recovery
+  purpose: Service incidents
+  description: Compare the time from creation to reported resolution and see affected
+    components for recent AI service incidents.
+  access: No account required
+  zh:
+    name: AI 服务事件恢复
+    purpose: 服务事件
+    description: 查看近期 AI 服务事件从创建到通报恢复的用时与受影响组件。
+    access: 无需账号
+ai-sdk-release-gap:
+  name: AI SDK Release Gap
+  purpose: SDK release tracking
+  description: Compare the latest stable JavaScript and Python SDK release dates and
+    the gaps in days by provider.
+  access: No account required
+  zh:
+    name: AI SDK 双端发布差
+    purpose: SDK 发布跟踪
+    description: 按厂商对照 JavaScript 与 Python SDK 最新稳定版的发布时间及相差天数。
+    access: 无需账号
+ai-wheel-coverage:
+  name: AI Python Wheel Coverage
+  purpose: Package platform coverage
+  description: See if the latest AI packages have ready-to-install files for your
+    system and Python version.
+  access: No account required
+  zh:
+    name: AI Python Wheel 平台覆盖
+    purpose: 软件包平台覆盖
+    description: 查最新版 AI 软件包有没有适合你的系统和 Python 版本的安装包。
+    access: 无需账号
+evaluation-dataset-audit:
+  name: Evaluation Dataset Audit
+  purpose: Dataset details
+  description: See who can download a dataset, what its license allows, and how many
+    examples are in each part.
+  access: No account required
+  zh:
+    name: 评测数据集核查
+    purpose: 数据集详情
+    description: 看数据集怎么下载、许可证允许什么，以及训练集和测试集等各有多少条。
+    access: 无需账号
+ai-review-visibility:
+  name: AI Conference Link Coverage
+  purpose: Proceedings links
+  description: See which publication domains and DOI links DBLP indexes for selected
+    AI conference proceedings.
+  access: No account required
+  zh:
+    name: AI 会议链接覆盖
+    purpose: 论文发表链接
+    description: 查看选定 AI 会议论文集中收录的发表链接域名和 DOI 入口。
+    access: 无需账号
+ai-doi-metadata:
+  name: AI DOI Metadata Coverage
+  purpose: Journal metadata
+  description: See how often AI journals list author IDs, organization IDs, licenses
+    and references in Crossref.
+  access: No account required
+  zh:
+    name: AI 期刊 DOI 元数据覆盖
+    purpose: 期刊元数据
+    description: 看 AI 期刊有多少论文在 Crossref 填写了作者编号、机构编号、许可证和参考文献。
+    access: 无需账号
+camera-prices:
+  name: Used Camera Prices
+  purpose: Price history
+  description: Check historical Xianyu asking prices and US eBay sale prices by camera
+    model, without mixing the two markets.
+  access: No account required
+  zh:
+    name: 二手相机价格走势
+    purpose: 历史价格
+    description: 按型号查看闲鱼挂价和美国 eBay 成交价。两个市场分开统计。
+    access: 无需账号
+china-holiday-planner:
+  name: China Holiday & Leave Planner
+  purpose: Long weekend planning
+  description: Find longer breaks by adding leave days to China's official holidays.
+    See which weekends are make-up workdays.
+  access: No account required
+  zh:
+    name: 中国节假日请假规划
+    purpose: 拼长假
+    description: 看中国法定假期和调休补班日，算请几天假能连休多久。
+    access: 无需账号
+china-trip-weather:
+  name: China Travel Weather by Month
+  purpose: Best month to visit
+  description: Compare daytime highs, overnight lows and rainy days by city and month
+    using ten years of historical weather data.
+  access: No account required
+  zh:
+    name: 中国旅行天气对比
+    purpose: 选出行月份
+    description: 对比中国城市各月白天和夜间的气温、雨天数，看哪个月更适合出行。
+    access: 无需账号
+china-photo-light:
+  name: China Golden Hour Planner
+  purpose: Sunrise and sunset photography
+  description: See sunrise, sunset, golden hour and blue hour times at a selected
+    city and date.
+  access: No account required
+  zh:
+    name: 中国城市摄影光线
+    purpose: 日出日落拍摄时间
+    description: 选城市和日期，查日出、日落、黄金时刻和蓝调时段。
+    access: 无需账号
+rmb-trip-fx:
+  name: China Trip Currency Converter
+  purpose: Trip budget conversion
+  description: Convert a trip budget between yuan and common travel currencies, then
+    compare exchange-rate ranges over time.
+  access: No account required
+  zh:
+    name: 人民币旅行预算换算
+    purpose: 旅行预算换算
+    description: 在人民币与常用旅行货币之间换算预算，并查看历史汇率区间。
+    access: 无需账号
+met-chinese-art:
+  name: Chinese Art at The Met
+  purpose: Museum collection explorer
+  description: Browse public-domain Chinese objects at The Met by period and material,
+    with museum accession numbers and source links.
+  access: No account required
+  zh:
+    name: 大都会博物馆中国器物
+    purpose: 馆藏器物图鉴
+    description: 按年代和材质浏览大都会博物馆公开领域的中国器物，查看馆藏编号和原始页面。
+    access: 无需账号
+oa-journal-finder:
+  purpose: Open-access journal search
+  description: Find DOAJ-indexed journals by name, ISSN or subject and check who publishes
+    them, where and whether they charge an article processing fee.
+  access: No account required
+  zh:
+    name: 开放获取期刊查找
+    purpose: 开放获取期刊检索
+    description: 按名称、ISSN 或主题查找 DOAJ 收录的开放获取期刊，查看出版方、国家和是否收取文章处理费。
+    access: 无需账号
+journal-apc-compare:
+  purpose: Article processing charges
+  description: Compare article processing charges for DOAJ-indexed journals and find
+    journals that charge no APC.
+  access: No account required
+  zh:
+    name: 期刊发表费比较
+    purpose: 查发表费用
+    description: 查看各期刊发表论文的费用，或找出免费的选项。
+    access: 无需账号
+conference-proceedings:
+  purpose: Conference proceedings search
+  description: Find proceedings from selected computer science conferences by series,
+    year or field. Open the DBLP table of contents or a sample paper.
+  access: No account required
+  zh:
+    name: 学术会议论文集查找
+    purpose: 会议论文集检索
+    description: 按会议、年份或学科查找部分计算机科学会议的论文集，打开 DBLP 目录和样本论文。
+    access: 无需账号
+journal-output-trends:
+  purpose: Journal output over time
+  description: Compare annual counts of journal article DOI records registered with
+    Crossref for selected journals.
+  access: No account required
+  zh:
+    name: 期刊发文趋势
+    purpose: 各年发文量对比
+    description: 比较所选期刊各年在 Crossref 注册的期刊论文 DOI 记录数。
+    access: 无需账号
+paper-status-lookup:
+  purpose: Retraction and correction search
+  description: Search Retraction Watch records by DOI, PMID or title for retractions
+    and other publication notices.
+  access: No account required
+  zh:
+    name: 论文撤稿与更正查询
+    purpose: 撤稿与更正检索
+    description: 按 DOI、PMID 或标题查询 Retraction Watch 记录中的撤稿、更正等出版通知。
+    access: 无需账号
+seu-charging:
+  name: SEU E-bike Charging
+  purpose: Campus charging availability
+  description: Check available, occupied and faulty e-bike charging sockets at Jiulonghu,
+    Sipailou and Dingjiaqiao.
+  access: No account required
+  zh:
+    name: 东南大学电瓶车充电查询
+    purpose: 校园充电
+    description: 查看九龙湖、四牌楼、丁家桥校区电瓶车充电插座的空闲、占用与故障状态。
+    access: 无需账号
+reading-friction:
+  purpose: English readability for AI writing
+  description: Find hard-to-read passages in AI-generated English and copy a prompt
+    for targeted revisions.
+  access: Runs in your browser
+  zh:
+    name: 英文难读片段检查器
+    purpose: 英文写作可读性
+flight-planner:
+  purpose: Airport and fare comparison
+  description: Search by city or airport code, or pick a point on the airport map.
+    Compare nearby airports and save fares you find.
+  access: No API key or account
+  zh:
+    name: 全球机票规划器
+    purpose: 周边机场比价
+    description: 按城市或机场代码搜索，也可在机场地图上选点。比较周边机场，并记录查到的票价。
+    access: 无需密钥或账号
+spatial-soundfield:
+  purpose: Spatial focus audio
+  description: Drag rain, noise and soft instruments around your headphones. Save
+    the mix or set a focus timer.
+  access: Runs in your browser
+  zh:
+    name: 空间声场专注合成器
+    purpose: 空间专注声音
+    description: 拖动雨声、噪声和乐器，调整它们在耳机里的方向和远近。可保存混音，或设定专注计时。
+    access: 浏览器本地运行

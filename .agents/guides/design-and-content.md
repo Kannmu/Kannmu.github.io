@@ -13,16 +13,14 @@
 
 让页面完全依靠清晰的视觉层级、控件当前值和核心数据本身来传达上下文。仅在存在用户无法推断的关键约束或歧义时保留文案。不要为标题、卡片或指标添加冗余的副标题、辅助说明和中圆点（·）串联的状态标签，也不要用小字复述界面上已选的筛选条件或内部实现逻辑。
 
-## 目录封面与卡片
+## 工具、游戏与训练场目录图例
 
-每个会出现在 Tools、Games 或 Gyms 目录中的条目，都必须提供一张能直接表现其真实内容的封面；目录卡片图片是站点共享导航内容的一部分，不是可选的装饰图。条目由 AI Agent 开发时，同一任务应交付页面/玩法、封面文件和双语 alt 文本，并在完成前通过封面检查。
+目录卡片使用统一的原创 SVG 图例，不用运行页面截图、封面或游戏渲染图。目录图例是可复用的导航组件：每张卡片保留一个易辨认的图形、一个不换行标题、柔和底色和清楚可见的边界；不得额外添加示例、密钥、简介、分类标签或截图。
 
-- 优先从实际运行的页面、实际玩法场景或真实功能结果截图；使用项目自带且无隐私的示例内容展示主要结果，不要留下空工作区、启动封面或浏览器/站点外壳。不得伪造分数、真实成绩、账户余额或 API 结果；需要密钥或付费请求时，采用真实的未连接界面，不放密钥。
-- 让主界面/作品占据画面主体。以 16:9 的 960 × 540 像素 WebP 输出，文件不超过 110 KiB。桌面和 360 像素宽度下都要检查裁切、对比度、文字与主体是否仍清晰；不能为凑比例拉伸图像。
-- 每个封面在 `docs/_data/directory_covers.json` 的对应目录和条目 ID 下登记清楚、准确的英文和简体中文 alt 文本。Alt 描述画面里可见的内容，不重复整段卡片简介。工具游戏通过 `tool_id` 复用工具封面，不复制另一份图片。
-- 所有目录使用共享的 `tool-card.html` 与 `tools/shared/directory.css` 呈现封面，保留原生 `<img>` 的宽高、16:9 比例、合适的 `object-fit`、ALT 与键盘焦点。首屏最多提升一张图片的优先级，其余目录图延迟加载；不在单个项目重写卡片外壳。
-- 实际截图时屏蔽或裁掉全站导航/页脚，把画面聚焦到页面本身。用本地预览、真实交互和公开示例数据验图；无可用真实画面时说明具体限制，选最接近且可核验的真实界面，不伪造成品。
-- 发布前运行 `python -B scripts/site/catalog/check-covers.py`，并用 `jekyll build` 与 `python -B scripts/site/release/check-site.py <构建目录>` 验证中英文目录和图片链接。
+- 新建工具、游戏或训练场时，先在 `src/data/site/directory_illustrations.json` 为对应分类和稳定 ID 选择一个尚未占用且含义相符的 motif。
+- 只有现有 motif 无法表达新功能时，才在 `src/lib/directory-illustrations.mjs` 增加一幅简明 SVG 矢量图，并在 `CatalogIllustration.astro` 中使用。复用统一的 160 × 96 画布、线宽、中性色和单一信号色；图形依赖当前主题变量，不嵌入位图、外链、说明文字、虚假数值或页面截图。
+- 卡片统一使用 `CatalogCard.astro`、`CatalogIllustration.astro` 和 `public/css/catalog-directory.css`，不复制卡片外壳或局部图例。图例针对桌面和 360 像素窄屏检查比例、可读性、相邻边界及标题单行截断。
+- 发布前运行 `python -B scripts/site/catalog/check-illustrations.py`、`npm run build` 和 `python -B scripts/site/release/check-site.py <构建目录>`；目录检查必须证明每个条目有且仅有一个有效 motif，仓库不再带目录截图。
 
 ## 免责声明
 
@@ -34,5 +32,5 @@
 
 ## 新文章与双语页面
 
-- 使用 Markdown。中文稿放 `docs/_posts/`，使用 `layout: post`；英文版放 `docs/en/`，参考 [GenPlant 英文页](../../docs/en/genplant.md) 使用 `layout: page`。
+- 使用 Markdown。中文稿放 `src/content/articles/zh/`，使用 `layout: post`；英文版放 `docs/en/`，参考 [GenPlant 英文页](../../docs/en/genplant.md) 使用 `layout: page`。
 - 双语页面使用相同的 `translation_key`，分别标记 `lang: en` 和 `lang: zh-CN`，由布局生成导航、排版和切换链接。

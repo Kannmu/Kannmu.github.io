@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import test from 'node:test';
-const program = readFileSync(new URL('../../../docs/_includes/site-locale-runtime.js', import.meta.url), 'utf8');
-const worker = readFileSync(new URL('../../../docs/functions/site-locale.js', import.meta.url), 'utf8');
+const program = readFileSync(new URL('../../../public/js/site-locale.js', import.meta.url), 'utf8');
+const worker = readFileSync(new URL('../../../functions/site-locale.js', import.meta.url), 'utf8');
 const { onRequestGet } = await import(`data:text/javascript,${encodeURIComponent(worker)}`);
 const origin = 'https://kannmu.com';
 const key = 'kannmu:language';
@@ -138,7 +138,7 @@ test('query-based tools honor explicit URLs and remember in-place language switc
   assert.equal(direct.storage.get(key), 'en');
   assert.deepEqual(visit('/tools/pholo/?test=1#work', { saved: 'zh-CN', query: true }).changes,
     ['/tools/pholo/?test=1&lang=zh-CN#work']);
-  const late = visit('/tools/t-sim/', { country: 'CN', query: true });
+  const late = visit('/games/t-sim/', { country: 'CN', query: true });
   late.switchInPlace('en');
   await settle();
   assert.deepEqual(late.changes, []);

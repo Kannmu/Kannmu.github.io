@@ -4,9 +4,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFile} from 'node:fs/promises';
-import {KIT_WATER} from '../../../docs/games/strata-courts/kit-catalog.js';
+import {KIT_WATER} from '../../../public/games/strata-courts/kit-catalog.js';
 
-const base=new URL('../../../docs/games/strata-courts/',import.meta.url);
+const base=new URL('../../../public/games/strata-courts/',import.meta.url);
 const close=(a,b,tol,msg)=>assert.ok(Math.abs(a-b)<=tol,`${msg}: ${a} vs ${b} ± ${tol}`);
 const report=(t,name,v)=>t.diagnostic(`${name}: ${JSON.stringify(v)}`);
 
@@ -88,15 +88,18 @@ const P=vec3f(8,0,8);const UP=vec3f(0,1,0);
 }
 @compute @workgroup_size(1) fn opticalLegs(){
   let q=vec3f(8.,WATER_LEVEL-2.,8.);let rd=normalize(vec3f(.9,-.35,0));
-  measurement[0]=vec4f(waterTerms(q,rd,vec2u(3,5)),waterReflectance(rd,UP)*sky(reflect(rd,UP)));
-  measurement[1]=vec4f(waterTerms(q,-UP,vec2u(3,5)),0.);
+  measurement[0]=vec4f(waterTerms(q,rd,vec2u(3,5)).xyz,waterReflectance(rd,waterNormal(q))*sky(reflect(rd,waterNormal(q))));
+  measurement[1]=vec4f(waterTerms(q,-UP,vec2u(3,5)).xyz,0.);
 }
 @compute @workgroup_size(1) fn waterMeasurement(){
   let q=vec3f(8.,WATER_LEVEL-2.,8.);let n=vec3f(-1,0,0);
   measurement[0]=vec4f(caustic(q+UP,n),caustic(q+UP,UP));
   measurement[1]=vec4f(caustic(q+UP*.04,n),caustic(q+UP*5.6,n));
   let normalAt=waterNormal(q);measurement[2]=vec4f(normalAt,waterReflectance(vec3f(0,-1,0),normalAt));
-  measurement[3]=vec4f(dot(waterTerms(q,-UP,vec2u(3,5)),vec3f(1)),sky(UP),waterReflectance(normalize(vec3f(.99,-.1,0)),UP),0.);
+  let terms=waterTerms(q,-UP,vec2u(3,5));let through=refract(-UP,normalAt,.75);
+  let bed=q+through*(RAY_BIAS+terms.w);
+  let incident=transportDirect(bed,UP,-through,lightNoise(vec2u(3,5),25u));
+  measurement[3]=vec4f(terms.y/incident,sky(UP),waterReflectance(normalize(vec3f(.99,-.1,0)),UP),terms.w);
 }
 `;
 
@@ -209,17 +212,17 @@ test('GPU: measured surface transport, four-way cache, and independently gated w
   assert.ok(mirrorHit[0]<.8*mirrorHit[3],`an actual masonry hit replaces the sky in the mirror: ${mirrorHit}`);
   report(t,'offset refracted patch and masonry reflection',[optics,mirrorHit]);
   scene(water(),true);const wet=await measure('waterMeasurement',16);
-  assert.ok(wet[0]>0&&wet[1]>0,`both light paths ${wet}`);assert.deepEqual(wet.slice(2,8),[0,0,0,0,0,0]);assert.deepEqual(wet.slice(8,11),[0,1,0]);
+  assert.ok(wet[0]>0&&wet[1]>0,`both light paths ${wet}`);assert.deepEqual(wet.slice(2,8),[0,0,0,0,0,0]);close(Math.hypot(...wet.slice(8,11)),1,1e-5,"unit wave normal");
   close(wet[11],.0204,1e-5,'normal-incidence Fresnel');assert.ok(wet[14]>.5&&wet[12]>0);
-  scene(water(.28),true);const deep=await measure('waterMeasurement',16),reflection=wet[11]*wet[13];
-  close((deep[12]-reflection)/(wet[12]-reflection),Math.exp(-2.2*(.28-.08)),.003,'depth-dependent Beer attenuation of real bed');
+  scene(water(.28),true);const deep=await measure('waterMeasurement',16);
+  close(deep[12]/wet[12],Math.exp(-2.2*(deep[15]-wet[15])),.003,'depth-dependent Beer attenuation of real bed');
   scene([...water(),box(0,W+1.6,0,1.05,W+1.65,4)],true);const skylit=await measure('waterMeasurement',2);
   assert.equal(skylit[0],0,'small roof blocks oblique sun');assert.ok(skylit[1]>0,'open overhead oculus still drives reflected diffuse sky');
   scene([...water(),box(0,W+1.6,0,4,W+1.65,4)],true);assert.deepEqual(await measure('waterMeasurement',2),[0,0],'covered water cannot paint caustics');
   scene([...water(),box(1.59,W+.44,1,1.78,W+.56,3)],true);assert.deepEqual(await measure('waterMeasurement',2),[0,0],'baffle on water-to-wall segment rejects both caustic lobes');
   scene();assert.deepEqual(await measure('waterMeasurement',2),[0,0],'dry geometry receives no caustics');
   pose({time:1.75});scene(water(),true);const timed=await measure('waterMeasurement',12);assert.ok(Math.abs(timed[0]-wet[0])+Math.abs(timed[1]-wet[1])>.001);
-  assert.deepEqual(timed.slice(8,11),[0,1,0],'no idle ripples on the reflection normal');
+  assert.notDeepEqual(timed.slice(8,11),wet.slice(8,11),'flow changes the surface normal over time');
   pose({time:.5,ripple:[7.45,W-2,8,0]});const disturbed=await measure('waterMeasurement',12);assert.ok(Math.abs(disturbed[8])>.015,'local footstep disturbs only the wavefront');
   report(t,'water [direct,sky] / skylight only / moving flux / bed shallow,deep / disturbed normal',[[wet[0],wet[1]],skylit,timed.slice(0,2),[wet[12],deep[12]],disturbed.slice(8,11)]);
   assert.deepEqual(errors,[]);report(t,'adapter',{vendor:adapter.info.vendor,device:adapter.info.description});

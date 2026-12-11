@@ -4,14 +4,14 @@ This opt-in experiment does not edit the released site, recipes, assets, model o
 
 ## Build and preview
 
-Create a lean rendered base using the existing Jekyll site shell and bilingual routes (no ads or auxiliary discovery tools are needed). From a Windows checkout with Jekyll and `jekyll-seo-tag` installed, run:
+Build the preview on Windows from the repository root.
 
 ```powershell
-pwsh -File scripts/tools/kannmu-culling/minimal/web/build-base.ps1 `
-  -Repo (Get-Location) -Destination (Join-Path $env:TEMP 'culling-preview-base')
+$env:KANNMU_PREVIEW = '1'
+npm run build
 ```
 
-Copy that rendered base and a source snapshot with the required site `docs/` files and these scripts to Niu-Lab's private experiment (do not build into or sync the public tree; the staging command never reads public weights). The run directory and the actual final EMA, ONNX and export audit must already be on Niu-Lab. Set:
+Use `dist/` as the rendered base. Copy that rendered base and a source snapshot with the required site `public/` files and these scripts to Niu-Lab's private experiment (do not build into or sync the public tree; the staging command never reads public weights). The run directory and the actual final EMA, ONNX and export audit must already be on Niu-Lab. Set:
 
 ```sh
 R="$HOME/Work/KannmuCulling/aesthetic-minimal"

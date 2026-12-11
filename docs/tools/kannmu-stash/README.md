@@ -1,10 +1,10 @@
 # 暂存台 / Kannmu Stash
 
-暂存台使用共享 `standalone-tool` 外壳和原生 JavaScript。英文与简体中文页面在同源下共用一份 IndexedDB。需求见 [PRD](../../../scripts/tools/kannmu-stash/PRD.md)，面向用户与工具调用方的入口见 [llms.txt](llms.txt)。
+暂存台使用共享 `standalone-tool` 外壳和原生 JavaScript。英文与简体中文页面在同源下共用一份 IndexedDB。需求见 [PRD](../../../scripts/tools/kannmu-stash/PRD.md)，面向用户与工具调用方的入口见 [llms.txt](../../../public/tools/kannmu-stash/llms.txt)。
 
 ## 开发与构建
 
-可在忽略的 `local/tools/kannmu-stash/` 下维护原生源文件。以当前发布文件重建本地目录时，将 [app.js](app/app.js) 存为 `main.js`，将 [style.css](app/style.css) 和 [assets](app/assets/) 保持原相对位置。清单 `tool.json` 取 [tools.json](../../_data/tools.json) 中相同 ID 的条目。`build.json` 使用 `driver: "native"` 和 `offline: true`，其 `offlineShared` 列表对应 [Service Worker](sw.js) 中的 `../shared/` 模块。设定 `KANNMU_LOCAL_ROOT` 后，运行 `node scripts/tools/cli.mjs publish kannmu-stash` 生成双语路由、清单和离线资源表。站点构建与预览参见 [通用指南](../../../scripts/tools/README.md)。
+可在忽略的 `local/tools/kannmu-stash/` 下维护原生源文件。以当前发布文件重建本地目录时，将 [app.js](../../../public/tools/kannmu-stash/app/app.js) 存为 `main.js`，将 [style.css](../../../public/tools/kannmu-stash/app/style.css) 和 [assets](../../../public/tools/kannmu-stash/app/assets) 保持原相对位置。清单 `tool.json` 取 [tools.json](../../../src/data/site/tools.json) 中相同 ID 的条目。运行时资源和离线清单随 `public/tools/kannmu-stash/` 与 `src/render/pages/tools/kannmu-stash/sw.js` 一起维护。站点构建与预览参见 [通用指南](../../../scripts/tools/README.md)。
 
 ## 数据行为
 
@@ -21,8 +21,8 @@
 ```sh
 node scripts/site/reuse/reuse.mjs check
 node --test scripts/site/reuse/*.test.mjs scripts/tools/cli.test.mjs scripts/tools/kannmu-stash/model.test.mjs
-node scripts/tools/cli.mjs check
-python -B scripts/tools/kannmu-stash/smoke.py <Jekyll 构建目录> --strict-perf
+npm run build && npm test
+python -B scripts/tools/kannmu-stash/smoke.py <Astro 构建目录> --strict-perf
 ```
 
 浏览器测试需要 Playwright 和 Chromium，使用练习数据验证双语、剪贴板事件、索引、非破坏式编辑、ZIP 恢复和断网重载。`--strict-perf` 检查 500 条的交互就绪时间与 2,000 条的搜索延迟。

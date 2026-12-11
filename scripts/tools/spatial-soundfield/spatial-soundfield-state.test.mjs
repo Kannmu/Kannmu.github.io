@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { HeadTiming, RoomNetwork, SourceAcoustics } from '../../../docs/tools/spatial-soundfield/audio-dsp.js';
-import { binauralGain, levelGain, measureLevel, recordingPeakGain, SYNTH_GAIN } from '../../../docs/tools/spatial-soundfield/audio-level.js';
-import { SpatialAudioEngine } from '../../../docs/tools/spatial-soundfield/audio-engine.js';
-import { SOUNDS } from '../../../docs/tools/spatial-soundfield/sounds.js';
-import { BEARINGS, BUS_CHANNELS, responseEnvelope } from '../../../docs/tools/spatial-soundfield/audio-space.js';
-import { collectOrphanAudio, exportLibrary, importLibrary, loadState, newTrack, persist, readShare, registerAudioTab, saveMix, shareHash } from '../../../docs/tools/spatial-soundfield/field-state.js';
+import { HeadTiming, RoomNetwork, SourceAcoustics } from '../../../public/tools/spatial-soundfield/audio-dsp.js';
+import { binauralGain, levelGain, measureLevel, recordingPeakGain, SYNTH_GAIN } from '../../../public/tools/spatial-soundfield/audio-level.js';
+import { SpatialAudioEngine } from '../../../public/tools/spatial-soundfield/audio-engine.js';
+import { SOUNDS } from '../../../public/tools/spatial-soundfield/sounds.js';
+import { BEARINGS, BUS_CHANNELS, responseEnvelope } from '../../../public/tools/spatial-soundfield/audio-space.js';
+import { collectOrphanAudio, exportLibrary, importLibrary, loadState, newTrack, persist, readShare, registerAudioTab, saveMix, shareHash } from '../../../public/tools/spatial-soundfield/field-state.js';
 
 const legacyDevices = { volume: .96, spatialMode: 'stereo', masterMuted: true };
 const legacyTrack = { soundId: 'felt-piano', uid: 'old', x: .2, y: -.3, z: .9, volume: .31, muted: true };
@@ -286,7 +286,7 @@ test('Chromium GC respects durable, live, importing, and other-tab roots', { ski
     const path = new URL(route.request().url()).pathname;
     if (path === '/') return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Storage test</title>' });
     if (path !== '/field-state.js' && path !== '/sounds.js') return route.abort();
-    return route.fulfill({ contentType: 'text/javascript', path: fileURLToPath(new URL(`../../../docs/tools/spatial-soundfield${path}`, import.meta.url)) });
+    return route.fulfill({ contentType: 'text/javascript', path: fileURLToPath(new URL(`../../../public/tools/spatial-soundfield${path}`, import.meta.url)) });
   });
   async function tab() {
     const page = await context.newPage();

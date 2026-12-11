@@ -240,7 +240,7 @@ def build(tool_id, rows, timestamp, source_day=None):
 
 
 def tool_paths(root, tool_id):
-    return root / "docs" / "tools" / tool_id / "data.json", root / "docs" / "_data" / "research" / f"{tool_id}.json"
+    return root / "public" / "tools" / tool_id / "data.json", root / "src/data/site" / "research" / f"{tool_id}.json"
 
 
 def load_json(path):

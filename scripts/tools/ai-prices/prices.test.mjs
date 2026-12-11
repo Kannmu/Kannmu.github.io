@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseApple, parseGemini, parseHelp, readAmount } from './adapters.mjs';
 import { geminiUrl } from './catalog.mjs';
 import { mergeSnapshot, parseRates, shouldPublish } from './snapshot.mjs';
-import { cohort, filterMarkets, median, platformCoverage, selectPlatform } from '../../../docs/tools/ai-prices/view-model.js';
+import { cohort, filterMarkets, median, platformCoverage, selectPlatform } from '../../../public/tools/ai-prices/view-model.js';
 
 const now = '2026-11-29T14:00:00Z';
 const source = geminiUrl('GB');

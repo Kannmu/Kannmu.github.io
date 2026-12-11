@@ -13,7 +13,6 @@ TOOLS = {
     'journal-output-trends': ('app.mjs', 'data.json', '[data-jt-controls]', '[data-jt-fallback]', '[data-jt-table] tbody tr'),
     'ai-oss': ('reality.js', 'data.json', '[data-export]', '[data-load-error]', '[data-rows] tr'),
     'web-slop-index': ('index.mjs', 'data.json', '#trends [data-controls]:not([inert])', '[data-chart-status]', '#ws-readings tbody tr'),
-    'undercover-pair-lab': ('app.mjs', 'pairs.json', '#upl-play button[type=submit]', '[data-upl-error]', None),
     'ai-model-scout': ('scout.mjs', 'data.json', '[data-export]', '[data-load-error]', '[data-results] tr'),
 }
 
@@ -39,15 +38,6 @@ def start(page, slug):
         page.locator('[data-metric="unseen_rate"]').click()
         expect(page.locator('[data-baseline]')).to_be_hidden()
         return page.locator('[data-unit]').text_content(), page.locator('#ws-readings tbody tr').all_text_contents()
-    if slug == 'undercover-pair-lab':
-        page.locator('label[for="upl-mode-deck"]').click()
-        page.locator('#upl-deck-category').select_option('food')
-        page.locator('#upl-deck-difficulty').select_option('easy')
-        page.locator('#upl-rounds').fill('3')
-        page.locator('#upl-seed').fill('json-smoke')
-        page.locator('#upl-deck button[type=submit]').click()
-        expect(page.locator('#upl-pairs > li')).to_have_count(3)
-        return page.locator('#upl-pairs > li').all_text_contents()
     page.locator('[data-mode="value"]').click()
     expect(page.locator('[data-mode="value"]')).to_have_attribute('aria-pressed', 'true')
     return page.locator('[data-results] tr').all_text_contents()
@@ -106,13 +96,7 @@ def check(browser, base, slug, lang, fault=None, legacy=False):
                 if slug == 'web-slop-index':
                     page.locator('[data-readings-link]').click()
                 expect(page.locator(fallback).first).to_be_visible()
-            if slug == 'undercover-pair-lab':
-                expect(ready_ui).to_be_disabled()
-                error_ui.get_by_role('button', name='重试' if zh else 'Try again').press('Enter')
-                expect(ready_ui).to_be_enabled()
-                expect(error_ui).to_be_hidden()
-            else:
-                expect(ready_ui).to_be_hidden()
+            expect(ready_ui).to_be_hidden()
             result = message
         else:
             expect(ready_ui).to_be_visible()
@@ -120,7 +104,7 @@ def check(browser, base, slug, lang, fault=None, legacy=False):
                 expect(error_ui).to_be_hidden()
             result = start(page, slug)
             assert result, slug
-        count = 2 if fault and slug == 'undercover-pair-lab' else 1
+        count = 1
         assert len(calls) == count, (slug, calls)
         special = slug == 'ai-model-scout'
         sent = page.evaluate('path => snapshotRequests.filter(row => row[0] === path)', snapshot_path)

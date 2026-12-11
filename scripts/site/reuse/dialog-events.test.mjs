@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bindDialogDismiss } from '../../../docs/tools/shared/dialog-events.mjs';
+import { bindDialogDismiss } from '../../../public/tools/shared/dialog-events.mjs';
 
 test('dialog closes by request, not by a click crossing the content boundary', () => {
   const dialog = new EventTarget(), button = new EventTarget(), controller = new AbortController();

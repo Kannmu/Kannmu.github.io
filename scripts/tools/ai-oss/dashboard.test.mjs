@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { logScale, selectRows, toCSV, trendSegments } from '../../../docs/tools/ai-oss/metrics.js';
+import { logScale, selectRows, toCSV, trendSegments } from '../../../public/tools/ai-oss/metrics.js';
 
 const row = (id, attrs) => ({ id, name: id, category: 'mcp', source: 'seed', gapScore: null, stars: 20,
   weeklyDownloads: null, signal: 'unscored', downloadStatus: 'unmapped', starChange: null,

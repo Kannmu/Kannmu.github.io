@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check localized quick starts in a running Jekyll preview with Playwright."""
+"""Check localized quick starts in a running Astro preview with Playwright."""
 
 import argparse
 import json
@@ -9,7 +9,7 @@ import yaml
 from playwright.sync_api import expect, sync_playwright
 
 
-DOCS = Path(__file__).resolve().parents[3] / "docs"
+DOCS = Path(__file__).resolve().parents[3] / "public"
 LANGUAGES = {"en": "Quick start", "zh-CN": "快速上手"}
 GUIDE_CSS = "/tools/shared/tool-guide.css"
 # Check the cascade without coupling to Vite's generated asset filenames.
@@ -24,14 +24,14 @@ def route_for(tool, language):
     route = f"/tools/{tool['id']}/"
     if language == "en":
         return route
-    if (DOCS / "tools" / tool["id"] / "zh" / "index.html").is_file():
+    if f"/tools/{tool['id']}/zh/" in json.loads((DOCS.parent / "src/data/routes.json").read_text(encoding="utf-8")):
         return route + "zh/"
     return tool.get("localized_urls", {}).get(language, route)
 
 
 def check_rendered(browser, base, *, legacy_assets_only=False):
-    catalog = json.loads((DOCS / "_data" / "tools.json").read_text(encoding="utf-8"))
-    guides = yaml.safe_load((DOCS / "_data" / "tool_guides.yml").read_text(encoding="utf-8"))
+    catalog = json.loads((DOCS.parent / "src/data/site" / "tools.json").read_text(encoding="utf-8"))
+    guides = yaml.safe_load((DOCS.parent / "src/data/site" / "tool_guides.yml").read_text(encoding="utf-8"))
     tools = catalog["tools"] + catalog["unlisted"]
     # Native tools author guides alongside copy in their catalog entry; other shells use YAML.
     guides.update({tool['id']: tool['guide'] for tool in tools if tool.get('guide')})
@@ -67,7 +67,7 @@ def check_rendered(browser, base, *, legacy_assets_only=False):
                 continue
             lang_guide = guide.filter(has=page.locator(f'summary span[lang="{lang}"]'))
             expect(lang_guide).to_have_count(1)
-            assert lang_guide.evaluate("guide => guide.open"), path
+            assert not lang_guide.evaluate("guide => guide.open"), path
             assert lang_guide.locator(f'summary span[lang="{lang}"]').text_content().strip() == summary
             content = lang_guide.locator(f'.tool-guide-body div[lang="{lang}"]')
             assert content.locator("p").text_content().strip() == config[lang]["intro"], path
@@ -99,6 +99,8 @@ def check_interaction(browser, base):
             expect(summary.locator("span:visible")).to_have_text(LANGUAGES[lang])
             expect(summary.locator("span")).to_have_count(lang_count)
             body = guide.locator(".tool-guide-body")
+            expect(body).not_to_be_visible()
+            summary.press("Enter")
             expect(body.locator("> div:visible p")).to_have_count(1)
             expect(body.locator(f'div[lang="{lang}"] p')).to_be_visible()
             assert guide.evaluate("guide => guide.scrollWidth <= guide.clientWidth + 1"), path
@@ -114,7 +116,6 @@ def check_interaction(browser, base):
         for path, lang in (("calcflow/", "en"), ("pholo/?lang=zh-CN", "zh-CN")):
             page.goto(base + "/tools/" + path, wait_until="domcontentloaded")
             guide = page.locator("details[data-tool-guide]")
-            guide.locator("summary").click()
             content = page.locator(f'#tool-notes div[lang="{lang}"]')
             expect(content).not_to_be_visible()
             page.locator('#app a[href="#tool-notes"]:visible').first.click()
@@ -123,7 +124,7 @@ def check_interaction(browser, base):
 
     page = browser.new_page(service_workers="block")
     page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(base + "/") else route.abort())
-    reading_copy = yaml.safe_load((DOCS / "_data" / "reading_friction_copy.yml").read_text(encoding="utf-8"))
+    reading_copy = yaml.safe_load((DOCS.parent / "src/data/site" / "reading_friction_copy.yml").read_text(encoding="utf-8"))
     for locale, suffix in (("en", ""), ("zh-CN", "zh/")):
         page.goto(base + "/tools/reading-friction/" + suffix, wait_until="domcontentloaded")
         expect(page.locator("html")).to_have_attribute("lang", locale)

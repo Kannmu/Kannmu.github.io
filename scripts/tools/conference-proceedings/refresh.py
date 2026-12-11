@@ -14,8 +14,8 @@ from urllib.request import Request, urlopen
 
 TOOL_ID = "conference-proceedings"
 ROOT = Path(__file__).resolve().parents[3]
-PUBLIC = ROOT / f"docs/tools/{TOOL_ID}/data.json"
-JEKYLL = ROOT / f"docs/_data/research/{TOOL_ID}.json"
+PUBLIC = ROOT / f"public/tools/{TOOL_ID}/data.json"
+PREVIEW = ROOT / f"src/data/site/research/{TOOL_ID}.json"
 ENDPOINT = "https://sparql.dblp.org/sparql"
 DBLP = "https://dblp.org"
 WINDOW = 6
@@ -247,12 +247,12 @@ def read_data(path):
     return json.loads(path.read_bytes())
 
 
-def check(public, jekyll):
+def check(public, preview):
     data = read_data(public)
     validate(data)
     if (public.read_bytes().replace(b"\r\n", b"\n") != encode(data)
-            or jekyll.read_bytes().replace(b"\r\n", b"\n") != encode(create_preview(data))):
-        raise ValueError("Snapshot or Jekyll preview does not match the generated output")
+            or preview.read_bytes().replace(b"\r\n", b"\n") != encode(create_preview(data))):
+        raise ValueError("Snapshot or Astro preview does not match the generated output")
     return data
 
 
@@ -295,7 +295,7 @@ def write_outputs(outputs):
             stage.unlink(missing_ok=True)
 
 
-def refresh(public, jekyll, now):
+def refresh(public, preview, now):
     last = now.year
     first = last - WINDOW + 1
     series, records = decode(request_bindings(first, last), first, last)
@@ -309,7 +309,7 @@ def refresh(public, jekyll, now):
         if {**data, "updated_at": previous["updated_at"]} == previous:
             data["updated_at"] = previous["updated_at"]
     validate(data)
-    write_outputs({public: encode(data), jekyll: encode(create_preview(data))})
+    write_outputs({public: encode(data), preview: encode(create_preview(data))})
     return data
 
 
@@ -318,7 +318,7 @@ def main(argv=None):
     parser.add_argument("--check", action="store_true", help="validate both committed snapshots without a network request")
     args = parser.parse_args(argv)
     try:
-        data = check(PUBLIC, JEKYLL) if args.check else refresh(PUBLIC, JEKYLL, datetime.now(timezone.utc))
+        data = check(PUBLIC, PREVIEW) if args.check else refresh(PUBLIC, PREVIEW, datetime.now(timezone.utc))
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(f"{TOOL_ID}: {error}", file=sys.stderr)
         return 1

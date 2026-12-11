@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { cities, citiesById } from '../../../docs/tools/china-photo-light/cities.mjs';
-import { ALTITUDE, chinaToday, civilStart, clockMinute, compassPoint, isCivilDate, photoDay, positionAtMinute, trueAzimuth } from '../../../docs/tools/china-photo-light/light.mjs';
+import { cities, citiesById } from '../../../public/tools/china-photo-light/cities.mjs';
+import { ALTITUDE, chinaToday, civilStart, clockMinute, compassPoint, isCivilDate, photoDay, positionAtMinute, trueAzimuth } from '../../../public/tools/china-photo-light/light.mjs';
 import { buildSnapshot, monthStart, serializeSnapshot } from './refresh.mjs';
 
 test('China civil date changes at 16:00Z, including the first day of a month', () => {
@@ -24,8 +24,8 @@ test('China civil date changes at 16:00Z, including the first day of a month', (
 });
 
 test('the same civil date and events are obtained on hosts across the date line', () => {
-  const lib = new URL('../../../docs/tools/china-photo-light/light.mjs', import.meta.url).href;
-  const catalog = new URL('../../../docs/tools/china-photo-light/cities.mjs', import.meta.url).href;
+  const lib = new URL('../../../public/tools/china-photo-light/light.mjs', import.meta.url).href;
+  const catalog = new URL('../../../public/tools/china-photo-light/cities.mjs', import.meta.url).href;
   const script = `
     import { chinaToday, photoDay } from ${JSON.stringify(lib)};
     import { citiesById } from ${JSON.stringify(catalog)};
@@ -81,7 +81,7 @@ test('winter Beijing and summer Urumqi match independent rise, set and civil twi
 });
 
 test('the committed seed exactly reproduces the dated coverage and every city row', () => {
-  const raw = readFileSync(new URL('../../../docs/_data/china_photo_light.json', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const raw = readFileSync(new URL('../../../src/data/site/china_photo_light.json', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   const snapshot = JSON.parse(raw);
   assert.equal(raw, serializeSnapshot(buildSnapshot(snapshot.as_of)));
   assert.ok(Buffer.byteLength(raw) < 300_000);

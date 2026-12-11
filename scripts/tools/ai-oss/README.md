@@ -8,7 +8,7 @@ python scripts/tools/ai-oss/refresh.py --check
 python -m unittest discover -s scripts/tools/ai-oss
 ```
 
-The first command refreshes the [snapshot](../../../docs/_data/ai_oss.json); `--check` validates it without network access or writes. Set `GH_TOKEN` in GitHub Actions for authenticated GitHub REST requests. The token is sent only to `api.github.com`. Without it, requests use the public quota.
+The first command refreshes the [snapshot](../../../src/data/site/ai_oss.json); `--check` validates it without network access or writes. Set `GH_TOKEN` in GitHub Actions for authenticated GitHub REST requests. The token is sent only to `api.github.com`. Without it, requests use the public quota.
 
 ## What gets collected
 

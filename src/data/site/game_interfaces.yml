@@ -1,0 +1,25 @@
+t-sim:
+  en: Select a stock or ETF and replay historical one-minute bars. Buy and sell with
+    simulation funds, then review fills and profit or loss. The data link contains
+    the replay index, not live quotes.
+  zh-CN: 选择股票或 ETF，逐根回放历史一分钟 K 线。用模拟资金下单，收盘后查看成交与盈亏。数据链接提供回放索引，不是实时行情。
+undercover-pair-lab:
+  en: Choose language, topic, difficulty and deck size to generate word pairs, or
+    pass one phone around for a game. The vocabulary and deck output are available
+    as JSON; the deck can also be exported as CSV.
+  zh-CN: 选择语言、主题、难度和数量即可生成词包，也可以用一部手机轮流查看身份词。词库和词包支持 JSON，词包也可导出 CSV。
+kannmu-dial:
+  en: Choose a preset or paste comma- or line-separated choices. Set the odds, then
+    spin to pick a label. The data file contains only the built-in choices, not wheels
+    saved on your device.
+  zh-CN: 选择预设词库，或粘贴用逗号、换行分隔的选项。设置权重后转动拨盘，即可抽出一个选项。数据文件仅包含内置词库，不包含保存在设备上的转盘。
+kannmu-world:
+  en: Use the movement, time and weather controls to explore a generated landscape
+    with spatial audio. The result is a live WebGPU scene, not a file. Rendering and
+    sound run in the browser.
+  zh-CN: 用移动、时间和天气控件探索带空间声音的程序生成风景。结果是实时 WebGPU 场景，不是文件。画面和声音在浏览器中运行。
+tactile-field:
+  en: Follow the gesture hint to play the toy with optional sound. A code such as
+    V-4K9P2 restores its starting position. Older links and saved codes open a repeatable
+    replacement. The JSON lists four engines and the code format.
+  zh-CN: 按动作提示试玩，可打开声音。像 V-4K9P2 这样的短码能恢复初始造型。旧链接和收藏里的旧短码每次都会打开对应的新玩具。JSON 列出四种引擎和短码格式。

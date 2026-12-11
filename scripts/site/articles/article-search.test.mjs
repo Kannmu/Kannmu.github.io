@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { archiveStateUrl, buildArticleSearch, findArticles, readArchiveState, searchTerms } from '../../../docs/js/article-search.mjs';
+import { archiveStateUrl, buildArticleSearch, findArticles, readArchiveState, searchTerms } from '../../../public/js/article-search.mjs';
 
 const chinese = {
   title: '用柔性电极追踪眼动和眨眼', subtitle: 'Paper reading', tags: '眼动追踪',

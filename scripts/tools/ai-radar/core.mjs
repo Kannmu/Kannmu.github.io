@@ -3,7 +3,7 @@ import { mkdir, open, readFile, rename, unlink } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { isDeepStrictEqual } from 'node:util';
-import { isValidCivilDate as isDate } from '../../../docs/tools/shared/civil-date.mjs';
+import { isValidCivilDate as isDate } from '../../../public/tools/shared/civil-date.mjs';
 
 export const isToolId = (value) => typeof value === 'string' && value.length <= 64 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
 const fieldKey = /^(?!constructor$|prototype$)[a-z][a-z0-9]*(?:[_-][a-z0-9]+)*$/;
@@ -314,7 +314,7 @@ export function createRequests({
   };
 }
 
-const relativePath = (id, config) => `docs/_data/ai_radar${config ? '_tools' : ''}/${id}.json`;
+const relativePath = (id, config) => `src/data/site/ai_radar${config ? '_tools' : ''}/${id}.json`;
 
 async function readJson(path, optional = false) {
   let data;
@@ -334,9 +334,9 @@ function failure(id, stage, error, hasPrevious = false) {
 }
 
 async function knownRelatedIds(root, allIds) {
-  const catalog = await readJson(join(root, 'docs/_data/tools.json'), true);
+  const catalog = await readJson(join(root, 'src/data/site/tools.json'), true);
   if (catalog === undefined) return allIds;
-  requireValue(Array.isArray(catalog?.tools), 'docs/_data/tools.json', 'expected a tool registry');
+  requireValue(Array.isArray(catalog?.tools), 'src/data/site/tools.json', 'expected a tool registry');
   return [...new Set([...allIds, ...catalog.tools.map((tool) => tool?.id).filter(isToolId)])];
 }
 

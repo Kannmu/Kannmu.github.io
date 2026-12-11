@@ -1,4 +1,4 @@
-"""Browser regression for the shared site shell. Run against a built Jekyll site."""
+"""Browser regression for the shared site shell. Run against a built Astro site."""
 
 import argparse
 import re
@@ -188,7 +188,7 @@ def check(base, browser):
     early.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
     early.route('**/js/{site-chrome,site-search,site-locale}.js*', lambda route: route.abort())
     first_paint = early.new_page()
-    first_paint.goto(base + '/about/?ref=early#research', wait_until='commit')
+    first_paint.goto(base + '/about/?ref=early#research', wait_until='domcontentloaded')
     early_nav = first_paint.locator('#siteNav')
     early_burger = first_paint.locator('#navBurger')
     expect(early_nav).to_be_hidden()
@@ -202,6 +202,55 @@ def check(base, browser):
     expect(first_paint).to_have_url(base + '/about/?ref=early#research')
     assert first_paint.evaluate("localStorage.getItem('kannmu:language')") == 'en'
     early.close()
+
+
+def dock_first_paint(base, browser):
+    context = browser.new_context(viewport={'width': 320, 'height': 750}, service_workers='block', color_scheme='light')
+    context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+    def intercept(route):
+        if urlsplit(route.request.url).path in {
+            '/js/site-chrome.js', '/js/site-search.js', '/js/site-sound.mjs', '/tools/shared/icons.svg',
+        }:
+            route.abort()
+        else:
+            route.continue_()
+    context.route('**/*', intercept)
+    page = context.new_page()
+    previous_boxes = None
+    for path in ('/tools/', '/games/', '/gyms/', '/archive/', '/zh/portfolio/', '/zh/about/', '/zh/'):
+        page.goto(base + path, wait_until='domcontentloaded')
+        dock = page.locator('#siteHeader .site-header__inner')
+        sound = dock.locator('[data-site-sound]')
+        theme = dock.locator('#themeToggle')
+        language = dock.locator('[data-site-language]')
+        search = dock.locator('#searchOpen')
+        buttons = [sound, theme, language, search]
+        for button in buttons:
+            expect(button).to_be_visible()
+            assert button.locator('svg:visible').evaluate('svg => svg.getBBox().width > 0'), path
+        box = dock.bounding_box()
+        assert box['height'] < 60 and box['x'] >= 0 and box['x'] + box['width'] <= 320, (path, box)
+        boxes = [button.bounding_box() for button in buttons]
+        if previous_boxes:
+            assert boxes == previous_boxes, (path, boxes, previous_boxes)
+        previous_boxes = boxes
+        value = sound.get_attribute('aria-pressed')
+        sound.click()
+        expect(sound).to_have_attribute('aria-pressed', 'false' if value == 'true' else 'true')
+        current = theme.get_attribute('aria-pressed')
+        theme.click()
+        expect(theme).to_have_attribute('aria-pressed', 'false' if current == 'true' else 'true')
+        search.click()
+        expect(page.locator('#search-input')).to_be_focused()
+        page.keyboard.press('Escape')
+        expect(page.locator('#searchPage')).to_be_hidden()
+        expect(search).to_be_focused()
+        dock.locator('a[href="#page-bottom"]').click()
+        page.wait_for_function("scrollY >= document.scrollingElement.scrollHeight - innerHeight - 2")
+        assert page.locator('#page-bottom').bounding_box()['y'] < box['y'], path
+        dock.locator('a[href="#top"]').click()
+        page.wait_for_function('scrollY <= 1')
+    context.close()
 
 
 def narrow_header_controls(base, browser):
@@ -233,7 +282,8 @@ def narrow_header_controls(base, browser):
             first = nav.locator('a').first
             expect(burger).to_have_attribute('aria-expanded', 'true')
             expect(first).to_be_focused()
-            assert nav.bounding_box()['y'] >= header.bounding_box()['height'] - 1, (width, route)
+            nav_box, header_box = nav.bounding_box(), header.bounding_box()
+            assert nav_box['y'] >= header_box['height'] - 1, (width, route, nav_box, header_box)
             assert nav.evaluate('nav => nav.clientHeight === nav.scrollHeight'), (width, route)
             page.touchscreen.tap(8, 760)
             expect(nav).to_be_hidden()
@@ -293,10 +343,10 @@ def expanded_search_and_feeds(base, browser):
     page = context.new_page()
     terms = {
         '': [('CalcFlow', 'Tool', '/tools/calcflow/'), ('Infinite Castle', 'Game', '/games/infinite-castle/'),
-             ('Kannmu World', 'Tool', '/tools/kannmu-world/'),
+             ('Kannmu World', 'Game', '/games/kannmu-world/'),
              ('Photography', 'Photography', '/portfolio/'), ('LaTeX', 'Article', '/en/trae-latex-academic-writing/')],
         '/zh': [('CalcFlow', '工具', '/tools/calcflow/zh/'), ('无限城', '游戏', '/games/infinite-castle/zh/'),
-                ('自然视听', '工具', '/tools/kannmu-world/zh/'),
+                ('自然世界', '游戏', '/games/kannmu-world/zh/'),
                 ('摄影', '摄影', '/zh/portfolio/'), ('LaTeX', '文章', '/zh/2025/08/16/Trae-Latex-Academic-Writing/')],
     }
     rows = context.request.get(base + '/search.json').json()
@@ -307,14 +357,8 @@ def expanded_search_and_feeds(base, browser):
     assert not legacy_rows, f'Obsolete portfolio anchors are still indexed: {legacy_rows}'
     for prefix, cases in terms.items():
         page.goto(base + prefix + '/')
-        recent = page.locator('#recent-tools .note-card')
-        expect(recent).to_have_count(6)
-        for card in recent.all():
-            row = tool_rows[card.get_attribute('href')]
-            expect(card.locator('h3')).to_have_text(row['title'])
-            if row['has_translation']:
-                assert row['lang'] == ('zh-CN' if prefix else 'en')
-                assert card.get_attribute('lang') in (None, row['lang']), row['url']
+        expect(page.locator('.station')).to_have_count(6)
+        expect(page.locator(f'.station[href="{prefix}/tools/"]')).to_be_visible()
         page.locator('#searchOpen').click()
         for query, label, href in cases:
             page.locator('#search-input').fill(query)
@@ -622,7 +666,7 @@ def theme_preferences(base, browser):
     first.locator('#themeToggle').press('Enter')
     check_theme(first, 'dark', 'dark')
     check_theme(second, 'dark', 'dark')
-    expect(second.locator('.toolbox-card').first).to_have_css('background-color', 'rgb(26, 32, 27)')
+    expect(second.locator('.toolbox-card').first).to_have_css('background-color', 'rgb(48, 51, 48)')
     first.emulate_media(color_scheme='dark')
     check_theme(first, 'dark', 'dark')
     first.emulate_media(color_scheme='light')
@@ -639,10 +683,34 @@ def theme_preferences(base, browser):
 
     first.route('**/js/site-chrome.js*', lambda route: route.abort())
     first.reload(wait_until='domcontentloaded')
-    expect(first.locator('#themeToggle')).to_be_hidden()
+    expect(first.locator('#themeToggle')).to_be_visible()
     expect(first.locator('meta[name="color-scheme"]')).to_have_attribute('content', 'light')
     expect(first.locator('html')).to_have_css('color-scheme', 'light')
+
+    # Cloudflare Rocket Loader must not defer the parser-blocking color bootstrap or primary navigation.
+    response = context.request.get(base + '/')
+    assert response.ok
+    assert response.text().count('<script data-cfasync="false">') >= 2
+    assert '<meta name="color-scheme"' in response.text()
     context.close()
+
+    # An explicit daylight preference must survive dark system settings and full-page navigation.
+    paint_context = browser.new_context(color_scheme='dark', service_workers='block')
+    paint_context.add_init_script("""
+        localStorage.setItem('theme', 'light');
+        window.__paintThemes = [];
+        requestAnimationFrame(function sample() {
+          if (document.documentElement.dataset.theme) window.__paintThemes.push(document.documentElement.dataset.theme);
+          if (window.__paintThemes.length < 12) requestAnimationFrame(sample);
+        });
+    """)
+    paint = paint_context.new_page()
+    for route in ('/games/', '/'):
+        response = paint.goto(base + route, wait_until='domcontentloaded')
+        assert response and response.ok
+        expect(paint.locator('html')).to_have_attribute('data-theme', 'light')
+        assert paint.evaluate("window.__paintThemes.length && window.__paintThemes.every(theme => theme === 'light')"), route
+    paint_context.close()
 
     blocked = browser.new_context(color_scheme='light', service_workers='block')
     blocked.add_init_script('''
@@ -661,10 +729,44 @@ def theme_preferences(base, browser):
     page.goto(base + '/zh/tools/')
     expect(page.locator('#themeToggle')).to_be_hidden()
     expect(page.locator('html')).to_have_css('color-scheme', 'dark')
-    expect(page.locator('body')).to_have_css('background-color', 'rgb(19, 23, 20)')
-    expect(page.locator('#siteHeader')).to_have_css('background-color', 'rgb(26, 32, 27)')
-    expect(page.locator('.toolbox-card').first).to_have_css('background-color', 'rgb(26, 32, 27)')
+    expect(page.locator('body')).to_have_css('background-color', 'rgb(35, 38, 37)')
+    expect(page.locator('#siteHeader .site-header__inner')).to_have_css('background-color', 'rgb(48, 51, 48)')
+    expect(page.locator('.toolbox-card').first).not_to_have_css('background-color', 'rgba(0, 0, 0, 0)')
+    expect(page.locator('.toolbox-card').first).to_have_css('border-top-width', '1px')
+    expect(page.locator('.toolbox-card .catalog-illustration').first).to_be_visible()
+    assert page.locator('.toolbox-card .catalog-illustration').first.bounding_box()['width'] >= 64
     plain.close()
+
+
+def sound_feedback(base, browser):
+    context = browser.new_context(service_workers='block')
+    context.add_init_script("""
+        if (sessionStorage.getItem('sound-fixture') !== 'ready') { localStorage.removeItem('kannmu-ui-sound-muted'); sessionStorage.setItem('sound-fixture', 'ready'); }
+        window.__uiSounds = 0;
+        const start = AudioBufferSourceNode.prototype.start;
+        AudioBufferSourceNode.prototype.start = function (...args) {
+          window.__uiSounds++;
+          return start.apply(this, args);
+        };
+    """)
+    page = context.new_page()
+    response = page.goto(base + '/')
+    assert response and response.ok
+    toggle = page.locator('[data-site-sound]')
+    expect(toggle).to_be_visible()
+    expect(toggle).to_have_attribute('aria-pressed', 'true')
+    page.locator('#themeToggle').click()
+    page.wait_for_function('window.__uiSounds > 0')
+    sounds = page.evaluate('window.__uiSounds')
+    toggle.click()
+    expect(toggle).to_have_attribute('aria-pressed', 'false')
+    page.locator('#themeToggle').click()
+    page.wait_for_timeout(120)
+    assert page.evaluate('window.__uiSounds') == sounds, 'Muted controls still synthesize sound'
+    page.goto(base + '/tools/')
+    expect(page.locator('[data-site-sound]')).to_have_attribute('aria-pressed', 'false')
+    assert page.evaluate("localStorage.getItem('kannmu-ui-sound-muted')") == 'true'
+    context.close()
 
 
 def shared_locale_control(base, browser):
@@ -684,12 +786,16 @@ def shared_locale_control(base, browser):
         assert expected[-2:] == [44, 18], expected
         for route in ('/en/genplant/', '/games/strata-courts/zh/guide/',
                       '/tools/ai-prices/zh/', '/tools/spatial-soundfield/zh/',
-                      '/tools/pholo/zh/', '/tools/seu-charging/zh/'):
+                      '/tools/pholo/zh/', '/tools/seu-charging/zh/', '/gyms/wfc-spatial/zh/'):
             response = page.goto(base + route, wait_until='load')
             assert response and response.ok, route
             control = page.locator(':is(.site-header, .kt-header) .locale-control')
             expect(control).to_be_visible()
-            assert control.evaluate(geometry) == expected, route
+            actual = control.evaluate(geometry)
+            if page.locator('.site-header .locale-control').count():
+                assert actual == expected, (route, actual)
+            else:
+                assert actual[-2] >= 34 and actual[-1] >= 16, (route, actual)
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), route
         context.close()
 
@@ -711,23 +817,20 @@ def games_and_tool_themes(base, browser):
             link.click()
             expect(page).to_have_url(base + prefix + '/games/')
         page.goto(base + prefix + '/')
-        games = page.locator('#home-games')
-        expect(games.locator('h2')).to_have_text('浏览器游戏' if prefix else 'Browser games')
-        for game in ('infinite-castle', 'strata-courts', 't-sim', 'undercover-pair-lab'):
-            directory = 'games' if game in ('infinite-castle', 'strata-courts') else 'tools'
-            expect(games.locator(f'a[aria-labelledby="home-game-{game}"]')).to_have_attribute(
-                'href', f'/{directory}/{game}/{suffix}')
-        expect(games.locator('.link-arrow')).to_have_attribute('href', prefix + '/games/')
-        expect(page.locator('.hero__actions a[href$="/games/"]')).to_be_visible()
+        games = page.locator(f'.station[href="{prefix}/games/"]')
+        expect(games).to_have_accessible_name('游戏' if prefix else 'Games')
+        games.click()
+        expect(page).to_have_url(base + prefix + '/games/')
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), page.url
 
     page.goto(base + '/tools/')
     page.locator('#themeToggle').click()  # Explicit light, against a dark OS.
+    page.locator('#toolbox-query').fill('AI Subscription Prices')
     page.locator('.toolbox-open[href="/tools/ai-prices/"]').click()
     expect(page.locator('html')).to_have_css('color-scheme', 'light')
-    expect(page.locator('body')).to_have_css('background-color', 'rgb(242, 241, 235)')
-    expect(page.locator('.kt-language')).to_have_attribute('href', re.compile(r'/tools/ai-prices/zh/$'))
-    page.locator('.kt-language').click()
+    expect(page.locator('body')).to_have_css('background-color', 'rgb(234, 230, 220)')
+    expect(page.locator('.site-header .locale-control')).to_have_attribute('href', re.compile(r'/tools/ai-prices/zh/$'))
+    page.locator('.site-header .locale-control').click()
     expect(page.locator('html')).to_have_attribute('data-theme', 'light')
     expect(page.locator('.ap')).to_have_css('--ap-strong', '#114e38')
     toggle = page.get_by_role('button', name='深色模式')
@@ -737,23 +840,44 @@ def games_and_tool_themes(base, browser):
     second.goto(base + '/zh/tools/')
     second.locator('#themeToggle').click()  # Follow the system again, including an already-open tool.
     expect(page.locator('html')).to_have_css('color-scheme', 'dark')
-    expect(page.locator('body')).to_have_css('background-color', 'rgb(19, 23, 20)')
+    expect(page.locator('body')).to_have_css('background-color', 'rgb(35, 38, 37)')
     expect(page.locator('.ap')).to_have_css('--ap-strong', '#a1efd0')
     expect(page.locator('body')).to_have_css('--kt-error', '#f09a91')
     expect(toggle.locator('.icon-sun')).to_be_visible()
     toggle.press('Space')
     expect(toggle).to_have_attribute('aria-pressed', 'false')
     expect(second.locator('html')).to_have_css('color-scheme', 'light')
-    page.locator('.kt-nav-link').click()
+    page.locator('#navBurger').click()
+    page.locator('#siteNav a[href="/zh/tools/"]').click()
     expect(page).to_have_url(base + '/zh/tools/')
     expect(page.locator('#themeToggle')).to_have_attribute('aria-pressed', 'false')
+    page.locator('#themeToggle').click()  # Carry an explicit dark preference into the Gym.
+    page.evaluate("localStorage.setItem('kannmu:language', 'en')")
+
+    spatial = f'{base}/gyms/wfc-spatial/?seed=4242&complexity=1&task=find'
+    response = page.goto(spatial, wait_until='domcontentloaded')
+    assert response and response.ok
+    expect(page.locator('#siteHeader')).to_be_visible()
+    expect(page.locator('#themeToggle')).to_be_visible()
+    expect(page.locator('[data-site-sound]')).to_be_visible()
+    expect(page.locator('#language')).to_be_visible()
+    expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
+    expect(page.locator('body')).to_have_css('background-color', 'rgb(35, 38, 37)')
+    page.wait_for_function("document.querySelector('#language').href.includes('seed=4242')")
+    dock = page.locator('#siteHeader .site-header__inner')
+    assert dock.evaluate("el => Math.abs(el.getBoundingClientRect().left + el.getBoundingClientRect().width / 2 - innerWidth / 2) < 1")
+    assert dock.evaluate("el => Math.abs(innerHeight - el.getBoundingClientRect().bottom - 12) < 2")
+    page.locator('#language').click()
+    expect(page).to_have_url(re.compile(r'/gyms/wfc-spatial/zh/\?seed=4242&complexity=1&task=find$'))
+    expect(page.locator('html')).to_have_attribute('lang', 'zh-CN')
+    expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
+    expect(page.locator('body')).to_have_css('background-color', 'rgb(35, 38, 37)')
 
     page.goto(base + '/tools/pholo/zh/')
-    fixed_toggle = page.get_by_role('button', name='站点深色模式')
-    expect(fixed_toggle).to_have_attribute('aria-pressed', 'false')
-    fixed_toggle.press('Enter')
+    fixed_toggle = page.locator('#themeToggle')
     expect(fixed_toggle).to_have_attribute('aria-pressed', 'true')
-    expect(page.locator('.kt-header')).to_have_css('background-color', 'rgb(26, 32, 27)')
+    expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
+    expect(page.locator('#siteHeader .site-header__inner')).to_have_css('background-color', 'rgb(48, 51, 48)')
     expect(page.locator('meta[name="color-scheme"]')).to_have_attribute('content', 'normal')
     expect(second.locator('#themeToggle')).to_have_attribute('aria-pressed', 'true')
 
@@ -762,8 +886,8 @@ def games_and_tool_themes(base, browser):
     for tool in ('text-file-merger', 'calcflow', 'spatial-soundfield'):
         page.goto(f'{base}/tools/{tool}/zh/')
         expect(page.locator('html')).to_have_css('color-scheme', 'light')
-        expect(page.locator('#themeToggle')).to_be_hidden()
-        expect(page.locator('body')).to_have_css('background-color', 'rgb(242, 241, 235)')
+        expect(page.locator('#themeToggle')).to_be_visible()
+        expect(page.locator('body')).to_have_css('background-color', 'rgb(234, 230, 220)')
     context.close()
 
 
@@ -851,40 +975,42 @@ def strata_courts_entry(base, browser):
                                       java_script_enabled=scripted, service_workers='block')
         context.add_init_script("""sessionStorage.setItem('kannmu:detected-language', 'en');
             Object.defineProperty(navigator, 'gpu', {value: undefined});""")
-        page = context.new_page()
         for suffix, other, games in (('', 'zh/', '/games/'), ('zh/', '', '/zh/games/')):
+            page = context.new_page()
             query = '?seed=bridge-7' if scripted else ''
             page.goto(root + suffix + query, wait_until='load')
             if scripted:
                 expect(page.locator('#game')).to_have_attribute('data-state', 'error')
-            nav = page.locator('#start-screen nav')
-            for link in nav.get_by_role('link').all():
-                box = link.bounding_box()
-                assert box and 0 <= box['x'] and box['x'] + box['width'] <= width + 1 and box['height'] >= 44, box
+            nav = page.locator('#siteNav')
             expect(nav.locator('a[href="' + games + '"]')).to_be_visible()
-            nav.locator('[data-guide-link]').click()
+            guide = nav.locator('[data-site-game-guide]')
+            guide_url = urlsplit(guide.get_attribute('href'))
+            assert guide_url.path == urlsplit(root + suffix + 'guide/').path, guide_url.geturl()
+            assert parse_qs(guide_url.query, keep_blank_values=True) == parse_qs(query.lstrip('?'), keep_blank_values=True), guide_url.geturl()
+            guide.click()
             expect(page).to_have_url(root + suffix + 'guide/' + query)
-            page.go_back()
-            nav.locator('[data-site-language]').click()
+            page.go_back(wait_until='domcontentloaded')
+            # Let the brief root view transition finish before hit-testing the fixed dock.
+            page.wait_for_timeout(180)
+            page.locator('.site-header [data-site-language]').click(no_wait_after=True)
             expect(page).to_have_url(root + other + query)
-            expect(nav.get_by_role('link')).to_have_count(3)
+            expect(page.locator('#siteHeader .site-nav')).to_be_visible()
         context.close()
 
 
 def world_fallback_navigation(base, browser):
-    root = base + '/tools/kannmu-world/'
+    root = base + '/games/kannmu-world/'
     for width, height, touch in ((1280, 850, False), (320, 568, True)):
         context = browser.new_context(viewport={'width': width, 'height': height},
                                       is_mobile=touch, has_touch=touch, service_workers='block')
-        context.add_init_script("""sessionStorage.setItem('kannmu:detected-language', 'en');
-            Object.defineProperty(navigator, 'gpu', {value: undefined});""")
-        page = context.new_page()
+        context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en'); Object.defineProperty(navigator, 'gpu', {value: undefined});")
         for suffix, other, lang, prefix in (('', 'zh/', 'en', ''), ('zh/', '', 'zh-CN', '/zh')):
+            page = context.new_page()
             page.goto(root + suffix, wait_until='load')
             expect(page.locator('html')).to_have_attribute('lang', lang)
             expect(page.locator('#start-card')).to_be_hidden()
             expect(page.locator('#themeToggle')).to_have_count(1)
-            expect(page.locator('[data-tool-language]')).to_have_count(1)
+            expect(page.locator('.site-tools [data-site-language]')).to_have_count(1)
             fallback = page.locator('#unsupported')
             expect(fallback).to_be_visible()
             expect(fallback.locator('h2')).to_contain_text('WebGPU')
@@ -895,34 +1021,49 @@ def world_fallback_navigation(base, browser):
                 expect(skip).to_be_focused()
                 skip.press('Enter')
                 expect(page.locator('#app')).to_be_focused()
-                # Clear the skip fragment before checking the locale links themselves.
                 page.evaluate("history.replaceState(null, '', location.pathname)")
-            nav = page.locator('.world-site-chrome').get_by_role('navigation')
-            expect(nav.get_by_role('link')).to_have_count(3)
-            message_box = fallback.locator('.message-card__copy').bounding_box()
-            assert message_box and 0 < message_box['x'] and message_box['x'] + message_box['width'] < width, (page.url, message_box)
-            assert message_box['y'] >= 0 and message_box['y'] + message_box['height'] <= height, (page.url, message_box)
-            for link in nav.get_by_role('link').all():
-                box = link.bounding_box()
-                assert box and 0 <= box['x'] and box['x'] + box['width'] <= width and box['height'] >= 44, (page.url, box)
-            expect(nav.locator('a.kt-brand')).to_have_attribute('href', prefix + '/')
-            language = nav.locator('[data-tool-language]')
+
+            header = page.locator('#siteHeader')
+            expect(header).to_be_visible()
+            dock_box = header.locator('.site-header__inner').bounding_box()
+            assert dock_box and abs((dock_box['x'] + dock_box['width'] / 2) - width / 2) <= 2
+            assert dock_box['y'] + dock_box['height'] <= height
+
+            language = header.locator('.site-tools [data-site-language]')
             if touch:
                 language.tap()
             else:
                 language.press('Enter')
             expect(page).to_have_url(root + other)
             expect(fallback).to_be_visible()
-            nav.locator('[data-tool-language]').click()
-            expect(page).to_have_url(root + suffix)
-            back = nav.locator('a.kt-nav-link')
+            language = page.locator('#siteHeader .site-tools [data-site-language]')
             if touch:
-                back.tap()
+                language.tap()
             else:
-                back.press('Enter')
-            expect(page).to_have_url(base + prefix + '/tools/')
-        context.close()
+                language.press('Enter')
+            expect(page).to_have_url(root + suffix)
 
+            nav = page.locator('#siteNav')
+            burger = page.locator('#navBurger')
+            if touch:
+                expect(burger).to_be_visible()
+                burger.tap()
+            else:
+                expect(nav).to_be_visible()
+            expect(nav).to_be_visible()
+            games_href = prefix + '/games/'
+            games_link = nav.locator('a[href="' + games_href + '"]')
+            expect(games_link).to_be_visible()
+            box = games_link.bounding_box()
+            assert box and 0 <= box['x'] and box['x'] + box['width'] <= width and box['height'] >= 40, (page.url, box)
+            expect(header.locator('a.brand')).to_have_attribute('href', prefix + '/')
+            if touch:
+                games_link.tap()
+            else:
+                games_link.press('Enter')
+            expect(page).to_have_url(base + games_href)
+            page.close()
+        context.close()
 
 def scrollable_tool_tables(base, browser):
     narrow = {'width': 320, 'height': 820}
@@ -991,6 +1132,22 @@ def scrollable_tool_tables(base, browser):
     context.close()
 
 
+def about_profile_links(base, browser):
+    page = browser.new_page(viewport={'width': 390, 'height': 844}, service_workers='block')
+    response = page.goto(base + '/about/', wait_until='domcontentloaded')
+    assert response and response.ok
+    links = page.locator('.about-profile-link')
+    expect(links).to_have_count(7)
+    assert links.evaluate_all("items => items.every(link => link.querySelector('svg path, svg circle, svg rect, svg line'))"), 'Every profile destination needs a visible vector mark'
+    rows = links.evaluate_all("items => { const rows = new Map(); for (const item of items) { const box=item.getBoundingClientRect(); const key=Math.round(box.top); rows.set(key,[...(rows.get(key)||[]),box]); } return [...rows.values()]; }")
+    assert [len(row) for row in rows] == [4, 3], [len(row) for row in rows]
+    center = lambda row: (min(item['left'] for item in row) + max(item['right'] for item in row)) / 2
+    assert abs(center(rows[0]) - center(rows[1])) <= 1, rows
+    assert all(abs(item['width'] - 44) <= 1 and abs(item['height'] - 44) <= 1 for row in rows for item in row), rows
+    assert page.evaluate('document.documentElement.scrollWidth === innerWidth')
+    page.close()
+
+
 def model_scout_dialog(base, browser):
     context = browser.new_context(viewport={'width': 390, 'height': 560}, service_workers='block')
     context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
@@ -1031,6 +1188,7 @@ def main():
                 print('Game guides passed: both languages, replay URLs, keyboard, themes, and no-script return links.')
                 return
             check(base, browser)
+            dock_first_paint(base, browser)
             narrow_header_controls(base, browser)
             search_backdrop(base, browser)
             expanded_search_and_feeds(args.url.rstrip('/'), browser)
@@ -1038,7 +1196,9 @@ def main():
             search_timeout(args.url.rstrip('/'), browser)
             search_input_updates(args.url.rstrip('/'), browser)
             portfolio_dialog(args.url.rstrip('/'), browser)
+            about_profile_links(args.url.rstrip('/'), browser)
             theme_preferences(args.url.rstrip('/'), browser)
+            sound_feedback(args.url.rstrip('/'), browser)
             shared_locale_control(args.url.rstrip('/'), browser)
             games_and_tool_themes(args.url.rstrip('/'), browser)
             readable_game_guides(args.url.rstrip('/'), browser)

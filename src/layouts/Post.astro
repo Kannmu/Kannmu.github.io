@@ -1,0 +1,59 @@
+---
+import Icon from '../components/Icon.astro';
+import mathSupport from '../render/mathjax_support.js';
+import { formatDate } from '../lib/format.js';
+const { page, site, content } = Astro.props;
+const lang = page.lang ?? site.lang;
+const prefix = lang === 'zh-CN' ? '/zh' : '';
+const archive = `${prefix}/archive/`;
+const minutes = Math.floor(content.replace(/<[^>]*>|[\r\n]/g, '').length / 620) + 1;
+const categories = page.categories?.join(' / ');
+const translation = site.pages.find(entry => entry.original_post === page.url);
+const comments = site.giscus;
+const toc = !page['no-catalog'];
+---
+<div class="rd-doc"><div class="rd-lane">
+  <header class="rd-head">
+    <h1 class="rd-title" id="rd-title" tabindex="-1">{page.title}</h1>
+    {page.subtitle && <p class="rd-sub">{page.subtitle}</p>}
+    {translation && (translation.note_summary || !page.translation_key) && <p class="rd-translation"><a class="sp-link" href={translation.url} lang="en" hreflang="en"><Icon name="globe" />{translation.note_summary ? 'English summary' : 'Read in English'}</a></p>}
+    <details class="reading-record"><summary class="panel-key panel-key--compact" title={lang === 'zh-CN' ? '文章信息' : 'Article details'}><Icon name="calendar" /><span>{lang === 'zh-CN' ? '文章信息' : 'Article details'}</span></summary>
+    <div class="rd-metabar">
+      <div class="rd-meta"><span class="sp-label"><Icon name="calendar" /><span data-zh>日期</span><span data-en>Date</span></span><b><time datetime={page.date.toISOString()}>{formatDate(page.date,'%Y.%m.%d')}</time></b></div>
+      <div class="rd-meta"><span class="sp-label"><Icon name="clock" /><span data-zh>阅读时间</span><span data-en>Read time</span></span><b>{minutes} <span data-zh>分钟</span><span data-en>min</span></b></div>
+      <div class="rd-meta"><span class="sp-label"><Icon name="user" /><span data-zh>作者</span><span data-en>Author</span></span><b><a href={`${prefix}/about/`}>{page.author ?? site.author.name}</a></b></div>
+    </div>
+    {page.tags?.length > 0 && <div class="rd-tags"><span class="sp-label"><span data-zh>标签</span><span data-en>Tags</span></span>
+      {page.tags.map(tag => <a class="sp-chip" href={`${archive}?tag=${encodeURIComponent(tag)}`}>{tag}</a>)}</div>}
+    </details>
+  </header>
+  {toc && <details class="rd-mobile-toc" id="rd-toc-mobile" hidden><summary class="sp-label"><span data-zh>目录</span><span data-en>On this page</span></summary></details>}
+  <article class="rd-article" id="rd-article"><div class="rd-prose" id="rd-body" set:html={content} /></article>
+  {comments?.enabled && <section class="rd-comments" aria-labelledby="rd-comments-h">
+    <div class="rd-comments__hd"><h2 class="sp-h3" id="rd-comments-h"><span data-zh>讨论</span><span data-en>Discussion</span></h2></div>
+    <div class="rd-comments__mount" id="rd-comments-mount" data-loaded="0" data-repo={comments.repo} data-repo-id={comments.repo_id}
+      data-category={comments.category} data-category-id={comments.category_id} data-mapping={comments.mapping} data-reactions-enabled={comments.reactions_enabled}
+      data-emit-metadata={comments.emit_metadata} data-input-position={comments.input_position} data-theme={comments.theme === 'preferred_color_scheme' ? 'dark' : comments.theme} data-lang={lang} data-loading={comments.loading ?? 'lazy'}>
+      <div class="rd-comments__fallback" aria-hidden="true"><span><span data-zh>正在加载评论…</span><span data-en>Loading comments…</span></span></div><div id="rd-comments"></div>
+    </div></section>}
+  <footer class="rd-end" aria-labelledby="rd-end-h"><div class="rd-end__hd">
+    <h2 class="sp-h3" id="rd-end-h"><span data-zh>继续阅读</span><span data-en>Continue</span></h2><span class="sp-label">{formatDate(page.date,'%Y')} · <span data-zh>档案</span><span data-en>Archive</span></span></div>
+    <nav class="rd-pn" aria-label={lang === 'zh-CN' ? '文章导航' : 'Article navigation'}>
+      {['previous','next'].map(key => {
+        const prev = key === 'previous'; const entry = page[key];
+        return entry ? <a class={`rd-pn__a rd-pn__a--${prev ? 'prev' : 'next'}`} href={entry.url}><span class="rd-pn__k">
+          {prev && <Icon name="arrow-left" />}<span data-zh>{prev ? '上一篇' : '下一篇'}</span><span data-en>{prev ? 'Previous' : 'Next'}</span>{!prev && <Icon name="arrow-up-right" />}
+        </span><span class="rd-pn__t">{entry.title}</span></a> : <div class="rd-pn__a rd-pn__a--empty" aria-hidden="true"><span class="rd-pn__k"><span data-zh>{prev ? '第一篇' : '最新一篇'}</span><span data-en>{prev ? 'First entry' : 'Latest entry'}</span></span><span class="rd-pn__t">—</span></div>;
+      })}
+    </nav>
+    <div class="rd-end__foot"><div class="rd-end__links">
+      <a class="sp-link" href={archive}><Icon name="list-tree" /><span><span data-zh>全部笔记</span><span data-en>All notes</span></span></a>
+      <a class="sp-link" href={`${prefix}/`}><Icon name="house" /><span><span data-zh>返回首页</span><span data-en>Home</span></span></a>
+      <a class="sp-link" href="#rd-title" data-rd-top><Icon name="arrow-up-to-line" /><span><span data-zh>顶部</span><span data-en>Top</span></span></a>
+    </div><p class="rd-end__note">© {site.time.getFullYear()} Kannmu · <span data-zh>保留所有权利</span><span data-en>All rights reserved</span></p></div>
+  </footer>
+</div></div>
+<div class="rd-prog" aria-hidden="true"><i></i></div>
+{toc && <aside class="rd-toc" id="rd-toc" data-empty="1" aria-labelledby="rd-toc-h"><div class="rd-toc__hd"><span class="sp-label" id="rd-toc-h"><span data-zh>目录</span><span data-en>On this page</span></span><span class="rd-toc__pct" id="rd-pct">0%</span></div>
+  <ol class="rd-toc__list" id="rd-toc-list"></ol><a class="rd-toc__back" href="#rd-title" data-rd-top><Icon name="arrow-up-to-line" /><span data-zh>返回标题</span><span data-en>Back to title</span></a></aside>}
+{(page.mathjax || site['page-mathjax']) && <Fragment set:html={mathSupport({page,site,content})} />}

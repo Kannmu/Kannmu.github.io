@@ -1,0 +1,45 @@
+{
+  "undercover-pair-lab": {
+    "browser_actions": [
+      "kannmu_undercover_pair_lab_search"
+    ],
+    "artifact": "summary",
+    "filter": "pairs by category, difficulty, id or words locale; the game also accepts round count and a deterministic seed for decks",
+    "missing": "No matching pairs means an empty pool for those filters; no archived score means unmeasured, not zero.",
+    "license": "Kannmu / SPS-DC word pool. No separate dataset license is stated in this release."
+  },
+  "t-sim": {
+    "browser_actions": [
+      "t_sim_calculate_fees"
+    ],
+    "artifact": "summary",
+    "filter": "symbols by secid, code, kind, board or t0; expand days packed as date|range-bps|pattern|resolution code, then join each symbol file",
+    "missing": "An out-of-coverage date or missing symbol is unknown, not a zero price, zero volume or no trade. Session dates are China market dates, not UTC timestamps.",
+    "license": "Eastmoney public quote endpoints supplied historical observations; redistribution license is not specified in the published snapshot."
+  },
+  "kannmu-dial": {
+    "browser_actions": [
+      "kannmu_dial_list_choices",
+      "kannmu_dial_simulate_spin"
+    ],
+    "artifact": "summary",
+    "filter": "locales by en or zh-CN, then scenes by id; for takeout select meal buckets by tag code",
+    "missing": "An empty filter result means no built-in choices match, not that no real-world choices exist.",
+    "license": "First-party built-in option packs; no separate open data license is stated. Saved or pasted options are not published."
+  },
+  "tactile-field": {
+    "browser_actions": [
+      "tactile_field_describe_seed"
+    ],
+    "date": "2026-12-07T14:25:57Z",
+    "date_label": "Capability manifest publication time",
+    "schema": 2,
+    "count": 4,
+    "rows": "engines",
+    "unit": "simulation engine",
+    "filter": "engines by id or English or Chinese label; use the browser action to describe a specific share code",
+    "url_params": "A share code goes in the URL fragment (e.g. #V-4K9P2). Codes with X/M/L/G/K/P/S prefixes resolve deterministically to V- codes.",
+    "missing": "A malformed or unknown code is invalid. The manifest lists engine types. Favorites and live poses are local to a player.",
+    "license": "First-party capability manifest. No separate open-data license is declared."
+  }
+}

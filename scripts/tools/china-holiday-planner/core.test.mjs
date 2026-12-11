@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { classify, dayNumber, findPlans, isoDate, makeCalendar, shanghaiToday, sharedPlan } from '../../../docs/tools/china-holiday-planner/core.mjs';
+import { classify, dayNumber, findPlans, isoDate, makeCalendar, shanghaiToday, sharedPlan } from '../../../public/tools/china-holiday-planner/core.mjs';
 
-const snapshot = JSON.parse(readFileSync(new URL('../../../docs/_data/china_holiday_planner.json', import.meta.url)));
+const snapshot = JSON.parse(readFileSync(new URL('../../../src/data/site/china_holiday_planner.json', import.meta.url)));
 const calendar = makeCalendar(snapshot.years);
 const match = (plans, name) => plans.find((plan) => plan.name_en === name);
 

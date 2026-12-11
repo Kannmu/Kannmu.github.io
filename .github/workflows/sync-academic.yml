@@ -17,7 +17,7 @@ on:
 
 permissions:
   contents: write
-  pages: write
+  actions: write
 
 concurrency:
   group: sync-academic
@@ -45,14 +45,14 @@ jobs:
 
       - name: Commit changes if the record moved
         run: |
-          if git diff --quiet -- docs/_data/publications.yml docs/_data/metrics.yml; then
+          if git diff --quiet -- src/data/site/publications.yml src/data/site/metrics.yml; then
             echo "No changes — the record is already up to date."
             exit 0
           fi
 
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/_data/publications.yml docs/_data/metrics.yml
+          git add src/data/site/publications.yml src/data/site/metrics.yml
           git commit -m "chore(data): sync publications from ORCID + Crossref
 
           Automated refresh of citation counts and newly indexed works.
@@ -66,4 +66,4 @@ jobs:
         if: steps.record.outputs.changed == 'true' && github.ref_name == github.event.repository.default_branch
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+        run: gh workflow run site-discovery.yml --ref "${{ github.event.repository.default_branch }}"

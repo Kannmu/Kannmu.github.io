@@ -2,11 +2,11 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { cities } from '../../../docs/tools/china-photo-light/cities.mjs';
-import { ALTITUDE, chinaToday, isCivilDate, MAX_DATE, MIN_DATE, OFFSET, OFFSET_MINUTES, photoDay, ZONE } from '../../../docs/tools/china-photo-light/light.mjs';
+import { cities } from '../../../public/tools/china-photo-light/cities.mjs';
+import { ALTITUDE, chinaToday, isCivilDate, MAX_DATE, MIN_DATE, OFFSET, OFFSET_MINUTES, photoDay, ZONE } from '../../../public/tools/china-photo-light/light.mjs';
 
-const snapshotFile = new URL('../../../docs/_data/china_photo_light.json', import.meta.url);
-const vendorDir = new URL('../../../docs/tools/china-photo-light/vendor/', import.meta.url);
+const snapshotFile = new URL('../../../src/data/site/china_photo_light.json', import.meta.url);
+const vendorDir = new URL('../../../public/tools/china-photo-light/vendor/', import.meta.url);
 const MAX_SNAPSHOT_BYTES = 300_000;
 const SUN_CALC_COMMIT = '6bc2757074c1e5eaa2389aa2ab36806f04c6d2a0';
 const SHA256 = {

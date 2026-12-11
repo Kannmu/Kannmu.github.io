@@ -1,0 +1,16 @@
+---
+import English from '../components/gym/English.astro';
+import Chinese from '../components/gym/Chinese.astro';
+import Runner from '../components/gym/Runner.astro';
+import importMap from '../render/module-fingerprints.js';
+import renderAds from '../render/ads.js';
+import assets from '../render/tool-shell-assets.js';
+import siteChrome from '../render/site-chrome-assets.js';
+import header from '../render/header.js';
+const { page, site } = Astro.props;
+const fingerprint = site.asset_versions[`${page.gym_id.replaceAll('-', '_')}_runtime`];
+const files = site.static_files.map(asset => asset.path).filter(path => path.startsWith(`/gyms/${page.gym_id}/`) && /\.m?js$/.test(path));
+const modules = importMap({}, {files:['/js/browser-utils.mjs', ...files], fingerprint});
+const Document = page.url.endsWith('/runner.html') ? Runner : page.lang === 'zh-CN' ? Chinese : English;
+---
+<Document {modules} {page} {site} stylesheet={`style.css?v=${fingerprint}`} ads={page.no_ads ? '' : renderAds({page,site})} />
