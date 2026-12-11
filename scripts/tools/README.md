@@ -17,14 +17,14 @@
 - 用原生 `<button>` 执行动作、用 `<a>` 导航；表单控件需要可访问名称。用静态语义 HTML 表达页面主题、说明和跳转，不把导航或页面标题留给 JS 挂载。
 - 工具按需加载自身代码。呈现表格时，`<tbody>` 只包含真实数据行，筛选或空状态在表格外反馈。宽表可用 [`.kt-table-scroll`](../../public/tools/shared/tool.css) 包裹，容器设 `tabindex="0"`、`role="region"` 和可访问名称。列宽不足时设置 `--kt-table-min`，表头使用合适的 `scope`。
 
-## 目录封面（必需）
+## 目录图例（必需）
 
-每个公开工具都必须在 Tools 目录中展示真实内容截图；与 Tools 共列的游戏会复用此封面。AI Agent 新建或维护工具时必须在同一任务生成或更新封面，不能只交页面代码。
+每个公开工具都必须在 Tools 目录中使用共享矢量图例。卡片仅展示图例和当前语言的一行标题，不放真实运行截图、简介、示例/API 标签、说明句或第二语言标题。
 
-- 输出到 `public/img/catalog/tools/<id>.webp`，尺寸为 960 × 540，16:9，WebP 不超过 110 KiB。使用真实页面的主要工作区、实际结果或经验证的本地数据；先填充能展示真实功能的示例状态。不要使用站点导航、页脚、空白导入页、启动页、假造数据或付费 API 结果。
-- 将 `src/data/site/directory_covers.json` 的 `tools.<id>` 补齐 `en` 与 `zh` alt 文本，准确描述截图可见内容。
-- 卡片由共享的 `src/components/CatalogCard.astro` 与 `tools/shared/directory.css` 输出，工具不得另写目录卡片样式。封面按宽度保留 16:9、不拉伸并声明原始尺寸；只有首屏第一张使用高优先级，其他图片使用原生懒加载。
-- 图片制作与发布检查见[目录封面规范](../../.agents/guides/design-and-content.md#目录封面与卡片)。发布前运行 `python -B scripts/site/catalog/check-covers.py`、目录浏览器测试与站点构建检查。
+- 在 `src/data/site/directory_illustrations.json` 为 `tools.<id>` 登记一个与工具核心功能相符的已有 motif。
+- 只有现有 motif 无法表达功能时，才扩展 `src/lib/directory-illustrations.mjs` 的 SVG motif，并复用站点画布、线条、主题中性色及单一信号色；不使用截图、外链、假数字或装饰性文字。
+- 卡片只由共享 `CatalogCard.astro`、`CatalogIllustration.astro` 和 `public/css/catalog-directory.css` 呈现；工具不得另写封面、卡片或图例样式。
+- 发布前运行 `python -B scripts/site/catalog/check-illustrations.py`、目录浏览器测试与站点构建检查。
 
 ## 共用能力入口
 
@@ -46,13 +46,13 @@
 
 [JSON 请求](../../public/js/fetch-json.mjs)默认限制响应及读取响应体共 8 秒；迁移已有无应用层时限的快照时可显式传 `timeout: null`，保留原请求缓存策略和失败回退。响应大小限制、数据校验和重试不由此 helper 管理。
 
-公共模块只承载多个页面需要的稳定契约。将通用交互和 CSS 归入 `public/tools/shared/`，通过参数传入页面文案、数据格式或允许保留的 URL 状态。修改共用模块时保留调用方兼容性并补相应校验，离线工具要核对预缓存和断网重载。
+公共模块只承载多个页面需要的稳定契约。将站点级通用交互和 CSS 放入适当的共享模块，不要将 Game 玩法、Game 清单或 Game 页面实现登记为 Tool；按 `src/data/site/directory_illustrations.json` 维护各目录自己的图例。修改共用模块时保留调用方兼容性并补相应校验，离线工具要核对预缓存和断网重载。
 
 ## 目录与更新时间
 
 - 在[工具清单](../../src/data/site/tools.json)维护 `group` 和 `subgroup`（使用所属分类 ID），`category` 是卡片用途标签。`unlisted` 中的工具不填 `group`，保留独立页面、旧入口与站点地图收录。公开工具按首次收录顺序记录，重发不改变首次收录顺序。
 - 首次收录时，按路径暂存工具产物，运行 `node scripts/tools/directory-dates.mjs --staged-at <本次发布的整秒UTC时间>` 并一并暂存日期。更新时间从已提交的发布页面、各语言版本、专属数据和模板自动生成，非惯例命名的专属文件用 `update_paths` 补充。站点公开的 `updated_at` 须有有效 UTC 时间。仅修改维护 README 不计入工具更新时间。
-- 在清单 `machine` 中登记英文 `summary`、本地 `context`（`llms.txt`）；公开数据另加 `data`，体积超过约 100 KB 或超过 200 条记录时另加 `overview`（`summary.json`）。[公开数据契约表](../../src/data/site/tool_query.json)和[查询模板](../../src/render/tool-query-context.js)负责说明版本、UTC 日期、记录数、来源、许可、参数和未知值。目录、页面与[站点发现入口](../../src/render/pages/llms.js)共用登记数据。对原本已经发布的静态来源，更新后运行 `node scripts/site/discovery/tool-static-overviews.mjs --write` 并校验摘要；定期刷新的 Astro 摘要直接读取快照，无需单独重跑。
+- 在清单 `machine` 中登记英文 `summary`、本地 `context`（`llms.txt`）；公开数据另加 `data`，体积超过约 100 KB 或超过 200 条记录时另加 `overview`（`summary.json`）。[公开数据契约表](../../src/data/site/tool_query.json)和[查询模板](../../src/render/tool-query-context.js)负责说明版本、UTC 日期、记录数、来源、许可、参数和未知值。目录、页面与[站点发现入口](../../src/render/pages/llms.js)共用登记数据。对原本已经发布的静态来源，更新后运行 `node scripts/site/discovery/catalog-static-overviews.mjs --write` 并校验摘要；定期刷新的 Astro 摘要直接读取快照，无需单独重跑。
 - 只有可独立执行的纯查询或计算才用 [WebMCP 共享注册器](../../public/tools/shared/webmcp.mjs)暴露。输入、输出声明 `schema(properties, required)`；结果分页并投影到必要字段。让界面调用同一业务函数，不把本地文件、密钥、下载或付费请求接进自动执行链。检查 API 不存在时界面正常、取消信号能撤销注册，最后运行 `node --test scripts/site/discovery/site-webmcp.test.mjs scripts/site/discovery/data-webmcp.test.mjs`。
 
 ## 构建与维护

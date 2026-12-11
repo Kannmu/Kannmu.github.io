@@ -1,7 +1,7 @@
 import renderStaticToolsAppHeadHtml from '../app-head.js';
 import renderStaticToolsImageStudioHeaderHtml from '../image-studio-header.js';
 import renderStaticToolsImageStudioHtml from '../image-studio.js';
-import renderToolHeaderHtml from '../../tool-header.js';
+import renderHeaderHtml from '../../header.js';
 import renderToolNoScriptHtml from '../../tool-no-script.js';
 import { escapeHtml } from '../../../lib/format.js';
 export default function renderStaticToolsShellsImageStudioHtml({ app_en, app_zh, page, site } = {}) {
@@ -26,18 +26,7 @@ export default function renderStaticToolsShellsImageStudioHtml({ app_en, app_zh,
     <link rel="stylesheet" href="${String(app_en ?? '') + 'readability.css'}">
   </head>
   <body>
-    ${renderToolHeaderHtml(
-      {
-        page,
-        site,
-      },
-      {
-        lang: page.lang,
-        en_url: app_en,
-        zh_url: app_zh,
-        minimal: true,
-      },
-    )}
+    ${renderHeaderHtml({ document_lang: page.lang, page, site }, { main_id: 'app' })}
     ${renderStaticToolsImageStudioHeaderHtml({
       page,
       site,

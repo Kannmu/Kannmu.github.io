@@ -44,7 +44,7 @@ export class CastleDebugHud {
     if (this.copySetup) return;
     this.copyPending = true;
     // Load in the background when Debug opens, never from the activation handler.
-    this.copySetup = import('../../tools/shared/copy-feedback.mjs').then(({ createCopyFeedback }) => {
+    this.copySetup = import('../shared/game-runtime.mjs').then(({ createCopyFeedback }) => {
       this.copyFeedback = createCopyFeedback({
         status: this.status, field: this.report, reveal: this.report.parentElement,
         copied: this.words.status.copied, manual: this.words.status.copyFallback,

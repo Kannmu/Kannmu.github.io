@@ -1,5 +1,4 @@
-import renderLocaleSwitchHtml from './locale-switch.js';
-import renderUiIconHtml from './ui-icon.js';
+import renderUiIconHtml from './game-icon.js';
 import { entriesOf, escapeHtml } from '../lib/format.js';
 export default function renderStrataCourtsHtml({ page, site } = {}) {
   let chip_label, game, games_path, guide_path, sections, t;
@@ -20,33 +19,6 @@ export default function renderStrataCourtsHtml({ page, site } = {}) {
   <canvas id="city" tabindex="-1" aria-label="${escapeHtml(t?.canvas)}">${escapeHtml(t?.canvas)}</canvas>
 
   <div id="start-screen" class="title-screen">
-    <nav class="site-links" aria-label="${escapeHtml(t?.title)}">
-      <a class="action glass" href="${games_path ?? ''}">${renderUiIconHtml(
-        {
-          site,
-        },
-        {
-          name: 'arrow-left',
-        },
-      )}${escapeHtml(t?.games)}</a>
-      <a class="action glass" href="${guide_path ?? ''}" data-guide-link>${renderUiIconHtml(
-        {
-          site,
-        },
-        {
-          name: 'book-open',
-        },
-      )}${escapeHtml(t?.controls)}</a>
-      ${renderLocaleSwitchHtml(
-        {
-          page,
-          site,
-        },
-        {
-          class: 'action glass locale',
-        },
-      )}
-    </nav>
     <div class="title-panel">
       <h1 id="game-name" class="brand">${escapeHtml(t?.title)}</h1>
       <div class="start-actions">
@@ -155,15 +127,6 @@ export default function renderStrataCourtsHtml({ page, site } = {}) {
           name: 'arrow-left',
         },
       )}${escapeHtml(t?.games)}</a>
-      ${renderLocaleSwitchHtml(
-        {
-          page,
-          site,
-        },
-        {
-          class: 'action glass locale',
-        },
-      )}
     </div>
         <details id="seed-options" class="seed-options">
           <summary class="action glass">${escapeHtml(t?.seedOptions)}${renderUiIconHtml(

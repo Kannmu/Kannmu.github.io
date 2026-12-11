@@ -1,44 +1,44 @@
 text-file-merger:
   purpose: Text file merging
-  description: Arrange and preview text, Word, code and JSON files, then export one Markdown, TXT, DOCX, JSON or JSONL file.
+  description: Arrange and preview text, Word, code and JSON files, then export one
+    Markdown, TXT, DOCX, JSON or JSONL file.
   access: Runs in your browser
   zh:
     name: 文本文件合并器
-undercover-pair-lab:
-  purpose: Word game and deck builder
-  description: Pass one device to play Undercover, or build word-pair decks and export them as JSON or CSV.
-  access: Runs in your browser
-  zh:
-    name: 谁是卧底词对工坊
-    purpose: 词语游戏与词包生成
 livecrop:
   purpose: Automatic photo composition
-  description: Compare the top results that the model selects from crops, rotations, and changes in perspective.
+  description: Compare the top results that the model selects from crops, rotations,
+    and changes in perspective.
   access: Runs in your browser
   zh:
     name: LiveCrop Lite 照片自动构图
 calcflow:
   purpose: Linked calculator
-  description: Link calculations so changing one number updates the results that use it.
+  description: Link calculations so changing one number updates the results that use
+    it.
   access: Runs in your browser
   example: Split a bill for 8 people, then try 12 to see how much each person pays.
 pholo:
   purpose: Photo layout
-  description: Arrange photos on one canvas without cropping, stretching or uploading them.
+  description: Arrange photos on one canvas without cropping, stretching or uploading
+    them.
   access: Runs in your browser
   example: Compare portrait and landscape layouts with the same photos.
 image-studio:
   purpose: AI image editing
   description: Describe an image to make, or select part of a photo to change.
   access: API key required
-  example: Mask one object and describe its replacement before sending the request to your chosen provider.
+  example: Mask one object and describe its replacement before sending the request
+    to your chosen provider.
 genplant:
   purpose: 3D plant builder
-  description: Grow a 3D plant and change its shape. Reuse the same seed number to grow it again.
+  description: Grow a 3D plant and change its shape. Reuse the same seed number to
+    grow it again.
   access: Runs in your browser
 web-slop-index:
   purpose: Language trend monitor
-  description: Track AI-associated wording in Hacker News comments and arXiv abstracts from 2022 onward.
+  description: Track AI-associated wording in Hacker News comments and arXiv abstracts
+    from 2022 onward.
   access: No account required
   zh:
     name: 互联网 AI 含水量指数
@@ -49,7 +49,8 @@ zenmux-balance:
   access: API key required
 ai-prices:
   purpose: Subscription price comparison
-  description: Compare verified Gemini, Claude, and ChatGPT subscription prices by country, platform, and billing period.
+  description: Compare verified Gemini, Claude, and ChatGPT subscription prices by
+    country, platform, and billing period.
   access: No sign-in required
   zh:
     name: 全球 AI 订阅价格对比
@@ -58,7 +59,8 @@ ai-prices:
     access: 无需登录
 deepseek-prices:
   purpose: API and subscription pricing
-  description: Find the lowest API rate for your token usage and compare monthly plans for DeepSeek V4.1 Flash 1017.
+  description: Find the lowest API rate for your token usage and compare monthly plans
+    for DeepSeek V4.1 Flash 1017.
   access: No sign-in required
   zh:
     name: DeepSeek V4.1 Flash 1017 比价
@@ -71,13 +73,15 @@ ai-model-scout:
     name: AI 模型选型榜
 ai-oss:
   purpose: Open-source adoption leaderboard
-  description: Compare GitHub stars, weekly PyPI and npm downloads, and issue closure for open-source Agent, RAG and MCP projects.
+  description: Compare GitHub stars, weekly PyPI and npm downloads, and issue closure
+    for open-source Agent, RAG and MCP projects.
   access: No account required
   zh:
     name: AI 开源项目脱水榜
 ai-policy-diff:
   purpose: Policy and prompt change tracker
-  description: Compare dated changes to AI privacy policies, terms, API deprecations, and officially published system prompts.
+  description: Compare dated changes to AI privacy policies, terms, API deprecations,
+    and officially published system prompts.
   access: No account required
   zh:
     name: AI 条款与系统提示词追踪器
@@ -85,7 +89,8 @@ ai-policy-diff:
 model-license-trail:
   name: Model License Trail
   purpose: Model licenses
-  description: See which model another model starts from, what its license allows, and whether you need approval to download it.
+  description: See which model another model starts from, what its license allows,
+    and whether you need approval to download it.
   access: No account required
   zh:
     name: 模型许可溯源
@@ -95,7 +100,8 @@ model-license-trail:
 gguf-size-planner:
   name: GGUF Size Planner
   purpose: Model download sizes
-  description: See the total download size and number of files for each GGUF model version.
+  description: See the total download size and number of files for each GGUF model
+    version.
   access: No account required
   zh:
     name: GGUF 下载体积规划
@@ -105,7 +111,8 @@ gguf-size-planner:
 browser-onnx-payload:
   name: Browser ONNX Payload
   purpose: Browser download sizes
-  description: Compare download sizes for browser ONNX model files, external weights and configuration files.
+  description: Compare download sizes for browser ONNX model files, external weights
+    and configuration files.
   access: No account required
   zh:
     name: 浏览器 ONNX 下载体积
@@ -125,7 +132,8 @@ ai-modality-map:
 ai-status-recovery:
   name: AI Incident Recovery
   purpose: Service incidents
-  description: Compare the time from creation to reported resolution and see affected components for recent AI service incidents.
+  description: Compare the time from creation to reported resolution and see affected
+    components for recent AI service incidents.
   access: No account required
   zh:
     name: AI 服务事件恢复
@@ -135,7 +143,8 @@ ai-status-recovery:
 ai-sdk-release-gap:
   name: AI SDK Release Gap
   purpose: SDK release tracking
-  description: Compare the latest stable JavaScript and Python SDK release dates and the gaps in days by provider.
+  description: Compare the latest stable JavaScript and Python SDK release dates and
+    the gaps in days by provider.
   access: No account required
   zh:
     name: AI SDK 双端发布差
@@ -145,7 +154,8 @@ ai-sdk-release-gap:
 ai-wheel-coverage:
   name: AI Python Wheel Coverage
   purpose: Package platform coverage
-  description: See if the latest AI packages have ready-to-install files for your system and Python version.
+  description: See if the latest AI packages have ready-to-install files for your
+    system and Python version.
   access: No account required
   zh:
     name: AI Python Wheel 平台覆盖
@@ -155,7 +165,8 @@ ai-wheel-coverage:
 evaluation-dataset-audit:
   name: Evaluation Dataset Audit
   purpose: Dataset details
-  description: See who can download a dataset, what its license allows, and how many examples are in each part.
+  description: See who can download a dataset, what its license allows, and how many
+    examples are in each part.
   access: No account required
   zh:
     name: 评测数据集核查
@@ -165,7 +176,8 @@ evaluation-dataset-audit:
 ai-review-visibility:
   name: AI Conference Link Coverage
   purpose: Proceedings links
-  description: See which publication domains and DOI links DBLP indexes for selected AI conference proceedings.
+  description: See which publication domains and DOI links DBLP indexes for selected
+    AI conference proceedings.
   access: No account required
   zh:
     name: AI 会议链接覆盖
@@ -175,7 +187,8 @@ ai-review-visibility:
 ai-doi-metadata:
   name: AI DOI Metadata Coverage
   purpose: Journal metadata
-  description: See how often AI journals list author IDs, organization IDs, licenses and references in Crossref.
+  description: See how often AI journals list author IDs, organization IDs, licenses
+    and references in Crossref.
   access: No account required
   zh:
     name: AI 期刊 DOI 元数据覆盖
@@ -185,22 +198,19 @@ ai-doi-metadata:
 camera-prices:
   name: Used Camera Prices
   purpose: Price history
-  description: Check historical Xianyu asking prices and US eBay sale prices by camera model, without mixing the two markets.
+  description: Check historical Xianyu asking prices and US eBay sale prices by camera
+    model, without mixing the two markets.
   access: No account required
   zh:
     name: 二手相机价格走势
     purpose: 历史价格
     description: 按型号查看闲鱼挂价和美国 eBay 成交价。两个市场分开统计。
     access: 无需账号
-t-sim:
-  name: T-Sim Market Replay
-  purpose: Trading practice
-  description: Replay historical minute-by-minute prices for Chinese stocks and ETFs to review simulated trades.
-  access: Runs in your browser
 china-holiday-planner:
   name: China Holiday & Leave Planner
   purpose: Long weekend planning
-  description: Find longer breaks by adding leave days to China's official holidays. See which weekends are make-up workdays.
+  description: Find longer breaks by adding leave days to China's official holidays.
+    See which weekends are make-up workdays.
   access: No account required
   zh:
     name: 中国节假日请假规划
@@ -210,7 +220,8 @@ china-holiday-planner:
 china-trip-weather:
   name: China Travel Weather by Month
   purpose: Best month to visit
-  description: Compare daytime highs, overnight lows and rainy days by city and month using ten years of historical weather data.
+  description: Compare daytime highs, overnight lows and rainy days by city and month
+    using ten years of historical weather data.
   access: No account required
   zh:
     name: 中国旅行天气对比
@@ -220,7 +231,8 @@ china-trip-weather:
 china-photo-light:
   name: China Golden Hour Planner
   purpose: Sunrise and sunset photography
-  description: See sunrise, sunset, golden hour and blue hour times at a selected city and date.
+  description: See sunrise, sunset, golden hour and blue hour times at a selected
+    city and date.
   access: No account required
   zh:
     name: 中国城市摄影光线
@@ -230,7 +242,8 @@ china-photo-light:
 rmb-trip-fx:
   name: China Trip Currency Converter
   purpose: Trip budget conversion
-  description: Convert a trip budget between yuan and common travel currencies, then compare exchange-rate ranges over time.
+  description: Convert a trip budget between yuan and common travel currencies, then
+    compare exchange-rate ranges over time.
   access: No account required
   zh:
     name: 人民币旅行预算换算
@@ -240,7 +253,8 @@ rmb-trip-fx:
 met-chinese-art:
   name: Chinese Art at The Met
   purpose: Museum collection explorer
-  description: Browse public-domain Chinese objects at The Met by period and material, with museum accession numbers and source links.
+  description: Browse public-domain Chinese objects at The Met by period and material,
+    with museum accession numbers and source links.
   access: No account required
   zh:
     name: 大都会博物馆中国器物
@@ -249,7 +263,8 @@ met-chinese-art:
     access: 无需账号
 oa-journal-finder:
   purpose: Open-access journal search
-  description: Find DOAJ-indexed journals by name, ISSN or subject and check who publishes them, where and whether they charge an article processing fee.
+  description: Find DOAJ-indexed journals by name, ISSN or subject and check who publishes
+    them, where and whether they charge an article processing fee.
   access: No account required
   zh:
     name: 开放获取期刊查找
@@ -258,7 +273,8 @@ oa-journal-finder:
     access: 无需账号
 journal-apc-compare:
   purpose: Article processing charges
-  description: Compare article processing charges for DOAJ-indexed journals and find journals that charge no APC.
+  description: Compare article processing charges for DOAJ-indexed journals and find
+    journals that charge no APC.
   access: No account required
   zh:
     name: 期刊发表费比较
@@ -267,7 +283,8 @@ journal-apc-compare:
     access: 无需账号
 conference-proceedings:
   purpose: Conference proceedings search
-  description: Find proceedings from selected computer science conferences by series, year or field. Open the DBLP table of contents or a sample paper.
+  description: Find proceedings from selected computer science conferences by series,
+    year or field. Open the DBLP table of contents or a sample paper.
   access: No account required
   zh:
     name: 学术会议论文集查找
@@ -276,7 +293,8 @@ conference-proceedings:
     access: 无需账号
 journal-output-trends:
   purpose: Journal output over time
-  description: Compare annual counts of journal article DOI records registered with Crossref for selected journals.
+  description: Compare annual counts of journal article DOI records registered with
+    Crossref for selected journals.
   access: No account required
   zh:
     name: 期刊发文趋势
@@ -285,7 +303,8 @@ journal-output-trends:
     access: 无需账号
 paper-status-lookup:
   purpose: Retraction and correction search
-  description: Search Retraction Watch records by DOI, PMID or title for retractions and other publication notices.
+  description: Search Retraction Watch records by DOI, PMID or title for retractions
+    and other publication notices.
   access: No account required
   zh:
     name: 论文撤稿与更正查询
@@ -295,7 +314,8 @@ paper-status-lookup:
 seu-charging:
   name: SEU E-bike Charging
   purpose: Campus charging availability
-  description: Check available, occupied and faulty e-bike charging sockets at Jiulonghu, Sipailou and Dingjiaqiao.
+  description: Check available, occupied and faulty e-bike charging sockets at Jiulonghu,
+    Sipailou and Dingjiaqiao.
   access: No account required
   zh:
     name: 东南大学电瓶车充电查询
@@ -304,14 +324,16 @@ seu-charging:
     access: 无需账号
 reading-friction:
   purpose: English readability for AI writing
-  description: Find hard-to-read passages in AI-generated English and copy a prompt for targeted revisions.
+  description: Find hard-to-read passages in AI-generated English and copy a prompt
+    for targeted revisions.
   access: Runs in your browser
   zh:
     name: 英文难读片段检查器
     purpose: 英文写作可读性
 flight-planner:
   purpose: Airport and fare comparison
-  description: Search by city or airport code, or pick a point on the airport map. Compare nearby airports and save fares you find.
+  description: Search by city or airport code, or pick a point on the airport map.
+    Compare nearby airports and save fares you find.
   access: No API key or account
   zh:
     name: 全球机票规划器
@@ -320,7 +342,8 @@ flight-planner:
     access: 无需密钥或账号
 spatial-soundfield:
   purpose: Spatial focus audio
-  description: Drag rain, noise and soft instruments around your headphones. Save the mix or set a focus timer.
+  description: Drag rain, noise and soft instruments around your headphones. Save
+    the mix or set a focus timer.
   access: Runs in your browser
   zh:
     name: 空间声场专注合成器

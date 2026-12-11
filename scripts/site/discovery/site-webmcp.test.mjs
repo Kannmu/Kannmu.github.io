@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { installWebMCP } from '../../../public/js/site-webmcp.js';
-import { pageOf, registerWebMCP, schema } from '../../../public/tools/shared/webmcp.mjs';
+import { pageOf, registerWebMCP, schema } from '../../../public/js/webmcp.mjs';
 
 const base = 'https://preview.example/site/';
 const canonical = 'https://kannmu.com';

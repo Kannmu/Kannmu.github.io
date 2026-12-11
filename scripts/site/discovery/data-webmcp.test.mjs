@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { publicSnapshot, snapshotQuery, text } from '../../../public/tools/shared/data-query.mjs';
+import { publicSnapshot, snapshotQuery, text } from '../../../public/js/data-query.mjs';
 import { buildFacetOptions, filterRows, registerRadarQuery, sortRows } from '../../../public/tools/shared/ai-radar.mjs';
 
 function context() {

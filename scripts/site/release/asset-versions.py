@@ -13,7 +13,8 @@ CASTLE = DOCS / 'games/infinite-castle'
 CASTLE_ENTRY = CASTLE / 'app.js'
 GAME_INPUT = DOCS / 'games/shared/navigation.js'
 GAME_CAPTURE = 'games/shared/frame-capture.mjs'
-CSV_EXPORT = 'tools/shared/csv-export.mjs'
+CSV_EXPORT = 'js/csv-export.mjs'
+TOOL_CSV_EXPORT = 'tools/shared/csv-export.mjs'
 FETCH_JSON = 'js/fetch-json.mjs'
 CIVIL_DATE = 'tools/shared/civil-date.mjs'
 ASSETS = {
@@ -25,7 +26,8 @@ ASSETS = {
     'site_js': 'js/site.js',
     'site_chrome_js': 'js/site-chrome.js',
     'site_search_js': 'js/site-search.js',
-    'site_sound_js': ('js/site-sound.mjs', 'tools/shared/ui-sound.mjs', 'tools/shared/tactile-voices.mjs'),
+    'site_prefetch_js': 'js/site-prefetch.js',
+    'site_sound_js': ('js/site-sound.mjs', 'js/ui-sound.mjs', 'js/tactile-voices.mjs'),
     'site_webmcp_js': 'js/site-webmcp.js',
     'fetch_json_js': FETCH_JSON,
     'site_locale_js': 'js/site-locale.js',
@@ -34,39 +36,46 @@ ASSETS = {
     'space_pages_css': 'assets/space/css/pages.css',
     'portfolio_viewer_css': 'assets/space/css/portfolio-viewer.css',
     'portfolio_gallery_js': (
-        'js/site-portfolio.mjs', FETCH_JSON, 'tools/shared/copy-feedback.mjs', 'tools/shared/runtime.js'),
+        'js/site-portfolio.mjs', FETCH_JSON, 'js/copy-feedback.mjs', 'js/browser-utils.mjs'),
     'prose_css': 'assets/space/css/prose.css',
     'reading_css': 'css/reading.css',
     'tool_css': 'tools/shared/tool.css',
     'tool_header_css': 'tools/shared/tool-header.css',
     'tool_boot_js': 'tools/shared/boot.js',
+    'game_app_boot_js': ('games/shared/game-app-boot.mjs', 'games/shared/game-runtime.mjs',
+                         'games/shared/game-storage.mjs', 'js/browser-utils.mjs', 'js/copy-feedback.mjs'),
+    'game_icons': 'games/shared/game-icons.svg',
+    'game_guide_css': 'games/shared/game-guide.css',
+    'game_shell_css': 'games/shared/game-shell.css',
     'ai_prices_css': 'tools/ai-prices/style.css',
     'ai_prices_js': ('tools/ai-prices/app.js', CSV_EXPORT),
     'ai_model_scout_js': ('tools/ai-model-scout/scout.mjs', 'tools/ai-model-scout/ranking.mjs', CSV_EXPORT, FETCH_JSON),
     'ai_oss_js': ('tools/ai-oss/reality.js', 'tools/ai-oss/metrics.js', CSV_EXPORT, FETCH_JSON),
-    'undercover_pair_lab_js': ('tools/undercover-pair-lab/app.mjs', 'tools/undercover-pair-lab/engine.mjs', CSV_EXPORT, FETCH_JSON),
+    'undercover_pair_lab_js': ('games/undercover-pair-lab/app.mjs', 'games/undercover-pair-lab/engine.mjs',
+                               'games/shared/data-query.mjs', 'games/shared/csv-export.mjs', 'games/shared/game-runtime.mjs',
+                               'js/data-query.mjs', 'js/webmcp.mjs', CSV_EXPORT, 'js/browser-utils.mjs', 'js/copy-feedback.mjs', FETCH_JSON),
     'conference_proceedings_js': ('tools/conference-proceedings/app.mjs', FETCH_JSON),
     'journal_output_trends_js': ('tools/journal-output-trends/app.mjs', FETCH_JSON),
     'web_slop_index_js': ('tools/web-slop-index/index.mjs', FETCH_JSON),
     'seu_charging_js': ('tools/seu-charging/app.mjs', 'tools/shared/copy-feedback.mjs'),
     'china_holiday_planner_js': ('tools/china-holiday-planner/app.mjs', 'tools/china-holiday-planner/core.mjs', CIVIL_DATE),
     'china_photo_light_js': ('tools/china-photo-light/app.mjs', 'tools/china-photo-light/light.mjs', CIVIL_DATE),
-    'kannmu_world_shell_css': 'tools/kannmu-world/shell.css',
+    'kannmu_world_shell_css': 'games/kannmu-world/shell.css',
     'kannmu_culling_css': 'tools/kannmu-culling/style.css',
     'kannmu_culling_js': (
         'tools/kannmu-culling/app.mjs', 'tools/kannmu-culling/rank.mjs', 'tools/shared/marquee-selection.mjs',
-        CSV_EXPORT, 'tools/shared/file-intake.mjs', 'tools/shared/sha256.mjs'),
+        TOOL_CSV_EXPORT, 'tools/shared/file-intake.mjs', 'tools/shared/sha256.mjs'),
     'livecrop_js': ('tools/livecrop/app.mjs', 'tools/shared/file-intake.mjs', 'tools/shared/sha256.mjs'),
     'camera_prices_css': 'tools/camera-prices/style.css',
-    'camera_prices_js': ('tools/camera-prices/app.js', 'tools/shared/copy-feedback.mjs', CSV_EXPORT, FETCH_JSON),
+    'camera_prices_js': ('tools/camera-prices/app.js', 'tools/shared/copy-feedback.mjs', TOOL_CSV_EXPORT, FETCH_JSON),
     'reading_friction_css': 'tools/reading-friction/style.css',
     'reading_friction_js': ('tools/reading-friction/app.mjs', 'tools/shared/copy-feedback.mjs'),
     'journal_research_runtime': (
         'tools/oa-journal-finder/app.mjs', 'tools/journal-apc-compare/app.mjs',
         'tools/shared/journal-identity.mjs', 'tools/shared/research-pager.mjs'),
-    'tool_directory_css': 'tools/shared/directory.css',
-    'tool_directory_js': (
-        'tools/shared/directory.js', 'tools/shared/directory-search.mjs', 'tools/shared/directory-favorites.mjs'),
+    'catalog_directory_css': 'css/catalog-directory.css',
+    'catalog_directory_js': (
+        'js/catalog-directory.mjs', 'js/catalog-search.mjs', 'js/catalog-favorites.mjs'),
     'article_archive_css': 'css/article-archive.css',
     'article_archive_js': 'js/article-archive.mjs',
     'article_reader_js': 'js/article-reader.js',
@@ -74,7 +83,7 @@ ASSETS = {
     # The import map, localized DOM and stylesheet must switch together on a deploy.
     'wfc_spatial_runtime': (
         '../src/layouts/Gym.astro', '../src/render/module-fingerprints.js', '../src/components/gym/English.astro', '../src/components/gym/Chinese.astro', '../src/components/gym/Runner.astro',
-        'tools/shared/runtime.js',
+        'js/browser-utils.mjs',
         *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'gyms/wfc-spatial').rglob('*'), key=lambda p: p.as_posix())
           if p.suffix in {'.js', '.mjs', '.html', '.css'} and p.is_file()),
     ),
@@ -86,7 +95,7 @@ ASSETS = {
         CASTLE_ENTRY.relative_to(DOCS).as_posix(),
         GAME_INPUT.relative_to(DOCS).as_posix(),
         GAME_CAPTURE,
-        'games/shared/world-hash.mjs', 'tools/shared/copy-feedback.mjs',
+        'games/shared/world-hash.mjs', 'games/shared/game-runtime.mjs', 'js/copy-feedback.mjs', 'js/browser-utils.mjs',
         '../src/layouts/Game.astro', '../src/render/module-fingerprints.js',
         *(p.relative_to(DOCS).as_posix() for p in
           sorted(CASTLE.rglob('*'), key=lambda p: p.as_posix())

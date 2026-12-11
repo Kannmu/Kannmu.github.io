@@ -145,17 +145,81 @@ function applyLanguage(code) {
     if (t.shell[item.dataset.ktCopy]) item.textContent = t.shell[item.dataset.ktCopy];
   }
   for (const item of document.querySelectorAll('[data-kt-label]')) item.setAttribute('aria-label', t.shell[item.dataset.ktLabel]);
-  document.querySelector('[data-kt-native]').textContent = t.native;
   const isChinese = lang === 'zh-CN';
   const siteHome = new URL(isChinese ? '../../zh/' : '../../', routes.get('en'));
   const toolHome = new URL('tools/', siteHome);
-  document.querySelector('.kt-nav-link').href = toolHome.href;
-  document.querySelector('[data-kt-data-link]').href = new URL('datasets/', toolHome);
-  const brand = document.querySelector('.kt-brand');
-  brand.href = siteHome.href;
-  brand.querySelector('[data-kt-brand-label]').textContent = isChinese ? '涵无' : 'Kannmu';
-  brand.closest('nav').setAttribute('aria-label', isChinese ? '工具导航' : 'Tool navigation');
-  document.querySelector('[data-kt-privacy-link]').href = new URL('privacy/', siteHome);
+  const brand = document.querySelector('.site-header .brand');
+  if (brand) {
+    brand.href = siteHome.href;
+    brand.setAttribute('aria-label', isChinese ? '涵无' : 'Kannmu');
+    const brandName = brand.querySelector('.brand__name');
+    if (brandName) brandName.textContent = isChinese ? '涵无' : 'Kannmu';
+  }
+  const nav = document.querySelector('#siteNav');
+  if (nav) {
+    const labels = isChinese
+      ? ['首页', '关于', '文章', '工具', '游戏', '训练场', '摄影']
+      : ['Home', 'About', 'Articles', 'Tools', 'Games', 'Gyms', 'Photography'];
+    const destinations = ['/', '/about/', '/archive/', '/tools/', '/games/', '/gyms/', '/portfolio/'];
+    nav.setAttribute('aria-label', isChinese ? '主导航' : 'Primary navigation');
+    [...nav.querySelectorAll('a')].slice(0, destinations.length).forEach((link, index) => {
+      const destination = destinations[index];
+      link.href = new URL(`${isChinese ? '/zh' : ''}${destination}`, location.origin).href;
+      link.title = labels[index];
+      const label = link.querySelector('span');
+      if (label) label.textContent = labels[index];
+      if (destination === '/tools/') link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+  }
+  const languageLabel = t.shell.language;
+  const localeSummary = localeMenu.querySelector('summary');
+  if (localeSummary) {
+    localeSummary.setAttribute('aria-label', languageLabel);
+    const label = localeSummary.querySelector('span');
+    if (label) label.textContent = languageLabel;
+  }
+  const skip = document.querySelector('.skip-link');
+  if (skip) skip.textContent = t.shell.skip;
+  const privacy = document.querySelector('[data-kt-privacy-link]');
+  if (privacy) privacy.href = new URL('privacy/', siteHome).href;
+  const downloads = document.querySelector('[data-kt-data-link]');
+  if (downloads) downloads.href = new URL('datasets/', toolHome).href;
+  for (const control of document.querySelectorAll('[data-kt-copy]')) {
+    const value = t.shell[control.dataset.ktCopy];
+    if (value) control.textContent = value;
+  }
+  for (const [selector, label] of [
+    ['#navBurger', isChinese ? '导航菜单' : 'Navigation menu'],
+    ['#searchOpen', isChinese ? '站内搜索' : 'Search site'],
+    ['[data-site-sound]', isChinese ? '交互音效' : 'Interaction sounds'],
+    ['#themeToggle', isChinese ? '站点深色模式' : 'Site dark mode'],
+  ]) {
+    const control = document.querySelector(selector);
+    if (control) {
+      control.setAttribute('aria-label', label);
+      control.title = label;
+    }
+  }
+  const search = document.querySelector('#searchPage');
+  if (search) {
+    const close = search.querySelector('#searchClose');
+    if (close) {
+      close.setAttribute('aria-label', isChinese ? '关闭搜索' : 'Close search');
+      close.title = isChinese ? '关闭搜索' : 'Close search';
+    }
+    const searchLabel = search.querySelector('#search-label');
+    if (searchLabel) searchLabel.textContent = isChinese ? '站内搜索' : 'Search site';
+    const searchInput = search.querySelector('#search-input');
+    if (searchInput) searchInput.placeholder = isChinese ? '试试 LaTeX、CalcFlow 或摄影' : 'Try LaTeX, CalcFlow, or photography';
+    const retry = search.querySelector('[data-search-retry]');
+    if (retry) retry.textContent = isChinese ? '重试' : 'Retry';
+    const archive = search.querySelector('[data-search-archive]');
+    if (archive) {
+      archive.href = new URL(isChinese ? '/zh/archive/' : '/archive/', location.origin).href;
+      archive.textContent = isChinese ? '浏览文章归档' : 'Browse article archive';
+    }
+  }
   document.querySelector('meta[name="description"]')?.setAttribute('content', t.description);
   const canonical = document.querySelector('link[rel="canonical"]');
   const alternate = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`);

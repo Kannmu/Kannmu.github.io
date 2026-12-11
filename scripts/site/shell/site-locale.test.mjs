@@ -138,7 +138,7 @@ test('query-based tools honor explicit URLs and remember in-place language switc
   assert.equal(direct.storage.get(key), 'en');
   assert.deepEqual(visit('/tools/pholo/?test=1#work', { saved: 'zh-CN', query: true }).changes,
     ['/tools/pholo/?test=1&lang=zh-CN#work']);
-  const late = visit('/tools/t-sim/', { country: 'CN', query: true });
+  const late = visit('/games/t-sim/', { country: 'CN', query: true });
   late.switchInPlace('en');
   await settle();
   assert.deepEqual(late.changes, []);

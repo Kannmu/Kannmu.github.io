@@ -5,7 +5,7 @@ import { downloadName, editableTarget, formatBytes, itemType, matchesTerms, orig
 import { openStash } from './store.mjs';
 import { timeline } from './timeline.mjs';
 import { createToast } from '../../../shared/toast.mjs';
-import { playUISound, setSoundMuted, soundMuted } from '../../../shared/ui-sound.mjs';
+import { playUISound, setSoundMuted, soundMuted } from '/js/ui-sound.mjs';
 
 const pageSize = 36;
 const day = 86_400_000;

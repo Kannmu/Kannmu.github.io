@@ -34,7 +34,7 @@ DOWNLOAD_COPY = {
     "zh-CN": ("查看被控端下载状态", "被控端下载", "Windows 安装包尚未发布。"),
 }
 SHELL_SCRIPTS = {"/js/site-chrome.js", "/js/site-locale.js", "/js/site-webmcp.js",
-                 "/js/article-search.mjs", "/tools/shared/directory-search.mjs", "/tools/shared/webmcp.mjs"}
+                 "/js/article-search.mjs", "/js/catalog-search.mjs", "/tools/shared/webmcp.mjs"}
 SHELL_STYLES = {"/tools/shared/tool.css", "/tools/shared/tool-header.css", "/tools/shared/tool-guide.css",
                 "/tools/shared/editorial.css", "/css/locale-control.css", "/css/readability.css", "/css/site-palette.css"}
 SHELL_IMAGES = {"/favicon.ico", "/img/favicon_K.ico", "/tools/shared/icons.svg"}

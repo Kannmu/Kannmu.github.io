@@ -1085,13 +1085,12 @@ body[data-sp-page='archive'] .ar-years__list {
 }
 body[data-sp-page='archive'] .ar-year {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 24px;
+  grid-template-columns: minmax(0, 1fr);
   align-items: baseline;
-  gap: 2px 10px;
+  gap: 2px;
   padding: 18px 0;
   border-bottom: 1px solid var(--line-1);
   border-right: 1px solid var(--line-1);
-  padding-right: 18px;
   transition: border-color .25s;
 }
 body[data-sp-page='archive'] .ar-year:last-child { border-right: 0; }
@@ -1114,18 +1113,8 @@ body[data-sp-page='archive'] .ar-year__n {
   color: var(--dim);
   font-variant-numeric: tabular-nums;
 }
-body[data-sp-page='archive'] .ar-year__go {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  align-self: center;
-  font-family: var(--f-mono);
-  font-size: 13px;
-  color: var(--dim);
-  transition: color .2s, transform .3s var(--e-out);
-}
 body[data-sp-page='archive'] .ar-year:hover { border-bottom-color: var(--line-3); }
 body[data-sp-page='archive'] .ar-year:hover .ar-year__num { color: var(--paper); }
-body[data-sp-page='archive'] .ar-year:hover .ar-year__go { color: var(--paper); transform: translateY(3px); }
 
 /* --- legend ------------------------------------------------------------- */
 body[data-sp-page='archive'] .ar-legend__list { display: grid; gap: 10px; margin: 0; }

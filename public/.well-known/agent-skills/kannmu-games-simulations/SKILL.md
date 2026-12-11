@@ -7,11 +7,11 @@ description: Choose a browser game or simulation, build reproducible word decks,
 
 Use the [games catalog](https://kannmu.com/games/catalog.json) to find playable links and languages. Choose between random play, a fixed deck and historical replay; only some games have public snapshots.
 
-- [Undercover Pair Lab: bilingual word pool and seeded deck building](https://kannmu.com/tools/undercover-pair-lab/llms.txt)
-- [T-Sim: historical market replay scenario index](https://kannmu.com/tools/t-sim/llms.txt)
-- [Kannmu Dial: locale-specific built-in choices](https://kannmu.com/tools/kannmu-dial/llms.txt)
-- [Kannmu World: procedural environment](https://kannmu.com/tools/kannmu-world/llms.txt)
-- [Tactile Field: touch toy families and reproducible seeds](https://kannmu.com/tools/tactile-field/llms.txt)
+- [Undercover Pair Lab: bilingual word pool and seeded deck building](https://kannmu.com/games/undercover-pair-lab/llms.txt)
+- [T-Sim: historical market replay scenario index](https://kannmu.com/games/t-sim/llms.txt)
+- [Kannmu Dial: locale-specific built-in choices](https://kannmu.com/games/kannmu-dial/llms.txt)
+- [Kannmu World: procedural environment](https://kannmu.com/games/kannmu-world/llms.txt)
+- [Tactile Field: touch toy families and reproducible seeds](https://kannmu.com/games/tactile-field/llms.txt)
 - [Infinite Castle](https://kannmu.com/games/infinite-castle/guide/) and [Strata Courts](https://kannmu.com/games/strata-courts/guide/): seeded browser worlds
 
 For a reproducible Undercover deck, record pool version, locale, topic, difficulty, round count and seed. Never reveal both words while dealing private cards. For T-Sim, match symbol, local market date and resolution before fetching a shard. Saved or pasted decision-wheel choices are not part of the public packs.

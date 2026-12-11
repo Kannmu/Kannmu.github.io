@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { csvField, protectCsvText, quotedCsvField, serializeCsv } from '../../../public/tools/shared/csv-export.mjs';
+import { csvField, protectCsvText, quotedCsvField, serializeCsv } from '../../../public/js/csv-export.mjs';
 import { csvCell as scoutField } from '../../../public/tools/ai-model-scout/ranking.mjs';
 import { toCSV as ossCsv } from '../../../public/tools/ai-oss/metrics.js';
 import { rankingCSV } from '../../../public/tools/kannmu-culling/rank.mjs';
-import { deckCsv } from '../../../public/tools/undercover-pair-lab/engine.mjs';
+import { deckCsv } from '../../../public/games/undercover-pair-lab/engine.mjs';
 
 const utf8 = (text) => new TextEncoder().encode(text);
 
@@ -61,6 +61,6 @@ test('Culling mixes quoted photo metadata and unquoted scores and keeps the orde
 test('Undercover deck data keeps its raw text contract and leaves the BOM to the download', () => {
   const pairs = [{ id: 'pair', category: 'food', difficulty: 'easy',
     words: { en: ['a,"b"', 'plain'], 'zh-CN': ['中文\n示例', '词'] } }];
-  assert.equal(deckCsv({ pairs }), 'id,category,difficulty,word_en_a,word_en_b,word_zh_a,word_zh_b\r\n' +
+  assert.equal(deckCsv({ pairs }, serializeCsv), 'id,category,difficulty,word_en_a,word_en_b,word_zh_a,word_zh_b\r\n' +
     'pair,food,easy,"a,""b""",plain,"中文\n示例",词\r\n');
 });

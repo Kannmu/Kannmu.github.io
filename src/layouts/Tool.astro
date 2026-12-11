@@ -5,9 +5,10 @@ import ads from '../render/ads.js';
 import icons from '../render/site-icons.js';
 import palette from '../render/site-palette.js';
 import assets from '../render/tool-shell-assets.js';
+import siteChrome from '../render/site-chrome-assets.js';
+import header from '../render/header.js';
 import guideAssets from '../render/tool-guide-assets.js';
 import resources from '../render/tool-machine-head.js';
-import toolHeader from '../render/tool-header.js';
 import app from '../render/native-tool.js';
 import fallback from '../render/tool-no-script.js';
 import importMap from '../render/module-fingerprints.js';
@@ -18,19 +19,18 @@ const lang = page.lang ?? 'en';
 const prefix = lang === 'zh-CN' ? '/zh' : '';
 const locales = site.data[page.tool_locale_data];
 const locale = locales?.[lang];
-const copy = locale?.shell ?? (prefix ? {skip:'跳到正文',privacy:'隐私',data:'数据下载',footer:'Kannmu Tools'} : {skip:'Skip to content',privacy:'Privacy',data:'Data downloads',footer:'Kannmu Tools'});
 const versions = site.asset_versions;
 const versioned = (path, version) => version ? `${path}?v=${version}` : path;
 const tool = [...site.data.tools.tools,...(site.data.tools.unlisted ?? [])].find(t => t.id === page.tool_id);
 const alternates = locales ? Object.entries(locales).map(([code,entry]) => [code,base+entry.path]) : [['en',base],['zh-CN',base+'zh/']];
-const context = {page,site,tool_meta:tool,tool_base:base};
+const context = { page: page, site: site, tool_meta: tool, tool_base: base };
 ---
 <!doctype html>
 <html lang={lang} dir={locale?.direction}>
 <head>
-  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   {page.tool_versioned_imports && <Fragment set:html={importMap(context,{files:page.tool_versioned_imports,fingerprint:versions[page.tool_js_version]})} />}
-  <Fragment set:html={assets(context)} /><Fragment set:html={meta(context)} />
+  <Fragment set:html={assets(context,{shared_chrome:true})} /><Fragment set:html={meta(context)} />
   {alternates.map(([code,url]) => <link rel="alternate" hreflang={code} href={new URL(url,Astro.site)} />)}
   <link rel="alternate" hreflang="x-default" href={new URL(base,Astro.site)} />
   <Fragment set:html={resources(context)} /><Fragment set:html={icons(context)} />
@@ -57,19 +57,19 @@ const context = {page,site,tool_meta:tool,tool_base:base};
   {(tool?.guide || site.data.tool_guides[page.tool_id]) && <Fragment set:html={guideAssets(context)} />}
   <link rel="stylesheet" href={versioned('/css/readability.css',versions.readability_css)} />
   <Fragment set:html={palette(context)} /><Fragment set:html={ads(context)} />
+  <Fragment set:html={siteChrome({site})} />
 </head>
 <body class={`kt kt-${page.tool_id}`}>
-  <a class="kt-skip" href="#main" data-kt-copy="skip">{copy.skip}</a>
-  <Fragment set:html={toolHeader(context,{lang,en_url:base,zh_url:base+'zh/'})} />
+  <Fragment set:html={header({document_lang:lang,page,site},{main_id:'main'})} />
   <main class="kt-shell kt-main" id="main" tabindex="-1">
     <Fragment set:html={page.tool_native ? app(context) : bodyMarkup(page,site)} />
     <Fragment set:html={fallback(context,{force:page.tool_native})} />
   </main>
   <footer class="kt-footer"><div class="kt-shell">
-    <span data-kt-copy="footer">{copy.footer}</span>
+    <span data-kt-copy="footer">Kannmu Tools</span>
     {page.tool_offline && <span data-offline-ready hidden>{prefix ? '已可离线使用' : 'Ready offline'}</span>}
-    {tool?.machine?.data && <a data-kt-data-link href={`${prefix}/tools/datasets/`}><Icon name="download" /><span data-kt-copy="data">{copy.data}</span></a>}
-    <a data-kt-privacy-link href={`${prefix}/privacy/`}><Icon name="shield" /><span data-kt-copy="privacy">{copy.privacy}</span></a>
+    {tool?.machine?.data && <a data-kt-data-link href={`${prefix}/tools/datasets/`}><Icon name="download" /><span data-kt-copy="data">{prefix ? '数据下载' : 'Data downloads'}</span></a>}
+    <a data-kt-privacy-link href={`${prefix}/privacy/`}><Icon name="shield" /><span data-kt-copy="privacy">{prefix ? '隐私' : 'Privacy'}</span></a>
   </div></footer>
   {page.tool_js && <script is:inline type="module" src={versioned(page.tool_js,versions[page.tool_js_version])}></script>}
 </body></html>

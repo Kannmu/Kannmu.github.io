@@ -1,6 +1,6 @@
 import { buildArticleSearch, findArticles, searchText } from './article-search.mjs';
-import { directoryTerms, matchesDirectoryTerms } from '../tools/shared/directory-search.mjs';
-import { registerWebMCP, schema } from '../tools/shared/webmcp.mjs';
+import { directoryTerms, matchesDirectoryTerms } from './catalog-search.mjs';
+import { registerWebMCP, schema } from './webmcp.mjs';
 
 const MAX_QUERY_LENGTH = 120;
 const MAX_RESULTS = 5;

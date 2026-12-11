@@ -1,5 +1,4 @@
-import renderLocaleSwitchHtml from './locale-switch.js';
-import renderUiIconHtml from './ui-icon.js';
+import renderUiIconHtml from './game-icon.js';
 import { entriesOf, escapeHtml } from '../lib/format.js';
 export default function renderInfiniteCastleHtml({ page, site } = {}) {
   let debug, games_path, guide_path, t;
@@ -55,15 +54,6 @@ export default function renderInfiniteCastleHtml({ page, site } = {}) {
               },
             )}<span>${escapeHtml(t?.controls)}</span>
           </a>
-          ${renderLocaleSwitchHtml(
-            {
-              page,
-              site,
-            },
-            {
-              class: 'castle-action castle-locale',
-            },
-          )}
         </div>
       </nav>
     </header>

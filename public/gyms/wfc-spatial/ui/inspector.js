@@ -1,5 +1,5 @@
 import {$,msg,t,num,siteMount} from './i18n.js';
-const shared=siteMount?import('../../../tools/shared/runtime.js').catch(()=>null):Promise.resolve(null);
+const shared=siteMount?import('../../../js/browser-utils.mjs').catch(()=>null):Promise.resolve(null);
 
 // A right-hand drawer: the native horizontal snap stops are reversed from a left drawer.
 function drawer(change) {

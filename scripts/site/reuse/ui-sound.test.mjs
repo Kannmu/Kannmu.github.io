@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PRESETS, synthesize } from '../../../public/tools/shared/tactile-voices.mjs';
+import { PRESETS, synthesize } from '../../../public/js/tactile-voices.mjs';
 
 test('touch materials have distinct, finite, bounded mono transients', () => {
   const context = { sampleRate: 48000, createBuffer(channels, length, rate) {

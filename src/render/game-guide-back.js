@@ -1,4 +1,4 @@
-import renderUiIconHtml from './ui-icon.js';
+import renderUiIconHtml from './game-icon.js';
 import { escapeHtml } from '../lib/format.js';
 export default function renderGameGuideBackHtml({ page, site } = {}, props = {}) {
   let game_guide_home;

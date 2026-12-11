@@ -1,7 +1,7 @@
 export default function renderSiteContentAboutCopyHtml({} = {}) {
   return `
 <script type="module" async>
-  import { copyText } from ${JSON.stringify('/tools/shared/runtime.js') ?? ''};
+  import { copyText } from ${JSON.stringify('/js/browser-utils.mjs') ?? ''};
 
   const buttons = document.querySelectorAll('button[data-copy]');
   if (buttons.length) {

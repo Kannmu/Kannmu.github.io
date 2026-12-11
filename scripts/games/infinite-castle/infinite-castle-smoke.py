@@ -16,7 +16,7 @@ MODES = ('lit clay zebra normals cells depth parts solids facing overlap atlas m
          'variants sockets density degree steps ray-end albedo roughness emission occlusion direct '
          'indirect specular shadow reconstruct').split()
 LIVE_TIMEOUT = 90000
-COPY_HELPER = 'tools/shared/copy-feedback.mjs'
+COPY_HELPER = 'games/shared/game-runtime.mjs'
 CURSOR_AND_CLIPBOARD_GUARD = """
 globalThis.castleLockCalls = 0;
 globalThis.castleCopyCalls = [];
@@ -189,7 +189,7 @@ def check_capture_imports(page, root, entry):
     fingerprint = parse_qs(urlsplit(entry).query).get('v', [''])[0]
     assert re.fullmatch(r'[0-9a-f]{12}', fingerprint), entry
     paths = [root + 'sdf-game.js', root + 'capture-frame.js', root.removesuffix('infinite-castle/') + 'shared/frame-capture.mjs']
-    runtime_paths = paths + [root + 'debug-ui.js', root.removesuffix('games/infinite-castle/') + COPY_HELPER]
+    runtime_paths = paths + [root + 'debug-ui.js', root.removesuffix('games/infinite-castle/') + 'js/browser-utils.mjs', root.removesuffix('games/infinite-castle/') + COPY_HELPER]
     import_map = page.locator('script[type="importmap"]')
     expect(import_map).to_have_count(1)
     assert json.loads(import_map.text_content())['imports'] == {urlsplit(path).path: f'{urlsplit(path).path}?v={fingerprint}' for path in runtime_paths}

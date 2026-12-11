@@ -340,7 +340,7 @@ if (page && feature && grid && gallery && dialog?.showModal) {
   try {
     const [{ fetchJson }, { createCopyFeedback }] = await Promise.all([
       import(`./fetch-json.mjs?v=${version}`),
-      import(`../tools/shared/copy-feedback.mjs?v=${version}`),
+      import(`./copy-feedback.mjs?v=${version}`),
     ]);
     copyFeedback = createCopyFeedback({
       status: copyStatus,

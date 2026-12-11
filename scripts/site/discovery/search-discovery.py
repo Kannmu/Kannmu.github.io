@@ -17,8 +17,10 @@ from xml.etree import ElementTree as ET
 ORIGIN = "https://kannmu.com"
 BROWSER_ACCEPT = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8"
 CATALOG = "/tools/catalog.json"
+GAME_CATALOG = "/games/catalog.json"
 HUBS = {"/tools/": "/tools/datasets/", "/zh/tools/": "/zh/tools/datasets/"}
 TOOL_SHELL = re.compile(r"src/render/static-tools/shells/([a-z0-9-]+)\.js")
+GAME_SHELL = re.compile(r"src/render/static-games/shells/([a-z0-9-]+)\.js")
 # Only named editorial sources belong here, not automated data snapshots.
 TOOL_EDITORIAL_DATA = {"src/data/site/kannmu_remote.yml": "kannmu-remote"}
 SHARE_IMAGE = "/img/share/toolbox.png"
@@ -157,9 +159,10 @@ def verify_release(site, candidates):
     print(f"Public discovery verified: {len(live_map)} sitemap URLs, {len(live['tools'])} tools, {len(ids)} datasets per locale.", flush=True)
 
 
-def changed_routes(changes, sitemap, tools):
-    """Map editorial paths to public routes, excluding snapshot and asset churn."""
+def changed_routes(changes, sitemap, tools, games=()):
+    """Map editorial paths to their separate Tool, Game and Gym catalog routes."""
     tool_urls = {tool["id"]: {tool["url"], *tool.get("localized_urls", {}).values()} for tool in tools}
+    game_urls = {game["id"]: {game["url"], *game.get("localized_urls", {}).values()} for game in games}
     routes, catalog_urls = set(), set()
     for name in changes:
         if name == "src/render/site-content/home.js":
@@ -168,6 +171,10 @@ def changed_routes(changes, sitemap, tools):
                       "src/render/site-content/tools.js", "src/render/site-content/datasets.js"}:
             routes.update(HUBS)
             routes.update(HUBS.values())
+        elif name == "src/data/site/games.yml":
+            routes.update(("/games/", "/zh/games/"))
+        elif name == "src/data/site/directory_illustrations.json":
+            routes.update(("/tools/", "/zh/tools/", "/games/", "/zh/games/", "/gyms/", "/zh/gyms/"))
         elif name in {"docs/datasets.html", "docs/zh/datasets.html"}:
             routes.update(HUBS.values())
         elif name == "src/data/site/gyms.yml":
@@ -178,6 +185,8 @@ def changed_routes(changes, sitemap, tools):
             catalog_urls.update(tool_urls.get(TOOL_EDITORIAL_DATA[name], ()))
         elif shell := TOOL_SHELL.fullmatch(name):
             catalog_urls.update(tool_urls.get(shell[1], ()))
+        elif shell := GAME_SHELL.fullmatch(name):
+            catalog_urls.update(game_urls.get(shell[1], ()))
         elif name.startswith("src/content/articles/"):
             slug = PurePosixPath(name).stem
             if slug:
@@ -263,7 +272,8 @@ def main():
         output = subprocess.check_output(["git", "-c", "core.quotePath=false", "diff", "--name-only", "-z",
                                           "--diff-filter=ACMRT", "--no-renames", args.since, "HEAD", "--", "src/", "public/"])
         tools = json.loads((args.site / CATALOG.lstrip("/")).read_bytes())["tools"]
-        routes = changed_routes(output.decode("utf-8").split("\0"), sitemap, tools)
+        games = json.loads((args.site / GAME_CATALOG.lstrip("/")).read_bytes())["games"]
+        routes = changed_routes(output.decode("utf-8").split("\0"), sitemap, tools, games)
     else:
         routes = sorted({ORIGIN + path for path in args.route})
         need(set(routes) <= sitemap, "Selected route is not a built canonical URL")

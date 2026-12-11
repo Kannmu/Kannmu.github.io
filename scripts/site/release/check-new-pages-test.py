@@ -53,11 +53,12 @@ class NewPageContractTest(unittest.TestCase):
             self.write(f'docs{route}README.md', '# Maintenance')
         if layout == 'localized-app' and not bad:
             self.write(f'src/render/static-tools/shells/{name}.js',
-                       "import head from '../app-head.js'; import header from '../../tool-header.js';")
+                       "import head from '../app-head.js'; import header from '../../header.js';")
         alternates = ''.join(f'<link rel="alternate" hreflang="{lang}" href="{target}">'
                              for lang, target in [('en', url), ('zh-CN', url + 'zh/'), ('x-default', url)])
-        shared = ('<header class="kt-header"></header><script src="/js/site-chrome.js?v=test"></script>'
-                  '<link rel="stylesheet" href="/tools/shared/tool-header.css">'
+        shared = ('<header id="siteHeader"></header><script src="/js/site-chrome.js?v=test"></script>'
+                  '<link rel="stylesheet" href="/css/site-chrome.css">'
+                  '<link rel="stylesheet" href="/css/locale-control.css">'
                   '<link rel="stylesheet" href="/tools/shared/tool.css">') if section in ('tools', 'gyms') and not bad else ''
         palette = '<link rel="stylesheet" href="/css/site-palette.css">'
         for lang, suffix, other, other_route in (('en', '', 'zh-CN', route + 'zh/'), ('zh-CN', 'zh/', 'en', route)):

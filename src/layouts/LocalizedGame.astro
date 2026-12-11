@@ -1,0 +1,8 @@
+---
+const shells = import.meta.glob('../render/static-games/shells/*.js', { eager: true, import: 'default' });
+const { page,site } = Astro.props;
+const shell = shells[`../render/static-games/shells/${page.game_id}.js`];
+if (!shell) throw new Error(`Unknown static game shell ${page.game_id} at ${page.url}`);
+const base = `/games/${page.game_id}/`;
+---
+<Fragment set:html={shell({ page, site, app_en: base, app_zh: `${base}zh/` })} />

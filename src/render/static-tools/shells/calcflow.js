@@ -1,7 +1,7 @@
 import renderSitePaletteHtml from '../../site-palette.js';
 import renderStaticToolsAppHeadHtml from '../app-head.js';
 import renderStaticToolsCalcflowHtml from '../calcflow.js';
-import renderToolHeaderHtml from '../../tool-header.js';
+import renderHeaderHtml from '../../header.js';
 import renderToolNoScriptHtml from '../../tool-no-script.js';
 import { escapeHtml } from '../../../lib/format.js';
 export default function renderStaticToolsShellsCalcflowHtml({ app_en, app_zh, page, site } = {}) {
@@ -33,18 +33,7 @@ export default function renderStaticToolsShellsCalcflowHtml({ app_en, app_zh, pa
   })}
 </head>
   <body class="kt kt-calcflow">
-    ${renderToolHeaderHtml(
-      {
-        page,
-        site,
-      },
-      {
-        lang: page.lang,
-        en_url: app_en,
-        zh_url: app_zh,
-        minimal: true,
-      },
-    )}
+    ${renderHeaderHtml({ document_lang: page.lang, page, site }, { main_id: 'app' })}
     <div id="app"></div>
     ${renderToolNoScriptHtml(
       {

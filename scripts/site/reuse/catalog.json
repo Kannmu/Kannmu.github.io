@@ -80,10 +80,10 @@
   {
     "id": "catalog-directory",
     "kind": "component",
-    "summary": "Tools、Games、Gyms 的目录、分组、封面、卡片和本地收藏快捷区。",
+    "summary": "Tools、Games、Gyms 的独立目录、分组、共享矢量图例、卡片和本地收藏快捷区。",
     "keywords": [
       "catalog",
-      "封面",
+      "illustration",
       "card",
       "grid",
       "目录",
@@ -97,22 +97,29 @@
       "src/components/CatalogCard.astro",
       "src/lib/catalog.js",
       "src/render/catalog-entry.js",
+      "public/css/catalog-directory.css",
+      "public/js/catalog-directory.mjs",
+      "public/js/catalog-favorites.mjs",
+      "src/components/CatalogIllustration.astro",
+      "src/data/site/directory_illustrations.json",
+      "src/lib/directory-illustrations.mjs",
       "public/tools/shared/directory.css",
       "public/tools/shared/directory.js",
       "public/tools/shared/directory-favorites.mjs"
     ],
-    "usage": "现有目录从清单和 directory_covers.json 取数据；新增条目修改清单和封面，不复制目录外壳。卡片收藏由 directory-favorites.mjs 以“分类:id”保存在浏览器本地，并同步到同源其他标签页；顶部快捷区按当前目录的卡片数据生成链接。",
+    "usage": "目录从 Tool、Game、Gym 各自的登记数据读取名称与 URL；每个条目通过 directory_illustrations.json 选择一个统一 SVG motif。仅当已有 motif 无法表达新功能时，扩展共享 directory-illustrations.mjs。卡片始终只显示图形和当前语言的一行标题；目录收藏由 directory-favorites.mjs 按“分类:id”保存在本机。",
     "examples": [
       "src/components/Directory.astro",
-      "src/render/site-content/datasets.js",
-      "src/render/site-content/home.js",
-      "src/data/site/directory_covers.json"
+      "src/components/CatalogCard.astro",
+      "src/components/CatalogIllustration.astro",
+      "src/lib/directory-illustrations.mjs",
+      "src/data/site/directory_illustrations.json"
     ],
     "tests": [
       "scripts/site/reuse/directory-favorites.test.mjs",
       "scripts/site/shell/directory-smoke.py",
       "scripts/site/shell/site-performance-smoke.py",
-      "scripts/site/catalog/check-covers.py"
+      "scripts/site/catalog/check-illustrations.mjs"
     ]
   },
   {
@@ -209,8 +216,10 @@
       "aria-live"
     ],
     "source": [
-      "public/tools/shared/copy-feedback.mjs",
-      "src/render/copy-feedback-icon.js"
+      "src/render/copy-feedback-icon.js",
+      "public/js/browser-utils.mjs",
+      "public/js/copy-feedback.mjs",
+      "public/tools/shared/copy-feedback.mjs"
     ],
     "usage": "createCopyFeedback({ status, field, reveal, copied, manual, clearAfter })；提供常驻 role=status 和初始隐藏的具名 readonly 文本框，状态变化时 reset()。copied 和 manual 可为动态文案函数；按钮传 copy(value, { button, updateTitle }) 由组件维护 data-copied 和可选临时 tooltip，按钮可访问名称不变。长期保留手动文本时可传 retainManual: true。图标 include 可传 name 和 done。",
     "examples": [
@@ -244,13 +253,14 @@
       "转义"
     ],
     "source": [
-      "public/tools/shared/csv-export.mjs"
+      "public/js/csv-export.mjs",
+      "public/tools/shared/csv-export.mjs",
+      "public/games/shared/csv-export.mjs"
     ],
     "usage": "serializeCsv(rows, { field, bom, finalNewline }) 默认仅按需引用，field(value, column, row) 可用 quotedCsvField 全引用。引用不防公式；面向电子表格的外部文本明确使用 protectCsvText(text, options)，保留业务定义的数字类型、列顺序和现有字节格式。下载用 tool-runtime。",
     "examples": [
       "public/tools/ai-oss/metrics.js",
-      "public/tools/kannmu-culling/rank.mjs",
-      "public/tools/undercover-pair-lab/engine.mjs"
+      "public/tools/kannmu-culling/rank.mjs"
     ],
     "tests": [
       "scripts/site/reuse/csv-export.test.mjs",
@@ -324,11 +334,12 @@
       "normalize"
     ],
     "source": [
+      "public/js/catalog-search.mjs",
       "public/tools/shared/directory-search.mjs"
     ],
     "usage": "用 directoryTerms(text) 预处理条目和输入，matchesDirectoryTerms(words, queryTerms) 要求命中每个非空搜索词。",
     "examples": [
-      "public/tools/shared/directory.js"
+      "public/js/catalog-directory.mjs"
     ],
     "tests": [
       "scripts/site/shell/directory-smoke.mjs",
@@ -508,16 +519,28 @@
       "外壳"
     ],
     "source": [
-      "src/layouts/Game.astro"
+      "src/layouts/Game.astro",
+      "public/games/shared/game-app-boot.mjs",
+      "public/games/shared/game-guide.css",
+      "public/games/shared/game-icons.svg",
+      "public/games/shared/game-runtime.mjs",
+      "public/games/shared/game-shell.css",
+      "public/games/shared/game-storage.mjs",
+      "src/layouts/GameApp.astro",
+      "src/layouts/LocalizedGame.astro"
     ],
     "usage": "layout: standalone-game；按游戏指南填写 game_id、lang、translation_key 和 permalink；玩法区自行实现。",
     "examples": [
       "src/render/infinite-castle.js",
-      "src/render/strata-courts.js"
+      "src/render/strata-courts.js",
+      "src/layouts/GameApp.astro",
+      "src/layouts/LocalizedGame.astro"
     ],
     "tests": [
       "scripts/site/release/check-site.py",
-      "scripts/games/infinite-castle/infinite-castle-smoke.py"
+      "scripts/games/infinite-castle/infinite-castle-smoke.py",
+      "scripts/site/shell/site-chrome-smoke.py",
+      "scripts/games/kannmu-dial/kannmu-dial-smoke.py"
     ]
   },
   {
@@ -544,13 +567,13 @@
     "examples": [
       "public/games/infinite-castle/app.js",
       "public/games/strata-courts/app.js",
-      "src/render/static-tools/shells/kannmu-world.js"
+      "src/render/static-games/shells/kannmu-world.js"
     ],
     "tests": [
       "scripts/games/strata-courts/strata-courts-input.test.mjs",
       "scripts/games/infinite-castle/infinite-castle-smoke.py",
       "scripts/games/strata-courts/strata-courts-fps-smoke.py",
-      "scripts/tools/kannmu-world/accept.py"
+      "scripts/games/kannmu-world/accept.py"
     ]
   },
   {
@@ -1115,10 +1138,12 @@
       "WebMCP"
     ],
     "source": [
-      "public/tools/shared/data-query.mjs",
       "src/render/tool-query-context.js",
       "src/render/tool-query-summary.js",
-      "src/render/tool-query-values.js"
+      "src/render/tool-query-values.js",
+      "public/js/data-query.mjs",
+      "public/tools/shared/data-query.mjs",
+      "public/games/shared/data-query.mjs"
     ],
     "usage": "用 publicSnapshot 读取/准备公开快照，用 snapshotQuery 或 snapshotAction 定义纯查询；参数、投影列和语义由工具提供。",
     "examples": [
@@ -1385,11 +1410,13 @@
       "静音"
     ],
     "source": [
+      "public/js/site-sound.mjs",
+      "public/js/tactile-voices.mjs",
+      "public/js/ui-sound.mjs",
       "public/tools/shared/ui-sound.mjs",
-      "public/tools/shared/tactile-voices.mjs",
-      "public/js/site-sound.mjs"
+      "public/tools/shared/tactile-voices.mjs"
     ],
-    "usage": "playUISound(kind) 在用户交互后可选播放合成短音；soundMuted() 与 setSoundMuted(value) 管理浏览器本地静音偏好。音频不可用时静默降级。 用 KANNMU_LOCAL_ROOT 和 scripts/tools/tactile-field/extract-voices.mjs 从触场维护源重新提取材质音色。",
+    "usage": "playUISound(kind) 在用户交互后可选播放合成短音；soundMuted() 与 setSoundMuted(value) 管理浏览器本地静音偏好。音频不可用时静默降级。 用 KANNMU_LOCAL_ROOT 和 scripts/games/tactile-field/extract-voices.mjs 从触场维护源重新提取材质音色。",
     "examples": [
       "public/tools/kannmu-stash/app/assets/app.mjs",
       "src/render/site-theme-runtime.js"
@@ -1462,13 +1489,15 @@
       "工具注册"
     ],
     "source": [
-      "public/tools/shared/webmcp.mjs",
       "src/render/site-webmcp.js",
-      "public/js/site-webmcp.js"
+      "public/js/site-webmcp.js",
+      "public/js/webmcp.mjs",
+      "public/tools/shared/webmcp.mjs",
+      "public/games/shared/webmcp.mjs"
     ],
     "usage": "复用 schema、pageOf、registerWebMCP(tool, { signal })；让人类界面与 Agent 调用同一纯函数，未提供模型 API 时页面照常使用。",
     "examples": [
-      "public/tools/shared/data-query.mjs"
+      "public/js/data-query.mjs"
     ],
     "tests": [
       "scripts/site/discovery/site-webmcp.test.mjs",
@@ -1545,7 +1574,8 @@
     ],
     "source": [
       "public/tools/shared/zip-reader.mjs",
-      "public/tools/shared/zip-store.mjs"
+      "public/tools/shared/zip-store.mjs",
+      "public/games/shared/zip-store.mjs"
     ],
     "usage": "zipStored(entries, maxBytes) 写入扁平文件名的 STORE ZIP；readZip(blob, limits) 返回已验证的文件字节 Map，DEFLATE 需浏览器解压流。hasZipMember 只探测目录，不校验内容。业务清单及数据完整性由调用方验证。",
     "examples": [

@@ -15,7 +15,7 @@ AD_FREE = {
     '404.html', 'zh/404.html', 'offline.html', 'zh/offline.html',
     'feed/index.html', 'zh/feed/index.html', 'gyms/wfc-spatial/runner.html',
     'privacy/index.html', 'zh/privacy/index.html',
-    'tools/tactile-field/index.html', 'tools/tactile-field/zh/index.html',
+    'games/tactile-field/index.html', 'games/tactile-field/zh/index.html',
     'tools/screen-recorder/index.html', 'tools/screen-recorder/zh/index.html',
     'tools/kannmu-stash/index.html', 'tools/kannmu-stash/zh/index.html',
 }

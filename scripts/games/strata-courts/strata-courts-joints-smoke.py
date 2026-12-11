@@ -530,7 +530,7 @@ def verify_game(page, route, mobile, images, shots):
     expect(page.locator('#game-diagnostics')).to_be_visible()
     expect(page.locator('#diagnostics-export')).to_be_enabled(timeout=30000)
     assert any('diagnostics.min.js?v=' in url for url in requests)
-    assert not any('/shared/frame-capture.mjs' in url or '/tools/shared/runtime.js' in url for url in requests), requests
+    assert not any('/shared/frame-capture.mjs' in url or '/games/shared/game-runtime.mjs' in url for url in requests), requests
     n = page.evaluate('strataSmoke.frameCount')
     page.locator('#inspect-sdf').select_option('weld')
     expect(page.locator('#game')).to_have_attribute('data-inspect-view', 'weld')

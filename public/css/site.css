@@ -3842,3 +3842,24 @@ body::after,
 }
 @media (prefers-reduced-motion: reduce) { .station-object { transition: none; } }
 @media (forced-colors: active) { .workbench .station { border: 1px solid LinkText; } }
+
+
+/* About-page destinations use the same tactile key geometry as site navigation. */
+.about-links {
+  display:flex; flex-wrap:wrap; align-items:center; gap:.55rem; margin-top:1.5rem; padding-top:1rem;
+  border:0; background:transparent;
+}
+.about-links .about-profile-link {
+  display:grid; place-items:center; width:44px; height:44px; padding:0;
+  border:1px solid color-mix(in srgb, var(--on-band) 24%, transparent);
+  border-radius:var(--key-radius, 8px); background:color-mix(in srgb, var(--ink-band) 83%, var(--on-band));
+  box-shadow:0 2px 0 color-mix(in srgb, var(--ink-band) 55%, transparent),0 1px 5px rgb(0 0 0 / .14);
+  color:var(--on-band); text-decoration:none; transition:transform 120ms ease,background-color 120ms ease,border-color 120ms ease;
+}
+.about-links .about-profile-link svg { width:18px; height:18px; fill:none; }
+.about-links .about-profile-link:is(:hover,:focus-visible) {
+  transform:translateY(-1px); border-color:var(--accent); background:color-mix(in srgb, var(--ink-band) 68%, var(--accent)); color:var(--on-band);
+}
+.about-links .about-profile-link:active { transform:translateY(1px); }
+.about-links .about-profile-link:focus-visible { outline:2px solid var(--on-band); outline-offset:3px; }
+@media (prefers-reduced-motion:reduce) { .about-links .about-profile-link { transition:none; } }

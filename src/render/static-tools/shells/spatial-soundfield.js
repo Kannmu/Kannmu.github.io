@@ -2,7 +2,7 @@ import renderSitePaletteHtml from '../../site-palette.js';
 import renderStaticToolsAppHeadHtml from '../app-head.js';
 import renderStaticToolsSpatialSoundfieldHtml from '../spatial-soundfield.js';
 import renderToolGuideAssetsHtml from '../../tool-guide-assets.js';
-import renderToolHeaderHtml from '../../tool-header.js';
+import renderHeaderHtml from '../../header.js';
 import renderToolNoScriptHtml from '../../tool-no-script.js';
 import { escapeHtml } from '../../../lib/format.js';
 export default function renderStaticToolsShellsSpatialSoundfieldHtml({ app_en, app_zh, page, site } = {}) {
@@ -35,18 +35,7 @@ export default function renderStaticToolsShellsSpatialSoundfieldHtml({ app_en, a
   </head>
   <body class="kt soundfield-body">
     <div class="soundfield-shell" id="soundfield-app">
-      ${renderToolHeaderHtml(
-        {
-          page,
-          site,
-        },
-        {
-          lang: page.lang,
-          en_url: app_en,
-          zh_url: app_zh,
-          minimal: true,
-        },
-      )}
+      ${renderHeaderHtml({ document_lang: page.lang, page, site }, { main_id: 'soundfield-app' })}
       <main class="soundfield-main" id="main" tabindex="-1">
         <div id="soundfield-root">
           <div class="soundfield-topline"><h1>${page.lang === 'zh-CN' ? `空间声场` : `Spatial Soundfield`}</h1></div>

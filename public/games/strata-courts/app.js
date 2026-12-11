@@ -35,7 +35,7 @@ const initialInspection = requestedInspection === 'steps' ? 'traversal' : reques
 let inspection = viewOptions.has(initialInspection) ? initialInspection : 'lit';
 let lastInspection = inspection === 'lit' ? 'geometry' : inspection;
 let diagnostics, diagnosticsLoading, captureAPI;
-const reproductionLinks = document.querySelectorAll('a[data-guide-link], a[data-site-language]');
+const reproductionLinks = document.querySelectorAll('a[data-guide-link], a[data-site-game-guide], a[data-site-language]');
 const land = new NativeLand(), mapLayer = $('map-layer');
 const plan = new PlanMap($('map'), words.dirs[0], mapLayer, words.planFollow);
 const hint = $('control-hint');

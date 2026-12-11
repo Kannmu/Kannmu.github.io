@@ -38,7 +38,7 @@ export default function renderPageJumpStylesHtml({} = {}) {
     color: var(--accent);
   }
 
-  .has-page-jumps .site-footer { padding-block-end: max(16px, env(safe-area-inset-bottom, 0px)); }
+  .has-page-jumps .site-footer { padding-block-end: max(88px, calc(74px + env(safe-area-inset-bottom, 0px))); }
 
   .has-page-jumps .site-footer__bottom {
     display: grid;

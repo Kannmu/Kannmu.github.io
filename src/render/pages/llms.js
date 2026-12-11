@@ -13,7 +13,7 @@ Use the linked pages for original text, dates, methodology and limitations. Engl
 - [Tools](${new URL('/tools/', site.url).href}): Browser calculators, photo layouts, image generation, model comparisons and travel planners.
 - [工具箱](${new URL('/zh/tools/', site.url).href}): Simplified Chinese tool directory.
 - [Spatial Soundfield](${new URL('/tools/spatial-soundfield/', site.url).href}): Create a headphone sound field with a two-dimensional mixer, field recordings, generated noise, ambient tones, binaural beats and a focus timer. [空间声场](${new URL('/tools/spatial-soundfield/zh/', site.url).href}).
-- [Kannmu Dial](${new URL('/tools/kannmu-dial/', site.url).href}): Spin a local decision wheel or paste your own choices. [物理手感决策盘](${new URL('/tools/kannmu-dial/zh/', site.url).href}).
+- [Kannmu Dial](${new URL('/games/kannmu-dial/', site.url).href}): Spin a local decision wheel or paste your own choices. [物理手感决策盘](${new URL('/games/kannmu-dial/zh/', site.url).href}).
 - [Kannmu Skylight](${new URL('/tools/kannmu-skylight/', site.url).href}): Watch sunlight move through a procedural architectural space or set a focus session. [素光窗](${new URL('/tools/kannmu-skylight/zh/', site.url).href}).
 - [Kannmu Vector](${new URL('/tools/kannmu-vector/', site.url).href}): Draw and edit vector paths locally, then export your artwork. [极速矢量绘板](${new URL('/tools/kannmu-vector/zh/', site.url).href}).
 - [Gyms](${new URL('/gyms/', site.url).href}): Reproducible AI evaluation environments. [中文](${new URL('/zh/gyms/', site.url).href}).

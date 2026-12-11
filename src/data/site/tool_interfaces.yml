@@ -1,65 +1,84 @@
 calcflow:
-  en: Type formulas and named values to see their results and dependencies. For example, enter total = 90 and share = total / 3 to get 30 per person. The formula editor runs in the browser.
+  en: Type formulas and named values to see their results and dependencies. For example,
+    enter total = 90 and share = total / 3 to get 30 per person. The formula editor
+    runs in the browser.
   zh-CN: 输入公式和命名数值，即可查看计算结果与依赖。比如输入 total = 90 和 share = total / 3，可算出每人分摊 30。公式在浏览器中计算。
 pholo:
-  en: Add JPEG, PNG or WebP photos, then choose a canvas size and spacing. PhoLo keeps each photo’s shape and exports a PNG collage. The layout editor runs in the browser.
+  en: Add JPEG, PNG or WebP photos, then choose a canvas size and spacing. PhoLo keeps
+    each photo’s shape and exports a PNG collage. The layout editor runs in the browser.
   zh-CN: 添加 JPEG、PNG 或 WebP 照片，再选画布大小和间距。PhoLo 保留每张照片的比例，导出 PNG 拼图。排版在浏览器中完成。
 image-studio:
-  en: Start with a text prompt. To edit, add a reference image and optionally mark the area to change. The selected provider returns an image after you submit with its API key. Model and image controls run in the browser.
+  en: Start with a text prompt. To edit, add a reference image and optionally mark
+    the area to change. The selected provider returns an image after you submit with
+    its API key. Model and image controls run in the browser.
   zh-CN: 先写一段提示词；要编辑图片，可添加参考图并标出要改的区域。使用所选服务的 API 密钥提交后，服务会返回图片。模型和图片控件在浏览器中使用。
 genplant:
-  en: Start with a seed and choose a plant shape, leaf color and four shape sliders. The same seed and settings reproduce the same 3D plant. The garden and save controls run in the browser.
+  en: Start with a seed and choose a plant shape, leaf color and four shape sliders.
+    The same seed and settings reproduce the same 3D plant. The garden and save controls
+    run in the browser.
   zh-CN: 输入种子，选择植物原型、叶色和四项形态数值。相同种子和设置会生成同一棵三维植物。花园和保存功能在浏览器中使用。
-t-sim:
-  en: Select a stock or ETF and replay historical one-minute bars. Buy and sell with simulation funds, then review fills and profit or loss. The data link contains the replay index, not live quotes.
-  zh-CN: 选择股票或 ETF，逐根回放历史一分钟 K 线。用模拟资金下单，收盘后查看成交与盈亏。数据链接提供回放索引，不是实时行情。
 zenmux-balance:
-  en: Enter a ZenMux API key to see subscription balance, rolling limits and reported model usage. The browser requests your account’s JSON from ZenMux and shows it as a dashboard; there is no public account snapshot.
+  en: Enter a ZenMux API key to see subscription balance, rolling limits and reported
+    model usage. The browser requests your account’s JSON from ZenMux and shows it
+    as a dashboard; there is no public account snapshot.
   zh-CN: 输入 ZenMux API 密钥，查看订阅余额、滚动额度和模型用量。浏览器从 ZenMux 读取你账户的 JSON，再显示成面板；没有公开的账户快照。
 flight-planner:
-  en: Enter a city or IATA code at each end, plus travel dates and an airport radius. The route planner compares airport pairs and builds links to check fares. The airport JSON lists codes and coordinates; it does not contain ticket prices.
+  en: Enter a city or IATA code at each end, plus travel dates and an airport radius.
+    The route planner compares airport pairs and builds links to check fares. The
+    airport JSON lists codes and coordinates; it does not contain ticket prices.
   zh-CN: 输入出发和到达城市或 IATA 码、出行日期和机场搜索半径。工具比较机场组合，并生成查价链接。机场 JSON 记录代码和坐标，不含票价。
 seu-charging:
-  en: Pick a campus and enter a location or box number to see free, occupied or faulted sockets. Live counts come from the campus JSON feeds; the link below lists those feeds rather than a live reading.
+  en: Pick a campus and enter a location or box number to see free, occupied or faulted
+    sockets. Live counts come from the campus JSON feeds; the link below lists those
+    feeds rather than a live reading.
   zh-CN: 选择校区，输入地点或桩号，可查看空闲、占用或故障插座。实时数量来自校区 JSON 数据源；下方链接列出数据源，不代表此刻的状态。
 reading-friction:
-  en: Paste text or open a TXT, Markdown or DOCX file. The browser highlights hard-to-read passages by rule and can produce a plain-text revision prompt. The rules JSON explains what is checked.
+  en: Paste text or open a TXT, Markdown or DOCX file. The browser highlights hard-to-read
+    passages by rule and can produce a plain-text revision prompt. The rules JSON
+    explains what is checked.
   zh-CN: 粘贴文本，或打开 TXT、Markdown、DOCX 文件。浏览器按规则标出难读片段，并可生成纯文本修改提示词。规则 JSON 列出了检查内容。
 livecrop:
-  en: Add JPEG, PNG or WebP images. A local model ranks crop, rotation and perspective options; you can export a chosen result or batch ZIP. The release JSON links example results and evaluations.
+  en: Add JPEG, PNG or WebP images. A local model ranks crop, rotation and perspective
+    options; you can export a chosen result or batch ZIP. The release JSON links example
+    results and evaluations.
   zh-CN: 添加 JPEG、PNG 或 WebP 图片。本地模型为裁切、旋转和透视方案打分，可导出选中的成片或批量 ZIP。版本 JSON 提供示例与评估链接。
 kannmu-culling:
-  en: Add JPEG, PNG or still WebP photos or folders in several batches. The browser gives each readable photo a score from 0 to 100 and sorts the results as scores arrive. Remove selected photos from the pool without changing the files. The model report and WebMCP interface below describe how scores are produced and how to send photo bytes to the browser tool.
-  zh-CN: 可以分多次添加 JPEG、PNG 或静态 WebP 照片，也可以添加整个文件夹。浏览器按 0–100 分给照片评分，边评分边排序。从照片池移除照片不影响原图。下方的模型报告和 WebMCP 接口说明如何评分，以及如何直接传入照片字节。
-undercover-pair-lab:
-  en: Choose language, topic, difficulty and deck size to generate word pairs, or pass one phone around for a game. The vocabulary and deck output are available as JSON; the deck can also be exported as CSV.
-  zh-CN: 选择语言、主题、难度和数量即可生成词包，也可以用一部手机轮流查看身份词。词库和词包支持 JSON，词包也可导出 CSV。
+  en: Add JPEG, PNG or still WebP photos or folders in several batches. The browser
+    gives each readable photo a score from 0 to 100 and sorts the results as scores
+    arrive. Remove selected photos from the pool without changing the files. The model
+    report and WebMCP interface below describe how scores are produced and how to
+    send photo bytes to the browser tool.
+  zh-CN: 可以分多次添加 JPEG、PNG 或静态 WebP 照片，也可以添加整个文件夹。浏览器按 0–100 分给照片评分，边评分边排序。从照片池移除照片不影响原图。下方的模型报告和
+    WebMCP 接口说明如何评分，以及如何直接传入照片字节。
 spatial-soundfield:
-  en: Pick a room and place sounds on its map to build a headphone mix. You can reopen a scene from a share link. See the format notes below for sound IDs and scene links; playback and editing run in the browser.
+  en: Pick a room and place sounds on its map to build a headphone mix. You can reopen
+    a scene from a share link. See the format notes below for sound IDs and scene
+    links; playback and editing run in the browser.
   zh-CN: 选一间房间，把声音放到地图上，就能搭出适合耳机听的空间混音。分享链接可以重新打开场景；下方说明列出了声源和链接格式。播放和编辑在浏览器中完成。
 text-file-merger:
-  en: Add TXT, Markdown, code, DOCX, JSON or JSON Lines files and put them in order. Preview one merged document, then save it as TXT, Markdown, DOCX, JSON or JSON Lines. File reading and export run in the browser.
-  zh-CN: 添加 TXT、Markdown、代码、DOCX、JSON 或 JSON Lines 文件，按所需顺序排列。预览合并文档后，可保存为 TXT、Markdown、DOCX、JSON 或 JSON Lines。读取和导出都在浏览器中完成。
-kannmu-dial:
-  en: Choose a preset or paste comma- or line-separated choices. Set the odds, then spin to pick a label. The data file contains only the built-in choices, not wheels saved on your device.
-  zh-CN: 选择预设词库，或粘贴用逗号、换行分隔的选项。设置权重后转动拨盘，即可抽出一个选项。数据文件仅包含内置词库，不包含保存在设备上的转盘。
+  en: Add TXT, Markdown, code, DOCX, JSON or JSON Lines files and put them in order.
+    Preview one merged document, then save it as TXT, Markdown, DOCX, JSON or JSON
+    Lines. File reading and export run in the browser.
+  zh-CN: 添加 TXT、Markdown、代码、DOCX、JSON 或 JSON Lines 文件，按所需顺序排列。预览合并文档后，可保存为 TXT、Markdown、DOCX、JSON
+    或 JSON Lines。读取和导出都在浏览器中完成。
 kannmu-skylight:
-  en: Choose a room, adjust the sun by hand, or use a location and time for local daylight. The result is a view of the room that you can save as a 4K PNG. Drawing and focus sessions run in the browser.
+  en: Choose a room, adjust the sun by hand, or use a location and time for local
+    daylight. The result is a view of the room that you can save as a 4K PNG. Drawing
+    and focus sessions run in the browser.
   zh-CN: 选一间房，手动移动太阳，或用地点和时间计算本地日光。房间画面可保存为 4K PNG。画面和专注计时在浏览器中运行。
 kannmu-vector:
-  en: Draw shapes and Bézier paths, or open an SVG or .kvec.svg project. Export SVG, PNG or PDF, or save an editable .kvec.svg project. Drawing and conversion run in the browser.
+  en: Draw shapes and Bézier paths, or open an SVG or .kvec.svg project. Export SVG,
+    PNG or PDF, or save an editable .kvec.svg project. Drawing and conversion run
+    in the browser.
   zh-CN: 绘制图形与贝塞尔路径，或打开 SVG、.kvec.svg 工程。可导出 SVG、PNG 或 PDF，也可保存为可继续编辑的 .kvec.svg。绘制和转换在浏览器中完成。
-kannmu-world:
-  en: Use the movement, time and weather controls to explore a generated landscape with spatial audio. The result is a live WebGPU scene, not a file. Rendering and sound run in the browser.
-  zh-CN: 用移动、时间和天气控件探索带空间声音的程序生成风景。结果是实时 WebGPU 场景，不是文件。画面和声音在浏览器中运行。
 umh-display:
-  en: Choose a point, path or text to preview it in 2D and 3D. Simulation renders the preview in the browser; connecting the optional controller uses Web Serial.
+  en: Choose a point, path or text to preview it in 2D and 3D. Simulation renders
+    the preview in the browser; connecting the optional controller uses Web Serial.
   zh-CN: 选择点、路径或文字，即可查看二维和三维预览。仿真在浏览器中绘制；连接可选控制器时使用 Web Serial。
-tactile-field:
-  en: Follow the gesture hint to play the toy with optional sound. A code such as V-4K9P2 restores its starting position. Older links and saved codes open a repeatable replacement. The JSON lists four engines and the code format.
-  zh-CN: 按动作提示试玩，可打开声音。像 V-4K9P2 这样的短码能恢复初始造型。旧链接和收藏里的旧短码每次都会打开对应的新玩具。JSON 列出四种引擎和短码格式。
 umh-demo:
   zh-CN: 选择触觉或定向音频示例，调整参数后在模拟模式中查看效果；连接控制器时由浏览器通过 Web Serial 发送所选示例。
 screen-recorder:
-  en: With JavaScript on, approve a screen, app window or browser tab in your browser. You can add microphone or shared audio, then replay and download an MP4 or WebM, depending on browser support. The video stays on this device.
+  en: With JavaScript on, approve a screen, app window or browser tab in your browser.
+    You can add microphone or shared audio, then replay and download an MP4 or WebM,
+    depending on browser support. The video stays on this device.
   zh-CN: 启用 JavaScript 后，在浏览器弹窗里选择屏幕、应用窗口或标签页。可录入麦克风和共享声音，录完回放并下载浏览器支持的 MP4 或 WebM。视频保留在本机。

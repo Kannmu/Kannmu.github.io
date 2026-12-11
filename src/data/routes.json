@@ -81,7 +81,7 @@
     "translation_key": "tool-datasets",
     "body-class": "page-toolbox",
     "site_interactions": false,
-    "tool_directory": true,
+    "catalog_directory": true,
     "image": "/img/share/toolbox.png",
     "view": "site-content/datasets"
   },
@@ -136,7 +136,7 @@
     "translation_key": "games",
     "body-class": "page-toolbox",
     "page_jumps": true,
-    "tool_directory": true,
+    "catalog_directory": true,
     "site_interactions": false,
     "astro": true
   },
@@ -146,7 +146,8 @@
       "/games/infinite-castle/capture-frame.js",
       "/games/shared/frame-capture.mjs",
       "/games/infinite-castle/debug-ui.js",
-      "/tools/shared/copy-feedback.mjs"
+      "/js/browser-utils.mjs",
+      "/games/shared/game-runtime.mjs"
     ],
     "layout": "page",
     "title": "Infinite Castle Controls",
@@ -161,7 +162,8 @@
       "/games/infinite-castle/capture-frame.js",
       "/games/shared/frame-capture.mjs",
       "/games/infinite-castle/debug-ui.js",
-      "/tools/shared/copy-feedback.mjs"
+      "/js/browser-utils.mjs",
+      "/games/shared/game-runtime.mjs"
     ],
     "layout": "standalone-game",
     "title": "Infinite Castle",
@@ -180,7 +182,8 @@
       "/games/infinite-castle/capture-frame.js",
       "/games/shared/frame-capture.mjs",
       "/games/infinite-castle/debug-ui.js",
-      "/tools/shared/copy-feedback.mjs"
+      "/js/browser-utils.mjs",
+      "/games/shared/game-runtime.mjs"
     ],
     "layout": "page",
     "title": "无限城操作指南",
@@ -195,7 +198,8 @@
       "/games/infinite-castle/capture-frame.js",
       "/games/shared/frame-capture.mjs",
       "/games/infinite-castle/debug-ui.js",
-      "/tools/shared/copy-feedback.mjs"
+      "/js/browser-utils.mjs",
+      "/games/shared/game-runtime.mjs"
     ],
     "layout": "standalone-game",
     "title": "无限城",
@@ -260,7 +264,7 @@
     "translation_key": "gyms",
     "body-class": "page-toolbox",
     "page_jumps": true,
-    "tool_directory": true,
+    "catalog_directory": true,
     "site_interactions": false,
     "astro": true
   },
@@ -347,7 +351,7 @@
     "description": "Browse browser tools for calculations, imaging, AI model and price comparisons, open source, academic publishing, and travel planning. Find the latest updates by category.",
     "body-class": "page-toolbox",
     "page_jumps": true,
-    "tool_directory": true,
+    "catalog_directory": true,
     "site_interactions": false,
     "image": "/img/share/toolbox.png",
     "ads": true,
@@ -1701,58 +1705,58 @@
     "description": "把照片分多次加入照片池，小模型边评分边排序。评分时也能添加或移除照片，原图不上传、不改动。",
     "view": "kannmu-culling"
   },
-  "/tools/kannmu-dial/": {
+  "/games/kannmu-dial/": {
     "image": {
       "path": "/img/share/toolbox.png",
       "width": 1200,
       "height": 630,
       "alt": "Kannmu Tools"
     },
-    "layout": "standalone-tool",
-    "tool_native": true,
-    "tool_id": "kannmu-dial",
+    "layout": "standalone-game-app",
     "lang": "en",
     "title": "Kannmu Dial — Decision Wheel",
     "description": "Flick the rim to pick takeout, a movie or whose turn it is. Add your own choices, size the slices and share the wheel.",
-    "tool_js": "/tools/shared/boot.js",
-    "tool_js_version": "tool_boot_js",
-    "tool_offline": true,
-    "tool_entry": "/tools/kannmu-dial/app/app.js",
-    "tool_manifest": "/tools/kannmu-dial/manifest.webmanifest",
-    "tool_css": "/tools/kannmu-dial/app/style.css"
+    "game_id": "kannmu-dial",
+    "game_native": true,
+    "game_js": "/games/shared/game-app-boot.mjs",
+    "game_js_version": "game_app_boot_js",
+    "game_offline": true,
+    "game_entry": "/games/kannmu-dial/app/app.js",
+    "game_manifest": "/games/kannmu-dial/manifest.webmanifest",
+    "game_css": "/games/kannmu-dial/app/style.css"
   },
-  "/tools/kannmu-dial/llms.txt": {
+  "/games/kannmu-dial/llms.txt": {
     "sitemap": false,
-    "view": "pages/tools/kannmu-dial/llms"
+    "view": "pages/games/kannmu-dial/llms"
   },
-  "/tools/kannmu-dial/summary.json": {
+  "/games/kannmu-dial/summary.json": {
     "sitemap": false,
-    "tool_id": "kannmu-dial",
-    "view": "tool-query-summary"
+    "view": "game-query-summary",
+    "game_id": "kannmu-dial"
   },
-  "/tools/kannmu-dial/sw.js": {
+  "/games/kannmu-dial/sw.js": {
     "sitemap": false,
-    "view": "pages/tools/kannmu-dial/sw"
+    "view": "pages/games/kannmu-dial/sw"
   },
-  "/tools/kannmu-dial/zh/": {
+  "/games/kannmu-dial/zh/": {
     "image": {
       "path": "/img/share/toolbox.png",
       "width": 1200,
       "height": 630,
       "alt": "Kannmu Tools"
     },
-    "layout": "standalone-tool",
-    "tool_native": true,
-    "tool_id": "kannmu-dial",
+    "layout": "standalone-game-app",
     "lang": "zh-CN",
     "title": "Kannmu Dial 物理手感决策盘",
     "description": "外卖吃什么、电影看哪类、今天轮到谁？拨动转盘选一个，也可以加入自己的选项、调整扇区大小，再分享给朋友。",
-    "tool_js": "/tools/shared/boot.js",
-    "tool_js_version": "tool_boot_js",
-    "tool_offline": true,
-    "tool_entry": "/tools/kannmu-dial/app/app.js",
-    "tool_manifest": "/tools/kannmu-dial/manifest.zh.webmanifest",
-    "tool_css": "/tools/kannmu-dial/app/style.css"
+    "game_id": "kannmu-dial",
+    "game_native": true,
+    "game_js": "/games/shared/game-app-boot.mjs",
+    "game_js_version": "game_app_boot_js",
+    "game_offline": true,
+    "game_entry": "/games/kannmu-dial/app/app.js",
+    "game_manifest": "/games/kannmu-dial/manifest.zh.webmanifest",
+    "game_css": "/games/kannmu-dial/app/style.css"
   },
   "/tools/kannmu-remote/": {
     "image": {
@@ -1931,35 +1935,37 @@
     "tool_manifest": "/tools/kannmu-vector/manifest.zh.webmanifest",
     "tool_css": "/tools/kannmu-vector/app/style.css"
   },
-  "/tools/kannmu-world/": {
+  "/games/kannmu-world/": {
     "image": {
       "path": "/img/share/toolbox.png",
       "width": 1200,
       "height": 630,
       "alt": "Kannmu Tools"
     },
-    "layout": "localized-app",
+    "layout": "localized-game",
     "lang": "en",
-    "tool_id": "kannmu-world",
+    "translation_key": "game-kannmu-world",
     "title": "Kannmu World",
-    "description": "A local real-time world of light, weather, water and sound, generated by your browser."
+    "description": "A local real-time world of light, weather, water and sound, generated by your browser.",
+    "game_id": "kannmu-world"
   },
-  "/tools/kannmu-world/llms.txt": {
+  "/games/kannmu-world/llms.txt": {
     "sitemap": false,
-    "view": "pages/tools/kannmu-world/llms"
+    "view": "pages/games/kannmu-world/llms"
   },
-  "/tools/kannmu-world/zh/": {
+  "/games/kannmu-world/zh/": {
     "image": {
       "path": "/img/share/toolbox.png",
       "width": 1200,
       "height": 630,
       "alt": "Kannmu Tools"
     },
-    "layout": "localized-app",
+    "layout": "localized-game",
     "lang": "zh-CN",
-    "tool_id": "kannmu-world",
+    "translation_key": "game-kannmu-world",
     "title": "Kannmu World｜自然视听",
-    "description": "在浏览器中实时生成的光线、天气、水体与空间声音。"
+    "description": "在浏览器中实时生成的光线、天气、水体与空间声音。",
+    "game_id": "kannmu-world"
   },
   "/tools/livecrop/": {
     "image": {
@@ -2560,78 +2566,76 @@
     "title": "空间声场 | 专注白噪声合成器",
     "description": "把雨声、咖啡馆交谈和轻柔乐音拖到你周围，在实时声场图上看见每个声音的变化。用耳机试听，也可以设置专注计时、保存或分享场景。"
   },
-  "/tools/t-sim/": {
+  "/games/t-sim/": {
     "image": {
       "path": "/img/share/toolbox.png",
       "width": 1200,
       "height": 630,
       "alt": "Kannmu Tools"
     },
-    "layout": "localized-app",
+    "layout": "localized-game",
     "sitemap": true,
-    "tool_id": "t-sim",
     "lang": "en",
+    "translation_key": "game-t-sim",
     "title": "T-Sim | Day Trading Practice",
-    "description": "Replay a real trading day from China's stock and ETF markets. Buy and sell as each minute unfolds, then see how you did."
+    "description": "Replay a real trading day from China's stock and ETF markets. Buy and sell as each minute unfolds, then see how you did.",
+    "game_id": "t-sim"
   },
-  "/tools/t-sim/llms.txt": {
+  "/games/t-sim/llms.txt": {
     "sitemap": false,
-    "view": "pages/tools/t-sim/llms"
+    "view": "pages/games/t-sim/llms"
   },
-  "/tools/t-sim/summary.json": {
+  "/games/t-sim/summary.json": {
     "sitemap": false,
-    "tool_id": "t-sim",
-    "view": "tool-query-summary"
+    "view": "game-query-summary",
+    "game_id": "t-sim"
   },
-  "/tools/t-sim/zh/": {
+  "/games/t-sim/zh/": {
     "image": {
       "path": "/img/share/toolbox.png",
       "width": 1200,
       "height": 630,
       "alt": "Kannmu Tools"
     },
-    "layout": "localized-app",
+    "layout": "localized-game",
     "sitemap": true,
-    "tool_id": "t-sim",
     "lang": "zh-CN",
+    "translation_key": "game-t-sim",
     "title": "T-Sim | 做T训练场",
-    "description": "回放真实的 A 股和 ETF 历史行情。跟着每分钟的价格买卖，收盘后看看结果。"
+    "description": "回放真实的 A 股和 ETF 历史行情。跟着每分钟的价格买卖，收盘后看看结果。",
+    "game_id": "t-sim"
   },
-  "/tools/tactile-field/": {
+  "/games/tactile-field/": {
     "image": {
       "path": "/img/share/toolbox.png",
       "width": 1200,
       "height": 630,
       "alt": "Kannmu Tools"
     },
-    "layout": "localized-app",
+    "layout": "localized-game",
     "sitemap": true,
     "no_ads": true,
-    "tool_id": "tactile-field",
     "translation_key": "tactile-field",
     "lang": "en",
     "title": "Tactile Field",
-    "description": "Start a chain reaction, turn a linkage, send a ball bouncing or set a sculpture in motion. Share a code so someone else can try the same toy."
+    "description": "Start a chain reaction, turn a linkage, send a ball bouncing or set a sculpture in motion. Share a code so someone else can try the same toy.",
+    "game_id": "tactile-field"
   },
-  "/tools/tactile-field/llms.txt": {
-    "sitemap": false,
-    "view": "pages/tools/tactile-field/llms"
-  },
-  "/tools/tactile-field/zh/": {
+  "/games/tactile-field/zh/": {
     "image": {
       "path": "/img/share/toolbox.png",
       "width": 1200,
       "height": 630,
       "alt": "Kannmu Tools"
     },
-    "layout": "localized-app",
+    "layout": "localized-game",
     "sitemap": true,
     "no_ads": true,
-    "tool_id": "tactile-field",
     "translation_key": "tactile-field",
     "lang": "zh-CN",
     "title": "触场",
-    "description": "触发连锁反应、转动连杆、让小球弹跳，或拨动雕塑。分享短码，让朋友也从同一起点试玩。"
+    "description": "触发连锁反应、转动连杆、让小球弹跳，或拨动雕塑。分享短码，让朋友也从同一起点试玩。",
+    "game_id": "tactile-field"
   },
   "/tools/text-file-merger/": {
     "image": {
@@ -2836,66 +2840,77 @@
     "title": "UMH Display | 声悬浮光绘控制台",
     "description": "预览超声波悬浮泡沫小球画出的彩色图案。"
   },
-  "/tools/undercover-pair-lab/": {
+  "/games/undercover-pair-lab/": {
     "image": {
       "path": "/img/share/toolbox.png",
       "width": 1200,
       "height": 630,
       "alt": "Kannmu Tools"
     },
-    "tool_js_version": "undercover_pair_lab_js",
-    "tool_versioned_imports": [
-      "/tools/undercover-pair-lab/engine.mjs",
-      "/tools/shared/csv-export.mjs",
-      "/js/fetch-json.mjs"
-    ],
-    "layout": "standalone-tool",
+    "layout": "standalone-game-app",
     "lang": "en",
     "ads": true,
     "author": {
       "name": "Kannmu"
     },
-    "tool_id": "undercover-pair-lab",
-    "tool_css": "/tools/undercover-pair-lab/style.css",
-    "tool_js": "/tools/undercover-pair-lab/app.mjs",
     "title": "Undercover Pair Lab | Play Undercover or Build a Deck",
     "description": "Play Undercover on one device, or build non-repeating English and Simplified Chinese word-pair decks by topic and difficulty. Download JSON or CSV and read the SPS-DC paper.",
-    "view": "undercover-pair-lab"
+    "view": "games/undercover-pair-lab",
+    "game_id": "undercover-pair-lab",
+    "game_js_version": "undercover_pair_lab_js",
+    "game_versioned_imports": [
+      "/games/undercover-pair-lab/engine.mjs",
+      "/tools/shared/csv-export.mjs",
+      "/tools/shared/data-query.mjs",
+      "/tools/shared/runtime.js",
+      "/js/fetch-json.mjs"
+    ],
+    "game_css": "/games/undercover-pair-lab/style.css",
+    "game_js": "/games/undercover-pair-lab/app.mjs"
   },
-  "/tools/undercover-pair-lab/llms.txt": {
+  "/games/undercover-pair-lab/llms.txt": {
     "sitemap": false,
-    "view": "pages/tools/undercover-pair-lab/llms"
+    "view": "pages/games/undercover-pair-lab/llms"
   },
-  "/tools/undercover-pair-lab/summary.json": {
+  "/games/undercover-pair-lab/summary.json": {
     "sitemap": false,
-    "tool_id": "undercover-pair-lab",
-    "view": "tool-query-summary"
+    "view": "game-query-summary",
+    "game_id": "undercover-pair-lab",
+    "game_versioned_imports": [
+      "/games/undercover-pair-lab/engine.mjs",
+      "/tools/shared/csv-export.mjs",
+      "/tools/shared/data-query.mjs",
+      "/tools/shared/runtime.js",
+      "/js/fetch-json.mjs"
+    ]
   },
-  "/tools/undercover-pair-lab/zh/": {
+  "/games/undercover-pair-lab/zh/": {
     "image": {
       "path": "/img/share/toolbox.png",
       "width": 1200,
       "height": 630,
       "alt": "Kannmu Tools"
     },
-    "tool_js_version": "undercover_pair_lab_js",
-    "tool_versioned_imports": [
-      "/tools/undercover-pair-lab/engine.mjs",
-      "/tools/shared/csv-export.mjs",
-      "/js/fetch-json.mjs"
-    ],
-    "layout": "standalone-tool",
+    "layout": "standalone-game-app",
     "lang": "zh-CN",
     "ads": true,
     "author": {
       "name": "Kannmu"
     },
-    "tool_id": "undercover-pair-lab",
-    "tool_css": "/tools/undercover-pair-lab/style.css",
-    "tool_js": "/tools/undercover-pair-lab/app.mjs",
     "title": "谁是卧底词对工坊 | 在线发词与词包生成",
     "description": "一部手机轮流看词、描述和投票。按主题和难度生成不重复的中英双语词包，可下载 JSON 或 CSV，并查看 SPS-DC 研究论文。",
-    "view": "undercover-pair-lab"
+    "view": "games/undercover-pair-lab",
+    "game_id": "undercover-pair-lab",
+    "game_js_version": "undercover_pair_lab_js",
+    "game_versioned_imports": [
+      "/games/undercover-pair-lab/engine.mjs",
+      "/tools/shared/csv-export.mjs",
+      "/tools/shared/data-query.mjs",
+      "/tools/shared/runtime.js",
+      "/js/fetch-json.mjs"
+    ],
+    "game_css": "/games/undercover-pair-lab/style.css",
+    "game_js": "/games/undercover-pair-lab/app.mjs"
   },
   "/tools/web-slop-index/data.json": {
     "sitemap": false,
@@ -3046,7 +3061,7 @@
     "translation_key": "tool-datasets",
     "body-class": "page-toolbox",
     "site_interactions": false,
-    "tool_directory": true,
+    "catalog_directory": true,
     "image": "/img/share/toolbox.png",
     "view": "site-content/datasets"
   },
@@ -3069,7 +3084,7 @@
     "translation_key": "games",
     "body-class": "page-toolbox",
     "page_jumps": true,
-    "tool_directory": true,
+    "catalog_directory": true,
     "site_interactions": false,
     "astro": true
   },
@@ -3081,7 +3096,7 @@
     "translation_key": "gyms",
     "body-class": "page-toolbox",
     "page_jumps": true,
-    "tool_directory": true,
+    "catalog_directory": true,
     "site_interactions": false,
     "astro": true
   },
@@ -3133,7 +3148,7 @@
     "translation_key": "tools",
     "body-class": "page-toolbox",
     "page_jumps": true,
-    "tool_directory": true,
+    "catalog_directory": true,
     "site_interactions": false,
     "image": "/img/share/toolbox.png",
     "ads": true,

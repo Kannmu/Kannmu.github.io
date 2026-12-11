@@ -1,6 +1,6 @@
 import renderStaticToolsAppHeadHtml from '../app-head.js';
 import renderStaticToolsPholoHtml from '../pholo.js';
-import renderToolHeaderHtml from '../../tool-header.js';
+import renderHeaderHtml from '../../header.js';
 import renderToolNoScriptHtml from '../../tool-no-script.js';
 import { escapeHtml } from '../../../lib/format.js';
 export default function renderStaticToolsShellsPholoHtml({ app_en, app_zh, page, site } = {}) {
@@ -31,18 +31,7 @@ export default function renderStaticToolsShellsPholoHtml({ app_en, app_zh, page,
 </head>
   <body>
   <div class="pholo-viewport">
-    ${renderToolHeaderHtml(
-      {
-        page,
-        site,
-      },
-      {
-        lang: page.lang,
-        en_url: app_en,
-        zh_url: app_zh,
-        minimal: true,
-      },
-    )}
+    ${renderHeaderHtml({ document_lang: page.lang, page, site }, { main_id: 'pholo-viewport' })}
     <div id="app" tabindex="-1"></div>
     ${renderToolNoScriptHtml(
       {

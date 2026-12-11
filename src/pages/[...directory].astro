@@ -14,5 +14,5 @@ const site=await siteContent();
 const page={...routes[url],url};
 ---
 <Site {page} {site}><Directory {section} lang={page.lang} />
-  <script is:inline type="module" src={`/tools/shared/directory.js?v=${site.asset_versions.tool_directory_js}`}></script>
+  <script is:inline type="module" src={`/js/catalog-directory.mjs?v=${site.asset_versions.catalog_directory_js}`}></script>
 </Site>

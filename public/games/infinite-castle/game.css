@@ -24,6 +24,7 @@ body {
   position: relative;
   isolation: isolate;
   display: grid;
+  padding-block-end: 0;
   min-block-size: 100vh;
   min-block-size: 100dvh;
   color-scheme: dark;

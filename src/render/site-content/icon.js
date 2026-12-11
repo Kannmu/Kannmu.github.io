@@ -20,6 +20,7 @@ export default function renderSiteContentIconHtml({} = {}, props = {}) {
     case 'search':
       output += `<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>`;
       break;
+    case 'email':
     case 'mail':
       output += `<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>`;
       break;
@@ -37,6 +38,9 @@ export default function renderSiteContentIconHtml({} = {}, props = {}) {
       break;
     case 'github':
       output += `<path d="M9 20c-4.3 1.4-4.3-2.5-6-3m12 5v-3.8c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6A4.6 4.6 0 0 0 18.8 7a4.3 4.3 0 0 0-.1-3.4S17.6 3.3 15 4.9a12.6 12.6 0 0 0-6 0C6.4 3.3 5.3 3.6 5.3 3.6A4.3 4.3 0 0 0 5.2 7 4.6 4.6 0 0 0 4 10.2c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.3-.5 2V22"/>`;
+      break;
+    case 'external-link':
+      output += `<path d="M14 4h6v6m-1-5-9 9"/><path d="M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/>`;
   }
   output += `</svg>
 `;

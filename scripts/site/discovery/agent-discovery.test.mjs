@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { staticArtifacts } from './tool-static-overviews.mjs';
+import { staticArtifacts } from './catalog-static-overviews.mjs';
 
 const origin = 'https://kannmu.com';
 const source = fileURLToPath(new URL('../../../public/', import.meta.url));
@@ -136,7 +136,7 @@ test('Agent Skills v0.2 index covers the general and all six domain bundles', ()
     const bodyText = body.toString('utf8');
     assert.ok(bodyText.includes(origin + '/tools/catalog.json'));
     if (skill.name !== 'kannmu-public-data') {
-      const contexts = [...new Set(bodyText.match(/https:\/\/kannmu\.com\/tools\/[a-z0-9-]+\/llms\.txt/g))];
+      const contexts = [...new Set(bodyText.match(/https:\/\/kannmu\.com\/(?:tools|games)\/[a-z0-9-]+\/llms\.txt/g))];
       assert.ok(contexts.length > 3, 'A domain skill must cover more than three tools');
       for (const link of contexts) assert.ok(bytes(site, new URL(link).pathname).length, link);
     }
@@ -198,13 +198,14 @@ test('built discovery files and data match the source contracts', { skip: !site 
 test('Static machine summaries match the actual shipped source files', () => {
   for (const [file, contents] of Object.entries(staticArtifacts())) {
     assert.equal(normalizedText(bytes(source, '/' + file)).toString(), contents,
-      file + ': run node scripts/site/discovery/tool-static-overviews.mjs --write after changing the source');
+      file + ': run node scripts/site/discovery/catalog-static-overviews.mjs --write after changing the source');
   }
 });
 
 const catalogData = json(source, '/../src/data/site/tools.json');
 const querySpecs = json(source, '/../src/data/site/tool_query.json');
 const staticOverviews = json(source, '/../src/data/site/tool_static_overviews.json');
+const staticGameOverviews = json(source, '/../src/data/site/game_static_overviews.json');
 
 test('Every data catalog entry has a versioned query contract; private tools have none', () => {
   const ids = catalogData.tools.filter(tool => tool.machine?.data).map(tool => tool.id);

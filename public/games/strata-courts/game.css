@@ -103,8 +103,8 @@ body { margin: 0; background: #181818; }
   inset: 0;
   z-index: 3;
   display: grid;
-  grid-template-rows: auto minmax(min-content, 1fr);
-  gap: 1.5rem;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
   overflow: auto;
   overscroll-behavior: contain;
   padding: var(--top) var(--right) var(--edge) var(--left);

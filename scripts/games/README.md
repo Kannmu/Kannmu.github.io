@@ -1,21 +1,21 @@
 # 游戏开发指南 / Kannmu Games
 
-本指南维护游戏共用的创建、界面、复用和发布要求。维护已有游戏时先读 `docs/games/<id>/README.md`，新建游戏时创建该 README。玩法、引擎、资源、调试参数、截图和性能测试等专项细节随游戏维护。只适用于某个游戏的细节放在它的 README，必要时从该文件链接到对应脚本或更深入的文档。复用 `tool_id` 的游戏在 `docs/tools/<tool_id>/README.md` 维护同一份说明。各游戏根目录的维护 README 随 Git 跟踪，独立于 Astro 公开资源目录。
+本指南维护游戏共用的创建、界面、复用和发布要求。维护已有游戏时先读 `docs/games/<id>/README.md`，新建游戏时创建该 README。玩法、引擎、资源、调试参数、截图和性能测试等专项细节随游戏维护。只适用于某个游戏的细节放在它的 README，必要时从该文件链接到对应脚本或更深入的文档。Game 与 Tool 使用各自独立的目录、ID、代码、维护说明和清单；不得将 Game 登记为 Tool 或用 Tool 条目承载游戏玩法。各游戏根目录的维护 README 随 Git 跟踪，独立于 Astro 公开资源目录。
 
 ## 新建游戏与登记
 
 - 原生游戏放在 `public/games/<id>/`。英文入口 `/games/<id>/` 与简体中文入口 `/games/<id>/zh/` 使用 [standalone-game](../../src/layouts/Game.astro) 布局，设置相同的 `game_id` 和 `translation_key`，各自设置 `lang`、`permalink` 及页面文案。两种语言共用一份游戏模块和资源，面向玩家的独立指南用 `layout: page`。
-- 在[游戏清单](../../src/data/site/games.yml)登记 ID、分类、更新时间和双语名称、说明及访问文案。工具与游戏使用独立目录，已收录的工具游戏用 `tool_id` 复用已有入口。
+- 在[游戏清单](../../src/data/site/games.yml)登记 ID、分类、更新时间和双语名称、说明及访问文案。Game 与 Tool 使用独立目录、路由、维护工程和清单，不得将 Game 登记为 Tool 或复用 Tool 条目。
 - 维护 README 记录代码入口、可复现的测试环境、专属构建或资源生成命令，以及需要额外硬件才能执行的测试。
 
-## 目录封面（必需）
+## 目录图例（必需）
 
-每个独立游戏都必须在 Games 目录中展示一张实际玩法场景封面；游戏 Agent 在实现玩法的同一任务中生成并验收该图片。复用 `tool_id` 的游戏不复制资源，直接使用对应工具封面。
+每个公开游戏在 Games 目录中使用和全站同源的简明矢量图例；不展示游戏运行截图、游戏画面、简介或 Tool 的图例。
 
-- 独立游戏输出到 `public/img/catalog/games/<id>.webp`，尺寸 960 × 540，16:9 WebP，不超过 110 KiB；进入固定种子或可重放场景后截取真实画面，优先展示探索、关卡、角色或核心交互，而不是标题页、加载页或空画布。
-- 在 `src/data/site/directory_covers.json` 的 `games.<id>` 登记英文和简体中文 alt。描述画面中可核验的场景和玩法，不虚构分数、战绩或不可见的模型结果。
-- 使用共享目录的 `tool-card.html`、`directory.css` 和图片加载策略；不要为单个游戏复制卡片外壳。若需要游戏专属页面样式，只改玩法区域。
-- 预览时在桌面与 360 像素宽度检查主体和文字，发布前运行 `python -B scripts/site/catalog/check-covers.py`、游戏专项截图/引擎测试、Astro 构建与 `check-site.py`。
+- 在 `src/data/site/directory_illustrations.json` 为 `games.<id>` 选择与玩法最相符的已有 motif。只有现有图形无法表达时才扩展 `src/lib/directory-illustrations.mjs`。
+- 使用统一矢量画布、主题色和单一信号色；禁止截图、外链位图、伪造战绩/数字和图内文字。
+- 不另建游戏目录卡片。共享站点组件 `CatalogCard.astro` 和 `CatalogIllustration.astro` 负责图形与单行标题；目录样式使用站点设计系统，游戏业务代码不得依赖 Tool 目录或 Tool 组件。
+- 发布前运行 `python -B scripts/site/catalog/check-illustrations.py`、游戏专项引擎/截图测试、Astro 构建与 `check-site.py`。
 
 ## 界面与复用
 

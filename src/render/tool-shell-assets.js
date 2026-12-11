@@ -10,16 +10,9 @@ export default function renderToolShellAssetsHtml({ page, site } = {}, props = {
       scheme: props.scheme,
     },
   )}
-${renderSiteThemeRuntimeHtml({
-  site,
-})}
+${props.shared_chrome ? '' : `${renderSiteThemeRuntimeHtml({site})}
 <link rel="stylesheet" href="/tools/shared/tool-header.css?v=${site.asset_versions?.tool_header_css ?? ''}">
-${renderLocaleControlAssetsHtml({
-  site,
-})}
-${renderSiteLocaleHtml({
-  page,
-  site,
-})}
+${renderLocaleControlAssetsHtml({site})}`}
+${renderSiteLocaleHtml({page,site},{shared_chrome:props.shared_chrome})}
 `;
 }

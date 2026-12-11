@@ -40,23 +40,23 @@ export default function renderHeadHtml({ page, site } = {}) {
     <link rel="manifest" href="/pwa/manifest.json">
     ${renderSiteIconsHtml({})}
     `;
-  if (page.tool_directory) {
+  if (page.catalog_directory) {
     directory_modules =
-      '/tools/shared/directory.js,/tools/shared/directory-search.mjs,/tools/shared/directory-favorites.mjs'
+      '/js/catalog-directory.mjs,/js/catalog-search.mjs,/js/catalog-favorites.mjs'
         .split(',')
         .filter(Boolean);
     output += `${renderModuleFingerprintsHtml(
       {},
       {
         files: directory_modules,
-        fingerprint: site.asset_versions?.tool_directory_js,
+        fingerprint: site.asset_versions?.catalog_directory_js,
       },
     )}
     `;
   }
   output += `
     <link rel="stylesheet" href="/css/site.css?v=${site.asset_versions?.site_css ?? ''}">
-    ${page.tool_directory ? `<link rel="stylesheet" href="/tools/shared/directory.css?v=${site.asset_versions?.tool_directory_css ?? ''}">` : ''}
+    ${page.catalog_directory ? `<link rel="stylesheet" href="/css/catalog-directory.css?v=${site.asset_versions?.catalog_directory_css ?? ''}">` : ''}
     ${page.extra_css ? `<link rel="stylesheet" href="${page.extra_css ?? ''}">` : ''}
     <link rel="stylesheet" href="/css/readability.css?v=${site.asset_versions?.readability_css ?? ''}">
     ${renderSiteChromeAssetsHtml({

@@ -1,6 +1,6 @@
 # Strata Courts / 叠庭之城
 
-First-person exploration at `/games/strata-courts/` and `/games/strata-courts/zh/`. The title is the live game camera, not an image or a separate scene. Click it to walk; drag to look when pointer lock is unavailable. WebGPU is required. No external model, triangle mesh or surface texture is downloaded. The social/catalog covers are not runtime assets. General site requirements: [game guide](../../../scripts/games/README.md).
+First-person exploration at `/games/strata-courts/` and `/games/strata-courts/zh/`. The title is the live game camera, not an image or a separate scene. Click it to walk; drag to look when pointer lock is unavailable. WebGPU is required. No external model, triangle mesh or surface texture is downloaded. The directory entry uses a shared SVG motif; the game renderer does not load catalog artwork. General site requirements: [game guide](../../../scripts/games/README.md).
 
 ## Where the architecture comes from
 
@@ -62,7 +62,7 @@ python -B scripts/games/strata-courts/strata-courts-live-profile.py <url> --run 
 
 ## Build and verification
 
-Hosting serves four fingerprinted ESM files. The app, district worker and compute renderer are separate; detailed diagnostics loads on demand. The [builder](../../../scripts/games/strata-courts/strata-courts-bundles.py) embeds the same three WGSL sources used in development as a gzip packet, verifies byte-for-byte browser-native decompression at build time, rejects raster stages and checks the published payload. It bundles [shared capture helpers](../../../public/games/shared/frame-capture.mjs) without adding a network request. The renderer copies mapped RGBA bytes; DOM canvas PNG encoding, the Base64 return format and the [shared file download](../../../public/tools/shared/runtime.js) for diagnostic JSON remain in lazy diagnostics.
+Hosting serves four fingerprinted ESM files. The app, district worker and compute renderer are separate; detailed diagnostics loads on demand. The [builder](../../../scripts/games/strata-courts/strata-courts-bundles.py) embeds the same three WGSL sources used in development as a gzip packet, verifies byte-for-byte browser-native decompression at build time, rejects raster stages and checks the published payload. It bundles [shared capture helpers](../../../public/games/shared/frame-capture.mjs) without adding a network request. The renderer copies mapped RGBA bytes; DOM canvas PNG encoding, the Base64 return format and the [shared file download](../../../public/games/shared/game-runtime.mjs) for diagnostic JSON remain in lazy diagnostics.
 
 ```sh
 python -B scripts/games/strata-courts/strata-courts-bundles.py --write

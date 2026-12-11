@@ -1,62 +1,213 @@
 groups:
-  - id: exploration
-    name: 探索游戏
-    en: Exploration
-    icon: compass
-    subgroups:
-      - id: sandbox
-        name: 创意沙盒
-        en: Sandbox
-  - id: simulation
-    name: 模拟游戏
-    en: Simulation
-    icon: gamepad-2
-    subgroups:
-      - id: trading
-        name: 交易模拟
-        en: Trading
-  - id: word-games
-    name: 词语游戏
-    en: Word Games
-    icon: book-open
-    subgroups:
-      - id: social-deduction
-        name: 社交推理
-        en: Social Deduction
+- id: exploration
+  name: 探索游戏
+  en: Exploration
+  icon: compass
+  subgroups:
+  - id: sandbox
+    name: 创意沙盒
+    en: Sandbox
+- id: simulation
+  name: 模拟游戏
+  en: Simulation
+  icon: gamepad-2
+  subgroups:
+  - id: trading
+    name: 交易回放
+    en: Market Replay
+  - id: natural-worlds
+    name: 自然世界
+    en: Natural Worlds
+  - id: physical-toys
+    name: 互动玩具
+    en: Interactive Toys
+  - id: decision-wheels
+    name: 决策转盘
+    en: Decision Wheels
+- id: word-games
+  name: 词语游戏
+  en: Word Games
+  icon: book-open
+  subgroups:
+  - id: social-deduction
+    name: 社交推理
+    en: Social Deduction
 games:
-  - id: infinite-castle
-    group: exploration
-    subgroup: sandbox
-    name: 无限城
-    updated_at: '2026-12-07'
-    tags: [3D, exploration, sandbox, WFC, procedural, architecture, first-person, 无限城, 鬼灭之刃, 探索]
-    copy:
-      name: Infinite Castle
-      description: Walk or fly through a lantern-lit castle that stretches in every direction.
-      access: Play in your browser
-      zh:
-        name: 无限城
-        description: 在灯火通明的无限城步行或飞行，探索一座向四面八方延伸的城。
-        access: 打开浏览器即可游玩
-  - id: strata-courts
-    group: exploration
-    subgroup: sandbox
+- id: infinite-castle
+  group: exploration
+  subgroup: sandbox
+  name: 无限城
+  updated_at: '2026-12-07'
+  tags:
+  - 3D
+  - exploration
+  - sandbox
+  - WFC
+  - procedural
+  - architecture
+  - first-person
+  - 无限城
+  - 鬼灭之刃
+  - 探索
+  copy:
+    name: Infinite Castle
+    description: Walk or fly through a lantern-lit castle that stretches in every
+      direction.
+    access: Play in your browser
+    zh:
+      name: 无限城
+      description: 在灯火通明的无限城步行或飞行，探索一座向四面八方延伸的城。
+      access: 打开浏览器即可游玩
+- id: strata-courts
+  group: exploration
+  subgroup: sandbox
+  name: Strata Courts
+  updated_at: '2026-12-10'
+  tags:
+  - 3D
+  - exploration
+  - sandbox
+  - WebGPU
+  - architecture
+  - first-person
+  - 探索
+  - 建筑
+  - 沙盒
+  copy:
     name: Strata Courts
-    updated_at: '2026-12-10'
-    tags: [3D, exploration, sandbox, WebGPU, architecture, first-person, 探索, 建筑, 沙盒]
-    copy:
-      name: Strata Courts
-      description: Follow thick-walled arcades past still pools, across bridges and up through sunlit courts.
-      access: Requires WebGPU
-      zh:
-        name: 叠庭之城
-        description: 穿过厚墙拱廊与静水池厅，沿连桥和缓梯步入天光照亮的庭院。
-        access: 需要支持 WebGPU 的浏览器
-  - id: t-sim
-    tool_id: t-sim
-    group: simulation
-    subgroup: trading
-  - id: undercover-pair-lab
-    tool_id: undercover-pair-lab
-    group: word-games
-    subgroup: social-deduction
+    description: Follow thick-walled arcades past still pools, across bridges and
+      up through sunlit courts.
+    access: Requires WebGPU
+    zh:
+      name: 叠庭之城
+      description: 穿过厚墙拱廊与静水池厅，沿连桥和缓梯步入天光照亮的庭院。
+      access: 需要支持 WebGPU 的浏览器
+- id: t-sim
+  group: simulation
+  subgroup: trading
+  name: T-Sim 做 T 训练场
+  updated_at: '2026-09-29'
+  tags:
+  - market replay
+  - trading
+  - stocks
+  - ETFs
+  - 做T
+  - 行情回放
+  - 模拟交易
+  copy:
+    name: T-Sim Market Replay
+    description: Replay historical market days and trade minute by minute.
+    zh:
+      name: T-Sim 做 T 训练场
+      description: 回放历史行情，跟随每分钟的价格练习交易。
+  machine:
+    summary: Replay historical stock and ETF market sessions with a sharded Eastmoney
+      scenario snapshot.
+    context: llms.txt
+    data: data/index.json
+    overview: summary.json
+  access: 浏览器本地运行
+  localized_urls:
+    zh-CN: /games/t-sim/zh/
+- id: kannmu-dial
+  group: simulation
+  subgroup: decision-wheels
+  name: 物理手感决策盘
+  updated_at: '2026-12-05'
+  tags:
+  - decision wheel
+  - random choice
+  - weighted spinner
+  - 转盘
+  - 随机选择
+  copy:
+    name: Kannmu Dial
+    description: Flick a weighted wheel to make a choice or build your own.
+    zh:
+      name: 物理手感决策盘
+      description: 拨动转盘做选择，也可以创建自己的词盘。
+  machine:
+    summary: Browse bilingual built-in option packs, or spin a local weighted decision
+      wheel.
+    context: llms.txt
+    data: data.json
+    overview: summary.json
+  access: 浏览器本地运行
+- id: kannmu-world
+  group: simulation
+  subgroup: natural-worlds
+  name: 自然世界
+  tags:
+  - WebGPU
+  - procedural world
+  - spatial audio
+  - weather
+  - nature
+  copy:
+    name: Kannmu World
+    description: Explore a living landscape of light, weather, water and sound.
+    zh:
+      name: 自然世界
+      description: 探索由光线、天气、水面与声音共同构成的实时风景。
+  machine:
+    summary: Explore a procedural world and calculate sun or moon position.
+    context: llms.txt
+  access: Runs locally in your browser
+  localized_urls:
+    zh-CN: /games/kannmu-world/zh/
+- id: tactile-field
+  group: simulation
+  subgroup: physical-toys
+  name: 触场
+  updated_at: '2026-12-07'
+  tags:
+  - physics toys
+  - tactile
+  - sound
+  - interaction
+  - 触场
+  - 物理玩具
+  copy:
+    name: Tactile Field
+    description: Set small physical systems in motion and explore how they respond.
+    zh:
+      name: 触场
+      description: 拨动实体玩具，观察不同结构怎样运动与回应。
+  machine:
+    summary: Describe a physical toy from its V- share code. Look up the engine, prototype,
+      gesture, bilingual name and hint, axes, material and background color. Older
+      codes resolve to canonical V- codes.
+    context: llms.txt
+    data: info.json
+  access: Runs in your browser
+  localized_urls:
+    zh-CN: /games/tactile-field/zh/
+- id: undercover-pair-lab
+  group: word-games
+  subgroup: social-deduction
+  name: 谁是卧底词对工坊
+  updated_at: '2026-11-30'
+  tags:
+  - social deduction
+  - word pairs
+  - party game
+  - 谁是卧底
+  - 词对
+  copy:
+    name: Undercover Pair Lab
+    description: Play a hidden-word party game or build a deck of word pairs.
+    zh:
+      name: 谁是卧底词对工坊
+      description: 玩一局谁是卧底，或制作自己的词对卡组。
+  machine:
+    summary: English and Simplified Chinese Undercover word pairs with shared clues,
+      contrasts for both words and editorial difficulty tiers. Play on one device
+      or build a reproducible deck for JSON or CSV export.
+    context: llms.txt
+    data: pairs.json
+    overview: summary.json
+  access: 浏览器本地运行
+  update_paths:
+  - src/data/site/undercover_pair_lab.yml
+  - src/render/games/undercover-pair-lab.js

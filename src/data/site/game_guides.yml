@@ -1,0 +1,46 @@
+t-sim:
+  en:
+    intro: Practice buying and selling with prices from a past trading day.
+    steps:
+    - Open Endless practice to start a random trading day.
+    - Pause the chart or use Step to move it forward once. Pick an order size and
+      choose Buy or Sell.
+    - Click Close and review to see what you made or lost after fees.
+  zh-CN:
+    intro: 用过去一天的真实行情，练习什么时候买、什么时候卖。
+    steps:
+    - 点「无尽模式」，随机开始一个交易日。
+    - 暂停行情，或点「单步」让图往前走一格。选好下单规模，再点「买入」或「卖出」。
+    - 点「收盘结算」，看看扣掉手续费以后赚了还是亏了。
+undercover-pair-lab:
+  en:
+    intro: Most players get one word. The undercovers get a different word, and no
+      one is told their role.
+    steps:
+    - Choose Play a round. Pass the device so each player sees only their word.
+    - Give one clue each without saying your word. Vote, then record who is out. Vote
+      again if tied.
+    - To make your own set, choose Build a deck. Open a pair for host clues, or download
+      the whole deck.
+  zh-CN:
+    intro: 大多数人拿到同一个词。卧底拿到另一个词，谁都不会提前知道自己的身份。
+    steps:
+    - 选「玩一局」。轮流传手机，每个人只看自己的词。
+    - 每人说一条线索，不要念出自己的词。投票后记录出局的人，平票就重投。
+    - 想制作词包，选「组词包」。展开词对查看主持人线索，也可以下载整个词包。
+tactile-field:
+  en:
+    intro: Follow the gesture hint to set your toy in motion.
+    steps:
+    - Tap, drag or flick the toy. You can play again while it is still moving. With
+      a keyboard, Tab to the toy, choose a part with the arrows and hold Enter with
+      the arrows to drag it.
+    - Choose Next toy to try another toy, or Remix to play a variation of this one.
+    - Press F to save the toy. Open Saved to play it again or copy its link to share
+      the starting position.
+  zh-CN:
+    intro: 按玩具给出的动作提示，让它动起来。
+    steps:
+    - 点按、拖动或轻拨，玩具还在动时也能接着玩。用键盘时，按 Tab 移到玩具，用方向键选部件，按住回车再按方向键可拖动。
+    - 选「换一个」试试别的玩具，或选「换变体」试试当前玩具的另一种变化。
+    - 按 F 收藏。打开「收藏」可再玩一次，也可以复制链接，让朋友从同一起点试玩。

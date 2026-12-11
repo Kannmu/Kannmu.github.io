@@ -21,7 +21,7 @@ on:
       - 'scripts/tools/shared/file-intake-smoke.py'
       - 'scripts/tools/shared/fetch-json-smoke.py'
       - 'scripts/tools/shared/civil-date-smoke.py'
-      - 'scripts/tools/undercover-pair-lab/**'
+      - 'scripts/games/undercover-pair-lab/**'
       - 'scripts/tools/research/check.py'
       - 'scripts/tools/research/journal-tools-smoke.py'
       - '.agents/guides/reuse-library.md'
@@ -133,7 +133,7 @@ jobs:
           COMPARE: ${{ steps.changes.outputs.compare }}
         run: |
           python -m pip install PyYAML==6.0.3
-          python -B scripts/site/catalog/check-covers.py
+          node scripts/site/catalog/check-illustrations.mjs
           python3 -B scripts/site/release/check-new-pages-test.py
           args=()
           if [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != '0000000000000000000000000000000000000000' ]]; then
@@ -153,7 +153,7 @@ jobs:
           python3 -B scripts/site/discovery/search-discovery-test.py
           node --test scripts/site/shell/*.test.mjs scripts/site/articles/*.test.mjs \
             scripts/site/discovery/*.test.mjs \
-            scripts/tools/undercover-pair-lab/undercover-pair-lab.test.mjs
+            scripts/games/undercover-pair-lab/undercover-pair-lab.test.mjs
       - name: Check repository and Pages artifact
         run: python3 -B scripts/site/release/repository-budget.py --site dist --top 3
       - name: Check research snapshots and built pages
@@ -199,7 +199,7 @@ jobs:
           fi
           if [[ "$FULL_BROWSER" == true ]]; then
             python -B scripts/site/shell/guide-smoke.py "$origin"
-            python -B scripts/tools/undercover-pair-lab/undercover-pair-lab-smoke.py "$origin"
+            python -B scripts/games/undercover-pair-lab/undercover-pair-lab-smoke.py "$origin"
             python -B scripts/tools/shared/tool-feedback-smoke.py "$origin" --channel chromium
             python -B scripts/tools/pholo/pholo-import-smoke.py "$origin"
             python -B scripts/tools/pholo/pholo-picker-smoke.py "$origin"

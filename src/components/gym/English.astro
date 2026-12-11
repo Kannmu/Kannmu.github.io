@@ -1,5 +1,8 @@
 ---
-const {modules, stylesheet, ads} = Astro.props;
+const {modules, stylesheet, ads, page, site} = Astro.props;
+import assets from '../../render/tool-shell-assets.js';
+import siteChrome from '../../render/site-chrome-assets.js';
+import header from '../../render/header.js';
 ---
 <!doctype html>
 <html lang="en">
@@ -10,11 +13,14 @@ const {modules, stylesheet, ads} = Astro.props;
   <link rel="canonical" href="https://kannmu.com/gyms/wfc-spatial/">
   <link rel="alternate" hreflang="x-default" href="https://kannmu.com/gyms/wfc-spatial/"><link rel="alternate" hreflang="en" href="https://kannmu.com/gyms/wfc-spatial/"><link rel="alternate" hreflang="zh-CN" href="https://kannmu.com/gyms/wfc-spatial/zh/">
   <link rel="alternate" type="application/json" href="spec/schema.json" title="Gym contract"><link rel="alternate" type="text/plain" href="llms.txt" title="Agent reference">
+  <Fragment set:html={assets({page,site},{shared_chrome:true})} />
+  <Fragment set:html={siteChrome({site})} />
   <link rel="icon" href="data:," data-site-href="../../favicon.ico"><link rel="stylesheet" data-site-href="../../tools/shared/tool.css"><link rel="stylesheet" data-site-href="../../css/site-palette.css"><link rel="stylesheet" href={stylesheet}>
   <Fragment set:html={modules} />
   <script is:inline type="module">import './ui/app.js';</script>
 <Fragment set:html={ads} /></head>
 <body class="kt">
+<Fragment set:html={header({document_lang:page.lang,page,site},{main_id:"atelier"})} />
 <main id="atelier">
   <canvas id="view" tabindex="0" aria-label="First-person view" data-label="view" aria-describedby="instructions">First-person architectural space.</canvas>
   <header class="topline">
@@ -28,7 +34,7 @@ const {modules, stylesheet, ads} = Astro.props;
       <div class="complex" role="group" aria-labelledby="complex-label"><span id="complex-label" data-text="complexity">Complexity</span><div class="levels" role="radiogroup" aria-labelledby="complex-label"><label><input type="radio" name="level" value="1"><span>1</span></label><label><input type="radio" name="level" value="2" checked><span>2</span></label><label><input type="radio" name="level" value="3"><span>3</span></label><label><input type="radio" name="level" value="4"><span>4</span></label><label><input type="radio" name="level" value="5"><span>5</span></label></div><select id="complexity" aria-labelledby="complex-label"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
       <button id="new-world" class="icon-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 11a7 7 0 1 0-1.6 6M19 5v6h-6"/></svg><span data-text="newWorld">New building</span></button>
     </div>
-    <nav class="utilities" aria-label="View options" data-label="options"><a id="language" lang="zh-CN" hreflang="zh-CN" href="zh/">中文</a><button id="inspect-open" aria-expanded="false" aria-controls="inspector" aria-haspopup="dialog" class="icon-label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M14 5v14"/></svg><span data-text="inspector">Inspector</span></button></nav>
+    <nav class="utilities" aria-label="View options" data-label="options"><button id="inspect-open" aria-expanded="false" aria-controls="inspector" aria-haspopup="dialog" class="icon-label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M14 5v14"/></svg><span data-text="inspector">Inspector</span></button></nav>
   </header>
   <span id="crosshair" aria-hidden="true" hidden></span>
   <div id="welcome" class="welcome" hidden><p id="first-goal"></p><p id="instructions" class="instruction"></p></div>

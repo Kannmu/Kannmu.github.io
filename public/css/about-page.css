@@ -102,5 +102,16 @@ html:not(.js) .page-about :is(.pub-filters, [data-copy]) { display: none; }
 .page-about .about-hero .about-links .profile-icon { font-size:0; width:44px; height:44px; justify-content:center; padding:0; }
 .page-about .profile-icon svg { width:1.2rem; height:1.2rem; }
 .page-about .about-hero__inner { max-width:46rem; }
-.page-about .about-hero .about-links { justify-content:center; }
+/* Seven equal keys stay on one row at desktop; phones use a balanced 4 + 3 grid. */
+.page-about .about-hero .about-links {
+  display:grid;
+  grid-template-columns:repeat(7,44px);
+  justify-content:center;
+  gap:.55rem;
+}
+@media (max-width: 480px) {
+  .page-about .about-hero .about-links { grid-template-columns:repeat(4,44px); }
+  .page-about .about-hero .about-links > :nth-child(5) { grid-column:2; }
+  .page-about .about-hero .about-links > :nth-child(n+5) { translate:calc(-50% - .275rem) 0; }
+}
 .page-about .profile-icon svg { fill:none; stroke:currentColor; }

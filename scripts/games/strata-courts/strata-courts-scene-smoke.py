@@ -55,7 +55,9 @@ def check_localized_navigation(page, route):
     page.locator('#inspect-sdf').select_option('lit')
     assert page.evaluate('history.length') == history_length
     smoke.assert_guards(page)
-    pause.locator('[data-site-language]').click()
+    page.locator('#resume-game').click()
+    expect(pause).not_to_be_visible()
+    page.locator('#siteHeader [data-site-language]').click()
     expect(page.locator('html')).to_have_attribute('lang', 'zh-CN')
     expected = {'seed': ['sun+court'], 'no-pointer-lock': ['']}
     assert parse_qs(urlsplit(page.url).query, keep_blank_values=True) == expected, page.url

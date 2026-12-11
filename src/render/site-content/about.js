@@ -82,30 +82,9 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
     <div class="about-links">`;
   const items2 = entriesOf(P?.links);
   for (const link of items2) {
-    output += `<a class="${['scholar','orcid','github','email'].includes(link.key) ? 'profile-icon' : ''}" aria-label="${escapeHtml(link.label)}" title="${escapeHtml(link.label)}" href="${link?.url ?? ''}" ${!(link?.url ?? []).includes('mailto') ? `target="_blank" rel="noopener"` : ''}>
-        ${
-          link?.key === 'scholar' || link?.key === 'orcid' || link?.key === 'github'
-            ? `${renderSiteContentIconHtml(
-                {},
-                {
-                  name: link?.key,
-                  size: 16,
-                },
-              )}`
-            : ''
-        }${
-          link?.key === 'email'
-            ? `${renderSiteContentIconHtml(
-                {},
-                {
-                  name: 'mail',
-                  size: 16,
-                },
-              )} ${about_zh ? `邮箱` : `Email`}`
-            : link?.key === 'zhihu' && about_zh === false
-              ? `Zhihu`
-              : `${escapeHtml(link?.label)}`
-        }
+    const icon = ['scholar','orcid','github','email'].includes(link.key) ? link.key : 'external-link';
+    output += `<a class="about-profile-link" aria-label="${escapeHtml(link.label)}" title="${escapeHtml(link.label)}" href="${link?.url ?? ''}" ${!(link?.url ?? '').startsWith('mailto:') ? `target="_blank" rel="noopener"` : ''}>
+        ${renderSiteContentIconHtml({}, { name: icon, size: 18 })}<span class="sr-only">${escapeHtml(link.label)}</span>
       </a>`;
   }
   output += `</div>

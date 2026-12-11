@@ -1,4 +1,4 @@
-import { downloadFile } from '../../tools/shared/runtime.js';
+import { downloadFile } from '../../js/browser-utils.mjs';
 
 const denied = error => error?.name === 'SecurityError' || error?.name === 'NotAllowedError';
 const safeFilename = name => typeof name === 'string' && name.endsWith('.png') &&
@@ -143,7 +143,7 @@ export function installCaptureUi(root, copy, capture, { getPose, signal } = {}) 
         announce('saved');
       } else {
         showProgress('packing');
-        const { zipStored } = await import('../../tools/shared/zip-store.mjs');
+        const { zipStored } = await import('../shared/zip-store.mjs');
         entries.push({ name: manifestName, blob: manifestBlob });
         const zip = await zipStored((function* () {
           for (const entry of entries) {

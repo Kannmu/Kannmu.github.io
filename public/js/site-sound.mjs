@@ -1,9 +1,9 @@
-import { playUISound, setSoundMuted, soundMuted } from '../tools/shared/ui-sound.mjs';
+import { playUISound, setSoundMuted, soundMuted, warmUISound } from './ui-sound.mjs';
 
 const toggle = '[data-site-sound]';
 const selector = 'a[href],button,summary,input,select,[role="button"],[role="tab"],[role="switch"]';
 // These workspaces already sonify gestures or use the microphone or audio output.
-const ownsAudio = /^\/tools\/(?:tactile-field|kannmu-stash|spatial-soundfield|screen-recorder|umh-demo|umh-display|kannmu-world|kannmu-dial|kannmu-skylight)\//.test(location.pathname);
+const ownsAudio = /^\/(?:tools|games)\/(?:tactile-field|kannmu-stash|spatial-soundfield|screen-recorder|umh-demo|umh-display|kannmu-world|kannmu-dial|kannmu-skylight)\//.test(location.pathname);
 function control(event) {
   if (!event.isTrusted || document.hidden) return;
   const element = event.target?.closest?.(selector);
@@ -11,6 +11,18 @@ function control(event) {
   if (ownsAudio && !element.closest('.kt-header,.kt-footer,.tool-guide')) return;
   return element;
 }
+function kindFor(el) {
+  if (el.matches('input[type="range"]')) return 'step';
+  if (el.matches('select,input[type="checkbox"],input[type="radio"],input[type="file"],input[type="color"]')) return 'select';
+  if (el.matches('a[href]')) return el.hasAttribute('download') ? 'download' : 'navigate';
+  if (el.matches('[data-directory-favorite],[data-favorite-remove]')) return 'favorite';
+  if (el.matches('summary')) return el.parentElement.open ? 'close' : 'open';
+  if (el.hasAttribute('aria-expanded')) return el.getAttribute('aria-expanded') === 'true' ? 'close' : 'open';
+  if (el.matches('[aria-pressed],[role="switch"],[role="tab"]')) return 'toggle';
+  return 'button';
+}
+window.addEventListener('pointerover', event => { const el = control(event); if (el) warmUISound(kindFor(el)); }, {passive:true});
+window.addEventListener('focusin', event => { const el = control(event); if (el) warmUISound(kindFor(el)); }, {passive:true});
 function sync() {
   for (const button of document.querySelectorAll(toggle)) {
     button.hidden = false;

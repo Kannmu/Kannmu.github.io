@@ -1,3 +1,6 @@
+import { copyText, downloadFile } from '../../js/browser-utils.mjs';
+export { copyText, downloadFile };
+
 // Use the same versioned sprite URL as the page template for dynamically rendered icons.
 export function createToolIcon(sprite, name) {
   const namespace = 'http://www.w3.org/2000/svg';
@@ -8,20 +11,6 @@ export function createToolIcon(sprite, name) {
   use.setAttribute('href', `${sprite}#${name}`);
   svg.append(use);
   return svg;
-}
-
-export async function copyText(text) {
-  if (!navigator.clipboard) throw new Error('Clipboard is unavailable');
-  await navigator.clipboard.writeText(String(text));
-}
-
-export function downloadFile(data, filename, type = 'text/plain;charset=utf-8') {
-  const href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
-  const link = Object.assign(document.createElement('a'), { href, download: filename });
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(href), 1000);
 }
 
 // Storage is optional and scoped by tool. Do not store secrets here.

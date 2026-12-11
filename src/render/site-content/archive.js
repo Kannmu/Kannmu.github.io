@@ -173,7 +173,6 @@ export default function renderSiteContentArchiveHtml({ page, site } = {}) {
       output += `<a class="ar-year" href="#sp-arc-${group?.name ?? ''}" data-arc-year-link="${group?.name ?? ''}">
           <span class="ar-year__num">${group?.name ?? ''}</span>
           <span class="ar-year__n ar-accessible" data-arc-year-label>${sizeOf(group?.items) ?? ''} ${archive_zh ? `篇文章` : sizeOf(group?.items) === 1 ? `article` : `articles`}</span>
-          <span class="ar-year__go" aria-hidden="true">↓</span>
         </a>`;
     }
     output += `</div>

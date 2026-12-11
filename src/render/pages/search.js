@@ -2,7 +2,7 @@ import renderSiteContentArticleTopicSearchHtml from '../site-content/article-top
 import renderSiteContentSearchCatalogEntryJson from '../site-content/search-catalog-entry.js';
 import { entriesOf, fallback, sizeOf } from '../../lib/format.js';
 export default function renderPagesSearchJson({ site } = {}) {
-  let cross_listed, notes, portfolios, posts, search_entries, source, topic_query;
+  let notes, portfolios, posts, search_entries, source, topic_query;
   search_entries = '';
   notes = (site.pages ?? []).filter((entry) => entry?.original_post != null);
   posts = ((site.posts ?? []).concat(notes ?? []) ?? []).filter((entry) => entry?.noindex !== true);
@@ -35,25 +35,18 @@ export default function renderPagesSearchJson({ site } = {}) {
       "summary": ${JSON.stringify(fallback(post?.note_summary, false) ?? null) ?? ''}
     }`;
   }
-  cross_listed = ((site.data?.games?.games ?? []).map((item) => item?.tool_id) ?? []).filter(
-    (item) => item != null,
-  );
   const items2 = entriesOf(site.data?.tools?.tools);
   for (const tool of items2) {
-    search_entries += `${
-      !(cross_listed ?? []).includes(tool?.id)
-        ? `${renderSiteContentSearchCatalogEntryJson(
-            {
-              site,
-            },
-            {
-              entry: tool,
-              section: 'tools',
-              type: 'tool',
-            },
-          )}`
-        : ''
-    }`;
+    search_entries += `${renderSiteContentSearchCatalogEntryJson(
+      {
+        site,
+      },
+      {
+        entry: tool,
+        section: 'tools',
+        type: 'tool',
+      },
+    )}`;
   }
   const items3 = entriesOf(site.data?.games?.games);
   for (const game of items3) {

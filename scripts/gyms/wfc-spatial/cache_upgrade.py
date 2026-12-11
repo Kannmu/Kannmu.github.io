@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[3]
 GYM = '/gyms/wfc-spatial/'
 EN, ZH, RUNNER = GYM, GYM + 'zh/', GYM + 'runner.html'
 API, APP = GYM + 'gym/api.js', GYM + 'ui/app.js'
-SHARED = '/tools/shared/runtime.js'
+SHARED = '/js/browser-utils.mjs'
 ERROR = 'reset.task is unknown'
 IMPORT_MAP = re.compile(rb'<script\s+type=[\'"]importmap[\'"]\s*>(.*?)</script\s*>', re.S | re.I)
 CACHE_CONTROL = 'public, max-age=31536000, immutable'

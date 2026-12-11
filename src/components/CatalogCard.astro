@@ -1,22 +1,18 @@
 ---
 import Icon from './Icon.astro';
-const { row, section, zh, common, preview, eager, priority } = Astro.props;
-const { entry, item, source, copy, updated, cover } = row;
+import Illustration from './CatalogIllustration.astro';
+const { row, section, zh, common } = Astro.props;
+const { entry, item, copy, updated } = row;
 const text = zh ? copy.zh ?? {} : copy;
 const name = text.name ?? item.name;
-const external = item.access?.includes('密钥') || copy.access === 'API key required';
 const url = zh ? row.zh : row.url;
 const terms = [entry.id, item.id, ...(item.tags ?? []), item.name, item.description, item.category, item.access,
   ...[copy, copy.zh ?? {}].flatMap(c => [c.name, c.description, c.purpose, c.access])].filter(Boolean).join(' ');
 ---
-<li class="toolbox-card" id={`${section.slice(0,-1)}-${entry.id}`} data-tool-card data-preview={preview || undefined} tabindex="-1" data-terms={terms} data-needs={external ? 'external' : undefined}>
-  {cover && <img class="toolbox-cover" src={`/img/catalog/${source}/${item.id}.webp`} alt={zh ? cover.zh : cover.en} width="960" height="540" fetchpriority={priority ? 'high' : undefined} loading={eager ? undefined : 'lazy'} decoding={eager ? undefined : 'async'} />}
-  <h4><a class="toolbox-open" href={url}>{item.mark && <span class="toolbox-mark" aria-hidden="true">{item.mark}</span>}<span>{name}</span><Icon name="arrow-up-right" /></a></h4>
+<li class="toolbox-card" id={`${section.slice(0,-1)}-${entry.id}`} data-tool-card data-updated={updated ?? ""} tabindex="-1" data-terms={terms}>
+  <a class="toolbox-open" href={url} aria-label={name} data-prefetch>
+    <Illustration {section} id={item.id} />
+    <h3 title={name}>{name}</h3>
+  </a>
   <button class="toolbox-favorite" type="button" data-directory-favorite={item.id} hidden aria-pressed="false" aria-label={`${zh ? '收藏' : 'Favorite'} ${name}`} data-label-add={zh ? '收藏' : 'Favorite'} data-label-remove={zh ? '取消收藏' : 'Remove from favorites'}><Icon name="bookmark" /></button>
-  <div class="toolbox-card-foot">
-    {section === 'games' && <span class="toolbox-access toolbox-game-badge">{common.browser_play}</span>}
-    {external && <span class="toolbox-access">{text.access ?? item.access}</span>}
-    {item.notes && <a class="toolbox-note" href={`${url}#tool-notes`} aria-label={common.example_for.replace('%name%', name)}>{common.example}</a>}
-    {updated && <time class="toolbox-updated sr-only" datetime={updated}><span class="sr-only">{common.updated}: </span>{updated.slice(0,10)}</time>}
-  </div>
 </li>

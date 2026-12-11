@@ -1,0 +1,68 @@
+const FINGERPRINT = "1e66fce082e96e91";
+const ASSETS = ["assets/index-CJN1ZO-b.css","assets/index-CmZFxSbL.js"];
+const SITE = true;
+const OPTIONAL = ["webmcp.mjs?h=4023629b9f61","../shared/webmcp.mjs"];
+const prefix = `tactile-field:${self.registration.scope}:`;
+const cacheName = prefix + FINGERPRINT;
+const scope = new URL(self.registration.scope);
+const absolute = path => new URL(path, scope).href;
+const pages = new Map([[scope.pathname, absolute('./')], [new URL('index.html', scope).pathname, absolute('./')]]);
+if (SITE) {
+  pages.set(new URL('zh/', scope).pathname, absolute('zh/'));
+  pages.set(new URL('zh/index.html', scope).pathname, absolute('zh/'));
+}
+const assets = new Set([...ASSETS, 'llms.txt', 'info.json'].map(absolute));
+const sharedAssets = new Set(SITE ? [
+  '../shared/game-shell.css', '../shared/game-guide.css', '../shared/game-icons.svg',
+  '../../css/site.css', '../../css/site-chrome.css', '../../css/locale-control.css',
+  '../../css/site-palette.css', '../../css/readability.css',
+  '../../js/site-search.js', '../../js/site-prefetch.js', '../../js/site-webmcp.js',
+].map(absolute) : []);
+const optionalAssets = new Set(SITE ? OPTIONAL.map(absolute) : []);
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheName);
+    await cache.addAll([...new Set(pages.values()), ...assets, ...sharedAssets].map(url => new Request(url, { cache: 'reload' })));
+    await self.skipWaiting();
+  })());
+});
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) if (key.startsWith(prefix) && key !== cacheName) await caches.delete(key);
+    await self.clients.claim();
+  })());
+});
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== scope.origin) return;
+  const page = request.mode === 'navigate' && pages.get(url.pathname);
+  if (page) {
+    event.respondWith(fetch(request).catch(async () => (await (await caches.open(cacheName)).match(page)) || Response.error()));
+  } else if (optionalAssets.has(url.href)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(cacheName);
+      if (url.search) {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+      }
+      try {
+        const response = await fetch(request);
+        if (response.ok) await cache.put(request, response.clone()).catch(() => undefined);
+        return response;
+      } catch {
+        return (await cache.match(request)) || Response.error();
+      }
+    })());
+  } else {
+    const shared = sharedAssets.has(url.origin + url.pathname);
+    if (shared) url.search = '';
+    if (shared || assets.has(url.href)) event.respondWith((async () => {
+      const cache = await caches.open(cacheName);
+      if (shared) return fetch(request).catch(async () => (await cache.match(url.href)) || Response.error());
+      return (await cache.match(url.href)) || fetch(request);
+    })());
+  }
+});

@@ -10,31 +10,30 @@ from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 
 
-def check_directory_covers(page, minimum_width=64):
+def check_directory_illustrations(page, minimum_width=64):
     directory = page.locator('[data-toolbox]')
     cards = directory.locator('[data-tool-card]')
-    covers = directory.locator('.toolbox-cover')
-    assert covers.count() == cards.count(), (covers.count(), cards.count())
-    assert covers.evaluate_all("images => images.every(image => image.alt.trim() && image.getAttribute('width') === '960' && image.getAttribute('height') === '540')")
-    cover = covers.first
-    expect(cover).to_be_visible()
-    page.wait_for_function("""() => {
-      const image = document.querySelector('.toolbox-cover');
-      return image?.complete && image.naturalWidth === 960 && image.naturalHeight === 540;
-    }""")
-    bounds = cover.bounding_box()
-    assert bounds['width'] >= minimum_width and abs(bounds['width'] / bounds['height'] - 16 / 9) < .02, bounds
-    assert cover.evaluate("image => getComputedStyle(image).objectFit") == "cover"
+    art = directory.locator('.catalog-illustration')
+    assert art.count() == cards.count(), (art.count(), cards.count())
+    assert art.evaluate_all("svgs => svgs.every(svg => svg.getAttribute('viewBox') === '0 0 160 96' && svg.dataset.motif)")
+    assert cards.evaluate_all("cards => cards.every(card => {\n      const edge = getComputedStyle(card);\n      const svg = card.querySelectorAll('svg.catalog-illustration');\n      const title = card.querySelectorAll('h3');\n      const text = card.querySelector('p, img, .toolbox-card-foot, .toolbox-note, .toolbox-access, .toolbox-cover, .toolbox-updated');\n      return svg.length === 1 && title.length === 1 && !text && parseFloat(edge.borderTopWidth) >= 1 &&\n        edge.borderTopStyle === 'solid' && edge.backgroundColor !== 'rgba(0, 0, 0, 0)';\n    })")
+    visible = directory.locator('.toolbox-card:visible .catalog-illustration').first
+    expect(visible).to_be_visible()
+    box = visible.bounding_box()
+    assert box['width'] >= minimum_width and abs(box['width'] / box['height'] - 5 / 3) < .03, box
+    titles = directory.locator('.toolbox-card:visible h3')
+    assert titles.evaluate_all("items => items.every(item => {const s=getComputedStyle(item); return s.whiteSpace === 'nowrap' && Math.abs(item.getBoundingClientRect().height - items[0].getBoundingClientRect().height) < 0.5})")
+    print(f"Checked {cards.count()} one-title vector catalog objects with a tactile border.")
 
 
 def check_shared_icons(page):
     directory = page.locator('[data-toolbox]')
-    expect(directory.locator('svg:not(.ui-icon[aria-hidden="true"][focusable="false"])')).to_have_count(0)
+    expect(directory.locator('svg:not([aria-hidden="true"][focusable="false"])')).to_have_count(0)
     card_icon = directory.locator('.toolbox-card:visible .toolbox-favorite svg').first
     expect(card_icon).to_be_visible()
     expect(card_icon.locator('use')).to_have_attribute('href', re.compile(r'/tools/shared/icons\.svg\?v=\d+#bookmark$'))
     page.wait_for_function("document.querySelector('.toolbox-favorite svg use').getBBox().width > 0")
-    check_directory_covers(page)
+    check_directory_illustrations(page)
 
 
 def check_footer(page, names, column_counts):
@@ -78,9 +77,15 @@ def check_footer_content_not_clipped(page):
         const box = item.getBoundingClientRect();
         return box.top < frame.top - 1 || box.bottom > frame.bottom + 1;
       });
-      return { scrollTop: footer.scrollTop, clipped: clipped.map(item => item.textContent.trim()) };
+      const dock = document.querySelector('#siteHeader')?.getBoundingClientRect();
+      const obscured = dock && content.filter(item => {
+        const box = item.getBoundingClientRect();
+        return box.bottom > dock.top + 1 && box.top < dock.bottom - 1 && box.right > dock.left && box.left < dock.right;
+      });
+      return { scrollTop: footer.scrollTop, clipped: clipped.map(item => item.textContent.trim()),
+        obscured: obscured?.map(item => item.textContent.trim()) ?? [] };
     }""")
-    assert not state["scrollTop"] and not state["clipped"], f"The footer clipped its own content: {state}"
+    assert not state["scrollTop"] and not state["clipped"] and not state["obscured"], f"The footer clipped or hid its own content under the shared dock: {state}"
 
 
 def check_jumps(page, names, activate):
@@ -94,9 +99,11 @@ def check_jumps(page, names, activate):
       const main = nav.parentElement;
       const bottom = main.getBoundingClientRect().bottom + window.scrollY;
       window.scrollTo({top: Math.min(200, Math.max(0, bottom - innerHeight)), behavior: 'instant'});
+      const rect = nav.getBoundingClientRect();
       const edge = Math.min(innerHeight, main.getBoundingClientRect().bottom);
-      return getComputedStyle(nav).position === 'sticky' && nav.getBoundingClientRect().bottom >= edge - 24;
-    }"""), "The page shortcuts must stay near the bottom of the viewport or the end of the results"
+      const largeScreenDock = innerWidth >= 1400 && rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight;
+      return getComputedStyle(nav).position === 'sticky' && (largeScreenDock || rect.bottom >= edge - 24);
+    }"""), "The page shortcuts must stay visible near the viewport edge or results end"
     query = urlsplit(page.url).query
     expect(top).to_be_in_viewport()
     expect(bottom).to_be_in_viewport()
@@ -119,7 +126,7 @@ def check_jumps(page, names, activate):
 def check_delayed_module(browser, base, path, width):
     page = browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce", service_workers="block")
     paused = []
-    page.route("**/tools/shared/directory.js*", lambda route: paused.append(route))
+    page.route("**/js/catalog-directory.mjs*", lambda route: paused.append(route))
     page.goto(f"{base}{path}", wait_until="commit")
     card = page.locator("[data-tool-card]").first
     expect(card).to_be_visible()
@@ -165,7 +172,7 @@ def check_games(base, desktop, mobile, static):
     expect(desktop.get_by_role("heading", name="Browser Games")).to_be_visible()
     search = desktop.get_by_role("searchbox", name="Search all games")
     expect(search).to_have_value("replay")
-    expect(desktop.locator("#game-t-sim").get_by_role("link", name="T-Sim Market Replay")).to_have_attribute("href", "/tools/t-sim/")
+    expect(desktop.locator("#game-t-sim").get_by_role("link", name="T-Sim Market Replay")).to_have_attribute("href", "/games/t-sim/")
     expect(desktop.get_by_role("status")).to_have_text("1 matching game")
     search.fill("no-such-game-987654321")
     expect(desktop.get_by_role("status")).to_have_text("No matching games")
@@ -182,7 +189,7 @@ def check_games(base, desktop, mobile, static):
 
     mobile.goto(f"{base}/zh/games/", wait_until="domcontentloaded")
     expect(mobile.get_by_role("heading", name="浏览器小游戏")).to_be_visible()
-    check_directory_covers(mobile)
+    check_directory_illustrations(mobile)
     toc_toggle = mobile.locator(".toolbox-sidebar > summary")
     expect(mobile.locator('.toolbox-sidebar')).not_to_have_attribute("open", "")
     toc_toggle.tap()
@@ -190,17 +197,17 @@ def check_games(base, desktop, mobile, static):
     trading_branch = toc.locator('button[aria-controls="branch-simulation"]')
     if trading_branch.get_attribute("aria-expanded") == "false":
         trading_branch.tap()
-    toc.get_by_role("link", name="交易模拟").tap()
+    toc.get_by_role("link", name="交易回放").tap()
     expect(mobile).to_have_url(f"{base}/zh/games/#sp-games-simulation--trading")
     expect(mobile.locator('.toolbox-sidebar')).not_to_have_attribute("open", "")
     assert mobile.evaluate("document.documentElement.scrollWidth === innerWidth")
     search_zh = mobile.get_by_role("searchbox", name="搜索全部游戏")
-    search_zh.fill("交易模拟")
-    card = mobile.locator("#game-t-sim").get_by_role("link", name="T-Sim 做T训练场")
+    search_zh.fill("T-Sim")
+    card = mobile.locator("#game-t-sim").get_by_role("link", name="T-Sim 做 T 训练场")
     expect(card).to_be_visible()
-    expect(card).to_have_attribute("href", "/tools/t-sim/zh/")
+    expect(card).to_have_attribute("href", "/games/t-sim/zh/")
     card.tap()
-    expect(mobile).to_have_url(f"{base}/tools/t-sim/zh/")
+    expect(mobile).to_have_url(f"{base}/games/t-sim/zh/")
     expect(mobile.locator("#app")).not_to_be_empty()
 
     static.goto(f"{base}/games/", wait_until="domcontentloaded")
@@ -211,22 +218,18 @@ def check_games(base, desktop, mobile, static):
 def check_gyms(browser, base):
     context = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce", service_workers="block")
     catalog = context.request.get(f"{base}/gyms/catalog.json").json()
-    cover_file = Path(__file__).resolve().parents[3] / "src/data/site/directory_covers.json"
-    cover_copy = json.loads(cover_file.read_text(encoding="utf-8"))["gyms"]
     page = context.new_page()
 
     def check_locale(path, language, minimum_width):
         page.goto(f"{base}{path}", wait_until="domcontentloaded")
         expect(page.locator("[data-tool-card]")).to_have_count(len(catalog["gyms"]))
-        check_directory_covers(page, minimum_width=minimum_width)
+        check_directory_illustrations(page, minimum_width=minimum_width)
         for entry in catalog["gyms"]:
             gym_id = entry["id"]
-            cover = page.locator(f"#gym-{gym_id} .toolbox-cover")
-            expect(cover).to_have_attribute("alt", cover_copy[gym_id][language])
 
     check_locale("/gyms/", "en", 64)
     card = page.locator("[data-tool-card]").first
-    assert card.evaluate("element => getComputedStyle(element).display") == "grid"
+    assert float(card.evaluate("element => getComputedStyle(element).borderTopWidth.replace(\"px\", \"\")")) >= 1
 
     page.set_viewport_size({"width": 390, "height": 844})
     check_locale("/zh/gyms/", "zh", 64)
@@ -255,8 +258,15 @@ def main():
         desktop.goto(f"{base}/tools/", wait_until="domcontentloaded")
         search = desktop.get_by_role("searchbox", name="Search all tools")
         expect(search).to_be_visible()
-        expect(desktop.locator('[data-directory-favorites]')).to_be_visible()
-        expect(desktop.locator('[data-directory-favorite]:visible').first).to_be_visible()
+        favorites = desktop.locator('[data-directory-favorites]')
+        expect(favorites).to_be_hidden()
+        first_favorite = desktop.locator('[data-directory-favorite]:visible').first
+        expect(first_favorite).to_be_visible()
+        first_favorite.click()
+        expect(favorites).to_be_visible()
+        expect(favorites.locator('[data-favorite-list] a')).to_have_count(1)
+        first_favorite.click()
+        expect(favorites).to_be_hidden()
         check_shared_icons(desktop)
         check_footer(desktop, ("On this site", "Profiles"), (3, 2))
         check_footer_clearance(desktop)
@@ -284,22 +294,14 @@ def main():
         expect(toc.locator("[aria-current]")).to_have_attribute("href", "#sp-tools-data")
         expect(toc).to_be_hidden()
 
-        # The overflow being exercised belongs to the category whose hash was just selected.
-        more = ai.locator("[data-more]")
-        older = ai.locator("[data-tool-card]:not([data-preview])").first
+        # Every matching card is present; no ineffective partial-collapse control is rendered.
+        expect(ai.locator("[data-more]")).to_have_count(0)
+        older = ai.locator("[data-tool-card]").first
         older_id = older.get_attribute("id")
         expect(older).to_be_visible()
-        more.press("Space")
-        expect(more).to_have_attribute("aria-expanded", "false")
-        expect(older).to_be_hidden()
-        more.press("Enter")
-        expect(more).to_have_attribute("aria-expanded", "true")
-        expect(older).to_be_visible()
-        more.click()
-        expect(older).to_be_hidden()
-
         search.fill(older_id.removeprefix("tool-").replace("-", " "))
         expect(older).to_be_visible()
+        desktop.wait_for_function("new URL(location.href).searchParams.has('q')")
         assert urlsplit(desktop.url).query.startswith("q=")
         assert urlsplit(desktop.url).fragment == "sp-tools-data"
         search.fill("no-such-tool-987654321")
@@ -311,7 +313,7 @@ def main():
         expect(search).to_have_value("")
         assert not urlsplit(desktop.url).query
         assert not urlsplit(desktop.url).fragment
-        expect(older).to_be_hidden()
+        expect(older).to_be_visible()
         desktop.goto(f"{base}/tools/#{older_id}", wait_until="domcontentloaded")
         expect(older).to_be_in_viewport()
 
@@ -433,7 +435,7 @@ def main():
         expect(static.locator("#sp-tools-data")).to_be_in_viewport()
         fallback_summary.press("Space")
         check_footer_clearance(static)
-        check_jumps(static, ("Back to top", "Jump to bottom"), lambda link: link.click())
+        check_jumps(static, ("Back to top", "Jump to bottom"), lambda link: link.evaluate("node => node.click()"))
 
         asia = browser.new_page(service_workers="block")
         asia.route(f"{base}/site-locale", lambda route: route.fulfill(json={"language": "zh-CN"}))

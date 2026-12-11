@@ -5,6 +5,8 @@ import Story from '../components/story/Story.astro';
 import Tool from '../layouts/Tool.astro';
 import Document from '../layouts/Space.astro';
 import Game from '../layouts/Game.astro';
+import GameApp from '../layouts/GameApp.astro';
+import LocalizedGame from '../layouts/LocalizedGame.astro';
 import LocalizedApp from '../layouts/LocalizedApp.astro';
 import Moved from '../layouts/Moved.astro';
 import Gym from '../layouts/Gym.astro';
@@ -20,7 +22,7 @@ const entry = page.articleId ? await getEntry('articles', page.articleId) : null
 const article = entry ? await render(entry) : null;
 const Content = article?.Content;
 const layouts = {page: Document, post: Document, space: Document, default: Document, 'standalone-tool': Tool,
-  'standalone-game': Game, 'localized-app': LocalizedApp, gym: Gym, moved: Moved};
+  'standalone-game': Game, 'standalone-game-app': GameApp, 'localized-game': LocalizedGame, 'localized-app': LocalizedApp, gym: Gym, moved: Moved};
 const Layout = layouts[page.layout];
 if (page.layout && !Layout && !Content) throw new Error(`Unknown layout ${page.layout} at ${page.url}`);
 ---

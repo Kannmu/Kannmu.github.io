@@ -80,7 +80,6 @@ class Document(HTMLParser):
         self.directory_anchors = []
         self.directory_shelves = {}
         self.directory_cards = {}
-        self.directory_more = {}
         self._directory_group = None
         self._directory_shelf = None
         self._directory_card = None
@@ -169,22 +168,19 @@ class Document(HTMLParser):
         if "data-shelf" in attr:
             self._directory_shelf = attr["id"]
             self.directory_shelves[self._directory_group][self._directory_shelf] = []
-        if "data-more" in attr:
-            self.directory_more[self._directory_group] = attr.get("data-more")
         if "data-tool-card" in attr:
             self._directory_card = attr["id"].split("-", 1)[1]
             self.directory_shelves[self._directory_group][self._directory_shelf].append(self._directory_card)
             self.directory_cards[self._directory_card] = {
-                "preview": "data-preview" in attr, "hidden": "hidden" in attr, "cover": None,
+                "hidden": "hidden" in attr, "illustration": None, "titles": 0, "extras": [], "updated_at": attr.get("data-updated") or None,
             }
-        if tag == "img" and self._directory_card:
-            self.directory_cards[self._directory_card]["cover"] = {
-                "src": attr.get("src"), "alt": attr.get("alt", ""),
-                "width": attr.get("width"), "height": attr.get("height"),
-                "loading": attr.get("loading"), "fetchpriority": attr.get("fetchpriority"),
-            }
-        if tag == "time" and "toolbox-updated" in classes:
-            self.directory_cards[self._directory_card]["updated_at"] = attr.get("datetime")
+        if self._directory_card and tag == "svg" and "catalog-illustration" in classes:
+            self.directory_cards[self._directory_card]["illustration"] = attr.get("data-motif")
+        if self._directory_card and (tag == "img" or tag == "p" or
+                                     set(classes) & {"toolbox-card-foot", "toolbox-note", "toolbox-access", "toolbox-cover", "toolbox-updated"}):
+            self.directory_cards[self._directory_card]["extras"].append(tag + ":" + ",".join(classes))
+        if tag == "h3" and self._directory_card:
+            self.directory_cards[self._directory_card]["titles"] += 1
         if tag == "a" and "station" in classes:
             self.station_links.append(attr.get("href"))
 
@@ -374,6 +370,12 @@ def check_ai_radar(catalog, locs):
             check_radar_rows(doc, snapshot, url)
 
 
+def directory_illustration_id(section, entry_id):
+    path = REPO / "src/data/site/directory_illustrations.json"
+    registry = json.loads(path.read_text(encoding="utf-8"))
+    return registry.get(section, {}).get(entry_id)
+
+
 def check_directory_outline(catalog, directory, url, section="tools"):
     tools = catalog[section]
     anchor_prefix = f"sp-{section}-"
@@ -386,37 +388,26 @@ def check_directory_outline(catalog, directory, url, section="tools"):
     expected_ids = {tool["id"] for tool in tools}
     require(set(directory.directory_cards) == expected_ids, f"Directory cards do not match the catalog: {url}")
     anchors = [f"#{anchor_prefix}index"] if tools else []
-    overflows = {}
-    cover_index = 0
     for group in expected_groups:
         major = f"{anchor_prefix}{group}"
         anchors.append(f"#{major}")
         entries = sorted((tool for tool in reversed(tools) if tool["group"] == group),
                          key=lambda tool: tool["updated_at"] or "9999", reverse=True)
         shelf_ids = {}
-        if len(entries) > 8:
-            overflows[group] = str(len(entries) - 8)
         for index, tool in enumerate(entries):
             shelf_ids.setdefault(f"{major}--{tool['subgroup']}", []).append(tool["id"])
             card = directory.directory_cards.get(tool["id"], {})
-            require(card.get("preview") == (index < 8) and card.get("hidden") is False
-                    and card.get("updated_at") == tool["updated_at"], f"Wrong card preview or date for {tool['id']}: {url}")
-            cover = card.get("cover") or {}
-            cover_section = "tools" if section == "tools" or urlsplit(tool.get("url", "")).path.startswith("/tools/") else section
-            expected_src = f"/img/catalog/{cover_section}/{tool['id']}.webp"
-            cover_url = urljoin(url, cover.get("src") or "")
-            require(urlsplit(cover_url).path == expected_src and output(cover_url).is_file()
-                    and cover.get("alt", "").strip() and cover.get("width") == "960" and cover.get("height") == "540",
-                    f"Missing or invalid localized directory cover for {tool['id']}: {url}")
-            require(cover.get("fetchpriority") == ("high" if cover_index == 0 else None)
-                    and cover.get("loading") in (None, "lazy"),
-                    f"Wrong image priority or lazy-loading for {tool['id']}: {url}")
-            cover_index += 1
+            require(card.get("hidden") is False and card.get("updated_at") == tool.get("updated_at"),
+                    f"Wrong card visibility or date for {tool['id']}: {url}")
+            require(card.get("illustration") == directory_illustration_id(section, tool["id"])
+                    and card.get("titles") == 1 and not card.get("extras"),
+                    f"Card must contain one title, one registered vector, and no secondary image/copy: {tool['id']}: {url}")
         actual = directory.directory_shelves.get(group, {})
         require(list(actual.items()) == list(shelf_ids.items()), f"Wrong subcategory placement or recency order for {group}: {url}")
         anchors.extend(f"#{shelf}" for shelf in shelf_ids)
     require(directory.directory_anchors == anchors, f"Wrong directory outline links: {url}")
-    require(directory.directory_more == overflows, f"Wrong directory expand buttons: {url}")
+    require("data-more" not in (output(urlsplit(url).path) or Path()).read_text(encoding="utf-8"),
+            f"Obsolete partial-collapse control is still present: {url}")
 
 
 def check_home_and_catalog(catalog, locs):
@@ -443,6 +434,10 @@ def check_home_and_catalog(catalog, locs):
 
 def check_games_catalog(locs):
     games = json.loads(resource_text(GAMES_CATALOG_URL))
+    tools = json.loads(resource_text(CATALOG_URL))
+    tool_ids = {item["id"] for item in tools["tools"]}
+    game_ids = {item["id"] for item in games["games"]}
+    require(not tool_ids & game_ids, f"Tool and Game catalogs overlap: {sorted(tool_ids & game_ids)}")
     directories = {"en": ORIGIN + "/games/", "zh-CN": ORIGIN + "/zh/games/"}
     require(games["schema_version"] == 1 and games["default_language"] == "en" and games["directories"] == directories,
             "Unexpected games catalog contract")
@@ -504,9 +499,9 @@ def check_dual_audience(catalog, locs):
     root_context = resource_text(ORIGIN + "/llms.txt")
     mime = {"context": "text/plain", "overview": "application/json", "data": "application/json", "csv": "text/csv"}
     # These pages render a workspace with JS, not user-supplied results on the server.
-    fallback_ids = {"calcflow", "pholo", "image-studio", "genplant", "t-sim", "zenmux-balance",
-                    "flight-planner", "seu-charging", "reading-friction", "livecrop", "undercover-pair-lab",
-                    "spatial-soundfield", "text-file-merger", "kannmu-dial", "kannmu-skylight", "kannmu-vector", "kannmu-world", "tactile-field"}
+    fallback_ids = {"calcflow", "pholo", "image-studio", "genplant", "zenmux-balance",
+                    "flight-planner", "seu-charging", "reading-friction", "livecrop",
+                    "spatial-soundfield", "text-file-merger", "kannmu-skylight", "kannmu-vector"}
     for tool in catalog["tools"]:
         ident = tool["id"]
         en, zh = tool["url"], tool["localized_urls"].get("zh-CN")
@@ -607,7 +602,7 @@ def check_versioned_assets():
         '/assets/space/css/space.css': ('/archive/', '/portfolio/', '/en/genplant/'),
         '/assets/space/css/pages.css': ('/archive/', '/portfolio/'),
         '/css/reading.css': ('/archive/', '/zh/portfolio/', '/zh/privacy/'),
-        '/tools/shared/tool-header.css': ('/tools/ai-model-scout/', '/tools/calcflow/zh/', '/tools/pholo/'),
+        '/tools/shared/tool-header.css': ('/tools/umh-demo/',),
         '/assets/space/css/prose.css': ('/en/genplant/', '/zh/2025/10/26/GenPlant/'),
         '/tools/camera-prices/style.css': ('/tools/camera-prices/', '/tools/camera-prices/zh/'),
         '/tools/camera-prices/app.js': ('/tools/camera-prices/', '/tools/camera-prices/zh/'),
@@ -664,7 +659,7 @@ def check_new_pages(base, locs):
     commit = git('rev-parse', '--verify', '--end-of-options', f'{base}^{{commit}}').strip()
     sections = {
         'tools': ('tool_id', {'standalone-tool', 'localized-app'}),
-        'games': ('game_id', {'standalone-game'}),
+        'games': ('game_id', {'standalone-game', 'standalone-game-app', 'localized-game'}),
         'gyms': ('gym_id', {'gym'}),
     }
     added = git('diff', '--name-only', '--diff-filter=A', '--no-renames', '-z', commit, '--',
@@ -732,8 +727,9 @@ def check_new_pages(base, locs):
                         and '/css/locale-control.css' in styles,
                         f'New page must use the shared language control: {url}')
                 if section in ('tools', 'gyms'):
-                    require('tool' in doc.shells and '/tools/shared/tool-header.css' in styles
+                    require('site' in doc.shells
                             and ('/tools/shared/tool.css' in styles or (section == 'tools' and '/tools/shared/localized-app.css' in styles))
+                            and '/css/site-chrome.css' in styles and '/css/locale-control.css' in styles
                             and '/css/site-palette.css' in styles and '/js/site-chrome.js' in scripts,
                             f'New {id_field.removesuffix("_id")} must use the shared header, palette, stylesheet and theme: {url}')
                 else:
@@ -744,7 +740,7 @@ def check_new_pages(base, locs):
             if layouts == {'localized-app'}:
                 shell = REPO / f'src/render/static-tools/shells/{page_id}.js'
                 source = shell.read_text(encoding='utf-8') if shell.is_file() else ''
-                require('app-head.js' in source and 'tool-header.js' in source,
+                require('app-head.js' in source and 'header.js' in source,
                         f'Reuse the shared app head and tool header: {route}')
     print(f'Checked shared layout and maintenance contracts for {checked} new tool/game/gym directories')
 
@@ -817,7 +813,11 @@ def main():
                 links = {(lang, urljoin(url, href)) for lang, href in doc.shell_locale_links | doc.tool_locale_options if lang and href}
                 require(set(alternatives.items()) <= links, f"Language control does not match hreflang targets: {url}")
         if parsed.path.startswith("/tools/") and parsed.path not in ("/tools/", "/tools/datasets/") and doc.alternates:
-            require("tool" in doc.shells, f"Localized tool is missing the shared tool header: {url}")
+            require("site" in doc.shells, f"Localized tool is missing the shared site dock: {url}")
+        if parsed.path.startswith("/gyms/") and not parsed.path.endswith("/runner.html") and doc.alternates:
+            require("site" in doc.shells and "/css/site-chrome.css" in {urlsplit(href).path for href in doc.stylesheets}
+                    and "/css/locale-control.css" in {urlsplit(href).path for href in doc.stylesheets},
+                    f"Localized Gym is missing the shared site dock: {url}")
 
         require(bool(doc.title.strip()) and bool(doc.meta.get("description", "").strip()), f"Missing title or description: {url}")
         if doc.title in titles:
@@ -878,7 +878,7 @@ def main():
             ids.add(tool_id)
             require(url in locs and url in links, f"Tool not discoverable from directory and sitemap: {url}")
             localized = tool["localized_urls"]
-            if tool_id in {"calcflow", "pholo", "genplant", "image-studio", "t-sim"}:
+            if tool_id in {"calcflow", "pholo", "genplant", "image-studio"}:
                 require(localized.get("zh-CN") == url + "zh/", f"Missing canonical Chinese app link: {url}")
                 require(url + "zh/" in chinese_links, f"Chinese app link is missing from the directory: {url}")
                 app = document(url)

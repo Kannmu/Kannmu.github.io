@@ -1,4 +1,4 @@
-import { downloadFile } from '../../tools/shared/runtime.js';
+import { downloadFile } from '../shared/game-runtime.mjs';
 import { createWorldDiagnostics } from './world-diagnostics.js';
 import { auditRay, launchTiming, residentDistricts } from './capture-api.js';
 export { createCaptureAPI } from './capture-api.js';
