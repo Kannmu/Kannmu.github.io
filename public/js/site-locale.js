@@ -122,7 +122,7 @@
     return;
   }
 
-  if (!navigator.onLine) return;
+  if (navigator.onLine === false) return;
 
   // Cloudflare supplies the country of the connection. Static previews can stay in English.
   fetch(endpoint, {

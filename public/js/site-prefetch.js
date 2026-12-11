@@ -4,7 +4,7 @@
   const slow = navigator.connection?.saveData || /(^|-)2g$/.test(navigator.connection?.effectiveType ?? '');
   if (slow) return;
   function warm(event) {
-    if (!navigator.onLine) return;
+    if (navigator.onLine === false) return;
     if (event.type === 'pointerover' && event.pointerType === 'touch') return;
     const anchor = event.target?.closest?.('a[href]');
     if (!anchor || anchor.hasAttribute('download') || anchor.target && anchor.target !== '_self' || anchor.relList.contains('nofollow')) return;
