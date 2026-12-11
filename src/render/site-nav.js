@@ -1,3 +1,4 @@
+import renderPageJumpsHtml from './page-jumps.js';
 import renderLocaleSwitchHtml from './locale-switch.js';
 import renderSiteNavLinksHtml from './site-nav-links.js';
 import renderSiteNavRuntimeJs from './site-nav-runtime.js';
@@ -18,7 +19,7 @@ export default function renderSiteNavHtml({ document_lang, page, site } = {}) {
           site,
         },
         {
-          name: 'menu',
+          name: 'menu', inline: true,
         },
       )}
       ${renderUiIconHtml(
@@ -26,7 +27,7 @@ export default function renderSiteNavHtml({ document_lang, page, site } = {}) {
           site,
         },
         {
-          name: 'x',
+          name: 'x', inline: true,
         },
       )}
     </button>
@@ -39,6 +40,7 @@ export default function renderSiteNavHtml({ document_lang, page, site } = {}) {
       })}
     </nav>
 
+    ${page.page_jumps ? renderPageJumpsHtml({ document_lang }) : ''}
     <div class="site-tools">
       ${renderThemeToggleHtml(
         {},
@@ -51,7 +53,7 @@ export default function renderSiteNavHtml({ document_lang, page, site } = {}) {
       ${renderLocaleSwitchHtml({
         page,
         site,
-      })}
+      }, { inline: true })}
 
       <button class="tool-btn" id="searchOpen" type="button" hidden aria-label="${document_lang === 'zh-CN' ? `站内搜索` : `Search site`}" title="${document_lang === 'zh-CN' ? `站内搜索` : `Search site`}" aria-haspopup="dialog" aria-controls="searchPage">
         ${renderUiIconHtml(
@@ -59,7 +61,7 @@ export default function renderSiteNavHtml({ document_lang, page, site } = {}) {
             site,
           },
           {
-            name: 'search',
+            name: 'search', inline: true,
           },
         )}
       </button>

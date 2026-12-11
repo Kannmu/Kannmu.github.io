@@ -24,12 +24,13 @@ export default function renderLocaleSwitchHtml({ page, site } = {}, props = {}) 
         if (!target) return '';
         return `<li><a href="${escapeHtml(target.url)}" data-tool-locale="${escapeHtml(language)}" hreflang="${escapeHtml(language)}" lang="${escapeHtml(language)}"${language === current ? ' aria-current="page"' : ''}>${escapeHtml(locale.native)}</a></li>`;
       }).join('');
-      return `<details class="site-locale-menu" data-kt-languages><summary class="locale-control" aria-label="${escapeHtml(copy.language ?? 'Language')}">${renderUiIconHtml({ site }, { name: 'globe' })}<span>${escapeHtml(copy.language ?? 'Language')}</span></summary><ul>${options}</ul></details>`;
+      return `<details class="site-locale-menu" data-kt-languages><summary class="locale-control" aria-label="${escapeHtml(copy.language ?? 'Language')}">${renderUiIconHtml({ site }, { name: 'globe', inline: props.inline })}<span>${escapeHtml(copy.language ?? 'Language')}</span></summary><ul>${options}</ul></details>`;
     }
   }
 
   const target = candidates.find((item) => item.lang !== current);
   return target ? renderLocaleControlHtml({ site }, {
+    inline: props.inline,
     href: target.url,
     lang: target.lang,
     tool: Boolean(page.tool_id),

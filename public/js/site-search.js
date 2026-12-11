@@ -5,7 +5,6 @@ if (dialog && typeof dialog.showModal === 'function') setupSearch(dialog);
 
 function setupSearch(dialog) {
   const input = dialog.querySelector('#search-input');
-  const openButton = document.getElementById('searchOpen');
   const results = dialog.querySelector('#search-results');
   const status = dialog.querySelector('#search-status');
   const retry = dialog.querySelector('[data-search-retry]');
@@ -15,7 +14,7 @@ function setupSearch(dialog) {
   const zh = lang === 'zh-CN';
   const types = zh ? { article: '文章', tool: '工具', game: '游戏', gym: '训练场', portfolio: '摄影' } :
     { article: 'Article', tool: 'Tool', game: 'Game', gym: 'Gym', portfolio: 'Photography' };
-  let lookup, request, failed = false, opener, composing = false;
+  let lookup, request, failed = false, composing = false;
   let updateFrame = null, renderedQuery, renderedState;
 
   async function loadLookup() {
@@ -122,22 +121,14 @@ function setupSearch(dialog) {
   }
 
   bindDialogDismiss(dialog, () => { if (!composing) dialog.close(); });
-  function openSearch(trigger = document.activeElement) {
-    if (dialog.open) return;
-    opener = trigger;
-    document.dispatchEvent(new Event('article-search:open'));
-    dialog.showModal();
-    document.body.classList.add('no-scroll');
-    updateResults({ retrying: true });
-  }
+  dialog.addEventListener('site-search:open', () => updateResults({ retrying: true }));
+  if (dialog.open) updateResults();
 
   input.addEventListener('input', (event) => { if (!composing && !event.isComposing) scheduleUpdate(); });
   input.addEventListener('compositionstart', () => { composing = true; cancelUpdate(); });
   input.addEventListener('compositionend', () => { composing = false; scheduleUpdate(); });
   input.form.addEventListener('submit', (event) => { event.preventDefault(); updateResults({ retrying: true }); });
   retry.addEventListener('click', () => { input.focus(); updateResults({ retrying: true }); });
-  openButton?.addEventListener('click', () => openSearch(openButton));
-  if (openButton) openButton.hidden = false;
   dialog.addEventListener('cancel', (event) => { if (composing) event.preventDefault(); });
   dialog.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || event.isComposing || composing) return;
@@ -149,15 +140,5 @@ function setupSearch(dialog) {
     if (dialog.open) return;
     cancelUpdate();
     composing = false;
-    document.body.classList.remove('no-scroll');
-    if (opener && opener !== document.body && opener.getClientRects().length) opener.focus();
-    else if (opener !== document.body) openButton?.focus();
-  });
-  document.addEventListener('keydown', (event) => {
-    if (event.defaultPrevented || document.querySelector('dialog[open]') || event.key !== '/' || event.isComposing ||
-        event.ctrlKey || event.metaKey || event.altKey || event.target.isContentEditable ||
-        event.target.closest?.('input, textarea, select')) return;
-    event.preventDefault();
-    openSearch();
   });
 }

@@ -1,4 +1,4 @@
-import { playUISound, setSoundMuted, soundMuted, warmUISound } from './ui-sound.mjs';
+import { playUISound, soundMuted, warmUISound } from './ui-sound.mjs';
 
 const toggle = '[data-site-sound]';
 const selector = 'a[href],button,summary,input,select,[role="button"],[role="tab"],[role="switch"]';
@@ -23,16 +23,9 @@ function kindFor(el) {
 }
 window.addEventListener('pointerover', event => { const el = control(event); if (el) warmUISound(kindFor(el)); }, {passive:true});
 window.addEventListener('focusin', event => { const el = control(event); if (el) warmUISound(kindFor(el)); }, {passive:true});
-function sync() {
-  for (const button of document.querySelectorAll(toggle)) {
-    button.hidden = false;
-    button.setAttribute('aria-pressed', String(!soundMuted()));
-  }
-}
-sync();
-window.addEventListener('storage', sync);
-window.addEventListener('pageshow', sync);
-window.addEventListener('uisoundchange', sync);
+window.addEventListener('uisoundchange', (event) => {
+  if (event.detail?.user && !soundMuted()) playUISound('toggle');
+});
 // Start navigation feedback while the current document is still audible.
 let pressedLink;
 window.addEventListener('pointerdown', event => {
@@ -53,10 +46,8 @@ window.addEventListener('pointerup', event => {
 window.addEventListener('click', event => {
   const el = control(event);
   if (!el) return;
-  if (el.matches(toggle)) {
-    setSoundMuted(!soundMuted());
-    if (!soundMuted()) playUISound('toggle');
-  } else if (el.matches('input:not([type="button"]):not([type="submit"]),select')) return;
+  if (el.matches(toggle)) return;
+  if (el.matches('input:not([type="button"]):not([type="submit"]),select')) return;
   else if (el.matches('a')) {
     if (el !== pressedLink || !event.detail) playUISound(el.hasAttribute('download') ? 'download' : 'navigate');
   } else if (el.matches('[data-directory-favorite],[data-favorite-remove]')) playUISound('favorite');

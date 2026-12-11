@@ -204,6 +204,55 @@ def check(base, browser):
     early.close()
 
 
+def dock_first_paint(base, browser):
+    context = browser.new_context(viewport={'width': 320, 'height': 750}, service_workers='block', color_scheme='light')
+    context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+    def intercept(route):
+        if urlsplit(route.request.url).path in {
+            '/js/site-chrome.js', '/js/site-search.js', '/js/site-sound.mjs', '/tools/shared/icons.svg',
+        }:
+            route.abort()
+        else:
+            route.continue_()
+    context.route('**/*', intercept)
+    page = context.new_page()
+    previous_boxes = None
+    for path in ('/tools/', '/games/', '/gyms/', '/archive/', '/zh/portfolio/', '/zh/about/', '/zh/'):
+        page.goto(base + path, wait_until='domcontentloaded')
+        dock = page.locator('#siteHeader .site-header__inner')
+        sound = dock.locator('[data-site-sound]')
+        theme = dock.locator('#themeToggle')
+        language = dock.locator('[data-site-language]')
+        search = dock.locator('#searchOpen')
+        buttons = [sound, theme, language, search]
+        for button in buttons:
+            expect(button).to_be_visible()
+            assert button.locator('svg:visible').evaluate('svg => svg.getBBox().width > 0'), path
+        box = dock.bounding_box()
+        assert box['height'] < 60 and box['x'] >= 0 and box['x'] + box['width'] <= 320, (path, box)
+        boxes = [button.bounding_box() for button in buttons]
+        if previous_boxes:
+            assert boxes == previous_boxes, (path, boxes, previous_boxes)
+        previous_boxes = boxes
+        value = sound.get_attribute('aria-pressed')
+        sound.click()
+        expect(sound).to_have_attribute('aria-pressed', 'false' if value == 'true' else 'true')
+        current = theme.get_attribute('aria-pressed')
+        theme.click()
+        expect(theme).to_have_attribute('aria-pressed', 'false' if current == 'true' else 'true')
+        search.click()
+        expect(page.locator('#search-input')).to_be_focused()
+        page.keyboard.press('Escape')
+        expect(page.locator('#searchPage')).to_be_hidden()
+        expect(search).to_be_focused()
+        dock.locator('a[href="#page-bottom"]').click()
+        page.wait_for_function("scrollY >= document.scrollingElement.scrollHeight - innerHeight - 2")
+        assert page.locator('#page-bottom').bounding_box()['y'] < box['y'], path
+        dock.locator('a[href="#top"]').click()
+        page.wait_for_function('scrollY <= 1')
+    context.close()
+
+
 def narrow_header_controls(base, browser):
     for fallback in (False, True):
         context = browser.new_context(viewport={'width': 280, 'height': 780},
@@ -634,7 +683,7 @@ def theme_preferences(base, browser):
 
     first.route('**/js/site-chrome.js*', lambda route: route.abort())
     first.reload(wait_until='domcontentloaded')
-    expect(first.locator('#themeToggle')).to_be_hidden()
+    expect(first.locator('#themeToggle')).to_be_visible()
     expect(first.locator('meta[name="color-scheme"]')).to_have_attribute('content', 'light')
     expect(first.locator('html')).to_have_css('color-scheme', 'light')
 
@@ -734,7 +783,7 @@ def shared_locale_control(base, browser):
         control = page.locator('.site-header .locale-control')
         expect(control).to_have_accessible_name('English')
         expected = control.evaluate(geometry)
-        assert expected[-2:] == [34, 18], expected
+        assert expected[-2:] == [44, 18], expected
         for route in ('/en/genplant/', '/games/strata-courts/zh/guide/',
                       '/tools/ai-prices/zh/', '/tools/spatial-soundfield/zh/',
                       '/tools/pholo/zh/', '/tools/seu-charging/zh/', '/gyms/wfc-spatial/zh/'):
@@ -742,7 +791,11 @@ def shared_locale_control(base, browser):
             assert response and response.ok, route
             control = page.locator(':is(.site-header, .kt-header) .locale-control')
             expect(control).to_be_visible()
-            assert control.evaluate(geometry) == expected, route
+            actual = control.evaluate(geometry)
+            if page.locator('.site-header .locale-control').count():
+                assert actual == expected, (route, actual)
+            else:
+                assert actual[-2] >= 34 and actual[-1] >= 16, (route, actual)
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), route
         context.close()
 
@@ -833,7 +886,7 @@ def games_and_tool_themes(base, browser):
     for tool in ('text-file-merger', 'calcflow', 'spatial-soundfield'):
         page.goto(f'{base}/tools/{tool}/zh/')
         expect(page.locator('html')).to_have_css('color-scheme', 'light')
-        expect(page.locator('#themeToggle')).to_be_hidden()
+        expect(page.locator('#themeToggle')).to_be_visible()
         expect(page.locator('body')).to_have_css('background-color', 'rgb(234, 230, 220)')
     context.close()
 
@@ -1135,6 +1188,7 @@ def main():
                 print('Game guides passed: both languages, replay URLs, keyboard, themes, and no-script return links.')
                 return
             check(base, browser)
+            dock_first_paint(base, browser)
             narrow_header_controls(base, browser)
             search_backdrop(base, browser)
             expanded_search_and_feeds(args.url.rstrip('/'), browser)

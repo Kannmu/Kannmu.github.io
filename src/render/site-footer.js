@@ -1,4 +1,3 @@
-import renderPageJumpLinkHtml from './page-jump-link.js';
 import renderSiteLegalLinksHtml from './site-legal-links.js';
 import renderSiteNavLinksHtml from './site-nav-links.js';
 import renderUiIconHtml from './ui-icon.js';
@@ -94,18 +93,6 @@ export default function renderSiteFooterHtml({ document_lang, page, site } = {})
 
     <div class="site-footer__bottom"${page.page_jumps ? ` id="page-bottom" tabindex="-1"` : ''}>
       <span>&copy; ${formatDate(site.time, '%Y')} ${document_lang === 'zh-CN' ? `范林涵` : `Linhan Fan`}</span>
-      ${
-        page.page_jumps
-          ? `${renderPageJumpLinkHtml(
-              {
-                document_lang,
-              },
-              {
-                direction: 'up',
-              },
-            )}`
-          : ''
-      }
     </div>
   </div>
 </footer>

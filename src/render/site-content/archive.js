@@ -100,7 +100,9 @@ export default function renderSiteContentArchiveHtml({ page, site } = {}) {
     `;
   if (sizeOf(all_posts) > 0) {
     output += `
-    <section class="sp-panel ar-cloud" aria-labelledby="arc-filter-title" data-arc-controls hidden
+    <link rel="modulepreload" href="/js/article-archive.mjs?v=${site.asset_versions?.article_archive_js ?? ''}">
+    <link rel="modulepreload" href="/js/article-search.mjs">
+    <section class="sp-panel ar-cloud" aria-labelledby="arc-filter-title" data-arc-controls
              data-topic-aliases="${escapeHtml(JSON.stringify(site.data?.article_topics?.aliases ?? null))}"
              data-one="${archive_zh ? `篇文章` : `article`}" data-many="${archive_zh ? `篇文章` : `articles`}"
              data-no-results="${archive_zh ? `没有找到匹配的文章。` : `No matching articles.`}">
@@ -114,7 +116,13 @@ export default function renderSiteContentArchiveHtml({ page, site } = {}) {
           },
         )}<span class="ar-accessible">${archive_zh ? `搜索文章` : `Search articles`}</span></label>
         <input id="ar-q" type="search" inputmode="search" autocomplete="off" maxlength="120" placeholder="${archive_zh ? `标题或主题` : `Title or topic`}">
-      </div>`;
+      </div>
+      <script data-cfasync="false">
+        (() => {
+          const input = document.getElementById('ar-q');
+          input.defaultValue = (new URLSearchParams(location.search).get('q') || '').trim().slice(0, input.maxLength);
+        })();
+      </script>`;
     frequent_chips = '';
     minor_chips = '';
     const items2 = entriesOf(archive_topics);

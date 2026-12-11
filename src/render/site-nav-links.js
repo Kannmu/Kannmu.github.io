@@ -59,12 +59,13 @@ export default function renderSiteNavLinksHtml({ document_lang, page, site } = {
       },
       {
         name: nav_icon,
+        inline: !props.list,
       },
     )}<span>${chrome_url === '/zh' ? `${nav_zh?.[loop1?.index0] ?? ''}` : `${nav_en?.[loop1?.index0] ?? ''}`}</span></a>${props.list ? `</li>` : ''}`;
   }
   if (page.layout === 'standalone-game' && !nav_page_url.endsWith('/guide/')) {
     const guide = String(page.url ?? '') + 'guide/';
-    output += `${props.list ? '<li>' : ''}<a href="${guide}" title="${chrome_url ? '游戏指南' : 'Game guide'}" data-site-game-guide>${renderUiIconHtml({site},{name:'book-open'})}<span>${chrome_url ? '指南' : 'Guide'}</span></a>${props.list ? '</li>' : ''}`;
+    output += `${props.list ? '<li>' : ''}<a href="${guide}" title="${chrome_url ? '游戏指南' : 'Game guide'}" data-site-game-guide>${renderUiIconHtml({site},{name:'book-open',inline:!props.list})}<span>${chrome_url ? '指南' : 'Guide'}</span></a>${props.list ? '</li>' : ''}`;
   }
   return output;
 }

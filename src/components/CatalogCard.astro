@@ -14,5 +14,5 @@ const terms = [entry.id, item.id, ...(item.tags ?? []), item.name, item.descript
     <Illustration {section} id={item.id} />
     <h3 title={name}>{name}</h3>
   </a>
-  <button class="toolbox-favorite" type="button" data-directory-favorite={item.id} hidden aria-pressed="false" aria-label={`${zh ? '收藏' : 'Favorite'} ${name}`} data-label-add={zh ? '收藏' : 'Favorite'} data-label-remove={zh ? '取消收藏' : 'Remove from favorites'}><Icon name="bookmark" /></button>
+  <button class="toolbox-favorite" type="button" data-directory-favorite={item.id} disabled aria-pressed="false" aria-label={`${zh ? '收藏' : 'Favorite'} ${name}`} data-label-add={zh ? '收藏' : 'Favorite'} data-label-remove={zh ? '取消收藏' : 'Remove from favorites'}><Icon inline name="bookmark" /></button>
 </li>

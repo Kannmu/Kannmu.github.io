@@ -15,6 +15,7 @@ const motifSet = new Set(catalogMotifs);
 const registry = directoryIllustrationRegistry();
 const ids = Object.create(null);
 let count = 0;
+const used = new Set();
 for (const section of ['tools', 'games', 'gyms']) {
   const entries = catalogs[section][section];
   assert(Array.isArray(entries), `${section}: expected catalogue entries`);
@@ -24,14 +25,19 @@ for (const section of ['tools', 'games', 'gyms']) {
   ids[section] = listed;
   for (const item of entries) {
     const { motif, markup } = directoryIllustration(section, item.id);
+    assert(!used.has(motif), `${section}/${item.id}: visually distinct entries must not share a drawing`);
+    used.add(motif);
     assert(motifSet.has(motif), `${section}/${item.id}: unknown motif ${motif}`);
     assert(markup && !/<\/?(?:text|image|foreignObject|script|style)\b/i.test(markup),
       `${section}/${item.id}: illustration must be a local, text-free SVG fragment`);
     assert(!/\b(?:href|src)\s*=|url\s*\(/i.test(markup),
       `${section}/${item.id}: illustrations cannot reference external assets`);
+    const accents = markup.match(/class="catalog-illustration__accent(?:-stroke)?"/g) ?? [];
+    assert(accents.length >= 1 && accents.length <= 2, `${section}/${item.id}: reserve accent ink for one focal region`);
     count++;
   }
 }
+assert.deepEqual(used, motifSet, "No unused drawings");
 for (const id of ids.games) assert(!ids.tools.has(id), `Game ${id} must not also be registered as a Tool`);
 for (const game of catalogs.games.games) assert(!Object.hasOwn(game, 'tool_id'), `Game ${game.id} must own a game_id, never a Tool identity`);
 console.log(`Validated ${count} shared SVG directory motifs; Tool and Game IDs are disjoint.`);

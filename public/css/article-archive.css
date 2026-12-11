@@ -1,3 +1,4 @@
+html:not(.js) [data-arc-controls] { display: none; }
 /* Only the archive uses these controls; hidden filters must win over its grid rules. */
 body[data-sp-page='archive'] :is([data-arc-controls], [data-arc-year-link], [data-arc-station], [data-arc-years], [data-arc-row])[hidden] {
   display: none;
