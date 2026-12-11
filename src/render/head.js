@@ -1,6 +1,5 @@
 import renderAdsHtml from './ads.js';
 import renderModuleFingerprintsHtml from './module-fingerprints.js';
-import renderPageJumpStylesHtml from './page-jump-styles.js';
 import renderSeoHeadHtml from './seo-head.js';
 import renderSiteChromeAssetsHtml from './site-chrome-assets.js';
 import renderSiteIconsHtml from './site-icons.js';
@@ -9,7 +8,6 @@ import renderSitePaletteHtml from './site-palette.js';
 import renderSiteThemeHtml from './site-theme.js';
 import renderSiteVerificationHtml from './site-verification.js';
 export default function renderHeadHtml({ page, site } = {}) {
-  let directory_modules;
   let output = '';
   output += `
     <meta charset="utf-8">
@@ -41,17 +39,16 @@ export default function renderHeadHtml({ page, site } = {}) {
     ${renderSiteIconsHtml({})}
     `;
   if (page.catalog_directory) {
-    directory_modules =
-      '/js/catalog-directory.mjs,/js/catalog-search.mjs,/js/catalog-favorites.mjs'
-        .split(',')
-        .filter(Boolean);
+    const directoryModules = ['/js/catalog-directory.mjs', '/js/catalog-search.mjs', '/js/catalog-favorites.mjs'];
+    const fingerprint = site.asset_versions?.catalog_directory_js ?? '';
     output += `${renderModuleFingerprintsHtml(
       {},
       {
-        files: directory_modules,
-        fingerprint: site.asset_versions?.catalog_directory_js,
+        files: directoryModules,
+        fingerprint,
       },
     )}
+    ${directoryModules.map(file => `<link rel="modulepreload" href="${file}?v=${fingerprint}">`).join('\n    ')}
     `;
   }
   output += `
@@ -62,7 +59,6 @@ export default function renderHeadHtml({ page, site } = {}) {
     ${renderSiteChromeAssetsHtml({
       site,
     })}
-    ${page.page_jumps ? `${renderPageJumpStylesHtml({})}` : ''}
     ${renderSitePaletteHtml({
       site,
     })}

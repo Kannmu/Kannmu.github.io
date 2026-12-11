@@ -41,7 +41,8 @@
       "public/js/article-search.mjs",
       "public/js/article-archive.mjs",
       "public/js/site-search.js",
-      "src/render/search.js"
+      "src/render/search.js",
+      "src/lib/site-search-runtime.js"
     ],
     "usage": "先 buildArticleSearch(entries)，再 findArticles(index, query, lang)；目录的词前缀匹配用 directory-search，不混用。",
     "examples": [
@@ -884,12 +885,9 @@
       "src/layouts/Post.astro",
       "src/components/story/Story.astro",
       "src/layouts/Space.astro",
-      "src/render/site-content/portfolio.js",
-      "src/render/page-jump-link.js",
-      "src/render/page-jumps.js",
-      "src/render/page-jump-styles.js"
+      "src/render/site-content/portfolio.js"
     ],
-    "usage": "文章使用 layout: post；展品、故事和长文按页面语义选择对应布局，页内跳转复用 page_jumps 配置。",
+    "usage": "文章使用 layout: post；展品、故事和长文按页面语义选择对应布局。",
     "examples": [
       "src/render/site-content/portfolio.js"
     ],
@@ -1052,9 +1050,13 @@
       "src/render/site-footer.js",
       "src/render/site-chrome-assets.js",
       "public/css/site-chrome.css",
-      "public/js/site-chrome.js"
+      "public/js/site-chrome.js",
+      "src/lib/site-controls-runtime.js",
+      "src/lib/site-nav-runtime.js",
+      "src/render/page-jump-link.js",
+      "src/render/page-jumps.js"
     ],
-    "usage": "普通内容按现有入口使用 page、default 或 space，使用布局提供的导航和 #main 跳转，不逐页重写。",
+    "usage": "普通内容按现有入口使用 page、default 或 space，使用布局提供的导航和 #main 跳转，不逐页重写。 主要页面通过 page_jumps 将页首/页尾键收入同一底部 Dock。",
     "examples": [
       "src/render/site-content/home.js",
       "src/render/site-content/about.js"

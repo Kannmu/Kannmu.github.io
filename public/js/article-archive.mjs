@@ -116,6 +116,8 @@ function setupArchive(controls) {
     commit();
   });
   window.addEventListener('popstate', syncLocation);
+  const draft = search.value;
+  const dirty = draft !== search.defaultValue;
   syncLocation();
-  controls.hidden = false;
+  if (dirty) { search.value = draft; commit(); }
 }

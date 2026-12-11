@@ -1,3 +1,4 @@
+import runtime from '../lib/site-search-runtime.js?raw';
 import renderDialogCloseHtml from './dialog-close.js';
 export default function renderSearchHtml({ document_lang, site } = {}) {
   let search_close_label;
@@ -28,6 +29,7 @@ export default function renderSearchHtml({ document_lang, site } = {}) {
     <a class="link-arrow" data-search-archive href="${document_lang === 'zh-CN' ? `/zh/archive/` : `/archive/`}">${document_lang === 'zh-CN' ? `浏览文章归档` : `Browse article archive`}</a>
   </div>
 </dialog>
+<script data-cfasync="false">${runtime}</script>
 `;
   return output;
 }

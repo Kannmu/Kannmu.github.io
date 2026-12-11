@@ -1,0 +1,31 @@
+(() => {
+  const button = document.getElementById('searchOpen');
+  const dialog = document.getElementById('searchPage');
+  if (typeof dialog?.showModal !== 'function') return;
+  let opener;
+  function open(trigger = document.activeElement) {
+    if (dialog.open) return;
+    opener = trigger;
+    document.dispatchEvent(new Event('article-search:open'));
+    dialog.showModal();
+    document.body.classList.add('no-scroll');
+    dialog.dispatchEvent(new Event('site-search:open'));
+  }
+  button.addEventListener('click', () => open(button));
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    document.body.classList.remove('no-scroll');
+    if (opener && opener !== document.body && opener.getClientRects().length) opener.focus();
+    else if (opener !== document.body) button.focus();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.defaultPrevented || document.querySelector('dialog[open]') || event.key !== '/' || event.isComposing ||
+        event.ctrlKey || event.metaKey || event.altKey || event.target.isContentEditable ||
+        event.target.closest?.('input, textarea, select')) return;
+    event.preventDefault();
+    open();
+  });
+  // Don't reload the page if Enter arrives before the results module.
+  dialog.querySelector('search form').addEventListener('submit', (event) => event.preventDefault());
+  button.hidden = false;
+})();

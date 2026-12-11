@@ -3,7 +3,7 @@ import { PRESETS, synthesize } from './tactile-voices.mjs';
 const key = 'kannmu-ui-sound-muted';
 const buffers = new Map();
 const active = new Set();
-let context, sessionMuted = false;
+let context;
 function audio() {
   if (!context) { const Audio = window.AudioContext || window.webkitAudioContext; if (!Audio) return null; context = new Audio({ latencyHint: 'interactive' }); }
   return context;
@@ -25,14 +25,13 @@ const materials = {
   copy: 'ceramic', paste: 'wood', delete: 'stone', download: 'metal', select: 'spring',
 };
 export function soundMuted() {
-  try { return localStorage.getItem(key) === 'true'; } catch { return sessionMuted; }
+  const button = document.querySelector('[data-site-sound]:not([hidden])');
+  if (button) return button.getAttribute('aria-pressed') === 'false';
+  try { return localStorage.getItem(key) === 'true'; } catch { return false; }
 }
-export function setSoundMuted(muted) {
-  sessionMuted = Boolean(muted);
-  try { localStorage.setItem(key, String(sessionMuted)); } catch { /* In-memory preference. */ }
-  if (muted) for (const voice of active) voice.stop();
-  window.dispatchEvent(new Event('uisoundchange'));
-}
+window.addEventListener('uisoundchange', () => {
+  if (soundMuted()) for (const voice of active) voice.stop();
+});
 export function playUISound(kind = 'copy') {
   if (soundMuted() || active.size >= 4) return;
   try {

@@ -1,5 +1,5 @@
-import { directoryTerms, matchesDirectoryTerms } from './catalog-search.mjs';
-import { createDirectoryFavorites } from './catalog-favorites.mjs';
+import { directoryTerms, matchesDirectoryTerms } from '/js/catalog-search.mjs';
+import { createDirectoryFavorites } from '/js/catalog-favorites.mjs';
 
 const toolbox = document.querySelector('[data-toolbox]');
 const toc = toolbox?.querySelector('.toolbox-toc');
@@ -62,6 +62,9 @@ function enhanceDirectory(toolbox, toc) {
   let visibleGroups = groups;
   const favoriteStore = createDirectoryFavorites();
   const favoritePanel = toolbox.querySelector('[data-directory-favorites]');
+  const favoriteKey = favoritePanel.querySelector('summary');
+  const favoriteContent = favoritePanel.querySelector('.toolbox-favorites-panel');
+  const favoriteEmpty = favoritePanel.querySelector('[data-favorite-empty]');
   const favoriteList = favoritePanel.querySelector('[data-favorite-list]');
   const favoriteCount = favoritePanel.querySelector('[data-favorite-count]');
   const favoriteEntries = new Map([...toolbox.querySelectorAll('[data-tool-card]')].map(card => {
@@ -79,10 +82,9 @@ function enhanceDirectory(toolbox, toc) {
 
   function renderFavoriteList() {
     const entries = favoriteStore.list(section).map(id => favoriteEntries.get(id)).filter(Boolean);
-    favoritePanel.hidden = entries.length === 0;
-    favoritePanel.inert = entries.length === 0;
-    if (entries.length) favoritePanel.removeAttribute('aria-hidden');
-    else favoritePanel.setAttribute('aria-hidden', 'true');
+    favoriteEmpty.hidden = entries.length !== 0;
+    favoriteCount.hidden = entries.length === 0;
+    favoritePanel.toggleAttribute('data-saved', entries.length !== 0);
     favoriteCount.textContent = String(entries.length);
     favoriteCount.setAttribute('aria-label', favoritePanel.dataset.countLabel.replace('{count}', String(entries.length)));
     favoriteList.replaceChildren(...entries.map(entry => {
@@ -103,6 +105,7 @@ function enhanceDirectory(toolbox, toc) {
       item.append(link, remove);
       return item;
     }));
+    favoriteContent.removeAttribute('aria-busy');
   }
 
   const text = (node, value) => { if (node.textContent !== String(value)) node.textContent = value; };
@@ -135,11 +138,20 @@ function enhanceDirectory(toolbox, toc) {
       const index = [...favoriteList.querySelectorAll('[data-favorite-remove]')].indexOf(remove);
       favoriteStore.toggleId(remove.dataset.favoriteRemove);
       const remaining = favoriteList.querySelectorAll('[data-favorite-remove]');
-      (remaining[Math.min(index, remaining.length - 1)] || input).focus();
+      (remaining[Math.min(index, remaining.length - 1)] || favoriteKey).focus();
     }
   });
+  favoritePanel.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !favoritePanel.open) return;
+    event.preventDefault();
+    favoritePanel.open = false;
+    favoriteKey.focus();
+  });
+  document.addEventListener('pointerdown', (event) => {
+    if (favoritePanel.open && !favoritePanel.contains(event.target)) favoritePanel.open = false;
+  });
   favoriteStore.subscribe(syncFavorites);
-  for (const entry of favoriteEntries.values()) entry.button.hidden = false;
+  for (const entry of favoriteEntries.values()) entry.button.disabled = false;
   const restoreFocus = (previous) => {
     if (previous !== input && toolbox.contains(previous) && (previous.closest('[hidden]') || !previous.getClientRects().length)) input.focus({ preventScroll: true });
   };
@@ -419,8 +431,10 @@ function enhanceDirectory(toolbox, toc) {
   window.addEventListener('resize', scheduleOutline, { passive: true });
 
   sidebar.open = false;
-  form.hidden = false;
   toolbox.dataset.ready = '';
   syncBranches();
+  const draft = input.value;
+  const dirty = draft !== input.defaultValue;
   readURL(true);
+  if (dirty) { input.value = draft; updateQuery(); }
 }

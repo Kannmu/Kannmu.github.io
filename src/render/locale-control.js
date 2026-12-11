@@ -8,6 +8,7 @@ export default function renderLocaleControlHtml({ site } = {}, props = {}) {
     },
     {
       name: 'globe',
+      inline: props.inline,
     },
   )}<span>${props.lang === 'en' ? `English` : props.lang === 'zh-CN' ? `简体中文` : ''}</span>
 </a>

@@ -4,7 +4,6 @@
 import argparse
 import json
 from pathlib import Path
-import re
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
@@ -31,8 +30,9 @@ def check_shared_icons(page):
     expect(directory.locator('svg:not([aria-hidden="true"][focusable="false"])')).to_have_count(0)
     card_icon = directory.locator('.toolbox-card:visible .toolbox-favorite svg').first
     expect(card_icon).to_be_visible()
-    expect(card_icon.locator('use')).to_have_attribute('href', re.compile(r'/tools/shared/icons\.svg\?v=\d+#bookmark$'))
-    page.wait_for_function("document.querySelector('.toolbox-favorite svg use').getBBox().width > 0")
+    expect(card_icon.locator('use')).to_have_count(0)
+    expect(card_icon.locator('path')).to_have_count(1)
+    page.wait_for_function("document.querySelector('.toolbox-favorite svg').getBBox().width > 0")
     check_directory_illustrations(page)
 
 
@@ -47,28 +47,6 @@ def check_footer(page, names, column_counts):
     assert menus[0].bounding_box()["y"] == menus[1].bounding_box()["y"], "Footer navigation groups are not aligned"
 
 
-def check_footer_clearance(page):
-    collisions = page.locator(".site-footer").evaluate("""footer => {
-      const dock = document.querySelector('.page-jumps');
-      const initial = window.scrollY;
-      const root = document.scrollingElement;
-      const first = Math.max(0, footer.getBoundingClientRect().top + initial - root.clientHeight);
-      const last = root.scrollHeight - root.clientHeight;
-      const collisions = [];
-      for (let step = 0; step <= 20; step++) {
-        window.scrollTo({top: first + (last - first) * step / 20, behavior: 'instant'});
-        const bar = dock.getBoundingClientRect();
-        const foot = footer.getBoundingClientRect();
-        if (bar.bottom > foot.top + 1 && bar.top < foot.bottom) {
-          collisions.push({scrollY: window.scrollY, dockBottom: bar.bottom, footerTop: foot.top});
-        }
-      }
-      window.scrollTo({top: initial, behavior: 'instant'});
-      return collisions;
-    }""")
-    assert not collisions, f"The shortcut bar covers the footer: {collisions[:3]}"
-
-
 def check_footer_content_not_clipped(page):
     state = page.locator(".site-footer").evaluate("""footer => {
       const frame = footer.getBoundingClientRect();
@@ -77,7 +55,7 @@ def check_footer_content_not_clipped(page):
         const box = item.getBoundingClientRect();
         return box.top < frame.top - 1 || box.bottom > frame.bottom + 1;
       });
-      const dock = document.querySelector('#siteHeader')?.getBoundingClientRect();
+      const dock = document.querySelector('#siteHeader .site-header__inner')?.getBoundingClientRect();
       const obscured = dock && content.filter(item => {
         const box = item.getBoundingClientRect();
         return box.bottom > dock.top + 1 && box.top < dock.bottom - 1 && box.right > dock.left && box.left < dock.right;
@@ -96,14 +74,13 @@ def check_jumps(page, names, activate):
     assert icons.evaluate_all("nodes => nodes.every(path => path.getBBox().height > 0)")
     expect(page.locator("body#top")).to_have_count(1)
     assert dock.evaluate("""nav => {
-      const main = nav.parentElement;
-      const bottom = main.getBoundingClientRect().bottom + window.scrollY;
-      window.scrollTo({top: Math.min(200, Math.max(0, bottom - innerHeight)), behavior: 'instant'});
-      const rect = nav.getBoundingClientRect();
-      const edge = Math.min(innerHeight, main.getBoundingClientRect().bottom);
-      const largeScreenDock = innerWidth >= 1400 && rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight;
-      return getComputedStyle(nav).position === 'sticky' && (largeScreenDock || rect.bottom >= edge - 24);
-    }"""), "The page shortcuts must stay visible near the viewport edge or results end"
+      const dock = nav.closest('#siteHeader');
+      const before = nav.getBoundingClientRect().top;
+      window.scrollTo({top: 200, behavior: 'instant'});
+      const after = nav.getBoundingClientRect();
+      return dock && getComputedStyle(dock).position === 'fixed' && before === after.top &&
+        after.left >= 0 && after.right <= innerWidth && after.top >= 0 && after.bottom <= innerHeight;
+    }"""), "The shortcuts must be in the shared fixed Dock"
     query = urlsplit(page.url).query
     expect(top).to_be_in_viewport()
     expect(bottom).to_be_in_viewport()
@@ -116,9 +93,7 @@ def check_jumps(page, names, activate):
     }""")
     assert urlsplit(page.url).fragment == "page-bottom"
     check_footer_content_not_clipped(page)
-    footer_top = page.locator("#page-bottom").get_by_role("link", name=names[0], exact=True)
-    expect(footer_top).to_be_in_viewport()
-    activate(footer_top)
+    activate(top)
     page.wait_for_function("window.scrollY <= 1")
     assert urlsplit(page.url).query == query
 
@@ -131,13 +106,36 @@ def check_delayed_module(browser, base, path, width):
     card = page.locator("[data-tool-card]").first
     expect(card).to_be_visible()
     page.wait_for_function("document.fonts.status === 'loaded' && document.documentElement.classList.contains('site-nav-ready')")
-    expect(page.locator("#toolbox-query")).to_be_hidden()
+    expect(page.locator("#toolbox-query")).to_be_visible()
+    expect(page.locator('[data-directory-favorites] > summary')).to_be_visible()
+    expect(page.locator('[data-directory-favorite]').first).to_be_disabled()
     original = card.bounding_box()
     assert paused, "Directory module wasn’t intercepted"
     paused[0].continue_()
-    expect(page.locator("#toolbox-query")).to_be_visible()
+    expect(page.locator("[data-toolbox]")).to_have_attribute("data-ready", "")
     enhanced = card.bounding_box()
     assert abs(original["x"] - enhanced["x"]) < 1 and abs(original["y"] - enhanced["y"]) < 1, (path, original, enhanced)
+    page.close()
+
+
+def check_early_input(browser, base):
+    page = browser.new_page(service_workers='block')
+    for path, pattern, field, query in (
+        ('/tools/', '**/js/catalog-directory.mjs*', '#toolbox-query', 'pholo'),
+        ('/archive/', '**/js/article-archive.mjs*', '#ar-q', 'genplant'),
+    ):
+        paused = []
+        page.route(pattern, lambda route: paused.append(route))
+        page.goto(base + path, wait_until='commit')
+        search = page.locator(field)
+        expect(search).to_be_visible()
+        search.fill(query)
+        assert paused, pattern
+        for request in paused:
+            request.continue_()
+        page.wait_for_function("new URL(location.href).searchParams.has('q')")
+        expect(search).to_have_value(query)
+        page.unroute(pattern)
     page.close()
 
 
@@ -259,17 +257,21 @@ def main():
         search = desktop.get_by_role("searchbox", name="Search all tools")
         expect(search).to_be_visible()
         favorites = desktop.locator('[data-directory-favorites]')
-        expect(favorites).to_be_hidden()
+        favorite_key = favorites.locator('summary')
+        expect(favorite_key).to_be_visible()
         first_favorite = desktop.locator('[data-directory-favorite]:visible').first
         expect(first_favorite).to_be_visible()
         first_favorite.click()
-        expect(favorites).to_be_visible()
-        expect(favorites.locator('[data-favorite-list] a')).to_have_count(1)
-        first_favorite.click()
-        expect(favorites).to_be_hidden()
+        expect(favorites).to_have_attribute('data-saved', '')
+        favorite_key.click()
+        expect(favorites.locator('[data-favorite-list] a')).to_be_visible()
+        favorites.locator('[data-favorite-remove]').click()
+        expect(favorites.locator('[data-favorite-empty]')).to_be_visible()
+        expect(favorite_key).to_be_focused()
+        desktop.keyboard.press('Escape')
+        expect(favorites.locator('[data-favorite-empty]')).to_be_hidden()
         check_shared_icons(desktop)
         check_footer(desktop, ("On this site", "Profiles"), (3, 2))
-        check_footer_clearance(desktop)
         check_jumps(desktop, ("Back to top", "Jump to bottom"), lambda link: link.press("Enter"))
         catalog = desktop.request.get(f"{base}/tools/catalog.json").json()
         expect(desktop.locator("[data-tool-card]")).to_have_count(len(catalog['tools']))
@@ -285,6 +287,7 @@ def main():
         expect(merger).to_have_attribute("href", "/tools/text-file-merger/")
         culling = desktop.locator("#tool-kannmu-culling").get_by_role("link", name="Kannmu Culling", exact=True)
         expect(culling).to_have_attribute("href", "/tools/kannmu-culling/")
+
 
         desktop.locator(".toolbox-sidebar > summary").click()
         toc = desktop.locator("#toolbox-toc")
@@ -370,9 +373,8 @@ def main():
                                   color_scheme="dark", reduced_motion="reduce", service_workers="block")
         mobile.goto(f"{base}/zh/tools/", wait_until="domcontentloaded")
         check_footer(mobile, ("站内导航", "其他平台"), (2, 1))
-        check_footer_clearance(mobile)
         mobile.wait_for_function("""() => ['visual', 'generative'].every((group) => {
-          const icon = document.querySelector(`#sp-tools-${group} .toolbox-group-icon use`);
+          const icon = document.querySelector(`#sp-tools-${group} .toolbox-group-icon svg`);
           return icon?.getBBox().width > 0 && icon.getBBox().height > 0;
         })""")
         toggle = mobile.locator(".toolbox-sidebar > summary")
@@ -434,7 +436,6 @@ def main():
         expect(static).to_have_url(f"{base}/tools/#sp-tools-data")
         expect(static.locator("#sp-tools-data")).to_be_in_viewport()
         fallback_summary.press("Space")
-        check_footer_clearance(static)
         check_jumps(static, ("Back to top", "Jump to bottom"), lambda link: link.evaluate("node => node.click()"))
 
         asia = browser.new_page(service_workers="block")
@@ -456,6 +457,7 @@ def main():
         asia.locator("[data-tool-language]").click()
         expect(asia).to_have_url(f"{base}/tools/ai-prices/")
         assert asia.evaluate("localStorage.getItem('kannmu:language')") == "en"
+        check_early_input(browser, base)
         check_search_history(desktop, base)
         check_games(base, desktop, mobile, static)
         check_delayed_module(browser, base, "/tools/", 1440)
