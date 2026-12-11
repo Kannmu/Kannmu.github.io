@@ -77,6 +77,21 @@ def asset_boundaries(browser, base):
     context.close()
 
 
+def offline_tool_startup(browser, base):
+    for tool in ('kannmu-skylight', 'kannmu-vector', 'kannmu-stash'):
+        with browser.new_context(service_workers='block') as context:
+            page = context.new_page()
+            context.route('**/pagead/js/**', lambda route: route.abort())
+            boot = '/tools/shared/boot.js'
+            requests = []
+            page.on('request', lambda request: requests.append(urlsplit(request.url).path))
+            page.goto(f'{base}/tools/{tool}/', wait_until='domcontentloaded')
+            expect(page.locator(f'script[src^="{boot}"]')).to_have_attribute('data-cfasync', 'false')
+            page.wait_for_function('mark => performance.getEntriesByName(mark).length > 0', arg=f'kannmu:{tool}:ready')
+            entry = urlsplit(page.locator('#tool-app').get_attribute('data-tool-entry')).path
+            assert requests.count(boot) == requests.count(entry) == 1, (tool, requests)
+
+
 def directory_assets(browser, base):
     context = browser.new_context(service_workers='block')
     context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
@@ -502,6 +517,7 @@ def main():
         try:
             asset_boundaries(browser, base)
             directory_assets(browser, base)
+            offline_tool_startup(browser, base)
             gallery_asset_boundaries(browser, base)
             tool_style_layers(browser, base)
             camera_chart_loading(browser, base)
@@ -509,7 +525,7 @@ def main():
             publication_refresh(browser, base)
         finally:
             browser.close()
-    print('Performance checks passed: scoped assets, gallery thumbnails, lazy camera chart, shared flight map assets, and on-demand publication refresh.')
+    print('Performance checks passed: scoped assets, offline tool startup, gallery thumbnails, lazy camera chart, shared flight map assets, and on-demand publication refresh.')
 
 
 if __name__ == '__main__':

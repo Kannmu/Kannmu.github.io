@@ -8,22 +8,21 @@ export default function renderStaticToolsShellsTSimHtml({ app_en, app_zh, page, 
   return `<!doctype html>
 <html lang="${escapeHtml(page.lang)}">
   <head>
-    <meta charset="UTF-8" />
     ${renderStaticGamesAppHeadHtml({
       app_en,
       app_zh,
       page,
       site,
     })}
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="icon" type="image/svg+xml" href="${String(app_en ?? '') + 't-sim.svg'}" />
     <meta name="theme-color" content="#090c11" />
 
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
-    <script type="module" crossorigin src="${String(app_en ?? '') + 'assets/index-mcp-c09d17ea.js'}"></script>
-    <link rel="stylesheet" crossorigin href="${String(app_en ?? '') + 'assets/index-D6GW1KmA.css'}">
+    <script data-cfasync="false" type="module" crossorigin src="${String(app_en ?? '') + 'assets/index-C-Ckcgn3.js'}"></script>
+    <link rel="stylesheet" crossorigin href="${String(app_en ?? '') + 'assets/index-DIdLOsD1.css'}">
     ${renderGameGuideAssetsHtml({site})}
     <link rel="stylesheet" href="${String(app_en ?? '') + 'readability.css'}">
 
@@ -34,7 +33,7 @@ export default function renderStaticToolsShellsTSimHtml({ app_en, app_zh, page, 
       page,
       site,
     })}
-    <div id="app"></div>
+    <div id="app" tabindex="-1" data-webmcp-url="${String(app_en ?? '') + 'webmcp.mjs'}"></div>
     ${
       page.lang === 'zh-CN'
         ? `${renderGameNoScriptHtml(
