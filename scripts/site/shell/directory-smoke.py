@@ -349,7 +349,9 @@ def main():
         desktop.goto(f"{base}/tools/?group=data", wait_until="domcontentloaded")
         expect(toc.locator("[aria-current]")).to_have_attribute("href", "#sp-tools-data")
         assert desktop.url.endswith("/tools/#sp-tools-data")
-        desktop.locator(".toolbox-sidebar > summary").click()
+        # Locator.click() may scroll to the trigger before opening, changing the
+        # active shelf under test. Other cases exercise real summary clicks.
+        desktop.locator(".toolbox-sidebar > summary").evaluate("summary => summary.click()")
         branch = toc.get_by_role("button", name="Subcategories for AI Models & Services")
         expect(branch).to_have_attribute("aria-expanded", "true")
         branch.press("Enter")
