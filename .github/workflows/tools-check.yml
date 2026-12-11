@@ -27,6 +27,7 @@ on:
       - 'public/_routes.json'
       - 'src/data/site/route_aliases.json'
       - 'src/data/routes.json'
+      - 'scripts/site/directory-dates.mjs'
       - 'scripts/tools/**'
       - 'local/tools/**'
       - '.gitignore'

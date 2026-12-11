@@ -2,7 +2,9 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { parse as parseYaml } from 'yaml';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
 
 const configs = {
   tools: { dir: 'tools', catalog: 'src/data/site/tools.json', output: 'src/data/site/tool_updates.json',
@@ -49,7 +51,7 @@ export function runDirectoryDates(kind,args=[]){
   const cfg=configs[kind];if(!cfg)throw new Error(`Unknown directory category: ${kind}`);
   if(args.length&&(args.length!==2||args[0]!=='--staged-at'))throw new Error(`Usage: node scripts/${kind}/directory-dates.mjs [--staged-at YYYY-MM-DDTHH:mm:ssZ]`);
   const root=git(process.cwd(),'rev-parse','--show-toplevel').trim(),raw=readFileSync(resolve(root,cfg.catalog),'utf8');
-  const entries=kind==='tools'?(JSON.parse(raw).tools??[]):(parseYaml(raw).games??[]);
+  const entries=kind==='tools'?(JSON.parse(raw).tools??[]):(require('yaml').parse(raw).games??[]);
   const body=`${JSON.stringify(collectUpdates(root,entries,args[1],kind),null,2)}\n`,target=resolve(root,cfg.output);
   if(!existsSync(target)||readFileSync(target,'utf8').replaceAll('\r\n','\n')!==body)writeFileSync(target,body);
 }
