@@ -18,7 +18,7 @@ def asset_boundaries(browser, base):
     context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
     page = context.new_page()
     for route, reader, directory in (
-        ('/archive/', False, True), ('/zh/archive/', False, True),
+        ('/archive/', False, False), ('/zh/archive/', False, False),
         ('/portfolio/', False, True),
         ('/en/genplant/', True, False), ('/zh/2025/10/26/GenPlant/', True, False), ('/404.html', False, True),
     ):
@@ -27,11 +27,11 @@ def asset_boundaries(browser, base):
         sheets = {urlsplit(url).path for url in page.locator('link[rel="stylesheet"]').evaluate_all('links => links.map(link => link.href)')}
         assert ('/assets/space/css/prose.css' in sheets) == reader, (route, sheets)
         assert ('/assets/space/css/pages.css' in sheets) == directory, (route, sheets)
-        archive_sheet = page.locator('link[rel="stylesheet"][href*="/css/article-archive.css"]')
+        archive_sheet = page.locator('link[rel="stylesheet"][href*="/css/catalog-directory.css"]')
         expect(archive_sheet).to_have_count(int(route.endswith('/archive/')))
         if route.endswith('/archive/'):
             assert archive_sheet.evaluate('link => link.parentElement === document.head && Boolean(link.sheet)')
-            expect(archive_sheet).to_have_attribute('href', re.compile(r'article-archive\.css\?v=[0-9a-f]{12}$'))
+            expect(archive_sheet).to_have_attribute('href', re.compile(r'catalog-directory\.css\?v=[0-9a-f]{12}$'))
         expect(page.locator('h1')).to_be_visible()
         if reader:
             expect(page.locator('script[src*="/js/article-reader.js"]')).to_have_count(1)

@@ -32,7 +32,7 @@ def check_shared_icons(page):
     expect(card_icon).to_be_visible()
     expect(card_icon.locator('use')).to_have_count(0)
     expect(card_icon.locator('path')).to_have_count(1)
-    page.wait_for_function("document.querySelector('.toolbox-favorite svg').getBBox().width > 0")
+    assert card_icon.evaluate("svg => svg.getBBox().width > 0")
     check_directory_illustrations(page)
 
 
@@ -122,7 +122,7 @@ def check_early_input(browser, base):
     page = browser.new_page(service_workers='block')
     for path, pattern, field, query in (
         ('/tools/', '**/js/catalog-directory.mjs*', '#toolbox-query', 'pholo'),
-        ('/archive/', '**/js/article-archive.mjs*', '#ar-q', 'genplant'),
+        ('/archive/', '**/js/catalog-directory.mjs*', '#toolbox-query', 'genplant'),
     ):
         paused = []
         page.route(pattern, lambda route: paused.append(route))
@@ -459,6 +459,19 @@ def main():
         asia.locator("[data-tool-language]").click()
         expect(asia).to_have_url(f"{base}/tools/ai-prices/")
         assert asia.evaluate("localStorage.getItem('kannmu:language')") == "en"
+        for prefix in ('', '/zh'):
+            desktop.goto(base + prefix + '/archive/?tag=眼动追踪')
+            expect(desktop.locator('[data-toolbox="articles"]')).to_have_attribute('data-ready', '')
+            check_shared_icons(desktop)
+            expect(desktop.locator('[data-tool-card]:visible')).to_have_count(1)
+            favorite = desktop.locator('[data-tool-card]:visible [data-directory-favorite]')
+            favorite.click()
+            expect(favorite).to_have_attribute('aria-pressed', 'true')
+            desktop.reload()
+            desktop.locator('[data-directory-favorites] summary').click()
+            expect(desktop.locator('.toolbox-favorite-link')).to_have_count(1)
+            desktop.locator('[data-favorite-remove]').click()
+            expect(favorite).to_have_attribute('aria-pressed', 'false')
         check_early_input(browser, base)
         check_search_history(desktop, base)
         check_games(base, desktop, mobile, static)

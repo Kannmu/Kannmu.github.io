@@ -39,15 +39,13 @@
     ],
     "source": [
       "public/js/article-search.mjs",
-      "public/js/article-archive.mjs",
       "public/js/site-search.js",
       "src/render/search.js",
       "src/lib/site-search-runtime.js"
     ],
     "usage": "先 buildArticleSearch(entries)，再 findArticles(index, query, lang)；目录的词前缀匹配用 directory-search，不混用。",
     "examples": [
-      "public/js/site-search.js",
-      "public/js/article-archive.mjs"
+      "public/js/site-search.js"
     ],
     "tests": [
       "scripts/site/articles/article-search.test.mjs",
@@ -81,7 +79,7 @@
   {
     "id": "catalog-directory",
     "kind": "component",
-    "summary": "Tools、Games、Gyms 的独立目录、分组、共享矢量图例、卡片和本地收藏快捷区。",
+    "summary": "Tools、Games、Gyms、Articles 的独立目录、分组、共享矢量图例、卡片和本地收藏快捷区。",
     "keywords": [
       "catalog",
       "illustration",
@@ -106,9 +104,10 @@
       "src/lib/directory-illustrations.mjs",
       "public/tools/shared/directory.css",
       "public/tools/shared/directory.js",
-      "public/tools/shared/directory-favorites.mjs"
+      "public/tools/shared/directory-favorites.mjs",
+      "src/lib/article-directory.js"
     ],
-    "usage": "目录从 Tool、Game、Gym 各自的登记数据读取名称与 URL；每个条目通过 directory_illustrations.json 选择一个统一 SVG motif。仅当已有 motif 无法表达新功能时，扩展共享 directory-illustrations.mjs。卡片始终只显示图形和当前语言的一行标题；目录收藏由 directory-favorites.mjs 按“分类:id”保存在本机。",
+    "usage": "目录从 Tool、Game、Gym 各自的登记数据读取名称与 URL；每个条目通过 directory_illustrations.json 选择一个统一 SVG motif。仅当已有 motif 无法表达新功能时，扩展共享 directory-illustrations.mjs。卡片始终只显示图形和当前语言的一行标题；目录收藏由 directory-favorites.mjs 按“分类:id”保存在本机。 文章从内容集合配对中英文版本，按年份与月份分组，可选主题筛选。",
     "examples": [
       "src/components/Directory.astro",
       "src/components/CatalogCard.astro",

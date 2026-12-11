@@ -61,6 +61,11 @@ const motifs = {
   plug: p('M43 72h74M48 72V32l21-10 21 10v40M55 41h9m11 0h9M55 50h9m11 0h9M63 72V59h12v13m25-21v8m10-8v8m-14 0h18v2a9 9 0 0 1-9 9') + p('m66 39 5 5-6 4', ink),
   plane: p('M38 68c17 0 25-8 33-16m22-23 18-7c4-2 8-2 10 0 2 3-2 6-5 8l-12 9 1 19-5 3-5-15-11 6-2 8-4 2-2-9-8-4 4-3 8 1 10-8-15-8 4-3zM40 77h44m9 0h10') + dot(39, 68),
 
+  // Article objects: silhouettes that name the subject, not a generic page.
+  bicycle: c(49, 59, 14) + c(111, 59, 14) + p('m49 59 17-24 12 24H49m29 0 24-26 9 26M65 35l-3-7h-7m45 5-3-10h11') + p('M67 35h32', ink),
+  gaze: p('M37 48q43-48 86 0-43 48-86 0Z') + c(80, 48, 16) + dot(80, 48, 6),
+  headset: p('M41 36q0-7 7-7h64q7 0 7 7v24q0 8-8 8H94l-8-9H74l-8 9H49q-8 0-8-8zM35 40v16m90-16v16') + r(51, 38, 22, 13, 5) + r(87, 38, 22, 13, 5) + p('M74 23h12', ink),
+  hub: r(47, 41, 67, 25, 4) + p('M80 41V28q0-7 7-7h9M55 50h12v6H55zm20 0h12v6H75z') + r(95, 50, 12, 6, 1, ink),
   // Play and training: draw the actual mechanic or spatial structure.
   castle: p('M38 72h84M44 72V39h8v8h8v-8h8v13h24V39h8v8h8v-8h8v33M68 52v20m24-20v20m-14 0V62a2 2 0 0 1 4 0v10m-25-16v7m46-7v7') + p('M71 30h18', ink),
   courtyard: p('M38 72h84M43 72V43l18-14h38l18 14v29M56 72V50l13-11h22l13 11v22M70 72V56l10-7 10 7v16') + dot(80, 62),

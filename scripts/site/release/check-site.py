@@ -599,9 +599,9 @@ def check_versioned_assets():
         '/js/site-search.js': ('/', '/tools/', '/about/', '/archive/', '/zh/portfolio/', '/zh/games/'),
         '/js/site-locale.js': ('/tools/pholo/', '/tools/deepseek-prices/', '/tools/rmb-trip-fx/'),
         '/js/academic-sync.js': ('/about/', '/zh/about/'),
-        '/assets/space/css/space.css': ('/archive/', '/portfolio/', '/en/genplant/'),
-        '/assets/space/css/pages.css': ('/archive/', '/portfolio/'),
-        '/css/reading.css': ('/archive/', '/zh/portfolio/', '/zh/privacy/'),
+        '/assets/space/css/space.css': ('/portfolio/', '/en/genplant/'),
+        '/assets/space/css/pages.css': ('/portfolio/', '/zh/portfolio/'),
+        '/css/reading.css': ('/zh/portfolio/', '/zh/privacy/'),
         '/tools/shared/tool-header.css': ('/tools/umh-demo/',),
         '/assets/space/css/prose.css': ('/en/genplant/', '/zh/2025/10/26/GenPlant/'),
         '/tools/camera-prices/style.css': ('/tools/camera-prices/', '/tools/camera-prices/zh/'),
@@ -615,8 +615,9 @@ def check_versioned_assets():
         '/tools/china-holiday-planner/app.mjs': ('/tools/china-holiday-planner/', '/tools/china-holiday-planner/zh/'),
         '/tools/seu-charging/app.mjs': tuple(f'/tools/seu-charging/{lang}' for lang in ('', 'zh/', 'ru/', 'ar/')),
         '/tools/china-photo-light/app.mjs': ('/tools/china-photo-light/', '/tools/china-photo-light/zh/'),
-        '/css/article-archive.css': ('/archive/', '/zh/archive/'),
-        '/js/article-archive.mjs': ('/archive/', '/zh/archive/'),
+        '/css/about-page.css': ('/about/', '/zh/about/'),
+        '/css/catalog-directory.css': ('/archive/', '/zh/archive/'),
+        '/js/catalog-directory.mjs': ('/archive/', '/zh/archive/'),
     }
     for route in ('/', '/tools/', '/about/', '/zh/about/', '/archive/', '/zh/portfolio/', '/games/', '/zh/games/'):
         doc = document(ORIGIN + route)
@@ -627,6 +628,7 @@ def check_versioned_assets():
     groups = {path: journals for path in journals[:2]}
     for path in ('/tools/camera-prices/app.js', '/tools/reading-friction/app.mjs', '/tools/seu-charging/app.mjs'):
         groups[path] = (path, '/tools/shared/copy-feedback.mjs')
+    groups['/js/catalog-directory.mjs'] = ('/js/catalog-directory.mjs', '/js/catalog-search.mjs', '/js/catalog-favorites.mjs')
     groups['/tools/camera-prices/app.js'] += ('/tools/shared/csv-export.mjs', '/js/fetch-json.mjs')
     groups['/tools/livecrop/app.mjs'] = (
         '/tools/livecrop/app.mjs', '/tools/shared/file-intake.mjs', '/tools/shared/sha256.mjs')

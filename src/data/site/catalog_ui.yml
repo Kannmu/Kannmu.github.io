@@ -94,3 +94,25 @@ gyms:
     no_matches: 没有找到训练场
     reset: 查看全部训练场
     empty: 暂无训练场
+
+articles:
+  en:
+    title: Articles
+    overview: All articles
+    search: Search articles
+    total: "%count% articles"
+    total_one: 1 article
+    matches: "{count} matching articles"
+    match_one: 1 matching article
+    no_matches: No matching articles
+    reset: Show all articles
+  zh-CN:
+    title: 文章
+    overview: 全部文章
+    search: 搜索文章
+    total: "%count% 篇文章"
+    total_one: 1 篇文章
+    matches: "找到 {count} 篇文章"
+    match_one: 找到 1 篇文章
+    no_matches: 没有找到文章
+    reset: 查看全部文章

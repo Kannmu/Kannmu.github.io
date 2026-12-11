@@ -27,6 +27,7 @@ def breakpoint_focus(page):
     expect(burger).to_be_hidden()
     expect(nav).to_be_visible()
     assert page.evaluate('document.querySelector(".site-tools").getBoundingClientRect().right <= innerWidth')
+    assert nav.locator('a .ui-icon').evaluate_all('icons => icons.length >= 7 && icons.every(svg => svg.getBoundingClientRect().width > 0 && svg.getBBox().width > 0)')
     links.nth(3).focus()
     page.set_viewport_size(narrow)
     expect(nav).to_be_hidden()
@@ -62,6 +63,26 @@ def check(base, browser):
         assert response and response.ok, route
         expect(page.locator('#siteHeader')).to_have_class(re.compile(r'\bnav-ready\b'))
         expect(page.locator('#searchOpen')).to_be_visible()
+
+    for width, path in ((1000, '/about/'), (390, '/zh/about/')):
+        page.set_viewport_size({'width': width, 'height': 850})
+        visit(path)
+        keys = page.locator('.profile-keys button')
+        keys.first.scroll_into_view_if_needed()
+        bounds = lambda: keys.evaluate_all('els => els.map(e => [e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight])')
+        initial = bounds()
+        for key in keys.all():
+            panel = page.locator('#' + key.get_attribute('aria-controls'))
+            key.click()
+            expect(panel).to_be_visible()
+            expect(page.locator('.profile-panel:visible')).to_have_count(1)
+            before = key.bounding_box()
+            page.mouse.click(before['x'] + 16, before['y'] + 16)
+            expect(panel).to_be_hidden()
+            assert bounds() == initial and key.bounding_box() == before
+        page.goto(base + path + '#projects')
+        expect(page.locator('#research')).to_be_visible()
+    page.set_viewport_size({'width': 1280, 'height': 850})
 
     # Visiting a page (and even opening an empty search) should not load search data or helpers.
     visit('/')

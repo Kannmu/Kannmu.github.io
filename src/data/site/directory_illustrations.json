@@ -56,5 +56,32 @@
   },
   "gyms": {
     "wfc-spatial": "waypoint"
+  },
+  "articles": {
+    "aigc-generated-road-bike": "bicycle",
+    "begin-blog": "pen",
+    "camera-market": "trend",
+    "effects-on-simulator-sickness-in-vr": "headset",
+    "eye-tracking-and-eye-expression": "gaze",
+    "genplant": "sprout",
+    "magnetic-light": "sun",
+    "modified-gpu-driver-install": "package",
+    "my-first-paper": "book",
+    "non-euclidean-dimension": "courtyard",
+    "one-possible-principle-of-meditation": "dial",
+    "opengl-learning": "grid",
+    "openmonitor": "monitor",
+    "openvibe": "pulse",
+    "portfolio-hardware": "circuit",
+    "portfolio-mechanical": "ruler",
+    "portfolio-photography": "camera",
+    "python-efficiency": "gauge",
+    "screen-light": "blinds",
+    "steam-game-data-visualization": "chart",
+    "trae-latex-academic-writing": "books",
+    "unity-python-interaction": "link",
+    "unityshader-edge-glowing": "image-frame",
+    "usb-hub": "hub",
+    "voicerecognition": "sound-wave"
   }
 }

@@ -60,7 +60,7 @@ ${renderSiteIconsHtml({})}`;
   }
 <link rel="stylesheet" href="/assets/space/css/space.css?v=${site.asset_versions?.space_css ?? ''}">
 ${
-  space_section === 'archive' || space_section === 'portfolio' || space_section === 'error'
+  space_section === 'portfolio' || space_section === 'error'
     ? `
 <link rel="stylesheet" href="/assets/space/css/pages.css?v=${site.asset_versions?.space_pages_css ?? ''}">
 `
@@ -86,13 +86,6 @@ ${page.extra_css ? `<link rel="stylesheet" href="${page.extra_css ?? ''}">` : ''
 ${renderSiteChromeAssetsHtml({
   site,
 })}
-${
-  space_section === 'archive'
-    ? `
-<link rel="stylesheet" href="/css/article-archive.css?v=${site.asset_versions?.article_archive_css ?? ''}">
-`
-    : ''
-}
 ${renderSitePaletteHtml({
   site,
 })}

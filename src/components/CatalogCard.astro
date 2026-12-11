@@ -9,8 +9,8 @@ const url = zh ? row.zh : row.url;
 const terms = [entry.id, item.id, ...(item.tags ?? []), item.name, item.description, item.category, item.access,
   ...[copy, copy.zh ?? {}].flatMap(c => [c.name, c.description, c.purpose, c.access])].filter(Boolean).join(' ');
 ---
-<li class="toolbox-card" id={`${section.slice(0,-1)}-${entry.id}`} data-tool-card data-updated={updated ?? ""} tabindex="-1" data-terms={terms}>
-  <a class="toolbox-open" href={url} aria-label={name} data-prefetch>
+<li class="toolbox-card" id={`${section.slice(0,-1)}-${entry.id}`} data-tool-card data-updated={updated ?? ""} data-tags={row.tags?.join('|')} tabindex="-1" data-terms={terms}>
+  <a class="toolbox-open" href={url} hreflang={row.lang} lang={row.lang} aria-label={row.edition ? `${name} · ${row.edition}` : name} data-prefetch>
     <Illustration {section} id={item.id} />
     <h3 title={name}>{name}</h3>
   </a>

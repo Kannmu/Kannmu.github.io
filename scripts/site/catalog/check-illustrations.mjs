@@ -37,6 +37,13 @@ for (const section of ['tools', 'games', 'gyms']) {
     count++;
   }
 }
+const articleMotifs = new Set();
+for (const id of Object.keys(registry.articles)) {
+  const { motif } = directoryIllustration('articles', id);
+  assert(!articleMotifs.has(motif), `Duplicate article illustration: ${motif}`);
+  articleMotifs.add(motif);
+  used.add(motif);
+}
 assert.deepEqual(used, motifSet, "No unused drawings");
 for (const id of ids.games) assert(!ids.tools.has(id), `Game ${id} must not also be registered as a Tool`);
 for (const game of catalogs.games.games) assert(!Object.hasOwn(game, 'tool_id'), `Game ${game.id} must own a game_id, never a Tool identity`);

@@ -18,6 +18,7 @@ TOOL_CSV_EXPORT = 'tools/shared/csv-export.mjs'
 FETCH_JSON = 'js/fetch-json.mjs'
 CIVIL_DATE = 'tools/shared/civil-date.mjs'
 ASSETS = {
+    'about_page_css': 'css/about-page.css',
     'site_css': 'css/site.css',
     'site_palette': 'css/site-palette.css',
     'readability_css': 'css/readability.css',
@@ -76,8 +77,6 @@ ASSETS = {
     'catalog_directory_css': 'css/catalog-directory.css',
     'catalog_directory_js': (
         'js/catalog-directory.mjs', 'js/catalog-search.mjs', 'js/catalog-favorites.mjs'),
-    'article_archive_css': 'css/article-archive.css',
-    'article_archive_js': 'js/article-archive.mjs',
     'article_reader_js': 'js/article-reader.js',
     'post_contents_css': 'assets/space/css/post-contents.css',
     # The import map, localized DOM and stylesheet must switch together on a deploy.

@@ -50,17 +50,17 @@
   },
   "/archive/": {
     "page_jumps": true,
-    "layout": "space",
+    "layout": "default",
     "title": "Article Archive: HCI, Python, Unity & Hardware",
     "nav-title": "Archive",
     "lang": "en",
     "translation_key": "archive",
     "description": "Browse Kannmu’s articles on interaction research, Python, Unity and hardware. Read English articles and summaries, or explore the Chinese originals.",
-    "sp_page": "archive",
-    "sp_mode": "ambient",
     "multilingual": true,
-    "no-catalog": true,
-    "view": "site-content/archive"
+    "body-class": "page-toolbox",
+    "catalog_directory": true,
+    "site_interactions": false,
+    "astro": true
   },
   "/about/profile.json": {
     "sitemap": false,
@@ -3040,15 +3040,15 @@
   },
   "/zh/archive/": {
     "page_jumps": true,
-    "layout": "space",
+    "layout": "default",
     "title": "文章归档与主题索引",
     "description": "按年份与主题浏览涵无的文章，涵盖人机交互、Unity、Python、硬件设计、开源项目与论文研读。",
     "lang": "zh-CN",
     "translation_key": "archive",
-    "sp_page": "archive",
-    "sp_mode": "ambient",
-    "no-catalog": true,
-    "view": "site-content/archive"
+    "body-class": "page-toolbox",
+    "catalog_directory": true,
+    "site_interactions": false,
+    "astro": true
   },
   "/zh/contact/": {
     "layout": "page",
