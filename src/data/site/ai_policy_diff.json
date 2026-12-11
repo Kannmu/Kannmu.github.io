@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "cadenceHours": 6,
-  "snapshotAt": "2026-12-10T21:20:53Z",
+  "snapshotAt": "2026-12-11T22:24:55Z",
   "providers": [
     {
       "id": "openai",
@@ -58,8 +58,8 @@
         "zh": "API 弃用时间表"
       },
       "url": "https://developers.openai.com/api/docs/deprecations/",
-      "snapshotAt": "2026-12-10T21:20:53Z",
-      "sha256": "d008cad276604822a791c54f9f0cb819c2d2e61ae6da6c8a9b5c31c5da62517e"
+      "snapshotAt": "2026-12-11T22:24:55Z",
+      "sha256": "bd8e04c829673ea359709e3d886b561ce42cf50c57f535fb42f639588ee26cac"
     },
     {
       "id": "anthropic-privacy",
@@ -195,6 +195,155 @@
     }
   ],
   "events": [
+    {
+      "id": "openai-api-deprecations-2026-12-11-8765dd9c84ff",
+      "documentId": "openai-api-deprecations",
+      "providerId": "openai",
+      "category": "deprecations",
+      "observedAt": "2026-12-11T22:24:55Z",
+      "kind": "observed",
+      "sourceUrl": "https://developers.openai.com/api/docs/deprecations/",
+      "previousSourceUrl": null,
+      "beforeSha256": "d008cad276604822a791c54f9f0cb819c2d2e61ae6da6c8a9b5c31c5da62517e",
+      "afterSha256": "bd8e04c829673ea359709e3d886b561ce42cf50c57f535fb42f639588ee26cac",
+      "counts": {
+        "added": 7,
+        "removed": 1
+      },
+      "hunks": [
+        {
+          "oldStart": 1,
+          "newStart": 1,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Overview",
+              "oldNumber": 1,
+              "newNumber": 1
+            },
+            {
+              "type": "context",
+              "text": "As we launch safer and more capable models, we regularly retire older models. Software relying on OpenAI models may need occasional updates to keep working. Impacted customers will always be notified by email and in our documentation.",
+              "oldNumber": 2,
+              "newNumber": 2
+            },
+            {
+              "type": "remove",
+              "text": "Each model has one of three lifecycle states.",
+              "oldNumber": 3,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "These lifecycle states describe a model’s availability through the OpenAI API. A retirement notice that covers only ChatGPT or Codex doesn’t set an API shutdown date.",
+              "oldNumber": null,
+              "newNumber": 3
+            },
+            {
+              "type": "context",
+              "text": "Active. You can use the model through the API. OpenAI hasn’t announced its retirement.",
+              "oldNumber": 4,
+              "newNumber": 4
+            },
+            {
+              "type": "context",
+              "text": "Deprecated. OpenAI has announced the model’s retirement. You can still use it until its shutdown date.",
+              "oldNumber": 5,
+              "newNumber": 5
+            },
+            {
+              "type": "context",
+              "text": "Shutdown. The model no longer accepts requests through the standard API.",
+              "oldNumber": 6,
+              "newNumber": 6
+            },
+            {
+              "type": "add",
+              "text": "In Upcoming deprecations, look for your model ID in the Affected model column. For a fine-tuned model, use its base model ID. If you find a match, check the Shutdown date in that row.",
+              "oldNumber": null,
+              "newNumber": 7
+            },
+            {
+              "type": "context",
+              "text": "For deprecation notice periods and help migrating to a replacement model, see the deprecation policy and migration guidance below.",
+              "oldNumber": 7,
+              "newNumber": 8
+            },
+            {
+              "type": "context",
+              "text": "See feature and endpoint deprecations for other upcoming API shutdowns.",
+              "oldNumber": 8,
+              "newNumber": 9
+            }
+          ]
+        },
+        {
+          "oldStart": 66,
+          "newStart": 67,
+          "lines": [
+            {
+              "type": "context",
+              "text": "On December 15, 2026, OpenAI will stop accepting new self-serve fine-tuning jobs and remove the Fine-tuning tab from the Platform dashboard. This moves the cutoff for new jobs up from January 6, 2027.",
+              "oldNumber": 66,
+              "newNumber": 67
+            },
+            {
+              "type": "context",
+              "text": "Before December 15, submit any new jobs and save any job details, training events, or checkpoint metrics you’ll need. After the shutdown, you won’t be able to check job status or history in the dashboard or through the API.",
+              "oldNumber": 67,
+              "newNumber": 68
+            },
+            {
+              "type": "add",
+              "text": "Save the job and file IDs together so you know which files each job used or produced.",
+              "oldNumber": null,
+              "newNumber": 69
+            },
+            {
+              "type": "add",
+              "text": "List your jobs. While has_more is true, pass the last job’s id as after to get the next page. If you only need one job and know its ID, retrieve that job instead.",
+              "oldNumber": null,
+              "newNumber": 70
+            },
+            {
+              "type": "add",
+              "text": "Save one record per job with id, model (the base model), fine_tuned_model, training_file, validation_file, and the full result_files array. The fine_tuned_model and validation_file fields can be null, and result_files can be empty.",
+              "oldNumber": null,
+              "newNumber": 71
+            },
+            {
+              "type": "add",
+              "text": "If you use checkpoint models, list the job’s checkpoints and save each fine_tuned_model_checkpoint with the job’s id. To get the next page, pass the last checkpoint’s id as after.",
+              "oldNumber": null,
+              "newNumber": 72
+            },
+            {
+              "type": "add",
+              "text": "Use the training, validation, and result file IDs to download any available files you need and are allowed to keep.",
+              "oldNumber": null,
+              "newNumber": 73
+            },
+            {
+              "type": "context",
+              "text": "The following endpoints under /v1/fine_tuning will shut down on December 15.",
+              "oldNumber": 68,
+              "newNumber": 74
+            },
+            {
+              "type": "context",
+              "text": "Endpoint | What changes",
+              "oldNumber": 69,
+              "newNumber": 75
+            }
+          ]
+        }
+      ],
+      "summary": {
+        "en": "Text about model training or service improvement and deprecation or shutdown changed.",
+        "zh": "更新了涉及模型训练或服务改进、弃用或下线的文字。"
+      },
+      "summaryMethod": "diff"
+    },
     {
       "id": "anthropic-privacy-2026-12-10-0e9a4629ccf2",
       "documentId": "anthropic-privacy",

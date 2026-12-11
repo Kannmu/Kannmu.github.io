@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-status-recovery",
-  "updated_at": "2026-12-10T21:21:02.294Z",
+  "updated_at": "2026-12-11T22:25:07.034Z",
   "sources": [
     {
       "name": "OpenAI",
@@ -27,7 +27,7 @@
   "metrics": [
     {
       "key": "window_utc",
-      "value": "2026-11-11 → 2026-12-10"
+      "value": "2026-11-12 → 2026-12-11"
     },
     {
       "key": "incidents",
@@ -48,12 +48,8 @@
   ],
   "chart": [
     {
-      "label": "2026-11-11",
-      "value": 2
-    },
-    {
       "label": "2026-11-12",
-      "value": 3
+      "value": 2
     },
     {
       "label": "2026-11-13",
@@ -166,9 +162,55 @@
     {
       "label": "2026-12-10",
       "value": 1
+    },
+    {
+      "label": "2026-12-11",
+      "value": 3
     }
   ],
   "rows": [
+    {
+      "id": "openai:01M9JGQ2Q4W0YCBJ9Y7MK83G1A",
+      "url": "https://status.openai.com/incidents/01M9JGQ2Q4W0YCBJ9Y7MK83G1A",
+      "cells": {
+        "incident": "Elevated errors with ChatGPT conversations on Business, Education and Team plans, and Work",
+        "provider": "OpenAI",
+        "impact": "minor",
+        "components": "ChatGPT Work|Conversations",
+        "status": "resolved",
+        "created_at": "2026-12-11T12:19:44.000Z",
+        "resolved_at": "2026-12-11T13:01:59.000Z",
+        "recovery_minutes": 42.25
+      }
+    },
+    {
+      "id": "openai:01M9HNXJMJS7GX6CTBV93TCCWH",
+      "url": "https://status.openai.com/incidents/01M9HNXJMJS7GX6CTBV93TCCWH",
+      "cells": {
+        "incident": "Elevated errors with Codex and ChatGPT conversations",
+        "provider": "OpenAI",
+        "impact": "none",
+        "components": null,
+        "status": "resolved",
+        "created_at": "2026-12-11T04:31:26.000Z",
+        "resolved_at": "2026-12-11T06:27:21.000Z",
+        "recovery_minutes": 115.917
+      }
+    },
+    {
+      "id": "anthropic:ny2cxjf1b0hr",
+      "url": "https://stspg.io/pdz23zjf7lbg",
+      "cells": {
+        "incident": "Elevated errors for Claude Fable 5.2, Claude Mythos 5.2 and Claude Opus 5.5 fast mode",
+        "provider": "Anthropic",
+        "impact": "major",
+        "components": "Claude API (api.anthropic.com)|Claude Code|Claude Cowork|claude.ai",
+        "status": "resolved",
+        "created_at": "2026-12-11T00:49:32.191Z",
+        "resolved_at": "2026-12-11T01:17:31.795Z",
+        "recovery_minutes": 27.993
+      }
+    },
     {
       "id": "openai:01M9FMQASSJSZ0Q3SJ4NW2ZMPN",
       "url": "https://status.openai.com/incidents/01M9FMQASSJSZ0Q3SJ4NW2ZMPN",
@@ -867,48 +909,6 @@
         "created_at": "2026-11-12T17:52:44.934Z",
         "resolved_at": "2026-11-13T21:49:44.029Z",
         "recovery_minutes": 1676.985
-      }
-    },
-    {
-      "id": "openai:01M77FAXVFV338GY7G9VRENRS5",
-      "url": "https://status.openai.com/incidents/01M77FAXVFV338GY7G9VRENRS5",
-      "cells": {
-        "incident": "GPT-image-2.5 and 2.6 Sunburst & Flare High error rate",
-        "provider": "OpenAI",
-        "impact": "minor",
-        "components": "Images",
-        "status": "resolved",
-        "created_at": "2026-11-12T08:52:35.000Z",
-        "resolved_at": "2026-11-12T09:25:12.000Z",
-        "recovery_minutes": 32.617
-      }
-    },
-    {
-      "id": "openai:01M76CW2D7FM7K7F8NJ4W0G08N",
-      "url": "https://status.openai.com/incidents/01M76CW2D7FM7K7F8NJ4W0G08N",
-      "cells": {
-        "incident": "Unable to start new Workspace Agent runs",
-        "provider": "OpenAI",
-        "impact": "critical",
-        "components": "Agent",
-        "status": "resolved",
-        "created_at": "2026-11-11T22:50:17.000Z",
-        "resolved_at": "2026-11-12T08:32:37.000Z",
-        "recovery_minutes": 582.333
-      }
-    },
-    {
-      "id": "mistral:638686b8-37a1-4348-9ee6-79cfe76cc4a5",
-      "url": "https://status.mistral.ai/incidents/638686b8-37a1-4348-9ee6-79cfe76cc4a5",
-      "cells": {
-        "incident": "Vibe Work is experiencing errors with GLM 5.3",
-        "provider": "Mistral AI",
-        "impact": "major",
-        "components": null,
-        "status": "resolved",
-        "created_at": "2026-11-11T12:09:12.000Z",
-        "resolved_at": "2026-11-11T12:33:05.000Z",
-        "recovery_minutes": 23.883
       }
     }
   ]

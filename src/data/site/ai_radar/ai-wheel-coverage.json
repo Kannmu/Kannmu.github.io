@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-wheel-coverage",
-  "updated_at": "2026-12-08T17:10:57.101Z",
+  "updated_at": "2026-12-11T22:25:07.034Z",
   "sources": [
     {
       "name": "PyPA: Platform compatibility tags",
@@ -9,7 +9,7 @@
     },
     {
       "name": "PyPI: bitsandbytes",
-      "url": "https://pypi.org/project/bitsandbytes/0.50.2/#files"
+      "url": "https://pypi.org/project/bitsandbytes/0.51.0/#files"
     },
     {
       "name": "PyPI: chromadb",
@@ -53,7 +53,7 @@
     },
     {
       "name": "PyPI: qdrant-client",
-      "url": "https://pypi.org/project/qdrant-client/1.20.0/#files"
+      "url": "https://pypi.org/project/qdrant-client/1.20.1/#files"
     },
     {
       "name": "PyPI: safetensors",
@@ -123,11 +123,11 @@
   "rows": [
     {
       "id": "bitsandbytes",
-      "url": "https://pypi.org/project/bitsandbytes/0.50.2/#files",
+      "url": "https://pypi.org/project/bitsandbytes/0.51.0/#files",
       "cells": {
         "package": "bitsandbytes",
         "category": "Quantization",
-        "version": "0.50.2",
+        "version": "0.51.0",
         "linux_x64": "Platform wheel",
         "linux_arm64": "Platform wheel",
         "windows_x64": "Platform wheel",
@@ -343,11 +343,11 @@
     },
     {
       "id": "qdrant-client",
-      "url": "https://pypi.org/project/qdrant-client/1.20.0/#files",
+      "url": "https://pypi.org/project/qdrant-client/1.20.1/#files",
       "cells": {
         "package": "qdrant-client",
         "category": "Vector tooling",
-        "version": "1.20.0",
+        "version": "1.20.1",
         "linux_x64": "Any-platform wheel only",
         "linux_arm64": "Any-platform wheel only",
         "windows_x64": "Any-platform wheel only",
