@@ -393,7 +393,8 @@ try {
   await zhLink.click();
   await page.getByRole('button', { name: '添加照片', exact: true }).waitFor();
   assert.equal(await page.locator('html').getAttribute('lang'), 'zh-CN');
-  assert.equal(await page.getByRole('link', { name: '全部工具' }).getAttribute('href'), '/zh/tools/');
+  const tools = page.locator('#siteNav').getByRole('link', { name: '工具', exact: true });
+  assert.equal(await tools.getAttribute('href'), '/zh/tools/');
   const album = resolve(out, 'qa-album');
   await mkdir(resolve(album, 'nested'), { recursive: true });
   const count = 1001;

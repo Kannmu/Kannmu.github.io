@@ -9,7 +9,7 @@ const origin = 'https://kannmu.com';
 const key = 'kannmu:language';
 const detectedKey = 'kannmu:detected-language';
 
-function visit(path, { country = 'US', saved = null, query = false, offline = false, browser = null, chinese = '/zh/tools/', session = new Map() } = {}) {
+function visit(path, { country = 'US', saved = null, query = false, offline = false, online, browser = null, chinese = '/zh/tools/', session = new Map() } = {}) {
   const storage = new Map(saved ? [[key, saved]] : []);
   const changes = [];
   const requests = [];
@@ -20,7 +20,7 @@ function visit(path, { country = 'US', saved = null, query = false, offline = fa
   let click, notify;
   const root = { lang: path.startsWith('/zh/') ? 'zh-CN' : 'en' };
   runInNewContext(program, {
-    URL, AbortSignal, location, navigator: { languages: [browser] },
+    URL, AbortSignal, location, navigator: { onLine: online, languages: [browser] },
     localStorage: {
       getItem: (name) => storage.get(name),
       setItem: (name, value) => storage.set(name, value),
@@ -76,14 +76,15 @@ test('the edge maps mainland China to Chinese and keeps its response private', a
 test('geolocation is used for bilingual default URLs without storing it as a preference', async () => {
   const mainland = visit('/tools/?q=photo#sp-tools-index', { country: 'CN' });
   const abroad = visit('/tools/');
-  const offline = visit('/tools/', { offline: true });
+  const disconnected = visit('/tools/', { online: false });
   const single = visit('/only-in-english/', { country: 'CN', chinese: null });
   await settle();
   assert.deepEqual(mainland.changes, ['/zh/tools/?q=photo#sp-tools-index']);
   assert.deepEqual(mainland.requests, ['/site-locale']);
   assert.equal(mainland.storage.size, 0);
   assert.deepEqual(abroad.changes, []);
-  assert.deepEqual(offline.changes, []);
+  assert.deepEqual(disconnected.changes, []);
+  assert.deepEqual(disconnected.requests, []);
   assert.deepEqual(single.requests, []);
 });
 

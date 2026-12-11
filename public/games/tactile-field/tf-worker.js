@@ -1,7 +1,8 @@
-const FINGERPRINT = "1e66fce082e96e91";
-const ASSETS = ["assets/index-CJN1ZO-b.css","assets/index-CmZFxSbL.js"];
+const FINGERPRINT = "f9717a1dad30d84c";
+const ASSETS = ["assets/index-Dof3LvMk.js","assets/index-DrgtB95D.css"];
 const SITE = true;
 const OPTIONAL = ["webmcp.mjs?h=4023629b9f61","../shared/webmcp.mjs"];
+const SHARED = ["/css/site.css","/css/site-chrome.css","/css/locale-control.css","/css/site-palette.css","/css/readability.css","/js/site-chrome.js","/js/site-sound.mjs","/js/ui-sound.mjs","/js/tactile-voices.mjs","/js/site-search.js","/js/site-prefetch.js","/js/site-webmcp.js","/js/webmcp.mjs","/js/article-search.mjs","/js/catalog-search.mjs","/js/fetch-json.mjs","/tools/shared/dialog-events.mjs","/tools/shared/icons.svg","/pwa/manifest.json","/favicon.ico","/img/favicon_K.ico","/search.json"];
 const prefix = `tactile-field:${self.registration.scope}:`;
 const cacheName = prefix + FINGERPRINT;
 const scope = new URL(self.registration.scope);
@@ -12,18 +13,18 @@ if (SITE) {
   pages.set(new URL('zh/index.html', scope).pathname, absolute('zh/'));
 }
 const assets = new Set([...ASSETS, 'llms.txt', 'info.json'].map(absolute));
-const sharedAssets = new Set(SITE ? [
-  '../shared/game-shell.css', '../shared/game-guide.css', '../shared/game-icons.svg',
-  '../../css/site.css', '../../css/site-chrome.css', '../../css/locale-control.css',
-  '../../css/site-palette.css', '../../css/readability.css',
-  '../../js/site-search.js', '../../js/site-prefetch.js', '../../js/site-webmcp.js',
-].map(absolute) : []);
+const sharedAssets = new Set(SHARED.map(absolute));
 const optionalAssets = new Set(SITE ? OPTIONAL.map(absolute) : []);
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
-    const cache = await caches.open(cacheName);
-    await cache.addAll([...new Set(pages.values()), ...assets, ...sharedAssets].map(url => new Request(url, { cache: 'reload' })));
+    try {
+      const cache = await caches.open(cacheName);
+      await cache.addAll([...new Set(pages.values()), ...assets, ...sharedAssets].map(url => new Request(url, { cache: 'reload' })));
+    } catch (error) {
+      await caches.delete(cacheName);
+      throw error;
+    }
     await self.skipWaiting();
   })());
 });
