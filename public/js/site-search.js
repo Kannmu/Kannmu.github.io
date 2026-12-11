@@ -120,7 +120,9 @@ function setupSearch(dialog) {
       zh ? `找到 ${hits.length} 条结果。` : `${hits.length} ${hits.length === 1 ? 'result' : 'results'} found.`);
   }
 
-  bindDialogDismiss(dialog, () => { if (!composing) dialog.close(); });
+  if (dialog.closedBy !== 'any') {
+    bindDialogDismiss(dialog, () => { if (!composing) dialog.close(); });
+  }
   dialog.addEventListener('site-search:open', () => updateResults({ retrying: true }));
   if (dialog.open) updateResults();
 

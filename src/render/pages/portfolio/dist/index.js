@@ -16,7 +16,7 @@ export default function renderPagesPortfolioDistIndexHtml({ page, site } = {}) {
       content="Linhan Fan’s interactive portfolio demo: ultrasonic phased arrays, mid-air ultrasonic haptics, gaze interaction, and brain–computer interfaces."
     />
     <meta name="theme-color" content="#050505" />
-    <script defer src="/js/site-locale.js" data-locale-query></script>
+    <script data-cfasync="false" defer src="/js/site-locale.js" data-locale-query></script>
     <script type="module" crossorigin src="./assets/index-CQc6jtab.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-OXSFsNFl.css">
   </head>

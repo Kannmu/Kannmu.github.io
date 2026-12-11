@@ -3,7 +3,7 @@ import renderDialogCloseHtml from './dialog-close.js';
 export default function renderSearchHtml({ document_lang, site } = {}) {
   let search_close_label;
   let output = '';
-  output += `<dialog class="site-dialog search-page" id="searchPage" aria-labelledby="search-label" data-index="/search.json"
+  output += `<dialog class="site-dialog search-page" id="searchPage" closedby="any" aria-labelledby="search-label" data-index="/search.json"
   data-json-module="/js/fetch-json.mjs?v=${site.asset_versions?.fetch_json_js ?? ''}">`;
   search_close_label = '';
   search_close_label += `${document_lang === 'zh-CN' ? `关闭搜索` : `Close search`}`;
