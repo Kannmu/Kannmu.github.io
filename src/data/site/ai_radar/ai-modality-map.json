@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-modality-map",
-  "updated_at": "2026-12-09T19:26:48.615Z",
+  "updated_at": "2026-12-10T21:21:02.294Z",
   "sources": [
     {
       "name": "OpenRouter Models API",
@@ -15,7 +15,7 @@
   "metrics": [
     {
       "key": "routes",
-      "value": 763
+      "value": 764
     },
     {
       "key": "output_modalities",
@@ -23,17 +23,17 @@
     },
     {
       "key": "tool_routes",
-      "value": 418
+      "value": 417
     },
     {
       "key": "structured_routes",
-      "value": 421
+      "value": 419
     }
   ],
   "chart": [
     {
       "label": "text",
-      "value": 475
+      "value": 474
     },
     {
       "label": "image",
@@ -53,7 +53,7 @@
     },
     {
       "label": "transcription",
-      "value": 37
+      "value": 39
     },
     {
       "label": "video",
@@ -3088,7 +3088,7 @@
         "output_modalities": "image|text",
         "context_tokens": 131072,
         "tool_calling": "tools",
-        "structured_parameters": "structured_outputs|response_format",
+        "structured_parameters": "not_listed",
         "catalog_status": "listed",
         "expires_on": null
       }
@@ -3562,9 +3562,9 @@
         "route": "inclusionai/ling-3.2-flash",
         "input_modalities": "image|text",
         "output_modalities": "text",
-        "context_tokens": 262144,
+        "context_tokens": 1048576,
         "tool_calling": "tools",
-        "structured_parameters": "structured_outputs",
+        "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
         "expires_on": null
       }
@@ -4830,6 +4830,20 @@
       }
     },
     {
+      "id": "mistralai/voxtral-mini-transcribe-3-0:batch",
+      "url": "https://openrouter.ai/mistralai/voxtral-mini-transcribe-3-0:batch",
+      "cells": {
+        "route": "mistralai/voxtral-mini-transcribe-3-0:batch",
+        "input_modalities": "audio",
+        "output_modalities": "transcription",
+        "context_tokens": 65536,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "mistralai/voxtral-mini-tts-2603",
       "url": "https://openrouter.ai/mistralai/voxtral-mini-tts-2603",
       "cells": {
@@ -4890,6 +4904,20 @@
       "url": "https://openrouter.ai/mistralai/voxtral-small-transcribe-3-0",
       "cells": {
         "route": "mistralai/voxtral-small-transcribe-3-0",
+        "input_modalities": "audio",
+        "output_modalities": "transcription",
+        "context_tokens": 65536,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "mistralai/voxtral-small-transcribe-3-0:batch",
+      "url": "https://openrouter.ai/mistralai/voxtral-small-transcribe-3-0:batch",
+      "cells": {
+        "route": "mistralai/voxtral-small-transcribe-3-0:batch",
         "input_modalities": "audio",
         "output_modalities": "transcription",
         "context_tokens": 65536,
@@ -7326,20 +7354,6 @@
       "url": "https://openrouter.ai/particle-ai/particle-1",
       "cells": {
         "route": "particle-ai/particle-1",
-        "input_modalities": "image|text",
-        "output_modalities": "text",
-        "context_tokens": 1048576,
-        "tool_calling": "tools",
-        "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "listed",
-        "expires_on": null
-      }
-    },
-    {
-      "id": "particle-ai/particle-1:free",
-      "url": "https://openrouter.ai/particle-ai/particle-1:free",
-      "cells": {
-        "route": "particle-ai/particle-1:free",
         "input_modalities": "image|text",
         "output_modalities": "text",
         "context_tokens": 1048576,
