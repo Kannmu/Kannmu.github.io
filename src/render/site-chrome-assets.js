@@ -9,8 +9,8 @@ ${renderLocaleControlAssetsHtml({
 ${renderSiteThemeRuntimeHtml({
   site,
 })}
-<script src="/js/site-search.js?v=${site.asset_versions?.site_search_js ?? ''}" type="module"></script>
-<script src="/js/site-prefetch.js?v=${site.asset_versions?.site_prefetch_js ?? ''}" type="module"></script>
+<script data-cfasync="false" src="/js/site-search.js?v=${site.asset_versions?.site_search_js ?? ''}" type="module"></script>
+<script data-cfasync="false" src="/js/site-prefetch.js?v=${site.asset_versions?.site_prefetch_js ?? ''}" type="module"></script>
 ${renderSiteWebmcpHtml({
   site,
 })}

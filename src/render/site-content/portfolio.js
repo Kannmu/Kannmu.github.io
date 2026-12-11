@@ -161,7 +161,7 @@ export default function renderSiteContentPortfolioHtml({ page, site } = {}) {
   </footer>
 </dialog>
 
-<script type="module" src="/js/site-portfolio.mjs?v=${site.asset_versions?.portfolio_gallery_js ?? ''}"></script>
+<script data-cfasync="false" type="module" src="/js/site-portfolio.mjs?v=${site.asset_versions?.portfolio_gallery_js ?? ''}"></script>
 `;
   return output;
 }

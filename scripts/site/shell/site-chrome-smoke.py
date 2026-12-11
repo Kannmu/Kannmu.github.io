@@ -222,6 +222,18 @@ def check(base, browser):
     first_paint.locator('[data-site-language]').click()
     expect(first_paint).to_have_url(base + '/about/?ref=early#research')
     assert first_paint.evaluate("localStorage.getItem('kannmu:language')") == 'en'
+
+    # Keep first-use controls independent of Cloudflare Rocket Loader execution order.
+    about_source = early.request.get(base + '/about/').text()
+    assert '<script data-cfasync="false" data-locale-endpoint=' in about_source
+    for path, assets in (
+        ('/about/', ('/js/site-search.js', '/js/site-chrome.js', '/js/site-sound.mjs', '/js/site-prefetch.js')),
+        ('/portfolio/', ('/js/site-portfolio.mjs',)),
+        ('/games/strata-courts/', ('/js/site-locale.js',)),
+    ):
+        source = early.request.get(base + path).text()
+        for asset in assets:
+            assert re.search(r'<script data-cfasync="false"[^>]*\bsrc="' + re.escape(asset) + r'[?"]', source), asset
     early.close()
 
 
@@ -321,10 +333,13 @@ def narrow_header_controls(base, browser):
 
 
 def search_backdrop(base, browser):
-    for route, width, touch in (('/about/', 1280, False), ('/zh/about/', 390, True)):
+    for route, width, touch, block_results in (('/about/', 1280, False, False), ('/zh/about/', 390, True, False),
+                                              ('/about/', 1280, False, True)):
         context = browser.new_context(viewport={'width': width, 'height': 780},
                                       service_workers='block', has_touch=touch)
         context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+        if block_results:
+            context.route('**/js/site-search.js*', lambda route: route.abort())
         page = context.new_page()
         response = page.goto(base + route)
         assert response and response.ok, route
@@ -336,6 +351,9 @@ def search_backdrop(base, browser):
         else:
             search.press('Enter')
         expect(page.locator('#search-input')).to_be_focused()
+        if block_results and not dialog.evaluate("dialog => 'closedBy' in dialog"):
+            context.close()
+            continue
         box = dialog.bounding_box()
         inside = (box['x'] + 4, box['y'] + box['height'] / 2)
         outside = (8, 8)
