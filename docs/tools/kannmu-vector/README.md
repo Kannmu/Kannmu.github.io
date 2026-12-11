@@ -1,6 +1,6 @@
 # Kannmu Vector
 
-通用要求见[工具开发与发布](../../../scripts/tools/README.md)。两种语言的入口共用 [应用模块](../../../public/tools/kannmu-vector/app/app.js) 与 [Service Worker](sw.js)。
+通用要求见[工具开发与发布](../../../scripts/tools/README.md)。两种语言的入口共用 [应用模块](../../../public/tools/kannmu-vector/app/app.js) 与 [Service Worker](../../../src/render/tool-studio-worker.js)。
 
 ## 本地创作工具验收
 

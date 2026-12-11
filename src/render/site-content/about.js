@@ -83,7 +83,7 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
     <div class="about-links">`;
   const items2 = entriesOf(P?.links);
   for (const link of items2) {
-    const icon = ['scholar','orcid','github','email'].includes(link.key) ? link.key : 'external-link';
+    const icon = link.icon ?? 'external-link';
     output += `<a class="about-profile-link" aria-label="${escapeHtml(link.label)}" title="${escapeHtml(link.label)}" href="${link?.url ?? ''}" ${!(link?.url ?? '').startsWith('mailto:') ? `target="_blank" rel="noopener"` : ''}>
         ${renderSiteContentIconHtml({}, { name: icon, size: 18 })}<span class="sr-only">${escapeHtml(link.label)}</span>
       </a>`;

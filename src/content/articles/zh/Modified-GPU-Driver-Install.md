@@ -99,8 +99,7 @@ permalink: /zh/2024/08/25/Modified-GPU-Driver-Install/
 
 驱动解压出来的文件夹中的```setup.exe```即为官方的驱动安装入口。但是直接运行的话会出现硬件不兼容的报错。
 
-![alt text](/img/Tch/GPU/image-9.png)
-![Error](https://dynamic-image.yesky.com/1200x-/uploadImages/2022/074/13/9HFLS1N5478A.jpg)
+![NVIDIA 安装程序提示当前硬件不兼容](/img/Tch/GPU/image-9.png)
 
 文字描述可能略有差异，不过均为硬件不兼容导致的。这时需要让驱动安装程序识别到这张显卡，方法是修改检测兼容性的文件，使安装程序通过兼容性检查。具体步骤如下：
 
@@ -126,7 +125,7 @@ permalink: /zh/2024/08/25/Modified-GPU-Driver-Install/
 
 ### 禁用windows驱动签名要求
 
-接下来需要设置禁用windows驱动签名
+接下来需要设置禁用windows驱动签名。重启后的选项界面可参阅[微软的 Windows 启动设置说明](https://support.microsoft.com/zh-cn/windows/experience/startup-boot/windows-startup-settings)。
 
 - 打开 windows 设置，找到windows更新菜单中的高级设置
 ![alt text](/img/Tch/GPU/image-16.png)
@@ -135,12 +134,8 @@ permalink: /zh/2024/08/25/Modified-GPU-Driver-Install/
 - 选择高级启动
 ![alt text](/img/Tch/GPU/image-18.png)
 - 重启后选择疑难解答
-![alt text](https://mspoweruser.com/wp-content/uploads/2024/01/Driver-Signature-Enforcement-Windows-11-Troubleshoot-e1704803350424.jpg)
 - 高级选项
-![alt text](https://mspoweruser.com/wp-content/uploads/2024/01/Driver-Signature-Enforcement-Windows-11-Advanced-Options-e1704803529871.jpg)
 - 启动设置
-![alt text](https://mspoweruser.com/wp-content/uploads/2024/01/Driver-Signature-Enforcement-Windows-11-Startup-Settings-e1704804046896.jpg)
 - 最后按键盘上的7或者F7即可
-![alt text](https://mspoweruser.com/wp-content/uploads/2024/01/Driver-Signature-Enforcement-Windows-11-Startup-Settings-Restart-e1704804317196.jpg)
 
 这时，电脑会自动重新启动，这时只要正常执行```setup.exe```的安装程序即可成功通过兼容性测试，正常安装驱动。请注意禁用windows驱动签名仅能生效在一次启动中，若出现了重启后则需要重新执行3.3来进行禁用一次。

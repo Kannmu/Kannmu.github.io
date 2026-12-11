@@ -1,4 +1,4 @@
-"""Verify a built site's three local-first tools with Playwright/Chromium.
+"""Verify a built site's two local-first tools with Playwright/Chromium.
 Usage: python -X utf8 -B scripts/tools/shared/local-studio-smoke.py <astro-output>
 No live server, account, or public network is needed.
 """
@@ -35,7 +35,8 @@ def main():
     parser.add_argument('--tools', nargs='+', choices=['skylight','vector'], default=['skylight','vector'])
     opts = parser.parse_args()
     root = opts.site.resolve(strict=True)
-    mimetypes.add_type('text/javascript', '.mjs')
+    for ext in ('.js', '.mjs'):
+        mimetypes.add_type('text/javascript', ext)
     server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Static, directory=str(root)))
     server.offline = False
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -46,10 +47,13 @@ def main():
             for app in opts.tools:
                 base = f'/tools/kannmu-{app}/'
                 ctx = browser.new_context(locale='en-US', viewport={'width': 1280, 'height': 820})
-                page = ctx.new_page(); errors = []; external = []
+                # Avoid unrelated AdSense traffic; reject any other external dependency.
+                ctx.route('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js*', lambda route: route.fulfill(body=''))
+                page = ctx.new_page(); errors = []; external = []; failed = []
+                page.on('requestfailed', lambda req: failed.append((req.url, req.failure)) if req.url.startswith(origin + '/') and req.failure != 'net::ERR_ABORTED' else None)
                 page.on('pageerror', lambda e: errors.append(str(e)))
                 def request(req):
-                    if req.url.startswith(('http:', 'https:')) and not req.url.startswith(origin + '/'):
+                    if req.url.startswith(('http:', 'https:')) and not req.url.startswith((origin + '/', 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?')):
                         external.append(req.url)
                 page.on('request', request)
                 page.add_init_script('''new MutationObserver((_, obs) => {
@@ -83,6 +87,8 @@ def main():
                     assert page.locator('#tool-status').get_attribute('data-tone') != 'error'
                     page.wait_for_function("(id) => performance.getEntriesByName(`kannmu:kannmu-${id}:ready`).length > 0", arg=app)
                     assert page.locator('link[rel=manifest]').count() == 1
+                    assert page.locator('#siteNav').is_visible()
+                    assert page.evaluate("document.fonts.status === 'loaded'")
                     if app == 'vector':
                         if suffix:
                             page.locator('[data-cmd="tool:rect"]').click()
@@ -98,7 +104,7 @@ def main():
                         else:
                             page.wait_for_function("document.querySelector('.kv-tree')?.textContent.includes('矩形')")
                 server.offline = False
-                assert not errors and not external, (app, errors, external)
+                assert not errors and not external and not failed, (app, errors, external, failed)
                 ctx.close()
                 ctx = browser.new_context(locale='zh-CN'); page = ctx.new_page(); page.goto(origin + base)
                 page.wait_for_url(origin + base + 'zh/'); ctx.close()

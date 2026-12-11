@@ -11,7 +11,7 @@ export default function renderPagesToolsSpatialSoundfieldSamplesCreditsHtml({ pa
     page,
     site,
   })}
-  <style>body{font:1rem/1.5 system-ui,sans-serif;max-width:48rem;margin:2rem auto;padding:0 1rem}li{margin-block:.45rem}small{display:block;overflow-wrap:anywhere}</style>
+  <style>body{font:1rem/1.5 system-ui,sans-serif;max-width:48rem;margin:2rem auto;padding:0 1rem;overflow-wrap:anywhere}li{margin-block:.45rem}small{display:block;overflow-wrap:anywhere}</style>
 </head>
 <body>
 <main>

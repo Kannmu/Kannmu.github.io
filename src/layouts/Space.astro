@@ -2,8 +2,10 @@
 import Site from './Site.astro';
 import Post from './Post.astro';
 import { bodyMarkup } from '../lib/render.js';
+import { prepareArticleBody } from '../lib/article-body.js';
 const { page, site } = Astro.props;
-const content = Astro.slots.has('default') ? await Astro.slots.render('default') : bodyMarkup(page,site);
+const html = Astro.slots.has('default') ? await Astro.slots.render('default') : bodyMarkup(page,site);
+const content = page.articleId && !page.scenes ? await prepareArticleBody(html, page.lang) : html;
 ---
 <Site {page} {site}>
   {page.layout === 'page' ? <div class="rd-doc"><div class="rd-lane">

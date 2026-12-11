@@ -4,10 +4,11 @@
 
 ## Open the doors
 
-From the repository root, no install or build is needed for either web entry:
+Build and serve the site from the repository root:
 
 ```sh
-python -m http.server 8000 --bind 127.0.0.1 --directory docs
+npm run build
+python scripts/site/preview/serve-site.py dist --port 8000
 ```
 
 Open [the building](http://127.0.0.1:8000/gyms/wfc-spatial/) or [中文入口](http://127.0.0.1:8000/gyms/wfc-spatial/zh/). Click the view, move with **W A S D**, look with the mouse, press **Esc** to release it. Drag to look if pointer lock is unavailable. WebGL2 is required for images. On a host serving `.js` with the wrong MIME type, use `python scripts/site/preview/serve-site.py` with the built site instead.

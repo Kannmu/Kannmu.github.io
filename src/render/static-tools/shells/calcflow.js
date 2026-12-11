@@ -34,7 +34,7 @@ export default function renderStaticToolsShellsCalcflowHtml({ app_en, app_zh, pa
 </head>
   <body class="kt kt-calcflow">
     ${renderHeaderHtml({ document_lang: page.lang, page, site }, { main_id: 'app' })}
-    <div id="app"></div>
+    <div id="app" tabindex="-1"></div>
     ${renderToolNoScriptHtml(
       {
         page,

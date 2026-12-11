@@ -560,8 +560,9 @@ def portfolio_dialog(base, browser):
         tiles = collection.locator('[data-pf-tile]')
         visible_tiles = collection.locator('[data-pf-tile]:visible')
         years = tiles.evaluate_all('tiles => tiles.map(tile => tile.dataset.year || "")')
-        known_years = {year for year in years if re.fullmatch(r'[0-9]{4}', year)}
+        known_years = {year for year in [*years, feature_year] if year and re.fullmatch(r'[0-9]{4}', year)}
         year_select = page.locator('select[data-pf-year]')
+        count_label = collection.locator('[data-pf-count]')
         if known_years:
             expect(year_select).to_be_visible()
             all_years = year_select.input_value()
@@ -569,17 +570,29 @@ def portfolio_dialog(base, browser):
             assert all_years not in known_years and len(options) == len(known_years) + 1, options
             assert set(options) == known_years | {all_years}, options
             expect(visible_tiles).to_have_count(len(years))
+            expect(count_label).to_have_text(str(len(years) + 1))
             for year in sorted(known_years):
                 year_select.select_option(year)
-                count = years.count(year)
+                count = years.count(year) + int(feature_year == year)
                 expect(visible_tiles).to_have_count(count)
+                expect(count_label).to_have_text(str(count))
                 assert visible_tiles.evaluate_all('tiles => tiles.map(tile => tile.dataset.year)') == [year] * count, year
+                expect(feature).to_be_hidden()
+                in_grid = visible_tiles.locator(f'[data-pf-id="{photo_id}"]')
+                expect(in_grid).to_have_count(int(feature_year == year))
                 if feature_year == year:
-                    expect(feature).to_be_visible()
-                else:
-                    expect(feature).to_be_hidden()
+                    in_grid.press('Enter')
+                    viewer = page.locator('#pf-lightbox')
+                    expect(viewer.locator('[data-pf-id-label]')).to_have_text(photo_id)
+                    expect(viewer.locator('[data-pf-strip-index]')).to_have_count(count)
+                    if count == 1:
+                        expect(viewer.locator('[data-pf-next]')).to_be_disabled()
+                    page.keyboard.press('Escape')
+                    expect(in_grid).to_be_focused()
             year_select.select_option(all_years)
+            expect(feature).to_be_visible()
             expect(visible_tiles).to_have_count(len(years))
+            expect(count_label).to_have_text(str(len(years) + 1))
         else:
             expect(year_select).to_be_hidden()
 
@@ -665,6 +678,33 @@ def portfolio_dialog(base, browser):
             close.press('Escape')
             expect(opener).to_be_focused()
         context.close()
+
+    # Use an unopened image so decoding cannot reuse a full-size image from the navigation checks.
+    context = browser.new_context(viewport={'width': 390, 'height': 850}, service_workers='block')
+    context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+    context.route('**/catalog.json', lambda route: route.abort())
+    page = context.new_page()
+    page.goto(base + '/portfolio/', wait_until='domcontentloaded')
+    opener = page.locator('[data-pf-tile] [data-pf-photo]').last
+    full_url, preview_url = opener.evaluate('link => [link.href, new URL(link.dataset.thumbPath, link.href).href]')
+    assert preview_url != full_url
+    page.route(full_url, lambda route: route.abort())
+    opener.press('Enter')
+    dialog = page.locator('#pf-lightbox')
+    media = dialog.locator('[data-pf-media]')
+    image = dialog.locator('#pf-lightbox-image')
+    retry = dialog.locator('[data-pf-retry]')
+    close = dialog.get_by_role('button', name='Close photo')
+    expect(media).to_have_attribute('data-photo-state', 'preview')
+    expect(image).to_have_js_property('src', preview_url)
+    page.unroute(full_url)
+    retry.press('Enter')
+    expect(media).to_have_attribute('data-photo-state', 'ready')
+    expect(image).to_have_js_property('src', full_url)
+    expect(close).to_be_focused()
+    close.press('Escape')
+    expect(opener).to_be_focused()
+    context.close()
 
 
 def theme_preferences(base, browser):

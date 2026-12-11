@@ -31,10 +31,12 @@ const toc = !page['no-catalog'];
   <article class="rd-article" id="rd-article"><div class="rd-prose" id="rd-body" set:html={content} /></article>
   {comments?.enabled && <section class="rd-comments" aria-labelledby="rd-comments-h">
     <div class="rd-comments__hd"><h2 class="sp-h3" id="rd-comments-h"><span data-zh>讨论</span><span data-en>Discussion</span></h2></div>
-    <div class="rd-comments__mount" id="rd-comments-mount" data-loaded="0" data-repo={comments.repo} data-repo-id={comments.repo_id}
+    <div class="rd-comments__mount" id="rd-comments-mount" data-repo={comments.repo} data-repo-id={comments.repo_id}
       data-category={comments.category} data-category-id={comments.category_id} data-mapping={comments.mapping} data-reactions-enabled={comments.reactions_enabled}
-      data-emit-metadata={comments.emit_metadata} data-input-position={comments.input_position} data-theme={comments.theme === 'preferred_color_scheme' ? 'dark' : comments.theme} data-lang={lang} data-loading={comments.loading ?? 'lazy'}>
-      <div class="rd-comments__fallback" aria-hidden="true"><span><span data-zh>正在加载评论…</span><span data-en>Loading comments…</span></span></div><div id="rd-comments"></div>
+      data-emit-metadata={comments.emit_metadata} data-input-position={comments.input_position} data-theme={comments.theme} data-lang={lang}>
+      <p class="rd-comments__notice" role="status"></p>
+      <a class="rd-comments__link" href={`https://github.com/${comments.repo}/discussions`}>{lang === 'zh-CN' ? '在 GitHub 上查看讨论' : 'View discussions on GitHub'}</a>
+      <div id="rd-comments"></div>
     </div></section>}
   <footer class="rd-end" aria-labelledby="rd-end-h"><div class="rd-end__hd">
     <h2 class="sp-h3" id="rd-end-h"><span data-zh>继续阅读</span><span data-en>Continue</span></h2><span class="sp-label">{formatDate(page.date,'%Y')} · <span data-zh>档案</span><span data-en>Archive</span></span></div>

@@ -126,8 +126,7 @@ html:not(.js) .toolbox :is(.toolbox-favorites, .toolbox-search, .toolbox-favorit
   .toolbox-toolbar { min-height: 3rem; }
   .toolbox-search { min-height: 2.75rem; }
   .toolbox-shelves { --tool-columns: 2; gap: .55rem; }
-  .toolbox-shelf { grid-column: 1 / -1; }
-  .toolbox-shelf .toolbox-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+  .toolbox-grid { gap: .55rem; }
   .toolbox-card { min-height: 9.75rem; }
   .toolbox-open { grid-template-rows: minmax(0, 1fr) 2.2rem; min-height: 9.2rem; }
   .toolbox svg.catalog-illustration { max-width: 10.5rem; }
@@ -146,3 +145,7 @@ html:not(.js) .toolbox :is(.toolbox-favorites, .toolbox-search, .toolbox-favorit
 .toolbox-toolbar:has(.toolbox-topic) { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
 .toolbox-toolbar:has(.toolbox-topic) .toolbox-search { flex:1 1 14rem; }
 .toolbox-topic { max-width:100%; min-height:2.75rem; padding-inline:.65rem; border:1px solid var(--tool-edge); border-radius:8px; background:var(--tool-surface); color:var(--tool-muted); font:inherit; }
+
+@media (max-width: 580px) {
+  .toolbox-topic { flex: 1 1 100%; min-width: 0; }
+}

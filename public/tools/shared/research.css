@@ -14,6 +14,8 @@
 .research-controls .kt-field,
 .research-controls .kt-button { min-height: 44px; }
 .research-controls .kt-button { white-space: normal; }
+/* Keep long native select values inside their grid cell in WebKit. */
+.research-controls select.kt-field { contain: paint; }
 .research-tool [hidden] { display: none !important; }
 @media (pointer: coarse) {
   [data-proceedings-actions] [data-share],

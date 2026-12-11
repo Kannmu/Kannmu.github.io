@@ -3,25 +3,32 @@ const {modules, stylesheet, ads, page, site} = Astro.props;
 import assets from '../../render/tool-shell-assets.js';
 import siteChrome from '../../render/site-chrome-assets.js';
 import header from '../../render/header.js';
+import sitePalette from '../../render/site-palette.js';
+const zh = page.lang === 'zh-CN';
+const base = '/gyms/wfc-spatial/';
+const description = zh ? '在同一个建筑环境里寻找石碑，记住归途，或重新定位。人类与智能体共享生成、物理与评测。' : 'Walk a seeded architectural space. Find the monolith, return home, or recover your bearings using the same environment as an agent.';
 ---
 <!doctype html>
-<html lang="en">
+<html lang={page.lang}>
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>WFC-Spatial — Kannmu Gyms</title>
-  <meta name="description" content="Walk a seeded architectural space. Find the monolith, return home, or recover your bearings using the same environment as an agent.">
-  <link rel="canonical" href="https://kannmu.com/gyms/wfc-spatial/">
+  <title>{zh ? 'WFC-Spatial 空间训练场' : 'WFC-Spatial'} — Kannmu Gyms</title>
+  <meta name="description" content={description}>
+  <link rel="canonical" href={new URL(page.url, site.url).href}>
   <link rel="alternate" hreflang="x-default" href="https://kannmu.com/gyms/wfc-spatial/"><link rel="alternate" hreflang="en" href="https://kannmu.com/gyms/wfc-spatial/"><link rel="alternate" hreflang="zh-CN" href="https://kannmu.com/gyms/wfc-spatial/zh/">
-  <link rel="alternate" type="application/json" href="spec/schema.json" title="Gym contract"><link rel="alternate" type="text/plain" href="llms.txt" title="Agent reference">
+  <link rel="alternate" type="application/json" href={`${base}spec/schema.json`} title={zh ? "训练场字段定义" : "Gym contract"}><link rel="alternate" type="text/plain" href={`${base}llms.txt`} title={zh ? "智能体参考" : "Agent reference"}>
   <Fragment set:html={assets({page,site},{shared_chrome:true})} />
   <Fragment set:html={siteChrome({site})} />
-  <link rel="icon" href="data:," data-site-href="../../favicon.ico"><link rel="stylesheet" data-site-href="../../tools/shared/tool.css"><link rel="stylesheet" data-site-href="../../css/site-palette.css"><link rel="stylesheet" href={stylesheet}>
+  <link rel="icon" href="/favicon.ico">
+  <Fragment set:html={sitePalette({site})} />
+  <link rel="stylesheet" href={`/tools/shared/tool.css?v=${site.asset_versions.tool_css}`}>
+  <link rel="stylesheet" href={`${base}${stylesheet}`}>
   <Fragment set:html={modules} />
-  <script is:inline type="module">import './ui/app.js';</script>
+  <script is:inline type="module">import '/gyms/wfc-spatial/ui/app.js';</script>
 <Fragment set:html={ads} /></head>
 <body class="kt">
 <Fragment set:html={header({document_lang:page.lang,page,site},{main_id:"atelier"})} />
-<main id="atelier">
+<main id="atelier" tabindex="-1">
   <canvas id="view" tabindex="0" aria-label="First-person view" data-label="view" aria-describedby="instructions">First-person architectural space.</canvas>
   <header class="topline">
     <h1 class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 25V10l7-4v15l5 3V9l7-4v16l7-4v8l-7 4-7-4-5 3z"/></svg>WFC-Spatial</h1>
@@ -41,6 +48,13 @@ import header from '../../render/header.js';
   <div id="hud" class="hud" hidden><span id="dots" class="dots" aria-hidden="true"></span><span id="goal" role="status"></span><span id="meter" class="meter"></span></div>
   <section id="ending" class="ending" aria-labelledby="end-title" hidden><div class="end-mark" aria-hidden="true">◎</div><h2 id="end-title"></h2><p id="end-stats"></p><div class="row"><button id="next" class="kt-button kt-button--primary" data-text="next">Next building</button><button id="see-trace" class="kt-button" data-text="seeTrace">View trajectory</button></div></section>
   <p id="problem" class="problem" role="alert" hidden></p>
+  <noscript><style is:inline>#atelier > :not(noscript) { display: none; }</style>
+    <article class="gym-fallback">
+      <h1>{zh ? 'WFC-Spatial 空间训练场' : 'Explore WFC-Spatial'}</h1><p>{description}</p>
+      <p>{zh ? '三维互动需要 JavaScript 和 WebGL2。' : 'Interactive navigation requires JavaScript and WebGL2.'}</p>
+      <a href={`${base}llms.txt`}>{zh ? '智能体指南' : 'Agent guide'}</a> · <a href={`${base}spec/schema.json`}>{zh ? 'JSON 字段规范' : 'JSON contract'}</a>
+    </article>
+  </noscript>
 </main>
 <dialog id="inspector" aria-labelledby="inspect-title"><div class="drawer-scroll"><div class="sheet">
   <header class="sheet-header"><h2 id="inspect-title" data-text="inspector">Inspector</h2><button id="inspect-close" autofocus aria-label="Close inspector" data-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
@@ -59,8 +73,7 @@ import header from '../../render/header.js';
   <div class="page" id="panel-api" role="tabpanel" aria-labelledby="tab-api" tabindex="0" hidden><h3 data-text="configuration">Episode configuration</h3><pre id="config" tabindex="0"></pre><p id="run-budget" class="muted"></p><div class="row"><button class="kt-button" data-copy="config" data-text="copyConfig">Copy JSON</button><button class="kt-button" data-copy="runner" data-text="copyRunner">Copy runner JS</button><button class="kt-button" data-copy="python" data-text="copyPython">Copy Python</button></div><textarea class="kt-field" id="manual-copy" aria-label="Copy manually" data-label="manual" readonly hidden></textarea>
     <h3 data-text="trace">Episode trace</h3><div class="row"><button class="kt-button" id="export-json" data-text="exportJson">Export JSON</button><button class="kt-button" id="export-jsonl" data-text="exportJsonl">Export JSONL</button></div><label class="file-label"><span data-text="importTrace">Import a trace</span><input id="trace-file" type="file" accept=".json,.jsonl,application/json,application/x-ndjson"></label>
     <button id="review" class="kt-button" data-text="review">Review current run</button><section id="playback" hidden><label class="small-label" for="scrub"><span data-text="replay">Replay step</span><output id="cursor" for="scrub"></output></label><input type="range" id="scrub" min="0" max="0" value="0"><div class="row"><button id="play" class="kt-button" data-text="play">Play</button><button id="takeover" class="kt-button" data-text="takeover">Take over</button><button id="exit-replay" class="kt-button" data-text="live">Return to live</button></div></section>
-    <p role="status" id="api-status"></p><nav class="links" aria-label="Gym resources" data-label="resources"><a href="runner.html" data-text="runner">Agent runner</a><a href="llms.txt" data-text="reference">Agent guide</a><a href="spec/schema.json">JSON Schema</a><a id="all-gyms" href="../" data-text="allGyms">All gyms</a></nav>
+    <p role="status" id="api-status"></p><nav class="links" aria-label="Gym resources" data-label="resources"><a href={`${base}runner.html`} data-text="runner">Agent runner</a><a href={`${base}llms.txt`} data-text="reference">Agent guide</a><a href={`${base}spec/schema.json`}>JSON Schema</a><a href={zh ? '/zh/gyms/' : '/gyms/'} data-text="allGyms">All gyms</a></nav>
   </div>
 </div></div></dialog>
-<noscript><article><h2>Explore WFC-Spatial</h2><p>Walk to numbered monoliths or find your way home inside a reproducible 3D building. Interactive navigation requires JavaScript and WebGL2. Use a seed and the five configuration controls to reproduce an episode.</p><a href="llms.txt">Read the agent guide</a> · <a href="spec/schema.json">JSON contract</a></article></noscript>
 </body></html>

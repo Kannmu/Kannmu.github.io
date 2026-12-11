@@ -24,12 +24,21 @@
 .fp-atlas { position: relative; isolation: isolate; color-scheme: dark; color: var(--fp-globe-text); background: var(--fp-atlas); min-height: 330px; overflow: clip; }
 .fp-stage { position: absolute; inset: 0; }
 .fp-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; pointer-events: none; }
-.fp-stage:has(canvas) + .fp-poster { display: none; }
+.fp-atlas[data-map-ready] .fp-poster { visibility: hidden; }
 .fp-atlas:not(:has(.fp-poster)) .fp-stage:not(:has(canvas)) { background: url('./earth.webp') 50% 45% / cover no-repeat; }
 .fp-heading .fp-map-status:not(:empty) { max-inline-size: 23rem; margin-block-start: .4rem; }
 .fp-map-status:empty { position: absolute; }
 .fp-atlas-layout { min-height: inherit; position: relative; pointer-events: none; }
-.fp-atlas button { pointer-events: auto; }
+.fp-atlas button, .fp-map-status { pointer-events: auto; }
+.fp-load-map {
+  position: absolute; z-index: 3; inset: auto auto 16px 0;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 5px 10px;
+  border: 1px solid var(--fp-globe-line); border-radius: 5px;
+  background: #142d2e; color: var(--fp-globe-text); font: 650 13px/1.3 system-ui, sans-serif;
+}
+.fp-load-map:hover { background: #254240; }
+.fp-load-map[aria-disabled='true'] { cursor: wait; }
+.fp-load-map svg { width: 16px; height: 16px; }
 .fp-heading { position: absolute; top: 25px; left: 0; z-index: 3; }
 .fp-heading p { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 13px; font-weight: 700; color: var(--fp-globe-muted); }
 .fp-heading p svg { width: 15px; height: 15px; }
@@ -127,6 +136,7 @@
 .fp-result-head h2 { font-size: 23px; line-height: 1.2; margin: 0; }
 .fp-result-head p { margin: 4px 0 0; color: var(--kt-muted); overflow-wrap: anywhere; font-size: 14px; }
 .fp-result-dates { text-align: end; }
+.fp-stale { margin: 0 0 12px; padding: 8px 10px; border-inline-start: 2px solid var(--kt-accent); background: var(--kt-tint); color: var(--kt-muted); font-size: 13px; }
 .fp-tabs { display: flex; border-bottom: 1px solid var(--kt-line); }
 .fp-tabs button { position: relative; display: flex; align-items: center; gap: 7px; min-height: 46px; margin-bottom: -1px; padding: 7px 17px; background: transparent; color: var(--kt-muted); border: 0; border-bottom: 2px solid transparent; font: 650 14px/1.3 system-ui, sans-serif; }
 .fp-tabs button:hover { color: var(--fp-strong); }

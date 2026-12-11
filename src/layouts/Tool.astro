@@ -28,6 +28,7 @@ const runtimeVersion = versions[page.tool_runtime_data];
 const modulePaths = runtime?.modules ?? page.tool_versioned_imports;
 const moduleVersion = runtimeVersion ?? versions[page.tool_js_version];
 const entry = versioned(page.tool_entry, runtimeVersion);
+const sharedStyleVersions = { '/tools/shared/research.css': versions.research_css };
 const context = { page: page, site: site, tool_meta: tool, tool_base: base, tool_icons: versioned(runtime?.icons ?? site.tool_icon_path, runtimeVersion) };
 ---
 <!doctype html>
@@ -57,7 +58,7 @@ const context = { page: page, site: site, tool_meta: tool, tool_base: base, tool
   </>}
   {page.tool_manifest && <link rel="manifest" href={page.tool_manifest} />}
   <link rel="stylesheet" href={versioned('/tools/shared/tool.css',versions.tool_css)} />
-  {(page.tool_shared_styles ?? []).map(href => <link rel="stylesheet" {href} />)}
+  {(page.tool_shared_styles ?? []).map(href => <link rel="stylesheet" href={versioned(href, sharedStyleVersions[href])} />)}
   {(runtime?.styles ?? []).map(path => <link rel="stylesheet" href={versioned(path,runtimeVersion)} />)}
   {page.tool_css && !runtime?.styles && <link rel="stylesheet" href={versioned(page.tool_css,versions[page.tool_css_version])} />}
   {(tool?.guide || site.data.tool_guides[page.tool_id]) && <Fragment set:html={guideAssets(context)} />}

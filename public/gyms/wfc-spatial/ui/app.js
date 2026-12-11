@@ -2,16 +2,6 @@ import {$,zh,t,msg,num,localize} from './i18n.js';
 import {controls} from './controls.js';
 import {inspector} from './inspector.js';
 
-// The localized route supplies only metadata and a base URL. The two routes
-// mount the exact same markup and runtime, even on a plain HTTP file server.
-async function mountShell(){
- if($('atelier'))return;
- const shell=new URL('../index.html',import.meta.url);
- shell.search=new URL(import.meta.url).search; // Fetch the DOM for the same published module graph.
- const response=await fetch(shell);if(!response.ok)throw Error(`HTTP ${response.status}`);
- const source=new DOMParser().parseFromString(await response.text(),'text/html');
- for(const id of ['atelier','inspector']){const node=source.getElementById(id);if(!node)throw Error('Missing shared page structure');document.body.append(document.importNode(node,true));}
-}
 function showError(message){let output=$('problem');if(!output){output=document.createElement('p');output.id='problem';output.setAttribute('role','alert');document.body.append(output);}output.textContent=message;output.hidden=!message;}
 const params=new URLSearchParams(location.search);
 const seed=()=>String(crypto.getRandomValues(new Uint32Array(2)).reduce((a,v)=>(a<<32n)|BigInt(v),0n));
@@ -83,4 +73,4 @@ function start({installAPI}){
  const complexity=Number(params.get('complexity'))||2,task=params.get('task');reset({seed:params.get('seed')||'42',task:['find','return','relocalize'].includes(task)?task:'find',complexity:Math.max(1,Math.min(5,Math.round(complexity))),budget:36000});
  if(params.get('inspect')==='1')panel.open();
 }
-try{await mountShell();localize();start(await import('../gym/api.js'));}catch(e){showError(`${msg('error')} ${e.message}`);console.error(e);}
+try{localize();start(await import('../gym/api.js'));}catch(e){showError(`${msg('error')} ${e.message}`);console.error(e);}

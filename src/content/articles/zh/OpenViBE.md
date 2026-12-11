@@ -40,7 +40,7 @@ OpenViBE 为进行脑电与脑机接口相关应用的一款开源软件，主�
 
 ## 界面功能
 
-![OpenViBE_Interface.png](https://p.sda1.dev/19/4fd44997027fcf4beb2f9e45dc5a7061/OpenViBE_Interface.png)
+![OpenViBE_Interface.png](/img/Tch/OpenViBE_Interface.png)
 
 <center style="font-size:14px;color:#C0C0C0;">OpenViBE 界面布局</center>
 
@@ -50,7 +50,7 @@ OpenViBE 的界面如上图所示，大致可以分为三个区域。
 
 唯一需要注意的地方是在Button功能区这里，如下位置：
 
-![OpenViBE_Interface_Button.png](https://p.sda1.dev/19/bd9a4f534bde262267fe0ef5d26857e8/OpenViBE_Interface_Button.png)
+![OpenViBE_Interface_Button.png](/img/Tch/OpenViBE_Interface_Button.png)
 
 Y
 场景运行控制按钮</center>
@@ -69,13 +69,13 @@ Y
 
 [**Acquisition client**](http://openvibe.inria.fr/documentation/3.5.0/Doc_BoxAlgorithm_AcquisitionClient.html)这个Box的作用为客户端来接收采集软件```Acquisition Server```获取到的数据。
 
-![OpenViBE_Data.png](https://p.sda1.dev/19/fbfbe08f1011187ce2cb788ab437e1c3/OpenViBE_Data.png)
+![OpenViBE_Data.png](/img/Tch/OpenViBE_Data.png)
 
 <center style="font-size:14px;color:#C0C0C0;">Box output data types</center>
 
 在OpenViBE中，每种数据类型使用了一个固定的颜色来表示。如上图所示，粉色输出便代表输出的数据格式为```Signal```类型。
 
-![OpenViBE_Acqserver.png](https://p.sda1.dev/19/906dedfd3516343e9f1dd00ba0fc9560/OpenViBE_Acqserver.png)
+![OpenViBE_Acqserver.png](/img/Tch/OpenViBE_Acqserver.png)
 
 <center style="font-size:14px;color:#C0C0C0;">Acquisition client 配置</center>
 
@@ -91,7 +91,7 @@ OpenViBE 提供了多个读取文件的Box，可以支持多种格式数据读�
 
 主要使用的两种Reader如下图所示：
 
-![OpenViBE_FileReader.png](https://p.sda1.dev/19/897732edb34703e7e8444dadb23e30ad/OpenViBE_FileReader.png)
+![OpenViBE_FileReader.png](/img/Tch/OpenViBE_FileReader.png)
 
 [**Generic stream reader**](http://openvibe.inria.fr/documentation/3.5.0/Doc_BoxAlgorithm_GenericStreamReader.html)负责读取OpenViBE的专有脑电数据格式```.ov```格式的文件，并输出Signal流和Simulation流。
 
@@ -109,7 +109,7 @@ OpenViBE 同样也提供了多个写入数据到文件的Box。
 
 常用的也是[**Generic stream writer**](http://openvibe.inria.fr/documentation/3.5.0/Doc_BoxAlgorithm_GenericStreamWriter.html)与[**CSV File Writer**](http://openvibe.inria.fr/documentation/3.5.0/Doc_BoxAlgorithm_CSVFileWriter.html)
 
-![OpenViBE_FileWriter.png](https://p.sda1.dev/19/29269ab74e87538079743c5b371b87e1/OpenViBE_FileWriter.png)
+![OpenViBE_FileWriter.png](/img/Tch/OpenViBE_FileWriter.png)
 
 **参数：**
 
@@ -121,7 +121,7 @@ OpenViBE 同样也提供了多个写入数据到文件的Box。
 
 这里主要就只有一个[**TCP Writer**](http://openvibe.inria.fr/documentation/3.5.0/Doc_BoxAlgorithm_TCPWriter.html)这个box，功能非常简单，将接收到的数据发送到对应的TCP端口上。具体的通信协议和数据格式可以见[**这里**](http://openvibe.inria.fr/documentation/3.3.0/Doc_BoxAlgorithm_TCPWriter.html)
 
-![OpenViBE_TCPBox.png](https://p.sda1.dev/19/1b5628b1407b7b11ac07c95563ca19e6/OpenViBE_TCPBox.png)
+![OpenViBE_TCPBox.png](/img/Tch/OpenViBE_TCPBox.png)
 
 参数：
 
@@ -129,7 +129,7 @@ OpenViBE 同样也提供了多个写入数据到文件的Box。
 
 可以通过如下操作来设置需要发送的数据类型。注意：一个```TCP Writer```和一个端口号只能发送一个类型的一个数据。需要同时发送多组数据需要使用多个```TCP Writer```，切设定为不同的端口号。在接收端同时接收多个端口发送过来的数据。
 
-![OpenViBE_TCPWriter.png](https://p.sda1.dev/19/71e5e518e8c32d25c5816850e8ce5ba2/OpenViBE_TCPWriter.png)
+![OpenViBE_TCPWriter.png](/img/Tch/OpenViBE_TCPWriter.png)
 
 <center style="font-size:14px;color:#C0C0C0;">TCP Writer 配置 input</center>
 
@@ -137,7 +137,7 @@ OpenViBE 同样也提供了多个写入数据到文件的Box。
 
 一个示例的场景如下：
 
-![OpenViBE_TCP_Demo.png](https://p.sda1.dev/19/a0c358357f221f8a81a6c4801ea10058/OpenViBE_TCP_Demo.png)
+![OpenViBE_TCP_Demo.png](/img/Tch/OpenViBE_TCP_Demo.png)
 
 <center style="font-size:14px;color:#C0C0C0;">TCP Writer 示例场景</center>
 
@@ -149,7 +149,7 @@ OpenViBE 同样也提供了多个写入数据到文件的Box。
 
 这里其实也只需要一个Box，那就是[**Signal Concatenation**](http://openvibe.inria.fr/documentation/3.5.0/Doc_BoxAlgorithm_SignalConcatenation.html)
 
-![OpenViBE_SignalConcatenation.png](https://p.sda1.dev/19/13238f25551425a809350663ae83c312/OpenViBE_SignalConcatenation.png)
+![OpenViBE_SignalConcatenation.png](/img/Tch/OpenViBE_SignalConcatenation.png)
 
 <center style="font-size:14px;color:#C0C0C0;">Signal Concatenation 配置</center>
 
@@ -159,7 +159,7 @@ OpenViBE 同样也提供了多个写入数据到文件的Box。
 
 一个经典的使用场景示例如下：
 
-![OpenViBE_SignalConcatenation_demo.png](https://p.sda1.dev/19/311702a13d32cdcd02dc568dda75655b/OpenViBE_SignalConcatenation_demo.png)
+![OpenViBE_SignalConcatenation_demo.png](/img/Tch/OpenViBE_SignalConcatenation_demo.png)
 
 <center style="font-size:14px;color:#C0C0C0;">Signal Concatenation 使用示例</center>
 
@@ -169,7 +169,7 @@ OpenViBE 同样也提供了多个写入数据到文件的Box。
 
 ```Player Controller```的配置如下图。
 
-![OpenViBE_Player.png](https://p.sda1.dev/19/f8b73b7aa0c7fe5bab1f53ad499e9758/OpenViBE_Player.png)
+![OpenViBE_Player.png](/img/Tch/OpenViBE_Player.png)
 
 <center style="font-size:14px;color:#C0C0C0;">Player Controller 配置界面</center>
 
@@ -177,7 +177,7 @@ OpenViBE 同样也提供了多个写入数据到文件的Box。
 
 其实 OpenViBE 为每个box都单独制作了一个教学使用的场景，同时还有BCI的一些常用范式，也有参考场景。这些文件都位于OpenViBE的安装目录下的```/share/openvibe/scenarios/```文件夹下
 
-![OpenViBE_Share.png](https://p.sda1.dev/19/4a3d405ed558ce65269ff74b8c4c419e/OpenViBE_Share.png)
+![OpenViBE_Share.png](/img/Tch/OpenViBE_Share.png)
 
 <center style="font-size:14px;color:#C0C0C0;">教学与参考示例场景目录</center>
 

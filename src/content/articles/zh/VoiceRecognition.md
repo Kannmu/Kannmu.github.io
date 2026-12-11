@@ -52,7 +52,7 @@ pip install -e .
 
 将音频数据集文件按照类型分文件夹放置，如下：
 
-![AudioFolder.png](https://p.sda1.dev/19/e417840ed513bab183142dc569262590/AudioFolder.png)
+![AudioFolder.png](/img/Tch/AudioFolder.png)
 
 训练模型过程仅需调用一个函数：
 
@@ -101,9 +101,10 @@ aT.extract_features_and_train(
 
 梅尔频谱在原始波形数据进行分帧、加窗、短时傅里叶变换（SFFT）后并通过一组Mel滤波器组操作后得到的特征。最终可以得到一个如下图的单通道图像数据：
 
-![Mel 频谱图](https://img-blog.csdnimg.cn/20200826092924660.png?x-oss-process=image/watermark,type_ZmFuZ3poZW5naGVpdGk,shadow_10,text_aHR0cHM6Ly9ibG9nLmNzZG4ubmV0L20wXzQ2NTEwMjQ1,size_16,color_FFFFFF,t_70#pic_center)
-
-<center><font size = 2> 图片来源互联网 </font></center>
+<figure>
+  <img src="https://img-blog.csdnimg.cn/20200826092924660.png" alt="梅尔频谱图，横轴为时间，纵轴为梅尔频率，颜色表示能量" width="875" height="586" referrerpolicy="no-referrer">
+  <figcaption>图片来源：<a href="https://blog.csdn.net/m0_46510245">CSDN 原作者</a>。</figcaption>
+</figure>
 
 使用Python的librosa库即可非常轻松的提取音频的Mel谱。使用的代码如下：
 
@@ -136,7 +137,7 @@ Spec = normalization(Spec)
 
 对于每条音频，得到频谱数据形式为(128, 256)，如下图：
 
-![Mel_Spec.png](https://p.sda1.dev/19/86347dc58c4cb787f6a415ddd31259ff/Mel_Spec.png)
+![Mel_Spec.png](/img/Tch/Mel_Spec.png)
 
 
 ### 训练Resnet-18模型
@@ -156,7 +157,7 @@ def Resnet18():
 
 修改后的模型架构图如下：
 
-![Model_Structure.png](https://p.sda1.dev/19/df2a78e38ad7095b548bf197c2a938c7/Model_Structure.png)
+![Model_Structure.png](/img/Tch/Model_Structure.png)
 
 在训练平台上，使用如下的超参数训练Resnet-18模型：
 
@@ -175,7 +176,7 @@ Drop_Rate = 0.5
 在验证集上准确率```Val_Accuracy：0.962162``` ，误差```Val_Loss: 0.207721```。
 绘制混淆矩阵图如下，该图表现了模型对20个类型中每个类型的分类情况：
 
-![Confusion_Matrix.png](https://p.sda1.dev/19/a56de6aa1054aff7b868c5b722ac2f81/Confusion_Matrix.png)
+![Confusion_Matrix.png](/img/Tch/Confusion_Matrix.png)
 
 其中，横坐标为预测类别，纵坐标为真实类别。处于对角线上的元素代表分类正确。
 

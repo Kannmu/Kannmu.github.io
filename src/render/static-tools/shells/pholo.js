@@ -30,19 +30,21 @@ export default function renderStaticToolsShellsPholoHtml({ app_en, app_zh, page,
   <link rel="stylesheet" href="/tools/shared/editorial.css">
 </head>
   <body>
-  <div class="pholo-viewport">
-    ${renderHeaderHtml({ document_lang: page.lang, page, site }, { main_id: 'pholo-viewport' })}
-    <div id="app" tabindex="-1"></div>
+  ${renderHeaderHtml({ document_lang: page.lang, page, site }, { main_id: 'pholo-workspace' })}
+  <main class="pholo-viewport" id="pholo-workspace" tabindex="-1">
+    <h1>PhoLo</h1>
+    <div id="app"></div>
     ${renderToolNoScriptHtml(
       {
         page,
         site,
       },
       {
-        heading: 'PhoLo',
+        hide: '.pholo-viewport > #app',
+        guide: true,
       },
     )}
-  </div>
+  </main>
     ${renderStaticToolsPholoHtml({
       page,
       site,

@@ -1,7 +1,8 @@
 en:
   title: Flight Planner
   map: Airport map
-  map_fallback: The interactive map is unavailable. Use the airport search below.
+  load_map: Enable interactive map
+  stale_results: Trip details changed. Choose Find routes again to update these results.
   airports: airports
   origin: From
   destination: To
@@ -37,6 +38,8 @@ en:
   credit_airports: Airport data
   credit_map: Map
   ui:
+    mapLoading: Loading the interactive map…
+    mapUnavailable: The interactive map is unavailable. Use the airport search below.
     city: City
     airport: Airport
     noMatch: No matching cities or airports.
@@ -66,7 +69,8 @@ en:
 zh-CN:
   title: 全球机票规划器
   map: 全球机场地图
-  map_fallback: 暂时无法在地图上选点，请使用下方的机场搜索。
+  load_map: 启用交互地图
+  stale_results: 行程已修改。请再次搜索航线以更新结果。
   airports: 个机场
   origin: 出发地
   destination: 目的地
@@ -102,6 +106,8 @@ zh-CN:
   credit_airports: 机场数据
   credit_map: 底图
   ui:
+    mapLoading: 正在加载交互地图…
+    mapUnavailable: 暂时无法在地图上选点，请使用下方的机场搜索。
     city: 城市
     airport: 机场
     noMatch: 没有匹配的城市或机场。

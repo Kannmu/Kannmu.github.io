@@ -22,6 +22,6 @@ ${sharedChrome ? `${renderSiteChromeAssetsHtml({site})}${renderSitePaletteHtml({
 <link rel="alternate" hreflang="x-default" href="${new URL(app_en ?? '', site.url).href}">
 ${renderToolMachineHeadHtml({page,site})}
 ${renderAdsHtml({page,site})}
-<link rel="stylesheet" href="/tools/shared/localized-app.css">
+<link rel="stylesheet" href="/tools/shared/localized-app.css?v=${site.asset_versions?.localized_app_css ?? ''}">
 `;
 }

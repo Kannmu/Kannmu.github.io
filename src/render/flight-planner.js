@@ -16,8 +16,9 @@ export default function renderFlightPlannerHtml({ page, site } = {}) {
         <p><svg aria-hidden="true"><use href="${icons ?? ''}#compass"></use></svg>${fp?.map ?? ''}</p>
         <h1 id="fp-title">${fp?.title ?? ''}</h1>
         <span class="fp-airport-count" hidden><b data-fp-count></b> ${fp?.airports ?? ''}</span>
-        <p class="fp-map-status" data-fp-map-status data-fallback="${escapeHtml(fp?.map_fallback)}" role="status"></p>
+        <p class="fp-map-status" data-fp-map-status role="status" tabindex="-1"></p>
       </header>
+      <button type="button" class="fp-load-map" data-fp-load-map hidden><svg aria-hidden="true"><use href="${icons ?? ''}#compass"></use></svg>${fp?.load_map ?? ''}</button>
       <div class="fp-globe-actions" data-fp-map-controls hidden>
         <button type="button" data-fp-zoom="1" aria-label="${fp?.zoom_in ?? ''}" title="${fp?.zoom_in ?? ''}"><svg aria-hidden="true"><use href="${icons ?? ''}#plus"></use></svg></button>
         <button type="button" data-fp-zoom="-1" aria-label="${fp?.zoom_out ?? ''}" title="${fp?.zoom_out ?? ''}"><svg aria-hidden="true"><use href="${icons ?? ''}#minus"></use></svg></button>
@@ -113,6 +114,7 @@ export default function renderFlightPlannerHtml({ page, site } = {}) {
       <div><h2 id="fp-results-heading" tabindex="-1">${fp?.results ?? ''}</h2><p data-fp-summary></p></div>
       <p class="fp-result-dates" data-fp-result-dates></p>
     </header>
+    <p class="fp-stale" data-fp-stale hidden>${fp?.stale_results ?? ''}</p>
     <div class="fp-tabs" role="tablist" aria-label="${fp?.results ?? ''}">
       <button id="fp-tab-exact" type="button" role="tab" aria-selected="true" aria-controls="fp-panel-exact" data-fp-tab="exact"><svg aria-hidden="true"><use href="${icons ?? ''}#focus"></use></svg>${fp?.exact ?? ''} <b data-fp-total="exact"></b></button>
       <button id="fp-tab-nearby" type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="fp-panel-nearby" data-fp-tab="nearby"><svg aria-hidden="true"><use href="${icons ?? ''}#compass"></use></svg>${fp?.nearby ?? ''} <b data-fp-total="nearby"></b></button>
