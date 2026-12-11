@@ -1,4 +1,4 @@
-import { directoryTerms, matchesDirectoryTerms } from '/js/catalog-search.mjs';
+import { readArchiveState, archiveStateUrl, directoryTerms, matchesDirectoryTerms } from '/js/catalog-search.mjs';
 import { createDirectoryFavorites } from '/js/catalog-favorites.mjs';
 
 const toolbox = document.querySelector('[data-toolbox]');
@@ -51,7 +51,11 @@ function enhanceDirectory(toolbox, toc) {
   const branchGroups = new Map(groups.map((group) => [group.branchToggle, group]));
   let activeLink = overview;
   let activeBranch = groups[0];
-  let query = '';
+  const topic = toolbox.querySelector('[data-topic]');
+  const topicIds = topic && Array.from(topic.options, option => option.value);
+  const aliases = topic && JSON.parse(topic.dataset.aliases);
+  let tag = '', query = '';
+  const filtering = () => Boolean(query || tag);
   let editEntry = false;
   let composing = false;
   let inputFrame = 0;
@@ -159,7 +163,7 @@ function enhanceDirectory(toolbox, toc) {
   function syncBranches() {
     for (const group of groups) {
       const open = group.branch.contains(document.activeElement) ||
-        (group.branchChoice ?? (query ? !group.item.hidden : group === activeBranch));
+        (group.branchChoice ?? (filtering() ? !group.item.hidden : group === activeBranch));
       hidden(group.branch, !open);
       expanded(group.branchToggle, open);
     }
@@ -200,8 +204,8 @@ function enhanceDirectory(toolbox, toc) {
   }
 
   function renderGroup(group, terms = []) {
-    if (query && group.beforeSearch === undefined) group.beforeSearch = group.bank.open;
-    if (query) group.bank.open = true;
+    if (filtering() && group.beforeSearch === undefined) group.beforeSearch = group.bank.open;
+    if (filtering()) group.bank.open = true;
     else if (group.beforeSearch !== undefined) {
       group.bank.open = group.beforeSearch;
       delete group.beforeSearch;
@@ -217,6 +221,7 @@ function enhanceDirectory(toolbox, toc) {
           entry.words ??= directoryTerms(`${group.element.dataset.categoryTerms} ${shelf.element.dataset.categoryTerms} ${entry.element.dataset.terms}`);
           matches = matchesDirectoryTerms(entry.words, terms);
         }
+        if (tag) matches &&= entry.element.dataset.tags?.split('|').includes(tag);
         const show = matches;
         hidden(entry.element, !show);
         if (matches) count++;
@@ -242,7 +247,9 @@ function enhanceDirectory(toolbox, toc) {
 
   function render(nextQuery, announce = true) {
     clear.disabled = !input.value;
-    if (nextQuery === query) return;
+    const nextTag = topic?.value ?? '';
+    if (nextQuery === query && nextTag === tag) return;
+    tag = nextTag;
     const focused = document.activeElement;
     query = nextQuery;
     const terms = directoryTerms(query);
@@ -250,9 +257,9 @@ function enhanceDirectory(toolbox, toc) {
     visibleGroups = groups.filter(({ element }) => !element.hidden);
     const noMatches = matchedTotal === 0;
     hidden(empty, !noMatches);
-    const label = !query ? totalLabel : noMatches ? toolbox.dataset.emptyLabel : matchedTotal === 1
+    const label = !filtering() ? totalLabel : noMatches ? toolbox.dataset.emptyLabel : matchedTotal === 1
       ? toolbox.dataset.singleLabel : toolbox.dataset.resultsLabel.replace('{count}', matchedTotal);
-    text(overviewText, query ? toolbox.dataset.matchesLabel : toolbox.dataset.overviewLabel);
+    text(overviewText, filtering() ? toolbox.dataset.matchesLabel : toolbox.dataset.overviewLabel);
     text(overviewCount, matchedTotal);
     clearTimeout(announceTimer);
     if (announce) announceTimer = setTimeout(() => text(status, label), 180);
@@ -304,16 +311,16 @@ function enhanceDirectory(toolbox, toc) {
     if (inputFrame) cancelAnimationFrame(inputFrame);
     inputFrame = 0;
     const next = input.value.trim();
-    const changed = query !== next;
+    const changed = query !== next || tag !== (topic?.value ?? '');
     if (changed && compact.matches && !toc.contains(document.activeElement)) sidebar.open = false;
     render(next);
     if (!changed) return;
-    const url = new URL(location.href);
+    const url = topic ? archiveStateUrl(location.href, { tag: tag || '*', query }) : new URL(location.href);
     const target = resolveTarget(url);
-    if (query && target?.element.closest('[hidden]')) {
+    if (filtering() && target?.element.closest('[hidden]')) {
       url.hash = '';
       anchor = null;
-    } else if (!query && target?.element.closest('[hidden]')) {
+    } else if (!filtering() && target?.element.closest('[hidden]')) {
       showTarget(target);
     }
     if (query) url.searchParams.set('q', query);
@@ -340,6 +347,10 @@ function enhanceDirectory(toolbox, toc) {
         url.searchParams.delete('sp');
         storeURL(url);
       }
+    }
+    if (topic) {
+      const state = readArchiveState(url.href, topicIds, aliases);
+      topic.value = state.tag === '*' ? '' : state.tag;
     }
     const next = (url.searchParams.get('q') ?? '').trim().slice(0, input.maxLength).trimEnd();
     if (input.value !== next) input.value = next;
@@ -418,7 +429,10 @@ function enhanceDirectory(toolbox, toc) {
     if (!composing) updateQuery();
     editEntry = false;
   });
+  if (topic) topic.disabled = false;
+  topic?.addEventListener('change', () => { editEntry = false; updateQuery(); editEntry = false; });
   function reset() {
+    if (topic) topic.value = '';
     input.value = '';
     input.focus();
     updateQuery();

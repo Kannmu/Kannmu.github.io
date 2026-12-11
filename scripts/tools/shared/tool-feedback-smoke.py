@@ -88,7 +88,7 @@ def check_about(page, base, lang):
       };
     })()""")
     runtime = []
-    page.route('**/tools/shared/runtime.js*', lambda route: runtime.append(route))
+    page.route('**/js/browser-utils.mjs*', lambda route: runtime.append(route))
     response = page.goto(base + ('/zh' if lang == 'zh-CN' else '') + '/about/#publications',
                          wait_until='domcontentloaded', timeout=10000)
     assert response and response.ok, page.url
@@ -97,7 +97,7 @@ def check_about(page, base, lang):
     expect(button).to_be_disabled()
     assert len(runtime) == 1, (page.url, len(runtime))
     runtime[0].continue_()
-    page.unroute('**/tools/shared/runtime.js*')
+    page.unroute('**/js/browser-utils.mjs*')
     expect(button).to_be_enabled()
     payload = page.locator(button.get_attribute('data-copy')).text_content().strip()
     copied = button.get_attribute('data-copied')

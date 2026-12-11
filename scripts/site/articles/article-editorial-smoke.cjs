@@ -3,65 +3,49 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
 
 const origin = process.argv.slice(2).find((arg) => !arg.startsWith('--')) || 'http://127.0.0.1:4188';
 const archiveOnly = process.argv.includes('--archive-only');
-const original = '/2023/06/30/Eye-tracking-and-eye-expression/';
+const original = '/zh/2023/06/30/Eye-tracking-and-eye-expression/';
 const summary = '/en/eye-tracking-and-eye-expression/';
 
 async function verifyArchive(page, go, prefix, zh) {
   await go(`${prefix}/archive/?from=smoke&tag=${encodeURIComponent('眼动追踪')}`);
-  const controls = page.locator('[data-arc-controls]');
-  const tag = page.locator('[data-arc-filter="Eye tracking"]');
-  await controls.waitFor();
-  await tag.waitFor();
-  assert.equal(await tag.getAttribute('aria-pressed'), 'true');
-  assert.equal(await page.locator('[data-arc-filter="眼动追踪"]').count(), 0);
-  assert.equal(await page.locator('[data-arc-row]:visible').count(), 1);
-  assert.equal(await page.locator('[data-arc-year-link]:visible').count(), 1);
-
-  const archiveQuery = page.locator('#ar-q');
-  const status = page.locator('[data-arc-status]');
-  const query = zh ? '柔性电极' : 'not a real article topic 378291';
-  await archiveQuery.dispatchEvent('compositionstart');
-  await archiveQuery.fill(query);
+  await page.locator('[data-toolbox="articles"][data-ready]').waitFor();
+  const topic = page.locator('[data-topic]');
+  assert.equal(await topic.inputValue(), 'Eye tracking');
+  const rows = page.locator('[data-tool-card]:visible');
+  assert.equal(await rows.count(), 1);
+  const query = page.locator('#toolbox-query');
+  await query.dispatchEvent('compositionstart');
+  await query.fill('柔性电极');
   assert.equal(new URL(page.url()).searchParams.get('q'), null);
-  await archiveQuery.dispatchEvent('compositionend');
-  await page.waitForFunction((value) => new URL(location.href).searchParams.get('q') === value, query);
-  assert.equal(await status.innerText(), zh ? '1 篇文章' : 'No matching articles.');
-  assert.equal(new URL(page.url()).searchParams.get('from'), 'smoke');
-  if (zh) {
-    await archiveQuery.fill('not a real article topic 378291');
-    await archiveQuery.press('Enter');
-  }
-  const reset = page.locator('[data-arc-reset]');
-  await reset.focus();
-  await reset.press('Enter');
-  assert.equal(await archiveQuery.inputValue(), '');
-  assert.equal(await archiveQuery.evaluate((el) => el === document.activeElement), true);
+  await query.dispatchEvent('compositionend');
+  await page.waitForFunction(() => new URL(location.href).searchParams.get('q') === '柔性电极');
+  assert.equal(await rows.count(), 1);
+  const bookmark = rows.locator('[data-directory-favorite]');
+  await bookmark.press('Space');
+  assert.equal(await bookmark.getAttribute('aria-pressed'), 'true');
+  await page.reload();
+  const favorites = page.locator('[data-directory-favorites]');
+  await favorites.locator('summary').press('Enter');
+  assert.equal(await favorites.locator('.toolbox-favorite-link').getAttribute('href'), new URL(zh ? original : summary, origin).href);
+  await favorites.locator('[data-favorite-remove]').press('Enter');
+  assert.equal(await bookmark.getAttribute('aria-pressed'), 'false');
+  await page.keyboard.press('Escape');
+  await query.fill('not a real article topic 378291');
+  await query.press('Enter');
+  await page.locator('[data-reset]').press('Enter');
+  assert.equal(await query.inputValue(), '');
+  assert.equal(await query.evaluate(el => el === document.activeElement), true);
   assert.equal(new URL(page.url()).searchParams.get('tag'), null);
-  assert.ok(await page.locator('[data-arc-row]:visible').count() > 1);
-
-  const disclosure = page.locator('[data-arc-more]');
-  const disclosureSummary = disclosure.locator('summary');
-  if (await disclosure.evaluate((node) => node.open)) await disclosureSummary.press('Space');
-  await disclosureSummary.press('Enter');
-  assert.equal(await disclosure.evaluate((node) => node.open), true);
-  await page.keyboard.press('Tab');
-  const activeChip = disclosure.locator('[data-arc-filter]').first();
-  assert.equal(await activeChip.evaluate((node) => node === document.activeElement), true);
-  await activeChip.press('Space');
-  assert.equal(await activeChip.getAttribute('aria-pressed'), 'true');
-  await disclosureSummary.press('Space');
-  assert.equal(await disclosure.evaluate((node) => node.open), false);
-  assert.ok((await disclosureSummary.textContent()).includes((await activeChip.textContent()).trim()));
-  const yearLink = page.locator('[data-arc-year-link]:visible');
-  const year = await yearLink.getAttribute('href');
-  await yearLink.press('Enter');
-  await page.waitForFunction((target) => location.hash === target && document.activeElement.id === target.slice(1), year);
-  await page.keyboard.press('Tab');
-  assert.equal(await page.locator(`${year} [data-arc-row]:visible a`).evaluate((node) => node === document.activeElement), true);
+  assert.equal(new URL(page.url()).searchParams.get('from'), 'smoke');
+  assert.ok(await rows.count() > 1);
+  await topic.selectOption('Python');
+  assert.equal(new URL(page.url()).searchParams.get('tag'), 'Python');
+  await go(`${prefix}/archive/#sp-arc-2023`);
+  assert.equal(await page.locator('#sp-arc-2023 details').first().evaluate(el => el.open), true);
 
   if (!zh) {
     await go('/archive/?lang=en');
-    const english = page.locator('[data-arc-row] a[href^="/en/genplant/"]');
+    const english = page.locator('[data-tool-card] a[href^="/en/genplant/"]');
     assert.equal(new URL(await english.getAttribute('href'), origin).searchParams.get('lang'), 'en');
     await page.evaluate(() => localStorage.setItem('kannmu:language', 'zh-CN'));
     await english.click();
@@ -86,14 +70,16 @@ async function verifyFeedAndFallback(browser) {
   try {
     const response = await page.goto(new URL('/archive/', origin).href);
     assert.equal(response.status(), 200);
-    assert.equal(await page.locator('[data-arc-controls]').isHidden(), true);
-    assert.ok(await page.locator('[data-arc-row]:visible').count() > 1);
-    const year = page.locator('[data-arc-year-link]:visible').first();
-    const href = await year.getAttribute('href');
+    assert.ok(await page.locator('[data-tool-card]:visible').count() > 1);
+    await page.locator('.toolbox-toc-toggle').click();
+    const year = page.locator('a[href="#sp-arc-2023"]');
     await year.click();
-    await page.waitForURL(`**/${href}`);
-    const feed = page.locator('main a[type="application/rss+xml"]');
-    const feedUrl = new URL(await feed.getAttribute('href'), origin);
+    await page.waitForURL('**/#sp-arc-2023');
+    await page.goto(new URL('/archive/', origin).href);
+    await page.locator('main a[aria-label="RSS"]').press('Enter');
+    await page.waitForURL('**/feed/');
+    const feed = page.locator('link[type="application/rss+xml"]').first();
+    const feedUrl = new URL(new URL(await feed.getAttribute('href'), origin).pathname, origin);
     const xml = await page.request.get(feedUrl.href);
     assert.equal(xml.status(), 200);
     const parsed = await page.evaluate((source) => {
@@ -111,8 +97,8 @@ async function verifyFeedAndFallback(browser) {
       };
     }, await xml.text());
     assert.equal(parsed.error, null);
-    assert.equal(parsed.language, 'zh-cn');
-    assert.equal(new URL(parsed.link).pathname, '/zh/archive/');
+    assert.equal(parsed.language, 'en');
+    assert.equal(new URL(parsed.link).pathname, '/archive/');
     assert.ok(parsed.items.length > 0 && parsed.items.length <= 10);
     for (const item of parsed.items) {
       assert.match(item.link, /^https?:\/\//);
@@ -167,11 +153,13 @@ async function verifyFeedAndFallback(browser) {
       await page.keyboard.press('/');
       await dialog.waitFor();
       await input.fill('not a real article topic 378291');
-      await page.getByText(zh ? '没有找到匹配的文章。' : 'No matching articles.', { exact: true }).waitFor();
+      await page.waitForFunction(expected => document.getElementById('search-status').textContent === expected, zh ? '没有找到结果。' : 'No results found.');
       await page.keyboard.press('Escape');
 
       await go(`${prefix}/about/`);
+      await page.locator('.profile-keys [aria-controls="news"]').click();
       assert.match(await page.locator('#news time').first().innerText(), zh ? /^\d{4}年\d+月\d+日$/ : /^\w{3} \d+, \d{4}$/);
+      await page.locator('.profile-keys [aria-controls="publications"]').click();
       const paper = page.locator('#fan2024blink');
       assert.match(await paper.locator('.pub__venue').innerText(), zh ? /文章编号 102489/ : /Article 102489/);
       assert.match(await paper.locator('.pub__badges').textContent(), zh ? /眼动追踪/ : /Eye tracking/);

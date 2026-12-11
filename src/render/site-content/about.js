@@ -1,3 +1,4 @@
+import profileControls from '../../lib/profile-controls.js?raw';
 import panelKey from '../panel-key.js';
 import renderSiteContentAboutCopyHtml from './about-copy.js';
 import renderSiteContentArticleDateHtml from './article-date.js';
@@ -32,7 +33,7 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
     about_zh = true;
     about_lang = 'zh';
   }
-  const sectionKey = (id, icon) => panelKey({site}, {icon, label:escapeHtml(P.sections.find(section => section.id === id)[about_lang])});
+  const sectionKey = (id, icon) => panelKey({site}, {icon, controls:id, label:escapeHtml(P.sections.find(section => section.id === id)[about_lang])});
   pubs = site.data?.publications;
   pubs_sorted = [...(ordered(pubs, 'date') ?? [])].reverse();
   metrics = site.data?.metrics;
@@ -98,10 +99,18 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
   <div class="shell about-body">
 
     <div class="about-main">
+      <div class="profile-keys" hidden>
+        ${sectionKey('overview','user')}
+        ${sectionKey('research','focus')}
+        ${sectionKey('news','rss')}
+        ${sectionKey('publications','book-open')}
+        ${sectionKey('cv','calendar')}
+        ${sectionKey('awards','circle-check')}
+        ${sectionKey('skills','code')}
+      </div>
 
       <!-- 01 · Overview ------------------------------------------------- -->
-      <details id="overview" class="profile-drawer" name="profile-section">
-        ${sectionKey('overview','user')}
+      <section id="overview" class="profile-panel">
         <div class="sec-head">
           <h2 class="sec-title">
             <span data-zh>人机交互研究概览</span>
@@ -123,11 +132,10 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
           <p data-en>${para?.en ?? ''}</p>`;
   }
   output += `</div>
-      </details>
+      </section>
 
       <!-- 02 · Research -------------------------------------------------- -->
-      <details id="research" class="profile-drawer" name="profile-section">
-        ${sectionKey('research','focus')}
+      <section id="research" class="profile-panel">
         <div class="sec-head">
           <h2 class="sec-title">
             <span data-zh>研究主题</span>
@@ -248,11 +256,10 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
   }
   output += `</div>
         </div>
-      </details>
+      </section>
 
       <!-- 03 · News ----------------------------------------------------- -->
-      <details id="news" class="profile-drawer" name="profile-section">
-        ${sectionKey('news','rss')}
+      <section id="news" class="profile-panel">
         <div class="sec-head">
           <h2 class="sec-title">
             <span data-zh>论文与会议动态</span>
@@ -276,11 +283,10 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
           </div>`;
   }
   output += `</div>
-      </details>
+      </section>
 
       <!-- 04 · Publications --------------------------------------------- -->
-      <details id="publications" class="profile-drawer" name="profile-section">
-        ${sectionKey('publications','book-open')}
+      <section id="publications" class="profile-panel">
         <div class="sec-head">
           <h2 class="sec-title" id="sp-about-publications">
             <span data-zh>论文与引用</span>
@@ -475,11 +481,10 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
           <span data-zh>这个筛选下暂无条目。</span><span data-en>No matching publications.</span>
         </p>
 
-      </details>
+      </section>
 
       <!-- 05 · CV ------------------------------------------------------- -->
-      <details id="cv" class="profile-drawer" name="profile-section">
-        ${sectionKey('cv','calendar')}
+      <section id="cv" class="profile-panel">
         <div class="sec-head">
           <h2 class="sec-title">
             <span data-zh>教育与经历</span>
@@ -534,11 +539,10 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
   output += `</div>
           </div>
         </div>
-      </details>
+      </section>
 
       <!-- 06 · Honors --------------------------------------------------- -->
-      <details id="awards" class="profile-drawer" name="profile-section">
-        ${sectionKey('awards','circle-check')}
+      <section id="awards" class="profile-panel">
         <div class="sec-head">
           <h2 class="sec-title">
             <span data-zh>获奖与荣誉</span>
@@ -557,11 +561,10 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
           </div>`;
   }
   output += `</div>
-      </details>
+      </section>
 
       <!-- 07 · Toolkit -------------------------------------------------- -->
-      <details id="skills" class="profile-drawer" name="profile-section">
-        ${sectionKey('skills','code')}
+      <section id="skills" class="profile-panel">
         <div class="sec-head">
           <h2 class="sec-title">
             <span data-zh>工程与研究技能</span>
@@ -593,8 +596,9 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
           <p data-zh>${P?.beyond?.zh ?? ''}</p>
           <p data-en>${P?.beyond?.en ?? ''}</p>
         </div>
-      </details>
+      </section>
 
+      <script data-cfasync="false">${profileControls}</script>
     </div>
   </div>
 </div>

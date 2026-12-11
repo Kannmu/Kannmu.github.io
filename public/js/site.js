@@ -50,19 +50,6 @@
     }
   }
 
-  if (body.classList.contains('page-about')) {
-    function followAboutLink() {
-      var id = location.hash.slice(1);
-      if (!id) return;
-      var target = document.getElementById(id) || document.getElementById(id.replace(/^sp-about-/, ''));
-      if (!target) return;
-      var drawer = target.closest('details.profile-drawer');
-      if (drawer) drawer.open = true;
-      target.scrollIntoView();
-    }
-    on(window, 'load', followAboutLink);
-    on(window, 'hashchange', followAboutLink);
-  }
 
   /* --------------------------------------------------- publications filters */
   var pubList = $('[data-publist]');

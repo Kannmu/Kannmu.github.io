@@ -15,9 +15,20 @@ GUIDE_CSS = "/tools/shared/tool-guide.css"
 # Check the cascade without coupling to Vite's generated asset filenames.
 LEGACY_GUIDE_SHEETS = {
     "genplant": ["bundle", "readability.css", GUIDE_CSS],
-    "t-sim": ["bundle", GUIDE_CSS, "readability.css"],
     "umh-display": ["bundle", GUIDE_CSS],
 }
+
+
+def check_cascade(page, app_root, guide_sheet, expected):
+    sheets = page.locator('head link[rel="stylesheet"]').evaluate_all(
+        "links => links.map(link => new URL(link.href).pathname)"
+    )
+    cascade = [
+        "bundle" if sheet.startswith(app_root + "assets/") else sheet.removeprefix(app_root)
+        for sheet in sheets
+        if sheet in (guide_sheet, app_root + "readability.css") or sheet.startswith(app_root + "assets/")
+    ]
+    assert cascade == expected, (app_root, cascade)
 
 
 def route_for(tool, language):
@@ -51,16 +62,7 @@ def check_rendered(browser, base, *, legacy_assets_only=False):
             response = page.goto(base + path, wait_until="domcontentloaded")
             assert response and response.ok, path
             if tool_id in LEGACY_GUIDE_SHEETS:
-                sheets = page.locator('head link[rel="stylesheet"]').evaluate_all(
-                    "links => links.map(link => new URL(link.href).pathname)"
-                )
-                app_root = f"/tools/{tool_id}/"
-                cascade = [
-                    "bundle" if sheet.startswith(app_root + "assets/") else sheet.removeprefix(app_root)
-                    for sheet in sheets
-                    if sheet in (GUIDE_CSS, app_root + "readability.css") or sheet.startswith(app_root + "assets/")
-                ]
-                assert cascade == LEGACY_GUIDE_SHEETS[tool_id], (path, cascade)
+                check_cascade(page, f"/tools/{tool_id}/", GUIDE_CSS, LEGACY_GUIDE_SHEETS[tool_id])
             guide = page.locator(f'details[data-tool-guide="{tool_id}"]')
             if not config:
                 expect(guide).to_have_count(0)
@@ -74,6 +76,13 @@ def check_rendered(browser, base, *, legacy_assets_only=False):
             steps = config[lang]["steps"]
             assert 1 <= len(steps) <= 3 and all(isinstance(step, str) and step for step in steps), path
             assert [step.strip() for step in content.locator("li").all_text_contents()] == steps, path
+    # T-Sim moved from the tools registry to the game shell. Keep both locale checks.
+    game_sheet = '/games/shared/game-guide.css'
+    for suffix in ('', 'zh/'):
+        response = page.goto(base + '/games/t-sim/' + suffix, wait_until='domcontentloaded')
+        assert response and response.ok
+        check_cascade(page, '/games/t-sim/', game_sheet, ['bundle', game_sheet, 'readability.css'])
+        expect(page.locator('details[data-game-guide="t-sim"] summary')).to_be_visible()
     page.close()
     rendered = sum(tool['id'] in guides for tool in tools)
     print(f"Rendered {rendered} bilingual guides; {len(tools) - rendered} tools without a guide.")

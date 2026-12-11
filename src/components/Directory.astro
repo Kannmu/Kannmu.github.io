@@ -5,10 +5,11 @@ import { directory, labels } from '../lib/catalog.js';
 const { section, lang } = Astro.props;
 const zh = lang === 'zh-CN';
 const common = labels.common[lang], ui = labels[section][lang];
-const { groups, entries } = directory(section);
+const model = Astro.props.model ?? directory(section);
+const { groups, entries } = model;
 // Stable sort: later entries win ties, unindexed releases come first.
 const ordered = entries.slice().reverse().sort((a,b) => (b.updated ?? '9999').localeCompare(a.updated ?? '9999'));
-const prefix = `sp-${section}-`;
+const prefix = model.prefix ?? `sp-${section}-`;
 const name = group => zh ? group.name : group.en;
 const shelves = groups.map(group => {
   const rows = ordered.filter(row => row.entry.group === group.id);
@@ -29,17 +30,22 @@ const shelves = groups.map(group => {
           <ul class="toolbox-favorites-list" data-favorite-list role="list"></ul>
         </div>
       </details>
+      {model.feed && <a class="toolbox-filter" href={model.feed.preview} title="RSS" aria-label="RSS"><Icon inline name="rss" /></a>}
       {section === 'tools' && <a class="toolbox-filter" href={`${zh ? '/zh' : ''}/tools/datasets/`} title={common.datasets}><Icon inline name="download" /><span class="sr-only">{common.datasets}</span></a>}
     </div>
   </header>
   <div class="toolbox-layout">
-    <div class="toolbox-toolbar"><form class="toolbox-search" role="search" aria-label={ui.search}><label class="sr-only" for="toolbox-query">{ui.search}</label><Icon inline name="search" /><input id="toolbox-query" type="search" name="q" placeholder={ui.search} maxlength="100" autocomplete="off" enterkeyhint="search" aria-controls="toolbox-list" /><button type="button" data-clear disabled title={common.clear} aria-label={common.clear}><Icon inline name="x" /></button></form>
+    <div class="toolbox-toolbar"><form class="toolbox-search" role="search" aria-label={ui.search}><label class="sr-only" for="toolbox-query">{ui.search}</label><Icon inline name="search" /><input id="toolbox-query" type="search" name="q" placeholder={ui.search} maxlength={model.topics ? 120 : 100} autocomplete="off" enterkeyhint="search" aria-controls="toolbox-list" /><button type="button" data-clear disabled title={common.clear} aria-label={common.clear}><Icon inline name="x" /></button></form>
       <script is:inline data-cfasync="false">
         (() => {
           const input = document.getElementById('toolbox-query');
           input.defaultValue = (new URLSearchParams(location.search).get('q') || '').trim().slice(0, input.maxLength).trimEnd();
         })();
       </script>
+      {model.topics && <select class="toolbox-topic" aria-label={zh ? '主题' : 'Topic'} data-topic disabled data-aliases={JSON.stringify(model.aliases)}>
+        <option value="">{zh ? '全部主题' : 'All topics'}</option>
+        {model.topics.map(topic => <option value={topic.id}>{topic.name}</option>)}
+      </select>}
     </div>
     <details class="toolbox-sidebar"><summary class="toolbox-toc-toggle"><Icon inline name="list-tree" /><span class="sr-only">{common.categories}</span><Icon inline name="chevron-down" /></summary>
       <nav class="toolbox-toc" id="toolbox-toc" aria-label={common.categories}><ul class="toolbox-toc-root" role="list">

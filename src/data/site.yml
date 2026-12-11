@@ -15,12 +15,13 @@ gym_catalog_path: /gyms/catalog.json
 photography_media_origin: https://kannmu-photography.pages.dev
 tool_icon_path: /tools/shared/icons.svg?v=7
 asset_versions:
+  about_page_css: '3b9f0714ef5a'
   site_css: '18ebbff7c717'
   site_palette: 'c424fa5ef2bc'
   readability_css: 'a5848ba040d6'
-  site_chrome_css: '591c5de759fe'
+  site_chrome_css: 'e8780ca810d6'
   locale_control_css: 'c6f5acb66128'
-  site_js: 'e41ad83c8a6d'
+  site_js: '783592393317'
   site_chrome_js: 'd0103275fa76'
   site_search_js: '8a2e1df17cc8'
   site_prefetch_js: '3d80e5c98e10'
@@ -62,10 +63,8 @@ asset_versions:
   reading_friction_css: '1e5f32d9b3c1'
   reading_friction_js: '07e970c3e49c'
   journal_research_runtime: '0008b6318763'
-  catalog_directory_css: 'a05e2aaba655'
-  catalog_directory_js: 'f851a034567c'
-  article_archive_css: 'c7c9d8b4a7b0'
-  article_archive_js: 'e5cdd0cd5e1e'
+  catalog_directory_css: 'ace9138a4f18'
+  catalog_directory_js: '038aeccc3a61'
   article_reader_js: '7bf03d9f883e'
   post_contents_css: 'cfefecee5270'
   wfc_spatial_runtime: '845da4a0741c'

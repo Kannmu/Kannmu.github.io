@@ -54,7 +54,7 @@ export default function renderHeadHtml({ page, site } = {}) {
   output += `
     <link rel="stylesheet" href="/css/site.css?v=${site.asset_versions?.site_css ?? ''}">
     ${page.catalog_directory ? `<link rel="stylesheet" href="/css/catalog-directory.css?v=${site.asset_versions?.catalog_directory_css ?? ''}">` : ''}
-    ${page.extra_css ? `<link rel="stylesheet" href="${page.extra_css ?? ''}">` : ''}
+    ${page.extra_css ? `<link rel="stylesheet" href="${page.extra_css}${page.extra_css === '/css/about-page.css' ? `?v=${site.asset_versions.about_page_css}` : ''}">` : ''}
     <link rel="stylesheet" href="/css/readability.css?v=${site.asset_versions?.readability_css ?? ''}">
     ${renderSiteChromeAssetsHtml({
       site,
