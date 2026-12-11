@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {generateDistrict} from '../../../public/games/strata-courts/world-native.js';
-import {NativeLand} from '../../../public/games/strata-courts/spatial-native.js';
+import {bandAt} from '../../../public/games/strata-courts/world-native-grid.js';
+import {surveyCourt} from '../../../public/games/strata-courts/court-world.js';
+import {NativeLand,NativeExplorer,EYE} from '../../../public/games/strata-courts/spatial-native.js';
 import {generate,generateCooperatively} from '../../../public/games/strata-courts/district-native-job.js';
 const seeds=['0','sun-court','cistern','night','birth-2','水庭',...Array.from({length:16},(_,i)=>'survey-'+i)];
 
@@ -38,8 +40,6 @@ test('signed remote pages and cooperative replay preserve the same metric rows',
 });
 
 test('walk up five consecutive metric flights with the production capsule',async()=>{
-  const {surveyCourt}=await import('../../../public/games/strata-courts/court-world.js');
-  const {NativeExplorer,EYE}=await import('../../../public/games/strata-courts/spatial-native.js');
   for(const seed of ['sun-court','cistern']){
     const court=surveyCourt(seed,0,0),land=new NativeLand();
     for(let cy=-1;cy<=0;cy++)for(let cx=-1;cx<=2;cx++)for(let cz=-1;cz<=2;cz++)
@@ -54,7 +54,6 @@ test('walk up five consecutive metric flights with the production capsule',async
 });
 
 test('bridge portals admit a standing capsule on the deck and along both landings',async()=>{
-  const {surveyCourt}=await import('../../../public/games/strata-courts/court-world.js');
   for(const seed of seeds){
     const court=surveyCourt(seed,0,0),[[x,y,z],[X,,Z]]=court.bridge,land=new NativeLand();
     for(let cx=-1;cx<=2;cx++)for(let cz=-1;cz<=2;cz++)land.install({...generateDistrict(seed,cx,cz),detail:true});
@@ -64,4 +63,31 @@ test('bridge portals admit a standing capsule on the deck and along both landing
       assert.ok(Math.abs(land.floor(u,v,y+.04)-y)<.001,`${seed} missing deck at ${[u,y,v]}`);
     }
   }
+});
+
+// Exercise actual signed pages, not an abstract list of neighbouring rooms.
+test('a district walk crosses shared sills, climbs out of the crypt and finds both roof and open sky',()=>{
+  const seed='sun-court',land=new NativeLand(),families=new Set();let stairs=0;
+  function load(p){for(let y=-1;y<=0;y++)for(let z=bandAt(p[2]-.5);z<=bandAt(p[2]+.5);z++)for(let x=bandAt(p[0]-.5);x<=bandAt(p[0]+.5);x++){
+    const key=y?`${x},${z},${y}`:`${x},${z}`;if(!land.chunks.has(key))land.install({...generateDistrict(seed,x,z,y),detail:true});
+  }}
+  function traverse(a,b){
+    const n=Math.ceil(Math.hypot(a[0]-b[0],a[2]-b[2])/.14);
+    const player=new NativeExplorer(land,{x:a[0],y:a[1]+EYE,z:a[2],yaw:0,pitch:0});
+    for(let k=0;k<n;k++){
+      load(a.map((v,j)=>v+(b[j]-v)*(k+1)/n));player.walk((b[0]-a[0])/n,(b[2]-a[2])/n);
+    }
+    assert.ok(Math.hypot(player.x-b[0],player.footY-b[1],player.z-b[2])<.05,`blocked: ${a} to ${b}`);
+  }
+  for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){
+    const c=surveyCourt(seed,i,j);families.add(c.family);
+    for(const [a,b] of c.thresholds){load(a);traverse(a,b);}
+    if(!c.descent)continue;
+    const [rim,foot]=c.descent;load(foot);traverse(foot,rim);stairs++;
+    const [x,y,z]=c.entrance;load(c.entrance);assert.ok(land.raycast(x,y+EYE,z,0,1,0,25),'vestibule is enclosed');
+    const [u,v,w]=c.lightwell;load(c.lightwell);assert.equal(land.raycast(u,v+.12,w,0,1,0,28),undefined,'unbroken light shaft');
+    assert.equal(c.pool,null);const [px,py,pz]=c.cistern;load(c.cistern);
+    assert.ok(land.waterSurface(px,py,pz)>py,'true submerged bed');
+  }
+  assert.deepEqual(families,new Set(['atrium','rotunda','nave','terrace']));assert.ok(stairs>=8);
 });

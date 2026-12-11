@@ -40,6 +40,18 @@ function landmarks(){const list=[];const add=(label,op,q,v,t)=>list.push({label,
     add('18 mm mitred diagonally approached arris',op,q,unit(v),(.5+.018/2)*Math.SQRT2);}
   return list;
 }
+// Production metric shells are not old catalogue primitives: append the same
+// rows to the device test and measure the outer silhouette as well as the bore.
+const shells=Float32Array.from([0,0,0,24,3,1.5,6,2.5, 0,0,0,25,6,1.5,3,-2.5]);
+function shellChecks(){const list=[];for(let i=0;i<2;i++)for(const u of [0,.5,1.4,2.8,3.2]){
+  const ray=(y,dy,t)=>list.push({label:`vault ${i} at ${u}`,op:i,q:i?[0,y,u]:[u,y,0],v:[0,dy,0],t});
+  const sky=u>=3||(i===1&&u<1.15);
+  ray(3,-1,sky?Infinity:4.5-Math.sqrt(9-u*u));
+  ray(-2,1,sky?Infinity:.5+Math.sqrt(Math.max(0,6.25-u*u)));
+}return list;}
+test('real outer vault curves, clear clerestories and continuous haunches',()=>{
+  for(const s of shellChecks())close(primitiveHit(s.op,s.q,s.v,15,shells),s.t,s.label);
+});
 function rng(){let seed=0x5c5bfff;return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2**32;};}
 test('closed CSG landmarks give independently predicted metric distances',t=>{
   const list=landmarks();for(const {label,op,q,v,t:expected} of list)close(primitiveHit(op,q,v,15),expected,label);t.diagnostic(`${list.length} measured sites: crowns, returns, coffer ribs, treads, bevels, shaft and smooth capital`);
@@ -76,7 +88,9 @@ test('GPU: hardware WGSL and CPU closed intersections agree within 0.1 mm on eve
     const q=pos.map(Math.fround),v=unit(target.map((v,k)=>v-q[k])).map(Math.fround);
     list.push({label:'oblique op '+i/8,op:i/8,q,v,t:primitiveHit(i/8,q,v,15)});}
   function buffer(size,usage,data){const b=device.createBuffer({size,usage});if(data)device.queue.writeBuffer(b,0,data);return b;}
-  const B=GPUBufferUsage,bytes=list.length*4,shape=buffer(p.byteLength,B.STORAGE|B.COPY_DST,p),data=Float32Array.from(list.flatMap(s=>[...s.q,s.op,...s.v,0]));
+  const packed=new Float32Array(p.length+shells.length);packed.set(p);packed.set(shells,p.length);
+  for(const q of shellChecks())list.push({...q,op:p.length/8+q.op});
+  const B=GPUBufferUsage,bytes=list.length*4,shape=buffer(packed.byteLength,B.STORAGE|B.COPY_DST,packed),data=Float32Array.from(list.flatMap(s=>[...s.q,s.op,...s.v,0]));
   const input=buffer(data.byteLength,B.STORAGE|B.COPY_DST,data),out=buffer(bytes,B.STORAGE|B.COPY_SRC),staging=buffer(bytes,B.MAP_READ|B.COPY_DST);
   const bg=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[[2,shape],[30,input],[31,out]].map(([binding,buffer])=>({binding,resource:{buffer}}))});
   const enc=device.createCommandEncoder(),pass=enc.beginComputePass();pass.setPipeline(pipeline);pass.setBindGroup(0,bg);pass.dispatchWorkgroups(Math.ceil(list.length/64));pass.end();enc.copyBufferToBuffer(out,0,staging,0,bytes);device.queue.submit([enc.finish()]);

@@ -20,6 +20,11 @@ function archSpan(x,y,dx,dy,r){
   if(disc>0){const t=-(x*dx+y*dy),s=Math.sqrt(disc),a=(t-s)/vv,b=(t+s)/vv;if(h<l)return [a,b];l=Math.min(l,a);h=Math.max(h,b);}
   return [l,h];
 }
+function diskSpan(x,y,dx,dy,r){
+  const A=dx*dx+dy*dy;if(!A)return x*x+y*y<r*r?[-INF,INF]:[INF,-INF];
+  const det=r*r*A-(x*dy-y*dx)**2;if(det<=0)return [INF,-INF];
+  const root=Math.sqrt(det),mid=-x*dx-y*dy;return [(mid-root)/A,(mid+root)/A];
+}
 const leaveHole=(t,[l,h])=>t>l&&t<h?h:t;
 // Smallest root within a clipped interval, including tangent hits. Using the
 // larger numerator for the first root avoids subtracting nearly equal numbers.
@@ -35,6 +40,17 @@ export function primitiveHit(op,q,v,limit=INF,rows=primitives){
   const [X,Y,Z]=q,[dx,dy,dz]=v,[a,b,e]=h;
   if(k===7&&r>0)return quadratic(dx*dx+dz*dz,2*(X*dx+Z*dz),X*X+Z*Z-r*r,ab);
   if(k===7||k===8||k===17)return ab[0];
+  if(k===22||k===23){
+    const u=k===22?X:Z,du=k===22?dx:dz;
+    const vault=archSpan(u,Y-b+.16+r,du,dy,r),slot=slab(u,du,.56*r);
+    const t=leaveHole(leaveHole(leaveHole(ab[0],vault),slot),vault);return t<=ab[1]?t:INF;
+  }
+  if(k===24||k===25){
+    const u=k===24?X:Z,du=k===24?dx:dz,R=k===24?a:e;
+    ab=join(ab,diskSpan(u,Y+b,du,dy,R));const hole=diskSpan(u,Y+b,du,dy,Math.abs(r));
+    let t=leaveHole(ab[0],hole);if(r<0)t=leaveHole(leaveHole(t,slab(u,du,-.46*r)),hole);
+    return t<=ab[1]?t:INF;
+  }
   if(k===21){
     const squash=a/(2*b),py=(Y+b)*squash,vy=dy*squash;
     const A=dx*dx+vy*vy+dz*dz,B=X*dx+py*vy+Z*dz,C=X*X+py*py+Z*Z;
@@ -46,10 +62,7 @@ export function primitiveHit(op,q,v,limit=INF,rows=primitives){
     return t<=ab[1]?t:INF;
   }
   if(k===19||k===20){
-    const A=dx*dx+dz*dz,B=X*dx+Z*dz,C=X*X+Z*Z;
-    const disk=radius=>{if(!A)return C<radius*radius?[-INF,INF]:[INF,-INF];
-      const det=radius*radius*A-(X*dz-Z*dx)**2;if(det<=0)return [INF,-INF];
-      const root=Math.sqrt(det);return [(-B-root)/A,(-B+root)/A];};
+    const disk=radius=>diskSpan(X,Z,dx,dz,radius);
     if(k===19)ab=join(ab,disk(a));
     const t=r>0?leaveHole(ab[0],disk(r)):ab[0];return t<=ab[1]?t:INF;
   }
@@ -115,10 +128,13 @@ export class NativeLand extends WalkingLand {
     if(page?.heads){const i=cellAt(x),k=cellAt(z);
       for(let j=cellAt(foot);j<=cellAt(foot+2);j++){
         const c=this.chunks.get(coord(chunk(i),chunk(k),chunk(j)));if(!c?.heads)continue;
-        const wet=c.heads[4*cellIndex(i&7,j&7,k&7)+3];if(!wet)continue;
-        const a=(wet-1)*8,p=c.rows,surface=cellBase(j)+p[a+1]+p[a+5];
+        const h=4*cellIndex(i&7,j&7,k&7),wet=c.heads[h+3];if(!wet)continue;
+        for(let op=wet-1;op<wet-1+Math.max(1,c.heads[h+2]);op++){
+        const a=op*8,p=c.rows,surface=cellBase(j)+p[a+1]+p[a+5];
         const dx=x-cellBase(i)-p[a],dz=z-cellBase(k)-p[a+2];
-        if(foot<surface&&Math.abs(dx)<=p[a+4]&&Math.abs(dz)<=p[a+6]&&(!p[a+7]||dx*dx+dz*dz<=p[a+7]**2))return surface;
+        if(foot<surface && surface-foot<=2 && Math.abs(dx)<=p[a+4] && Math.abs(dz)<=p[a+6] &&
+             (!p[a+7]||dx*dx+dz*dz<=p[a+7]**2) && !this.raycast(x,foot+.008,z,0,1,0,surface-foot-.008))return surface;
+        }
       }return;
     }
     const i=cellAt(x),j=cellAt(foot+EPS),k=cellAt(z),w=this.word(i,j,k,true),surface=cellBase(j)+KIT_WATER;

@@ -14,14 +14,17 @@ function waterSource(land, pose) {
     const bx=bandBase(c.cx),by=bandBase(c.cy),bz=bandBase(c.cz);
     if(Math.hypot(Math.max(bx-pose.x,pose.x-bx-32,0),Math.max(bz-pose.z,pose.z-bz-32,0))>reach)continue;
     for(const n of c.wetCells){
-      const a=(c.heads[4*n+3]-1)*8,p=c.rows;
-      const ox=bx+4*(n&7),oy=by+4*(n>>6),oz=bz+4*(n>>3&7);
-      const x=clamp(pose.x,Math.max(ox,ox+p[a]-p[a+4]),Math.min(ox+4,ox+p[a]+p[a+4]));
-      const z=clamp(pose.z,Math.max(oz,oz+p[a+2]-p[a+6]),Math.min(oz+4,oz+p[a+2]+p[a+6]));
-      const y=oy+p[a+1]+p[a+5],dx=x-pose.x,dy=y-pose.y,dz=z-pose.z;
-      if(p[a+7]>0 && Math.hypot(x-ox-p[a],z-oz-p[a+2])>p[a+7])continue;
-      const d=dx*dx+dy*dy+dz*dz;if(d>=best)continue;
-      best=d;source={dx,dy,dz};
+      const h=4*n,first=c.heads[h+3]-1,count=Math.max(1,c.heads[h+2]);
+      for(let op=first;op<first+count;op++){
+        const a=op*8,p=c.rows;
+        const ox=bx+4*(n&7),oy=by+4*(n>>6),oz=bz+4*(n>>3&7);
+        const x=clamp(pose.x,Math.max(ox,ox+p[a]-p[a+4]),Math.min(ox+4,ox+p[a]+p[a+4]));
+        const z=clamp(pose.z,Math.max(oz,oz+p[a+2]-p[a+6]),Math.min(oz+4,oz+p[a+2]+p[a+6]));
+        const y=oy+p[a+1]+p[a+5],dx=x-pose.x,dy=y-pose.y,dz=z-pose.z;
+        if(p[a+7]>0 && Math.hypot(x-ox-p[a],z-oz-p[a+2])>p[a+7])continue;
+        const d=dx*dx+dy*dy+dz*dz;if(d>=best)continue;
+        best=d;source={dx,dy,dz};
+      }
     }
   }
   if(!source)return;

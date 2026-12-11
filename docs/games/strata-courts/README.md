@@ -4,15 +4,17 @@ First-person exploration at `/games/strata-courts/` and `/games/strata-courts/zh
 
 ## Where the architecture comes from
 
-The seed sets signed plot boundaries and floor spacing. Within each plot the builder calculates the court axis, usable span, stair landings, arch spring lines and water levels in metres. Broad courts can carry a colonnaded oculus, while elongated courts support a roof with skylight slots or a stepped terrace. Five return flights join two underground floors, the pool court and three upper galleries. The exterior wall along each boundary has a single owner. [Metric generator](../../../public/games/strata-courts/court-world.js)
+Plots are surveyed in metres. A broad catchment field and the proportions of the local site determine whether its main floor is dry or carries water. A dry axis runs from a coffered vestibule, past side chambers, into an open stair court. In a wet district the same public galleries can overlook a column-ringed drum, a barrel-roofed canal or a stepped basin. These are survey descriptions, not loaded room assets. Try `sun-court` for a processional interior, `cistern` for a rotunda, `terrace` for a water nave and `lantern` for a terraced court.
+
+Five return flights connect six walking elevations. Neighbours share sills, not identical floor plates: some mezzanines end behind a giant arch, the highest walk steps back, and the outer curves of the roof vaults remain visible from above. The dry court has a second stair down through two floors to the undercroft. At the bottom a stepped cistern sits under a crossing vault. Real openings, not depth-dependent light or a mood switch, separate the darkest chambers from the daylit return. [Metric generator](../../../public/games/strata-courts/court-world.js)
 
 The 32 m streaming pages index geometry in 4 m bins. A wall or vault crossing a bin retains its complete cross-section. The worker transfers local shape rows and per-bin ranges. The shader and walking capsule evaluate the same oriented arch, annulus, stair tread and water surface. [CPU intersections](../../../public/games/strata-courts/spatial-native.js) · [WebGPU intersections](../../../public/games/strata-courts/sdf-scene.wgsl)
 
-A dry gallery overlooks the court on arrival. Water and footfalls are synthesized after a player gesture. Water direction, distance and obstruction come from the resident geometry. Six acoustic rays control the stereo reverberation sends. Wet treads alter the footfall spectrum and leave five progressively drier steps. [Soundscape](../../../public/games/strata-courts/soundscape.js)
+Arrival is on dry stone in the generated estate. Water and footfalls are synthesized after a player gesture. Water direction, distance and obstruction come from the resident geometry. Six acoustic rays control the stereo reverberation sends. Wet treads alter the footfall spectrum and leave five progressively drier steps. [Soundscape](../../../public/games/strata-courts/soundscape.js)
 
 ## Light transport and reconstruction
 
-Six *logical stages*, not six dispatches. Pass order, actual allocation sizes, internal resolution and the adapter's timing support are available in diagnostics. The [lighting kernels](../../../public/games/strata-courts/sdf-light.wgsl), [frame kernels](../../../public/games/strata-courts/sdf-frame.wgsl) and [compute scheduler](../../../public/games/strata-courts/sdf-gpu.js) have no raster fallback. The last compute dispatch writes a storage texture. Daylight enters through the oculus, open courts and vault slots. Band-limited grain modulates stone albedo, roughness and the shading normal. The water surface refracts towards the submerged bed, reflects the resident architecture and contributes caustics at its own elevation.
+Six *logical stages*, not six dispatches. Pass order, actual allocation sizes, internal resolution and the adapter's timing support are available in diagnostics. The [lighting kernels](../../../public/games/strata-courts/sdf-light.wgsl), [frame kernels](../../../public/games/strata-courts/sdf-frame.wgsl) and [compute scheduler](../../../public/games/strata-courts/sdf-gpu.js) have no raster fallback. The last compute dispatch writes a storage texture. Daylight enters through the oculus, open courts and vault slots. Two band-limited scales of solid limestone grain modulate stone albedo, roughness and the shading normal. The noise gradient is evaluated from the same eight mineral samples as its value, in page-relative coordinates. The water surface refracts towards the submerged bed, reflects the resident architecture and contributes caustics at its own elevation.
 
 | Stage | What it produces |
 | --- | --- |
@@ -20,7 +22,7 @@ Six *logical stages*, not six dispatches. Pass order, actual allocation sizes, i
 | Surface cache | A bounded set of visible surface points updates a 4-way, 262,144-entry world-space table. A key combines 1 m position and dominant normal orientation. Keys and aged estimates are published only after the previous field has been read. |
 | Transport | Independent area-sun visibility and a cosine-sampled indirect path, with secondary sunlight and cache return. Still water reflects the scene, transmits light to the bed and attenuates it by depth. |
 | SVGF | Reprojected direct/indirect scalar radiance, second moment and age. Three edge-stopped à-trous scales smooth GI; direct light is filtered only at the two smallest scales. |
-| HDR | Distance/coverage fade, a three-level highlight pyramid and a 16×16 log-average light meter. |
+| HDR | Sky visibility at the end of miss rays, a three-level highlight pyramid and a 16×16 log-average light meter. |
 | Resolve | Reprojected, neighbourhood-clamped temporal antialiasing, soft bloom, exposure and a neutral AgX/sRGB output. |
 
 Streaming a district in or out updates coverage without clearing the radiance cache or restarting otherwise valid temporal history. The rank tile is permuted per dispatch tile, including when GI runs at reduced resolution, rather than repeating the same samples every 16 pixels.
@@ -44,7 +46,7 @@ python -B scripts/games/strata-courts/strata-courts-capture.py --site <built-sit
 
 `prepare({camera, width, height, radius, frames, ...})` pins immutable pages and a fixed pose. `frames` is 1–128 (default 32) for transport convergence. Use `--radius 0..2` or repeat `--district CX CY CZ` for explicit coverage; `--position X Y Z --look-at X Y Z` uses metres; `--vertex` and `--cell` use lattice coordinates. `--mobile` selects reduced GI, `--source live` freezes current residency and `--replay` reads a saved pose and settings. The CLI writes a manifest, optional audit JSON and one UI-free PNG per mode into a **new or empty** directory. A failed run has no completed manifest.
 
-For batches use `--batch` with `{"schemaVersion":1,"scenarios":[{"name":"entry","seed":"sun-court"},{"name":"alternative","seed":"cistern"}]}`; scenario fields override shared flags. To survey actual pool, court and nave poses in two generated neighbourhoods (no test blueprints), run `node scripts/games/strata-courts/strata-courts-views.mjs sun-court cistern > <batch-file>` and pass that file to the CLI. For direct automation wait for `#game[data-state=ready]` and `window.strataCourtsDiagnostics`. Its `describe`, `prepare`, `capture({sceneId,mode})`, `inspect({sceneId})`, `inspectLive` and `close` operations do not change the player's camera. Call `close()` after the last readback.
+For batches use `--batch` with `{"schemaVersion":1,"scenarios":[{"name":"entry","seed":"sun-court"},{"name":"alternative","seed":"cistern"}]}`; scenario fields override shared flags. To survey the coffered entrance, daylight stair, undercroft, roofscape and wet courts in two generated neighbourhoods (no test blueprints), run `node scripts/games/strata-courts/strata-courts-views.mjs sun-court cistern > <batch-file>` and pass that file to the CLI. For direct automation wait for `#game[data-state=ready]` and `window.strataCourtsDiagnostics`. Its `describe`, `prepare`, `capture({sceneId,mode})`, `inspect({sceneId})`, `inspectLive` and `close` operations do not change the player's camera. Call `close()` after the last readback.
 
 ## Cursor-safe QA / 防抢鼠标
 
@@ -52,9 +54,15 @@ For batches use `--batch` with `{"schemaVersion":1,"scenarios":[{"name":"entry",
 
 ## Measured performance
 
-Chrome used a 1920×1080 viewport at DPR 1 on the RTX 3050 Ti Laptop. The `sun-court` run crossed a page boundary over 23.62 m. The last 120 running frames averaged 60.04 submissions/s. The next 120 turning frames averaged 60.03/s. Their p95 submission intervals were 17.10 and 17.00 ms. Both phases used 1056×594 internal resolution.
+Real browser run, 1920×1080 viewport, DPR 1, RTX 3050 Ti Laptop (driver reports **8192 MiB**). The canvas shares the viewport with the site header. During the measured 120-frame running and turning windows the renderer used 1056×553 pixels. These are canvas **submission** rates, not native-1080p GPU times or proof about every presented frame.
 
-At a pinned 1920×1080 with half-resolution GI, the native benchmark recorded 51.31 ms GPU median and 52.43 ms p95 over 24 frames. Direct lighting and water transport were the largest cost. A separate Dawn test streamed 1,536 real pages over 8.19 km with 187,432,940 bytes of explicitly allocated buffers and textures throughout. Driver memory, the 4 GB hardware configuration and extended live-play pacing still require separate measurements. Cold browser shader compilation can take several seconds.
+| Arrival seed | Running / turning submissions/s | p95 interval, running / turning |
+| --- | --- | --- |
+| `sun-court` (19.55 m of sideways travel across a page seam) | 60.04 / 60.03 | 17.3 / 17.3 ms |
+| `cistern` | 60.03 / 60.02 | 17.2 / 17.3 ms |
+| `terrace` | 60.04 / 60.04 | 17.0 / 17.1 ms |
+
+At a pinned 1920×1080 with half-resolution GI, the `sun-court` benchmark measured 21.30 ms median and 22.74 ms p95 GPU time over 24 frames. This does **not** sustain native-resolution 60 FPS. A Dawn test streamed 1,536 real pages over 8.19 km with 187,432,940 bytes of explicit buffers and textures. Driver residency, long-duration presentation pacing and the 4 GB hardware configuration still require independent measurement. Cold browser shader compilation can take several seconds.
 
 ```sh
 python -B scripts/games/strata-courts/strata-courts-live-profile.py <url> --run --seed sun-court

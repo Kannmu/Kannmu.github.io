@@ -67,7 +67,13 @@ export class NativeStream {
       if (distance > radius*WIDTH) continue;
       const lead=Math.hypot(u-vx*1.8-viewDir[0]*WIDTH/2,v-vy*1.8-viewDir[1]*WIDTH/2,w-vz*1.8-viewDir[2]*WIDTH/2);
       const eyeDistance=Math.hypot(gap(u),gap(v+y-eyeY),gap(w));
-      jobs.push({cx:ix,cy:iy,cz:iz,key:coord(ix,iz,iy),distance,eyeDistance,score:distance+.32*lead});
+      // Ground plans and their crypts occupy two vertical bands. Keep
+      // the immediate 3-D neighbourhood for physics and solar transport;
+      // spend the remaining slots on horizontal sightlines before empty sky.
+      const emptyBand=iy!==0&&iy!==-1;
+      const skyCost=emptyBand?Math.max(0,Math.min(70,2*(distance-16))):0;
+      const axial=extended&&!emptyBand?Math.max(0,viewDir[0]*u+viewDir[2]*w):0;
+      jobs.push({cx:ix,cy:iy,cz:iz,key:coord(ix,iz,iy),distance,eyeDistance,score:distance+.32*lead+skyCost-.31*axial});
     }
     jobs.sort((a,b)=>a.score-b.score);
     const resident=jobs.slice(0,near);

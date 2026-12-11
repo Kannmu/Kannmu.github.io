@@ -46,7 +46,10 @@ fn treadD(y:f32,z:f32,base:f32)->f32{
 fn density(s:Shape,q:vec3f,weld:vec3<bool>)->f32{
   let h=s.h.xyz;let b=select(abs(q)-h,vec3f(-INF),weld);let outer=sdBox(b);let p=s.c.xyz+q;let arg=s.h.w;let k=u32(s.c.w);
   if(k==0u||k==9u){let d=select(vec3f(-INF),b,realFaces(s,q));return max(outer,(max(d.x+d.y,max(d.y+d.z,d.x+d.z))+BEVEL)*.707106781);}
-  if(k==7u&&arg>0.){return max(outer,length(q.xz)-arg);}if(k==8u||k==7u){return outer;}if(k==21u){let s=h.x/(2.*h.y);let radial=length(q.xz);let d=length(vec2f(radial,(q.y+h.y)*s));return max(outer,max(max(d-h.x,h.x-.52-d)/s,arg-radial));}
+  if(k==7u&&arg>0.){return max(outer,length(q.xz)-arg);}if(k==8u||k==7u){return outer;}if(k==22u||k==23u){let u=select(q.x,q.z,k==23u);return max(outer,max(arg-length(vec2f(u,max(0.,q.y-h.y+.16+arg))),.56*arg-abs(u)));}
+  if(k==24u||k==25u){let u=select(q.x,q.z,k==25u);let d=length(vec2f(u,q.y+h.y));
+    return max(outer,max(max(d-select(h.x,h.z,k==25u),abs(arg)-d),select(-INF,-.46*arg-abs(u),arg<0.)));}
+  if(k==21u){let s=h.x/(2.*h.y);let radial=length(q.xz);let d=length(vec2f(radial,(q.y+h.y)*s));return max(outer,max(max(d-h.x,h.x-.52-d)/s,arg-radial));}
   if(k==19u||k==20u){let r=length(q.xz);return max(outer,max(arg-r,select(-INF,r-h.x,k==19u)));}if(k==17u){return max(p.y,max(b.x,b.z));}
   if(k==3u){let r=length(q.xz);let ends=u32(arg);var d=sdSection(vec2f(r-.42,b.y));
     if((ends&1u)!=0u){d=min(d,sdBox(vec3f(b.x,max(b.y,q.y+h.y-.24),b.z)));}
@@ -100,6 +103,13 @@ fn section(s:Shape,q:vec3f,v:vec3f,span:vec2f)->f32{
   }
   if(k==7u&&arg>0.){return earliest(intersectSpan(span,diskInterval(q.xz,v.xz,arg)));}
   if(k==7u||k==8u||k==17u){return span.x;}
+  if(k==22u||k==23u){let u=select(q.x,q.z,k==23u);let du=select(v.x,v.z,k==23u);
+    let vault=archSpan(vec2f(u,q.y-h.y+.16+arg),vec2f(du,v.y),arg,true);let slot=sliceSpan(u,du,.56*arg);
+    let t=leaveHole(leaveHole(leaveHole(span.x,vault),slot),vault);return select(INF,t,t<=span.y);}
+  if(k==24u||k==25u){let zx=k==25u;let u=select(q.x,q.z,zx);let du=select(v.x,v.z,zx);
+    let p0=vec2f(u,q.y+h.y);let v0=vec2f(du,v.y);let ab=intersectSpan(span,diskInterval(p0,v0,select(h.x,h.z,zx)));
+    let hole=diskInterval(p0,v0,abs(arg));var t=leaveHole(ab.x,hole);
+    if(arg<0.){t=leaveHole(leaveHole(t,sliceSpan(u,du,-.46*arg)),hole);}return select(INF,t,t<=ab.y);}
   if(k==21u){let scale=h.x/(2.*h.y);let p0=vec3f(q.x,(q.y+h.y)*scale,q.z);let v0=vec3f(v.x,v.y*scale,v.z);
     let ab=intersectSpan(span,sphereInterval(p0,v0,h.x));let hole=sphereInterval(p0,v0,h.x-.52);
     let t=leaveHole(leaveHole(leaveHole(ab.x,hole),diskInterval(q.xz,v.xz,arg)),hole);return select(INF,t,t<=ab.y);}

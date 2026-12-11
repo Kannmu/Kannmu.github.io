@@ -7,7 +7,7 @@ export const resolutionScale=(cap,tier)=>cap*tiers[Math.min(tier,tiers.length-1)
 export const renderBudget=(tier,coarse,moving=false)=>({halfGI:coarse||tier>0,pixelTier:Math.max(0,tier-Number(!coarse)),
   giRays:!coarse&&!moving&&tier<=1?2:1,atrousSteps:!coarse&&!moving&&tier<=1?4:3,cacheLimit:coarse?1024:4096});
 function cameraFrame({position,chunk,yaw,pitch},w,h,far,time,ripples,mobile,inspect){
-  const a=w/h,ty=Math.max(Math.tan(53*Math.PI/360),Math.min(Math.tan(82*Math.PI/360),.76/a));
+  const a=w/h,ty=Math.max(Math.tan(64*Math.PI/360),Math.min(Math.tan(82*Math.PI/360),.76/a));
   const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
   return {eye:position.map((v,k)=>v-32*chunk[k]),chunk,right:[cy,0,-sy],up:[sy*sp,cp,cy*sp],front:[-sy*cp,sp,-cy*cp],tx:ty*a,ty,far,time,ripples,mobile,inspect};
 }

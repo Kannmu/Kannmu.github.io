@@ -163,13 +163,13 @@ fn skyOpenness(rd:vec3f,end:f32)->f32{
 @compute @workgroup_size(8,8) fn composeHDR(@builtin(global_invocation_id) id:vec3u){
   if(any(id.xy>=cam.size.xy)){return;}let p=vec2i(id.xy);let s=textureLoad(fieldTex,p,0);let direct=textureLoad(directTex,p,0);let d=depthAt(p);let rd=frameRay(p);
   var l=s.x+s.y+direct.y;
-  if(d<0.||d>40.||d>.8*min(cam.options.z,cam.eye.w)){
-    var end=cam.eye.w;if(d<0.){end=geomAt(p).w;}else{end=knownRange(cam.eye.xyz,rd,cam.eye.w,cam.options.z);}
-    // Scattering inherits measured diffuse irradiance, not a constant ambient floor.
-    let local=select(meterState[1],s.y,d>=0.);let air=mix(.22*local,sky(rd),skyOpenness(rd,end));
-    if(d>=0.){let fog=exp(-.009*max(d-40.,0.));let edge=1.-smoothstep(.80,1.,d/max(.01,end));l=mix(air,l,fog*edge);}else{l=air;}
+  // A certified stone hit remains stone at every distance. Never dissolve
+  // distant silhouettes into the sky because an unrelated page is absent.
+  if(d<0.){
+    let end=geomAt(p).w;l=mix(.18*meterState[1],sky(rd),skyOpenness(rd,end));
+  }else if(geomAt(p).z!=7.){
+    l*=.978+.068*stoneGrain(cam.eye.xyz+rd*d,-rd,unOct(geomAt(p).xy)).x;
   }
-  if(d>=0.&&geomAt(p).z!=7.){l*=.97+.056*stoneGrain(cam.eye.xyz+rd*d,-rd,unOct(geomAt(p).xy)).x;}
   textureStore(scalarOut,p,vec4f(max(l,0.)));
 }
 override FIRST_BLOOM:bool=false;
@@ -182,7 +182,7 @@ var<workgroup> logL:array<vec2f,256>;
 @compute @workgroup_size(16,16) fn exposure(@builtin(local_invocation_id) id:vec3u,@builtin(local_invocation_index) i:u32){
   let p=min((id.xy*2u+1u)*cam.size.xy/32u,cam.size.xy-1u);logL[i]=vec2f(log(max(.0001,textureLoad(imageTex,p,0).x)),textureLoad(fieldTex,p,0).y);workgroupBarrier();
   for(var stride=128u;stride>0u;stride/=2u){if(i<stride){logL[i]+=logL[i+stride];}workgroupBarrier();}
-  if(i==0u){meterState[1]=logL[0].y/256.;let desired=clamp(.18/exp(logL[0].x/256.),.35,2.2);let prior=meterState[0];meterState[0]=select(desired,mix(prior,desired,1.-exp(-prev.params.z/.6)),prior>0.);}
+  if(i==0u){meterState[1]=logL[0].y/256.;let desired=clamp(.42/exp(logL[0].x/256.),.54,1.08);let prior=meterState[0];meterState[0]=select(desired,mix(prior,desired,1.-exp(-prev.params.z/.6)),prior>0.);}
 }
 fn cubicWeight(x:f32)->f32{let a=abs(x);if(a<1.){return (1.5*a-2.5)*a*a+1.;}return ((-.5*a+2.5)*a-4.)*a+2.;}
 @compute @workgroup_size(8,8) fn taa(@builtin(global_invocation_id) id:vec3u){
@@ -199,20 +199,20 @@ fn bilinear(t:texture_2d<f32>,uv:vec2f)->f32{
   let dims=vec2i(textureDimensions(t));let q=uv*vec2f(dims)-.5;let at=vec2i(floor(q));let f=fract(q);var sum=0.;
   for(var j=0;j<4;j++){let o=vec2i(j&1,j>>1);let w=select(1.-f,f,o==vec2i(1));sum+=w.x*w.y*textureLoad(t,clamp(at+o,vec2i(0),dims-1),0).x;}return sum;
 }
-fn agx(l:f32)->f32{
-  // AgX neutral-axis transform: scene-linear to log2 exposure, contrast curve and display linear.
-  let x=clamp((log2(max(l,1e-8))+12.47393)/16.5,0.,1.);let x2=x*x;let x4=x2*x2;
-  let curve=clamp(15.5*x4*x2-40.14*x4*x+31.96*x4-6.868*x2*x+.4298*x2+.1191*x-.00232,0.,1.);
-  let v=pow(curve,2.2);return select(1.055*pow(v,1./2.4)-.055,12.92*v,v<=.0031308);
+// Neutral photographic shoulder with a finite sunlit white point. Meter
+// white limestone as a light subject rather than exposing it as grey card.
+fn displayTone(l:f32)->f32{
+  let v=min(1.,l*(1.+l/16.)/(1.+l));
+  return select(1.055*pow(v,1./2.4)-.055,12.92*v,v<=.0031308);
 }
 @compute @workgroup_size(8,8) fn resolve(@builtin(global_invocation_id) id:vec3u){
   if(any(id.xy>=cam.size.xy)){return;}let uv=(vec2f(id.xy)+.5)/vec2f(cam.size.xy);
-  let bloom=(bilinear(bloom1,uv)+bilinear(bloom2,uv)+bilinear(bloom3,uv))/3.;let l=textureLoad(imageTex,id.xy,0).x+.12*bloom;
-  var color=vec3f(agx(l*meterState[0]));
+  let bloom=(bilinear(bloom1,uv)+bilinear(bloom2,uv)+bilinear(bloom3,uv))/3.;let l=textureLoad(imageTex,id.xy,0).x+.038*bloom;
+  var color=vec3f(displayTone(l*meterState[0]));
   if(geomAt(vec2i(id.xy)).z==7.){
     let wet=textureLoad(directTex,vec2i(id.xy),0);let through=max(0.,l-wet.y);
     let rgb=wet.y+through*exp(-min(4.,wet.w)*vec3f(.17,.070,.045));
-    color=vec3f(agx(rgb.r*meterState[0]),agx(rgb.g*meterState[0]),agx(rgb.b*meterState[0]));
+    color=vec3f(displayTone(rgb.r*meterState[0]),displayTone(rgb.g*meterState[0]),displayTone(rgb.b*meterState[0]));
   }
   textureStore(screen,id.xy,vec4f(color,1.));
 }

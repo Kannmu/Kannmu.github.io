@@ -111,7 +111,7 @@ test('GPU: measured surface transport, four-way cache, and independently gated w
   const adapter=await gpu.requestAdapter({powerPreference:'high-performance'});assert.ok(adapter,'Dawn adapter');
   const device=await adapter.requestDevice(),errors=[];t.after(()=>device.destroy());
   device.addEventListener('uncapturederror',e=>errors.push(e.error.message));
-  const source=(await Promise.all(['scene','light'].map(n=>readFile(new URL(`sdf-${n}.wgsl`,base),'utf8')))).join('\n');
+  const source=(await Promise.all(['scene','light','frame'].map(n=>readFile(new URL(`sdf-${n}.wgsl`,base),'utf8')))).join('\n');
   const module=device.createShaderModule({code:`const WATER_LEVEL=${KIT_WATER};\n`+source+fixtures});
   const messages=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error');
   assert.deepEqual(messages.map(m=>`${m.lineNum}:${m.linePos} ${m.message}`),[]);
@@ -123,6 +123,12 @@ test('GPU: measured surface transport, four-way cache, and independently gated w
   const atlas=buf(6,2**18*16,S,'four-way surface cache');buf(7,128*64,S,'active list');
   const election=buf(8,65536*4,S,'set election');const blue=buf(10,256,S,'rank permutation');
   q.writeBuffer(blue,0,Uint8Array.from({length:256},(_,i)=>(i*103+17)&255));
+  // Cold history binds the production reprojection inputs but contributes
+  // no radiance to these isolated reflection/refraction measurements.
+  buf(23,128,B.UNIFORM,'invalid previous pose');
+  for(const [k,format] of [[21,'r32float'],[22,'rgba16float'],[27,'r32float']]){
+    res[k]=device.createTexture({size:[1,1],format,usage:T.TEXTURE_BINDING}).createView();
+  }
   const out=buf(40,64,B.STORAGE|B.COPY_SRC,'measurement');
   const staging=device.createBuffer({size:64,usage:B.MAP_READ|B.COPY_DST});
   const volume=(k,n,format)=>{const v=device.createTexture({size:[n,n,n],dimension:'3d',format,usage:T.TEXTURE_BINDING|T.COPY_DST});res[k]=v.createView();return v;};
@@ -149,9 +155,9 @@ test('GPU: measured surface transport, four-way cache, and independently gated w
     q.writeTexture({texture:tags},new Int32Array([0,0,0,256|1|(+wet<<9)|(+wet<<17)]),{},[1,1,1]);
   }
   const shared=[0,1,2,4,5],layouts={sampleTileRanks:[0,10,40],illumination:[...shared,6,10,40],secondary:[...shared,6,40],
-    stageFixture:[0,7,8],stageRace:[0,7,8],raceCount:[0,6,7,40],seedSecondary:[...shared,6],opticalLegs:[...shared,6,10,40],
+    stageFixture:[0,7,8],stageRace:[0,7,8],raceCount:[0,6,7,40],seedSecondary:[...shared,6],opticalLegs:[...shared,6,10,21,22,23,27,40],
     updateRadianceCache:[...shared,6,7,8,10],cachePublish:[0,6,7],cacheInfo:[0,6,7,40],lookupAtEye:[0,6,40],lru:[0,6,40],
-    reflectedFootprint:[0,6,40],waterMeasurement:[...shared,6,10,40]};
+    reflectedFootprint:[0,6,40],waterMeasurement:[...shared,6,10,21,22,23,27,40]};
   const pipes={};await Promise.all(Object.entries(layouts).map(async([name,binds])=>{
     const p=await device.createComputePipelineAsync({layout:'auto',compute:{entryPoint:name,module}});
     pipes[name]=[p,device.createBindGroup({layout:p.getBindGroupLayout(0),entries:binds.map(binding=>({binding,resource:res[binding]}))})];
@@ -177,7 +183,7 @@ test('GPU: measured surface transport, four-way cache, and independently gated w
   assert.ok(bounce[0]>.4&&bounce[1]===1&&bounce[2]>3.3&&bounce[3]===0,`real lit secondary surface ${bounce}`);
   assert.deepEqual(blocked.slice(0,2),[0,1],'an occluder on only the secondary solar segment removes the return');
   {const enc=device.createCommandEncoder();dispatch(enc,'seedSecondary');q.submit([enc.finish()]);}
-  const fed=await measure('secondary');close(fed[0],.82*2.,1e-5,'secondary hit scatters previous certified surface irradiance');
+  const fed=await measure('secondary');close(fed[0],.79*2.,1e-5,'secondary hit scatters previous certified surface irradiance');
   report(t,'open / penumbra / sealed / one-bounce / secondary shadow / irradiance feedback',[open,partial,dark,bounce,blocked,fed]);
 
   halo(false);scene();pose();update(true);const provisional=await measure('illumination',8),uncertain=await measure('cacheInfo');
@@ -215,7 +221,7 @@ test('GPU: measured surface transport, four-way cache, and independently gated w
   assert.ok(wet[0]>0&&wet[1]>0,`both light paths ${wet}`);assert.deepEqual(wet.slice(2,8),[0,0,0,0,0,0]);close(Math.hypot(...wet.slice(8,11)),1,1e-5,"unit wave normal");
   close(wet[11],.0204,1e-5,'normal-incidence Fresnel');assert.ok(wet[14]>.5&&wet[12]>0);
   scene(water(.28),true);const deep=await measure('waterMeasurement',16);
-  close(deep[12]/wet[12],Math.exp(-2.2*(deep[15]-wet[15])),.003,'depth-dependent Beer attenuation of real bed');
+  close(deep[12]/wet[12],Math.exp(-.92*(deep[15]-wet[15])),.003,'depth-dependent Beer attenuation of real bed');
   scene([...water(),box(0,W+1.6,0,1.05,W+1.65,4)],true);const skylit=await measure('waterMeasurement',2);
   assert.equal(skylit[0],0,'small roof blocks oblique sun');assert.ok(skylit[1]>0,'open overhead oculus still drives reflected diffuse sky');
   scene([...water(),box(0,W+1.6,0,4,W+1.65,4)],true);assert.deepEqual(await measure('waterMeasurement',2),[0,0],'covered water cannot paint caustics');

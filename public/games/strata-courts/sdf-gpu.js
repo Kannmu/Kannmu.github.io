@@ -7,7 +7,7 @@ const mod=(v,n)=>(v%n+n)%n,groups=n=>Math.ceil(n/8);
 const scene=[0,1,2,4,5],cachePasses=['cacheSelect','updateRadianceCache','cachePublish'];
 const bindings={
   primary:[...scene,11,12],cacheSelect:[0,7,8,10,13,14],updateRadianceCache:[...scene,6,7,8,10],cachePublish:[0,6,7],
-  traceLighting:[...scene,6,10,13,14,17],traceGI:[...scene,6,10,13,14,17],svgfTemporal:[0,13,14,15,16,17,21,22,23,24],
+  traceLighting:[...scene,6,10,13,14,17,21,22,23,27],traceGI:[...scene,6,10,13,14,17],svgfTemporal:[0,13,14,15,16,17,21,22,23,24],
   svgfAtrous:[0,13,14,17,24],composeHDR:[...scene,13,14,15,19,24,25],bloomDown:[25,26],exposure:[0,19,23,24,26],
   taa:[0,13,14,21,22,23,25,26,27],resolve:[0,14,15,18,19,26,28,29,30],
   inspect:[...scene,18],inspectDetail:[...scene,18],inspectScreen:[0,6,13,14,16,18,24],centerProbe:[...scene,20]

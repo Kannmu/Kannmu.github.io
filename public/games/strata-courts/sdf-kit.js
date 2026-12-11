@@ -169,6 +169,10 @@ export function primitiveDistance(op,x,y,z,word=0,spine=0,rows=primitives){
   const i=op*8,p=rows,c=[p[i],p[i+1],p[i+2]],h=[p[i+4],p[i+5],p[i+6]],q=[x-c[0],y-c[1],z-c[2]],k=p[i+3],r=p[i+7];
   const [X,Y,Z]=k>=32?chordLocal(q,k):q,[a,b,e]=h,lo=Y-spine,hi=Y+spine,outer=sdBox(Math.abs(X)-a,Math.abs(Y)-b-spine,Math.abs(Z)-e);
   if(k===8)return outer;
+  if(k===22||k===23){const u=k===22?X:Z;
+    return Math.max(outer,openRadius(u,hi-b+.16+r,r),.56*r-Math.abs(u));}
+  if(k===24||k===25){const u=k===24?X:Z,R=k===24?a:e;
+    return Math.max(outer,Math.hypot(u,Math.max(0,lo+b))-R,Math.abs(r)-Math.hypot(u,hi+b),r<0?-.46*r-Math.abs(u):-Infinity);}
   if(k===21){const radial=Math.hypot(X,Z),s=a/(2*b);
     return Math.max(outer,(Math.hypot(radial,Math.max(0,lo+b)*s)-a)/s,(a-.52-Math.hypot(radial,(hi+b)*s))/s,r-radial);}
   if(k===19||k===20){const radial=Math.hypot(X,Z);return Math.max(outer,r-radial,k===19?radial-a:-Infinity);}
