@@ -1855,6 +1855,7 @@
     "no_ads": true,
     "layout": "standalone-tool",
     "tool_native": true,
+    "tool_compact": true,
     "tool_id": "kannmu-stash",
     "lang": "en",
     "title": "Kannmu Stash",
@@ -1864,7 +1865,8 @@
     "tool_offline": true,
     "tool_entry": "/tools/kannmu-stash/app/app.js",
     "tool_manifest": "/tools/kannmu-stash/manifest.webmanifest",
-    "tool_css": "/tools/kannmu-stash/app/style.css"
+    "tool_css": "/tools/kannmu-stash/app/style.css",
+    "tool_runtime_data": "stash_runtime"
   },
   "/tools/kannmu-stash/sw.js": {
     "no_ads": true,
@@ -1881,6 +1883,7 @@
     "no_ads": true,
     "layout": "standalone-tool",
     "tool_native": true,
+    "tool_compact": true,
     "tool_id": "kannmu-stash",
     "lang": "zh-CN",
     "title": "暂存台",
@@ -1890,7 +1893,8 @@
     "tool_offline": true,
     "tool_entry": "/tools/kannmu-stash/app/app.js",
     "tool_manifest": "/tools/kannmu-stash/manifest.zh.webmanifest",
-    "tool_css": "/tools/kannmu-stash/app/style.css"
+    "tool_css": "/tools/kannmu-stash/app/style.css",
+    "tool_runtime_data": "stash_runtime"
   },
   "/tools/kannmu-vector/": {
     "image": {

@@ -3,6 +3,7 @@
 
 import argparse
 import hashlib
+import json
 import re
 from pathlib import Path
 
@@ -17,6 +18,8 @@ CSV_EXPORT = 'js/csv-export.mjs'
 TOOL_CSV_EXPORT = 'tools/shared/csv-export.mjs'
 FETCH_JSON = 'js/fetch-json.mjs'
 CIVIL_DATE = 'tools/shared/civil-date.mjs'
+STASH_MANIFEST = '../src/data/site/stash_runtime.json'
+STASH = json.loads((DOCS / STASH_MANIFEST).read_text(encoding='utf-8'))
 ASSETS = {
     'about_page_css': 'css/about-page.css',
     'site_css': 'css/site.css',
@@ -43,6 +46,8 @@ ASSETS = {
     'tool_css': 'tools/shared/tool.css',
     'tool_header_css': 'tools/shared/tool-header.css',
     'tool_boot_js': 'tools/shared/boot.js',
+    'stash_runtime': (STASH_MANIFEST, '../src/render/pages/tools/kannmu-stash/sw.js',
+                      *(p.lstrip('/') for p in STASH['modules'] + STASH['styles'] + [STASH['icons']])),
     'game_app_boot_js': ('games/shared/game-app-boot.mjs', 'games/shared/game-runtime.mjs',
                          'games/shared/game-storage.mjs', 'js/browser-utils.mjs', 'js/copy-feedback.mjs'),
     'game_icons': 'games/shared/game-icons.svg',

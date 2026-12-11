@@ -23,20 +23,25 @@ const versions = site.asset_versions;
 const versioned = (path, version) => version ? `${path}?v=${version}` : path;
 const tool = [...site.data.tools.tools,...(site.data.tools.unlisted ?? [])].find(t => t.id === page.tool_id);
 const alternates = locales ? Object.entries(locales).map(([code,entry]) => [code,base+entry.path]) : [['en',base],['zh-CN',base+'zh/']];
-const context = { page: page, site: site, tool_meta: tool, tool_base: base };
+const runtime = site.data[page.tool_runtime_data];
+const runtimeVersion = versions[page.tool_runtime_data];
+const modulePaths = runtime?.modules ?? page.tool_versioned_imports;
+const moduleVersion = runtimeVersion ?? versions[page.tool_js_version];
+const entry = versioned(page.tool_entry, runtimeVersion);
+const context = { page: page, site: site, tool_meta: tool, tool_base: base, tool_icons: versioned(runtime?.icons ?? site.tool_icon_path, runtimeVersion) };
 ---
 <!doctype html>
 <html lang={lang} dir={locale?.direction}>
 <head>
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  {page.tool_versioned_imports && <Fragment set:html={importMap(context,{files:page.tool_versioned_imports,fingerprint:versions[page.tool_js_version]})} />}
+  {modulePaths && <Fragment set:html={importMap(context,{files:modulePaths,fingerprint:moduleVersion})} />}
   <Fragment set:html={assets(context,{shared_chrome:true})} /><Fragment set:html={meta(context)} />
   {alternates.map(([code,url]) => <link rel="alternate" hreflang={code} href={new URL(url,Astro.site)} />)}
   <link rel="alternate" hreflang="x-default" href={new URL(base,Astro.site)} />
   <Fragment set:html={resources(context)} /><Fragment set:html={icons(context)} />
   {page.tool_offline && <>
     <meta name="theme-color" content="#424840" /><link rel="apple-touch-icon" href={base+'app/assets/install-192.png'} />
-    <link rel="modulepreload" href={page.tool_entry} />
+    <link rel="modulepreload" href={entry} />
     <script is:inline define:vars={{workerUrl:base+'sw.js'}}>
       window.addEventListener('load', async () => {
         const note=document.querySelector('[data-offline-ready]');
@@ -53,7 +58,8 @@ const context = { page: page, site: site, tool_meta: tool, tool_base: base };
   {page.tool_manifest && <link rel="manifest" href={page.tool_manifest} />}
   <link rel="stylesheet" href={versioned('/tools/shared/tool.css',versions.tool_css)} />
   {(page.tool_shared_styles ?? []).map(href => <link rel="stylesheet" {href} />)}
-  {page.tool_css && <link rel="stylesheet" href={versioned(page.tool_css,versions[page.tool_css_version])} />}
+  {(runtime?.styles ?? []).map(path => <link rel="stylesheet" href={versioned(path,runtimeVersion)} />)}
+  {page.tool_css && !runtime?.styles && <link rel="stylesheet" href={versioned(page.tool_css,versions[page.tool_css_version])} />}
   {(tool?.guide || site.data.tool_guides[page.tool_id]) && <Fragment set:html={guideAssets(context)} />}
   <link rel="stylesheet" href={versioned('/css/readability.css',versions.readability_css)} />
   <Fragment set:html={palette(context)} /><Fragment set:html={ads(context)} />

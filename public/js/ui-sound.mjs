@@ -3,49 +3,82 @@ import { PRESETS, synthesize } from './tactile-voices.mjs';
 const key = 'kannmu-ui-sound-muted';
 const buffers = new Map();
 const active = new Set();
-let context;
-function audio() {
-  if (!context) { const Audio = window.AudioContext || window.webkitAudioContext; if (!Audio) return null; context = new Audio({ latencyHint: 'interactive' }); }
-  return context;
-}
-function bufferFor(material) {
-  if (buffers.has(material)) return buffers.get(material);
-  const target = audio(); if (!target) return null;
-  const preset = PRESETS[material];
-  const buffer = synthesize(target, preset, 0x7f4a7c15 ^ (Object.keys(PRESETS).indexOf(material) + 1), 1, 1);
-  buffers.set(material, buffer); return buffer;
-}
-export function warmUISound(kind = 'button') {
-  if (soundMuted()) return;
-  try { bufferFor(materials[kind] ?? 'silicone'); } catch { /* Buffer warming is opportunistic. */ }
-}
 const materials = {
   button: 'silicone', navigate: 'wood', open: 'ceramic', close: 'silicone-release',
-  toggle: 'switch', off: 'switch-release', step: 'stone', favorite: 'glass',
-  copy: 'ceramic', paste: 'wood', delete: 'stone', download: 'metal', select: 'spring',
+  toggle: 'switch', off: 'switch-release', step: 'stone', favorite: 'glass', unfavorite: 'spring',
+  copy: 'ceramic', paste: 'silicone-release', delete: 'wood', restore: 'spring', duplicate: 'silicone',
+  download: 'metal', select: 'spring',
 };
+let context, activated = false, resuming, sequence = 0;
+
+function audio() {
+  if (!activated && !navigator.userActivation?.hasBeenActive) return null;
+  if (!context) {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return null;
+    context = new Audio({ latencyHint: 'interactive' });
+  }
+  return context;
+}
+
+function ready(target) {
+  if (target.state === 'running') return Promise.resolve();
+  return resuming ??= target.resume().finally(() => { resuming = undefined; });
+}
+
+function bufferFor(target, material) {
+  if (buffers.has(material)) return buffers.get(material);
+  const buffer = synthesize(target, PRESETS[material], 0x7f4a7c15 ^ (Object.keys(PRESETS).indexOf(material) + 1), 1, 1);
+  buffers.set(material, buffer);
+  return buffer;
+}
+
 export function soundMuted() {
   const button = document.querySelector('[data-site-sound]:not([hidden])');
   if (button) return button.getAttribute('aria-pressed') === 'false';
   try { return localStorage.getItem(key) === 'true'; } catch { return false; }
 }
+
+// Prime playback within a real gesture, so async clipboard/IndexedDB success
+// can play even after transient activation has ended. Never unlock on hover.
+function unlock(event) {
+  if (!event.isTrusted || event.key === 'Escape' || soundMuted()) return;
+  activated = true;
+  try {
+    const target = audio();
+    if (target) void ready(target).catch(() => {});
+  } catch { /* Audio is optional. */ }
+}
+for (const type of ['pointerup', 'keydown', 'click']) window.addEventListener(type, unlock, { capture: true, passive: true });
+
+export function warmUISound(kind = 'button') {
+  if (soundMuted() || context?.state !== 'running') return;
+  try { bufferFor(context, materials[kind] ?? 'silicone'); } catch { /* Opportunistic. */ }
+}
+
 window.addEventListener('uisoundchange', () => {
-  if (soundMuted()) for (const voice of active) voice.stop();
+  if (!soundMuted()) return;
+  sequence++;
+  for (const voice of active) try { voice.stop(); } catch { /* Already ended. */ }
 });
+
 export function playUISound(kind = 'copy') {
   if (soundMuted() || active.size >= 4) return;
   try {
     const target = audio();
     if (!target) return;
+    const stamp = ++sequence;
     const material = materials[kind] ?? 'silicone';
-    const preset = PRESETS[material], buffer = bufferFor(material);
-    if (!buffer) return;
-    if (target.state !== 'running') void target.resume().catch(() => {});
-    const voice = target.createBufferSource(), gain = target.createGain();
-    voice.buffer = buffer;
-    gain.gain.value = preset.gain * (kind === 'step' ? .0975 : .182);
-    voice.connect(gain).connect(target.destination);
-    voice.onended = () => { active.delete(voice); voice.disconnect(); gain.disconnect(); };
-    voice.start(); active.add(voice);
+    const play = () => {
+      if (stamp !== sequence || soundMuted() || active.size >= 4) return;
+      const voice = target.createBufferSource(), gain = target.createGain();
+      voice.buffer = bufferFor(target, material);
+      gain.gain.value = PRESETS[material].gain * (kind === 'step' ? .0975 : .16);
+      voice.connect(gain).connect(target.destination);
+      voice.onended = () => { active.delete(voice); voice.disconnect(); gain.disconnect(); };
+      voice.start(); active.add(voice);
+    };
+    if (target.state === 'running') play();
+    else void ready(target).then(play).catch(() => {});
   } catch { /* Unavailable audio must never interrupt the control. */ }
 }

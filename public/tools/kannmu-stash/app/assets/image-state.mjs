@@ -121,19 +121,20 @@ export function validateImageState(value, width, height) {
     const layer = descriptor.value;
     const base = ['id', 'type', 'x', 'y'];
     const style = ['color', 'weight'];
-    object(layer, [...base, 'width', 'height', 'x2', 'y2', 'text', ...style]);
+    object(layer, [...base, 'width', 'height', 'x2', 'y2', 'text', 'fontSize', ...style]);
     const { id, type } = layer;
     if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,36}$/.test(id) || ids.has(id)) fail('layer id');
     ids.add(id);
     oneOf(type, LAYERS, 'layer type');
     const next = { id, type };
     if (type === 'text' || type === 'arrow') {
-      object(layer, [...base, ...style, ...(type === 'text' ? ['text'] : ['x2', 'y2'])]);
+      object(layer, [...base, ...style, ...(type === 'text' ? ['text', 'fontSize'] : ['x2', 'y2'])]);
       next.x = int(layer.x, 0, width - 1, 'x');
       next.y = int(layer.y, 0, height - 1, 'y');
       if (type === 'text') {
-        if (typeof layer.text !== 'string' || !layer.text.trim() || layer.text.length > MAX_TEXT || /[\u0000-\u001f\u007f\u2028\u2029]/u.test(layer.text)) fail('text');
+        if (typeof layer.text !== 'string' || !layer.text.trim() || layer.text.length > MAX_TEXT || /[\u0000-\u0009\u000b-\u001f\u007f\u2028\u2029]/u.test(layer.text)) fail('text');
         next.text = layer.text;
+        if (layer.fontSize !== undefined) next.fontSize = int(layer.fontSize, 1, 512, 'font size');
       } else {
         next.x2 = int(layer.x2, 0, width - 1, 'arrow x');
         next.y2 = int(layer.y2, 0, height - 1, 'arrow y');

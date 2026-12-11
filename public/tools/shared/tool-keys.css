@@ -1,0 +1,31 @@
+/* Native controls shaped like the shared site dock. Uses site-palette tokens. */
+.kt-key, .kt-keybank { --kt-key-size: 42px; }
+.kt-key {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; gap: .48rem;
+  min-block-size: var(--kt-key-size); min-inline-size: var(--kt-key-size);
+  padding: .38rem .8rem; border: 1px solid transparent; border-radius: var(--key-radius);
+  background: var(--key-face); color: var(--text-primary); font: inherit; font-weight: 600;
+  cursor: pointer; line-height: 1.2; text-decoration: none;
+}
+.kt-key > svg { flex: none; inline-size: 19px; block-size: 19px; }
+.kt-key--icon { inline-size: var(--kt-key-size); padding: 0; }
+.kt-key:hover:not(:disabled) { background: var(--bg-subtle); color: var(--text-primary); }
+.kt-key:is([aria-pressed="true"], [aria-expanded="true"]) { background: var(--accent-soft); color: var(--accent-primary); }
+.kt-key--signal, .kt-key--signal:hover:not(:disabled) { background: var(--accent-primary); color: var(--bg-surface); }
+.kt-key--signal:hover:not(:disabled) { background: var(--accent-hover); }
+.kt-key:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+.kt-key:active:not(:disabled) { translate: 0 1px; }
+.kt-key:disabled { opacity: .43; cursor: default; }
+.kt-keybank {
+  display: inline-flex; align-items: center; gap: 2px; padding: 3px;
+  border: 1px solid var(--border-hairline); border-radius: calc(var(--key-radius) + 4px);
+  background: var(--key-face); box-shadow: var(--key-relief);
+}
+.kt-keybank > .kt-key { --kt-key-size: inherit; background: transparent; }
+.kt-keybank > .kt-key:is([aria-pressed="true"], [aria-expanded="true"]) { background: var(--accent-soft); }
+.kt-keybank > .kt-key--signal { background: var(--accent-primary); }
+.kt-key[data-copied] > svg:first-child, .kt-key:not([data-copied]) > .kt-key-copied { display: none; }
+@media (pointer: coarse) { .kt-key, .kt-keybank { --kt-key-size: 44px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .kt-key { transition: background-color .12s, color .12s, translate .10s; }
+}

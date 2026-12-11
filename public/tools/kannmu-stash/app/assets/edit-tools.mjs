@@ -23,7 +23,7 @@ function codeBody(value) {
 
 export function tablePayload(table, format) { return tableAs(format, table.rows, table.headers); }
 
-export function editorTools({ type, container, t, button, value, originalValue, currentTable, apply, copy, download, notice }) {
+export function editorTools({ type, container, t, button, icon, value, originalValue, currentTable, apply, copy, download, notice }) {
   const toolbar = make('div', 'stash-editor-tools');
   const panel = make('div', 'stash-tool-panel');
   container.append(toolbar, panel);
@@ -41,21 +41,51 @@ export function editorTools({ type, container, t, button, value, originalValue, 
   const transform = (en, zh, fn) => add(en, zh, () => apply(fn(value())));
 
   if (type === 'text') {
-    transform('Restore paragraphs', '还原自然段落', textTools.restorePdfLineBreaks);
-    transform('Join as one paragraph', '合并为单段', value => textTools.restorePdfLineBreaks(value, 'single'));
-    transform('Remove Markdown', '去 Markdown', textTools.markdownToPlain);
-    transform('Remove blank lines', '去空行', textTools.stripBlankLines);
-    transform('Trim lines', '去首尾空格', textTools.trimLines);
-    transform('Unique lines', '行去重', textTools.uniqueLines);
-    transform('Sort A–Z', '升序', textTools.sortLines);
-    transform('Sort Z–A', '降序', value => textTools.sortLines(value, true));
-    transform('Half-width punctuation', '半角标点', textTools.convertPunctuation);
-    transform('Full-width punctuation', '全角标点', value => textTools.convertPunctuation(value, false));
-    add('Clean and copy', '清洗并复制', event => {
-      const next = textTools.cleanText(value());
-      if (!readOnly) apply(next);
-      return copy(next, event.currentTarget);
-    }, false);
+    const groups = [
+      ['Layout', '排版还原', 'paragraph', [
+        ['Restore paragraphs', '还原自然段', textTools.restorePdfLineBreaks],
+        ['Join as one paragraph', '合成一段', raw => textTools.restorePdfLineBreaks(raw, 'single')],
+      ]],
+      ['Formatting', '格式清理', 'eraser', [
+        ['Remove Markdown', '去 Markdown', textTools.markdownToPlain],
+        ['Half-width punctuation', '半角标点', textTools.convertPunctuation],
+        ['Full-width punctuation', '全角标点', raw => textTools.convertPunctuation(raw, false)],
+      ]],
+      ['Lines', '行整理', 'list', [
+        ['Remove blank lines', '去空行', textTools.stripBlankLines],
+        ['Trim lines', '去首尾空格', textTools.trimLines],
+        ['Unique lines', '行去重', textTools.uniqueLines],
+        ['Sort A–Z', '升序', textTools.sortLines],
+        ['Sort Z–A', '降序', raw => textTools.sortLines(raw, true)],
+      ]],
+    ];
+    const bank = make('div', 'kt-keybank');
+    bank.setAttribute('role', 'group'); bank.setAttribute('aria-label', t('Tidy text', '整理文本'));
+    toolbar.append(bank);
+    let opened = -1;
+    const menus = groups.map(([en, zh, symbol, choices], index) => {
+      const menu = make('div', 'stash-editor-tools stash-clean-actions');
+      for (const [en, zh, fn] of choices) menu.append(button(t(en, zh), run(() => apply(fn(value())))));
+      panel.append(menu);
+      const key = button(t(en, zh), () => { opened = opened === index ? -1 : index; updatePanel(); }, { only: true, symbol });
+      bank.append(key);
+      return { menu, key };
+    });
+    const clean = button(t('Clean and copy', '清理并复制'), run(event => {
+      const control = event.currentTarget, next = textTools.cleanText(value());
+      apply(next);
+      return copy(next, control);
+    }), { only: true, symbol: 'sparkles', copied: true, name: 'clean-copy' });
+    clean.title = t('Clean and copy · trim line edges and remove blank lines', '清理并复制 · 去掉行首尾空格和空行');
+    bank.append(clean);
+    updatePanel = () => {
+      if (readOnly) opened = -1;
+      for (const [index, { key, menu }] of menus.entries()) {
+        key.setAttribute('aria-expanded', String(opened === index));
+        menu.hidden = opened !== index;
+      }
+      toolbar.hidden = readOnly;
+    };
   }
   if (type === 'code') {
     const json = spaces => value => {
@@ -179,35 +209,48 @@ export function editorTools({ type, container, t, button, value, originalValue, 
     }, false);
     const pair = make('div', 'stash-color-pair');
     const sample = label => {
-      const section = make('div');
       const swatch = make('span', 'stash-swatch');
-      const readout = make('output');
-      section.append(make('div', '', label), swatch, readout);
-      pair.append(section);
-      return color => { swatch.style.backgroundColor = color ? colorFormats(color).rgb : ''; readout.textContent = color ? colorFormats(color).hex : '—'; };
+      swatch.setAttribute('role', 'img'); pair.append(swatch);
+      return color => {
+        const formatted = color ? colorFormats(color) : null;
+        swatch.style.backgroundColor = formatted?.rgb ?? '';
+        const description = formatted ? `${label} · ${formatted.hex}` : label;
+        swatch.setAttribute('aria-label', description); swatch.title = description;
+      };
     };
     const source = sample(t('Original color', '原色')), current = sample(t('Current color', '当前颜色'));
-    const slider = (text, min, max) => {
-      const label = make('label', 'stash-slider', text);
-      const input = make('input'); input.type = 'range'; input.min = min; input.max = max; input.step = '1';
+    const slider = (text, symbol) => {
+      const label = make('label', 'stash-slider'); label.append(icon(symbol));
+      const input = Object.assign(make('input'), { type: 'range', min: 0, max: 100, step: 1 });
+      input.setAttribute('aria-label', text); input.title = text;
       label.append(input); panel.append(label);
       return input;
     };
     panel.append(pair);
-    const brightness = slider(t('Brightness', '亮度'), -100, 100);
-    const alpha = slider(t('Alpha', '透明度'), 0, 100);
+    const brightness = slider(t('Brightness', '亮度'), 'circle-minus');
+    const alpha = slider(t('Opacity', '不透明度'), 'circle');
+    const lightness = ({ r, g, b }) => (Math.max(r, g, b) + Math.min(r, g, b)) / 510;
     let base;
-    for (const slider of [brightness, alpha]) slider.addEventListener('input', () => {
-      if (!base) return;
-      const color = tuneColor(base, Number(brightness.value) / 100, Number(alpha.value) / 100);
-      apply(colorFormats(color).rgb, undefined, { keepPanel: true, group: 'color' });
-      current(color);
-    });
+    const updateReadout = () => { for (const input of [brightness, alpha]) input.setAttribute('aria-valuetext', `${input.value}%`); };
+    for (const slider of [brightness, alpha]) {
+      slider.addEventListener('input', () => {
+        if (!base) return;
+        const level = Number(brightness.value) / 100, start = lightness(base);
+        const shift = slider === alpha && Math.round(start * 100) === Number(brightness.value) ? 0 :
+          level < start ? (level - start) / start : (level - start) / (1 - start || 1);
+        const color = tuneColor(base, shift, Number(alpha.value) / 100);
+        apply(colorFormats(color).rgb, undefined, { keepPanel: true, group: 'color' });
+        current(color); updateReadout();
+      });
+      slider.addEventListener('change', () => { base = parseColor(value()); });
+    }
     updatePanel = () => {
       base = parseColor(value());
       source(parseColor(originalValue())); current(base);
-      brightness.value = '0'; alpha.value = String((base?.a ?? 1) * 100);
+      brightness.value = String(Math.round((base ? lightness(base) : 0) * 100));
+      alpha.value = String(Math.round((base?.a ?? 1) * 100));
       brightness.disabled = alpha.disabled = readOnly || !base;
+      updateReadout();
     };
   }
   return (original, keepPanel = false) => {

@@ -1,35 +1,45 @@
-import { bindFileDrop, bindFilePicker } from '../../../shared/file-intake.mjs';
+import { bindFilePicker } from '../../../shared/file-intake.mjs';
 import { capturedText, prepareCapture } from './capture.mjs';
-import { confirmAction, dialog, make, makeButton, optionMenu } from './dom.mjs';
+import { confirmAction, dialog, make, makeButton, optionMenu, markCopied } from './dom.mjs';
 import { downloadName, editableTarget, formatBytes, itemType, matchesTerms, originalIsText, searchIndex, searchTerms, sortItems, sourceText, types, undoMillis } from './model.mjs';
 import { openStash } from './store.mjs';
 import { timeline } from './timeline.mjs';
 import { createToast } from '../../../shared/toast.mjs';
-import { playUISound, setSoundMuted, soundMuted } from '/js/ui-sound.mjs';
+import { playUISound } from '/js/ui-sound.mjs';
+import { writeClipboardPNG } from '../../../shared/clipboard-image.mjs';
+import { renderSVGBlob } from '../../../shared/svg-render.mjs';
 
 const pageSize = 36;
 const day = 86_400_000;
+const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const deleteAction = 'undo-delete';
 const nativeZip = file => /\.zip$/i.test(file.name) || file.type === 'application/zip';
 
-export async function mount({ root, lang, report, downloadFile, storage, createCopyFeedback, icon }) {
+export async function mount({ root, lang, downloadFile, storage, createCopyFeedback, icon }) {
+  root.classList.add('stash-app');
   const t = (en, zh) => lang === 'zh-CN' ? zh ?? en : en;
+  const toast = root.parentElement.querySelector('[data-tool-toast]') ?? make('aside');
+  const toastHome = root;
+  toastHome.append(toast);
+  const toastUI = createToast(toast);
   let db;
   try { db = await openStash(); }
   catch {
-    report(t('The browser could not open local storage. Enable site storage and reload.', '无法打开本地存储。请启用站点存储后刷新。'), 'error');
+    toastUI.show(t('Local storage is unavailable.', '本地存储不可用。'), { tone: 'error', duration: 4500 });
     return;
   }
   void navigator.storage?.persist?.().catch(() => {});
   const items = new Map();
   for (const item of await db.all()) items.set(item.id, item);
 
-  root.classList.add('stash-app');
   let view = storage.get('view') === 'list' ? 'list' : 'grid';
   let sort = storage.get('sort') === 'recent' ? 'recent' : 'created';
   let filter = 'all', folded = Boolean(storage.get('folded')), batch = false, shown = pageSize, anchor = null;
   let pendingAction = Promise.resolve(), activeDetail = null, detailLoading = false, queryFrame = 0, restorePending = false;
   let displayed = [];
-  const checked = new Set(), undo = [];
+  const checked = new Set(), undo = new Map(), staleThumbs = new Set(), thumbFailures = new WeakSet();
+  let renewingThumbnails = false;
+  let undoVisible = false, undoDeadline = 0, undoTimer, toastModal;
   const updates = typeof BroadcastChannel === 'function' ? new BroadcastChannel('kannmu-stash:changes') : null;
   const button = makeButton(icon);
   const bar = make('div', 'stash-topbar');
@@ -37,39 +47,65 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
   const searchWrap = make('div', 'stash-search');
   const search = make('input');
   search.type = 'search'; search.autocomplete = 'off'; search.spellcheck = false; search.maxLength = 250;
-  search.placeholder = t('Search content, files and notes', '搜索内容、文件名、备注');
+  search.placeholder = t('Search', '搜索');
   search.setAttribute('aria-label', t('Search stash', '搜索暂存台'));
   search.setAttribute('aria-keyshortcuts', '/ Control+K Meta+K');
-  searchWrap.append(search);
+  const shortcut = make('kbd', '', '/'); shortcut.setAttribute('aria-hidden', 'true');
+  searchWrap.append(icon('search'), search, shortcut);
   const actions = make('div', 'stash-actions');
   const filters = make('div', 'stash-filters');
   filters.setAttribute('aria-label', t('Filter by type', '按类型筛选'));
-  const results = make('p', 'stash-result-summary');
+  const results = make('p', 'kt-visually-hidden stash-result-summary');
   results.setAttribute('role', 'status');
   const cards = make('div', 'stash-timeline');
   const fileInput = make('input'); fileInput.type = 'file'; fileInput.multiple = true; fileInput.hidden = true;
   const restoreInput = make('input'); restoreInput.type = 'file'; restoreInput.accept = '.zip,application/zip'; restoreInput.hidden = true;
   restoreInput.dataset.role = 'restore-file';
-  const hint = make('p', 'stash-drop-hint', t('Paste anywhere outside an editor, or drop files and text here.', '可在输入框外直接粘贴，也可把文件和选中的文字拖进来。'));
+  const dropZone = make('div', 'stash-drop-zone');
+  dropZone.hidden = true;
+  dropZone.setAttribute('aria-hidden', 'true');
+  const landing = make('div'); landing.append(icon('tray'), make('span', '', t('Drop to stash', '松开即可暂存')));
+  dropZone.append(landing);
   const batchbar = make('div', 'stash-batchbar');
-  const toast = make('aside', 'stash-toast'); toast.hidden = true;
-  toast.setAttribute('aria-label', t('Undo deletion', '撤销删除'));
-  toast.setAttribute('aria-live', 'polite');
-  const toastUI = createToast(toast);
-  report = (message, tone = 'neutral') => {
-    if (!message) { toastUI.clear(); return; }
-    const text = make('span', '', message);
-    text.dataset.tone = tone;
-    toastUI.show(text);
+  function placeToast() {
+    const modal = root.querySelector('.stash-dialog[open]');
+    if (!modal) { toastUI.moveTo(toastHome); return; }
+    if (toastModal === modal) return;
+    toastModal = modal;
+    toastUI.moveTo(modal);
+    modal.addEventListener('close', () => {
+      if (toastModal === modal) { toastModal = null; toastUI.moveTo(toastHome); }
+    }, { once: true });
+  }
+  const report = (message, tone = 'neutral') => {
+    if (!message) return;
+    if (undoVisible) {
+      undoDeadline = Date.now() + toastUI.remaining();
+      undoVisible = false;
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(expireUndo, Math.max(0, undoDeadline - Date.now()));
+    }
+    placeToast();
+    toastUI.show(message, { tone, onExpire: () => { if (undo.size) paintUndo(undoDeadline - Date.now()); } });
   };
-  const makeCopy = status => {
+  const makeCopy = () => {
+    const status = make('span', 'kt-visually-hidden');
     const field = make('textarea', 'kt-field stash-copy-manual'); field.hidden = true; field.readOnly = true;
     field.setAttribute('aria-label', t('Text to copy manually', '手动复制的文本'));
-    const feedback = createCopyFeedback({ status, field, copied: t('Copied.', '已复制。'), manual: t('Clipboard access was denied. Select and copy the text below.', '剪贴板权限不可用，请选中下方文本后复制。') });
-    return { feedback, field };
+    const feedback = createCopyFeedback({ status, field, clearAfter: 1300, copied: t('Copied', '已复制') });
+    let attempt = 0;
+    return { field, reset() { attempt++; feedback.reset(); }, async copy(text, control) {
+      const current = ++attempt;
+      await feedback.copy(text, { button: control });
+      if (current !== attempt) return false;
+      if (status.dataset.copyState === 'copied') {
+        playUISound('copy'); report(t('Copied', '已复制')); return true;
+      }
+      if (status.dataset.copyState === 'manual') report(t('Select and copy the text', '请选中下方文本复制'), 'error');
+      return false;
+    } };
   };
-  const copyStatus = make('span', 'kt-visually-hidden'); copyStatus.setAttribute('role', 'status');
-  const { feedback, field } = makeCopy(copyStatus);
+  const textCopy = makeCopy();
   const fail = error => {
     let text = t('The operation failed. Try again.', '操作失败，请重试。');
     if (error?.name === 'QuotaExceededError') text = t('Storage is full. Export a backup or remove unused items to free up space.', '存储空间不足，请先备份或清理不再使用的条目。');
@@ -90,32 +126,24 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
   const active = () => [...items.values()].filter(item => !item.deletedAt);
   const favoritesByOrder = (a, b) => a.favoriteOrder - b.favoriteOrder || b.createdAt - a.createdAt || a.id.localeCompare(b.id);
 
-  const pasteButton = button(t('Paste', '粘贴'), fromClipboard, { symbol: 'plus', primary: true, name: 'paste' });
-  const filesButton = button(t('Add files', '添加文件'), null, { symbol: 'arrow-up-to-line', name: 'add-files' });
+  const pasteButton = button(t('Paste', '粘贴'), fromClipboard, { symbol: 'clipboard', primary: true, name: 'paste' });
+  const filesButton = button(t('Add files', '添加文件'), null, { symbol: 'arrow-up-to-line', only: true, name: 'add-files' });
   const newButton = button(t('New text', '新建文本'), () => queue(async () => {
     const { item, blob } = await prepareCapture({ text: '', blank: true });
     const result = await db.add(item, blob);
     storeItems([result.item]);
     reveal(item.id);
     await open(item, cardButton(item.id) ?? newButton, true);
-  }), { symbol: 'pen-line', name: 'new-text' });
-  const selectButton = button(t('Select', '多选'), () => setBatch(!batch), { pressed: false, name: 'select' });
-  const soundButton = button(t('Mute sounds', '静音'), () => setSoundMuted(!soundMuted()), { name: 'sound' });
-  function syncSoundButton() {
-    soundButton.setAttribute('aria-pressed', String(soundMuted()));
-    soundButton.textContent = soundMuted() ? t('Enable sounds', '开启声音') : t('Mute sounds', '静音');
-  }
-  window.addEventListener('uisoundchange', syncSoundButton);
-  window.addEventListener('storage', syncSoundButton);
-  syncSoundButton();
-  const storageButton = button(t('Storage', '存储'), openStorage, { symbol: 'chart', name: 'storage' });
+  }), { symbol: 'pen-line', only: true, name: 'new-text' });
+  const selectButton = button(t('Select', '多选'), () => setBatch(!batch), { symbol: 'multi-select', only: true, pressed: false, name: 'select' });
+  const storageButton = button(t('Storage', '存储'), openStorage, { symbol: 'hard-drive', only: true, name: 'storage' });
   const viewButton = button(t('List view', '列表视图'), () => {
     view = view === 'grid' ? 'list' : 'grid';
     storage.set('view', view); updateViewButton(); render();
-  }, { symbol: 'list-tree', only: true, name: 'view' });
+  }, { symbol: 'list', only: true, name: 'view' });
   function updateViewButton() {
     const list = view === 'list';
-    viewButton.replaceChildren(icon(list ? 'layout-grid' : 'list-tree'));
+    viewButton.replaceChildren(icon(list ? 'layout-grid' : 'list'));
     const label = list ? t('Grid view', '网格视图') : t('List view', '列表视图');
     viewButton.setAttribute('aria-label', label); viewButton.title = label;
   }
@@ -125,26 +153,31 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
     if (next !== 'size') storage.set('sort', next);
     render();
   });
-  actions.append(pasteButton, filesButton, newButton, selectButton, storageButton, viewButton, soundButton, sortMenu);
+  const sorting = make('label', 'stash-sort kt-key kt-key--icon');
+  sorting.title = t('Sort items', '排序');
+  sorting.append(icon('sort'), sortMenu);
+  const insertKeys = make('div', 'kt-keybank'), viewKeys = make('div', 'kt-keybank');
+  insertKeys.append(filesButton, newButton, selectButton);
+  viewKeys.append(viewButton, sorting, storageButton);
+  actions.append(pasteButton, insertKeys, viewKeys);
   toolbar.append(searchWrap, actions);
-  const feedbackArea = make('div', 'stash-toolbar-feedback');
-  feedbackArea.append(results);
-  const sharedStatus = document.getElementById('tool-status');
-  if (sharedStatus) sharedStatus.hidden = true;
-  bar.append(toolbar, filters, feedbackArea, copyStatus, field);
-  root.append(bar, fileInput, restoreInput, cards, hint, batchbar, toast);
+  bar.append(toolbar, filters, results, textCopy.field);
+  root.append(bar, fileInput, restoreInput, cards, batchbar, dropZone);
 
-  const paintTimeline = timeline({ container: cards, t, locale: lang, button, icon,
+  const { paint: paintTimeline, animateRemoval } = timeline({ container: cards, t, locale: lang, button, icon,
     onOpen: (item, target, shift) => batch ? choose(item.id, shift) : open(item, target),
     onCopy: copyItem,
     onVisit: item => void touch(item),
-    onFavorite: item => queue(async () => { const updated = await db.favorite(item.id); if (updated) storeItems([updated]); playUISound('favorite'); render(); }),
+    onFavorite: item => queue(async () => { const updated = await db.favorite(item.id); if (updated) { storeItems([updated]); playUISound(updated.favorite ? 'favorite' : 'unfavorite'); render(); } }),
     onDelete: item => queue(async () => { await remove([item.id], { allowFavorites: true }); }),
-    onReorder: (from, to) => queue(async () => {
+    onReorder: (from, to, after) => queue(async () => {
       const order = active().filter(item => item.favorite).sort(favoritesByOrder).map(item => item.id);
-      const index = order.indexOf(from), next = typeof to === 'number' ? index + to : order.indexOf(to);
-      if (index < 0 || next < 0 || next >= order.length || index === next) return;
-      order.splice(next, 0, ...order.splice(index, 1));
+      const index = order.indexOf(from);
+      if (index < 0 || from === to) return;
+      order.splice(index, 1);
+      const next = typeof to === 'number' ? index + to : order.indexOf(to) + Number(Boolean(after));
+      if (next < 0 || next > order.length || typeof to !== 'number' && !order.includes(to)) return;
+      order.splice(next, 0, from);
       const changed = await db.reorder(order);
       storeItems(changed); render();
     }),
@@ -152,36 +185,78 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
     onFold: value => { folded = value; storage.set('folded', folded); render(); cards.querySelector('.stash-favorites > summary')?.focus(); },
   });
 
-  function render() {
+  function render(appearing) {
     const all = active(), terms = searchTerms(search.value);
-    const available = new Set(all.map(itemType));
-    if (filter !== 'all' && !available.has(filter)) filter = 'all';
-    const typeKeys = Object.keys(types).filter(key => available.has(key));
+    const counts = new Map();
+    for (const item of all) {
+      const type = itemType(item);
+      counts.set(type, (counts.get(type) ?? 0) + 1);
+    }
+    filters.hidden = counts.size <= 1;
+    if (filter !== 'all' && (filters.hidden || !counts.has(filter))) filter = 'all';
+    const typeKeys = Object.keys(types).filter(key => counts.has(key));
     const nextFilters = ['all', ...typeKeys].join(' ');
     if (filters.dataset.keys !== nextFilters) {
       filters.dataset.keys = nextFilters;
       filters.replaceChildren(...['all', ...typeKeys].map(key => {
-        const control = button(key === 'all' ? t('All', '全部') : t(...types[key]), () => { filter = key; shown = pageSize; render(); });
+        const control = button(key === 'all' ? t('All', '全部') : t(...types[key]), () => { filter = key; shown = pageSize; render(); }, { symbol: types[key]?.[2] ?? 'layout-grid' });
         control.classList.add('stash-filter');
         control.dataset.filter = key;
+        const count = make('span', 'stash-filter-count'); count.setAttribute('aria-hidden', 'true');
+        control.append(count);
         return control;
       }));
     }
-    for (const control of filters.children) control.setAttribute('aria-pressed', String(control.dataset.filter === filter));
+    for (const control of filters.children) {
+      const key = control.dataset.filter;
+      control.setAttribute('aria-pressed', String(key === filter));
+      control.lastChild.textContent = key === 'all' ? all.length : counts.get(key);
+    }
     const found = all.filter(item => (filter === 'all' || itemType(item) === filter) && (sort !== 'size' || !originalIsText(item)) && matchesTerms(item.searchText, terms));
     const favorites = found.filter(item => item.favorite).sort(favoritesByOrder);
     const rest = sortItems(found.filter(item => !item.favorite), sort);
     displayed = [...(folded ? [] : favorites.slice(0, shown)), ...rest.slice(0, shown)].map(item => item.id);
     results.textContent = t(`${found.length.toLocaleString(lang)} ${found.length === 1 ? 'item' : 'items'}`, `${found.length.toLocaleString(lang)} 个条目`);
     const empty = make('div', 'stash-empty');
-    empty.append(make('strong', '', all.length ? t('No matching items', '没有匹配的条目') : t('Paste your first item', '粘贴第一条内容')));
-    empty.append(make('p', '', all.length ? t('Try a different search or filter.', '试试其他关键词或筛选条件。') : t('Text, links, tables, images and files stay in this browser.', '文本、链接、表格、图片和文件都保存在当前浏览器。')));
-    paintTimeline({ favorites, items: rest, terms, view, sort, batch, checked, folded, shown, total: found.length, empty, largeHeading: t('Largest files', '大文件') });
+    if (all.length) empty.append(icon('search'), make('p', '', t('No matches', '没有匹配项')));
+    else empty.append(button(t('Paste', '粘贴'), fromClipboard, { symbol: 'tray', only: true, name: 'paste-empty' }));
+    paintTimeline({ favorites, items: rest, terms, view, sort, batch, checked, folded, shown, total: found.length, empty, appearing, largeHeading: t('Largest files', '大文件') });
     renderBatch();
+    for (const id of displayed) {
+      const item = items.get(id);
+      if (item.imageState && !item.thumbnailCurrent && !thumbFailures.has(item)) staleThumbs.add(id);
+    }
+    void renewThumbnails();
+  }
+
+  function imageOptions(item) { return { intrinsicViewBox: !item.svgNormalized }; }
+  async function thumbnailFor(item, imageState) {
+    const source = await readBlob(item);
+    const editor = await import('./image-canvas.mjs');
+    return editor.prepareImage(source, imageState, imageOptions(item));
+  }
+  async function renewThumbnails() {
+    if (renewingThumbnails) return;
+    renewingThumbnails = true;
+    while (staleThumbs.size) {
+      const id = staleThumbs.values().next().value;
+      staleThumbs.delete(id);
+      const item = items.get(id);
+      if (!item || item.deletedAt || !item.imageState || item.thumbnailCurrent || thumbFailures.has(item)) continue;
+      try {
+        await new Promise(resolve => setTimeout(resolve, 0));
+        const changes = await thumbnailFor(item, item.imageState);
+        await queue(async () => {
+          const updated = await db.refreshThumbnail(item, changes);
+          if (updated) { storeItems([updated]); if (!activeDetail) render(); }
+        });
+      } catch { thumbFailures.add(item); /* Keep the edited placeholder, never the older image. */ }
+    }
+    renewingThumbnails = false;
   }
 
   function cardButton(id) { return cards.querySelector(`[data-id="${CSS.escape(id)}"] .stash-card-main`); }
-  function reveal(id) {
+  function reveal(id, { highlight = false, appearing } = {}) {
     if (!items.has(id)) return;
     if (search.value || filter !== 'all') { search.value = ''; filter = 'all'; }
     if (sort === 'size') { sort = 'created'; sortMenu.value = sort; }
@@ -190,12 +265,14 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
     const candidates = active().filter(row => row.favorite === item.favorite);
     const index = (item.favorite ? candidates.sort(favoritesByOrder) : sortItems(candidates, sort)).findIndex(row => row.id === id);
     shown = Math.max(shown, Math.ceil((index + 1) / pageSize) * pageSize);
-    render();
+    render(appearing);
     const node = cardButton(id)?.closest('.stash-card');
     if (node) {
-      node.classList.add('stash-highlight');
-      node.scrollIntoView({ block: 'nearest' });
-      setTimeout(() => node.classList.remove('stash-highlight'), 1600);
+      if (highlight) {
+        node.classList.add('stash-highlight');
+        setTimeout(() => node.classList.remove('stash-highlight'), 1500);
+      }
+      node.scrollIntoView({ block: highlight ? 'center' : 'nearest', behavior: highlight && !systemMotion.matches ? 'smooth' : 'instant' });
     }
   }
 
@@ -203,6 +280,7 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
     return queue(async () => {
       let last, duplicates = 0, count = 0, failure;
       let imageFiles = 0;
+      const fresh = new Set();
       for (let index = 0; index < inputs.length; index += 3) {
         const ready = await Promise.allSettled(inputs.slice(index, index + 3).map(async input => {
           if (input.file && mode === 'drop' && nativeZip(input.file)) {
@@ -222,25 +300,19 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
             const { item, duplicate } = await db.add(value.item, value.blob);
             last = item.id;
             storeItems([item]);
-            if (!duplicate) playUISound('paste');
-            if (duplicate && !item.deletedAt) {
-              for (let i = undo.length - 1; i >= 0; i--) {
-                undo[i].items = undo[i].items.filter(entry => entry.id !== item.id);
-                if (!undo[i].items.length) undo.splice(i, 1);
-              }
-              paintToast();
-            }
             if (duplicate) duplicates += 1;
-            else { count += 1; if (value.imageFallback) imageFiles += 1; }
+            else { fresh.add(item.id); count += 1; if (value.imageFallback) imageFiles += 1; }
           } catch (error) { failure = error; }
         }
       }
-      if (last) reveal(last);
+      if (duplicates) pruneUndo();
+      if (last) reveal(last, { highlight: !fresh.has(last), appearing: fresh });
+      if (count || duplicates) playUISound(count ? 'paste' : 'duplicate');
       if (failure) fail(failure);
-      else if (duplicates && !count) report(t('Already saved. Existing item located.', '内容已存在，已定位到原条目。'));
+      else if (duplicates && !count) report(t('Already saved · found it', '内容已存在，已定位'));
       else if (count) {
-        const saved = t(`Saved ${count} ${count === 1 ? 'item' : 'items'}.`, `已保存 ${count} 个条目。`);
-        report(imageFiles ? `${saved} ${t('Images that cannot be edited in this browser were kept as files.', '无法在此浏览器编辑的图片已按原文件保存。')}` : saved);
+        const saved = t(`Saved ${count} ${count === 1 ? 'item' : 'items'}`, `已保存 ${count} 项`);
+        report(imageFiles ? `${saved} ${t('Unsupported images kept as files.', '不支持的图片已存为文件。')}` : saved);
       }
     });
   }
@@ -271,48 +343,51 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
   }
 
   const readBlob = item => db.blob(item.id, item.instance);
-  const touch = item => queue(async () => {
+  const touch = (item, copied) => queue(async () => {
     const updated = await db.touch(item.id);
     if (!updated) return;
     storeItems([updated]);
-    if (sort === 'recent' && !activeDetail) render();
+    if (sort === 'recent' && !activeDetail) {
+      const action = copied?.dataset.action;
+      render();
+      if (action) markCopied(cardButton(item.id)?.closest('.stash-card')?.querySelector(`[data-action="${CSS.escape(action)}"]`));
+    }
   });
-  async function copyImage(blob, state, notice = report) {
+  async function copyGraphic(render, control) {
     try {
-      if (!navigator.clipboard?.write || !globalThis.ClipboardItem) throw new Error('clipboard-unavailable');
-      const image = Promise.all([blob, import('./image-editor.mjs')]).then(([source, editor]) => editor.renderImageBlob(source, state, { format: 'image/png' }));
-      void image.catch(() => {});
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': image })]);
-      notice(t('Image copied.', '图片已复制。'));
+      await writeClipboardPNG(render);
+      markCopied(control);
+      playUISound('copy');
+      report(t('Image copied', '图片已复制'));
       return true;
-    } catch { notice(t('Could not copy the image. Download it from the detail view.', '无法复制图片，可在详情中下载。'), true); return false; }
+    } catch (error) {
+      if (error?.message?.startsWith('svg-')) svgError(error);
+      else report(t('Could not copy image. Try downloading it.', '无法复制图片，可改为下载。'), 'error');
+      return false;
+    }
   }
-
-  async function copySVGImage(text, notice = report) {
-    try {
-      if (!navigator.clipboard?.write || !globalThis.ClipboardItem) throw new Error('clipboard-unavailable');
-      const { renderSVGBlob } = await import('../../../shared/svg-render.mjs');
-      const png = await renderSVGBlob(text, 'image/png', 2);
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
-      notice(t('Image copied.', '图片已复制。'));
-      return true;
-    } catch { notice(t('Could not copy the image. Download it as PNG.', '无法复制图片，请下载 PNG。'), true); return false; }
+  function svgError(error) {
+    const message = error?.message === 'svg-size' ? t('Choose a smaller image size', '请选择较小的尺寸') : t('This SVG cannot be previewed', '此 SVG 无法预览');
+    report(message, 'error');
   }
+  const copyImage = (blob, state, control, options) => copyGraphic(async () => {
+    const [source, editor] = await Promise.all([blob, import('./image-canvas.mjs')]);
+    return editor.renderImageBlob(source, state, { ...options, format: 'image/png' });
+  }, control);
+  const copySVGImage = (text, control, options) => copyGraphic(() => renderSVGBlob(text, 'image/png', options), control);
 
-  async function copyItem(item, control) {
+  async function copyItem(item, control, kind) {
     try {
       if (item.originalType === 'file') {
         const blob = await readBlob(item);
         if (!blob) throw new Error('missing-file');
         downloadFile(blob, downloadName(item.name));
       } else if (item.originalType === 'image') {
-        if (!await copyImage(readBlob(item), item.imageState, (message, error) => report(message, error ? 'error' : 'neutral'))) return;
-      } else {
-        await feedback.copy(sourceText(item), { button: control, updateTitle: true });
-        if (copyStatus.dataset.copyState !== 'copied') { report(t('Select the text below to copy it manually.', '请选中下方文本手动复制。')); return; }
-        report(t('Copied.', '已复制。'));
-      }
-      void touch(item);
+        if (!await copyImage(readBlob(item), item.imageState, control, imageOptions(item))) return;
+      } else if (itemType(item) === 'svg' && kind !== 'source') {
+        if (!await copySVGImage(sourceText(item), control)) return;
+      } else if (!await textCopy.copy(sourceText(item), control)) return;
+      void touch(item, control?.hasAttribute('data-copied') ? control : null);
     } catch (error) { fail(error); }
   }
 
@@ -323,23 +398,18 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
       const { openDetail } = await import('./detail.mjs');
       item = items.get(item.id);
       if (!item || item.deletedAt || document.querySelector('.stash-dialog[open]')) return;
-      activeDetail = openDetail({ root, item, invoker, t, locale: lang, button, icon, downloadFile, makeCopy, copyImage, copySVGImage, readBlob, blank,
-        onSave: async (expected, changes) => {
+      activeDetail = openDetail({ root, item, invoker, t, locale: lang, button, icon, downloadFile, makeCopy, copyGraphic, copySVGImage, report, svgError, imageOptions: imageOptions(item), readBlob, blank,
+        onSave: async (expected, changes, thumbnail) => {
           const next = { ...changes, searchText: searchIndex({ ...expected, ...changes }) };
-          if (expected.originalType === 'image' && Object.hasOwn(changes, 'imageState')) {
-            const source = await readBlob(expected);
-            const editor = await import('./image-editor.mjs');
-            const rendered = changes.imageState ? await editor.renderImageBlob(source, changes.imageState) : source;
-            const thumb = await editor.prepareImage(rendered);
-            next.thumbnail = thumb.thumbnail;
-            next.width = thumb.width;
-            next.height = thumb.height;
+          if (expected.originalType === 'image' && (expected.imageState !== changes.imageState || !expected.thumbnailCurrent)) {
+            Object.assign(next, thumbnail ? thumbnail(changes.imageState) : await thumbnailFor(expected, changes.imageState));
           }
           let updated;
           try { updated = await db.update(item.id, next, expected); }
           catch (error) { throw new Error(error.name === 'QuotaExceededError' ? t('Storage is full. Copy your changes before closing.', '存储空间不足，请先复制编辑内容。') : t('Saving failed. Try again.', '保存失败，请重试。')); }
           if (!updated) throw new Error(t('This item changed in another tab. Copy your changes before reloading.', '此条目已在另一个标签页更改，请先复制编辑内容再刷新。'));
           storeItems([updated]);
+          if (expected.imageState !== changes.imageState) render();
           return updated;
         },
         onClose: (target, record) => {
@@ -397,40 +467,70 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
 
   async function remove(ids, options) {
     const removed = await db.remove(ids, options);
-    if (!removed.items.length) { report(t('No items to remove.', '没有需要清理的条目。')); return; }
+    if (!removed.items.length) { report(t('Nothing to remove', '没有需要清理的条目')); return; }
+    animateRemoval(removed.items.map(item => item.id));
     storeItems(removed.items);
-    undo.push(removed);
-    const expires = removed.deletedAt + undoMillis;
-    setTimeout(() => queue(async () => { await purge(); paintToast(); }), Math.max(0, expires - Date.now()) + 10);
-    render(); paintToast();
+    for (const item of removed.items) undo.set(item.id, removed.token);
+    playUISound('delete');
+    const oldFocus = document.activeElement?.closest?.('.stash-card');
+    render();
+    paintUndo(undoMillis);
+    if (oldFocus && !oldFocus.isConnected) pasteButton.focus({ preventScroll: true });
   }
 
-  function paintToast() {
-    while (undo.length && undo.at(-1).deletedAt <= Date.now() - undoMillis) undo.pop();
-    const latest = undo.at(-1);
-    if (!latest) { toastUI.clear(); return; }
-    const number = latest.items.length;
-    const message = make('span', '', t(`Removed ${number} ${number === 1 ? 'item' : 'items'}.`, `已删除 ${number} 个条目。`));
-    message.setAttribute('role', 'status');
-    const content = document.createDocumentFragment();
-    content.append(message, button(t('Undo', '撤销'), undoRemove, { name: 'undo-delete' }));
-    toastUI.show(content, { persistent: true });
-  }
-
-  function undoRemove() {
-    return queue(async () => {
-      const entry = undo.pop();
-      if (entry) {
-        const restored = await db.undoRemove(entry.token, Date.now() - undoMillis);
-        storeItems(restored); render();
-        if (restored.length) report(t('Items restored.', '已恢复条目。'));
-      }
-      paintToast();
+  function paintUndo(left) {
+    clearTimeout(undoTimer);
+    if (!undo.size) return;
+    if (left <= 0) { expireUndo(); return; }
+    undoVisible = true;
+    placeToast();
+    const number = undo.size;
+    toastUI.show(t(`Removed ${number} ${number === 1 ? 'item' : 'items'}`, `已删除 ${number} 项`), {
+      duration: left, total: undoMillis, tone: 'undo', onExpire: expireUndo,
+      action: { label: t('Undo', '撤销'), run: undoRemove, name: deleteAction },
     });
   }
 
-  async function purge() {
-    for (const id of await db.purgeExpired(Date.now() - undoMillis)) if (items.get(id)?.deletedAt) items.delete(id);
+  function pruneUndo() {
+    const count = undo.size;
+    for (const [id, token] of undo) if (items.get(id)?.deleteToken !== token) undo.delete(id);
+    if (undo.size === count) return;
+    if (undoVisible && undo.size) paintUndo(toastUI.remaining());
+    if (!undo.size) {
+      clearTimeout(undoTimer);
+      if (undoVisible) toastUI.clear();
+      undoVisible = false;
+    }
+  }
+
+  function finishUndo() {
+    const tokens = [...new Set(undo.values())];
+    undo.clear(); clearTimeout(undoTimer);
+    if (undoVisible) toastUI.clear();
+    undoVisible = false;
+    return tokens;
+  }
+
+  function expireUndo() {
+    const tokens = finishUndo();
+    if (!tokens.length) return;
+    void queue(async () => {
+      for (const id of await db.expireRemove(tokens)) if (items.get(id)?.deletedAt) items.delete(id);
+    });
+  }
+
+  function undoRemove() {
+    const restoreFocus = toast.contains(document.activeElement);
+    const tokens = finishUndo();
+    if (!tokens.length) return;
+    return queue(async () => {
+      const restored = await db.undoRemove(tokens);
+      if (restored.length) {
+        storeItems(restored); render(new Set(restored.map(item => item.id)));
+        playUISound('restore'); report(t('Restored', '已恢复'));
+        if (restoreFocus) (cardButton(restored[0].id) ?? pasteButton).focus({ preventScroll: true });
+      }
+    });
   }
 
   function exportZip(ids) {
@@ -446,27 +546,46 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
 
   function openStorage() {
     const { modal, body, foot } = dialog(root, button, t, t('Storage and cleanup', '存储与清理'), true);
-    const meter = make('p', 'stash-storage-meter', t('Calculating storage…', '正在计算存储用量…'));
-    const privateData = make('p', '', t('Use a ZIP backup to move items between browsers. It contains original files, including images with edits.', '可用 ZIP 备份在不同浏览器之间迁移。备份包含原文件，包括已编辑图片的原图。'));
+    const meter = make('section', 'stash-storage-meter');
+    const data = new Map();
+    for (const item of active()) data.set(itemType(item), (data.get(itemType(item)) ?? 0) + item.size);
+    const total = [...data.values()].reduce((sum, size) => sum + size, 0);
+    const overview = make('div', 'stash-storage-total');
+    overview.append(icon('hard-drive'), make('strong', '', formatBytes(total, lang)));
+    const quota = make('span', 'stash-quota');
+    const progress = make('progress', 'stash-quota-bar');
+    progress.setAttribute('aria-label', t('Browser storage used', '浏览器空间已用'));
+    progress.hidden = true;
+    meter.append(overview, progress, quota);
+    const distribution = make('ul', 'stash-storage-types');
+    for (const [type, bytes] of [...data.entries()].sort((a, b) => b[1] - a[1])) {
+      const row = make('li'); row.append(icon(types[type][2]), make('span', '', t(...types[type])), make('span', '', formatBytes(bytes, lang)));
+      const segment = make('progress'); segment.max = Math.max(1, total); segment.value = bytes;
+      segment.setAttribute('aria-label', t(`${types[type][0]} share`, `${types[type][1]}占比`));
+      row.append(segment); distribution.append(row);
+    }
+    meter.append(distribution);
     const clean = make('div', 'stash-editor-tools');
     for (const days of [7, 30]) clean.append(button(t(`Unused for ${days} days`, `${days} 天未使用`), () => {
       modal.close();
       void queue(() => remove(active().map(item => item.id), { usedBefore: Date.now() - days * day }));
     }));
-    clean.append(button(t('Largest files', '查看大文件'), () => { sort = 'size'; filter = 'all'; sortMenu.value = sort; shown = pageSize; modal.close(); render(); }));
     clean.append(button(t('Clear non-favorites', '清空非收藏'), async () => {
       modal.close();
       if (await confirmAction(root, button, t, t('Clear non-favorites?', '清空非收藏条目？'), t('This removes every non-favorite item. You have five seconds to undo.', '将删除全部非收藏条目，可以在 5 秒内撤销。'), t('Clear items', '确认清空'))) await queue(() => remove(active().map(item => item.id)));
     }, { danger: true }));
-    body.append(meter, privateData, clean);
+    body.append(meter, clean);
+    foot.title = t('ZIP backups include originals', 'ZIP 备份包含原件');
     const restore = button(t('Restore ZIP', '导入 ZIP'), () => { modal.close(); restoreInput.click(); }, { symbol: 'arrow-up-to-line', name: 'restore-zip' });
     foot.append(restore, button(t('Back up ZIP', '备份 ZIP'), () => { modal.close(); exportZip(); }, { symbol: 'download', primary: true, name: 'backup-zip' }));
     modal.showModal();
     Promise.resolve(navigator.storage?.estimate?.()).then(estimate => {
-      const stashBytes = active().reduce((bytes, item) => bytes + item.size, 0);
-      meter.textContent = t(`Stash originals: ${formatBytes(stashBytes, lang)}`, `暂存台原件：${formatBytes(stashBytes, lang)}`);
-      if (estimate?.usage !== undefined && estimate.quota) meter.append(document.createElement('br'), t(`Site storage: ${formatBytes(estimate.usage, lang)} of ${formatBytes(estimate.quota, lang)}`, `站点存储：已用 ${formatBytes(estimate.usage, lang)}，配额 ${formatBytes(estimate.quota, lang)}`));
-    }).catch(() => { meter.textContent = t('The browser did not report a storage estimate.', '当前浏览器无法提供存储估算。'); });
+      if (!estimate?.quota) return;
+      progress.max = estimate.quota;
+      progress.value = estimate.usage ?? total;
+      progress.hidden = false;
+      quota.textContent = t(`Browser: ${formatBytes(progress.value, lang)} / ${formatBytes(progress.max, lang)}`, `浏览器：${formatBytes(progress.value, lang)}／${formatBytes(progress.max, lang)}`);
+    }).catch(() => {});
   }
 
   function showRestore(entries, name) {
@@ -482,8 +601,9 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
       modal.close();
       return queue(async () => {
         const { added, skipped } = await db.restore(entries, mode);
-        if (mode === 'replace') { items.clear(); undo.length = 0; paintToast(); }
-        storeItems(added);
+        if (mode === 'replace') { items.clear(); finishUndo(); }
+        storeItems(added); pruneUndo();
+        if (added.length) playUISound('restore');
         search.value = ''; filter = 'all'; shown = pageSize;
         if (sort === 'size') sort = sortMenu.value = 'created';
         setBatch(false);
@@ -505,30 +625,42 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
       try {
         const entries = await (await import('./archive.mjs')).inspectBackup(file);
         if (!entries) throw new Error('invalid-backup');
-        report(''); showRestore(entries, file.name);
+        showRestore(entries, file.name);
       } catch { report(t('This is not a valid Kannmu Stash backup, or it exceeds the backup limit.', '此文件不是有效的暂存台备份，或超过备份大小上限。'), 'error'); }
     });
   }
 
   bindFilePicker(fileInput, files => ingest(files.map(file => ({ file }))), { triggers: [filesButton] });
   bindFilePicker(restoreInput, ([file]) => inspectFile(file));
-  bindFileDrop(root, files => ingest(files.map(file => ({ file })), 'drop'), { dropEffect: 'copy' });
-  const droppable = transfer => ['Files', 'text/plain', 'text/html', 'text/uri-list'].some(type => transfer?.types?.includes(type));
-  document.addEventListener('dragover', event => {
-    if (!droppable(event.dataTransfer) || (editableTarget(event.target) && !event.dataTransfer.types.includes('Files'))) return;
+  const droppable = transfer => !transfer?.types?.includes('application/x-kannmu-stash-favorite') &&
+    ['Files', 'text/plain', 'text/html', 'text/uri-list'].some(type => transfer?.types?.includes(type));
+  const hideDrop = () => { dropZone.hidden = true; };
+  const showDrop = event => {
+    if (!droppable(event.dataTransfer) || event.defaultPrevented) return;
+    const files = event.dataTransfer.types.includes('Files');
+    if (!files && editableTarget(event.target)) { hideDrop(); return; }
     event.preventDefault();
-  });
+    if (document.querySelector('dialog[open]')) return;
+    event.dataTransfer.dropEffect = 'copy';
+    dropZone.hidden = false;
+  };
+  document.addEventListener('dragenter', showDrop);
+  document.addEventListener('dragover', showDrop);
+  document.addEventListener('dragleave', event => { if (!event.relatedTarget) hideDrop(); });
+  document.addEventListener('dragend', hideDrop);
+  window.addEventListener('blur', hideDrop);
   document.addEventListener('drop', event => {
+    hideDrop();
     const data = event.dataTransfer;
-    if (!data || event.defaultPrevented || !droppable(data)) return;
-    if (data.files.length) { event.preventDefault(); void ingest([...data.files].map(file => ({ file })), 'drop'); return; }
-    if (editableTarget(event.target)) return;
+    if (!data || event.defaultPrevented || !droppable(data) || (!data.files.length && editableTarget(event.target))) return;
     event.preventDefault();
+    if (document.querySelector('dialog[open]')) return;
+    if (data.files.length) { void ingest([...data.files].map(file => ({ file })), 'drop'); return; }
     const input = capturedText(data);
     if (input) void ingest([input], 'drop');
   });
   document.addEventListener('paste', event => {
-    if (editableTarget(event.target) || event.defaultPrevented) return;
+    if (editableTarget(event.target) || event.defaultPrevented || document.querySelector('dialog[open]')) return;
     const data = event.clipboardData;
     const files = Array.from(data?.files ?? []);
     if (!files.length) for (const item of data?.items ?? []) if (item.kind === 'file') { const file = item.getAsFile(); if (file) files.push(file); }
@@ -541,7 +673,7 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
   search.addEventListener('input', () => {
     shown = pageSize;
     cancelAnimationFrame(queryFrame);
-    queryFrame = requestAnimationFrame(render);
+    queryFrame = requestAnimationFrame(() => render());
   });
   document.addEventListener('keydown', event => {
     if (event.defaultPrevented || event.isComposing || document.querySelector('dialog[open]')) return;
@@ -552,29 +684,33 @@ export async function mount({ root, lang, report, downloadFile, storage, createC
       event.preventDefault();
       if (search.value) { search.value = ''; shown = pageSize; render(); }
       else setBatch(false);
-    } else if (modifier && !editing && !event.altKey && key === 'z' && !event.shiftKey && undo.length) {
+    } else if (modifier && !editing && !event.altKey && key === 'z' && !event.shiftKey && undo.size) {
       event.preventDefault(); void undoRemove();
     } else if (modifier && !editing && !event.altKey && key === 'c' && !window.getSelection()?.toString()) {
-      const selected = event.target.closest?.('.stash-card')?.dataset.id ?? document.querySelector('.stash-card:hover')?.dataset.id ?? (checked.size === 1 ? [...checked][0] : null);
-      if (selected && items.has(selected) && items.get(selected).originalType !== 'file') { event.preventDefault(); void copyItem(items.get(selected)); }
+      const card = event.target.closest?.('.stash-card') ?? cards.querySelector('.stash-card:hover');
+      const selected = card?.dataset.id ?? (checked.size === 1 ? [...checked][0] : null);
+      const item = items.get(selected);
+      if (item && item.originalType !== 'file') { event.preventDefault(); void copyItem(item, card?.querySelector('[data-action="copy-item"]')); }
     }
-  });
+  }, { capture: true }); // The workspace owns /; the shared search still has its dock key.
   updates?.addEventListener('message', () => queue(async () => {
     const snapshot = await db.all();
     items.clear();
     for (const item of snapshot) items.set(item.id, item);
+    pruneUndo();
     if (!activeDetail) render();
   }));
   window.addEventListener('pagehide', () => { void activeDetail?.save(); });
 
   render();
   void queue(async () => {
-    await purge();
-    const latest = [...items.values()].filter(item => item.deletedAt > Date.now() - undoMillis).sort((a, b) => b.deletedAt - a.deletedAt)[0];
-    if (latest) {
-      undo.push({ token: latest.deleteToken, items: [...items.values()].filter(item => item.deleteToken === latest.deleteToken), deletedAt: latest.deletedAt });
-      paintToast();
-      setTimeout(() => queue(async () => { await purge(); paintToast(); }), Math.max(0, latest.deletedAt + undoMillis - Date.now()) + 10);
+    // Crash/closed-tab cleanup only; another tab may legitimately have a paused toast.
+    for (const id of await db.purgeExpired(Date.now() - day)) if (items.get(id)?.deletedAt) items.delete(id);
+    if (undo.size) return;
+    const recent = [...items.values()].filter(item => item.deletedAt > Date.now() - undoMillis);
+    if (recent.length) {
+      for (const item of recent) undo.set(item.id, item.deleteToken);
+      paintUndo(Math.max(...recent.map(item => item.deletedAt)) + undoMillis - Date.now());
     }
   });
   if (document.modelContext) void import('./webmcp.mjs').then(module => module.registerStashTransforms()).catch(() => {});

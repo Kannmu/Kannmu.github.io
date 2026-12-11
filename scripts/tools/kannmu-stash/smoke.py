@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the built Kannmu Stash with Playwright Chromium.
 
-Pass a Astro output directory or its loopback URL. All data are synthetic and
+Pass an Astro output directory or its loopback URL. All data are synthetic and
 all clipboard events/writes are scoped to test pages, not the system clipboard.
 """
 
@@ -17,6 +17,7 @@ import re
 import runpy
 import struct
 from threading import Thread
+from time import perf_counter
 from urllib.parse import urlsplit
 import zipfile
 import zlib
@@ -28,6 +29,7 @@ PATH = "/tools/kannmu-stash/"
 DESKTOP = {"width": 1440, "height": 900}
 MOBILE = {"width": 360, "height": 812}
 APP = ".stash-app"
+TOAST = ".kt-toast"
 CARDS = f"{APP} .stash-card[data-id][data-type]"
 KINDS = {"text", "url", "table", "code", "color", "image", "file"}
 TEXT = "Field notes: coastal algo-\nrithm\n\n潮\n汐 patterns"
@@ -35,6 +37,10 @@ TEXT_EDIT = "Field notes: coastal algorithm\n\n潮汐 patterns"
 URL = "https://example.org/field-guide?utm_source=clipboard&chapter=3#tides"
 CLEAN_URL = "https://example.org/field-guide?chapter=3#tides"
 CODE = '{"station":"North jetty","sensors":["tide","wind"]}'
+SVG = ('<svg viewBox="0 0 24 12" onload="void(0)">'
+       '<style>.cut{fill:#b85b39}</style><desc>Tide marker</desc>'
+       '<image href="https://example.invalid/tide.png"/><script>void(0)</script>'
+       '<rect class="cut" x="2" y="2" width="20" height="8" rx="2"/></svg>')
 COLOR = "#177e72"
 TABLE_HTML = ("<table><thead><tr><th>Station</th><th>Wind</th></tr></thead>"
               "<tbody><tr><td>North Jetty</td><td>12 kt</td></tr>"
@@ -105,7 +111,7 @@ def preview(target):
 
 INIT = r"""(() => {
   sessionStorage.setItem('kannmu:detected-language', 'en');
-  window.stashQA = {clipboardText: '', clipboardWrites: [], denyClipboard: false, blobReads: []};
+  window.stashQA = {clipboardText: '', clipboardWrites: [], denyClipboard: false, blobReads: [], sounds: []};
   const qa = window.stashQA;
   const denied = () => { throw new DOMException('QA permission denied', 'NotAllowedError'); };
   Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {
@@ -123,10 +129,23 @@ INIT = r"""(() => {
       if (qa.denyClipboard) denied();
       for (const item of items) for (const type of item.types) {
         const blob = await item.getType(type);
-        qa.clipboardWrites.push({type, size: blob.size, ...(type === 'text/plain' && {value: await blob.text()})});
+        const entry = {type, size: blob.size};
+      if (type === 'text/plain') entry.value = await blob.text();
+      if (type === 'image/png') {
+        const bitmap = await createImageBitmap(blob);
+        entry.width = bitmap.width; entry.height = bitmap.height; bitmap.close();
+      }
+      qa.clipboardWrites.push(entry);
       }
     },
   }});
+  if (globalThis.AudioBufferSourceNode) {
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      qa.sounds.push(this.buffer?.getChannelData(0).slice(8, 24).join(','));
+      return start.apply(this, args);
+    };
+  }
   for (const key of ['get', 'getAll', 'getAllRecords', 'getKey', 'getAllKeys', 'openCursor', 'openKeyCursor']) {
     const native = IDBObjectStore.prototype[key];
     if (!native) continue;
@@ -161,7 +180,7 @@ DB_SNAPSHOT = """async () => {
     const [meta, blobs] = await Promise.all([
       result(tx.objectStore('items_meta').getAll()), result(tx.objectStore('items_blobs').getAll()),
     ]);
-    return {meta: meta.map(({thumbnail, ...record}) => record), blobs: blobs.map(({id, original}) => ({id, size: original.size, type: original.type})),
+    return {meta: meta.map(({thumbnail, ...record}) => record), blobs: blobs.map(({id, original, type}) => ({id, size: original instanceof Blob ? original.size : original.byteLength, type: original.type ?? type, serialized: !(original instanceof Blob)})),
       stores: [...db.objectStoreNames]};
   } finally { db.close(); }
 }"""
@@ -251,25 +270,27 @@ def check_shell(page, zh=False):
     lang = "zh-CN" if zh else "en"
     expect(page.locator("html")).to_have_attribute("lang", lang)
     expect(page.get_by_role("heading", level=1)).to_have_text("暂存台" if zh else "Kannmu Stash")
-    expect(page.locator(".kt-header .kt-nav-link")).to_have_attribute("href", "/zh/tools/" if zh else "/tools/")
+    expect(page.locator('#siteHeader nav a[aria-current="location"]')).to_have_attribute("href", "/zh/tools/" if zh else "/tools/")
+    expect(page.locator('#tool-status')).to_have_count(0)
     links = page.locator('head link[rel="alternate"][hreflang]').evaluate_all(
         "nodes => Object.fromEntries(nodes.map(link => [link.hreflang, new URL(link.href).pathname]))"
     )
     assert links == {"en": PATH, "zh-CN": PATH + "zh/", "x-default": PATH}, links
-    page.locator(".kt-skip").press("Enter")
+    page.locator('.skip-link[href="#main"]').press("Enter")
     expect(page.locator("main#main")).to_be_focused()
     page.evaluate("history.replaceState(null, '', location.pathname)")
     guide = page.locator('details[data-tool-guide="kannmu-stash"] > summary')
     expect(guide).to_have_text("快速上手" if zh else "Quick start")
-    guide.press("Space")
     expect(page.locator(".tool-guide-body")).to_be_hidden()
-    guide.press("Enter")
+    guide.press("Space")
     expect(page.locator(".tool-guide-body")).to_be_visible()
+    guide.press("Enter")
+    expect(page.locator(".tool-guide-body")).to_be_hidden()
     no_overflow(page)
 
 
 def check_theme(page, expected):
-    theme = page.locator(".kt-header #themeToggle")
+    theme = page.locator("#siteHeader #themeToggle")
     expect(theme).to_have_attribute("aria-pressed", str(expected).lower())
     theme.press("Enter")
     expect(theme).to_have_attribute("aria-pressed", str(not expected).lower())
@@ -315,7 +336,7 @@ def seed_samples(page):
     expect(cards(page)).to_have_count(7)
     assert set(cards(page).evaluate_all("nodes => nodes.map(node => node.dataset.type)")) == KINDS
     expect(cards(page, "image").locator("img")).to_be_visible()
-    expect(cards(page, "image")).to_contain_text("320 × 200")
+    assert cards(page, "image").locator("img").evaluate("async img => { await img.decode(); return [img.naturalWidth, img.naturalHeight]; }") == list(IMAGE_SIZE)
     expect(cards(page, "file")).to_contain_text(FILE_NAME)
     expect(cards(page, "table").locator(".stash-mini-grid")).to_contain_text("North Jetty")
     expect(cards(page, "color").locator(".stash-swatch")).to_be_visible()
@@ -325,21 +346,9 @@ def check_duplicate(page):
     item = next(record for record in page.evaluate(DB_SNAPSHOT)["meta"] if record["originalText"] == TEXT)
     page.wait_for_function("last => Date.now() > last", arg=item["lastUsedAt"])
     paste(page, TEXT, 7)
-    page.wait_for_function("""async ({id, last}) => {
-      const db = await new Promise((resolve, reject) => {
-        const request = indexedDB.open('kannmu-stash');
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = reject;
-      });
-      try {
-        const value = await new Promise((resolve, reject) => {
-          const request = db.transaction('items_meta').objectStore('items_meta').get(id);
-          request.onsuccess = () => resolve(request.result);
-          request.onerror = reject;
-        });
-        return value?.lastUsedAt > last;
-      } finally { db.close(); }
-    }""", arg={"id": item["id"], "last": item["lastUsedAt"]})
+    expect(page.locator(TOAST)).to_have_text('Already saved · found it')
+    refreshed = next(record for record in page.evaluate(DB_SNAPSHOT)["meta"] if record['id'] == item['id'])
+    assert refreshed['lastUsedAt'] > item['lastUsedAt']
     expect(cards(page)).to_have_count(7)
     assert len(page.evaluate(DB_SNAPSHOT)["meta"]) == 7, "Duplicate was written as another record"
 
@@ -377,14 +386,14 @@ def check_search(page):
     page.locator(".stash-topbar").click(position={"x": 1, "y": 1})
     page.keyboard.press("/")
     expect(search(page)).to_be_focused()
-    for query, kind in (("ＣＯＡＳＴＡＬ patterns", "text"), ("North wind", "code"), ("field-guide chapter", "url"),
+    for query, kind in (("ＣＯＡＳＴＡＬ patterns", "text"), ("North sensors", "code"), ("field-guide chapter", "url"),
                         ("Harbor 7 kt", "table"), ("station-reference", "file")):
         search(page).fill(query)
-        expect(cards(page)).to_have_count(1)
         expect(cards(page, kind)).to_have_count(1)
+        expect(cards(page)).to_have_count(1)
         assert cards(page, kind).locator("mark").count(), query
     search(page).fill("north nonexistent")
-    expect(page.locator(".stash-empty")).to_contain_text("No matching items")
+    expect(page.locator(".stash-empty")).to_contain_text("No matches")
     page.keyboard.press("Escape")
     expect(search(page)).to_have_value("")
     expect(cards(page)).to_have_count(7)
@@ -408,8 +417,11 @@ def check_search(page):
 def check_text(page):
     modal, control = open_detail(page, "text")
     editor = modal.locator("textarea.stash-editor")
-    expect(modal.get_by_role("button", name="Original", exact=True)).to_be_focused()
+    expect(label(modal, "Close")).to_be_focused()
+    expect(label(modal, "Original")).to_be_hidden()
+    expect(label(modal, "Copy")).to_have_class(re.compile(r"kt-key--signal"))
     expect(editor).to_have_value(TEXT)
+    label(modal, "Layout").press("Enter")
     modal.get_by_role("button", name="Restore paragraphs").press("Enter")
     expect(editor).to_have_value(TEXT_EDIT)
     page.keyboard.press("Control+Z")
@@ -421,6 +433,7 @@ def check_text(page):
     assert editor.evaluate("node => node.readOnly")
     modal.get_by_role("button", name="Current", exact=True).press("Enter")
     expect(editor).to_have_value(TEXT_EDIT)
+    label(modal, "Note").click()
     modal.get_by_role("textbox", name="Note").fill(NOTE)
     expect(page.locator(".stash-dialog :focus-visible")).to_have_count(1)
     # Clipboard failure should provide the actual content in a selected, named field.
@@ -429,8 +442,11 @@ def check_text(page):
     manual = modal.get_by_role("textbox", name="Text to copy manually")
     expect(manual).to_have_value(TEXT_EDIT)
     expect(manual).to_be_focused()
+    expect(modal.locator(TOAST)).to_have_text("Select and copy the text")
+    expect(modal.locator(".kt-toast-live")).to_have_text("Select and copy the text")
     page.evaluate("window.stashQA.denyClipboard = false")
     close_detail(page, modal, control)
+    expect(page.locator(".stash-app .kt-toast-live")).to_have_count(1)
     search(page).fill("潮汐索引")
     expect(cards(page)).to_have_count(1)
     expect(cards(page).locator("mark")).to_have_text("潮汐索引")
@@ -454,26 +470,11 @@ def check_other_text_types(page):
     expect(editor).to_have_value(formatted)
     editor.fill("{broken")
     modal.get_by_role("button", name="JSON 2 spaces").click()
-    expect(modal.locator(".stash-detail-status")).to_contain_text("Invalid JSON")
+    expect(modal.locator(TOAST)).to_contain_text("Invalid JSON")
     page.keyboard.press("Control+Z")
     expect(editor).to_have_value(formatted)
     close_detail(page, modal, control)
 
-
-def check_svg_rendering(page):
-    result = page.evaluate("""async () => {
-      const { sanitizeSVG, renderSVGBlob } = await import('/tools/shared/svg-render.mjs');
-      const source = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10" onload="alert(1)"><script>alert(1)</script><image href="https://example.invalid/x"/><rect width="20" height="10" fill="red"/></svg>';
-      const safe = await sanitizeSVG(source), text = await safe.text();
-      const png = await renderSVGBlob(source, 'image/png', 2), jpg = await renderSVGBlob(source, 'image/jpeg', 1);
-      const image = await createImageBitmap(png), dimensions = [image.width, image.height]; image.close();
-      let rejectsWebp = false;
-      try { await renderSVGBlob(source, 'image/webp', 1); } catch { rejectsWebp = true; }
-      return { text, pngType: png.type, jpgType: jpg.type, dimensions, rejectsWebp };
-    }""")
-    assert "onload" not in result["text"] and "script" not in result["text"] and "example.invalid" not in result["text"]
-    assert result["pngType"] == "image/png" and result["dimensions"] == [1600, 800]
-    assert result["jpgType"] == "image/jpeg" and result["rejectsWebp"]
 
     modal, control = open_detail(page, "table")
     modal.get_by_role("button", name="CSV", exact=True).click()
@@ -484,36 +485,238 @@ def check_svg_rendering(page):
 
     modal, control = open_detail(page, "color")
     modal.get_by_role("button", name="Copy RGB").press("Enter")
-    expect(modal.locator(".stash-detail-status")).to_have_text("Copied.")
+    expect(modal.locator(TOAST)).to_have_text("Copied")
     assert re.fullmatch(r"rgb\(23,? 126,? 114\)", page.evaluate("stashQA.clipboardWrites.at(-1).value"))
+    sliders = modal.get_by_role('slider')
+    alpha = modal.get_by_role('slider', name='Opacity')
+    alpha.fill('35')
+    expect(alpha).to_have_value('35')
+    editor = modal.locator('textarea.stash-editor')
+    expect(editor).to_have_value(re.compile(r',\s*0\.35\)'))
+    label(modal, 'Undo').press('Enter')
+    expect(alpha).to_have_value('100')
+    editor.fill('rgba(10, 20, 30, 0.317)')
+    expect(alpha).to_have_value('32')
+    expect(sliders.first).to_have_value('8')
     close_detail(page, modal, control)
 
 
-def check_image(page, *, zh=False):
+def preview_digest(canvas, u, v, radius=5):
+    return canvas.evaluate("""async (node, [u, v, radius]) => {
+      await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame);
+      const x = Math.round(node.width * u), y = Math.round(node.height * v);
+      const pixels = node.getContext('2d').getImageData(x - radius, y - radius, radius * 2 + 1, radius * 2 + 1).data;
+      return pixels.reduce((acc, channel) => Math.imul(acc ^ channel, 16777619) >>> 0, 2166136261);
+    }""", [u, v, radius])
+
+
+def current_image(page, include_thumbnail=False):
+    return page.evaluate("""async ({id, include}) => {
+      const result = request => new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const db = await result(indexedDB.open('kannmu-stash'));
+      try {
+        const {thumbnail, ...record} = await result(db.transaction('items_meta').objectStore('items_meta').get(id));
+        return include ? {...record, thumbnail} : record;
+      } finally { db.close(); }
+    }""", {'id': cards(page, 'image').get_attribute('data-id'), 'include': include_thumbnail})
+
+
+def wait_image_change(page, previous):
+    deadline = perf_counter() + 4
+    while perf_counter() < deadline:
+        item = current_image(page)
+        if item['revision'] > previous['revision']:
+            return item
+        page.wait_for_timeout(35)
+    raise AssertionError(f"Image revision {previous['revision']} was not saved")
+
+
+def check_image(page, *, zh=False, comprehensive=True):
     modal, control = open_detail(page, "image", touch=zh)
     image_editor = modal.locator(".stash-img")
-    expect(image_editor).to_be_visible()
-    image_editor.locator('[data-tool="crop"]').click()
-    crop = image_editor.get_by_role("combobox", name="裁剪比例" if zh else "Aspect ratio")
-    crop.select_option("1:1")
-    crop_panel = image_editor.get_by_role("group", name="裁剪区域" if zh else "Crop area")
-    width = crop_panel.get_by_role("spinbutton", name="宽度" if zh else "Width")
-    width.fill("160")
-    width.press("Tab")
-    image_editor.locator('[data-tool="rect"]').click()
-    label(image_editor, "Add at center", "在中央添加").click()
-    label(modal, "Undo", "撤销").press("Enter")
-    label(modal, "Redo", "重做").press("Enter")
-    output = label(modal, "Download image", "下载图片")
+    board = image_editor.locator(".stash-img-board")
+    canvas = image_editor.locator(".stash-img-preview")
+    overlay = image_editor.locator(".stash-img-overlay")
+    expect(board).to_be_visible()
+    page.wait_for_function("document.querySelector('.stash-img-preview').width > 300 || innerWidth < 400")
+    preview_digest(canvas, .5, .5)
+    original = current_image(page, include_thumbnail=True)
+    assert original["imageState"] is None and not original["editedText"]
+    tool = lambda name: image_editor.locator(f'button[data-tool="{name}"]')
+
+    def pointer(u, v):
+        frame = board.bounding_box()
+        assert frame and frame["width"] > 40 and frame["height"] > 30, frame
+        return frame["x"] + u * frame["width"], frame["y"] + v * frame["height"]
+
+    def drag(a, b, sample=None, *, cancel=False):
+        before = preview_digest(canvas, *sample) if sample else None
+        (ax, ay), (bx, by) = pointer(*a), pointer(*b)
+        page.mouse.move(ax, ay)
+        page.mouse.down()
+        page.mouse.move(bx, by, steps=4)
+        if sample:
+            assert preview_digest(canvas, *sample) != before, f"No live pixels changed at {sample}"
+        if cancel:
+            page.keyboard.press("Escape")
+            expect(modal).to_be_visible()
+        page.mouse.up()
+
+    def draw(name, a, b, sample):
+        previous = current_image(page)
+        tool(name).click()
+        drag(a, b, sample)
+        expect(tool(name)).to_have_attribute("aria-pressed", "true")
+        return wait_image_change(page, previous)
+
+    if comprehensive:
+        first = draw('mosaic', (.06, .53), (.28, .84), (.16, .69))
+        drag((.31, .54), (.46, .74), (.38, .68))
+        next_state = wait_image_change(page, first)['imageState']
+        assert len(next_state['layers']) == 2, (first['imageState'], next_state)
+        expect(tool('mosaic')).to_have_attribute("aria-pressed", "true")
+        draw('blur', (.67, .39), (.9, .75), (.75, .48))
+        draw('rect', (.07, .13), (.27, .33), (.16, .13))
+        draw('ellipse', (.68, .10), (.88, .31), (.78, .10))
+        draw('arrow', (.32, .19), (.55, .38), (.439, .285))
+        record = draw('highlight', (.49, .67), (.62, .88), (.56, .74))
+        actual = [layer['type'] for layer in record['imageState']['layers']]
+        assert actual == ['mosaic', 'mosaic', 'blur', 'rect', 'ellipse', 'arrow', 'highlight'], actual
+        for name, a, b, sample in (
+                ('mosaic', (.16, .69), (.22, .71), (.12, .55)),
+                ('blur', (.77, .52), (.82, .59), (.74, .44)),
+                ('rect', (.16, .23), (.19, .28), (.16, .13)),
+                ('arrow', (.44, .29), (.47, .34), (.439, .285))):
+            tool('select').click()
+            before = record
+            drag(a, b, sample)
+            record = wait_image_change(page, before)
+            old = next(layer for layer in before['imageState']['layers'] if layer['type'] == name)
+            new = next(layer for layer in record['imageState']['layers'] if layer['id'] == old['id'])
+            assert new['x'] > old['x'] and new['y'] > old['y'], (name, old, new)
+        line = next(layer for layer in record['imageState']['layers'] if layer['type'] == 'arrow')
+        drag((line['x2']/320, line['y2']/200), (.64, .54))
+        record = wait_image_change(page, record)
+        end = next(layer for layer in record['imageState']['layers'] if layer['id'] == line['id'])
+        assert [end['x'], end['y']] == [line['x'], line['y']] and end['x2'] > line['x2'] and end['y2'] > line['y2']
+        rectangle = next(layer for layer in record['imageState']['layers'] if layer['type'] == 'rect')
+        page.mouse.click(*pointer((rectangle['x']+8)/320, (rectangle['y']+12)/200))
+        corner = ((rectangle['x']+rectangle['width'])/320, (rectangle['y']+rectangle['height'])/200)
+        drag(corner, (corner[0]+.10, corner[1]+.05))
+        record = wait_image_change(page, record)
+        resized = next(layer for layer in record['imageState']['layers'] if layer['id'] == rectangle['id'])
+        assert resized['width'] > rectangle['width'] and resized['height'] > rectangle['height']
+        tool('mosaic').click()
+        drag((.08, .36), (.24, .45), cancel=True)
+        assert current_image(page)['imageState']['layers'] == record['imageState']['layers']
+
+        tool('text').click()
+        before = preview_digest(canvas, .49, .49, 42)
+        page.mouse.click(*pointer(.45, .41))
+        inline = image_editor.locator('.stash-img-inline-editor')
+        expect(inline).to_be_focused()
+        inline.fill('Tide')
+        assert preview_digest(canvas, .49, .49, 42) != before, 'Draft text did not paint onto the canvas'
+        inline.press('Escape')
+        expect(inline).to_have_count(0)
+        expect(modal).to_be_visible()
+        page.mouse.click(*pointer(.44, .41))
+        inline.fill('Tide map')
+        inline.press('Enter')
+        expect(tool('text')).to_have_attribute('aria-pressed', 'true')
+        record = wait_image_change(page, record)
+        text = next(layer for layer in record['imageState']['layers'] if layer['type'] == 'text')
+        tool('select').click()
+        drag(((text['x'] + 32)/320, (text['y'] + 10)/200), (.99, .98), (.51, .49, 35))
+        record = wait_image_change(page, record)
+        moved = next(layer for layer in record['imageState']['layers'] if layer['id'] == text['id'])
+        assert text['x'] < moved['x'] < 310 and text['y'] < moved['y'] < 180, moved
+        page.keyboard.press('Escape')
+        expect(modal).to_be_visible()
+
+    tool('crop').click()
+    expect(overlay).to_have_attribute("data-tool", "crop")
+    record = current_image(page)
+    drag((.09, .12), (.87, .84))
+    record = wait_image_change(page, record)
+    crop = record['imageState']['crop']
+    assert 20 < crop['x'] < 35 and 220 < crop['width'] < 260, crop
+    drag(((crop['x'] + crop['width'])/320, (crop['y'] + crop['height'])/200), (.82, .79))
+    record = wait_image_change(page, record)
+    smaller = record['imageState']['crop']
+    assert smaller['width'] < crop['width'] and smaller['height'] < crop['height'], smaller
+    if comprehensive:
+        top = ((smaller['x'] + smaller['width']/2)/320, smaller['y']/200)
+        drag(top, (top[0], top[1] + .05))
+        record = wait_image_change(page, record)
+        shorter = record['imageState']['crop']
+        assert shorter['width'] == smaller['width'] and shorter['height'] < smaller['height']
+    scale = image_editor.get_by_role('combobox', name='裁剪比例' if zh else 'Aspect ratio')
+    scale.select_option('1:1')
+    record = wait_image_change(page, record)
+    square = record['imageState']['crop']
+    assert square['width'] == square['height']
+    center = ((square['x'] + square['width']/2)/320, (square['y'] + square['height']/2)/200)
+    drag(center, (center[0]+.06, center[1]-.02))
+    record = wait_image_change(page, record)
+    crop = record['imageState']['crop']
+    assert crop['x'] > square['x'] and crop['width'] == square['width']
+    label(modal, 'Undo', '撤销').press('Enter')
+    expect(label(modal, 'Redo', '重做')).to_be_enabled()
+    label(modal, 'Redo', '重做').press('Enter')
+
+    if not comprehensive:
+        tool('rect').click()
+        overlay.press('Enter')  # keyboard equivalent to drawing with a pointer
+        expect(tool('rect')).to_have_attribute('aria-pressed', 'true')
+    tool('select').click()
+    if not comprehensive:
+        overlay.press('Escape')  # clear selection, not the dialog
+        expect(modal).to_be_visible()
+    zoom_in = label(modal, 'Zoom in', '放大')
+    board = modal.locator('.stash-img-board')
+    expect(board).to_be_visible()
+    fit = label(modal, 'Fit canvas', '适合画布')
+    fit.click()
+    preview_digest(canvas, .5, .5)
+    width = lambda: board.bounding_box()['width']
+    before = width()
+    label(modal, 'Zoom out', '缩小').click()
+    preview_digest(canvas, .5, .5)
+    smaller = width()
+    assert smaller < before * .9, (smaller, before)
+    page.mouse.move(*pointer(.5, .5))
+    page.mouse.wheel(0, -50)
+    preview_digest(canvas, .5, .5)
+    nearer = width()
+    assert nearer > smaller + 2, (nearer, smaller)
+    zoom_in.click()
+    preview_digest(canvas, .5, .5)
+    assert width() > nearer + 2
+    fit.click()
+    preview_digest(canvas, .5, .5)
+    assert abs(width() - before) <= 1
+    output = modal.locator('[data-action="detail-download"]')
     filename, data = download(page, output)
-    assert filename.endswith("-edited.png") and data.startswith(b"\x89PNG\r\n\x1a\n"), filename
-    width, height = struct.unpack_from(">II", data, 16)
-    assert width == height and width < IMAGE_SIZE[0] and data != IMAGE, (width, height)
-    label(modal, "Original", "原件").press("Enter")
-    assert download(page, output) == (IMAGE_NAME, IMAGE), "Original image bytes changed"
-    label(modal, "Current", "修改态").press("Enter")
+    assert filename.endswith('-edited.png') and data.startswith(b"\x89PNG\r\n\x1a\n"), filename
+    assert struct.unpack_from('>II', data, 16) == (crop['width'], crop['height']) and data != IMAGE
+    label(modal, 'Original', '原件').press('Enter')
+    assert download(page, output) == (IMAGE_NAME, IMAGE), 'Original image bytes changed'
+    label(modal, 'Current', '当前').press('Enter')
     no_overflow(page)
+    assert modal.evaluate("""el => {
+      const body = el.querySelector('.stash-dialog-body');
+      return el.scrollHeight <= el.clientHeight + 1 && body.scrollHeight <= body.clientHeight + 1;
+    }"""), 'Image dialog has redundant scrolling'
     close_detail(page, modal, control)
+    thumb = cards(page, 'image').locator('img')
+    assert thumb.evaluate("async img => { await img.decode(); return [img.naturalWidth, img.naturalHeight]; }") == [crop['width'], crop['height']]
+    current = current_image(page, include_thumbnail=True)
+    assert current['thumbnailCurrent'] and current['thumbnail'] != original['thumbnail']
+    assert thumb.get_attribute('src') == current['thumbnail']
 
 
 def check_delete(page):
@@ -554,7 +757,7 @@ def check_picker_and_blank(page):
     with page.expect_file_chooser() as pending:
         action(page, "add-files").press("Enter")
     pending.value.set_files(payload(FILE_NAME, "text/plain", FILE))
-    expect(page.locator(".stash-toast")).to_contain_text("Already saved")
+    expect(page.locator(TOAST)).to_contain_text("Already saved")
     expect(cards(page)).to_have_count(7)
     action(page, "new-text").press("Enter")
     modal = page.locator("dialog[data-item-id][open]")
@@ -570,7 +773,8 @@ def check_picker_and_blank(page):
 def open_storage(page):
     action(page, "storage").press("Enter")
     modal = page.locator("dialog[open]")
-    expect(modal.locator(".stash-storage-meter")).to_contain_text(re.compile(r"Stash originals|暂存台原件"))
+    expect(modal.locator(".stash-storage-total")).to_contain_text(re.compile(r"[0-9]+.*B"))
+    expect(modal.locator(".stash-storage-types progress").first).to_be_visible()
     no_overflow(page)
     return modal
 
@@ -605,14 +809,14 @@ def check_restore(browser, base, backup):
         page = session.open()
         paste(page, MERGE_TEXT, 1)
         restore_picker(page, b"this is not a zip archive")
-        expect(page.locator(".stash-toast")).to_contain_text("not a valid Kannmu Stash backup")
+        expect(page.locator(TOAST)).to_contain_text("not a valid Kannmu Stash backup")
         expect(cards(page)).to_have_count(1)
         for restored, skipped in ((8, 0), (0, 8)):
             restore_picker(page, backup)
             modal = page.get_by_role("dialog", name="Restore backup")
             expect(modal).to_contain_text("qa-stash.zip")
             modal.get_by_role("button", name="Merge backup").press("Enter")
-            expect(page.locator(".stash-toast")).to_have_text(f"Restored {restored} items. Skipped {skipped} duplicates.")
+            expect(page.locator(TOAST)).to_have_text(f"Restored {restored} items. Skipped {skipped} duplicates.")
         expect(cards(page)).to_have_count(9)
         restore_picker(page, backup)
         page.get_by_role("button", name="Replace stash").press("Enter")
@@ -649,6 +853,7 @@ def check_persistence(page):
     assert len(snapshot["meta"]) == 8, snapshot["meta"]
     sizes = {blob["type"]: blob["size"] for blob in snapshot["blobs"]}
     assert sizes == {"image/png": len(IMAGE), "text/plain": len(FILE)}, sizes
+    assert all(blob['serialized'] for blob in snapshot['blobs']), 'Binary inputs are stored in portable IndexedDB form'
     page.reload(wait_until="domcontentloaded")
     expect(cards(page)).to_have_count(8)
     assert page.evaluate("stashQA.blobReads") == [], "Full blobs read on initial rendering"
@@ -723,15 +928,38 @@ def check_mobile(browser, base):
         expect(cards(page, "text")).to_contain_text("窄屏键盘与双语验收样例")
         assert transfer(page, "drop", files=[(IMAGE_NAME, "image/png", IMAGE)], target=APP)
         expect(cards(page, "image")).to_have_count(1)
-        check_image(page, zh=True)
+        check_image(page, zh=True, comprehensive=False)
         for zh, next_path in ((False, PATH), (True, PATH + "zh/")):
-            page.locator(".kt-header [data-tool-language]").press("Enter")
+            page.locator("#siteHeader [data-tool-language]").press("Enter")
             expect(page).to_have_url(session.base + next_path)
             check_shell(page, zh=zh)
             expect(cards(page)).to_have_count(2)
             no_overflow(page)
         page.set_viewport_size({"width": 375, "height": MOBILE["height"]})
         no_overflow(page)
+
+
+def check_landscape(browser, base):
+    with Session(browser, base, viewport={"width": 667, "height": 375}, has_touch=True, is_mobile=True) as session:
+        page = session.open(zh=True)
+        seed_samples(page)
+        topbar = page.locator(".stash-topbar")
+        assert topbar.evaluate("node => getComputedStyle(node).position") == "relative", "Short landscape must keep the workspace unpinned"
+        control = cards(page, "image").locator('[data-action="open-item"]')
+        control.tap()
+        modal = page.locator("dialog[data-item-id][open]")
+        expect(modal).to_be_visible()
+        stage = modal.locator(".stash-img-stage")
+        expect(stage).to_be_visible()
+        assert stage.evaluate("node => node.clientHeight") >= 165, "Short landscape must reserve usable height for the image canvas"
+        preview = modal.locator(".stash-img-preview")
+        assert preview.evaluate("node => node.height") >= 125, "Short landscape canvas should render the image at a usable preview size"
+        zoom = modal.locator(".stash-img-zoom")
+        assert zoom.bounding_box()["x"] >= stage.bounding_box()["x"] + stage.bounding_box()["width"], "Zoom keys must stay off the short canvas"
+        toolbar = modal.locator(".stash-img-toolbar")
+        assert toolbar.evaluate("node => getComputedStyle(node).flexWrap") == "nowrap", "Short landscape tools should remain one tactile row"
+        no_overflow(page)
+        print("Landscape: short viewport unpins filters, keeps editor tools compact, and reserves a useful touch canvas", flush=True)
 
 
 def check_static(browser, base):
@@ -759,7 +987,7 @@ def check_offline(browser, base):
         session.context.set_offline(True)
         page.reload(wait_until="domcontentloaded")
         expect(cards(page, "text")).to_contain_text("Offline workspace item")
-        page.locator(".kt-header [data-tool-language]").press("Enter")
+        page.locator("#siteHeader [data-tool-language]").press("Enter")
         expect(page.locator("html")).to_have_attribute("lang", "zh-CN")
         expect(cards(page, "text")).to_contain_text("Offline workspace item")
         paste(page, URL, 2)
@@ -769,7 +997,7 @@ def check_offline(browser, base):
         close_detail(page, modal, control)
         assert transfer(page, "drop", files=[(IMAGE_NAME, "image/png", IMAGE)], target=APP)
         expect(cards(page, "image")).to_have_count(1)
-        check_image(page, zh=True)
+        check_image(page, zh=True, comprehensive=False)
         action(page, "storage").click()
         with page.expect_download() as pending:
             action(page, "backup-zip").click()
@@ -801,6 +1029,247 @@ def capture_cover(page, output):
     raise AssertionError("Workspace cover exceeds 110 KiB")
 
 
+def check_webkit_storage(browser, base):
+    with Session(browser, base, viewport=MOBILE, has_touch=True, is_mobile=True) as session:
+        page = session.open(zh=True)
+        inputs = [(IMAGE_NAME, "image/png", IMAGE), (FILE_NAME, "text/plain", FILE)]
+        assert transfer(page, "drop", files=inputs, target=APP), "WebKit did not accept a local file drop"
+        expect(cards(page, "image")).to_have_count(1)
+        expect(cards(page, "file")).to_have_count(1)
+        snapshot = page.evaluate(DB_SNAPSHOT)
+        rows = {row["name"]: row for row in snapshot["meta"]}
+        expected = {IMAGE_NAME: ("image/png", IMAGE), FILE_NAME: ("text/plain", FILE)}
+        assert set(rows) == set(expected), rows
+        assert all(blob["serialized"] for blob in snapshot["blobs"]), snapshot["blobs"]
+        for name, (kind, original) in expected.items():
+            row = rows[name]
+            actual = page.evaluate("""async ({id, instance}) => {
+              const { openStash } = await import('/tools/kannmu-stash/app/assets/store.mjs');
+              const db = await openStash();
+              const blob = await db.blob(id, instance);
+              return {type: blob?.type, name: blob?.name ?? '', bytes: [...new Uint8Array(await blob.arrayBuffer())]};
+            }""", {"id": row["id"], "instance": row["instance"]})
+            assert (actual["type"], actual["name"], bytes(actual["bytes"])) == (kind, name, original), name
+        page.reload(wait_until="domcontentloaded")
+        expect(cards(page, "image")).to_have_count(1)
+        modal, control = open_detail(page, "image", touch=True)
+        expect(modal.locator(".stash-img")).to_be_visible()
+        close_detail(page, modal, control)
+        print("WebKit: dropped image and file persist losslessly across reloads.", flush=True)
+
+
+def check_svg(browser, base):
+    with Session(browser, base) as session:
+        page = session.open()
+        paste(page, SVG, 1)
+        card = cards(page, 'svg')
+        expect(page.locator('.stash-filters')).to_be_hidden()
+        expect(card.locator('img')).to_be_visible()
+        assert card.locator('img').evaluate("async img => { await img.decode(); return [img.naturalWidth, img.naturalHeight]; }") == [800, 400]
+        expect(page.locator('.stash-card svg rect')).to_have_count(0)  # Graphic is not inline DOM.
+        copy_image = card.locator('[data-action="copy-item"]')
+        copy_image.press('Enter')
+        expect(page.locator(TOAST)).to_have_text('Image copied')
+        expect(copy_image).to_have_attribute('data-copied', '')
+        assert page.evaluate('stashQA.clipboardWrites.at(-1).width') == 1600
+        card.locator('[data-action="copy-source"]').press('Enter')
+        expect(page.locator(TOAST)).to_have_text('Copied')
+        assert page.evaluate('stashQA.clipboardWrites.at(-1).value') == SVG
+
+        modal, control = open_detail(page, 'svg')
+        preview = modal.get_by_role('img', name='SVG preview')
+        expect(preview).to_be_visible()
+        expect(label(modal, 'Original')).to_be_hidden()
+        label(modal, 'Source').press('Enter')
+        source = modal.get_by_role('textbox', name='Item content')
+        expect(source).to_be_focused()
+        expect(source).to_have_value(SVG)
+        updated = SVG.replace('#b85b39', '#273f44')
+        source.fill(updated)
+        label(modal, 'Graphic').click()
+        expect(preview).to_be_visible()
+        expect(label(modal, 'Current')).to_have_attribute('aria-pressed', 'true')
+        assert preview.evaluate("""async img => {
+          await img.decode(); const canvas = new OffscreenCanvas(2, 2), ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, 2, 2); return ctx.getImageData(1,1,1,1).data[2] > 45;
+        }""")
+        label(modal, 'Original').click()
+        label(modal, 'Copy source').click()
+        expect(modal.locator(TOAST)).to_have_text('Copied')
+        assert page.evaluate('stashQA.clipboardWrites.at(-1).value') == SVG
+        label(modal, 'Current').click()
+        fmt = modal.get_by_role('combobox', name='Download format')
+        resolution = modal.get_by_role('combobox', name='Image resolution')
+        download_key = modal.locator('[data-action="detail-download"]')
+        assert resolution.input_value() == '2'
+        resolution.select_option('1')
+        name, png = download(page, download_key)
+        assert name.endswith('.png') and struct.unpack_from('>II', png, 16) == (800, 400)
+        resolution.select_option('4')
+        _, png = download(page, download_key)
+        assert struct.unpack_from('>II', png, 16) == (3200, 1600)
+        fmt.select_option('jpg')
+        resolution.select_option('custom')
+        edge = modal.get_by_role('spinbutton', name='Long edge in pixels')
+        edge.fill('1024')
+        name, jpg = download(page, download_key)
+        assert name.endswith('.jpg') and jpg[:2] == b'\xff\xd8'
+        w, h, background = page.evaluate("""async input => {
+          const bytes = Uint8Array.from(atob(input), ch => ch.charCodeAt(0));
+          const image = await createImageBitmap(new Blob([bytes], {type:'image/jpeg'}));
+          const canvas = new OffscreenCanvas(1, 1), ctx = canvas.getContext('2d');
+          ctx.drawImage(image, 0, 0); const white = ctx.getImageData(0,0,1,1).data[0];
+          const size = [image.width, image.height, white]; image.close(); return size;
+        }""", base64.b64encode(jpg).decode('ascii'))
+        assert [w, h] == [1024, 512] and background > 245, (w, h, background)
+        label(modal, 'Copy image').click()
+        expect(modal.locator(TOAST)).to_have_text('Image copied')
+        assert page.evaluate('stashQA.clipboardWrites.at(-1).width') == 1024
+        edge.fill('4097')
+        download_key.click()
+        expect(modal.locator(TOAST)).to_have_text('Choose a smaller image size')
+        fmt.select_option('svg')
+        expect(resolution).to_be_hidden()
+        name, svg = download(page, download_key)
+        assert name.endswith('.svg') and b'#273f44' in svg and b'viewBox="0 0 24 12"' in svg
+        assert not any(token in svg for token in (b'onload', b'script', b'example.invalid', b'<image'))
+        label(modal, 'Source').click()
+        source.fill('<svg viewBox="0 0 1 1"><rect></svg>')
+        label(modal, 'Graphic').click()
+        expect(modal.locator('.stash-svg-invalid')).to_have_text('Invalid SVG')
+        label(modal, 'Source').click()
+        source.fill(updated)
+        close_detail(page, modal, control)
+        page.reload(wait_until='domcontentloaded')
+        expect(card.locator('img')).to_be_visible()
+        assert not session.external, session.external
+        expect(action(page, 'storage')).to_be_enabled()
+        modal = open_storage(page)
+        _, stored = download(page, modal.locator('[data-action="backup-zip"]'))
+        with zipfile.ZipFile(io.BytesIO(stored)) as archive:
+            record = json.loads(archive.read('manifest.json'))['items'][0]
+            assert record['originalType'] == 'svg'
+            assert archive.read(record['original']).decode() == SVG and archive.read(record['edited']).decode() == updated
+        print('SVG: isolated preview, editable source, clipboard PNG, all export formats/densities, limits and backup passed', flush=True)
+
+
+def check_native_clipboard(browser, base):
+    # Use a separate headless browser context with the real Clipboard API.
+    with browser.new_context(permissions=['clipboard-read', 'clipboard-write'], service_workers='block') as context:
+        page = context.new_page()
+        page.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+        # Pin the locale before navigation so automatic detection cannot cancel
+        # this direct, non-Session load halfway through module initialization.
+        page.goto(base + PATH + '?lang=en', wait_until='load')
+        expect(search(page)).to_be_enabled()
+        paste(page, '<svg viewBox="0 0 30 10"><rect width="30" height="10"/></svg>', 1)
+        cards(page, 'svg').locator('[data-action="copy-item"]').press('Enter')
+        expect(page.locator(TOAST)).to_have_text('Image copied')
+        result = page.evaluate("""async () => {
+          const result = (await navigator.clipboard.read()).find(row => row.types.includes('image/png'));
+          const bitmap = await createImageBitmap(await result.getType('image/png'));
+          const {width, height} = bitmap; bitmap.close(); return [width, height];
+        }""")
+        assert result == [1600, 534], result
+        print('Native Chromium clipboard: read back the 1600 × 534 PNG', flush=True)
+
+
+def check_feedback(browser, base):
+    with Session(browser, base, reduced_motion='no-preference') as session:
+        page = session.open()
+        toast = page.locator(TOAST)
+        key = page.locator('[data-site-sound]')
+        expect(key).to_have_attribute('aria-pressed', 'true')
+        expect(page.locator('.stash-filters')).to_be_hidden()
+        assert page.evaluate('stashQA.sounds.length') == 0
+        page.evaluate("stashQA.clipboardText = 'A shoreline pinned to the board'")
+        action(page, 'paste').click()
+        expect(toast).to_have_text('Saved 1 item')
+        page.wait_for_function('stashQA.sounds.length === 1')
+        assert transfer(page, 'dragover', text='A second note from a website', target='body')
+        expect(page.locator('.stash-drop-zone')).to_be_visible()
+        assert transfer(page, 'drop', text='A second note from a website', target='body')
+        expect(cards(page)).to_have_count(2)
+        expect(page.locator('.stash-drop-zone')).to_be_hidden()
+        expect(page.locator('.stash-filters')).to_be_hidden()
+        card = cards(page, 'text').filter(has_text='shoreline')
+        identity = card.get_attribute('data-id')
+        paste(page, 'A shoreline pinned to the board', 2)
+        expect(toast).to_have_text('Already saved · found it')
+        expect(card).to_have_class(re.compile(r'\bstash-highlight\b'))
+        expect(page.locator(TOAST)).to_have_count(1)
+
+        page.locator('main').focus()
+        card.hover()
+        expect(card.locator('[data-action="copy-item"]')).to_be_visible()
+        page.keyboard.press('Control+C')
+        expect(toast).to_have_text('Copied')
+        expect(card.locator('[data-action="copy-item"]')).to_have_attribute('data-copied', '')
+        page.wait_for_timeout(1150)
+        page.keyboard.press('Control+C')
+        page.wait_for_timeout(1150)
+        expect(toast).to_be_visible()  # Replacement restarted the clock.
+        expect(toast).to_be_hidden(timeout=2800)
+        favorite = card.locator('[data-action="favorite-item"]')
+        favorite.press('Enter')
+        expect(favorite).to_have_attribute('aria-pressed', 'true')
+        second = cards(page, 'text').filter(has_text='second note')
+        next_favorite = second.locator('[data-action="favorite-item"]')
+        next_favorite.press('Enter')
+        expect(next_favorite).to_have_attribute('aria-pressed', 'true')
+        # Drag uses a dedicated payload so the external drop veil does not steal it.
+        node = second.element_handle()
+        assert card.evaluate("""(from, to) => {
+          const dt = new DataTransfer(); from.dispatchEvent(new DragEvent('dragstart', {dataTransfer: dt, bubbles: true}));
+          const r = to.getBoundingClientRect();
+          to.dispatchEvent(new DragEvent('dragover', {dataTransfer: dt, clientX: r.right - 4, cancelable: true, bubbles: true}));
+          const line = to.dataset.drop;
+          to.dispatchEvent(new DragEvent('drop', {dataTransfer: dt, clientX: r.right - 4, cancelable: true, bubbles: true}));
+          from.dispatchEvent(new DragEvent('dragend', {dataTransfer: dt, bubbles: true}));
+          return line;
+        }""", node) == 'after'
+        expect(page.locator('.stash-favorites .stash-card').first).to_have_attribute('data-id', second.get_attribute('data-id'))
+        expect(page.locator('.stash-drop-zone')).to_be_hidden()
+        card.locator('[data-action="delete-item"]').press('Enter')
+        expect(card).to_have_count(0)
+        undo = action(page, 'undo-delete')
+        expect(undo).to_be_visible()
+        expect(toast.locator('.kt-toast-progress')).to_be_visible()
+        toast.hover()
+        page.wait_for_timeout(5160)
+        expect(undo).to_be_visible()  # Undo paused during pointer hover.
+        undo.click()
+        expect(card).to_have_attribute('data-id', identity)
+        expect(toast).to_have_text('Restored')
+        assert page.evaluate('new Set(stashQA.sounds).size') >= 6
+        card.locator('[data-action="delete-item"]').press('Enter')
+        expect(undo).to_be_visible()
+        paste(page, 'A shoreline pinned to the board', 2)
+        expect(card).to_have_attribute('data-id', identity)
+        expect(undo).to_have_count(0)
+        page.keyboard.press('Control+Z')
+        expect(toast).to_have_text('Already saved · found it')
+        expect(toast).to_be_hidden(timeout=3000)
+        expect(undo).to_have_count(0)
+
+        key.click()
+        expect(key).to_have_attribute('aria-pressed', 'false')
+        assert page.evaluate("localStorage.getItem('kannmu-ui-sound-muted')") == 'true'
+        page.reload(wait_until='domcontentloaded')
+        expect(key).to_have_attribute('aria-pressed', 'false')
+        expect(cards(page)).to_have_count(2)
+        card.locator('[data-action="copy-item"]').press('Enter')
+        expect(toast).to_have_text('Copied')
+        assert page.evaluate('stashQA.sounds.length') == 0
+        expect(toast).to_be_hidden(timeout=3000)
+        card.locator('[data-action="delete-item"]').press('Enter')
+        expect(undo).to_be_visible()
+        page.mouse.move(8, 8)
+        expect(undo).to_be_hidden(timeout=6000)
+        assert not any(row['id'] == identity for row in page.evaluate(DB_SNAPSHOT)['meta'])
+        print('Feedback: singleton toast, expiry, hover pause, revive pruning, hover-copy, sound and persisted mute passed', flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", help="Built Astro directory or preview base URL")
@@ -808,6 +1277,8 @@ def main():
     parser.add_argument("--channel", default="chromium", help="Playwright browser channel when --chromium is omitted")
     parser.add_argument("--cover-output", type=Path, help="Capture a 960 × 540 workspace WebP (requires Pillow)")
     parser.add_argument("--skip-offline", action="store_true", help="Skip the service-worker test")
+    parser.add_argument("--native-clipboard", action="store_true", help="Read back a PNG through Chromium’s real Clipboard API")
+    parser.add_argument("--webkit-storage", action="store_true", help="Verify file and image persistence with the available WebKit browser")
     parser.add_argument("--strict-perf", action="store_true", help="Fail if this run misses the PRD latency targets")
     args = parser.parse_args()
     with preview(args.target) as base, sync_playwright() as runtime:
@@ -823,7 +1294,6 @@ def main():
                 check_search(page)
                 check_text(page)
                 check_other_text_types(page)
-                check_svg_rendering(page)
                 check_image(page)
                 check_delete(page)
                 if args.cover_output:
@@ -837,8 +1307,19 @@ def main():
                 backup = export_backup(page)
                 check_persistence(page)
             check_restore(browser, base, backup)
+            check_svg(browser, base)
+            check_feedback(browser, base)
+            if args.native_clipboard:
+                check_native_clipboard(browser, base)
+            if args.webkit_storage:
+                webkit = runtime.webkit.launch()
+                try:
+                    check_webkit_storage(webkit, base)
+                finally:
+                    webkit.close()
             check_performance(browser, base, args.strict_perf)
             check_mobile(browser, base)
+            check_landscape(browser, base)
             check_static(browser, base)
             if not args.skip_offline:
                 check_offline(browser, base)
@@ -847,7 +1328,6 @@ def main():
         finally:
             browser.close()
     print("Kannmu Stash smoke passed: bilingual shell and themes, 7-type capture, keyboard/search, non-destructive edits, ZIP merge/replace, undo, IndexedDB, and narrow touch layout.", flush=True)
-
 
 if __name__ == "__main__":
     main()

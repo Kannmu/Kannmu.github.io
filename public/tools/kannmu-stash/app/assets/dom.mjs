@@ -11,10 +11,13 @@ export function make(tag, className = '', text = '') {
 }
 
 export function makeButton(icon) {
-  return (label, action, { symbol, only = false, primary = false, danger = false, pressed, name } = {}) => {
-    const button = make('button', `kt-button ${only ? 'stash-icon-button' : 'stash-button'}${primary ? ' stash-button-primary' : ''}${danger ? ' stash-danger' : ''}`);
+  return (label, action, { symbol, only = false, primary = false, danger = false, pressed, name, copied = false } = {}) => {
+    const button = make('button', `kt-key ${only ? 'kt-key--icon stash-icon-button' : 'stash-button'}${primary ? ' kt-key--signal' : ''}${danger ? ' stash-danger' : ''}`);
     button.type = 'button';
     if (symbol) button.append(icon(symbol));
+    if (copied) {
+      const done = icon('check'); done.classList.add('kt-key-copied'); button.append(done);
+    }
     if (only) { button.title = label; button.setAttribute('aria-label', label); }
     else button.append(document.createTextNode(label));
     if (pressed !== undefined) button.setAttribute('aria-pressed', pressed);
@@ -22,6 +25,14 @@ export function makeButton(icon) {
     if (action) button.addEventListener('click', action);
     return button;
   };
+}
+
+const copyTimers = new WeakMap();
+export function markCopied(button) {
+  if (!button) return;
+  clearTimeout(copyTimers.get(button));
+  button.dataset.copied = '';
+  copyTimers.set(button, setTimeout(() => { delete button.dataset.copied; copyTimers.delete(button); }, 1300));
 }
 
 export function optionMenu(label, choices, current, onChange) {
@@ -48,7 +59,10 @@ export function dialog(parent, button, t, title, compact = false, dismiss) {
   modal.append(inner);
   parent.append(modal);
   bindDialogDismiss(modal, dismiss ?? (() => modal.close()), { button: close });
-  modal.addEventListener('close', () => modal.remove(), { once: true });
+  modal.addEventListener('close', () => {
+    const motion = modal.getAnimations().map(anim => anim.finished);
+    Promise.allSettled(motion).then(() => { if (!modal.open) modal.remove(); });
+  }, { once: true });
   return { modal, head, heading, body, foot, close };
 }
 
@@ -116,12 +130,12 @@ export function highlighted(value, terms) {
   return fragment;
 }
 
-export function excerpt(value, terms, limit = 230) {
+export function excerpt(value, terms, limit = 230, ellipsis = true) {
   if (value.length <= limit) return value;
   let point = 0;
   if (terms.length && !terms.some(term => normalizeSearch(value.slice(0, limit)).includes(term))) {
     const haystack = value.toLowerCase();
     point = Math.max(0, Math.min(value.length - limit, terms.map(term => haystack.indexOf(term)).find(index => index > 0) - 36 || 0));
   }
-  return `${point ? '…' : ''}${value.slice(point, point + limit)}…`;
+  return `${point && ellipsis ? '…' : ''}${value.slice(point, point + limit)}${ellipsis ? '…' : ''}`.toWellFormed();
 }

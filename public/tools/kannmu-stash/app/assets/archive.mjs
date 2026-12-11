@@ -9,7 +9,7 @@ const zipLimits = { maxBytes, maxEntries: maxItems * 2 + 1, maxFileBytes: binary
 const idPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 const inheritedFields = ['id', 'originalType', 'name', 'mimeType', 'createdAt', 'lastUsedAt', 'favorite', 'favoriteOrder',
-  'note', 'hashKey', 'asText', 'originalTable', 'table', 'imageState', 'width', 'height', 'sequence'];
+  'note', 'hashKey', 'asText', 'originalTable', 'table', 'imageState', 'width', 'height', 'sequence', 'svgNormalized'];
 
 function baseFor(item) {
   const name = downloadName(item.name || item.originalType);
@@ -98,17 +98,25 @@ export async function inspectBackup(file) {
     const image = originalType === 'image';
     requireBackup(image ? nonnegative(width) && width > 0 && width <= 8192 && nonnegative(height) && height > 0 && height <= 8192 && width * height <= 24_000_000 : width == null && height == null);
     const blob = text ? null : new Blob([original], { type: record.mimeType });
-    let thumbnail = null, imageState = null;
+    let thumbnail = null, imageState = null, originalWidth = width, originalHeight = height;
+    const svgNormalized = record.svgNormalized === true;
     if (image) {
       const { validateImageState } = await import('./image-state.mjs');
-      if (record.imageState != null) imageState = validateImageState(record.imageState, width, height);
       if (typeof document !== 'undefined') {
-        try { ({ thumbnail } = await (await import('./image-canvas.mjs')).prepareImage(blob)); }
-        catch { /* Keep the original available even if this browser cannot preview it. */ }
-      }
+        const { openImage, imageThumbnail } = await import('./image-canvas.mjs');
+        const lease = openImage(blob, { intrinsicViewBox: !svgNormalized });
+        try {
+          const source = await lease.ready;
+          originalWidth = source.naturalWidth; originalHeight = source.naturalHeight;
+          if (record.imageState != null) imageState = validateImageState(record.imageState, originalWidth, originalHeight);
+          ({ thumbnail } = imageThumbnail(source, imageState));
+        } catch { /* Do not show an unredacted thumbnail or drop existing edits on decode failure. */ }
+        finally { lease.close(); }
+        if (imageState == null && record.imageState != null) imageState = validateImageState(record.imageState, originalWidth, originalHeight);
+      } else if (record.imageState != null) imageState = validateImageState(record.imageState, width, height);
     }
     const item = {
-      id, originalType, createdAt, lastUsedAt, favorite, favoriteOrder, asText, width, height, thumbnail, imageState, hashKey,
+      id, originalType, createdAt, lastUsedAt, favorite, favoriteOrder, asText, width: originalWidth, height: originalHeight, thumbnail, thumbnailCurrent: Boolean(thumbnail), svgNormalized, imageState, hashKey,
       name: record.name, mimeType: record.mimeType, note: record.note, size: original.byteLength,
       originalText: text ? decoder.decode(original) : null, editedText: edited ? decoder.decode(edited) : null,
       originalTable: originalType === 'table' ? validatedTable(record.originalTable) : null,

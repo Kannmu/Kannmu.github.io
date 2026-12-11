@@ -1,3 +1,4 @@
+import { standaloneSVGSource } from '../../../shared/svg-render.mjs';
 import { detectTable } from '../../../shared/table-format.mjs';
 import { parseColor } from '../../../shared/color-values.mjs';
 import { parseHttpUrl } from '../../../shared/url-tools.mjs';
@@ -5,8 +6,8 @@ import { parseHttpUrl } from '../../../shared/url-tools.mjs';
 export const types = {
   text: ['Text', '文本', 'pen-line'], url: ['Link', '链接', 'link'], table: ['Table', '表格', 'chart'],
   code: ['Code', '代码', 'code'], color: ['Color', '颜色', 'palette'],
-  svg: ['SVG', 'SVG 图形', 'image'],
-  image: ['Image', '图片', 'images'], file: ['File', '文件', 'download'],
+  svg: ['SVG', 'SVG', 'image'],
+  image: ['Image', '图片', 'images'], file: ['File', '文件', 'file'],
 };
 export const textTypes = ['text', 'url', 'table', 'code', 'color', 'svg'];
 export const originalIsText = item => textTypes.includes(item.originalType);
@@ -15,7 +16,11 @@ export const binaryLimit = 64 * 1024 * 1024;
 export const noteLimit = 1000;
 export const undoMillis = 5000;
 export const sourceText = item => item.editedText ?? item.originalText ?? '';
-export const itemType = item => item.asText ? 'text' : item.originalType;
+export const itemType = item => {
+  if (item.asText) return 'text';
+  return ['text', 'code'].includes(item.originalType) && (isStandaloneSVG(item.originalText ?? '') ||
+    item.editedText != null && isStandaloneSVG(item.editedText)) ? 'svg' : item.originalType;
+};
 export const rowText = table => table?.rows.map(row => row.join('\t')).join('\n') ?? '';
 export const urlLines = value => value.trim().split(/\r\n?|\n/).map(line => line.trim()).filter(Boolean);
 
@@ -34,16 +39,13 @@ export function codeLanguage(text) {
   return '';
 }
 
-export function isStandaloneSVG(text) {
-  const value = String(text).trim().replace(/^```(?:svg|xml)?\s*\r?\n([\s\S]*?)\r?\n```$/i, '$1').replace(/^~~~(?:svg|xml)?\s*\r?\n([\s\S]*?)\r?\n~~~$/i, '$1').trim();
-  return /^<svg\b[\s\S]*<\/svg\s*>$/i.test(value);
-}
+export const isStandaloneSVG = text => Boolean(standaloneSVGSource(text));
 
 export function detectText(text, htmlTable = null) {
-  if (htmlTable) return { originalType: 'table', originalTable: htmlTable };
   const value = text.trim();
-  if (!value) return { originalType: 'text' };
   if (isStandaloneSVG(value)) return { originalType: 'svg' };
+  if (htmlTable) return { originalType: 'table', originalTable: htmlTable };
+  if (!value) return { originalType: 'text' };
   if (parseColor(value)) return { originalType: 'color' };
   if (urlLines(value).every(line => parseHttpUrl(line))) return { originalType: 'url' };
   if (codeLanguage(value)) return { originalType: 'code' };

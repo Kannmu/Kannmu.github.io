@@ -1,0 +1,30 @@
+{
+  "modules": [
+    "/js/ui-sound.mjs",
+    "/tools/kannmu-stash/app/app.js",
+    "/tools/kannmu-stash/app/assets/app.mjs",
+    "/tools/kannmu-stash/app/assets/archive.mjs",
+    "/tools/kannmu-stash/app/assets/capture.mjs",
+    "/tools/kannmu-stash/app/assets/detail.mjs",
+    "/tools/kannmu-stash/app/assets/dom.mjs",
+    "/tools/kannmu-stash/app/assets/edit-tools.mjs",
+    "/tools/kannmu-stash/app/assets/image-canvas.mjs",
+    "/tools/kannmu-stash/app/assets/image-editor.mjs",
+    "/tools/kannmu-stash/app/assets/image-geometry.mjs",
+    "/tools/kannmu-stash/app/assets/image-state.mjs",
+    "/tools/kannmu-stash/app/assets/model.mjs",
+    "/tools/kannmu-stash/app/assets/store.mjs",
+    "/tools/kannmu-stash/app/assets/timeline.mjs",
+    "/tools/kannmu-stash/app/assets/webmcp.mjs",
+    "/tools/shared/clipboard-image.mjs",
+    "/tools/shared/svg-render.mjs",
+    "/tools/shared/toast.mjs"
+  ],
+  "styles": [
+    "/tools/shared/tool-keys.css",
+    "/tools/shared/toast.css",
+    "/tools/kannmu-stash/app/assets/image-editor.css",
+    "/tools/kannmu-stash/app/style.css"
+  ],
+  "icons": "/tools/shared/icons.svg"
+}

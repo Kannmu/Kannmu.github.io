@@ -3,7 +3,7 @@ import { sha256Hex } from '../../../shared/sha256.mjs';
 import { parseHtmlTable, tableAs } from '../../../shared/table-format.mjs';
 import { base64Bytes } from '../../../shared/text-codec.mjs';
 import { parseHttpUrl } from '../../../shared/url-tools.mjs';
-import { binaryLimit, detectText, searchIndex, textLimit } from './model.mjs';
+import { binaryLimit, detectText, isStandaloneSVG, searchIndex, textLimit } from './model.mjs';
 
 const encoder = new TextEncoder();
 let sequence = 0;
@@ -22,6 +22,7 @@ export function capturedText(transfer) {
   const urls = transfer.getData('text/uri-list').split(/\r?\n/).filter(line => line && !line.startsWith('#'));
   if (urls.length && urls.every(line => parseHttpUrl(line))) return { text: urls.join('\n') };
   if (!html) return null;
+  if (html.length <= textLimit && isStandaloneSVG(html)) return { text: html };
   const template = document.createElement('template');
   template.innerHTML = html;
   const image = template.content.querySelector('img');
@@ -52,8 +53,9 @@ export async function prepareCapture(input, createdAt = Date.now()) {
     const hash = sha256Hex(await blob.arrayBuffer());
     if (image) {
       try {
-        Object.assign(item, await (await import('./image-editor.mjs')).prepareImage(image));
+        Object.assign(item, await (await import('./image-canvas.mjs')).prepareImage(image));
         item.originalType = 'image';
+        if (image.type === 'image/svg+xml') item.svgNormalized = true;
       } catch { imageFallback = true; }
     }
     item.hashKey = `binary:${await hash}`;
@@ -65,7 +67,7 @@ export async function prepareCapture(input, createdAt = Date.now()) {
     const bytes = encoder.encode(text);
     if (bytes.length > textLimit) throw new RangeError('text-limit');
     Object.assign(item, detectText(text, htmlTable && { ...htmlTable, format: 'tsv' }));
-    if (input.forceText) Object.assign(item, { originalType: 'text', originalTable: null });
+    if (input.forceText) Object.assign(item, { originalType: 'text', originalTable: null, asText: true });
     item.originalText = text;
     item.size = bytes.length;
     item.hashKey = input.blank ? null : `text:${await sha256Hex(bytes)}`;

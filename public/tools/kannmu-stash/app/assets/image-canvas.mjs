@@ -1,74 +1,6 @@
 import { canvasOf, encodeCanvas, withPhoto } from '../../../shared/local-photo.mjs';
+import { prepareSVG } from '../../../shared/svg-render.mjs';
 import { checkDimensions, clamp, FORMATS, fullRect, MAX_INPUT_BYTES, outputDimensions, validateImageState } from './image-state.mjs';
-
-const svgNS = 'http://www.w3.org/2000/svg';
-const XLINK = 'http://www.w3.org/1999/xlink';
-const svgElements = new Set('svg g defs symbol switch use rect circle ellipse line polyline polygon path text tspan textPath title desc clipPath mask pattern linearGradient radialGradient stop marker style'.split(' '));
-const localReference = /^#[A-Za-z_][\w.:-]*$/;
-const safeCSS = value => !/[\\@]|\/\*|\b(?:image|image-set|cross-fade|filter|animation|transition)\b/i.test(value) &&
-  !/\burl\s*\(/i.test(value.replace(/url\(\s*(?:['"])?#[A-Za-z_][\w.:-]*(?:['"])?\s*\)/gi, ''));
-
-function svgLength(attribute) {
-  if (!attribute || attribute === 'auto' || /^\d+(?:\.\d+)?%$/.test(attribute)) return undefined;
-  const hit = /^(\d+(?:\.\d*)?|\.\d+)(?:e([+-]?\d+))?(px|in|cm|mm|q|pt|pc)?$/i.exec(attribute);
-  if (!hit) throw new Error('Unsupported SVG size');
-  return Number(`${hit[1]}e${hit[2] ?? 0}`) * ({ in: 96, cm: 96 / 2.54, mm: 96 / 25.4, q: 96 / 101.6, pt: 96 / 72, pc: 16 }[hit[3]?.toLowerCase()] ?? 1);
-}
-
-async function staticSVG(blob) {
-  if (blob.size > 2 * 1024 * 1024) throw new Error('SVG exceeds the 2 MiB limit');
-  const xml = await blob.text();
-  if (/<!\s*(?:doctype|entity)/i.test(xml)) throw new Error('SVG document types are not supported');
-  const doc = new DOMParser().parseFromString(xml, 'image/svg+xml');
-  const root = doc.documentElement;
-  if (root?.localName !== 'svg' || root.namespaceURI !== svgNS || doc.getElementsByTagName('parsererror').length) throw new Error('Invalid SVG');
-  const viewBox = root.getAttribute('viewBox')?.trim().split(/[\s,]+/).map(Number);
-  const ratio = viewBox?.length === 4 && viewBox.every(Number.isFinite) && viewBox[2] > 0 && viewBox[3] > 0 ? viewBox[2] / viewBox[3] : null;
-  let width = svgLength(root.getAttribute('width')?.trim());
-  let height = svgLength(root.getAttribute('height')?.trim());
-  if (width === undefined && height === undefined && ratio) {
-    const scale = Math.min(1, 1200 / Math.max(viewBox[2], viewBox[3]));
-    width = Math.max(1, Math.round(viewBox[2] * scale));
-    height = Math.max(1, Math.round(viewBox[3] * scale));
-  } else {
-    width ??= height !== undefined && ratio ? height * ratio : 300;
-    height ??= ratio ? width / ratio : 150;
-  }
-  width = width > 0 ? Math.max(1, Math.round(width)) : 0;
-  height = height > 0 ? Math.max(1, Math.round(height)) : 0;
-  checkDimensions(width, height);
-
-  // Rasterize a detached, bounded SVG only in the browser's image context.
-  // Never connect markup to the UI or use an object/iframe navigation context.
-  const nodes = [root, ...root.querySelectorAll('*')];
-  if (nodes.length > 5000) throw new Error('SVG is too complex');
-  for (const node of nodes) {
-    let depth = 0;
-    for (let parent = node.parentElement; parent; parent = parent.parentElement) if (++depth > 32) throw new Error('SVG is too complex');
-    if (node.namespaceURI !== svgNS || !svgElements.has(node.localName) || (node.localName === 'style' && !safeCSS(node.textContent))) {
-      node.remove();
-      continue;
-    }
-    for (const attr of [...node.attributes]) {
-      const name = attr.localName.toLowerCase();
-      if (attr.namespaceURI === 'http://www.w3.org/2000/xmlns/') continue;
-      if (name === 'href' ? !localReference.test(attr.value) : /^on|^base$|^filter$|^src$/.test(name) ||
-          ((name === 'style' || /url\s*\(|\\/i.test(attr.value)) && !safeCSS(attr.value))) node.removeAttributeNode(attr);
-    }
-  }
-  const uses = [...root.querySelectorAll('use')];
-  if (uses.length > 256) throw new Error('SVG is too complex');
-  for (const use of uses) {
-    const href = use.getAttribute('href') ?? use.getAttributeNS(XLINK, 'href');
-    const target = href && doc.getElementById(href.slice(1));
-    if (!target || target.localName === 'use' || target.querySelector('use')) use.remove();
-  }
-  root.setAttribute('width', `${width}`);
-  root.setAttribute('height', `${height}`);
-  root.style.setProperty('width', `${width}px`, 'important');
-  root.style.setProperty('height', `${height}px`, 'important');
-  return new Blob([new XMLSerializer().serializeToString(root)], { type: 'image/svg+xml' });
-}
 
 function bmpBounds(v) {
   if (v.byteLength < 26) throw new Error('Invalid BMP');
@@ -109,7 +41,7 @@ async function firstGIFFrame(blob, header) {
   throw new Error('GIF has no complete image frame');
 }
 
-async function withImageSource(blob, callback) {
+async function withImageSource(blob, callback, options) {
   if (!(blob instanceof Blob) || !blob.size || blob.size > MAX_INPUT_BYTES) throw new Error('Image must be nonempty and at most 32 MiB');
   const bytes = new Uint8Array(await blob.slice(0, 512).arrayBuffer());
   const v = new DataView(bytes.buffer);
@@ -127,7 +59,8 @@ async function withImageSource(blob, callback) {
     bmpBounds(v);
     imageBlob = blob.slice(0, blob.size, 'image/bmp');
   } else if (blob.type === 'image/svg+xml' || /^\s*</.test(head)) {
-    imageBlob = await staticSVG(blob);
+    if (blob.size > 2 * 1024 * 1024) throw new Error('SVG exceeds the 2 MiB limit');
+    imageBlob = prepareSVG(await blob.text(), { ...options, imageViewport: true }).blob();
   } else throw new Error('Unsupported image type (PNG, JPEG, WebP, GIF, SVG or BMP expected)');
 
   // Shared helper validates signatures/raw dimensions, measures after EXIF
@@ -163,14 +96,14 @@ async function withImageSource(blob, callback) {
 
 // Keep the shared decoder's lease open while working, without an extra full-size
 // pixel copy. close() is also valid before asynchronous decoding has finished.
-export function openImage(blob) {
+export function openImage(blob, options) {
   let release;
   const hold = new Promise(resolve => { release = resolve; });
   const ready = new Promise((resolve, reject) => {
     void withImageSource(blob, img => {
       resolve(img);
       return hold;
-    }).catch(reject);
+    }, options).catch(reject);
   });
   return { ready, close: release };
 }
@@ -183,35 +116,50 @@ function context(canvas, options) {
 
 const releaseCanvas = canvas => { canvas.width = canvas.height = 1; };
 
-export async function prepareImage(blob) {
-  return withImageSource(blob, img => {
-    const width = img.naturalWidth, height = img.naturalHeight;
-    const scale = Math.min(1, 256 / Math.max(width, height));
-    const thumbnail = canvasOf(Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)));
-    try {
-      const ctx = context(thumbnail);
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(img, 0, 0, thumbnail.width, thumbnail.height);
-      const data = thumbnail.toDataURL('image/webp', .76);
-      if (!data.startsWith('data:image/')) throw new Error('Could not encode image thumbnail');
-      return { width, height, thumbnail: data };
-    } finally { releaseCanvas(thumbnail); }
-  });
+export function imageThumbnail(image, state = null) {
+  const width = image.naturalWidth, height = image.naturalHeight;
+  const current = validateImageState(state, width, height);
+  const area = current.crop ?? fullRect(width, height);
+  const size = outputDimensions(area, current.resize);
+  const scale = Math.min(1, 480 / Math.max(size.width, size.height));
+  const thumbnail = canvasOf(Math.max(1, Math.round(size.width * scale)), Math.max(1, Math.round(size.height * scale)));
+  try {
+    compose(thumbnail, image, area, current.layers, { white: current.format === 'image/jpeg' });
+    const data = thumbnail.toDataURL('image/webp', .82);
+    if (!data.startsWith('data:image/')) throw new Error('Could not encode image thumbnail');
+    return { width, height, thumbnail: data, thumbnailCurrent: true };
+  } finally { releaseCanvas(thumbnail); }
+}
+
+export async function prepareImage(blob, state = null, options) {
+  return withImageSource(blob, image => imageThumbnail(image, state), options);
 }
 
 export const PRIVACY = Object.freeze(['mosaic', 'blur']);
-const fontSize = layer => [16, 28, 44][layer.weight - 1];
-function textFont(ctx, layer) { ctx.font = `600 ${fontSize(layer)}px system-ui, sans-serif`; }
+export const fontSize = layer => layer.fontSize ?? [16, 28, 44][layer.weight - 1];
+export const textFont = layer => `600 ${fontSize(layer)}px system-ui, sans-serif`;
+
+export function measureTextLayer(ctx, layer) {
+  const lines = layer.text.split('\n');
+  const lineHeight = Math.ceil(fontSize(layer) * 1.24);
+  ctx.save();
+  ctx.font = textFont(layer);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  const width = Math.max(1, ...lines.map(line => {
+    const metrics = ctx.measureText(line);
+    return Math.ceil(Math.max(metrics.width, metrics.actualBoundingBoxRight || 0));
+  }));
+  ctx.restore();
+  return { lines, lineHeight, width, height: lineHeight * lines.length };
+}
 
 export function layerBox(ctx, layer) {
   const { x, y } = layer;
-  if (layer.type === 'arrow') return { x: Math.min(x, layer.x2), y: Math.min(y, layer.y2), width: Math.max(1, Math.abs(x - layer.x2)), height: Math.max(1, Math.abs(y - layer.y2)) };
+  if (layer.type === 'arrow') return { x: Math.min(x, layer.x2), y: Math.min(y, layer.y2), width: Math.abs(x - layer.x2) + 1, height: Math.abs(y - layer.y2) + 1 };
   if (layer.type === 'text') {
-    ctx.save();
-    textFont(ctx, layer);
-    const width = Math.max(1, Math.ceil(ctx.measureText(layer.text).width));
-    ctx.restore();
-    return { x, y, width, height: Math.ceil(fontSize(layer) * 1.25) };
+    const { width, height } = measureTextLayer(ctx, layer);
+    return { x, y, width, height };
   }
   return { x, y, width: layer.width, height: layer.height };
 }
@@ -257,7 +205,7 @@ function gaussian(data, width, height, sigmaX, sigmaY) {
   }
 }
 
-function mask(ctx, area, layer, sx, sy, scratch) {
+function mask(ctx, area, layer, sx, sy, scratch, fast) {
   const canvas = ctx.canvas;
   const x = clamp(Math.round((layer.x - area.x) * sx), 0, canvas.width);
   const y = clamp(Math.round((layer.y - area.y) * sy), 0, canvas.height);
@@ -267,7 +215,10 @@ function mask(ctx, area, layer, sx, sy, scratch) {
   const blur = layer.type === 'blur';
   const strength = [10, 20, 36][layer.weight - 1];
   let sw, sh;
-  if (blur) {
+  if (blur && fast) {
+    sw = Math.max(1, Math.min(w, 132, Math.round(w / (strength * sx))));
+    sh = Math.max(1, Math.min(h, 132, Math.round(h / (strength * sy))));
+  } else if (blur) {
     const scale = Math.min(1, 192 / Math.max(w, h));
     sw = Math.max(1, Math.round(w * Math.min(scale, 9 / (strength * sx))));
     sh = Math.max(1, Math.round(h * Math.min(scale, 9 / (strength * sy))));
@@ -277,10 +228,10 @@ function mask(ctx, area, layer, sx, sy, scratch) {
   }
   if (scratch.width !== sw) scratch.width = sw;
   if (scratch.height !== sh) scratch.height = sh;
-  const sample = context(scratch, { willReadFrequently: true });
+  const sample = context(scratch, { willReadFrequently: !fast });
   sample.clearRect(0, 0, sw, sh);
   sample.imageSmoothingQuality = 'high';
-  if (blur) sample.drawImage(canvas, x, y, w, h, 0, 0, sw, sh);
+  if (blur || fast) sample.drawImage(canvas, x, y, w, h, 0, 0, sw, sh);
   else {
     // drawImage's aggressive reduction is implementation-dependent and can
     // sample a single source pixel (aliasing). Explicit box averages ensure
@@ -323,7 +274,7 @@ function mask(ctx, area, layer, sx, sy, scratch) {
     }
     sample.putImageData(bins, 0, 0);
   }
-  if (blur) {
+  if (blur && !fast) {
     const patch = sample.getImageData(0, 0, sw, sh);
     gaussian(patch.data, sw, sh, Math.min(9, strength * sx * sw / w), Math.min(9, strength * sy * sh / h));
     sample.putImageData(patch, 0, 0);
@@ -332,6 +283,7 @@ function mask(ctx, area, layer, sx, sy, scratch) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(x, y, w, h);
   ctx.imageSmoothingEnabled = blur;
+  ctx.imageSmoothingQuality = fast ? 'low' : 'high';
   ctx.drawImage(scratch, 0, 0, sw, sh, x, y, w, h);
   ctx.restore();
 }
@@ -373,29 +325,35 @@ function annotate(ctx, layer) {
       ctx.stroke();
       break;
     }
-    case 'text':
-      textFont(ctx, layer);
+    case 'text': {
+      const { lines, lineHeight } = measureTextLayer(ctx, layer);
+      ctx.font = textFont(layer);
       ctx.textBaseline = 'top';
       ctx.textAlign = 'left';
-      ctx.fillText(layer.text, x, y);
+      lines.forEach((line, i) => ctx.fillText(line, x, y + i * lineHeight));
       break;
+    }
   }
   ctx.restore();
 }
 
-/** Same compositing path for preview, estimates, and exports. */
-export function compose(canvas, source, area, layers, { white = false } = {}) {
-  const ctx = context(canvas, { willReadFrequently: layers.some(layer => layer.type === 'mosaic') }), sx = canvas.width / area.width, sy = canvas.height / area.height;
-  let scratch;
+/** The same layer order/coordinates are used for viewport and final pixels.
+ * Drag passes downsample in Canvas and can reuse a stable prefix and scratch.
+ */
+export function compose(canvas, source, area, layers, { white = false, fast = false, base, workspace } = {}) {
+  const ctx = context(canvas, { willReadFrequently: !fast && layers.some(layer => layer.type === 'mosaic') });
+  const sx = canvas.width / area.width, sy = canvas.height / area.height;
+  let scratch = workspace?.scratch;
   ctx.save();
   try {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(source, area.x, area.y, area.width, area.height, 0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingQuality = fast ? 'low' : 'high';
+    if (base) ctx.drawImage(base, 0, 0);
+    else ctx.drawImage(source, area.x, area.y, area.width, area.height, 0, 0, canvas.width, canvas.height);
     ctx.setTransform(sx, 0, 0, sy, -area.x * sx, -area.y * sy);
     for (const layer of layers) {
-      if (PRIVACY.includes(layer.type)) mask(ctx, area, layer, sx, sy, scratch ??= canvasOf(1, 1));
+      if (PRIVACY.includes(layer.type)) mask(ctx, area, layer, sx, sy, scratch ??= canvasOf(1, 1), fast);
       else annotate(ctx, layer);
     }
     if (white) {
@@ -405,7 +363,8 @@ export function compose(canvas, source, area, layers, { white = false } = {}) {
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
   } finally {
-    if (scratch) releaseCanvas(scratch);
+    if (workspace) workspace.scratch = scratch;
+    else if (scratch) releaseCanvas(scratch);
     ctx.restore();
   }
 }
@@ -428,5 +387,5 @@ export async function encodeImage(source, state, { format = state.format, qualit
 }
 
 export async function renderImageBlob(blob, state, options) {
-  return withImageSource(blob, img => encodeImage(img, validateImageState(state, img.naturalWidth, img.naturalHeight), options));
+  return withImageSource(blob, img => encodeImage(img, validateImageState(state, img.naturalWidth, img.naturalHeight), options), options);
 }

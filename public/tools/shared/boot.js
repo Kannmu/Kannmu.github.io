@@ -4,13 +4,17 @@ import { createCopyFeedback } from './copy-feedback.mjs';
 const root = document.querySelector('#tool-app');
 const status = document.querySelector('#tool-status');
 const lang = document.documentElement.lang;
+let toast;
 const report = (message, tone = 'neutral') => {
-  status.textContent = message;
-  status.dataset.tone = tone;
+  if (status) { status.textContent = message; status.dataset.tone = tone; return; }
+  const host = document.querySelector('[data-tool-toast]');
+  if (host) void import('./toast.mjs').then(({ createToast }) => {
+    (toast ??= createToast(host)).show(message, { tone, duration: 4500 });
+  });
 };
 
 try {
-  // The Jekyll layout emits one entry, shared by / and /zh/.
+  // The Astro layout emits one entry, shared by / and /zh/.
   const app = new URL(root.dataset.toolEntry || './app.js', document.baseURI);
   const id = root.dataset.toolId || app.pathname.split('/').at(-2);
   const { mount } = await import(app.href);

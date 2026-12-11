@@ -154,6 +154,29 @@
     ]
   },
   {
+    "id": "clipboard-image",
+    "kind": "browser",
+    "summary": "保留用户手势的异步 PNG 图片剪贴板写入。",
+    "keywords": [
+      "clipboard",
+      "PNG",
+      "image",
+      "剪贴板",
+      "图片复制"
+    ],
+    "source": [
+      "public/tools/shared/clipboard-image.mjs"
+    ],
+    "usage": "在真实按钮触发的调用栈内调用 await writeClipboardPNG(render)，由浏览器写入权限和 ClipboardItem 支持决定是否成功；调用方须捕获拒绝并提供另存选项。",
+    "examples": [
+      "public/tools/kannmu-stash/app/assets/app.mjs",
+      "public/tools/kannmu-stash/app/assets/detail.mjs"
+    ],
+    "tests": [
+      "scripts/tools/kannmu-stash/smoke.py"
+    ]
+  },
+  {
     "id": "color-values",
     "kind": "algorithm",
     "summary": "解析 HEX、RGB(A)、HSL(A)，计算输出色值及亮度与透明度变化。",
@@ -1257,21 +1280,26 @@
     "kind": "component",
     "summary": "替换式、自动消退的紧凑状态 Toast。",
     "keywords": [
-      "toast",
+      "countdown",
       "feedback",
       "status",
-      "通知",
-      "状态提示"
+      "toast",
+      "undo",
+      "倒计时",
+      "撤销",
+      "状态提示",
+      "通知"
     ],
     "source": [
-      "public/tools/shared/toast.mjs"
+      "public/tools/shared/toast.mjs",
+      "public/tools/shared/toast.css"
     ],
-    "usage": "createToast(element, { duration }) 创建实例；show(content, { persistent, tone }) 单条替换显示，clear() 清除，destroy() 释放计时器。由调用方提供本地化内容和样式。",
+    "usage": "createToast(element, { duration }) 创建实例；show(content, { action, tone, duration, total, onExpire }) 单条替换显示，action 可经调用方提供可暂停的撤销入口；clear() 清除，destroy() 释放计时器。共享 CSS 使用站点主题变量；状态和本地化文案仍由业务调用方提供。",
     "examples": [
       "public/tools/kannmu-stash/app/assets/app.mjs"
     ],
     "tests": [
-      "scripts/tools/kannmu-stash/model.test.mjs"
+      "scripts/tools/kannmu-stash/smoke.py"
     ]
   },
   {
@@ -1371,24 +1399,29 @@
   {
     "id": "tool-ui",
     "kind": "style",
-    "summary": "工具页眉与工具常用控件样式。",
+    "summary": "站点工具外壳、实体感按键及常用表单控件样式。",
     "keywords": [
-      "ui",
       "button",
       "form",
+      "key",
+      "keybank",
       "table",
       "toolbar",
-      "表单",
+      "ui",
       "按钮",
+      "按键",
+      "表单",
       "表格",
+      "触控热区",
       "页眉"
     ],
     "source": [
       "src/render/tool-header.js",
       "public/tools/shared/tool-header.css",
-      "public/tools/shared/tool.css"
+      "public/tools/shared/tool.css",
+      "public/tools/shared/tool-keys.css"
     ],
-    "usage": "shared 外壳已接入工具页眉；复用 kt- 控件与横向表格容器，专用 panel 或画布留在业务样式。",
+    "usage": "工具页面引入 tool.css 与 tool-keys.css 后共享 kt-key 按键和 kt-keybank 分组；搭配 tool-header.css 复用页眉，通用横向表格容器与专用画布各自归位。",
     "examples": [
       "src/layouts/Tool.astro",
       "src/layouts/Gym.astro"
