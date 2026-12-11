@@ -114,16 +114,16 @@ class CacheHandler(SimpleHTTPRequestHandler):
         self.server.hits.append((phase, self.path))
         if phase == 'old' and path.startswith(GYM):
             self.directory = self.server.old_site
-        if phase == 'unmapped' and path in self.server.unversioned:
-            body = self.server.unversioned[path]
-            self.send_response(200)
-            self.send_header('Content-Type', 'text/html; charset=utf-8')
-            self.send_header('Content-Length', str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-        else:
-            try:
-            super().do_GET()
+        try:
+            if phase == 'unmapped' and path in self.server.unversioned:
+                body = self.server.unversioned[path]
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/html; charset=utf-8')
+                self.send_header('Content-Length', str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            else:
+                super().do_GET()
         except ConnectionError:
             # Browsers can cancel in-flight requests while switching cached releases.
             pass
