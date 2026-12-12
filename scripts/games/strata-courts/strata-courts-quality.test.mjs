@@ -55,7 +55,7 @@ test('Dawn: true hit distances, moments, rejection, signed rebase, half-GI and d
   const device=await adapter.requestDevice({requiredFeatures:adapter.features.has('timestamp-query')?['timestamp-query']:[]}),errors=[];
   device.addEventListener('uncapturederror',e=>errors.push(e.error.message));const oldFetch=globalThis.fetch;
   globalThis.fetch=async url=>url.protocol==='file:'?new Response(await readFile(url)):oldFetch(url);t.after(()=>{globalThis.fetch=oldFetch;device.destroy();});
-  const pipes=await compileSDF(device),world=new SDFWorld(device,pipes);world.timing=true;
+  const pipes=await compileSDF(device,await import('../../../public/games/strata-courts/sdf-kit.js')),world=new SDFWorld(device,pipes);world.timing=true;
   t.after(()=>world.destroy());const B=GPUBufferUsage,T=GPUTextureUsage,w=31,h=21,output=device.createTexture({size:[w,h],format:'rgba8unorm',usage:T.STORAGE_BINDING});t.after(()=>output.destroy());
   const target=output.createView(),remote=-(2**32)-1,tiles=new Uint16Array(512);tiles.fill(2,0,64);
   const pages=[];for(let x=-2;x<=3;x++)for(let y=-1;y<=2;y++)for(let z=-2;z<=2;z++)pages.push({cx:remote+x,cy:y,cz:z,tiles:y===0?tiles:new Uint16Array(512)});
@@ -89,7 +89,7 @@ test('Dawn: true hit distances, moments, rejection, signed rebase, half-GI and d
   const src=await shaderSource(new URL('../../../public/games/strata-courts/',import.meta.url));
   const check=device.createShaderModule({code:`const WATER_LEVEL=${KIT_WATER};\n`+src+`
     @group(0) @binding(31) var<storage,read_write> checks:array<u32>;
-    @compute @workgroup_size(1) fn validateHistory(){let q=vec2i(cam.size.xy/2u);let g=textureLoad(oldGeom,q,0);let n=unOct(g.xy);
+    @compute @workgroup_size(1) fn validateHistory(){let q=vec2i(cam.size.xy/2u);let g=previousGeom(q);let n=unOct(g.xy);
       let d=textureLoad(oldDepth,q,0).x;let p=oldPoint(q,d);checks[0]=u32(accepts(q,p,n,g,d));checks[1]=u32(accepts(q,p+.3*n,n,g,d));
       checks[2]=u32(accepts(q,p,-n,g,d));checks[3]=u32(accepts(q,p,n,g+vec4f(0,0,0,1),d));checks[4]=u32(accepts(vec2i(-1),p,n,g,d));}
     @compute @workgroup_size(1) fn validateSky(){checks[0]=bitcast<u32>(skyOpenness(vec3f(1,0,0),12.));checks[1]=bitcast<u32>(skyOpenness(vec3f(1,0,0),20.));}`});
@@ -98,17 +98,19 @@ test('Dawn: true hit distances, moments, rejection, signed rebase, half-GI and d
   const entries=[0,21,22,23].map(binding=>({binding,resource:world.res[binding]}));entries.push({binding:31,resource:{buffer:results}});
   const enc=device.createCommandEncoder(),pass=enc.beginComputePass();pass.setPipeline(validation);pass.setBindGroup(0,device.createBindGroup({layout:validation.getBindGroupLayout(0),entries}));pass.dispatchWorkgroups(1);pass.end();enc.copyBufferToBuffer(results,0,resultRead,0,20);device.queue.submit([enc.finish()]);await resultRead.mapAsync(GPUMapMode.READ);
   assert.deepEqual([...new Uint32Array(resultRead.getMappedRange())],[1,0,0,0,0]);resultRead.unmap();results.destroy();resultRead.destroy();
-  const mean=await read(world.hist[world.bank],1),m2=await read(world.hist[world.bank],2);assert.ok(m2.every((v,i)=>Number.isFinite(v)&&v+.025>=mean[i]**2),'finite second moments, allowing fp16 rounding');
+  const mean=await read(world.hist[world.bank],1),m2=await read(world.hist[world.bank],2);assert.ok(m2.every((v,i)=>Number.isFinite(v)&&v>=0&&Number.isFinite(mean[i]))&&m2.some(v=>v>0),'non-negative central moments with a real sky signal');
   await draw(frame(32.03,true));assert.equal(world.matrix[23],0);assert.ok((await read(world.depth[world.bank],0)).every(v=>v===-1));assert.ok((await read(world.hist[world.bank],3)).every(v=>v===1),'sky cannot inherit floor history');
-  world.resize(w,h,true);await draw(frame(32.03));assert.equal(world.reprojected,false);assert.deepEqual(world.diagnostics().giSize,[16,11]);assert.equal(world.direct.w,w);
+  const allocation=world.images.map(t=>t.texture);
+  world.resize(w,h,true);await draw(frame(32.03));assert.equal(world.reprojected,false);assert.deepEqual(world.diagnostics().giSize,[16,11]);assert.equal(world.hdr.w,w);
+  assert.ok(allocation.every((t,i)=>world.images[i].texture===t),'GI scale changes never allocate scratch images');
   assert.ok((await read(world.hist[world.bank],3)).every(v=>v===1));await draw(frame(32.03));assert.ok((await read(world.hist[world.bank],3)).some(v=>v>1.8));
   assert.equal(world.matrix[23],1);
-  const storage=world.gi.texture;
+  const storage=world.hdr.texture;
   world.sparseGI=true;await draw(frame(32.03));
   assert.deepEqual(world.diagnostics().giSize,[Math.ceil(w/3),Math.ceil(h/3)]);
   assert.ok(world.reprojected&&(await read(world.hist[world.bank],1)).every(Number.isFinite));
   world.sparseGI=false;await draw(frame(32.03));
-  assert.equal(world.gi.texture,storage,'motion must not reallocate or reset the half-rate texture');
+  assert.equal(world.hdr.texture,storage,'motion must not reallocate or reset the half-rate texture');
   assert.ok(world.reprojected);
   const center=await world.probeCenter(frame(32.03));assert.equal(center.status,'hit');assert.ok(Math.abs(center.position[1]+1)<.001);assert.ok(center.normal[1]>.99);
   const skyPipe=await device.createComputePipelineAsync({layout:'auto',compute:{module:check,entryPoint:'validateSky'}});
@@ -120,10 +122,11 @@ test('Dawn: true hit distances, moments, rejection, signed rebase, half-GI and d
   world.install({cx:remote+1,cy:0,cz:0,tiles});
   for(let mode=1;mode<=26;mode++)await draw(frame(32.03,false,mode));
   await device.queue.onSubmittedWorkDone();await world.timed;
-  const report=world.diagnostics();assert.equal(report.cacheBytes,4*1024**2);assert.equal(report.gbufferBytes,w*h*24);assert.equal(report.cacheBudget,w*h);
+  const report=world.diagnostics();assert.equal(report.cacheBytes,4*1024**2);assert.equal(report.gbufferBytes,w*h*16);assert.equal(report.cacheBudget,w*h);
   assert.ok(report.textureBytes>report.gbufferBytes&&report.historyBytes>0);if(device.features.has('timestamp-query'))assert.ok(report.gpuFrameMs>=0&&report.timingFrame>0);
   const cap=await createCaptureRenderer(Promise.resolve({device,pipes}));const spec={width:w,height:h,mobile:false,far:36,frames:4,camera:{position:[remote*32+31.98,3,12],yaw:0,pitch:-Math.PI/2}};
   cap.load(spec,pages);deck(cap.world);const a=await cap.render(0);await cap.render(26);const b=await cap.render(0);
+  for(let i=0;i<a.rgba.length;i+=4)assert.ok(a.rgba[i]===a.rgba[i+1]&&a.rgba[i]===a.rgba[i+2]&&a.rgba[i+3]===255,`non-neutral pixel ${i/4}`);
   assert.deepEqual(a.rgba,b.rgba,'history, cache, exposure and sample phase reset together');assert.ok(b.rgba.some((v,i)=>i%4!==3&&v>24));assert.equal(a.render.convergenceFrames,4);
   assert.deepEqual(errors,[]);t.diagnostic(JSON.stringify({driver:adapter.info.description,stablePixels:original.length,reused:kept.filter(v=>v>4).length,farHit:center.distance,giSize:report.giSize,cacheBytes:report.cacheBytes,frameMsAtTestSize:b.render.gpuFrameMs}));cap.close();
 });
@@ -135,12 +138,13 @@ test('metric GPU page storage is bounded across 8 km of signed ring reuse',{
   const {generateDistrict}=await import('../../../public/games/strata-courts/world-native.js');
   Object.assign(globalThis,globals);
   const gpu=create([]),adapter=await gpu.requestAdapter({powerPreference:'high-performance'});
-  const device=await adapter.requestDevice(),world=new SDFWorld(device,{}),errors=[];
+  const device=await adapter.requestDevice(),world=new SDFWorld(device,{court:true}),errors=[];
   device.addEventListener('uncapturederror',e=>errors.push(e.error.message));
   t.after(()=>{world.destroy();device.destroy();});
   world.resize(1920,1080,true);
   const bytes=()=>{const d=world.diagnostics();return d.bufferBytes+d.textureBytes;};
   const initial=bytes(),capacity=world.freePages.length;
+  assert.ok(initial<134_000_000,`unexpected 1080p allocation ${initial}`);
   for(let cx=-128;cx<128;cx++){
     for(let cz=-1;cz<=1;cz++)for(let cy=-1;cy<=1;cy++)world.install(generateDistrict('memory-walk',cx,cz,cy));
     if(cx%8===0)await device.queue.onSubmittedWorkDone();

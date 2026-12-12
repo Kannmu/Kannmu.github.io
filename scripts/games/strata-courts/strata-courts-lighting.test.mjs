@@ -39,7 +39,7 @@ const P=vec3f(8,0,8);const UP=vec3f(0,1,0);
   for(var i=0u;i<128u;i++){
     let rand=vec2f((f32(i)+.5)/128.,fract(f32(i)*.618034));
     let v=transportDirect(P,UP,UP,rand);lo=min(lo,v);hi=max(hi,v);mean+=v/128.;
-    gi+=transportGI(P,UP,vec2u(i,i/16u),2u)/128.;
+    gi+=transportGI(P,UP,vec2u(i%16u,i/16u),2u).xyz/128.;
   }measurement[0]=vec4f(lo,mean,hi,sky(UP));measurement[1]=vec4f(gi,sky(vec3f(1,0,0)));
 }
 @compute @workgroup_size(1) fn secondary(){
@@ -56,7 +56,7 @@ const P=vec3f(8,0,8);const UP=vec3f(0,1,0);
 }
 @compute @workgroup_size(1) fn stageFixture(){
   cacheStage(0u,P,UP,0u,true);cacheStage(1u,P+.1*vec3f(1,0,0),UP,0u,true);
-  cacheStage(2u,P,UP,0u,false);cacheStage(3u,P,UP,2u,true);
+  cacheStage(2u,P,UP,0u,false);cacheStage(3u,P,UP,3u,true);
 }
 @compute @workgroup_size(1) fn cacheInfo(){
   let r=surfaceCache(P,UP);let j=residentSlot(surfaceKey(P,UP));
@@ -72,7 +72,7 @@ const P=vec3f(8,0,8);const UP=vec3f(0,1,0);
 @compute @workgroup_size(1) fn lru(){
   let key=surfaceKey(P,UP);let start=4u*cacheSet(key);let ages=array<u32,4>(2u,5u,6u,7u);
   for(var j=0u;j<4u;j++){
-    surfaceSlots[start+j].key=key+vec2u(0,j);surfaceSlots[start+j].value=65536u|0x3c00u;
+    surfaceSlots[start+j].key=key+vec2u(0,j);surfaceSlots[start+j].value=packSurfel(1.,1u,P,UP);
     atomicStore(&surfaceSlots[start+j].used,ages[j]);
   }
   let sampled=surfaceCache(P,UP);let victim=stampSlot(key+vec2u(0,99));
@@ -83,23 +83,49 @@ const P=vec3f(8,0,8);const UP=vec3f(0,1,0);
     let p=P+vec3f(f32(i&1u)-.5,0,f32(i>>1u)-.5);let key=surfaceKey(p,UP);let dst=stampSlot(key);
     surfaceSlots[dst].key=key;surfaceSlots[dst].value=packSurfel(4.*f32(i&1u),3u,p,UP);
   }
-  measurement[0]=vec4f(reflectedCache(P-vec3f(.001,0,0),UP),reflectedCache(P+vec3f(.001,0,0),UP),
-    reflectedCache(P+.30*UP,UP),reflectedCache(P,normalize(vec3f(.5,1,0))));
+  measurement[0]=vec4f(reflectedLight(P-vec3f(.001,0,0),UP),reflectedLight(P+vec3f(.001,0,0),UP),
+    reflectedLight(P+.30*UP,UP),reflectedLight(P,normalize(vec3f(.5,1,0))));
 }
 @compute @workgroup_size(1) fn opticalLegs(){
   let q=vec3f(8.,WATER_LEVEL-2.,8.);let rd=normalize(vec3f(.9,-.35,0));
-  measurement[0]=vec4f(waterTerms(q,rd,vec2u(3,5)).xyz,waterReflectance(rd,waterNormal(q))*sky(reflect(rd,waterNormal(q))));
-  measurement[1]=vec4f(waterTerms(q,-UP,vec2u(3,5)).xyz,0.);
+  let a=waterTerms(q,rd,vec2u(3,5));let b=waterTerms(q,-UP,vec2u(3,5));
+  measurement[0]=vec4f(a.mirror,a.bed,waterReflectance(rd,waterNormal(q))*sky(reflect(rd,waterNormal(q))));
+  measurement[1]=vec4f(b.mirror,b.bed,0.);
+}
+@compute @workgroup_size(1) fn radiometry(){
+  let up=vec3f(0,1,0);
+  measurement[0]=vec4f(transmission(.2)*transmission(.3),transmission(.5),SKY_MEAN,sky(-up));
+  var sum=0.;for(var i=0u;i<2048u;i++){
+    sum+=sky(cosineRay(up,vec2f((f32(i)+.5)/2048.,fract(.618034*f32(i)))));
+  }
+  let r2=SUN_RADIUS*SUN_RADIUS;
+  measurement[1]=vec4f(sum/2048.,(environment(SUN)-sky(SUN))*PI_L*r2/(1.+r2),waterReflectance(-up,up),waterReflectance(vec3f(1,0,0),up));
+  // Bright samples would round to the same raw second moment in f16.
+  let a=mergeMoments(vec2f(32.,0.),vec2f(32.125,0.),.5);
+  measurement[2]=vec4f(a,mergeMoments(a,vec2f(32.25,0.),1./3.));
+  var worst=0.;var bad=0.;
+  for(var i=0u;i<2048u;i++){
+    let n=cosineRay(select(up,-up,(i&1u)!=0u),vec2f((f32(i)+.5)/2048.,fract(.618034*f32(i))));
+    let g=geometry(geometryWord(n,i%80u,i%8u));worst=max(worst,length(n-unOct(g.xy)));
+    bad+=f32(g.z!=f32(i%80u)||g.w!=f32(i%8u));
+  }
+  measurement[3]=vec4f(worst,bad,geometry(geometryWord(up,7u,0u)).xy);
+}
+@compute @workgroup_size(1) fn wetIdentity(){
+  let key=fieldKey(P,UP,true);let dst=stampSlot(key);
+  surfaceSlots[dst].key=key;surfaceSlots[dst].value=packSurfel(2.,2u,P,UP);
+  measurement[0]=vec4f(fieldLight(P,UP,true),surfaceCache(P,UP),fieldLight(P+.18*UP,UP,true),fieldLight(P,UP,true));
 }
 @compute @workgroup_size(1) fn waterMeasurement(){
   let q=vec3f(8.,WATER_LEVEL-2.,8.);let n=vec3f(-1,0,0);
-  measurement[0]=vec4f(caustic(q+UP,n),caustic(q+UP,UP));
-  measurement[1]=vec4f(caustic(q+UP*.04,n),caustic(q+UP*5.6,n));
+  let zenith=poolExitance(q,UP,vec2f(0.),vec2u(0),0u);
+  measurement[0]=vec4f(caustic(q+UP,n,SUN),zenith.x,caustic(q+UP,UP,SUN),zenith.x-sky(UP));
+  measurement[1]=vec4f(caustic(q+17.*UP,n,SUN),caustic(q+UP,-n,SUN),caustic(q+UP,UP,SUN),0.);
   let normalAt=waterNormal(q);measurement[2]=vec4f(normalAt,waterReflectance(vec3f(0,-1,0),normalAt));
   let terms=waterTerms(q,-UP,vec2u(3,5));let through=refract(-UP,normalAt,.75);
-  let bed=q+through*(RAY_BIAS+terms.w);
-  let incident=transportDirect(bed,UP,-through,lightNoise(vec2u(3,5),25u));
-  measurement[3]=vec4f(terms.y/incident,sky(UP),waterReflectance(normalize(vec3f(.99,-.1,0)),UP),terms.w);
+  let bed=q+through*(RAY_BIAS+terms.distance);
+  let incident=bedBeam(bed,UP,-through,q.y,lightNoise(vec2u(3,5),25u)).x;
+  measurement[3]=vec4f(terms.bed.x/incident,sky(UP),waterReflectance(normalize(vec3f(.99,-.1,0)),UP),terms.distance);
 }
 `;
 
@@ -126,7 +152,7 @@ test('GPU: measured surface transport, four-way cache, and independently gated w
   // Cold history binds the production reprojection inputs but contributes
   // no radiance to these isolated reflection/refraction measurements.
   buf(23,128,B.UNIFORM,'invalid previous pose');
-  for(const [k,format] of [[21,'r32float'],[22,'rgba16float'],[27,'r32float']]){
+  for(const [k,format] of [[21,'r32float'],[22,'r32uint'],[24,'rgba16float']]){
     res[k]=device.createTexture({size:[1,1],format,usage:T.TEXTURE_BINDING}).createView();
   }
   const out=buf(40,64,B.STORAGE|B.COPY_SRC,'measurement');
@@ -154,10 +180,10 @@ test('GPU: measured surface transport, four-way cache, and independently gated w
     if(items.length)q.writeBuffer(shapes,0,new Float32Array(items.flat()));
     q.writeTexture({texture:tags},new Int32Array([0,0,0,256|1|(+wet<<9)|(+wet<<17)]),{},[1,1,1]);
   }
-  const shared=[0,1,2,4,5],layouts={sampleTileRanks:[0,10,40],illumination:[...shared,6,10,40],secondary:[...shared,6,40],
-    stageFixture:[0,7,8],stageRace:[0,7,8],raceCount:[0,6,7,40],seedSecondary:[...shared,6],opticalLegs:[...shared,6,10,21,22,23,27,40],
+  const shared=[0,1,2,4,5],layouts={radiometry:[40],wetIdentity:[0,6,40],sampleTileRanks:[0,10,40],illumination:[...shared,6,10,40],secondary:[...shared,6,40],
+    stageFixture:[0,7,8],stageRace:[0,7,8],raceCount:[0,6,7,40],seedSecondary:[...shared,6],opticalLegs:[...shared,6,10,21,22,23,24,40],
     updateRadianceCache:[...shared,6,7,8,10],cachePublish:[0,6,7],cacheInfo:[0,6,7,40],lookupAtEye:[0,6,40],lru:[0,6,40],
-    reflectedFootprint:[0,6,40],waterMeasurement:[...shared,6,10,21,22,23,27,40]};
+    reflectedFootprint:[0,6,40],waterMeasurement:[...shared,6,10,21,22,23,24,40]};
   const pipes={};await Promise.all(Object.entries(layouts).map(async([name,binds])=>{
     const p=await device.createComputePipelineAsync({layout:'auto',compute:{entryPoint:name,module}});
     pipes[name]=[p,device.createBindGroup({layout:p.getBindGroupLayout(0),entries:binds.map(binding=>({binding,resource:res[binding]}))})];
@@ -168,11 +194,18 @@ test('GPU: measured surface transport, four-way cache, and independently gated w
   function update(reset=false){const enc=device.createCommandEncoder();if(reset)enc.clearBuffer(atlas);enc.clearBuffer(election);
     for(const name of ['stageFixture','updateRadianceCache','cachePublish'])dispatch(enc,name);q.submit([enc.finish()]);}
   pose();
+  const photometry=await measure('radiometry',16);
+  close(photometry[0],photometry[1],1e-6,'extinction composes along both legs');
+  close(photometry[2],photometry[4],.001,'cosine sky quadrature');assert.equal(photometry[3],0);
+  close(photometry[5],14,.0001,'disk integral matches solar irradiance');close(photometry[6],1/49,1e-6,'normal incidence');assert.equal(photometry[7],1);
+  for(const [i,v] of [32.0625,.00390625,32.125,1/96].entries())close(photometry[i+8],v,.00001,'centered variance');
+  assert.ok(photometry[12]<.0022,'octahedral direction error');assert.deepEqual(photometry.slice(13),[0,0,1]);
+  report(t,'radiometry',photometry);
   const [horizontal,vertical,ranks]=await measure('sampleTileRanks');
   assert.equal(ranks,256,'each tile must retain the full rank permutation');
   assert.ok(horizontal<32&&vertical<32,`adjacent tiles repeat ${horizontal}/256 and ${vertical}/256 ranks`);
-  scene();const open=await measure('illumination',8);assert.ok(open[0]>1&&open[4]>1.6&&open[4]<3.5&&open[5]===0&&open[6]===0,`open sky/sun ${open}`);
-  close(open[7],1.6,1e-4,'horizon sky');assert.ok(open[3]>3.39);
+  scene();const open=await measure('illumination',8);assert.ok(open[0]>1&&Math.abs(open[4]-.79*photometry[4])<.09&&open[5]===0&&open[6]===0,`open sky/sun ${open}`);
+  close(open[7],.735753,1e-4,'horizon sky');close(open[3],.560256,1e-4,'zenith sky');
   // Centre the disk on the *physical* silhouette, the side/top mitre corner
   // 18 mm below the slab top (the ray starts 3 mm above the receiver).
   scene([box(0,2.95,0,2-.42/.78*(3.05-.018-2.003),3.05,4)]);const partial=await measure('illumination');
@@ -180,7 +213,7 @@ test('GPU: measured surface transport, four-way cache, and independently gated w
   scene(closed);const dark=await measure('illumination',8);assert.deepEqual(dark.slice(0,3),[0,0,0]);assert.deepEqual(dark.slice(4,7),[0,1,0],'sealed room: all rays hit, exactly zero artificial light');
   const wall=box(3.45,0,0,3.55,4,4);scene([wall]);const bounce=await measure('secondary');
   scene([wall,box(2.62,2.94,2.28,3.14,3.08,2.90)]);const blocked=await measure('secondary');
-  assert.ok(bounce[0]>.4&&bounce[1]===1&&bounce[2]>3.3&&bounce[3]===0,`real lit secondary surface ${bounce}`);
+  assert.ok(bounce[0]>.4&&bounce[1]===1&&Math.abs(bounce[2]-open[3])<.0001&&bounce[3]===0,`real lit secondary surface ${bounce}`);
   assert.deepEqual(blocked.slice(0,2),[0,1],'an occluder on only the secondary solar segment removes the return');
   {const enc=device.createCommandEncoder();dispatch(enc,'seedSecondary');q.submit([enc.finish()]);}
   const fed=await measure('secondary');close(fed[0],.79*2.,1e-5,'secondary hit scatters previous certified surface irradiance');
@@ -192,8 +225,8 @@ test('GPU: measured surface transport, four-way cache, and independently gated w
   report(t,'one-page provisional sun / uncertified atlas',[provisional[1],uncertain]);halo(true);
   pose({budget:128});scene();{const enc=device.createCommandEncoder();enc.clearBuffer(atlas);enc.clearBuffer(election);
     for(const entry of ['stageRace','updateRadianceCache','cachePublish'])dispatch(enc,entry,2);q.submit([enc.finish()]);}
-  const race=await measure('raceCount');assert.deepEqual(race.slice(0,2),[1,1],'two GPU workgroups racing for one key publish only the elected lane');assert.ok(race[2]>1.6);
-  pose();scene();update(true);const fresh=await measure('cacheInfo',8);assert.ok(fresh[0]>1.6&&fresh[0]<4.6);assert.deepEqual(fresh.slice(1),[1,0,0,1,0,0,0], 'one winner; no adjacent, opposite-face, water or rejected record');
+  const race=await measure('raceCount');assert.deepEqual(race.slice(0,2),[1,1],'two GPU workgroups racing for one key publish only the elected lane');assert.ok(race[2]>.25&&race[2]<3.);
+  pose();scene();update(true);const fresh=await measure('cacheInfo',8);assert.ok(fresh[0]>.25&&fresh[0]<3.);assert.deepEqual(fresh.slice(1),[1,0,0,1,0,0,0], 'one winner; no adjacent, opposite-face or rejected record');
   for(let f=2;f<=24;f++){pose({frame:f});update();}const converged=await measure('cacheInfo');assert.equal(converged[1],24);
   scene(closed);pose({frame:25});update();const decay=await measure('cacheInfo');close(decay[0]/converged[0],23/24,.001,'bounded EMA on a now dark gather');
   update(true);const blackCache=await measure('cacheInfo');assert.deepEqual(blackCache,[0,1,0,0],'completely dark entry retains a real sample count');
@@ -207,6 +240,9 @@ test('GPU: measured surface transport, four-way cache, and independently gated w
   assert.deepEqual(footprint.slice(2),[0,0],'reject reflected irradiance from a different plane or tilted normal');
   report(t,'cache fresh / converged / decay / remote key / LRU / reflected footprint',[fresh,converged,decay,remote.slice(0,4),eviction,footprint]);
 
+  {const enc=device.createCommandEncoder();enc.clearBuffer(atlas);q.submit([enc.finish()]);}
+  const separated=await measure('wetIdentity',4);
+  for(const [i,v] of [2,0,0,2].entries())close(separated[i],v,1e-5,'wet, dry and offset surfaces stay separate across LRU touches');
   const W=KIT_WATER,water=(d=.08)=>[box(0,W-.004,0,4,W,4,7),box(0,.01,0,4,W-d,4)];
   pose();
   // Snell's eta=.75 ray reaches this tiny patch at x≈2.27. Both a vertical
@@ -214,19 +250,20 @@ test('GPU: measured surface transport, four-way cache, and independently gated w
   scene([box(0,W-.004,0,4,W,4,7),box(2.21,.01,1.8,2.38,W-.28,2.2)],true);
   const optics=await measure('opticalLegs',8);close(optics[0],optics[3],1e-5,'missing reflection returns directional sky times Fresnel');
   assert.ok(optics[1]>0&&optics[2]>0);assert.deepEqual(optics.slice(5,7),[0,0],'vertical transmission misses the offset submerged patch');
-  scene([...water(),box(3.12,W+.20,1.70,3.24,W+.75,2.30)],true);const mirrorHit=await measure('opticalLegs');
-  assert.ok(mirrorHit[0]<.8*mirrorHit[3],`an actual masonry hit replaces the sky in the mirror: ${mirrorHit}`);
+  // Shade the wall explicitly: in direct sun it can outshine the sky.
+  scene([...water(),box(3.12,W+.20,1.70,3.24,W+.75,2.30),box(2.4,W+.88,1.7,3.4,W+.98,2.8)],true);const mirrorHit=await measure('opticalLegs');
+  assert.ok(mirrorHit[0]===0&&mirrorHit[3]>0,`an actual masonry hit replaces the sky in the mirror: ${mirrorHit}`);
   report(t,'offset refracted patch and masonry reflection',[optics,mirrorHit]);
   scene(water(),true);const wet=await measure('waterMeasurement',16);
   assert.ok(wet[0]>0&&wet[1]>0,`both light paths ${wet}`);assert.deepEqual(wet.slice(2,8),[0,0,0,0,0,0]);close(Math.hypot(...wet.slice(8,11)),1,1e-5,"unit wave normal");
-  close(wet[11],.0204,1e-5,'normal-incidence Fresnel');assert.ok(wet[14]>.5&&wet[12]>0);
+  close(wet[11],1/49,1e-5,'normal-incidence Fresnel');close(wet[12],.75**2*(1-wet[11])*Math.exp(-1.24*wet[15]),1e-5,'absolute underwater radiance and Beer transport');assert.ok(wet[14]>.5&&wet[12]>0);
   scene(water(.28),true);const deep=await measure('waterMeasurement',16);
-  close(deep[12]/wet[12],Math.exp(-.92*(deep[15]-wet[15])),.003,'depth-dependent Beer attenuation of real bed');
+  close(deep[12]/wet[12],Math.exp(-1.24*(deep[15]-wet[15])),.003,'depth-dependent Beer attenuation of real bed');
   scene([...water(),box(0,W+1.6,0,1.05,W+1.65,4)],true);const skylit=await measure('waterMeasurement',2);
   assert.equal(skylit[0],0,'small roof blocks oblique sun');assert.ok(skylit[1]>0,'open overhead oculus still drives reflected diffuse sky');
   scene([...water(),box(0,W+1.6,0,4,W+1.65,4)],true);assert.deepEqual(await measure('waterMeasurement',2),[0,0],'covered water cannot paint caustics');
-  scene([...water(),box(1.59,W+.44,1,1.78,W+.56,3)],true);assert.deepEqual(await measure('waterMeasurement',2),[0,0],'baffle on water-to-wall segment rejects both caustic lobes');
-  scene();assert.deepEqual(await measure('waterMeasurement',2),[0,0],'dry geometry receives no caustics');
+  scene([...water(),box(1.59,W+.44,1,1.78,W+.56,3)],true);assert.equal((await measure('waterMeasurement',2))[0],0,'baffle blocks the exact solar reflection segment');
+  scene();assert.equal((await measure('waterMeasurement',2))[0],0,'dry geometry receives no caustics');
   pose({time:1.75});scene(water(),true);const timed=await measure('waterMeasurement',12);assert.ok(Math.abs(timed[0]-wet[0])+Math.abs(timed[1]-wet[1])>.001);
   assert.notDeepEqual(timed.slice(8,11),wet.slice(8,11),'flow changes the surface normal over time');
   pose({time:.5,ripple:[7.45,W-2,8,0]});const disturbed=await measure('waterMeasurement',12);assert.ok(Math.abs(disturbed[8])>.015,'local footstep disturbs only the wavefront');

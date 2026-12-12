@@ -1,12 +1,15 @@
-// Monochrome transport. E below denotes cosine-weighted irradiance divided by pi;
+// Achromatic radiance: source, BSDF, transmittance and the transport
+// operator are scalar. Projecting onto intensity commutes with every bounce.
+// E below denotes cosine-weighted irradiance divided by pi;
 // a Lambertian scatter returns albedo * E. Neither visibility nor AO is a light source.
 const PI_L=3.14159265;
 const ALBEDO=.79;
 const ROUGHNESS=.72;
 const F0=.025;
 const SUN=normalize(vec3f(-.42,.78,.46));
-const SUN_POWER=7.6;
-const SUN_RADIUS=.018;
+const SUN_POWER=14.;
+// Apparent solar semidiameter (tan 0.266 degrees).
+const SUN_RADIUS=.00465;
 const RAY_BIAS=.003;
 
 // Four ways per set; exactly 16 bytes/slot, including both halves of the identity.
@@ -26,8 +29,12 @@ fn normalClass(n:vec3f)->u32{
 fn surfaceKey(p:vec3f,n:vec3f)->vec2u{
   // Split metres into an integral page and a 5-bit remainder BEFORE adding
   // the signed world origin. No float ever contains a distant world position.
-  let metre=vec3i(floor(p));let page=bitcast<vec3u>(cam.worldChunk.xyz)+bitcast<vec3u>(metre>>vec3u(5));
-  let low=bitcast<vec3u>(metre)&vec3u(31u);let face=low.x|(low.y<<5u)|(low.z<<10u)|(normalClass(n)<<15u);
+  let metre=vec3i(floor(p+n*RAY_BIAS));let page=bitcast<vec3u>(cam.worldChunk.xyz)+bitcast<vec3u>(metre>>vec3u(5));
+  // Separate parallel treads and ledges along their normal, *not* along
+  // the tangent axes. Curved surfaces keep the full metre of support.
+  let side=normalClass(n);let axis=side/2u;let low=bitcast<vec3u>(metre)&vec3u(31u);
+  let layer=select(0u,u32(8.*fract(p[axis]+n[axis]*RAY_BIAS)),abs(n[axis])==1.);
+  let face=low.x|(low.y<<5u)|(low.z<<10u)|(side<<15u)|(layer<<18u);
   return vec2u(avalanche((page.x*0x9e3779b9u)^(page.y*0x85ebca77u)^(page.z*0xc2b2ae3du)^face),
     avalanche(avalanche(page.z+0x9e3779b9u)^avalanche(page.x+face)^avalanche(page.y+face*0x165667b1u)));
 }
@@ -38,11 +45,15 @@ fn cacheSamples(v:u32)->u32{return (v>>16u)&31u;}
 fn packSurfel(e:f32,count:u32,p:vec3f,n:vec3f)->u32{
   let a=normalClass(n)/2u;let t=(a+1u)%3u;let b=(a+2u)%3u;
   let slopes=vec2u(round(3.*vec2f(n[t],n[b])/abs(n[a]))+3.);
-  let offset=clamp(dot(n,fract(p)-.5),-.875,.875);
+  // Classify exact floor and sill boundaries from the air side.
+  let offset=clamp(dot(n,fract(p+n*RAY_BIAS)-.5),-.875,.875);
   let level=u32(round(offset*(31./1.75)+15.5));
   return (pack2x16float(vec2f(e,0))&65535u)|(min(count,31u)<<16u)|(slopes.x<<21u)|(slopes.y<<24u)|(level<<27u);
 }
-fn cacheTouch(slot:u32){if(atomicLoad(&surfaceSlots[slot].used)!=cam.size.z){atomicStore(&surfaceSlots[slot].used,cam.size.z);}}
+fn cacheReturn(slot:u32,record:u32)->f32{
+  if(atomicLoad(&surfaceSlots[slot].used)!=cam.size.z){atomicStore(&surfaceSlots[slot].used,cam.size.z);}
+  return unpack2x16float(record).x;
+}
 fn residentSlot(key:vec2u)->u32{
   let first=4u*cacheSet(key);
   for(var j=first;j<first+4u;j++){
@@ -50,13 +61,29 @@ fn residentSlot(key:vec2u)->u32{
     if(cacheSamples(surfaceSlots[j].value)==0u){break;}if(all(surfaceSlots[j].key==key)){return j;}
   }return CACHE_MISS;
 }
-fn surfaceCache(p:vec3f,n:vec3f)->f32{
-  let j=residentSlot(surfaceKey(p,n));if(j==CACHE_MISS){return 0.;}
-  cacheTouch(j);return unpack2x16float(surfaceSlots[j].value).x;
+// The same metre and dominant axis need not mean the same surface:
+// successive treads, reveals and coffer ribs often share both.
+fn compatible(record:u32,p:vec3f,n:vec3f)->bool{
+  let a=normalClass(n)/2u;let x=(a+1u)%3u;let y=(a+2u)%3u;
+  let slope=vec2f(n[x],n[y])/abs(n[a]);
+  let packed=vec2f(f32((record>>21u)&7u),f32((record>>24u)&7u));
+  let plane=(f32(record>>27u)-15.5)*(1.75/31.);
+  return abs(dot(n,fract(p+n*RAY_BIAS)-.5)-plane)<.09&&all(abs(slope*3.+3.-packed)<vec2f(1.25));
 }
+// The water field is outgoing hemispherical flux / pi, not stone
+// irradiance. Keep the two identities disjoint even on a flooded tread.
+fn fieldKey(p:vec3f,n:vec3f,wet:bool)->vec2u{
+  return surfaceKey(p,n)^select(vec2u(0),vec2u(0x9e3779b9u,0xb5297a4du),wet);
+}
+fn fieldLight(p:vec3f,n:vec3f,wet:bool)->f32{
+  let j=residentSlot(fieldKey(p,n,wet));if(j==CACHE_MISS){return 0.;}
+  let record=surfaceSlots[j].value;if(!compatible(record,p,n)){return 0.;}
+  return cacheReturn(j,record);
+}
+fn surfaceCache(p:vec3f,n:vec3f)->f32{return fieldLight(p,n,false);}
 // Only the specular image needs a continuous footprint: do not blur real ray
 // hits or mix irradiance across thin walls, creases, neighbouring floors or piers.
-fn reflectedCache(p:vec3f,n:vec3f)->f32{
+fn reflectedLight(p:vec3f,n:vec3f)->f32{
   let a=normalClass(n)/2u;let x=(a+1u)%3u;let y=(a+2u)%3u;let uv=vec2f(p[x],p[y])-.5;
   let f=fract(uv);var total=0.;var sum=0.;
   for(var j=0u;j<4u;j++){
@@ -65,9 +92,9 @@ fn reflectedCache(p:vec3f,n:vec3f)->f32{
     let q=p+delta;let slot=residentSlot(surfaceKey(q,n));if(slot==CACHE_MISS){continue;}
     let record=surfaceSlots[slot].value;var donor=vec3f(0);donor[a]=sign(n[a]);
     donor[x]=(f32((record>>21u)&7u)-3.)/3.;donor[y]=(f32((record>>24u)&7u)-3.)/3.;donor=normalize(donor);
-    let plane=(f32(record>>27u)-15.5)*(1.75/31.);let residual=abs(dot(donor,fract(q)-.5)-plane);
+    let plane=(f32(record>>27u)-15.5)*(1.75/31.);let residual=abs(dot(donor,fract(q+n*RAY_BIAS)-.5)-plane);
     let weight=w.x*w.y*smoothstep(.935,.985,dot(n,donor))*(1.-smoothstep(.07,.14,residual));
-    if(weight>0.){cacheTouch(slot);total+=weight;sum+=weight*unpack2x16float(record).x;}
+    if(weight>0.){total+=weight;sum+=weight*cacheReturn(slot,record);}
   }
   // Fade partial support instead of stretching a lone surfel over a whole square.
   return sum/max(.7,total);
@@ -75,7 +102,7 @@ fn reflectedCache(p:vec3f,n:vec3f)->f32{
 fn stampSlot(key:vec2u)->u32{
   let first=4u*cacheSet(key);var oldest=first;var age=0u;
   for(var j=first;j<first+4u;j++){
-    if(surfaceSlots[j].value>>16u==0u||all(surfaceSlots[j].key==key)){return j;}
+    if(cacheSamples(surfaceSlots[j].value)==0u||all(surfaceSlots[j].key==key)){return j;}
     let elapsed=cam.size.z-atomicLoad(&surfaceSlots[j].used);if(elapsed>age){oldest=j;age=elapsed;}
   }return oldest;
 }
@@ -90,7 +117,9 @@ fn lightNoise(pixel:vec2u,dim:u32)->vec2f{
   q=select(q,15u-q,(vec2u(s)&vec2u(2u,4u))!=vec2u(0u));q+=vec2u(s>>3u,s>>11u);
   // Two independently permuted rank tiles, advanced by an additive R2 sequence.
   // Keep the frame in a precision-safe range on long-running sessions.
-  let i=f32(cam.size.z%65536u);return fract(vec2f(rankAt(q),rankAt(q.yx*vec2u(3,5)+vec2u(3,11)))+i*vec2f(.754877666,.569840296));
+  let shift=vec2u(s,avalanche(s))+((cam.size.z*vec2u(3242174889u,2447445414u))>>vec2u(8));
+  let rank=vec2f(rankAt(q),rankAt(q.yx*vec2u(3,5)+vec2u(3,11)));
+  return fract(rank+vec2f(shift&vec2u(0xffffffu))/16777216.);
 }
 fn basis(n:vec3f)->mat3x3f{
   let t=normalize(cross(select(vec3f(0,1,0),vec3f(1,0,0),abs(n.y)>.9),n));return mat3x3f(t,cross(n,t),n);
@@ -98,8 +127,28 @@ fn basis(n:vec3f)->mat3x3f{
 fn unitDisk(u:vec2f)->vec2f{let phi=6.2831853*u.y;return sqrt(u.x)*vec2f(cos(phi),sin(phi));}
 fn cosineRay(n:vec3f,u:vec2f)->vec3f{return basis(n)*vec3f(unitDisk(u),sqrt(max(0.,1.-u.x)));}
 fn sunSample(u:vec2f)->vec3f{return normalize(basis(SUN)*vec3f(SUN_RADIUS*unitDisk(u),1.));}
+// Single scattering in a plane-parallel atmosphere. Integrate Beer extinction
+// along the solar and view segments in vertical optical depth, factoring out
+// ground-level direct normal irradiance. Use the analytic limit at equal slopes.
+// Integral of sky(w)*max(w.y,0)/pi over the dome in SUN_POWER units.
+// This only closes the exposed lower hemisphere on a primary miss.
+const SKY_MEAN=.05418634*SUN_POWER;
 fn sky(d:vec3f)->f32{
-  return smoothstep(-.09,0.,d.y)*mix(1.6,4.25,smoothstep(0.,1.,d.y))+2.*pow(max(dot(d,SUN),0.),24.);
+  if(d.y<0.){return 0.;}
+  let mu=clamp(dot(d,SUN),-1.,1.);let g=.68;let a=1.+g*g-2.*g*mu;
+  let phase=mix(.75*(1.+mu*mu),(1.-g*g)*inverseSqrt(a*a*a),.32)/(4.*PI_L);
+  let tau=.32;let v=max(.001,d.y);let k=1.-v/SUN.y;
+  if(abs(k)<.001){return SUN_POWER*phase*tau/v;}
+  let integral=(1.-exp(-tau*k/v))/k;
+  return SUN_POWER*phase*integral;
+}
+// A uniformly emitting disk with normal irradiance E subtends projected
+// solid angle pi*sin(radius)^2. Only camera and mirror paths see it as
+// radiance: next-event estimation already accounts for it on diffuse paths.
+fn environment(d:vec3f)->f32{
+  let r2=SUN_RADIUS*SUN_RADIUS;
+  let beam=select(0.,SUN_POWER*(1.+r2)/(PI_L*r2),dot(d,SUN)>=inverseSqrt(1.+r2));
+  return sky(d)+beam;
 }
 // Stop at the FIRST unknown page. A clear resident prefix may provisionally see
 // the sampled sun/sky this frame, never a distant island through a hole. The
@@ -138,34 +187,63 @@ fn limestone(p:vec3f,frequency:u32)->vec4f{
 }
 fn stoneGrain(p:vec3f,view:vec3f,n:vec3f)->vec4f{
   let footprint=length(p-cam.eye.xyz)*2.*cam.up.w/f32(cam.size.y)/max(.12,abs(dot(n,view)));
-  let body=limestone(p,5u)*(.39*(1.-smoothstep(.09,.33,footprint)));
+  if(footprint>.33){return vec4f(0);}
+  let body=limestone(p,5u)*(.36*(1.-smoothstep(.09,.33,footprint)));
   if(footprint>.044){return body;}
   // Sparse pores cluster within a softer, slower-changing chalk matrix.
-  let grit=limestone(p,49u);let w=(1.-smoothstep(.010,.044,footprint))*(.83+.32*body.x);
-  return body+w*vec4f(grit.x-.7*max(0.,-grit.x-.43),grit.yzw);
+  let grit=limestone(p,49u);let w=(1.-smoothstep(.010,.044,footprint))*(.92+.32*body.x);
+  let pore=grit.x<-.49;
+  return body+w*vec4f(grit.x-1.6*max(0.,-grit.x-.49),grit.yzw*select(1.,2.6,pore));
 }
+// Reuse the same band-limited sample for both lobes. Mineral albedo
+// modulates only diffuse reflection, never the dielectric highlight.
+fn stoneSun(p:vec3f,n:vec3f,view:vec3f,l:vec3f,crystal:vec4f)->f32{
+  if(dot(n,l)<=0.){return 0.;}
+  let ns=normalize(n+.038*(crystal.yzw-n*dot(n,crystal.yzw)));
+  return SUN_POWER*(stoneGain(crystal)*ALBEDO*orenNayar(ns,l,view)+ggx(ns,l,view,ROUGHNESS+.13*crystal.x))*visible(p+n*RAY_BIAS,l,56.);
+}
+fn stoneGain(crystal:vec4f)->f32{return clamp(1.+.142*crystal.x,.53,1./ALBEDO);}
 fn transportDirect(p:vec3f,n:vec3f,view:vec3f,rand:vec2f)->f32{
-  let l=sunSample(rand);if(dot(n,l)<=0.){return 0.;}
-  let crystal=stoneGrain(p,view,n);let grain=crystal.x;
-  let ns=normalize(n+.025*(crystal.yzw-n*dot(n,crystal.yzw)));
-  return SUN_POWER*(ALBEDO*orenNayar(ns,l,view)+ggx(ns,l,view,ROUGHNESS+.13*grain))*visible(p+n*RAY_BIAS,l,56.);
+  return stoneSun(p,n,view,sunSample(rand),stoneGrain(p,view,n));
 }
 // Diffuse radiance leaving the first surface along -d. Specular highlights
 // are not diffuse bounce. On a cold cache there is still a REAL secondary shadow.
-fn gatherRay(origin:vec3f,d:vec3f,far:f32,rand:vec2f)->vec3f{
-  let h=traceTransport(origin,d,far,true);if(h.word==0u){
-    return vec3f(select(0.,sky(d),h.t>=0.||h.t< -RAY_BIAS),0.,f32(h.t>=0.));
+fn incident(origin:vec3f,d:vec3f,h:Hit,rand:vec2f)->vec3f{
+  if(h.word==0u){
+    let e=select(0.,sky(d),h.t>=0.||h.t< -RAY_BIAS);return vec3f(e,0.,f32(h.t>=0.));
   }
-  let p=fma(d,vec3f(h.t),origin);let n=normal(h,d);let sun=sunSample(rand);
+  let p=fma(d,vec3f(h.t),origin);
+  if(shapes[h.op].c.w==7.){
+    let wet=fieldLight(p,vec3f(0,1,0),true);return vec3f(wet,1.,1.);
+  }
+  let n=normal(h,d);let sun=sunSample(rand);
   var beam=0.;var known=1.;if(dot(n,sun)>0.){
     let v=visibilitySample(p+n*RAY_BIAS,sun,56.);beam=SUN_POWER*orenNayar(n,sun,-d)*v.x;known=v.y;
   }
   return vec3f(ALBEDO*(beam+surfaceCache(p,n)),1.,known);
 }
+fn gatherRay(origin:vec3f,d:vec3f,far:f32,rand:vec2f)->vec3f{
+  return incident(origin,d,traceTransport(origin,d,far,false),rand);
+}
+// Interleaved 4×4 quadrature. Each stratum owns one subgrid of rays;
+// neighbouring pixels sample opposite azimuths. A common Cranley–Patterson
+// shift preserves stratification across the radial and angular wrap.
+fn diffuseSample(pixel:vec2u,dim:u32)->vec2f{
+  let f=pixel&vec2u(3u);let phase=vec2u(f.y&1u,(f.y>>1u)+(f.x&2u)+4u*((f.x^f.y)&1u));
+  // Share the subcell shift among four neighbouring quadratures. DDA
+  // lanes with parallel directions visit similar bins. Keep this scramble
+  // fixed: a second copy of the temporal shift would bias the marginals.
+  let tile=pixel>>vec2u(3);
+  let bits=avalanche((tile.x*0x85ebca77u)^(tile.y*0xc2b2ae3du)^avalanche(dim));
+  let jittered=(vec2f(vec2u(bits&65535u,bits>>16u))+.5)/65536.;
+  let rot=vec2f((vec2u(cam.size.z)*vec2u(3242174889u,2447445414u))>>vec2u(8))/16777216.;
+  return fract(rot+(vec2f(phase)+jittered)*vec2f(.5,.125));
+}
 fn transportGI(p:vec3f,n:vec3f,pixel:vec2u,samples:u32)->vec3f{
   let count=clamp(samples,1u,2u);var result=vec3f(0.);
   for(var i=0u;i<count;i++){
-    let u=lightNoise(pixel,3u+i*2u);let d=cosineRay(n,vec2f((f32(i)+u.x)/f32(count),u.y));
+    let u=diffuseSample(pixel,3u+i*2u);
+    let d=cosineRay(n,vec2f((f32(i)+u.x)/f32(count),u.y));
     let l=gatherRay(p+n*RAY_BIAS,d,36.,lightNoise(pixel,4u+i*2u));
     result+=vec3f(ALBEDO*l.x,l.y,ALBEDO*l.x*l.y);
   }return result/f32(count);
@@ -175,20 +253,32 @@ fn transportGI(p:vec3f,n:vec3f,pixel:vec2u,samples:u32)->vec3f{
 // previous field immutable while secondary rays read it (no torn keys or in-pass feedback).
 fn cacheStage(i:u32,p:vec3f,n:vec3f,mat:u32,valid:bool){
   activeCacheList[i].dst=CACHE_MISS;activeCacheList[i].setID=CACHE_MISS;
-  if(!valid||mat==2u||mat==3u){return;}
-  let key=surfaceKey(p,n);let s=cacheSet(key);activeCacheList[i].key=key;activeCacheList[i].setID=s;
-  activeCacheList[i].p=vec4f(p,0);activeCacheList[i].n=vec4f(n,0);atomicMax(&elected[s],i+1u);
+  if(!valid||mat==3u){return;}
+  let key=fieldKey(p,n,mat==2u);let s=cacheSet(key);activeCacheList[i].key=key;activeCacheList[i].setID=s;
+  activeCacheList[i].p=vec4f(p,0);activeCacheList[i].n=vec4f(n,f32(mat));atomicMax(&elected[s],i+1u);
 }
 @compute @workgroup_size(64) fn updateRadianceCache(@builtin(global_invocation_id) id:vec3u){
   let i=id.x;if(i>=cam.size.w){return;}let w=activeCacheList[i];if(w.setID==CACHE_MISS){return;}
   if(atomicLoad(&elected[w.setID])!=i+1u){return;}
+  // One of the four rays carries its next vertex forward. Recycle the
+  // work record after election: its position isn't needed for publication.
+  // Re-seeding one cohort each frame bounds a walk to four vertices.
   let origin=w.p.xyz+w.n.xyz*RAY_BIAS;var sum=0.;
   let pixel=vec2u(w.key.x,w.key.y>>16u);
   for(var j=0u;j<4u;j++){
     let u=lightNoise(pixel,9u+j*2u);let d=cosineRay(w.n.xyz,vec2f((f32(j)+u.x)*.25,u.y));
-    let l=gatherRay(origin,d,28.,lightNoise(pixel,10u+j*2u));if(l.z==0.){return;}sum+=l.x;
+    let random=lightNoise(pixel,10u+j*2u);
+    if(w.n.w==2.){
+      let wet=poolExitance(w.p.xyz,d,random,pixel,j);if(wet.y==0.){return;}sum+=wet.x;continue;
+    }
+    let h=traceTransport(origin,d,36.,false);
+    if(j==((i+cam.size.z)&3u)&&h.word!=0u){
+      activeCacheList[i].p=vec4f(fma(d,vec3f(h.t),origin),1.);
+      activeCacheList[i].n=vec4f(normal(h,d),f32(surfaceMaterial(h)));
+    }
+    let l=incident(origin,d,h,random);if(l.z==0.){return;}sum+=l.x;
   }
-  let dst=stampSlot(w.key);let previous=surfaceSlots[dst].value;let same=all(surfaceSlots[dst].key==w.key);
+  let dst=stampSlot(w.key);let previous=surfaceSlots[dst].value;let same=all(surfaceSlots[dst].key==w.key)&&compatible(previous,w.p.xyz,w.n.xyz);
   let count=min(31u,select(0u,cacheSamples(previous),same)+1u);
   let value=mix(unpack2x16float(previous).x,sum*.25,max(1./24.,1./f32(count)));
   activeCacheList[i].value=packSurfel(value,count,w.p.xyz,w.n.xyz);activeCacheList[i].dst=dst;
@@ -210,47 +300,97 @@ fn waterNormal(p:vec3f)->vec3f{
     slope+=offset/max(.05,dist)*(.065*cos(15.*wave)*envelope);
   }return normalize(vec3f(slope.x,1.,slope.y));
 }
-fn waterReflectance(rd:vec3f,n:vec3f)->f32{return .0204+.9796*pow(1.-clamp(dot(-rd,n),0.,1.),5.);}
-fn waterTerms(p:vec3f,rd:vec3f,pixel:vec2u)->vec4f{
+const ETA=.75;
+// One extinction coefficient in inverse metres on BOTH legs; reciprocal
+// attenuation along a path is exp(-sigma*(s_in+s_out)).
+const WATER_EXTINCTION=1.24;
+fn transmission(distance:f32)->f32{return exp(-WATER_EXTINCTION*distance);}
+
+// Unpolarized dielectric Fresnel for the air-to-water interface.
+fn waterReflectance(rd:vec3f,n:vec3f)->f32{
+  let c=clamp(dot(-rd,n),0.,1.);let t=sqrt(1.-ETA*ETA*(1.-c*c));
+  let rs=(ETA*c-t)/(ETA*c+t);let rp=(c-ETA*t)/(c+ETA*t);return .5*(rs*rs+rp*rp);
+}
+// Trace the two different solar segments. A horizontal beam footprint
+// carries E_air * cos(theta_air), so irradiance normal to the underwater
+// direction needs cos(theta_air)/cos(theta_water) after refraction.
+fn bedBeam(p:vec3f,n:vec3f,view:vec3f,level:f32,rand:vec2f)->vec2f{
+  let air=sunSample(rand);let up=vec3f(0,1,0);let wet=-refract(-air,up,ETA);
+  if(dot(n,wet)<=0.){return vec2f(0.,1.);}
+  let start=p+n*RAY_BIAS;let distance=max(0.,level-start.y)/wet.y;
+  if(distance>RAY_BIAS){let h=shadowTrace(start,wet,distance);if(h!=0.){return vec2f(0.,f32(h>0.));}}
+  let q=start+distance*wet;let v=visibilitySample(q,air,56.);
+  let transmitted=air.y/wet.y*(1.-waterReflectance(-air,up))*transmission(distance);
+  return vec2f(v.x*SUN_POWER*transmitted*(ALBEDO*orenNayar(n,wet,view)+ggx(n,wet,view,ROUGHNESS)),v.y);
+}
+// Integrate on the air side of the interface. Etendue conservation
+// cancels the n² radiance gain against solid-angle compression. The cosine
+// density in air leaves cos(bed,wet)/cos(up,wet) after changing variables.
+fn bedDiffuse(p:vec3f,n:vec3f,level:f32,u:vec2f,rand:vec2f)->vec2f{
+  let up=vec3f(0,1,0);let air=cosineRay(up,u);let wet=-refract(-air,up,ETA);
+  let start=p+n*RAY_BIAS;let distance=max(0.,level-start.y)/wet.y;
+  if(dot(n,wet)<=0.){return vec2f(0.,1.);}
+  let h=shadowTrace(start,wet,distance);if(h!=0.){return vec2f(0.,f32(h>0.));}
+  let incident=gatherRay(start+distance*wet+up*RAY_BIAS,air,36.,rand);
+  let scale=ALBEDO*(dot(n,wet)/wet.y)*(1.-waterReflectance(-air,up))*transmission(distance);
+  return vec2f(scale*incident.x,incident.z);
+}
+// Project the pool BSDF onto the cosine moment needed by diffuse
+// receivers. The camera still resolves its own two directional paths.
+// A single uniform variate selects the Fresnel branch, then is rescaled
+// within that interval for the next event. Do not count the solar image
+// here: its delta path is integrated explicitly by caustic().
+fn poolExitance(q:vec3f,outgoing:vec3f,u:vec2f,pixel:vec2u,j:u32)->vec2f{
+  let up=vec3f(0,1,0);let f=waterReflectance(-outgoing,up);
+  let reflected=u.x<f;
+  let d=select(refract(-outgoing,up,ETA),reflect(-outgoing,up),reflected);
+  let o=q+select(-up,up,reflected)*RAY_BIAS;let hit=traceTransport(o,d,36.,true);
+  if(reflected){return incident(o,d,hit,vec2f(u.x/f,u.y)).xz;}
+  if(hit.word==0u){return vec2f(0.,f32(hit.t>=0.));}
+  let b=fma(d,vec3f(hit.t),o);let n=normal(hit,d);
+  let beam=bedBeam(b,n,-d,q.y,vec2f((u.x-f)/(1.-f),u.y));
+  let e=bedDiffuse(b,n,q.y,lightNoise(pixel,31u+j*2u),lightNoise(pixel,32u+j*2u));
+  return vec2f(ETA*ETA*transmission(hit.t)*(beam.x+e.x),beam.y*e.y);
+}
+struct Water {bed:vec2f,mirror:f32,distance:f32}
+fn waterTerms(p:vec3f,rd:vec3f,pixel:vec2u)->Water{
   let n=waterNormal(p);let fres=waterReflectance(rd,n);let d=reflect(rd,n);let start=p+vec3f(0,RAY_BIAS,0);
-  let h=traceTransport(start,d,48.,true);var mirror=0.;
+  let h=traceTransport(start,d,48.,true);var mirror=0.;var reused=false;
   if(h.word!=0u){let hp=fma(d,vec3f(h.t),start);let hn=normal(h,d);
-    // Reuse already converged *incident radiance*, only if the independently
-    // traced reflected point lies on that same visible surface in history.
+    // Reuse only view-independent diffuse return at the independently
+    // traced vertex. The reflected BRDF is evaluated in direction -d,
+    // never copied from a previous camera direction or a TAA silhouette.
+    var diffuse=0.;
     let prevPixel=vec2i(floor(oldPixel(hp,d,false)+.5));
     if(prev.eye.w>0.&&all(prevPixel>=vec2i(0))&&all(prevPixel<vec2i(cam.size.xy))){
-      let z=textureLoad(oldDepth,prevPixel,0).x;let gn=textureLoad(oldGeom,prevPixel,0);
+      let z=textureLoad(oldDepth,prevPixel,0).x;let gn=previousGeom(prevPixel);
       if(z>0.&&gn.z==shapes[h.op].c.w&&dot(unOct(gn.xy),hn)>.97&&length(oldPoint(prevPixel,z)-hp)<.035+.002*h.t){
-        mirror=textureLoad(taaHistory,prevPixel,0).x;
+        diffuse=textureLoad(fieldTex,prevPixel,0).y;reused=true;
       }
     }
-    if(mirror==0.){mirror=transportDirect(hp,hn,-d,lightNoise(pixel,24u))+ALBEDO*reflectedCache(hp,hn);}
-  }else if(h.t>=0.||h.t< -RAY_BIAS){mirror=sky(d);}
-  let through=refract(rd,n,.75);let origin=p+through*RAY_BIAS;let bed=traceTransport(origin,through,48.,true);
-  if(bed.word==0u){return vec4f(fres*mirror,0.,0.,0.);}
+    if(!reused){diffuse=ALBEDO*reflectedLight(hp,hn);}
+    let crystal=stoneGrain(hp,-d,hn);
+    mirror=stoneSun(hp,hn,-d,sunSample(lightNoise(pixel,24u)),crystal)+stoneGain(crystal)*diffuse;
+  }else if(h.t>=0.||h.t< -RAY_BIAS){mirror=environment(d);}
+  let through=refract(rd,n,ETA);let origin=p+through*RAY_BIAS;let bed=traceTransport(origin,through,48.,true);
+  if(bed.word==0u){return Water(vec2f(0),fres*mirror,0.);}
   let bp=fma(through,vec3f(bed.t),origin);let bn=normal(bed,through);
-  let beam=transportDirect(bp,bn,-through,lightNoise(pixel,25u));
-  // The bed is invisible to primary-ray cache selection. Its true cosine sample
-  // is a diffuse term for SVGF, never a noisy unfiltered specular reflection.
-  let e=transportGI(bp,bn,pixel+vec2u(11,7),1u).x;let attenuation=(1.-fres)*exp(-.92*bed.t);
-  return vec4f(fres*mirror,attenuation*beam,attenuation*e,bed.t);
+  let beam=bedBeam(bp,bn,-through,p.y,lightNoise(pixel,25u)).x;
+  let e=bedDiffuse(bp,bn,p.y,diffuseSample(pixel,27u),lightNoise(pixel,28u));
+  // Radiance divided by index squared is invariant along the exit ray.
+  let attenuation=ETA*ETA*(1.-fres)*transmission(bed.t);
+  return Water(attenuation*vec2f(beam,e.x),fres*mirror,bed.t);
 }
 
-struct WetPoint {p:vec3f,weight:f32}
 fn wetOctant(o:vec3i,shift:u32)->bool{
   let cc=o>>vec3u(1);let tag=chunkTex(cc);let b=vec3u(o)&vec3u(1u);
   return chunkValid(tag,cc)&&((u32(tag.w)>>(shift+b.x+2u*b.z+4u*b.y))&1u)!=0u;
 }
-fn wetCandidate(p:vec3f,n:vec3f,aim:vec3f,bounds:vec4f,r:f32)->WetPoint{
-  let wet=clamp(aim.xz,bounds.xy,bounds.zw);let q=vec3f(wet.x,aim.y,wet.y);
-  let facing=max(0.,dot(n,normalize(q-p)));
-  return WetPoint(q,facing*(1.-smoothstep(r*.25,r,length(aim.xz-wet))));
-}
 // Flux compression of neighbouring reflected rays, not a pattern painted on the
 // receiver. For an incident pencil tangent t = light.xz/light.y, the horizontal
 // ray map has Jacobian I - 2*h*(I + t*t')*H, where H is the water height Hessian.
-// A finite source and finite footprint regularize folds; the soft skylight is broader.
-fn fluxFocus(q:vec3f,h:f32,tanL:vec2f,broad:bool)->f32{
+// Regularize folds at finite angular resolution.
+fn fluxFocus(q:vec3f,h:f32,tanL:vec2f)->f32{
   let phase=(q.xz+32.*vec2f(cam.worldChunk.xz&vec2i(3)))*(.049087385); // exactly periodic at 128 m
   let k=array<vec2f,3>(vec2f(103,59),vec2f(-63,129),vec2f(171,-89));
   let amp=vec3f(.00132,.000815,.00038);let freq=vec3f(.53,-.42,.37);var hess=mat2x2f(vec2f(0),vec2f(0));
@@ -259,52 +399,20 @@ fn fluxFocus(q:vec3f,h:f32,tanL:vec2f,broad:bool)->f32{
     hess+=mat2x2f(k0*k0.x,k0*k0.y)*v;
   }
   let eye2=mat2x2f(vec2f(1,0),vec2f(0,1));let map=eye2-2.*h*(eye2+mat2x2f(tanL*tanL.x,tanL*tanL.y))*hess;
-  let blur=select(.28,.65,broad);let area=determinant(map);
-  return min(2.6,1./sqrt(area*area+blur*blur));
+  let blur=.28;let area=determinant(map);
+  return min(2.6,sqrt((1.+blur*blur)/(area*area+blur*blur)));
 }
-fn reflectedFlux(s:WetPoint,p:vec3f,n:vec3f,broad:bool)->f32{
-  if(s.weight<=0.){return 0.;}
-  let origin=s.p+vec3f(0,RAY_BIAS,0);let delta=p+n*RAY_BIAS-origin;let d=length(delta);
-  let incident=select(SUN,vec3f(0,1,0),broad);
-  if(visible(origin,incident,56.)==0.){return 0.;}
-  // Unlike an infinite sky segment a water-to-wall path has two exact endpoints:
-  // never connect them across missing or dry bank geometry.
-  let segment=visibilitySample(origin,delta/d,max(.001,d-.009));if(segment.x*segment.y==0.){return 0.;}
-  let h=p.y-s.p.y;let focus=fluxFocus(s.p,h,select(SUN.xz/SUN.y,delta.xz/h,broad),broad);
-  let power=select(SUN_POWER,sky(incident),broad);let f=waterReflectance(-incident,vec3f(0,1,0));
-  return ALBEDO/PI_L*power*f*s.weight*focus*(1.-smoothstep(4.,5.5,h))*smoothstep(.05,.20,h);
-}
-fn caustic(p:vec3f,n:vec3f)->vec2f{
-  if(n.y>=.65){return vec2f(0.);}
-  let g=worldToCell(p);if(!wetOctant(g>>vec3u(2),9u)){return vec2f(0.);} // CPU's conservative receiver-to-water octant dilation
-  var beam=WetPoint(vec3f(0),0.);var skyPatch=beam;
-  for(var gy=g.y;gy>=worldToCell(p-vec3f(0,5.5,0)).y;gy--){
-    let base=cellOrigin(vec3i(0,gy,0)).y;
-    let heights=clamp(vec2f(p.y-base-4.,p.y-base),vec2f(0),vec2f(5.5));
-    let sunA=p.xz+heights.x*SUN.xz/SUN.y;let sunB=p.xz+heights.y*SUN.xz/SUN.y;
-    let softA=p.xz+n.xz*clamp(heights.x*.6,.22,1.8);let softB=p.xz+n.xz*clamp(heights.y*.6,.22,1.8);
-    let rs=.18+.12*heights.y;let ra=.55+.32*heights.y;
-    let m=min(min(sunA,sunB)-rs,min(softA,softB)-ra);let M=max(max(sunA,sunB)+rs,max(softA,softB)+ra);
-    let lo=vec3i(worldToCell(vec3f(m.x,base+1.,m.y)));let hi=worldToCell(vec3f(M.x,base+1.,M.y));
-    let oa=lo>>vec3u(2);let ob=hi>>vec3u(2);
-    for(var oz=oa.z;oz<=ob.z;oz++){for(var ox=oa.x;ox<=ob.x;ox++){
-      let o=vec3i(ox,oa.y,oz);if(!wetOctant(o,17u)){continue;}
-      let a=max(lo,4*o);let b=min(hi,4*o+3);
-      for(var z=a.z;z<=b.z;z++){for(var x=a.x;x<=b.x;x++){
-        let cell=vec3i(x,gy,z);let word=tileAt(cell);if(tileId(word)==0u){continue;}let page=chunkTex(cell>>vec3u(3));let id=address(word,cell,page);let wet=table[id+3u];if(wet==0u){continue;}
-        let count=select(1u,max(1u,table[id+2u]),(u32(page.w)>>25u)!=0u);
-        for(var layer=0u;layer<count;layer++){
-          let s=shapes[wet-1u+layer];let centre=cellOrigin(cell).xz+turn(s.c.xyz,inverseWord(word)).xz;
-          let ext=select(s.h.xz,s.h.zx,(tileTurn(word)&1u)!=0u)-.003;let bounds=vec4f(centre-ext,centre+ext);
-          let y=cellOrigin(cell).y+s.c.y+s.h.y;let h=p.y-y;if(h<=.05||h>5.5){continue;}
-          let sunAim=vec3f(p.x+h*SUN.x/SUN.y,y,p.z+h*SUN.z/SUN.y);
-          let softAim=vec3f(p.x,y,p.z)+vec3f(n.x,0,n.z)*clamp(h*.6,.22,1.8);
-          let direct=wetCandidate(p,n,sunAim,bounds,.18+.12*h);let diffuse=wetCandidate(p,n,softAim,bounds,.55+.32*h);
-          if((s.h.w==0.||distance(direct.p.xz,centre)<=s.h.w)&&direct.weight>beam.weight){beam=direct;}if((s.h.w==0.||distance(diffuse.p.xz,centre)<=s.h.w)&&diffuse.weight>skyPatch.weight){skyPatch=diffuse;}
-        }
-      }}
-    }}
-    if(max(beam.weight,skyPatch.weight)>0.){break;} // nearest eligible pool level, not a second storey below
-  }
-  return vec2f(reflectedFlux(beam,p,n,false),reflectedFlux(skyPatch,p,n,true));
+// Method of images. All pool levels are horizontal, so every possible
+// specular point lies on ONE half-line, regardless of level. Its first
+// intersection handles disks, shorelines, baffles and stacked basins alike.
+// First-order wave focusing uses the Jacobian at the planar solution.
+fn caustic(p:vec3f,n:vec3f,sun:vec3f)->f32{
+  let d=vec3f(sun.x,-sun.y,sun.z);let cosine=dot(n,d);
+  if(cosine<=0.||!wetOctant(worldToCell(p)>>vec3u(2),9u)){return 0.;}
+  let origin=p+n*RAY_BIAS;let hit=traceTransport(origin,d,16.,false);
+  if(hit.word==0u||shapes[hit.op].c.w!=7.||hit.t<=RAY_BIAS){return 0.;}
+  let q=fma(d,vec3f(hit.t),origin);let up=vec3f(0,1,0);
+  let v=visibilitySample(q+up*RAY_BIAS,sun,56.);
+  if(v.x==0.){return 0.;}
+  return (SUN_POWER*ALBEDO/PI_L)*cosine*waterReflectance(-sun,up)*fluxFocus(q,p.y-q.y,sun.xz/sun.y);
 }
