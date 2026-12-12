@@ -28,11 +28,25 @@
     "id": "article-math",
     "kind": "build",
     "summary": "将 Markdown 和 MDX 中的公式静态生成 MathML，不下载运行时脚本或第三方字体。",
-    "keywords": ["公式", "数学", "LaTeX", "MathML", "Markdown"],
-    "source": ["astro.config.mjs", "src/lib/article-math.mjs"],
-    "usage": "行内使用 $$…$$；独立公式用各占一行的 $$ 包围，可使用 \u005ctag。单个美元符号不触发公式。",
-    "examples": ["src/content/articles/zh/UnityShader-Edge-Glowing.md"],
-    "tests": ["scripts/site/articles/article-math.test.mjs", "scripts/site/shell/site-performance-smoke.py"]
+    "keywords": [
+      "公式",
+      "数学",
+      "LaTeX",
+      "MathML",
+      "Markdown"
+    ],
+    "source": [
+      "astro.config.mjs",
+      "src/lib/article-math.mjs"
+    ],
+    "usage": "行内使用 $$…$$；独立公式用各占一行的 $$ 包围，可使用 \\tag。单个美元符号不触发公式。",
+    "examples": [
+      "src/content/articles/zh/UnityShader-Edge-Glowing.md"
+    ],
+    "tests": [
+      "scripts/site/articles/article-math.test.mjs",
+      "scripts/site/shell/site-performance-smoke.py"
+    ]
   },
   {
     "id": "article-search",
@@ -550,13 +564,10 @@
     ],
     "usage": "先校验尺寸；rgbaRowPitch(width) 计算对齐后的字节数，按通道顺序用 packReadbackPixels 或 packBgraReadbackPixels(mapped, width, height, pitch) 在解除映射前复制字节。encodeRgbaPng(rgba, width, height, { preferOffscreen }) 返回 Blob，调用方负责 GPU、取消、文件名和交付格式。",
     "examples": [
-      "public/games/infinite-castle/capture-frame.js",
-      "public/games/strata-courts/city-view.js",
-      "public/games/strata-courts/capture-api.js"
+      "public/games/infinite-castle/capture-frame.js"
     ],
     "tests": [
-      "scripts/site/reuse/frame-capture.test.mjs",
-      "scripts/games/strata-courts/strata-courts-joints-smoke.py"
+      "scripts/site/reuse/frame-capture.test.mjs"
     ]
   },
   {
@@ -650,7 +661,6 @@
     "tests": [
       "scripts/games/strata-courts/strata-courts-input.test.mjs",
       "scripts/games/infinite-castle/infinite-castle-smoke.py",
-      "scripts/games/strata-courts/strata-courts-fps-smoke.py",
       "scripts/games/kannmu-world/accept.py"
     ]
   },
@@ -707,11 +717,24 @@
     "id": "intent-prefetch",
     "kind": "browser",
     "summary": "根据指针停留和键盘聚焦意图，按预算低优先级预取同源页面。",
-    "keywords": ["预取", "导航", "prefetch", "hover", "saveData", "CDN"],
-    "source": ["public/js/site-prefetch.js"],
+    "keywords": [
+      "预取",
+      "导航",
+      "prefetch",
+      "hover",
+      "saveData",
+      "CDN"
+    ],
+    "source": [
+      "public/js/site-prefetch.js"
+    ],
     "usage": "共用外壳自动接入。按文档最多三个无查询串、斜线结尾的站内 URL。离开、点击或页面隐藏时取消等待。慢网和省流量模式下不发起。",
-    "examples": ["src/render/site-chrome-assets.js"],
-    "tests": ["scripts/site/shell/site-chrome-smoke.py"]
+    "examples": [
+      "src/render/site-chrome-assets.js"
+    ],
+    "tests": [
+      "scripts/site/shell/site-chrome-smoke.py"
+    ]
   },
   {
     "id": "journal-identity",
@@ -937,11 +960,25 @@
     "id": "offline-document",
     "kind": "browser",
     "summary": "缓存源站离线文档，并以 HTML 响应重开页面。",
-    "keywords": ["离线", "缓存", "offline", "service worker", "Cache Storage"],
-    "source": ["public/js/offline-document.js"],
+    "keywords": [
+      "离线",
+      "缓存",
+      "offline",
+      "service worker",
+      "Cache Storage"
+    ],
+    "source": [
+      "public/js/offline-document.js"
+    ],
     "usage": "在经典 Service Worker 中用 importScripts 加载。用 offlineDocument.request(url) 获取固定的公开页面，用 offlineDocument.match(cache, url) 恢复为 HTML，并省略紧随 `<!--online-only-->` 注释的脚本。优先使用缓存页面的应用用 { online: self.navigator.onLine } 保留联网时的脚本。",
-    "examples": ["public/sw.js", "src/lib/tool-offline-worker.js"],
-    "tests": ["scripts/site/shell/site-sw.test.mjs", "scripts/site/discovery/markdown-negotiation.test.mjs"]
+    "examples": [
+      "public/sw.js",
+      "src/lib/tool-offline-worker.js"
+    ],
+    "tests": [
+      "scripts/site/shell/site-sw.test.mjs",
+      "scripts/site/discovery/markdown-negotiation.test.mjs"
+    ]
   },
   {
     "id": "panel-key",
@@ -1466,13 +1503,11 @@
     "examples": [
       "public/tools/shared/boot.js",
       "src/render/site-content/about-copy.js",
-      "public/tools/shared/copy-feedback.mjs",
-      "public/games/strata-courts/diagnostics.js"
+      "public/tools/shared/copy-feedback.mjs"
     ],
     "tests": [
       "tests/site.test.mjs",
-      "scripts/tools/shared/tool-feedback-smoke.py",
-      "scripts/games/strata-courts/strata-courts-joints-smoke.py"
+      "scripts/tools/shared/tool-feedback-smoke.py"
     ]
   },
   {
@@ -1662,13 +1697,11 @@
     "examples": [
       "public/games/infinite-castle/sdf-lattice.js",
       "public/games/infinite-castle/sdf-transport.js",
-      "public/games/strata-courts/world-native-hash.js",
-      "public/games/strata-courts/world-diagnostics.js"
+      "public/games/strata-courts/world-native-hash.js"
     ],
     "tests": [
       "scripts/site/reuse/world-hash.test.mjs",
-      "scripts/games/infinite-castle/infinite-castle-transport.test.mjs",
-      "scripts/games/strata-courts/strata-courts-diagnostics.test.mjs"
+      "scripts/games/infinite-castle/infinite-castle-transport.test.mjs"
     ]
   },
   {

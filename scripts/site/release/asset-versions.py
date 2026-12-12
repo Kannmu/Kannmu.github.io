@@ -105,7 +105,7 @@ ASSETS = {
     ),
     'strata_courts_css': 'games/strata-courts/game.css',
     'strata_courts_runtime': tuple((STRATA / name).relative_to(DOCS).as_posix() for name in (
-        'app.min.js', 'district.worker.min.js', 'city-render.min.js', 'diagnostics.min.js')),
+        'app.min.js', 'district.worker.min.js')),
     'infinite_castle_css': 'games/infinite-castle/game.css',
     'infinite_castle_runtime': (
         CASTLE_ENTRY.relative_to(DOCS).as_posix(),

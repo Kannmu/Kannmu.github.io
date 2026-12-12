@@ -75,10 +75,10 @@ asset_versions:
   article_reader_js: '817b3418438f'
   post_contents_css: 'cfefecee5270'
   wfc_spatial_runtime: '0a7fcd87608a'
-  strata_courts_css: '842fdd40775b'
-  strata_courts_runtime: '9141f1df58e5'
+  strata_courts_css: '94f0dc8d664e'
+  strata_courts_runtime: '8ddfd5592e30'
   infinite_castle_css: 'a248d0900265'
-  infinite_castle_runtime: 'c3573669264c'
+  infinite_castle_runtime: '8ff83e99aa27'
 adsense_publisher: ca-pub-7629675373716127
 adsense_auto_ads: true
 author:

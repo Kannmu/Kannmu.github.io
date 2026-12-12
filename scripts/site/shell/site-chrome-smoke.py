@@ -1064,7 +1064,7 @@ def readable_game_guides(base, browser):
                 source = dict(params)
                 source['seed'] = params[0][1]  # The first seed wins.
                 if game == 'strata-courts':
-                    rules = ['seed', 'debug', 'inspect', 'no-pointer-lock']
+                    rules = ['seed', 'no-pointer-lock']
                 else:
                     rules = ['seed', 'inspect', 'no-pointer-lock']
                     if source['debug'] == '1':
@@ -1111,26 +1111,23 @@ def strata_courts_entry(base, browser):
                                       java_script_enabled=scripted, service_workers='block')
         context.add_init_script("""sessionStorage.setItem('kannmu:detected-language', 'en');
             Object.defineProperty(navigator, 'gpu', {value: undefined});""")
-        for suffix, other, games in (('', 'zh/', '/games/'), ('zh/', '', '/zh/games/')):
+        for suffix, games in (('', '/games/'), ('zh/', '/zh/games/')):
             page = context.new_page()
             query = '?seed=bridge-7' if scripted else ''
             page.goto(root + suffix + query, wait_until='load')
             if scripted:
                 expect(page.locator('#game')).to_have_attribute('data-state', 'error')
-            nav = page.locator('#siteNav')
-            expect(nav.locator('a[href="' + games + '"]')).to_be_visible()
-            guide = nav.locator('[data-site-game-guide]')
-            guide_url = urlsplit(guide.get_attribute('href'))
-            assert guide_url.path == urlsplit(root + suffix + 'guide/').path, guide_url.geturl()
-            assert parse_qs(guide_url.query, keep_blank_values=True) == parse_qs(query.lstrip('?'), keep_blank_values=True), guide_url.geturl()
-            guide.click()
-            expect(page).to_have_url(root + suffix + 'guide/' + query)
-            page.go_back(wait_until='domcontentloaded')
-            # Let the brief root view transition finish before hit-testing the fixed dock.
-            page.wait_for_timeout(180)
-            page.locator('.site-header [data-site-language]').click(no_wait_after=True)
-            expect(page).to_have_url(root + other + query)
-            expect(page.locator('#siteHeader .site-nav')).to_be_visible()
+                expect(page.locator('#failure a')).to_be_visible()
+                expect(page.locator('#failure a')).to_have_attribute('href', games)
+            else:
+                expect(page.locator('noscript a')).to_be_visible()
+                expect(page.locator('noscript a')).to_have_attribute('href', games)
+            expect(page.locator('#siteHeader, #siteNav, .site-header, .dock')).to_have_count(0)
+            assert page.locator('#city').bounding_box() == dict(x=0, y=0, width=width, height=height)
+            guide = urlsplit(page.locator('#manual').get_attribute('href'))
+            assert guide.path == urlsplit(root + suffix + 'guide/').path
+            assert parse_qs(guide.query) == parse_qs(query.lstrip('?'))
+            page.close()
         context.close()
 
 

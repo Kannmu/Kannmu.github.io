@@ -5,7 +5,7 @@ import { FNV32_OFFSET, fnv32Step, hashSeedCodePoints, mixUint32 } from '../../..
 import { hash, seedNumber, waves } from '../../../public/games/infinite-castle/sdf-lattice.js';
 import { solveChunk } from '../../../public/games/infinite-castle/sdf-world.js';
 import { at, seedWord } from '../../../public/games/strata-courts/world-native-hash.js';
-import { generate } from '../../../public/games/strata-courts/district-native-job.js';
+import { survey } from '../../../public/games/strata-courts/survey.js';
 
 // Golden outputs from both games before sharing the primitives. Do not derive
 // these vectors from an alternate implementation of the same algorithm.
@@ -49,16 +49,14 @@ function digestTiles(words) {
 
 test('fixed ASCII and Unicode seeds preserve the published packed game worlds', () => {
   for (const [seed, x, y, z, castle, strata] of [
-    ['lantern-court', 0, 0, 0, '5b9541133c47477a43903d42a136951b49d2c49af865f27abed3b025e8800420', '7f682b8c60da735f1552412d222a6158d2232f669e03beb11ee3fe9c6b429681'],
-    ['天空・庭院', 1, -1, 2, 'dbc5624ea6bea1795adb5e652e77275b90366a698ab1285f29b18f86af3db23c', 'd3c7b5c90cac02052851a37809195405d5da60b6d8f505d9bd161a3eb7af0d56'],
-    ['court-🪐-水', 1, -1, 2, 'aa54c70c2f75bea7057877fc971fa4b9b74a31febb74f241cf4f836bdf78c98d', '1fc89ec0b3e187f7db12b36032262a7a9ba34200349d5d3107dad4d652f41d73'],
+    ['lantern-court', 0, 0, 0, '5b9541133c47477a43903d42a136951b49d2c49af865f27abed3b025e8800420', '9fd5dd4356a2431bdffb87b3be4e5e6bd15b5bf00b79329578e046ddf83c6671'],
+    ['天空・庭院', 1, -1, 2, 'dbc5624ea6bea1795adb5e652e77275b90366a698ab1285f29b18f86af3db23c', 'efd272ac54cc5d59b45d066ff2e6a052feee530732b405d7584b47c2b6b25d85'],
+    ['court-🪐-水', 1, -1, 2, 'aa54c70c2f75bea7057877fc971fa4b9b74a31febb74f241cf4f836bdf78c98d', 'a4974045ed380884c51ec5dd623cc8537fc7038b67e8ca7a536d8f3fc9d299fc'],
   ]) {
     const word = seedNumber(seed);
     const chunk = solveChunk(word, waves(word), x, y, z);
     assert.equal(digestTiles(chunk), castle, seed);
-    const district = generate({ seed, cx: x, cy: y, cz: z, home: false, detail: true });
-    // Metric courts store bin occupancy, address ranges and the actual solids separately.
-    const geometry = createHash('sha256').update(district.tiles).update(district.heads).update(district.rows);
-    assert.equal(geometry.digest('hex'), strata, seed);
+    const raw = survey(seed, x, z).build(x, z);
+    assert.equal(createHash('sha256').update(raw).digest('hex'), strata, seed);
   }
 });

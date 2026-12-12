@@ -75,12 +75,11 @@ games:
   - 沙盒
   copy:
     name: Strata Courts
-    description: Follow thick-walled arcades past still pools, across bridges and
-      up through sunlit courts.
+    description: Follow the light through a generated city of white courts and suspended galleries.
     access: Requires WebGPU
     zh:
       name: 叠庭之城
-      description: 穿过厚墙拱廊与静水池厅，沿连桥和缓梯步入天光照亮的庭院。
+      description: 循着光影，穿行于种子生成的纯白庭院、阶梯和悬廊之间。
       access: 需要支持 WebGPU 的浏览器
 - id: t-sim
   group: simulation
