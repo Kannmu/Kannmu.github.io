@@ -82,6 +82,10 @@ Use the linked pages for original text, dates, methodology and limitations. Engl
   output += `- [Sitemap](${new URL('/sitemap.xml', site.url).href}): Indexable page URLs.
 - [RSS feed](${new URL('/feed.xml', site.url).href}): Recently published articles.
 
+## Optional paid API for agents
+
+- [Unified catalog](${new URL(site.data.agent_catalog.path, site.url).href}): GET a single JSON index of tools, games and gyms, newest updates first, with bilingual summaries and resource links. ${Number(site.data.agent_catalog.amountMicroUSDC) / 1e6} USDC per request on Base mainnet (eip155:8453). For x402 v2, read PAYMENT-REQUIRED on HTTP 402, then retry with PAYMENT-SIGNATURE only if authorized to pay. The individual catalogs above remain free.
+
 ## Optional
 
 - [Contact](${new URL('/contact/', site.url).href}): Corrections or questions about research and tools.
