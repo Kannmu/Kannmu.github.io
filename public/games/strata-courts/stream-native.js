@@ -70,9 +70,11 @@ export class NativeStream {
       // Ground plans and their crypts occupy two vertical bands. Keep
       // the immediate 3-D neighbourhood for physics and solar transport;
       // spend the remaining slots on horizontal sightlines before empty sky.
-      const emptyBand=iy!==0&&iy!==-1;
-      const skyCost=emptyBand?Math.max(0,Math.min(70,2*(distance-16))):0;
-      const axial=extended&&!emptyBand?Math.max(0,viewDir[0]*u+viewDir[2]*w):0;
+      // The upper band contains only the crowns of exceptional vaults.
+      // Keep nearby overhead transport ahead of distant skyline requests.
+      const skyBand=iy!==0&&iy!==-1;
+      const skyCost=skyBand?Math.min(70,2*Math.hypot(gap(u),gap(w))):0;
+      const axial=extended&&!skyBand?Math.max(0,viewDir[0]*u+viewDir[2]*w):0;
       jobs.push({cx:ix,cy:iy,cz:iz,key:coord(ix,iz,iy),distance,eyeDistance,score:distance+.32*lead+skyCost-.31*axial});
     }
     jobs.sort((a,b)=>a.score-b.score);

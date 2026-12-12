@@ -6,8 +6,12 @@ if(!seeds.length)seeds.push('sun-court','cistern');
 const modes=['lit','geometry','normals','direct','indirect'];
 const scenarios=seeds.map((seed,i)=>({name:`arrival-${i+1}`,seed,modes,inspect:true}));
 const families=new Set();
+let branch=false;
 for(const seed of seeds)for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){
   const court=surveyCourt(seed,i,j);
+  if(!branch&&court.sideFlights.length){
+    record('crypt-return',...court.sideFlights[0]);branch=true;
+  }
   if(families.has(court.family))continue;
   families.add(court.family);
   function record(name,stand,target){
@@ -18,7 +22,11 @@ for(const seed of seeds)for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){
   record(court.family,court.entrance,court.pool??court.altar);
   if(court.family==='atrium'){
     record('daylight-stair',court.descent[1],court.descent[0]);
-    record('undercroft',court.crypt,court.lightwell);
+    record('undercroft',court.lower[0],court.cistern);
+    record('under-bridge',court.lower[1],court.cistern);
+    record('arcade-return',court.vista,court.entrance);
+    record('procession',court.belvedere[1],court.processional[1]);
+    if(court.lantern)record('lantern',court.head,court.lantern);
     record('roofscape',court.terrace,court.gallery);
   }
   if(court.family==='terrace')record('stair-light',...court.flights[1]);

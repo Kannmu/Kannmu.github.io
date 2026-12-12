@@ -12,19 +12,39 @@ function cameraFrame({position,chunk,yaw,pitch},w,h,far,time,ripples,mobile,insp
   return {eye:position.map((v,k)=>v-32*chunk[k]),chunk,right:[cy,0,-sy],up:[sy*sp,cp,cy*sp],front:[-sy*cp,sp,-cy*cp],tx:ty*a,ty,far,time,ripples,mobile,inspect};
 }
 export class FrameQuality {
-  constructor(){this.max=6;this.tier=0;this.reset();}
-  reset(){this.samples=[];}
-  observe(dt,active){if(!active||!(dt>0)){this.samples.length=0;return false;}
-    this.samples.push(dt);if(this.samples.length<24)return false;const ordered=this.samples.sort((a,b)=>a-b), tail=ordered[20];this.samples.length=0;const old=this.tier;
-    const budget=12;
+  constructor(){this.max=tiers.length+1;this.tier=0;this.priming=true;this.reset();}
+  forFrame(playing){
+    // Measure the required motion budget on the live title. Keep its
+    // primary rays sharp until the first gesture, then use the estimate
+    // immediately. Pausing later cannot restart this calibration.
+    if(playing)this.priming=false;
+    return this.priming?Math.min(1,this.tier):this.tier;
+  }
+  reset(){this.samples=[];this.fast=0;this.slow=0;}
+  observe(dt,active){
+    if(!active||!(dt>0)){this.reset();return false;}
+    // Reject individual stalls. A run of expensive frames on entry should
+    // not cost two seconds before the first useful movement budget.
+    const budget=12,old=this.tier;
+    this.samples.push(dt);
+    this.slow=dt>2*budget?this.slow+1:0;
+    if(this.samples.length<24&&this.slow<8)return false;
+    this.slow=0;
+    const ordered=this.samples.sort((a,b)=>a-b),tail=ordered[Math.floor(ordered.length*.84)];
+    this.samples.length=0;
+    this.fast=tail<budget*.65?this.fast+1:0;
     if(tail>budget){
       // First shed GI samples. Thereafter use the measured cost per pixel
       // to avoid a series of expensive reallocations during the same run.
       let next=this.tier+1;
-      if(this.tier>0){const scale=tiers[this.tier-1]*Math.sqrt(budget/tail);
+      if(this.tier>0){const scale=resolutionScale(1,this.tier-1)*Math.sqrt(budget/tail);
         while(next<this.max&&tiers[next-1]>scale)next++;}
       this.tier=Math.min(this.max,next);
-    }else if(tail<budget*.65)this.tier=Math.max(0,this.tier-1);
+    }else if(this.fast>=3){
+      // A brief look at a wall must not resize and then immediately
+      // discard every history texture when turning back into a large hall.
+      this.fast=0;this.tier=Math.max(0,this.tier-1);
+    }
     return old!==this.tier;}
 }
 export async function prepareCityView(earlyDevice){let device;try{if(earlyDevice)device=await earlyDevice;else{const a=await navigator.gpu?.requestAdapter({powerPreference:'high-performance'});if(!a)throw Error('WebGPU unavailable');device=await a.requestDevice({requiredFeatures:['shader-f16','timestamp-query'].filter(f=>a.features.has(f))});}return {device,pipes:await compileSDF(device)};}catch(e){device?.destroy();throw e;}}
@@ -53,13 +73,25 @@ export class CityView {
   draw(now,active=true){if(!this.dirty||this.inFlight>=2||this.preparing||this.dead||this.lost)return false;const c=this.canvas,w=c.clientWidth,h=c.clientHeight;if(!w||!h){this.dirty=false;return false;}
     const prepare=this.world.prepareInspection(this.inspect);
     if(prepare){this.preparing=true;prepare.then(()=>{this.preparing=false;if(!this.dead&&!this.lost){this.refresh();this.onWake?.();}},e=>{this.preparing=false;this.dirty=false;if(!this.dead)this.onError?.(e);});return false;}
-    const tier=this.quality.tier,moving=active&&this.poseChanged&&!this.inspect,{halfGI,pixelTier,giRays,atrousSteps,cacheLimit}=renderBudget(tier,this.coarse,moving),scale=resolutionScale(resolutionCap(w,h,globalThis.devicePixelRatio||1,this.coarse,this.device.limits.maxTextureDimension2D),pixelTier),x=Math.max(1,Math.floor(w*scale)),y=Math.max(1,Math.floor(h*scale));
+    // Do not queue a second expensive title frame ahead of the first
+    // playable one once we have priced the movement budget.
+    if(!active&&this.quality.priming&&this.quality.tier>1&&this.inFlight)return false;
+    const moving=active&&this.poseChanged&&!this.inspect,tier=this.quality.forFrame(active&&!this.inspect);
+    const {halfGI,pixelTier,giRays,atrousSteps,cacheLimit}=renderBudget(tier,this.coarse,moving),scale=resolutionScale(resolutionCap(w,h,globalThis.devicePixelRatio||1,this.coarse,this.device.limits.maxTextureDimension2D),pixelTier),x=Math.max(1,Math.floor(w*scale)),y=Math.max(1,Math.floor(h*scale));
     if(c.width!==x)c.width=x;if(c.height!==y)c.height=y;this.world.giRays=giRays;this.world.steps=atrousSteps;this.world.cacheLimit=cacheLimit;this.world.resize(x,y,halfGI,this.inspect);
+    // At the movement limit, reduce diffuse work rather than taking
+    // another step down in silhouette resolution. Settling restores the
+    // complete half-rate field in place, without losing temporal history.
+    this.world.sparseGI=moving&&tier===this.quality.max;
     const frame=this.frame(now),calls=this.world.draw(frame,this.context.getCurrentTexture().createView(),this.previousFrame);
     this.previousFrame=frame;Object.assign(this.renderStats,{calls,width:x,height:y});
     const first=this.world.serial===1,submittedAt=this.world.submittedAt;this.frameQualityTier=tier;this.inFlight++;this.busy=true;this.gpuQueueCompletionMs=null;
     this.device.queue.onSubmittedWorkDone().then(()=>{this.busy=--this.inFlight>0;if(this.dead)return;
-      if(this.quality.observe(performance.now()-submittedAt,moving)){this.refresh();this.onWake?.();}
+      const prime=this.quality.priming&&!this.inspect&&!this.coarse;
+      // A queued frame from the previous tier cannot price the new one.
+      if(tier===this.quality.tier&&this.quality.observe(performance.now()-submittedAt,moving||prime)){
+        this.refresh();this.onWake?.();
+      }
       if(first)this.onFirstGPUFrame?.();
       if(this.world.timing){this.gpuQueueCompletionMs=performance.now()-submittedAt;this.onDiagnosticsFrame?.();}
     }).catch(e=>{this.busy=--this.inFlight>0;if(!this.dead)this.onError?.(e);});

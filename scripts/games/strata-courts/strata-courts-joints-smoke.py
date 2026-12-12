@@ -408,7 +408,7 @@ def capture_passes(mode, atrous_steps=4):
         return prefix + ['inspectScreen']
     if mode in (17, 19, 25):
         return prefix + ['traceGI', 'inspectScreen']
-    prefix += ['traceLighting', 'traceGI', 'svgfTemporal']
+    prefix += ['traceWater', 'traceLighting', 'traceGI', 'svgfTemporal']
     if mode == 26:
         return prefix + ['inspectScreen']
     prefix += [f'svgfAtrous{2**i}' for i in range(atrous_steps)]

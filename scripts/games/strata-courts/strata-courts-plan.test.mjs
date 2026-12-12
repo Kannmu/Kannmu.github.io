@@ -91,3 +91,20 @@ test('measured gait spacing removes rapid tapping without slowing movement',()=>
   assert.ok(2.6/walk<2.2,'walking footfall rate stays below 2.2 Hz');
   assert.ok(3.9/run<2.9,'running remains deliberate, not a rapid rattle');
 });
+test('a curved shoreline is localized on its radius, filtered behind stone and rotated with the listener',()=>{
+  const page=parcel(0,0,0),land=new NativeLand();
+  page.detail=true;page.heads=new Uint32Array(512*4);page.wetCells=Uint16Array.of(0);
+  page.tiles[0]=2;page.heads.set([0,1,1,1]);
+  // The square bounding footprint extends beyond the circular waterline.
+  page.rows=Float32Array.of(2,1.999,2,7,1.8,.001,1.8,1.8);
+  land.install(page);
+  const pose={x:1.9,y:1,z:1.9,yaw:0,pitch:0};
+  const direct=sampleSoundscape(land,pose).water;
+  assert.ok(direct&&!direct.blocked);
+  assert.ok(Math.abs(direct.distance-Math.hypot(1,Math.hypot(1.9,1.9)-1.8))<1e-5);
+  const reversed=sampleSoundscape(land,{...pose,yaw:Math.PI}).water;
+  assert.ok(Math.abs(direct.x+reversed.x)<1e-5&&Math.abs(direct.z+reversed.z)<1e-5);
+  page.heads.set([0,2,1,2]);
+  page.rows=Float32Array.of(3.62,2.5,3.62,8,.065,.7,.3,0,...page.rows);
+  assert.equal(sampleSoundscape(land,pose).water.blocked,true);
+});

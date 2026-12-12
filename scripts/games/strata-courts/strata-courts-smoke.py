@@ -66,7 +66,7 @@ BROWSER_GUARDS = r'''
     const raw = data.buffer ?? data, start = data.byteOffset ?? 0;
     if (buffer.label === 'Local frame' && offset === 0 && data.byteLength >= 192) {
       const f = new Float32Array(raw, start, 48), i = new Int32Array(raw, start, 48);
-      camera = {position: [0,1,2].map(k => f[k] + i[44+k] * 32),
+      camera = {position: [0,1,2].map(k => f[k] + i[44+k] * 32), giStep: 1 + f[41],
         front: Array.from(f.subarray(12,15)), size: Array.from(i.subarray(20,22))};
     }
     if (buffer.label === 'Previous camera projection and origin' && offset === 0 && data.byteLength >= 128) {
@@ -97,7 +97,7 @@ BROWSER_GUARDS = r'''
     if (qa.submissions.length === 512) qa.submissions.shift();
     qa.submissions.push(passes);
     if (target) {
-      if (qa.frames.length === 128) qa.frames.shift();
+      if (qa.frames.length === (qa.frameLimit ?? 128)) qa.frames.shift();
       const at = qa.lastSubmit = performance.now();
       const frame = {number: ++qa.frameCount, submittedAt: at, passes, target, camera, history,
         session: document.querySelector('#game')?.dataset.session, completionMs: null};
@@ -116,7 +116,7 @@ MODE_KEYS = ('lit geometry normals cells zebra modules solids depth primitive tu
              ' weld entry coverage direct indirect occlusion edges bounce traversal reflections'
              ' column-assembly column-quadrants radiance-cache raw-gi variance').split()
 CACHE_PASSES = ['cacheSelect', 'updateRadianceCache', 'cachePublish']
-LIT_PREFIX = ['primary', *CACHE_PASSES, 'traceLighting', 'traceGI', 'svgfTemporal',
+LIT_PREFIX = ['primary', *CACHE_PASSES, 'traceWater', 'traceLighting', 'traceGI', 'svgfTemporal',
               'svgfAtrous1', 'svgfAtrous2', 'svgfAtrous4']
 LIT_SUFFIX = ['composeHDR', 'bloomDown1', 'bloomDown2', 'bloomDown3', 'exposure', 'taa', 'resolve']
 

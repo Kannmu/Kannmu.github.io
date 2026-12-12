@@ -223,7 +223,7 @@ export class NativeLand extends WalkingLand {
     for(let n=0;n<256;n++){
       const d=sample(t);if(1-t<=1e-10)return 1;
       if(d<.0001){const next=Math.min(1,t+Math.min(.02,Math.max(.001,-d))/len),ahead=sample(next);
-        if(ahead<Math.min(d,-.00008)-EPS)return t;t=next;
+        if(ahead<Math.min(d-EPS,-.00008))return t;t=next;
       }else t=Math.min(1,t+d/len);
     }return t;
   }
