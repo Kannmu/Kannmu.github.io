@@ -9,6 +9,8 @@ import renderSiteVerificationHtml from './site-verification.js';
 import renderUiIconHtml from './ui-icon.js';
 import { escapeHtml, fallback } from '../lib/format.js';
 export default function renderSpaceHeadHtml({ page, site } = {}) {
+  // Constrain wide article content even before the shared typography sheet arrives.
+  const prose = ['post', 'page', 'portfolio', 'keynote'].includes(page.layout);
   let space_section;
   let output = '';
   output += `<meta charset="utf-8">
@@ -74,8 +76,14 @@ ${
     : ''
 }
 ${
-  page.layout === 'post' || page.layout === 'page' || page.layout === 'portfolio' || page.layout === 'keynote'
+  prose
     ? `
+<style id="reading-fit">
+.rd-prose{min-inline-size:0;overflow-wrap:break-word}
+.rd-prose :where(pre,.rd-tablewrap,div.highlighter-rouge>div.highlight,.katex-display){overflow-x:auto}
+.rd-prose :where(img,iframe,video){max-inline-size:100%}
+.rd-prose :where(img,video){height:auto}
+</style>
 <link rel="stylesheet" href="/assets/space/css/prose.css?v=${site.asset_versions?.prose_css ?? ''}">
 `
     : ''

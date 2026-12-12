@@ -202,7 +202,6 @@ body[data-sp-page='post'] .sp-track { padding-top: clamp(84px, 9.6vh, 108px); }
   line-height: var(--rd-lh);
   letter-spacing: .006em;
   color: var(--paper-2);
-  overflow-wrap: break-word;
 }
 .rd-prose p { margin: 0 0 var(--rd-gap); text-wrap: pretty; }
 .rd-prose :is(p, li, blockquote):lang(en) { line-height: 1.7; }
@@ -440,7 +439,6 @@ body[data-sp-page='post'] .sp-track { padding-top: clamp(84px, 9.6vh, 108px); }
 
 .rd-prose div.highlighter-rouge > div.highlight {
   position: relative;
-  overflow-x: auto;
   overflow-y: hidden;
   background: var(--ink-1);
   border: 1px solid var(--line-1);
@@ -464,7 +462,6 @@ body[data-sp-page='post'] .sp-track { padding-top: clamp(84px, 9.6vh, 108px); }
   background: var(--ink-1);
   border: 1px solid var(--line-1);
   border-radius: 0;
-  overflow-x: auto;
   tab-size: 2;
 }
 .rd-prose > pre,
@@ -565,7 +562,6 @@ body[data-sp-page='post'] .sp-track { padding-top: clamp(84px, 9.6vh, 108px); }
 /* --- tables: hard rules, no zebra --------------------------------------- */
 .rd-tablewrap {
   margin: 2em 0;
-  overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
 .rd-tablewrap::-webkit-scrollbar { height: 4px; }
@@ -613,8 +609,6 @@ body[data-sp-page='post'] .sp-track { padding-top: clamp(84px, 9.6vh, 108px); }
 /* --- media -------------------------------------------------------------- */
 .rd-prose img {
   display: block;
-  max-width: 100%;
-  height: auto;
   border: 1px solid var(--line-1);
   background: var(--ink-1);
 }
@@ -640,23 +634,20 @@ body[data-sp-page='post'] .sp-track { padding-top: clamp(84px, 9.6vh, 108px); }
 .rd-prose iframe {
   display: block;
   width: 100%;
-  max-width: 100%;
   margin: 2em 0;
   border: 1px solid var(--line-1);
   background: var(--ink-1);
 }
-.rd-prose video { width: 100%; height: auto; margin: 2em 0; border: 1px solid var(--line-1); }
+.rd-prose video { width: 100%; margin: 2em 0; border: 1px solid var(--line-1); }
 
 .rd-prose .katex-display {
   max-inline-size: 100%;
   margin: 1.8em 0;
   padding: 14px 0;
-  overflow-x: auto;
   overflow-y: hidden;
   border-top: 1px solid var(--line-1);
   border-bottom: 1px solid var(--line-1);
 }
-.rd-prose .katex { font-size: 1.02em; }
 
 .rd-prose .footnotes {
   margin-top: 2.6em;

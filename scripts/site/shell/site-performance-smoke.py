@@ -26,6 +26,7 @@ def asset_boundaries(browser, base):
         assert response and response.ok, route
         sheets = {urlsplit(url).path for url in page.locator('link[rel="stylesheet"]').evaluate_all('links => links.map(link => link.href)')}
         assert ('/assets/space/css/prose.css' in sheets) == reader, (route, sheets)
+        expect(page.locator('head style#reading-fit')).to_have_count(int(reader))
         assert ('/assets/space/css/pages.css' in sheets) == directory, (route, sheets)
         archive_sheet = page.locator('link[rel="stylesheet"][href*="/css/catalog-directory.css"]')
         expect(archive_sheet).to_have_count(int(route.endswith('/archive/')))
@@ -39,7 +40,7 @@ def asset_boundaries(browser, base):
             expect(page.locator('.rd-prose .rd-anchor').first).to_be_visible()
             if route == '/en/genplant/':
                 assert page.locator('#rd-body p[lang], #rd-body li[lang], #rd-body blockquote[lang], #rd-body dd[lang]').count() == 0
-        if route == '/2025/10/26/GenPlant/':
+        if route == '/zh/2025/10/26/GenPlant/':
             expect(page.locator('link[href*="post-contents.css"]')).to_have_attribute('href', re.compile(r'post-contents\.css\?v=[0-9a-f]{12}$'))
             expect(page.locator('#rd-toc[data-empty="0"] .rd-toc__a').first).to_be_visible()
         if route == '/en/genplant/':
@@ -78,25 +79,52 @@ def asset_boundaries(browser, base):
 
 
 def native_math_markup(browser, base):
-    with browser.new_context(java_script_enabled=False, viewport={'width': 320, 'height': 700}) as context:
-        page = context.new_page()
-        url = base + '/zh/2023/06/05/UnityShader-Edge-Glowing/'
-        response = page.goto(url, wait_until='domcontentloaded')
-        assert response and response.ok
-        body = page.locator('#rd-body')
-        expect(body.locator('math')).to_have_count(4)
-        display = body.locator('.katex-display math[display="block"]')
-        expect(display).to_have_count(2)
-        for index, box in enumerate(display.all(), 1):
-            expect(box).to_be_visible()
-            expect(box.locator('mtext')).to_have_text(f'({index})')
-            assert box.evaluate("math => math.namespaceURI === 'http://www.w3.org/1998/Math/MathML'")
-        expect(body.locator('p math')).to_have_count(2)
-        expect(body.locator('pre[data-language="glsl"]').first).to_be_visible()
-        for width in (320, 1280):
-            page.set_viewport_size({'width': width, 'height': 700})
-            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), url
-        expect(page.locator('script[src*="katex"], script[src*="mathjax"]')).to_have_count(0)
+    url = base + '/zh/2023/06/05/UnityShader-Edge-Glowing/'
+    host = urlsplit(base).netloc
+    # Disable typography requests to check the first document in isolation, not
+    # a race between a DevTools evaluation and a fast local stylesheet fetch.
+    for without_typography in (True, False):
+        with browser.new_context(java_script_enabled=False, viewport={'width': 320, 'height': 700}) as context:
+            def load_resource(route):
+                request = urlsplit(route.request.url)
+                typography = request.path == '/assets/space/css/prose.css'
+                if request.netloc != host or (without_typography and typography):
+                    route.abort()
+                else:
+                    route.continue_()
+
+            context.route('**/*', load_resource)
+            page = context.new_page()
+            response = page.goto(url, wait_until='load')
+            assert response and response.ok
+            body = page.locator('#rd-body')
+            expect(body.locator('math')).to_have_count(4)
+            display = body.locator('.katex-display math[display="block"]')
+            expect(display).to_have_count(2)
+            for index, box in enumerate(display.all(), 1):
+                expect(box).to_be_visible()
+                expect(box.locator('mtext')).to_have_text(f'({index})')
+                assert box.evaluate("math => math.namespaceURI === 'http://www.w3.org/1998/Math/MathML'")
+            expect(body.locator('p math')).to_have_count(2)
+            expect(body.locator('pre[data-language="glsl"]').first).to_be_visible()
+            measure = body.evaluate('el => getComputedStyle(el).getPropertyValue("--rd-measure").trim()')
+            assert bool(measure) != without_typography
+            for scrollable, must_scroll in (
+                (body.locator('.katex-display').last, True),
+                (body.locator('.rd-tablewrap').first, not without_typography),
+            ):
+                assert scrollable.evaluate('el => getComputedStyle(el).overflowX === "auto"')
+                if not must_scroll:
+                    continue  # Without the table's layout styles, the cells wrap instead.
+                assert scrollable.evaluate('el => el.clientWidth < el.scrollWidth')
+                scrollable.focus()
+                expect(scrollable).to_be_focused()
+                scrollable.evaluate('el => el.scrollLeft = 40')
+                assert scrollable.evaluate('el => el.scrollLeft > 0')
+            for width in (320, 1280):
+                page.set_viewport_size({'width': width, 'height': 700})
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), url
+            expect(page.locator('script[src*="katex"], script[src*="mathjax"]')).to_have_count(0)
 
 
 def single_entry_loads(browser, base):
