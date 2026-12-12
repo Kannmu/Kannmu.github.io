@@ -18,7 +18,7 @@ const offer = {
   payTo: catalog.payTo, maxTimeoutSeconds: 60,
   extra: { name: 'USD Coin', version: '2', assetTransferMethod: 'eip3009' },
 };
-const facilitator = new HTTPFacilitatorClient({ url: 'https://facilitator.ultravioletadao.xyz', timeoutMs: 30000 });
+const facilitator = new HTTPFacilitatorClient({ url: 'https://v2.facilitator.mogami.tech', timeoutMs: 30000 });
 const headers = {
   'Cache-Control': 'private, no-store',
   'Cloudflare-CDN-Cache-Control': 'no-store',
