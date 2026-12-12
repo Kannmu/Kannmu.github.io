@@ -7,7 +7,7 @@ const mod=(v,n)=>(v%n+n)%n,groups=n=>Math.ceil(n/8);
 const scene=[0,1,2,4,5],cachePasses=['cacheSelect','updateRadianceCache','cachePublish'];
 const bindings={
   primary:[...scene,11,12],cacheSelect:[0,7,8,10,13,14],updateRadianceCache:[...scene,6,7,8,10],cachePublish:[0,6,7],
-  traceLighting:[...scene,6,10,13,14,17,21,22,23,27],traceGI:[...scene,6,10,13,14,17],svgfTemporal:[0,13,14,15,16,17,21,22,23,24],
+  traceWater:[...scene,6,10,13,14,17,21,22,23,27],traceLighting:[...scene,10,13,14,17,24],traceGI:[...scene,6,10,13,14,17],svgfTemporal:[0,6,13,14,15,16,17,21,22,23,24],
   svgfAtrous:[0,13,14,17,24],composeHDR:[...scene,13,14,15,19,24,25],bloomDown:[25,26],exposure:[0,19,23,24,26],
   taa:[0,13,14,21,22,23,25,26,27],resolve:[0,14,15,18,19,26,28,29,30],
   inspect:[...scene,18],inspectDetail:[...scene,18],inspectScreen:[0,6,13,14,16,18,24],centerProbe:[...scene,20]
@@ -19,7 +19,7 @@ export function renderPassPlan(mode=0,steps=3){
   if(mode===18)return ['primary','inspectScreen'];
   const passes=['primary',...cachePasses];
   if(mode!==24){
-    if(![17,19,25].includes(mode))passes.push('traceLighting');passes.push('traceGI');
+    if(![17,19,25].includes(mode))passes.push('traceWater','traceLighting');passes.push('traceGI');
     if(![17,19,25].includes(mode)){
       passes.push('svgfTemporal');if(mode!==26)for(let i=0;i<steps;i++)passes.push('svgfAtrous'+(1<<i));
     }
@@ -125,7 +125,9 @@ export class SDFWorld {
     const {f,u,i,w,h}=this,index=frame.sampleIndex??this.serial;this.phase=index;f.set([...frame.eye,frame.far,...frame.right,frame.tx,...frame.up,frame.ty,...frame.front,frame.time]);
     i.set(frame.chunk.map(v=>mod(v,589824)),16);u.set([w,h,index+1,Math.min(w*h,this.cacheLimit)],20);i.set([...frame.chunk,index],44);
     for(let n=0;n<4;n++){const r=frame.ripples[n];f.set(r?[r[0]-frame.chunk[0]*32,r[1]-frame.chunk[1]*32,r[2]-frame.chunk[2]*32,r[3]]:[0,0,0,-100000],24+n*4);}
-    f.set([frame.inspect||0,Number(!!this.halfGI),this.certify(frame),this.giRays],40);
+    this.giStep=this.halfGI?(this.sparseGI?3:2):1;
+    this.giSize=[Math.ceil(w/this.giStep),Math.ceil(h/this.giStep)];
+    f.set([frame.inspect||0,this.giStep-1,this.certify(frame),this.giRays],40);
   }
   certify({eye,chunk}){
     const pose=[...chunk,...eye];if(this.coveragePose?.every((v,k)=>v===pose[k]))return this.certified;
@@ -157,8 +159,9 @@ export class SDFWorld {
   }
   draw(frame,target,previous){
     const start=this.timing?performance.now():null,mode=frame.inspect||0,names=renderPassPlan(mode,this.steps);
+    const previousCoverage=this.coveragePose;
     this.packFrame(frame);this.d.queue.writeBuffer(this.uniform,0,this.poseData);const r=this.res,b=this.bank^=1;
-    this.reprojected=!!(this.history&&previous&&this.frameMode===mode);this.writeHistory(frame,previous);r[18]=target;
+    this.reprojected=!!(this.history&&previous&&this.frameMode===mode);this.writeHistory(frame,previous,previousCoverage===this.coveragePose);r[18]=target;
     if(this.frameChunk&&frame.chunk.some((c,k)=>Math.floor((c+2**31)/2**32)!==Math.floor((this.frameChunk[k]+2**31)/2**32)))this.resetCache=true;
     if(this.lastSteps!==this.steps){this.cache.clear();this.lastSteps=this.steps;}
     const enc=this.d.createCommandEncoder({label:'Analytic city frame'}),timer=this.startTimer(frame.measure!==false);
@@ -168,8 +171,10 @@ export class SDFWorld {
       r[15]=this.direct.view;r[16]=this.gi.view;r[24]=field.view;r[27]=this.taa[b^1].view;this.mips.forEach((m,k)=>r[28+k]=m.view);}
     for(const name of names){let x=groups(this.w),y=groups(this.h);
       if(cachePasses.includes(name)){x=Math.ceil(this.u[23]/64);y=1;if(name==='cacheSelect'){if(this.resetCache){enc.clearBuffer(this.light);this.resetCache=false;}enc.clearBuffer(this.election);}}
-      if(name==='traceLighting')r[17]=this.direct.view;
-      if(name==='traceGI'){r[17]=this.gi.view;x=groups(this.aw);y=groups(this.ah);}
+      // The first à-trous target is free until temporal reconstruction.
+      if(name==='traceWater'){r[17]=this.filter[0].view;x=groups(this.aw);y=groups(this.ah);}
+      if(name==='traceLighting'){r[24]=this.filter[0].view;r[17]=this.direct.view;}
+      if(name==='traceGI'){r[17]=this.gi.view;x=groups(this.giSize[0]);y=groups(this.giSize[1]);}
       if(name==='svgfTemporal'){r[24]=this.hist[b^1].view;r[17]=this.hist[b].view;}
       if(name.startsWith('svgfAtrous')){r[24]=field.view;field=this.filter[j++%2];r[17]=field.view;if(name==='svgfAtrous2'){x=2*Math.ceil(this.w/16);y=2*Math.ceil(this.h/16);}}
       if(name==='inspectScreen')r[24]=field.view;
@@ -188,11 +193,16 @@ export class SDFWorld {
     }).catch(()=>{this.gpuPassMs=null;this.gpuFrameMs=null;}).finally(()=>{timer.busy=false;});}
     return names.length;
   }
-  writeHistory(frame,previous){
+  writeHistory(frame,previous,sameCoverage){
     const m=this.matrix;let valid=this.reprojected;
     if(valid){const p=previous,eye=p.eye.map((v,k)=>v+32*(p.chunk[k]-frame.chunk[k]));valid=Math.hypot(...eye.map((v,k)=>v-frame.eye[k]))<32;
       for(const [row,axis,scale] of [[0,p.right,1/p.tx],[1,p.up,1/p.ty],[2,p.front,1]]){
         let t=0;for(let k=0;k<3;k++){m[4*k+row]=axis[k]*scale;t-=eye[k]*axis[k]*scale;}m[12+row]=t;}
+      // The coverage cache is invalidated by every page change and every
+      // camera translation. Only a fixed projection can integrate true
+      // subpixel coverage, without following a surface across its silhouette.
+      m[23]=Number(sameCoverage&&frame.far===p.far&&frame.tx===p.tx&&frame.ty===p.ty&&
+        frame.right.every((v,k)=>v===p.right[k])&&frame.front.every((v,k)=>v===p.front[k]));
       m[15]=1;m.set(eye,16);m.set(p.right.map(v=>v*p.tx),24);m.set(p.up.map(v=>v*p.ty),28);
       const i=((this.prevPhase??0)%16)+1;let x=0;for(let k=0;k<5;k++)x+=((i>>k)&1)*2**(-k-1);
       m[20]=x-.5;m[21]=(i%3)/3+(Math.floor(i/3)%3)/9+Math.floor(i/9)/27-.5;
@@ -200,7 +210,7 @@ export class SDFWorld {
     m[22]=frame.sampleIndex!=null||!previous?1/60:Math.min(1/15,Math.max(0,frame.time-previous.time));this.reprojected=valid;m[19]=+valid;this.d.queue.writeBuffer(this.lastCamera,0,m);
   }
   diagnostics(){const sum=t=>(t??[]).reduce((a,v)=>a+v.bytes,0),gbufferBytes=sum(this.geom)+sum(this.depth),historyBytes=gbufferBytes/2+(sum(this.hist)+sum(this.taa))/2+128;
-    return {mode:this.frameMode??0,frame:this.serial,internalSize:[this.w??0,this.h??0],giSize:this.gi?[this.gi.w,this.gi.h]:null,
+    return {mode:this.frameMode??0,frame:this.serial,internalSize:[this.w??0,this.h??0],giSize:this.gi?(this.giSize??[this.gi.w,this.gi.h]):null,
       passes:this.framePasses??[],farDistance:this.frameFar??null,cameraCertifiedRadius:this.certified??null,farTarget:this.certified??null,
       residentChunks:this.resident.size,cpuEncodeMs:this.cpuEncodeMs??null,gpuFrameMs:this.gpuFrameMs??null,gpuPassMs:this.gpuPassMs??null,timingFrame:this.timingFrame??null,
       bufferCount:this.buffers.length,textureCount:2+this.images.length,bufferBytes:this.buffers.reduce((bytes,b)=>bytes+b.size,0),textureBytes:72**3*2+9**3*16+sum(this.images),

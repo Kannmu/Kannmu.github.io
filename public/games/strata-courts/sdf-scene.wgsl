@@ -228,9 +228,21 @@ fn normal(h:Hit,rd:vec3f)->vec3f{
   if(h.word>=65536u){
     let k=u32(s.c.w);
     let b=abs(q)-s.h.xyz;
-    if(k==8u||k==7u){
+    // A plain arch has only the extruded box and the circular bore.
+    // Choose its active face directly, including on chords of the drum;
+    // six finite differences here used to dominate secondary light hits.
+    let arch=k==1u||k==2u||k>=32u;
+    if(arch){
+      let u=select(q.x,q.z,k==2u);
+      let v=vec2f(u,max(0.,q.y-s.h.y+.16+s.h.w));
+      if(s.h.w-length(v)>=max(b.x,max(b.y,b.z))){
+        let d=-normalize(v);let n=select(vec3f(d,0.),vec3f(0.,d.y,d.x),k==2u);
+        if(k>=32u){return chordLocal(n,-chordAngle(s));}return n;
+      }
+    }
+    if(k==8u||k==7u||arch){
       let axis=select(select(2u,1u,b.y>=b.z),0u,b.x>=max(b.y,b.z));
-      var n=vec3f(0);n[axis]=sign(q[axis]);return n;
+      var n=vec3f(0);n[axis]=sign(q[axis]);if(k>=32u){return chordLocal(n,-chordAngle(s));}return n;
     }
     if(k==19u){let r=length(q.xz);let side=max(r-s.h.x,s.h.w-r);
       if(b.y>=side){return vec3f(0,sign(q.y),0);}return normalize(vec3f(q.x,0,q.z))*select(-1.,1.,r-s.h.x>s.h.w-r);}

@@ -18,11 +18,17 @@ function waterSource(land, pose) {
       for(let op=first;op<first+count;op++){
         const a=op*8,p=c.rows;
         const ox=bx+4*(n&7),oy=by+4*(n>>6),oz=bz+4*(n>>3&7);
-        const x=clamp(pose.x,Math.max(ox,ox+p[a]-p[a+4]),Math.min(ox+4,ox+p[a]+p[a+4]));
-        const z=clamp(pose.z,Math.max(oz,oz+p[a+2]-p[a+6]),Math.min(oz+4,oz+p[a+2]+p[a+6]));
+        const cx=ox+p[a],cz=oz+p[a+2],r=p[a+7];
+        // The nearest point on a circular shore generally isn't the
+        // nearest corner of its square acceleration footprint.
+        const scale=r?r/Math.max(r,Math.hypot(pose.x-cx,pose.z-cz)):1;
+        const x=clamp(cx+(pose.x-cx)*scale,Math.max(ox,cx-p[a+4]),Math.min(ox+4,cx+p[a+4]));
+        const z=clamp(cz+(pose.z-cz)*scale,Math.max(oz,cz-p[a+6]),Math.min(oz+4,cz+p[a+6]));
         const y=oy+p[a+1]+p[a+5],dx=x-pose.x,dy=y-pose.y,dz=z-pose.z;
-        if(p[a+7]>0 && Math.hypot(x-ox-p[a],z-oz-p[a+2])>p[a+7])continue;
-        const d=dx*dx+dy*dy+dz*dz;if(d>=best)continue;
+        const d=dx*dx+dy*dy+dz*dz;if(d>=best||r&&(x-cx)**2+(z-cz)**2>r*r+.0001)continue;
+        // An abutment or a tongue of dry stone can occupy part of the
+        // hydraulic plane. Do not place an emitter inside that solid.
+        if(land.raycast(x,y+.012,z,0,-1,0,.014))continue;
         best=d;source={dx,dy,dz};
       }
     }
@@ -44,7 +50,14 @@ export function sampleSoundscape(land, pose) {
   const [length, width, height] = [[0,2],[1,3],[4,5]].map(([a,b]) => distances[a]+distances[b]);
   const area = 2*(length*width + width*height + height*length);
   const path = area > 0 ? 4*length*width*height/area : 0;
-  const openness = readings.reduce((open, h) => open + Number(!h), 0)/6;
+  // A narrow oculus and an open terrace may both miss straight up.
+  // Sample the spread of the aperture, not just the height of the room.
+  let escape=0;
+  for(let i=0;i<4;i++){
+    const [dx,,dz]=FACE[i];
+    if(!land.raycast(x,y,z,dx,1,dz,reach,true))escape++;
+  }
+  const openness = (readings.reduce((open,h)=>open+Number(!h),0)+2*escape)/14;
   const decay = clamp(.20 + path*.13, .24, 2.5);
   return { openness, decay, distances, water:waterSource(land,pose) };
 }
@@ -67,6 +80,20 @@ function noise(ctx) {
   const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const band = buffer.getChannelData(0), next = random(0xc13fa9a9);
   for (let i = 0; i < band.length; i++) band[i] = next();
+  return buffer;
+}
+
+// Interfering wave envelopes modulate a filtered noise bed. Compute once,
+// not on wake-ups of the drawing loop; the join is periodic at every scale.
+function wash(ctx,grain){
+  const samples=grain.getChannelData(0),buffer=ctx.createBuffer(1,samples.length*4,ctx.sampleRate);
+  const water=buffer.getChannelData(0);
+  let slow=0;
+  for(let i=0;i<water.length;i++){
+    const t=2*Math.PI*i/water.length,s=samples[i%samples.length];
+    slow+=(s-slow)*.14;
+    water[i]=(.52*s+1.2*slow)*(.79+.24*Math.sin(3*t)+.13*Math.sin(7*t+.7)+.09*Math.sin(13*t));
+  }
   return buffer;
 }
 
@@ -113,6 +140,7 @@ export class Soundscape {
   #stopper;
   #mix;
   #noise;
+  #wash;
   #impulses;
   #shots = new Map();
   #sends = sends();
@@ -133,7 +161,7 @@ export class Soundscape {
       return send.gain;
     });
     const flow=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),pan=ctx.createPanner();
-    flow.buffer=this.#noise;flow.loop=true;flow.playbackRate.value=.73;
+    flow.buffer=this.#wash??=wash(ctx,this.#noise);flow.loop=true;flow.playbackRate.value=.73;
     filter.type='lowpass';filter.Q.value=.42;gain.gain.value=0;
     pan.panningModel='HRTF';pan.distanceModel='inverse';pan.refDistance=2.4;pan.maxDistance=reach;
     flow.connect(filter).connect(gain).connect(pan).connect(direct);flow.start();
@@ -203,7 +231,7 @@ export class Soundscape {
     this.#enabled = false;
     this.#dropMix();
     const { ctx } = this;
-    this.ctx = this.#noise = this.#impulses = null;
+    this.ctx = this.#noise = this.#wash = this.#impulses = null;
     this.#sends = sends();
     if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {});
   }

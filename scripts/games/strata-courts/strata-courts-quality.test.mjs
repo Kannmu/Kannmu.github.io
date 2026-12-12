@@ -13,13 +13,22 @@ test('device size and DPR budgets precede every allocation',()=>{
 });
 test('sustained slow movement downshifts only GI first, never on a single stall',()=>{
   const q=new FrameQuality(),push=(n,dt)=>{while(n--)q.observe(dt,true);};
-  push(40,11);push(1,90);push(40,11);assert.equal(q.tier,0);push(250,20);assert.equal(q.tier,q.max);push(250,7);assert.equal(q.tier,0);
+  push(40,11);push(1,90);push(40,11);assert.equal(q.tier,0);push(250,20);assert.equal(q.tier,q.max);
+  push(24,7);assert.equal(q.tier,q.max,'do not reallocate on a glance at a blank wall');
+  push(540,7);assert.equal(q.tier,0);
+  push(8,40);assert.equal(q.tier,1,'adapt promptly to a sustained costly arrival');
   for(const moving of [false,true]){const full=renderBudget(0,false,moving);assert.deepEqual(renderBudget(1,false,moving),{...full,halfGI:true});
     assert.equal(full.giRays,moving?1:2);assert.equal(full.atrousSteps,moving?3:4);}
   assert.equal(renderBudget(2,false).pixelTier,1);assert.equal(renderBudget(5,true).pixelTier,5);assert.ok(renderBudget(0,true).halfGI);
 });
+test('title measures the first motion budget without reducing its primary resolution',()=>{
+  const q=new FrameQuality();
+  for(let i=0;i<16;i++)q.observe(52,true);
+  assert.equal(q.tier,q.max);assert.equal(q.forFrame(false),1);
+  assert.equal(q.forFrame(true),q.max);assert.equal(q.forFrame(false),q.max);
+});
 test('every visualization has its own real producer, with no geometry-only lighting work',()=>{
-  const lit=renderPassPlan();assert.deepEqual(lit,['primary','cacheSelect','updateRadianceCache','cachePublish','traceLighting','traceGI','svgfTemporal','svgfAtrous1','svgfAtrous2','svgfAtrous4','composeHDR','bloomDown1','bloomDown2','bloomDown3','exposure','taa','resolve']);
+  const lit=renderPassPlan();assert.deepEqual(lit,['primary','cacheSelect','updateRadianceCache','cachePublish','traceWater','traceLighting','traceGI','svgfTemporal','svgfAtrous1','svgfAtrous2','svgfAtrous4','composeHDR','bloomDown1','bloomDown2','bloomDown3','exposure','taa','resolve']);
   assert.deepEqual(renderPassPlan(3),['inspect']);assert.deepEqual(renderPassPlan(13),['inspectDetail']);assert.deepEqual(renderPassPlan(18),['primary','inspectScreen']);
   for(const [mode,producer] of [[24,'cachePublish'],[25,'traceGI'],[26,'svgfTemporal']])assert.deepEqual(renderPassPlan(mode).slice(-2),[producer,'inspectScreen']);
 });
@@ -65,6 +74,7 @@ test('Dawn: true hit distances, moments, rejection, signed rebase, half-GI and d
       if(bpp===4)out.push(a.getFloat32(off,true));else{const v=a.getUint16(off+channel*2,true),e=v>>10&31,m=v&1023;out.push((v>>15?-1:1)*(e===0?m*2**-24:e===31?(m?NaN:Infinity):(1+m/1024)*2**(e-15)));}}return out;
     }finally{buffer.unmap();buffer.destroy();}}
   for(let i=0;i<5;i++)await draw(frame());const d=await read(world.depth[world.bank],0);assert.ok(d.every(v=>v>=4&&v<5.4));
+  assert.equal(world.matrix[23],1,'fixed camera integrates coverage at the same pixel');
   const original=await read(world.hist[world.bank],3);assert.ok(original.every(v=>v>=4.9));
   // Exercise an eviction and a wrapped upload while the visible floor is unchanged.
   const evicted=pages.find(c=>c.cx===remote-2&&c.cy===-1&&c.cz===-2);
@@ -72,7 +82,7 @@ test('Dawn: true hit distances, moments, rejection, signed rebase, half-GI and d
   world.install({...pages[0],cx:pages[0].cx+9});
   world.install({...pages[0],cx:pages[0].cx+18});
   assert.notEqual(world.resetCache,true,'ordinary residency changes must not clear the world cache');
-  await draw(frame(32.03));const kept=await read(world.hist[world.bank],3);assert.ok(kept.filter(v=>v>4).length>w*h*.9,'adjacent chunks beyond i32 retain camera-relative history through streaming');
+  await draw(frame(32.03));assert.equal(world.matrix[23],0,'streaming and movement require reprojection');const kept=await read(world.hist[world.bank],3);assert.ok(kept.filter(v=>v>4).length>w*h*.9,'adjacent chunks beyond i32 retain camera-relative history through streaming');
   // Probe the very same previous-depth/normal/micro textures and reprojection
   // helper as SVGF and TAA; a JS reimplementation would not catch GPU ABI drift.
   const {shaderSource}=await import('../../../public/games/strata-courts/shader-source.js'),{KIT_WATER}=await import('../../../public/games/strata-courts/kit-catalog.js');
@@ -89,9 +99,17 @@ test('Dawn: true hit distances, moments, rejection, signed rebase, half-GI and d
   const enc=device.createCommandEncoder(),pass=enc.beginComputePass();pass.setPipeline(validation);pass.setBindGroup(0,device.createBindGroup({layout:validation.getBindGroupLayout(0),entries}));pass.dispatchWorkgroups(1);pass.end();enc.copyBufferToBuffer(results,0,resultRead,0,20);device.queue.submit([enc.finish()]);await resultRead.mapAsync(GPUMapMode.READ);
   assert.deepEqual([...new Uint32Array(resultRead.getMappedRange())],[1,0,0,0,0]);resultRead.unmap();results.destroy();resultRead.destroy();
   const mean=await read(world.hist[world.bank],1),m2=await read(world.hist[world.bank],2);assert.ok(m2.every((v,i)=>Number.isFinite(v)&&v+.025>=mean[i]**2),'finite second moments, allowing fp16 rounding');
-  await draw(frame(32.03,true));assert.ok((await read(world.depth[world.bank],0)).every(v=>v===-1));assert.ok((await read(world.hist[world.bank],3)).every(v=>v===1),'sky cannot inherit floor history');
+  await draw(frame(32.03,true));assert.equal(world.matrix[23],0);assert.ok((await read(world.depth[world.bank],0)).every(v=>v===-1));assert.ok((await read(world.hist[world.bank],3)).every(v=>v===1),'sky cannot inherit floor history');
   world.resize(w,h,true);await draw(frame(32.03));assert.equal(world.reprojected,false);assert.deepEqual(world.diagnostics().giSize,[16,11]);assert.equal(world.direct.w,w);
   assert.ok((await read(world.hist[world.bank],3)).every(v=>v===1));await draw(frame(32.03));assert.ok((await read(world.hist[world.bank],3)).some(v=>v>1.8));
+  assert.equal(world.matrix[23],1);
+  const storage=world.gi.texture;
+  world.sparseGI=true;await draw(frame(32.03));
+  assert.deepEqual(world.diagnostics().giSize,[Math.ceil(w/3),Math.ceil(h/3)]);
+  assert.ok(world.reprojected&&(await read(world.hist[world.bank],1)).every(Number.isFinite));
+  world.sparseGI=false;await draw(frame(32.03));
+  assert.equal(world.gi.texture,storage,'motion must not reallocate or reset the half-rate texture');
+  assert.ok(world.reprojected);
   const center=await world.probeCenter(frame(32.03));assert.equal(center.status,'hit');assert.ok(Math.abs(center.position[1]+1)<.001);assert.ok(center.normal[1]>.99);
   const skyPipe=await device.createComputePipelineAsync({layout:'auto',compute:{module:check,entryPoint:'validateSky'}});
   async function horizon(){const result=device.createBuffer({size:8,usage:B.STORAGE|B.COPY_SRC}),back=device.createBuffer({size:8,usage:B.MAP_READ|B.COPY_DST});
@@ -124,14 +142,14 @@ test('metric GPU page storage is bounded across 8 km of signed ring reuse',{
   const bytes=()=>{const d=world.diagnostics();return d.bufferBytes+d.textureBytes;};
   const initial=bytes(),capacity=world.freePages.length;
   for(let cx=-128;cx<128;cx++){
-    for(let cz=-1;cz<=1;cz++)for(let cy=-1;cy<=0;cy++)world.install(generateDistrict('memory-walk',cx,cz,cy));
+    for(let cz=-1;cz<=1;cz++)for(let cy=-1;cy<=1;cy++)world.install(generateDistrict('memory-walk',cx,cz,cy));
     if(cx%8===0)await device.queue.onSubmittedWorkDone();
     assert.equal(bytes(),initial);
     assert.equal(world.freePages.length+world.pageSlots.size,capacity);
-    assert.ok(world.resident.size<=54);
+    assert.ok(world.resident.size<=81);
   }
   for(const page of [...world.resident.keys()])world.drop(page);
   await device.queue.onSubmittedWorkDone();
   assert.deepEqual(errors,[]);assert.equal(world.freePages.length,capacity);
-  t.diagnostic(`${initial} explicit buffer and texture bytes across 1536 page uploads`);
+  t.diagnostic(`${initial} explicit buffer and texture bytes across 2304 page uploads`);
 });

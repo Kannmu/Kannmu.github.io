@@ -1,22 +1,9 @@
+import { entrancePage } from './court-world.js';
 import { generateDistrictSteps } from './world-native.js';
 
 function* survey(job) {
-  const core=yield* solve(job);
-  if (!job.home || core.spawn) return core;
-  // Survey outward only when this page has no supported, dry viewpoint. The
-  // search moves the camera to an existing page; it never edits a tile to make
-  // an entrance. Stable XYZ tie-breaking makes worker and cooperative startup agree.
-  const nearby=[];
-  for(let y=-4;y<=4;y++)for(let z=-4;z<=4;z++)for(let x=-4;x<=4;x++){
-    const d=x*x+y*y+z*z;
-    if(d && d<=16)nearby.push({x,y,z,d});
-  }
-  nearby.sort((a,b)=>a.d-b.d || a.y-b.y || a.z-b.z || a.x-b.x);
-  for(const {x,y,z} of nearby){
-    const chunk=yield* solve({...job,cx:job.cx+x,cy:(job.cy??0)+y,cz:job.cz+z});
-    if(chunk.spawn)return chunk;
-  }
-  throw new Error('No walkable home within four districts of the origin');
+  const page=job.home?yield* entrancePage(job.seed,job.cx,job.cz):null;
+  return yield* solve(page?{...job,...page}:job);
 }
 
 function* solve(job) {

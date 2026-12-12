@@ -4,13 +4,15 @@ First-person exploration at `/games/strata-courts/` and `/games/strata-courts/zh
 
 ## Where the architecture comes from
 
-Plots are surveyed in metres. A broad catchment field and the proportions of the local site determine whether its main floor is dry or carries water. A dry axis runs from a coffered vestibule, past side chambers, into an open stair court. In a wet district the same public galleries can overlook a column-ringed drum, a barrel-roofed canal or a stepped basin. These are survey descriptions, not loaded room assets. Try `sun-court` for a processional interior, `cistern` for a rotunda, `terrace` for a water nave and `lantern` for a terraced court.
+The survey is in metres. Two warped, signed axes define unequal plots. Neighbours own one shared wall per boundary and agree on public sills. Within each 4–6 by 4–6 plot catchment a keyed selection without replacement reserves a dry axis, drum, water nave and stepped basin. Local proportions and a slower watershed field govern the other sites. These are constraints on spans and water levels, not room assets or a list of scenes to cycle through. Try `0` or `sun-court` for the coffered entrance, `cistern` for a rotunda, `terrace` for a water nave and `lantern` for a stepped court.
 
-Five return flights connect six walking elevations. Neighbours share sills, not identical floor plates: some mezzanines end behind a giant arch, the highest walk steps back, and the outer curves of the roof vaults remain visible from above. The dry court has a second stair down through two floors to the undercroft. At the bottom a stepped cistern sits under a crossing vault. Real openings, not depth-dependent light or a mood switch, separate the darkest chambers from the daylit return. [Metric generator](../../../public/games/strata-courts/court-world.js)
+[The generator](../../../public/games/strata-courts/court-world.js) lays out the stair spine, landings, light wells and bridge first. The longer stair wing can open through several levels, with the decks widening around the void. A wall station shares its cuts with the gallery, clerestory and vault above it. The upper walk steps back into terraces, slotted barrels and lanterns. Only the public thresholds are aligned, not the final roof heights. Never clip the upper page at 30 m: `lantern` plot (221, 495) has an entire crown rib above this boundary.
+
+Five return flights link six elevations. On a dry axis, pass from the coffered hall into the stair court. A long side stair reaches the lowest chambers without going around the main stair tower. The underground crossing and shoreline are independent: the same crossing can overlook water or a dry stone forecourt. Long banks have space for a separate stair behind a double-height opening. The depth of the upper basins constrains the headroom of these returns. Darkness and the view back up the steps come from the openings, not a lighting switch.
 
 The 32 m streaming pages index geometry in 4 m bins. A wall or vault crossing a bin retains its complete cross-section. The worker transfers local shape rows and per-bin ranges. The shader and walking capsule evaluate the same oriented arch, annulus, stair tread and water surface. [CPU intersections](../../../public/games/strata-courts/spatial-native.js) · [WebGPU intersections](../../../public/games/strata-courts/sdf-scene.wgsl)
 
-Arrival is on dry stone in the generated estate. Water and footfalls are synthesized after a player gesture. Water direction, distance and obstruction come from the resident geometry. Six acoustic rays control the stereo reverberation sends. Wet treads alter the footfall spectrum and leave five progressively drier steps. [Soundscape](../../../public/games/strata-courts/soundscape.js)
+Arrival is on dry stone in the generated estate. Water and footfalls are synthesized after a player gesture. Water direction, distance and obstruction come from the resident geometry. Six axial rays measure the enclosure; four upward diagonals distinguish an oculus from an open terrace. Water is located on the actual shore, excluding submerged supports, and filtered through obstructions. Wet treads alter the footfall spectrum and leave five progressively drier steps. [Soundscape](../../../public/games/strata-courts/soundscape.js)
 
 ## Light transport and reconstruction
 
@@ -21,9 +23,11 @@ Six *logical stages*, not six dispatches. Pass order, actual allocation sizes, i
 | Primary | Jittered camera hit, `r32float` ray distance (−1 for a miss) and octahedral surface normal, from chunk/octant/cell traversal. |
 | Surface cache | A bounded set of visible surface points updates a 4-way, 262,144-entry world-space table. A key combines 1 m position and dominant normal orientation. Keys and aged estimates are published only after the previous field has been read. |
 | Transport | Independent area-sun visibility and a cosine-sampled indirect path, with secondary sunlight and cache return. Still water reflects the scene, transmits light to the bed and attenuates it by depth. |
-| SVGF | Reprojected direct/indirect scalar radiance, second moment and age. Three edge-stopped à-trous scales smooth GI; direct light is filtered only at the two smallest scales. |
+| SVGF | Reprojected direct/indirect scalar radiance, second moment and age. Three edge-stopped à-trous scales (four at high quality when still) smooth GI; direct light is filtered only at the two smallest scales. |
 | HDR | Sky visibility at the end of miss rays, a three-level highlight pyramid and a 16×16 log-average light meter. |
-| Resolve | Reprojected, neighbourhood-clamped temporal antialiasing, soft bloom, exposure and a neutral AgX/sRGB output. |
+| Resolve | Reprojected, neighbourhood-clamped temporal antialiasing, soft bloom, exposure and a neutral photographic shoulder with sRGB encoding. |
+
+When the camera, projection and loaded geometry are identical, the resolve integrates jittered coverage at the same pixel. This keeps thin piers and far arches from flickering between light and black. Camera movement or a page change immediately returns to geometry-checked reprojection. In reduced GI modes, water reflection and bed rays use a rotating 2×2 footprint; shoreline coverage stays at the primary resolution and donors on a different water plane are rejected. The last motion tier rotates diffuse samples over 3×3 footprints without allocating another history. Stopping restores 2×2 GI at that tier.
 
 Streaming a district in or out updates coverage without clearing the radiance cache or restarting otherwise valid temporal history. The rank tile is permuted per dispatch tile, including when GI runs at reduced resolution, rather than repeating the same samples every 16 pixels.
 
@@ -54,18 +58,24 @@ For batches use `--batch` with `{"schemaVersion":1,"scenarios":[{"name":"entry",
 
 ## Measured performance
 
-Real browser run, 1920×1080 viewport, DPR 1, RTX 3050 Ti Laptop (driver reports **8192 MiB**). The canvas shares the viewport with the site header. During the measured 120-frame running and turning windows the renderer used 1056×553 pixels. These are canvas **submission** rates, not native-1080p GPU times or proof about every presented frame.
+Chromium, 1920×1080 viewport, DPR 1, RTX 3050 Ti Laptop (driver reports **8192 MiB**). The canvas shares the viewport with the site header. The live title measures the motion budget before play without reducing its primary resolution. The two 120-frame windows below used 1056×553 internal pixels, with a 3×3 rotating diffuse footprint. These are measured canvas **submissions**, not native-1080p GPU times or proof about individual presented frames.
 
-| Arrival seed | Running / turning submissions/s | p95 interval, running / turning |
-| --- | --- | --- |
-| `sun-court` (19.55 m of sideways travel across a page seam) | 60.04 / 60.03 | 17.3 / 17.3 ms |
-| `cistern` | 60.03 / 60.02 | 17.2 / 17.3 ms |
-| `terrace` | 60.04 / 60.04 | 17.0 / 17.1 ms |
+| Arrival seed | Travel in running window | Running / turning submissions/s | p95 interval, running / turning |
+| --- | --- | --- | --- |
+| `0` | 7.73 m | 59.98 / 60.04 | 17.3 / 17.2 ms |
+| `sun-court` | 7.73 m | 60.04 / 60.03 | 17.3 / 17.1 ms |
+| `cistern` | 5.57 m | 60.03 / 60.03 | 17.1 / 17.2 ms |
+| `terrace` | 7.04 m | 60.03 / 60.03 | 17.3 / 17.1 ms |
+| `lantern` | 7.57 m | 60.02 / 60.01 | 17.2 / 17.2 ms |
 
-At a pinned 1920×1080 with half-resolution GI, the `sun-court` benchmark measured 21.30 ms median and 22.74 ms p95 GPU time over 24 frames. This does **not** sustain native-resolution 60 FPS. A Dawn test streamed 1,536 real pages over 8.19 km with 187,432,940 bytes of explicit buffers and textures. Driver residency, long-duration presentation pacing and the 4 GB hardware configuration still require independent measurement. Cold browser shader compilation can take several seconds.
+A separate continuous `sun-court` keyboard run covered 120.35 m and four signed pages from the coffered hall, through the stair court and down to the submerged floor. From the first movement it recorded 1,772 submissions at 60.03/s (17.2 ms p95, 17.8 ms maximum interval). This is one route, not a guarantee of a minimum across all paths.
+
+At a pinned 1920×1080 with half-resolution GI, the `sun-court` benchmark measured 24.64 ms median and 27.85 ms p95 GPU time over 48 frames. This does **not** sustain native-resolution 60 FPS. The Dawn residency test uploaded 2,304 pages over 8.19 km with 187,432,940 bytes of explicit buffers and textures throughout. That test measures allocations, not a long-duration walk or total driver residency on a 4 GB machine. Cold browser shader compilation can take several seconds.
 
 ```sh
-python -B scripts/games/strata-courts/strata-courts-live-profile.py <url> --run --seed sun-court
+python -B scripts/games/strata-courts/strata-courts-live-profile.py <url> --run --forward --seed sun-court
+python -B scripts/games/strata-courts/strata-courts-live-profile.py <url> --crypt
+node scripts/games/strata-courts/strata-courts-benchmark.mjs --half-gi --width 1920 --height 1080 --frames 48 --seed sun-court
 ```
 
 ## Build and verification

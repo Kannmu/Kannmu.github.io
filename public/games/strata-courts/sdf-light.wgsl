@@ -6,7 +6,7 @@ const ROUGHNESS=.72;
 const F0=.025;
 const SUN=normalize(vec3f(-.42,.78,.46));
 const SUN_POWER=7.6;
-const SUN_RADIUS=.026;
+const SUN_RADIUS=.018;
 const RAY_BIAS=.003;
 
 // Four ways per set; exactly 16 bytes/slot, including both halves of the identity.
@@ -138,10 +138,10 @@ fn limestone(p:vec3f,frequency:u32)->vec4f{
 }
 fn stoneGrain(p:vec3f,view:vec3f,n:vec3f)->vec4f{
   let footprint=length(p-cam.eye.xyz)*2.*cam.up.w/f32(cam.size.y)/max(.12,abs(dot(n,view)));
-  let body=limestone(p,4u)*(.55*(1.-smoothstep(.09,.33,footprint)));
+  let body=limestone(p,5u)*(.39*(1.-smoothstep(.09,.33,footprint)));
   if(footprint>.044){return body;}
   // Sparse pores cluster within a softer, slower-changing chalk matrix.
-  let grit=limestone(p,37u);let w=(1.-smoothstep(.010,.044,footprint))*(.65+.32*body.x);
+  let grit=limestone(p,49u);let w=(1.-smoothstep(.010,.044,footprint))*(.83+.32*body.x);
   return body+w*vec4f(grit.x-.7*max(0.,-grit.x-.43),grit.yzw);
 }
 fn transportDirect(p:vec3f,n:vec3f,view:vec3f,rand:vec2f)->f32{
