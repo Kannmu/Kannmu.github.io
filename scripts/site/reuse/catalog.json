@@ -89,10 +89,12 @@
   {
     "id": "catalog-directory",
     "kind": "component",
-    "summary": "Tools、Games、Gyms、Articles 的独立目录、分组、共享矢量图例、卡片和本地收藏快捷区。",
+    "summary": "Tools、Games、Gyms、Articles 的独立目录、分组、共享内容预览和矢量图例、卡片和本地收藏快捷区。",
     "keywords": [
       "catalog",
       "illustration",
+      "preview",
+      "预览",
       "card",
       "grid",
       "目录",
@@ -117,7 +119,7 @@
       "public/tools/shared/directory-favorites.mjs",
       "src/lib/article-directory.js"
     ],
-    "usage": "目录从 Tool、Game、Gym 各自的登记数据读取名称与 URL；每个条目通过 directory_illustrations.json 选择一个统一 SVG motif。仅当已有 motif 无法表达新功能时，扩展共享 directory-illustrations.mjs。卡片始终只显示图形和当前语言的一行标题；目录收藏由 directory-favorites.mjs 按“分类:id”保存在本机。 文章从内容集合配对中英文版本，按年份与月份分组，可选主题筛选。",
+    "usage": "目录按稳定 ID 从 directory_illustrations.json 选择一幅视觉内容：基础功能和快照图表在 directory-illustrations.mjs 登记 SVG，静态展品在 src/assets/catalog/ 提供 400 × 240 的透明 WebP。复用 CatalogIllustration.astro 输出一幅图和当前语言的标题（文章允许换行）；目录收藏由 directory-favorites.mjs 按“分类:id”保存在本机。 文章从内容集合配对中英文版本，按年份与月份分组，可选主题筛选。",
     "examples": [
       "src/components/Directory.astro",
       "src/components/CatalogCard.astro",
@@ -1099,6 +1101,8 @@
     "source": [
       "src/layouts/Site.astro",
       "src/render/site-nav.js",
+      "src/render/site-nav-links.js",
+      "src/data/site/stations.json",
       "src/render/site-footer.js",
       "src/render/site-chrome-assets.js",
       "public/css/site-chrome.css",
@@ -1109,7 +1113,7 @@
       "src/render/page-jump-link.js",
       "src/render/page-jumps.js"
     ],
-    "usage": "普通内容按现有入口使用 page、default 或 space，使用布局提供的导航和 #main 跳转，不逐页重写。 主要页面通过 page_jumps 将页首/页尾键收入同一底部 Dock。",
+    "usage": "普通内容按现有入口使用 page、default 或 space，使用布局提供的导航和 #main 跳转，不逐页重写。 首页与 Dock 入口顺序和双语名称来自 stations.json。主要页面通过 page_jumps 将页首/页尾键收入同一底部 Dock。",
     "examples": [
       "src/render/site-content/home.js",
       "src/render/site-content/about.js"

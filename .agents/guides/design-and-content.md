@@ -12,14 +12,15 @@
 
 让页面完全依靠清晰的视觉层级、控件当前值和核心数据本身来传达上下文。仅在存在用户无法推断的关键约束或歧义时保留文案。不要为标题、卡片或指标添加冗余的副标题、辅助说明和中圆点（·）串联的状态标签，也不要用小字复述界面上已选的筛选条件或内部实现逻辑。
 
-## 工具、游戏与训练场目录图例
+## 工具、游戏、训练场和文章目录图例
 
-目录卡片使用统一的原创 SVG 图例，不用运行页面截图、封面或游戏渲染图。目录图例是可复用的导航组件：每张卡片保留一个易辨认的图形、一个不换行标题、柔和底色和清楚可见的边界；不得额外添加示例、密钥、简介、分类标签或截图。
+每张卡片只有一个视觉主体、当前语言的标题和收藏按钮。工具、游戏、训练场标题单行省略，文章标题允许换行。保留按键外壳、留白和边界；不加副标题、标签或轮播。首页和 Dock 的六个目的地共用 `src/data/site/stations.json`。
 
-- 新建工具、游戏或训练场时，先在 `src/data/site/directory_illustrations.json` 为对应分类和稳定 ID 选择一个尚未占用且含义相符的 motif。
-- 只有现有 motif 无法表达新功能时，才在 `src/lib/directory-illustrations.mjs` 增加一幅简明 SVG 矢量图，并在 `CatalogIllustration.astro` 中使用。复用统一的 160 × 96 画布、线宽、中性色和单一信号色；图形依赖当前主题变量，不嵌入位图、外链、说明文字、虚假数值或页面截图。
-- 卡片统一使用 `CatalogCard.astro`、`CatalogIllustration.astro` 和 `public/css/catalog-directory.css`，不复制卡片外壳或局部图例。图例针对桌面和 360 像素窄屏检查比例、可读性、相邻边界及标题单行截断。
-- 发布前运行 `python -B scripts/site/catalog/check-illustrations.py`、`npm run build` 和 `python -B scripts/site/release/check-site.py <构建目录>`；目录检查必须证明每个条目有且仅有一个有效 motif，仓库不再带目录截图。
+- 在 `src/data/site/directory_illustrations.json` 按栏目和稳定 ID 注册一个清晰、不重复的图示。视觉项目优先取作品本身、无界面的场景局部或代表性操作对象；数据项目优先取现有快照；明确的基础操作继续用简明符号。
+- 物体、场景和作品：登记 `名称.webp`，文件放在 `src/assets/catalog/`。使用有权展示的素材，按 400 × 240 透明画布单独构图，静态、每张不超过 40 KiB。不要缩放整页、直接套用封面、嵌入菜单或 HUD，也不要外链、暴露个人信息或加载项目运行时。
+- 功能、数据和抽象图例：登记 motif 名，扩展 `src/lib/directory-illustrations.mjs`；统一 160 × 96 画布和主题信号色。数据在构建期提取，不编造趋势、成绩或数值；无可靠样本时使用功能图形。
+- 复用 `CatalogCard.astro`、`CatalogIllustration.astro` 和 `public/css/catalog-directory.css`；由 Astro 为本地图片生成指纹。检查双语、深浅主题、桌面、360px 和独立横卡的可读性及收藏按钮遮挡。
+- 发布前运行 `python -B scripts/site/catalog/check-illustrations.py`、`npm run build`、`python -B scripts/site/release/check-site.py dist` 和目录浏览器测试。校验登记完整性、画布、体积、资源指纹和实际解码。
 
 ## 免责声明
 

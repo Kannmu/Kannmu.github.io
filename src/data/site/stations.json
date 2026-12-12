@@ -1,0 +1,8 @@
+[
+  { "route": "tools", "en": "Tools", "zh": "工具", "icon": "layout-grid" },
+  { "route": "games", "en": "Games", "zh": "游戏", "icon": "gamepad-2" },
+  { "route": "gyms", "en": "Gyms", "zh": "训练场", "icon": "compass" },
+  { "route": "archive", "en": "Articles", "zh": "文章", "icon": "book-open" },
+  { "route": "portfolio", "en": "Photography", "zh": "摄影", "icon": "images" },
+  { "route": "about", "en": "About", "zh": "关于", "icon": "user" }
+]

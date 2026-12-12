@@ -19,11 +19,10 @@
 
 ## 目录图例（必需）
 
-每个公开工具都必须在 Tools 目录中使用共享矢量图例。卡片仅展示图例和当前语言的一行标题，不放真实运行截图、简介、示例/API 标签、说明句或第二语言标题。
+遵循[共享目录图例规范](../../.agents/guides/design-and-content.md#工具游戏训练场和文章目录图例)。优先展示工具产物、关键操作或由数据快照生成的微型图表；基础操作可直接使用简明符号。
 
-- 在 `src/data/site/directory_illustrations.json` 为 `tools.<id>` 登记一个与工具核心功能相符的已有 motif。
-- 只有现有 motif 无法表达功能时，才扩展 `src/lib/directory-illustrations.mjs` 的 SVG motif，并复用站点画布、线条、主题中性色及单一信号色；不使用截图、外链、假数字或装饰性文字。
-- 卡片只由共享 `CatalogCard.astro`、`CatalogIllustration.astro` 和 `public/css/catalog-directory.css` 呈现；工具不得另写封面、卡片或图例样式。
+- 在 `src/data/site/directory_illustrations.json` 为 `tools.<id>` 登记一个独立的 SVG motif 或本地 WebP 内容预览。
+- 复用 `CatalogCard.astro`、`CatalogIllustration.astro` 和 `public/css/catalog-directory.css`，不复制外壳或另写图例样式。
 - 发布前运行 `python -B scripts/site/catalog/check-illustrations.py`、目录浏览器测试与站点构建检查。
 
 ## 共用能力入口

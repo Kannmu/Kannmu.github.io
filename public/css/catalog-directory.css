@@ -101,7 +101,7 @@ html:not(.js) .toolbox :is(.toolbox-favorites, .toolbox-search, .toolbox-favorit
 .toolbox-open:focus-visible { outline: none; }
 .toolbox .toolbox-favorite:focus-visible { outline-offset: -2px; }
 .toolbox-card:has(.toolbox-open:focus-visible) { outline: 2px solid var(--accent-primary); outline-offset: 3px; }
-.toolbox svg.catalog-illustration { display: block; width: 100%; min-width: 0; max-width: 10.5rem; height: auto; aspect-ratio: 5 / 3; align-self: center; justify-self: center; overflow: visible; color: var(--text-primary); stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.toolbox .catalog-illustration { display: block; width: 100%; min-width: 0; max-width: 10.5rem; height: auto; aspect-ratio: 5 / 3; align-self: center; justify-self: center; overflow: visible; color: var(--text-primary); stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .catalog-illustration__drawing { fill: none; stroke: currentColor; }
 .catalog-illustration__drawing .catalog-illustration__accent { fill: var(--accent-primary); stroke: var(--accent-primary); }
 .catalog-illustration__drawing .catalog-illustration__accent-stroke { stroke: var(--accent-primary); }
@@ -131,7 +131,7 @@ html:not(.js) .toolbox :is(.toolbox-favorites, .toolbox-search, .toolbox-favorit
   .toolbox-grid { gap: .55rem; }
   .toolbox-card { min-height: 8.75rem; }
   .toolbox-open { grid-template-rows: minmax(0, 1fr) 2.2rem; min-height: 8.625rem; }
-  .toolbox svg.catalog-illustration { max-width: 9rem; }
+  .toolbox .catalog-illustration { max-width: 9rem; }
   .toolbox-card h3 { height: 2.2rem; min-height: 2.2rem; padding-inline: .25rem; font-size: .9rem; }
 }
 /* Article titles describe the topic; unlike app names they should not be truncated. */
@@ -164,8 +164,8 @@ html:not(.js) .toolbox :is(.toolbox-favorites, .toolbox-search, .toolbox-favorit
 .toolbox-card:has(.toolbox-open:active) { translate: 0 2px; box-shadow: none; transition-duration: 50ms; }
 .toolbox[data-toolbox] .toolbox-shelves { align-items: stretch; }
 .toolbox-shelf > .toolbox-grid { height: 100%; }
-.toolbox[data-toolbox] .toolbox-card { display: grid; }
-.toolbox[data-toolbox] svg.catalog-illustration { max-width: min(10.5rem, 80%); }
+.toolbox[data-toolbox] .toolbox-card { display: grid; container-type: inline-size; }
+.toolbox[data-toolbox] .catalog-illustration { max-width: min(10.5rem, 80%); }
 .toolbox[data-toolbox='articles'] .toolbox-open { padding-block: .375rem .25rem; }
 /* An isolated result gets one horizontal key, including the first calculator. */
 .toolbox-shelves:has(> .toolbox-shelf:only-child [data-tool-card]:only-child) {
@@ -178,6 +178,17 @@ html:not(.js) .toolbox :is(.toolbox-favorites, .toolbox-search, .toolbox-favorit
 }
 .toolbox-shelf:only-child:has([data-tool-card]:only-child) .toolbox-open h3 { align-self: center; text-align: start; }
 .toolbox-shelf:only-child:has([data-tool-card]:only-child) .toolbox-favorite { top: 50%; transform: translateY(-50%); right: .5rem; }
+/* Let horizontal keys use the full plate. On narrow stacked keys keep the art
+   below the bookmark glyph, without shrinking the tap target. */
+.toolbox-shelf:only-child:has([data-tool-card]:only-child) .toolbox-open:has(img, [data-motif="atrium"]) {
+  grid-template-columns: clamp(7rem, 32vw, 11rem) minmax(0, 1fr);
+  column-gap: .5rem;
+}
+.toolbox[data-toolbox] .toolbox-shelf:only-child:has([data-tool-card]:only-child) :is(img.catalog-illustration, [data-motif="atrium"]) { max-width: 100%; }
+@container (max-width: 14rem) {
+  .toolbox[data-toolbox] .catalog-illustration { max-width: min(8.25rem, 80%); margin-top: 1.25rem; }
+  .toolbox-favorite.is-favorite, .toolbox-favorite:hover { border-color: transparent; background: transparent; }
+}
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .catalog-illustration { transition: transform .18s ease-out; }
   .toolbox-open:is(:hover, :focus-visible) .catalog-illustration { transform: translateY(-3px); }

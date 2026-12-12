@@ -4,11 +4,10 @@ Gyms 是站点一级栏目。双语目录为 `/gyms/`、`/zh/gyms/`，机器目�
 
 ## 目录图例（必需）
 
-公开 Gym 使用统一的矢量图例，不截取环境画面或实验结果作为目录卡片。
+遵循[共享目录图例规范](../../.agents/guides/design-and-content.md#工具游戏训练场和文章目录图例)。展示任务或空间关系，不放隐私、测试真值或模型成绩。
 
-- 在 `src/data/site/directory_illustrations.json` 为 `gyms.<id>` 登记与训练任务对应的共享 motif。没有合适图例时才扩展 `src/lib/directory-illustrations.mjs`。
-- 图例只用统一 SVG 画布、主题中性色和单一信号色；不放截图、隐私/测试真值、模型成绩、外链图或文字。
-- 不复制目录卡片模板；使用 `CatalogCard.astro`、`CatalogIllustration.astro` 与共享 `public/css/catalog-directory.css`。
+- 在 `src/data/site/directory_illustrations.json` 为 `gyms.<id>` 登记一个独立的 SVG motif 或本地 WebP 内容预览。
+- 复用 `CatalogCard.astro`、`CatalogIllustration.astro` 和 `public/css/catalog-directory.css`，不复制外壳或另写图例样式。
 - 发布前运行 `python -B scripts/site/catalog/check-illustrations.py`、Gym 浏览器冒烟测试、Astro 构建和 `check-site.py`。
 
 ## 增加一个环境

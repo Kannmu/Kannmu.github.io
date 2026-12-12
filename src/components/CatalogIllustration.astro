@@ -1,8 +1,16 @@
 ---
 import { directoryIllustration } from '../lib/directory-illustrations.mjs';
+const previews = import.meta.glob('../assets/catalog/*.webp', { eager: true, import: 'default' });
 const { section, id } = Astro.props;
-const { motif, markup } = directoryIllustration(section, id);
+const { motif, preview, markup } = directoryIllustration(section, id);
+const image = preview && previews[`../assets/catalog/${preview}`];
+if (preview && !image) throw new Error(`Missing preview for ${section}/${id}: ${preview}`);
 ---
-<svg class="catalog-illustration" data-motif={motif} viewBox="0 0 160 96" aria-hidden="true" focusable="false">
-  <g class="catalog-illustration__drawing" set:html={markup} />
-</svg>
+{image ? (
+  <img class="catalog-illustration" data-motif={motif} src={image.src} width={image.width} height={image.height}
+    alt="" aria-hidden="true" loading="lazy" decoding="async" />
+) : (
+  <svg class="catalog-illustration" data-motif={motif} viewBox="0 0 160 96" aria-hidden="true" focusable="false">
+    <g class="catalog-illustration__drawing" set:html={markup} />
+  </svg>
+)}
