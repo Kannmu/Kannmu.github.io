@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import home from '../../../src/render/site-content/home.js';
 import { onRequest, htmlToMarkdown } from '../../../functions/_middleware.js';
 
 const html = `<!doctype html><html><head><title>Example</title><script>ignore()</script></head><body><nav>Navigation</nav><main><h1>Public tools</h1><p>Read <a href="/tools/">the catalog</a>.</p><pre><code>{"ok": true}</code></pre><ul><li>One</li><li>Two</li></ul></main><footer>Footer</footer></body></html>`;
@@ -198,4 +199,14 @@ test('the loader only imports the module when the browser exposes WebMCP', async
   assert.match(template, /document\.modelContext/);
   assert.doesNotMatch(template, /navigator\.modelContext/);
   assert.match(template, /registerTool/);
+});
+
+test('the bilingual homepage keeps its heading and six primary destinations in Markdown', () => {
+  for (const [lang, title, prefix] of [['en', 'Kannmu', ''], ['zh-CN', '涵无', '/zh']]) {
+    const markdown = htmlToMarkdown(home({ page: { lang } }), 'https://kannmu.com');
+    assert.ok(markdown.startsWith(`# ${title}\n`), markdown);
+    for (const section of ['tools', 'games', 'gyms', 'archive', 'portfolio', 'about']) {
+      assert.ok(markdown.includes(`](https://kannmu.com${prefix}/${section}/)`), markdown);
+    }
+  }
 });

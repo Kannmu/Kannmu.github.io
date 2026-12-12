@@ -70,7 +70,7 @@ const stations = [
 
 export default function home({page}) {
   const zh = page.lang === 'zh-CN';
-  return `<nav class="workbench" aria-label="${zh ? '探索' : 'Explore'}">
+  return `<div class="workbench" role="navigation" aria-label="${zh ? '探索' : 'Explore'}">
     <div class="stations">
       <h1 class="signature"><span class="sr-only">${zh ? '涵无' : 'Kannmu'}</span>
         <svg viewBox="0 0 111 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.7">
@@ -80,7 +80,7 @@ export default function home({page}) {
       ${stations.map(([route, en, cn, drawing]) => `<a class="station" data-station="${route}" href="${zh ? '/zh' : ''}/${route}/">
         <svg viewBox="0 0 136 104" aria-hidden="true" focusable="false">${drawing}</svg>
         <span>${zh ? cn : en}</span>
-      </a>`).join('')}
+      </a>`).join('\n')}
     </div>
-  </nav>`;
+  </div>`;
 }
