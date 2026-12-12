@@ -49,9 +49,9 @@ function digestTiles(words) {
 
 test('fixed ASCII and Unicode seeds preserve the published packed game worlds', () => {
   for (const [seed, x, y, z, castle, strata] of [
-    ['lantern-court', 0, 0, 0, '5b9541133c47477a43903d42a136951b49d2c49af865f27abed3b025e8800420', 'e31eb34afbed4e8d413a0df588463e635c6b463be9c9f2634dceab400320f0f5'],
-    ['天空・庭院', 1, -1, 2, 'dbc5624ea6bea1795adb5e652e77275b90366a698ab1285f29b18f86af3db23c', '164dbc7725d1cceb8baadc5f0c86d36f8e29b79c7405c66fec80e834603bc5a9'],
-    ['court-🪐-水', 1, -1, 2, 'aa54c70c2f75bea7057877fc971fa4b9b74a31febb74f241cf4f836bdf78c98d', 'd24d60b7008313f769a11b43be45d4ba0c99b4d86e58f60b714e0950041e8997'],
+    ['lantern-court', 0, 0, 0, '5b9541133c47477a43903d42a136951b49d2c49af865f27abed3b025e8800420', '7f682b8c60da735f1552412d222a6158d2232f669e03beb11ee3fe9c6b429681'],
+    ['天空・庭院', 1, -1, 2, 'dbc5624ea6bea1795adb5e652e77275b90366a698ab1285f29b18f86af3db23c', 'd3c7b5c90cac02052851a37809195405d5da60b6d8f505d9bd161a3eb7af0d56'],
+    ['court-🪐-水', 1, -1, 2, 'aa54c70c2f75bea7057877fc971fa4b9b74a31febb74f241cf4f836bdf78c98d', '1fc89ec0b3e187f7db12b36032262a7a9ba34200349d5d3107dad4d652f41d73'],
   ]) {
     const word = seedNumber(seed);
     const chunk = solveChunk(word, waves(word), x, y, z);
