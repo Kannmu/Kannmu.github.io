@@ -82,7 +82,7 @@ jobs:
             scripts/tools/research/journal-tools-smoke.py scripts/tools/shared/csv-export-smoke.py scripts/tools/seu-charging/browser-smoke.py \
             scripts/tools/shared/file-intake-smoke.py scripts/tools/shared/fetch-json-smoke.py scripts/tools/shared/civil-date-smoke.py \
             src/render src/data/site.yml public/css public/js public/assets/space/css \
-            public/tools/shared src/data/site/games.yml src/data/site/gyms.yml src/data/site/tools.json src/data/site/catalog_ui.yml src/data/site/directory_covers.json public/img/catalog \
+            public/tools/shared src/data/site/games.yml src/data/site/gyms.yml src/data/site/tools.json src/data/site/catalog_ui.yml src/data/site/directory_illustrations.json src/assets/catalog \
             src/data/site/route_aliases.json src/lib/redirects.js \
             src/data/site/tool_editorial_en.yml src/content/articles \
             ':(glob)public/games/**/index.html' ':(glob)public/gyms/**/index.html' ':(glob)public/tools/**/*.*' \
@@ -132,8 +132,8 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           COMPARE: ${{ steps.changes.outputs.compare }}
         run: |
-          python -m pip install PyYAML==6.0.3
-          node scripts/site/catalog/check-illustrations.mjs
+          python -m pip install PyYAML==6.0.3 Pillow==11.3.0
+          npm run check:covers
           python3 -B scripts/site/release/check-new-pages-test.py
           args=()
           if [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != '0000000000000000000000000000000000000000' ]]; then

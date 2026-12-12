@@ -87,6 +87,51 @@
     ]
   },
   {
+    "id": "catalog-art",
+    "kind": "build",
+    "summary": "工具、游戏、训练场和文章的目录卡片封面制作：内容预览、透明 WebP 和构建期 SVG 微图表。",
+    "keywords": [
+      "卡片",
+      "封面",
+      "图例",
+      "预览",
+      "取景",
+      "图表",
+      "card",
+      "cover",
+      "catalog",
+      "illustration",
+      "preview",
+      "WebP",
+      "canvas",
+      "SVG",
+      "sparkline",
+      "columns",
+      "bars"
+    ],
+    "source": [
+      "scripts/site/catalog/artwork.py",
+      "scripts/site/catalog/covers.py",
+      "src/lib/catalog-art/svg.mjs",
+      "src/lib/catalog-art/index.mjs"
+    ],
+    "usage": "按 scripts/site/catalog/README.md 在目录映射表登记独立作品。WebP 复用 scene/exhibit/tile/place，python -B scripts/site/catalog/covers.py --out <TEMP目录> <名称>。SVG 复用 svg.mjs 的几何、主题和图表原语。展示复用 catalog-directory；验收 npm run check:covers。",
+    "examples": [
+      "scripts/site/catalog/README.md",
+      "scripts/site/catalog/recipes.py",
+      "src/lib/catalog-art/functional.mjs",
+      "src/lib/catalog-art/snapshots.mjs",
+      "src/lib/catalog-art/symbols.mjs",
+      "src/components/CatalogIllustration.astro"
+    ],
+    "tests": [
+      "scripts/site/catalog/artwork.test.mjs",
+      "scripts/site/catalog/test_covers.py",
+      "scripts/site/catalog/check-illustrations.mjs",
+      "scripts/site/shell/directory-smoke.py"
+    ]
+  },
+  {
     "id": "catalog-directory",
     "kind": "component",
     "summary": "Tools、Games、Gyms、Articles 的独立目录、分组、共享内容预览和矢量图例、卡片和本地收藏快捷区。",
@@ -113,18 +158,16 @@
       "public/js/catalog-favorites.mjs",
       "src/components/CatalogIllustration.astro",
       "src/data/site/directory_illustrations.json",
-      "src/lib/directory-illustrations.mjs",
       "public/tools/shared/directory.css",
       "public/tools/shared/directory.js",
       "public/tools/shared/directory-favorites.mjs",
       "src/lib/article-directory.js"
     ],
-    "usage": "目录按稳定 ID 从 directory_illustrations.json 选择一幅视觉内容：基础功能和快照图表在 directory-illustrations.mjs 登记 SVG，静态展品在 src/assets/catalog/ 提供 400 × 240 的透明 WebP。复用 CatalogIllustration.astro 输出一幅图和当前语言的标题（文章允许换行）；目录收藏由 directory-favorites.mjs 按“分类:id”保存在本机。 文章从内容集合配对中英文版本，按年份与月份分组，可选主题筛选。",
+    "usage": "封面制作见 catalog-art。目录按稳定 ID 从 directory_illustrations.json 选择 WebP 或 SVG。复用 CatalogCard.astro、CatalogIllustration.astro 和 catalog-directory.css 展示一幅图、当前语言的标题和收藏按钮。目录收藏由 directory-favorites.mjs 按“分类:id”保存在本机。 文章从内容集合配对中英文版本，按年份与月份分组，可选主题筛选。",
     "examples": [
       "src/components/Directory.astro",
       "src/components/CatalogCard.astro",
       "src/components/CatalogIllustration.astro",
-      "src/lib/directory-illustrations.mjs",
       "src/data/site/directory_illustrations.json"
     ],
     "tests": [
