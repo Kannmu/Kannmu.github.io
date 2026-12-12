@@ -20,7 +20,7 @@ const shared = [
   '/css/site.css?v=${site.asset_versions?.site_css ?? ''}', '/css/site-chrome.css?v=${site.asset_versions?.site_chrome_css ?? ''}',
   '/css/readability.css?v=${site.asset_versions?.readability_css ?? ''}', '/js/site-locale.js?v=${site.asset_versions?.site_locale_js ?? ''}',
   '/js/site-chrome.js?v=${site.asset_versions?.site_chrome_js ?? ''}', '/js/site-search.js?v=${site.asset_versions?.site_search_js ?? ''}',
-  '/js/site-prefetch.js?v=${site.asset_versions?.site_prefetch_js ?? ''}', '/favicon.ico', '/img/favicon_K.ico',
+  '/js/site-prefetch.js?v=${site.asset_versions?.site_prefetch_js ?? ''}', '/favicon.ico',
   '/fonts/webfonts/InterVar.woff2', '/fonts/webfonts/JetBrainsMono.woff2', '/fonts/webfonts/InstrumentSerif-Regular.woff2',
 ];
 const pages = new Set(['./','./zh/'].map(p => new URL(p, root).href));

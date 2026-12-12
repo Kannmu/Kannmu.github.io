@@ -13,6 +13,7 @@ from hashlib import sha256
 from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
+from struct import unpack
 from urllib.parse import unquote, urljoin, urlsplit
 from xml.etree import ElementTree as ET
 
@@ -63,6 +64,7 @@ class Document(HTMLParser):
         self.shell_locale_links = set()
         self.tool_locale_options = set()
         self.stylesheets = set()
+        self.icons = []
         self.entry_files = set()
         self.app_entries = set()
         self.times = set()
@@ -115,6 +117,8 @@ class Document(HTMLParser):
                 self.alternates.append((attr["hreflang"], attr.get("href")))
             else:
                 self.resources.add((attr.get("type"), attr.get("href")))
+        elif tag == "link" and attr.get("rel") == "icon":
+            self.icons.append(attr.get("href"))
         elif tag == "link" and attr.get("rel") == "stylesheet":
             self.stylesheets.add(attr.get("href"))
         elif tag == "link" and (attr.get("rel") == "modulepreload" or (
@@ -747,6 +751,28 @@ def check_new_pages(base, locs):
     print(f'Checked shared layout and maintenance contracts for {checked} new tool/game/gym directories')
 
 
+def check_site_icons():
+    favicon = (ROOT / "favicon.ico").read_bytes()
+    require(favicon[:6] == b"\x00\x00\x01\x00\x01\x00", "The root favicon must be a valid single-image ICO")
+    require((ROOT / "img/favicon_K.ico").read_bytes() == favicon, "Legacy favicon must match the canonical asset")
+    manifest_path = ROOT / "pwa/manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    require(manifest["name"] == "Kannmu Blog" and manifest["start_url"] == "/", "Unexpected site install identity")
+    png_sizes = set()
+    for entry in manifest["icons"]:
+        icon = (manifest_path.parent / entry["src"]).read_bytes()
+        if icon[:16] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" or len(icon) < 24:
+            require(False, f"Invalid site install icon: {entry['src']}")
+            continue
+        width, height = unpack(">II", icon[16:24])
+        png_sizes.add((width, height))
+        require(entry["sizes"] == f"{width}x{height}" and entry["type"] == "image/png", f"Install icon size or type mismatch: {entry['src']}")
+    require({(192, 192), (512, 512)} <= png_sizes, "Missing standard 192px or 512px install icon")
+    for route in ("/", "/zh/", "/portfolio/", "/tools/kannmu-skylight/", "/games/tactile-field/"):
+        doc = document(ORIGIN + route)
+        require(doc and doc.icons == ["/favicon.ico"], f"Expected one canonical favicon on {route}")
+
+
 def main():
     global ROOT
     parser = argparse.ArgumentParser(description=__doc__)
@@ -765,7 +791,7 @@ def main():
     require(f"Sitemap: {ORIGIN}/sitemap.xml" in (ROOT / "robots.txt").read_text(encoding="utf-8"), "robots.txt sitemap URL")
     for route in RETIRED_ROUTES:
         require(ORIGIN + route not in locs and not output(route).exists(), f"Retired page is still published: {route}")
-    require((ROOT / "favicon.ico").is_file(), "Missing root favicon.ico")
+    check_site_icons()
     context = resource_text(ORIGIN + "/llms.txt")
     featured = context.partition("## Start here\n")[2].split("\n## ", 1)[0]
     featured_links = re.findall(r"\]\(([^)]+)\)", featured)

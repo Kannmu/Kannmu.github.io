@@ -14,7 +14,7 @@ export function toolOfflineShellAssets(site) {
       .map(key => versioned(`/js/${key}.js`, `${key.replace('-', '_')}_js`)),
     ...['locale-control', 'site-chrome', 'site-palette', 'readability']
       .map(key => versioned(`/css/${key}.css`, `${key.replace('-', '_')}${key === 'site-palette' ? '' : '_css'}`)),
-    '/favicon.ico', '/img/favicon_K.ico',
+    '/favicon.ico',
   ];
 }
 

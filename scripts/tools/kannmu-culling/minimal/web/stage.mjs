@@ -19,7 +19,7 @@ const runtimeGPU = {
 };
 
 const staticAssets = [
-  'favicon.ico', 'img/favicon_K.ico', 'css/locale-control.css', 'css/site-palette.css', 'css/readability.css',
+  'favicon.ico', 'css/locale-control.css', 'css/site-palette.css', 'css/readability.css',
   'js/site-chrome.js', 'tools/shared/tool-header.css', 'tools/shared/tool.css', 'tools/shared/tool-guide.css',
   'tools/shared/icons.svg', 'tools/shared/runtime.js', 'tools/shared/local-photo.mjs', 'tools/shared/webmcp.mjs',
   'tools/shared/marquee-selection.mjs', 'tools/shared/marquee-selection.css',

@@ -75,7 +75,8 @@ def main():
                     if p.is_dir(): p /= 'index.html'
                     return len(gzip.compress(p.read_bytes(), compresslevel=9, mtime=0))
                 budget = sum(gz(p) for p in set(files) if '/app/' in p)
-                total = sum(gz(p) for p in set(files) | {base + 'sw.js'})
+                worker_files = {base + 'sw.js', '/js/offline-document.js'}
+                total = sum(gz(p) for p in set(files) | worker_files)
                 assert total < {'skylight': 80_000, 'vector': 300_000}[app], (app, total)
                 # Drop the HTTP cache and block the server as well as the browser's network.
                 cdp = ctx.new_cdp_session(page); cdp.send('Network.clearBrowserCache')
