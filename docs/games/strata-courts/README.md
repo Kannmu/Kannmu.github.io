@@ -87,7 +87,7 @@ python -B scripts/games/strata-courts/strata-courts-bundles.py --write
 python -B scripts/site/release/asset-versions.py --write
 python -B scripts/games/strata-courts/strata-courts-bundles.py --check
 python -B scripts/site/release/asset-versions.py
-node --test scripts/games/strata-courts/*.test.mjs
+node --test scripts/games/strata-courts/*.test.mjs scripts/site/reuse/world-hash.test.mjs
 python -B scripts/games/strata-courts/strata-courts-capture-test.py --browser
 npm run build -- --outDir <built-site>
 python -u -B scripts/site/preview/serve-site.py <built-site> --port 0
