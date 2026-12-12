@@ -9,6 +9,7 @@ import test from 'node:test';
 const source = readFileSync(new URL('../../../functions/mcp.js', import.meta.url), 'utf8');
 const { onRequest } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
 const site = 'https://kannmu.com';
+const modern = '2026-07-28';
 const version = '2025-11-25';
 const previous = '2025-06-18';
 const accept = 'application/json, text/event-stream';
@@ -110,6 +111,49 @@ test('real HTTP initialize, initialized, tool listing and versioned tool call', 
   }
 });
 
+const pagesOrigin = process.env.SITE_MCP_ORIGIN;
+
+test('the Pages asset binding returns real catalog results for both protocol generations', { skip: !pagesOrigin }, async () => {
+  const endpoint = new URL('/mcp', pagesOrigin);
+  // Local Pages uses the HTTP transport. The deployed browser bridge also sends its allowed Origin.
+  const origin = endpoint.protocol === 'https:' ? { Origin: endpoint.origin } : {};
+  const send = (method, params, headers, id = 1) => fetch(endpoint, {
+    method: 'POST',
+    headers: { ...origin, Accept: accept, 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify({ jsonrpc: '2.0', ...(id === null ? {} : { id }), method, params }),
+  });
+  const modernCall = (method, params, headers) => send(method, {
+    ...params,
+    _meta: {
+      'io.modelcontextprotocol/protocolVersion': modern,
+      'io.modelcontextprotocol/clientInfo': bootstrap(modern).clientInfo,
+      'io.modelcontextprotocol/clientCapabilities': {},
+    },
+  }, { 'MCP-Protocol-Version': modern, 'Mcp-Method': method, ...headers });
+  const discovery = await modernCall('server/discover');
+  assert.equal(discovery.status, 200);
+  assert.ok((await discovery.json()).result.supportedVersions.includes(modern));
+  const list = await modernCall('tools/list');
+  assert.equal(list.status, 200);
+  assert.deepEqual((await list.json()).result.tools.map(tool => tool.name), [capability]);
+
+  const params = { name: capability, arguments: { query: 'Flight Planner', language: 'zh-CN', limit: 1 } };
+  const modernSearch = await modernCall('tools/call', params, { 'Mcp-Name': capability });
+  assert.equal(modernSearch.status, 200);
+  const { result } = await modernSearch.json();
+  assert.equal(result.resultType, 'complete');
+  assert.equal(result.structuredContent.tools[0].url, `${site}/tools/flight-planner/zh/`);
+
+  const handshake = await send('initialize', bootstrap(version));
+  assert.equal(handshake.status, 200);
+  assert.equal((await handshake.json()).result.protocolVersion, version);
+  const legacyHeaders = { 'MCP-Protocol-Version': version };
+  assert.equal((await send('notifications/initialized', undefined, legacyHeaders, null)).status, 202);
+  const legacySearch = await send('tools/call', params, legacyHeaders);
+  assert.equal(legacySearch.status, 200);
+  assert.deepEqual((await legacySearch.json()).result.structuredContent, result.structuredContent);
+});
+
 test('bilingual search, pagination, and URL-shaped queries stay on the fixed asset', async () => {
   const { post, assetRequests } = client();
   const call = async args => (await (await post(rpc('tools/call', { name: capability, arguments: args }), {
@@ -127,7 +171,7 @@ test('bilingual search, pagination, and URL-shaped queries stay on the fixed ass
   assert.equal(assetRequests.length, 4);
   for (const request of assetRequests) {
     assert.equal(request.url, `${site}/tools/catalog.json`);
-    assert.equal(request.redirect, 'error');
+    assert.equal(request.redirect, 'manual');
     assert.equal(request.headers.get('Authorization'), null);
   }
 });
@@ -156,13 +200,53 @@ test('origin, methods, media types and protocol versions have explicit HTTP beha
     const response = await post(rpc('initialize', bootstrap(requested)));
     assert.equal((await response.json()).result.protocolVersion, requested === previous ? previous : version);
   }
-  for (const unsupported of ['2026-07-28', 'incorrect', '']) {
-    assert.equal((await post(rpc('tools/list'), { headers: { 'MCP-Protocol-Version': unsupported } })).status, 400);
+  for (const unsupported of ['incorrect', '']) {
+    const response = await post(rpc('tools/list'), { headers: { 'MCP-Protocol-Version': unsupported } });
+    assert.equal(response.status, 400);
+    assert.deepEqual((await response.json()).error.data, { supported: [modern, version, previous], requested: unsupported });
   }
   const unknown = await post(rpc('resources/list'));
   assert.equal(unknown.status, 200);
   assert.equal((await unknown.json()).error.code, -32601);
   assert.equal(assetRequests.length, 0);
+});
+
+test('the browser bridge can discover and search without a legacy handshake', async () => {
+  const { post, assetRequests } = client();
+  const send = (method, params, headers) => post(rpc(method, {
+    ...params,
+    _meta: {
+      'io.modelcontextprotocol/protocolVersion': modern,
+      'io.modelcontextprotocol/clientCapabilities': {},
+    },
+  }), { headers: { 'MCP-Protocol-Version': modern, 'Mcp-Method': method, ...headers } });
+  const discovered = await send('server/discover');
+  assert.equal(discovered.status, 200);
+  const { result } = await discovered.json();
+  assert.equal(result.resultType, 'complete');
+  assert.deepEqual(result.supportedVersions, [modern, version, previous]);
+  assert.equal(result._meta['io.modelcontextprotocol/serverInfo'].title, 'Kannmu Public Catalog');
+  assert.equal(result.cacheScope, 'public');
+  assert.ok(result.ttlMs > 0);
+  const listed = await send('tools/list');
+  assert.equal(listed.status, 200);
+  assert.equal((await listed.json()).result.tools[0].name, capability);
+  const args = { name: capability, arguments: { query: 'Journeys', language: 'zh-CN', limit: 1 } };
+  for (const headers of [{}, { 'Mcp-Name': 'other' }, { 'Mcp-Name': capability, 'Mcp-Method': 'tools/list' }]) {
+    const invalid = await send('tools/call', args, headers);
+    assert.equal(invalid.status, 400);
+    assert.equal((await invalid.json()).error.code, -32020);
+  }
+  assert.equal(assetRequests.length, 0);
+  const response = await send('tools/call', args, { 'Mcp-Name': capability });
+  assert.equal(response.status, 200);
+  const { result: found } = await response.json();
+  assert.equal(found.resultType, 'complete');
+  assert.equal(found.structuredContent.tools[0].id, 'fixture-planner');
+  assert.equal(assetRequests.length, 1);
+  const unknown = await send('resources/list');
+  assert.equal(unknown.status, 404);
+  assert.equal((await unknown.json()).error.code, -32601);
 });
 
 test('rejects oversized, malformed and non-single requests without reading the catalog', async () => {
@@ -228,7 +312,7 @@ test('the legacy scanner and SEP-2127 discovery cards describe the live endpoint
   }
   assert.equal(discovery.description, result.serverInfo.description);
   assert.deepEqual(discovery.remotes, [{
-    type: 'streamable-http', url: legacy.transport.endpoint, supportedProtocolVersions: [result.protocolVersion, previous],
+    type: 'streamable-http', url: legacy.transport.endpoint, supportedProtocolVersions: [modern, result.protocolVersion, previous],
   }]);
   assert.equal(legacy.protocolVersion, result.protocolVersion);
   assert.deepEqual(catalog.entries, [{

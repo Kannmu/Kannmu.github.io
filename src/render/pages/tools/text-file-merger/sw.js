@@ -7,7 +7,8 @@ export default function renderPagesToolsTextFileMergerSwJs({ site } = {}) {
     './manifest.webmanifest', './icon-192.png', './icon-512.png',
     '../shared/document-text.mjs', '../shared/document-word-output.mjs',
   ];
-  return `const BASE = new URL('./', self.location.href);
+  return `importScripts('/js/offline-document.js');
+const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = \`kannmu-text-file-merger:\${BASE.pathname}:\`;
 const PAGES = ['./', './zh/'].map((path) => new URL(path, BASE).href);
 const ASSETS = ${JSON.stringify(assets)}.map((path) => new URL(path, BASE).href);
@@ -30,9 +31,12 @@ function prepare() {
     if (await ready()) return;
     const cache = await caches.open(CACHE);
     // addAll is atomic. Only public, fixed shell URLs are written; never runtime requests.
-    await cache.addAll(SHELL.map((url) => new Request(url, {
-      cache: 'reload', mode: 'same-origin', credentials: 'omit', redirect: 'error',
-    })));
+    await cache.addAll([
+      ...PAGES.map((url) => new Request(offlineDocument.request(url), { redirect: 'error' })),
+      ...ASSETS.map((url) => new Request(url, {
+        cache: 'reload', mode: 'same-origin', credentials: 'omit', redirect: 'error',
+      })),
+    ]);
   })().finally(() => { preparing = undefined; });
   return preparing;
 }
@@ -67,7 +71,9 @@ self.addEventListener('message', (event) => {
 async function fromShell(key, request) {
   try {
     if (await caches.has(CACHE)) {
-      const stored = await (await caches.open(CACHE)).match(key);
+      const cache = await caches.open(CACHE);
+      const stored = request.mode === 'navigate'
+        ? await offlineDocument.match(cache, key, { online: self.navigator.onLine }) : await cache.match(key);
       if (stored) return stored;
     }
   } catch { /* An unavailable cache should not stop normal online use. */ }

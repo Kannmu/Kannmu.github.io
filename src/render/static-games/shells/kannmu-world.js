@@ -24,7 +24,7 @@ export default function renderStaticToolsShellsKannmuWorldHtml({ app_en, app_zh,
   })}
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#071016">
-  <script type="module" crossorigin src="${String(app_en ?? '') + 'assets/index-CgaPwMs9.js'}"></script>
+  <script type="module" crossorigin src="${String(app_en ?? '') + 'assets/index-CHh9hHzf.js'}"></script>
   <link rel="stylesheet" crossorigin href="${String(app_en ?? '') + 'assets/index-D6D7kqhu.css'}">
   <link rel="stylesheet" href="${String(app_en ?? '') + 'shell.css'}?v=${site.asset_versions?.kannmu_world_shell_css ?? ''}">
 </head>

@@ -80,7 +80,19 @@ https://kannmu-github-io.pages.dev/*
 /sw.js
   Cache-Control: no-cache
 
+/js/offline-document.js
+  Cache-Control: no-cache
+
 /tools/spatial-soundfield/sw.js
+  Cache-Control: no-cache
+
+/games/kannmu-dial/sw.js
+  Cache-Control: no-cache
+
+/games/tactile-field/tf-worker.js
+  Cache-Control: no-cache
+
+/games/kannmu-world/sw.js
   Cache-Control: no-cache
 
 # Revalidate native offline workers and their unbundled application modules.

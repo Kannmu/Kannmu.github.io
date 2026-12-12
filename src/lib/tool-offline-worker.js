@@ -14,7 +14,7 @@ export function toolOfflineShellAssets(site) {
       .map(key => versioned(`/js/${key}.js`, `${key.replace('-', '_')}_js`)),
     ...['locale-control', 'site-chrome', 'site-palette', 'readability']
       .map(key => versioned(`/css/${key}.css`, `${key.replace('-', '_')}${key === 'site-palette' ? '' : '_css'}`)),
-    '/favicon.ico', '/img/favicon_K.ico',
+    '/favicon.ico',
   ];
 }
 
@@ -25,7 +25,8 @@ export function renderToolOfflineWorker(site, assets) {
     `/tools/shared/boot.js?v=${site.asset_versions.tool_boot_js}`,
     './manifest.webmanifest', './manifest.zh.webmanifest',
   ];
-  return `const root = new URL('./', self.location.href);
+  return `importScripts('/js/offline-document.js');
+const root = new URL('./', self.location.href);
 const prefix = \`kannmu-offline:\${root.pathname}:\`;
 const name = \`\${prefix}${site.time.getTime()}\`;
 const pages = new Set(['./', './zh/'].map(path => new URL(path, root).href));
@@ -33,7 +34,10 @@ const resources = new Set(${JSON.stringify([...new Set([...shell, ...assets])])}
 self.addEventListener('install', event => event.waitUntil((async () => {
   try {
     const cache = await caches.open(name);
-    await cache.addAll([...pages, ...resources].map(url => new Request(url, { cache: 'reload', mode: 'same-origin', credentials: 'omit' })));
+    await cache.addAll([
+      ...[...pages].map(offlineDocument.request),
+      ...[...resources].map(url => new Request(url, { cache: 'reload', mode: 'same-origin', credentials: 'omit' })),
+    ]);
   } catch (error) {
     await caches.delete(name);
     throw error;
@@ -48,9 +52,12 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET' || request.headers.has('range') || request.headers.has('authorization')) return;
   const url = new URL(request.url); url.hash = '';
-  const key = request.mode === 'navigate' ? url.origin + url.pathname.replace(/\\/index\\.html$/, '/') : url.href;
-  if (!(request.mode === 'navigate' ? pages : resources).has(key)) return;
-  event.respondWith(caches.open(name).then(cache => cache.match(key)).catch(() => null).then(hit => hit || fetch(request)));
+  const navigate = request.mode === 'navigate';
+  const key = navigate ? url.origin + url.pathname.replace(/\\/index\\.html$/, '/') : url.href;
+  if (!(navigate ? pages : resources).has(key)) return;
+  event.respondWith(caches.open(name).then(cache => navigate
+    ? offlineDocument.match(cache, key, { online: self.navigator.onLine }) : cache.match(key))
+    .catch(() => null).then(hit => hit || fetch(request)));
 });
 `;
 }

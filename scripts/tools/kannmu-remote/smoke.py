@@ -40,7 +40,7 @@ SHELL_SCRIPTS = {"/js/site-chrome.js", "/js/site-locale.js", "/js/site-webmcp.js
 SHELL_STYLES = {"/tools/shared/tool.css", "/tools/shared/tool-guide.css", "/css/site-chrome.css",
                 "/css/locale-control.css", "/css/readability.css", "/css/site-palette.css"}
 SHELL_BUTTONS = {"navBurger", "themeToggle", "searchOpen"}
-SHELL_IMAGES = {"/favicon.ico", "/img/favicon_K.ico", "/tools/shared/icons.svg"}
+SHELL_IMAGES = {"/favicon.ico", "/tools/shared/icons.svg"}
 ADS_ORIGIN = "https://pagead2.googlesyndication.com"
 ADS_SCRIPT = "/pagead/js/adsbygoogle.js"
 FORBIDDEN_TAGS = {"form", "input", "select", "textarea", "video", "audio", "iframe", "object", "embed"}

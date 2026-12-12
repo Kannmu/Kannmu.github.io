@@ -137,7 +137,7 @@ def check_dashboard(page, path, hits, screenshots):
     requests = []
     # Edge may independently recheck the favicon when history changes the pathname.
     page.on('request', lambda request: requests.append(request.url)
-            if request.is_navigation_request() and urlsplit(request.url).path != '/img/favicon_K.ico' else None)
+            if request.is_navigation_request() and urlsplit(request.url).path != '/favicon.ico' else None)
     menu = d('details[data-kt-languages]')
     menu.locator('summary').click()
     menu.locator('[data-tool-locale="ar"]').click()

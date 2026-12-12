@@ -869,6 +869,16 @@
     ]
   },
   {
+    "id": "offline-document",
+    "kind": "browser",
+    "summary": "缓存源站离线文档，并以 HTML 响应重开页面。",
+    "keywords": ["离线", "缓存", "offline", "service worker", "Cache Storage"],
+    "source": ["public/js/offline-document.js"],
+    "usage": "在经典 Service Worker 中用 importScripts 加载。用 offlineDocument.request(url) 获取固定的公开页面，用 offlineDocument.match(cache, url) 恢复为 HTML，并省略标有 data-online-only 的脚本。优先使用缓存页面的应用用 { online: self.navigator.onLine } 保留联网时的脚本。",
+    "examples": ["public/sw.js", "src/lib/tool-offline-worker.js"],
+    "tests": ["scripts/site/shell/site-sw.test.mjs", "scripts/site/discovery/markdown-negotiation.test.mjs"]
+  },
+  {
     "id": "panel-key",
     "kind": "component",
     "summary": "原生 details 的图标摘要按键。",

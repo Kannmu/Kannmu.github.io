@@ -48,5 +48,6 @@ const renderer = page.game_js ? versioned(page.game_js, versions[page.game_js_ve
     {page.game_native && <><header class="kt-title"><h1>{page.title}</h1></header><section id="game-app" data-game-id={id} data-game-entry={entry} data-game-icons={versioned(site.game_icon_path ?? '/games/shared/game-icons.svg',versions.game_icons)} aria-label={zh ? '游戏工作区' : 'Game workspace'}></section><p class="kt-status" id="game-status" role="status"></p></>}
     {!page.game_native && <Fragment set:html={bodyMarkup(page,site)} />}
   </main>
-  {(renderer || page.game_native) && <script is:inline type="module" src={renderer ?? versioned(page.game_js,versions[page.game_js_version]) ?? '/games/shared/game-app-boot.mjs'}></script>}
+  {page.game_offline && <script is:inline data-cfasync="false" src={versioned('/js/sw-registration.js',versions.sw_registration_js)} data-worker-url={`${base}sw.js`} defer></script>}
+  {(renderer || page.game_native) && <script is:inline data-cfasync="false" crossorigin="anonymous" type="module" src={renderer ?? versioned(page.game_js,versions[page.game_js_version]) ?? '/games/shared/game-app-boot.mjs'}></script>}
 </body></html>

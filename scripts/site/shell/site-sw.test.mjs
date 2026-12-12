@@ -6,6 +6,8 @@ import { runInNewContext } from 'node:vm';
 const origin = 'https://kannmu.com';
 const worker = readFileSync(new URL('../../../public/sw.js', import.meta.url), 'utf8');
 const registration = readFileSync(new URL('../../../public/js/sw-registration.js', import.meta.url), 'utf8');
+const documents = readFileSync(new URL('../../../public/js/offline-document.js', import.meta.url), 'utf8');
+const offlineType = 'application/vnd.kannmu.offline-html';
 const urlOf = (request) => typeof request === 'string' ? request : request.url;
 
 function request(path, extra = {}) {
@@ -28,7 +30,14 @@ function setup() {
       if (!stores.has(name)) stores.set(name, new Map());
       const store = stores.get(name);
       return {
-        add: async (r) => { installed.push(r.url); store.set(r.url, response(r.url, r.url.includes('/zh/') ? '离线页面' : 'Offline page', { redirected: true })); },
+        addAll: async (requests) => {
+          for (const r of requests) {
+            installed.push(r);
+            store.set(r.url, response(r.url, r.url.includes('/zh/') ? '离线页面' : 'Offline page', {
+              redirected: true, headers: { 'Content-Type': offlineType, 'Speculation-Rules': '"/cdn-cgi/speculation"' },
+            }));
+          }
+        },
         put: async (r, value) => { store.delete(r.url); store.set(r.url, value); },
         keys: async () => [...store.keys()],
         delete: async (key) => store.delete(urlOf(key)),
@@ -38,7 +47,12 @@ function setup() {
   };
   const self = { location: new URL(origin), addEventListener: (name, fn) => handlers.set(name, fn),
     skipWaiting: () => lifecycle.push('skipWaiting'), clients: { claim: () => lifecycle.push('claim') } };
-  runInNewContext(worker, { self, URL, Request, Response, caches, fetch });
+  const vm = { self, URL, Request, Response, Headers, caches, fetch };
+  vm.importScripts = (url) => {
+    assert.equal(url, '/js/offline-document.js');
+    runInNewContext(documents, vm);
+  };
+  runInNewContext(worker, vm);
   async function dispatch(name, r) {
     const tasks = [];
     let result;
@@ -54,7 +68,11 @@ test('only the EN and ZH offline pages are installed; activation retires legacy 
   env.stores.set('an-independent-tool', new Map());
   await env.dispatch('install');
   await env.dispatch('activate');
-  assert.deepEqual(env.installed, [origin + '/offline.html', origin + '/zh/offline.html']);
+  assert.deepEqual(env.installed.map(({ url }) => url), [origin + '/offline.html', origin + '/zh/offline.html']);
+  for (const request of env.installed) {
+    assert.equal(request.headers.get('Accept'), offlineType);
+    assert.equal(request.credentials, 'omit');
+  }
   assert.deepEqual(env.lifecycle, ['skipWaiting', 'claim']);
   assert.ok(env.deleted.includes('main-precache-then-runtime-v3'));
   assert.ok(env.stores.has('an-independent-tool'));
@@ -77,6 +95,7 @@ test('assets, external requests and API traffic pass through untouched', async (
   for (const r of [request('/css/site.css', { mode: 'cors' }), request('/api/v1/models'),
     request('/gpt-image-api'), request('/tools/catalog.json', { mode: 'same-origin' }),
     request('https://example.com/'), request('/tools/', { method: 'POST' }),
+    request('/games/', { headers: new Headers({ 'Sec-Purpose': 'prefetch;prerender' }) }),
     request('/tools/', { headers: new Headers({ Authorization: 'example' }) })]) {
     assert.equal(await env.dispatch('fetch', r), undefined);
   }
@@ -102,28 +121,54 @@ test('offline reading is bounded, and errors, redirects and private responses ar
   const fallback = await env.dispatch('fetch', request('/never-visited/'));
   assert.equal(fallback.status, 503);
   assert.equal(fallback.redirected, false);
+  assert.equal(fallback.headers.get('Content-Type'), 'text/html; charset=utf-8');
+  assert.equal(fallback.headers.get('Speculation-Rules'), null);
   assert.equal(await fallback.text(), 'Offline page');
-  for (const path of ['/zh/never-visited/', '/tools/ai-prices/zh/', '/tools/calcflow/?lang=zh-CN']) {
+  for (const path of ['/zh/never-visited/', '/tools/ai-prices/zh/', '/games/unknown/zh/', '/gyms/unknown/zh/', '/tools/calcflow/?lang=zh-CN']) {
     const zh = await env.dispatch('fetch', request(path));
     assert.equal(zh.status, 503);
     assert.equal(await zh.text(), '离线页面');
   }
 });
 
-test('registration waits for page load and idle time and checks updates directly', async () => {
-  let load, idle, update;
-  runInNewContext(registration, {
-    document: { readyState: 'interactive' },
-    window: {
-      addEventListener(name, run, options) { assert.equal(name, 'load'); assert.ok(options.once); load = run; },
-      requestIdleCallback(run) { idle = run; }
-    },
-    navigator: { serviceWorker: { register(...args) { update = args; return Promise.resolve(); } } }
-  });
-  assert.equal(update, undefined);
-  load();
-  assert.equal(update, undefined);
-  await idle();
-  assert.equal(update[0], '/sw.js');
-  assert.equal(update[1].updateViaCache, 'none');
+test('offline documents suppress only the marked scripts while disconnected', async () => {
+  const vm = { Request, Response, Headers };
+  runInNewContext(documents + '\nthis.offlineDocument = offlineDocument;', vm);
+  const url = origin + '/app/';
+  const html = '<script data-online-only async src="https://example.com/ads.js"></script>' +
+    '<script type="module" src="/app.js"></script><p>中文</p>';
+  for (const type of [offlineType, 'text/html']) {
+    const cache = { match: async () => response(url, html, {
+      headers: { 'Content-Type': type, 'Content-Digest': 'sha-256=:abc:' },
+    }) };
+    const disconnected = await vm.offlineDocument.match(cache, url);
+    assert.equal(disconnected.headers.get('Content-Type'), 'text/html; charset=utf-8');
+    assert.equal(disconnected.headers.get('Content-Digest'), null);
+    assert.equal(await disconnected.text(), '<script type="module" src="/app.js"></script><p>中文</p>');
+    assert.equal(await (await vm.offlineDocument.match(cache, url, { online: true })).text(), html);
+  }
+});
+
+test('registration waits for load and idle time, revalidates the selected worker and skips offline requests', async () => {
+  for (const [workerUrl, online] of [[undefined, true], ['/games/kannmu-dial/sw.js', true], ['/games/kannmu-dial/sw.js', false]]) {
+    let load, idle, update;
+    runInNewContext(registration, {
+      document: { readyState: 'interactive', currentScript: { dataset: { workerUrl } } },
+      window: {
+        addEventListener(name, run, options) { assert.equal(name, 'load'); assert.ok(options.once); load = run; },
+        requestIdleCallback(run) { idle = run; }
+      },
+      navigator: { onLine: online, serviceWorker: { register(...args) { update = args; return Promise.resolve(); } } }
+    });
+    assert.equal(update, undefined);
+    load();
+    assert.equal(update, undefined);
+    await idle();
+    if (online) {
+      assert.equal(update[0], workerUrl ?? '/sw.js');
+      assert.equal(update[1].updateViaCache, 'none');
+    } else {
+      assert.equal(update, undefined);
+    }
+  }
 });
