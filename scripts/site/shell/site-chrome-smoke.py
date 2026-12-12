@@ -491,6 +491,60 @@ def search_timeout(base, browser):
         context.close()
 
 
+def workbench_and_intent(base, browser):
+    with browser.new_context(service_workers='block', reduced_motion='reduce') as context:
+        context.add_init_script("""
+          sessionStorage.setItem('kannmu:detected-language', 'en');
+          Object.defineProperty(navigator, 'connection', {value: {effectiveType: '4g', saveData: false}});
+        """)
+        page = context.new_page()
+        for width, height, route in [(320, 568, '/'), (667, 320, '/zh/'), (1366, 768, '/')]:
+            page.set_viewport_size({'width': width, 'height': height})
+            page.goto(base + route)
+            expect(page.locator('.station .mechanism')).to_have_count(6)
+            assert page.evaluate("""() => {
+              const dock = document.querySelector('#siteHeader').getBoundingClientRect();
+              return [...document.querySelectorAll('.station')].every(item => {
+                const box = item.getBoundingClientRect();
+                return box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom < dock.top;
+              });
+            }""")
+        links = page.locator('.station')
+        prefetch = page.locator('link[rel=prefetch]')
+        links.first.evaluate("""a => {
+          a.dispatchEvent(new PointerEvent('pointerover', {bubbles:true, pointerType:'mouse'}));
+          a.dispatchEvent(new PointerEvent('pointerout', {bubbles:true, pointerType:'mouse'}));
+        }""")
+        page.wait_for_timeout(180)
+        expect(prefetch).to_have_count(0)
+        page.evaluate('navigator.connection.saveData = true')
+        links.first.hover()
+        page.wait_for_timeout(180)
+        expect(prefetch).to_have_count(0)
+        page.evaluate('navigator.connection.saveData = false')
+        for i in range(1, 4):
+            links.nth(i).hover()
+            expect(prefetch).to_have_count(i)
+            expect(links.nth(i).locator('.mechanism')).to_have_css('transform', 'none')
+        links.nth(4).hover()
+        page.wait_for_timeout(180)
+        expect(prefetch).to_have_count(3)
+        page.keyboard.press('/')
+        field = page.locator('#search-input')
+        expect(field).to_be_focused()
+        start = field.bounding_box()['y']
+        field.fill('AI')
+        hits = page.locator('#search-results a')
+        expect(hits.nth(1)).to_be_visible()
+        assert abs(field.bounding_box()['y'] - start) < 1
+        for key, target in [('ArrowDown', hits.first), ('ArrowDown', hits.nth(1)),
+                            ('ArrowUp', hits.first), ('ArrowUp', field)]:
+            page.keyboard.press(key)
+            expect(target).to_be_focused()
+        page.keyboard.press('Escape')
+        expect(page.locator('#searchPage')).to_be_hidden()
+
+
 def search_input_updates(base, browser):
     context = browser.new_context(service_workers='block')
     context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
@@ -1273,7 +1327,8 @@ def main():
             expanded_search_and_feeds(args.url.rstrip('/'), browser)
             game_search_language(args.url.rstrip('/'), browser)
             search_timeout(args.url.rstrip('/'), browser)
-            search_input_updates(args.url.rstrip('/'), browser)
+            workbench_and_intent(base, browser)
+            search_input_updates(base, browser)
             portfolio_dialog(args.url.rstrip('/'), browser)
             about_profile_links(args.url.rstrip('/'), browser)
             theme_preferences(args.url.rstrip('/'), browser)

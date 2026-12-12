@@ -1,5 +1,3 @@
-import { bindDialogDismiss } from '../tools/shared/dialog-events.mjs';
-
 const dialog = document.getElementById('searchPage');
 if (dialog && typeof dialog.showModal === 'function') setupSearch(dialog);
 
@@ -56,6 +54,7 @@ function setupSearch(dialog) {
         .finally(() => { request = undefined; updateResults(); });
     }
     if (query === renderedQuery && state === renderedState) return;
+    results.scrollTop = 0;
     renderedQuery = query;
     renderedState = state;
     const matches = state === 'ready' ? lookup(query) : [];
@@ -121,7 +120,9 @@ function setupSearch(dialog) {
   }
 
   if (dialog.closedBy !== 'any') {
-    bindDialogDismiss(dialog, () => { if (!composing) dialog.close(); });
+    import('../tools/shared/dialog-events.mjs').then(({ bindDialogDismiss }) => {
+      bindDialogDismiss(dialog, () => { if (!composing) dialog.close(); });
+    }).catch(() => {}); // Native close button and Escape remain available offline.
   }
   dialog.addEventListener('site-search:open', () => updateResults({ retrying: true }));
   if (dialog.open) updateResults();
@@ -133,7 +134,22 @@ function setupSearch(dialog) {
   retry.addEventListener('click', () => { input.focus(); updateResults({ retrying: true }); });
   dialog.addEventListener('cancel', (event) => { if (composing) event.preventDefault(); });
   dialog.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || event.isComposing || composing) return;
+    if (event.isComposing || composing || event.defaultPrevented) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+      const down = event.key === 'ArrowDown';
+      let next;
+      if (event.target === input && down) {
+        if (updateFrame !== null) updateResults();
+        next = results.querySelector('a');
+      } else if (results.contains(event.target)) {
+        const row = event.target.closest('li');
+        next = down ? row?.nextElementSibling?.firstElementChild : row?.previousElementSibling?.firstElementChild ?? input;
+      }
+      if (next) { event.preventDefault(); next.focus(); }
+      return;
+    }
+    if (event.key !== 'Escape') return;
     // A native search field may consume Escape to clear its value first.
     event.preventDefault();
     dialog.close();

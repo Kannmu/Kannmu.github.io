@@ -53,7 +53,7 @@
       "src/render/search.js",
       "src/lib/site-search-runtime.js"
     ],
-    "usage": "先 buildArticleSearch(entries)，再 findArticles(index, query, lang)；目录的词前缀匹配用 directory-search，不混用。",
+    "usage": "先 buildArticleSearch(entries)，再 findArticles(index, query, lang)；目录的词前缀匹配用 directory-search。站内搜索支持方向键从输入框进入结果及返回，保留原生链接和输入法行为。",
     "examples": [
       "public/js/site-search.js"
     ],
@@ -659,6 +659,16 @@
     ]
   },
   {
+    "id": "intent-prefetch",
+    "kind": "browser",
+    "summary": "根据指针停留和键盘聚焦意图，按预算低优先级预取同源页面。",
+    "keywords": ["预取", "导航", "prefetch", "hover", "saveData", "CDN"],
+    "source": ["public/js/site-prefetch.js"],
+    "usage": "共用外壳自动接入。按文档最多三个无查询串、斜线结尾的站内 URL。离开、点击或页面隐藏时取消等待。慢网和省流量模式下不发起。",
+    "examples": ["src/render/site-chrome-assets.js"],
+    "tests": ["scripts/site/shell/site-chrome-smoke.py"]
+  },
+  {
     "id": "journal-identity",
     "kind": "algorithm",
     "summary": "对 DOAJ 期刊的主刊名、别名和电子／纸本 ISSN 进行统一检索。",
@@ -1092,6 +1102,7 @@
       "src/render/site-footer.js",
       "src/render/site-chrome-assets.js",
       "public/css/site-chrome.css",
+      "public/css/site.css",
       "public/js/site-chrome.js",
       "src/lib/site-controls-runtime.js",
       "src/lib/site-nav-runtime.js",

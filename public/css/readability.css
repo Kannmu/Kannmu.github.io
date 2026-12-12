@@ -24,7 +24,6 @@ body, body.sp-body { font-size: 1.125rem; letter-spacing: 0; -webkit-font-smooth
 .toolbox .toolbox-heading h1 svg { width: .85em; height: .85em; color: var(--tool-accent); }
 .toolbox .toolbox-note { display: inline-flex; gap: .35em; align-items: center; min-height: 36px; }
 .toolbox .toolbox-note svg { width: 1em; height: 1em; }
-.toolbox .toolbox-card h3 { font-size: 1.1875rem; }
 .toolbox .toolbox-results, .toolbox .toolbox-card-kicker, .toolbox .toolbox-card-foot, .toolbox .toolbox-datasets { font-size: .9375rem; }
 .toolbox .toolbox-filter, .toolbox .toolbox-empty button { min-height: 44px; font: 600 .9375rem/1.25 var(--ui-sans); }
 .toolbox .toolbox-summary dt, .toolbox .toolbox-filter span { font-size: .875rem; }

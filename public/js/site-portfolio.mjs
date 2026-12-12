@@ -201,6 +201,7 @@ if (page && feature && grid && gallery && dialog?.showModal) {
     strip.replaceChildren(...sequence.map((link, index) => {
       const button = document.createElement('button');
       button.type = 'button';
+      button.tabIndex = -1;
       button.dataset.pfStripIndex = String(index);
       button.dataset.thumbUrl = new URL(link.dataset.thumbPath, mediaBase).href;
       button.setAttribute('aria-label', `${labels.photo} ${Number(link.dataset.pfIndex) + 1}, ${link.dataset.pfId}`);
@@ -253,33 +254,36 @@ if (page && feature && grid && gallery && dialog?.showModal) {
     });
   }
 
-  function showPhoto(position) {
+  let preloadTimer;
+  function showPhoto(position, direction = 1) {
+    const previousKey = strip.children[sequenceIndex];
+    previousKey?.removeAttribute('aria-current');
+    if (previousKey) previousKey.tabIndex = -1;
     sequenceIndex = (position + sequence.length) % sequence.length;
     const link = sequence[sequenceIndex];
     const absoluteIndex = Number(link.dataset.pfIndex) + 1;
     image.width = Number(link.dataset.fullWidth);
     image.height = Number(link.dataset.fullHeight);
     image.alt = link.querySelector('img').alt;
-    loadPhoto(link);
+    loadPhoto(link, { direction });
     caption.textContent = yearSelect.value === 'all' ? `${absoluteIndex} / ${links.length}` : `${sequenceIndex + 1} / ${sequence.length}`;
     idLabel.textContent = link.dataset.pfId;
     idLabel.title = link.dataset.pfId;
     previous.disabled = next.disabled = sequence.length < 2;
-    for (const [index, item] of [...strip.children].entries()) {
-      if (index === sequenceIndex) {
-        item.setAttribute('aria-current', 'true');
-        item.tabIndex = 0;
-      } else {
-        item.removeAttribute('aria-current');
-        item.tabIndex = -1;
-      }
-    }
-    strip.children[sequenceIndex]?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    const currentKey = strip.children[sequenceIndex];
+    currentKey.setAttribute('aria-current', 'true');
+    currentKey.tabIndex = 0;
+    currentKey.scrollIntoView({ block: 'nearest', inline: 'center' });
     syncFilmstripThumbs();
     copyFeedback?.reset();
   }
 
-  async function loadPhoto(link, { retrying = false } = {}) {
+  async function loadPhoto(link, { retrying = false, direction = 1 } = {}) {
+    clearTimeout(preloadTimer);
+    for (const [url, preload] of photoPreloads) {
+      if (url !== link.href) preload.removeAttribute('src');
+      photoPreloads.delete(url);
+    }
     cancelPhotoLoad?.();
     const request = ++photoRequest;
     const message = (state, label) => {
@@ -313,7 +317,11 @@ if (page && feature && grid && gallery && dialog?.showModal) {
       await decode(link.href);
       if (request !== photoRequest) return;
       message('ready', '');
-      preloadAdjacentPhotos();
+      warmedPhotoUrls.add(link.href);
+      // Rapid scrubbing should never compete with speculative full-resolution downloads.
+      preloadTimer = setTimeout(() => {
+        if (!document.hidden && dialog.open && request === photoRequest) preloadAdjacentPhoto(direction);
+      }, 350);
     } catch {
       if (request !== photoRequest) return;
       const thumb = new URL(link.dataset.thumbPath, mediaBase).href;
@@ -331,42 +339,25 @@ if (page && feature && grid && gallery && dialog?.showModal) {
     }
   }
 
-  function preloadAdjacentPhotos() {
-    if (sequence.length < 2 || navigator.connection?.saveData) return;
-    const adjacentUrls = new Set([-1, 1].map(offset => {
-      const index = (sequenceIndex + offset + sequence.length) % sequence.length;
-      return sequence[index].href;
-    }));
-    for (const [url, preload] of photoPreloads) {
-      if (adjacentUrls.has(url)) continue;
-      preload.removeAttribute('src');
+  function preloadAdjacentPhoto(direction) {
+    const network = navigator.connection;
+    if (sequence.length < 2 || network?.saveData || /(?:2|3)g$/.test(network?.effectiveType) || navigator.onLine === false) return;
+    const url = sequence[(sequenceIndex + direction + sequence.length) % sequence.length].href;
+    if (url === image.currentSrc || warmedPhotoUrls.has(url) || photoPreloads.has(url)) return;
+    const preload = new Image();
+    preload.decoding = 'async';
+    preload.fetchPriority = 'low';
+    photoPreloads.set(url, preload);
+    preload.onload = preload.onerror = event => {
+      if (photoPreloads.get(url) !== preload) return;
       photoPreloads.delete(url);
-    }
-    for (const url of warmedPhotoUrls) {
-      if (!adjacentUrls.has(url)) warmedPhotoUrls.delete(url);
-    }
-    for (const offset of [-1, 1]) {
-      const index = (sequenceIndex + offset + sequence.length) % sequence.length;
-      const url = sequence[index].href;
-      if (warmedPhotoUrls.has(url) || photoPreloads.has(url) || url === image.currentSrc) continue;
-      const preload = new Image();
-      preload.decoding = 'async';
-      preload.fetchPriority = 'low';
-      photoPreloads.set(url, preload);
-      preload.addEventListener('load', () => {
-        if (photoPreloads.get(url) !== preload) return;
-        photoPreloads.delete(url);
-        if (adjacentUrls.has(url)) warmedPhotoUrls.add(url);
-      }, { once: true });
-      preload.addEventListener('error', () => {
-        if (photoPreloads.get(url) === preload) photoPreloads.delete(url);
-      }, { once: true });
-      preload.src = url;
-    }
+      if (event.type === 'load') warmedPhotoUrls.add(url);
+    };
+    preload.src = url;
   }
 
   function movePhoto(direction) {
-    if (sequence.length > 1) showPhoto(sequenceIndex + direction);
+    if (sequence.length > 1) showPhoto(sequenceIndex + direction, direction);
   }
 
   image.loading = 'eager';
@@ -408,6 +399,7 @@ if (page && feature && grid && gallery && dialog?.showModal) {
   });
   dialog.addEventListener('close', () => {
     document.body.classList.remove('no-scroll');
+    clearTimeout(preloadTimer);
     photoRequest++;
     cancelPhotoLoad?.();
     image.removeAttribute('src');

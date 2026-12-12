@@ -254,8 +254,6 @@ html {
 }
 .toolbox :is(.toolbox-group-icon, .toolbox-mark) { background: var(--tool-tint); }
 .toolbox :is(.toolbox-group-icon, .toolbox-mark) svg { color: var(--tool-accent); }
-.toolbox :is(.toolbox-group[data-group='visual'], .toolbox-group[data-group='generative'], .toolbox-group[data-group='developer'], .toolbox-group[data-group='life']) .toolbox-group-icon { background: var(--tool-tint); }
-.toolbox :is(.toolbox-group[data-group='visual'], .toolbox-group[data-group='generative'], .toolbox-group[data-group='developer'], .toolbox-group[data-group='life']) .toolbox-group-icon svg { color: var(--tool-accent); }
 
 /* Pages that provide their own shell still use shared neutral surfaces. */
 .kt-ai-model-scout, .kt-ai-oss, .kt-camera-prices {

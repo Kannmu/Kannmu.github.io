@@ -60,7 +60,6 @@ function enhanceDirectory(toolbox, toc) {
   let composing = false;
   let inputFrame = 0;
   let outlineFrame = 0;
-  let announceTimer = 0;
   let visitedURL = new URL(location.href);
   let anchor = null;
   let visibleGroups = groups;
@@ -121,6 +120,8 @@ function enhanceDirectory(toolbox, toc) {
     for (const [id, entry] of favoriteEntries) {
       const { button, title } = entry;
       const saved = favoriteStore.has(section, id);
+      if (entry.saved === saved) continue;
+      entry.saved = saved;
       button.setAttribute('aria-pressed', String(saved));
       button.classList.toggle('is-favorite', saved);
       button.title = saved ? button.dataset.labelRemove : button.dataset.labelAdd;
@@ -155,9 +156,11 @@ function enhanceDirectory(toolbox, toc) {
     if (favoritePanel.open && !favoritePanel.contains(event.target)) favoritePanel.open = false;
     if (sidebar.open && !sidebar.contains(event.target)) sidebar.open = false;
   });
-  sidebar.addEventListener('focusout', ({ relatedTarget }) => {
-    if (sidebar.open && relatedTarget && !sidebar.contains(relatedTarget)) sidebar.open = false;
-  });
+  for (const panel of [sidebar, favoritePanel]) {
+    panel.addEventListener('focusout', ({ relatedTarget }) => {
+      if (panel.open && relatedTarget && !panel.contains(relatedTarget)) panel.open = false;
+    });
+  }
   favoriteStore.subscribe(syncFavorites);
   for (const entry of favoriteEntries.values()) entry.button.disabled = false;
   const restoreFocus = (previous) => {
@@ -209,41 +212,36 @@ function enhanceDirectory(toolbox, toc) {
       delete group.beforeSearch;
     }
     let groupCount = 0;
-    let visible = false;
     for (const shelf of group.shelves) {
       let count = 0;
-      let showing = 0;
       for (const entry of shelf.cards) {
         let matches = true;
         if (query) {
           entry.words ??= directoryTerms(`${group.element.dataset.categoryTerms} ${shelf.element.dataset.categoryTerms} ${entry.element.dataset.terms}`);
           matches = matchesDirectoryTerms(entry.words, terms);
         }
-        if (tag) matches &&= entry.element.dataset.tags?.split('|').includes(tag);
-        const show = matches;
-        hidden(entry.element, !show);
+        if (tag) matches &&= (entry.tags ??= entry.element.dataset.tags?.split('|') ?? []).includes(tag);
+        hidden(entry.element, !matches);
         if (matches) count++;
-        if (show) showing++;
       }
-      hidden(shelf.element, showing === 0);
+      hidden(shelf.element, count === 0);
       hidden(shelf.item, count === 0);
-      if (shelf.showing !== showing) {
-        if (showing === shelf.cards.length) shelf.element.style.removeProperty('--shelf-visible');
-        else shelf.element.style.setProperty('--shelf-visible', showing);
-        shelf.showing = showing;
+      if (shelf.showing !== count) {
+        if (count === shelf.cards.length) shelf.element.style.removeProperty('--shelf-visible');
+        else shelf.element.style.setProperty('--shelf-visible', count);
+        shelf.showing = count;
       }
       text(shelf.tocCount, count);
       groupCount += count;
-      visible ||= showing > 0;
     }
-    hidden(group.element, !visible);
-    hidden(group.item, !visible);
+    hidden(group.element, !groupCount);
+    hidden(group.item, !groupCount);
     text(group.count, groupCount);
     text(group.tocCount, groupCount);
     return groupCount;
   }
 
-  function render(nextQuery, announce = true) {
+  function render(nextQuery) {
     clear.disabled = !input.value;
     const nextTag = topic?.value ?? '';
     if (nextQuery === query && nextTag === tag) return;
@@ -259,9 +257,7 @@ function enhanceDirectory(toolbox, toc) {
       ? toolbox.dataset.singleLabel : toolbox.dataset.resultsLabel.replace('{count}', matchedTotal);
     text(overviewText, filtering() ? toolbox.dataset.matchesLabel : toolbox.dataset.overviewLabel);
     text(overviewCount, matchedTotal);
-    clearTimeout(announceTimer);
-    if (announce) announceTimer = setTimeout(() => text(status, label), 180);
-    else text(status, label);
+    text(status, label);
     restoreFocus(focused);
     syncBranches();
     scheduleOutline();
@@ -352,7 +348,7 @@ function enhanceDirectory(toolbox, toc) {
     }
     const next = (url.searchParams.get('q') ?? '').trim().slice(0, input.maxLength).trimEnd();
     if (input.value !== next) input.value = next;
-    render(next, !initial);
+    render(next);
     const target = resolveTarget(url);
     if (target && (initial || previous.hash !== url.hash || previous.search !== url.search)) {
       if (!showTarget(target)) {

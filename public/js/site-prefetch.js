@@ -1,26 +1,44 @@
 (() => {
   'use strict';
   const seen = new Set();
-  const slow = navigator.connection?.saveData || /(^|-)2g$/.test(navigator.connection?.effectiveType ?? '');
-  if (slow) return;
-  function warm(event) {
-    if (navigator.onLine === false) return;
-    if (event.type === 'pointerover' && event.pointerType === 'touch') return;
-    const anchor = event.target?.closest?.('a[href]');
-    if (!anchor || anchor.hasAttribute('download') || anchor.target && anchor.target !== '_self' || anchor.relList.contains('nofollow')) return;
-    // Offline tools and games already cache their translated pages.
-    if (navigator.serviceWorker?.controller && anchor.matches('[data-site-language], [data-tool-locale]')) return;
-    let url;
-    try { url = new URL(anchor.href, location.href); } catch { return; }
-    if (url.origin !== location.origin || !/^https?:$/.test(url.protocol) || url.pathname === location.pathname || /\.[a-z0-9]{2,6}$/i.test(url.pathname)) return;
-    url.hash = '';
-    const key = url.href;
-    if (seen.has(key)) return;
-    seen.add(key);
-    const link = document.createElement('link');
-    link.rel = 'prefetch'; link.as = 'document'; link.href = key; link.fetchPriority = 'low';
-    document.head.append(link);
+  let pending, timer;
+  function cancel() {
+    clearTimeout(timer);
+    pending = undefined;
   }
-  document.addEventListener('pointerover', warm, {passive:true});
-  document.addEventListener('focusin', warm, {passive:true});
+  function leave(event) {
+    if (pending?.contains(event.target) && !pending.contains(event.relatedTarget)) cancel();
+  }
+  function consider(event) {
+    if (event.pointerType === 'touch' || event.buttons) return;
+    const anchor = event.target?.closest?.('a[href]');
+    if (anchor === pending || seen.size >= 3) return;
+    cancel();
+    if (!anchor || (event.type === 'focusin' && !anchor.matches(':focus-visible')) || anchor.hasAttribute('download') || anchor.target && anchor.target !== '_self' || anchor.relList.contains('nofollow')) return;
+    // Only warm public document routes. Never speculate about a query or file download.
+    let url;
+    try { url = new URL(anchor.href); } catch { return; }
+    if (url.origin !== location.origin || !url.pathname.endsWith('/') || url.pathname === location.pathname || url.search) return;
+    if (navigator.serviceWorker?.controller && anchor.matches('[data-site-language], [data-tool-locale]')) return;
+    url.hash = '';
+    if (seen.has(url.href)) return;
+    pending = anchor;
+    timer = setTimeout(() => {
+      pending = undefined;
+      const network = navigator.connection;
+      if (document.hidden || navigator.onLine === false || network?.saveData || /(?:2|3)g$/.test(network?.effectiveType)) return;
+      if (!anchor.isConnected || !anchor.getClientRects().length || anchor.href.split('#')[0] !== url.href) return;
+      seen.add(url.href);
+      const link = document.createElement('link');
+      link.rel = 'prefetch'; link.as = 'document'; link.href = url.href; link.fetchPriority = 'low';
+      document.head.append(link);
+    }, event.type === 'focusin' ? 220 : 120);
+  }
+  document.addEventListener('pointerover', consider, { passive: true });
+  document.addEventListener('pointerout', leave, { passive: true });
+  document.addEventListener('focusin', consider);
+  document.addEventListener('focusout', leave);
+  document.addEventListener('click', cancel, true);
+  document.addEventListener('visibilitychange', cancel);
+  window.addEventListener('pagehide', cancel);
 })();

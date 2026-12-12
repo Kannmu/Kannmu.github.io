@@ -1,50 +1,3 @@
-html.sp-flat body.sp-body[data-sp-page='portfolio'] .sp-track {
-  max-width: none;
-  padding: 0;
-  background: var(--bg-canvas);
-  border: 0;
-}
-
-.pf-page {
-  width: min(100%, 1380px);
-  margin-inline: auto;
-  padding: clamp(32px, 4.5vw, 64px) var(--chrome-gutter) clamp(64px, 8vw, 112px);
-}
-
-.pf-mast {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  margin-block-end: clamp(22px, 3vw, 40px);
-}
-
-.pf-mast h1,
-.pf-collection h2 {
-  margin: 0;
-  color: var(--text-primary);
-  font-family: var(--f-display);
-  font-weight: 700;
-}
-
-.pf-mast h1 {
-  font-size: 64px;
-  line-height: 1.02;
-  letter-spacing: 0;
-}
-
-html[lang='zh-CN'] :is(.pf-mast h1, .pf-collection h2) {
-  font-family: var(--f-cjk);
-  letter-spacing: 0;
-}
-
-.pf-mast p {
-  margin: 0;
-  color: var(--text-secondary);
-  font: 400 1rem/1.5 var(--ui-sans, system-ui, sans-serif);
-}
-
 .pf-feature {
   margin: 0;
   background: var(--bg-subtle);
@@ -365,7 +318,6 @@ html[lang='zh-CN'] :is(.pf-mast h1, .pf-collection h2) {
 }
 
 @media (max-width: 640px) {
-  .pf-mast h1 { font-size: 44px; }
   .pf-collection h2 { font-size: 28px; }
   .pf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pf-lightbox { gap: 8px; padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right)); }
