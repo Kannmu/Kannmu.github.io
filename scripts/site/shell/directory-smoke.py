@@ -14,8 +14,20 @@ def check_directory_illustrations(page, minimum_width=64):
     cards = directory.locator('[data-tool-card]')
     art = directory.locator('.catalog-illustration')
     assert art.count() == cards.count(), (art.count(), cards.count())
-    assert art.evaluate_all("svgs => svgs.every(svg => svg.getAttribute('viewBox') === '0 0 160 96' && svg.dataset.motif)")
-    assert cards.evaluate_all("cards => cards.every(card => {\n      const edge = getComputedStyle(card);\n      const svg = card.querySelectorAll('svg.catalog-illustration');\n      const title = card.querySelectorAll('h3');\n      const text = card.querySelector('p, img, .toolbox-card-foot, .toolbox-note, .toolbox-access, .toolbox-cover, .toolbox-updated');\n      return svg.length === 1 && title.length === 1 && !text && parseFloat(edge.borderTopWidth) >= 1 &&\n        edge.borderTopStyle === 'solid' && edge.backgroundColor !== 'rgba(0, 0, 0, 0)';\n    })")
+    assert art.evaluate_all("""items => items.every(item => item.dataset.motif && item.getAttribute('aria-hidden') === 'true' &&
+      (item.matches('svg') ? item.getAttribute('viewBox') === '0 0 160 96' :
+      item.matches('img[loading="lazy"][alt=""][width="400"][height="240"]') && item.src.startsWith(location.origin + '/_astro/')))""")
+    assert cards.evaluate_all("""cards => cards.every(card => {
+      const edge = getComputedStyle(card);
+      const extras = card.querySelector('p, img:not(.catalog-illustration), .toolbox-card-foot, .toolbox-note, .toolbox-access, .toolbox-cover, .toolbox-updated');
+      return card.querySelectorAll('.catalog-illustration').length === 1 && card.querySelectorAll('h3').length === 1 &&
+        !extras && parseFloat(edge.borderTopWidth) >= 1 && edge.borderTopStyle === 'solid' && edge.backgroundColor !== 'rgba(0, 0, 0, 0)';
+    })""")
+    directory.locator('img.catalog-illustration').evaluate_all("""images => Promise.all(images.map(async image => {
+      const probe = new Image(); probe.src = image.src;
+      await probe.decode();
+      if (probe.naturalWidth !== 400 || probe.naturalHeight !== 240) throw Error(image.src);
+    }))""")
     visible = directory.locator('.toolbox-card:visible .catalog-illustration').first
     expect(visible).to_be_visible()
     box = visible.bounding_box()
@@ -28,7 +40,7 @@ def check_directory_illustrations(page, minimum_width=64):
     else:
         assert titles.evaluate_all("""items => items.every(item => getComputedStyle(item).whiteSpace === 'nowrap' &&
             Math.abs(item.getBoundingClientRect().height - items[0].getBoundingClientRect().height) < 0.5)""")
-    print(f"Checked {cards.count()} one-title vector catalog objects with a tactile border.")
+    print(f"Checked {cards.count()} one-title catalog objects with a tactile border.")
 
 
 def check_shared_icons(page):

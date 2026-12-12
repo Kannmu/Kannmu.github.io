@@ -178,10 +178,22 @@ class Document(HTMLParser):
             self.directory_cards[self._directory_card] = {
                 "hidden": "hidden" in attr, "illustration": None, "titles": 0, "extras": [], "updated_at": attr.get("data-updated") or None,
             }
-        if self._directory_card and tag == "svg" and "catalog-illustration" in classes:
-            self.directory_cards[self._directory_card]["illustration"] = attr.get("data-motif")
-        if self._directory_card and (tag == "img" or tag == "p" or
-                                     set(classes) & {"toolbox-card-foot", "toolbox-note", "toolbox-access", "toolbox-cover", "toolbox-updated"}):
+        if self._directory_card and tag in ("svg", "img") and "catalog-illustration" in classes:
+            card = self.directory_cards[self._directory_card]
+            motif = attr.get("data-motif", "")
+            require(card["illustration"] is None and bool(motif), f"Expected one visual: {self._directory_card}")
+            card["illustration"] = motif
+            require((tag == "img") == motif.endswith(".webp"), f"Wrong illustration format: {motif}")
+            if tag == "img":
+                src = attr.get("src", "")
+                require(re.fullmatch(r"[a-z0-9-]+\.webp", motif)
+                        and re.fullmatch(r"/_astro/[a-z0-9-]+\.[\w-]+\.webp", src) and output(src).is_file()
+                        and output(src).read_bytes() == (REPO / "src/assets/catalog" / motif).read_bytes()
+                        and attr.get("loading") == "lazy" and attr.get("alt") == ""
+                        and (attr.get("width"), attr.get("height")) == ("400", "240"),
+                        f"Expected local, fingerprinted and lazy preview: {motif}")
+        elif self._directory_card and (tag in ("img", "p") or set(classes) & {
+                "toolbox-card-foot", "toolbox-note", "toolbox-access", "toolbox-cover", "toolbox-updated"}):
             self.directory_cards[self._directory_card]["extras"].append(tag + ":" + ",".join(classes))
         if tag == "h3" and self._directory_card:
             self.directory_cards[self._directory_card]["titles"] += 1
@@ -405,7 +417,7 @@ def check_directory_outline(catalog, directory, url, section="tools"):
                     f"Wrong card visibility or date for {tool['id']}: {url}")
             require(card.get("illustration") == directory_illustration_id(section, tool["id"])
                     and card.get("titles") == 1 and not card.get("extras"),
-                    f"Card must contain one title, one registered vector, and no secondary image/copy: {tool['id']}: {url}")
+                    f"Card must contain one title, one registered visual, and no secondary image/copy: {tool['id']}: {url}")
         actual = directory.directory_shelves.get(group, {})
         require(list(actual.items()) == list(shelf_ids.items()), f"Wrong subcategory placement or recency order for {group}: {url}")
         anchors.extend(f"#{shelf}" for shelf in shelf_ids)

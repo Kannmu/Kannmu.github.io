@@ -12,9 +12,9 @@ STYLE = '''el => {
   return [style.fontFamily, style.fontSize, style.fontWeight, style.letterSpacing,
           style.borderRadius, el.getBoundingClientRect().height];
 }'''
-ROUTES = dict(zip(('/', '/about/', '/archive/', '/tools/', '/games/', '/gyms/', '/portfolio/'),
-                  ('Home', 'About', 'Articles', 'Tools', 'Games', 'Gyms', 'Photography')))
-ZH_LABELS = ('首页', '关于', '文章', '工具', '游戏', '训练场', '摄影')
+ROUTES = dict(zip(('/', '/tools/', '/games/', '/gyms/', '/archive/', '/portfolio/', '/about/'),
+                  ('Home', 'Tools', 'Games', 'Gyms', 'Articles', 'Photography', 'About')))
+ZH_LABELS = ('首页', '工具', '游戏', '训练场', '文章', '摄影', '关于')
 
 
 def breakpoint_focus(page):
@@ -120,6 +120,9 @@ def check(base, browser):
             assert page.locator('html').get_attribute('lang') == ('zh-CN' if zh else 'en')
             links = page.locator('#siteNav a')
             assert tuple(map(str.strip, links.all_text_contents())) == labels, route
+            if route == '/':
+                paths = 'links => links.map(link => link.pathname)'
+                assert links.evaluate_all(paths)[1:] == page.locator('.station').evaluate_all(paths)
             expect(page.locator('#siteNav a[aria-current=page]')).to_have_text(active)
             locale = page.locator('.site-header [data-site-language]')
             expect(locale).to_have_text('English' if zh else '简体中文')

@@ -10,11 +10,10 @@
 
 ## 目录图例（必需）
 
-每个公开游戏在 Games 目录中使用和全站同源的简明矢量图例；不展示游戏运行截图、游戏画面、简介或 Tool 的图例。
+遵循[共享目录图例规范](../../.agents/guides/design-and-content.md#工具游戏训练场和文章目录图例)。优先选取无 HUD 的实际场景、玩具或玩法示意，不伪造战绩或数字。
 
-- 在 `src/data/site/directory_illustrations.json` 为 `games.<id>` 选择与玩法最相符的已有 motif。只有现有图形无法表达时才扩展 `src/lib/directory-illustrations.mjs`。
-- 使用统一矢量画布、主题色和单一信号色；禁止截图、外链位图、伪造战绩/数字和图内文字。
-- 不另建游戏目录卡片。共享站点组件 `CatalogCard.astro` 和 `CatalogIllustration.astro` 负责图形与单行标题；目录样式使用站点设计系统，游戏业务代码不得依赖 Tool 目录或 Tool 组件。
+- 在 `src/data/site/directory_illustrations.json` 为 `games.<id>` 登记一个独立的 SVG motif 或本地 WebP 内容预览。
+- 复用 `CatalogCard.astro`、`CatalogIllustration.astro` 和 `public/css/catalog-directory.css`，不复制外壳或另写图例样式。
 - 发布前运行 `python -B scripts/site/catalog/check-illustrations.py`、游戏专项引擎/截图测试、Astro 构建与 `check-site.py`。
 
 ## 界面与复用
