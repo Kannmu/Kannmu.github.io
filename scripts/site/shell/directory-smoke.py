@@ -21,7 +21,13 @@ def check_directory_illustrations(page, minimum_width=64):
     box = visible.bounding_box()
     assert box['width'] >= minimum_width and abs(box['width'] / box['height'] - 5 / 3) < .03, box
     titles = directory.locator('.toolbox-card:visible h3')
-    assert titles.evaluate_all("items => items.every(item => {const s=getComputedStyle(item); return s.whiteSpace === 'nowrap' && Math.abs(item.getBoundingClientRect().height - items[0].getBoundingClientRect().height) < 0.5})")
+    if directory.get_attribute('data-toolbox') == 'articles':
+        assert titles.evaluate_all("""items => items.every(item =>
+            getComputedStyle(item).whiteSpace === 'normal' && item.scrollWidth <= item.clientWidth + 1 &&
+            item.scrollHeight <= item.clientHeight + 1)"""), 'Article titles must remain fully readable'
+    else:
+        assert titles.evaluate_all("""items => items.every(item => getComputedStyle(item).whiteSpace === 'nowrap' &&
+            Math.abs(item.getBoundingClientRect().height - items[0].getBoundingClientRect().height) < 0.5)""")
     print(f"Checked {cards.count()} one-title vector catalog objects with a tactile border.")
 
 

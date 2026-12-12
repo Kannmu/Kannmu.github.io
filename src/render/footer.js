@@ -9,14 +9,14 @@ export default function renderFooterHtml({ document_lang, page, site } = {}, pro
 ${
   props.interactions !== false && page.site_interactions !== false
     ? `
-<script src="/js/site.js?v=${site.asset_versions?.site_js ?? ''}" defer></script>
+<script data-cfasync="false" src="/js/site.js?v=${site.asset_versions?.site_js ?? ''}" defer></script>
 `
     : ''
 }
 ${
   page.academic_sync
     ? `
-<script src="/js/academic-sync.js?v=${site.asset_versions?.academic_sync_js ?? ''}" defer fetchpriority="low"></script>
+<script data-cfasync="false" src="/js/academic-sync.js?v=${site.asset_versions?.academic_sync_js ?? ''}" defer fetchpriority="low"></script>
 `
     : ''
 }

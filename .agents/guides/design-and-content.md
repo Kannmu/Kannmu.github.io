@@ -34,3 +34,4 @@
 
 - 使用 Markdown。中文稿放 `src/content/articles/zh/`，使用 `layout: post`；英文版放 `docs/en/`，参考 [GenPlant 英文页](../../docs/en/genplant.md) 使用 `layout: page`。
 - 双语页面使用相同的 `translation_key`，分别标记 `lang: en` 和 `lang: zh-CN`，由布局生成导航、排版和切换链接。
+- 公式用 `$$ … $$` 写在同一行（行内）或以各占一行的 `$$` 包围（独立公式）。构建时生成 MathML，不加载浏览器渲染脚本；单个美元符号保留为普通文字。

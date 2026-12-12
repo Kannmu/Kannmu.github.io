@@ -648,6 +648,7 @@ body[data-sp-page='post'] .sp-track { padding-top: clamp(84px, 9.6vh, 108px); }
 .rd-prose video { width: 100%; height: auto; margin: 2em 0; border: 1px solid var(--line-1); }
 
 .rd-prose .katex-display {
+  max-inline-size: 100%;
   margin: 1.8em 0;
   padding: 14px 0;
   overflow-x: auto;

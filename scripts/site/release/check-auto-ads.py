@@ -32,10 +32,12 @@ class AdMarkup(HTMLParser):
         self.manual = False
         self.accounts = []
         self.runtimes = []
+        self.online_marker = False
         self.feed(source)
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        online_only, self.online_marker = self.online_marker, False
         if tag == 'head':
             self.in_head = True
         if tag == 'meta':
@@ -47,13 +49,18 @@ class AdMarkup(HTMLParser):
             src = attrs.get('src') or ''
             self.in_inline_script = not src
             if urlsplit(src).path.endswith('/adsbygoogle.js'):
-                self.runtimes.append((self.in_head, attrs))
+                self.runtimes.append((self.in_head, online_only, attrs))
         if ({'data-ad-slot', 'data-ad-client', 'data-manual-ad'} & attrs.keys()
                 or 'adsbygoogle' in (attrs.get('class') or '').split()
                 or any(urlsplit(attrs.get(key) or '').path.lstrip('/') in RETIRED_ASSETS for key in ('src', 'href'))):
             self.manual = True
 
+    def handle_comment(self, data):
+        self.online_marker = data == 'online-only'
+
     def handle_data(self, data):
+        if data.strip():
+            self.online_marker = False
         if self.in_inline_script and MANUAL_MARKER.search(data):
             self.manual = True
 
@@ -98,8 +105,8 @@ def main():
             if len(doc.runtimes) != 1:
                 errors.append(f'{route}: expected one Auto ads script, found {len(doc.runtimes)}')
                 continue
-            in_head, attrs = doc.runtimes[0]
-            if not (in_head and attrs.get('src') == ad_src and 'async' in attrs
+            in_head, online_only, attrs = doc.runtimes[0]
+            if not (in_head and online_only and attrs.get('src') == ad_src and 'async' in attrs
                     and attrs.get('crossorigin') == 'anonymous' and attrs.get('fetchpriority') == 'low'
                     and attrs.get('referrerpolicy') == 'strict-origin-when-cross-origin'
                     and attrs.get('type') in (None, 'text/javascript')):

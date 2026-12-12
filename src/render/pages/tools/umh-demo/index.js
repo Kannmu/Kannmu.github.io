@@ -60,7 +60,7 @@ export default function renderPagesToolsUmhDemoIndexHtml({ page, site } = {}) {
         #root > div > header nav { flex-wrap: wrap; }
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-113ea9a9.js"></script>
+    <script data-cfasync="false" type="module" crossorigin="anonymous" src="./assets/index-113ea9a9.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-BHd0Tdi7.css">
     <link rel="stylesheet" href="../shared/tool-guide.css">
     <link rel="stylesheet" href="/tools/shared/tool-header.css?v=${site.asset_versions?.tool_header_css ?? ''}">

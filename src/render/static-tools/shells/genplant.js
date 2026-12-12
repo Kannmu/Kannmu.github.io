@@ -18,7 +18,7 @@ export default function renderStaticToolsShellsGenplantHtml({ app_en, app_zh, pa
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#dcebd6">
 
-  <script type="module" crossorigin src="${String(app_en ?? '') + 'assets/index-mcp-3f7098bf.js'}"></script>
+  <script data-cfasync="false" type="module" crossorigin="anonymous" src="${String(app_en ?? '') + 'assets/index-mcp-3f7098bf.js'}"></script>
   <link rel="stylesheet" crossorigin href="${String(app_en ?? '') + 'assets/index-BIQ45oqp.css'}">
   <link rel="stylesheet" href="${String(app_en ?? '') + 'readability.css'}">
   ${renderToolGuideAssetsHtml({})}

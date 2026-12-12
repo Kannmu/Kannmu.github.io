@@ -8,8 +8,8 @@ export default function renderStaticGamesShellsTactileFieldHtml({ app_en, app_zh
 <head>
   ${renderHeadHtml({page,site})}
   <meta name="theme-color" content="#eae9e2">
-  <link rel="stylesheet" href="${String(app_en ?? '') + 'assets/index-DrgtB95D.css'}">
-  <script data-cfasync="false" type="module" src="${String(app_en ?? '') + 'assets/index-Dof3LvMk.js'}"></script>
+  <link rel="stylesheet" crossorigin="anonymous" href="${String(app_en ?? '') + 'assets/index-DrgtB95D.css'}">
+  <script data-cfasync="false" type="module" crossorigin="anonymous" src="${String(app_en ?? '') + 'assets/index-Dof3LvMk.js'}"></script>
 </head>
 <body>
   ${renderGameChromeHtml({page,site})}

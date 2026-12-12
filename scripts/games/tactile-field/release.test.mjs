@@ -47,6 +47,7 @@ test('worker and shell point to the same pinned runtime files; site assets fit t
   const assetDir = readdirSync(new URL('assets/', base)).map(p => `assets/${p}`).sort();
   assert.deepEqual([...paths].sort(), assetDir);
   assert.deepEqual(paths.map(p => p.split('.').at(-1)).sort(), ['css', 'js']);
+  assert.match(source, /const pinned = ASSETS\.map\([^\n]*cache: 'force-cache'/);
   for (const p of paths) assert.ok(html.includes(p), p);
   let gzip = 0;
   for (const p of [...paths, 'tf-worker.js', 'webmcp.mjs']) gzip += gzipSync(readFileSync(new URL(p, base)), { level: 9 }).length;

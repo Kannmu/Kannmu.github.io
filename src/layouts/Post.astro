@@ -1,6 +1,5 @@
 ---
 import Icon from '../components/Icon.astro';
-import mathSupport from '../render/mathjax_support.js';
 import { formatDate } from '../lib/format.js';
 const { page, site, content } = Astro.props;
 const lang = page.lang ?? site.lang;
@@ -58,4 +57,3 @@ const toc = !page['no-catalog'];
 <div class="rd-prog" aria-hidden="true"><i></i></div>
 {toc && <aside class="rd-toc" id="rd-toc" data-empty="1" aria-labelledby="rd-toc-h"><div class="rd-toc__hd"><span class="sp-label" id="rd-toc-h"><span data-zh>目录</span><span data-en>On this page</span></span><span class="rd-toc__pct" id="rd-pct">0%</span></div>
   <ol class="rd-toc__list" id="rd-toc-list"></ol><a class="rd-toc__back" href="#rd-title" data-rd-top><Icon name="arrow-up-to-line" /><span data-zh>返回标题</span><span data-en>Back to title</span></a></aside>}
-{(page.mathjax || site['page-mathjax']) && <Fragment set:html={mathSupport({page,site,content})} />}

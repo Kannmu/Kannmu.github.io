@@ -6,6 +6,9 @@ https://kannmu-github-io.pages.dev/*
 /tools/:tool/assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+/games/tactile-field/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /portfolio/dist/assets/*
   Cache-Control: public, max-age=31536000, immutable
 

@@ -132,6 +132,9 @@ html:not(.js) .toolbox :is(.toolbox-favorites, .toolbox-search, .toolbox-favorit
   .toolbox svg.catalog-illustration { max-width: 10.5rem; }
   .toolbox-card h3 { height: 2.2rem; min-height: 2.2rem; padding-inline: .25rem; font-size: .78rem; }
 }
+/* Article titles describe the topic; unlike app names they should not be truncated. */
+.toolbox[data-toolbox='articles'] .toolbox-open { grid-template-rows: minmax(0, 1fr) auto; }
+.toolbox[data-toolbox='articles'] .toolbox-card h3 { height: auto; white-space: normal; overflow-wrap: anywhere; text-wrap: pretty; }
 @media (max-width: 280px) {
   .toolbox-layout { grid-template: 'toolbar' auto 'sidebar' auto 'results' 1fr / minmax(0, 1fr); }
   .toolbox-sidebar { justify-self: start; }
